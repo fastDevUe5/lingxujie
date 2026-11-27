@@ -2638,3 +2638,13 @@ ReadAlphaMapHeader
 ### 六、下一步
 
 亮度补偿 + 接缝混合（实现高字节过渡，或"归一化图集 × 宏图"方案）。
+
+## 120. 地面收口：图集亮度补偿（2026-11-27 18:55）
+
+- 图集路径比旧细节层亮：实测 **(169,176,76)**，原作 (134,132,75)。
+- 在 `make_atlas_ground_material` 的绿色分级之后加线性空间乘 **(0.60, 0.53, 0.97)**。
+- 结果：**(135,129,63)**（原作 134,132,75），近距离瓦片纹理清晰。
+- 证据：`Saved/Screenshots/ground_atlas4_a.png`、`cam_03_street.png`、`cam_06_aerial.png`；
+  MCP `rebuilt: 249 actors`。
+- 剩下：2 m 格间接缝仍在（常规视角不明显）；后续实现高字节 alpha 混合。
+- 下一步：植被按网格名分材质（Bark/Root → 树皮；Leaves/Branch/Grass → 植被贴图）。

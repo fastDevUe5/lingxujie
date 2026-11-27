@@ -876,7 +876,14 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     link(shade_sample, "RGB", colour, "B", "shade_rgb")
 
     graded = _grade_green(library, material, colour)
-    library.connect_material_property(graded, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # The atlas path has no detail-layer darkening, so the tiles render brighter than the client:
+    # measured 169,176,76 against 134,132,75. Linear-space correction lands on the target.
+    correction = node(unreal.MaterialExpressionConstant3Vector, 980, 160)
+    correction.set_editor_property("constant", unreal.LinearColor(0.60, 0.53, 0.97, 1.0))
+    final = node(unreal.MaterialExpressionMultiply, 1120, 120)
+    link(graded, "", final, "A", "final_a")
+    link(correction, "", final, "B", "final_b")
+    library.connect_material_property(final, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
     roughness = node(unreal.MaterialExpressionConstant, 400, 260)
     roughness.set_editor_property("r", 0.95)
