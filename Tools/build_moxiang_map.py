@@ -580,7 +580,7 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
     # The source tiles are dark; the client's screenshots are a much brighter green.
     tint = library.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, -380, 320)
-    tint.set_editor_property("constant", unreal.LinearColor(1.18, 1.28, 1.02, 1.0))
+    tint.set_editor_property("constant", unreal.LinearColor(1.02, 1.06, 0.98, 1.0))
     multiply = library.create_material_expression(
         material, unreal.MaterialExpressionMultiply, -160, 120)
     # Arithmetic nodes (blend, multiply) output on the default pin, not "RGB" - that pin only
@@ -629,13 +629,13 @@ def build():
         return 0
     log("[LingXuJie] MX: terrain imported")
 
-    # The land is grass: the road tile used here until 2026-11-27 turned the whole map gold, while
-    # the client's own Lanzhou is green grass with dirt paths (see lanzhou_02_gate_square). Streets
-    # and squares keep their own textures because they arrive as separate city meshes.
-    tile = import_texture("tile_104_grass01",
-                          os.path.join(TILE_SOURCE, "tile_104_grass01.png"))
-    tile2 = import_texture("tile_104_grass02",
-                           os.path.join(TILE_SOURCE, "tile_104_grass02.png"))
+    # Lanzhou's own ground palette: tile_17_nanju_01..07 are grass and dirt, tile_17_nanju_b_*
+    # are dirt variants. Everything up to 2026-11-27 used tile_104_grass01 - map 104's grass - and
+    # before that the road tile, which is why the ground never matched.
+    tile = import_texture("tile_17_nanju_01",
+                          os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_01.png"))
+    tile2 = import_texture("tile_17_nanju_02",
+                           os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_02.png"))
     ground = make_ground_material(tile) if tile is not None else None
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
