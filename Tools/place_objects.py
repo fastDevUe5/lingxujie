@@ -75,6 +75,20 @@ VEGETATION_YAW_OFFSET = 0.0
 # 180 degrees after the basis change; without it the whole prop layer faces away from the original.
 PROP_YAW_FLIP = 0.0
 
+# Props that straddle a slope cannot sit flush on both sides: Unreal's own Snap to Ground puts the
+# bounds bottom on one point, so one edge floats. Level artists bury such pieces a few centimetres,
+# which is a placement decision, not a data one - keep it per category and keep vegetation at 0.
+SINK_CM_BY_HINT = {
+    "fence": 6.0,
+    "gate": 6.0,
+    "wall": 6.0,
+    "bench": 4.0,
+    "table": 4.0,
+    "stand": 4.0,
+    "altar": 4.0,
+    "lamp": 3.0,
+}
+
 VEGETATION_HINTS = ("baboo", "bamboo", "grass", "bush", "tree")
 
 USE_TEXTURES = True
@@ -787,6 +801,13 @@ def place_all():
             if snapped is not None:
                 # The origin is baked at the model's base, so the hit point is the whole offset.
                 location.z = snapped
+            sink = 0.0
+            for hint, amount in SINK_CM_BY_HINT.items():
+                if hint in stem:
+                    sink = amount
+                    break
+            if sink:
+                location.z -= sink
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             if MIRROR_VEGETATION_X and any(hint in stem for hint in VEGETATION_HINTS):
                 scale.x = -scale.x
