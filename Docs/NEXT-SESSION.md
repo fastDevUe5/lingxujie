@@ -2051,3 +2051,33 @@ P1.1 灯光：先做「动态 17 盏」的第一版（含帧时间对比），�
 ### 三、下一步
 
 P1.1 灯光第一版：数据源换成 `world_lights.csv` 的 `17.map`，出图 + 帧时间，先给人看。
+## 101. P1 交接：还差 4 项，建议新开窗做（2026-11-27 16:50）
+
+### 一、P1 还差什么
+
+| 步 | 内容 | 输入 |
+| --- | --- | --- |
+| P1.1 灯光 | `build_lights()` 数据源换成 `world_lights.csv` 的 `17.map`（17 盏），并接进 `build()` | ✅ 17 行数据齐 |
+| P1.2 氛围 | BGM `bg_login.mp3`（id 1669）+ 雾（`map_environment.csv`：fog_color 108 242 249 255，fog_end 33000，⚠️ fog_start/sight 有乱码要核） | ✅ 数据齐（有脏字段） |
+| P1.3 可走性 | 出生点 → 城门 → 街市 → 城外，6 个点走一遍 | ✅ 可跑 |
+| P1.4 6 机位 | 机位写 `Assets/Map/cameras.json`，一条命令出 6 张图 | ✅ 无依赖 |
+
+**P1 验收包**：6 张固定机位图（灯光前/后）+ 日志 `lights: 17`/`BGM`/`Done` + 可走性记录 + `level_stats` 对比。
+
+### 二、为什么建议新开窗
+
+- 计划已压成一页（`PLAN.md`），交接不需要靠上下文记忆
+- 当前窗口堆了大量工具链/审计细节，对 P1 执行没用，反而占上下文
+- 新会话开场读三个文件即可：`AGENTS.md` → `Docs/PLAN.md` → 本节
+
+### 三、环境状态（新会话直接用）
+
+- 编辑器：**开着**，MCP 8000 可用，相机在默认位（8950,-6200,3900）
+- 关卡：`/Game/Maps/LingXuJie`，**116 actors**；PIE 已停
+- 重建：MCP `LingXuJieTools.rebuild_level`，**22 秒**（导入缓存命中）
+- 截图：PIE 里 `HighResShot 1280x720` → `Saved/Screenshots/WindowsEditor/`
+- 广场上有测试角色 `MX_CHAR_TEST`（4 部件合并，材质未做）
+
+### 四、第一件事
+
+P1.1：改 `Tools/build_moxiang_map.py` 的 `build_lights()`（现在读 `extra_lights.csv` 且筛 `22.`，是错的），改读 `world_lights.csv` 且筛 `17.map`；在 `build()` 里调用；重建；出图 + 帧时间。
