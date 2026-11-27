@@ -64,6 +64,19 @@ deferred = set()
 # names the first material, so assigning it to every slot puts bark on leaves and leaves on bark
 # (bamboo bark is teal, so the branches turned blue). Keep flat colours until the per-mesh mapping
 # is built; the texture import path below is kept because it is the right half of that work.
+# The client renders props in a left-handed basis, so the vegetation reads mirrored in UE.
+# Kept as one explicit flag (per the coordinate contract) so the decision lives in one place.
+MIRROR_VEGETATION_X = False
+# Extra yaw applied to vegetation after the mirror; the client's card layout runs 90 degrees
+# from ours. One number, one place - same rule as the coordinate contract.
+VEGETATION_YAW_OFFSET = 0.0
+
+# The client applies the table quaternion in the opposite sense, so every prop has to be turned
+# 180 degrees after the basis change; without it the whole prop layer faces away from the original.
+PROP_YAW_FLIP = 0.0
+
+VEGETATION_HINTS = ("baboo", "bamboo", "grass", "bush", "tree")
+
 USE_TEXTURES = True
 
 # Fallback flat colours, only used when a model's material block names no resolvable texture.
@@ -776,7 +789,12 @@ def place_all():
             else:
                 location.z -= offsets.get(stem, 0.0) * float(row["scale_z"])
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
+            if MIRROR_VEGETATION_X and any(hint in stem for hint in VEGETATION_HINTS):
+                scale.x = -scale.x
             rotation = _object_rotation(row)
+            rotation.yaw += PROP_YAW_FLIP
+            if any(hint in stem for hint in VEGETATION_HINTS):
+                rotation.yaw += VEGETATION_YAW_OFFSET
         except (KeyError, ValueError):
             continue
 

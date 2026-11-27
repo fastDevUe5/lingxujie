@@ -368,7 +368,10 @@ def build_gltf(objects, source_name, model_materials=None):
 
         # UVs. The client's V runs the other way, so it is flipped; without it the grass cards
         # sampled a different band of the texture and came out brown instead of green.
-        raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
+        # No V flip: the client's cards run the same way glTF and Unreal do. Flipping them swapped
+        # the light and dark bands of every leaf card, which reads as "the colours inside/outside
+        # are reversed".
+        raw_uvs = b"".join(struct.pack("<2f", u, v) for u, v in mesh["uvs"][:vertex_num])
         while len(raw_uvs) < vertex_num * 8:
             raw_uvs += struct.pack("<2f", 0.0, 0.0)
         uv_view = add_view(raw_uvs, 34962)
