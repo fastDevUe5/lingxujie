@@ -49,7 +49,7 @@ IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
 
 # Interchange import is heavy (a 64-chunk tree compiles 64 primitives), so a level rebuild only
 # converts a few new models and leaves the rest for the next rebuild.
-MAX_IMPORTS_PER_RUN = 4
+MAX_IMPORTS_PER_RUN = 16
 
 # The four map_17_* models are the map's own forest patches: each has a single CSV row at the
 # origin (0, 0, 0) and its vertices are already in map world centimetres (spread ~450 m), so they

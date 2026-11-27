@@ -3867,3 +3867,32 @@ tex1 = 漫反射（颜色+第 4 通道 alpha），tex2 = 反射贴图。我们�
 
 按 `face_group.h` / geometry 读取器重写 `.mod` 解析：材质表 + 面组 → 每个面组一个 primitive 和材质，
 再导入 UE 成多材质网格；然后所有 265 个道具都走同一套。
+
+## 154. 多材质导出试过一版：导入后槽位顺序不对，已回退（2026-11-28 08:40）
+
+### 一、做了什么
+
+- 解析器读到「`.mod` 有 N 个材质 + 面组 dwMtlIndex」，按面组导出 primitive，并写 sidecar
+  `<stem>.materials.json`（槽位 → diffuse/opacity）；
+- `place_objects` 按 sidecar 给每个槽位挂贴图（opacity 非空则用 opacity 的彩色叶卡 + alpha）。
+
+### 二、结果：画面坏掉
+
+叶子变成巨大绿色平面（`slots_bamboo2.png`）。最可能：**导入到 UE 后材质槽顺序 ≠ 我们导出
+primitive 的顺序**（导入器可能按材质名排序/合并），于是大几何被挂上叶卡材质。
+
+### 三、处置（已回退）
+
+`git checkout` 还原 `Tools/export_mod_gltf.py` 与 `Tools/place_objects.py`，
+重新导出 glTF、清空 Props 贴图/材质、重建 242 actors，画面回到上一版（`reverted_bamboo3.png`）。
+
+### 四、已确认、下次可用的结论
+
+- baboo_01 的 6 个槽位（导出时顺序）：`Bark_01/03/02`（竿）+ `Branch_02/01/03`（叶卡）；
+- 叶卡的彩色图在 **opacity 槽**（`bamboo_branch.tif`），diffuse 是蓝色遮罩；
+- 所以「竿→bark、叶→opacity 彩图」这个映射是数据支持的。
+
+### 五、下一步必须先查
+
+**导入后 UE 里的槽位顺序和名字**（`component.get_material(i).get_name()` 与 sidecar 对照），
+再决定按名字还是按索引绑定；不要假设 primitive 顺序。
