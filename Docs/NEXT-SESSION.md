@@ -3964,3 +3964,47 @@ IBM 用转换后的骨骼世界矩阵重新求逆，静态模型仍交给导入�
 
 槽位配色规则：**颜色取 DIFFUSE**，只有名字以 `Branch` 开头的叶卡材质用 OPACITY 槽的彩色图
 （竹叶的彩色图在 opacity 槽；草的颜色在 diffuse，opacity 是干草遮罩，套错会整片变橙）。
+
+## 157. 道具全量机器核对（照地面那套方法）（2026-11-28 10:40）
+
+### 一、方法（和地面一致：先有期望值，再逐项比对）
+
+地面当时是「客户端采样公式 → 期望 → 逐格核对」；道具版把期望值做成三层：
+
+| 层 | 期望值来源 | 比对对象 | 容差 |
+| --- | --- | --- | --- |
+| 摆放 | `map_objects.csv`（x,y,z / 四元数 / 缩放），`UE=(x,-z,y)`、四元数用 `place_objects._object_rotation` 同一份代码 | 场景里 actor 的位置/朝向/缩放 | 2 cm / 1° / 0.02 |
+| 尺寸 | 导出 glTF 里 POSITION accessor 的 min/max（米 → 厘米） | 网格 `get_bounds()`（网格空间） | 5 cm 或 5% |
+| 站姿 | 同一份尺寸：数据里最高的一轴必须是 Z | 实际包围盒 Z 是否为最大（仅对明显细高的模型生效） | — |
+| 材质 | sidecar `<stem>.materials.json`（面组 → diffuse 名） | UE 网格的 `material_slot_name`（集合比较，UE 会合并同材质 primitive） | 名称必须齐全 |
+
+工具：**`Tools/verify_props.py`**（可复用，编辑器内跑）
+
+```python
+exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_props.py", encoding="utf-8").read())
+```
+
+期望输出：
+
+```
+verify_props: checked 121 of 137 rows (16 skipped: effects / distant tree cards), problems 0
+verify_props materials: 10 models, problems 0
+```
+
+### 二、结果
+
+- **121/121** 已摆放道具：位置、朝向、缩放、尺寸、站姿全部与数据一致，0 问题；
+- **10 个模型**的材质槽与 sidecar 一致，0 问题；
+- 跳过的 16 行是 `fire` / `titan_smoke`（特效）与 `map_17_*`（远景树卡，还没摆）。
+
+### 三、核对过程中发现并修掉的（工具自身的坑，不是数据）
+
+- 期望尺寸要按**排序后的三条边**比（蒙皮模型烘了 Z-up，轴序会变）；
+- `mesh.get_bounds()` 是网格空间，**不要乘 actor 缩放**；
+- UE 会把同材质 primitive **合并**，槽位数量要按集合比，不能按数量比；
+- `MX_OBJ_<stem>_<index>` 里 stem 自己带下划线，按前缀切不能用 split。
+
+### 四、下一步
+
+按同一套把「灌木/树」这一类补完（目前 basic_bush_01/02、basic_tree_01/04 的位置和槽位都过，
+但还缺：树叶颜色、密度、远景树卡 `map_17_*` 的摆放）。
