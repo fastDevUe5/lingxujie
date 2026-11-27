@@ -241,7 +241,9 @@ def _foliage_texture(stem):
     bamboo Branch/Object chunks get the bamboo branch texture; red trees use the autumn leaves.
     """
     if "baboo" in stem or "bamboo" in stem:
-        return "Bamboo_Branch_03.tif"
+        # bamboo_branch.tif is the green leaf card; Bamboo_Branch_03.tif is the blue variant
+        # the first pass picked, which is what turned every bamboo clump blue (2026-11-28).
+        return "bamboo_branch.tif"
     if "red" in stem or stem.endswith("_04"):
         return "Pfefab_tree_leaves_4.tif"
     return "Pfefab_tree_leaves_9.tif"

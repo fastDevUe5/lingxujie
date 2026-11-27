@@ -3444,3 +3444,33 @@ z 21  G3  G0  G0  G3  G2  G2  G0  G0  G0
 ### 五、下一步
 
 P1 剩余：植被颜色/密度；之后按 `Docs/PLAN.md` 进 **P2 角色**（材质 → 脸 → 动画 → 换替身）。
+
+## 141. 植被第一处修：竹子叶子贴图选错（蓝 → 绿，2026-11-28 03:05）
+
+### 一、现象
+
+人截图指出城门边植被「怪怪的」：蓝色竹子、亮绿条纹圆柱、荧光草。
+
+### 二、定位
+
+- `mod_materials.csv` 里 `baboo_01/03` 的贴图是 `Bamboo_Branch_03.tif | bamboo_branch.tif` 两张；
+- 把两张调出来比对（`Saved/Screenshots/bamboo_tex.png`）：
+  - `bamboo_branch.tif` = **绿色竹叶**（正确）；
+  - `Bamboo_Branch_03.tif` = **蓝色竹叶**（另一个变体）。
+- `Tools/place_objects.py::_foliage_texture` 选的是蓝色那张 → 所有竹子发蓝。
+
+### 三、改动
+
+`_foliage_texture`：竹子改为 `bamboo_branch.tif`，并加注释说明为什么不是 `Bamboo_Branch_03`。
+
+### 四、验证
+
+- 重建 `rebuilt: 245 actors`；
+- 截图 `veg_after_plaza.png`、`veg_after_road.png`：竹子变绿，蓝色消失。
+
+### 五、仍未修（已知）
+
+- 城门右侧那根**亮绿条纹粗圆柱**：第 122 节记过的「bark 网格尺度过大」，待查；
+- 荧光绿草 clump（`pfefab_grass_05` 饱和度/尺寸问题）；
+- 叶片的背景没有 alpha 遮罩（TIF 是 RGB，没有 alpha 通道），近看仍是「叶子+背景色」的卡片；
+- 屋顶偏粉/平涂（材质块→贴图映射仍不完整）。
