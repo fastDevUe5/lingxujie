@@ -54,6 +54,10 @@
 5. **改坏了先还原到上一个可用状态**，不要在上一步的基础上继续试。
 6. **用证据定位，不要猜**：先看 `Saved\Logs\LingXuJie.log` 的 `[LingXuJie]` 行和
    `Player ready at V(...)`，再读 `Source/LingXuJie/*.cpp`。同一个问题连试两次没成就停下重推。
+   **宣告「工具/环境坏了」之前，先证明两件事**：调用真的执行了（日志有对应行）、前置条件满足
+   （世界上下文 / 焦点 / 配置）。证明不了就记「未查明」，**不许写成「不好使」**。
+   （2026-11-27 教训：截图 API 被判「不落盘」，实际是在编辑器世界调，截图要游戏视口；
+   MCP「老超时」其实是 `level_ops` 每次重建跑三遍——都是调用方的错。）
    **读引擎日志用 MCP，不要打开「消息日志 / Message Log」窗口：**
    ```powershell
    '{"category":"","pattern":"LingXuJie","maxEntries":20}' | Set-Content Saved\mcp_args.json -Encoding ASCII
@@ -154,7 +158,7 @@
 2. 读 `Docs/ASSETS.md` —— 哪些资产已导入、哪些在 Fab 库、署名要求。**不要再去 Fab 找包。**
 3. 读 `Docs/PLAN.md` —— **当前唯一计划**（先复刻墨香：范围、五块、复刻完成定义）。
 4. 旧 `P0-DESIGN.md` / `P0-ROADMAP.md` / `BACKLOG.md` / `P0-LAYOUT.md` **已作废**，不要按它们领任务。
-5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 87 节：改 Python 工具集不再重启），
+5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 95 节：失败归属复盘），
    那里是"上次停在哪"。**更早的在 `Docs/sessions/` 分卷里**（1–66 节）。
 
 **动手写任何工具/脚本之前，先读 `Docs/UE-TOOLSET-MAP.md` ——
