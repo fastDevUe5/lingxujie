@@ -450,6 +450,11 @@ def place_all():
                 part = parts[slot].lower() if slot < len(parts) else ""
                 if "bark" in part or "root" in part or "grass" in part:
                     texture_name = default_texture
+                    # baboo_01/03 carry only a leaf card in the material table, so their Bark
+                    # chunk was wearing the blue leaf texture and drew blue vertical streaks.
+                    # When the model's own texture is a leaf card, the stalk uses it too.
+                    if "branch" in default_texture.lower():
+                        texture_name = foliage
                 elif part:
                     texture_name = foliage
                 else:
