@@ -17,8 +17,14 @@ tile that cell uses. `CTileObject::GetTile` reads the table as
 pitch. The entry is a WORD; the low byte is the tile index, the high byte is a flag byte (0, 64,
 128, 192 in map 17) that the renderer uses for blending.
 
-Nothing here reads the client's renderer state at runtime - it only replays the file format, which
-is why the result is the original layout and not an interpretation of it.
+The client samples each 64x64 tile once per 200 cm cell. A single downscaled composite loses that
+(the 4096 bake is 16x16 per cell), so this writes the pieces the material needs to reproduce it:
+
+    ground_<map>_index.png   256x256, R = atlas slot of that cell's tile
+    ground_<map>_atlas.png   8x8 grid of the used tiles at their native 64x64
+    ground_<map>_shade.png   the .vch vertex colours (513x513 for map 17)
+
+Pure stdlib: the tiles are DXT1 .dds and are decoded by Tools/dds_to_png.py.
 
     python Tools/bake_ground.py --map 17
 """
@@ -28,7 +34,7 @@ import collections
 import os
 import struct
 
-from PIL import Image
+import dds_to_png
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 TEXTURE_DIRS = [
@@ -36,10 +42,13 @@ TEXTURE_DIRS = [
     os.path.join(STUDY, "resources", "tga"),
     os.path.join(STUDY, "resources", "tif"),
 ]
-CELL_PIXELS = 16          # 256 cells over the 51200 cm square -> 200 cm per cell, 16 px each = 4096
 GRID_EXPECTED = 256
 NAME_LEN = 128
 ENTRY = 2 + NAME_LEN      # TEXTURE_TABLE
+TILE_SIZE = 64
+ATLAS_COLUMNS = 8
+ATLAS_SLOTS = ATLAS_COLUMNS * ATLAS_COLUMNS
+OUT_DIR = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/tiles%s"
 
 
 def _read_texture_table(raw, start, count):
@@ -95,31 +104,45 @@ def _find_texture(name):
     return None
 
 
-def _apply_vertex_colours(sheet, raw_hfl, map_id):
-    """Multiply the baked ground by the map's .vch vertex colours.
+def _resize_rgba(width, height, pixels, target):
+    """Nearest-neighbour resize to target x target (the client tiles are 64x64 already)."""
+    out = bytearray(target * target * 4)
+    for y in range(target):
+        source_y = min(height - 1, y * height // target)
+        for x in range(target):
+            source_x = min(width - 1, x * width // target)
+            source = (source_y * width + source_x) * 4
+            target_index = (y * target + x) * 4
+            out[target_index:target_index + 4] = pixels[source:source + 4]
+    return out
 
-    `CHFieldObject::ReadVertexColor` reads one DWORD per heightfield vertex, D3DCOLOR packed as
-    0xAARRGGBB with red in the second byte of the little-endian word. The vertices are laid out
-    per object: objNumX * objNumZ objects of (facesPerObjAxis + 1) squared vertices, which for map
-    17 is 16 x 16 objects of 33 x 33 = 278,784 vertices over a 513 x 513 grid.
-    """
+
+def load_tile(path):
+    """Decode a client tile to 64x64 RGBA. Only DXT1/DXT5 .dds are expected here."""
+    if path.lower().endswith(".dds"):
+        width, height, pixels = dds_to_png.decode(path)
+        if width != TILE_SIZE or height != TILE_SIZE:
+            pixels = _resize_rgba(width, height, pixels, TILE_SIZE)
+        return pixels
+    raise ValueError("unsupported tile format: %s" % path)
+
+
+def vertex_shading(raw_hfl, map_id):
+    """The .vch vertex colours as a square RGBA image, one texel per heightfield vertex."""
     path = os.path.join(STUDY, "resources", "vch", "%s.vch" % map_id)
     if not os.path.exists(path):
         print("no vertex colours at %s" % path)
-        return sheet
-
+        return None
     faces, objx, objz = struct.unpack_from("<3I", raw_hfl, 24)
     side = faces + 1
     total = objx * objz * side * side
     raw = open(path, "rb").read()
     if len(raw) < total * 4:
         print("vertex colour file too short (%d < %d)" % (len(raw), total * 4))
-        return sheet
-
+        return None
     colors = struct.unpack_from("<%dI" % total, raw, 0)
     grid_side = objx * faces + 1
-    shade = Image.new("RGB", (grid_side, grid_side), (255, 255, 255))
-    pixels = shade.load()
+    pixels = bytearray(grid_side * grid_side * 4)
     i = 0
     for oz in range(objz):
         for ox in range(objx):
@@ -127,14 +150,12 @@ def _apply_vertex_colours(sheet, raw_hfl, map_id):
                 for lx in range(side):
                     value = colors[i]
                     i += 1
-                    r = (value >> 16) & 0xFF
-                    g = (value >> 8) & 0xFF
-                    b = value & 0xFF
-                    pixels[ox * faces + lx, oz * faces + lz] = (r, g, b)
-
-    shade = shade.resize(sheet.size, Image.BILINEAR)
-    from PIL import ImageChops
-    return ImageChops.multiply(sheet, shade)
+                    target = ((oz * faces + lz) * grid_side + ox * faces + lx) * 4
+                    pixels[target] = (value >> 16) & 0xFF
+                    pixels[target + 1] = (value >> 8) & 0xFF
+                    pixels[target + 2] = value & 0xFF
+                    pixels[target + 3] = 255
+    return grid_side, grid_side, pixels
 
 
 def main():
@@ -149,41 +170,76 @@ def main():
     print("hfl %s: %d x %d cells, %d textures declared" % (hfl, nx, nz, len(names)))
 
     used = sorted({v & 0xFF for v in grid})
-    missing = [i for i in used if _find_texture(names.get(i, "")) is None]
-    print("tiles used: %d, missing textures: %s" % (len(used), missing))
-
     counts = collections.Counter(v & 0xFF for v in grid)
     common_index = counts.most_common(1)[0][0]
-    common_path = _find_texture(names.get(common_index, ""))
-    fallback = (Image.open(common_path).convert("RGB").resize((CELL_PIXELS, CELL_PIXELS))
-                if common_path else Image.new("RGB", (CELL_PIXELS, CELL_PIXELS), (90, 110, 60)))
+    print("tiles used: %d, most common: %d (%s)"
+          % (len(used), common_index, names.get(common_index, "<no name>")))
+    if len(used) > ATLAS_SLOTS:
+        raise SystemExit("%d tiles do not fit in the %d-slot atlas" % (len(used), ATLAS_SLOTS))
 
-    cache = {}
-    size = nx * CELL_PIXELS
-    sheet = Image.new("RGB", (size, size))
+    slot_of = {index: slot for slot, index in enumerate(used)}
+
+    # Decode every used tile once; a missing texture reuses the most common tile, which is what
+    # the old composite did with its fallback (grey would read as a hole).
+    tiles = {}
+    missing = []
+    fallback_pixels = None
+    fallback_path = _find_texture(names.get(common_index, ""))
+    if fallback_path is not None:
+        fallback_pixels = load_tile(fallback_path)
     for index in used:
         path = _find_texture(names.get(index, ""))
         if path is None:
-            # A handful of entries carry no usable name (the table has "1" placeholders and a few
-            # tile_17_mou_* textures are not in the extracted set). Fill them with the most common
-            # tile rather than grey, which would read as a hole in the ground.
-            cache[index] = fallback
+            missing.append(index)
             continue
-        cache[index] = Image.open(path).convert("RGB").resize((CELL_PIXELS, CELL_PIXELS))
+        try:
+            tiles[index] = load_tile(path)
+        except Exception as error:  # noqa: BLE001 - report and fall back per tile
+            print("tile %d (%s) failed: %s" % (index, names.get(index), error))
+            missing.append(index)
+    if fallback_pixels is None:
+        fallback_pixels = bytearray([90, 110, 60, 255]) * (TILE_SIZE * TILE_SIZE)
 
+    atlas = bytearray(TILE_SIZE * ATLAS_COLUMNS * TILE_SIZE * ATLAS_COLUMNS * 4)
+    atlas_width = TILE_SIZE * ATLAS_COLUMNS
+    for index in used:
+        pixels = tiles.get(index, fallback_pixels)
+        slot = slot_of[index]
+        column = slot % ATLAS_COLUMNS
+        row = slot // ATLAS_COLUMNS
+        for y in range(TILE_SIZE):
+            target_row = (row * TILE_SIZE + y) * atlas_width + column * TILE_SIZE
+            source_row = y * TILE_SIZE
+            atlas[target_row * 4:(target_row + TILE_SIZE) * 4] = \
+                pixels[source_row * 4:(source_row + TILE_SIZE) * 4]
+    print("atlas: %d tiles, fallback slot %d, missing %s"
+          % (len(used), slot_of[common_index], missing))
+
+    index_pixels = bytearray(nx * nz * 4)
     for z in range(nz):
         for x in range(nx):
             cell = grid[x + z * nx] & 0xFF
-            sheet.paste(cache[cell], (x * CELL_PIXELS, z * CELL_PIXELS))
+            slot = slot_of.get(cell, slot_of[common_index])
+            target = (z * nx + x) * 4
+            index_pixels[target] = slot
+            index_pixels[target + 1] = 0
+            index_pixels[target + 2] = 0
+            index_pixels[target + 3] = 255
 
-    sheet = _apply_vertex_colours(sheet, raw, args.map)
+    out_dir = args.out or (OUT_DIR % args.map)
+    os.makedirs(out_dir, exist_ok=True)
+    index_path = os.path.join(out_dir, "ground_%s_index.png" % args.map)
+    atlas_path = os.path.join(out_dir, "ground_%s_atlas.png" % args.map)
+    shade_path = os.path.join(out_dir, "ground_%s_shade.png" % args.map)
+    dds_to_png.write_png(index_path, nx, nz, index_pixels)
+    dds_to_png.write_png(atlas_path, atlas_width, atlas_width, atlas)
+    print("wrote %s and %s" % (index_path, atlas_path))
 
-    out = args.out or os.path.join(
-        "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/tiles%s" % args.map,
-        "ground_%s.png" % args.map)
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    sheet.save(out)
-    print("wrote %s (%d x %d)" % (out, size, size))
+    shade = vertex_shading(raw, args.map)
+    if shade is not None:
+        width, height, pixels = shade
+        dds_to_png.write_png(shade_path, width, height, pixels)
+        print("wrote %s (%d x %d)" % (shade_path, width, height))
 
 
 if __name__ == "__main__":

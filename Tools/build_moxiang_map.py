@@ -375,7 +375,36 @@ TILE_SOURCE = os.path.join(ROOT, "Assets", "Moxiang")
 BUILDING_DIR = os.path.join(TILE_SOURCE, "textures")
 
 
-def import_texture(name, path):
+def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, no_mips=False):
+    """Apply import settings the ground index/atlas/shade textures depend on."""
+    if asset is None:
+        return None
+    changed = False
+    try:
+        if linear and asset.get_editor_property("srgb"):
+            asset.set_editor_property("srgb", False)
+            changed = True
+        if nearest and asset.get_editor_property("filter") != unreal.TextureFilter.TF_NEAREST:
+            asset.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
+            changed = True
+        if uncompressed:
+            wanted = unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP
+            if asset.get_editor_property("compression_settings") != wanted:
+                asset.set_editor_property("compression_settings", wanted)
+                changed = True
+        if no_mips:
+            wanted = unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS
+            if asset.get_editor_property("mip_gen_settings") != wanted:
+                asset.set_editor_property("mip_gen_settings", wanted)
+                changed = True
+    except Exception as error:  # noqa: BLE001 - options are an optimisation
+        log("[LingXuJie] texture options for %s failed: %s" % (asset.get_name(), error))
+    if changed:
+        unreal.EditorAssetLibrary.save_loaded_asset(asset)
+    return asset
+
+
+def import_texture(name, path, **options):
     """Import one of the client's textures as a texture asset.
 
     The client ships most of them as DDS with a header the engine's translator refuses, so they are
@@ -388,7 +417,7 @@ def import_texture(name, path):
     asset_path = "%s/%s" % (ASSET_DIR, name)
     signature = _source_signature(path)
     if _is_cached(asset_path, signature):
-        return unreal.EditorAssetLibrary.load_asset(asset_path)
+        return _configure_texture(unreal.EditorAssetLibrary.load_asset(asset_path), **options)
 
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         unreal.EditorAssetLibrary.delete_asset(asset_path)
@@ -408,7 +437,7 @@ def import_texture(name, path):
         log("[LingXuJie] texture import produced nothing for %s" % name)
         return None
     _remember(asset_path, signature)
-    return unreal.EditorAssetLibrary.load_asset(asset_path)
+    return _configure_texture(unreal.EditorAssetLibrary.load_asset(asset_path), **options)
 
 
 def make_building_master(name, masked=False):
@@ -603,6 +632,62 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
     return material
 
 
+def _grade_green(library, material, colour):
+    """Tint the green-dominant pixels towards the client's olive; tan roads stay untouched.
+
+    The client's grass reads (134,132,75) while the same data in this renderer reads saturated
+    green (105,163,46). mask = saturate((G - R) * 20); tint = (1.45, 0.67, 2.40) in linear space
+    (measured to land at 129,135,58). The roads have G < R, so their mask stays 0.
+    """
+    balance = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 120, 300)
+    balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
+    diff = library.create_material_expression(
+        material, unreal.MaterialExpressionDotProduct, 260, 300)
+    # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
+    library.connect_material_expressions(colour, "", diff, "A")
+    library.connect_material_expressions(balance, "", diff, "B")
+    gain = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 260, 380)
+    gain.set_editor_property("r", 20.0)
+    boosted = library.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 380, 320)
+    library.connect_material_expressions(diff, "", boosted, "A")
+    library.connect_material_expressions(gain, "", boosted, "B")
+    zero = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 380, 420)
+    zero.set_editor_property("r", 0.0)
+    one = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 380, 480)
+    one.set_editor_property("r", 1.0)
+    # Clamp's "Input" pin cannot be addressed from Python ("Missing Clamp input"), so saturate is
+    # min(max(x, 0), 1) with the binary Max/Min nodes.
+    positive = library.create_material_expression(
+        material, unreal.MaterialExpressionMax, 440, 300)
+    library.connect_material_expressions(boosted, "", positive, "A")
+    library.connect_material_expressions(zero, "", positive, "B")
+    mask = library.create_material_expression(
+        material, unreal.MaterialExpressionMin, 540, 300)
+    library.connect_material_expressions(positive, "", mask, "A")
+    library.connect_material_expressions(one, "", mask, "B")
+    tint = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 500, 420)
+    tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
+    white = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 500, 520)
+    white.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    grade = library.create_material_expression(
+        material, unreal.MaterialExpressionLinearInterpolate, 640, 420)
+    library.connect_material_expressions(white, "", grade, "A")
+    library.connect_material_expressions(tint, "", grade, "B")
+    library.connect_material_expressions(mask, "", grade, "Alpha")
+    graded = library.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 780, 160)
+    library.connect_material_expressions(colour, "", graded, "A")
+    library.connect_material_expressions(grade, "", graded, "B")
+    return graded
+
+
 def make_baked_ground_material(name, texture, detail=None):
     """Terrain material that puts the baked map ground across the whole square.
 
@@ -674,73 +759,8 @@ def make_baked_ground_material(name, texture, detail=None):
         library.connect_material_expressions(macro, "RGB", colour, "A")
         library.connect_material_expressions(factor, "", colour, "B")
 
-    # Colour grade. The client's grass reads olive (measured 134,132,75) while the same bake in
-    # this renderer reads saturated green (105,163,46). Tint only the green-dominant pixels so the
-    # tan roads stay untouched: mask = saturate((G - R) * 6), then lerp white -> tint by mask.
-    # G - R in one dot product; the ComponentMask input pin cannot be addressed from Python
-    # (it compiles with a black input instead of failing), which silently disabled the grade.
-    balance = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 120, 300)
-    balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
-    diff = library.create_material_expression(
-        material, unreal.MaterialExpressionDotProduct, 260, 300)
-    # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
-    links = []
-
-    def link(source, output, target, pin, label):
-        result = library.connect_material_expressions(source, output, target, pin)
-        links.append("%s=%s" % (label, result))
-        return result
-
-    link(colour, "", diff, "A", "dot_colour")
-    link(balance, "", diff, "B", "dot_balance")
-    gain = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 260, 380)
-    # The bake's grass is dark in linear space (about 0.09, 0.16), so G-R is only ~0.07; gain 6
-    # left the mask around 0.4 and the grade barely showed. 20 saturates grass without touching
-    # the tan roads, where G < R and the difference stays negative.
-    gain.set_editor_property("r", 20.0)
-    boosted = library.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, 380, 320)
-    link(diff, "", boosted, "A", "boost_a")
-    link(gain, "", boosted, "B", "boost_b")
-    zero = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 380, 420)
-    zero.set_editor_property("r", 0.0)
-    one = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 380, 480)
-    one.set_editor_property("r", 1.0)
-    # Clamp's "Input" pin cannot be addressed from Python either ("Missing Clamp input"), so
-    # saturate = min(max(x, 0), 1) with the binary Max/Min nodes.
-    positive = library.create_material_expression(
-        material, unreal.MaterialExpressionMax, 440, 300)
-    link(boosted, "", positive, "A", "max_a")
-    link(zero, "", positive, "B", "max_b")
-    mask = library.create_material_expression(
-        material, unreal.MaterialExpressionMin, 540, 300)
-    link(positive, "", mask, "A", "min_a")
-    link(one, "", mask, "B", "min_b")
-
-    tint = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 500, 420)
-    # Applied in linear space, so the numbers are the linear-space answer to the sRGB target
-    # (client grass 134,132,75): measured 105,163,46 -> tinted 133,130,77.
-    tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
-    white = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 500, 520)
-    white.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
-    grade = library.create_material_expression(
-        material, unreal.MaterialExpressionLinearInterpolate, 640, 420)
-    link(white, "", grade, "A", "lerp_a")
-    link(tint, "", grade, "B", "lerp_b")
-    link(mask, "", grade, "Alpha", "lerp_alpha")
-    graded = library.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, 780, 160)
-    link(colour, "", graded, "A", "grade_a")
-    link(grade, "", graded, "B", "grade_b")
-
+    graded = _grade_green(library, material, colour)
     library.connect_material_property(graded, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    log("[LingXuJie] ground grade links: %s" % ", ".join(links))
 
     roughness = library.create_material_expression(
         material, unreal.MaterialExpressionConstant, -400, 600)
@@ -751,6 +771,122 @@ def make_baked_ground_material(name, texture, detail=None):
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     log("[LingXuJie] ground material: baked map ground (%s), detail=%s"
         % (texture.get_name(), detail is not None))
+    return material
+
+
+def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture):
+    """Terrain material that samples the client's own 64x64 tile once per 200 cm cell.
+
+    The bake ships three textures: a 256x256 slot map (one cell per 200 cm), an 8x8 atlas of the
+    used tiles at native 64x64, and the .vch vertex colours. With uv in 0..1 over the whole map:
+
+        cellUV  = frac(uv * 256)
+        atlasUV = ((slot % 8) + cellUV.x, (slot / 8) + cellUV.y) / 8
+
+    so every cell shows its own tile at full resolution instead of the 16x16 downsample the 4096
+    composite produced. The index texture must be imported linear + nearest + uncompressed: DXT
+    noise or bilinear filtering would blend slot numbers and sample the wrong tile.
+    """
+    path = "%s/%s" % (ASSET_DIR, name)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(name, ASSET_DIR, unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        return None
+    library = unreal.MaterialEditingLibrary
+    links = []
+
+    def node(cls, x, y):
+        return library.create_material_expression(material, cls, x, y)
+
+    def link(source, output, target, pin, label):
+        result = library.connect_material_expressions(source, output, target, pin)
+        links.append("%s=%s" % (label, result))
+        return result
+
+    def constant(value, x, y):
+        item = node(unreal.MaterialExpressionConstant, x, y)
+        item.set_editor_property("r", value)
+        return item
+
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -1500, 0)
+    uv.set_editor_property("u_tiling", 1.0)
+    uv.set_editor_property("v_tiling", 1.0)
+
+    index_sample = node(unreal.MaterialExpressionTextureSample, -1250, -140)
+    index_sample.set_editor_property("texture", index_texture)
+    link(uv, "", index_sample, "UVs", "index_uv")
+
+    # slot = floor(R * 255 + 0.5)
+    slot_scaled = node(unreal.MaterialExpressionMultiply, -1050, -240)
+    link(index_sample, "R", slot_scaled, "A", "slot_a")
+    link(constant(255.0, -1250, -260), "", slot_scaled, "B", "slot_b")
+    slot_added = node(unreal.MaterialExpressionAdd, -950, -260)
+    link(slot_scaled, "", slot_added, "A", "slotadd_a")
+    link(constant(0.5, -1050, -320), "", slot_added, "B", "slotadd_b")
+    slot = node(unreal.MaterialExpressionFloor, -850, -260)
+    link(slot_added, "", slot, "", "slot_floor")
+
+    eight = constant(8.0, -850, -140)
+    column = node(unreal.MaterialExpressionFmod, -700, -300)
+    link(slot, "", column, "A", "col_a")
+    link(eight, "", column, "B", "col_b")
+    divided = node(unreal.MaterialExpressionDivide, -700, -200)
+    link(slot, "", divided, "A", "row_a")
+    link(eight, "", divided, "B", "row_b")
+    row = node(unreal.MaterialExpressionFloor, -550, -200)
+    link(divided, "", row, "", "row_floor")
+
+    # cell = frac(uv * 256); the column/row pair is added componentwise, so the UV never has to
+    # be split per axis. (TextureCoordinate's "U"/"V" outputs cannot be connected from Python:
+    # link returns False for them, which would have sampled one texel per cell.)
+    cell_scaled = node(unreal.MaterialExpressionMultiply, -700, 40)
+    link(uv, "", cell_scaled, "A", "cell_a")
+    link(constant(256.0, -850, 0), "", cell_scaled, "B", "cell_b")
+    cell = node(unreal.MaterialExpressionFrac, -550, 40)
+    link(cell_scaled, "", cell, "", "cell_frac")
+    # Inset to the atlas texel centres: 63/64 * cellUV + 0.5/64. Without it the bilinear filter
+    # at cell edges reads into the neighbouring tile in the atlas and draws a seam every 200 cm.
+    inset_scale = node(unreal.MaterialExpressionMultiply, -450, 80)
+    link(cell, "", inset_scale, "A", "inset_a")
+    link(constant(0.984375, -550, 120), "", inset_scale, "B", "inset_b")
+    cell_inset = node(unreal.MaterialExpressionAdd, -350, 100)
+    link(inset_scale, "", cell_inset, "A", "insetadd_a")
+    link(constant(0.0078125, -450, 160), "", cell_inset, "B", "insetadd_b")
+    colrow = node(unreal.MaterialExpressionAppendVector, -500, -160)
+    link(column, "", colrow, "A", "colrow_a")
+    link(row, "", colrow, "B", "colrow_b")
+    atlas_added = node(unreal.MaterialExpressionAdd, -300, -160)
+    link(cell_inset, "", atlas_added, "A", "add_cell")
+    link(colrow, "", atlas_added, "B", "add_colrow")
+    atlas_uv = node(unreal.MaterialExpressionDivide, -150, -160)
+    link(atlas_added, "", atlas_uv, "A", "atlasuv_a")
+    link(eight, "", atlas_uv, "B", "atlasuv_b")
+
+    atlas_sample = node(unreal.MaterialExpressionTextureSample, 150, -260)
+    atlas_sample.set_editor_property("texture", atlas_texture)
+    link(atlas_uv, "", atlas_sample, "UVs", "atlas_uv")
+    shade_sample = node(unreal.MaterialExpressionTextureSample, 150, 40)
+    shade_sample.set_editor_property("texture", shade_texture)
+    link(uv, "", shade_sample, "UVs", "shade_uv")
+    colour = node(unreal.MaterialExpressionMultiply, 400, -120)
+    link(atlas_sample, "RGB", colour, "A", "atlas_rgb")
+    link(shade_sample, "RGB", colour, "B", "shade_rgb")
+
+    graded = _grade_green(library, material, colour)
+    library.connect_material_property(graded, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    roughness = node(unreal.MaterialExpressionConstant, 400, 260)
+    roughness.set_editor_property("r", 0.95)
+    library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("[LingXuJie] ground material: atlas (%s / %s / %s)"
+        % (index_texture.get_name(), atlas_texture.get_name(), shade_texture.get_name()))
+    log("[LingXuJie] atlas links: %s" % ", ".join(links))
     return material
 
 
@@ -783,12 +919,23 @@ def build():
     # The ground is baked from the map's own tile table: the .hfl carries a 256x256 grid of tile
     # indices (see Tools/bake_ground.py), turned into one 4096 texture. That makes the grass/dirt
     # layout the original one instead of a single tile repeated over the whole square.
-    baked = import_texture("ground_17",
-                           os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "ground_17.png"))
-    detail = import_texture("tile_17_nanju_01",
-                            os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_01.png"))
-    ground = (make_baked_ground_material("M_Moxiang_Ground", baked, detail)
-              if baked is not None else None)
+    tiles = os.path.join(ROOT, "Assets", "Moxiang", "tiles17")
+    index_tex = import_texture("ground_17_index", os.path.join(tiles, "ground_17_index.png"),
+                               linear=True, nearest=True, uncompressed=True, no_mips=True)
+    # No mips: the atlas UV jumps at every cell edge, so the hardware picks a blurry mip along
+    # those edges and draws a seam line across the ground. Static camera targets do not need mips.
+    atlas_tex = import_texture("ground_17_atlas", os.path.join(tiles, "ground_17_atlas.png"),
+                               no_mips=True)
+    shade_tex = import_texture("ground_17_shade", os.path.join(tiles, "ground_17_shade.png"),
+                               no_mips=True)
+    ground = None
+    if index_tex is not None and atlas_tex is not None and shade_tex is not None:
+        ground = make_atlas_ground_material("M_Moxiang_Ground", index_tex, atlas_tex, shade_tex)
+    if ground is None:
+        baked = import_texture("ground_17", os.path.join(tiles, "ground_17.png"))
+        detail = import_texture("tile_17_nanju_01", os.path.join(tiles, "tile_17_nanju_01.png"))
+        ground = (make_baked_ground_material("M_Moxiang_Ground", baked, detail)
+                  if baked is not None else None)
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
                                        unreal.LinearColor(0.20, 0.19, 0.14, 1.0),

@@ -19,6 +19,10 @@ SOURCE = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/batch/m_charact
 FOLDER = "/Game/Moxiang/Skeletal/Characters"
 NAME = "SK_Character_Stand"
 LABEL = "MX_CHAR_TEST"
+# The two white stand-ins (animated + bind pose) exist to prove the character mesh survives import.
+# They read as clutter in the city view, so they stay out of the level until P2 actually needs
+# them again; flip this to True to bring both back.
+PLACE_IN_LEVEL = False
 LOCATION = unreal.Vector(9250.0, -6200.0, 3684.0)
 # Terrain height under the plaza test spot, read from the map data (same value the player start uses).
 GROUND_Z = 3675.0
@@ -75,6 +79,9 @@ def ensure_assets():
 
 
 def place_all():
+    if not PLACE_IN_LEVEL:
+        log("test body hidden (PLACE_IN_LEVEL = False)")
+        return 0
     mesh, anim = ensure_assets()
     if mesh is None:
         log("no skeletal mesh - skip the humanoid test")

@@ -2591,3 +2591,50 @@ ReadAlphaMapHeader
 ### 六、下一步
 
 物件层收尾：竹叶/草叶尺寸与按网格分材质 → 火/烟 → P1 并排对照。
+
+## 119. 地面按格图集：每格原生 64×64（2026-11-27 18:40）
+
+### 一、目标
+
+4096 烘焙图每格只有 16×16，近看糊。改成和客户端一样：**每 200 cm 格采一次该格自己的
+64×64 瓦片**。
+
+### 二、做了什么
+
+- `Tools/bake_ground.py` 重写为**纯 stdlib**（这台机器没有 PIL）：
+  - 解析 `.hfl`（原逻辑不变）
+  - 用 `Tools/dds_to_png.py` 解码 33 个 DXT1 瓦片
+  - 输出 `ground_17_index.png`（256×256，R=图集槽号）、`ground_17_atlas.png`
+    （8×8×64 = 512×512）、`ground_17_shade.png`（513×513，`.vch` 顶点色）
+  - 22 个缺失瓦片按原逻辑用最常见瓦片兜底
+- 材质 `make_atlas_ground_material`：`cellUV = frac(uv*256)`、
+  `atlasUV = (frac + (col,row)) / 8`，再乘 `.vch` 明暗；索引贴图按
+  **linear + nearest + uncompressed + no mips** 导入
+- `place_body_test.py`：白色测试人偶默认不摆（`PLACE_IN_LEVEL=False`）
+
+### 三、验证
+
+- MCP `LingXuJieTools.rebuild_level` → `rebuilt: 249 actors`；材质链接全部 True
+- 截图 `Saved/Screenshots/ground_atlas2_a.png` / `ground_atlas3_a.png`：
+  近景能看到真实瓦片纹理（不再是糊绿）
+- 平均色 **(167,176,76)**，原作 (134,132,75) —— **偏亮**，还没补偿
+
+### 四、已知问题
+
+1. **亮度偏亮**：图集路径没有旧细节层的约 0.7 亮度因子；需在线性空间乘
+   `(0.61, 0.53, 0.97)`，或把宏图乘回来。
+2. **每 2 m 的细网格接缝**：相邻格用了不同草瓦片（实测 slots 30/31/34/35 混排）。
+   客户端用瓦片项高字节（0/64/128/192）+ alpha 混合过渡，我们还没有做混合。
+   已排除：mip（关掉仍存在）、索引贴图过滤（已 nearest）、UV 边界（已做 0.5 纹素内缩）。
+3. 索引贴图 256×256 必须 nearest + 非压缩，否则槽号会被滤波污染。
+
+### 五、踩到的坑
+
+- `TextureCoordinate` 的 `U`/`V` 输出**不能从 Python 连接**（`connect...` 返回 False），
+  改用二维整体运算：`frac(uv*256) + (col,row)`（见 gotcha #125 一类问题）。
+- 控制台方式 `RebuildInEditor.ps1` 今天多次超时（消息日志窗口/焦点），
+  **改用 MCP `LingXuJieTools.rebuild_level`**，一次成功且自带视角还原。
+
+### 六、下一步
+
+亮度补偿 + 接缝混合（实现高字节过渡，或"归一化图集 × 宏图"方案）。
