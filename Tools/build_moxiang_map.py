@@ -888,29 +888,55 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     right = atlas_sample(right_slot, cell_inset, -800, 220, "right")
     down = atlas_sample(down_slot, cell_inset, -800, 740, "down")
 
-    def scale3(sample, value, x, y, label):
-        tint = node(unreal.MaterialExpressionConstant3Vector, x - 160, y)
-        tint.set_editor_property("constant", unreal.LinearColor(value, value, value, 1.0))
-        result = node(unreal.MaterialExpressionMultiply, x, y)
-        link(sample, "RGB", result, "A", label + "_rgb")
-        link(tint, "", result, "B", label + "_scale")
-        return result
+    def dot2(values, x, y, label):
+        const = node(unreal.MaterialExpressionConstant2Vector, x, y)
+        const.set_editor_property("r", values[0])
+        const.set_editor_property("g", values[1])
+        product = node(unreal.MaterialExpressionDotProduct, x + 150, y)
+        link(cell, "", product, "A", label + "_a")
+        link(const, "", product, "B", label + "_b")
+        return product
 
-    own = scale3(base, 0.5, 200, -300, "own")
-    right_weight = scale3(right, 0.25, 200, 220, "rightw")
-    down_weight = scale3(down, 0.25, 200, 740, "downw")
-    pair = node(unreal.MaterialExpressionAdd, 400, -40)
-    link(own, "", pair, "A", "pair_a")
-    link(right_weight, "", pair, "B", "pair_b")
-    summed = node(unreal.MaterialExpressionAdd, 560, -40)
-    link(pair, "", summed, "A", "sum_a")
-    link(down_weight, "", summed, "B", "sum_b")
+    fx = dot2((1.0, 0.0), 180, -260, "fx")
+    fy = dot2((0.0, 1.0), 180, -140, "fy")
+
+    def edge_weight(value, x, y, label):
+        shifted = node(unreal.MaterialExpressionSubtract, x, y)
+        link(value, "", shifted, "A", label + "_sub_a")
+        link(constant(0.5, x - 150, y - 70), "", shifted, "B", label + "_sub_b")
+        scaled = node(unreal.MaterialExpressionMultiply, x + 140, y)
+        link(shifted, "", scaled, "A", label + "_mul_a")
+        link(constant(2.0, x, y - 140), "", scaled, "B", label + "_mul_b")
+        positive = node(unreal.MaterialExpressionMax, x + 280, y)
+        link(scaled, "", positive, "A", label + "_max_a")
+        link(constant(0.0, x + 140, y + 80), "", positive, "B", label + "_max_b")
+        clamped = node(unreal.MaterialExpressionMin, x + 420, y)
+        link(positive, "", clamped, "A", label + "_min_a")
+        link(constant(1.0, x + 280, y + 80), "", clamped, "B", label + "_min_b")
+        weighted = node(unreal.MaterialExpressionMultiply, x + 560, y)
+        link(clamped, "", weighted, "A", label + "_half_a")
+        link(constant(1.0, x + 420, y + 80), "", weighted, "B", label + "_half_b")
+        return weighted
+
+    # Edge-weighted mix: the cell centre keeps its own tile, and only the last half-cell before an
+    # edge blends toward the neighbour. This softens grass/dirt road borders, which otherwise step
+    # every 200 cm; the previous constant 0.5/0.25/0.25 mix blurred the whole cell.
+    w_right = edge_weight(fx, 400, -280, "wr")
+    w_down = edge_weight(fy, 400, -100, "wd")
+    blend_right = node(unreal.MaterialExpressionLinearInterpolate, 1020, -280)
+    link(base, "RGB", blend_right, "A", "blend_r_a")
+    link(right, "RGB", blend_right, "B", "blend_r_b")
+    link(w_right, "", blend_right, "Alpha", "blend_r_alpha")
+    blended = node(unreal.MaterialExpressionLinearInterpolate, 1180, -280)
+    link(blend_right, "", blended, "A", "blend_d_a")
+    link(down, "RGB", blended, "B", "blend_d_b")
+    link(w_down, "", blended, "Alpha", "blend_d_alpha")
 
     shade_sample = node(unreal.MaterialExpressionTextureSample, 200, 980)
     shade_sample.set_editor_property("texture", shade_texture)
     link(uv, "", shade_sample, "UVs", "shade_uv")
     colour = node(unreal.MaterialExpressionMultiply, 720, 80)
-    link(summed, "", colour, "A", "detail_rgb")
+    link(blended, "", colour, "A", "detail_rgb")
     link(shade_sample, "RGB", colour, "B", "shade_rgb")
 
     graded = _grade_green(library, material, colour)
