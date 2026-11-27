@@ -1,0 +1,24 @@
+{
+ "slots": [
+  {
+   "material": "Bark",
+   "diffuse": "bamboo_bark_01.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Branch_02",
+   "diffuse": "Bamboo_Branch_02.tif",
+   "opacity": "bamboo_branch.tif"
+  },
+  {
+   "material": "Branch_01",
+   "diffuse": "Bamboo_Branch_01.tif",
+   "opacity": "bamboo_branch.tif"
+  },
+  {
+   "material": "Branch_03",
+   "diffuse": "Bamboo_Branch_03.tif",
+   "opacity": "bamboo_branch.tif"
+  }
+ ]
+}

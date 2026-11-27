@@ -426,6 +426,71 @@ def _object_rotation(row):
     return unreal.Quat(x=turned[0], y=turned[1], z=turned[2], w=turned[3]).rotator()
 
 
+def _slot_lookup(stem):
+    """Material slot name -> texture, from the exporter's sidecar.
+
+    export_mod_gltf names each glTF material after its DIFFUSE texture, and Unreal keeps that name
+    as the slot's material_slot_name, so slots can be bound by name instead of by index (the
+    importer does not have to keep the primitive order we emitted). For leaf cards the coloured
+    art lives in the OPACITY slot and the diffuse is a blue mask, so a non-empty opacity name wins.
+    """
+    path = os.path.join(IMPORT_DIR, stem + ".materials.json")
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            slots = json.load(handle).get("slots", [])
+    except Exception as error:  # noqa: BLE001 - fall back to the old chunk-name rule
+        log("slot table unreadable for %s: %s" % (stem, error))
+        return {}
+    lookup = {}
+    for item in slots:
+        diffuse = (item.get("diffuse") or "").strip()
+        opacity = (item.get("opacity") or "").strip()
+        if not diffuse:
+            continue
+        key = _normalise_slot(diffuse)
+        lookup[key] = opacity or diffuse
+    return lookup
+
+
+def _normalise_slot(name):
+    """Slot keys compare equal on both sides.
+
+    Unreal turns the glTF material name "bamboo_bark_01.tga" into the slot name
+    "bamboo_bark_01_tga", so strip an extension-looking suffix before comparing.
+    """
+    text = str(name).lower()
+    for suffix in ("_tga", "_tif", "_tiff", "_dds", "_png", "_bmp", ".tga", ".tif", ".dds"):
+        if text.endswith(suffix):
+            return text[: -len(suffix)]
+    return text
+
+
+def _mesh_material_slots(mesh):
+    """Material slot names of an imported mesh, in slot order.
+
+    SkeletalMesh exposes "materials", but on StaticMesh that property is protected and the
+    equivalent is "static_materials" (UE 5.8 raises "Property 'Materials' is protected").
+    """
+    slots = None
+    for attribute in ("static_materials", "materials"):
+        try:
+            slots = mesh.get_editor_property(attribute)
+            break
+        except Exception:  # noqa: BLE001 - try the next attribute name
+            continue
+    if slots is None:
+        return []
+    names = []
+    for item in slots:
+        try:
+            names.append(str(item.get_editor_property("material_slot_name")))
+        except Exception:  # noqa: BLE001
+            names.append("")
+    return names
+
+
 def place_all():
     path = os.path.join(STUDY, "tables", "map_objects.csv")
     if not os.path.exists(path):
@@ -456,6 +521,7 @@ def place_all():
             detail[stem] = (_mesh_parts(stem),
                             _model_texture(stem) if USE_TEXTURES else "",
                             _foliage_texture(stem) if USE_TEXTURES else "")
+            detail[stem + ":slots"] = _slot_lookup(stem) if USE_TEXTURES else {}
         mesh = meshes[stem]
         if mesh is None:
             if stem not in deferred:
@@ -488,19 +554,19 @@ def place_all():
         actor.set_actor_scale3d(scale)
         if component is not None:
             parts, default_texture, foliage = detail.get(stem, ([], "", ""))
+            lookup = detail.get(stem + ":slots", {})
+            names = []
+            for item in _mesh_material_slots(mesh):
+                names.append(item)
             for slot in range(component.get_num_materials()):
-                part = parts[slot].lower() if slot < len(parts) else ""
-                if "bark" in part or "root" in part or "grass" in part:
-                    texture_name = default_texture
-                    # baboo_01/03 carry only a leaf card in the material table, so their Bark
-                    # chunk was wearing the blue leaf texture and drew blue vertical streaks.
-                    # When the model's own texture is a leaf card, the stalk uses it too.
-                    if "branch" in default_texture.lower():
-                        texture_name = foliage
-                elif part:
-                    texture_name = foliage
-                else:
-                    texture_name = default_texture
+                texture_name = ""
+                if slot < len(names):
+                    key = _normalise_slot(names[slot])
+                    texture_name = lookup.get(key, "")
+                if not texture_name:
+                    part = parts[slot].lower() if slot < len(parts) else ""
+                    texture_name = foliage if part and "bark" not in part and "root" not in part \
+                        else default_texture
                 material = _ensure_texture_material(texture_name, _category(stem))
                 if material is not None:
                     component.set_material(slot, material)

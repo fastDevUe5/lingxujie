@@ -1,0 +1,19 @@
+{
+ "slots": [
+  {
+   "material": "Grass_03",
+   "diffuse": "Pfefab_Grass_06.tif",
+   "opacity": "Pfefab_Grass_03.tif"
+  },
+  {
+   "material": "Grass_01",
+   "diffuse": "Pfefab_Grass_04.tif",
+   "opacity": "Pfefab_Grass_01.tif"
+  },
+  {
+   "material": "Grass_02",
+   "diffuse": "Pfefab_Grass_05.tif",
+   "opacity": "Pfefab_Grass_02.tif"
+  }
+ ]
+}

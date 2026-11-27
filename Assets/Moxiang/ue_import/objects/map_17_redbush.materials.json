@@ -1,0 +1,404 @@
+{
+ "slots": [
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  },
+  {
+   "material": "Material #0",
+   "diffuse": "Pfefab_tree_leaves_1.tif",
+   "opacity": "Pfefab_tree_leaves_1.tif"
+  },
+  {
+   "material": "Leaves_End",
+   "diffuse": "Pfefab_tree_leaves_3.tif",
+   "opacity": "Pfefab_tree_leaves_3.tif"
+  },
+  {
+   "material": "Leaves_Mid",
+   "diffuse": "Pfefab_tree_leaves_2.tif",
+   "opacity": "Pfefab_tree_leaves_2.tif"
+  },
+  {
+   "material": "Leaves_Dark",
+   "diffuse": "Pfefab_tree_leaves_4.tif",
+   "opacity": "Pfefab_tree_leaves_4.tif"
+  }
+ ]
+}

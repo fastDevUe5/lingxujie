@@ -242,6 +242,33 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 4,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 5,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 6,
      "material": 0
     }
    ]
@@ -249,7 +276,43 @@
  ],
  "materials": [
   {
-   "name": "Basic_Tree_01",
+   "name": "Pfefab_tree_leaves_9.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Pfefab_tree_leaves_7.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Pfefab_tree_leaves_8.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Pfefab_tree_leaves_6.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -283,7 +346,25 @@
   {
    "buffer": 0,
    "byteOffset": 61312,
-   "byteLength": 5748,
+   "byteLength": 768,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 62080,
+   "byteLength": 972,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63052,
+   "byteLength": 972,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64024,
+   "byteLength": 3036,
    "target": 34963
   }
  ],
@@ -319,7 +400,25 @@
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 2874,
+   "count": 384,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 486,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 486,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 1518,
    "type": "SCALAR"
   }
  ],

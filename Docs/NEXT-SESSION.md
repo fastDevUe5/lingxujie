@@ -3896,3 +3896,33 @@ primitive 的顺序**（导入器可能按材质名排序/合并），于是大�
 
 **导入后 UE 里的槽位顺序和名字**（`component.get_material(i).get_name()` 与 sidecar 对照），
 再决定按名字还是按索引绑定；不要假设 primitive 顺序。
+
+## 155. 多材质打通：按面组导出 + 按槽位名绑材质（2026-11-28 09:20）
+
+### 一、改了什么
+
+1. `Tools/export_mod_gltf.py`
+   - 新增 `parse_materials()`：按 `FILE_MATERIAL_HEADER` 读材质表（1444 + tag/size，stride 1452），
+     取 **DIFFUSE（槽 1）**、**OPACITY（槽 6）**、材质名（payload+1308）；
+   - `read_mesh()` 保留面组 `(dwMtlIndex, 起始三角形, 面数)`；
+   - `build_gltf()` **每个面组一个 primitive**，材质名 = 该材质的 diffuse 贴图名；
+   - 导出时写 sidecar `<stem>.materials.json`（槽位顺序的 material/diffuse/opacity）。
+2. `Tools/place_objects.py`
+   - 读 sidecar 建立 `槽名 → 贴图` 表：opacity 非空则用 opacity（叶卡的彩色图在 opacity 槽），
+     否则用 diffuse（树皮）；
+   - 绑定**按 UE 的 material_slot_name**，不按索引；UE 会把 `x.tga` 变成 `x_tga`，已做归一化；
+   - `_mesh_material_slots()` 同时支持 `static_materials`（StaticMesh）和 `materials`（SkeletalMesh）。
+3. `EXPORT_SKIN` 回到 **True**：叶卡块是蒙皮的，关掉蒙皮会让顶点（骨骼空间）散成巨大平面。
+
+### 二、验证
+
+- `baboo_01` 导入后 6 个槽、顺序与导出一致：
+  `0 bamboo_bark_01_tga / 1 bamboo_bark_03_tga / 2 bamboo_bark_02_tga / 3 Bamboo_Branch_02_tif / 4 Bamboo_Branch_01_tif / 5 Bamboo_Branch_03_tif`；
+- 场景里 `MX_OBJ_baboo_01_000` 的 6 个槽材质：
+  `M_Obj_bamboo_bark_01 / _03 / _02 / M_Obj_bamboo_branch ×3` ✅（竿=树皮、叶=叶卡）；
+- 重建 `245 actors`；截图 `skin_group_bamboo.png`（竹林成形）、`skin_group_city.png`（城内竹叶成簇）。
+
+### 三、仍未解决
+
+- 竹叶偏深（opacity 贴图本身颜色），与实机亮绿有差距；
+- 草/灌木/树的材质现在也走同一套（需逐类核对槽位）。

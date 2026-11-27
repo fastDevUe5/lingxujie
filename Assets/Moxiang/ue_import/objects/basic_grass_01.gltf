@@ -220,6 +220,24 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 4,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 5,
      "material": 0
     }
    ]
@@ -227,7 +245,31 @@
  ],
  "materials": [
   {
-   "name": "Grass_04",
+   "name": "Pfefab_Grass_02.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Pfefab_Grass_01.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Pfefab_Grass_03.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -261,7 +303,19 @@
   {
    "buffer": 0,
    "byteOffset": 6144,
-   "byteLength": 576,
+   "byteLength": 144,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6288,
+   "byteLength": 288,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6576,
+   "byteLength": 144,
    "target": 34963
   }
  ],
@@ -297,7 +351,19 @@
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 288,
+   "count": 72,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 144,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 72,
    "type": "SCALAR"
   }
  ],

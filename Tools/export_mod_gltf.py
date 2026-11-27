@@ -36,7 +36,7 @@ ROOT_PARENT = 0xFFFFFFFF
 # one glTF makes Unreal skin every primitive: the cards lost their weights, were bound to bone 0
 # and drifted away from the stem. Exporting the bind pose as a static mesh keeps every chunk where
 # the vertices already are.
-EXPORT_SKIN = False
+EXPORT_SKIN = True
 
 
 def read_name(data, offset, length=128):
@@ -48,6 +48,34 @@ def read_name(data, offset, length=128):
         return raw.decode("gbk")
     except UnicodeDecodeError:
         return raw.decode("latin-1", errors="replace")
+
+
+MATERIAL_BLOCK = 1452
+TEXTURE_MAP_TYPE_DIFFUSE = 1
+TEXTURE_MAP_TYPE_OPACITY = 6
+
+
+def parse_materials(path):
+    """Read the model's material table (FILE_MATERIAL_HEADER, 1444 bytes + tag/size).
+
+    The table count is header[2]; each block starts at 28 + i * 1452 and its payload at +8.
+    Texture slot names are 10 x 128 bytes starting at payload + 28, so DIFFUSE is slot 1
+    (payload + 156) and OPACITY slot 6 (payload + 796); the material name sits at payload + 1308.
+    """
+    data = open(path, "rb").read()
+    header = struct.unpack_from("<7I", data, 0)
+    count = header[2]
+    materials = []
+    for i in range(count):
+        payload = 28 + i * MATERIAL_BLOCK + 8
+        if payload + 1444 > len(data):
+            break
+        materials.append({
+            "name": read_name(data, payload + 1308),
+            "diffuse": read_name(data, payload + 28 + TEXTURE_MAP_TYPE_DIFFUSE * 128),
+            "opacity": read_name(data, payload + 28 + TEXTURE_MAP_TYPE_OPACITY * 128),
+        })
+    return materials
 
 
 def parse(path):
@@ -99,9 +127,11 @@ def read_mesh(data, payload):
     cursor += 4 * ext_v
 
     triangles = []
+    groups = []
     for _ in range(face_group_num):
         (g_mtl, g_index, faces_num, max_faces, vindex, light1, light2) = \
             struct.unpack_from("<7I", data, cursor)
+        groups.append((g_mtl, len(triangles), faces_num))
         cursor += FACE_GROUP_HEADER
         for i in range(faces_num):
             triangles.append(struct.unpack_from("<3H", data, cursor + i * 6))
@@ -135,6 +165,7 @@ def read_mesh(data, payload):
         "positions": positions,
         "uvs": uvs,
         "triangles": triangles,
+        "groups": groups,
         "influence_starts": influence_starts,
         "bone_records": bone_records,
         "normals": normals,
@@ -218,7 +249,7 @@ def transform_normals(normals, node_tm):
     return out
 
 
-def build_gltf(objects, source_name):
+def build_gltf(objects, source_name, model_materials=None):
     bones = [o for o in objects if o["marker"] == BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MESH_MARKER]
     if not meshes:
@@ -263,6 +294,19 @@ def build_gltf(objects, source_name):
 
     primitives = []
     materials = []
+    if model_materials:
+        for item in model_materials:
+            materials.append({
+                "name": item.get("diffuse") or item.get("name") or "material",
+                "doubleSided": True,
+                "pbrMetallicRoughness": {"baseColorFactor": [1.0, 1.0, 1.0, 1.0]},
+            })
+    else:
+        materials.append({
+            "name": "default",
+            "doubleSided": True,
+            "pbrMetallicRoughness": {"baseColorFactor": [1.0, 1.0, 1.0, 1.0]},
+        })
 
     for mesh_index, mesh in enumerate(meshes):
         vertex_num = mesh["vertex_num"]
@@ -293,12 +337,6 @@ def build_gltf(objects, source_name):
             raw_uvs += struct.pack("<2f", 0.0, 0.0)
         uv_view = add_view(raw_uvs, 34962)
         uv_acc = add_accessor(uv_view, 5126, vertex_num, "VEC2")
-
-        # Indices.
-        flat = [index for tri in mesh["triangles"] for index in tri]
-        raw_indices = b"".join(struct.pack("<H", i) for i in flat)
-        index_view = add_view(raw_indices, 34963)
-        index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
 
         attributes = {
             "POSITION": pos_acc,
@@ -342,16 +380,24 @@ def build_gltf(objects, source_name):
             weight_view = add_view(raw_weights, 34962)
             attributes["WEIGHTS_0"] = add_accessor(weight_view, 5126, vertex_num, "VEC4")
 
-        primitives.append({
-            "attributes": attributes,
-            "indices": index_acc,
-            "material": mesh_index,
-        })
-        materials.append({
-            "name": mesh["name"] or ("part_%d" % mesh_index),
-            "doubleSided": True,
-            "pbrMetallicRoughness": {"baseColorFactor": [1.0, 1.0, 1.0, 1.0]},
-        })
+        # One primitive per face group, each with the material its dwMtlIndex names. A model can
+        # carry several materials (bamboo: leaf cards + bark), and the group index is the only
+        # authoritative mapping - guessing from the chunk name put leaf cards on the stems.
+        triangles = mesh["triangles"]
+        groups = mesh.get("groups") or [(0, 0, len(triangles))]
+        for group_mtl, group_start, group_faces in groups:
+            flat = [index for tri in triangles[group_start:group_start + group_faces]
+                    for index in tri]
+            if not flat:
+                continue
+            raw_indices = b"".join(struct.pack("<H", i) for i in flat)
+            index_view = add_view(raw_indices, 34963)
+            index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
+            primitives.append({
+                "attributes": attributes,
+                "indices": index_acc,
+                "material": group_mtl if group_mtl < len(materials) else 0,
+            })
 
     # Nodes: one per bone plus the mesh.
     nodes = []
@@ -538,7 +584,9 @@ def main():
     print("  vertex_num=%d triangles=%d influence_records=%d"
           % (mesh["vertex_num"], len(mesh["triangles"]), len(mesh["bone_records"])))
 
-    gltf, blob = build_gltf(objects, os.path.splitext(os.path.basename(source))[0])
+    model_materials = parse_materials(source)
+    gltf, blob = build_gltf(objects, os.path.splitext(os.path.basename(source))[0],
+                            model_materials)
 
     folder = os.path.dirname(output)
     if folder and not os.path.isdir(folder):
@@ -551,6 +599,24 @@ def main():
 
     with open(output, "w", encoding="utf-8") as handle:
         json.dump(gltf, handle, indent=1)
+
+    # Sidecar: one entry per primitive, in slot order, so the importer can bind the right texture
+    # to each material slot without guessing from chunk names.
+    slots = []
+    for mesh in meshes:
+        groups = mesh.get("groups") or [(0, 0, len(mesh["triangles"]))]
+        for group_mtl, _start, faces in groups:
+            if faces <= 0:
+                continue
+            item = model_materials[group_mtl] if group_mtl < len(model_materials) else {}
+            slots.append({
+                "material": item.get("name", ""),
+                "diffuse": item.get("diffuse", ""),
+                "opacity": item.get("opacity", ""),
+            })
+    sidecar = os.path.splitext(output)[0] + ".materials.json"
+    with open(sidecar, "w", encoding="utf-8") as handle:
+        json.dump({"slots": slots}, handle, indent=1)
 
     print("  wrote %s (%d bytes) and %s (%d bytes)"
           % (output, os.path.getsize(output), bin_path, len(blob)))

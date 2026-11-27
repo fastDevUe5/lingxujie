@@ -242,7 +242,7 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
-     "material": 0
+     "material": 5
     },
     {
      "attributes": {
@@ -251,7 +251,7 @@
       "TEXCOORD_0": 6
      },
      "indices": 7,
-     "material": 1
+     "material": 0
     },
     {
      "attributes": {
@@ -260,7 +260,7 @@
       "TEXCOORD_0": 10
      },
      "indices": 11,
-     "material": 2
+     "material": 4
     },
     {
      "attributes": {
@@ -269,7 +269,7 @@
       "TEXCOORD_0": 14
      },
      "indices": 15,
-     "material": 3
+     "material": 4
     },
     {
      "attributes": {
@@ -278,7 +278,7 @@
       "TEXCOORD_0": 18
      },
      "indices": 19,
-     "material": 4
+     "material": 5
     },
     {
      "attributes": {
@@ -287,7 +287,7 @@
       "TEXCOORD_0": 22
      },
      "indices": 23,
-     "material": 5
+     "material": 0
     },
     {
      "attributes": {
@@ -296,7 +296,7 @@
       "TEXCOORD_0": 26
      },
      "indices": 27,
-     "material": 6
+     "material": 5
     },
     {
      "attributes": {
@@ -305,7 +305,7 @@
       "TEXCOORD_0": 30
      },
      "indices": 31,
-     "material": 7
+     "material": 4
     },
     {
      "attributes": {
@@ -314,23 +314,41 @@
       "TEXCOORD_0": 34
      },
      "indices": 35,
-     "material": 8
+     "material": 3
     },
     {
      "attributes": {
-      "POSITION": 36,
-      "NORMAL": 37,
-      "TEXCOORD_0": 38
+      "POSITION": 32,
+      "NORMAL": 33,
+      "TEXCOORD_0": 34
      },
-     "indices": 39,
-     "material": 9
+     "indices": 36,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 32,
+      "NORMAL": 33,
+      "TEXCOORD_0": 34
+     },
+     "indices": 37,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 38,
+      "NORMAL": 39,
+      "TEXCOORD_0": 40
+     },
+     "indices": 41,
+     "material": 0
     }
    ]
   }
  ],
  "materials": [
   {
-   "name": "Object06",
+   "name": "bamboo_bark_01.tga",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -342,7 +360,7 @@
    }
   },
   {
-   "name": "Bark02",
+   "name": "bamboo_bark_03.tga",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -354,7 +372,7 @@
    }
   },
   {
-   "name": "Object05",
+   "name": "Bamboo_Branch_03.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -366,7 +384,7 @@
    }
   },
   {
-   "name": "Object04",
+   "name": "Bamboo_Branch_01.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -378,7 +396,7 @@
    }
   },
   {
-   "name": "Object03",
+   "name": "Bamboo_Branch_02.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -390,55 +408,7 @@
    }
   },
   {
-   "name": "Bark01",
-   "doubleSided": true,
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     1.0,
-     1.0,
-     1.0,
-     1.0
-    ]
-   }
-  },
-  {
-   "name": "Object02",
-   "doubleSided": true,
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     1.0,
-     1.0,
-     1.0,
-     1.0
-    ]
-   }
-  },
-  {
-   "name": "Object01",
-   "doubleSided": true,
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     1.0,
-     1.0,
-     1.0,
-     1.0
-    ]
-   }
-  },
-  {
-   "name": "Branch",
-   "doubleSided": true,
-   "pbrMetallicRoughness": {
-    "baseColorFactor": [
-     1.0,
-     1.0,
-     1.0,
-     1.0
-    ]
-   }
-  },
-  {
-   "name": "Bark",
+   "name": "bamboo_bark_02.tga",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -664,7 +634,19 @@
   {
    "buffer": 0,
    "byteOffset": 13536,
-   "byteLength": 1368,
+   "byteLength": 48,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13584,
+   "byteLength": 504,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14088,
+   "byteLength": 816,
    "target": 34963
   },
   {
@@ -996,11 +978,23 @@
   {
    "bufferView": 35,
    "componentType": 5123,
-   "count": 684,
+   "count": 24,
    "type": "SCALAR"
   },
   {
    "bufferView": 36,
+   "componentType": 5123,
+   "count": 252,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 37,
+   "componentType": 5123,
+   "count": 408,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 38,
    "componentType": 5126,
    "count": 12,
    "type": "VEC3",
@@ -1016,19 +1010,19 @@
    ]
   },
   {
-   "bufferView": 37,
+   "bufferView": 39,
    "componentType": 5126,
    "count": 12,
    "type": "VEC3"
   },
   {
-   "bufferView": 38,
+   "bufferView": 40,
    "componentType": 5126,
    "count": 12,
    "type": "VEC2"
   },
   {
-   "bufferView": 39,
+   "bufferView": 41,
    "componentType": 5123,
    "count": 30,
    "type": "SCALAR"

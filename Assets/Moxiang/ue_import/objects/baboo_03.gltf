@@ -242,23 +242,41 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
-     "material": 0
+     "material": 3
     },
     {
      "attributes": {
-      "POSITION": 4,
-      "NORMAL": 5,
-      "TEXCOORD_0": 6
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
      },
-     "indices": 7,
+     "indices": 4,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 5,
      "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 6,
+      "NORMAL": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 0
     }
    ]
   }
  ],
  "materials": [
   {
-   "name": "Branch",
+   "name": "Bamboo_Branch_03.tif",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -270,7 +288,31 @@
    }
   },
   {
-   "name": "Bamboo_03_bark",
+   "name": "Bamboo_Branch_01.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Bamboo_Branch_02.tif",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "bamboo_bark_01.tga",
    "doubleSided": true,
    "pbrMetallicRoughness": {
     "baseColorFactor": [
@@ -304,7 +346,19 @@
   {
    "buffer": 0,
    "byteOffset": 9024,
-   "byteLength": 1452,
+   "byteLength": 420,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9444,
+   "byteLength": 792,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10236,
+   "byteLength": 240,
    "target": 34963
   },
   {
@@ -364,11 +418,23 @@
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 726,
+   "count": 210,
    "type": "SCALAR"
   },
   {
    "bufferView": 4,
+   "componentType": 5123,
+   "count": 396,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 120,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 6,
    "componentType": 5126,
    "count": 19,
    "type": "VEC3",
@@ -384,19 +450,19 @@
    ]
   },
   {
-   "bufferView": 5,
+   "bufferView": 7,
    "componentType": 5126,
    "count": 19,
    "type": "VEC3"
   },
   {
-   "bufferView": 6,
+   "bufferView": 8,
    "componentType": 5126,
    "count": 19,
    "type": "VEC2"
   },
   {
-   "bufferView": 7,
+   "bufferView": 9,
    "componentType": 5123,
    "count": 75,
    "type": "SCALAR"
