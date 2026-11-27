@@ -97,7 +97,7 @@ UE scale    = (scale_x, scale_y, scale_z)
 | NODE_TM 缩放 | `_01/_02/_03` 全 1.0 ✅；`_04` 1.9–3.2 → 按「不乘」导出（第 147 节 A/B） |
 | alpha | `bamboo_branch` 72% 透明 ✅（`Bamboo_Branch_03` 是蓝色变体，不用） |
 | 摆放 | 121/121 与表一致（第 144 节） |
-| 待定 | ⚠️ 材质块有两张贴图，客户端哪张做颜色/alpha 未从源码确认；当前用 tex1 颜色 + 其第 4 通道 alpha，观感正确 |
+| 贴图槽位 | ✅ 已从源码确认：material.cpp 把三张槽位读成 **DIFFUSE / REFLECT / BUMP**，tex2 是反射贴图，不是 alpha；alpha 来自 diffuse 贴图的第 4 通道 |
 
 ### 6.3 灌木/树/远景树卡
 

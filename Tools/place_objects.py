@@ -276,6 +276,8 @@ def _ensure_texture_material(texture_name, category="default"):
             current = existing.get_editor_property("blend_mode")
             wanted = unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE
             if current == wanted:
+                if masked:
+                    existing.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
                 return existing
         unreal.EditorAssetLibrary.delete_asset(path)
 
@@ -294,6 +296,11 @@ def _ensure_texture_material(texture_name, category="default"):
         if masked:
             library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+            # The client compares the texture alpha against DEFAULT_ALPHA_REF_VALUE = 200
+            # (typedef.h:77) and passes it to the pixel shader as dwAlphaRef / 255
+            # (PLMeshObject.cpp). UE's default clip of 0.333 keeps twice as much of the
+            # semi-transparent edge, which made the cards read as fat, fuzzy leaves.
+            material.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
     else:
         colour = CATEGORY_COLOUR.get(category, CATEGORY_COLOUR["default"])
         base = library.create_material_expression(

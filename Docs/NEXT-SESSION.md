@@ -3774,3 +3774,34 @@ python Tools/tif_alpha_png.py bamboo_branch bamboo_branch_01 bamboo_branch_02 ba
 待定：材质块两张贴图各是什么用途（颜色/alpha）尚未从源码确认，当前用 tex1 颜色 + 其第 4 通道 alpha。
 
 下一步：按同一模板做 6.3 灌木/树/远景树卡。
+
+## 151. 竹/草：两处被忽略的细节（alpha 阈值、骨骼 inverse bind）（2026-11-28 07:05）
+
+### 一、alpha test 阈值
+
+源码：`typedef.h:77 #define DEFAULT_ALPHA_REF_VALUE 200`，
+`CoD3DDevice.cpp:210` 用它初始化，`PLMeshObject.cpp:284` 把 `dwAlphaRef/255` 传给像素着色器。
+= 客户端只保留 **alpha > 0.784** 的像素；UE Masked 默认 clip 是 0.333，所以我们多留了一倍的半透明边缘。
+已改：`place_objects._ensure_texture_material` 设 `opacity_mask_clip_value = 200/255`。
+
+### 二、骨骼 inverse bind 矩阵
+
+`add_inverse_bind` 原来写的是**单位矩阵**，但 `.mod` 顶点本身就是绑定姿态
+（`anm` 文档：骨骼没有位置数据），所以 rest pose 必须是 `bone * IBM = I` →
+IBM 应为骨骼绑定世界矩阵的逆。写单位矩阵等于让每个顶点被骨骼再变换一次，蒙皮物件会拉伸/错位。
+已改为按骨骼层级组合世界矩阵再求逆。
+
+### 三、贴图槽位结论（关掉待定项）
+
+`material.cpp` 把材质块的三张槽位读成 **DIFFUSE / REFLECT / BUMP**：
+tex1 = 漫反射（颜色+第 4 通道 alpha），tex2 = 反射贴图。我们之前"tex2 是不是 alpha"的疑问到此关闭。
+
+### 四、验证
+
+- 重导 14 个物件 glTF + 重建 `rebuilt: 245 actors`；
+- `ibm_bamboo.png`、`ibm_grass.png`：竹竿贴图正常、草叶切割更干净（阈值 0.784）。
+
+### 五、仍未解
+
+- 草 2 m 高（数据如此）与实机观感的差异；
+- `Baboo_01/02` 的 Bark 块 103/171 cm 宽是否为多根合块。

@@ -356,6 +356,7 @@ def build_gltf(objects, source_name):
     for i, bone in enumerate(bone_order):
         node_of[bone["index"]] = i
 
+    bone_transforms = {}
     for i, bone in enumerate(bone_order):
         ang = bone["node_tm"][0]
         axis = bone["node_tm"][4:7]
@@ -375,6 +376,7 @@ def build_gltf(objects, source_name):
                     if b["parent"] == bone["index"] and b["index"] in node_of]
         if children:
             node["children"] = children
+        bone_transforms[i] = (node["translation"], node["rotation"], node["scale"])
         nodes.append(node)
 
     skinned = any(m.get("bone_records") for m in meshes)
@@ -420,23 +422,91 @@ def build_gltf(objects, source_name):
     return gltf, bytes(binary)
 
 
-def add_inverse_bind(binary, buffer_views, accessors, nodes, joint_indices):
-    """Identity inverse bind matrices: the bind pose is the node transforms themselves."""
+def _multiply4(a, b):
+    out = [0.0] * 16
+    for column in range(4):
+        for row in range(4):
+            out[column * 4 + row] = sum(a[k * 4 + row] * b[column * 4 + k] for k in range(4))
+    return out
+
+
+def _trs4(translation, rotation, scale):
+    x, y, z, w = rotation
+    xx, yy, zz = x * x, y * y, z * z
+    xy, xz, yz = x * y, x * z, y * z
+    wx, wy, wz = w * x, w * y, w * z
+    m = [0.0] * 16
+    m[0] = (1 - 2 * (yy + zz)) * scale[0]
+    m[1] = 2 * (xy + wz) * scale[0]
+    m[2] = 2 * (xz - wy) * scale[0]
+    m[4] = 2 * (xy - wz) * scale[1]
+    m[5] = (1 - 2 * (xx + zz)) * scale[1]
+    m[6] = 2 * (yz + wx) * scale[1]
+    m[8] = 2 * (xz + wy) * scale[2]
+    m[9] = 2 * (yz - wx) * scale[2]
+    m[10] = (1 - 2 * (xx + yy)) * scale[2]
+    m[12], m[13], m[14] = translation
+    m[15] = 1.0
+    return m
+
+
+def _inverse4(m):
+    rows = [[m[column * 4 + row] for column in range(4)]
+            + [1.0 if row == column else 0.0 for column in range(4)]
+            for row in range(4)]
+    for i in range(4):
+        pivot = max(range(i, 4), key=lambda r: abs(rows[r][i]))
+        rows[i], rows[pivot] = rows[pivot], rows[i]
+        value = rows[i][i]
+        if abs(value) < 1e-12:
+            return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        rows[i] = [v / value for v in rows[i]]
+        for r in range(4):
+            if r == i:
+                continue
+            factor = rows[r][i]
+            rows[r] = [rows[r][c] - factor * rows[i][c] for c in range(8)]
+    out = [0.0] * 16
+    for row in range(4):
+        for column in range(4):
+            out[column * 4 + row] = rows[row][4 + column]
+    return out
+
+
+def add_inverse_bind(binary, buffer_views, accessors, joint_node_indices, parent_of, transforms):
+    """Inverse bind = inverse of each joint's bind-pose world matrix.
+
+    The .mod vertices are already in the bind pose (.anm carries no bone positions), so at rest
+    bone * inverse-bind must be the identity. Identity bind matrices transformed every vertex by
+    its bone a second time, which deformed the skinned props.
+    """
     while len(binary) % 4:
         binary.append(0)
-    view = {"buffer": 0, "byteOffset": len(binary), "byteLength": 64 * len(joint_indices)}
-    binary.extend(b"\x00" * (64 * len(joint_indices)))
-    # Column-major identity.
-    identity = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    view = {"buffer": 0, "byteOffset": len(binary), "byteLength": 64 * len(joint_node_indices)}
+    binary.extend(b"\x00" * (64 * len(joint_node_indices)))
     offset = view["byteOffset"]
-    for i in range(len(joint_indices)):
-        binary[offset + i * 64:offset + (i + 1) * 64] = struct.pack("<16f", *identity)
+
+    world = {}
+
+    def world_of(node):
+        if node in world:
+            return world[node]
+        matrix = _trs4(*transforms[node])
+        parent = parent_of.get(node)
+        if parent is not None:
+            matrix = _multiply4(world_of(parent), matrix)
+        world[node] = matrix
+        return matrix
+
+    for i, node in enumerate(joint_node_indices):
+        bind = _inverse4(world_of(node))
+        binary[offset + i * 64:offset + (i + 1) * 64] = struct.pack("<16f", *bind)
     buffer_views.append(view)
     accessors.append({
         "bufferView": len(buffer_views) - 1,
         "componentType": 5126,
-        "count": len(joint_indices),
+        "count": len(joint_node_indices),
         "type": "MAT4",
     })
     return len(accessors) - 1
