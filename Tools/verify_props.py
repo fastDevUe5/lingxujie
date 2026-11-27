@@ -68,6 +68,23 @@ def quaternion_from_client(row):
     return place_objects._object_rotation(row)
 
 
+def model_centre(stem):
+    """Horizontal centre of the exported model in centimetres (client x and z)."""
+    path = os.path.join(IMPORT, stem + ".materials.json")
+    if not os.path.exists(path):
+        return (0.0, 0.0)
+    try:
+        with io.open(path, encoding="utf-8") as handle:
+            bounds = json.load(handle).get("bounds") or {}
+    except Exception:  # noqa: BLE001
+        return (0.0, 0.0)
+    low = bounds.get("min") or []
+    high = bounds.get("max") or []
+    if len(low) < 3 or len(high) < 3:
+        return (0.0, 0.0)
+    return ((low[0] + high[0]) * 50.0, (low[2] + high[2]) * 50.0)
+
+
 def expected_location(row):
     return (float(row["x"]), -float(row["z"]), float(row["y"]))
 
@@ -135,6 +152,13 @@ def check():
                 continue
             # pick the actor closest to the table position; duplicates share a model
             want = expected_location(row)
+            want_scale = (float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
+            # The model centre, not the raw origin, is what the table position means: placement
+            # shifts each mesh by its own bounds centre before spawning.
+            centre_x, centre_z = model_centre(stem)
+            want = (want[0] - centre_x * want_scale[0],
+                    want[1] + centre_z * want_scale[2],
+                    want[2])
             actor = min(matches, key=lambda a: horizontal_distance(a, want))
             if horizontal_distance(actor, want) > POSITION_TOLERANCE_CM:
                 continue  # this row is served by an actor accounted for elsewhere
