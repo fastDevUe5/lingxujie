@@ -362,11 +362,14 @@ def build_gltf(objects, source_name):
         pos = bone["node_tm"][1:4]
         scale = bone["node_tm"][7:10]
         quat = quaternion_from_axis_angle(axis, ang)
+        # Same conversion as the vertices (convert_position): centimetres to metres, no axis
+        # swap. The bones used the old (x, z, -y) swap after the vertices stopped doing it, so
+        # every skinned prop was deformed into a lattice of detached leaf cards (2026-11-28).
         node = {
             "name": bone["name"] or ("bone_%d" % bone["index"]),
-            "translation": [pos[0] * 0.01, pos[2] * 0.01, -pos[1] * 0.01],
-            "rotation": [quat[0], quat[2], -quat[1], quat[3]],
-            "scale": [scale[0], scale[2], scale[1]],
+            "translation": [pos[0] * 0.01, pos[1] * 0.01, pos[2] * 0.01],
+            "rotation": [quat[0], quat[1], quat[2], quat[3]],
+            "scale": [scale[0], scale[1], scale[2]],
         }
         children = [node_of[b["index"]] for b in bone_order
                     if b["parent"] == bone["index"] and b["index"] in node_of]

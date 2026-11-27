@@ -3511,3 +3511,41 @@ foliage 贴图（绿色竹叶），不再拿蓝卡。
 - 城门右侧那根**粗的亮绿条纹柱**：`baboo_04` 的 Bark 分块（圆柱）太大/贴图拉伸（第 122 节记过）；
 - 荧光绿草 clump：`pfefab_grass_05` 没 alpha + 饱和度高 + 尺寸大；
 - 叶卡的 alpha 遮罩（TIF 无 alpha 通道，需要按背景色抠）。
+
+## 143. 植被第三处修：骨骼节点还在用旧的 (x, z, -y) 轴交换（2026-11-28 03:50）
+
+### 一、现象
+
+人截图：竹子变成一串「悬浮的卡片格子」——叶子卡在同一根竖线上按行排开。
+
+### 二、根因（正是「轴/角度」那类错）
+
+`export_mod_gltf.build_gltf` 里：
+
+- **顶点**（第 118 节改过）：`convert_position` = `(x, y, z) * 0.01`，**不再交换轴**；
+- **骨骼节点**（没跟着改）：
+  `translation = (x, z, -y)`、`rotation = (q.x, q.z, -q.y, q.w)`、`scale = (sx, sz, sy)`
+  —— 还是旧的 Y-up→Z-up 交换。
+
+于是蒙皮网格按「顶点在一种坐标系、骨骼在另一种坐标系」变形：每张叶卡被拉到对应骨骼的错误位置，
+就出现了那串悬浮卡片格子。所有带骨骼的物件（baboo_01/02/03、basic_grass_01/02、basic_bush_01/02）都中招。
+
+### 三、改动
+
+- `Tools/export_mod_gltf.py`：骨骼节点的 translation / rotation / scale 改成和顶点同一套
+  （`(x,y,z)*0.01`、四元数不换分量、缩放不换分量）。
+- 重新导出 **14 个物件 glTF**（`Saved/scratch/reexport_objects.py`），
+  再重建两次让导入预算把所有模型重新导入（192 → 240 → **245 actors**）。
+
+### 四、验证
+
+- 重建 `rebuilt: 245 actors`；
+- `Saved/Screenshots/baboo01_bones_fixed.png`、`baboo01_closeup.png`：竹子叶片回到竹竿上，
+  不再是一排排悬浮方卡；
+- `veg_after3_plaza.png`：广场两侧竹子正常。
+
+### 五、仍未修
+
+- 城门右侧那根**粗亮绿条纹柱**（`baboo_04` 的 Bark 圆柱过大 / 贴图拉伸，第 122 节已知）；
+- **荧光绿草**：`pfefab_grass_05` 无 alpha + 饱和度高；
+- 叶卡缺 alpha（TIF 无 alpha 通道），近看仍是实心背景。
