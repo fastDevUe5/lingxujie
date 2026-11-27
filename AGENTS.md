@@ -150,11 +150,11 @@
    **判断"某个功能有没有开"之前，先跑 `python Tools\audit_project_config.py`** ——
    它输出 92 个配置键 + 来源文件。两次判断错误（"Lumen 是零""107 个遗留资产"）
    都是**凭印象不读文件**造成的，见 gotcha #78。
-1. 读 `Docs/DECISIONS.md` —— **已定的 17 条 + 已否决的 7 条**。不要重新论证，不要"我觉得更好的方案"。
+1. 读 `Docs/DECISIONS.md` —— 已定的决策 + 已作废的条目（2026-11-27 方向重置过，先看文件头）。不要重新论证，不要"我觉得更好的方案"。
 2. 读 `Docs/ASSETS.md` —— 哪些资产已导入、哪些在 Fab 库、署名要求。**不要再去 Fab 找包。**
-3. 读 `Docs/P0-DESIGN.md` —— 要做什么（四张图、系统、数值、DoD）。
-4. 读 `Docs/BACKLOG.md` —— 领**一条**任务（T1–T8），它自带验收标准。
-5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 84 节：重建不再丢手动 actor —— place_extras 接进 build_level），
+3. 读 `Docs/PLAN.md` —— **当前唯一计划**（先复刻墨香：范围、五块、复刻完成定义）。
+4. 旧 `P0-DESIGN.md` / `P0-ROADMAP.md` / `BACKLOG.md` / `P0-LAYOUT.md` **已作废**，不要按它们领任务。
+5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 85 节：策划重置，先复刻墨香），
    那里是"上次停在哪"。**更早的在 `Docs/sessions/` 分卷里**（1–66 节）。
 
 **动手写任何工具/脚本之前，先读 `Docs/UE-TOOLSET-MAP.md` ——
@@ -165,7 +165,7 @@
 
 **最常见的两种"幻觉"，先自查**：
 
-- 想摆园林/城门/池塘/贴花 → 见 `DECISIONS.md` D8，这些**默认不进生成流程**；
+- 想摆原创园林/城门/池塘/贴花 → 复刻期不做原创布景（`Docs/PLAN.md`），D8 已作废；
 - 想重开一套新架构、新目录、新脚本 → 见 `DECISIONS.md` D12，关卡真源是
   `Tools/build_level.py` + `Assets/Map/p0_world.json`，**不要另起炉灶**。
 
@@ -193,7 +193,7 @@
 | 引擎 | Unreal Engine **5.8.4**，`C:\Program Files\Epic Games\UE_5.8`（未在启动器登记） |
 | 工程 | `C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject`（仓库根 = 工程根） |
 | 工具链 | VS2026 Community（MSVC 14.52），引擎自带 dotnet 10 |
-| 阶段 | P0 单机垂直切片（先跑通闭环，再上联机） |
+| 阶段 | 复刻期：墨香 17 号图（兰州）垂直切片，复刻完成后才谈调整 |
 
 ## 0.5 窗口布局（2560×1440）
 
