@@ -36,6 +36,12 @@ if "place_extras" in sys.modules:
     importlib.reload(sys.modules["place_extras"])
 import place_extras
 
+# The first humanoid test: a 96-bone body with a stand clip, so the answer to "does a character
+# rig survive the import" is a screenshot in the plaza rather than a claim.
+if "place_body_test" in sys.modules:
+    importlib.reload(sys.modules["place_body_test"])
+import place_body_test
+
 LEVEL_PATH = "/Game/Maps/LingXuJie"
 MATERIAL_DIR = "/Game/Materials"
 
@@ -2696,6 +2702,7 @@ def main():
     placed = build_moxiang_map.build()
     log("moxiang map rebuilt from the client data: %d surfaces" % placed)
     place_extras.place_all()
+    place_body_test.place_all()
     saved = LEVELS.save_current_level()
     log("save_current_level -> %s" % saved)
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))

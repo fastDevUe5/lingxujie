@@ -1534,3 +1534,43 @@ T6（秦皇陵秘境）：Boss 石台 + 入口门道 + 1 只 Boss。摆位脚本
 
 - `Tools\Status.ps1` → `actors 114`、`default view: yes`、`windows: none`
 - `Docs\PLAN.md` 存在；四个旧文档各命中一次 `作废（2026-11-27）`
+## 86. 第一个人形测试：导入成功，但是躺着的；动画空间也不对（2026-11-27 13:25）
+
+### 一、做了什么
+
+- 用 `m_body01.mod`（96 骨骼，玩家身体）+ `stand_default.anm` 导出 glTF：`matched bones 42 of 96`，48 条动画通道
+- 新增 `Tools/place_body_test.py`，挂进 `build_level.main()`，在广场放两个 actor：一个播动画，一个保持 bind pose
+- 走 **MCP `rebuild_level`** 重建（控制台 `py` 通路今天两次没执行，不再依赖它）
+- 结果：`Done. 116 actors`，两个 actor 都在广场
+
+### 二、发现（都有证据）
+
+| 发现 | 证据 |
+| --- | --- |
+| **bind pose 是躺着的** | `MX_BODY01_TEST_BIND bounds extent = (35.0, 65.2, 37.7) cm` → 1.3 m 沿 **Y**（水平），高度只有 0.75 m；站立的人应该沿 Z |
+| **半个身子埋进地** | origin z=3685.3，extent z=37.7 → 最低 3647.6，而那一格地面约 3675 |
+| **动画 POS 不是局部值** | glTF 动画通道里 `Bip01` z=-2.30、`Bip01 Footsteps` z=+2.29；而节点 bind translation 是 `Bip01` z=-0.889、`Footsteps` z=-0.054 —— 两套空间 |
+| **所以动画一播就散** | `Saved/shot_body_close.png`：只剩两片白色碎片 |
+
+**根因方向**：`Tools/export_mod_anim_gltf.py` 把 anm 的 POS/ROT 原样写进 glTF 的 translation/rotation 通道，而 glTF 这两条通道要的是**父相对**值。鸟的骨骼都在原点附近，绝对值≈局部值，所以以前没暴露；96 骨骼的人形一乘就直接崩。
+
+### 三、顺带查到的重建 bug（每次 MCP 重建 = 3 次全量重建）
+
+`Content/Python/lingxujie_tools/level_ops.py` 的 `rebuild_level`：
+
+```python
+import build_level              # ← build_level.py 模块底部的 main() 已经执行一次
+importlib.reload(build_level)   # ← 再一次
+build_level.main()              # ← 第三次
+```
+
+`Tools/build_level.py` 末尾是无条件 `main()`，所以 **import 就等于重建**。
+效果：每次 MCP 重建要 6 分钟以上，`mcp.ps1` 的 300 s HTTP 超时打满 → 报"操作超时"（但重建其实已经完成）。
+已改：`level_ops.rebuild_level` 现在只 reload 一次，不再显式调 `main()`（下一次重启编辑器后生效）。备选：`build_level.py` 底部改成 `if __name__ == "__main__":`。
+
+### 四、下一步
+
+1. **修三重重建**（先做，后面每一步都要用它）
+2. **修朝向**：导入后 1.3 m 落在 Y 上 —— 要么在 exporter 里把 up 轴换对，要么给 actor 加 -90° roll；同时把脚底抬到地面
+3. **修动画空间**：每个关键帧转成父相对（`T_local = T_world - parent_T_world`，`R_local = R_parent⁻¹ · R_world`）
+4. 三件都改完再谈"换掉 `MX_CHARACTER` 替身"
