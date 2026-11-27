@@ -603,11 +603,13 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
     return material
 
 
-def make_baked_ground_material(name, texture):
+def make_baked_ground_material(name, texture, detail=None):
     """Terrain material that puts the baked map ground across the whole square.
 
-    The texture already contains the map's own tile layout at 256x256 cells, so there is no
-    tiling here: the mesh's 0..1 UV maps one pixel of the bake to one point of the ground.
+    The texture already contains the map's own tile layout at 256x256 cells, so the macro layer is
+    not tiled: the mesh's 0..1 UV maps the whole bake onto the ground. At 8192 that is 6.25 cm per
+    pixel, which still reads soft up close, so a grass tile is multiplied over it at roughly a
+    metre and a quarter per repeat to put high-frequency detail back without moving the layout.
     """
     path = "%s/%s" % (ASSET_DIR, name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -620,19 +622,53 @@ def make_baked_ground_material(name, texture):
         return None
 
     library = unreal.MaterialEditingLibrary
-    sample = library.create_material_expression(
-        material, unreal.MaterialExpressionTextureSample, -400, 0)
-    sample.set_editor_property("texture", texture)
-    library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    macro = library.create_material_expression(
+        material, unreal.MaterialExpressionTextureSample, -600, 0)
+    macro.set_editor_property("texture", texture)
+
+    colour = macro
+    if detail is not None:
+        coords = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureCoordinate, -900, 260)
+        coords.set_editor_property("u_tiling", 400.0)
+        coords.set_editor_property("v_tiling", 400.0)
+        fine = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureSample, -650, 260)
+        fine.set_editor_property("texture", detail)
+        library.connect_material_expressions(coords, "", fine, "UVs")
+
+        scale = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -430, 360)
+        scale.set_editor_property("r", 1.2)
+        scaled = library.create_material_expression(
+            material, unreal.MaterialExpressionMultiply, -260, 320)
+        library.connect_material_expressions(fine, "RGB", scaled, "A")
+        library.connect_material_expressions(scale, "", scaled, "B")
+
+        bias = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -430, 480)
+        bias.set_editor_property("r", 0.4)
+        factor = library.create_material_expression(
+            material, unreal.MaterialExpressionAdd, -110, 380)
+        library.connect_material_expressions(scaled, "", factor, "A")
+        library.connect_material_expressions(bias, "", factor, "B")
+
+        colour = library.create_material_expression(
+            material, unreal.MaterialExpressionMultiply, 60, 120)
+        library.connect_material_expressions(macro, "RGB", colour, "A")
+        library.connect_material_expressions(factor, "", colour, "B")
+
+    library.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
     roughness = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, -400, 240)
+        material, unreal.MaterialExpressionConstant, -400, 600)
     roughness.set_editor_property("r", 0.95)
     library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("[LingXuJie] ground material: baked map ground (%s)" % texture.get_name())
+    log("[LingXuJie] ground material: baked map ground (%s), detail=%s"
+        % (texture.get_name(), detail is not None))
     return material
 
 
@@ -667,7 +703,10 @@ def build():
     # layout the original one instead of a single tile repeated over the whole square.
     baked = import_texture("ground_17",
                            os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "ground_17.png"))
-    ground = make_baked_ground_material("M_Moxiang_Ground", baked) if baked is not None else None
+    detail = import_texture("tile_17_nanju_01",
+                            os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_01.png"))
+    ground = (make_baked_ground_material("M_Moxiang_Ground", baked, detail)
+              if baked is not None else None)
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
                                        unreal.LinearColor(0.20, 0.19, 0.14, 1.0),
