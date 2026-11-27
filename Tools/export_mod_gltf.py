@@ -291,13 +291,27 @@ def build_gltf(objects, source_name, model_materials=None):
     # any of its chunks is skinned; static models keep relying on the importer's rotation.
     bake_z_up = False  # the importer already turns Y-up into Z-up, skinned meshes included
 
+    # Bake the pivot at the model's base, the way Unreal's Edit Pivot tool does it: move the
+    # geometry so the origin sits on the lowest point. Every placement can then use the table
+    # height as-is, with no per-spawn Z correction.
+    base_up = None
+    for candidate in meshes:
+        points = candidate["positions"]
+        if not candidate.get("bone_records") and needs_chunk_transform(candidate):
+            points = transform_points(points, candidate.get("node_tm"))
+        for point in points:
+            up = point[1] * 0.01
+            if base_up is None or up < base_up:
+                base_up = up
+    base_up = base_up or 0.0
+
     def convert_position(p):
         if bake_z_up:
-            return (p[0] * 0.01, -p[2] * 0.01, p[1] * 0.01)
+            return (p[0] * 0.01, -p[2] * 0.01, p[1] * 0.01 - base_up)
         # The stored geometry is mirrored (typical for a Max-exported pipeline); the client
         # compensates while rendering. Mirror it once here, together with the winding, instead of
         # patching per-category yaw/mirror flags at spawn time.
-        return (-p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
+        return (-p[0] * 0.01, p[1] * 0.01 - base_up, p[2] * 0.01)
 
     def convert_normal(n):
         if bake_z_up:

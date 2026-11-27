@@ -785,9 +785,8 @@ def place_all():
             location.y += centre_z * float(row["scale_z"])  # client z -> UE -y
             snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
             if snapped is not None:
-                location.z = snapped - offsets.get(stem, 0.0) * float(row["scale_z"])
-            else:
-                location.z -= offsets.get(stem, 0.0) * float(row["scale_z"])
+                # The origin is baked at the model's base, so the hit point is the whole offset.
+                location.z = snapped
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             if MIRROR_VEGETATION_X and any(hint in stem for hint in VEGETATION_HINTS):
                 scale.x = -scale.x
