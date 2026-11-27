@@ -143,3 +143,26 @@ UE scale    = (scale_x, scale_y, scale_z)
 2. 每个面组导出为一个 primitive，带自己的材质索引；
 3. UE 侧按材质索引建 MaterialInstance（各自 diffuse + alpha），网格多槽位；
 4. 用同样的方式处理全部 265 个道具模型。
+
+### 10. 权威结构（从 client_src 结构体直接推，2026-11-28）
+
+| 结构 | 字段（源码 #pragma pack 原样） | 大小 |
+| --- | --- | --- |
+| FILE_MATERIAL_HEADER（material.h） | dwTextureNum, dwDiffuse, dwAmbient, dwSpecular, fTransparency, fShine, fShineStrength, szTexmapFileName[10][128], szMtlName[128], dwIndex, dwFlag | **28 + 1280 + 128 + 8 = 1444**，加 tag+size = **1452** |
+| TEXTURE_MAP_TYPE（typedef.h:356） | 0=AMBIENT 1=**DIFFUSE** 2=SPECULAR 3=SHINE 4=SHINESTRENGTH 5=SELFILLUM 6=**OPACITY** 7=FILTERCOLOR 8=BUMP 9=REFLECT | — |
+| NODE_TM | fRotAng, fPosXYZ, fRotAxisXYZ, fScaleXYZ, fScaleAxisXYZ, fScaleAngle, mat4, mat4Inverse | **184** |
+| FILE_BASE_OBJECT_HEADER | dwIndex, TM(184), dwChildObjectNum, dwParentObjectIndex, szObjName[128] | **324** |
+| FILE_FACE_GROUP_HEADER | **dwMtlIndex**, dwIndex, dwFacesNum, dwMaxFacesNum, dwVertexIndexNum, dwLightUVNum1, dwLightUVNum2 | 28 |
+
+**所以**：
+- 材质表：块 i 在 28 + i*1452，payload +8；**DIFFUSE 在 payload+28+1*128 = +156**、**OPACITY 在 +28+6*128 = +796**、材质名在 **+1308**；
+- 我们之前读到的「tex2 = +796」其实是 **OPACITY 贴图**，不是反射贴图 —— 第 151 节那条结论要按这里更正；
+- 每个面组的 dwMtlIndex 确实指向材质表（baboo_01 读出的 0–5 全部有效，且总面数吻合），
+  所以「竿用 Bark_*、叶用 Branch_*」这件事**数据里是明确的**，只是我们之前整模型只用一个材质。
+
+### 11. 重写计划（待执行）
+
+1. export_mod_gltf.py：解析材质表（10 个贴图槽）+ 每个面组独立 primitive（材质索引）；
+2. glTF 每个 primitive 用自己的 PBR 材质（baseColor = DIFFUSE，opacity = OPACITY 的 A 或 alpha 通道）；
+3. place_objects.py：按 glTF 的材质槽建 MaterialInstance（不再按 chunk 名猜）；
+4. 先拿 baboo_01 一个模型验证（竿、叶分别正确），再跑全部道具。
