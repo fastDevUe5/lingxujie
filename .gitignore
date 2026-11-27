@@ -19,7 +19,10 @@ DerivedDataCache/
 # 大资产不进 git（2026-11-27 决定，见 NEXT-SESSION 第 81 节）
 # 素材可重下/重导：Fab 有账号就能下，墨香源文件在 moxiang-study 研究区。
 # 二进制全部排除；文本（.gltf / .json 的参数与引用关系）保留，build_level.py 要读它们。
-Content/
+Content/*
+# 例外（2026-11-27，第 87 节）：Content/Python 是驱动 MCP 自动化链路的**源码**，不是资产。
+# 只有纯文本 .py，丢了整条工具链就没了。注意：不能写 "Content/"，否则子目录无法再纳入。
+!Content/Python/
 Assets/**/*.png
 Assets/**/*.jpg
 Assets/**/*.jpeg
