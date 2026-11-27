@@ -150,7 +150,7 @@
 2. 读 `Docs/ASSETS.md` —— 哪些资产已导入、哪些在 Fab 库、署名要求。**不要再去 Fab 找包。**
 3. 读 `Docs/PLAN.md` —— **当前唯一计划**（先复刻墨香：范围、五块、复刻完成定义）。
 4. 旧 `P0-DESIGN.md` / `P0-ROADMAP.md` / `BACKLOG.md` / `P0-LAYOUT.md` **已作废**，不要按它们领任务。
-5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 95 节：失败归属复盘），
+5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 139 节：最后一块硬边是数据里的 1 格土带），
    那里是"上次停在哪"。**更早的在 `Docs/sessions/` 分卷里**（1–66 节）。
 
 **动手写任何工具/脚本之前，先读 `Docs/UE-TOOLSET-MAP.md` ——
@@ -341,7 +341,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**124 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**134 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、
@@ -351,7 +351,10 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 #67 PIE 开着建不了关卡、#68 墨香 OBJ 的 Y 会被取反、
 #116 组件 override 优先于资产材质槽、#117 沙箱里 try/except 抓不住工具报错、
 #118 CaptureViewport 必须传 annotations、#119 PowerShell 字符串不是字符串、
-#120 GitHub 用 GH008 拒绝缺 LFS 对象的推送、#121 从快照分支切回 main 不能用 checkout -f、#122 LFS 不是"大资产进 git"的解药、#123 StopPIE 后相机跑到地底、#124 消息日志被布局恢复回来**）。**新坑继续追加**。
+#120 GitHub 用 GH008 拒绝缺 LFS 对象的推送、#121 从快照分支切回 main 不能用 checkout -f、#122 LFS 不是"大资产进 git"的解药、#123 StopPIE 后相机跑到地底、#124 消息日志被布局恢复回来**），
+再加地面重做期的 #129–#134（**.hfl 头里有 fFaceSize/fTileSize、客户端地面 UV 是格内局部坐标（全局镜像 = 乱拼）、
+`TC_VECTOR_DISPLACEMENTMAP` 索引图采样恒 0 要用 `TC_HDR`、判断数据/采样错的两个最小实验、
+客户端地面本来就没有 tile 混合、别拿 2005 截图当色彩标定、未经同意不要加「改进」**）。**新坑继续追加**。
 
 **能力地图与 API 出处在 [`Docs/UE5-OFFICIAL-REFERENCE.md`](Docs/UE5-OFFICIAL-REFERENCE.md)：**
 我们这台 5.8.4 有哪些 MCP 工具集、视口相机的权威 API（引擎源码核实）、
