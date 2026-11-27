@@ -1913,3 +1913,49 @@ MCP StartPIE → 切到别的窗口 10 秒 → 读帧计数（get_frame_count / 
 截图 API：在编辑器世界调 `HighResShot` 没文件 → 我记成「两条路都不落盘」。
 实际是**世界上下文**选错（截图要游戏视口），PIE 里一调就出图。
 按新规则当时应该说：「它可能要游戏视口，我试一下 PIE；不行我们再一起看。」
+## 97. 角色合体：4 个部件合成一个蒙皮网格（2026-11-27 15:45）
+
+### 一、先试的路（堵死，有证据）
+
+`SkeletalMesh.skeleton` 在 Python 里**只读**：
+
+```
+assign failed: SkeletalMesh: Property 'Skeleton' ... is read-only and cannot be set
+```
+
+所以「各部件分别导入、再挂同一个骨架」行不通。分开导还有一个坑：导出器按各文件自己的顶点算中心，头发会落在原点而不是头上。
+
+### 二、改法：导出时合并
+
+`Tools/export_mod_anim_gltf.py` 支持追加部件：
+
+```
+python export_mod_anim_gltf.py m_body01.mod stand_default.anm out.gltf \
+    m_hair01.mod m_hand01.mod m_shoes01.mod
+```
+
+- 以 body 的骨骼表为基准，按**骨骼名**把每个部件的蒙皮索引重映射过去
+- 中心点按所有部件一起算 → 相对位置不散
+- 部件数/骨骼匹配打日志：`merged 1 block(s) from an extra part (96/96 bones matched)`
+
+### 三、验证（重建后）
+
+```
+BODY: MX_CHAR_TEST bounds extent=43.9,46.0,79.9, bottom=3675.0
+Done. 116 actors
+```
+
+- 1.6 m 高，脚底正好在地面
+- 截图 `Saved/shot_char_merge.png`：头发、身体、手、鞋都在，站姿正常
+
+### 四、还没做
+
+| 项 | 状态 |
+| --- | --- |
+| 脸 `m_face01.mod` | 0 骨骼，不能按同一套合并；单独研究 |
+| 材质 | 现在白/蓝默认色，`.mod` 贴图没接 |
+| 动画父相对 | 仍待改（第 86 节） |
+
+### 五、下一步
+
+材质 → 脸 → 动画父相对。

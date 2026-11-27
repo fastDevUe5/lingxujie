@@ -322,10 +322,39 @@ def axis_angle_quat(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
-def build(objects, tracks, source_name):
+def build(objects, tracks, source_name, extra_objects=None):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
+
+    # A character is five .mod files on one skeleton (hair, face, body, hand, shoes), and the engine
+    # will not let a SkeletalMesh adopt another asset's Skeleton from Python ("Property 'Skeleton'
+    # ... is read-only"). Importing them separately also centres each file on its own vertices, so
+    # the hair would sit at the origin instead of on the head. Merging them here, before export,
+    # gives one skinned mesh with one shared centre and one animation.
+    extra_objects = extra_objects or []
+    canonical_by_name = {}
+    for bone in bones:
+        if bone.get("name"):
+            canonical_by_name[bone["name"]] = bone["index"]
+    for others in extra_objects:
+        extra_bones = [o for o in others if o["marker"] == MOD_BONE_MARKER]
+        index_map = {}
+        for bone in extra_bones:
+            canonical = canonical_by_name.get(bone.get("name"))
+            if canonical is not None:
+                index_map[bone["index"]] = canonical
+        extra_meshes = [o for o in others if o["marker"] == MOD_MESH_MARKER]
+        for each in extra_meshes:
+            # Re-index every skin influence onto the body's bone list; unknown bones fall back to
+            # the root, which is the same thing the engine does when skeletons are compatible.
+            each["bone_records"] = [
+                (index_map.get(record[0], 0), record[1])
+                for record in each["bone_records"]
+            ]
+        print("  merged %d block(s) from an extra part (%d/%d bones matched)"
+              % (len(extra_meshes), len(index_map), len(extra_bones)))
+        meshes.extend(extra_meshes)
 
     def cp(p):
         return (p[0] * 0.01, p[2] * 0.01, -p[1] * 0.01)
@@ -816,14 +845,18 @@ def build(objects, tracks, source_name):
 
 def main():
     if len(sys.argv) < 4:
-        print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf>")
+        print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra.mod ...]")
         return
     mod_path, anm_path, out_path = sys.argv[1:4]
+    extra_paths = sys.argv[4:]
 
     objects = parse_mod(mod_path)
     tracks = parse_anm(anm_path)
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
+    extra_objects = [parse_mod(path) for path in extra_paths]
+    for path in extra_paths:
+        print("extra part: %s" % os.path.basename(path))
 
     matched = [b["name"] for b in bones if b["name"] in tracks]
     print("mod: %d bones, %d meshes" % (len(bones), len(meshes)))
@@ -834,7 +867,8 @@ def main():
         return
 
     gltf, blob = build(objects, tracks,
-                       os.path.splitext(os.path.basename(mod_path))[0])
+                       os.path.splitext(os.path.basename(mod_path))[0],
+                       extra_objects)
 
     folder = os.path.dirname(out_path)
     if folder and not os.path.isdir(folder):

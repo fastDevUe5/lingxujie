@@ -15,10 +15,10 @@ import os
 
 import unreal
 
-SOURCE = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/batch/m_body01_stand.gltf"
+SOURCE = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/batch/m_character_stand.gltf"
 FOLDER = "/Game/Moxiang/Skeletal/Characters"
-NAME = "SK_Body01_Stand"
-LABEL = "MX_BODY01_TEST"
+NAME = "SK_Character_Stand"
+LABEL = "MX_CHAR_TEST"
 LOCATION = unreal.Vector(9250.0, -6200.0, 3684.0)
 # Terrain height under the plaza test spot, read from the map data (same value the player start uses).
 GROUND_Z = 3675.0
