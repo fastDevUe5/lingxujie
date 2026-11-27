@@ -154,7 +154,7 @@
 2. 读 `Docs/ASSETS.md` —— 哪些资产已导入、哪些在 Fab 库、署名要求。**不要再去 Fab 找包。**
 3. 读 `Docs/PLAN.md` —— **当前唯一计划**（先复刻墨香：范围、五块、复刻完成定义）。
 4. 旧 `P0-DESIGN.md` / `P0-ROADMAP.md` / `BACKLOG.md` / `P0-LAYOUT.md` **已作废**，不要按它们领任务。
-5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 85 节：策划重置，先复刻墨香），
+5. 读 `Docs/NEXT-SESSION.md` —— **取编号最大的那一节**（目前是第 87 节：改 Python 工具集不再重启），
    那里是"上次停在哪"。**更早的在 `Docs/sessions/` 分卷里**（1–66 节）。
 
 **动手写任何工具/脚本之前，先读 `Docs/UE-TOOLSET-MAP.md` ——
@@ -294,6 +294,11 @@ powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping
 powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1
 powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 ```
+
+**改 Python 工具集不用重启编辑器**（2026-11-27 核实）：MCP 调 `LingXuJieTools.reload_tools()`，
+或编辑器控制台 `py "Tools/reload_tools.py"`；注册后 MCP 自动看到新工具。
+日常诊断用 `run_python(code)` 代替往控制台敲命令。**只有 C++ 改动才走 Live Coding / 重启。**
+（源码依据见 NEXT-SESSION 第 87 节。）
 
 ## 3. 代码地图
 

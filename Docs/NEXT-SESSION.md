@@ -1574,3 +1574,53 @@ build_level.main()              # ← 第三次
 2. **修朝向**：导入后 1.3 m 落在 Y 上 —— 要么在 exporter 里把 up 轴换对，要么给 actor 加 -90° roll；同时把脚底抬到地面
 3. **修动画空间**：每个关键帧转成父相对（`T_local = T_world - parent_T_world`，`R_local = R_parent⁻¹ · R_world`）
 4. 三件都改完再谈"换掉 `MX_CHARACTER` 替身"
+## 87. 改 Python 工具集不再重启编辑器（2026-11-27 15:10）
+
+### 一、问题
+
+「为什么老是要重启？」—— 查完引擎源码，结论是：**只有一类改动真的需要重启，其余是我们没把官方机制用起来。**
+
+### 二、官方机制（本机引擎源码，已核实）
+
+| 事实 | 出处 |
+| --- | --- |
+| MCP 订阅了工具集注册事件，注册即自动刷新 | `ModelContextProtocolEditor.cpp` 51–61：`OnToolsetRegistered().AddLambda(... RegisterTools())` |
+| 运行时可以注册/注销工具集类 | `unreal.ToolsetRegistry.register_toolset_class / unregister_toolset_class`（`toolset_registry/registration.py`） |
+| `RefreshTools` 只是清工具缓存 + 广播 list_changed | `ModelContextProtocolModule.cpp` 144–148 |
+| C++ 改动仍需 Live Coding / 重启 | 引擎设计，无法绕过 |
+
+### 三、做了什么
+
+- 新工具 **`run_python(code)`**：在编辑器进程内跑 Python，不再依赖控制台敲 `py`
+- 新工具 **`reload_tools()`**：注销旧类 → reload 模块 → 重新注册
+- 新脚本 **`Tools/reload_tools.py`**：控制台兜底（bootstrap 用，之后都用工具）
+
+### 四、实测（全程没有重启编辑器）
+
+```
+[LingXuJie] TOOLS: unregistered the previous classes
+LogToolsetRegistry: Registering Toolset lingxujie_tools.level_ops.LingXuJieTools
+[LingXuJie] TOOLS: reloaded lingxujie_tools.level_ops, register -> True
+Re-instancing LingXuJieTools after reload.
+```
+
+- MCP `run_python` → `{"returnValue":"actors 116\ntool reload works\n"}`
+- MCP `reload_tools` → `{"returnValue":"reloaded, registered=True"}`，之后工具仍在（空参数调用返回的是 schema 校验错误，说明新工具真的活着）
+
+### 五、以后什么时候才真的需要重启
+
+| 场景 | 需要重启？ | 做法 |
+| --- | --- | --- |
+| 改 `Content/Python/**` 工具集 | ❌ | MCP 调 `reload_tools()` |
+| 改 C++（`Source/`） | ✅ | Live Coding（Ctrl+Alt+F11）；头文件/模块级改动才关编辑器重编 |
+| 崩溃 / 恢复包 | ✅ | `EditorGuard -Action dismiss/restart` |
+| MCP 端口异常 | 先不重启 | 控制台 `ModelContextProtocol.StartServer`；无效再重启 |
+
+### 六、顺带发现的规范问题（待拍板）
+
+`Content/Python/lingxujie_tools/level_ops.py` 是**驱动整条自动化链路的源码**，但按硬约束 5「Content/ 整目录不入库」，它不在 git 里 —— 今天新增的两个工具只存在本机。
+要不要把 `Content/Python/**` 作为例外纳入版本库？这是人决定的，不擅自改规则。
+
+### 七、下一步
+
+回到角色：修朝向 + 动画父相对（第 86 节）。这次修完**不用重启**。
