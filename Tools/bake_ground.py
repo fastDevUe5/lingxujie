@@ -36,7 +36,7 @@ TEXTURE_DIRS = [
     os.path.join(STUDY, "resources", "tga"),
     os.path.join(STUDY, "resources", "tif"),
 ]
-CELL_PIXELS = 32          # 256 cells over the 51200 cm square -> 200 cm per cell, 32 px each = 8192
+CELL_PIXELS = 16          # 256 cells over the 51200 cm square -> 200 cm per cell, 16 px each = 4096
 GRID_EXPECTED = 256
 NAME_LEN = 128
 ENTRY = 2 + NAME_LEN      # TEXTURE_TABLE
