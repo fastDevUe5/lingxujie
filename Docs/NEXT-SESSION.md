@@ -4175,3 +4175,42 @@ M2 = (x,  z, y)   # 带一次镜像（左手）
 ```python
 exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_props.py", encoding="utf-8").read())
 ```
+
+## 163. 坐标契约：唯一真源 + 机器断言（2026-11-28 02:30）
+
+### 一、为什么
+
+地面那次的真因是「局部坐标系定义错了」，不是缺开关。为避免各工具各写一套 `(x,-z,y)`、`-90`、`1-v`，
+新增**唯一真源** `Tools/moxiang_coords.py`：
+
+```
+客户端(X右, Y上, Z?) → UE(X前, Y右, Z上)：UE = (x, -z, y)
+```
+
+里面集中：`to_ue_point / to_ue_location / ue_to_client / quat_from_client / ground_uv / terrain_height`。
+规则：**其它任何文件不许再手写这些换算**；某个域自己的局部约定（地面格内 UV+mirror+dir、
+道具模型空间与材质槽）写在对应函数旁。
+
+### 二、断言工具 `Tools/verify_coords.py`
+
+```python
+exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_coords.py", encoding="utf-8").read())
+```
+
+- 地形：5 个地标点的 `terrain_height(x,z)` 与地形网格实测高度一致（±60 cm）；
+- 道具：每行 CSV 经 `to_ue_point` 后的水平位置与场景 actor 一致（±3 cm）。
+
+当前结果：
+
+```
+verify_coords terrain: 5 landmarks, problems 0
+verify_coords props: 121 matched, problems 0
+```
+
+注意：地形射线必须忽略 `MX_OBJ_*`（否则岩石/树会当“地面”回答，树那个点会差 900 cm）。
+
+### 三、后续（按契约收口）
+
+1. `place_objects` 的位置/旋转改为调用 `moxiang_coords`；
+2. `build_moxiang_map` 的地面 UV/dir 改为调用 `ground_uv`；
+3. 每改一处，跑 `verify_coords` + `verify_props`，保持 0 problems。
