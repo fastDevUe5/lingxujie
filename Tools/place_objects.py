@@ -698,6 +698,7 @@ def place_all():
     placed = 0
     missing = set()
     pivoted = set()
+    offsets = {}
     for index, row in enumerate(rows):
         stem = os.path.splitext(row["model"])[0].lower()
         if stem in EXCLUDED:
@@ -715,13 +716,16 @@ def place_all():
             continue
         if stem not in pivoted:
             pivoted.add(stem)
-            _bake_pivot_to_feet(mesh, stem)
+            offsets[stem] = _mesh_ground_offset(mesh)
         try:
             # Plant the model's lowest point on the table height: several models (every bush,
             # some bamboo) keep their vertices around the middle of the plant, so using the table
             # height as the actor origin sank them about 3 m into the terrain.
             location = moxiang_coords.to_ue_location(float(row["x"]), float(row["y"]),
                                                       float(row["z"]))
+            # Props are static meshes now, so their bounds are the geometry: lift the model until
+            # its lowest point sits on the table height.
+            location.z -= offsets.get(stem, 0.0) * float(row["scale_z"])
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
         except (KeyError, ValueError):
