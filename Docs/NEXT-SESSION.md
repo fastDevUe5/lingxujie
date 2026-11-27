@@ -1550,7 +1550,7 @@ T6（秦皇陵秘境）：Boss 石台 + 入口门道 + 1 只 Boss。摆位脚本
 | **bind pose 是躺着的** | `MX_BODY01_TEST_BIND bounds extent = (35.0, 65.2, 37.7) cm` → 1.3 m 沿 **Y**（水平），高度只有 0.75 m；站立的人应该沿 Z |
 | **半个身子埋进地** | origin z=3685.3，extent z=37.7 → 最低 3647.6，而那一格地面约 3675 |
 | **动画 POS 不是局部值** | glTF 动画通道里 `Bip01` z=-2.30、`Bip01 Footsteps` z=+2.29；而节点 bind translation 是 `Bip01` z=-0.889、`Footsteps` z=-0.054 —— 两套空间 |
-| **所以动画一播就散** | `Saved/shot_body_close.png`：只剩两片白色碎片 |
+| **动画通道与节点不在同一空间**（大概率一播就散，未单独隔离验证） | 近景 `Saved/shot_body_close.png` 只剩碎片；但它同时被埋了 27 cm，所以"散"有多少是动画、多少是埋地，还没分开 |
 
 **根因方向**：`Tools/export_mod_anim_gltf.py` 把 anm 的 POS/ROT 原样写进 glTF 的 translation/rotation 通道，而 glTF 这两条通道要的是**父相对**值。鸟的骨骼都在原点附近，绝对值≈局部值，所以以前没暴露；96 骨骼的人形一乘就直接崩。
 
