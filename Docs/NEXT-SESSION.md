@@ -2472,3 +2472,47 @@ ReadAlphaMapHeader
 ### 四、下一步
 
 解 `map_17_*` 的世界坐标分块（整片摆入）→ 火/烟 → P1.8 原图并排 → 重交 P1 验收。
+
+## 116. 物件：DDS 贴图解码 + "凌乱"定位（2026-11-27 17:35）
+
+### 一、现象
+
+人反馈："现在我看编辑器中地面和天空有一些凌乱的东西。"
+
+### 二、定位（证据）
+
+1. **天空**：四个 `map_17_*` 林地按原点整片摆入后，12–35 m 的树冠挂在城门/屋顶上方
+   → 已重新排除，等弄清缩放/朝向再摆。
+2. **地面**：`baboo_02` / `baboo_04` 的贴图是 `.dds`，UE Interchange 拒绝：
+   `Error: DDS DXGIFormat不支持：71 : BC1_UNORM`、
+   `Warning: Imported DDS files must either be a single base mip, or a full mip chain (found 7 expected 9)`
+   → 材质退回平涂绿，变成大片浅绿叶片。
+3. **截图标签一直在**：`annotations.showLabels` 不是真字段；按 gotcha #118 改成六字段
+   （`maxLabelDistance: 0` 才真的关标签）。
+
+### 三、改了什么
+
+- 新增 `Tools/dds_to_png.py`：纯 stdlib 的 BC1/BC3 解码（只取基础 mip），写 RGBA PNG。
+- `Tools/place_objects.py`：选贴图时优先 tga/tif；只有 DDS 时先转成
+  `Saved/converted_textures/<stem>.png` 再导入（缓存，可重建）。
+- `Tools/capture_cameras.ps1`：`annotations` 改成六字段。
+
+### 四、验证
+
+- 日志：`OBJ: texture: converted bamboo_bark_03.dds (256x256) -> png`、
+  `bamboo_bark_01.dds`、`smoke.dds`、`skull_flame01.dds`；
+  `OBJ: objects: 121 of 137 placed (2 model types missing)`；`Done. 251 actors`
+- 截图：`Saved/Screenshots/user_view_textured.png`（竹子有深绿条纹，不再平涂）、
+  `cam_03_street.png`、`cam_06_aerial.png`（俯视干净，林地已撤）。
+
+### 五、已知问题
+
+- 竹子的 `Branch` / `Object0x` 网格仍用 bark 贴图（`.mod` 只有一个材质块）——
+  需要按网格名（Bark/Root/Branch/Leaf/Grass）建映射，才能给叶片正确贴图。
+- 4 个 `map_17_*` 林地仍未摆（树冠 12–35 m，先定缩放/朝向）。
+- 火 / 烟仍缺。
+
+### 六、下一步
+
+先定「按网格名前缀分材质」的映射（Bark/Root → 树皮；Branch/Leaf/Grass → 植被贴图），
+再重开 `map_17_*` 林地。

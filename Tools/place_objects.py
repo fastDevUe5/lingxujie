@@ -22,8 +22,13 @@ import csv
 import json
 import os
 import struct
+import sys
 
 import unreal
+
+_TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 MOD_DIR = os.path.join(STUDY, "resources", "mod")
@@ -36,15 +41,19 @@ IMPORT_DIR = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/objects"
 ASSET_DIR = "/Game/Moxiang/Props"
 MATERIAL_DIR = "/Game/Moxiang/Props/Materials"
 TEXTURE_ASSET_DIR = "/Game/Moxiang/Props/Textures"
+# The client's .dds files are rejected by Interchange (see Tools/dds_to_png.py), so they are
+# decoded to PNG here first. Saved is not in git; the PNGs are a cache that can be regenerated.
+CONVERTED_DIR = "C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
 IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
 
 # Interchange import is heavy (a 64-chunk tree compiles 64 primitives), so a level rebuild only
 # converts a few new models and leaves the rest for the next rebuild.
 MAX_IMPORTS_PER_RUN = 4
 
-# These four are world-space forest patches rather than single props: their chunks carry vertices
-# hundreds of metres apart and come out as giant leaf planes. They are held back until the chunk
-# layout for them is understood; the bamboo, grass, bush and tree props are placed as normal.
+# The four map_17_* models are the map's own forest patches: each has a single CSV row at the
+# origin (0, 0, 0) and its vertices are already in map world centimetres (spread ~450 m), so they
+# need no per-row placement. Placed as-is they read as enormous trees hanging over the gate and
+# roofs (the mesh chunks are 12-35 m wide), so they stay off until their real scale is known.
 EXCLUDED = ("map_17_greenbush", "map_17_greentree", "map_17_redbush", "map_17_redtree")
 imports_left = MAX_IMPORTS_PER_RUN
 deferred = set()
@@ -107,16 +116,39 @@ def _mod_material(stem):
     return name_at(TEXTURE_NAME_AT), name_at(MATERIAL_NAME_AT)
 
 
+def _convert_dds(path, stem):
+    """Decode a client .dds to PNG; Interchange refuses these files (Tools/dds_to_png.py)."""
+    target = os.path.join(CONVERTED_DIR, stem + ".png")
+    try:
+        import dds_to_png
+        os.makedirs(CONVERTED_DIR, exist_ok=True)
+        width, height = dds_to_png.convert(path, target)
+        log("texture: converted %s (%dx%d) -> png" % (os.path.basename(path), width, height))
+        return target
+    except Exception as error:  # noqa: BLE001 - fall back to the original file
+        log("texture: dds conversion failed for %s: %s" % (path, error))
+        return path
+
+
 def _find_texture_source(name):
     stem = os.path.splitext(os.path.basename(name.replace("\\", "/")))[0]
     if not stem:
         return None
+    cached = os.path.join(CONVERTED_DIR, stem + ".png")
+    if os.path.exists(cached):
+        return cached
+    candidates = []
     for folder in TEXTURE_DIRS:
         if not os.path.isdir(folder):
             continue
         for entry in os.listdir(folder):
             if os.path.splitext(entry)[0].lower() == stem.lower():
-                return os.path.join(folder, entry)
+                candidates.append(os.path.join(folder, entry))
+    for path in candidates:
+        if not path.lower().endswith(".dds"):
+            return path
+    if candidates:
+        return _convert_dds(candidates[0], stem)
     return None
 
 
@@ -186,15 +218,28 @@ def _model_texture(stem):
     return texture
 
 def _ensure_material(stem):
-    """One material per model, textured from the model's own material block."""
+    """One material per model, textured from the model's own material block.
+
+    Foliage textures carry an alpha channel (the .tif files are RGBA) and the leaf cards need it:
+    an opaque material renders every card as a solid slab, which is why the tree crowns used to
+    read as dark blocks. Those materials get blend mode Masked and the texture alpha drives the
+    opacity mask. Materials that already exist with the wrong blend mode are rebuilt.
+    """
     texture_name = _model_texture(stem) if USE_TEXTURES else ""
     texture = _ensure_texture_asset(texture_name) if texture_name else None
     category = _category(stem)
+    masked = texture is not None and category in ("baboo", "grass", "bush", "tree")
     name = "M_Obj_" + (os.path.splitext(os.path.basename(texture_name))[0].lower()
                        if texture is not None else "flat_" + category)
     path = MATERIAL_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.EditorAssetLibrary.load_asset(path)
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if existing is not None:
+            current = existing.get_editor_property("blend_mode")
+            wanted = unreal.BlendMode.BLEND_MASKED if masked else unreal.BlendMode.BLEND_OPAQUE
+            if current == wanted:
+                return existing
+        unreal.EditorAssetLibrary.delete_asset(path)
 
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     material = tools.create_asset(name, MATERIAL_DIR, unreal.Material,
@@ -208,6 +253,9 @@ def _ensure_material(stem):
             material, unreal.MaterialExpressionTextureSample, -400, 0)
         sample.set_editor_property("texture", texture)
         library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        if masked:
+            library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
     else:
         colour = CATEGORY_COLOUR.get(category, CATEGORY_COLOUR["default"])
         base = library.create_material_expression(

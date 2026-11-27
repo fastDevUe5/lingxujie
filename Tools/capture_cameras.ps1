@@ -31,7 +31,12 @@ foreach ($cam in $data.cameras) {
             location = @{ x = [double]$cam.x; y = [double]$cam.y; z = [double]$cam.z }
             rotation = @{ pitch = [double]$cam.pitch; yaw = [double]$cam.yaw; roll = 0 }
         }
-        annotations = @{ showLabels = $false }
+        # Gotcha 118: the wrapper has no defaults, and the real fields are these six; setting
+        # maxLabelDistance to 0 is what actually hides the actor labels.
+        annotations = @{
+            gridSpacing = 0; gridExtent = 0; gridHeight = 0
+            maxLabelDistance = 0; classFilter = $null; maxLabels = 0
+        }
     } | ConvertTo-Json -Depth 6
     Set-Content -Path $argsFile -Value $payload -Encoding ASCII
 
