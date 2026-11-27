@@ -297,6 +297,19 @@ switch ($Action) {
         if ($closedLogs -gt 0) {
             Write-GuardLog ("restart: closed {0} Message Log window(s)" -f $closedLogs)
         }
+        # The crash-recovery dialog (恢复包) is shown while the project loads, which is after the
+        # MCP port already answers. The dismiss at the top of this branch therefore runs too early
+        # and the dialog sat in front of a rebuild on 2026-11-27. Probe again once the port is up.
+        $late = 0
+        foreach ($wait in @(2, 5, 9)) {
+            Start-Sleep -Seconds $wait
+            $late += [int](Close-RestoreDialogs)
+            $late += [int](Close-CrashReporters)
+            if ($late -gt 0) { break }
+        }
+        if ($late -gt 0) {
+            Write-GuardLog ("restart: dismissed {0} late dialog(s)" -f $late)
+        }
         if (Test-McpPort) { exit 0 } else { exit 1 }
     }
     'watch' {

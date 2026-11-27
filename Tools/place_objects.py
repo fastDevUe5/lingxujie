@@ -8,21 +8,41 @@ Positions come from `map_objects.csv` (map_id, model, x, y, z, scale). The table
 height - it matches the heightfield to a centimetre - and the engine's Y is the negated map z,
 the same convention the city meshes and lights use.
 
-Materials are flat colours for now. The models carry their own material blocks and textures, but
-mapping those is a separate task; colour per category is enough to judge density and silhouette.
+Materials come from each model's own .mod material block: the block is a fixed 1444 bytes starting
+at file offset 28, with the texture name at +0x9C and the material name at +0x50C (see the research
+workspace's Docs/mod-format.md). The model's texture is imported from the extracted client set and
+assigned to every slot, which replaces the flat category colours.
+
+Positions come from `map_objects.csv` (map_id, model, x, y, z, scale). The table's y is the world
+height - it matches the heightfield to a centimetre - and the engine's Y is the negated map z,
+the same convention the city meshes and lights use.
 """
 
 import csv
 import os
+import struct
 
 import unreal
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
+MOD_DIR = os.path.join(STUDY, "resources", "mod")
+TEXTURE_DIRS = [
+    os.path.join(STUDY, "resources", "dds"),
+    os.path.join(STUDY, "resources", "tga"),
+    os.path.join(STUDY, "resources", "tif"),
+]
 IMPORT_DIR = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/objects"
 ASSET_DIR = "/Game/Moxiang/Props"
 MATERIAL_DIR = "/Game/Moxiang/Props/Materials"
+TEXTURE_ASSET_DIR = "/Game/Moxiang/Props/Textures"
 
-# Flat stand-in colours until the object textures are mapped.
+# A .mod holds several meshes and each mesh carries its own material. The research table only
+# names the first material, so assigning it to every slot puts bark on leaves and leaves on bark
+# (bamboo bark is teal, so the branches turned blue). Keep flat colours until the per-mesh mapping
+# is built; the texture import path below is kept because it is the right half of that work.
+USE_TEXTURES = False
+
+# Fallback flat colours, only used when a model's material block names no resolvable texture.
 CATEGORY_COLOUR = {
     "baboo": (0.33, 0.52, 0.18),
     "grass": (0.40, 0.58, 0.20),
@@ -32,6 +52,11 @@ CATEGORY_COLOUR = {
     "red": (0.55, 0.24, 0.12),
     "default": (0.45, 0.45, 0.45),
 }
+
+MATERIAL_BLOCK_AT = 28
+TEXTURE_NAME_AT = MATERIAL_BLOCK_AT + 0x9C
+MATERIAL_NAME_AT = MATERIAL_BLOCK_AT + 0x50C
+NAME_BYTES = 32
 
 
 def log(text):
@@ -54,9 +79,89 @@ def _category(stem):
     return "default"
 
 
+def _mod_material(stem):
+    """Read the texture and material names out of a .mod file's fixed material block."""
+    path = os.path.join(MOD_DIR, stem + ".mod")
+    if not os.path.exists(path):
+        return "", ""
+    raw = open(path, "rb").read()
+    if len(raw) < MATERIAL_NAME_AT + NAME_BYTES:
+        return "", ""
+
+    def name_at(offset):
+        return raw[offset:offset + NAME_BYTES].split(b"\x00")[0].decode("ascii", "ignore").strip()
+
+    return name_at(TEXTURE_NAME_AT), name_at(MATERIAL_NAME_AT)
+
+
+def _find_texture_source(name):
+    stem = os.path.splitext(os.path.basename(name.replace("\\", "/")))[0]
+    if not stem:
+        return None
+    for folder in TEXTURE_DIRS:
+        if not os.path.isdir(folder):
+            continue
+        for entry in os.listdir(folder):
+            if os.path.splitext(entry)[0].lower() == stem.lower():
+                return os.path.join(folder, entry)
+    return None
+
+
+def _ensure_texture_asset(name):
+    stem = os.path.splitext(os.path.basename(name.replace("\\", "/")))[0]
+    path = TEXTURE_ASSET_DIR + "/" + stem
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path)
+    source = _find_texture_source(name)
+    if source is None:
+        return None
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source)
+    task.set_editor_property("destination_path", TEXTURE_ASSET_DIR)
+    task.set_editor_property("destination_name", stem)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    task.set_editor_property("replace_existing", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path)
+    return None
+
+
+MATERIAL_TABLE = os.path.join(STUDY, "Docs", "MoXiang", "models", "mod_materials.csv")
+_table = None
+
+
+def _material_table():
+    """Model -> first texture, from the research workspace's parsed material table."""
+    global _table
+    if _table is None:
+        _table = {}
+        if os.path.exists(MATERIAL_TABLE):
+            with open(MATERIAL_TABLE, encoding="utf-8-sig") as handle:
+                for row in csv.DictReader(handle):
+                    model = (row.get("model") or "").strip().lower()
+                    textures = (row.get("textures") or "").strip()
+                    first = textures.split("|")[0].strip() if textures else ""
+                    if model and first:
+                        _table[model] = first
+    return _table
+
+
+def _model_texture(stem):
+    name = _material_table().get(stem + ".mod", "")
+    if name:
+        return name
+    texture, _ = _mod_material(stem)
+    return texture
+
 def _ensure_material(stem):
+    """One material per model, textured from the model's own material block."""
+    texture_name = _model_texture(stem) if USE_TEXTURES else ""
+    texture = _ensure_texture_asset(texture_name) if texture_name else None
     category = _category(stem)
-    name = "M_Veg_" + category
+    name = "M_Obj_" + (os.path.splitext(os.path.basename(texture_name))[0].lower()
+                       if texture is not None else "flat_" + category)
     path = MATERIAL_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.EditorAssetLibrary.load_asset(path)
@@ -67,11 +172,22 @@ def _ensure_material(stem):
     if material is None:
         return None
     library = unreal.MaterialEditingLibrary
-    colour = CATEGORY_COLOUR.get(category, CATEGORY_COLOUR["default"])
-    base = library.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, -400, 0)
-    base.set_editor_property("constant", unreal.LinearColor(colour[0], colour[1], colour[2], 1.0))
-    library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    roughness = library.create_material_expression(material, unreal.MaterialExpressionConstant, -400, 200)
+
+    if texture is not None:
+        sample = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureSample, -400, 0)
+        sample.set_editor_property("texture", texture)
+        library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+    else:
+        colour = CATEGORY_COLOUR.get(category, CATEGORY_COLOUR["default"])
+        base = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant3Vector, -400, 0)
+        base.set_editor_property("constant",
+                                 unreal.LinearColor(colour[0], colour[1], colour[2], 1.0))
+        library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    roughness = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -400, 200)
     roughness.set_editor_property("r", 0.9)
     library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
     material.set_editor_property("two_sided", True)

@@ -2393,3 +2393,30 @@ ReadAlphaMapHeader
 证据：`Saved/Screenshots/cam_03_street.png`、`cam_06_aerial.png`；重建 `Done. 255 actors`。
 
 地面这条链到此：**瓦片布局 + 顶点色 + 细节层**，都来自客户端数据（`.hfl` + `.vch`）。
+## 113. 路面机位 + 物件贴图尝试（已退回）+ 崩溃与恢复包处理（2026-11-27 16:45）
+
+### 一、路面机位
+
+- `Assets/Map/cameras.json` 加 `07_road`（站在瓦片索引 38 的土路上，坐标取自瓦片表）
+- `Tools/capture_cameras.ps1` 现在出 7 张
+
+### 二、物件贴图：接了研究区材质表，但贴错退回
+
+- 数据：`moxiang-study/Docs/MoXiang/models/mod_materials.csv`（265 个模型：材质名 + 贴图名 + 颜色）
+- 实现：`place_objects.py` 读表 → 导入贴图 → 每模型一个材质
+- **问题**：一个 `.mod` 里有多个网格、每个网格有自己的材质；表里只给第一个材质。
+  贴到所有槽 → 竹子的**青绿树皮贴图贴到叶片上**，出现蓝色块。
+- 处置：`USE_TEXTURES = False` 退回平涂，保住稳定画面；贴图导入/材质创建的代码保留。
+
+### 三、崩溃与恢复包（必须自动处理）
+
+- 16:36:54 编辑器崩溃（重建 + 贴图材质创建时），16:37 重启
+- 重启后弹出「恢复包」对话框，**挡住一切自动化**；
+  原 `EditorGuard -Action restart` 只在启动时清一次，对话框是加载项目时才出现 → 漏掉
+- 修：`EditorGuard.ps1` 的 restart 分支在 MCP 端口就绪后再探测 2/5/9 秒，清掉迟到的
+  恢复包/崩溃报告窗口
+- 本次处理：`-Action dismiss` → `-Action check`（healthy）→ `SetupLayout` → 重建 → 7 张图 → `reset_view`
+
+### 四、下一步
+
+按网格解析 `.mod` 的材质块（mod-format.md 的 324 字节前置块），做**逐网格材质**，再打开贴图。
