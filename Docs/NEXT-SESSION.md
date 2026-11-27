@@ -2420,3 +2420,27 @@ ReadAlphaMapHeader
 ### 四、下一步
 
 按网格解析 `.mod` 的材质块（mod-format.md 的 324 字节前置块），做**逐网格材质**，再打开贴图。
+## 114. 物件：导出全部网格块 + 接贴图（2026-11-27 16:50）
+
+### 一、根因
+
+`export_mod_gltf.py` 的 `build_gltf` 只取 `meshes[0]`：**一个 `.mod` 里十几个网格块只导进来第一个**。
+所以竹/树只剩一片叶子，看着像"平涂色块"。
+
+### 二、改了什么
+
+- 导出器：遍历全部网格块，**一块一个 primitive**（baboo_01 = 2 块，greentree = 64 块）
+- 贴图：每个 `.mod` 其实只有**一个材质**（研究区 `mod_mesh.materials` 已确认，最多两个贴图槽），
+  按研究区 `mod_materials.csv` 取贴图，`USE_TEXTURES = True`
+- 重导标记：`Saved/object_import.json` 记录 glTF 的 size+mtime，源变了自动重导
+
+### 三、结果
+
+- 截图 `Saved/Screenshots/cam_03_street.png`：牌坊旁出现成片树冠（秋色叶）
+- `cam_07_road.png`：竹/树/灌木都有贴图
+- 重建 `Done. 255 actors`，`CHECK: healthy`
+
+### 四、还没做
+
+- 树冠贴图偏暗/偏褐（`Pfefab_tree_leaves_9`），原作还有绿色树，可按模型分材质
+- 火/烟两种特效还没放（`.chr`）

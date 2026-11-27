@@ -19,6 +19,7 @@ the same convention the city meshes and lights use.
 """
 
 import csv
+import json
 import os
 import struct
 
@@ -35,12 +36,13 @@ IMPORT_DIR = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/objects"
 ASSET_DIR = "/Game/Moxiang/Props"
 MATERIAL_DIR = "/Game/Moxiang/Props/Materials"
 TEXTURE_ASSET_DIR = "/Game/Moxiang/Props/Textures"
+IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
 
 # A .mod holds several meshes and each mesh carries its own material. The research table only
 # names the first material, so assigning it to every slot puts bark on leaves and leaves on bark
 # (bamboo bark is teal, so the branches turned blue). Keep flat colours until the per-mesh mapping
 # is built; the texture import path below is kept because it is the right half of that work.
-USE_TEXTURES = False
+USE_TEXTURES = True
 
 # Fallback flat colours, only used when a model's material block names no resolvable texture.
 CATEGORY_COLOUR = {
@@ -206,14 +208,36 @@ def _find_mesh(stem):
     return None
 
 
-def _ensure_mesh(stem):
-    mesh = _find_mesh(stem)
-    if mesh is not None:
-        return mesh
+def _import_signature(path):
+    stat = os.stat(path)
+    return "%d:%d" % (stat.st_size, int(stat.st_mtime))
 
+
+def _ensure_mesh(stem):
+    """Import the model, re-importing when its glTF has changed.
+
+    The glTF changes whenever the exporter changes (it used to emit only the first mesh chunk),
+    and an unchanged asset would keep the old geometry, so each source's size and mtime are kept
+    in a marker file under Saved.
+    """
     source = os.path.join(IMPORT_DIR, stem + ".gltf")
     if not os.path.exists(source):
         return None
+
+    markers = {}
+    if os.path.exists(IMPORT_MARKER):
+        try:
+            with open(IMPORT_MARKER, encoding="utf-8") as handle:
+                markers = json.load(handle)
+        except Exception:  # noqa: BLE001 - a broken marker simply forces a re-import
+            markers = {}
+
+    signature = _import_signature(source)
+    if markers.get(stem) == signature:
+        mesh = _find_mesh(stem)
+        if mesh is not None:
+            return mesh
+
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", source)
     task.set_editor_property("destination_path", ASSET_DIR)
@@ -222,7 +246,13 @@ def _ensure_mesh(stem):
     task.set_editor_property("save", True)
     task.set_editor_property("replace_existing", True)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    return _find_mesh(stem)
+
+    mesh = _find_mesh(stem)
+    if mesh is not None:
+        markers[stem] = signature
+        with open(IMPORT_MARKER, "w", encoding="utf-8") as handle:
+            json.dump(markers, handle)
+    return mesh
 
 
 def place_all():

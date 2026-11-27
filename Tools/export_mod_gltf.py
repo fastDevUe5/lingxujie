@@ -150,9 +150,6 @@ def build_gltf(objects, source_name):
     if not meshes:
         raise ValueError("no mesh in this file")
 
-    mesh = meshes[0]
-    vertex_num = mesh["vertex_num"]
-
     # glTF coordinates: Y up, right handed, metres. The source is Z up, centimetres.
     def convert_position(p):
         return (p[0] * 0.01, p[2] * 0.01, -p[1] * 0.01)
@@ -186,66 +183,91 @@ def build_gltf(objects, source_name):
         accessors.append(accessor)
         return len(accessors) - 1
 
-    # Positions.
-    raw_positions = b"".join(struct.pack("<3f", *convert_position(p)) for p in mesh["positions"])
-    pos_view = add_view(raw_positions, 34962)
-    pos_min = [min(p[i] for p in [convert_position(q) for q in mesh["positions"]]) for i in range(3)]
-    pos_max = [max(p[i] for p in [convert_position(q) for q in mesh["positions"]]) for i in range(3)]
-    pos_acc = add_accessor(pos_view, 5126, vertex_num, "VEC3",
-                           {"min": pos_min, "max": pos_max})
+    primitives = []
+    materials = []
 
-    # Normals.
-    raw_normals = b"".join(struct.pack("<3f", *convert_normal(n)) for n in mesh["normals"])
-    norm_view = add_view(raw_normals, 34962)
-    norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
+    for mesh_index, mesh in enumerate(meshes):
+        vertex_num = mesh["vertex_num"]
 
-    # UVs. glTF expects the origin at the top left, so V is flipped.
-    raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
-    while len(raw_uvs) < vertex_num * 8:
-        raw_uvs += struct.pack("<2f", 0.0, 0.0)
-    uv_view = add_view(raw_uvs, 34962)
-    uv_acc = add_accessor(uv_view, 5126, vertex_num, "VEC2")
+        # Positions.
+        converted = [convert_position(p) for p in mesh["positions"]]
+        raw_positions = b"".join(struct.pack("<3f", *p) for p in converted)
+        pos_view = add_view(raw_positions, 34962)
+        pos_min = [min(p[i] for p in converted) for i in range(3)]
+        pos_max = [max(p[i] for p in converted) for i in range(3)]
+        pos_acc = add_accessor(pos_view, 5126, vertex_num, "VEC3",
+                               {"min": pos_min, "max": pos_max})
 
-    # Indices.
-    flat = [index for tri in mesh["triangles"] for index in tri]
-    raw_indices = b"".join(struct.pack("<H", i) for i in flat)
-    index_view = add_view(raw_indices, 34963)
-    index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
+        # Normals.
+        raw_normals = b"".join(struct.pack("<3f", *convert_normal(n)) for n in mesh["normals"])
+        norm_view = add_view(raw_normals, 34962)
+        norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
 
-    # Joints and weights, padded to four per vertex as glTF requires.
-    joints = []
-    weights = []
-    starts = mesh["influence_starts"]
-    records = mesh["bone_records"]
-    for v in range(vertex_num):
-        if v < len(starts):
-            bones_num, bone_start = starts[v]
-        else:
-            bones_num, bone_start = 0, 0
-        entry_joints = []
-        entry_weights = []
-        for k in range(bones_num):
-            record_index = bone_start + k
-            if 0 <= record_index < len(records):
-                bone_index, weight = records[record_index]
-                entry_joints.append(bone_index)
-                entry_weights.append(weight)
-        while len(entry_joints) < 4:
-            entry_joints.append(0)
-            entry_weights.append(0.0)
-        total = sum(entry_weights)
-        if total > 1e-6:
-            entry_weights = [w / total for w in entry_weights]
-        joints.append(entry_joints[:4])
-        weights.append(entry_weights[:4])
+        # UVs. glTF expects the origin at the top left, so V is flipped.
+        raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
+        while len(raw_uvs) < vertex_num * 8:
+            raw_uvs += struct.pack("<2f", 0.0, 0.0)
+        uv_view = add_view(raw_uvs, 34962)
+        uv_acc = add_accessor(uv_view, 5126, vertex_num, "VEC2")
 
-    raw_joints = b"".join(struct.pack("<4H", *j) for j in joints)
-    joint_view = add_view(raw_joints, 34962)
-    joint_acc = add_accessor(joint_view, 5123, vertex_num, "VEC4")
+        # Indices.
+        flat = [index for tri in mesh["triangles"] for index in tri]
+        raw_indices = b"".join(struct.pack("<H", i) for i in flat)
+        index_view = add_view(raw_indices, 34963)
+        index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
 
-    raw_weights = b"".join(struct.pack("<4f", *w) for w in weights)
-    weight_view = add_view(raw_weights, 34962)
-    weight_acc = add_accessor(weight_view, 5126, vertex_num, "VEC4")
+        attributes = {
+            "POSITION": pos_acc,
+            "NORMAL": norm_acc,
+            "TEXCOORD_0": uv_acc,
+        }
+
+        # Skinning, when this chunk has any: four influences per vertex, padded with zeroes.
+        if mesh.get("bone_records"):
+            joints = []
+            weights = []
+            starts = mesh["influence_starts"]
+            records = mesh["bone_records"]
+            for v in range(vertex_num):
+                if v < len(starts):
+                    bones_num, bone_start = starts[v]
+                else:
+                    bones_num, bone_start = 0, 0
+                entry_joints = []
+                entry_weights = []
+                for k in range(bones_num):
+                    record_index = bone_start + k
+                    if 0 <= record_index < len(records):
+                        bone_index, weight = records[record_index]
+                        entry_joints.append(bone_index)
+                        entry_weights.append(weight)
+                while len(entry_joints) < 4:
+                    entry_joints.append(0)
+                    entry_weights.append(0.0)
+                total = sum(entry_weights)
+                if total > 1e-6:
+                    entry_weights = [w / total for w in entry_weights]
+                joints.append(entry_joints[:4])
+                weights.append(entry_weights[:4])
+
+            raw_joints = b"".join(struct.pack("<4H", *j) for j in joints)
+            joint_view = add_view(raw_joints, 34962)
+            attributes["JOINTS_0"] = add_accessor(joint_view, 5123, vertex_num, "VEC4")
+
+            raw_weights = b"".join(struct.pack("<4f", *w) for w in weights)
+            weight_view = add_view(raw_weights, 34962)
+            attributes["WEIGHTS_0"] = add_accessor(weight_view, 5126, vertex_num, "VEC4")
+
+        primitives.append({
+            "attributes": attributes,
+            "indices": index_acc,
+            "material": mesh_index,
+        })
+        materials.append({
+            "name": mesh["name"] or ("part_%d" % mesh_index),
+            "doubleSided": True,
+            "pbrMetallicRoughness": {"baseColorFactor": [1.0, 1.0, 1.0, 1.0]},
+        })
 
     # Nodes: one per bone plus the mesh.
     nodes = []
@@ -274,12 +296,15 @@ def build_gltf(objects, source_name):
             node["children"] = children
         nodes.append(node)
 
+    skinned = any(m.get("bone_records") for m in meshes)
     mesh_node = len(nodes)
-    nodes.append({
-        "name": mesh["name"] or "mesh",
+    node = {
+        "name": meshes[0]["name"] or "mesh",
         "mesh": 0,
-        "skin": 0,
-    })
+    }
+    if skinned:
+        node["skin"] = 0
+    nodes.append(node)
 
     roots = [node_of[b["index"]] for b in bone_order
              if b["parent"] == ROOT_PARENT or b["parent"] not in node_of]
@@ -293,26 +318,19 @@ def build_gltf(objects, source_name):
         "nodes": nodes,
         "meshes": [{
             "name": source_name,
-            "primitives": [{
-                "attributes": {
-                    "POSITION": pos_acc,
-                    "NORMAL": norm_acc,
-                    "TEXCOORD_0": uv_acc,
-                    "JOINTS_0": joint_acc,
-                    "WEIGHTS_0": weight_acc,
-                },
-                "indices": index_acc,
-            }],
+            "primitives": primitives,
         }],
-        "skins": [{
-            "joints": joint_node_indices,
-            "inverseBindMatrices": add_inverse_bind(binary, buffer_views, accessors,
-                                                    nodes, joint_node_indices),
-        }],
+        "materials": materials,
         "bufferViews": buffer_views,
         "accessors": accessors,
         "buffers": [{"byteLength": len(binary)}],
     }
+    if skinned:
+        gltf["skins"] = [{
+            "joints": joint_node_indices,
+            "inverseBindMatrices": add_inverse_bind(binary, buffer_views, accessors,
+                                                    nodes, joint_node_indices),
+        }]
     return gltf, bytes(binary)
 
 
@@ -375,7 +393,9 @@ def main():
     print("  wrote %s (%d bytes) and %s (%d bytes)"
           % (output, os.path.getsize(output), bin_path, len(blob)))
     print("  nodes=%d skin joints=%d accessors=%d"
-          % (len(gltf["nodes"]), len(gltf["skins"][0]["joints"]), len(gltf["accessors"])))
+          % (len(gltf["nodes"]),
+             len(gltf.get("skins", [{"joints": []}])[0]["joints"]),
+             len(gltf["accessors"])))
 
 
 if __name__ == "__main__":
