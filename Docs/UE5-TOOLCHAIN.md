@@ -63,7 +63,8 @@ AutomationLibrary.get_default_screenshot_options_for_rendering
 **⚠️ 试过没成（2026-11-27）**：
 - 控制台 `HighResShot 1920x1080`：日志里只有 `Cmd: HighResShot 1920x1080`，**没有落盘文件**
 - `AutomationLibrary.take_high_res_screenshot(1280,720,"Saved/Screenshots/api_shot.png",...)`：返回了 `AutomationEditorTask`，但同样**没有文件**（可能需要 PIE / latent 完成回调）
-- 结论：**暂继续用 MCP `CaptureViewport`**；这条标"未验证"，不是"已解决"
+- 结论：**用法要选对世界上下文**——PIE 里调 `HighResShot` 立即出图（`Saved/Screenshots/WindowsEditor/HighresScreenshotNNNNN.png`，1280×720），编辑器世界里调没有视口可拍。编辑器视口的截图走 `EditorShot` 那一路（未验证）。
+- 另有两条编辑器默认偏差（活动视口非实时、后台 3 fps 节流）记在第 93 节，改之前要人点头。
 
 ---
 

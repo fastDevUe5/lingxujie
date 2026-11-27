@@ -557,17 +557,21 @@ def build():
     log("[LingXuJie] MX: city %d texture groups (%d textured, %d plain, %d failed), "
         "%d triangles" % (placed - 1, textured, untextured, failed, triangles))
 
-    # Map 17 is flat around grid (40, 88); the height there is 3484 cm.
+    # The plaza cell (8950, -6200) is the most open cell the city geometry offers; its ground is
+    # 3675 cm. Two placement rules came out of testing this: the old start at (4000, -8800) was
+    # flat in the heightfield but inside a building (PIE opened black), and a start at the ground
+    # height is half-buried, which makes FindPlayerStart rate it negative ("NO PLAYERSTART with
+    # positive rating") and the pawn spawns at the world origin instead. The start is the capsule
+    # centre, so it has to sit above the floor.
     start = subsystem.spawn_actor_from_class(
-        unreal.PlayerStart, unreal.Vector(4000.0, -8800.0, 3684.0))
+        unreal.PlayerStart, unreal.Vector(8950.0, -6200.0, 3875.0))
     if start is not None:
         start.set_actor_label("MX_PLAYERSTART")
-        log("[LingXuJie] MX: player start at 4000, -8800, 3684")
+        log("[LingXuJie] MX: player start at 8950, -6200, 3875 (200 cm above the plaza floor)")
 
     # A stand-in at the plaza so scale can be judged in the editor without starting the game.
-    # (8950, -6200) is the most open cell the city geometry offers while still being surrounded
-    # by buildings; its ground height is 3675 cm.
-    character = spawn_stand_in(subsystem, unreal.Vector(8950.0, -6200.0, 3675.0))
+    # Moved off the start cell so the pawn does not spawn inside it.
+    character = spawn_stand_in(subsystem, unreal.Vector(8700.0, -6200.0, 3675.0))
     log("[LingXuJie] MX: stand-in character = %s" % (character is not None))
 
     log("[LingXuJie] MX: Lanzhou placed, %d surfaces" % placed)

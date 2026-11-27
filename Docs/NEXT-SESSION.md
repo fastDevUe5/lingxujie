@@ -1787,3 +1787,41 @@ actors=116 static_meshes=98 triangles_lod0=589965 materials=98 nanite=1 simple_c
 ### 三、下一步
 
 回角色：5 部件（hair/face/body/hand/shoes）→ 材质 → 动画父相对。
+## 93. 截图用法 + PIE 黑屏根因：起点在建筑里，而且半埋（2026-11-27 15:40）
+
+### 一、截图：不是设置问题，是**世界上下文**用错了
+
+| 在哪调 `HighResShot 1280x720` | 结果 |
+| --- | --- |
+| 编辑器世界（`get_editor_world()`） | 日志只有 `Cmd:`，**没有文件** |
+| PIE（`get_game_world()`） | **出图**：`Saved/Screenshots/WindowsEditor/HighresScreenshot00000.png` |
+
+结论：这条命令的截图对象是**游戏视口**；编辑器视口要走 `EditorShot` 那一路。不是编辑器装错了。
+
+### 二、PIE 黑屏根因（两个叠在一起）
+
+| # | 原因 | 证据 |
+| --- | --- | --- |
+| 1 | 起点 `(4000,-8800)` 在建筑里 → 相机在墙内 | 截图全黑；把玩家挪到广场后立刻正常 |
+| 2 | 起点放在地面高度 → 胶囊半埋 → 引擎判定"卡住" | `FindPlayerStart: PATHS NOT DEFINED or NO PLAYERSTART with positive rating`；玩家在原点生成并坠落到 Z=-40619 |
+
+修法（`build_moxiang_map.py`）：起点移到广场 `(8950,-6200)`，高度 **3875 = 地面 3675 + 200**（PlayerStart 是胶囊中心，不能贴地）。
+
+验证：
+```
+Player ready at V(X=8950.00, Y=-6200.00, Z=3875.00)
+HighresScreenshot00003.png —— 广场、红牌坊、建筑、HUD 都在
+```
+
+### 三、设置上确实有两处偏差（先记录，不擅自改人的环境）
+
+| 偏差 | 影响 |
+| --- | --- |
+| 活动视口 `bIsRealtime=False`（`Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini`） | 视口不持续重绘，截图/观察可能拿到旧帧 |
+| 后台节流：编辑器不在前台时 **3 fps** | 所有性能数字必须在**前台**测（基线里踩过） |
+
+这两条属于"编辑器行为"，改了人看到的东西会变，**要人点头**。
+
+### 四、下一步
+
+回角色：5 部件（hair/face/body/hand/shoes）→ 材质 → 动画父相对。
