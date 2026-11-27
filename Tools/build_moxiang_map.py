@@ -608,8 +608,10 @@ def make_baked_ground_material(name, texture, detail=None):
 
     The texture already contains the map's own tile layout at 256x256 cells, so the macro layer is
     not tiled: the mesh's 0..1 UV maps the whole bake onto the ground. At 8192 that is 6.25 cm per
-    pixel, which still reads soft up close, so a grass tile is multiplied over it at roughly a
-    metre and a quarter per repeat to put high-frequency detail back without moving the layout.
+    pixel, which still reads soft up close, so a grass tile is multiplied over it. The repeat is
+    256 across the 512 m square, i.e. exactly one 200 cm cell per repeat: the client samples its
+    64x64 tile once per cell, and matching that grid is what makes the detail read at the same
+    frequency instead of as a wash.
     """
     path = "%s/%s" % (ASSET_DIR, name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -630,19 +632,33 @@ def make_baked_ground_material(name, texture, detail=None):
     if detail is not None:
         coords = library.create_material_expression(
             material, unreal.MaterialExpressionTextureCoordinate, -900, 260)
-        coords.set_editor_property("u_tiling", 400.0)
-        coords.set_editor_property("v_tiling", 400.0)
+        coords.set_editor_property("u_tiling", 256.0)
+        coords.set_editor_property("v_tiling", 256.0)
         fine = library.create_material_expression(
             material, unreal.MaterialExpressionTextureSample, -650, 260)
         fine.set_editor_property("texture", detail)
         library.connect_material_expressions(coords, "", fine, "UVs")
+
+        # The detail tile is green; multiplying its RGB in tints the whole ground towards
+        # saturated green (measured 102,167,44 against the client's 134,132,75). Keep only its
+        # brightness, so the macro bake keeps its own hue. (The Desaturation node's input pin
+        # cannot be addressed from Python - "Missing Desaturation input" - so use a luminance dot
+        # product instead, whose A/B pins do connect.)
+        luma = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant3Vector, -760, 400)
+        luma.set_editor_property(
+            "constant", unreal.LinearColor(0.299, 0.587, 0.114, 1.0))
+        grey = library.create_material_expression(
+            material, unreal.MaterialExpressionDotProduct, -540, 340)
+        library.connect_material_expressions(fine, "RGB", grey, "A")
+        library.connect_material_expressions(luma, "", grey, "B")
 
         scale = library.create_material_expression(
             material, unreal.MaterialExpressionConstant, -430, 360)
         scale.set_editor_property("r", 1.2)
         scaled = library.create_material_expression(
             material, unreal.MaterialExpressionMultiply, -260, 320)
-        library.connect_material_expressions(fine, "RGB", scaled, "A")
+        library.connect_material_expressions(grey, "", scaled, "A")
         library.connect_material_expressions(scale, "", scaled, "B")
 
         bias = library.create_material_expression(
@@ -658,7 +674,73 @@ def make_baked_ground_material(name, texture, detail=None):
         library.connect_material_expressions(macro, "RGB", colour, "A")
         library.connect_material_expressions(factor, "", colour, "B")
 
-    library.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    # Colour grade. The client's grass reads olive (measured 134,132,75) while the same bake in
+    # this renderer reads saturated green (105,163,46). Tint only the green-dominant pixels so the
+    # tan roads stay untouched: mask = saturate((G - R) * 6), then lerp white -> tint by mask.
+    # G - R in one dot product; the ComponentMask input pin cannot be addressed from Python
+    # (it compiles with a black input instead of failing), which silently disabled the grade.
+    balance = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 120, 300)
+    balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
+    diff = library.create_material_expression(
+        material, unreal.MaterialExpressionDotProduct, 260, 300)
+    # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
+    links = []
+
+    def link(source, output, target, pin, label):
+        result = library.connect_material_expressions(source, output, target, pin)
+        links.append("%s=%s" % (label, result))
+        return result
+
+    link(colour, "", diff, "A", "dot_colour")
+    link(balance, "", diff, "B", "dot_balance")
+    gain = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 260, 380)
+    # The bake's grass is dark in linear space (about 0.09, 0.16), so G-R is only ~0.07; gain 6
+    # left the mask around 0.4 and the grade barely showed. 20 saturates grass without touching
+    # the tan roads, where G < R and the difference stays negative.
+    gain.set_editor_property("r", 20.0)
+    boosted = library.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 380, 320)
+    link(diff, "", boosted, "A", "boost_a")
+    link(gain, "", boosted, "B", "boost_b")
+    zero = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 380, 420)
+    zero.set_editor_property("r", 0.0)
+    one = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, 380, 480)
+    one.set_editor_property("r", 1.0)
+    # Clamp's "Input" pin cannot be addressed from Python either ("Missing Clamp input"), so
+    # saturate = min(max(x, 0), 1) with the binary Max/Min nodes.
+    positive = library.create_material_expression(
+        material, unreal.MaterialExpressionMax, 440, 300)
+    link(boosted, "", positive, "A", "max_a")
+    link(zero, "", positive, "B", "max_b")
+    mask = library.create_material_expression(
+        material, unreal.MaterialExpressionMin, 540, 300)
+    link(positive, "", mask, "A", "min_a")
+    link(one, "", mask, "B", "min_b")
+
+    tint = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 500, 420)
+    # Applied in linear space, so the numbers are the linear-space answer to the sRGB target
+    # (client grass 134,132,75): measured 105,163,46 -> tinted 133,130,77.
+    tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
+    white = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, 500, 520)
+    white.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    grade = library.create_material_expression(
+        material, unreal.MaterialExpressionLinearInterpolate, 640, 420)
+    link(white, "", grade, "A", "lerp_a")
+    link(tint, "", grade, "B", "lerp_b")
+    link(mask, "", grade, "Alpha", "lerp_alpha")
+    graded = library.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, 780, 160)
+    link(colour, "", graded, "A", "grade_a")
+    link(grade, "", graded, "B", "grade_b")
+
+    library.connect_material_property(graded, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    log("[LingXuJie] ground grade links: %s" % ", ".join(links))
 
     roughness = library.create_material_expression(
         material, unreal.MaterialExpressionConstant, -400, 600)

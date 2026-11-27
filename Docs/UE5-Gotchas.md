@@ -1940,3 +1940,21 @@
   而 MapCheck 的警告照旧存在 —— 所以**不是 MapCheck 弹出它，就是布局恢复**。
   现在 `EditorGuard -Action restart` 也加了保险：重启后 +4s / +12s 各探一次，发现就 `WM_CLOSE` 并记日志
 - **出处**：2026-11-27，被用户当场指出（第三次）
+## 125. Python 连材质引脚：数学节点输出名是空串，`Input` 引脚连不上
+
+- **症状**：`connect_material_expressions()` 返回 `True`，但材质编译后画面没变化；
+  或者编译直接报 `Missing Desaturation input` / `Missing Clamp input` / `Missing DotProduct input A`
+- **规则**（2026-11-27 实测，5.8.4）：
+  1. **数学节点的输出名是 `""`，不是 `"RGB"`** —— `"RGB"` 只存在于 TextureSample 这类有多输出的节点。
+     把 Multiply 的输出按 `"RGB"` 往 DotProduct 里连，连接**静默失败**，编译报 `Missing ... input A`
+  2. **单输入节点的 `Input` 引脚连不上** —— `MaterialExpressionDesaturation`、`MaterialExpressionClamp`
+     的 `Input` 用任何名字（`"Input"`、`""`）都连不上；改用 **Max/Min 两次** 做 saturate，
+     或者用 DotProduct 代替 Desaturation
+  3. **`ComponentMask` 的输入连不上时不会报错**，编译成黑色输入 —— 掩码恒 0，颜色分级看起来"没生效"。
+     要 `G-R` 这种通道运算，直接用 `DotProduct(color, (-1, 1, 0))`
+  4. **LinearColor 的 tint 作用在线性空间** —— 按 sRGB 差值算出来的系数会被 gamma 压缩，
+     实测 (1.30, 0.82, 1.55) 只把 105,163,46 拉到 112,158,48；要按"目标 sRGB → 线性比值"反推
+     （本项目最终用 1.45, 0.67, 2.40 → 129,135,58）
+- **查证办法**：材质编译警告在 `Saved/Logs/LingXuJie.log` 搜 `Failed to compile Material`，
+  下一行就是缺哪个引脚；`connect_material_expressions` 的返回值要**逐个记录**，不要信任返回 True
+- **出处**：2026-11-27 地面颜色分级，连续四次"改了没反应"
