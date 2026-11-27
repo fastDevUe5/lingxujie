@@ -20,6 +20,7 @@ the same convention the city meshes and lights use.
 
 import csv
 import json
+import math
 import os
 import struct
 import sys
@@ -385,6 +386,39 @@ def _ensure_mesh(stem):
     return mesh
 
 
+def _object_rotation(row):
+    """Rotation for one placement, from the map table's quaternion.
+
+    The client's scene line is `<model> <flag> <sx sy sz> <x y z> <qx qy qz qw> <mode>`, and the
+    quaternion is in the client basis (X right, Y up, Z forward). Every Lanzhou prop carries
+    (0, 1, 0, 0) - 180 degrees about Y - and the placement used to ignore it entirely, so the
+    whole prop layer faced backwards. Convert the basis with a +90 degree turn about X (the same
+    mapping the positions use: UE = (x, -z, y)) and let the engine build the rotator.
+    """
+    try:
+        qx, qy, qz, qw = (float(row.get(key, "0") or 0.0)
+                          for key in ("rot_x", "rot_y", "rot_z", "rot_w"))
+    except (TypeError, ValueError):
+        return unreal.Rotator(0.0, 0.0, 0.0)
+    length = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+    if length < 1e-6:
+        return unreal.Rotator(0.0, 0.0, 0.0)
+    qx, qy, qz, qw = qx / length, qy / length, qz / length, qw / length
+
+    s = 0.7071067811865476        # sin/cos of 45 degrees
+
+    def mul(a, b):
+        ax, ay, az, aw = a
+        bx, by, bz, bw = b
+        return (aw * bx + ax * bw + ay * bz - az * by,
+                aw * by - ax * bz + ay * bw + az * bx,
+                aw * bz + ax * by - ay * bx + az * bw,
+                aw * bw - ax * bx - ay * by - az * bz)
+
+    turned = mul(mul((s, 0.0, 0.0, s), (qx, qy, qz, qw)), (s, 0.0, 0.0, -s))
+    return unreal.Quat(x=turned[0], y=turned[1], z=turned[2], w=turned[3]).rotator()
+
+
 def place_all():
     path = os.path.join(STUDY, "tables", "map_objects.csv")
     if not os.path.exists(path):
@@ -423,12 +457,13 @@ def place_all():
         try:
             location = unreal.Vector(float(row["x"]), -float(row["z"]), float(row["y"]))
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
+            rotation = _object_rotation(row)
         except (KeyError, ValueError):
             continue
 
         if isinstance(mesh, unreal.SkeletalMesh):
             actor = subsystem.spawn_actor_from_class(unreal.SkeletalMeshActor, location,
-                                                     unreal.Rotator(0.0, 0.0, 0.0))
+                                                     rotation)
             if actor is None:
                 continue
             component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
@@ -436,7 +471,7 @@ def place_all():
                 component.set_skeletal_mesh_asset(mesh)
         else:
             actor = subsystem.spawn_actor_from_class(unreal.StaticMeshActor, location,
-                                                     unreal.Rotator(0.0, 0.0, 0.0))
+                                                     rotation)
             if actor is None:
                 continue
             component = actor.get_component_by_class(unreal.StaticMeshComponent)

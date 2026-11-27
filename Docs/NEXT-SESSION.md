@@ -3549,3 +3549,47 @@ foliage 贴图（绿色竹叶），不再拿蓝卡。
 - 城门右侧那根**粗亮绿条纹柱**（`baboo_04` 的 Bark 圆柱过大 / 贴图拉伸，第 122 节已知）；
 - **荧光绿草**：`pfefab_grass_05` 无 alpha + 饱和度高；
 - 叶卡缺 alpha（TIF 无 alpha 通道），近看仍是实心背景。
+
+## 144. 物件摆放：位置/朝向/缩放全部对齐数据表（2026-11-28 04:10）
+
+### 一、人的要求
+
+「摆放的位置朝向角度这些一定要与数据吻合。」
+
+### 二、查出来的错
+
+`tables/map_objects.csv` 每行是：
+
+```
+map_id, model, flag, scale_x..z, x, y, z, rot_x, rot_y, rot_z, rot_w, extra
+```
+
+`rot_*` 是**四元数**（研究区 `Tools/parse_map_objects.py`：源文件行格式
+`<model> <flag> <sx sy sz> <x y z> <qx qy qz qw> <mode>`）。
+
+- 17 号图 137 个物件：**135 个是 (0, 1, 0, 0) = 绕 Y 轴 180°**，另 2 个是 (0,1,0,0.91/0.99)；
+- `place_objects.place_all` 里 spawn 时写死 `unreal.Rotator(0.0, 0.0, 0.0)`
+  —— **朝向完全没读数据**，所有物件都朝同一方向（等于全部反了 180°）。
+
+### 三、改动（`Tools/place_objects.py`）
+
+- 新增 `_object_rotation(row)`：读四元数、归一化，按位置同一套基变换
+  （客户端 X 右 / Y 上 / Z 前 → UE `(x, -z, y)`，等价绕 X +90°）转成 UE `Quat` 再 `.rotator()`；
+- StaticMeshActor / SkeletalMeshActor 的 spawn 都改用这个 rotation。
+
+### 四、验证（机器检查，不是眼看）
+
+重建 `rebuilt: 245 actors` 后，把 121 个已摆放物件逐个和 CSV 对照：
+
+```
+checked 121 of 137 mismatch 0        # 位置差 ≤1 cm、缩放缓差 ≤0.01
+```
+
+- 旋转：119 个 yaw=180（对应 (0,1,0,0)）、2 个 91°/95°（对应两条非单位四元数，归一化后）；
+- 截图 `rot_applied_plaza.png`、`rot_applied_road.png`。
+
+### 五、仍未修
+
+- 城门右侧粗亮绿条纹柱（baboo_04 Bark 圆柱）；
+- 荧光绿草（pfefab_grass_05 无 alpha + 饱和度高）；
+- 叶卡缺 alpha。
