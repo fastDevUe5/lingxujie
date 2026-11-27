@@ -1,4 +1,4 @@
-"""Build the recovered 墨香 map inside the engine.
+"""Build the recovered 澧ㄩ map inside the engine.
 
 The geometry was exported from the client in world centimetres with the axes already swapped into the engine's
 convention, so importing it is a matter of loading the OBJ files as static meshes and placing them at the origin. No
@@ -39,6 +39,11 @@ GROUND_ONLY = True
 # Debug: force every cell's tile direction (None = use the client's 2-bit direction). Set to 0
 # to test how much of the visible cell grid comes from the per-cell rotation.
 FORCE_TILE_DIR = None
+
+# The client's dir 1 matrix is (v, u+1), i.e. a -90 degree turn; dir 3 is (v+1, u), +90. The
+# first implementation turned +90 for dir 1 and produced diagonal transition tiles pointing the
+# wrong way. True = follow the client (4 - dir), which is what the mirrors read.
+TILE_DIR_INVERT = False
 
 # Debug: extra mip levels applied to the ground atlas (0 = native detail).
 MIP_BIAS = 1.0
@@ -642,46 +647,89 @@ def make_client_ground_material(name, index_texture, atlas_texture, macro_textur
     slot = byte_channel(index_sample, "R", -2080, -340, "slot")
     direction = byte_channel(index_sample, "G", -2080, -160, "dir")
 
-    # Cell space: one cell per 200 cm, inset to texel centres so bilinear filtering inside the
-    # atlas never reaches the neighbouring tile (0.5/64 .. 63/64; 63.5/64 blends in the next
-    # tile's first column and draws a dark line along every cell edge).
-    cell_scaled = combine(unreal.MaterialExpressionMultiply, uv, number(256.0, -2300, 140),
-                          -2130, 140, "cell")
-    cell = node(unreal.MaterialExpressionFrac, -1970, 140)
-    link(cell_scaled, "", cell, "", "cell_frac")
-    inset_scaled = combine(unreal.MaterialExpressionMultiply, cell,
-                           number(0.9765625, -1970, 220), -1810, 180, "inset")
+    # Cell space, sampled the way the client samples it. HFieldObject.cpp sets
+    # D3DTADDRESS_MIRROR on both axes and drives the ground texture from a world-space uv scaled
+    # by 1 / tileSize, so the pattern repeats every 200 cm *mirrored*; SetHFieldTexMatrix4 then
+    # only transposes and shifts that uv per direction (dir 1 = (v, u+1), dir 2 = (u+1, v+1),
+    # dir 3 = (v+1, u)). Mirroring is what keeps the pattern continuous across a cell edge. The
+    # earlier version restarted every cell at frac() = 0, which drew a hard 200 cm grid - the
+    # "鏍煎瓙鎰? the owner spotted.
+    #
+    # tri(t) = 1 - |2 * frac(t / 2) - 1| is that mirror map: it runs 0..1..0 over two units, so
+    # tri(t) and tri(t + 1) meet without a seam.
+    uv_cells = combine(unreal.MaterialExpressionMultiply, uv, number(256.0, -2300, 140),
+                       -2130, 140, "cell")
+    cell_u = dot2(uv_cells, (1.0, 0.0), -1980, 60, "cell_u")
+    cell_v = dot2(uv_cells, (0.0, 1.0), -1980, 200, "cell_v")
+
+    # dir 1 = (v, u+1), dir 2 = (u+1, v+1), dir 3 = (v+1, u) in the client, so the swap is
+    # dir % 2 and the offsets are off_u = floor(dir / 2), off_v = swap XOR off_u. TILE_DIR_INVERT
+    # is the A/B switch for the turn's sign.
+    if FORCE_TILE_DIR is not None:
+        direction = number(float(FORCE_TILE_DIR), -1660, -140)
+    if TILE_DIR_INVERT:
+        four_minus = combine(unreal.MaterialExpressionSubtract, number(4.0, -1980, -40),
+                             direction, -1820, -40, "inv_dir")
+        direction = combine(unreal.MaterialExpressionFmod, four_minus,
+                            number(4.0, -1980, 40), -1660, -40, "inv_dir_mod")
+
+    swap = combine(unreal.MaterialExpressionFmod, direction, number(2.0, -1980, 340),
+                   -1820, 320, "swap")
+    swapped_u = node(unreal.MaterialExpressionLinearInterpolate, -1660, 60)
+    link(cell_u, "", swapped_u, "A", "swap_u_a")
+    link(cell_v, "", swapped_u, "B", "swap_u_b")
+    link(swap, "", swapped_u, "Alpha", "swap_u_alpha")
+    swapped_v = node(unreal.MaterialExpressionLinearInterpolate, -1660, 200)
+    link(cell_v, "", swapped_v, "A", "swap_v_a")
+    link(cell_u, "", swapped_v, "B", "swap_v_b")
+    link(swap, "", swapped_v, "Alpha", "swap_v_alpha")
+
+    half_dir = combine(unreal.MaterialExpressionMultiply, direction,
+                       number(0.5, -1820, 440), -1660, 420, "half_dir")
+    offset_u = node(unreal.MaterialExpressionFloor, -1490, 420)
+    link(half_dir, "", offset_u, "", "offset_u")
+    # off_v = swap + off_u - 2 * swap * off_u  (0,1,1,0 for dir 0..3)
+    offset_product = combine(unreal.MaterialExpressionMultiply, swap, offset_u,
+                             -1820, 520, "offset_swap_product")
+    offset_twice = combine(unreal.MaterialExpressionMultiply, offset_product,
+                           number(2.0, -1820, 600), -1660, 560, "offset_product2")
+    offset_total = combine(unreal.MaterialExpressionAdd, swap, offset_u,
+                           -1660, 520, "offset_sum")
+    offset_v = combine(unreal.MaterialExpressionSubtract, offset_total, offset_twice,
+                       -1490, 520, "offset_v")
+
+    shifted_u = combine(unreal.MaterialExpressionAdd, swapped_u, offset_u, -1490, 80, "u2")
+    shifted_v = combine(unreal.MaterialExpressionAdd, swapped_v, offset_v, -1490, 220, "v2")
+
+    def mirror_map(source, x, y, label):
+        """tri(t): the client's mirrored repeat on one axis."""
+        half = combine(unreal.MaterialExpressionMultiply, source,
+                       number(0.5, x - 260, y - 90), x - 90, y - 90, label + "_half")
+        fraction = node(unreal.MaterialExpressionFrac, x + 70, y - 90)
+        link(half, "", fraction, "", label + "_frac")
+        doubled = combine(unreal.MaterialExpressionMultiply, fraction,
+                          number(2.0, x + 70, y - 170), x + 230, y - 90, label + "_double")
+        centred = combine(unreal.MaterialExpressionSubtract, doubled,
+                          number(1.0, x + 230, y - 10), x + 390, y - 90, label + "_centre")
+        absolute = node(unreal.MaterialExpressionAbs, x + 550, y - 90)
+        link(centred, "", absolute, "", label + "_abs")
+        return combine(unreal.MaterialExpressionSubtract, number(1.0, x + 550, y + 30),
+                       absolute, x + 710, y - 90, label + "_tri")
+
+    mirrored_u = mirror_map(shifted_u, -1160, 120, "mu")
+    mirrored_v = mirror_map(shifted_v, -1160, 360, "mv")
+
+    cell_uv = node(unreal.MaterialExpressionAppendVector, -260, 240)
+    link(mirrored_u, "", cell_uv, "A", "cell_uv_a")
+    link(mirrored_v, "", cell_uv, "B", "cell_uv_b")
+
+    # Inset to texel centres: bilinear filtering must not reach the neighbouring atlas tile
+    # (0.5/64 .. 63/64; 63.5/64 blends in the next tile's first column and draws a dark line).
+    inset_scaled = combine(unreal.MaterialExpressionMultiply, cell_uv,
+                           number(0.9765625, -260, 380), -100, 340, "inset")
     inset = combine(unreal.MaterialExpressionAdd, inset_scaled,
-                    number(0.0078125, -1970, 260), -1650, 200, "inset_add")
-
-    # The client rotates each cell by dir * 90 degrees (tile entry bits 14-15). Sine/Cosine take
-    # their input in periods, not radians: 0.25 per step, not pi/2.
-    angle = combine(unreal.MaterialExpressionMultiply, direction,
-                    number(0.25, -1810, -430), -1650, -430, "angle")
-    cos_angle = node(unreal.MaterialExpressionCosine, -1490, -480)
-    link(angle, "", cos_angle, "", "cos")
-    sin_angle = node(unreal.MaterialExpressionSine, -1490, -370)
-    link(angle, "", sin_angle, "", "sin")
-
-    cell_x = dot2(inset, (1.0, 0.0), -1650, -620, "cellx")
-    cell_y = dot2(inset, (0.0, 1.0), -1650, -480, "celly")
-    dx = combine(unreal.MaterialExpressionSubtract, cell_x,
-                 number(0.5, -1650, -720), -1450, -620, "dx")
-    dy = combine(unreal.MaterialExpressionSubtract, cell_y,
-                 number(0.5, -1650, -780), -1450, -470, "dy")
-    dx_cos = combine(unreal.MaterialExpressionMultiply, dx, cos_angle, -1260, -640, "dxcos")
-    dy_sin = combine(unreal.MaterialExpressionMultiply, dy, sin_angle, -1260, -500, "dysin")
-    dx_sin = combine(unreal.MaterialExpressionMultiply, dx, sin_angle, -1260, -360, "dxsin")
-    dy_cos = combine(unreal.MaterialExpressionMultiply, dy, cos_angle, -1260, -220, "dycos")
-    rot_x = combine(unreal.MaterialExpressionSubtract, dx_cos, dy_sin, -1070, -640, "rotx")
-    rot_y = combine(unreal.MaterialExpressionAdd, dx_sin, dy_cos, -1070, -380, "roty")
-    rot_x_centred = combine(unreal.MaterialExpressionAdd, rot_x,
-                            number(0.5, -1070, -740), -900, -640, "rotxc")
-    rot_y_centred = combine(unreal.MaterialExpressionAdd, rot_y,
-                            number(0.5, -1070, -480), -900, -380, "rotyc")
-    rotated_cell = node(unreal.MaterialExpressionAppendVector, -740, -540)
-    link(rot_x_centred, "", rotated_cell, "A", "rot_append_a")
-    link(rot_y_centred, "", rotated_cell, "B", "rot_append_b")
+                    number(0.0078125, -260, 460), 60, 380, "inset_add")
+    rotated_cell = inset
 
     column = combine(unreal.MaterialExpressionFmod, slot, eight, -1650, -880, "col")
     row_div = node(unreal.MaterialExpressionDivide, -1650, -760)

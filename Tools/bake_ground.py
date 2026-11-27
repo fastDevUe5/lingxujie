@@ -54,6 +54,7 @@ GRID_EXPECTED = 256
 NAME_LEN = 128
 ENTRY = 2 + NAME_LEN      # TEXTURE_TABLE
 TILE_SIZE = 64
+FLIP_TILE_V = False   # test: DDS rows may be bottom-up
 ATLAS_COLUMNS = 8
 ATLAS_SLOTS = ATLAS_COLUMNS * ATLAS_COLUMNS
 OUT_DIR = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/tiles%s"
@@ -229,7 +230,7 @@ def main():
         row = slot // ATLAS_COLUMNS
         for y in range(TILE_SIZE):
             target_row = (row * TILE_SIZE + y) * atlas_width + column * TILE_SIZE
-            source_row = y * TILE_SIZE
+            source_row = (TILE_SIZE - 1 - y) * TILE_SIZE if FLIP_TILE_V else y * TILE_SIZE
             atlas[target_row * 4:(target_row + TILE_SIZE) * 4] = \
                 pixels[source_row * 4:(source_row + TILE_SIZE) * 4]
     print("atlas: %d slots, fallback slot %d, missing %s"

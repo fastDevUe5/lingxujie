@@ -3165,3 +3165,56 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Toolset "EditorToolset.L
 - A 保持现状（数据忠实，客户端就是这样）；
 - B 格边羽化 20–30 cm（材质里混邻格，观感接近实机截图的柔和边界，但偏离客户端行为）；
 - C 只做「同族变体亮度归一」，把草地变体之间的跳变压小，草/土边界保持真实。
+
+## 135. 照客户端源码改地面采样：镜像重复 + 方向矩阵（2026-11-28 00:20）
+
+### 一、人的质疑
+
+「有没可能贴图反了或是旋转角度的问题？我这张截图明显不正常。」
+
+### 二、源码事实（`client_src/.../HFieldObject.cpp` / `d3d_helper.cpp`）
+
+- `HFieldObject::Render` 里地面纹理：`D3DTSS_ADDRESSU/V = D3DTADDRESS_MIRROR`
+  —— **U/V 都是镜像重复**，不是普通 wrap。
+- 纹理坐标：`D3DTSS_TEXCOORDINDEX = TCI_CAMERASPACEPOSITION` + 每 quad 乘逆视图矩阵再乘 UV 矩阵，
+  也就是 **世界坐标 / tileSize（200 cm）** 的连续 UV。
+- `SetHFieldTexMatrix4` 的方向矩阵（row-vector 约定，乘在 UV 上）：
+  - dir0: (u, v)
+  - dir1: `_12=1,_21=1,_41=0,_42=1` → **(v, u+1)**
+  - dir2: `_11=1,_22=1,_41=1,_42=1` → (u+1, v+1)
+  - dir3: `_12=1,_21=1,_41=1,_42=0` → **(v+1, u)**
+  配合镜像，dir1 = -90°、dir3 = +90°。
+
+### 三、我们错在哪
+
+1. 旧材质 `frac(uv*256)` 每格从 0 重新开始 → **每 2 m 一条硬边**，这就是格子感的直接来源。
+2. 旧材质转的是 +90°×dir；客户端 dir1 是 **-90°**，**方向反了**（人猜对了）。
+3. 客户端用镜像重复，所以同一张瓦片跨格是连续的；我们不是。
+
+### 四、已改（`Tools/build_moxiang_map.py`）
+
+- 用 `tri(t) = 1 - |2*frac(t/2) - 1|` 复现 D3DTADDRESS_MIRROR。
+- 方向按客户端矩阵：swap = dir%2，off_u = floor(dir/2)，off_v = swap XOR off_u。
+- 保留两个调试开关：`TILE_DIR_INVERT`（AB 转号）、`FORCE_TILE_DIR`（强制方向，用于定位）。
+
+### 五、实验结果（同机位 7000,-6200）
+
+| 配置 | 结果 | 文件 |
+| --- | --- | --- |
+| 旧：每格硬重启 | 2 m 方块格 | `grid_restored.png` |
+| 新：镜像 + 客户端 dir | 同瓦片跨格连续，剩下的是**对角过渡瓦片**拼出的锯齿边 | `mirror_grass_zoom.png` |
+| 新 + dir 强制 0 | 锯齿仍在 → 锯齿来自瓦片内容，不是旋转 | `grid_dir0_mirror_zoom.png` |
+| 新 + 瓦片 V 翻转 | 锯齿换向，不消失 → 不是贴图上下反 | `grid_vflip_zoom.png` |
+
+结论：**不是镜像/翻转，旋转方向确实反了（已修）**；剩下的 2 m 结构来自瓦片表本身
+（相邻格给了不同的草/土/过渡瓦片，如 z=30 行是 41,42,43,41,40,38…）。
+
+### 六、待定
+
+- 当前 = 照客户端的镜像重复（数据忠实），台阶感仍在；
+- 若要更接近实机截图的柔和边界，需要做格边羽化（20–30 cm），那会偏离客户端行为。
+
+### 七、验证
+
+- 重建 `rebuilt: 9 actors`；地形材质 `M_Moxiang_Ground`；调试材质已删。
+- 截图：`mirror_plaza_default.png`、`mirror_grass.png`、`mirror_grass_zoom.png`。
