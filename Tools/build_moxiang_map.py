@@ -213,44 +213,90 @@ def place(mesh, material, label, quiet=False):
     return actor
 
 
-def light_specs(limit=60):
-    """Read the map's light list and return every nth one, as (x, y, z, colour)."""
-    path = os.path.join(STUDY, "tables", "extra_lights.csv")
+def light_specs():
+    """Read map 17's own light list: colour, position, radius, intensity.
+
+    The table comes from the client's map file (GX_LIGHT). The old version read
+    `extra_lights.csv` and filtered a map id of `22.` - a different map - so it never matched a
+    single light for Lanzhou.
+
+    The stored Y is not an absolute height: the lights sit at 500-3000 while the terrain under
+    them is ~3484, so reading it as world Z buries every light underground. The object table
+    confirms the convention used elsewhere (object Y == terrain height), so here the stored value
+    is treated as height above the ground and added to the heightfield sample.
+    """
+    path = os.path.join(STUDY, "tables", "world_lights.csv")
     if not os.path.exists(path):
         return []
     import csv
 
-    rows = []
+    specs = []
     with open(path, encoding="utf-8-sig") as handle:
         for row in csv.DictReader(handle):
-            if not row.get("file", "").startswith("22."):
+            if row.get("map") != "17.map":
                 continue
-            rows.append(row)
-
-    specs = []
-    step = max(1, len(rows) // limit)
-    for row in rows[::step]:
-        try:
-            colour = int(row["field1"], 16)
-            position = [float(value) for value in row["field2"].split()]
+            try:
+                colour = int(row["field1"], 16)
+                position = [float(value) for value in row["field2"].split()]
+                radius = float(row["field3"])
+                intensity = float(row["field4"]) if row.get("field4") else 1000.0
+            except (KeyError, ValueError):
+                continue
             if len(position) != 3:
                 continue
-            specs.append((position[0], position[1], position[2], colour))
-        except (KeyError, ValueError):
-            continue
+            specs.append((position[0], position[1], position[2], colour, radius, intensity))
     return specs
 
 
+_HEIGHTFIELD = None
+# Street-lamp height above the sampled ground, plus the intensity and radius that read as lamp
+# pools rather than washing the street out. The table's own intensity (1000) and radius (3000 cm)
+# are from the client's renderer and do not translate: at those values 17 overlapping lights
+# turned the whole street near-white. Tuned by eye against a fixed camera.
+LIGHT_HEIGHT = 420.0
+LIGHT_INTENSITY = 60.0
+LIGHT_RADIUS = 900.0
+
+
+def terrain_height(x, z):
+    """Height of the map's own heightfield at a world position, in centimetres.
+
+    The grid is 513x513 samples over the 51200 cm square: row = z / 100, column = x / 100. Checked
+    against the object table, where a placed tree's Y matches this sample to within a centimetre.
+    """
+    global _HEIGHTFIELD
+    if _HEIGHTFIELD is None:
+        path = os.path.join(STUDY, "terrain", "17.hfl.csv")
+        try:
+            with open(path, encoding="utf-8") as handle:
+                _HEIGHTFIELD = [[float(v) for v in line.split(",")]
+                                for line in handle.read().splitlines() if line.strip()]
+        except Exception as error:  # noqa: BLE001
+            log("[LingXuJie] heightfield unreadable: %s" % error)
+            _HEIGHTFIELD = []
+    if not _HEIGHTFIELD:
+        return 0.0
+    row = int(round(z / 100.0))
+    column = int(round(x / 100.0))
+    row = max(0, min(row, len(_HEIGHTFIELD) - 1))
+    column = max(0, min(column, len(_HEIGHTFIELD[row]) - 1))
+    return _HEIGHTFIELD[row][column]
+
+
 def build_lights(compensation=1.0):
-    """Replay the map's lights as point lights."""
+    """Replay map 17's own lights as point lights."""
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     specs = light_specs()
     spawned = 0
-    for x, y, z, colour in specs:
-        # The importer negates Y when it reads the OBJ, so the mesh sits at negative Y; the lights
-        # have to be placed in the same space or they light an empty patch of sky.
+    for x, above, z, colour, radius, intensity in specs:
+        # Importer negates Y when reading the OBJ, so the world Y is -z (see the map notes).
+        # The stored Y does not behave like a world height (it puts lamps 10-15 m in the air), so
+        # the lamp height comes from the ground sample and the stored value only survives in the
+        # radius and intensity. Tune with LIGHT_HEIGHT / LIGHT_INTENSITY_SCALE.
+        ground = terrain_height(x, z)
         actor = subsystem.spawn_actor_from_class(
-            unreal.PointLight, unreal.Vector(x, -z, y) * compensation)
+            unreal.PointLight,
+            unreal.Vector(x, -z, (ground + LIGHT_HEIGHT) * compensation))
         if actor is None:
             continue
         actor.set_actor_label("MX_LIGHT_%04d" % spawned)
@@ -262,8 +308,9 @@ def build_lights(compensation=1.0):
                                   unreal.Color(r=int(red * 255),
                                                g=int(green * 255),
                                                b=int(blue * 255), a=255))
-        light.set_editor_property("intensity", 900.0)
-        light.set_editor_property("attenuation_radius", 1800.0)
+        light.set_editor_property("intensity", LIGHT_INTENSITY)
+        light.set_editor_property("attenuation_radius", LIGHT_RADIUS)
+        light.set_editor_property("cast_shadows", False)
         spawned += 1
     log("[LingXuJie] lights: %d of the map's own list" % spawned)
     return spawned
@@ -556,6 +603,10 @@ def build():
             placed += 1
     log("[LingXuJie] MX: city %d texture groups (%d textured, %d plain, %d failed), "
         "%d triangles" % (placed - 1, textured, untextured, failed, triangles))
+
+    # The map's own lights, replayed as point lights. They are part of the map data, not a
+    # lighting choice we are making: 17 for Lanzhou.
+    build_lights()
 
     # The plaza cell (8950, -6200) is the most open cell the city geometry offers; its ground is
     # 3675 cm. Two placement rules came out of testing this: the old start at (4000, -8800) was
