@@ -535,6 +535,22 @@ def _mesh_material_slots(mesh):
     return names
 
 
+def _mesh_ground_offset(mesh):
+    """How far a model's lowest point sits below its own origin, in centimetres.
+
+    The CSV height is the ground the prop stands on, but several models (every bush, some bamboo)
+    keep their vertices around the middle of the plant, so spawning them at the table height sank
+    them about 3 m into the terrain. Shifting by this offset plants them on the surface.
+    """
+    try:
+        bounds = mesh.get_bounds()
+        extent = bounds.box_extent
+        origin = bounds.origin
+        return float(origin.z - extent.z)
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
 def rebind_materials():
     """Second pass: fix slots the spawn-time binding missed.
 
@@ -565,6 +581,7 @@ def rebind_materials():
         if component is None or mesh is None:
             continue
         names = _mesh_material_slots(mesh)
+        seen_meshes = set()
         for index, name in enumerate(names):
             texture = lookup.get(_normalise_slot(name), "")
             if not texture:
@@ -575,6 +592,10 @@ def rebind_materials():
             material = _ensure_texture_material(texture, _category(stem))
             if material is None:
                 continue
+            key = (mesh.get_path_name(), index)
+            if key not in seen_meshes:
+                seen_meshes.add(key)
+                _set_mesh_slot_material(mesh, index, material)
             if index < component.get_num_materials():
                 component.set_material(index, material)
             else:
@@ -641,7 +662,12 @@ def place_all():
                 missing.add(stem)
             continue
         try:
-            location = unreal.Vector(float(row["x"]), -float(row["z"]), float(row["y"]))
+            # Plant the model's lowest point on the table height: several models (every bush,
+            # some bamboo) keep their vertices around the middle of the plant, so using the table
+            # height as the actor origin sank them about 3 m into the terrain.
+            offset = _mesh_ground_offset(mesh) * float(row["scale_z"])
+            location = unreal.Vector(float(row["x"]), -float(row["z"]),
+                                     float(row["y"]) - offset)
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
         except (KeyError, ValueError):

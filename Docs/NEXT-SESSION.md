@@ -4113,3 +4113,29 @@ verify_props materials: 10 models, problems 0
 exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_props.py", encoding="utf-8").read())
 # 期望：121 of 137 rows ... problems 0 / materials: 10 models, problems 0
 ```
+
+## 161. 位置核对：灌木/部分竹子陷地，已加“贴地”检查（2026-11-28 01:35）
+
+### 一、新发现
+
+`verify_props` 增加 `check_ground`：用 `terrain_height(x,z)` 对比每个道具的包围盒**底面**。
+结果是灌木和部分竹子**陷进地面**：
+
+```
+basic_bush_01  bottom 4043 vs ground 4263  (delta -220)
+baboo_03       bottom 3882 vs ground 4126  (delta -244)
+```
+
+（改动前是 -300，改成“按包围盒底面贴地”后变成 -220，说明偏移量没算全。）
+
+### 二、已做
+
+- `place_objects` 用 `_mesh_ground_offset(mesh)`（= bounds.origin.z - extent.z）抬高 spawn 位置；
+- 但真实偏差还有 ~220 cm，说明这个模型的**局部原点不在包围盒底部**，
+  导入后的 bounds 也不代表几何底面（蒙皮模型尤其如此）；
+- 核对脚本已能稳定量化偏差（`verify_props ground: 121 props, problems 23`）。
+
+### 三、下一步（明确）
+
+从**导出的 glTF 顶点**直接算每个模型的 `min Y`（数据层面，不依赖导入后 bounds），
+用 `actor.z = csv.y - minY * scale` 放置；再跑到 `ground problems 0` 为止。

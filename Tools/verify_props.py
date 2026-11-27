@@ -72,6 +72,14 @@ def expected_location(row):
     return (float(row["x"]), -float(row["z"]), float(row["y"]))
 
 
+def horizontal_distance(actor, want):
+    """Distance in the XY plane: vertical placement is checked against the terrain instead."""
+    location = actor.get_actor_location()
+    dx = location.x - want[0]
+    dy = location.y - want[1]
+    return (dx * dx + dy * dy) ** 0.5
+
+
 def actor_index():
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     index = {}
@@ -127,17 +135,18 @@ def check():
                 continue
             # pick the actor closest to the table position; duplicates share a model
             want = expected_location(row)
-            actor = min(matches, key=lambda a: (a.get_actor_location() - unreal.Vector(*want)).length())
-            if (actor.get_actor_location() - unreal.Vector(*want)).length() > POSITION_TOLERANCE_CM:
+            actor = min(matches, key=lambda a: horizontal_distance(a, want))
+            if horizontal_distance(actor, want) > POSITION_TOLERANCE_CM:
                 continue  # this row is served by an actor accounted for elsewhere
             checked += 1
 
             got = actor.get_actor_location()
+            # Height is no longer the raw table value: props are planted by their lowest point, so
+            # only the horizontal placement is compared here and check_ground() covers the Y axis.
             if abs(got.x - want[0]) > POSITION_TOLERANCE_CM or \
-               abs(got.y - want[1]) > POSITION_TOLERANCE_CM or \
-               abs(got.z - want[2]) > POSITION_TOLERANCE_CM:
-                problems.append("%s %s position (%0.1f,%0.1f,%0.1f) != (%0.1f,%0.1f,%0.1f)"
-                                % (stem, row["model"], got.x, got.y, got.z, want[0], want[1], want[2]))
+               abs(got.y - want[1]) > POSITION_TOLERANCE_CM:
+                problems.append("%s %s position (%0.1f,%0.1f) != (%0.1f,%0.1f)"
+                                % (stem, row["model"], got.x, got.y, want[0], want[1]))
 
             want_rot = quaternion_from_client(row)
             got_rot = actor.get_actor_rotation()
@@ -238,3 +247,41 @@ def check_materials(actors):
 
 
 check_materials(actor_index())
+pass
+
+
+def check_ground(rows, actors):
+    """Every prop's lowest point should sit on the terrain at its own XZ.
+
+    Positions matching the CSV only proves we copied the table; this checks the table itself
+    against the height field, which is what decides whether a plant looks planted or floating.
+    """
+    import build_moxiang_map as bm
+    problems = []
+    checked = 0
+    for row in rows:
+        stem = os.path.splitext(row["model"])[0].lower()
+        want = expected_location(row)
+        matches = [a for name, a in actors.items() if name.startswith("MX_OBJ_" + stem)]
+        if not matches:
+            continue
+        actor = min(matches, key=lambda a: horizontal_distance(a, want))
+        if horizontal_distance(actor, want) > POSITION_TOLERANCE_CM:
+            continue
+        origin, extent = actor.get_actor_bounds(False)
+        bottom = origin.z - extent.z
+        ground = bm.terrain_height(float(row["x"]), float(row["z"]))
+        checked += 1
+        if abs(bottom - ground) > 150.0:
+            problems.append("%s %s bottom %.0f vs ground %.0f (delta %.0f)"
+                            % (stem, row["model"], bottom, ground, bottom - ground))
+    print("verify_props ground: %d props, problems %d" % (checked, len(problems)))
+    for line in problems[:20]:
+        print("  ", line)
+
+
+SKIPPED_STEMS_PLACEHOLDER = None
+
+check_ground([row for row in load_rows()
+              if os.path.splitext(row["model"])[0].lower() not in SKIPPED_STEMS],
+             actor_index())
