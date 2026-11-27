@@ -120,3 +120,26 @@ UE scale    = (scale_x, scale_y, scale_z)
 - `NODE_TM` 缩放该不该乘：需要按模型与实机截图逐个确认（`baboo_04` 已倾向不乘）；
 - 草的颜色偏荧光：是贴图本身还是我们的 sRGB/光照，未量化；
 - 远景树卡（`map_17_*`）还没摆（世界坐标块）。
+
+### 9. ⚠️ 2026-11-28 新发现：.mod 是「多材质 + 面组」结构（我们的解析器不完整）
+
+从 aboo_01.mod 实测：
+
+- 文件头 7 个 DWORD：[2] = 材质数（baboo_01=6、baboo_03=4、grass_02=3）、[3] = 网格数、[6] = 骨骼数；
+- 紧接着是**材质表**：每个材质块 **1452 字节**（tag+size 8 + 1444），
+  payload = 28 + i*1452 + 8，块内：+156 纹理1 名、+796 纹理2 名、+1308 材质名；
+- baboo_01 的 6 个材质（实测字符串）：
+  Branch_03 (Bamboo_Branch_03.tif)、Branch_01 (Bamboo_Branch_01.tif)、Branch_02 (Bamboo_Branch_02.tif)、
+  Bark_02 (bamboo_bark_02.tga)、Bark_03 (bamboo_bark_03.tga)、Bark_01 (bamboo_bark_01.tga)；
+- 每个**面组**头 FILE_FACE_GROUP_HEADER 的第一个 DWORD 是 **dwMtlIndex**（ace_group.h），
+  指向材质表 —— 这就是「贴图引用有名字或索引」的索引。
+
+**这意味着**：模型不是「一个材质一张图」，而是「每个面组一个材质」；
+竹竿该用 Bark_*、叶子该用 Branch_*。我们现在的做法（整模型一张图 + 按 chunk 名前缀猜）
+是错的，这也是竹竿包着叶卡、叶子到处偏的根因。
+
+**待办（下一块的正确做法）**：
+1. 按客户端 geometry 读取器重写 .mod 解析（材质表 stride 1452、mesh 头、面组）；
+2. 每个面组导出为一个 primitive，带自己的材质索引；
+3. UE 侧按材质索引建 MaterialInstance（各自 diffuse + alpha），网格多槽位；
+4. 用同样的方式处理全部 265 个道具模型。
