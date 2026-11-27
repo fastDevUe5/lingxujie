@@ -228,7 +228,8 @@
   },
   {
    "name": "Bark",
-   "mesh": 0
+   "mesh": 0,
+   "skin": 0
   }
  ],
  "meshes": [
@@ -239,55 +240,61 @@
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2
-     },
-     "indices": 3,
-     "material": 5
-    },
-    {
-     "attributes": {
-      "POSITION": 0,
-      "NORMAL": 1,
-      "TEXCOORD_0": 2
-     },
-     "indices": 4,
-     "material": 4
-    },
-    {
-     "attributes": {
-      "POSITION": 0,
-      "NORMAL": 1,
-      "TEXCOORD_0": 2
+      "TEXCOORD_0": 2,
+      "JOINTS_0": 3,
+      "WEIGHTS_0": 4
      },
      "indices": 5,
-     "material": 3
+     "material": 0
     },
     {
      "attributes": {
-      "POSITION": 6,
-      "NORMAL": 7,
-      "TEXCOORD_0": 8
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "JOINTS_0": 3,
+      "WEIGHTS_0": 4
      },
-     "indices": 9,
-     "material": 2
-    },
-    {
-     "attributes": {
-      "POSITION": 6,
-      "NORMAL": 7,
-      "TEXCOORD_0": 8
-     },
-     "indices": 10,
+     "indices": 6,
      "material": 1
     },
     {
      "attributes": {
-      "POSITION": 6,
-      "NORMAL": 7,
-      "TEXCOORD_0": 8
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "JOINTS_0": 3,
+      "WEIGHTS_0": 4
+     },
+     "indices": 7,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
      },
      "indices": 11,
-     "material": 0
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 12,
+     "material": 4
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "TEXCOORD_0": 10
+     },
+     "indices": 13,
+     "material": 5
     }
    ]
   }
@@ -388,56 +395,73 @@
   {
    "buffer": 0,
    "byteOffset": 4000,
+   "byteLength": 1000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5000,
+   "byteLength": 2000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7000,
    "byteLength": 210,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 4212,
+   "byteOffset": 7212,
    "byteLength": 420,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 4632,
+   "byteOffset": 7632,
    "byteLength": 420,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 5052,
+   "byteOffset": 8052,
    "byteLength": 8964,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 14016,
+   "byteOffset": 17016,
    "byteLength": 8964,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 22980,
+   "byteOffset": 25980,
    "byteLength": 5976,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 28956,
+   "byteOffset": 31956,
    "byteLength": 1152,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 30108,
+   "byteOffset": 33108,
    "byteLength": 1272,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 31380,
+   "byteOffset": 34380,
    "byteLength": 1080,
    "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35460,
+   "byteLength": 640
   }
  ],
  "accessors": [
@@ -472,23 +496,35 @@
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 105,
-   "type": "SCALAR"
+   "count": 125,
+   "type": "VEC4"
   },
   {
    "bufferView": 4,
-   "componentType": 5123,
-   "count": 210,
-   "type": "SCALAR"
+   "componentType": 5126,
+   "count": 125,
+   "type": "VEC4"
   },
   {
    "bufferView": 5,
    "componentType": 5123,
-   "count": 210,
+   "count": 105,
    "type": "SCALAR"
   },
   {
    "bufferView": 6,
+   "componentType": 5123,
+   "count": 210,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 210,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
    "componentType": 5126,
    "count": 747,
    "type": "VEC3",
@@ -504,40 +540,63 @@
    ]
   },
   {
-   "bufferView": 7,
+   "bufferView": 9,
    "componentType": 5126,
    "count": 747,
    "type": "VEC3"
   },
   {
-   "bufferView": 8,
+   "bufferView": 10,
    "componentType": 5126,
    "count": 747,
    "type": "VEC2"
   },
   {
-   "bufferView": 9,
+   "bufferView": 11,
    "componentType": 5123,
    "count": 576,
    "type": "SCALAR"
   },
   {
-   "bufferView": 10,
+   "bufferView": 12,
    "componentType": 5123,
    "count": 636,
    "type": "SCALAR"
   },
   {
-   "bufferView": 11,
+   "bufferView": 13,
    "componentType": 5123,
    "count": 540,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5126,
+   "count": 10,
+   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 32460,
+   "byteLength": 36100,
    "uri": "baboo_02.bin"
+  }
+ ],
+ "skins": [
+  {
+   "joints": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "inverseBindMatrices": 14
   }
  ]
 }

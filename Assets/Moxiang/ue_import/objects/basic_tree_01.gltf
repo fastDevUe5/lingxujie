@@ -242,7 +242,7 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
-     "material": 3
+     "material": 1
     },
     {
      "attributes": {
@@ -260,7 +260,7 @@
       "TEXCOORD_0": 2
      },
      "indices": 5,
-     "material": 1
+     "material": 3
     },
     {
      "attributes": {
@@ -269,7 +269,7 @@
       "TEXCOORD_0": 2
      },
      "indices": 6,
-     "material": 0
+     "material": 4
     },
     {
      "attributes": {
@@ -278,7 +278,7 @@
       "TEXCOORD_0": 9
      },
      "indices": 10,
-     "material": 4
+     "material": 0
     },
     {
      "attributes": {
@@ -287,7 +287,7 @@
       "TEXCOORD_0": 13
      },
      "indices": 14,
-     "material": 4
+     "material": 0
     },
     {
      "attributes": {
@@ -296,7 +296,7 @@
       "TEXCOORD_0": 17
      },
      "indices": 18,
-     "material": 3
+     "material": 1
     },
     {
      "attributes": {
@@ -314,7 +314,7 @@
       "TEXCOORD_0": 17
      },
      "indices": 20,
-     "material": 1
+     "material": 3
     },
     {
      "attributes": {
@@ -323,7 +323,7 @@
       "TEXCOORD_0": 17
      },
      "indices": 21,
-     "material": 0
+     "material": 4
     }
    ]
   }

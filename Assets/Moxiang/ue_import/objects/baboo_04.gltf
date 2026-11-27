@@ -242,7 +242,7 @@
       "TEXCOORD_0": 2
      },
      "indices": 3,
-     "material": 5
+     "material": 0
     },
     {
      "attributes": {
@@ -251,7 +251,7 @@
       "TEXCOORD_0": 6
      },
      "indices": 7,
-     "material": 0
+     "material": 5
     },
     {
      "attributes": {
@@ -260,7 +260,7 @@
       "TEXCOORD_0": 10
      },
      "indices": 11,
-     "material": 4
+     "material": 1
     },
     {
      "attributes": {
@@ -269,7 +269,7 @@
       "TEXCOORD_0": 14
      },
      "indices": 15,
-     "material": 4
+     "material": 1
     },
     {
      "attributes": {
@@ -278,7 +278,7 @@
       "TEXCOORD_0": 18
      },
      "indices": 19,
-     "material": 5
+     "material": 0
     },
     {
      "attributes": {
@@ -287,7 +287,7 @@
       "TEXCOORD_0": 22
      },
      "indices": 23,
-     "material": 0
+     "material": 5
     },
     {
      "attributes": {
@@ -296,7 +296,7 @@
       "TEXCOORD_0": 26
      },
      "indices": 27,
-     "material": 5
+     "material": 0
     },
     {
      "attributes": {
@@ -305,7 +305,7 @@
       "TEXCOORD_0": 30
      },
      "indices": 31,
-     "material": 4
+     "material": 1
     },
     {
      "attributes": {
@@ -314,15 +314,6 @@
       "TEXCOORD_0": 34
      },
      "indices": 35,
-     "material": 3
-    },
-    {
-     "attributes": {
-      "POSITION": 32,
-      "NORMAL": 33,
-      "TEXCOORD_0": 34
-     },
-     "indices": 36,
      "material": 2
     },
     {
@@ -331,8 +322,17 @@
       "NORMAL": 33,
       "TEXCOORD_0": 34
      },
+     "indices": 36,
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 32,
+      "NORMAL": 33,
+      "TEXCOORD_0": 34
+     },
      "indices": 37,
-     "material": 1
+     "material": 4
     },
     {
      "attributes": {
@@ -341,7 +341,7 @@
       "TEXCOORD_0": 40
      },
      "indices": 41,
-     "material": 0
+     "material": 5
     }
    ]
   }

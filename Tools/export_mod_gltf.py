@@ -176,8 +176,12 @@ Z_UP_QUAT = (0.7071067811865476, 0.0, 0.0, 0.7071067811865476)  # +90 deg about 
 
 
 def swap_to_z_up(point):
-    """Client space is Y-up; Unreal is Z-up: (x, y, z) -> (x, z, -y)."""
-    return (point[0], point[2], -point[1])
+    """Client space is Y-up; Unreal is Z-up through +90 deg about X: (x, y, z) -> (x, -z, y).
+
+    The opposite sign maps +Y to -Z, which buried every baked model under the ground: the exported
+    bounds came out as z in -11.6 .. 0.2 m for an 11.6 m bamboo.
+    """
+    return (point[0], -point[2], point[1])
 
 
 def conjugate_quat(q, r):
@@ -285,16 +289,16 @@ def build_gltf(objects, source_name, model_materials=None):
     # never reaches the vertices and every bamboo and grass clump ended up lying on its side
     # (baboo_01 measured 156 x 448 x 161 cm, long axis on Y). Bake the swap into a model whenever
     # any of its chunks is skinned; static models keep relying on the importer's rotation.
-    bake_z_up = EXPORT_SKIN and any(m.get("bone_records") for m in meshes)
+    bake_z_up = False  # the importer already turns Y-up into Z-up, skinned meshes included
 
     def convert_position(p):
         if bake_z_up:
-            return (p[0] * 0.01, p[2] * 0.01, -p[1] * 0.01)
+            return (p[0] * 0.01, -p[2] * 0.01, p[1] * 0.01)
         return (p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
 
     def convert_normal(n):
         if bake_z_up:
-            return (n[0], n[2], -n[1])
+            return (n[0], -n[2], n[1])
         return (n[0], n[1], n[2])
 
     binary = bytearray()
@@ -425,10 +429,18 @@ def build_gltf(objects, source_name, model_materials=None):
             raw_indices = b"".join(struct.pack("<H", i) for i in flat)
             index_view = add_view(raw_indices, 34963)
             index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
+            # The face group's dwMtlIndex counts the material table from the end: in every
+            # model checked, the leaf-card chunk names materials 5,4,3 and the stem names 2,1,0
+            # while the table lists Branch_03/01/02 then Bark_02/03/01. Reading it forwards put
+            # bark textures on the leaf cards and leaf cards on the stems, which is why the
+            # bamboo and the trees had the wrong silhouette.
+            index = len(model_materials) - 1 - group_mtl if model_materials else 0
+            if index < 0 or index >= len(materials):
+                index = 0
             primitives.append({
                 "attributes": attributes,
                 "indices": index_acc,
-                "material": group_mtl if group_mtl < len(materials) else 0,
+                "material": index,
             })
 
     # Nodes: one per bone plus the mesh.
@@ -496,10 +508,14 @@ def build_gltf(objects, source_name, model_materials=None):
         "buffers": [{"byteLength": len(binary)}],
     }
     if skinned:
+        parent_of = {}
+        for i, bone in enumerate(bone_order):
+            parent_of[i] = node_of.get(bone["parent"])
         gltf["skins"] = [{
             "joints": joint_node_indices,
             "inverseBindMatrices": add_inverse_bind(binary, buffer_views, accessors,
-                                                    nodes, joint_node_indices),
+                                                    joint_node_indices, parent_of,
+                                                    bone_transforms),
         }]
         # The bind matrices are appended after the buffers array was written, so the declared
         # length has to be refreshed or the importer refuses the file ("buffer size mismatch").
@@ -599,6 +615,31 @@ def add_inverse_bind(binary, buffer_views, accessors, joint_node_indices, parent
     return len(accessors) - 1
 
 
+def write_sidecar(output, meshes, model_materials):
+    # Sidecar: one entry per primitive, in slot order, so the importer can bind the right texture
+    # to each material slot without guessing from chunk names.
+    slots = []
+    for mesh in meshes:
+        groups = mesh.get("groups") or [(0, 0, len(mesh["triangles"]))]
+        for group_mtl, _start, faces in groups:
+            if faces <= 0:
+                continue
+            index = len(model_materials) - 1 - group_mtl if model_materials else 0
+            if index < 0 or index >= len(model_materials):
+                index = 0
+            item = model_materials[index] if model_materials else {}
+            slots.append({
+                "material": item.get("name", ""),
+                "diffuse": item.get("diffuse", ""),
+                "opacity": item.get("opacity", ""),
+            })
+    sidecar = os.path.splitext(output)[0] + ".materials.json"
+    with open(sidecar, "w", encoding="utf-8") as handle:
+        json.dump({"slots": slots}, handle, indent=1)
+
+
+
+
 def main():
     if len(sys.argv) < 2:
         print("usage: python export_mod_gltf.py <mod path> [out .gltf]")
@@ -635,23 +676,7 @@ def main():
     with open(output, "w", encoding="utf-8") as handle:
         json.dump(gltf, handle, indent=1)
 
-    # Sidecar: one entry per primitive, in slot order, so the importer can bind the right texture
-    # to each material slot without guessing from chunk names.
-    slots = []
-    for mesh in meshes:
-        groups = mesh.get("groups") or [(0, 0, len(mesh["triangles"]))]
-        for group_mtl, _start, faces in groups:
-            if faces <= 0:
-                continue
-            item = model_materials[group_mtl] if group_mtl < len(model_materials) else {}
-            slots.append({
-                "material": item.get("name", ""),
-                "diffuse": item.get("diffuse", ""),
-                "opacity": item.get("opacity", ""),
-            })
-    sidecar = os.path.splitext(output)[0] + ".materials.json"
-    with open(sidecar, "w", encoding="utf-8") as handle:
-        json.dump({"slots": slots}, handle, indent=1)
+    write_sidecar(output, meshes, model_materials)
 
     print("  wrote %s (%d bytes) and %s (%d bytes)"
           % (output, os.path.getsize(output), bin_path, len(blob)))
