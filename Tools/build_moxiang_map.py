@@ -639,11 +639,17 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
 
 
 def _grade_green(library, material, colour):
-    """Tint the green-dominant pixels towards the client's olive; tan roads stay untouched.
+    """Split the ground into grass (G > R) and dirt (G < R) and tint each to the client's colour.
 
     The client's grass reads (134,132,75) while the same data in this renderer reads saturated
     green (105,163,46). mask = saturate((G - R) * 20); tint = (1.45, 0.67, 2.40) in linear space
-    (measured to land at 129,135,58). The roads have G < R, so their mask stays 0.
+    (measured to land at 129,135,58).
+
+    The roads have G < R, so the mask is 0 there and the lerp's A end used to be white, i.e. the
+    dirt got no calibration at all. Measured against the client's gate square the dirt then read
+    (217,190,162) against the client's (161,154,97) - too bright and too blue because the shared
+    overall correction keeps blue. The A end is now the dirt tint measured for those pixels.
+    Keep this calibration tied to the current lighting: it was measured before the P1 light pass.
     """
     balance = library.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, 120, 300)
@@ -679,12 +685,12 @@ def _grade_green(library, material, colour):
     tint = library.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, 500, 420)
     tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
-    white = library.create_material_expression(
+    dirt = library.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, 500, 520)
-    white.set_editor_property("constant", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    dirt.set_editor_property("constant", unreal.LinearColor(0.35, 0.48, 0.24, 1.0))
     grade = library.create_material_expression(
         material, unreal.MaterialExpressionLinearInterpolate, 640, 420)
-    library.connect_material_expressions(white, "", grade, "A")
+    library.connect_material_expressions(dirt, "", grade, "A")
     library.connect_material_expressions(tint, "", grade, "B")
     library.connect_material_expressions(mask, "", grade, "Alpha")
     graded = library.create_material_expression(
@@ -869,7 +875,10 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         link(ddy, "", sample, "DDY(UVs)", label + "_ddy")
         return sample
 
-    # cell = frac(uv * 256), inset to the atlas texel centres (0.5/64 .. 63.5/64).
+    # cell = frac(uv * 256), inset so bilinear filtering never reaches the neighbouring atlas
+    # tile. The safe range is texel 0's centre to texel 63's left edge: 0.5/64 .. 63/64. Using
+    # 63.5/64 as the old inset did weights texel 63 and texel 64 (the next tile) equally and drew
+    # a dark seam along every 200 cm cell edge.
     cell_scaled = node(unreal.MaterialExpressionMultiply, -1400, 120)
     link(uv, "", cell_scaled, "A", "cell_a")
     link(constant(256.0, -1550, 80), "", cell_scaled, "B", "cell_b")
@@ -877,7 +886,7 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     link(cell_scaled, "", cell, "", "cell_frac")
     inset_scaled = node(unreal.MaterialExpressionMultiply, -1120, 160)
     link(cell, "", inset_scaled, "A", "inset_a")
-    link(constant(0.984375, -1260, 200), "", inset_scaled, "B", "inset_b")
+    link(constant(0.9765625, -1260, 200), "", inset_scaled, "B", "inset_b")
     cell_inset = node(unreal.MaterialExpressionAdd, -980, 180)
     link(inset_scaled, "", cell_inset, "A", "insetadd_a")
     link(constant(0.0078125, -1120, 240), "", cell_inset, "B", "insetadd_b")

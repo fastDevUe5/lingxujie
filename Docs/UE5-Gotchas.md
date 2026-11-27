@@ -1980,3 +1980,11 @@
 - **查证**：`Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp` 的
   `UMaterialExpressionTextureSample::GetInputName`
 - **出处**：2026-11-27 地面图集 mip 平滑，第一次重建材质退回默认
+## 128. 图集采样：半纹素内缩不够，双线性会跨到相邻瓦片
+
+- **症状**：每 200 cm 网格一条暗缝，近看像格子线
+- **原因**：图集里每格是 64×64。坐标 `63.5/64` 正好在纹素 63 和 64 的中间，
+  双线性各取 50%——纹素 64 已经是**下一张瓦片的第一列**
+- **正确**：内缩到 `[0.5/64, 63/64]`（`scale = 0.9765625, offset = 0.0078125`），
+  最大坐标落在纹素 63 的左边缘，采样不越界
+- **出处**：2026-11-27 地面图集，`gate_topdown_mip1` / `cam_07_road`
