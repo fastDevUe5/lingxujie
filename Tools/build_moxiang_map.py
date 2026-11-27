@@ -558,263 +558,23 @@ def load_city_manifest(path):
         return []
 
 
-def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
-    """A ground material that repeats the client's grass tiles across the whole map.
+def make_client_ground_material(name, index_texture, atlas_texture, macro_texture, shade_texture):
+    """The map's own ground, sampled the way the client draws it.
 
-    The mesh carries a 0..1 texture coordinate across the full fifty-one thousand centimetres, so
-    the repeat count sets the physical size of one tile. Ninety-six repeats was five metres a
-    tile, and the client's tile is only 64x64 - at that size the ground read as blur. Two tiles
-    at different, non-multiple repeats (300 and 223) are blended with a low-frequency noise so the
-    grid does not line up with itself; a tint brings the dark source art up to the brightness the
-    original screenshots show.
-    """
-    name = "M_Moxiang_Ground"
-    path = "%s/%s" % (ASSET_DIR, name)
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        unreal.EditorAssetLibrary.delete_asset(path)
+    The client paints one 64x64 tile per 200 cm cell, rotated by the tile entry's 2-bit
+    direction, and shades it with the .vch vertex colours. This material does the same, with two
+    samples so the ground stays readable at every distance:
 
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    material = tools.create_asset(name, ASSET_DIR, unreal.Material,
-                                  unreal.MaterialFactoryNew())
-    if material is None:
-        return None
+    * near: the atlas, sampled in cell space frac(uv * 256), so every cell shows its own tile at
+      the native 64x64. Mip selection uses the derivatives of a smooth uv * 32 rather than the
+      per-cell atlas UV: the atlas UV jumps by a whole slot at each cell edge, and the hardware
+      reads that jump as an enormous derivative and blurs the edge into a seam.
+    * far: the macro texture, one average colour per cell, cross-faded in over 25..125 m. Up close
+      the cells are distinct tiles; at distance they would otherwise collapse into a 2 m
+      checkerboard that the client never shows because its tiles are mip-filtered too.
 
-    library = unreal.MaterialEditingLibrary
-
-    def sample_for(tex, tiling, y):
-        coords = library.create_material_expression(
-            material, unreal.MaterialExpressionTextureCoordinate, -900, y)
-        coords.set_editor_property("u_tiling", tiling)
-        coords.set_editor_property("v_tiling", tiling)
-        sample = library.create_material_expression(
-            material, unreal.MaterialExpressionTextureSample, -650, y)
-        sample.set_editor_property("texture", tex)
-        library.connect_material_expressions(coords, "", sample, "UVs")
-        return sample
-
-    first = sample_for(texture, tiles, 0)
-    second = sample_for(texture2, tiles2, 200) if texture2 is not None else None
-
-    if second is not None:
-        # Noise mask over world space, so the blend is not a visible mirror of the UV grid.
-        alpha = None
-        try:
-            world = library.create_material_expression(
-                material, unreal.MaterialExpressionWorldPosition, -900, 420)
-            noise = library.create_material_expression(
-                material, unreal.MaterialExpressionNoise, -650, 420)
-            noise.set_editor_property("scale", 0.006)
-            noise.set_editor_property("quality", 1)
-            library.connect_material_expressions(world, "", noise, "Position")
-            alpha = noise
-        except Exception as error:  # noqa: BLE001 - fall back to an even mix
-            log("[LingXuJie] ground noise mask unavailable: %s" % error)
-        blend = library.create_material_expression(
-            material, unreal.MaterialExpressionLinearInterpolate, -380, 60)
-        library.connect_material_expressions(first, "RGB", blend, "A")
-        library.connect_material_expressions(second, "RGB", blend, "B")
-        if alpha is not None:
-            library.connect_material_expressions(alpha, "", blend, "Alpha")
-        else:
-            half = library.create_material_expression(
-                material, unreal.MaterialExpressionConstant, -650, 620)
-            half.set_editor_property("r", 0.5)
-            library.connect_material_expressions(half, "", blend, "Alpha")
-        colour = blend
-    else:
-        colour = first
-
-    # The source tiles are dark; the client's screenshots are a much brighter green.
-    tint = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, -380, 320)
-    tint.set_editor_property("constant", unreal.LinearColor(1.02, 1.06, 0.98, 1.0))
-    multiply = library.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, -160, 120)
-    # Arithmetic nodes (blend, multiply) output on the default pin, not "RGB" - that pin only
-    # exists on texture samples, and using it here silently left the base colour black.
-    library.connect_material_expressions(colour, "", multiply, "A")
-    library.connect_material_expressions(tint, "", multiply, "B")
-    library.connect_material_property(
-        multiply, "", unreal.MaterialProperty.MP_BASE_COLOR)
-
-    roughness = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, -160, 400)
-    roughness.set_editor_property("r", 0.95)
-    library.connect_material_property(
-        roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
-
-    library.recompile_material(material)
-    unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("[LingXuJie] ground material: %.0f + %.0f repeats (two tiles)"
-        % (tiles, tiles2 if second is not None else 0))
-    return material
-
-
-def _grade_green(library, material, colour, mask=None):
-    """Tint grass and dirt separately to the client's measured colours.
-
-    The client's grass reads (134,132,75) while the same data in this renderer reads saturated
-    green (105,163,46); the grass tint (1.45, 0.67, 2.40) in linear space lands at 129,135,58.
-    The dirt end of the lerp is the measured (0.35, 0.48, 0.24); measured against the client's
-    gate square the dirt read (217,190,162) against (161,154,97) before that calibration.
-
-    The mask is normally supplied per cell by the caller (the index texture's B channel).
-    Classifying each *pixel* by G - R let mixed grass/dirt tiles and light green tiles cross the
-    threshold texel by texel; the channel tint then pushed red and blue past green, which is
-    exactly where the pink patches came from. The fallback path derives the mask from the colour
-    because the baked macro texture has no class channel.
-    Keep this calibration tied to the current lighting: it was measured before the P1 light pass.
-    """
-    if mask is None:
-        balance = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant3Vector, 120, 300)
-        balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
-        diff = library.create_material_expression(
-            material, unreal.MaterialExpressionDotProduct, 260, 300)
-        # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
-        library.connect_material_expressions(colour, "", diff, "A")
-        library.connect_material_expressions(balance, "", diff, "B")
-        gain = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant, 260, 380)
-        gain.set_editor_property("r", 20.0)
-        boosted = library.create_material_expression(
-            material, unreal.MaterialExpressionMultiply, 380, 320)
-        library.connect_material_expressions(diff, "", boosted, "A")
-        library.connect_material_expressions(gain, "", boosted, "B")
-        zero = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant, 380, 420)
-        zero.set_editor_property("r", 0.0)
-        one = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant, 380, 480)
-        one.set_editor_property("r", 1.0)
-        # Clamp's "Input" pin cannot be addressed from Python ("Missing Clamp input"), so saturate
-        # is min(max(x, 0), 1) with the binary Max/Min nodes.
-        positive = library.create_material_expression(
-            material, unreal.MaterialExpressionMax, 440, 300)
-        library.connect_material_expressions(boosted, "", positive, "A")
-        library.connect_material_expressions(zero, "", positive, "B")
-        mask = library.create_material_expression(
-            material, unreal.MaterialExpressionMin, 540, 300)
-        library.connect_material_expressions(positive, "", mask, "A")
-        library.connect_material_expressions(one, "", mask, "B")
-    tint = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 500, 420)
-    tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
-    dirt = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 500, 520)
-    dirt.set_editor_property("constant", unreal.LinearColor(0.35, 0.48, 0.24, 1.0))
-    grade = library.create_material_expression(
-        material, unreal.MaterialExpressionLinearInterpolate, 640, 420)
-    library.connect_material_expressions(dirt, "", grade, "A")
-    library.connect_material_expressions(tint, "", grade, "B")
-    library.connect_material_expressions(mask, "", grade, "Alpha")
-    graded = library.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, 780, 160)
-    library.connect_material_expressions(colour, "", graded, "A")
-    library.connect_material_expressions(grade, "", graded, "B")
-    return graded
-
-
-def make_baked_ground_material(name, texture, detail=None):
-    """Terrain material that puts the baked map ground across the whole square.
-
-    The texture already contains the map's own tile layout at 256x256 cells, so the macro layer is
-    not tiled: the mesh's 0..1 UV maps the whole bake onto the ground. At 8192 that is 6.25 cm per
-    pixel, which still reads soft up close, so a grass tile is multiplied over it. The repeat is
-    256 across the 512 m square, i.e. exactly one 200 cm cell per repeat: the client samples its
-    64x64 tile once per cell, and matching that grid is what makes the detail read at the same
-    frequency instead of as a wash.
-    """
-    path = "%s/%s" % (ASSET_DIR, name)
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        unreal.EditorAssetLibrary.delete_asset(path)
-
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    material = tools.create_asset(name, ASSET_DIR, unreal.Material,
-                                  unreal.MaterialFactoryNew())
-    if material is None:
-        return None
-
-    library = unreal.MaterialEditingLibrary
-    macro = library.create_material_expression(
-        material, unreal.MaterialExpressionTextureSample, -600, 0)
-    macro.set_editor_property("texture", texture)
-
-    colour = macro
-    if detail is not None:
-        coords = library.create_material_expression(
-            material, unreal.MaterialExpressionTextureCoordinate, -900, 260)
-        coords.set_editor_property("u_tiling", 256.0)
-        coords.set_editor_property("v_tiling", 256.0)
-        fine = library.create_material_expression(
-            material, unreal.MaterialExpressionTextureSample, -650, 260)
-        fine.set_editor_property("texture", detail)
-        library.connect_material_expressions(coords, "", fine, "UVs")
-
-        # The detail tile is green; multiplying its RGB in tints the whole ground towards
-        # saturated green (measured 102,167,44 against the client's 134,132,75). Keep only its
-        # brightness, so the macro bake keeps its own hue. (The Desaturation node's input pin
-        # cannot be addressed from Python - "Missing Desaturation input" - so use a luminance dot
-        # product instead, whose A/B pins do connect.)
-        luma = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant3Vector, -760, 400)
-        luma.set_editor_property(
-            "constant", unreal.LinearColor(0.299, 0.587, 0.114, 1.0))
-        grey = library.create_material_expression(
-            material, unreal.MaterialExpressionDotProduct, -540, 340)
-        library.connect_material_expressions(fine, "RGB", grey, "A")
-        library.connect_material_expressions(luma, "", grey, "B")
-
-        scale = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant, -430, 360)
-        scale.set_editor_property("r", 1.2)
-        scaled = library.create_material_expression(
-            material, unreal.MaterialExpressionMultiply, -260, 320)
-        library.connect_material_expressions(grey, "", scaled, "A")
-        library.connect_material_expressions(scale, "", scaled, "B")
-
-        bias = library.create_material_expression(
-            material, unreal.MaterialExpressionConstant, -430, 480)
-        bias.set_editor_property("r", 0.4)
-        factor = library.create_material_expression(
-            material, unreal.MaterialExpressionAdd, -110, 380)
-        library.connect_material_expressions(scaled, "", factor, "A")
-        library.connect_material_expressions(bias, "", factor, "B")
-
-        colour = library.create_material_expression(
-            material, unreal.MaterialExpressionMultiply, 60, 120)
-        library.connect_material_expressions(macro, "RGB", colour, "A")
-        library.connect_material_expressions(factor, "", colour, "B")
-
-    graded = _grade_green(library, material, colour)
-    library.connect_material_property(graded, "", unreal.MaterialProperty.MP_BASE_COLOR)
-
-    roughness = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, -400, 600)
-    roughness.set_editor_property("r", 0.95)
-    library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
-
-    library.recompile_material(material)
-    unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("[LingXuJie] ground material: baked map ground (%s), detail=%s"
-        % (texture.get_name(), detail is not None))
-    return material
-
-
-def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture):
-    """Terrain material that samples the client's own 64x64 tile once per 200 cm cell.
-
-    The bake ships a 256x256 slot map (R = atlas slot, G = tile direction 0-3), an 8x8 atlas of
-    the used tiles at native 64x64, and the .vch vertex colours. With uv in 0..1 over the map:
-
-        cellUV  = frac(uv * 256)
-        rotated = rotate(cellUV, 90 degrees * G) about the cell centre
-        atlasUV = ((slot % 8) + rotated.x, (slot / 8) + rotated.y) / 8
-
-    The direction is the top two bits of the client's tile entry (GetTileDir); the retail .am2
-    files carry no alpha maps, so the client does not blend cells and there is no neighbour mix
-    here either. The index texture must be imported linear + nearest + uncompressed, or the slot
-    and direction numbers get filtered into something else.
+    No colour correction is applied. The tiles are the client's own art; the earlier pipeline
+    multiplied them by a grass tint and a dirt tint and that is what turned the ground sandy.
     """
     path = "%s/%s" % (ASSET_DIR, name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -835,76 +595,10 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         links.append("%s=%s" % (label, result))
         return result
 
-    def constant(value, x, y):
+    def number(value, x, y):
         item = node(unreal.MaterialExpressionConstant, x, y)
         item.set_editor_property("r", value)
         return item
-
-    eight = constant(8.0, -1450, -260)
-
-    uv = node(unreal.MaterialExpressionTextureCoordinate, -1700, 0)
-    uv.set_editor_property("u_tiling", 1.0)
-    uv.set_editor_property("v_tiling", 1.0)
-
-    def index_slot(uv_source, x, y, label):
-        sample = node(unreal.MaterialExpressionTextureSample, x, y)
-        sample.set_editor_property("texture", index_texture)
-        link(uv_source, "", sample, "UVs", label + "_uv")
-        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
-        link(sample, "R", scaled, "A", label + "_a")
-        link(constant(255.0, x, y - 130), "", scaled, "B", label + "_b")
-        added = node(unreal.MaterialExpressionAdd, x + 270, y - 60)
-        link(scaled, "", added, "A", label + "_add_a")
-        link(constant(0.5, x + 160, y - 200), "", added, "B", label + "_add_b")
-        floored = node(unreal.MaterialExpressionFloor, x + 380, y - 60)
-        link(added, "", floored, "", label + "_floor")
-        return floored
-
-    def atlas_sample(slot, cell_uv, x, y, label):
-        column = node(unreal.MaterialExpressionFmod, x, y)
-        link(slot, "", column, "A", label + "_col_a")
-        link(eight, "", column, "B", label + "_col_b")
-        divided = node(unreal.MaterialExpressionDivide, x, y + 80)
-        link(slot, "", divided, "A", label + "_row_a")
-        link(eight, "", divided, "B", label + "_row_b")
-        row = node(unreal.MaterialExpressionFloor, x + 120, y + 80)
-        link(divided, "", row, "", label + "_row_floor")
-        colrow = node(unreal.MaterialExpressionAppendVector, x + 120, y + 180)
-        link(column, "", colrow, "A", label + "_colrow_a")
-        link(row, "", colrow, "B", label + "_colrow_b")
-        added = node(unreal.MaterialExpressionAdd, x + 260, y + 160)
-        link(cell_uv, "", added, "A", label + "_add_cell")
-        link(colrow, "", added, "B", label + "_add_colrow")
-        atlas_uv = node(unreal.MaterialExpressionDivide, x + 380, y + 160)
-        link(added, "", atlas_uv, "A", label + "_uv_a")
-        link(eight, "", atlas_uv, "B", label + "_uv_b")
-        sample = node(unreal.MaterialExpressionTextureSample, x + 520, y)
-        sample.set_editor_property("texture", atlas_texture)
-        # Explicit derivatives from the smooth UV pick the mip; the per-cell atlas UV's own
-        # derivatives jump at every cell edge and would draw a blurry seam along it.
-        sample.set_editor_property("mip_value_mode",
-                                   unreal.TextureMipValueMode.TMVM_DERIVATIVE)
-        link(atlas_uv, "", sample, "UVs", label + "_atlas_uv")
-        # GetInputName() calls the derivative pins "DDX(UVs)" / "DDY(UVs)".
-        link(ddx, "", sample, "DDX(UVs)", label + "_ddx")
-        link(ddy, "", sample, "DDY(UVs)", label + "_ddy")
-        return sample
-
-    # cell = frac(uv * 256), inset so bilinear filtering never reaches the neighbouring atlas
-    # tile. The safe range is texel 0's centre to texel 63's left edge: 0.5/64 .. 63/64. Using
-    # 63.5/64 as the old inset did weights texel 63 and texel 64 (the next tile) equally and drew
-    # a dark seam along every 200 cm cell edge.
-    cell_scaled = node(unreal.MaterialExpressionMultiply, -1400, 120)
-    link(uv, "", cell_scaled, "A", "cell_a")
-    link(constant(256.0, -1550, 80), "", cell_scaled, "B", "cell_b")
-    cell = node(unreal.MaterialExpressionFrac, -1260, 120)
-    link(cell_scaled, "", cell, "", "cell_frac")
-    inset_scaled = node(unreal.MaterialExpressionMultiply, -1120, 160)
-    link(cell, "", inset_scaled, "A", "inset_a")
-    link(constant(0.9765625, -1260, 200), "", inset_scaled, "B", "inset_b")
-    cell_inset = node(unreal.MaterialExpressionAdd, -980, 180)
-    link(inset_scaled, "", cell_inset, "A", "insetadd_a")
-    link(constant(0.0078125, -1120, 240), "", cell_inset, "B", "insetadd_b")
 
     def combine(cls, a, b, x, y, label):
         result = node(cls, x, y)
@@ -921,107 +615,142 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         link(const, "", product, "B", label + "_b")
         return product
 
-    def index_direction(uv_source, x, y, label):
-        """G carries the client's 2-bit tile direction; linear nearest keeps it exact."""
-        sample = node(unreal.MaterialExpressionTextureSample, x, y)
-        sample.set_editor_property("texture", index_texture)
-        link(uv_source, "", sample, "UVs", label + "_uv")
-        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
-        link(sample, "G", scaled, "A", label + "_g")
-        link(constant(255.0, x, y - 130), "", scaled, "B", label + "_255")
-        floored = node(unreal.MaterialExpressionFloor, x + 270, y - 60)
-        link(scaled, "", floored, "", label + "_floor")
+    def byte_channel(sample, channel_name, x, y, label):
+        """Turn an uncompressed 0..255 channel back into an integer (slot, direction)."""
+        scaled = node(unreal.MaterialExpressionMultiply, x, y)
+        link(sample, channel_name, scaled, "A", label + "_scaled")
+        link(number(255.0, x - 150, y - 90), "", scaled, "B", label + "_255")
+        rounded = node(unreal.MaterialExpressionAdd, x + 150, y)
+        link(scaled, "", rounded, "A", label + "_round_a")
+        link(number(0.5, x, y - 170), "", rounded, "B", label + "_round_b")
+        floored = node(unreal.MaterialExpressionFloor, x + 290, y)
+        link(rounded, "", floored, "", label + "_floor")
         return floored
 
-    def index_grass(uv_source, x, y, label):
-        """B is the per-cell grass flag written by bake_ground (255 grass, 0 dirt)."""
-        sample = node(unreal.MaterialExpressionTextureSample, x, y)
-        sample.set_editor_property("texture", index_texture)
-        link(uv_source, "", sample, "UVs", label + "_uv")
-        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
-        link(sample, "B", scaled, "A", label + "_b")
-        link(constant(1.0, x, y - 130), "", scaled, "B", label + "_one")
-        return scaled
+    eight = number(8.0, -1980, -430)
 
-    # The atlas sample uses (frac(uv*256) + slot) / 8 per cell, so its smooth scale is uv * 32.
-    # Feeding the derivative of that to the sampler picks a mip that blurs with distance like the
-    # client's mip chains do, without the seams the frac'ed UV would produce.
-    smooth_uv = combine(unreal.MaterialExpressionMultiply, uv,
-                        constant(32.0 * (2.0 ** MIP_BIAS), -1550, 420), -1400, 420,
-                        "smooth_uv")
-    ddx = node(unreal.MaterialExpressionDDX, -1240, 380)
-    link(smooth_uv, "", ddx, "Value", "ddx_in")
-    ddy = node(unreal.MaterialExpressionDDY, -1240, 500)
-    link(smooth_uv, "", ddy, "Value", "ddy_in")
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -2300, 0)
+    uv.set_editor_property("u_tiling", 1.0)
+    uv.set_editor_property("v_tiling", 1.0)
 
-    grass_mask = index_grass(uv, -1400, -720, "grass")
-    base_slot = index_slot(uv, -1400, -180, "slot")
-    if FORCE_TILE_DIR is None:
-        direction = index_direction(uv, -1400, -420, "dir")
-    else:
-        direction = constant(float(FORCE_TILE_DIR), -1400, -420)
+    index_sample = node(unreal.MaterialExpressionTextureSample, -2300, -300)
+    index_sample.set_editor_property("texture", index_texture)
+    link(uv, "", index_sample, "UVs", "index_uv")
+    slot = byte_channel(index_sample, "R", -2080, -340, "slot")
+    direction = byte_channel(index_sample, "G", -2080, -160, "dir")
 
-    # The client rotates each cell's 64x64 tile by dir * 90 degrees (the tile entry's top two
-    # bits; RotateSelecteTile increments them). Rotate the cell UV about its centre before
-    # sampling the atlas. There is no neighbour mix: the retail .am2 files carry no alpha maps,
-    # so the client's borders step per 200 cm cell and ours should too.
-    # The Sine/Cosine expressions take their input in periods (Period = 1 means sin(2*pi*x)),
-    # not radians - feeding dir * pi/2 here skewed the matrix and sampled outside the tile.
+    # Cell space: one cell per 200 cm, inset to texel centres so bilinear filtering inside the
+    # atlas never reaches the neighbouring tile (0.5/64 .. 63/64; 63.5/64 blends in the next
+    # tile's first column and draws a dark line along every cell edge).
+    cell_scaled = combine(unreal.MaterialExpressionMultiply, uv, number(256.0, -2300, 140),
+                          -2130, 140, "cell")
+    cell = node(unreal.MaterialExpressionFrac, -1970, 140)
+    link(cell_scaled, "", cell, "", "cell_frac")
+    inset_scaled = combine(unreal.MaterialExpressionMultiply, cell,
+                           number(0.9765625, -1970, 220), -1810, 180, "inset")
+    inset = combine(unreal.MaterialExpressionAdd, inset_scaled,
+                    number(0.0078125, -1970, 260), -1650, 200, "inset_add")
+
+    # The client rotates each cell by dir * 90 degrees (tile entry bits 14-15). Sine/Cosine take
+    # their input in periods, not radians: 0.25 per step, not pi/2.
     angle = combine(unreal.MaterialExpressionMultiply, direction,
-                    constant(0.25, -1400, -480), -1260, -420, "angle")
-    cos_angle = node(unreal.MaterialExpressionCosine, -1100, -480)
+                    number(0.25, -1810, -430), -1650, -430, "angle")
+    cos_angle = node(unreal.MaterialExpressionCosine, -1490, -480)
     link(angle, "", cos_angle, "", "cos")
-    sin_angle = node(unreal.MaterialExpressionSine, -1100, -380)
+    sin_angle = node(unreal.MaterialExpressionSine, -1490, -370)
     link(angle, "", sin_angle, "", "sin")
 
-    cell_x = dot2(cell_inset, (1.0, 0.0), -980, -560, "cellx")
-    cell_y = dot2(cell_inset, (0.0, 1.0), -980, -440, "celly")
+    cell_x = dot2(inset, (1.0, 0.0), -1650, -620, "cellx")
+    cell_y = dot2(inset, (0.0, 1.0), -1650, -480, "celly")
     dx = combine(unreal.MaterialExpressionSubtract, cell_x,
-                 constant(0.5, -980, -640), -800, -560, "dx")
+                 number(0.5, -1650, -720), -1450, -620, "dx")
     dy = combine(unreal.MaterialExpressionSubtract, cell_y,
-                 constant(0.5, -980, -720), -800, -440, "dy")
-    dx_cos = combine(unreal.MaterialExpressionMultiply, dx, cos_angle, -640, -600, "dxcos")
-    dy_sin = combine(unreal.MaterialExpressionMultiply, dy, sin_angle, -640, -480, "dysin")
-    dx_sin = combine(unreal.MaterialExpressionMultiply, dx, sin_angle, -640, -360, "dxsin")
-    dy_cos = combine(unreal.MaterialExpressionMultiply, dy, cos_angle, -640, -240, "dycos")
-    rot_x = combine(unreal.MaterialExpressionSubtract, dx_cos, dy_sin, -480, -600, "rotx")
-    rot_y = combine(unreal.MaterialExpressionAdd, dx_sin, dy_cos, -480, -360, "roty")
+                 number(0.5, -1650, -780), -1450, -470, "dy")
+    dx_cos = combine(unreal.MaterialExpressionMultiply, dx, cos_angle, -1260, -640, "dxcos")
+    dy_sin = combine(unreal.MaterialExpressionMultiply, dy, sin_angle, -1260, -500, "dysin")
+    dx_sin = combine(unreal.MaterialExpressionMultiply, dx, sin_angle, -1260, -360, "dxsin")
+    dy_cos = combine(unreal.MaterialExpressionMultiply, dy, cos_angle, -1260, -220, "dycos")
+    rot_x = combine(unreal.MaterialExpressionSubtract, dx_cos, dy_sin, -1070, -640, "rotx")
+    rot_y = combine(unreal.MaterialExpressionAdd, dx_sin, dy_cos, -1070, -380, "roty")
     rot_x_centred = combine(unreal.MaterialExpressionAdd, rot_x,
-                            constant(0.5, -480, -680), -320, -600, "rotxc")
+                            number(0.5, -1070, -740), -900, -640, "rotxc")
     rot_y_centred = combine(unreal.MaterialExpressionAdd, rot_y,
-                            constant(0.5, -480, -440), -320, -360, "rotyc")
-    rotated_cell = node(unreal.MaterialExpressionAppendVector, -160, -500)
+                            number(0.5, -1070, -480), -900, -380, "rotyc")
+    rotated_cell = node(unreal.MaterialExpressionAppendVector, -740, -540)
     link(rot_x_centred, "", rotated_cell, "A", "rot_append_a")
     link(rot_y_centred, "", rotated_cell, "B", "rot_append_b")
 
-    base = atlas_sample(base_slot, rotated_cell, -800, -300, "base")
+    column = combine(unreal.MaterialExpressionFmod, slot, eight, -1650, -880, "col")
+    row_div = node(unreal.MaterialExpressionDivide, -1650, -760)
+    link(slot, "", row_div, "A", "row_a")
+    link(eight, "", row_div, "B", "row_b")
+    row = node(unreal.MaterialExpressionFloor, -1490, -760)
+    link(row_div, "", row, "", "row_floor")
+    colrow = node(unreal.MaterialExpressionAppendVector, -1490, -880)
+    link(column, "", colrow, "A", "colrow_a")
+    link(row, "", colrow, "B", "colrow_b")
+    shifted = node(unreal.MaterialExpressionAdd, -740, -740)
+    link(rotated_cell, "", shifted, "A", "shift_cell")
+    link(colrow, "", shifted, "B", "shift_colrow")
+    atlas_uv = node(unreal.MaterialExpressionDivide, -580, -740)
+    link(shifted, "", atlas_uv, "A", "atlas_a")
+    link(eight, "", atlas_uv, "B", "atlas_b")
 
-    shade_sample = node(unreal.MaterialExpressionTextureSample, 200, 980)
-    shade_sample.set_editor_property("texture", shade_texture)
-    link(uv, "", shade_sample, "UVs", "shade_uv")
-    colour = node(unreal.MaterialExpressionMultiply, 720, 80)
-    link(base, "", colour, "A", "detail_rgb")
-    link(shade_sample, "RGB", colour, "B", "shade_rgb")
+    smooth = combine(unreal.MaterialExpressionMultiply, uv,
+                     number(32.0, -2300, 420), -2130, 420, "smooth")
+    ddx = node(unreal.MaterialExpressionDDX, -1960, 380)
+    link(smooth, "", ddx, "Value", "ddx_in")
+    ddy = node(unreal.MaterialExpressionDDY, -1960, 520)
+    link(smooth, "", ddy, "Value", "ddy_in")
 
-    graded = _grade_green(library, material, colour, grass_mask)
-    # The atlas path has no detail-layer darkening, so the tiles render brighter than the client:
-    # measured 169,176,76 against 134,132,75. Linear-space correction lands on the target.
-    correction = node(unreal.MaterialExpressionConstant3Vector, 1000, 200)
-    correction.set_editor_property("constant", unreal.LinearColor(0.60, 0.53, 0.97, 1.0))
-    final = node(unreal.MaterialExpressionMultiply, 1140, 160)
-    link(graded, "", final, "A", "final_a")
-    link(correction, "", final, "B", "final_b")
-    library.connect_material_property(final, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    detail = node(unreal.MaterialExpressionTextureSample, -380, -520)
+    detail.set_editor_property("texture", atlas_texture)
+    detail.set_editor_property("mip_value_mode", unreal.TextureMipValueMode.TMVM_DERIVATIVE)
+    link(atlas_uv, "", detail, "UVs", "atlas_uv")
+    link(ddx, "", detail, "DDX(UVs)", "ddx")
+    link(ddy, "", detail, "DDY(UVs)", "ddy")
 
-    roughness = node(unreal.MaterialExpressionConstant, 400, 320)
-    roughness.set_editor_property("r", 0.95)
+    macro = node(unreal.MaterialExpressionTextureSample, -380, -820)
+    macro.set_editor_property("texture", macro_texture)
+    link(uv, "", macro, "UVs", "macro_uv")
+
+    # 60 m .. 200 m, by pixel depth in cm. Math nodes have one unnamed output, so saturate is
+    # min(max(x, 0), 1) with the Max/Min nodes (Clamp's Input pin cannot be addressed).
+    # The fade starts well past 25 m: the macro texture is one texel per 200 cm cell, so bringing
+    # it in while a cell still covers several pixels draws a checkerboard of 2 m squares.
+    depth = node(unreal.MaterialExpressionPixelDepth, -1960, 700)
+    near = combine(unreal.MaterialExpressionSubtract, depth,
+                   number(6000.0, -1960, 820), -1780, 760, "fade_near")
+    span = combine(unreal.MaterialExpressionMultiply, near,
+                   number(0.0000714, -1960, 900), -1600, 800, "fade_span")
+    positive = combine(unreal.MaterialExpressionMax, span,
+                       number(0.0, -1600, 940), -1430, 820, "fade_positive")
+    fade = combine(unreal.MaterialExpressionMin, positive,
+                   number(1.0, -1430, 960), -1260, 860, "fade")
+
+    blended = node(unreal.MaterialExpressionLinearInterpolate, -60, -700)
+    link(detail, "RGB", blended, "A", "near_rgb")
+    link(macro, "RGB", blended, "B", "far_rgb")
+    link(fade, "", blended, "Alpha", "fade_alpha")
+
+    shade = node(unreal.MaterialExpressionTextureSample, -380, 300)
+    shade.set_editor_property("texture", shade_texture)
+    link(uv, "", shade, "UVs", "shade_uv")
+    colour = node(unreal.MaterialExpressionMultiply, 200, 100)
+    link(blended, "", colour, "A", "detail_rgb")
+    link(shade, "RGB", colour, "B", "shade_rgb")
+    library.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    roughness = node(unreal.MaterialExpressionConstant, 200, 320)
+    roughness.set_editor_property("r", 0.9)
     library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("[LingXuJie] ground material: atlas (%s / %s / %s)"
-        % (index_texture.get_name(), atlas_texture.get_name(), shade_texture.get_name()))
-    log("[LingXuJie] atlas links: %s" % ", ".join(links))
+    log("[LingXuJie] ground material: client tiles (%s / %s / %s / %s)"
+        % (index_texture.get_name(), atlas_texture.get_name(), macro_texture.get_name(),
+           shade_texture.get_name()))
+    log("[LingXuJie] ground links: %s" % ", ".join(links))
     return material
 
 
@@ -1067,27 +796,26 @@ def build():
         return 0
     log("[LingXuJie] MX: terrain imported")
 
-    # The ground is baked from the map's own tile table: the .hfl carries a 256x256 grid of tile
-    # indices (see Tools/bake_ground.py), turned into one 4096 texture. That makes the grass/dirt
-    # layout the original one instead of a single tile repeated over the whole square.
+    # The ground comes from the map's own tile table: the .hfl carries a 256x256 grid of tile
+    # indices plus a 2-bit direction per cell (see Tools/bake_ground.py). That is the client's
+    # grass/dirt layout, not a single tile repeated over the square.
+    #
+    # Four textures: the index (slot + direction) must stay exact, so it is uncompressed and
+    # nearest; the atlas holds the used tiles at 64x64; the macro holds one average colour per
+    # cell for the distance fade; the shade texture is the .vch vertex colour, a linear multiply.
     tiles = os.path.join(ROOT, "Assets", "Moxiang", "tiles17")
     index_tex = import_texture("ground_17_index", os.path.join(tiles, "ground_17_index.png"),
                                linear=True, nearest=True, uncompressed=True, no_mips=True)
-    # Mips are generated, but the material selects the level from the derivative of a smooth
-    # UV (uv * 32) instead of the per-cell atlas UV: the per-cell UV jumps at every 200 cm edge
-    # and the hardware would pick a blurry mip there, drawing seam lines.
     atlas_tex = import_texture("ground_17_atlas", os.path.join(tiles, "ground_17_atlas.png"),
                                mips=True)
+    macro_tex = import_texture("ground_17_macro", os.path.join(tiles, "ground_17_macro.png"),
+                               mips=True)
     shade_tex = import_texture("ground_17_shade", os.path.join(tiles, "ground_17_shade.png"),
-                               no_mips=True)
+                               linear=True, uncompressed=True, no_mips=True)
     ground = None
-    if index_tex is not None and atlas_tex is not None and shade_tex is not None:
-        ground = make_atlas_ground_material("M_Moxiang_Ground", index_tex, atlas_tex, shade_tex)
-    if ground is None:
-        baked = import_texture("ground_17", os.path.join(tiles, "ground_17.png"))
-        detail = import_texture("tile_17_nanju_01", os.path.join(tiles, "tile_17_nanju_01.png"))
-        ground = (make_baked_ground_material("M_Moxiang_Ground", baked, detail)
-                  if baked is not None else None)
+    if None not in (index_tex, atlas_tex, macro_tex, shade_tex):
+        ground = make_client_ground_material("M_Moxiang_Ground", index_tex, atlas_tex,
+                                             macro_tex, shade_tex)
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
                                        unreal.LinearColor(0.20, 0.19, 0.14, 1.0),

@@ -2993,3 +2993,55 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
 ### 四、下一步
 
 回到第 129 节留下的选择（天光调色 / 植被颜色），或继续地面收尾。
+
+## 131. 地面推倒重做：新烘焙链 + 单次采样材质（2026-11-27 22:40）
+
+### 一、背景
+
+人要求「把地面全部清理干净，重新复刻地面」。当时的地面是坏的：整片沙色 + 2~5 m 的大块绿斑，
+没有瓦片细节（见 `Saved/Screenshots/now_ground.png`）。根因是长期叠补丁：`_grade_green` 的
+草/土双 tint 在 B 通道被写成 0 之后整片走「土色分支」，再加上 mip bias 1.0 把图集糊成大块。
+
+### 二、改了什么（一次清干净）
+
+- `Tools/bake_ground.py` 重写：
+  - 输出四张：`ground_17_index`（R=图集槽、G=2 位方向）、`ground_17_atlas`（8×8，原生 64×64）、
+    `ground_17_macro`（256×256，每格平均色）、`ground_17_shade`（.vch 顶点色 513×513）。
+  - 删掉 B 通道草/土标记（写了又被下一行覆盖的死代码）和 4096 整图烘焙路径。
+- `Tools/build_moxiang_map.py`：
+  - 删掉 `_grade_green`、`make_baked_ground_material`、旧的单张贴图 `make_ground_material`。
+  - 新增 `make_client_ground_material`：每格采样原生瓦片 + 方向旋转；mip 用平滑 UV（`uv*32`）的
+    导数选，避免格边接缝；60–200 m 淡入 macro（每格平均色）避免远处的 2 m 棋盘格；乘 .vch 顶点色。
+    **材质里没有任何调色/校正常数。**
+  - `ground_17_shade` 改为 linear + 不压缩导入（之前按 sRGB 解码，等于整体压暗）。
+
+### 三、验证
+
+- 烘焙：`tiles used: 55`，`missing [1..14, 54..62]`（客户端这批索引本来就缺文件，用最常见瓦片兜底），
+  `atlas: 55 slots`。
+- 重建：MCP `rebuild_level` → `rebuilt: 9 actors; camera at 8950, -6200, 3900 yaw 0 pitch -2`；
+  日志 `ground links: ...` **全部 True**，无 `Failed to compile`。
+- 俯视对照：`Saved/Screenshots/ground_new2_top.png` 与 `Assets/Moxiang/tiles17/ground_17.png`
+  （客户端瓦片表烘的参考图）**路网同形同向**。
+- 近景：`Saved/Screenshots/ground_new2.png` 草地有原生瓦片细节，不再有 2 m 棋盘格；
+  与改前 `now_ground.png` 对比。
+
+### 四、仍不对：色彩偏亮偏绿
+
+- 实测同机位草地：我们 **(150,205,72)**，原作 `lanzhou_02` 受光草地 **(146,157,106)**。
+  R 接近，G 高 30%，B 低 32% —— 少的是原作的**青色环境光**。
+- 现在场景光是现实日光：Sun 7.5 lux 暖白 (255,243,230)、SkyLight 1.25 偏蓝 (165,190,235)。
+  地面材质本身已无调色，所以这一条要在**光照**或**材质实测校色**之间选一条走。
+
+### 五、下一步（等人拍板）
+
+- A：只在 `make_client_ground_material` 末尾加一次实测校色（只影响地面）；
+- B：调场景光照（天光改青色 + 压太阳，天空/山/地面一起变，更接近原作）；
+- C：颜色先不动，继续别的。
+
+可复制验证（期望 `ground links:` 行里**没有 `=False`**）：
+
+```powershell
+'{"category":"","pattern":"ground links","maxEntries":5}' | Set-Content Saved\mcp_args.json -Encoding ASCII
+powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Toolset "EditorToolset.LogsToolset" -Tool "GetLogEntries" -ArgsFile Saved\mcp_args.json
+```

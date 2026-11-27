@@ -20,13 +20,17 @@ pitch. The entry is a WORD: the low 14 bits are the tile index, the top 2 bits a
 directions on about a quarter of its cells. The .am2 files carry no alpha maps in the retail
 client (all eleven are ~68-byte stubs with dwAlphaMapNum = 0), so there is no sub-cell blend.
 
-The client samples each 64x64 tile once per 200 cm cell. A single downscaled composite loses that
-(the 4096 bake is 16x16 per cell), so this writes the pieces the material needs to reproduce it:
+The client samples each 64x64 tile once per 200 cm cell, with mipmaps. One downscaled composite
+cannot reproduce that: at 4096 the whole 512 m square is 12.5 cm per pixel, so every tile is
+reduced to about 5x5 texels. This bake ships the pieces the material needs instead:
 
-    ground_<map>_index.png   256x256, R = atlas slot, G = tile direction (0-3),
-                             B = grass flag (255 grass, 0 dirt, from the tile's average colour)
+    ground_<map>_index.png   256x256, R = atlas slot, G = tile direction (0-3)
     ground_<map>_atlas.png   8x8 grid of the used tiles at their native 64x64
+    ground_<map>_macro.png   256x256, per-cell average colour of each tile
     ground_<map>_shade.png   the .vch vertex colours (513x513 for map 17)
+
+The material uses the atlas for everything up close (native tile texels) and fades to the macro
+texture with distance, so far ground cannot alias into a per-cell mosaic.
 
 Pure stdlib: the tiles are DXT1 .dds and are decoded by Tools/dds_to_png.py.
 
@@ -108,25 +112,6 @@ def _find_texture(name):
     return None
 
 
-def _to_linear(value):
-    v = value / 255.0
-    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-
-
-def _is_grass(pixels):
-    """Classify a 64x64 RGBA tile as grass when its average green clearly beats red.
-
-    A per-cell flag is what the material needs: classifying each pixel let the green tint
-    overshoot light-green or mixed grass/dirt tiles and turn them pink.
-    """
-    total = 0.0
-    count = 0
-    for offset in range(0, len(pixels), 4 * 16):
-        total += _to_linear(pixels[offset + 1]) - _to_linear(pixels[offset])
-        count += 1
-    return (total / count) > 0.03
-
-
 def _resize_rgba(width, height, pixels, target):
     """Nearest-neighbour resize to target x target (the client tiles are 64x64 already)."""
     out = bytearray(target * target * 4)
@@ -148,6 +133,18 @@ def load_tile(path):
             pixels = _resize_rgba(width, height, pixels, TILE_SIZE)
         return pixels
     raise ValueError("unsupported tile format: %s" % path)
+
+
+def average_colour(pixels):
+    """The mean RGB of a tile, used for the distance fallback."""
+    total = [0, 0, 0]
+    count = 0
+    for offset in range(0, len(pixels), 4 * 16):
+        total[0] += pixels[offset]
+        total[1] += pixels[offset + 1]
+        total[2] += pixels[offset + 2]
+        count += 1
+    return tuple(int(value / count) for value in total)
 
 
 def vertex_shading(raw_hfl, map_id):
@@ -203,7 +200,7 @@ def main():
     slot_of = {index: slot for slot, index in enumerate(used)}
 
     # Decode every used tile once; a missing texture reuses the most common tile, which is what
-    # the old composite did with its fallback (grey would read as a hole).
+    # the client does with a texture it cannot find (grey would read as a hole).
     tiles = {}
     missing = []
     fallback_pixels = None
@@ -223,8 +220,8 @@ def main():
     if fallback_pixels is None:
         fallback_pixels = bytearray([90, 110, 60, 255]) * (TILE_SIZE * TILE_SIZE)
 
-    atlas = bytearray(TILE_SIZE * ATLAS_COLUMNS * TILE_SIZE * ATLAS_COLUMNS * 4)
     atlas_width = TILE_SIZE * ATLAS_COLUMNS
+    atlas = bytearray(atlas_width * atlas_width * 4)
     for index in used:
         pixels = tiles.get(index, fallback_pixels)
         slot = slot_of[index]
@@ -235,14 +232,14 @@ def main():
             source_row = y * TILE_SIZE
             atlas[target_row * 4:(target_row + TILE_SIZE) * 4] = \
                 pixels[source_row * 4:(source_row + TILE_SIZE) * 4]
-    print("atlas: %d tiles, fallback slot %d, missing %s"
+    print("atlas: %d slots, fallback slot %d, missing %s"
           % (len(used), slot_of[common_index], missing))
 
-    slot_grass = {}
-    for index in used:
-        slot_grass[slot_of[index]] = _is_grass(tiles.get(index, fallback_pixels))
+    slot_colour = {slot_of[index]: average_colour(tiles.get(index, fallback_pixels))
+                   for index in used}
 
     index_pixels = bytearray(nx * nz * 4)
+    macro_pixels = bytearray(nx * nz * 4)
     for z in range(nz):
         for x in range(nx):
             value = grid[x + z * nx]
@@ -252,18 +249,24 @@ def main():
             target = (z * nx + x) * 4
             index_pixels[target] = slot
             index_pixels[target + 1] = direction
-            index_pixels[target + 2] = 255 if slot_grass.get(slot, False) else 0
             index_pixels[target + 2] = 0
             index_pixels[target + 3] = 255
+            red, green, blue = slot_colour.get(slot, (90, 110, 60))
+            macro_pixels[target] = red
+            macro_pixels[target + 1] = green
+            macro_pixels[target + 2] = blue
+            macro_pixels[target + 3] = 255
 
     out_dir = args.out or (OUT_DIR % args.map)
     os.makedirs(out_dir, exist_ok=True)
     index_path = os.path.join(out_dir, "ground_%s_index.png" % args.map)
     atlas_path = os.path.join(out_dir, "ground_%s_atlas.png" % args.map)
+    macro_path = os.path.join(out_dir, "ground_%s_macro.png" % args.map)
     shade_path = os.path.join(out_dir, "ground_%s_shade.png" % args.map)
     dds_to_png.write_png(index_path, nx, nz, index_pixels)
     dds_to_png.write_png(atlas_path, atlas_width, atlas_width, atlas)
-    print("wrote %s and %s" % (index_path, atlas_path))
+    dds_to_png.write_png(macro_path, nx, nz, macro_pixels)
+    print("wrote %s, %s and %s" % (index_path, atlas_path, macro_path))
 
     shade = vertex_shading(raw, args.map)
     if shade is not None:
