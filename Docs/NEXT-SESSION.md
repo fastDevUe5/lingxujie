@@ -2721,3 +2721,52 @@ ReadAlphaMapHeader
 ### 四、下一步
 
 选项 A：解 `.hfl` AlphaMap（根治路缘）；选项 B：先做植被/火烟，P1 验收后再回头。
+
+## 124. 地面整块镜像：根因在 OBJ 的 V 轴（2026-11-27 20:25）
+
+### 一、现象与根因（证据链）
+
+人反馈"路的位置好不对，是不是贴图没用对"。
+
+1. 客户端城门格 `(44,31)` = index 41 = `Tile_54-92.tga`（土路）；镜像格 `(44,224)` = index 0 = `tile_54-01.tga`（草）。
+2. UE 的 OBJ 导入器 `Engine/Plugins/Interchange/.../InterchangeOBJTranslator.cpp` 的
+   `UVToUEBasis()` 对每个 `vt` 做 **V = 1 - V_obj**。
+3. `Tools/build_map_obj.py` 的地形 `vt` 原来写的是 `z/span` → 导入后 V = `1 - z/span`，
+   烘好的 256×256 索引图（行 z = 客户端 z）被**上下镜像**采样：城门实际读到镜像格 → 整片草。
+
+**不是瓦片选错，是整块地面沿 Y 镜像。**
+
+### 二、修复
+
+- `terrain_obj()` 的 `vt` 改成 `(x/span, 1 - z/span)`（按 OBJ 惯例 V 朝上写）；
+  导入器翻转后正好是 `z/span`，索引图 / 顶点色 / 图集局部 UV 全部同向。
+- 用一次性脚本 `Saved/scratch/regen_terrain_obj.py` 重生成 `Assets/Moxiang/ue_import/17_terrain.obj`。
+- 重建走 MCP `lingxujie_tools.level_ops.LingXuJieTools.rebuild_level`；
+  OBJ 签名变化触发地形重导 → `rebuilt: 249 actors; camera at 8950, -6200, 3900 yaw 0 pitch -2`。
+
+### 三、验证
+
+| 项 | 结果 | 文件 |
+| --- | --- | --- |
+| 城门俯视（修前） | 全草，路不在 | `Saved/Screenshots/gate_topdown.png` |
+| 城门俯视（修后） | 土路铺满城门区，绿地在边缘 | `Saved/Screenshots/gate_topdown_fix1.png` |
+| 街道机位 | 土黄铺面，与客户端 `lanzhou_02/03` 的土黄广场一致 | `cam_01_plaza.png`、`cam_03_street.png`、`cam_07_road.png` |
+| 俯瞰路网 | 与客户端烘焙图 `Assets/Moxiang/tiles17/ground_17.png` 同向 | `cam_06_aerial.png`、`gate_wide_topdown_fix1.png` |
+
+可复制验证（期望输出 `41 Tile_54-92.tga`）：
+
+```powershell
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" -c "import sys; sys.path.insert(0,'Tools'); import bake_ground as b; raw=open('C:/Users/tk/Desktop/moxiang-study/resources/hfl/17.hfl','rb').read(); names,nx,nz,grid=b._find_layout(raw); i=grid[44+31*nx]&255; print(i, names.get(i))"
+```
+
+### 四、仍未做
+
+- `.hfl` **AlphaMap** 亚格过渡（路缘还是 2 m 阶梯）。数据已解包：`moxiang-study/resources/am2/17.am2`；
+  格式见台服 `HFieldTools.cpp::ReadAlphaMap`（24 字节头 + DWORD 总长，每项 `objIndex + tileIndex + 64×64 4bit 掩码`），
+  渲染用途还要读 `4DYUCHIGX_RENDER/HFieldObject.cpp::UpdateAlphaMap`。
+- 22 个缺失瓦片（`tile_17_mou_*` 等）仍兜底成最常见草瓦片，3.16% 格子。
+
+### 五、下一步
+
+选项 A：读 `.am2` + 渲染源码，做亚格混合（根治路缘）；
+选项 B：补 22 个缺失瓦片；选项 C：转植被/火烟。

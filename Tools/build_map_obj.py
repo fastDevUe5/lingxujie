@@ -62,10 +62,14 @@ def terrain_obj(name, source, out_path, step=1):
             lines.append("v %.3f %.3f %.3f" % (wx, wy, rows[z][x]))
     # The importer requires a texture coordinate per vertex; without one it discards the whole
     # mesh, which showed up as a static mesh with zero triangles. A planar mapping is enough.
+    # OBJ stores V bottom-up, and Interchange's OBJ translator converts it with
+    # `UVToUEBasis` = (U, 1 - V). Writing 1 - z/span here makes the engine-side V come out as
+    # z/span, so the baked ground index (row z = client z) is sampled in the same orientation as
+    # the tile table. Writing z/span directly mirrored every road to the opposite half of the map.
     span = float(max(width - 1, 1))
     for z in range(0, height, step):
         for x in range(0, width, step):
-            lines.append("vt %.5f %.5f" % (x / span, z / span))
+            lines.append("vt %.5f %.5f" % (x / span, 1.0 - z / span))
     columns = (width + step - 1) // step
     for z in range(0, (height - step) // step):
         for x in range(0, (width - step) // step):
