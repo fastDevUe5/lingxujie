@@ -23,7 +23,12 @@ import os
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 TERRAIN = os.path.join(STUDY, "terrain")
-MESHES = os.path.join(STUDY, "stm_exact")
+# The study OBJs are mirrored in X, which is why every building arrived reversed. Tools/mirror_obj.py
+# rewrites them (X negated, winding flipped) into this folder; prefer it when it exists.
+MIRRORED = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/meshes_mirrored"
+MESHES = os.path.join(STUDY, "stm_exact")  # architecture OBJs are already in world
+# coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
+# belongs to the .mod prop exporter only.
 # The OBJs are engine import sources rather than research output, so they are written into the
 # project's own assets where build_moxiang_map expects to find them.
 OUT = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import"
@@ -177,6 +182,7 @@ def merge_architecture(prefix, mesh_dir, out_dir):
         texcoords = []
         faces_by_material = {}
         current = None
+        file_materials = {}
         with open(os.path.join(mesh_dir, name), encoding="utf-8",
                   errors="replace") as handle:
             for line in handle:
@@ -184,6 +190,9 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                     vertices.append(line[2:].strip())
                 elif line.startswith("vt "):
                     texcoords.append(line[3:].strip())
+                elif line.startswith("mtllib "):
+                    library = line.split(None, 1)[1].strip()
+                    file_materials.update(read_mtl(os.path.join(mesh_dir, library)))
                 elif line.startswith("usemtl "):
                     current = line.split(None, 1)[1].strip()
                 elif line.startswith("f "):
@@ -193,13 +202,21 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                         vertex = int(pieces[0])
                         texcoord = int(pieces[1]) if len(pieces) > 1 and pieces[1] else vertex
                         triangle.append((vertex, texcoord))
-                    key = current or DEFAULT_TEXTURE
+                    # `current` is a per-file material name such as mtl_0, which collides across
+                    # every model; bucket by the texture that material points at instead.
+                    key = (file_materials.get(current)
+                           or materials.get(current)
+                           or DEFAULT_TEXTURE)
                     if key not in faces_by_material:
                         faces_by_material[key] = []
                     faces_by_material[key].append(triangle)
 
         for material, triangles in faces_by_material.items():
-            texture = materials.get(material, "")
+            # `material` is already the texture name (that is what the faces were keyed on), so
+            # looking it up in the material table again resolved to nothing and every bucket
+            # collapsed into "untextured".
+            texture = material if material and material != DEFAULT_TEXTURE \
+                else materials.get(material, "")
             raw = texture_stem(texture) or DEFAULT_TEXTURE
             stem = safe_name(raw)
             bucket = buckets.get(stem)
