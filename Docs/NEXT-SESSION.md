@@ -2109,3 +2109,34 @@ PIE 顶部出现警告：**`[VSM] 非 Nanite 标记工作队列溢出`** —— 
 ### 四、P1 剩余
 
 P1.2 氛围（BGM + 雾）→ P1.3 可走性 → P1.4 六机位 → 交 P1 验收包。
+## 103. 清理练习残留 + P1.2 氛围（2026-11-27 16:10）
+
+### 一、清理（人要求）
+
+| 清掉 | 数量/位置 |
+| --- | --- |
+| 练习模型：鸟 / 小人 / 雕像 | `place_extras.py` 移除，重建后 **133 → 130 actors** |
+| `/Game/Learning`（灯光/材质实验） | 整个目录删除 |
+| 过期角色资产 `m_body01_stand`、`m_hair01_stand` | 两个目录删除 |
+| 旧 glTF 导出 | `m_body01_stand.*`、`m_hair01_stand.*` 4 个文件删除 |
+
+保留：城市网格、17 盏灯、角色测试（`MX_CHAR_TEST`/`_BIND`）、替身、BGM。
+`level_stats` 变化：静态网格 98→97、三角形 589,965→589,028（少的是雕像），Nanite 网格 1→0（雕像原来是唯一开着的）。
+
+### 二、P1.2 氛围
+
+| 项 | 做法 | 结果 |
+| --- | --- | --- |
+| BGM | 导入 `audio/bgm/bg_login.mp3` → `/Game/Moxiang/Audio/S_bg_login`，换掉占位 `S_bg_field` | `music S_bg_login auto True` |
+| 雾 | `map_environment.csv`：颜色 `108 242 249` → (0.42,0.95,0.98)；`fog_end 33000` → 密度 `3/33000` | 日志 `fog: 0.42 0.95 0.98 colour, density 0.00009` |
+
+**说明**：客户端用线性雾，UE 只有指数高度雾，所以这是**近似**；表里的 `fog_start` 是乱码，没用。
+
+### 三、证据
+
+- 日志：`lights: 17`、`fog: ... density 0.00009`、`Done. 130 actors`
+- 截图：`Saved/shot_fog_plaza.png`（雾很薄，广场观感基本不变）
+
+### 四、P1 剩余
+
+P1.3 可走性（6 个点走一遍）→ P1.4 六机位 → P1 验收包。

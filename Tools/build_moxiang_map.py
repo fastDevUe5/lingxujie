@@ -291,8 +291,8 @@ def build_lights(compensation=1.0):
     for x, above, z, colour, radius, intensity in specs:
         # Importer negates Y when reading the OBJ, so the world Y is -z (see the map notes).
         # The stored Y does not behave like a world height (it puts lamps 10-15 m in the air), so
-        # the lamp height comes from the ground sample and the stored value only survives in the
-        # radius and intensity. Tune with LIGHT_HEIGHT / LIGHT_INTENSITY_SCALE.
+        # the lamp height comes from the ground sample; the table's intensity and radius are
+        # replaced by LIGHT_INTENSITY / LIGHT_RADIUS, which read as lamp pools.
         ground = terrain_height(x, z)
         actor = subsystem.spawn_actor_from_class(
             unreal.PointLight,
@@ -314,6 +314,35 @@ def build_lights(compensation=1.0):
         spawned += 1
     log("[LingXuJie] lights: %d of the map's own list" % spawned)
     return spawned
+
+
+# Map 17's atmosphere from tables/map_environment.csv: fog colour 108 242 249 and fog end 33000 cm.
+# The client uses linear fog and UE only offers exponential height fog, so the density is the one
+# that reaches ~95% opacity at the map's own end distance. fog_start in the table is corrupt, so it
+# is not used.
+MAP_FOG_COLOR = (108.0 / 255.0, 242.0 / 255.0, 249.0 / 255.0)
+MAP_FOG_END = 33000.0
+MAP_FOG_DENSITY = 3.0 / MAP_FOG_END
+
+
+def apply_map_fog():
+    """Give the level the map's own fog colour and depth."""
+    for actor in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+        if actor.get_class().get_name() != "ExponentialHeightFog":
+            continue
+        component = actor.get_component_by_class(unreal.ExponentialHeightFogComponent)
+        if component is None:
+            continue
+        component.set_editor_property("fog_density", MAP_FOG_DENSITY)
+        component.set_editor_property("fog_inscattering_luminance",
+                                      unreal.LinearColor(*MAP_FOG_COLOR, 1.0))
+        component.set_editor_property("enable_volumetric_fog", False)
+        log("[LingXuJie] fog: %.2f %.2f %.2f colour, density %.5f (map end %.0f cm)"
+            % (MAP_FOG_COLOR[0], MAP_FOG_COLOR[1], MAP_FOG_COLOR[2],
+               MAP_FOG_DENSITY, MAP_FOG_END))
+        return 1
+    log("[LingXuJie] fog: no ExponentialHeightFog in the level")
+    return 0
 
 
 def spawn_player_start():
@@ -607,6 +636,7 @@ def build():
     # The map's own lights, replayed as point lights. They are part of the map data, not a
     # lighting choice we are making: 17 for Lanzhou.
     build_lights()
+    apply_map_fog()
 
     # The plaza cell (8950, -6200) is the most open cell the city geometry offers; its ground is
     # 3675 cm. Two placement rules came out of testing this: the old start at (4000, -8800) was
