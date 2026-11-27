@@ -602,6 +602,27 @@ def _mesh_ground_offset(mesh):
         return 0.0
 
 
+def _model_centre(stem):
+    """Horizontal centre of the exported model, in centimetres (client axes x and z).
+
+    Several models are not centred on their own origin - baboo_04 sits 2.8 m along its local Z -
+    so spawning at the table position puts the visible plant somewhere else than the data says.
+    """
+    path = os.path.join(IMPORT_DIR, stem + ".materials.json")
+    if not os.path.exists(path):
+        return (0.0, 0.0)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            bounds = json.load(handle).get("bounds") or {}
+    except Exception:  # noqa: BLE001
+        return (0.0, 0.0)
+    low = bounds.get("min") or []
+    high = bounds.get("max") or []
+    if len(low) < 3 or len(high) < 3:
+        return (0.0, 0.0)
+    return ((low[0] + high[0]) * 50.0, (low[2] + high[2]) * 50.0)
+
+
 def _snap_to_ground(x, y, z):
     """Official ground snap: trace down onto the terrain and use the hit point.
 
@@ -746,6 +767,9 @@ def place_all():
                                                       float(row["z"]))
             # Props are static meshes now, so their bounds are the geometry: lift the model until
             # its lowest point sits on the table height.
+            centre_x, centre_z = _model_centre(stem)
+            location.x -= centre_x * float(row["scale_x"])
+            location.y += centre_z * float(row["scale_z"])  # client z -> UE -y
             snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
             if snapped is not None:
                 location.z = snapped - offsets.get(stem, 0.0) * float(row["scale_z"])
