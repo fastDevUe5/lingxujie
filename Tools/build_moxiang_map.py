@@ -12,10 +12,17 @@ renderer needs to convey the layout.
 Everything here runs inside the editor through the Python plugin, called from build_level.py.
 """
 
+import importlib
 import json
 import os
+import sys
 
 import unreal
+
+# Object-layer placement lives in its own module so edits take effect without a restart.
+if "place_objects" in sys.modules:
+    importlib.reload(sys.modules["place_objects"])
+import place_objects
 
 ROOT = "C:/Users/tk/Desktop/lingxujie"
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
@@ -635,6 +642,9 @@ def build():
             placed += 1
     log("[LingXuJie] MX: city %d texture groups (%d textured, %d plain, %d failed), "
         "%d triangles" % (placed - 1, textured, untextured, failed, triangles))
+
+    # The map's own object layer: bamboo, grass, bushes, trees.
+    place_objects.place_all()
 
     # The map's own lights, replayed as point lights. They are part of the map data, not a
     # lighting choice we are making: 17 for Lanzhou.
