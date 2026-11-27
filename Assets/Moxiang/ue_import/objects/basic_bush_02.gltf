@@ -228,8 +228,7 @@
   },
   {
    "name": "Basic_Tree_01",
-   "mesh": 0,
-   "skin": 0
+   "mesh": 0
   }
  ],
  "meshes": [
@@ -240,44 +239,36 @@
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 3,
-      "WEIGHTS_0": 4
+      "TEXCOORD_0": 2
      },
-     "indices": 5,
+     "indices": 3,
      "material": 0
     },
     {
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 3,
-      "WEIGHTS_0": 4
+      "TEXCOORD_0": 2
      },
-     "indices": 6,
+     "indices": 4,
      "material": 1
     },
     {
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 3,
-      "WEIGHTS_0": 4
+      "TEXCOORD_0": 2
      },
-     "indices": 7,
+     "indices": 5,
      "material": 2
     },
     {
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 3,
-      "WEIGHTS_0": 4
+      "TEXCOORD_0": 2
      },
-     "indices": 8,
+     "indices": 6,
      "material": 3
     }
    ]
@@ -355,43 +346,26 @@
   {
    "buffer": 0,
    "byteOffset": 61312,
-   "byteLength": 15328,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 76640,
-   "byteLength": 30656,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 107296,
    "byteLength": 768,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 108064,
+   "byteOffset": 62080,
    "byteLength": 972,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 109036,
+   "byteOffset": 63052,
    "byteLength": 972,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 110008,
+   "byteOffset": 64024,
    "byteLength": 3036,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 113044,
-   "byteLength": 640
   }
  ],
  "accessors": [
@@ -426,67 +400,32 @@
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 1916,
-   "type": "VEC4"
+   "count": 384,
+   "type": "SCALAR"
   },
   {
    "bufferView": 4,
-   "componentType": 5126,
-   "count": 1916,
-   "type": "VEC4"
+   "componentType": 5123,
+   "count": 486,
+   "type": "SCALAR"
   },
   {
    "bufferView": 5,
    "componentType": 5123,
-   "count": 384,
+   "count": 486,
    "type": "SCALAR"
   },
   {
    "bufferView": 6,
    "componentType": 5123,
-   "count": 486,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 7,
-   "componentType": 5123,
-   "count": 486,
-   "type": "SCALAR"
-  },
-  {
-   "bufferView": 8,
-   "componentType": 5123,
    "count": 1518,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 9,
-   "componentType": 5126,
-   "count": 10,
-   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 113684,
+   "byteLength": 67060,
    "uri": "basic_bush_02.bin"
-  }
- ],
- "skins": [
-  {
-   "joints": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9
-   ],
-   "inverseBindMatrices": 9
   }
  ]
 }

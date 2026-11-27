@@ -4274,3 +4274,31 @@ UE 里这类“让模型底面贴地”的正规做法是**改枢轴**，而不�
 2. 保留 SkeletalMesh，则必须把**参考姿势**修正成绑定姿态（改导入设置或骨骼）。
 
 倾向 1：地图道具没有动画，StaticMesh 更简单、更快，也避免这一类"参考姿势 vs 绑定姿态"的偏差。
+
+## 166. 按方案 1：道具全部按 StaticMesh 导入（2026-11-28 03:40）
+
+### 一、改动
+
+`export_mod_gltf.EXPORT_SKIN = False`：地图道具不含动画，绑定姿势即最终姿势，
+导入成 StaticMesh 后 bounds / pivot 都精确，不再有「参考姿势 ≠ 绑定姿势」的偏差。
+
+### 二、结果
+
+| 指标 | 之前（SkeletalMesh） | 现在（StaticMesh） |
+| --- | --- | --- |
+| `verify_props` 摆放/槽位 | 0 问题 | **0 问题** |
+| `verify_props ground` | 22–23 处 | **5 处** |
+
+剩 5 处：
+```
+baboo_03    -366 cm
+baboo_02   -2617 cm   ← 最可疑，需要单独查
+basic_bush_02  +368 / +392 / +430 cm
+```
+
+### 三、下一步
+
+1. 单独查 `baboo_02`（-26 m 明显不是贴地问题，可能是匹配到了错误的 actor 行）；
+2. 其余按模型做**枢轴到脚底**（StaticMesh 的 `pivot_offset` 现在应当生效），
+   跑 `verify_props ground` 直到 0；
+3. 之后再回到基矩阵 M1/M2 的 A/B。

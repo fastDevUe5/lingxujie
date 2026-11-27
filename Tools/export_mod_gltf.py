@@ -36,7 +36,7 @@ ROOT_PARENT = 0xFFFFFFFF
 # one glTF makes Unreal skin every primitive: the cards lost their weights, were bound to bone 0
 # and drifted away from the stem. Exporting the bind pose as a static mesh keeps every chunk where
 # the vertices already are.
-EXPORT_SKIN = True
+EXPORT_SKIN = False
 
 
 def read_name(data, offset, length=128):
