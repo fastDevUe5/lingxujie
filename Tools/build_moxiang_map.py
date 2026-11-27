@@ -511,12 +511,15 @@ def load_city_manifest(path):
         return []
 
 
-def make_ground_material(texture, tiles=96.0):
-    """A ground material that repeats the client's tile across the whole map.
+def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
+    """A ground material that repeats the client's grass tiles across the whole map.
 
     The mesh carries a 0..1 texture coordinate across the full fifty-one thousand centimetres, so
-    the repeat count is what sets the physical size of one tile: ninety-six repeats over that span
-    is a little over five metres a tile, which is the scale the original art was drawn at.
+    the repeat count sets the physical size of one tile. Ninety-six repeats was five metres a
+    tile, and the client's tile is only 64x64 - at that size the ground read as blur. Two tiles
+    at different, non-multiple repeats (300 and 223) are blended with a low-frequency noise so the
+    grid does not line up with itself; a tint brings the dark source art up to the brightness the
+    original screenshots show.
     """
     name = "M_Moxiang_Ground"
     path = "%s/%s" % (ASSET_DIR, name)
@@ -530,27 +533,73 @@ def make_ground_material(texture, tiles=96.0):
         return None
 
     library = unreal.MaterialEditingLibrary
-    coords = library.create_material_expression(
-        material, unreal.MaterialExpressionTextureCoordinate, -700, 0)
-    coords.set_editor_property("u_tiling", tiles)
-    coords.set_editor_property("v_tiling", tiles)
-    sample = library.create_material_expression(
-        material, unreal.MaterialExpressionTextureSample, -450, 0)
-    sample.set_editor_property("texture", texture)
-    library.connect_material_expressions(coords, "", sample, "UVs")
+
+    def sample_for(tex, tiling, y):
+        coords = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureCoordinate, -900, y)
+        coords.set_editor_property("u_tiling", tiling)
+        coords.set_editor_property("v_tiling", tiling)
+        sample = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureSample, -650, y)
+        sample.set_editor_property("texture", tex)
+        library.connect_material_expressions(coords, "", sample, "UVs")
+        return sample
+
+    first = sample_for(texture, tiles, 0)
+    second = sample_for(texture2, tiles2, 200) if texture2 is not None else None
+
+    if second is not None:
+        # Noise mask over world space, so the blend is not a visible mirror of the UV grid.
+        alpha = None
+        try:
+            world = library.create_material_expression(
+                material, unreal.MaterialExpressionWorldPosition, -900, 420)
+            noise = library.create_material_expression(
+                material, unreal.MaterialExpressionNoise, -650, 420)
+            noise.set_editor_property("scale", 0.006)
+            noise.set_editor_property("quality", 1)
+            library.connect_material_expressions(world, "", noise, "Position")
+            alpha = noise
+        except Exception as error:  # noqa: BLE001 - fall back to an even mix
+            log("[LingXuJie] ground noise mask unavailable: %s" % error)
+        blend = library.create_material_expression(
+            material, unreal.MaterialExpressionLinearInterpolate, -380, 60)
+        library.connect_material_expressions(first, "RGB", blend, "A")
+        library.connect_material_expressions(second, "RGB", blend, "B")
+        if alpha is not None:
+            library.connect_material_expressions(alpha, "", blend, "Alpha")
+        else:
+            half = library.create_material_expression(
+                material, unreal.MaterialExpressionConstant, -650, 620)
+            half.set_editor_property("r", 0.5)
+            library.connect_material_expressions(half, "", blend, "Alpha")
+        colour = blend
+    else:
+        colour = first
+
+    # The source tiles are dark; the client's screenshots are a much brighter green.
+    tint = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant3Vector, -380, 320)
+    tint.set_editor_property("constant", unreal.LinearColor(1.18, 1.28, 1.02, 1.0))
+    multiply = library.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -160, 120)
+    # Arithmetic nodes (blend, multiply) output on the default pin, not "RGB" - that pin only
+    # exists on texture samples, and using it here silently left the base colour black.
+    library.connect_material_expressions(colour, "", multiply, "A")
+    library.connect_material_expressions(tint, "", multiply, "B")
     library.connect_material_property(
-        sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        multiply, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
     roughness = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, -450, 220)
+        material, unreal.MaterialExpressionConstant, -160, 400)
     roughness.set_editor_property("r", 0.95)
     library.connect_material_property(
         roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("[LingXuJie] ground material built from %s, %.0f repeats"
-        % (texture.get_name(), tiles))
+    log("[LingXuJie] ground material: %.0f + %.0f repeats (two tiles)"
+        % (tiles, tiles2 if second is not None else 0))
     return material
 
 
@@ -585,6 +634,8 @@ def build():
     # and squares keep their own textures because they arrive as separate city meshes.
     tile = import_texture("tile_104_grass01",
                           os.path.join(TILE_SOURCE, "tile_104_grass01.png"))
+    tile2 = import_texture("tile_104_grass02",
+                           os.path.join(TILE_SOURCE, "tile_104_grass02.png"))
     ground = make_ground_material(tile) if tile is not None else None
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
