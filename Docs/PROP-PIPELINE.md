@@ -166,3 +166,19 @@ UE scale    = (scale_x, scale_y, scale_z)
 2. glTF 每个 primitive 用自己的 PBR 材质（baseColor = DIFFUSE，opacity = OPACITY 的 A 或 alpha 通道）；
 3. place_objects.py：按 glTF 的材质槽建 MaterialInstance（不再按 chunk 名猜）；
 4. 先拿 baboo_01 一个模型验证（竿、叶分别正确），再跑全部道具。
+
+### 12. 模型空间约定（2026-11-28 定，硬规则）
+
+`.mod` 里的几何是**镜像**存的（X 反），客户端在渲染时抵消；我们必须在**导出器一处**一次补回：
+
+| 项 | 规则 | 依据 |
+| --- | --- | --- |
+| 顶点 | **X 取反** | 竹/草/灌木/树整类“内外相反”，取反后正确（第 172 节） |
+| 三角面 | **绕序翻转** `a,b,c → a,c,b` | 镜像后法线朝内，不翻会被背面剔除吃掉 |
+| 法线 | X 取反 | 与顶点一致 |
+| UV | **`(u, 1 - v)`** | 去掉 V 翻转草会倒着长；U 不再翻 |
+| 位置 | `UE = (x, -z, y)`（`moxiang_coords`） | 121/121 与表一致 |
+| 旋转 | 表里的四元数经基变换，**不加任何按类别的补偿** | `PROP_YAW_FLIP`、`MIRROR_VEGETATION_X`、`VEGETATION_YAW_OFFSET` 全部为 0 |
+
+**判断标准**：出问题时先分「位置错」还是「内外/左右错」——后者是镜像，查本节；前者查坐标契约。
+**绕序检查**：`Tools/verify_mesh.py` 只能做改前/改后的回归对比，不能当通过标准（卡片网格法线不可靠）。
