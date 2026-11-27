@@ -1825,3 +1825,34 @@ HighresScreenshot00003.png —— 广场、红牌坊、建筑、HUD 都在
 ### 四、下一步
 
 回角色：5 部件（hair/face/body/hand/shoes）→ 材质 → 动画父相对。
+## 94. 项目级编辑器默认：关掉后台节流（2026-11-27 15:50）
+
+### 一、改了什么
+
+新文件 `Config/DefaultEditorSettings.ini`：
+
+```ini
+[/Script/UnrealEd.EditorPerformanceSettings]
+bThrottleCPUWhenNotForeground=False
+```
+
+- 章节名来自引擎：`UEditorPerformanceSettings` 是 `UCLASS(config=EditorSettings)`（`EditorPerformanceSettings.h`），所以写 `DefaultEditorSettings.ini`，不是 `EditorPerProjectUserSettings.ini`
+- 原因：节流开着时，编辑器不在前台会掉到 **3 fps**（实测 9.665 s 只走 29 帧），自动化跑的时候人通常在看别的窗口，性能数字全是假的
+- 生效时机：**下次启动编辑器**（ini 在启动时读入）→ ⚠️ 未验证
+
+### 二、验证方法（重启后跑一次）
+
+```
+MCP StartPIE → 切到别的窗口 10 秒 → 读帧计数（get_frame_count / get_platform_time_seconds）
+预期：≈ 60–120 fps，不再是 3 fps
+```
+
+### 三、没做成项目默认的那一条：视口实时
+
+- `bActivateRealtimeViewports` 是 **Sequencer** 的设置（`SequencerSettings.h`），不是关卡视口
+- 关卡视口的 `bIsRealtime` 存在布局的 `PerInstanceSettings` 里（按视口名索引），没有 Python API 可设，写成默认值会很脆
+- 它**不影响我们的截图**（`CaptureViewport` 是按需渲染），所以留给人在界面上自己决定
+
+### 四、下一步
+
+回角色：5 部件 → 材质 → 动画父相对。
