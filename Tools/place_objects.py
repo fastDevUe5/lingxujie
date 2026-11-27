@@ -542,6 +542,29 @@ def _mesh_material_slots(mesh):
     return names
 
 
+def _bake_pivot_to_feet(mesh, stem):
+    """Move the mesh pivot to the model's lowest point, once, on the asset.
+
+    Unreal's own answer to "plant this on the ground" is the pivot, not a per-spawn offset. The
+    offset comes from the exported vertex bounds in the sidecar, which is the geometry the importer
+    actually received.
+    """
+    # The imported bounds are the authority here: for skinned meshes they follow the reference
+    # pose, which does not match the exported POSITION min/max. Read them after the asset exists.
+    try:
+        bounds = mesh.get_bounds()
+        low = float(bounds.origin.z - bounds.box_extent.z)
+    except Exception:  # noqa: BLE001
+        low = _model_min_z(stem)
+    if abs(low) < 0.5:
+        return False
+    try:
+        mesh.set_editor_property("pivot_offset", unreal.Vector(0.0, 0.0, low))
+    except Exception:  # noqa: BLE001 - skeletal meshes may refuse; the spawn offset still applies
+        return False
+    return True
+
+
 def _model_min_z(stem):
     """Lowest point of the exported model, in centimetres, from the sidecar bounds.
 
@@ -674,6 +697,7 @@ def place_all():
     detail = {}
     placed = 0
     missing = set()
+    pivoted = set()
     for index, row in enumerate(rows):
         stem = os.path.splitext(row["model"])[0].lower()
         if stem in EXCLUDED:
@@ -689,16 +713,15 @@ def place_all():
             if stem not in deferred:
                 missing.add(stem)
             continue
+        if stem not in pivoted:
+            pivoted.add(stem)
+            _bake_pivot_to_feet(mesh, stem)
         try:
             # Plant the model's lowest point on the table height: several models (every bush,
             # some bamboo) keep their vertices around the middle of the plant, so using the table
             # height as the actor origin sank them about 3 m into the terrain.
-            offset = _model_min_z(stem) * float(row["scale_z"])
             location = moxiang_coords.to_ue_location(float(row["x"]), float(row["y"]),
                                                       float(row["z"]))
-            # min z is negative when the art hangs below its origin, so subtracting it lifts the
-            # model until its lowest point sits on the table height.
-            location.z -= offset
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
         except (KeyError, ValueError):
