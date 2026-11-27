@@ -3218,3 +3218,62 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Toolset "EditorToolset.L
 
 - 重建 `rebuilt: 9 actors`；地形材质 `M_Moxiang_Ground`；调试材质已删。
 - 截图：`mirror_plaza_default.png`、`mirror_grass.png`、`mirror_grass_zoom.png`。
+
+## 136. 复查「镜像 / 角度 / 180°」：全部排除（2026-11-28 00:50）
+
+### 一、人的怀疑
+
+「我始终坚信可能是镜像或角度问题；角度除了 90 度，有没考虑 180 度？」
+
+### 二、180° 是否有实现
+
+有。客户端矩阵配合镜像后：
+- dir1 = (v, u+1) → **-90°**
+- dir2 = (u+1, v+1) → **180°**
+- dir3 = (v+1, u) → **+90°**
+
+我们的材质按这三个式子实现（swap=dir%2、off_u=floor(dir/2)、off_v=swap XOR off_u），
+所以 180° 是覆盖到的；第 135 节修的是 dir1 的转向（之前转反了）。
+
+### 三、整块地面翻转 / 镜像的排除（三点采样）
+
+| 格子 | 瓦片表 | 世界坐标 | 期望 | 实测 |
+| --- | --- | --- | --- | --- |
+| (44,31) | index 41 Tile_54-92（土路） | (8950,-6200) | 土 | ✅ 土 |
+| (44,224) | index 0 tile_54-01（草） | (8950,-44800) | 草 | ✅ 草 |
+| (2,2) | index 0（草） | (400,-400) | 草 | ✅ 草 |
+
+若整块上下翻或转 180°，第一点会读成第 224 行 → 应该是草，但实测是土 → **整块没有翻**。
+
+### 四、独立数据对照：客户端小地图
+
+- `moxiang-study/Docs/MoXiang/minimaps/mini_17.jpg`（客户端自带区域图）
+- 我们烘的 `Assets/Moxiang/tiles17/ground_17.png`
+- 两者**同向**：城市密集区都在**左上**，山体/林地分布一致。
+
+### 五、单张瓦片实验（决定性）
+
+把索引图强制成全图同一张土瓦片（slot 30 = Tile_54-83），dir 0：
+`Saved/Screenshots/single_tile_dirt_zoom.png` —— **完全没有格子**，只有连续噪声。
+
+→ 采样链路本身不产生格子；一旦出现格子，必然是「相邻格用了不同的瓦片」。
+
+### 六、格子的真正来源（瓦片内容）
+
+`Saved/Screenshots/tile_sheet_big.png`（各瓦片放大）：
+- `Tile_54-81` 是**对角草/土过渡瓦片**（左草右土）；
+- `Tile_54-94` 是纯草，`Tile_54-83/92/93` 是纯土；
+- 广场一带的瓦片表（z=30 行）：`41,42,43,41,40,38,38,…`，相邻格给的是不同瓦片，
+  交界处再叠上 54-81 这类对角过渡片 → 2 m 阶梯 + 斜角。
+
+### 七、可选下一步
+
+- A 保持（数据忠实）；
+- B 格边羽化 20–30 cm（把 2 m 台阶抹平，观感更接近实机截图，但客户端没有这个行为）；
+- C 把 54-81 这类对角过渡瓦片限制到边界格（需要额外规则，属于改数据）。
+
+### 八、验证
+
+- 当前关卡 = 镜像采样 + 客户端方向 + 默认光照；重建 `rebuilt: 9 actors`。
+- 截图：`single_tile_dirt_zoom.png`、`tile_sheet_big.png`、`orient_z44800.png`、`orient_origin.png`、
+  `state_after_tests_zoom.png`。
