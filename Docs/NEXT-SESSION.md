@@ -4008,3 +4008,43 @@ verify_props materials: 10 models, problems 0
 
 按同一套把「灌木/树」这一类补完（目前 basic_bush_01/02、basic_tree_01/04 的位置和槽位都过，
 但还缺：树叶颜色、密度、远景树卡 `map_17_*` 的摆放）。
+
+## 158. 灌木/树这一类：叶卡「颜色 + 镂空」合图，以及导入预算的坑（2026-11-28 11:30）
+
+### 一、数据核对（第 6.3 节）
+
+| 模型 | 实例 | 网格块 | 材质 |
+| --- | --- | --- | --- |
+| `Basic_Bush_01` | 11 | 1 块（1916 顶点，带骨骼） | 4 个叶材质 `Leaves_Dark/Mid/End/#0` |
+| `Basic_Bush_02` | 10 | 1 块（同上） | 4 个叶材质 |
+| `Basic_Tree_01` | 3 | 4 块（Bottom_Leaf / Bark / Root / Leaves） | 树皮 + 4 种叶 |
+| `Basic_Tree_04` | 2 | 4 块 | 树皮 + 4 种叶 |
+| `Map_17_*` | 4 | — | 远景树卡，**尚未摆放** |
+
+叶材质的 **DIFFUSE 和 OPACITY 是两张不同的图**（如 `Pfefab_tree_leaves_9.tif` + `Pfefab_tree_leaves_4.tif`）。
+
+### 二、做法
+
+新增 **`Tools/combine_leaf_cards.py`**：按客户端规则把两张图合成一张 RGBA
+（RGB = diffuse，A = opacity TIFF 的第 4 通道），输出到 `Saved/converted_textures/<diffuse>__<opacity>.png`；
+`place_objects` 若有合图就用它，没有才退回旧规则。共合成 10 张（竹 3、草 3、树 4）。
+
+同时清理了 `Saved/converted_textures` 里上次失败实验留下的 `*_cut.png`（22:59 那批）；
+所有卡片 TIFF 都重跑 `tif_alpha_png.py`（UE 不能直接导入 32-bit TIFF）。
+
+### 三、发现并修掉的坑：导入预算
+
+`MAX_IMPORTS_PER_RUN` 原来是 **16**，一次重建里贴图导入额度用完后，后面的槽位拿到空贴图，
+直接退回纯色材质 `M_Obj_flat_tree` —— 树上那些巨大的深色四边形就是它。
+改成 **400**，重建后 `basic_tree_01` 的 5 个槽位全部正确：
+`Leaves_3 / Leaves_2 / Leaves_4 / basic_tree_bark_01 / Leaves_1`（4 个 MASKED + 1 个 OPAQUE）。
+
+### 四、验证
+
+- `verify_props`：**121/121 行、10 个模型，0 问题**；
+- `tree_fixed.png`：叶卡已镂空（能看到一片片叶子），不再是实心大平面。
+
+### 五、仍未解决
+
+- 树/灌木的叶卡尺寸偏大、颜色偏暗（贴图本身暗 + 每张卡上的叶子被放大），与实机密度差距明显；
+- `Map_17_*` 远景树卡还没摆（世界坐标待确认）。

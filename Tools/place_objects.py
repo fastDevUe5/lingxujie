@@ -49,7 +49,7 @@ IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
 
 # Interchange import is heavy (a 64-chunk tree compiles 64 primitives), so a level rebuild only
 # converts a few new models and leaves the rest for the next rebuild.
-MAX_IMPORTS_PER_RUN = 16
+MAX_IMPORTS_PER_RUN = 400
 
 # The four map_17_* models are the map's own forest patches: each has a single CSV row at the
 # origin (0, 0, 0) and its vertices are already in map world centimetres (spread ~450 m), so they
@@ -450,14 +450,23 @@ def _slot_lookup(stem):
         if not diffuse:
             continue
         key = _normalise_slot(diffuse)
-        # Bamboo leaf cards keep the coloured art in the OPACITY slot (their diffuse is a flat
-        # blue mask); grass keeps its colour in the diffuse and a separate dry-grass cutout in
-        # the opacity slot, so only the bamboo family switches. Keyed on the material name.
-        material_name = (item.get("material") or "").lower()
-        if opacity and material_name.startswith("branch"):
-            lookup[key] = opacity
+        # The client takes the colour from the DIFFUSE image and the cutout from the OPACITY one,
+        # but a material here samples a single texture. Tools/combine_leaf_cards.py bakes the pair
+        # into <diffuse>__<opacity>.png; use it when it exists.
+        combined = ""
+        if opacity and os.path.splitext(opacity)[0].lower() != os.path.splitext(diffuse)[0].lower():
+            candidate = "%s__%s.png" % (os.path.splitext(diffuse)[0],
+                                        os.path.splitext(opacity)[0])
+            if os.path.exists(os.path.join(CONVERTED_DIR, candidate)):
+                combined = candidate
+        if combined:
+            lookup[key] = combined
         else:
-            lookup[key] = diffuse
+            material_name = (item.get("material") or "").lower()
+            if opacity and material_name.startswith("branch"):
+                lookup[key] = opacity
+            else:
+                lookup[key] = diffuse
     return lookup
 
 
