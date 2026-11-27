@@ -1663,3 +1663,34 @@ World Partition / GAS / Substrate / MegaLights / VT / 自动 LOD —— 理由�
 
 - `Content/Python/**` 已作为例外纳入 git（`.gitignore` 用 `Content/*` + `!Content/Python/`，父目录整条忽略会让例外失效）
 - 第 87 节的免重启工具同时入库
+## 89. 性能基线第一次：GPU 4.86 ms，Game 6.53 ms —— 先别动碰撞/Nanite（2026-11-27 15:15）
+
+### 一、方法
+
+PIE（`/Game/Maps/LingXuJie`，相机 8950,-6200,3900）+ `stat unit` 面板截图 + 帧计数采样。
+详细数字写进 `Docs/PERF-BASELINE.md`。
+
+### 二、数字（1180×688，PIE 前台）
+
+```
+Frame 8.33 ms | Game 6.53 | GPU 4.86 | RHIT 0.09 | Draws 464 | Prims 1147.2K
+Mem 5.48 GB | VRam 4.84 / 6.96 GB
+帧计数复核：680 帧 / 5.676 s = 119.8 fps（t.MaxFPS 0、r.VSync 0）
+```
+
+### 三、结论
+
+1. **GPU 不是瓶颈**（4.86 ms vs 16.6 ms 预算）→ 现在改碰撞/Nanite **没有数据支持**
+2. **Game 线程 6.53 ms 更大**→ 下一步该拆的是 Game 线程（`stat game` / Insights），不是渲染
+3. 帧时间卡在 120 fps，**测不出真实余量**；要 1080p + 打包版复测
+
+### 四、两个坑（新）
+
+| 坑 | 数据 | 规矩 |
+| --- | --- | --- |
+| **编辑器后台 → 3 fps** | 9.665 s 只走 29 帧 | 性能数字必须在**前台**测，否则是假的 |
+| **PIE 视口全黑** | HUD 正常、3D 黑 | ⚠️ 未查；下次 PIE 先确认画面，否则玩法验证没有视觉证据 |
+
+### 五、下一步
+
+按约定回角色：修朝向 + 动画父相对（第 86 节），改完用 `reload_tools` 热生效，不重启。
