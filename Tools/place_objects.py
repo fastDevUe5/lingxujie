@@ -602,6 +602,27 @@ def _mesh_ground_offset(mesh):
         return 0.0
 
 
+def _snap_to_ground(x, y, z):
+    """Official ground snap: trace down onto the terrain and use the hit point.
+
+    The editor's Snap to Ground does exactly this. Sampling the height field at the origin instead
+    put props on slopes a few tens of centimetres off; the hit point is the real surface under the
+    prop. Props are ignored so a rock or a tree cannot answer for the ground.
+    """
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    ignores = [a for a in subsystem.get_all_level_actors()
+               if a.get_actor_label().startswith("MX_OBJ_")]
+    start = unreal.Vector(x, -z, y + 500.0)
+    end = unreal.Vector(x, -z, y - 1500.0)
+    hit = unreal.SystemLibrary.line_trace_single(
+        world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
+        unreal.DrawDebugTrace.NONE, True)
+    if not hit.to_tuple()[0]:
+        return None
+    return float(hit.to_tuple()[4].z)
+
+
 def rebind_materials():
     """Second pass: fix slots the spawn-time binding missed.
 
@@ -725,7 +746,11 @@ def place_all():
                                                       float(row["z"]))
             # Props are static meshes now, so their bounds are the geometry: lift the model until
             # its lowest point sits on the table height.
-            location.z -= offsets.get(stem, 0.0) * float(row["scale_z"])
+            snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
+            if snapped is not None:
+                location.z = snapped - offsets.get(stem, 0.0) * float(row["scale_z"])
+            else:
+                location.z -= offsets.get(stem, 0.0) * float(row["scale_z"])
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
         except (KeyError, ValueError):
