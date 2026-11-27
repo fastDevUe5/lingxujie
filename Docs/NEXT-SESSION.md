@@ -3686,3 +3686,38 @@ raw 是「30 cm 宽、5.2 m 高的细竹竿」，NODE_TM 的非均匀缩放把�
 - `baboo04_A_scale.png`：乘 NODE_TM 缩放 → 1 m 粗的绿色柱状体、下方还有一块悬空绿块；
 - `baboo04_B_noscale.png`：不乘缩放 → 细竹竿 + 顶部叶簇，比例正常。
 结论：**这一处应不乘 NODE_TM 缩放**（baboo_04.gltf 已按此导出并提交 f75350e）。
+
+## 148. 叶片卡片的真解法：TIF 第 4 通道就是 alpha（2026-11-28 05:45）
+
+### 一、去研究区查到的
+
+- 客户端 prop 渲染 `PLMeshObject.cpp` 用像素着色器做 **alpha test**：
+  `dwAlphaRef = INL_GetAlphaRefVaule()`，把 `dwAlphaRef/255` 传给 shader。
+- 叶/草卡片的源文件是 **32-bit TIFF**：`BitsPerSample=(8,8,8,8)`、`SamplesPerPixel=4`，
+  但 `ExtraSamples=0`（未标注），**Pillow 按 RGB 解码、把第 4 通道丢了**。
+- 把 ExtraSamples 标成 1（associated alpha）后重开：`mode=RGBA`，alpha 均值 49/255、约 72–80% 全透明
+  —— 正好是叶片/草叶的镂空形状。
+
+### 二、做法（`Tools/tif_alpha_png.py`，新增）
+
+1. 读 TIF 原始字节，把 TIFF tag 338 写成 1；
+2. Pillow 读出 RGBA，存成 `Saved/converted_textures/<stem>.png`；
+3. `place_objects._find_texture_source` 本来就优先用这个目录的 `<stem>.png`，
+   资产名不变（不会再出现上次那种 `*_cut` 新资产、材质指空的问题）。
+
+运行（需要带 Pillow 的 Python，编辑器自带的没有）：
+
+```bash
+python Tools/tif_alpha_png.py bamboo_branch bamboo_branch_01 bamboo_branch_02 bamboo_branch_03 pfefab_grass_05 pfefab_tree_leaves_9 pfefab_tree_leaves_4
+```
+
+### 三、验证
+
+- 删掉这些贴图与 `M_Obj_*` 材质后重建 → `rebuilt: 245 actors`；
+- `alpha_bamboo.png`：竹叶成片、竹竿细，和实机那簇接近；
+- `alpha2_plaza.png` / `alpha2_road.png`：广场、街道的竹子/草都变成镂空叶片。
+
+### 四、下一步
+
+- 把其余叶卡（灌木、树、远景树卡）也跑一遍这个工具；
+- 草的颜色偏荧光（`pfefab_grass_05` 本身饱和度），下一步单独调。
