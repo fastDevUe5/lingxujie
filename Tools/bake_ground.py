@@ -14,8 +14,11 @@ Where the ground layout lives (client source, `HeightField.cpp`):
 So the .hfl is not just heights: it carries the ground texture set and, per 200 cm cell, which
 tile that cell uses. `CTileObject::GetTile` reads the table as
 `worldTileTable[(tilePosX + x) + (tilePosZ + z) * pitch]`, i.e. row-major with the map's own
-pitch. The entry is a WORD; the low byte is the tile index, the high byte is a flag byte (0, 64,
-128, 192 in map 17) that the renderer uses for blending.
+pitch. The entry is a WORD: the low 14 bits are the tile index, the top 2 bits are a direction
+(0-3) that the client applies as a 0/90/180/270 degree rotation of the 64x64 tile
+(`CTileObject::GetTileDir`, `d3d_helper.cpp::SetHFieldTexMatrix4`). Map 17 uses all four
+directions on about a quarter of its cells. The .am2 files carry no alpha maps in the retail
+client (all eleven are ~68-byte stubs with dwAlphaMapNum = 0), so there is no sub-cell blend.
 
 The client samples each 64x64 tile once per 200 cm cell. A single downscaled composite loses that
 (the 4096 bake is 16x16 per cell), so this writes the pieces the material needs to reproduce it:

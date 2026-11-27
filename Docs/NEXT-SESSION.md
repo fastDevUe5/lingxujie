@@ -2759,14 +2759,23 @@ ReadAlphaMapHeader
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" -c "import sys; sys.path.insert(0,'Tools'); import bake_ground as b; raw=open('C:/Users/tk/Desktop/moxiang-study/resources/hfl/17.hfl','rb').read(); names,nx,nz,grid=b._find_layout(raw); i=grid[44+31*nx]&255; print(i, names.get(i))"
 ```
 
-### 四、仍未做
+### 四、AlphaMap 方向已证伪（2026-11-27 20:30）
 
-- `.hfl` **AlphaMap** 亚格过渡（路缘还是 2 m 阶梯）。数据已解包：`moxiang-study/resources/am2/17.am2`；
-  格式见台服 `HFieldTools.cpp::ReadAlphaMap`（24 字节头 + DWORD 总长，每项 `objIndex + tileIndex + 64×64 4bit 掩码`），
-  渲染用途还要读 `4DYUCHIGX_RENDER/HFieldObject.cpp::UpdateAlphaMap`。
-- 22 个缺失瓦片（`tile_17_mou_*` 等）仍兜底成最常见草瓦片，3.16% 格子。
+- `moxiang-study/resources/am2/17.am2` 实测 **0 张 alpha 图**：`dwAlphaMapNum=0, totalSize=0`；
+  已解包的 11 个 `.am2`（102/110/118/17/198/202/230–234）**全部是 67–68 字节空壳**。
+- 结论：**零售客户端的地面没有亚格 alpha 混合**，2 m 硬切是原作行为。
+  之前"AlphaMap 亚格过渡"的方向作废，不要再解 `ReadAlphaMap`。
+- 瓦片项高 2 位才是被我们忽略的信息：`GetTileDir() = (wTileIndex & 0xc000) >> 14`，
+  客户端按 dir 把 64×64 瓦片旋转 0/90/180/270°（`d3d_helper.cpp::SetHFieldTexMatrix4`）。
+  地图 17 分布：dir0 48709 格，dir1 5207，dir2 5815，dir3 5805（约 26% 的格子带旋转）。
+- 我们现在索引图只存了 R=槽号，G 未用；"邻格 0.5/0.25/0.25 混合"是自创的，客户端并没有。
 
-### 五、下一步
+### 五、仍未做
 
-选项 A：读 `.am2` + 渲染源码，做亚格混合（根治路缘）；
+- 瓦片方向字节（每格旋转）尚未实现；
+- 22 个缺失瓦片（`tile_17_mou_a_01..09` + 占位名 "1" 的 1..14）仍兜底成最常见草瓦片，约 2.9% 格子。
+
+### 六、下一步
+
+选项 A：实现每格瓦片方向（按客户端真实行为，替换自创混合）；
 选项 B：补 22 个缺失瓦片；选项 C：转植被/火烟。
