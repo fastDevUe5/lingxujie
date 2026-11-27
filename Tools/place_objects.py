@@ -18,6 +18,7 @@ height - it matches the heightfield to a centimetre - and the engine's Y is the 
 the same convention the city meshes and lights use.
 """
 
+import moxiang_coords
 import csv
 import json
 import math
@@ -672,8 +673,9 @@ def place_all():
             # some bamboo) keep their vertices around the middle of the plant, so using the table
             # height as the actor origin sank them about 3 m into the terrain.
             offset = _mesh_ground_offset(mesh) * float(row["scale_z"])
-            location = unreal.Vector(float(row["x"]), -float(row["z"]),
-                                     float(row["y"]) - offset)
+            location = moxiang_coords.to_ue_location(float(row["x"]), float(row["y"]),
+                                                      float(row["z"]))
+            location.z -= offset
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
         except (KeyError, ValueError):
