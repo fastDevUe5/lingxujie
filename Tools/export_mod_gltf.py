@@ -172,6 +172,31 @@ def read_mesh(data, payload):
     }
 
 
+Z_UP_QUAT = (0.7071067811865476, 0.0, 0.0, 0.7071067811865476)  # +90 deg about X
+
+
+def swap_to_z_up(point):
+    """Client space is Y-up; Unreal is Z-up: (x, y, z) -> (x, z, -y)."""
+    return (point[0], point[2], -point[1])
+
+
+def conjugate_quat(q, r):
+    """r * q * conj(r): express a rotation authored in one basis in another."""
+    rx, ry, rz, rw = r
+    qx, qy, qz, qw = q
+    # r * q
+    ix = rw * qx + rx * qw + ry * qz - rz * qy
+    iy = rw * qy - rx * qz + ry * qw + rz * qx
+    iz = rw * qz + rx * qy - ry * qx + rz * qw
+    iw = rw * qw - rx * qx - ry * qy - rz * qz
+    # (r * q) * conj(r)
+    ox = iw * -rx + ix * rw + iy * -rz - iz * -ry
+    oy = iw * -ry - ix * -rz + iy * rw + iz * -rx
+    oz = iw * -rz + ix * -ry - iy * -rx + iz * rw
+    ow = iw * rw - ix * -rx - iy * -ry - iz * -rz
+    return (ox, oy, oz, ow)
+
+
 def quaternion_from_axis_angle(axis, angle):
     length = math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2)
     if length < 1e-8:
@@ -256,14 +281,20 @@ def build_gltf(objects, source_name, model_materials=None):
         raise ValueError("no mesh in this file")
 
     # glTF coordinates: Y up, right handed, metres. The source is Z up, centimetres.
+    # A skinned glTF ignores its node transform on import, so the importer's Y-up to Z-up turn
+    # never reaches the vertices and every bamboo and grass clump ended up lying on its side
+    # (baboo_01 measured 156 x 448 x 161 cm, long axis on Y). Bake the swap into a model whenever
+    # any of its chunks is skinned; static models keep relying on the importer's rotation.
+    bake_z_up = EXPORT_SKIN and any(m.get("bone_records") for m in meshes)
+
     def convert_position(p):
-        # .mod vertices are centimetres with Y up; glTF is metres with Y up, so only the scale
-        # changes. The old (x, z, -y) swap was a second Y-up-to-Z-up conversion on top of the
-        # one Unreal's glTF importer already does, which laid every prop on its side: the bamboo
-        # measured (156, 454, 161) cm, long axis on Y instead of Z.
+        if bake_z_up:
+            return (p[0] * 0.01, p[2] * 0.01, -p[1] * 0.01)
         return (p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
 
     def convert_normal(n):
+        if bake_z_up:
+            return (n[0], n[2], -n[1])
         return (n[0], n[1], n[2])
 
     binary = bytearray()
@@ -331,7 +362,8 @@ def build_gltf(objects, source_name, model_materials=None):
         norm_view = add_view(raw_normals, 34962)
         norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
 
-        # UVs. glTF expects the origin at the top left, so V is flipped.
+        # UVs. The client's V runs the other way, so it is flipped; without it the grass cards
+        # sampled a different band of the texture and came out brown instead of green.
         raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
         while len(raw_uvs) < vertex_num * 8:
             raw_uvs += struct.pack("<2f", 0.0, 0.0)
@@ -418,6 +450,9 @@ def build_gltf(objects, source_name, model_materials=None):
         # Same conversion as the vertices (convert_position): centimetres to metres, no axis
         # swap. The bones used the old (x, z, -y) swap after the vertices stopped doing it, so
         # every skinned prop was deformed into a lattice of detached leaf cards (2026-11-28).
+        if bake_z_up:
+            pos = swap_to_z_up(pos)
+            quat = conjugate_quat(quat, Z_UP_QUAT)
         node = {
             "name": bone["name"] or ("bone_%d" % bone["index"]),
             "translation": [pos[0] * 0.01, pos[1] * 0.01, pos[2] * 0.01],

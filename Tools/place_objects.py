@@ -450,7 +450,14 @@ def _slot_lookup(stem):
         if not diffuse:
             continue
         key = _normalise_slot(diffuse)
-        lookup[key] = opacity or diffuse
+        # Bamboo leaf cards keep the coloured art in the OPACITY slot (their diffuse is a flat
+        # blue mask); grass keeps its colour in the diffuse and a separate dry-grass cutout in
+        # the opacity slot, so only the bamboo family switches. Keyed on the material name.
+        material_name = (item.get("material") or "").lower()
+        if opacity and material_name.startswith("branch"):
+            lookup[key] = opacity
+        else:
+            lookup[key] = diffuse
     return lookup
 
 
