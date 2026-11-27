@@ -220,10 +220,14 @@ def build_gltf(objects, source_name):
 
     # glTF coordinates: Y up, right handed, metres. The source is Z up, centimetres.
     def convert_position(p):
-        return (p[0] * 0.01, p[2] * 0.01, -p[1] * 0.01)
+        # .mod vertices are centimetres with Y up; glTF is metres with Y up, so only the scale
+        # changes. The old (x, z, -y) swap was a second Y-up-to-Z-up conversion on top of the
+        # one Unreal's glTF importer already does, which laid every prop on its side: the bamboo
+        # measured (156, 454, 161) cm, long axis on Y instead of Z.
+        return (p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
 
     def convert_normal(n):
-        return (n[0], n[2], -n[1])
+        return (n[0], n[1], n[2])
 
     binary = bytearray()
     buffer_views = []

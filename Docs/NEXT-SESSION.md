@@ -2552,3 +2552,42 @@ ReadAlphaMapHeader
   材质里 `cellUV = frac(UV*256)`、`atlasUV = ((slot%8)+cellUV)/8`，每格拿到原生 64×64。
 - `Tools/bake_ground.py` 依赖 PIL，**这个环境没有 PIL**（引擎 Python 3.11 无 Pillow），
   现在无法重跑；做图集前要把它改成纯 stdlib（PNG 读写 + BC1 解码已有 `dds_to_png.py`）。
+
+## 118. 物件全部"躺倒"：导出器多做了一次轴交换（2026-11-27 18:05）
+
+### 一、现象
+
+人反馈："城内有很多乱东西，植物这些都是倒着的。"
+
+### 二、根因（实测）
+
+`.mod` 顶点是 **Y 轴朝上**（竹子高 11.6 m 在 Y 上）。`export_mod_gltf.convert_position`
+把它换成 `(x, z, -y)` —— 这是"Y-up → Z-up"的交换，但 **UE 的 glTF 导入器自己还会再做一次**
+（glTF Y-up → UE Z-up），等于转了两遍，所有物件侧躺 90°。
+
+证据（编辑器内 `get_actor_bounds`）：
+`MX_OBJ_baboo_01_000` 包围盒半尺寸 **(156, 454, 161) cm** —— 长轴在 Y（水平），
+而竹子应该在 Z（竖直，半高约 580）。
+
+### 三、修了什么
+
+- `export_mod_gltf.convert_position`：`(p0, p1, p2) * 0.01`（只缩放到米，不做轴交换）
+- `convert_normal`：恒等
+- 用引擎 Python 重导 14 个物件 glTF（无 PIL 依赖）
+
+### 四、验证
+
+- 重导后 glTF 尺寸：`baboo_01` **(2.80, 11.60, 3.01)**，UE 侧即 (2.80, 3.01, 11.60) —— 高在 Z。
+- 导入预算 4 个/次，连跑 3 次重建把 10 个模型全部导完；最后一次日志：
+  `121 of 137 placed`、`missing models: fire, titan_smoke`、`Done. 251 actors`（无 deferred）。
+- 截图：`Saved/Screenshots/cam_07_road.png`（竹子成丛直立）、`cam_03_street.png`、
+  `cam_01_plaza.png`、`cam_02_gate.png`。
+
+### 五、注意
+
+- 只改了物件导出器。角色走 `export_mod_anim_gltf.py`（另一份转换），本就没问题，未动。
+- 四个 `map_17_*` 林地 glTF 也已按新轴重导，但仍在 `EXCLUDED` 里（等缩放/朝向确定）。
+
+### 六、下一步
+
+物件层收尾：竹叶/草叶尺寸与按网格分材质 → 火/烟 → P1 并排对照。
