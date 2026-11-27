@@ -36,6 +36,13 @@ ASSET_DIR = "/Game/Moxiang"
 # ground material and data path are unchanged either way.
 GROUND_ONLY = True
 
+# Debug: force every cell's tile direction (None = use the client's 2-bit direction). Set to 0
+# to test how much of the visible cell grid comes from the per-cell rotation.
+FORCE_TILE_DIR = None
+
+# Debug: extra mip levels applied to the ground atlas (0 = native detail).
+MIP_BIAS = 1.0
+
 log = unreal.log
 
 # Import cache. Most rebuilds change nothing in the source files, yet the old code deleted and
@@ -940,7 +947,8 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     # Feeding the derivative of that to the sampler picks a mip that blurs with distance like the
     # client's mip chains do, without the seams the frac'ed UV would produce.
     smooth_uv = combine(unreal.MaterialExpressionMultiply, uv,
-                        constant(32.0, -1550, 420), -1400, 420, "smooth_uv")
+                        constant(32.0 * (2.0 ** MIP_BIAS), -1550, 420), -1400, 420,
+                        "smooth_uv")
     ddx = node(unreal.MaterialExpressionDDX, -1240, 380)
     link(smooth_uv, "", ddx, "Value", "ddx_in")
     ddy = node(unreal.MaterialExpressionDDY, -1240, 500)
@@ -948,7 +956,10 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
 
     grass_mask = index_grass(uv, -1400, -720, "grass")
     base_slot = index_slot(uv, -1400, -180, "slot")
-    direction = index_direction(uv, -1400, -420, "dir")
+    if FORCE_TILE_DIR is None:
+        direction = index_direction(uv, -1400, -420, "dir")
+    else:
+        direction = constant(float(FORCE_TILE_DIR), -1400, -420)
 
     # The client rotates each cell's 64x64 tile by dir * 90 degrees (the tile entry's top two
     # bits; RotateSelecteTile increments them). Rotate the cell UV about its centre before
