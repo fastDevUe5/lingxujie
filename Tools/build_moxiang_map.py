@@ -603,6 +603,39 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
     return material
 
 
+def make_baked_ground_material(name, texture):
+    """Terrain material that puts the baked map ground across the whole square.
+
+    The texture already contains the map's own tile layout at 256x256 cells, so there is no
+    tiling here: the mesh's 0..1 UV maps one pixel of the bake to one point of the ground.
+    """
+    path = "%s/%s" % (ASSET_DIR, name)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
+
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(name, ASSET_DIR, unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        return None
+
+    library = unreal.MaterialEditingLibrary
+    sample = library.create_material_expression(
+        material, unreal.MaterialExpressionTextureSample, -400, 0)
+    sample.set_editor_property("texture", texture)
+    library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    roughness = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -400, 240)
+    roughness.set_editor_property("r", 0.95)
+    library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("[LingXuJie] ground material: baked map ground (%s)" % texture.get_name())
+    return material
+
+
 def build():
     """Rebuild the Lanzhou map: the real terrain and the city's own architecture.
 
@@ -629,14 +662,12 @@ def build():
         return 0
     log("[LingXuJie] MX: terrain imported")
 
-    # Lanzhou's own ground palette: tile_17_nanju_01..07 are grass and dirt, tile_17_nanju_b_*
-    # are dirt variants. Everything up to 2026-11-27 used tile_104_grass01 - map 104's grass - and
-    # before that the road tile, which is why the ground never matched.
-    tile = import_texture("tile_17_nanju_01",
-                          os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_01.png"))
-    tile2 = import_texture("tile_17_nanju_02",
-                           os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "tile_17_nanju_02.png"))
-    ground = make_ground_material(tile) if tile is not None else None
+    # The ground is baked from the map's own tile table: the .hfl carries a 256x256 grid of tile
+    # indices (see Tools/bake_ground.py), turned into one 4096 texture. That makes the grass/dirt
+    # layout the original one instead of a single tile repeated over the whole square.
+    baked = import_texture("ground_17",
+                           os.path.join(ROOT, "Assets", "Moxiang", "tiles17", "ground_17.png"))
+    ground = make_baked_ground_material("M_Moxiang_Ground", baked) if baked is not None else None
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
                                        unreal.LinearColor(0.20, 0.19, 0.14, 1.0),

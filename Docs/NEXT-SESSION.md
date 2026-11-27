@@ -2305,3 +2305,40 @@ missing models: fire, titan_smoke
 A. 继续挖图块索引（`.tst`/`.pal`/地形顶点色），找到土路的准确位置
 B. 按参照截图手工铺一条土路（会标注“推定”）
 C. 先接受纯草地，转去做别的
+## 109. 地面：从 `.hfl` 的瓦片表烘出真实布局（2026-11-27 17:00）
+
+### 一、数据在哪（源码，不是猜）
+
+`HeightField.cpp` 的 `ReadFile`：
+
+```
+DWORD version
+ReadHFieldDesc     - HFIELD_DESC + Y 因子表
+ReadTextureTable   - DWORD count + count * (WORD index, char name[128])
+ReadTileTable      - DWORD tileNumX, DWORD tileNumZ, WORD[tileNumX*tileNumZ]
+ReadAlphaMapHeader
+```
+
+17 号图：**256×256 格**，每格一个 WORD：**低字节=瓦片索引，高字节=标志位**（0/64/128/192）。
+70 个瓦片名：`tile_54-*`（共享地面集）+ `tile_17_nanju_*`（草地/泥土）+ `tile_17_mou_*`。
+
+### 二、做了什么
+
+- `Tools/bake_ground.py`：解析 `.hfl` → 瓦片表 → 按索引取贴图 → 烘成 **4096×4096** 地面图（16px/格）
+- 材质改成“整张图铺满”，不再平铺单张贴图
+- 产物：`Assets/Moxiang/tiles17/ground_17.png`
+
+### 三、结果
+
+- 俯视图 `Saved/Screenshots/cam_06_aerial.png`：**土路网络与原作一致**（数据驱动，不是手工画的）
+- 街景 `Saved/Screenshots/cam_03_street.png`：草地颜色正确
+
+### 四、已知问题
+
+- 近看有 **12.5 cm/像素的块感**（4096 / 51200cm）；下一步可烘 8192 或加一层细节贴图
+- 22 个瓦片索引缺贴图（`tile_17_mou_*` 等，合计约 3% 格子），用最常见瓦片兜底
+- 少了 `.vch` 顶点色的影响（原作用顶点色做明暗变化）
+
+### 五、下一步
+
+提高地面分辨率 / 加细节层；或转去做角色材质。
