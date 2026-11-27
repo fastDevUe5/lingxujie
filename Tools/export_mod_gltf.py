@@ -144,6 +144,74 @@ def quaternion_from_axis_angle(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
+def rotation_matrix(node_tm):
+    """3x3 rotation from a NODE_TM (angle about axis)."""
+    angle = node_tm[0]
+    axis = (node_tm[4], node_tm[5], node_tm[6])
+    x, y, z, w = quaternion_from_axis_angle(axis, angle)
+    return (
+        (1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
+        (2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
+        (2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)),
+    )
+
+
+def needs_chunk_transform(mesh):
+    """Whether a chunk's NODE_TM still has to be applied.
+
+    Two placements exist in the client files. Props such as the bamboo store their vertices
+    around the origin and carry the placement in NODE_TM. Map trees store vertices already in
+    world centimetres (the brick-tree chunks sit around x 4600, not 0), and applying NODE_TM on
+    top of that puts a 1.3 km tree over the gate. So a chunk whose vertices are far from the
+    origin is taken as already placed.
+    """
+    positions = mesh["positions"]
+    if not positions:
+        return False
+    xs = [p[0] for p in positions]
+    ys = [p[1] for p in positions]
+    zs = [p[2] for p in positions]
+    center = ((min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5, (min(zs) + max(zs)) * 0.5)
+    return max(abs(center[0]), abs(center[1]), abs(center[2])) < 1000.0
+
+
+def transform_points(points, node_tm):
+    """Apply a chunk's own NODE_TM: scale, then rotate, then translate.
+
+    Every mesh chunk in a .mod carries its own transform. Ignoring it stacks all chunks at the
+    origin, which turned the tree chunks into planes floating over the gate. Chunks whose vertices
+    are already in world space must not be moved; see needs_chunk_transform.
+    """
+    if not node_tm:
+        return points
+    position = (node_tm[1], node_tm[2], node_tm[3])
+    scale = (node_tm[7], node_tm[8], node_tm[9])
+    rotation = rotation_matrix(node_tm)
+    out = []
+    for p in points:
+        scaled = (p[0] * scale[0], p[1] * scale[1], p[2] * scale[2])
+        out.append((
+            rotation[0][0] * scaled[0] + rotation[0][1] * scaled[1] + rotation[0][2] * scaled[2] + position[0],
+            rotation[1][0] * scaled[0] + rotation[1][1] * scaled[1] + rotation[1][2] * scaled[2] + position[1],
+            rotation[2][0] * scaled[0] + rotation[2][1] * scaled[1] + rotation[2][2] * scaled[2] + position[2],
+        ))
+    return out
+
+
+def transform_normals(normals, node_tm):
+    if not node_tm:
+        return normals
+    rotation = rotation_matrix(node_tm)
+    out = []
+    for n in normals:
+        v = (rotation[0][0] * n[0] + rotation[0][1] * n[1] + rotation[0][2] * n[2],
+             rotation[1][0] * n[0] + rotation[1][1] * n[1] + rotation[1][2] * n[2],
+             rotation[2][0] * n[0] + rotation[2][1] * n[1] + rotation[2][2] * n[2])
+        length = math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2) or 1.0
+        out.append((v[0] / length, v[1] / length, v[2] / length))
+    return out
+
+
 def build_gltf(objects, source_name):
     bones = [o for o in objects if o["marker"] == BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MESH_MARKER]
@@ -188,9 +256,15 @@ def build_gltf(objects, source_name):
 
     for mesh_index, mesh in enumerate(meshes):
         vertex_num = mesh["vertex_num"]
+        source_positions = mesh["positions"]
+        source_normals = mesh["normals"]
+        if not mesh.get("bone_records") and needs_chunk_transform(mesh):
+            node_tm = mesh.get("node_tm")
+            source_positions = transform_points(source_positions, node_tm)
+            source_normals = transform_normals(source_normals, node_tm)
 
         # Positions.
-        converted = [convert_position(p) for p in mesh["positions"]]
+        converted = [convert_position(p) for p in source_positions]
         raw_positions = b"".join(struct.pack("<3f", *p) for p in converted)
         pos_view = add_view(raw_positions, 34962)
         pos_min = [min(p[i] for p in converted) for i in range(3)]
@@ -199,7 +273,7 @@ def build_gltf(objects, source_name):
                                {"min": pos_min, "max": pos_max})
 
         # Normals.
-        raw_normals = b"".join(struct.pack("<3f", *convert_normal(n)) for n in mesh["normals"])
+        raw_normals = b"".join(struct.pack("<3f", *convert_normal(n)) for n in source_normals)
         norm_view = add_view(raw_normals, 34962)
         norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
 
@@ -331,6 +405,11 @@ def build_gltf(objects, source_name):
             "inverseBindMatrices": add_inverse_bind(binary, buffer_views, accessors,
                                                     nodes, joint_node_indices),
         }]
+        # The bind matrices are appended after the buffers array was written, so the declared
+        # length has to be refreshed or the importer refuses the file ("buffer size mismatch").
+        gltf["bufferViews"] = buffer_views
+        gltf["accessors"] = accessors
+        gltf["buffers"][0]["byteLength"] = len(binary)
     return gltf, bytes(binary)
 
 

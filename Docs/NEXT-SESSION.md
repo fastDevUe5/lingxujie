@@ -2444,3 +2444,31 @@ ReadAlphaMapHeader
 
 - 树冠贴图偏暗/偏褐（`Pfefab_tree_leaves_9`），原作还有绿色树，可按模型分材质
 - 火/烟两种特效还没放（`.chr`）
+## 115. 物件收口：分块变换 + 世界坐标模型暂缓 + 导入预算（2026-11-27 17:10）
+
+### 一、改了什么
+
+- `export_mod_gltf.py`：每个 mesh chunk 应用自己的 NODE_TM（先缩放、再旋转、再平移）；
+  顶点已在世界坐标（离原点 >10 m）的块不应用，避免出现压在城门上的超大树。
+  同时修正 `buffers[0].byteLength`（追加 IBM 后没刷新，导入器会报 buffer size mismatch）。
+- `place_objects.py`：`map_17_greenbush/greentree/redbush/redtree` 四个是整片林地的世界坐标网格，
+  暂不按点位摆（会出巨大叶片平面），待解分块布局；每次重建最多导入 4 个资产（树 64 块很重）；
+  Interchange 关 `import_materials`，摆完删除导入器生成的无用材质。
+- 新增文本输入：`Assets/Moxiang/ue_import/objects/*.gltf`、`batch/m_character_stand.gltf`（`.bin` 仍不入库）。
+
+### 二、验证
+
+- 重建日志（2026-11-27 09:03:39 UTC）：`objects: 121 of 137 placed`、
+  `deferred 1 model(s) to the next rebuild: skull_flame01`、`Done. 251 actors in /Game/Maps/LingXuJie`
+- 截图：`Saved/Screenshots/cam_03_street.png`、`cam_07_road.png` —— 竹/树/灌木有贴图，
+  不再有横跨城门的大叶片平面。
+
+### 三、已知问题
+
+- 树冠贴图偏暗偏褐（原作还有绿色树），需要按模型分材质；
+- 4 个 `map_17_*` 林地没摆，原作的密林密度不够；
+- `fire` / `titan_smoke` 仍未放；`skull_flame01` 因导入预算顺延到下次重建。
+
+### 四、下一步
+
+解 `map_17_*` 的世界坐标分块（整片摆入）→ 火/烟 → P1.8 原图并排 → 重交 P1 验收。

@@ -1,0 +1,466 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "LingXuJie mod exporter"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    10
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "Bone01",
+   "translation": [
+    0.0,
+    2.2446278080678896e-09,
+    0.051351099014282225
+   ],
+   "rotation": [
+    0.499999914349963,
+    -0.500000017588231,
+    -0.500000017588231,
+    -0.5000000504735647
+   ],
+   "scale": [
+    0.6175889372825623,
+    0.6175889372825623,
+    0.6175889372825623
+   ],
+   "children": [
+    1,
+    4,
+    7
+   ]
+  },
+  {
+   "name": "Bone02",
+   "translation": [
+    5.583577880859375,
+    -9.10759117687121e-07,
+    -2.4405933800153436e-07
+   ],
+   "rotation": [
+    0.000758208825350932,
+    0.0239243277253448,
+    -0.031667769274877355,
+    0.9992117913893033
+   ],
+   "scale": [
+    1.0,
+    0.9999999403953552,
+    0.9999999403953552
+   ],
+   "children": [
+    2
+   ]
+  },
+  {
+   "name": "Bone03",
+   "translation": [
+    4.2935107421875,
+    9.5367431640625e-07,
+    -1.9073486328125e-07
+   ],
+   "rotation": [
+    1.1641531642871478e-10,
+    -1.8626450628594365e-09,
+    6.026029580254974e-05,
+    0.9999999981843484
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "children": [
+    3
+   ]
+  },
+  {
+   "name": "Bone04",
+   "translation": [
+    4.246593627929688,
+    -3.814697265625e-08,
+    -1.71661376953125e-07
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Bone05",
+   "translation": [
+    5.46627685546875,
+    0.83181884765625,
+    3.4106051316484808e-15
+   ],
+   "rotation": [
+    -5.6326681539671795e-08,
+    2.5469132599796253e-08,
+    0.35296918768009966,
+    0.9356349461988083
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "children": [
+    5
+   ]
+  },
+  {
+   "name": "Bone06",
+   "translation": [
+    4.1557379150390625,
+    -6.103515625e-07,
+    -1.3638968084705994e-07
+   ],
+   "rotation": [
+    -2.121185258802907e-08,
+    -1.2369412147461987e-09,
+    0.058214694460658134,
+    0.9983040866133184
+   ],
+   "scale": [
+    0.9999999403953552,
+    0.9999999403953552,
+    0.9999999403953552
+   ],
+   "children": [
+    6
+   ]
+  },
+  {
+   "name": "Bone07",
+   "translation": [
+    3.471904296875,
+    -3.0517578125e-07,
+    -1.3199009117670358e-07
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    1.0000001192092896,
+    1.0000001192092896,
+    1.0000001192092896
+   ]
+  },
+  {
+   "name": "Bone08",
+   "translation": [
+    5.560118408203125,
+    -0.6461868286132812,
+    2.842170943040401e-16
+   ],
+   "rotation": [
+    -8.308560739543282e-08,
+    4.159791159461953e-08,
+    -0.4476880050040583,
+    0.894189828937613
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "children": [
+    8
+   ]
+  },
+  {
+   "name": "Bone09",
+   "translation": [
+    4.424635620117187,
+    0.0,
+    -1.1587981134653091e-07
+   ],
+   "rotation": [
+    8.834330772795082e-17,
+    1.774158518927933e-15,
+    0.04973285504191623,
+    0.9987625559307777
+   ],
+   "scale": [
+    1.0000001192092896,
+    1.0000001192092896,
+    0.9999998807907104
+   ],
+   "children": [
+    9
+   ]
+  },
+  {
+   "name": "Bone10",
+   "translation": [
+    4.200982666015625,
+    0.0,
+    -5.609108484350145e-08
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    -0.0,
+    1.0
+   ],
+   "scale": [
+    0.9999998807907104,
+    0.9999998807907104,
+    0.9999998807907104
+   ]
+  },
+  {
+   "name": "Bark",
+   "mesh": 0,
+   "skin": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "baboo_02",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "JOINTS_0": 4,
+      "WEIGHTS_0": 5
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 6,
+      "NORMAL": 7,
+      "TEXCOORD_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "Bark",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  {
+   "name": "Branch",
+   "doubleSided": true,
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 1500,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1500,
+   "byteLength": 1500,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3000,
+   "byteLength": 1000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4000,
+   "byteLength": 1050,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5052,
+   "byteLength": 1000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6052,
+   "byteLength": 2000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8052,
+   "byteLength": 8964,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17016,
+   "byteLength": 8964,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25980,
+   "byteLength": 5976,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 31956,
+   "byteLength": 3504,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35460,
+   "byteLength": 640
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 125,
+   "type": "VEC3",
+   "min": [
+    -0.7132224273681641,
+    -1.0588645935058594,
+    -8.822054443359375
+   ],
+   "max": [
+    0.9930538177490235,
+    1.316145477294922,
+    0.2972932052612305
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 125,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 125,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 525,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 125,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 125,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 747,
+   "type": "VEC3",
+   "min": [
+    -1.6413055419921876,
+    -2.1300814819335936,
+    -9.501630859375
+   ],
+   "max": [
+    1.912567138671875,
+    2.0243023681640624,
+    0.41503898620605467
+   ]
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 747,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 747,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 1752,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 10,
+   "type": "MAT4"
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 36100,
+   "uri": "baboo_02.bin"
+  }
+ ],
+ "skins": [
+  {
+   "joints": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "inverseBindMatrices": 10
+  }
+ ]
+}

@@ -38,6 +38,17 @@ MATERIAL_DIR = "/Game/Moxiang/Props/Materials"
 TEXTURE_ASSET_DIR = "/Game/Moxiang/Props/Textures"
 IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
 
+# Interchange import is heavy (a 64-chunk tree compiles 64 primitives), so a level rebuild only
+# converts a few new models and leaves the rest for the next rebuild.
+MAX_IMPORTS_PER_RUN = 4
+
+# These four are world-space forest patches rather than single props: their chunks carry vertices
+# hundreds of metres apart and come out as giant leaf planes. They are held back until the chunk
+# layout for them is understood; the bamboo, grass, bush and tree props are placed as normal.
+EXCLUDED = ("map_17_greenbush", "map_17_greentree", "map_17_redbush", "map_17_redtree")
+imports_left = MAX_IMPORTS_PER_RUN
+deferred = set()
+
 # A .mod holds several meshes and each mesh carries its own material. The research table only
 # names the first material, so assigning it to every slot puts bark on leaves and leaves on bark
 # (bamboo bark is teal, so the branches turned blue). Keep flat colours until the per-mesh mapping
@@ -117,6 +128,12 @@ def _ensure_texture_asset(name):
     source = _find_texture_source(name)
     if source is None:
         return None
+    global imports_left
+    if imports_left <= 0:
+        deferred.add(stem)
+        return None
+    imports_left -= 1
+
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", source)
     task.set_editor_property("destination_path", TEXTURE_ASSET_DIR)
@@ -124,6 +141,17 @@ def _ensure_texture_asset(name):
     task.set_editor_property("automated", True)
     task.set_editor_property("save", True)
     task.set_editor_property("replace_existing", True)
+    # Official Interchange knob: do not build a material per primitive (a tree has dozens) and do
+    # not raise modal error dialogs, which used to stack up in front of the editor.
+    try:
+        override = unreal.InterchangePipelineStackOverride()
+        pipeline = unreal.InterchangeGenericAssetsPipeline()
+        pipeline.get_editor_property("material_pipeline").set_editor_property(
+            "import_materials", False)
+        override.add_pipeline(pipeline)
+        task.set_editor_property("options", override)
+    except Exception as error:  # noqa: BLE001 - options are an optimisation, not a requirement
+        log("import options unavailable: %s" % error)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.EditorAssetLibrary.load_asset(path)
@@ -238,6 +266,12 @@ def _ensure_mesh(stem):
         if mesh is not None:
             return mesh
 
+    global imports_left
+    if imports_left <= 0:
+        deferred.add(stem)
+        return None
+    imports_left -= 1
+
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", source)
     task.set_editor_property("destination_path", ASSET_DIR)
@@ -245,6 +279,17 @@ def _ensure_mesh(stem):
     task.set_editor_property("automated", True)
     task.set_editor_property("save", True)
     task.set_editor_property("replace_existing", True)
+    # Official Interchange knob: do not build a material per primitive (a tree has dozens) and do
+    # not raise modal error dialogs, which used to stack up in front of the editor.
+    try:
+        override = unreal.InterchangePipelineStackOverride()
+        pipeline = unreal.InterchangeGenericAssetsPipeline()
+        pipeline.get_editor_property("material_pipeline").set_editor_property(
+            "import_materials", False)
+        override.add_pipeline(pipeline)
+        task.set_editor_property("options", override)
+    except Exception as error:  # noqa: BLE001 - options are an optimisation, not a requirement
+        log("import options unavailable: %s" % error)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
 
     mesh = _find_mesh(stem)
@@ -268,6 +313,8 @@ def place_all():
                 continue
             rows.append(row)
 
+    global imports_left
+    imports_left = MAX_IMPORTS_PER_RUN
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     meshes = {}
     materials = {}
@@ -275,12 +322,15 @@ def place_all():
     missing = set()
     for index, row in enumerate(rows):
         stem = os.path.splitext(row["model"])[0].lower()
+        if stem in EXCLUDED:
+            continue
         if stem not in meshes:
             meshes[stem] = _ensure_mesh(stem)
             materials[stem] = _ensure_material(stem)
         mesh = meshes[stem]
         if mesh is None:
-            missing.add(stem)
+            if stem not in deferred:
+                missing.add(stem)
             continue
         try:
             location = unreal.Vector(float(row["x"]), -float(row["z"]), float(row["y"]))
@@ -316,4 +366,19 @@ def place_all():
         % (placed, len(rows), len(missing)))
     if missing:
         log("missing models: %s" % ", ".join(sorted(missing)))
+    if deferred:
+        log("deferred %d model(s) to the next rebuild: %s"
+            % (len(deferred), ", ".join(sorted(deferred))))
+
+    # The glTF importer creates one material per primitive (map_17_greentree has 64 chunks, so 64
+    # materials). Every slot is reassigned above, which leaves those unreferenced; deleting them
+    # keeps the content browser from filling with hundreds of assets nobody uses.
+    removed = 0
+    for stem in meshes:
+        folder = "%s/%s/Materials" % (ASSET_DIR, stem)
+        for asset_path in unreal.EditorAssetLibrary.list_assets(
+                folder, recursive=True, include_folder=False):
+            if unreal.EditorAssetLibrary.delete_asset(asset_path):
+                removed += 1
+    log("objects: removed %d importer-generated materials" % removed)
     return placed
