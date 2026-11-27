@@ -60,6 +60,11 @@ AutomationLibrary.get_default_screenshot_options_for_rendering
 - **官方做法**：`take_high_res_screenshot` 指定分辨率，`take_automation_screenshot_at_camera` 指定机位 —— 这是自动化测试框架用来做截图对比的 API
 - **用在哪**：A1 收尾的"6 机位对照截图"；以及每次重建后的固定证据图
 
+**⚠️ 试过没成（2026-11-27）**：
+- 控制台 `HighResShot 1920x1080`：日志里只有 `Cmd: HighResShot 1920x1080`，**没有落盘文件**
+- `AutomationLibrary.take_high_res_screenshot(1280,720,"Saved/Screenshots/api_shot.png",...)`：返回了 `AutomationEditorTask`，但同样**没有文件**（可能需要 PIE / latent 完成回调）
+- 结论：**暂继续用 MCP `CaptureViewport`**；这条标"未验证"，不是"已解决"
+
 ---
 
 ## 3. 诊断：Unreal Insights 就在本机

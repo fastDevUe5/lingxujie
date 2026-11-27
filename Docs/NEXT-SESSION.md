@@ -1760,3 +1760,30 @@ Done. 116 actors
 1. 官方截图 API（`AutomationLibrary.take_high_res_screenshot`）替代临时视口截图
 2. Insights 拆 Game 6.53 ms
 3. 417 个脚本收敛成少量参数化工具
+## 92. 截图 API 试了没成；`level_stats` 工具上线（2026-11-27 15:45）
+
+### 一、截图 API（两条路都不落盘）
+
+| 试法 | 结果 |
+| --- | --- |
+| 控制台 `HighResShot 1920x1080` | 日志有 `Cmd: HighResShot 1920x1080`，`Saved/` 下没有新文件 |
+| `AutomationLibrary.take_high_res_screenshot(...)` | 返回 `AutomationEditorTask`，同样没有文件 |
+
+结论：**暂继续用 MCP `CaptureViewport`**；这条在 `Docs/UE5-TOOLCHAIN.md` 里标"未验证"，不当成已解决。
+（怀疑需要 PIE 或 latent 完成回调；下次试的时候从 PIE 里调，别在编辑器世界调。）
+
+### 二、新工具 `level_stats`（已实测）
+
+MCP 一次调用返回：
+
+```
+actors=116 static_meshes=98 triangles_lod0=589965 materials=98 nanite=1 simple_collision=0
+```
+
+和之前审计里手写脚本算出来的数字**完全一致**（116 / 98 / 589,965 / 98 / 1 / 0）。
+
+意义：以后"这关多大、开了多少 Nanite、有没有简单碰撞"不用再写一次性脚本——`Tools/` 里 400 多个脚本有一部分就是这么长出来的。
+
+### 三、下一步
+
+回角色：5 部件（hair/face/body/hand/shoes）→ 材质 → 动画父相对。

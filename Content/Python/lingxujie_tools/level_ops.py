@@ -70,6 +70,50 @@ class LingXuJieTools(unreal.ToolsetDefinition):
 
     @toolset_registry.tool_call
     @staticmethod
+    def level_stats() -> str:
+        """Report what the level contains: actors, triangles, materials, Nanite and collision.
+
+        Every audit so far needed a throwaway script to answer "how big is this really". These
+        are the numbers that decide whether collision or Nanite work is worth doing, so they
+        should be one call and identical every time.
+
+        Returns:
+            A one-line summary plus the per-class breakdown.
+        """
+        actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
+        static = [a for a in actors if isinstance(a, unreal.StaticMeshActor)]
+        subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        triangles = 0
+        nanite = 0
+        simple = 0
+        materials = set()
+        for actor in static:
+            component = actor.static_mesh_component
+            mesh = component.static_mesh
+            if mesh is None:
+                continue
+            triangles += mesh.get_num_triangles(0)
+            try:
+                if subsystem.get_nanite_settings(mesh).get_editor_property("enabled"):
+                    nanite += 1
+            except Exception:  # noqa: BLE001 - a mesh without Nanite settings is not an error
+                pass
+            try:
+                if subsystem.get_simple_collision_count(mesh) > 0:
+                    simple += 1
+            except Exception:  # noqa: BLE001
+                pass
+            for index in range(mesh.get_num_sections(0)):
+                material = component.get_material(index)
+                if material is not None:
+                    materials.add(material.get_path_name())
+        return (
+            "actors=%d static_meshes=%d triangles_lod0=%d materials=%d nanite=%d "
+            "simple_collision=%d"
+            % (len(actors), len(static), triangles, len(materials), nanite, simple))
+
+    @toolset_registry.tool_call
+    @staticmethod
     def reload_tools() -> str:
         """Reload this module and re-register it, without restarting the editor.
 
