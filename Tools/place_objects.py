@@ -217,20 +217,55 @@ def _model_texture(stem):
     texture, _ = _mod_material(stem)
     return texture
 
+
+def _mesh_parts(stem):
+    """Mesh chunk names in export order; the glTF importer keeps one material slot per chunk."""
+    path = os.path.join(MOD_DIR, stem + ".mod")
+    if not os.path.exists(path):
+        return []
+    try:
+        import export_mod_gltf
+        objects = export_mod_gltf.parse(path)
+        return [o.get("name", "") for o in objects
+                if o["marker"] == export_mod_gltf.MESH_MARKER]
+    except Exception as error:  # noqa: BLE001 - parts are an improvement, not a requirement
+        log("parts unavailable for %s: %s" % (stem, error))
+        return []
+
+
+def _foliage_texture(stem):
+    """Which leaf texture a model's non-bark chunks should wear.
+
+    The .mod stores a single material block, so the table only knows the bark (or grass) texture.
+    The mesh chunk names carry the rest: Leaf/Leaves/Bottom_Leaf chunks get the client leaf set,
+    bamboo Branch/Object chunks get the bamboo branch texture; red trees use the autumn leaves.
+    """
+    if "baboo" in stem or "bamboo" in stem:
+        return "Bamboo_Branch_03.tif"
+    if "red" in stem or stem.endswith("_04"):
+        return "Pfefab_tree_leaves_4.tif"
+    return "Pfefab_tree_leaves_9.tif"
+
+
 def _ensure_material(stem):
-    """One material per model, textured from the model's own material block.
+    return _ensure_texture_material(
+        _model_texture(stem) if USE_TEXTURES else "", _category(stem))
+
+
+def _ensure_texture_material(texture_name, category="default"):
+    """One material per texture, shared by every chunk that names it.
 
     Foliage textures carry an alpha channel (the .tif files are RGBA) and the leaf cards need it:
     an opaque material renders every card as a solid slab, which is why the tree crowns used to
     read as dark blocks. Those materials get blend mode Masked and the texture alpha drives the
     opacity mask. Materials that already exist with the wrong blend mode are rebuilt.
     """
-    texture_name = _model_texture(stem) if USE_TEXTURES else ""
     texture = _ensure_texture_asset(texture_name) if texture_name else None
-    category = _category(stem)
-    masked = texture is not None and category in ("baboo", "grass", "bush", "tree")
-    name = "M_Obj_" + (os.path.splitext(os.path.basename(texture_name))[0].lower()
-                       if texture is not None else "flat_" + category)
+    texture_stem = (os.path.splitext(os.path.basename(texture_name.replace("\\", "/")))[0].lower()
+                    if texture_name else "")
+    leaf_like = any(word in texture_stem for word in ("leaf", "leaves", "branch", "grass", "bush"))
+    masked = texture is not None and leaf_like and "bark" not in texture_stem
+    name = "M_Obj_" + (texture_stem if texture is not None else "flat_" + category)
     path = MATERIAL_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         existing = unreal.EditorAssetLibrary.load_asset(path)
@@ -365,7 +400,8 @@ def place_all():
     imports_left = MAX_IMPORTS_PER_RUN
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     meshes = {}
-    materials = {}
+    # Per model: mesh chunk names in primitive order, the bark/grass texture, the leaf texture.
+    detail = {}
     placed = 0
     missing = set()
     for index, row in enumerate(rows):
@@ -374,7 +410,9 @@ def place_all():
             continue
         if stem not in meshes:
             meshes[stem] = _ensure_mesh(stem)
-            materials[stem] = _ensure_material(stem)
+            detail[stem] = (_mesh_parts(stem),
+                            _model_texture(stem) if USE_TEXTURES else "",
+                            _foliage_texture(stem) if USE_TEXTURES else "")
         mesh = meshes[stem]
         if mesh is None:
             if stem not in deferred:
@@ -404,10 +442,19 @@ def place_all():
                 component.set_static_mesh(mesh)
         actor.set_actor_label("MX_OBJ_%s_%03d" % (stem, index))
         actor.set_actor_scale3d(scale)
-        material = materials.get(stem)
-        if material is not None and component is not None:
+        if component is not None:
+            parts, default_texture, foliage = detail.get(stem, ([], "", ""))
             for slot in range(component.get_num_materials()):
-                component.set_material(slot, material)
+                part = parts[slot].lower() if slot < len(parts) else ""
+                if "bark" in part or "root" in part or "grass" in part:
+                    texture_name = default_texture
+                elif part:
+                    texture_name = foliage
+                else:
+                    texture_name = default_texture
+                material = _ensure_texture_material(texture_name, _category(stem))
+                if material is not None:
+                    component.set_material(slot, material)
         placed += 1
 
     log("objects: %d of %d placed (%d model types missing)"

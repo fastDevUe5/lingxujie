@@ -2663,3 +2663,35 @@ ReadAlphaMapHeader
 
 - 3.16% 格子仍用兜底瓦片（22 个索引缺贴图：`tile_17_mou_a_01..09` + 占位 "1" 组）；
 - 客户端的高字节 alpha 混合还没实现（现在是固定 0.5/0.25/0.25）。
+
+## 122. 植被按网格名分材质（2026-11-27 19:55）
+
+### 一、做法
+
+- 导入的网格**每个网格块一个材质槽**（实测 `basic_tree_01` 4 槽、`baboo_04` 10 槽）。
+- `place_objects.py`：
+  - `_mesh_parts()` 直接用 `export_mod_gltf.parse()` 读 `.mod`，按顺序拿网格块名字
+    （`Bark`/`Root`/`Branch`/`Leaf`/`Bottom_Leaf`/`Grass`/`Object0x`）；
+  - 槽位按名字分材质：`Bark/Root/Grass` → 模型自己的贴图；
+    其余（`Leaf/Leaves/Bottom_Leaf/Branch/Object*`）→ 植被贴图；
+  - `_foliage_texture()`：竹子 → `Bamboo_Branch_03.tif`；红树/`*_04` → `Pfefab_tree_leaves_4.tif`；
+    其余 → `Pfefab_tree_leaves_9.tif`；
+  - 材质按**贴图**缓存（`M_Obj_<贴图名>`），叶类贴图自动 Masked + 双面。
+- 注意：带骨骼的物件（竹子/草/灌木）是 **SkeletalMeshActor**，材质在
+  `SkeletalMeshComponent` 上，别只查 `StaticMeshComponent`。
+
+### 二、验证
+
+- 槽位实测：
+  - `baboo_04`: `branch, bark, branch, branch, branch, bark, branch, branch, branch, bark`
+  - `basic_tree_01`: `leaves_9, bark, bark, leaves_9`
+  - `basic_tree_04`: `leaves_4, bark, bark, leaves_4`
+- 截图 `Saved/Screenshots/cam_07_road.png` / `cam_03_street.png`：竹叶/树叶是叶片纹理，
+  不再是树皮色大块。
+- 重建 `rebuilt: 249 actors`。
+
+### 三、遗留
+
+- 竹子贴图偏青蓝（`Bamboo_Branch_03` 本身颜色），原作竹子更绿——需要按模型再挑；
+- 城门旁有很粗的绿色竹竿（bark 网格尺度过大），待查；
+- `tile_17_mou_*` 贴图已确认在 `client_paks/Map.pak` 里（字符串搜索命中），待解包补地面。
