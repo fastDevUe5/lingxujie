@@ -2956,3 +2956,40 @@ ReadAlphaMapHeader
 想回到最锐的细节：`MIP_BIAS = 0.0`；想完全关掉旋转：`FORCE_TILE_DIR = 0.0`。
 
 截图：`cam_07_dir0.png`（关旋转）、`cam_07_mip1.png`（当前）、`cam_06_dir0.png`、`cam_06_mip1.png`。
+
+## 130. 编辑器 MCP 接进 DSH：原生 `mcp__ue__*` 工具（2026-11-27 21:50）
+
+### 一、做了什么
+
+- 新建配置型 bundle `Saved/scratch/ue-mcp-bundle`（不入库），用 `plugin_manager install_bundle` 装进
+  DSH `desktop` profile，插入 `@deepseek-ai/dsh-mcp-client`：
+  `serverName: ue`、`streamable-http`、`http://127.0.0.1:8000/mcp`。
+- 工具名：`mcp__ue__list_toolsets` / `mcp__ue__describe_toolset` / `mcp__ue__call_tool`。
+- 参数取向：`failOnStartupError: false`（编辑器没开也能正常启动 DSH）、
+  `toolCallTimeoutMs: 300000`（重建跑得久）、重连 1 s→30 s 退避、最多 60 次。
+- 这是 **profile 级**改动：所有会话都能看到这三个工具；卸载用 Plugins 页或
+  `plugin_manager action=remove_bundle target=@local/ue-editor-mcp`。
+- `Tools\mcp.ps1` 保留作兜底（不用 DSH 的场景照旧）。
+
+### 二、验证
+
+- 安装返回 `application: "applied"`，工具立即出现在工具表里（无需重启）。
+- `mcp__ue__describe_toolset` 传 `lingxujie_tools.level_ops.LingXuJieTools` → 返回 8 个工具定义。
+- `mcp__ue__call_tool`（toolset 同上，`tool_name: get_view`）→
+  `8950, -6200, 3900 yaw 0 pitch -2`，即默认观察位。
+
+可复制验证（期望输出含 `lingxujie_tools.level_ops.LingXuJieTools`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
+```
+
+### 三、注意
+
+- `call_tool` 的 `tool_name` 传**短名**（`get_view`），不要带 toolset 前缀；
+  带前缀会报 `Unknown tool ...`（已实测）。
+- 编辑器关着时工具仍列出、调用失败；超过 60 次重连后工具消失，重载插件行或重启 DSH 恢复。
+
+### 四、下一步
+
+回到第 129 节留下的选择（天光调色 / 植被颜色），或继续地面收尾。
