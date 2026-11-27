@@ -34,7 +34,7 @@ ASSET_DIR = "/Game/Moxiang"
 # Teardown mode (2026-11-27): build only the recovered terrain and keep the sky, clearing the
 # city, props, map lights and the old aura lights. Set to False to rebuild the full city; the
 # ground material and data path are unchanged either way.
-GROUND_ONLY = True
+GROUND_ONLY = False
 
 # Debug: force every cell's tile direction (None = use the client's 2-bit direction). Set to 0
 # to test how much of the visible cell grid comes from the per-cell rotation.
