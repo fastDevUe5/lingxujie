@@ -1968,3 +1968,15 @@
 - **正确做法**：输入用圈数（`dir * 0.25`），或把节点 `period` 设为 `6.2831853` 再喂弧度
 - **查证**：`Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp`（Sine 的 Compile）
 - **出处**：2026-11-27 地面每格瓦片旋转，第一次重建出现箭头状串图
+## 127. TextureSample 显式 mip 导数：引脚名是 `DDX(UVs)` / `DDY(UVs)`
+
+- **症状**：`MipValueMode = TMVM_Derivative` 时按属性名连 `CoordinatesDX`/`CoordinatesDY`，
+  `connect_material_expressions` 返回 **False**（不抛异常），随后材质编译失败：
+  `Failed to compile Material ... Default Material will be used in game`
+- **原因**：`UMaterialExpressionTextureSample::GetInputName()` 返回的引脚名是显示名：
+  `Coordinates` 显示为 `UVs`、`CoordinatesDX` 显示为 **`DDX(UVs)`**、`CoordinatesDY` 显示为 **`DDY(UVs)`**；
+  `MipValueMode = MipLevel` 时引脚名是 `MipLevel`，`MipBias` 时是 `MipBias`
+- **正确做法**：`link(ddx, "", sample, "DDX(UVs)", ...)`、`link(ddy, "", sample, "DDY(UVs)", ...)`
+- **查证**：`Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp` 的
+  `UMaterialExpressionTextureSample::GetInputName`
+- **出处**：2026-11-27 地面图集 mip 平滑，第一次重建材质退回默认

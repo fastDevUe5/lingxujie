@@ -375,7 +375,8 @@ TILE_SOURCE = os.path.join(ROOT, "Assets", "Moxiang")
 BUILDING_DIR = os.path.join(TILE_SOURCE, "textures")
 
 
-def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, no_mips=False):
+def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, no_mips=False,
+                       mips=False):
     """Apply import settings the ground index/atlas/shade textures depend on."""
     if asset is None:
         return None
@@ -394,6 +395,11 @@ def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, n
                 changed = True
         if no_mips:
             wanted = unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS
+            if asset.get_editor_property("mip_gen_settings") != wanted:
+                asset.set_editor_property("mip_gen_settings", wanted)
+                changed = True
+        elif mips:
+            wanted = unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE
             if asset.get_editor_property("mip_gen_settings") != wanted:
                 asset.set_editor_property("mip_gen_settings", wanted)
                 changed = True
@@ -853,7 +859,14 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         link(eight, "", atlas_uv, "B", label + "_uv_b")
         sample = node(unreal.MaterialExpressionTextureSample, x + 520, y)
         sample.set_editor_property("texture", atlas_texture)
+        # Explicit derivatives from the smooth UV pick the mip; the per-cell atlas UV's own
+        # derivatives jump at every cell edge and would draw a blurry seam along it.
+        sample.set_editor_property("mip_value_mode",
+                                   unreal.TextureMipValueMode.TMVM_DERIVATIVE)
         link(atlas_uv, "", sample, "UVs", label + "_atlas_uv")
+        # GetInputName() calls the derivative pins "DDX(UVs)" / "DDY(UVs)".
+        link(ddx, "", sample, "DDX(UVs)", label + "_ddx")
+        link(ddy, "", sample, "DDY(UVs)", label + "_ddy")
         return sample
 
     # cell = frac(uv * 256), inset to the atlas texel centres (0.5/64 .. 63.5/64).
@@ -895,6 +908,16 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         floored = node(unreal.MaterialExpressionFloor, x + 270, y - 60)
         link(scaled, "", floored, "", label + "_floor")
         return floored
+
+    # The atlas sample uses (frac(uv*256) + slot) / 8 per cell, so its smooth scale is uv * 32.
+    # Feeding the derivative of that to the sampler picks a mip that blurs with distance like the
+    # client's mip chains do, without the seams the frac'ed UV would produce.
+    smooth_uv = combine(unreal.MaterialExpressionMultiply, uv,
+                        constant(32.0, -1550, 420), -1400, 420, "smooth_uv")
+    ddx = node(unreal.MaterialExpressionDDX, -1240, 380)
+    link(smooth_uv, "", ddx, "Value", "ddx_in")
+    ddy = node(unreal.MaterialExpressionDDY, -1240, 500)
+    link(smooth_uv, "", ddy, "Value", "ddy_in")
 
     base_slot = index_slot(uv, -1400, -180, "slot")
     direction = index_direction(uv, -1400, -420, "dir")
@@ -995,10 +1018,11 @@ def build():
     tiles = os.path.join(ROOT, "Assets", "Moxiang", "tiles17")
     index_tex = import_texture("ground_17_index", os.path.join(tiles, "ground_17_index.png"),
                                linear=True, nearest=True, uncompressed=True, no_mips=True)
-    # No mips: the atlas UV jumps at every cell edge, so the hardware picks a blurry mip along
-    # those edges and draws a seam line across the ground. Static camera targets do not need mips.
+    # Mips are generated, but the material selects the level from the derivative of a smooth
+    # UV (uv * 32) instead of the per-cell atlas UV: the per-cell UV jumps at every 200 cm edge
+    # and the hardware would pick a blurry mip there, drawing seam lines.
     atlas_tex = import_texture("ground_17_atlas", os.path.join(tiles, "ground_17_atlas.png"),
-                               no_mips=True)
+                               mips=True)
     shade_tex = import_texture("ground_17_shade", os.path.join(tiles, "ground_17_shade.png"),
                                no_mips=True)
     ground = None

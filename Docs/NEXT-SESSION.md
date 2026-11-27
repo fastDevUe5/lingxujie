@@ -2694,7 +2694,8 @@ ReadAlphaMapHeader
 
 - 竹子贴图偏青蓝（`Bamboo_Branch_03` 本身颜色），原作竹子更绿——需要按模型再挑；
 - 城门旁有很粗的绿色竹竿（bark 网格尺度过大），待查；
-- `tile_17_mou_*` 贴图已确认在 `client_paks/Map.pak` 里（字符串搜索命中），待解包补地面。
+- `tile_17_mou_*` 贴图 **不在任何 pak 的文件表里**（2026-11-27 复核，见第 126 节）——
+  只在 `.hfl` 的 TEXTURE_TABLE 名字表里被引用；旧结论"已确认在 Map.pak"是字符串误判。
 
 ## 123. 路面"不对"的定位：不是网格，是瓦片格 + 混合（2026-11-27 20:20）
 
@@ -2816,3 +2817,33 @@ ReadAlphaMapHeader
 ### 四、下一步
 
 选项 B：补 22 个缺失瓦片；选项 C：转植被/火烟。
+
+## 126. 缺失瓦片复核（B 作废）+ 图集 mip 平滑（2026-11-27 21:10）
+
+### 一、B（补 22 个缺失瓦片）作废
+
+- 用 pak 文件表行走（`PACK_HEADER=92, ENTRY=32`，Map.pak 声明 4381 条）核对：
+  **没有任何 `tile_17_mou_*` 文件记录**；`client_paks` 和 `installer_cn2025_full` 两版国服都没有。
+- `tile_17_mou_a_01..09` 只出现在 `.hfl` 的 TEXTURE_TABLE（130 字节/项的名字表，偏移 30809444 起），
+  即"地图声明了但成品没带文件"。也没有名为 `1.dds/tga/tif` 的贴图（1–14 号索引同样无解）。
+- 结论：1–14 + 54–62 共 22 个索引在客户端里同样缺文件，只能走客户端自己的兜底；
+  我们保留"最常见瓦片"兜底（index 0），不再追。
+
+### 二、图集 mip 平滑（本轮实际改动）
+
+- 现象：关闭 mip 后远处地面像 2 m 马赛克；客户端截图（`lanzhou_04/06`）的地面是平滑的。
+- 做法：
+  - `ground_17_atlas` 导入改为**生成 mip**（`TMGS_SIMPLE_AVERAGE`）；
+  - 材质不再用"每格 frac UV"的硬件导数选 mip（会在每格边缘跳变、出接缝），
+    改为对**平滑 UV** `uv * 32` 取 `DDX`/`DDY`，TextureSample 设
+    `MipValueMode = TMVM_DERIVATIVE`，把导数连到 `DDX(UVs)` / `DDY(UVs)`。
+- 失败一次：按属性名连 `CoordinatesDX/CoordinatesDY` 返回 False，材质编译失败
+  （`Failed to compile Material ... Default Material will be used in game`）——
+  真实引脚名是 `GetInputName()` 返回的 **`DDX(UVs)` / `DDY(UVs)`**（gotcha #127）。
+- 验证：重建 `rebuilt: 249 actors`；`atlas links` 里 `base_ddx=True, base_ddy=True`，
+  无新的 `Failed to compile`；截图 `gate_topdown_mip1.png`、`cam_07_road.png`（远处瓦片平滑、近处仍有细节）。
+
+### 三、下一步
+
+地面数据链已到位（瓦片表 + 方向 + 顶点色 + mip）；再往上就是**光照/后处理**和**植被颜色**，
+属于 P1 氛围与植被收尾。建议下一步做灯光 17 盏 + 雾/色调整（`Docs/PLAN.md` P1）。
