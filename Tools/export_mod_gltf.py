@@ -615,7 +615,7 @@ def add_inverse_bind(binary, buffer_views, accessors, joint_node_indices, parent
     return len(accessors) - 1
 
 
-def write_sidecar(output, meshes, model_materials):
+def write_sidecar(output, meshes, model_materials, bounds=None):
     # Sidecar: one entry per primitive, in slot order, so the importer can bind the right texture
     # to each material slot without guessing from chunk names.
     slots = []
@@ -635,7 +635,7 @@ def write_sidecar(output, meshes, model_materials):
             })
     sidecar = os.path.splitext(output)[0] + ".materials.json"
     with open(sidecar, "w", encoding="utf-8") as handle:
-        json.dump({"slots": slots}, handle, indent=1)
+        json.dump({"slots": slots, "bounds": bounds or {}}, handle, indent=1)
 
 
 
@@ -676,7 +676,15 @@ def main():
     with open(output, "w", encoding="utf-8") as handle:
         json.dump(gltf, handle, indent=1)
 
-    write_sidecar(output, meshes, model_materials)
+    low = [1e9, 1e9, 1e9]
+    high = [-1e9, -1e9, -1e9]
+    for accessor in gltf["accessors"]:
+        if accessor.get("type") == "VEC3" and "min" in accessor:
+            for axis in range(3):
+                low[axis] = min(low[axis], accessor["min"][axis])
+                high[axis] = max(high[axis], accessor["max"][axis])
+    bounds = {"min": low, "max": high} if low[0] < 1e8 else {}
+    write_sidecar(output, meshes, model_materials, bounds)
 
     print("  wrote %s (%d bytes) and %s (%d bytes)"
           % (output, os.path.getsize(output), bin_path, len(blob)))

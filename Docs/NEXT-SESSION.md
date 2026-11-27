@@ -4214,3 +4214,30 @@ verify_coords props: 121 matched, problems 0
 1. `place_objects` 的位置/旋转改为调用 `moxiang_coords`；
 2. `build_moxiang_map` 的地面 UV/dir 改为调用 `ground_uv`；
 3. 每改一处，跑 `verify_coords` + `verify_props`，保持 0 problems。
+
+## 164. 贴地：改用导出模型的 bounds + 官方做法（2026-11-28 03:00）
+
+### 一、本轮改动
+
+- `write_sidecar` 现在同时写 `"bounds": {"min","max"}`（导出 glTF 的 POSITION 包围盒，单位米）；
+- `place_objects._model_min_z(stem)` 从 sidecar 读最低点，摆放时 `location.z -= min_z * scale`。
+
+### 二、实测：数字没变
+
+重建后 `verify_props ground` 仍是 23 个问题、偏差仍是 -220 左右 —— 说明新偏移**没有被用上**
+（要么 `_model_min_z` 取到 0，要么重建没有重摆 actor）。这是下一步要查的第一个点。
+
+sidecar 里的实测值：`basic_bush_01` `min.y = -0.784 m`（即模型最低点在原点下方 78 cm），
+而偏差是 220 cm，两者不等，说明还有另一层偏移（可能来自导入时的骨骼参考姿势），需要一起算。
+
+### 三、官方推荐（查到的）
+
+UE 里这类“让模型底面贴地”的正规做法是**改枢轴**，而不是每次摆放加偏移：
+
+1. **Static Mesh / Skeletal Mesh 的 Pivot Offset**（资产级，导入后在资产编辑器里改枢轴，
+   或用 `Mesh.set_editor_property("pivot_offset", ...)`），枢轴落到脚底后，摆放直接用表里的高度即可；
+2. 编辑器工具 **Snap to Ground / Align to Floor**（Place Actors 面板）；
+3. 蒙皮模型还可以在导入选项里调整 **Skeletal Mesh 的导入枢轴/根骨**。
+
+结论：应当**按模型把枢轴修到脚底**（一次性、写在导入流程里），这样 `place_objects` 不再需要任何 Z 偏移，
+也不会再出现“不同工具各自加偏移”的问题——这与第 163 节的坐标契约是同一条思路。

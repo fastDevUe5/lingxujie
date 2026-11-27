@@ -542,6 +542,27 @@ def _mesh_material_slots(mesh):
     return names
 
 
+def _model_min_z(stem):
+    """Lowest point of the exported model, in centimetres, from the sidecar bounds.
+
+    The post-import bounds are not the geometry: on skinned meshes they follow the reference pose,
+    which is why planting by them left every bush about 2.2 m underground. The sidecar records the
+    exported POSITION min/max in metres, so this is the number the placement has to use.
+    """
+    path = os.path.join(IMPORT_DIR, stem + ".materials.json")
+    if not os.path.exists(path):
+        return 0.0
+    try:
+        with open(path, encoding="utf-8") as handle:
+            bounds = json.load(handle).get("bounds") or {}
+    except Exception:  # noqa: BLE001
+        return 0.0
+    low = bounds.get("min") or []
+    if len(low) < 3:
+        return 0.0
+    return float(low[1]) * 100.0
+
+
 def _mesh_ground_offset(mesh):
     """How far a model's lowest point sits below its own origin, in centimetres.
 
@@ -672,9 +693,11 @@ def place_all():
             # Plant the model's lowest point on the table height: several models (every bush,
             # some bamboo) keep their vertices around the middle of the plant, so using the table
             # height as the actor origin sank them about 3 m into the terrain.
-            offset = _mesh_ground_offset(mesh) * float(row["scale_z"])
+            offset = _model_min_z(stem) * float(row["scale_z"])
             location = moxiang_coords.to_ue_location(float(row["x"]), float(row["y"]),
                                                       float(row["z"]))
+            # min z is negative when the art hangs below its origin, so subtracting it lifts the
+            # model until its lowest point sits on the table height.
             location.z -= offset
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             rotation = _object_rotation(row)
