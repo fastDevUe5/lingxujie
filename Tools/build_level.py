@@ -385,10 +385,12 @@ def build_lighting():
     if sun is not None:
         sun_component = sun.get_component_by_class(unreal.DirectionalLightComponent)
         sun_component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(sun_component, "intensity", 7.5)
+        # 4.5 lux: at 7.5 the client's own ground tiles rendered about twice as bright as the
+        # original screenshots (measured 236,220,171 on dirt against 161,154,97).
+        safe_set(sun_component, "intensity", 4.5)
         # Near-white on purpose: SkyAtmosphere scales the whole sky by this colour, so an orange
         # sun puts out the blue sky and the real-time SkyLight goes dark with it (gotcha #54).
-        safe_set(sun_component, "light_color", unreal.Color(r=255, g=243, b=230, a=255))
+        safe_set(sun_component, "light_color", unreal.Color(r=255, g=246, b=228, a=255))
         safe_set(sun_component, "atmosphere_sun_light", True)
         # A softer source angle keeps the terminator on the stone from looking cut out.
         safe_set(sun_component, "light_source_angle", 1.4)
@@ -401,10 +403,11 @@ def build_lighting():
         sky_component = sky.get_component_by_class(unreal.SkyLightComponent)
         sky_component.set_mobility(unreal.ComponentMobility.MOVABLE)
         safe_set(sky_component, "real_time_capture", True)
-        # Cool, low-intensity fill: keeps the shadow side blue instead of grey, and stops the
-        # ambient from flattening the warm/cool split the sun and the rim light set up.
-        safe_set(sky_component, "intensity", 1.25)
-        safe_set(sky_component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
+        # Cyan, not blue: the client's ambient is a strong cyan (its sky is 108,242,249) and that
+        # is what desaturates the grass towards the olive the screenshots show. 2.5 fills the
+        # shadow side without flattening the sun's warm/cool split.
+        safe_set(sky_component, "intensity", 2.5)
+        safe_set(sky_component, "light_color", unreal.Color(r=150, g=205, b=245, a=255))
 
     # Sky: procedural atmosphere. The DIY HDRI dome needs the material "Is Sky" usage flag,
     # which Python cannot set (see gotcha #39), and Epic's HDRIBackdrop plugin is an
@@ -453,12 +456,17 @@ def build_lighting():
         set_grade(settings, "bloom_threshold", 1.05)
         set_grade(settings, "vignette_intensity", 0.10)
         set_grade(settings, "ambient_occlusion_intensity", 0.8)
+        # Exposure: the project keeps auto exposure off, and the volume's compensation was the
+        # last stop between the new lights and the client's brightness. At the default (1.0) the
+        # dirt read 217,203,165; at 0.0 it lands on 180,159,113 against the client's 161,154,97.
+        set_grade(settings, "auto_exposure_bias", 0.0)
         # Light grade: the warmth lives here instead of the sun light colour (gotcha #54), so the
-        # sky keeps its blue while the stone reads golden.
-        set_grade(settings, "white_temp", 5600.0)
-        set_grade(settings, "color_saturation", unreal.Vector4(1.05, 1.05, 1.05, 1.0))
-        set_grade(settings, "color_contrast", unreal.Vector4(1.04, 1.04, 1.04, 1.0))
-        set_grade(settings, "color_gain", unreal.Vector4(1.03, 1.00, 0.97, 1.0))
+        # sky keeps its blue while the stone reads golden. The client's frames are cool and
+        # muted, so the grade is neutral-cool with reduced saturation rather than golden hour.
+        set_grade(settings, "white_temp", 7000.0)
+        set_grade(settings, "color_saturation", unreal.Vector4(0.80, 0.80, 0.80, 1.0))
+        set_grade(settings, "color_contrast", unreal.Vector4(1.03, 1.03, 1.03, 1.0))
+        set_grade(settings, "color_gain", unreal.Vector4(0.98, 1.00, 1.07, 1.0))
         safe_set(volume, "settings", settings)
 
     fog = spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")

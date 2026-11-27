@@ -3022,22 +3022,13 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
 - 重建：MCP `rebuild_level` → `rebuilt: 9 actors; camera at 8950, -6200, 3900 yaw 0 pitch -2`；
   日志 `ground links: ...` **全部 True**，无 `Failed to compile`。
 - 俯视对照：`Saved/Screenshots/ground_new2_top.png` 与 `Assets/Moxiang/tiles17/ground_17.png`
-  （客户端瓦片表烘的参考图）**路网同形同向**。
+  路网形状一致；**但当时整个近景是草地，说明索引贴图读出来是 0**（第 132 节查到根因）。
 - 近景：`Saved/Screenshots/ground_new2.png` 草地有原生瓦片细节，不再有 2 m 棋盘格；
   与改前 `now_ground.png` 对比。
 
-### 四、仍不对：色彩偏亮偏绿
+### 四、五、已由第 132 节取代
 
-- 实测同机位草地：我们 **(150,205,72)**，原作 `lanzhou_02` 受光草地 **(146,157,106)**。
-  R 接近，G 高 30%，B 低 32% —— 少的是原作的**青色环境光**。
-- 现在场景光是现实日光：Sun 7.5 lux 暖白 (255,243,230)、SkyLight 1.25 偏蓝 (165,190,235)。
-  地面材质本身已无调色，所以这一条要在**光照**或**材质实测校色**之间选一条走。
-
-### 五、下一步（等人拍板）
-
-- A：只在 `make_client_ground_material` 末尾加一次实测校色（只影响地面）；
-- B：调场景光照（天光改青色 + 压太阳，天空/山/地面一起变，更接近原作）；
-- C：颜色先不动，继续别的。
+色彩与路面问题在第 132 节定位并修复：不是调色问题，是 **索引贴图导入设置让材质读到全 0**。
 
 可复制验证（期望 `ground links:` 行里**没有 `=False`**）：
 
@@ -3045,3 +3036,54 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
 '{"category":"","pattern":"ground links","maxEntries":5}' | Set-Content Saved\mcp_args.json -Encoding ASCII
 powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Toolset "EditorToolset.LogsToolset" -Tool "GetLogEntries" -ArgsFile Saved\mcp_args.json
 ```
+
+## 132. 路面消失的真因：索引贴图导入设置（2026-11-27 22:45）
+
+### 一、现象
+
+第 131 节重建后，相机脚下（8950,-6200，客户端瓦片表里是 **index 41 = Tile_54-92 土路**）显示的是草地，
+整张图只有草，没有路。而 `ground_17_macro.png` 在同一格是土色 (166,144,86)。
+
+### 二、定位过程（证据，不是猜）
+
+1. 用 UV 调试材质（emissive = (u,v,0)）在相机处取色 → u≈0.17、v≈0.12，正是 cell (44,31)，**UV 方向没问题**。
+2. 用 macro 调试材质（emissive = macro.RGB）→ 相机脚下是**土色** → 数据与 UV 都对。
+3. 用「索引 R 通道」调试材质（emissive = index.R）→ **整片全黑**。
+4. 查贴图属性：`ground_17_index` 的 `compression_settings = TC_VECTOR_DISPLACEMENTMAP`。
+   把它改成 `TC_HDR` 后同一材质立刻显示正确的槽号（相机处 R≈33/255）。
+
+**结论：`TC_VECTOR_DISPLACEMENTMAP` 导入的索引图在材质里采样恒为 0**，所以每格读到 slot 0（最常见草地瓦片），
+整张地图都画成同一张草瓦片 —— 之前的「近景全是沙/全是草」都是这一条。
+
+### 三、改动
+
+- `Tools/build_moxiang_map.py`：
+  - `_configure_texture` 的 `uncompressed` 参数改为 `hdr`，用 `TC_HDR`（16-bit float，值 0..255 精确保留）。
+  - `ground_17_index`、`ground_17_shade` 都用 `hdr=True` 导入。
+  - 注释里写明这次踩的坑，避免下次又用 vector displacement。
+- `Tools/build_level.py`（按人拍的 B 方案，调光照，不动地面材质）：
+  - Sun 7.5 → **4.5 lux**，颜色 (255,246,228)；
+  - SkyLight 1.25 → **2.5**，颜色 (150,205,245) 青色（原作天光是强青色）；
+  - PP：`auto_exposure_bias` **0.0**（原来是默认 1.0，等于多一档曝光）、white_temp 5600 → **7000**、
+    saturation 1.05 → **0.80**、gain (1.03,1.00,0.97) → **(0.98,1.00,1.07)**。
+
+### 四、验证
+
+- 重建：`rebuilt: 9 actors; camera at 8950, -6200, 3900 yaw 0 pitch -2`；
+  `ground links` **全部 True**，无 `Failed to compile`。
+- 近景 `Saved/Screenshots/ground_final_plaza.png`：相机脚下是**土路**（有泥地瓦片细节），两侧才是草地，
+  远处能看到路。
+- 俯视 `Saved/Screenshots/ground_final_top.png`：路网、林地、右上裸山与 `ground_17.png` 一致。
+- 取色：土路 **(179,158,113)**（原作 161,154,97）；阴影草地 **(101,112,67)**（原作阴影 98,127,53）。
+  ⚠️ 仍偏亮约 10%，属光照块，下一步再压。
+- 调试材质（M_DebugGround/UV/Macro/Index）已全部删除，地形材质回到 `M_Moxiang_Ground`。
+
+### 五、已知问题
+
+- 200 cm 格之间的草/土边界是硬切（客户端本身也没有 alpha 混合，见第 124 节），近看有阶梯感；
+- 格边偶见细缝（图集 mip 导数在格边跳变），`Saved/Screenshots/crop_dirt.png` 里能看到一条；
+- 土路仍偏亮 10%，若要更准，下一步只动 `auto_exposure_bias` 或 sun intensity 一档。
+
+### 六、下一步
+
+地面数据链已通（瓦片表 + 方向 + 顶点色 + 图集 + macro 远景）。可继续：压曝光对准原作 → 再往上做建筑/植被。

@@ -387,7 +387,7 @@ TILE_SOURCE = os.path.join(ROOT, "Assets", "Moxiang")
 BUILDING_DIR = os.path.join(TILE_SOURCE, "textures")
 
 
-def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, no_mips=False,
+def _configure_texture(asset, linear=False, nearest=False, hdr=False, no_mips=False,
                        mips=False):
     """Apply import settings the ground index/atlas/shade textures depend on."""
     if asset is None:
@@ -400,8 +400,11 @@ def _configure_texture(asset, linear=False, nearest=False, uncompressed=False, n
         if nearest and asset.get_editor_property("filter") != unreal.TextureFilter.TF_NEAREST:
             asset.set_editor_property("filter", unreal.TextureFilter.TF_NEAREST)
             changed = True
-        if uncompressed:
-            wanted = unreal.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP
+        if hdr:
+            # TC_HDR (16-bit float) keeps the 0..255 channel exact. TC_VECTOR_DISPLACEMENTMAP
+            # was used before and sampled as black inside a material, so every cell read slot 0
+            # and the whole map drew the one grass tile instead of its own (found 2026-11-27).
+            wanted = unreal.TextureCompressionSettings.TC_HDR
             if asset.get_editor_property("compression_settings") != wanted:
                 asset.set_editor_property("compression_settings", wanted)
                 changed = True
@@ -805,13 +808,13 @@ def build():
     # cell for the distance fade; the shade texture is the .vch vertex colour, a linear multiply.
     tiles = os.path.join(ROOT, "Assets", "Moxiang", "tiles17")
     index_tex = import_texture("ground_17_index", os.path.join(tiles, "ground_17_index.png"),
-                               linear=True, nearest=True, uncompressed=True, no_mips=True)
+                               linear=True, nearest=True, hdr=True, no_mips=True)
     atlas_tex = import_texture("ground_17_atlas", os.path.join(tiles, "ground_17_atlas.png"),
                                mips=True)
     macro_tex = import_texture("ground_17_macro", os.path.join(tiles, "ground_17_macro.png"),
                                mips=True)
     shade_tex = import_texture("ground_17_shade", os.path.join(tiles, "ground_17_shade.png"),
-                               linear=True, uncompressed=True, no_mips=True)
+                               linear=True, hdr=True, no_mips=True)
     ground = None
     if None not in (index_tex, atlas_tex, macro_tex, shade_tex):
         ground = make_client_ground_material("M_Moxiang_Ground", index_tex, atlas_tex,
