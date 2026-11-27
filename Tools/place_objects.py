@@ -481,7 +481,13 @@ def _slot_lookup(stem):
         # The client takes the colour from the DIFFUSE image and the cutout from the OPACITY one,
         # but a material here samples a single texture. Tools/combine_leaf_cards.py bakes the pair
         # into <diffuse>__<opacity>.png; use it when it exists.
+        material_name = (item.get("material") or "").lower()
         combined = ""
+        # Bamboo leaf cards keep the coloured art in the OPACITY slot; their diffuse is a flat
+        # blue mask, so for the Branch_* materials the opacity texture is the colour itself.
+        if opacity and material_name.startswith("branch"):
+            lookup[key] = opacity
+            continue
         if opacity and os.path.splitext(opacity)[0].lower() != os.path.splitext(diffuse)[0].lower():
             candidate = "%s__%s.png" % (os.path.splitext(diffuse)[0],
                                         os.path.splitext(opacity)[0])

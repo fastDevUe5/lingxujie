@@ -4139,3 +4139,39 @@ baboo_03       bottom 3882 vs ground 4126  (delta -244)
 
 从**导出的 glTF 顶点**直接算每个模型的 `min Y`（数据层面，不依赖导入后 bounds），
 用 `actor.z = csv.y - minY * scale` 放置；再跑到 `ground problems 0` 为止。
+
+## 162. 竹叶颜色与“镜像/局部坐标系”现状（2026-11-28 02:00）
+
+### 一、修了什么
+
+面组索引倒序修正后，竹叶卡拿到的材质是 `Branch_*`，其 **diffuse 是蓝色的遮罩**、彩色图在 **opacity** 槽。
+`_slot_lookup` 现在对 `Branch_*` 直接用 opacity 贴图当颜色 → 竹叶恢复为绿色（`baboo04_green.png`）。
+
+### 二、还没定的：镜像 / 局部坐标系
+
+- 位置已逐项核对：10 个 `baboo_04` 的 (x, -z, y) 与 CSV 完全一致，**不是位置镜像**；
+- 剩下的是**朝向/手性**：客户端在左手系里构建世界矩阵，我们现在的四元数共轭是保手性的，
+  对“斜靠”的物件会出现“朝相反方向”的观感——这和地面当年的“局部坐标系”问题同类。
+
+### 三、下一步（明确可执行）
+
+把摆放从“四元数共轭”改成**显式基矩阵**：
+
+```
+UE = M · (T(pos) · R(quat) · S(scale)) · M⁻¹
+M1 = (x, -z, y)   # 现状（右手）
+M2 = (x,  z, y)   # 带一次镜像（左手）
+```
+
+用 `baboo_04`（斜靠明显）和一件不对称摆件各截一张，定下 M 后写进规范，所有对象共用。
+
+### 四、另一处待修
+
+`verify_props ground`：灌木/部分竹子仍低约 220 cm（导入后 bounds 不代表几何底面），
+应从导出的 glTF 顶点取 `min Y` 来算偏移。
+
+### 五、可复用命令
+
+```python
+exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_props.py", encoding="utf-8").read())
+```
