@@ -1724,3 +1724,39 @@ Done. 116 actors
 ### 四、下一步
 
 按顺序：5 部件合并 → 贴图 → 动画父相对。三件都过，才谈替换 `MX_CHARACTER` 替身。
+## 91. 导入缓存：重建 150 s → 22 s（2026-11-27 15:35）
+
+### 一、问题
+
+每次重建都删掉重导 **96 OBJ + 95 贴图 + 95 材质实例**。日志：`MX: cleared` 07:16:57 → `MX: city` 07:19:05 = **125 s**，全花在"没变的东西再做一遍"。
+
+### 二、改法
+
+`Tools/build_moxiang_map.py` 加签名的导入缓存：
+- 签名 = `CACHE_VERSION | 源文件大小 | mtime | 文件名`
+- 一致且资产存在 → `load_asset`，不删不导
+- 主材质也纳入缓存
+
+### 三、实测
+
+| 场景 | 用时 |
+| --- | --- |
+| 首次（建缓存） | 150.5 s |
+| 缓存命中 | **23.3 s / 22.0 s** |
+| 日志 `removed the previous` | 96 条 → **0 条** |
+| 画面 | 材质正常（`Saved/shot_cache_verify2.png`）|
+
+### 四、踩到的坑（重要）
+
+缓存本身没问题，**依赖**才是问题：主材质每次重建被删掉重建，95 个被缓存的材质实例父材质变空 → **整座城变灰**（`Saved/shot_cache_verify.png`）。
+修法：主材质也走缓存。**缓存一个资产，要连同它的上游一起缓存。**
+
+### 五、代价
+
+改导入参数/材质逻辑时必须 bump `CACHE_VERSION`，否则会用旧结果。缓存文件在 `Saved/import_cache.json`（不入库，可随时删）。
+
+### 六、下一步（见 `Docs/UE5-TOOLCHAIN.md`）
+
+1. 官方截图 API（`AutomationLibrary.take_high_res_screenshot`）替代临时视口截图
+2. Insights 拆 Game 6.53 ms
+3. 417 个脚本收敛成少量参数化工具

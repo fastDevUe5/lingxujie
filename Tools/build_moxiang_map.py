@@ -12,6 +12,7 @@ renderer needs to convey the layout.
 Everything here runs inside the editor through the Python plugin, called from build_level.py.
 """
 
+import json
 import os
 
 import unreal
@@ -24,6 +25,64 @@ IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
 ASSET_DIR = "/Game/Moxiang"
 
 log = unreal.log
+
+# Import cache. Most rebuilds change nothing in the source files, yet the old code deleted and
+# re-imported 96 OBJs, 95 textures and 95 material instances on every run - 125 of the 128 seconds
+# a rebuild took. A signature (source size + mtime + this version string) per asset makes the
+# common case a load instead of an import. Bump CACHE_VERSION whenever the import or material
+# setup below changes, otherwise the engine keeps the old result.
+CACHE_VERSION = "2"
+_CACHE = None
+_CACHE_DIRTY = False
+
+
+def _cache_path():
+    return os.path.join(unreal.Paths.project_saved_dir(), "import_cache.json")
+
+
+def _cache():
+    global _CACHE
+    if _CACHE is None:
+        try:
+            with open(_cache_path(), encoding="utf-8") as handle:
+                _CACHE = json.load(handle)
+        except Exception:  # noqa: BLE001 - a missing or broken cache just means a full rebuild
+            _CACHE = {}
+    return _CACHE
+
+
+def _source_signature(path):
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    return "%s|%d|%d|%s" % (CACHE_VERSION, stat.st_size, int(stat.st_mtime), os.path.basename(path))
+
+
+def _is_cached(asset_path, signature):
+    if signature is None:
+        return False
+    if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        return False
+    return _cache().get(asset_path) == signature
+
+
+def _remember(asset_path, signature):
+    global _CACHE_DIRTY
+    if signature is None:
+        return
+    _cache()[asset_path] = signature
+    _CACHE_DIRTY = True
+
+
+def flush_cache():
+    """Persist the signatures once, at the end of a build that imported something."""
+    if _CACHE_DIRTY and _CACHE is not None:
+        try:
+            with open(_cache_path(), "w", encoding="utf-8") as handle:
+                json.dump(_CACHE, handle)
+        except Exception as error:  # noqa: BLE001
+            log("[LingXuJie] import cache not saved: %s" % error)
 
 
 def import_obj(path, name):
@@ -38,6 +97,10 @@ def import_obj(path, name):
         return None
 
     asset_path = "%s/%s" % (ASSET_DIR, name)
+    signature = _source_signature(path)
+    if _is_cached(asset_path, signature):
+        return unreal.EditorAssetLibrary.load_asset(asset_path)
+
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         unreal.EditorAssetLibrary.delete_asset(asset_path)
         log("[LingXuJie] removed the previous %s" % name)
@@ -58,6 +121,7 @@ def import_obj(path, name):
     if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         log("[LingXuJie] import produced nothing for %s" % name)
         return None
+    _remember(asset_path, signature)
     return unreal.EditorAssetLibrary.load_asset(asset_path)
 
 
@@ -113,23 +177,17 @@ def place(mesh, material, label, quiet=False):
             unreal.StaticMeshEditorSubsystem)
         if subsystem_mesh is not None:
             settings = subsystem_mesh.get_nanite_settings(mesh)
-            if not quiet:
-                log("[LingXuJie] nanite enabled before: %s"
-                    % settings.get_editor_property("enabled"))
-            settings.set_editor_property("enabled", False)
-            subsystem_mesh.set_nanite_settings(mesh, settings)
-            if not quiet:
-                settings = subsystem_mesh.get_nanite_settings(mesh)
-                log("[LingXuJie] nanite enabled after: %s"
-                    % settings.get_editor_property("enabled"))
-            # Turn collision on for the section as well; a section can carry geometry that no
-            # body setup ever sees.
-            try:
-                subsystem_mesh.enable_section_collision(mesh, 0, 0, True)
+            # Only rebuild the mesh when the setting actually changes. set_nanite_settings
+            # rebuilds the mesh, and doing that for 96 unchanged meshes every rebuild was
+            # paying the same cost twice.
+            if settings.get_editor_property("enabled"):
+                settings.set_editor_property("enabled", False)
+                subsystem_mesh.set_nanite_settings(mesh, settings)
                 if not quiet:
-                    log("[LingXuJie] section collision enabled for %s" % label)
-            except Exception as exc:  # noqa: BLE001
-                log("[LingXuJie] section collision failed: %s" % exc)
+                    log("[LingXuJie] nanite disabled on %s" % label)
+            # enable_section_collision used to be called here with a bool for the section index;
+            # the binding rejects it every run (TypeError), so it never did anything. Collision
+            # comes from the body setup below.
     except Exception as exc:  # noqa: BLE001
         log("[LingXuJie] nanite disable failed for %s: %s" % (label, exc))
     try:
@@ -245,6 +303,10 @@ def import_texture(name, path):
         log("[LingXuJie] missing texture %s" % path)
         return None
     asset_path = "%s/%s" % (ASSET_DIR, name)
+    signature = _source_signature(path)
+    if _is_cached(asset_path, signature):
+        return unreal.EditorAssetLibrary.load_asset(asset_path)
+
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         unreal.EditorAssetLibrary.delete_asset(asset_path)
 
@@ -262,6 +324,7 @@ def import_texture(name, path):
     if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
         log("[LingXuJie] texture import produced nothing for %s" % name)
         return None
+    _remember(asset_path, signature)
     return unreal.EditorAssetLibrary.load_asset(asset_path)
 
 
@@ -274,8 +337,15 @@ def make_building_master(name, masked=False):
 
     Many of the pieces are single-sided walls and roof undersides, so the master is two-sided; the
     masked variant is for the handful of textures that carry cut-out alpha (tree cards, flags).
+
+    Cached like the instances: deleting and recreating the master on every rebuild silently
+    invalidated all 95 material instances that pointed at it, and the whole city turned grey
+    (seen 2026-11-27 - the cache itself was fine, the dependency was the problem).
     """
     path = "%s/%s" % (ASSET_DIR, name)
+    signature = "master|%s|%s|%s" % (CACHE_VERSION, name, masked)
+    if _is_cached(path, signature):
+        return unreal.EditorAssetLibrary.load_asset(path)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         unreal.EditorAssetLibrary.delete_asset(path)
 
@@ -307,17 +377,27 @@ def make_building_master(name, masked=False):
 
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
+    _remember(path, signature)
     log("[LingXuJie] building master %s (masked=%s)" % (name, masked))
     return material
 
 
 def make_texture_instance(name, master, texture):
-    """A material instance that points the master at one texture."""
+    """A material instance that points the master at one texture.
+
+    Rebuilt only when the inputs change: the old code deleted and recreated all 95 instances on
+    every rebuild, which is a large part of why a no-op rebuild took two minutes.
+    """
     path = "%s/%s" % (ASSET_DIR, name)
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        unreal.EditorAssetLibrary.delete_asset(path)
     if master is None:
         return None
+    signature = "mat|%s|%s|%s|%s" % (
+        CACHE_VERSION, name, master.get_path_name(),
+        texture.get_path_name() if texture is not None else "")
+    if _is_cached(path, signature):
+        return unreal.EditorAssetLibrary.load_asset(path)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        unreal.EditorAssetLibrary.delete_asset(path)
 
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     instance = tools.create_asset(name, ASSET_DIR, unreal.MaterialInstanceConstant,
@@ -330,6 +410,7 @@ def make_texture_instance(name, master, texture):
     library.set_material_instance_texture_parameter_value(
         instance, "BaseTex", texture)
     unreal.EditorAssetLibrary.save_loaded_asset(instance)
+    _remember(path, signature)
     return instance
 
 
@@ -490,6 +571,7 @@ def build():
     log("[LingXuJie] MX: stand-in character = %s" % (character is not None))
 
     log("[LingXuJie] MX: Lanzhou placed, %d surfaces" % placed)
+    flush_cache()
     return placed
 
 
