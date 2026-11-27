@@ -1958,3 +1958,13 @@
 - **查证办法**：材质编译警告在 `Saved/Logs/LingXuJie.log` 搜 `Failed to compile Material`，
   下一行就是缺哪个引脚；`connect_material_expressions` 的返回值要**逐个记录**，不要信任返回 True
 - **出处**：2026-11-27 地面颜色分级，连续四次"改了没反应"
+## 126. 材质 `Sine` / `Cosine` 节点的输入是「圈数」，不是弧度
+
+- **症状**：按弧度传 `dir * π/2` 做 90° 旋转，画面出现规律的暗色箭头/三角形（每 2 m 格一个），
+  看起来像贴图串到图集邻块
+- **原因**：`UMaterialExpressionSine::Compile` 实际编译成 `sin(Input * 2π / Period)`，
+  `Period` 默认 **1.0** —— 输入 1.0 = 一整圈。按弧度喂 1.5708 得到的是 0.25 圈以外的角度，
+  旋转矩阵既不正交也不归一，UV 被缩放/镜像后采出瓦片范围
+- **正确做法**：输入用圈数（`dir * 0.25`），或把节点 `period` 设为 `6.2831853` 再喂弧度
+- **查证**：`Engine/Source/Runtime/Engine/Private/Materials/MaterialExpressions.cpp`（Sine 的 Compile）
+- **出处**：2026-11-27 地面每格瓦片旋转，第一次重建出现箭头状串图

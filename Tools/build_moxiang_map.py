@@ -777,17 +777,17 @@ def make_baked_ground_material(name, texture, detail=None):
 def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture):
     """Terrain material that samples the client's own 64x64 tile once per 200 cm cell.
 
-    The bake ships a 256x256 slot map, an 8x8 atlas of the used tiles at native 64x64, and the
-    .vch vertex colours. With uv in 0..1 over the whole map:
+    The bake ships a 256x256 slot map (R = atlas slot, G = tile direction 0-3), an 8x8 atlas of
+    the used tiles at native 64x64, and the .vch vertex colours. With uv in 0..1 over the map:
 
         cellUV  = frac(uv * 256)
-        atlasUV = ((slot % 8) + cellUV.x, (slot / 8) + cellUV.y) / 8
+        rotated = rotate(cellUV, 90 degrees * G) about the cell centre
+        atlasUV = ((slot % 8) + rotated.x, (slot / 8) + rotated.y) / 8
 
-    Every pixel also samples the right and lower neighbour cell and mixes 0.5 / 0.25 / 0.25:
-    adjacent cells often switch to another grass variant, and a hard switch draws a visible 2 m
-    grid. The client blends those switches with the tile table's flag byte; a constant mix is the
-    cheap approximation until that flag path exists. The index texture must be imported linear +
-    nearest + uncompressed, or the slot numbers get filtered into the wrong tile.
+    The direction is the top two bits of the client's tile entry (GetTileDir); the retail .am2
+    files carry no alpha maps, so the client does not blend cells and there is no neighbour mix
+    here either. The index texture must be imported linear + nearest + uncompressed, or the slot
+    and direction numbers get filtered into something else.
     """
     path = "%s/%s" % (ASSET_DIR, name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -856,15 +856,6 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         link(atlas_uv, "", sample, "UVs", label + "_atlas_uv")
         return sample
 
-    def offset_uv(dx, dy, x, y, label):
-        step = node(unreal.MaterialExpressionConstant2Vector, x, y)
-        step.set_editor_property("r", dx)
-        step.set_editor_property("g", dy)
-        shifted = node(unreal.MaterialExpressionAdd, x + 140, y)
-        link(uv, "", shifted, "A", label + "_a")
-        link(step, "", shifted, "B", label + "_b")
-        return shifted
-
     # cell = frac(uv * 256), inset to the atlas texel centres (0.5/64 .. 63.5/64).
     cell_scaled = node(unreal.MaterialExpressionMultiply, -1400, 120)
     link(uv, "", cell_scaled, "A", "cell_a")
@@ -878,65 +869,76 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     link(inset_scaled, "", cell_inset, "A", "insetadd_a")
     link(constant(0.0078125, -1120, 240), "", cell_inset, "B", "insetadd_b")
 
-    base_slot = index_slot(uv, -1400, -180, "slot")
-    right_slot = index_slot(offset_uv(0.00390625, 0.0, -1700, 300, "right_uv"),
-                            -1400, 360, "right_slot")
-    down_slot = index_slot(offset_uv(0.0, 0.00390625, -1700, 560, "down_uv"),
-                           -1400, 620, "down_slot")
+    def combine(cls, a, b, x, y, label):
+        result = node(cls, x, y)
+        link(a, "", result, "A", label + "_a")
+        link(b, "", result, "B", label + "_b")
+        return result
 
-    base = atlas_sample(base_slot, cell_inset, -800, -300, "base")
-    right = atlas_sample(right_slot, cell_inset, -800, 220, "right")
-    down = atlas_sample(down_slot, cell_inset, -800, 740, "down")
-
-    def dot2(values, x, y, label):
+    def dot2(source, values, x, y, label):
         const = node(unreal.MaterialExpressionConstant2Vector, x, y)
         const.set_editor_property("r", values[0])
         const.set_editor_property("g", values[1])
         product = node(unreal.MaterialExpressionDotProduct, x + 150, y)
-        link(cell, "", product, "A", label + "_a")
+        link(source, "", product, "A", label + "_a")
         link(const, "", product, "B", label + "_b")
         return product
 
-    fx = dot2((1.0, 0.0), 180, -260, "fx")
-    fy = dot2((0.0, 1.0), 180, -140, "fy")
+    def index_direction(uv_source, x, y, label):
+        """G carries the client's 2-bit tile direction; linear nearest keeps it exact."""
+        sample = node(unreal.MaterialExpressionTextureSample, x, y)
+        sample.set_editor_property("texture", index_texture)
+        link(uv_source, "", sample, "UVs", label + "_uv")
+        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
+        link(sample, "G", scaled, "A", label + "_g")
+        link(constant(255.0, x, y - 130), "", scaled, "B", label + "_255")
+        floored = node(unreal.MaterialExpressionFloor, x + 270, y - 60)
+        link(scaled, "", floored, "", label + "_floor")
+        return floored
 
-    def edge_weight(value, x, y, label):
-        shifted = node(unreal.MaterialExpressionSubtract, x, y)
-        link(value, "", shifted, "A", label + "_sub_a")
-        link(constant(0.5, x - 150, y - 70), "", shifted, "B", label + "_sub_b")
-        scaled = node(unreal.MaterialExpressionMultiply, x + 140, y)
-        link(shifted, "", scaled, "A", label + "_mul_a")
-        link(constant(2.0, x, y - 140), "", scaled, "B", label + "_mul_b")
-        positive = node(unreal.MaterialExpressionMax, x + 280, y)
-        link(scaled, "", positive, "A", label + "_max_a")
-        link(constant(0.0, x + 140, y + 80), "", positive, "B", label + "_max_b")
-        clamped = node(unreal.MaterialExpressionMin, x + 420, y)
-        link(positive, "", clamped, "A", label + "_min_a")
-        link(constant(1.0, x + 280, y + 80), "", clamped, "B", label + "_min_b")
-        weighted = node(unreal.MaterialExpressionMultiply, x + 560, y)
-        link(clamped, "", weighted, "A", label + "_half_a")
-        link(constant(1.0, x + 420, y + 80), "", weighted, "B", label + "_half_b")
-        return weighted
+    base_slot = index_slot(uv, -1400, -180, "slot")
+    direction = index_direction(uv, -1400, -420, "dir")
 
-    # Edge-weighted mix: the cell centre keeps its own tile, and only the last half-cell before an
-    # edge blends toward the neighbour. This softens grass/dirt road borders, which otherwise step
-    # every 200 cm; the previous constant 0.5/0.25/0.25 mix blurred the whole cell.
-    w_right = edge_weight(fx, 400, -280, "wr")
-    w_down = edge_weight(fy, 400, -100, "wd")
-    blend_right = node(unreal.MaterialExpressionLinearInterpolate, 1020, -280)
-    link(base, "RGB", blend_right, "A", "blend_r_a")
-    link(right, "RGB", blend_right, "B", "blend_r_b")
-    link(w_right, "", blend_right, "Alpha", "blend_r_alpha")
-    blended = node(unreal.MaterialExpressionLinearInterpolate, 1180, -280)
-    link(blend_right, "", blended, "A", "blend_d_a")
-    link(down, "RGB", blended, "B", "blend_d_b")
-    link(w_down, "", blended, "Alpha", "blend_d_alpha")
+    # The client rotates each cell's 64x64 tile by dir * 90 degrees (the tile entry's top two
+    # bits; RotateSelecteTile increments them). Rotate the cell UV about its centre before
+    # sampling the atlas. There is no neighbour mix: the retail .am2 files carry no alpha maps,
+    # so the client's borders step per 200 cm cell and ours should too.
+    # The Sine/Cosine expressions take their input in periods (Period = 1 means sin(2*pi*x)),
+    # not radians - feeding dir * pi/2 here skewed the matrix and sampled outside the tile.
+    angle = combine(unreal.MaterialExpressionMultiply, direction,
+                    constant(0.25, -1400, -480), -1260, -420, "angle")
+    cos_angle = node(unreal.MaterialExpressionCosine, -1100, -480)
+    link(angle, "", cos_angle, "", "cos")
+    sin_angle = node(unreal.MaterialExpressionSine, -1100, -380)
+    link(angle, "", sin_angle, "", "sin")
+
+    cell_x = dot2(cell_inset, (1.0, 0.0), -980, -560, "cellx")
+    cell_y = dot2(cell_inset, (0.0, 1.0), -980, -440, "celly")
+    dx = combine(unreal.MaterialExpressionSubtract, cell_x,
+                 constant(0.5, -980, -640), -800, -560, "dx")
+    dy = combine(unreal.MaterialExpressionSubtract, cell_y,
+                 constant(0.5, -980, -720), -800, -440, "dy")
+    dx_cos = combine(unreal.MaterialExpressionMultiply, dx, cos_angle, -640, -600, "dxcos")
+    dy_sin = combine(unreal.MaterialExpressionMultiply, dy, sin_angle, -640, -480, "dysin")
+    dx_sin = combine(unreal.MaterialExpressionMultiply, dx, sin_angle, -640, -360, "dxsin")
+    dy_cos = combine(unreal.MaterialExpressionMultiply, dy, cos_angle, -640, -240, "dycos")
+    rot_x = combine(unreal.MaterialExpressionSubtract, dx_cos, dy_sin, -480, -600, "rotx")
+    rot_y = combine(unreal.MaterialExpressionAdd, dx_sin, dy_cos, -480, -360, "roty")
+    rot_x_centred = combine(unreal.MaterialExpressionAdd, rot_x,
+                            constant(0.5, -480, -680), -320, -600, "rotxc")
+    rot_y_centred = combine(unreal.MaterialExpressionAdd, rot_y,
+                            constant(0.5, -480, -440), -320, -360, "rotyc")
+    rotated_cell = node(unreal.MaterialExpressionAppendVector, -160, -500)
+    link(rot_x_centred, "", rotated_cell, "A", "rot_append_a")
+    link(rot_y_centred, "", rotated_cell, "B", "rot_append_b")
+
+    base = atlas_sample(base_slot, rotated_cell, -800, -300, "base")
 
     shade_sample = node(unreal.MaterialExpressionTextureSample, 200, 980)
     shade_sample.set_editor_property("texture", shade_texture)
     link(uv, "", shade_sample, "UVs", "shade_uv")
     colour = node(unreal.MaterialExpressionMultiply, 720, 80)
-    link(blended, "", colour, "A", "detail_rgb")
+    link(base, "", colour, "A", "detail_rgb")
     link(shade_sample, "RGB", colour, "B", "shade_rgb")
 
     graded = _grade_green(library, material, colour)

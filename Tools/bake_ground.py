@@ -23,7 +23,7 @@ client (all eleven are ~68-byte stubs with dwAlphaMapNum = 0), so there is no su
 The client samples each 64x64 tile once per 200 cm cell. A single downscaled composite loses that
 (the 4096 bake is 16x16 per cell), so this writes the pieces the material needs to reproduce it:
 
-    ground_<map>_index.png   256x256, R = atlas slot of that cell's tile
+    ground_<map>_index.png   256x256, R = atlas slot of that cell's tile, G = tile direction (0-3)
     ground_<map>_atlas.png   8x8 grid of the used tiles at their native 64x64
     ground_<map>_shade.png   the .vch vertex colours (513x513 for map 17)
 
@@ -172,8 +172,8 @@ def main():
     names, nx, nz, grid = _find_layout(raw)
     print("hfl %s: %d x %d cells, %d textures declared" % (hfl, nx, nz, len(names)))
 
-    used = sorted({v & 0xFF for v in grid})
-    counts = collections.Counter(v & 0xFF for v in grid)
+    used = sorted({v & 0x3FFF for v in grid})
+    counts = collections.Counter(v & 0x3FFF for v in grid)
     common_index = counts.most_common(1)[0][0]
     print("tiles used: %d, most common: %d (%s)"
           % (len(used), common_index, names.get(common_index, "<no name>")))
@@ -221,11 +221,13 @@ def main():
     index_pixels = bytearray(nx * nz * 4)
     for z in range(nz):
         for x in range(nx):
-            cell = grid[x + z * nx] & 0xFF
+            value = grid[x + z * nx]
+            cell = value & 0x3FFF
+            direction = (value >> 14) & 0x3
             slot = slot_of.get(cell, slot_of[common_index])
             target = (z * nx + x) * 4
             index_pixels[target] = slot
-            index_pixels[target + 1] = 0
+            index_pixels[target + 1] = direction
             index_pixels[target + 2] = 0
             index_pixels[target + 3] = 255
 

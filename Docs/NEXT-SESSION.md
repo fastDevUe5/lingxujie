@@ -2779,3 +2779,40 @@ ReadAlphaMapHeader
 
 选项 A：实现每格瓦片方向（按客户端真实行为，替换自创混合）；
 选项 B：补 22 个缺失瓦片；选项 C：转植被/火烟。
+
+## 125. 地面每格瓦片方向：按客户端真实行为重做（2026-11-27 20:50）
+
+### 一、做了什么
+
+- `Tools/bake_ground.py`：索引图从 `R=槽号` 改为 `R=槽号、G=方向 0..3`。
+  依据：tile WORD 的低 14 位是 tile、高 2 位是 dir（`typedef.h` `GetTileDir`）；
+  `RotateSelecteTile` 每次把 dir +1 mod 4；`SetHFieldTexMatrix4` 按 dir 旋转瓦片 UV。
+- `Tools/build_moxiang_map.py`（`make_atlas_ground_material`）：
+  - 采样索引 G × 255 → dir；
+  - 以格心 (0.5, 0.5) 为轴把 cellUV 旋转 `dir × 90°` 后采图集；
+  - **删掉**自创的"本格 + 右格 + 下格 0.5/0.25/0.25 + 边缘权重"混合（客户端没有 alpha 混合）。
+  - ⚠️ Sine/Cosine 节点的输入是**圈数**（`Period=1` 时编译为 `sin(input*2π)`），
+    第一次按弧度写 `dir*π/2` 导致 UV 歪出瓦片、路面出现箭头状暗斑；改成 `dir*0.25`。
+    见 gotcha #126。
+- 重建：MCP `rebuild_level` → `rebuilt: 249 actors`；材质链接全 True
+  （`dir_uv`/`dir_g`/`cos`/`sin`/`rot_append_*` 都在，旧的 `right_*`/`down_*`/`blend_*`/`fx_*`/`fy_*` 已消失）。
+
+### 二、验证
+
+| 项 | 结果 | 文件 |
+| --- | --- | --- |
+| 2 m 单元 + 每格旋转 | 路缘按格硬切，瓦片朝向有变化，无串图 | `gate_topdown_rot2.png` |
+| 街景 | 土黄铺面干净，无箭头/暗斑 | `cam_07_road.png`、`cam_01_plaza.png` |
+| 俯瞰 | 路网与客户端 `ground_17.png` 同向、同为 2 m 格 | `cam_06_aerial.png` |
+| 亮度 | 混合版 vs 旋转版同一路面区域 (208,174,135) → (208,174,136)，无漂移 | 同上 |
+| 反例 | 第一次重建的箭头暗斑 | `gate_topdown_rot1.png` |
+
+### 三、注意
+
+- 旋转按"UV 绕格心 90°×dir"实现；客户端矩阵在 wrap 下是转置，考虑其贴图 V 朝上后与我们等价，
+  但**没有客户端俯视原图可逐像素核对**，标：语义正确、手性未逐像素验证。
+- 22 个缺失瓦片仍兜底成最常见草瓦片（约 2.9% 格子）。
+
+### 四、下一步
+
+选项 B：补 22 个缺失瓦片；选项 C：转植被/火烟。
