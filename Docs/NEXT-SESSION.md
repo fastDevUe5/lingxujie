@@ -1624,3 +1624,42 @@ Re-instancing LingXuJieTools after reload.
 ### 七、下一步
 
 回到角色：修朝向 + 动画父相对（第 86 节）。这次修完**不用重启**。
+## 88. UE5 用法审计：卡在两处"老办法"——碰撞与 Nanite（2026-11-27 15:10）
+
+### 一、产出
+
+`Docs/UE5-PRACTICES-AUDIT.md` —— 只列"对本项目有价值但没用上"的，不列通用清单。
+
+### 二、实测（运行中的编辑器，MCP run_python）
+
+| 项 | 数值 |
+| --- | --- |
+| 静态网格 / 三角形 | 98 / **589,965**（LOD0）|
+| 每网格 LOD 数 | **1** |
+| 唯一材质 | 98 |
+| complex-as-simple 的网格 | **97 / 98** |
+| **有简单碰撞的网格** | **0 / 98** |
+| Nanite 开着的网格 | **1 / 98**（工程配置却是开的）|
+| 灯光 | 平行光 2（7.5 带影 / 0.9 无影）、天光 1.2、点光 4 |
+| 地图 | 单 .umap，无 World Partition |
+| HUD | `AHUD::DrawHUD`（Canvas）|
+
+### 三、三条建议（按价值）
+
+1. **碰撞**：地形保留 complex，城市按材质组生成凸包（`StaticMeshEditorSubsystem.set_convex_decomposition_collisions` 实测存在）
+2. **Nanite**：等 1 做完再开 —— Nanite 网格没有复杂碰撞，顺序反了会掉地
+3. **UI**：A5 时换 UMG + Common UI（253 个窗口），现在不动
+
+### 四、明确不做
+
+World Partition / GAS / Substrate / MegaLights / VT / 自动 LOD —— 理由都写进审计文档第 4 节。
+
+### 五、下一步
+
+**先测基线再改**：PIE + `stat unit` / `stat physics` / `stat scenerendering`，数字进 `Docs/PERF-BASELINE.md`。
+没有基线就动碰撞/Nanite = 凭感觉改，违反"用证据定位"。
+
+### 六、顺带
+
+- `Content/Python/**` 已作为例外纳入 git（`.gitignore` 用 `Content/*` + `!Content/Python/`，父目录整条忽略会让例外失效）
+- 第 87 节的免重启工具同时入库
