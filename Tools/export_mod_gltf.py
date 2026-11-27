@@ -294,12 +294,15 @@ def build_gltf(objects, source_name, model_materials=None):
     def convert_position(p):
         if bake_z_up:
             return (p[0] * 0.01, -p[2] * 0.01, p[1] * 0.01)
-        return (p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
+        # The stored geometry is mirrored (typical for a Max-exported pipeline); the client
+        # compensates while rendering. Mirror it once here, together with the winding, instead of
+        # patching per-category yaw/mirror flags at spawn time.
+        return (-p[0] * 0.01, p[1] * 0.01, p[2] * 0.01)
 
     def convert_normal(n):
         if bake_z_up:
             return (n[0], -n[2], n[1])
-        return (n[0], n[1], n[2])
+        return (-n[0], n[1], n[2])
 
     binary = bytearray()
     buffer_views = []
@@ -371,7 +374,7 @@ def build_gltf(objects, source_name, model_materials=None):
         # No V flip: the client's cards run the same way glTF and Unreal do. Flipping them swapped
         # the light and dark bands of every leaf card, which reads as "the colours inside/outside
         # are reversed".
-        raw_uvs = b"".join(struct.pack("<2f", u, v) for u, v in mesh["uvs"][:vertex_num])
+        raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
         while len(raw_uvs) < vertex_num * 8:
             raw_uvs += struct.pack("<2f", 0.0, 0.0)
         uv_view = add_view(raw_uvs, 34962)
@@ -425,8 +428,9 @@ def build_gltf(objects, source_name, model_materials=None):
         triangles = mesh["triangles"]
         groups = mesh.get("groups") or [(0, 0, len(triangles))]
         for group_mtl, group_start, group_faces in groups:
-            flat = [index for tri in triangles[group_start:group_start + group_faces]
-                    for index in tri]
+            flat = []
+            for tri in triangles[group_start:group_start + group_faces]:
+                flat.extend((tri[0], tri[2], tri[1]))  # flipped winding after the X mirror
             if not flat:
                 continue
             raw_indices = b"".join(struct.pack("<H", i) for i in flat)
