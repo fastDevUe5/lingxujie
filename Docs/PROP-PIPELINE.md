@@ -1,0 +1,119 @@
+# 道具/植被管线规范（数据 → 模型 → 材质 → 摆放）
+
+> 2026-11-28 起草。**每一类（草、竹、灌木、树、建筑摆件）都按这一份逐项核对**，
+> 不再"看到不对就改一处"。所有结论都标出处；未核实的标 ⚠️。
+
+---
+
+## 0. 一句话
+
+**一行数据（map_objects.csv）→ 一个 .mod（几何 + 材质块）→ 一张贴图（含 alpha）→ UE 资产（网格 + 材质）→ 按表摆放。**
+每一环的字段和单位都在下面，按顺序核对。
+
+---
+
+## 1. 数据源（都在研究区，只读）
+
+| 文件 | 内容 | 出处/工具 |
+| --- | --- | --- |
+| `moxiang-study/tables/map_objects.csv` | 每行一个物件：`map_id, model, flag, scale_x..z, x, y, z, rot_x..w, extra` | `Tools/parse_map_objects.py`（源格式 `<model> <flag> <sx sy sz> <x y z> <qx qy qz qw> <mode>`） |
+| `moxiang-study/maps/<map>.txt` | 原始场景行（上面 CSV 的源） | 从 `.map` 场景块导出 |
+| `moxiang-study/Docs/MoXiang/models/mod_materials.csv` | 每个 .mod 的材质名 + 贴图名（1–2 张）+ 三个颜色 | `Tools/mod_material_table.py` |
+| `moxiang-study/resources/{tif,tga,dds}/` | 贴图源文件 | 从 pak 解包 |
+| `moxiang-study/client_src/...` | 渲染源码（alpha test、UV 矩阵等） | 反汇编项目 |
+
+## 2. `.mod` 结构（`Docs/MoXiang/models/mod-format.md`）
+
+```
+[u32 × 7] 28 字节文件头：A B C D E F G，C = 网格数
+[材质块] 固定 1444 字节，tag 0x00F00000：
+    +0x04 / +0x08 / +0x0C  三个颜色（0x00RRGGBB；通常 漫反射/环境/自发光）
+    +0x10                  高光强度（float）
+    +0x9C                  贴图 1 名字（128 字节定长，如 Pfefab_Grass_05.tif）
+    +0x31C                 贴图 2 名字（间隔 640 字节）
+    +0x50C                 材质名（128 字节，如 Grass_02）
+[网格分块流] [u32 tag][u32 size][payload]，tag 0xF4 = 网格：
+    payload+0    324 字节  前置块（网格名 + NODE_TM）
+    payload+324  48 字节   网格头（+0x04 顶点数 V，…）
+    顶点 V×12  float32 厘米、**Y 轴朝上**
+    UV B×8、C×4、28 字节记录、u16 索引、法线 V×12
+```
+
+**已核实**：`basic_box_01.mod` raw 尺寸 140.8 × 147.9 × 149.0 cm，与 `mod-format.md` 的
+`149 × 141 × 148`（W×D×H）一致，缩放矩阵 1、无旋转 → 我们的解析和单位是对的。
+
+## 3. 贴图规则
+
+| 项 | 规则 | 出处 |
+| --- | --- | --- |
+| 通道 | 叶/草/树卡片是 **32-bit TIFF**，第 4 通道就是镂空 alpha，但 `ExtraSamples=0`（未标注）→ Pillow 按 RGB 解码会丢 | 实测：`BitsPerSample=(8,8,8,8)`、`SamplesPerPixel=4`；把 tag 338 改 1 后读出 alpha，草 80% / 竹 72% 透明 |
+| 转换工具 | `Tools/tif_alpha_png.py <stem...>`：改 tag 338 → 存 `Saved/converted_textures/<原名>.png`（资产名不变） | 本工程新增 |
+| 客户端行为 | prop 渲染 `PLMeshObject.cpp` 用像素着色器做 **alpha test**：`dwAlphaRef = INL_GetAlphaRefVaule()`，常量 `fAlpha[7] = dwAlphaRef/255` | 源码 |
+| sRGB | 颜色贴图 sRGB；alpha 通道不受 sRGB 影响 | 常规 |
+
+## 4. 几何规则
+
+| 项 | 规则 | 状态 |
+| --- | --- | --- |
+| 坐标轴 | `.mod` 顶点 **Y 上、厘米** → glTF 仍 Y-up、米，交给 UE 的 glTF 导入器做 Y→Z | ✅ 已按 118 节修正 |
+| NODE_TM | 每块有平移/旋转/缩放；**旋转和平移要用** | ✅ |
+| NODE_TM 缩放 | ⚠️ **不能一律乘**：`baboo_04` 的竹竿 raw 30 cm 宽，乘 `(3.23,0.83,3.23)` 变 97 cm 柱子 | 第 147 节，A/B 已看 |
+| 骨骼 | 骨节点必须和顶点同一套轴（x,y,z），否则蒙皮炸成卡片格 | ✅ 第 143 节 |
+
+## 5. 摆放规则（`map_objects.csv` → UE）
+
+```
+UE location = (x, -z, y)               # 单位 cm
+UE rotation = 四元数 (rot_x, rot_y, rot_z, rot_w) 经基变换：客户端 X右/Y上/Z前 → UE (x,-z,y)，即绕 X +90°
+UE scale    = (scale_x, scale_y, scale_z)
+```
+**已核实**：17 号图 121 个已放置物件与表逐项一致（位置 ≤1 cm、缩放 ≤0.01，第 144 节）。
+旋转分布：119 个 yaw=180（对应 `(0,1,0,0)`），2 个归一化后 91°/95°。
+
+## 6. 分类核对表（逐类填，填完才动手）
+
+### 6.1 草（grass）——先做这一类
+
+| 项 | 值 |
+| --- | --- |
+| 表内实例 | **27 个**：`Basic_Grass_02.MOD` × 22、`Basic_Grass_01.MOD` × 5 |
+| 网格分块 | 实测 **每个模型只有 1 个 mesh chunk**（带骨骼）；`mod_materials.csv` 的 `meshes` 列写 20/21，⚠️ 含义未核实（可能指面组数） |
+| 材质名 | `Grass_02`（两个模型同名） |
+| 贴图 | `basic_grass_02`：`Pfefab_Grass_05.tif` + `Pfefab_Grass_02.tif`；`basic_grass_01`：`Pfefab_Grass_02.tif` ×2 |
+| 颜色 | 三个 `#FFFFFF/#FFFFFF/#E5E5E5`（不额外调色） |
+| alpha | `Pfefab_Grass_05` 抠好后 80% 透明 ✅（已跑 `tif_alpha_png.py`） |
+| 骨骼 | `basic_grass_02` 的块带 `bone_records` → 走蒙皮；骨节点轴已修 |
+| 现状问题 | ① 颜色偏荧光（贴图本身饱和度）；② `Pfefab_Grass_02` 还没跑 alpha（只在表里作为贴图 2） |
+| 验收标准 | 与实机图并排：草叶是**细长叶片**、成丛、颜色是黄绿不是荧光绿 |
+
+### 6.2 竹（bamboo）
+
+| 项 | 值 |
+| --- | --- |
+| 表内实例 | 121 件里 `Baboo_01` 若干、`_02`、`_03`、`_04`（10 个实例） |
+| 网格分块 | `baboo_01` 2 块（Branch + Bark）、`_02` 2 块、`_03` 2 块、`_04` 10 块 |
+| 材质/贴图 | `_01/_03`：`Bamboo_Branch_03.tif｜bamboo_branch.tif`；`_02`：`bamboo_bark_03.tga`；`_04`：`bamboo_bark_01.tga` |
+| alpha | `bamboo_branch` 抠好 72% 透明 ✅；`Bamboo_Branch_03` 是蓝色变体（不用） |
+| 待定 | `_04` 的 NODE_TM 缩放（第 147 节 A/B，待确认） |
+
+### 6.3 灌木/树/远景树卡
+
+⚠️ 未开始。模型：`basic_bush_01/02`、`basic_tree_01/04`、`map_17_redtree/greentree/redbush/greenbush`。
+
+---
+
+## 7. 每类的执行流程（固定步骤，不许跳）
+
+1. **核对表**：把这一类在 `map_objects.csv` 的实例数、模型、材质、贴图、颜色填进第 6 节；
+2. **核对 .mod**：分块数、NODE_TM（平移/旋转/缩放）、是否带骨骼；
+3. **核对贴图**：文件存在、尺寸、是否 4 通道、alpha 比例（`tif_alpha_png.py`）；
+4. **导出/导入**：按第 4 节规则；改了导出器就重新导出该类所有 glTF；
+5. **建材质**：alpha → Masked + 双面；颜色不额外调（除非有实测依据）；
+6. **摆放**：按第 5 节；改完跑一次"表 vs 场景"机器核对；
+7. **验收**：同一机位截图 + 与实机图并排；把结论写回本节表格。
+
+## 8. 已知未解
+
+- `NODE_TM` 缩放该不该乘：需要按模型与实机截图逐个确认（`baboo_04` 已倾向不乘）；
+- 草的颜色偏荧光：是贴图本身还是我们的 sRGB/光照，未量化；
+- 远景树卡（`map_17_*`）还没摆（世界坐标块）。
