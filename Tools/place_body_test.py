@@ -20,6 +20,8 @@ FOLDER = "/Game/Moxiang/Skeletal/Characters"
 NAME = "SK_Body01_Stand"
 LABEL = "MX_BODY01_TEST"
 LOCATION = unreal.Vector(9250.0, -6200.0, 3684.0)
+# Terrain height under the plaza test spot, read from the map data (same value the player start uses).
+GROUND_Z = 3675.0
 
 
 def log(text):
@@ -85,12 +87,16 @@ def place_all():
 
     # Two copies: one plays the clip, one stays in the bind pose. If the bind pose is a human and
     # the animated one is a heap, the fault is the animation conversion, not the skinning.
+    #
+    # The source rig is authored with its long axis along Y (measured: bounds extent 35 x 65 x 38 cm
+    # at rotation zero), so a roll of 90 stands it up. The actor pivot is near the middle of the
+    # body, hence the ground snap below rather than a hand-tuned Z.
     spawned = 0
     for label, offset, play in ((LABEL, 0.0, True), (LABEL + "_BIND", 160.0, False)):
         actor = subsystem.spawn_actor_from_class(
             unreal.SkeletalMeshActor,
             unreal.Vector(LOCATION.x + offset, LOCATION.y, LOCATION.z),
-            unreal.Rotator(0.0, 0.0, 180.0))
+            unreal.Rotator(pitch=0.0, yaw=0.0, roll=90.0))
         if actor is None:
             log("could not spawn %s" % label)
             continue
@@ -100,9 +106,15 @@ def place_all():
             log("no SkeletalMeshComponent on %s" % label)
             continue
         component.set_skeletal_mesh_asset(mesh)
-        bounds = actor.get_actor_bounds(False)
-        log("%s bounds origin=%s extent=%s"
-            % (label, bounds[0], bounds[1]))
+
+        origin, extent = actor.get_actor_bounds(False)
+        lift = GROUND_Z - (origin.z - extent.z)
+        location = actor.get_actor_location()
+        actor.set_actor_location(
+            unreal.Vector(location.x, location.y, location.z + lift), False, False)
+        origin, extent = actor.get_actor_bounds(False)
+        log("%s bounds origin_z=%.1f extent=%.1f,%.1f,%.1f bottom=%.1f lift=%.1f"
+            % (label, origin.z, extent.x, extent.y, extent.z, origin.z - extent.z, lift))
         if play and anim is not None:
             component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
             instance = component.get_anim_instance()
