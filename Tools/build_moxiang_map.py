@@ -777,15 +777,17 @@ def make_baked_ground_material(name, texture, detail=None):
 def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture):
     """Terrain material that samples the client's own 64x64 tile once per 200 cm cell.
 
-    The bake ships three textures: a 256x256 slot map (one cell per 200 cm), an 8x8 atlas of the
-    used tiles at native 64x64, and the .vch vertex colours. With uv in 0..1 over the whole map:
+    The bake ships a 256x256 slot map, an 8x8 atlas of the used tiles at native 64x64, and the
+    .vch vertex colours. With uv in 0..1 over the whole map:
 
         cellUV  = frac(uv * 256)
         atlasUV = ((slot % 8) + cellUV.x, (slot / 8) + cellUV.y) / 8
 
-    so every cell shows its own tile at full resolution instead of the 16x16 downsample the 4096
-    composite produced. The index texture must be imported linear + nearest + uncompressed: DXT
-    noise or bilinear filtering would blend slot numbers and sample the wrong tile.
+    Every pixel also samples the right and lower neighbour cell and mixes 0.5 / 0.25 / 0.25:
+    adjacent cells often switch to another grass variant, and a hard switch draws a visible 2 m
+    grid. The client blends those switches with the tile table's flag byte; a constant mix is the
+    cheap approximation until that flag path exists. The index texture must be imported linear +
+    nearest + uncompressed, or the slot numbers get filtered into the wrong tile.
     """
     path = "%s/%s" % (ASSET_DIR, name)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -811,81 +813,117 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         item.set_editor_property("r", value)
         return item
 
-    uv = node(unreal.MaterialExpressionTextureCoordinate, -1500, 0)
+    eight = constant(8.0, -1450, -260)
+
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -1700, 0)
     uv.set_editor_property("u_tiling", 1.0)
     uv.set_editor_property("v_tiling", 1.0)
 
-    index_sample = node(unreal.MaterialExpressionTextureSample, -1250, -140)
-    index_sample.set_editor_property("texture", index_texture)
-    link(uv, "", index_sample, "UVs", "index_uv")
+    def index_slot(uv_source, x, y, label):
+        sample = node(unreal.MaterialExpressionTextureSample, x, y)
+        sample.set_editor_property("texture", index_texture)
+        link(uv_source, "", sample, "UVs", label + "_uv")
+        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
+        link(sample, "R", scaled, "A", label + "_a")
+        link(constant(255.0, x, y - 130), "", scaled, "B", label + "_b")
+        added = node(unreal.MaterialExpressionAdd, x + 270, y - 60)
+        link(scaled, "", added, "A", label + "_add_a")
+        link(constant(0.5, x + 160, y - 200), "", added, "B", label + "_add_b")
+        floored = node(unreal.MaterialExpressionFloor, x + 380, y - 60)
+        link(added, "", floored, "", label + "_floor")
+        return floored
 
-    # slot = floor(R * 255 + 0.5)
-    slot_scaled = node(unreal.MaterialExpressionMultiply, -1050, -240)
-    link(index_sample, "R", slot_scaled, "A", "slot_a")
-    link(constant(255.0, -1250, -260), "", slot_scaled, "B", "slot_b")
-    slot_added = node(unreal.MaterialExpressionAdd, -950, -260)
-    link(slot_scaled, "", slot_added, "A", "slotadd_a")
-    link(constant(0.5, -1050, -320), "", slot_added, "B", "slotadd_b")
-    slot = node(unreal.MaterialExpressionFloor, -850, -260)
-    link(slot_added, "", slot, "", "slot_floor")
+    def atlas_sample(slot, cell_uv, x, y, label):
+        column = node(unreal.MaterialExpressionFmod, x, y)
+        link(slot, "", column, "A", label + "_col_a")
+        link(eight, "", column, "B", label + "_col_b")
+        divided = node(unreal.MaterialExpressionDivide, x, y + 80)
+        link(slot, "", divided, "A", label + "_row_a")
+        link(eight, "", divided, "B", label + "_row_b")
+        row = node(unreal.MaterialExpressionFloor, x + 120, y + 80)
+        link(divided, "", row, "", label + "_row_floor")
+        colrow = node(unreal.MaterialExpressionAppendVector, x + 120, y + 180)
+        link(column, "", colrow, "A", label + "_colrow_a")
+        link(row, "", colrow, "B", label + "_colrow_b")
+        added = node(unreal.MaterialExpressionAdd, x + 260, y + 160)
+        link(cell_uv, "", added, "A", label + "_add_cell")
+        link(colrow, "", added, "B", label + "_add_colrow")
+        atlas_uv = node(unreal.MaterialExpressionDivide, x + 380, y + 160)
+        link(added, "", atlas_uv, "A", label + "_uv_a")
+        link(eight, "", atlas_uv, "B", label + "_uv_b")
+        sample = node(unreal.MaterialExpressionTextureSample, x + 520, y)
+        sample.set_editor_property("texture", atlas_texture)
+        link(atlas_uv, "", sample, "UVs", label + "_atlas_uv")
+        return sample
 
-    eight = constant(8.0, -850, -140)
-    column = node(unreal.MaterialExpressionFmod, -700, -300)
-    link(slot, "", column, "A", "col_a")
-    link(eight, "", column, "B", "col_b")
-    divided = node(unreal.MaterialExpressionDivide, -700, -200)
-    link(slot, "", divided, "A", "row_a")
-    link(eight, "", divided, "B", "row_b")
-    row = node(unreal.MaterialExpressionFloor, -550, -200)
-    link(divided, "", row, "", "row_floor")
+    def offset_uv(dx, dy, x, y, label):
+        step = node(unreal.MaterialExpressionConstant2Vector, x, y)
+        step.set_editor_property("r", dx)
+        step.set_editor_property("g", dy)
+        shifted = node(unreal.MaterialExpressionAdd, x + 140, y)
+        link(uv, "", shifted, "A", label + "_a")
+        link(step, "", shifted, "B", label + "_b")
+        return shifted
 
-    # cell = frac(uv * 256); the column/row pair is added componentwise, so the UV never has to
-    # be split per axis. (TextureCoordinate's "U"/"V" outputs cannot be connected from Python:
-    # link returns False for them, which would have sampled one texel per cell.)
-    cell_scaled = node(unreal.MaterialExpressionMultiply, -700, 40)
+    # cell = frac(uv * 256), inset to the atlas texel centres (0.5/64 .. 63.5/64).
+    cell_scaled = node(unreal.MaterialExpressionMultiply, -1400, 120)
     link(uv, "", cell_scaled, "A", "cell_a")
-    link(constant(256.0, -850, 0), "", cell_scaled, "B", "cell_b")
-    cell = node(unreal.MaterialExpressionFrac, -550, 40)
+    link(constant(256.0, -1550, 80), "", cell_scaled, "B", "cell_b")
+    cell = node(unreal.MaterialExpressionFrac, -1260, 120)
     link(cell_scaled, "", cell, "", "cell_frac")
-    # Inset to the atlas texel centres: 63/64 * cellUV + 0.5/64. Without it the bilinear filter
-    # at cell edges reads into the neighbouring tile in the atlas and draws a seam every 200 cm.
-    inset_scale = node(unreal.MaterialExpressionMultiply, -450, 80)
-    link(cell, "", inset_scale, "A", "inset_a")
-    link(constant(0.984375, -550, 120), "", inset_scale, "B", "inset_b")
-    cell_inset = node(unreal.MaterialExpressionAdd, -350, 100)
-    link(inset_scale, "", cell_inset, "A", "insetadd_a")
-    link(constant(0.0078125, -450, 160), "", cell_inset, "B", "insetadd_b")
-    colrow = node(unreal.MaterialExpressionAppendVector, -500, -160)
-    link(column, "", colrow, "A", "colrow_a")
-    link(row, "", colrow, "B", "colrow_b")
-    atlas_added = node(unreal.MaterialExpressionAdd, -300, -160)
-    link(cell_inset, "", atlas_added, "A", "add_cell")
-    link(colrow, "", atlas_added, "B", "add_colrow")
-    atlas_uv = node(unreal.MaterialExpressionDivide, -150, -160)
-    link(atlas_added, "", atlas_uv, "A", "atlasuv_a")
-    link(eight, "", atlas_uv, "B", "atlasuv_b")
+    inset_scaled = node(unreal.MaterialExpressionMultiply, -1120, 160)
+    link(cell, "", inset_scaled, "A", "inset_a")
+    link(constant(0.984375, -1260, 200), "", inset_scaled, "B", "inset_b")
+    cell_inset = node(unreal.MaterialExpressionAdd, -980, 180)
+    link(inset_scaled, "", cell_inset, "A", "insetadd_a")
+    link(constant(0.0078125, -1120, 240), "", cell_inset, "B", "insetadd_b")
 
-    atlas_sample = node(unreal.MaterialExpressionTextureSample, 150, -260)
-    atlas_sample.set_editor_property("texture", atlas_texture)
-    link(atlas_uv, "", atlas_sample, "UVs", "atlas_uv")
-    shade_sample = node(unreal.MaterialExpressionTextureSample, 150, 40)
+    base_slot = index_slot(uv, -1400, -180, "slot")
+    right_slot = index_slot(offset_uv(0.00390625, 0.0, -1700, 300, "right_uv"),
+                            -1400, 360, "right_slot")
+    down_slot = index_slot(offset_uv(0.0, 0.00390625, -1700, 560, "down_uv"),
+                           -1400, 620, "down_slot")
+
+    base = atlas_sample(base_slot, cell_inset, -800, -300, "base")
+    right = atlas_sample(right_slot, cell_inset, -800, 220, "right")
+    down = atlas_sample(down_slot, cell_inset, -800, 740, "down")
+
+    def scale3(sample, value, x, y, label):
+        tint = node(unreal.MaterialExpressionConstant3Vector, x - 160, y)
+        tint.set_editor_property("constant", unreal.LinearColor(value, value, value, 1.0))
+        result = node(unreal.MaterialExpressionMultiply, x, y)
+        link(sample, "RGB", result, "A", label + "_rgb")
+        link(tint, "", result, "B", label + "_scale")
+        return result
+
+    own = scale3(base, 0.5, 200, -300, "own")
+    right_weight = scale3(right, 0.25, 200, 220, "rightw")
+    down_weight = scale3(down, 0.25, 200, 740, "downw")
+    pair = node(unreal.MaterialExpressionAdd, 400, -40)
+    link(own, "", pair, "A", "pair_a")
+    link(right_weight, "", pair, "B", "pair_b")
+    summed = node(unreal.MaterialExpressionAdd, 560, -40)
+    link(pair, "", summed, "A", "sum_a")
+    link(down_weight, "", summed, "B", "sum_b")
+
+    shade_sample = node(unreal.MaterialExpressionTextureSample, 200, 980)
     shade_sample.set_editor_property("texture", shade_texture)
     link(uv, "", shade_sample, "UVs", "shade_uv")
-    colour = node(unreal.MaterialExpressionMultiply, 400, -120)
-    link(atlas_sample, "RGB", colour, "A", "atlas_rgb")
+    colour = node(unreal.MaterialExpressionMultiply, 720, 80)
+    link(summed, "", colour, "A", "detail_rgb")
     link(shade_sample, "RGB", colour, "B", "shade_rgb")
 
     graded = _grade_green(library, material, colour)
     # The atlas path has no detail-layer darkening, so the tiles render brighter than the client:
     # measured 169,176,76 against 134,132,75. Linear-space correction lands on the target.
-    correction = node(unreal.MaterialExpressionConstant3Vector, 980, 160)
+    correction = node(unreal.MaterialExpressionConstant3Vector, 1000, 200)
     correction.set_editor_property("constant", unreal.LinearColor(0.60, 0.53, 0.97, 1.0))
-    final = node(unreal.MaterialExpressionMultiply, 1120, 120)
+    final = node(unreal.MaterialExpressionMultiply, 1140, 160)
     link(graded, "", final, "A", "final_a")
     link(correction, "", final, "B", "final_b")
     library.connect_material_property(final, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
-    roughness = node(unreal.MaterialExpressionConstant, 400, 260)
+    roughness = node(unreal.MaterialExpressionConstant, 400, 320)
     roughness.set_editor_property("r", 0.95)
     library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
