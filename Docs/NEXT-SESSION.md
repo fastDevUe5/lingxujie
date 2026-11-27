@@ -2883,3 +2883,39 @@ ReadAlphaMapHeader
 ### 五、下一步
 
 只动一个参数：天光（SkyLight 1.25 的蓝色环境光）→ 收掉阴影里的蓝/粉；或转植被颜色。
+
+## 128. 推倒重来：GROUND_ONLY（只留天空 + 地面）+ 粉色根因修复（2026-11-27 22:15）
+
+### 一、背景
+
+人判断场景"东西太多太杂"，要求推倒重来：**保留天空，其它全清理掉，地面重新还原**，
+先看干净场景下的地面复刻效果。
+
+### 二、改动
+
+- `Tools/build_moxiang_map.py`：
+  - 顶部新增 `GROUND_ONLY = True`。为 True 时 `build()` 放完地形就直接返回：
+    `apply_map_fog()` + 出生点 + **二次清扫**（只留天空类 actor）；城市/物件/地图点光/替身全部跳过。
+    `GROUND_ONLY` 改回 False 即可恢复完整城市（同一份代码，不需要还原文件）。
+  - 清除列表加上 `QiLight*`（旧 P0 灵气灯，非天空）。
+  - `spawn_plaza_start()` 提取为函数，两条路径共用。
+- `Tools/build_level.py`：GROUND_ONLY 时跳过 `place_extras.place_all()` / `place_body_test.place_all()`
+  （它们在 build 之后才生成音乐/替身，不走 build 的清除）。
+- **粉色修复（按第 127 节的分析）**：
+  - `Tools/bake_ground.py`：索引图新增 **B 通道 = 每格草/土类别**（按该槽瓦片平均色的线性 `G-R > 0.03` 判草，255/0）。
+  - `Tools/build_moxiang_map.py`：`_grade_green` 接受调用方传入的 per-cell mask；atlas 材质从索引图 B 采样，
+    不再逐像素用 `G-R` 分类。混草/土的瓦片和浅绿瓦片不会再逐纹素越过阈值被草绿 tint 推成粉色。
+  - 兜底（macro）路径没有类别通道，仍用原来的颜色分类。
+
+### 三、验证
+
+- `rebuild_level` → `rebuilt: 9 actors`：Sun / SkyLight / SkyAtmosphere / VolumetricCloud / RimLight /
+  PostProcess / HeightFog + `MX_TERRAIN` + `MX_PLAYERSTART`。
+- 粉色像素 `cam_07 (520,380)`：**(183,146,143) → (104,124,95)**，不再偏粉。
+- 土路：`cam_07` (151,136,90)、(162,141,86) —— 仍落在原作 (149–161, 134–154, 80–97) 范围。
+- 截图：`cam_01_plaza.png`、`cam_04_back.png`、`cam_06_aerial.png`、`cam_07_road.png`（干净场景）。
+- 已知：没有建筑遮挡后，背光山坡很黑（阴影 + 天光）；这是光照，不是地面数据。
+
+### 四、恢复完整城市
+
+把 `Tools/build_moxiang_map.py` 的 `GROUND_ONLY` 改成 `False`，跑一次 `rebuild_level` 即可。

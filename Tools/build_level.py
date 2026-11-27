@@ -2701,8 +2701,11 @@ def main():
     build_lighting()
     placed = build_moxiang_map.build()
     log("moxiang map rebuilt from the client data: %d surfaces" % placed)
-    place_extras.place_all()
-    place_body_test.place_all()
+    if not getattr(build_moxiang_map, "GROUND_ONLY", False):
+        place_extras.place_all()
+        place_body_test.place_all()
+    else:
+        log("GROUND_ONLY: skipped place_extras / place_body_test")
     saved = LEVELS.save_current_level()
     log("save_current_level -> %s" % saved)
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))

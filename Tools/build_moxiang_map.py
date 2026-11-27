@@ -31,6 +31,11 @@ STUDY = "C:/Users/tk/Desktop/moxiang-study"
 IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
 ASSET_DIR = "/Game/Moxiang"
 
+# Teardown mode (2026-11-27): build only the recovered terrain and keep the sky, clearing the
+# city, props, map lights and the old aura lights. Set to False to rebuild the full city; the
+# ground material and data path are unchanged either way.
+GROUND_ONLY = True
+
 log = unreal.log
 
 # Import cache. Most rebuilds change nothing in the source files, yet the old code deleted and
@@ -638,50 +643,53 @@ def make_ground_material(texture, texture2=None, tiles=140.0, tiles2=113.0):
     return material
 
 
-def _grade_green(library, material, colour):
-    """Split the ground into grass (G > R) and dirt (G < R) and tint each to the client's colour.
+def _grade_green(library, material, colour, mask=None):
+    """Tint grass and dirt separately to the client's measured colours.
 
     The client's grass reads (134,132,75) while the same data in this renderer reads saturated
-    green (105,163,46). mask = saturate((G - R) * 20); tint = (1.45, 0.67, 2.40) in linear space
-    (measured to land at 129,135,58).
+    green (105,163,46); the grass tint (1.45, 0.67, 2.40) in linear space lands at 129,135,58.
+    The dirt end of the lerp is the measured (0.35, 0.48, 0.24); measured against the client's
+    gate square the dirt read (217,190,162) against (161,154,97) before that calibration.
 
-    The roads have G < R, so the mask is 0 there and the lerp's A end used to be white, i.e. the
-    dirt got no calibration at all. Measured against the client's gate square the dirt then read
-    (217,190,162) against the client's (161,154,97) - too bright and too blue because the shared
-    overall correction keeps blue. The A end is now the dirt tint measured for those pixels.
+    The mask is normally supplied per cell by the caller (the index texture's B channel).
+    Classifying each *pixel* by G - R let mixed grass/dirt tiles and light green tiles cross the
+    threshold texel by texel; the channel tint then pushed red and blue past green, which is
+    exactly where the pink patches came from. The fallback path derives the mask from the colour
+    because the baked macro texture has no class channel.
     Keep this calibration tied to the current lighting: it was measured before the P1 light pass.
     """
-    balance = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant3Vector, 120, 300)
-    balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
-    diff = library.create_material_expression(
-        material, unreal.MaterialExpressionDotProduct, 260, 300)
-    # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
-    library.connect_material_expressions(colour, "", diff, "A")
-    library.connect_material_expressions(balance, "", diff, "B")
-    gain = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 260, 380)
-    gain.set_editor_property("r", 20.0)
-    boosted = library.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, 380, 320)
-    library.connect_material_expressions(diff, "", boosted, "A")
-    library.connect_material_expressions(gain, "", boosted, "B")
-    zero = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 380, 420)
-    zero.set_editor_property("r", 0.0)
-    one = library.create_material_expression(
-        material, unreal.MaterialExpressionConstant, 380, 480)
-    one.set_editor_property("r", 1.0)
-    # Clamp's "Input" pin cannot be addressed from Python ("Missing Clamp input"), so saturate is
-    # min(max(x, 0), 1) with the binary Max/Min nodes.
-    positive = library.create_material_expression(
-        material, unreal.MaterialExpressionMax, 440, 300)
-    library.connect_material_expressions(boosted, "", positive, "A")
-    library.connect_material_expressions(zero, "", positive, "B")
-    mask = library.create_material_expression(
-        material, unreal.MaterialExpressionMin, 540, 300)
-    library.connect_material_expressions(positive, "", mask, "A")
-    library.connect_material_expressions(one, "", mask, "B")
+    if mask is None:
+        balance = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant3Vector, 120, 300)
+        balance.set_editor_property("constant", unreal.LinearColor(-1.0, 1.0, 0.0, 1.0))
+        diff = library.create_material_expression(
+            material, unreal.MaterialExpressionDotProduct, 260, 300)
+        # Math nodes have a single unnamed output; "RGB" is only valid on the texture sample.
+        library.connect_material_expressions(colour, "", diff, "A")
+        library.connect_material_expressions(balance, "", diff, "B")
+        gain = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, 260, 380)
+        gain.set_editor_property("r", 20.0)
+        boosted = library.create_material_expression(
+            material, unreal.MaterialExpressionMultiply, 380, 320)
+        library.connect_material_expressions(diff, "", boosted, "A")
+        library.connect_material_expressions(gain, "", boosted, "B")
+        zero = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, 380, 420)
+        zero.set_editor_property("r", 0.0)
+        one = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, 380, 480)
+        one.set_editor_property("r", 1.0)
+        # Clamp's "Input" pin cannot be addressed from Python ("Missing Clamp input"), so saturate
+        # is min(max(x, 0), 1) with the binary Max/Min nodes.
+        positive = library.create_material_expression(
+            material, unreal.MaterialExpressionMax, 440, 300)
+        library.connect_material_expressions(boosted, "", positive, "A")
+        library.connect_material_expressions(zero, "", positive, "B")
+        mask = library.create_material_expression(
+            material, unreal.MaterialExpressionMin, 540, 300)
+        library.connect_material_expressions(positive, "", mask, "A")
+        library.connect_material_expressions(one, "", mask, "B")
     tint = library.create_material_expression(
         material, unreal.MaterialExpressionConstant3Vector, 500, 420)
     tint.set_editor_property("constant", unreal.LinearColor(1.45, 0.67, 2.40, 1.0))
@@ -918,6 +926,16 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
         link(scaled, "", floored, "", label + "_floor")
         return floored
 
+    def index_grass(uv_source, x, y, label):
+        """B is the per-cell grass flag written by bake_ground (255 grass, 0 dirt)."""
+        sample = node(unreal.MaterialExpressionTextureSample, x, y)
+        sample.set_editor_property("texture", index_texture)
+        link(uv_source, "", sample, "UVs", label + "_uv")
+        scaled = node(unreal.MaterialExpressionMultiply, x + 160, y - 60)
+        link(sample, "B", scaled, "A", label + "_b")
+        link(constant(1.0, x, y - 130), "", scaled, "B", label + "_one")
+        return scaled
+
     # The atlas sample uses (frac(uv*256) + slot) / 8 per cell, so its smooth scale is uv * 32.
     # Feeding the derivative of that to the sampler picks a mip that blurs with distance like the
     # client's mip chains do, without the seams the frac'ed UV would produce.
@@ -928,6 +946,7 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     ddy = node(unreal.MaterialExpressionDDY, -1240, 500)
     link(smooth_uv, "", ddy, "Value", "ddy_in")
 
+    grass_mask = index_grass(uv, -1400, -720, "grass")
     base_slot = index_slot(uv, -1400, -180, "slot")
     direction = index_direction(uv, -1400, -420, "dir")
 
@@ -973,7 +992,7 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     link(base, "", colour, "A", "detail_rgb")
     link(shade_sample, "RGB", colour, "B", "shade_rgb")
 
-    graded = _grade_green(library, material, colour)
+    graded = _grade_green(library, material, colour, grass_mask)
     # The atlas path has no detail-layer darkening, so the tiles render brighter than the client:
     # measured 169,176,76 against 134,132,75. Linear-space correction lands on the target.
     correction = node(unreal.MaterialExpressionConstant3Vector, 1000, 200)
@@ -995,6 +1014,21 @@ def make_atlas_ground_material(name, index_texture, atlas_texture, shade_texture
     return material
 
 
+def spawn_plaza_start(subsystem):
+    """Put the player on the plaza cell (8950, -6200), the most open cell the city offers.
+
+    The ground there is 3675 cm and the start is the capsule centre, so it sits above the floor;
+    a start at exactly the floor height makes FindPlayerStart rate it negative and the pawn
+    spawns at the world origin instead.
+    """
+    start = subsystem.spawn_actor_from_class(
+        unreal.PlayerStart, unreal.Vector(8950.0, -6200.0, 3875.0))
+    if start is not None:
+        start.set_actor_label("MX_PLAYERSTART")
+        log("[LingXuJie] MX: player start at 8950, -6200, 3875 (200 cm above the plaza floor)")
+    return start
+
+
 def build():
     """Rebuild the Lanzhou map: the real terrain and the city's own architecture.
 
@@ -1009,7 +1043,8 @@ def build():
     cleared = 0
     for actor in list(subsystem.get_all_level_actors()):
         label = actor.get_actor_label()
-        if isinstance(actor, unreal.PlayerStart) or label.startswith("MX_"):
+        if (isinstance(actor, unreal.PlayerStart) or label.startswith("MX_")
+                or label.startswith("QiLight")):
             subsystem.destroy_actor(actor)
             cleared += 1
     log("[LingXuJie] MX: cleared %d old spawn and map actors" % cleared)
@@ -1053,6 +1088,30 @@ def build():
         log("[LingXuJie] MX: could not place the terrain")
         return 0
     placed = 1
+
+    if GROUND_ONLY:
+        # Teardown check: keep only the sky family, the terrain and the (invisible) player start.
+        # The clear above runs before some helpers spawn their actors (the ambient sound is one),
+        # so sweep again by class.
+        apply_map_fog()
+        spawn_plaza_start(subsystem)
+        keep_classes = {
+            "DirectionalLight", "SkyLight", "SkyAtmosphere", "VolumetricCloud",
+            "PostProcessVolume", "ExponentialHeightFog",
+        }
+        swept = 0
+        for actor in list(subsystem.get_all_level_actors()):
+            label = actor.get_actor_label()
+            if label in ("MX_TERRAIN", "MX_PLAYERSTART"):
+                continue
+            if actor.get_class().get_name() in keep_classes:
+                continue
+            subsystem.destroy_actor(actor)
+            swept += 1
+        log("[LingXuJie] MX: GROUND_ONLY - terrain only; sky, fog and player start kept "
+            "(swept %d late actors)" % swept)
+        flush_cache()
+        return placed
 
     # The city: one mesh per texture at its own world position, each wearing a material instance
     # over the texture the client used for that group. Tools/build_map_obj.py writes both the OBJs
@@ -1113,11 +1172,7 @@ def build():
     # height is half-buried, which makes FindPlayerStart rate it negative ("NO PLAYERSTART with
     # positive rating") and the pawn spawns at the world origin instead. The start is the capsule
     # centre, so it has to sit above the floor.
-    start = subsystem.spawn_actor_from_class(
-        unreal.PlayerStart, unreal.Vector(8950.0, -6200.0, 3875.0))
-    if start is not None:
-        start.set_actor_label("MX_PLAYERSTART")
-        log("[LingXuJie] MX: player start at 8950, -6200, 3875 (200 cm above the plaza floor)")
+    spawn_plaza_start(subsystem)
 
     # A stand-in at the plaza so scale can be judged in the editor without starting the game.
     # Moved off the start cell so the pawn does not spawn inside it.

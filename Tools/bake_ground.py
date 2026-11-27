@@ -23,7 +23,8 @@ client (all eleven are ~68-byte stubs with dwAlphaMapNum = 0), so there is no su
 The client samples each 64x64 tile once per 200 cm cell. A single downscaled composite loses that
 (the 4096 bake is 16x16 per cell), so this writes the pieces the material needs to reproduce it:
 
-    ground_<map>_index.png   256x256, R = atlas slot of that cell's tile, G = tile direction (0-3)
+    ground_<map>_index.png   256x256, R = atlas slot, G = tile direction (0-3),
+                             B = grass flag (255 grass, 0 dirt, from the tile's average colour)
     ground_<map>_atlas.png   8x8 grid of the used tiles at their native 64x64
     ground_<map>_shade.png   the .vch vertex colours (513x513 for map 17)
 
@@ -105,6 +106,25 @@ def _find_texture(name):
             if os.path.splitext(entry)[0].lower() == stem.lower():
                 return os.path.join(folder, entry)
     return None
+
+
+def _to_linear(value):
+    v = value / 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _is_grass(pixels):
+    """Classify a 64x64 RGBA tile as grass when its average green clearly beats red.
+
+    A per-cell flag is what the material needs: classifying each pixel let the green tint
+    overshoot light-green or mixed grass/dirt tiles and turn them pink.
+    """
+    total = 0.0
+    count = 0
+    for offset in range(0, len(pixels), 4 * 16):
+        total += _to_linear(pixels[offset + 1]) - _to_linear(pixels[offset])
+        count += 1
+    return (total / count) > 0.03
 
 
 def _resize_rgba(width, height, pixels, target):
@@ -218,6 +238,10 @@ def main():
     print("atlas: %d tiles, fallback slot %d, missing %s"
           % (len(used), slot_of[common_index], missing))
 
+    slot_grass = {}
+    for index in used:
+        slot_grass[slot_of[index]] = _is_grass(tiles.get(index, fallback_pixels))
+
     index_pixels = bytearray(nx * nz * 4)
     for z in range(nz):
         for x in range(nx):
@@ -228,6 +252,7 @@ def main():
             target = (z * nx + x) * 4
             index_pixels[target] = slot
             index_pixels[target + 1] = direction
+            index_pixels[target + 2] = 255 if slot_grass.get(slot, False) else 0
             index_pixels[target + 2] = 0
             index_pixels[target + 3] = 255
 
