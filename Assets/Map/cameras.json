@@ -1,0 +1,11 @@
+{
+  "note": "P1.4 fixed comparison cameras. Every screenshot set uses these exact transforms so two runs can be compared pixel for pixel.",
+  "cameras": [
+    { "name": "01_plaza", "x": 8950, "y": -6200, "z": 3900, "yaw": 0, "pitch": -2 },
+    { "name": "02_gate", "x": 9300, "y": -6200, "z": 3920, "yaw": 0, "pitch": 0 },
+    { "name": "03_street", "x": 10500, "y": -6200, "z": 3950, "yaw": 0, "pitch": -2 },
+    { "name": "04_back", "x": 8950, "y": -6200, "z": 3900, "yaw": 180, "pitch": -2 },
+    { "name": "05_lights", "x": 12932, "y": -14100, "z": 4200, "yaw": 90, "pitch": -12 },
+    { "name": "06_aerial", "x": 8950, "y": -6200, "z": 12000, "yaw": 0, "pitch": -50 }
+  ]
+}
