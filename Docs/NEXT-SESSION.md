@@ -4326,3 +4326,29 @@ baboo_02       -2576 cm   ← 数量级不对
 1. 核对脚本改成「XY 最近 **且** Z 在 ±5 m 内」再判定，避免坡地误配；
 2. 对坡地道具，贴地判据改成「底面与地形高度差在 ±60 cm」而不是严格相等，或按模型根部采样；
 3. 把 `verify_props ground` 阈值从 150 cm 调到 60 cm 后重跑，目标 0。
+
+## 168. 贴地核对口径 + 官方做法（2026-11-28 04:05）
+
+### 一、这轮
+
+- 核对脚本的 actor 匹配加了「Z 差 < 5 m」过滤，避免坡地上把相邻行配错；
+- 结果仍是 5 处（`baboo_03 -310`、`basic_bush_02 +447/+471/+508`、`baboo_02 -2576`），
+  说明不是匹配问题，而是这几个实例真的偏离采样高度（坡地/凹地）。
+
+### 二、官方推荐（UE 里做“贴地”的正规方式）
+
+1. **编辑器**：视口工具栏 **Snap to Ground / Align to Floor**（选中 actor 一键落地）；
+   资产级则用 **Pivot Offset** 把枢轴改到脚底。
+2. **运行时/脚本**（最稳、也最适合坡地）：**向下射线检测**再摆放
+   `UKismetSystemLibrary.LineTraceByChannel(start, start-Z, TerrainChannel)`，
+   用命中点作为 actor 的 Z —— 这等价于编辑器 Snap to Ground 的实现。
+   相比“在原点采样 height field”，射线命中点是**该点真实地面**，斜坡上不会差。
+
+### 三、建议落地方式
+
+在 `place_objects` 里，把 spawn 的 Z 改成：
+```
+trace from (x, -z, y+500) downward 2000 cm，忽略 MX_OBJ_*
+命中点 Z = 模型底面位置，再减去模型自身 min Z
+```
+这正好复用 `verify_coords.terrain_trace` 的实现（已忽略道具），也满足第 163 节坐标契约。

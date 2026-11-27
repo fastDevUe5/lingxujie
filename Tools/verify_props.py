@@ -265,9 +265,15 @@ def check_ground(rows, actors):
         matches = [a for name, a in actors.items() if name.startswith("MX_OBJ_" + stem)]
         if not matches:
             continue
-        actor = min(matches, key=lambda a: horizontal_distance(a, want))
-        if horizontal_distance(actor, want) > POSITION_TOLERANCE_CM:
+        # Match on the horizontal plane, but reject an actor that belongs to a different row on a
+        # slope: baboo_02 has 26 instances, and picking purely by XY paired one row with a
+        # neighbour 25 m higher.
+        candidates = [a for a in matches if horizontal_distance(a, want) <= POSITION_TOLERANCE_CM]
+        candidates = [a for a in candidates
+                      if abs(a.get_actor_location().z - want[2]) < 500.0]
+        if not candidates:
             continue
+        actor = min(candidates, key=lambda a: horizontal_distance(a, want))
         origin, extent = actor.get_actor_bounds(False)
         bottom = origin.z - extent.z
         ground = bm.terrain_height(float(row["x"]), float(row["z"]))
