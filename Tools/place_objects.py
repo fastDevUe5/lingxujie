@@ -618,7 +618,7 @@ def _snap_to_ground(x, y, z):
     hit = unreal.SystemLibrary.line_trace_single(
         world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
         unreal.DrawDebugTrace.NONE, True)
-    if not hit.to_tuple()[0]:
+    if hit is None or not hit.to_tuple()[0]:
         return None
     return float(hit.to_tuple()[4].z)
 
