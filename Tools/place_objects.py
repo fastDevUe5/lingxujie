@@ -255,6 +255,33 @@ def _ensure_material(stem):
         _model_texture(stem) if USE_TEXTURES else "", _category(stem))
 
 
+def _png_has_alpha(path):
+    """True when the PNG is RGBA (colour type 6), without needing Pillow inside the editor."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(26)
+    except OSError:
+        return False
+    if len(head) < 26 or head[12:16] != b"IHDR":
+        return False
+    return head[25] == 6
+
+
+def _is_masked(texture_name):
+    """Alpha-tested when the art is a cut-out card.
+
+    The client alpha-tests every prop against its opacity map, and our converted card textures
+    carry that mask in the alpha channel. Leaving a masked texture opaque paints its transparent
+    areas black - that is what put a black cone over every tree (basic_tree_bark_01 is 90 %
+    transparent).
+    """
+    source = _find_texture_source(texture_name)
+    if source and source.lower().endswith(".png"):
+        return _png_has_alpha(source)
+    lowered = os.path.splitext(os.path.basename(str(texture_name)))[0].lower()
+    return any(word in lowered for word in ("leaf", "leaves", "branch", "grass", "tree", "bush"))
+
+
 def _ensure_texture_material(texture_name, category="default"):
     """One material per texture, shared by every chunk that names it.
 
@@ -293,6 +320,7 @@ def _ensure_texture_material(texture_name, category="default"):
             material, unreal.MaterialExpressionTextureSample, -400, 0)
         sample.set_editor_property("texture", texture)
         library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        masked = masked or _is_masked(name)
         if masked:
             library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -507,6 +535,75 @@ def _mesh_material_slots(mesh):
     return names
 
 
+def rebind_materials():
+    """Second pass: fix slots the spawn-time binding missed.
+
+    An imported mesh can still report fewer material slots while the actor is spawned (Unreal adds
+    the rest asynchronously), so later slots keep WorldGridMaterial, which renders black - on a
+    tree it hid the whole canopy behind a black cone. This walks the slot-name list instead of the
+    component's current count.
+    """
+    global imports_left
+    # The placement loop shares one import budget; by the time this pass runs it is usually spent,
+    # and a slot whose texture never imported is exactly what we are here to repair.
+    imports_left = max(imports_left, 64)
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    fixed = 0
+    for actor in subsystem.get_all_level_actors():
+        label = actor.get_actor_label()
+        if not label.startswith("MX_OBJ_"):
+            continue
+        stem = label[len("MX_OBJ_"):].rsplit("_", 1)[0]
+        lookup = _slot_lookup(stem) if USE_TEXTURES else {}
+        if not lookup:
+            continue
+        component = actor.get_component_by_class(unreal.StaticMeshComponent)
+        mesh = component.get_editor_property("static_mesh") if component else None
+        if component is None:
+            component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+            mesh = component.get_editor_property("skeletal_mesh") if component else None
+        if component is None or mesh is None:
+            continue
+        names = _mesh_material_slots(mesh)
+        for index, name in enumerate(names):
+            texture = lookup.get(_normalise_slot(name), "")
+            if not texture:
+                continue
+            current = component.get_material(index) if index < component.get_num_materials() else None
+            if current is not None and not current.get_name().startswith("WorldGrid"):
+                continue
+            material = _ensure_texture_material(texture, _category(stem))
+            if material is None:
+                continue
+            if index < component.get_num_materials():
+                component.set_material(index, material)
+            else:
+                # The component exposes fewer slots than the mesh asset declares, so the override
+                # cannot be set here: patch the asset's default material instead.
+                _set_mesh_slot_material(mesh, index, material)
+            fixed += 1
+    if fixed:
+        log("[LingXuJie] rebound %d empty material slots" % fixed)
+    return fixed
+
+
+def _set_mesh_slot_material(mesh, index, material):
+    """Replace one slot's default material on the mesh asset itself."""
+    try:
+        items = mesh.get_editor_property("static_materials")
+    except Exception:  # noqa: BLE001 - only static meshes take this path
+        return False
+    if index >= len(items):
+        return False
+    updated = list(items)
+    slot_name = updated[index].get_editor_property("material_slot_name")
+    updated[index] = unreal.StaticMaterial(material_interface=material,
+                                           material_slot_name=slot_name)
+    mesh.set_editor_property("static_materials", updated)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    return True
+
+
 def place_all():
     path = os.path.join(STUDY, "tables", "map_objects.csv")
     if not os.path.exists(path):
@@ -595,6 +692,7 @@ def place_all():
     if deferred:
         log("deferred %d model(s) to the next rebuild: %s"
             % (len(deferred), ", ".join(sorted(deferred))))
+    rebind_materials()
 
     # The glTF importer creates one material per primitive (map_17_greentree has 64 chunks, so 64
     # materials). Every slot is reassigned above, which leaves those unreferenced; deleting them

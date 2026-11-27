@@ -4084,3 +4084,32 @@ verify_props materials: 10 models, problems 0
 - 批量脚本必须把每个模型的 stderr 打出来，不能只看 `returncode`；
 - 改函数签名后要一次性搜完所有调用点（这次漏了 build_gltf 里的 IBM 调用）；
 - 判断朝向：先比 glTF 里的 POSITION 包围盒，再看屏幕，别凭观感。
+
+## 160. 竹/草/树收尾：材质倒序修正后外形正确；剩一处空槽（2026-11-28 01:05）
+
+### 一、本轮做成
+
+- 面组材质索引倒序修正后（第 159 节），竹、草、树的外形/位置经 `verify_props` 核对：
+  **121/121 行、10 个模型，0 问题**；
+- 带 alpha 的贴图统一走 MASKED（`_is_masked` 读 PNG 的 color type），
+  树皮这类 90% 透明的卡片不再被画成实心黑块；
+- 新增 `rebind_materials()`：重建末尾补一遍槽位，修“导入未完成时分配不到材质”的槽。
+
+### 二、效果
+
+- `tree_bark.png`：树是棕色树干 + 红/橙/绿叶片（与实机秋树一致）；
+- `ok_default.png` / `ok_city.png`：牌坊两侧细竹竿 + 竹叶，城门边草成片。
+
+### 三、未解决（记下来，下一步）
+
+`basic_tree_01` / `basic_tree_04` 每次重建后**第 5 个槽（树皮）会是空**（None），
+在编辑器里再跑一次 `place_objects.rebind_materials()` 才补上；补上后画面正确。
+说明 `component.set_material(4, ...)` 在重建过程中没有生效（组件槽数与资产槽数不同步），
+需要在重建流程里改成“先设资产默认材质、再设组件覆盖”，或者把 rebind 放到重建之后执行。
+
+### 四、可复用的核对
+
+```python
+exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/verify_props.py", encoding="utf-8").read())
+# 期望：121 of 137 rows ... problems 0 / materials: 10 models, problems 0
+```
