@@ -2362,3 +2362,25 @@ ReadAlphaMapHeader
 
 - `.vch` 顶点色：原作用顶点色做明暗变化，我们没读，所以地面偏平
 - 22 个缺失瓦片索引（`tile_17_mou_*`）仍用兜底
+## 111. 地面第三轮：叠加 `.vch` 顶点色（2026-11-27 17:30）
+
+### 一、格式（源码）
+
+`CHFieldObject::ReadVertexColor`：每个高度场顶点一个 DWORD，D3DCOLOR（`0xAARRGGBB`，小端）。
+17 号图：16×16 个对象、每对象 33×33 顶点 = **278,784** 个顶点，正好是 513×513 网格。
+
+### 二、做法
+
+`bake_ground.py` 增加 `_apply_vertex_colours`：
+- 按对象/顶点顺序拼回 513×513 明暗图
+- 放大到 8192 后与地面图相乘
+
+### 三、结果
+
+- `Saved/Screenshots/ground17_preview.png`：地面上出现明暗变化（林地暗、空地亮）
+- `Saved/Screenshots/cam_06_aerial.png`：俯视里能看到明暗 + 路网
+
+### 四、代价与待办
+
+- 8192 贴图 PNG 已 **64 MB**，显存压力大；下一步要么降到 4096（带顶点色），要么分块流式
+- 22 个缺失瓦片索引仍兜底

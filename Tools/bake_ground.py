@@ -95,6 +95,48 @@ def _find_texture(name):
     return None
 
 
+def _apply_vertex_colours(sheet, raw_hfl, map_id):
+    """Multiply the baked ground by the map's .vch vertex colours.
+
+    `CHFieldObject::ReadVertexColor` reads one DWORD per heightfield vertex, D3DCOLOR packed as
+    0xAARRGGBB with red in the second byte of the little-endian word. The vertices are laid out
+    per object: objNumX * objNumZ objects of (facesPerObjAxis + 1) squared vertices, which for map
+    17 is 16 x 16 objects of 33 x 33 = 278,784 vertices over a 513 x 513 grid.
+    """
+    path = os.path.join(STUDY, "resources", "vch", "%s.vch" % map_id)
+    if not os.path.exists(path):
+        print("no vertex colours at %s" % path)
+        return sheet
+
+    faces, objx, objz = struct.unpack_from("<3I", raw_hfl, 24)
+    side = faces + 1
+    total = objx * objz * side * side
+    raw = open(path, "rb").read()
+    if len(raw) < total * 4:
+        print("vertex colour file too short (%d < %d)" % (len(raw), total * 4))
+        return sheet
+
+    colors = struct.unpack_from("<%dI" % total, raw, 0)
+    grid_side = objx * faces + 1
+    shade = Image.new("RGB", (grid_side, grid_side), (255, 255, 255))
+    pixels = shade.load()
+    i = 0
+    for oz in range(objz):
+        for ox in range(objx):
+            for lz in range(side):
+                for lx in range(side):
+                    value = colors[i]
+                    i += 1
+                    r = (value >> 16) & 0xFF
+                    g = (value >> 8) & 0xFF
+                    b = value & 0xFF
+                    pixels[ox * faces + lx, oz * faces + lz] = (r, g, b)
+
+    shade = shade.resize(sheet.size, Image.BILINEAR)
+    from PIL import ImageChops
+    return ImageChops.multiply(sheet, shade)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="17")
@@ -133,6 +175,8 @@ def main():
         for x in range(nx):
             cell = grid[x + z * nx] & 0xFF
             sheet.paste(cache[cell], (x * CELL_PIXELS, z * CELL_PIXELS))
+
+    sheet = _apply_vertex_colours(sheet, raw, args.map)
 
     out = args.out or os.path.join(
         "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/tiles%s" % args.map,
