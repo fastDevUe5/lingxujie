@@ -647,24 +647,26 @@ def make_client_ground_material(name, index_texture, atlas_texture, macro_textur
     slot = byte_channel(index_sample, "R", -2080, -340, "slot")
     direction = byte_channel(index_sample, "G", -2080, -160, "dir")
 
-    # Cell space, sampled the way the client samples it. HFieldObject.cpp sets
-    # D3DTADDRESS_MIRROR on both axes and drives the ground texture from a world-space uv scaled
-    # by 1 / tileSize, so the pattern repeats every 200 cm *mirrored*; SetHFieldTexMatrix4 then
-    # only transposes and shifts that uv per direction (dir 1 = (v, u+1), dir 2 = (u+1, v+1),
-    # dir 3 = (v+1, u)). Mirroring is what keeps the pattern continuous across a cell edge. The
-    # earlier version restarted every cell at frac() = 0, which drew a hard 200 cm grid - the
-    # "鏍煎瓙鎰? the owner spotted.
+    # Cell space, exactly as the client builds it. HFieldObject.cpp gives every quad a matrix that
+    # maps world position into *cell-local* uv: u = (x - x0) / tileSize, v = (z - z0) / tileSize,
+    # where tileSize is the .hfl header's fTileSize = 200 cm (fFaceSize is 100 cm, two faces per
+    # tile). SetHFieldTexMatrix4 then transposes and shifts that uv per direction, with
+    # D3DTADDRESS_MIRROR on both axes; a +1 shift through the mirror is exactly a flip of the
+    # remaining 0..1 range. On local coordinates the four directions therefore reduce to
     #
-    # tri(t) = 1 - |2 * frac(t / 2) - 1| is that mirror map: it runs 0..1..0 over two units, so
-    # tri(t) and tri(t + 1) meet without a seam.
+    #   dir 0: (u,   v)      dir 1: (v,   1-u)
+    #   dir 2: (1-u, 1-v)    dir 3: (1-v, u)
+    #
+    # i.e. 0, -90, 180, +90 degrees. The mirror must NOT be applied to the *global* coordinate per
+    # cell: that alternated the tile's mirror at every 200 cm and produced the randomly stitched
+    # look next to the genuinely smooth transition tiles.
     uv_cells = combine(unreal.MaterialExpressionMultiply, uv, number(256.0, -2300, 140),
                        -2130, 140, "cell")
-    cell_u = dot2(uv_cells, (1.0, 0.0), -1980, 60, "cell_u")
-    cell_v = dot2(uv_cells, (0.0, 1.0), -1980, 200, "cell_v")
+    cell_frac = node(unreal.MaterialExpressionFrac, -1970, 140)
+    link(uv_cells, "", cell_frac, "", "cell_frac")
+    cell_u = dot2(cell_frac, (1.0, 0.0), -1800, 60, "cell_u")
+    cell_v = dot2(cell_frac, (0.0, 1.0), -1800, 200, "cell_v")
 
-    # dir 1 = (v, u+1), dir 2 = (u+1, v+1), dir 3 = (v+1, u) in the client, so the swap is
-    # dir % 2 and the offsets are off_u = floor(dir / 2), off_v = swap XOR off_u. TILE_DIR_INVERT
-    # is the A/B switch for the turn's sign.
     if FORCE_TILE_DIR is not None:
         direction = number(float(FORCE_TILE_DIR), -1660, -140)
     if TILE_DIR_INVERT:
@@ -673,55 +675,49 @@ def make_client_ground_material(name, index_texture, atlas_texture, macro_textur
         direction = combine(unreal.MaterialExpressionFmod, four_minus,
                             number(4.0, -1980, 40), -1660, -40, "inv_dir_mod")
 
-    swap = combine(unreal.MaterialExpressionFmod, direction, number(2.0, -1980, 340),
-                   -1820, 320, "swap")
-    swapped_u = node(unreal.MaterialExpressionLinearInterpolate, -1660, 60)
+    # swap = dir % 2, flip_u = floor(dir / 2), flip_v = swap XOR flip_u
+    swap = combine(unreal.MaterialExpressionFmod, direction, number(2.0, -1800, 320),
+                   -1640, 300, "swap")
+    swapped_u = node(unreal.MaterialExpressionLinearInterpolate, -1470, 60)
     link(cell_u, "", swapped_u, "A", "swap_u_a")
     link(cell_v, "", swapped_u, "B", "swap_u_b")
     link(swap, "", swapped_u, "Alpha", "swap_u_alpha")
-    swapped_v = node(unreal.MaterialExpressionLinearInterpolate, -1660, 200)
+    swapped_v = node(unreal.MaterialExpressionLinearInterpolate, -1470, 200)
     link(cell_v, "", swapped_v, "A", "swap_v_a")
     link(cell_u, "", swapped_v, "B", "swap_v_b")
     link(swap, "", swapped_v, "Alpha", "swap_v_alpha")
 
     half_dir = combine(unreal.MaterialExpressionMultiply, direction,
-                       number(0.5, -1820, 440), -1660, 420, "half_dir")
-    offset_u = node(unreal.MaterialExpressionFloor, -1490, 420)
-    link(half_dir, "", offset_u, "", "offset_u")
-    # off_v = swap + off_u - 2 * swap * off_u  (0,1,1,0 for dir 0..3)
-    offset_product = combine(unreal.MaterialExpressionMultiply, swap, offset_u,
-                             -1820, 520, "offset_swap_product")
-    offset_twice = combine(unreal.MaterialExpressionMultiply, offset_product,
-                           number(2.0, -1820, 600), -1660, 560, "offset_product2")
-    offset_total = combine(unreal.MaterialExpressionAdd, swap, offset_u,
-                           -1660, 520, "offset_sum")
-    offset_v = combine(unreal.MaterialExpressionSubtract, offset_total, offset_twice,
-                       -1490, 520, "offset_v")
+                       number(0.5, -1800, 440), -1640, 420, "half_dir")
+    flip_u = node(unreal.MaterialExpressionFloor, -1470, 420)
+    link(half_dir, "", flip_u, "", "flip_u")
+    flip_product = combine(unreal.MaterialExpressionMultiply, swap, flip_u,
+                           -1800, 520, "flip_product")
+    flip_twice = combine(unreal.MaterialExpressionMultiply, flip_product,
+                         number(2.0, -1800, 600), -1640, 560, "flip_product2")
+    flip_sum = combine(unreal.MaterialExpressionAdd, swap, flip_u,
+                       -1640, 520, "flip_sum")
+    flip_v = combine(unreal.MaterialExpressionSubtract, flip_sum, flip_twice,
+                     -1470, 520, "flip_v")
 
-    shifted_u = combine(unreal.MaterialExpressionAdd, swapped_u, offset_u, -1490, 80, "u2")
-    shifted_v = combine(unreal.MaterialExpressionAdd, swapped_v, offset_v, -1490, 220, "v2")
+    one_minus_u = combine(unreal.MaterialExpressionSubtract, number(1.0, -1470, -120),
+                          swapped_u, -1310, 60, "one_minus_u")
+    final_u = node(unreal.MaterialExpressionLinearInterpolate, -1150, 60)
+    link(swapped_u, "", final_u, "A", "flip_u_a")
+    link(one_minus_u, "", final_u, "B", "flip_u_b")
+    link(flip_u, "", final_u, "Alpha", "flip_u_alpha")
 
-    def mirror_map(source, x, y, label):
-        """tri(t): the client's mirrored repeat on one axis."""
-        half = combine(unreal.MaterialExpressionMultiply, source,
-                       number(0.5, x - 260, y - 90), x - 90, y - 90, label + "_half")
-        fraction = node(unreal.MaterialExpressionFrac, x + 70, y - 90)
-        link(half, "", fraction, "", label + "_frac")
-        doubled = combine(unreal.MaterialExpressionMultiply, fraction,
-                          number(2.0, x + 70, y - 170), x + 230, y - 90, label + "_double")
-        centred = combine(unreal.MaterialExpressionSubtract, doubled,
-                          number(1.0, x + 230, y - 10), x + 390, y - 90, label + "_centre")
-        absolute = node(unreal.MaterialExpressionAbs, x + 550, y - 90)
-        link(centred, "", absolute, "", label + "_abs")
-        return combine(unreal.MaterialExpressionSubtract, number(1.0, x + 550, y + 30),
-                       absolute, x + 710, y - 90, label + "_tri")
+    one_minus_v = combine(unreal.MaterialExpressionSubtract, number(1.0, -1470, 300),
+                          swapped_v, -1310, 240, "one_minus_v")
+    final_v = node(unreal.MaterialExpressionLinearInterpolate, -1150, 240)
+    link(swapped_v, "", final_v, "A", "flip_v_a")
+    link(one_minus_v, "", final_v, "B", "flip_v_b")
+    link(flip_v, "", final_v, "Alpha", "flip_v_alpha")
 
-    mirrored_u = mirror_map(shifted_u, -1160, 120, "mu")
-    mirrored_v = mirror_map(shifted_v, -1160, 360, "mv")
+    cell_uv = node(unreal.MaterialExpressionAppendVector, -960, 160)
+    link(final_u, "", cell_uv, "A", "cell_uv_a")
+    link(final_v, "", cell_uv, "B", "cell_uv_b")
 
-    cell_uv = node(unreal.MaterialExpressionAppendVector, -260, 240)
-    link(mirrored_u, "", cell_uv, "A", "cell_uv_a")
-    link(mirrored_v, "", cell_uv, "B", "cell_uv_b")
 
     # Inset to texel centres: bilinear filtering must not reach the neighbouring atlas tile
     # (0.5/64 .. 63/64; 63.5/64 blends in the next tile's first column and draws a dark line).

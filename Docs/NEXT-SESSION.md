@@ -3277,3 +3277,64 @@ powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Toolset "EditorToolset.L
 - 当前关卡 = 镜像采样 + 客户端方向 + 默认光照；重建 `rebuilt: 9 actors`。
 - 截图：`single_tile_dirt_zoom.png`、`tile_sheet_big.png`、`orient_z44800.png`、`orient_origin.png`、
   `state_after_tests_zoom.png`。
+
+## 137. 乱拼的真因：我把镜像用在了「全局坐标」上（2026-11-28 01:20）
+
+### 一、人的观察（关键线索）
+
+「有些地方衔接得很平滑，有些地方就明显是乱拼的。」
+
+### 二、源码再读一遍（这次读到了差别）
+
+`HeightField.h` 的 `HFIELD_DESC`（我直接从 17.hfl 头解出来，偏移 108 字节处）：
+
+| 字段 | 值 |
+| --- | --- |
+| fFaceSize | **100 cm** |
+| fTileSize | **200 cm** |
+| dwFacesNumX/Z | 512 × 512 |
+| dwTileNumX/Z | 256 × 256 |
+| dwFacesNumPerTileAxis | 2 |
+
+所以「一张瓦片 = 2×2 个 100 cm 面 = 200 cm」——我们的 200 cm 格子假设是对的。
+
+`SetHFieldTexMatrix4` 的 UV 是 **格内局部坐标**：
+
+```
+u = (x - x0) / tileSize,  v = (z - z0) / tileSize      // x0, z0 = 该 quad 的原点
+```
+
+方向矩阵只做转置 + 平移（dir1 = (v, u+1)，dir2 = (u+1,v+1)，dir3 = (v+1,u)），
+配 `D3DTADDRESS_MIRROR`：**+1 过镜像 = 把剩下 0..1 反转**。在局部坐标上就化简成四个纯旋转：
+
+| dir | 采样 |
+| --- | --- |
+| 0 | (u, v) |
+| 1 | (v, 1-u) = **-90°** |
+| 2 | (1-u, 1-v) = **180°** |
+| 3 | (1-v, u) = **+90°** |
+
+### 三、我错在哪（第 135/136 节作废的那部分）
+
+上一版我用 `tri()` 把镜像作用在**全局** `uv*256` 上，等于**每 200 cm 交替把瓦片镜像一次**。
+瓦片本身对称度不够时，每个格子边界都会看到一次镜像翻转 —— 这就是「乱拼」；
+而过渡瓦片（54-81 这类本身带柔和渐变）在数据里衔接是好的，所以看起来「有的平滑、有的乱」。
+
+### 四、改动（`Tools/build_moxiang_map.py`）
+
+- `cell = frac(uv * 256)` 回到**格内局部坐标**；
+- 方向按上表实现：`swap = dir%2`、`flip_u = floor(dir/2)`、`flip_v = swap XOR flip_u`，
+  再 `u' = lerp(u_swapped, 1-u_swapped, flip_u)`、`v'` 同理。
+- 删掉 `mirror_map()/tri()` 那套全局镜像。
+
+### 五、验证
+
+- 重建 `rebuilt: 9 actors`；`ground links` 无 `=False`。
+- 截图对比：
+  - 乱拼（旧）：`mirror_grass_zoom.png`、`mirror_plaza_default.png`
+  - 修正后：`local_dir_grass_zoom.png`（草/土边界是柔和过渡）、`local_dir_plaza.png`（广场干净）
+- ⚠️ 仍未验证：和实机截图逐像素对比（客户端分辨率低，只做形制/氛围参考）。
+
+### 六、下一步
+
+地面采样已按源码对齐。可继续：把 7 机位重拍一遍存档，或往上做建筑/植被。
