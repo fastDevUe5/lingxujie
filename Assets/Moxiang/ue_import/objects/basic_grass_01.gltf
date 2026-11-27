@@ -206,8 +206,7 @@
   },
   {
    "name": "Grass_04",
-   "mesh": 0,
-   "skin": 0
+   "mesh": 0
   }
  ],
  "meshes": [
@@ -218,9 +217,7 @@
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 4,
-      "WEIGHTS_0": 5
+      "TEXCOORD_0": 2
      },
      "indices": 3,
      "material": 0
@@ -266,23 +263,6 @@
    "byteOffset": 6144,
    "byteLength": 576,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 6720,
-   "byteLength": 1536,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 8256,
-   "byteLength": 3072,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 11328,
-   "byteLength": 576
   }
  ],
  "accessors": [
@@ -319,46 +299,12 @@
    "componentType": 5123,
    "count": 288,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 4,
-   "componentType": 5123,
-   "count": 192,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 5,
-   "componentType": 5126,
-   "count": 192,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 6,
-   "componentType": 5126,
-   "count": 9,
-   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 11904,
+   "byteLength": 6720,
    "uri": "basic_grass_01.bin"
-  }
- ],
- "skins": [
-  {
-   "joints": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8
-   ],
-   "inverseBindMatrices": 6
   }
  ]
 }

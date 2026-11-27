@@ -228,8 +228,7 @@
   },
   {
    "name": "Branch",
-   "mesh": 0,
-   "skin": 0
+   "mesh": 0
   }
  ],
  "meshes": [
@@ -249,9 +248,7 @@
      "attributes": {
       "POSITION": 4,
       "NORMAL": 5,
-      "TEXCOORD_0": 6,
-      "JOINTS_0": 8,
-      "WEIGHTS_0": 9
+      "TEXCOORD_0": 6
      },
      "indices": 7,
      "material": 1
@@ -333,23 +330,6 @@
    "byteOffset": 15504,
    "byteLength": 630,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 16136,
-   "byteLength": 600,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 16736,
-   "byteLength": 1200,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 17936,
-   "byteLength": 640
   }
  ],
  "accessors": [
@@ -420,47 +400,12 @@
    "componentType": 5123,
    "count": 315,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 8,
-   "componentType": 5123,
-   "count": 75,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 9,
-   "componentType": 5126,
-   "count": 75,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 10,
-   "componentType": 5126,
-   "count": 10,
-   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 18576,
+   "byteLength": 16134,
    "uri": "baboo_01.bin"
-  }
- ],
- "skins": [
-  {
-   "joints": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9
-   ],
-   "inverseBindMatrices": 10
   }
  ]
 }

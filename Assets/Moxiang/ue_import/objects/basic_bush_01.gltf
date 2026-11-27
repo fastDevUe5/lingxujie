@@ -228,8 +228,7 @@
   },
   {
    "name": "Basic_Tree_01",
-   "mesh": 0,
-   "skin": 0
+   "mesh": 0
   }
  ],
  "meshes": [
@@ -240,9 +239,7 @@
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 4,
-      "WEIGHTS_0": 5
+      "TEXCOORD_0": 2
      },
      "indices": 3,
      "material": 0
@@ -288,23 +285,6 @@
    "byteOffset": 61312,
    "byteLength": 5748,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 67060,
-   "byteLength": 15328,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 82388,
-   "byteLength": 30656,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 113044,
-   "byteLength": 640
   }
  ],
  "accessors": [
@@ -341,47 +321,12 @@
    "componentType": 5123,
    "count": 2874,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 4,
-   "componentType": 5123,
-   "count": 1916,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 5,
-   "componentType": 5126,
-   "count": 1916,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 6,
-   "componentType": 5126,
-   "count": 10,
-   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 113684,
+   "byteLength": 67060,
    "uri": "basic_bush_01.bin"
-  }
- ],
- "skins": [
-  {
-   "joints": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9
-   ],
-   "inverseBindMatrices": 6
   }
  ]
 }

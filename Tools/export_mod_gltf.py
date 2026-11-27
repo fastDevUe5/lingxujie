@@ -32,6 +32,12 @@ PHYSIQUE_VERTEX = 5
 BONE_SIZE = 44
 ROOT_PARENT = 0xFFFFFFFF
 
+# Map props never animate, and mixing a skinned chunk (stem) with an unskinned one (leaf cards) in
+# one glTF makes Unreal skin every primitive: the cards lost their weights, were bound to bone 0
+# and drifted away from the stem. Exporting the bind pose as a static mesh keeps every chunk where
+# the vertices already are.
+EXPORT_SKIN = False
+
 
 def read_name(data, offset, length=128):
     raw = data[offset:offset + length]
@@ -301,7 +307,7 @@ def build_gltf(objects, source_name):
         }
 
         # Skinning, when this chunk has any: four influences per vertex, padded with zeroes.
-        if mesh.get("bone_records"):
+        if EXPORT_SKIN and mesh.get("bone_records"):
             joints = []
             weights = []
             starts = mesh["influence_starts"]
@@ -379,7 +385,7 @@ def build_gltf(objects, source_name):
         bone_transforms[i] = (node["translation"], node["rotation"], node["scale"])
         nodes.append(node)
 
-    skinned = any(m.get("bone_records") for m in meshes)
+    skinned = EXPORT_SKIN and any(m.get("bone_records") for m in meshes)
     mesh_node = len(nodes)
     node = {
         "name": meshes[0]["name"] or "mesh",

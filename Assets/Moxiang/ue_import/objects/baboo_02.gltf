@@ -228,8 +228,7 @@
   },
   {
    "name": "Bark",
-   "mesh": 0,
-   "skin": 0
+   "mesh": 0
   }
  ],
  "meshes": [
@@ -240,20 +239,18 @@
      "attributes": {
       "POSITION": 0,
       "NORMAL": 1,
-      "TEXCOORD_0": 2,
-      "JOINTS_0": 4,
-      "WEIGHTS_0": 5
+      "TEXCOORD_0": 2
      },
      "indices": 3,
      "material": 0
     },
     {
      "attributes": {
-      "POSITION": 6,
-      "NORMAL": 7,
-      "TEXCOORD_0": 8
+      "POSITION": 4,
+      "NORMAL": 5,
+      "TEXCOORD_0": 6
      },
-     "indices": 9,
+     "indices": 7,
      "material": 1
     }
    ]
@@ -313,43 +310,26 @@
   {
    "buffer": 0,
    "byteOffset": 5052,
-   "byteLength": 1000,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 6052,
-   "byteLength": 2000,
-   "target": 34962
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 8052,
    "byteLength": 8964,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 17016,
+   "byteOffset": 14016,
    "byteLength": 8964,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 25980,
+   "byteOffset": 22980,
    "byteLength": 5976,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 31956,
+   "byteOffset": 28956,
    "byteLength": 3504,
    "target": 34963
-  },
-  {
-   "buffer": 0,
-   "byteOffset": 35460,
-   "byteLength": 640
   }
  ],
  "accessors": [
@@ -389,18 +369,6 @@
   },
   {
    "bufferView": 4,
-   "componentType": 5123,
-   "count": 125,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 5,
-   "componentType": 5126,
-   "count": 125,
-   "type": "VEC4"
-  },
-  {
-   "bufferView": 6,
    "componentType": 5126,
    "count": 747,
    "type": "VEC3",
@@ -416,51 +384,28 @@
    ]
   },
   {
-   "bufferView": 7,
+   "bufferView": 5,
    "componentType": 5126,
    "count": 747,
    "type": "VEC3"
   },
   {
-   "bufferView": 8,
+   "bufferView": 6,
    "componentType": 5126,
    "count": 747,
    "type": "VEC2"
   },
   {
-   "bufferView": 9,
+   "bufferView": 7,
    "componentType": 5123,
    "count": 1752,
    "type": "SCALAR"
-  },
-  {
-   "bufferView": 10,
-   "componentType": 5126,
-   "count": 10,
-   "type": "MAT4"
   }
  ],
  "buffers": [
   {
-   "byteLength": 36100,
+   "byteLength": 32460,
    "uri": "baboo_02.bin"
-  }
- ],
- "skins": [
-  {
-   "joints": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9
-   ],
-   "inverseBindMatrices": 10
   }
  ]
 }
