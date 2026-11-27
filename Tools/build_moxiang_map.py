@@ -573,8 +573,11 @@ def build():
         return 0
     log("[LingXuJie] MX: terrain imported")
 
-    tile = import_texture("tile_108_road01",
-                          os.path.join(TILE_SOURCE, "tile_108_road01.png"))
+    # The land is grass: the road tile used here until 2026-11-27 turned the whole map gold, while
+    # the client's own Lanzhou is green grass with dirt paths (see lanzhou_02_gate_square). Streets
+    # and squares keep their own textures because they arrive as separate city meshes.
+    tile = import_texture("tile_104_grass01",
+                          os.path.join(TILE_SOURCE, "tile_104_grass01.png"))
     ground = make_ground_material(tile) if tile is not None else None
     if ground is None:
         ground = make_surface_material("M_Moxiang_Ground",
