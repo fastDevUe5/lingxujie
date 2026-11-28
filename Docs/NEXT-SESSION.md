@@ -7025,3 +7025,26 @@ MX_LAMPFLAME_00..10  11 个 fire_lamp_01 建筑对象 × 1 张
 ```
 
 截图 `Saved/Screenshots/fire_crossed.png`：火盆上是立体的绿色火焰簇，不再是一片纸。
+
+### 243.6 NS_Fire 是空系统，需要加一个 emitter（2026-11-29 10:45）
+
+人已手工建好 `/Game/Moxiang/FX/NS_Fire`（Niagara 系统）。
+
+**实测**：用 Python 把它挂到 `NiagaraActor`、放到火点位置并截图 `niagara_test.png` —— **没有任何粒子**。
+原因：创建时选的是 **Empty**，系统里没有 emitter。
+
+**代码侧无法补救**：`NiagaraSystem` 在 Python 里只暴露 `render_custom_depth`，
+没有 `add_emitter` / 设置渲染器材质的接口。**加 emitter 只能在 Niagara 编辑器里点。**
+
+**需要人做的（1 分钟）**：
+
+```
+1. 双击 NS_Fire 打开 Niagara 编辑器
+2. 点左下 "+ Add Emitter" → 选 "Empty" 或 "Sprite Burst"
+3. 选中该 emitter 的 Sprite Renderer，材质设为 M_FireSubUV
+4. 保存
+```
+
+之后我就能：把 NS_Fire 铺到 10 个 `fire.chr` + 11 个 `fire_lamp` 位置，并删掉 41 张交叉面片。
+
+**当前场景**：火焰仍是交叉面片（可用）；测试用的 NiagaraActor 已删除。
