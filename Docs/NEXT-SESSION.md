@@ -7201,3 +7201,18 @@ Velocity Z     60~120（可再降一点，让火苗贴着火盆）
 2. 若确实倒置，改材质时**只加一个 `OneMinus` 在 V 通道**（保底做法），并**先在预览里确认编译成功**再保存；
 3. 或者更简单——把 `T_Flame102` 贴图本身在导入时垂直翻转（贴图属性或用 PIL 生成翻转版），
    这样材质逻辑不用动。
+
+### 243.14 人重建了 NS_Fire，已重新引用（2026-11-29 12:55）
+
+人把旧的 NS_Fire 删掉重建（同名 `/Game/Moxiang/FX/NS_Fire`）。
+
+**我做的**：把 10 个 `MX_NFIRE_*` 的 NiagaraComponent asset 重新指向新的 NS_Fire 并 activate，
+保存关卡。截图 `nf_new.png`：远处火盆上出现**明亮的黄白色火苗**，形态明显改善。
+
+**注意**：截图里那个灰色菱形仍是 **NiagaraActor 的编辑器图标**（actor 缩放 2.5×），不是火焰。
+
+### 下一步
+
+1. 近处火盆（另一个 fire.chr 位置）确认也有火；
+2. 11 个 `MX_LAMPFLAME_*` 面片换成 NS_Fire；
+3. 2 处烟换成 Niagara（可用 NS_Fire 改材质，或另建 NS_Smoke）。
