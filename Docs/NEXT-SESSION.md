@@ -5273,3 +5273,27 @@ ground_038.obj 顶点：x 3400..45800   depth −44800..−2600   height 871..45
 
 地砖拼接**边界过于生硬**（每格一整张贴图）。客户端用 `.hfl` 尾部的 alpha 图（`.am2`）
 做格间过渡，我们还没读。下一步：读 `.am2` 做 alpha 混合，或先确认原作是否真的混合。
+
+## 200. 地砖不需要做格间混合（17.am2 是空的）（2026-11-28 19:55）
+
+### 证据
+
+```
+resources/am2/17.am2 只有 67 字节，第一个 DWORD = 0
+HeightField.cpp ReadAlphaMapHeader():
+    FSRead(&dwBoundary, 4);
+    if (!dwBoundary) goto lb_return;      ← 直接返回，没有 alpha 图
+```
+
+**结论**：map 17 的客户端**不做格间 alpha 混合**。我们看到的"200 cm 一格的硬边拼贴"
+就是原作的样子，不需要平滑。
+
+### 那"生硬感"的差别来自哪里（推测，未验证）
+
+`.vch` 顶点色（`HeightField.cpp` 里 `ReadVertexColor` 逐 object 读取）会给地面压出明暗，
+客户端地面看起来有起伏就是它。我们还没读 `.vch`。
+
+### 下一步（候选）
+
+1. 读 `.vch` 顶点色，烘到地形材质的 VertexColor → 地面明暗一致；
+2. 或先接受现状（几何/贴图/索引都与原作一致）。
