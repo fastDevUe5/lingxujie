@@ -7048,3 +7048,26 @@ MX_LAMPFLAME_00..10  11 个 fire_lamp_01 建筑对象 × 1 张
 之后我就能：把 NS_Fire 铺到 10 个 `fire.chr` + 11 个 `fire_lamp` 位置，并删掉 41 张交叉面片。
 
 **当前场景**：火焰仍是交叉面片（可用）；测试用的 NiagaraActor 已删除。
+
+### 243.7 NS_Fire 有粒子了，但材质还是默认的（2026-11-29 11:00）
+
+人加了 **Fountain** emitter 并保存。
+
+**实测**（截图 `niagara_fountain.png`）：
+- ✅ 有粒子（白色小球向上喷发）→ emitter 配置生效；
+- ❌ 材质不是 `M_FireSubUV`，所以是白点，不是火焰贴图。
+
+**原因**：Niagara 的 Sprite Renderer 材质只能在 Niagara 编辑器里改（Python 无接口）。
+
+**需要人再改一处**：
+
+```
+Niagara 编辑器 → 展开 Fountain emitter → Sprite Renderer → Material → 选 M_FireSubUV → 保存
+```
+
+改完后我做：
+1. 把 `NS_Fire` 铺到 10 个 `fire.chr` + 11 个 `fire_lamp` 位置；
+2. 删除 41 张交叉面片（`MX_FLAME_*` / `MX_LAMPFLAME_*`）；
+3. 按火盆尺寸调粒子大小/速度。
+
+**当前场景**：测试 actor `MX_NIAGARA_TEST` 在 (10515,-9363)，其余仍是交叉面片。
