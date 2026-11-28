@@ -7499,3 +7499,39 @@ M_Obj_jp_roof00 可以正常 load
 1. 完全关闭编辑器 → 删除 `DerivedDataCache` 或 `Saved/ShaderCache*` → 重开（会重编，耗时较长）；
 2. 或先等更久（10 分钟以上）看着色器编译是否完成；
 3. 确认 `Content/` 下的材质资产没被删除（`M_Obj_jp_roof00` 已确认存在）。
+
+## 245. 场景渲染变蓝：排查记录与未解状态（2026-11-29 15:00）⚠️ 未解决
+
+### 现象
+
+崩溃重启后，**建筑与植被渲染成蓝色碎片/棋盘**，地面与远山正常。
+
+### 已排除
+
+| 假设 | 证据 |
+| --- | --- |
+| 关卡没打开 | 打开的是 `/Game/Maps/LingXuJie`，298 个 actor（96 建筑桶 / 121 摆件 / 17 灯 / 地形 / 玩家 / 音乐）齐全 |
+| 材质引用丢失 | `MX_LZ_17_101_STONEW01 → A_17_101_STONEW01 → M_Obj_17_101_stonew01` 链完整 |
+| 材质无法加载 | `M_Obj_jp_roof00` 正常 load |
+| 贴图丢失 | `/Game/Moxiang/Props/Textures` 有 1041 个资产；`jp_light00` 256×256、`jp_wall00` 128×128 都能 load |
+| 着色器缓存 | 已删除 `DerivedDataCache` 并重启，等 90 秒后**仍是蓝色** |
+| 单材质重编译 | 重编译 3 个建筑材质并保存，**画面无变化** |
+
+### 关键线索
+
+`/Game/Moxiang/Arch` 下只剩 **17 个静态网格**（此前应有 96 个桶网格）。
+需要确认：这些网格是否被误删/移动，导致 actor 引用了旧路径的同名资产。
+
+### 下一步（按顺序）
+
+1. 在内容浏览器里确认 `Arch` 目录实际网格数量与 `A_*` 命名；
+2. 若确实缺失，重跑 `python Tools/build_map_obj.py --map 17` 重新导出，
+   再用 `Tools/reimport_bucket.py` 逐个重导（或用 `place_objects.py` 的导入函数批量导入）；
+3. 蓝色碎片也可能是"网格存在但材质槽为空"，用 Python 抽查 5 个蓝色 actor 的
+   `get_num_materials()` 与 `get_material(0)` 是否 None。
+
+### 重要：本次事故来源
+
+我在尝试用 `unreal.AssetEditorSubsystem().open_editor_for_assets()` 打开 Niagara 编辑器时，
+**编辑器崩溃**（转储 `UECC-Windows-5402C67748518F12066CBFACE065E4E4_0001`）。
+**教训：不要在编辑器里用 Python 打开重型资产编辑器（Niagara/蓝图），会崩。**
