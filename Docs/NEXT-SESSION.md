@@ -5163,3 +5163,36 @@ ReadTileTable();  // [numX 4][numZ 4][WORD × numX*numZ]
 ### 下一步
 
 把这段尾部交给研究区解码（他们有 `.hfl` 的全部结论）；解码出"每格 tile 索引"后，方案 B 即可实施。
+
+## 197. `.hfl` 尾部解码进展：纹理表已定位（2026-11-28 19:15）
+
+### 已确定的事实（可复现）
+
+```
+17.hfl 总长           1,193,011 字节
+头                   112 字节（不是 116 —— 116 会把纹理计数读成 0x6974…）
+高度数组             513×513 float = 1,052,676 字节（偏移 112 起）
+纹理表起始           偏移 1,052,788（= 112 + 1,052,676）
+纹理表第一个 DWORD   = 70  ← 纹理数量，合理
+第一个贴图名         "tile_54-01.tga"，位于纹理表起始 + 6
+```
+
+复核命令：
+
+```powershell
+python -c "import struct;raw=open(r'C:/Users/tk/Desktop/moxiang-study/resources/hfl/17.hfl','rb').read();print(struct.unpack_from('<I',raw,112+513*513*4)[0])"
+# 期望：70
+```
+
+### 还没解出的
+
+- 纹理表**每条记录的步长**：名字结束位置相差 130/124/130/130 字节，说明不是定长，
+  可能有变长前缀或对齐；
+- 因此 **`ReadTileTable()` 的起点还没算出来**（每格 tile 索引表），方案 B 仍无法实施。
+
+### 下一步（明确）
+
+1. 按 `ReadTextureTable()` 的 `TEXTURE_TABLE` 结构（在引擎源码 `CoHeightField::ReadTextureTable`，
+   研究区有 `client_src`）确认记录是定长还是变长；
+2. 算出纹理表末尾，其后 8 字节即 `numX, numZ`，再跟 `WORD × numX*numZ`；
+3. 得到"每格 tile 索引"后，按第 196 节的方案 B 实施（Texture2DArray + 索引图）。
