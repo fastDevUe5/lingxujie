@@ -7585,3 +7585,46 @@ M_Obj_jp_roof00 可以正常 load
 3. 若确属复刻对象 → 重建其材质。
 
 **当前可用状态**：牌坊、红墙、民居、山体、地面全部正常（`restored_default.png`）。
+
+## 246. 崩溃事故复盘 + 当前状态（2026-11-29 15:55）
+
+### 事故链
+
+```
+1. 我用 unreal.AssetEditorSubsystem().open_editor_for_assets() 打开 Niagara 编辑器
+2. 编辑器崩溃（UECC-Windows-5402C67748518F12066CBFACE065E4E4_0001）
+3. 重启后 Content/Moxiang/Arch 的 96 个桶网格丢失 → 84 个 MX_LZ_* 的 StaticMesh 变 None
+   → 场景大面积蓝色（WorldGridMaterial）
+```
+
+### 已恢复
+
+```
+· 重新导出 98 个桶 OBJ，全部导入 /Game/Moxiang/Arch，赋回 96 个 MX_LZ_* actor（缺失网格 = 0）
+· 96 个建筑材质已重新编译并保存
+· 摆件 121 个：mesh / 材质 / 贴图全部正常（0 缺失）
+· 牌坊、红墙、民居、山体、地面 → 正常
+```
+
+### 仍未恢复
+
+```
+竹子 / 草：材质已用 Tools/place_objects.py 的 _ensure_texture_material 重建
+（bamboo_branch / bamboo_bark_01~03 / n_grass_002 / 17_re_tree03），
+但渲染成灰黑色（此前是蓝色）——贴图颜色像是没读出来。
+```
+
+### 明天从这里继续
+
+1. 用 `place_objects.py` 的 `_ensure_texture_material` 对**全部** props 贴图跑一遍
+   （`_material_table()` 能列出需要的贴图集合），确保材质与贴图全部按管线重建；
+2. 若竹子仍发黑 → 直接把 `Assets/Moxiang/textures_png/bamboo_*.png` 批量重导入
+   `Props/Textures`（2407 个 PNG 都在），再 `_ensure_texture_material` 重建；
+3. 收尾跑 `python Tools/audit_data.py`，确认 `skill doc: matches NO_V_FLIP`。
+
+### 必须记住的教训（写进 AGENTS 级别的红线）
+
+- **不要在编辑器里用 Python 打开重型资产编辑器**（Niagara / 蓝图 / 材质实例编辑器）→ 会崩；
+- **崩溃恢复顺序**：先查"actor 的 mesh/material 是否为空"，再考虑清缓存；
+  这次反了，清了 DDC（0.02 GB）却没有先查网格，浪费了时间；
+- **每次操作前记录 actor 的原始 transform，操作后立刻还原视口**（视口乱跑的问题已被多次批评）。
