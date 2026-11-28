@@ -858,8 +858,10 @@ def place_all():
                     break
             if sink:
                 location.z -= sink
-            # Drop to the trunk contact point, not the lowest leaf tip.
-            location.z -= CONTACT_OFFSET_CM.get(stem, 0.0)
+            # The table's y is the terrain height at that point and the model origin is the
+            # placement point, exactly like the client. Any extra "contact offset" here lifts
+            # bushes and trees by up to 85 cm and is what made them look floating, so none is
+            # applied. See Docs/NEXT-SESSION.md section 190.
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             if MIRROR_VEGETATION_X and any(hint in stem for hint in VEGETATION_HINTS):
                 scale.x = -scale.x
