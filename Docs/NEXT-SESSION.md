@@ -5997,3 +5997,36 @@ M_Obj_jp_table01 对应网格的 Nanite 已临时关闭（用于下一步对照�
    WPO/间隙掩码就能正常工作。
 
 方案 2 更简单，也更符合"少量远景建筑"的实际需求。
+
+## 222. 成功：关掉 Nanite 后间隙掩码 WPO 生效（2026-11-29 01:30）
+
+### 关键结论
+
+**Nanite 网格 + 未勾 "Used with Nanite" 的材质 → WPO 完全不生效**（恒定 WPO 都不动）。
+关掉 Nanite 后 WPO 正常工作。
+
+### 已执行
+
+```
+96 个 MX_LZ_* 建筑网格：Nanite 全部关闭（几何量不大，Nanite 收益有限）
+M_Obj_jp_pillar02 / M_Obj_jp_table01：重新接上间隙掩码 WPO（Tools/add_wpo_conform.py）
+```
+
+### 验证
+
+截图 `Saved/Screenshots/nanite_off_wpo.png`：木柱+栏板的底边已落到地面
+（对比 `fence_conform.png` 之前是明显悬空的）。
+
+### 参数（可调）
+
+```
+BAND_LOW  = 20 cm    # 已在贴地的顶点不动
+BAND_HIGH = 250 cm   # 高于此值视为结构件，不动
+FEATHER   = 25 cm
+offsetZ   = -gap × weight
+```
+
+### 推广方式
+
+对其它有悬浮的桶，只需把同一段节点复制到对应 `M_Obj_*` 材质：
+`Tools/add_wpo_conform.py` 里把最后的 `main("<材质路径>")` 换掉再执行一次即可。
