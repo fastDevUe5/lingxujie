@@ -123,8 +123,11 @@ def main():
                     b = a + 1
                     c = a + stride
                     d = c + 1
-                    faces.append("f %d/%d %d/%d %d/%d" % (a, a, b, b, c, c))
-                    faces.append("f %d/%d %d/%d %d/%d" % (b, b, d, d, c, c))
+                    faces.append("f %d/%d/1 %d/%d/1 %d/%d/1" % (a, a, b, b, c, c))
+                    faces.append("f %d/%d/1 %d/%d/1 %d/%d/1" % (b, b, d, d, c, c))
+        # The ground is horizontal, so one up normal is correct; without it Unreal has to guess and
+        # the tiles render unlit (see Docs/NEXT-SESSION.md section 190).
+        lines.append("vn 0 1 0")
         lines.extend(faces)
         obj_name = "ground_%03d.obj" % index
         with open(os.path.join(OUT, obj_name), "w", encoding="utf-8") as handle:
