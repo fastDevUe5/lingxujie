@@ -6686,3 +6686,25 @@ PostProcess bloom 恢复 0.9
 ### 规则（以后遇到"以前做对过"）
 
 **先 `git log --grep=<关键词>` + `git show`，按记录复现**，不要凭感觉再试一遍。
+
+### 239.1 人已确认：这一版正确（2026-11-29 07:45）
+
+> 人回复："嗯，这次对了。"
+
+#### 当前的正确配置（不要动）
+
+```
+build_map_obj.py :  NO_V_FLIP = {"jp_light00", "n_grass_002"}
+A_JP_LIGHT00_B   :  当前 MX_LZ_JP_LIGHT00 使用的网格（数据 V）
+M_Obj_jp_light00 :  材质（不要换成 *_vflip 版本）
+```
+
+#### 重导这个桶时的注意点
+
+1. 重跑 `build_map_obj.py --map 17` 会重建全部桶，`NO_V_FLIP` 必须保持上面两个；
+2. 导入时**换一个新资产名**（如 `_C`），否则 UE 可能沿用旧几何缓存；
+3. 导入后把 actor 的 StaticMesh 指过去，材质用 `M_Obj_jp_light00`。
+
+#### 顺带
+
+旧的 `A_JP_LIGHT00`（翻 V 的错误版本）仍留在 `/Game/Moxiang/Arch`，未被引用，可留作对照。
