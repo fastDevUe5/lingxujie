@@ -5242,3 +5242,34 @@ print(n,nx,nz,len(set(t)))"
 2. 用 256×256 索引表生成一张 256×256 的索引贴图（R16/uint）；
 3. 地形材质：`Texture2DArray Sample(索引)`，UV 用格内局部坐标（0..1）；
 4. 现有 `17_terrain.obj` 不用重导，只需给它 UV（每格 0..1）+ 索引贴图采样。
+
+## 199. 地砖层修好：根因是深度轴写成负值（2026-11-28 19:45）
+
+### 根因（决定性证据）
+
+```
+ground_038.obj 顶点：x 3400..45800   depth −44800..−2600   height 871..4500
+地形 17_terrain.obj：depth 24300（正值）
+```
+
+`build_ground_tiles.py` 把**客户端 z 直接写成 OBJ 的 y（depth）**，而客户端 z 是负方向；
+地形和建筑用的是正值。UE 导入器还会把 Y 取反一次 → 地砖最终落在**地图另一侧**，
+所以广场上方永远是空的（之前误判成"材质不生效/缺法线"）。
+
+### 修复
+
+1. 33 个 `ground_*.obj` 的 y 取反（现在 depth 0..51200，与地形一致）；
+2. 重导 33 个网格（`/Game/Moxiang/Ground/T_GROUND_*`）+ 重建 actor + 重绑 tile 贴图；
+3. `MX_TERRAIN` 设为**不可见但保留碰撞**（QUERY_AND_PHYSICS），地砖层负责显示。
+
+### 验证
+
+```
+截图 Saved/Screenshots/tiles_default_view.png：地面出现 200 cm 一格的砖块拼接
+截图 tiles_fixed_topdown.png：俯视可见整片按格分区（浅黄 / 草绿）
+```
+
+### 待办（下一节）
+
+地砖拼接**边界过于生硬**（每格一整张贴图）。客户端用 `.hfl` 尾部的 alpha 图（`.am2`）
+做格间过渡，我们还没读。下一步：读 `.am2` 做 alpha 混合，或先确认原作是否真的混合。
