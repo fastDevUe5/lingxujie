@@ -5196,3 +5196,49 @@ python -c "import struct;raw=open(r'C:/Users/tk/Desktop/moxiang-study/resources/
    研究区有 `client_src`）确认记录是定长还是变长；
 2. 算出纹理表末尾，其后 8 字节即 `numX, numZ`，再跟 `WORD × numX*numZ`；
 3. 得到"每格 tile 索引"后，按第 196 节的方案 B 实施（Texture2DArray + 索引图）。
+
+## 198. `.hfl` 每格地砖索引表已解码（2026-11-28 19:30）
+
+### 完整布局（已实测，map 17）
+
+```
+偏移 0       DWORD 版本 = 1
+偏移 4..112  HFIELD_DESC（112 字节头）
+偏移 112     高度数组 513×513 float（1,052,676 字节）
+偏移 1,052,788   DWORD 纹理数量 = 70
+偏移 1,052,792   纹理表 70 × 130 字节（WORD wIndex + char name[128]）
+偏移 1,061,892   DWORD numX = 256, DWORD numZ = 256
+偏移 1,061,900   WORD × 65536   ← **每格地砖索引**
+偏移 1,193,972   剩 39 字节（alpha map 头）
+```
+
+依据：`client_src/tw/4DyuchiGXGeometry/HeightField.cpp`（`ReadTextureTable` → `ReadTileTable`）
++ `typedef.h` 的 `struct TEXTURE_TABLE { WORD wIndex; char szTextureName[MAX_NAME_LEN]; }`
+（`MAX_NAME_LEN = 128`，记录 130 字节，与实测步长 130 完全吻合）。
+
+### 实测结果
+
+```
+地砖格 65,536 个（256×256，每格 200 cm，正好 51,200 cm = 全图）
+不同索引 152 个
+分布：tile_54-01 15,924 格 | Tile_54-53 11,466 | Tile_54-83 5,053 | Tile_54-63 3,999 | tile_17_nanju_06 3,625
+```
+
+### 验证命令
+
+```powershell
+python -c "
+import struct,collections
+raw=open(r'C:/Users/tk/Desktop/moxiang-study/resources/hfl/17.hfl','rb').read()
+b=112+513*513*4; n=struct.unpack_from('<I',raw,b)[0]; e=b+4+n*130
+nx,nz=struct.unpack_from('<2I',raw,e); t=struct.unpack_from('<%dH'%(nx*nz),raw,e+8)
+print(n,nx,nz,len(set(t)))"
+# 期望：70 256 256 152
+```
+
+### 下一步：方案 B 可直接实施
+
+1. 33 张 tile 贴图 → `Texture2DArray`（不足的索引留空）；
+2. 用 256×256 索引表生成一张 256×256 的索引贴图（R16/uint）；
+3. 地形材质：`Texture2DArray Sample(索引)`，UV 用格内局部坐标（0..1）；
+4. 现有 `17_terrain.obj` 不用重导，只需给它 UV（每格 0..1）+ 索引贴图采样。
