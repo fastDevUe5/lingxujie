@@ -7273,3 +7273,17 @@ Velocity Z     60~120（可再降一点，让火苗贴着火盆）
 
 ⇒ 差别不在变换，而在"**重建出来的组件不再模拟**"。
 所以还需要人**手动拖一个 NiagaraActor** 做对照，才能确定是系统问题还是脚本新建组件的问题。
+
+### 243.18 从系统对象直接 spawn 也不出粒子（2026-11-29 13:35）
+
+用 `spawn_actor_from_object(NS_Fire, ...)` 直接生成（组件 asset 已正确、auto_activate=True），
+**仍然无粒子**（截图 `nf_from_object.png`）。
+
+到此脚本层的四种引用方式全部无效：
+1. 新建 NiagaraActor + set asset
+2. 上面 + auto_activate/reset_system
+3. 销毁重建
+4. `spawn_actor_from_object(ns, ...)`
+
+**结论**：脚本创建的 Niagara 组件在这个工程里不模拟；而人手动放置的是正常的。
+**下一步必须是"手动放一个 → 我复制它"**，不要再靠脚本新建。
