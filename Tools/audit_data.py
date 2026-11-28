@@ -132,6 +132,20 @@ def check_props():
     print("props in data   : %d .mod, %d .chr (effects)" % (mods, effects))
 
 
+def check_skill_doc(exempt):
+    """The skill doc restates the exemption list, so it must not drift from the code."""
+    path = os.path.join(PROJECT, "Docs", "SKILL-MAP-RECON.md")
+    if not os.path.exists(path):
+        print("skill doc       : MISSING Docs/SKILL-MAP-RECON.md")
+        return
+    text = open(path, encoding="utf-8").read()
+    stale = [name for name in sorted(exempt) if name not in text]
+    if stale:
+        print("skill doc       : OUT OF DATE, missing %s" % stale)
+    else:
+        print("skill doc       : matches NO_V_FLIP")
+
+
 def main():
     materials = read_mtl()
     exempt = set()
@@ -152,6 +166,7 @@ def main():
     check_no_v_flip(materials, exempt)
     check_ground()
     check_props()
+    check_skill_doc(exempt)
 
 
 main()
