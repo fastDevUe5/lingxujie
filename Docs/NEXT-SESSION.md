@@ -7470,3 +7470,32 @@ MCP StartPIE → 截图 → StopPIE
 `Editor Preferences → Performance` 里与 Niagara 预览相关的选项）。优先级低：特效验收改用 PIE。
 
 已把 `MX_NFIRE_00` 放回原位，场景与视口均已还原。
+
+### 244. 编辑器崩溃 + 重启后材质不显示（2026-11-29 15:40）⚠️ 待处理
+
+**经过**：我在尝试打开 Niagara 编辑器时 MCP 报 `ECONNRESET`，
+`Tools\EditorGuard.ps1 -Action check` 显示 **editor=not running**，
+崩溃转储：`Saved/Crashes/UECC-Windows-5402C67748518F12066CBFACE065E4E4_0001`（2026-11-29 2:35:49）。
+
+**已做**：dismiss 崩溃窗口 → `EditorGuard -Action restart` → `SetupLayout`。
+MCP 会话重建（走 `Tools\mcp.ps1`，直连工具会话失效）。
+
+**现状问题**：重启后场景**大量物体呈蓝色棋盘格**（截图 `after_shaders.png`）——
+典型"材质/贴图未加载或着色器未编译完"的表现。等了 150 秒仍未恢复。
+
+**已核对（数据是好的）**：
+
+```
+建筑 actor 的 StaticMesh 与材质引用都正常，例如
+  MX_LZ_17_101_STONEW01 → A_17_101_STONEW01 → M_Obj_17_101_stonew01
+M_Obj_jp_roof00 可以正常 load
+关卡 actor 数量正常：MX_NFIRE_* 10、MX_FLAME_* 30、MX_LAMPFLAME_* 11
+```
+
+⇒ **关卡数据没有损坏**，是渲染层（着色器/DerivedDataCache）问题。
+
+**下一步建议**（按顺序，需人确认后执行）：
+
+1. 完全关闭编辑器 → 删除 `DerivedDataCache` 或 `Saved/ShaderCache*` → 重开（会重编，耗时较长）；
+2. 或先等更久（10 分钟以上）看着色器编译是否完成；
+3. 确认 `Content/` 下的材质资产没被删除（`M_Obj_jp_roof00` 已确认存在）。
