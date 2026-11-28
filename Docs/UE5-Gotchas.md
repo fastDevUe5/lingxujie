@@ -2108,3 +2108,20 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 ```
 拿到相机位置后，在源对象表里筛"该坐标 ±500~700 cm 内、尺寸合适的对象"，即可锁定是哪一件。
 本项目靠这招定位了 n_grass_002 的两个草簇（17_1423/17_1424）。
+
+## 141. `unreal.Rotator` 的位置参数是 (roll, pitch, yaw)，不是 C++ 的 (pitch, yaw, roll)
+
+**现象**：每次用脚本设临时机位，编辑器视口就**朝天空**。
+
+**原因**：UE 的 Python 绑定里 `unreal.Rotator(a, b, c)` 对应 **roll, pitch, yaw**；
+按 C++ 习惯写 `Rotator(pitch, yaw, roll)` 会把 yaw 塞进 pitch ——
+`unreal.Rotator(-4.0, 90.0, 0.0)` 实测得到 `pitch 90 yaw 0 roll -4`，pitch=90 就是垂直朝上。
+
+**正确写法**：一律用关键字
+
+```python
+unreal.Rotator(pitch=-2.0, yaw=0.0, roll=0.0)
+```
+
+**自查**：`ro = unreal.Rotator(-4, 90, 0); print(ro.pitch, ro.yaw, ro.roll)` → 期望 `-4 90 0`，
+实际是 `90 0 -4` 就说明踩到了。

@@ -176,3 +176,16 @@ python Tools/harvest_skill.py --check   # 期望: class register is up to date
 - **只标记已验证、人确认过的类**；未验证的别加 `[CLASS:...]`；
 - 每个类那段**必须有一行以「结论」「判据」或「规则」开头**——自动汇总只抓这种行；
 - `harvest_skill.py --check` 已适合放进每块收尾（审计之后跑一次）。
+
+---
+
+## 8. 设相机：只用关键字，不许用位置参数
+
+```python
+# 对
+unreal.Rotator(pitch=-2.0, yaw=0.0, roll=0.0)
+# 错（会朝天空）：unreal.Rotator(-2.0, 0.0, 0.0) 实际是 roll=-2, pitch=0, yaw=0
+```
+
+临时机位截完图，**必须**跑 `Tools/reset_view.py` 还原（见 AGENTS.md 3b）。
+`reset_view.py` 用的是关键字，所以它是安全的样板。
