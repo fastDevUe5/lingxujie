@@ -31,7 +31,7 @@ MESHES = os.path.join(STUDY, "stm_exact")
 EXCLUDE_OBJECTS = set()
 
 # Texture atlases whose UVs must keep the data V (see the comment where they are used).
-NO_V_FLIP = {"jp_light00", "n_grass_002", "fire_lamp_01", "jp_sign00", "jp_sign01"}
+NO_V_FLIP = {"jp_light00", "n_grass_002"}  # verified by A/B and atlas crops (NEXT-SESSION 192 / 232)
 # Verified by cropping each texture's UV region both ways; see NEXT-SESSION 241.  # revert: 17_0678/0679 were the wrong objects (they belong to jp_light00, not the grass bucket)  # architecture OBJs are already in world
 # coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
 # belongs to the .mod prop exporter only.
