@@ -7354,3 +7354,26 @@ NS_Fire 资产本身是好的（Niagara 编辑器预览、缩略图都正常）�
 **修复**：视口右上角的 **Realtime（时钟图标）** 点一下，或按 **Ctrl+R** 打开实时渲染，粒子应当立刻出现。
 
 ⚠️ 教训：不要用 `execute_console_command('Realtime')` 这种切换型命令——它没有幂等性，无法确认最终状态。
+
+### 243.23 Realtime 不是原因（2026-11-29 14:20）
+
+再切一次 `Realtime` 后截图（`nf_rt1.png`），**手动放置的 actor 仍无粒子**。⇒ 排除视口实时刷新。
+
+### 现在的确定事实
+
+1. `NS_Fire` 资产本身正常（Niagara 编辑器预览可播放）；
+2. 场景里 `NS_Fire` actor：`is_active=True`、asset 正确、位置正确 → **关卡视口不显示粒子**；
+3. 引擎自带 `MinimalLightweight` 用脚本放置同样不显示；
+4. `duplicate` 出来的 10 个 `MX_NFIRE_*` 同样不显示。
+
+### 尚未排除的方向（下一会话按这个查）
+
+1. **项目 Niagara 设置**：`Project Settings → Niagara` 是否有 `Effect Type` 把 Cull 距离设为 0 / 禁用；
+2. **平台质量等级**：编辑器视口的效果质量（Scalability）是否被设为 Low（Niagara 在 Low 下可能不渲染）；
+   查 `Config/DefaultScalability.ini` 与 `sg.EffectsQuality`；
+3. **插件状态**：Niagara 插件是否被禁用（但能打开编辑器，应该没禁）。
+4. 用 `python Tools/audit_project_config.py` 看渲染相关配置。
+
+### 当前场景状态
+
+10 个 `MX_NFIRE_*`（duplicate 自手动 actor）+ 1 个 `NS_Fire`（手动放置），都不显示粒子；关卡已保存。
