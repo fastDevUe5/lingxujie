@@ -5833,3 +5833,39 @@ WPO 再乘这个权重：
 ### 现状
 
 `M_Obj_jp_pillar02` 的 WPO 已断开，材质恢复原状；高度图贴图保留（后续会用）。
+
+## 217. 方案 A 可行性探针：Geometry Script 的 Python 面不够（2026-11-29 00:20）
+
+### 探针结果
+
+```
+unreal.GeometryScript* 类：275 个
+顶点色相关：GeometryScript_VertexColors（另有 Blur / Transfer 选项类）
+
+GeometryScript_VertexColors 暴露的方法：
+  get_mesh_per_vertex_colors        ← 只能"读"
+  blur_mesh_vertex_colors
+  convert_mesh_vertex_colors_linear_to_srgb / srgb_to_linear
+  acquire_editor_element_handle
+（**没有** set/paint per-vertex colour 的 Python 方法）
+```
+
+### 结论
+
+方案 A（烘"离地权重"到顶点色，再让 WPO 乘它）在**纯 Python 里做不了**：
+缺少"按顶点数组写入顶点色"的入口。可行的落地方式：
+
+1. **Geometry Script Blueprint 资产**（编辑器里搭一张工具图，用 `Set Mesh Vertex Colors`），
+   或
+2. 写一小段 C++ 调用 `UDynamicMesh` 的顶点色属性（需要编译，编辑器要关）
+
+### 现状
+
+- 高度图 `/Game/Moxiang/T_HeightField17` 已就绪；
+- `M_Obj_jp_pillar02` 已恢复（WPO 断开）；
+- 场景无副作用。
+
+### 建议
+
+先用 **Blueprint 工具**试一个桶（不编译、不关编辑器），验证权重+WPO 的效果；
+满意后再决定是否推广（或改走拆桶 + Project）。
