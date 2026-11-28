@@ -5804,3 +5804,32 @@ M_Moxiang_Ground 删除后用 Tools/build_moxiang_map.py 的 make_client_ground_
 
 `build_moxiang_map.make_client_ground_material()` 依赖四个资产路径：
 `/Game/Moxiang/ground_17_index` 等（**在 /Game/Moxiang 根下，不在 tiles17/**）。
+
+## 216. WPO 贴合原型：做法可行但要"底部掩码"，先回滚（2026-11-29 00:10）
+
+### 已做
+
+1. `.hfl` → 16 位高度图 `Assets/Moxiang/heightfield17.png` → 导入 `/Game/Moxiang/T_HeightField17`
+   （513×513，sRGB 关，TC_GRAYSCALE；高度范围实测 **0..9269 cm**）；
+2. 在 `M_Obj_jp_pillar02` 里接了一串 WPO：
+   `世界XY/51200 → 采样高度图 → R×9269 = 地形Z → (地形Z − 世界Z) → 负值才生效 → AppendVector(0,0,dz)` → WPO。
+
+### 为什么回滚
+
+原型里"掩码"是常数 1 —— **会对整个桶的每个顶点生效**，
+结果不是"底部贴合"，而是**整根石柱被拉平到地面**。必须要有"只对底部一圈顶点生效"的掩码。
+
+### 可行的掩码方案（下一步）
+
+在材质里用 `VertexInterpolator` 或几何脚本给每个顶点烘一个"离地权重"（越靠底部越大），
+WPO 再乘这个权重：
+
+```
+权重 = 1 - saturate((世界Z - 桶内最低Z) / 30cm)
+```
+
+但这需要每个桶单独烘顶点权重（Geometry Script 可以写），成本比"拆桶"低、比纯材质高。
+
+### 现状
+
+`M_Obj_jp_pillar02` 的 WPO 已断开，材质恢复原状；高度图贴图保留（后续会用）。
