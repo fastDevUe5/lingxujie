@@ -5130,3 +5130,36 @@ print(max(rows))
 
 `Tools/place_objects.py`：新增 `surface_height()` + `CONTACT_OFFSET_CM`，放置时
 `location.z = ground - offset`。重跑流程：**先删 `MX_OBJ_*` 再 `place_all()`**（否则会重复成 242 个）。
+
+## 196. 地面逐格地砖：方案已定，索引表待解码（2026-11-28 19:00）
+
+### 我们与原作的地面差异（已核实）
+
+| 项 | 原作 | 我们 |
+| --- | --- | --- |
+| 地形 | 高度场 + **逐格地砖贴图** | 高度场 + 单一材质 `M_Moxiang_Ground` |
+| 地形 UV | 格内局部坐标 | `17_terrain.obj`：vt 263,169 个，**无 `usemtl`** |
+| 补充地砖片 | 33 组 tile 覆盖 24% | 已导入 33 组（曾发白，已补法线） |
+
+### 选定方案：Texture2DArray + 索引图（方案 B）
+
+理由：不用把地形换成 Landscape，改动最小；一次 draw call 完成多砖混合。
+步骤：① 33 张 tile 做成 `Texture2DArray`；② 生成"每格索引"贴图；③ 材质 `Texture2DArray Sample(index)`。
+
+### 卡点（需要研究区解决）
+
+`.hfl` 结构（`Docs/reverse-engineering/FORMAT-REFERENCE.md` 已写）：
+
+```
+ReadTileTable();  // [numX 4][numZ 4][WORD × numX*numZ]
+头 116 字节（map 17）→ 高度数组 513×513 float（1,052,676 字节）→ 尾部 140,219 字节
+```
+
+实测尾部开头是 `00 00 "tile_54-01.tga"` + 大量 0，偏移 ~132 处有个 `1`
+—— **不符合 `[numX][numZ][WORD×numX*numZ]` 的布局**，所以每格索引表还没定位到。
+
+⚠️ 未验证：尾部是否是"贴图名表 + 索引表"两段，或索引表在别处（`.am2` / `.vch` 同名文件）。
+
+### 下一步
+
+把这段尾部交给研究区解码（他们有 `.hfl` 的全部结论）；解码出"每格 tile 索引"后，方案 B 即可实施。
