@@ -4952,3 +4952,48 @@ baboo_04 → ['bark_01','bark_02','bark_03','branch_03','branch_01','branch_02']
 - PostProcess **AO Intensity 1.6 / Radius 120**
 - 组件级 `cast_contact_shadow` + `cast_distance_field_indirect_shadow`
 - 叶片材质 **Two Sided Foliage + Masked + Opacity Mask Clip 0.78**（= 原作 dwAlphaRef 200/255）
+
+## 191. jp_light00 桶：贴图正确、UV 区域可疑（2026-11-28 18:05）
+
+### 已核实
+
+```
+17.mtl 里映射到 jp_light00 的材质：mtl_43（唯一）
+实际引用 mtl_43 的源对象：32 个（17_0321/0322/0323/0324/0549 …）
+17_arch_jp_light00.obj 头部：32 meshes  → 数量完全一致，映射没有错
+jp_light00.tif（256×256）是图集：木轮骨架 / 深色横带 / 红幡 / 流苏 / 粮袋 / 右下角「捆扎柴火」
+```
+
+复核命令（研究区）：
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study\stm_exact
+python -c "import glob;print(sum(1 for p in glob.glob('17_*.obj') if 'mtl_43' in open(p,encoding='utf-8',errors='replace').read()))"
+# 期望：32
+```
+
+### 结论（待定）
+
+- 贴图**没有缺引用、没有串图**；
+- 客户端对应这块显示的是**捆扎柴火**（图集右下角），而我们渲染出来是**灰色平板**（图集里的深色横带）；
+- ⚠️ 未验证假设：建筑统一做的 `v → 1-v` 对这张**图集**可能翻到了错误区域。已生成对照网格
+  `TEST_light_nov.obj`（UV 反翻）做 A/B，但机位没框准，**尚未得出结论**。
+
+### 下一步
+
+1. 定位这 32 个构件中最小的一件（约 2 m 的柴火捆），单独框拍，A/B 对比 `v` 翻与不翻；
+2. 若确认 B（不翻对），把 `v` 翻转改为**按桶/按材质**决定，而不是全局统一；
+3. 每轮截图后必须跑 `Tools/reset_view.py` 还原默认视角。
+
+### 本次会话的教训（重要）
+
+| 我做的 | 后果 |
+| --- | --- |
+| 直接跑 `place_objects.place_all()` | **不删旧 actor**，摆件变 242 个（重复一倍）；已清空重跑回 121 |
+| 手工改摆件位置（贴地 / 枢轴 / 接触偏移） | 与表格数据偏离，越改越乱；已全部回滚 |
+| 手工改摆件旋转（法线倾斜 / 清零） | 破坏表格四元数朝向；已回滚 |
+| 建筑 OBJ 写 `-z` | 与 UE 导入器的 Y 取反叠加，整城跑到地图外；已回滚 |
+| 给 57 个材质加 SimpleGrassWind | 建筑撕裂；已断开 |
+
+**规则**：摆件的位置/旋转/缩放**只能**来自 `map_objects.csv`；要改就改 `place_objects.py` 后
+**先清空 `MX_OBJ_*` 再重跑**，不要在场景里手工微调。
