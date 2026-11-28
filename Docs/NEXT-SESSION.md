@@ -6594,3 +6594,29 @@ PostProcess bloom 恢复 0.9
 
 - 火焰本体（粒子）仍未做，目前只有很小的暖色点光；
 - 池边仍有一点点彩色小光斑（数据点光源颜色 150,255,150 偏青），可再按需微调。
+
+### 237.4 火焰卡（第一版，未完成）（2026-11-29 07:10）
+
+### 已建资产
+
+```
+/Game/Moxiang/FX/T_Flame102    ← 客户端 resources/dds/102_flame.dds（256×256，4×2 火焰序列图）
+/Game/Moxiang/FX/SM_FireQuad   ← 60×60 cm 面片（fire_quad.obj）
+/Game/Moxiang/FX/M_FireCard    ← Unlit + Translucent + TwoSided，Emissive=RGB，Opacity=A
+```
+
+场景里按 10 个 `fire.chr` 坐标放了 `MX_FLAME_00..` 面片。
+
+### 现状问题（截图 flame_cards.png）
+
+面片能出现在火盆位置，但**看起来像小黑板**，原因可能：
+
+1. `102_flame.dds` 的 **alpha 通道可能不是抠图通道**（缩略图背景是黑的），需要把"亮度"当遮罩；
+2. 该图是 **4×2 序列帧**，一面片只能显示其中一帧，需要每帧 UV 偏移（材质里做 SubUV 或手动分区）；
+3. 缺少动画（火焰应该跳动）。
+
+### 下一步（明确）
+
+1. 先确认 `102_flame.dds` 的 alpha 分布（若全 255，则改用 `1 − 亮度` 作 Opacity）；
+2. 材质里加 `TextureCoordinate` 分块（或用 SubUV 节点）选其中一格；
+3. 再做滚动/闪烁动画（可以用材质 Panner/Time 驱动）。
