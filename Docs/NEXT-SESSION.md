@@ -6785,3 +6785,38 @@ jp_rock00  jp_sign00  jp_sign01  jp_wall01  n_grass_002  store_03  store_11
 对这 18 张**逐张做"裁 UV 区域看图"的离线验证**（成本低、不需要渲染），
 确认每一张到底该翻还是不该翻，再把结果写进 `NO_V_FLIP`——
 不要一次性把 18 张全改成不翻（可能把本来正确的改坏）。
+
+### 241.1 已按分类结果应用（2026-11-29 08:30）
+
+按"裁图看内容"的结论，把三张明确的加进豁免：
+
+```python
+NO_V_FLIP = {"jp_light00", "n_grass_002", "fire_lamp_01", "jp_sign00", "jp_sign01"}
+```
+
+重建全部桶后，用 `Tools/reimport_bucket.py` 重导这三个桶（新资产名，强制刷新几何）：
+
+```
+MX_LZ_JP_SIGN00      -> A_JP_SIGN00_223052     bounds centre (10112, -8932, 3926)
+MX_LZ_JP_SIGN01      -> A_JP_SIGN01_223052     bounds centre ( 4916, -9521, 3946)
+MX_LZ_FIRE_LAMP_01   -> A_FIRE_LAMP_01_223053  bounds centre ( 7990, -9168, 3715)
+```
+
+### 明确保持默认（不豁免）的三张
+
+```
+101-10_soongsan_door   54_nanju_wall01   54_nanju_water00
+```
+
+判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。
+
+### 待定 8 张
+
+`54_nanju_08 / jp_01_wall01 / jp_case00 / jp_flag01 / jp_floor00 / jp_floor03 / jp_pillar03 /
+jp_rock00 / store_03 / store_11` —— 两个方向都像"东西"，需要按**具体对象**再判，
+不能整桶一刀切。
+
+### 备注
+
+`reimport_bucket.py` 打印的 `NO_V_FLIP` 可能显示旧值（模块缓存），
+**以 `build_map_obj.py` 源码为准**；OBJ 是按新名单生成的不受影响。
