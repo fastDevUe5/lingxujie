@@ -255,7 +255,8 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                             # Atlases need the data V untouched: flipping V lands on a different
                             # sprite (the lantern window became the dark band, the grass tufts
                             # became bark). Verified case by case; see NEXT-SESSION 192 / 232.
-                            if key in NO_V_FLIP:
+                            stem = key.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+                            if stem in NO_V_FLIP:
                                 bucket["texcoords"].append("%s %s" % (u, v))
                             else:
                                 bucket["texcoords"].append("%s %.6f" % (u, 1.0 - float(v)))
