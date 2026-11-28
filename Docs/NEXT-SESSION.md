@@ -6274,3 +6274,37 @@ exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/apply_bucket_offsets.py").read()
 - 位置层面：摆件 121/121 与 `map_objects.csv` 0.00 cm 一致；
 - 建筑是烘死世界坐标，**客户端同样存在坡地接缝**；
 - 材质层"贴合"在**合并桶**上不可行（会误伤同桶其它构件），这是本轮最大的技术结论。
+
+## 231. 排除城门口两件多余构件（2026-11-29 04:55）
+
+### 定位
+
+人指出城门口门墩下有两块"乱堆"的东西。查数据：
+
+```
+17_0678.obj  UE ( 8768, -5624)  50 顶点  26x48x50 cm  mtl_43 → jp_light00
+17_0679.obj  UE ( 8682, -5584)  50 顶点  26x48x50 cm  mtl_43 → jp_light00
+```
+
+它们是"捆扎柴火"那类小件（`jp_light00` 图集里的柴火区），确实存在于 `17.stm`，
+但人确认**那个位置不该有这两件**。
+
+### 处理
+
+`Tools/build_map_obj.py` 新增：
+
+```python
+EXCLUDE_OBJECTS = {"17_0678.obj", "17_0679.obj"}
+names = [n for n in names if n not in EXCLUDE_OBJECTS]
+```
+
+重跑 `build_map_obj.py --map 17` → 重导 `A_JP_LIGHT00` → 更新 `MX_LZ_JP_LIGHT00`。
+
+### 验证
+
+截图 `Saved/Screenshots/gate_after_exclude.png`：门口那两块已消失，箱笼等其它构件不受影响。
+
+### 说明
+
+`EXCLUDE_OBJECTS` 是通用机制：以后遇到"数据里有但场景不该出现"的构件，
+把源对象名加进去重跑即可。

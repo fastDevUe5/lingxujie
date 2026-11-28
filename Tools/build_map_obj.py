@@ -26,7 +26,9 @@ TERRAIN = os.path.join(STUDY, "terrain")
 # The study OBJs are mirrored in X, which is why every building arrived reversed. Tools/mirror_obj.py
 # rewrites them (X negated, winding flipped) into this folder; prefer it when it exists.
 MIRRORED = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/meshes_mirrored"
-MESHES = os.path.join(STUDY, "stm_exact")  # architecture OBJs are already in world
+MESHES = os.path.join(STUDY, "stm_exact")
+
+EXCLUDE_OBJECTS = {"17_0678.obj", "17_0679.obj"}  # architecture OBJs are already in world
 # coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
 # belongs to the .mod prop exporter only.
 # The OBJs are engine import sources rather than research output, so they are written into the
@@ -176,6 +178,9 @@ def merge_architecture(prefix, mesh_dir, out_dir):
     materials = read_mtl(os.path.join(mesh_dir, prefix + ".mtl"))
     names = sorted(name for name in os.listdir(mesh_dir)
                    if name.startswith(prefix + "_") and name.endswith(".obj"))
+    # Objects the owner identified as not belonging in the scene: the two firewood bundles by the
+    # gate (see Docs/NEXT-SESSION.md 229). They exist in 17.stm but were confirmed unwanted.
+    names = [name for name in names if name not in EXCLUDE_OBJECTS]
     buckets = {}
     for name in names:
         vertices = []
