@@ -4750,3 +4750,45 @@ architecture actors restored: 95, painted: 95
 `Content/Maps/LingXuJie.umap` 写入时间 2026-11-28 11:29:54（0.39 MB）
 
 **以后重开编辑器，95 个建筑 + 121 个竹草会直接存在。**
+
+## 183. 关键分析：贴图引用方式是统一的，规则是「贴图 × 材质 Diffuse」（2026-11-28 13:58）
+
+### 源码证据（研究区 client_src）
+
+```cpp
+// material.cpp
+m_dwDiffuse = header.dwDiffuse;              // 每个材质从文件读自己的颜色
+
+// face_group.cpp
+MultipyColor(pdwVertexColor + m_pFace[i],
+             pdwVertexColor[m_pFace[i]],
+             pMtl->GetDiffuse() | 0xff000000);  // 顶点颜色 × 材质颜色
+```
+
+`FILE_MATERIAL_HEADER` 布局（material.h）：
+```
+dwTextureNum(4) dwDiffuse(4) dwAmbient(4) dwSpecular(4)
+fTransparency(4) fShine(4) fShineStrength(4)
+szTexmapFileName[10][128]
+```
+→ **`dwDiffuse` 在材质块 payload + 4**，贴图名从 payload + 28 开始。
+
+### 实测：颜色确实逐材质不同
+
+```
+109_eff_fire.mod  mat 0  tex 106_wall00.tga   dwDiffuse 0x00DFC4B2  RGB(223,196,178)  暖
+map118_st.mod     mat 9  tex 59_wall00.tga    dwDiffuse 0x00969696  RGB(150,150,150)  中性灰
+```
+
+### 结论（回答"引用方式统一吗"）
+
+**统一**：所有模型（`.mod` 与 `.stm` 都走 `CMaterial`）都存"贴图名 + dwDiffuse"，
+渲染一律是 **贴图 × dwDiffuse**。**我们全流程丢掉了 dwDiffuse** → 全城建筑颜色系统性偏差，
+门墩"暖黄 vs 客户端的灰"就是这个原因（贴图暖黄 × 未知的冷色 = 灰）。
+
+### 下一步
+
+1. 定位 `resources/stm/*.stm` 里的材质块（`STM_MATERIAL` 也有 dwDiffuse）；
+2. 解析每个材质的 dwDiffuse；
+3. 导出时把颜色写进 glTF 的 `baseColorFactor`（或 OBJ 的 Kd）；
+4. 重新导入建筑 → 颜色应一次性对齐，无需逐块调。
