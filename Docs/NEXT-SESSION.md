@@ -6239,3 +6239,5 @@ MX_LZ_JP_PILLAR02 / MX_LZ_JP_TABLE01  z = −40 cm（原来 −100）
 
 人指定 `z = −16 cm`（`MX_LZ_JP_PILLAR02` / `MX_LZ_JP_TABLE01`）。
 截图 `Saved/Screenshots/fence_down16.png`。**这条按人的数值定案。**
+
+### 229.5 最终值 −18 cm（2026-11-29 04:30）
