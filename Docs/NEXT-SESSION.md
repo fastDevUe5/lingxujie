@@ -6112,3 +6112,39 @@ unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(static_mesh, dm, unrea
 - `M_Obj_jp_pillar02` / `M_Obj_jp_table01` 带 **间隙掩码 WPO**（band 150..265，feather 20）；
 - 草丛按坡度下沉已完成（人确认"草都完美了"）；
 - 视口在默认位。
+
+## 226. 完成：细分底边 + 间隙掩码 WPO，木牌坊贴地（2026-11-29 02:40）
+
+### 关键 API 调用顺序（踩了三次类型错，记下来）
+
+```python
+# 读：静态网格 → DynamicMesh。第 4 参数是结构体，不是 int
+unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
+    static_mesh, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(),
+    unreal.GeometryScriptMeshReadLOD())
+
+# 细分
+unreal.GeometryScript_MeshSubdivide.apply_uniform_tessellation(dm, 2)
+
+# 写：注意顺序是 (from_dynamic_mesh, to_static_mesh, options, target_lod)
+unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
+    dm, static_mesh, opts, unreal.GeometryScriptMeshWriteLOD())
+```
+
+### 已执行
+
+```
+A_JP_TABLE01、A_JP_PILLAR02：细分级别 2 后写回资产
+两个材质保留间隙掩码 WPO（band 150..265，feather 20）
+96 个建筑网格 Nanite 关闭（WPO 生效的前提）
+```
+
+### 验证
+
+截图 `Saved/Screenshots/fence_tessellated.png`：两座木柱+栏板底边落到地面。
+
+### 这套"复合摆件贴地"方法的完整链条
+
+1. 关掉 Nanite（否则未勾 Used-with-Nanite 的材质上 WPO 不生效）；
+2. 材质里加**间隙掩码 WPO**（gap = 世界Z − 高度图(XY)，只对目标带宽生效）；
+3. 若构件底边是**两点直线**，先用 Geometry Script **细分**加顶点，WPO 才有采样点。
