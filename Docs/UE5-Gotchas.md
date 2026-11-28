@@ -2050,3 +2050,61 @@
 - **教训二**：在没获同意时擅自准备「羽化」补丁，被明确制止。
   **定位问题可以自己动手；改观感的行为必须先问一句**
 - **出处**：2026-11-28，第 132/133 节与当次对话
+
+## 135. Nanite 网格上的 WPO 可能完全不生效（材质缺 "Used with Nanite"）
+
+**现象**：给材质接 World Position Offset，网格一点不动；把 WPO 换成恒定常量 (0,0,150) 也不动。
+**证据**：编辑器日志 `LogMaterial: Material … needed to set usage flag Nanite`；网格 `nanite_settings.enabled = True`、
+组件 `evaluate_world_position_offset = True`（组件这层没问题）。
+**结论**：把材质勾上 **Used with Nanite**，或**关掉网格 Nanite**。
+本项目只有 96 个建筑桶、几何量不大，选择关 Nanite，WPO 立刻生效。
+**排查顺序**：恒定 WPO 位移测试 → 看日志 usage flag → 再看材质节点。
+
+## 136. 材质层 WPO 不能做"局部贴合"（合并桶一定会误伤）
+
+**现象**：用"离地间隙"当掩码把浮空构件拉下来，结果同桶内**所有**同类构件被一起拉伸（柱变锥形）。
+**原因**：WPO 作用在材质上 = 作用在该贴图桶的**全部实例**；而"这个顶点属于哪个实例、是不是它的底"
+在材质里拿不到。
+**结论**：要局部修，必须让对象**独立成网格/actor**；否则只能整桶平移（本项目最终就是整桶 −18 cm）。
+
+## 137. 高度图的 V 方向必须对齐 Unreal 的 −Y
+
+**现象**：贴合/采样类材质拿到的地形高度是"镜像位置"的值，掩码全错。
+**原因**：客户端坐标 `z` 与 Unreal `Y` 反向；高度图按客户端 `+z` 排行，材质却按 `worldY/size` 采样。
+**修法**：把高度图上下翻转后导入（`Tools/flip_heightmap_rows.py`），或用 `1 − worldY/size`。
+**验证**：给材质临时输出 gap 的假彩色，红的范围应该正好落在要贴合的构件底部。
+
+## 138. 图集贴图的 V 翻转要"按贴图豁免"，而且比对的是"贴图名主干"
+
+**现象**：建筑统一 `v → 1−v` 对平铺贴图（墙/瓦）是对的，但对**图集**会把 UV 翻到别的精灵上
+（石灯笼灯窗→深色横带；草簇→树皮）。
+**做法**：`build_map_obj.py` 里 `NO_V_FLIP = {"jp_light00", "n_grass_002"}`。
+**坑**：判断条件写成 `if key in NO_V_FLIP` **永远不成立**——`key` 是 `"n_grass_002.tif"` 这种带扩展名的串；
+必须先取主干：`key.rsplit("/",1)[-1].rsplit(".",1)[0].lower()`。
+**判据**：把该对象的 UV 包围盒从图集里裁出来看 —— 绿草叶 vs 树皮，一眼可辨。
+
+## 139. Geometry Script（Python）读写网格的正确调用顺序
+
+```python
+dm = unreal.DynamicMesh()
+# 读：第 4 个参数是结构体，不是 int
+unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
+    static_mesh, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(),
+    unreal.GeometryScriptMeshReadLOD())
+unreal.GeometryScript_MeshSubdivide.apply_uniform_tessellation(dm, 2)
+# 写：顺序是 (from_dynamic_mesh, to_static_mesh, options, target_lod)
+unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
+    dm, static_mesh, opts, unreal.GeometryScriptMeshWriteLOD())
+```
+写回时 `enable_recompute_normals=True` **会改掉原有明暗**；要保留作者法线就设 False。
+纯 Python 无法"按顶点数组写顶点色"（`GeometryScript_VertexColors` 只暴露读/blur/转换）。
+
+## 140. 定位"某个怪东西是谁"：直接读用户视口相机
+
+不要让人去找坐标面板：
+
+```python
+loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_viewport_camera_info()
+```
+拿到相机位置后，在源对象表里筛"该坐标 ±500~700 cm 内、尺寸合适的对象"，即可锁定是哪一件。
+本项目靠这招定位了 n_grass_002 的两个草簇（17_1423/17_1424）。
