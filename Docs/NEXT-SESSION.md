@@ -5531,3 +5531,48 @@ tile_17_mou_a_01..09 的槽位：30,809,444 / 30,809,574 / … / 30,810,484（�
 
 ⚠️ 未验证：数据区是否与名字表同序。研究区 `tools/settle_pak_structure.py` 认为
 "只有约 1/3 的名字后面跟着数据块"，所以**很可能不同序**，需要靠内容（尺寸/像素）匹配。
+
+## 208. 地面 100%：缺的 9 张从 Map.pak 数据区抠出来了（2026-11-28 21:40）
+
+### 关键突破
+
+原来以为 pak 是"名字+数据"，实测是 **"名字表(130 字节/条) + 数据区"**：
+
+```
+名字表：30,804,374 → 30,811,394（54 条）
+数据区：紧跟其后，从 30,811,394 起，blob 顺序与名字表**同序**
+blob 39..47 = tile_17_mou_a_01..08（各 64×64 DDS，2902 字节）
+blob 47 是 256×256（不是土砖），blob 48 才是 mou_a_09（64×64）
+```
+
+注：pak 里这些贴图**名字写 .tga，数据其实是 DDS** —— 直接按 DDS 读出即可。
+
+### 复现命令
+
+```python
+import io, os
+from PIL import Image
+raw=open(r'C:/Users/tk/Desktop/moxiang-study/client_paks/Map.pak','rb').read()
+pos=30811394; blobs=[]
+while len(blobs)<60 and pos < len(raw):
+    t=raw.find(b'TRUEVISION-XFILE', pos); d=raw.find(b'DDS ', pos)
+    if t<0 and d<0: break
+    end = (min(x for x in (raw.find(b'DDS ', d+4), raw.find(b'TRUEVISION-XFILE', d)) if x>0)
+           if (d>=0 and (t<0 or d<t)) else t+26)
+    blobs.append((pos,end)); pos=end
+```
+取 blob 39..46 存成 `tile_17_mou_a_01..08.dds`，blob 48 存成 `_09.dds`，放到
+`moxiang-study/resources/dds/`。
+
+### 结果
+
+```
+build_ground_tiles.py --map 17  →  wrote 55 groups（原 33 组）
+UE 重导 55 组，覆盖率 100%（不再是 96.8%）
+截图 Saved/Screenshots/ground_100_topdown.png：无空洞，土路/草地按格拼接
+```
+
+### 另外
+
+`build_ground_tiles.py` 现在会读 `Map.pak` 里的 `01_102.pal`，
+把 `.hfl` 中 15 个数字名字（"1"…"70"）解析成真实贴图；顶点深度写 `+z`（与地形一致）。
