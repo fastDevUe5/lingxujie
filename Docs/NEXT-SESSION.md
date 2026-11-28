@@ -4792,3 +4792,44 @@ map118_st.mod     mat 9  tex 59_wall00.tga    dwDiffuse 0x00969696  RGB(150,150,
 2. 解析每个材质的 dwDiffuse；
 3. 导出时把颜色写进 glTF 的 `baseColorFactor`（或 OBJ 的 Kd）；
 4. 重新导入建筑 → 颜色应一次性对齐，无需逐块调。
+
+## 184. ✅ 建筑的贴图需要 V 翻转（已确认，2026-11-28 14:30）
+
+### 结论（人已确认「基本上对的」）
+
+**建筑贴图缺一次 V 翻转**。客户端 UV 与 UE 的 V 方向相反；道具链路（`.mod → glTF`）一直显式翻 V
+所以正确，建筑链路（`stm_exact → OBJ`）从未翻过 → 全城墙面/瓦面上下颠倒。
+
+### 修复方式（当前生效）
+
+材质层：为建筑用到的 95 张贴图生成 `<name>_vflip.png`，重新绑定到 94 个材质槽。
+
+```
+building textures: 95 | flipped png ready: 94
+slots rebound to vertically flipped textures: 94
+verify: {'flipped': 94, 'original': 1}
+save_current_level -> True
+```
+
+### 已固化进导出器
+
+`Tools/build_map_obj.py:244` 写 OBJ 时已按 `1 - v` 输出：
+```python
+bucket["texcoords"].append("%s %.6f" % (u, 1.0 - float(v)))
+```
+→ 以后重新生成 `17_arch_*.obj` 并导入，UV 自带正确方向，不需要再在材质层翻。
+
+### 探索过程中被否掉的假设（省得再走）
+
+| 假设 | 结论 |
+| --- | --- |
+| 按贴图分桶导致串图 | ❌ 桶内对象本来就共用同一贴图（`jp_case00` 只有 2 个对象，1:1） |
+| 材质索引倒序 | ❌ `17_0276.obj` 用 mtl_39，`.stm` 里材质号 0x27=39，两源一致 |
+| UV 的 U 方向错 | ❌ 翻 U 后该对象采样到无关区域（它本来就该用图集的木板区） |
+| 丢失 dwDiffuse 颜色 | ⚠️ **确实丢了**，但与“贴图位置”无关，属独立的颜色问题，待做 |
+
+### 下一步
+
+1. 用 `dwDiffuse`（`.mod` payload+4；`.stm` 记录里已能定位）乘进材质基色，解决整体偏亮偏暖；
+2. 修黑色面（部分材质槽没绑上）；
+3. 建筑几何/位置已验证精确（`MX_LZ_JP_CASE00`：385×423×73，位置逐位一致），无需再查。

@@ -237,7 +237,11 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                         x, y, z = vertices[vertex - 1].split()
                         bucket["vertices"].append("%s %s %s" % (x, z, y))
                         if 0 < texcoord <= len(texcoords):
-                            bucket["texcoords"].append(texcoords[texcoord - 1])
+                            # Same rule as the prop exporter: the client's V runs the other way,
+                            # and Unreal's OBJ importer only swaps axes. Without this every
+                            # architecture texture (stone courses, roof tiles) renders flipped.
+                            u, v = texcoords[texcoord - 1].split()[:2]
+                            bucket["texcoords"].append("%s %.6f" % (u, 1.0 - float(v)))
                         else:
                             bucket["texcoords"].append("0.00000 0.00000")
                     face.append(mapping[vertex])
