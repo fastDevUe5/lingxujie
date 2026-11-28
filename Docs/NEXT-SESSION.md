@@ -6959,3 +6959,32 @@ uv    = TexCoord × (0.25, 0.5) + (col, row)
 **判断"面片在不在"最有效的方法是把材质临时改成 `BLEND_OPAQUE`** ——
 立刻能看到整块方板（含黑底），确认位置/尺寸后再改回 Additive。
 截图 `fire_opaque_debug.png` 就是这样定位的。
+
+### 243.3 烟（2 处）已放（2026-11-29 10:00）
+
+### 素材
+
+```
+resources/dds/198_smoke.dds（512×512，多帧烟雾，alpha 全 255、背景纯黑）
+→ Assets/Moxiang/smoke198.png → /Game/Moxiang/FX/T_Smoke198
+```
+
+### 材质 `M_SmokeCard`
+
+```
+Translucent + Unlit + TwoSided
+Opacity  = dot(RGB, (0.3, 0.6, 0.1))     ← 黑底透明（Desaturation 的 Fraction 属性是 protected，改不了）
+Emissive = 常量 (0.38, 0.36, 0.34)        ← 灰色烟
+```
+
+### 场景
+
+```
+2 个 MX_SMOKE_*：坐标来自 titan_smoke.chr（10395,3919,4574）与（11536,3857,5376）
+面片 SM_FireQuad 复用，缩放 ×5（3 m），抬高 60 cm
+```
+
+### ⚠️ 未验证
+
+截图 `smoke_cards.png` 里**没看到烟**——可能是相机没框到、或烟太淡。
+下一步：把相机直接对准 (10395, -4574) 近看；若仍看不到，把 Opacity 乘一个系数提上去。
