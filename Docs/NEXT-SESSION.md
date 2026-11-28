@@ -6654,3 +6654,35 @@ PostProcess bloom 恢复 0.9
 ### 当前状态
 
 材质已还原为 `M_Obj_jp_light00`，场景无残留改动。
+
+## 239. 用 git 找回"做对的那次"，并恢复（2026-11-29 07:40）
+
+### 教训：该先查 git，而不是反复试
+
+`git log --grep=jp_light00` 找到 **fd5f964**：
+
+> "A/B render of source object 17_0321 shows the lantern window turning from a grey block into the
+> correct orange glow **once the V flip is skipped**."
+
+⇒ **正确状态 = `NO_V_FLIP` 里包含 `jp_light00`**。
+我在 07:25 把它移除（"回退"）是**反的**，那次改动等于把正确的状态改坏了。
+
+### 注意：git 里没有网格资产
+
+`Assets/**.obj` 按项目规则不入库（硬约束 5），所以 commit 只能证明"当时怎么改的"，
+**网格要按同样步骤重新生成**，不能 `git checkout` 还原。
+
+### 恢复步骤（已执行）
+
+```
+1. build_map_obj.py: NO_V_FLIP = {"jp_light00", "n_grass_002"}   ← 恢复 fd5f964 的状态
+2. 重跑 build_map_obj.py --map 17
+3. 用【新资产名】A_JP_LIGHT00_B 导入（强制刷新几何，避免旧资产缓存）
+4. 赋给 MX_LZ_JP_LIGHT00，材质 M_Obj_jp_light00
+```
+
+截图 `Saved/Screenshots/lantern_fd5f964.png`：近处大灯笼内部恢复**橙色灯窗**。
+
+### 规则（以后遇到"以前做对过"）
+
+**先 `git log --grep=<关键词>` + `git show`，按记录复现**，不要凭感觉再试一遍。
