@@ -5771,3 +5771,36 @@ Map_17_GreenBush.MOD … 1000002 → 0x2           → 不贴地
 ```
 
 ### 若这次对了，下一步应把 base_up 从导出器里去掉（根治），而不是每次摆放下移。
+
+## 215. 尝试"顶点色烘进网格"失败并回滚（2026-11-28 23:55）
+
+### 做了什么
+
+1. `Tools/bake_terrain_vertexcolor.py`：读 `.vch` → 给地形网格每个顶点带 COLOR_0 → 写 glTF（含 POSITION/NORMAL/COLOR_0）；
+2. UE 导入（Interchange 路径是**嵌套**的：`/Game/Moxiang/Terrain/17_terrain_vc/StaticMeshes/SM_TerrainVC`），
+   导入本身成功；
+3. 把地面的 `M_Moxiang_Ground` 再加一层 `VertexColor` 相乘。
+
+### 结果：地面崩了
+
+新 glTF **没有 UV**，而 `M_Moxiang_Ground` 是靠 UV 采样 index/atlas/macro/shade 的，
+没有 UV → 采样全错 → 地面半白半黑。
+
+### 回滚
+
+```
+地形网格换回 /Game/Moxiang/Terrain/SM_Terrain（原来的 OBJ 网格）
+M_Moxiang_Ground 删除后用 Tools/build_moxiang_map.py 的 make_client_ground_material() 重建
+   （四个贴图资产在 /Game/Moxiang/ground_17_{index,atlas,macro,shade}，不是 tiles17/）
+重新赋给 MX_TERRAIN，截图 Saved/Screenshots/ground_rebuilt.png 正常
+```
+
+### 结论
+
+"顶点色烘进网格"要成立，**glTF 必须同时带 UV**（否则材质采样链断）。
+当前"世界坐标采样 513×513 顶点色贴图"的做法效果一致，**没必要改**。
+
+### 踩到的坑（记下来）
+
+`build_moxiang_map.make_client_ground_material()` 依赖四个资产路径：
+`/Game/Moxiang/ground_17_index` 等（**在 /Game/Moxiang 根下，不在 tiles17/**）。
