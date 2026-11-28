@@ -1,0 +1,143 @@
+# SKILL：墨香地图复刻（兰州 17 号图）
+
+> **什么时候用这份**：任何"改地图/改建筑/改摆件/改地面"的任务。
+> 这份是**可执行流程**，不是背景资料；背景见 `Docs/PLAN.md`、`Docs/NEXT-SESSION.md`。
+
+---
+
+## 0. 三条铁律（违反过，代价很大）
+
+1. **一次只改一样**，改完重建 → 审计 → 截图 → 人确认，再动下一处。
+2. **不要用推断批量改配置**。凡是"看起来像"的结论，先做对照图让人判定。
+3. **改之前先查 git**：`git log --grep=<关键词>` + `git show`，按记录复现，不要重新试错。
+
+---
+
+## 1. 分类：按"数据来源"分四类，各走各的管线
+
+| 类 | 数据 | 管线 | 关键约定 |
+| --- | --- | --- | --- |
+| **A 建筑** | `17.stm`（1563 个对象） | `Tools/build_map_obj.py` → 按贴图合桶 → UE 导入 | 世界坐标；UV 翻转按"受控白名单" |
+| **B 摆件** | `GX_OBJECT` 的 125 条 `.mod` | `Tools/export_mod_gltf.py` + `Tools/place_objects.py` | 表格坐标；`APPLY_HFIELD(0x4)` 决定是否用高度场覆盖 y |
+| **C 地面** | `.hfl` / `.vch` / `.am2` | `Tools/bake_ground.py` | 逐格索引 → 图集；顶点色相乘；**原作无格间混合** |
+| **D 特效** | `GX_OBJECT` 的 12 条 `.chr` | 待做 | 只有坐标（10 火 + 2 烟） |
+
+---
+
+## 2. 标准动作（复制即用）
+
+**① 改建筑桶**
+
+```powershell
+python Tools/build_map_obj.py --map 17        # 重建全部桶（约 3 分钟）
+```
+
+然后在编辑器里（MCP `run_python`）：
+
+```python
+import sys
+sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/reimport_bucket.py", encoding="utf-8").read()
+ns = {"__name__": "reimport_bucket_tool"}
+exec(compile(src, "reimport_bucket.py", "exec"), ns)
+ns["run_inside_editor"]("jp_light00")     # 桶名即可
+```
+
+**② 改摆件**（先清空再重放，否则会翻倍成 242 个）
+
+```python
+# 编辑器内
+import sys, importlib, unreal
+sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+import place_objects as po; importlib.reload(po)
+sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+for a in list(sub.get_all_level_actors()):
+    if a.get_actor_label().startswith("MX_OBJ_"):
+        sub.destroy_actor(a)
+po.imports_left = 400
+po.place_all()
+unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+```
+
+**③ 改完必跑审计**
+
+```powershell
+python Tools/audit_data.py
+```
+
+期望输出（四项都正常）：
+
+```
+textures        : 85 total, 18 atlas-like, 67 tiling-like
+NO_V_FLIP       : ['jp_light00', 'n_grass_002']
+V-flip exemption: all keep the data V
+ground bake     : index/atlas/macro/shade all present
+props in data   : 125 .mod, 12 .chr (effects)
+```
+
+**④ 截图 + 还原视口**（每次都要，否则人会看到奇怪视角）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1 `
+    -Script Tools\reset_view.py -TimeoutSeconds 60 -WaitPattern 'VIEW: camera now'
+# 期望：VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2
+```
+
+---
+
+## 3. UV 翻转：受控白名单（唯一允许的"例外"）
+
+```python
+# Tools/build_map_obj.py
+NO_V_FLIP_REASONS = {
+    "jp_light00":  "灯笼窗在翻 V 下变灰；A/B 渲染，commit fd5f964",
+    "n_grass_002": "草簇在翻 V 下采到树皮；图集裁图验证，NEXT-SESSION 232",
+}
+```
+
+- 默认**翻 V**（绝大多数贴图正确）；
+- 新增条目必须：**人确认 + 写明理由 + 附证据**；
+- **一次只加一张**，加完重导并截图。
+
+**判断某张该不该豁免**（唯一可靠办法）：
+
+```powershell
+python Tools/check_atlas_v.py     # 产出 Saved/Screenshots/atlas_v_check.png
+```
+
+左列 = 默认翻 V 的样子，右列 = 豁免后的样子；**看哪列是"该有的东西"**（灯窗暖色 / 匾额字正 / 绿叶草）。
+
+---
+
+## 4. 定位"某处怪东西是谁"
+
+不用让人找坐标，**直接读他的视口相机**，再按 ±500~700 cm 在源对象表里筛：
+
+```python
+loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_viewport_camera_info()
+```
+
+然后在 `moxiang-study/stm_exact/17_*.obj` 里找该范围内的对象（名字就是 `# 17.stm object NNN <name>`）。
+
+---
+
+## 5. 已知结论（别再重新论证）
+
+| 结论 | 依据 |
+| --- | --- |
+| 摆件位置 = `map_objects.csv` 坐标，不做贴地补偿 | 121/121 差 0.00 cm |
+| `APPLY_HFIELD` 位决定是否用高度场覆盖 y | `CoGXObject::SetPosition` 源码 |
+| 地面是"高度场 + 逐格索引图集 + 顶点色"，**无格间混合** | `.am2` 为 0；`bake_ground.py` |
+| 材质层 WPO **不能**做局部贴合（会拉伸同桶其它构件） | NEXT-SESSION 228 |
+| 悬空/接缝在**原作里同样存在** | 人核对原作确认 |
+| Nanite 网格上 WPO 可能完全不生效 | Gotchas #135 |
+
+---
+
+## 6. 交付前自检清单
+
+- [ ] `python Tools/audit_data.py` 四项正常
+- [ ] 视口已还原默认机位
+- [ ] 关卡已保存（`LevelEditorSubsystem.save_current_level()`）
+- [ ] `Docs/NEXT-SESSION.md` 新增一节：做了什么 / 怎么验证 / 下一步
+- [ ] `git commit`，提交信息写清"改了什么 + 怎么验的"

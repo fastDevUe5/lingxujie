@@ -125,6 +125,7 @@
 | **网络第一块** | **`Docs/UE5-LEARN-NET-01.md`** | 🔴 **更正**：复制层在跑（`net.ActorReport` 报 5 个复制 actor）；传输层无 NetDriver，源码解释 `net.SimulateConnections` 静默原因 |
 | **打包与优化第一块** | **`Docs/UE5-LEARN-PKG-01.md`** | ✅ **帧时间终于量出来**（GameThread 8.863 ms）：发现 `stat dump*` 写日志；⚠️ 打包需关编辑器（Live Coding 互斥体），未做 |
 | **打包与优化第二块** | **`Docs/UE5-LEARN-PKG-02.md`** | 🔴 **失败实验的结论**：编辑器 PIE 帧时间被**睡眠主导**（8.36ms 里 7.94ms 是 Stall），Lumen 开关差 0.024ms 被淹没；判据是看 Stall 占比 |
+| **要做地图/建筑/摆件/地面的改动** | **`Docs/SKILL-MAP-RECON.md`** | **可执行流程：四类管线、标准动作、UV 白名单规则、定位技巧、交付自检清单** |
 | **🎯 完整场景第一块** | **`Docs/UE5-LEARN-SCENE-01.md`** | ✅ **用官方素材搭出并调优完整场景**（8 actor：日/天空/天光/云/雾/地面/出生点/后处理）；🔴 `AEM_MANUAL` 不给值会黑屏（亮度 0.7 → 140.6）|
 | **🎯 完整场景第二块** | **`Docs/UE5-LEARN-SCENE-02.md`** | ✅ 加 6 个形体构图；**户外关掉 Lumen 有 20.45% 像素变化** —— 和第 19 轮室内「测不出来」形成对照 |
 | **🎯 完整场景第三块** | **`Docs/UE5-LEARN-SCENE-03.md`** | ✅ **从 PlayerStart 验证构图，三次迭代才成**；🔴 相机 yaw0 朝 +X 时画面**宽沿 Y 轴**（我搞错两次）|
