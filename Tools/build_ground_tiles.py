@@ -41,6 +41,29 @@ def read_heights(map_id):
     return rows
 
 
+def load_palette():
+    """Index -> texture name, from the .pal embedded in the client's Map.pak.
+
+    The height field's own TEXTURE_TABLE stores a bare number for some entries (literally "1"), and
+    the client resolves those through the map editor palette. Map.pak carries it as 01_102.pal:
+    a "TILE_NUM n" line followed by "<index> <file>" pairs.
+    """
+    pak = os.path.join(STUDY, "client_paks", "Map.pak")
+    if not os.path.exists(pak):
+        return {}
+    raw = open(pak, "rb").read()
+    start = raw.find(b"TILE_NUM")
+    if start < 0:
+        return {}
+    blob = raw[start:start + 40000].split(b"\x00\x00")[0]
+    table = {}
+    for line in blob.decode("ascii", "ignore").splitlines()[1:]:
+        parts = line.split()
+        if len(parts) == 2 and parts[0].isdigit():
+            table[int(parts[0])] = parts[1]
+    return table
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--map", default="17")
@@ -53,15 +76,22 @@ def main():
 
     # Collect quads per tile index first so each index becomes one file.
     quads = {}
+    palette = load_palette()
+    print("palette entries: %d" % len(palette))
     for cz in range(nz):
         for cx in range(nx):
             index = grid[cx + cz * nz] & 0xFF
             path = bake_ground._find_texture(names.get(index, ""))
             if path is None:
-                # The texture table stores a literal "1" for some indices, so those cells have no
-                # resolvable texture yet. Left as a hole on purpose: no borrowed tile, see
-                # Docs/NEXT-SESSION.md section 205.
-                continue
+                # The height field stores a bare number for these entries; the client resolves it
+                # through the map editor palette, so do the same instead of dropping the cell.
+                name = names.get(index, "")
+                if name.isdigit():
+                    alt = palette.get(int(name))
+                    if alt:
+                        path = bake_ground._find_texture(alt)
+                if path is None:
+                    continue
             quads.setdefault(index, {"texture": path, "cells": []})
             quads[index]["cells"].append((cx, cz))
 
