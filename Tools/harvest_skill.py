@@ -35,25 +35,30 @@ def sections():
             start = match.end()
             stop = matches[index + 1].start() if index + 1 < len(matches) else len(text)
             body = text[start:stop]
-            yield match.group("number"), match.group("title").strip(), body, os.path.basename(path)
+            yield (match.group("number"), match.group("name").strip(),
+                   match.group("title").strip(), body, os.path.basename(path))
 
 
 def first_line(body, keywords):
+    """Prefer an explicit conclusion line; fall back to any line mentioning the keywords."""
+    best = ""
+
     for line in body.splitlines():
         text = line.strip().lstrip("-*0123456789. ")
         if not text or text.startswith("#"):
             continue
         lowered = text.lower()
-        if any(keyword in lowered for keyword in keywords):
+        if any(text.startswith(keyword) for keyword in ("结论", "判据", "规则")):
             return text[:160]
-    return ""
+        if not best and any(keyword in lowered for keyword in keywords):
+            best = text[:160]
+    return best
 
 
 def build_register():
     rows = ["| 类 | 结论（自动汇总） | 来源 |", "| --- | --- | --- |"]
     seen = set()
-    for number, title, body, source in sections():
-        name = title.split("[CLASS:")[0].strip() or title
+    for number, name, title, body, source in sections():
         key = name.lower()
         if key in seen:
             continue

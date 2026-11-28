@@ -377,3 +377,7 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 - 判据漂移会**自动报警**：`python Tools/audit_data.py` 最后一行
   `skill doc : matches NO_V_FLIP` —— 显示 `OUT OF DATE` 就是没同步；
 - 每个块收尾（第 9 条）里加一步：跑一次 `audit_data.py`，确认这行是 `matches`。
+
+- 类目沉淀：一类对象验证通过后，在 `Docs/NEXT-SESSION.md` 该节标题加 `[CLASS:类名]`，
+  并在正文写一行「结论：…」，然后跑 `python Tools/harvest_skill.py` 自动更新技能文档的类目表；
+  收尾时用 `python Tools/harvest_skill.py --check` 确认是 `up to date`。

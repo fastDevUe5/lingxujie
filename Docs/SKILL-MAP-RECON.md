@@ -126,7 +126,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 <!-- CLASS-REGISTER:BEGIN -->
 | 类 | 结论（自动汇总） | 来源 |
 | --- | --- | --- |
-|  | 种 `Map_17_*` 植被**：运行时散布类型，坐标均为 0，需要按规则随机撒或忽略。 | NEXT-SESSION.md 第 232 节 |
+| 图集类贴图（n_grass_002） | 判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。 | NEXT-SESSION.md 第 232 节 |
 <!-- CLASS-REGISTER:END -->
 
 > **这个表是自动生成的**：在 `Docs/NEXT-SESSION.md`（或 `Docs/sessions/*.md`）里，
@@ -152,3 +152,27 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 关卡已保存（`LevelEditorSubsystem.save_current_level()`）
 - [ ] `Docs/NEXT-SESSION.md` 新增一节：做了什么 / 怎么验证 / 下一步
 - [ ] `git commit`，提交信息写清"改了什么 + 怎么验的"
+
+---
+
+## 7. 类目自动沉淀（不用手写这张表）
+
+**当一类对象经过多轮改进、人确认合格后**，这样把它记进本技能文档：
+
+```powershell
+# 1. 在 NEXT-SESSION 里给那一节加标记（标题里带 [CLASS:类名]）
+## 245. [CLASS:门窗类] 门窗的 UV 与合桶规则（2026-12-01）
+...
+结论：门窗一律默认翻 V，只有匾额类例外（已进白名单）。
+...
+# 2. 自动收进上表
+python Tools/harvest_skill.py
+# 3. 校验是否最新（可放进收尾清单）
+python Tools/harvest_skill.py --check   # 期望: class register is up to date
+```
+
+规则：
+
+- **只标记已验证、人确认过的类**；未验证的别加 `[CLASS:...]`；
+- 每个类那段**必须有一行以「结论」「判据」或「规则」开头**——自动汇总只抓这种行；
+- `harvest_skill.py --check` 已适合放进每块收尾（审计之后跑一次）。
