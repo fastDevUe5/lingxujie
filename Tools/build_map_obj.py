@@ -28,7 +28,10 @@ TERRAIN = os.path.join(STUDY, "terrain")
 MIRRORED = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/meshes_mirrored"
 MESHES = os.path.join(STUDY, "stm_exact")
 
-EXCLUDE_OBJECTS = set()  # revert: 17_0678/0679 were the wrong objects (they belong to jp_light00, not the grass bucket)  # architecture OBJs are already in world
+EXCLUDE_OBJECTS = set()
+
+# Texture atlases whose UVs must keep the data V (see the comment where they are used).
+NO_V_FLIP = {"jp_light00", "n_grass_002"}  # revert: 17_0678/0679 were the wrong objects (they belong to jp_light00, not the grass bucket)  # architecture OBJs are already in world
 # coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
 # belongs to the .mod prop exporter only.
 # The OBJs are engine import sources rather than research output, so they are written into the
@@ -249,7 +252,13 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                             # and Unreal's OBJ importer only swaps axes. Without this every
                             # architecture texture (stone courses, roof tiles) renders flipped.
                             u, v = texcoords[texcoord - 1].split()[:2]
-                            bucket["texcoords"].append("%s %.6f" % (u, 1.0 - float(v)))
+                            # Atlases need the data V untouched: flipping V lands on a different
+                            # sprite (the lantern window became the dark band, the grass tufts
+                            # became bark). Verified case by case; see NEXT-SESSION 192 / 232.
+                            if key in NO_V_FLIP:
+                                bucket["texcoords"].append("%s %s" % (u, v))
+                            else:
+                                bucket["texcoords"].append("%s %.6f" % (u, 1.0 - float(v)))
                         else:
                             bucket["texcoords"].append("0.00000 0.00000")
                     face.append(mapping[vertex])
