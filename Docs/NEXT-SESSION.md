@@ -7090,3 +7090,18 @@ Niagara 编辑器 → 展开 Fountain emitter → Sprite Renderer → Material �
 **下一轮继续**：在细节面板继续向下滚动，找到 `Sprite Renderer` → `Material` → 选择 `M_FireSubUV` → Ctrl+S。
 
 **若界面滚动不可靠，备选**：在 Niagara 图里选中 `Fountain` 节点后按 F 定位；或直接在系统总览里双击 emitter 打开它的独立编辑器窗口，那里的渲染器堆栈在底部，Material 字段直接可见。
+
+### 243.9 这一点（2026-11-29 11:45）
+
+细节面板滚动已到 **粒子生成 / Initialize Particle**（可见 Ribbon / Mesh / Sprite / Point 选择器）。
+
+**渲染器段在"粒子更新 (Particle Update)"之后**，还要再往下滚约一屏。
+
+**下一轮：**
+
+```
+1. wheel -1200 at (1635, 800)  再滚一屏
+2. 找到 "Sprite Renderer" → Material → 输入 M_FireSubUV → 回车
+3. Ctrl+S 保存
+4. 回到关卡：把 NS_Fire 铺到 21 个火点，删掉 41 张交叉面片
+```
