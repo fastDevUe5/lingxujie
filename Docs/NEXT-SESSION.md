@@ -5703,3 +5703,44 @@ ground_17_shade.png   513×513  .vch 顶点色
 - 55/55 瓦片索引解析（含 `.pal` 的 15 个数字名、从 `Map.pak` 数据区抠出的 9 张 `tile_17_mou_a_*`）
 - 65,536 格无空洞
 - 方向信息已使用
+
+## 213. 摆件贴地的原作规则（源码确认，2026-11-28 23:10）
+
+### 源码（`CoGXObject::SetPosition` / `ResetPosition`）
+
+```cpp
+m_v3Pos = *pv3Pos;                       // 文件里的坐标
+if (m_dwPropertyFlag & GXOBJECT_CREATE_TYPE_APPLY_HFIELD)   // 0x00000004
+{
+    ResetPosition(pMap);                 // y 换成高度场在该点的值
+    SetOldPosition(&m_v3Pos);
+}
+
+void CoGXObject::ResetPosition(CGXMap* pMap) {
+    if (pMap->GetHField())
+        pMap->GetHField()->GetY(&m_v3Pos.y, m_v3Pos.x, m_v3Pos.z);
+}
+```
+
+标志位（`typedef.h`）：`APPLY_HFIELD = 0x00000004`；`EFFECT = 0x00000002`。
+
+### 地图数据（`maps/17.txt` 的 GX_OBJECT 段，flag 是十六进制）
+
+```
+Baboo_01.MOD … 1000006    → 0x1000006 = 0x2|0x4  → 贴地
+Map_17_GreenBush.MOD … 1000002 → 0x2           → 不贴地
+共 125 条，其中 113 条带 APPLY_HFIELD
+```
+
+### 已按此规则重摆
+
+```
+121 个摆件：flag & 0x4 → z = 高度场高度；否则 z = 文件里的 y
+本次实际移动 114 个
+截图 Saved/Screenshots/client_ground_rule.png
+```
+
+### 结论
+
+**原作确实有专门的贴地处理**，而且不是"按模型底部/枢轴"，而是**按对象标志位决定要不要用高度场覆盖 y**。
+这解释了"有的贴地、有的悬空"——是数据决定的，我们之前一直在自己发明规则。
