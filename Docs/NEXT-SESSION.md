@@ -7105,3 +7105,35 @@ Niagara 编辑器 → 展开 Fountain emitter → Sprite Renderer → Material �
 3. Ctrl+S 保存
 4. 回到关卡：把 NS_Fire 铺到 21 个火点，删掉 41 张交叉面片
 ```
+
+### 243.10 Niagara 火焰已接入场景（2026-11-29 11:50）
+
+人把 `NS_Fire` 的 Sprite Renderer 材质设成了 `M_FireSubUV`（截图确认）。
+
+### 已执行
+
+```
+删除：MX_FLAME_*（30 张交叉面片）+ MX_NIAGARA_TEST
+新建：MX_NFIRE_00..09  ← 10 个 NiagaraActor，资产 NS_Fire，位置 = fire.chr 坐标 + 30 cm
+保留：MX_LAMPFLAME_00..10（11 张 fire_lamp 小火焰卡）
+```
+
+截图 `Saved/Screenshots/niagara_fires.png`：火盆上方有 Niagara 火焰粒子（贴图正确）。
+
+### 还需要在 Niagara 编辑器里调（Python 改不了）
+
+Fountain 模板的默认参数偏"喷泉"，现在是**大量小火星向上升散**，不像火盆的火苗。建议：
+
+```
+Spawn Rate     25 → 8
+Life Time      1.75 → 0.6
+Start Size     默认 → 40~60
+Velocity Z     默认(300+) → +60~120
+Spawn 区域     缩到半径 15 cm（火盆口大小）
+Color          橙黄渐变
+```
+
+### 待办
+
+- 11 个 `MX_LAMPFLAME_*` 还没换成 Niagara（等 NS_Fire 参数调好再统一换）
+- 烟的 2 处仍是面片
