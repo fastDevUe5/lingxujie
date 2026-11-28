@@ -5297,3 +5297,49 @@ HeightField.cpp ReadAlphaMapHeader():
 
 1. 读 `.vch` 顶点色，烘到地形材质的 VertexColor → 地面明暗一致；
 2. 或先接受现状（几何/贴图/索引都与原作一致）。
+
+## 201. 地面顶点色 `.vch` 格式已确认（2026-11-28 20:05）
+
+### 格式（源码 + 文件大小双向验证）
+
+```
+HFieldObject.cpp ReadVertexColor():
+    FSRead(pFP, m_pdwVertexColor, sizeof(DWORD) * hfdesc.dwVerticesNumPerObj);
+```
+
+即：**逐 object 读 `dwVerticesNumPerObj` 个 DWORD（BGRA 顶点色）**，没有文件头。
+
+实测 `resources/vch/17.vch` = **1,115,175 字节**：
+
+```
+object 数 16 × 16 = 256
+每 object 顶点 (32+1)² = 1089
+256 × 1089 × 4 = 1,115,136 字节
+文件 1,115,175 − 1,115,136 = 39 字节（可能是尾部附加信息）
+```
+
+复核：
+
+```powershell
+python -c "print(256*1089*4, 1115175-256*1089*4)"
+# 期望：1115136 39
+```
+
+### UE5 的正确还原方式（按原作逻辑）
+
+原作：顶点色 × 材质色（`MultipyColor`）——顶点色提供地面明暗（烘焙光照）。
+UE5 对应做法：
+
+1. 读 `.vch` → 拼成 513×513 的全局网格（object 之间边界顶点重复，取任一即可）；
+2. 写成 513×513 的 PNG/hdr（sRGB=off）；
+3. 地形材质：`VertexColor` 位置改用 **世界坐标 UV 采样这张图** × BaseColor；
+   或更直接：把颜色烘进地形网格的**顶点色通道**（UE 静态网格支持），材质用 `VertexColor` 节点相乘。
+
+**推荐后者**（顶点色通道）：与原作一一对应，不需要额外贴图，且地砖网格也能复用同一份数据。
+
+### 下一步（具体）
+
+1. 写 `Tools/export_hfield_vertexcolor.py`：`.vch` → 513×513 PNG + JSON（偏移/尺寸）；
+2. 导入 PNG，建 `M_Ground_VC` = `Texture(地面砖) × VertexColor`；
+3. 地砖网格导入时带顶点色：OBJ 不支持顶点色，需改用 **glTF**（我们已有 glTF 管线）；
+   或先用"世界坐标 UV 采 PNG"的临时方案验证效果。
