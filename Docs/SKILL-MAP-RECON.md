@@ -123,6 +123,17 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 
 ## 5. 已知结论（别再重新论证）
 
+<!-- CLASS-REGISTER:BEGIN -->
+| 类 | 结论（自动汇总） | 来源 |
+| --- | --- | --- |
+|  | 种 `Map_17_*` 植被**：运行时散布类型，坐标均为 0，需要按规则随机撒或忽略。 | NEXT-SESSION.md 第 232 节 |
+<!-- CLASS-REGISTER:END -->
+
+> **这个表是自动生成的**：在 `Docs/NEXT-SESSION.md`（或 `Docs/sessions/*.md`）里，
+> 给某一类对象的小节标题加上 `[CLASS:类名]`，然后跑
+> `python Tools/harvest_skill.py` —— 该类的结论就会被收进上面这张表。
+> 只写**经过多轮验证、人确认过**的类；未验证的别加标记。
+
 | 结论 | 依据 |
 | --- | --- |
 | 摆件位置 = `map_objects.csv` 坐标，不做贴地补偿 | 121/121 差 0.00 cm |
