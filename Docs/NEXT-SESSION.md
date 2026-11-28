@@ -7535,3 +7535,27 @@ M_Obj_jp_roof00 可以正常 load
 我在尝试用 `unreal.AssetEditorSubsystem().open_editor_for_assets()` 打开 Niagara 编辑器时，
 **编辑器崩溃**（转储 `UECC-Windows-5402C67748518F12066CBFACE065E4E4_0001`）。
 **教训：不要在编辑器里用 Python 打开重型资产编辑器（Niagara/蓝图），会崩。**
+
+### 245.1 已重建 96 个建筑桶网格（2026-11-29 15:20）
+
+**根因**：崩溃后 `Content/Moxiang/Arch` 里的桶网格缺失，**84 个 `MX_LZ_*` actor 的 StaticMesh 为 None**。
+
+**修复**（已执行）：
+
+```
+1. python Tools/build_map_obj.py --map 17        → 重新导出 98 个桶 OBJ
+2. 循环导入到 /Game/Moxiang/Arch/A_<BUCKET>       → 98 个网格
+3. 逐个赋回对应 MX_LZ_<BUCKET> actor，并设 M_Obj_<stem> 材质 → 96 个
+4. 复查：actors still missing a mesh: 0
+```
+
+截图 `restored_default.png`：**牌坊、红墙、民居、山体纹理全部恢复**。
+
+**仍有少量蓝色物体**（画面右侧的树/竹与部分围挡）：
+- 复查过：这些 actor 的 mesh 与 material 都非空（problem actors: 0）；
+- 推测是其材质的贴图参数/编译状态问题，**下一会话单独处理**（可尝试重建这些材质）。
+
+### 教训
+
+`DerivedDataCache` 清空后并不会修复网格缺失——**先查"actor 的 mesh/material 是否为空"再动缓存**，
+这次顺序反了，浪费了时间。
