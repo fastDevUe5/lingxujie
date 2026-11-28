@@ -6075,3 +6075,40 @@ sink = min(radius × slope × 0.8 + 15 cm, 100 cm)     # 只对坡度 > 0.02 的
 
 人反馈"只剩一点点悬空"，对坡度 > 0.02 的 34 丛草/灌木再统一下沉 **12 cm**。
 累计下沉上限约 112 cm。
+
+## 225. 木牌坊收尾：需要细分底边（API 已摸到，未完成）（2026-11-29 02:25）
+
+### 问题定性
+
+栏板底部是**一条两点直线**，地形起伏 → 中间必然留缝；材质层 WPO 只能移动那两个顶点，
+再调参数也去不掉。**必须细分几何**。
+
+### 已摸清的官方 API（Python，Geometry Script 插件）
+
+```python
+dm = unreal.DynamicMesh()
+# 注意参数顺序：第一个参数是静态网格资产，第二个是 DynamicMesh
+unreal.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(
+    static_mesh, dm, unreal.GeometryScriptCopyMeshFromAssetOptions(),
+    unreal.GeometryScriptMeshReadLOD())        # ← 第 4 个参数是结构体，不是 int（本次卡在这）
+unreal.GeometryScript_MeshSubdivide.apply_uniform_tessellation(dm, 2)     # 细分级别
+unreal.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(static_mesh, dm, unreal.GeometryScriptCopyMeshToAssetOptions(), ...)
+```
+
+可用类（已探明）：
+`GeometryScript_AssetUtils`、`GeometryScript_MeshSubdivide`、`GeometryScript_VertexColors`、
+`GeometryScript_Remeshing`、`GeometryScript_EditorDynamicMeshUtil`（带 begin/emit_tracked_mesh_change）。
+
+### 下一步（一条命令级）
+
+1. 用 `GeometryScriptMeshReadLOD()` 补上 copy 的第 4 个参数；
+2. 对 `A_JP_TABLE01` / `A_JP_PILLAR02` 做 `apply_uniform_tessellation(dm, 1~2)`；
+3. `copy_mesh_to_static_mesh` 写回资产；
+4. 重新看间隙掩码 WPO 是否贴合。
+
+### 当前场景状态
+
+- 96 个建筑网格 **Nanite 已关**；
+- `M_Obj_jp_pillar02` / `M_Obj_jp_table01` 带 **间隙掩码 WPO**（band 150..265，feather 20）；
+- 草丛按坡度下沉已完成（人确认"草都完美了"）；
+- 视口在默认位。

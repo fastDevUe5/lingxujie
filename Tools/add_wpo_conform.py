@@ -13,9 +13,9 @@ import unreal
 HEIGHT = "/Game/Moxiang/T_HeightField17"
 WORLD_CM = 51200.0
 HEIGHT_CM = 9269.0
-BAND_LOW = 20.0      # ignore vertices this close to the ground (already seated)
-BAND_HIGH = 250.0    # ignore anything higher than this (it is structure, not a base)
-FEATHER = 25.0
+BAND_LOW = 150.0      # ignore vertices this close to the ground (already seated)
+BAND_HIGH = 265.0    # ignore anything higher than this (it is structure, not a base)
+FEATHER = 20.0
 
 
 def main(material_path):
