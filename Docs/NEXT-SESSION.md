@@ -7559,3 +7559,29 @@ M_Obj_jp_roof00 可以正常 load
 
 `DerivedDataCache` 清空后并不会修复网格缺失——**先查"actor 的 mesh/material 是否为空"再动缓存**，
 这次顺序反了，浪费了时间。
+
+### 245.2 剩余蓝色物体：已查项与线索（2026-11-29 15:35）
+
+对蓝色物体做了以下核查，**全部正常**，说明不是"缺资产"：
+
+```
+· 所有 MX_LZ_* / MX_OBJ_* 的 static_mesh 均非空
+· 材质槽无空位（partially empty slots = 0）
+· 抽查材质都带正确贴图：
+    M_Obj_jp_wall00      OPAQUE  tex jp_wall00
+    M_Obj_n_grass_002    MASKED  tex n_grass_002
+    M_Obj_17_re_tree03   MASKED  tex 17_re_tree03
+```
+
+**新线索**：内容浏览器 `Arch` 里有 `A_YOUNGMU_BAMBOO02`、`A_UNTEXTURED`、`A_TYPE3` 等
+"开发期测试网格"。画面右侧蓝色的竹/树很可能就是这类**没有贴图材质的网格**，
+而不是复刻管线导出的桶网格。
+
+**下一步（下一会话）**：
+
+1. 用 `CaptureViewport` 对准蓝色物体拍近景，确认它是什么资产（或读视口相机做射线拾取，
+   注意 UE5.8 的 `HitResult` 没有 `actor`/`get_actor`，属性名要先用 `dir(hit)` 查）；
+2. 若是 `A_YOUNGMU_BAMBOO02` 一类测试网格 → 找到对应 actor 标签，换成正确的桶网格；
+3. 若确属复刻对象 → 重建其材质。
+
+**当前可用状态**：牌坊、红墙、民居、山体、地面全部正常（`restored_default.png`）。
