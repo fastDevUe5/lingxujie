@@ -6875,3 +6875,37 @@ bkt  = uvs_of("ue_import/17_arch_jp_light00.obj")
 
 把上面那段脚本存成 `Saved/scratch/verify_uv.py` 即可反复用；
 判据：`data V kept` = 豁免生效，`flipped` = 走了默认。
+
+## 243. 火焰 SubUV 材质（第一版，仍需迭代）（2026-11-29 09:05）
+
+### 已建
+
+```
+/Game/Moxiang/FX/T_Flame102   客户端 102_flame.dds → PNG 导入（256×256，4×2 帧）
+/Game/Moxiang/FX/SM_FireQuad  60×60 cm 面片
+/Game/Moxiang/FX/M_FireSubUV  Additive + Unlit + TwoSided + SubUV 逐帧
+场景：10 个 MX_FLAME_* 面片已换成该材质，缩放 1.4/1.4/1.6
+```
+
+SubUV 的节点链（全用基础节点，没用 Custom —— Python 设不了 Custom 的 inputs）：
+
+```
+frame = floor(Time × 8)
+col   = fmod(frame, 4) / 4
+row   = fmod(floor(frame / 4), 2) / 2
+uv    = TexCoord × (0.25, 0.5) + (col, row)
+```
+
+### 当前问题（截图 fire_subuv.png）
+
+面片仍是"一块实心小方板"，看不出火苗。可能原因：
+
+1. `T_Flame102` 的 **alpha 通道**在导入时没保留（压缩设置 / sRGB），Additive 下就变成整块发光；
+2. UV 偏移算出来的范围可能越界（0.25/0.5 的缩放与 col/row 的组合需实测确认）；
+3. 面片尺寸 60 cm 对火盆偏小/偏大，遮挡关系怪。
+
+### 下一步
+
+1. 单独给一张面片临时输出 UV 假彩色，确认 uv 在 0..1 内；
+2. 确认 `T_Flame102` 的压缩设置（应 TC_EDITOR_ICON / 保留 alpha）与 sRGB；
+3. 再调整面片尺寸与位置。
