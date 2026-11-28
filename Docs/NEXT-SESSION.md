@@ -7071,3 +7071,22 @@ Niagara 编辑器 → 展开 Fountain emitter → Sprite Renderer → Material �
 3. 按火盆尺寸调粒子大小/速度。
 
 **当前场景**：测试 actor `MX_NIAGARA_TEST` 在 (10515,-9363)，其余仍是交叉面片。
+
+### 243.8 Niagara 编辑器操作进度（2026-11-29 11:40）
+
+**已确认**：`NS_Fire` 有 Fountain emitter（144 粒子，预览可见白色粒子）。
+
+**卡在最后一步**：把 Sprite Renderer 的 Material 设为 `M_FireSubUV`。
+
+**已探明的界面坐标（屏幕 2560×1440）**：
+
+```
+细节面板 搜索框      (1580, 423)   ← 输入 material 可过滤到 1/11
+搜索结果 "material"  (1635, 470)
+细节面板 滚动区      (1635, 800)   ← wheel 负值向下
+"粒子生成" 段内可见 "Sprite" 切换按钮 (1635, 1005)
+```
+
+**下一轮继续**：在细节面板继续向下滚动，找到 `Sprite Renderer` → `Material` → 选择 `M_FireSubUV` → Ctrl+S。
+
+**若界面滚动不可靠，备选**：在 Niagara 图里选中 `Fountain` 节点后按 F 定位；或直接在系统总览里双击 emitter 打开它的独立编辑器窗口，那里的渲染器堆栈在底部，Material 字段直接可见。
