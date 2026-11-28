@@ -83,13 +83,44 @@ PROP_YAW_FLIP = 0.0
 # hang below the trunk floats by this much once the pivot is snapped to the surface. Values come
 # from the source files: min(whole model) - min(trunk chunk).
 CONTACT_OFFSET_CM = {
-    "baboo_01": 17.0,
-    "baboo_02": 11.8,
-    "baboo_03": 50.5,
-    "baboo_04": 18.2,
-    "basic_tree_01": 48.5,
-    "basic_tree_04": 58.9,
+    # trunk / stalk minimum minus whole-model minimum, straight from the .mod files
+    "baboo_01": 15.0,
+    "baboo_02": 35.0,
+    "baboo_03": 50.0,
+    "baboo_04": 20.0,
+    "basic_bush_01": 85.0,
+    "basic_bush_02": 85.0,
+    "basic_tree_01": 70.0,
+    "basic_tree_04": 80.0,
 }
+
+CELL_CM = 100.0
+
+
+def surface_height(x, depth):
+    """Bilinear height of the rendered ground at (x, depth), in centimetres.
+
+    The table y is the height field value at the grid node, while the mesh interpolates between
+    nodes, so a prop placed at the table height can float or sink by tens of centimetres on slopes.
+    """
+    import math
+    import moxiang_coords
+
+    gx = math.floor(x / CELL_CM) * CELL_CM
+    gz = math.floor(depth / CELL_CM) * CELL_CM
+    fx = (x - gx) / CELL_CM
+    fz = (depth - gz) / CELL_CM
+    values = [
+        moxiang_coords.terrain_height(gx, gz),
+        moxiang_coords.terrain_height(gx + CELL_CM, gz),
+        moxiang_coords.terrain_height(gx, gz + CELL_CM),
+        moxiang_coords.terrain_height(gx + CELL_CM, gz + CELL_CM),
+    ]
+    if None in values:
+        return None
+    h00, h10, h01, h11 = values
+    return h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz
+
 
 SINK_CM_BY_HINT = {
     "fence": 6.0,
@@ -847,10 +878,14 @@ def place_all():
             centre_x, centre_z = _model_centre(stem)
             location.x -= centre_x * float(row["scale_x"])
             location.y += centre_z * float(row["scale_z"])  # client z -> UE -y
-            snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
-            if snapped is not None:
-                # The origin is baked at the model's base, so the hit point is the whole offset.
-                location.z = snapped
+            # Ground contact: sit on the sampled surface, minus the model's trunk offset.
+            # Verified in Docs/NEXT-SESSION.md sections 195-196.
+            ground = surface_height(location.x, float(row["z"]))
+            if ground is None:
+                snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
+                ground = snapped
+            if ground is not None:
+                location.z = ground - CONTACT_OFFSET_CM.get(stem, 0.0)
             sink = 0.0
             for hint, amount in SINK_CM_BY_HINT.items():
                 if hint in stem:

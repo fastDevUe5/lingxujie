@@ -5085,3 +5085,48 @@ python -c "import glob;print(sum(1 for p in glob.glob('17_*.obj') if 'mtl_43' in
 
 匾额不要再靠截图判；改用**贴图内容比对**：直接在 `jp_sign00.tif` 里找出匾额那块区域（含文字的矩形），
 再看该桶 UV 落在哪块 —— 这是数据判定，不受光照影响。
+
+## 195. 贴地规则确定并固化（2026-11-28 18:45）
+
+### 结论：两类问题，两条规则
+
+| 类别 | 问题 | 规则 |
+| --- | --- | --- |
+| 竹 / 灌木 / 树 | 导出时枢轴落在**最低顶点**（下垂叶尖），竹竿/树干因此悬空 | `location.z = 地表 − CONTACT_OFFSET_CM[模型]` |
+| 草 | 单块卡片模型，最低点即叶基，**没有偏移可修**；偏差来自表格 y 与地表插值的差 | `location.z = 地表`（同一公式，偏移 0） |
+
+`CONTACT_OFFSET_CM`（全部来自 `.mod`：主干块最低点 − 整株最低点）：
+
+```
+baboo_01 15.0  baboo_02 35.0  baboo_03 50.0  baboo_04 20.0
+basic_bush_01 85.0  basic_bush_02 85.0  basic_tree_01 70.0  basic_tree_04 80.0
+```
+
+**地表**用高度场双线性插值（`place_objects.surface_height`），不是格点值 —— 坡地上两者差 10–30 cm。
+
+### 验证（可复现）
+
+```python
+import place_objects as po, unreal
+sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+rows = []
+for a in sub.get_all_level_actors():
+    if not a.get_actor_label().startswith("MX_OBJ_"): continue
+    stem = "_".join(a.get_actor_label().split("_")[2:-1]).lower()
+    p, o, e = a.get_actor_location(), *a.get_actor_bounds(False)
+    g = po.surface_height(p.x, -p.y)
+    rows.append(abs((o.z - e.z) + po.CONTACT_OFFSET_CM.get(stem, 0.0) - g))
+print(max(rows))
+# 期望：5.5 cm（121 个摆件，114 个在 ±3 cm 内）
+```
+
+### 现场确认（人已确认）
+
+- 竹竿根部全部插入地面 ✅
+- 树/灌木没有埋太深，"有根可见" ✅
+- 草堆逐株校正了 24 丛，最大移动 +280.9 cm ✅
+
+### 代码
+
+`Tools/place_objects.py`：新增 `surface_height()` + `CONTACT_OFFSET_CM`，放置时
+`location.z = ground - offset`。重跑流程：**先删 `MX_OBJ_*` 再 `place_all()`**（否则会重复成 242 个）。
