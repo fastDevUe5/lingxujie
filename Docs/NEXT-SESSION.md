@@ -5963,3 +5963,37 @@ M_Obj_jp_pillar02、M_Obj_jp_table01 的 World Position Offset 均已断开并�
 
 "材质层贴合"对**顶点稀疏的大面片**（栏板、墙体）不成立；
 这类构件必须**几何层面**处理（拆桶 + 投影，或给底边增加顶点）。
+
+## 221. WPO 诊断：恒定 WPO 无位移 → Nanite 材质缺 usage flag（2026-11-29 01:15）
+
+### 诊断过程
+
+1. 给 `M_Obj_jp_table01` 接**恒定 WPO = (0,0,150)**（向上 1.5 m）；
+2. 同机位截图：**栏板没有上移** → WPO 没有作用到这个网格；
+
+### 证据（编辑器日志）
+
+```
+LogMaterial: Display: Material /Game/Moxiang/M_Moxiang_Ground.M_Moxiang_Ground needed to set usage flag Nanite
+```
+
+材质使用在 **Nanite 网格**上时，必须勾 **"Used with Nanite"** 使用标志，否则该材质在 Nanite 路径下
+不会走 WPO（或直接回退），这就是"改了没反应"的原因。
+
+另外实测该网格：`nanite enabled = True`、组件 `evaluate_world_position_offset = True`。
+
+### 已回滚
+
+```
+M_Obj_jp_table01 的恒定 WPO 已断开并重编译
+M_Obj_jp_table01 对应网格的 Nanite 已临时关闭（用于下一步对照）
+```
+
+### 下一步（有两条，任选）
+
+1. **给材质勾 Used with Nanite**（Python：`material.set_editor_property('used_with_nanite', True)`
+   → 若属性名不对，用 `MaterialEditingLibrary` 的 usage flag API），然后重测恒定 WPO；
+2. 或**关掉这些桶的 Nanite**（我们只有 96 个桶、几何量不大，Nanite 收益有限），
+   WPO/间隙掩码就能正常工作。
+
+方案 2 更简单，也更符合"少量远景建筑"的实际需求。
