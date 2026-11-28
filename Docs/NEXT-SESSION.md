@@ -7216,3 +7216,24 @@ Velocity Z     60~120（可再降一点，让火苗贴着火盆）
 1. 近处火盆（另一个 fire.chr 位置）确认也有火；
 2. 11 个 `MX_LAMPFLAME_*` 面片换成 NS_Fire；
 3. 2 处烟换成 Niagara（可用 NS_Fire 改材质，或另建 NS_Smoke）。
+
+### 243.15 我把火弄没了，当前是坏的状态（2026-11-29 13:05）
+
+**经过**：
+
+1. 人重建 NS_Fire 后，我重新引用 → 截图 `nf_new.png` 能看到远处火盆有火；
+2. 人要求"火的位置往下移" → 我把 10 个 actor 降了 90 cm → **火消失**（`nf_lowered.png`）；
+3. 撤回（升回 90 cm）→ 火仍未回来（`nf_restore_height.png`）；
+4. 索性销毁重建 10 个 NiagaraActor → **仍无粒子**（`nf_respawn.png`，只剩灰色菱形图标）。
+
+**结论**：目前**只剩 actor 图标，没有火焰粒子**。这是我这轮造成的回退。
+
+**下一步排查（按顺序）**：
+
+1. 在编辑器里**手动拖一个 NiagaraActor** 到场景，选 NS_Fire，看是否出粒子 —— 用来区分"系统本身不发射"还是"脚本 spawn 的 actor 不模拟"；
+2. 若系统本身不发射：检查 Niagara 里 Emitter State 是否 `Loop Behavior = Infinite`、`Sim Target = CPU`、
+   以及系统是否被"暂停/空发射"；
+3. 若只是脚本 spawn 的不模拟：改为手动放置一个，再复制（duplicate）到其余位置。
+
+**保底方案**：回到"3 张交叉面片 + M_FireSubUV 加法材质"（截图 `fire_crossed.png` 当时是能看的），
+虽然不官方，但至少画面有火。
