@@ -6929,3 +6929,33 @@ uv    = TexCoord × (0.25, 0.5) + (col, row)
 1. 视口关掉光源图标（Game View 或 `G`），再看那 10 个 `MX_FLAME_*` 面片是否可见；
 2. 若不可见：检查面片位置（现在直接放在 fire.chr 坐标、未抬高）与尺寸（60 cm × 1.4）；
 3. 把火焰卡增高到火盆上方 ~40 cm 并加大到 ~120 cm。
+
+### 243.2 火焰做出来了（2026-11-29 09:40）
+
+### 关键结论（三个坑）
+
+1. **`102_flame` 没有 alpha，背景纯黑** → 不能用 A 作 Opacity；
+2. **加法混合（Additive）才对**：黑底不贡献颜色，火焰自然抠出来；
+3. **之前"看不到火焰"是因为亮度和尺寸太小**，不是没渲染。
+
+### 现在的配置
+
+```
+/Game/Moxiang/FX/M_FireSubUV
+  Blend = Additive, Shading = Unlit, TwoSided
+  SubUV: frame = floor(Time × 8)，4 列 × 2 行
+  Emissive = 贴图 RGB × 6（提亮）
+/Game/Moxiang/FX/SM_FireQuad   60 cm 面片，actor 缩放 2.0 / 2.0 / 2.2
+10 个 MX_FLAME_* 放在 fire.chr 坐标上方 40 cm
+```
+
+### 验证
+
+截图 `Saved/Screenshots/fire_final.png`：火盆上方有绿色火苗（**颜色来自客户端贴图本身**，
+`102_flame` 均值 RGB 约 (24,34,3) 偏绿黄）。
+
+### 调试技巧（记下来）
+
+**判断"面片在不在"最有效的方法是把材质临时改成 `BLEND_OPAQUE`** ——
+立刻能看到整块方板（含黑底），确认位置/尺寸后再改回 Additive。
+截图 `fire_opaque_debug.png` 就是这样定位的。
