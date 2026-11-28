@@ -28,7 +28,7 @@ TERRAIN = os.path.join(STUDY, "terrain")
 MIRRORED = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/meshes_mirrored"
 MESHES = os.path.join(STUDY, "stm_exact")
 
-EXCLUDE_OBJECTS = {"17_0678.obj", "17_0679.obj"}  # architecture OBJs are already in world
+EXCLUDE_OBJECTS = set()  # revert: 17_0678/0679 were the wrong objects (they belong to jp_light00, not the grass bucket)  # architecture OBJs are already in world
 # coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
 # belongs to the .mod prop exporter only.
 # The OBJs are engine import sources rather than research output, so they are written into the
