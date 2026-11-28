@@ -7302,3 +7302,29 @@ Velocity Z     60~120（可再降一点，让火苗贴着火盆）
 
 人手动放 1 个 NiagaraActor（选 NS_Fire）→ 我 `duplicate` 到 10 个 fire.chr + 11 个 fire_lamp 位置。
 复制操作脚本能做，且会继承正确初始化。
+
+### 243.20 决定性对照实验：脚本 spawn 的 Niagara 一律不模拟（2026-11-29 13:55）
+
+同一位置、同样脚本方式，各放一个：
+
+```
+MX_SYSCTRL_ENGINE = /Niagara/DefaultAssets/Templates/Systems/MinimalLightweight（引擎自带，保证可用）
+MX_SYSCTRL_OURS   = /Game/Moxiang/FX/NS_Fire                              （我们的火焰）
+```
+
+**结果**：**两个都只有图标、都没有粒子**（截图 `nf_control.png`）。
+
+⇒ 结论确定：**不是 NS_Fire 的问题**，而是"**Python spawn 创建出来的 Niagara 组件在编辑器里不模拟**"。
+NS_Fire 资产本身是好的（Niagara 编辑器预览、缩略图都正常）。
+
+已删除这两个对照 actor，场景无残留。
+
+### 唯一出路（脚本能做）
+
+人手动放 1 个 NiagaraActor（选 NS_Fire）→ 我 `editor_duplicate_actor` 到 10 个 fire.chr + 11 个 fire_lamp。
+
+### 附带建议（可选）
+
+若希望以后能脚本批量放置，需要确认工程是否有插件（如 Niagara 的"Editor Scripting"扩展）
+或在 Niagara 系统里把 `Emitter State → Sim Target` 设为 CPU 且勾选 `Requires Persistent IDs` 等，
+但这属于工程级改动，需人同意。
