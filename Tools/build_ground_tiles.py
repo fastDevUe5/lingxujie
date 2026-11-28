@@ -58,6 +58,9 @@ def main():
             index = grid[cx + cz * nz] & 0xFF
             path = bake_ground._find_texture(names.get(index, ""))
             if path is None:
+                # The texture table stores a literal "1" for some indices, so those cells have no
+                # resolvable texture yet. Left as a hole on purpose: no borrowed tile, see
+                # Docs/NEXT-SESSION.md section 205.
                 continue
             quads.setdefault(index, {"texture": path, "cells": []})
             quads[index]["cells"].append((cx, cz))
@@ -78,7 +81,7 @@ def main():
                     row = min(int(round(z / FACE)), len(heights) - 1)
                     height = heights[row][col]
                     # UE is left-handed with Y pointing the other way from the map's z.
-                    lines.append("v %.3f %.3f %.3f" % (x, -z, height))
+                    lines.append("v %.3f %.3f %.3f" % (x, z, height))
                     u = i * 0.5
                     v = 1.0 - j * 0.5          # OBJ V is bottom-up; one tile per cell
                     lines.append("vt %.4f %.4f" % (u, v))
