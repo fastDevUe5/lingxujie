@@ -4997,3 +4997,35 @@ python -c "import glob;print(sum(1 for p in glob.glob('17_*.obj') if 'mtl_43' in
 
 **规则**：摆件的位置/旋转/缩放**只能**来自 `map_objects.csv`；要改就改 `place_objects.py` 后
 **先清空 `MX_OBJ_*` 再重跑**，不要在场景里手工微调。
+
+## 192. jp_light00 的 V 翻转：按桶豁免，已修好（2026-11-28 18:20）
+
+### A/B 结论（有图有数）
+
+同一件石灯笼（源对象 `17_0321`，中心 UE `(5541, -8743, 3679)`，37×44×124 cm）两次渲染：
+
+| 版本 | 灯笼中央（灯窗） | 判定 |
+| --- | --- | --- |
+| 翻 V（原全局规则） | 灰色暗块 | 错 |
+| **不翻 V（数据原样）** | **橙红色灯窗** | **对** |
+
+截图：`Saved/Screenshots/light_current_uv.png`（错） vs `light_unflipped_uv.png`（对） vs
+`light_fixed.png`（修复后）。
+
+### 修复内容
+
+1. `Tools/build_map_obj.py` 新增 `NO_V_FLIP = {"jp_light00"}` —— V 翻转从"全局统一"改为"可按贴图豁免"；
+2. `Assets/Moxiang/ue_import/17_arch_jp_light00.obj` 换成不翻 V 的版本；
+3. 重导 `/Game/Moxiang/Arch/A_JP_LIGHT00`，重建 `MX_LZ_JP_LIGHT00`（32 个构件），已保存。
+
+### 验证
+
+```
+截图 light_fixed.png：石灯笼灯窗为橙红色（正确）
+17.mtl 中 jp_light00 → mtl_43；引用 mtl_43 的源对象 32 个；桶头写 "32 meshes"（一致）
+```
+
+### 下一步（同类风险）
+
+其他**图集类**贴图（一张图里含多个物件区域）可能也有同样问题。建议逐个抽查：
+挑每个桶里最小的一个构件，框拍一次，看贴图区域是否对得上；有问题的往 `NO_V_FLIP` 里加。
