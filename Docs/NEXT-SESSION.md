@@ -7377,3 +7377,31 @@ NS_Fire 资产本身是好的（Niagara 编辑器预览、缩略图都正常）�
 ### 当前场景状态
 
 10 个 `MX_NFIRE_*`（duplicate 自手动 actor）+ 1 个 `NS_Fire`（手动放置），都不显示粒子；关卡已保存。
+
+### 243.24 重选材质后仍不显示；下一会话先做 PIE 判定（2026-11-29 14:35）
+
+人已在 Sprite Renderer 里重新选过 `M_FireSubUV` 并保存；截图 `nf_mat_relinked.png` **仍无粒子**。
+
+⇒ "材质引用断裂"这个假设也**不成立**（或至少不是唯一原因）。
+
+### 下一会话的**第一步**（不要再改场景）
+
+**用 PIE 判断是"编辑器视口问题"还是"引擎层面问题"**：
+
+```
+MCP StartPIE → 截图 → StopPIE
+· PIE 里有火 → 编辑器视口/预览设置问题（查 Realtime、Show 菜单里的 Niagara/AI 显示开关）
+· PIE 里也没火 → 引擎/项目层面（Niagara Effect Type 的 Cull 距离、可扩展性质量、插件状态）
+```
+
+### 排查清单（按顺序）
+
+1. PIE 判定（上面）；
+2. `Project Settings → Niagara → Effect Types` 里 Cull Distance / Max Distance 是否为 0；
+3. 编辑器视口 `Show` 菜单是否勾掉了 `Niagara`/`Particles`；
+4. `Config/DefaultScalability.ini` 的 `sg.EffectsQuality` 是否被设为 0；
+5. 用 `Tools/audit_project_config.py` 核对渲染/Niagara 相关配置。
+
+### 当前场景状态
+
+`NS_Fire`（手动，10520,-8950,3490）+ 10 个 `MX_NFIRE_*`（duplicate）都在，均不显示粒子；关卡已保存。
