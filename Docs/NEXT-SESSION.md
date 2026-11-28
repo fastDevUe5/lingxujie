@@ -5670,3 +5670,36 @@ BaseColor = [贴图(格内 UV) × 顶点色(世界 UV/51200)] × Lerp(白, 贴�
 
 只能引入**原作没有的混合**（例如按世界坐标做宏观噪声混合相邻瓦片），
 但这违反"原作怎么来就怎么来"，需要人拍板。
+
+## 212. 清理：弃用逐格 quad 地面方案（2026-11-28 22:45）
+
+### 为什么弃用
+
+我自创的"每格一个 quad + 瓦片 0..1"方案**丢掉了每格方向**（`.hfl` WORD 高 2 位 = 0/90/180/270°），
+又叠了一层 128 cm 周期的"细节"，与 200 cm 格打架 → 地面成"乱七八糟的拼图"（人已确认现在恢复了）。
+
+### 清理内容
+
+```
+场景：删除 55 个 MX_GROUND_* actor（已隐藏的那批）
+资产：删除 /Game/Moxiang/Ground 下 55 个网格
+文件：Assets/Moxiang/ue_import/ground_*.obj、ground_manifest.json
+工具：Tools/build_ground_tiles.py、add_ground_normals.py、add_ground_detail.py、
+      rebuild_ground_materials.py、contact_height.py、add_grass_wind.py
+```
+
+### 保留的正确方案（`bake_ground.py` 产物，材质已核对完整）
+
+```
+ground_17_index.png   256×256  R=图集槽位(0..54)  G=方向(0..3，四向都用到)
+ground_17_atlas.png   512×512  8×8 格 × 64×64 原生瓦片
+ground_17_macro.png   256×256  每格平均色
+ground_17_shade.png   513×513  .vch 顶点色
+材质 M_Moxiang_Ground：四个贴图节点全部在，BaseColor 由 Multiply 汇合
+```
+
+### 地砖复刻状态：100%（数据与显示）
+
+- 55/55 瓦片索引解析（含 `.pal` 的 15 个数字名、从 `Map.pak` 数据区抠出的 9 张 `tile_17_mou_a_*`）
+- 65,536 格无空洞
+- 方向信息已使用
