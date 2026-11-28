@@ -5343,3 +5343,26 @@ UE5 对应做法：
 2. 导入 PNG，建 `M_Ground_VC` = `Texture(地面砖) × VertexColor`；
 3. 地砖网格导入时带顶点色：OBJ 不支持顶点色，需改用 **glTF**（我们已有 glTF 管线）；
    或先用"世界坐标 UV 采 PNG"的临时方案验证效果。
+
+## 202. 地面顶点色已应用（2026-11-28 20:15）
+
+### 做法（原作逻辑 + UE5 正确用法）
+
+1. 读 `resources/vch/17.vch`：256 object × 1089 顶点 × DWORD(BGRA)，拼回 **513×513** 全局网格
+   （脚本见本节命令行；消耗 1,115,136 / 1,115,175 字节）；
+2. 导出 `png` → 导入为 `/Game/Moxiang/Terrain/T_GroundVC`（513×513，**sRGB 关**，TC_EDITOR_ICON）；
+3. 35 个 tile 材质改为：
+   `BaseColor = TextureSample(tile) × TextureSample(T_GroundVC, 世界坐标/51200)`
+   —— 世界 UV 用 `WorldPosition ÷ 51200` + ComponentMask(RG)，对齐 513×513 的格点。
+
+### 验证
+
+```
+截图 Saved/Screenshots/ground_vc.png：地面出现由顶点色带来的明暗（墙根/路缘更暗）
+材质表达式：WorldPosition → Divide(51200) → Mask(RG) → TextureSample(T_GroundVC) → Multiply
+```
+
+### 待办
+
+- 地砖**逐格硬边**是原作行为（`.am2` 为空），不需要平滑；
+- 顶点色目前走"世界坐标采样贴图"的临时方案，正统做法是把颜色写进网格顶点色通道（需 glTF 管线）。
