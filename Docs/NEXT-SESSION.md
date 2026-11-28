@@ -4719,3 +4719,34 @@ arch_model/67.obj（按模型合并后）：          57730 × 20676 × 56460   
 2. 用视口相机把该像素反投影成世界射线；
 3. 用 `line_trace_single` 命中那个 actor（注意 HitResult 取 actor 的正确 API）；
 4. 命中的 actor → 它的网格 → 对应 OBJ/模型 → 材质。
+
+## 182. 编辑器重开 + 建筑恢复 + 关卡已保存（2026-11-28 11:30）
+
+### 环境
+
+```
+EditorGuard -Action restart → MCP 监听 127.0.0.1:8000
+Tools\SetupLayout.ps1 → 编辑器 0,0 1494x864 / 内容浏览器 0,870 1494x516 / 聊天 1500,646
+相机 reset_view → 8950, -6200, 3900 yaw 0 pitch -2
+```
+
+### 发现：建筑 actor 没有持久化
+
+重开编辑器后 `MX_LZ_*` 只剩 1 个（`MX_LZ_UNTEXTURED`），竹草 121 个仍在。
+原因：建筑 actor 是运行时生成的，上次没有保存关卡。
+
+### 恢复（秒级，无需重新导入）
+
+资产已在磁盘：`Content/Moxiang/Arch`（113 个 `A_*`）、`Content/Moxiang/ArchModel`（72 个）。
+按 `Assets/Moxiang/ue_import/17_arch.json` 的 groups 逐个 `load_asset('/Game/Moxiang/Arch/A_<SLUG>')` → 生成 actor → 按 `texture` 绑材质：
+
+```
+architecture actors restored: 95, painted: 95
+```
+
+### 已保存关卡
+
+`LevelEditorSubsystem.save_current_level()` → True
+`Content/Maps/LingXuJie.umap` 写入时间 2026-11-28 11:29:54（0.39 MB）
+
+**以后重开编辑器，95 个建筑 + 121 个竹草会直接存在。**
