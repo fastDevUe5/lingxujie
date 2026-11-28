@@ -6234,3 +6234,8 @@ MX_LZ_JP_PILLAR02 / MX_LZ_JP_TABLE01  z = −40 cm（原来 −100）
 
 `MX_LZ_JP_PILLAR02` / `MX_LZ_JP_TABLE01` 的 z = **−10 cm**。
 截图 `Saved/Screenshots/fence_down10.png`。若最终选 0，直接再 +10 即可。
+
+### 229.4 最终值 −16 cm（2026-11-29 04:20）
+
+人指定 `z = −16 cm`（`MX_LZ_JP_PILLAR02` / `MX_LZ_JP_TABLE01`）。
+截图 `Saved/Screenshots/fence_down16.png`。**这条按人的数值定案。**
