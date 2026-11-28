@@ -245,7 +245,9 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                         else:
                             bucket["texcoords"].append("0.00000 0.00000")
                     face.append(mapping[vertex])
-                bucket["faces"].append(face)
+                # The client's triangles are clockwise in D3D's left-handed space; Unreal culls
+                # clockwise front faces, so emit every face reversed or parts read as backfaces.
+                bucket["faces"].append(list(reversed(face)))
 
     records = []
     for stem in sorted(buckets):
