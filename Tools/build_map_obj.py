@@ -31,7 +31,15 @@ MESHES = os.path.join(STUDY, "stm_exact")
 EXCLUDE_OBJECTS = set()
 
 # Texture atlases whose UVs must keep the data V (see the comment where they are used).
-NO_V_FLIP = {"jp_light00", "n_grass_002"}  # verified by A/B and atlas crops (NEXT-SESSION 192 / 232)
+# Textures whose UVs must keep the data V instead of the global 1-v flip. This is a CONTROLLED list:
+# every entry needs a written reason and an owner's confirmation, and nothing may be added by
+# inference (see Docs/DECISIONS.md D13). Tools read it; they never extend it themselves.
+NO_V_FLIP_REASONS = {
+    "jp_light00": "lantern window renders grey under the flip; A/B render, commit fd5f964",
+    "n_grass_002": "grass tufts sampled bark under the flip; atlas crop check, NEXT-SESSION 232",
+}
+NO_V_FLIP = set(NO_V_FLIP_REASONS)
+assert all(NO_V_FLIP_REASONS.values()), "every NO_V_FLIP entry needs a reason"
 # Verified by cropping each texture's UV region both ways; see NEXT-SESSION 241.  # revert: 17_0678/0679 were the wrong objects (they belong to jp_light00, not the grass bucket)  # architecture OBJs are already in world
 # coordinates: mirroring them moved the whole city to negative X, so the model-space mirror
 # belongs to the .mod prop exporter only.
