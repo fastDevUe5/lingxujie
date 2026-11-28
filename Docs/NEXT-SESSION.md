@@ -6708,3 +6708,39 @@ M_Obj_jp_light00 :  材质（不要换成 *_vflip 版本）
 #### 顺带
 
 旧的 `A_JP_LIGHT00`（翻 V 的错误版本）仍留在 `/Game/Moxiang/Arch`，未被引用，可留作对照。
+
+## 240. 新工具：`Tools/reimport_bucket.py`（2026-11-29 07:55）
+
+一条命令完成"重建 + 新名导入 + 换 actor + 存关卡"，专治两个老坑：
+
+1. **同资产名重导会沿用旧几何** → 每次导入用新名 `<BUCKET>_<HHMMSS>`；
+2. **`NO_V_FLIP` 是否生效看不见** → 运行前先打印当前名单。
+
+### 用法
+
+编辑器内（MCP `run_python`）：
+
+```python
+import sys
+sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/reimport_bucket.py", encoding="utf-8").read()
+ns = {"__name__": "reimport_bucket_tool"}
+exec(compile(src, "reimport_bucket.py", "exec"), ns)
+ns["run_inside_editor"]("jp_light00")        # 桶名即可，actor/材质名自动推导
+```
+
+命令行（会先重建全部桶，再提示进编辑器导入）：
+
+```powershell
+python Tools/reimport_bucket.py jp_light00
+```
+
+### 冒烟测试（已通过）
+
+```
+run_inside_editor("n_grass_002")
+→ actor MX_LZ_N_GRASS_002 -> A_N_GRASS_002_222628
+→ bounds centre (16826, -20133, 3790)
+→ level saved
+→ smoke test result: True
+```
