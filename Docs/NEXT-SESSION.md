@@ -6229,3 +6229,8 @@ MX_LZ_JP_PILLAR02 / MX_LZ_JP_TABLE01  z = −40 cm（原来 −100）
 
 人反馈 −40 仍偏深，改为 `z = −20 cm`（两个 actor）。
 截图 `Saved/Screenshots/fence_down20.png`。
+
+### 229.3 定在 −10 cm（2026-11-29 04:10）
+
+`MX_LZ_JP_PILLAR02` / `MX_LZ_JP_TABLE01` 的 z = **−10 cm**。
+截图 `Saved/Screenshots/fence_down10.png`。若最终选 0，直接再 +10 即可。
