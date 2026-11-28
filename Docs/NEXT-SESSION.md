@@ -7458,3 +7458,15 @@ MCP StartPIE → 截图 → StopPIE
 2. 或直接以 PIE 作为特效验收手段（AGENTS 里本来也建议用 PIE 验证）。
 
 **已执行**：PIE 已停止，视口已还原，场景（30 张面片 + 10 个 NS_Fire actor）保持原样。
+
+### 243.28 悬空测试：编辑器视口确实不渲染 Niagara（2026-11-29 15:20）
+
+把 `MX_NFIRE_00` 抬到空中 +400 cm（远离火盆与面片）后截图 `nf_lifted.png`：
+**空中只有 actor 图标，没有任何粒子**。
+
+⇒ 编辑器视口（edit 态）**确定不渲染 Niagara**；PIE 有 Niagara 阴影提示，说明游戏里是渲染的。
+
+**待办**：编辑器视口显示 Niagara 的开关还没找到（Show 菜单/视口显示设置里逐项排查，或
+`Editor Preferences → Performance` 里与 Niagara 预览相关的选项）。优先级低：特效验收改用 PIE。
+
+已把 `MX_NFIRE_00` 放回原位，场景与视口均已还原。
