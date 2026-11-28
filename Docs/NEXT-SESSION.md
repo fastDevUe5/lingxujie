@@ -7328,3 +7328,12 @@ NS_Fire 资产本身是好的（Niagara 编辑器预览、缩略图都正常）�
 若希望以后能脚本批量放置，需要确认工程是否有插件（如 Niagara 的"Editor Scripting"扩展）
 或在 Niagara 系统里把 `Emitter State → Sim Target` 设为 CPU 且勾选 `Requires Persistent IDs` 等，
 但这属于工程级改动，需人同意。
+
+### 243.21 现状与最小请求（2026-11-29 14:00）
+
+- 关卡里现在只有 1 个测试 actor `MX_NFIRE_TEST`（脚本 spawn，**不渲染**，仅图标）。
+- 已确认：脚本 spawn 的 Niagara 组件不模拟（连引擎自带模板也不渲染），**与 NS_Fire 无关**。
+- 人看到"有火"是在 **Niagara 编辑器预览**里，那是编辑器自带的预览播放器，与关卡无关。
+
+**最小请求**：请从内容浏览器把 `NS_Fire` **拖进关卡视口**（不是脚本生成），
+确认有火后告诉我，我 `duplicate` 到 10 个 `fire.chr` + 11 个 `fire_lamp` 位置。
