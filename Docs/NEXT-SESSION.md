@@ -6429,3 +6429,43 @@ A_JP_LIGHT00 也一并按数据 V 重导
 
 我们用的是一盏定向光 + 实时阴影，原作是**烘焙阴影贴图**。两者投影方向/软硬不同，
 会直接影响"悬空感"的强弱。若要让观感更接近，可以调整太阳方向对齐原作截图，但那是**观感调优**，不是复刻问题。
+
+## 235. 场景里"非原作"的额外对象清单（2026-11-29 06:00）
+
+除 96 个建筑桶（`MX_LZ_*`）、121 个摆件（`MX_OBJ_*`）、地形（`MX_TERRAIN`）之外，
+场景里还有 **28 个 actor**，来源分三类：
+
+### A. 引擎/场景基础设施（我们自己搭的，原作没有对应物）
+
+```
+Sun               DirectionalLight（主光）
+RimLight          DirectionalLight（补光，我加的）
+SkyLight          SkyLight
+SkyAtmosphere     SkyAtmosphere
+VolumetricCloud   VolumetricCloud
+HeightFog         ExponentialHeightFog
+PostProcess       PostProcessVolume（我调过 AO 1.6 / 半径 120）
+```
+
+### B. 玩法必需（本项目加的）
+
+```
+MX_PLAYERSTART    PlayerStart
+MX_CHARACTER      LXJCharacter（玩家角色）
+MX_AMBIENT_MUSIC  AmbientSound
+```
+
+### C. 来自原作数据的
+
+```
+MX_LIGHT_0000..0016   17 个 PointLight
+```
+
+`maps/17.txt` 里 `GX_LIGHT 17` —— **正好 17 个**，坐标/颜色来自客户端数据。
+
+### 需要注意的差异
+
+- 原作是 2005 年 D3D8 引擎，**没有实时天光/大气/体积云/后处理**这些概念，
+  它的"光照"是把阴影烘进贴图和顶点色；
+- 我们的 Sun/RimLight/Sky/Cloud/Fog/PostProcess 属于**现代渲染的必要件**，
+  不是"复刻数据"，但会影响观感（阴影更硬、对比更强）。
