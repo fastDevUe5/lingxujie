@@ -22,6 +22,42 @@ OUT = r"C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
 DIRS = [os.path.join(STUDY, "resources", n) for n in ("tif", "tga")]
 
 
+def bleed_rgb(image, passes=512):
+    """Spread the leaf colours into the transparent border.
+
+    The client's cards leave RGB at (0, 0, 0) wherever alpha is 0. Bilinear filtering and the mip
+    chain average that black into the leaf edges, so foliage renders much darker than the source
+    art. Copying neighbouring colours into the transparent pixels (alpha untouched) removes the
+    dark fringe without changing the silhouette.
+    """
+    width, height = image.size
+    pixels = image.load()
+    for _ in range(passes):
+        pending = []
+        for y in range(height):
+            for x in range(width):
+                if pixels[x, y][3] != 0:
+                    continue
+                total = [0, 0, 0]
+                count = 0
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < width and 0 <= ny < height:
+                        red, green, blue, alpha = pixels[nx, ny]
+                        if alpha != 0 and (red or green or blue):
+                            total[0] += red
+                            total[1] += green
+                            total[2] += blue
+                            count += 1
+                if count:
+                    pending.append((x, y, total[0] // count, total[1] // count, total[2] // count))
+        if not pending:
+            break
+        for x, y, red, green, blue in pending:
+            pixels[x, y] = (red, green, blue, 0)
+    return image
+
+
 def patch_extra_samples(data):
     """Set TIFF tag 338 to 1 so the fourth channel is read as alpha."""
     data = bytearray(data)
@@ -68,7 +104,7 @@ def main():
         open(tmp, "wb").write(raw)
         image = Image.open(tmp)
         mode = image.mode
-        image = image.convert("RGBA")
+        image = bleed_rgb(image.convert("RGBA"))
         target = os.path.join(OUT, stem + ".png")
         image.save(target)
         os.remove(tmp)

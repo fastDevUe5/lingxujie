@@ -222,6 +222,12 @@ def rotation_matrix(node_tm):
     )
 
 
+# Models whose vertices already share one coordinate frame even though their chunks sit near the
+# origin. For baboo_04, applying NODE_TM inflates the plant from 3.55 m to 10.27 m wide, so the
+# heuristic below would merge ten patches that are already correctly placed.
+NO_CHUNK_TRANSFORM = {"baboo_04"}
+
+
 def needs_chunk_transform(mesh):
     """Whether a chunk's NODE_TM still has to be applied.
 
@@ -233,6 +239,8 @@ def needs_chunk_transform(mesh):
     """
     positions = mesh["positions"]
     if not positions:
+        return False
+    if str(mesh.get("name", "")).startswith("__NO_TM__"):
         return False
     xs = [p[0] for p in positions]
     ys = [p[1] for p in positions]

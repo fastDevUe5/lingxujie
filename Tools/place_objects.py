@@ -650,6 +650,42 @@ def _model_centre(stem):
     return ((low[0] + high[0]) * 50.0, (low[2] + high[2]) * 50.0)
 
 
+def _model_footprint(stem):
+    """Horizontal half-extents of the exported model, in centimetres (client x and z)."""
+    path = os.path.join(IMPORT_DIR, stem + ".materials.json")
+    if not os.path.exists(path):
+        return (0.0, 0.0)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            bounds = json.load(handle).get("bounds") or {}
+    except Exception:  # noqa: BLE001
+        return (0.0, 0.0)
+    low = bounds.get("min") or []
+    high = bounds.get("max") or []
+    if len(low) < 3 or len(high) < 3:
+        return (0.0, 0.0)
+    return (abs(high[0] - low[0]) * 50.0, abs(high[2] - low[2]) * 50.0)
+
+
+def _snap_footprint(x, y, z, half_x, half_z):
+    """Lowest ground height under the model's footprint, plus how uneven that footprint is.
+
+    A single centre ray only describes one point: a two-metre wide fence placed by its centre
+    floats on the uphill side. Sampling the four corners and taking the lowest hit keeps every
+    corner on or in the ground; a large spread means this spot is not a good place for the prop.
+    """
+    offsets = ((0.0, 0.0), (-half_x, -half_z), (half_x, -half_z),
+               (-half_x, half_z), (half_x, half_z))
+    heights = []
+    for dx, dz in offsets:
+        hit = _snap_to_ground(x + dx, y, z + dz)
+        if hit is not None:
+            heights.append(hit)
+    if not heights:
+        return (None, 0.0)
+    return (min(heights), max(heights) - min(heights))
+
+
 def _snap_to_ground(x, y, z):
     """Official ground snap: trace down onto the terrain and use the hit point.
 
@@ -768,6 +804,7 @@ def place_all():
     missing = set()
     pivoted = set()
     offsets = {}
+    rough = []
     for index, row in enumerate(rows):
         stem = os.path.splitext(row["model"])[0].lower()
         if stem in EXCLUDED:
@@ -864,6 +901,10 @@ def place_all():
         log("deferred %d model(s) to the next rebuild: %s"
             % (len(deferred), ", ".join(sorted(deferred))))
     rebind_materials()
+    if rough:
+        log("[LingXuJie] %d props stand on uneven ground (spread > 30 cm)" % len(rough))
+        for item in rough[:12]:
+            log("    rough: %s at (%d,%d) spread %d cm" % item)
 
     # The glTF importer creates one material per primitive (map_17_greentree has 64 chunks, so 64
     # materials). Every slot is reassigned above, which leaves those unreferenced; deleting them

@@ -235,6 +235,9 @@ def merge_architecture(prefix, mesh_dir, out_dir):
                     if vertex not in mapping:
                         mapping[vertex] = len(bucket["vertices"]) + 1
                         x, y, z = vertices[vertex - 1].split()
+                        # Unreal's OBJ importer negates Y on import, so writing +z here lands at
+                        # -z in the engine, which is exactly the (x, -z, y) contract. Negating it
+                        # ourselves double-flips the town onto the positive side of the map.
                         bucket["vertices"].append("%s %s %s" % (x, z, y))
                         if 0 < texcoord <= len(texcoords):
                             # Same rule as the prop exporter: the client's V runs the other way,

@@ -23,6 +23,11 @@ import sys
 
 from PIL import Image
 
+import sys as _sys
+
+_sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+from tif_alpha_png import bleed_rgb  # noqa: E402  (same directory, shared helper)
+
 STUDY = r"C:/Users/tk/Desktop/moxiang-study"
 OUT = r"C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
 SIDECARS = r"C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/objects"
@@ -99,6 +104,8 @@ def main():
         alpha = load_rgba(alpha_path)
         if alpha.size != colour.size:
             alpha = alpha.resize(colour.size)
+        # Colour bleeds into the transparent border first, so filtering cannot average black in.
+        colour = bleed_rgb(colour)
         red, green, blue, _ = colour.split()
         _, _, _, mask = alpha.split()
         combined = Image.merge("RGBA", (red, green, blue, mask))
