@@ -78,6 +78,19 @@ PROP_YAW_FLIP = 0.0
 # Props that straddle a slope cannot sit flush on both sides: Unreal's own Snap to Ground puts the
 # bounds bottom on one point, so one edge floats. Level artists bury such pieces a few centimetres,
 # which is a placement decision, not a data one - keep it per category and keep vegetation at 0.
+# Distance between the whole model's lowest point and the point that actually touches the ground
+# (the trunk / stem). The exporter bakes the pivot at the model minimum, so a model whose leaves
+# hang below the trunk floats by this much once the pivot is snapped to the surface. Values come
+# from the source files: min(whole model) - min(trunk chunk).
+CONTACT_OFFSET_CM = {
+    "baboo_01": 17.0,
+    "baboo_02": 11.8,
+    "baboo_03": 50.5,
+    "baboo_04": 18.2,
+    "basic_tree_01": 48.5,
+    "basic_tree_04": 58.9,
+}
+
 SINK_CM_BY_HINT = {
     "fence": 6.0,
     "gate": 6.0,
@@ -845,6 +858,8 @@ def place_all():
                     break
             if sink:
                 location.z -= sink
+            # Drop to the trunk contact point, not the lowest leaf tip.
+            location.z -= CONTACT_OFFSET_CM.get(stem, 0.0)
             scale = unreal.Vector(float(row["scale_x"]), float(row["scale_y"]), float(row["scale_z"]))
             if MIRROR_VEGETATION_X and any(hint in stem for hint in VEGETATION_HINTS):
                 scale.x = -scale.x
