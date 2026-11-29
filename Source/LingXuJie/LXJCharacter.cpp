@@ -89,7 +89,7 @@ ALXJCharacter::ALXJCharacter()
 		// The mesh's own pivot sits about 80 cm above its lowest point, while the capsule's floor is
 		// 90 below its centre, so the mesh drops another 10 cm to put the feet on the ground.
 		// The mesh origin is the model origin, which is at the soles, so the mesh hangs from the capsule
-		// bottom: half height below the actor. -10 left the character floating (2026-11-29).
+		// bottom: half height below the actor. A hard-coded -10 left the character floating (2026-11-29).
 		Body->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
