@@ -55,10 +55,14 @@ FIRE_FPS = 30.0
 FIRE_EMISSIVE = 1.6
 # Three cards crossed 60 degrees apart. One card reads as a sheet of paper from any angle, so the
 # cluster is what makes the fire look solid.
-# Sizes are (width, height) multiples of the quad's 60 cm. The quad is square but a sheet frame is
-# 64x128, so a square card stretches the flame to nearly twice its width and the brazier reads as a
-# round blob instead of a tongue: the height has to be twice the width to undo that.
-FIRE_CARD_SIZES = ((1.00, 2.00), (1.06, 2.12), (1.12, 2.24))
+#
+# Size comes from the client's own quad, not from taste: fire.mod is four vertices and two triangles,
+# and its OBJ (models_all_obj/fire.obj) spans x -39.63..40.06 (79.7 cm wide) and y -17.73..209.45
+# (227.2 cm tall, y up). Our cards were 60 x 120 cm - half the width and barely half the height - which
+# is most of why the fire looked like a lighter flame instead of a brazier fire (owner's comparison with
+# the original, 2026-11-29). SM_FireQuad is a 60 cm square, so the multipliers are the .mod's size
+# divided by 60: 80/60 = 1.333 wide, 227/60 = 3.787 tall.
+FIRE_CARD_SIZES = ((1.333, 3.787), (1.413, 4.014), (1.493, 4.241))
 FIRE_CARD_YAW_STEP = 60.0
 # The quad's pivot is its bottom edge, and each sheet frame has a dark smoky tail under the bright
 # flame, so the card is planted on the table row's ground: the flame then rises out of the brazier
