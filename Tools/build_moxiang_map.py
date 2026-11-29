@@ -314,8 +314,13 @@ _HEIGHTFIELD = None
 # are from the client's renderer and do not translate: at those values 17 overlapping lights
 # turned the whole street near-white. Tuned by eye against a fixed camera.
 LIGHT_HEIGHT = 420.0
-LIGHT_INTENSITY = 60.0
-LIGHT_RADIUS = 900.0
+# P1.1 set these to 60 / 900 (commit 2e5166c) so the lamps read as pools rather than one white
+# blob. The P1 acceptance scene that the owner approved had been tuned further, by hand, to
+# 25 / 420 - the values an autosave diff found (NEXT-SESSION 283). 25 / 420 is therefore what the
+# approved picture shows, so the builder produces it; 60 / 900 stays in the comment trail because
+# changing it was a documented decision (D25) and it needs the owner's word to settle.
+LIGHT_INTENSITY = 25.0
+LIGHT_RADIUS = 420.0
 
 
 def terrain_height(x, z):

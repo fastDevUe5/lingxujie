@@ -62,7 +62,6 @@ FIRE_CARD_YAW_STEP = 60.0
 # bowl instead of hovering above it. Measured against the brazier at (10515, -9363): 40 cm left a
 # visible gap between the bowl and the flame, 0 cm sits it in the bowl (NEXT-SESSION 272).
 FIRE_CARD_LIFT_CM = 0.0
-
 # --- lanterns ----------------------------------------------------------------------------------
 # Eleven `MX_LAMPFLAME_*` cards sit on the architecture pieces that use the `fire_lamp_01`
 # texture. Ten of them are within 10 cm of a brazier - the same pot that already carries the
@@ -70,6 +69,35 @@ FIRE_CARD_LIFT_CM = 0.0
 # brazier by nothing measurable, which is how the duplication was confirmed; the owner asked for
 # them to go. The one card that is not near any brazier is a lamp of its own and stays.
 LANTERN_DUPLICATE_RADIUS_CM = 100.0
+
+# The one lantern that is a lamp of its own. Recorded here because it used to exist only inside the
+# .umap: `build_level` wipes every actor before rebuilding, so the first rebuild after this script
+# was written dropped it and nothing could put it back (NEXT-SESSION 283). Values read out of the
+# pre-rebuild level copy saved at 2026-11-29 15:45 (Saved/level_manifest_p1.json).
+LANTERN_SURVIVOR = {
+    "label": "MX_LAMPFLAME_08",
+    "location": (4108.30, -7655.07, 3743.18),
+    "scale": (1.10, 1.10, 1.20),
+}
+
+# --- Niagara fires -----------------------------------------------------------------------------
+# Ten NiagaraActors running NS_Fire on the same ten points as the brazier cards. They are invisible
+# in the editor viewport (the viewport does not render Niagara, NEXT-SESSION 243), which is why their
+# loss went unnoticed until a manifest diff: in PIE they are the animated flame on top of the cards.
+# Positions are the ones the P1 scene held, read from the same pre-rebuild copy.
+NIAGARA_SYSTEM = "/Game/Moxiang/FX/NS_Fire"
+NIAGARA_FIRE_POINTS = (
+    (10515.0, -9363.0, 3566.0),
+    (10520.0, -8892.0, 3576.0),
+    (11826.55, -9052.65, 3700.82),
+    (11828.51, -8682.87, 3700.58),
+    (11892.58, -10437.38, 3702.77),
+    (11632.98, -10434.03, 3700.29),
+    (8210.32, -4698.47, 3828.91),
+    (7783.22, -4695.01, 3828.90),
+    (4875.48, -13637.60, 3913.82),
+    (5277.13, -13635.90, 3914.44),
+)
 
 # --- smoke -------------------------------------------------------------------------------------
 # `titan_smoke.mod` names `smoke.tga`; the sheet is 512x512, 8 columns x 4 rows of wispy grey puffs
@@ -527,6 +555,58 @@ def prune_duplicate_lanterns(radius=LANTERN_DUPLICATE_RADIUS_CM):
     return removed
 
 
+def place_lantern_flame(mesh, material):
+    """Put back the one lantern card that is not a duplicate of a brazier.
+
+    It has to be created here rather than left in the .umap: a rebuild clears the level, and an
+    actor no script creates does not come back. Runs before prune_duplicate_lanterns(), which keeps
+    it because it is hundreds of metres from every fire row.
+    """
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor = spawn_or_fit(
+        sub, LANTERN_SURVIVOR["label"], unreal.Vector(*LANTERN_SURVIVOR["location"]),
+        unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0),
+        unreal.Vector(*LANTERN_SURVIVOR["scale"]), mesh, material)
+    log("lantern flame: %s placed=%s" % (LANTERN_SURVIVOR["label"], actor is not None))
+    return 1 if actor else 0
+
+
+def place_niagara_fires():
+    """Re-create the ten NS_Fire NiagaraActors, reusing any that already exist by label."""
+    system = unreal.EditorAssetLibrary.load_asset(NIAGARA_SYSTEM)
+    if system is None:
+        log("niagara fires: %s missing" % NIAGARA_SYSTEM)
+        return 0
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    existing = {}
+    for actor in sub.get_all_level_actors():
+        label = actor.get_actor_label()
+        if label.startswith("MX_NFIRE"):
+            existing[label] = actor
+
+    placed = 0
+    for index, point in enumerate(NIAGARA_FIRE_POINTS):
+        label = "MX_NFIRE_%02d" % index
+        location = unreal.Vector(*point)
+        actor = existing.get(label)
+        if actor is None:
+            actor = sub.spawn_actor_from_class(unreal.NiagaraActor, location,
+                                               unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0))
+            if actor is None:
+                log("niagara fires: could not spawn %s" % label)
+                continue
+            actor.set_actor_label(label)
+        else:
+            actor.set_actor_location(location, False, False)
+        component = actor.get_component_by_class(unreal.NiagaraComponent)
+        if component is not None:
+            component.set_editor_property("asset", system)
+            component.set_editor_property("auto_activate", True)
+        placed += 1
+    log("niagara fires: %d of %d" % (placed, len(NIAGARA_FIRE_POINTS)))
+    return placed
+
+
 def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     mesh = ensure_quad()
     if mesh is None:
@@ -535,7 +615,9 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     if fire_material is None:
         return 0
     cards = place_fire(mesh, fire_material, fire_lift)
+    place_lantern_flame(mesh, fire_material)
     prune_duplicate_lanterns()
+    place_niagara_fires()
     if smoke:
         smoke_material = build_smoke_material()
         beacon_material = None
