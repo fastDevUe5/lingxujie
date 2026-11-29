@@ -175,7 +175,10 @@ void ALXJCharacter::BeginPlay()
 	// Scale and feet offset are derived from the asset: the imported mesh is 92.37 cm tall in bind pose with
 	// its soles at local z = -53.36, while the character is 161 cm (measured 2026-11-29). Hard-coding either
 	// number is what made the pawn a half-size figure standing off the ground.
-	if (Body->GetSkeletalMeshAsset())
+	// Body is local to this scope: the block used to name UpdateAnimation's variable, which is not in scope
+	// here - the compiler said C2065 undeclared identifier (seen in the Live Coding console, 2026-11-29).
+	USkeletalMeshComponent* Body = GetMesh();
+	if (Body && Body->GetSkeletalMeshAsset())
 	{
 		const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
 		const float BindHeight = 2.0f * BindBounds.BoxExtent.Z;
