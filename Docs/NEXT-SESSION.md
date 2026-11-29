@@ -7628,3 +7628,41 @@ M_Obj_jp_roof00 可以正常 load
 - **崩溃恢复顺序**：先查"actor 的 mesh/material 是否为空"，再考虑清缓存；
   这次反了，清了 DDC（0.02 GB）却没有先查网格，浪费了时间；
 - **每次操作前记录 actor 的原始 transform，操作后立刻还原视口**（视口乱跑的问题已被多次批评）。
+
+## 247. 蓝色物体的真正原因：材质编译失败（2026-11-29 19:20）
+
+`LogMaterial` 里明确记录：
+
+```
+Failed to compile Material for platform PCD3D_SM6, Default Material will be used in game
+  M_Obj_bamboo_branch
+  M_Obj_pfefab_tree_leaves_1..6
+  M_Obj_pfefab_grass_01..03
+```
+
+⇒ 蓝色 = **默认材质（WorldGrid）**，不是贴图丢失。
+
+### 已尝试
+
+| 尝试 | 结果 |
+| --- | --- |
+| 重导贴图（`place_objects._ensure_texture_asset`） | 贴图资产重建成功，但仍编译失败 |
+| 用 `place_objects._ensure_texture_material` 重建材质 | 仍失败（MASKED） |
+| 改成 OPAQUE + TwoSided 重建 | 竹子由蓝变**黑**，仍不对 |
+| 复制一个能正常编译的材质（`M_Obj_jp_wall00`）再换贴图 | 竹子仍然偏黑 |
+
+⇒ 说明问题在**贴图资产**：源 PNG 是绿的（均值 80,116,26），但 UE 里采样出来是黑的。
+
+### 下一步（明确定义）
+
+1. 检查 `bamboo_branch` 贴图资产的 `compression_settings` / `lod_group` / `never_stream`，
+   并**用 `TC_EDITOR_ICON` + `SRGB=true` 重导一次**（跟 `T_Flame102` 当初成功的方式一致）；
+2. 若仍黑，用 PIL 直接读 `Saved/converted_textures/bamboo_branch.png` 确认非全黑，
+   再对比导出 UE 贴图的缩略图；
+3. 修好一张后，把同一套修法套用到 `pfefab_tree_leaves_*`、`pfefab_grass_*`。
+
+### 当前状态
+
+- 建筑、牌坊、地面、摆件网格全部正常
+- 竹子/草/树：材质编译失败 → 显示为黑/蓝
+- 我改动过 `M_Obj_bamboo_branch`（现在是克隆材质 + 竹子贴图），**这不一定是最终形态**
