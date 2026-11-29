@@ -79,6 +79,15 @@
    **可复制的验证命令 + 期望输出**；当时没验证的标 `⚠️ 未验证`。
    **没有验证的步骤等于没写** —— `Docs/ASSETS.md` 第 7 节"已核实 / 待核"就是模板。
    **`Docs/NEXT-SESSION.md` 已分卷**：主文件只留最近 15 节，更早的在 `Docs/sessions/`。
+9b. **重建是"清零重造"，不是"更新"；重建完必须看 MANIFEST 的 `LOST` 行。**
+   `build_level.ensure_empty_level()` 在重建前会 `destroy_actor` 掉**场景里所有 actor**，然后只重造
+   "代码里写了怎么造"的东西。**只存在于 `.umap` 里的（手摆的 actor、编辑器中手动改的显示属性）重建后一律不回**，
+   而 `.umap` **不在 git 里**，没有退路（NEXT-SESSION 282）。
+   - **"做完"= 写进 `Tools/build_*.py`，或写在资产属性上**；只在 `.umap` 里摆过 = 没做完；
+   - `Tools/level_manifest.py` 已接进 `build_level.py`：重建前快照、重建后 diff，
+     日志打 `MANIFEST: LOST n actor(s): MX_LAMPFLAME x11 ...`；
+   - **出现 `LOST` 必须当场处理**：要么承认是有意删除（写进提交信息），要么是回归、当轮修掉。
+     不允许"下次再说"或"靠截图以后发现"。
 10. **不再输出「断点卡片」**（2026-11-27 人明确说：不用每次回复末尾贴，
     只要能保证每次会话接上就行）。**接续只靠第 9 条**：把"做到哪 / 怎么验证的 / 下一步"
     写进 `Docs/NEXT-SESSION.md` 并 `git commit`。想临时看断点状态可以用

@@ -84,6 +84,14 @@ def ensure_empty_level():
     if EDITOR_ASSETS.does_asset_exist(LEVEL_PATH):
         try:
             if LEVELS.load_level(LEVEL_PATH):
+                # Snapshot before the wipe: this is the only copy of anything that lives solely in
+                # the .umap (hand-placed actors, per-actor display flags). Saved/ is not in git, so a
+                # snapshot is also the only way to see what a rebuild dropped afterwards.
+                try:
+                    import level_manifest
+                    level_manifest.dump(level_manifest.BEFORE)
+                except Exception as error:  # noqa: BLE001 - never block the build for a snapshot
+                    log("manifest snapshot failed: %s" % error)
                 cleared = 0
                 for actor in ACTORS.get_all_level_actors():
                     if ACTORS.destroy_actor(actor):
@@ -2714,6 +2722,15 @@ def main():
     saved = LEVELS.save_current_level()
     log("save_current_level -> %s" % saved)
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))
+    # The rebuild wipes every actor first, so anything that only lived in the .umap is gone by now.
+    # Compare against the snapshot taken before the wipe and name what did not come back; without
+    # this the loss is only discovered by re-shooting the acceptance cameras hours later.
+    try:
+        import level_manifest
+        level_manifest.dump(level_manifest.AFTER)
+        level_manifest.report()
+    except Exception as error:  # noqa: BLE001 - reporting must never fail the build
+        log("manifest report failed: %s" % error)
     return
 
     build_monsters()
