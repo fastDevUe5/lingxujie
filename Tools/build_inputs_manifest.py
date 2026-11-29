@@ -1,5 +1,8 @@
 """Hash every build input, so a silent change to the geometry or textures is visible in git.
 
+MANUAL: run by hand after changing anything under Assets/ (and Tools/build_all.sh calls it with --check
+to print one line). It writes a manifest, it does not build the level, so build_level never imports it.
+
 The level is regenerated from Assets/: 106 OBJs, 8 glTFs with 7 bins, the city manifest and the texture
 PNGs. None of those are in git (they are large, and Content/ is regenerated), so if one of them changes -
 a re-extracted OBJ, a re-converted PNG - the next rebuild quietly produces a different level and nothing
