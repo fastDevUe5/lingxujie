@@ -17,29 +17,17 @@ namespace
 	bool GSelectEnterHeld = false;
 
 	// Tags the creation scene uses so the HUD can find the parts it swaps without holding pointers.
+	// The creation scene needs the character it is making, and the default appearance is the client's own:
+	// 侠士 / 啡色短发 / 鹰眼 / 轻罗衣 / 土布鞋. That is exactly the merge Tools/build_character.py makes for the
+	// player (body01 + hair01 + face01 + garment 23250 + shoes 27250 -> SK_Man), so the preview spawns that
+	// mesh. The separate part glTFs are NOT used yet: measured 2026-11-29, each one is authored around its own
+	// origin (hair01 centre (0,0,0), face01 (0,-0.9,1.2)), so hanging them on Bip01-Head cannot put them on
+	// the head - that is the open alignment problem in NEXT-SESSION 331, and per-variant merged meshes are the
+	// way out. Swapping hair/face waits for that; the default look must be right first.
 	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");
-	const TCHAR* PREVIEW_HAIR_TAG = TEXT("CreationPreviewHair");
-	const TCHAR* PREVIEW_FACE_TAG = TEXT("CreationPreviewFace");
-
-	/** Bone the client hangs hair and face on (the .mod rig calls it "Bip01-Head" after the glTF import). */
-	const TCHAR* HEAD_BONE = TEXT("Bip01-Head");
-
-	/** Asset paths as Tools/build_creation_parts.py laid them out. */
-	FString PartPath(const TCHAR* Folder, const TCHAR* Asset)
-	{
-		return FString::Printf(TEXT("/Game/Moxiang/Skeletal/Creation/%s/%s/SkeletalMeshes/%s.%s"),
-			Folder, Folder, Asset, Asset);
-	}
-
-	const TCHAR* BASE_BODY_PATH =
-		TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
-		     "SK_CreationBase.SK_CreationBase");
-	const TCHAR* HAIR01_PATH =
-		TEXT("/Game/Moxiang/Skeletal/Creation/m_hair01/m_hair01/SkeletalMeshes/"
-		     "SK_CreationMHair01.SK_CreationMHair01");
-	const TCHAR* FACE01_PATH =
-		TEXT("/Game/Moxiang/Skeletal/Creation/m_face01/m_face01/SkeletalMeshes/"
-		     "SK_CreationMFace01.SK_CreationMFace01");
+	const TCHAR* PREVIEW_MESH_PATH =
+		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/"
+		     "m_character_stand/SkeletalMeshes/SK_Man.SK_Man");
 
 	// The .mod model is Y-up and scaled to 161 cm, same conventions as the player character.
 	constexpr float MODEL_ROLL = 90.f;
@@ -101,38 +89,32 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return;
 	}
 
-	const FVector At(0.f, 0.f, 0.f);
-	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, BASE_BODY_PATH);
-	USkeletalMesh* HairMesh = LoadObject<USkeletalMesh>(nullptr, HAIR01_PATH);
-	USkeletalMesh* FaceMesh = LoadObject<USkeletalMesh>(nullptr, FACE01_PATH);
-
-	ASkeletalMeshActor* Base = SpawnPart(World, BaseMesh, PREVIEW_TAG, At);
-	ASkeletalMeshActor* Hair = SpawnPart(World, HairMesh, PREVIEW_HAIR_TAG, At);
-	ASkeletalMeshActor* Face = SpawnPart(World, FaceMesh, PREVIEW_FACE_TAG, At);
-	if (!Base)
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_MESH_PATH);
+	if (!Mesh)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not spawn the base body (%s)"), BASE_BODY_PATH);
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: preview mesh missing (%s)"), PREVIEW_MESH_PATH);
 		return;
 	}
 
-	// Hair and face are authored around the head bone (the .mod files carry no skeleton of their own), so they
-	// hang on Bip01-Head with an identity relative transform and ride the body's animation.
-	USkeletalMeshComponent* BaseComponent = Base->GetSkeletalMeshComponent();
-	for (ASkeletalMeshActor* Part : { Hair, Face })
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
+		ASkeletalMeshActor::StaticClass(), FVector::ZeroVector, FRotator(0.f, 0.f, MODEL_ROLL), Params);
+	if (!Actor)
 	{
-		if (!Part || !BaseComponent)
-		{
-			continue;
-		}
-		USkeletalMeshComponent* Component = Part->GetSkeletalMeshComponent();
-		Component->AttachToComponent(BaseComponent,
-			FAttachmentTransformRules::KeepRelativeTransform, FName(HEAD_BONE));
-		Component->SetRelativeTransform(FTransform::Identity);
+		return;
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (base %s, hair %s, face %s)"),
-		BaseMesh ? TEXT("ok") : TEXT("MISSING"), Hair ? TEXT("ok") : TEXT("MISSING"),
-		Face ? TEXT("ok") : TEXT("MISSING"));
+	USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
+	if (Component)
+	{
+		Component->SetSkeletalMeshAsset(Mesh);
+		Component->SetRelativeScale3D(FVector(MODEL_SCALE));
+	}
+	Actor->Tags.Add(FName(PREVIEW_TAG));
+
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (%s, default look)"),
+		*Mesh->GetName());
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()
