@@ -2560,3 +2560,61 @@ bash Tools/uepy.sh                                → 打印用法，exit 2
 2. **JSON 手拼**——旧 `run_python.ps1` 用 `ConvertTo-Json` 还算安全，但任何手工拼 JSON 都会在
    引号/换行上翻车；现在统一由 `json.dumps` 生成；
 3. **多一层壳就多一处坑**——所以 `uepy.sh` → `mcp.py` → MCP，只保留两层，且每层职责单一。
+
+## 294. 重建丢东西 = 命令失败（exit 3）；顺带定规矩：工具层只当启动器（2026-11-29 18:10）
+
+**人的批评**："PowerShell 不是早就说了用 git bash 替代吗，你老是踩坑还用它干嘛。"
+**对，是我习惯问题**。这一节把两件事固化下来：一个是真的门禁，一个是我的操作纪律。
+
+### 一、硬约束（必须承认的部分）
+
+我这个 agent 的**命令入口就是 `pwsh -Command`**，改不了。所以只要我在那一层写逻辑
+（`Set-Content` 改文件、`$var` 插值、内联 `python -c`），就一定在 PowerShell 里 ——
+今天三次写坏文件（`BuildAll.ps1`、`AGENTS.md`×2）全发生在这里。
+
+**新纪律（立即生效）：**
+
+| 要做的事 | 用什么 | 禁止 |
+| --- | --- | --- |
+| 改文件 | `write` / `edit` 工具 | ~~`Set-Content`~~（PS 5.1 会加 BOM，`exec` 报语法错） |
+| 读文件 | `read` 工具 | ~~`Get-Content`~~（把 UTF-8 读成 ANSI，造成乱码） |
+| 跑逻辑 | `bash Tools/xxx.sh` / `py 文件.py` | ~~内联 `python -c`~~、~~heredoc~~ |
+| 那一层里剩下什么 | **一条启动命令** | 任何逻辑 |
+
+### 二、重建门禁：丢 actor 就是失败
+
+以前 `MANIFEST: LOST` 只是一行日志，容易划过去。现在：
+
+- `level_manifest.report()` 在丢失非空时写 `Saved/level_manifest_lost.json`（含 label/class/位置），
+  为空时**删掉**该文件；
+- `Tools/build_level.sh` 与 `Tools/build_all.sh` **在重建后门禁它**：文件存在 → 打印前 10 个丢失项 →
+  **exit 3**；
+- 确实是有意删除时用 `--allow-lost`（会在日志里留一行"continuing with the loss recorded"）；
+- `Tools/build_level.sh --check-manifest` 可以**不重建**只查上一次的结果。
+
+### 三、验证（实测）
+
+```
+# 造一个假的丢失清单
+bash Tools/build_level.sh --check-manifest
+→ manifest: THE REBUILD DROPPED 1 actor(s)
+  "label": "MX_LAMPFLAME_99",
+→ exit=3
+
+# 删掉假清单
+bash Tools/build_level.sh --check-manifest
+→ manifest: nothing lost
+→ exit=0
+
+# 真重建（编辑器内，uepy.sh）
+bash Tools/uepy.sh Saved/scratch/in_editor_rebuild.py
+→ REBUILD OK
+Saved/level_manifest_lost.json 不存在
+bash Tools/build_level.sh --check-manifest → exit=0
+```
+
+### 四、这条门禁补的是什么
+
+今天所有"静默丢失"的共性：**日志里说过，但没人读**。
+`build_fx` 的 43 个 actor、两个桶的 18 cm、灯笼火 —— 如果当时有这条门禁，
+`BuildAll` 会**直接失败**，而不是跑完告诉你"Done"。

@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Regenerate /Game/Maps/LingXuJie from Tools/build_level.py. The editor must be closed.
 #
-#   "C:\Program Files\Git\bin\bash.exe" Tools/build_level.sh
+#   bash Tools/build_level.sh                  rebuild, and fail if the rebuild dropped actors
+#   bash Tools/build_level.sh --check-manifest only check the last rebuild's manifest result
+#   bash Tools/build_level.sh --allow-lost     rebuild even if actors are reported lost
 #
 # Regenerating the level clears every actor first (build_level.ensure_empty_level), so anything that
-# lives only in the .umap is gone afterwards. The build itself prints the manifest diff that names
-# what did not come back - read those "MANIFEST: LOST" lines before doing anything else
-# (NEXT-SESSION 282/283).
+# lives only in the .umap is gone afterwards. level_manifest.py compares the level before the wipe
+# with the level after the build and writes Saved/level_manifest_lost.json when labels did not come
+# back. This script gates on that file: a rebuild that drops actors exits 3 instead of printing a
+# warning nobody reads (NEXT-SESSION 282/283, and the reason it exists: three separate tools were
+# silently dropping actors on every rebuild on 2026-11-29).
 #
 # Keep this file ASCII-only.
 
@@ -19,6 +23,41 @@ EDITOR_CMD="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
 LEVELGEN="$LXJ_ROOT/Tools/build_level.py"
 LOG_DIR="$LXJ_ROOT/Saved/Logs"
 LEVEL_LOG="$LOG_DIR/levelgen.log"
+LOST_FILE="$LXJ_ROOT/Saved/level_manifest_lost.json"
+
+ALLOW_LOST=0
+CHECK_ONLY=0
+for ARG in "$@"; do
+    case "$ARG" in
+        --allow-lost) ALLOW_LOST=1 ;;
+        --check-manifest) CHECK_ONLY=1 ;;
+        -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}"; exit 0 ;;
+        *) die "unknown argument: $ARG" ;;
+    esac
+done
+
+check_manifest() {
+    if [ ! -f "$LOST_FILE" ]; then
+        log "manifest: nothing lost"
+        return 0
+    fi
+    local count
+    count=$(grep -c '"label":' "$LOST_FILE" || true)
+    log "manifest: THE REBUILD DROPPED $count actor(s)"
+    grep '"label":' "$LOST_FILE" | head -10 | sed 's/^[[:space:]]*/  /' || true
+    log "full list: $LOST_FILE"
+    if [ "$ALLOW_LOST" -eq 1 ]; then
+        log "--allow-lost given, continuing with the loss recorded"
+        return 0
+    fi
+    log "fix the builder (or pass --allow-lost if the deletion is intended)"
+    return 1
+}
+
+if [ "$CHECK_ONLY" -eq 1 ]; then
+    check_manifest || exit 3
+    exit 0
+fi
 
 [ -f "$PROJECT" ] || die "project not found: $PROJECT"
 [ -f "$LEVELGEN" ] || die "generator not found: $LEVELGEN"
@@ -38,9 +77,10 @@ set -e
 grep -E 'LogPython: \[LingXuJie\]|Exception|Error:' "$LEVEL_LOG" | tail -30 || true
 log "levelgen exit code: $LEVEL_EXIT (log: $LEVEL_LOG)"
 
-LOST=$(grep -c 'MANIFEST: LOST' "$LEVEL_LOG" || true)
-if [ "${LOST:-0}" -gt 0 ]; then
-    log "WARNING: the rebuild dropped actors - read the MANIFEST: LOST lines above"
+if [ "$LEVEL_EXIT" -ne 0 ]; then
+    exit "$LEVEL_EXIT"
 fi
 
-exit "$LEVEL_EXIT"
+# A rebuild that drops actors is a failure, not a note.
+check_manifest || exit 3
+exit 0

@@ -86,6 +86,9 @@
    - **"做完"= 写进 `Tools/build_*.py`，或写在资产属性上**；只在 `.umap` 里摆过 = 没做完；
    - `Tools/level_manifest.py` 已接进 `build_level.py`：重建前快照、重建后 diff，
      日志打 `MANIFEST: LOST n actor(s): MX_LAMPFLAME x11 ...`；
+   - **重建丢 actor = 命令失败**：`level_manifest` 把丢失清单写成
+     `Saved/level_manifest_lost.json`（为空时删掉），`build_level.sh` / `build_all.sh` 门禁它并 **exit 3**；
+     确实是有意删除时用 `--allow-lost`（会留一行记录），`--check-manifest` 可不重建只查上次。
    - **出现 `LOST` 必须当场处理**：要么承认是有意删除（写进提交信息），要么是回归、当轮修掉。
      不允许"下次再说"或"靠截图以后发现"。
 10. **不再输出「断点卡片」**（2026-11-27 人明确说：不用每次回复末尾贴，
@@ -279,6 +282,9 @@
    | 逻辑 / JSON / HTTP / 审计 | **Python**（引擎自带 3.11，`Tools/env.sh` 导出 `LXJ_PY`） | `mcp.py`、`level_manifest.py`、`audit_*.py` |
    | Win32 窗口 / COM | PowerShell（**唯一允许写 `.ps1` 逻辑的场合**） | `EditorGuard`、`SetupLayout`、`CloseEditor`、`Status` |
 
+   - **工具层只当启动器（人 2026-11-29 强调）**：我的命令入口是 `pwsh -Command`，所以
+     **改文件用 `write`/`edit` 工具、读文件用 `read` 工具**，不要用 `Set-Content`（带 BOM）和 `Get-Content`（当 ANSI 读会乱码）；
+     那一层只留**一条启动命令**（`bash Tools/xxx.sh` 或 `py 文件.py`），不写任何逻辑。
    - **在编辑器里跑 Python 一律用 `Tools/uepy.sh 文件.py`**（一条命令送进 `run_python`，代码不经 shell 字符串）；
      **禁止把代码当字符串传**（`--code` / `python -c` / heredoc 全部不要），
      今天因此写坏文件三次。临时脚本放 `Saved/scratch/`，跑完就丢。

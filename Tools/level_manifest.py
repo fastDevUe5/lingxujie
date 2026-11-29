@@ -126,7 +126,19 @@ def report(before_path=BEFORE, after_path=AFTER, limit=20):
         log("MOVED %d actor(s) by more than 1 cm" % len(result["moved"]))
         for label, a, b in result["moved"][:limit]:
             log("   moved %-26s dz=%+.0f" % (label, b["z"] - a["z"]))
+
+    # A log line is easy to scroll past. Record the loss in a file the shell layer can gate on:
+    # build_level.sh / build_all.sh refuse to report success while this file is non-empty, so a
+    # rebuild that drops actors fails the command instead of relying on someone reading the log.
+    LOST_FILE = os.path.join(SAVED_DIR, "level_manifest_lost.json")
+    if removed:
+        with open(LOST_FILE, "w", encoding="utf-8") as handle:
+            json.dump({"count": len(removed), "removed": removed}, handle, indent=1)
+        log("wrote %s (%d actor(s) did not come back)" % (os.path.basename(LOST_FILE), len(removed)))
+    elif os.path.exists(LOST_FILE):
+        os.remove(LOST_FILE)
     return result
+
 
 
 if __name__ == "__main__":

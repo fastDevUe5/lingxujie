@@ -82,4 +82,16 @@ if [ "$LEVEL_EXIT" -ne 0 ]; then
     exit "$LEVEL_EXIT"
 fi
 
+# Same gate as build_level.sh: a rebuild that drops actors is a failure, not a note. The list is
+# written by level_manifest.py inside the editor and removed when nothing is missing.
+LOST_FILE="$LXJ_ROOT/Saved/level_manifest_lost.json"
+if [ -f "$LOST_FILE" ]; then
+    LOST_COUNT=$(grep -c '"label":' "$LOST_FILE" || true)
+    log "manifest: THE REBUILD DROPPED $LOST_COUNT actor(s) - see $LOST_FILE"
+    grep '"label":' "$LOST_FILE" | head -10 | sed 's/^[[:space:]]*/  /' || true
+    log "fix the builder, or rerun Tools/build_level.sh --allow-lost if the deletion is intended"
+    exit 3
+fi
+log "manifest: nothing lost"
+
 log "Done"
