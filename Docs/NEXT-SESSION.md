@@ -4459,3 +4459,57 @@ powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -TimeoutSeconds 
 bash Saved/scratch/pie_clip_log.sh
 # 期望：日志出现 BeginPlay 的 CLIPS: 行（证明内存里的模块已是新代码）
 ```
+
+## 325. 脚陷进地里（已修）+ 把"正确用法"变成提交级拦截（2026-11-29 21:19）
+
+### 一、角色脚陷进土里：原因与修法
+
+| 项 | 值 |
+| --- | --- |
+| 现象 | 靴子埋进地面（人一眼看出来） |
+| 原因 | `build_character.py` 里 `GROUND_Z = 3675.0` 是**旧版布局留下的硬编码常量**，而广场地面实际在 **3779** 左右 → 角色被放了 **104 cm** 太低 |
+| 修法 | 删掉常量，改成**向下射线追踪地形**（忽略 `MX_OBJ_*` / 火焰 / 烟，避免点到石头或树），再用网格 bounds 反推 Z |
+| 实测 | `ground under MX_CHAR_LOOK: 3779.3 (mesh bottom before lift 3619.1)` → `bottom=3779`，**与地面一致** |
+| 证据 | `Saved/Screenshots/char_feet.png`：靴子完整、影子正常 |
+
+**教训（写进 gotcha 候选）**：**"坐标常量"是定时炸弹**——布局改了就静默错位，而且不会报错。
+凡是"贴地/贴墙"的位置，必须**每次量**（射线/包围盒），不许记数字。
+
+### 二、让"正确用法"不再依赖提醒：提交级拦截
+
+人提的第二个要求是"以后也一直用正确的方式，**不要反复提醒**"。只写进 AGENTS 不够（下个会话可能忘），
+所以做成**机器检查 + Git 钩子**：
+
+| 层 | 文件 | 作用 |
+| --- | --- | --- |
+| 检查器 | `Tools/audit_workflow.py` | 扫 526 个 Tools 脚本，违规 3 类：①脚本里 `taskkill`/`Stop-Process` 杀 UnrealEditor（只允许 EditorGuard / CloseEditor / RunGame）②`RunGame.ps1` 被别的脚本调用 ③`python -c` / `py -c` 传代码字符串 |
+| 接入 | `Tools/audit_tooling.sh` | 已有的强制命令现在会连带跑 workflow 审计，`RESULT` 合并两者 |
+| 强制 | `.git/hooks/pre-commit`（`Tools/install_hooks.sh` 安装） | **违规直接拒绝提交**，并打印前 12 行原因 |
+
+**有效性已验证（不是"看起来能跑"）：**
+
+```
+故意写一个 taskkill 脚本：
+  PROBLEM  _negtest2.sh:1 stops the editor; use Tools/live_compile.ps1 (Live Coding) instead
+  RESULT: 1 workflow problem(s)
+  pre-commit: workflow audit failed - fix the above, or commit with --no-verify and say why.
+  → 提交被拒绝 ✅
+删掉违规脚本后：RESULT: 0 workflow problem(s) → 正常提交 ✅
+```
+
+**同时防"规则文档漂移"**：检查器会验证 `Tools/live_compile.ps1` 存在、且 `AGENTS.md` 里提到它和 Live Coding；
+少了就报错，避免"工具删了文档没删"或反过来的空转。
+
+### 三、验证命令
+
+```bash
+bash Tools/audit_tooling.sh          # 期望最后两段：RESULT: 0 workflow problem(s) / RESULT: clean
+bash Tools/install_hooks.sh          # 新机器/新克隆跑一次（安装 pre-push 预算钩子 + pre-commit 工作流钩子）
+```
+
+```bash
+# 负向验证（证明拦截有效，做完记得删）
+printf '#!/usr/bin/env bash\ntaskkill /F /IM UnrealEditor.exe\n' > Tools/_negtest.sh
+bash Tools/uepy.sh 2>/dev/null; source Tools/env.sh; py Tools/audit_workflow.py; rm Tools/_negtest.sh
+# 期望：PROBLEM _negtest.sh:1 ... / RESULT: 1 workflow problem(s)
+```

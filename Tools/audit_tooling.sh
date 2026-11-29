@@ -105,6 +105,16 @@ echo "ps1: $((FORWARDERS + LOGIC)) ($FORWARDERS forwarder, $LOGIC logic) | sh: $
 if [ "$LOGIC" -gt 0 ]; then
     echo "  note: logic .ps1 files are allowed only for Win32 window work (see AGENTS rule 4)"
 fi
+
+# Guard the workflow itself: no script may stop the editor, pass code as a string, or skip the Live Coding
+# path. Those three cost real time on 2026-11-29 and were fixed by sentences in AGENTS.md; sentences do not
+# hold, this check does. Proven by a deliberate violation: a script containing a taskkill for UnrealEditor is
+# reported as one problem.
+echo
+py "$(cygpath -w "$LXJ_ROOT/Tools/audit_workflow.py")" || true
+WORKFLOW_PROBLEMS=$(py "$(cygpath -w "$LXJ_ROOT/Tools/audit_workflow.py")" 2>/dev/null | sed -n 's/^RESULT: \([0-9]*\) .*/\1/p' | tail -1)
+PROBLEMS=$((PROBLEMS + ${WORKFLOW_PROBLEMS:-0}))
+
 echo
 if [ "$PROBLEMS" -eq 0 ]; then
     echo "RESULT: clean"

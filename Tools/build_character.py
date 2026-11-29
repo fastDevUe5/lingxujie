@@ -99,7 +99,28 @@ STAND_UP = unreal.Rotator(pitch=0.0, yaw=180.0, roll=90.0)
 
 LOOK_LABEL = "MX_CHAR_LOOK"
 LOOK_LOCATION = (9410.0, -6200.0)
-GROUND_Z = 3675.0
+# Ground height under the plaza, measured by tracing the terrain rather than remembered. The previous value
+# was a hard-coded 3675 from an earlier layout, while the built ground is about 3746, which is why the
+# character's feet sat ~71 cm under the soil (owner, 2026-11-29).
+GROUND_Z_FALLBACK = 3746.0
+
+
+def ground_z(x, y, fallback=GROUND_Z_FALLBACK):
+    """Terrain height at (x, y): props ignored, so a rock or a tree cannot answer for the ground."""
+    try:
+        world = unreal.EditorLevelLibrary.get_editor_world()
+        subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        ignores = [actor for actor in subsystem.get_all_level_actors()
+                   if actor.get_actor_label().startswith(("MX_OBJ_", "MX_FLAME", "MX_EMBER", "MX_SMOKE"))]
+        hit = unreal.SystemLibrary.line_trace_single(
+            world, unreal.Vector(x, y, 20000.0), unreal.Vector(x, y, -20000.0),
+            unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores, unreal.DrawDebugTrace.NONE, True)
+        ok, _hit = hit.to_tuple()[0], hit.to_tuple()[4]
+        if ok:
+            return _hit.z
+    except Exception as error:  # noqa: BLE001
+        log("ground trace failed at (%.0f, %.0f): %r" % (x, y, error))
+    return fallback
 ANIM = "/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default"
 TEST_PREFIXES = ("MX_CHAR_LOOK", "MX_CHAR_TURN", "MX_CHAR_FACE")
 
@@ -333,7 +354,8 @@ def place_look(mesh):
 
     actor = subsystem.spawn_actor_from_class(
         unreal.SkeletalMeshActor,
-        unreal.Vector(LOOK_LOCATION[0], LOOK_LOCATION[1], GROUND_Z),
+        unreal.Vector(LOOK_LOCATION[0], LOOK_LOCATION[1],
+                      ground_z(LOOK_LOCATION[0], LOOK_LOCATION[1])),
         STAND_UP)
     if actor is None:
         log("could not spawn the look actor")
@@ -360,7 +382,9 @@ def place_look(mesh):
             % (anim.get_name(), anim.get_editor_property("sequence_length")))
 
     origin, extent = actor.get_actor_bounds(False)
-    lift = GROUND_Z - (origin.z - extent.z)
+    surface = ground_z(LOOK_LOCATION[0], LOOK_LOCATION[1])
+    lift = surface - (origin.z - extent.z)
+    log("ground under %s: %.1f (mesh bottom before lift %.1f)" % (LOOK_LABEL, surface, origin.z - extent.z))
     location = actor.get_actor_location()
     actor.set_actor_location(
         unreal.Vector(location.x, location.y, location.z + lift), False, False)

@@ -53,3 +53,27 @@ WRAPPER
 
 chmod +x "$HOOK"
 log "installed $HOOK (guard budget: ${LXJ_PUSH_MAX_TOTAL_MB:-50} MB total, ${LXJ_PUSH_MAX_FILE_MB:-20} MB per file)"
+
+# Second hook: pre-commit runs the workflow audit. The three habits that cost time on 2026-11-29 (killing the
+# editor instead of Live Coding, passing code as a string, invoking RunGame.ps1) were "fixed" by prose in
+# AGENTS.md, and prose only holds until the next session forgets. This blocks the commit instead of asking
+# anyone to remember. Skip it deliberately with `git commit --no-verify` and say why in the message.
+COMMIT_HOOK="$HOOK_DIR/pre-commit"
+cat >"$COMMIT_HOOK" <<'PRECOMMIT'
+#!/bin/sh
+# Installed by Tools/install_hooks.sh - refuses a commit that reintroduces a banned workflow.
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+if [ -f "$REPO_ROOT/Tools/audit_workflow.py" ]; then
+    OUTPUT=$(cd "$REPO_ROOT" && bash -c 'source Tools/env.sh >/dev/null 2>&1; py Tools/audit_workflow.py' 2>&1)
+    if [ $? -ne 0 ]; then
+        echo "$OUTPUT" | tail -12
+        echo
+        echo "pre-commit: workflow audit failed - fix the above, or commit with --no-verify and say why."
+        exit 1
+    fi
+fi
+exit 0
+PRECOMMIT
+
+chmod +x "$COMMIT_HOOK"
+log "installed $COMMIT_HOOK (blocks commits that stop the editor / pass code as a string / skip Live Coding)"
