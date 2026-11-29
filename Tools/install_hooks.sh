@@ -63,12 +63,12 @@ cat >"$COMMIT_HOOK" <<'PRECOMMIT'
 #!/bin/sh
 # Installed by Tools/install_hooks.sh - refuses a commit that reintroduces a banned workflow.
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
-if [ -f "$REPO_ROOT/Tools/audit_workflow.py" ]; then
-    OUTPUT=$(cd "$REPO_ROOT" && bash -c 'source Tools/env.sh >/dev/null 2>&1; py Tools/audit_workflow.py' 2>&1)
+if [ -f "$REPO_ROOT/Tools/preflight.py" ]; then
+    OUTPUT=$(cd "$REPO_ROOT" && bash -c 'source Tools/env.sh >/dev/null 2>&1; py Tools/preflight.py' 2>&1)
     if [ $? -ne 0 ]; then
         echo "$OUTPUT" | tail -12
         echo
-        echo "pre-commit: workflow audit failed - fix the above, or commit with --no-verify and say why."
+        echo "pre-commit: preflight failed (log or workflow) - fix the above, or commit with --no-verify and say why."
         exit 1
     fi
 fi

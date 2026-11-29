@@ -698,6 +698,33 @@ def spawn_or_fit(sub, label, location, rotation, scale, mesh, material):
 GLOW_REMOVED_NOTE = "the bowl glow disc was removed on the owner's request"
 
 
+EMBER_SCALE = 0.55
+EMBER_SIZES = ((1.0, 1.0), (1.15, 0.95), (0.9, 1.1))
+EMBER_YAWS = (0.0, 55.0, 115.0)
+EMBER_SINK_CM = 8.0
+
+
+def place_embers(mesh, material):
+    """Short cards inside the bowl, so the pot reads as full of fire instead of showing its dark liner."""
+    fire_rows, _ = table_rows()
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    placed = 0
+    for index, row in enumerate(fire_rows):
+        point = to_ue(row)
+        for card, ((width, height), yaw) in enumerate(zip(EMBER_SIZES, EMBER_YAWS)):
+            location = unreal.Vector(point.x, point.y, point.z - EMBER_SINK_CM)
+            rotation = unreal.Rotator(pitch=0.0, yaw=yaw, roll=0.0)
+            scale = unreal.Vector(FIRE_CARD_SIZES[0][0] * width * EMBER_SCALE,
+                                  1.0,
+                                  FIRE_CARD_SIZES[0][1] * height * EMBER_SCALE)
+            card_material = unreal.load_asset("%s/M_FireSubUV_Card%d" % (FX_DIR, card)) or material
+            if spawn_or_fit(sub, "MX_EMBER_%02d_%d" % (index, card), location, rotation, scale,
+                            mesh, card_material):
+                placed += 1
+    log("bowl embers: %d" % placed)
+    return placed
+
+
 def remove_bowl_glows():
     """Delete every MX_FIREGLOW_* disc, and the material that drew it.
 

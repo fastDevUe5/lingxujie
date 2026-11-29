@@ -88,6 +88,12 @@
    "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321.",
    "recorded": "2026-11-29",
    "count": 1
+  },
+  {
+   "pattern": "Detected inconsistencies between reference gathering algorithms",
+   "reason": "Engine note emitted when an asset is deleted while both the legacy and the new reference gathering paths are enabled: the editor switches to the legacy path for the remainder of the session. Deleting an unused material is a legitimate action, so the note is expected, not a defect.",
+   "recorded": "2026-11-29",
+   "count": 1
   }
  ]
 }
