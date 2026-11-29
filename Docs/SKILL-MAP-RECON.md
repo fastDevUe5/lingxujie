@@ -77,7 +77,7 @@ src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-
 exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
 ```
 
-期望最后一行：`RESULT: PASS`（actors 298、桶 96、摆件 121/121、空槽 0、隐藏 0、埋没 0）。
+期望最后一行：`RESULT: PASS`（actors 288、桶 96、摆件 121/121、空槽 0、隐藏 0、埋没 0）。
 它检查的正是这一轮踩过的四类坑：缺/多摆件、WorldGrid 槽、masked 该抠没抠、整棵道具被埋。
 
 改了 `combine_leaf_cards.py` 的输出后，贴图资产靠 mtime 签名自动重导（`Saved/object_import.json`
@@ -206,7 +206,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 ## 6. 交付前自检清单
 
 - [ ] `python Tools/audit_data.py` 四项正常
-- [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（298 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
+- [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）
 - [ ] 视口已还原默认机位

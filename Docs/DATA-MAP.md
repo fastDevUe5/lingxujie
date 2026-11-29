@@ -39,7 +39,7 @@
 | 贴图 | `resources/{dds,tif,tga}` | `Assets/Moxiang/textures/<stem>.png`（build_map_obj）<br>`Saved/converted_textures/<stem>.png`（place_objects） | `/Game/Moxiang/Props/Textures/<stem>` | 被材质引用 | 85 张（18 图集） |
 | 材质 | `.mod` 材质表 / `17_arch.json` 的 texture | — | `/Game/Moxiang/Props/Materials/M_Obj_<stem>` | 槽位引用 | 按贴图一张 |
 | 灯光 | `tables/world_lights.csv` / `GX_LIGHT` | — | — | `MX_LIGHT_0000..0016` | **17** |
-| 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` → `.chr → .mod` 的材质名 | `skull_flame01.tga`（火）、`smoke.tga`（烟） | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、`T_SkullFlame01`、`T_Smoke`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×11、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
+| 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` → `.chr → .mod` 的材质名 | `skull_flame01.tga`（火）、`smoke.tga`（烟） | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、`T_SkullFlame01`、`T_Smoke`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×1、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
 | 角色 | 客户端 4 部件 | 合并 glTF | 角色网格 | `MX_CHARACTER`（占位 Cube） | 1 |
 | 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
 
@@ -119,7 +119,6 @@ resources/{dds,tif,tga}/<stem>.<ext>
 | `M_Obj_<texture>` | 一张贴图一个材质（共用库） |
 | `MX_LIGHT_0000..` | 数据点光（17） |
 | `MX_FLAME_/MX_LAMPFLAME_/MX_SMOKE_/MX_NFIRE_` | 火/灯火/烟（面片 + Niagara） |
-
 ---
 
 ## 6. 「常见问题」查哪里
@@ -148,7 +147,7 @@ python Tools/audit_data.py        # 数据侧：贴图/V 翻转/地面烘焙/白
 # 编辑器内：场景侧
 src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-8").read()
 exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
-# 期望 RESULT: PASS（298 actors / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
+# 期望 RESULT: PASS（288 actors / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
 ```
 
 ---

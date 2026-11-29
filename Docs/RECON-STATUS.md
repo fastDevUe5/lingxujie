@@ -37,8 +37,8 @@ python Tools\audit_data.py
 
 ```python
 # 期望：bad mesh 0, bad slots <= 1（MX_CHARACTER 的占位 Cube）
-actors 298 | LZ 96 | OBJ 121 | LIGHT 17
-FLAME 30 | LAMPFLAME 11 | SMOKE 2
+actors 288 | LZ 96 | OBJ 121 | LIGHT 17
+FLAME 30 | LAMPFLAME 1 | SMOKE 2   # 10 个与火盆重叠的灯笼火卡已删（第 272 节）
 ```
 
 ## 四、已知偏差（有意为之，不是缺陷）

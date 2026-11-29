@@ -43,6 +43,18 @@ def main():
     if len(smoke) != 2:
         failures.append("smoke cards %d != 2" % len(smoke))
 
+    # A lamp flame may exist, but not in the same bowl as a brazier: the two would be one fire drawn
+    # twice. Ten such duplicates were removed (NEXT-SESSION 272); this keeps them from creeping back.
+    for lantern in lanterns:
+        here = lantern.get_actor_location()
+        for card in cards.values():
+            there = card.get_actor_location()
+            flat = ((here.x - there.x) ** 2 + (here.y - there.y) ** 2) ** 0.5
+            if flat <= 100.0 and abs(here.z - there.z) <= 100.0:
+                failures.append("%s overlaps %s" % (lantern.get_actor_label(),
+                                                    card.get_actor_label()))
+                break
+
     for material_name, blend, note in (("M_FireSubUV", "BLEND_ADDITIVE", "emissive"),
                                        ("M_SmokeCard", "BLEND_TRANSLUCENT", "opacity")):
         material = unreal.load_asset("%s/%s" % (FX_DIR, material_name))

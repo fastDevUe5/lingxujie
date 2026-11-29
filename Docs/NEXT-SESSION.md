@@ -945,6 +945,7 @@ SM_FireQuad：60×60 cm（pivot 在底边）
 powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\fx_smoke.py
 # 期望日志：[LingXuJie] FX: M_FireSubUV rebuilt ... emissive x1.60
 #            [LingXuJie] FX: brazier fires: 30 cards on 10 points
+#            [LingXuJie] FX: lantern flames: removed 0 duplicates, kept 1   ← 第一次是 removed 10
 #            [LingXuJie] FX: M_SmokeCard rebuilt ... opacity x6.00
 #            [LingXuJie] FX: smoke: 2 cards / hid 20 Niagara editor icons / level saved
 ```
@@ -962,11 +963,11 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_
 
 ```
 编辑器内 audit_scene.py（以 __main__ 之外的命名 exec，再调 main()）→ RESULT: PASS
-actors 298 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
+actors 288 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
 视口：camera now at 8950, -6200, 3900 yaw 0 pitch -2
 ```
 
-### 两处顺手修掉的老问题
+### 三处顺手修掉的老问题
 
 1. **`delete_all_material_expressions` 不清空**：它把节点标成待删但仍被列出，于是每次重建都在旧图上叠一层
    （`M_FireSubUV` 攒到 38 个表达式）。修法：删完再逐个 `delete_material_expression`，
@@ -974,6 +975,10 @@ actors 298 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
 2. **Niagara 图标盖在火苗上**：`NiagaraActor` 自带 `BillboardComponent("Sprite")` + `ArrowComponent`，
    截图里就是"灰球 + 绿箭头"。它们只是编辑器可视件，火焰来自 `NiagaraComponent`，所以隐藏不影响特效
    （`build_fx.hide_niagara_icons()`，一次 20 个）。
+3. **10 个重复的灯笼火卡已删**（人确认"要"）：`MX_LAMPFLAME_00..07/09/10` 与 10 个火盆重合（10 cm 内），
+   同一个盆里两张火卡。`prune_duplicate_lanterns()` 按"距火盆 <100 cm"删，幂等；
+   保留 `MX_LAMPFLAME_08`（4108,-7655，独立灯焰）。**actor 总数 298 → 288**，
+   `audit_fx.py` 新增一条防回归检查：任何灯笼火卡都不许落在火盆 100 cm 内。
 
 截图：
 
@@ -985,6 +990,8 @@ actors 298 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
 | `fx_skull_close.png` | 换对贴图：橙黄火舌 |
 | `fx_lift0.png` | 火苗从盆口内部升起 |
 | **`fx_noicon.png`** | **最终近景：火盆 + 火苗，无图标** |
+| `fx_after_prune.png` | 删掉 10 张重复灯笼卡后的火盆（亮度无可见变化） |
+| `fx_lamp_08.png` | 保留下来的独立灯焰（4108,-7655 的亭子里） |
 | `fx_final_lantern.png` | 石狮 + 牌坊 + 火盆 |
 | `fx_smoke_op6.png` | 烟：从炉口升起的灰白烟柱 |
 | `fx_wide.png` | 中景 |
@@ -993,14 +1000,12 @@ actors 298 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
 ### 未决 / 下一步
 
 1. **烟还可再调**：现在是"灰白细柱"（opacity 6.0 / emissive 0.50）；要更浓或更淡都改
-   `build_fx.py` 里那两个常数，重跑一次即可，不需要再手改材质。
-2. **11 个灯笼火卡里有 10 个和火盆同点**（LAMPFLAME_00..07/09/10 与 FLAME_00..09 相距 <10 cm），
-   是重复的火源；藏掉这 11 个截图对比几乎无变化，所以**没删**。第 11 个（`MX_LAMPFLAME_08`，
-   4108,-7655）是独立的。要不要清掉这 10 个重复卡需要人定。
+   `build_fx.py` 里那两个常数，重跑一次即可，不需要再手改材质。**需要人给方向**（浓/淡/更黑）。
+2. ~~11 个灯笼火卡里有 10 个和火盆同点~~ → **已删**（见上面第 3 条），保留 1 个。
 3. **10 个 `MX_NFIRE_*`（NS_Fire）**：编辑器视口不渲染（第 243 节结论），PIE 内正常；
    它们的 Sprite 材质就是 `M_FireSubUV`，现在也是橙色火苗。
 4. **回滚保险**：`/Game/Moxiang/FX/M_FireSubUV_bak`、`M_SmokeCard_bak` 是重建前的备份，
-   确认无误后可删。
+   确认无误后可删；旧的 `T_Flame102` / `T_Smoke198` 现在无人引用（可留作对照）。
 5. 火焰颜色 = 数据色（橙黄）。之前 `102_flame` 的绿色是选错素材，不是"数据是绿的"——
    第 262 节 A 类第 1、5 条关于"源贴图本身黄绿、颜色不用对齐"的判断**作废**。
 

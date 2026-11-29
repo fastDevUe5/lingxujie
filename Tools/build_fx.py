@@ -63,6 +63,14 @@ FIRE_CARD_YAW_STEP = 60.0
 # visible gap between the bowl and the flame, 0 cm sits it in the bowl (NEXT-SESSION 272).
 FIRE_CARD_LIFT_CM = 0.0
 
+# --- lanterns ----------------------------------------------------------------------------------
+# Eleven `MX_LAMPFLAME_*` cards sit on the architecture pieces that use the `fire_lamp_01`
+# texture. Ten of them are within 10 cm of a brazier - the same pot that already carries the
+# `fire.chr` cluster - so they are a second flame in the same place. Hiding all eleven changed the
+# brazier by nothing measurable, which is how the duplication was confirmed; the owner asked for
+# them to go. The one card that is not near any brazier is a lamp of its own and stays.
+LANTERN_DUPLICATE_RADIUS_CM = 100.0
+
 # --- smoke -------------------------------------------------------------------------------------
 # `titan_smoke.mod` names `smoke.tga`; the sheet is 512x512, 8 columns x 4 rows of wispy grey puffs
 # on black. 198_smoke.dds (the draft's choice) is a different, darker puff sheet.
@@ -420,6 +428,34 @@ def hide_niagara_icons():
     return hidden
 
 
+def prune_duplicate_lanterns(radius=LANTERN_DUPLICATE_RADIUS_CM):
+    """Remove the lamp-flame cards that share a point with a brazier.
+
+    Both are flames burning in the same bowl, so the second card only adds brightness. Measured
+    before removing: every one of the ten is within 10 cm of a `fire.chr` row, while the eleventh
+    (4108, -7655) is hundreds of metres from any of them.
+    """
+    fire_rows, _ = table_rows()
+    points = [to_ue(row) for row in fire_rows]
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    removed = []
+    for actor in list(sub.get_all_level_actors()):
+        label = actor.get_actor_label()
+        if not label.startswith("MX_LAMPFLAME"):
+            continue
+        location = actor.get_actor_location()
+        for point in points:
+            flat = ((location.x - point.x) ** 2 + (location.y - point.y) ** 2) ** 0.5
+            if flat <= radius and abs(location.z - point.z) <= radius:
+                removed.append(label)
+                sub.destroy_actor(actor)
+                break
+    log("lantern flames: removed %d duplicates, kept %d"
+        % (len(removed), len([a for a in sub.get_all_level_actors()
+                              if a.get_actor_label().startswith("MX_LAMPFLAME")])))
+    return removed
+
+
 def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     mesh = ensure_quad()
     if mesh is None:
@@ -428,6 +464,7 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     if fire_material is None:
         return 0
     cards = place_fire(mesh, fire_material, fire_lift)
+    prune_duplicate_lanterns()
     if smoke:
         smoke_material = build_smoke_material()
         if smoke_material is not None:
