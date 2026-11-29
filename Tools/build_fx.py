@@ -101,10 +101,21 @@ SMOKE_CARD_CM = (210.0 * SMOKE_CARD_SCALE, 593.0 * SMOKE_CARD_SCALE)
 SMOKE_SOURCE_CM = 100.0
 SMOKE_SHEET_EMPTY_BOTTOM = 0.26
 SMOKE_LIFT_CM = 0.0
+# Explicit overrides, keyed by the row's position in the smoke list. The owner's rule
+# (2026-11-29): the smoke stays at the point the data gives it. It may be lifted or lowered so it
+# sits on the fire vessel that is actually there, but it must NOT be moved onto some other object
+# in the city - a pagoda spire and a brazier elsewhere were both tried and both rejected. A moved
+# point therefore needs a written entry here, and there is none.
+SMOKE_OVERRIDES = {}
 # Opacity is the puff's own brightness (a grey puff on black), scaled so the card reads as smoke.
 # The sheet's brightest pixel is 133/255, so the mask alone never reaches full opacity.
 SMOKE_OPACITY = 6.0
 SMOKE_EMISSIVE = 0.50
+# A beacon on the wall has to read from across the city against a bright sky, so it uses a second
+# material built from the same sheet with more density and a darker grey.
+BEACON_MATERIAL = "M_SmokeBeacon"
+BEACON_OPACITY = 18.0
+BEACON_EMISSIVE = 0.30
 
 TEXTURE_SOURCES = {
     FIRE_TEXTURE: os.path.join(PROJECT, FIRE_TEXTURE_PNG),
@@ -307,18 +318,28 @@ def build_fire_material(emissive=FIRE_EMISSIVE):
     return material
 
 
-def build_smoke_material():
-    """Translucent grey smoke playing the 8x3 sheet; opacity is the puff's own brightness.
+def build_smoke_material(name="M_SmokeCard", opacity=None, emissive=None):
+    """Translucent grey smoke playing the 8x4 sheet; opacity is the puff's own brightness.
 
     The sheet has no alpha - a grey puff on black - so a weighted dot product of the RGB doubles
     as the density mask. A plain luminance would do as well; the weights keep the slightly warm
     grey from clipping.
+
+    The same sheet is used twice: a censer in a courtyard wants it thin, a beacon on the wall wants
+    it to read from across the city, so this builder is called twice with different gains rather
+    than adding a second sprite sheet.
     """
-    path = "%s/M_SmokeCard" % FX_DIR
+    path = "%s/%s" % (FX_DIR, name)
+    opacity = SMOKE_OPACITY if opacity is None else opacity
+    emissive = SMOKE_EMISSIVE if emissive is None else emissive
     material = unreal.load_asset(path)
     if material is None:
-        log("M_SmokeCard is missing")
-        return None
+        material = asset_tools().create_asset(name, FX_DIR, unreal.Material,
+                                              unreal.MaterialFactoryNew())
+        if material is None:
+            log("could not create %s" % name)
+            return None
+        log("created %s" % name)
     mel = prepare(material, unreal.BlendMode.BLEND_TRANSLUCENT)
     sample = sheet_uv(mel, material, SMOKE_SHEET_COLS, SMOKE_SHEET_ROWS, SMOKE_FPS, 0)
     texture = ensure_texture(SMOKE_TEXTURE, TEXTURE_SOURCES[SMOKE_TEXTURE])
@@ -329,22 +350,24 @@ def build_smoke_material():
                                              0, 200)
     weights.set_editor_property("constant", unreal.LinearColor(0.30, 0.60, 0.10, 1.0))
     density = mel.create_material_expression(material, unreal.MaterialExpressionDotProduct, 200, 200)
-    opacity = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 400, 200)
+    opacity_node = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                                 400, 200)
     strength = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 200, 340)
-    strength.set_editor_property("r", float(SMOKE_OPACITY))
-    emissive = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 200, 520)
-    emissive.set_editor_property("r", float(SMOKE_EMISSIVE))
+    strength.set_editor_property("r", float(opacity))
+    emissive_node = mel.create_material_expression(material, unreal.MaterialExpressionConstant,
+                                                  200, 520)
+    emissive_node.set_editor_property("r", float(emissive))
     connect(mel, sample, "RGB", density, "A")
     connect(mel, weights, "", density, "B")
-    connect(mel, density, "", opacity, "A")
-    connect(mel, strength, "", opacity, "B")
-    connect_property(mel, opacity, "", "MP_OPACITY")
-    connect_property(mel, emissive, "", "MP_EMISSIVE_COLOR")
+    connect(mel, density, "", opacity_node, "A")
+    connect(mel, strength, "", opacity_node, "B")
+    connect_property(mel, opacity_node, "", "MP_OPACITY")
+    connect_property(mel, emissive_node, "", "MP_EMISSIVE_COLOR")
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("M_SmokeCard rebuilt: translucent, %dx%d sheet at %.0f fps, opacity x%.2f"
-        % (SMOKE_SHEET_COLS, SMOKE_SHEET_ROWS, SMOKE_FPS, SMOKE_OPACITY))
+    log("%s rebuilt: translucent, %dx%d sheet at %.0f fps, opacity x%.2f, emissive %.2f"
+        % (name, SMOKE_SHEET_COLS, SMOKE_SHEET_ROWS, SMOKE_FPS, opacity, emissive))
     return material
 
 
@@ -420,27 +443,41 @@ def ground_height(x, depth):
     return place_objects.surface_height(x, depth)
 
 
-def place_smoke(mesh, material, source_cm=None):
+def place_smoke(mesh, material, source_cm=None, beacon_material=None):
     _, smoke_rows = table_rows()
     sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     placed = 0
     source = SMOKE_SOURCE_CM if source_cm is None else source_cm
     for index, row in enumerate(smoke_rows):
         point = to_ue(row)
-        ground = ground_height(float(row["x"]), float(row["z"]))
-        if ground is None:
-            log("smoke %d: no height-field sample, keeping the table height" % index)
-            ground = point.z
         width, height = SMOKE_CARD_CM
-        # Stand the sprite's first visible smoke on top of the vessel, not the card's empty bottom.
-        base = ground + source + SMOKE_LIFT_CM - height * SMOKE_SHEET_EMPTY_BOTTOM
+        override = SMOKE_OVERRIDES.get(index)
+        use = material
+        if override:
+            point = unreal.Vector(override["x"], override["y"], override["anchor_z"])
+            scale_up = float(override.get("scale", 1.0))
+            width, height = width * scale_up, height * scale_up
+            if override.get("material") == "beacon" and beacon_material is not None:
+                use = beacon_material
+            # anchor_z is where the smoke should first be seen, so only the empty band is removed.
+            base = point.z - height * SMOKE_SHEET_EMPTY_BOTTOM
+            ground = point.z
+        else:
+            ground = ground_height(float(row["x"]), float(row["z"]))
+            if ground is None:
+                log("smoke %d: no height-field sample, keeping the table height" % index)
+                ground = point.z
+            # Stand the sprite's first visible smoke on top of the vessel, not the card's empty
+            # bottom.
+            base = ground + source + SMOKE_LIFT_CM - height * SMOKE_SHEET_EMPTY_BOTTOM
         location = unreal.Vector(point.x, point.y, base)
         scale = unreal.Vector(width / 60.0, 1.0, height / 60.0)
         if spawn_or_fit(sub, "MX_SMOKE_%02d" % index, location,
-                        unreal.Rotator(0.0, 0.0, 0.0), scale, mesh, material):
+                        unreal.Rotator(0.0, 0.0, 0.0), scale, mesh, use):
             placed += 1
-        print("smoke %d: ground %.0f -> card base %.0f (top %.0f), table y was %.0f"
-              % (index, ground, base, base + height, point.z))
+        print("smoke %d: %s -> card base %.0f (top %.0f)%s"
+              % (index, "override" if override else "ground %.0f" % ground,
+                 base, base + height, (" [" + override["note"] + "]") if override else ""))
     log("smoke: %d cards" % placed)
     return placed
 
@@ -501,8 +538,11 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     prune_duplicate_lanterns()
     if smoke:
         smoke_material = build_smoke_material()
+        beacon_material = None
+        if any(o.get("material") == "beacon" for o in SMOKE_OVERRIDES.values()):
+            beacon_material = build_smoke_material(BEACON_MATERIAL, BEACON_OPACITY, BEACON_EMISSIVE)
         if smoke_material is not None:
-            place_smoke(mesh, smoke_material)
+            place_smoke(mesh, smoke_material, beacon_material=beacon_material)
     hide_niagara_icons()
     if save:
         unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
@@ -512,3 +552,4 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
 
 if __name__ == "__main__":
     run()
+

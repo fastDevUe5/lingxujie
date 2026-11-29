@@ -43,6 +43,26 @@ def main():
     if len(smoke) != 2:
         failures.append("smoke cards %d != 2" % len(smoke))
 
+    # Smoke stays where the data puts it (owner rule, NEXT-SESSION 275): only the height may be
+    # adjusted, so it sits on the vessel that is there. Moving one onto another object is a mistake.
+    try:
+        import build_fx
+        _, smoke_rows = build_fx.table_rows()
+        for index, row in enumerate(smoke_rows):
+            actor = next((a for a in smoke
+                          if a.get_actor_label() == "MX_SMOKE_%02d" % index), None)
+            if actor is None:
+                continue
+            here = actor.get_actor_location()
+            want_x, want_y = float(row["x"]), -float(row["z"])
+            drift = ((here.x - want_x) ** 2 + (here.y - want_y) ** 2) ** 0.5
+            print("smoke %d at (%.0f, %.0f) vs table (%.0f, %.0f), drift %.1f cm"
+                  % (index, here.x, here.y, want_x, want_y, drift))
+            if drift > 1.0:
+                failures.append("smoke %d drifts %.0f cm off its table point" % (index, drift))
+    except Exception as exc:  # noqa: BLE001 - the audit must still report the rest
+        print("smoke position check skipped: %r" % exc)
+
     # A lamp flame may exist, but not in the same bowl as a brazier: the two would be one fire drawn
     # twice. Ten such duplicates were removed (NEXT-SESSION 272); this keeps them from creeping back.
     for lantern in lanterns:
