@@ -5466,6 +5466,40 @@ instanced 子对象已用 `unreal.new_object(..., context)` 正确 outer，`Null
 
 P3：面板（UMG world widget）的尺寸/位置，让角色与面板同时出现在 `CaptureViewport` 里。
 
+## 342. P3 取景调研：面板能渲染，角色 rig 仍是硬阻塞（2026-11-30 03:35）
+
+### 做了什么（实验代码已回滚，没提交）
+
+- 相机改为取 **mesh bounds**（`ASkeletalMeshActor` / `ACharacter` 都取 `Bounds.Origin`），并在 Tick 里刷新。
+- 面板：spawn 后 0.2 s 用角色 mesh bounds 摆到右侧；`Scale 0.34`（520×560 → 177×190 cm）；
+  `SetTwoSided(true)` + `SetBlendMode(Transparent)`。
+- 预览身体依次试了 `SK_CreationBase`、`SK_Man`（`ASkeletalMeshActor`）、`ACharacter`、`ALXJCharacter`。
+
+### 证据与结论
+
+1. **面板确实在渲染**：只显示成视口最左边的一条竖条（`Saved/Screenshots/p3_panel_only.png`），
+   说明方向/位置还不对，但不是“没渲染”。组件 `desired size 520×340`、`draw 520×560`、`scale 0.34`。
+2. **角色 rig 是硬阻塞**：
+   - `SK_CreationBase` 的 bounds extent 是 `(157,143,191)`（382 cm），但画面里是炸开的三角面；
+     播 `SK_CreationBase_Anim` 也一样。
+   - 发型/脸各自带自己的 skeleton：`SK_CreationMHair01_Skeleton` / `SK_CreationMFace01_Skeleton`，
+     与 `SK_Man_Skeleton` / `SK_CreationBase_Skeleton` 不同。`SetLeaderPoseComponent` 要求**同一 skeleton**，
+     否则 follower 按 leader 的 bone index 摆 → 巨大碎片（日志里已加 Warning 并 skip）。
+   - 用 `ALXJCharacter` 当预览时 actor bounds extent = **1010,1010,1010（20.2 m）**，
+     与第 337 节的 2020 cm 是同一个问题（角色 scale = `CharacterHeightCm/BindHeight`）。
+3. 所以 P3 的“角色 + 面板同框”不能只调相机/面板，**必须先修角色**。
+
+### 下一步（先选一条，再继续 P3）
+
+- **A（官方，P4 本来就要做）**：把 base/hair/face 的 mesh **retarget / reimport 到同一个 skeleton**
+  （Skeleton Merge 或导入时指定 target skeleton），再 leader pose。
+- **B（最快，先做 P3）**：只用已验证的 `SK_Man` 身体（不带发型/脸）把面板取景做完，P4 再处理分部件。
+- **C**：先查 `ALXJCharacter` 的 20 m scale（`BindHeight` 计算），把玩家角色缩回 ~170 cm 再复用。
+
+建议 **B 先做 P3**，A 留给 P4（换装本来就要同骨架）。本节实验代码已 `git checkout` 回 P2 状态，
+当前 `log_scan RESULT: 0`。
+
+
 
 
 
