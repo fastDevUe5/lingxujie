@@ -7918,3 +7918,40 @@ n_grass_002.tif              RGBA  alpha 有效（草能正常镂空）
 这是素材事实，不是流程缺陷。
 
 **当前场景**：建筑/摆件/地面全部由管线生成，材质槽一致（544 个），视口在默认机位。
+
+## 251. 摆件"每个 primitive 用各自贴图"的正确路径（2026-11-29 00:10）
+
+### 关键发现
+
+`place_objects.py` 里 Interchange 管线显式设置了
+`material_pipeline.import_materials = False` —— **不导入 glTF 材质**，
+之后统一给整个模型一个 `M_Obj_<stem>` 材质。
+
+实测把 `import_materials` 打开后导入 `baboo_01`，网格拿到 **6 个正确分槽**：
+
+```
+slot 0 Bamboo_Branch_03_tif   slot 1 Bamboo_Branch_01_tif   slot 2 Bamboo_Branch_02_tif
+slot 3 bamboo_bark_02_tga     slot 4 bamboo_bark_03_tga     slot 5 bamboo_bark_01_tga
+```
+
+⇒ 这才是"叶子用叶贴图、枝干用树皮贴图"的正确复刻方式，也是之前竹子看起来不对的根因。
+
+### 我这轮的失误
+
+打开开关后，我用**材质名去掉后缀**去匹配 `M_Obj_<stem>`，结果 542 个槽位变成白色
+（名字 `Bamboo_Branch_03` 与我们的贴图 stem 大小写/命名不完全一致）。
+已回滚：开关恢复 False，`place_all()` 重放，544 槽位回到管线材质（截图 `rolled_back.png`）。
+
+### 下一步（正确做法，别再靠名字猜）
+
+```
+1. import_materials = True 导入
+2. 对每个导入的 material interface，**读它内部的 TextureSample 贴图资产**
+   （而不是靠名字），拿到贴图名 → 用 _ensure_texture_material(贴图) 生成对应材质 → 赋给该槽
+3. 这样叶/干各自贴图，且不会出现白色
+```
+
+**回滚命令**（若再出问题）：
+```
+place_objects.py 里 import_materials 改回 False → place_all()
+```
