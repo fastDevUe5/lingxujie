@@ -4,6 +4,24 @@
 
 ## ⛔ 最高优先级硬规则（2026-11-26 定，违反过多次，不再容忍）
 
+**0. 【2026-12-01 人新增，最高优先】实现任何功能一律用 UE5 官方推荐做法。**
+研究区、旧文档、别人的示例**只提供参照（数值/素材/行为）**，**不能作为实现方式的依据**。
+开工前先回答三个问题并写进块记录：
+1. 官方为这件事提供的机制是什么？（**引擎源码 → 官方文档 → 实测**，顺序见硬约束 0）
+2. 它官方叫什么（类/函数/资产类型）？给出源码位置（文件:行）；
+3. 我们现在的做法与它差在哪？**按官方的改，不按"能跑就行"的改。**
+
+**已知必须按官方的几处（本工程现状 → 官方做法）：**
+
+| 领域 | 现在 | 官方做法 | 源码位置 |
+| --- | --- | --- | --- |
+| 界面 | `AHUD` + Canvas 手绘（`ALXJHUD`/`ALXJCharMakeHUD`） | **UMG**（`UUserWidget`）；要在场景里可见就用 `UWidgetComponent` | `UMG/Public/UserWidget.h`；`UMG/Public/Components/WidgetComponent.h:338/:344` |
+| 输入 | `APlayerController::IsInputKeyDown` 逐帧轮询 | **Enhanced Input**（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent`） | `EnhancedInput/Public/EnhancedInputComponent.h`；`InputAction.h`；`InputMappingContext.h` |
+| 数据表 | 脚本生成 C++ 数组头（`LXJCreationData.h`/`LXJCharMakeOptionsData.h`） | **`UDataTable` + `FTableRowBase`**，或 `UPrimaryDataAsset` | `Engine/Classes/Engine/DataTable.h` |
+| 分部件（发型/脸/武器） | 手工 attach 骨头（已改为 leader pose） | **`SetLeaderPoseComponent`**（5.1 前叫 MasterPose） | `Engine/Classes/Components/SkinnedMeshComponent.h:1884` |
+| 场景/流程 | 一图一 GameMode + `UGameInstanceSubsystem`（已符合） | 保留 | `WorldSettings.h:634`、`GameInstance.h:440` |
+| 角色预览 | 独立关卡 + 相机（符合）／需要嵌界面时 | `SceneCaptureComponent2D` → RenderTarget | `Engine/Classes/Components/SceneCaptureComponent2D.h:80/:288` |
+
 **做地图/关卡相关的活，先读 [Docs/MAP-RECONSTRUCTION-SOP.md](Docs/MAP-RECONSTRUCTION-SOP.md)。**
 
 **逆向/格式/素材的问题，去研究区查，不要在工程里重新分析：**
