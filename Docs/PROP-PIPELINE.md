@@ -67,6 +67,9 @@ UE location = (x, -z, y)               # 单位 cm；模型原点 = 表格坐标
 UE rotation = 四元数 (rot_x, rot_y, rot_z, rot_w) 经基变换：客户端 X右/Y上/Z前 → UE (x,-z,y)，即绕 X +90°
 UE scale    = (scale_x, scale_y, scale_z)
 ```
+**z 不是直接用表格 y**：`place_all()` 用 `_snap_to_terrain()` 射线打到看得见的地形网格，
+再减 `CONTACT_OFFSET_CM`。原因：地形网格只有 4080 三角（11 m 一格），斜坡上和 513×513 高度场差 30–90 cm（NEXT-SESSION 263）。
+起点必须抬到 `max(表格 y, 高度场)` 之上，否则射线会从地形背面穿出、报出低几米的假地面。
 **已核实**：17 号图 121 个已放置物件，actor 原点与表格坐标差值 **0.00 cm**（第 259 节）。
 客户端依据：`GXObject::Render` 把 `m_v3Pos` 直接写进世界矩阵平移（`GXObject.cpp:795`），
 且表格 y 是地表高度（`APPLY_HFIELD`），只有"原点是底部"才成立 —— 所以不做几何中心补偿。

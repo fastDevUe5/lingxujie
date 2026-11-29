@@ -751,6 +751,38 @@ def _snap_footprint(x, y, z, half_x, half_z):
     return (min(heights), max(heights) - min(heights))
 
 
+def _snap_to_terrain(x, y, z):
+    """Height of the ground mesh the player sees, at the prop's own X/Y.
+
+    The level's terrain mesh is a 4080-triangle approximation of the 513x513 height field, so the
+    field sample can sit 30-90 cm above or below the visible surface on slopes - that is exactly
+    the "floating grass" the owner reported. Trace a short window around the field value instead:
+    starting just above it and stopping just below reaches the ground without catching a roof.
+    Props are ignored so a neighbouring bush cannot answer; buckets/rocks are kept, so a prop that
+    stands on stone still lands on the stone.
+    """
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    ignores = [a for a in subsystem.get_all_level_actors()
+               if a.get_actor_label().startswith("MX_OBJ_")]
+    # Start above both the table height and the field sample. A trace that starts inside the
+    # terrain exits through its underside and reports a ledge metres below the real surface -
+    # that is how one bamboo was placed 5.8 m under a cliff.
+    field = surface_height(x, z)
+    base = max(y, field) if field is not None else y
+    # Near window first: it cannot reach a roof above an outdoor prop. The wide window is the
+    # fallback for cliff edges, where the mesh can sit metres above the field value.
+    for top, bottom in ((150.0, 350.0), (700.0, 1500.0)):
+        start = unreal.Vector(x, -z, base + top)
+        end = unreal.Vector(x, -z, base - bottom)
+        hit = unreal.SystemLibrary.line_trace_single(
+            world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
+            unreal.DrawDebugTrace.NONE, True)
+        if hit is not None and hit.to_tuple()[0]:
+            return float(hit.to_tuple()[4].z)
+    return None
+
+
 def _snap_to_ground(x, y, z):
     """Official ground snap: trace down onto the terrain and use the hit point.
 
@@ -937,12 +969,14 @@ def place_all():
             # and the chunks carry their own offsets. The old "geometry centre on the table" rule
             # shifted every prop by its model centre - 2.8 m for baboo_04, and the mirrored local
             # X made the shift double for a 180-degree yaw. See NEXT-SESSION 258/259.
-            # Ground contact: sit on the sampled surface, minus the model's trunk offset.
-            # Verified in Docs/NEXT-SESSION.md sections 195-196.
-            ground = surface_height(location.x, float(row["z"]))
+            # Ground contact: sit on the ground mesh the player sees, minus the model's trunk
+            # offset. The height-field sample alone left grass floating up to 90 cm on slopes
+            # because the terrain mesh is coarser than the field (see _snap_to_terrain).
+            ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
             if ground is None:
-                snapped = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
-                ground = snapped
+                ground = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
+            if ground is None:
+                ground = surface_height(location.x, float(row["z"]))
             if ground is not None:
                 location.z = ground - CONTACT_OFFSET_CM.get(stem, 0.0)
             sink = 0.0
