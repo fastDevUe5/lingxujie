@@ -7797,3 +7797,20 @@ MX_OBJ_basic_tree_04_077/089 第 5 槽为 NULL → 赋 M_Obj_basic_tree_bark_01
 **经验（重要）**：每次重建桶/摆件后，必须跑一遍
 `for 所有 actor: 检查 material 是否 None/WorldGridMaterial`
 ——这是"看起来灰/蓝/棋盘"的唯一可靠判据。
+
+### 247.7 场景完整性自检通过（2026-11-29 22:00）
+
+自检脚本（编辑器内）：统计 actor 数、重名、缺网格、缺材质、默认材质、各类 actor 数量。
+
+```
+actor 总数 298 | 重名 0
+缺网格组件 0
+NULL 材质槽 5 → 已全部补成 M_Obj_basic_tree_bark_01（basic_tree_01/04 的树皮槽）→ 现在 0
+默认材质槽 1 → MX_CHARACTER 的占位 Cube（有意为之）
+MX_LZ_ 96 / MX_OBJ_ 121 / MX_LIGHT_ 17 / MX_FLAME_ 30 / MX_LAMPFLAME_ 11
+```
+
+`Tools/audit_data.py` 全绿：贴图分类 85 张、豁免 2 张保留数据 V、地面烘焙齐全、技能文档一致。
+
+**判据沉淀**：以后任何重建结束，跑同一条自检：
+`缺网格 == 0 且 NULL 槽 == 0 且 默认材质槽 <= 1（占位 Cube）`
