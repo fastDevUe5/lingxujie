@@ -1,4 +1,4 @@
-﻿"""Call a UE MCP tool over the streamable HTTP endpoint, with the JSON built by json, not by string.
+"""Call a UE MCP tool over the streamable HTTP endpoint, with the JSON built by json, not by string.
 
 The PowerShell version of this client concatenated JSON by hand and cut base64 images out of the raw
 response text, which is why a quote or a newline in an argument could break it silently. This keeps
@@ -18,6 +18,7 @@ import argparse
 import base64
 import json
 import os
+import sys
 import urllib.error
 import urllib.request
 
@@ -126,16 +127,36 @@ def find_image(node):
 
 
 def main(argv=None):
+    # The console on this machine is not always UTF-8 (a GBK console turned a result containing a
+    # BOM character into UnicodeEncodeError and swallowed the real error). Force UTF-8 with
+    # replacement so printing a result can never fail the call.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
     parser = argparse.ArgumentParser(description="Call a UE MCP tool.")
     parser.add_argument("--toolset", default="")
     parser.add_argument("--tool", default="")
     parser.add_argument("--top", default="")
     parser.add_argument("--args-file", default="")
     parser.add_argument("--out-file", default="")
+    # Wrap a Python file as {"code": "<file text>"} for the run_python tool. Doing this here means
+    # the code reaches JSON through json.dumps: no shell escaping, no quote games (Tools/uepy.sh).
+    parser.add_argument("--code-file", default="")
     arguments = parser.parse_args(argv)
 
     call_args = {}
-    if arguments.args_file and os.path.exists(arguments.args_file):
+    if arguments.code_file:
+        path = arguments.code_file
+        if not os.path.isabs(path):
+            path = os.path.join(ROOT, path)
+        # utf-8-sig: files written by PowerShell (Set-Content -Encoding UTF8) carry a BOM, and a BOM
+        # at the top of `exec` code is a SyntaxError, not a whitespace character.
+        with open(path, encoding="utf-8-sig") as handle:
+            call_args = {"code": handle.read()}
+    elif arguments.args_file and os.path.exists(arguments.args_file):
         raw = open(arguments.args_file, encoding="utf-8-sig").read().strip()
         if raw:
             try:

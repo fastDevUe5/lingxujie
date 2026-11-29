@@ -2423,3 +2423,36 @@ py Tools/audit_data.py     # Tools/bin/py，永远解析到 LXJ_PY（引擎 3.11
 - **禁止在脚本里裸写 `python` / `python3`**，`Tools/audit_tooling.sh` 会在命令位置检测并报 PROBLEM；
 - **禁止从 PowerShell 双引号里内联 `python -c "..."`**（`$` 会被 PowerShell 先展开，2026-11-29 两次写坏文件）；
   要写代码就写成文件再 `py 文件.py`。
+
+## 154. PowerShell 写的 `.py` 带 BOM，`exec` 会当语法错；GBK 控制台还会把结果打印崩
+
+**两个连在一起的坑**（2026-11-29 实测）：
+
+**1. BOM 让编辑器里的 `exec` 直接语法错**
+
+```powershell
+Set-Content -Path Saved\scratch\probe.py -Value $code -Encoding UTF8   # 写出来是 EF BB BF 开头
+```
+
+把这种文件的内容经 MCP 送进编辑器 `run_python`，会在**第一行**炸：
+`SyntaxError: '(' was never closed` / `invalid non-printable character U+FEFF` —— 因为 BOM 在字符串
+开头不是空白，是字符。
+
+**修法**：读代码文件时用 `open(path, encoding="utf-8-sig")`（`utf-8-sig` 会丢掉 BOM）。
+`Tools/mcp.py --code-file` 与 `Tools/uepy.sh` 都这么做。
+
+**2. 控制台编码不是 UTF-8 时，`print` 结果会抛异常**
+
+`UnicodeEncodeError: 'gbk' codec can't encode character '\ufeff'` —— 这个异常把**真正的错误信息吞掉了**，
+看起来像工具坏了。
+
+**修法**：脚本启动时
+
+```python
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+```
+
+**规矩**：
+- 跨 PowerShell → Git Bash → Python 三个世界传文本，**编码要显式声明**（读用 `utf-8-sig`，输出用 UTF-8）；
+- **代码不要当字符串传**，写文件再传路径（见 gotcha #152 的"三层壳"教训）。

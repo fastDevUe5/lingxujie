@@ -279,6 +279,9 @@
    | 逻辑 / JSON / HTTP / 审计 | **Python**（引擎自带 3.11，`Tools/env.sh` 导出 `LXJ_PY`） | `mcp.py`、`level_manifest.py`、`audit_*.py` |
    | Win32 窗口 / COM | PowerShell（**唯一允许写 `.ps1` 逻辑的场合**） | `EditorGuard`、`SetupLayout`、`CloseEditor`、`Status` |
 
+   - **在编辑器里跑 Python 一律用 `Tools/uepy.sh 文件.py`**（一条命令送进 `run_python`，代码不经 shell 字符串）；
+     **禁止把代码当字符串传**（`--code` / `python -c` / heredoc 全部不要），
+     今天因此写坏文件三次。临时脚本放 `Saved/scratch/`，跑完就丢。
    - **Python 一律用 `py`**（`Tools/bin/py`，`env.sh` 已把它加进 PATH）：永远解析到引擎自带的 3.11，
      并把 `/c/...` 自动转成 Windows 路径。**禁止裸写 `python`/`python3`**：机器上有三只，PATH 那只是 Store 占位符（gotcha #153）。
    - **每个 `.sh` 第一件事 `source Tools/env.sh`**（PATH、`MSYS_NO_PATHCONV=1`、`LXJ_PY`、`log/die/need`）；
@@ -377,7 +380,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**153 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**154 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、

@@ -2505,3 +2505,58 @@ from /c      : 3.11.8                            ← 换目录也可用
 
 **规矩（写进 AGENTS 硬约束 4）**：Python 一律 `py`；禁止裸 `python`；禁止在 PowerShell 双引号里
 内联 `-c`（今天因此写坏过两次文件）。
+
+## 293. 编辑器内 Python 压成一条 `.sh`：`Tools/uepy.sh`（2026-11-29 18:35）
+
+**人问**："py 不好用、效率低又容易出错，能不能转成 .sh？"
+
+**先纠正范围**（数据说话）：
+
+```
+Tools/*.py 共 463 个，其中 149 个直接 import unreal
+```
+
+那些 `import unreal` 的脚本调的是**编辑器进程内**的 Python API，bash 根本没有这个接口——
+它们转不成 `.sh`。而 `py` 这个包装器**本身就是 bash 脚本**，它只是 `exec` 引擎自带的解释器。
+所以"把 Python 转成 sh"只能做一件事：**把调用它的那一层压薄**。
+
+### 一、真正难用的是那串多步操作，已压成一条命令
+
+以前跑一段编辑器内 Python 要三步：
+写文件 → `run_python.ps1`（拼 JSON）→ 再去 MCP 日志里翻结果。
+
+现在：
+
+```bash
+bash Tools/uepy.sh Tools/audit_fx.py
+bash Tools/uepy.sh Saved/scratch/probe.py --out Saved/probe.txt
+```
+
+- 代码**从不经过 shell 字符串**：`mcp.py --code-file` 用 `json.dumps` 把文件包成 `{"code": ...}`，
+  引号、反斜杠、换行都不会出事；
+- **故意没有 `--code`**：今天三次写坏文件（BuildAll.ps1、AGENTS.md 两次）都是"把代码当字符串传"。
+  代码要写进文件（临时脚本放 `Saved/scratch/`），然后传文件。
+
+### 二、验证（实测）
+
+```
+bash Tools/uepy.sh Saved/scratch/count_after.py   → counts + total 279 + light values，exit 0
+bash Tools/uepy.sh Tools/audit_fx.py              → RESULT: PASS，exit 0
+bash Tools/uepy.sh ... --out Saved/scratch/uepy_out.txt → wrote 216 chars
+bash Tools/uepy.sh                                → 打印用法，exit 2
+```
+
+### 三、这轮顺带修掉两个真 bug
+
+| 现象 | 原因 | 修法 |
+| --- | --- | --- |
+| `SyntaxError: '(' was never closed` / 奇怪的解析错 | PowerShell 的 `Set-Content -Encoding UTF8` 写的脚本**带 BOM**，BOM 出现在 `exec` 的代码开头就是语法错 | `--code-file` 用 `encoding="utf-8-sig"` 读（丢掉 BOM） |
+| `UnicodeEncodeError: 'gbk' codec ...`，真错误被吞掉 | 控制台不是 UTF-8 时 `print` 结果会崩 | `mcp.py` 启动时把 stdout/stderr 重设为 UTF-8 + `errors="replace"` |
+| 另有一个自伤：`NameError: name 'sys' is not defined` | 我加了 `sys.stdout` 却忘了 `import sys` | 补上 import |
+
+### 四、"效率低"的真实来源（记下来，别再犯）
+
+1. **把代码当字符串传**——三次写坏文件，全是这个；现在规则化：代码进文件；
+2. **JSON 手拼**——旧 `run_python.ps1` 用 `ConvertTo-Json` 还算安全，但任何手工拼 JSON 都会在
+   引号/换行上翻车；现在统一由 `json.dumps` 生成；
+3. **多一层壳就多一处坑**——所以 `uepy.sh` → `mcp.py` → MCP，只保留两层，且每层职责单一。
