@@ -4405,3 +4405,57 @@ MOTION_NUM     = 466      ← 每个部件各声明 466 支动作，名字 m001.
 - `Tools/import_character_gltf.py` 里的旧"改名到标准路径"逻辑已不适用（导入器会生成未绑定骨架的
   `<mesh>_Anim`，且 `AnimSequence.skeleton` 只读）；现在的正确入口是
   `Saved/scratch/import_sk_man.py`，**下一步应把它提升为 `Tools/import_character.py` 并删掉旧脚本**。
+
+## 324. 官方迭代姿势：Live Coding 而不是重启（实测 6–10 秒、PID 不变）（2026-11-29 21:15）
+
+人的批评：**"编辑器经常反复重启，应该是用法没用对"**。成立。这一轮我为了每次 C++ 改动都
+`taskkill → UBT → 重启 → SetupLayout`，代价是：世界状态、相机、PIE、进行中的资产操作全丢，
+而且重启后还要重新加载、重新摆布局。**引擎本来就有官方答案：Live Coding。**
+
+### 一、官方路径与实测
+
+| 项 | 值 |
+| --- | --- |
+| 触发 | 编辑器内 **Ctrl+Alt+F11**（状态栏 Live Coding 按钮同效），已封装为 `Tools/live_compile.ps1` |
+| 耗时 | 第 1 次 **6.1 s**（13:14:42 → 13:14:48），第 2 次 **9.1 s** |
+| 编辑器 | **PID 不变**（19112 → 19112），世界/相机/PIE 全保留 |
+| 日志 | `LogLiveCoding: Display: Live coding succeeded` |
+| 补丁是否真的生效 | PIE 里读到改动后的日志 `CLIPS(live): …`，随后还原字符串再编译一次也成功 |
+
+**关键测量结论：Live Coding 不重写 DLL**（`module: 21:13:01 → 21:13:01` 没变），
+所以**不能用 DLL 时间戳判断它是否生效**；判据是日志的 `Live coding succeeded` +
+功能行为（例如 PIE 里那行日志）。
+
+### 二、什么时候**才**需要关编辑器
+
+| 情况 | 处理 |
+| --- | --- |
+| 改函数体 / 常量 / 日志文本 | **Live Coding**（`Tools/live_compile.ps1`） |
+| 新增/删除 **UPROPERTY / UFUNCTION / UCLASS 成员**（类布局变化） | Live Coding 会报"需要重启"→ 关编辑器走 UBT：`bash Tools/build_all.sh --skip-level` |
+| Live Coding 返回 `failed` 且原因不是代码错误 | 同上，走 UBT |
+| 打包 / 跑 commandlet（DataValidation、自动化测试） | 关编辑器 |
+| 改 Python 工具 / 资产 | **都不需要重启**：`Tools/uepy.sh`、`MCP run_python`、`reload_tools` |
+
+### 三、另一处"重启"的真正原因（也要改）
+
+第 321–323 节里我反复重启，其实是为了**清掉内存里的旧包**好让 `rename_asset` 成功。
+官方做法不是重启，而是**一开始就导入成最终名字**（`destination_name` 与网格名不同即可，
+导入器会按 `<dest><clip>` 命名）。已按此把角色导入为 `SK_Man` 一族，**再没有删除+改名的动作**。
+
+### 四、AGENTS 规则更新
+
+- 旧写法："编译前关闭编辑器" → 容易被理解成"每次改 C++ 都关"。
+- 新写法：**改 C++ 默认走 Live Coding；只有类布局变更 / Live Coding 失败 / 打包或 commandlet 才关编辑器。**
+- 命令表新增：`powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1`
+
+### 五、验证命令
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -TimeoutSeconds 240
+# 期望：result: Live coding succeeded / editor pid N still running / module 不变
+```
+
+```bash
+bash Saved/scratch/pie_clip_log.sh
+# 期望：日志出现 BeginPlay 的 CLIPS: 行（证明内存里的模块已是新代码）
+```

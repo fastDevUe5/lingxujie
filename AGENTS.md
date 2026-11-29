@@ -289,7 +289,13 @@
    那 217 个工具只能调用**真实存在**的方法，所以它们本身就是最好的 API 示例
    （例：`SceneTools.merge_actors` 内部调 `StaticMeshEditorSubsystem.merge_static_mesh_actors`）。
 1. 不要双击 `.uproject`，用命令行/`UnrealEditor.exe <upath>` 启动。
-2. **编译前关闭编辑器**（Live Coding 持有互斥体，UBT 会报错）。打包必须走 `Tools\Package.ps1`。
+2. **改 C++ 默认走 Live Coding，不重启编辑器**（2026-11-29 人提醒，实测见 NEXT-SESSION 324）。
+   `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1`（=编辑器内 Ctrl+Alt+F11），
+   实测 6–10 秒、**PID 不变、世界与相机全保留**，判据是日志 `Live coding succeeded`（**不是 DLL 时间戳**，
+   Live Coding 不重写 DLL）。
+   **只有三种情况才关编辑器走 UBT**：① 新增/删除 UPROPERTY/UFUNCTION/UCLASS 成员（类布局变化）；
+   ② Live Coding 返回 `failed` 且原因不是代码错误；③ 打包或跑 commandlet（含自动化测试/DataValidation）。
+   那些情况用 `bash Tools/build_all.sh --skip-level`。打包一律走 `Tools\Package.ps1`。
    **只改 C++ 就只编译，不要重建关卡**：`BuildAll.ps1 -SkipLevel`。`BuildAll` 不带参数 = 编译 **+ 重建关卡**，
    而重建会先清空场景里所有 actor（NEXT-SESSION 283/284）——**为编译付这个代价是没必要的**。
    只有改了 `Tools/build_*.py` 或数据时才需要重建关卡。这一步的端到端验证见第 284 节（⚠️ 待验证）。
@@ -369,6 +375,7 @@ bash Tools/log_scan.sh         # 读日志：最后一次重建之后的硬失�
 bash Tools/validate_assets.sh   # 官方 DataValidation commandlet（无编辑器的 CI 路径，44-77s）
 bash Tools/audit_frames.sh      # 20 视点画面回归（静默渲染 + 量出的阈值）
 py Tools/audit_tweaks.py        # 校验 delta 文件（label/note/字段），exit = 问题数
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1   # 改 C++ 后编译（Live Coding，不重启编辑器）
 bash Tools/uepy.sh Tools/rebuild_in_editor.py   # 先 reload 全部 builder 模块再重建（否则跑的是旧代码，gotcha #155）
 powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1  # 编辑器常开时在内部重建
 bash Tools/install_hooks.sh     # 安装 pre-push 预算钩子（新机器/新克隆跑一次）

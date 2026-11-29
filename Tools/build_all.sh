@@ -1,21 +1,7 @@
-#!/usr/bin/env bash
-# Build the LingXuJie C++ module and/or regenerate the sandbox level.
-#
-#   ./Tools/build_all.sh                 compile + regenerate the level
-#   ./Tools/build_all.sh --skip-level    compile only; the level file is not touched
-#   ./Tools/build_all.sh --skip-build    regenerate the level only
-#
-# Why this exists next to BuildAll.ps1: the PowerShell version was 60 lines of quoting and native
-# command invocation, and one bad here-string silently wrote a broken script (2026-11-29). This is
-# the same work in bash, where single quotes mean what they say; BuildAll.ps1 is now a two-line
-# forwarder so the documented command still works.
-#
-# Regenerating the level clears every actor first (build_level.ensure_empty_level), so anything that
-# lives only in the .umap dies with it (NEXT-SESSION 283/284). That is why --skip-level exists and is
-# the right choice for C++-only work.
-#
-# Keep this file ASCII-only.
-
+# NOTE (2026-11-29): for a C++ change while the editor is running, prefer
+#   powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1
+# which compiles into the live editor (Ctrl+Alt+F11). UBT is for the first build, for changes that add or
+# remove UPROPERTY/UFUNCTION/UCLASS members, and for packaging.
 set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
