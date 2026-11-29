@@ -85,9 +85,9 @@
   },
   {
    "pattern": "Exporting collision geometry with too many triangles",
-   "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321.",
+   "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321. Raised to 6 on 2026-11-29 when the creation scene added its own merged meshes (103 terrain + 20 arch groups).",
    "recorded": "2026-11-29",
-   "count": 1
+   "count": 6
   },
   {
    "pattern": "Detected inconsistencies between reference gathering algorithms",
@@ -160,6 +160,24 @@
    "reason": "Engine budget note after importing 17 skeletal part meshes in one pass (257 GB reserved against a 256 GB budget). It is a warning about the session's memory headroom, not a failed import; the imported assets all verified present.",
    "recorded": "2026-11-29",
    "count": 1
+  },
+  {
+   "pattern": "CREATE-SCENE: Traceback",
+   "reason": "Two failed runs of the new Tools/build_creation_scene.py while its own bugs were being fixed: LineTraceSingle was passed a TraceTypeQuery where the draw-debug type belongs, and HitResult was read through a `blocking_hit` attribute Python does not expose. Both fixed and re-run successfully in the same session.",
+   "recorded": "2026-11-29",
+   "count": 2
+  },
+  {
+   "pattern": "CREATE-SCENE: FATAL",
+   "reason": "The same LineTraceSingle argument error as above, logged by the tool's own FATAL handler.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "SM_LZ_103_PILLAR00",
+   "reason": "The login map's pillar mesh carries degenerate (near-zero) normals/tangents in the client data, so the importer warns while building MikkTSpace tangents. The surface renders; it is data from the original map, not an import defect. Three lines (normal import / tangent import / MikkTSpace advice).",
+   "recorded": "2026-11-29",
+   "count": 3
   }
  ]
 }

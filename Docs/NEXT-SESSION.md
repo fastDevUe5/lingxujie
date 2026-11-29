@@ -4762,7 +4762,7 @@ py Tools/creation_data.py --check     # data matches the models (5 categories, 3
    接到现有 CVar 上，先用现有单网格角色当背景；
 2. **块 A**：新关卡 `LXJCharMake`：bake `103.hfl` 地形 + 36 个 `login_*` 道具 + 角色 + 原作机位 + 右键旋转/滚轮；
 3. **块 C**：角色部件化（body/hair/face/hands/shoes 各自组件）→ 换发型/换脸即时预览 + 身高体格缩放；
-4. **块 D**：名字输入 / 重名检查占位 / 创建-取消流程。
+4. **块 D（场景）**：名字输入 / 重名检查占位 / 创建-取消流程。
 
 ## 331. 块 C 第一步：创建用部件库已建好（17 个资产），装配还差一个"头骨坐标"问题（2026-11-29 23:05）
 
@@ -4837,7 +4837,56 @@ bash Tools/uepy.sh Tools/build_creation_parts.py   # 期望 "17 of 17 part(s) im
 
 1. 查上面的头骨坐标问题（PIE 判别实验）→ 定装配方案（挂骨头 / 各部件播同一段 clip / 补偿偏移）；
 2. `ALXJCreationCharacter` + `SetHair/SetFace`，PIE 里换发型/换脸各截一张；
-3. 场景块 A：`LXJCharMake` 关卡（103 地形 + 36 个 `login_*` 道具 + 原作机位 + 右键旋转/滚轮）；
+3. ~~场景块 A~~ —— **已出画面，见下面的 333 节**（103 地形 + 建筑 + 角色 + 原作机位已就位；道具/贴图/地面材质还没做）；
 4. 面板块 B（`$CHARMAKEDLG` 坐标）。
 
+
+
+## 333. 块 A 出画面了：`/Game/Maps/LXJCharMake` = 登录图 103 + 角色站在原作点位（2026-11-29 22:45）
+
+### 一、做法
+
+新工具 **`Tools/build_creation_scene.py`**（`bash Tools/uepy.sh Tools/build_creation_scene.py`）：
+
+1. 新建/载入关卡 `/Game/Maps/LXJCharMake`，清空后重建（幂等）；
+2. 地形：`Assets/Moxiang/ue_import/103_terrain.obj`（263,169 顶点）→ `SM_LZ_103_TERRAIN`；
+3. 建筑：`103_arch.json` 的 **20 个贴图分组**全部导入并按 label 摆放；
+4. 光照：**用工程现有日光**（照抄 `build_level.py:build_lighting()` 的太阳/SkyAtmosphere/SkyLight/雾参数）——
+   人明确说不用还原原作光照；
+5. 角色：`SK_Man` + `stand_default` 立在客户端原点 `(16021.42, 12884.08)`、朝向 40°、缩放 1.743；
+6. 相机：客户端机位 `(16307.26, 12567.24, 30.64)`，`look_at` 角色头部（yaw 132.1 / pitch 16.9）；
+7. 保存关卡。
+
+**截图**：`Saved/Screenshots/creation_scene_6.png`（角色正面站在登录图地面上，天光+雾正常）。
+
+### 二、这一轮踩到的三个坑（都已修，记下来别再踩）
+
+1. **客户端是 Y 朝上**：`g_v3CreatePos = {16021.42, 0.0, 12884.08}` 在 UE 里是 `(16021, 12884, 0)`。
+   第一次照 tuple 直填，角色和相机被放到 12.9 km 高空，截图只有一角地形。
+2. **`SkeletalMeshActor` 的 mesh 就是根组件**：`set_relative_rotation()` 被静默忽略
+   （实测六个候选相对旋转得到完全相同的包围盒）。模型的 90° roll 必须放在 **actor 的旋转**上。
+3. **`unreal.Rotator(0, 40, 90)` 的位置参数是 (roll, pitch, yaw)**，不是 (pitch, yaw, roll)：
+   于是角色被摆成 pitch 40 仰躺。**一律用具名参数** `unreal.Rotator(pitch=…, yaw=…, roll=…)`。
+   （`spawn()` 已改成具名参数，注释里写了实测。）
+
+### 三、还没做（下一步）
+
+| 缺什么 | 说明 |
+| --- | --- |
+| **36 个 `login_*` 道具** | `place_objects.place_all()` 只收 `map_id == "17"`（第 952 行起），要加参数；而且道具是 `.chr`/`.MOD`，还没生成 glTF（`ue_import/<stem>.gltf` 不存在），要先走导出 |
+| **建筑贴图** | `103_arch.json` 里 `png` 全是 `null` → 20 组目前是纯色石材。要查 `build_map_obj.py` 为什么没给 103 转贴图 |
+| **地面观感** | 103 地形是**纯平**（包围盒 z 跨度为 0），现在贴的是单色材质；原作登录图草地要用 `bake_ground.py --map 103` 的瓦片 |
+| 面板 | `$CHARMAKEDLG`（块 B） |
+
+> 注：编辑器现在停在 **LXJCharMake**（不是兰州图），视口就是上面那张机位——这是有意的，方便人直接看。
+
+### 四、下一步顺序
+
+1. **贴图与道具（让场景像登录图）**：① 查 `build_map_obj.py` 为什么 `103_arch.json` 的 `png` 全 null，
+   补上 20 组建筑贴图；② `place_objects.place_all()` 加 `map_id` 参数，并为 `login_tree00.chr` /
+   `login_flower03.MOD` 等 8 种道具生成 glTF（导出管线已有，`batch_export.py` 可参照）；
+2. **地面**：`py Tools/bake_ground.py --map 103` 出瓦片，再用 `make_client_ground_material` 贴上；
+3. **站位校验**：36 个道具摆好后，用客户端机位截图，与"角色背后有花有树"的原作观感对比；
+4. **块 C 续**：先做 PIE 判别实验（骨架骨头坐标是否为 0），再 `ALXJCreationCharacter` + `SetHair/SetFace`；
+5. **块 B**：`$CHARMAKEDLG` 面板（原作坐标）。
 
