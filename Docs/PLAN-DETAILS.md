@@ -13,8 +13,9 @@
 | P2.1 材质 | 贴图 + `.mod` 材质块 | ✅ | 8 槽接 4 张贴图（`m_nude`/`m_hair01`/`m_hands`/`m_foots`），`Tools/build_character.py` 幂等重建；先修了导出器的材质撞槽（NEXT-SESSION 277） |
 | P2.2 脸 | `m_face01.mod` | ✅ | **是头部几何不是贴图**：118 顶点 / 0 骨骼，`NODE_TM` 平移 = 头骨 `Bip01 Head` mat4，客户端刚性挂头骨。导出时 100% 权重到 `Bip01 Head`，已进角色（NEXT-SESSION 278） |
 | P2.2b 默认衣服 | `char_make_options` 的 24250 | ✅ | 物品表 **col3 = `Part3DModelNum`** → `ModList_M[col3]` = `23250.mod`（袍，贴图 `sm_dress01`）；鞋 28250 → `27250.mod`。模型原本没解包，用 `Tools/extract_pak_entry.py` 从 `Character.pak` 取出（NEXT-SESSION 279） |
-| P2.3 动画 | anm 关键帧 | ✅ | 方法明确 |
-| P2.4 动画蓝图 | 引擎功能 | ✅ | — |
+| P2.3 动画 | anm 关键帧 | ✅ | `stand_default.anm` 单节点循环播放，2.03 s；PIE 里在播（NEXT-SESSION 277/280） |
+| P2.4 动画蓝图 | 引擎功能 | ⬜ | 父相对 / 状态机还没做；现在是 `ANIMATION_SINGLE_NODE` |
+| P2.5 换替身 | C++ 组件 | 🟡 | `ALXJCharacter` 已改用 `GetMesh()` + 原作骨骼网格，PIE 出生即站住（NEXT-SESSION 280）；**"跑一圈 + 挥一刀"还没验**（需要注入输入） |
 | P3.1 玉门关 19 | 地形 + 网格 | ✅ | `terrain/19.hfl.csv`；`stm_exact/19_*.obj` 590 个 |
 | P3.2 怪 | 模型 + 点位 | 🟡 | 模型有；只有数值没有坐标 → 查刷新点或按参照图摆 |
 | P3.3 战斗 | 服务端公式 | ✅ | `AttackCalc.cpp` + `AttackManager.cpp` |

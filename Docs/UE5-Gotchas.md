@@ -2215,3 +2215,51 @@ print(module.main())
 **规则**：合并多个文件时，材质身份 = `(来源文件, 本文件内序号)`，槽名也把部件写进去
 （`m_hand01_mat1`）。改完要核对**顶点/索引缓冲一字节没变**（本项目 115800 字节 identical），
 证明只动了槽，没动几何。
+
+## 147. 合并桶的碰撞是"一个凸包"：整张图对角色都是实心的，玩家出生即被判阻挡
+
+**现象**（2026-11-29）：PIE 一开，`Player ready at V(8950, -6200, -4854.98)`，pawn 继续掉到 −236148。
+
+**排查证据链**：
+
+1. 读 PIE 世界：pawn `IsFalling()=True`，垂直速度 −1328 → −4000（终端速度）；
+2. `MX_PLAYERSTART` 在 (8950,-6200,3875)，自身组件全 NoCollision；
+3. `SM_Terrain` 简单碰撞 = **1 个凸包**；改成 complex-as-simple **没修好**；
+4. 用 `SystemLibrary.capsule_overlap_actors` 在出生点做**胶囊过盈**：重叠 27 个 actor
+   （`MX_TERRAIN` + 一堆 `MX_LZ_*` 建筑桶）；
+5. 查桶：`profile=BlockAll`、`CTF_USE_DEFAULT`、`convex=1` ⇒ 广场在几十个桶的凸包内部。
+
+**原因**：把成百上千个面合并成一个 StaticMesh 时，导入器给它的"简单碰撞"是**整块的一个凸包**。
+凸包覆盖该桶所有几何的范围，于是广场落在一堆凸包里面 → 出生点判阻挡 → 引擎调整出生位置到
+某个"空位"（往往在下面）→ 无限下落。
+
+**修法**：合并桶/地形网格一律设 `CTF_USE_COMPLEX_AS_SIMPLE`（用三角面做碰撞）。
+一个桶才几百面，代价可以忽略。本项目落在 `Tools/build_moxiang_map.py` 的
+`use_triangle_collision()` / `fix_surface_collision()`，并在 `build()` 里 `spawn_plaza_start()` 之前调用。
+
+**判据（机器检查）**：
+
+```python
+# 编辑器内：某个桶是不是凸包碰撞
+body = mesh.get_editor_property("body_setup")
+body.get_editor_property("collision_trace_flag")   # 期望 CTF_USE_COMPLEX_AS_SIMPLE
+len(body.get_editor_property("agg_geom").get_editor_property("convex_elems"))  # 有凸包≠错，看 flag
+```
+
+**同类警示**：任何"按贴图合并"的管线（建筑桶、地形、静态合批）都会踩这条。
+合并后必须显式改碰撞，否则玩家、AI 寻路、射线全都不对。
+
+## 148. `ACharacter` 本来就有 `Mesh`：再加一个骨骼网格组件会得到两个，而且先拿到的是空的那个
+
+**现象**：给玩家角色加 `USkeletalMeshComponent` 后，探针 `get_component_by_class(SkeletalMeshComponent)`
+返回 `asset=None`，看起来"网格没设上"，实际设在了第二个组件上。
+
+**原因**：`ACharacter` 已经带一个 `Mesh`（`GetMesh()`），`APawn` 带 `Capsule`。
+自己 `CreateDefaultSubobject` 再加一个 → 组件列表里有两个骨骼网格，`get_component_by_class`
+返回第一个（继承的那个空的）。
+
+**规则**：
+
+- 换角色外观 = **配置 `GetMesh()`**，不要新建组件；
+- 加新组件前先查基类：`ACharacter`（Mesh/Capsule/CameraBoom 视项目而定）、`APawn`（Capsule）、`AActor`（Root）。
+- 判据：`p.get_components_by_class(unreal.SkeletalMeshComponent)` **数量应为 1**。

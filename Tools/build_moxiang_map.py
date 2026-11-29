@@ -149,6 +149,42 @@ def import_obj(path, name):
     return unreal.EditorAssetLibrary.load_asset(asset_path)
 
 
+def use_triangle_collision(mesh):
+    """Make a merged surface collide with its triangles instead of one convex hull.
+
+    An imported OBJ gets a single convex hull as its simple collision. For a merged bucket that hull
+    spans every piece of geometry sharing one texture, so the whole plaza ends up inside dozens of
+    hulls: the player's spawn point is judged blocked, the spawn gets adjusted underground, and the
+    pawn falls forever (measured 2026-11-29). Complex-as-simple makes sweeps use the actual triangles
+    (a bucket is a few hundred triangles), which costs little and fixes both spawning and walking.
+    """
+    if mesh is None:
+        return False
+    body = mesh.get_editor_property("body_setup")
+    if body is None:
+        return False
+    wanted = unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+    if body.get_editor_property("collision_trace_flag") == wanted:
+        return False
+    body.set_editor_property("collision_trace_flag", wanted)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    return True
+
+
+def fix_surface_collision():
+    """Apply triangle collision to every placed surface (idempotent, runs after placement)."""
+    fixed = 0
+    for actor in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+        label = actor.get_actor_label()
+        if not (label.startswith("MX_LZ_") or label.startswith("MX_TERRAIN")):
+            continue
+        for component in actor.get_components_by_class(unreal.StaticMeshComponent):
+            if use_triangle_collision(component.get_editor_property("static_mesh")):
+                fixed += 1
+    log("[LingXuJie] surfaces: %d mesh(es) switched to triangle collision" % fixed)
+    return fixed
+
+
 def make_surface_material(name, colour, roughness=0.85):
     """A plain surface material, created if it is not already there."""
     path = "%s/%s" % (ASSET_DIR, name)
@@ -952,6 +988,10 @@ def build():
     build_lights()
     apply_map_fog()
 
+    # Merged buckets collide with one convex hull each by default, which makes the plaza "blocked"
+    # and the player spawn underground. Triangles, not hulls - see use_triangle_collision().
+    fix_surface_collision()
+
     # The plaza cell (8950, -6200) is the most open cell the city geometry offers; its ground is
     # 3675 cm. Two placement rules came out of testing this: the old start at (4000, -8800) was
     # flat in the heightfield but inside a building (PIE opened black), and a start at the ground
@@ -962,7 +1002,9 @@ def build():
 
     # A stand-in at the plaza so scale can be judged in the editor without starting the game.
     # Moved off the start cell so the pawn does not spawn inside it.
-    character = spawn_stand_in(subsystem, unreal.Vector(8700.0, -6200.0, 3675.0))
+    # Placed at ground + half the capsule height (90 cm), not at the ground itself: an actor whose
+    # origin sits on the floor has its capsule (and now its feet) 90 cm underground.
+    character = spawn_stand_in(subsystem, unreal.Vector(8700.0, -6200.0, 3765.0))
     log("[LingXuJie] MX: stand-in character = %s" % (character is not None))
 
     log("[LingXuJie] MX: Lanzhou placed, %d surfaces" % placed)

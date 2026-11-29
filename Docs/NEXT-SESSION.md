@@ -1530,3 +1530,101 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_
 「按文件名猜」在这套数据里第三次失败（前两次：`m_costume_body_*`、`<物品id>.mod`）。
 **正确答案一直在客户端源码里一句赋值**：`ModFile[Part3DModelNum]`。
 以后遇到"某个东西指向哪个资源"，先去源码找**下标/字段**，再谈命名规则。
+
+## 280. 换替身：C++ 接上骨骼网格，顺手挖出「玩家一直站在地下」的真因（2026-11-29 16:40）[CLASS:角色换装]
+
+**结论**：`ALXJCharacter` 现在用客户端原作的骨骼网格（袍 + 鞋 + 脸齐全），**PIE 里能正常出生、站住**。
+同时发现并修掉一个**关卡级老 bug**：合并桶的碰撞是"每个桶一个凸包"，整个广场在几十个凸包里面 ——
+玩家出生点被判成阻挡，pawn 被挪到地下再无限下落。这就是"PIE 里角色在掉"的真因。
+
+### 1. C++：不要再造一个骨骼网格组件
+
+**第一次做错了**：给 `ALXJCharacter` 加了个 `USkeletalMeshComponent CharacterMesh`。
+`ACharacter` **本来就有 `Mesh`（`GetMesh()`）**，结果角色身上有两个骨骼网格组件，
+探针一查 `get_component_by_class` 拿到的是那个**空的**继承组件（`asset=None`），排查时多绕了一圈。
+`p2_cpp_char_editor.png` 里角色陷进地面、头顶一个蓝盒子，就是那版的现场。
+
+修法（第二次，已生效）：
+
+```cpp
+USkeletalMeshComponent* Body = GetMesh();          // ← 用继承来的，不新建
+Body->SetupAttachment(GetCapsuleComponent());
+Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+Body->SetRelativeRotation(FRotator(0.f, 180.f, 90.f));   // 277/278 实测的朝向修正
+Body->SetRelativeLocation(FVector(0.f, 0.f, -10.f));     // 网格轴心比脚高 80cm，胶囊底在 -90
+Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+// 资源用 ConstructorHelpers（硬引用），不要 LoadObject：后者对 cooker 不可见
+```
+
+`BeginPlay` 里 `GetMesh()->Play(true)` 循环播 `stand_default`。
+占位的 Cylinder / Sphere / Cube 三个组件与它们的材质加载全部删除。
+
+### 2. 关卡里那个"替身"也是错的 Z
+
+`Tools/build_moxiang_map.py` 把 `MX_CHARACTER` 放在 `(8700, -6200, 3675)` —— **地面高度**。
+角色 origin 是胶囊中心，胶囊底在 origin −90，所以替身**沉进地里 1 米**。改成 `3765`（地面 + 半个胶囊）。
+
+### 3. 真因：合并桶的碰撞是一个凸包（**这条影响整个关卡**）
+
+现象：PIE 一开，玩家的 `Player ready at V(8950, -6200, **-4854.98**)`，然后一路掉到 −236148。
+
+排查顺序（每一步都有证据）：
+
+| 步骤 | 得到什么 |
+| --- | --- |
+| 加打印/探针读 PIE 世界 | pawn 在动、`IsFalling()=True`、垂直速度 −1328 → −4000（终端速度） |
+| 查出生点 | `MX_PLAYERSTART` (8950,-6200,3875)，自身组件全是 NoCollision |
+| 查地形 | `SM_Terrain` 简单碰撞**只有一个凸包**（4080 三角面是复杂碰撞）；改成 complex-as-simple **无效** |
+| **按胶囊做过盈检测** | 出生点处重叠 27 个 actor：`MX_TERRAIN` + 一堆 `MX_LZ_*` **合并桶** |
+| 查桶的碰撞 | 每个桶 `profile=BlockAll` + `CTF_USE_DEFAULT` + **convex=1** ⇒ 整个广场都在桶的凸包内部 |
+
+⇒ 出生点被判"阻挡" → 引擎调整出生位置（挪到很下面）→ 无限下落。
+**不是角色的问题，是合并桶把碰撞做成了凸包。**
+
+修法：`Tools/build_moxiang_map.py` 新增 `use_triangle_collision()` / `fix_surface_collision()`，
+把每个 `MX_LZ_*` / `MX_TERRAIN` 的网格设为 `CTF_USE_COMPLEX_AS_SIMPLE`（用它的三角面做碰撞，
+一个桶才几百面，代价很小）。这一步在 `build()` 里、`spawn_plaza_start()` **之前**调用，幂等。
+
+```powershell
+# 现有资产直接修（不必重建关卡）
+# 在编辑器里：build_moxiang_map.fix_surface_collision()   → 期望 "fixed: 97"
+```
+
+### 4. `build_fx.py` 不能直接 `run_python` 跑
+
+它结尾是 `if __name__ == "__main__": run()`，而 MCP 的 `run_python` 用 `__name__="__mcp__"`
+⇒ **一行都不执行，静默无输出**（就是 gotcha #145 那条）。要用包装调 `run()`：
+
+```python
+import sys; sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+import build_fx, importlib; importlib.reload(build_fx)
+build_fx.run()      # → 30 张火焰卡 + 2 张烟卡
+```
+
+### 5. 现在的状态 / 回归
+
+| 项 | 值 |
+| --- | --- |
+| 关卡 actor 数 | **278**（重建前 289） |
+| 角色 | `MX_CHARACTER` 站在 (8700,-6200,**3765**)，袍 + 鞋 + 脸 |
+| PIE 玩家 | 出生即站住：`z=3835.9 falling=False velZ=0`（同一脚本 2 秒后仍相同） |
+| 测试 | **15/15 PASS** |
+| audit_scene | PASS（96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋） |
+| audit_fx | PASS（10 火盆 / 30 火焰卡 / 2 烟 / 烟漂移 0.0 cm） |
+
+⚠️ **回归（不是这次改动造成的，但这次重建才暴露）**：`lantern flames` 从 1 → **0**。
+那 11 张小灯笼火卡是当年**手摆在 .umap 里**的，`build_fx.py` 明确写着"不重建它们"
+（注释：位置要按合并桶重新推导，是另一件事）。重建关卡 = 它们没了。audit_fx 不检查这一项。
+
+### 6. 还没做的验收
+
+「PIE 里跑一圈 + 挥一刀」需要往 PIE 注入键盘输入。`RunGame.ps1 -Sequence` 能做，
+但它会 `Stop-Process` 掉编辑器（AGENTS 硬约束 2），**要不要用需要人点头**。
+
+### 7. 教训
+
+1. **先看继承**：`ACharacter` 有 `Mesh`、`ACharacter` 有 `Capsule` —— 加组件之前先查基类有什么；
+2. **"物体掉下去"先量出生点，再怀疑物理**：这次是出生点被判阻挡，不是重力/碰撞通道；
+3. **合并（merge）会把碰撞退化成凸包**，这是合并的固定代价；任何合并桶都必须显式设 complex-as-simple，
+   否则整张图对角色都是"实心"；
+4. `run_python` 跑带 `if __name__ == "__main__"` 的脚本等于什么都没做，**而且不报错** —— 看输出判断。

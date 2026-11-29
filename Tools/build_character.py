@@ -213,13 +213,40 @@ def ensure_texture(stem):
     return texture
 
 
+def material_is_current(material, texture, two_sided):
+    """True when this material already samples `texture` and has the wanted two-sided flag.
+
+    Rebuilding a material is destructive (delete every expression), and once the level holds a
+    skeletal mesh that uses it, MaterialEditingLibrary asserts inside the engine:
+    "Assertion failed: !IsRooted()" - measured 2026-11-29, the editor died mid-run. So a material
+    that is already correct is left completely alone, and only a missing or wrong one is built.
+    """
+    if material is None:
+        return False
+    if bool(material.get_editor_property("two_sided")) != bool(two_sided):
+        return False
+    try:
+        expressions = unreal.MaterialEditingLibrary.get_material_expressions(material)
+    except Exception:  # noqa: BLE001 - fall back to a rebuild
+        return False
+    for expression in expressions:
+        if not isinstance(expression, unreal.MaterialExpressionTextureSample):
+            continue
+        sample = expression.get_editor_property("texture")
+        if sample is not None and sample.get_path_name() == texture.get_path_name():
+            return True
+    return False
+
+
 def ensure_material(stem, texture, two_sided):
-    """Rebuild the material in place so re-running always ends at the same result."""
+    """Build the material once; leave it alone when it is already correct."""
     if texture is None:
         return None
     name = "M_Char_" + stem
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
+    if material is not None and material_is_current(material, texture, two_sided):
+        return material
     if material is None:
         material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
             name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())

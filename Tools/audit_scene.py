@@ -110,7 +110,21 @@ def main():
             if component is None or component.get_num_materials() == 0:
                 continue
             material = component.get_material(0)
-            is_masked = material.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_MASKED
+            # Bucket slots can hold a MaterialInstanceConstant, and an instance has no blend_mode
+            # of its own: the inherited value belongs to its parent. Reading blend_mode straight off
+            # an instance raises "Failed to find property", which stopped the whole audit
+            # (2026-11-29). Follow the parent chain until a Material is reached.
+            blend_source = material
+            guard = 0
+            while (isinstance(blend_source, unreal.MaterialInstance)
+                   and blend_source.get_editor_property("parent") is not None and guard < 8):
+                blend_source = blend_source.get_editor_property("parent")
+                guard += 1
+            try:
+                blend_mode = blend_source.get_editor_property("blend_mode")
+            except Exception:  # noqa: BLE001 - unknown material class: do not call it a failure
+                blend_mode = unreal.BlendMode.BLEND_MASKED
+            is_masked = blend_mode == unreal.BlendMode.BLEND_MASKED
             if not is_masked:
                 masked_needed.append(label)
     print("masked-needed-but-opaque buckets: %d %s" % (len(masked_needed), masked_needed[:5]))

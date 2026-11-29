@@ -8,6 +8,7 @@
 
 class UCameraComponent;
 class USpringArmComponent;
+class USkeletalMeshComponent;
 class UStaticMeshComponent;
 class ULXJCombatComponent;
 class ULXJHealthComponent;
@@ -64,14 +65,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
 	TObjectPtr<UCameraComponent> FollowCamera;
 
-	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
-	TObjectPtr<UStaticMeshComponent> BodyMesh;
-
-	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
-	TObjectPtr<UStaticMeshComponent> HeadMesh;
-
-	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
-	TObjectPtr<UStaticMeshComponent> SwordMesh;
+	// The player's body is ACharacter::Mesh (GetMesh()), configured in the constructor: the five
+	// .mod parts of the client's man.chx plus the default garment and shoes, merged into one skinned
+	// mesh by Tools/build_character.py. An extra component is not needed - and was wrong for one
+	// build, which left the character with two skeletal components and an empty one in front.
 
 	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
 	TObjectPtr<ULXJCombatComponent> Combat;
