@@ -48,12 +48,24 @@ void ALXJCharMakePawn::ApplyCamera()
 {
 	Boom->TargetArmLength = Distance;
 	Boom->SetRelativeRotation(FRotator(OrbitPitch, OrbitYaw, 0.f));
-	Boom->SetRelativeLocation(FVector(0.f, 0.f, TargetHeight));
 
 	if (PreviewTarget.IsValid())
 	{
-		SetActorLocation(PreviewTarget->GetActorLocation());
+		// Aim at what the character actually occupies: the GameMode puts its soles on the floor by bounds, so the
+		// bounds centre is the middle of the body and stays right whatever pose it is in.
+		FVector Origin = FVector::ZeroVector;
+		FVector Extent = FVector::ZeroVector;
+		PreviewTarget->GetActorBounds(false, Origin, Extent);
+
+		SetActorLocation(FVector(PreviewTarget->GetActorLocation().X, PreviewTarget->GetActorLocation().Y,
+			PreviewTarget->GetActorLocation().Z));
+		Boom->SetRelativeLocation(FVector(0.f, 0.f, Extent.Z > 1.f ? (Origin.Z - PreviewTarget->GetActorLocation().Z)
+		                                                          : TargetHeight));
 		PreviewTarget->SetActorRotation(FRotator(0.f, CharacterYaw, 0.f));
+	}
+	else
+	{
+		Boom->SetRelativeLocation(FVector(0.f, 0.f, TargetHeight));
 	}
 }
 
