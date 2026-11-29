@@ -7706,3 +7706,24 @@ Failed to compile Material for platform PCD3D_SM6, Default Material will be used
 ⚠️ 树冠仍偏暗
 ⚠️ 火焰：编辑器视口不显示 Niagara，靠 30 张交叉面片；游戏内在 PIE 里正常
 ```
+
+### 247.3 摆件材质的真正原因：槽里是 WorldGridMaterial（2026-11-29 20:20）
+
+**121 个摆件的 544 个材质槽**里被赋的是 **`WorldGridMaterial`（引擎默认棋盘材质）**，
+不是我们管线建的 `M_Obj_*`。这就是"建筑好、摆件一直恢复不了"的原因：
+建筑走 `build_map_obj.py`（材质直接建好）；摆件走 `place_objects.py`，
+重放时 glTF 没有材质信息，导入后槽位是默认材质。
+
+**修复**（已执行，数据驱动）：
+
+```
+用 place_objects._material_table()（.mod → 贴图）反查每个摆件的模型
+→ 取到贴图名 → _ensure_texture_material(贴图) 生成/取得材质
+→ 赋给该 actor 所有 WorldGridMaterial / NULL 的槽位
+结果：544 个槽位修复，0 个模型查不到
+```
+
+截图 `props_materials.png`：竹子、草、木栅栏、木桌全部恢复颜色。
+
+**仍偏暗**：树冠（`pfefab_tree_leaves_*`）——这些贴图均值偏红 `(159,12,10)`，
+不是绿叶 albedo，需要另找正确贴图（候选 `108_pinetree`、`13_stree00x`）。
