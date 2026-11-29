@@ -35,9 +35,128 @@ void ULXJCreationWidget::SetOptionTable(UDataTable* InTable)
 	OptionTable = InTable;
 	RefreshRows();
 
-	const int32 RowCount = OptionTable ? OptionTable->GetRowMap().Num() : 0;
+	const int32 TotalRows = OptionTable ? OptionTable->GetRowMap().Num() : 0;
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: panel bound to %s (%d row(s) from the DataTable)"),
-		OptionTable ? *OptionTable->GetName() : TEXT("no table"), RowCount);
+		OptionTable ? *OptionTable->GetName() : TEXT("no table"), TotalRows);
+}
+
+FName ULXJCreationWidget::OptionRowName(int32 GroupIndex, int32 Index) const
+{
+	// Row names are <group>_<two-digit index>, e.g. hair_03; the table is the only source of the text.
+	static const TCHAR* GroupKeys[] = { TEXT("sex"), TEXT("hair"), TEXT("face"), TEXT("weapon") };
+	if (GroupIndex < 0 || GroupIndex >= static_cast<int32>(UE_ARRAY_COUNT(GroupKeys)))
+	{
+		return NAME_None;
+	}
+	return FName(*FString::Printf(TEXT("%s_%02d"), GroupKeys[GroupIndex], Index));
+}
+
+int32 ULXJCreationWidget::GetOptionCount(int32 GroupIndex) const
+{
+	if (!OptionTable || GroupIndex < 0 || GroupIndex >= 4)
+	{
+		return 0;
+	}
+
+	int32 Count = 0;
+	while (Count < 64)
+	{
+		const FName RowName = OptionRowName(GroupIndex, Count);
+		if (RowName.IsNone() ||
+			!OptionTable->FindRow<FCharMakeOptionRow>(RowName, TEXT("ULXJCreationWidget"), false))
+		{
+			break;
+		}
+		++Count;
+	}
+	return Count;
+}
+
+void ULXJCreationWidget::StepRow(int32 Delta)
+{
+	static const TCHAR* RowLabels[RowCount] = {
+		TEXT("性别"), TEXT("发型"), TEXT("脸型"), TEXT("武器"), TEXT("身高"), TEXT("体型")
+	};
+
+	SelectedRow = (SelectedRow + Delta + RowCount) % RowCount;
+	RefreshRows();
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: row %d/%d %s -> %s"),
+		SelectedRow + 1, RowCount, RowLabels[SelectedRow], *DescribeSelection());
+}
+
+void ULXJCreationWidget::StepChoice(int32 Delta)
+{
+	uint8* Choices[4] = { &Sex, &Hair, &Face, &Weapon };
+	if (SelectedRow >= 0 && SelectedRow < 4)
+	{
+		const int32 Count = GetOptionCount(SelectedRow);
+		if (Count > 0)
+		{
+			*Choices[SelectedRow] = static_cast<uint8>(
+				(*Choices[SelectedRow] + Delta + Count) % Count);
+		}
+	}
+	else if (SelectedRow == 4)
+	{
+		Height = FMath::Clamp(Height + Delta * 0.05f, 0.f, 1.f);
+	}
+	else if (SelectedRow == 5)
+	{
+		Build = FMath::Clamp(Build + Delta * 0.05f, 0.f, 1.f);
+	}
+
+	RefreshRows();
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: %s"), *DescribeSelection());
+}
+
+void ULXJCreationWidget::ResetSelection()
+{
+	SelectedRow = 0;
+	Sex = Hair = Face = Weapon = 0;
+	Height = Build = 0.5f;
+	RefreshRows();
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: cancel -> %s"), *GetDefinition().ToLogString());
+}
+
+FLXJCharacterDef ULXJCreationWidget::GetDefinition() const
+{
+	FLXJCharacterDef Definition;
+	Definition.Name = TEXT("少侠");
+	Definition.Sex = Sex;
+	Definition.Hair = Hair;
+	Definition.Face = Face;
+	Definition.Weapon = Weapon;
+	Definition.Height = Height;
+	Definition.Build = Build;
+	return Definition;
+}
+
+FString ULXJCreationWidget::DescribeSelection() const
+{
+	switch (SelectedRow)
+	{
+	case 0: return OptionLabel(0, Sex).ToString();
+	case 1: return OptionLabel(1, Hair).ToString();
+	case 2: return OptionLabel(2, Face).ToString();
+	case 3: return OptionLabel(3, Weapon).ToString();
+	case 4: return FString::Printf(TEXT("height %.2f"), Height);
+	case 5: return FString::Printf(TEXT("build %.2f"), Build);
+	default: return FString();
+	}
+}
+
+FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
+{
+	const FName RowName = OptionRowName(GroupIndex, Index);
+	if (OptionTable && !RowName.IsNone())
+	{
+		if (const FCharMakeOptionRow* Row = OptionTable->FindRow<FCharMakeOptionRow>(
+				RowName, TEXT("ULXJCreationWidget"), false))
+		{
+			return FText::FromString(Row->Label);
+		}
+	}
+	return FText::FromString(TEXT("--"));
 }
 
 void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon)
@@ -47,23 +166,6 @@ void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, u
 	Face = InFace;
 	Weapon = InWeapon;
 	RefreshRows();
-}
-
-FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
-{
-	// Row names are <group>_<two-digit index>, e.g. hair_03; the table is the only source of the text.
-	static const TCHAR* GroupKeys[] = { TEXT("sex"), TEXT("hair"), TEXT("face"), TEXT("weapon") };
-	if (!OptionTable || GroupIndex < 0 || GroupIndex >= static_cast<int32>(UE_ARRAY_COUNT(GroupKeys)))
-	{
-		return FText::FromString(TEXT("--"));
-	}
-
-	const FName RowName(*FString::Printf(TEXT("%s_%02d"), GroupKeys[GroupIndex], Index));
-	if (const FCharMakeOptionRow* Row = OptionTable->FindRow<FCharMakeOptionRow>(RowName, TEXT("ULXJCreationWidget"), false))
-	{
-		return FText::FromString(Row->Label);
-	}
-	return FText::FromString(TEXT("--"));
 }
 
 TSharedRef<SWidget> ULXJCreationWidget::RebuildWidget()
@@ -175,8 +277,8 @@ void ULXJCreationWidget::RefreshRows()
 	ValueBlocks[1]->SetText(OptionLabel(1, Hair));
 	ValueBlocks[2]->SetText(OptionLabel(2, Face));
 	ValueBlocks[3]->SetText(OptionLabel(3, Weapon));
-	ValueBlocks[4]->SetText(FText::FromString(TEXT("中")));
-	ValueBlocks[5]->SetText(FText::FromString(TEXT("中")));
+	ValueBlocks[4]->SetText(FText::FromString(FString::Printf(TEXT("%.0f%%"), Height * 100.f)));
+	ValueBlocks[5]->SetText(FText::FromString(FString::Printf(TEXT("%.0f%%"), Build * 100.f)));
 
 	// The acceptance line for P1: the text above came from the DataTable, not from a hard-coded array.
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: labels from table 性别=%s 发型=%s 脸型=%s 武器=%s"),

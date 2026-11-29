@@ -23,7 +23,10 @@ public class LingXuJie : ModuleRules
 			// owner asked for a panel that sits in the scene (UWidgetComponent).
 			"UMG",
 			"Slate",
-			"SlateCore"
+			"SlateCore",
+			// Enhanced Input for the creation screen: UInputAction + UInputMappingContext +
+			// UEnhancedInputComponent::BindAction, instead of per-frame IsInputKeyDown polling.
+			"EnhancedInput"
 		});
 
 		// Server-authoritative features (replication, online subsystems) get added here when

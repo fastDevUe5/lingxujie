@@ -100,45 +100,36 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 				*PreviewTarget->GetActorLabel());
 		}
 	}
+}
 
-	APlayerController* PC = Cast<APlayerController>(GetController());
-	if (!PC)
+void ALXJCharMakePawn::AddOrbitInput(const FVector2D& Delta)
+{
+	if (FMath::IsNearlyZero(Delta.X) && FMath::IsNearlyZero(Delta.Y))
 	{
 		return;
 	}
 
-	const bool bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
-	if (bRightDown)
+	// The client splits the drag: the bigger axis wins, vertical turns the camera and horizontal turns the
+	// character (CCharMake::Process). Same rule here, otherwise a diagonal drag does both.
+	if (FMath::Abs(Delta.Y) >= FMath::Abs(Delta.X))
 	{
-		float DeltaX = 0.f;
-		float DeltaY = 0.f;
-		PC->GetInputMouseDelta(DeltaX, DeltaY);
-
-		if (!FMath::IsNearlyZero(DeltaX) || !FMath::IsNearlyZero(DeltaY))
-		{
-			// The client splits the drag: the bigger axis wins, vertical turns the camera and horizontal
-			// turns the character (CCharMake::Process). Same rule here, otherwise a diagonal drag does both.
-			if (FMath::Abs(DeltaY) >= FMath::Abs(DeltaX))
-			{
-				OrbitPitch = FMath::Clamp(OrbitPitch - DeltaY * RotateSpeedPitch, -60.f, 45.f);
-				UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CHARMAKE: camera pitch %.1f"), OrbitPitch);
-			}
-			else
-			{
-				CharacterYaw -= DeltaX * RotateSpeedYaw * 30.f / 10.f;
-				CharacterYaw = FMath::Fmod(CharacterYaw + 360.f, 360.f);
-				UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CHARMAKE: character yaw %.1f"), CharacterYaw);
-			}
-			ApplyCamera();
-		}
+		OrbitPitch = FMath::Clamp(OrbitPitch - Delta.Y * RotateSpeedPitch, -60.f, 45.f);
 	}
-	bRightButtonWasDown = bRightDown;
-
-	const float Wheel = PC->GetInputAnalogKeyState(EKeys::MouseWheelAxis);
-	if (!FMath::IsNearlyZero(Wheel))
+	else
 	{
-		Distance = FMath::Clamp(Distance - Wheel * 60.f, MinDistance, MaxDistance);
-		ApplyCamera();
-		UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CHARMAKE: zoom %.0f cm"), Distance);
+		CharacterYaw -= Delta.X * RotateSpeedYaw * 3.f;
+		CharacterYaw = FMath::Fmod(CharacterYaw + 360.f, 360.f);
 	}
+	ApplyCamera();
+}
+
+void ALXJCharMakePawn::AddZoom(float Amount)
+{
+	if (FMath::IsNearlyZero(Amount))
+	{
+		return;
+	}
+	Distance = FMath::Clamp(Distance - Amount * 60.f, MinDistance, MaxDistance);
+	ApplyCamera();
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: zoom %.0f cm"), Distance);
 }

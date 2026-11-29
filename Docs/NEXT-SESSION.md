@@ -5395,5 +5395,72 @@ P2 加输入控制器本来就要一次 UBT，届时该项自然清零。**没�
 
 P2：Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent::BindAction`）。
 
+## 341. P2 输入：Enhanced Input 已接上，PIE 按键验收被自动化挡住（2026-11-30 03:00）
+
+### 官方三问（AGENTS 0 条）
+
+1. **官方机制**：`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent::BindAction`；
+   右键拖拽用 `UInputTriggerChordAction`（RMB 作为 chord），不写 `IsInputKeyDown` 轮询。
+2. **源码**：`EnhancedInput/Public/EnhancedInputComponent.h`（BindAction）、`InputAction.h`、
+   `InputMappingContext.h`、`EnhancedActionKeyMapping.h`；资产工厂 `UInputAction_Factory` /
+   `UInputMappingContext_Factory`（`EnhancedInput/Source/InputEditor`）；
+   注入接口 `UEnhancedPlayerInput::InjectInputForAction`（`EnhancedPlayerInput.h:284`）。
+3. **差距**：旧实现是 `APlayerController::IsInputKeyDown` 逐帧轮询 + 手搓相机；现在键位/修饰器/chord
+   全在资产里，控制器只收动作并驱动 Widget/Pawn。
+
+### 已实现
+
+- `Assets`（`/Game/Input`，由 `Tools/build_charmake_input.py` 生成，**不进 git**）：
+  `IA_Move`(Axis2D)、`IA_Confirm`、`IA_Cancel`、`IA_Rotate`(Axis2D)、`IA_RotateModifier`(RMB)、
+  `IA_Zoom`(Axis1D)、`IMC_CharMake`（9 条映射；Up/Down 带 Swizzle/Negate，Rotate 带 chord）。
+- `ALXJCharMakeController`：`BeginPlay` 加 IMC；`SetupInputComponent` 显式 `BindAction` 5 个动作；
+  处理器打 `[LingXuJie] INPUT:` 日志；`SetPanelWidget` 由 GameMode 注入。
+- `ALXJCharMakePawn`：删除 Tick 里的右键/滚轮轮询，改 `AddOrbitInput` / `AddZoom`。
+- `LXJCreationWidget`：`StepRow` / `StepChoice` / `ResetSelection` / `GetDefinition` / `DescribeSelection`。
+- `Build.cs` 加 `EnhancedInput`；`DefaultInput.ini` 原本就是 EnhancedInput 的类。
+
+### 已验证
+
+```bash
+bash Tools/build_all.sh --skip-level      # Result: Succeeded (02:43:14)
+```
+
+PIE 启动日志：
+
+```
+INPUT: 5 action binding(s) set up
+INPUT: mapping context IMC_CharMake added (9 mapping(s), local player LXJCharMakeController_0)
+INPUT: controller bound to LXJCreationWidget_0
+```
+
+IMC 结构检查（`Saved/scratch/check_charmake_input.py`）：9 条映射、修饰器非空、
+`InputTriggerChordAction.chord_action=IA_RotateModifier`、`PROBLEMS: 0`；
+修复了 instanced 子对象的 outer（`unreal.new_object(..., context)`），
+`LogEnhancedInput: Error: Null input trigger` 已不再出现。
+
+### ⚠️ 未验证：按键真的触发（这是 P2 的卡点）
+
+自动化往 PIE 送键全部失败，试过并留了证据：
+
+| 手段 | 结果 |
+| --- | --- |
+| `ui.ps1 -Action key`（SendKeys，↓ / Enter / ~） | 没有 INPUT 行；`~` 只打开编辑器控制台 |
+| `SlateInspectorToolset.PressKey`（Down / Enter） | 没有 INPUT 行 |
+| `PostMessage(WM_KEYDOWN/UP)` 到 PIE 窗口 | 没有 INPUT 行 |
+| 临时 `InputComponent->BindKey(EKeys::Enter, ...)` | **也不触发** → 不是 Enhanced Input 的问题 |
+| `UEnhancedPlayerInput::InjectInputForAction`（临时 console command） | 注入日志有，handler 不触发 |
+
+结论：**合成键盘/注入到 PIE 视口这条路在本机自动化里不通**（legacy 绑定同样不动），
+不是我们的绑定代码单独坏了。PIE 用 MCP `StartPIE`、Alt+P、InViewPort、InEditorFloating 都试过。
+
+### 下一步（需要人选一个）
+
+- **A（最快）**：人在 PIE 窗口里手按 `↓ ↓ → Enter`，我读日志收口 P2；
+- **B**：允许我用一次 UBT + 自动化测试（C++ 测试直接驱动 Widget/Controller）替代物理按键验收；
+- **C**：先继续 P3（面板取景），P2 的按键验收留到人能按键时一起做。
+
+临时诊断代码（legacy BindKey、注入 console command）已全部删除；当前源码是干净的 P2 实现。
+
+
 
 

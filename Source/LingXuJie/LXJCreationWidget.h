@@ -14,6 +14,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "LXJCharacterDef.h"
 #include "LXJCreationWidget.generated.h"
 
 class UDataTable;
@@ -32,6 +33,24 @@ public:
 	/** Which option each row currently shows; kept here so the widget can be driven from code or a test. */
 	void SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon);
 
+	/** Row cursor: 0..3 are table options, 4..5 are the height/build sliders (P2/P3). */
+	int32 GetSelectedRow() const { return SelectedRow; }
+	int32 GetRowCount() const { return RowCount; }
+
+	/** Number of options in a table group; 0 for the slider rows or when no table is bound. */
+	int32 GetOptionCount(int32 GroupIndex) const;
+
+	/** Cursor movement, driven by the controller's Enhanced Input bindings (P2). */
+	void StepRow(int32 Delta);
+	void StepChoice(int32 Delta);
+	void ResetSelection();
+
+	/** The definition Enter commits; the flow subsystem carries it to the next scene. */
+	FLXJCharacterDef GetDefinition() const;
+
+	/** One line for the input logs: the selected row's current value. */
+	FString DescribeSelection() const;
+
 	/** Rebuilds the labels from the current selection. */
 	void RefreshRows();
 
@@ -42,6 +61,10 @@ protected:
 private:
 	void BuildTree();
 	FText OptionLabel(int32 GroupIndex, uint8 Index) const;
+	FName OptionRowName(int32 GroupIndex, int32 Index) const;
+
+	/** sex/hair/face/weapon + height + build, in the client's row order. */
+	static constexpr int32 RowCount = 6;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVerticalBox> RowsBox;
@@ -53,8 +76,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UDataTable> OptionTable;
 
+	int32 SelectedRow = 0;
 	uint8 Sex = 0;
 	uint8 Hair = 0;
 	uint8 Face = 0;
 	uint8 Weapon = 0;
+	float Height = 0.5f;
+	float Build = 0.5f;
 };

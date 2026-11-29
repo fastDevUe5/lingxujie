@@ -63,6 +63,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Creation")
 	float GetCharacterYaw() const { return CharacterYaw; }
 
+	UFUNCTION(BlueprintPure, Category = "Creation")
+	float GetDistance() const { return Distance; }
+
+	/** Driven by ALXJCharMakeController's Enhanced Input bindings (P2): drag deltas and wheel steps. */
+	void AddOrbitInput(const FVector2D& Delta);
+	void AddZoom(float Amount);
+
 private:
 	void ApplyCamera();
 
@@ -76,5 +83,4 @@ private:
 	TObjectPtr<UCameraComponent> Camera;
 
 	float CharacterYaw = 270.f;
-	bool bRightButtonWasDown = false;
 };

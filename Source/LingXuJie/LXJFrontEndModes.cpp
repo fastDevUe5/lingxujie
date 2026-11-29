@@ -11,6 +11,7 @@
 #include "GameFramework/HUD.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
+#include "LXJCharMakeController.h"
 #include "LXJCharMakePawn.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
@@ -95,6 +96,9 @@ ALXJLoginGameMode::ALXJLoginGameMode()
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()
 {
 	DefaultPawnClass = ALXJCharMakePawn::StaticClass();
+	// Enhanced Input lives on the player controller (UEnhancedInputComponent + mapping context), so this
+	// scene gets its own controller rather than the default one (CREATION-PLAN P2).
+	PlayerControllerClass = ALXJCharMakeController::StaticClass();
 	// The panel is UMG (ULXJCreationWidget on a UWidgetComponent), not a Canvas HUD. Keep the engine's empty
 	// AHUD rather than nullptr: a null HUDClass makes the player controller warn
 	// "SpawnActor failed because no class was specified" on every PIE start (measured 2026-11-30).
@@ -230,6 +234,13 @@ void ALXJCharMakeGameMode::SpawnCreationPanel()
 	if (ULXJCreationWidget* Widget = Cast<ULXJCreationWidget>(Panel->GetWidget()))
 	{
 		Widget->SetOptionTable(OptionTable);
+
+		// The controller binds the input and drives this widget; StartPlay runs after the controller exists.
+		if (ALXJCharMakeController* Controller =
+				Cast<ALXJCharMakeController>(World->GetFirstPlayerController()))
+		{
+			Controller->SetPanelWidget(Widget);
+		}
 	}
 	else
 	{
