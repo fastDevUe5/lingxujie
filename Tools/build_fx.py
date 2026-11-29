@@ -64,11 +64,15 @@ FIRE_EMISSIVE = 1.6
 # divided by 60: 80/60 = 1.333 wide, 227/60 = 3.787 tall.
 FIRE_CARD_SIZES = ((1.333, 3.787), (1.413, 4.014), (1.493, 4.241))
 FIRE_CARD_YAW_STEP = 60.0
-# The quad's pivot is its bottom edge, and each sheet frame has a dark smoky tail under the bright
-# flame, so the card is planted on the table row's ground: the flame then rises out of the brazier
-# bowl instead of hovering above it. Measured against the brazier at (10515, -9363): 40 cm left a
-# visible gap between the bowl and the flame, 0 cm sits it in the bowl (NEXT-SESSION 272).
-FIRE_CARD_LIFT_CM = 0.0
+# Share of the card's height over which the emissive ramps from zero at the bottom edge to full strength.
+# 0.22 covers the sheet's smoky tail; a larger value starts eating the flame's lower body.
+FIRE_BOTTOM_FADE = 0.22
+# The quad's pivot is its bottom edge. At 0 cm the card's bottom edge sat exactly at the bowl rim, and
+# the sheet's smoky tail plus that hard edge read as a flame pasted on top of the bowl - the "fake
+# junction" the owner called out (2026-11-29). The card now sinks 18 cm, so the bottom edge is hidden
+# inside the bowl and the visible flame starts where the bowl's mouth is. Paired with the bottom fade in
+# build_fire_material, which removes the texture's own dark tail.
+FIRE_CARD_LIFT_CM = -18.0
 # --- lanterns ----------------------------------------------------------------------------------
 # Eleven `MX_LAMPFLAME_*` cards sit on the architecture pieces that use the `fire_lamp_01`
 # texture. Ten of them are within 10 cm of a brazier - the same pot that already carries the
@@ -359,12 +363,39 @@ def build_fire_material(emissive=FIRE_EMISSIVE):
     level.set_editor_property("r", float(emissive))
     connect(mel, sample, "RGB", gain, "A")
     connect(mel, level, "", gain, "B")
-    connect_property(mel, gain, "", "MP_EMISSIVE_COLOR")
+
+    # Bottom fade: uv.y = 0 at the card's bottom edge. ramp = saturate(uv.y / FADE_END), so the emissive
+    # reaches full strength at FADE_END of the card's height and is zero at the very edge. This is what
+    # hides the texture's smoky tail and the quad's hard edge inside the brazier bowl.
+    tex_coord = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                               -760, 700)
+    # Mask V out of the float2 first: multiplying a 2-channel value into the 3-channel colour left the blue
+    # channel unmapped and the graph failed to compile, which renders as the grey default material.
+    mask_v = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask, -600, 700)
+    mask_v.set_editor_property("r", False)
+    mask_v.set_editor_property("g", True)
+    mask_v.set_editor_property("b", False)
+    mask_v.set_editor_property("a", False)
+    fade_inv = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -600, 840)
+    fade_inv.set_editor_property("r", 1.0 / FIRE_BOTTOM_FADE)
+    fade_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                                 -420, 740)
+    fade_ramp = mel.create_material_expression(material, unreal.MaterialExpressionSaturate, -260, 740)
+    faded = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -90, 620)
+    connect(mel, tex_coord, "", mask_v, "")
+    connect(mel, mask_v, "", fade_scaled, "A")
+    connect(mel, fade_inv, "", fade_scaled, "B")
+    connect(mel, fade_scaled, "", fade_ramp, "")
+    connect(mel, gain, "", faded, "A")
+    connect(mel, fade_ramp, "", faded, "B")
+    connect_property(mel, faded, "", "MP_EMISSIVE_COLOR")
+
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("M_FireSubUV rebuilt: additive unlit, %dx%d sheet at %.0f fps, emissive x%.2f, Phase parameter"
-        % (FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, emissive))
+    log("M_FireSubUV rebuilt: additive unlit, %dx%d sheet at %.0f fps, emissive x%.2f, bottom fade "
+        "%.0f%% of the card, Phase parameter"
+        % (FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, emissive, FIRE_BOTTOM_FADE * 100.0))
     rebuild_fire_instances(material)
     return material
 
