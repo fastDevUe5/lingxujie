@@ -4633,3 +4633,56 @@ col30 = Part3DType（0=头 1=武器 2=衣服 3=鞋 6=披风 8=护腕 9=腰带 10
 
 **"研究文档里的示例" ≠ "这个角色用的那套"。** 示例只证明**映射规则**成立；
 具体用哪一套，必须从**物品表**按角色初始装备取，而且要核对贴图（图集/颜色）与原作一致。
+
+## 329. 交接：创建角色界面（新会话从这里开始）（2026-11-29 22:10）
+
+### 一、现在开工什么
+
+**创建角色界面 + 功能**（按人的要求：角色**暂时不进场景**，数据静态过渡）。
+规格已写死在 **`Docs/CREATION-UI.md`**，照它做，不要重新设计。
+
+### 二、开工前必做（硬约束，AGENTS 已写）
+
+```bash
+py Tools/preflight.py            # 期望 PREFLIGHT: ready；blocked 就不许开工
+py Tools/creation_data.py --check # 期望 data matches the models
+```
+
+读数顺序：`AGENTS.md` 规则 0 / 0c / 2b / 9 → `Docs/CREATION-UI.md` → `Docs/CHARACTER-ASSETS.md`（资料表）。
+
+### 三、已就绪的东西（直接用，别重做）
+
+| 项 | 位置 / 状态 |
+| --- | --- |
+| 选项数据 | `Assets/UI/character_creation.json`：**5 类 / 30 项**（body6 hair11 face8 hand3 shoes2），默认=man.chx 声明 |
+| 数据生成器 | `Tools/creation_data.py`（`--check` 会报 OUT OF DATE） |
+| 界面规格 | `Docs/CREATION-UI.md`（Canvas HUD、键盘、纯函数 + 3 测试、CVar、5 条验收） |
+| 角色资料表 | `Docs/CHARACTER-ASSETS.md`（314 行，10 节，含装备→贴图映射） |
+| 角色资产 | **只有 `SK_Man` 一族**（7 个资产，15 槽可用）；旧代已清干净 |
+| 场景 | **无任何角色**（309→307 actors，`MX_CHAR* = 0`） |
+
+### 四、这一局踩过、已固化成机器检查的坑
+
+| 约束 | 拦截点 |
+| --- | --- |
+| 工程日志有问题**先处理再开工** | `Tools/preflight.py` + pre-commit |
+| **不许反复重启编辑器**（1 小时 >3 次拒绝；理由写 compile 直接拒） | `Tools/editor_restart.py` + `audit_workflow.py` + pre-commit |
+| 改 C++ 走 **Live Coding**，不重启 | `Tools/live_compile.ps1` |
+| 每块先调研、产出资料表 | AGENTS 规则 0 |
+
+**Live Coding 的失败信息只在它自己的控制台窗口**，不进 `Saved/Logs/LingXuJie.log`
+（这一局因此两次把"编译失败"当成"没结果"）。用 `uepy.sh`/UBT 时看清报错。
+
+### 五、建议的下一步顺序（照 CREATION-UI.md）
+
+1. `Source/LingXuJie/LXJHUD.*`：加创建界面绘制（标题/5 行/说明面板/底栏快捷键）；
+2. 键盘轮询（`Up/Down/Left/Right/Enter/Esc`），与 `UpdateCombatInput` 同一套写法；
+3. 纯函数 `LXJStepIndex(current, delta, count)` + 3 条自动化测试（首尾环绕、单选项、0 越界）；
+4. CVar `LingXuJie.ShowCreation`（默认 0）；
+5. 验收：`creation_data.py --check`、PIE 内 `↑↓←→`/`Enter` 打印 `CREATE:` 日志、`run_tests.sh` 全绿、`log_scan.sh` 0、一张截图。
+
+### 六、不要做
+
+- 不要往场景里放角色（`PLACE_PREVIEW = False`，已有 pruner 会清）；
+- 不要改预览/装备（穿着是下一步，等界面完成）；
+- 不要用 `RunGame.ps1` 做日常验证；不要手动重启编辑器。
