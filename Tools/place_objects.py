@@ -783,6 +783,34 @@ def _snap_to_terrain(x, y, z):
     return None
 
 
+def _lowest_ground(x, ue_y, base, radius=150.0):
+    """Lowest terrain height under a small footprint around the prop, in UE coordinates.
+
+    A grass clump is a set of wide, vertical cards whose bottom edges are one horizontal line.
+    On a slope that line leaves a visible air gap on the downhill side, so the clump is planted on
+    the lowest corner of its footprint instead of its centre. Buckets are ignored: the search is
+    for terrain, not for the top of a rock that happens to stand nearby.
+    """
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    ignores = [a for a in subsystem.get_all_level_actors()
+               if a.get_actor_label().startswith(("MX_OBJ_", "MX_LZ_"))]
+    best = None
+    for dx, dy in ((0.0, 0.0), (-radius, -radius), (radius, -radius),
+                   (-radius, radius), (radius, radius)):
+        for top, bottom in ((150.0, 350.0), (700.0, 1500.0)):
+            hit = unreal.SystemLibrary.line_trace_single(
+                world, unreal.Vector(x + dx, ue_y + dy, base + top),
+                unreal.Vector(x + dx, ue_y + dy, base - bottom),
+                unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
+                unreal.DrawDebugTrace.NONE, True)
+            if hit is not None and hit.to_tuple()[0]:
+                value = float(hit.to_tuple()[4].z)
+                best = value if best is None else min(best, value)
+                break
+    return best
+
+
 def _snap_to_ground(x, y, z):
     """Official ground snap: trace down onto the terrain and use the hit point.
 
@@ -973,6 +1001,12 @@ def place_all():
             # offset. The height-field sample alone left grass floating up to 90 cm on slopes
             # because the terrain mesh is coarser than the field (see _snap_to_terrain).
             ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
+            if ground is not None and "grass" in stem:
+                field = surface_height(location.x, float(row["z"]))
+                base = max(float(row["y"]), field) if field is not None else float(row["y"])
+                low = _lowest_ground(location.x, location.y, base, 150.0)
+                if low is not None:
+                    ground = min(ground, low)
             if ground is None:
                 ground = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
             if ground is None:
