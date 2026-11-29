@@ -1,5 +1,6 @@
 #include "LXJFrontEndModes.h"
 
+#include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -25,6 +26,11 @@ namespace
 	// the head - that is the open alignment problem in NEXT-SESSION 331, and per-variant merged meshes are the
 	// way out. Swapping hair/face waits for that; the default look must be right first.
 	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");
+	// The player character plays this clip; without it a spawned mesh renders the bind pose, and this
+	// skeleton's bind pose is broken (every bone transform reads 0), which explodes the mesh.
+	const TCHAR* PREVIEW_CLIP_PATH =
+		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/"
+		     "m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default");
 	const TCHAR* PREVIEW_MESH_PATH =
 		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/"
 		     "m_character_stand/SkeletalMeshes/SK_Man.SK_Man");
@@ -110,6 +116,19 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	{
 		Component->SetSkeletalMeshAsset(Mesh);
 		Component->SetRelativeScale3D(FVector(MODEL_SCALE));
+
+		// Bind pose is broken on this skeleton (bones read 0), so the stand clip is what gives the mesh a real
+		// pose - exactly how ALXJCharacter renders correctly in the world.
+		UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_CLIP_PATH);
+		if (Clip)
+		{
+			Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			Component->PlayAnimation(Clip, true);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: stand clip missing (%s)"), PREVIEW_CLIP_PATH);
+		}
 	}
 	Actor->Tags.Add(FName(PREVIEW_TAG));
 
