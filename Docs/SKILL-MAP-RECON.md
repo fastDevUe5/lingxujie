@@ -155,6 +155,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 ## 6. 交付前自检清单
 
 - [ ] `python Tools/audit_data.py` 四项正常
+- [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 视口已还原默认机位
 - [ ] 关卡已保存（`LevelEditorSubsystem.save_current_level()`）
 - [ ] `Docs/NEXT-SESSION.md` 新增一节：做了什么 / 怎么验证 / 下一步

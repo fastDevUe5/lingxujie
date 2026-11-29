@@ -8378,5 +8378,56 @@ baboo_04 bounds 632 x 583 x 541 cm（修前 1028 x 986 x 540）
 
 截图：`compare_baboo04.png`（前后）、`baboo04_origin.png`（修后近景）、`origin_main.png`（主视角）。
 
+## 260. 建筑桶材质：`MX_LZ_N_GRASS_002` 这类桶曾经没有材质（2026-11-29 14:40）
+
+### 现象
+
+人点名的 `MX_LZ_N_GRASS_002`（96 个按贴图分的建筑桶之一）槽位是 **WorldGridMaterial** ——
+灰格子，等于整桶没贴图。
+
+全量体检（96 个桶、96 个槽）：
+
+```
+WorldGrid / 空槽：2   MX_LZ_N_GRASS_002、MX_LZ_YOUNMU_BAMBOO_02
+纯色兜底：       6   MX_LZ_101_10_SOONGSAN_DOOR、MX_LZ_B_BORN01、
+                     MX_LZ_JP_WALL00_2、MX_LZ_JP_WALL00_3、MX_LZ_LION_FT1、MX_LZ_TEST4
+```
+
+### 根因
+
+`rebuild_arch.py` 那一轮在贴图还没导进来时跑过：`_ensure_texture_material()` 返回 None，
+槽位就留在默认/兜底，之后再没有补过。5 个兜底桶的贴图其实都在（`Assets/Moxiang/textures/*.png`），
+只是当时没导进 UE。
+
+### 修复（已执行，全部走管线函数，不手写材质）
+
+```python
+import place_objects as po
+mat = po._ensure_texture_material(texture, "building")   # texture 来自 17_arch.json 的 groups[].texture
+# 组件覆写 + 网格资产默认槽都写一遍，实例才会继承
+```
+
+补了 7 个：2 个 WorldGrid + 5 个纯色兜底。`M_Obj_101-10_soongsan_door` 这类带连字符的名字
+能正常建资产。
+
+### 验证
+
+```
+buckets 96 | worldgrid 0 | flat 1（只剩 MX_LZ_TEST4）
+```
+
+`MX_LZ_TEST4` 的贴图 `test4` 在数据里根本不存在（`17_arch.json` 没有 png），是**孤儿桶**，
+是否删除等人拍板，本次不动。
+
+### 贴图是否正确（n_grass_002）
+
+- 该桶 60 个三角形、120 顶点，散布在 10 处，是**小草丛**（约 45 cm 高）；
+- UV 落在图集的 `u 0.80–0.99 / v 0.00–0.25` 格，裁出来正好是蛛形草丛，渲染一致；
+- `NO_V_FLIP` 豁免（第 232 节）仍然生效，`audit_data.py` 的 `V-flip exemption: all keep the data V` 通过。
+
+截图：`grass_bucket_isolated.png`（修前：蓝片+黑块）→ `grass_bucket_isolated_after.png`、
+`grass_tuft_close_after.png`（修后：蛛形草丛）、`wall_bucket_after.png`（补贴图后的墙桶）。
+
+
 
 
