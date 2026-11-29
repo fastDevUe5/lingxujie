@@ -1,0 +1,31 @@
+{
+ "slots": [
+  {
+   "material": "younmu_flag_02.tif",
+   "diffuse": "younmu_flag_02.tif",
+   "opacity": "younmu_flag_02.tif"
+  },
+  {
+   "material": "younmu_flag_02.tif",
+   "diffuse": "younmu_flag_02.tif",
+   "opacity": "younmu_flag_02.tif"
+  },
+  {
+   "material": "Material #1",
+   "diffuse": "younmu_flag03.TGA",
+   "opacity": ""
+  }
+ ],
+ "bounds": {
+  "min": [
+   2.82283203125,
+   0.0,
+   -3.226029052734375
+  ],
+  "max": [
+   5.721546896612097,
+   9.532271728515624,
+   0.08850747958526739
+  ]
+ }
+}

@@ -1,0 +1,126 @@
+{
+ "slots": [
+  {
+   "material": "Material #4",
+   "diffuse": "dg_lamp04.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #4",
+   "diffuse": "dg_lamp04.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #3",
+   "diffuse": "skull_flame01.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #17",
+   "diffuse": "lamp_wood2.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #17",
+   "diffuse": "lamp_wood2.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  }
+ ],
+ "bounds": {
+  "min": [
+   -0.5611613607406616,
+   0.0,
+   -0.4655832386016846
+  ],
+  "max": [
+   0.40164446353912353,
+   3.9022417191144414,
+   0.4924052691459656
+  ]
+ }
+}

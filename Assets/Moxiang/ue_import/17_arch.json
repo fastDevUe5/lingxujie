@@ -1207,7 +1207,7 @@
    "label": "MX_LZ_TX_101_NTREE01",
    "vertices": 504,
    "triangles": 908,
-   "meshes": 3,
+   "meshes": 2,
    "png": "tx_101_ntree01.png",
    "masked": false
   },

@@ -1,0 +1,46 @@
+{
+ "slots": [
+  {
+   "material": "younmu_flag_03.tif",
+   "diffuse": "younmu_flag_03.tif",
+   "opacity": "younmu_flag_03.tif"
+  },
+  {
+   "material": "younmu_flag_03.tif",
+   "diffuse": "younmu_flag_03.tif",
+   "opacity": "younmu_flag_03.tif"
+  },
+  {
+   "material": "Material #13641",
+   "diffuse": "younmu_flag00.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #13641",
+   "diffuse": "younmu_flag00.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #13641",
+   "diffuse": "younmu_flag00.tga",
+   "opacity": ""
+  },
+  {
+   "material": "younmu_flag03.TGA",
+   "diffuse": "younmu_flag03.TGA",
+   "opacity": ""
+  }
+ ],
+ "bounds": {
+  "min": [
+   -4.671053161621094,
+   0.0,
+   -0.8302960968017579
+  ],
+  "max": [
+   -2.2538769531250002,
+   9.283439636230469,
+   1.4250674438476563
+  ]
+ }
+}

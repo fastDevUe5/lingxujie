@@ -1,0 +1,10 @@
+{
+ "slots": [
+  {
+   "material": "5_gate01",
+   "diffuse": "5_gate01.tga",
+   "opacity": ""
+  }
+ ],
+ "bounds": {}
+}

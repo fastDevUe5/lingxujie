@@ -60,3 +60,14 @@ dsh-bundles/**/.pnpm-store/
 # Python 缓存
 __pycache__/
 *.pyc
+
+# 大体积/可重建的导出中间物与本地编辑器状态（2026-11-29 收尾）
+Assets/Moxiang/ue_import/arch_all/
+Assets/Moxiang/ue_import/arch_model/
+Assets/Moxiang/heightfield17.json
+Assets/Moxiang/ue_import/ground_fix.json
+Assets/Moxiang/ue_import/17_terrain_vc.gltf
+Assets/Moxiang/ue_import/objects/*_tm.gltf
+Assets/Moxiang/ue_import/objects/*_tm.materials.json
+Assets/Moxiang/ue_import/objects/baboo02_bark_only.gltf
+Config/DefaultEditor.ini

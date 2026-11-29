@@ -1,0 +1,61 @@
+{
+ "slots": [
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #17",
+   "diffuse": "lamp_wood2.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #4",
+   "diffuse": "dg_lamp04.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  },
+  {
+   "material": "Material #7",
+   "diffuse": "lamp_wood.tga",
+   "opacity": ""
+  }
+ ],
+ "bounds": {
+  "min": [
+   -0.5611613607406616,
+   0.0,
+   -0.43902859296649693
+  ],
+  "max": [
+   0.40164446353912353,
+   2.156120834350586,
+   0.46327987108379604
+  ]
+ }
+}
