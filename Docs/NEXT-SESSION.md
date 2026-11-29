@@ -845,3 +845,50 @@ audit_scene.py → RESULT: PASS
 **“量到的”不等于“看到的”**：碰撞网格、回退 LOD、Nanite 都会让“射线/包围盒”与画面不一致。
 量地形先确认 `get_num_nanite_vertices()`（渲染）和 `get_num_vertices(0)`（回退）分别是多少。
 
+## 271. 交接：下一块「火焰与烟」（2026-11-29 20:50）
+
+> **建议新开一个会话做这一块**：它要反复调材质/亮度/尺寸并截图，属于“试→看→再试”的活，
+> 新窗口上下文干净、迭代快。新会话按 AGENTS 读：`LEARNING-INDEX` → `DATA-MAP` → `SKILL-MAP-RECON` → 本节。
+
+### 现状（已核实）
+
+```
+10 个火盆（fire.chr ×10，坐标来自 GX_OBJECT）
+  · 每个 3 张 M_FireSubUV 加色面片（SM_FireQuad，60 cm，Time 驱动 4×2 子帧）
+  · 每个 1 个 MX_NFIRE_* NiagaraActor（编辑器视口不渲染，PIE 内才见）
+2 处烟（titan_smoke.chr ×2）：SM_FireQuad + M_SmokeCard（60 cm 面片，偏小）
+11 处灯笼火焰：MX_LAMPFLAME_*，同一 M_FireSubUV
+17 个数据点光（绿色 150,255,150 / 200,255,200）在火盆附近形成小绿光斑
+```
+
+### 问题
+
+- 火盆近看是**白绿色过亮光团**，看不出火苗形状；
+- 源贴图 `102_flame.dds` 本身就是黄绿色（均值 RGB 26,35,4），颜色不是偏色 bug；
+  过曝主要来自**面片加色 + Bloom**；
+- 灯笼火焰 11 处没有逐处验过朝向/大小；烟面片偏小。
+
+### 做法建议（一次只改一样）
+
+1. 先只动 `M_FireSubUV` 的 **emissive 倍数**（减半试），同一机位截图对比；
+2. 再动面片尺寸/层数（60 cm ×3 层是否太大）；
+3. 烟：`M_SmokeCard` 的尺寸/透明度/寿命，单独一层；
+4. 灯笼火焰抽查 2–3 处（朝向、是否插在灯笼里）；
+5. 颜色如果要调，先问人（数据是黄绿；之前说“颜色不用对齐原作”）。
+
+### 验收
+
+```
+近景：能看出火苗形状，不是纯白光团
+远景：暖色光晕，不刺眼
+PIE 内看一次（Niagara 只在 PIE 渲染；编辑器 CaptureViewport 拍不到）
+audit_scene.py → RESULT: PASS（火/烟 actor 不动摆件/桶）
+10 个火盆抽 3 个、2 处烟、2 个灯笼，各一张 MCP 截图
+```
+
+### 工具提醒
+
+- 编辑器视口截图用 `CaptureViewport`（不带 UI）；PIE 里要看 Niagara 得在 PIE 世界截图
+  （参考 `Docs/UE5-OFFICIAL-REFERENCE.md` 与 gotcha #65/#118）；
+- 改完照例：保存 → 审计 → 截图 → `reset_view.py` → NEXT-SESSION → commit。
+
