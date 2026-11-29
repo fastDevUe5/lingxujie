@@ -62,6 +62,21 @@ unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 期望：`objects: 121 of 137 placed`、544 个槽、坏槽 0。
 摆件贴图/材质与建筑共用 `/Game/Moxiang/Props`，**不要整目录删**（94 个建筑槽指向它）。
 
+`place_all()` 的 z 不是表格 y：它用 `_snap_to_terrain()` 射线打到**看得见的地形网格**，
+草取 footprint（±100 cm）最低角再限幅 50 cm，竹子取 ±400 cm 最低面 + 额外 15 cm
+（详见第 5 节与 NEXT-SESSION 263–265）。改完**必须**用下面的场景体检确认没有“埋没”的摆件。
+
+**②b 一键场景体检（新，2026-11-29）**
+
+```python
+# 编辑器内
+src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-8").read()
+exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
+```
+
+期望最后一行：`RESULT: PASS`（actors 298、桶 96、摆件 121/121、空槽 0、隐藏 0、埋没 0）。
+它检查的正是这一轮踩过的四类坑：缺/多摆件、WorldGrid 槽、masked 该抠没抠、整棵道具被埋。
+
 改了 `combine_leaf_cards.py` 的输出后，贴图资产靠 mtime 签名自动重导（`Saved/object_import.json`
 的 `texture:` 键）；若仍看到旧图，删掉对应贴图资产再跑一次。
 
@@ -145,6 +160,10 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 | 摆件 x/y = `map_objects.csv` 坐标（模型原点，不做水平居中）；**z = 射线吸附到地形网格**，不是高度场采样 | 121/121 原点差 0.00 cm；草 gap 0.0 cm（第 259/263 节） |
 | `APPLY_HFIELD` 位决定是否用高度场覆盖 y | `CoGXObject::SetPosition` 源码 |
 | `baboo_04` 不乘 NODE_TM 缩放（否则 30 cm 竹竿变 97 cm 柱） | 第 147/259 节 A/B |
+| `baboo_04` 的 6 个 chunk 顶点**已在模型空间摆好**（raw 中心≈NODE_TM 平移），不能再平移一次 | 包围盒 1028→326 cm（第 267 节） |
+| 地形网格 `SM_Terrain` 只有 4080 三角（11 m 一格），高度场≠可见表面 | 第 263 节；关 Nanite 截图不变 |
+| 贴图资产按源文件 mtime 重导；材质 blend 判定只做一次（否则每次 delete+create，旧槽变空） | 第 258 节；`basic_tree_04` 第 5 槽 |
+| 桶材质体检：WorldGrid/空槽 = 0；manifest `masked: true` 的桶必须 MASKED | 第 260/261 节；`store_11` 白黑方板 |
 | 地面是"高度场 + 逐格索引图集 + 顶点色"，**无格间混合** | `.am2` 为 0；`bake_ground.py` |
 | 材质层 WPO **不能**做局部贴合（会拉伸同桶其它构件） | NEXT-SESSION 228 |
 | 悬空/接缝在**原作里同样存在** | 人核对原作确认 |
@@ -155,6 +174,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 ## 6. 交付前自检清单
 
 - [ ] `python Tools/audit_data.py` 四项正常
+- [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（298 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）
 - [ ] 视口已还原默认机位
@@ -229,3 +249,47 @@ unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
 
 需要打开 Niagara / 蓝图 / 材质实例编辑器时：**用 UI 双击，或让人来点**。
 脚本只做资产读写（load/save/import/赋材质），不打开编辑器界面。
+
+---
+
+## 11. 这一轮（2026-11-29）真正学到的（下次直接用）
+
+### 先量后改
+
+每个"看着不对"都先换成可复现的数字（gap / 包围盒 / 槽数 / 埋没高度），改完用**同一段脚本**复测。
+这一轮靠它定位了：草浮 4–88 cm、竹子偏 2.8 m、baboo_04 包围盒 1028 cm、
+`store_11` 39% 透明却被建成 OPAQUE、`basic_tree_04` 第 5 槽永远空。
+
+### 摆件三条
+
+1. **x/y = 表格坐标**（模型原点），不做水平居中；
+2. **z = 射线打到可见地形网格**，不是高度场采样（地形只有 4080 三角）；
+3. **草**取 footprint（±100 cm）最低角、下沉限幅 50 cm；**竹子**取 ±400 cm 最低面、再沉 15 cm
+   （封闭圆柱的平底盖贴地会像悬空）。
+
+### 导出器两条
+
+1. `baboo_04` **不乘 NODE_TM 缩放**（30 cm 竹竿会变 97 cm 柱）；
+2. **顶点已经摆好时不要再平移**：raw 中心 ≈ NODE_TM 平移（差 <10 cm）→ 跳过平移，
+   否则偏移翻倍（baboo_04 的竹竿跑到 ±3 m，还孤立一根）。
+
+### 贴图 / 材质
+
+- 贴图资产按**源文件 mtime 签名**重导（`Saved/object_import.json` 的 `texture:` 键）；
+- 材质 blend 判定**只做一次**，否则"创建 MASKED / 检查 OPAQUE"永远不一致 → 每次 delete+create →
+  指向旧材质的槽变空；
+- **删材质资产 = 留空槽**，删之前先想好怎么重建；
+- 素材 manifest 里 `masked: true` 的桶必须 MASKED（`store_11` 就是 OPAQUE 漏了，露出一排白/黑方板）。
+
+### 桶材质
+
+先体检 `WorldGrid / 空槽 / 纯色兜底`，再用 `place_objects._ensure_texture_material(texture, "building")`
+重建、组件 override 和网格默认槽**都写一遍**。不要整目录删 `/Game/Moxiang/Props`
+（94 个建筑槽指向它）。
+
+### 地形
+
+`SM_Terrain` 是 4080 三角的粗网格。任何"贴地"都必须打射线到**看到的面**；
+射线起点要先抬到 `max(表格 y, 高度场)` 之上，否则起点在地形内部会从背面穿出，
+报出一个低几米的"假地面"（一丛草被埋 2.4 m 就是这么来的）。
+

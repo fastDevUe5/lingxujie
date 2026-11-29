@@ -8686,3 +8686,51 @@ baboo_04 bounds  1028×986×540 → 326×428×541 cm（回到本意）
 - 这和 147 的“不乘 NODE_TM 缩放”是**两件事**：缩放照旧跳过，这次修的是**平移重复**；
 - 摆件总数/材质槽不变：121 / 544 / 坏槽 0。
 
+## 268. 收束：经验已提炼进技能文档 + 残留清理（2026-11-29 19:10）
+
+### 提炼（写进 `Docs/SKILL-MAP-RECON.md`，下次直接看第 11 节）
+
+| 主题 | 一句话 |
+| --- | --- |
+| 摆件 x/y | 表格坐标 = 模型原点，不做水平居中 |
+| 摆件 z | 射线打到**可见地形网格**（不是高度场）；草最低角 + 50 cm 限幅；竹子 ±400 cm 最低面 + 15 cm |
+| 导出器 | `baboo_04` 不乘 NODE_TM 缩放；**顶点已摆好时不要再平移**（raw 中心≈平移） |
+| 贴图 | 源 mtime 变了才重导；材质 blend 判定只做一次；删材质 = 留空槽 |
+| 桶材质 | WorldGrid/空槽 = 0；manifest `masked: true` 必须 MASKED |
+| 地形 | 只有 4080 三角；射线起点要抬到 `max(表格 y, 高度场)` 之上，否则会从背面穿出报假地面 |
+| 方法 | 先量后改：gap / 包围盒 / 槽数 / 埋没高度，改完用同一段脚本复测 |
+
+`Docs/PROP-PIPELINE.md` 的几何表也补了「NODE_TM 平移」一行。
+
+### 新工具：`Tools/audit_scene.py`
+
+编辑器内一键体检，覆盖这一轮踩过的四类坑：
+
+```
+actors 298 | MX_LZ_ 96 | MX_OBJ_ 121
+props vs table: expected 121 actual 121 missing 0 extra 0
+WorldGrid/empty material slots: 0
+hidden actors: 0
+masked-needed-but-opaque buckets: 0
+props below ground: 0
+RESULT: PASS
+```
+
+用法写进技能文档第 2 节 ②b 和交付清单。
+
+### 清理
+
+- 删掉本轮建的一次性脚本（`Saved/*.py` 里 24 个）和测试资产 `/Game/Moxiang/Terrain/SM_TerrainFull`；
+- `Tools/Cleanup.ps1` 试运行：**0 文件可删** —— 虽然 Saved 2.43 GB、截图 1216 张超过阈值，
+  但都在 14 天保留期内。必要时用 `-KeepDays 3` 才会真正回收；
+- `/Game/Moxiang/Props/Materials` 下有 924 个“当前未引用”材质：那是按贴图建的**共用材质库**，
+  不是垃圾，**不要删**（建筑/摆件按名字复用）。
+- 工作区里 `17_arch.json` / `map_17_*` 的改动和 `Assets/` 下的导出文件仍是旧会话留下的，
+  不属于本块，未动。
+
+### 结论 / 下一步
+
+这一块（摆件 + 建筑桶 + 地面贴合）收口：`audit_scene.py` PASS、`audit_data.py` 四项通过。
+下一步优先级仍是：**地形网格全分辨率**（查 OBJ 导入为什么只得到 2069 顶点）→ 火/烟 →
+重出 P1 验收包 → P2 角色。
+
