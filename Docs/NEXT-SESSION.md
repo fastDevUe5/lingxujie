@@ -2245,3 +2245,49 @@ RESULT: clean
 "C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh # RESULT: clean
 powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action check   # CHECK: healthy
 ```
+
+## 289. P1 恢复核对：内容已恢复完，剩 3 处"有意的不同"+1 处待定（2026-11-29 17:50）
+
+**结论**：**P1 的内容恢复完了，而且现在扛得住重建**。但它和 15:45 快照**不是逐字节一致**——
+差 5 个 actor，逐条列在下面，其中 4 条是有意的，**1 条要人定**（两个桶各低 18 cm）。
+
+### 一、逐 actor 对账（`Saved/level_manifest_p1.json` vs 当前）
+
+```
+P1 快照 290 → 现在 289
+gone (2)   MX_CHAR_LOOK_ROLL0 / MX_CHAR_LOOK_ROLL90   ← 我 P2 时摆的朝向测试物，不是 P1 内容
+new  (1)   MX_CHAR_LOOK  (9410, -6200, 3773)          ← P2 广场替身，由 build_character 生成
+moved (3)  MX_CHARACTER      +90 cm  (3675 → 3765)    ← 蓝色占位方块原来陷在地里，已抬到地面
+           MX_LZ_JP_PILLAR02 +18 cm  (-18 → 0)        ← 见第三节，待定
+           MX_LZ_JP_TABLE01  +18 cm  (-18 → 0)        ← 同上
+class changed: 0
+```
+
+### 二、P1 验收清单（`Docs/P1-REVIEW.md`）逐项复跑
+
+| 项 | 期望 | 现在 |
+| --- | --- | --- |
+| 9 个固定机位 | `cameras: 9 ok, 0 failed` | ✅ 9 ok；与 15:45 基线差 **5.13–7.85**（噪音地板 4.2） |
+| `audit_scene` | PASS，96 桶 / 121 摆件 / 17 灯 / 空槽 0 | ✅ PASS，289 actors，空槽 0，隐藏 0，被埋 0，masked 0 |
+| `audit_fx` | PASS，10 火盆 / 30 火焰卡 / 1 灯笼 / 2 烟 | ✅ PASS，漂移 0.0 cm |
+| `audit_data` | `matches NO_V_FLIP` | ✅ matches |
+| 灯的颜色/数量 | 17 盏，颜色来自数据 | ✅ 17 盏，`(25, 420)` 由代码产出 |
+| 编辑器图标 | 已隐藏 | ✅ 内置在 `build_moxiang_map.build()` |
+
+**额外证据（这次才有的）**：连续两次重建 = `289 → 289`、`nothing lost / nothing added` ⇒ **幂等**。
+
+### 三、待定的一处：两个桶各低 18 cm
+
+`MX_LZ_JP_PILLAR02` / `MX_LZ_JP_TABLE01`：P1 快照里在 **z=-18**，重建产出 **z=0**。
+
+- 和 17 盏灯的 25/420 是**同一类问题**：P1 场景里有手调，代码里没有；
+- 视觉上**看不出**（9 个机位全在噪音内），所以不急着改；
+- 要定的是：**以代码的 0 为准**（默认，什么都不用做），还是把这 18 cm 写进
+  `build_moxiang_map`（那就要找到这两件是用哪条规则摆的，写成 ±offset）。
+
+### 四、所以"P1 恢复完"的准确定义
+
+- ✅ **内容**：P1 有的一切都在，一个不少（唯一"少"的两个是我自己的测试 actor）；
+- ✅ **画面**：9 个机位与基线在噪音内，`cam_05` 从 26.3 回到 7.38；
+- ✅ **可重建**：重建不再改变内容（幂等），这是之前从来没有过的；
+- ❌ **不是**"恢复成 15:45 那个文件"：3 处有意的不同 + 1 处待定，见上。
