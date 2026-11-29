@@ -4986,3 +4986,61 @@ wall_inn_04 只有 64x256，是墙纸而不是整间屋子。**结论：103 里�
 
 **下一块就照这份文档做，不再试机位。**
 
+## 334. 场景架构骨架（方案 A）已落地并 PIE 验证（2026-11-29 23:25）
+
+### 一、新增的类和文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `LXJCharacterDef.h` | `FLXJCharacterDef`：**唯一跨场景数据**（名字/性别/发型/脸/武器/身高/体格 + `HeightScale()/BuildScale()` 用的 0.9–1.1 换算 + `ToLogString()`） |
+| `LXJFlowSubsystem.{h,cpp}` | `UGameInstanceSubsystem`：`BeginLogin/StartCharMake/CommitCharacter/EnterWorld`，地图名集中在 `LoginMap()/CharMakeMap()/SelectMap()/WorldMap()`；日志走 `[LingXuJie] FLOW:` |
+| `LXJFrontEndModes.{h,cpp}` | 三个 GameMode：`ALXJLoginGameMode` / `ALXJCharMakeGameMode`（Pawn+HUD）/ `ALXJSelectGameMode`；登录与选角**不生成 Pawn**（`bStartPlayersAsSpectators`，它是 protected，只能在派生类构造函数里设） |
+| `LXJCharMakePawn.{h,cpp}` | 房间相机：右键竖向转镜头、横向转角色、滚轮 150–900 cm 缩放（照原作 `CCharMake::Process`） |
+| `LXJCharMakeHUD.{h,cpp}` | `$CHARMAKEDLG` 面板：按 1024×768 设计坐标 × 缩放绘制；`↑↓` 选行、`←→` 换项、`Enter` 提交、`Esc` 恢复默认 |
+| `Tools/build_frontend_maps.py` | 建 3 张图并在 **World Settings → Default Game Mode** 指到各自 GameMode，建角图里放 tag=`CreationPreview` 的角色 |
+| `Tools/creation_data.py` | 现在生成**两套**数据（部件 30 项 + 原作命名选项 4 组 24 项），`--check` 校验四个文件 |
+
+### 二、实测证据
+
+```bash
+bash Tools/build_frontend_maps.py        # L_Login/L_CharMake/L_CharSelect created, DefaultGameMode 正确
+```
+
+PIE（L_CharMake）日志：
+
+```
+[LingXuJie] FLOW: subsystem ready (defaults: name= sex=0 hair=0 face=0 weapon=0 height=0.50 build=0.50)
+[LingXuJie] CHARMAKE: HUD up, 4 option group(s) from the client table
+[LingXuJie] CHARMAKE: pawn ready, target MX_CREATION_PREVIEW (tag CreationPreview)
+[LingXuJie] CHARMAKE: row 0 -> name=少侠 sex=1 ...        （← 键真的改了值）
+[LingXuJie] CHARMAKE: row 1 -> ... hair=1 ...
+[LingXuJie] CHARMAKE: row 2 -> ... face=1 ...
+[LingXuJie] FLOW: character committed: name=少侠 sex=1 hair=1 face=1 weapon=0 ...
+[LingXuJie] FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)
+```
+
+截图：`Saved/Screenshots/charmake_skeleton_1.png`（面板中文正常，右侧 251×389 比例、行序与原作一致）。
+
+**⚠️ 未验证**：`EnterWorld()` 只在 `CommitCharacter` 之后被同一段 `TravelTo()` 调用，
+PIE 里没能从 Python 触发（`UGameInstance::GetSubsystem` 没暴露给 Python，
+`SubsystemBlueprintLibrary` 也不在 `unreal` 模块里），所以"回到世界"这一跳**没有端到端验证**。
+
+### 三、这一块踩到的两个坑
+
+1. **`EditorGuard -Action restart` 不会关健康编辑器**（只在崩溃后重启），
+   `py Tools/editor_restart.py --action restart` 因此也没反应。类布局变化要重启时的正确组合是：
+   `py Tools/editor_restart.py --action close --reason "…"` → `bash Tools/build_all.sh --skip-level`
+   → `powershell Tools\EditorGuard.ps1 -Action restart` → `Tools\SetupLayout.ps1`。
+2. **关闭被「保存内容」模态框挡住**，而那个框是 **Slate 画的，Win32 里没有 Button 子窗口**
+   （`EnumChildWindows` 找不到按钮，`no clickable buttons found`）——只能人点。诊断脚本：
+   `Saved/scratch/dump_editor_windows.py`（把窗口标题写成 UTF-8 文件才能看清是「保存内容」）。
+
+### 四、下一步
+
+1. 世界侧读 def：`ALXJGameMode`/`ALXJCharacter` 生成后从 `ULXJFlowSubsystem::GetCharacterDef()` 应用
+   （外观/身高/名字），**没有 def 就走现有默认**，保证现有关卡行为不变；
+2. 已有一条端到端验证入口：给 `ALXJSelectGameMode` 加"按 Enter 进世界"（选角色界面本来就要这个），
+   即可把 `EnterWorld()` 也纳入 PIE 验证；
+3. 建角场景换成 103 的 A 聚落（`CREATION-SCENE-RESEARCH.md` 第 2 节的坐标），
+   再把 `SetHair/SetFace` 接到部件库（17 个资产已就绪）。
+
