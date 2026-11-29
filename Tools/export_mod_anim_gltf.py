@@ -322,7 +322,7 @@ def axis_angle_quat(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
-def build(objects, tracks, source_name, extra_objects=None):
+def build(objects, animations, source_name, extra_objects=None):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
@@ -814,11 +814,13 @@ def build(objects, tracks, source_name, extra_objects=None):
         "buffers": [{"byteLength": len(binary)}],
     }
 
-    # Animation: one channel set per bone that has tracks.
-    channels = []
-    samplers = []
-    for bone in ordered:
-        track = tracks.get(bone["name"])
+    # Animation: one channel set per bone that has tracks, repeated for every clip in the list.
+    gltf_animations = []
+    for animation_name, animation_tracks in animations:
+      channels = []
+      samplers = []
+      for bone in ordered:
+        track = animation_tracks.get(bone["name"])
         if not track:
             continue
         node_index = node_of[bone["index"]]
@@ -859,8 +861,13 @@ def build(objects, tracks, source_name, extra_objects=None):
                 channels.append({"sampler": len(samplers) - 1,
                                  "target": {"node": node_index, "path": "rotation"}})
 
-    if channels:
-        gltf["animations"] = [{"name": source_name, "channels": channels, "samplers": samplers}]
+      if channels:
+        gltf_animations.append({"name": animation_name,
+                                "channels": channels,
+                                "samplers": samplers})
+
+    if gltf_animations:
+        gltf["animations"] = gltf_animations
 
     # The byte length has to be taken after every accessor has appended to the binary. Reading it
     # at dictionary construction time undercounts by exactly the animation data, and the importer
@@ -877,8 +884,17 @@ def main():
     mod_path, anm_path, out_path = sys.argv[1:4]
     extra_paths = sys.argv[4:]
 
+    animations = []
+    for path in [entry for entry in anm_path.split(",") if entry]:
+        clip_tracks = parse_anm(path)
+        animations.append((os.path.splitext(os.path.basename(path))[0], clip_tracks))
+        print("anm %-18s %4d tracks" % (animations[-1][0], len(clip_tracks)))
+    if not animations:
+        print("no .anm given; abort")
+        return
+    tracks = animations[0][1]
+
     objects = parse_mod(mod_path)
-    tracks = parse_anm(anm_path)
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     extra_objects = [parse_mod(path) for path in extra_paths]
@@ -895,13 +911,13 @@ def main():
 
     matched = [b["name"] for b in bones if b["name"] in tracks]
     print("mod: %d bones, %d meshes" % (len(bones), len(meshes)))
-    print("anm: %d tracks" % len(tracks))
-    print("matched bones: %d of %d -> %s" % (len(matched), len(bones), matched))
+    print("matched bones (first clip): %d of %d -> %s"
+          % (len(matched), len(bones), matched))
     if not meshes:
         print("no mesh; abort")
         return
 
-    gltf, blob = build(objects, tracks,
+    gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
                        extra_objects)
 

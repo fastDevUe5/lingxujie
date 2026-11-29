@@ -4150,3 +4150,73 @@ MCP 的 EULA 提示与会话 id 变化、编辑器布局键版本、引擎自测
 
 > **每次重建、每次长操作之后跑 `bash Tools/log_scan.sh`；期望 `RESULT: 0`。**
 > 白名单只能加"查清了的"，加不了就写"未查明"，不许当成没发生。
+
+## 320. P2.4 第 1 步完成：导出器能带多支动画；UE 导入侧卡在"只取第一支"（2026-11-29 20:14）
+
+### 一、已完成并验证
+
+**`Tools/export_mod_anim_gltf.py` 现在支持一个 glTF 带多支动画**：
+`<anm>` 参数改成**逗号分隔列表**，动画名取各 `.anm` 的文件名。
+
+用 4 支动作重导角色：
+
+```
+anm stand_default    48 tracks
+anm walk_default     44 tracks
+anm run_default      49 tracks
+anm m_gum_01         89 tracks
+wrote m_character_stand.gltf (202481 bytes) + .bin (342044 bytes)
+nodes=97 joints=96 animation channels=48
+```
+
+检视导出的 glTF（`Saved/scratch/inspect_gltf_anims.py`）：
+
+```
+animations: 4
+  stand_default      channels= 48 samplers= 48
+  walk_default       channels= 44 samplers= 44
+  run_default        channels= 49 samplers= 49
+  m_gum_01           channels= 89 samplers= 89
+nodes: 97  skins: 1  meshes: 1
+```
+
+**⇒ 素材层面已经解决**：一个骨架、四支动作、一个 glTF。
+
+### 二、卡点：UE 导入只产出 1 个 AnimSequence
+
+新增 `Tools/import_character_gltf.py`（可重复的导入步骤 + 报告），跑完日志是：
+
+```
+IMPORTC: import produced 1 asset path(s)
+IMPORTC:   /Game/.../SkeletalMeshes/SK_Character_Stand
+IMPORTC:   AnimSequence   SK_Character_Stand_Anim   2.03s
+```
+
+**4 支动画只落了 1 支**（2.03s = `stand_default`），名字还是 `<mesh>_Anim`。
+这是 **Interchange** 的 glTF 导入行为，不是我们 glTF 的问题（文件里确实是 4 支）。
+
+### 三、下一步的抓手（已探测到，未实施）
+
+Python 里 **Interchange 的管线是可构造的**（`Saved/scratch/probe_interchange_anims.py` 输出）：
+
+| 符号 | 可设置的属性 |
+| --- | --- |
+| `InterchangeGenericAssetsPipeline` | `animation_pipeline`、`common_skeletal_meshes_and_animations_properties` |
+| `InterchangeGenericAnimationPipeline` | **`import_animations`**、`animation_range`、`custom_bone_animation_sample_rate`、`use30_hz_to_bake_bone_animation` |
+| `InterchangeAnimSequenceFactoryNode` / `InterchangeSkeletalAnimationTrackNode` | 骨架 / 轨道节点 |
+| `InterchangeGLTFPipeline`、`InterchangeGLTFTranslator` | glTF 专用管线 |
+
+**两条可能的路线**：
+1. 给 `AssetImportTask.options` 塞一个 Interchange 管线，设 `import_animations = True`，看是否能拿到 4 支；
+2. 若 glTF 翻译器本身只取第一支，则改为**每支一个 glTF + 指定目标骨架**
+   （`InterchangeAnimSequenceFactoryNode` 的 skeleton 覆盖），把动画导到同一个 `SK_Character_Stand_Skeleton` 上。
+
+### 四、当前场景状态（干净）
+
+```
+角色材质槽：assigned 15 of 15（重新导入后已修复）
+场景快照：309 actors，unchanged
+日志摘要：RESULT: 0
+```
+
+**下一步**从第三节的两条路线里选一条试，先写探测脚本确认 `import_animations` 是否生效，再动 `build_character`。
