@@ -94,4 +94,12 @@ if [ -f "$LOST_FILE" ]; then
 fi
 log "manifest: nothing lost"
 
+# Appearance changes are legitimate (a material edit is a change) but they must be visible: this is how
+# the grass bucket sampled bark while labels, positions and cameras all looked fine (2026-11-29).
+CHANGED_FILE="$LXJ_ROOT/Saved/level_manifest_changed.json"
+if [ -f "$CHANGED_FILE" ]; then
+    CHANGED_COUNT=$(grep -c '"label":' "$CHANGED_FILE" || true)
+    log "manifest: $CHANGED_COUNT actor(s) CHANGED appearance (material/texture/light) - see $CHANGED_FILE"
+fi
+
 log "Done"

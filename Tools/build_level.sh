@@ -83,4 +83,14 @@ fi
 
 # A rebuild that drops actors is a failure, not a note.
 check_manifest || exit 3
+
+# An appearance change keeps the actor, so it is not a failure - but it must be seen, because it is how
+# the grass bucket sampled bark while every label and camera check passed (2026-11-29).
+CHANGED_FILE="$LXJ_ROOT/Saved/level_manifest_changed.json"
+if [ -f "$CHANGED_FILE" ]; then
+    CHANGED_COUNT=$(grep -c '"label":' "$CHANGED_FILE" || true)
+    log "manifest: $CHANGED_COUNT actor(s) CHANGED appearance (material/texture/light)"
+    grep '"label":' "$CHANGED_FILE" | head -5 | sed 's/^[[:space:]]*/  /' || true
+    log "read the CHANGED lines in $LEVEL_LOG; the full list is $CHANGED_FILE"
+fi
 exit 0

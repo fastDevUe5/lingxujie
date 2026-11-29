@@ -79,16 +79,18 @@
    **可复制的验证命令 + 期望输出**；当时没验证的标 `⚠️ 未验证`。
    **没有验证的步骤等于没写** —— `Docs/ASSETS.md` 第 7 节"已核实 / 待核"就是模板。
    **`Docs/NEXT-SESSION.md` 已分卷**：主文件只留最近 15 节，更早的在 `Docs/sessions/`。
-9b. **重建是"清零重造"，不是"更新"；重建完必须看 MANIFEST 的 `LOST` 行。**
+9b. **重建是"清零重造"，不是"更新"；重建后必须看 MANIFEST 的 `LOST` 与 `CHANGED`。**
    `build_level.ensure_empty_level()` 在重建前会 `destroy_actor` 掉**场景里所有 actor**，然后只重造
    "代码里写了怎么造"的东西。**只存在于 `.umap` 里的（手摆的 actor、编辑器中手动改的显示属性）重建后一律不回**，
    而 `.umap` **不在 git 里**，没有退路（NEXT-SESSION 282）。
    - **"做完"= 写进 `Tools/build_*.py`，或写在资产属性上**；只在 `.umap` 里摆过 = 没做完；
-   - `Tools/level_manifest.py` 已接进 `build_level.py`：重建前快照、重建后 diff，
-     日志打 `MANIFEST: LOST n actor(s): MX_LAMPFLAME x11 ...`；
-   - **重建丢 actor = 命令失败**：`level_manifest` 把丢失清单写成
-     `Saved/level_manifest_lost.json`（为空时删掉），`build_level.sh` / `build_all.sh` 门禁它并 **exit 3**；
-     确实是有意删除时用 `--allow-lost`（会留一行记录），`--check-manifest` 可不重建只查上次。
+   - 清单记录 **label / class / 位置 / 材质 / 解析后的 `BaseTex` / 灯参数**，重建后自动对账；
+   - **`LOST` = 命令失败**：丢失清单写成 `Saved/level_manifest_lost.json`（为空时删掉），
+     `build_level.sh` / `build_all.sh` 门禁它并 **exit 3**；有意删除用 `--allow-lost`，
+     `--check-manifest` 可不重建只查上次；
+   - **`CHANGED` = 必须逐条看**：外观变化（换材质/换贴图/改灯参数）写进
+     `Saved/level_manifest_changed.json` 并由重建脚本打印。它不判失败（材质改动本来就合法），
+     但**草地采到树皮就是这么漏的**——"名字、位置、类都不变、只换了贴图"；
    - **出现 `LOST` 必须当场处理**：要么承认是有意删除（写进提交信息），要么是回归、当轮修掉。
      不允许"下次再说"或"靠截图以后发现"。
 10. **不再输出「断点卡片」**（2026-11-27 人明确说：不用每次回复末尾贴，
@@ -282,6 +284,9 @@
    | 逻辑 / JSON / HTTP / 审计 | **Python**（引擎自带 3.11，`Tools/env.sh` 导出 `LXJ_PY`） | `mcp.py`、`level_manifest.py`、`audit_*.py` |
    | Win32 窗口 / COM | PowerShell（**唯一允许写 `.ps1` 逻辑的场合**） | `EditorGuard`、`SetupLayout`、`CloseEditor`、`Status` |
 
+   **结论必须带“证据覆盖范围 + 盲区”**（gotcha #156）：写“已完成/已验证”时必须说清
+   ① 查了什么；② 它能覆盖什么；③ **它看不到什么**。**“没报错” ≠ “验证过”**，推断不许写成已验证。
+   文档里记过的坑必须有一条机器检查守着；做不到就在收尾时明说“这条只能靠人看”。
    - **工具层只当启动器（人 2026-11-29 强调）**：我的命令入口是 `pwsh -Command`，所以
      **改文件用 `write`/`edit` 工具、读文件用 `read` 工具**，不要用 `Set-Content`（带 BOM）和 `Get-Content`（当 ANSI 读会乱码）；
      那一层只留**一条启动命令**（`bash Tools/xxx.sh` 或 `py 文件.py`），不写任何逻辑。
@@ -387,7 +392,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**155 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**156 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、

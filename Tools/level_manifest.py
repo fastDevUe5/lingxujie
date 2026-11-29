@@ -34,8 +34,80 @@ def log(text):
     unreal.log("[LingXuJie] MANIFEST: %s" % text)
 
 
+def _resolved_base_texture(material):
+    """The texture a material instance actually samples through its BaseTex parameter.
+
+    A binding change is invisible to label/position comparisons: the grass bucket kept its name, place
+    and masked material while pointing at a vertically flipped copy of the texture and sampling bark
+    (2026-11-29). Recording the resolved path is what lets the diff see that.
+    """
+    guard = 0
+    current = material
+    while isinstance(current, unreal.MaterialInstance) and guard < 8:
+        try:
+            for value in current.get_editor_property("texture_parameter_values"):
+                if str(value.parameter_info.name) == "BaseTex" and value.parameter_value:
+                    return value.parameter_value.get_path_name()
+        except Exception:  # noqa: BLE001 - a material without parameters is not an error
+            pass
+        try:
+            current = current.get_editor_property("parent")
+        except Exception:  # noqa: BLE001
+            return None
+        guard += 1
+    return None
+
+
+def _materials(actor):
+    """The material bound to each slot, plus the texture it resolves to when there is one."""
+    result = []
+    try:
+        components = actor.get_components_by_class(unreal.StaticMeshComponent)
+    except Exception:  # noqa: BLE001
+        return result
+    for component in components:
+        try:
+            slots = component.get_editor_property("override_materials")
+        except Exception:  # noqa: BLE001
+            continue
+        for material in slots:
+            if material is None:
+                result.append(None)
+                continue
+            entry = {"material": material.get_path_name()}
+            texture = _resolved_base_texture(material)
+            if texture:
+                entry["texture"] = texture
+            result.append(entry)
+        break
+    return result
+
+
+def _light(actor):
+    """The numbers that decide what a light looks like; the P1 regression was intensity 25 vs 60."""
+    try:
+        components = actor.get_components_by_class(unreal.LightComponent)
+    except Exception:  # noqa: BLE001
+        return None
+    for component in components:
+        values = {}
+        for key in ("intensity", "attenuation_radius", "cast_shadows"):
+            try:
+                value = component.get_editor_property(key)
+            except Exception:  # noqa: BLE001 - not every light class has every field
+                continue
+            values[key] = round(float(value), 2) if key != "cast_shadows" else bool(value)
+        return values or None
+    return None
+
+
 def snapshot():
-    """Every actor in the current level, reduced to what identifies it and where it stands."""
+    """Every actor in the current level: what it is, where it stands, what it wears.
+
+    Materials and light values are included because a rebuild can keep the label, the class and the
+    position while changing what the actor looks like - which is exactly how the grass bucket and the
+    seventeen lamps regressed without a single "lost actor" line.
+    """
     actors = []
     for actor in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
         if actor is None:
@@ -45,13 +117,20 @@ def snapshot():
             actor_class = actor.get_class().get_name()
         except Exception:  # noqa: BLE001 - a dying actor should not break the snapshot
             actor_class = "?"
-        actors.append({
+        entry = {
             "label": str(actor.get_actor_label()),
             "class": actor_class,
             "x": round(location.x, 1),
             "y": round(location.y, 1),
             "z": round(location.z, 1),
-        })
+        }
+        materials = _materials(actor)
+        if materials:
+            entry["materials"] = materials
+        light = _light(actor)
+        if light:
+            entry["light"] = light
+        actors.append(entry)
     actors.sort(key=lambda entry: entry["label"])
     return {"actor_count": len(actors), "actors": actors}
 
@@ -79,16 +158,47 @@ def _by_label(data):
 
 
 def diff(before, after):
-    """Labels that disappeared, appeared, or moved more than 1 cm."""
+    """Labels that disappeared or appeared, moved more than 1 cm, or changed what they wear."""
     old, new = _by_label(before), _by_label(after)
     removed = [old[label] for label in sorted(set(old) - set(new))]
-    added = [new[label] for label in sorted(set(new) - set(old))]
+    added = [new[label] for label in sorted(set(old) - set(new))]
+
+    def _describe(values):
+        """Compact text for a material slot list, used in the change report.
+
+        The last two path segments are kept because that is what distinguishes the two copies of the
+        same texture: Props/Textures/n_grass_002 versus Moxiang/n_grass_002.
+        """
+        parts = []
+        for value in values or []:
+            if not value:
+                parts.append("None")
+                continue
+            texture = value.get("texture")
+            name = value.get("material", "?").rsplit("/", 1)[-1]
+            if texture:
+                short = "/".join(texture.split("/")[-3:])
+            else:
+                short = "-"
+            parts.append("%s[%s]" % (name, short))
+        return ", ".join(parts)
+
     moved = []
+    changed = []
     for label in sorted(set(old) & set(new)):
         a, b = old[label], new[label]
         if max(abs(a["x"] - b["x"]), abs(a["y"] - b["y"]), abs(a["z"] - b["z"])) > 1.0:
             moved.append((label, a, b))
-    return {"removed": removed, "added": added, "moved": moved}
+        for key in ("materials", "light"):
+            if a.get(key) != b.get(key):
+                changed.append({
+                    "label": label,
+                    "key": key,
+                    "before": _describe(a.get(key)) if key == "materials" else a.get(key),
+                    "after": _describe(b.get(key)) if key == "materials" else b.get(key),
+                })
+                break
+    return {"removed": removed, "added": added, "moved": moved, "changed": changed}
 
 
 def report(before_path=BEFORE, after_path=AFTER, limit=20):
@@ -126,6 +236,26 @@ def report(before_path=BEFORE, after_path=AFTER, limit=20):
         log("MOVED %d actor(s) by more than 1 cm" % len(result["moved"]))
         for label, a, b in result["moved"][:limit]:
             log("   moved %-26s dz=%+.0f" % (label, b["z"] - a["z"]))
+
+    # A change of material or texture keeps the label, the class and the position, so it never shows up
+    # as a loss - the grass bucket sampled bark through an entire "P1 restored" pass that way. Report it
+    # the same way and record it, so a rebuild that re-binds something is visible in the build log.
+    changed = result["changed"]
+    if changed:
+        log("CHANGED %d actor(s) appearance: %s"
+            % (len(changed), summarise(changed)))
+        for entry in changed[:limit]:
+            log("   changed %-26s %s: %s -> %s"
+                % (entry["label"], entry["key"], entry["before"], entry["after"]))
+    else:
+        log("nothing changed")
+
+    CHANGED_FILE = os.path.join(SAVED_DIR, "level_manifest_changed.json")
+    if changed:
+        with open(CHANGED_FILE, "w", encoding="utf-8") as handle:
+            json.dump({"count": len(changed), "changed": changed}, handle, indent=1)
+    elif os.path.exists(CHANGED_FILE):
+        os.remove(CHANGED_FILE)
 
     # A log line is easy to scroll past. Record the loss in a file the shell layer can gate on:
     # build_level.sh / build_all.sh refuse to report success while this file is non-empty, so a
