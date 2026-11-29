@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 # Launches the game windowed, optionally holds a key, grabs a screenshot of the
 # game's client area and prints the interesting parts of the log.
 

@@ -297,7 +297,7 @@ switch ($Action) {
         if ($closedLogs -gt 0) {
             Write-GuardLog ("restart: closed {0} Message Log window(s)" -f $closedLogs)
         }
-        # The crash-recovery dialog (恢复包) is shown while the project loads, which is after the
+        # The crash-recovery dialog is shown while the project loads, which is after the
         # MCP port already answers. The dismiss at the top of this branch therefore runs too early
         # and the dialog sat in front of a rebuild on 2026-11-27. Probe again once the port is up.
         $late = 0

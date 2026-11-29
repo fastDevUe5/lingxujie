@@ -271,10 +271,28 @@
    而重建会先清空场景里所有 actor（NEXT-SESSION 283/284）——**为编译付这个代价是没必要的**。
    只有改了 `Tools/build_*.py` 或数据时才需要重建关卡。这一步的端到端验证见第 284 节（⚠️ 待验证）。
 3. 同一时间只允许一个 agent 操作编辑器；MCP 会话在编辑器重启后需重连。
-4. **`.ps1` 一律 ASCII**（PowerShell 5.1 会把无 BOM UTF-8 当 ANSI）。
-   **新脚本优先用 Git Bash（`Tools/*.sh`）+ Python**：bash 里引号和 UTF-8 不会坑你，
-   但**必须 `source Tools/env.sh`**（它设 `MSYS_NO_PATHCONV=1`，否则 `/Game/...` 参数会被改写成
-   `C:/Program Files/Git/Game/...`，见 gotcha #150）。`.ps1` 只在需要 Win32 窗口操作时写。
+4. **命令行工具一律以 Git 生态打底（2026-11-29 人定："以后命令工具尽量用 git 工具生态"）。**
+
+   | 层 | 用什么 | 例子 |
+   | --- | --- | --- |
+   | 外壳 / 进程胶水 | **Git Bash `.sh`** | `build_all.sh`、`build_level.sh`、`run_tests.sh`、`capture_cameras.sh`、`doctor.sh` |
+   | 逻辑 / JSON / HTTP / 审计 | **Python**（引擎自带 3.11，`Tools/env.sh` 导出 `LXJ_PY`） | `mcp.py`、`level_manifest.py`、`audit_*.py` |
+   | Win32 窗口 / COM | PowerShell（**唯一允许写 `.ps1` 逻辑的场合**） | `EditorGuard`、`SetupLayout`、`CloseEditor`、`Status` |
+
+   - **每个 `.sh` 第一件事 `source Tools/env.sh`**（PATH、`MSYS_NO_PATHCONV=1`、`LXJ_PY`、`log/die/need`）；
+   - **路径规则两条，方向相反**：cygwin 工具（Git `usr/bin` 的 sed/grep/rm）用 `/c/...` 即可；
+     **原生程序**（`jq`/`7z`/`make`/`python.exe`/`cmd`/UE 的 exe）**必须 `cygpath -w`**
+     （gotcha #151）；而 `/Game/...` 这类 UE 路径靠 `MSYS_NO_PATHCONV=1` 保住（gotcha #150）；
+   - **不要用 `python -c "..."` 从 PowerShell 双引号里传脚本**——`$` 会被 PowerShell 展开
+     （2026-11-29 因此两次写坏文件）。要打补丁就**写成文件再执行**；
+   - **`.ps1` 一律无 BOM 纯 ASCII**（PS 5.1 把无 BOM UTF-8 当 ANSI）。这条有机器检查：
+     ```bash
+     "C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh
+     # 期望：最后一行为 RESULT: clean（exit 0）；新增脚本后跑一次
+     ```
+   - 工具是否齐：`Tools/doctor.sh` 期望 `RESULT: all present`。Git 自带 364 个（sed/awk/grep/find/
+     xargs/diff/patch/unzip/xxd/base64/file/less/tar/ssh…）；`jq`/`make`/`python`/`7z` 是后来用 winget
+     装的（`env.sh` 已把它们加进 PATH）。
 5. **大资产不进 git**（2026-11-27 起，见 NEXT-SESSION 第 81 节）：
    **`Content/` 整目录、`Assets/` 下所有二进制（png/jpg/obj/bin/glb/dds/hdr/fbx…）一律不入库**，
    由 `.gitignore` 挡住。**只提交文本**：源码、文档、工具、`.gltf`/`.json`（`build_level.py` 要读的参数与引用）。

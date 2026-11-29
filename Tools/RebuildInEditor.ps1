@@ -52,7 +52,7 @@ if ($LASTEXITCODE -eq 1) {
     & powershell -ExecutionPolicy Bypass -File $guard -Action dismiss | Out-Null
 }
 
-# console box sits on the bottom status bar: "Cmd" dropdown then the "输入控制台命令" field.
+# console box sits on the bottom status bar: "Cmd" dropdown then the console command field.
 # Measured against the current layout (editor 1494 wide): the field spans x 265..530, so its
 # centre is ~26.6% of the width, and it is centred ~10 px above the bottom edge. The old
 # 0.334/-13 guess landed on the status bar's blank area and the click never focused the field.

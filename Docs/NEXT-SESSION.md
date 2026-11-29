@@ -2175,3 +2175,73 @@ MX_LZ_ 96 | MX_OBJ_ 121 | MX_FLAME_ 30 | MX_LIGHT_ 17 | MX_NFIRE 10 | MX_SMOKE_ 
 "C:\Program Files\Git\bin\bash.exe" Tools/capture_cameras.sh
 # 期望：cameras: 9 ok, 0 failed
 ```
+
+## 288. 定规矩：命令行工具以 Git 生态打底（并加了机器检查）（2026-11-29 17:45）
+
+**结论**：同意，已经写成规则 + 加了一条能跑的检查。
+`Tools/audit_tooling.sh` 第一次运行就抓出 **4 个违反"`.ps1` 纯 ASCII"的文件**，全部修掉，
+现在 `RESULT: clean`。
+
+### 一、分工（写进 AGENTS 硬约束 4）
+
+| 层 | 用什么 | 现在有哪些 |
+| --- | --- | --- |
+| 外壳 / 进程胶水 | **Git Bash `.sh`** | `build_all` / `build_level` / `run_tests` / `capture_cameras` / `doctor` / `audit_tooling` / `env` |
+| 逻辑 / JSON / HTTP / 审计 | **Python**（`LXJ_PY`） | `mcp.py`、`level_manifest.py`、463 个 `.py` |
+| Win32 窗口 / COM | PowerShell（唯一允许写逻辑的场合） | `EditorGuard` / `SetupLayout` / `CloseEditor` / `Status` / `Cleanup` / `RunGame` |
+
+`BuildAll` / `BuildLevel` / `RunTests` / `capture_cameras` / `mcp` 的 `.ps1` **只剩转发**（4 个 forwarder）。
+
+### 二、审计抓到的 4 个问题（都是真的）
+
+| 文件 | 问题 | 修法 |
+| --- | --- | --- |
+| `RunGame.ps1` | UTF-8 **BOM** 开头 | 去掉 BOM（内容本来纯 ASCII） |
+| `fab_try.ps1` | 同上 | 同上 |
+| `EditorGuard.ps1` | 第 300 行注释里有中文「恢复包」 | 改成英文 "recovery dialog" |
+| `RebuildInEditor.ps1` | 第 55 行注释里有中文「输入控制台命令」 | 改成英文 "console command field" |
+
+改完 `EditorGuard -Action check` 仍报 `CHECK: healthy`（确认没改坏）。
+
+**这四个是同一类隐患**：PS 5.1 把无 BOM UTF-8 当 ANSI 读 —— 工程之前出现过一次真正的乱码
+（`恢复包` 变成 `鎭㈠鍖?`），就是这条路。
+
+### 三、新工具 `Tools/audit_tooling.sh`
+
+```
+$ "C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh
+== PowerShell scripts ==
+  ok       BuildAll.ps1             forwarder, 23 lines
+  ok       Cleanup.ps1              logic, 191 lines
+  ...
+== bash scripts ==
+  ok       build_all.sh             syntax ok, sources env.sh
+  ...
+ps1: 28 (4 forwarder, 24 logic) | sh: 7
+RESULT: clean
+```
+
+它检查四件事：
+1. 每个 `.ps1` 是否含非 ASCII 行（含 BOM）；
+2. 每个 `.ps1` 是转发器还是逻辑（逻辑 > 40 行或没有 `bash.exe`）；
+3. 每个 `.sh` 是否 `bash -n` 通过、是否 `source env.sh`；
+4. 有没有可用 python。
+
+**exit code = 问题数**，可直接当门禁用。
+
+### 四、"Git 生态"到底覆盖什么（别指望它包办）
+
+- **自带**（364 个）：`sed awk gawk grep cut sort uniq tr head tail wc tee find xargs stat du realpath
+  date sleep timeout mktemp env diff patch unzip xxd base64 file less tar ssh scp md5sum sha256sum`；
+- **不带**：`jq` / `make` / `python` / `7z` / `zip` / `rsync` / 包管理器 —— 已用 winget 装了前四个，
+  由 `Tools/env.sh` 显式加进 PATH；
+- **做不到**：Win32 窗口（`FindWindow`/`PostMessage`/`SetWindowPos`）、COM —— 这层必须留 PowerShell
+  （或将来用 Python `ctypes`）。
+
+### 五、验证命令
+
+```bash
+"C:\Program Files\Git\bin\bash.exe" Tools/doctor.sh        # RESULT: all present
+"C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh # RESULT: clean
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action check   # CHECK: healthy
+```

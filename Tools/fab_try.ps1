@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 # Try several Fab search terms in a row: search -> first result -> add to library -> add to
 # project -> wait -> report log lines and whether Content actually changed.
 #
