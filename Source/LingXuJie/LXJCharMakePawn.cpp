@@ -48,31 +48,37 @@ void ALXJCharMakePawn::BeginPlay()
 
 void ALXJCharMakePawn::ApplyCamera()
 {
-	Boom->TargetArmLength = Distance;
-	Boom->SetRelativeRotation(FRotator(OrbitPitch, OrbitYaw, 0.f));
-
+	// One place decides the geometry: the world-space target (the middle of the character's mesh) and the orbit
+	// angles. Setting the camera's world transform directly avoids the spring arm's relative-transform
+	// conventions, which is where the earlier framing attempts kept going wrong.
+	FVector Target = GetActorLocation() + FVector(0.f, 0.f, TargetHeight);
 	if (PreviewTarget.IsValid())
 	{
-		// Aim at the MIDDLE OF THE BODY, i.e. the skeletal mesh's bounds. The actor bounds are the wrong measure:
-		// an ACharacter's include the spring arm and camera and reported 2020 cm even for a character that renders
-		// correctly in Lanzhou (measured 2026-12-01).
-		float AimZ = PreviewTarget->GetActorLocation().Z + TargetHeight;
+		Target = PreviewTarget->GetActorLocation() + FVector(0.f, 0.f, TargetHeight);
 		if (const ACharacter* AsCharacter = Cast<ACharacter>(PreviewTarget))
 		{
 			if (const USkeletalMeshComponent* MeshComponent = AsCharacter->GetMesh())
 			{
-				AimZ = MeshComponent->Bounds.Origin.Z;
-			UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CHARMAKE: aiming at mesh bounds centre %.0f"), AimZ);
+				Target = MeshComponent->Bounds.Origin;
 			}
 		}
-
-		SetActorLocation(PreviewTarget->GetActorLocation());
-		Boom->SetRelativeLocation(FVector(0.f, 0.f, AimZ - PreviewTarget->GetActorLocation().Z));
 		PreviewTarget->SetActorRotation(FRotator(0.f, CharacterYaw, 0.f));
 	}
-	else
+
+	SetActorLocation(Target);
+
+	if (Boom)
 	{
-		Boom->SetRelativeLocation(FVector(0.f, 0.f, TargetHeight));
+		Boom->TargetArmLength = 0.f;
+		Boom->SetRelativeRotation(FRotator::ZeroRotator);
+		Boom->SetRelativeLocation(FVector::ZeroVector);
+	}
+	if (Camera)
+	{
+		const FRotator Orbit(OrbitPitch, OrbitYaw, 0.f);
+		const FVector Offset = Orbit.Vector() * Distance;      // where the camera sits relative to the target
+		Camera->SetWorldLocation(Target - Offset);
+		Camera->SetWorldRotation((Target - Camera->GetComponentLocation()).Rotation());
 	}
 }
 
