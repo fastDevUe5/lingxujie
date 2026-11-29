@@ -247,6 +247,12 @@ def needs_chunk_transform(mesh):
     ys = [p[1] for p in positions]
     zs = [p[2] for p in positions]
     center = ((min(xs) + max(xs)) * 0.5, (min(ys) + max(ys)) * 0.5, (min(zs) + max(zs)) * 0.5)
+    # Some chunks already sit where their NODE_TM translation points (vertices authored in model
+    # space). Applying that translation again doubles the offset and scatters the clump: baboo_04's
+    # culms landed 3 m from the origin instead of 1.5 m, so they read as separate posts.
+    tm = mesh.get("node_tm")
+    if tm and abs(center[0] - tm[1]) < 10.0 and abs(center[2] - tm[3]) < 10.0:
+        return False
     return max(abs(center[0]), abs(center[1]), abs(center[2])) < 1000.0
 
 
