@@ -46,7 +46,10 @@ FIRE_TEXTURE = "T_SkullFlame01"
 FIRE_TEXTURE_PNG = "Assets/Moxiang/textures_png/skull_flame01.png"
 FIRE_SHEET_COLS = 4
 FIRE_SHEET_ROWS = 2
-FIRE_FPS = 8.0
+# 30 fps, not 8. The client plays these sheets at its own 30 fps tick, so eight frames cycle in about a
+# quarter of a second; at 8 fps the same eight frames took a full second and the fire read as a slideshow
+# of cards rather than a flame (owner: "worse than the 20-year-old original", 2026-11-29).
+FIRE_FPS = 30.0
 # Multiplier on the flame texture's colour. The sheet's core is already near-white, so anything
 # above about 2 clips it and the flame reads as a solid white spot.
 FIRE_EMISSIVE = 1.6
@@ -257,13 +260,20 @@ def prepare(material, blend, two_sided=True):
     return mel
 
 
-def sheet_uv(mel, material, cols, rows, fps, top):
-    """frame = floor(Time * fps); uv = uv * (1/cols, 1/rows) + (col, row) fractional cell.
+def sheet_uv(mel, material, cols, rows, fps, top, phase=None):
+    """frame = floor((Time + Phase) * fps); uv = uv * (1/cols, 1/rows) + (col, row) fractional cell.
 
     Constants are separate nodes rather than the Multiply node's own const inputs, which are not
-    reachable as editor properties from Python.
+    reachable as editor properties from Python. `phase` (a scalar parameter node, seconds) shifts the
+    counter so several cards can run the same sheet out of step.
     """
     time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -1600, top)
+    clock = time
+    if phase is not None:
+        shifted = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1450, top)
+        connect(mel, time, "", shifted, "A")
+        connect(mel, phase, "", shifted, "B")
+        clock = shifted
     rate = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1600, top + 120)
     rate.set_editor_property("r", float(fps))
     ticks = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -1400, top)
@@ -279,7 +289,7 @@ def sheet_uv(mel, material, cols, rows, fps, top):
     row_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -750, top + 220)
     row = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -600, top + 220)
 
-    connect(mel, time, "", ticks, "A")
+    connect(mel, clock, "", ticks, "A")
     connect(mel, rate, "", ticks, "B")
     connect(mel, ticks, "", counter, "")
     connect(mel, counter, "", col_fmod, "A")
@@ -320,14 +330,22 @@ def sheet_uv(mel, material, cols, rows, fps, top):
 
 
 def build_fire_material(emissive=FIRE_EMISSIVE):
-    """Additive, unlit, two-sided; the sheet runs on Time and the colour is tex(uv) * emissive."""
+    """Additive, unlit, two-sided; the sheet runs on Time and the colour is tex(uv) * emissive.
+
+    A Phase scalar parameter offsets the frame counter, so the three cross cards can play the same sheet
+    out of step. All three in lockstep is what made the fire read as one card flipping rather than a
+    volume (2026-11-29).
+    """
     path = "%s/M_FireSubUV" % FX_DIR
     material = unreal.load_asset(path)
     if material is None:
         log("M_FireSubUV is missing; run() should have created it")
         return None
     mel = prepare(material, unreal.BlendMode.BLEND_ADDITIVE)
-    sample = sheet_uv(mel, material, FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, 0)
+    phase = mel.create_material_expression(material, unreal.MaterialExpressionScalarParameter, -1800, 0)
+    phase.set_editor_property("parameter_name", "Phase")
+    phase.set_editor_property("default_value", 0.0)
+    sample = sheet_uv(mel, material, FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, 0, phase)
     texture = ensure_texture(FIRE_TEXTURE, TEXTURE_SOURCES[FIRE_TEXTURE])
     if texture is None:
         return None
@@ -341,9 +359,31 @@ def build_fire_material(emissive=FIRE_EMISSIVE):
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("M_FireSubUV rebuilt: additive unlit, %dx%d sheet at %.0f fps, emissive x%.2f"
+    log("M_FireSubUV rebuilt: additive unlit, %dx%d sheet at %.0f fps, emissive x%.2f, Phase parameter"
         % (FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, emissive))
+    rebuild_fire_instances(material)
     return material
+
+
+FIRE_CARD_PHASES = (0.0, 0.37, 0.71)
+
+
+def rebuild_fire_instances(material):
+    """One material instance per card phase, so the three cards are never on the same frame."""
+    for index, phase in enumerate(FIRE_CARD_PHASES):
+        name = "M_FireSubUV_Card%d" % index
+        path = "%s/%s" % (FX_DIR, name)
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            instance = unreal.EditorAssetLibrary.load_asset(path)
+        else:
+            tools = unreal.AssetToolsHelpers.get_asset_tools()
+            instance = tools.create_asset(name, FX_DIR, unreal.MaterialInstanceConstant,
+                                          unreal.MaterialInstanceConstantFactoryNew())
+        unreal.MaterialEditingLibrary.set_material_instance_parent(instance, material)
+        unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(
+            instance, "Phase", phase)
+        unreal.EditorAssetLibrary.save_loaded_asset(instance)
+    log("FX: fire card instances rebuilt with phases %s" % (FIRE_CARD_PHASES,))
 
 
 def build_smoke_material(name="M_SmokeCard", opacity=None, emissive=None):
@@ -450,8 +490,10 @@ def place_fire(mesh, material, lift=None):
             location = unreal.Vector(point.x, point.y, point.z + lift)
             rotation = unreal.Rotator(pitch=0.0, yaw=card * FIRE_CARD_YAW_STEP, roll=0.0)
             scale = unreal.Vector(width, 1.0, height)
+            # Each card gets its own phase instance, so the cross never flips in lockstep.
+            card_material = unreal.load_asset("%s/M_FireSubUV_Card%d" % (FX_DIR, card)) or material
             if spawn_or_fit(sub, "MX_FLAME_%02d_%d" % (index, card), location, rotation, scale,
-                            mesh, material):
+                            mesh, card_material):
                 placed += 1
     log("brazier fires: %d cards on %d points" % (placed, len(fire_rows)))
     return placed
