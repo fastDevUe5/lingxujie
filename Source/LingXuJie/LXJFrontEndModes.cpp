@@ -9,7 +9,6 @@
 #include "GameFramework/PlayerController.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
-#include "LXJCharMakeHUD.h"
 #include "LXJCharMakePawn.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
@@ -94,7 +93,9 @@ ALXJLoginGameMode::ALXJLoginGameMode()
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()
 {
 	DefaultPawnClass = ALXJCharMakePawn::StaticClass();
-	HUDClass = ALXJCharMakeHUD::StaticClass();
+	// No Canvas HUD in this scene: the panel is UMG (ULXJCreationWidget on a UWidgetComponent), which is
+	// what can be seen and placed in the editor viewport (CREATION-PLAN P0).
+	HUDClass = nullptr;
 }
 
 void ALXJCharMakeGameMode::StartPlay()

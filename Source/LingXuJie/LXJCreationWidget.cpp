@@ -8,7 +8,6 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
-#include "LXJCharMakeOptionsData.h"
 
 namespace
 {
@@ -38,16 +37,10 @@ void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, u
 	RefreshRows();
 }
 
-FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
+FText ULXJCreationWidget::OptionLabel(int32 /*GroupIndex*/, uint8 /*Index*/) const
 {
-	if (GroupIndex >= 0 && GroupIndex < LXJCharMakeOptions::GroupCount)
-	{
-		const LXJCharMakeOptions::FGroup& Group = LXJCharMakeOptions::Groups[GroupIndex];
-		if (Group.Options && Group.Count > 0)
-		{
-			return FText::FromString(Group.Options[FMath::Clamp<int32>(Index, 0, Group.Count - 1)].Label);
-		}
-	}
+	// P1 replaces this with a UDataTable row lookup (FCharMakeOptionRow); until the table exists the panel
+	// shows placeholders rather than the deleted generated C++ header (CREATION-PLAN P0/P1).
 	return FText::FromString(TEXT("--"));
 }
 
@@ -131,8 +124,8 @@ void ULXJCreationWidget::BuildTree()
 		ValueBlocks.Add(Value);
 	}
 
-	// Bottom buttons: text only for now (input still runs through the HUD); they exist so the layout matches the
-	// client's dialog and the widget reads as a panel rather than a label list.
+	// Bottom buttons: text only for now (input is driven by ALXJCharMakeController from P2); they exist so
+	// the layout matches the client's dialog and the widget reads as a panel rather than a label list.
 	UHorizontalBox* Buttons = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 	if (UVerticalBoxSlot* ButtonSlot = RowsBox->AddChildToVerticalBox(Buttons))
 	{

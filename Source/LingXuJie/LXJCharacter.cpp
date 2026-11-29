@@ -13,7 +13,6 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "InputCoreTypes.h"
 #include "LXJCombatComponent.h"
-#include "LXJCreation.h"
 #include "LXJCharacterDef.h"
 #include "LXJHealthComponent.h"
 #include "LXJInventoryComponent.h"
@@ -317,34 +316,13 @@ void ALXJCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	UpdateLandShake(DeltaSeconds);
-	if (!LXJCreation::IsOpen())
-	{
-		// Escape is the sandbox's "quit" shortcut (ReadDebugShortcuts); the creation screen needs the same
-		// key for cancel, so the shortcut stays out of the way while the screen is open.
-		ReadDebugShortcuts();
-	}
+	ReadDebugShortcuts();
 	UpdateLook(DeltaSeconds);
-	if (LXJCreation::IsOpen())
-	{
-		// The creation screen owns the arrow keys and Enter. Without this the same Up/Down that walk
-		// the cursor also walk the character, and the screen's screenshot shows it drifting away.
-		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-		bSprinting = false;
-		bJumpKeyHeld = false;
-		bDashKeyHeld = false;
-		for (bool& bHeld : bSkillKeysHeld)
-		{
-			bHeld = false;
-		}
-	}
-	else
-	{
-		UpdateJumpAndGlide(DeltaSeconds);
-		UpdateDash(DeltaSeconds);
-		UpdateMove(DeltaSeconds);
-		RunAutoDrive(DeltaSeconds);
-		UpdateCombatInput();
-	}
+	UpdateJumpAndGlide(DeltaSeconds);
+	UpdateDash(DeltaSeconds);
+	UpdateMove(DeltaSeconds);
+	RunAutoDrive(DeltaSeconds);
+	UpdateCombatInput();
 	UpdateAnimation(DeltaSeconds);
 
 	if (!bFeetAdjusted)

@@ -8,7 +8,7 @@
 // in C++ (AGENTS "玩法逻辑不进蓝图"): UUserWidget::RebuildWidget is the officially sanctioned place to build it,
 // so there is no WBP asset to keep in sync.
 //
-// Rows and labels come from the generated client table (LXJCharMakeOptionsData.h) - nothing is hand-typed here.
+// Rows come from the creation DataTable (FCharMakeOptionRow, P1) - nothing is hand-typed here.
 
 #pragma once
 

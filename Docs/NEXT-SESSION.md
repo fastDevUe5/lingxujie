@@ -5293,3 +5293,45 @@ P0 之后的第一件事是**一次 `CaptureViewport`（固定机位正对 `(0,0
 再决定是查材质/可见性还是调构图。**不要再用整屏截图判断**（会被人的游戏窗口盖住），
 用 `py Tools/capture_editor_window.py <out.png>`（PrintWindow，只截编辑器窗口）。
 
+## 339. P0 清理完成：旧建角实现已删除，只剩官方骨架（2026-11-30 02:20）
+
+### 做了什么
+
+- **删除**：`LXJCharMakeHUD.{h,cpp}`（Canvas 面板）、`LXJCreation.{h,cpp}`（占位状态机 + CVar）、
+  `LXJCreationData.h`、`LXJCharMakeOptionsData.h`（脚本生成的 C++ 头）、
+  `Private/Tests/LXJCreationTests.cpp`（只测被删的模型）。
+- `LXJHUD.cpp`：删掉整个 creation 分支（319 行，含 `LingXuJie.ShowCreation` 开关和逐帧轮询）。
+- `LXJCharacter.cpp`：删掉 `LXJCreation::IsOpen()` 门禁；移动/战斗恢复无条件执行。
+- `LXJFrontEndModes.cpp`：`ALXJCharMakeGameMode` 的 `HUDClass = nullptr`，面板只走 UMG + `UWidgetComponent`。
+- `LXJCreationWidget`：去掉生成头依赖，选项值暂时显示 `--`（P1 接 DataTable）。
+- `Tools/creation_data.py`：只产出 `Assets/UI/character_creation.json` / `char_make_options.json`，不再写 C++ 头。
+
+### 验收（命令 + 结果）
+
+```bash
+bash Tools/build_all.sh --skip-level
+# Result: Succeeded / build exit code: 0 / module: 02:10:34
+
+bash Tools/log_scan.sh
+# RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+另跑：`py Tools/audit_data.py` → `skill doc : matches NO_V_FLIP`；`py Tools/audit_workflow.py` → `RESULT: 0`；
+`py Tools/creation_data.py --check` → `data matches the models (5 part categories, 4 named option groups)`。
+编辑器已按 `EditorGuard -Action restart` 拉起并跑过 `SetupLayout`。
+
+### 两条流程事实（这次实测）
+
+- **编辑器开着跑 UBT 必然 `LNK1104`**（DLL 被占）：编译能过，链接失败。类布局变化的标准序列是
+  `py Tools/editor_restart.py --action close --reason=...` → `bash Tools/build_all.sh --skip-level` →
+  `EditorGuard -Action restart` → `SetupLayout`。
+- **`pwsh -Command` 里给 `bash -lc` 传带空格的双引号参数会被吞**：
+  `py ... --reason "a b"` 到 Python 只剩 `--reason a`。带空格的参数写成 `Saved/scratch/*.sh` 再 `bash` 执行，
+  或改用无空格单参数。
+
+### 下一步
+
+P1：`FCharMakeOptionRow : FTableRowBase` + `Tools/build_charmake_table.py`（JSON → CSV → `UDataTable`，
+官方 `UDataTableFunctionLibrary::FillDataTableFromCSVFile`），面板文字改从表读。
+
+

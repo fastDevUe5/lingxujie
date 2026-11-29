@@ -1,22 +1,19 @@
-"""Write the character-creation data from the client's tables, and the C++ tables the game reads.
+"""Write the character-creation data from the client's tables, as JSON the builder can read.
 
-Two datasets, four outputs:
+Two datasets, two outputs:
 
   1. The body parts the player is built from (man.chx + the item table's default clothes/shoes):
          Assets/UI/character_creation.json
-         Source/LingXuJie/LXJCreationData.h
   2. The creation screen's option lists, with the client's own Chinese labels
      (moxiang-study/tables/char_make_options.csv, 42 options in 8 groups):
          Assets/UI/char_make_options.json
-         Source/LingXuJie/LXJCharMakeOptionsData.h
 
-    py Tools/creation_data.py            # regenerate all four
-    py Tools/creation_data.py --check    # exit 1 if any of them no longer matches the data
+    py Tools/creation_data.py            # regenerate both JSON files
+    py Tools/creation_data.py --check    # exit 1 if either no longer matches the data
 
-C++ tables rather than runtime JSON because adding the Json module to LingXuJie.Build.cs is a build-rule
-change Live Coding cannot apply (AGENTS 2b), and a packaged build never ships Assets/.
-
-The JSON copies stay as the human- and tool-readable half; --check keeps the pair honest.
+The game reads the options through a UDataTable imported by Tools/build_charmake_table.py (CREATION-PLAN P1);
+this script only produces the JSON sources. The old generated C++ headers were deleted in P0 - the official
+route is UDataTable + FTableRowBase, not a code-generated array.
 """
 
 import csv
@@ -32,9 +29,7 @@ MODS = os.path.join(STUDY, "resources", "mod")
 OPTIONS_CSV = os.path.join(STUDY, "tables", "char_make_options.csv")
 
 OUT = os.path.join(PROJECT, "Assets", "UI", "character_creation.json")
-HEADER = os.path.join(PROJECT, "Source", "LingXuJie", "LXJCreationData.h")
 OPTIONS_JSON = os.path.join(PROJECT, "Assets", "UI", "char_make_options.json")
-OPTIONS_HEADER = os.path.join(PROJECT, "Source", "LingXuJie", "LXJCharMakeOptionsData.h")
 
 # man.chx names these five; the UI keeps the same order so a reader can compare with the client data.
 CATEGORIES = (
@@ -102,116 +97,8 @@ def build_make_options():
     return data
 
 
-def header_text(data):
-    lines = [
-        "// GENERATED FILE - do not hand edit.",
-        "//",
-        "// Written by Tools/creation_data.py from the client's models (man.chx declares these five parts).",
-        "//",
-        "//   py Tools/creation_data.py            regenerate this header and Assets/UI/character_creation.json",
-        "//   py Tools/creation_data.py --check    exit 1 if either file no longer matches the models",
-        "//",
-        "// The JSON beside it stays the readable copy; this header is what the game loads, so the screen does",
-        "// not need the Json module at runtime (a Build.cs dependency cannot be added by Live Coding) and a",
-        "// packaged build does not depend on a file under Assets/, which the cooker never ships.",
-        "",
-        "#pragma once",
-        "",
-        '#include "CoreMinimal.h"',
-        "",
-        "namespace LXJCreationData",
-        "{",
-        "\tstruct FCategory",
-        "\t{",
-        "\t\tconst TCHAR* Key;",
-        "\t\tconst TCHAR* Label;",
-        "\t\tint32 Default;",
-        "\t\tint32 OptionCount;",
-        "\t\tconst TCHAR* const* Options;",
-        "\t};",
-    ]
-    for category in data["categories"]:
-        symbol = category["key"].capitalize() + "Options"
-        lines.append("")
-        lines.append("\tstatic const TCHAR* const %s[] = {" % symbol)
-        for name in category["options"]:
-            lines.append('\t\tTEXT("%s"),' % name.replace("\\", "\\\\").replace('"', '\\"'))
-        lines.append("\t};")
-    lines.append("")
-    lines.append("\tstatic const FCategory Categories[] = {")
-    for category in data["categories"]:
-        symbol = category["key"].capitalize() + "Options"
-        lines.append('\t\t{ TEXT("%s"), TEXT("%s"), %d, %d, %s },'
-                     % (category["key"], category["label"], category["default"],
-                        len(category["options"]), symbol))
-    lines.append("\t};")
-    lines.append("")
-    lines.append("\tstatic const int32 CategoryCount = %d;" % len(data["categories"]))
-    lines.append("}")
-    lines.append("")
-    return "\n".join(lines)
-
-
-def options_header_text(data):
-    lines = [
-        "// GENERATED FILE - do not hand edit.",
-        "//",
-        "// The creation screen's option lists with the client's own Chinese labels, from",
-        "// moxiang-study/tables/char_make_options.csv (CMID_SexType / CMID_ManHairType /",
-        "// CMID_ManFaceType / CMID_WeaponType). Value is the client's dwData: sex 0/1, hair and face the",
-        "// style index, weapon the item id it starts with.",
-        "//",
-        "//   py Tools/creation_data.py            regenerate",
-        "//   py Tools/creation_data.py --check    exit 1 if this no longer matches the table",
-        "",
-        "#pragma once",
-        "",
-        '#include "CoreMinimal.h"',
-        "",
-        "namespace LXJCharMakeOptions",
-        "{",
-        "\tstruct FOption",
-        "\t{",
-        "\t\tconst TCHAR* Label;",
-        "\t\tint32 Value;",
-        "\t};",
-        "",
-        "\tstruct FGroup",
-        "\t{",
-        "\t\tconst TCHAR* Key;",
-        "\t\tconst TCHAR* Label;",
-        "\t\tint32 Count;",
-        "\t\tconst FOption* Options;",
-        "\t};",
-    ]
-    for group in data["groups"]:
-        symbol = group["key"].capitalize() + "Options"
-        lines.append("")
-        lines.append("\tstatic const FOption %s[] = {" % symbol)
-        for option in group["options"]:
-            lines.append('\t\t{ TEXT("%s"), %d },'
-                         % (option["label"].replace("\\", "\\\\").replace('"', '\\"'), option["value"]))
-        lines.append("\t};")
-    lines.append("")
-    lines.append("\tstatic const FGroup Groups[] = {")
-    for group in data["groups"]:
-        symbol = group["key"].capitalize() + "Options"
-        lines.append('\t\t{ TEXT("%s"), TEXT("%s"), %d, %s },'
-                     % (group["key"], group["label"], len(group["options"]), symbol))
-    lines.append("\t};")
-    lines.append("")
-    lines.append("\tstatic const int32 GroupCount = %d;" % len(data["groups"]))
-    lines.append("}")
-    lines.append("")
-    return "\n".join(lines)
-
-
 def _json_expectation(data):
     return json.dumps(data, indent=1, ensure_ascii=False) + "\n"
-
-
-def _text_expectation(text):
-    return text
 
 
 def main(argv):
@@ -220,9 +107,7 @@ def main(argv):
 
     outputs = (
         (OUT, _json_expectation(parts)),
-        (HEADER, header_text(parts)),
         (OPTIONS_JSON, _json_expectation(named)),
-        (OPTIONS_HEADER, options_header_text(named)),
     )
 
     if "--check" in argv:
