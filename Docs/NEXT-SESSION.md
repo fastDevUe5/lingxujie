@@ -1201,3 +1201,85 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_
 
 「更有戏」被我读成了「换个地方」。人的意思是**在原作给的位置上让它更合理**（落在火源上），
 不是换点。以后遇到"调位置"这类话，先问一句是"改高度"还是"改坐标"。
+
+
+## 276. 交接：下一块「P2 角色」（2026-11-29 15:45）
+
+> **建议新开一个会话做这一块**：P2 是"改材质 → 看 → 再改"的长循环（人像/脸/动画），
+> 当前会话上下文已经很长。新会话按 AGENTS 读：`LEARNING-INDEX` → `DECISIONS`（**D25/D26 是新定的**）
+> → `DATA-MAP` → `SKILL-MAP-RECON` → 本节。
+
+### 目标（PLAN.md 的 P2）
+
+```
+材质 → 脸 → 动画父相对 → 动画蓝图 + 换替身
+验收：PIE 里跑一圈 + 挥一刀，不扭曲、不滑步
+```
+
+### 现在场上是什么
+
+```
+MX_CHARACTER  = ALXJCharacter（C++ Pawn），位置 (8700, -6200, 3675)
+                身体 = BodyMesh(圆柱) + HeadMesh(球) + SwordMesh(立方)
+                —— 就是验收图里那个蓝色占位方块（LXJCharacter.cpp:66-90）
+MX_PLAYERSTART = PlayerStart，位置 (8950, -6200, 3875)
+```
+
+**注意**：占位物不是关卡里摆的 StaticMeshActor，而是 C++ 构造出来的三个 `UStaticMeshComponent`。
+换替身要么改 C++（加 SkeletalMeshComponent + AnimBP 类），要么在编辑器里另放一个 SkeletalMeshActor
+先看效果——**先做后者**（不动 C++、不动重编译，见效快）。
+
+### 素材已经导好了（不用重新导）
+
+```
+网格   /Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_Character_Stand
+       · 8 个 primitive（4 个部件股合并）、96 根骨骼、6 个材质槽
+       · 槽位 = MI: .../m_character_stand/Materials/moxiang_material_0..5
+动画   .../SK_Character_Stand_Anim
+骨骼   .../SK_Character_Stand_Skeleton     物理资产同名 PhysicsAsset
+源文件 Assets/Moxiang/ue_import/batch/m_character_stand.gltf（8 prims / 96 joints / 1 anim）
+       ⚠️ glTF 里没有 images：材质是空的，槽位要自己接贴图，这是 P2 的第一件活
+```
+
+导入器：`Tools/place_body_test.py`（**路径已过期**：它找 `/Game/Moxiang/Skeletal/Characters/SK_Character_Stand`，
+真实路径在 `m_character_stand/SkeletalMeshes/` 下；`PLACE_IN_LEVEL=False`。要复用先改这两处）。
+
+### 第一步建议（一次只做一样）
+
+1. **把网格放进广场看**：`SkeletalMeshActor` 放在 (8950,-6200,3675) 一带，先用默认材质/Bind Pose，
+   截图确认**朝向、身高、脚是否着地**（包围盒底线贴地，不要手调 Z）。此时预计是灰白模型。
+2. **接材质**：6 个槽按 `.mod` 的材质表找贴图（角色是 4 个部件股：身体/头发/鞋/…，
+   贴图在 `moxiang-study/resources/{dds,tif,tga}`，命名规则与摆件那套相同）。
+   参考 `place_objects._ensure_texture_material` —— 但角色是 SkeletalMesh，槽要写在组件上。
+3. **脸**：`M_HAIR01.MOD` 那类部件；脸可能是单独一张贴图/UV 区，先确认再动。
+4. **动画**：`SK_Character_Stand_Anim` 已经能播（`place_body_test` 里有 `AnimationMode.ANIMATION_SINGLE_NODE`
+   + `set_animation_asset` 的写法）。先单节点播，再谈动画蓝图/父相对。
+5. **换替身**：确认外观没问题后，再决定改 C++ 还是做成 BP。
+
+### 这一块的已知坑（别重踩）
+
+| 坑 | 说明 |
+| --- | --- |
+| Python 打开材质/蓝图/Niagara 编辑器会崩 | `SKILL-MAP-RECON` 第 10 节；要开就让人点，或 `OpenEditorForAsset` 也别用 |
+| 网格导入只取第一个 MESH 块 | gotcha #84，多 primitive 要每块一个 primitive |
+| 顶点在世界坐标 | gotcha #85，导出器已减中心 |
+| 对象的 `NODE_TM` 必须应用 | 见 `CHARACTER-IMPORT-STATUS.md` 第 1.3 节 |
+| 骨骼网格资产路径 | 一定先 `list_assets` 确认，别按记忆拼路径（这一节就是这么发现的） |
+| 编辑器缓存 Python 模块 | 改 `Tools/*.py` 后 `sys.modules.pop` + `importlib.reload` |
+| C++ 改动 | 要走 Live Coding / 重启（互斥体），改之前想清楚 |
+
+### 不要做的事
+
+- 不要动地图层（96 桶 / 121 摆件 / 17 灯 / 火烟）：现在 `audit_scene.py`、`audit_fx.py` 都是 PASS，
+  换角色不需要碰它们；
+- 不要为了让角色好看改光照/后处理（那是另一块，且 D25 已定灯色不动）；
+- 收尾照例：`audit_scene.py` + `audit_fx.py` → 截图 → `reset_view.py`（8950, -6200, 3900 yaw 0 pitch -2）
+  → 写 NEXT-SESSION → commit。
+
+### 验收命令（沿用现有工具）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_scene.py   # 期望 RESULT: PASS（288 actors）
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py      # 期望 RESULT: PASS
+powershell -ExecutionPolicy Bypass -File Tools\capture_cameras.ps1                          # 期望 9 ok, 0 failed
+```
