@@ -41,4 +41,10 @@ class LINGXUJIE_API ALXJSelectGameMode : public AGameModeBase
 
 public:
 	ALXJSelectGameMode();
+
+	/**
+	 * Enter confirms the slot and enters the world. It lives on the GameMode rather than a HUD so this
+	 * scene needs no new class yet; a real slot list replaces it later (NEXT-SESSION 334).
+	 */
+	virtual void Tick(float DeltaSeconds) override;
 };

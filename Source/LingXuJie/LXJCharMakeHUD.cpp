@@ -33,7 +33,7 @@ namespace
 
 	TStrongObjectPtr<UFont> GFont;
 
-	UFont* CreationFont()
+	UFont* CharMakeFont()
 	{
 		if (!GFont.IsValid())
 		{
@@ -43,7 +43,7 @@ namespace
 		return GFont.Get();
 	}
 
-	const LXJCharMakeOptions::FGroup& Group(int32 Index)
+	const LXJCharMakeOptions::FGroup& GetOptionGroup(int32 Index)
 	{
 		static const LXJCharMakeOptions::FGroup Empty{ nullptr, nullptr, 0, nullptr };
 		return (Index >= 0 && Index < LXJCharMakeOptions::GroupCount) ? LXJCharMakeOptions::Groups[Index]
@@ -80,10 +80,10 @@ void ALXJCharMakeHUD::ChangeValue(int32 Delta)
 {
 	switch (SelectedRow)
 	{
-	case RowSex:    Sex = static_cast<uint8>(LXJCreation::StepIndex(Sex, Delta, Group(0).Count)); break;
-	case RowHair:   Hair = static_cast<uint8>(LXJCreation::StepIndex(Hair, Delta, Group(1).Count)); break;
-	case RowFace:   Face = static_cast<uint8>(LXJCreation::StepIndex(Face, Delta, Group(2).Count)); break;
-	case RowWeapon: Weapon = static_cast<uint8>(LXJCreation::StepIndex(Weapon, Delta, Group(3).Count)); break;
+	case RowSex:    Sex = static_cast<uint8>(LXJCreation::StepIndex(Sex, Delta, GetOptionGroup(0).Count)); break;
+	case RowHair:   Hair = static_cast<uint8>(LXJCreation::StepIndex(Hair, Delta, GetOptionGroup(1).Count)); break;
+	case RowFace:   Face = static_cast<uint8>(LXJCreation::StepIndex(Face, Delta, GetOptionGroup(2).Count)); break;
+	case RowWeapon: Weapon = static_cast<uint8>(LXJCreation::StepIndex(Weapon, Delta, GetOptionGroup(3).Count)); break;
 	case RowHeight: Height = FMath::Clamp(Height + Delta * 0.05f, 0.f, 1.f); break;
 	case RowBuild:  Build = FMath::Clamp(Build + Delta * 0.05f, 0.f, 1.f); break;
 	default: break;
@@ -185,7 +185,7 @@ void ALXJCharMakeHUD::DrawHUD()
 
 void ALXJCharMakeHUD::DrawPanel()
 {
-	UFont* Font = CreationFont();
+	UFont* Font = CharMakeFont();
 	if (!Font || !Canvas)
 	{
 		return;
@@ -262,10 +262,10 @@ void ALXJCharMakeHUD::DrawPanel()
 			continue;
 		}
 
-		const LXJCharMakeOptions::FGroup& OptionGroup = Group(Row);
+		const LXJCharMakeOptions::FGroup& Current = GetOptionGroup(Row);
 		const int32 Index = (Row == RowSex) ? Sex : (Row == RowHair) ? Hair : (Row == RowFace) ? Face : Weapon;
-		const FString Value = (OptionGroup.Options && OptionGroup.Count > 0)
-			? FString(OptionGroup.Options[FMath::Clamp(Index, 0, OptionGroup.Count - 1)].Label)
+		const FString Value = (Current.Options && Current.Count > 0)
+			? FString(Current.Options[FMath::Clamp(Index, 0, Current.Count - 1)].Label)
 			: FString(TEXT("--"));
 
 		DrawRowValue(Value, PanelX + 91.f * Scale, ValueY, 100.f * Scale, bSelected, Scale);
@@ -297,7 +297,7 @@ void ALXJCharMakeHUD::DrawRowLabel(const FString& Text, float X, float Y, float 
 void ALXJCharMakeHUD::DrawRowValue(const FString& Text, float X, float Y, float Width, bool bSelected,
                                    float TextScale)
 {
-	UFont* Font = CreationFont();
+	UFont* Font = CharMakeFont();
 	if (!Font || !Canvas || Text.IsEmpty())
 	{
 		return;
@@ -315,7 +315,7 @@ void ALXJCharMakeHUD::DrawRowValue(const FString& Text, float X, float Y, float 
 
 void ALXJCharMakeHUD::DrawArrow(float X, float Y, float TextScale, float Direction, bool bSelected)
 {
-	UFont* Font = CreationFont();
+	UFont* Font = CharMakeFont();
 	if (!Font || !Canvas)
 	{
 		return;
@@ -362,7 +362,7 @@ void ALXJCharMakeHUD::DrawButton(const FString& Text, float X, float Y, float Wi
 	Back.BlendMode = SE_BLEND_Translucent;
 	Canvas->DrawItem(Back);
 
-	UFont* Font = CreationFont();
+	UFont* Font = CharMakeFont();
 	if (!Font)
 	{
 		return;

@@ -5044,3 +5044,42 @@ PIE 里没能从 Python 触发（`UGameInstance::GetSubsystem` 没暴露给 Pyth
 3. 建角场景换成 103 的 A 聚落（`CREATION-SCENE-RESEARCH.md` 第 2 节的坐标），
    再把 `SetHair/SetFace` 接到部件库（17 个资产已就绪）。
 
+### 五、①+② 已完成：世界侧应用建角结果 + 选角 Enter 进世界（端到端验证，2026-11-29 23:36）
+
+**改动**（都是"只加方法"，没有新增 UCLASS/UPROPERTY，所以这次走 Live Coding 路径；但 DLL 被占用仍需一次重开）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `LXJCharacter.{h,cpp}` | `ApplyCreationDef(const FLXJCharacterDef&)`：按 `CharacterHeightCm/BindHeight` 重算基准缩放，再乘 `HeightScale()/BuildScale()`（0.9–1.1）。**模型是 Y-up + 90° roll，所以身高缩局部 Y、体格缩局部 X/Z** |
+| `LXJGameMode.{h,cpp}` | `StartPlay()` → 从 `ULXJFlowSubsystem` 取 def；**没有 def 就打印"keeping the default one"并保持现状**（PIE 直接开世界不受影响） |
+| `LXJFrontEndModes.{h,cpp}` | `ALXJSelectGameMode::Tick()`：Enter（边沿检测，file-static 防布局变化）→ `FLOW->EnterWorld()` |
+
+**端到端日志证据（一次 PIE 跑通三跳）**：
+
+```
+CHARMAKE: HUD up, 4 option group(s) from the client table
+CHARMAKE: pawn ready, target MX_CREATION_PREVIEW (tag CreationPreview)
+FLOW: character committed: name=少侠 sex=0 hair=0 face=0 weapon=0 height=0.50 build=0.50
+FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)
+SELECT: enter -> world
+FLOW: enter world with committed character: name=少侠 sex=0 hair=0 face=0 weapon=0 height=0.50 build=0.50
+CHAR: applied name=少侠 ... -> mesh scale (1.743, 1.743, 1.743)
+```
+
+截图：`Saved/Screenshots/flow_world_1.png`（角色站在兰州广场，战斗 HUD 正常）。
+
+**这一跳顺带解掉了 334 节里"EnterWorld 未验证"的缺口。**
+
+### 六、这一轮新踩的坑
+
+1. **UBT 的 unity build 把 `LXJHUD.cpp` 和 `LXJCharMakeHUD.cpp` 并进同一个 TU**，两边匿名命名空间里的
+   `CreationFont()` 直接撞成 `error C2084: function already has a body`。
+   **判据**：匿名命名空间**不能**隔离同一 TU 内的同名符号；本项目两个 HUD 的 helper 必须用不同名字
+   （现在建角 HUD 用 `CharMakeFont/GetOptionGroup`）。
+2. **`OptionGroup` 同时做函数名和局部变量名** → `error C2530: 必须初始化引用`。helper 取名避开局部变量。
+3. 部署这一版需要第二次"关→编→起"，撞上**1 小时 3 次的重启限流**；人明确同意后用了
+   `py Tools/editor_restart.py --action close --force --reason "..."`（理由写清了原因）。
+
+**未验证**：`Height/Build` 的**轴映射**只在 0.5/0.5（缩放 1.0）下验证过；要把滑条拨到 0 / 1
+各截一张图才能确认"身高真的改高、体格真的改宽"，否则可能缩错轴（下一次 PIE 顺手做）。
+

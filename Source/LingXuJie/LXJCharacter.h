@@ -41,6 +41,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "LingXuJie")
 	FString GetAnimStateName() const;
 
+	/**
+	 * Apply what the creation screen produced: height and build scale the mesh around its current size,
+	 * the same 0.9..1.1 range the client uses. Called by the world's GameMode from the flow subsystem.
+	 * Hair/face/weapon are logged for now - the mesh is still the merged one until the part library is
+	 * wired in (NEXT-SESSION 334 section 4).
+	 */
+	void ApplyCreationDef(const struct FLXJCharacterDef& Definition);
+
 
 	ULXJCombatComponent* GetCombatComponent() const { return Combat; }
 

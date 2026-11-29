@@ -14,6 +14,7 @@
 #include "InputCoreTypes.h"
 #include "LXJCombatComponent.h"
 #include "LXJCreation.h"
+#include "LXJCharacterDef.h"
 #include "LXJHealthComponent.h"
 #include "LXJInventoryComponent.h"
 #include "LXJProgressComponent.h"
@@ -285,6 +286,30 @@ FString ALXJCharacter::GetAnimStateName() const
 	if (WalkAnimAsset && CurrentAnimAsset == WalkAnimAsset) { return TEXT("Walk"); }
 	if (StandAnimAsset && CurrentAnimAsset == StandAnimAsset) { return TEXT("Stand"); }
 	return TEXT("None");
+}
+
+void ALXJCharacter::ApplyCreationDef(const FLXJCharacterDef& Definition)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || !Body->GetSkeletalMeshAsset())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: no mesh to apply the creation definition to"));
+		return;
+	}
+
+	// Same base scale BeginPlay derives, recomputed from the asset so this works whenever it is called.
+	const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
+	const float BindHeight = 2.0f * BindBounds.BoxExtent.Z;
+	const float BaseScale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
+
+	// The .mod model is Y-up and the mesh is rolled 90 degrees, so the model's Y axis is world up: the
+	// height slider therefore scales local Y and the build slider scales local X/Z.
+	const float HeightScale = BaseScale * Definition.HeightScale();
+	const float BuildScale = BaseScale * Definition.BuildScale();
+	Body->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
+
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHAR: applied %s -> mesh scale (%.3f, %.3f, %.3f)"),
+		*Definition.ToLogString(), BuildScale, HeightScale, BuildScale);
 }
 
 void ALXJCharacter::Tick(float DeltaSeconds)

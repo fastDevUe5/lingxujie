@@ -10,6 +10,9 @@
 /**
  * Sandbox game mode: lets us fly around a generated level and validate the build/cook/run loop
  * before any gameplay systems exist.
+ *
+ * It also hands the creation screen's result to the spawned character. Without a committed definition it
+ * behaves exactly as before - the flow subsystem simply has nothing to apply.
  */
 UCLASS()
 class LINGXUJIE_API ALXJGameMode : public AGameModeBase
@@ -18,4 +21,9 @@ class LINGXUJIE_API ALXJGameMode : public AGameModeBase
 
 public:
 	ALXJGameMode();
+
+	virtual void StartPlay() override;
+
+private:
+	void ApplyCreationDefToPlayer();
 };
