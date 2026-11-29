@@ -7892,3 +7892,29 @@ n_grass_002         有 alpha(114)，所以草能正常镂空
 
 **若要做到"和原作一样"**，需要：把无 alpha 的植被贴图**先做抠图**（离线生成 alpha：按亮度二值化，
 边缘 1px 羽化），再导入并以 alpha 驱动 Opacity Mask。这是素材加工，不是 UE 侧能临场解决的事。
+
+## 250. 摆件按管线重放完成 + 资产事实（2026-11-29 23:50）
+
+**做法**（按"之前弄好那次"的顺序）：
+
+```
+1. export_mod_gltf.py 重新导出 baboo_01..04 的 glTF（撤销我之前的补丁）
+2. place_all() 重放 121 个摆件
+3. 用 .mod → 贴图表把 544 个材质槽统一指向管线材质
+```
+
+**资产事实（已逐个文件核对，不是推测）**：
+
+```
+bamboo_branch.tif            RGB   无 alpha
+bamboo_bark_01..03.dds       RGBA  但 alpha 全 255（等于没有）
+199_bamboo_00.dds            RGBA  alpha 全 255
+younmu_bamboo_02.dds         RGBA  alpha 全 255
+Pfefab_tree_leaves_*.tif     RGB   无 alpha
+n_grass_002.tif              RGBA  alpha 有效（草能正常镂空）
+```
+
+⇒ 竹子的叶子卡片在客户端就是**不透明矩形**，靠几何切成叶片形状；没有 alpha 可以抠图。
+这是素材事实，不是流程缺陷。
+
+**当前场景**：建筑/摆件/地面全部由管线生成，材质槽一致（544 个），视口在默认机位。
