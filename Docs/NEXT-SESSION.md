@@ -5579,6 +5579,71 @@ PIE 里 `ALXJCharMakeGameMode::SpawnPreviewCharacter` 现在先找 tag `Creation
   **不再写死坐标**。写死坐标正是之前视口对着空处的原因（人 2026-11-30 指出）。
 - 开发在 L_CharMake 内用 Live Coding + PIE，不再切图；每批操作后视口保持在角色+面板的取景上。
 
+## 345. 下班交接（2026-11-30 04:05）：下次从“原生面板 actor”接
+
+### 现在是什么状态
+
+- 编辑器开着，停在 **L_CharMake**，视口对着预置角色（相机 `101/-507/-3, yaw 90, pitch -3`，
+  由 `Tools/set_charmake_view.py` 从 bounds 算出），`log_scan RESULT: 0`。
+- **P0/P1/P2 完成并验证**；P3 完成一半：**角色已预置且编辑器可见**，**面板还没有进编辑器**。
+- 工作方式：`EditorStartupMap=L_CharMake`；只在这个场景 Live Coding + PIE；不轮换地图、不为切场景重启。
+
+### 下次第一步：原生面板 actor（一次 UBT）
+
+1. 新建 `Source/LingXuJie/LXJCharMakePanelActor.{h,cpp}`：
+   - `UCLASS()`，构造函数里 `CreateDefaultSubobject<UWidgetComponent>(TEXT("Panel"))` 并设为 Root；
+   - `SetWidgetClass(ULXJCreationWidget::StaticClass())`、`SetWidgetSpace(EWidgetSpace::World)`、
+     `SetDrawSize(520x560)`、`SetRelativeScale3D(0.34)`、`SetTwoSided(true)`、
+     `SetBlendMode(EWidgetBlendMode::Transparent)`、`SetCollisionEnabled(NoCollision)`；
+   - 加 tag `CreationPanel`（或放置工具设）。
+2. 改 `Tools/build_charmake_preview.py`：再 spawn 一个 `LXJCharMakePanelActor` 实例，
+   位置 = 预览角色 bounds + `(170, 10, 70)`；yaw 在编辑器里直接调（面板朝向以编辑器画面为准）。
+3. `ALXJCharMakeGameMode::SpawnCreationPanel`：先找 tag `CreationPanel` 的 actor **复用**；
+   找不到再走旧的运行时 spawn（fallback）。
+4. UBT 序列（类布局变化）：
+   ```bash
+   py Tools/editor_restart.py --action close --reason "class layout: new ALXJCharMakePanelActor"
+   bash Tools/build_all.sh --skip-level
+   powershell -File Tools/EditorGuard.ps1 -Action restart   # 会直接进 L_CharMake
+   powershell -File Tools/SetupLayout.ps1
+   ```
+
+### 然后
+
+- `ULXJCreationWidget::NativeConstruct`：`OptionTable` 为空时 `LoadObject<UDataTable>
+  ("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")`，编辑器预览才能显示真实选项。
+- P3 面板布局：6 行 + 创建/取消，按原作 251×389 换到 1080p；验收 = 编辑器视口和 PIE 同一取景里
+  角色 + 面板都在（`bash Tools/uepy.sh Tools/set_charmake_view.py` 后截图）。
+- P4：hair/face 的 skeleton 与身体不同（`SK_CreationMHair01_Skeleton` / `SK_CreationMFace01_Skeleton`
+  vs `SK_Man_Skeleton`）。先 retarget/reimport 到同一 skeleton，再 `SetLeaderPoseComponent`；
+  武器 6 类按右手 socket。
+
+### 不要重复的坑
+
+- 编辑器 Python `new_object(UUserWidget)` + `set_widget` + 保存关卡 → **World Memory Leaks 崩溃**
+  （`Saved/Crashes/UECC-..._3.49.30`）。只用原生 actor 的 CDO 组件。
+- 复用预置角色时**不要重设动画**（`SetAnimation`/`Play` 会打回坏 bind pose）；预置 actor 的动画在编辑器里设。
+- 头发/脸 skeleton 不同，硬用 leader pose → 巨大碎片。
+- 相机不写死坐标，用 `CreationPreview` 的 bounds 算。
+- `L_CharMake.umap` **不在 git**（只有 `LingXuJie.umap` 入库）；预置角色靠
+  `bash Tools/uepy.sh Tools/build_charmake_preview.py` 重建。
+
+### 常用命令
+
+```bash
+bash Tools/uepy.sh Tools/build_charmake_preview.py   # 预置角色
+bash Tools/uepy.sh Tools/set_charmake_view.py        # 从 bounds 取景
+bash Tools/uepy.sh Tools/build_charmake_table.py     # 选项 DataTable
+bash Tools/uepy.sh Tools/build_charmake_input.py     # Enhanced Input 资产
+bash Tools/log_scan.sh                               # 期望 RESULT: 0
+bash Tools/build_all.sh --skip-level                 # 只有类布局变化才跑
+```
+
+### 本次提交
+
+`2cebbcb` P0 · `2edf10a` P1 · `68d7c85`+`e628c22` P2 · `c28ef49`/`0c04d90`/`4d9fc59`/`ee2b9cb` P3 与工作方式。
+
+
 
 
 
