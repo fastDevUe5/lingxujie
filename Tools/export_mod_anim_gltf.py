@@ -383,7 +383,7 @@ def build(objects, tracks, source_name, extra_objects=None):
         accessors.append(accessor)
         return len(accessors) - 1
 
-    def emit_mesh(each, shared_centre, joint_of):
+    def emit_mesh(each, shared_centre, joint_of, rigid_joint=None):
         """Write one mesh block as a primitive; each block carries its own skin data.
 
         Two transforms are needed and both were missing at first.
@@ -450,7 +450,15 @@ def build(objects, tracks, source_name, extra_objects=None):
         block_weights = []
         block_starts = each["influence_starts"]
         block_records = each["bone_records"]
+        # A face has no physique block at all: the client parents it rigidly to the head bone
+        # instead of skinning it. Left unweighted its vertices fall to joint 0 with weight 0, which
+        # collapses the part to the origin, so those parts get weight 1.0 on the head bone.
+        rigid = rigid_joint if not block_starts and not block_records else None
         for v in range(count):
+            if rigid is not None:
+                block_joints.append([rigid, 0, 0, 0])
+                block_weights.append([1.0, 0.0, 0.0, 0.0])
+                continue
             bones_num, bone_start = block_starts[v] if v < len(block_starts) else (0, 0)
             js = []
             ws = []
@@ -541,6 +549,16 @@ def build(objects, tracks, source_name, extra_objects=None):
     ordered_bones = sorted(bones, key=lambda b: b["index"])
     joint_of_bone = {b["index"]: i for i, b in enumerate(ordered_bones)}
 
+    # Bones a rigid part can hang from, by the name the client's .chx/man.chx uses.
+    rigid_names = {"head": "Bip01 Head"}
+    rigid_joint = None
+    for bone in ordered_bones:
+        if bone["name"].strip().lower() == rigid_names["head"].lower():
+            rigid_joint = joint_of_bone[bone["index"]]
+            break
+    if rigid_joint is None:
+        print("  no 'Bip01 Head' bone; unskinned parts will not be weighted")
+
     primitives = []
     used_materials = []
     for each in meshes:
@@ -550,7 +568,7 @@ def build(objects, tracks, source_name, extra_objects=None):
         # the body's slot - two different textures on one slot, and no way to tell which is which
         # after import. Tagging the source part keeps every slot unambiguous.
         part = each.get("part") or source_name
-        attributes, indices, groups = emit_mesh(each, shared_centre, joint_of_bone)
+        attributes, indices, groups = emit_mesh(each, shared_centre, joint_of_bone, rigid_joint)
         if groups:
             # One primitive per face group, each naming its material.
             for material_index, accessor in groups:

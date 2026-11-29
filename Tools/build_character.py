@@ -1,25 +1,32 @@
 """Give the player character a surface: import its four textures and assign the eight slots.
 
-The character is five .mod files on one skeleton (body, hair, hand, shoe), merged into one glTF by
-Tools/export_mod_anim_gltf.py. Each part names its own texture in its material blocks, so the slot
-mapping is read from the data rather than guessed:
+The character is five .mod files on one skeleton (body, hair, face, hand, shoe), merged into one glTF
+by Tools/export_mod_anim_gltf.py. That list is not a guess: the client's own character definition
+`resources/chx/man.chx` declares exactly these five parts for the male player -
+M_HAIR01.MOD / M_face01.MOD / M_Body01.MOD / M_hand01.MOD / M_shoes01.MOD.
+Each part names its own texture in its material blocks, so the slot mapping is read from the data
+rather than guessed:
 
     slot name "m_body01_mat5"  ->  part m_body01, material block 5  ->  m_nude.tga
     slot name "m_hair01_mat0"  ->  part m_hair01, material block 0  ->  m_hair01.tga
+    slot name "m_face01_mat0"  ->  part m_face01, material block 0  ->  m_face01.tif
     slot name "m_hand01_mat1"  ->  part m_hand01, material block 1  ->  m_hands.tga
     slot name "m_shoes01_mat1" ->  part m_shoes01, material block 1 ->  m_foots.tga
 
 The block index in the slot name is 1-based for the body, hand and shoe files and 0-based for the
-hair file, which is why the lookup falls back instead of assuming one convention: a part with a
-single material block uses it for every slot, and otherwise the index is tried as 1-based then as
-0-based. With the current data both readings agree.
+hair and face files, which is why the lookup falls back instead of assuming one convention: a part
+with a single material block uses it for every slot, and otherwise the index is tried as 1-based
+then as 0-based. With the current data both readings agree.
 
 Export (run from a normal shell, before this):
     python Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body01.mod \\
         <study>/resources/anm/stand_default.anm \\
         Assets/Moxiang/ue_import/batch/m_character_stand.gltf \\
-        <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_hand01.mod \\
-        <study>/resources/mod/m_shoes01.mod
+        <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \\
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod
+
+The face has no physique block - the client hangs it rigidly on the head bone instead of skinning it -
+so the exporter weights those parts 1.0 to Bip01 Head; left unweighted they collapse to the origin.
 
 Then, in the editor:
     powershell -ExecutionPolicy Bypass -File Tools\\run_python.ps1 -Path Tools\\build_character.py

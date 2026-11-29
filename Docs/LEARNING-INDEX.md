@@ -282,11 +282,13 @@
 
 | 结论 | 出处 |
 | --- | --- |
-| 角色 = **5 个 `.mod`** 同一骨架（身体/脸/头发/手/鞋）+ `stand_default.anm` | `Tools/export_mod_anim_gltf.py` 注释 |
+| 角色 = **5 个 `.mod`** 同一骨架（身体/脸/头发/手/鞋）+ `stand_default.anm` | `resources/chx/man.chx` 里五行 `*MOD_FILE_NAME` |
+| 脸 **没有蒙皮**，客户端刚性挂头骨（`NODE_TM` 平移 = `Bip01 Head` mat4） | NEXT-SESSION 278 |
+| 默认衣服 24250 **没有 `<id>.mod`**，物品→衣服模型映射未解 | NEXT-SESSION 278 |
 | 源 rig 是**躺着的**（长轴 = 导入后的 UE Y），要 `roll 90` 才站直 | NEXT-SESSION 277 |
 | 站直后**面朝 −X**，要再 `yaw 180` 才朝 +X；身高 **160 cm** | NEXT-SESSION 277 |
 | 身体贴图 `m_nude`（256×512，含蓝短裤）；手/鞋贴图只有 64×64 | `resources/dds` |
-| **脸是独立几何 `m_face01`（118 顶点 / 0 骨骼）**，不在身体网格里 | NEXT-SESSION 277 |
+| **脸是独立几何 `m_face01`（118 顶点 / 0 骨骼）**，不在身体网格里 | NEXT-SESSION 277/278 |
 | `SkeletalMesh` 无 `set_material`；改 struct 再写回是静默无效 | gotcha #144 |
 | 合并多部件时材质身份 =（来源文件, 块序号） | gotcha #146 |
 

@@ -1382,3 +1382,69 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_
 
 `MX_CHAR_LOOK` 暂时留在广场（(9407, -6200, 3675)），人随时能在编辑器里看到角色；
 换替身落地后应删掉它，关卡真源仍是 `Tools/build_level.py`。
+
+## 278. P2 脸接上了：`man.chx` 说角色就是 5 个部件；默认衣服卡在「物品→模型」映射（2026-11-29 16:10）
+
+**结论**：客户端自己的角色定义 `resources/chx/man.chx` 写明男角色 = **5 个 `.mod`**
+（`M_HAIR01 / M_face01 / M_Body01 / M_hand01 / M_shoes01`），现在这 5 个**全接上了**（9 个材质槽）。
+**默认衣服（24250 衡山云雾衣）不在 man.chx 里** —— 衣服是运行时按物品挂上去的，而
+「物品 → 衣服模型」这条映射原作数据里没有现成的，研究区也没写过，**暂时卡住**（见下）。
+
+### 脸：为什么它必须单独处理
+
+| 事实 | 值 | 怎么得到的 |
+| --- | --- | --- |
+| 脸网格 | 118 顶点 / 182 三角 / **1 个材质块** | `m_face01.mod` |
+| 贴图 | `m_face01.tif`（材质块 +0x9C）；磁盘上还有 `m_face01.dds` 256×256 | 定点读 + 目录 |
+| **没有蒙皮** | physique 顶点 0 / 骨骼记录 0 | 同上 |
+| 它的 `NODE_TM` 平移 | (-1.13, **147.97**, -6.71) | 同上 |
+| 头骨 `Bip01 Head` 的 mat4 平移 | (-1.13, **147.97**, -6.71) —— **一模一样** | 读 `m_body01.mod` 的骨骼块 |
+
+⇒ 客户端是**把脸刚性挂在头骨上**，不是蒙皮。所以导出时给它 **100% 权重到 `Bip01 Head`**；
+不这么做的话顶点权重全 0，UE 会把它塌到原点。
+
+**改的地方**（`Tools/export_mod_anim_gltf.py`）：`emit_mesh()` 发现某块**没有 physique**
+（`influence_starts` 与 `bone_records` 都空）就整块挂到 `Bip01 Head`（找不到该骨骼会打日志）。
+导出后 9 个 primitive / 9 个槽：`m_body01_mat5..1` / `m_hair01_mat0` / **`m_face01_mat0`** /
+`m_hand01_mat1` / `m_shoes01_mat1`。
+
+截图：`p2_face_front.png`（近景能看到眼/鼻/嘴区域）、`p2_face_zoom.png`（贴脸）。
+
+### 默认衣服：查了四层，确认卡住（不是"没试"）
+
+| 查的地方 | 结果 |
+| --- | --- |
+| `resources/chx/man.chx` | **没有衣服**：`*MOD_FILE_NUM 5` + 5 条 `*MOD_FILE_NAME`，就是上面那 5 个 |
+| `resources/mod/m_24250.mod` | **不存在** |
+| 研究区 `equipment-spec.md` §零h | 规则「装备模型 = `<物品 id>.mod`」只对**武器**成立（11000/11010 步长 10，163 个数字名确证） |
+| 实测 1,000 件衣服（`col4=2055`） | 有 `<物品id>.mod` 的：**0 件** ⇒ 衣服不走"按 id 命名" |
+| `Resource_ItemList` 的列 | 只有 `col10/11/23/32/37/40` 的值 ≤ 921（可能是模型清单下标）；试 `col23=87` → `m_19010.mod` = `M_dangung01`（105 顶点、一根棍状件），**不是袍子** ⇒ 这条猜法不成立 |
+
+衣服的 1,000 件只有 **34 个外观族**（`col3` 127–160 各 30 件），而磁盘上 `m_costume_body_001..055`
++ `m_equip_body_01` 这些**共享网格**才是候选。要把「哪一族 ↔ 哪个网格」对上，得读
+`client_src\tw\` 里客户端**换装/挂件**那段代码 —— 那是研究区的活，不是十分钟能拍出来的。
+
+**所以「玩家进游戏看到的样子」目前 = man.chx 的 5 个部件（干净底模 + 脸 + 头发 + 手 + 鞋）**，
+**没有袍子**。要不要继续啃衣服映射，等人拍板。
+
+### 验证（可复制）
+
+```powershell
+# 1) 导出（普通 shell）
+python Tools\export_mod_anim_gltf.py <study>\resources\mod\m_body01.mod `
+    <study>\resources\anm\stand_default.anm `
+    Assets\Moxiang\ue_import\batch\m_character_stand.gltf `
+    <study>\resources\mod\m_hair01.mod <study>\resources\mod\m_face01.mod `
+    <study>\resources\mod\m_hand01.mod <study>\resources\mod\m_shoes01.mod
+# 期望：prims 9 / materials [m_body01_mat5.. m_face01_mat0 ..]
+# 2) 编辑器内
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_character.py
+# 期望：assigned 9 of 9 slot(s); 0 still empty
+#        [6] m_face01_mat0 -> m_face01  M_Char_m_face01
+```
+
+### 教训
+
+**先读客户端自己的角色定义，再谈"缺什么"**：`man.chx` 五行就说清了角色由哪 5 个部件组成，
+比我按目录名猜 `m_costume_body_*` 靠谱得多。同理，判断"某个部件该不该蒙皮"用
+`NODE_TM` 与头骨 mat4 的数值对照，一眼就定，不用试。
