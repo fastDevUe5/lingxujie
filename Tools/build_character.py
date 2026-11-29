@@ -267,10 +267,14 @@ def material_is_current(material, texture, two_sided):
     return False
 
 
+# Textures whose alpha channel actually cuts the surface (measured 2026-11-29: sm_dress01 alpha 0..255, the
+# others are solid 255). An opaque material fills those holes with cloth, which is why the robe looked wrong.
+MASKED_TEXTURES = ("sm_dress01",)
+
 PUSH_CM = 0.4
 WEARABLE_PARTS = ("23250", "27250")
 
-def ensure_material(stem, texture, two_sided, push_cm=0.0):
+def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     """Build the material once; leave it alone when it is already correct.
 
     push_cm pushes the surface outwards along the vertex normal. Worn layers (dress, boots) are modelled on top
@@ -279,7 +283,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
     if texture is None:
         return None
     # The name records the push, so a material built without it is not reused for a worn part.
-    name = "M_Char_" + stem + ("_push" if push_cm else "")
+    name = "M_Char_" + stem + ("_push" if push_cm else "") + ("_m" if masked else "")
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
     if material is not None and material_is_current(material, texture, two_sided):
@@ -317,11 +321,16 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         library.connect_material_property(
             offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
+    if masked:
+        material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        material.set_editor_property("opacity_mask_clip_value", 0.33)
+        library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+
     material.set_editor_property("two_sided", bool(two_sided))
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("material %s <- %s (two_sided=%s, push=%.1f cm)"
-        % (name, texture.get_name(), bool(two_sided), push_cm))
+    log("material %s <- %s (two_sided=%s, push=%.1f cm, masked=%s)"
+        % (name, texture.get_name(), bool(two_sided), push_cm, masked))
     return material
 
 
@@ -456,7 +465,9 @@ def main():
         two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
         # Worn layers are decided by the part they belong to, not by the texture name.
         push = PUSH_CM if part in WEARABLE_PARTS else 0.0
-        material = ensure_material(texture_name, texture, two_sided, push)
+        masked = texture_name.lower() in MASKED_TEXTURES
+        two_sided = two_sided or masked  # alpha-cut cloth is never single-sided
+        material = ensure_material(texture_name, texture, two_sided, push, masked)
         if material is None:
             continue
         chosen[index] = material
