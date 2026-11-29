@@ -5256,3 +5256,40 @@ CHARMAKE: mannequin dropped -804 cm to the floor (bounds centre 206, height 2020
 bash Tools/uepy.sh Saved/scratch/probe_visibility.py
 ```
 
+## 338. 创建角色：改为按官方重构，交接状态（2026-12-01 02:10）
+
+**人的要求（已写进 `AGENTS.md` 最高优先级 0 条）**：实现方式一律用 UE5 官方机制；研究区/原作只提供
+行为、数值、资产。计划见 **[CREATION-PLAN.md](CREATION-PLAN.md)**，机制出处见
+**[CREATION-UI-OFFICIAL.md](CREATION-UI-OFFICIAL.md)**。
+
+### 已经符合官方的（不要推倒）
+
+| 项 | 位置 |
+| --- | --- |
+| 一图一 GameMode（场景隔离） | `LXJFrontEndModes.*`（`L_Login`/`L_CharMake`/`L_CharSelect`） |
+| 跨场景只传纯数据 | `LXJFlowSubsystem.*` + `LXJCharacterDef.h` |
+| 分部件 leader pose | `LXJCharMakeGameMode::SpawnPreviewCharacter` 用 `SetLeaderPoseComponent`（`SkinnedMeshComponent.h:1884`） |
+| 面板是 UMG | `LXJCreationWidget.*`（C++ 构建控件树）+ `UWidgetComponent`（`WidgetComponent.h:338/:344`），`Build.cs` 已加 `UMG/Slate/SlateCore` |
+| 场景默认视口 | `Tools/set_scene_views.py`（`L_CharMake`/`L_CharSelect` 正面朝角色，右侧留面板） |
+| 部署方式 | `Tools/CPP-DEPLOY.md`：`ui.ps1 -Action focus -Title "LingXuJie - 虚幻编辑器"` + `live_compile.ps1 -NoFocus` |
+
+### 待删（P0，等新会话执行）
+
+`LXJCharMakeHUD.*`（Canvas 面板）、`LXJCreation.*`（占位状态机）、`LXJCreationData.h`、
+`LXJCharMakeOptionsData.h`、`LXJHUD` 里的 creation 分支、`Tools/creation_data.py` 的 C++ 头输出、
+`LXJFrontEndModes.cpp` 里对它们的引用（`HUDClass` 改回 UMG/无 HUD）。
+
+### 下一步（新会话第一件事）
+
+1. `py Tools/preflight.py`（门禁）；
+2. 读 `Docs/CREATION-PLAN.md`，执行 **P0 清理**，验收 = `bash Tools/build_all.sh --skip-level` 通过 +
+   `bash Tools/log_scan.sh` → `RESULT: 0`；
+3. 然后按 P1（DataTable）→ P2（Enhanced Input）→ P3（面板取景）→ P4（换装）逐阶段做，一阶段一验收一提交。
+
+### 仍未解决、必须记着的一条
+
+建角场景 PIE 里**角色与 3D 面板都还没在画面中出现**（相机世界坐标已对、网格包围盒 280cm、脚底已落地）。
+P0 之后的第一件事是**一次 `CaptureViewport`（固定机位正对 `(0,0,150)`、FOV 90）**判定"渲染没渲染"，
+再决定是查材质/可见性还是调构图。**不要再用整屏截图判断**（会被人的游戏窗口盖住），
+用 `py Tools/capture_editor_window.py <out.png>`（PrintWindow，只截编辑器窗口）。
+
