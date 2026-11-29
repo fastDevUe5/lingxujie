@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File Tools\capture_cameras.ps1
 | 06_aerial | 俯视：城、城墙、城外山道 | `cam_06_aerial.png` |
 | 07_road | 街口斜看：牌坊、民居、竹林 | `cam_07_road.png` |
 | 08_fire | **火盆近景**（火苗形状、盆口对位） | `cam_08_fire.png` |
-| 09_smoke | **烟柱**（佛慈堂前的炉子） | `cam_09_smoke.png` |
+| 09_smoke | **烟柱**（佛慈堂前院的香炉） | `cam_09_smoke.png` |
 
 ## 2. 这一版场景里有什么（可复制的核对）
 
@@ -56,7 +56,7 @@ audit_fx.py → RESULT: PASS
 | 项 | 说明 |
 | --- | --- |
 | 角色是占位物 | `MX_CHARACTER` 仍是蓝色方块（04_back 底边能看到），P2 处理 |
-| 烟偏淡 | 现为"灰白细柱"（opacity 6.0 / 亮度 0.50）；数据里 `titan_smoke.anm` 可能有缩放关键帧，未做 |
+| 烟偏淡 | 现为"灰白细柱"（opacity 6.0 / 亮度 0.50）；卡片按 `.mod` 比例放大到 1.3× 才在远景看得见（第 274 节） |
 | 灯光偏色 | 17 盏数据灯是 `FF96FF96`（偏青绿），是否调色由人定 |
 | 相机图是编辑器视口 | 干净无 UI，但**编辑器视口不渲染 Niagara**（PIE 内正常），所以火看的是面片；PIE 高清图等 P2 |
 | 走一圈 | 未做，"传送后站得住"已验证（上一版第 3 节），沿路走一圈放到 P2 之后 |

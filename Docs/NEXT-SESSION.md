@@ -1078,3 +1078,82 @@ hide_editor_icons   → 日志 "[LingXuJie] icons: hid 37 editor icon components
    而不是继续加 opacity。
 
 
+## 274. 烟的位置：锚点比地面高 1.7 m + 帧底部 26% 是空的（2026-11-29 23:50）
+
+> 人的指令：「烟做得挺漂亮，把位置调整得更合适一点；原作位置也不合适，我们可以做得更好。」
+> ⇒ 允许为观感偏离数据，但要有 A/B 图和记录（本项目一贯要求）。
+
+### 两个真原因（都不是"烟画得不对"）
+
+**1）`.chr` 行的 y 比地面高 1.7 m**
+
+```
+smoke 0  表 y = 3918.9   高度场 = 3745.5   差 +173 cm
+smoke 1  表 y = 3856.8   高度场 = 3745.5   差 +111 cm
+（10 个火点是 +51 ~ +190 cm —— 对火盆正好：卡底落在盆口，火苗从盆里出来）
+```
+
+之前直接拿表 y 当卡底 ⇒ 整张 593 cm 的烟卡悬在院子里 1.7 m 高处，**看起来像屋顶在冒烟**。
+火盆那边这个偏移是对的（盆高 ~60–80 cm），所以**火不动，只改烟**。
+
+**2）贴图帧的底部约 26% 是空的**
+
+量出来：每一格 64×128 里，烟丝只占第 13–95 行（上 10% 到 74%），底部 26% 全黑。
+就算把卡底放到地面，烟仍然要再往上 1.5 m 才出现。
+
+### 修法（`build_fx.place_smoke()`）
+
+```python
+ground = place_objects.surface_height(x, depth)   # 高度场 = 院子地面
+base   = ground + SMOKE_SOURCE_CM                 # 100 cm = 炉口高度
+base  -= height * SMOKE_SHEET_EMPTY_BOTTOM        # 0.26，补掉帧底部的空带
+```
+
+实际结果：
+
+```
+smoke 0/1: ground 3746 -> card base 3645 (top 4416), table y was 3919 / 3857
+```
+
+卡底落到地面以下 1 m（那块本来也是空的，被地形遮住），**烟的第一缕正好在炉口上方**。
+
+### 一个观感偏离（人已授权）
+
+`SMOKE_CARD_SCALE = 1.3`：卡片画成 273×771 cm，**比例仍是 `.mod` 的 2.82:1**，只放大不拉伸。
+理由：烟丝本身很细，按 `.mod` 原始尺寸在 6 m 外几乎看不见（验收机位拍出来是一片空白）。
+想回到数据原样，把这个常数改 1.0 重跑即可。
+
+### A/B（图在 `Saved/Screenshots/`）
+
+| 图 | 内容 | 结论 |
+| --- | --- | --- |
+| `smoke_angles.png` | 修前：两处烟各 4 个角度 | 烟悬在屋顶上方，和炉子没关系 |
+| `smoke_close.png` | 修前近景 | 确认"像屋顶冒烟" |
+| `sk0_v2_close.png` / `skA_close.png` | 修后：从炉口冒出来（原始尺寸） | 位置对了 |
+| `sk_roof_close.png` | 对照：故意放在屋脊（ground+450） | **更差**，炉子和烟脱节 |
+| `smoke_ab.png` | A（210×593）vs B（273×771） | 远景里 B 才看得见 → 采用 B |
+| `cam_09_smoke.png` | 验收机位（已改到 `(10395,-5174,3960)` yaw 90 pitch -2） | 佛慈堂 + 香炉 + 烟柱 |
+
+### 验证（可复制）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\fx_smoke.py
+# 期望：smoke 0: ground 3746 -> card base 3645 (top 4416), table y was 3919
+#       smoke 1: ground 3746 -> card base 3645 (top 4416), table y was 3857
+
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py
+# 期望：smoke card MX_SMOKE_00: 273 x 771 cm, proportions 2.82 : 1（titan_smoke.mod 也是 2.82:1）
+#       RESULT: PASS
+```
+
+**审计口径变了**：`audit_fx.py` 不再硬比 210×593，改成**比比例**（2.82:1）——
+放大是有意的，拉伸才是错的。
+
+### 仍未做
+
+- `titan_smoke.anm` 里可能有缩放关键帧（客户端让烟柱长大）；真要更还原就得解它，
+  本轮只调了锚点与尺寸。
+- 两处烟都在寺庙前院（佛慈堂 / 另一处）；如果想把其中一处挪到别的地方（例如城墙火堆），
+  改 `build_fx.SMOKE_POINT_OVERRIDES` 这类显式覆盖表，不要改数据表。
+
+

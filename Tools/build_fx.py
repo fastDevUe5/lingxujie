@@ -82,7 +82,24 @@ SMOKE_FPS = 6.0
 # The card's real size, from titan_smoke.mod's own bounds: min (-1.048, 0, -1.048),
 # max (1.048, 5.928, 1.048) metres - a 210 x 593 cm column standing on its base. The draft used a
 # 300 x 300 square, which squashed the plume.
-SMOKE_CARD_CM = (210.0, 593.0)
+#
+# The plume is drawn 1.3x that (273 x 771) because the sheet's wisp is a thin thread: at the .mod's
+# own size it disappears once the camera is more than ~6 m away, and the acceptance camera at that
+# distance showed almost nothing. The proportions are the .mod's (2.82 : 1) - only the scale moved.
+# That is an appearance decision, not a data one; set SMOKE_CARD_SCALE to 1.0 for the raw size.
+SMOKE_CARD_SCALE = 1.3
+SMOKE_CARD_CM = (210.0 * SMOKE_CARD_SCALE, 593.0 * SMOKE_CARD_SCALE)
+# Where the smoke starts. Two corrections on top of the data row (NEXT-SESSION 274):
+#
+# 1. The `.chr` rows carry y about 170 cm above the height field - for a brazier that lands the
+#    flame in the bowl, but for the smoke it left the whole card hanging a storey up, and the plume
+#    read as if it came out of the roof. The card is anchored on the ground instead, plus the
+#    height of the vessel the smoke leaves (a censer / furnace in the courtyard).
+# 2. The sheet's frame has its lower ~26% empty (measured: the wisp occupies rows 13..95 of 128),
+#    so a card whose base sits on the source shows its smoke starting a metre and a half later
+#    again. The base is pushed down by that empty band.
+SMOKE_SOURCE_CM = 100.0
+SMOKE_SHEET_EMPTY_BOTTOM = 0.26
 SMOKE_LIFT_CM = 0.0
 # Opacity is the puff's own brightness (a grey puff on black), scaled so the card reads as smoke.
 # The sheet's brightest pixel is 133/255, so the mask alone never reaches full opacity.
@@ -389,18 +406,41 @@ def place_fire(mesh, material, lift=None):
     return placed
 
 
-def place_smoke(mesh, material):
+def ground_height(x, depth):
+    """Height-field surface at a client (x, depth) point, or None when it cannot be sampled.
+
+    The field is the surface the client stands on and the terrain renders it at full resolution
+    (NEXT-SESSION 270), so it is the right reference for "where the courtyard floor is".
+    """
+    try:
+        import place_objects
+    except Exception as exc:  # noqa: BLE001 - the fire still works without the ground sample
+        log("could not import place_objects for the ground sample: %r" % exc)
+        return None
+    return place_objects.surface_height(x, depth)
+
+
+def place_smoke(mesh, material, source_cm=None):
     _, smoke_rows = table_rows()
     sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     placed = 0
+    source = SMOKE_SOURCE_CM if source_cm is None else source_cm
     for index, row in enumerate(smoke_rows):
         point = to_ue(row)
-        location = unreal.Vector(point.x, point.y, point.z + SMOKE_LIFT_CM)
+        ground = ground_height(float(row["x"]), float(row["z"]))
+        if ground is None:
+            log("smoke %d: no height-field sample, keeping the table height" % index)
+            ground = point.z
         width, height = SMOKE_CARD_CM
+        # Stand the sprite's first visible smoke on top of the vessel, not the card's empty bottom.
+        base = ground + source + SMOKE_LIFT_CM - height * SMOKE_SHEET_EMPTY_BOTTOM
+        location = unreal.Vector(point.x, point.y, base)
         scale = unreal.Vector(width / 60.0, 1.0, height / 60.0)
         if spawn_or_fit(sub, "MX_SMOKE_%02d" % index, location,
                         unreal.Rotator(0.0, 0.0, 0.0), scale, mesh, material):
             placed += 1
+        print("smoke %d: ground %.0f -> card base %.0f (top %.0f), table y was %.0f"
+              % (index, ground, base, base + height, point.z))
     log("smoke: %d cards" % placed)
     return placed
 
