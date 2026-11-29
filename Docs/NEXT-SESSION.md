@@ -8428,6 +8428,53 @@ buckets 96 | worldgrid 0 | flat 1（只剩 MX_LZ_TEST4）
 截图：`grass_bucket_isolated.png`（修前：蓝片+黑块）→ `grass_bucket_isolated_after.png`、
 `grass_tuft_close_after.png`（修后：蛛形草丛）、`wall_bucket_after.png`（补贴图后的墙桶）。
 
+## 261. 全场景自检：又抓到一个"该抠图却是不透明"的桶（STORE_11）（2026-11-29 15:10）
+
+人让自查，下面是这轮体检的结论和唯一一个真问题。
+
+### 体检项（全部通过）
+
+```
+actors 298        重复 label 0       hidden 0      无网格 0      零缩放 0
+建筑桶 96/96      和 17_arch.json 完全对上（无缺、无多）
+WorldGrid / 空材质槽 0
+点光 17（数据表）+ 特效静态网格 43（火焰/灯火/烟）
+地形 MX_TERRAIN：SM_Terrain + M_Moxiang_Ground
+摆件 121 / 544 槽 / 坏槽 0
+```
+
+### 材质 blend 与 manifest 对照：9 处不一致，8 处无害、1 处是真 bug
+
+`17_arch.json` 的 `masked` 是 build_map_obj 按贴图 alpha 判的；逐个桶比对材质 blend：
+
+- 8 处是 "manifest 说不用抠、材质却 MASKED" —— 这些贴图**根本没有 alpha**（RGB），
+  MASKED 采样到 alpha=1，视觉等同 OPAQUE，无害；
+- **1 处是真的**：`MX_LZ_STORE_11`（manifest `masked: true`，材质却是 OPAQUE）。
+
+### STORE_11：货架物品图集被渲染成不透明
+
+贴图是**武器/护甲/帽子/靴子的图集**，39% 透明；但 UE 里的贴图资产是从 DDS 那条路导入的、
+**没带 alpha**，材质就按 OPAQUE 建了 —— 每块物品卡都带白/黑底色，远看是一排漂浮的方板。
+
+修复（走管线函数）：
+
+```
+1. Assets/Moxiang/textures/store_11.png（build_map_obj 转的 RGBA，39% 透明）
+   → 复制到 Saved/converted_textures/store_11.png（place_objects 的源优先级）
+2. 删 /Game/Moxiang/Props/Textures/store_11 与 M_Obj_store_11
+3. _ensure_texture_material("store_11", "building") → MASKED，重导带 alpha
+4. 写组件 override + 网格资产默认槽
+```
+
+前后：`store11_isolated_before.png`（白/黑方板）→ `store11_isolated_after.png`（只剩物品本身）。
+
+### 结论 / 以后注意
+
+- 复检口径：**manifest `masked: true` 的桶，材质必须是 MASKED**；反之不必强求（无 alpha 时等价）。
+- `place_objects` 自己转 DDS（`dds_to_png`）可能丢 alpha；`build_map_obj` 产出的
+  `Assets/Moxiang/textures/*.png` 才是带 alpha 的权威版本。遇到"该抠图却没抠"，先比这两套 PNG。
+
+
 
 
 
