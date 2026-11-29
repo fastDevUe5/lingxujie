@@ -146,6 +146,32 @@ def check_skill_doc(exempt):
         print("skill doc       : matches NO_V_FLIP")
 
 
+def check_copy_lists(exempt):
+    """The exemption list is restated in three places; all three must agree.
+
+    build_map_obj decides which UVs to flip, build_moxiang_map decides which texture asset a bucket
+    binds, and the editor validator (Content/Python/lingxujie_tools/validators.py) fails a save when a
+    material samples the flipped copy. If one copy drifts, the pipeline and the validator disagree and
+    the disagreement is silent - which is exactly the class of bug the validator exists to stop.
+    """
+    builder = os.path.join(PROJECT, "Tools", "build_moxiang_map.py")
+    validator = os.path.join(PROJECT, "Content", "Python", "lingxujie_tools", "validators.py")
+    problems = []
+    for path, label in ((builder, "build_moxiang_map"), (validator, "validators.py")):
+        if not os.path.exists(path):
+            problems.append("%s missing" % label)
+            continue
+        text = open(path, encoding="utf-8").read()
+        missing = [name for name in sorted(exempt) if '"%s"' % name not in text]
+        if missing:
+            problems.append("%s is missing %s" % (label, missing))
+    if problems:
+        print("NO_V_FLIP copies: OUT OF SYNC - %s" % "; ".join(problems))
+    else:
+        print("NO_V_FLIP copies: builder + validator agree")
+    return problems
+
+
 def main():
     materials = read_mtl()
     exempt = set()
@@ -167,6 +193,8 @@ def main():
     check_ground()
     check_props()
     check_skill_doc(exempt)
+    if check_copy_lists(exempt):
+        raise SystemExit(1)
 
 
 main()

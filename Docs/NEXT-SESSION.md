@@ -3095,3 +3095,70 @@ B) 预算压到 0：
 > **本地 git 管一切，远程只收核心。** 大文件要么不入库（可再生的 Content），
 > 要么入库但**只在显式提交时**（关卡 467 KB，LFS），**推送由预算钩子把关**（20 MB/文件、50 MB/次）。
 > 需要绕过时用 `git push --no-verify`，并在提交信息里写明原因。
+
+## 302. 接上官方 Data Validation：存档即校验（2026-11-29 19:00）
+
+**结论**：官方插件已启用，三条项目规则做成了 Python 校验器，**保存资产时自动跑**，
+校验失败会在消息日志里报错并指出怎么改。三条规则各自对应今天真实踩过的回归。
+
+### 一、官方机制（本机引擎源码核实）
+
+| 事实 | 出处 |
+| --- | --- |
+| `UEditorValidatorBase`：`UCLASS(MinimalAPI, Abstract, Blueprintable)` | `EditorValidatorBase.h:27` |
+| **"C++ 和蓝图校验器在编辑器启动时收集，Python 校验器必须自己注册"** | 同文件注释 24–26 行 |
+| 校验入口依次尝试 BP/Python 路径（`K2_CanValidate` → `K2_CanValidateAsset` → `K2_ValidateLoadedAsset`）、旧路径、原生路径 | `EditorValidatorBase.cpp:16-60` |
+| `bValidateOnSave` **默认 true** | `DataValidationSettings.h:26` |
+| 注册 API：`UEditorValidatorSubsystem::AddValidator`，并打日志 "Explicitly adding custom validator" | `EditorValidatorSubsystem.cpp:480` |
+
+### 二、三条规则（`Content/Python/lingxujie_tools/validators.py`）
+
+| 校验器 | 规则 | 对应的真实事故 |
+| --- | --- | --- |
+| `BucketTextureValidator` | ① 采样 `NO_V_FLIP` 贴图（`jp_light00`/`n_grass_002`）的材质**必须**绑 `Props/Textures/` 那张；② `M_LZ_*` 桶必须有 `BaseTex` | 草地采到树皮（第 295/296 节） |
+| `BucketMaskedValidator` | `17_arch.json` 里 `masked` 的桶，父材质必须 `BLEND_MASKED` | 镂空几何变实心卡片 |
+| `TextureBudgetValidator` | `/Game/Moxiang` 下贴图不超过 **2048**（AGENTS 0.6 的 2K 预算） | 误导入 4K |
+
+**规则按贴图判断，不按材质名**——第一版按名字判断，探针实例叫 `_valtest_*`，规则没生效、
+测试却"通过"了。改按贴图后，任何绑错贴图的材质都会被点名。
+
+注册在 `Content/Python/init_unreal.py`（与 toolset 注册同一个启动钩子）：
+```
+[LingXuJie] VALIDATORS: registered 3 (rules: bucket texture, bucket masked, texture budget)
+```
+
+### 三、踩到的两个官方细节（都写进 gotcha 了）
+
+1. **`unreal.new_object(PyClass)` 不行**：Python 定义的类型要用 `@unreal.uclass()` 装饰后**直接调用类**构造
+   （`new_object` 只接受原生 UClass，报 "Failed to convert 'type' to 'Class'"）。
+2. **覆盖 UFUNCTION 必须写 `@unreal.ufunction(override=True)`**：不写的话 Python 侧直接调用是对的，
+   但**引擎反射调度找不到它**，于是 `K2_CanValidateAsset` 返回基类的 `False`、结果是 `NOT_VALIDATED`——
+   校验器"注册成功却永远不生效"。这一条是本块最大的坑，判断方法是：
+   `instance.call_method("K2_CanValidateAsset", (asset,))` 返回 False 而 Python 直调返回 True → 就是缺装饰器。
+
+### 四、验证（真跑，含反例）
+
+`is_asset_valid(find_asset_data(path), MANUAL)` 的结果：
+
+| 对象 | 结果 | 说明 |
+| --- | --- | --- |
+| `M_LZ_N_GRASS_002`（修好后的草桶） | **VALID** | 正例 |
+| `_valtest_flipped`（绑翻转贴图） | **INVALID** + 报错文本 | 反例，错误里写明"该绑 Props/Textures/n_grass_002，否则采到图集另一块" |
+| `M_LZ_ZZZ_EMPTY`（`M_LZ_*` 但不绑贴图） | **INVALID** + "binds no BaseTex" | 反例（临时资产，跑完即删） |
+
+三张临时资产已全部删除（`cleaned up: True`）。
+
+### 五、防"规则副本漂移"
+
+`NO_V_FLIP` 现在有三份（`build_map_obj` 决定翻不翻 UV、`build_moxiang_map` 决定绑哪张、校验器决定放不放行）。
+`Tools/audit_data.py` 新增检查：
+
+```
+NO_V_FLIP copies: builder + validator agree     ← 不一致就 exit 1
+```
+
+### 六、⚠️ 未验证的一条
+
+`init_unreal.py` 里那段注册**是编辑器启动时跑的**，而本次是在运行中的编辑器里手动 `register()` 验证的
+（机制与已验证的 toolset 注册同一个钩子）。下次重启后应能在日志看到
+`[LingXuJie] VALIDATORS: registered 3`；**没看到就是没生效**，不要当成已生效。

@@ -2513,3 +2513,42 @@ bash Tools/uepy.sh Tools/rebuild_in_editor.py
 **已经补上的机制**：`level_manifest` 现在记录材质 / 解析后的 `BaseTex` / 灯参数，
 重建后报 `CHANGED`（实测：把草地换回翻转贴图，日志立刻点名 `Props/Textures/n_grass_002 ->
 Game/Moxiang/n_grass_002`）。所以"名字、位置、类都不变，只换了贴图"这类回归不再依赖人眼。
+
+## 157. Python 校验器"注册成功却永不生效"：覆盖 UFUNCTION 必须 `@unreal.ufunction(override=True)`
+
+**现象**（2026-11-29）：按官方注释（"python validators need to register themselves"）写好
+`@unreal.uclass()` 的 `UEditorValidatorBase` 子类，`add_validator()` 不报错、`register()` 返回 3，
+但**保存时永远不触发**，`is_asset_valid` 对故意绑错贴图的material 仍返回 VALID。
+
+**根因**：Python 类的 `k2_validate_loaded_asset` 只是一个**普通 Python 方法**。
+Python 侧直接调用完全正常（返回 INVALID），但引擎走反射（`ProcessEvent`）时找不到覆盖，
+于是执行基类实现：`K2_CanValidateAsset` 返回 `false` → `K2_ValidateLoadedAsset` 返回 `NOT_VALIDATED`。
+
+**判断方法（一行代码定生死）**：
+
+```python
+instance.k2_can_validate_asset(asset)                        # Python 直调 → True
+instance.call_method("K2_CanValidateAsset", (asset,))        # 反射调度 → False  ⇒ 缺装饰器
+```
+
+**改法**：
+
+```python
+@unreal.uclass()
+class MyValidator(unreal.EditorValidatorBase):
+    @unreal.ufunction(override=True)
+    def k2_can_validate_asset(self, asset): ...
+
+    @unreal.ufunction(override=True)
+    def k2_validate_loaded_asset(self, asset): ...
+```
+
+改完反射调度立刻返回 True/INVALID，`is_asset_valid` 也带出错误文本。
+
+**同批学到的另一条**：`unreal.new_object(PyClass)` **不接受 Python 类**
+（`TypeError: Failed to convert 'type' to 'Class'`）；Python 定义的 UObject 子类要
+`@unreal.uclass()` 后**直接调用类**构造（`instance = MyValidator()`）。
+`new_object` 只给原生 UClass 用。
+
+**教训**：`add_validator` 返回成功 ≠ 生效。**验证要打在最外层入口**（子系统的 `is_asset_valid`），
+不要只测"我自己调自己"。
