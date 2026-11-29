@@ -27,7 +27,7 @@ public:
 
 	/** Which way the camera looks around the character, in degrees. */
 	UPROPERTY(EditAnywhere, Category = "Creation")
-	float OrbitYaw = 132.f;
+	float OrbitYaw = 90.f;
 
 	UPROPERTY(EditAnywhere, Category = "Creation")
 	float OrbitPitch = -6.f;
@@ -75,6 +75,6 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Creation")
 	TObjectPtr<UCameraComponent> Camera;
 
-	float CharacterYaw = 0.f;
+	float CharacterYaw = 270.f;
 	bool bRightButtonWasDown = false;
 };
