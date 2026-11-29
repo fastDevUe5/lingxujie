@@ -114,16 +114,18 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	// No controller and no collision: it is a mannequin, and unpossessed it never takes input.
 	Preview->SetActorEnableCollision(false);
 
-	// Stand it on the floor by its bounds, the same way Tools/build_character.py places its preview: the mesh
-	// pivot sits near the middle of the body, so the lowest bound - not the actor origin - is the ground contact.
-	// Measured before this: the mesh's soles were 322 cm above the capsule, which is why the camera framed sky.
-	FVector Origin = FVector::ZeroVector;
-	FVector Extent = FVector::ZeroVector;
-	Preview->GetActorBounds(false, Origin, Extent);
-	const float BottomZ = Origin.Z - Extent.Z;
-	Preview->AddActorWorldOffset(FVector(0.f, 0.f, -BottomZ));
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: mannequin dropped %.0f cm to the floor (bounds centre %.0f, height %.0f)"),
-		BottomZ, Origin.Z, Extent.Z * 2.f);
+	// Stand it on the floor by the MESH bounds, the same way Tools/build_character.py places its preview: the mesh
+	// pivot sits near the middle of the body, so the lowest mesh bound is the ground contact. The actor bounds are
+	// useless here - an ACharacter's include the spring arm and camera, and measured 2020 cm even for a character
+	// that renders correctly in Lanzhou.
+	if (const USkeletalMeshComponent* MeshComponent = Preview->GetMesh())
+	{
+		const FBoxSphereBounds MeshBounds = MeshComponent->Bounds;
+		const float BottomZ = MeshBounds.Origin.Z - MeshBounds.BoxExtent.Z;
+		Preview->AddActorWorldOffset(FVector(0.f, 0.f, -BottomZ));
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: mannequin dropped %.0f cm by MESH bounds (centre %.0f, height %.0f)"),
+			BottomZ, MeshBounds.Origin.Z, MeshBounds.BoxExtent.Z * 2.f);
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (ALXJCharacter mannequin)"));
 }

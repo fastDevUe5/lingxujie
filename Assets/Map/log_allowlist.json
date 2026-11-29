@@ -184,6 +184,12 @@
    "reason": "Same class as the pillar warning above, for the Lanzhou props the level rebuild re-imports (SM_LZ_JP_FLOOR00, JP_WALL00_2, JP_DECO00): the client's own meshes contain near-zero normals/tangents, and the importer says so while computing MikkTSpace tangents. The threshold in the message is 1E-4, which is why that is the match. Five lines for this rebuild; a rise means more props joined the set, which is worth a look but is not a failure.",
    "recorded": "2026-11-29",
    "count": 5
+  },
+  {
+   "pattern": "LogHttp:",
+   "reason": "The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. The older narrower entry only matched the timeout wording. Affects nothing in the project.",
+   "recorded": "2026-12-01",
+   "count": 12
   }
  ]
 }

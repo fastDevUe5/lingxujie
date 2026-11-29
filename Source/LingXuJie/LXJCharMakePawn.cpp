@@ -3,6 +3,8 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -51,16 +53,21 @@ void ALXJCharMakePawn::ApplyCamera()
 
 	if (PreviewTarget.IsValid())
 	{
-		// Aim at what the character actually occupies: the GameMode puts its soles on the floor by bounds, so the
-		// bounds centre is the middle of the body and stays right whatever pose it is in.
-		FVector Origin = FVector::ZeroVector;
-		FVector Extent = FVector::ZeroVector;
-		PreviewTarget->GetActorBounds(false, Origin, Extent);
+		// Aim at the MIDDLE OF THE BODY, i.e. the skeletal mesh's bounds. The actor bounds are the wrong measure:
+		// an ACharacter's include the spring arm and camera and reported 2020 cm even for a character that renders
+		// correctly in Lanzhou (measured 2026-12-01).
+		float AimZ = PreviewTarget->GetActorLocation().Z + TargetHeight;
+		if (const ACharacter* AsCharacter = Cast<ACharacter>(PreviewTarget))
+		{
+			if (const USkeletalMeshComponent* MeshComponent = AsCharacter->GetMesh())
+			{
+				AimZ = MeshComponent->Bounds.Origin.Z;
+			UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CHARMAKE: aiming at mesh bounds centre %.0f"), AimZ);
+			}
+		}
 
-		SetActorLocation(FVector(PreviewTarget->GetActorLocation().X, PreviewTarget->GetActorLocation().Y,
-			PreviewTarget->GetActorLocation().Z));
-		Boom->SetRelativeLocation(FVector(0.f, 0.f, Extent.Z > 1.f ? (Origin.Z - PreviewTarget->GetActorLocation().Z)
-		                                                          : TargetHeight));
+		SetActorLocation(PreviewTarget->GetActorLocation());
+		Boom->SetRelativeLocation(FVector(0.f, 0.f, AimZ - PreviewTarget->GetActorLocation().Z));
 		PreviewTarget->SetActorRotation(FRotator(0.f, CharacterYaw, 0.f));
 	}
 	else
