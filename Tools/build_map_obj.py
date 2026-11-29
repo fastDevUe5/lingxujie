@@ -1,5 +1,11 @@
 """Turn one recovered map into geometry the editor can import.
 
+MANUAL: run by hand, when the client data changes - not part of the level rebuild.
+It writes the OBJ/PNG import sources under Assets/Moxiang/ue_import (a few minutes of work), and
+build_moxiang_map.py imports those. Rebuilding the level does not and should not re-run this; the
+freshness it needs is the source-signature cache in build_moxiang_map.py. Run it after re-extracting
+client data: py Tools/build_map_obj.py
+
 Everything from the client is already in world centimetres: the height field covers a fifty-one thousand two hundred
 centimetre square, and the static meshes were exported at the positions they occupy in that square. So the two can be
 written straight out as OBJ, with one axis swap to match the engine - the client is Y up, the engine is Z up - and no

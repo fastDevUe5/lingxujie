@@ -1,5 +1,8 @@
 """Build a minimal audio system: a sound class hierarchy and one attenuation.
 
+MANUAL: run by hand, once - it creates assets, it does not place anything in the level, so the level
+rebuild has nothing to call. py Tools/build_audio_system.py
+
 Playing a clip is not a system. A system needs groups so volume can be controlled by category, and
 an attenuation so distance matters. Both are assets with a small number of properties, and both are
 creatable from Python through the asset tools.

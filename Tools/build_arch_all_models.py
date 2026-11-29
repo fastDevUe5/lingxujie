@@ -1,5 +1,8 @@
 """Export every architecture model as its own OBJ, with a built-in bounding-box self check.
 
+MANUAL: run by hand, when the client data changes - it writes import sources, and the level rebuild
+imports those instead of re-exporting them. py Tools/build_arch_all_models.py
+
 The old builder passed the map id where a model prefix was expected, so only `17_*.obj` was ever
 handled - 2.2% of the geometry. This iterates all models in `stm_exact`, merges each one's objects
 with correct index remapping, writes UVs as `1 - v` (the client's V runs the other way), and then

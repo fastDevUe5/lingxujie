@@ -1,5 +1,8 @@
 """Merge the per-object architecture OBJs into one OBJ per model, with correct index offsets.
 
+MANUAL: run by hand, when the client data changes - import-source preparation, not a rebuild step.
+py Tools/build_arch_by_model.py
+
 Each source file (`<model>_<n>.obj`) numbers its own vertices and UVs from 1. Concatenating the
 arrays without remapping the face indices wires triangles to unrelated vertices, which is what
 exploded the gates into giant planes. This records the start offset of every file and shifts each

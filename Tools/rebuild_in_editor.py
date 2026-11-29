@@ -28,7 +28,6 @@ MODULES = (
     "build_fx",
     "build_character",
     "apply_bucket_offsets",
-    "build_level",
 )
 
 reloaded = []

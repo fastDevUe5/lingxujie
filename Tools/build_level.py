@@ -17,8 +17,14 @@ import math
 import unreal
 
 # The commandlet does not put this script's own folder on the import path, so add it before
-# reaching for the sibling module.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# reaching for the sibling module. When this file is executed by run_python (uepy.sh) there is no
+# __file__, so fall back to the project's Tools folder rather than dying on the NameError
+# (2026-11-29: "NameError: name '__file__' is not defined" was the whole error message).
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _HERE = os.path.join(unreal.Paths.project_dir(), "Tools")
+sys.path.insert(0, _HERE)
 
 # The map reconstruction lives in its own module: it imports the geometry recovered from the
 # client and replays the map's light list, which is a different job from the sandbox decoration
@@ -79,6 +85,45 @@ def set_grade(settings, name, value):
         safe_set(settings, "override_" + name, True)
 
 
+def backup_level_file(keep=10):
+    """Copy the level's .umap aside before it is wiped, so there is always something to go back to.
+
+    The manifest tells you what was lost; it cannot bring an actor back. This is the file-level undo
+    button: Saved/backups/ keeps the newest `keep` copies, and restoring one is a copy back over
+    Content/Maps/LingXuJie.umap with the editor closed. Saved/ is not in git, which is exactly why a
+    copy has to exist on disk (2026-11-29: eleven actors were lost with the only copy one rebuild away).
+    """
+    import glob
+    import shutil
+    import time
+
+    project = unreal.Paths.project_dir()
+    source = os.path.join(project, "Content", "Maps", "LingXuJie.umap")
+    if not os.path.exists(source):
+        log("backup: no level file yet (%s)" % source)
+        return None
+
+    backups = os.path.join(unreal.Paths.project_saved_dir(), "backups")
+    os.makedirs(backups, exist_ok=True)
+    target = os.path.join(backups, "LingXuJie_%s_prebuild.umap" % time.strftime("%Y%m%d_%H%M%S"))
+    try:
+        shutil.copy2(source, target)
+    except Exception as error:  # noqa: BLE001 - a failed backup must not stop the build
+        log("backup failed: %s" % error)
+        return None
+
+    existing = sorted(glob.glob(os.path.join(backups, "LingXuJie_*_prebuild.umap")),
+                      key=os.path.getmtime)
+    for old in existing[:-keep] if len(existing) > keep else []:
+        try:
+            os.remove(old)
+        except OSError:
+            pass
+    log("backup: %s (kept %d)" % (os.path.basename(target),
+                                  min(len(existing), keep)))
+    return target
+
+
 def ensure_empty_level():
     """Load the existing map and wipe it, or create a fresh map if there is none."""
     if EDITOR_ASSETS.does_asset_exist(LEVEL_PATH):
@@ -92,6 +137,8 @@ def ensure_empty_level():
                     level_manifest.dump(level_manifest.BEFORE)
                 except Exception as error:  # noqa: BLE001 - never block the build for a snapshot
                     log("manifest snapshot failed: %s" % error)
+                # The file-level undo button, next to the manifest that only describes the loss.
+                backup_level_file()
                 cleared = 0
                 for actor in ACTORS.get_all_level_actors():
                     if ACTORS.destroy_actor(actor):
@@ -2779,8 +2826,14 @@ def main():
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))
 
 
-try:
-    main()
-except Exception:
-    unreal.log_error("[LingXuJie] level generation failed:\n" + traceback.format_exc())
-    raise
+# Run when this file is *executed* (build_level.sh passes it to -run=pythonscript; uepy.sh sends its
+# text to run_python, where __name__ is "__mcp__"), but not when it is *imported* - Tools/
+# rebuild_in_editor.py imports it and calls main() itself. Reloading a module re-executes it, and the
+# unguarded version rebuilt twice on every in-editor run (2026-11-29: two "backup:" lines 24 s apart).
+if __name__ != "build_level":
+    try:
+        main()
+    except Exception:
+        unreal.log_error("[LingXuJie] level generation failed:\n" + traceback.format_exc())
+        raise
+

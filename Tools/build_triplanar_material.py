@@ -1,5 +1,8 @@
 """Build the triplanar material correctly: world position divided, and weights normalised.
 
+MANUAL: run by hand - it creates a material asset for a specific study, it places nothing.
+py Tools/build_triplanar_material.py
+
 The first attempt looked flat because of two mistakes that are worth stating, since they are the
 two that triplanar graphs always get wrong.
 

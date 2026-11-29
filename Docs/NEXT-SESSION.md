@@ -2813,3 +2813,70 @@ audit_data    matches NO_V_FLIP
 audit_textures  identical 90 / flipped 0 / different 0   ← 新增
 重建门禁      nothing lost / nothing added（幂等）
 ```
+
+## 298. 能不能根除"做好的东西被搞乱搞没"？—— 让每一类都变成"机器会喊"（2026-11-29 18:41）
+
+**结论**：**不能保证零事故，但已知的每一类都能挡在机器上。** 今天出的问题按机制分只有四类，
+现在四类各有一道硬防线；剩下的是**决策类**（某个手调要不要保留），那必须人定，机器不该替人猜。
+
+### 一、四道防线（都已实现并跑过）
+
+| # | 事故类型 | 今天的实例 | 现在的防线 | 证据 |
+| --- | --- | --- | --- | --- |
+| 1 | **丢**：重建清空后没回来 | 11 个 actor、43 个 FX | ① 重建后 `LOST` → **命令 exit 3**；② 重建前**备份 `.umap`** | `manifest: nothing lost` / `backup: LingXuJie_..._prebuild.umap (kept N)` |
+| 2 | **变**：名字位置不变但外观变了 | 灯 25/420→60/900、草地采到树皮 | 清单记录**材质/解析贴图/灯参数** → `CHANGED`；96 桶**逐像素**体检 | `CHANGED 1 actor(s)` 实测；`identical 90 / flipped 0` |
+| 3 | **没接线**：文件写好了但管线不调用 | `build_fx`、`build_character`、`apply_bucket_offsets` | **`Tools/audit_pipeline.py`**：`build_*.py` 必须在 `build_level` 的调用链里，否则必须写 `MANUAL:` | `RESULT: clean`（5 个一次性工具已标 `MANUAL:` 并写明理由） |
+| 4 | **我自己搞坏**：写文件带 BOM、乱码、`$` 展开 | `BuildAll.ps1`、`AGENTS.md`×2 | 工具层只当启动器（`write/edit`/`read`/`bash`/`py`）+ `audit_tooling.sh` + 单一 `py` 入口 | `RESULT: clean`、`RESULT: all present` |
+
+### 二、这一轮新增的两个机制
+
+**1. `Tools/audit_pipeline.py` —— 防"第四个孤儿文件"**
+
+```
+== build_*.py modules ==
+  build_character.py    ok       pipeline=True
+  build_fx.py           ok       pipeline=True
+  build_moxiang_map.py  ok       pipeline=True
+  build_map_obj.py      manual   pipeline=False manual=True
+  ... （5 个一次性工具都标了 MANUAL: 并写明"什么时候手动跑"）
+RESULT: clean
+```
+
+规则：`Tools/build_*.py` **要么在 `build_level` 的调用链里，要么在 docstring 里写 `MANUAL:`**；
+另外检查 `build_level` 里"import 了但从不调用"的模块（那通常就是忘了写调用）。**exit code = 问题数。**
+
+**2. 重建前自动备份 `.umap` —— 文件级撤销键**
+
+`ensure_empty_level()` 在清空前把 `Content/Maps/LingXuJie.umap` 复制到
+`Saved/backups/LingXuJie_<时间>_prebuild.umap`，保留最新 10 份。
+清单只能**告诉你丢了什么**，备份能**把东西拿回来**——恢复方式：关编辑器，把备份复制回去。
+
+实测：三次重建 → `backup: ...(kept 1/2/3)`，每份约 468 KB。
+
+### 三、顺手修掉一个"偷偷重建两次"
+
+`build_level.py` 末尾原来是裸的 `main()`，而 `rebuild_in_editor.py` 会 reload 模块再调用 `main()`
+→ **每次重建跑两遍**（日志里两条 `backup:` 相隔 24 秒）。已改成"被 import 时不自动跑"：
+
+```python
+if __name__ != "build_level":
+    main()
+```
+
+顺带修了另一个坑：`uepy.sh Tools/build_level.py` 直接执行时报
+`NameError: name '__file__' is not defined`——`__file__` 在 run_python 里不存在，已加回退。
+
+### 四、还剩什么（不夸大）
+
+| 剩余风险 | 现状 | 是否可补 |
+| --- | --- | --- |
+| **`.umap` 没有版本历史** | 只有 `Saved/backups` 最近 10 份 + 文本清单 | 可加：每次验收把清单写成 `Assets/Map/level_snapshot.json` **提交进 git**，让 `git diff` 变成"场景史" |
+| **5 个桶没有 P1 参照贴图** | 贴图体检里明确列出，标记"无法比较" | 只能人看 |
+| **几何/UV 变化不报** | `CHANGED` 只覆盖材质/贴图/灯 | 可加：记录三角面数 + UV 包围盒 |
+| **决策类**（某处手调要不要保留） | 只报，不判 | 不能自动，必须人定 |
+
+### 五、一句话
+
+这些机制的价值不是"消灭事故"，而是**把"静默"变成"响"**：
+丢 → 命令失败；变 → 日志点名；没接线 → 审计报错；我写坏 → 机器检查。
+**事故可以发生，但不该是"过三小时靠人眼发现"。**
