@@ -73,8 +73,11 @@ def ensure_map(name, mode_name, check_only):
     settings.set_editor_property("default_game_mode", mode)
     log("%-12s DefaultGameMode -> %s" % (name, mode.get_name()))
 
+    # Every front-end scene gets the daylight: an unlit map renders black, which reads as "the agent did
+    # nothing" (measured repeatedly on 2026-11-29). Content comes later; light does not wait for it.
+    build_daylight()
+
     if name == "L_CharMake":
-        build_daylight()
         # The preview character is NOT placed here on purpose: the client's creation state creates the
         # character at runtime (CCharMake::Init -> CHARMAKEMGR->CreateNewCharacter), so the map must be
         # empty before the player has chosen anything. Pass --preview only for a throwaway visual check.
@@ -153,9 +156,10 @@ def main(argv):
     results = [ensure_map(name, mode_name, check_only) for name, mode_name in SCENES]
     log("%d of %d scene(s) %s" % (sum(1 for ok in results if ok), len(results),
                                  "present" if check_only else "ready"))
-    if not check_only and results[1]:
-        # Leave the editor on the creation scene: it is what this block is about.
-        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(map_path("L_CharMake"))
+    if not check_only and results[0]:
+        # Leave the editor on the login scene: it is the flow's entry point, so that is what the owner
+        # should see after a build (the creation scene is one Enter away).
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(map_path("L_Login"))
 
 
 try:
