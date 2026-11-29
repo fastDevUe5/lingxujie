@@ -2746,3 +2746,70 @@ MANIFEST:    changed MX_LZ_N_GRASS_002  materials:
 - CHANGED 只覆盖**材质/贴图/灯参数**，不覆盖网格几何本身（三角面/UV 变了不会报）。
 
 **这三条是已知盲区，不是"应该没问题"。**
+
+## 297. 补上最后一块盲区：96 个桶的贴图逐个和 P1 比（2026-11-29 18:33）
+
+**结论**：新增 `Tools/audit_textures.sh` —— **一条命令**把每个 `MX_LZ_*` 桶当前绑的贴图
+和 P1 用的那张**逐像素**比一遍。刚跑完全量（`--refresh`，重新导出 96×2 张）：
+
+```
+identical 90 | flipped 0 | different 0 | skipped 6
+every compared bucket matches its P1 texture exactly      exit 0
+```
+
+### 一、为什么需要它
+
+9 个验收机位**一个都没拍到柱脚的草**；而"贴图错了"不会改变 label、位置、类、也不改变
+"材质不为空/masked 正确"，所以它能穿过所有基于清单和审计的检查——草地采到树皮就是这么漏的（第 295/296 节）。
+
+**这条检查不看名字，只看像素。**
+
+### 二、怎么跑
+
+```bash
+bash Tools/audit_textures.sh              # 复用已有导出，3 秒出结果
+bash Tools/audit_textures.sh --refresh    # 从编辑器重新导出再比（约 1 分钟）
+# 期望最后两行：every compared bucket matches its P1 texture exactly
+#               compare exit code: 0 (0 = every compared bucket matches P1)
+```
+
+内部两步（引擎没有图像库，所以拆开）：
+
+1. `Tools/audit_bucket_textures.py`（编辑器内，经 `uepy.sh`）：对 96 个桶导出
+   **当前绑定的贴图**与 **`Props/Textures/<slug>`（P1 用的那张）**，写
+   `Saved/scratch/bucket_textures/index.json`；
+2. `Tools/audit_bucket_textures_compare.py`（`LXJ_IMG_PY`，带 Pillow）：逐对算
+   `MAE(now, p1)` 与 `MAE(now, flip(p1))`，分类为 identical / **flipped** / different，
+   **exit code = 出问题的桶数**。
+
+`Tools/env.sh` 新增 `LXJ_IMG_PY`（带 Pillow 的解释器），与 `LXJ_PY` 分开——不混用。
+
+### 三、这次查出来的 6 个"跳过"，逐个交代
+
+| 桶 | 情况 |
+| --- | --- |
+| `MX_LZ_101_10_SOONGSAN_DOOR` / `B_BORN01` / `JP_WALL00_2` / `JP_WALL00_3` / `LION_FT1` | 这 5 个 slug **没有 `Props/Textures` 对应物**（它们从来没走过道具那条导入），所以没有 P1 参照可跟；**不是通过，是无法比较** |
+| `MX_LZ_TEST4` | 4 个三角面、位置在 (42305, -44364, 4609)——**城外的数据碎片**（名字就叫 TEST4），
+材质是 `M_Lanzhou_Stone`（无 BaseTex 参数），所以"没绑贴图"属正常，不是缺陷 |
+
+**这 6 个是明确的例外，不是"应该没问题"。**
+
+### 四、边界（这次说清楚）
+
+- 这条检查比的是**贴图的像素**，不比 UV、不比网格几何——如果哪天 UV 被改动，
+  它不会报（`audit_scene` 的 masked/UV 检查也只覆盖图集类）；
+- 它依赖 `Saved/scratch/bucket_textures` 里的导出；`--refresh` 才是"此刻"的真实情况；
+- 5 个无参照的桶目前**只能靠人看**（已在上面点名）。
+
+### 五、P1 收口后的状态
+
+P1 相关全部有检查、且都跑过：
+
+```
+9 机位        9 ok，与基线差 3.7–9.1（噪音地板 4.2）
+audit_scene   PASS（含 NO_V_FLIP 绑定检查）
+audit_fx      PASS
+audit_data    matches NO_V_FLIP
+audit_textures  identical 90 / flipped 0 / different 0   ← 新增
+重建门禁      nothing lost / nothing added（幂等）
+```

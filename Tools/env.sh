@@ -85,6 +85,23 @@ if [ -z "${LXJ_PY:-}" ]; then
     fi
 fi
 
+# The engine python has no image library. The harness runtime python has Pillow, which the texture
+# audits need (Tools/audit_textures.sh). Exported separately so nothing silently picks the wrong one.
+if [ -z "${LXJ_IMG_PY:-}" ]; then
+    LXJ_IMG_PY=""
+    for _candidate in \
+        "/c/Users/${USERNAME:-${USER:-}}/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe" \
+        "/c/Users/${USERNAME:-${USER:-}}/AppData/Local/Programs/Python/Python312/python.exe"
+    do
+        if [ -x "$_candidate" ]; then
+            LXJ_IMG_PY="$_candidate"
+            break
+        fi
+    done
+    unset _candidate
+    export LXJ_IMG_PY
+fi
+
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 
 die() {
