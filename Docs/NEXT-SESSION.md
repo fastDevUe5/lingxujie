@@ -8304,4 +8304,67 @@ baboo_03   36–38 cm   baboo_04  281 cm
 `Assets/Moxiang/ue_import/17_arch.json` 与 `map_17_*.gltf/materials.json` 的改动是 11:5x 那次导出
 留下的，不属于本块，本次不提交；`map_17_*` 本来就在 `EXCLUDED` 里，不参与摆放。
 
+## 259. 矮竹 = Baboo_04：位置改回表格原点，NODE_TM 缩放不再乘（2026-11-29 14:10）
+
+### 对象
+
+`Baboo_04.MOD` 是四种竹子里最矮的：**5.41 m**（其余 9.9 / 11.4 / 11.6 m），
+17 号图 **10 个实例**，全部 scale 1.0、四元数 `(0,1,0,0)`。
+
+### 一、位置：删掉几何中心补偿（影响全部 121 个摆件）
+
+旧规则（170/171）把「模型几何中心」对到表格坐标；实测 `baboo_04` 的几何中心偏 `z −279.5 cm`，
+于是整丛被挪了 2.8 m，而且镜像后的局部 X 再叠加 180° yaw，X 又偏 +56.5 cm。
+
+两条客户端证据说明表格坐标就是**模型原点**：
+
+1. `GXObject::Render` 把 `m_v3Pos` 直接写进世界矩阵平移（`GXObject.cpp:795`
+   `m_matTransform._41 = m_v3InterpolatedRenderPos`），没有中心补偿；
+2. 表格 y 是地表高度（`APPLY_HFIELD 0x4`）；只有"原点是底部"才站得住，
+   若原点在几何中心，模型会半埋进地里。
+
+已删除 `place_all()` 里的 `_model_centre()` 平移。**验证**：121 个 actor 的
+`origin − (x, −z)` 最大 **0.00 cm**。
+
+### 二、几何：`baboo_04` 的 NODE_TM 缩放回归（这才是"绿条纹柱/板"）
+
+上一轮重导把 exporter 的通用规则（乘 NODE_TM 缩放）又套回 `baboo_04`：
+raw 30 cm 宽的竹竿 ×3.23 → **97 cm 的绿条纹方柱/大板**，包围盒 1028×986×540。
+
+`export_mod_gltf.py` 里原本有个 `NO_CHUNK_TRANSFORM = {"baboo_04"}` 是**死代码**（没被引用）。
+现在改成 `NO_CHUNK_SCALE = {"baboo_04"}`：平移 + 旋转照用，**只跳过缩放**（第 147 节的 A/B 结论）。
+
+重导后包围盒 **632×583×541**，10 个实例一致。前后对比：`Saved/Screenshots/compare_baboo04.png`。
+
+### 三、贴图：槽位用法正确，叶片颜色是"有意统一"
+
+`baboo_04` 的网格 6 个槽：
+
+```
+0 bamboo_bark_01_tga → M_Obj_bamboo_bark_01   （绿底 + 黄环节）
+1 bamboo_bark_02_tga → M_Obj_bamboo_bark_02
+2 bamboo_bark_03_tga → M_Obj_bamboo_bark_03
+3 Bamboo_Branch_03_tif ┐
+4 Bamboo_Branch_01_tif ├→ M_Obj_bamboo_branch（绿 + alpha，三槽共用）
+5 Bamboo_Branch_02_tif ┘
+```
+
+- 槽位按 sidecar 的 `material_slot_name` 绑定，**没有错位**（面组的 `dwMtlIndex` 倒序映射已核对）；
+- 数据里 3 个 Branch 是**三种变体**：`Branch_01` 亮绿、`Branch_02` 青、`Branch_03` 蓝
+  （均值 251.1）。直接按数据逐槽用会得到**青蓝色叶子**，A/B 截图 `baboo04_branchvariants.png`，
+  和原作整体绿色不符，所以仍统一用 `bamboo_branch`；
+- 结论：**贴图"用法"是对的**（每槽按 sidecar），但叶片颜色不是逐卡变体 —— 这是有意选择。
+  若下一步要复刻原作"上层亮绿、下层深青"的层次，应该做**调色/材质混合**，不是直接套 Branch_02/03。
+
+### 验证
+
+```
+props 121 | slots 544 | bad 0 | origin-table 0.00 cm
+baboo_04 bounds 632 x 583 x 541 cm（修前 1028 x 986 x 540）
+视口：camera now at 8950, -6200, 3900 yaw 0 pitch -2
+```
+
+截图：`compare_baboo04.png`（前后）、`baboo04_origin.png`（修后近景）、`origin_main.png`（主视角）。
+
+
 

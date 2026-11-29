@@ -932,11 +932,11 @@ def place_all():
             # height as the actor origin sank them about 3 m into the terrain.
             location = moxiang_coords.to_ue_location(float(row["x"]), float(row["y"]),
                                                       float(row["z"]))
-            # Props are static meshes now, so their bounds are the geometry: lift the model until
-            # its lowest point sits on the table height.
-            centre_x, centre_z = _model_centre(stem)
-            location.x -= centre_x * float(row["scale_x"])
-            location.y += centre_z * float(row["scale_z"])  # client z -> UE -y
+            # No horizontal centring: the client puts the model's own origin on the table point
+            # (GXObject::Render writes m_v3Pos into the transform's translation, GXObject.cpp:795)
+            # and the chunks carry their own offsets. The old "geometry centre on the table" rule
+            # shifted every prop by its model centre - 2.8 m for baboo_04, and the mirrored local
+            # X made the shift double for a 180-degree yaw. See NEXT-SESSION 258/259.
             # Ground contact: sit on the sampled surface, minus the model's trunk offset.
             # Verified in Docs/NEXT-SESSION.md sections 195-196.
             ground = surface_height(location.x, float(row["z"]))

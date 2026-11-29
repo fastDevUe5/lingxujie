@@ -142,8 +142,9 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 
 | 结论 | 依据 |
 | --- | --- |
-| 摆件位置 = `map_objects.csv` 坐标，不做贴地补偿 | 121/121 差 0.00 cm |
+| 摆件位置 = `map_objects.csv` 坐标（模型原点，不做水平居中、不做贴地补偿） | 121/121 原点差 0.00 cm；`GXObject.cpp:795` |
 | `APPLY_HFIELD` 位决定是否用高度场覆盖 y | `CoGXObject::SetPosition` 源码 |
+| `baboo_04` 不乘 NODE_TM 缩放（否则 30 cm 竹竿变 97 cm 柱） | 第 147/259 节 A/B |
 | 地面是"高度场 + 逐格索引图集 + 顶点色"，**无格间混合** | `.am2` 为 0；`bake_ground.py` |
 | 材质层 WPO **不能**做局部贴合（会拉伸同桶其它构件） | NEXT-SESSION 228 |
 | 悬空/接缝在**原作里同样存在** | 人核对原作确认 |

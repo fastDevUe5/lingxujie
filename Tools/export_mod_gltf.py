@@ -222,10 +222,11 @@ def rotation_matrix(node_tm):
     )
 
 
-# Models whose vertices already share one coordinate frame even though their chunks sit near the
-# origin. For baboo_04, applying NODE_TM inflates the plant from 3.55 m to 10.27 m wide, so the
-# heuristic below would merge ten patches that are already correctly placed.
-NO_CHUNK_TRANSFORM = {"baboo_04"}
+# Models whose chunk NODE_TM carries a scale the client does not use. baboo_04's bark chunks are
+# 30 cm wide raw; NODE_TM scales them by 3.23 and the "bamboo" becomes a 1 m thick striped column
+# (NEXT-SESSION 147, A/B renders baboo04_A_scale.png / baboo04_B_noscale.png). Translation and
+# rotation still apply - only the scale is skipped.
+NO_CHUNK_SCALE = {"baboo_04"}
 
 
 def needs_chunk_transform(mesh):
@@ -249,7 +250,7 @@ def needs_chunk_transform(mesh):
     return max(abs(center[0]), abs(center[1]), abs(center[2])) < 1000.0
 
 
-def transform_points(points, node_tm):
+def transform_points(points, node_tm, use_scale=True):
     """Apply a chunk's own NODE_TM: scale, then rotate, then translate.
 
     Every mesh chunk in a .mod carries its own transform. Ignoring it stacks all chunks at the
@@ -259,7 +260,7 @@ def transform_points(points, node_tm):
     if not node_tm:
         return points
     position = (node_tm[1], node_tm[2], node_tm[3])
-    scale = (node_tm[7], node_tm[8], node_tm[9])
+    scale = (node_tm[7], node_tm[8], node_tm[9]) if use_scale else (1.0, 1.0, 1.0)
     rotation = rotation_matrix(node_tm)
     out = []
     for p in points:
@@ -298,6 +299,7 @@ def build_gltf(objects, source_name, model_materials=None):
     # (baboo_01 measured 156 x 448 x 161 cm, long axis on Y). Bake the swap into a model whenever
     # any of its chunks is skinned; static models keep relying on the importer's rotation.
     bake_z_up = False  # the importer already turns Y-up into Z-up, skinned meshes included
+    use_scale = (source_name or "").lower() not in NO_CHUNK_SCALE
 
     # Bake the pivot at the model's base, the way Unreal's Edit Pivot tool does it: move the
     # geometry so the origin sits on the lowest point. Every placement can then use the table
@@ -306,7 +308,7 @@ def build_gltf(objects, source_name, model_materials=None):
     for candidate in meshes:
         points = candidate["positions"]
         if not candidate.get("bone_records") and needs_chunk_transform(candidate):
-            points = transform_points(points, candidate.get("node_tm"))
+            points = transform_points(points, candidate.get("node_tm"), use_scale)
         for point in points:
             up = point[1] * 0.01
             if base_up is None or up < base_up:
@@ -374,7 +376,7 @@ def build_gltf(objects, source_name, model_materials=None):
         source_normals = mesh["normals"]
         if not mesh.get("bone_records") and needs_chunk_transform(mesh):
             node_tm = mesh.get("node_tm")
-            source_positions = transform_points(source_positions, node_tm)
+            source_positions = transform_points(source_positions, node_tm, use_scale)
             source_normals = transform_normals(source_normals, node_tm)
 
         # Positions.
