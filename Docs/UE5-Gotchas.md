@@ -2299,3 +2299,35 @@ print([l.strip() for l in root.find('.//CallStack').text.splitlines() if l.strip
 装编辑器符号；不装就只能按模块名做粗分类。
 
 **顺带**：Ensure 也会生成报告目录 ⇒ 不要靠"目录变多了"判断编辑器稳不稳，先分类。
+
+## 150. Git Bash 调 Windows 程序会把 `/Game/...` 参数改写成 `C:/Program Files/Git/Game/...`
+
+**现象**（2026-11-29 实测，Git 2.56.1 / bash 5.3.15 cygwin）：
+
+```bash
+PY="/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe"
+"$PY" -c 'import sys; print(sys.argv[1])' "/Game/Maps/LingXuJie"
+# 期望 /Game/Maps/LingXuJie
+# 实际 C:/Program Files/Git/Game/Maps/LingXuJie      ← MSYS 把它当成"相对于 Git 安装目录的路径"
+```
+
+**后果**：把 UE 资产路径、`/Engine/...` 这类参数传给 `UnrealEditor-Cmd` 或 Python 工具时，
+目标收到的是被改写过的路径 —— 表现为"资产找不到""关卡打不开"，而命令看起来完全正确。
+
+**实测过的四种写法**：
+
+| 写法 | 结果 |
+| --- | --- |
+| 直接传 | ✗ 被改写成 `C:/Program Files/Git/Game/...` |
+| `MSYS_NO_PATHCONV=1 <命令> ...` | ✓ 原样 |
+| `MSYS2_ARG_CONV_EXCL='*' <命令> ...` | ✓ 原样 |
+| `//Game/Maps/...` | ✗ 留下双斜杠，UE 不认 |
+
+**规则**：任何 `.sh` 调 Windows 程序前 `export MSYS_NO_PATHCONV=1`。
+本项目已统一放进 `Tools/env.sh`，脚本只要 `source` 它就不会踩。
+
+**顺带两条同源经验**：
+
+- Git 自带的 `usr\bin`（364 个工具）**不在 PATH**，要用得自己加；
+- PATH 里的 `python` 是 Microsoft Store 占位符，**不能用**；用引擎自带的
+  `Engine/Binaries/ThirdParty/Python3/Win64/python.exe`（`env.sh` 里的 `LXJ_PY`）。

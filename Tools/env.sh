@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Shared environment for every .sh tool in this project. Source it, do not run it.
+#
+#   source "$(dirname "$0")/env.sh"
+#
+# It exists because three pitfalls cost real time and none of them are the tool's fault:
+#
+#  1. MSYS rewrites arguments that look like POSIX paths, so a UE asset path "/Game/Maps/X" reaches
+#     the engine as "C:/Program Files/Git/Game/Maps/X" (measured 2026-11-29). MSYS_NO_PATHCONV=1
+#     turns that off; verified with MSYS_NO_PATHCONV=1 and MSYS2_ARG_CONV_EXCL='*' both keeping
+#     "/Game/Maps/LingXuJie" intact, while "//Game/..." keeps the double slash and does not work.
+#  2. Git's bash and its unix tools are not on PATH by default on this machine.
+#  3. There is no usable `python` on PATH: the WindowsApps entry is the Microsoft Store stub. The
+#     engine bundles a working 3.11 and the harness ships one too, so this file picks whichever
+#     exists instead of every script guessing.
+#
+# Keep this file ASCII-only.
+
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL=''
+export LANG=C.UTF-8
+
+GIT_USR="/c/Program Files/Git/usr/bin"
+case ":$PATH:" in
+    *":$GIT_USR:"*) ;;
+    *) export PATH="$GIT_USR:$PATH" ;;
+esac
+
+LXJ_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export LXJ_ROOT
+
+UE_ROOT="${UE_ROOT:-/c/Program Files/Epic Games/UE_5.8}"
+export UE_ROOT
+
+_find_python() {
+    local candidate
+    local home_name="${USERNAME:-${USER:-}}"
+    for candidate in \
+        "$UE_ROOT/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" \
+        "/c/Users/$home_name/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe"
+    do
+        if [ -n "$home_name" ] && [ -x "$candidate" ]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if [ -z "${LXJ_PY:-}" ]; then
+    if LXJ_PY="$(_find_python)"; then
+        export LXJ_PY
+    else
+        LXJ_PY=""
+        export LXJ_PY
+    fi
+fi
+
+log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+die() {
+    log "ERROR: $*"
+    exit 1
+}
+
+need() {
+    command -v "$1" >/dev/null 2>&1 || die "missing tool: $1"
+}
+
+require_python() {
+    [ -n "${LXJ_PY:-}" ] || die "no python found (set LXJ_PY)"
+    [ -x "$LXJ_PY" ] || die "python not executable: $LXJ_PY"
+}
+
+editor_running() {
+    tasklist //FI "IMAGENAME eq UnrealEditor.exe" 2>/dev/null | grep -q UnrealEditor.exe
+}

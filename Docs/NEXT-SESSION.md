@@ -1930,3 +1930,74 @@ powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1              # 两�
 2. **手调/手摆必须当轮写回代码**（规则 9b）：这次的灯 25/420 与 11 个 actor 已经进代码；
 3. **重建必须看 `MANIFEST: LOST`**（已自动）；
 4. **待补**：把对账从"标签+位置"扩展到材质与灯参数——这次 121 处属性差异正是它抓不到的。
+
+## 285. 工具链补全：Git Bash 打底 + Python 干活，PowerShell 只留转发（2026-11-29 17:05）
+
+**结论**：真正要"补全"的不是工具（Git 自带 364 个，够用），而是**每次都要重踩的四个坑**。
+现在它们集中到 `Tools/env.sh` 一处，新增 `Tools/build_all.sh` 与 `Tools/mcp.py`，
+两个旧的 `.ps1` 变成两行转发器，**原有命令一个字都不用改**。
+
+### 一、Git 自带的有什么（实测清点）
+
+```
+C:\Program Files\Git\bin\bash.exe        GNU bash 5.3.15（cygwin 构建，不在 PATH）
+usr\bin 里 364 个文件，可用且本项目会用到的：
+  sed awk gawk grep cut sort uniq tr head tail wc tee
+  find xargs stat du df nproc realpath dirname basename readlink
+  date sleep timeout mktemp env kill ps
+  diff patch unzip xxd base64 file less tar ssh scp md5sum sha256sum
+缺：jq / make / zip / 7z / rsync
+```
+
+- **`jq` 缺** → 本项目不需要：JSON 一律用 Python 标准库（`json`），比 jq 更适合处理嵌套的 MCP 结果；
+- **`make` 缺** → 不需要：构建编排是 `build_all.sh` 直接调 UE 的 `Build.bat`；
+- 真要装也有路子（`winget` 在这台机器上可用，但**装东西 = 改机器环境，需人点头**）。
+
+### 二、四个坑（现在由 `Tools/env.sh` 统一处理）
+
+```bash
+source "$(dirname "$0")/env.sh"     # 每个 .sh 第一件事
+```
+
+| 坑 | 现象（实测） | env.sh 里的处理 |
+| --- | --- | --- |
+| **MSYS 改写 POSIX 风格参数** | `"/Game/Maps/LingXuJie"` 传给 exe 变成 `C:/Program Files/Git/Game/Maps/LingXuJie` | `export MSYS_NO_PATHCONV=1`（实测有效；`MSYS2_ARG_CONV_EXCL='*'` 同样有效；`//Game/...` 会留双斜杠，**不行**） |
+| bash 的工具不在 PATH | `sed: command not found` | 把 `/c/Program Files/Git/usr/bin` 前置进 PATH |
+| **没有可用的 python** | PATH 里 `python` 是 Microsoft Store 占位符，跑起来直接报错 | 自动挑：引擎自带 3.11 → DSH 运行时 → 失败即 `die`，导出为 `LXJ_PY` |
+| 编码 | PS 5.1 把无 BOM UTF-8 当 ANSI（所以要 `.ps1` 纯 ASCII） | `LANG=C.UTF-8`，bash 下中文直接正常 |
+| （附）判断编辑器在不在 | 每次各写一遍 | `editor_running()` |
+
+另外提供 `log` / `die` / `need` / `require_python` 四个小函数，脚本模板统一。
+
+### 三、两个新工具（已验证）
+
+| 新 | 旧（现在是转发器） | 验证 |
+| --- | --- | --- |
+| `Tools/build_all.sh`（`--skip-level` / `--skip-build` / `--help`） | `Tools/BuildAll.ps1` | `bash Tools/build_all.sh --skip-build --skip-level` → 两行 skipped、`Done`、**exit 0**；`Tools/BuildAll.ps1 -SkipBuild -SkipLevel` 参数透传、同样 exit 0 |
+| `Tools/mcp.py`（JSON 用 `json.dumps`，SSE/JSON 都能解，图片按 base64 落盘） | `Tools/mcp.ps1` | `mcp.ps1 -Top list_toolsets` 输出工具集列表；`run_python` 调用 `wrote 338 chars`；截图链路 `p2_mcp_py_test.png`（1.24 MB）正常落盘 |
+
+两个 `.ps1` 仍是**纯 ASCII**（非 ASCII 字节数 = 0），两个 `.sh` 通过 `bash -n` 语法检查。
+
+### 四、为什么这样分工
+
+| 层 | 用什么 | 理由 |
+| --- | --- | --- |
+| 进程胶水（编译/重建/测试/截图/清理） | **Git Bash `.sh`** | 引号、UTF-8、外部进程调用都比 PS 5.1 规矩；这次 `BuildAll.ps1` 被写坏就是 PS 双引号里 `$` 被展开 |
+| JSON / HTTP / 审计 / Win32 | **Python** | 标准库够用；窗口操作用 `ctypes` 也能做（还没做） |
+| 窗口自动化 3 件套 | 暂留 `.ps1` | `FindWindow/PostMessage/SetWindowPos` 需要 Win32，bash 做不了 |
+
+⚠️ **仍未做**：`BuildLevel.ps1` / `RunTests.ps1` / `capture_cameras.ps1` / `Cleanup.ps1` 还是 PowerShell 原样（它们通过 `mcp.ps1` 已间接吃到新客户端的稳定性）。要迁的话同一套模板。
+
+### 五、验证命令（可复制）
+
+```bash
+# 环境（不启动任何 UE 进程）
+"C:\Program Files\Git\bin\bash.exe" -c 'source "C:/Users/tk/Desktop/lingxujie/Tools/env.sh"; echo "$LXJ_ROOT|$LXJ_PY|$MSYS_NO_PATHCONV"'
+# 期望：/c/Users/tk/Desktop/lingxujie|<引擎 python 路径>|1
+
+"C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-build --skip-level
+# 期望：1/2 skipped、2/2 skipped、Done，exit 0
+
+powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
+# 期望：列出 ToolsetRegistry.* / EditorToolset.* 等工具集
+```

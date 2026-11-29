@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Build the LingXuJie C++ module and/or regenerate the sandbox level.
+#
+#   ./Tools/build_all.sh                 compile + regenerate the level
+#   ./Tools/build_all.sh --skip-level    compile only; the level file is not touched
+#   ./Tools/build_all.sh --skip-build    regenerate the level only
+#
+# Why this exists next to BuildAll.ps1: the PowerShell version was 60 lines of quoting and native
+# command invocation, and one bad here-string silently wrote a broken script (2026-11-29). This is
+# the same work in bash, where single quotes mean what they say; BuildAll.ps1 is now a two-line
+# forwarder so the documented command still works.
+#
+# Regenerating the level clears every actor first (build_level.ensure_empty_level), so anything that
+# lives only in the .umap dies with it (NEXT-SESSION 283/284). That is why --skip-level exists and is
+# the right choice for C++-only work.
+#
+# Keep this file ASCII-only.
+
+set -euo pipefail
+
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/env.sh"
+
+SKIP_LEVEL=0
+SKIP_BUILD=0
+for argument in "$@"; do
+    case "$argument" in
+        --skip-level) SKIP_LEVEL=1 ;;
+        --skip-build) SKIP_BUILD=1 ;;
+        -h|--help)
+            sed -n '2,18p' "${BASH_SOURCE[0]}"
+            exit 0
+            ;;
+        *) die "unknown argument: $argument" ;;
+    esac
+done
+
+PROJECT="$LXJ_ROOT/LingXuJie.uproject"
+LOG_DIR="$LXJ_ROOT/Saved/Logs"
+BUILD_BAT="$UE_ROOT/Engine/Build/BatchFiles/Build.bat"
+EDITOR_CMD="$UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
+LEVELGEN="$LXJ_ROOT/Tools/build_level.py"
+
+[ -f "$PROJECT" ] || die "project not found: $PROJECT"
+mkdir -p "$LOG_DIR"
+
+if [ "$SKIP_BUILD" -eq 1 ]; then
+    log "1/2 skipped (--skip-build)"
+else
+    log "1/2 building LingXuJieEditor"
+    if editor_running; then
+        log "WARNING: UnrealEditor is running; its Live Coding mutex can make UBT fail"
+    fi
+    BUILD_LOG="$LOG_DIR/build.log"
+    set +e
+    cmd //c "\"$(cygpath -w "$BUILD_BAT")\" LingXuJieEditor Win64 Development -Project=\"$(cygpath -w "$PROJECT")\" -WaitMutex -NoHotReloadFromIDE" >"$BUILD_LOG" 2>&1
+    BUILD_EXIT=$?
+    set -e
+    grep -E 'error|Result:|Output binary' "$BUILD_LOG" | tail -20 || true
+    log "build exit code: $BUILD_EXIT"
+    if [ "$BUILD_EXIT" -ne 0 ]; then
+        log "BUILD FAILED - see $BUILD_LOG"
+        exit "$BUILD_EXIT"
+    fi
+fi
+
+if [ "$SKIP_LEVEL" -eq 1 ]; then
+    log "2/2 skipped (--skip-level): the level is untouched"
+    log "Done"
+    exit 0
+fi
+
+log "2/2 generating /Game/Maps/LingXuJie with python"
+LEVEL_LOG="$LOG_DIR/levelgen.log"
+set +e
+"$EDITOR_CMD" "$(cygpath -w "$PROJECT")" -run=pythonscript -script="$(cygpath -w "$LEVELGEN")" \
+    -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput >"$LEVEL_LOG" 2>&1
+LEVEL_EXIT=$?
+set -e
+grep -E 'LogPython: \[LingXuJie\]|Exception|Error:' "$LEVEL_LOG" | tail -25 || true
+log "levelgen exit code: $LEVEL_EXIT"
+if [ "$LEVEL_EXIT" -ne 0 ]; then
+    exit "$LEVEL_EXIT"
+fi
+
+log "Done"

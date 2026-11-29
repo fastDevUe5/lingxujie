@@ -272,6 +272,9 @@
    只有改了 `Tools/build_*.py` 或数据时才需要重建关卡。这一步的端到端验证见第 284 节（⚠️ 待验证）。
 3. 同一时间只允许一个 agent 操作编辑器；MCP 会话在编辑器重启后需重连。
 4. **`.ps1` 一律 ASCII**（PowerShell 5.1 会把无 BOM UTF-8 当 ANSI）。
+   **新脚本优先用 Git Bash（`Tools/*.sh`）+ Python**：bash 里引号和 UTF-8 不会坑你，
+   但**必须 `source Tools/env.sh`**（它设 `MSYS_NO_PATHCONV=1`，否则 `/Game/...` 参数会被改写成
+   `C:/Program Files/Git/Game/...`，见 gotcha #150）。`.ps1` 只在需要 Win32 窗口操作时写。
 5. **大资产不进 git**（2026-11-27 起，见 NEXT-SESSION 第 81 节）：
    **`Content/` 整目录、`Assets/` 下所有二进制（png/jpg/obj/bin/glb/dds/hdr/fbx…）一律不入库**，
    由 `.gitignore` 挡住。**只提交文本**：源码、文档、工具、`.gltf`/`.json`（`build_level.py` 要读的参数与引用）。
@@ -298,7 +301,8 @@
 ## 2. 命令
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生成关卡
+powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生成关卡（.ps1 现在只是转发到 build_all.sh）
+"C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level   # 只编译，关卡不动（改 C++ 用这个）
 powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1   # 只生成关卡（需关编辑器）
 powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1  # 编辑器常开时在内部重建
 powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1      # 摆好编辑器/Fab/聊天窗的位置
@@ -316,8 +320,7 @@ powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1
 powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 ```
 
-**改 Python 工具集不用重启编辑器**（2026-11-27 核实）：MCP 调 `LingXuJieTools.reload_tools()`，
-或编辑器控制台 `py "Tools/reload_tools.py"`；注册后 MCP 自动看到新工具。
+**改 Python 工具集不用重启编辑器**（2026-11-27 核实）：MCP 调 `LingXuJieTools.reload_tools()`，或编辑器控制台 `py "Tools/reload_tools.py"`；注册后 MCP 自动看到新工具。
 日常诊断用 `run_python(code)` 代替往控制台敲命令。**只有 C++ 改动才走 Live Coding / 重启。**
 （源码依据见 NEXT-SESSION 第 87 节。）
 
@@ -354,7 +357,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**149 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**150 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、
