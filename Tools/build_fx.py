@@ -65,8 +65,10 @@ FIRE_EMISSIVE = 1.6
 FIRE_CARD_SIZES = ((1.333, 3.787), (1.413, 4.014), (1.493, 4.241))
 FIRE_CARD_YAW_STEP = 60.0
 # Share of the card's height over which the emissive ramps from zero at the bottom edge to full strength.
-# 0.22 covers the sheet's smoky tail; a larger value starts eating the flame's lower body.
-FIRE_BOTTOM_FADE = 0.22
+# It is a FRACTION OF HEIGHT, so the number has to move when the card does: 0.22 of a 120 cm card was 26 cm,
+# but 0.22 of the 227 cm card was a 50 cm hole under the flame - which is exactly the gap the owner kept
+# seeing after the size fix (2026-11-29). 0.06 of 227 cm is 13.6 cm, just enough to hide the texture tail.
+FIRE_BOTTOM_FADE = 0.06
 # The quad's pivot is its bottom edge. At 0 cm the card's bottom edge sat exactly at the bowl rim, and
 # the sheet's smoky tail plus that hard edge read as a flame pasted on top of the bowl - the "fake
 # junction" the owner called out (2026-11-29). The card now sinks 18 cm, so the bottom edge is hidden
@@ -227,11 +229,28 @@ def ensure_texture(name, source_png):
     return texture
 
 
+def disable_nanite(mesh, name):
+    """A card with an additive material cannot be Nanite; Nanite refuses anything but opaque/masked."""
+    if mesh is None:
+        return
+    try:
+        settings = mesh.get_editor_property("nanite_settings")
+        if not settings.get_editor_property("enabled"):
+            return
+        settings.set_editor_property("enabled", False)
+        mesh.set_editor_property("nanite_settings", settings)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        log("FX: %s: Nanite disabled (additive material)" % name)
+    except Exception as error:  # noqa: BLE001 - a warning here must not stop the build
+        log("FX: could not disable Nanite on %s: %s" % (name, error))
+
+
 def ensure_quad():
     """The 60 cm card the fire and smoke are drawn on."""
     path = "%s/SM_FireQuad" % FX_DIR
     mesh = unreal.load_asset(path)
     if mesh is not None:
+        disable_nanite(mesh, "SM_FireQuad")
         return mesh
     if not os.path.exists(QUAD_OBJ):
         log("missing %s" % QUAD_OBJ)
@@ -244,7 +263,9 @@ def ensure_quad():
     task.set_editor_property("automated", True)
     task.set_editor_property("save", True)
     asset_tools().import_asset_tasks([task])
-    return unreal.load_asset(path)
+    quad = unreal.load_asset(path)
+    disable_nanite(quad, "SM_FireQuad")
+    return quad
 
 
 WAVE_OBJ = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "fire_quad_wave.obj")
@@ -289,6 +310,7 @@ def ensure_wave_quad():
     path = "%s/SM_FireQuadWave" % FX_DIR
     mesh = unreal.load_asset(path)
     if mesh is not None:
+        disable_nanite(mesh, "SM_FireQuadWave")
         return mesh
     obj = write_wave_quad_obj()
     task = unreal.AssetImportTask()
@@ -304,6 +326,7 @@ def ensure_wave_quad():
         log("wave quad import produced nothing")
         return None
     log("FX: SM_FireQuadWave imported (%d x %d segments)" % (WAVE_COLUMNS, WAVE_ROWS))
+    disable_nanite(mesh, "SM_FireQuadWave")
     return mesh
 
 
@@ -505,11 +528,43 @@ def build_fire_material(emissive=FIRE_EMISSIVE):
     connect(mel, mask_v, "", fade_scaled, "A")
     connect(mel, fade_inv, "", fade_scaled, "B")
     connect(mel, fade_scaled, "", fade_ramp, "")
+    # Horizontal edge fade: min(u, 1-u) is 0 at either vertical edge and 0.5 down the middle, so the card
+    # has no visible left/right boundary. Combined with the bottom fade this removes the rectangle.
+    mask_u = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask, -600, 900)
+    mask_u.set_editor_property("r", True)
+    mask_u.set_editor_property("g", False)
+    mask_u.set_editor_property("b", False)
+    mask_u.set_editor_property("a", False)
+    one_again = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -760, 1020)
+    one_again.set_editor_property("r", 1.0)
+    flipped = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -600, 1020)
+    edge_min = mel.create_material_expression(material, unreal.MaterialExpressionMin, -450, 940)
+    edge_gain = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -450, 1060)
+    edge_gain.set_editor_property("r", 4.0)
+    edge_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                                 -300, 960)
+    edge_fade = mel.create_material_expression(material, unreal.MaterialExpressionSaturate, -160, 960)
+    connect(mel, tex_coord, "", mask_u, "")
+    connect(mel, one_again, "", flipped, "A")
+    connect(mel, mask_u, "", flipped, "B")
+    connect(mel, mask_u, "", edge_min, "A")
+    connect(mel, flipped, "", edge_min, "B")
+    connect(mel, edge_min, "", edge_scaled, "A")
+    connect(mel, edge_gain, "", edge_scaled, "B")
+    connect(mel, edge_scaled, "", edge_fade, "")
+
     connect(mel, gain, "", faded, "A")
     connect(mel, fade_ramp, "", faded, "B")
-    connect_property(mel, faded, "", "MP_EMISSIVE_COLOR")
+    combined = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 40, 760)
+    connect(mel, faded, "", combined, "A")
+    connect(mel, edge_fade, "", combined, "B")
+    connect_property(mel, combined, "", "MP_EMISSIVE_COLOR")
 
-    add_fire_wobble(mel, material, mask_v, faded)
+    add_fire_wobble(mel, material, mask_v, combined)
+
+    # Nothing may cut the card: where a card sank into the bowl, the depth test drew a hard line across
+    # the flame, which read as a seam (2026-11-29).
+    material.set_editor_property("disable_depth_test", True)
 
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
@@ -633,6 +688,115 @@ def spawn_or_fit(sub, label, location, rotation, scale, mesh, material):
         component.set_static_mesh(mesh)
         component.set_material(0, material)
     return actor
+
+
+GLOW_SIZE_CM = 86.0
+GLOW_LIFT_CM = 4.0
+
+
+def build_glow_material():
+    """Additive radial glow, no texture: a soft orange disc for the bowl mouth.
+
+    The bowl's interior is its own emissive surface, so without something bridging them the eye reads
+    "glowing bowl" and "flame" as two separate objects meeting at a line. A wide, soft, additive disc in
+    the mouth makes the transition light instead of an edge (2026-11-29).
+    """
+    path = "%s/M_FireGlow" % FX_DIR
+    material = unreal.load_asset(path)
+    if material is None:
+        material = asset_tools().create_asset("M_FireGlow", FX_DIR, unreal.Material,
+                                              unreal.MaterialFactoryNew())
+    if material is None:
+        return None
+    mel = prepare(material, unreal.BlendMode.BLEND_ADDITIVE)
+    uv = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                        -900, 0)
+    half = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector,
+                                          -900, 140)
+    half.set_editor_property("r", 0.5)
+    half.set_editor_property("g", 0.5)
+    offset = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -740, 60)
+    length = mel.create_material_expression(material, unreal.MaterialExpressionLength, -580, 60)
+    scale = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -580, 180)
+    scale.set_editor_property("r", 1.6)
+    scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -420, 120)
+    one = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -420, 240)
+    one.set_editor_property("r", 1.0)
+    inverted = mel.create_material_expression(material, unreal.MaterialExpressionSubtract,
+                                              -260, 120)
+    radial = mel.create_material_expression(material, unreal.MaterialExpressionSaturate, -110, 120)
+    squared = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 30, 120)
+    colour = mel.create_material_expression(material, unreal.MaterialExpressionConstant3Vector,
+                                            190, 120)
+    colour.set_editor_property("constant", unreal.LinearColor(1.0, 0.55, 0.18, 1.0))
+    tinted = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 330, 120)
+    connect(mel, uv, "", offset, "A")
+    connect(mel, half, "", offset, "B")
+    connect(mel, offset, "", length, "")
+    connect(mel, length, "", scaled, "A")
+    connect(mel, scale, "", scaled, "B")
+    connect(mel, one, "", inverted, "A")
+    connect(mel, scaled, "", inverted, "B")
+    connect(mel, inverted, "", radial, "")
+    connect(mel, radial, "", squared, "A")
+    connect(mel, radial, "", squared, "B")
+    connect(mel, colour, "", tinted, "A")
+    connect(mel, squared, "", tinted, "B")
+    connect_property(mel, tinted, "", "MP_EMISSIVE_COLOR")
+    material.set_editor_property("disable_depth_test", True)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("M_FireGlow rebuilt: additive radial disc, depth test off")
+    return material
+
+
+EMBER_SCALE = 0.55
+EMBER_SIZES = ((1.0, 1.0), (1.15, 0.95), (0.9, 1.1))
+EMBER_YAWS = (0.0, 55.0, 115.0)
+EMBER_SINK_CM = 8.0
+
+
+def place_embers(mesh, material):
+    """Short wide cards inside the bowl, so the pot is full of fire instead of showing its dark liner.
+
+    Without this the flame's lower body ends and the brazier's dark inner wall shows through, which is the
+    seam the owner keeps seeing (2026-11-29). The embers reuse the same sheet and the same phase instances,
+    so they cost nothing but three actors per fire.
+    """
+    fire_rows, _ = table_rows()
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    placed = 0
+    for index, row in enumerate(fire_rows):
+        point = to_ue(row)
+        for card, ((width, height), yaw) in enumerate(zip(EMBER_SIZES, EMBER_YAWS)):
+            location = unreal.Vector(point.x, point.y, point.z - EMBER_SINK_CM)
+            rotation = unreal.Rotator(pitch=0.0, yaw=yaw, roll=0.0)
+            scale = unreal.Vector(FIRE_CARD_SIZES[0][0] * width * EMBER_SCALE,
+                                  1.0,
+                                  FIRE_CARD_SIZES[0][1] * height * EMBER_SCALE)
+            card_material = unreal.load_asset("%s/M_FireSubUV_Card%d" % (FX_DIR, card)) or material
+            if spawn_or_fit(sub, "MX_EMBER_%02d_%d" % (index, card), location, rotation, scale,
+                            mesh, card_material):
+                placed += 1
+    log("bowl embers: %d" % placed)
+    return placed
+
+
+def place_glow(mesh, material):
+    """One flat disc per fire point, lying in the bowl mouth."""
+    fire_rows, _ = table_rows()
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    placed = 0
+    for index, row in enumerate(fire_rows):
+        point = to_ue(row)
+        location = unreal.Vector(point.x, point.y, point.z + GLOW_LIFT_CM)
+        rotation = unreal.Rotator(pitch=90.0, yaw=0.0, roll=0.0)
+        scale = unreal.Vector(GLOW_SIZE_CM / 60.0, GLOW_SIZE_CM / 60.0, 1.0)
+        if spawn_or_fit(sub, "MX_FIREGLOW_%02d" % index, location, rotation, scale, mesh, material):
+            placed += 1
+    log("bowl glows: %d" % placed)
+    return placed
 
 
 def place_fire(mesh, material, lift=None):
@@ -814,6 +978,9 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
         return 0
     wave_mesh = ensure_wave_quad()
     cards = place_fire(wave_mesh or mesh, fire_material, fire_lift)
+    glow_material = build_glow_material()
+    glow = place_glow(mesh, glow_material) if glow_material is not None else 0
+    embers = place_embers(wave_mesh or mesh, fire_material)
     place_lantern_flame(mesh, fire_material)
     prune_duplicate_lanterns()
     place_niagara_fires()
