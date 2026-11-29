@@ -7837,3 +7837,16 @@ Pfefab_tree_leaves_4  均值 (77, 7, 16)   ← 暗红（map_17_redbush 用，画
 **已做**：这 8 个 leaf 材质的 Emissive 乘 4 提亮（原来是 unlit，贴图太暗看起来像没材质）。
 
 **结论**：灌木现在是"深绿/暗红"，颜色是**数据本身**如此（绿丛 + 红丛并存），不是漏做。
+
+### 247.9 植被回到管线的正常光照材质（2026-11-29 22:40）
+
+之前的 unlit 是崩溃恢复期的临时方案。重新用 `place_objects._ensure_texture_material` 建材质并重跑 `place_all()`：
+
+```
+19 个植被材质按管线重建（MASKED + DEFAULT_LIT + TwoSided，alpha 驱动不透明度）
+重跑 place_all() → 121 个摆件，2 个空槽补成树皮材质
+```
+
+截图 `lit_veg.png`：竹子、草、灌木恢复**有光照的绿色**，不再是发光的平板。
+
+**视口已按规则还原**：`VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`。
