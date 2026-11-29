@@ -98,7 +98,17 @@ class BucketTextureValidator(unreal.EditorValidatorBase):
 
     @unreal.ufunction(override=True)
     def k2_can_validate_asset(self, asset):
-        return isinstance(asset, unreal.MaterialInstanceConstant)
+        """True only when validate below will answer VALID or INVALID.
+
+        Answering True and then returning NotValidated makes the engine ensure
+        (EditorValidatorBase.cpp:31), which lands in the crash reporter - it happened at 18:57 today.
+        """
+        if not isinstance(asset, unreal.MaterialInstanceConstant):
+            return False
+        if asset.get_name().startswith(BUCKET_PREFIX):
+            return True
+        texture = _base_texture(asset)
+        return texture is not None and texture.get_name().lower() in NO_V_FLIP
 
     @unreal.ufunction(override=True)
     def k2_validate_loaded_asset(self, asset):
@@ -107,12 +117,10 @@ class BucketTextureValidator(unreal.EditorValidatorBase):
         texture = _base_texture(asset)
 
         if texture is None:
-            if is_bucket:
-                self.asset_fails(asset, unreal.Text(
-                    "%s binds no BaseTex; the bucket will render with the parent's default texture"
-                    % name))
-                return unreal.DataValidationResult.INVALID
-            return unreal.DataValidationResult.NOT_VALIDATED
+            self.asset_fails(asset, unreal.Text(
+                "%s binds no BaseTex; the bucket will render with the parent's default texture"
+                % name))
+            return unreal.DataValidationResult.INVALID
 
         stem = texture.get_name().lower()
         path = texture.get_path_name()
@@ -123,10 +131,8 @@ class BucketTextureValidator(unreal.EditorValidatorBase):
                 % (name, path, VERIFIED_TEXTURE_DIR, stem)))
             return unreal.DataValidationResult.INVALID
 
-        if is_bucket:
-            self.asset_passes(asset)
-            return unreal.DataValidationResult.VALID
-        return unreal.DataValidationResult.NOT_VALIDATED
+        self.asset_passes(asset)
+        return unreal.DataValidationResult.VALID
 
 
 @unreal.uclass()
@@ -137,19 +143,16 @@ class BucketMaskedValidator(unreal.EditorValidatorBase):
 
     @unreal.ufunction(override=True)
     def k2_can_validate_asset(self, asset):
-        return isinstance(asset, unreal.MaterialInstanceConstant)
+        """Only materials the city manifest marks masked; anything else is not this rule's business."""
+        if not isinstance(asset, unreal.MaterialInstanceConstant):
+            return False
+        if BucketMaskedValidator._flags is None:
+            BucketMaskedValidator._flags = _masked_materials()
+        return bool(BucketMaskedValidator._flags.get(asset.get_name()))
 
     @unreal.ufunction(override=True)
     def k2_validate_loaded_asset(self, asset):
         name = asset.get_name()
-        if not name.startswith(BUCKET_PREFIX):
-            return unreal.DataValidationResult.NOT_VALIDATED
-        if BucketMaskedValidator._flags is None:
-            BucketMaskedValidator._flags = _masked_materials()
-        expects_masked = BucketMaskedValidator._flags.get(name)
-        if not expects_masked:
-            return unreal.DataValidationResult.NOT_VALIDATED
-
         blend = _blend_mode(asset)
         if blend != unreal.BlendMode.BLEND_MASKED:
             self.asset_fails(asset, unreal.Text(
@@ -167,13 +170,11 @@ class TextureBudgetValidator(unreal.EditorValidatorBase):
 
     @unreal.ufunction(override=True)
     def k2_can_validate_asset(self, asset):
-        return isinstance(asset, unreal.Texture2D)
+        return (isinstance(asset, unreal.Texture2D)
+                and asset.get_path_name().startswith(MOXIANG_ROOT))
 
     @unreal.ufunction(override=True)
     def k2_validate_loaded_asset(self, asset):
-        path = asset.get_path_name()
-        if not path.startswith(MOXIANG_ROOT):
-            return unreal.DataValidationResult.NOT_VALIDATED
         width = asset.blueprint_get_size_x()
         height = asset.blueprint_get_size_y()
         if max(width, height) > TEXTURE_BUDGET:

@@ -2552,3 +2552,47 @@ class MyValidator(unreal.EditorValidatorBase):
 
 **教训**：`add_validator` 返回成功 ≠ 生效。**验证要打在最外层入口**（子系统的 `is_asset_valid`），
 不要只测"我自己调自己"。
+
+## 158. `can_validate` 说"我能校验"、`validate` 却返回 `NotValidated` → 引擎 ensure + 崩溃报告窗
+
+**实例（2026-11-29 18:57）**：第一版校验器（还没加 `@unreal.ufunction(override=True)` 时）触发了
+
+```
+Ensure condition failed: K2Result != EDataValidationResult::NotValidated
+  EditorValidatorBase.cpp:31
+```
+
+引擎把这次 ensure 写成了崩溃报告（`Saved/Crashes/UECC-...18:57:35`），**而崩溃报告窗会挡住所有自动化**
+（gotcha #61）。也就是说：一个写得不好的校验器**能让编辑器"崩"**。
+
+**原因**：`UEditorValidatorBase::ValidateLoadedAsset` 的 BP/Python 路径是
+
+```cpp
+if (K2_CanValidate(usecase) && K2_CanValidateAsset(Asset)) {   // 我说我能校验
+    K2Result = K2_ValidateLoadedAsset(Asset);                   // 那就必须给出明确结论
+    ensureMsgf(K2Result != NotValidated, ...);                  // 给不出就 ensure
+}
+```
+
+**规矩**：`k2_can_validate_asset` 必须和 `k2_validate_loaded_asset` **一样窄**——
+`can` 返回 True 时，`validate` 只能返回 `VALID` / `INVALID`，**不许返回 `NOT_VALIDATED`**。
+
+**改法（本项目三条规则都这么改）**：
+
+| 校验器 | 改之前 | 改之后 |
+| --- | --- | --- |
+| 桶贴图 | `can` = 任何 MaterialInstanceConstant | `can` = 桶，**或**其 BaseTex 是 `NO_V_FLIP` 里的贴图 |
+| masked | `can` = 任何 MaterialInstanceConstant | `can` = 名字在该清单里且要求 masked |
+| 2K 预算 | `can` = 任何 Texture2D | `can` = `/Game/Moxiang` 下的贴图 |
+
+**验证方法**：跑完校验后数日志里 `Ensure condition failed` 的次数，**必须单调不增**：
+
+```python
+before = open(LOG).read().count("Ensure condition failed")
+... 跑一批 is_asset_valid ...
+after  = open(LOG).read().count("Ensure condition failed")
+assert after == before
+```
+
+实测（2026-11-29 19:05）：四种资产（真桶 / 翻转贴图 / Props 材质 / 母材质）+ 两次反例，
+`ensure delta +0`。

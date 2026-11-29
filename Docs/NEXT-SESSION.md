@@ -3162,3 +3162,62 @@ NO_V_FLIP copies: builder + validator agree     ← 不一致就 exit 1
 `init_unreal.py` 里那段注册**是编辑器启动时跑的**，而本次是在运行中的编辑器里手动 `register()` 验证的
 （机制与已验证的 toolset 注册同一个钩子）。下次重启后应能在日志看到
 `[LingXuJie] VALIDATORS: registered 3`；**没看到就是没生效**，不要当成已生效。
+
+## 303. D 项收口：重启后校验器确实自注册；同时修掉我自己引入的 ensure（2026-11-29 19:05）
+
+### 一、D：启动注册已验证（第 302 节的 ⚠️ 撤销）
+
+关掉编辑器、`EditorGuard -Action restart`、`SetupLayout` 之后，日志出现：
+
+```
+[2026.11.29-11.00.19:994][  0]LogPython: [LingXuJie] VALIDATORS: registered 3
+  (rules: bucket texture, bucket masked, texture budget)
+```
+
+**`init_unreal.py` 的注册在真实启动路径上生效。** 第 302 节那条"未验证"作废。
+
+### 二、顺带发现并修掉一个我自己造的问题
+
+重启前看到一个 18:57 的崩溃目录，查 `CrashContext.runtime-xml`：
+
+```
+<CrashType>Ensure</CrashType>
+<ErrorMessage>Ensure condition failed: K2Result != EDataValidationResult::NotValidated
+  [EditorValidatorBase.cpp] [Line: 31]
+```
+
+**根因**：校验器的 `can_validate` 返回 True（"我能校验"），但 `validate` 返回 `NotValidated`（"我不下结论"），
+引擎就 ensure。**已提交的版本仍然有同样的形状**：`can` = 任何 MaterialInstanceConstant，
+而 `validate` 对非桶材质返回 `NotValidated` → 以后每次保存任何 Props 材质都会 ensure + 弹崩溃报告窗
+（而崩溃报告窗会挡住所有自动化）。
+
+**修法**：三个校验器的 `can_validate_asset` 都收窄到"它真能下结论的范围"：
+
+| 校验器 | 现在 `can` 的条件 |
+| --- | --- |
+| 桶贴图 | 桶（`M_LZ_*`），或其 BaseTex 是 `NO_V_FLIP` 的贴图 |
+| masked | 名字在 `17_arch.json` 且要求 masked |
+| 2K 预算 | `/Game/Moxiang` 下的 Texture2D |
+
+**验证**（`ensure` 次数前后对比，必须不变）：
+
+| 资产 | 结果 |
+| --- | --- |
+| `M_LZ_N_GRASS_002`（正例） | VALID |
+| `n_grass_002` 贴图（256×256，预算内） | VALID |
+| `Props/Materials/M_Obj_n_grass_002`（非桶材质） | VALID（不被我们接管） |
+| `M_Moxiang_Building_Masked`（母材质） | VALID |
+| 绑翻转贴图的实例 | **INVALID** + 指出该绑哪张 |
+| masked 桶却是 opaque 父材质 | **INVALID** + "cut-out will render as a solid card" |
+
+```
+ensure count before: 0
+ensure count after : 0 (delta +0)
+```
+
+临时资产全部删除（`cleaned up: True`）。
+
+### 三、下一步
+
+按 303 之后仍然待办：**C（构建输入哈希清单）→ B（按桶出图基线）→ A（手改回写方案）**。
+A 需要先出设计给你审。
