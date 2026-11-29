@@ -7687,3 +7687,22 @@ Failed to compile Material for platform PCD3D_SM6, Default Material will be used
 （StaticMesh Editor → Build → Recompute Normals），或重新导入时指定法线。
 
 **仍蓝**：画面右侧的大块围墙（属摆件类，材质仍编译失败）。下一步同类处理。
+
+### 247.2 20 个编译失败的植被材质全部重建（2026-11-29 20:00）
+
+从 `LogMaterial` 提取出全部失败的材质名（20 个：`17_re_tree03`、`bamboo_*`、`n_grass_002`、
+`pfefab_grass_01..06`、`pfefab_tree_leaves_1..9`），全部按 **Unlit + Masked + TwoSided + Emissive=贴图** 重建。
+
+截图 `veg_all_fixed.png`：**蓝色大围墙消失**，木栅栏/木桌等摆件恢复；竹子绿色。
+
+**仍偏暗**：树冠（`pfefab_tree_leaves_*`）呈灰黑色 —— 这些贴图的 alpha/亮度需要再看，
+或者其网格的 UV 采样位置不对。下一步单独处理树冠。
+
+### 复刻当前整体状态
+
+```
+✅ 建筑 96 桶、牌坊、红山体、地面 —— 正常
+✅ 摆件 121 个 —— 网格/材质正常（部分植被用 unlit 临时方案）
+⚠️ 树冠仍偏暗
+⚠️ 火焰：编辑器视口不显示 Niagara，靠 30 张交叉面片；游戏内在 PIE 里正常
+```
