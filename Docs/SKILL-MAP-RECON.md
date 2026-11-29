@@ -65,9 +65,9 @@ unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 期望：`objects: 121 of 137 placed`、544 个槽、坏槽 0。
 摆件贴图/材质与建筑共用 `/Game/Moxiang/Props`，**不要整目录删**（94 个建筑槽指向它）。
 
-`place_all()` 的 z 不是表格 y：它用 `_snap_to_terrain()` 射线打到**看得见的地形网格**，
-草取 footprint（±100 cm）最低角再限幅 50 cm，竹子取 ±400 cm 最低面 + 额外 15 cm
-（详见第 5 节与 NEXT-SESSION 263–265）。改完**必须**用下面的场景体检确认没有“埋没”的摆件。
+`place_all()` 的 z = `surface_height()`（高度场，= 客户端 APPLY_HFIELD = Nanite 渲染面），
+草再沉 20 cm、竹子再沉 15 cm（遮住卡片水平底边、竹竿平底盖；第 270 节）。
+**不要用射线量地面**（打中的是碰撞回退网格）。改完**必须**用下面的场景体检确认没有“埋没”的摆件。
 
 **②b 一键场景体检（新，2026-11-29）**
 
@@ -160,11 +160,11 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 
 | 结论 | 依据 |
 | --- | --- |
-| 摆件 x/y = `map_objects.csv` 坐标（模型原点，不做水平居中）；**z = 射线吸附到地形网格**，不是高度场采样 | 121/121 原点差 0.00 cm；草 gap 0.0 cm（第 259/263 节） |
+| 摆件 x/y = `map_objects.csv` 坐标（模型原点，不做水平居中）；**z = 高度场 `surface_height()` + 草 20 / 竹 15 cm 下沉** | 地形 Nanite 是全分辨率，高度场就是可见面；121/121 原点差 0.00 cm（第 259/270 节） |
 | `APPLY_HFIELD` 位决定是否用高度场覆盖 y | `CoGXObject::SetPosition` 源码 |
 | `baboo_04` 不乘 NODE_TM 缩放（否则 30 cm 竹竿变 97 cm 柱） | 第 147/259 节 A/B |
 | `baboo_04` 的 6 个 chunk 顶点**已在模型空间摆好**（raw 中心≈NODE_TM 平移），不能再平移一次 | 包围盒 1028→326 cm（第 267 节） |
-| 地形网格 `SM_Terrain` 只有 4080 三角（11 m 一格），高度场≠可见表面 | 第 263 节；关 Nanite 截图不变 |
+| `SM_Terrain` 的 Nanite 数据是 263,169 顶点；`get_num_vertices(0)` 报的是**碰撞回退** 2,069 | 第 270 节；射线量地面会差 30–90 cm |
 | 贴图资产按源文件 mtime 重导；材质 blend 判定只做一次（否则每次 delete+create，旧槽变空） | 第 258 节；`basic_tree_04` 第 5 槽 |
 | 桶材质体检：WorldGrid/空槽 = 0；manifest `masked: true` 的桶必须 MASKED | 第 260/261 节；`store_11` 白黑方板 |
 | 地面是"高度场 + 逐格索引图集 + 顶点色"，**无格间混合** | `.am2` 为 0；`bake_ground.py` |
@@ -266,9 +266,11 @@ unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
 ### 摆件三条
 
 1. **x/y = 表格坐标**（模型原点），不做水平居中；
-2. **z = 射线打到可见地形网格**，不是高度场采样（地形只有 4080 三角）；
-3. **草**取 footprint（±100 cm）最低角、下沉限幅 50 cm；**竹子**取 ±400 cm 最低面、再沉 15 cm
-   （封闭圆柱的平底盖贴地会像悬空）。
+2. **z = `surface_height()` 高度场**（客户端 APPLY_HFIELD，也是 Nanite 渲染面）；
+3. **草**再沉 20 cm、**竹子**再沉 15 cm —— 遮住卡片水平的底边和竹竿封闭的平底盖。
+
+> ⚠️ 不要用 `line_trace` 去量地面：打中的是**碰撞回退网格**（2069 顶点），和渲染面差 30–90 cm。
+> 这一条是 263–266 节踩过的坑，第 270 节已更正。
 
 ### 导出器两条
 
@@ -292,7 +294,8 @@ unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
 
 ### 地形
 
-`SM_Terrain` 是 4080 三角的粗网格。任何"贴地"都必须打射线到**看到的面**；
-射线起点要先抬到 `max(表格 y, 高度场)` 之上，否则起点在地形内部会从背面穿出，
-报出一个低几米的"假地面"（一丛草被埋 2.4 m 就是这么来的）。
+`SM_Terrain` 的 **Nanite 数据是全分辨率**（263,169 顶点 / 524,288 三角），
+`get_num_vertices(0)` / `get_num_triangles(0)` 报的是**碰撞回退**（2,069 / 4,080）。
+所以：**贴地用高度场 `surface_height()`**，不要用射线 —— 射线打的是回退网格，差 30–90 cm。
+量地形先同时看 `get_num_nanite_vertices()` 与 `get_num_vertices(0)`。
 

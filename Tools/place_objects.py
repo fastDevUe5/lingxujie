@@ -1002,31 +1002,21 @@ def place_all():
             # and the chunks carry their own offsets. The old "geometry centre on the table" rule
             # shifted every prop by its model centre - 2.8 m for baboo_04, and the mirrored local
             # X made the shift double for a 180-degree yaw. See NEXT-SESSION 258/259.
-            # Ground contact: sit on the ground mesh the player sees, minus the model's trunk
-            # offset. The height-field sample alone left grass floating up to 90 cm on slopes
-            # because the terrain mesh is coarser than the field (see _snap_to_terrain).
-            ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
+            # Ground contact: the client puts the model origin on the height-field value
+            # (APPLY_HFIELD), and the terrain Nanite mesh carries all 513x513 field vertices, so
+            # the field sample IS the surface the player sees. (The collision mesh is a coarse
+            # fallback - tracing it made the ground look 30-90 cm off and that was a measurement
+            # artefact, see NEXT-SESSION 270.)
+            field = surface_height(location.x, float(row["z"]))
+            ground = field
             if ground is not None and ("grass" in stem or "baboo" in stem):
-                # Cards and culm stumps are spread across the footprint, so the centre alone can
-                # leave one side in the air. Plant on the lowest ground under the footprint, but
-                # never drop by more than the clamp: a cliff edge inside the sample radius once
-                # sank a grass clump 2.4 m and hid it completely.
-                radius = 100.0 if "grass" in stem else 400.0
-                clamp = 50.0 if "grass" in stem else 60.0
-                field = surface_height(location.x, float(row["z"]))
-                base = max(float(row["y"]), field) if field is not None else float(row["y"])
-                low = _lowest_ground(location.x, location.y, base, radius)
-                if low is not None:
-                    ground = min(ground, max(low, ground - clamp))
-                if "baboo" in stem:
-                    # The culm chunks are closed cylinders: their flat bottom caps read as a
-                    # hovering disc when they sit exactly on the surface. Burying them a little
-                    # makes the bamboo emerge from the ground instead.
-                    ground -= 15.0
+                # A clump's cards share one horizontal bottom edge and a culm's bottom is a closed
+                # cap: both read as hovering when they sit exactly on the surface. Bury a little.
+                ground -= 20.0 if "grass" in stem else 15.0
+            if ground is None:
+                ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
             if ground is None:
                 ground = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
-            if ground is None:
-                ground = surface_height(location.x, float(row["z"]))
             if ground is not None:
                 location.z = ground - CONTACT_OFFSET_CM.get(stem, 0.0)
             sink = 0.0

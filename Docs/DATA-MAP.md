@@ -32,7 +32,7 @@
 
 | 层 | 源数据 | 中间产物 | UE 资产 | 场景 actor | 数量 |
 | --- | --- | --- | --- | --- | --- |
-| 地形 | `terrain/17.hfl.csv`（513²） | `Assets/.../17_terrain.obj` | `/Game/Moxiang/Terrain/SM_Terrain`（**仅 4080 三角，粗网格**） | `MX_TERRAIN` | 1 |
+| 地形 | `terrain/17.hfl.csv`（513²） | `Assets/.../17_terrain.obj` | `/Game/Moxiang/Terrain/SM_Terrain`（Nanite **全分辨率 263,169 顶点 / 524,288 三角**；`get_num_vertices(0)` 报的是碰撞回退 2069 顶点） | `MX_TERRAIN` | 1 |
 | 地面贴图 | `.hfl` 尾部瓦片表 + `resources/dds` | `Assets/Moxiang/tiles17/*.png`（index/atlas/macro/shade） | `M_Moxiang_Ground` 采样 4 张图 | （在 MX_TERRAIN 上） | 1 材质 |
 | 建筑 | `stm_exact/17_*.obj` + `17.mtl` | `Assets/.../17_arch_<texture>.obj` ×96 + `17_arch.json` | `/Game/Moxiang/Arch/A_<LABEL>` | `MX_LZ_<LABEL>` | **96** |
 | 摆件 | `tables/map_objects.csv`（137 行）+ `resources/mod/*.mod` | `Assets/.../objects/<stem>.gltf` + `.materials.json` | `/Game/Moxiang/Props/<stem>` | `MX_OBJ_<stem>_<行号>` | **121**（10 种模型） |
@@ -126,7 +126,7 @@ resources/{dds,tif,tga}/<stem>.<ext>
 
 | 现象 | 先查 | 判据 |
 | --- | --- | --- |
-| 摆件浮空 / 被埋 | `place_objects._snap_to_terrain/_lowest_ground` + NEXT-SESSION 263–266 | 草四角 gap 0；道具顶端高于地面 |
+| 摆件浮空 / 被埋 | `place_objects` 的 z = `surface_height()`（高度场）+ 草 20 / 竹 15 cm 下沉，NEXT-SESSION 270 | 地形 Nanite 是全分辨率，高度场就是可见面；**碰撞网格是粗回退，不能拿来量地面** |
 | 竹子散开 / 位置怪 | `.mod` 的 NODE_TM（raw 中心 vs 平移），NEXT-SESSION 267 | 包围盒 326×428×541 |
 | 某桶没贴图 / 灰格子 | `Tools/audit_scene.py` + `17_arch.json` 的 texture | WorldGrid/空槽 = 0 |
 | 某桶该抠图却画成白/黑方块 | manifest `masked` + 材质 blend，NEXT-SESSION 261 | `masked:true` → MASKED |

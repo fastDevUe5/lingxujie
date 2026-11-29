@@ -42,22 +42,13 @@ def _props_expected():
 
 
 def _ground_at(x, y, z):
-    """Terrain-only ground height under the point (ignores props and buildings).
+    """Height-field ground under the point, in centimetres.
 
-    Placement uses a short window that can legitimately land on a rock or a floor; for the burial
-    check we want the land under the prop, so everything else is ignored and the trace starts high.
+    The field (513x513) is the surface the Nanite terrain actually renders, while the collision
+    mesh is a coarse fallback - tracing it reports the ground 30-90 cm off (NEXT-SESSION 270).
     """
-    world = unreal.EditorLevelLibrary.get_editor_world()
-    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    ignores = [a for a in subsystem.get_all_level_actors()
-               if a.get_actor_label().startswith(("MX_OBJ_", "MX_LZ_"))]
-    hit = unreal.SystemLibrary.line_trace_single(
-        world, unreal.Vector(x, y, z + 2500.0), unreal.Vector(x, y, z - 2000.0),
-        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
-        unreal.DrawDebugTrace.NONE, True)
-    if hit is None or not hit.to_tuple()[0]:
-        return None
-    return float(hit.to_tuple()[4].z)
+    import place_objects as po
+    return po.surface_height(x, -y)
 
 
 def main():
