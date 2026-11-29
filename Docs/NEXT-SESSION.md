@@ -4686,3 +4686,81 @@ py Tools/creation_data.py --check # 期望 data matches the models
 - 不要往场景里放角色（`PLACE_PREVIEW = False`，已有 pruner 会清）；
 - 不要改预览/装备（穿着是下一步，等界面完成）；
 - 不要用 `RunGame.ps1` 做日常验证；不要手动重启编辑器。
+
+## 330. 创建角色界面第一版（占位形态）已实现 → 人指出原作有预览，改按原作复刻（2026-11-29 22:45）
+
+### 一、这一块做完的事（可回滚、已验证）
+
+按 `Docs/CREATION-UI.md` 那版规格（"角色先不进场景"）实现了 Canvas HUD 界面：
+
+| 文件 | 内容 |
+| --- | --- |
+| `Source/LingXuJie/LXJCreation.h` | `ELXJCreationState`、`FLXJCreationModel`、纯函数 `LXJCreation::StepIndex`、CVar 声明 |
+| `Source/LingXuJie/LXJCreation.cpp` | CVar `LingXuJie.ShowCreation`（**必须文件级静态**，见坑 3） |
+| `Source/LingXuJie/LXJCreationData.h` | **生成文件**：5 类 / 30 项（`py Tools/creation_data.py` 产出） |
+| `Source/LingXuJie/LXJHUD.cpp` | 绘制 + 键盘轮询（`IsInputKeyDown` 边沿检测）、`/Engine/EngineFonts/Roboto` 字体 |
+| `Source/LingXuJie/LXJCharacter.cpp` | 界面打开时挡掉移动/技能/`Esc=quit` |
+| `Source/LingXuJie/Private/Tests/LXJCreationTests.cpp` | 4 条测试（3 条索引推进 + 1 条数据表） |
+| `Tools/creation_data.py` | 现在同时写 JSON 与 C++ 表；`--check` 校验两者 |
+
+**验证记录（都是实际跑过的）**：
+
+```bash
+py Tools/preflight.py                 # PREFLIGHT: ready
+py Tools/creation_data.py --check     # data matches the models (5 categories, 30 options; JSON and generated header)
+```
+
+- 自动化测试（**在运行中的编辑器里跑，不重启、不起第二个进程**）：
+  MCP `AutomationTestToolset.DiscoverTests` → `ListTests` → `RunTestsByFilter {"filterExpression":"LingXuJie"}`
+  → **`passed=22 failed=0 total=22`**（含 4 条 `LingXuJie.Creation.*`）。
+- PIE 内真实按键（`Tools/ui.ps1 -Action activate/click/key`）日志：
+  `CREATE: row 2/5 hair`、`CREATE: hair = m_hair02 (2/11)`、`CREATE: body=m_body01 hair=m_hair02 face=m_face01 hand=m_hand01 shoes=m_shoes01`。
+- 截图：`Saved/Screenshots/creation_3_editor.png`、`creation_4_pie.png`（界面在画面里，中文正常显示）。
+
+**坑（新，已进本节）**：
+
+1. **`Json` 模块不在本模块的链接表里**：`Engine` 的 public 依赖里有 `Json`，但
+   `Intermediate/.../UnrealEditor-LingXuJie.dll.rsp` 只有 Engine/Core/CoreUObject/InputCore/ProcMesh —— 引用
+   `FJsonSerializer` 会 `LNK2019`（实测 42 个未定义符号）。加 `Build.cs` 依赖又是 Live Coding 做不了的改动，
+   所以数据改成 **`creation_data.py` 生成 C++ 表**（`LXJCreationData.h`）。
+2. **Live Coding 失败不给原因**：日志只有 `Live coding failed, please see Live console for more information`。
+   真实错误（`error C3861: 找不到标识符`）只有 **UBT** 会打出来：
+   `bash Tools/build_all.sh --skip-level`（编辑器开着也能编译，只是最后写 DLL 会失败）。
+   **判据：出现 failed 就先跑 UBT 看编译错误，不要猜。**
+3. **CVar 必须文件级静态**：写成 inline 函数里的 `static TAutoConsoleVariable` 时，变量在 HUD 第一次绘制前
+   根本不存在，`LingXuJie.ShowCreation 1` 会被当成未知变量、静默不生效（`SearchCVars` 返回 `{}`）。
+4. **跑 MCP 自动化测试会弹「消息日志」窗口**（挡住视口、破坏布局）：跑完必须
+   `Tools\SetupLayout.ps1`（它会 hide 掉遮挡窗口），并用 `Tools\Status.ps1` 确认 `windows: none`。
+5. **PIE 里 `Esc` 到不了游戏**：实测按下后 PIE 直接结束（14:18:38 `BeginTearingDown`），
+   `CREATE: cancelled` 一次都没打出来。界面里的 Esc 取消路径**只有模型层测试覆盖**，按键层在 PIE 未验证 ⚠️。
+6. **状态是进程级的**：界面状态放文件静态，跨 PIE 会话会残留（实测第二次 PIE 打开还是上次选的发型）。
+   已修：`EnsureCreationData(GetWorld())` 检测世界变化 → 重新 `Load()` 回默认。
+
+### 二、人的方向修正（重要，覆盖上面那版规格）
+
+> "我看你好像不是复刻原作的创建角色界面… 原作界面人物是可以预览的，人物相选项都是可预览的，
+> 应该是一个独立界面场景吧。你复刻多好呢，原作相关的资料都齐的，直接拿来用。"
+
+**查源码证实人是对的**，详见 **[CREATION-UI-ORIGINAL.md](CREATION-UI-ORIGINAL.md)**（资料表，含复现命令）：
+
+- `CCharMake : public CGameState` —— **独立游戏状态**，`MAP->InitMap(103)` 载入**登录图 103** 当背景；
+- 角色站在 `(16021.42, 0, 12884.08)`、朝向 40°；相机 eye `(16307.26, 30.64, 12567.24)` / rot `(-6.1368, -6.9662, 0)`；
+- 右键拖动转相机（竖直）/转角色（水平，0.3°/像素）、滚轮缩放；
+- 身高/体格两条 0–100 滑条 → 缩放 `0.9 + rate*0.2`（0.9–1.1 倍），每帧 `ApplyScale()`；
+- 面板 `$CHARMAKEDLG` **251×389，锚右下 `#OFFSET -15 90`**，行是 **名字 / 性别 / 头发 / 脸 / (衣服) / (鞋) / 武器 / 身高 / 体格**；
+- 选项 **42 项带中文名**（`tables/char_make_options.csv`）：侠士/侠女、8 发型、8 脸、6 武器（剑拳刀枪弓暗器）；
+- 换性别会重置发型/脸/衣/鞋并**重建角色对象**；换武器改的是**持械站姿动作**（`eMotion_Battle_Gum_Standard + i`）。
+
+### 三、差距（`CREATION-UI-ORIGINAL.md` 第 5 节有表）
+
+场景 103 没建过、`SK_Man` 是**单网格**（换不动部件）、只有 hair01/face01、侠女与 6 种武器模型**完全没有**、
+`$CHARMAKEDLG` 的图集页归属未定 ⚠️。
+
+### 四、下一步（等人定顺序）
+
+1. **块 B（建议先）**：按原作坐标复刻 `$CHARMAKEDLG` 面板（1024×768 设计分辨率 → DPI 缩放），
+   接到现有 CVar 上，先用现有单网格角色当背景；
+2. **块 A**：新关卡 `LXJCharMake`：bake `103.hfl` 地形 + 36 个 `login_*` 道具 + 角色 + 原作机位 + 右键旋转/滚轮；
+3. **块 C**：角色部件化（body/hair/face/hands/shoes 各自组件）→ 换发型/换脸即时预览 + 身高体格缩放；
+4. **块 D**：名字输入 / 重名检查占位 / 创建-取消流程。
+

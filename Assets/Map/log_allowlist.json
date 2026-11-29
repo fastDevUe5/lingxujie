@@ -100,6 +100,42 @@
    "reason": "Consequence of the character cleanup on 2026-11-29: three superseded clips (SK_Character_Standstand_default, SK_Charm_gum_01, SK_Charrun_default, SK_Charwalk_default) were deleted while their skeleton was already gone, so the animation compression path still tries to resolve their names. The packages no longer exist on disk and the asset registry was rescanned; four lines are expected, a rise would mean new dangling references.",
    "recorded": "2026-11-29",
    "count": 4
+  },
+  {
+   "pattern": "The Editor is currently in a play mode.",
+   "reason": "Live Coding refuses to patch the module while PIE is running, so live_compile.ps1 fails and leaves this line. Correct order is StopPIE first (AGENTS 2b). Four is this session's count; a rise means the same mistake again.",
+   "recorded": "2026-11-29",
+   "count": 4
+  },
+  {
+   "pattern": "Live coding failed, please see Live console for more information",
+   "reason": "Two verified causes on 2026-11-29: (a) PIE still running (the play-mode line above), (b) a genuine code error (error C3861 in LXJHUD.cpp) that Live Coding never prints - only `bash Tools/build_all.sh --skip-level` shows it. So the message itself carries no diagnosis; read the UBT output before guessing. Raise the count if these lines grow.",
+   "recorded": "2026-11-29",
+   "count": 4
+  },
+  {
+   "pattern": "GetCurrentLevel. Can't Get the current level because there is no world.",
+   "reason": "The MCP toolset queried the current level while PIE was tearing down, so there was momentarily no world. One-off tooling order, not a game defect.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "/Engine/EngineFonts/DroidSansFallback",
+   "reason": "A one-off probe script (Saved/scratch/probe_font3.py) tried to load the CJK font FACE as if it were a UFont, which the engine reports as an unresolved object. It is not project code; the HUD loads /Engine/EngineFonts/Roboto instead.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "Failed to find console variable 'LingXuJie.ShowCreation'",
+   "reason": "Recorded before the variable was registered at module load: the first version declared it as a function-local static, so `LingXuJie.ShowCreation 1` typed before the HUD drew once hit an unknown variable. Fixed by moving the CVar to LXJCreation.cpp (file scope); SearchCVars now reports help+value. A new line means the registration regressed - do not ignore it.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "unknown item id 'ghost_item'",
+   "reason": "The inventory test's negative case: it adds a deliberately unknown item id and asserts the stack refuses it. Two lines per run (the game log plus the automation echo). Doing its job.",
+   "recorded": "2026-11-29",
+   "count": 2
   }
  ]
 }

@@ -1,5 +1,14 @@
 # 创建角色界面（Creation UI）—— 规格与数据
 
+> **⚠️ 2026-11-29 修订：本文件第 2 / 6 节"不做 3D 预览、角色先不进场景"是错的。**
+> 原作创建角色是**独立场景**（登录图 103 + 固定机位 + 右下角 `$CHARMAKEDLG` 面板），人和选项都能预览。
+> 源码证据、逐元素坐标、42 项中文选项表都在 **[CREATION-UI-ORIGINAL.md](CREATION-UI-ORIGINAL.md)**，
+> 复刻按那一份做。
+>
+> 本文件余下内容保留为**过渡期的骨架规格**（CVar、纯函数 `LXJStepIndex`、3 条测试、卡片式布局）：
+> 那套代码（`Source/LingXuJie/LXJCreation.*`、`LXJCreationData.h`、`Private/Tests/LXJCreationTests.cpp`）
+> 已实现、测试全绿，但**形态会被原作面板替换**，只有纯函数与测试留用。
+
 > 现状（2026-11-29）：**数据已生成**，**界面待实现**。
 > 按人的要求：**角色暂时不进场景**，数据先用静态 JSON 过渡。
 

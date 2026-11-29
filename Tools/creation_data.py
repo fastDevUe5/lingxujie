@@ -1,10 +1,19 @@
-"""Write the character-creation option data from the inventory, and its spec.
+"""Write the character-creation option data from the inventory, and its C++ table.
 
 The screen needs a fixed, inspectable list of choices per body part. Those come from Docs/CHARACTER-ASSETS.md
 section 6 (which is itself generated from the research models), so the UI cannot drift from the data.
 
-    py Tools/creation_data.py           # rewrite Assets/UI/character_creation.json
-    py Tools/creation_data.py --check   # exit 1 if the file is missing or a category is empty
+    py Tools/creation_data.py           # rewrite the JSON and the generated header
+    py Tools/creation_data.py --check   # exit 1 if either file is missing or out of date
+
+Two outputs, on purpose:
+  * Assets/UI/character_creation.json  - the human- and tool-readable copy (what this script checks);
+  * Source/LingXuJie/LXJCreationData.h - what the game reads.
+
+The header exists because the C++ side must not link the Json module for this: adding "Json" to
+LingXuJie.Build.cs is a build-rule change, which Live Coding cannot apply without restarting the editor
+(AGENTS 2b forbids restarting to compile). A generated table also means a packaged build does not depend on a
+file under Assets/, which the cooker never sees.
 
 Categories follow the client's own definition (man.chx declares exactly these five parts).
 """
@@ -18,6 +27,7 @@ import sys
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODS = r"C:\Users\tk\Desktop\moxiang-study\resources\mod"
 OUT = os.path.join(PROJECT, "Assets", "UI", "character_creation.json")
+HEADER = os.path.join(PROJECT, "Source", "LingXuJie", "LXJCreationData.h")
 
 # man.chx names these five; the UI keeps the same order so a reader can compare with the client data.
 CATEGORIES = (
@@ -52,22 +62,98 @@ def build():
     return data
 
 
+def header_text(data):
+    """The generated C++ table the HUD and the tests read (see LXJCreation.h)."""
+    lines = [
+        "// GENERATED FILE - do not hand edit.",
+        "//",
+        "// Written by Tools/creation_data.py from the client's models (man.chx declares these five parts).",
+        "//",
+        "//   py Tools/creation_data.py            regenerate this header and Assets/UI/character_creation.json",
+        "//   py Tools/creation_data.py --check    exit 1 if either file no longer matches the models",
+        "//",
+        "// The JSON beside it stays the readable copy; this header is what the game loads, so the screen does",
+        "// not need the Json module at runtime (a Build.cs dependency cannot be added by Live Coding) and a",
+        "// packaged build does not depend on a file under Assets/, which the cooker never ships.",
+        "",
+        "#pragma once",
+        "",
+        '#include "CoreMinimal.h"',
+        "",
+        "namespace LXJCreationData",
+        "{",
+        "\tstruct FCategory",
+        "\t{",
+        "\t\tconst TCHAR* Key;",
+        "\t\tconst TCHAR* Label;",
+        "\t\tint32 Default;",
+        "\t\tint32 OptionCount;",
+        "\t\tconst TCHAR* const* Options;",
+        "\t};",
+    ]
+
+    for category in data["categories"]:
+        symbol = category["key"].capitalize() + "Options"
+        lines.append("")
+        lines.append("\tstatic const TCHAR* const %s[] = {" % symbol)
+        for name in category["options"]:
+            lines.append('\t\tTEXT("%s"),' % name.replace("\\", "\\\\").replace('"', '\\"'))
+        lines.append("\t};")
+
+    lines.append("")
+    lines.append("\tstatic const FCategory Categories[] = {")
+    for category in data["categories"]:
+        symbol = category["key"].capitalize() + "Options"
+        lines.append('\t\t{ TEXT("%s"), TEXT("%s"), %d, %d, %s },'
+                     % (category["key"], category["label"], category["default"],
+                        len(category["options"]), symbol))
+    lines.append("\t};")
+    lines.append("")
+    lines.append("\tstatic const int32 CategoryCount = %d;" % len(data["categories"]))
+    lines.append("}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def read_header_expectation(data):
+    return header_text(data)
+
+
 def main(argv):
     data = build()
     if "--check" in argv:
+        problems = []
         if not os.path.exists(OUT):
-            print("missing %s" % OUT)
+            problems.append("missing %s" % OUT)
+        else:
+            current = json.load(io.open(OUT, encoding="utf-8"))
+            if current.get("categories") != data["categories"]:
+                problems.append("OUT OF DATE JSON: %s" % OUT)
+        if not os.path.exists(HEADER):
+            problems.append("missing %s" % HEADER)
+        else:
+            current = io.open(HEADER, encoding="utf-8").read()
+            if current.replace("\r\n", "\n") != read_header_expectation(data):
+                problems.append("OUT OF DATE HEADER: %s" % HEADER)
+        if problems:
+            for problem in problems:
+                print(problem)
+            print("OUT OF DATE - rerun py Tools/creation_data.py")
             return 1
-        current = json.load(io.open(OUT, encoding="utf-8"))
-        same = current.get("categories") == data["categories"]
-        print("data %s" % ("matches the models" if same else "OUT OF DATE - rerun without --check"))
-        return 0 if same else 1
+        print("data matches the models (%d categories, %d options; JSON and generated header)"
+              % (len(data["categories"]), sum(len(c["options"]) for c in data["categories"])))
+        return 0
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with io.open(OUT, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(data, handle, indent=1, ensure_ascii=False)
+    with io.open(HEADER, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(header_text(data))
+
     total = sum(len(category["options"]) for category in data["categories"])
-    print("wrote %s: %d categories, %d options" % (OUT, len(data["categories"]), total))
+    print("wrote %s" % OUT)
+    print("wrote %s" % HEADER)
+    print("%d categories, %d options" % (len(data["categories"]), total))
     for category in data["categories"]:
         print("  %-6s %2d  default=%s"
               % (category["key"], len(category["options"]), category["options"][category["default"]]))
