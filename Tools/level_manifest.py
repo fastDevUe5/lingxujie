@@ -146,6 +146,21 @@ def snapshot():
             "y": round(location.y, 1),
             "z": round(location.z, 1),
         }
+        # Rotation and scale are recorded because the hand-tweak delta needs a baseline for them too: a
+        # human who rotates a prop must be able to see "this deviates from what the builder placed", and
+        # a human who reverts it must be seen as having reverted (2026-11-29, NEXT-SESSION 308).
+        try:
+            rotation = actor.get_actor_rotation()
+            entry["pitch"] = round(rotation.pitch, 2)
+            entry["yaw"] = round(rotation.yaw, 2)
+            entry["roll"] = round(rotation.roll, 2)
+        except Exception:  # noqa: BLE001 - not every actor exposes a rotation
+            pass
+        try:
+            scale = actor.get_actor_scale3d()
+            entry["scale"] = [round(scale.x, 3), round(scale.y, 3), round(scale.z, 3)]
+        except Exception:  # noqa: BLE001
+            pass
         materials = _materials(actor)
         if materials:
             entry["materials"] = materials
@@ -214,7 +229,7 @@ def diff(before, after):
         a, b = old[label], new[label]
         if max(abs(a["x"] - b["x"]), abs(a["y"] - b["y"]), abs(a["z"] - b["z"])) > 1.0:
             moved.append((label, a, b))
-        for key in ("materials", "light"):
+        for key in ("materials", "light", "rotation", "scale"):
             if a.get(key) != b.get(key):
                 changed.append({
                     "label": label,

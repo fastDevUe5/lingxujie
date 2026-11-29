@@ -84,6 +84,19 @@ fi
 # A rebuild that drops actors is a failure, not a note.
 check_manifest || exit 3
 
+# Hand-tweak deltas are applied last, so a bad entry consciously wins over the builder. That is the
+# point of the mechanism, and it is also why the file is audited here: a stale label or an allowed-field
+# typo must stop the build instead of quietly taking effect (NEXT-SESSION 308).
+if ! py "$(cygpath -w "$LXJ_ROOT/Tools/audit_tweaks.py")"; then
+    log "tweaks: Assets/Map/hand_tweaks.json is invalid - fix it before rebuilding"
+    exit 4
+fi
+STALE_FILE="$LXJ_ROOT/Saved/hand_tweaks_stale.json"
+if [ -f "$STALE_FILE" ]; then
+    STALE_COUNT=$(grep -c '"label":' "$STALE_FILE" || true)
+    log "tweaks: $STALE_COUNT delta(s) sit on a moved baseline - read the TWEAKS lines in $LEVEL_LOG"
+fi
+
 # An appearance change keeps the actor, so it is not a failure - but it must be seen, because it is how
 # the grass bucket sampled bark while every label and camera check passed (2026-11-29).
 CHANGED_FILE="$LXJ_ROOT/Saved/level_manifest_changed.json"

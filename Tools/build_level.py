@@ -2793,6 +2793,15 @@ def main():
             log("character mesh missing, skipped the plaza stand-in")
     else:
         log("GROUND_ONLY: skipped place_extras / place_body_test / build_fx / character")
+
+    # Hand-tweak deltas go last, so a human adjustment always wins over whatever the builders placed -
+    # the pattern Epic's 5.8 PCG calls manual editing / Data Overrides: generate the bulk, keep the human
+    # delta, re-apply it after regeneration (researched in NEXT-SESSION 307, applied in 308).
+    if "apply_hand_tweaks" in sys.modules:
+        importlib.reload(sys.modules["apply_hand_tweaks"])
+    import apply_hand_tweaks
+    apply_hand_tweaks.apply_tweaks()
+
     saved = LEVELS.save_current_level()
     log("save_current_level -> %s" % saved)
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))

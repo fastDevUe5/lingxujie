@@ -94,6 +94,16 @@ if [ -f "$LOST_FILE" ]; then
 fi
 log "manifest: nothing lost"
 
+# Hand-tweak deltas win over the builder by design, so an invalid one must stop the build (NEXT-SESSION 308).
+if ! py "$(cygpath -w "$LXJ_ROOT/Tools/audit_tweaks.py")"; then
+    log "tweaks: Assets/Map/hand_tweaks.json is invalid - fix it before rebuilding"
+    exit 4
+fi
+STALE_TWEAKS="$LXJ_ROOT/Saved/hand_tweaks_stale.json"
+if [ -f "$STALE_TWEAKS" ]; then
+    log "tweaks: $(grep -c '"label":' "$STALE_TWEAKS" || true) delta(s) sit on a moved baseline"
+fi
+
 # Appearance changes are legitimate (a material edit is a change) but they must be visible: this is how
 # the grass bucket sampled bark while labels, positions and cameras all looked fine (2026-11-29).
 CHANGED_FILE="$LXJ_ROOT/Saved/level_manifest_changed.json"

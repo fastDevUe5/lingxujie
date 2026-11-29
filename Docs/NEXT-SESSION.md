@@ -3492,3 +3492,83 @@ Epic 的机制作用在 **PCG 生成出来的实例**上（点 → 实例 → �
 3. 一个文件 `Assets/Map/hand_tweaks.json`，超 200 条再拆。
 
 批了我按 306 节第四节那 4 步验收做。
+
+## 308. A 落地：手改回写 delta（按官方 5.8 PCG 的模型）（2026-11-29 19:30）
+
+**结论**：按官方（Epic 5.8 PCG manual editing / Data Overrides）的模型实现并**验收通过**：
+**批量生成 + 人改存为持久 delta + 重建后重贴**。人改不再被重建冲掉，而且有"基线漂移"检查防止过期覆盖悄悄赢。
+
+### 一、五个部件
+
+| 文件 | 作用 |
+| --- | --- |
+| `Assets/Map/hand_tweaks.json`（入 git） | delta 文件：`label` + `generated`（采集时代码的值）+ `set`（人改后的值）+ **必填 `note`** |
+| `Tools/capture_tweaks.py` / `.sh` | 把**当前场景**与提交过的 `level_snapshot.json` 比较，只把**真的被改过**的 actor 写进 delta |
+| `Tools/apply_hand_tweaks.py` | `build_level` **最后一步**按 label 应用 `set`；`generated` 与当前构建结果不符时打 `BASE MOVED` 并写 `Saved/hand_tweaks_stale.json` |
+| `Tools/audit_tweaks.py` | 校验：label 存在、`note` 非空、字段白名单、JSON 可解析；**exit = 问题数** |
+| `build_level.sh` / `build_all.sh` | 重建后跑审计，不合法 **exit 4**；基线漂移打印一行 |
+
+快照也补齐了：`level_snapshot.json` 现在同时记录 **rotation（pitch/yaw/roll）与 scale**，
+否则旋转/缩放的人改没有基线可比。
+
+### 二、验收（五步全跑过）
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 1 手改 | 替身挪 200 cm（`8700 → 8900`） | — |
+| 2 采集 | `bash Tools/capture_tweaks.sh` | `capture: 1 delta(s) recorded, 288 unchanged` |
+| 3 审计拦空 note | 同上 | `RESULT: 1 problem(s) empty note` **exit 1** ✅ |
+| 4 重建重贴 | `rebuild_in_editor.py` | `TWEAKS: applied 1 delta(s), 0 moved baseline`；快照出现 8900（提交 `76f6946`）|
+| 5 再重建 | 同上 | `TWEAKS: applied 1`；快照 `scene unchanged` ✅ **稳定** |
+| 6 删掉 delta | 清空 `tweaks` → 重建 | `TWEAKS: no recorded deltas`；快照回到 8700 ✅ **可撤销** |
+
+**基线漂移**：把 `generated` 故意写成 8000 后重建 →
+
+```
+TWEAKS: BASE MOVED MX_CHARACTER.location: recorded [8000.0, -6200.0, 3765.0],
+         builder now [8700.0, -6200.0, 3765.0] - review the delta
+TWEAKS: applied 1 delta(s), 1 with a moved baseline, 0 missing actor(s)
+```
+
+并写 `Saved/hand_tweaks_stale.json`（含 recorded 与 builder_now 两侧的值）。**覆盖仍然生效，但过期这件事被点名。**
+
+**审计的四种坏文件**（都 exit 1）：
+
+```
+unknown label    entry 0 (MX_DOES_NOT_EXIST): label not in the scene snapshot (renamed or deleted?)
+empty note       entry 0 (MX_CHARACTER): empty note - say why the human moved it
+forbidden field  entry 0 (MX_CHARACTER): field material is not allowed
+broken json      tweaks: BROKEN JSON - Expecting property name ...
+```
+
+### 三、日常怎么用（写给以后的我/人）
+
+```bash
+# 人在编辑器里挪一挪、转一转、调个灯
+bash Tools/capture_tweaks.sh                       # 采集 → 打印每条
+# 给新条目写 note（为什么改），否则审计拦下重建
+git diff Assets/Map/hand_tweaks.json               # 看差异
+git commit -am "scene: 替身站到台阶前"              # delta 入库
+bash Tools/uepy.sh Tools/rebuild_in_editor.py      # 重建后 delta 自动重贴
+bash Tools/snapshot_scene.sh                       # 快照应为 unchanged
+```
+
+**撤销**：把条目从 `hand_tweaks.json` 删掉（或把 `set` 改回 `generated` 的等值再采集一次），重建即回代码状态。
+
+### 四、明确不支持的（第一版）
+
+- **新增 actor**（手摆一个场景里原本没有的东西）——delta 只改已有 actor；采集会把它列进
+  "no longer deviations / new actor" 提示里，**要新增就写进构建器**；
+- **删除 actor**——同样只能改构建器；
+- **材质槽替换**（把某桶换成另一个材质）——字段白名单里没有，审计会拒；
+- 多人同时改同一个 actor——单人作业，不处理。
+
+### 五、和前面五道防线的关系
+
+| 缺口 | 防线 |
+| --- | --- |
+| 丢 actor | LOST 门禁（exit 3）+ `.umap` 备份 + git |
+| 外观变 | CHANGED + 贴图逐像素 + 存档校验器 |
+| 输入变 | `build_inputs.json`（C） |
+| 画面变 | 20 视点网格（B） |
+| **人的意图** | **本节的 delta（A）** ← 唯一保存"为什么"的机制 |

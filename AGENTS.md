@@ -79,6 +79,12 @@
    **可复制的验证命令 + 期望输出**；当时没验证的标 `⚠️ 未验证`。
    **没有验证的步骤等于没写** —— `Docs/ASSETS.md` 第 7 节"已核实 / 待核"就是模板。
    **`Docs/NEXT-SESSION.md` 已分卷**：主文件只留最近 15 节，更早的在 `Docs/sessions/`。
+   **手改要采集成 delta**（官方 5.8 PCG 的 manual editing / Data Overrides 模型，NEXT-SESSION 307/308）：
+   在编辑器里挪/转/调灯之后跑 `bash Tools/capture_tweaks.sh`，差异写进
+   `Assets/Map/hand_tweaks.json`（`generated` + `set` + **必填 note**），`build_level` 最后一步重贴。
+   **不采集 = 下次重建就丢**；delta 不合法会让重建 **exit 4**；
+   `generated` 与当前构建结果不符时打 `TWEAKS: BASE MOVED`（基线已变，要复核）。
+   **新增/删除 actor 不走 delta**，必须写进构建器。
 9b. **重建是"清零重造"，不是"更新"；重建后必须看 MANIFEST 的 `LOST` 与 `CHANGED`。**
    `build_level.ensure_empty_level()` 在重建前会 `destroy_actor` 掉**场景里所有 actor**，然后只重造
    "代码里写了怎么造"的东西。**只存在于 `.umap` 里的（手摆的 actor、编辑器中手动改的显示属性）重建后一律不回**，
@@ -347,6 +353,9 @@
 powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生成关卡（.ps1 现在只是转发到 build_all.sh）
 "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level   # 只编译，关卡不动（改 C++ 用这个）
 powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1   # 只生成关卡（需关编辑器）
+bash Tools/capture_tweaks.sh    # 采集手改为 delta（Assets/Map/hand_tweaks.json），写好 note 再提交
+bash Tools/audit_frames.sh      # 20 视点画面回归（--baseline 重取基线）
+py Tools/audit_tweaks.py        # 校验 delta 文件（label/note/字段），exit = 问题数
 bash Tools/uepy.sh Tools/rebuild_in_editor.py   # 先 reload 全部 builder 模块再重建（否则跑的是旧代码，gotcha #155）
 powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1  # 编辑器常开时在内部重建
 bash Tools/install_hooks.sh     # 安装 pre-push 预算钩子（新机器/新克隆跑一次）

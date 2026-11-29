@@ -4,9 +4,13 @@
    "sha256": "bea90117e9060925d9e66e6de500e748d997567a5726a188a98690b8cedab95b",
    "size": 1165
   },
+  "Assets/Map/hand_tweaks.json": {
+   "sha256": "40b21f4480519a5201f5b5cb8f2fa4935cdd1854cdd3e3855ccd99748a41029a",
+   "size": 352
+  },
   "Assets/Map/level_snapshot.json": {
-   "sha256": "ecc1e2847fba72c055d1ba3bbed3435c284b995ba17e189c04b47b3d96fb6475",
-   "size": 136036
+   "sha256": "7be2b7ff2dff768b5d5dcaed81a933162c332c9bd2279085631dd3b451a8e8ae",
+   "size": 163676
   },
   "Assets/Map/p0_world.json": {
    "sha256": "66d3066b774506a2c2832d55dd7b614cfdf1826beeaf145b87bf1f0ed366fe3c",

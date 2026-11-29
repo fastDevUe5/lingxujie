@@ -17,8 +17,15 @@ import datetime
 import importlib
 import json
 import os
+import sys
 
 import unreal
+
+# run_python starts with an empty-ish sys.path: the project's Tools folder is not on it, so importing the
+# sibling module failed with ModuleNotFoundError once the editor had been restarted (2026-11-29).
+TOOLS = os.path.join(unreal.Paths.project_dir(), "Tools")
+if TOOLS not in sys.path:
+    sys.path.insert(0, TOOLS)
 
 import level_manifest
 
