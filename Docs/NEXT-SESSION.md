@@ -7955,3 +7955,21 @@ slot 3 bamboo_bark_02_tga     slot 4 bamboo_bark_03_tga     slot 5 bamboo_bark_0
 ```
 place_objects.py 里 import_materials 改回 False → place_all()
 ```
+
+### 251.1 逐 primitive 材质这条路走不通（2026-11-29 00:25）
+
+按 glTF 的 material 名逐槽赋材质（544 槽全部命中，0 未解析），结果竹子变**蓝/青**。
+
+原因（贴图均值实测）：
+
+```
+Bamboo_Branch_01  ( 94, 207,   0)  亮绿
+Bamboo_Branch_02  (  0, 120,  87)  青绿
+Bamboo_Branch_03  (  0,  66, 114)  偏蓝   ← 叶子变蓝的来源
+bamboo_branch     ( 67,  92,  24)  正常的竹叶绿  ← .mod 材质表指定的那张
+```
+
+⇒ glTF 里的 `Bamboo_Branch_01/02/03` 是**同名的变体贴图**，不是这张地图用的那张。
+**`.mod` 材质表指定的 `bamboo_branch` 才是正确的**，所以"一个模型一个材质"本来就是对的。
+
+已回滚到材质表方案（544 槽），竹子恢复绿色。
