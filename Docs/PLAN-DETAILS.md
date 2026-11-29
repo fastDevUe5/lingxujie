@@ -12,7 +12,7 @@
 | P1.4 机位 | 无依赖 | ✅ | — |
 | P2.1 材质 | 贴图 + `.mod` 材质块 | ✅ | 8 槽接 4 张贴图（`m_nude`/`m_hair01`/`m_hands`/`m_foots`），`Tools/build_character.py` 幂等重建；先修了导出器的材质撞槽（NEXT-SESSION 277） |
 | P2.2 脸 | `m_face01.mod` | ✅ | **是头部几何不是贴图**：118 顶点 / 0 骨骼，`NODE_TM` 平移 = 头骨 `Bip01 Head` mat4，客户端刚性挂头骨。导出时 100% 权重到 `Bip01 Head`，已进角色（NEXT-SESSION 278） |
-| P2.2b 默认衣服 | `char_make_options` 的 24250 | ❌ | **没有 `<id>.mod`**，man.chx 里也没有衣服；1,000 件衣服只有 34 个外观族，物品→模型映射未解（NEXT-SESSION 278） |
+| P2.2b 默认衣服 | `char_make_options` 的 24250 | ✅ | 物品表 **col3 = `Part3DModelNum`** → `ModList_M[col3]` = `23250.mod`（袍，贴图 `sm_dress01`）；鞋 28250 → `27250.mod`。模型原本没解包，用 `Tools/extract_pak_entry.py` 从 `Character.pak` 取出（NEXT-SESSION 279） |
 | P2.3 动画 | anm 关键帧 | ✅ | 方法明确 |
 | P2.4 动画蓝图 | 引擎功能 | ✅ | — |
 | P3.1 玉门关 19 | 地形 + 网格 | ✅ | `terrain/19.hfl.csv`；`stm_exact/19_*.obj` 590 个 |

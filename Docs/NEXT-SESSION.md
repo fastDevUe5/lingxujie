@@ -1448,3 +1448,85 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_
 **先读客户端自己的角色定义，再谈"缺什么"**：`man.chx` 五行就说清了角色由哪 5 个部件组成，
 比我按目录名猜 `m_costume_body_*` 靠谱得多。同理，判断"某个部件该不该蒙皮"用
 `NODE_TM` 与头骨 mat4 的数值对照，一眼就定，不用试。
+
+## 279. P2 默认外观齐了：物品 → 模型 的映射解题（2026-11-29 16:20）[CLASS:角色外观]
+
+**结论**：玩家默认外观 = `man.chx` 的 5 个基础部件 **+ 装备模型**；装备模型由
+**物品表 col3（`ITEM_INFO::Part3DModelNum`）下标 `ModList_M.bin`** 决定。
+按这条规则取出两件默认装备（袍 `23250.mod`、鞋 `27250.mod`）并接进角色，
+现在角色 **15 个材质槽**、穿蓝袍布鞋，外观数据全部来自原作。
+
+### 解题路径（走了四层，前一层都不够）
+
+| 层 | 得到什么 | 为什么不够 |
+| --- | --- | --- |
+| `man.chx` | 基础 5 部件 | 里面**没有衣服** —— 装备是"穿上"的，不是长在角色定义里的 |
+| 研究区 `equipment-spec.md` §零h | 「装备模型 = `<物品id>.mod`」 | 只对**武器**成立；1,000 件衣装里 0 件有这个文件 |
+| 物品表列统计 | col2/col3 各 33/34 个值、每族 30 件 | 说明有"外观族"，但不知道族指向哪个网格 |
+| **客户端源码** | `[Client]MH\AppearanceManager.cpp`：`PartModelNum = pInfo->Part3DModelNum; ChangePart(PartType, pModList->ModFile[PartModelNum])` | **决定性**：模型是 `ModList` 的**下标**，不是文件名 |
+| `GameResourceStruct.h:476` | `ITEM_INFO` 里 `Part3DType` / `Part3DModelNum` 是两个相邻 WORD | 和物品表 col30 / col3 对齐 |
+
+### 规则（已验证，写进研究区 `Docs/item-model-to-mod.md`，提交 `c5b8bcb`）
+
+```
+col3  = Part3DModelNum → Resource/Client/ModList_M.bin 的下标
+        ModList = [基础对象 man.chx][954 个模型名]；下标 0 = 11000.mod
+col30 = Part3DType → 部位：0头 1武器 2衣 3鞋 6披风 8护腕 9腰带 10消耗
+```
+
+| 物品 | col3 | 模型 | 取出来是什么 |
+| --- | --- | --- | --- |
+| 11000 桃木 | 0 | `11000.mod` | 武器按 id 命名，规则自洽 |
+| 12050 剑 | 21 | `11210.mod` | 同上 |
+| **24250 衡山云雾衣** | 152 | **`23250.mod`** | `M_bd02` / 325 顶点 / 81 骨骼 / 贴图 **`sm_dress01`** |
+| **28250 土布鞋** | 210 | **`27250.mod`** | `M_kirin_s` / 328 顶点 / 96 骨骼 / 贴图 `m_kinrin_s` / 包围盒 y 0–52 cm |
+
+**1,000 件衣装只落在 30 个模型上**（`23000..23290`，每族 30 件）⇒ 衣装是共享网格 + 各自贴图。
+
+### 这两件模型以前根本没解包出来
+
+`23xxx/25xxx/27xxx` 全不在 `resources/mod` 里，在 `Character.pak` 里躺着。新工具
+`Tools/extract_pak_entry.py`（读研究区 `tables/pak_entries_exact.csv` + `client_paks/`）：
+
+```powershell
+python Tools\extract_pak_entry.py Character.pak 23250.mod <study>\resources\mod
+# 期望：name found at +32; payload starts at +42
+#       candidate +42: 86 blocks, ends at 78265 of 78265 (tail 0)
+```
+
+**pak 记录布局**（实测）：CSV 的 `offset` 指向**记录头**不是 payload ——
+`[stored][real][9][offset][16×0][文件名\0][payload]`，payload 起点 = 名字之后，
+长度 = `stored − real − 头`；**没有压缩**（直接 zlib 会 `incorrect header check`）。
+校验只看"块走完 tail=0"，**不要**要求 `材质+网格+骨骼 == 对象数`（`23250` 是 4+1+81=86 ≠ 82，但文件是好的）。
+
+### 现在的角色（15 槽）
+
+```
+[0..4]  m_body01_mat5..1 -> m_nude        身体
+[5]     m_hair01_mat0    -> m_hair01      头发（默认「啡色短发」）
+[6]     m_face01_mat0    -> m_face01      脸（刚性挂 Bip01 Head）
+[7]     m_hand01_mat1    -> m_hands       手
+[8]     m_shoes01_mat1   -> m_foots       光脚（基础部件）
+[9..12] 23250_mat4..1    -> sm_dress01    衡山云雾衣（袍）
+[13..14] 27250_mat1..0   -> m_kinrin_s    土布鞋
+```
+
+⚠️ 袍子 81 根骨骼里 **76 根**能按名字对上身体的 96 根，其余 5 根回落到根骨 —— 目前看不出问题，
+但**是已知偏差**；如果以后摆动时看到袍角被拉到原点，就是这 5 根。
+
+### 验证（可复制）
+
+```powershell
+python Tools\extract_pak_entry.py Character.pak 23250.mod <study>\resources\mod   # tail 0
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_character.py
+# 期望：assigned 15 of 15 slot(s); 0 still empty / MX_CHAR_LOOK ... height=161 bottom=3675
+```
+
+截图：`p2_robe_front.png`（袍子上身，近景）、`p2_final_full.png`（全身）、
+`p2_lower_body.png`（裙摆与鞋尖）。
+
+### 教训
+
+「按文件名猜」在这套数据里第三次失败（前两次：`m_costume_body_*`、`<物品id>.mod`）。
+**正确答案一直在客户端源码里一句赋值**：`ModFile[Part3DModelNum]`。
+以后遇到"某个东西指向哪个资源"，先去源码找**下标/字段**，再谈命名规则。
