@@ -1,6 +1,6 @@
 {
  "level": "/Game/Maps/LingXuJie",
- "actor_count": 289,
+ "actor_count": 319,
  "actors": [
   {
    "label": "HeightFog",
@@ -67,27 +67,987 @@
    ]
   },
   {
-   "label": "MX_FLAME_00_0",
+   "label": "MX_EMBER_00_0",
    "class": "StaticMeshActor",
    "x": 10514.8,
    "y": -9362.7,
-   "z": 3536.3,
+   "z": 3528.3,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    0.733,
     1.0,
-    1.0,
-    2.0
+    2.083
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_00_1",
+   "class": "StaticMeshActor",
+   "x": 10514.8,
+   "y": -9362.7,
+   "z": 3528.3,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_00_2",
+   "class": "StaticMeshActor",
+   "x": 10514.8,
+   "y": -9362.7,
+   "z": 3528.3,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_01_0",
+   "class": "StaticMeshActor",
+   "x": 10520.1,
+   "y": -8892.2,
+   "z": 3538.5,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_01_1",
+   "class": "StaticMeshActor",
+   "x": 10520.1,
+   "y": -8892.2,
+   "z": 3538.5,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_01_2",
+   "class": "StaticMeshActor",
+   "x": 10520.1,
+   "y": -8892.2,
+   "z": 3538.5,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_02_0",
+   "class": "StaticMeshActor",
+   "x": 11826.6,
+   "y": -9052.7,
+   "z": 3662.8,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_02_1",
+   "class": "StaticMeshActor",
+   "x": 11826.6,
+   "y": -9052.7,
+   "z": 3662.8,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_02_2",
+   "class": "StaticMeshActor",
+   "x": 11826.6,
+   "y": -9052.7,
+   "z": 3662.8,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_03_0",
+   "class": "StaticMeshActor",
+   "x": 11828.5,
+   "y": -8682.9,
+   "z": 3662.6,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_03_1",
+   "class": "StaticMeshActor",
+   "x": 11828.5,
+   "y": -8682.9,
+   "z": 3662.6,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_03_2",
+   "class": "StaticMeshActor",
+   "x": 11828.5,
+   "y": -8682.9,
+   "z": 3662.6,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_04_0",
+   "class": "StaticMeshActor",
+   "x": 11892.6,
+   "y": -10437.4,
+   "z": 3664.8,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_04_1",
+   "class": "StaticMeshActor",
+   "x": 11892.6,
+   "y": -10437.4,
+   "z": 3664.8,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_04_2",
+   "class": "StaticMeshActor",
+   "x": 11892.6,
+   "y": -10437.4,
+   "z": 3664.8,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_05_0",
+   "class": "StaticMeshActor",
+   "x": 11633.0,
+   "y": -10434.0,
+   "z": 3662.3,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_05_1",
+   "class": "StaticMeshActor",
+   "x": 11633.0,
+   "y": -10434.0,
+   "z": 3662.3,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_05_2",
+   "class": "StaticMeshActor",
+   "x": 11633.0,
+   "y": -10434.0,
+   "z": 3662.3,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_06_0",
+   "class": "StaticMeshActor",
+   "x": 8210.3,
+   "y": -4698.5,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_06_1",
+   "class": "StaticMeshActor",
+   "x": 8210.3,
+   "y": -4698.5,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_06_2",
+   "class": "StaticMeshActor",
+   "x": 8210.3,
+   "y": -4698.5,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_07_0",
+   "class": "StaticMeshActor",
+   "x": 7783.2,
+   "y": -4695.0,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_07_1",
+   "class": "StaticMeshActor",
+   "x": 7783.2,
+   "y": -4695.0,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_07_2",
+   "class": "StaticMeshActor",
+   "x": 7783.2,
+   "y": -4695.0,
+   "z": 3790.9,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_08_0",
+   "class": "StaticMeshActor",
+   "x": 4875.5,
+   "y": -13637.6,
+   "z": 3875.8,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_08_1",
+   "class": "StaticMeshActor",
+   "x": 4875.5,
+   "y": -13637.6,
+   "z": 3875.8,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_08_2",
+   "class": "StaticMeshActor",
+   "x": 4875.5,
+   "y": -13637.6,
+   "z": 3875.8,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_09_0",
+   "class": "StaticMeshActor",
+   "x": 5277.1,
+   "y": -13635.9,
+   "z": 3876.4,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    0.733,
+    1.0,
+    2.083
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_09_1",
+   "class": "StaticMeshActor",
+   "x": 5277.1,
+   "y": -13635.9,
+   "z": 3876.4,
+   "pitch": 0.0,
+   "yaw": 55.0,
+   "roll": -0.0,
+   "scale": [
+    0.843,
+    1.0,
+    1.979
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_EMBER_09_2",
+   "class": "StaticMeshActor",
+   "x": 5277.1,
+   "y": -13635.9,
+   "z": 3876.4,
+   "pitch": 0.0,
+   "yaw": 115.0,
+   "roll": -0.0,
+   "scale": [
+    0.66,
+    1.0,
+    2.291
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_00",
+   "class": "StaticMeshActor",
+   "x": 10514.8,
+   "y": -9362.7,
+   "z": 3540.3,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
     }
    ],
    "mesh": {
     "name": "SM_FireQuad",
     "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_01",
+   "class": "StaticMeshActor",
+   "x": 10520.1,
+   "y": -8892.2,
+   "z": 3550.5,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_02",
+   "class": "StaticMeshActor",
+   "x": 11826.6,
+   "y": -9052.7,
+   "z": 3674.8,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_03",
+   "class": "StaticMeshActor",
+   "x": 11828.5,
+   "y": -8682.9,
+   "z": 3674.6,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_04",
+   "class": "StaticMeshActor",
+   "x": 11892.6,
+   "y": -10437.4,
+   "z": 3676.8,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_05",
+   "class": "StaticMeshActor",
+   "x": 11633.0,
+   "y": -10434.0,
+   "z": 3674.3,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_06",
+   "class": "StaticMeshActor",
+   "x": 8210.3,
+   "y": -4698.5,
+   "z": 3802.9,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_07",
+   "class": "StaticMeshActor",
+   "x": 7783.2,
+   "y": -4695.0,
+   "z": 3802.9,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_08",
+   "class": "StaticMeshActor",
+   "x": 4875.5,
+   "y": -13637.6,
+   "z": 3887.8,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FIREGLOW_09",
+   "class": "StaticMeshActor",
+   "x": 5277.1,
+   "y": -13635.9,
+   "z": 3888.4,
+   "pitch": 90.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.433,
+    1.433,
+    1.0
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireGlow.M_FireGlow"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
+  },
+  {
+   "label": "MX_FLAME_00_0",
+   "class": "StaticMeshActor",
+   "x": 10514.8,
+   "y": -9362.7,
+   "z": 3518.3,
+   "pitch": 0.0,
+   "yaw": 0.0,
+   "roll": 0.0,
+   "scale": [
+    1.333,
+    1.0,
+    3.787
+   ],
+   "materials": [
+    {
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
+    }
+   ],
+   "mesh": {
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -95,23 +1055,23 @@
    "class": "StaticMeshActor",
    "x": 10514.8,
    "y": -9362.7,
-   "z": 3536.3,
+   "z": 3518.3,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -119,23 +1079,23 @@
    "class": "StaticMeshActor",
    "x": 10514.8,
    "y": -9362.7,
-   "z": 3536.3,
+   "z": 3518.3,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -143,23 +1103,23 @@
    "class": "StaticMeshActor",
    "x": 10520.1,
    "y": -8892.2,
-   "z": 3546.5,
+   "z": 3528.5,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -167,23 +1127,23 @@
    "class": "StaticMeshActor",
    "x": 10520.1,
    "y": -8892.2,
-   "z": 3546.5,
+   "z": 3528.5,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -191,23 +1151,23 @@
    "class": "StaticMeshActor",
    "x": 10520.1,
    "y": -8892.2,
-   "z": 3546.5,
+   "z": 3528.5,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -215,23 +1175,23 @@
    "class": "StaticMeshActor",
    "x": 11826.6,
    "y": -9052.7,
-   "z": 3670.8,
+   "z": 3652.8,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -239,23 +1199,23 @@
    "class": "StaticMeshActor",
    "x": 11826.6,
    "y": -9052.7,
-   "z": 3670.8,
+   "z": 3652.8,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -263,23 +1223,23 @@
    "class": "StaticMeshActor",
    "x": 11826.6,
    "y": -9052.7,
-   "z": 3670.8,
+   "z": 3652.8,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -287,23 +1247,23 @@
    "class": "StaticMeshActor",
    "x": 11828.5,
    "y": -8682.9,
-   "z": 3670.6,
+   "z": 3652.6,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -311,23 +1271,23 @@
    "class": "StaticMeshActor",
    "x": 11828.5,
    "y": -8682.9,
-   "z": 3670.6,
+   "z": 3652.6,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -335,23 +1295,23 @@
    "class": "StaticMeshActor",
    "x": 11828.5,
    "y": -8682.9,
-   "z": 3670.6,
+   "z": 3652.6,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -359,23 +1319,23 @@
    "class": "StaticMeshActor",
    "x": 11892.6,
    "y": -10437.4,
-   "z": 3672.8,
+   "z": 3654.8,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -383,23 +1343,23 @@
    "class": "StaticMeshActor",
    "x": 11892.6,
    "y": -10437.4,
-   "z": 3672.8,
+   "z": 3654.8,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -407,23 +1367,23 @@
    "class": "StaticMeshActor",
    "x": 11892.6,
    "y": -10437.4,
-   "z": 3672.8,
+   "z": 3654.8,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -431,23 +1391,23 @@
    "class": "StaticMeshActor",
    "x": 11633.0,
    "y": -10434.0,
-   "z": 3670.3,
+   "z": 3652.3,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -455,23 +1415,23 @@
    "class": "StaticMeshActor",
    "x": 11633.0,
    "y": -10434.0,
-   "z": 3670.3,
+   "z": 3652.3,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -479,23 +1439,23 @@
    "class": "StaticMeshActor",
    "x": 11633.0,
    "y": -10434.0,
-   "z": 3670.3,
+   "z": 3652.3,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -503,23 +1463,23 @@
    "class": "StaticMeshActor",
    "x": 8210.3,
    "y": -4698.5,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -527,23 +1487,23 @@
    "class": "StaticMeshActor",
    "x": 8210.3,
    "y": -4698.5,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -551,23 +1511,23 @@
    "class": "StaticMeshActor",
    "x": 8210.3,
    "y": -4698.5,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -575,23 +1535,23 @@
    "class": "StaticMeshActor",
    "x": 7783.2,
    "y": -4695.0,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -599,23 +1559,23 @@
    "class": "StaticMeshActor",
    "x": 7783.2,
    "y": -4695.0,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -623,23 +1583,23 @@
    "class": "StaticMeshActor",
    "x": 7783.2,
    "y": -4695.0,
-   "z": 3798.9,
+   "z": 3780.9,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -647,23 +1607,23 @@
    "class": "StaticMeshActor",
    "x": 4875.5,
    "y": -13637.6,
-   "z": 3883.8,
+   "z": 3865.8,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -671,23 +1631,23 @@
    "class": "StaticMeshActor",
    "x": 4875.5,
    "y": -13637.6,
-   "z": 3883.8,
+   "z": 3865.8,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -695,23 +1655,23 @@
    "class": "StaticMeshActor",
    "x": 4875.5,
    "y": -13637.6,
-   "z": 3883.8,
+   "z": 3865.8,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -719,23 +1679,23 @@
    "class": "StaticMeshActor",
    "x": 5277.1,
    "y": -13635.9,
-   "z": 3884.4,
+   "z": 3866.4,
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
    "scale": [
+    1.333,
     1.0,
-    1.0,
-    2.0
+    3.787
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card0.M_FireSubUV_Card0"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -743,23 +1703,23 @@
    "class": "StaticMeshActor",
    "x": 5277.1,
    "y": -13635.9,
-   "z": 3884.4,
+   "z": 3866.4,
    "pitch": 0.0,
    "yaw": 60.0,
    "roll": -0.0,
    "scale": [
-    1.06,
+    1.413,
     1.0,
-    2.12
+    4.014
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card1.M_FireSubUV_Card1"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -767,23 +1727,23 @@
    "class": "StaticMeshActor",
    "x": 5277.1,
    "y": -13635.9,
-   "z": 3884.4,
+   "z": 3866.4,
    "pitch": 0.0,
    "yaw": 120.0,
    "roll": -0.0,
    "scale": [
-    1.12,
+    1.493,
     1.0,
-    2.24
+    4.241
    ],
    "materials": [
     {
-     "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
+     "material": "/Game/Moxiang/FX/M_FireSubUV_Card2.M_FireSubUV_Card2"
     }
    ],
    "mesh": {
-    "name": "SM_FireQuad",
-    "tris": 2
+    "name": "SM_FireQuadWave",
+    "tris": 256
    }
   },
   {
@@ -3548,156 +4508,6 @@
     "name": "SM_LZ_YOUNMU_BAMBOO_02",
     "tris": 8
    }
-  },
-  {
-   "label": "MX_NFIRE_00",
-   "class": "NiagaraActor",
-   "x": 10515.0,
-   "y": -9363.0,
-   "z": 3566.0,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_01",
-   "class": "NiagaraActor",
-   "x": 10520.0,
-   "y": -8892.0,
-   "z": 3576.0,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_02",
-   "class": "NiagaraActor",
-   "x": 11826.5,
-   "y": -9052.6,
-   "z": 3700.8,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_03",
-   "class": "NiagaraActor",
-   "x": 11828.5,
-   "y": -8682.9,
-   "z": 3700.6,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_04",
-   "class": "NiagaraActor",
-   "x": 11892.6,
-   "y": -10437.4,
-   "z": 3702.8,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_05",
-   "class": "NiagaraActor",
-   "x": 11633.0,
-   "y": -10434.0,
-   "z": 3700.3,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_06",
-   "class": "NiagaraActor",
-   "x": 8210.3,
-   "y": -4698.5,
-   "z": 3828.9,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_07",
-   "class": "NiagaraActor",
-   "x": 7783.2,
-   "y": -4695.0,
-   "z": 3828.9,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_08",
-   "class": "NiagaraActor",
-   "x": 4875.5,
-   "y": -13637.6,
-   "z": 3913.8,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_NFIRE_09",
-   "class": "NiagaraActor",
-   "x": 5277.1,
-   "y": -13635.9,
-   "z": 3914.4,
-   "pitch": 0.0,
-   "yaw": 0.0,
-   "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
   },
   {
    "label": "MX_OBJ_baboo_01_000",
