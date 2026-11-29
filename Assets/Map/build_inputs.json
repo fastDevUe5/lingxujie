@@ -9,8 +9,12 @@
    "size": 352
   },
   "Assets/Map/level_snapshot.json": {
-   "sha256": "7be2b7ff2dff768b5d5dcaed81a933162c332c9bd2279085631dd3b451a8e8ae",
-   "size": 163676
+   "sha256": "03f0c775524a96cb0488c40c9013f27bd0d84a067169bc18f3c3ea35001c9a83",
+   "size": 173966
+  },
+  "Assets/Map/log_allowlist.json": {
+   "sha256": "89c936339156b6d40c6f8a0b494f70aa5e7bac81f178f8ecf173073dea610861",
+   "size": 4763
   },
   "Assets/Map/p0_world.json": {
    "sha256": "66d3066b774506a2c2832d55dd7b614cfdf1826beeaf145b87bf1f0ed366fe3c",
