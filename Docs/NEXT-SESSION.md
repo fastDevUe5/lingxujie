@@ -3221,3 +3221,64 @@ ensure count after : 0 (delta +0)
 
 按 303 之后仍然待办：**C（构建输入哈希清单）→ B（按桶出图基线）→ A（手改回写方案）**。
 A 需要先出设计给你审。
+
+## 304. C：构建输入的哈希清单（`Assets/Map/build_inputs.json`）（2026-11-29 19:10）
+
+### 一、这道防线补的是哪个洞
+
+关卡是**从 `Assets/` 生成的**，而 `Assets/` 不在 git（115 MB 二进制 + 研究区素材）。
+如果某个 OBJ 被重新导出、某张 PNG 被重新转换，**下一次重建会静默产出一个不同的关卡**，
+仓库里没有任何东西记录"输入动过"。这正是"文件不丢但内容变了"的那一类。
+
+### 二、做了什么
+
+`Tools/build_inputs_manifest.py` 把**真正喂给关卡的输入**逐个算 sha256，写进
+`Assets/Map/build_inputs.json`（文本，进 git）：
+
+```bash
+py Tools/build_inputs_manifest.py            # 写/更新清单
+py Tools/build_inputs_manifest.py --check    # 只比对：不一致 exit 1 并点名文件
+```
+
+覆盖 **222 个文件 / 122.9 MB**：
+
+| 目录 | 内容 |
+| --- | --- |
+| `Assets/Moxiang/ue_import/*`（**只取顶层**） | 106 个 OBJ、3 个 JSON（含 `17_arch.json` 城市清单）、8 glTF + 7 bin |
+| `Assets/Moxiang/textures/*.png` | 95 张贴图 |
+| `Assets/Map/*.json` | 相机参数、世界参数（清单文件本身除外） |
+
+**只取顶层是故意的**：`ue_import` 下面还有历史导出的垃圾（`meshes_mirrored` 一个目录就 **46,086 个文件**，
+外加 `arch_all` / `arch_model` / `batch`），没有任何构建器在读它。第一版递归扫描得到 **47,203 条、1.16 GB**
+的清单——为 124 个真实输入做无用的记账。改成顶层后 **222 条、34 KB**。
+
+### 三、验证（真改一个字节）
+
+```
+① 备份 17_arch.json，追加一个空格 → sha256 变了
+② py Tools/build_inputs_manifest.py --check
+   RESULT: inputs CHANGED since Assets/Map/build_inputs.json
+     changed Assets/Moxiang/ue_import/17_arch.json
+   exit=1                     ✅ 抓住了
+③ 还原文件 → --check
+   RESULT: inputs match Assets/Map/build_inputs.json   exit=0   ✅ 恢复
+```
+
+### 四、接到重建流程上（只警告，不判失败）
+
+`Tools/build_all.sh` 重建完、打印 `inputs:` 一行：
+
+```
+inputs: unchanged since the last acceptance
+# 或
+inputs: CHANGED since Assets/Map/build_inputs.json - run: py Tools/build_inputs_manifest.py, then commit
+```
+
+**为什么不判失败**：更新输入是有意的动作（重新导出、换素材），拦住它只会让人加 `--force`。
+但**必须让它出现在重建日志里**——否则"这次重建出来的画面和上次不一样"永远找不到原因。
+
+### 五、顺带记下的清理线索（没动手）
+
+`Assets/Moxiang/ue_import/` 里已有 **约 46,600 个**历史导出文件（`meshes_mirrored` 46,086 + `batch` 508 +
+`arch_all`/`arch_model` 各 144），当前构建器**一个都不读**。要不要清、什么时候清，等你决定；
+现在只是把它排除在清单之外，不碰文件。

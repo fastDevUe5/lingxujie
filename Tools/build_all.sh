@@ -102,4 +102,16 @@ if [ -f "$CHANGED_FILE" ]; then
     log "manifest: $CHANGED_COUNT actor(s) CHANGED appearance (material/texture/light) - see $CHANGED_FILE"
 fi
 
+# The level is generated from Assets/, which is not in git: if an input moved since the last acceptance,
+# the level that just got rebuilt is not the level anyone reviewed, and nothing else would say so
+# (NEXT-SESSION 304). Warn only - updating the manifest is a deliberate act.
+INPUTS="$LXJ_ROOT/Assets/Map/build_inputs.json"
+if [ -f "$INPUTS" ]; then
+    if py "$(cygpath -w "$LXJ_ROOT/Tools/build_inputs_manifest.py")" --check >/dev/null 2>&1; then
+        log "inputs: unchanged since the last acceptance"
+    else
+        log "inputs: CHANGED since $INPUTS - run: py Tools/build_inputs_manifest.py, then commit"
+    fi
+fi
+
 log "Done"

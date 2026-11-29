@@ -1,0 +1,893 @@
+{
+ "files": {
+  "Assets/Map/cameras.json": {
+   "sha256": "bea90117e9060925d9e66e6de500e748d997567a5726a188a98690b8cedab95b",
+   "size": 1165
+  },
+  "Assets/Map/level_snapshot.json": {
+   "sha256": "ecc1e2847fba72c055d1ba3bbed3435c284b995ba17e189c04b47b3d96fb6475",
+   "size": 136036
+  },
+  "Assets/Map/p0_world.json": {
+   "sha256": "66d3066b774506a2c2832d55dd7b614cfdf1826beeaf145b87bf1f0ed366fe3c",
+   "size": 2969
+  },
+  "Assets/Moxiang/textures/101_10_soongsan_door.png": {
+   "sha256": "95008c34fe56b43a1018ecd268ee1080976565c6ca3799b9a667b3f924dbd720",
+   "size": 364902
+  },
+  "Assets/Moxiang/textures/10_soongsan_brick.png": {
+   "sha256": "02483d90aa9915a0bb37115b10d25e4cae895abfc4e78c1f58b373acfb47e817",
+   "size": 103430
+  },
+  "Assets/Moxiang/textures/17_101_stonew01.png": {
+   "sha256": "eefd40cb4493f76905ff7eebd9ac9d1b6638261b4998828d7950af11f0529748",
+   "size": 101512
+  },
+  "Assets/Moxiang/textures/17_101_stonew02.png": {
+   "sha256": "0a9aad423e19b3d5606fc7c118831a8284378918881576eb3d2ca7f099e70e6c",
+   "size": 97026
+  },
+  "Assets/Moxiang/textures/17_101_stonew03.png": {
+   "sha256": "014d2d0d98b163b14664abcec0cca6a47a154367735f5db7ab121d3adf279324",
+   "size": 98528
+  },
+  "Assets/Moxiang/textures/17_buk_wall3.png": {
+   "sha256": "ddfd7ce8b358c3a49979b6218c3bfcae579082422f69b0d4dbc29800c04e1d07",
+   "size": 103168
+  },
+  "Assets/Moxiang/textures/17_floor_01.png": {
+   "sha256": "eeec24c48584c5ca23301ba92e5149896dfce509de15e71a93415e516cc54f45",
+   "size": 29480
+  },
+  "Assets/Moxiang/textures/17_floor_02.png": {
+   "sha256": "0985a57a0e6e79379d89a351c78f141ba93b5413b17bc9c556e2a89875e0d4cb",
+   "size": 55773
+  },
+  "Assets/Moxiang/textures/17_re_tree03.png": {
+   "sha256": "abdfa6c36db58d3e100993ade5865d4754026daf3dbaaa9816e6b5944c1a77eb",
+   "size": 75192
+  },
+  "Assets/Moxiang/textures/17_soongsan_door.png": {
+   "sha256": "7a489bec20caf509c3fbb13fcbb19b560c2fbed9c643daa35213a5a0843e844b",
+   "size": 351194
+  },
+  "Assets/Moxiang/textures/17_stoneb01.png": {
+   "sha256": "751bf34ca0b374b2d14f6ff85c0a06e80183dd37c31d7b0f39833dd2b9f6a305",
+   "size": 136062
+  },
+  "Assets/Moxiang/textures/17_stoneb02.png": {
+   "sha256": "aa60c8f438bbbde01a8e6fd3eb43d7278a121e7e750b975ec1305b6ea0c55b90",
+   "size": 128201
+  },
+  "Assets/Moxiang/textures/17_stoneb03.png": {
+   "sha256": "ffa989c80d3e6041f7b04420b9731f5e284cbd8bf4c2eead1164796de840869a",
+   "size": 124482
+  },
+  "Assets/Moxiang/textures/17_tx_map101_altardoor.png": {
+   "sha256": "23199024a4fb2ec58410f154a145a5c42df4ee147cfab9f8a3b0246b19df8a44",
+   "size": 356374
+  },
+  "Assets/Moxiang/textures/54_nanju_04.png": {
+   "sha256": "f0f12bd07e9aa17923e120c83c1408aeac4a40501214d3b151f5891aeafbae50",
+   "size": 90980
+  },
+  "Assets/Moxiang/textures/54_nanju_08.png": {
+   "sha256": "e8d3d25dfbc8eb40e97a4f87e72df46c6208b0f9cefbc89e529d9728ed212ad3",
+   "size": 77429
+  },
+  "Assets/Moxiang/textures/54_nanju_arm00.png": {
+   "sha256": "b7e75e8373c8409afb7883d33a5b8c8f7205017e058a6483c12cdc6815f2fe72",
+   "size": 54437
+  },
+  "Assets/Moxiang/textures/54_nanju_roof01.png": {
+   "sha256": "fbb491051c5d8c36352944c6408d917d8db884cc373e2b1151922a500eeda5b2",
+   "size": 6538
+  },
+  "Assets/Moxiang/textures/54_nanju_roof02.png": {
+   "sha256": "374afec4d331086923349839bcd923176a2de874e7d686e631151d2fe056ad39",
+   "size": 24620
+  },
+  "Assets/Moxiang/textures/54_nanju_tower01.png": {
+   "sha256": "2d2b458d291a87c3a7728a997b2be43eb7423f23d4c86af2825a6a343dcc4f92",
+   "size": 20315
+  },
+  "Assets/Moxiang/textures/54_nanju_tower02.png": {
+   "sha256": "0f7ded4b615dc6049adbd88c74091aaeb63c4fb609bbab89b367aadcec358599",
+   "size": 5445
+  },
+  "Assets/Moxiang/textures/54_nanju_wall00.png": {
+   "sha256": "73b0a67e4ef41e891f4fa999e2859e1eeaa1eed07feb1e88c1c2fd42bfe6b7ac",
+   "size": 33026
+  },
+  "Assets/Moxiang/textures/54_nanju_wall01.png": {
+   "sha256": "1458d32582973bdd7153eff602df78198f87541052d8263ff1ed1f7f67d89e0d",
+   "size": 69420
+  },
+  "Assets/Moxiang/textures/54_nanju_water00.png": {
+   "sha256": "35462274dc4acf18961fad10292af2369617938f7e2dafa8afa89ced70edbb6f",
+   "size": 19519
+  },
+  "Assets/Moxiang/textures/54_nanju_wood00.png": {
+   "sha256": "9edfdb73a517578ccfe3c2f13d5a251ef0e2d6895a82d88229cfda357cad7cda",
+   "size": 74890
+  },
+  "Assets/Moxiang/textures/70_sorim_joint.png": {
+   "sha256": "d1101bf3c2423215855658e458c083a3cd0ad00caac7e87651021e8ddb75b8bb",
+   "size": 19140
+  },
+  "Assets/Moxiang/textures/70_sorim_pillar.png": {
+   "sha256": "9640e4b4ed763dca23caa049df2506bf5e0ff3894b41c10fbb54f9dee061f24a",
+   "size": 36912
+  },
+  "Assets/Moxiang/textures/70_sorim_stone02.png": {
+   "sha256": "88b822d1a90601ef1e8f2e8662f46e920e58376044765a9768ca23a36330ef76",
+   "size": 92007
+  },
+  "Assets/Moxiang/textures/70_sorim_stone03.png": {
+   "sha256": "2bf591c58a84b510c2c19c774c1a6eb974f9118db5cd0273977eeb03f8bff389",
+   "size": 33367
+  },
+  "Assets/Moxiang/textures/70_sorim_top.png": {
+   "sha256": "72be5392cdfe0b7bc77a4798d0c75ab0076221550f23e2293c7c1b07b5aef548",
+   "size": 79933
+  },
+  "Assets/Moxiang/textures/73_quest_bookshelf.png": {
+   "sha256": "46d9e75b12cd1b382801526a115a0b62d8bf44d20e037b05ffecdb4a4dd164d2",
+   "size": 16908
+  },
+  "Assets/Moxiang/textures/b_born01.png": {
+   "sha256": "8eeb6cab9f0c3baac209a92376c5d1aaf336111ef0a79496eb6a2e79076d2cf3",
+   "size": 4607
+  },
+  "Assets/Moxiang/textures/basic_rock_03.png": {
+   "sha256": "87cd0e1bf2a161f2bb1d1ef42f6ea2935042cd623b3c5049f1bc49648d6cd6ea",
+   "size": 652164
+  },
+  "Assets/Moxiang/textures/bukkung_03.png": {
+   "sha256": "ee2390b34fa3bd1afcb38d14cfd6bccb1f59203e4a040c8de61f7e1c3a02a8d9",
+   "size": 91947
+  },
+  "Assets/Moxiang/textures/fire_lamp_01.png": {
+   "sha256": "3dabec315f61b011111c8cd7abd1e73bd0e53b7148fcc0cbedff6a181d8a3fd2",
+   "size": 181727
+  },
+  "Assets/Moxiang/textures/jp_01_pillar01.png": {
+   "sha256": "48679120980ca876db9c79e28a72c5ddcdf2c8b5b2a6b394d8da665af79b0ecb",
+   "size": 60171
+  },
+  "Assets/Moxiang/textures/jp_01_wall01.png": {
+   "sha256": "231b19bc67d04e68fa5dd02f8afa5fb502733a6b1e4ffe3410cdc0998c4addc5",
+   "size": 76826
+  },
+  "Assets/Moxiang/textures/jp_01_wall02.png": {
+   "sha256": "d543d6e8bc18e523382b30b73d0049188766271fb2ac903f5a1cdd4dfff2a735",
+   "size": 90872
+  },
+  "Assets/Moxiang/textures/jp_arms00.png": {
+   "sha256": "ce016b82ca37b6b0a4c92ea1e127489100ee895128d9e0ffb148226966ced6a1",
+   "size": 36144
+  },
+  "Assets/Moxiang/textures/jp_cart00.png": {
+   "sha256": "6ef4589b8ce689141e6de532497363166dcb54e3159a08d233900809d6ad6f2a",
+   "size": 17831
+  },
+  "Assets/Moxiang/textures/jp_case00.png": {
+   "sha256": "e389ae1a67421992e7da4a91e8d6393cc0570340f0d0d636344cd00fd1a8fd97",
+   "size": 63701
+  },
+  "Assets/Moxiang/textures/jp_deco00.png": {
+   "sha256": "a6a43e387aa7f267d0114bf9e6cab15be766f9249144580d64a2f519dfd798ee",
+   "size": 22298
+  },
+  "Assets/Moxiang/textures/jp_flag01.png": {
+   "sha256": "7d6e219e7a752a07a94afab4accd3a46a6de7adb16b68580847bfc9c6f5a0e96",
+   "size": 84846
+  },
+  "Assets/Moxiang/textures/jp_floor00.png": {
+   "sha256": "db96468cc87036f750ec2a1822ebbdb60342b1d6f307628636ebfc58e7f9c22f",
+   "size": 17550
+  },
+  "Assets/Moxiang/textures/jp_floor03.png": {
+   "sha256": "279b59940843c60387c4c2fdbb7c9dbdb518a2559c8125238aff83408613040a",
+   "size": 31278
+  },
+  "Assets/Moxiang/textures/jp_furnace00.png": {
+   "sha256": "d1a8fd7e084a55f6ec5c445426900bcf1fe74615e9af6d2d49efb458b6e077b4",
+   "size": 77185
+  },
+  "Assets/Moxiang/textures/jp_light00.png": {
+   "sha256": "823f40e3a5c113aafc3a0f524ca1cf01fb8b44fe9cee14c7c275beb82d3703d5",
+   "size": 99986
+  },
+  "Assets/Moxiang/textures/jp_office00.png": {
+   "sha256": "541c97e7adf909c0caeea8cf8dac2fbf781df75ecd29df91010dc59ec0db8a3e",
+   "size": 76321
+  },
+  "Assets/Moxiang/textures/jp_office01.png": {
+   "sha256": "e357d2b9920c7403e70cb8b3e72091f8335609b5ce1f1ba7071acd89959d66db",
+   "size": 73613
+  },
+  "Assets/Moxiang/textures/jp_office02.png": {
+   "sha256": "5ea028ed48ac5ce49ec28142133e2e592344f6b78e62ea06a12ea7ed52b6d3fc",
+   "size": 25145
+  },
+  "Assets/Moxiang/textures/jp_office03.png": {
+   "sha256": "4ab2ec2b31737c4aaeff8a2e2e2c3469af8397d4c381b2b059e49175d1f59323",
+   "size": 44710
+  },
+  "Assets/Moxiang/textures/jp_office04.png": {
+   "sha256": "0e15154e2c315417e3f15cf7bc1fc5b40cfad3dbe27d1ea75441b1b4235f0728",
+   "size": 49860
+  },
+  "Assets/Moxiang/textures/jp_office05.png": {
+   "sha256": "e3e1eaeafe80be9b58f06b1160bab28b2fd782c7a7140d1b553e3aa250bfc8e7",
+   "size": 40000
+  },
+  "Assets/Moxiang/textures/jp_pillar00.png": {
+   "sha256": "95e55c8215af27627156e14e82ff08fee8a44f3715c9508cabc74ba845ba4f53",
+   "size": 21540
+  },
+  "Assets/Moxiang/textures/jp_pillar01.png": {
+   "sha256": "1f8f77b883bbb8c1ec08771a74b43f8a0ae9824df2dd5e58d030dd17a95ec92b",
+   "size": 88025
+  },
+  "Assets/Moxiang/textures/jp_pillar02.png": {
+   "sha256": "cd4cd0bdfe422d1b48cdf6deb3597775b986e99f1fd7cda180ebe339e57b44d9",
+   "size": 92307
+  },
+  "Assets/Moxiang/textures/jp_pillar03.png": {
+   "sha256": "1d8c2e7414f8fbcb2029c6614b4a92259992e79ceb1627c665ab81d09927ce79",
+   "size": 62896
+  },
+  "Assets/Moxiang/textures/jp_rock00.png": {
+   "sha256": "fc7da39e832c35187af59c8d1745fa76530c915185cf14a8437157474a10b594",
+   "size": 19757
+  },
+  "Assets/Moxiang/textures/jp_rock05.png": {
+   "sha256": "56b65e48d7f5260995edbf1e234bb5ba6462bd1273d188f68a26b0e82565abe6",
+   "size": 10758
+  },
+  "Assets/Moxiang/textures/jp_roof00.png": {
+   "sha256": "dd7f18ffaba04debbf4120d4831bd6bb69c2e2994f784726e025feaadca19539",
+   "size": 41416
+  },
+  "Assets/Moxiang/textures/jp_roof02.png": {
+   "sha256": "55ce7132cf4e50695456e7dec5989fc90f11848540628e2222f5867323c07186",
+   "size": 63067
+  },
+  "Assets/Moxiang/textures/jp_roof03.png": {
+   "sha256": "c903bc745e13353529241738516cd35a67fad748749de37ce448cffa77323da6",
+   "size": 34631
+  },
+  "Assets/Moxiang/textures/jp_roof04.png": {
+   "sha256": "d5860ff32ef972ca591df4f69f00b0cf268d4096559e3ba2e47ae07227efae26",
+   "size": 54687
+  },
+  "Assets/Moxiang/textures/jp_sign00.png": {
+   "sha256": "7aee272509c649f036a43239f27853d5a1b02ff1f15784645eef09f4b5143c62",
+   "size": 96469
+  },
+  "Assets/Moxiang/textures/jp_sign01.png": {
+   "sha256": "c29ae2ad598a3a134a8a45ba22719c2828087c07881fec75a6f109d9904109f7",
+   "size": 88659
+  },
+  "Assets/Moxiang/textures/jp_table00.png": {
+   "sha256": "e8577b86d375280a07805f2de1d853a74d7f3b2274c507f552b4008ec6e85c64",
+   "size": 12769
+  },
+  "Assets/Moxiang/textures/jp_table01.png": {
+   "sha256": "e86700ddb7457934f35fddc69c6725c7f44dbeca6eadefff7396a85f7fd649e5",
+   "size": 11912
+  },
+  "Assets/Moxiang/textures/jp_table02.png": {
+   "sha256": "c030a5836f594255562c9a504e3ad56b305b4be06acbbb0b021b299507b86b14",
+   "size": 10083
+  },
+  "Assets/Moxiang/textures/jp_tent00.png": {
+   "sha256": "ddc6dbf2eb59cdb2a8db02dece192aa679b45c8e1e51d5f98d9dcb75f1464730",
+   "size": 62695
+  },
+  "Assets/Moxiang/textures/jp_tent01.png": {
+   "sha256": "7bb69d2de87752806ad49aa1bf715cf6523956451f5a383554e6a8ff7a1f9b48",
+   "size": 62343
+  },
+  "Assets/Moxiang/textures/jp_wall00.png": {
+   "sha256": "ff35f01981785cda5bcef2dae01d8d7d04807187cae320e39b036a8595481a44",
+   "size": 44186
+  },
+  "Assets/Moxiang/textures/jp_wall00_2.png": {
+   "sha256": "3d91d39c329c8577f07fdf9a4e8ace6f402ab740b0286bed1be97af27b6531ff",
+   "size": 46880
+  },
+  "Assets/Moxiang/textures/jp_wall00_3.png": {
+   "sha256": "c3908758e424882b6161de600e2d612acc67cd5e7161e707efe12c569feecbfb",
+   "size": 6238
+  },
+  "Assets/Moxiang/textures/jp_wall01.png": {
+   "sha256": "225398993e4169fcd8f5a075de36a056d5f75c1c0db980c8631afdb350e70fb7",
+   "size": 22131
+  },
+  "Assets/Moxiang/textures/jp_wall02.png": {
+   "sha256": "85d046adf57448208ac6069c2fdf0092067a8ed64a7d70497f7a6980176cb07e",
+   "size": 16282
+  },
+  "Assets/Moxiang/textures/jp_wall03.png": {
+   "sha256": "b1586db39682276ada3a1b7b30e39f3d2385301300eaf218ec2e5fe71c92a989",
+   "size": 18680
+  },
+  "Assets/Moxiang/textures/jp_wall04.png": {
+   "sha256": "427f018599baa60ff3c64d4e1a38f5da8849ed9bd522bfbd796a8acaafea9fb6",
+   "size": 31787
+  },
+  "Assets/Moxiang/textures/jp_wall05.png": {
+   "sha256": "e8a43151e17e06ac852ea6a54774b094e46b6e2bc07ec5c914dce16e8a24dadb",
+   "size": 40268
+  },
+  "Assets/Moxiang/textures/jp_wall07.png": {
+   "sha256": "1309a82754845462b51523d4965cb8e3a20ef1c134851f5b9374d1b9286952bf",
+   "size": 41605
+  },
+  "Assets/Moxiang/textures/jp_wall08.png": {
+   "sha256": "72cc0b43fe32d639a7145dffca7a60c8b0da4fd53178b10d7a2a95f56dee0551",
+   "size": 81159
+  },
+  "Assets/Moxiang/textures/jp_wall09.png": {
+   "sha256": "ffd9538da9e9878918969c0dabe0b9a07d370d8366d23ac9b0a1c9e35f73765f",
+   "size": 42633
+  },
+  "Assets/Moxiang/textures/jp_wallin00.png": {
+   "sha256": "808e4f9aff48c5cdc71374850e490a8745c8936e17637de8cf1e5a9169eb1426",
+   "size": 36994
+  },
+  "Assets/Moxiang/textures/jp_wood00.png": {
+   "sha256": "3fbd2f060abf6fb61f99020b31264fb9ec0d94467d552117be4718c0bc08f51d",
+   "size": 9604
+  },
+  "Assets/Moxiang/textures/jp_wood01.png": {
+   "sha256": "51b2b6332eaa590411764f480f15cc153d9151748da3cfb03a2f3f3f6b1054fd",
+   "size": 6872
+  },
+  "Assets/Moxiang/textures/lion_ft1.png": {
+   "sha256": "50041f2eb977b0025b2dc0170487a84d6d4699152fd7952b64d6b4c6154bb577",
+   "size": 120433
+  },
+  "Assets/Moxiang/textures/n_grass_002.png": {
+   "sha256": "d2fa2cc2d05b7d1ec6f8f896eee0662bbe89614c9d89d964a65691f3ef34d408",
+   "size": 370465
+  },
+  "Assets/Moxiang/textures/nakyang_03.png": {
+   "sha256": "3be4010136ce3b6cf38182ed026669ae0c9d5c304ce6608cd91e00f22be0d0f9",
+   "size": 89320
+  },
+  "Assets/Moxiang/textures/store_01.png": {
+   "sha256": "4b2c6807146f3d2826b95b7b65c951d0add36abf2797dda4f26f717e39210feb",
+   "size": 364478
+  },
+  "Assets/Moxiang/textures/store_02.png": {
+   "sha256": "911158f1f88825e053cf2657b137f47d58088c9d9a97f5566fb8c3c872d39f9b",
+   "size": 263605
+  },
+  "Assets/Moxiang/textures/store_03.png": {
+   "sha256": "09537a9ea673663e73d08c0e28cf719c5cc82b1ddb747629984ccd339939ee3a",
+   "size": 140252
+  },
+  "Assets/Moxiang/textures/store_11.png": {
+   "sha256": "f7e536663d1292a5a88e6bb23f85801bab047cdb434493c080df3a58a756dea7",
+   "size": 118013
+  },
+  "Assets/Moxiang/textures/tx_101_ntree01.png": {
+   "sha256": "53a6e78f5eb462af02f66e959c4943e40934b1e16ef552bb95340a3991a3b443",
+   "size": 309392
+  },
+  "Assets/Moxiang/textures/tx_101_ntree02.png": {
+   "sha256": "a0dda7cf08897391d57037d3a873045e1ac2163ecaaef81710cf4e66357729be",
+   "size": 19788
+  },
+  "Assets/Moxiang/textures/type3.png": {
+   "sha256": "3ca02c3ca35a8df789d9681ac09878ff3ddca1d81af45f8da8cbf3d3580d4f81",
+   "size": 88707
+  },
+  "Assets/Moxiang/textures/younmu_bamboo_02.png": {
+   "sha256": "e1352ae9ae7ddf91f73c5f10c32026b58f0989117615d9e0c0f770c0a0178aea",
+   "size": 4172
+  },
+  "Assets/Moxiang/ue_import/17_arch.json": {
+   "sha256": "99d9f206a2bccb369708faf306a87b449478b6bcc610613ecab02f4c1b5954a9",
+   "size": 30933
+  },
+  "Assets/Moxiang/ue_import/17_arch.obj": {
+   "sha256": "ff3e38d13e2905f633be3a05f20c52b5412d72dd418c998aedadc8e85c817114",
+   "size": 6838210
+  },
+  "Assets/Moxiang/ue_import/17_arch_101_10_soongsan_door.obj": {
+   "sha256": "00c9510effd71b2b03f1ffd868e962e49097ddaf9b0ddaaffe8de4f0f986f1e5",
+   "size": 30987
+  },
+  "Assets/Moxiang/ue_import/17_arch_10_soongsan_brick.obj": {
+   "sha256": "caa70ff8c48253636f3bc8aef75ca7305c5dab168f55af6db50e3724cd553af2",
+   "size": 26136
+  },
+  "Assets/Moxiang/ue_import/17_arch_17.obj": {
+   "sha256": "bee2049134294ce0f556468b1e7234b572329525b97803784d3db2930afb1cd1",
+   "size": 6838228
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_101_stonew01.obj": {
+   "sha256": "a8fc2eeade4470c8ccb65474db087207b95c85d7707b292e2d8a6f96a2648a36",
+   "size": 24153
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_101_stonew02.obj": {
+   "sha256": "ac54e3a1a3a49997b60640e2218c20f571b30cb7d9061c994fd4072e66592112",
+   "size": 49562
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_101_stonew03.obj": {
+   "sha256": "7be39db4494fe9a709edf5f0a7c317b51a3f4b7a7fc1445cd042f25710c26357",
+   "size": 81068
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_buk_wall3.obj": {
+   "sha256": "40d4055b7746b2d28e30724d459c59bd0bcf879318e23b33244b9e9f65309177",
+   "size": 27555
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_floor_01.obj": {
+   "sha256": "fdc0c4dcc2bf909ab7cd084c112cf48fd1e1d41cd9b5d5de60fad17d4c266f24",
+   "size": 2412
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_floor_02.obj": {
+   "sha256": "76bcf48b6c2028ab6483a076365eaf66e3178f4e293a2dd047151bf6f97cbabf",
+   "size": 7172
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_re_tree03.obj": {
+   "sha256": "567019ec347eea262472f85b532a092257c6114aef85a5054644ef5a8c484e95",
+   "size": 523
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_soongsan_door.obj": {
+   "sha256": "5ed869f6384a57dfe60ed2de6ce172d9fbb2a6fa7e5a44fde2d6b888e80f27e7",
+   "size": 64139
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_stoneb01.obj": {
+   "sha256": "6ebaa657948e0db4c92668604a673f51f3908492f7c712b5b2adb4d9334f41cd",
+   "size": 83288
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_stoneb02.obj": {
+   "sha256": "67c624897b84709d4f1bc67a2cd7a2d42b9b0b4c562a11a653ca65a22ac2bcca",
+   "size": 43334
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_stoneb03.obj": {
+   "sha256": "d4909a4cebf67075fadea7e59fdb07679f2068c47a6ad7ae660142194a19247c",
+   "size": 14817
+  },
+  "Assets/Moxiang/ue_import/17_arch_17_tx_map101_altardoor.obj": {
+   "sha256": "ff67a2a29657ea880870bbc59b149c570925881a59b41e4599fac893ae08dc57",
+   "size": 70417
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_04.obj": {
+   "sha256": "9367998200e0b5361ff4c0c21e93ddca02f82334c933f87198f4bbffccc2179e",
+   "size": 16380
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_08.obj": {
+   "sha256": "363f13cae0424567ea746b93d771ed6d4c7fd3120510e0d02b7cc3fc2542ab72",
+   "size": 15249
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_arm00.obj": {
+   "sha256": "777fcfc42696c67b45bf4a4f07e92254c1e0c21747c7edb653668da53993d389",
+   "size": 4351
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_roof01.obj": {
+   "sha256": "a783cd6e5c82a45660a945b901aedce0881b1f8d2e6d4b966855c5801fa56453",
+   "size": 11026
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_roof02.obj": {
+   "sha256": "a8fe8b58bc12e9cf28f97c7a9d6321e595c5875d64932860f97e16207d92064d",
+   "size": 31897
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_tower01.obj": {
+   "sha256": "efcb0f84e57b0bd1714f6050f2849f43efbbc033da3b82e7ab9b1daa7d427d4e",
+   "size": 336265
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_tower02.obj": {
+   "sha256": "fae9dca110b0dda211c6ed0cf6b66208d52fa0c2ba467611b1bd2446b8b3bb0c",
+   "size": 3757
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_wall00.obj": {
+   "sha256": "ac9cdbea172bb603e686797ea14c2a56718242e3072d0dbae74f8538f70edc50",
+   "size": 6694
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_wall01.obj": {
+   "sha256": "2a3726efe431c43ab3a1b51029b90fa59bd911f4e24c99425c10c26c7e81601c",
+   "size": 7528
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_water00.obj": {
+   "sha256": "8d84415b35a7e0dadfdf0d3f8f9feecf56a1474603e01935affdf8f21d20e5a7",
+   "size": 3616
+  },
+  "Assets/Moxiang/ue_import/17_arch_54_nanju_wood00.obj": {
+   "sha256": "a7282af2c8cc811206e95efaab754bef9cec288ce161f5c6247bae12727d0029",
+   "size": 472967
+  },
+  "Assets/Moxiang/ue_import/17_arch_70_sorim_joint.obj": {
+   "sha256": "df83cf7f54b6a579e49a365d23167a38497309f1d99a25128a733756cd493d48",
+   "size": 29071
+  },
+  "Assets/Moxiang/ue_import/17_arch_70_sorim_pillar.obj": {
+   "sha256": "e1faf2495baa1bc8595eeb3c57b26ff5663d8292431a90a08f73419b180eb12a",
+   "size": 8970
+  },
+  "Assets/Moxiang/ue_import/17_arch_70_sorim_stone02.obj": {
+   "sha256": "a063cea8b8efa75869edc8bc985ca75e2bde25d1f59ea707fd81992d10f05d2d",
+   "size": 9806
+  },
+  "Assets/Moxiang/ue_import/17_arch_70_sorim_stone03.obj": {
+   "sha256": "c242af04d25fbb426e965ffc7c68220374a08e5dda33f369187511a8a84f3b7e",
+   "size": 5491
+  },
+  "Assets/Moxiang/ue_import/17_arch_70_sorim_top.obj": {
+   "sha256": "c639ba93aba4d4000287008d1b053fded4aea6771a6725ccc1e0d8dde323bf6f",
+   "size": 44699
+  },
+  "Assets/Moxiang/ue_import/17_arch_73_quest_bookshelf.obj": {
+   "sha256": "9ebef991b30bab186a3b4bf49690e5f7688c34102c13c8d9e779684ba9599c52",
+   "size": 89184
+  },
+  "Assets/Moxiang/ue_import/17_arch_b_born01.obj": {
+   "sha256": "be544b1e0e77529a1738326ab3586ea6455ff7bb59e1755e54cc01d3923aeb93",
+   "size": 26640
+  },
+  "Assets/Moxiang/ue_import/17_arch_basic_rock_03.obj": {
+   "sha256": "5b27110b5ac4a6739ab8165c8f7ba699a268668a7851130d2f58dca03f894946",
+   "size": 1358641
+  },
+  "Assets/Moxiang/ue_import/17_arch_bukkung_03.obj": {
+   "sha256": "58b24fb599a5aa791acd40f6ae16133611b388e0a23b4f55a61e7e2f1f349978",
+   "size": 2369
+  },
+  "Assets/Moxiang/ue_import/17_arch_fire_lamp_01.obj": {
+   "sha256": "959fe19c9be4b87e2db23bf081aae6e60f13181112cd4a55ee7df87fe63a9b63",
+   "size": 11121
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_01_pillar01.obj": {
+   "sha256": "6961cc16f16c4c34beea5e102af9b84987188ecb4f9a0db3d1c5d920c2e3218b",
+   "size": 54459
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_01_wall01.obj": {
+   "sha256": "4fcdfe3ec611789dc5dc8a9716b604b3977949570ee4f35f75be86fb1182a554",
+   "size": 1773
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_01_wall02.obj": {
+   "sha256": "b8ca30f106de3b52abadc9993641bc01d48d6d954e9c88bd07637d3a72be0ea9",
+   "size": 8826
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_arms00.obj": {
+   "sha256": "17e6807bd810001729bc88548f8541aa7835f1289b45c6792d62a0b84b978c65",
+   "size": 19303
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_cart00.obj": {
+   "sha256": "84164850a867a3994e4d745e7edd2a15b1b2c2ac4c089de6fbbc688f951098ca",
+   "size": 81734
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_case00.obj": {
+   "sha256": "fc4acd2945fe277813a048ae4f5b1ba174489761ce07a7fcbe7a306ca445a500",
+   "size": 776
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_deco00.obj": {
+   "sha256": "309ce0f829f86517a1074b18abde7b5d8ce75ed599427ad7d42f8f38e5e9a30b",
+   "size": 145741
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_flag01.obj": {
+   "sha256": "ffa7056946ca14f25f1d807a0681dbc7190258dd37b35a2e6332da3a2d99f2fc",
+   "size": 508
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_floor00.obj": {
+   "sha256": "cfe5c96ff356ccf3cad3c4c0f898a783db71c4e233c0c60d064f52c03049f36c",
+   "size": 881
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_floor03.obj": {
+   "sha256": "cf31bda3ebd3a486f9b04f93668e370ede66e71a76b18d57025ffae1eadccb1c",
+   "size": 519
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_furnace00.obj": {
+   "sha256": "ec4a392387e6c6f8aa252a0f8b57b503b2524161f966f282391cc9dcb539da32",
+   "size": 20088
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_light00.obj": {
+   "sha256": "7042f2e97184d89ea29db35b79998356ea3495b9f1ba99bebd6abf3d00c08cf0",
+   "size": 314727
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office00.obj": {
+   "sha256": "c3075219f635b3e8f3067b97ba32366afc3644249fe250e813a176fccd7bb3e4",
+   "size": 20584
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office01.obj": {
+   "sha256": "e8277ac2bee0e366c4dae6cdca119d5bc7caf49a5cec737a826f64e17abc2d08",
+   "size": 4183
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office02.obj": {
+   "sha256": "1cb973757cffbe3f3829a6080371cc5a652809c0af511bd7dc2670fe76ce0fbd",
+   "size": 3484
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office03.obj": {
+   "sha256": "4fce671d5630646fe1803e3384dfa02214569d4b91c460b29a4f3846965960e8",
+   "size": 13374
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office04.obj": {
+   "sha256": "c6a6b278decf616e7da13d30d1cb78c46fe76c1e9dc988cbf1f28f4769c650b6",
+   "size": 9267
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_office05.obj": {
+   "sha256": "d76e63dbdb078dbfc9e8230039880190d33dd01b0acf1c862f1b7bdd222fee65",
+   "size": 5678
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_pillar00.obj": {
+   "sha256": "d9646ab47459ae4ab943e027abf4ad3bde2e604c140e11d4ea935831b26c1ca3",
+   "size": 150257
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_pillar01.obj": {
+   "sha256": "4b3a6b37c57368c3bd2b5c6db400973239adbe30d88c10f8b47c538832883924",
+   "size": 311548
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_pillar02.obj": {
+   "sha256": "6e108321572632f888a7f1ee2dfdc987e6e133a9fd92233d8f80d2302cbce0ed",
+   "size": 116926
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_pillar03.obj": {
+   "sha256": "05e33123aa2bf396423f77d47f4ebef23ed6ed3b82e7844ce8f4ea0e52c85a39",
+   "size": 3466
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_rock00.obj": {
+   "sha256": "05f34114bcef161ac0bbd4d80b44554a81357d19b8c6354e816900113f72732d",
+   "size": 5344
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_rock05.obj": {
+   "sha256": "23751fa853e13c74a7379c8cd589c11d30bbb9bd89590a3d8980ade58ddebdee",
+   "size": 5514
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_roof00.obj": {
+   "sha256": "2350f43650430c8f2d6efcbb52a5f55f17a16b5eef5bb769bd6fc3cc5a0e2de9",
+   "size": 765574
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_roof02.obj": {
+   "sha256": "4b7f4269edfa0f62effaae321e2e9018079a51ce21dd26853c7ebe95d90270f6",
+   "size": 492731
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_roof03.obj": {
+   "sha256": "dc1e8337aa70506cab7ebe82b2b6259a12bbe8cd170b59b1e2fad6a06ea43b74",
+   "size": 100949
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_roof04.obj": {
+   "sha256": "9dbd48186a9d1ca7f7d0c0c3ae7a001d81e241e17a4a44715bb9e92c62c6afcc",
+   "size": 43079
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_sign00.obj": {
+   "sha256": "a6f0c068471dd220262239f7a2698bcd95d778ead27805c9a43d39732d35c126",
+   "size": 2974
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_sign01.obj": {
+   "sha256": "61a927ac1a930b02895bab02372f83d0b8f88bdd0bee8046b62cc9c39f8f9951",
+   "size": 2950
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_table00.obj": {
+   "sha256": "09ccda6f6d9a0b52347362ad542010d01f68444480ae32cc77b409f838cd1905",
+   "size": 50137
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_table01.obj": {
+   "sha256": "2bbcc4f9f7c2196ff9f16487ebfbe0359c45c62868cf70a8ff0a36a5c451cd8e",
+   "size": 23343
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_table02.obj": {
+   "sha256": "7165f6ab857f911371126f1fad508c5bd68ebff23a4f77c54a65e44d7fc143b0",
+   "size": 13329
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_tent00.obj": {
+   "sha256": "57485dbeaf3fe8569183d8a142101c4beaf4e6501cf1ea6f10bc1717e3350380",
+   "size": 122971
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_tent01.obj": {
+   "sha256": "8350ff988f703fcaf1e99efc4bb5631bc7b0cc5c23de1ba572d2609c0a330a8a",
+   "size": 11589
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall00.obj": {
+   "sha256": "d63164210093acae75703747ce70230741957370d4222425858d35ec21d6fb44",
+   "size": 40978
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall00_2.obj": {
+   "sha256": "b63c190da9d730836a26ddec205c8f31f3ce76dd04135c86ba0c6f36e65ffe84",
+   "size": 10862
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall00_3.obj": {
+   "sha256": "070aee152628d89bc586b161c6dfde023469216c657b36c9fdcfb7b2895962d6",
+   "size": 60220
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall01.obj": {
+   "sha256": "c126a12159138001d9b680137c6c785ff333dbaceb2eea219e532959bfe09059",
+   "size": 13701
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall02.obj": {
+   "sha256": "4bef467b3d7f8c60dac09d6462b3e69e3d64cfc441d88111702595e16be79171",
+   "size": 3206
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall03.obj": {
+   "sha256": "402f4fb013f7d9263726a691014ecac6b725657a9fc42d6b8f954989ae059749",
+   "size": 1476
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall04.obj": {
+   "sha256": "f3459309dbe0ef7f6dd7a0564d42527d3102bae2efbd58c09f18bd4bd20bfb92",
+   "size": 6014
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall05.obj": {
+   "sha256": "1f56a92987e629cbde2043702bc85228fe993236c92fc6146a23588b52936999",
+   "size": 1282
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall07.obj": {
+   "sha256": "11306e14634622cb2022ab8813e8fb1d769d96b8abac0034f0410db16215b0b3",
+   "size": 14714
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall08.obj": {
+   "sha256": "75d0c0523e04eb3e5b70239e609cd244219e709ce4ad3c1c1a3e6eae96acfac8",
+   "size": 41037
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wall09.obj": {
+   "sha256": "e034b7230acd21a3c880ba98251d5028f85e0348a0ddda93ef2940e0102e6eff",
+   "size": 12575
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wallin00.obj": {
+   "sha256": "35cea4c9e38026c0847e187d9367725331a0e26d35d8538b9369a89051fd50ad",
+   "size": 3985
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wood00.obj": {
+   "sha256": "c82ebe142c7856d223370a481fcc89386ffb78622aeaee63fbc1c65e218c86eb",
+   "size": 5031
+  },
+  "Assets/Moxiang/ue_import/17_arch_jp_wood01.obj": {
+   "sha256": "1cbe78a65dbdb4f66a4ddfec23e3167517ec777da483792c679459da93fbc6c4",
+   "size": 2466
+  },
+  "Assets/Moxiang/ue_import/17_arch_lion_ft1.obj": {
+   "sha256": "f343aca1a88d1ee8f8ca215ea88d22bf7864b7ebee3a5e2ecd086f3a010d281a",
+   "size": 51185
+  },
+  "Assets/Moxiang/ue_import/17_arch_n_grass_002.obj": {
+   "sha256": "909c7ddc7234b176378fd1d460c7b68000d000566d4066ebc6e4379c03bfe49e",
+   "size": 7203
+  },
+  "Assets/Moxiang/ue_import/17_arch_nakyang_03.obj": {
+   "sha256": "86f7db6fddc5607445a7147b3512669dca370b1a1d5d2aa718996410b73f6630",
+   "size": 1399
+  },
+  "Assets/Moxiang/ue_import/17_arch_store_01.obj": {
+   "sha256": "ac721087ae86d52ce4dfd988f4a959e56bc8e1ce2a4b6cb53f607e9d5fea758e",
+   "size": 143705
+  },
+  "Assets/Moxiang/ue_import/17_arch_store_02.obj": {
+   "sha256": "2c1315fc531d570f8b6e8177122f2f16078e9418ed2784a4051eb49edf768566",
+   "size": 78508
+  },
+  "Assets/Moxiang/ue_import/17_arch_store_03.obj": {
+   "sha256": "a5f41b47be87a8d980c7e7df4fc729dd8c1ca9ed29a60fb7eb42f34355b8b415",
+   "size": 2342
+  },
+  "Assets/Moxiang/ue_import/17_arch_store_11.obj": {
+   "sha256": "09879a0e342d374345be425c41bc6fbd0c29095c460a839b6b80dc8d760011a8",
+   "size": 14658
+  },
+  "Assets/Moxiang/ue_import/17_arch_test4.obj": {
+   "sha256": "59fb50e03d9896f6e3421aeb3faedf7af1beb253ae1071f3eaaafa8d6920d65c",
+   "size": 740
+  },
+  "Assets/Moxiang/ue_import/17_arch_tx_101_ntree01.obj": {
+   "sha256": "af77ca56749237d1e4e57929b4635213f3459c2e7c97a1b546fbf2d4090a0930",
+   "size": 49475
+  },
+  "Assets/Moxiang/ue_import/17_arch_tx_101_ntree02.obj": {
+   "sha256": "1400b172cfe9b9a0492edca3337b99f4886d6f724a22db15690dc6f49ad12429",
+   "size": 3001
+  },
+  "Assets/Moxiang/ue_import/17_arch_type3.obj": {
+   "sha256": "1f525232a0dcf473ce5962475bceaa15b38b57fa2120ae30cd512eeb7640b90f",
+   "size": 23674
+  },
+  "Assets/Moxiang/ue_import/17_arch_untextured.obj": {
+   "sha256": "9997af491595841531f7192cd969bf4a0f3c8685eca5d3d206695359f04b28f0",
+   "size": 6838236
+  },
+  "Assets/Moxiang/ue_import/17_arch_younmu_bamboo_02.obj": {
+   "sha256": "d583f31016797f5b50e8de29f7e9707ca157e42b4dd92a9db17bf680c007d91b",
+   "size": 587
+  },
+  "Assets/Moxiang/ue_import/17_terrain.obj": {
+   "sha256": "67c5177f848ce5c9972b3128b8e281bd62bd1e8bde0fcc3138c644a1d04796b1",
+   "size": 35802088
+  },
+  "Assets/Moxiang/ue_import/17_terrain_vc.bin": {
+   "sha256": "2f4216f6af79732490e2e2668ab0ac9d9efff34ca1db9db4cf82861d38487f19",
+   "size": 15765540
+  },
+  "Assets/Moxiang/ue_import/17_terrain_vc.gltf": {
+   "sha256": "99f5ca4e71820590bf8290dfafd7b3467dc49a538b120723da22b0104066b6f6",
+   "size": 939
+  },
+  "Assets/Moxiang/ue_import/22_arch.obj": {
+   "sha256": "9ec974d8e874d3f8993efa005754e792665730ba21f0f560bcdd8c8c14044adc",
+   "size": 5080581
+  },
+  "Assets/Moxiang/ue_import/22_terrain.obj": {
+   "sha256": "52e6de0a5e356929f592588198d15db3d6f71df60b59ec327c682a873ca4cf32",
+   "size": 35887301
+  },
+  "Assets/Moxiang/ue_import/TEST_light_nov.obj": {
+   "sha256": "2617d5b183fc3802358c1ee1eab94214ff020351d7f1434396a2c0ea971b9648",
+   "size": 321023
+  },
+  "Assets/Moxiang/ue_import/TEST_sign_nov.obj": {
+   "sha256": "787b5c2ad3263f0f4dc6ada237897df3c4e16d4787ee8b6fbeade1c00ebff225",
+   "size": 2949
+  },
+  "Assets/Moxiang/ue_import/atlas_textures.json": {
+   "sha256": "7a9a3b238ce45b48f853adc3326c7e976a11f7b2a3d0bf91b78ebf7a49f69161",
+   "size": 309
+  },
+  "Assets/Moxiang/ue_import/bird.bin": {
+   "sha256": "d5fdfaea0bd029efe1190b4ac2a794c61638582185709f9a7e6b075508f03579",
+   "size": 9892
+  },
+  "Assets/Moxiang/ue_import/bird.gltf": {
+   "sha256": "e9b0c277a8adf1126b1e9edcc6a84665f4c032fe44ed5bbeeeb627f728dc4b0a",
+   "size": 5485
+  },
+  "Assets/Moxiang/ue_import/bird_anim.bin": {
+   "sha256": "fef620f043010ea8d6a327533cca9e640861edc67af690c34472698b20e4b2a2",
+   "size": 30532
+  },
+  "Assets/Moxiang/ue_import/bird_anim.gltf": {
+   "sha256": "77fbb3ac197635fa978c4b95d63a2b6adf0630044713256de7eb5302690e95bd",
+   "size": 10522
+  },
+  "Assets/Moxiang/ue_import/boss001.bin": {
+   "sha256": "1e7c0739a6ffe1c36ebab565fa9bf153206f1d537c55e806c899289e47355ba2",
+   "size": 141844
+  },
+  "Assets/Moxiang/ue_import/boss001.gltf": {
+   "sha256": "eaeb26dc14fa0351a337ced7782a0129c8c93f14f2476c10b528f6252ce26952",
+   "size": 90940
+  },
+  "Assets/Moxiang/ue_import/boss001_static.gltf": {
+   "sha256": "43e39706a16d3d70e67c18cef7dacfd0fc36473c267b361306070052eb15acb4",
+   "size": 62980
+  },
+  "Assets/Moxiang/ue_import/boss_cowf.bin": {
+   "sha256": "679ee5d01f3167c982750452f58682427420f67db4723aa74080a8f8f3eb0883",
+   "size": 52592
+  },
+  "Assets/Moxiang/ue_import/boss_cowf.gltf": {
+   "sha256": "0295a080fd559f7d9a130a6902c25b29374a5d564a4662fe02c5ed081f5fc7a4",
+   "size": 63247
+  },
+  "Assets/Moxiang/ue_import/char_biped.bin": {
+   "sha256": "e1c64fc9a1b2e48fba478661f528a983035003dc9855db60028cdf9d1929886d",
+   "size": 4392
+  },
+  "Assets/Moxiang/ue_import/char_biped.gltf": {
+   "sha256": "be8a2e2dad440cd653a3cb439a5dd2cb39e909297442340bf10686fe7a52f5f3",
+   "size": 16836
+  },
+  "Assets/Moxiang/ue_import/char_bobu.bin": {
+   "sha256": "fc829264ca01ac5542a73a6ef9610df05f0f8ad0332dc7b58654e3dd6e71aeab",
+   "size": 145920
+  },
+  "Assets/Moxiang/ue_import/char_bobu.gltf": {
+   "sha256": "8e4c501cfccffa8e4854e20d7c58a21c5e7b95fe5cf662130d79d3ec0e4dd609",
+   "size": 26669
+  },
+  "Assets/Moxiang/ue_import/fire_quad.obj": {
+   "sha256": "2d5a0794d6a384f515b99e63ce1efa96d1198457fb4e3da0772c4d25dcd70d76",
+   "size": 173
+  },
+  "Assets/Moxiang/ue_import/ground_fix.json": {
+   "sha256": "99c7735b221034a551afbf5d75e5f5c92b0b44ddcaf5dff6f158c626a475a653",
+   "size": 962
+  },
+  "Assets/Moxiang/ue_import/test_terrain33.obj": {
+   "sha256": "6fb55f82f077dc75cc31122591c2ac3cb2e487456ad089169664da4445b95e39",
+   "size": 111322
+  }
+ },
+ "note": "Generated by Tools/build_inputs_manifest.py; commit it whenever an input changes."
+}
