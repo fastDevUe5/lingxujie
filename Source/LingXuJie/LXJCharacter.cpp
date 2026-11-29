@@ -101,13 +101,13 @@ ALXJCharacter::ALXJCharacter()
 		static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshAsset(
 			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> StandAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> RunAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> SwordAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 
 		if (CharacterMeshAsset.Succeeded())
 		{
@@ -130,10 +130,10 @@ void ALXJCharacter::BeginPlay()
 
 	// Resolve the four clips once. The constructor's FObjectFinders keep them alive for the cook; these loads
 	// are what the state machine uses, and a missing one is named in the log instead of failing silently.
-	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
-	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
-	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
-	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
+	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
+	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
+	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
+	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 	if (SwordAnimAsset)
 	{
 		SwordLength = FMath::Max(0.3f, SwordAnimAsset->GetPlayLength());
