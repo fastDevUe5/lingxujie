@@ -7814,3 +7814,26 @@ MX_LZ_ 96 / MX_OBJ_ 121 / MX_LIGHT_ 17 / MX_FLAME_ 30 / MX_LAMPFLAME_ 11
 
 **判据沉淀**：以后任何重建结束，跑同一条自检：
 `缺网格 == 0 且 NULL 槽 == 0 且 默认材质槽 <= 1（占位 Cube）`
+
+### 247.8 灌木（basic_bush_01 等）核对与提亮（2026-11-29 22:20）
+
+人点名 `MX_OBJ_basic_bush_01_103`。
+
+**核对结果：结构上是完整的**
+
+```
+Mesh basic_bush_01，4 个材质槽全部有材质
+贴图：Pfefab_tree_leaves_6..9（双下划线名已被我重定向到存在的单名贴图）
+.mod 材质表：basic_bush_01.mod → Pfefab_tree_leaves_9.tif  ✅ 一致
+```
+
+**问题在贴图本身很暗**：
+
+```
+Pfefab_tree_leaves_9  均值 (0, 25, 2)    ← 深绿，几乎全黑
+Pfefab_tree_leaves_4  均值 (77, 7, 16)   ← 暗红（map_17_redbush 用，画面右侧那丛红的是它）
+```
+
+**已做**：这 8 个 leaf 材质的 Emissive 乘 4 提亮（原来是 unlit，贴图太暗看起来像没材质）。
+
+**结论**：灌木现在是"深绿/暗红"，颜色是**数据本身**如此（绿丛 + 红丛并存），不是漏做。
