@@ -71,3 +71,10 @@ Assets/Moxiang/ue_import/objects/*_tm.gltf
 Assets/Moxiang/ue_import/objects/*_tm.materials.json
 Assets/Moxiang/ue_import/objects/baboo02_bark_only.gltf
 Config/DefaultEditor.ini
+
+# 例外（2026-11-29，第 299/300 节）：关卡文件本身入库。
+# Content 共 4.9 GB（可重建/可重下），但 LingXuJie.umap 只有 467 KB，且它是**唯一丢了就回不来**的文件。
+# 注意：必须先放行目录，再只放行那一个文件（"Content/" 写了会让子目录无法再纳入）。
+!Content/Maps/
+Content/Maps/*
+!Content/Maps/LingXuJie.umap

@@ -2949,3 +2949,70 @@ bash Tools/snapshot_scene.sh                      → scene unchanged since the 
 - 5 个桶没有 P1 参照贴图（体检里点名，只能人看）；
 - **Data Validation 没接**：现在审计是"脚本跑"，不是"存档就拦"。要接就得写 C++ 的 `UEditorValidatorBase`
   子类并启用插件——这是可选项，需要你点头才动工程配置。
+
+## 300. "只要文件不丢就行" —— 对，但要看是哪个文件（关卡已入 git，LFS）(2026-11-29 18:49)
+
+**结论**：**git 能根除"文件丢失"，不能根除"内容被代码改回去"。** 两者都要，现在都做了。
+
+### 一、先量体积：为什么不能"把 Content 都放 git"
+
+```
+Content/            4,647 个文件、4,922 MB     ← 这就是当初 5.2 GB LFS 推不上去的原因
+Content/Maps/LingXuJie.umap                 467 KB   ← 唯一"丢了就回不来"的那个文件
+.git（含旧 archive-lfs）                    5,630 MB
+```
+
+**4.9 GB 不可行；467 KB 毫无压力。** 所以做法是：**只把关卡文件放行**（其余资产可重建/可重下）。
+
+### 二、git 能解决什么、不能解决什么
+
+| 问题 | git 能不能 | 说明 |
+| --- | --- | --- |
+| 文件被删、被覆盖、被重建冲掉 | ✅ **能** | `git checkout <commit> -- Content/Maps/LingXuJie.umap` 一条命令拿回来 |
+| 想知道"场景什么时候变成这样的" | ✅ 能 | `git diff` / `git log -- Assets/Map/level_snapshot.json` |
+| **内容被代码重新生成回旧样子** | ❌ **不能** | 恢复文件之后，下一次重建又会按代码重造一遍 → 这要靠生成器正确 + `LOST`/`CHANGED` 门禁 |
+
+**所以"文件不丢"是必要条件，不是充分条件。** 你担心的"搞乱了"有两种：丢了（git 治）、变回代码的样子（门禁治）。
+
+### 三、这轮落地（实测）
+
+1. `.gitignore` 加了**最窄的例外**（必须先放行目录再放行文件）：
+   ```
+   !Content/Maps/
+   Content/Maps/*
+   !Content/Maps/LingXuJie.umap
+   ```
+2. `.gitattributes` 里 `*.umap filter=lfs` 本来就存在 → 它走 **Git LFS**（仓库不膨胀）。
+   实测：`git lfs ls-files` → `Content/Maps/LingXuJie.umap`；提交只有 3 行指针。
+3. `Tools/snapshot_scene.sh` 现在**一次提交两个文件**：
+   - `Assets/Map/level_snapshot.json`（文本，可 diff）
+   - `Content/Maps/LingXuJie.umap`（LFS，可恢复）
+   并且**只在文本快照显示场景真的变了时才提交**（关卡文件的字节每次保存都会变，靠这个闸门避免噪音提交）；
+   `--force` 用于首次/已知良好状态。
+
+### 四、恢复实测（刚做的）
+
+```
+① 记下当前 umap 的 sha256
+② 跑一次重建 → 字节确实变了（UE 每次保存都会重写包内 GUID）
+③ git checkout HEAD -- Content/Maps/LingXuJie.umap
+④ 重新算 sha256 → 与①完全一致 ✅    （编辑器开着也能恢复）
+```
+
+**这就是你要的那个"最基本的前提保证"**：最坏情况下，一条命令把场景文件拿回来。
+
+### 五、操作注意（说清楚）
+
+- 恢复的是**磁盘上的文件**；编辑器里已加载的关卡在内存里，要看恢复后的样子需要**重开关卡/编辑器**
+  （编辑器下次保存会用内存版本覆盖磁盘，所以顺序是：先关/重开，再操作）。
+- **推送会带 LFS 对象**：每次验收约 467 KB。不推送也完全可用（本地历史就在 `.git`）；
+  推送前留意 GitHub 的 LFS 配额（1 GB 免费）。
+- 备份仍然保留：`Saved/backups/*.umap` 最近 10 份（不依赖 git，也不占 LFS 配额）。
+
+### 六、现在的"不丢"是三层
+
+| 层 | 是什么 | 恢复方式 |
+| --- | --- | --- |
+| 1 | **git 提交里的 `.umap`（LFS）** | `git checkout <commit> -- Content/Maps/LingXuJie.umap` |
+| 2 | `Saved/backups/*.umap`（最近 10 份，不依赖 git） | 复制回去 |
+| 3 | **文本快照**（`level_snapshot.json`） | 看差异、找原因、按清单重造 |

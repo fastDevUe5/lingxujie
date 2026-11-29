@@ -82,7 +82,8 @@
 9b. **重建是"清零重造"，不是"更新"；重建后必须看 MANIFEST 的 `LOST` 与 `CHANGED`。**
    `build_level.ensure_empty_level()` 在重建前会 `destroy_actor` 掉**场景里所有 actor**，然后只重造
    "代码里写了怎么造"的东西。**只存在于 `.umap` 里的（手摆的 actor、编辑器中手动改的显示属性）重建后一律不回**，
-   而 `.umap` **不在 git 里**，没有退路（NEXT-SESSION 282）。
+   而 `.umap` 现在**已经入库**（见硬约束 5 的例外 + `Tools/snapshot_scene.sh`），没回来的东西可以 `git checkout <commit> -- Content/Maps/LingXuJie.umap` 拿回文件，
+   但**拿回文件不等于拿回意图**——下一次重建还会按代码重造（NEXT-SESSION 282/300）。
    - **"做完"= 写进 `Tools/build_*.py`，或写在资产属性上**；只在 `.umap` 里摆过 = 没做完；
    - 清单记录 **label / class / 位置 / 材质 / 解析后的 `BaseTex` / 灯参数**，重建后自动对账；
    - **`LOST` = 命令失败**：丢失清单写成 `Saved/level_manifest_lost.json`（为空时删掉），
@@ -309,7 +310,11 @@
    - 工具是否齐：`Tools/doctor.sh` 期望 `RESULT: all present`。Git 自带 364 个（sed/awk/grep/find/
      xargs/diff/patch/unzip/xxd/base64/file/less/tar/ssh…）；`jq`/`make`/`python`/`7z` 是后来用 winget
      装的（`env.sh` 已把它们加进 PATH）。
-5. **大资产不进 git**（2026-11-27 起，见 NEXT-SESSION 第 81 节）：
+5. **大资产不进 git，但关卡文件在里面**（2026-11-27 定，2026-11-29 加例外）：
+   **例外：`Content/Maps/LingXuJie.umap`（467 KB，走 LFS）入库** —— 它是唯一丢了就回不来的文件，
+   `Tools/snapshot_scene.sh` 在快照变化时把它和 `Assets/Map/level_snapshot.json` 一起提交；
+   恢复：`git checkout <commit> -- Content/Maps/LingXuJie.umap`（编辑器里已加载的关卡需重开才看得到）。
+   其余仍然全部不入库（Content 共 4.9 GB，可重建/可重下）：
    **`Content/` 整目录、`Assets/` 下所有二进制（png/jpg/obj/bin/glb/dds/hdr/fbx…）一律不入库**，
    由 `.gitignore` 挡住。**只提交文本**：源码、文档、工具、`.gltf`/`.json`（`build_level.py` 要读的参数与引用）。
    **理由**：Fab 有账号就能重下、墨香源文件在研究区、`Content/` 由 `build_level.py` 重建 ——
