@@ -94,17 +94,17 @@ void ALXJLoginHUD::DrawHUD()
 	const float PanelY = Height * 0.34f;
 	const float ButtonH = 40.f * Scale;
 
-	FCanvasTileItem Panel(FVector2D(PanelX, PanelY), FVector2D(PanelW, ButtonH * 2.6f), LoginPanelBack);
-	Panel.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(Panel);
+	FCanvasTileItem MenuPanel(FVector2D(PanelX, PanelY), FVector2D(PanelW, ButtonH * 2.6f), LoginPanelBack);
+	MenuPanel.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(MenuPanel);
 
 	auto Button = [this, Font, Scale, Width](const FString& Label, float X, float Y, float W, float H,
 	                                         bool bPrimary)
 	{
-		FCanvasTileItem Back(FVector2D(X, Y), FVector2D(W, H),
+		FCanvasTileItem ButtonBack(FVector2D(X, Y), FVector2D(W, H),
 			bPrimary ? FLinearColor(0.18f, 0.15f, 0.08f, 0.95f) : FLinearColor(0.10f, 0.12f, 0.16f, 0.95f));
-		Back.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Back);
+		ButtonBack.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(ButtonBack);
 
 		FCanvasTextItem Item(FVector2D(X + W * 0.5f, Y + H * 0.28f), FText::FromString(Label), Font, LoginInk);
 		Item.Scale = FVector2D(Scale, Scale);

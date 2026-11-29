@@ -61,6 +61,21 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
+	// The scene spawns the character it is making in the GameMode's StartPlay, which runs *after* this pawn's
+	// BeginPlay, so the tag lookup there finds nothing. Keep looking until it appears.
+	if (!PreviewTarget.IsValid())
+	{
+		TArray<AActor*> Found;
+		UGameplayStatics::GetAllActorsWithTag(GetWorld(), PreviewTargetTag, Found);
+		if (Found.Num() > 0)
+		{
+			PreviewTarget = Found[0];
+			ApplyCamera();
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: camera target acquired (%s)"),
+				*PreviewTarget->GetActorLabel());
+		}
+	}
+
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	if (!PC)
 	{
