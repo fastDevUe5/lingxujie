@@ -1,6 +1,6 @@
 {
  "level": "/Game/Maps/LingXuJie",
- "actor_count": 309,
+ "actor_count": 307,
  "actors": [
   {
    "label": "HeightFog",
@@ -26,40 +26,6 @@
    "pitch": 0.0,
    "yaw": 0.0,
    "roll": 0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ]
-  },
-  {
-   "label": "MX_CHARACTER",
-   "class": "LXJCharacter",
-   "x": 8700.0,
-   "y": -6200.0,
-   "z": 3765.0,
-   "pitch": 0.0,
-   "yaw": 180.0,
-   "roll": -0.0,
-   "scale": [
-    1.0,
-    1.0,
-    1.0
-   ],
-   "mesh": {
-    "name": "MatineeCam_SM",
-    "tris": 4528
-   }
-  },
-  {
-   "label": "MX_CHAR_LOOK",
-   "class": "SkeletalMeshActor",
-   "x": 9410.0,
-   "y": -6200.0,
-   "z": 3772.8,
-   "pitch": 0.0,
-   "yaw": 180.0,
-   "roll": 90.0,
    "scale": [
     1.0,
     1.0,
