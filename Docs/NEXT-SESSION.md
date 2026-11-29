@@ -5168,3 +5168,47 @@ actor  SkeletalMeshActor0 at (0, 0, 0)
 
 编辑器停在 **L_CharMake**（建角图，15 actors 含 PIE 会话）；兰州图未动；`log_scan RESULT: 0`。
 
+## 337. Live Coding 部署的正确组合找到了；建角假人真正的 bug 是"包围盒 2020 cm"（2026-12-01 01:20）
+
+### 一、部署（回答"为什么老重启"）
+
+**`live_compile.ps1` 自己的置前是错的**：它 `SetForegroundWindow($editor.MainWindowHandle)`，
+而同一进程里有多个顶层窗口，`MainWindowHandle` 指到的是 **Live Coding 控制台窗口**，
+所以 `Ctrl+Alt+F11` 发给了控制台 → 编辑器里 `Starting Live Coding compile.` 一行都没有 → 脚本超时。
+
+**可用的组合（实测一次成功）**：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\ui.ps1 -Action focus -Title "LingXuJie - 虚幻编辑器"
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -NoFocus
+```
+
+`-NoFocus` 让脚本不再自己置前，按键就落在我们刚聚焦的**主窗口**上。
+判据：日志出现 `Starting Live Coding compile.` 且随后 `Live coding succeeded`，
+再 PIE 确认**行为变了**（不能只看 succeeded）。
+
+### 二、真正的 bug：角色的 actor 包围盒是 2020 cm（20 米）
+
+```
+CHARMAKE: mannequin dropped -804 cm to the floor (bounds centre 206, height 2020)
+```
+
+已排除：骨架不匹配（`SK_Man`/`SK_Manstand_default` 同 `SK_Man_Skeleton`）、缩放（`FEET: bind 92.37, scale 1.743`，
+与兰州一致）、不可见。**姿态本身被放大/炸开**才是所有"巨大碎片/空天空"的来源。
+
+同时注意日志顺序：`pawn ready` 出现在 `spawned` 之前 → **pawn 的 BeginPlay 早于 GameMode 生成角色**，
+所以相机在 Tick 里才拿到目标，而且瞄的是一个 20 米高 actor 的中心（头顶 10 米处）。
+
+### 三、下一条（一个对比就能定性）
+
+在 **LingXuJie** 里 PIE，打印世界角色的同一组 `GetActorBounds`：
+
+- 若**也是 ~2020 cm** → 预览没问题，只是相机/取景问题；
+- 若 **~170 cm** → 说明"不给控制器、不经 PlayerStart 直接 spawn 角色"会让它的姿势不被求值，
+  那就照正常流程生成（PlayerStart/控制器），或改成不依赖角色类、用已验证能正确渲染的方式。
+
+```bash
+# 复现（PIE 内）
+bash Tools/uepy.sh Saved/scratch/probe_visibility.py
+```
+
