@@ -7727,3 +7727,26 @@ Failed to compile Material for platform PCD3D_SM6, Default Material will be used
 
 **仍偏暗**：树冠（`pfefab_tree_leaves_*`）——这些贴图均值偏红 `(159,12,10)`，
 不是绿叶 albedo，需要另找正确贴图（候选 `108_pinetree`、`13_stree00x`）。
+
+### 247.4 外观已基本恢复（2026-11-29 20:45）
+
+### 关键结论（本次事故的完整因果）
+
+```
+1. 崩溃 → Content/Moxiang/Arch 的 96 个桶网格丢失 → 建筑变蓝
+   修复：build_map_obj 重导 + 逐个赋回 actor ✅
+2. place_objects 重放摆件时，材质槽被赋成 WorldGridMaterial（引擎默认）
+   → 摆件全部蓝色/灰色
+   修复：用 _material_table()（.mod → 贴图）反查 + _ensure_texture_material 赋回，544 槽位 ✅
+3. 植被（竹/草/树）的贴图是 alpha 抠图，在 lit 材质下法线不对 → 发黑
+   修复：改成 Unlit + Masked + TwoSided + Emissive=贴图 ✅
+   竹子用 M_Obj_bamboo_branch（贴图均值 67,92,24 绿）
+```
+
+截图 `bamboo_back.png`：**竹子、草、建筑、山体、地面全部正常**。
+
+### 遗留
+
+- 植被用 Unlit（不吃光照），夜里会偏亮，属临时方案；
+- 少数树（pfefab_tree_leaves_*）贴图本身偏红/灰，颜色与竹草不一致；
+- 火焰仍是 30 张交叉面片（Niagara 在编辑器视口不显示，PIE 内正常）。
