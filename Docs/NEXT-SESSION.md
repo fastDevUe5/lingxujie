@@ -3664,3 +3664,57 @@ validation: 1 distinct asset problem(s), 1 on the known list      exit 0
 bash Tools/validate_assets.sh     # 官方 commandlet；期望 new problems: 0
 bash Tools/audit_frames.sh        # 20 视点；期望 compare exit code: 0
 ```
+
+## 310. P2.4 前置：玩家动作不是"只有一支"，是**名字散落在三套命名里**（2026-11-29 19:45）
+
+### 一、查到的实情（推翻"只有一支动画"的印象）
+
+| 事实 | 数据 |
+| --- | --- |
+| `resources/anm` 里动画文件总数 | **4,056** |
+| `man.chx`（玩家角色定义）声明的动作 | **2,329 条**（`m001..m466` 这类纯编号 + 命名片段混在一起），**2,324 个文件存在** |
+| 我们已导入的 | **1 支**（`stand_default.anm`，`SK_Character_Stand_Anim`） |
+| 当前角色资产 | 71 SkeletalMesh / 51 Skeleton / **8 AnimSequence** / **0 AnimBlueprint** / 0 Montage |
+
+**命名有三套，混在同一目录里**：
+
+1. **玩家通用（按武器流派）**：`stand_default` / `walk_default` / `run_default`，
+   以及 `stand_gum` / `walk_gum` / `run_gum`、`*_do`、`*_chang`、`*_amki`…（剑/刀/道…）
+2. **玩家剑招**：`m_gum_01..04`、`gum_01..08`、`gum_idle`
+3. **按角色编号的整套**：`m003_stand_01..03` / `m003_walk` / `m003_run` / `m003_attack_01` /
+   `m003_damage` / `m003_die`（`m003` 这组是"一整套动作"的样板，说明编号族里也藏着完整套装）
+
+⇒ **走路、跑步、待机、挥剑的素材全都有，缺的一直是"把多支动画导进同一个骨架"这一步。**
+
+### 二、为什么现在只导了一支（技术原因，不是数据原因）
+
+现有管线：`Tools/export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra mods...]`
+**一个 glTF 只写一支动画**。所以每加一支动作就要再导一次 glTF，而每次导入 UE 又会生成一套
+SkeletalMesh + Skeleton + PhysicsAsset —— 动画对不上已有骨架。这就是"只导一支"的由来。
+
+### 三、P2.4 的落地步骤（按顺序，每步都可验证）
+
+| # | 动作 | 验收 |
+| --- | --- | --- |
+| 1 | 扩展 `export_mod_anim_gltf.py`：接受**多支 anm**，在一个 glTF 里写多条 animation | `python -c` 检查 glTF `animations` 长度 = N |
+| 2 | 重新导出角色：`stand_default` + `walk_default` + `run_default` + `m_gum_01` | UE 里出现 **4 个 AnimSequence 共用一个 Skeleton** |
+| 3 | `build_character.py` 导入并保留全部 AnimSequence（幂等） | 资产清单里 4 支，骨架只有一个 |
+| 4 | 动画蓝图或代码切片段（见下） | PIE 里站着/走/跑/挥剑都能播 |
+| 5 | 验收：PIE 跑一圈 + 挥一刀 | 不扭曲、不滑步（滑步 = 移动速度与步伐周期不匹配，可用 `MaxWalkSpeed` 对齐） |
+
+**第 4 步有两个方案，要先定**：
+
+| 方案 | 做法 | 代价 / 风险 |
+| --- | --- | --- |
+| **A. 动画蓝图（计划里写的）** | 建 AnimBP + 状态机 | **Python 不能建 AnimGraph 节点**（图编辑 API 不暴露），只能手点或写 C++ |
+| **B. 代码切片段（先用）** | C++ 里按速度在 stand/walk/run 之间切 `SetAnimation`，攻击时播 `m_gum_01` | 没有状态机，切换生硬；但**能立刻验收"不扭曲"**，且不改资产 |
+
+**建议**：先做 B 拿到 PIE 验收，再把 B 的切换逻辑搬进 AnimBP（那时状态机只是"把已有逻辑画出来"）。
+理由：A 需要人工在编辑器里连图，无法被脚本化验证；B 可以今天就用数据验证脚步是否对得上。
+
+### 四、当前状态（下次会话从这里接）
+
+- 分类器 `Tools/classify_player_motions.py` 已写好在跑（按大腿反相/首尾闭合/手臂幅度给 2324 支打标签），
+  但**名字在这三套里已经够用，不需要靠它猜**；它留着作为"编号族里找动作"的备用工具。
+  ⚠️ 已知小 bug：`seconds` 列取了 `ticks` 而不是 `frame`，数值偏大，下次修。
+- 下一步就是上表第 1 步（多动画 glTF），**未开始**。
