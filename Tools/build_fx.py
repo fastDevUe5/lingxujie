@@ -463,7 +463,9 @@ def add_fire_wobble(mel, material, mask_v, uv_node):
     connect(mel, phase, "", wave, "")
     amplitude = mel.create_material_expression(material, unreal.MaterialExpressionConstant,
                                                -280, 1420)
-    amplitude.set_editor_property("r", 16.0)
+    # 7 cm, not 16: at 16 the tip swung far enough that the flame read as waving rather than burning
+    # (owner, 2026-11-29). The sine still travels up the card, it just leans less.
+    amplitude.set_editor_property("r", 7.0)
     scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -120, 1300)
     connect(mel, wave, "", scaled, "A")
     connect(mel, amplitude, "", scaled, "B")
@@ -693,113 +695,27 @@ def spawn_or_fit(sub, label, location, rotation, scale, mesh, material):
     return actor
 
 
-GLOW_SIZE_CM = 86.0
-GLOW_LIFT_CM = 4.0
+GLOW_REMOVED_NOTE = "the bowl glow disc was removed on the owner's request"
 
 
-def build_glow_material():
-    """Additive radial glow, no texture: a soft orange disc for the bowl mouth.
+def remove_bowl_glows():
+    """Delete every MX_FIREGLOW_* disc, and the material that drew it.
 
-    The bowl's interior is its own emissive surface, so without something bridging them the eye reads
-    "glowing bowl" and "flame" as two separate objects meeting at a line. A wide, soft, additive disc in
-    the mouth makes the transition light instead of an edge (2026-11-29).
+    The disc was a horizontal additive quad with a radial gradient. Viewed from eye level a flat quad in
+    the bowl mouth reads as a piece of paper rather than as light, so it made the base worse, not better
+    (owner, 2026-11-29). The flame's own additive falloff already lights that area.
     """
-    path = "%s/M_FireGlow" % FX_DIR
-    material = unreal.load_asset(path)
-    if material is None:
-        material = asset_tools().create_asset("M_FireGlow", FX_DIR, unreal.Material,
-                                              unreal.MaterialFactoryNew())
-    if material is None:
-        return None
-    mel = prepare(material, unreal.BlendMode.BLEND_ADDITIVE)
-    uv = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
-                                        -900, 0)
-    half = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector,
-                                          -900, 140)
-    half.set_editor_property("r", 0.5)
-    half.set_editor_property("g", 0.5)
-    offset = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -740, 60)
-    length = mel.create_material_expression(material, unreal.MaterialExpressionLength, -580, 60)
-    scale = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -580, 180)
-    scale.set_editor_property("r", 1.6)
-    scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -420, 120)
-    one = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -420, 240)
-    one.set_editor_property("r", 1.0)
-    inverted = mel.create_material_expression(material, unreal.MaterialExpressionSubtract,
-                                              -260, 120)
-    radial = mel.create_material_expression(material, unreal.MaterialExpressionSaturate, -110, 120)
-    squared = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 30, 120)
-    colour = mel.create_material_expression(material, unreal.MaterialExpressionConstant3Vector,
-                                            190, 120)
-    colour.set_editor_property("constant", unreal.LinearColor(1.0, 0.55, 0.18, 1.0))
-    tinted = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 330, 120)
-    connect(mel, uv, "", offset, "A")
-    connect(mel, half, "", offset, "B")
-    connect(mel, offset, "", length, "")
-    connect(mel, length, "", scaled, "A")
-    connect(mel, scale, "", scaled, "B")
-    connect(mel, one, "", inverted, "A")
-    connect(mel, scaled, "", inverted, "B")
-    connect(mel, inverted, "", radial, "")
-    connect(mel, radial, "", squared, "A")
-    connect(mel, radial, "", squared, "B")
-    connect(mel, colour, "", tinted, "A")
-    connect(mel, squared, "", tinted, "B")
-    connect_property(mel, tinted, "", "MP_EMISSIVE_COLOR")
-    material.set_editor_property("disable_depth_test", True)
-    mel.layout_material_expressions(material)
-    mel.recompile_material(material)
-    unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("M_FireGlow rebuilt: additive radial disc, depth test off")
-    return material
-
-
-EMBER_SCALE = 0.55
-EMBER_SIZES = ((1.0, 1.0), (1.15, 0.95), (0.9, 1.1))
-EMBER_YAWS = (0.0, 55.0, 115.0)
-EMBER_SINK_CM = 8.0
-
-
-def place_embers(mesh, material):
-    """Short wide cards inside the bowl, so the pot is full of fire instead of showing its dark liner.
-
-    Without this the flame's lower body ends and the brazier's dark inner wall shows through, which is the
-    seam the owner keeps seeing (2026-11-29). The embers reuse the same sheet and the same phase instances,
-    so they cost nothing but three actors per fire.
-    """
-    fire_rows, _ = table_rows()
     sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    placed = 0
-    for index, row in enumerate(fire_rows):
-        point = to_ue(row)
-        for card, ((width, height), yaw) in enumerate(zip(EMBER_SIZES, EMBER_YAWS)):
-            location = unreal.Vector(point.x, point.y, point.z - EMBER_SINK_CM)
-            rotation = unreal.Rotator(pitch=0.0, yaw=yaw, roll=0.0)
-            scale = unreal.Vector(FIRE_CARD_SIZES[0][0] * width * EMBER_SCALE,
-                                  1.0,
-                                  FIRE_CARD_SIZES[0][1] * height * EMBER_SCALE)
-            card_material = unreal.load_asset("%s/M_FireSubUV_Card%d" % (FX_DIR, card)) or material
-            if spawn_or_fit(sub, "MX_EMBER_%02d_%d" % (index, card), location, rotation, scale,
-                            mesh, card_material):
-                placed += 1
-    log("bowl embers: %d" % placed)
-    return placed
-
-
-def place_glow(mesh, material):
-    """One flat disc per fire point, lying in the bowl mouth."""
-    fire_rows, _ = table_rows()
-    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    placed = 0
-    for index, row in enumerate(fire_rows):
-        point = to_ue(row)
-        location = unreal.Vector(point.x, point.y, point.z + GLOW_LIFT_CM)
-        rotation = unreal.Rotator(pitch=90.0, yaw=0.0, roll=0.0)
-        scale = unreal.Vector(GLOW_SIZE_CM / 60.0, GLOW_SIZE_CM / 60.0, 1.0)
-        if spawn_or_fit(sub, "MX_FIREGLOW_%02d" % index, location, rotation, scale, mesh, material):
-            placed += 1
-    log("bowl glows: %d" % placed)
-    return placed
+    removed = 0
+    for actor in list(sub.get_all_level_actors()):
+        if actor.get_actor_label().startswith("MX_FIREGLOW"):
+            if sub.destroy_actor(actor):
+                removed += 1
+    material_path = "%s/M_FireGlow" % FX_DIR
+    if unreal.EditorAssetLibrary.does_asset_exist(material_path):
+        unreal.EditorAssetLibrary.delete_asset(material_path)
+    log("bowl glows removed: %d actors, material deleted" % removed)
+    return removed
 
 
 def place_fire(mesh, material, lift=None):
@@ -963,8 +879,7 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
         return 0
     wave_mesh = ensure_wave_quad()
     cards = place_fire(wave_mesh or mesh, fire_material, fire_lift)
-    glow_material = build_glow_material()
-    glow = place_glow(mesh, glow_material) if glow_material is not None else 0
+    remove_bowl_glows()
     embers = place_embers(wave_mesh or mesh, fire_material)
     place_lantern_flame(mesh, fire_material)
     prune_duplicate_lanterns()
