@@ -8416,8 +8416,8 @@ mat = po._ensure_texture_material(texture, "building")   # texture 来自 17_arc
 buckets 96 | worldgrid 0 | flat 1（只剩 MX_LZ_TEST4）
 ```
 
-`MX_LZ_TEST4` 的贴图 `test4` 在数据里根本不存在（`17_arch.json` 没有 png），是**孤儿桶**，
-是否删除等人拍板，本次不动。
+`MX_LZ_TEST4` 的贴图 `test4` 在数据里根本不存在（`17_arch.json` 没有 png），是**孤儿桶**。
+**人确认（2026-11-29 14:50）：保留，不删。** 它是纯色兜底，不影响其它桶。
 
 ### 贴图是否正确（n_grass_002）
 
