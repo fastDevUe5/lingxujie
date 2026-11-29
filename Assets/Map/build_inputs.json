@@ -892,6 +892,10 @@
    "sha256": "2d5a0794d6a384f515b99e63ce1efa96d1198457fb4e3da0772c4d25dcd70d76",
    "size": 173
   },
+  "Assets/Moxiang/ue_import/fire_quad_wave.obj": {
+   "sha256": "ab29715d9d5c013229e79548326170b918f13b8ffce4b71d6808b72e6e59d7d8",
+   "size": 12075
+  },
   "Assets/Moxiang/ue_import/ground_fix.json": {
    "sha256": "99c7735b221034a551afbf5d75e5f5c92b0b44ddcaf5dff6f158c626a475a653",
    "size": 962

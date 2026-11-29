@@ -247,6 +247,66 @@ def ensure_quad():
     return unreal.load_asset(path)
 
 
+WAVE_OBJ = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "fire_quad_wave.obj")
+WAVE_COLUMNS = 8
+WAVE_ROWS = 16
+
+
+def write_wave_quad_obj():
+    """Write a subdivided version of fire_quad.obj: 60 cm square, pivot at the bottom edge.
+
+    Same axes and UV convention as the flat quad (x -30..30, z 0..60, v = 1 at the bottom), only with
+    enough vertices for a vertex-shader wave to have something to bend.
+    """
+    lines = ["# fire card quad, subdivided for a vertex wave", "mtllib none"]
+    for row in range(WAVE_ROWS + 1):
+        z = 60.0 * row / WAVE_ROWS
+        for column in range(WAVE_COLUMNS + 1):
+            x = -30.0 + 60.0 * column / WAVE_COLUMNS
+            lines.append("v %.4f 1.0000 %.4f" % (x, z))
+    for row in range(WAVE_ROWS + 1):
+        v = 1.0 - row / float(WAVE_ROWS)
+        for column in range(WAVE_COLUMNS + 1):
+            u = column / float(WAVE_COLUMNS)
+            lines.append("vt %.4f %.4f" % (u, v))
+    stride = WAVE_COLUMNS + 1
+    for row in range(WAVE_ROWS):
+        for column in range(WAVE_COLUMNS):
+            a = row * stride + column + 1
+            b = a + 1
+            c = a + stride
+            d = c + 1
+            lines.append("f %d/%d %d/%d %d/%d" % (a, a, b, b, d, d))
+            lines.append("f %d/%d %d/%d %d/%d" % (a, a, d, d, c, c))
+    os.makedirs(os.path.dirname(WAVE_OBJ), exist_ok=True)
+    with open(WAVE_OBJ, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines) + "\n")
+    return WAVE_OBJ
+
+
+def ensure_wave_quad():
+    """The subdivided card the fire is drawn on, imported once."""
+    path = "%s/SM_FireQuadWave" % FX_DIR
+    mesh = unreal.load_asset(path)
+    if mesh is not None:
+        return mesh
+    obj = write_wave_quad_obj()
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", obj)
+    task.set_editor_property("destination_path", FX_DIR)
+    task.set_editor_property("destination_name", "SM_FireQuadWave")
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    asset_tools().import_asset_tasks([task])
+    mesh = unreal.load_asset(path)
+    if mesh is None:
+        log("wave quad import produced nothing")
+        return None
+    log("FX: SM_FireQuadWave imported (%d x %d segments)" % (WAVE_COLUMNS, WAVE_ROWS))
+    return mesh
+
+
 def prepare(material, blend, two_sided=True):
     """Clear a material down to an empty unlit graph and return the expressions library.
 
@@ -337,6 +397,65 @@ def sheet_uv(mel, material, cols, rows, fps, top, phase=None):
     return sample
 
 
+def add_fire_wobble(mel, material, mask_v, uv_node):
+    """Bend the card sideways with a travelling sine, anchored at the bottom edge.
+
+    mask_v carries V (1 at the bottom, 0 at the top, matching the OBJ's UVs). height = 1 - V, so the
+    displacement is zero at the bottom (the edge stays inside the brazier) and largest at the tip. The
+    phase includes V so the wave travels up the card instead of the whole quad sliding sideways.
+    """
+    one = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -700, 1100)
+    one.set_editor_property("r", 1.0)
+    height = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -560, 1080)
+    connect(mel, one, "", height, "A")
+    connect(mel, mask_v, "", height, "B")
+
+    squared = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -420, 1100)
+    cubed = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -280, 1140)
+    connect(mel, height, "", squared, "A")
+    connect(mel, height, "", squared, "B")
+    connect(mel, squared, "", cubed, "A")
+    connect(mel, height, "", cubed, "B")
+
+    speed = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -700, 1240)
+    speed.set_editor_property("r", 2.2)
+    time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -860, 1240)
+    travel = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -700, 1360)
+    travel.set_editor_property("r", 6.0)
+    phase_time = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                                -560, 1240)
+    phase_uv = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -560, 1360)
+    phase = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -420, 1300)
+    connect(mel, time, "", phase_time, "A")
+    connect(mel, speed, "", phase_time, "B")
+    connect(mel, mask_v, "", phase_uv, "A")
+    connect(mel, travel, "", phase_uv, "B")
+    connect(mel, phase_time, "", phase, "A")
+    connect(mel, phase_uv, "", phase, "B")
+
+    wave = mel.create_material_expression(material, unreal.MaterialExpressionSine, -280, 1300)
+    connect(mel, phase, "", wave, "")
+    amplitude = mel.create_material_expression(material, unreal.MaterialExpressionConstant,
+                                               -280, 1420)
+    amplitude.set_editor_property("r", 16.0)
+    scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -120, 1300)
+    connect(mel, wave, "", scaled, "A")
+    connect(mel, amplitude, "", scaled, "B")
+    sway = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 20, 1240)
+    connect(mel, scaled, "", sway, "A")
+    connect(mel, cubed, "", sway, "B")
+
+    zero = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 20, 1380)
+    zero.set_editor_property("r", 0.0)
+    pair = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, 160, 1300)
+    connect(mel, sway, "", pair, "A")
+    connect(mel, zero, "", pair, "B")
+    offset = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, 300, 1300)
+    connect(mel, pair, "", offset, "A")
+    connect(mel, zero, "", offset, "B")
+    connect_property(mel, offset, "", "MP_WORLD_POSITION_OFFSET")
+
+
 def build_fire_material(emissive=FIRE_EMISSIVE):
     """Additive, unlit, two-sided; the sheet runs on Time and the colour is tex(uv) * emissive.
 
@@ -389,6 +508,8 @@ def build_fire_material(emissive=FIRE_EMISSIVE):
     connect(mel, gain, "", faded, "A")
     connect(mel, fade_ramp, "", faded, "B")
     connect_property(mel, faded, "", "MP_EMISSIVE_COLOR")
+
+    add_fire_wobble(mel, material, mask_v, faded)
 
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
@@ -691,7 +812,8 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     fire_material = build_fire_material(FIRE_EMISSIVE if fire_emissive is None else fire_emissive)
     if fire_material is None:
         return 0
-    cards = place_fire(mesh, fire_material, fire_lift)
+    wave_mesh = ensure_wave_quad()
+    cards = place_fire(wave_mesh or mesh, fire_material, fire_lift)
     place_lantern_flame(mesh, fire_material)
     prune_duplicate_lanterns()
     place_niagara_fires()
