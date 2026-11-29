@@ -51,8 +51,17 @@ else
         log "WARNING: UnrealEditor is running; its Live Coding mutex can make UBT fail"
     fi
     BUILD_LOG="$LOG_DIR/build.log"
+    # Write a small .cmd and run it instead of passing a quoted command line to `cmd //c`: under MSYS that
+    # form silently starts an interactive cmd shell, which prints its banner, exits 0 and compiles NOTHING -
+    # the log then says "build exit code: 0" while the DLL keeps its old timestamp (found 2026-11-29).
+    BUILD_CMD="$LOG_DIR/build_cmd.cmd"
+    {
+        printf '@echo off\r\n'
+        printf '"%s" LingXuJieEditor Win64 Development -Project="%s" -WaitMutex -NoHotReloadFromIDE\r\n' \
+            "$(cygpath -w "$BUILD_BAT")" "$(cygpath -w "$PROJECT")"
+    } >"$BUILD_CMD"
     set +e
-    cmd //c "\"$(cygpath -w "$BUILD_BAT")\" LingXuJieEditor Win64 Development -Project=\"$(cygpath -w "$PROJECT")\" -WaitMutex -NoHotReloadFromIDE" >"$BUILD_LOG" 2>&1
+    MSYS_NO_PATHCONV=1 cmd.exe /c "$(cygpath -w "$BUILD_CMD")" >"$BUILD_LOG" 2>&1
     BUILD_EXIT=$?
     set -e
     grep -E 'error|Result:|Output binary' "$BUILD_LOG" | tail -20 || true
@@ -60,6 +69,13 @@ else
     if [ "$BUILD_EXIT" -ne 0 ]; then
         log "BUILD FAILED - see $BUILD_LOG"
         exit "$BUILD_EXIT"
+    fi
+    # An exit code alone does not prove a build happened: require the module to be newer than the sources.
+    MODULE="$LXJ_ROOT/Binaries/Win64/UnrealEditor-LingXuJie.dll"
+    if [ -f "$MODULE" ]; then
+        log "module: $(date -r "$MODULE" '+%H:%M:%S') (must be after the source edit)"
+    else
+        log "WARNING: module not found at $MODULE"
     fi
 fi
 

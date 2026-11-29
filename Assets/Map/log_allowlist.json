@@ -82,6 +82,12 @@
    "reason": "The handled ensure that follows 'A finish compilation has been requested on Texture2D ... but it is still being compiled': our rebuild saves the level while textures are still compiling. Two lines per occurrence (the ensure header and the EnsureFailed echo). Recorded 2 so a rise is visible; the real fix is to let compilation finish before saving.",
    "recorded": "2026-11-29",
    "count": 2
+  },
+  {
+   "pattern": "Exporting collision geometry with too many triangles",
+   "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321.",
+   "recorded": "2026-11-29",
+   "count": 1
   }
  ]
 }

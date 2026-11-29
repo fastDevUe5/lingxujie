@@ -92,10 +92,15 @@ ALXJCharacter::ALXJCharacter()
 
 		// Hard references (not LoadObject) so the cooker keeps the assets: a path-only load is
 		// invisible to the reference graph and ships as a missing mesh.
+		//
+		// The mesh, skeleton and clips come from one four-clip glTF import and reference each other, so the
+		// paths follow that import's layout (it nests by the glTF's own folders). Renaming that family onto the
+		// older flat names is blocked by the engine - AnimSequence.skeleton and SkeletalMesh.skeleton are
+		// read-only - so these are the real paths rather than the pretty ones (2026-11-29).
 		static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshAsset(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_Character_Stand.SK_Character_Stand"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Char.SK_Char"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> StandAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_Character_Stand_Anim.SK_Character_Stand_Anim"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/Anim_Stand.Anim_Stand"));
 
 		if (CharacterMeshAsset.Succeeded())
 		{

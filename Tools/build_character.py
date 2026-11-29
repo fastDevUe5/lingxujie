@@ -68,7 +68,12 @@ TEXTURE_DIRS = [os.path.join(STUDY, "resources", n) for n in ("dds", "tga", "tif
 CONVERTED_DIR = "C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
 
 ROOT = "/Game/Moxiang/Skeletal/Characters/m_character_stand"
-MESH = ROOT + "/SkeletalMeshes/SK_Character_Stand"
+# The four-clip import lands nested (the importer appends the glTF's own folder structure), and its mesh,
+# skeleton and clips all reference each other consistently. Renaming that family onto the older flat names is
+# blocked by two engine rules - AnimSequence.skeleton and SkeletalMesh.skeleton are read-only, and a rename
+# cannot target a package that is resident in memory - so the project points at the family as imported
+# (2026-11-29). A later tidy-up pass can rename it after a restart, when the old packages are not loaded.
+MESH = ROOT + "/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Char"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/batch/m_character_stand.gltf"
@@ -92,7 +97,7 @@ STAND_UP = unreal.Rotator(pitch=0.0, yaw=180.0, roll=90.0)
 LOOK_LABEL = "MX_CHAR_LOOK"
 LOOK_LOCATION = (9410.0, -6200.0)
 GROUND_Z = 3675.0
-ANIM = ROOT + "/SkeletalMeshes/SK_Character_Stand_Anim"
+ANIM = ROOT + "/SkeletalMeshes/Anim_Stand"
 TEST_PREFIXES = ("MX_CHAR_LOOK", "MX_CHAR_TURN", "MX_CHAR_FACE")
 
 

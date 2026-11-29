@@ -4220,3 +4220,69 @@ Python 里 **Interchange 的管线是可构造的**（`Saved/scratch/probe_inter
 ```
 
 **下一步**从第三节的两条路线里选一条试，先写探测脚本确认 `import_animations` 是否生效，再动 `build_character`。
+
+## 321. P2.4 第 2 步：4 支动画真正落在一个骨架上了（含两次事故与三个工具 bug）（2026-11-29 20:50）
+
+### 一、结果（先看数）
+
+```
+mesh: SK_Char
+  slots 15/15 filled, skeleton=SK_Char_Skeleton
+  Anim_Stand              2.03s skeleton=SK_Char_Skeleton
+  SK_Charwalk_default     1.30s skeleton=SK_Char_Skeleton
+  SK_Charrun_default      1.17s skeleton=SK_Char_Skeleton
+  SK_Charm_gum_01         2.03s skeleton=SK_Char_Skeleton
+distinct skeletons: 1          ← 关键：四支同一骨架
+```
+
+`Saved/Screenshots/char_plaza.png`：广场上角色正常（蓝袍、面部、发型、站姿），材质槽 15/15。
+`bash Tools/log_scan.sh` → **RESULT: 0**。
+
+### 二、卡在哪、为什么（两条引擎硬规则）
+
+| 现象 | 真正原因 |
+| --- | --- |
+| 4 支动画只导入 1 支 | `destination_name` 与 glTF 内网格同名时，导入器只产一支；换名后（`TryAnim`）**一次出 4 支** |
+| 改名总失败 | **`rename_asset` 不能把资产改到一个"本会话里刚删过"的包名上**（旧包还在内存里） |
+| 改完名字段丢了 | **`AnimSequence.skeleton` 与 `SkeletalMesh.skeleton` 都是只读**，改名不能转移绑定 |
+| `SK_Character_Stand_Anim` 永远坏 | 导入器**自己会生成 `<mesh>_Anim`**（且没绑骨架），正好占住这个标准路径 |
+
+**结论**：这套"先删后改名"的路线在这台机器上走不通。最终采用**导入器自己产出的资产族**（`SK_Char` +
+`SK_Char_Skeleton` + 4 支片段，彼此引用一致），把 `LXJCharacter.cpp` 与 `build_character.py` 的路径指过去。
+路径较长（导入器按 glTF 内部目录嵌套），但**引用正确、可编译、可播放**。
+
+### 三、我造成的事故（如实记录）
+
+1. **删了不该删的**：合并脚本先删旧资产、再改名，改名失败后"清理残留"把新代的 mesh/骨架也删了 →
+   角色一度无 mesh、无骨架，3 支片段悬空。
+2. **编辑器被隐藏对话框卡死**：`Save Content` 窗口存在但 `visible=False`，类名是 `UnrealWindow`
+   而不是对话框类 `#32770`，所以 `EditorGuard dismiss` 和 `CloseEditor` 都看不到它，
+   MCP 全部超时。**正确处理**：按标题枚举窗口并 `PostMessage(WM_CLOSE)`（脚本
+   `Saved/scratch/close_save_dialog.ps1`）。
+3. 期间共重启编辑器 4 次（每次都跑 `SetupLayout`，并复位视角）。
+
+### 四、三个工具 bug（都已修）
+
+| # | bug | 危险程度 | 修法 |
+| --- | --- | --- | --- |
+| 1 | `build_all.sh` 用 `cmd //c "…Build.bat…"`，MSYS 下变成**启动交互 cmd**：打印横幅、**exit 0、什么都没编译** | **极高**（"编译成功"是假的） | 改成写 `Saved/Logs/build_cmd.cmd` 再用 `cmd.exe /c` 执行；并**打印 DLL 时间戳**做真实校验 |
+| 2 | `level_manifest.diff` 的 `added` 用了错的集合（第 319 节） | 高（丢失门禁静默失效） | 已修 + 7 个用例的回归测试 |
+| 3 | `log_scan` 把一次 ensure 的 30 行 callstack 当 30 条问题 | 中（淹没真问题） | 已修（折叠） |
+
+修完实测：`[20:48:13] module: 20:48:12`，DLL 时间戳确实更新，`Result: Succeeded`。
+
+### 五、当前状态与下一步
+
+| 项 | 状态 |
+| --- | --- |
+| 角色 mesh / 骨架 / 4 支动画 | ✅ 同一骨架，15/15 槽 |
+| C++ | ✅ 已指向新资产族并**编译通过**（`build exit 0` + DLL 时间戳校验） |
+| 场景 | ✅ 309 actors，快照无变化，日志 0 |
+| **下一步** | **切换片段**：走（`SK_Charwalk_default`）/ 跑（`SK_Charrun_default`）/ 挥剑（`SK_Charm_gum_01`），再验 PIE「跑一圈 + 挥一刀」 |
+
+### 六、遗留（诚实列出）
+
+- 资产命名不漂亮（`SK_CharImport/m_character_stand/SkeletalMeshes/SK_Char`）。想改漂亮必须
+  **重启后不删旧包**再改名，是一次独立的清理任务，不与功能混做。
+- `StaticMeshActor_0`（地图合并网格，52 万三角）会触发一次引擎启动告警，已白名单（count=1）并说明原因：
+  地图是"按贴图合并成桶"的产物，"加简单碰撞"没有意义；真正修法是按桶拆碰撞，列入待办。
