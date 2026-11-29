@@ -3418,3 +3418,77 @@ OBJ 顶点本身就是世界坐标，actor 只是在原点。所以：
    我建议**先一个文件**，超过 200 条再拆。
 
 批了我就按第四节验收做；不批就停在设计，继续别的。
+
+## 307. 联网查证：这是通病，官方在 5.8 给了同一件事的答案（2026-11-29 19:35）
+
+人提的：**"别闭门造车，这问题肯定是通病"**。查了，确实是通病，而且 **Epic 在 5.8 里给的正是一模一样的架构**。
+
+### 一、查到的关键事实
+
+| 来源 | 结论 |
+| --- | --- |
+| [UE 5.8 PCG 手动编辑/Data Overrides 说明](https://adventuresincausality.com/unreal/unreal-pcg/parameters-tools-overrides/) | 5.8 新增**非破坏性手动编辑**：可选中/排除/修改/还原，**全部覆盖记录在 Data Overrides 窗口**里 |
+| [Epic 官方 NREAL Fest 讲稿（Biome Core/PCG）](https://epiclounge.co.kr/v3/unrealfest2026/replay_pdf/d1-t1-s2.pdf) | 原话要点：**Manual Editing for non-destructive manual editing of PCG data and artifacts through selection, exclusion, modification and support for restoring data** |
+| [5.7/5.8 PCG 生产化综述](https://www.positioniseverything.net/unreal-engine-5-7-preview-explained-epic-makes-pcg-production-ready/) | 5.8 继续扩展为"手动覆盖 + Data Overrides 窗口 + 复杂属性" |
+| [程序化世界教程：手摆的陷阱](https://www.strayspark.studio/learn/courses/procedural-worlds-pcg/why-procedural) | "手摆不可扩展、也活不过反馈"——把布景变成可编辑规则 |
+| [PCG 引擎参考（社区整理）](https://github.com/donchitos/claude-code-game-studios/blob/05ad7c8a5b8aa2aa86bbd3439ae7cf7295cac418/docs/engine-reference/unreal/plugins/pcg.md) | 5.8 变更点同上：非破坏手动编辑 + Data Overrides |
+| [Perforce + UE5 生成资产的讨论](https://qa.fmod.com/t/unwanted-messages-when-team-members-get-latest-with-ue5-perforce-p4v/24109/5) | 业界的另一种做法：**生成的资产也进源码控制**，避免每次"重新生成导致本地差异" |
+
+**共同模式（一句话）**：**生成的是"批量"，人改的是"增量 delta"，生成之后再把 delta 重新贴回去。**
+—— 这就是我第 306 节提的方案，**不是我瞎想的，正是官方的做法**。
+
+### 二、但要看清一个差别（决定要不要换成 PCG）
+
+Epic 的机制作用在 **PCG 生成出来的实例**上（点 → 实例 → 可被覆盖）。
+我们的几何**不是 scatter 出来的**，是从客户端 OBJ 来、**按贴图合并成一个网格**、顶点就是世界坐标：
+
+- `MX_LZ_N_GRASS_002` 这一个 actor 其实是**全图所有草簇**，包围盒横跨整图（第 305 节实测）；
+- 这些 actor 的位置全是 (0,0,0)，**没有任何"实例变换"可覆盖**。
+
+⇒ **PCG Data Overrides 套不到我们身上**，除非把管线改成"逐对象实例 + PCG 摆放"，
+而那会把"忠实复刻客户端几何"这个前提拆掉（合并网格正是为了忠实）。**代价远大于收益。**
+
+**所以：借它的"架构"，不换它的"产品"。**
+
+### 三、据此修订 A 的设计（比 306 更接近官方模型）
+
+在 306 的基础上加一个字段，让"人的偏差"和"代码的值"同时留痕：
+
+```json
+{
+  "version": 1,
+  "tweaks": [
+    {
+      "label": "MX_CHARACTER",
+      "generated": {"location": [9000.0, -6100.0, 3960.0]},
+      "set":       {"location": [9000.0, -6300.0, 4050.0]},
+      "note": "人往前提了 2 米，站在台阶前"
+    }
+  ]
+}
+```
+
+- `generated` = 采集那一刻**代码摆出来的值**（回写前）；
+- `set` = 人改后的值，**重建时最后应用**；
+- 二者的差就是"人的意图"。**当构建器自己改了这个 actor，`generated` 会和当前代码不符** →
+  `audit_tweaks.py` 报"这条覆盖建立在一个已经变化的基线上，请复核"——**这正是官方 delta 模型里的
+  危险点，我们把它显式检查出来**。
+- `note` 必填（一句话说明为什么改），因为**意图**是唯一不能自动恢复的东西。
+
+### 四、还查到的两条我们已经在做的
+
+1. **生成的资产进源码控制**（Perforce 讨论里的建议）→ 我们对应的是
+   `Assets/Map/level_snapshot.json` + `.umap` 入 git（第 299/300 节）、输入哈希（304 节）；
+2. **World Partition / OFPA / Data Layers 是持久化层**（5.7 综述）→ 我们在 299 节评估过：
+   会把 289 个 actor 拆成 289 个二进制文件、仍不进 git、且与"重建重写"冲突。
+
+### 五、结论与待批
+
+**A 的架构被官方验证是对的**（生成 + 持久 delta + 重建后重贴）。
+修订后要你批的仍是三件（同 306 节，多了一个 `generated` 字段与必填 `note`）：
+
+1. 字段范围：位置/旋转/缩放/灯参数（材质槽暂不做）；
+2. 优先级：**手改覆盖代码**，且 `generated` 与代码不符时**报"基线已变，请复核"**（不自动覆盖）；
+3. 一个文件 `Assets/Map/hand_tweaks.json`，超 200 条再拆。
+
+批了我按 306 节第四节那 4 步验收做。
