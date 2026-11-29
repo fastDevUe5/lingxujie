@@ -2159,3 +2159,59 @@ re.findall(rb'[ -~]{4,}', open('.../resources/mod/fire.mod','rb').read())
 - `MaterialEditingLibrary.connect_material_expressions` **只能连两个节点**；
   连到材质输出必须用 `connect_material_property(node, out, unreal.MaterialProperty.MP_EMISSIVE_COLOR)`，
   否则报 `Cannot nativize 'Material' as 'ToExpression'`，而且此时图已经被清空 —— 材质会变成空的。
+
+## 144. SkeletalMesh **没有** `set_material`；改槽数组里的 struct 再写回去是**静默无效**
+
+**现象**：给骨骼网格接材质，日志说"assigned 8 of 8 slots"，画面还是灰白。
+
+**三种写法，只有一种有效（2026-11-29 实测）：**
+
+| 写法 | 结果 |
+| --- | --- |
+| `mesh.set_material(index, mat)` | ❌ `'SkeletalMesh' object has no attribute 'set_material'` |
+| `slots = mesh.get_editor_property("materials")` → 改 `slots[i]` → `mesh.set_editor_property("materials", slots)` | ❌ **静默无效**：重新读回还是旧材质，不报错 |
+| 新建 `unreal.SkeletalMaterial()` 逐个填 `material_slot_name` + `material_interface`，整数组一次写回 | ✅ 生效 |
+
+**注意**：`unreal.SkeletalMaterial()` 新结构的 `material_slot_name` 是空串，
+槽名一旦被冲掉就再也追不到"这个槽该用哪张贴图" —— 槽名要自己按原样填回去
+（`Tools/build_character.py` 干脆从 glTF 的 material 名重建，冲掉了也能自愈）。
+
+**同一类坑的历史**：`Tools/apply_boss_material.py` 把 `set_material` 包在 `try/except` 里，
+所以它那句 "assigned the material to N slot(s)" 从来没成立过 —— 异常被自己吞了。
+
+## 145. MCP `run_python` 用 `__name__ = "__mcp__"` 执行 —— 带 `if __name__ == "__main__"` 的脚本一行都不打印
+
+**现象**：`run_python.ps1 -Path Tools\audit_scene.py` 返回 `(no output)`，日志里也什么都没有。
+脚本没坏：它结尾是 `if __name__ == "__main__": raise SystemExit(...)`，而 `run_python` 传的 `__name__` 是 `"__mcp__"`。
+
+**两种有效做法：**
+
+```python
+# A. 脚本自己兼容（新写的工具建议这样）
+if __name__ == "__main__" or __name__ == "__mcp__":
+    main()
+
+# B. 包一层，import 之后调 main()（不用改被调脚本）
+import importlib.util
+spec = importlib.util.spec_from_file_location("audit_scene", r"C:/.../Tools/audit_scene.py")
+module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+print(module.main())
+```
+
+`Docs/DATA-MAP.md` 第 7 节原来写的是 `exec(compile(src, ...), {"__name__": "audit_scene"})` ——
+`"audit_scene"` 同样不等于 `"__main__"`，**那条 recipe 从来没跑出过东西**。已改。
+
+**判据**：`run_python` 返回 `(no output)` 且日志无 `LogPython` 行 → 先怀疑 `__name__` 或脚本被 `if __name__` 包住，
+不要怀疑"工具坏了"。
+
+## 146. 多部件合并的 glTF：材质序号只在**单个 .mod 内**唯一，按序号做身份必然撞槽
+
+**现象**：角色 4 个部件（身体/头发/手/鞋）共 7 个 `.mod` 材质块，导出后只有 6 个槽；
+手和鞋都落在"身体槽 4"上，必然采到身体的贴图。
+
+**原因**：`.mod` 的面组写的是**本文件内**的材质块序号，`m_body01` 用 1..5、`m_hair01` 用 0、
+`m_hand01`/`m_shoes01` 都用 1。拿序号当键，两个部件的 1 就是同一个键。
+
+**规则**：合并多个文件时，材质身份 = `(来源文件, 本文件内序号)`，槽名也把部件写进去
+（`m_hand01_mat1`）。改完要核对**顶点/索引缓冲一字节没变**（本项目 115800 字节 identical），
+证明只动了槽，没动几何。

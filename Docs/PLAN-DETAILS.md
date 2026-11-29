@@ -10,8 +10,8 @@
 | P1.2 氛围 | BGM + 雾/天空 | ✅ | `audio/bg_login.mp3` 在；`map_environment.csv` 有 17 号 fog/bgm 1669。⚠️ `fog_start`/`sight` 有乱码，接之前对照 `.bmhm` 核 |
 | P1.3 可走性 | 玩家/相机 | ✅ | PIE 正常（起点 3875） |
 | P1.4 机位 | 无依赖 | ✅ | — |
-| P2.1 材质 | 贴图 + `.mod` 材质块 | 🟡 | 贴图在 `resources/dds`；`m_body01.mod` 有 5 个 MATERIAL 块，名字解析为空 → 要补映射 |
-| P2.2 脸 | `m_face01.mod` | ❓ | 0 骨骼、6.8 KB，未查 |
+| P2.1 材质 | 贴图 + `.mod` 材质块 | ✅ | 8 槽接 4 张贴图（`m_nude`/`m_hair01`/`m_hands`/`m_foots`），`Tools/build_character.py` 幂等重建；先修了导出器的材质撞槽（NEXT-SESSION 277） |
+| P2.2 脸 | `m_face01.mod` | 🟡 | **不是贴图，是头部几何**：118 顶点 / 0 骨骼，材质块贴图名为空；要导成网格挂头骨（NEXT-SESSION 277） |
 | P2.3 动画 | anm 关键帧 | ✅ | 方法明确 |
 | P2.4 动画蓝图 | 引擎功能 | ✅ | — |
 | P3.1 玉门关 19 | 地形 + 网格 | ✅ | `terrain/19.hfl.csv`；`stm_exact/19_*.obj` 590 个 |

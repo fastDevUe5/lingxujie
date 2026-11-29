@@ -1,0 +1,383 @@
+"""Give the player character a surface: import its four textures and assign the eight slots.
+
+The character is five .mod files on one skeleton (body, hair, hand, shoe), merged into one glTF by
+Tools/export_mod_anim_gltf.py. Each part names its own texture in its material blocks, so the slot
+mapping is read from the data rather than guessed:
+
+    slot name "m_body01_mat5"  ->  part m_body01, material block 5  ->  m_nude.tga
+    slot name "m_hair01_mat0"  ->  part m_hair01, material block 0  ->  m_hair01.tga
+    slot name "m_hand01_mat1"  ->  part m_hand01, material block 1  ->  m_hands.tga
+    slot name "m_shoes01_mat1" ->  part m_shoes01, material block 1 ->  m_foots.tga
+
+The block index in the slot name is 1-based for the body, hand and shoe files and 0-based for the
+hair file, which is why the lookup falls back instead of assuming one convention: a part with a
+single material block uses it for every slot, and otherwise the index is tried as 1-based then as
+0-based. With the current data both readings agree.
+
+Export (run from a normal shell, before this):
+    python Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body01.mod \\
+        <study>/resources/anm/stand_default.anm \\
+        Assets/Moxiang/ue_import/batch/m_character_stand.gltf \\
+        <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_hand01.mod \\
+        <study>/resources/mod/m_shoes01.mod
+
+Then, in the editor:
+    powershell -ExecutionPolicy Bypass -File Tools\\run_python.ps1 -Path Tools\\build_character.py
+
+Idempotent: textures re-import when their source changes, materials rebuild in place, slots are
+reassigned every run.
+"""
+
+import os
+import struct
+import sys
+
+import unreal
+
+_TOOLS_DIR = os.path.dirname(os.path.abspath(globals().get("__file__") or
+                                            "C:/Users/tk/Desktop/lingxujie/Tools/build_character.py"))
+if _TOOLS_DIR not in sys.path:
+    sys.path.insert(0, _TOOLS_DIR)
+
+import dds_to_png  # noqa: E402
+
+STUDY = "C:/Users/tk/Desktop/moxiang-study"
+MOD_DIR = os.path.join(STUDY, "resources", "mod")
+TEXTURE_DIRS = [os.path.join(STUDY, "resources", n) for n in ("dds", "tga", "tif")]
+CONVERTED_DIR = "C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
+
+ROOT = "/Game/Moxiang/Skeletal/Characters/m_character_stand"
+MESH = ROOT + "/SkeletalMeshes/SK_Character_Stand"
+TEXTURE_DIR = ROOT + "/Textures"
+MATERIAL_DIR = ROOT + "/Materials"
+GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/batch/m_character_stand.gltf"
+
+MATERIAL_BLOCK_MARKER = 0x00F00000
+MATERIAL_BLOCK_AT = 28
+TEXTURE_NAME_AT = 0x9C
+NAME_BYTES = 32
+
+# Hair cards read better with both faces drawn; nothing else on a body needs it.
+TWO_SIDED_PARTS = ("m_hair",)
+
+# The source rig lies on its own Y axis with its face towards -X, so the imported mesh needs a roll
+# of 90 to stand up and a yaw of 180 to put the face on the owner's forward axis (+X). Measured, not
+# guessed: two instances with yaw 0 and yaw 180 photographed from the same camera - 180 shows the
+# chest, 0 shows the back (Saved/Screenshots/p2_turn180_close.png vs p2_turn0_close.png).
+# On an actor whose root is the mesh this is the actor rotation; on a Character it belongs on the
+# mesh component's relative rotation.
+STAND_UP = unreal.Rotator(pitch=0.0, yaw=180.0, roll=90.0)
+
+LOOK_LABEL = "MX_CHAR_LOOK"
+LOOK_LOCATION = (9410.0, -6200.0)
+GROUND_Z = 3675.0
+ANIM = ROOT + "/SkeletalMeshes/SK_Character_Stand_Anim"
+TEST_PREFIXES = ("MX_CHAR_LOOK", "MX_CHAR_TURN", "MX_CHAR_FACE")
+
+
+def log(text):
+    unreal.log("[LingXuJie] CHAR: %s" % text)
+
+
+# ------------------------------------------------------------------ source data ----
+
+def slot_names():
+    """The slot names, read from the glTF rather than from the imported asset.
+
+    The importer names each slot after the glTF material, but that is a side effect, not a
+    guarantee: rebuilding the array with a struct that lacks a name wipes it, and then the slot
+    can no longer be traced to a texture. Reading the names from the glTF makes the run
+    self-repairing - a lost name is restored instead of being skipped.
+    """
+    import json
+    with open(GLTF, encoding="utf-8") as handle:
+        document = json.load(handle)
+    return [material["name"] for material in document.get("materials", [])]
+
+
+def material_blocks(stem):
+    """Texture names of one .mod, in material-block order."""
+    path = os.path.join(MOD_DIR, stem + ".mod")
+    if not os.path.exists(path):
+        log("source model missing: %s" % path)
+        return []
+    data = open(path, "rb").read()
+    names = []
+    offset = MATERIAL_BLOCK_AT
+    while offset + 12 <= len(data):
+        marker = struct.unpack_from("<I", data, offset)[0]
+        size = struct.unpack_from("<I", data, offset + 4)[0]
+        if size <= 0 or offset + 8 + size > len(data) + 4:
+            break
+        payload = offset + 8
+        if marker == MATERIAL_BLOCK_MARKER and payload + TEXTURE_NAME_AT + NAME_BYTES <= len(data):
+            raw = data[payload + TEXTURE_NAME_AT:payload + TEXTURE_NAME_AT + NAME_BYTES]
+            names.append(raw.split(b"\x00")[0].decode("ascii", "ignore").strip())
+        offset = payload + size
+    return names
+
+
+def texture_for_part(blocks, slot):
+    """The texture a material slot names, tolerating 0-based and 1-based block indices."""
+    if not blocks:
+        return ""
+    if len(blocks) == 1:
+        return blocks[0]
+    if 0 < slot <= len(blocks):
+        return blocks[slot - 1]
+    if 0 <= slot < len(blocks):
+        return blocks[slot]
+    return ""
+
+
+def parse_slot(slot_name):
+    """'m_body01_mat5' -> ('m_body01', 5). The engine hands back a Name, not a str."""
+    slot_name = str(slot_name)
+    if "_mat" not in slot_name:
+        return None, None
+    part, _, index = slot_name.rpartition("_mat")
+    try:
+        return part, int(index)
+    except ValueError:
+        return part, None
+
+
+# ---------------------------------------------------------------------- assets ----
+
+def texture_source(stem):
+    """Path to a PNG Unreal will accept, converting a client .dds first if needed."""
+    cached = os.path.join(CONVERTED_DIR, stem + ".png")
+    if os.path.exists(cached):
+        return cached
+    for folder in TEXTURE_DIRS:
+        if not os.path.isdir(folder):
+            continue
+        for entry in os.listdir(folder):
+            if os.path.splitext(entry)[0].lower() != stem.lower():
+                continue
+            path = os.path.join(folder, entry)
+            if not path.lower().endswith(".dds"):
+                return path
+            os.makedirs(CONVERTED_DIR, exist_ok=True)
+            dds_to_png.convert(path, cached)
+            log("converted %s -> %s" % (os.path.basename(path), cached))
+            return cached
+    return None
+
+
+def ensure_texture(stem):
+    if not stem:
+        return None
+    path = TEXTURE_DIR + "/T_" + stem
+    source = texture_source(stem)
+    if source is None:
+        log("texture source missing: %s" % stem)
+        return None
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path)
+
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = TEXTURE_DIR
+    task.destination_name = "T_" + stem
+    task.automated = True
+    task.save = True
+    task.replace_existing = True
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.EditorAssetLibrary.load_asset(path)
+    if texture is None:
+        log("texture import failed: %s" % stem)
+        return None
+    log("imported %s from %s" % (path, os.path.basename(source)))
+    return texture
+
+
+def ensure_material(stem, texture, two_sided):
+    """Rebuild the material in place so re-running always ends at the same result."""
+    if texture is None:
+        return None
+    name = "M_Char_" + stem
+    path = MATERIAL_DIR + "/" + name
+    material = unreal.EditorAssetLibrary.load_asset(path)
+    if material is None:
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+        if material is None:
+            log("could not create %s" % path)
+            return None
+
+    library = unreal.MaterialEditingLibrary
+    library.delete_all_material_expressions(material)
+
+    sample = library.create_material_expression(
+        material, unreal.MaterialExpressionTextureSample, -400, 0)
+    sample.set_editor_property("texture", texture)
+    library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    roughness = library.create_material_expression(
+        material, unreal.MaterialExpressionConstant, -400, 200)
+    roughness.set_editor_property("r", 0.85)
+    library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    material.set_editor_property("two_sided", bool(two_sided))
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("material %s <- %s (two_sided=%s)" % (name, texture.get_name(), bool(two_sided)))
+    return material
+
+
+def rebuild_slots(mesh, materials, names):
+    """Write the whole material array at once, with fresh structs.
+
+    Editing the struct returned by get_editor_property and setting the array back is a silent
+    no-op - measured: slot 0 still returns the importer's instance afterwards. Building new
+    SkeletalMaterial structs and assigning the array does work, which is why this is done in one
+    pass instead of per slot. The names come from the caller because a struct built here starts
+    with an empty name.
+    """
+    source = mesh.get_editor_property("materials")
+    rebuilt = []
+    for index, entry in enumerate(source):
+        item = unreal.SkeletalMaterial()
+        item.set_editor_property(
+            "material_slot_name",
+            names[index] if index < len(names) else entry.get_editor_property("material_slot_name"))
+        item.set_editor_property("material_interface", materials.get(index))
+        rebuilt.append(item)
+    mesh.set_editor_property("materials", rebuilt)
+    return rebuilt
+
+
+def drop_importer_instances(keep_prefix="M_Char_"):
+    """The importer writes one MaterialInstanceConstant per primitive; ours replace them."""
+    removed = 0
+    for path in unreal.EditorAssetLibrary.list_assets(
+            MATERIAL_DIR, recursive=True, include_folder=False):
+        name = path.rsplit("/", 1)[-1].split(".")[0]
+        if name.startswith(keep_prefix):
+            continue
+        unreal.EditorAssetLibrary.delete_asset(path)
+        removed += 1
+    if removed:
+        log("removed %d importer material instance(s)" % removed)
+    return removed
+
+
+def place_look(mesh):
+    """One instance in the plaza at the measured orientation, playing the stand clip.
+
+    Ground contact comes from the actor bounds, not a hand-tuned Z: the mesh's pivot is somewhere
+    near the middle of the body, so the height of the lowest bound changes with the pose.
+    """
+    anim = unreal.EditorAssetLibrary.load_asset(ANIM)
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for actor in list(subsystem.get_all_level_actors()):
+        if any(actor.get_actor_label().startswith(prefix) for prefix in TEST_PREFIXES):
+            subsystem.destroy_actor(actor)
+
+    actor = subsystem.spawn_actor_from_class(
+        unreal.SkeletalMeshActor,
+        unreal.Vector(LOOK_LOCATION[0], LOOK_LOCATION[1], GROUND_Z),
+        STAND_UP)
+    if actor is None:
+        log("could not spawn the look actor")
+        return None
+    actor.set_actor_label(LOOK_LABEL)
+    component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    if component is None:
+        log("the spawned actor has no SkeletalMeshComponent")
+        return None
+    component.set_skeletal_mesh_asset(mesh)
+    component.set_editor_property("override_materials", [])
+
+    if anim is not None:
+        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        instance = component.get_anim_instance()
+        if instance is not None:
+            instance.set_animation_asset(anim)
+            try:
+                instance.set_looping(True)
+                instance.set_playing(True)
+            except Exception as error:  # noqa: BLE001
+                log("animation start failed: %r" % error)
+        log("playing %s (%.2f s)"
+            % (anim.get_name(), anim.get_editor_property("sequence_length")))
+
+    origin, extent = actor.get_actor_bounds(False)
+    lift = GROUND_Z - (origin.z - extent.z)
+    location = actor.get_actor_location()
+    actor.set_actor_location(
+        unreal.Vector(location.x, location.y, location.z + lift), False, False)
+    origin, extent = actor.get_actor_bounds(False)
+    log("%s at (%.0f, %.0f, %.0f) yaw=%.0f roll=%.0f height=%.0f bottom=%.0f"
+        % (LOOK_LABEL, origin.x, origin.y, origin.z, STAND_UP.yaw, STAND_UP.roll,
+           extent.z * 2.0, origin.z - extent.z))
+    return actor
+
+
+# ------------------------------------------------------------------------ main ----
+
+def main():
+    mesh = unreal.EditorAssetLibrary.load_asset(MESH)
+    if mesh is None:
+        log("mesh missing: %s" % MESH)
+        return
+
+    slots = mesh.get_editor_property("materials")
+    log("mesh has %d slot(s)" % len(slots))
+    if not slots:
+        return
+
+    names = slot_names()
+    if len(names) != len(slots):
+        log("glTF says %d material(s) but the mesh has %d slot(s)" % (len(names), len(slots)))
+    log("slot names from the glTF: %s" % names)
+
+    cache = {}
+    chosen = {}
+    assigned = 0
+    for index, entry in enumerate(slots):
+        slot_name = names[index] if index < len(names) else str(
+            entry.get_editor_property("material_slot_name"))
+        part, slot = parse_slot(slot_name)
+        if part is None:
+            log("  [%d] %-20s unparseable slot name, left alone" % (index, slot_name))
+            continue
+        if part not in cache:
+            cache[part] = material_blocks(part)
+            log("  %s material blocks: %s" % (part, cache[part]))
+        texture_name = os.path.splitext(texture_for_part(cache[part], slot))[0]
+        if not texture_name:
+            log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
+            continue
+        texture = ensure_texture(texture_name)
+        two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
+        material = ensure_material(texture_name, texture, two_sided)
+        if material is None:
+            continue
+        chosen[index] = material
+        assigned += 1
+        log("  [%d] %-20s -> %-18s %s" % (index, slot_name, texture_name, material.get_name()))
+
+    rebuild_slots(mesh, chosen, names)
+    drop_importer_instances()
+
+    empty = [i for i, entry in enumerate(mesh.get_editor_property("materials"))
+             if entry.get_editor_property("material_interface") is None]
+    log("assigned %d of %d slot(s); %d still empty" % (assigned, len(slots), len(empty)))
+    if empty:
+        log("slots left empty: %s" % empty)
+
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    place_look(mesh)
+    level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    level.save_current_level()
+    log("done")
+
+
+try:
+    main()
+except Exception as error:  # noqa: BLE001
+    import traceback
+    log("FATAL: %r" % error)
+    log(traceback.format_exc())

@@ -40,7 +40,7 @@
 | 材质 | `.mod` 材质表 / `17_arch.json` 的 texture | — | `/Game/Moxiang/Props/Materials/M_Obj_<stem>` | 槽位引用 | 按贴图一张 |
 | 灯光 | `tables/world_lights.csv` / `GX_LIGHT` | — | — | `MX_LIGHT_0000..0016` | **17** |
 | 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` → `.chr → .mod` 的材质名 | `skull_flame01.tga`（火）、`smoke.tga`（烟） | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、`T_SkullFlame01`、`T_Smoke`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×1、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
-| 角色 | 客户端 4 部件 | 合并 glTF | 角色网格 | `MX_CHARACTER`（占位 Cube） | 1 |
+| 角色 | 客户端 4 部件 `.mod`（身体/头发/手/鞋）+ `stand_default.anm` | `Assets/.../batch/m_character_stand.gltf`（8 prims / 96 joints / 1 anim） | `/Game/Moxiang/Skeletal/Characters/m_character_stand/*`（`SK_Character_Stand` + 4 张 `T_m_*` + 4 个 `M_Char_*`，**8 个槽**） | `MX_CHAR_LOOK`（验货用，静止）；游戏里的 `ALXJCharacter` 仍是占位 Cube | 1 + 1 |
 | 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
 
 **没有摆的**：`Map_17_GreenBush/GreenTree/RedBush/RedTree` 4 种运行时散布植被
@@ -144,10 +144,11 @@ python Tools/audit_data.py        # 数据侧：贴图/V 翻转/地面烘焙/白
 ```
 
 ```python
-# 编辑器内：场景侧
-src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-8").read()
-exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
-# 期望 RESULT: PASS（288 actors / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
+# 编辑器内：场景侧。audit_scene.py 结尾是 if __name__ == "__main__"，而 MCP 的 run_python
+# 用 __name__ = "__mcp__" 执行，所以「直接 exec 源码」一行都不打印（gotcha #145）。
+# 包装脚本 Saved/scratch/run_audit_scene.py 就是干这个的：
+python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程根用 powershell -ExecutionPolicy Bypass -File
+# 期望 RESULT: PASS（actors: 288 + 1 个临时 MX_CHAR_LOOK = 289 / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
 ```
 
 ---
@@ -163,5 +164,6 @@ exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
 | `rebuild_arch.py` / `reimport_bucket.py` | `17_arch.json`、`17_arch_*.obj` | `/Game/Moxiang/Arch/*`、`MX_LZ_*` |
 | `bake_ground.py` | `.hfl`、`.vch`、`resources/dds` | `Assets/Moxiang/tiles17/*`、`M_Moxiang_Ground` |
 | `build_fx.py` | `map_objects.csv` 的 `.chr` 行、`fire.mod`/`titan_smoke.mod` 的材质名 | `/Game/Moxiang/FX/*`（两个材质原位重建）、30 张火焰卡 + 2 张烟卡 |
+| `build_character.py` | `batch/m_character_stand.gltf`、`m_body01/m_hair01/m_hand01/m_shoes01.mod`、`resources/{dds,tga}` | `/Game/.../m_character_stand/{Textures,Materials}`、8 个材质槽、广场上的 `MX_CHAR_LOOK` |
 | `audit_data.py` | 上述产物 | 只读 |
 | `audit_scene.py` | 关卡 | 只读 |

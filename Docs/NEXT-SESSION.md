@@ -1283,3 +1283,102 @@ powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_
 powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py      # 期望 RESULT: PASS
 powershell -ExecutionPolicy Bypass -File Tools\capture_cameras.ps1                          # 期望 9 ok, 0 failed
 ```
+
+## 277. P2 角色：材质接上 + 站姿/朝向实测（2026-11-29 16:00）[CLASS:角色]
+
+**结论**：角色能在广场里站直（160 cm）、8 个槽接对 4 张贴图、待机动画在播；缺的是脸
+（`m_face01` 是**头部几何**，不是贴图）和游戏里的替身。
+
+### 这一块做到哪
+
+| 步 | 状态 | 证据 |
+| --- | --- | --- |
+| 网格进广场（朝向 / 身高 / 着地） | ✅ | `p2_turn180_close.png`；日志 `height=160 bottom=3675` |
+| 材质（8 槽 → 4 张贴图） | ✅ | `p2_default_view.png`；日志 `assigned 8 of 8 slot(s); 0 still empty` |
+| 动画单节点播放 | ✅ | 隔 0.7 s 两张姿势不同（`p2_anim_close_a/b`），2.03 s 循环 |
+| 脸 | ❌ 未做 | 头部几何根本不在身体网格里，见下 |
+| 动画蓝图 / 换替身 | ❌ 未做 | — |
+
+### 修了一个真 bug：导出器把「部件」当成了「材质身份」
+
+**现象**：导出的网格只有 6 个材质槽，而 4 个部件其实有 7 个材质块（身体 5 + 头发 1 + 手 1 + 鞋 1）。
+
+**原因**：`used_materials` 拿 `.mod` 里的**材质块序号**当身份，而序号只在**单个文件内**唯一 ——
+手的块 1 和鞋的块 1 撞在一起，还撞进了身体槽 4。手和鞋必然采到身体的贴图。
+
+**修法**（`Tools/export_mod_anim_gltf.py`）：身份改成 `(来源部件, 块序号)`，槽名带部件：
+`m_body01_mat5` / `m_hair01_mat0` / `m_hand01_mat1` / `m_shoes01_mat1`。
+**顶点/索引缓冲一字节没变**（115800 字节 identical），只有槽数 6 → 8。
+
+### 新工具 `Tools/build_character.py`（幂等，一次做完导入→贴图→材质→摆一个）
+
+```powershell
+# 1) 导 glTF（普通 shell，路径指向研究区）
+python Tools\export_mod_anim_gltf.py <study>\resources\mod\m_body01.mod `
+    <study>\resources\anm\stand_default.anm `
+    Assets\Moxiang\ue_import\batch\m_character_stand.gltf `
+    <study>\resources\mod\m_hair01.mod <study>\resources\mod\m_hand01.mod `
+    <study>\resources\mod\m_shoes01.mod
+# 2) 编辑器内跑
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_character.py
+```
+
+贴图名是**读**出来的，不是猜的：`.mod` 材质块 payload + `0x9C` 处是贴图名。
+`m_body01`→`m_nude.tga`（5 个块全是）、`m_hair01`→`m_hair01.tga`、`m_hand01`→`m_hands.tga`、
+`m_shoes01`→`m_foots.tga`。贴图走 `dds_to_png` → `Saved/converted_textures/<stem>.png` →
+`/Game/Moxiang/Skeletal/Characters/m_character_stand/Textures/T_<stem>`，
+材质 `M_Char_<stem>` 在隔壁 `Materials/`；导入器顺手生成的 14 个 MaterialInstance 会被删掉。
+
+### 站姿与朝向：实测结论（别再靠眼睛猜）
+
+| 事实 | 值 | 证据 |
+| --- | --- | --- |
+| 源 rig 是**躺着的**（长轴 = 导入后的 UE Y） | 滚 90° 才站直 | 未滚动 92 cm 高、滚 90° 后 160 cm |
+| 滚 90° 之后**面朝 −X** | 再 yaw 180° 才朝 +X | `p2_turn180_close.png`（胸口）vs `p2_turn0_close.png`（背） |
+| 站直后身高 | **160 cm** | `MX_CHAR_LOOK ... height=160 bottom=3675` |
+
+网格相对拥有者的偏移 = `Rotator(pitch=0, yaw=180, roll=90)`（`build_character.STAND_UP`）：
+
+- 关卡里的 `SkeletalMeshActor`（根就是网格）→ 直接写在 actor 的 rotation 上；
+- 将来放进 `ALXJCharacter` → 写在 `SkeletalMeshComponent` 的 **relative rotation** 上，胶囊体仍 yaw 0。
+
+**朝向这件事我绕了弯路**：四张截图我都读成"背面"，因为低模 + 90° FOV + 逆光下胸和背分不清。
+最后靠**同一机位、两个 yaw 各一个实例**的对照才定下来。以后判定朝向用这个对照法，
+不要靠单张图读形状。
+
+### 头部/脸：`m_face01.mod` 是**头部几何**，不是一张贴图
+
+站在广场里的角色**没有脸**：身体网格（`m_body01`，355 顶点）不含头部几何，头发盖在一个空壳上。
+`m_face01.mod`（118 顶点 / **0 骨骼** / 6.8 KB，材质块里的贴图名是空的）就是缺的那块 ——
+客户端把「脸」当成挂在头骨上的独立部件。
+⇒ P2.2「脸」= 把 `m_face01` 导成网格挂到头骨（socket），**不是**给现有头换贴图。
+
+现在的身体是基础裸体模型（`m_nude` 的蓝短裤），**服装**（`m_costume_body_*`）没接 ——
+那属于换装/外观，不在 P2 五步里，要不要做等人拍板。
+
+### 验证命令（可复制）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\run_audit_scene.py
+# 期望：actors: 289 / RESULT: PASS   （288 + 新放的 MX_CHAR_LOOK）
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py
+# 期望：RESULT: PASS
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\build_character.py
+# 期望：assigned 8 of 8 slot(s); 0 still empty / playing SK_Character_Stand_Anim (2.03 s)
+```
+
+`run_audit_scene.py` 是包装脚本（在 `Saved/scratch/`）：`audit_scene.py` 结尾是
+`if __name__ == "__main__"`，而 MCP 的 `run_python` 用 `__name__ = "__mcp__"` 执行 ——
+**直接跑一行都不打印**。`Docs/DATA-MAP.md` 第 7 节原来那条 recipe（传 `__name__="audit_scene"`）
+同样跳过那段，已改成本包装法（gotcha #145）。
+
+### 下一步（按顺序）
+
+1. **脸**：`m_face01` → 网格 → 挂 `Bip01 Head` socket；先确认它自己的贴图（材质块名字为空，
+   要查 `.chr` 或服装表里脸的贴图名）。
+2. **动画父相对**：现在是 `ANIMATION_SINGLE_NODE`，父相对/混合要 AnimBP。
+3. **换替身**：`ALXJCharacter` 加 `USkeletalMeshComponent`（相对旋转 yaw 180 / roll 90），
+   删掉 Cylinder/Sphere/Cube 占位 → `BuildAll` → `RunTests` → PIE 跑一圈挥一刀。
+
+`MX_CHAR_LOOK` 暂时留在广场（(9407, -6200, 3675)），人随时能在编辑器里看到角色；
+换替身落地后应删掉它，关卡真源仍是 `Tools/build_level.py`。

@@ -181,6 +181,7 @@
 | **材质 / 引脚连不上 / 地面网格感** | **`Docs/UE5-MATERIALS.md`** | **先查引脚再连**；网格感真因是 64×64 贴图 |
 | **物件悬空 / 贴合地表怎么做** | **`Docs/UE5-Gotchas.md` #135–#140 + `Docs/NEXT-SESSION.md` 222–236** | **Nanite 会让 WPO 静默失效；合并桶无法局部贴合（只能整桶平移）；高度图 V 要对齐 −Y；图集贴图按贴图豁免 V 翻转** |
 | **改火焰 / 烟（火盆、灯笼、烟柱）** | **`Docs/NEXT-SESSION.md` 第 272 节 + `Tools/build_fx.py`** | **贴图按 `.chr→.mod` 的材质名选（skull_flame01 / smoke）；精灵表帧 64×128，卡片高=宽×2；emissive>2 必截顶** |
+| **改角色（材质 / 朝向 / 动画 / 换替身）** | **`Docs/NEXT-SESSION.md` 第 277 节 + `Tools/build_character.py`** | **8 个槽 → 4 张贴图；网格要 `yaw 180 + roll 90` 才站直朝 +X；脸是独立几何 `m_face01`（还没做）；骨骼网格无 `set_material`（gotcha #144）** |
 | **定位「某处怪东西是谁」** | `Docs/UE5-Gotchas.md` #140 | **直接读用户视口相机位置**，再在源对象表里按 ±500 cm 筛选，不需要人报坐标 |
 | **动画怎么播 / 蒙太奇 / 状态机** | **`Docs/UE5-ANIMATION-RUNTIME.md`** | 槽位机制 + Notify 对应墨香特效脚本 |
 | **想知道引擎有什么现成工具** | **`Docs/UE-TOOLSET-MAP.md`** | **217 个工具，先查再写** |
@@ -271,12 +272,23 @@
 | `.anm` 24 字节节 = **单位四元数 + 填充 0** | 656/656 验证 |
 
 ### 4.3 墨香数据（研究区）
-
 | 结论 | 出处 |
 | --- | --- |
 | **兰州 = 地图 17** | `MapKindInfo.bin` 完整地图名表 |
 | 建筑 OBJ 的 **Y 会被 UE 取反** | 踩过两次 |
 | 兰州 1,563 个建筑网格 / 96 个材质组 | 已导入 |
+
+### 4.4 角色（2026-11-29 实测）
+
+| 结论 | 出处 |
+| --- | --- |
+| 角色 = **5 个 `.mod`** 同一骨架（身体/脸/头发/手/鞋）+ `stand_default.anm` | `Tools/export_mod_anim_gltf.py` 注释 |
+| 源 rig 是**躺着的**（长轴 = 导入后的 UE Y），要 `roll 90` 才站直 | NEXT-SESSION 277 |
+| 站直后**面朝 −X**，要再 `yaw 180` 才朝 +X；身高 **160 cm** | NEXT-SESSION 277 |
+| 身体贴图 `m_nude`（256×512，含蓝短裤）；手/鞋贴图只有 64×64 | `resources/dds` |
+| **脸是独立几何 `m_face01`（118 顶点 / 0 骨骼）**，不在身体网格里 | NEXT-SESSION 277 |
+| `SkeletalMesh` 无 `set_material`；改 struct 再写回是静默无效 | gotcha #144 |
+| 合并多部件时材质身份 =（来源文件, 块序号） | gotcha #146 |
 
 ---
 

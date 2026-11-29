@@ -544,14 +544,21 @@ def build(objects, tracks, source_name, extra_objects=None):
     primitives = []
     used_materials = []
     for each in meshes:
+        # A material is identified by the part it came from as well as its index, because the
+        # index is only unique inside one .mod. Body, hair, hand and shoe files each number their
+        # material blocks from one, so keying on the index alone made the hands and the shoes share
+        # the body's slot - two different textures on one slot, and no way to tell which is which
+        # after import. Tagging the source part keeps every slot unambiguous.
+        part = each.get("part") or source_name
         attributes, indices, groups = emit_mesh(each, shared_centre, joint_of_bone)
         if groups:
             # One primitive per face group, each naming its material.
             for material_index, accessor in groups:
                 primitive = {"attributes": attributes, "indices": accessor}
-                if material_index not in used_materials:
-                    used_materials.append(material_index)
-                primitive["material"] = used_materials.index(material_index)
+                key = (part, material_index)
+                if key not in used_materials:
+                    used_materials.append(key)
+                primitive["material"] = used_materials.index(key)
                 primitives.append(primitive)
         else:
             primitives.append({"attributes": attributes, "indices": indices})
@@ -775,11 +782,13 @@ def build(objects, tracks, source_name, extra_objects=None):
         "nodes": nodes,
         "meshes": [{"name": source_name, "primitives": primitives}],
         "materials": [
-            {"name": "moxiang_material_%d" % index,
+            # The name records the source part and its material index, so a slot in the engine can
+            # be traced back to the .mod block (and therefore the texture) that produced it.
+            {"name": "%s_mat%d" % (part, slot),
              "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.8, 0.8, 1.0],
                                       "metallicFactor": 0.0,
                                       "roughnessFactor": 0.8}}
-            for index in range(max(1, len(used_materials)))
+            for part, slot in (used_materials or [(source_name, 0)])
         ],
         "skins": [{"joints": joint_nodes, "inverseBindMatrices": ibm_acc}],
         "bufferViews": views,
@@ -857,6 +866,14 @@ def main():
     extra_objects = [parse_mod(path) for path in extra_paths]
     for path in extra_paths:
         print("extra part: %s" % os.path.basename(path))
+
+    # Remember which file each block came from: material indices are per file, so this is what
+    # keeps two parts from claiming the same material slot.
+    for entries, path in ([(objects, mod_path)] +
+                          list(zip(extra_objects, extra_paths))):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        for entry in entries:
+            entry["part"] = stem
 
     matched = [b["name"] for b in bones if b["name"] in tracks]
     print("mod: %d bones, %d meshes" % (len(bones), len(meshes)))

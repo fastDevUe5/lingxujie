@@ -179,6 +179,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 <!-- CLASS-REGISTER:BEGIN -->
 | 类 | 结论（自动汇总） | 来源 |
 | --- | --- | --- |
+| 角色 | 结论**：角色能在广场里站直（160 cm）、8 个槽接对 4 张贴图、待机动画在播；缺的是脸 | NEXT-SESSION.md 第 277 节 |
 | 图集类贴图（n_grass_002） | 判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。 | NEXT-SESSION-217-253.md 第 232 节 |
 <!-- CLASS-REGISTER:END -->
 
