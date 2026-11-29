@@ -267,6 +267,9 @@
    （例：`SceneTools.merge_actors` 内部调 `StaticMeshEditorSubsystem.merge_static_mesh_actors`）。
 1. 不要双击 `.uproject`，用命令行/`UnrealEditor.exe <upath>` 启动。
 2. **编译前关闭编辑器**（Live Coding 持有互斥体，UBT 会报错）。打包必须走 `Tools\Package.ps1`。
+   **只改 C++ 就只编译，不要重建关卡**：`BuildAll.ps1 -SkipLevel`。`BuildAll` 不带参数 = 编译 **+ 重建关卡**，
+   而重建会先清空场景里所有 actor（NEXT-SESSION 283/284）——**为编译付这个代价是没必要的**。
+   只有改了 `Tools/build_*.py` 或数据时才需要重建关卡。这一步的端到端验证见第 284 节（⚠️ 待验证）。
 3. 同一时间只允许一个 agent 操作编辑器；MCP 会话在编辑器重启后需重连。
 4. **`.ps1` 一律 ASCII**（PowerShell 5.1 会把无 BOM UTF-8 当 ANSI）。
 5. **大资产不进 git**（2026-11-27 起，见 NEXT-SESSION 第 81 节）：

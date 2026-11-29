@@ -1876,3 +1876,57 @@ MANIFEST vs P1 基线：removed = ['MX_CHAR_LOOK_ROLL0','MX_CHAR_LOOK_ROLL90']�
 2. **对账要比属性，不能只比标签和位置**：这次的 121 处差异，位置全对、只有属性变；
    `Tools/level_manifest.py` 现在只比位置，**下一步应该把材质/灯参数也纳入**（已列待办）；
 3. **看不见的东西最容易丢**（Niagara 不在视口渲染）——这种必须靠对账，不能靠截图。
+
+## 284. 根因判定：是 `BuildAll` 把"编译"和"重建关卡"绑成一步（2026-11-29 17:30）
+
+**结论**：**是，但要分成两层**——方案本身（关卡=生成物、重建先清空）没有错，
+**错在它和"编译"绑在一起**：改一行 C++ 也必须付"重建整个场景"的代价。这次 P1 被冲掉，
+就是因为一次只需要编译的操作顺手重建了关卡。
+
+### 一、机制（看代码）
+
+```powershell
+# Tools/BuildAll.ps1
+== 1/2  Building LingXuJieEditor ==        # Build.bat，只碰源码，不碰关卡
+== 2/2  Generating /Game/Maps/LingXuJie   # ← 跑 build_level.py，第一步就是清空所有 actor
+```
+
+```python
+# build_level.py  ensure_empty_level()
+for actor in ACTORS.get_all_level_actors():
+    ACTORS.destroy_actor(actor)
+```
+
+⇒ **第 1 步和关卡无关；第 2 步是破坏性的**。而这次（P2 换替身）只需要第 1 步。
+
+### 二、两层责任
+
+| 层 | 是不是根因 | 说明 |
+| --- | --- | --- |
+| **方案**（D14：关卡由代码生成） | 是"必要条件"，但不是错误 | 可复现、可审、能从客户端数据重建，这是本项目的核心价值；代价是"手改活不下来" |
+| **用法**（我为编译去重建关卡） | **是我的错** | 改 C++ 只需编译 + 重开编辑器；跑 `BuildAll` 是多余的破坏性动作 |
+| **积债**（场景里有代码之外的手改） | 真正的"为什么一碰就坏" | 121 个属性差异 + 11 个手摆 actor，全是代码里没有的；重建一旦发生就会被抹掉 |
+
+**如果只改方案**（不清空、改增量重建）：不再丢东西，但重建不再幂等——陈旧 actor 会累积，
+"重建了还是旧的""换了模型没换"这类问题会回来（项目已经吃过缓存/陈旧资产的亏）。**不建议。**
+
+### 三、已改（工具层拆分）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1 -SkipLevel   # 只编译，关卡一个 actor 都不动
+powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1 -SkipBuild   # 只重建关卡（代码没变时）
+powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1              # 两件都做（改生成器/数据时）
+```
+
+**验证状态**：
+- ✅ 分支逻辑实测：`-SkipBuild -SkipLevel` → 打印两行 skipped，`exit 0`，不启动任何进程；
+- ✅ 文件仍是纯 ASCII（0 个非 ASCII 字节）；
+- ⚠️ **`-SkipLevel` 的端到端（真编译 + 关卡不变）尚未验证** —— 它需要关编辑器跑一次，
+  下次改 C++ 时用它就是验证；如果那次 `levelgen.log` 没有新行、actor 数不变，即通过。
+
+### 四、剩下的规矩（缺一不可）
+
+1. **改 C++ → `-SkipLevel`**；只有动 `Tools/build_*.py` 或数据时才重建关卡；
+2. **手调/手摆必须当轮写回代码**（规则 9b）：这次的灯 25/420 与 11 个 actor 已经进代码；
+3. **重建必须看 `MANIFEST: LOST`**（已自动）；
+4. **待补**：把对账从"标签+位置"扩展到材质与灯参数——这次 121 处属性差异正是它抓不到的。
