@@ -83,6 +83,35 @@ exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
 改了 `combine_leaf_cards.py` 的输出后，贴图资产靠 mtime 签名自动重导（`Saved/object_import.json`
 的 `texture:` 键）；若仍看到旧图，删掉对应贴图资产再跑一次。
 
+**②c 改火焰 / 烟（2026-11-29 起有脚本，别再手改材质）**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\fx_smoke.py
+```
+
+`Saved\scratch\fx_smoke.py` 只有一句：`import build_fx; build_fx.run(...)`。
+`Tools/build_fx.py` 是火/烟的唯一来源：它读 `map_objects.csv` 的 `.chr` 行，
+**原位重建** `M_FireSubUV` / `M_SmokeCard` 的节点图，再按标签重摆 30 张火焰卡 + 2 张烟卡。
+期望日志：`M_FireSubUV rebuilt ... emissive x1.60`、`brazier fires: 30 cards on 10 points`、
+`smoke: 2 cards`、`level saved`。
+
+| 要改什么 | 改 `build_fx.py` 里哪个常数 |
+| --- | --- |
+| 火太亮/太暗 | `FIRE_EMISSIVE`（>2 就截顶变白） |
+| 火太大/太小 | `FIRE_CARD_SIZES`（宽, 高），**高必须是宽的 2 倍** |
+| 火苗高低 | `FIRE_CARD_LIFT_CM`（卡底边离表格 y 多高；0 = 从盆口里长出来） |
+| 烟浓度 / 大小 | `SMOKE_OPACITY`、`SMOKE_CARD_CM`、`SMOKE_EMISSIVE` |
+
+**选贴图的唯一依据**：`.chr → .mod` 里的材质名（`fire.mod` → `skull_flame01.tga`，
+`titan_smoke.mod` → `smoke.tga`）。同名文件（如 `102_flame.mod`）是别的特效，不要拿来顶。
+
+体检（读材质图里的常数，不是读脚本）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py
+# 期望 RESULT: PASS，constants=[8.0, 4.0, 2.0, 1.6]（火）/ [6.0, 8.0, 4.0, 6.0, 0.5]（烟）
+```
+
 **③ 改完必跑审计**
 
 ```powershell
@@ -150,7 +179,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 <!-- CLASS-REGISTER:BEGIN -->
 | 类 | 结论（自动汇总） | 来源 |
 | --- | --- | --- |
-| 图集类贴图（n_grass_002） | 判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。 | NEXT-SESSION.md 第 232 节 |
+| 图集类贴图（n_grass_002） | 判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。 | NEXT-SESSION-217-253.md 第 232 节 |
 <!-- CLASS-REGISTER:END -->
 
 > **这个表是自动生成的**：在 `Docs/NEXT-SESSION.md`（或 `Docs/sessions/*.md`）里，
@@ -298,4 +327,21 @@ unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
 `get_num_vertices(0)` / `get_num_triangles(0)` 报的是**碰撞回退**（2,069 / 4,080）。
 所以：**贴地用高度场 `surface_height()`**，不要用射线 —— 射线打的是回退网格，差 30–90 cm。
 量地形先同时看 `get_num_nanite_vertices()` 与 `get_num_vertices(0)`。
+
+### 特效（火 / 烟）
+
+1. **先确认贴图**：`.chr → .mod` 的材质名。名字相近的文件（`102_flame.mod`）是别的特效，
+   拿错会得到完全不同的颜色（火盆曾经整片白绿，就是用了 `102_flame.dds`）。
+2. **精灵表的格子是按格切的**，不是按整张切：`64×128` 的帧塞进 `60×60` 的方片，
+   横向会被拉宽 1.8 倍 —— 火舌变圆团。**卡片高 = 宽 × (cell_h / cell_w)**。
+3. **加色混合下 emissive > 2 一定截顶**：贴图核心本来就是近白色，乘大了只会得到白团。
+4. **量尺寸用 `.mod` 自己的包围盒**（`export_mod_gltf.py` 写出的 `bounds`），
+   不要凭观感定卡片大小（烟的 210×593 cm 就是这么来的）。
+5. 编辑器视口的 **Niagara 不渲染**（PIE 内正常），判断特效必须看**面片**或进 PIE。
+
+### 跑编辑器 Python 的入口
+
+`powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path <file.py>` —— 
+走 MCP `run_python`，进程内执行，不会被对话框/焦点吞掉。
+注意：编辑器会缓存 import 过的模块，改完 `build_fx.py` 要先 `sys.modules.pop` + `importlib.reload`。
 

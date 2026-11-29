@@ -1,0 +1,443 @@
+"""Fire and smoke for the Lanzhou map, built from the client's own effect rows.
+
+Every fire and smoke actor in this level used to be a one-off edit saved inside the .umap: the
+material graphs, the card mesh and the 43 actors had no source anywhere in the repo, so nothing
+about them could be reproduced, tuned or reviewed. This script is that source. It is idempotent:
+run it again and it rebuilds the material graphs in place (the actors keep pointing at the same
+assets) and re-fits the existing actors by label instead of spawning duplicates.
+
+Data: `moxiang-study/tables/map_objects.csv`, rows whose model ends in `.chr` - ten `fire.chr`
+(brazier fires) and two `titan_smoke.chr`. The rows carry position and a scale, nothing else; the
+flame sprite sheet and the cross-card layout are our reconstruction.
+
+    # inside the editor
+    import sys; sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+    import build_fx
+    build_fx.run()                 # rebuild graphs + re-fit actors
+    build_fx.run(fire_emissive=3)  # same, with a different flame brightness
+
+Why the emissive is a knob at all: the sheet's core is already near-white, and stacked additively
+across three cards it clips the moment the multiplier goes above ~2, which is how the brazier ended
+up as a white blob with no flame shape (the old hand-edited material had 14). One scalar, read from
+this file, decides that.
+
+Lantern flames (the eleven small cards on the `fire_lamp_01` architecture pieces) are NOT rebuilt
+here: their positions are the per-piece top centres, and re-deriving those from the merged buckets
+is a separate job. They are left exactly as they are.
+"""
+
+import csv
+import os
+
+import unreal
+
+STUDY = "C:/Users/tk/Desktop/moxiang-study"
+PROJECT = "C:/Users/tk/Desktop/lingxujie"
+FX_DIR = "/Game/Moxiang/FX"
+
+# --- flame -------------------------------------------------------------------------------------
+# The sheet is 4 columns x 2 rows of flame frames, played at 8 frames per second. Every card runs
+# the whole sheet, which is what makes the fire move without a Niagara system.
+#
+# The texture is whatever `fire.mod` names, and that is `skull_flame01.tga` - an orange-yellow
+# flame. Earlier drafts used `102_flame.dds`, a chartreuse flame that belongs to another effect;
+# that is where the green fringe on the brazier fire came from (NEXT-SESSION 272).
+FIRE_TEXTURE = "T_SkullFlame01"
+FIRE_TEXTURE_PNG = "Assets/Moxiang/textures_png/skull_flame01.png"
+FIRE_SHEET_COLS = 4
+FIRE_SHEET_ROWS = 2
+FIRE_FPS = 8.0
+# Multiplier on the flame texture's colour. The sheet's core is already near-white, so anything
+# above about 2 clips it and the flame reads as a solid white spot.
+FIRE_EMISSIVE = 1.6
+# Three cards crossed 60 degrees apart. One card reads as a sheet of paper from any angle, so the
+# cluster is what makes the fire look solid.
+# Sizes are (width, height) multiples of the quad's 60 cm. The quad is square but a sheet frame is
+# 64x128, so a square card stretches the flame to nearly twice its width and the brazier reads as a
+# round blob instead of a tongue: the height has to be twice the width to undo that.
+FIRE_CARD_SIZES = ((1.00, 2.00), (1.06, 2.12), (1.12, 2.24))
+FIRE_CARD_YAW_STEP = 60.0
+# The quad's pivot is its bottom edge, and each sheet frame has a dark smoky tail under the bright
+# flame, so the card is planted on the table row's ground: the flame then rises out of the brazier
+# bowl instead of hovering above it. Measured against the brazier at (10515, -9363): 40 cm left a
+# visible gap between the bowl and the flame, 0 cm sits it in the bowl (NEXT-SESSION 272).
+FIRE_CARD_LIFT_CM = 0.0
+
+# --- smoke -------------------------------------------------------------------------------------
+# `titan_smoke.mod` names `smoke.tga`; the sheet is 512x512, 8 columns x 4 rows of wispy grey puffs
+# on black. 198_smoke.dds (the draft's choice) is a different, darker puff sheet.
+SMOKE_TEXTURE = "T_Smoke"
+SMOKE_TEXTURE_PNG = "Assets/Moxiang/textures_png/smoke.png"
+SMOKE_SHEET_COLS = 8
+SMOKE_SHEET_ROWS = 4
+SMOKE_FPS = 6.0
+# The card's real size, from titan_smoke.mod's own bounds: min (-1.048, 0, -1.048),
+# max (1.048, 5.928, 1.048) metres - a 210 x 593 cm column standing on its base. The draft used a
+# 300 x 300 square, which squashed the plume.
+SMOKE_CARD_CM = (210.0, 593.0)
+SMOKE_LIFT_CM = 0.0
+# Opacity is the puff's own brightness (a grey puff on black), scaled so the card reads as smoke.
+# The sheet's brightest pixel is 133/255, so the mask alone never reaches full opacity.
+SMOKE_OPACITY = 6.0
+SMOKE_EMISSIVE = 0.50
+
+TEXTURE_SOURCES = {
+    FIRE_TEXTURE: os.path.join(PROJECT, FIRE_TEXTURE_PNG),
+    SMOKE_TEXTURE: os.path.join(PROJECT, SMOKE_TEXTURE_PNG),
+}
+QUAD_OBJ = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "fire_quad.obj")
+
+
+def log(text):
+    unreal.log("[LingXuJie] FX: %s" % text)
+
+
+def asset_tools():
+    return unreal.AssetToolsHelpers.get_asset_tools()
+
+
+def connect(mel, source, source_out, target, target_in, note=""):
+    """Connect two nodes and complain instead of failing silently."""
+    if not mel.connect_material_expressions(source, source_out, target, target_in):
+        log("connect failed: %s.%s -> %s.%s %s"
+            % (source.get_name(), source_out or "(default)", target.get_name(),
+               target_in or "(default)", note))
+        return False
+    return True
+
+
+def connect_property(mel, source, source_out, property_name):
+    """Feed a material output (emissive, opacity) from an expression.
+
+    connect_material_expressions only joins two expressions - passing the material itself raises
+    "Cannot nativize 'Material' as 'ToExpression'" and leaves the graph half-built.
+    """
+    if not mel.connect_material_property(source, source_out,
+                                         getattr(unreal.MaterialProperty, property_name)):
+        log("connect failed: %s.%s -> %s" % (source.get_name(), source_out or "(default)",
+                                             property_name))
+        return False
+    return True
+
+
+# ------------------------------------------------------------------------------------------------
+# assets
+# ------------------------------------------------------------------------------------------------
+
+def ensure_texture(name, source_png):
+    path = "%s/%s" % (FX_DIR, name)
+    texture = unreal.load_asset(path)
+    if texture is not None:
+        return texture
+    if not os.path.exists(source_png):
+        log("missing texture source %s" % source_png)
+        return None
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", source_png)
+    task.set_editor_property("destination_path", FX_DIR)
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    asset_tools().import_asset_tasks([task])
+    texture = unreal.load_asset(path)
+    if texture is None:
+        log("import failed for %s" % name)
+        return None
+    # Sprite sheets are sampled through UV arithmetic, so mip filtering would bleed the next frame
+    # in along the seams.
+    texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    log("imported %s" % name)
+    return texture
+
+
+def ensure_quad():
+    """The 60 cm card the fire and smoke are drawn on."""
+    path = "%s/SM_FireQuad" % FX_DIR
+    mesh = unreal.load_asset(path)
+    if mesh is not None:
+        return mesh
+    if not os.path.exists(QUAD_OBJ):
+        log("missing %s" % QUAD_OBJ)
+        return None
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", QUAD_OBJ)
+    task.set_editor_property("destination_path", FX_DIR)
+    task.set_editor_property("destination_name", "SM_FireQuad")
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("save", True)
+    asset_tools().import_asset_tasks([task])
+    return unreal.load_asset(path)
+
+
+def prepare(material, blend, two_sided=True):
+    """Clear a material down to an empty unlit graph and return the expressions library.
+
+    delete_all_material_expressions alone leaves the old nodes behind (flagged for deletion, still
+    listed), so every rebuild used to pile another graph on top: M_FireSubUV reached 38 expressions
+    over four runs. Deleting them one by one afterwards is what actually empties it.
+    """
+    mel = unreal.MaterialEditingLibrary
+    mel.delete_all_material_expressions(material)
+    for expression in mel.get_material_expressions(material):
+        mel.delete_material_expression(material, expression)
+    left = len(mel.get_material_expressions(material))
+    if left:
+        log("graph not empty after clear: %d expressions left on %s"
+            % (left, material.get_name()))
+    material.set_editor_property("blend_mode", blend)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", two_sided)
+    return mel
+
+
+def sheet_uv(mel, material, cols, rows, fps, top):
+    """frame = floor(Time * fps); uv = uv * (1/cols, 1/rows) + (col, row) fractional cell.
+
+    Constants are separate nodes rather than the Multiply node's own const inputs, which are not
+    reachable as editor properties from Python.
+    """
+    time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -1600, top)
+    rate = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1600, top + 120)
+    rate.set_editor_property("r", float(fps))
+    ticks = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -1400, top)
+    counter = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -1250, top)
+    frames = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1250, top + 120)
+    frames.set_editor_property("r", float(cols))
+    col_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -1050, top)
+    col = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -900, top)
+    row_frames = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1050, top + 220)
+    row_floor = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -900, top + 220)
+    rows_rule = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1050, top + 340)
+    rows_rule.set_editor_property("r", float(rows))
+    row_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -750, top + 220)
+    row = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -600, top + 220)
+
+    connect(mel, time, "", ticks, "A")
+    connect(mel, rate, "", ticks, "B")
+    connect(mel, ticks, "", counter, "")
+    connect(mel, counter, "", col_fmod, "A")
+    connect(mel, frames, "", col_fmod, "B")
+    connect(mel, col_fmod, "", col, "A")
+    connect(mel, frames, "", col, "B")
+    connect(mel, counter, "", row_frames, "A")
+    connect(mel, frames, "", row_frames, "B")
+    connect(mel, row_frames, "", row_floor, "")
+    connect(mel, row_floor, "", row_fmod, "A")
+    connect(mel, rows_rule, "", row_fmod, "B")
+    connect(mel, row_fmod, "", row, "A")
+    connect(mel, rows_rule, "", row, "B")
+
+    uv = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate,
+                                        -1400, top + 500)
+    uv_scale = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector,
+                                              -1400, top + 640)
+    uv_scale.set_editor_property("r", 1.0 / cols)
+    uv_scale.set_editor_property("g", 1.0 / rows)
+    uv_mul = mel.create_material_expression(material, unreal.MaterialExpressionMultiply,
+                                            -1000, top + 520)
+    cell = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector,
+                                          -450, top + 120)
+    offset = mel.create_material_expression(material, unreal.MaterialExpressionAdd,
+                                            -750, top + 520)
+    connect(mel, uv, "", uv_mul, "A")
+    connect(mel, uv_scale, "", uv_mul, "B")
+    connect(mel, col, "", cell, "A")
+    connect(mel, row, "", cell, "B")
+    connect(mel, uv_mul, "", offset, "A")
+    connect(mel, cell, "", offset, "B")
+
+    sample = mel.create_material_expression(material, unreal.MaterialExpressionTextureSample,
+                                            -300, top + 400)
+    connect(mel, offset, "", sample, "UVs")
+    return sample
+
+
+def build_fire_material(emissive=FIRE_EMISSIVE):
+    """Additive, unlit, two-sided; the sheet runs on Time and the colour is tex(uv) * emissive."""
+    path = "%s/M_FireSubUV" % FX_DIR
+    material = unreal.load_asset(path)
+    if material is None:
+        log("M_FireSubUV is missing; run() should have created it")
+        return None
+    mel = prepare(material, unreal.BlendMode.BLEND_ADDITIVE)
+    sample = sheet_uv(mel, material, FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, 0)
+    texture = ensure_texture(FIRE_TEXTURE, TEXTURE_SOURCES[FIRE_TEXTURE])
+    if texture is None:
+        return None
+    sample.set_editor_property("texture", texture)
+    gain = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 0, 500)
+    level = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 0, 640)
+    level.set_editor_property("r", float(emissive))
+    connect(mel, sample, "RGB", gain, "A")
+    connect(mel, level, "", gain, "B")
+    connect_property(mel, gain, "", "MP_EMISSIVE_COLOR")
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("M_FireSubUV rebuilt: additive unlit, %dx%d sheet at %.0f fps, emissive x%.2f"
+        % (FIRE_SHEET_COLS, FIRE_SHEET_ROWS, FIRE_FPS, emissive))
+    return material
+
+
+def build_smoke_material():
+    """Translucent grey smoke playing the 8x3 sheet; opacity is the puff's own brightness.
+
+    The sheet has no alpha - a grey puff on black - so a weighted dot product of the RGB doubles
+    as the density mask. A plain luminance would do as well; the weights keep the slightly warm
+    grey from clipping.
+    """
+    path = "%s/M_SmokeCard" % FX_DIR
+    material = unreal.load_asset(path)
+    if material is None:
+        log("M_SmokeCard is missing")
+        return None
+    mel = prepare(material, unreal.BlendMode.BLEND_TRANSLUCENT)
+    sample = sheet_uv(mel, material, SMOKE_SHEET_COLS, SMOKE_SHEET_ROWS, SMOKE_FPS, 0)
+    texture = ensure_texture(SMOKE_TEXTURE, TEXTURE_SOURCES[SMOKE_TEXTURE])
+    if texture is None:
+        return None
+    sample.set_editor_property("texture", texture)
+    weights = mel.create_material_expression(material, unreal.MaterialExpressionConstant3Vector,
+                                             0, 200)
+    weights.set_editor_property("constant", unreal.LinearColor(0.30, 0.60, 0.10, 1.0))
+    density = mel.create_material_expression(material, unreal.MaterialExpressionDotProduct, 200, 200)
+    opacity = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, 400, 200)
+    strength = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 200, 340)
+    strength.set_editor_property("r", float(SMOKE_OPACITY))
+    emissive = mel.create_material_expression(material, unreal.MaterialExpressionConstant, 200, 520)
+    emissive.set_editor_property("r", float(SMOKE_EMISSIVE))
+    connect(mel, sample, "RGB", density, "A")
+    connect(mel, weights, "", density, "B")
+    connect(mel, density, "", opacity, "A")
+    connect(mel, strength, "", opacity, "B")
+    connect_property(mel, opacity, "", "MP_OPACITY")
+    connect_property(mel, emissive, "", "MP_EMISSIVE_COLOR")
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("M_SmokeCard rebuilt: translucent, %dx%d sheet at %.0f fps, opacity x%.2f"
+        % (SMOKE_SHEET_COLS, SMOKE_SHEET_ROWS, SMOKE_FPS, SMOKE_OPACITY))
+    return material
+
+
+# ------------------------------------------------------------------------------------------------
+# placement
+# ------------------------------------------------------------------------------------------------
+
+def table_rows():
+    path = os.path.join(STUDY, "tables", "map_objects.csv")
+    with open(path, encoding="utf-8-sig") as handle:
+        rows = [r for r in csv.DictReader(handle) if r.get("map_id") == "17"]
+    return ([r for r in rows if r["model"].lower() == "fire.chr"],
+            [r for r in rows if r["model"].lower() == "titan_smoke.chr"])
+
+
+def to_ue(row):
+    """Table (x, y, z) in the client basis -> Unreal (x, -z, y)."""
+    return unreal.Vector(float(row["x"]), -float(row["z"]), float(row["y"]))
+
+
+def spawn_or_fit(sub, label, location, rotation, scale, mesh, material):
+    actor = None
+    for candidate in sub.get_all_level_actors():
+        if candidate.get_actor_label() == label:
+            actor = candidate
+            break
+    if actor is None:
+        actor = sub.spawn_actor_from_class(unreal.StaticMeshActor, location, rotation)
+        if actor is None:
+            log("could not spawn %s" % label)
+            return None
+        actor.set_actor_label(label)
+    else:
+        actor.set_actor_location(location, False, False)
+        actor.set_actor_rotation(rotation, False)
+    actor.set_actor_scale3d(scale)
+    component = actor.get_component_by_class(unreal.StaticMeshComponent)
+    if component is not None:
+        component.set_static_mesh(mesh)
+        component.set_material(0, material)
+    return actor
+
+
+def place_fire(mesh, material, lift=None):
+    fire_rows, _ = table_rows()
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    lift = FIRE_CARD_LIFT_CM if lift is None else lift
+    placed = 0
+    for index, row in enumerate(fire_rows):
+        point = to_ue(row)
+        for card, (width, height) in enumerate(FIRE_CARD_SIZES):
+            location = unreal.Vector(point.x, point.y, point.z + lift)
+            rotation = unreal.Rotator(pitch=0.0, yaw=card * FIRE_CARD_YAW_STEP, roll=0.0)
+            scale = unreal.Vector(width, 1.0, height)
+            if spawn_or_fit(sub, "MX_FLAME_%02d_%d" % (index, card), location, rotation, scale,
+                            mesh, material):
+                placed += 1
+    log("brazier fires: %d cards on %d points" % (placed, len(fire_rows)))
+    return placed
+
+
+def place_smoke(mesh, material):
+    _, smoke_rows = table_rows()
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    placed = 0
+    for index, row in enumerate(smoke_rows):
+        point = to_ue(row)
+        location = unreal.Vector(point.x, point.y, point.z + SMOKE_LIFT_CM)
+        width, height = SMOKE_CARD_CM
+        scale = unreal.Vector(width / 60.0, 1.0, height / 60.0)
+        if spawn_or_fit(sub, "MX_SMOKE_%02d" % index, location,
+                        unreal.Rotator(0.0, 0.0, 0.0), scale, mesh, material):
+            placed += 1
+    log("smoke: %d cards" % placed)
+    return placed
+
+
+def hide_niagara_icons():
+    """Turn off the editor's sprite + arrow icons on the NiagaraActors.
+
+    A NiagaraActor carries a BillboardComponent ("Sprite") and an ArrowComponent purely as viewport
+    affordances. They draw on top of the flame in every capture - a grey sphere with a green arrow -
+    and the fire itself comes from the NiagaraComponent, so hiding them changes nothing about the
+    effect. The editor viewport does not render Niagara anyway (NEXT-SESSION 243).
+    """
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    hidden = 0
+    for actor in sub.get_all_level_actors():
+        if not actor.get_actor_label().startswith("MX_NFIRE"):
+            continue
+        for component in actor.get_components_by_class(unreal.ActorComponent):
+            name = component.get_class().get_name()
+            if name in ("BillboardComponent", "ArrowComponent"):
+                component.set_visibility(False)
+                hidden += 1
+    if hidden:
+        log("hid %d Niagara editor icons (sprite/arrow)" % hidden)
+    return hidden
+
+
+def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
+    mesh = ensure_quad()
+    if mesh is None:
+        return 0
+    fire_material = build_fire_material(FIRE_EMISSIVE if fire_emissive is None else fire_emissive)
+    if fire_material is None:
+        return 0
+    cards = place_fire(mesh, fire_material, fire_lift)
+    if smoke:
+        smoke_material = build_smoke_material()
+        if smoke_material is not None:
+            place_smoke(mesh, smoke_material)
+    hide_niagara_icons()
+    if save:
+        unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+        log("level saved")
+    return cards
+
+
+if __name__ == "__main__":
+    run()

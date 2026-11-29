@@ -39,7 +39,7 @@
 | 贴图 | `resources/{dds,tif,tga}` | `Assets/Moxiang/textures/<stem>.png`（build_map_obj）<br>`Saved/converted_textures/<stem>.png`（place_objects） | `/Game/Moxiang/Props/Textures/<stem>` | 被材质引用 | 85 张（18 图集） |
 | 材质 | `.mod` 材质表 / `17_arch.json` 的 texture | — | `/Game/Moxiang/Props/Materials/M_Obj_<stem>` | 槽位引用 | 按贴图一张 |
 | 灯光 | `tables/world_lights.csv` / `GX_LIGHT` | — | — | `MX_LIGHT_0000..0016` | **17** |
-| 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` | `Assets/.../fire_quad.obj`、`FX/T_Flame102` | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×11、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
+| 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` → `.chr → .mod` 的材质名 | `skull_flame01.tga`（火）、`smoke.tga`（烟） | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、`T_SkullFlame01`、`T_Smoke`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×11、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
 | 角色 | 客户端 4 部件 | 合并 glTF | 角色网格 | `MX_CHARACTER`（占位 Cube） | 1 |
 | 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
 
@@ -133,7 +133,8 @@ resources/{dds,tif,tga}/<stem>.<ext>
 | 叶子是实心纸板 | 贴图资产有没有 alpha（第 4 通道），NEXT-SESSION 258 | 贴图 RGBA 有透明区 |
 | 某个 actor 是谁 | 读视口相机 → 按坐标在表里筛（SKILL 第 4 节） | 标签 = 表行号 |
 | 地面颜色/瓦片不对 | `bake_ground.py` + `.hfl` 瓦片表 + `M_Moxiang_Ground` 的 4 张图 | `audit_data.py` ground bake 全绿 |
-| 火盆过曝 | `M_FireSubUV` 的 emissive + 源贴图（黄绿） | 亮度可调，颜色是数据色 |
+| 火盆过曝 / 火是圆团 / 颜色不对 | `Tools/build_fx.py` 的 `FIRE_EMISSIVE`、`FIRE_CARD_SIZES`、`FIRE_TEXTURE` | 贴图必须是 `fire.mod` 里写的 `skull_flame01`（橙黄）；帧 1:2，卡片高度 = 宽度 ×2；emissive 1.6 不截顶 |
+| 烟看不见 / 被压扁 | `Tools/build_fx.py` 的 `SMOKE_CARD_CM`、`SMOKE_OPACITY` | 卡片 = `titan_smoke.mod` 包围盒 210×593 cm；贴图最亮 133/255，opacity 系数要 >2 |
 
 ---
 
@@ -162,5 +163,6 @@ exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
 | `place_objects.py` | `map_objects.csv`、`.gltf`、`.materials.json` | `/Game/Moxiang/Props/*`、`MX_OBJ_*`、`Saved/object_import.json` |
 | `rebuild_arch.py` / `reimport_bucket.py` | `17_arch.json`、`17_arch_*.obj` | `/Game/Moxiang/Arch/*`、`MX_LZ_*` |
 | `bake_ground.py` | `.hfl`、`.vch`、`resources/dds` | `Assets/Moxiang/tiles17/*`、`M_Moxiang_Ground` |
+| `build_fx.py` | `map_objects.csv` 的 `.chr` 行、`fire.mod`/`titan_smoke.mod` 的材质名 | `/Game/Moxiang/FX/*`（两个材质原位重建）、30 张火焰卡 + 2 张烟卡 |
 | `audit_data.py` | 上述产物 | 只读 |
 | `audit_scene.py` | 关卡 | 只读 |

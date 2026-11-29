@@ -892,3 +892,116 @@ audit_scene.py → RESULT: PASS（火/烟 actor 不动摆件/桶）
   （参考 `Docs/UE5-OFFICIAL-REFERENCE.md` 与 gotcha #65/#118）；
 - 改完照例：保存 → 审计 → 截图 → `reset_view.py` → NEXT-SESSION → commit。
 
+
+## 272. 火焰与烟：换对贴图 + 修长宽比，火盆从"白绿光团"变成橙黄火苗（2026-11-29 23:15）
+
+### 三个根因（都有文件/数据依据）
+
+**1）贴图用错了 —— 绿色不是调色问题，是拿错了素材**
+
+```
+fire.chr       → fire.MOD       → 材质 skull_flame01.tga   ← 橙黄火焰
+titan_smoke.chr→ titan_smoke.MOD→ 材质 smoke.tga           ← 灰白烟柱
+之前用的 102_flame.dds（黄芯绿边）与 198_smoke.dds 是别的特效的表
+```
+
+`resources/mod/fire.mod` 的字符串表里只有 `skull_flame01.tga`，`102_flame.mod` 才是 `102_flame.dds`。
+**判据：特效表选贴图看 `.chr → .mod` 的材质名，不要看 `102_flame.mod` 这种同名文件。**
+
+**2）面片长宽比错 —— 方片装 1:2 的图**
+
+```
+SM_FireQuad：60×60 cm（pivot 在底边）
+每帧：64×128（1:2）→ 方片把火苗横向拉宽 1.8 倍 → 圆团，不是火舌
+```
+
+**3）emissive ×14 直接过曝**：贴图核心本来就是 (255,255,165)，×14 全部截顶成白。
+
+### 做法（新工具 `Tools/build_fx.py`，幂等）
+
+之前 43 个火/烟 actor 和两个材质都是**在编辑器里一次性手改、存进 .umap 的**，仓库里没有来源。
+现在由脚本决定：
+
+```
+读 map_objects.csv 的 12 条 .chr 行（10 fire + 2 titan_smoke）
+重建 M_FireSubUV / M_SmokeCard 的节点图（delete_all_material_expressions 后原位重建，
+  actor 的材质引用不变，不会出现"删材质=空槽"）
+按标签重摆 30 张火焰卡 + 2 张烟卡（存在就更新，不重复 spawn）
+```
+
+| 项 | 值 | 依据 |
+| --- | --- | --- |
+| 火焰贴图 | `T_SkullFlame01`（`Assets/Moxiang/textures_png/skull_flame01.png`） | `fire.mod` 的材质名 |
+| 火焰卡 | 每点 3 张，yaw 0/60/120，60×120 / 63.6×127 / 67.2×134 cm | 帧 1:2，宽=60 高=120 才不变形 |
+| 火焰卡高度 | 底边压在表格 y（lift 0） | 40 cm 时盆口和火苗之间有可见空隙 |
+| emissive | **1.6** | 核心不截顶，仍有光晕 |
+| 烟贴图 | `T_Smoke`（`smoke.png`，8×4 帧） | `titan_smoke.mod` 的材质名 |
+| 烟卡 | **210×593 cm**，底边在表格 y | `titan_smoke.mod` 自身包围盒 min(-1.048,0,-1.048) max(1.048,5.928,1.048) m |
+| 烟 | opacity = dot(RGB,(0.3,0.6,0.1))×6，emissive 0.50 | 贴图最亮只有 133/255，遮罩本身到不了满不透明 |
+
+### 验证（可复制）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\fx_smoke.py
+# 期望日志：[LingXuJie] FX: M_FireSubUV rebuilt ... emissive x1.60
+#            [LingXuJie] FX: brazier fires: 30 cards on 10 points
+#            [LingXuJie] FX: M_SmokeCard rebuilt ... opacity x6.00
+#            [LingXuJie] FX: smoke: 2 cards / hid 20 Niagara editor icons / level saved
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Tools\audit_fx.py
+# 期望：brazier points 10 | flame cards 30 | lantern flames 11 | smoke cards 2
+#       M_FireSubUV: BLEND_ADDITIVE/MSM_UNLIT two_sided=True constants=[8.0, 4.0, 2.0, 1.6]
+#       M_SmokeCard: BLEND_TRANSLUCENT/MSM_UNLIT two_sided=True constants=[6.0, 8.0, 4.0, 6.0, 0.5]
+#       flame card MX_FLAME_00_0: 60 x 120 cm (aspect 2.00) | smoke card MX_SMOKE_00: 210 x 593 cm
+#       RESULT: PASS
+```
+
+`audit_fx.py` 读的是**材质图里的常数**，不是脚本里的常数 —— 有人手改材质时它会露出来。
+
+```
+编辑器内 audit_scene.py（以 __main__ 之外的命名 exec，再调 main()）→ RESULT: PASS
+actors 298 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
+视口：camera now at 8950, -6200, 3900 yaw 0 pitch -2
+```
+
+### 两处顺手修掉的老问题
+
+1. **`delete_all_material_expressions` 不清空**：它把节点标成待删但仍被列出，于是每次重建都在旧图上叠一层
+   （`M_FireSubUV` 攒到 38 个表达式）。修法：删完再逐个 `delete_material_expression`，
+   现在 20 / 23 个表达式，常数表正好 4 / 5 个。见 gotcha #143。
+2. **Niagara 图标盖在火苗上**：`NiagaraActor` 自带 `BillboardComponent("Sprite")` + `ArrowComponent`，
+   截图里就是"灰球 + 绿箭头"。它们只是编辑器可视件，火焰来自 `NiagaraComponent`，所以隐藏不影响特效
+   （`build_fx.hide_niagara_icons()`，一次 20 个）。
+
+截图：
+
+| 文件 | 内容 |
+| --- | --- |
+| `fx_probe_A.png` | 修前：白绿光团 + Niagara 图标 |
+| `fx_nobloom.png` | 诊断：关 Bloom 仍是圆团 ⇒ 不是 Bloom 的锅 |
+| `fx_aspect.png` | 只修长宽比：形状变竖，但仍是绿火（贴图错） |
+| `fx_skull_close.png` | 换对贴图：橙黄火舌 |
+| `fx_lift0.png` | 火苗从盆口内部升起 |
+| **`fx_noicon.png`** | **最终近景：火盆 + 火苗，无图标** |
+| `fx_final_lantern.png` | 石狮 + 牌坊 + 火盆 |
+| `fx_smoke_op6.png` | 烟：从炉口升起的灰白烟柱 |
+| `fx_wide.png` | 中景 |
+| `fx_default.png` | 默认机位（已还原） |
+
+### 未决 / 下一步
+
+1. **烟还可再调**：现在是"灰白细柱"（opacity 6.0 / emissive 0.50）；要更浓或更淡都改
+   `build_fx.py` 里那两个常数，重跑一次即可，不需要再手改材质。
+2. **11 个灯笼火卡里有 10 个和火盆同点**（LAMPFLAME_00..07/09/10 与 FLAME_00..09 相距 <10 cm），
+   是重复的火源；藏掉这 11 个截图对比几乎无变化，所以**没删**。第 11 个（`MX_LAMPFLAME_08`，
+   4108,-7655）是独立的。要不要清掉这 10 个重复卡需要人定。
+3. **10 个 `MX_NFIRE_*`（NS_Fire）**：编辑器视口不渲染（第 243 节结论），PIE 内正常；
+   它们的 Sprite 材质就是 `M_FireSubUV`，现在也是橙色火苗。
+4. **回滚保险**：`/Game/Moxiang/FX/M_FireSubUV_bak`、`M_SmokeCard_bak` 是重建前的备份，
+   确认无误后可删。
+5. 火焰颜色 = 数据色（橙黄）。之前 `102_flame` 的绿色是选错素材，不是"数据是绿的"——
+   第 262 节 A 类第 1、5 条关于"源贴图本身黄绿、颜色不用对齐"的判断**作废**。
+
+

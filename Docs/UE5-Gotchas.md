@@ -2125,3 +2125,37 @@ unreal.Rotator(pitch=-2.0, yaw=0.0, roll=0.0)
 
 **自查**：`ro = unreal.Rotator(-4, 90, 0); print(ro.pitch, ro.yaw, ro.roll)` → 期望 `-4 90 0`，
 实际是 `90 0 -4` 就说明踩到了。
+
+## 142. 特效贴图要按 `.chr → .mod` 的材质名选，不能按文件名猜
+
+**现象**：火盆渲成一团白绿光，一直在调亮度/emissive，怎么调都是白团。
+
+**原因**：用的是 `102_flame.dds`（黄芯绿边的表），而 `fire.chr` 指向 `fire.MOD`，
+`fire.mod` 的材质块里写的是 **`skull_flame01.tga`**（橙黄火焰）。`102_flame.mod` 是**另一个特效**，
+只是名字看着像。烟同理：`titan_smoke.mod` → `smoke.tga`，不是 `198_smoke`。
+
+**判据**：
+
+```python
+re.findall(rb'[ -~]{4,}', open('.../resources/mod/fire.mod','rb').read())
+# [b'skull_flame01.tga', b'Material #3', b'pf00', ...]
+```
+
+**教训**：颜色/形状明显不对时，先怀疑**素材拿错**，再怀疑参数。
+
+## 143. 精灵表是"按格切"的：方片会把 1:2 的帧拉宽成圆团
+
+**现象**：火焰卡在画面里是一个圆光团，不是火舌。
+
+**原因**：贴图 4×2 帧，每帧 `64×128`（1:2）；卡片是 `60×60` 方片并被缩放成 120×132 ——
+火苗被横向拉宽约 1.8 倍。同理烟：帧 64×128 塞进 300×300 方片。
+
+**规则**：卡片高度 = 宽度 ×（cell 高 / cell 宽）。火 60×120，烟 210×593（尺寸来自
+`titan_smoke.mod` 自己的包围盒）。
+
+**顺带两条**（同一轮踩的）：
+
+- 加色混合下 **emissive > 2 必然截顶**：贴图核心本来就接近白，乘大只会得到白斑；火盆最终用 1.6。
+- `MaterialEditingLibrary.connect_material_expressions` **只能连两个节点**；
+  连到材质输出必须用 `connect_material_property(node, out, unreal.MaterialProperty.MP_EMISSIVE_COLOR)`，
+  否则报 `Cannot nativize 'Material' as 'ToExpression'`，而且此时图已经被清空 —— 材质会变成空的。
