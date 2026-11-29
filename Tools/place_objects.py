@@ -1001,12 +1001,20 @@ def place_all():
             # offset. The height-field sample alone left grass floating up to 90 cm on slopes
             # because the terrain mesh is coarser than the field (see _snap_to_terrain).
             ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
-            if ground is not None and "grass" in stem:
+            if ground is not None and ("grass" in stem or "baboo" in stem):
+                # Cards and culm stumps are spread across the footprint, so the centre alone can
+                # leave one side in the air. Plant on the lowest ground under the footprint.
+                radius = 150.0 if "grass" in stem else 400.0
                 field = surface_height(location.x, float(row["z"]))
                 base = max(float(row["y"]), field) if field is not None else float(row["y"])
-                low = _lowest_ground(location.x, location.y, base, 150.0)
+                low = _lowest_ground(location.x, location.y, base, radius)
                 if low is not None:
                     ground = min(ground, low)
+                if "baboo" in stem:
+                    # The culm chunks are closed cylinders: their flat bottom caps read as a
+                    # hovering disc when they sit exactly on the surface. Burying them a little
+                    # makes the bamboo emerge from the ground instead.
+                    ground -= 15.0
             if ground is None:
                 ground = _snap_to_ground(location.x, float(row["y"]), float(row["z"]))
             if ground is None:
