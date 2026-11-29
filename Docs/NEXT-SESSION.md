@@ -2413,3 +2413,49 @@ class changed: 0
 2. 跑一次重建，看 `MANIFEST` 是 `nothing lost / nothing added`。
 
 任何"重建后必须存在"的东西，都必须在 `build_level.main()` 里有明确的调用点。
+
+## 291. P1 正式收口（2026-11-29 18:12）
+
+**结论**：P1 恢复完成、与快照的最后一处差异（占位方块抬高）**经人确认保留**，P1 就此收口。
+tag：`p1-exact`。代码提交：`d00db62`（桶偏移进管线）、`561d63f`（工具链规则）。
+
+### 一、收口时的状态（全部实测）
+
+| 项 | 值 |
+| --- | --- |
+| actor 总数 | **289**（P1 快照 290，差的两个是我 P2 时的朝向测试物） |
+| 与 P1 快照的差异 | `gone 2`（测试物）· `new 1`（P2 替身 `MX_CHAR_LOOK`）· `moved 1`（`MX_CHARACTER` +90 cm，**人确认保留**）· `class changed 0` |
+| 重建幂等 | 连跑两次：`289 → 289`、`nothing lost / nothing added` |
+| 管线完整性 | FX（30 火焰卡 + 1 灯笼 + 10 Niagara + 2 烟）、角色替身、两个桶的 −18 cm 贴地，**全部有调用点** |
+| 审计 | `audit_scene` PASS（96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 被埋 0）· `audit_fx` PASS（漂移 0.0 cm）· `audit_data` matches |
+| 9 机位 vs P1 基线 | 3.69–9.12（噪音地板 4.2） |
+| 灯 | 17 盏，`(25.0, 420.0)`，由代码产出 |
+
+### 二、这一轮修掉的四个真问题
+
+1. **`build_fx` 不在管线里** → 每次重建静默丢 **43 个 actor**（含灯笼火、Niagara）；
+2. **`build_character` 不在管线里** → 重建后广场空；
+3. **`apply_bucket_offsets` 不在管线里** → 两个桶悬空 18 cm（人记得的"贴地调整"）；
+4. **灯的 60/900 与验收画面 25/420 不一致** → `cam_05` 亮一大截，现在按 25/420 定稿。
+
+### 三、文档同步
+
+- `Docs/DECISIONS.md` **D25**：括号里的数值改为"强度 25、半径 420、离地 420 cm（初值曾用 60/900，验收时下调；代码已按 25/420 定稿）"，
+  决策本身（颜色/位置/盏数来自数据）不变；
+- gotcha **#152**：文件存在 ≠ 重建会执行它（一天内三例）；
+- gotcha **#150/#151**：Git Bash 的两条相反路径规则；
+- `AGENTS.md` 硬约束 4：工具一律 Git 生态打底 + `audit_tooling.sh` 机器检查。
+
+### 四、验证命令（P1 收口复核，可复制）
+
+```bash
+"C:\Program Files\Git\bin\bash.exe" Tools/doctor.sh          # RESULT: all present
+"C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh   # RESULT: clean
+"C:\Program Files\Git\bin\bash.exe" Tools/capture_cameras.sh # cameras: 9 ok, 0 failed
+# 编辑器内：audit_scene / audit_fx 均 PASS；重建后日志应为 nothing lost / nothing added
+```
+
+### 五、下一步（P2 继续）
+
+按 `Docs/PLAN.md` 的 P2 剩余项：**P2.4 动画蓝图 + 父相对动画**，以及 P2 验收（PIE 跑一圈 + 挥一刀）。
+P2 验收需要人同意用 `RunGame -Sequence`（它会关掉编辑器）。
