@@ -5574,8 +5574,11 @@ PIE 里 `ALXJCharMakeGameMode::SpawnPreviewCharacter` 现在先找 tag `Creation
 ### 工作方式（已生效）
 
 - `EditorStartupMap=/Game/Maps/L_CharMake`，重启直接进这个场景；
-- `Tools/set_charmake_view.py` 只处理 L_CharMake；
-- 开发在 L_CharMake 内用 Live Coding + PIE，不再切图。
+- `Tools/set_charmake_view.py` 只处理 L_CharMake，而且**相机从 `CreationPreview` 的实际 bounds 算**
+  （距离 = 高度×1.8，观察点右移 0.35×高度）——角色在画面左侧、右侧留面板位；
+  **不再写死坐标**。写死坐标正是之前视口对着空处的原因（人 2026-11-30 指出）。
+- 开发在 L_CharMake 内用 Live Coding + PIE，不再切图；每批操作后视口保持在角色+面板的取景上。
+
 
 
 
