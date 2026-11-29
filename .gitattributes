@@ -36,3 +36,4 @@
 *.ps1  text eol=crlf
 *.glb  filter=lfs diff=lfs merge=lfs -text
 Docs/Reference/**/*.png filter=lfs diff=lfs merge=lfs -text
+Assets/Map/level_snapshot.json -text

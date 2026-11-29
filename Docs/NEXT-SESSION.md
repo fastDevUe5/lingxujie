@@ -2880,3 +2880,72 @@ if __name__ != "build_level":
 这些机制的价值不是"消灭事故"，而是**把"静默"变成"响"**：
 丢 → 命令失败；变 → 日志点名；没接线 → 审计报错；我写坏 → 机器检查。
 **事故可以发生，但不该是"过三小时靠人眼发现"。**
+
+## 299. 场景进 git：文本快照（官方方案的取舍 + 落地）(2026-11-29 18:46)
+
+**结论**：官方给的是三样东西——**源码控制（Perforce 锁 + 提交）**、**一 Actor 一文件（OFPA）**、
+**数据验证（Data Validation）**——它们主要解决**多人协作覆盖**，不解决我们这里"**关卡由代码生成、重建会重写**"。
+所以采用官方没覆盖的那一条空档：**把场景写成文本文档提交进 git**，让 `git diff` 成为场景史。
+
+### 一、官方三样，各自能不能解决我们的问题
+
+| 官方机制 | 它解决什么 | 对我们适不适用 |
+| --- | --- | --- |
+| **源码控制 + 锁**（Perforce 首选，UE 内置集成支持 checkout/lock） | 两个人同时改同一资产 → 冲突/覆盖 | ❌ 单人作业；**重建不是"编辑"，是"重新生成"**，锁不住生成器 |
+| **One File Per Actor**（World Partition 默认开启，actor 数据存 `__ExternalActors__` 外部文件） | 改一个 actor 不用存整个关卡，减少重叠、可按 actor 提交 | ❌ 会把 289 个 actor 拆成 289 个**二进制**文件，**仍在 Content/ 里、仍不进 git**；而且重建会重写它们，与"关卡是生成物"冲突 |
+| **Data Validation**（`EditorValidatorSubsystem`，自定义规则，保存时/CIS 跑） | 资产不符合规则时**存档就报错** | ✅ 思路可用（我们的 `audit_*` 就是手动版），将来可做成保存即校验 |
+
+出处：[One File Per Actor](https://dev.epicgames.com/documentation/en-us/unreal-engine/one-file-per-actor-in-unreal-engine)、
+[Data Validation](https://dev.epicgames.com/documentation/en-us/unreal-engine/data-validation-in-unreal-engine)、
+[EditorValidatorSubsystem](https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/EditorValidatorSubsystem.html)。
+
+### 二、我们补的那条：`Assets/Map/level_snapshot.json`
+
+```bash
+bash Tools/snapshot_scene.sh              # 读一次场景 → 写快照 → 有变化就提交
+bash Tools/snapshot_scene.sh --no-commit  # 只写不提交
+```
+
+每个 actor 一行 JSON，记录：**label / class / 位置 / 材质（每槽）/ 解析出的 `BaseTex` / 网格资产 + 三角面数 / 灯参数**。
+289 个 actor → **136 KB 文本**，随仓库走。
+
+**看历史**：
+
+```bash
+git log --oneline -- Assets/Map/level_snapshot.json
+git diff HEAD~1 -- Assets/Map/level_snapshot.json    # 场景到底变了什么，逐 actor
+```
+
+### 三、两个必须处理的细节（否则等于没有）
+
+1. **时间戳不能写进文件**：第一次实现把 `captured` 写进 JSON，结果每次跑都"有变化"→ 每次都提交。
+   现在**时间只在提交信息里**，文件只在场景真的变了时才变（连跑两次 → `scene unchanged`）。
+2. **`core.autocrlf=true`**：git 会按 CRLF 检出，而工具写 LF → 每次都被认为"有改动"。
+   已给这个文件加 `.gitattributes`：`Assets/Map/level_snapshot.json -text`（按原字节存储/检出）。
+
+### 四、验证：**重建一次，快照一个字都没变**
+
+```
+bash Tools/uepy.sh Tools/rebuild_in_editor.py    → REBUILD OK
+bash Tools/snapshot_scene.sh                      → scene unchanged since the last snapshot
+```
+
+这是目前能拿到的最强证据：**全量重建（清空 + 重造）之后，289 个 actor 的标签、位置、材质、贴图、
+三角面数、灯参数全部逐字相同。** 之前所有"重建会搞乱"的问题，在这一条面前都会显形。
+
+### 五、现在的完整防线（四类 + 版本史）
+
+| 类型 | 防线 |
+| --- | --- |
+| 丢 | 备份 `.umap` + `LOST` → **exit 3** |
+| 变 | 清单 `CHANGED` + 96 桶贴图逐像素体检 + **快照进 git**（能看到是哪一次提交改的） |
+| 没接线 | `audit_pipeline.py`（`build_*.py` 必须在调用链或标 `MANUAL:`） |
+| 我自己写坏 | 工具层只当启动器 + `audit_tooling.sh` + 单一 `py` |
+| **历史** | **`Assets/Map/level_snapshot.json` + `Saved/backups/*.umap`（最近 10 份）** |
+
+### 六、还剩的（这次也写清）
+
+- 快照**不含 UV**（几何换了但三角面数相同则不报）；
+- 5 个桶没有 P1 参照贴图（体检里点名，只能人看）；
+- **Data Validation 没接**：现在审计是"脚本跑"，不是"存档就拦"。要接就得写 C++ 的 `UEditorValidatorBase`
+  子类并启用插件——这是可选项，需要你点头才动工程配置。

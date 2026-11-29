@@ -101,6 +101,28 @@ def _light(actor):
     return None
 
 
+def _mesh(actor):
+    """The mesh asset and its triangle count: a geometry swap keeps every other field identical."""
+    try:
+        components = actor.get_components_by_class(unreal.StaticMeshComponent)
+    except Exception:  # noqa: BLE001
+        return None
+    for component in components:
+        try:
+            mesh = component.get_editor_property("static_mesh")
+        except Exception:  # noqa: BLE001
+            return None
+        if mesh is None:
+            return None
+        entry = {"name": mesh.get_name()}
+        try:
+            entry["tris"] = mesh.get_num_triangles(0)
+        except Exception:  # noqa: BLE001
+            pass
+        return entry
+    return None
+
+
 def snapshot():
     """Every actor in the current level: what it is, where it stands, what it wears.
 
@@ -127,6 +149,9 @@ def snapshot():
         materials = _materials(actor)
         if materials:
             entry["materials"] = materials
+        mesh = _mesh(actor)
+        if mesh:
+            entry["mesh"] = mesh
         light = _light(actor)
         if light:
             entry["light"] = light
