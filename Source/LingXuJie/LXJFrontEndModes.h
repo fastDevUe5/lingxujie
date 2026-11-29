@@ -13,7 +13,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "LXJFrontEndModes.generated.h"
 
-/** Title / login scene: background only, no pawn, no gameplay HUD. */
+/** Title / login scene: the front screen (its HUD owns the create-character entry). */
 UCLASS()
 class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
 {
@@ -21,16 +21,9 @@ class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
 
 public:
 	ALXJLoginGameMode();
-
-	/**
-	 * Enter opens the character-creation scene. The client's login screen has a server list and a connect
-	 * button; until that UI exists, one key is the whole entry point - deliberately the only behaviour of
-	 * this scene, so the flow login -> create -> select -> world can be exercised as a chain.
-	 */
-	virtual void Tick(float DeltaSeconds) override;
 };
 
-/** Character creation: the camera pawn plus the $CHARMAKEDLG panel. */
+/** Character creation: the camera pawn, the $CHARMAKEDLG panel, and the character it spawns. */
 UCLASS()
 class LINGXUJIE_API ALXJCharMakeGameMode : public AGameModeBase
 {
@@ -38,6 +31,16 @@ class LINGXUJIE_API ALXJCharMakeGameMode : public AGameModeBase
 
 public:
 	ALXJCharMakeGameMode();
+
+	virtual void StartPlay() override;
+
+private:
+	/**
+	 * Spawns the character being made: the base body plus the default hair and face, the last two attached to
+	 * the head bone. The client does the same in CCharMake::Init, which is why nothing is pre-placed in the
+	 * level (NEXT-SESSION 334/335).
+	 */
+	void SpawnPreviewCharacter();
 };
 
 /** Character select: stand-ins for the client's character slots; no pawn yet. */
