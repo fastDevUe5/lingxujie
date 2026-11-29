@@ -4,9 +4,11 @@
 #include "Components/WidgetComponent.h"
 #include "LXJCreationWidget.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/HUD.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
 #include "LXJCharMakePawn.h"
@@ -93,9 +95,10 @@ ALXJLoginGameMode::ALXJLoginGameMode()
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()
 {
 	DefaultPawnClass = ALXJCharMakePawn::StaticClass();
-	// No Canvas HUD in this scene: the panel is UMG (ULXJCreationWidget on a UWidgetComponent), which is
-	// what can be seen and placed in the editor viewport (CREATION-PLAN P0).
-	HUDClass = nullptr;
+	// The panel is UMG (ULXJCreationWidget on a UWidgetComponent), not a Canvas HUD. Keep the engine's empty
+	// AHUD rather than nullptr: a null HUDClass makes the player controller warn
+	// "SpawnActor failed because no class was specified" on every PIE start (measured 2026-11-30).
+	HUDClass = AHUD::StaticClass();
 }
 
 void ALXJCharMakeGameMode::StartPlay()
@@ -219,6 +222,19 @@ void ALXJCharMakeGameMode::SpawnCreationPanel()
 	Panel->SetWidgetClass(ULXJCreationWidget::StaticClass());
 	Holder->AddInstanceComponent(Panel);
 	Panel->InitWidget();
+
+	// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py), not from
+	// a C++ array: binding it here keeps the widget independent of how the table was produced.
+	UDataTable* OptionTable = LoadObject<UDataTable>(nullptr,
+		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
+	if (ULXJCreationWidget* Widget = Cast<ULXJCreationWidget>(Panel->GetWidget()))
+	{
+		Widget->SetOptionTable(OptionTable);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: panel widget missing - no option table bound"));
+	}
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: creation panel widget placed in the scene"));
 }

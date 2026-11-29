@@ -5334,4 +5334,66 @@ bash Tools/log_scan.sh
 P1：`FCharMakeOptionRow : FTableRowBase` + `Tools/build_charmake_table.py`（JSON → CSV → `UDataTable`，
 官方 `UDataTableFunctionLibrary::FillDataTableFromCSVFile`），面板文字改从表读。
 
+## 340. P1 完成：建角选项改走 UDataTable，面板文字来自表（2026-11-30 02:22）
+
+### 官方三问（AGENTS 0 条）
+
+1. **官方机制**：`UDataTable` + `FTableRowBase`；CSV 导入用引擎自带的
+   `UDataTableFunctionLibrary::FillDataTableFromCSVFile`，资产由 `UDataTableFactory` 创建。
+2. **官方名字 / 源码**：
+   - `UDataTable`、`FTableRowBase`：`Engine/Classes/Engine/DataTable.h`
+   - `FillDataTableFromCSVFile`：`Runtime/Engine/Classes/Kismet/DataTableFunctionLibrary.h:183`
+   - `UDataTableFactory::Struct`：`Editor/UnrealEd/Classes/Factories/DataTableFactory.h:18`
+3. **我们差在哪**：原来是脚本生成 C++ 数组头（已在 P0 删除）；现在是“JSON 源 → CSV → DataTable 资产”，
+   运行时只查表，面板不硬编码任何选项文字。
+
+### 实现
+
+- `Source/LingXuJie/LXJCharMakeTable.h`：`FCharMakeOptionRow`（Group / Value / Label / AssetPath）。
+- `LXJCreationWidget`：`SetOptionTable()` + `FindRow("<group>_<NN>")`，`RefreshRows()` 打一行
+  `labels from table ...`；没有表时显示 `--`。
+- `ALXJCharMakeGameMode::SpawnCreationPanel()`：`InitWidget()` 后把 `/Game/UI/DT_CharMakeOptions` 交给面板。
+- `Tools/build_charmake_table.py`：JSON → `Assets/UI/CharMakeOptions.csv`（24 行），编辑器内导入 DataTable。
+- `HUDClass` 从 `nullptr` 改成引擎默认 `AHUD`：null HUD 会让玩家控制器每次 PIE 打
+  `SpawnActor failed because no class was specified`（实测 02:18/02:20，改后 02:21:09 的 PIE 不再出现）。
+
+### 验收（命令 + 结果）
+
+```bash
+py Tools/build_charmake_table.py --check
+# table matches the JSON source: 24 row(s) in 4 group(s) (sex 2, hair 8, face 8, weapon 6)
+
+bash Tools/uepy.sh Tools/build_charmake_table.py
+# wrote .../Assets/UI/CharMakeOptions.csv (24 row(s)) / import /Game/UI/DT_CharMakeOptions: ok
+# 日志：LogCSVImportFactory: Imported DataTable 'DT_CharMakeOptions' - 0 Problems
+
+bash Tools/uepy.sh Saved/scratch/check_charmake_table.py
+# table: /Game/UI/DT_CharMakeOptions rows=24 struct=CharMakeOptionRow
+#   hair_00 group=hair value=0 label=啡色短发 ... weapon_05 ... label=暗器
+```
+
+PIE（`L_CharMake`，MCP `StartPIE`）日志：
+
+```
+CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
+CHARMAKE: labels from table 性别=侠士 发型=啡色短发 脸型=鹰眼 武器=剑
+```
+
+⇒ 面板文字来自表，不在 C++ 里（改 JSON/CSV → 重新导入即改界面）。
+
+**log_scan 现状**：当前会话里还有 **2 条修复前**的 `SpawnActor failed...`（02:18:51 / 02:20:37），
+所以 `RESULT: 1`；02:21:09 的 PIE 已不再产生该行（Live Coding 修复生效）。日志在下次编辑器启动时轮转，
+P2 加输入控制器本来就要一次 UBT，届时该项自然清零。**没有加白名单**（避免掩盖回归）。
+
+### 两个工具坑（已写进脚本注释）
+
+- MCP `run_python` 用 `exec` 执行文件：**没有 `__file__`，也没有 `__name__ == "__main__"`**。
+  编辑器脚本要用 `unreal.Paths.project_dir()` 兜底，并在模块级调用 `main()`。
+- `CaptureViewport` 的 `captureTransform` + `annotations` 必须同时给，缺一个报 `needs a default value`。
+
+### 下一步
+
+P2：Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent::BindAction`）。
+
+
 

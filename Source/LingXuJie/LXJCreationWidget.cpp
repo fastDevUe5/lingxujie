@@ -8,6 +8,8 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Engine/DataTable.h"
+#include "LXJCharMakeTable.h"
 
 namespace
 {
@@ -28,6 +30,16 @@ namespace
 	}
 }
 
+void ULXJCreationWidget::SetOptionTable(UDataTable* InTable)
+{
+	OptionTable = InTable;
+	RefreshRows();
+
+	const int32 RowCount = OptionTable ? OptionTable->GetRowMap().Num() : 0;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: panel bound to %s (%d row(s) from the DataTable)"),
+		OptionTable ? *OptionTable->GetName() : TEXT("no table"), RowCount);
+}
+
 void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon)
 {
 	Sex = InSex;
@@ -37,10 +49,20 @@ void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, u
 	RefreshRows();
 }
 
-FText ULXJCreationWidget::OptionLabel(int32 /*GroupIndex*/, uint8 /*Index*/) const
+FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
 {
-	// P1 replaces this with a UDataTable row lookup (FCharMakeOptionRow); until the table exists the panel
-	// shows placeholders rather than the deleted generated C++ header (CREATION-PLAN P0/P1).
+	// Row names are <group>_<two-digit index>, e.g. hair_03; the table is the only source of the text.
+	static const TCHAR* GroupKeys[] = { TEXT("sex"), TEXT("hair"), TEXT("face"), TEXT("weapon") };
+	if (!OptionTable || GroupIndex < 0 || GroupIndex >= static_cast<int32>(UE_ARRAY_COUNT(GroupKeys)))
+	{
+		return FText::FromString(TEXT("--"));
+	}
+
+	const FName RowName(*FString::Printf(TEXT("%s_%02d"), GroupKeys[GroupIndex], Index));
+	if (const FCharMakeOptionRow* Row = OptionTable->FindRow<FCharMakeOptionRow>(RowName, TEXT("ULXJCreationWidget"), false))
+	{
+		return FText::FromString(Row->Label);
+	}
 	return FText::FromString(TEXT("--"));
 }
 
@@ -155,4 +177,9 @@ void ULXJCreationWidget::RefreshRows()
 	ValueBlocks[3]->SetText(OptionLabel(3, Weapon));
 	ValueBlocks[4]->SetText(FText::FromString(TEXT("中")));
 	ValueBlocks[5]->SetText(FText::FromString(TEXT("中")));
+
+	// The acceptance line for P1: the text above came from the DataTable, not from a hard-coded array.
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: labels from table 性别=%s 发型=%s 脸型=%s 武器=%s"),
+		*OptionLabel(0, Sex).ToString(), *OptionLabel(1, Hair).ToString(),
+		*OptionLabel(2, Face).ToString(), *OptionLabel(3, Weapon).ToString());
 }

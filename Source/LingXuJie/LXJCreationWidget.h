@@ -16,6 +16,7 @@
 #include "Blueprint/UserWidget.h"
 #include "LXJCreationWidget.generated.h"
 
+class UDataTable;
 class UTextBlock;
 class UVerticalBox;
 
@@ -25,6 +26,9 @@ class LINGXUJIE_API ULXJCreationWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
+	/** Binds the option table; every label the panel shows comes from its rows (CREATION-PLAN P1). */
+	void SetOptionTable(UDataTable* InTable);
+
 	/** Which option each row currently shows; kept here so the widget can be driven from code or a test. */
 	void SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon);
 
@@ -44,6 +48,10 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UTextBlock>> ValueBlocks;
+
+	/** Set by the scene; the widget never hard-codes an option label. */
+	UPROPERTY(Transient)
+	TObjectPtr<UDataTable> OptionTable;
 
 	uint8 Sex = 0;
 	uint8 Hair = 0;
