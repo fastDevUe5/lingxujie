@@ -30,15 +30,16 @@ STUDY = "C:/Users/tk/Desktop/moxiang-study"
 TOOLS = os.path.join(ROOT, "Tools")
 IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
 LEVEL = "/Game/Maps/LXJCharMake"
+MAP = "103"          # overridden by --map; the client loads 103 for creation and 97 for selection
 
-# The client's own numbers, from client_src CCharMake::Init and CharMakeManager::CreateNewCharacter, are
-# (16021, 0, 12884) / eye (16307, 30.6, 12567) - but measured in this engine's copy of the map the
-# 天安楼 building (map 103 = 103_tiananlou) sits at UE x ~18900, y ~-5200, 8 km from those numbers, so
-# they belong to a different build of the map. The spot below is the building's own centre, with the camera
-# standing in the doorway looking in - which is the shot the client's creation screen shows.
-CHAR_SPOT = unreal.Vector(18971.0, -5247.0, 0.0)
-CHAR_YAW = 0.0
-CAMERA_EYE = unreal.Vector(18971.0, -4620.0, 250.0)
+# Measured in this engine's copy of map 103 (client_src's numbers - (16021,0,12884) / eye
+# (16307,30.6,12567) - land 8 km away in another build of the map, so they cannot be used):
+#   * the 天安楼 building complex is at UE x ~18900, y ~-5200;
+#   * the inn interior is its own volume around x ~1800, y ~-2000, where the map's FLOOR00/FLOOR01 and
+#     the wall_inn_04 group sit - measured with Saved/scratch/probe_inn_groups.py.
+CHAR_SPOT = unreal.Vector(1770.0, -1785.0, 0.0)
+CHAR_YAW = 90.0
+CAMERA_EYE = unreal.Vector(1770.0, -2235.0, 200.0)
 HEAD_HEIGHT = 160.0        # the character is 161 cm tall (LXJCharacter.cpp) - aim at the head, not the feet
 
 # The .mod model is Y-up, so it needs the same roll the player character applies (LXJCharacter.cpp:91,
@@ -98,12 +99,12 @@ def empty_level():
 
 
 def build_terrain():
-    mesh = bm.import_obj(os.path.join(IMPORT_DIR, "103_terrain.obj"), "SM_LZ_103_TERRAIN")
+    mesh = bm.import_obj(os.path.join(IMPORT_DIR, "%s_terrain.obj" % MAP), "SM_LZ_%s_TERRAIN" % MAP)
     if mesh is None:
         log("terrain import failed")
         return None
-    material = bm.make_surface_material("M_LZ_103_Ground", (0.21, 0.27, 0.14), 0.95)
-    placed = bm.place(mesh, material, "MX_LZ_103_TERRAIN", quiet=True)
+    material = bm.make_surface_material("M_LZ_%s_Ground" % MAP, (0.21, 0.27, 0.14), 0.95)
+    placed = bm.place(mesh, material, "MX_LZ_%s_TERRAIN" % MAP, quiet=True)
     log("terrain %s" % ("placed" if placed is not None else "NOT placed"))
     return placed
 
@@ -146,11 +147,11 @@ def texture_source_for(slug):
 
 
 def build_arch():
-    groups = bm.load_city_manifest(os.path.join(IMPORT_DIR, "103_arch.json"))
+    groups = bm.load_city_manifest(os.path.join(IMPORT_DIR, "%s_arch.json" % MAP))
     if not groups:
         log("no arch manifest; the login map has no static buildings to place")
         return 0
-    plain = bm.make_surface_material("M_LZ_103_Stone", (0.42, 0.40, 0.37), 0.9)
+    plain = bm.make_surface_material("M_LZ_%s_Stone" % MAP, (0.42, 0.40, 0.37), 0.9)
     masters = {
         "opaque": bm.make_building_master("M_Moxiang_Building", False),
         "masked": bm.make_building_master("M_Moxiang_Building_Masked", True),
@@ -275,6 +276,10 @@ def set_camera():
 
 
 def main(argv):
+    global MAP
+    if "--map" in argv:
+        MAP = argv[argv.index("--map") + 1]
+        log("building map %s" % MAP)
     levels = ensure_level()
     if "--check" in argv:
         actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
