@@ -8059,3 +8059,22 @@ MX_FLAME_ 30 | MX_LAMPFLAME_ 11 | MX_SMOKE_ 2
 
 **合成叶卡一旦可疑，直接用 diffuse 单图**——宁可少一层抠图，也不要整片变蓝。
 `Saved/converted_textures` 属于临时产物，重建后必须重新生成或改用单图。
+
+### 254.1 真正修好：重建合成贴图 → **再重建材质** → 按 slot lookup 绑回（2026-11-29 01:45）
+
+上一轮"蓝块"的真正原因是**材质资产指向了被删掉的旧贴图**（我先删贴图资产、材质没重建）。
+
+**正确顺序**（已执行，竹/草恢复镂空）：
+
+```
+1. python Tools/combine_leaf_cards.py           # 重新烘焙 <diffuse>__<opacity>.png
+2. 删掉 Props/Textures 里旧的 `__` 贴图资产
+3. place_all() 重新导入（贴图 + 网格 + 摆放）
+4. 对每个 `__` 贴图：删掉旧材质 → _ensure_texture_material 重建   ← 关键，漏了这步就会蓝
+5. 按 _slot_lookup(model) + mesh 的 material_slot_name 把 519 个槽重新绑回
+```
+
+截图 `grass_cutout.png`（近景）与 `final_veg.png`（主视角）：草与竹叶都有**镂空形状**、颜色正常。
+
+**经验**：删贴图资产后必须重建引用它的材质；`Saved/converted_textures` 是临时产物，重建流程里要包含
+"重新烘焙 → 重新导入 → 重建材质 → 重绑槽位"四步，缺一步就会出现蓝/白/纸板。
