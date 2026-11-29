@@ -19,6 +19,8 @@
 #include "Materials/MaterialInterface.h"
 #include "UObject/ConstructorHelpers.h"
 
+static constexpr float CharacterHeightCm = 161.0f;
+
 ALXJCharacter::ALXJCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -90,7 +92,21 @@ ALXJCharacter::ALXJCharacter()
 		// 90 below its centre, so the mesh drops another 10 cm to put the feet on the ground.
 		// The mesh origin is the model origin, which is at the soles, so the mesh hangs from the capsule
 		// bottom: half height below the actor. A hard-coded -10 left the character floating (2026-11-29).
-		Body->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+		// Scale and feet offset are derived from the asset: the imported mesh is 92.37 cm tall in bind pose with
+		// its soles at local z = -53.36, while the character is 161 cm (measured 2026-11-29). Hard-coding either
+		// number is what made the pawn a half-size figure standing off the ground.
+		if (Body->GetSkeletalMeshAsset())
+		{
+			const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
+			const float BindHeight = 2.0f * BindBounds.BoxExtent.Z;
+			const float SoleOffset = BindBounds.Origin.Z - BindBounds.BoxExtent.Z;
+			const float Scale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
+			Body->SetRelativeScale3D(FVector(Scale));
+			const float RelZ = -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() - SoleOffset * Scale;
+			Body->SetRelativeLocation(FVector(0.f, 0.f, RelZ));
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FEET: bind %.2f cm, scale %.3f, sole %.2f, rel Z %.2f"),
+				BindHeight, Scale, SoleOffset, RelZ);
+		}
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
 		// Hard references (not LoadObject) so the cooker keeps the assets: a path-only load is
