@@ -2456,3 +2456,34 @@ sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 **规矩**：
 - 跨 PowerShell → Git Bash → Python 三个世界传文本，**编码要显式声明**（读用 `utf-8-sig`，输出用 UTF-8）；
 - **代码不要当字符串传**，写文件再传路径（见 gotcha #152 的"三层壳"教训）。
+
+## 155. 编辑器里 `import X` 拿到的是**旧模块**——改了 builder 必须先 reload
+
+**现象**（2026-11-29）：改好 `build_moxiang_map.py` 之后在编辑器里重建，结果**毫无变化**，
+看起来像"改动没生效"。查了半天，是模块缓存：
+
+```python
+import build_level        # ← sys.modules 里已有 build_level，这一句什么都不做
+build_level.main()        # ← 于是跑的是旧代码
+```
+
+`build_level.py` 顶部确实有 `importlib.reload(sys.modules["build_moxiang_map"])`，
+但那几行**只在模块第一次被执行时**跑过；之后再 `import build_level` 不会重新执行它们。
+
+**规矩**：编辑器内重建一律用
+
+```bash
+bash Tools/uepy.sh Tools/rebuild_in_editor.py
+# 期望日志：REBUILD: reloaded 9 module(s): level_manifest, build_moxiang_map, ...
+#           REBUILD OK
+```
+
+它先 reload 全部 builder 模块（`level_manifest` / `build_moxiang_map` / `place_objects` /
+`place_extras` / `place_body_test` / `build_fx` / `build_character` / `apply_bucket_offsets` /
+`build_level`），再调用 `build_level.main()`。
+
+**同类经验**：`run_python` 里 `__name__` 是 `__mcp__`，所以带 `if __name__ == "__main__": main()`
+的脚本直接送进去会**静默什么都不做**（`audit_scene.py` 就是这样，要用 wrapper 调 `main()`）。
+
+**判断方法**：改了代码但结果没变时，先看日志里有没有新代码特有的输出（例如新加的一行 log）。
+没有 → 大概率是旧模块，不是"语法对但没效果"。

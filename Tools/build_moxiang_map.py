@@ -31,6 +31,15 @@ STUDY = "C:/Users/tk/Desktop/moxiang-study"
 IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
 ASSET_DIR = "/Game/Moxiang"
 
+# Textures whose UVs keep the client's V instead of the global 1-v flip (Tools/build_map_obj.py,
+# NO_V_FLIP_REASONS has the evidence for each). Because the UVs are not flipped for these, the image
+# has to keep the orientation the data was verified against - the research TIF that Props/Textures
+# was imported from. The PNG under Assets/Moxiang/textures is converted from the client DDS, whose
+# rows run the other way, so importing that one flips the sprite: the grass bucket sampled bark and
+# the lantern would sample the dark band (found 2026-11-29 by cropping the UV box of both textures).
+NO_V_FLIP = {"jp_light00", "n_grass_002"}
+NO_V_FLIP_TEXTURE_DIR = "/Game/Moxiang/Props/Textures"
+
 # Teardown mode (2026-11-27): build only the recovered terrain and keep the sky, clearing the
 # city, props, map lights and the old aura lights. Set to False to rebuild the full city; the
 # ground material and data path are unchanged either way.
@@ -961,8 +970,19 @@ def build():
                 continue
             material = None
             if entry.get("png"):
-                texture = import_texture(
-                    entry["slug"], os.path.join(BUILDING_DIR, entry["png"]))
+                slug = entry["slug"]
+                texture = None
+                if slug.lower() in NO_V_FLIP:
+                    # Keep the verified orientation: bind the asset imported from the research TIF
+                    # rather than the DDS-derived PNG (see NO_V_FLIP above).
+                    texture = unreal.EditorAssetLibrary.load_asset(
+                        "%s/%s" % (NO_V_FLIP_TEXTURE_DIR, slug))
+                    if texture is None:
+                        log("[LingXuJie] %s: %s/%s missing, falling back to the PNG"
+                            % (slug, NO_V_FLIP_TEXTURE_DIR, slug))
+                if texture is None:
+                    texture = import_texture(
+                        slug, os.path.join(BUILDING_DIR, entry["png"]))
                 if texture is not None:
                     key = "masked" if entry.get("masked") else "opaque"
                     material = make_texture_instance(

@@ -333,6 +333,7 @@
 powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生成关卡（.ps1 现在只是转发到 build_all.sh）
 "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level   # 只编译，关卡不动（改 C++ 用这个）
 powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1   # 只生成关卡（需关编辑器）
+bash Tools/uepy.sh Tools/rebuild_in_editor.py   # 先 reload 全部 builder 模块再重建（否则跑的是旧代码，gotcha #155）
 powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1  # 编辑器常开时在内部重建
 powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1      # 摆好编辑器/Fab/聊天窗的位置
 powershell -ExecutionPolicy Bypass -File Tools\Status.ps1           # 一屏自检：编辑器/MCP/关卡/相机/git/磁盘
@@ -386,7 +387,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**154 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**155 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、

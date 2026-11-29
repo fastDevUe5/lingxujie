@@ -2618,3 +2618,63 @@ bash Tools/build_level.sh --check-manifest → exit=0
 今天所有"静默丢失"的共性：**日志里说过，但没人读**。
 `build_fx` 的 43 个 actor、两个桶的 18 cm、灯笼火 —— 如果当时有这条门禁，
 `BuildAll` 会**直接失败**，而不是跑完告诉你"Done"。
+
+## 295. 修好草地的贴图翻转（`MX_LZ_N_GRASS_002` 采到树皮）(2026-11-29 18:28)
+
+**结论**：这是"桶材质那一轮"引入的**真回归**——同一份 UV、不同的贴图朝向，
+草地采样落到图集里的**树皮**。已修，现在采到的是草。
+
+### 一、怎么确认的（三步，都可复算）
+
+1. **UV 完全一致**：两张网格（`A_N_GRASS_002` / `SM_LZ_N_GRASS_002`）都是 180 个 `vt`，
+   `u 0.7983..0.9927`、`v 0.0044..0.2451`；三角面/顶点/包围盒完全相同；
+2. **贴图差一个垂直翻转**：用 UE 自己的 `TextureExporterPNG` 导出两张贴图再比，
+   P1 那张 vs 现在那张 **MAE 47.06**，而 vs **翻转后的**现在那张只有 **MAE 2.02**；
+3. **裁图直观确认**（UV 框 `u 0.798..0.993 / v 0.004..0.245`）：
+   P1 = 草叶，现在 = **树皮**。这正是 `NO_V_FLIP_REASONS["n_grass_002"]` 记的现象。
+
+### 二、根因
+
+| | P1 | 出问题时 |
+| --- | --- | --- |
+| 材质 | `M_Obj_n_grass_002` | `M_LZ_N_GRASS_002`（桶材质轮新建） |
+| 贴图 | `Props/Textures/n_grass_002` ← 研究区 **TIF** | `/Game/Moxiang/n_grass_002` ← **DDS 转出的 PNG** |
+
+`Tools/build_map_obj.py` 对**非** `NO_V_FLIP` 的贴图会把 UV 写成 `1-v`，DDS 的行序正好被这一步抵消；
+而 `NO_V_FLIP` 的贴图**不翻 UV**，就要求贴图本身保持 TIF 的朝向——桶材质轮却统一绑了 PNG 版，于是翻了。
+
+### 三、改法（管线级，重建不会回退）
+
+`build_moxiang_map.py` 增加 `NO_V_FLIP` 名单与 `NO_V_FLIP_TEXTURE_DIR`：
+建桶材质时，名单内的 slug **直接绑 `Props/Textures/<slug>`**（缺失才回退到 PNG 并告警）。
+材质实例的签名里含贴图路径，所以改动会触发重建。
+
+### 四、验证
+
+```
+材质实际绑定：BaseTex = /Game/Moxiang/Props/Textures/n_grass_002
+柱脚实拍：草叶可见（Saved/Screenshots/grass_after.png）
+9 机位 vs P1 基线：6.42 / 5.22 / 6.59 / 6.09 / 5.01（噪音地板 4.2）
+audit_scene：PASS，新增一行 "NO_V_FLIP buckets on the verified texture: 0 wrong []"
+build_level.sh --check-manifest：nothing lost
+```
+
+### 五、顺带修掉的一个坑：编辑器里 `import` 拿到的是旧模块
+
+第一次改完 `build_moxiang_map.py` 后重建，材质**没变**——因为 `import build_level` 取的是
+`sys.modules` 里已经加载过的模块，`build_level` 顶部的 reload 语句根本没再执行。
+
+新增 **`Tools/rebuild_in_editor.py`**：先 `importlib.reload` 全部 builder 模块，再 `build_level.main()`。
+以后编辑器内重建一律用它：
+
+```bash
+bash Tools/uepy.sh Tools/rebuild_in_editor.py     # 期望 REBUILD: reloaded N module(s) / REBUILD OK
+```
+
+### 六、防回归
+
+`Tools/audit_scene.py` 新增检查：**`NO_V_FLIP` 名单里的桶，材质必须绑在 `Props/Textures/<slug>` 上**
+（只比资产路径，不导像素，跑起来几乎不花时间）。绑错就 `RESULT: FAIL NO_V_FLIP texture`。
+
+**范围说明**：我只逐像素验了 `NO_V_FLIP` 的两张（另一张 `jp_light00` 与 P1 **MAE 0.00**，本来就对）。
+其余 94 张平铺类贴图翻不翻在画面上无差别（石纹翻过来还是石纹），所以没有逐张比对。

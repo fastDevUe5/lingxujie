@@ -131,6 +131,48 @@ def main():
     if masked_needed:
         failures.append("masked buckets")
 
+    # Textures whose UVs keep the client's V (NO_V_FLIP in Tools/build_map_obj.py) must be bound to
+    # the asset imported from the research TIF. Binding the DDS-derived PNG instead flips the sprite:
+    # the grass sampled bark and the lantern sampled the dark band (2026-11-29, found by cropping the
+    # UV box of both textures). This check is cheap - it compares asset paths, not pixels.
+    no_v_flip = {"jp_light00", "n_grass_002"}
+    expected_dir = "/Game/Moxiang/Props/Textures"
+    wrong_texture = []
+    if os.path.exists(ARCH):
+        for group in manifest.get("groups", []):
+            slug = str(group.get("slug", "")).lower()
+            if slug not in no_v_flip:
+                continue
+            label = group.get("label")
+            for actor in actors:
+                if actor.get_actor_label() != label:
+                    continue
+                component = actor.get_component_by_class(unreal.StaticMeshComponent)
+                if component is None or component.get_num_materials() == 0:
+                    continue
+                material = component.get_material(0)
+                bound = None
+                guard = 0
+                while isinstance(material, unreal.MaterialInstance) and guard < 8:
+                    try:
+                        for value in material.get_editor_property("texture_parameter_values"):
+                            if str(value.parameter_info.name) == "BaseTex" and value.parameter_value:
+                                bound = value.parameter_value.get_path_name()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    if bound:
+                        break
+                    material = material.get_editor_property("parent")
+                    guard += 1
+                if bound and ("%s/%s" % (expected_dir, slug)) not in bound:
+                    wrong_texture.append("%s -> %s" % (label, bound))
+                break
+    print("NO_V_FLIP buckets on the verified texture: %d wrong %s"
+          % (len(wrong_texture), wrong_texture[:3]))
+    if wrong_texture:
+        failures.append("NO_V_FLIP texture")
+
+
     invisible = []
     for actor in actors:
         label = actor.get_actor_label()
