@@ -112,18 +112,36 @@ def texture_source_for(slug):
     """A file Unreal can import for this texture slug.
 
     103_arch.json carries `png: null` for every group because Tools/build_map_obj.py converts client
-    textures with Pillow, which this machine's Python does not have - and the client's textures for the
-    login map are .TGA, which Unreal reads natively. So look for the original file (TGA/TIF first) and let
-    the engine import that; only fall back to the already-converted PNG when there is no original.
+    textures with Pillow, which this machine's Python does not have (measured: no PIL in either the engine
+    Python or the PATH one). All twenty sources do exist though - four are .TIF, sixteen are client .DDS
+    (measured, Saved/scratch/find_textures.py) - and Unreal reads TIF directly while .DDS needs the
+    project's own converter (Tools/dds_to_png.py, pure Python, the same one build_character uses).
     """
-    for folder, extension in (("tga", ".TGA"), ("tga", ".tga"), ("tif", ".TIF"), ("tif", ".tif"),
-                              ("dds", ".dds"), ("dds", ".DDS")):
-        path = os.path.join(STUDY, "resources", folder, slug + extension)
-        if os.path.exists(path) and not path.lower().endswith(".dds"):
+    for folder in ("tga", "tif"):
+        for extension in (".TGA", ".tga", ".TIF", ".tif"):
+            path = os.path.join(STUDY, "resources", folder, slug + extension)
+            if os.path.exists(path):
+                return path
+
+    dds = os.path.join(STUDY, "resources", "dds", slug + ".dds")
+    if os.path.exists(dds):
+        target = os.path.join(IMPORT_DIR, "textures", slug + ".png")
+        if os.path.exists(target):
+            return target
+        try:
+            import dds_to_png
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            width, height = dds_to_png.convert(dds, target)
+            log("converted %s.dds -> png (%dx%d)" % (slug, width, height))
+            return target
+        except Exception as error:  # noqa: BLE001 - a missing texture is not fatal, the part stays plain
+            log("could not convert %s.dds: %s" % (slug, error))
+            return None
+
+    for folder in ("tga", "tif"):
+        path = os.path.join(STUDY, "resources", folder, slug + ".bmp")
+        if os.path.exists(path):
             return path
-    converted = os.path.join(IMPORT_DIR, "textures", slug + ".png")
-    if os.path.exists(converted):
-        return converted
     return None
 
 

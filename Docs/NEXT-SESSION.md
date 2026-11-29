@@ -4930,3 +4930,29 @@ bash Tools/uepy.sh Tools/build_creation_parts.py   # 期望 "17 of 17 part(s) im
    找到"木地板 + 长桌 + 酒坛"那一面，作为角色站位与相机；
 3. 36 个 `login_*` 道具（室外部分，登录界面才需要，创建界面可以不做）；
 4. 再回到 `$CHARMAKEDLG` 面板（块 B）。
+
+
+### 七、贴图已 20/20（2026-11-29 22:55），室内位置还没定
+
+**贴图问题的根因和修法都确定了**：`103_arch.json` 的 20 个 slug 在研究区**全都有原图**
+（4 个 `.tif`、16 个 `.dds`；`Saved/scratch/find_textures.py` 可复现），只是 `build_map_obj.py` 用
+Pillow 转图而本机没有 PIL。`Tools/build_creation_scene.py` 的 `texture_source_for()` 现在是：
+`.tif` 直接交给引擎导入，`.dds` 走工程自己的 `Tools/dds_to_png.py` 转 PNG 再导入。
+
+```bash
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：14 行 "converted <name>.dds -> png (WxH)"，然后 "arch: 20 of 20 group(s) placed (20 textured)"
+```
+
+**还没解决**：天安楼**室内**在哪。已知：
+
+- 建筑群在 UE `x≈18 900, y≈-5 200`，屋顶特写已贴图正常（`Saved/mcp_raw.png` 的俯视图）；
+- 试了三个机位都在墙体里/贴着墙：`(18971,-4620,250)` 朝 -Y、`(18982,-5247,500)` 朝 ±Y、
+  `(18971,-4900,180)` 朝 -Y —— 说明这套 **stm 是外壳**，室内是另一个体积（或另一张图）；
+- **`CharSelect.cpp` 载的是 97**（`CharMake.cpp` 里的 `//MAP->InitMap(97)` 也被注释着），而 97
+  **没有 height field**（`maps.csv` 里 `97.hfl` = NA，stm 440 KB）= 典型室内图。
+  **下一次先试 97**：`py Tools/build_map_obj.py --map 97` → 用同一套建造器把地图换成 97 截一张，
+  与截图 4 对比；像就定它，不像再试 96/203/207。
+
+**下一步就两件事**：① 定室内图（97 优先）；② 定机位后按截图 4 的构图摆角色（人物居中偏左、
+右侧留出 251 px 面板位）。
