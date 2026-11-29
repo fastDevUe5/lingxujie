@@ -189,3 +189,33 @@ unreal.Rotator(pitch=-2.0, yaw=0.0, roll=0.0)
 
 临时机位截完图，**必须**跑 `Tools/reset_view.py` 还原（见 AGENTS.md 3b）。
 `reset_view.py` 用的是关键字，所以它是安全的样板。
+
+---
+
+## 9. 崩溃后的恢复顺序（2026-11-29 事故总结，务必按此顺序）
+
+```
+第 1 步：看 actor 的 mesh / material 是否为空
+         for a in MX_LZ_* / MX_OBJ_*: 检查 StaticMesh 与 get_num_materials()
+         · 网格为空 → build_map_obj.py 重导 + 赋回 actor
+         · 材质槽是 WorldGridMaterial → 见第 2 步
+第 2 步：摆件材质
+         用 place_objects._material_table()（.mod → 贴图）
+         → _ensure_texture_material(贴图) 生成材质
+         → 然后【重跑 place_all()】让管线统一赋材质（比手工补槽位稳）
+第 3 步：植被镂空
+         客户端植被贴图（TIF/DDS）【没有 alpha】，黑底就是透明区
+         → 材质里用 dot(RGB, (0.3,0.6,0.1)) 当 Opacity Mask（乘系数调阈值）
+第 4 步：只有在以上都排除后才考虑清 DerivedDataCache
+```
+
+## 10. 不要在编辑器里用 Python 打开重型资产编辑器
+
+```python
+# ❌ 会让编辑器崩溃（本次事故根源）
+unreal.AssetEditorSubsystem().open_editor_for_assets([niagara_system])
+unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
+```
+
+需要打开 Niagara / 蓝图 / 材质实例编辑器时：**用 UI 双击，或让人来点**。
+脚本只做资产读写（load/save/import/赋材质），不打开编辑器界面。
