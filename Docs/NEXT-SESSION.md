@@ -2339,3 +2339,77 @@ x 跨 6.8 km、y 跨 9.7 km ⇒ **把这颗 actor 下移 18 cm，等于全图所
 - 9 个机位与 P1 基线差 5.13–7.85（噪音 4.2）⇒ **压不压这 18 cm，画面看不出**；
 - 因此建议 **A：保持代码的 0**（可重建、可解释）；选 B（写死 -18）也可以做，但那等于把
   "无法从数据推导的手调"硬编码进生成器，注释里必须写明来历。
+
+## 290. 18 cm 不是手滑：`apply_bucket_offsets.py` 早就写着，只是没人调用（2026-11-29 18:05）
+
+**人的记忆是对的**：那 18 cm 就是 P1 用来"贴地"的调整，而且**工程里原本就有文件记着这件事**。
+
+```python
+# Tools/apply_bucket_offsets.py  （改动前就有，一字未删）
+BUCKET_Z_CM = {
+    # post-and-panel fences: the posts sat ~2 m above the terrain in the source data
+    "MX_LZ_JP_PILLAR02": -18.0,
+    "MX_LZ_JP_TABLE01": -18.0,
+}
+```
+
+它的 docstring 第一句就是"**so a rebuild cannot silently lose it**"——
+写这个文件的人已经预见到了这个风险，**但没人把它接进重建管线**，所以每次重建都照样丢。
+
+### 一、这是今天第 3 次同一个病
+
+| 文件 | 里面有什么 | 重建时被调用吗（改动前） |
+| --- | --- | --- |
+| `build_fx.py` | 30 火焰卡 + 1 灯笼 + 10 Niagara + 2 烟 | ❌ 没有（丢 43 个 actor） |
+| `build_character.py` | 广场角色替身 | ❌ 没有 |
+| **`apply_bucket_offsets.py`** | 两个桶各 −18 cm 的贴地调整 | ❌ 没有（就是这次的 18 cm） |
+
+三个文件都写着"这样重建就不会丢"，**三个都没有被管线调用**。
+⇒ 记成 gotcha #152：**"存在这个文件"不等于"重建会执行它"**。
+
+### 二、改动
+
+1. `apply_bucket_offsets.py`：`main()` 加了 `if __name__ == "__main__"` 保护，
+   日志改成 `[LingXuJie] BUCKETS: applied N signed-off vertical nudge(s)`，
+   注释说明"绝对设置而不是相对偏移，跑两次不会叠加"；
+2. `build_level.py`：`build_moxiang_map.build()` 之后**显式调用** `apply_bucket_offsets.main()`，
+   注释写清来历（业主签字同意的贴地调整）。
+
+### 三、验证（编辑器内重建，`run_python` 通道）
+
+```
+REBUILD OK
+BUCKETS: applied 2 signed-off vertical nudge(s)
+MANIFEST: before 289 actors, after 289 actors
+MANIFEST: nothing lost / nothing added
+MX_LZ_JP_PILLAR02  actor location (0, 0, -18.00)   ← 回到 P1 的值
+MX_LZ_JP_TABLE01   actor location (0, 0, -18.00)
+灯的值 (25.0, 420.0)
+```
+
+**与 P1 快照的最终差**（`Saved/level_manifest_p1.json` vs 现在）：
+
+```
+gone (2)  MX_CHAR_LOOK_ROLL0 / ROLL90   我 P2 的朝向测试物
+new  (1)  MX_CHAR_LOOK                   P2 广场替身
+moved (1) MX_CHARACTER +90 cm            占位方块原来陷在地里 90 cm，已抬到地面
+class changed: 0
+```
+
+**没有一处未解释的差异。** 9 个机位：3.69–9.12（噪音地板 4.2；`cam_09` 甚至低到 3.69）。
+
+### 四、剩下那 1 处 `moved` 要不要动
+
+`MX_CHARACTER` 是 P1 文档里写明的"占位物"，P1 时它**陷在地里 90 cm**（`04_back` 底边能看到半截）。
+我把它抬到地面（3675 → 3765）。P2 会把它换掉。
+
+- **保留**（建议）：抬起来是对的，反正要被替换；
+- **还原**：改回 3675，P1 就与快照完全一致（除两个测试物与替身）。
+
+### 五、教训（第 152 条 gotcha 的来源）
+
+**"写在文件里" ≠ "重建会跑它"。** 判断一个东西是否真的进了管线，只有两种证据：
+1. 看 `build_level.py` 里有没有调用它；
+2. 跑一次重建，看 `MANIFEST` 是 `nothing lost / nothing added`。
+
+任何"重建后必须存在"的东西，都必须在 `build_level.main()` 里有明确的调用点。

@@ -2714,6 +2714,13 @@ def main():
     build_lighting()
     placed = build_moxiang_map.build()
     log("moxiang map rebuilt from the client data: %d surfaces" % placed)
+    # The owner signed off on two 18 cm bucket nudges (post-and-panel fences whose posts floated in
+    # the source data). That decision lived in apply_bucket_offsets.py, which only ran when someone
+    # remembered it, so a rebuild silently dropped it. Call it here, after the buckets exist.
+    if "apply_bucket_offsets" in sys.modules:
+        importlib.reload(sys.modules["apply_bucket_offsets"])
+    import apply_bucket_offsets
+    apply_bucket_offsets.main()
     if not getattr(build_moxiang_map, "GROUND_ONLY", False):
         place_extras.place_all()
         place_body_test.place_all()

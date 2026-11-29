@@ -1,4 +1,4 @@
-"""Call a UE MCP tool over the streamable HTTP endpoint, with the JSON built by json, not by string.
+﻿"""Call a UE MCP tool over the streamable HTTP endpoint, with the JSON built by json, not by string.
 
 The PowerShell version of this client concatenated JSON by hand and cut base64 images out of the raw
 response text, which is why a quote or a newline in an argument could break it silently. This keeps
@@ -30,7 +30,7 @@ SESSION_FILE = os.path.join(ROOT, "Saved", "ue_mcp_session.txt")
 LAST_SESSION = None
 
 
-def post(body, session=None, timeout=300):
+def post(body, session=None, timeout=900):
     """POST one JSON-RPC message; remember any Mcp-Session-Id the server hands back."""
     global LAST_SESSION
     payload = json.dumps(body).encode("utf-8")
@@ -203,3 +203,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

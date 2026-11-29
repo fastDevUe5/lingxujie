@@ -2368,3 +2368,31 @@ jq '.cameras | length' "$(cygpath -w "$CAMERAS")"
 
 **另一条同源经验**：不要用 `python -c "..."` 从 PowerShell 双引号里传脚本
 （`$` 会被 PowerShell 展开，2026-11-29 因此两次写坏文件）。要打补丁就**写成文件再执行**。
+
+## 152. "文件存在"不等于"重建会执行它"——一天内撞了三次
+
+**症状**：一个 `Tools/*.py` 里明明白白写着某个调整/某批 actor，自身也有 `main()`，
+但每次重建后它做的东西都不见了。人以为"已经进代码了"，实际上**没有任何管线调用它**。
+
+**2026-11-29 一天内三例**（都是同一个病）：
+
+| 文件 | 里面做了什么 | 重建是否调用 | 后果 |
+| --- | --- | --- | --- |
+| `build_fx.py` | 30 火焰卡 + 1 灯笼火 + 10 Niagara + 2 烟 | ❌ | 每次重建静默丢 **43** 个 actor |
+| `build_character.py` | 广场角色替身 | ❌ | 重建后广场空了 |
+| `apply_bucket_offsets.py` | 两个桶各 −18 cm 贴地 | ❌ | 柱/桌悬空，且**没人发现**（9 机位噪音内） |
+
+讽刺的是 `apply_bucket_offsets.py` 的 docstring 原文就写着
+"…this keeps that decision in one place **so a rebuild cannot silently lose it**" ——
+**意图写对了，接线没做**。
+
+**判据（两条，缺一不可）**：
+
+1. 在 `build_level.py` 的 `main()` 里**找得到调用点**（`import X` + `X.main()`）；
+2. 跑一次重建，日志里是 `MANIFEST: nothing lost` / `nothing added`。
+
+**规矩**：任何"重建后必须存在"的东西，都必须有 1 的调用点；
+只给自己用的手工工具，在文件头写一行 `MANUAL: run by hand`，避免下次被误认为已接线。
+
+**顺带**：这类损失**看不见**——Niagara 在编辑器视口不渲染、18 cm 在 9 个机位里看不见。
+所以只能靠 `MANIFEST` 对账，不能靠截图。
