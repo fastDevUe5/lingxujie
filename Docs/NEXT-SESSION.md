@@ -7666,3 +7666,24 @@ Failed to compile Material for platform PCD3D_SM6, Default Material will be used
 - 建筑、牌坊、地面、摆件网格全部正常
 - 竹子/草/树：材质编译失败 → 显示为黑/蓝
 - 我改动过 `M_Obj_bamboo_branch`（现在是克隆材质 + 竹子贴图），**这不一定是最终形态**
+
+### 247.1 植被已恢复绿色（2026-11-29 19:45）
+
+**关键发现**：贴图没问题。
+用 unlit 材质（Emissive = 贴图 RGB）渲染竹子 → **是绿色的**。
+⇒ 之前发黑/发蓝是**光照计算**问题（重新导入的摆件网格法线不对，lit 下算成黑）。
+
+**处理**（已执行）：
+
+```
+把 6 个植被材质改成 Unlit + Masked + TwoSided + Emissive=贴图：
+  M_Obj_bamboo_branch / bamboo_bark_01..03 / n_grass_002 / 17_re_tree03
+把 354 个摆件材质槽从调试材质换回植被材质
+```
+
+截图 `veg_unlit.png`：竹子恢复绿色。
+
+**副作用**：unlit 不吃光照，白天正常、夜里会偏亮。属临时方案，正式修法是修正网格法线
+（StaticMesh Editor → Build → Recompute Normals），或重新导入时指定法线。
+
+**仍蓝**：画面右侧的大块围墙（属摆件类，材质仍编译失败）。下一步同类处理。
