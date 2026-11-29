@@ -75,9 +75,48 @@ def ensure_map(name, mode_name, check_only):
 
     if name == "L_CharMake":
         build_preview()
+        build_daylight()
     levels.save_current_level()
     log("%-12s saved" % name)
     return True
+
+
+def build_daylight():
+    """The project's existing daylight, so the scene is not pitch black.
+
+    A bare map has no lights at all: the first version of this tool created an empty level and the preview
+    character rendered into blackness (measured 2026-11-29). Same numbers as Tools/build_level.py.
+    """
+    def spawn(cls, location, pitch=0.0, yaw=0.0, roll=0.0, label=None):
+        actor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_class(
+            cls, unreal.Vector(*location), unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll))
+        if actor is not None and label:
+            actor.set_actor_label(label)
+        return actor
+
+    for actor in list(unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()):
+        if actor.get_actor_label().startswith(("Sun", "SkyLight", "SkyAtmosphere", "HeightFog")):
+            unreal.get_editor_subsystem(unreal.EditorActorSubsystem).destroy_actor(actor)
+
+    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=35.0, label="Sun")
+    if sun is not None:
+        component = sun.get_component_by_class(unreal.DirectionalLightComponent)
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        component.set_editor_property("intensity", 7.5)
+        component.set_editor_property("light_color", unreal.Color(r=255, g=243, b=230, a=255))
+        component.set_editor_property("atmosphere_sun_light", True)
+
+    sky = spawn(unreal.SkyLight, (0.0, 0.0, 400.0), label="SkyLight")
+    if sky is not None:
+        component = sky.get_component_by_class(unreal.SkyLightComponent)
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        component.set_editor_property("real_time_capture", True)
+        component.set_editor_property("intensity", 1.25)
+        component.set_editor_property("light_color", unreal.Color(r=165, g=190, b=235, a=255))
+
+    spawn(unreal.SkyAtmosphere, (0.0, 0.0, 0.0), label="SkyAtmosphere")
+    spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")
+    log("daylight added (sun + sky atmosphere + sky light + fog)")
 
 
 def build_preview():
