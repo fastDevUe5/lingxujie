@@ -8000,3 +8000,32 @@ MX_FLAME_ 30 | MX_LAMPFLAME_ 11 | MX_SMOKE_ 2
 ```
 
 **经验**：actor 上赋材质无效时，先看**网格资产自身的默认材质槽**——那才是实例继承的源头。
+
+## 253. 摆件贴图的正确用法（2026-11-29 00:50）★关键
+
+**根因**：管线里本来就有**逐槽材质映射** `_slot_lookup(stem)`：
+
+```
+读 Assets/Moxiang/ue_import/<stem>.materials.json（exporter 写的 sidecar）
+  每个槽：diffuse + opacity
+  · 叶片卡：颜色在 OPACITY 里，diffuse 是蓝色遮罩 → 用 opacity 那张
+  · 其它：diffuse，或用 combine_leaf_cards.py 烘焙的 <diffuse>__<opacity>.png
+按 material_slot_name 绑定，而不是按索引
+```
+
+我之前"把 544 个槽统一赋成 .mod 材质表那张贴图"的写法，**把这个正确映射整个覆盖掉了**——
+所以竹子/树的叶子和枝干都用了同一张贴图，看起来当然不对。
+
+**正确做法**：直接 `place_all()`，**之后不要再手工改材质槽**。
+
+实测 `MX_OBJ_baboo_01_000`（6 槽）：
+
+```
+0..2 M_Obj_bamboo_branch      ← 叶子
+3    M_Obj_bamboo_bark_02
+4    M_Obj_bamboo_bark_03
+5    M_Obj_bamboo_bark_01      ← 枝干
+```
+
+**另外**：`basic_tree_0x` 网格资产的默认材质槽为空，需在**网格资产**上设好（actor 上设会被覆盖）。
+现在全场景默认/空材质槽 = 0。
