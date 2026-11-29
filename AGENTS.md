@@ -322,6 +322,10 @@
 6. 不提交 `Binaries/ Intermediate/ Saved/ DerivedDataCache/ .vs/`。
 7. 改完 C++ 必须跑 `Tools\BuildAll.ps1`，确认关卡仍能生成。
 8. **提交在本地，推送按里程碑**：每个可验证的小步都 `git commit`（提交信息写清改了什么 + 怎么验证）；
+   **推送由预算钩子把关**（安装：`bash Tools/install_hooks.sh`）：
+   `Tools/git_push_guard.sh` 会算出本次推送带多少 LFS 字节，**单文件 >20 MB 或合计 >50 MB 就拦下**，
+   并列出文件清单；要绕过就 `git push --no-verify` 并在提交信息里写明原因。
+   它**链在 Git LFS 钩子前面**（`.git/hooks/pre-push.lfs` 保留），所以 LFS 上传不受影响。
    **不要每步都 `git push`**——完成一个大的迭代/里程碑（例如 M0.3 全部收口）再推一次远程。
    **大资产已不在 git 里（硬约束 5），所以 `main` 是正常可推的。**
    2026-11-27 把远程 `main` 重建成"只有文本"的新历史：
@@ -345,6 +349,7 @@ powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生�
 powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1   # 只生成关卡（需关编辑器）
 bash Tools/uepy.sh Tools/rebuild_in_editor.py   # 先 reload 全部 builder 模块再重建（否则跑的是旧代码，gotcha #155）
 powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1  # 编辑器常开时在内部重建
+bash Tools/install_hooks.sh     # 安装 pre-push 预算钩子（新机器/新克隆跑一次）
 powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1      # 摆好编辑器/Fab/聊天窗的位置
 powershell -ExecutionPolicy Bypass -File Tools\Status.ps1           # 一屏自检：编辑器/MCP/关卡/相机/git/磁盘
 powershell -ExecutionPolicy Bypass -File Tools\Cleanup.ps1          # 清理 Saved（默认只算不删，-Apply 才删）

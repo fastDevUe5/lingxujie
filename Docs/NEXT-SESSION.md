@@ -3016,3 +3016,82 @@ Content/Maps/LingXuJie.umap                 467 KB   ← 唯一"丢了就回不�
 | 1 | **git 提交里的 `.umap`（LFS）** | `git checkout <commit> -- Content/Maps/LingXuJie.umap` |
 | 2 | `Saved/backups/*.umap`（最近 10 份，不依赖 git） | 复制回去 |
 | 3 | **文本快照**（`level_snapshot.json`） | 看差异、找原因、按清单重造 |
+
+## 301. "大文件不推远程"—— 对，而且做成了机器拦（pre-push 预算守卫）(2026-11-29 18:53)
+
+**结论**：本地 git 管大文件、远程只推核心，完全可行；**关键是别靠"记得别推"，要装钩子拦**。
+现在 `git push` 会被预算守卫检查，超了就拒绝并说明怎么办。
+
+### 一、这个仓库里到底有什么（实测）
+
+```
+Content/                        4,647 个文件、4,922 MB     ← 大，且可重建/可重下
+Content/Maps/LingXuJie.umap                 467 KB        ← 唯一不可再生的文件
+.git                            5,630 MB                  ← 其中 .git/lfs 5.5 GB（11-27 之前的旧历史）
+LFS 已跟踪                      Assets/Textures/*.png（20 张，历史遗留）
+```
+
+**所以"全量本地 + 只推核心"是现实的**：大的是 Content（可重建），不可再生的是那个 467 KB。
+
+### 二、三种形状，各有代价
+
+| 形状 | 做法 | 代价 / 风险 |
+| --- | --- | --- |
+| **A. 同仓库两条分支** | `main`（只文本，推远程）+ `local-assets`（含大文件，永不推） | 分支共享历史；**一旦 `merge local-assets` 进 main，大文件就进 main，推不上去**（正是 gotcha #120 的老路） |
+| **B. 独立本地仓库** | 另一个本地 git（如 `lingxujie-assets.git`）只跟踪大文件 | 零污染风险；要多一套工具，且 4.9 GB 会让本地 git 再涨 5 GB、操作变慢 |
+| **C. 同仓库 + 推送预算守卫**（**采用**） | 大文件按需入库（LFS），push 时由钩子算体积、超预算就拒 | 大文件只在你显式提交时进历史；远程靠钩子守住"只推核心" |
+
+**为什么选 C**：我们的"大"是 Content（4.9 GB 可再生）。为了它去维护 B 不值得；
+而"忘了别推"这种事必须机器管——A 靠人记，C 靠钩子。
+
+### 三、守卫怎么工作
+
+`git push` 时 Git 只允许**一个** `pre-push` 钩子，而 `git lfs install` 已经占用了它（上传 LFS 对象）。
+所以做法是**链式**，不是替换：
+
+```
+.git/hooks/pre-push          ← 我们装的：先跑预算守卫，再把 stdin 交给 LFS 钩子
+.git/hooks/pre-push.lfs      ← 原来的 Git LFS 钩子（保住了）
+```
+
+守卫（`Tools/git_push_guard.sh`）做的事：
+
+1. 读 Git 传进来的 refs，算出本次要推的提交区间（新分支按全量算）；
+2. 列出区间内 **LFS 跟踪**的文件，从指针里读真实字节数，打印清单；
+3. **预算**：单文件默认 20 MB、合计默认 50 MB（`LXJ_PUSH_MAX_FILE_MB` / `LXJ_PUSH_MAX_TOTAL_MB` 可覆盖）；
+4. 超预算 → **exit 1 拦下**，并给出三条出路（只推关键提交 / 临时抬预算 / `--no-verify`）。
+
+安装（钩子在 `.git/hooks`，不受版本控制，换机器要跑一次）：
+
+```bash
+bash Tools/install_hooks.sh
+# 期望：kept the Git LFS hook as .git/hooks/pre-push.lfs
+#       installed .git/hooks/pre-push (guard budget: 50 MB total, 20 MB per file)
+```
+
+### 四、实测（不联网，直接喂 stdin 给钩子）
+
+```
+区间：包含关卡文件那次提交 → 远端假装落后一格
+A) 默认预算：
+   == LFS payload in this push ==
+     Content/Maps/LingXuJie.umap    467 KB
+      total 467 KB (budget 50 MB, per file 20 MB)          exit=0   ✅ 放行
+B) 预算压到 0：
+     total 467 KB (budget 0 MB, per file 20 MB)
+     BLOCKED: over the 0 MB budget                        exit=1   ✅ 拦下
+   The push was blocked on purpose: ... （三条出路）
+```
+
+### 五、我的建议（可以照做，也可以驳）
+
+1. **保持现状**：`main` 里只放"文本 + 那个 467 KB 关卡"，其它一律不入库；
+   每次验收 `bash Tools/snapshot_scene.sh` 提交两者，**攒到里程碑再 push**（守卫会告诉你这一推带多少 MB）。
+2. **不要**把 Content 4.9 GB 纳入本地 git：它是生成物，git 只会让所有操作变慢，且**救不回"代码把东西改回去"**。
+3. 若哪天确实想给资产做本地版本史 → 用形状 B（独立仓库），不要往 `main` 里塞。
+
+### 六、这条规则现在的完整表述
+
+> **本地 git 管一切，远程只收核心。** 大文件要么不入库（可再生的 Content），
+> 要么入库但**只在显式提交时**（关卡 467 KB，LFS），**推送由预算钩子把关**（20 MB/文件、50 MB/次）。
+> 需要绕过时用 `git push --no-verify`，并在提交信息里写明原因。
