@@ -4824,6 +4824,17 @@ bash Tools/uepy.sh Tools/build_creation_parts.py   # 期望 "17 of 17 part(s) im
 
 ### 四、下一步顺序
 
+0. **块 A 已开工（人要求先出场景）**：`py Tools/build_map_obj.py --map 103` 已跑完（exit 0），
+   产出 `Assets/Moxiang/ue_import/103_terrain.obj` + `103_arch_103_*.obj` ×10 + **`103_arch.json`**
+   （结构与 `17_arch.json` 完全一致：texture/slug/obj/mesh/material/label/vertices/triangles，可直接复用建造代码）。
+   **下一步就是场景装配**：`Tools/build_moxiang_map.py` 的 `build()` 里写死了 `17_terrain.obj` / `tiles17` /
+   `ground_17_*` / `17_arch.json`（第 889–1001 行，6 处），要么按 `MAP` 变量参数化（默认仍是 17，风险最小），
+   要么写一个只服务 `LXJCharMake` 的小建造器、复用它的 `import_obj / import_texture /
+   make_building_master / make_texture_instance / place` 这些 helper（模块导入不会自动跑 `build()`，已确认）。
+   然后：新关卡 `/Game/Maps/LXJCharMake` → 地形 + 拱形建筑 → 天光/太阳 → 36 个 `login_*` 道具 →
+   角色站 `(16021.42, 0, 12884.08)` 朝 40° → 相机 eye `(16307.26, 30.64, 12567.24)` 截图对比原作。
+
+
 1. 查上面的头骨坐标问题（PIE 判别实验）→ 定装配方案（挂骨头 / 各部件播同一段 clip / 补偿偏移）；
 2. `ALXJCreationCharacter` + `SetHair/SetFace`，PIE 里换发型/换脸各截一张；
 3. 场景块 A：`LXJCharMake` 关卡（103 地形 + 36 个 `login_*` 道具 + 原作机位 + 右键旋转/滚轮）；
