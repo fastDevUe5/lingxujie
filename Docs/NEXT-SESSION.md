@@ -8144,3 +8144,33 @@ Branch 槽用合成贴图 <diffuse>__<opacity>.png（bamboo_branch 叶簇 + 遮�
 3. 客户端的叶子可能靠"多张小卡"堆叠，而我们的 mesh 只有少数大卡。
 
 **结论**：继续盲调没有意义，需要一张原作的竹子截图作对照，或确认"叶卡 UV 是否应覆盖整张贴图"。
+
+### 256.1 竹叶材质的正确配色尚未定论（2026-11-29 03:00）
+
+实测数据（sidecar `objects/baboo_04.materials.json`）：
+
+```
+Branch_03 → diffuse Bamboo_Branch_03.tif , opacity bamboo_branch.tif
+Branch_01 → diffuse Bamboo_Branch_01.tif , opacity bamboo_branch.tif
+Branch_02 → diffuse Bamboo_Branch_02.tif , opacity bamboo_branch.tif
+Bark_0x   → diffuse bamboo_bark_0x.tga   , opacity 空
+```
+
+贴图均值：
+
+```
+bamboo_branch      ( 67,  92,  24) 绿
+Bamboo_Branch_01   ( 94, 207,   0) 亮绿
+Bamboo_Branch_02   (  0, 120,  87) 青
+Bamboo_Branch_03   (  0,  66, 114) 蓝   ← 蓝色来源
+```
+
+**近景实测**：用 `Bamboo_Branch_01` 作底色 + `bamboo_branch` 亮度作遮罩时，
+近处那丛（`baboo_04`）叶形与叶脉正确（截图 `bamboo_test.png`）。
+
+**但全局套用后**主视角又变蓝（`bamboo_green.png`），说明**不同 baboo 模型侧枝卡的配色并不统一**，
+不能"一刀切"。
+
+**已回滚**到 `place_all()` 的默认结果（`back_to_good.png`）：草正确、竹子为"大叶卡片"形态。
+
+**下一步**：需要原作竹子截图，或逐模型确认 Branch_0x 的对应关系（哪个模型该用哪张底色）。
