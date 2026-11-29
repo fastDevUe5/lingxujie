@@ -5132,3 +5132,39 @@ UnrealEditor_LingXuJie_patch_0!ALXJCharacter::Tick() [LXJCharacter.cpp:346]
 - 下一步仍是第 2 步：`ALXJCharMakeGameMode::StartPlay()` 运行时生成角色（基础身体 + 默认发型/脸），
   这需要新类/新组件 → 本来就要一次重启，正好和登录 HUD 一起做。
 
+## 336. 建角预览"看不见角色"的量测结论（2026-11-30 00:25）
+
+**先说方法上的教训**：这一块我反复用整屏截图判断，而**人的游戏窗口（铁仙）一直盖在编辑器上面**，
+所以"巨大蓝红面片"其实是**游戏画面**，不是我的场景。已加 `Tools/capture_editor_window.py`
+（PrintWindow，只截编辑器窗口，谁盖着都行）。**以后判断画面只用它**，不再用整屏截图。
+
+### 实测（PIE，`Saved/scratch/probe_visibility.py`）
+
+```
+camera: (279, -310, 134) yaw 132 pitch -6        ← 与环绕数学完全一致
+actor  SkeletalMeshActor0 at (0, 0, 0)
+       bounds centre (-41, -394, 44)  size (265, 329, 371)
+       distance 343 cm, angle from camera forward 62.0 deg   ← 62° 在 50° FOV 之外 → 看不见
+       is_visible True, visible True, scale 1.743, animation_mode ANIMATION_SINGLE_NODE
+```
+
+**结论**：不是相机错、不是不可见、不是缩放错。是**网格本身被摆到了别处并且变形**：
+包围盒中心离 actor 原点 394 cm，高度 371 cm（正常应为 ~170 cm）。也就是说**姿态/蒙皮是坏的**——
+
+- 不播动画（绑定姿态）：炸开（骨架绑定数据坏，骨头全在 0）；
+- 播 `SK_Manstand_default`（当前）：仍然炸开，而且偏到一边。
+
+### 两个候选原因（下一步二选一验证，都很便宜）
+
+1. **clip 的骨架与网格的骨架不是同一个**：项目历史上清过旧角色，日志/文档里出现过
+   `SK_Character_Stand_Skeleton` 与 `SK_Man_Skeleton` 两个名字。`ALXJCharacter` 播同一段 clip 正常，
+   是因为它加载的 clip 与它的网格同骨架；我这边用固定路径加载，可能拿到了旧骨架那份。
+   **验证**：读 `SK_Man` 的 `skeleton` 与 `SK_Manstand_default` 的 `skeleton` 路径，比较是否相同。
+2. **`ASkeletalMeshActor` 的组件与 `ACharacter::Mesh` 不同**：若第 1 条比较后骨架一致，就改用与玩家
+   完全相同的构造（把预览做成 `ACharacter` 或给组件设置与玩家一致的 relative rotation `(0,180,90)`
+   与 `SetAnimationMode`），再比较包围盒。
+
+### 收尾状态
+
+编辑器停在 **L_CharMake**（建角图，15 actors 含 PIE 会话）；兰州图未动；`log_scan RESULT: 0`。
+

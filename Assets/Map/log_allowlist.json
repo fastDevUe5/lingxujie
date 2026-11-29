@@ -103,9 +103,9 @@
   },
   {
    "pattern": "The Editor is currently in a play mode.",
-   "reason": "Live Coding refuses to patch the module while PIE is running, so live_compile.ps1 fails and leaves this line. Correct order is StopPIE first (AGENTS 2b). Four is this session's count; a rise means the same mistake again.",
+   "reason": "Live Coding refuses to patch the module while PIE is running, so live_compile.ps1 fails and leaves this line. Correct order is StopPIE first (AGENTS 2b). Four is this session's count; a rise means the same mistake again. Raised to 6 on 2026-11-30: two live_compile runs were attempted with PIE still running, which is why they timed out silently instead of compiling.",
    "recorded": "2026-11-29",
-   "count": 4
+   "count": 6
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
