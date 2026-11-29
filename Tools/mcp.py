@@ -100,6 +100,31 @@ def unwrap(text):
         return None
 
 
+def find_image(node):
+    """Find a base64 image anywhere in a decoded result: {"image": {"data": ..., "mimeType": ...}}.
+
+    Some tools return the picture as an MCP image content item, others (CaptureViewport among them)
+    return it as text holding JSON. The PowerShell client handled only the second shape by slicing
+    the raw response for '"data"', which broke as soon as an argument contained one. Walking the
+    structure handles both without string surgery.
+    """
+    if isinstance(node, dict):
+        mime = node.get("mimeType") or node.get("mime_type") or ""
+        data = node.get("data")
+        if isinstance(data, str) and len(data) > 256 and (mime.startswith("image/") or "image" in mime):
+            return data
+        for value in node.values():
+            found = find_image(value)
+            if found:
+                return found
+    elif isinstance(node, list):
+        for item in node:
+            found = find_image(item)
+            if found:
+                return found
+    return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Call a UE MCP tool.")
     parser.add_argument("--toolset", default="")
@@ -142,12 +167,24 @@ def main(argv=None):
     output = "\n".join(item.get("text", "") for item in content if item.get("type") == "text")
 
     image = next((item for item in content if item.get("type") == "image"), None)
-    if image and arguments.out_file:
+    payload = None
+    if image and image.get("data"):
+        payload = image["data"]
+    elif arguments.out_file:
+        # The tool returned text; it may still hold a base64 picture (CaptureViewport does).
+        for candidate in (unwrap(output), None):
+            if candidate is None:
+                continue
+            payload = find_image(candidate)
+            if payload:
+                break
+
+    if payload and arguments.out_file:
         png = os.path.splitext(arguments.out_file)[0] + ".png"
         target = png if os.path.isabs(png) else os.path.join(ROOT, png)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "wb") as handle:
-            handle.write(base64.b64decode(image["data"]))
+            handle.write(base64.b64decode(payload))
         print("image saved: %s" % png)
 
     if not output:

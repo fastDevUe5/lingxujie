@@ -26,6 +26,27 @@ case ":$PATH:" in
     *) export PATH="$GIT_USR:$PATH" ;;
 esac
 
+# Tools installed outside Git for Windows on 2026-11-29. winget writes to USER PATH, but a shell
+# that was already open does not see it, so the locations are listed here explicitly: jq (JSON on the
+# command line), GNU make, real Python 3.12 (the PATH python was only the Microsoft Store stub) and
+# GnuWin32. Each is added only when it exists, so a machine without them still works.
+for _dir in \
+    "$LOCALAPPDATA/Microsoft/WinGet/Packages/jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe" \
+    "/c/Program Files (x86)/GnuWin32/bin" \
+    "/c/Program Files/7-Zip" \
+    "$LOCALAPPDATA/Programs/Python/Python312" \
+    "$LOCALAPPDATA/Programs/Python/Python312/Scripts"
+do
+    if [ -d "$_dir" ]; then
+        case ":$PATH:" in
+            *":$_dir:"*) ;;
+            *) PATH="$_dir:$PATH" ;;
+        esac
+    fi
+done
+unset _dir
+export PATH
+
 LXJ_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LXJ_ROOT
 
@@ -73,5 +94,5 @@ require_python() {
 }
 
 editor_running() {
-    tasklist //FI "IMAGENAME eq UnrealEditor.exe" 2>/dev/null | grep -q UnrealEditor.exe
+    tasklist /FI "IMAGENAME eq UnrealEditor.exe" 2>/dev/null | grep -q UnrealEditor.exe
 }

@@ -1,18 +1,14 @@
 #requires -Version 5.1
-# Regenerates the LingXuJie level from Tools/build_level.py (editor must be closed).
+# Thin forwarder: the work lives in build_level.sh. The editor must be closed.
+#
+#   powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1
+#
+# NOTE: keep this file ASCII-only (PowerShell 5.1 reads BOM-less files as ANSI).
+
 $ErrorActionPreference = 'Stop'
 
-$Root = Split-Path -Parent $PSScriptRoot
-$UE = 'C:\Program Files\Epic Games\UE_5.8'
-$Project = Join-Path $Root 'LingXuJie.uproject'
-$LogDir = Join-Path $Root 'Saved\Logs'
-$Cmd = Join-Path $UE 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
-New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+$bash = 'C:\Program Files\Git\bin\bash.exe'
+if (-not (Test-Path $bash)) { throw "bash not found at $bash (install Git for Windows)" }
 
-$levelLog = Join-Path $LogDir 'levelgen.log'
-Write-Host "== Generating /Game/Maps/LingXuJie =="
-& $Cmd "$Project" -run=pythonscript -script="$(Join-Path $Root 'Tools\build_level.py')" -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput *>&1 | Out-File -FilePath $levelLog -Encoding utf8
-$levelExit = $LASTEXITCODE
-Select-String -Path $levelLog -Pattern 'LogPython: \[LingXuJie\]|Exception|Error:' | Select-Object -Last 25 | ForEach-Object { $_.Line }
-Write-Host "levelgen exit code: $levelExit"
-if ($levelExit -ne 0) { exit $levelExit }
+& $bash (Join-Path $PSScriptRoot 'build_level.sh')
+exit $LASTEXITCODE

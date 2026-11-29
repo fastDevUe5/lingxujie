@@ -2331,3 +2331,40 @@ PY="/c/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/
 - Git 自带的 `usr\bin`（364 个工具）**不在 PATH**，要用得自己加；
 - PATH 里的 `python` 是 Microsoft Store 占位符，**不能用**；用引擎自带的
   `Engine/Binaries/ThirdParty/Python3/Win64/python.exe`（`env.sh` 里的 `LXJ_PY`）。
+
+## 151. `MSYS_NO_PATHCONV=1` 的反面：原生 Windows 程序不认 `/c/...` 路径
+
+**背景**：为了不让 `/Game/Maps/X` 被改写成 `C:/Program Files/Git/Game/Maps/X`（gotcha #150），
+`Tools/env.sh` 设了 `export MSYS_NO_PATHCONV=1`。代价是**反方向的转换也没了**。
+
+**现象**（2026-11-29 实测）：
+
+```bash
+jq '.cameras | length' "$LXJ_ROOT/Assets/Map/cameras.json"
+# jq: error: Could not open file /c/Users/tk/Desktop/lingxujie/Assets/Map/cameras.json: No such file
+# （文件明明存在）
+```
+
+原因：bash 给的 `/c/Users/...` 是 cygwin 的表示法。**原生 Windows 程序**（jq、7z、GnuWin32 make、
+引擎自带的 python.exe、`cmd`、所有 UE 的 exe）只认 `C:\...`。
+
+**规则**：
+
+| 交给谁 | 传什么 |
+| --- | --- |
+| **cygwin** 工具（Git `usr/bin` 里的 sed/grep/awk/find/rm/cp/wc…） | `/c/...`，也接受 `cygpath -w` |
+| **原生**程序（jq / 7z / make / python.exe / cmd / UnrealEditor*.exe） | **必须 `cygpath -w`** |
+
+**写法**：
+
+```bash
+"$LXJ_PY" "$(cygpath -w "$LXJ_ROOT/Tools/mcp.py")" --args-file "$(cygpath -w "$ARGS")"
+jq '.cameras | length' "$(cygpath -w "$CAMERAS")"
+"$EDITOR_CMD" "$(cygpath -w "$PROJECT")" -run=pythonscript ...
+```
+
+**怎么快速判断**：`file $(command -v jq)` 或看来源目录——
+`/usr/bin/*` 是 cygwin，`/c/Program Files/*` 与 winget 的包目录是原生。
+
+**另一条同源经验**：不要用 `python -c "..."` 从 PowerShell 双引号里传脚本
+（`$` 会被 PowerShell 展开，2026-11-29 因此两次写坏文件）。要打补丁就**写成文件再执行**。

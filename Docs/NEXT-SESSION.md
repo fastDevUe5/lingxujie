@@ -2001,3 +2001,92 @@ source "$(dirname "$0")/env.sh"     # 每个 .sh 第一件事
 powershell -ExecutionPolicy Bypass -File Tools\mcp.ps1 -Top list_toolsets
 # 期望：列出 ToolsetRegistry.* / EditorToolset.* 等工具集
 ```
+
+## 286. 工具链第二段：装齐工具、四个脚本迁到 bash（2026-11-29 17:25）
+
+**结论**：`winget` 装上了 `jq 1.8.2` / `GNU make 3.81` / `Python 3.12.10`（7-Zip 本来就有），
+新增 `Tools/doctor.sh` 一条命令报全（现在 `RESULT: all present`）；
+`BuildLevel` / `RunTests` / `capture_cameras` 三个脚本的**实现在 `.sh` 里**，`.ps1` 只剩转发；
+`Cleanup.ps1` **故意没迁**（理由见 §四）。
+
+### 一、装了什么、怎么验
+
+```powershell
+winget install --id jqlang.jq --exact --silent
+winget install --id GnuWin32.Make --exact --silent      # ezwinports.make 的源连不上（0x80072ee2）
+winget install --id Python.Python.3.12 --exact --silent --scope user
+```
+
+- PATH 里那个 `python` 一直是 Microsoft Store 占位符（不可用），现在装了**真的 3.12.10**；
+- winget 写的是**用户级 PATH**，已经开着的 shell 看不到 → `Tools/env.sh` 里把这几个目录**显式**加进去，
+  所以不用重开终端；
+- 一条命令自检：
+
+```
+"C:\Program Files\Git\bin\bash.exe" Tools/doctor.sh
+# 期望：sed/awk/grep/find/xargs/diff/unzip/tar/jq/make/python/7z 全 OK，
+#       engine-py 3.11.8、ue 路径 OK、editor running/not running，最后 RESULT: all present（exit 0）
+```
+
+### 二、这次踩到的**反向**路径坑（gotcha #151）
+
+`MSYS_NO_PATHCONV=1` 关掉了"把 `/Game/...` 改写"的副作用，但**原生 Windows 程序不认 `/c/...`**：
+
+```
+jq: error: Could not open file /c/Users/tk/Desktop/lingxujie/Assets/Map/cameras.json
+```
+
+`jq`（winget）、`7z`、`make`（GnuWin32）、引擎 python 都是**原生**程序；
+Git 自带的 `sed/grep/rm` 是 cygwin 的，两种写法都认。规则：
+
+| 给谁 | 传什么 |
+| --- | --- |
+| cygwin 工具（Git `usr/bin`） | `/c/...` 或 `cygpath -w` 都行 |
+| **原生**工具（jq/7z/make/python/`cmd`/UE 的 exe） | **必须 `cygpath -w`** |
+
+`capture_cameras.sh` 里每个交给 jq / python 的路径都过了 `cygpath -w`。
+
+### 三、四个脚本的状态（实测）
+
+| 脚本 | 实现 | 验证 |
+| --- | --- | --- |
+| `build_all.sh` | 新 | `--skip-build --skip-level` → exit 0（上一节） |
+| `build_level.sh` | 新 | `bash -n` 通过；**端到端 ⚠️ 未验证**（要关编辑器） |
+| `run_tests.sh` | 新 | `bash -n` 通过；**端到端 ⚠️ 未验证**（会起第二个 Editor 实例，编辑器开着时不宜跑） |
+| `capture_cameras.sh` | 新 | **实测 `cameras: 9 ok, 0 failed`，`.ps1` 转发器同样 9 ok / exit 0** |
+
+`capture_cameras` 顺带修好了两件事：
+
+1. 参数用 **jq 生成**，不再靠字符串拼接 + 转义（旧版得小心 `ConvertTo-Json` 的深度）；
+2. **base64 处理整个消失**——截图工具返回的是"文本 JSON 里的 base64"（`returnValue.image.data`），
+   现在 `Tools/mcp.py` 会自己走一遍结构把图片解出来落盘（`find_image()`），
+   脚本里连 `Substring` 都没有了。旧版是"在原始响应里找 `"data"` 然后切引号"，参数里出现一个引号就会错。
+
+### 四、`Cleanup.ps1` 为什么没迁
+
+191 行，全是**白名单 + 保护规则**（14 天内不动、截图保最新 120、日志保 15、`Saved\Config` 等排除、
+`-Apply` 才删、每次追加 `Saved/cleanup.log`）。它是**破坏性**工具，且不在日常闭环里。
+一次性重写这类脚本、又没时间做"构造测试文件验证每个保留规则"的验证，风险大于收益。
+**留原样**，等哪次确实需要清理时单独做（届时配一套临时目录的验证用例）。
+
+### 五、验证命令（可复制）
+
+```bash
+"C:\Program Files\Git\bin\bash.exe" Tools/doctor.sh
+# 期望：RESULT: all present，exit 0
+
+"C:\Program Files\Git\bin\bash.exe" Tools/capture_cameras.sh
+# 期望：9 行 ok + "cameras: 9 ok, 0 failed"，exit 0
+
+powershell -ExecutionPolicy Bypass -File Tools\capture_cameras.ps1
+# 期望：同上（转发器）
+
+git tag -l          # p1-restored / v0.3-lanzhou-city
+```
+
+### 六、遗留
+
+- `EditorGuard.ps1` / `SetupLayout.ps1` / `CloseEditor.ps1` / `Status.ps1` / `Cleanup.ps1` /
+  `RunGame.ps1` 仍是 PowerShell（窗口操作需要 Win32；Cleanup 见 §四）；
+- `Content/Maps/_P1Base.umap` 是**恢复 P1 时留下的场景快照**（15:45 那版），不入库，可以随时加载对照；
+- `-SkipLevel` 与 `build_level.sh` / `run_tests.sh` 的端到端验证要关一次编辑器，仍未做。
