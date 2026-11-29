@@ -4890,3 +4890,43 @@ bash Tools/uepy.sh Tools/build_creation_parts.py   # 期望 "17 of 17 part(s) im
 4. **块 C 续**：先做 PIE 判别实验（骨架骨头坐标是否为 0），再 `ALXJCreationCharacter` + `SetHair/SetFace`；
 5. **块 B**：`$CHARMAKEDLG` 面板（原作坐标）。
 
+### 五、人给的 5 张原作截图 → 场景判断修正（2026-11-29 22:50）
+
+人贴了原作五个界面：① 服务器列表 ② 连接/登录 ③ 二级密码 ④ **创建角色** ⑤ 选角色。
+④⑤ 都是**室内**（木地板、长桌长凳、酒坛、柱子、灯笼、楼梯），不是室外庭院。
+
+**客户端源码里的三个状态各载一张图（`grep InitMap` 结果，`Saved/scratch/find_initmap.py`）**：
+
+| 界面 | 代码 | 地图 | 说明 |
+| --- | --- | --- | --- |
+| 标题/登录 | `MainTitle.cpp` | **94** | `MAP->InitMap(94)` |
+| **创建角色** | `CharMake.cpp` | **103**（`//97` 被注释） | `MAP->InitMap(103)` |
+| 选角色 | `CharSelect.cpp` | **97**（`//103` 被注释） | `MAP->InitMap(97)` |
+
+**103 = `103_tiananlou`（天安楼）**（`Docs/technical-spec.md:701` 的采样点名就是 `103_tiananlou`）。
+所以 103 这张图**既有室外（登录背景：樱花、酒幡、两匹马——正好对上 `map_objects` 里 103 的 36 个
+`login_*` 道具）也有天安楼室内**；创建角色镜头在室内，登录镜头在室外。**我上一版把角色放在室外
+`(16021,12884)`，错了。**
+
+**实测坐标（本工程导入的 103）**：天安楼建筑群在 UE `x≈18 900, y≈-5 200`（house00 中心
+`(18982,-5247,847)`，门 `(18971,-4976,369)`），与客户端源码那组 `(16021,12884)` 相差 8 km，
+说明源码数字对应的是另一版地图，**不能直接照抄**。
+
+### 六、贴图这件事（已查清一半）
+
+`103_arch.json` 的 `png` 全是 `null`：`Tools/build_map_obj.py` 用 **Pillow** 转贴图，而本机
+**两个 Python 都没有 PIL**（实测 `py` 与 PATH 上的 3.12 都 `No module named 'PIL'`）。
+103 的贴图是 **.TGA**（`103.mtl` 里 `map_Kd 103_light00.TGA`），**Unreal 能直接导入 TGA**。
+
+已在 `Tools/build_creation_scene.py` 里加了 `texture_source_for()`：按 slug 到研究区
+`resources/{tga,tif}` 找原图直接交给引擎导入。**实测 20 组里只有 4 组找到贴图**，其余 16 组要查
+文件名（可能是大小写/前后缀不同，或在 `installer_cn2025_full/Image`、`client_paks` 里）。
+
+**下一步顺序（这一条替换第 4 节）**：
+
+1. 把 20 组贴图找齐（先 dump `103_arch.json` 的 slug 列表，再逐个在 `resources/tga|tif|dds` 里比对，
+   对不上的到 `installer_cn2025_full/Image/2D|Textures` 与 `client_paks` 里找）；
+2. 定室内机位：在天安楼建筑体积内试 3~4 个点（`(18971,-5247,250)` 起，朝 ±X/±Y），
+   找到"木地板 + 长桌 + 酒坛"那一面，作为角色站位与相机；
+3. 36 个 `login_*` 道具（室外部分，登录界面才需要，创建界面可以不做）；
+4. 再回到 `$CHARMAKEDLG` 面板（块 B）。

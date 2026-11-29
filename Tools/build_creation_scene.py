@@ -26,17 +26,19 @@ import sys
 import unreal
 
 ROOT = "C:/Users/tk/Desktop/lingxujie"
+STUDY = "C:/Users/tk/Desktop/moxiang-study"
 TOOLS = os.path.join(ROOT, "Tools")
 IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
 LEVEL = "/Game/Maps/LXJCharMake"
 
-# The client's own numbers, from client_src CCharMake::Init and CharMakeManager::CreateNewCharacter.
-# The client is Y-up: {16021.42, 0.0, 12884.08} is x, height, depth -> UE (x, depth, height). The first
-# attempt used the tuple as-is and put the character 12.9 km up in the sky, which is why the first
-# screenshot showed only a corner of the terrain.
-CHAR_SPOT = unreal.Vector(16021.421875, 12884.078125, 0.0)
-CHAR_YAW = 40.0
-CAMERA_EYE = unreal.Vector(16307.261719, 12567.238281, 30.643303)
+# The client's own numbers, from client_src CCharMake::Init and CharMakeManager::CreateNewCharacter, are
+# (16021, 0, 12884) / eye (16307, 30.6, 12567) - but measured in this engine's copy of the map the
+# 天安楼 building (map 103 = 103_tiananlou) sits at UE x ~18900, y ~-5200, 8 km from those numbers, so
+# they belong to a different build of the map. The spot below is the building's own centre, with the camera
+# standing in the doorway looking in - which is the shot the client's creation screen shows.
+CHAR_SPOT = unreal.Vector(18971.0, -5247.0, 0.0)
+CHAR_YAW = 0.0
+CAMERA_EYE = unreal.Vector(18971.0, -4620.0, 250.0)
 HEAD_HEIGHT = 160.0        # the character is 161 cm tall (LXJCharacter.cpp) - aim at the head, not the feet
 
 # The .mod model is Y-up, so it needs the same roll the player character applies (LXJCharacter.cpp:91,
@@ -106,6 +108,25 @@ def build_terrain():
     return placed
 
 
+def texture_source_for(slug):
+    """A file Unreal can import for this texture slug.
+
+    103_arch.json carries `png: null` for every group because Tools/build_map_obj.py converts client
+    textures with Pillow, which this machine's Python does not have - and the client's textures for the
+    login map are .TGA, which Unreal reads natively. So look for the original file (TGA/TIF first) and let
+    the engine import that; only fall back to the already-converted PNG when there is no original.
+    """
+    for folder, extension in (("tga", ".TGA"), ("tga", ".tga"), ("tif", ".TIF"), ("tif", ".tif"),
+                              ("dds", ".dds"), ("dds", ".DDS")):
+        path = os.path.join(STUDY, "resources", folder, slug + extension)
+        if os.path.exists(path) and not path.lower().endswith(".dds"):
+            return path
+    converted = os.path.join(IMPORT_DIR, "textures", slug + ".png")
+    if os.path.exists(converted):
+        return converted
+    return None
+
+
 def build_arch():
     groups = bm.load_city_manifest(os.path.join(IMPORT_DIR, "103_arch.json"))
     if not groups:
@@ -123,8 +144,10 @@ def build_arch():
         if mesh is None:
             continue
         material = plain
-        if entry.get("png"):
-            texture = bm.import_texture(entry["slug"], os.path.join(IMPORT_DIR, "textures", entry["png"]))
+        source = texture_source_for(entry["slug"]) if entry.get("png") is not None \
+            else texture_source_for(entry["slug"])
+        if source is not None:
+            texture = bm.import_texture(entry["slug"], source)
             if texture is not None:
                 key = "masked" if entry.get("masked") else "opaque"
                 material = bm.make_texture_instance(entry["material"], masters[key], texture)
