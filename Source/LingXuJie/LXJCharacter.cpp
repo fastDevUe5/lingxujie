@@ -88,7 +88,9 @@ ALXJCharacter::ALXJCharacter()
 		Body->SetRelativeRotation(FRotator(0.f, 180.f, 90.f));
 		// The mesh's own pivot sits about 80 cm above its lowest point, while the capsule's floor is
 		// 90 below its centre, so the mesh drops another 10 cm to put the feet on the ground.
-		Body->SetRelativeLocation(FVector(0.f, 0.f, -10.f));
+		// The mesh origin is the model origin, which is at the soles, so the mesh hangs from the capsule
+		// bottom: half height below the actor. -10 left the character floating (2026-11-29).
+		Body->SetRelativeLocation(FVector(0.f, 0.f, -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
 		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 
 		// Hard references (not LoadObject) so the cooker keeps the assets: a path-only load is
@@ -185,7 +187,7 @@ void ALXJCharacter::HandleDeath(AActor* DeadActor, AActor* Killer)
 // sequence of keystrokes that may or may not reach the viewport. Default 0: it stays off unless asked.
 static TAutoConsoleVariable<int32> CVarAutoDrive(
 	TEXT("LingXuJie.AutoDrive"),
-	1,
+	0,
 	TEXT("1 = while playing in the editor, the player character runs forward and swings once."),
 	ECVF_Cheat);
 
