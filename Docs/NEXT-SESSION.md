@@ -1,4 +1,4 @@
-﻿# 下一次会话从这里开始
+# 下一次会话从这里开始
 
 > 写于 2026-11-22 第二次会话结束前。按顺序读这一页就能接上，不用翻聊天记录。
 
@@ -8214,3 +8214,94 @@ Bamboo_Branch_03   (  0,  66, 114) 蓝   ← 蓝色来源
 2. 叶卡：combine_leaf_cards.py 重新烘焙 → 删旧贴图资产 → place_all → 重建材质
 3. 任何 load_asset 之后先断言非 None，否则材质会渲染成黑/蓝
 ```
+
+## 258. 摆件清空重放：三个真 bug ——「竹子是大叶卡」从头到尾是假象（2026-11-29 13:40）
+
+### 人的指令
+
+「把摆件清理干净，然后重新复刻原作再做一遍。」→ 只清摆件层（`MX_OBJ_*`），
+建筑 / 地面 / 灯光 / 特效不动，从 `.mod` 数据重新导出、导入、摆放。
+
+### 做法（可复现，10 个模型约 4 分钟）
+
+```
+① 重新导出（仓库里的 exporter，不是补丁版）
+   python Tools/export_mod_gltf.py <study>/resources/mod/<stem>.mod \
+          Assets/Moxiang/ue_import/objects/<stem>.gltf        # 10 个 stem
+② python Tools/combine_leaf_cards.py                        # 10 张合成叶卡
+③ 编辑器内：
+   删 121 个 MX_OBJ_*、10 个网格资产、Saved/object_import.json
+   （材质/贴图库与建筑共用，不能整目录删 —— 94 个建筑材质槽指向 /Game/Moxiang/Props）
+④ place_all()  → 121 个 actor、544 个槽
+```
+
+### 三个真根因（都有数据和文件证据）
+
+**1）竹子的 glTF 被补丁清空了 `bounds`**
+
+```
+磁盘上 4 个 baboo glTF 只有 1 个节点，materials.json 的 "bounds": {}
+→ _model_centre() 读不到包围盒，返回 (0, 0)
+→ baboo_04 模型中心偏 2.8 m 的那一笔完全没被抵消
+```
+
+用仓库 exporter 重导后 `bounds` 回来，重放位移正好等于修复量：
+
+```
+baboo_01   15 cm   baboo_02   15 cm
+baboo_03   36–38 cm   baboo_04  281 cm
+```
+
+**2）`bamboo_branch` 贴图资产没有 alpha —— 这才是「大叶卡」的真凶**
+
+贴图是早先从 RGB TIFF 导入的（compression = `TC_EDITOR_ICON`），alpha 通道丢了；
+材质虽然是 `BLEND_MASKED`，opacity mask 恒为 1，于是每张叶卡都是实心矩形，
+视觉上就像「一整片大叶子」。删掉贴图资产，从 `Saved/converted_textures/bamboo_branch.png`
+（RGBA，四通道 TIFF 烘出来的）重导 + 重建 MASKED 材质后，竹子立刻变成细竿细叶。
+
+⇒ **256.2「原作竹叶本来就是大卡带叶脉」作废**。那是资产导入问题，不是素材问题。
+
+**3）`_ensure_texture_material` 的 blend 判定前后不一致**
+
+```
+检查已有材质时：masked = leaf_like and "bark" not in stem      → 树皮要 OPAQUE
+创建材质时    ：masked = masked or _is_masked(name)，而 _is_masked 的词表里有 "tree"
+                → 树皮实际建成了 MASKED
+```
+
+两边永远不一致 ⇒ 每次调用都 `delete_asset` + 重新 create，槽位指向被删掉的旧材质，
+于是 `basic_tree_04` 第 5 槽永远是 `None`（也只有这两棵树有 5 个槽）。
+
+修法：只判定一次（`masked = texture and _is_masked(texture_name)`），检查和创建共用。
+
+### 另外两处小修
+
+- `_ensure_texture_asset` 加源文件 mtime 签名（`Saved/object_import.json` 的 `texture:` 键）：
+  重新烘焙 PNG 后会重导，不再永远信任旧资产；
+- `rebind_materials` 同时修**网格资产默认槽**（实例继承），不只在组件上写 override。
+
+### 验证（可复制）
+
+| 检查 | 命令 | 期望 |
+| --- | --- | --- |
+| 摆件数 / 槽数 / 坏槽 | 编辑器 `run_python` 遍历 `MX_OBJ_*` | `props 121 bad 0`、`slots 544` |
+| 重放是否确定 | 清空后再 `place_all()`，与首次坐标比 | `max position diff 0.000 cm` |
+| 竹子材质 | `M_Obj_bamboo_branch` | `BLEND_MASKED`，204 个槽 |
+| 视口 | `Tools/reset_view.py` | `camera now at 8950, -6200, 3900 yaw 0 pitch -2` |
+
+截图：`Saved/Screenshots/final_main.png`（主视角）、`final_bamboo.png`（竹子近景）。
+
+### 未决（下一块，单变量）
+
+- **水平居中规则可能和客户端不一致**：`GXObject.cpp:795` 只把 `m_v3Pos` 写进矩阵平移
+  （`m_matTransform._41 = m_v3InterpolatedRenderPos`），没有「用几何中心补偿」；
+  而 170/171 的规则是把几何中心对到表格坐标，差一个模型中心（baboo_04 2.8 m）。
+  下一步做 A/B：按原点 vs 按中心，对照原作截图再定，不要一次改两处。
+- 草的颜色偏亮（2005 客户端截图不能当色彩标定，见 gotcha 134）。
+
+### 工作区备注
+
+`Assets/Moxiang/ue_import/17_arch.json` 与 `map_17_*.gltf/materials.json` 的改动是 11:5x 那次导出
+留下的，不属于本块，本次不提交；`map_17_*` 本来就在 `EXCLUDED` 里，不参与摆放。
+
+

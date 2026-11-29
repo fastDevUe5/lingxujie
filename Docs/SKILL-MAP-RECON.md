@@ -59,6 +59,12 @@ po.place_all()
 unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
 ```
 
+期望：`objects: 121 of 137 placed`、544 个槽、坏槽 0。
+摆件贴图/材质与建筑共用 `/Game/Moxiang/Props`，**不要整目录删**（94 个建筑槽指向它）。
+
+改了 `combine_leaf_cards.py` 的输出后，贴图资产靠 mtime 签名自动重导（`Saved/object_import.json`
+的 `texture:` 键）；若仍看到旧图，删掉对应贴图资产再跑一次。
+
 **③ 改完必跑审计**
 
 ```powershell
@@ -203,9 +209,10 @@ unreal.Rotator(pitch=-2.0, yaw=0.0, roll=0.0)
          用 place_objects._material_table()（.mod → 贴图）
          → _ensure_texture_material(贴图) 生成材质
          → 然后【重跑 place_all()】让管线统一赋材质（比手工补槽位稳）
-第 3 步：植被镂空
-         客户端植被贴图（TIF/DDS）【没有 alpha】，黑底就是透明区
-         → 材质里用 dot(RGB, (0.3,0.6,0.1)) 当 Opacity Mask（乘系数调阈值）
+第 3 步：植被镂空不对
+         先确认贴图资产里真的有点 alpha：源 TIF 的第 4 通道 → Saved/converted_textures/<stem>.png 是 RGBA
+         → 删掉贴图资产 + 删掉材质 → _ensure_texture_asset + _ensure_texture_material 重建（MASKED，阈值 200/255）
+         → 不要用亮度当遮罩（会过度抠图）；也不要沿用旧的 RGB 导入资产（alpha 丢了，叶卡变实心矩形）
 第 4 步：只有在以上都排除后才考虑清 DerivedDataCache
 ```
 

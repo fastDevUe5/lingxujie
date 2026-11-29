@@ -226,11 +226,27 @@ def _find_texture_source(name):
 
 
 def _ensure_texture_asset(name):
+    """Import the texture, re-importing when its source file changed.
+
+    Tests/combine_leaf_cards.py rewrites the cut-out PNGs, and a texture asset that already exists
+    keeps its old pixels (bamboo_branch was first imported from the RGB TIFF, so its alpha was
+    missing and every leaf card rendered as an opaque rectangle). The mtime signature makes the
+    cached asset refresh instead of being trusted forever.
+    """
     stem = os.path.splitext(os.path.basename(name.replace("\\", "/")))[0]
     path = TEXTURE_ASSET_DIR + "/" + stem
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.EditorAssetLibrary.load_asset(path)
     source = _find_texture_source(name)
+    markers = {}
+    if os.path.exists(IMPORT_MARKER):
+        try:
+            with open(IMPORT_MARKER, encoding="utf-8") as handle:
+                markers = json.load(handle)
+        except Exception:  # noqa: BLE001 - a broken marker simply forces a re-import
+            markers = {}
+    key = "texture:" + stem
+    exists = unreal.EditorAssetLibrary.does_asset_exist(path)
+    if exists and (source is None or markers.get(key) == _import_signature(source)):
+        return unreal.EditorAssetLibrary.load_asset(path)
     if source is None:
         return None
     global imports_left
@@ -259,6 +275,9 @@ def _ensure_texture_asset(name):
         log("import options unavailable: %s" % error)
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     if unreal.EditorAssetLibrary.does_asset_exist(path):
+        markers[key] = _import_signature(source)
+        with open(IMPORT_MARKER, "w", encoding="utf-8") as handle:
+            json.dump(markers, handle)
         return unreal.EditorAssetLibrary.load_asset(path)
     return None
 
@@ -365,8 +384,11 @@ def _ensure_texture_material(texture_name, category="default"):
     texture = _ensure_texture_asset(texture_name) if texture_name else None
     texture_stem = (os.path.splitext(os.path.basename(texture_name.replace("\\", "/")))[0].lower()
                     if texture_name else "")
-    leaf_like = any(word in texture_stem for word in ("leaf", "leaves", "branch", "grass", "bush"))
-    masked = texture is not None and leaf_like and "bark" not in texture_stem
+    # One decision, used both by the "already correct?" check below and by the material build.
+    # They used to disagree: creation also OR-ed in _is_masked(), so every tree/bark material was
+    # created MASKED while the check expected OPAQUE, and each call deleted and rebuilt it - which
+    # left the slots that pointed at the deleted object empty (basic_tree_04's bark slot).
+    masked = texture is not None and _is_masked(texture_name or "")
     name = "M_Obj_" + (texture_stem if texture is not None else "flat_" + category)
     path = MATERIAL_DIR + "/" + name
     if unreal.EditorAssetLibrary.does_asset_exist(path):
@@ -392,7 +414,6 @@ def _ensure_texture_material(texture_name, category="default"):
             material, unreal.MaterialExpressionTextureSample, -400, 0)
         sample.set_editor_property("texture", texture)
         library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
-        masked = masked or _is_masked(name)
         if masked:
             library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -781,7 +802,6 @@ def rebind_materials():
         if component is None or mesh is None:
             continue
         names = _mesh_material_slots(mesh)
-        seen_meshes = set()
         for index, name in enumerate(names):
             texture = lookup.get(_normalise_slot(name), "")
             if not texture:
@@ -792,20 +812,59 @@ def rebind_materials():
             material = _ensure_texture_material(texture, _category(stem))
             if material is None:
                 continue
-            key = (mesh.get_path_name(), index)
-            if key not in seen_meshes:
-                seen_meshes.add(key)
-                _set_mesh_slot_material(mesh, index, material)
+            # Repair the mesh asset's default slot as well as the component override: the override
+            # write is ignored while the importer is still appending slots (tree_04's bark slot
+            # stayed None that way), and instances inherit the asset default.
+            if _set_mesh_slot_material(mesh, index, material):
+                fixed += 1
             if index < component.get_num_materials():
                 component.set_material(index, material)
-            else:
-                # The component exposes fewer slots than the mesh asset declares, so the override
-                # cannot be set here: patch the asset's default material instead.
-                _set_mesh_slot_material(mesh, index, material)
-            fixed += 1
+            still = component.get_material(index)
+            if still is None or still.get_name().startswith("WorldGrid"):
+                log("[LingXuJie] slot %d of %s did not take (mesh %s)"
+                    % (index, label, mesh.get_name()))
     if fixed:
         log("[LingXuJie] rebound %d empty material slots" % fixed)
     return fixed
+
+
+def force_slots():
+    """Assign every slot of every placed prop from its sidecar, unconditionally.
+
+    rebind_materials() only fills slots that are still empty, and an Interchange import can reset a
+    slot again while it finishes saving the mesh asset (basic_tree_04's bark slot kept reverting to
+    None). Run this once the import has settled - a second MCP call, after the placement call has
+    returned - and every slot is written from the same slot-name table.
+    """
+    global imports_left
+    imports_left = max(imports_left, 128)
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    assigned = 0
+    for actor in subsystem.get_all_level_actors():
+        label = actor.get_actor_label()
+        if not label.startswith("MX_OBJ_"):
+            continue
+        stem = label[len("MX_OBJ_"):].rsplit("_", 1)[0]
+        lookup = _slot_lookup(stem) if USE_TEXTURES else {}
+        if not lookup:
+            continue
+        component = actor.get_component_by_class(unreal.StaticMeshComponent)
+        mesh = component.get_editor_property("static_mesh") if component else None
+        if component is None or mesh is None:
+            continue
+        names = _mesh_material_slots(mesh)
+        for index, name in enumerate(names):
+            texture = lookup.get(_normalise_slot(name), "")
+            if not texture:
+                continue
+            material = _ensure_texture_material(texture, _category(stem))
+            if material is None:
+                continue
+            _set_mesh_slot_material(mesh, index, material)
+            component.set_material(index, material)
+            assigned += 1
+    log("[LingXuJie] forced %d material slots from the slot tables" % assigned)
+    return assigned
 
 
 def _set_mesh_slot_material(mesh, index, material):
