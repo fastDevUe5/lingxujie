@@ -1010,3 +1010,71 @@ actors 288 | 桶 96 | 摆件 121 | 空槽 0 | 隐藏 0 | 被埋 0
    第 262 节 A 类第 1、5 条关于"源贴图本身黄绿、颜色不用对齐"的判断**作废**。
 
 
+## 273. P1 验收包重出（9 机位）+ 编辑器图标遮挡（2026-11-29 23:25）
+
+### 为什么现在重出
+
+第 262 节 D10 就记着"`P1-REVIEW.md` 的六机位验收包过时"。这两轮又改了摆件原点、矮竹几何、
+桶材质、火/烟，所以按当前场景重出，并把机位表本身也修了两处。
+
+### 一、验收包（`Tools/capture_cameras.ps1` + `Assets/Map/cameras.json`）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\capture_cameras.ps1
+# 期望：cameras: 9 ok, 0 failed
+```
+
+```
+01_plaza   广场、红牌坊（默认观察位）
+02_gate    城门近景
+03_street  牌坊 + 城墙 + 街边物件
+04_back    广场回望：民居、柴垛、山体
+05_lights  17 盏数据灯的区域
+06_aerial  俯视：城、城墙、城外山道
+07_road    街口斜看
+08_fire    火盆近景（新增）
+09_smoke   烟柱（新增）
+```
+
+两处机位改动（都有人眼可见的理由）：
+
+- `04_back`：旧机位 (8950,-6200,3900) 正对着 `MX_CHARACTER` 占位方块，整屏被它挡住 →
+  改成 (9250,-6200,4200) yaw 180 pitch -8，占位物退到画面底边；
+- 新增 08/09：火和烟现在是数据驱动的，验收包必须能一眼看到它们。
+
+**注意**：`capture_cameras.ps1` 只用 `captureTransform`，**不会移动编辑器里人自己的相机**；
+`Saved/scratch/cap.ps1` 那种"先 reset_view 再截"的写法只适合自己看近景，别拿来做验收包。
+
+### 二、编辑器图标挡画面（新工具 `Tools/hide_editor_icons.py`）
+
+`cam_05_lights` 里原来全是**灯泡图标**，火盆上是**灰球 + 绿箭头**——都不是渲染，
+是 `BillboardComponent` / `ArrowComponent` 这类编辑器可视件。一次隐藏 37 个组件：
+
+```python
+import sys; sys.path.insert(0, r"C:/Users/tk/Desktop/lingxujie/Tools")
+import hide_editor_icons
+hide_editor_icons.hide()                    # 默认 MX_NFIRE_* + MX_LIGHT_*
+```
+
+`build_fx.py` 里的 `hide_niagara_icons()` 现在就是调它（只传 `('MX_NFIRE',)`）。
+**只影响编辑器视口，PIE 内没有变化。**
+
+### 验证
+
+```
+capture_cameras.ps1 → cameras: 9 ok, 0 failed
+audit_scene.py      → RESULT: PASS（288 actors）
+audit_fx.py         → RESULT: PASS
+hide_editor_icons   → 日志 "[LingXuJie] icons: hid 37 editor icon components for MX_NFIRE, MX_LIGHT"
+```
+
+截图：`Saved/Screenshots/cam_01..09_*.png`（`cam_05_lights.png` 对比"有灯泡/无灯泡"最能说明问题）。
+
+### 下一步（按优先级）
+
+1. **P2 角色**：`MX_CHARACTER` 还是蓝色占位块，验收图里一直碍事；
+2. 灯光调色（17 盏 `FF96FF96` 偏青）；
+3. 烟如果再动：先查 `titan_smoke.anm` 有没有缩放关键帧（客户端可能让烟柱长大），
+   而不是继续加 opacity。
+
+

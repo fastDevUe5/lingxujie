@@ -411,21 +411,15 @@ def hide_niagara_icons():
     A NiagaraActor carries a BillboardComponent ("Sprite") and an ArrowComponent purely as viewport
     affordances. They draw on top of the flame in every capture - a grey sphere with a green arrow -
     and the fire itself comes from the NiagaraComponent, so hiding them changes nothing about the
-    effect. The editor viewport does not render Niagara anyway (NEXT-SESSION 243).
+    effect. The editor viewport does not render Niagara anyway (NEXT-SESSION 243). The light actors
+    have the same class of icon, so the work lives in one shared tool.
     """
-    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    hidden = 0
-    for actor in sub.get_all_level_actors():
-        if not actor.get_actor_label().startswith("MX_NFIRE"):
-            continue
-        for component in actor.get_components_by_class(unreal.ActorComponent):
-            name = component.get_class().get_name()
-            if name in ("BillboardComponent", "ArrowComponent"):
-                component.set_visibility(False)
-                hidden += 1
-    if hidden:
-        log("hid %d Niagara editor icons (sprite/arrow)" % hidden)
-    return hidden
+    try:
+        import hide_editor_icons
+    except Exception as exc:  # noqa: BLE001 - a missing helper must not stop the fire rebuild
+        log("could not import hide_editor_icons: %r" % exc)
+        return 0
+    return hide_editor_icons.hide(("MX_NFIRE",))
 
 
 def prune_duplicate_lanterns(radius=LANTERN_DUPLICATE_RADIUS_CM):

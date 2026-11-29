@@ -1,12 +1,14 @@
 {
-  "note": "P1.4 fixed comparison cameras. Every screenshot set uses these exact transforms so two runs can be compared pixel for pixel.",
+  "note": "P1 comparison cameras. Every screenshot set uses these exact transforms so two runs can be compared pixel for pixel. Revised 2026-11-29 (NEXT-SESSION 273): 04_back lifted and moved east so the placeholder character sits at the frame edge instead of filling it, and two effect cameras were added now that the fire and smoke come from tools/build_fx.py.",
   "cameras": [
     { "name": "01_plaza", "x": 8950, "y": -6200, "z": 3900, "yaw": 0, "pitch": -2 },
     { "name": "02_gate", "x": 9300, "y": -6200, "z": 3920, "yaw": 0, "pitch": 0 },
     { "name": "03_street", "x": 10500, "y": -6200, "z": 3950, "yaw": 0, "pitch": -2 },
-    { "name": "04_back", "x": 8950, "y": -6200, "z": 3900, "yaw": 180, "pitch": -2 },
+    { "name": "04_back", "x": 9250, "y": -6200, "z": 4200, "yaw": 180, "pitch": -8 },
     { "name": "05_lights", "x": 12932, "y": -14100, "z": 4200, "yaw": 90, "pitch": -12 },
     { "name": "06_aerial", "x": 8950, "y": -6200, "z": 12000, "yaw": 0, "pitch": -50 },
-    { "name": "07_road", "x": 9100, "y": -6900, "z": 3950, "yaw": 45, "pitch": -6 }
+    { "name": "07_road", "x": 9100, "y": -6900, "z": 3950, "yaw": 45, "pitch": -6 },
+    { "name": "08_fire", "x": 10665, "y": -9363, "z": 3590, "yaw": 180, "pitch": -3 },
+    { "name": "09_smoke", "x": 10395, "y": -5574, "z": 4060, "yaw": 90, "pitch": 0 }
   ]
 }
