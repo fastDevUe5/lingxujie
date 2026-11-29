@@ -770,8 +770,11 @@ def _snap_to_terrain(x, y, z):
     # that is how one bamboo was placed 5.8 m under a cliff.
     field = surface_height(x, z)
     base = max(y, field) if field is not None else y
-    # Near window first: it cannot reach a roof above an outdoor prop. The wide window is the
-    # fallback for cliff edges, where the mesh can sit metres above the field value.
+    # Both windows are traced and the highest hit wins. The near window keeps the trace away from
+    # roofs, but when the mesh sits far above the field value its start can already be inside the
+    # terrain and it reports the underside (a ledge metres below) - that is what buried one grass
+    # clump completely. The wide window starts above both and its first hit is the real surface.
+    hits = []
     for top, bottom in ((150.0, 350.0), (700.0, 1500.0)):
         start = unreal.Vector(x, -z, base + top)
         end = unreal.Vector(x, -z, base - bottom)
@@ -779,8 +782,8 @@ def _snap_to_terrain(x, y, z):
             world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
             unreal.DrawDebugTrace.NONE, True)
         if hit is not None and hit.to_tuple()[0]:
-            return float(hit.to_tuple()[4].z)
-    return None
+            hits.append(float(hit.to_tuple()[4].z))
+    return max(hits) if hits else None
 
 
 def _lowest_ground(x, ue_y, base, radius=150.0):
@@ -798,6 +801,7 @@ def _lowest_ground(x, ue_y, base, radius=150.0):
     best = None
     for dx, dy in ((0.0, 0.0), (-radius, -radius), (radius, -radius),
                    (-radius, radius), (radius, radius)):
+        hits = []
         for top, bottom in ((150.0, 350.0), (700.0, 1500.0)):
             hit = unreal.SystemLibrary.line_trace_single(
                 world, unreal.Vector(x + dx, ue_y + dy, base + top),
@@ -805,9 +809,10 @@ def _lowest_ground(x, ue_y, base, radius=150.0):
                 unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignores,
                 unreal.DrawDebugTrace.NONE, True)
             if hit is not None and hit.to_tuple()[0]:
-                value = float(hit.to_tuple()[4].z)
-                best = value if best is None else min(best, value)
-                break
+                hits.append(float(hit.to_tuple()[4].z))
+        if hits:
+            value = max(hits)  # the topmost hit is the real surface, not an underside
+            best = value if best is None else min(best, value)
     return best
 
 
@@ -1003,13 +1008,16 @@ def place_all():
             ground = _snap_to_terrain(location.x, float(row["y"]), float(row["z"]))
             if ground is not None and ("grass" in stem or "baboo" in stem):
                 # Cards and culm stumps are spread across the footprint, so the centre alone can
-                # leave one side in the air. Plant on the lowest ground under the footprint.
-                radius = 150.0 if "grass" in stem else 400.0
+                # leave one side in the air. Plant on the lowest ground under the footprint, but
+                # never drop by more than the clamp: a cliff edge inside the sample radius once
+                # sank a grass clump 2.4 m and hid it completely.
+                radius = 100.0 if "grass" in stem else 400.0
+                clamp = 50.0 if "grass" in stem else 60.0
                 field = surface_height(location.x, float(row["z"]))
                 base = max(float(row["y"]), field) if field is not None else float(row["y"])
                 low = _lowest_ground(location.x, location.y, base, radius)
                 if low is not None:
-                    ground = min(ground, low)
+                    ground = min(ground, max(low, ground - clamp))
                 if "baboo" in stem:
                     # The culm chunks are closed cylinders: their flat bottom caps read as a
                     # hovering disc when they sit exactly on the surface. Burying them a little
