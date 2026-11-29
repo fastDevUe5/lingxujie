@@ -12,6 +12,10 @@
    "sha256": "66d3066b774506a2c2832d55dd7b614cfdf1826beeaf145b87bf1f0ed366fe3c",
    "size": 2969
   },
+  "Assets/Map/viewgrid.json": {
+   "sha256": "0022823e1a0df7de5c6d566799b15749131ef19d20a18039dbfd2b8b01bd6f91",
+   "size": 2585
+  },
   "Assets/Moxiang/textures/101_10_soongsan_door.png": {
    "sha256": "95008c34fe56b43a1018ecd268ee1080976565c6ca3799b9a667b3f924dbd720",
    "size": 364902

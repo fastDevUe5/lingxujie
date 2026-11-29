@@ -3282,3 +3282,67 @@ inputs: CHANGED since Assets/Map/build_inputs.json - run: py Tools/build_inputs_
 `Assets/Moxiang/ue_import/` 里已有 **约 46,600 个**历史导出文件（`meshes_mirrored` 46,086 + `batch` 508 +
 `arch_all`/`arch_model` 各 144），当前构建器**一个都不读**。要不要清、什么时候清，等你决定；
 现在只是把它排除在清单之外，不碰文件。
+
+## 305. B：视点网格画面回归（以及一条被证伪的方案）（2026-11-29 19:22）
+
+### 一、先说被证伪的方案（重要）
+
+我原本要"每个桶拍一张"。**做了，测了，不行**：
+
+| 尝试 | 结果 |
+| --- | --- |
+| 按桶包围盒取景（距离 = 最长边 ×3.2，最小 260 cm） | 草的纹理换回翻转版，**该帧差值仍低于噪音**，check 报 PASS |
+| 收紧取景（×1.35，最小 120 cm） | 同上，`MX_LZ_N_GRASS_002.png` 甚至没进"最差五帧" |
+
+看基线图就明白了：那一帧是**整张地图的远景明信片**。原因在数据里——
+城市几何是**按贴图合并**的，一个"桶"往往是该贴图在全图的**所有**实例：
+
+```
+MX_LZ_N_GRASS_002 的网格包围盒：X 4,335..29,317   Y -34,195..-6,071   ← 整个城市
+```
+
+**顺带发现一个此前没人写下来的事实**：`MX_LZ_*` 这些 actor 的**位置全是 (0,0,0)**——
+OBJ 顶点本身就是世界坐标，actor 只是在原点。所以：
+- 按桶包围盒取景必然退到全图外；
+- **清单里的"位置"检查对这些桶永远不响**（它们从不移动）；
+- "桶的几何挪了"只能靠 **C 的输入哈希**（OBJ 变了）发现，不能靠位置。
+
+**结论：不留这个检查。** 一个看不见 bug 的检查比没有更糟——它会让人以为覆盖了。
+
+### 二、改成什么：固定视点网格（20 个视角）
+
+- `Tools/city_views.py` 从 `Assets/Map/cameras.json`（已入库、已评审）推出盒子 + 18% 边距，
+  生成 **4×4 地面视点 + 4 个高空视点** → `Assets/Map/viewgrid.json`（入库，20 个固定视角）。
+- `bash Tools/audit_frames.sh --baseline` 拍基线，`bash Tools/audit_frames.sh` 拍当前并比对。
+- `Tools/compare_frames.py`（Pillow）逐帧算 `mean` 与 `bad%`。
+
+**它抓什么**：整帧级的变化——墙没了、材质变黑、半座城消失、整体位移。
+**它不抓什么**：材质采样的是哪张贴图。那件事由 `audit_textures.sh`（96 桶逐像素）
+与保存时校验器**精确**覆盖，不需要靠渲染。
+
+### 三、阈值是量出来的，不是拍的
+
+| 测量 | 最差帧 |
+| --- | --- |
+| 同一场景连拍两次（噪音：火苗/烟/布幔/TAA+Lumen） | mean **8.7**，bad **4.4%** |
+| `MX_LZ_JP_WALL05` 抬高 400 cm（真破坏） | mean **17.6**，bad **10.6%** |
+| 第一版阈值（20 / 20） | **墙抬起也放行** ❌ |
+| 定稿阈值（**13 / 9**） | 噪音通过、真破坏失败 ✅ |
+
+### 四、验证
+
+```
+抬高 4 米 → cam_aerial_3 / grid_3_1 / grid_3_2 FAILED，compare exit code: 3
+还原      → every viewpoint matches the baseline，compare exit code: 0
+```
+
+被证伪的按桶工具已删除（`bucket_views.py` / `capture_buckets.sh` / `audit_buckets.sh` /
+`compare_buckets.py` / `bucket_break_test.py`），`Saved/buckets/` 里的图只是这次实验的证据，不入库。
+
+### 五、现在的画面防线（三层，各管一件事）
+
+| 层 | 工具 | 管什么 |
+| --- | --- | --- |
+| 9 个验收机位 | `capture_cameras.sh` + `diff_captures.py` | 与 P1 基线比（人评审过的视线） |
+| **20 视点网格** | `audit_frames.sh` | 整帧级破坏，**全城覆盖** |
+| 96 桶贴图 | `audit_textures.sh` | 贴图身份（逐像素），不看渲染 |
