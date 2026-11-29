@@ -7750,3 +7750,33 @@ Failed to compile Material for platform PCD3D_SM6, Default Material will be used
 - 植被用 Unlit（不吃光照），夜里会偏亮，属临时方案；
 - 少数树（pfefab_tree_leaves_*）贴图本身偏红/灰，颜色与竹草不一致；
 - 火焰仍是 30 张交叉面片（Niagara 在编辑器视口不显示，PIE 内正常）。
+
+### 247.5 外观恢复完成（2026-11-29 21:10）
+
+**决定性一步**：材质资料补齐后，**重跑 `place_objects.place_all()`** ——
+让管线按它自己的流程重新赋材质，比手工补槽位更可靠。
+
+```python
+# 编辑器内
+for a in MX_OBJ_*: destroy
+po.imports_left = 400
+po.place_all()      # 121 个摆件重新导入 + 赋材质 + 摆放
+```
+
+**结果**（截图 `final_state.png`）：
+
+```
+✅ 建筑 96 桶（红墙、飞檐、石台基）
+✅ 牌坊、山体、地面
+✅ 竹子（绿色、有叶形、法线正常）
+✅ 草丛
+✅ 木栅栏 / 木桌等摆件
+```
+
+### 复刻经验（写进技能文档候选）
+
+1. **崩溃后先查 actor 的 mesh/material 是否为空**，再考虑清缓存；
+2. **摆件材质槽出现 `WorldGridMaterial`** ⇒ 用 `.mod 材质表 → _ensure_texture_material` 补齐，
+   然后**重跑 `place_all()`** 让管线统一赋材质（比手工修槽位稳）；
+3. **植被贴图没有 alpha**（TIF/DDS 都是 RGB）⇒ 叶子镂空要靠 **亮度当遮罩**（dot(RGB, 0.3/0.6/0.1)）；
+4. **不要在编辑器里用 Python 打开 Niagara / 蓝图编辑器** —— 会崩（本次事故根源）。
