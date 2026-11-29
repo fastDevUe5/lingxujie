@@ -26,7 +26,22 @@ namespace
 	// origin (hair01 centre (0,0,0), face01 (0,-0.9,1.2)), so hanging them on Bip01-Head cannot put them on
 	// the head - that is the open alignment problem in NEXT-SESSION 331, and per-variant merged meshes are the
 	// way out. Swapping hair/face waits for that; the default look must be right first.
+	// Creation part library (same rig for all three, which leader pose requires).
+	const TCHAR* PART_BASE_BODY =
+		TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
+		     "SK_CreationBase.SK_CreationBase");
+	const TCHAR* PART_BASE_ANIM =
+		TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
+		     "SK_CreationBase_Anim.SK_CreationBase_Anim");
+	const TCHAR* PART_HAIR01 =
+		TEXT("/Game/Moxiang/Skeletal/Creation/m_hair01/m_hair01/SkeletalMeshes/"
+		     "SK_CreationMHair01.SK_CreationMHair01");
+	const TCHAR* PART_FACE01 =
+		TEXT("/Game/Moxiang/Skeletal/Creation/m_face01/m_face01/SkeletalMeshes/"
+		     "SK_CreationMFace01.SK_CreationMFace01");
 	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");
+	const TCHAR* PREVIEW_HAIR_TAG = TEXT("CreationPreviewHair");
+	const TCHAR* PREVIEW_FACE_TAG = TEXT("CreationPreviewFace");
 	// The player character plays this clip; without it a spawned mesh renders the bind pose, and this
 	// skeleton's bind pose is broken (every bone transform reads 0), which explodes the mesh.
 	const TCHAR* PREVIEW_CLIP_PATH =
@@ -96,38 +111,83 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return;
 	}
 
-	// ALXJCharacter is the one thing known to render this mesh correctly (it does so in Lanzhou): its BeginPlay
-	// assigns the mesh, the (0,180,90) relative rotation, the 161 cm scale and the stand clip. A plain
-	// SkeletalMeshActor given the same mesh rendered a deformed, 394 cm-offset pose instead - measured, and the
-	// skeleton was verified to match, so the difference is in that setup, not in the assets.
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	ALXJCharacter* Preview = World->SpawnActor<ALXJCharacter>(
-		ALXJCharacter::StaticClass(), FVector::ZeroVector, FRotator(0.f, 0.f, 0.f), Params);
-	if (!Preview)
+	// Official part composition: one leader component carries the pose, followers reuse it
+	// (USkinnedMeshComponent::SetLeaderPoseComponent, SkinnedMeshComponent.h:1884). No bone maths anywhere.
+	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, PART_BASE_BODY);
+	USkeletalMesh* HairMesh = LoadObject<USkeletalMesh>(nullptr, PART_HAIR01);
+	USkeletalMesh* FaceMesh = LoadObject<USkeletalMesh>(nullptr, PART_FACE01);
+	if (!BaseMesh)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not spawn the character being made"));
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_BODY);
 		return;
 	}
-	Preview->Tags.Add(FName(PREVIEW_TAG));
 
-	// No controller and no collision: it is a mannequin, and unpossessed it never takes input.
-	Preview->SetActorEnableCollision(false);
+	const FVector At(0.f, 0.f, 0.f);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	// Stand it on the floor by the MESH bounds, the same way Tools/build_character.py places its preview: the mesh
-	// pivot sits near the middle of the body, so the lowest mesh bound is the ground contact. The actor bounds are
-	// useless here - an ACharacter's include the spring arm and camera, and measured 2020 cm even for a character
-	// that renders correctly in Lanzhou.
-	if (const USkeletalMeshComponent* MeshComponent = Preview->GetMesh())
+	auto SpawnPart = [World, &At, &Params](USkeletalMesh* Mesh, const TCHAR* Tag) -> ASkeletalMeshActor*
 	{
-		const FBoxSphereBounds MeshBounds = MeshComponent->Bounds;
-		const float BottomZ = MeshBounds.Origin.Z - MeshBounds.BoxExtent.Z;
-		Preview->AddActorWorldOffset(FVector(0.f, 0.f, -BottomZ));
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: mannequin dropped %.0f cm by MESH bounds (centre %.0f, height %.0f)"),
-			BottomZ, MeshBounds.Origin.Z, MeshBounds.BoxExtent.Z * 2.f);
+		if (!Mesh)
+		{
+			return nullptr;
+		}
+		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
+			ASkeletalMeshActor::StaticClass(), At, FRotator(0.f, 0.f, MODEL_ROLL), Params);
+		if (!Actor)
+		{
+			return nullptr;
+		}
+		if (USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent())
+		{
+			Component->SetSkeletalMeshAsset(Mesh);
+			Component->SetRelativeScale3D(FVector(MODEL_SCALE));
+			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		if (Tag)
+		{
+			Actor->Tags.Add(FName(Tag));
+		}
+		return Actor;
+	};
+
+	ASkeletalMeshActor* Base = SpawnPart(BaseMesh, PREVIEW_TAG);
+	if (!Base)
+	{
+		return;
+	}
+	USkeletalMeshComponent* BaseComponent = Base->GetSkeletalMeshComponent();
+
+	// The library's base part carries its own idle clip; playing it on the leader is enough for all three,
+	// because the followers take the leader's pose.
+	if (BaseComponent)
+	{
+		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PART_BASE_ANIM))
+		{
+			BaseComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			BaseComponent->PlayAnimation(Clip, true);
+		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (ALXJCharacter mannequin)"));
+	int32 followers = 0;
+	for (const TTuple<USkeletalMesh*, const TCHAR*>& Part :
+		{ TTuple<USkeletalMesh*, const TCHAR*>(HairMesh, PREVIEW_HAIR_TAG),
+		  TTuple<USkeletalMesh*, const TCHAR*>(FaceMesh, PREVIEW_FACE_TAG) })
+	{
+		if (ASkeletalMeshActor* Actor = SpawnPart(Part.Key, Part.Value))
+		{
+			if (USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent())
+			{
+				// The whole point: followers reuse the leader's pose, so hair and face sit on the body without
+				// any bone-space arithmetic.
+				Component->SetLeaderPoseComponent(BaseComponent);
+				++followers;
+			}
+		}
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (%s + %d follower part(s), leader pose, official)"),
+		*BaseMesh->GetName(), followers);
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()
