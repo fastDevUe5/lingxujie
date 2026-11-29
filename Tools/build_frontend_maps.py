@@ -74,8 +74,12 @@ def ensure_map(name, mode_name, check_only):
     log("%-12s DefaultGameMode -> %s" % (name, mode.get_name()))
 
     if name == "L_CharMake":
-        build_preview()
         build_daylight()
+        # The preview character is NOT placed here on purpose: the client's creation state creates the
+        # character at runtime (CCharMake::Init -> CHARMAKEMGR->CreateNewCharacter), so the map must be
+        # empty before the player has chosen anything. Pass --preview only for a throwaway visual check.
+        if "--preview" in sys.argv[1:]:
+            build_preview()
     levels.save_current_level()
     log("%-12s saved" % name)
     return True
