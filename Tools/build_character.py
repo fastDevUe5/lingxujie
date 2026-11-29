@@ -98,6 +98,11 @@ TWO_SIDED_PARTS = ("m_hair",)
 STAND_UP = unreal.Rotator(pitch=0.0, yaw=180.0, roll=90.0)
 
 LOOK_LABEL = "MX_CHAR_LOOK"
+# The plaza preview is off: the owner asked that the character stay out of the scene while the
+# creation screen is being built, and two characters in PIE (preview + pawn) is exactly the
+# confusion it caused (2026-11-29). Turn it on with PLACE_PREVIEW = True for a one-off look.
+PLACE_PREVIEW = False
+
 LOOK_LOCATION = (9410.0, -6200.0)
 # Ground height under the plaza, measured by tracing the terrain rather than remembered. The previous value
 # was a hard-coded 3675 from an earlier layout, while the built ground is about 3746, which is why the
@@ -122,7 +127,7 @@ def ground_z(x, y, fallback=GROUND_Z_FALLBACK):
         log("ground trace failed at (%.0f, %.0f): %r" % (x, y, error))
     return fallback
 ANIM = "/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default"
-TEST_PREFIXES = ("MX_CHAR_LOOK", "MX_CHAR_TURN", "MX_CHAR_FACE")
+TEST_PREFIXES = ("MX_CHAR_LOOK", "MX_CHARACTER", "MX_CHAR_TURN", "MX_CHAR_FACE")
 
 
 def log(text):
@@ -372,6 +377,9 @@ def drop_importer_instances(keep_prefix="M_Char_"):
 
 
 def place_look(mesh):
+    if not PLACE_PREVIEW:
+        return None
+
     """One instance in the plaza at the measured orientation, playing the stand clip.
 
     Ground contact comes from the actor bounds, not a hand-tuned Z: the mesh's pivot is somewhere
@@ -427,6 +435,18 @@ def place_look(mesh):
 
 
 # ------------------------------------------------------------------------ main ----
+
+def prune_preview_actors():
+    """Remove the plaza preview actors so the level holds no character at all."""
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    removed = 0
+    for actor in list(sub.get_all_level_actors()):
+        if actor.get_actor_label().startswith(TEST_PREFIXES):
+            if sub.destroy_actor(actor):
+                removed += 1
+                log("removed preview actor %s" % actor.get_actor_label())
+    return removed
+
 
 def main():
     mesh = unreal.EditorAssetLibrary.load_asset(MESH)
@@ -487,6 +507,7 @@ def main():
     place_look(mesh)
     level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     level.save_current_level()
+    prune_preview_actors()
     log("done")
 
 
