@@ -1,0 +1,87 @@
+{
+ "note": "Log messages that are known and accepted, so Tools/log_scan.py can fail only on something new. Each entry needs a reason and the date it was recorded. Never add an entry without first trying to explain it.",
+ "known": [
+  {
+   "pattern": "LogHttp: HTTP request timed out",
+   "reason": "The engine's connectivity check (https://www.google.com/generate_204) cannot reach the network from this machine. Affects nothing in the project.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "[VSM]",
+   "reason": "Renderer advice: the non-Nanite virtual shadow map work queue overflows because many non-Nanite meshes cover large shadow areas. This is a performance note about the scene as built, not an error; it is in the backlog, not a fix for today.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "package was marked as deleted in editor, but has been modified on disk",
+   "reason": "Expected: the level rebuild deletes and re-imports assets under /Game/Moxiang/FX, so the asset registry notices the on-disk file changed after the in-memory delete.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "LogModelContextProtocol: Data transmitted via this plugin",
+   "reason": "One-off EULA notice printed when the MCP plugin starts.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "Unknown session id",
+   "reason": "Tools/mcp.py opens a fresh MCP session for every call by design; the previous session id is naturally unknown to the server.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "LogLayoutService: While key",
+   "reason": "Editor layout saved under an older key version; SetupLayout re-applies the window geometry anyway. Cosmetic.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "UE::UnifiedErrorTest",
+   "reason": "The engine's own error-reporting self-test emitting sample messages at startup.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "LogAutomationTest: Condition failed",
+   "reason": "UNATTRIBUTED, recorded not excused: thirteen conditions fail at frame 0 during editor startup, before any project code runs. They look like engine/plugin startup smoke tests, but nobody has named them yet. Follow-up: run the Session Frontend automation list and identify them.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "M_LZ_N_GRASS_002 samples /Game/Moxiang/n_grass_002",
+   "reason": "Our own validator refusing the flipped texture during the deliberate break experiment (19:13) - the rule working as intended, not a regression.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "Invalid material [M_FireSubUV] used on Nanite static mesh",
+   "reason": "Recorded before Nanite was disabled on SM_FireQuad/SM_FireQuadWave at 19:55. New occurrences would mean the Nanite setting regressed, so this entry is dated and should be pruned if it stops matching.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "PNG Error(): IDAT: CRC error",
+   "reason": "The third-party texture Content/SeyeonjeongPavilion/Texture/Building/T_Roof_Short_Su_BC has a corrupt source image; the same asset is on Assets/Map/validation_allowlist.json. Related lines: TryDecompressData failed / Cannot retrieve source data for mips / LockMipReadOnly failed. Nothing in the level uses it; reimport or drop the pack to clear.",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "TryDecompressData failed",
+   "reason": "Same corrupt source image as the PNG CRC error above (T_Roof_Short_Su_BC).",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "LockMipReadOnly failed in GetMipData",
+   "reason": "Same corrupt source image as the PNG CRC error above (T_Roof_Short_Su_BC).",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "Cannot retrieve source data for mips",
+   "reason": "Same corrupt source image as the PNG CRC error above (T_Roof_Short_Su_BC).",
+   "recorded": "2026-11-29"
+  },
+  {
+   "pattern": "A finish compilation has been requested on Texture2D",
+   "reason": "Our rebuild saves the level while textures are still compiling asynchronously, so the engine is asked to finish a compilation that is in flight (and then ensures at AssetCompilingManager.cpp:709, handled). Not fatal; the fix would be to let the editor finish compiling before saving. Recorded 1 occurrence so a rise is visible.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "AssetCompilingManager.cpp",
+   "reason": "The handled ensure that follows 'A finish compilation has been requested on Texture2D ... but it is still being compiled': our rebuild saves the level while textures are still compiling. Two lines per occurrence (the ensure header and the EnsureFailed echo). Recorded 2 so a rise is visible; the real fix is to let compilation finish before saving.",
+   "recorded": "2026-11-29",
+   "count": 2
+  }
+ ]
+}

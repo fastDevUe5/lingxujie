@@ -85,6 +85,9 @@
    **不采集 = 下次重建就丢**；delta 不合法会让重建 **exit 4**；
    `generated` 与当前构建结果不符时打 `TWEAKS: BASE MOVED`（基线已变，要复核）。
    **新增/删除 actor 不走 delta**，必须写进构建器。
+   **每次重建/长操作后跑 `bash Tools/log_scan.sh`，期望 `RESULT: 0`**（NEXT-SESSION 319）。
+   它按"最后一次重建"切分、折叠 callstack、去重计数，并对照 `Assets/Map/log_allowlist.json`；
+   白名单条目**带数量上限**，第 N+1 次仍然报警。**只能加"查清了的"**，查不清就写"未查明"。
 9b. **重建是"清零重造"，不是"更新"；重建后必须看 MANIFEST 的 `LOST` 与 `CHANGED`。**
    `build_level.ensure_empty_level()` 在重建前会 `destroy_actor` 掉**场景里所有 actor**，然后只重造
    "代码里写了怎么造"的东西。**只存在于 `.umap` 里的（手摆的 actor、编辑器中手动改的显示属性）重建后一律不回**，
@@ -354,6 +357,7 @@ powershell -ExecutionPolicy Bypass -File Tools\BuildAll.ps1     # 编译 + 生�
 "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level   # 只编译，关卡不动（改 C++ 用这个）
 powershell -ExecutionPolicy Bypass -File Tools\BuildLevel.ps1   # 只生成关卡（需关编辑器）
 bash Tools/capture_tweaks.sh    # 采集手改为 delta（Assets/Map/hand_tweaks.json），写好 note 再提交
+bash Tools/log_scan.sh         # 读日志：最后一次重建之后的硬失败 + 新错误/警告，期望 RESULT: 0
 bash Tools/validate_assets.sh   # 官方 DataValidation commandlet（无编辑器的 CI 路径，44-77s）
 bash Tools/audit_frames.sh      # 20 视点画面回归（静默渲染 + 量出的阈值）
 py Tools/audit_tweaks.py        # 校验 delta 文件（label/note/字段），exit = 问题数

@@ -198,10 +198,18 @@ def _by_label(data):
 
 
 def diff(before, after):
-    """Labels that disappeared or appeared, moved more than 1 cm, or changed what they wear."""
+    """Labels that disappeared or appeared, moved more than 1 cm, or changed what they wear.
+
+    The `added` line used to read `new[label] for label in sorted(set(old) - set(new))` - the wrong set,
+    looked up in the other map. Every rebuild that removed an actor therefore raised KeyError inside the
+    report, the build_level except clause swallowed it, `Saved/level_manifest_lost.json` was never written,
+    and the shell gate that exists to fail on a loss passed silently. A delete-only case is now exercised by
+    Tools/test_manifest_diff.py precisely because this class of bug disables the safety net rather than
+    reporting it (found 2026-11-29 through Tools/log_scan.py, not by the gate).
+    """
     old, new = _by_label(before), _by_label(after)
     removed = [old[label] for label in sorted(set(old) - set(new))]
-    added = [new[label] for label in sorted(set(old) - set(new))]
+    added = [new[label] for label in sorted(set(new) - set(old))]
 
     def _describe(values):
         """Compact text for a material slot list, used in the change report.

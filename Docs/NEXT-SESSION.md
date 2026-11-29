@@ -4077,3 +4077,76 @@ M_FireGlow 资产：已删除
 | `MX_EMBER_xx_0..2` | 3 | 盆内余烬（0.55 尺寸，遮住深色内壁） |
 
 **比删之前更干净**：没有平躺的假光片、没有不可见的 Niagara、没有同相位翻页。
+
+## 319. 把"看日志"变成流程：`Tools/log_scan.sh`（以及它抓到的两个真 bug）（2026-11-29 20:10）
+
+人的提醒：**"日志很重要，多关注才能把 UE5 发挥好"**。同意，而且这一轮**所有真答案都来自日志**：
+
+| 日志行 | 它解决了什么 |
+| --- | --- |
+| `Invalid material [M_FireGlow] used on Nanite static mesh` | 辉光盘为什么根本不渲染（Nanite 不收 Additive） |
+| `Ensure condition failed: K2Result != NotValidated` | 校验器"注册成功却永不生效" |
+| `M_FireSubUV rebuilt: ... at 30 fps` | 重建到底有没有生效 |
+| `PNG Error(): IDAT: CRC error` → `Cannot retrieve source data for mips of T_Roof_Short_Su_BC` | 那个"损坏贴图"的**根因在源图**，不只是 uasset 哈希 |
+| `niagara fires removed: 0` | 需要解释，不是告警 |
+
+**问题是我每次都靠"想起来才看"。** 现在做成工具：
+
+```bash
+bash Tools/log_scan.sh              # 默认只看「最后一次重建之后」
+bash Tools/log_scan.sh --session    # 整个编辑器会话
+bash Tools/log_scan.sh --whole-log  # 全部历史
+bash Tools/log_scan.sh --all --top 20
+```
+
+它做四件事：
+1. **按最后重建切分**——日志是累积的，整段看会把已经修好的旧告警算进来；
+2. **硬失败优先**（Ensure / Assertion / Traceback / Fatal），并**折叠 callstack**（一次 ensure 原本算 30 条）；
+3. **错误/警告去重计数**，与 `Assets/Map/log_allowlist.json` 比对；
+4. **白名单带数量上限**：允许"记录时出现过 N 次"，**第 N+1 次仍然报警**——这样"已修的问题回来了"不会被掩盖。
+
+### 一、它抓到的第一个 bug：**我们自己的丢失门禁被静默禁用**
+
+```
+manifest report failed: 'MX_FIREGLOW_00'
+```
+
+`level_manifest.diff()` 里 `added` 那行写错了集合：
+
+```python
+added = [new[label] for label in sorted(set(old) - set(new))]   # ← 错：在 new 里查 old-only 的标签
+```
+
+后果链条（很严重）：
+1. 只要有 actor 被删，`diff()` 抛 `KeyError`；
+2. `build_level` 的 `except` 把它吞成一行日志；
+3. `Saved/level_manifest_lost.json` **不会被写**；
+4. `build_level.sh` 的门禁（丢东西就 exit 3）**看到没有文件 → 放行**。
+
+**也就是说：从加 CHANGED 那次提交开始，"丢 actor 就报错"这道门禁在删除场景下是失效的。**
+之前"删 NFIRE 后没有 lost 文件"我解释成"它们已经被清掉了"——**那是错的**，实际是报告崩了。
+
+**修复**：`added` 取 `set(new) - set(old)`；并新增 `Tools/test_manifest_diff.py`，
+用 7 个合成快照（未变 / 删一个 / 加一个 / 移动 / 换材质 / 换灯 / **只删不加**）跑 `diff()`，
+全部通过（`RESULT: PASS`）。**"只删不加"这个用例就是专门为这次 bug 加的。**
+
+### 二、它抓到的第二个 bug：材质重编译和资产编译管理器相撞
+
+```
+A finish compilation has been requested on Texture2D /Game/Textures/T_Wood_Blue but it is still being compiled
+Ensure condition failed: false [AssetCompilingManager.cpp:709]
+```
+
+重建在**贴图还在异步编译**时就保存关卡，引擎被迫"结束一个正在进行的编译"并 ensure（handled，不崩）。
+已记入白名单（**count = 2**，多一次就报警），真正的修法是保存前等编译完成——列入待办，不假装修好。
+
+### 三、白名单现状（16 条，每条带原因和日期）
+
+包括：引擎联网检查超时、VSM 非 Nanite 工作队列溢出（渲染器性能提示）、我们重建导致的资产注册表提示、
+MCP 的 EULA 提示与会话 id 变化、编辑器布局键版本、引擎自测样例、**13 条启动期自动化测试条件失败（未查明，标注为待查而不是放行）**、
+以及那个第三方损坏贴图的一整串连带错误。
+
+### 四、规矩（已写进 AGENTS）
+
+> **每次重建、每次长操作之后跑 `bash Tools/log_scan.sh`；期望 `RESULT: 0`。**
+> 白名单只能加"查清了的"，加不了就写"未查明"，不许当成没发生。
