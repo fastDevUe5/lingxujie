@@ -163,48 +163,83 @@ bash Tools/run_tests.sh                             # 18 条测试
 
 | 物品 id | 名字 | type | col3 | 模型 | 贴图 |
 |---|---|---|---|---|---|
-| 23000 | 轻罗衣 | 2 | 127 | 23000_lod2.mod | - |
-| 23001 | 轻罗衣+1 | 2 | 127 | 23000_lod2.mod | - |
-| 23002 | 轻罗衣+2 | 2 | 127 | 23000_lod2.mod | - |
-| 23003 | 轻罗衣+3 | 2 | 127 | 23000_lod2.mod | - |
-| 23004 | 轻罗衣+4 | 2 | 127 | 23000_lod2.mod | - |
-| 23005 | 轻罗衣+5 | 2 | 127 | 23000_lod2.mod | - |
-| 23006 | 轻罗衣+6 | 2 | 127 | 23000_lod2.mod | - |
-| 23007 | 轻罗衣+7 | 2 | 127 | 23000_lod2.mod | - |
-| 23008 | 轻罗衣+8 | 2 | 127 | 23000_lod2.mod | - |
-| 23009 | 轻罗衣+9 | 2 | 127 | 23000_lod2.mod | - |
-| 23010 | 魂|轻罗衣 | 2 | 127 | 23000_lod2.mod | - |
-| 23011 | 魂|轻罗衣+1 | 2 | 127 | 23000_lod2.mod | - |
-| 23012 | 魂|轻罗衣+2 | 2 | 127 | 23000_lod2.mod | - |
-| 23013 | 魂|轻罗衣+3 | 2 | 127 | 23000_lod2.mod | - |
-| 23014 | 魂|轻罗衣+4 | 2 | 127 | 23000_lod2.mod | - |
-| 23015 | 魂|轻罗衣+5 | 2 | 127 | 23000_lod2.mod | - |
-| 23016 | 魂|轻罗衣+6 | 2 | 127 | 23000_lod2.mod | - |
-| 23017 | 魂|轻罗衣+7 | 2 | 127 | 23000_lod2.mod | - |
-| 23018 | 魂|轻罗衣+8 | 2 | 127 | 23000_lod2.mod | - |
-| 23019 | 魂|轻罗衣+9 | 2 | 127 | 23000_lod2.mod | - |
-| 23020 | 强|轻罗衣 | 2 | 127 | 23000_lod2.mod | - |
-| 23021 | 强|轻罗衣+1 | 2 | 127 | 23000_lod2.mod | - |
-| 23022 | 强|轻罗衣+2 | 2 | 127 | 23000_lod2.mod | - |
-| 23023 | 强|轻罗衣+3 | 2 | 127 | 23000_lod2.mod | - |
-| 23024 | 强|轻罗衣+4 | 2 | 127 | 23000_lod2.mod | - |
-| 23025 | 强|轻罗衣+5 | 2 | 127 | 23000_lod2.mod | - |
-| 23026 | 强|轻罗衣+6 | 2 | 127 | 23000_lod2.mod | - |
-| 23027 | 强|轻罗衣+7 | 2 | 127 | 23000_lod2.mod | - |
-| 23028 | 强|轻罗衣+8 | 2 | 127 | 23000_lod2.mod | - |
-| 23029 | 强|轻罗衣+9 | 2 | 127 | 23000_lod2.mod | - |
-| 23050 | 桐罗衣 | 2 | 128 | 23010_lod2.mod | - |
-| 23051 | 桐罗衣+1 | 2 | 128 | 23010_lod2.mod | - |
-| 23052 | 桐罗衣+2 | 2 | 128 | 23010_lod2.mod | - |
-| 23053 | 桐罗衣+3 | 2 | 128 | 23010_lod2.mod | - |
-| 23054 | 桐罗衣+4 | 2 | 128 | 23010_lod2.mod | - |
-| 23055 | 桐罗衣+5 | 2 | 128 | 23010_lod2.mod | - |
-| 23056 | 桐罗衣+6 | 2 | 128 | 23010_lod2.mod | - |
-| 23057 | 桐罗衣+7 | 2 | 128 | 23010_lod2.mod | - |
-| 23058 | 桐罗衣+8 | 2 | 128 | 23010_lod2.mod | - |
-| 23059 | 桐罗衣+9 | 2 | 128 | 23010_lod2.mod | - |
+| 23000 | 轻罗衣 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23001 | 轻罗衣+1 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23002 | 轻罗衣+2 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23003 | 轻罗衣+3 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23004 | 轻罗衣+4 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23005 | 轻罗衣+5 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23006 | 轻罗衣+6 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23007 | 轻罗衣+7 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23008 | 轻罗衣+8 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23009 | 轻罗衣+9 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23010 | 魂|轻罗衣 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23011 | 魂|轻罗衣+1 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23012 | 魂|轻罗衣+2 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23013 | 魂|轻罗衣+3 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23014 | 魂|轻罗衣+4 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23015 | 魂|轻罗衣+5 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23016 | 魂|轻罗衣+6 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23017 | 魂|轻罗衣+7 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23018 | 魂|轻罗衣+8 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23019 | 魂|轻罗衣+9 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23020 | 强|轻罗衣 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23021 | 强|轻罗衣+1 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23022 | 强|轻罗衣+2 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23023 | 强|轻罗衣+3 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23024 | 强|轻罗衣+4 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23025 | 强|轻罗衣+5 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23026 | 强|轻罗衣+6 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23027 | 强|轻罗衣+7 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23028 | 强|轻罗衣+8 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23029 | 强|轻罗衣+9 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
+| 23050 | 桐罗衣 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23051 | 桐罗衣+1 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23052 | 桐罗衣+2 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23053 | 桐罗衣+3 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23054 | 桐罗衣+4 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23055 | 桐罗衣+5 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23056 | 桐罗衣+6 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23057 | 桐罗衣+7 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23058 | 桐罗衣+8 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
+| 23059 | 桐罗衣+9 | 2 | 128 | 23010_lod2.mod | M_PyungSang | 23010_lod2.mod |
 
-## 9. 动作分组（按 .anm 内部名族统计）
+## 9a. Animation families by SUFFIX (the motion kind - the useful cut)
+
+| suffix (motion kind) | count | examples |
+|---|---|---|
+| (none) | 2668 | 11160, 11180, 11210 |
+| a | 170 | eff_bmu_a, p001_a_01, p001_a_02 |
+| c | 94 | effc016_c, p001_c_01, p001_c_02 |
+| b | 90 | eff_bmu_b, eff_ex_chain3_b, eff_ex_critical3_b |
+| r | 40 | effc016_r, eff_main_damage1_r, ef_amgigold_r |
+| l | 33 | ef_amgigold_l, ef_kwongold_l, m_amki_v1_bless_l |
+| wing | 32 | capple_wing, costume_wing_01, costume_wing_04 |
+| bless | 24 | m_chang_v1_bless, m_chang_v2_bless, m_chang_v3_bless |
+| general | 16 | m_chang_v1_general, m_chang_v2_general, m_do_v1_general |
+| eff | 14 | 104_elf_eff, m_weapon_01_chang_eff, m_weapon_01_do_eff |
+| chang | 13 | m_chang_01, m_chang_02, m_chang_03 |
+| cowking | 12 | boss_cowking_01, boss_cowking_02, boss_cowking_03 |
+| halloween | 12 | hobak_halloween_01, hobak_halloween_02, hobak_halloween_03 |
+| amki | 12 | m_amki_01, m_amki_02, m_amki_03 |
+| do | 12 | m_do_01, m_do_02, m_do_03 |
+| gum | 12 | m_gum_01, m_gum_02, m_gum_03 |
+| gung | 12 | m_gung_01, m_gung_02, m_gung_03 |
+| kwon | 12 | m_kwon_01, m_kwon_02, m_kwon_03 |
+| idle | 11 | 209_campa_idle, 209_gate_idle, 210_bosscamp00_idle |
+| light | 10 | 102_light, 198_light, 59_light |
+| tigerbaby | 10 | p_tigerbaby_01, p_tigerbaby_02, p_tigerbaby_03 |
+| tiger | 10 | p_tiger_01, p_tiger_02, p_tiger_03 |
+| tree | 8 | 198_tree, basic_tree_01, basic_tree_02 |
+| stand | 8 | boss01_stand, eff_boss01_stand, eff_boss01_stand_ |
+| nl | 8 | cave01_nl, cave02_nl, cave03_nl |
+| s | 8 | eff_ex_eleb2_s, eff_ex_jwind_s, eff_main_damage1_s |
+| attack2 | 8 | m006_attack2, m010_attack2, m012_attack2 |
+| lo | 8 | m_lo_01, m_lo_02, m_lo_03 |
+| critical1 | 7 | eff_ex_critical1_1, eff_ex_critical1_2, eff_ex_critical1_3 |
+| slashf | 7 | eff_ex_slashf_01, eff_ex_slashf_02, eff_ex_slashf_03 |
+
+## 9b. Animation families by leading token (character code - reference only)
 
 | 族 | 数量 | 示例 |
 |---|---|---|
@@ -258,3 +293,22 @@ bash Tools/run_tests.sh                             # 18 条测试
 | m_hair05 | .dds | 42 KB |
 | m_hands | .dds | 2 KB |
 | m_nude | .dds | 85 KB |
+
+### 9c. ????????????????
+
+?? **120 ?** `.anm`????seed 7????????"????"????????
+
+```
+sampled 120, readable internal name 120 (100%)
+  l045_04.anm        -> l045_04.anm
+  w233.anm           -> w233.anm
+  eff_sangsungmu_a_h01.anm -> eff_sangsungmu_a_h01.anm
+```
+
+**??????????????????**????
+
+- `.anm` ????**??/????**?`11160`?`m001`?`l045_04`??**??**??????"??/?/?/??"?
+- 4,056 ????????**??????**?
+- ??????????????**???**??? id ? ??/??????????????????
+
+???`py Saved/scratch/probe_anm_names.py`??? `readable internal name 120 (100%)` ???==?????

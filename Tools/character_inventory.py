@@ -143,6 +143,23 @@ def read_modlist(path):
             for m in __import__("re").finditer(rb"[A-Za-z0-9_\.\-]+\.mod", data)]
 
 
+def model_textures(model_name):
+    """Texture names declared by a model's material blocks.
+
+    The item table has no texture column, so an item's sheet comes from the model it points at. A _lod2 model
+    may not be unpacked; the base name usually is, so that is tried next, and when neither exists the answer is
+    "missing", never a guess.
+    """
+    if not model_name or model_name == "-":
+        return "-", "no model"
+    for candidate in (model_name, model_name.replace("_lod2", "").replace("_lod1", "").replace("_lod0", "")):
+        path = os.path.join(MODS, candidate)
+        if os.path.exists(path):
+            block, textures = texture_of(path)
+            return ", ".join(textures), candidate
+    return "-", "model file missing"
+
+
 def inventory_equipment(wanted=("2", "3"), limit=40):
     table = find_item_table()
     modlist = read_modlist(find_modlist())
@@ -172,23 +189,39 @@ def inventory_equipment(wanted=("2", "3"), limit=40):
                     if value.lower().endswith((".tga", ".dds", ".tif")):
                         texture = value
                         break
+                sheet, used_from = model_textures(model)
                 rows.append((record[0], record[1][:18] if len(record) > 1 else "", part_type,
-                             model_index, model or "-", texture or "-"))
+                             model_index, model or "-", texture or sheet,
+                             "" if texture else used_from))
                 if len(rows) >= limit:
                     break
     return source, rows, len(modlist)
 
 
 def inventory_anims(limit=4000):
+    """Two groupings: by leading token (character codes) and by trailing token (motion kind).
+
+    The .anm names mix a character prefix with a motion suffix, so the leading token gives hundreds of families
+    and tells nothing, while the trailing token (_gum, _do, _chang, _amki, _default ...) is the motion kind.
+    """
     groups = collections.Counter()
     samples = collections.defaultdict(list)
+    suffixes = collections.Counter()
+    suffix_samples = collections.defaultdict(list)
     for path in glob.glob(os.path.join(ANM, "*.anm")):
         stem = os.path.basename(path)[:-4]
         family = stem.split("_")[0].lower()
         groups[family] += 1
         if len(samples[family]) < 3:
             samples[family].append(stem)
-    return groups, samples
+        parts = [part for part in stem.split("_") if part]
+        while len(parts) > 1 and parts[-1].isdigit():
+            parts.pop()
+        suffix = parts[-1].lower() if len(parts) > 1 else "(none)"
+        suffixes[suffix] += 1
+        if len(suffix_samples[suffix]) < 3:
+            suffix_samples[suffix].append(stem)
+    return groups, samples, suffixes, suffix_samples
 
 
 def inventory_textures(rows):
@@ -222,7 +255,7 @@ def main(argv):
     parts = inventory_parts()
     chx = inventory_chx()
     eq_source, equipment, modlist_count = inventory_equipment()
-    anim_groups, anim_samples = inventory_anims()
+    anim_groups, anim_samples, anim_suffixes, anim_suffix_samples = inventory_anims()
     textures = inventory_textures(parts)
 
     print("parts: %d" % len(parts))
@@ -254,7 +287,11 @@ def main(argv):
         block.append("**未找到物品表或 ModList_M**：脚本搜索了 `tables/*item*.csv` 与 `**/ModList_M*.bin`。\n")
         block.append("这种情况下不得猜装备，先把文件路径确认下来。\n")
 
-    block.append("\n## 9. 动作分组（按 .anm 内部名族统计）\n")
+    block.append("\n## 9a. Animation families by SUFFIX (the motion kind - the useful cut)\n")
+    block.append(table([(suffix, count, ", ".join(anim_suffix_samples[suffix]))
+                        for suffix, count in anim_suffixes.most_common(30)],
+                       ("suffix (motion kind)", "count", "examples")))
+    block.append("\n## 9b. Animation families by leading token (character code - reference only)\n")
     block.append(table([(family, count, ", ".join(anim_samples[family]))
                         for family, count in anim_groups.most_common(24)],
                        ("族", "数量", "示例")))
