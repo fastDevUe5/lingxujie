@@ -94,6 +94,12 @@
    "reason": "Engine note emitted when an asset is deleted while both the legacy and the new reference gathering paths are enabled: the editor switches to the legacy path for the remainder of the session. Deleting an unused material is a legitimate action, so the note is expected, not a defect.",
    "recorded": "2026-11-29",
    "count": 1
+  },
+  {
+   "pattern": "Animation Compression request for SK_",
+   "reason": "Consequence of the character cleanup on 2026-11-29: three superseded clips (SK_Character_Standstand_default, SK_Charm_gum_01, SK_Charrun_default, SK_Charwalk_default) were deleted while their skeleton was already gone, so the animation compression path still tries to resolve their names. The packages no longer exist on disk and the asset registry was rescanned; four lines are expected, a rise would mean new dangling references.",
+   "recorded": "2026-11-29",
+   "count": 4
   }
  ]
 }
