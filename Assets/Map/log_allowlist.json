@@ -178,6 +178,12 @@
    "reason": "The login map's pillar mesh carries degenerate (near-zero) normals/tangents in the client data, so the importer warns while building MikkTSpace tangents. The surface renders; it is data from the original map, not an import defect. Three lines (normal import / tangent import / MikkTSpace advice).",
    "recorded": "2026-11-29",
    "count": 3
+  },
+  {
+   "pattern": "1E-4",
+   "reason": "Same class as the pillar warning above, for the Lanzhou props the level rebuild re-imports (SM_LZ_JP_FLOOR00, JP_WALL00_2, JP_DECO00): the client's own meshes contain near-zero normals/tangents, and the importer says so while computing MikkTSpace tangents. The threshold in the message is 1E-4, which is why that is the match. Five lines for this rebuild; a rise means more props joined the set, which is worth a look but is not a failure.",
+   "recorded": "2026-11-29",
+   "count": 5
   }
  ]
 }
