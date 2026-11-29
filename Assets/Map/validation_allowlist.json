@@ -1,0 +1,12 @@
+{
+ "note": "Asset problems the DataValidation commandlet reports that are known and accepted. Each needs a reason and the date it was recorded. Anything not listed here fails Tools/validate_assets.sh; nothing may be added without first trying to fix it.",
+ "known": [
+  {
+   "asset": "C:/Users/tk/Desktop/lingxujie/Content/SeyeonjeongPavilion/Texture/Building/T_Roof_Short_Su_BC.uasset",
+   "validator": "PackageFileValidator",
+   "reason": "Third-party pack texture (32x32), stored package hash does not match payload. It loads and is referenced only by that pack's MI_Roof_Short_Su; no actor in the level uses it. Re-saving from the editor did not rewrite the package (the report repeated byte-identically), so only a reimport from the pack source will clear it. Left in place rather than deleting a vendored asset.",
+   "recorded": "2026-11-29",
+   "next_step": "reimport Content/SeyeonjeongPavilion/Texture/Building/T_Roof_Short_Su_BC from its source, or remove the pack if nothing uses it"
+  }
+ ]
+}

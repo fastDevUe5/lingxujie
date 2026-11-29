@@ -3572,3 +3572,95 @@ bash Tools/snapshot_scene.sh                       # 快照应为 unchanged
 | 输入变 | `build_inputs.json`（C） |
 | 画面变 | 20 视点网格（B） |
 | **人的意图** | **本节的 delta（A）** ← 唯一保存"为什么"的机制 |
+
+## 309. 查官方现成工具：接了两条，并因此抓到一个真损坏（2026-11-29 19:37）
+
+人要求：**先别急着做功能，看看官方有什么现成工具能少走弯路、提效保质降本。** 查完结论如下。
+
+### 一、官方在这一层的工具（按相关性排）
+
+| 官方工具 | 解决什么 | 我们的处理 |
+| --- | --- | --- |
+| **Data Validation 命令行**：`UnrealEditor-Cmd.exe <proj>.uproject -run=DataValidation` | 把"存档时校验"搬进 **CI/无编辑器** 路径 | ✅ **已接**（`Tools/validate_assets.sh`），本篇第四节 |
+| **Screenshot Comparison Tool** + Ground Truth + **"Disable Noisy Rendering Features"** | 官方截图回归：容忍度、局部/全局误差、**关掉 AA/运动模糊/SSR/自动曝光/接触阴影** | ✅ **已借它的关噪声思路**（第五节）；完整 Ground Truth 流程**暂缓**（见第六节） |
+| **Gauntlet**（跑打包工程会话并验证结果） | 真机/打包版自动化验收 | ⏸ 暂缓：需要打包产物与设备层，当前 PIE 内检查够用；做 P2 验收时再评估 |
+| **Functional Test 框架**（用测试 actor 驱动游戏内动作） | 脚本化 gameplay 验收 | ⏸ 暂缓：与 Gauntlet 一起评估（PIE 跑一圈挥一刀会用到） |
+| **ScreenShotComparisonTools / IScreenShotManager** API | 程序化截图比对与报告 | ⏸ 说明：我们自建的 `compare_frames.py` 已够用，避免引入 Session Frontend 依赖 |
+| **UnrealGameSync / Horde** | 团队同步/构建健康看板 | ❌ 不适用：单人 + git |
+
+出处：[Data Validation](https://dev.epicgames.com/documentation/unreal-engine/data-validation-in-unreal-engine)、
+[Screenshot Comparison Tool](https://dev.epicgames.com/documentation/unreal-engine/screenshot-comparison-tool-in-unreal-engine)、
+[Gauntlet Automation Framework](https://dev.epicgames.com/documentation/unreal-engine/gauntlet-automation-framework-overview-in-unreal-engine)。
+
+### 二、已接：DataValidation 命令行（44–77 秒跑完）
+
+```bash
+bash Tools/validate_assets.sh
+```
+
+三件事值得记下来：
+
+1. **我们的 Python 校验器在 commandlet 里确实注册了**：
+   `VALIDATORS: registered 3 (rules: bucket texture, bucket masked, texture budget)`。
+   官方文档说"commandlet 默认只跑 C++ 规则，Python 规则要自己注册"——我们是在
+   `init_unreal.py` 里注册的，实测**这条路在 commandlet 里也走通了**，所以三条规则在无编辑器路径同样生效。
+2. **它抓到一个真损坏**（下面第三节）。
+3. 运行时序：首次 77 秒、第二次 44 秒（加载了 DDC 之后）。
+
+### 三、它抓到的真损坏：`T_Roof_Short_Su_BC.uasset`
+
+```
+PackageFileValidator: 负载数据与存储的哈希 c95f99… 与 72f484… 不匹配，此文件可能已损坏
+```
+
+**调查（有结论，不是猜）**：
+
+| 检查 | 结果 |
+| --- | --- |
+| 能否加载 | 能，`Texture2D` 32×32 |
+| 谁引用它 | 只有同包的 `MI_Roof_Short_Su` |
+| 关卡里有 actor 用它吗 | **没有** |
+| 编辑器里重存能否修好 | **不能**——重存后复跑，报错**逐字节相同**，说明问题在文件本身 |
+
+**处理**：不删第三方资产（删了更糟），而是建**已知问题白名单**
+`Assets/Map/validation_allowlist.json`（含原因、记录日期、后续动作），并新增
+`Tools/validate_report.py`：**只对不在白名单里的新问题报警**（exit = 新问题数），
+白名单里过期（不再报）的条目也会被点名要求清理。
+
+```
+validation: 1 distinct asset problem(s), 1 on the known list      exit 0
+```
+
+**这件事本身就是"官方工具提效保质"的实例**：一个我们自己的检查网根本没覆盖到的资产损坏，
+官方 commandlet 一轮就点出来了。
+
+### 四、已借：官方"关噪声渲染"→ 噪音腰斩，阈值收紧
+
+官方截图工具有一项 **Disable Noisy Rendering Features**（关 AA、运动模糊、SSR、自动曝光、接触阴影），
+理由正是"这些特性会给画面引入大量噪声，如果你是在找变化"。我们的 8.7 噪音就是它。
+
+新增 `Tools/render_clean.py` / `render_restore.py`（8 个 console variable），
+`audit_frames.sh` 抓图前自动切静默、结束 `trap` 还原（**看过视口的人不会被我改坏**）。
+
+| 测量 | 默认渲染 | **静默渲染** |
+| --- | --- | --- |
+| 同场景连拍两次（最差帧） | mean 8.7 / bad 4.4% | **mean 7.2 / bad 5.4%** |
+| 墙抬高 400 cm（真破坏） | mean 17.6 / bad 10.6% | **mean 16.0 / bad 9.6%** |
+| 定稿阈值 | 13 / 9 | **10.5 / 7.5** |
+
+实测：噪音通过（最差 4.48），抬墙 → 3 帧 FAILED `exit 3`，还原 → 全过 `exit 0`。
+
+### 五、暂缓的两条（写清理由，不是忘了）
+
+- **Gauntlet / Functional Test**：需要打包或独立进程会话，属于 P2 验收（PIE 跑一圈挥一刀）的正解；
+  等真正做验收时接入，现在接会在没有测试内容时先付配置成本。
+- **Ground Truth 截图（Session Frontend 里点 Add New 审批）**：依赖源码控制 provider 与 UI 交互，
+  我们现在这套（20 视点 + 静默渲染 + 量出的阈值 + `git` 里的基线目录）已经把它的**核心价值**拿到，
+  而审批动作在无源码控制 provider 时是灰的（官方文档明确写了）。
+
+### 六、怎么用（收尾清单里加一条）
+
+```bash
+bash Tools/validate_assets.sh     # 官方 commandlet；期望 new problems: 0
+bash Tools/audit_frames.sh        # 20 视点；期望 compare exit code: 0
+```

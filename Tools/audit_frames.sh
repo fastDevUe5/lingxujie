@@ -36,12 +36,19 @@ GRID="$LXJ_ROOT/Assets/Map/viewgrid.json"
 
 if [ "$BASELINE" -eq 1 ]; then
     log "capturing the baseline from $GRID"
+    "$LXJ_ROOT/Tools/uepy.sh" "$LXJ_ROOT/Tools/render_clean.py" | tail -1
+    trap '"$LXJ_ROOT/Tools/uepy.sh" "$LXJ_ROOT/Tools/render_restore.py" >/dev/null 2>&1 || true' EXIT
     bash "$LXJ_ROOT/Tools/capture_cameras.sh" "$GRID" "$LXJ_ROOT/Saved/frames/baseline" | tail -1
     log "baseline written to Saved/frames/baseline"
     exit 0
 fi
 
 log "capturing the grid"
+# Quiet rendering while capturing: Epic's Screenshot Comparison Tool does the same with "Disable Noisy
+# Rendering Features" (anti-aliasing, motion blur, reflections, eye adaptation, contact shadows) because
+# those features are exactly what makes an unchanged scene differ from itself (NEXT-SESSION 309).
+"$LXJ_ROOT/Tools/uepy.sh" "$LXJ_ROOT/Tools/render_clean.py" | tail -1
+trap '"$LXJ_ROOT/Tools/uepy.sh" "$LXJ_ROOT/Tools/render_restore.py" >/dev/null 2>&1 || true' EXIT
 bash "$LXJ_ROOT/Tools/capture_cameras.sh" "$GRID" "$LXJ_ROOT/Saved/frames/current" | tail -1
 log "comparing with the baseline"
 set +e

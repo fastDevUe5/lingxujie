@@ -16,6 +16,10 @@
    "sha256": "66d3066b774506a2c2832d55dd7b614cfdf1826beeaf145b87bf1f0ed366fe3c",
    "size": 2969
   },
+  "Assets/Map/validation_allowlist.json": {
+   "sha256": "c976f0877b5fb5a7e228d4408be9dcc3a7e6b6699f7472dfa4a3f25e77924fda",
+   "size": 1004
+  },
   "Assets/Map/viewgrid.json": {
    "sha256": "0022823e1a0df7de5c6d566799b15749131ef19d20a18039dbfd2b8b01bd6f91",
    "size": 2585

@@ -24,14 +24,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(ROOT, "Saved", "frames", "baseline")
 CURRENT = os.path.join(ROOT, "Saved", "frames", "current")
 
-# Calibrated by measurement on this level, not guessed:
-#   two consecutive captures of an unchanged scene: worst frame mean 8.7, bad 4.4%  (flames, smoke, cloth,
-#   TAA/Lumen recompute)
-#   one wall bucket raised by 400 cm:              worst frame mean 17.1, bad 10.8%
-# 13 / 9 sits between them: the noise passes with a margin and a real break fails. The first attempt used
-# 20 / 20, which the wall break slipped under - a threshold set from imagination rather than from numbers.
-MAX_MEAN = 13.0
-MAX_BAD_PERCENT = 9.0
+# Calibrated by measurement, twice: once with the editor's default rendering and once with the noisy
+# features off (Epic's Screenshot Comparison Tool does the same thing with "Disable Noisy Rendering
+# Features"). Quiet rendering is what Tools/audit_frames.sh now uses, and it halved the noise:
+#   quiet, two consecutive captures of an unchanged scene: worst frame mean 7.2, bad 5.4%
+#   quiet, one wall bucket raised by 400 cm:               worst frame mean 16.0, bad 9.6%
+#   default rendering, same measurements:                  8.7 / 4.4%   and   17.6 / 10.6%
+# 10.5 / 7.5 sits in the gap with a margin on both sides. The earlier pair (20/20) let a real break
+# through; guessing thresholds instead of measuring them is what produced that.
+MAX_MEAN = 10.5
+MAX_BAD_PERCENT = 7.5
 BAD_PIXEL = 40
 
 
