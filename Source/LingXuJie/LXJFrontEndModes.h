@@ -21,6 +21,13 @@ class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
 
 public:
 	ALXJLoginGameMode();
+
+	/**
+	 * Enter opens the character-creation scene. The client's login screen has a server list and a connect
+	 * button; until that UI exists, one key is the whole entry point - deliberately the only behaviour of
+	 * this scene, so the flow login -> create -> select -> world can be exercised as a chain.
+	 */
+	virtual void Tick(float DeltaSeconds) override;
 };
 
 /** Character creation: the camera pawn plus the $CHARMAKEDLG panel. */

@@ -5083,3 +5083,52 @@ CHAR: applied name=少侠 ... -> mesh scale (1.743, 1.743, 1.743)
 **未验证**：`Height/Build` 的**轴映射**只在 0.5/0.5（缩放 1.0）下验证过；要把滑条拨到 0 / 1
 各截一张图才能确认"身高真的改高、体格真的改宽"，否则可能缩错轴（下一次 PIE 顺手做）。
 
+## 335. 登录入口接通，四场景链路一次跑通；并抓到一条"Live Coding 补丁导致崩溃"的证据
+
+### 一、第 1 步（登录入口）已完成
+
+`ALXJLoginGameMode::Tick()`：Enter → `ULXJFlowSubsystem::StartCharMake()`，日志 `LOGIN: enter -> character creation`。
+暂不做可见按钮：登录 UI（服务器列表/连接）要一个新 HUD 类，**放到第 2 步一起重启时补**，
+避免为一行按键再单独重启一次。
+
+**四跳链路一次 PIE 跑通（日志原文）**：
+
+```
+LOGIN: enter -> character creation
+FLOW: travel -> /Game/Maps/L_CharMake (has character = no)
+CHARMAKE: HUD up, 4 option group(s) from the client table
+CHARMAKE: pawn ready, target none (tag CreationPreview)
+FLOW: character committed: name=少侠 ...
+FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)
+SELECT: enter -> world
+FLOW: enter world with committed character: name=少侠 ...
+CHAR: applied name=少侠 ... -> mesh scale (1.743, 1.743, 1.743)
+```
+
+`pawn ready, target none` 是**正确的**：建角图里不预摆角色，运行时生成是第 2 步的事。
+
+### 二、⚠️ 抓到一次崩溃，并证明是 Live Coding 补丁引起的
+
+第一次跑链路时编辑器**崩溃**（`EXCEPTION_ACCESS_VIOLATION reading address 0x0`），
+崩溃栈第一帧：
+
+```
+UnrealEditor_LingXuJie_patch_0!ALXJCharacter::RunAutoDrive() [LXJCharacter.cpp:218]
+UnrealEditor_LingXuJie_patch_0!ALXJCharacter::Tick() [LXJCharacter.cpp:346]
+```
+
+**判据实验**：重启编辑器（加载磁盘上的干净 DLL，**不含**那次补丁）→ 跑**同一条**链路 →
+**四跳全部成功、编辑器存活**。
+
+**结论**：崩溃来自 Live Coding 补丁（`patch_0`），不是代码逻辑。
+**新规则**：崩溃栈里出现 `*_patch_N` 后缀时，先判定"补丁态"，不要直接改代码——
+重启加载干净 DLL 复跑同一条路径，能复现才是真 bug。
+
+### 三、部署状态与下一步
+
+- 登录入口的代码**只进了补丁，没进磁盘 DLL**（23:35 那次构建之后才写的），
+  所以重启后的编辑器里 Enter 不再进建角——**下一次重启+UBT 会把它带上**；
+- 重启限流（1 小时 3 次）又满了，需要人再放行一次，或者等你方便时统一部署；
+- 下一步仍是第 2 步：`ALXJCharMakeGameMode::StartPlay()` 运行时生成角色（基础身体 + 默认发型/脸），
+  这需要新类/新组件 → 本来就要一次重启，正好和登录 HUD 一起做。
+

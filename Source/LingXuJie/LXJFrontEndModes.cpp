@@ -8,8 +8,9 @@
 
 namespace
 {
-	// Edge detection for the select scene's Enter. A file-static rather than a member: adding a member to
-	// a UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
+	// Edge detection for the front-end scenes' single key. File-statics rather than members: adding a member
+	// to a UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
+	bool GLoginEnterHeld = false;
 	bool GSelectEnterHeld = false;
 }
 
@@ -19,6 +20,30 @@ ALXJLoginGameMode::ALXJLoginGameMode()
 {
 	DefaultPawnClass = nullptr;
 	bStartPlayersAsSpectators = true;
+	PrimaryActorTick.bCanEverTick = true;
+}
+
+void ALXJLoginGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+
+	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
+	if (bDown && !GLoginEnterHeld)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: enter -> character creation"));
+		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		{
+			Flow->StartCharMake();
+		}
+	}
+	GLoginEnterHeld = bDown;
 }
 
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()
