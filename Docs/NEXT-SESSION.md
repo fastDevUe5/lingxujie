@@ -5395,7 +5395,7 @@ P2 加输入控制器本来就要一次 UBT，届时该项自然清零。**没�
 
 P2：Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent::BindAction`）。
 
-## 341. P2 输入：Enhanced Input 已接上，PIE 按键验收被自动化挡住（2026-11-30 03:00）
+## 341. P2 输入：Enhanced Input 已接上，并自动化验收通过（2026-11-30 03:20）
 
 ### 官方三问（AGENTS 0 条）
 
@@ -5403,8 +5403,7 @@ P2：Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputC
    右键拖拽用 `UInputTriggerChordAction`（RMB 作为 chord），不写 `IsInputKeyDown` 轮询。
 2. **源码**：`EnhancedInput/Public/EnhancedInputComponent.h`（BindAction）、`InputAction.h`、
    `InputMappingContext.h`、`EnhancedActionKeyMapping.h`；资产工厂 `UInputAction_Factory` /
-   `UInputMappingContext_Factory`（`EnhancedInput/Source/InputEditor`）；
-   注入接口 `UEnhancedPlayerInput::InjectInputForAction`（`EnhancedPlayerInput.h:284`）。
+   `UInputMappingContext_Factory`（`EnhancedInput/Source/InputEditor`）。
 3. **差距**：旧实现是 `APlayerController::IsInputKeyDown` 逐帧轮询 + 手搓相机；现在键位/修饰器/chord
    全在资产里，控制器只收动作并驱动 Widget/Pawn。
 
@@ -5419,47 +5418,54 @@ P2：Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputC
 - `LXJCreationWidget`：`StepRow` / `StepChoice` / `ResetSelection` / `GetDefinition` / `DescribeSelection`。
 - `Build.cs` 加 `EnhancedInput`；`DefaultInput.ini` 原本就是 EnhancedInput 的类。
 
-### 已验证
+### 验收（自动化，日志为证）
+
+**关键**：合成键盘消息不进 PIE，但可以走真实输入栈——
+`FSlateApplication::SetAllUserFocusToGameViewport()` → `APlayerController::InputKey(FInputKeyEventArgs)`
+→ `ProcessPlayerInput()`。这样 Enhanced Input 的 mapping / modifiers / chord 全部执行，与硬件键同一条路径。
+
+临时 `LingXuJie.Acceptance` 定时序列（0.4 s 一步）在 PIE 里跑 Down / Down / Right / 滚轮 /
+RMB+Mouse2D / Enter，日志（`Saved/Logs/LingXuJie-backup-2026.11.29-19.19.05.log` 第 3133–3159 行）：
+
+```
+ACCEPT: sequence scheduled
+INPUT: row 2/6 发型 -> 啡色短发
+INPUT: move axis (0.0, -1.0)
+INPUT: row 3/6 脸型 -> 鹰眼
+INPUT: move axis (1.0, 0.0)
+INPUT: 慈祥                       ← Right 把脸型从 鹰眼 改成 慈祥
+INPUT: zoom 360 cm
+INPUT: rotate drag (0.7, 0.0) -> character yaw 269
+INPUT: confirm name=少侠 sex=0 hair=0 face=1 weapon=0 height=0.50 build=0.50
+FLOW: character committed: name=少侠 sex=0 hair=0 face=1 weapon=0 height=0.50 build=0.50
+FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)
+```
+
+⇒ ↑↓ 换行、←→ 换项（face=1 证明生效）、滚轮、右键拖拽、Enter 确认**全部有日志**。
+
+其他验收：
 
 ```bash
-bash Tools/build_all.sh --skip-level      # Result: Succeeded (02:43:14)
+bash Tools/build_all.sh --skip-level      # Result: Succeeded (03:19:51)
+bash Tools/log_scan.sh                    # RESULT: 0（新会话）
 ```
 
-PIE 启动日志：
-
-```
-INPUT: 5 action binding(s) set up
-INPUT: mapping context IMC_CharMake added (9 mapping(s), local player LXJCharMakeController_0)
-INPUT: controller bound to LXJCreationWidget_0
-```
-
-IMC 结构检查（`Saved/scratch/check_charmake_input.py`）：9 条映射、修饰器非空、
+IMC 重载检查（`Saved/scratch/check_charmake_input.py`）：9 条映射、修饰器非空、
 `InputTriggerChordAction.chord_action=IA_RotateModifier`、`PROBLEMS: 0`；
-修复了 instanced 子对象的 outer（`unreal.new_object(..., context)`），
-`LogEnhancedInput: Error: Null input trigger` 已不再出现。
+instanced 子对象已用 `unreal.new_object(..., context)` 正确 outer，`Null input trigger` 不再出现。
 
-### ⚠️ 未验证：按键真的触发（这是 P2 的卡点）
+### 测试脚手架与一次崩溃（已清除）
 
-自动化往 PIE 送键全部失败，试过并留了证据：
+- 验收用的临时 console command 和定时序列**已全部删除**；当前源码只有正常输入代码。
+- 崩溃 `Saved/Crashes/UECC-..._3.19.05`：Enter 触发 `OpenLevel` 后，验收序列的最后一个 timer 仍在跑，
+  `PressOne` 里世界已销毁 → null deref。**只发生在测试脚手架**，正常输入路径不走它。
+  清代码后 03:19:51 UBT 通过，新会话 `log_scan RESULT: 0`。
+- 教训：任何定时测试序列在 `OpenLevel` 前必须清 timer，或把回调绑到 `UWorld` 生命周期。
 
-| 手段 | 结果 |
-| --- | --- |
-| `ui.ps1 -Action key`（SendKeys，↓ / Enter / ~） | 没有 INPUT 行；`~` 只打开编辑器控制台 |
-| `SlateInspectorToolset.PressKey`（Down / Enter） | 没有 INPUT 行 |
-| `PostMessage(WM_KEYDOWN/UP)` 到 PIE 窗口 | 没有 INPUT 行 |
-| 临时 `InputComponent->BindKey(EKeys::Enter, ...)` | **也不触发** → 不是 Enhanced Input 的问题 |
-| `UEnhancedPlayerInput::InjectInputForAction`（临时 console command） | 注入日志有，handler 不触发 |
+### 下一步
 
-结论：**合成键盘/注入到 PIE 视口这条路在本机自动化里不通**（legacy 绑定同样不动），
-不是我们的绑定代码单独坏了。PIE 用 MCP `StartPIE`、Alt+P、InViewPort、InEditorFloating 都试过。
+P3：面板（UMG world widget）的尺寸/位置，让角色与面板同时出现在 `CaptureViewport` 里。
 
-### 下一步（需要人选一个）
-
-- **A（最快）**：人在 PIE 窗口里手按 `↓ ↓ → Enter`，我读日志收口 P2；
-- **B**：允许我用一次 UBT + 自动化测试（C++ 测试直接驱动 Widget/Controller）替代物理按键验收；
-- **C**：先继续 P3（面板取景），P2 的按键验收留到人能按键时一起做。
-
-临时诊断代码（legacy BindKey、注入 console command）已全部删除；当前源码是干净的 P2 实现。
 
 
 

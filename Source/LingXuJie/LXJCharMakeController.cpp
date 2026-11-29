@@ -43,9 +43,8 @@ void ALXJCharMakeController::BeginPlay()
 			if (MappingContext)
 			{
 				Subsystem->AddMappingContext(MappingContext, 0);
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: mapping context %s added (%d mapping(s), local player %s)"),
-					*MappingContext->GetName(), MappingContext->GetMappings().Num(),
-					*GetName());
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: mapping context %s added (%d mapping(s))"),
+					*MappingContext->GetName(), MappingContext->GetMappings().Num());
 			}
 			else
 			{
@@ -67,8 +66,7 @@ void ALXJCharMakeController::SetupInputComponent()
 		return;
 	}
 
-	// Explicit BindAction calls with the literal method pointer: storing the pointer in a struct and passing it
-	// through the template also compiles, but the binding is clearer this way (and easier to diagnose).
+	// Explicit BindAction calls with the literal method pointer: clear, and the binding is easy to diagnose.
 	auto Load = [](const TCHAR* Path) -> UInputAction*
 	{
 		return LoadObject<UInputAction>(nullptr, Path);
