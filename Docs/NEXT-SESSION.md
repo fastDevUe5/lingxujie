@@ -5499,6 +5499,42 @@ P3：面板（UMG world widget）的尺寸/位置，让角色与面板同时出�
 建议 **B 先做 P3**，A 留给 P4（换装本来就要同骨架）。本节实验代码已 `git checkout` 回 P2 状态，
 当前 `log_scan RESULT: 0`。
 
+## 343. 工作方式修正：编辑器直接进 L_CharMake，不再切场景（2026-11-30 03:45）
+
+人指出：**新场景是相对独立的，UE5 本来就能在指定场景里一直开发、实时预览**，
+不该每次先开兰州图再切、更不该为了切场景频繁重启。已按这个方式改：
+
+1. `Config/DefaultEngine.ini`：`EditorStartupMap=/Game/Maps/L_CharMake.L_CharMake`
+   （`GameDefaultMap` 仍是 `LingXuJie`，打包后的游戏不受影响）。
+2. 新工具 **`Tools/set_charmake_view.py`**：只 load/save `L_CharMake`，设默认机位；
+   **不再用** `Tools/set_scene_views.py`（它会轮换三张图）。
+3. 后面 P3/P4 都在 L_CharMake 里用 **Live Coding + PIE** 迭代；只有类布局变化才 UBT，且先问。
+
+验证（重启后）：
+
+```
+Cmd: MAP LOAD FILE=".../Content/Maps/L_CharMake.umap"
+log_scan RESULT: 0
+```
+
+### P3 B 的实测结果（运行时 spawn 仍不行）
+
+用已验证的 `SK_Man` + `SK_Manstand_default`，`SetAnimation` + `Play(true)`，
+并把角色 spawn 延后 0.15 s（`StartPlay` 里 timer）：**角色仍然炸成三角面**。
+相机已对准 mesh bounds、面板也按 0.34 缩放/双面/透明摆到右侧，所以问题不在取景，
+而在**运行时 `SetSkeletalMeshAsset` 这条路**（玩家角色是在构造函数/CDO 里设的 mesh，所以正常）。
+
+### 下一步（专业做法，场景内预置）
+
+把预览角色和面板**直接预置在 `L_CharMake` 关卡里**（编辑器视口就能看到、能调），
+PIE 时 GameMode **复用**这两个 actor（不再运行时 spawn）。这样：
+- 编辑器里实时预览 = 最终画面；
+- mesh/anim 在关卡序列化时就是 CDO 路径，不会炸；
+- 面板的 DataTable 由 widget 自己加载/GameMode 绑一次即可。
+
+P3 的取景代码实验已回滚；本节只提交工作方式与结论。
+
+
 
 
 
