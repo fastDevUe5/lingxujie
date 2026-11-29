@@ -267,11 +267,19 @@ def material_is_current(material, texture, two_sided):
     return False
 
 
-def ensure_material(stem, texture, two_sided):
-    """Build the material once; leave it alone when it is already correct."""
+PUSH_CM = 0.4
+WEARABLE_PARTS = ("23250", "27250")
+
+def ensure_material(stem, texture, two_sided, push_cm=0.0):
+    """Build the material once; leave it alone when it is already correct.
+
+    push_cm pushes the surface outwards along the vertex normal. Worn layers (dress, boots) are modelled on top
+    of the body, so without it the two meshes fight for the same pixels and the character looks blotchy.
+    """
     if texture is None:
         return None
-    name = "M_Char_" + stem
+    # The name records the push, so a material built without it is not reused for a worn part.
+    name = "M_Char_" + stem + ("_push" if push_cm else "")
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
     if material is not None and material_is_current(material, texture, two_sided):
@@ -296,10 +304,24 @@ def ensure_material(stem, texture, two_sided):
     roughness.set_editor_property("r", 0.85)
     library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
+    if push_cm:
+        normal = library.create_material_expression(
+            material, unreal.MaterialExpressionVertexNormalWS, -600, 420)
+        amount = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -600, 540)
+        amount.set_editor_property("r", float(push_cm))
+        offset = library.create_material_expression(
+            material, unreal.MaterialExpressionMultiply, -400, 480)
+        library.connect_material_expressions(normal, "", offset, "A")
+        library.connect_material_expressions(amount, "", offset, "B")
+        library.connect_material_property(
+            offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
     material.set_editor_property("two_sided", bool(two_sided))
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("material %s <- %s (two_sided=%s)" % (name, texture.get_name(), bool(two_sided)))
+    log("material %s <- %s (two_sided=%s, push=%.1f cm)"
+        % (name, texture.get_name(), bool(two_sided), push_cm))
     return material
 
 
@@ -432,7 +454,9 @@ def main():
             continue
         texture = ensure_texture(texture_name)
         two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
-        material = ensure_material(texture_name, texture, two_sided)
+        # Worn layers are decided by the part they belong to, not by the texture name.
+        push = PUSH_CM if part in WEARABLE_PARTS else 0.0
+        material = ensure_material(texture_name, texture, two_sided, push)
         if material is None:
             continue
         chosen[index] = material

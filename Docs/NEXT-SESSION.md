@@ -4513,3 +4513,48 @@ printf '#!/usr/bin/env bash\ntaskkill /F /IM UnrealEditor.exe\n' > Tools/_negtes
 bash Tools/uepy.sh 2>/dev/null; source Tools/env.sh; py Tools/audit_workflow.py; rm Tools/_negtest.sh
 # 期望：PROBLEM _negtest.sh:1 ... / RESULT: 1 workflow problem(s)
 ```
+
+## 326. 角色"外观乱"的真正根因：V 翻转反了（2026-11-29 21:23）
+
+### 一、结论
+
+**"外观是乱的"不是材质槽错，也不是贴图选错，而是 UV 的 V 轴被多翻了一次。**
+
+| 证据 | 内容 |
+| --- | --- |
+| 贴图是**图集** | `Saved/converted_textures/sm_dress01.png`（256×256）里同时有蓝袍、红腰带、白袖口、皮肤——一张图集拼几块 |
+| 导出器把它翻了 | `export_mod_anim_gltf.py` 写 UV 时是 `struct.pack("<2f", u, 1.0 - v)` |
+| 翻反的后果 | 图集上下镜像 → 腰带跑到胸口、袖口跑到肩上、脸/头发互相盖 → 看上去就是"斑块乱贴" |
+| 修法 | 写 UV 时**不再翻 V**（客户端 `.mod` 的 UV 原点与 glTF/UE 一致） |
+| 结果 | `Saved/Screenshots/char_uv_test.png`：蓝袍是完整一件、红腰带在腰上、白下摆在腿部、靴子金色 |
+
+**为什么之前"对比过 UV 却没问题"**：我拿我们的 UV 和研究区导出的 OBJ 比，两者**逐数值一致**——
+但两边都带着同一个错误的翻转意图，所以对比通过而画面是错的。**对比只能证明一致，不能证明正确。**
+
+### 二、顺带修的另一个真问题：衣服/身体 Z-fighting
+
+身体和衣服两套网格贴在同一个表面，UE 里互相抢深度。给**穿戴层**（23250 衣、27250 靴）材质加了
+**沿法线 0.4 cm 的 WorldPositionOffset**（`M_Char_sm_dress01_push` / `M_Char_M_kinrin_s_push`），
+`build_character.py` 里 `PUSH_CM = 0.4`、`WEARABLE_PARTS = ("23250", "27250")`。
+
+### 三、还没解决的（如实）
+
+**脚仍然略微离地。** 原因已定位：`build_character` 用 `get_actor_bounds` 的**绑定姿势**包围盒定位，
+而站姿动画是**屈腿**的，动画里的脚底比绑定姿势高，于是角色被整体抬起。
+日志 `bottom=3779` 只是"绑定姿势的底 = 地面"，不等于"动画的脚底 = 地面"。
+
+**修法（下一步，未实施）**：在 PIE 里对角色脚底做一次向下射线，或用**动画求值后的组件包围盒**定位；
+两条路都需要引擎暴露 `SkeletalMeshComponent` 的运行时 bounds（Python 侧 `bounds` 属性不可读，
+`get_actor_bounds` 返回的是胶囊），所以先用 PIE 内测量拿到真实偏移量，再写进构建器。
+
+### 四、验证命令
+
+```bash
+bash Saved/scratch/export_character_clips.sh          # 导 glTF（UV 不再翻 V）
+bash Tools/uepy.sh Saved/scratch/import_sk_man.py     # 导入 SK_Man 一族
+bash Tools/uepy.sh Tools/build_character.py           # 挂 15 槽 + 穿戴层外推 + 地面
+bash Saved/scratch/flame_views.sh char_uv_test 9408 -5900 3805 -6 270
+```
+
+**教训（写进 gotcha）**：**"和参考实现一致"不等于"正确"**——两边可能错在同一处。
+判断 UV/贴图类问题，最终要看**画面**或**图集分区**，不能只比数值。

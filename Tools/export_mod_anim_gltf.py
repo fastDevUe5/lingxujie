@@ -424,7 +424,11 @@ def build(objects, animations, source_name, extra_objects=None):
             5126, count, "VEC3")
 
         block_uvs = each["uvs"][:count]
-        raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in block_uvs)
+        # The client's .mod UVs already use the top-left origin that glTF (and UE) sample with, so the V axis
+        # must NOT be flipped. The previous 1.0 - v put every texel on the mirrored row, which on a garment
+        # atlas (sm_dress01 holds robe, sash, cuffs and skin on one 256x256 sheet) lands each piece on the
+        # wrong part of the body - the blotchy character the owner kept pointing at (2026-11-29).
+        raw_uvs = b"".join(struct.pack("<2f", u, v) for u, v in block_uvs)
         raw_uvs += struct.pack("<2f", 0.0, 0.0) * (count - len(block_uvs))
         block_uv = add_accessor(add_view(raw_uvs, 34962), 5126, count, "VEC2")
 
