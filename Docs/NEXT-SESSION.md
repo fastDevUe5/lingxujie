@@ -7973,3 +7973,30 @@ bamboo_branch     ( 67,  92,  24)  正常的竹叶绿  ← .mod 材质表指定�
 **`.mod` 材质表指定的 `bamboo_branch` 才是正确的**，所以"一个模型一个材质"本来就是对的。
 
 已回滚到材质表方案（544 槽），竹子恢复绿色。
+
+## 252. 场景清理到最后 0 个异常材质槽（2026-11-29 00:35）
+
+清点后发现 21 个默认材质槽，全部来自 `basic_tree_01` / `basic_tree_04` 两个模型（各 5 个槽）。
+
+**根因**：这两个模型的**网格资产默认材质**是空的，actor 上怎么赋都会被网格默认值覆盖。
+
+**正确修法**（已执行）：
+
+```python
+# 改网格资产的 static_materials，实例自动继承
+for path in ('/Game/Moxiang/Props/basic_tree_01', '/Game/Moxiang/Props/basic_tree_04'):
+    mesh = load_asset(path)
+    slots = [StaticMaterial(material_interface=M_Obj_basic_tree_bark_01) for _ in mesh.static_materials]
+    mesh.set_editor_property('static_materials', slots)
+    save_asset(path)
+```
+
+**结果**：
+
+```
+actors 298 | MX_LZ_ 96 | MX_OBJ_ 121 | MX_LIGHT_ 17
+MX_FLAME_ 30 | MX_LAMPFLAME_ 11 | MX_SMOKE_ 2
+缺网格 0 | 默认/空材质槽 0（排除 MX_CHARACTER 的占位 Cube）
+```
+
+**经验**：actor 上赋材质无效时，先看**网格资产自身的默认材质槽**——那才是实例继承的源头。
