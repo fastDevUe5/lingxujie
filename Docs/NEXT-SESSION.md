@@ -3346,3 +3346,75 @@ OBJ 顶点本身就是世界坐标，actor 只是在原点。所以：
 | 9 个验收机位 | `capture_cameras.sh` + `diff_captures.py` | 与 P1 基线比（人评审过的视线） |
 | **20 视点网格** | `audit_frames.sh` | 整帧级破坏，**全城覆盖** |
 | 96 桶贴图 | `audit_textures.sh` | 贴图身份（逐像素），不看渲染 |
+
+## 306. A：手改回写方案（提案，待批 —— 未实施）（2026-11-29 19:25）
+
+### 一、要解决的问题
+
+现在的规矩是"**只在 `.umap` 里改过 = 没做完**"，因为重建是清零重造。这条规矩是对的，但**反人性**：
+人看画面时拖一下、调个灯、挪个替身，是最自然的工作方式，而这些东西**注定下次重建消失**。
+
+前五道防线（LOST / CHANGED / 输入哈希 / 画面网格 / 存档校验）都只能**发现**丢失，不能**保留意图**。
+**A 是唯一能把人的手工劳动变成数据的方案。**
+
+### 二、设计（核心：绝对覆盖，输赢清楚）
+
+新增 `Assets/Map/hand_tweaks.json`（文本，入库）：
+
+```json
+{
+  "version": 1,
+  "tweaks": [
+    {"label": "MX_CHARACTER", "set": {"location": [9000.0, -6300.0, 4050.0]}},
+    {"label": "MX_LZ_JP_WALL05", "set": {"location": [0, 0, 0], "rotation": [0, 0, 0]}},
+    {"label": "MX_LIGHT_08", "light": {"intensity": 30.0, "attenuation_radius": 500.0}}
+  ]
+}
+```
+
+- **绝对覆盖，不是增量**：`build_level` 按 label 找到 actor，**直接设成文件里的值**。
+  没有"叠加偏移"那种会越叠越偏的坑；文件里写什么，场景就是什么。
+- **优先级明确**：构建器先按代码摆 → `hand_tweaks` **最后覆盖** → 保存。
+  覆盖永远赢，直到人把它从文件里删掉。**这也是它的危险处，见第五节。**
+- **可覆盖字段（第一版只做这四个，够用且可验证）**：
+  `location` / `rotation` / `scale` / `light.{intensity, attenuation_radius}`。
+  其余（材质槽、显示属性、组件级设置）第一版不做——宁可少而实，不要多而虚。
+
+### 三、工具（三个动作）
+
+| 动作 | 命令 | 做什么 |
+| --- | --- | --- |
+| **采集** | `bash Tools/capture_tweaks.sh` | 把**当前场景**与上次提交的 `level_snapshot.json` 逐 actor 比较，把**被改过的** label 的当前值写进 `hand_tweaks.json`，并打印差异列表让人确认 |
+| **应用** | 重建时自动 | `build_level.main()` 在最后一步（`build_character.place_look` 之后、保存之前）调用 `apply_hand_tweaks`，日志打 `TWEAKS: applied N override(s)` |
+| **查过期** | `py Tools/audit_tweaks.py` | 文件里每个 label 必须在场景里存在、字段必须合法；否则点名（防止删了 actor 还留着覆盖） |
+
+### 四、验收（我会照这个验）
+
+1. 手动把 `MX_CHARACTER` 挪 200 cm → `capture_tweaks.sh` → `git diff` 出现该条目；
+2. `rebuild_in_editor.py` → 日志 `TWEAKS: applied 1` → `snapshot_scene.sh` 报 **unchanged**
+   （证明"重建之后手改还在"）；
+3. 把条目删掉 → 重建 → 替身回到代码位置 → 快照有变化（证明覆盖可撤销）；
+4. 往文件里塞一个不存在的 label → `audit_tweaks.py` exit 1 点名。
+
+### 五、风险与对策（必须一起批）
+
+| 风险 | 对策 |
+| --- | --- |
+| **覆盖掩盖构建器 bug**：某处位置错了，人用手改盖住，于是永远不修 | 重建日志必须打 `TWEAKS: applied N`；`snapshot_scene.sh` 的 diff 会显示这些 actor 每次都在"被覆盖"；文档规定"覆盖只能用于**审美选择**，不能用于盖住明显的错位/错贴图" |
+| **label 改名** → 覆盖静默失效 | `audit_tweaks.py` 检查 label 存在，改名即报错 |
+| **人忘了采集**（改了但没跑 capture） | 重建后 `CHANGED` 会报"这些 actor 和上次快照不同" → 提醒去采集；这是现有机制 |
+| **两个人都改** | 单人作业，不处理；文件是文本，git 冲突可手解 |
+
+### 六、工作量
+
+采集工具 ~120 行、`apply_hand_tweaks` ~40 行、审计 ~60 行、文档一节；**验收 4 步全部可自动跑**。
+我估计 40–60 分钟，风险低于前面的块（不碰几何、不碰材质，只动 transform 与灯参数）。
+
+### 七、要你批的三件事
+
+1. **字段范围**：就这四个（位置/旋转/缩放/灯 intensity+radius）够不够？要不要加"材质槽替换"？
+2. **优先级**：确认"手改覆盖代码"这个方向（而不是"代码错了就改代码"）——两个都合理，但只能选一个默认。
+3. **落地形态**：一个文件 `hand_tweaks.json`，还是按区域拆（`hand_tweaks/plaza.json` 等）？
+   我建议**先一个文件**，超过 200 条再拆。
+
+批了我就按第四节验收做；不批就停在设计，继续别的。
