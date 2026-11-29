@@ -2396,3 +2396,30 @@ jq '.cameras | length' "$(cygpath -w "$CAMERAS")"
 
 **顺带**：这类损失**看不见**——Niagara 在编辑器视口不渲染、18 cm 在 9 个机位里看不见。
 所以只能靠 `MANIFEST` 对账，不能靠截图。
+
+## 153. 这台机器上有三只 python，裸 `python` 取到哪只全看 PATH
+
+**实测**（2026-11-29）：
+
+| 路径 | 版本 | 状态 |
+| --- | --- | --- |
+| `Engine/Binaries/ThirdParty/Python3/Win64/python.exe`（UE 自带） | 3.11.8 | ✅ UE 的 Python 工具链依赖它 |
+| `%LOCALAPPDATA%/Programs/Python/Python312/python.exe`（winget 装） | 3.12.10 | ✅ 能用，但和引擎不一致 |
+| `%LOCALAPPDATA%/Microsoft/WindowsApps/python.exe` | — | ❌ **Microsoft Store 占位符**，运行即报 "Python was not found" |
+
+**症状**：同一个脚本，在编辑器里（引擎 Python）能跑，在 Git Bash 里（可能是占位符）报错；
+或者反过来，用了 3.12 的语法在 3.11 上炸。**"昨天还好好的"经常就是 PATH 变了。**
+
+**另外**：`Git for Windows **不附带** Python`（`C:\Program Files\Git` 下没有 `python*.exe`），
+所以别指望"Git 生态里就有 python"——那是完整 MSYS2 才有。
+
+**规矩**：本项目只有一个 Python 入口 ——
+
+```bash
+py Tools/audit_data.py     # Tools/bin/py，永远解析到 LXJ_PY（引擎 3.11.8）
+```
+
+- 它 `source Tools/env.sh`，把 `/c/...` 自动 `cygpath -w`（原生 exe 不认 cygwin 路径，见 #151）；
+- **禁止在脚本里裸写 `python` / `python3`**，`Tools/audit_tooling.sh` 会在命令位置检测并报 PROBLEM；
+- **禁止从 PowerShell 双引号里内联 `python -c "..."`**（`$` 会被 PowerShell 先展开，2026-11-29 两次写坏文件）；
+  要写代码就写成文件再 `py 文件.py`。

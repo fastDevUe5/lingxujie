@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Check that the tooling follows the project's rule: Git Bash for the shell layer, Python for logic,
-# PowerShell only where a Win32 call is unavoidable.
+# Check that the tooling follows the project's rule: Git Bash for the shell layer, Python for logic
+# through the single `py` entry point, PowerShell only where a Win32 call is unavoidable.
 #
 #   "C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh
 #
-# It reports, per script, whether it is real logic or a thin forwarder, and flags the two things that
-# have actually gone wrong here: a .ps1 with non-ASCII bytes (PowerShell 5.1 reads those as ANSI), and
-# a .sh that does not source env.sh (so it will hit the /Game or /c/ path traps).
+# It reports, per script, whether it is real logic or a thin forwarder, and flags what has actually
+# gone wrong here: a .ps1 with non-ASCII bytes (PowerShell 5.1 reads those as ANSI), a .sh that does
+# not source env.sh (so it will hit the /Game or /c/ path traps), and a .sh that calls bare `python`
+# instead of `py` (three interpreters live on this machine and only one is the right one).
 #
 # Exit code = number of problems. Keep this file ASCII-only.
 
@@ -45,7 +46,7 @@ done
 
 echo
 echo "== bash scripts =="
-for file in Tools/*.sh; do
+for file in Tools/*.sh Tools/bin/*; do
     [ -f "$file" ] || continue
     name="$(basename "$file")"
     if bash -n "$file" 2>/dev/null; then
@@ -55,25 +56,49 @@ for file in Tools/*.sh; do
         PROBLEMS=$((PROBLEMS + 1))
     fi
     if [ "$name" = "env.sh" ] || grep -q 'env.sh' "$file"; then
-        source_ok="sources env.sh"
+        source_ok=1
     else
-        source_ok="MISSING env.sh"
+        source_ok=0
         PROBLEMS=$((PROBLEMS + 1))
     fi
-    printf '  %-8s %-24s %s, %s\n' "$([ "$source_ok" = "sources env.sh" ] && echo ok || echo PROBLEM)" \
-        "$name" "$syntax" "$source_ok"
+    # Bare `python` in a script means whichever interpreter PATH happens to offer. Only flag it in
+    # command position (start of line, after a pipe/semicolon/&&/$( ), never inside comments or text.
+    if awk '
+        /^[[:space:]]*#/ { next }
+        /(^|[|;]|&&|\$\()[[:space:]]*python3?([[:space:]]|$)/ { found = 1 }
+        END { exit(found ? 0 : 1) }
+    ' "$file"; then
+        bare=1
+        PROBLEMS=$((PROBLEMS + 1))
+    else
+        bare=0
+    fi
+    status="ok"
+    notes="$syntax, sources env.sh, uses py"
+    if [ "$source_ok" -eq 0 ]; then
+        status="PROBLEM"; notes="$syntax, MISSING env.sh"
+    elif [ "$bare" -eq 1 ]; then
+        status="PROBLEM"; notes="$syntax, calls bare python instead of py"
+    fi
+    printf '  %-8s %-24s %s\n' "$status" "$name" "$notes"
     BASH_OK=$((BASH_OK + 1))
 done
 
 echo
-echo "== python tools =="
-printf '  %s file(s) under Tools/\n' "$(find Tools -maxdepth 1 -name '*.py' | wc -l)"
-if [ -n "${LXJ_PY:-}" ]; then
-    echo "  engine python: $LXJ_PY"
+echo "== python entry point =="
+if [ -x "$LXJ_ROOT/Tools/bin/py" ]; then
+    echo "  ok       Tools/bin/py -> $("$LXJ_ROOT/Tools/bin/py" -V 2>&1)"
 else
-    echo "  PROBLEM: no python found"
+    echo "  PROBLEM  Tools/bin/py is missing or not executable"
     PROBLEMS=$((PROBLEMS + 1))
 fi
+if [ -n "${LXJ_PY:-}" ] && [ -x "${LXJ_PY}" ]; then
+    echo "  ok       LXJ_PY = $LXJ_PY"
+else
+    echo "  PROBLEM  no usable LXJ_PY"
+    PROBLEMS=$((PROBLEMS + 1))
+fi
+printf '  %s .py file(s) under Tools/\n' "$(find Tools -maxdepth 1 -name '*.py' | wc -l)"
 
 echo
 echo "ps1: $((FORWARDERS + LOGIC)) ($FORWARDERS forwarder, $LOGIC logic) | sh: $BASH_OK"

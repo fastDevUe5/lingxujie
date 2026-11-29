@@ -2459,3 +2459,49 @@ tag：`p1-exact`。代码提交：`d00db62`（桶偏移进管线）、`561d63f`�
 
 按 `Docs/PLAN.md` 的 P2 剩余项：**P2.4 动画蓝图 + 父相对动画**，以及 P2 验收（PIE 跑一圈 + 挥一刀）。
 P2 验收需要人同意用 `RunGame -Sequence`（它会关掉编辑器）。
+
+### 六、Python 也收口：`py` 单一入口（2026-11-29 18:20，人提议"Python 也转 git 生态"）
+
+**事实先说**：**Git for Windows 不附带 Python**（`C:\Program Files\Git` 下没有任何 `python*.exe`），
+所以"Python 进 git 生态"字面上做不到——那是完整 **MSYS2** 才有的东西（本机没装）。
+
+**但人指出的问题是真的**：我踩的坑集中在 Python 这一层，根子是**这台机器上有三只 python**：
+
+| 路径 | 版本 | 能不能用 |
+| --- | --- | --- |
+| 引擎自带 `Engine/Binaries/ThirdParty/Python3/Win64/python.exe` | **3.11.8** | ✅ UE 工具链依赖它 |
+| winget 装的 `%LOCALAPPDATA%/Programs/Python/Python312/python.exe` | 3.12.10 | ✅ 但和引擎不一致 |
+| `%LOCALAPPDATA%/Microsoft/WindowsApps/python.exe` | — | ❌ **Microsoft Store 占位符，直接报错** |
+
+裸 `python` 取到哪一只取决于 PATH → "这个 shell 能跑、那个 shell 跑不了"。
+
+**做法：一个入口 `Tools/bin/py`**（`env.sh` 把它加进 PATH）：
+
+```bash
+py Tools/audit_data.py          # 永远引擎 3.11.8
+py -V                           # Python 3.11.8
+py /c/Users/tk/.../audit_data.py  # cygwin 路径自动转成 C:\...
+```
+
+它做三件事：
+1. `source env.sh` → 拿到唯一的 `LXJ_PY`；
+2. 把 `/c/...` 这类 cygwin 盘符路径**自动 `cygpath -w`**（`/Game/...` 这类 UE 路径不动）；
+3. `exec` 那个解释器，参数原样透传。
+
+**验证（实测）**：
+
+```
+py resolves to: /c/Users/tk/Desktop/lingxujie/Tools/bin/py
+py -V        : Python 3.11.8
+interpreter  : C:\Program Files\...\Win64\python.exe
+cygwin path  : skill doc : matches NO_V_FLIP     ← 转换成功
+from /c      : 3.11.8                            ← 换目录也可用
+```
+
+**机器检查也扩了**（`Tools/audit_tooling.sh`）：
+- 新增"`.sh` 里裸调 `python`/`python3`（命令位置，不是注释/文本）"就报 PROBLEM；
+- 新增"`Tools/bin/py` 存在且可执行、`LXJ_PY` 可用"两项检查；
+- 现在 `RESULT: clean`（exit 0），且打印 `Tools/bin/py -> Python 3.11.8`。
+
+**规矩（写进 AGENTS 硬约束 4）**：Python 一律 `py`；禁止裸 `python`；禁止在 PowerShell 双引号里
+内联 `-c`（今天因此写坏过两次文件）。

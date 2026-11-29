@@ -50,6 +50,14 @@ export PATH
 LXJ_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LXJ_ROOT
 
+# Tools/bin holds `py`, the single entry point for Python. Putting it on PATH means every script in
+# this project runs the same interpreter, and cygwin paths are translated on the way in.
+case ":$PATH:" in
+    *":$LXJ_ROOT/Tools/bin:"*) ;;
+    *) PATH="$LXJ_ROOT/Tools/bin:$PATH" ;;
+esac
+export PATH
+
 UE_ROOT="${UE_ROOT:-/c/Program Files/Epic Games/UE_5.8}"
 export UE_ROOT
 

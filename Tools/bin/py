@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# The one way to run Python in this project. Put Tools/bin on PATH (env.sh does) and use `py`.
+#
+# Why this exists: this machine has three pythons and they are not interchangeable.
+#   - the engine's 3.11 at Engine/Binaries/ThirdParty/Python3/Win64   <- the one UE tools expect
+#   - a winget 3.12 at %LOCALAPPDATA%/Programs/Python/Python312       <- a second, newer interpreter
+#   - %LOCALAPPDATA%/Microsoft/WindowsApps/python.exe                 <- the Store stub, which fails
+# Calling bare `python` picks whichever PATH says, which is how "works in one shell, not another"
+# happens. `py` always resolves the same interpreter (LXJ_PY, set by env.sh) and translates cygwin
+# paths on the way, because python.exe is a native Windows program and cannot open /c/Users/...
+#
+#   py Tools/audit_data.py
+#   py -V
+#   py /c/Users/tk/Desktop/lingxujie/Tools/audit_data.py     <- translated to C:\... automatically
+#
+# Keep this file ASCII-only.
+
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$HERE/../env.sh"
+
+if [ -z "${LXJ_PY:-}" ] || [ ! -x "${LXJ_PY}" ]; then
+    echo "py: no usable python (run Tools/doctor.sh)" >&2
+    exit 127
+fi
+
+ARGS=()
+for ARG in "$@"; do
+    # A cygwin drive path (/c/..., /d/...) has to become C:\... before a native program sees it.
+    # /Game/... and other UE-cased paths are left alone on purpose.
+    case "$ARG" in
+        /[a-z]/*) ARGS+=("$(cygpath -w "$ARG")") ;;
+        *) ARGS+=("$ARG") ;;
+    esac
+done
+
+exec "$LXJ_PY" ${ARGS[@]+"${ARGS[@]}"}
