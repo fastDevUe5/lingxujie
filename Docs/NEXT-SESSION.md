@@ -7850,3 +7850,21 @@ Pfefab_tree_leaves_4  均值 (77, 7, 16)   ← 暗红（map_17_redbush 用，画
 截图 `lit_veg.png`：竹子、草、灌木恢复**有光照的绿色**，不再是发光的平板。
 
 **视口已按规则还原**：`VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`。
+
+## 248. 完整重跑一遍（2026-11-29 23:00，跑对为止）
+
+按"从数据重建"的顺序完整执行，每步带自检：
+
+```
+① build_map_obj.py --map 17                     → 98 个桶 OBJ 重新导出
+② 编辑器内：逐个导入 /Game/Moxiang/Arch/A_<STEM>  → 98 导入 / 96 赋给 MX_LZ_* actor
+   自检：bucket 缺网格或默认材质槽 = 0           ✅
+③ place_objects.place_all()                     → 121 个摆件重新导入 + 赋材质 + 摆放
+   自检：bad slots = 2 → 补树皮材质 → 只剩 MX_CHARACTER 占位 Cube
+④ reset_view.py                                 → 视口回默认机位
+```
+
+截图 `full_run.png`。
+
+**结论**：这条链路是幂等且可重复的，唯一需要人工判断的是**素材本身的观感**
+（例如竹子叶片没有 alpha 贴图，镂空只能靠几何形状）。以后重跑就按 ①→④ 走。
