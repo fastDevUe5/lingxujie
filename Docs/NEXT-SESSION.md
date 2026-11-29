@@ -4764,3 +4764,69 @@ py Tools/creation_data.py --check     # data matches the models (5 categories, 3
 3. **块 C**：角色部件化（body/hair/face/hands/shoes 各自组件）→ 换发型/换脸即时预览 + 身高体格缩放；
 4. **块 D**：名字输入 / 重名检查占位 / 创建-取消流程。
 
+## 331. 块 C 第一步：创建用部件库已建好（17 个资产），装配还差一个"头骨坐标"问题（2026-11-29 23:05）
+
+人定：**A+C 一起做，本期只做侠士 + 剑**（侠女与其余 5 种武器不做）。
+
+### 一、做完的（可复现）
+
+| 产物 | 说明 |
+| --- | --- |
+| `Tools/export_creation_parts.py` | 从研究区导出 **17 个 glTF**：`creation_base`（body01+hand01+shoes01+23250衣+27250鞋）+ `m_hair01..08` + `m_face01..08` |
+| `Tools/export_mod_anim_gltf.py` | 新增 `--bones <mod>`：**脸的 .mod 一个骨头都没有**（客户端把它硬挂在头上），借身体骨架导出；顺带校验发型骨架与身体完全一致才继续 |
+| `Tools/build_creation_parts.py` | 在编辑器里导入 17 个部件到 `/Game/Moxiang/Skeletal/Creation/<stem>/`，并按 `build_character.py` 同一套规则贴材质（实测：base 13 槽、hair06-08 各 2 槽、其余 1 槽） |
+| `Tools/build_character.py` | 尾部加 `LXJ_IMPORT_ONLY` 守卫，好让导入器**复用**它的材质/贴图函数而不是复制一份（`__name__` 在编辑器里是 `"__mcp__"`，所以不能用 `__main__` 判断） |
+
+```bash
+py Tools/export_creation_parts.py            # 期望 "17 of 17 exported"
+py Tools/export_creation_parts.py --check    # 期望 "17 part glTF(s) present"
+bash Tools/uepy.sh Tools/build_creation_parts.py   # 期望 "17 of 17 part(s) imported"
+```
+
+**导出结构已核对**（`Saved/scratch/check_parts.py`）：17 个文件全部 **96 joints**，材质名是 `part_matN` 形式，
+`s/creation_base` 13 个图元、`m_face06`/`m_hair03` 等 2 个图元。
+
+### 二、装配试验（截图 `Saved/Screenshots/parts_check5.png`）
+
+用 `SkeletalMeshActor` 把 base+hair01+face01 摆到玩家出生点，按角色的同一套约定
+（`相对旋转 (0,180,90)`、`缩放 1.743`，见 `LXJCharacter.cpp:91/188`）：
+
+- **body 正常**：包围盒 280×152×170 cm，站姿朝向正确；
+- **hair/face 位置不对**：它们落在**身体中心**（z=3876，头顶在 3964），不在头上；
+- **原因线索**：`get_socket_transform("Bip01-Head", RTS_COMPONENT)` 返回 **(0,0,0)**，
+  骨架里 `Bip01` / `Bip01-Head` / `Bip01-L-Foot` 全是原点。glTF 里关节**有** translation
+  （`creation_base.gltf` 96/96 个关节都有，和 `m_character_stand.gltf` 完全一致），
+  所以要么导入器没把关节位移写进骨架，要么编辑器里组件没求值姿态、读到的都是 0。**未查明**。
+
+**下一步就查这一条**（两种判别实验，任一即可）：
+
+1. PIE 里跑同样的读取：若 PIE 中 `Bip01-Head` 有正确坐标 → 是"编辑器不求值姿态"，装配逻辑没问题；
+2. 若 PIE 里也是 0 → 读 `SK_CreationBase_Skeleton` 的 `bone_tree`，看 reference pose 的 translation
+   是否为零；为零就是导出/导入丢了关节位移，要改 `export_mod_anim_gltf.py` 的关节节点写法
+   （玩家角色的 `SK_Man` 是可用的，所以先对比两者的 skeleton 资产，别猜）。
+
+装好之后：`ALXJCreationCharacter`（body 组件 + hair/face 组件，`SetHair/SetFace` 换资产）→ 再进场景块 A。
+
+### 三、收尾状态
+
+- 测试 actor 全部删除，场景仍是 **307 actors**；相机已回默认视角（`default view: yes`）；`windows: none`。
+- 部件资产在 `Content/` 下（不入库，可重跑上面两条命令重建）；导出的 17 个 `.gltf` 入库（`.bin` 按规则不入库）。
+
+### 三b、这一轮日志里冒出来的两件事（都要在下次开工前处理）
+
+1. **`m_hair06/07/08` 的 glTF 有 NAN 几何**（`LogInterchangeEngine` 报"包含无效的几何数据：NAN"），
+   这三个部件**未查明**，已按 `UNATTRIBUTED, recorded not excused` 记进 `Assets/Map/log_allowlist.json`（count 3）。
+   下一个动作：用 `Saved/scratch/check_parts.py` 的扩展版扫这三个文件的 accessor 里哪一段是 NaN
+   （这三个正是 **2 个图元**的部件，怀疑第二个图元/第二层头带），修 `export_mod_anim_gltf.py` 后重导。
+2. **新建材质立刻 `load_asset` 会失败**（`M_Char_m_hair02..08` "could not be found in the Asset Registry"）：
+   已在 `Tools/build_creation_parts.py` 里加 `rescan()`（`scan_paths_synchronous`），每次导入/建材质后扫一次。
+   ⚠️ 这次修复**未重跑验证**（下次跑 `bash Tools/uepy.sh Tools/build_creation_parts.py` 时应无该错误）。
+
+### 四、下一步顺序
+
+1. 查上面的头骨坐标问题（PIE 判别实验）→ 定装配方案（挂骨头 / 各部件播同一段 clip / 补偿偏移）；
+2. `ALXJCreationCharacter` + `SetHair/SetFace`，PIE 里换发型/换脸各截一张；
+3. 场景块 A：`LXJCharMake` 关卡（103 地形 + 36 个 `login_*` 道具 + 原作机位 + 右键旋转/滚轮）；
+4. 面板块 B（`$CHARMAKEDLG` 坐标）。
+
+

@@ -1,0 +1,184 @@
+"""Import the character-creation parts and give each one its own material, in one editor pass.
+
+Prerequisite (run in a normal shell first):
+
+    py Tools/export_creation_parts.py
+
+This tool imports the 17 glTFs it wrote into /Game/Moxiang/Skeletal/Creation/ and assigns materials with
+the same rules Tools/build_character.py uses for the player (texture name read from the .mod material
+block, worn layers pushed out, alpha-cut cloth masked) - it loads those helpers from that file instead of
+copying them, so a fix there reaches both.
+
+    bash Tools/uepy.sh Tools/build_creation_parts.py
+    bash Tools/uepy.sh Tools/build_creation_parts.py --check     # verify only, import nothing
+
+Why separate assets per part: the creation screen swaps hair and face live. In the merged player mesh a
+hairstyle is only a material slot, which cannot be swapped for a different shape.
+
+The parts are imported with animations off: they are preview props, and 17 copies of the stand clip would
+be 17 unused assets. The player's own rig (SK_Man) keeps the clips.
+"""
+
+import os
+import sys
+
+import unreal
+
+PROJECT = os.path.normpath(unreal.Paths.project_dir().rstrip("/\\"))
+TOOLS = os.path.join(PROJECT, "Tools")
+GLTF_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "batch", "creation")
+DEST_ROOT = "/Game/Moxiang/Skeletal/Creation"
+
+STEMS = ["creation_base"] + ["m_hair%02d" % index for index in range(1, 9)] + \
+        ["m_face%02d" % index for index in range(1, 9)]
+
+
+def log(text):
+    unreal.log("[LingXuJie] CREATION: %s" % text)
+    print(text)
+
+
+def rescan(*folders):
+    """Make freshly created packages visible to the asset registry.
+
+    Without this, LoadAsset of a material that was created moments earlier fails with "could not be
+    found in the Asset Registry" (measured 2026-11-29 for M_Char_m_hair02..08), and the slot assignment
+    silently loses the material.
+    """
+    paths = [folder for folder in folders if folder]
+    if not paths:
+        return
+    try:
+        unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(paths, True, False)
+    except Exception as error:  # noqa: BLE001 - the scan is a convenience, not a requirement
+        log("registry rescan failed: %s" % error)
+
+
+def load_helpers():
+    """Exec build_character.py with its main() suppressed, and hand back its namespace."""
+    path = os.path.join(TOOLS, "build_character.py")
+    namespace = {"LXJ_IMPORT_ONLY": True, "__name__": "build_character_helpers", "__file__": path}
+    if TOOLS not in sys.path:
+        sys.path.insert(0, TOOLS)
+    with open(path, encoding="utf-8") as handle:
+        source = handle.read()
+    exec(compile(source, path, "exec"), namespace)  # noqa: S102 - our own tool, run in the editor
+    return namespace
+
+
+def import_options():
+    """glTF import options with animation import off."""
+    try:
+        options = unreal.GLTFImportOptions()
+    except Exception as error:  # noqa: BLE001
+        log("no GLTFImportOptions available (%s); importing with defaults" % error)
+        return None
+    for name, value in (("import_animations", False), ("import_skeletal_meshes", True)):
+        try:
+            options.set_editor_property(name, value)
+        except Exception:  # noqa: BLE001 - property names differ between engine versions
+            pass
+    return options
+
+
+def import_part(stem, options):
+    source = os.path.join(GLTF_DIR, stem + ".gltf")
+    if not os.path.exists(source):
+        log("%-14s MISSING %s" % (stem, source))
+        return None
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "%s/%s" % (DEST_ROOT, stem)
+    task.destination_name = "SK_Creation" + stem.replace("creation_base", "Base").title().replace("_", "")
+    task.automated = True
+    task.save = True
+    task.replace_existing = True
+    if options is not None:
+        task.options = options
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+
+    mesh = None
+    for path in task.imported_object_paths or []:
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.SkeletalMesh):
+            mesh = asset
+            break
+    if mesh is None:
+        log("%-14s imported nothing usable (%d path(s))" % (stem, len(task.imported_object_paths or [])))
+    return mesh
+
+
+def assign_materials(mesh, helpers, stem):
+    """Same slot logic as the player: slot name -> part/material block -> texture name -> material."""
+    slots = mesh.get_editor_property("materials")
+    if not slots:
+        log("%-14s has no material slots" % stem)
+        return 0
+    names = [str(entry.get_editor_property("material_slot_name")) for entry in slots]
+
+    cache = {}
+    chosen = {}
+    assigned = 0
+    for index, entry in enumerate(slots):
+        slot_name = names[index]
+        part, slot = helpers["parse_slot"](slot_name)
+        if part is None:
+            log("  [%d] %-20s unparseable slot name, left alone" % (index, slot_name))
+            continue
+        if part not in cache:
+            cache[part] = helpers["material_blocks"](part)
+        texture_name = os.path.splitext(helpers["texture_for_part"](cache[part], slot))[0]
+        if not texture_name:
+            log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
+            continue
+        texture = helpers["ensure_texture"](texture_name)
+        two_sided = any(part.startswith(prefix) for prefix in helpers["TWO_SIDED_PARTS"])
+        push = helpers["PUSH_CM"] if part in helpers["WEARABLE_PARTS"] else 0.0
+        masked = texture_name.lower() in helpers["MASKED_TEXTURES"]
+        material = helpers["ensure_material"](texture_name, texture, two_sided or masked, push, masked)
+        if material is None:
+            continue
+        chosen[index] = material
+        assigned += 1
+
+    helpers["rebuild_slots"](mesh, chosen, names)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    return assigned
+
+
+def main(argv):
+    check_only = "--check" in argv
+    helpers = load_helpers()
+    options = import_options()
+    rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
+
+    imported = []
+    for stem in STEMS:
+        if check_only:
+            folder = "%s/%s" % (DEST_ROOT, stem)
+            found = [path for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)
+                     if isinstance(unreal.EditorAssetLibrary.load_asset(path), unreal.SkeletalMesh)]
+            log("%-14s %s" % (stem, found[0] if found else "MISSING"))
+            imported.append(bool(found))
+            continue
+        mesh = import_part(stem, options)
+        if mesh is None:
+            imported.append(False)
+            continue
+        # New materials are only visible to load_asset after a registry scan.
+        rescan(helpers["MATERIAL_DIR"])
+        assigned = assign_materials(mesh, helpers, stem)
+        log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
+        imported.append(True)
+
+    log("%d of %d part(s) %s" % (sum(1 for ok in imported if ok), len(imported),
+                                 "present" if check_only else "imported"))
+    return 0 if all(imported) else 1
+
+
+try:
+    main(sys.argv[1:])
+except Exception as error:  # noqa: BLE001
+    import traceback
+    log("FATAL: %r" % error)
+    log(traceback.format_exc())

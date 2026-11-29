@@ -511,9 +511,13 @@ def main():
     log("done")
 
 
-try:
-    main()
-except Exception as error:  # noqa: BLE001
-    import traceback
-    log("FATAL: %r" % error)
-    log(traceback.format_exc())
+# Run on load, unless another script is loading this file only for its helpers: the editor executes
+# scripts with __name__ = "__mcp__", so a __main__ guard would stop this tool from ever running. The
+# importers (Tools/build_creation_parts.py) exec this file with LXJ_IMPORT_ONLY set instead.
+if not globals().get("LXJ_IMPORT_ONLY"):
+    try:
+        main()
+    except Exception as error:  # noqa: BLE001
+        import traceback
+        log("FATAL: %r" % error)
+        log(traceback.format_exc())

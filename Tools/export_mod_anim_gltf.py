@@ -883,10 +883,24 @@ def build(objects, animations, source_name, extra_objects=None):
 
 def main():
     if len(sys.argv) < 4:
-        print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra.mod ...]")
+        print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra.mod ...] [--bones ref.mod]")
         return
     mod_path, anm_path, out_path = sys.argv[1:4]
-    extra_paths = sys.argv[4:]
+    rest = sys.argv[4:]
+
+    # A part that declares no skeleton of its own (the face .mod files have zero bone blocks - the
+    # client parents them rigidly to the head) still has to be exported onto the character's rig, or
+    # the importer makes a one-bone skeleton and the part cannot be attached to anything. --bones
+    # borrows the bone list from a part that has it, after checking the two agree when both declare.
+    bone_source = None
+    if "--bones" in rest:
+        index = rest.index("--bones")
+        if index + 1 >= len(rest):
+            print("--bones needs a .mod path")
+            return
+        bone_source = rest[index + 1]
+        rest = rest[:index] + rest[index + 2:]
+    extra_paths = rest
 
     animations = []
     for path in [entry for entry in anm_path.split(",") if entry]:
@@ -904,6 +918,21 @@ def main():
     extra_objects = [parse_mod(path) for path in extra_paths]
     for path in extra_paths:
         print("extra part: %s" % os.path.basename(path))
+
+    if bone_source:
+        reference = [o for o in parse_mod(bone_source) if o["marker"] == MOD_BONE_MARKER]
+        if not reference:
+            print("--bones %s declares no bones; abort" % os.path.basename(bone_source))
+            return
+        if bones:
+            own = [b["name"] for b in bones]
+            theirs = [b["name"] for b in reference]
+            if own != theirs:
+                print("refusing: %s declares %d bones that differ from %s (%d); a merged rig would be wrong"
+                      % (os.path.basename(mod_path), len(own), os.path.basename(bone_source), len(theirs)))
+                return
+        print("bones taken from %s: %d" % (os.path.basename(bone_source), len(reference)))
+        objects = [o for o in objects if o["marker"] != MOD_BONE_MARKER] + reference
 
     # Remember which file each block came from: material indices are per file, so this is what
     # keeps two parts from claiming the same material slot.

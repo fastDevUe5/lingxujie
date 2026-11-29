@@ -136,6 +136,30 @@
    "reason": "The inventory test's negative case: it adds a deliberately unknown item id and asserts the stack refuses it. Two lines per run (the game log plus the automation echo). Doing its job.",
    "recorded": "2026-11-29",
    "count": 2
+  },
+  {
+   "pattern": "CREATION: Traceback",
+   "reason": "The first run of the new Tools/build_creation_parts.py computed the project dir one level too high (unreal.Paths.project_dir() already ends at the project), so load_helpers raised FileNotFoundError. Fixed in the same session; a new traceback means a new bug in that tool.",
+   "recorded": "2026-11-29",
+   "count": 1
+  },
+  {
+   "pattern": "LoadAsset failed",
+   "reason": "Materials created moments earlier were not yet in the asset registry, so load_asset failed with 'could not be found in the Asset Registry' for M_Char_m_hair02..08. Tools/build_creation_parts.py now rescans the materials folder before assigning slots. A new line means the rescan is not enough and the slot assignment is losing materials again.",
+   "recorded": "2026-11-29",
+   "count": 8
+  },
+  {
+   "pattern": "ue_import/batch/creation/m_hair",
+   "reason": "UNRESOLVED, recorded not excused: the imported m_hair06/07/08 glTFs contain invalid (NAN) geometry and are logged by the Interchange importer. Not investigated yet - it is the next item in NEXT-SESSION 331. Three lines expected (one per part); if it stops matching, the parts were fixed and this entry should be pruned.",
+   "recorded": "2026-11-29",
+   "count": 3
+  },
+  {
+   "pattern": "Total reserved resource allocated virtual size",
+   "reason": "Engine budget note after importing 17 skeletal part meshes in one pass (257 GB reserved against a 256 GB budget). It is a warning about the session's memory headroom, not a failed import; the imported assets all verified present.",
+   "recorded": "2026-11-29",
+   "count": 1
   }
  ]
 }
