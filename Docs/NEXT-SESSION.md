@@ -735,3 +735,56 @@ RESULT: PASS
 这一块（摆件 + 建筑桶 + 地面贴合）收口：`audit_scene.py` PASS、`audit_data.py` 四项通过。
 下一步优先级仍是：**地形网格全分辨率**（查 OBJ 导入为什么只得到 2069 顶点）→ 火/烟 →
 重出 P1 验收包 → P2 角色。
+
+## 269. 交接：下一块「地形网格全分辨率」（2026-11-29 19:40）
+
+> **建议新开一个会话做这一块**：它是一次独立排查，当前会话上下文已很长。
+> 新会话按 AGENTS 流程读：`LEARNING-INDEX.md` → `DATA-MAP.md` → `SKILL-MAP-RECON.md` → 本节。
+
+### 目标
+
+让 `MX_TERRAIN` 用上 **513×513 的地形网格**（现在只有 2069 顶点 / 4080 三角，约 11 m 一格）。
+它是一次性解决“斜坡贴地、草/竹下沉、山形粗糙”的共同根因。
+
+### 已知事实（不用重新查）
+
+```
+Assets/Moxiang/ue_import/17_terrain.obj   263,169 顶点 / 524,288 面
+SM_Terrain        2069 顶点 / 4080 三角      bounds 0..51200 x -51200..0, z 0..9268.6
+重新导入同一 OBJ 得到的 SM_TerrainFull 也是 2069 顶点（已删）
+Nanite 开/关截图一致 → 渲染的就是这张粗网格
+MX_TERRAIN 材质 M_Moxiang_Ground 正常，问题只在几何
+```
+
+### 要查的（按顺序）
+
+1. **导入设置**：`build_moxiang_map.import_obj()` 用的是哪套 Interchange 管线参数？
+   对照 `unreal.InterchangeGenericMeshPipeline` 有没有“简化/LOD/顶点上限”的默认值；
+2. **换导入路径**：ad-hoc `AssetImportTask` 不行时，直接用工程自己的 `import_obj()`；
+   再不行试 `unreal.StaticMeshImportData`（非 Interchange）或先转 glTF 再导；
+3. **缓存**：`Saved/Interchange/` 是否有该 OBJ 的旧导入缓存（按文件 hash 复用）；
+4. **导入日志**：`Saved/Logs/LingXuJie.log` 里搜 `Interchange` / `OBJ` / `triangle` / `limit`；
+5. 每步只改一个变量，记录顶点数（`mesh.get_num_vertices(0)`）与包围盒。
+
+### 验收（必须全过）
+
+```
+SM_Terrain 顶点数 ≈ 263,169（至少 ≥ 250,000）
+包围盒与现在一致（0..51200 / -51200..0 / 0..9268.6）
+主视角、城门、山坡三张 MCP 截图与现在无异常差异
+编辑器内 Tools/audit_scene.py → RESULT: PASS
+草的四角 gap 仍为 0（place_all 射线贴地在新网格上照样成立）
+```
+
+### 成功之后
+
+- 地形全分辨率后，`place_objects` 的“最低角落地 + 限幅”可以简化（但**不要顺手改**，
+  先单独一块：A/B 对比“射线贴地 vs 纯高度场”，人确认再动）；
+- 更新 `DATA-MAP.md` 里 SM_Terrain 的顶点数说明；
+- 按老规矩：重建 → 审计 → 截图 → 重置视口 → NEXT-SESSION → commit。
+
+### 若查不出来
+
+不要硬试。按 AGENTS 第 12 条发「卡点报告」：官方路径是什么、做了什么、证据、
+2–3 个怀疑原因、建议 A/B。把 `17_terrain.obj` 作为附件/链接一并说明。
+
