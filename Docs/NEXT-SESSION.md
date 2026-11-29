@@ -7780,3 +7780,20 @@ po.place_all()      # 121 个摆件重新导入 + 赋材质 + 摆放
    然后**重跑 `place_all()`** 让管线统一赋材质（比手工修槽位稳）；
 3. **植被贴图没有 alpha**（TIF/DDS 都是 RGB）⇒ 叶子镂空要靠 **亮度当遮罩**（dot(RGB, 0.3/0.6/0.1)）；
 4. **不要在编辑器里用 Python 打开 Niagara / 蓝图编辑器** —— 会崩（本次事故根源）。
+
+### 247.6 最后一批默认材质槽清零（2026-11-29 21:40）
+
+人指出 `MX_LZ_N_GRASS_002` 没做完。查出原因：**该桶的材质是 `WorldGridMaterial`**（重导时 `M_Obj_n_grass_002` 还没建，赋值被跳过）。
+
+已修：
+
+```
+MX_LZ_* 里还有默认材质的桶：2 个 → 按 M_Obj_<stem> 赋回
+MX_LAMPFLAME_* 11 个火焰卡：材质是 WorldGrid → 赋 M_FireSubUV
+MX_OBJ_basic_tree_04_077/089 第 5 槽为 NULL → 赋 M_Obj_basic_tree_bark_01
+剩余默认槽：3 → 其中 2 个已修，最后 1 个是 MX_CHARACTER 的占位 Cube（无需处理）
+```
+
+**经验（重要）**：每次重建桶/摆件后，必须跑一遍
+`for 所有 actor: 检查 material 是否 None/WorldGridMaterial`
+——这是"看起来灰/蓝/棋盘"的唯一可靠判据。
