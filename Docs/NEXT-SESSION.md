@@ -4286,3 +4286,64 @@ distinct skeletons: 1          ← 关键：四支同一骨架
   **重启后不删旧包**再改名，是一次独立的清理任务，不与功能混做。
 - `StaticMeshActor_0`（地图合并网格，52 万三角）会触发一次引擎启动告警，已白名单（count=1）并说明原因：
   地图是"按贴图合并成桶"的产物，"加简单碰撞"没有意义；真正修法是按桶拆碰撞，列入待办。
+
+## 322. P2.4 第 3 步：片段切换（纯函数 + 测试）与 PIE 现状（2026-11-29 20:54）
+
+### 一、做了什么
+
+没有 AnimBP（Python 造不出 AnimGraph 节点），所以用 **`EAnimationSingleNode` + 速度驱动切换**：
+
+```cpp
+enum class ELXJAnimState : uint8 { Stand, Walk, Run, Sword };
+
+inline ELXJAnimState LXJChooseAnimState(float Speed, bool bSprinting, float SwordLeft, float WalkSpeed)
+{
+    if (SwordLeft > 0.f) return ELXJAnimState::Sword;      // 挥剑一旦开始就演完
+    if (Speed <= 30.f)   return ELXJAnimState::Stand;
+    return (bSprinting || Speed > WalkSpeed * 1.15f) ? ELXJAnimState::Run : ELXJAnimState::Walk;
+}
+```
+
+- `UpdateAnimation()`：按上面的纯函数选片段，**只在片段变化时**才 `PlayAnimation`（每帧调用会把角色冻在第一帧）；
+- 左键/J（slot 0）成功出手 → `SwordTimeLeft = 剑招时长`（2.03s），挥剑期间不被走/跑打断；
+- `BeginPlay` 解析四支片段并打日志：`CLIPS: stand=ok walk=ok run=ok sword=2.03s`；
+- 判定用**纯函数**，所以能被机器验证，不用靠眼睛。
+
+### 二、验证（机器）
+
+```
+Tools/run_tests.sh → completed=18 failed=0
+新增 3 条：AnimState.Standing / AnimState.WalkAndRun / AnimState.SwordWinsWhileSwinging
+```
+
+PIE（play 模式）实拍 `Saved/Screenshots/pie_char_front.png`：角色正常站立、播放待机片段；
+日志 `CLIPS: stand=ok walk=ok run=ok sword=2.03s`。
+
+### 三、没验到的（如实说）
+
+**"跑一圈 + 挥一刀"的画面验收还没完成。** 我用 PowerShell 向编辑器注入了 `Shift+W` / `J`
+（没有用被禁止的 `RunGame.ps1`），但**按键没有进到 PIE 视口**：
+
+- 证据：日志里没有任何 `CLIP ->` 行、没有 `Used slot %d`；截图里角色**位置和姿势都没变**；
+- 原因（未查明的部分标出来）：PIE 视口需要先获得焦点/捕获鼠标键盘，`SetForegroundWindow` 到主窗口
+  并不等于给了 PIE 视口输入焦点。下一步两条路：
+  1. **人按一次** W / Shift+W / 左键，即可当场判断（最快）；
+  2. 在 `ALXJCharacter` 里加一个**只在 PIE 生效的自动驱动**（CVar 控制：向前跑 3 秒再挥一刀），
+     让验收变成可重复的自动化，不再依赖外部注入。
+
+### 四、这一轮同时修掉的工具 bug
+
+| bug | 影响 | 状态 |
+| --- | --- | --- |
+| `build_all.sh` 的 `cmd //c` 在 MSYS 下**空转不编译却返回 0** | "编译成功"是假的 | 已修 + 打印 DLL 时间戳自检（`module: 20:51:21`） |
+| 隐藏的 `Save Content` 窗口（`visible=False`，类名 `UnrealWindow`）卡死 MCP | 编辑器假死 10 分钟 | 记录处理法：按**标题**枚举并 `PostMessage(WM_CLOSE)` |
+| `AnimSequence.skeleton` / `SkeletalMesh.skeleton` 只读 + 不能改名到本会话删过的包 | 4 支动画反复丢失绑定 | 改为指向导入器产出的资产族（第 321 节） |
+
+### 五、当前场景状态
+
+```
+camera: 8950, -6200, 3900 yaw 0 pitch -2   (已复位)
+log_scan: RESULT: 0
+tests: 18/18
+角色: mesh + 骨架 + 4 支片段（同一骨架），15/15 材质槽
+```

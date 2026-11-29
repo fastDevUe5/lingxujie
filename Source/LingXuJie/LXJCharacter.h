@@ -37,6 +37,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "LingXuJie")
 	bool IsGliding() const { return bGliding; }
 
+	/** Name of the clip the character is showing, for logs and tests. */
+	UFUNCTION(BlueprintPure, Category = "LingXuJie")
+	FString GetAnimStateName() const;
+
+
 	ULXJCombatComponent* GetCombatComponent() const { return Combat; }
 
 	ULXJHealthComponent* GetHealthComponent() const { return Health; }
@@ -57,6 +62,8 @@ private:
 	void UpdateLandShake(float DeltaSeconds);
 	void ReadDebugShortcuts();
 	void UpdateCombatInput();
+	void UpdateAnimation(float DeltaSeconds);
+
 	void HandleDeath(AActor* DeadActor, AActor* Killer);
 
 	UPROPERTY(VisibleAnywhere, Category = "LingXuJie")
@@ -133,5 +140,60 @@ private:
 	bool bDashKeyHeld = false;
 	bool bGravityWasGlide = false;
 	bool bSkillKeysHeld[3] = { false, false, false };
+	/** The four clips exported from the client's .anm data; all on one skeleton. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> StandAnimAsset;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> WalkAnimAsset;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> RunAnimAsset;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> SwordAnimAsset;
+
+	/** Which clip is currently playing, so the component is only touched when it changes. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> CurrentAnimAsset;
+
+	/** Seconds left in the committed sword swing. */
+	float SwordTimeLeft = 0.f;
+
+	/** Length of the sword clip, measured from the asset at BeginPlay. */
+	float SwordLength = 1.0f;
+
 	FVector SpawnLocation = FVector::ZeroVector;
+};/** What the character should look like it is doing, derived only from numbers so it can be unit tested. */
+enum class ELXJAnimState : uint8
+{
+	Stand,
+	Walk,
+	Run,
+	Sword
 };
+
+/**
+ * Speed-driven clip choice. Pure on purpose: the tests feed it numbers, so "running plays the run clip"
+ * is verified by a machine rather than by watching the viewport.
+ *
+ * @param Speed       horizontal speed in cm/s
+ * @param bSprinting  true while the sprint key is held and the character is moving
+ * @param SwordLeft   seconds left in a sword swing (always wins, swings are committed)
+ * @param WalkSpeed   the character's walk speed, used as the walking threshold reference
+ */
+inline ELXJAnimState LXJChooseAnimState(float Speed, bool bSprinting, float SwordLeft, float WalkSpeed)
+{
+	if (SwordLeft > 0.f)
+	{
+		return ELXJAnimState::Sword;
+	}
+	if (Speed <= 30.f)
+	{
+		return ELXJAnimState::Stand;
+	}
+	// Sprinting, or simply moving faster than a walk, both read as running.
+	return (bSprinting || Speed > WalkSpeed * 1.15f) ? ELXJAnimState::Run : ELXJAnimState::Walk;
+}
+
+

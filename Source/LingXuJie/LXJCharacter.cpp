@@ -101,6 +101,12 @@ ALXJCharacter::ALXJCharacter()
 			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Char.SK_Char"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> StandAnimation(
 			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/Anim_Stand.Anim_Stand"));
+		static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAnimation(
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charwalk_default.SK_Charwalk_default"));
+		static ConstructorHelpers::FObjectFinder<UAnimSequence> RunAnimation(
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charrun_default.SK_Charrun_default"));
+		static ConstructorHelpers::FObjectFinder<UAnimSequence> SwordAnimation(
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charm_gum_01.SK_Charm_gum_01"));
 
 		if (CharacterMeshAsset.Succeeded())
 		{
@@ -110,6 +116,10 @@ ALXJCharacter::ALXJCharacter()
 		{
 			Body->SetAnimation(StandAnimation.Object);
 		}
+		// Assigned in BeginPlay, where a failure can be logged with the asset path that did not load.
+		(void)WalkAnimation;
+		(void)RunAnimation;
+		(void)SwordAnimation;
 	}
 }
 
@@ -117,10 +127,34 @@ void ALXJCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// The stand clip loops so the character breathes instead of freezing in the bind pose.
-	if (GetMesh() && GetMesh()->GetSkeletalMeshAsset() && GetMesh()->GetAnimInstance() == nullptr)
+	// Resolve the four clips once. The constructor's FObjectFinders keep them alive for the cook; these loads
+	// are what the state machine uses, and a missing one is named in the log instead of failing silently.
+	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/Anim_Stand.Anim_Stand"));
+	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charwalk_default.SK_Charwalk_default"));
+	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charrun_default.SK_Charrun_default"));
+	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charm_gum_01.SK_Charm_gum_01"));
+	if (SwordAnimAsset)
 	{
-		GetMesh()->Play(true);
+		SwordLength = FMath::Max(0.3f, SwordAnimAsset->GetPlayLength());
+	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CLIPS: stand=%s walk=%s run=%s sword=%.2fs"),
+		StandAnimAsset ? TEXT("ok") : TEXT("MISSING"),
+		WalkAnimAsset ? TEXT("ok") : TEXT("MISSING"),
+		RunAnimAsset ? TEXT("ok") : TEXT("MISSING"),
+		SwordLength);
+
+	// The stand clip loops so the character breathes instead of freezing in the bind pose.
+	if (GetMesh() && GetMesh()->GetSkeletalMeshAsset())
+	{
+		CurrentAnimAsset = StandAnimAsset;
+		if (StandAnimAsset)
+		{
+			GetMesh()->SetAnimation(StandAnimAsset);
+		}
+		if (GetMesh()->GetAnimInstance() == nullptr)
+		{
+			GetMesh()->Play(true);
+		}
 	}
 
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
@@ -146,6 +180,51 @@ void ALXJCharacter::HandleDeath(AActor* DeadActor, AActor* Killer)
 	GetCharacterMovement()->StopMovementImmediately();
 }
 
+void ALXJCharacter::UpdateAnimation(float DeltaSeconds)
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	if (!Body || !Body->GetSkeletalMeshAsset())
+	{
+		return;
+	}
+
+	if (SwordTimeLeft > 0.f)
+	{
+		SwordTimeLeft = FMath::Max(0.f, SwordTimeLeft - DeltaSeconds);
+	}
+
+	const ELXJAnimState State = LXJChooseAnimState(GetVelocity().Size2D(), bSprinting, SwordTimeLeft, WalkSpeed);
+	UAnimSequence* Wanted = nullptr;
+	switch (State)
+	{
+	case ELXJAnimState::Sword: Wanted = SwordAnimAsset; break;
+	case ELXJAnimState::Run:   Wanted = RunAnimAsset;   break;
+	case ELXJAnimState::Walk:  Wanted = WalkAnimAsset;  break;
+	default:                   Wanted = StandAnimAsset; break;
+	}
+	if (!Wanted || Wanted == CurrentAnimAsset)
+	{
+		return;
+	}
+
+	// Only touch the component when the clip changes: PlayAnimation restarts the sequence, so calling it every
+	// frame would freeze the character on its first pose.
+	Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	Body->PlayAnimation(Wanted, true);
+	CurrentAnimAsset = Wanted;
+	UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CLIP -> %s (speed %.0f)"), *GetAnimStateName(),
+		GetVelocity().Size2D());
+}
+
+FString ALXJCharacter::GetAnimStateName() const
+{
+	if (SwordAnimAsset && CurrentAnimAsset == SwordAnimAsset) { return TEXT("Sword"); }
+	if (RunAnimAsset && CurrentAnimAsset == RunAnimAsset) { return TEXT("Run"); }
+	if (WalkAnimAsset && CurrentAnimAsset == WalkAnimAsset) { return TEXT("Walk"); }
+	if (StandAnimAsset && CurrentAnimAsset == StandAnimAsset) { return TEXT("Stand"); }
+	return TEXT("None");
+}
+
 void ALXJCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -157,6 +236,7 @@ void ALXJCharacter::Tick(float DeltaSeconds)
 	UpdateDash(DeltaSeconds);
 	UpdateMove(DeltaSeconds);
 	UpdateCombatInput();
+	UpdateAnimation(DeltaSeconds);
 }
 
 void ALXJCharacter::UpdateCombatInput()
@@ -181,6 +261,11 @@ void ALXJCharacter::UpdateCombatInput()
 			if (Combat->TryUse(Index))
 			{
 				UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] Used slot %d facing %.0f"), Index, CameraYaw);
+				if (Index == 0 && SwordAnimAsset)
+				{
+					// Commit the swing for the clip's length; the state machine keeps it until it ends.
+					SwordTimeLeft = SwordLength;
+				}
 			}
 		}
 		else if (!bDown)
