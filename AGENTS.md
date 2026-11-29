@@ -299,6 +299,17 @@
    **只改 C++ 就只编译，不要重建关卡**：`BuildAll.ps1 -SkipLevel`。`BuildAll` 不带参数 = 编译 **+ 重建关卡**，
    而重建会先清空场景里所有 actor（NEXT-SESSION 283/284）——**为编译付这个代价是没必要的**。
    只有改了 `Tools/build_*.py` 或数据时才需要重建关卡。这一步的端到端验证见第 284 节（⚠️ 待验证）。
+2b. **禁止反复重启编辑器（硬约束，2026-11-29 人强制要求）**
+   重启会丢掉世界状态、相机、PIE 和进行中的资产操作。**唯一合法入口**：
+   `py Tools/editor_restart.py --reason "..."`（必填理由；记入 `Saved/editor_restarts.json`；**1 小时内超过 3 次直接拒绝**）。
+   - **改 C++ 一律走 `Tools/live_compile.ps1`**（Live Coding）；理由里写 "compile" 会被拒绝。
+   - 只有三种情况允许重启：类布局变化（新增/删除 UPROPERTY/UFUNCTION/UCLASS）、
+     Live Coding 实测失败且代码无错、打包或 commandlet。
+   - **不得在脚本里直接 `taskkill` / `Stop-Process` / `EditorGuard -Action restart`**；
+     `Tools/audit_workflow.py` 会报错，`pre-commit` 钩子会拒绝提交。
+   - 直接用 `powershell ... EditorGuard.ps1 -Action restart` 一样算违规；**想看当前重启次数**：
+     `py Tools/editor_restart.py --status`。
+
 3. 同一时间只允许一个 agent 操作编辑器；MCP 会话在编辑器重启后需重连。
 4. **命令行工具一律以 Git 生态打底（2026-11-29 人定："以后命令工具尽量用 git 工具生态"）。**
 

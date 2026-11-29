@@ -59,6 +59,37 @@ def strip_comments(text, name):
     return "\n".join(out)
 
 
+DIRECT_RESTART = re.compile(r"EditorGuard\.ps1[^\n]*-Action\s+restart", re.IGNORECASE)
+ALLOWED_RESTART = {"editor_restart.py", "EditorGuard.ps1", "live_compile.ps1"}
+
+
+def restart_ledger_problems():
+    """Three restarts an hour is the ceiling; more means the cause was never investigated."""
+    ledger = os.path.join(PROJECT, "Saved", "editor_restarts.json")
+    if not os.path.exists(ledger):
+        return []
+    import datetime
+    import json
+    try:
+        with open(ledger, encoding="utf-8") as handle:
+            entries = json.load(handle)
+    except Exception:  # noqa: BLE001
+        return []
+    cutoff = datetime.datetime.now() - datetime.timedelta(minutes=60)
+    recent = []
+    for entry in entries:
+        try:
+            when = datetime.datetime.fromisoformat(entry.get("at", ""))
+        except Exception:  # noqa: BLE001
+            continue
+        if when >= cutoff:
+            recent.append(entry)
+    if len(recent) > 3:
+        return ["%d editor restarts in the last hour (limit 3): the cause has to be investigated, not restarted away"
+                % len(recent)]
+    return []
+
+
 def script_files():
     for name in sorted(os.listdir(os.path.join(PROJECT, "Tools"))):
         if name.endswith((".sh", ".ps1", ".py")) and name != "audit_workflow.py":
@@ -89,6 +120,11 @@ def main():
                 line = text[:match.start()].count("\n") + 1
                 problems.append("%s:%d invokes RunGame.ps1, which stops the editor (AGENTS rule 2)"
                                 % (name, line))
+        if name not in ALLOWED_RESTART:
+            for match in DIRECT_RESTART.finditer(text):
+                line = text[:match.start()].count("\n") + 1
+                problems.append("%s:%d restarts the editor directly; use Tools/editor_restart.py --reason ..."
+                                % (name, line))
         for pattern in INLINE_CODE:
             for match in pattern.finditer(text):
                 line = text[:match.start()].count("\n") + 1
@@ -107,6 +143,8 @@ def main():
     build_sh = read(os.path.join(PROJECT, "Tools", "build_all.sh"))
     if "live_compile.ps1" not in build_sh:
         notes.append("Tools/build_all.sh does not point at live_compile.ps1 in its header")
+
+    problems.extend(restart_ledger_problems())
 
     print("== workflow audit ==")
     print("  scripts checked: %d" % len(list(script_files())))
