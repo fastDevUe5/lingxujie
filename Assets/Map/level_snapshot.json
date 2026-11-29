@@ -21,7 +21,11 @@
    "class": "LXJCharacter",
    "x": 8700.0,
    "y": -6200.0,
-   "z": 3765.0
+   "z": 3765.0,
+   "mesh": {
+    "name": "MatineeCam_SM",
+    "tris": 4528
+   }
   },
   {
    "label": "MX_CHAR_LOOK",
@@ -40,7 +44,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_00_1",
@@ -52,7 +60,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_00_2",
@@ -64,7 +76,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_01_0",
@@ -76,7 +92,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_01_1",
@@ -88,7 +108,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_01_2",
@@ -100,7 +124,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_02_0",
@@ -112,7 +140,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_02_1",
@@ -124,7 +156,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_02_2",
@@ -136,7 +172,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_03_0",
@@ -148,7 +188,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_03_1",
@@ -160,7 +204,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_03_2",
@@ -172,7 +220,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_04_0",
@@ -184,7 +236,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_04_1",
@@ -196,7 +252,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_04_2",
@@ -208,7 +268,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_05_0",
@@ -220,7 +284,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_05_1",
@@ -232,7 +300,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_05_2",
@@ -244,7 +316,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_06_0",
@@ -256,7 +332,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_06_1",
@@ -268,7 +348,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_06_2",
@@ -280,7 +364,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_07_0",
@@ -292,7 +380,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_07_1",
@@ -304,7 +396,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_07_2",
@@ -316,7 +412,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_08_0",
@@ -328,7 +428,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_08_1",
@@ -340,7 +444,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_08_2",
@@ -352,7 +460,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_09_0",
@@ -364,7 +476,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_09_1",
@@ -376,7 +492,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_FLAME_09_2",
@@ -388,7 +508,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_LAMPFLAME_08",
@@ -400,7 +524,11 @@
     {
      "material": "/Game/Moxiang/FX/M_FireSubUV.M_FireSubUV"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_LIGHT_0000",
@@ -617,7 +745,11 @@
      "material": "/Game/Moxiang/M_LZ_101_10_SOONGSAN_DOOR.M_LZ_101_10_SOONGSAN_DOOR",
      "texture": "/Game/Moxiang/101_10_soongsan_door.101_10_soongsan_door"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_101_10_SOONGSAN_DOOR",
+    "tris": 234
+   }
   },
   {
    "label": "MX_LZ_10_SOONGSAN_BRICK",
@@ -630,7 +762,11 @@
      "material": "/Game/Moxiang/M_LZ_10_SOONGSAN_BRICK.M_LZ_10_SOONGSAN_BRICK",
      "texture": "/Game/Moxiang/10_soongsan_brick.10_soongsan_brick"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_10_SOONGSAN_BRICK",
+    "tris": 232
+   }
   },
   {
    "label": "MX_LZ_17_101_STONEW01",
@@ -643,7 +779,11 @@
      "material": "/Game/Moxiang/M_LZ_17_101_STONEW01.M_LZ_17_101_STONEW01",
      "texture": "/Game/Moxiang/17_101_stonew01.17_101_stonew01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_101_STONEW01",
+    "tris": 345
+   }
   },
   {
    "label": "MX_LZ_17_101_STONEW02",
@@ -656,7 +796,11 @@
      "material": "/Game/Moxiang/M_LZ_17_101_STONEW02.M_LZ_17_101_STONEW02",
      "texture": "/Game/Moxiang/17_101_stonew02.17_101_stonew02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_101_STONEW02",
+    "tris": 699
+   }
   },
   {
    "label": "MX_LZ_17_101_STONEW03",
@@ -669,7 +813,11 @@
      "material": "/Game/Moxiang/M_LZ_17_101_STONEW03.M_LZ_17_101_STONEW03",
      "texture": "/Game/Moxiang/17_101_stonew03.17_101_stonew03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_101_STONEW03",
+    "tris": 1124
+   }
   },
   {
    "label": "MX_LZ_17_BUK_WALL3",
@@ -682,7 +830,11 @@
      "material": "/Game/Moxiang/M_LZ_17_BUK_WALL3.M_LZ_17_BUK_WALL3",
      "texture": "/Game/Moxiang/17_buk_wall3.17_buk_wall3"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_BUK_WALL3",
+    "tris": 375
+   }
   },
   {
    "label": "MX_LZ_17_FLOOR_01",
@@ -695,7 +847,11 @@
      "material": "/Game/Moxiang/M_LZ_17_FLOOR_01.M_LZ_17_FLOOR_01",
      "texture": "/Game/Moxiang/17_floor_01.17_floor_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_FLOOR_01",
+    "tris": 36
+   }
   },
   {
    "label": "MX_LZ_17_FLOOR_02",
@@ -708,7 +864,11 @@
      "material": "/Game/Moxiang/M_LZ_17_FLOOR_02.M_LZ_17_FLOOR_02",
      "texture": "/Game/Moxiang/17_floor_02.17_floor_02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_FLOOR_02",
+    "tris": 108
+   }
   },
   {
    "label": "MX_LZ_17_RE_TREE03",
@@ -721,7 +881,11 @@
      "material": "/Game/Moxiang/M_LZ_17_RE_TREE03.M_LZ_17_RE_TREE03",
      "texture": "/Game/Moxiang/17_re_tree03.17_re_tree03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_RE_TREE03",
+    "tris": 4
+   }
   },
   {
    "label": "MX_LZ_17_SOONGSAN_DOOR",
@@ -734,7 +898,11 @@
      "material": "/Game/Moxiang/M_LZ_17_SOONGSAN_DOOR.M_LZ_17_SOONGSAN_DOOR",
      "texture": "/Game/Moxiang/17_soongsan_door.17_soongsan_door"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_SOONGSAN_DOOR",
+    "tris": 538
+   }
   },
   {
    "label": "MX_LZ_17_STONEB01",
@@ -747,7 +915,11 @@
      "material": "/Game/Moxiang/M_LZ_17_STONEB01.M_LZ_17_STONEB01",
      "texture": "/Game/Moxiang/17_stoneb01.17_stoneb01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_STONEB01",
+    "tris": 970
+   }
   },
   {
    "label": "MX_LZ_17_STONEB02",
@@ -760,7 +932,11 @@
      "material": "/Game/Moxiang/M_LZ_17_STONEB02.M_LZ_17_STONEB02",
      "texture": "/Game/Moxiang/17_stoneb02.17_stoneb02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_STONEB02",
+    "tris": 568
+   }
   },
   {
    "label": "MX_LZ_17_STONEB03",
@@ -773,7 +949,11 @@
      "material": "/Game/Moxiang/M_LZ_17_STONEB03.M_LZ_17_STONEB03",
      "texture": "/Game/Moxiang/17_stoneb03.17_stoneb03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_STONEB03",
+    "tris": 198
+   }
   },
   {
    "label": "MX_LZ_17_TX_MAP101_ALTARDOOR",
@@ -786,7 +966,11 @@
      "material": "/Game/Moxiang/M_LZ_17_TX_MAP101_ALTARDOOR.M_LZ_17_TX_MAP101_ALTARDOOR",
      "texture": "/Game/Moxiang/17_tx_map101_altardoor.17_tx_map101_altardoor"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_17_TX_MAP101_ALTARDOOR",
+    "tris": 608
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_04",
@@ -799,7 +983,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_04.M_LZ_54_NANJU_04",
      "texture": "/Game/Moxiang/54_nanju_04.54_nanju_04"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_04",
+    "tris": 90
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_08",
@@ -812,7 +1000,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_08.M_LZ_54_NANJU_08",
      "texture": "/Game/Moxiang/54_nanju_08.54_nanju_08"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_08",
+    "tris": 84
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_ARM00",
@@ -825,7 +1017,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_ARM00.M_LZ_54_NANJU_ARM00",
      "texture": "/Game/Moxiang/54_nanju_arm00.54_nanju_arm00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_ARM00",
+    "tris": 48
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_ROOF01",
@@ -838,7 +1034,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_ROOF01.M_LZ_54_NANJU_ROOF01",
      "texture": "/Game/Moxiang/54_nanju_roof01.54_nanju_roof01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_ROOF01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_ROOF02",
@@ -851,7 +1051,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_ROOF02.M_LZ_54_NANJU_ROOF02",
      "texture": "/Game/Moxiang/54_nanju_roof02.54_nanju_roof02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_ROOF02",
+    "tris": 276
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_TOWER01",
@@ -864,7 +1068,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_TOWER01.M_LZ_54_NANJU_TOWER01",
      "texture": "/Game/Moxiang/54_nanju_tower01.54_nanju_tower01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_TOWER01",
+    "tris": 2442
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_TOWER02",
@@ -877,7 +1085,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_TOWER02.M_LZ_54_NANJU_TOWER02",
      "texture": "/Game/Moxiang/54_nanju_tower02.54_nanju_tower02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_TOWER02",
+    "tris": 30
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_WALL00",
@@ -890,7 +1102,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_WALL00.M_LZ_54_NANJU_WALL00",
      "texture": "/Game/Moxiang/54_nanju_wall00.54_nanju_wall00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_WALL00",
+    "tris": 48
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_WALL01",
@@ -903,7 +1119,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_WALL01.M_LZ_54_NANJU_WALL01",
      "texture": "/Game/Moxiang/54_nanju_wall01.54_nanju_wall01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_WALL01",
+    "tris": 68
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_WATER00",
@@ -916,7 +1136,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_WATER00.M_LZ_54_NANJU_WATER00",
      "texture": "/Game/Moxiang/54_nanju_water00.54_nanju_water00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_WATER00",
+    "tris": 34
+   }
   },
   {
    "label": "MX_LZ_54_NANJU_WOOD00",
@@ -929,7 +1153,11 @@
      "material": "/Game/Moxiang/M_LZ_54_NANJU_WOOD00.M_LZ_54_NANJU_WOOD00",
      "texture": "/Game/Moxiang/54_nanju_wood00.54_nanju_wood00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_54_NANJU_WOOD00",
+    "tris": 2598
+   }
   },
   {
    "label": "MX_LZ_70_SORIM_JOINT",
@@ -942,7 +1170,11 @@
      "material": "/Game/Moxiang/M_LZ_70_SORIM_JOINT.M_LZ_70_SORIM_JOINT",
      "texture": "/Game/Moxiang/70_sorim_joint.70_sorim_joint"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_70_SORIM_JOINT",
+    "tris": 224
+   }
   },
   {
    "label": "MX_LZ_70_SORIM_PILLAR",
@@ -955,7 +1187,11 @@
      "material": "/Game/Moxiang/M_LZ_70_SORIM_PILLAR.M_LZ_70_SORIM_PILLAR",
      "texture": "/Game/Moxiang/70_sorim_pillar.70_sorim_pillar"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_70_SORIM_PILLAR",
+    "tris": 88
+   }
   },
   {
    "label": "MX_LZ_70_SORIM_STONE02",
@@ -968,7 +1204,11 @@
      "material": "/Game/Moxiang/M_LZ_70_SORIM_STONE02.M_LZ_70_SORIM_STONE02",
      "texture": "/Game/Moxiang/70_sorim_stone02.70_sorim_stone02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_70_SORIM_STONE02",
+    "tris": 147
+   }
   },
   {
    "label": "MX_LZ_70_SORIM_STONE03",
@@ -981,7 +1221,11 @@
      "material": "/Game/Moxiang/M_LZ_70_SORIM_STONE03.M_LZ_70_SORIM_STONE03",
      "texture": "/Game/Moxiang/70_sorim_stone03.70_sorim_stone03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_70_SORIM_STONE03",
+    "tris": 104
+   }
   },
   {
    "label": "MX_LZ_70_SORIM_TOP",
@@ -994,7 +1238,11 @@
      "material": "/Game/Moxiang/M_LZ_70_SORIM_TOP.M_LZ_70_SORIM_TOP",
      "texture": "/Game/Moxiang/70_sorim_top.70_sorim_top"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_70_SORIM_TOP",
+    "tris": 332
+   }
   },
   {
    "label": "MX_LZ_73_QUEST_BOOKSHELF",
@@ -1007,7 +1255,11 @@
      "material": "/Game/Moxiang/M_LZ_73_QUEST_BOOKSHELF.M_LZ_73_QUEST_BOOKSHELF",
      "texture": "/Game/Moxiang/73_quest_bookshelf.73_quest_bookshelf"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_73_QUEST_BOOKSHELF",
+    "tris": 688
+   }
   },
   {
    "label": "MX_LZ_BASIC_ROCK_03",
@@ -1020,7 +1272,11 @@
      "material": "/Game/Moxiang/M_LZ_BASIC_ROCK_03.M_LZ_BASIC_ROCK_03",
      "texture": "/Game/Moxiang/basic_rock_03.basic_rock_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_BASIC_ROCK_03",
+    "tris": 19603
+   }
   },
   {
    "label": "MX_LZ_BUKKUNG_03",
@@ -1033,7 +1289,11 @@
      "material": "/Game/Moxiang/M_LZ_BUKKUNG_03.M_LZ_BUKKUNG_03",
      "texture": "/Game/Moxiang/bukkung_03.bukkung_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_BUKKUNG_03",
+    "tris": 16
+   }
   },
   {
    "label": "MX_LZ_B_BORN01",
@@ -1046,7 +1306,11 @@
      "material": "/Game/Moxiang/M_LZ_B_BORN01.M_LZ_B_BORN01",
      "texture": "/Game/Moxiang/b_born01.b_born01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_B_BORN01",
+    "tris": 408
+   }
   },
   {
    "label": "MX_LZ_FIRE_LAMP_01",
@@ -1059,7 +1323,11 @@
      "material": "/Game/Moxiang/M_LZ_FIRE_LAMP_01.M_LZ_FIRE_LAMP_01",
      "texture": "/Game/Moxiang/fire_lamp_01.fire_lamp_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_FIRE_LAMP_01",
+    "tris": 65
+   }
   },
   {
    "label": "MX_LZ_JP_01_PILLAR01",
@@ -1072,7 +1340,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_01_PILLAR01.M_LZ_JP_01_PILLAR01",
      "texture": "/Game/Moxiang/jp_01_pillar01.jp_01_pillar01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_01_PILLAR01",
+    "tris": 419
+   }
   },
   {
    "label": "MX_LZ_JP_01_WALL01",
@@ -1085,7 +1357,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_01_WALL01.M_LZ_JP_01_WALL01",
      "texture": "/Game/Moxiang/jp_01_wall01.jp_01_wall01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_01_WALL01",
+    "tris": 14
+   }
   },
   {
    "label": "MX_LZ_JP_01_WALL02",
@@ -1098,7 +1374,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_01_WALL02.M_LZ_JP_01_WALL02",
      "texture": "/Game/Moxiang/jp_01_wall02.jp_01_wall02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_01_WALL02",
+    "tris": 70
+   }
   },
   {
    "label": "MX_LZ_JP_ARMS00",
@@ -1111,7 +1391,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ARMS00.M_LZ_JP_ARMS00",
      "texture": "/Game/Moxiang/jp_arms00.jp_arms00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ARMS00",
+    "tris": 110
+   }
   },
   {
    "label": "MX_LZ_JP_CART00",
@@ -1124,7 +1408,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_CART00.M_LZ_JP_CART00",
      "texture": "/Game/Moxiang/jp_cart00.jp_cart00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_CART00",
+    "tris": 518
+   }
   },
   {
    "label": "MX_LZ_JP_CASE00",
@@ -1137,7 +1425,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_CASE00.M_LZ_JP_CASE00",
      "texture": "/Game/Moxiang/jp_case00.jp_case00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_CASE00",
+    "tris": 8
+   }
   },
   {
    "label": "MX_LZ_JP_DECO00",
@@ -1150,7 +1442,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_DECO00.M_LZ_JP_DECO00",
      "texture": "/Game/Moxiang/jp_deco00.jp_deco00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_DECO00",
+    "tris": 915
+   }
   },
   {
    "label": "MX_LZ_JP_FLAG01",
@@ -1163,7 +1459,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_FLAG01.M_LZ_JP_FLAG01",
      "texture": "/Game/Moxiang/jp_flag01.jp_flag01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_FLAG01",
+    "tris": 4
+   }
   },
   {
    "label": "MX_LZ_JP_FLOOR00",
@@ -1176,7 +1476,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_FLOOR00.M_LZ_JP_FLOOR00",
      "texture": "/Game/Moxiang/jp_floor00.jp_floor00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_FLOOR00",
+    "tris": 8
+   }
   },
   {
    "label": "MX_LZ_JP_FLOOR03",
@@ -1189,7 +1493,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_FLOOR03.M_LZ_JP_FLOOR03",
      "texture": "/Game/Moxiang/jp_floor03.jp_floor03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_FLOOR03",
+    "tris": 4
+   }
   },
   {
    "label": "MX_LZ_JP_FURNACE00",
@@ -1202,7 +1510,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_FURNACE00.M_LZ_JP_FURNACE00",
      "texture": "/Game/Moxiang/jp_furnace00.jp_furnace00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_FURNACE00",
+    "tris": 167
+   }
   },
   {
    "label": "MX_LZ_JP_LIGHT00",
@@ -1215,7 +1527,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_LIGHT00.M_LZ_JP_LIGHT00",
      "texture": "/Game/Moxiang/Props/Textures/jp_light00.jp_light00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_LIGHT00",
+    "tris": 2891
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE00",
@@ -1228,7 +1544,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE00.M_LZ_JP_OFFICE00",
      "texture": "/Game/Moxiang/jp_office00.jp_office00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE00",
+    "tris": 176
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE01",
@@ -1241,7 +1561,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE01.M_LZ_JP_OFFICE01",
      "texture": "/Game/Moxiang/jp_office01.jp_office01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE01",
+    "tris": 32
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE02",
@@ -1254,7 +1578,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE02.M_LZ_JP_OFFICE02",
      "texture": "/Game/Moxiang/jp_office02.jp_office02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE02",
+    "tris": 28
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE03",
@@ -1267,7 +1595,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE03.M_LZ_JP_OFFICE03",
      "texture": "/Game/Moxiang/jp_office03.jp_office03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE03",
+    "tris": 84
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE04",
@@ -1280,7 +1612,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE04.M_LZ_JP_OFFICE04",
      "texture": "/Game/Moxiang/jp_office04.jp_office04"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE04",
+    "tris": 72
+   }
   },
   {
    "label": "MX_LZ_JP_OFFICE05",
@@ -1293,7 +1629,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_OFFICE05.M_LZ_JP_OFFICE05",
      "texture": "/Game/Moxiang/jp_office05.jp_office05"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_OFFICE05",
+    "tris": 32
+   }
   },
   {
    "label": "MX_LZ_JP_PILLAR00",
@@ -1306,7 +1646,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_PILLAR00.M_LZ_JP_PILLAR00",
      "texture": "/Game/Moxiang/jp_pillar00.jp_pillar00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_PILLAR00",
+    "tris": 1112
+   }
   },
   {
    "label": "MX_LZ_JP_PILLAR01",
@@ -1319,7 +1663,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_PILLAR01.M_LZ_JP_PILLAR01",
      "texture": "/Game/Moxiang/jp_pillar01.jp_pillar01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_PILLAR01",
+    "tris": 2328
+   }
   },
   {
    "label": "MX_LZ_JP_PILLAR02",
@@ -1332,7 +1680,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_PILLAR02.M_LZ_JP_PILLAR02",
      "texture": "/Game/Moxiang/jp_pillar02.jp_pillar02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_PILLAR02",
+    "tris": 764
+   }
   },
   {
    "label": "MX_LZ_JP_PILLAR03",
@@ -1345,7 +1697,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_PILLAR03.M_LZ_JP_PILLAR03",
      "texture": "/Game/Moxiang/jp_pillar03.jp_pillar03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_PILLAR03",
+    "tris": 28
+   }
   },
   {
    "label": "MX_LZ_JP_ROCK00",
@@ -1358,7 +1714,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROCK00.M_LZ_JP_ROCK00",
      "texture": "/Game/Moxiang/jp_rock00.jp_rock00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROCK00",
+    "tris": 44
+   }
   },
   {
    "label": "MX_LZ_JP_ROCK05",
@@ -1371,7 +1731,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROCK05.M_LZ_JP_ROCK05",
      "texture": "/Game/Moxiang/jp_rock05.jp_rock05"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROCK05",
+    "tris": 48
+   }
   },
   {
    "label": "MX_LZ_JP_ROOF00",
@@ -1384,7 +1748,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROOF00.M_LZ_JP_ROOF00",
      "texture": "/Game/Moxiang/jp_roof00.jp_roof00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROOF00",
+    "tris": 7541
+   }
   },
   {
    "label": "MX_LZ_JP_ROOF02",
@@ -1397,7 +1765,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROOF02.M_LZ_JP_ROOF02",
      "texture": "/Game/Moxiang/jp_roof02.jp_roof02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROOF02",
+    "tris": 5000
+   }
   },
   {
    "label": "MX_LZ_JP_ROOF03",
@@ -1410,7 +1782,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROOF03.M_LZ_JP_ROOF03",
      "texture": "/Game/Moxiang/jp_roof03.jp_roof03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROOF03",
+    "tris": 921
+   }
   },
   {
    "label": "MX_LZ_JP_ROOF04",
@@ -1423,7 +1799,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_ROOF04.M_LZ_JP_ROOF04",
      "texture": "/Game/Moxiang/jp_roof04.jp_roof04"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_ROOF04",
+    "tris": 374
+   }
   },
   {
    "label": "MX_LZ_JP_SIGN00",
@@ -1436,7 +1816,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_SIGN00.M_LZ_JP_SIGN00",
      "texture": "/Game/Moxiang/jp_sign00.jp_sign00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_SIGN00",
+    "tris": 24
+   }
   },
   {
    "label": "MX_LZ_JP_SIGN01",
@@ -1449,7 +1833,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_SIGN01.M_LZ_JP_SIGN01",
      "texture": "/Game/Moxiang/jp_sign01.jp_sign01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_SIGN01",
+    "tris": 24
+   }
   },
   {
    "label": "MX_LZ_JP_TABLE00",
@@ -1462,7 +1850,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_TABLE00.M_LZ_JP_TABLE00",
      "texture": "/Game/Moxiang/jp_table00.jp_table00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_TABLE00",
+    "tris": 377
+   }
   },
   {
    "label": "MX_LZ_JP_TABLE01",
@@ -1475,7 +1867,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_TABLE01.M_LZ_JP_TABLE01",
      "texture": "/Game/Moxiang/jp_table01.jp_table01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_TABLE01",
+    "tris": 200
+   }
   },
   {
    "label": "MX_LZ_JP_TABLE02",
@@ -1488,7 +1884,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_TABLE02.M_LZ_JP_TABLE02",
      "texture": "/Game/Moxiang/jp_table02.jp_table02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_TABLE02",
+    "tris": 104
+   }
   },
   {
    "label": "MX_LZ_JP_TENT00",
@@ -1501,7 +1901,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_TENT00.M_LZ_JP_TENT00",
      "texture": "/Game/Moxiang/jp_tent00.jp_tent00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_TENT00",
+    "tris": 1050
+   }
   },
   {
    "label": "MX_LZ_JP_TENT01",
@@ -1514,7 +1918,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_TENT01.M_LZ_JP_TENT01",
      "texture": "/Game/Moxiang/jp_tent01.jp_tent01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_TENT01",
+    "tris": 108
+   }
   },
   {
    "label": "MX_LZ_JP_WALL00",
@@ -1527,7 +1935,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL00.M_LZ_JP_WALL00",
      "texture": "/Game/Moxiang/jp_wall00.jp_wall00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL00",
+    "tris": 398
+   }
   },
   {
    "label": "MX_LZ_JP_WALL00_2",
@@ -1540,7 +1952,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL00_2.M_LZ_JP_WALL00_2",
      "texture": "/Game/Moxiang/jp_wall00_2.jp_wall00_2"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL00_2",
+    "tris": 108
+   }
   },
   {
    "label": "MX_LZ_JP_WALL00_3",
@@ -1553,7 +1969,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL00_3.M_LZ_JP_WALL00_3",
      "texture": "/Game/Moxiang/jp_wall00_3.jp_wall00_3"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL00_3",
+    "tris": 365
+   }
   },
   {
    "label": "MX_LZ_JP_WALL01",
@@ -1566,7 +1986,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL01.M_LZ_JP_WALL01",
      "texture": "/Game/Moxiang/jp_wall01.jp_wall01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL01",
+    "tris": 132
+   }
   },
   {
    "label": "MX_LZ_JP_WALL02",
@@ -1579,7 +2003,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL02.M_LZ_JP_WALL02",
      "texture": "/Game/Moxiang/jp_wall02.jp_wall02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL02",
+    "tris": 26
+   }
   },
   {
    "label": "MX_LZ_JP_WALL03",
@@ -1592,7 +2020,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL03.M_LZ_JP_WALL03",
      "texture": "/Game/Moxiang/jp_wall03.jp_wall03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL03",
+    "tris": 12
+   }
   },
   {
    "label": "MX_LZ_JP_WALL04",
@@ -1605,7 +2037,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL04.M_LZ_JP_WALL04",
      "texture": "/Game/Moxiang/jp_wall04.jp_wall04"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL04",
+    "tris": 45
+   }
   },
   {
    "label": "MX_LZ_JP_WALL05",
@@ -1618,7 +2054,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL05.M_LZ_JP_WALL05",
      "texture": "/Game/Moxiang/jp_wall05.jp_wall05"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL05",
+    "tris": 12
+   }
   },
   {
    "label": "MX_LZ_JP_WALL07",
@@ -1631,7 +2071,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL07.M_LZ_JP_WALL07",
      "texture": "/Game/Moxiang/jp_wall07.jp_wall07"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL07",
+    "tris": 120
+   }
   },
   {
    "label": "MX_LZ_JP_WALL08",
@@ -1644,7 +2088,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL08.M_LZ_JP_WALL08",
      "texture": "/Game/Moxiang/jp_wall08.jp_wall08"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL08",
+    "tris": 330
+   }
   },
   {
    "label": "MX_LZ_JP_WALL09",
@@ -1657,7 +2105,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALL09.M_LZ_JP_WALL09",
      "texture": "/Game/Moxiang/jp_wall09.jp_wall09"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALL09",
+    "tris": 100
+   }
   },
   {
    "label": "MX_LZ_JP_WALLIN00",
@@ -1670,7 +2122,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WALLIN00.M_LZ_JP_WALLIN00",
      "texture": "/Game/Moxiang/jp_wallin00.jp_wallin00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WALLIN00",
+    "tris": 40
+   }
   },
   {
    "label": "MX_LZ_JP_WOOD00",
@@ -1683,7 +2139,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WOOD00.M_LZ_JP_WOOD00",
      "texture": "/Game/Moxiang/jp_wood00.jp_wood00"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WOOD00",
+    "tris": 34
+   }
   },
   {
    "label": "MX_LZ_JP_WOOD01",
@@ -1696,7 +2156,11 @@
      "material": "/Game/Moxiang/M_LZ_JP_WOOD01.M_LZ_JP_WOOD01",
      "texture": "/Game/Moxiang/jp_wood01.jp_wood01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_JP_WOOD01",
+    "tris": 14
+   }
   },
   {
    "label": "MX_LZ_LION_FT1",
@@ -1709,7 +2173,11 @@
      "material": "/Game/Moxiang/M_LZ_LION_FT1.M_LZ_LION_FT1",
      "texture": "/Game/Moxiang/lion_ft1.lion_ft1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_LION_FT1",
+    "tris": 868
+   }
   },
   {
    "label": "MX_LZ_NAKYANG_03",
@@ -1722,7 +2190,11 @@
      "material": "/Game/Moxiang/M_LZ_NAKYANG_03.M_LZ_NAKYANG_03",
      "texture": "/Game/Moxiang/nakyang_03.nakyang_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_NAKYANG_03",
+    "tris": 8
+   }
   },
   {
    "label": "MX_LZ_N_GRASS_002",
@@ -1735,7 +2207,11 @@
      "material": "/Game/Moxiang/M_LZ_N_GRASS_002.M_LZ_N_GRASS_002",
      "texture": "/Game/Moxiang/Props/Textures/n_grass_002.n_grass_002"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_N_GRASS_002",
+    "tris": 60
+   }
   },
   {
    "label": "MX_LZ_STORE_01",
@@ -1748,7 +2224,11 @@
      "material": "/Game/Moxiang/M_LZ_STORE_01.M_LZ_STORE_01",
      "texture": "/Game/Moxiang/store_01.store_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_STORE_01",
+    "tris": 950
+   }
   },
   {
    "label": "MX_LZ_STORE_02",
@@ -1761,7 +2241,11 @@
      "material": "/Game/Moxiang/M_LZ_STORE_02.M_LZ_STORE_02",
      "texture": "/Game/Moxiang/store_02.store_02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_STORE_02",
+    "tris": 606
+   }
   },
   {
    "label": "MX_LZ_STORE_03",
@@ -1774,7 +2258,11 @@
      "material": "/Game/Moxiang/M_LZ_STORE_03.M_LZ_STORE_03",
      "texture": "/Game/Moxiang/store_03.store_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_STORE_03",
+    "tris": 19
+   }
   },
   {
    "label": "MX_LZ_STORE_11",
@@ -1787,7 +2275,11 @@
      "material": "/Game/Moxiang/M_LZ_STORE_11.M_LZ_STORE_11",
      "texture": "/Game/Moxiang/store_11.store_11"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_STORE_11",
+    "tris": 114
+   }
   },
   {
    "label": "MX_LZ_TEST4",
@@ -1799,7 +2291,11 @@
     {
      "material": "/Game/Moxiang/M_Lanzhou_Stone.M_Lanzhou_Stone"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_TEST4",
+    "tris": 4
+   }
   },
   {
    "label": "MX_LZ_TX_101_NTREE01",
@@ -1812,7 +2308,11 @@
      "material": "/Game/Moxiang/M_LZ_TX_101_NTREE01.M_LZ_TX_101_NTREE01",
      "texture": "/Game/Moxiang/tx_101_ntree01.tx_101_ntree01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_TX_101_NTREE01",
+    "tris": 908
+   }
   },
   {
    "label": "MX_LZ_TX_101_NTREE02",
@@ -1825,7 +2325,11 @@
      "material": "/Game/Moxiang/M_LZ_TX_101_NTREE02.M_LZ_TX_101_NTREE02",
      "texture": "/Game/Moxiang/tx_101_ntree02.tx_101_ntree02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_TX_101_NTREE02",
+    "tris": 24
+   }
   },
   {
    "label": "MX_LZ_TYPE3",
@@ -1838,7 +2342,11 @@
      "material": "/Game/Moxiang/M_LZ_TYPE3.M_LZ_TYPE3",
      "texture": "/Game/Moxiang/type3.type3"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_TYPE3",
+    "tris": 308
+   }
   },
   {
    "label": "MX_LZ_YOUNMU_BAMBOO_02",
@@ -1851,7 +2359,11 @@
      "material": "/Game/Moxiang/M_LZ_YOUNMU_BAMBOO_02.M_LZ_YOUNMU_BAMBOO_02",
      "texture": "/Game/Moxiang/younmu_bamboo_02.younmu_bamboo_02"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_LZ_YOUNMU_BAMBOO_02",
+    "tris": 8
+   }
   },
   {
    "label": "MX_NFIRE_00",
@@ -1948,7 +2460,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_01",
+    "tris": 349
+   }
   },
   {
    "label": "MX_OBJ_baboo_01_002",
@@ -1975,7 +2491,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_01",
+    "tris": 349
+   }
   },
   {
    "label": "MX_OBJ_baboo_01_024",
@@ -2002,7 +2522,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_01",
+    "tris": 349
+   }
   },
   {
    "label": "MX_OBJ_baboo_01_086",
@@ -2029,7 +2553,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_01",
+    "tris": 349
+   }
   },
   {
    "label": "MX_OBJ_baboo_01_133",
@@ -2056,7 +2584,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_01",
+    "tris": 349
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_003",
@@ -2083,7 +2615,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_013",
@@ -2110,7 +2646,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_014",
@@ -2137,7 +2677,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_015",
@@ -2164,7 +2708,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_016",
@@ -2191,7 +2739,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_021",
@@ -2218,7 +2770,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_022",
@@ -2245,7 +2801,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_023",
@@ -2272,7 +2832,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_029",
@@ -2299,7 +2863,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_031",
@@ -2326,7 +2894,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_047",
@@ -2353,7 +2925,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_048",
@@ -2380,7 +2956,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_052",
@@ -2407,7 +2987,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_053",
@@ -2434,7 +3018,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_067",
@@ -2461,7 +3049,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_068",
@@ -2488,7 +3080,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_069",
@@ -2515,7 +3111,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_070",
@@ -2542,7 +3142,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_078",
@@ -2569,7 +3173,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_084",
@@ -2596,7 +3204,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_110",
@@ -2623,7 +3235,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_111",
@@ -2650,7 +3266,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_112",
@@ -2677,7 +3297,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_113",
@@ -2704,7 +3328,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_129",
@@ -2731,7 +3359,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_02_134",
@@ -2758,7 +3390,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_02",
+    "tris": 700
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_001",
@@ -2779,7 +3415,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_004",
@@ -2800,7 +3440,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_010",
@@ -2821,7 +3465,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_011",
@@ -2842,7 +3490,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_019",
@@ -2863,7 +3515,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_025",
@@ -2884,7 +3540,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_026",
@@ -2905,7 +3565,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_027",
@@ -2926,7 +3590,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_028",
@@ -2947,7 +3615,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_032",
@@ -2968,7 +3640,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_041",
@@ -2989,7 +3665,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_042",
@@ -3010,7 +3690,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_049",
@@ -3031,7 +3715,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_065",
@@ -3052,7 +3740,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_066",
@@ -3073,7 +3765,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_080",
@@ -3094,7 +3790,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_085",
@@ -3115,7 +3815,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_095",
@@ -3136,7 +3840,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_104",
@@ -3157,7 +3865,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_108",
@@ -3178,7 +3890,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_109",
@@ -3199,7 +3915,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_114",
@@ -3220,7 +3940,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_130",
@@ -3241,7 +3965,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_131",
@@ -3262,7 +3990,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_132",
@@ -3283,7 +4015,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_135",
@@ -3304,7 +4040,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_03_136",
@@ -3325,7 +4065,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_bark_01.M_Obj_bamboo_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_03",
+    "tris": 256
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_005",
@@ -3352,7 +4096,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_006",
@@ -3379,7 +4127,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_012",
@@ -3406,7 +4158,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_030",
@@ -3433,7 +4189,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_033",
@@ -3460,7 +4220,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_050",
@@ -3487,7 +4251,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_051",
@@ -3514,7 +4282,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_100",
@@ -3541,7 +4313,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_101",
@@ -3568,7 +4344,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_baboo_04_102",
@@ -3595,7 +4375,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_bamboo_branch.M_Obj_bamboo_branch"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "baboo_04",
+    "tris": 310
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_036",
@@ -3616,7 +4400,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_039",
@@ -3637,7 +4425,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_040",
@@ -3658,7 +4450,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_044",
@@ -3679,7 +4475,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_074",
@@ -3700,7 +4500,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_075",
@@ -3721,7 +4525,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_076",
@@ -3742,7 +4550,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_087",
@@ -3763,7 +4575,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_088",
@@ -3784,7 +4600,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_097",
@@ -3805,7 +4625,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_01_103",
@@ -3826,7 +4650,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_6__pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_01",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_037",
@@ -3847,7 +4675,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_038",
@@ -3868,7 +4700,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_045",
@@ -3889,7 +4725,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_046",
@@ -3910,7 +4750,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_079",
@@ -3931,7 +4775,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_081",
@@ -3952,7 +4800,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_082",
@@ -3973,7 +4825,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_083",
@@ -3994,7 +4850,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_096",
@@ -4015,7 +4875,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_bush_02_107",
@@ -4036,7 +4900,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_tree_leaves_1.M_Obj_pfefab_tree_leaves_1"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_bush_02",
+    "tris": 957
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_01_054",
@@ -4054,7 +4922,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_03.M_Obj_pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_01_055",
@@ -4072,7 +4944,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_03.M_Obj_pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_01_072",
@@ -4090,7 +4966,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_03.M_Obj_pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_01_073",
@@ -4108,7 +4988,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_03.M_Obj_pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_01_093",
@@ -4126,7 +5010,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_03.M_Obj_pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_01",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_017",
@@ -4144,7 +5032,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_018",
@@ -4162,7 +5054,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_020",
@@ -4180,7 +5076,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_034",
@@ -4198,7 +5098,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_035",
@@ -4216,7 +5120,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_056",
@@ -4234,7 +5142,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_057",
@@ -4252,7 +5164,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_058",
@@ -4270,7 +5186,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_059",
@@ -4288,7 +5208,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_060",
@@ -4306,7 +5230,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_061",
@@ -4324,7 +5252,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_062",
@@ -4342,7 +5274,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_063",
@@ -4360,7 +5296,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_064",
@@ -4378,7 +5318,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_071",
@@ -4396,7 +5340,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_090",
@@ -4414,7 +5362,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_091",
@@ -4432,7 +5384,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_092",
@@ -4450,7 +5406,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_094",
@@ -4468,7 +5428,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_098",
@@ -4486,7 +5450,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_099",
@@ -4504,7 +5472,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_grass_02_105",
@@ -4522,7 +5494,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_pfefab_grass_06__pfefab_grass_03.M_Obj_pfefab_grass_06__pfefab_grass_03"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_grass_02",
+    "tris": 96
+   }
   },
   {
    "label": "MX_OBJ_basic_tree_01_106",
@@ -4546,7 +5522,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_basic_tree_bark_01.M_Obj_basic_tree_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_tree_01",
+    "tris": 1713
+   }
   },
   {
    "label": "MX_OBJ_basic_tree_01_115",
@@ -4570,7 +5550,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_basic_tree_bark_01.M_Obj_basic_tree_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_tree_01",
+    "tris": 1713
+   }
   },
   {
    "label": "MX_OBJ_basic_tree_01_116",
@@ -4594,7 +5578,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_basic_tree_bark_01.M_Obj_basic_tree_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_tree_01",
+    "tris": 1713
+   }
   },
   {
    "label": "MX_OBJ_basic_tree_04_077",
@@ -4618,7 +5606,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_basic_tree_bark_01.M_Obj_basic_tree_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_tree_04",
+    "tris": 1857
+   }
   },
   {
    "label": "MX_OBJ_basic_tree_04_089",
@@ -4642,7 +5634,11 @@
     {
      "material": "/Game/Moxiang/Props/Materials/M_Obj_basic_tree_bark_01.M_Obj_basic_tree_bark_01"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "basic_tree_04",
+    "tris": 1857
+   }
   },
   {
    "label": "MX_PLAYERSTART",
@@ -4661,7 +5657,11 @@
     {
      "material": "/Game/Moxiang/FX/M_SmokeCard.M_SmokeCard"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_SMOKE_01",
@@ -4673,7 +5673,11 @@
     {
      "material": "/Game/Moxiang/FX/M_SmokeCard.M_SmokeCard"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_FireQuad",
+    "tris": 2
+   }
   },
   {
    "label": "MX_TERRAIN",
@@ -4685,7 +5689,11 @@
     {
      "material": "/Game/Moxiang/M_Moxiang_Ground.M_Moxiang_Ground"
     }
-   ]
+   ],
+   "mesh": {
+    "name": "SM_Lanzhou_Terrain",
+    "tris": 524288
+   }
   },
   {
    "label": "PostProcess",
