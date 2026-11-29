@@ -1,0 +1,166 @@
+# 数据地图：兰州复刻的「文件 → 资产 → actor」对照
+
+> **什么时候用这份**：要找“某个数据在哪 / 哪个文件对应哪个 actor / 某张贴图被谁用 / 改一处要重跑什么”。
+> 这是**映射关系**的权威入口；流程看 `SKILL-MAP-RECON.md`，历史看 `NEXT-SESSION.md`。
+
+---
+
+## 0. 权威顺序（冲突时按这个判）
+
+```
+客户端源文件/源码  >  map_objects.csv、17_arch.json、.materials.json（exporter 产物）
+                  >  UE 资产（网格/材质/贴图）
+                  >  截图与观感
+```
+
+- 前两级是**数据**，后两级是**实现**；实现和数据不一致时，以数据为准去改实现。
+- 但**观感**（例如“1 m 粗的柱子”）可以推翻实现的默认做法 —— 必须留下 A/B 截图和理由（见 SKILL 第 11 节）。
+
+---
+
+## 1. 三个根目录
+
+| 角色 | 路径 | 说明 |
+| --- | --- | --- |
+| 研究区（只读） | `C:\Users\tk\Desktop\moxiang-study` | 客户端解包、表、源码；**有独立 git，不碰** |
+| 工程 | `C:\Users\tk\Desktop\lingxujie` | 仓库根 = 工程根 |
+| 编辑器缓存 | `LingXuJie\Saved` | 转换后的 PNG、导入签名、截图、日志（不入库） |
+
+---
+
+## 2. 图层链条（一眼看懂谁生成谁）
+
+| 层 | 源数据 | 中间产物 | UE 资产 | 场景 actor | 数量 |
+| --- | --- | --- | --- | --- | --- |
+| 地形 | `terrain/17.hfl.csv`（513²） | `Assets/.../17_terrain.obj` | `/Game/Moxiang/Terrain/SM_Terrain`（**仅 4080 三角，粗网格**） | `MX_TERRAIN` | 1 |
+| 地面贴图 | `.hfl` 尾部瓦片表 + `resources/dds` | `Assets/Moxiang/tiles17/*.png`（index/atlas/macro/shade） | `M_Moxiang_Ground` 采样 4 张图 | （在 MX_TERRAIN 上） | 1 材质 |
+| 建筑 | `stm_exact/17_*.obj` + `17.mtl` | `Assets/.../17_arch_<texture>.obj` ×96 + `17_arch.json` | `/Game/Moxiang/Arch/A_<LABEL>` | `MX_LZ_<LABEL>` | **96** |
+| 摆件 | `tables/map_objects.csv`（137 行）+ `resources/mod/*.mod` | `Assets/.../objects/<stem>.gltf` + `.materials.json` | `/Game/Moxiang/Props/<stem>` | `MX_OBJ_<stem>_<行号>` | **121**（10 种模型） |
+| 贴图 | `resources/{dds,tif,tga}` | `Assets/Moxiang/textures/<stem>.png`（build_map_obj）<br>`Saved/converted_textures/<stem>.png`（place_objects） | `/Game/Moxiang/Props/Textures/<stem>` | 被材质引用 | 85 张（18 图集） |
+| 材质 | `.mod` 材质表 / `17_arch.json` 的 texture | — | `/Game/Moxiang/Props/Materials/M_Obj_<stem>` | 槽位引用 | 按贴图一张 |
+| 灯光 | `tables/world_lights.csv` / `GX_LIGHT` | — | — | `MX_LIGHT_0000..0016` | **17** |
+| 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` | `Assets/.../fire_quad.obj`、`FX/T_Flame102` | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×11、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
+| 角色 | 客户端 4 部件 | 合并 glTF | 角色网格 | `MX_CHARACTER`（占位 Cube） | 1 |
+| 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
+
+**没有摆的**：`Map_17_GreenBush/GreenTree/RedBush/RedTree` 4 种运行时散布植被
+（表里坐标 0、对象索引 `4294967280`，数据没有位置）；`GX_ZONE` 32 个区域（无可见物）。
+
+---
+
+## 3. 关键表结构（改数据前先看列义）
+
+### 3.1 `moxiang-study/tables/map_objects.csv`（137 行，map_id=17）
+
+| 列 | 含义 |
+| --- | --- |
+| `model` | `Baboo_01.MOD` 等；`.chr` 是特效（10 火 + 2 烟），不摆 |
+| `flag` | 客户端对象标志；`& 0x4`（APPLY_HFIELD）在原作里表示 y 用高度场覆盖（第 213 节）。**当前 `place_all()` 统一用射线贴地，不再按 flag 分支** |
+| `scale_x/y/z` | 1.0 |
+| `x, y, z` | 客户端坐标（x 右、y 上、z 前），单位 cm |
+| `rot_x/y/z/w` | 客户端四元数；17 号图全是 `(0,1,0,0)`（绕 Y 180°） |
+| `extra` | `1000006` 等，未使用 |
+
+**映射**：`UE location = (x, -z, y)`；actor 标签用**行号**（含被跳过的行），所以
+`MX_OBJ_basic_grass_02_017` 的 017 是 CSV 行号，不是第 17 个草丛。
+
+### 3.2 `Assets/Moxiang/ue_import/17_arch.json`（96 组）
+
+```json
+{"label": "MX_LZ_N_GRASS_002", "texture": "n_grass_002", "png": "n_grass_002.png",
+ "meshes": 10, "vertices": 120, "triangles": 60, "masked": true}
+```
+
+- `label` → actor 名；`texture` → `M_Obj_<texture 去扩展名、转小写>` 与贴图名（连字符保留）；
+- `masked=true` 的桶，材质必须是 MASKED（否则图集背景露出白/黑方块）；
+- `png` 在 `Assets/Moxiang/textures/`。
+
+### 3.3 `Assets/.../objects/<stem>.materials.json`（exporter 产物）
+
+```json
+{"slots": [{"material": "Branch_03", "diffuse": "Bamboo_Branch_03.tif", "opacity": "bamboo_branch.tif"}, ...],
+ "bounds": {"min": [...], "max": [...]}}
+```
+
+- `slots` 顺序 = glTF primitive 顺序；`place_objects._slot_lookup()` 按 **diffuse 名**建表，
+  Unreal 的槽名是 `material_slot_name`（`bamboo_bark_01.tga` → `bamboo_bark_01_tga`）；
+- 叶卡：`opacity` 里有颜色（Branch_* 的 diffuse 是蓝遮罩），所以 Branch 槽用
+  `bamboo_branch.tif` 作颜色 + alpha；
+- `bounds` 是**导出后**的米制包围盒（glTF 轴），`_model_min_z/_model_centre` 读它；
+  **`bounds` 为空 = glTF 被补丁改过，位置会错**（第 258 节）。
+
+---
+
+## 4. 贴图链与两个 PNG 缓存
+
+```
+resources/{dds,tif,tga}/<stem>.<ext>
+   ├─ build_map_obj.convert_texture  → Assets/Moxiang/textures/<stem>.png   （建筑/图集权威）
+   └─ place_objects._find_texture_source
+         1) Saved/converted_textures/<stem>.png   ← 优先（TIF 第 4 通道 alpha 在这里烘出来）
+         2) resources 源文件（DDS 会用 dds_to_png 转成 PNG 再导入）
+   → /Game/Moxiang/Props/Textures/<stem>  → M_Obj_<stem>
+```
+
+- **TIF 的 alpha 在第 4 通道**，Pillow 默认当 RGB 读；`tif_alpha_png.py` 把 tag 338 改成 1 才拿到 RGBA；
+- 贴图资产按**源文件 mtime 签名**重导（`Saved/object_import.json` 的 `texture:` 键）；
+- V 翻转：全局默认翻，白名单例外见 `build_map_obj.NO_V_FLIP_REASONS`（`jp_light00`、`n_grass_002`），
+  `python Tools/audit_data.py` 会校验白名单与数据一致。
+
+---
+
+## 5. 命名规则
+
+| 前缀/形态 | 含义 |
+| --- | --- |
+| `MX_LZ_<LABEL>` | 建筑桶 actor（96） |
+| `A_<LABEL>` | 建筑桶网格资产（`/Game/Moxiang/Arch/`） |
+| `MX_OBJ_<stem>_<行号>` | 摆件 actor（121） |
+| `M_Obj_<texture>` | 一张贴图一个材质（共用库） |
+| `MX_LIGHT_0000..` | 数据点光（17） |
+| `MX_FLAME_/MX_LAMPFLAME_/MX_SMOKE_/MX_NFIRE_` | 火/灯火/烟（面片 + Niagara） |
+
+---
+
+## 6. 「常见问题」查哪里
+
+| 现象 | 先查 | 判据 |
+| --- | --- | --- |
+| 摆件浮空 / 被埋 | `place_objects._snap_to_terrain/_lowest_ground` + NEXT-SESSION 263–266 | 草四角 gap 0；道具顶端高于地面 |
+| 竹子散开 / 位置怪 | `.mod` 的 NODE_TM（raw 中心 vs 平移），NEXT-SESSION 267 | 包围盒 326×428×541 |
+| 某桶没贴图 / 灰格子 | `Tools/audit_scene.py` + `17_arch.json` 的 texture | WorldGrid/空槽 = 0 |
+| 某桶该抠图却画成白/黑方块 | manifest `masked` + 材质 blend，NEXT-SESSION 261 | `masked:true` → MASKED |
+| 叶子是实心纸板 | 贴图资产有没有 alpha（第 4 通道），NEXT-SESSION 258 | 贴图 RGBA 有透明区 |
+| 某个 actor 是谁 | 读视口相机 → 按坐标在表里筛（SKILL 第 4 节） | 标签 = 表行号 |
+| 地面颜色/瓦片不对 | `bake_ground.py` + `.hfl` 瓦片表 + `M_Moxiang_Ground` 的 4 张图 | `audit_data.py` ground bake 全绿 |
+| 火盆过曝 | `M_FireSubUV` 的 emissive + 源贴图（黄绿） | 亮度可调，颜色是数据色 |
+
+---
+
+## 7. 一键校验（改完跑这两条）
+
+```powershell
+python Tools/audit_data.py        # 数据侧：贴图/V 翻转/地面烘焙/白名单
+```
+
+```python
+# 编辑器内：场景侧
+src = open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-8").read()
+exec(compile(src, "audit_scene.py", "exec"), {"__name__": "audit_scene"})
+# 期望 RESULT: PASS（298 actors / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
+```
+
+---
+
+## 8. 工具与它们读写的文件
+
+| 工具 | 读 | 写 |
+| --- | --- | --- |
+| `build_map_obj.py` | `stm_exact/`、`.hfl`、`resources/` | `Assets/.../17_arch_*.obj`、`17_arch.json`、`17_terrain.obj`、`Assets/Moxiang/textures/*.png` |
+| `export_mod_gltf.py` | `resources/mod/*.mod` | `Assets/.../objects/*.gltf/.bin/.materials.json` |
+| `combine_leaf_cards.py` | `.materials.json` + `resources/tif` | `Saved/converted_textures/*__*.png` |
+| `place_objects.py` | `map_objects.csv`、`.gltf`、`.materials.json` | `/Game/Moxiang/Props/*`、`MX_OBJ_*`、`Saved/object_import.json` |
+| `rebuild_arch.py` / `reimport_bucket.py` | `17_arch.json`、`17_arch_*.obj` | `/Game/Moxiang/Arch/*`、`MX_LZ_*` |
+| `bake_ground.py` | `.hfl`、`.vch`、`resources/dds` | `Assets/Moxiang/tiles17/*`、`M_Moxiang_Ground` |
+| `audit_data.py` | 上述产物 | 只读 |
+| `audit_scene.py` | 关卡 | 只读 |
