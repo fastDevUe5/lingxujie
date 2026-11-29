@@ -160,6 +160,7 @@ private:
 
 	/** Seconds left in the committed sword swing. */
 	float SwordTimeLeft = 0.f;
+	bool bFeetAdjusted = false;
 
 	/** PIE-only self-drive: elapsed time and whether the swing has been fired (see LingXuJie.AutoDrive). */
 	float AutoDriveElapsed = 0.f;

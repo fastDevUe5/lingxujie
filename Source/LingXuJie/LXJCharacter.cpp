@@ -299,6 +299,24 @@ void ALXJCharacter::Tick(float DeltaSeconds)
 	RunAutoDrive(DeltaSeconds);
 	UpdateCombatInput();
 	UpdateAnimation(DeltaSeconds);
+
+	if (!bFeetAdjusted)
+	{
+		USkeletalMeshComponent* FeetMesh = GetMesh();
+		if (FeetMesh && FeetMesh->GetSkeletalMeshAsset() && GetWorld() && GetWorld()->TimeSeconds > 0.3f)
+		{
+			const float FeetZ = FeetMesh->Bounds.Origin.Z - FeetMesh->Bounds.BoxExtent.Z;
+			const float CapsuleBottomZ = GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float Delta = CapsuleBottomZ - FeetZ;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FEET ONCE: soles %.1f capsule %.1f delta %+.1f"),
+				FeetZ, CapsuleBottomZ, Delta);
+			if (FMath::Abs(Delta) > 0.5f && FMath::Abs(Delta) < 200.0f)
+			{
+				FeetMesh->AddRelativeLocation(FVector(0.0f, 0.0f, Delta));
+			}
+			bFeetAdjusted = true;
+		}
+	}
 }
 
 void ALXJCharacter::UpdateCombatInput()
