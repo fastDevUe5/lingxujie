@@ -3980,3 +3980,59 @@ bash Saved/scratch/pie_flame.sh
 ### 五、相机已复位
 
 `Tools/Status.ps1` 确认：`camera: 8950, -6200, 3900 yaw 0 pitch -2.0` ✅（StopPIE 会把相机打穿地底，gotcha #123）
+
+## 317. 删掉 10 个 Niagara 火（保留 NS_Fire 资产）（2026-11-29 20:04）
+
+人决定：**删掉那 10 个 `MX_NFIRE_*`**。
+
+### 一、它们到底是什么（先查清再删）
+
+| 项 | 事实 |
+| --- | --- |
+| 资产 | `/Game/Moxiang/FX/NS_Fire`（293 KB，**人手工在 Niagara 编辑器里建的**） |
+| 内部 | **Fountain emitter（144 粒子）**，Sprite Renderer 材质 = `M_FireSubUV`（我们的火翻页材质） |
+| 场景实例 | `MX_NFIRE_00..09`，位于 10 个 `fire.chr` 火点 +30 cm |
+| 来历 | 原计划用它**替换 41 张交叉卡片**，替换没做完、卡片留着 → 成了"双份火" |
+| 实际观感 | PIE 里**只有零星火星**，相对画面噪音地板（4–7）只贡献 **mean 8** |
+
+### 二、删了什么、留了什么
+
+| 动作 | 结果 |
+| --- | --- |
+| `place_niagara_fires()` → **`remove_niagara_fires()`** | 重建时**清除**任何 `MX_NFIRE_*`，不再重建 |
+| 死代码（原放置函数 1,413 字符） | **删除** |
+| **`NS_Fire` 资产** | **保留**（人手工作品，以后可能还要用） |
+| `NIAGARA_FIRE_POINTS` | 保留为"它们原来在哪"的记录 |
+
+### 三、验证
+
+```
+场景 actor 数：329 → 319（正好少 10）
+MX_NFIRE：0   |  MX_FLAME 30 / MX_EMBER 30 / MX_FIREGLOW 10
+NS_Fire 资产仍在：True
+快照：822b41f（319 actors）
+画面回归：every viewpoint matches the baseline（exit 0）
+```
+
+**画面回归为 0 变化是预期的**——编辑器视口本来就不渲染 Niagara，所以删掉的正是"编辑器里看不见、
+PIE 里也没多少贡献"的那 10 个 actor。
+
+### 四、一个容易误读的日志
+
+重建日志里是：
+
+```
+niagara fires removed: 0 (the NS_Fire asset is kept)
+```
+
+**`removed: 0` 不是失败**：`build_level` 重建前会 `destroy_actor` 清空整个场景，
+所以等 `remove_niagara_fires()` 执行时，那 10 个 actor 已经被清掉了——这一步现在只是**兜底**
+（防止有人在编辑器里手放回来，或被旧脚本重新生成）。
+
+### 五、现在的每个火点（3 + 1 + 3）
+
+| 层 | 数量 | 作用 |
+| --- | --- | --- |
+| `MX_FLAME_xx_0..2` | 3 | 火体（80×227cm，30fps，三相位，顶点波动） |
+| `MX_EMBER_xx_0..2` | 3 | 盆内余烬（0.55 尺寸，填满盆口，遮住深色内壁） |
+| `MX_FIREGLOW_xx` | 1 | 盆口径向辉光（86cm，Additive，无深度测试） |

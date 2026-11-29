@@ -93,11 +93,14 @@ LANTERN_SURVIVOR = {
     "scale": (1.10, 1.10, 1.20),
 }
 
-# --- Niagara fires -----------------------------------------------------------------------------
-# Ten NiagaraActors running NS_Fire on the same ten points as the brazier cards. They are invisible
-# in the editor viewport (the viewport does not render Niagara, NEXT-SESSION 243), which is why their
-# loss went unnoticed until a manifest diff: in PIE they are the animated flame on top of the cards.
-# Positions are the ones the P1 scene held, read from the same pre-rebuild copy.
+# --- Niagara fires: REMOVED on purpose -----------------------------------------------------------
+# NS_Fire is the system the owner built by hand (Fountain emitter, 144 particles, the fire material on its
+# sprite renderer). Ten NiagaraActors were placed on the brazier points in an earlier attempt to replace 41
+# crossed cards; the replacement never finished, the cards stayed, and the owner asked for the actors to be
+# removed (2026-11-29). In PIE they added a mean of 8 against a noise floor of 4-7 - embers at best.
+#
+# The asset is kept (it is hand-made work and may be reused); only the actors go. NIAGARA_FIRE_POINTS stays
+# as the record of where they stood, and remove_niagara_fires() clears any that still exist.
 NIAGARA_SYSTEM = "/Game/Moxiang/FX/NS_Fire"
 NIAGARA_FIRE_POINTS = (
     (10515.0, -9363.0, 3566.0),
@@ -933,40 +936,22 @@ def place_lantern_flame(mesh, material):
     return 1 if actor else 0
 
 
-def place_niagara_fires():
-    """Re-create the ten NS_Fire NiagaraActors, reusing any that already exist by label."""
-    system = unreal.EditorAssetLibrary.load_asset(NIAGARA_SYSTEM)
-    if system is None:
-        log("niagara fires: %s missing" % NIAGARA_SYSTEM)
-        return 0
-    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    existing = {}
-    for actor in sub.get_all_level_actors():
-        label = actor.get_actor_label()
-        if label.startswith("MX_NFIRE"):
-            existing[label] = actor
+def remove_niagara_fires():
+    """Delete every MX_NFIRE_* NiagaraActor, so a rebuild clears them instead of recreating them.
 
-    placed = 0
-    for index, point in enumerate(NIAGARA_FIRE_POINTS):
-        label = "MX_NFIRE_%02d" % index
-        location = unreal.Vector(*point)
-        actor = existing.get(label)
-        if actor is None:
-            actor = sub.spawn_actor_from_class(unreal.NiagaraActor, location,
-                                               unreal.Rotator(pitch=0.0, yaw=0.0, roll=0.0))
-            if actor is None:
-                log("niagara fires: could not spawn %s" % label)
-                continue
-            actor.set_actor_label(label)
-        else:
-            actor.set_actor_location(location, False, False)
-        component = actor.get_component_by_class(unreal.NiagaraComponent)
-        if component is not None:
-            component.set_editor_property("asset", system)
-            component.set_editor_property("auto_activate", True)
-        placed += 1
-    log("niagara fires: %d of %d" % (placed, len(NIAGARA_FIRE_POINTS)))
-    return placed
+    The NS_Fire asset is left alone: it is hand-made work and may be used again. Only the actors are the
+    problem - ten of them, each adding a fountain of fire-material sparks over a card fire that already
+    reads correctly (owner's decision, 2026-11-29).
+    """
+    sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    removed = 0
+    for actor in list(sub.get_all_level_actors()):
+        if not actor.get_actor_label().startswith("MX_NFIRE"):
+            continue
+        if sub.destroy_actor(actor):
+            removed += 1
+    log("niagara fires removed: %d (the NS_Fire asset is kept)" % removed)
+    return removed
 
 
 def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
@@ -983,7 +968,7 @@ def run(fire_emissive=None, fire_lift=None, smoke=True, save=True):
     embers = place_embers(wave_mesh or mesh, fire_material)
     place_lantern_flame(mesh, fire_material)
     prune_duplicate_lanterns()
-    place_niagara_fires()
+    remove_niagara_fires()
     if smoke:
         smoke_material = build_smoke_material()
         beacon_material = None
