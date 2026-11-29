@@ -2090,3 +2090,88 @@ git tag -l          # p1-restored / v0.3-lanzhou-city
   `RunGame.ps1` 仍是 PowerShell（窗口操作需要 Win32；Cleanup 见 §四）；
 - `Content/Maps/_P1Base.umap` 是**恢复 P1 时留下的场景快照**（15:45 那版），不入库，可以随时加载对照；
 - `-SkipLevel` 与 `build_level.sh` / `run_tests.sh` 的端到端验证要关一次编辑器，仍未做。
+
+## 287. 关掉编辑器验证四件事：发现并修掉"每次重建静默丢掉 43 个 actor"（2026-11-29 17:42）
+
+**结论**：四个端到端验证全部做过，**并且抓到一个比 P1 丢失更严重的问题**：
+`build_level.py` **从来没有调用 `build_fx` 和 `build_character`**，
+所以任何一次重建都会静默丢掉 **43 个 actor**（30 火焰卡 + 1 灯笼火 + 10 Niagara + 2 烟），
+外加广场的角色替身。这次已经把它们接进管线，重建从此**幂等**。
+
+### 一、验证结果（全部实测）
+
+| # | 验证 | 结果 |
+| --- | --- | --- |
+| 1 | `build_all.sh --skip-level`（编辑器官） | 编译 exit 0；**`.umap` SHA256 与修改时间完全不变**（`33DF2719...` / 16:52:30）⇒ "只编译不动关卡"成立 |
+| 2 | `run_tests.sh` | `completed=15 failed=0`，`ALL TESTS PASSED`，exit 0 |
+| 3 | `build_level.sh`（第 1 次） | exit 0，但 MANIFEST 报 **LOST 44**：`MX_FLAME x30, MX_LAMPFLAME x1, MX_NFIRE x10, MX_SMOKE x2, MX_CHAR x1` |
+| 4 | `build_level.sh`（第 2 次，接好管线后） | `Done. 289 actors`、**`nothing lost`**、`NEW 44`（正是上一轮丢的） |
+| 5 | `build_level.sh`（第 3 次，连跑） | `before 289 → after 289`、**`nothing lost` / `nothing added`** ⇒ **幂等** |
+
+### 二、抓到的真问题（比 P1 那 11 个更严重）
+
+```
+levelgen.log 里 "\[LingXuJie\] FX" 的行数 = 0
+build_level.py 里 import build_fx 的次数 = 0
+```
+
+**FX 层（43 个 actor）一直是靠手跑 `build_fx.run()` 补上去的**，不在重建管线里。
+所以：**每一次重建都丢 43 个 actor，只是没人对账过**。这和 P1 那 11 个是同一个病，
+只是范围大 4 倍——而且**灯笼火就是我刚写进 build_fx 的那个**，等于"修好了但管线不跑它"。
+
+**修法**（`build_level.py`，`place_extras` / `place_body_test` 之后）：
+
+```python
+import build_fx
+build_fx.run(save=False)          # 30 火焰卡 + 1 灯笼火 + 10 Niagara + 2 烟
+
+import build_character
+mesh = unreal.EditorAssetLibrary.load_asset(build_character.MESH)
+if mesh is not None:
+    build_character.place_look(mesh)   # 广场替身（只有资产在时才放）
+```
+
+顺序放在最后：火焰卡要落在已经造好的几何上；`save=False` 让外层统一存盘。
+
+### 三、重建后画面与 P1 基线一致（9 机位）
+
+```
+cam_01 7.85 | cam_02 7.65 | cam_05 7.38 | cam_08 7.59 | cam_09 5.88   （噪声地板 4.2）
+```
+
+`cam_05` 从 **26.3 → 7.38**——灯 25/420 现在**来自代码**，所以重建也不会再变亮。
+其余机位同样在噪音内。
+
+### 四、重建后的实际清单（`run_python` 读场景）
+
+```
+MX_LZ_ 96 | MX_OBJ_ 121 | MX_FLAME_ 30 | MX_LIGHT_ 17 | MX_NFIRE 10 | MX_SMOKE_ 2 | MX_LAMPFLAME 1 | MX_CHAR 2
+灯的实际值：{(25.0, 420.0)}      ← 与验收画面一致
+```
+
+### 五、这轮验证改了什么认知
+
+1. **"写进代码"还不等于"重建会跑它"**：必须检查**管线**有没有调用那个函数。
+   对账工具（MANIFEST）一次就把它照出来了——这是它最值钱的一次。
+2. **幂等可以被证明**：连跑两次重建、`nothing lost / nothing added`，就是"重建不改变内容"的硬证据。
+3. **`--skip-level` 的证明方式**：比对 `.umap` 的 SHA256，而不是"看着没变"。
+
+### 六、验证命令（可复制）
+
+```bash
+# 只编译，关卡不动（改 C++ 用）
+"C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level
+# 期望：build exit code: 0 / 2/2 skipped (--skip-level) / Done
+
+# 测试
+"C:\Program Files\Git\bin\bash.exe" Tools/run_tests.sh
+# 期望：completed=15 failed=0 / ALL TESTS PASSED
+
+# 重建（编辑器官）
+"C:\Program Files\Git\bin\bash.exe" Tools/build_level.sh
+# 期望：Done. 289 actors / MANIFEST: nothing lost / nothing added
+
+# 验收机位
+"C:\Program Files\Git\bin\bash.exe" Tools/capture_cameras.sh
+# 期望：cameras: 9 ok, 0 failed
+```

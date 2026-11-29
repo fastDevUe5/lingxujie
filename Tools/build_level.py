@@ -2717,8 +2717,28 @@ def main():
     if not getattr(build_moxiang_map, "GROUND_ONLY", False):
         place_extras.place_all()
         place_body_test.place_all()
+        # The FX layer belongs to the level, not to a side script. Until now build_fx had to be run
+        # by hand after every rebuild, which meant the flames, the lantern and the Niagara fires fell
+        # out of the scene the moment nobody remembered (the manifest diff of 2026-11-29 named all 43
+        # actors it had been dropping silently). It runs last so the flame cards can sit on finished
+        # geometry.
+        if "build_fx" in sys.modules:
+            importlib.reload(sys.modules["build_fx"])
+        import build_fx
+        build_fx.run(save=False)
+        # The stand-in character is a separate tool because it imports glTF and textures, but its
+        # placement is cheap and idempotent: without it every rebuild removes the actor and the
+        # manifest reports it as lost.
+        if "build_character" in sys.modules:
+            importlib.reload(sys.modules["build_character"])
+        import build_character
+        mesh = unreal.EditorAssetLibrary.load_asset(build_character.MESH)
+        if mesh is not None:
+            build_character.place_look(mesh)
+        else:
+            log("character mesh missing, skipped the plaza stand-in")
     else:
-        log("GROUND_ONLY: skipped place_extras / place_body_test")
+        log("GROUND_ONLY: skipped place_extras / place_body_test / build_fx / character")
     saved = LEVELS.save_current_level()
     log("save_current_level -> %s" % saved)
     log("Done. %d actors in %s" % (len(ACTORS.get_all_level_actors()), LEVEL_PATH))
