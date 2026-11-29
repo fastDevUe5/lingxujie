@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Animation/SkeletalMeshActor.h"
+#include "LXJCharacter.h"
 #include "LXJCharMakeHUD.h"
 #include "LXJCharMakePawn.h"
 #include "LXJFlowSubsystem.h"
@@ -95,45 +96,25 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return;
 	}
 
-	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_MESH_PATH);
-	if (!Mesh)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: preview mesh missing (%s)"), PREVIEW_MESH_PATH);
-		return;
-	}
-
+	// ALXJCharacter is the one thing known to render this mesh correctly (it does so in Lanzhou): its BeginPlay
+	// assigns the mesh, the (0,180,90) relative rotation, the 161 cm scale and the stand clip. A plain
+	// SkeletalMeshActor given the same mesh rendered a deformed, 394 cm-offset pose instead - measured, and the
+	// skeleton was verified to match, so the difference is in that setup, not in the assets.
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
-		ASkeletalMeshActor::StaticClass(), FVector::ZeroVector, FRotator(0.f, 0.f, MODEL_ROLL), Params);
-	if (!Actor)
+	ALXJCharacter* Preview = World->SpawnActor<ALXJCharacter>(
+		ALXJCharacter::StaticClass(), FVector::ZeroVector, FRotator(0.f, 0.f, 0.f), Params);
+	if (!Preview)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not spawn the character being made"));
 		return;
 	}
+	Preview->Tags.Add(FName(PREVIEW_TAG));
 
-	USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
-	if (Component)
-	{
-		Component->SetSkeletalMeshAsset(Mesh);
-		Component->SetRelativeScale3D(FVector(MODEL_SCALE));
+	// No controller and no collision: it is a mannequin, and unpossessed it never takes input.
+	Preview->SetActorEnableCollision(false);
 
-		// Bind pose is broken on this skeleton (bones read 0), so the stand clip is what gives the mesh a real
-		// pose - exactly how ALXJCharacter renders correctly in the world.
-		UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_CLIP_PATH);
-		if (Clip)
-		{
-			Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-			Component->PlayAnimation(Clip, true);
-		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: stand clip missing (%s)"), PREVIEW_CLIP_PATH);
-		}
-	}
-	Actor->Tags.Add(FName(PREVIEW_TAG));
-
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (%s, default look)"),
-		*Mesh->GetName());
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (ALXJCharacter mannequin)"));
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()
