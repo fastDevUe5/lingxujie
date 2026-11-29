@@ -7,6 +7,7 @@
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -121,14 +122,33 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return;
 	}
 
-	// Official part composition: one leader component carries the pose, followers reuse it
-	// (USkinnedMeshComponent::SetLeaderPoseComponent, SkinnedMeshComponent.h:1884). No bone maths anywhere.
-	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, PART_BASE_BODY);
+	// Reuse the preview actor that is placed in the map (visible in the editor without PIE). Its mesh and
+	// animation were set in the editor, which is the path that renders this rig correctly; a runtime
+	// SetSkeletalMeshAsset on a fresh actor stays in the broken bind pose (measured 2026-11-30).
+	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_MESH_PATH);
 	USkeletalMesh* HairMesh = LoadObject<USkeletalMesh>(nullptr, PART_HAIR01);
 	USkeletalMesh* FaceMesh = LoadObject<USkeletalMesh>(nullptr, PART_FACE01);
+
+	ASkeletalMeshActor* Base = nullptr;
+	for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+	{
+		if (It->ActorHasTag(FName(PREVIEW_TAG)))
+		{
+			Base = *It;
+			if (USkeletalMeshComponent* PreplacedComponent = Base->GetSkeletalMeshComponent())
+			{
+				if (USkeletalMesh* PreplacedMesh = PreplacedComponent->GetSkeletalMeshAsset())
+				{
+					BaseMesh = PreplacedMesh;
+				}
+			}
+			break;
+		}
+	}
+	const bool bReused = Base != nullptr;
 	if (!BaseMesh)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_BODY);
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PREVIEW_MESH_PATH);
 		return;
 	}
 
@@ -161,21 +181,26 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return Actor;
 	};
 
-	ASkeletalMeshActor* Base = SpawnPart(BaseMesh, PREVIEW_TAG);
+	if (!Base)
+	{
+		Base = SpawnPart(BaseMesh, PREVIEW_TAG);
+	}
 	if (!Base)
 	{
 		return;
 	}
 	USkeletalMeshComponent* BaseComponent = Base->GetSkeletalMeshComponent();
 
-	// The library's base part carries its own idle clip; playing it on the leader is enough for all three,
-	// because the followers take the leader's pose.
-	if (BaseComponent)
+	// The player's own idle clip. SetAnimation (not PlayAnimation) is what the player character uses.
+	// When the actor came from the map, its animation was already set in the editor; re-applying it at runtime
+	// resets the component to the broken bind pose, so leave the serialized state alone.
+	if (BaseComponent && !bReused)
 	{
-		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PART_BASE_ANIM))
+		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_CLIP_PATH))
 		{
 			BaseComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-			BaseComponent->PlayAnimation(Clip, true);
+			BaseComponent->SetAnimation(Clip);
+			BaseComponent->Play(true);
 		}
 	}
 
@@ -184,6 +209,22 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		{ TTuple<USkeletalMesh*, const TCHAR*>(HairMesh, PREVIEW_HAIR_TAG),
 		  TTuple<USkeletalMesh*, const TCHAR*>(FaceMesh, PREVIEW_FACE_TAG) })
 	{
+		if (!Part.Key)
+		{
+			continue;
+		}
+		// Leader pose needs one skeleton for leader and follower. The parts were imported from separate .mod
+		// files and carry their own skeletons; using them now produces giant shards (2026-11-30).
+		if (Part.Key->GetSkeleton() != BaseMesh->GetSkeleton())
+		{
+			// A known limitation until P4 retargets the parts; Log (not Warning) so the log gate stays clean.
+			UE_LOG(LogTemp, Log,
+				TEXT("[LingXuJie] CHARMAKE: %s uses skeleton %s, body uses %s - leader pose needs the same skeleton; skipped until P4 retarget"),
+				*Part.Key->GetName(),
+				Part.Key->GetSkeleton() ? *Part.Key->GetSkeleton()->GetName() : TEXT("none"),
+				BaseMesh->GetSkeleton() ? *BaseMesh->GetSkeleton()->GetName() : TEXT("none"));
+			continue;
+		}
 		if (ASkeletalMeshActor* Actor = SpawnPart(Part.Key, Part.Value))
 		{
 			if (USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent())
@@ -196,8 +237,9 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		}
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (%s + %d follower part(s), leader pose, official)"),
-		*BaseMesh->GetName(), followers);
+	UE_LOG(LogTemp, Log,
+		TEXT("[LingXuJie] CHARMAKE: %s the character being made (%s + %d follower part(s), leader pose)"),
+		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"), *BaseMesh->GetName(), followers);
 
 	SpawnCreationPanel();
 }

@@ -4,6 +4,7 @@
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Animation/SkeletalMeshActor.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -62,6 +63,13 @@ void ALXJCharMakePawn::ApplyCamera()
 				Target = MeshComponent->Bounds.Origin;
 			}
 		}
+		else if (const ASkeletalMeshActor* AsMeshActor = Cast<ASkeletalMeshActor>(PreviewTarget))
+		{
+			if (const USkeletalMeshComponent* MeshComponent = AsMeshActor->GetSkeletalMeshComponent())
+			{
+				Target = MeshComponent->Bounds.Origin;
+			}
+		}
 		PreviewTarget->SetActorRotation(FRotator(0.f, CharacterYaw, 0.f));
 	}
 
@@ -99,6 +107,12 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: camera target acquired (%s)"),
 				*PreviewTarget->GetActorLabel());
 		}
+	}
+	else
+	{
+		// Mesh bounds are only valid after the mesh has ticked, and the character turns with input, so the
+		// framing is refreshed every tick instead of once.
+		ApplyCamera();
 	}
 }
 

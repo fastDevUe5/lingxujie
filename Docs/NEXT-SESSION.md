@@ -5534,6 +5534,50 @@ PIE 时 GameMode **复用**这两个 actor（不再运行时 spawn）。这样�
 
 P3 的取景代码实验已回滚；本节只提交工作方式与结论。
 
+## 344. 编辑器视口为什么是空的：角色/面板只在 PIE 里生成；已预置角色（2026-11-30 03:53）
+
+### 原因
+
+`L_CharMake` 关卡本身只有灯光：角色和面板一直是 **GameMode 在 StartPlay 里运行时 spawn** 的
+（客户端 `CCharMake::Init` 的行为），所以编辑器视口里什么都没有。
+
+### 已修：角色预置进关卡
+
+`Tools/build_charmake_preview.py` 在 `L_CharMake` 里放一个 `SkeletalMeshActor`：
+
+- mesh `SK_Man`、anim `SK_Manstand_default`、scale 1.743、roll 90，tag `CreationPreview`；
+- 这些属性是在**编辑器里**写进关卡的，走的是和玩家角色一样的 CDO/序列化路径；
+- 编辑器视口现在能看到一个完整的角色（截图 `Saved/Screenshots/preview_final.png`）。
+
+PIE 里 `ALXJCharMakeGameMode::SpawnPreviewCharacter` 现在先找 tag `CreationPreview` 的 actor，
+**复用**它（日志 `reusing the pre-placed ...`），不再运行时 `SetSkeletalMeshAsset`；
+并且**不再重设动画**（重设会把组件打回坏的 bind pose）。
+
+### 没做成的：面板不能再用 Python 预置
+
+试过在编辑器 Python 里 `new_object(UWidgetComponent)` + `new_object(LXJCreationWidget)` + `set_widget`
+再保存关卡：编辑器 **崩溃**，`World Memory Leaks: 2 leaks objects and packages`
+（`Saved/Crashes/UECC-..._3.49.30`）。**不要重复这条路。**
+
+面板的正确做法：新建原生 `ALXJCharMakePanelActor`（构造函数里 `CreateDefaultSubobject<UWidgetComponent>`
+并设 `WidgetClass/DrawSize/TwoSided/BlendMode/Scale`），再用 Python 只 spawn 这个类的实例 ——
+组件和 widget 类都在 CDO 里，不会在编辑器 Python 里 new UUserWidget。这一步是类布局变化，需要一次 UBT。
+
+### 当前 PIE 还差什么
+
+复用预置角色后不再炸开，但截图 `p3_reuse_noanim.png` 里相机贴得太近（只看到腿），
+且运行时的 P2 面板还是 520×560 未缩放。下一步：
+1. 原生 `ALXJCharMakePanelActor` + 预置实例（需 UBT）；
+2. 相机距离/目标按预置角色的 mesh bounds 调准；
+3. 面板 yaw/位置在编辑器里直接调，PIE 复用同一套。
+
+### 工作方式（已生效）
+
+- `EditorStartupMap=/Game/Maps/L_CharMake`，重启直接进这个场景；
+- `Tools/set_charmake_view.py` 只处理 L_CharMake；
+- 开发在 L_CharMake 内用 Live Coding + PIE，不再切图。
+
+
 
 
 
