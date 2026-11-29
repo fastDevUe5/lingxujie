@@ -63,6 +63,7 @@ private:
 	void ReadDebugShortcuts();
 	void UpdateCombatInput();
 	void UpdateAnimation(float DeltaSeconds);
+	void RunAutoDrive(float DeltaSeconds);
 
 	void HandleDeath(AActor* DeadActor, AActor* Killer);
 
@@ -159,6 +160,11 @@ private:
 
 	/** Seconds left in the committed sword swing. */
 	float SwordTimeLeft = 0.f;
+
+	/** PIE-only self-drive: elapsed time and whether the swing has been fired (see LingXuJie.AutoDrive). */
+	float AutoDriveElapsed = 0.f;
+	bool bAutoDriveSwung = false;
+
 
 	/** Length of the sword clip, measured from the asset at BeginPlay. */
 	float SwordLength = 1.0f;

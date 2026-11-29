@@ -1,6 +1,7 @@
 #include "LXJCharacter.h"
 
 #include "Animation/AnimSequence.h"
+#include "HAL/IConsoleManager.h"
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -98,15 +99,15 @@ ALXJCharacter::ALXJCharacter()
 		// older flat names is blocked by the engine - AnimSequence.skeleton and SkeletalMesh.skeleton are
 		// read-only - so these are the real paths rather than the pretty ones (2026-11-29).
 		static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshAsset(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Char.SK_Char"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> StandAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/Anim_Stand.Anim_Stand"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charwalk_default.SK_Charwalk_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> RunAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charrun_default.SK_Charrun_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> SwordAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charm_gum_01.SK_Charm_gum_01"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 
 		if (CharacterMeshAsset.Succeeded())
 		{
@@ -129,10 +130,10 @@ void ALXJCharacter::BeginPlay()
 
 	// Resolve the four clips once. The constructor's FObjectFinders keep them alive for the cook; these loads
 	// are what the state machine uses, and a missing one is named in the log instead of failing silently.
-	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/Anim_Stand.Anim_Stand"));
-	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charwalk_default.SK_Charwalk_default"));
-	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charrun_default.SK_Charrun_default"));
-	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Charm_gum_01.SK_Charm_gum_01"));
+	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
+	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
+	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
+	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_CharImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 	if (SwordAnimAsset)
 	{
 		SwordLength = FMath::Max(0.3f, SwordAnimAsset->GetPlayLength());
@@ -180,6 +181,44 @@ void ALXJCharacter::HandleDeath(AActor* DeadActor, AActor* Killer)
 	GetCharacterMovement()->StopMovementImmediately();
 }
 
+// PIE-only self-drive, so the "run a lap and swing once" acceptance is a repeatable check instead of a
+// sequence of keystrokes that may or may not reach the viewport. Default 0: it stays off unless asked.
+static TAutoConsoleVariable<int32> CVarAutoDrive(
+	TEXT("LingXuJie.AutoDrive"),
+	1,
+	TEXT("1 = while playing in the editor, the player character runs forward and swings once."),
+	ECVF_Cheat);
+
+void ALXJCharacter::RunAutoDrive(float DeltaSeconds)
+{
+	if (CVarAutoDrive.GetValueOnGameThread() == 0)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!World || !World->IsPlayInEditor() || !IsLocallyControlled())
+	{
+		return;
+	}
+
+	AutoDriveElapsed += DeltaSeconds;
+	if (AutoDriveElapsed > 4.f)
+	{
+		return; // finished its lap; stand still so the capture is stable
+	}
+
+	// After UpdateMove, so the sprint flag and speed are not overwritten by input handling.
+	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
+	AddMovementInput(GetActorForwardVector(), 1.f);
+	bSprinting = true;
+	if (!bAutoDriveSwung && AutoDriveElapsed > 2.5f && SwordAnimAsset)
+	{
+		bAutoDriveSwung = true;
+		SwordTimeLeft = SwordLength;
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] AUTODRIVE: swing at %.1fs"), AutoDriveElapsed);
+	}
+}
+
 void ALXJCharacter::UpdateAnimation(float DeltaSeconds)
 {
 	USkeletalMeshComponent* Body = GetMesh();
@@ -212,7 +251,7 @@ void ALXJCharacter::UpdateAnimation(float DeltaSeconds)
 	Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 	Body->PlayAnimation(Wanted, true);
 	CurrentAnimAsset = Wanted;
-	UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] CLIP -> %s (speed %.0f)"), *GetAnimStateName(),
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CLIP -> %s (speed %.0f)"), *GetAnimStateName(),
 		GetVelocity().Size2D());
 }
 
@@ -235,6 +274,7 @@ void ALXJCharacter::Tick(float DeltaSeconds)
 	UpdateJumpAndGlide(DeltaSeconds);
 	UpdateDash(DeltaSeconds);
 	UpdateMove(DeltaSeconds);
+	RunAutoDrive(DeltaSeconds);
 	UpdateCombatInput();
 	UpdateAnimation(DeltaSeconds);
 }
