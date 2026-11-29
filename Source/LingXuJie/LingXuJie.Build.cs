@@ -18,7 +18,12 @@ public class LingXuJie : ModuleRules
 			"InputCore",
 			// LXJGround rebuilds the terrain section at load time instead of baking it into the
 			// level, because procedural mesh sections are not serialised.
-			"ProceduralMeshComponent"
+			"ProceduralMeshComponent",
+			// UMG for the creation panel: a Canvas HUD can never be seen or placed in the editor viewport, and the
+			// owner asked for a panel that sits in the scene (UWidgetComponent).
+			"UMG",
+			"Slate",
+			"SlateCore"
 		});
 
 		// Server-authoritative features (replication, online subsystems) get added here when

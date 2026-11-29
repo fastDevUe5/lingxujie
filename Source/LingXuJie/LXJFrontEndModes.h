@@ -41,6 +41,9 @@ private:
 	 * level (NEXT-SESSION 334/335).
 	 */
 	void SpawnPreviewCharacter();
+
+	/** Places the creation panel (UMG widget) in the scene. */
+	void SpawnCreationPanel();
 };
 
 /** Character select: stand-ins for the client's character slots; no pawn yet. */

@@ -1,6 +1,8 @@
 #include "LXJFrontEndModes.h"
 
 #include "Animation/AnimSequence.h"
+#include "Components/WidgetComponent.h"
+#include "LXJCreationWidget.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
@@ -188,6 +190,36 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: spawned the character being made (%s + %d follower part(s), leader pose, official)"),
 		*BaseMesh->GetName(), followers);
+
+	SpawnCreationPanel();
+}
+
+void ALXJCharMakeGameMode::SpawnCreationPanel()
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	// The panel as a widget in the world, so it is visible and placeable in the editor viewport - a Canvas HUD can
+	// never be that (UMG/Public/Components/WidgetComponent.h:214 SetWidget, :338 SetWidgetClass, :344 SetWidgetSpace).
+	AActor* Holder = World->SpawnActor<AActor>(AActor::StaticClass(), FVector(260.f, 0.f, 150.f),
+		FRotator(0.f, 180.f, 0.f));
+	if (!Holder)
+	{
+		return;
+	}
+	UWidgetComponent* Panel = NewObject<UWidgetComponent>(Holder);
+	Holder->SetRootComponent(Panel);
+	Panel->RegisterComponent();
+	Panel->SetWidgetSpace(EWidgetSpace::World);
+	Panel->SetDrawSize(FVector2D(520.f, 560.f));
+	Panel->SetWidgetClass(ULXJCreationWidget::StaticClass());
+	Holder->AddInstanceComponent(Panel);
+	Panel->InitWidget();
+
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: creation panel widget placed in the scene"));
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()
