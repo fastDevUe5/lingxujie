@@ -326,7 +326,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 | `Source/LingXuJie/LXJGround.*` | 程序化地面（高度场参数存关卡，几何在加载时自建；见 gotcha #59） |
 | `Source/LingXuJie/Private/Tests/*.cpp` | 自动化测试（15 条，`Tools\RunTests.ps1`） |
 | `Tools/build_level.py` | 关卡 + 材质 + 怪物生成（幂等重建） |
-| `Tools/build_character.py` | 角色：导入 glTF → 4 张贴图 → 8 个材质槽 → 广场放一个看效果（P2，幂等） |
+| `Tools/build_character.py` | 角色：导入 glTF → 7 张贴图 → 15 个材质槽 → 广场放一个看效果（P2，幂等） |
 | `Tools/RunGame.ps1` | 起游戏、按 `-Sequence` 打输入、截图、读日志 |
 | `Tools/PublishRepo.ps1` | 首次发布/换远程仓库（带 LFS 与体积预检） |
 
@@ -342,7 +342,7 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1 -Version v0.0.1
 
 ## 5. 已知坑
 
-全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**146 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
+全部在 [`Docs/UE5-Gotchas.md`](Docs/UE5-Gotchas.md)（**149 条**）：继承 CoinRush 的 27 条（Live Coding 互斥、
 LFS、MCP 会话失效、Smart App Control 拦 UBT、打包版 ProjectSavedDir 等），
 加上 P0 阶段新增的 #28–#124（Canvas HUD 伤害数字、相机 yaw、UE5.8 编译两则、actor 清单排查、
 agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战判定三连坑、自动曝光洗白画面、

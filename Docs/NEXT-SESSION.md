@@ -1628,3 +1628,94 @@ build_fx.run()      # → 30 张火焰卡 + 2 张烟卡
 3. **合并（merge）会把碰撞退化成凸包**，这是合并的固定代价；任何合并桶都必须显式设 complex-as-simple，
    否则整张图对角色都是"实心"；
 4. `run_python` 跑带 `if __name__ == "__main__"` 的脚本等于什么都没做，**而且不报错** —— 看输出判断。
+
+## 281. P1 回归排查 + 崩溃分类（按官方口径）（2026-11-29 16:55）
+
+**结论（两条）**：
+
+1. **P1 确实有两处被这次重建冲掉**：① 17 盏数据灯的**编辑器灯泡图标**又冒出来了（第 273 节修过，
+   但修法只活在当时那个会话里）；② **11 张手摆的灯笼火卡丢了**（重建关卡就没了）。
+   其余 8 个机位与 P1 基线在**噪音地板内**（Δ≤8，底噪 4.2）；`cam_05` 还剩一处未查明（见 §三）。
+2. **"编辑器经常崩溃"这个感觉，有一半不是崩溃**：`Saved/Crashes` 里 9 条记录，
+   按官方定义 5 条是 **Ensure（不崩溃）**、2 条 Assert、2 条 Access Violation ——
+   而那 2 条 AV 的调用栈里是 **python311 / PythonScriptPlugin**，是**我们的脚本**打崩的，不是编辑器自己不稳。
+
+---
+
+### 一、P1 状态：逐机位测量（不是"看着差不多"）
+
+做法：把 P1 收尾那次的 9 张 `cam_*.png`（15:36）备份到 `Saved/baseline_p1/`，
+现在重拍同一批（`Tools/capture_cameras.ps1` → `cameras: 9 ok, 0 failed`），
+用 `Tools/diff_captures.py` 与 `Saved/scratch/compare_regions.py` 量化。
+
+**先量噪音地板**：同一会话连拍两次同一机位 = **Δ4.2**（TAA/曝光的时间抖动）。低于这个数就是"没变"。
+
+| 机位 | 全图 Δ | 判定 |
+| --- | --- | --- |
+| 01_plaza | 7.8 | 区域差 = **新增的角色**（这是 P2 的活，不是 P1 回归） |
+| 02_gate / 03_street / 04_back / 06_aerial / 07_road / 09_smoke | 5.0–7.9 | 噪音内，无回归 |
+| 08_fire | 8.7 | 噪音边缘（火焰是动的，本来就有差） |
+| **05_lights** | **26.3** | **真差异**：右下角（屋顶那片）Δ(+57, +77, +47) |
+
+**cam_05 的差异长什么样**：屋顶那片**变亮、墙根的影子没了**（放大对比见 `Saved/scratch/cmp_base_right.png`
+vs `cmp_now_right.png`）。
+
+**已排除的**：
+
+| 怀疑 | 实测 | 结论 |
+| --- | --- | --- |
+| 17 盏灯参数被改 | 全部 `intensity=60 / radius=900 / cast_shadows=False`，Z 3904/3881/3570 | **符合 D25，不是灯参数** |
+| 雾 | 1 个 `ExponentialHeightFog`，density 0.000091，颜色 108/242/249 | 与记录一致 |
+| 全部阴影丢了 | 其余 8 个机位在噪音内，`cam_02` 的墙影正常 | 不是全局阴影 |
+| 关掉 17 盏灯再看 | 与基线 Δ 从 26 降到 13 | 灯**确实**在这片贡献了光，但基线更暗，说明基线那次这片**阴影更深** |
+
+**未查明**（按 gotcha 规则记"未查明"，不写"坏了"）：`cam_05` 那片屋顶在基线与现在之间
+亮度差 ~57/255。下一步要么①在同一 CVar/同一预热状态下重拍一次基线做可比对照，
+要么②把这 11 张灯笼火卡补回来之后再看（它们就在这些建筑上）。
+
+### 二、这次修掉的与留下的
+
+| 项 | 状态 | 证据 |
+| --- | --- | --- |
+| 灯图标 | ✅ 已隐藏 17 个组件，**并接进 `build_moxiang_map.build()`**（`hide_editor_icons.hide()`，放在 `build_lights()` 之后）⇒ 下次重建不会再回来 | `cam_05` 重拍无灯泡；日志 `icons: hid 17 ...` |
+| 灯笼火卡（11 张） | ❌ **仍缺**。`build_fx.py` 明确不重建它们（位置要按合并桶重新推导） | `MX_LAMPFLAME_* = 0`；actor 285 |
+| 其余 8 机位 | ✅ 无回归 | 上表 |
+
+### 三、崩溃分类：先按官方定义分，再谈"稳不稳"
+
+官方口径（[Crash Reporting](https://dev.epicgames.com/documentation/en-us/unreal-engine/crash-reporting-in-unreal-engine)）：
+**Crash = 进程死**；**Assert = 开发者写的 check 命中，进程死**；
+**Ensure = 条件不成立但*不崩*，只往 Output Log 和 Crash Reporter 报一条**（无人值守模式会落盘一份报告）。
+
+`Saved/Crashes` 9 条记录按这个分：
+
+| 类型 | 条数 | 报错 | 调用栈里的模块 | 性质 |
+| --- | --- | --- | --- | --- |
+| **Ensure** | **5** | `UVs.IsValidIndex(VertexData.UVIndex)`（Interchange 导入）、`GetStaticMaterials()[i].UVChannelData.bInitialized`、`AssetCompilingManager` | 引擎内部 | **不是崩溃**；导入期的引擎自检 |
+| **Assert** | 2 | `VertexFactory->IsReadyForStaticMeshCaching()` | `UnrealEditor_Renderer` | 真崩（渲染侧） |
+| **Assert** | 1 | `!IsRooted()` | `MaterialEditingLibrary` ← **我的工具** | 真崩（已修：材质已对就不再重建） |
+| **Crash (AV)** | 2 | `EXCEPTION_ACCESS_VIOLATION` | **`python311` / `UnrealEditor_PythonScriptPlugin`** | 真崩，**由脚本调用触发** |
+
+⇒ **两个 AV 全是 Python 脚本打进去的**（一次在 `get_reference_pose` 那串骨骼 API 调用里，
+一次在 PythonScriptPlugin 的调用链里），不是编辑器"自己爱崩"。
+
+### 四、按官方做法落地的四条（可验证）
+
+| # | 做法 | 为什么 / 怎么验 |
+| --- | --- | --- |
+| 1 | **装引擎的 Editor Symbols for Debugging**（Epic 启动器 → UE_5.8 → 选项 → 编辑器符号） | 现在 `Engine/Binaries/Win64` 里**没有 `UnrealEditor*.pdb`**，所以调用栈只有 `python311`、`UnrealEditor_Renderer` 这种**模块名**，看不出函数。装上后同一份 `.dmp`/XML 能直接读函数名 |
+| 2 | **先读 `CrashContext.runtime-xml` 的 `<CrashType>`**，再决定要不要追 | 5/9 是 Ensure，追它们等于追噪音（写进 gotcha #149） |
+| 3 | **无人值守跑脚本时挂 `Tools\EditorGuard.ps1 -Action watch`** | 模态框（崩溃报告器/恢复包）会**静默挡住一切自动化**，看起来就像"崩了/卡了"。watch 每 20s 点掉并记录 |
+| 4 | 资产状态可疑时的**标准清理**：关编辑器 → 删 `Intermediate/`（必要时 `Saved/Shader*`、`DerivedDataCache`）→ 重建 | 引擎侧"脏缓存"导致的怪状态，官方推荐做法就是清掉重编；本项目 `Tools\Cleanup.ps1` 只清 `Saved` 白名单，`Intermediate` 要显式 `-IncludeIntermediate` |
+
+**顺带**：`Config/DefaultEngine.ini` 里没有任何 `[CrashReportClient]` 配置 —— 默认
+`bSendUnattendedBugReports=true`，所以 Ensure 也会落一份报告目录。要止噪可以设成 `false`，
+但那等于**主动丢诊断信息**，不建议；正确做法是上面第 2 条。
+
+### 五、教训
+
+1. **"最近老崩"先用官方三分类量一遍**：Ensure 不计；再看调用栈里的模块名 —— 是引擎、渲染，还是
+   `python311`。这次两个 AV 都是自己的脚本；
+2. **任何"会话里修好的显示状态"都要写进重建管线**：灯图标是第二次被冲掉了（273 修过、281 又回来）；
+3. **P1 基线要能复现**：`Saved/baseline_p1/` 这次才建（之前没有基线图，只能靠记忆比）。
+   以后每次出验收包，先把上一版拷进去，再重拍。

@@ -988,6 +988,16 @@ def build():
     build_lights()
     apply_map_fog()
 
+    # Light actors carry a BillboardComponent and Niagara actors a sprite plus an arrow; the editor
+    # viewport draws them, so the P1 cameras showed a light bulb over every data light until they
+    # were hidden (section 273). The hide lived only in the session that ran it, so a rebuild brought
+    # the icons back (section 281) - do it here, after the lights exist.
+    try:
+        import hide_editor_icons
+        hide_editor_icons.hide()
+    except Exception as error:  # noqa: BLE001 - the icons are cosmetic, never fail the build for them
+        log("[LingXuJie] editor icons: could not hide them: %s" % error)
+
     # Merged buckets collide with one convex hull each by default, which makes the plaza "blocked"
     # and the player spawn underground. Triangles, not hulls - see use_triangle_collision().
     fix_surface_collision()

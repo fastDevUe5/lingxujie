@@ -2263,3 +2263,39 @@ len(body.get_editor_property("agg_geom").get_editor_property("convex_elems"))  #
 - 换角色外观 = **配置 `GetMesh()`**，不要新建组件；
 - 加新组件前先查基类：`ACharacter`（Mesh/Capsule/CameraBoom 视项目而定）、`APawn`（Capsule）、`AActor`（Root）。
 - 判据：`p.get_components_by_class(unreal.SkeletalMeshComponent)` **数量应为 1**。
+
+## 149. `Saved/Crashes` 里大多数条目**不是崩溃**：先读 `<CrashType>`，再看调用栈模块名
+
+**官方口径**（[Crash Reporting](https://dev.epicgames.com/documentation/en-us/unreal-engine/crash-reporting-in-unreal-engine)）：
+
+| 类型 | 进程死吗 | 说明 |
+| --- | --- | --- |
+| **Crash** | 死 | 野指针/OOM/栈溢出等 |
+| **Assert** | 死 | 开发者写的 `check()` 命中 |
+| **Ensure** | **不死** | 只往 Output Log 和 Crash Reporter 报一条；**无人值守模式照样落一份报告目录** |
+
+**所以"In `Saved/Crashes` 里看到目录 = 编辑器崩了"是错的。** 本项目 2026-11-29 的实测：9 条记录里
+**5 条是 Ensure**（Interchange 的 `UVs.IsValidIndex`、`UVChannelData.bInitialized`、`AssetCompilingManager`），
+它们发生时编辑器一直活着。
+
+**判据（两行命令就能分类）**：
+
+```python
+import xml.etree.ElementTree as ET
+root = ET.parse(r'Saved/Crashes/<folder>/CrashContext.runtime-xml').getroot()
+print(root.find('.//CrashType').text, '|', root.find('.//ErrorMessage').text[:80])
+print([l.strip() for l in root.find('.//CallStack').text.splitlines() if l.strip()][:8])
+```
+
+**调用栈里最有用的是模块名**：
+
+- `python311` / `UnrealEditor_PythonScriptPlugin` → **我们自己的脚本**打进去的（本项目两次 AV 都是）；
+- `UnrealEditor_Renderer` → 渲染侧（本项目一次 `VertexFactory->IsReadyForStaticMeshCaching()` 断言）；
+- `UnrealEditor_CoreUObject` + 我们的工具名 → 编辑器 API 用错了（如 `!IsRooted()` 那次是
+  在材质仍被关卡引用时调 `DeleteAllMaterialExpressions`）。
+
+⚠️ **不装引擎的 Editor Symbols for Debugging 时，调用栈只有模块名，没有函数名**
+（`Engine/Binaries/Win64` 里没有 `UnrealEditor*.pdb` 就是这个状态）。要能读函数名就去 Epic 启动器
+装编辑器符号；不装就只能按模块名做粗分类。
+
+**顺带**：Ensure 也会生成报告目录 ⇒ 不要靠"目录变多了"判断编辑器稳不稳，先分类。
