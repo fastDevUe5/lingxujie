@@ -31,11 +31,11 @@
 
 ## 假设（不得当规则）
 
-- **L008** 鞋的顶点不在身体 bind 空间，权重对了仍会悬空：按 p_body=Σw·(ShoeBind⁻¹·BodyBind)·p_shoe 换算，或独立 SetLeaderPoseComponent（证据：鞋 bind z=0.92..1.08，身体脚底 z≈-0.4；整体平移 -1.0 后鞋消失）
+- **L008** 鞋的 z 范围被误读；左脚间隙原因仍未证明：先核对坐标变换（cp 的轴/符号）再谈 bind；左脚间隙另查 X/Y 与动画，未证明前写 debt（证据：glTF cp 把 Y 取反：身体脚底 z≈0.92，鞋 z≈0.92~1.08，正好在脚下；之前说 z=1.0 悬空是符号读错）
 
 ## 未还的技术债
 
-- **L008** 鞋的顶点不在身体 bind 空间，权重对了仍会悬空：按 p_body=Σw·(ShoeBind⁻¹·BodyBind)·p_shoe 换算，或独立 SetLeaderPoseComponent
+- **L008** 鞋的 z 范围被误读；左脚间隙原因仍未证明：先核对坐标变换（cp 的轴/符号）再谈 bind；左脚间隙另查 X/Y 与动画，未证明前写 debt
 
 ## 重复错误升级
 
