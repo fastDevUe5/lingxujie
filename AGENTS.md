@@ -546,11 +546,13 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
   py Tools/retro.py add --area character|workflow|map \
       --title "一句话" --evidence "日志/测量/截图" \
       --rule "以后怎么做" --check "可复现命令 -> 期望输出" \
-      --repro "复现命令" --evidence-level measured|reproduced|observed|hypothesis \
+      --repro "复现命令" --second-check "独立验证（不同工具/数据路径）" \
+      --evidence-level measured|reproduced|observed|hypothesis \
       --status enforced|documented|debt
   py Tools/retro.py report
   ```
-- **`enforced` 必须同时有 `check` 和 `repro`**；缺一个就 `retro.py check` 报错；
+- **`enforced` 必须同时有 `check`、`repro`、`second_check`**；缺一个就 `retro.py check` 报错。
+  `second_check` 必须是**不同工具或不同数据路径**得到的独立证据；做不到就把该条降为 `documented`。
 - `py Tools/preflight.py` 已把 `retro.py check` 并入第三道门：教训文件不合法就 **blocked**；
 - 同一 area 的 `enforced` 教训达到 3 条时，`py Tools/retro.py stats` 会要求合并成一个硬门禁，不能只堆文档；
 - **不要手改 `Docs/WORKFLOW-CORE.md`**，它每次由 `report` 重新生成。

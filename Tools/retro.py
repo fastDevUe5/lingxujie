@@ -56,6 +56,7 @@ def add(args):
         "rule": args.rule,
         "check": args.check or "",
         "repro": args.repro or "",
+        "second_check": args.second_check or "",
         "evidence_level": args.evidence_level,
         "status": args.status,
         "repeats": 1,
@@ -90,6 +91,8 @@ def check(_args):
                 problems.append("%s enforced but has no check" % lesson.get("id"))
             if not lesson.get("repro"):
                 problems.append("%s enforced but has no repro command" % lesson.get("id"))
+            if not lesson.get("second_check"):
+                problems.append("%s enforced but has no independent second_check" % lesson.get("id"))
         if level == "hypothesis" and lesson.get("status") != "debt":
             problems.append("%s hypothesis must be status=debt (never a rule)" % lesson.get("id"))
     debt = [lesson["id"] for lesson in lessons if lesson.get("status") == "debt"]
@@ -135,14 +138,17 @@ def report(_args):
             continue
         lines.append("### %s" % area)
         lines.append("")
-        lines.append("| ID | 证据 | 教训 | 规则 | 检查 | 状态 |")
+        lines.append("| ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |")
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for lesson in sorted(rules, key=lambda item: (status_order[item["status"]], item["id"])):
+            checks = lesson["check"].replace("|", "/") or "—"
+            if lesson.get("second_check"):
+                checks += " + " + lesson["second_check"].replace("|", "/")
             lines.append("| %s | %s | %s | %s | %s | %s |" % (
                 lesson["id"], lesson.get("evidence_level", "observed"),
                 lesson["title"].replace("|", "/"),
                 lesson["rule"].replace("|", "/"),
-                lesson["check"].replace("|", "/") or "—",
+                checks,
                 lesson["status"]))
         lines.append("")
     hypotheses = [lesson for lesson in lessons
@@ -197,6 +203,8 @@ def main(argv):
     add_parser.add_argument("--check", default="")
     add_parser.add_argument("--repro", default="",
                             help="command that reproduces the measurement")
+    add_parser.add_argument("--second-check", default="",
+                            help="independent check (different tool/path) for a key rule")
     add_parser.add_argument("--evidence-level", choices=LEVELS, default="observed",
                             help="measured/reproduced can become enforced; observed/hypothesis cannot")
     add_parser.add_argument("--status", choices=STATUSES, default="documented")

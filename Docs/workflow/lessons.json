@@ -10,7 +10,8 @@
     "status": "enforced",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK"
+    "repro": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK",
+    "second_check": "Saved/Logs 中无 MaterialInstanceConstant 警告；mesh.materials 读回为 Material"
   },
   {
     "id": "L002",
@@ -23,7 +24,8 @@
     "status": "enforced",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "py Tools/mod_inspect.py <mod> -> normals: zero=0"
+    "repro": "py Tools/mod_inspect.py <mod> -> normals: zero=0",
+    "second_check": "glTF NORMAL accessor 统计 zero=0/355（第二数据路径）"
   },
   {
     "id": "L003",
@@ -33,10 +35,11 @@
     "evidence": "蓝袍候选 23000/23170 被颜色误导；剪影显示 23250 是裤子、m_body04 才是及踝道袍",
     "rule": "先剪影、再块染色、最后 UV；颜色只做最终确认",
     "check": "Tools/render_silhouettes.py 输出对照表",
-    "status": "enforced",
+    "status": "documented",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "python Tools/render_silhouettes.py --out Saved/sil.png m_body04 23000"
+    "repro": "python Tools/render_silhouettes.py --out Saved/sil.png m_body04 23000",
+    "second_check": ""
   },
   {
     "id": "L004",
@@ -49,7 +52,8 @@
     "status": "documented",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "python -c \"...models.index('23200_lod2.mod')...\" -> 147"
+    "repro": "python -c \"...models.index('23200_lod2.mod')...\" -> 147",
+    "second_check": ""
   },
   {
     "id": "L005",
@@ -62,7 +66,8 @@
     "status": "documented",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "GBK decode ItemList.bin.txt row 23650 -> 软猬甲"
+    "repro": "GBK decode ItemList.bin.txt row 23650 -> 软猬甲",
+    "second_check": ""
   },
   {
     "id": "L006",
@@ -75,7 +80,8 @@
     "status": "documented",
     "repeats": 1,
     "evidence_level": "observed",
-    "repro": "Saved/Logs/LingXuJie.log 2026-11-30 22:01:59 assertion !IsRooted()"
+    "repro": "Saved/Logs/LingXuJie.log 2026-11-30 22:01:59 assertion !IsRooted()",
+    "second_check": ""
   },
   {
     "id": "L007",
@@ -88,7 +94,8 @@
     "status": "enforced",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "py Tools/mod_inspect.py <shoes> -> stride=32 valid=50"
+    "repro": "py Tools/mod_inspect.py <shoes> -> stride=32 valid=50",
+    "second_check": "scan_shoe_stride.py: stride=32 valid=50（直接字节扫描）"
   },
   {
     "id": "L008",
@@ -101,7 +108,8 @@
     "status": "debt",
     "repeats": 1,
     "evidence_level": "hypothesis",
-    "repro": "measured bind z=0.92..1.08 vs body foot z=-0.4; cause not proven"
+    "repro": "measured bind z=0.92..1.08 vs body foot z=-0.4; cause not proven",
+    "second_check": ""
   },
   {
     "id": "L009",
@@ -114,7 +122,8 @@
     "status": "enforced",
     "repeats": 1,
     "evidence_level": "measured",
-    "repro": "removed min/max -> mesh import failed; restored -> import succeeded"
+    "repro": "removed min/max -> mesh import failed; restored -> import succeeded",
+    "second_check": "LogInterchangeEngine: Interchange import completed（导入成功日志）"
   },
   {
     "id": "L010",
@@ -127,7 +136,8 @@
     "status": "documented",
     "repeats": 1,
     "evidence_level": "observed",
-    "repro": "Saved/editor_restarts.json + PIE/world state lost"
+    "repro": "Saved/editor_restarts.json + PIE/world state lost",
+    "second_check": ""
   },
   {
     "id": "L011",
@@ -140,6 +150,7 @@
     "status": "documented",
     "repeats": 1,
     "evidence_level": "observed",
-    "repro": "conversation: repeated V-flip/U-flip/offset tests without report"
+    "repro": "conversation: repeated V-flip/U-flip/offset tests without report",
+    "second_check": ""
   }
 ]
