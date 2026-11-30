@@ -27,6 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LESSONS = os.path.join(ROOT, "Docs", "workflow", "lessons.json")
 CORE = os.path.join(ROOT, "Docs", "WORKFLOW-CORE.md")
 STATUSES = ("enforced", "documented", "debt")
+LEVELS = ("measured", "reproduced", "observed", "hypothesis")
 
 
 def load():
@@ -54,6 +55,8 @@ def add(args):
         "evidence": args.evidence,
         "rule": args.rule,
         "check": args.check or "",
+        "repro": args.repro or "",
+        "evidence_level": args.evidence_level,
         "status": args.status,
         "repeats": 1,
     }
@@ -76,8 +79,19 @@ def check(_args):
         ids.add(lesson.get("id"))
         if lesson.get("status") not in STATUSES:
             problems.append("%s bad status %s" % (lesson.get("id"), lesson.get("status")))
-        if lesson.get("status") == "enforced" and not lesson.get("check"):
-            problems.append("%s enforced but has no check" % lesson.get("id"))
+        level = lesson.get("evidence_level", "observed")
+        if level not in LEVELS:
+            problems.append("%s bad evidence_level %s" % (lesson.get("id"), level))
+        if lesson.get("status") == "enforced":
+            if level not in ("measured", "reproduced"):
+                problems.append("%s enforced but evidence_level=%s (need measured/reproduced)" % (
+                    lesson.get("id"), level))
+            if not lesson.get("check"):
+                problems.append("%s enforced but has no check" % lesson.get("id"))
+            if not lesson.get("repro"):
+                problems.append("%s enforced but has no repro command" % lesson.get("id"))
+        if level == "hypothesis" and lesson.get("status") != "debt":
+            problems.append("%s hypothesis must be status=debt (never a rule)" % lesson.get("id"))
     debt = [lesson["id"] for lesson in lessons if lesson.get("status") == "debt"]
     print("lessons: %d (enforced=%d, documented=%d, debt=%d)" % (
         len(lessons),
@@ -106,21 +120,39 @@ def report(_args):
         "> 每会话开工先读这一页。它是 `Docs/workflow/lessons.json` 的蒸馏版；",
         "> 改规则请 `py Tools/retro.py add ...` 后重跑 `report`，不要只改这里。",
         "",
+        "> **证据标准**：只有 `measured`（直接测量）或 `reproduced`（独立复现）",
+        "> 才能成为 `enforced` 规则；`observed` 只能写 `documented`，",
+        "> `hypothesis` 只能进 `debt`，永远不会出现在下面的规则表里。",
+        "",
         "## 最高优先规则",
         "",
     ]
     status_order = {"enforced": 0, "documented": 1, "debt": 2}
     for area in sorted(by_area):
+        rules = [lesson for lesson in by_area[area]
+                 if lesson.get("evidence_level", "observed") != "hypothesis"]
+        if not rules:
+            continue
         lines.append("### %s" % area)
         lines.append("")
-        lines.append("| ID | 教训 | 规则 | 检查 | 状态 |")
-        lines.append("| --- | --- | --- | --- | --- |")
-        for lesson in sorted(by_area[area], key=lambda item: (status_order[item["status"]], item["id"])):
-            lines.append("| %s | %s | %s | %s | %s |" % (
-                lesson["id"], lesson["title"].replace("|", "/"),
+        lines.append("| ID | 证据 | 教训 | 规则 | 检查 | 状态 |")
+        lines.append("| --- | --- | --- | --- | --- | --- |")
+        for lesson in sorted(rules, key=lambda item: (status_order[item["status"]], item["id"])):
+            lines.append("| %s | %s | %s | %s | %s | %s |" % (
+                lesson["id"], lesson.get("evidence_level", "observed"),
+                lesson["title"].replace("|", "/"),
                 lesson["rule"].replace("|", "/"),
                 lesson["check"].replace("|", "/") or "—",
                 lesson["status"]))
+        lines.append("")
+    hypotheses = [lesson for lesson in lessons
+                  if lesson.get("evidence_level", "observed") == "hypothesis"]
+    if hypotheses:
+        lines.append("## 假设（不得当规则）")
+        lines.append("")
+        for lesson in hypotheses:
+            lines.append("- **%s** %s：%s（证据：%s）" % (
+                lesson["id"], lesson["title"], lesson["rule"], lesson["evidence"]))
         lines.append("")
     debt = [lesson for lesson in lessons if lesson["status"] == "debt"]
     if debt:
@@ -163,6 +195,10 @@ def main(argv):
     add_parser.add_argument("--evidence", required=True)
     add_parser.add_argument("--rule", required=True)
     add_parser.add_argument("--check", default="")
+    add_parser.add_argument("--repro", default="",
+                            help="command that reproduces the measurement")
+    add_parser.add_argument("--evidence-level", choices=LEVELS, default="observed",
+                            help="measured/reproduced can become enforced; observed/hypothesis cannot")
     add_parser.add_argument("--status", choices=STATUSES, default="documented")
     add_parser.add_argument("--date")
     add_parser.set_defaults(func=add)

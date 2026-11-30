@@ -8,7 +8,9 @@
     "rule": "必须新建 unreal.SkeletalMaterial 结构体再整体赋值，并读回验证",
     "check": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK（不得出现 MaterialInstanceConstant）",
     "status": "enforced",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK"
   },
   {
     "id": "L002",
@@ -19,7 +21,9 @@
     "rule": "导出时调用 recompute_normals()，检查 zero=0、inward<=20%",
     "check": "py Tools/mod_inspect.py <mod> -> normals: zero=0",
     "status": "enforced",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "py Tools/mod_inspect.py <mod> -> normals: zero=0"
   },
   {
     "id": "L003",
@@ -30,7 +34,9 @@
     "rule": "先剪影、再块染色、最后 UV；颜色只做最终确认",
     "check": "Tools/render_silhouettes.py 输出对照表",
     "status": "enforced",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "python Tools/render_silhouettes.py --out Saved/sil.png m_body04 23000"
   },
   {
     "id": "L004",
@@ -41,7 +47,9 @@
     "rule": "必须用 models.index(name) 或脚本打印 index 核对",
     "check": "Docs/CHARACTER-PIPELINE.md 事实表 + mod_inspect",
     "status": "documented",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "python -c \"...models.index('23200_lod2.mod')...\" -> 147"
   },
   {
     "id": "L005",
@@ -52,7 +60,9 @@
     "rule": "从 ItemList.bin.txt 按 GBK 解码，并与 col3/模型表交叉核对",
     "check": "Docs/CHARACTER-PIPELINE.md 物品表",
     "status": "documented",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "GBK decode ItemList.bin.txt row 23650 -> 软猬甲"
   },
   {
     "id": "L006",
@@ -63,7 +73,9 @@
     "rule": "只新建材质资产再赋槽，不 delete_all_material_expressions 在用材质",
     "check": "Tools/character_check.py 读回材质类",
     "status": "documented",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "observed",
+    "repro": "Saved/Logs/LingXuJie.log 2026-11-30 22:01:59 assertion !IsRooted()"
   },
   {
     "id": "L007",
@@ -74,7 +86,9 @@
     "rule": "解析器自动在 44/32/16/8 里选合法对最多的步长，并按 start+count 读满记录",
     "check": "py Tools/mod_inspect.py .../m_shoes01.mod -> stride=32 valid=50",
     "status": "enforced",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "py Tools/mod_inspect.py <shoes> -> stride=32 valid=50"
   },
   {
     "id": "L008",
@@ -85,7 +99,9 @@
     "rule": "按 p_body=Σw·(ShoeBind⁻¹·BodyBind)·p_shoe 换算，或独立 SetLeaderPoseComponent",
     "check": "待补：鞋 bind 检查",
     "status": "debt",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "hypothesis",
+    "repro": "measured bind z=0.92..1.08 vs body foot z=-0.4; cause not proven"
   },
   {
     "id": "L009",
@@ -96,7 +112,9 @@
     "rule": "改写顶点后重新计算并写回 min/max",
     "check": "Tools/character_check.py 能加载网格",
     "status": "enforced",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "measured",
+    "repro": "removed min/max -> mesh import failed; restored -> import succeeded"
   },
   {
     "id": "L010",
@@ -106,8 +124,10 @@
     "evidence": "一晚多次 EditorGuard restart，世界/PIE/资产操作反复丢失",
     "rule": "日志用 log_scan 白名单或自然新会话处理；重启只允许类布局/LiveCoding 失败/打包",
     "check": "preflight.py workflow gate + py Tools/editor_restart.py --status",
-    "status": "enforced",
-    "repeats": 1
+    "status": "documented",
+    "repeats": 1,
+    "evidence_level": "observed",
+    "repro": "Saved/editor_restarts.json + PIE/world state lost"
   },
   {
     "id": "L011",
@@ -118,6 +138,8 @@
     "rule": "同一层两次没结论就停下，写“卡在哪层/证据/下一步 A/B”",
     "check": "Docs/CHARACTER-PIPELINE.md 五层验收",
     "status": "documented",
-    "repeats": 1
+    "repeats": 1,
+    "evidence_level": "observed",
+    "repro": "conversation: repeated V-flip/U-flip/offset tests without report"
   }
 ]

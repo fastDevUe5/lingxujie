@@ -534,15 +534,23 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 **目标**：不靠人反复提醒，让流程自己变好。
 
 - 开工先读 [`Docs/WORKFLOW-CORE.md`](Docs/WORKFLOW-CORE.md)（由 `Tools/retro.py report` 生成）；
+- **证据分级（2026-11-30 强化，防止自我改进误导）**：
+  - `measured`：直接测量到数值/行为；
+  - `reproduced`：换一次环境/命令仍得到同样结果；
+  - `observed`：只看到现象（日志/截图），原因未证明；
+  - `hypothesis`：只是推测。
+  **只有 `measured`/`reproduced` 才能写 `enforced`；`observed` 只能 `documented`；**
+  **`hypothesis` 只能 `debt`，永远不会成为规则。** 宁可写“未查明”，不许把推测写成规则。
 - 每块收尾，如果出现了新的错误/返工，必须加一条教训：
   ```bash
   py Tools/retro.py add --area character|workflow|map \
       --title "一句话" --evidence "日志/测量/截图" \
       --rule "以后怎么做" --check "可复现命令 -> 期望输出" \
+      --repro "复现命令" --evidence-level measured|reproduced|observed|hypothesis \
       --status enforced|documented|debt
   py Tools/retro.py report
   ```
-- **`enforced` 必须有 check**；没有机器检查的只能写 `documented`，已知缺口写 `debt`；
+- **`enforced` 必须同时有 `check` 和 `repro`**；缺一个就 `retro.py check` 报错；
 - `py Tools/preflight.py` 已把 `retro.py check` 并入第三道门：教训文件不合法就 **blocked**；
 - 同一 area 的 `enforced` 教训达到 3 条时，`py Tools/retro.py stats` 会要求合并成一个硬门禁，不能只堆文档；
 - **不要手改 `Docs/WORKFLOW-CORE.md`**，它每次由 `report` 重新生成。
