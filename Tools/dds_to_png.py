@@ -142,18 +142,36 @@ def write_png(path, width, height, pixels):
         handle.write(png)
 
 
-def convert(source, target):
+def flip_rows(pixels, width, height):
+    """Return the pixel buffer with the image flipped vertically.
+
+    The client's textures are authored bottom-up (research area
+    Docs/MoXiang/textures/README.md: "上下颠倒（bottom-up）存放"), so a texture read as a plain DDS is upside
+    down. Character textures are atlases and must be flipped; the caller asks for this with --flip.
+    """
+    stride = width * 4
+    flipped = bytearray(len(pixels))
+    for y in range(height):
+        source = (height - 1 - y) * stride
+        flipped[y * stride:(y + 1) * stride] = pixels[source:source + stride]
+    return flipped
+
+
+def convert(source, target, flip=False):
     width, height, pixels = decode(source)
+    if flip:
+        pixels = flip_rows(pixels, width, height)
     write_png(target, width, height, pixels)
     return width, height
 
 
 def main(argv):
-    if len(argv) < 3:
-        print("usage: dds_to_png.py <input.dds> <output.png>")
+    args = [item for item in argv[1:] if item != "--flip"]
+    if len(args) < 2:
+        print("usage: dds_to_png.py <input.dds> <output.png> [--flip]")
         return 1
-    width, height = convert(argv[1], argv[2])
-    print("converted %dx%d -> %s" % (width, height, argv[2]))
+    width, height = convert(args[0], args[1], "--flip" in argv)
+    print("converted %dx%d%s -> %s" % (width, height, " (flipped)" if "--flip" in argv else "", args[1]))
     return 0
 
 
