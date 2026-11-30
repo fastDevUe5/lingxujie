@@ -24,6 +24,7 @@
 | L006 | observed | 改已被网格引用的材质会触发 !IsRooted() 崩溃 | 只新建材质资产再赋槽，不 delete_all_material_expressions 在用材质 | Tools/character_check.py 读回材质类 | documented |
 | L008 | observed | 鞋间隙原假设作废：由 L012 的 body01 隐藏解释 | 叠穿保留 body01 内层；不要用 bind 假设解释视觉间隙 | 待补：鞋 bind 检查 | documented |
 | L012 | observed | 把 body01 隐藏后，袍摆和鞋之间出现断脚 | 叠穿模型保留 body01 作为内层皮肤/腿，不要整段隐藏；只隐藏会穿模的躯干块 | Saved/Screenshots/body_under_robe.png 与 character_check.py 槽位报告 | documented |
+| L014 | observed | mirror audit before swapping assets | check axes, winding, L/R weights, UV before changing assets | — | documented |
 
 ### workflow
 

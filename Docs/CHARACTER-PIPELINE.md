@@ -76,3 +76,29 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 2. `bash Tools/log_scan.sh` 期望 `RESULT: 0`；
 3. `Docs/NEXT-SESSION.md` 写“做到哪/怎么验证/下一步”；
 4. `git commit`。
+
+## 6. 2026-12-01 实测补充：套装索引用 `col32`，不是 `col3`
+
+**套装/时装物品的 `col3` 不是 `ModList` 下标**：`36300 帝龙冠` 的 `col3=2160` 越界，真正的模型号在 **`col32`（`Part3DModelNum`）**：
+
+| 物品 | `col32` | 模型 |
+| --- | --- | --- |
+| 36300 帝龙冠 | 679 | `Champion_M_Head.MOD` |
+| 36301+ | 679 | 同上 |
+| 35500 皇陵守护 | 517 | `M_suho_body.mod` |
+| 35900 蚩牛守护 | 475 | `m_475.mod` |
+
+帝龙套主体/靴：**678 → `Champion_M_Body.MOD`，680 → `Champion_M_Shoes.MOD`**；贴图 `Champion_M_Body_01/02`、`Champion_M_Foot`。现有资源只有**黑金**版本，红金变体未在已提取的 `dds/tga` 里找到。
+
+**Lv1 套实测**
+- 23000 轻罗衣 → `23000_lod2.mod`（425 顶点 / 633 三角 / 6 groups，`M_MooMyung`）；
+- 27000 土布鞋 → `27000.mod`（116 / 160，`M_MooMyung_s`）；
+- `m_body01` 与衣服**重复叠加**会从袖口/腰/领口穿出；穿衣时隐藏 body01 只留头/手/脚；
+- `m_body01` 每只手只有 **6 个腕部顶点**，必须另挂 `m_hand01`；
+- `m_hand01` 94 顶点，手骨位置 R x=-24.3 / L x=+21.0；`m_hand01_lod1` 包围盒 **x=±46.1**，会双手悬空，已排除；
+- `m_hand01` 左手在 bind pose 呈握拳/团状，是源模型手型，不是缺手/权重反/UV/动画。
+
+**UV 朝向**
+- `23000_lod2` 的 UV 三角方向是**混合**的（group2 +78/-101、group3 +13/-109、group4 +13/-133、group5 +88/-92）；
+- 因此**不能全局 U 翻转**；实测只有 **slot 9/10（group4/5）** 需要 U 翻转，才能去掉腰侧/衣摆白块；
+- 局部 U 翻转已写入 `SK_Character_LowSet` 资产槽 9/10；`M_LowSet_Armor_uflip` 为对应材质。

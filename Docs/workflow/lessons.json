@@ -180,5 +180,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L014",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "mirror audit before swapping assets",
+    "evidence": "symmetric hand and boot geometry still looks mirrored; root cause unproven",
+    "rule": "check axes, winding, L/R weights, UV before changing assets",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]
