@@ -2,6 +2,8 @@
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/CanvasPanel.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/SizeBox.h"
@@ -203,21 +205,35 @@ void ULXJCreationWidget::BuildTree()
 			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
 	}
 
-	USizeBox* Root = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-	Root->SetWidthOverride(520.f);
+	UCanvasPanel* Root = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
+	WidgetTree->RootWidget = Root;
+
+	// The widget fills the viewport; this canvas slot pins the 251x389 dialog to the right edge, vertically
+	// centred. Doing the anchoring inside the canvas avoids fighting the game viewport slot (whose position
+	// and desired-size setters each reset the anchors).
+	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	Box->SetWidthOverride(251.f);
+	Box->SetHeightOverride(389.f);
+	if (UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Box))
+	{
+		PanelSlot->SetAnchors(FAnchors(1.f, 0.5f));
+		PanelSlot->SetAlignment(FVector2D(1.f, 0.5f));
+		PanelSlot->SetPosition(FVector2D(-40.f, 0.f));
+		PanelSlot->SetSize(FVector2D(251.f, 389.f));
+	}
 
 	UBorder* Back = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	Back->SetBrushColor(PanelBack);
-	Back->SetPadding(FMargin(18.f));
-	Root->AddChild(Back);
+	Back->SetPadding(FMargin(14.f));
+	Box->AddChild(Back);
 
 	RowsBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Back->SetContent(RowsBox);
 
 	// Title.
-	if (UVerticalBoxSlot* Entry = RowsBox->AddChildToVerticalBox(MakeText(WidgetTree, TEXT("创建角色"), PanelGold, 26)))
+	if (UVerticalBoxSlot* Entry = RowsBox->AddChildToVerticalBox(MakeText(WidgetTree, TEXT("创建角色"), PanelGold, 22)))
 	{
-		Entry->SetPadding(FMargin(0.f, 0.f, 0.f, 14.f));
+		Entry->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
 		Entry->SetHorizontalAlignment(HAlign_Center);
 	}
 
@@ -228,16 +244,16 @@ void ULXJCreationWidget::BuildTree()
 		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		if (UVerticalBoxSlot* RowSlot = RowsBox->AddChildToVerticalBox(Row))
 		{
-			RowSlot->SetPadding(FMargin(0.f, 4.f));
+			RowSlot->SetPadding(FMargin(0.f, 9.f));
 		}
 
-		if (UHorizontalBoxSlot* LabelSlot = Row->AddChildToHorizontalBox(MakeText(WidgetTree, Labels[Index], PanelDim, 15)))
+		if (UHorizontalBoxSlot* LabelSlot = Row->AddChildToHorizontalBox(MakeText(WidgetTree, Labels[Index], PanelDim, 13)))
 		{
 			LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
-			LabelSlot->SetPadding(FMargin(0.f, 0.f, 12.f, 0.f));
+			LabelSlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
 		}
 
-		UTextBlock* Value = MakeText(WidgetTree, TEXT("--"), PanelInk, 16);
+		UTextBlock* Value = MakeText(WidgetTree, TEXT("--"), PanelInk, 14);
 		if (UHorizontalBoxSlot* ValueSlot = Row->AddChildToHorizontalBox(Value))
 		{
 			ValueSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -252,10 +268,10 @@ void ULXJCreationWidget::BuildTree()
 		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 		if (UVerticalBoxSlot* RowSlot = RowsBox->AddChildToVerticalBox(Row))
 		{
-			RowSlot->SetPadding(FMargin(0.f, 4.f));
+			RowSlot->SetPadding(FMargin(0.f, 9.f));
 		}
-		Row->AddChildToHorizontalBox(MakeText(WidgetTree, Label, PanelDim, 15));
-		UTextBlock* Value = MakeText(WidgetTree, TEXT("中"), PanelInk, 16);
+		Row->AddChildToHorizontalBox(MakeText(WidgetTree, Label, PanelDim, 13));
+		UTextBlock* Value = MakeText(WidgetTree, TEXT("中"), PanelInk, 14);
 		if (UHorizontalBoxSlot* ValueSlot = Row->AddChildToHorizontalBox(Value))
 		{
 			ValueSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -282,7 +298,7 @@ void ULXJCreationWidget::BuildTree()
 
 	WidgetTree->RootWidget = Root;
 
-	// Labels are only correct after the rows exist; this also runs for a panel placed in the editor.
+	// Build the rows first, then hand the tree to Slate.
 	RefreshRows();
 }
 

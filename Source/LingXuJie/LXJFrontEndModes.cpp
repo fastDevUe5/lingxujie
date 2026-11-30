@@ -1,6 +1,7 @@
 #include "LXJFrontEndModes.h"
 
 #include "Animation/AnimSequence.h"
+#include "Blueprint/UserWidget.h"
 #include "Components/WidgetComponent.h"
 #include "LXJCreationWidget.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -13,7 +14,6 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
 #include "LXJCharMakeController.h"
-#include "LXJCharMakePanelActor.h"
 #include "LXJCharMakePawn.h"
 #include "LXJCharMakeTable.h"
 #include "LXJCharacterDef.h"
@@ -249,80 +249,53 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 
 void ALXJCharMakeGameMode::SpawnCreationPanel(AActor* CharacterActor)
 {
+	(void)CharacterActor;
 	UWorld* World = GetWorld();
 	if (!World)
 	{
 		return;
 	}
-
-	// Reuse the panel placed in the map (visible in the editor viewport, widget owned by the actor's CDO).
-	// A runtime spawn is only the fallback for a map without one.
-	ALXJCharMakePanelActor* PanelActor = nullptr;
-	for (TActorIterator<ALXJCharMakePanelActor> It(World); It; ++It)
+	APlayerController* PC = World->GetFirstPlayerController();
+	if (!PC)
 	{
-		if (It->ActorHasTag(FName(TEXT("CreationPanel"))))
-		{
-			PanelActor = *It;
-			break;
-		}
+		return;
 	}
-	const bool bReused = PanelActor != nullptr;
 
-	if (!PanelActor)
+	// Fixed screen-space UMG, not a widget in the world: a character-creation dialog is a HUD, it must not
+	// tilt with the 3D camera. Only the character is 3D (owner, 2026-11-30).
+	ULXJCreationWidget* Widget = CreateWidget<ULXJCreationWidget>(PC, ULXJCreationWidget::StaticClass());
+	if (!Widget)
 	{
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		PanelActor = World->SpawnActor<ALXJCharMakePanelActor>(ALXJCharMakePanelActor::StaticClass(),
-			FVector(260.f, 0.f, 150.f), FRotator(0.f, -90.f, 0.f), Params);
-		if (!PanelActor)
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not create the panel widget"));
+		return;
+	}
+
+	// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py).
+	Widget->SetOptionTable(LoadObject<UDataTable>(nullptr,
+		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")));
+
+	// Add after the first tick: during StartPlay the game viewport slot is not laid out yet, and the widget
+	// lands at a 0x0 slot. The controller is already alive by then, so bind it in the same callback.
+	TWeakObjectPtr<ULXJCreationWidget> WeakWidget = Widget;
+	TWeakObjectPtr<APlayerController> WeakPC = PC;
+	FTimerHandle AddHandle;
+	World->GetTimerManager().SetTimer(AddHandle, FTimerDelegate::CreateLambda([WeakWidget, WeakPC]()
+	{
+		if (!WeakWidget.IsValid() || !WeakPC.IsValid())
 		{
 			return;
 		}
+		ULXJCreationWidget* Panel = WeakWidget.Get();
+		Panel->TakeWidget();
+		// AddToPlayerScreen pins it to the local player's viewport layer, which is the one PIE actually draws.
+		Panel->AddToPlayerScreen(10);
 
-		// The character's mesh bounds are only valid after a tick; place the panel then, +X is screen-right.
-		TWeakObjectPtr<AActor> WeakCharacter = CharacterActor;
-		TWeakObjectPtr<ALXJCharMakePanelActor> WeakPanel = PanelActor;
-		FTimerHandle PlaceHandle;
-		World->GetTimerManager().SetTimer(PlaceHandle, FTimerDelegate::CreateLambda([WeakCharacter, WeakPanel]()
+		if (ALXJCharMakeController* Controller = Cast<ALXJCharMakeController>(WeakPC.Get()))
 		{
-			if (!WeakCharacter.IsValid() || !WeakPanel.IsValid())
-			{
-				return;
-			}
-			const USkeletalMeshComponent* Mesh = WeakCharacter->FindComponentByClass<USkeletalMeshComponent>();
-			const FVector Center = Mesh ? Mesh->Bounds.Origin : WeakCharacter->GetActorLocation();
-			WeakPanel->SetActorLocation(Center + FVector(-170.f, 10.f, 70.f));
-		}), 0.2f, false);
-	}
-
-	ULXJCreationWidget* Widget = PanelActor->GetCreationWidget();
-	if (!Widget && PanelActor->GetPanelComponent())
-	{
-		PanelActor->GetPanelComponent()->InitWidget();
-		Widget = PanelActor->GetCreationWidget();
-	}
-
-	if (Widget)
-	{
-		// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py).
-		Widget->SetOptionTable(LoadObject<UDataTable>(nullptr,
-			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")));
-
-		// The controller binds the input and drives this widget; StartPlay runs after the controller exists.
-		if (ALXJCharMakeController* Controller =
-				Cast<ALXJCharMakeController>(World->GetFirstPlayerController()))
-		{
-			Controller->SetPanelWidget(Widget);
+			Controller->SetPanelWidget(Panel);
 		}
-	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: panel widget missing - no option table bound"));
-	}
-
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %s the creation panel (%s)"),
-		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"),
-		*PanelActor->GetActorLocation().ToCompactString());
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: screen-space panel added to the viewport"));
+	}), 0.3f, false);
 }
 
 void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)

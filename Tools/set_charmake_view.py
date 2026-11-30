@@ -36,9 +36,8 @@ origin, extent = target.get_actor_bounds(False)
 height = max(extent.z * 2.0, 100.0)
 distance = max(height * 1.8, 420.0)
 
-# Aim to screen-right of the character so it lands left of centre. With yaw 90 (forward +Y) the camera's
-# right axis is -X, so screen-right is -X; the old +X aim put the panel on the left.
-look_at = origin + unreal.Vector(-height * 0.35, 0.0, 0.0)
+# The panel is a fixed screen-space HUD in PIE, so the editor frames the character centred.
+look_at = origin + unreal.Vector(0.0, 0.0, 0.0)
 camera = look_at + unreal.Vector(0.0, -distance, height * 0.1)
 rotation = unreal.MathLibrary.find_look_at_rotation(camera, look_at)
 

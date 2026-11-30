@@ -87,24 +87,11 @@ origin, extent = actor.get_actor_bounds(False)
 print("preview %s at %s bounds_origin=%s extent=%s anim=%s" %
       (actor.get_name(), actor.get_actor_location(), origin, extent, anim.get_name() if anim else "MISSING"))
 
-# --- panel: an instance of the native actor, whose widget component lives in the class CDO -----------------
-for existing in list(actors.get_all_level_actors()):
-    if existing.get_actor_label() == "MX_CREATION_PANEL" or "CreationPanel" in [str(t) for t in existing.tags]:
-        actors.destroy_actor(existing)
-        print("removed old panel %s" % existing.get_name())
-
-panel_location = unreal.Vector(origin.x - 170.0, origin.y + 10.0, origin.z + 70.0)
-panel = actors.spawn_actor_from_class(unreal.LXJCharMakePanelActor, panel_location,
-                                      unreal.Rotator(pitch=0.0, yaw=-90.0, roll=0.0))
-if panel is None:
-    raise SystemExit("could not spawn LXJCharMakePanelActor (was the module rebuilt?)")
-panel.set_actor_label("MX_CREATION_PANEL")
-panel.set_editor_property("tags", [unreal.Name("CreationPanel")])
-print("panel %s at %s rotation %s" % (panel.get_name(), panel.get_actor_location(),
-                                      panel.get_actor_rotation()))
+# The creation panel is a fixed screen-space UMG HUD created by the GameMode in PIE; it is deliberately not a
+# world widget, so nothing is placed for it in the map (owner, 2026-11-30).
 
 # Frame the character in the editor viewport: camera in front (-Y) looking at the mesh centre.
-camera = unreal.Vector(origin.x, origin.y - max(520.0, extent.z * 4.0), origin.z + 30.0)
+camera = unreal.Vector(origin.x, origin.y - max(420.0, extent.z * 1.8), origin.z + 20.0)
 view.set_level_viewport_camera_info(camera, unreal.Rotator(pitch=-4.0, yaw=90.0, roll=0.0))
 levels.save_current_level()
 print("saved %s, camera %s" % (MAP, camera))

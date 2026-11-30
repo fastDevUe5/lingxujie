@@ -5745,6 +5745,66 @@ bash Tools/build_all.sh --skip-level                 # 只有类布局变化才�
 - 临时验收命令 `LingXuJie.ApplyCreationHair` 已删除，源码里没有测试钩子。
 - 面板标签绑定走 `OnConstruction`，重启/加载关卡后仍有效。
 
+## 348. 人的三点反馈：重启纪律、穿着贴图、面板改成固定 2D（2026-11-30 18:15）
+
+### 1. 重启次数对账（我确实做多了）
+
+`py Tools/editor_restart.py --status` 今天记了 **3 次 close**：
+
+- 17:57 为了"清日志会话"——**这次是不必要的**。警告是已修好的材质 usage flag 旧日志，
+  正确做法是写完 `prepare_creation_parts.py` 后直接提交并在文档说明，或等下一次类布局重启，不该单独重启。
+- 17:58 类布局（PanelActor 加 OnConstruction/BeginPlay）。
+- 18:08 类布局（删掉 PanelActor、改 screen-space）。
+
+**之后的做法**：类布局变化**攒到一次**改完再 UBT；**不再为清日志重启**；能 Live Coding/资产脚本解决的绝不重启。
+本次反馈后的 3 次里，只有 2 次是真正的类布局，且本可以合并成 1 次。
+
+### 2. 穿着贴图：查了整条引用链
+
+`SK_Man` 15 个槽 → 材质 → 贴图（`Saved/scratch/dump_body_textures.py` / `dump_material_expressions.py`）：
+
+```
+0-4  m_body01_mat5..1 -> M_Char_m_nude          -> T_m_nude
+5    m_hair01_mat0    -> M_Char_m_hair01        -> T_m_hair01
+6    m_face01_mat0    -> M_Char_m_face01        -> T_m_face01
+7    m_hand01_mat1    -> M_Char_m_hands         -> T_m_hands
+8    m_shoes01_mat1   -> M_Char_m_foots         -> T_m_foots
+9-12 23250_mat4..1    -> M_Char_sm_dress01_push_m -> T_sm_dress01
+13-14 27250_mat1..0   -> M_Char_M_kinrin_s_push -> T_M_kinrin_s
+```
+
+- 贴图**引用本身没错**：把研究区 `sm_dress01.dds` 转成 PNG 看过，就是**蓝色袍子 + 红腰带**；
+  `23250.mod` 的 4 个材质块也都写 `sm_dress01.tga`；`srgb=True`、压缩正常。
+- 画面上"白裤子"其实是**裸体身体**：这套导入的 23250 只覆盖上半身/袖子，腿仍是 `M_Char_m_nude`。
+  `Docs/CHARACTER-ASSETS.md` 已标注 **24250/28250 是示例，不是新角色出生装**。
+- 所以这不是"贴图路径错"，而是**穿错了套装/缺裤子**。下一步二选一（需要人定方向）：
+  A. 查 `tables/` 出生表，用真正的出生装备 id → mod → 贴图；
+  B. 创建预览只显示**裸体/内衣**（很多游戏的创建角色就是内衣），不穿这套示例。
+
+### 3. 面板改成固定 2D（已完成）
+
+- 删除 `ALXJCharMakePanelActor`（世界空间 WidgetComponent）和地图里的实例；
+- `ALXJCharMakeGameMode` 用 **`CreateWidget<ULXJCreationWidget>` + `AddToPlayerScreen`**，
+  0.3 s 后添加（StartPlay 时视口槽还没布局）；
+- 控件根改成 **`UCanvasPanel`**，里面一个 `USizeBox 251×389`，Canvas slot
+  `anchors(1,0.5)`、`alignment(1,0.5)`、`position(-40,0)` → 永远固定在屏幕右侧；
+- 只有角色是 3D，面板不再随相机倾斜。
+
+**验收**：`Saved/Screenshots/panel_v7_screen.png`（整屏截图）里面板固定右侧，标签正确。
+
+### ⚠️ 重要截图坑
+
+`py Tools/capture_editor_window.py`（PrintWindow）**拍不到 PIE 里的 UMG**——UMG 是 Slate 覆盖层，
+之前几张"没有面板"的截图是假象。**验证 screen-space UMG 必须用整屏截图**：
+PowerShell `Graphics.CopyFromScreen`（本次用的命令）或系统截图。
+
+### 当前状态
+
+- 编辑器在 L_CharMake，无 PIE，`log_scan = 0`；
+- 提交：panel 改造 + 穿着引用调查（见下一条 commit）；
+- 待定：穿着方向 A/B（问人），P4 的武器/性别仍缺素材。
+
+
 
 
 
