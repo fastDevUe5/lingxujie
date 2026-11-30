@@ -5908,6 +5908,61 @@ PowerShell `Graphics.CopyFromScreen`（本次用的命令）或系统截图。
 - 原作裤子是**蓝色**，渲染里裤腿偏白（sm_dress02 的白内衬/UV 岛），需要按参考图逐块对 UV；
 - 这两条要等模型级对照，不再靠换贴图猜。
 
+## 352. 方向定为 A（23650/23000/M_MooMyung）＋找到“贴图一直不生效”的真因（2026-11-30 18:58）
+
+### 真因：FSkeletalMaterial 数组“改了再写回”是静默无效
+
+`build_character.py` 的 `rebuild_slots` 注释早就写了：
+> Editing the struct returned by get_editor_property and setting the array back is a silent no-op.
+
+我之前的脚本全是这种写法：
+```python
+entries = mesh.get_editor_property("materials")
+entries[9].set_editor_property("material_interface", my_material)
+mesh.set_editor_property("materials", entries)   # 无效！
+```
+结果导入器生成的 `MI_Default_Opaque`（白色）一直留在槽上，**所有贴图其实从来没被应用**——
+白袍、黑袍、花袍都是这个原因，不是 UV/颜色空间。
+
+正确做法（已用于合并角色）：
+```python
+rebuilt = []
+for entry in source:
+    item = unreal.SkeletalMaterial()
+    item.set_editor_property("material_slot_name", entry.get_editor_property("material_slot_name"))
+    item.set_editor_property("material_interface", material)
+    rebuilt.append(item)
+mesh.set_editor_property("materials", rebuilt)   # 新建结构体才行
+```
+
+### 按 A 重建的合并角色
+
+- 用 `Tools/export_mod_anim_gltf.py` 生成 **`Assets/Moxiang/ue_import/batch/character_light.gltf`**：
+  `m_body01 + m_hair01 + m_face01 + m_hand01 + m_shoes01 + 23000_lod2`（不再有 23250/27250）。
+- 导入为 `SK_Character_Light`（15 槽），用**新建 SkeletalMaterial** 正确写入：
+  0-4 nude、5 hair01、6 face01、7 hands、8 foots、9-14 `M_Char_m_moomyung_proj`。
+- 地图里旧的 `MX_CREATION_PREVIEW` 已替换成这个合并体并播放 `SK_Character_Light_Anim`。
+
+### 当前画面 / 还差什么
+
+- 现在**材质确实生效了**：身体皮肤 + 灰白袍裙，不再是白色 `MI_Default`；
+- 但 23000 的袍子显示的是**灰白内衬层**，参考图的**蓝色外层**还没出来；
+  23000 有 6 个材质块（都写 M_MooMyung），下一步要确认蓝色外层是不是**另一个 part/材质块**，或需要按层设置双面/法线；
+- 已给新材质补 `MATUSAGE_SKELETAL_MESH`，避免每次启动重编译。
+
+### 数据映射（已核实）
+
+- 23650（新手默认装）→ ModList 下标 140 = **23000_lod2.mod** → 贴图 **M_MooMyung**（参考图就是这套）。
+- 24250（轻罗衣）→ 下标 152 = **23250_lod2.mod** → lod2 贴图 **M_kinrin**；base 是 sm_dress01。
+- 28250（土布鞋）→ 下标 210 = **27250.mod** → m_kinrin_s（参考图的靴子其实是默认 m_foots）。
+
+### 下一步
+
+1. 对照参考图确认 23000 的蓝色外层/灰色内衬分别属于哪个材质块（或哪个 .mod part）；
+2. 若是双层，按块设材质/双面；若外层是另一个 part（如 23001），补进合并 glTF；
+3. 完成后把 `SK_Character_Light` 设为创建预览（以及玩家）的正式网格，清理实验资产。
+
+
 
 
 
