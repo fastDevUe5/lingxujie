@@ -52,6 +52,16 @@ if (-not $NoFocus) {
     Start-Sleep -Milliseconds 400
 }
 
+# Live Coding cannot patch while PIE is running; stop PIE first instead of letting the compile fail with
+# "The Editor is currently in a play mode" (repeatedly hit on 2026-11-30).
+$mcp = Join-Path $PSScriptRoot 'mcp.ps1'
+$empty = Join-Path $root 'Saved\mcp_empty.json'
+if (-not (Test-Path $empty)) { Set-Content -Path $empty -Value '{}' -Encoding ASCII }
+if (Test-Path $mcp) {
+    & powershell -ExecutionPolicy Bypass -File $mcp -Toolset 'EditorToolset.EditorAppToolset' -Tool 'StopPIE' -ArgsFile $empty -OutFile (Join-Path $root 'Saved\mcp_pie.txt') | Out-Null
+    Start-Sleep -Milliseconds 600
+}
+
 Write-Host ("triggering Live Coding (Ctrl+Alt+F11) in pid {0}" -f $editor.Id)
 # VK_CONTROL 0x11, VK_MENU (Alt) 0x12, VK_F11 0x7A. KEYEVENTF_KEYUP = 2.
 [Win32.LiveCodingKeys]::keybd_event(0x11, 0, 0, [System.UIntPtr]::Zero)

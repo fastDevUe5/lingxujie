@@ -148,11 +148,6 @@ void ALXJCharMakeController::OnMove(const FInputActionValue& Value)
 		if (FMath::Abs(Axis.X) >= 0.5f)
 		{
 			Panel->StepChoice(Axis.X > 0.f ? 1 : -1);
-			// The scene's character follows the panel: the GameMode swaps the part followers' meshes.
-			if (ALXJCharMakeGameMode* Mode = GetWorld() ? GetWorld()->GetAuthGameMode<ALXJCharMakeGameMode>() : nullptr)
-			{
-				Mode->ApplyAppearance(Panel->GetDefinition());
-			}
 		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: move axis (%.1f, %.1f)"), Axis.X, Axis.Y);

@@ -208,41 +208,15 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		}
 	}
 
-	int32 followers = 0;
-	for (const TTuple<USkeletalMesh*, const TCHAR*>& Part :
-		{ TTuple<USkeletalMesh*, const TCHAR*>(HairMesh, PREVIEW_HAIR_TAG),
-		  TTuple<USkeletalMesh*, const TCHAR*>(FaceMesh, PREVIEW_FACE_TAG) })
-	{
-		// The followers are placed in the map next to the body (same CDO/map path that renders correctly);
-		// the GameMode only re-establishes the leader link. Creating a follower at runtime would put its mesh
-		// through SetSkeletalMeshAsset before the anim system is ready, which is the path that shattered the
-		// body earlier (2026-11-30).
-		ASkeletalMeshActor* Follower = nullptr;
-		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-		{
-			if (It->ActorHasTag(FName(Part.Value)))
-			{
-				Follower = *It;
-				break;
-			}
-		}
-		if (!Follower)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: pre-placed %s missing in the map"), Part.Value);
-			continue;
-		}
-		if (USkeletalMeshComponent* Component = Follower->GetSkeletalMeshComponent())
-		{
-			// The whole point: followers reuse the leader's pose, so hair and face sit on the body without
-			// any bone-space arithmetic.
-			Component->SetLeaderPoseComponent(BaseComponent);
-			++followers;
-		}
-	}
+	// The merged body (SK_Man) already carries the default hair and face in slots 5-6. Separate hair/face
+	// meshes were tried as pose followers, but this import has no usable skin weights for them and they
+	// collapsed to the body root (the "hair in the crotch" seen 2026-11-30). They are not spawned until the
+	// parts are re-imported with weights; the body's own parts are used for now.
+	const int32 followers = 0;
 
 	UE_LOG(LogTemp, Log,
-		TEXT("[LingXuJie] CHARMAKE: %s the character being made (%s + %d follower part(s), leader pose)"),
-		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"), *BaseMesh->GetName(), followers);
+		TEXT("[LingXuJie] CHARMAKE: %s the character being made (%s, merged body parts)"),
+		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"), *BaseMesh->GetName());
 
 	SpawnCreationPanel(Base);
 }

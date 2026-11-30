@@ -19,16 +19,6 @@ TAG = "CreationPreview"
 SCALE = 1.743
 ROLL = 90.0
 
-# Hair and face are followers: the body is the leader and they reuse its pose. All creation skeletons were
-# checked to have the same 95 bone names in the same order (2026-11-30), so leader pose is valid even though
-# each import produced its own USkeleton asset.
-FOLLOWERS = (
-    ("MX_CREATION_HAIR", "CreationPreviewHair",
-     "/Game/Moxiang/Skeletal/Creation/m_hair01/m_hair01/SkeletalMeshes/SK_CreationMHair01.SK_CreationMHair01"),
-    ("MX_CREATION_FACE", "CreationPreviewFace",
-     "/Game/Moxiang/Skeletal/Creation/m_face01/m_face01/SkeletalMeshes/SK_CreationMFace01.SK_CreationMFace01"),
-)
-
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 view = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -61,27 +51,14 @@ if anim is not None:
     component.set_animation(anim)
     component.play(True)
 
-# Hair and face as pose followers of the body (SetLeaderPoseComponent, the official part composition).
-for follower_label, follower_tag, follower_mesh_path in FOLLOWERS:
-    for existing in list(actors.get_all_level_actors()):
-        if existing.get_actor_label() == follower_label or follower_tag in [str(t) for t in existing.tags]:
-            actors.destroy_actor(existing)
-            print("removed old %s" % existing.get_name())
-
-    follower_mesh = unreal.load_object(None, follower_mesh_path)
-    if follower_mesh is None:
-        print("MISSING follower mesh %s" % follower_mesh_path)
-        continue
-    follower = actors.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0.0, 0.0, 0.0),
-                                             unreal.Rotator(pitch=0.0, yaw=0.0, roll=ROLL))
-    follower.set_actor_label(follower_label)
-    follower.set_editor_property("tags", [unreal.Name(follower_tag)])
-    follower_component = follower.get_component_by_class(unreal.SkeletalMeshComponent)
-    follower_component.set_skeletal_mesh_asset(follower_mesh)
-    follower_component.set_relative_scale3d(unreal.Vector(SCALE, SCALE, SCALE))
-    follower_component.set_leader_pose_component(component)
-    print("follower %s mesh=%s leader=%s" % (follower.get_name(), follower_mesh.get_name(),
-                                             component.get_name()))
+# Older builds placed hair/face as separate pose followers. Those part meshes have no usable skin weights in
+# this import (they collapse to the body root), so the followers are removed; the merged body already carries
+# its default hair and face in slots 5-6. Variant swapping waits for properly skinned parts.
+for actor in list(actors.get_all_level_actors()):
+    tags = [str(tag) for tag in actor.tags]
+    if "CreationPreviewHair" in tags or "CreationPreviewFace" in tags:
+        actors.destroy_actor(actor)
+        print("removed stale follower %s" % actor.get_name())
 
 origin, extent = actor.get_actor_bounds(False)
 print("preview %s at %s bounds_origin=%s extent=%s anim=%s" %

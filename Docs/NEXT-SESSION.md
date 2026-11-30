@@ -5836,6 +5836,42 @@ PowerShell `Graphics.CopyFromScreen`（本次用的命令）或系统截图。
 - 编辑器在 L_CharMake，无 PIE；面板固定右侧（251×389）；角色穿 M_KINRIN 套装。
 - 下一步仍是 P4：武器 6 类（缺模型）、女侠身体（缺 mesh）、名字输入、身高/体型 scale。
 
+## 350. 349 的更正：回到 sm_dress01，但必须 opaque；头发多一坨是因为 follower 没蒙皮（2026-11-30 18:26）
+
+### 穿着：M_KINRIN 是错的方向，已回退
+
+- `23250_lod0/1/2` 的 `M_KINRIN.TIF` 是**另一套衣服**（红金甲），不是 24250 轻罗衣；
+  换上去后画面“完全是乱的花的”，人一眼否掉。
+- 正确仍是 base `23250.mod` 的 **`sm_dress01.tga`**（蓝袍 + 红腰带 + 白布下摆）。
+- 但 `sm_dress01` 的 alpha 是**剪影**；之前按 masked 建材质，UV 岛边缘被挖洞，
+  蓝袍看上去像一块块补丁——这才是“乱”的来源。现在改成 **opaque**：
+  - `Tools/build_character.py`：`MASKED_TEXTURES = ()`（不再 masked）；去掉 `TEXTURE_OVERRIDES`；
+  - 重跑 builder：`[9..12] 23250_mat* -> sm_dress01 M_Char_sm_dress01_push`，15/15 槽；
+  - `M_Char_sm_dress01_push` 显式保存（之前只在内存里，重启后会 missing-object）。
+
+### 头发多一坨在裤裆：hair/face follower 没有蒙皮
+
+- 预置的 `SK_CreationMHair01` / `SK_CreationMFace01` 作为 `SetLeaderPoseComponent` follower 时，
+  网格没有可用蒙皮权重，整块塌到身体 root（骨盆/裤裆），所以看起来“多了一个头发”。
+- 隐藏 body slot 5（身体自带头发）后头顶头发消失、裤裆那坨还在 → 证明那坨是 follower。
+- 处理：**删掉 hair/face follower**（地图实例 + `build_charmake_preview.py` 的生成逻辑），
+  改用合并身体自带的 slot 5（头发）/ slot 6（脸）；`ALXJCharMakeGameMode` 不再 spawn/查找 follower。
+- 因此 **P4 的发型/脸型切换暂停**：要等这两个 part 用带蒙皮权重的 glTF 重新导入后再做。
+
+### 其他修正
+
+- `Tools/build_character.py` 的 mesh 读取改成 `unreal.load_object(MESH + ".SK_Man")`：
+  刚保存过材质后 asset registry 可能过期，`EditorAssetLibrary.load_asset` 会返回 None。
+- `Tools/live_compile.ps1` 触发前先 MCP `StopPIE`：避免 “Editor is currently in a play mode” 再刷屏
+  （白名单 count 已按本会话 14 条记录，脚本修好后不应再增长）。
+
+### 验收
+
+- `Saved/Screenshots/blue_opaque_final.png`：蓝袍（无补丁洞）、头顶头发正常、**裤裆没有多余头发**、
+  面板固定右侧；
+- builder 日志 `assigned 15 of 15 slot(s); 0 still empty`；`log_scan RESULT: 0`。
+
+
 
 
 
