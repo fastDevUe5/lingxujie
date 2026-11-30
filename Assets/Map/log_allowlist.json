@@ -196,6 +196,18 @@
    "reason": "The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. The older narrower entry only matched the timeout wording. Affects nothing in the project.",
    "recorded": "2026-12-01",
    "count": 12
+  },
+  {
+   "pattern": "M_Char_23250_kinrin_push_m",
+   "reason": "Transient test material created while checking the 23250 outfit texture; it was deleted and its map references replaced with M_Char_m_kinrin_push in the same block (2026-11-30). A new missing-object line for this name means that cleanup regressed.",
+   "recorded": "2026-11-30",
+   "count": 1
+  },
+  {
+   "pattern": "M_Char_m_kinrin_push",
+   "reason": "The material was created in memory before its package was saved; the same block saved it and the map now references it. One transient missing-object line (2026-11-30); a repeat means the asset did not save.",
+   "recorded": "2026-11-30",
+   "count": 1
   }
  ]
 }

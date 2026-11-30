@@ -276,6 +276,11 @@ def material_is_current(material, texture, two_sided):
 # others are solid 255). An opaque material fills those holes with cloth, which is why the robe looked wrong.
 MASKED_TEXTURES = ("sm_dress01",)
 
+# The item's high-detail LODs (23250_lod0/1/2.mod) name M_KINRIN.TIF, while the base 23250.mod names
+# sm_dress01.tga. The base file's blocks are not the texture the client shows for the creation outfit
+# (2026-11-30: the blue robe did not match the red/gold boots); use the LOD texture.
+TEXTURE_OVERRIDES = {"23250": "m_kinrin"}
+
 PUSH_CM = 0.4
 WEARABLE_PARTS = ("23250", "27250")
 
@@ -478,6 +483,7 @@ def main():
             cache[part] = material_blocks(part)
             log("  %s material blocks: %s" % (part, cache[part]))
         texture_name = os.path.splitext(texture_for_part(cache[part], slot))[0]
+        texture_name = TEXTURE_OVERRIDES.get(part, texture_name)
         if not texture_name:
             log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
             continue

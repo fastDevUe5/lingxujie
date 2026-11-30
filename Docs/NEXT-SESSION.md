@@ -5804,6 +5804,39 @@ PowerShell `Graphics.CopyFromScreen`（本次用的命令）或系统截图。
 - 提交：panel 改造 + 穿着引用调查（见下一条 commit）；
 - 待定：穿着方向 A/B（问人），P4 的武器/性别仍缺素材。
 
+## 349. 穿着贴图找到真正原因：23250 的高 LOD 用的是 M_KINRIN（2026-11-30 18:21）
+
+### 根因（有证据）
+
+- 24250 轻罗衣的模型是 `23250.mod`；base 文件的 4 个材质块写 `sm_dress01.tga`，
+  所以之前按块生成的 `M_Char_sm_dress01_push_m` 是**蓝袍子**；
+- 但同一模型的 **`23250_lod0/1/2.mod` 都写 `M_KINRIN.TIF`**（红金云纹），
+  和靴子 `M_kinrin_s` 是同一套；
+- 隐藏 dress 槽 9-12 的实测：躯干/裤腿全在 9-12 上，0-4 是裸体（皮肤 + 蓝内裤）。
+  所以不是槽位错，是**同一个模型选错了贴图**。
+
+### 修法（官方路径）
+
+1. 导入研究区 `resources/tif/m_kinrin.tif` → `/Game/.../Textures/T_m_kinrin`；
+2. 建 `M_Char_m_kinrin_push`（BaseColor=T_m_kinrin，roughness 0.85，two-sided，push 0.4cm）；
+3. 把 **SK_Man 网格资产**的槽 9-12 设为该材质并保存（玩家角色也一起修好）；
+4. `Tools/build_character.py` 加 `TEXTURE_OVERRIDES = {"23250": "m_kinrin"}`，重建时不再回退到 sm_dress01；
+5. 重跑 `bash Tools/uepy.sh Tools/build_character.py` 验证：15/15 槽，日志
+   `[9..12] 23250_mat* -> m_kinrin -> M_Char_m_kinrin_push`。
+
+### 验收
+
+- PIE/整屏截图 `Saved/Screenshots/kinrin_final.png`：红金云纹衣服 + 白布下摆 + 红金靴，**一套**；
+- 之前的蓝袍子（`panel_v7_screen.png`）是错的，已替换；
+- `log_scan RESULT: 0`（修材质时产生过 2 条 transient missing-object，已清引用；
+  白名单加了 2 条 count=1 的临时条目，见 `Assets/Map/log_allowlist.json`）。
+
+### 当前
+
+- 编辑器在 L_CharMake，无 PIE；面板固定右侧（251×389）；角色穿 M_KINRIN 套装。
+- 下一步仍是 P4：武器 6 类（缺模型）、女侠身体（缺 mesh）、名字输入、身高/体型 scale。
+
+
 
 
 
