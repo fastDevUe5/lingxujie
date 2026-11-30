@@ -52,15 +52,21 @@ def main(argv):
     if flow_problems is None:
         flow_problems = 1 if flow_code != 0 else 0
 
+    retro_code, retro_out = run("retro.py", ["check"])
+    retro_problems = count(retro_out, r"RESULT:\s*(\d+)\s*problem")
+    if retro_problems is None:
+        retro_problems = 1 if retro_code != 0 else 0
+
     if quiet:
-        total = log_problems + flow_problems
-        print("PREFLIGHT: %s (log %d, workflow %d)"
-              % ("ready" if total == 0 else "blocked", log_problems, flow_problems))
-        return 0 if total == 0 else max(1, log_problems or flow_problems)
+        total = log_problems + flow_problems + retro_problems
+        print("PREFLIGHT: %s (log %d, workflow %d, retro %d)"
+              % ("ready" if total == 0 else "blocked", log_problems, flow_problems, retro_problems))
+        return 0 if total == 0 else max(1, log_problems or flow_problems or retro_problems)
 
     print("== preflight ==")
     print("  log problems      : %d" % log_problems)
     print("  workflow problems : %d" % flow_problems)
+    print("  retro problems    : %d" % retro_problems)
     if log_problems:
         print()
         print("  the log gate is not clean - fix these BEFORE starting new work:")
@@ -75,12 +81,22 @@ def main(argv):
         for line in flow_out.splitlines():
             if "PROBLEM" in line:
                 print("   " + line.rstrip())
+    if retro_problems:
+        print()
+        print("  the retro lesson file is not valid (Tools/retro.py check):")
+        for line in retro_out.splitlines():
+            if "PROBLEM" in line:
+                print("   " + line.rstrip())
     print()
-    if log_problems == 0 and flow_problems == 0:
+    if log_problems == 0 and flow_problems == 0 and retro_problems == 0:
         print("PREFLIGHT: ready")
         return 0
     print("PREFLIGHT: blocked")
-    return 1 if log_problems else 2
+    if log_problems:
+        return 1
+    if flow_problems:
+        return 2
+    return 3
 
 
 if __name__ == "__main__":

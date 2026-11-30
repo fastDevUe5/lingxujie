@@ -529,3 +529,22 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 - **不许改已被网格引用的材质**（`!IsRooted()`），只能新建材质资产；
 - 每次涉及外观的提交，必须带一条**可复现命令 + 期望输出**（`mod_inspect` 的 `RESULT` 或 `character_check` 的 `TOTAL`）。
 
+## 16. 协作工作流：每块沉淀一条可执行教训（2026-11-30 定）
+
+**目标**：不靠人反复提醒，让流程自己变好。
+
+- 开工先读 [`Docs/WORKFLOW-CORE.md`](Docs/WORKFLOW-CORE.md)（由 `Tools/retro.py report` 生成）；
+- 每块收尾，如果出现了新的错误/返工，必须加一条教训：
+  ```bash
+  py Tools/retro.py add --area character|workflow|map \
+      --title "一句话" --evidence "日志/测量/截图" \
+      --rule "以后怎么做" --check "可复现命令 -> 期望输出" \
+      --status enforced|documented|debt
+  py Tools/retro.py report
+  ```
+- **`enforced` 必须有 check**；没有机器检查的只能写 `documented`，已知缺口写 `debt`；
+- `py Tools/preflight.py` 已把 `retro.py check` 并入第三道门：教训文件不合法就 **blocked**；
+- 同一 area 的 `enforced` 教训达到 3 条时，`py Tools/retro.py stats` 会要求合并成一个硬门禁，不能只堆文档；
+- **不要手改 `Docs/WORKFLOW-CORE.md`**，它每次由 `report` 重新生成。
+
+
