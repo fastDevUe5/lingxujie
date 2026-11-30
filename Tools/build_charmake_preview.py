@@ -55,9 +55,21 @@ origin, extent = actor.get_actor_bounds(False)
 print("preview %s at %s bounds_origin=%s extent=%s anim=%s" %
       (actor.get_name(), actor.get_actor_location(), origin, extent, anim.get_name() if anim else "MISSING"))
 
-# The panel is NOT created here: building a UUserWidget inside the editor Python and saving the map crashed
-# the editor with "World Memory Leaks" (2026-11-30). It will be a native ALXJCharMakePanelActor whose
-# UWidgetComponent is created in the constructor (CDO), then placed as an instance of that class.
+# --- panel: an instance of the native actor, whose widget component lives in the class CDO -----------------
+for existing in list(actors.get_all_level_actors()):
+    if existing.get_actor_label() == "MX_CREATION_PANEL" or "CreationPanel" in [str(t) for t in existing.tags]:
+        actors.destroy_actor(existing)
+        print("removed old panel %s" % existing.get_name())
+
+panel_location = unreal.Vector(origin.x - 170.0, origin.y + 10.0, origin.z + 70.0)
+panel = actors.spawn_actor_from_class(unreal.LXJCharMakePanelActor, panel_location,
+                                      unreal.Rotator(pitch=0.0, yaw=-90.0, roll=0.0))
+if panel is None:
+    raise SystemExit("could not spawn LXJCharMakePanelActor (was the module rebuilt?)")
+panel.set_actor_label("MX_CREATION_PANEL")
+panel.set_editor_property("tags", [unreal.Name("CreationPanel")])
+print("panel %s at %s rotation %s" % (panel.get_name(), panel.get_actor_location(),
+                                      panel.get_actor_rotation()))
 
 # Frame the character in the editor viewport: camera in front (-Y) looking at the mesh centre.
 camera = unreal.Vector(origin.x, origin.y - max(520.0, extent.z * 4.0), origin.z + 30.0)

@@ -27,6 +27,12 @@
    "recorded": "2026-11-29"
   },
   {
+   "pattern": "Call to unknown method \"server/discover\"",
+   "count": 2,
+   "reason": "The DSH MCP client probes server/discover; the Unreal MCP server does not implement that method and logs it. It is a client protocol probe, not a project error.",
+   "recorded": "2026-11-30"
+  },
+  {
    "pattern": "LogLayoutService: While key",
    "reason": "Editor layout saved under an older key version; SetupLayout re-applies the window geometry anyway. Cosmetic.",
    "recorded": "2026-11-29"

@@ -5643,6 +5643,52 @@ bash Tools/build_all.sh --skip-level                 # 只有类布局变化才�
 
 `2cebbcb` P0 · `2edf10a` P1 · `68d7c85`+`e628c22` P2 · `c28ef49`/`0c04d90`/`4d9fc59`/`ee2b9cb` P3 与工作方式。
 
+## 346. P3 完成：原生面板 actor + 预置实例；编辑器和 PIE 都能看到角色和面板（2026-11-30 17:52）
+
+### 做了什么
+
+- 新增 `ALXJCharMakePanelActor`：构造函数里 `CreateDefaultSubobject<UWidgetComponent>`，
+  设为 Root，`WidgetClass=ULXJCreationWidget`、World space、DrawSize 520×560、Scale 0.34、
+  TwoSided、Transparent、NoCollision，tag `CreationPanel`。
+  这样 widget 由组件 CDO 拥有，避免了“编辑器 Python new UUserWidget → World Memory Leaks 崩溃”。
+- `ULXJCreationWidget::BuildTree`：如果没有表，自动 `LoadObject` `/Game/UI/DT_CharMakeOptions`，
+  并在建完行后 `RefreshRows()`；**编辑器里的预置面板现在显示真实选项**（侠士/啡色短发/鹰眼/剑/50%）。
+- `Tools/build_charmake_preview.py`：放角色 + `ALXJCharMakePanelActor` 实例（角色 bounds 右侧），保存地图。
+- `ALXJCharMakeGameMode::SpawnCreationPanel`：先找 tag `CreationPanel` 的实例**复用**；没有才运行时 spawn。
+- 屏幕方向修正：yaw 90 时相机右轴是 **-X**，面板放到角色 **-X** 侧才在画面右边；
+  `set_charmake_view.py` 的观察点也改成 -X，角色在左、面板在右。
+- 预置角色是 `SkeletalMeshActor`（roll 90 站立），Pawn 现在**保留 roll、只驱动 yaw**，默认 yaw 0；
+  默认 `Distance` 650，PIE 里角色全身 + 面板都在画面内。
+
+### 验收（截图 + 日志）
+
+- 编辑器：`Saved/Screenshots/p3_panel_labels.png` —— 角色 + 右侧面板，标签来自 DataTable；
+- PIE：`Saved/Screenshots/p3_pie_650.png` —— 角色全身 + 面板同框；
+- 日志：
+  ```
+  CHARMAKE: reusing the pre-placed the character being made (SK_Man + 0 follower part(s), leader pose)
+  CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
+  CHARMAKE: reusing the pre-placed the creation panel (V(X=-167.25, Y=6.54, Z=39.47))
+  ```
+- `log_scan RESULT: 0`（新增白名单一条：DSH MCP 客户端探测 `server/discover`，服务器未实现，非工程错误）。
+
+### 还差的细节（不阻塞 P3 验收）
+
+- 原作面板是 251×389（竖长），当前是 520×560@0.34 ≈ 177×190（偏方）；下一步可把 DrawSize 改成
+  520×806@0.24（≈125×193）并加高行距/描金边，视觉更接近。
+- 名称输入框、原作的两条装饰边还没做。
+
+### 下一步：P4（换装）
+
+1. hair/face 的 skeleton 与身体不同（`SK_CreationMHair01_Skeleton`/`SK_CreationMFace01_Skeleton`
+   vs `SK_Man_Skeleton`）。先 retarget/reimport 到同一 skeleton，再 `SetLeaderPoseComponent`；
+2. 武器 6 类按右手 socket；
+3. DataTable 的 `AssetPath` 填每件部件的 mesh 路径，切换时换 follower 的 `SkeletalMeshAsset`。
+
+**注意**：`L_CharMake.umap` 不在 git；预置角色/面板靠
+`bash Tools/uepy.sh Tools/build_charmake_preview.py` 重建（面板 actor 的类已在源码里）。
+
+
 
 
 

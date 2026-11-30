@@ -34,7 +34,7 @@ public:
 
 	/** Distance from the character, in cm. The client zooms between roughly 150 and 900. */
 	UPROPERTY(EditAnywhere, Category = "Creation")
-	float Distance = 420.f;
+	float Distance = 650.f;
 
 	UPROPERTY(EditAnywhere, Category = "Creation")
 	float MinDistance = 150.f;
@@ -82,5 +82,5 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Creation")
 	TObjectPtr<UCameraComponent> Camera;
 
-	float CharacterYaw = 270.f;
+	float CharacterYaw = 0.f;
 };

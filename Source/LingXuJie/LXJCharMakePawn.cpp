@@ -70,7 +70,15 @@ void ALXJCharMakePawn::ApplyCamera()
 				Target = MeshComponent->Bounds.Origin;
 			}
 		}
-		PreviewTarget->SetActorRotation(FRotator(0.f, CharacterYaw, 0.f));
+		// Keep the authored roll for a map-placed SkeletalMeshActor: the model is Y-up and the actor carries
+		// roll 90 to stand it up. Replacing the whole rotation with yaw 0 lays the character on its side
+		// (measured 2026-11-30); only the yaw is ours to drive.
+		FRotator Desired(0.f, CharacterYaw, 0.f);
+		if (const ASkeletalMeshActor* AsMeshActor = Cast<ASkeletalMeshActor>(PreviewTarget))
+		{
+			Desired.Roll = AsMeshActor->GetActorRotation().Roll;
+		}
+		PreviewTarget->SetActorRotation(Desired);
 	}
 
 	SetActorLocation(Target);

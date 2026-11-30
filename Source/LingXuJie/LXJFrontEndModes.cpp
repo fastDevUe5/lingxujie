@@ -13,9 +13,11 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "LXJCharacter.h"
 #include "LXJCharMakeController.h"
+#include "LXJCharMakePanelActor.h"
 #include "LXJCharMakePawn.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
+#include "TimerManager.h"
 
 namespace
 {
@@ -241,10 +243,10 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		TEXT("[LingXuJie] CHARMAKE: %s the character being made (%s + %d follower part(s), leader pose)"),
 		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"), *BaseMesh->GetName(), followers);
 
-	SpawnCreationPanel();
+	SpawnCreationPanel(Base);
 }
 
-void ALXJCharMakeGameMode::SpawnCreationPanel()
+void ALXJCharMakeGameMode::SpawnCreationPanel(AActor* CharacterActor)
 {
 	UWorld* World = GetWorld();
 	if (!World)
@@ -252,30 +254,58 @@ void ALXJCharMakeGameMode::SpawnCreationPanel()
 		return;
 	}
 
-	// The panel as a widget in the world, so it is visible and placeable in the editor viewport - a Canvas HUD can
-	// never be that (UMG/Public/Components/WidgetComponent.h:214 SetWidget, :338 SetWidgetClass, :344 SetWidgetSpace).
-	AActor* Holder = World->SpawnActor<AActor>(AActor::StaticClass(), FVector(260.f, 0.f, 150.f),
-		FRotator(0.f, 180.f, 0.f));
-	if (!Holder)
+	// Reuse the panel placed in the map (visible in the editor viewport, widget owned by the actor's CDO).
+	// A runtime spawn is only the fallback for a map without one.
+	ALXJCharMakePanelActor* PanelActor = nullptr;
+	for (TActorIterator<ALXJCharMakePanelActor> It(World); It; ++It)
 	{
-		return;
+		if (It->ActorHasTag(FName(TEXT("CreationPanel"))))
+		{
+			PanelActor = *It;
+			break;
+		}
 	}
-	UWidgetComponent* Panel = NewObject<UWidgetComponent>(Holder);
-	Holder->SetRootComponent(Panel);
-	Panel->RegisterComponent();
-	Panel->SetWidgetSpace(EWidgetSpace::World);
-	Panel->SetDrawSize(FVector2D(520.f, 560.f));
-	Panel->SetWidgetClass(ULXJCreationWidget::StaticClass());
-	Holder->AddInstanceComponent(Panel);
-	Panel->InitWidget();
+	const bool bReused = PanelActor != nullptr;
 
-	// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py), not from
-	// a C++ array: binding it here keeps the widget independent of how the table was produced.
-	UDataTable* OptionTable = LoadObject<UDataTable>(nullptr,
-		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
-	if (ULXJCreationWidget* Widget = Cast<ULXJCreationWidget>(Panel->GetWidget()))
+	if (!PanelActor)
 	{
-		Widget->SetOptionTable(OptionTable);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		PanelActor = World->SpawnActor<ALXJCharMakePanelActor>(ALXJCharMakePanelActor::StaticClass(),
+			FVector(260.f, 0.f, 150.f), FRotator(0.f, -90.f, 0.f), Params);
+		if (!PanelActor)
+		{
+			return;
+		}
+
+		// The character's mesh bounds are only valid after a tick; place the panel then, +X is screen-right.
+		TWeakObjectPtr<AActor> WeakCharacter = CharacterActor;
+		TWeakObjectPtr<ALXJCharMakePanelActor> WeakPanel = PanelActor;
+		FTimerHandle PlaceHandle;
+		World->GetTimerManager().SetTimer(PlaceHandle, FTimerDelegate::CreateLambda([WeakCharacter, WeakPanel]()
+		{
+			if (!WeakCharacter.IsValid() || !WeakPanel.IsValid())
+			{
+				return;
+			}
+			const USkeletalMeshComponent* Mesh = WeakCharacter->FindComponentByClass<USkeletalMeshComponent>();
+			const FVector Center = Mesh ? Mesh->Bounds.Origin : WeakCharacter->GetActorLocation();
+			WeakPanel->SetActorLocation(Center + FVector(-170.f, 10.f, 70.f));
+		}), 0.2f, false);
+	}
+
+	ULXJCreationWidget* Widget = PanelActor->GetCreationWidget();
+	if (!Widget && PanelActor->GetPanelComponent())
+	{
+		PanelActor->GetPanelComponent()->InitWidget();
+		Widget = PanelActor->GetCreationWidget();
+	}
+
+	if (Widget)
+	{
+		// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py).
+		Widget->SetOptionTable(LoadObject<UDataTable>(nullptr,
+			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")));
 
 		// The controller binds the input and drives this widget; StartPlay runs after the controller exists.
 		if (ALXJCharMakeController* Controller =
@@ -289,7 +319,9 @@ void ALXJCharMakeGameMode::SpawnCreationPanel()
 		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: panel widget missing - no option table bound"));
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: creation panel widget placed in the scene"));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %s the creation panel (%s)"),
+		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"),
+		*PanelActor->GetActorLocation().ToCompactString());
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()

@@ -42,8 +42,8 @@ private:
 	 */
 	void SpawnPreviewCharacter();
 
-	/** Places the creation panel (UMG widget) in the scene. */
-	void SpawnCreationPanel();
+	/** Places the creation panel (UMG widget) in the scene, to the right of the character's centre. */
+	void SpawnCreationPanel(AActor* CharacterActor);
 };
 
 /** Character select: stand-ins for the client's character slots; no pawn yet. */

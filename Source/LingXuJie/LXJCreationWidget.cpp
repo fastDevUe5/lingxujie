@@ -177,6 +177,14 @@ TSharedRef<SWidget> ULXJCreationWidget::RebuildWidget()
 void ULXJCreationWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+
+	// A panel placed in the map (editor preview) has no GameMode to hand it the table, so load the official
+	// asset here. The GameMode still overrides it with SetOptionTable in PIE.
+	if (!OptionTable)
+	{
+		OptionTable = LoadObject<UDataTable>(nullptr,
+			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
+	}
 	RefreshRows();
 }
 
@@ -185,6 +193,14 @@ void ULXJCreationWidget::BuildTree()
 	if (!WidgetTree || RowsBox)
 	{
 		return;
+	}
+
+	// A panel placed in the map is initialised in the editor, where no GameMode hands it a table. Load the
+	// official asset here so the editor preview shows the real option labels, not "--".
+	if (!OptionTable)
+	{
+		OptionTable = LoadObject<UDataTable>(nullptr,
+			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
 	}
 
 	USizeBox* Root = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
@@ -265,6 +281,9 @@ void ULXJCreationWidget::BuildTree()
 	}
 
 	WidgetTree->RootWidget = Root;
+
+	// Labels are only correct after the rows exist; this also runs for a panel placed in the editor.
+	RefreshRows();
 }
 
 void ULXJCreationWidget::RefreshRows()
