@@ -6012,6 +6012,48 @@ mesh.set_editor_property("materials", rebuilt)   # 新建结构体才行
 2. 同时用剪影确认 23170（梨花袍）是否更接近参考图，若是则改用 23170 + `M_ChungUn`；
 3. 两者都按“先轮廓、再材质块、最后 UV 窗口”的顺序，不再整张贴图替换。
 
+## 354. 身体黑块的真因：.mod 法线有 72/355 是零、近一半朝内（2026-11-30 22:13）
+
+人问：“身体材质正确？为什么它的身体上有很多黑色块？”——材质没错，错的是**法线**。
+
+### 测量（`Saved/scratch/check_body_normals.py`）
+
+对 `character_light.gltf` 的 `m_body01_mat1..5` 逐三角形比较“面法线”和“顶点法线”：
+
+| 块 | 朝外 | 朝内 | 零长度法线 |
+| --- | --- | --- | --- |
+| mat5 | 4 | 0 | 72 / 355 |
+| mat4 | 95 | 65 | 72 / 355 |
+| mat3 | 52 | 52 | 72 / 355 |
+| mat2 | 51 | 63 | 72 / 355 |
+| mat1 | 87 | 89 | 72 / 355 |
+
+- 72 个顶点法线长度 = 0 → UE 光照为纯黑；
+- 近一半三角形的法线与面朝向相反 → 背光/黑块；
+- 双面材质只能翻转背面法线，**修不了零法线**；关投影也不是原因（实测仍黑）。
+
+### 修法
+
+`Tools/export_mod_anim_gltf.py` 新增 `recompute_normals(positions, triangles, normals)`：
+- 发现**零法线**或**超过 20% 三角形朝内**时，按三角形重建平滑法线；
+- 每个面法线先按“背离网格中心”定向，再累加到顶点并归一化；
+- 法线正常的模型原样返回，不影响道具/建筑。
+
+重新导出后验证：
+```bash
+py Tools/export_mod_anim_gltf.py .../m_body01.mod .../stand_default.anm Assets/.../character_light.gltf .../m_hair01.mod .../m_face01.mod .../m_hand01.mod .../m_shoes01.mod .../23000.mod
+py Saved/scratch/check_body_normals.py
+# 期望：每个 m_body01_mat* 的 zero-normals=0/355
+```
+实测五个块全部 `zero-normals=0/355`，皮肤黑块消失（`Saved/Screenshots/body_normals_original_mats.png`）。
+
+### 结论
+
+- **身体材质映射一直是对的**（`m_body01`→`m_nude`×5、`m_hands`、`m_foots`、`m_hair01`、`m_face01`）；
+- 黑块是 `.mod` 自带法线损坏，**导出时重算法线**即可；
+- 以后所有角色导出都走这个修好的 `export_mod_anim_gltf.py`。
+
+
 
 
 

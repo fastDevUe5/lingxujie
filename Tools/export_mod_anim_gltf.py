@@ -78,6 +78,69 @@ def parse_mod(path):
     return objects
 
 
+def recompute_normals(positions, triangles, normals):
+    """Repair the client's normals when they are zero or point inward.
+
+    Measured on m_body01: 72 of 355 vertex normals are zero-length and roughly half of the faces
+    disagree with the stored normals, which renders as hard black patches on the skin in UE (the
+    client does not use them the same way). When either defect is present, rebuild smooth normals
+    from the triangles, orienting every face away from the mesh centre so the result is outward.
+    Meshes with sane normals are returned untouched.
+    """
+    zero = sum(1 for n in normals if n[0] * n[0] + n[1] * n[1] + n[2] * n[2] < 1e-8)
+    inward = 0
+    total = 0
+    for triangle in triangles:
+        try:
+            a, b, c = triangle
+            pa, pb, pc = positions[a], positions[b], positions[c]
+        except (IndexError, ValueError):
+            continue
+        ux, uy, uz = pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]
+        vx, vy, vz = pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        length = (nx * nx + ny * ny + nz * nz) ** 0.5
+        if length < 1e-6:
+            continue
+        mx = (normals[a][0] + normals[b][0] + normals[c][0]) / 3.0
+        my = (normals[a][1] + normals[b][1] + normals[c][1]) / 3.0
+        mz = (normals[a][2] + normals[b][2] + normals[c][2]) / 3.0
+        total += 1
+        if mx * nx + my * ny + mz * nz < 0:
+            inward += 1
+    if zero == 0 and (total == 0 or inward < total * 0.2):
+        return normals
+
+    center = [sum(p[i] for p in positions) / len(positions) for i in range(3)]
+    accumulated = [[0.0, 0.0, 0.0] for _ in positions]
+    for triangle in triangles:
+        try:
+            a, b, c = triangle
+            pa, pb, pc = positions[a], positions[b], positions[c]
+        except (IndexError, ValueError):
+            continue
+        ux, uy, uz = pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]
+        vx, vy, vz = pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]
+        nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+        cx = (pa[0] + pb[0] + pc[0]) / 3.0
+        cy = (pa[1] + pb[1] + pc[1]) / 3.0
+        cz = (pa[2] + pb[2] + pc[2]) / 3.0
+        if nx * (cx - center[0]) + ny * (cy - center[1]) + nz * (cz - center[2]) < 0:
+            nx, ny, nz = -nx, -ny, -nz
+        for vertex in (a, b, c):
+            accumulated[vertex][0] += nx
+            accumulated[vertex][1] += ny
+            accumulated[vertex][2] += nz
+    rebuilt = []
+    for normal in accumulated:
+        length = (normal[0] ** 2 + normal[1] ** 2 + normal[2] ** 2) ** 0.5
+        if length < 1e-8:
+            rebuilt.append((0.0, 0.0, 1.0))
+        else:
+            rebuilt.append((normal[0] / length, normal[1] / length, normal[2] / length))
+    return rebuilt
+
+
 def read_mod_mesh(data, payload):
     """Read one mesh block, degrading rather than failing when a block is short.
 
@@ -177,6 +240,7 @@ def read_mod_mesh(data, payload):
         # vector. Shading will be flat, which is what the source says by omitting them.
         normals = [(0.0, 0.0, 1.0)] * vertex_num
 
+    normals = recompute_normals(positions, triangles, normals)
     return {"vertex_num": vertex_num, "positions": positions, "uvs": uvs,
             "triangles": triangles, "groups": groups,
             "influence_starts": starts,
