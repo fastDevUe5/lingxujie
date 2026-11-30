@@ -29,7 +29,14 @@ public:
 
 	UWidgetComponent* GetPanelComponent() const { return Panel; }
 
+protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+
 private:
+	/** Hands the option DataTable to the widget; called both in the editor and at PIE start. */
+	void BindOptionTable();
+
 	UPROPERTY(VisibleAnywhere, Category = "Creation")
 	TObjectPtr<UWidgetComponent> Panel;
 };

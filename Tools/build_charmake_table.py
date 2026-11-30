@@ -53,12 +53,20 @@ def build_rows(groups):
     rows = []
     for group in groups:
         for index, option in enumerate(group["options"]):
+            asset_path = ""
+            if group["key"] in ("hair", "face"):
+                # The imported part meshes are the DataTable's asset reference (official part swapping:
+                # set the follower's SkeletalMeshAsset and keep the body as its leader pose source).
+                stem = "SK_CreationMHair%02d" % (index + 1) if group["key"] == "hair" else "SK_CreationMFace%02d" % (index + 1)
+                folder = "m_hair%02d" % (index + 1) if group["key"] == "hair" else "m_face%02d" % (index + 1)
+                asset_path = "/Game/Moxiang/Skeletal/Creation/%s/%s/SkeletalMeshes/%s.%s" % (
+                    folder, folder, stem, stem)
             rows.append({
                 "Name": "%s_%02d" % (group["key"], index),
                 "Group": group["key"],
                 "Value": option["value"],
                 "Label": option["label"],
-                "AssetPath": "",
+                "AssetPath": asset_path,
             })
     return rows
 

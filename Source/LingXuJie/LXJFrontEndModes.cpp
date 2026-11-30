@@ -15,6 +15,8 @@
 #include "LXJCharMakeController.h"
 #include "LXJCharMakePanelActor.h"
 #include "LXJCharMakePawn.h"
+#include "LXJCharMakeTable.h"
+#include "LXJCharacterDef.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
 #include "TimerManager.h"
@@ -211,31 +213,30 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		{ TTuple<USkeletalMesh*, const TCHAR*>(HairMesh, PREVIEW_HAIR_TAG),
 		  TTuple<USkeletalMesh*, const TCHAR*>(FaceMesh, PREVIEW_FACE_TAG) })
 	{
-		if (!Part.Key)
+		// The followers are placed in the map next to the body (same CDO/map path that renders correctly);
+		// the GameMode only re-establishes the leader link. Creating a follower at runtime would put its mesh
+		// through SetSkeletalMeshAsset before the anim system is ready, which is the path that shattered the
+		// body earlier (2026-11-30).
+		ASkeletalMeshActor* Follower = nullptr;
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 		{
-			continue;
-		}
-		// Leader pose needs one skeleton for leader and follower. The parts were imported from separate .mod
-		// files and carry their own skeletons; using them now produces giant shards (2026-11-30).
-		if (Part.Key->GetSkeleton() != BaseMesh->GetSkeleton())
-		{
-			// A known limitation until P4 retargets the parts; Log (not Warning) so the log gate stays clean.
-			UE_LOG(LogTemp, Log,
-				TEXT("[LingXuJie] CHARMAKE: %s uses skeleton %s, body uses %s - leader pose needs the same skeleton; skipped until P4 retarget"),
-				*Part.Key->GetName(),
-				Part.Key->GetSkeleton() ? *Part.Key->GetSkeleton()->GetName() : TEXT("none"),
-				BaseMesh->GetSkeleton() ? *BaseMesh->GetSkeleton()->GetName() : TEXT("none"));
-			continue;
-		}
-		if (ASkeletalMeshActor* Actor = SpawnPart(Part.Key, Part.Value))
-		{
-			if (USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent())
+			if (It->ActorHasTag(FName(Part.Value)))
 			{
-				// The whole point: followers reuse the leader's pose, so hair and face sit on the body without
-				// any bone-space arithmetic.
-				Component->SetLeaderPoseComponent(BaseComponent);
-				++followers;
+				Follower = *It;
+				break;
 			}
+		}
+		if (!Follower)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: pre-placed %s missing in the map"), Part.Value);
+			continue;
+		}
+		if (USkeletalMeshComponent* Component = Follower->GetSkeletalMeshComponent())
+		{
+			// The whole point: followers reuse the leader's pose, so hair and face sit on the body without
+			// any bone-space arithmetic.
+			Component->SetLeaderPoseComponent(BaseComponent);
+			++followers;
 		}
 	}
 
@@ -322,6 +323,74 @@ void ALXJCharMakeGameMode::SpawnCreationPanel(AActor* CharacterActor)
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %s the creation panel (%s)"),
 		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"),
 		*PanelActor->GetActorLocation().ToCompactString());
+}
+
+void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	auto FindTagged = [World](const TCHAR* Tag) -> ASkeletalMeshActor*
+	{
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(Tag)))
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	};
+
+	ASkeletalMeshActor* Body = FindTagged(PREVIEW_TAG);
+	USkeletalMeshComponent* Leader = Body ? Body->GetSkeletalMeshComponent() : nullptr;
+	UDataTable* OptionTable = LoadObject<UDataTable>(nullptr,
+		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
+
+	auto ApplyPart = [&](const TCHAR* ActorTag, const TCHAR* Group, int32 Index)
+	{
+		ASkeletalMeshActor* PartActor = FindTagged(ActorTag);
+		if (!PartActor)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s part actor missing"), Group);
+			return;
+		}
+		USkeletalMeshComponent* PartComponent = PartActor->GetSkeletalMeshComponent();
+		if (!PartComponent || !OptionTable)
+		{
+			return;
+		}
+
+		const FName RowName(*FString::Printf(TEXT("%s_%02d"), Group, Index));
+		const FCharMakeOptionRow* Row = OptionTable->FindRow<FCharMakeOptionRow>(RowName,
+			TEXT("ALXJCharMakeGameMode::ApplyAppearance"));
+		if (!Row || Row->AssetPath.IsEmpty())
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s row %s has no asset path"), Group, *RowName.ToString());
+			return;
+		}
+
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Row->AssetPath);
+		if (!Mesh)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s mesh missing (%s)"), Group, *Row->AssetPath);
+			return;
+		}
+
+		// Official part swap: the follower's mesh changes, the body stays its leader pose source.
+		PartComponent->SetSkeletalMeshAsset(Mesh);
+		if (Leader)
+		{
+			PartComponent->SetLeaderPoseComponent(Leader);
+		}
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s -> %s (%s)"), Group, *Row->Label, *Mesh->GetName());
+	};
+
+	ApplyPart(PREVIEW_HAIR_TAG, TEXT("hair"), Definition.Hair);
+	ApplyPart(PREVIEW_FACE_TAG, TEXT("face"), Definition.Face);
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()

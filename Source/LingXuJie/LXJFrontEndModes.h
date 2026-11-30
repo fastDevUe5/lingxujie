@@ -13,6 +13,8 @@
 #include "GameFramework/GameModeBase.h"
 #include "LXJFrontEndModes.generated.h"
 
+struct FLXJCharacterDef;
+
 /** Title / login scene: the front screen (its HUD owns the create-character entry). */
 UCLASS()
 class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
@@ -33,6 +35,9 @@ public:
 	ALXJCharMakeGameMode();
 
 	virtual void StartPlay() override;
+
+	/** Swap the part followers to the definition's hair/face meshes (official leader-pose composition). */
+	void ApplyAppearance(const FLXJCharacterDef& Definition);
 
 private:
 	/**

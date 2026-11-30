@@ -1,7 +1,13 @@
 #include "LXJCharMakePanelActor.h"
 
 #include "Components/WidgetComponent.h"
+#include "Engine/DataTable.h"
 #include "LXJCreationWidget.h"
+
+namespace
+{
+	const TCHAR* OPTION_TABLE = TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions");
+}
 
 ALXJCharMakePanelActor::ALXJCharMakePanelActor()
 {
@@ -26,4 +32,26 @@ ALXJCharMakePanelActor::ALXJCharMakePanelActor()
 ULXJCreationWidget* ALXJCharMakePanelActor::GetCreationWidget() const
 {
 	return Panel ? Cast<ULXJCreationWidget>(Panel->GetWidget()) : nullptr;
+}
+
+void ALXJCharMakePanelActor::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	BindOptionTable();
+}
+
+void ALXJCharMakePanelActor::BeginPlay()
+{
+	Super::BeginPlay();
+	BindOptionTable();
+}
+
+void ALXJCharMakePanelActor::BindOptionTable()
+{
+	// The widget builds its rows when the component initialises, which happens before a GameMode exists in
+	// the editor. Binding here means the placed panel shows the real option labels, not "--".
+	if (ULXJCreationWidget* Widget = GetCreationWidget())
+	{
+		Widget->SetOptionTable(LoadObject<UDataTable>(nullptr, OPTION_TABLE));
+	}
 }

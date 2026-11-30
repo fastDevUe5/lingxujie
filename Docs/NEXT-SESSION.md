@@ -5688,6 +5688,64 @@ bash Tools/build_all.sh --skip-level                 # 只有类布局变化才�
 **注意**：`L_CharMake.umap` 不在 git；预置角色/面板靠
 `bash Tools/uepy.sh Tools/build_charmake_preview.py` 重建（面板 actor 的类已在源码里）。
 
+## 347. P4 第一块：leader pose 组合成功，发型/脸型可切换（2026-11-30 18:00）
+
+### 先做的调研（官方机制）
+
+- 分部件用 `USkinnedMeshComponent::SetLeaderPoseComponent`（`SkinnedMeshComponent.h:1884`）；
+- 比较了 4 个 skeleton 的 `AnimPose.get_bone_names()`：body / hair01 / hair02 / face01 **都是 95 根、
+  同名同顺序**（Bip01, Bip01-Pelvis, …）。所以**不需要 retarget**，各 mesh 自己的 skeleton 资产
+  也能被 leader pose 按骨头名字映射。
+- 之前炸开不是 skeleton 不匹配，而是运行时 `SetSkeletalMeshAsset` 的 bind pose 问题（344）。
+
+### 完成的内容
+
+1. `Tools/build_charmake_preview.py` 现在预置三件套：
+   - `MX_CREATION_PREVIEW`（SK_Man，leader）；
+   - `MX_CREATION_HAIR`（SK_CreationMHair01）、`MX_CREATION_FACE`（SK_CreationMFace01），
+     各自 `set_leader_pose_component(body)`；
+   - 面板 `MX_CREATION_PANEL`。
+   编辑器里直接能看到“身体 + 头发 + 脸 + 面板”（截图 `Saved/Screenshots/p4_parts_close.png`）。
+2. `Tools/build_charmake_table.py` 给 8 个 hair / 8 个 face 行填了 `AssetPath`
+   （`/Game/Moxiang/Skeletal/Creation/m_hairNN/.../SK_CreationMHairNN`）。
+3. `ALXJCharMakeGameMode::ApplyAppearance(Def)`：按 DataTable 的 `AssetPath` 换 follower 的
+   `SkeletalMeshAsset`，并重新 `SetLeaderPoseComponent`。
+4. 控制器 `OnMove` 里 ←/→ 改完选项后调用 `ApplyAppearance`，所以面板和场景角色同步。
+5. `Tools/prepare_creation_parts.py`：给 16 个 hair/face 材质补 `MATUSAGE_SKELETAL_MESH` 并保存
+   （否则换到 hair04 时引擎每次都重编译材质、刷 LogSkeletalMesh 警告）。
+6. `ALXJCharMakePanelActor::OnConstruction/BeginPlay` 绑定 DataTable：
+   这样**重启后从关卡加载**的预置面板也能显示真实标签（之前重启后是 "--"）。
+
+### 验收证据
+
+- 运行时切换：PIE 里执行临时命令（已删除）把发型切到 index 3：
+  ```
+  P4: hair -> 黑夜飘逸 (SK_CreationMHair04)
+  ```
+  截图 `Saved/Screenshots/p4_hair3.png`（发型变成带刘海的黑色长发）。
+- PIE 完整画面：`Saved/Screenshots/p4_pie_final.png` —— 角色（含头发/脸）+ 面板，
+  日志 `reusing the pre-placed the character being made (SK_Man + 2 follower part(s), leader pose)`。
+- 编辑器：`Saved/Screenshots/p4_parts_close.png`（近景，头发/脸贴着头）；
+  `p4_labels_after_load.png`（重启后标签仍来自 DataTable）。
+- `log_scan RESULT: 0`。
+
+### P4 还差的部分（下次继续）
+
+- **性别**：目前只有男性身体，`Sex=1` 的女侠 mesh 还没有导入；
+- **武器 6 类**：Content 里只有一把 `SK_Manm_gum_01`，剑/拳/刀/枪/弓/暗器 缺 6 个模型；
+  需要去研究区找模型，导入时保持 95 根同名骨头，再挂到右手 socket；
+- **名字输入**：原作有输入框，当前是固定 `少侠`；
+- **身高/体型**：DataTable 有 0..1，但还没作用到预览 mesh 的 scale；
+- 以上完成后跑 P4 验收（四组选项各切换一次 + 确认后带进世界）。
+
+### 注意
+
+- follower **必须是关卡预置的**；GameMode 只重设 leader 链接，不再运行时 spawn follower
+  （运行时 `SetSkeletalMeshAsset` 会打回坏 bind pose）。
+- 临时验收命令 `LingXuJie.ApplyCreationHair` 已删除，源码里没有测试钩子。
+- 面板标签绑定走 `OnConstruction`，重启/加载关卡后仍有效。
+
+
 
 
 
