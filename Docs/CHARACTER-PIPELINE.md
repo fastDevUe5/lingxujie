@@ -100,8 +100,8 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 
 **UV 朝向**
 - `23000_lod2` 的 UV 三角方向是**混合**的（group2 +78/-101、group3 +13/-109、group4 +13/-133、group5 +88/-92）；
-- 因此**不能全局 U 翻转**；实测只有 **slot 9/10（group4/5）** 需要 U 翻转，才能去掉腰侧/衣摆白块；
-- 局部 U 翻转已写入 `SK_Character_LowSet` 资产槽 9/10；`M_LowSet_Armor_uflip` 为对应材质。
+- 因此**不能全局 U 翻转**；实测 **slot 7–10（group 2–5）** 需要 U 翻转，group 0/1（slot 5/6）保持原 UV；
+- 局部 U 翻转已写入 `SK_Character_LowSet` 资产槽 7–10；`M_LowSet_Armor_uflip` 为对应材质。
 
 ## 7. 原客户端没有 PBR 贴图（2026-12-01 资源清单核实）
 
