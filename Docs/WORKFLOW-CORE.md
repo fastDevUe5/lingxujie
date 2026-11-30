@@ -21,6 +21,8 @@
 | L004 | measured | ModList 下标是行号-3，不能心算 | 必须用 models.index(name) 或脚本打印 index 核对 | Docs/CHARACTER-PIPELINE.md 事实表 + mod_inspect | documented |
 | L005 | measured | 物品名必须按 GBK 解码二进制表 | 从 ItemList.bin.txt 按 GBK 解码，并与 col3/模型表交叉核对 | Docs/CHARACTER-PIPELINE.md 物品表 | documented |
 | L006 | observed | 改已被网格引用的材质会触发 !IsRooted() 崩溃 | 只新建材质资产再赋槽，不 delete_all_material_expressions 在用材质 | Tools/character_check.py 读回材质类 | documented |
+| L008 | observed | 鞋间隙原假设作废：由 L012 的 body01 隐藏解释 | 叠穿保留 body01 内层；不要用 bind 假设解释视觉间隙 | 待补：鞋 bind 检查 | documented |
+| L012 | observed | 把 body01 隐藏后，袍摆和鞋之间出现断脚 | 叠穿模型保留 body01 作为内层皮肤/腿，不要整段隐藏；只隐藏会穿模的躯干块 | Saved/Screenshots/body_under_robe.png 与 character_check.py 槽位报告 | documented |
 
 ### workflow
 
@@ -28,14 +30,6 @@
 | --- | --- | --- | --- | --- | --- |
 | L010 | observed | 为清日志反复重启编辑器 | 日志用 log_scan 白名单或自然新会话处理；重启只允许类布局/LiveCoding 失败/打包 | preflight.py workflow gate + py Tools/editor_restart.py --status | documented |
 | L011 | observed | 同一问题连续试错，不写测量报告 | 同一层两次没结论就停下，写“卡在哪层/证据/下一步 A/B” | Docs/CHARACTER-PIPELINE.md 五层验收 | documented |
-
-## 假设（不得当规则）
-
-- **L008** 鞋的 z 范围被误读；左脚间隙原因仍未证明：先核对坐标变换（cp 的轴/符号）再谈 bind；左脚间隙另查 X/Y 与动画，未证明前写 debt（证据：glTF cp 把 Y 取反：身体脚底 z≈0.92，鞋 z≈0.92~1.08，正好在脚下；之前说 z=1.0 悬空是符号读错）
-
-## 未还的技术债
-
-- **L008** 鞋的 z 范围被误读；左脚间隙原因仍未证明：先核对坐标变换（cp 的轴/符号）再谈 bind；左脚间隙另查 X/Y 与动画，未证明前写 debt
 
 ## 重复错误升级
 

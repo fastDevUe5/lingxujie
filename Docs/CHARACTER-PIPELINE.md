@@ -58,7 +58,7 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 2. `.mod` 法线可能大量为零/朝内；导出器必须调用 `recompute_normals()`，否则皮肤黑块。
 3. 修改**已被网格引用**的材质会触发 `Assertion failed: !IsRooted()`；只能新建材质资产。
 4. `m_shoes01` 的影响记录是 **32 字节**步长，不是 44；头部 `phy_bones=50` 但 68 个起点会复用记录。
-5. **鞋的 z 范围不是问题**：glTF 的 `cp()` 把 Y 取反，身体脚底在 `z≈0.92`，鞋在 `z≈0.92~1.08`，正好在脚下；之前把“z 0.9~1.1”当成悬空是误读符号。画面里左脚仍有间隙，但原因未证明，不能写成 bind 空间结论（见 L008 debt）。
+5. **“断脚”不是鞋的 bind 问题**：`cp()` 取反 Y，鞋 z≈0.92~1.08 本来就在脚下；真正原因是把 body01 整段用隐藏材质，袍摆和鞋之间没有腿。把 body01 槽换回 `m_nude` 后空隙被腿/脚填满（L012，observed）。
 6. glTF 的 POSITION accessor **必须保留 `min/max`**，否则 Interchange 报 `mesh import failed`。
 
 ## 4. 和 agent 协作的提示词模板
