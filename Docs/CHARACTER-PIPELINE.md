@@ -102,3 +102,19 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 - `23000_lod2` 的 UV 三角方向是**混合**的（group2 +78/-101、group3 +13/-109、group4 +13/-133、group5 +88/-92）；
 - 因此**不能全局 U 翻转**；实测只有 **slot 9/10（group4/5）** 需要 U 翻转，才能去掉腰侧/衣摆白块；
 - 局部 U 翻转已写入 `SK_Character_LowSet` 资产槽 9/10；`M_LowSet_Armor_uflip` 为对应材质。
+
+## 7. 原客户端没有 PBR 贴图（2026-12-01 资源清单核实）
+
+`Character.pak` 里 `M_MooMyung` 只有：
+
+| 文件 | 用途 |
+| --- | --- |
+| `m_moomyung.dds` | 衣服 BaseColor |
+| `m_moomyung_s.dds` | 鞋 BaseColor |
+| `m_moomyung_h.dds` | 头发 BaseColor |
+| `w_moomyung.uvw` | UV 数据 |
+
+**没有** normal / roughness / metallic / specular 贴图。原客户端是 D3D8 固定管线 + `.mtl` 的 `*COLOR / *BRIGHT`，不是 PBR。
+因此当前只用 BaseColor 的材质在“通道”上是忠于原作的；不要再找不存在的法线/粗糙度图，也不要为了“像 PBR”自造通道。
+
+调用链：`ItemList` → `col32` → `ModList` → `.mod` 材质块 → 同名 `.dds/.tga`；`.mtl` 只提供颜色/亮度，不提供 PBR 贴图。
