@@ -17,6 +17,7 @@
 | L002 | measured | 身体黑块是 .mod 零/朝内法线，不是材质 | 导出时调用 recompute_normals()，检查 zero=0、inward<=20% | py Tools/mod_inspect.py <mod> -> normals: zero=0 + glTF NORMAL accessor 统计 zero=0/355（第二数据路径） | enforced |
 | L007 | measured | m_shoes01 的影响记录是 32 字节，不是 44 | 解析器自动在 44/32/16/8 里选合法对最多的步长，并按 start+count 读满记录 | py Tools/mod_inspect.py .../m_shoes01.mod -> stride=32 valid=50 + scan_shoe_stride.py: stride=32 valid=50（直接字节扫描） | enforced |
 | L009 | measured | glTF POSITION accessor 必须保留 min/max | 改写顶点后重新计算并写回 min/max | Tools/character_check.py 能加载网格 + LogInterchangeEngine: Interchange import completed（导入成功日志） | enforced |
+| L013 | measured | 新建材质没有 MATUSAGE_SKELETAL_MESH 会被换成默认灰材质 | 所有给 SkeletalMesh 用的材质，无论新建还是复用，都要先 has_material_usage/set_material_usage 再保存 | bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK（缺 usage 会报 BAD） + Saved/Logs 不再出现 'missing usage flag SkeletalMesh'；画面靴子由灰变红金 | enforced |
 | L003 | measured | 用颜色判断衣服，导致反复换贴图 | 先剪影、再块染色、最后 UV；颜色只做最终确认 | Tools/render_silhouettes.py 输出对照表 | documented |
 | L004 | measured | ModList 下标是行号-3，不能心算 | 必须用 models.index(name) 或脚本打印 index 核对 | Docs/CHARACTER-PIPELINE.md 事实表 + mod_inspect | documented |
 | L005 | measured | 物品名必须按 GBK 解码二进制表 | 从 ItemList.bin.txt 按 GBK 解码，并与 col3/模型表交叉核对 | Docs/CHARACTER-PIPELINE.md 物品表 | documented |

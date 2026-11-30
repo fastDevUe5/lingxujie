@@ -166,5 +166,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L013",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "新建材质没有 MATUSAGE_SKELETAL_MESH 会被换成默认灰材质",
+    "evidence": "LogMaterial: M_Char_kinrin_boot missing usage flag SkeletalMesh, Default Material will be used; 设置后靴子从灰色变成红金贴图",
+    "rule": "所有给 SkeletalMesh 用的材质，无论新建还是复用，都要先 has_material_usage/set_material_usage 再保存",
+    "check": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK（缺 usage 会报 BAD）",
+    "repro": "has_material_usage 为 False -> set_material_usage(MATUSAGE_SKELETAL_MESH) -> True",
+    "second_check": "Saved/Logs 不再出现 'missing usage flag SkeletalMesh'；画面靴子由灰变红金",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

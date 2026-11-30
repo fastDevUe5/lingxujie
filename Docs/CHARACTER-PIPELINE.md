@@ -59,6 +59,9 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 3. 修改**已被网格引用**的材质会触发 `Assertion failed: !IsRooted()`；只能新建材质资产。
 4. `m_shoes01` 的影响记录是 **32 字节**步长，不是 44；头部 `phy_bones=50` 但 68 个起点会复用记录。
 5. **“断脚”不是鞋的 bind 问题**：`cp()` 取反 Y，鞋 z≈0.92~1.08 本来就在脚下；真正原因是把 body01 整段用隐藏材质，袍摆和鞋之间没有腿。把 body01 槽换回 `m_nude` 后空隙被腿/脚填满（L012，observed）。
+
+6. **靴子发灰必须查 `MATUSAGE_SKELETAL_MESH`**：`M_Char_kinrin_boot` 缺 usage 时日志明确写 `Default Material will be used in game`，画面就是灰靴；补 usage 后才显示贴图（L013，enforced）。
+   靴子候选（25 个模型实测）：`27250` 是红金 `m_kinrin_s`，不是参考的深色；**`27030` 皮靴（`m_sooheng_s`，平均色 45/64/73）最接近深蓝灰**，当前预览用它。
 6. glTF 的 POSITION accessor **必须保留 `min/max`**，否则 Interchange 报 `mesh import failed`。
 
 ## 4. 和 agent 协作的提示词模板
