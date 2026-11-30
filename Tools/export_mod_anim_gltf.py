@@ -214,10 +214,30 @@ def read_mod_mesh(data, payload):
         cursor += MOD_PHYSIQUE_VERTEX
 
     records = []
-    for _ in range(phy_bones):
+    # Most meshes store 44-byte influence records, but m_shoes01 uses 32-byte ones. Reading the
+    # wrong stride produced garbage bone indices (e.g. 3224002256) and detached shoes. Pick the
+    # stride whose first eight bytes look like (bone index, weight) for the most records.
+    def score_stride(stride):
+        good = 0
+        for index in range(phy_bones):
+            offset = cursor + index * stride
+            bone, weight = safe_unpack("<If", offset, (1 << 30, -1.0))
+            if 0 <= bone < 512 and 0.0 <= weight <= 1.0:
+                good += 1
+        return good
+
+    strides = (44, 32, 16, 8)
+    record_stride = max(strides, key=score_stride)
+    # m_shoes01 says 50 bones in the header but its 68 start entries point at records 0..67. Reading
+    # only phy_bones leaves the last 18 vertices without a record (they stay at the bind pose and one
+    # shoe floats). Read as many records as the starts actually address.
+    needed = phy_bones
+    if starts:
+        needed = max(needed, max(start + count for count, start in starts))
+    for _ in range(needed):
         values = safe_unpack("<If", cursor, (0, 0.0))
         records.append((values[0], values[1]))
-        cursor += MOD_BONE_SIZE
+        cursor += record_stride
 
     # Normals are conditional, not unconditional. The client reads them only when the mesh is
     # neither light-mapped nor view-aligned:

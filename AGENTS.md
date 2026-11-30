@@ -509,3 +509,23 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 - 类目沉淀：一类对象验证通过后，在 `Docs/NEXT-SESSION.md` 该节标题加 `[CLASS:类名]`，
   并在正文写一行「结论：…」，然后跑 `python Tools/harvest_skill.py` 自动更新技能文档的类目表；
   收尾时用 `python Tools/harvest_skill.py --check` 确认是 `up to date`。
+
+## 15. 角色外观：五层验收，不许跳层（2026-11-30 定）
+
+**背景**：角色外观连续返工，根因不是贴图，而是槽位写回无效、零法线、鞋的记录步长/绑定空间。
+详细流程、事实表、工具用法见 [Docs/CHARACTER-PIPELINE.md](Docs/CHARACTER-PIPELINE.md)。
+
+**硬性顺序**：
+1. 轮廓（`Tools/render_silhouettes.py`）；
+2. 骨骼/法线（`Tools/mod_inspect.py`，要求 `zero=0`）；
+3. 材质槽（`bash Tools/uepy.sh Tools/character_check.py`，要求 `TOTAL: OK`，不得有 `MaterialInstanceConstant`）；
+4. 块覆盖（`M_DebugBlock0..5` 纯色）；
+5. UV/绑定（UV 盒、参考并排）。
+
+**规则**：
+- **同一层连续两次没结论，停下来写测量报告**（卡在哪层、证据、下一步 A/B），不许继续换贴图/参数；
+- **不许用颜色判断对错**，颜色只做最后确认；
+- **不许为清日志重启编辑器**；重启只允许类布局、Live Coding 失败、打包/commandlet；
+- **不许改已被网格引用的材质**（`!IsRooted()`），只能新建材质资产；
+- 每次涉及外观的提交，必须带一条**可复现命令 + 期望输出**（`mod_inspect` 的 `RESULT` 或 `character_check` 的 `TOTAL`）。
+

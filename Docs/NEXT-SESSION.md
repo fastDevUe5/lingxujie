@@ -6107,6 +6107,44 @@ py Saved/scratch/check_body_normals.py
 - 23000 的 slot 13 上身 UV 落在 `M_MooMyung` 的**白色内衬区**，slot 14 裙落在蓝色区——
   需要按 slot 做 UV 窗口，或确认参考图的上身是**另一件内搭**。
 
+## 356. 精确数据：默认蓝袍是 m_body04 + man_dopo_blue01（2026-11-30 22:36）
+
+### 数据来源（不是猜）
+
+`resources/mod/m_body00..05.mod` 的材质块：
+
+| 模型 | 贴图 | 轮廓 |
+| --- | --- | --- |
+| m_body00 | gibon01-01 | 基础布衣 |
+| m_body01 | m_nude | 裸体（之前一直用的） |
+| m_body02 | sm_dress02-01 | 宽腿裤 |
+| m_body03 | duru-base01 | 浅蓝/青绿花纹长袍 |
+| **m_body04** | **man_dopo_blue01** | **蓝色道袍、长袖、及踝** |
+| m_body05 | gab001 | 短打 |
+
+- `man_dopo_blue01.dds` 实际画面：蓝袍 + 金色滚边 + 白色腰带；
+- `m_body04` 剪影：长袖、及踝、闭合长袍——与参考图轮廓一致；
+- 参考图对比：`Saved/Screenshots/dopo_vs_ref.png`（左参考、右 m_body04）。
+
+### 已完成的合并体
+
+- 导出 `character_dopo.gltf`（m_body04 + m_hair01 + m_face01 + m_hand01 + m_shoes01）；
+- 导入 `SK_Character_Dopo`（9 槽），贴图 `T_man_dopo_blue01`，材质 `M_Char_man_dopo_blue`；
+- 地图预览已切换到该合并体，姿态/长袍/蓝袍都正确。
+
+### 还差的
+
+- 参考腰带偏**青绿**，dopo 是白/金；候选 `m_body03`（duru-base01）更接近，但导入时
+  `SK_Character_Duru_Anim` 报 `Invalid empty skeleton`（79 骨骼 vs 96 动画），网格未保存成功；
+- 下一步：m_body03 只导网格（已验证 glTF 去掉 animations 后能导），再单独做骨骼重定向/动画；
+- 发型/鞋也可按 `m_hair01`/`m_shoes01` 再对参考图。
+
+### 关键结论
+
+**默认外观不是 m_body01 + 23000 外衣，而是 m_body04 这套“穿好的身体”模型。**
+以后做创建角色外观，先查 `m_body00..05` 的贴图/轮廓，再谈外衣。
+
+
 
 
 

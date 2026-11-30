@@ -1,0 +1,75 @@
+# 角色外观管线（五层验收）
+
+> 这份文档是 2026-11-30 角色外观反复返工后的固化流程。开工前先读，按顺序过五层；
+> **同一层两次没结论就停下来写测量报告**，不许继续换贴图/参数。
+
+## 0. 事实来源（先查表，不猜）
+
+| 物品 id | 名称 | col3 | 模型 | 贴图 |
+| --- | --- | --- | --- | --- |
+| **23000** | **轻罗衣** | 127 | `23000_lod2` | `M_MooMyung` |
+| 23650 | 软猬甲 | 140 | `23130.mod` | `M_AkPi` |
+| 23900 | 龙纹袍 | 145 | `23180` | `M_YongMoon`（红金） |
+| 24000 | 梨花袍 | 147 | `23200`（裤子） | `sm_dress01` |
+| 24250 | 衡山云雾衣 | 152 | `23250_lod2`（裤子） | `M_kinrin` |
+
+**默认“穿好的身体”是 `m_body04` + `man_dopo_blue01`（蓝色道袍）**，不是裸体 `m_body01` 再套外衣。
+
+身体变体：
+
+| 模型 | 贴图 | 轮廓 |
+| --- | --- | --- |
+| m_body00 | gibon01-01 | 基础布衣 |
+| m_body01 | m_nude | 裸体 |
+| m_body02 | sm_dress02-01 | 宽腿裤 |
+| m_body03 | duru-base01 | 浅蓝/青绿长袍（腰带更接近参考） |
+| **m_body04** | **man_dopo_blue01** | **蓝色道袍、长袖、及踝** |
+| m_body05 | gab001 | 短打 |
+
+取名字必须用 `ItemList.bin.txt` 按 **GBK** 解码；`tables/*.csv` 里的名字是乱码。
+ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(name)` 核对，不能心算。
+
+## 1. 五层验收
+
+| 层 | 检查 | 命令 / 证据 | 通过标准 |
+| --- | --- | --- | --- |
+| 1 轮廓 | 模型是不是目标那件 | `python Tools/render_silhouettes.py --out Saved/sil.png m_body04 23000` | 剪影与参考同型 |
+| 2 骨骼/法线 | 零法线、朝内比例、骨骼数 | `py Tools/mod_inspect.py <mod>` | `zero=0`、`inward ≤ 20%`、骨骼数符合 |
+| 3 材质槽 | 槽位是不是真 Material | `bash Tools/uepy.sh Tools/character_check.py` | 全部 `RESULT: OK`，没有 `MaterialInstanceConstant` |
+| 4 块覆盖 | 每个 slot 覆盖上身/裙/袖/鞋 | `M_DebugBlock0..5` 纯色截图 | 每块归属与规格表一致 |
+| 5 UV/绑定 | UV 是否落在贴图有效区、鞋是否在脚踝 | UV 盒叠加、参考并排 | 无灰块、无悬空鞋、无断脚 |
+
+**不要用颜色判断对错。** 颜色受光照/图集/背光影响；先轮廓、再块、最后 UV。
+
+## 2. 工具
+
+| 工具 | 用途 | 运行 |
+| --- | --- | --- |
+| `Tools/mod_inspect.py` | 读 `.mod`：材质/贴图、骨骼、三角形、法线、影响记录步长 | `py Tools/mod_inspect.py <mod> [--json out]` |
+| `Tools/render_silhouettes.py` | 批量模型剪影对照表 | 需 Pillow：`<dsh-python> Tools/render_silhouettes.py --range 23000 23290 --out Saved/cloth.png` |
+| `Tools/character_check.py` | 编辑器内读回网格槽位/材质类/骨骼/包围盒 | `bash Tools/uepy.sh Tools/character_check.py` |
+| `Tools/export_mod_anim_gltf.py` | `.mod` → glTF（含法线重算、影响记录步长自适应） | 见该文件头 |
+
+`mod_inspect.py` 的 `RESULT` 行是机器判据；`character_check.py` 的 `TOTAL: OK` 是机器判据。
+
+## 3. 已知坑（这轮踩过的）
+
+1. `FSkeletalMaterial` 数组“改了再写回”是**静默无效**；必须新建 `unreal.SkeletalMaterial()` 再整体赋值。
+2. `.mod` 法线可能大量为零/朝内；导出器必须调用 `recompute_normals()`，否则皮肤黑块。
+3. 修改**已被网格引用**的材质会触发 `Assertion failed: !IsRooted()`；只能新建材质资产。
+4. `m_shoes01` 的影响记录是 **32 字节**步长，不是 44；头部 `phy_bones=50` 但 68 个起点会复用记录。
+5. 鞋的顶点 bind 位置（`z≈0.9~1.1`）与身体脚底（`z≈-0.4`）不在同一空间；只改权重不够，仍需 bind 换算或独立 `SetLeaderPoseComponent`。
+6. glTF 的 POSITION accessor **必须保留 `min/max`**，否则 Interchange 报 `mesh import failed`。
+
+## 4. 和 agent 协作的提示词模板
+
+> 只做第 N 层（例如材质槽），不改模型/鞋。  
+> 先跑 `character_check.py`/`mod_inspect.py` 把当前报告贴出来；再改一样，重跑报告；通过后更新 `Docs/NEXT-SESSION.md` 并 commit。  
+> 同一层两次没结论，停下来写“卡在哪一层、证据、下一步 A/B”，不要继续换参数。
+
+## 5. 每次收尾
+
+1. 五层里本次涉及的那层有**可复现命令 + 期望输出**；
+2. `bash Tools/log_scan.sh` 期望 `RESULT: 0`；
+3. `Docs/NEXT-SESSION.md` 写“做到哪/怎么验证/下一步”；
+4. `git commit`。
