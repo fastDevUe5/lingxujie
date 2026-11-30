@@ -30,8 +30,8 @@
 
 | 物品 id | 名字 | col3 | `ModList_M[col3]` | 结果 |
 | --- | --- | --- | --- | --- |
-| 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | 衣服，贴图 `sm_dress01.tga`；材质必须 **opaque**——alpha 是剪影，masked 会沿 UV 岛边缘挖洞，蓝袍看上去像补丁（2026-11-30，见 NEXT-SESSION 350） |
-| 28250 | 土布靴 | 210 | **27250.mod** | 鞋/靴，贴图 `m_kinrin_s.tif` |
+| 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | 衣服，贴图 **`sm_dress02.tga`**（青绿腰带、蓝裤、白内衬；对照 `Docs/reference/charmake_front.png`）。`sm_dress01` 是红腰带/白裤，颜色不对。材质必须 **opaque**（alpha 是剪影，masked 会挖洞） |
+| 28250 | 土布靴 | 210 | **27250.mod** | 鞋/靴；对照原作截图是**深色布靴**，所以用默认 `m_foots` 贴图，不用红金 `m_kinrin_s` |
 
 **关键事实**：1,000 件衣服只落在 **30 个模型**上（`23000_lod2.mod` … `23290_lod2.mod`），
 即"共享网格 + 各自贴图"；`23xxx / 27xxx` 从未解包到 `resources/mod`，需要从 `Character.pak` 取。

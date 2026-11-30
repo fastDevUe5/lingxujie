@@ -5871,6 +5871,44 @@ PowerShell `Graphics.CopyFromScreen`（本次用的命令）或系统截图。
   面板固定右侧；
 - builder 日志 `assigned 15 of 15 slot(s); 0 still empty`；`log_scan RESULT: 0`。
 
+## 351. 用原作截图对照：24250 是 sm_dress02（青绿腰带），靴子是默认 m_foots（2026-11-30 18:29）
+
+### 找到了原作参考图
+
+人之前发过原作角色截图，存在 DSH attachments 里（246×330 正面、240×360 背面）。
+已复制到 `Docs/reference/charmake_front.png` / `charmake_back.png`，以后**每次改角色都先对照这两张**。
+
+### 对照结论
+
+| 项 | 原作截图 | 之前 | 现在 |
+| --- | --- | --- | --- |
+| 衣服 | 蓝袍 + **青绿腰带** + 蓝裤 + 白内衬 | sm_dress01：红腰带 + 白裤 | **sm_dress02**（青绿腰带、蓝裤） |
+| 靴子 | 深色布靴、白鞋底 | 27250 红金 kinrin 靴 | **m_foots**（深色布靴） |
+| 头发 | 棕色短发 | 头顶正确（body slot 5） | 不变 |
+| 面板 | 固定右侧、竖长 | 固定 2D（251×389） | 不变 |
+
+### 修改
+
+- `Tools/build_character.py`：`TEXTURE_OVERRIDES = {"23250": "sm_dress02", "27250": "m_foots"}`；
+  `MASKED_TEXTURES = ()`（sm_dress02 也走 opaque，避免剪影挖洞）；
+- 重跑 builder：`[9..12] -> sm_dress02 M_Char_sm_dress02_push`、`[13..14] -> m_foots M_Char_m_foots_push`，
+  15/15 槽；
+- **清掉地图 actor 上残留的材质 override**（之前测试写死的 sm_dress01/kinrin），否则 mesh 换了也被覆盖；
+  现在材质完全跟随 SK_Man 资产。
+
+### 验收
+
+- `Saved/Screenshots/reference_match2.png`：蓝袍 + 青绿腰带 + 深色靴，和
+  `Docs/reference/charmake_front.png` 同一套配色；
+- `log_scan RESULT: 0`。
+
+### 还差的对照差异（下一步）
+
+- 原作衣领是**闭合高领**，我们的 23250 模型胸口是开的（模型/UV 差异，可能要换 24250 的真实模型或修 UV）；
+- 原作裤子是**蓝色**，渲染里裤腿偏白（sm_dress02 的白内衬/UV 岛），需要按参考图逐块对 UV；
+- 这两条要等模型级对照，不再靠换贴图猜。
+
+
 
 
 

@@ -277,6 +277,11 @@ def material_is_current(material, texture, two_sided):
 # blue robe look like patches.
 MASKED_TEXTURES = ()
 
+# The creation screen's 24250 轻罗衣 matches the client screenshot: blue robe, teal sash, blue trousers, and
+# plain dark boots. In the source data that is sm_dress02 (teal sash) rather than sm_dress01 (red sash), and
+# the 28250 boots are the default m_foots rather than the red/gold kinrin boots (2026-11-30, reference crops).
+TEXTURE_OVERRIDES = {"23250": "sm_dress02", "27250": "m_foots"}
+
 PUSH_CM = 0.4
 WEARABLE_PARTS = ("23250", "27250")
 
@@ -481,6 +486,7 @@ def main():
             cache[part] = material_blocks(part)
             log("  %s material blocks: %s" % (part, cache[part]))
         texture_name = os.path.splitext(texture_for_part(cache[part], slot))[0]
+        texture_name = TEXTURE_OVERRIDES.get(part, texture_name)
         if not texture_name:
             log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
             continue
