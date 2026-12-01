@@ -8276,3 +8276,46 @@ source Tools/env.sh && py Tools/compare_upper_body_skinning.py \
 
 - 由人选择唯一视觉修改项（柔化原贴图胸腹明暗 / 源低模法线或几何平滑），一次只验一项；CREATE-002 继续暂停。
 - 可选：修导出器让 glTF IBM 符合规范（补平移、仿射），消除 409 式离线对账陷阱（独立小块，需人批准范围）。
+
+
+## 412. 眼片 UV 单变量修正未通过，已恢复基线（2026-12-02）
+
+### 做到哪
+
+- 针对人指出的“角色眼珠子看起来残缺”，本块只检查默认 `m_face01` 眼片，没有改材质、眼片 2 倍展开、其他脸型或上半身。两只眼片各 10 顶点、8 三角；原始 UV 为 U `0.521257..0.978207`、V `0.020913..0.145953`。
+- 贴图测量确认旧 UV 框 `0.672,0.898,0.020,0.137` 只覆盖约 58×30 像素的亮眼白区域，漏掉暗色虹膜、眼黑与外缘；但**这只是已确认的取样缺陷，不足以解释全部 UE 画面症状**。
+- 第一次候选完全取消 remap、使用原作整段 UV。UE 同机位实拍 `Saved/Screenshots/eye_full_uv_after.png` 中眼睛更小且更偏皮肤色，未通过，已撤回。
+- 第二次候选只把 UV 框扩大为 `0.633,0.938,0.008,0.176`，几何与材质保持不变。构建成功，但 `Saved/Screenshots/eye_full_art_uv_after.png` 仍显示眼睛被皮肤色覆盖，未通过。按“同一问题两次未成就停止”的规则，不再继续试 UV 框。
+- 已恢复原始 UV 框并重新构建，`Tools/build_character_replica.py` 对 HEAD 无差异。恢复后的同机位实拍为 `Saved/Screenshots/eye_uv_reverted.png`；真实编辑器视口由构建器设回 `(-29,-263,118)`、yaw 90、pitch -6，近景截图只使用临时 `captureTransform`。
+- **当前结论：眼睛尚未修好。** 最终场景回到本块开工时的基线，没有把失败候选留在资产或源码中。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 候选实测：两片均 remap 到 u 0.633..0.938 v 0.008..0.176；
+# opened 2.00x; pair mean 4.9 -> 9.8 mm；snapped 1.7 mm；assigned 9 of 9 slot(s)；done。
+# 撤回后再次运行：恢复 u 0.672..0.898 v 0.020..0.137，最终 done。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 恢复后实测：bones 95；9 槽均 Material；
+# face01=M_Replica_m_face01_m_open；RESULT: OK；TOTAL: OK。
+
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 恢复后实测：RESULT: 0 problem(s) worth reading；PREFLIGHT: ready；
+# PID 17140；mcp=True；crash_reporters=0；CHECK: healthy。
+
+git diff --check
+git diff --exit-code -- Tools/build_character_replica.py
+# 恢复后实测：两条命令均 exit 0；构建器无源码差异。
+```
+
+- 覆盖范围：默认 face01 的离线 UV／贴图检查、两种 UV 单变量候选的 UE 静态同机位实拍、撤回后的角色结构与项目门禁。
+- 盲区：未验证其他脸型、动画／PIE；尚未在 UE 中分离眼片与面部做遮挡／深度诊断，因此不能把可见症状只归因于 UV，也没有证明材质或眼片放置是根因。未运行独立进程 `run_tests.sh`。
+
+### 卡点与下一步
+
+- 官方路径仍是修正旧数据后经 Interchange 导入 `USkeletalMesh`；两次失败均为输入候选的实拍验收失败，不把“我没跑通”写成官方机制失效。
+- 下一步另开诊断块：先在同一姿态下核对眼片与面部的实际前后关系、可见性和贴图采样，区分“被皮肤遮挡”与“取到皮肤色”，证据明确后再选唯一修改。停止继续调整 UV 数值；CREATE-002 继续暂停。
