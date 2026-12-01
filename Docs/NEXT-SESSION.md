@@ -8514,3 +8514,64 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 冻结当前眼部 UV、几何和透明材质参数，先由人复核这张静态 A/B。确认后回上半身肩颈/胸部观感问题；若要做动画或其他脸型验收，另开范围明确的小块。
+
+
+## 417. 头发白块根因：短发网格误用了长发贴图，临时换回原图后白块消失（2026-12-02）
+
+### 官方机制与本块范围
+
+1. 官方机制是 `UTexture` 经 `AssetImportTask` 导入，再由 `UMaterialExpressionTextureSample` 给 `UMaterial` 的 Base Color 取样；临时 A/B 也只走这条路径。
+2. 官方名称与出处：`AssetImportTask`（现有 `Tools/build_character_replica.py:189-200`）、`UMaterialExpressionTextureSample`（`:222-225`）；没有自定义渲染 pass。
+3. 本块只诊断 `m_hair01`，**没有永久修改头发、没有重建角色、没有改眼睛或上半身**。临时材质和贴图均未保存，拍完已恢复并删除。
+
+### 原作数据与当前 UE 的差异
+
+- 原作材质 Diffuse 为 `m_hair01.tga`，Opacity 为空，`transparency=0.0`、`shine_strength=0.0`、`flag=0x101`。`.tga` 分支会优先尝试同名 DDS（研究副本 `texture_manager_utf8.cpp:306-325`）；本文件对应 DDS 的 65,536 个 Alpha **全部为 255**，所以不能套用 face01 的“漏透明通道”结论。同名 TIF 虽有 3,373 个非 255 Alpha，但不是该材质直接引用的文件。
+- 原始网格为 212 顶点／212 三角，`mesh_flag=0x10=TRANSFORM_TYPE_NOT_SOLID`；212 条法线无零向量、无非单位向量，212 个三角形 `inward=0`，导出器没有重算头发法线。`VLMeshObject_utf8.cpp:30-44/:150-165` 表明该标志选择另一套变换／缓存路径，不是透明材质标志。
+- 当前 glTF 的头发 UV 共 13 个岛，全部在 0..1；与“原 UV 只做岛内部 U 镜像”的期望逐点比较，最大误差 **2.79e-8**，没有 UV 错位证据。正确 DDS 全图 RGB 最大值仅 **189**、纯白像素 **0**；头发实际 UV 采样处 RGB 最大值 **118**、Alpha 最小值 **255**。
+- **关键异常：从 UE 的 `T_m_hair01` 实际导出的图是带白色发梢的长发图集，而原 `m_hair01.dds` 是短发图集。** 当前 `Saved/converted_textures/m_hair01.png` 也是这张长发图；`Tools/build_character_replica.py:155-157` 会优先采用已有缓存，`:189-190` 又会直接复用已存在的贴图资产，因此错误输入会一直保留。错误缓存最初由哪次操作产生，现有证据未查明，不推测来源。
+- UE 材质为 Opaque、双面，Base Color 接贴图 RGB，Roughness=0.85；Normal／Specular／Opacity 均未连接。原作 `shine_strength=0` 与 UE 默认 Specular 确实有差异，但下面的 A/B 在 **Specular 完全不变** 时已消除白块，因此它不是本次白块的必要解释，本块不再试高光参数。
+
+### 同机位单变量 A/B 与恢复
+
+- 基线 `Saved/Screenshots/hair_texture_before.png`：头发顶部和右侧有明显白块，眼睛保持第 416 节修复后的完整状态。
+- 只在 slot 5 使用一个**未保存的材质副本**，把唯一 TextureSample 改为正确短发 DDS 解码图；网格、UV、法线、光照、Roughness、Specular、面部材质均不变。`Saved/Screenshots/hair_texture_correct_ab.png` 中白块全部消失，形成“错误贴图 → 可见白块”的同机位闭环。
+- 拍完已恢复 slot 5=`M_Replica_m_hair01_m`，slot 6 仍为 `M_Replica_m_face01_m_open_alpha`；两个临时资产删除成功，`Content/Characters/Replica/HairReview` 不存在，角色检查 9/9 槽通过。**当前编辑器画面仍是诊断前的错误头发，本块没有把临时 A/B 冒充永久修复。**
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Saved/scratch/hair_review/inspect_hair_source.py
+# 实测：Diffuse=m_hair01.tga；DDS Alpha 全 255；法线 zero=0、non_unit=0；inward=0。
+
+source Tools/env.sh && py Saved/scratch/hair_review/check_hair_uv.py
+# 实测：212 顶点/212 三角、13 islands、out_of_unit_uvs=0；
+# max_delta_from_source_island_mirror=2.7939677e-08；source_dds_pure_white_pixels=0。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/inspect_ue_hair.py
+# 实测：UE 导出 T_m_hair01 为长发图集；slot 5/6 路径正确；
+# Base Color=TextureSample.RGB，Normal/Specular/Opacity 无连接。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/toggle_correct_texture.py
+# 第一次：仅 slot 5 临时换正确贴图，未保存；第二次：恢复原材质并删除临时资产。
+# 两张截图均用 (-7,-38,165)、yaw 90、pitch -3、FOV 90 的 captureTransform。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 恢复后实测：bones 95；9/9 Material；slot 5=M_Replica_m_hair01_m；
+# slot 6=M_Replica_m_face01_m_open_alpha；RESULT: OK；TOTAL: OK。
+
+git diff --check
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：diff 无错误；RESULT: 0；PREFLIGHT: ready；
+# PID 17140；mcp=True；crash_reporters=0；CHECK: healthy。
+```
+
+- 一次截图调用把工具集误写成 `EditorAppToolset`，明确返回 `Toolset not found`；按现有 `Tools/capture_cameras.sh:60` 改为完整注册名 `EditorToolset.EditorAppToolset` 后成功。它是调用方名称错误，不是截图机制失效。
+- 覆盖范围：默认 hair01 的原作材质块、DDS/TIF Alpha、原始法线与 UV、当前 UE 已导入贴图和材质节点、固定静态机位的贴图单变量 A/B、恢复后的角色结构与项目门禁。
+- 盲区：未运行原客户端逐帧截帧，未验证动画/PIE、其他发型或其他机位；没有量化高光在其他画面中的影响，也没有查明错误缓存的首次来源。截图只用临时 `captureTransform`，没有移动真实编辑器相机。
+
+### 下一步
+
+另开一个最小修复块：**只纠正 hair01 的贴图来源和已导入资产，不改网格、UV、法线、材质光照参数或眼睛**。从原 DDS 重新解码并导入，验证 UE 导出图与正确原图一致后，用本块同机位验收；不通过就恢复当前基线。CREATE-002 继续暂停。
