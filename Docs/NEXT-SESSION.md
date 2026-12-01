@@ -7150,6 +7150,23 @@ pPlayer->SetObjectBalloonTall((LONG)(CHACRACTER_TALL * pPlayer->GetCharacterTota
 - `Tools/flip_uv_v_islands.py`：按“v 全落在贴图底部带”的规则选岛并翻 V，打印每岛前后范围；
 - `Tools/flip_uv_v.py`：整件翻 V（用于证伪）。
 
+### ⚠️ 方法学更正（重要）
+
+上面第 3 个假设的“深度比较”**方法是错的**：`m_face01` 是**无骨骼部件**，它的 POSITION 在**自己的局部空间**里
+（z −0.495..−0.319），而 `m_body01` 的 POSITION 在**角色空间**（z −0.362..0.958）。
+两者跨部件比较深度**没有意义**——真正的相对位置是**蒙皮之后**才确定的（脸部刚性绑到 `Bip01 Head`，
+靠 inverse bind matrix 落到头上）。
+
+改正后的做法：要在**蒙皮后的空间**里比较。两条可执行的路：
+1. 在编辑器里读**姿态后的顶点**（`USkeletalMeshComponent` 的 LOD 顶点），导出坐标再比较；
+2. 或者在同一套蒙皮下计算：`pos_world = Σ w_i * (bind_i^-1 * pos)`，需要关节矩阵。
+
+### 因此（下一步）
+
+先按上面的方法把“脸板 / 眼岛 / 头部”三者的**蒙皮后深度**测出来，再判断眼岛是否被包住。
+在那之前，任何“推几毫米”的调整都是盲调，不做。
+
+
 ### 现场
 
 已恢复干净导出（hair01 + face01 + hand01 + shoes01，9 槽、181.4 cm、脚踝 gap 0.0000）。
