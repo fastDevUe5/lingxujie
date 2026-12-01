@@ -1,8 +1,8 @@
 {
  "hair": {
-  "index": 1,
-  "label": "啡色短发",
-  "mod": "m_hair01"
+  "index": 2,
+  "label": "晴空长发",
+  "mod": "m_hair02"
  },
  "face": {
   "index": 1,
