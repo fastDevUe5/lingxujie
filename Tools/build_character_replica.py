@@ -246,10 +246,13 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         roughness.set_editor_property("r", 0.85)
         library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
         if eye_fill:
-            # Official UMaterial path: UMaterial::BlendMode=BLEND_Translucent and texture Alpha -> Opacity
-            # (Engine/Source/Runtime/Engine/Public/Materials/Material.h:358,484-486).
-            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-            library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY)
+            # The original face material resolves to opaque depth rendering (dwAlpha=255), with
+            # alpha test reference 200. UMaterial::BLEND_Masked is the corresponding UE path:
+            # discard texels below OpacityMaskClipValue while retaining depth testing/writes.
+            # (Engine Material.h:531-536; client MaterialManager.cpp:257-263 and typedef.h:77.)
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+            material.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
+            library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
             amount = library.create_material_expression(
                 material, unreal.MaterialExpressionConstant, -400, 400)
             amount.set_editor_property("r", 0.35)
@@ -276,6 +279,19 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         library.recompile_material(material)
         unreal.EditorAssetLibrary.save_loaded_asset(material)
         log("material %s <- %s (two_sided=%s, push=%.1f)" % (name, texture.get_name(), bool(two_sided), push_cm))
+    if eye_fill:
+        # Migrate the already-created open_alpha asset too; editing only the creation branch would
+        # leave the live face translucent forever because ensure_material reuses existing assets.
+        library = unreal.MaterialEditingLibrary
+        samples = [node for node in library.get_material_expressions(material)
+                   if isinstance(node, unreal.MaterialExpressionTextureSample)]
+        if samples:
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+            material.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
+            library.connect_material_property(samples[0], "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+            library.recompile_material(material)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("face depth path: MASKED, alpha ref 200 (opaque depth, no translucent sorting)")
     usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
     if not unreal.MaterialEditingLibrary.has_material_usage(material, usage):
         unreal.MaterialEditingLibrary.set_material_usage(material, usage)

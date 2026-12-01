@@ -8909,3 +8909,41 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 
 - 覆盖：hair03 最终 UV 全量逐点验证、正式重建、固定机位画面、材质与门禁。盲区：没有用原客户端同机位高分辨率截图比较光照，也未验证动画、其他发型和其他机位；不把 UV 一致扩大解释为整体观感已完全一致。
 - 下一步：回第 408 节上半身肩颈／胸部测量。hair03 数据链已固定为“原作蒙皮偏移 + 部件方向镜像 + 作者 UV”；后续若再有视觉差异，另找可测数据，不重复翻轴或询问已经能由源数据判定的选择。
+
+
+## 426. 发丝／脸部相交核查：根因是整张脸误走透明排序，改回 Masked 深度路径（2026-12-02）
+
+### 量测与原作逻辑
+
+- 本块专门落实之前提出但尚未执行的“发丝与脸部相交／面组渲染顺序”检查，没有回肩颈测量。
+- 只读脚本 `Saved/scratch/hair_review/audit_hair_face_intersection.py` 直接读取最终 glTF 的实际顶点与索引，对 244 个发丝三角形和 182 个脸部三角形做 AABB 筛选与双向线段／三角形求交。实测 **8 对真实相交**，涉及 12 个发丝顶点、8 个脸部顶点；完整交点在 `hair_face_intersections.json`。因此部分尖角确有穿插，不只是视觉猜测。
+- 原作 `m_face01` 与 `m_hair03` 都是 `fTransparency=0、dwFlag=0x101`。`MaterialManager.cpp:257-263` 最终把两者 `dwAlpha` 设为 255；`d3d_helper.cpp:125-155` 在该值下不启用 Alpha Blend。原作队列按距离排序（`CoD3DDevice.cpp:1874-1885`、`RenderQ.h:22`），不是通过把整张皮肤半透明来解决发脸相交。
+- UE 对应官方机制是 `UMaterial::BLEND_Masked`：`Material.h:531-536` 规定 Opacity Mask 小于 `OpacityMaskClipValue` 的像素不渲染，同时保留深度测试／写入。原作默认 Alpha Ref=200（`typedef.h:77`），因此阈值设为 **200/255=0.7843137**。
+
+### 修正与验收
+
+- `build_character_replica.py` 将 face01 从 **Translucent + Opacity** 改为 **Masked + Opacity Mask**，并连接同一贴图的 Alpha；保留已经验收的眼部几何、法线、UV 与 0.35 同纹理补光。已有材质资产也显式迁移，不是只改新建分支。
+- 没有移动发丝或脸部顶点，没有删除相交三角形，也没有手工指定面组顺序。修正后复测仍是相同 8 对相交，证明本块只改变渲染路径。
+- 同机位对比：`hair03_authored_final.png`（修改前）与 `hair03_masked_face.png`（修改后）。修改后颈部／下巴多余三角片消失，脸部碎块感减轻，眼睛仍完整；当前保留 `hair03_masked_face.png` 对应状态。
+- 实机材质读回：`FACE_BLEND=BLEND_MASKED`、`FACE_CLIP=0.7843137383`、`FACE_MASK_INPUT=MaterialExpressionTextureSample A`，断言全部通过。
+
+```bash
+source Tools/env.sh && py Saved/scratch/hair_review/audit_hair_face_intersection.py
+# 修改前后均实测：hair_triangles=244；face_triangles=182；crossing_pairs=8。
+# SOURCE_MATERIAL face/hair：transparency=0.0；flag=0x00000101。
+
+bash Tools/uepy.sh Tools/build_character_replica.py
+# 实测：face depth path: MASKED, alpha ref 200；9/9 slots；eye alignment already applied；done。
+bash Tools/uepy.sh Saved/scratch/hair_review/check_face_depth.py
+# 实测：MASKED；0.7843137383；TextureSample A；RESULT: face masked depth path verified。
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9/9 Material；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh && git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 截图继续使用临时 `captureTransform=(-7,-38,165)`、yaw 90、pitch -3、FOV 90；真实视口恢复 `(-29,-264,118)`、yaw 90、pitch -6。
+- 覆盖：当前静态网格全部发脸三角形求交、原作材质与排序源码、UE 实际材质节点、同机位画面、角色槽位及门禁。盲区：未覆盖动画中的动态相交、其他发型／脸型和原客户端同机位高分辨率截帧。**8 对源几何相交仍如实保留，不宣称几何穿插已被消除；本块消除的是错误透明排序造成的额外碎片。**
+- 下一步：回第 408 节肩颈／胸部测量；若动画中另见发丝穿插，作为独立动态蒙皮块量测，不在本块继续改几何。
