@@ -1,14 +1,19 @@
 """Orient a face part's small islands and place them on the main face plate.
 
 The source's Y axis is height and Z is depth. The two eye cards already have their authored left/right and
-height coordinates; their geometric normals point down instead of towards the face. Do not apply the old
-40 mm Z "drop": that changed depth, not height. An optional --drop remains only for explicit diagnostics.
+height coordinates. In the original coordinate system their averaged geometric normal is approximately
+(-0.154, +0.981, -0.114): +Y is up, not down. Do not apply the old 40 mm Z "drop": that changed depth, not
+height. An optional --drop remains only for explicit diagnostics.
 
-Each small island is rotated about its centroid onto the nearest plate normal, then rigidly translated along
-that one normal until its mean signed distance equals --clearance. Every step prints its measurements.
+Each two-sided eye card defines an undirected plane. Rotate it by the acute angle onto the nearest plate
+plane, then rigidly translate it along the plate normal until its mean signed distance equals --clearance.
+The optional --open-scale expands only the five upper/lower vertex-pair separations; pair midpoints, eye
+width and UVs stay unchanged. A 2x opening is an owner-approved readability correction, not a claim that the
+original client also expanded these vertices. Every step prints its measurements.
 
 Usage:
   py Tools/align_eye_islands.py <gltf> <part prefix> [--drop 0] [--clearance 0.003] [--rotate]
+       [--open-scale 2.0]
 """
 
 import json
@@ -93,8 +98,10 @@ def main(argv):
     drop = drop_original
     clearance = option("--clearance", 0.003)
     max_island = int(option("--max-island", 16))
-    # The measured source/target normals are about 128 degrees apart; Rodrigues rotation is verified by
-    # checking the triangle geometric normal before and after. The flag remains for backwards compatibility.
+    open_scale = option("--open-scale", 1.0)
+    # The directed source/target normals are about 128 degrees apart. The undirected-plane branch below
+    # chooses the equivalent -52 degree rotation instead of flipping the eye arch; geometric-normal checks
+    # verify the Rodrigues rotation. The flag remains for backwards compatibility.
     do_rotate = "--rotate" in argv
 
     data, buffer, buffer_path = load(path)
@@ -103,6 +110,8 @@ def main(argv):
         "clearance": clearance,
         "rotate": do_rotate,
         "max_island": max_island,
+        "open_scale": open_scale,
+        "plane_mode": "two-sided",
     }
     if data.get("extras", {}).get("lx_eye_align") == signature:
         print("eye alignment already applied with the same parameters; nothing to do")
@@ -144,19 +153,42 @@ def main(argv):
                 axis_len = math.sqrt(sum(c * c for c in axis))
                 dot = sum(island_normal[k] * plate_normal[k] for k in range(3))
                 angle = math.atan2(axis_len, max(-1.0, min(1.0, dot)))
+                # A two-sided eye card defines an undirected plane. Use the acute rotation to -N when the
+                # directed normal would rotate by more than 90 degrees and turn the authored eye arch over.
+                if angle > math.pi / 2:
+                    angle -= math.pi
                 if do_rotate:
-                    print("  source normal %s target %s axis %s dot %.4f" % (
+                    print("  source normal %s target plane %s axis %s dot %.4f" % (
                         [round(v, 4) for v in island_normal], [round(v, 4) for v in plate_normal],
                         [round(v, 4) for v in normalise(axis)], dot))
-                if do_rotate and axis_len > 1e-6 and angle > 1e-4:
+                if do_rotate and axis_len > 1e-6 and abs(angle) > 1e-4:
                     rotate_about([positions[i] for i in members], centre, axis, angle)
                     for i in members:
                         n = normals[i]
                         rotated = [n[0], n[1], n[2]]
                         rotate_about([rotated], [0.0, 0.0, 0.0], axis, angle)
                         normals[i] = rotated
-                    print("%-14s island n=%-3d rotated %.1f deg onto the plate normal" % (
+                    print("%-14s island n=%-3d rotated %.1f deg onto the two-sided plate plane" % (
                         name, len(members), math.degrees(angle)))
+
+                # face01 authors each eye as five upper/lower vertex pairs. Expand only their separation,
+                # preserving every pair midpoint, the eye width and the original texture. This is an explicit
+                # readability correction requested by the owner, not a claim about the client's geometry.
+                if len(members) == 10 and abs(open_scale - 1.0) > 1e-9:
+                    ordered = sorted(members)
+                    before = []
+                    after = []
+                    for a, b in zip(ordered[:5], ordered[5:]):
+                        pa, pb = positions[a][:], positions[b][:]
+                        before.append(math.sqrt(sum((pb[k] - pa[k]) ** 2 for k in range(3))))
+                        midpoint = [(pa[k] + pb[k]) * 0.5 for k in range(3)]
+                        for i, original in ((a, pa), (b, pb)):
+                            positions[i] = [midpoint[k] + (original[k] - midpoint[k]) * open_scale
+                                            for k in range(3)]
+                        after.append(math.sqrt(sum((positions[b][k] - positions[a][k]) ** 2
+                                                   for k in range(3))))
+                    print("%-14s island n=10  opened %.2fx; pair mean %.1f -> %.1f mm" % (
+                        name, open_scale, sum(before) / 5 * 1000, sum(after) / 5 * 1000))
 
                 # Rigid translation only. Moving each vertex along a different nearest-vertex normal bends the
                 # card after rotation (measured 2026-12-01: its geometric normal became +Z instead of the face

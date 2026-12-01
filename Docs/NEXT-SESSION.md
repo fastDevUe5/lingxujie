@@ -7930,7 +7930,7 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 根因与修复
 
 - `mod_inspect m_face01.mod` 的原始 bounds 为 `[-10.45,144.56,-19.74] .. [8.21,162.15,-6.78]`：源数据 **Y 是高度、Z 是深度**。第 398/399 节“+Z 下移 4 cm”实际只改变前后深度，不是高度；该旧结论作废。
-- 两个眼岛各 10 顶点，原始几何法线朝下。先覆盖光照法线会把真实旋转量隐藏成 10.2°；现在先用原始法线旋转几何（实测 128.0°），再修光照法线。
+- 两个眼岛各 10 顶点。原始空间平均几何法线实测约为 `(-0.154,+0.981,-0.114)`，即 **+Y 朝上，不是朝下**；本节此前“朝下”的结论是把 exporter 的 `cp=(x,z,-y)` 坐标转换看反了，予以更正。先覆盖光照法线会隐藏真实旋转量；本节当时按有向法线做了 128.0° 历史实验，现由第 408 节的双面无方向平面 −52° 方案取代。
 - 原吸附按每个顶点各自的最近法线移动，会把面片扭坏；现在所有顶点共用同一个脸面法线刚性平移，旋转后的几何法线保持朝向脸面。
 - 保留眼岛 UV 到原贴图眼睛框的 remap；最终不再做 Z 位移（`drop=0`），余量为 3 mm，实测刚性吸附修正量 1.8 mm。
 - `lx_eye_align` 记录参数签名；相同参数重复执行直接跳过，避免重复旋转或累计位移。
@@ -8056,3 +8056,55 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 另开眼睛小块：直接核对两个 10 顶点眼岛的原始几何、UV 对应像素区域及原作脸部渲染方式，先找到“闭眼”线条究竟是眉、眼睑还是眼片采样，再决定唯一修改。眼睛收完后另开块测量肩、颈、胸部网格与法线；当前上半身只有视觉症状，没有测量根因。
+
+
+## 408. face01 眼片按 2 倍展开，瞳孔在正常光照材质下可见（2026-12-01）
+
+### 官方路线、根因与人的选择
+
+- 官方机制仍是旧数据在导入前修正，再走 **Interchange glTF → `USkeletalMesh`**；材质使用引擎标准 `Material Expression Texture Sample` → `Base Color`／`Emissive Color`。没有增加自定义渲染通路、运行时逐帧改网格或 Canvas 手绘。
+- `m_face01.mod` 原始脸有 **118 顶点／182 三角**：98 顶点主脸板，加两个各 10 顶点的眼片。每片是 5 对上下顶点，原始间距约 3.70、4.09、5.67、5.32、5.68 mm，平均 **4.9 mm**。整张眼睛贴图被压进这条窄带，因此主症状是只见眼线，不是贴图里没有瞳孔。
+- 原始空间眼片平均几何法线约为 `(-0.154,+0.981,-0.114)`，即 **+Y 朝上**。第 405 节“法线朝下”已更正；旧说法误读了 exporter 的 `cp=(x,z,-y)` 转换。
+- 原作 `client_PLMeshObject.cpp.utf8:612` 设置 `D3DTSS_TEXTURETRANSFORMFLAGS = D3DTTFF_DISABLE`，没有额外纹理变换；三条相关动画也均为 0 条 animated mesh track，Morph 路线不成立。
+- 人在结构化选择中明确同意 **“展开眼片，保留原贴图”**。离线比较 2／3／4 倍后采用最小有效的 **2 倍**。这是经批准的可读性修正，不声称原作客户端也展开了这些顶点。
+
+### 唯一改动与当前效果
+
+- `Tools/align_eye_islands.py` 新增 `--open-scale`；只把每眼 5 对顶点的上下间距扩大 2 倍，保持每对中心、眼睛宽度和 UV 不变。展开在吸附前执行，之后仍修光照法线。
+- 双面眼片按无方向平面对齐：有向法线夹角约 128° 时改用等效 **−52°** 旋转，避免把眼弓翻过来。实测每眼 `pair mean 4.9 -> 9.8 mm`，吸附修正约 1.7 mm。
+- `M_Replica_m_face01_m_open` 仍以原贴图 RGB 接 `Base Color`，另以 **0.35 × 同一贴图 RGB** 接 `Emissive Color`，只补暗部，不把脸改成 Unlit。旧 `M_Replica_m_face01_m` 保留用于回退；其他部件材质不变。
+- 最终正常材质近景：`Saved/Screenshots/face_eye_open2_fill.png`，两侧已能分辨深色虹膜／瞳孔，但仍是窄眼造型，眼白轮廓偏硬，**不等于头部全部观感已验收**。
+- 全身机位：`Saved/Screenshots/face_eye_open2_full.png`，未见 0.35 补偿造成明显白脸。`face_eye_open2_unlit.png` 仅是诊断图，不能作为最终效果。
+- 眉毛 UV 镜像实验已完整撤回；本块展开的是眼片，没有改眉毛、脸型、贴图或其他脸部 UV。
+- 实际编辑器视口保持 builder 的全身机位 `(-29,-263,118)`、yaw 90、pitch -6；近景和全身图都由 `captureTransform` 拍摄。`L_Character` 不使用兰州的 `reset_view.py`。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 实测：32 个 UV 岛镜像；两个眼岛 remap 到 u 0.672..0.898 / v 0.020..0.137
+# 两眼 rotated -52.0 deg；opened 2.00x；pair mean 4.9 -> 9.8 mm；snapped 1.7 mm
+# 9/9 材质绑定；height 181.4 cm；bottom 0.0；脚踝 gap 均 0.0000；最终 done
+
+source Tools/env.sh && py Tools/align_eye_islands.py Assets/Moxiang/ue_import/character/character_replica.gltf m_face01 --drop 0 --clearance 0.003 --rotate --open-scale 2.0
+# 最终实测：eye alignment already applied with the same parameters; nothing to do
+
+bash Tools/uepy.sh Tools/character_check.py
+# 最终实测：bones 95；9 槽均 Material；face01=M_Replica_m_face01_m_open；RESULT: OK；TOTAL: OK
+
+bash Tools/log_scan.sh
+# 最终实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+
+source Tools/env.sh && py Tools/preflight.py
+# 最终实测：PREFLIGHT: ready；log/workflow/retro problems 均为 0
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：PID 20496；mcp=True；crash_reporters=0；CHECK: healthy
+```
+
+- 覆盖范围：默认 `m_face01` 的原始几何与 UV 调查、单变量眼片展开、正常 Lit 材质静态近景／全身图、材质槽、骨骼、尺寸、脚本幂等和项目门禁。
+- 盲区：未验收其他脸型、动画／PIE 中的眼部表现，人尚未确认最终眼睛观感；本块未重跑独立进程 `run_tests.sh`，也没有测量或修复上半身肩颈／胸部异常。
+
+### 下一步
+
+先由人确认当前眼睛是否可接受。随后另开上半身小块，先测量肩、颈、胸部网格、蒙皮与法线，再决定唯一修改；当前只有生硬折痕的视觉症状，没有已测得的根因。CREATE-002 继续暂停。

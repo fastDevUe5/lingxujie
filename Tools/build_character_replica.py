@@ -189,7 +189,12 @@ def ensure_texture(stem):
 def ensure_material(stem, texture, two_sided, push_cm=0.0):
     if texture is None:
         return None
-    name = "M_Replica_" + stem + ("_m" if two_sided else "") + ("_push" if push_cm else "")
+    # face01's source eye cards are intentionally narrow and sit in deep shadow under the hair. Use a
+    # separate, deterministic material with a small same-texture emissive fill so the pupil remains readable
+    # under the studio light; the rest of the face keeps the normal lit Base Color path.
+    eye_fill = stem == "m_face01"
+    name = ("M_Replica_" + stem + ("_m" if two_sided else "") + ("_push" if push_cm else "")
+            + ("_open" if eye_fill else ""))
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
     if material is None:
@@ -207,6 +212,15 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
             material, unreal.MaterialExpressionConstant, -400, 200)
         roughness.set_editor_property("r", 0.85)
         library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        if eye_fill:
+            amount = library.create_material_expression(
+                material, unreal.MaterialExpressionConstant, -400, 400)
+            amount.set_editor_property("r", 0.35)
+            fill = library.create_material_expression(
+                material, unreal.MaterialExpressionMultiply, -180, 300)
+            library.connect_material_expressions(sample, "RGB", fill, "A")
+            library.connect_material_expressions(amount, "", fill, "B")
+            library.connect_material_property(fill, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
         if push_cm:
             # Offset along the vertex normal: negative sinks the under-body inside the robe so it cannot
             # poke through at the waist, chest and hem (measured 2026-12-01: orange skin patches).
@@ -506,9 +520,10 @@ def main():
         log("assembly check FAILED (%d interface(s)); not importing" % failures)
         return
 
-    # face01 stores the eyes as two separate 10-vertex cards. Their geometric normals point down, so rotate
-    # them onto the face and rigidly snap them to its surface. Source Y is height and Z is depth: the old
-    # 40 mm Z "drop" moved the cards forwards/backwards, not down (NEXT-SESSION 405 correction).
+    # face01 stores the eyes as two separate 10-vertex cards. Their original-space geometric normal has +Y
+    # up, not down. Align each two-sided card by the acute angle to the face plane and rigidly snap it to the
+    # surface. Source Y is height and Z is depth: the old 40 mm Z "drop" moved depth, not height.
+    # The 2x pair-separation opening is an owner-approved readability correction, not original client data.
     # Correct the legacy data before the official Interchange import; no custom UE render pass is involved.
     # The UV box is measured from m_face01.png and must not be applied to the different face06-08 layouts.
     import normals_from_nearest
@@ -522,7 +537,7 @@ def main():
         # Rotate the actual geometry while its original normals still describe that geometry. Copying the
         # plate normals first hides the required rotation; lighting normals are repaired after alignment.
         (align_eye_islands, ["align_eye_islands", GLTF, "m_face01",
-                             "--drop", "0", "--clearance", "0.003", "--rotate"]),
+                             "--drop", "0", "--clearance", "0.003", "--rotate", "--open-scale", "2.0"]),
         (normals_from_nearest, ["normals_from_nearest", GLTF, "m_face01"]),
     )
     for tool, args in eye_steps:

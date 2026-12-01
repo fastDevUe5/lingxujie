@@ -4886,7 +4886,9 @@
    "drop": 0.0,
    "clearance": 0.003,
    "rotate": true,
-   "max_island": 16
+   "max_island": 16,
+   "open_scale": 2.0,
+   "plane_mode": "two-sided"
   }
  }
 }
