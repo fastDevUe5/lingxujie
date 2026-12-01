@@ -37,7 +37,7 @@ ROOT = "/Game/Characters/Replica"
 MESH_DIR = ROOT + "/SkeletalMeshes"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
-MESH_NAME = "SK_Character_Replica96"
+MESH_NAME = "SK_Character_Replica"
 MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"

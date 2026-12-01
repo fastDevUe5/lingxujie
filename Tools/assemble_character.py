@@ -27,8 +27,8 @@ PAIR_COUNT = 20            # how many closest pairs feed the median
 
 # (name, fixed part, moving part, bone, weight threshold)
 INTERFACES = (
-    ("ankle_L", "m_body01", "27000", "Bip01 L Foot", 0.5),
-    ("ankle_R", "m_body01", "27000", "Bip01 R Foot", 0.5),
+    ("ankle_L", "m_body01", "m_shoes01", "Bip01 L Foot", 0.5),
+    ("ankle_R", "m_body01", "m_shoes01", "Bip01 R Foot", 0.5),
 )
 
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
