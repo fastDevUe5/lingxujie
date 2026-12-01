@@ -6896,6 +6896,53 @@ m_hair02（长黑发）替换 m_hair01（啡色短发）→ 重导 → 重导网
 `char_make_options.csv` 的完整映射（发型 8 档、脸型 8 档、武器 6 种）写成一张表，
 做成 `Tools/character_options.py`（读表 → 组装导出命令 → 重建），让换装可脚本化。
 
+## 377. `Tools/character_options.py`：选项 → `.mod` → 导出 → 重建（2026-12-01 18:15）
+
+### 表格（客户端自己的数据）
+
+`moxiang-study/tables/char_make_options.csv`，43 行：
+
+| 类别 | 档数 | value → 文件 |
+| --- | --- | --- |
+| `CMID_ManHairType` / `CMID_WomanHairType` | 8 / 8 | `value 0..7` → `m_hair01..08.mod` |
+| `CMID_ManFaceType` / `CMID_WomanFaceType` | 8 / 8 | `value 0..7` → `m_face01..08.mod` |
+| `CMID_ClothType` | 1 | `24250 轻罗衣` → `23250.mod` |
+| `CMID_BootType` | 1 | `28250 土布鞋` → `27250.mod` |
+| `CMID_WeaponType` | 6 | `12050 剑` → `11210.mod`（武器是独立模型，另行 attach） |
+
+### 用法
+
+```bash
+py Tools/character_options.py                     # 打印当前选择 + 导出命令
+py Tools/character_options.py --hair 3 --face 2    # 按 UI 序号（1 基）选择，写入 json
+py Tools/character_options.py --hair 3 --face 2 --run   # 选择 + 导出 + 重建（一条命令）
+```
+
+- 选择写进 `Assets/Moxiang/ue_import/character/character_options.json`（含 label、mod、item），
+  **状态不只在脑子里**；
+- `--run` 串起：`export_mod_anim_gltf.py` → `build_character_replica.py`（含装配断言）。
+
+### 验收（端到端跑过一次）
+
+```
+hair :  3 飞龙在天   -> m_hair03.mod
+face :  2 慈祥      -> m_face02.mod
+  [5] m_hair03_mat0 -> M_Replica_m_hair03_m
+  [6] m_face02_mat0 -> M_Replica_m_face02_m
+INTERFACE ankle_L/R gap 0.0000 OK
+MX_CHAR_REPLICA height 182.0
+```
+
+截图 `Screenshots/options_hair03_face02.png`（深绿长发 + 慈祥脸，与 hair01 明显不同）。
+之后已用 `--hair 1 --face 1` 恢复默认（啡色短发 / 鹰眼），`character_check` `TOTAL: OK`、`log_scan` 0。
+
+### 还没做
+
+- **武器**（6 种）只是解析出来、还没 attach 到手骨上；
+- **性别**（侠女）的 hair/face 是 `CMID_Woman*` 那 8 档，`body01` 是男性身体，需要 `m_body02/03/05`（79 骨）
+  或女性专用部件——还没查有无女性身体模型。
+
+
 
 
 

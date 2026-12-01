@@ -1,0 +1,24 @@
+{
+ "hair": {
+  "index": 1,
+  "label": "啡色短发",
+  "mod": "m_hair01"
+ },
+ "face": {
+  "index": 1,
+  "label": "鹰眼",
+  "mod": "m_face01"
+ },
+ "cloth": {
+  "label": "轻罗衣",
+  "item": 24250,
+  "mod": "23250"
+ },
+ "boot": {
+  "label": "土布鞋",
+  "item": 28250,
+  "mod": "27250"
+ },
+ "sex": "man",
+ "note": "Resolved from the client's char_make_options.csv. The creation UI has no clothing row (it is commented out in the client script), so the character is man.chx's five parts; cloth/boot are recorded for a later equipment pass, not exported."
+}
