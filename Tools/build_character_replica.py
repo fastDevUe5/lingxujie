@@ -4,11 +4,10 @@ This replaces the 45 experiment folders that had piled up under Characters/ (bac
 Saved/backup_characters_20261201). One mesh, built from the five parts the client's man.chx
 declares, imported into its own namespace, with materials traced back to the .mod texture names.
 
-    py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
+    py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body01.mod \
         <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
         <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
-        <study>/resources/mod/m_hand01.mod <study>/resources/mod/27000.mod \
-        <study>/resources/mod/m_body01.mod --u-islands <study>/resources/mod/m_shoes01.mod
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod --u-islands
 
     bash Tools/uepy.sh Tools/build_character_replica.py
 
@@ -43,7 +42,6 @@ MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"
 LEVEL = "/Game/Maps/L_Character"
 
-PARTS = ("m_body04", "m_hair01", "m_face01", "m_hand01", "m_shoes01")
 TWO_SIDED_PARTS = ("m_hair", "m_face")
 
 MATERIAL_BLOCK_MARKER = 0x00F00000
@@ -508,19 +506,10 @@ def main():
         log("assembly check FAILED (%d interface(s)); not importing" % failures)
         return
 
-    # The face's eye islands carry normals pointing down while the rest of the face points forward and up
-    # (measured 2026-12-01), so they are lit from below. Copy the nearest plate normal onto them whenever the
-    # export produced that defect; the call is a no-op once the file is clean, which keeps this idempotent.
-    import normals_from_nearest
-    importlib.reload(normals_from_nearest)
-    normals_from_nearest.main(["normals_from_nearest", GLTF, "m_face01"])
-
-    # The eye islands are authored inside the head (about 9.6 mm behind the skin, measured 2026-12-01), so
-    # they never show until the geometry is placed on the surface. Snapping them costs nothing once they are
-    # already there, which keeps this idempotent.
-    import snap_islands_to_surface
-    importlib.reload(snap_islands_to_surface)
-    snap_islands_to_surface.main(["snap_islands_to_surface", GLTF, "m_face01"])
+    # The face-part geometry tools (normals_from_nearest, snap_islands_to_surface, align_eye_islands) are NOT
+    # run here. Snapping the eye islands onto the skin made them appear as a band across the face (measured
+    # 2026-12-01), and the eye work is parked with all its measurements in Docs/NEXT-SESSION.md 380-401. The
+    # builder stays at the clean export until that line is picked up again.
 
     mesh, anim = import_mesh()
     if mesh is None:

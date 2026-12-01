@@ -7849,3 +7849,40 @@ bash .git/hooks/pre-commit
 ### 下一步
 
 恢复普通 `git commit`（不使用 `--no-verify`）作为本块最终验证。后续单独运行 `bash Tools/run_tests.sh`，期望末尾 `ALL TESTS PASSED` 并记录 completed／failed 数量。
+
+## 403. 收定默认角色五部件基线（2026-12-01）
+
+### 做到哪
+
+- 默认角色固定为客户端 `man.chx` 的 `m_body01 + m_hair01 + m_face01 + m_hand01 + m_shoes01`，选项固定为 `hair 1 / face 1`；唯一入口为 `Tools/character_options.py`。
+- 源导出为 96 joints，UE 侧按既有口径报告 95 bones。`Tools/build_character_replica.py` 的示例命令已改为当前 body01 五部件路线，并删除过时的 `PARTS` 常量。
+- 当前构建不调用 `normals_from_nearest`、`snap_islands_to_surface`、`align_eye_islands`；眼睛精修不进入本基线。
+- 改动前完整备份在 `Saved/character_baseline_backup_20261201/`；眼睛脚本差异另存为 `Saved/scratch/align_eye_islands_experiment_20261201.diff`。未引用的 creation、23000／23170 实验已从工作区恢复或移除，备份仍保留。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 实测：nodes=97 joints=96 animation channels=48；左右脚踝 gap 均 0.0000
+# 实测：9 个材质槽全部绑定；height 181.4 cm；bottom 0.0；最终 done
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones: 95；9 槽均为 Material；RESULT: OK；TOTAL: OK
+
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+
+source Tools/env.sh && py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：editor running；mcp=True；CHECK: healthy
+```
+
+- 干净重建后 `character_replica.assembly.json` 无差异；验收截图为 `Saved/Screenshots/character_baseline_20261201.png`。
+- `L_Character` 保留 builder 设置的固定验收机位 `(-29, -263, 118)`、yaw `90`、pitch `-6`；没有对其套用兰州广场的 `reset_view.py` 默认坐标。
+- 覆盖范围：默认五部件的重复导出、UE 导入、骨架／材质／尺寸、脚踝间隙、固定机位静态画面和项目门禁。盲区：未运行 `Tools/run_tests.sh`，未验证动画与 gameplay 闭环；静态截图也不代表眼睛质量已验收。
+
+### 下一步
+
+先单独运行 `bash Tools/run_tests.sh`，期望末尾 `ALL TESTS PASSED` 并记录 completed／failed 数量；随后再接 P2 最小操作闭环。眼睛精修继续保持隔离，不混入默认角色构建。
