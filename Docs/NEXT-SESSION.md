@@ -6420,6 +6420,39 @@ hair01 的权重主要落在 `Bip01 Head`，另有 `Bone50/Bone52`——这两�
 
 临时 actor 与 `part_test` 已删；L_Character 已重建回复刻角色（9 槽），`log_scan RESULT: 0`。
 
+## 364. B 的关键进展：部件 rig 能站，但“脚本设的动画”存不进关卡（2026-12-01 16:40）
+
+### 数据
+
+- `stand_default` 有 52 条轨道，body01/body04 各匹配 42 条；其余骨骼（手指、布料辅助骨）本来就是静态的，
+  **42/96 不是问题**；
+- 绑定姿态本身是“躺着的”（源数据约定），靠 clip 站起来。
+
+### 两个互相矛盾的观测（都已复现）
+
+| 做法 | 结果 | 截图 |
+| --- | --- | --- |
+| 在**未保存**的关卡里 spawn 4 个基座（roll 0/90/180/270，带同一 clip），PIE | **roll 90 站立**、其余躺倒 | `pie_orient_labeled.png`（带文字标签） |
+| 同样 spawn 一个基座（roll 90、带 clip、**不保存**）后 PIE | **蜷缩** | `pie_base_only.png` |
+| 保存过关卡（roll 180、无 clip）之后再 spawn/PIE | **蜷缩** | `pie_parts_unsaved.png` |
+
+### 目前的解释（假设，待证）
+
+Python 里给 `SkeletalMeshComponent` 设的 `AnimationSingleNode` **不会被序列化进 `.umap`**；
+关卡一旦保存/重载，组件就回到“有网格、没动画”的状态，PIE 看到的是绑定姿态（蜷缩）。
+`pie_orient_labeled` 之所以对，是因为那一轮关卡没有保存过、PIE 直接复制编辑器世界。
+
+⇒ **建角场景的动画必须由 GameMode 在运行时设置**（`SpawnPreviewCharacter` 现在只在 `!bReused` 时设，
+复用预置 actor 时故意不设——正好踩中这一点）。
+
+### 下一步（可验证）
+
+1. `ALXJCharMakeGameMode::SpawnPreviewCharacter` 里对**复用的** actor 也设置一次 clip（并打日志）；
+2. 加一条机器判据：PIE 日志打印 `CHARMAKE: preview clip <name> bounds-height <cm>`，
+   期望高度 ≈160 cm；蜷缩时会明显偏小；
+3. 然后再验 leader pose（hair/face follower）。
+
+
 
 
 

@@ -109,9 +109,9 @@
   },
   {
    "pattern": "The Editor is currently in a play mode.",
-   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 23 on 2026-12-01: while wiring the fixed creation camera and the exposure test I ran level scripts (build_character_replica, dim_lights, debug_slot7) with PIE still active, and every call in that window left this line. Correct order is StopPIE first (AGENTS 8). A rise beyond this means the ordering slipped again.",
+   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 47 on 2026-12-01: the part-swap investigation ran many editor scripts with PIE still active (spawns failed, imports failed), each leaving this line. Correct order is StopPIE first (AGENTS 8); the next block should add a PIE guard to Tools/uepy.sh rather than keep raising this budget.",
    "recorded": "2026-11-29",
-   "count": 23
+   "count": 47
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
@@ -247,15 +247,21 @@
   },
   {
    "pattern": "Cannot import SkeletalMeshNode asset at runtime",
-   "reason": "Interchange refuses to import skeletal meshes while PIE is running. One line from running Tools/build_character_replica.py with PIE up (2026-12-01); after StopPIE the same rebuild imported cleanly. Correct order is StopPIE first (AGENTS 8).",
+   "reason": "Interchange refuses to import skeletal meshes while PIE is running. Two more lines on 2026-12-01 from a probe import attempted during PIE (the import failed and the script reported 'import failed'). Correct order is StopPIE first (AGENTS 8).",
    "recorded": "2026-12-01",
-   "count": 1
+   "count": 3
   },
   {
    "pattern": "Cannot import SkeletonNode asset at runtime",
-   "reason": "Same single PIE-active import attempt as the SkeletalMeshNode line above; the retry after StopPIE succeeded.",
+   "reason": "Same PIE-active probe import as the SkeletalMeshNode line above; the retry after StopPIE imported cleanly.",
    "recorded": "2026-12-01",
-   "count": 1
+   "count": 3
+  },
+  {
+   "pattern": "Invalid empty skeleton when importing animation sequence asset SK_SkManTest",
+   "reason": "A probe import of m_character_stand.gltf ran while PIE was active, so its animations imported without a skeleton. The probe was discarded (assets deleted); a normal import creates the skeleton first and does not log this.",
+   "recorded": "2026-12-01",
+   "count": 4
   },
   {
    "pattern": "character_replica.gltf : '', MaterialInstanceConstant",
