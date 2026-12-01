@@ -138,6 +138,22 @@ def gltf_material_names():
 # ---------------------------------------------------------------------- assets ----
 
 def texture_source(stem):
+    # hair01's material names a .tga, but the client tries the same-name DDS first. That DDS is the
+    # short-hair atlas; the same-name TIF is different long-hair art and must not populate this cache.
+    # Decode the DDS rows directly: the client loads DDS without a TGA/TIF transform and the exporter
+    # keeps the client's top-left UV origin. Always regenerate this small cache so stale art cannot win.
+    if stem == "m_hair01":
+        source = os.path.join(STUDY, "resources", "dds", stem + ".dds")
+        if not os.path.exists(source):
+            log("texture source missing: %s" % source)
+            return None
+        cached = os.path.join(CONVERTED_DIR, stem + "_dds.png")
+        os.makedirs(CONVERTED_DIR, exist_ok=True)
+        import dds_to_png
+        dds_to_png.convert(source, cached)
+        log("decoded authored DDS without row flip %s -> %s" %
+            (os.path.basename(source), os.path.basename(cached)))
+        return cached
     # face01's authored TIF carries alpha; the same-name DXT1 DDS is fully opaque. Preserve the TIF RGBA
     # channels losslessly and match the established DDS row order before the official UE texture import.
     if stem == "m_face01":
@@ -186,7 +202,9 @@ def ensure_texture(stem):
     if source is None:
         log("texture source missing: %s" % stem)
         return None
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
+    # Reimport hair01 even when the asset exists: the old asset contains the wrong long-hair cache.
+    # The asset name and material slot stay unchanged, so every existing reference receives the fix.
+    if stem != "m_hair01" and unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.EditorAssetLibrary.load_asset(path)
     task = unreal.AssetImportTask()
     task.filename = source

@@ -8575,3 +8575,63 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 另开一个最小修复块：**只纠正 hair01 的贴图来源和已导入资产，不改网格、UV、法线、材质光照参数或眼睛**。从原 DDS 重新解码并导入，验证 UE 导出图与正确原图一致后，用本块同机位验收；不通过就恢复当前基线。CREATE-002 继续暂停。
+
+
+## 418. hair01 正式换回短发 DDS，方向经 UE 导出像素核验（2026-12-02）
+
+### 官方机制与单变量范围
+
+1. 官方机制不变：`AssetImportTask` 导入 `UTexture`，现有 `UMaterialExpressionTextureSample` 继续给 Base Color 取样。
+2. 官方名称与出处：`Tools/build_character_replica.py` 的 `texture_source()`／`ensure_texture()`；原客户端 `.tga` 分支优先 DDS 的路径见研究副本 `texture_manager_utf8.cpp:306-325`。
+3. 本块只改变 **hair01 的贴图来源与已导入纹理内容**。资产名仍为 `T_m_hair01`，slot 5 仍为 `M_Replica_m_hair01_m`；没有改网格、UV、法线、Roughness、Specular、光照或 face01。
+
+### 方向核对：不能拿同名 TIF 判断 DDS
+
+- 人的提醒成立：同名 `m_hair01.tif` 与 `m_hair01.dds` **不是同一套发型图**。TIF 是带白色发梢的长发图集，DDS 是短发图集，所以两者正放／翻转的 MAE 不能用来决定 DDS 的方向；`check_hair_orientation.py` 的相对 MAE 因此**不作为方向证据**。
+- 旧 `Saved/converted_textures/m_hair01.png` 与长发 TIF 正放比较有 **62,388 / 65,536** 个 RGB 像素完全一致，RGB MAE=**5.536**；与 TIF 翻转比较 MAE=**26.105**。这确认旧缓存对应长发图集，但不要求两个文件逐字节相同。
+- 正式选择 **DDS 直接解码、不做行翻转**：原作直接加载 DDS，当前导出器保留顶部原点 UV（`Tools/export_mod_anim_gltf.py:521-528`）。临时的正放／翻转截图只用于观察症状，不凭“哪张更亮”决定方向。
+- 最终从 **UE 已导入的 `T_m_hair01`** 再导出 PNG，与原短发 DDS 正放解码图比较：RGB MAE=**0.0**，**65,536 / 65,536 个 RGB 像素完全一致**；与翻转图比较 MAE=**17.289**。因此磁盘输入和 UE 实际资产都没有被上下翻转。机器可读结果在 `Saved/scratch/hair_review/pixel_report.json`。
+
+### 正式修改与验收
+
+- `texture_source("m_hair01")` 固定读取研究区 `resources/dds/m_hair01.dds`，每次重新生成独立缓存 `m_hair01_dds.png`，不再复用旧 `m_hair01.png`，也不读取同名长发 TIF。
+- `ensure_texture()` 仅对 hair01 绕过“资产已存在就直接返回”的旧分支，经官方导入任务覆盖同一资产；其他部件逻辑不变。覆盖前旧资产备份在 `Saved/scratch/hair_review/T_m_hair01.before.uasset`，本块无需回滚。
+- 重建日志明确出现 `decoded authored DDS without row flip`、`texture ...T_m_hair01 <- m_hair01_dds.png`，9/9 材质槽分配成功；眼部仍是两片 remap、2 倍展开、3 mm 间隙基线对应 `snapped 1.7 mm`、20 个法线顶点改写，没有夹带眼部参数变化。
+- 同机位最终图 `Saved/Screenshots/hair_texture_fixed_settled.png`：**头发白块消失，短发纹理清楚，两只眼珠仍完整可见**。编译稳定后连续两次实拍一致；前一张为 `hair_texture_fixed.png`。
+- 重建后头发仍为 212 顶点／212 三角／13 UV 岛，UV 与原始岛内部镜像期望的最大误差仍为 **2.79e-8**。材质仍为 Opaque、双面、Roughness=0.85，Normal／Specular／Opacity 无连接；slot 6 仍为 `_open_alpha`。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 实测：DDS without row flip；T_m_hair01 <- m_hair01_dds.png；9/9 slots；done。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/inspect_ue_hair.py
+# 实测：从 UE 导出 imported_hair01.png；材质与 slot 5/6 路径保持正确。
+
+source Tools/env.sh && py Saved/scratch/hair_review/compare_hair_pixels.py
+# 实测：UE vs 原 DDS 正放 MAE=0.0、exact=65536；
+# UE vs 翻转 MAE=17.28899；RESULT: UE import direction and old cache identity measured。
+
+source Tools/env.sh && py Saved/scratch/hair_review/check_hair_uv.py
+# 实测：out_of_unit_uvs=0；max_delta=2.7939677e-08；原 DDS 纯白像素=0。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9/9 Material；slot 5=M_Replica_m_hair01_m；
+# slot 6=M_Replica_m_face01_m_open_alpha；RESULT: OK；TOTAL: OK。
+
+git diff --check
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：diff 无错误；RESULT: 0；PREFLIGHT: ready；
+# PID 17140；mcp=True；crash_reporters=0；CHECK: healthy。
+```
+
+- 截图均使用 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90 的临时 `captureTransform`；构建器把真实视口设回 `(-29,-263,118)`、yaw 90、pitch -6，截图前运行 `SetupLayout`。
+- 覆盖范围：默认 hair01 固定静态机位、源文件选择、UE 导入后逐像素方向、重建后 UV 与材质节点、角色结构和项目门禁。
+- 盲区：未运行原客户端做同视角画面对照，未验证动画/PIE、其他发型和其他机位；高光参数保持原样，未宣称其光照观感与原作完全一致。旧缓存首次由哪次操作产生仍未查明，但本路径已不会再采用它。
+
+### 下一步
+
+头发贴图与方向本块关闭。经人确认后回第 408 节的上半身肩颈／胸部测量；若之后要处理原作高光语义或其他发型，另开独立小块，不与本次贴图修复混合。
