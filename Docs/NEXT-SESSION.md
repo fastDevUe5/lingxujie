@@ -6942,6 +6942,45 @@ MX_CHAR_REPLICA height 182.0
 - **性别**（侠女）的 hair/face 是 `CMID_Woman*` 那 8 档，`body01` 是男性身体，需要 `m_body02/03/05`（79 骨）
   或女性专用部件——还没查有无女性身体模型。
 
+## 378. 场景瘦身：只留太阳（2026-12-01 18:20）
+
+人的要求：“这个场景不需要光照这些吧，不需要就去掉”。
+
+### 现在的场景（4 个 actor）
+
+```
+Sun            DirectionalLight
+PostProcess    PostProcessVolume   （只放曝光，不放光）
+LabFloor       StaticMeshActor
+MX_CHAR_REPLICA LXJCreationPreviewActor
+```
+
+去掉的：**SkyAtmosphere、SkyLight、RimLight、HeightFog**。
+保留的两样各有理由：
+
+| 保留 | 理由 |
+| --- | --- |
+| Sun | 唯一光源；没有它角色是全黑的 |
+| PostProcess | **不是灯**，是曝光补偿（`auto_exposure_bias = -1.5`）；去掉皮肤会过曝发白（2026-12-01 已实测） |
+| LabFloor | 不落地就没有高度参照，脚会“浮空” |
+
+### 顺带修掉的一处重复
+
+`build_lighting()` 里**还有一段 SkyLight 代码**没删干净，导致“删了但画面还有天空光”，
+引擎每帧打一条中文警告（“可实时捕获的天空光照……否则它会变黑”）。删掉后 `log_scan` 回到 0。
+
+### 验收
+
+- `Saved/Screenshots/sun_only_final.png`：黑底 + 地面 + 单侧光；
+- `list_level.py` 输出 4 个 actor（见上）；
+- `log_scan` → `RESULT: 0`（警告消失）。
+
+### 备注
+
+单侧光导致背光面偏暗；如果嫌暗，**加一盏 SkyLight 不行**（没有天空可捕获，正是刚才那条警告），
+正确做法是给太阳加一点 `indirect`，或在 PostProcess 里抬一点环境光——需要人说要不要加。
+
+
 
 
 

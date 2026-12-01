@@ -345,31 +345,10 @@ def build_lighting():
         safe_set(component, "light_source_angle", 1.4)
         safe_set(component, "cast_shadows", True)
 
-    sky = spawn(unreal.SkyLight, (0.0, 0.0, 400.0), label="SkyLight")
-    if sky:
-        component = sky.get_component_by_class(unreal.SkyLightComponent)
-        component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(component, "real_time_capture", True)
-        safe_set(component, "intensity", 1.25)
-        safe_set(component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
+    # Sun only. The sky atmosphere, sky light, rim light and height fog were removed on 2026-12-01: this is
+    # a character preview on a neutral floor, so they only decorated the background. A sky light with no
+    # sky to capture also makes the engine print a warning every frame, which polluted the log.
 
-    spawn(unreal.SkyAtmosphere, (0.0, 0.0, 0.0), label="SkyAtmosphere")
-
-    rim = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), rotation=(0.0, -22.0, 215.0), label="RimLight")
-    if rim:
-        component = rim.get_component_by_class(unreal.DirectionalLightComponent)
-        component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(component, "intensity", 0.9)
-        safe_set(component, "light_color", unreal.Color(r=110, g=165, b=255, a=255))
-        safe_set(component, "cast_shadows", False)
-        safe_set(component, "atmosphere_sun_light", False)
-        safe_set(component, "forward_shading_priority", -1)
-
-    fog = spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")
-    if fog:
-        component = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
-        safe_set(component, "fog_density", 0.004)
-        safe_set(component, "fog_height_falloff", 0.05)
 
     # Fixed exposure for the shot: the project runs with auto exposure off, and the daylight recipe is
     # calibrated for a landscape, not for a subject 2.6 m from the camera. Without this the skin (face,
