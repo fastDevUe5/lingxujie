@@ -37,7 +37,7 @@ ROOT = "/Game/Characters/Replica"
 MESH_DIR = ROOT + "/SkeletalMeshes"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
-MESH_NAME = "SK_Character_Replica"
+MESH_NAME = "SK_Character_Replica96"
 MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"
@@ -443,13 +443,19 @@ def place_character(mesh, anim):
     actor.set_actor_label(CHAR_LABEL)
     safe_set(actor, "tags", [unreal.Name(CHAR_TAG), unreal.Name(PREVIEW_TAG)])
     component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
-    if preview_class is None:
-        log("native preview class missing; falling back to SkeletalMeshActor (animation will not persist)")
+    # Always set both explicitly: the class constructor resolves its mesh from the on-disk module, and a
+    # Live Coding session that changed that path keeps the new code only in memory, so the CDO can still
+    # point at the previous asset until the next UBT build (measured 2026-12-01). The CDO still carries the
+    # clip for PIE; this only makes the editor viewport match the asset that was just imported.
+    if component.get_skeletal_mesh_asset() != mesh:
+        log("preview mesh was %s, expected %s; setting it on the component"
+            % (component.get_skeletal_mesh_asset().get_name() if component.get_skeletal_mesh_asset() else "None",
+               mesh.get_name()))
         component.set_skeletal_mesh_asset(mesh)
-        if anim is not None:
-            component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-            component.set_animation(anim)
-            component.play(True)
+    if anim is not None:
+        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        component.set_animation(anim)
+        component.play(True)
 
     origin, extent = actor.get_actor_bounds(False)
     height = extent.z * 2.0

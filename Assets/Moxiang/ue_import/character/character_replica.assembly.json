@@ -18,7 +18,7 @@
    "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
     -0.0,
-    0.0,
+    -0.0,
     0.0
    ],
    "gap": 0.0,
@@ -36,8 +36,8 @@
    "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
     -0.0,
-    -0.0,
-    -0.0
+    0.0,
+    0.0
    ],
    "gap": 0.0,
    "tolerance": 0.01,

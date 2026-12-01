@@ -6827,6 +6827,34 @@ hair/face 已经能用 `--rig m_body04.mod` **重映射到 79 骨**（导出 79 
 已恢复 79 骨的参考角色（14 槽，181.4 cm，脚踝 gap 0.0000），`character_check` / `log_scan` 通过。
 96 骨那次的资产 `SK_Character_Replica96` 保留在 /Game 里（未引用），需要时再删。
 
+## 375. 选定 A：创建界面原始状态 = man.chx 五个部件（2026-12-01 18:05）
+
+人的决定：**A —— 以创建界面原始状态为准**，即 `man.chx` 的 5 个部件，不穿衣服。
+
+### 已做
+
+- 重导 **body01 + hair01 + face01 + hand01 + shoes01**（全 96 骨，`--u-islands`），
+  导入成 `SK_Character_Replica96`，**9 槽**（body01×5 / hair / face / hand / shoes），材质全部绑定；
+- 脚踝装配：`ankle_L/R gap 0.0000`；
+- builder 现在**显式设置网格与动画**（CDO 路径可能过期），并在不匹配时打一行日志。
+
+### 卡住的两个点（未解决，不许算完成）
+
+1. **视口画面仍是上一版的蓝袍**（14 槽 `SK_Character_Replica` 的观感）。已确认：
+   - 资产 `SK_Character_Replica96` 是 9 槽、96 骨；
+   - 手动对组件 `set_skeletal_mesh_asset` **有效**（probe 里 after set: SK_Character_Replica96）；
+   - 但 builder 里同样的调用之后，actor 的组件又回到 `SK_Character_Replica`，**原因未查明**；
+2. **原生预览 actor 的 CDO 用的是旧网格**：源码已写 `SK_Character_Replica96`，但编辑器里
+   Live Coding 只改内存，**磁盘 DLL 仍是 17:13 那次 UBT 的版本**，重启后 CDO 还是旧路径。
+
+### 下一步（按顺序）
+
+1. 关编辑器跑 **UBT**（`bash Tools/build_all.sh --skip-level`）→ 重启 → `SetupLayout`，
+   让 CDO 与源码一致；再重建、截图，确认 9 槽角色出现；
+2. 若 (1) 后画面仍不对，再查“为什么 builder 的设置会被回滚”（怀疑与 `setup_lab_gamemode.py`
+   保存关卡时的 actor 序列化有关），用 `probe_scene.py` 在**同一进程内**分别查“设置前/后”。
+
+
 
 
 
