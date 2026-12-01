@@ -1,4 +1,4 @@
-﻿"""Build the character replica from the client's own .mod parts, in a clean scene.
+"""Build the character replica from the client's own .mod parts, in a clean scene.
 
 This replaces the 45 experiment folders that had piled up under Characters/ (backup:
 Saved/backup_characters_20261201). One mesh, built from the five parts the client's man.chx
@@ -226,6 +226,52 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
 
 
 # ------------------------------------------------------------------- import mesh ----
+
+def align_part(gltf_path, part_prefix, shift_y):
+    """Translate one part's vertices along the export's depth axis, once, and record that it was done.
+
+    The shoe part's collar sits 4.2 model units BEHIND the body's ankle cut (measured 2026-12-01:
+    body ankle ring z=14.2 vs shoe collar z=18.4 in .mod units; the character faces -z, and the glTF's
+    y axis is the .mod z axis). Without the shift the calf pokes out of the back of the boot and the
+    ankle reads as broken. The shift is written into the glTF `extras` so a second run is a no-op.
+    """
+    if not os.path.exists(gltf_path):
+        return False
+    data = json.load(open(gltf_path, encoding="utf-8"))
+    extras = data.setdefault("extras", {})
+    if abs(float(extras.get("lx_part_shift", 0.0)) - shift_y) < 1e-6:
+        return False
+    buffer_path = os.path.join(os.path.dirname(gltf_path), data["buffers"][0]["uri"])
+    buffer = bytearray(open(buffer_path, "rb").read())
+    touched = 0
+    for mesh in data.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            if not data["materials"][primitive["material"]]["name"].startswith(part_prefix):
+                continue
+            accessor = data["accessors"][primitive["attributes"]["POSITION"]]
+            view = data["bufferViews"][accessor["bufferView"]]
+            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            values = list(struct.unpack_from("<" + "f" * (accessor["count"] * 3), buffer, start))
+            for index in range(1, len(values), 3):
+                values[index] += shift_y
+            struct.pack_into("<" + "f" * len(values), buffer, start, *values)
+            accessor["min"][1] += shift_y
+            accessor["max"][1] += shift_y
+            touched += 1
+    if not touched:
+        return False
+    open(buffer_path, "wb").write(buffer)
+    extras["lx_part_shift"] = shift_y
+    json.dump(data, open(gltf_path, "w", encoding="utf-8"), indent=1)
+    log("aligned %s by %.3f on the depth axis" % (part_prefix, shift_y))
+    return True
+
+
+# The shoe's collar is 4.2 model units behind the body's ankle cut; forward is -mod z, and the glTF's
+# y axis carries the .mod z axis, so the fix is a negative y shift of 4.2 * 0.01.
+SHOE_PREFIX = "27000"
+SHOE_SHIFT_Y = -0.042
+
 
 def import_mesh():
     if not os.path.exists(GLTF):
@@ -483,6 +529,8 @@ def main():
     for path in (MESH_DIR, TEXTURE_DIR, MATERIAL_DIR):
         if not unreal.EditorAssetLibrary.does_directory_exist(path):
             unreal.EditorAssetLibrary.make_directory(path)
+
+    align_part(GLTF, SHOE_PREFIX, SHOE_SHIFT_Y)
 
     mesh, anim = import_mesh()
     if mesh is None:
