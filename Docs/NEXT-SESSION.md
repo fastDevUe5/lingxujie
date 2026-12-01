@@ -7649,6 +7649,37 @@ LogInterchangeEngine: face_onebone : 未使用蒙皮Object（骨骼数量 0）
 
 已回滚到干净导出（未含 4 cm 偏移），角色 9 槽、181.4 cm、脚踝 gap 0.0000；临时 actor 已删。
 
+## 399. 眼睛回到眼窝位置（仍偏暗），4 cm 修正已入构建（2026-12-01 23:00）
+
+### 实现的工具
+
+`Tools/align_eye_islands.py`：对小岛做三步 —— **下移（drop）→ 朝向（rotate）→ 吸表面（snap）**，
+每步都打印测量值。为防重复下移，**下移量记在 glTF 的 `extras.lx_eye_drop` 里**（幂等：
+第二次运行打印 `dropped by 0.0 mm`）。
+
+已接入 `build_character_replica.py`（替换原来的 snap 调用）。
+
+### 结果
+
+`face_eyes_final2.png`：两侧眼睛位置**都出现了深色尖角片**，位置正确（下移 40 mm 后到眼窝）。
+仍不理想的两点：
+
+| 问题 | 现状 |
+| --- | --- |
+| **朝向** | 尖角说明面片没贴合脸面；`--rotate` 的 Rodrigues 旋转算出了 **128°**（两个法线实际只差约 27°），**数学有 bug，已默认关闭** |
+| **颜色** | 深色，说明采样还没落在眼白上（UV remap 目标可再核） |
+
+### 机器检查
+
+- `character_check`：`bones: 95`、9 槽全 `Material`、`RESULT: OK`、`TOTAL: OK`；
+- `log_scan` → `RESULT: 0`；`preflight` → `ready`。
+
+### 下一步
+
+1. 修 `--rotate` 的角度计算（用 `dot/atan2` 那套要复核轴向符号），让眼岛贴合脸面；
+2. 用 `face_uv_layout.png` 的画法核对眼岛是否落在眼白，必要时再调 remap 的目标框。
+
+
 
 
 
