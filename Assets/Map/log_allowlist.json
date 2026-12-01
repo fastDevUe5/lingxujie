@@ -298,6 +298,12 @@
    "reason": "The 'Object not found' warning for the same transitional moment as the CDO Constructor lines: the class default object asked for the mesh before the import created it. The next reload resolved it and the actor measures 182.5 cm.",
    "recorded": "2026-12-01",
    "count": 1
+  },
+  {
+   "pattern": "M_UV_Debug",
+   "reason": "A UV-debug material built from Python in an attempt to visualise the face mapping; the AppendVector graph could not be wired through the Python material API and it failed to compile, so it rendered black. The asset was deleted in the same block, which is why the compile failure is the last thing it logged. A new line means a scratch material was left behind again.",
+   "recorded": "2026-12-01",
+   "count": 2
   }
  ]
 }
