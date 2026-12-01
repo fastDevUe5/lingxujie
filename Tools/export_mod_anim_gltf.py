@@ -235,8 +235,10 @@ def read_mod_mesh(data, payload):
     if starts:
         needed = max(needed, max(start + count for count, start in starts))
     for _ in range(needed):
-        values = safe_unpack("<If", cursor, (0, 0.0))
-        records.append((values[0], values[1]))
+        values = safe_unpack("<If3f", cursor, (0, 0.0, 0.0, 0.0, 0.0))
+        # BONE is (index, weight, v3Offset, v3NormalOffset, v3TangentOffset).
+        # Keep the authored bone-local position as well as the blend weight.
+        records.append((values[0], values[1], values[2:5]))
         cursor += record_stride
 
     # Normals are conditional, not unconditional. The client reads them only when the mesh is
@@ -441,6 +443,26 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
                 index_map[bone["index"]] = canonical
         extra_meshes = [o for o in others if o["marker"] == MOD_MESH_MARKER]
         for each in extra_meshes:
+            if each.get("name") == "m_hair03":
+                # Official source behaviour: CPhysique transforms BONE.v3Offset, not the mesh's
+                # position array (typedef.h:787-794; Physique.cpp:234-243). Some hair03 world
+                # positions differ from that authored skin data: reconstructing the offsets moves them
+                # by up to 1.7487 source units. Rebuild only this affected part before re-indexing;
+                # its own bind matrices are the ones that produced those offsets.
+                source_bones = {bone["index"]: bone for bone in extra_bones}
+                restored = list(each["positions"])
+                for vertex, (count, start) in enumerate(each["influence_starts"]):
+                    if count != 1:
+                        continue
+                    record = each["bone_records"][start]
+                    matrix = source_bones[record[0]]["node_matrix"]
+                    p = record[2]
+                    restored[vertex] = (
+                        p[0] * matrix[0] + p[1] * matrix[4] + p[2] * matrix[8] + matrix[12],
+                        p[0] * matrix[1] + p[1] * matrix[5] + p[2] * matrix[9] + matrix[13],
+                        p[0] * matrix[2] + p[1] * matrix[6] + p[2] * matrix[10] + matrix[14])
+                each["positions"] = restored
+                print("  restored hair03 positions from authored bone offsets")
             # Re-index every skin influence onto the body's bone list; unknown bones fall back to
             # the root, which is the same thing the engine does when skeletons are compatible.
             each["bone_records"] = [
@@ -504,14 +526,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         """
         count = each["vertex_num"]
 
-        # The original-client hair03 reference has its fringe and long side locks opposite to the
-        # generic conversion. Reflect only this part in source X; reverse winding with the reflection.
-        mirror_geometry = each.get("part") == "m_hair03"
-        transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
-                       for p in each["positions"]]
-        normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
-                   for n in each["normals"]]
-        triangles = [tuple(reversed(tri)) for tri in each["triangles"]] if mirror_geometry else each["triangles"]
+        transformed = list(each["positions"])
 
         block_positions = [cp((p[0] - shared_centre[0], p[1] - shared_centre[1],
                                p[2] - shared_centre[2]))
@@ -522,7 +537,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             {"min": [min(p[i] for p in block_positions) for i in range(3)],
              "max": [max(p[i] for p in block_positions) for i in range(3)]})
         block_norm = add_accessor(
-            add_view(b"".join(struct.pack("<3f", *cn(n)) for n in normals), 34962),
+            add_view(b"".join(struct.pack("<3f", *cn(n)) for n in each["normals"]), 34962),
             5126, count, "VEC3")
 
         block_uvs = each["uvs"][:count]
@@ -534,7 +549,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         raw_uvs += struct.pack("<2f", 0.0, 0.0) * (count - len(block_uvs))
         block_uv = add_accessor(add_view(raw_uvs, 34962), 5126, count, "VEC2")
 
-        flat = [i for tri in triangles for i in tri]
+        flat = [i for tri in each["triangles"] for i in tri]
         block_indices = add_accessor(
             add_view(b"".join(struct.pack("<H", i) for i in flat), 34963),
             5123, len(flat), "SCALAR")
@@ -544,9 +559,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # which keeps this cheap.
         group_indices = []
         for group in each.get("groups") or []:
-            group_triangles = ([tuple(reversed(tri)) for tri in group["triangles"]]
-                               if mirror_geometry else group["triangles"])
-            group_flat = [i for tri in group_triangles for i in tri]
+            group_flat = [i for tri in group["triangles"] for i in tri]
             if not group_flat:
                 continue
             accessor = add_accessor(

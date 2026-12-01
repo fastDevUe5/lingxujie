@@ -8799,3 +8799,59 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 - 覆盖范围：hair03 的 UV A/B、部件几何 A/B、固定机位画面、95 根骨骼、9 个材质槽、眼部修复后处理、日志门禁。
 - 盲区：没有逐一检查其他发型；没有找到原客户端 `GXOReplaceModel` 内部的完整矩阵实现；没有用多机位或多动画帧验收。**结论仅是 hair03 在当前对照机位下方向已纠正，不重开第 420 节已排除的整体角色交换。**
 - 下一步：由人确认当前 hair03 画面；确认后回第 408 节肩颈／胸部测量，不顺手改其他部件。
+
+
+## 423. 撤销 hair03 整体镜像，改按原作骨骼局部偏移还原（2026-12-02）
+
+### 结论与官方／原作机制
+
+- **第 422 节“方向已纠正、保留源 X 镜像”的结论由人否定，本块已完整撤销。** 整体镜像虽然让刘海朝向接近参考，但不能改变顶点连通关系或发束间距，不能解决人指出的散乱、接缝与拼接感；不得再把它当作正确基线。
+- 原作蒙皮结构 `BONE` 明确定义 `pBone / fWeight / v3Offset / v3NormalOffset / v3TangentOffset`（`client_src/tw/4DyuchiGRX_common/typedef.h:787-794`）；旧版 `CPhysique::PhysiqueTransform` 实际将 `v3Offset` 乘当前骨骼矩阵并按权重累加（`4DyuchiGXGeometry/Physique.cpp:220-249`）。这与本工程此前只读网格 `positions` 的做法不同。
+- 本次只修 `m_hair03`：导出器保留每条蒙皮记录的 `v3Offset`，在骨骼按名字合并到身体骨架**之前**，用头发自己的绑定世界矩阵还原顶点。没有翻轴、负缩放、交换左右或推广到其他发型；眼睛、UV、材质、动画、身体均保持原逻辑。
+
+### 数据证据与当前画面
+
+- 审计脚本 `Saved/scratch/hair_review/audit_hair03_data.py`，完整结果 `hair03_data_audit.json`。hair03 为 220 顶点、244 三角、168 条影响记录；每顶点恰好 1 根骨骼、权重和均为 1.0，没有缺失顶点。使用骨骼为 `Bip01 Head / Bone50 / Bone52 / Bip01 Ponytail11..14`，同名骨骼矩阵与身体没有超阈值差异。
+- 原作“局部偏移 × 绑定矩阵”与网格位置对比：220 点最大差 **1.7487255 源单位（厘米）**，均值 0.0856228，39 点差值超过 0.01；最大差在 `Bip01 Head`，其余发束骨骼均低于 0.0002。当前修正使用原作实际参与蒙皮的偏移，不是另猜位移。
+- 法线另作核验：`v3NormalOffset × 绑定旋转` 与现有网格法线最大差 **1.1323e-7**，两者等价，故没有再改法线。hair03 原始法线无零向量、244 面绕序反相数为 0。
+- hair03 TIF 虽有 1,805 个非全不透明像素，但材质 `fTransparency=0`、`dwFlag=0x101`；`MaterialManager.cpp:258-263` 在透明度为 0 时把 `dwAlpha` 还原为 255，因此本块没有拿透明混合掩盖接缝。
+- 最终图 `Saved/Screenshots/hair03_bone_offsets.png`。头顶覆盖较连续，但刘海尖角和颈部发束仍有硬接缝，**尚未宣称精准复刻或全部修好**；需人对照当前真实画面决定下一块。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Saved/scratch/hair_review/audit_hair03_data.py
+# 实测：BIND_RECONSTRUCTION count=220；max=1.7487255；over_0_01=39。
+# NORMAL_RECONSTRUCTION world max=1.1323161e-7、over_0_01=0。
+
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：restored hair03 positions from authored bone offsets；96/96 bones matched；
+# mirrored 33 UV island(s)；9/9 slots；高度 182.1 cm；done。
+
+source Tools/env.sh && py Tools/mcp.py \
+  --toolset EditorToolset.EditorAppToolset --tool CaptureViewport \
+  --args-file Saved/scratch/hair_review/capture_args.json \
+  --out-file Saved/scratch/hair_review/hair03_bone_offsets_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/hair03_bone_offsets_raw.json \
+  Saved/Screenshots/hair03_bone_offsets.png
+# 实测：441032 字节；固定 captureTransform=(-7,-38,165)、yaw 90、pitch -3、FOV 90。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；slot 5=m_hair03_mat0→M_Replica_m_hair03_m；
+# slot 6=M_Replica_m_face01_m_open_alpha；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh
+git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；PID 17140；
+# mcp=True；crash_reporters=0；CHECK: healthy。
+```
+
+- 构建器已将真实视口恢复为 `(-29,-264,118)`、yaw 90、pitch -6；临时近景只作用于截图，没有另跑 `reset_view.py` 把兰州相机规则误套到角色关卡。
+- 覆盖范围：hair03 原始网格、骨骼绑定矩阵、全部 220 个蒙皮点、法线、材质透明参数、固定机位截图、角色槽位与项目门禁。
+- 盲区：没有原客户端同机位高分辨率截帧，没有验证动画、其他机位或其他发型；原作完整运行库的最终法线实现仍不在可读源码内，这里只验证了绑定姿态的等价关系。**当前仅完成一个有数据依据的最小修正，接缝问题未关闭。**
+
+### 下一步
+
+由人查看 `hair03_bone_offsets.png`。若接缝仍不符合原作，下一块只检查发丝与脸部／身体的相交及原始面组渲染顺序，不再试整体镜像，不顺手改眼睛或其他部件。
