@@ -8760,3 +8760,42 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 
 - 覆盖范围：hair02 的正式导出、导入、槽位、固定机位画面和项目门禁。盲区：没有对照原客户端 hair02 截帧，没有核验 hair02 的原始 UV 差值，也没有找到原作角色渲染的完整镜像规则。**本块是供人观察的对照，不宣称头发方向已修复。**
 - 下一步：由人指出 hair02 哪个发束方向异常；若做数据 A/B，只对 hair02 切换“作者 U／岛内镜像 U”，不改整体几何，完成后仍按人的选择保留发型。
+
+## 422. hair03 左右相反已定位到部件几何，保留源 X 镜像修正（2026-12-02）
+
+### 结论与机制
+
+- 人提供原作 hair03「飞龙在天」截图：原作刘海与长侧发偏向画面左，第 421 节后的 UE hair03 偏向画面右，方向确实相反。
+- 官方／通用机制：glTF 网格由 `POSITION`、`NORMAL` 与索引绕序表达几何；UE 的 glTF 坐标转换见 `Engine/Plugins/Interchange/Runtime/Source/Parsers/GLTFCore/Private/GLTF/ConversionUtilities.h:16-62`。本块在现有导出器 `emit_mesh()` 内修正源部件数据，**不用 actor 负缩放、不翻相机**。
+- 先做单变量 UV A/B：仅让 hair03 保留作者 U，镜像岛计数从 33 降到 19（即 hair03 的 14 个岛不再镜像）。截图只有发丝明暗变化，刘海轮廓与侧发位置不变，**证明 UV 不是这次轮廓相反的根因**。该例外已撤回。
+- 再只做几何 A/B：`m_hair03` 的源 X 顶点与法线取反，并反转三角面绕序；权重、UV、共享中心、身体、脸、动画和相机不变。UV 处理回到基线，镜像岛恢复 33 个。结果刘海与长侧发均转向画面左，与人给的原作方向一致；当前保留此修正。
+- 修正条件只匹配 `each["part"] == "m_hair03"`，**没有推广到 hair01、hair02、身体或整个角色**。
+
+### 图片
+
+- UV 前基线：`Saved/Screenshots/hair03_close.png`。
+- 仅作者 U：`Saved/Screenshots/hair03_author_u_close.png`（无效候选，已撤回）。
+- 仅 hair03 几何源 X 镜像：`Saved/Screenshots/hair03_geometry_mirror_close.png`（当前保留）。
+- 截图机位均为 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90，只影响当张截图；每次构建器恢复真实视口 `(-29,-264,118)`、yaw 90、pitch -6。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 最终实测：mirrored 33 UV island(s)；9/9 slots；slot 5=m_hair03_mat0；
+# slot 6=M_Replica_m_face01_m_open_alpha；高度 181.9 cm；done。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；hair03／face01 槽位正确；RESULT: OK；TOTAL: OK。
+
+bash Tools/log_scan.sh
+git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；无新错误／警告；diff 无错误；PREFLIGHT: ready；
+# PID 17140；mcp=True；crash_reporters=0；CHECK: healthy。
+```
+
+- 覆盖范围：hair03 的 UV A/B、部件几何 A/B、固定机位画面、95 根骨骼、9 个材质槽、眼部修复后处理、日志门禁。
+- 盲区：没有逐一检查其他发型；没有找到原客户端 `GXOReplaceModel` 内部的完整矩阵实现；没有用多机位或多动画帧验收。**结论仅是 hair03 在当前对照机位下方向已纠正，不重开第 420 节已排除的整体角色交换。**
+- 下一步：由人确认当前 hair03 画面；确认后回第 408 节肩颈／胸部测量，不顺手改其他部件。
