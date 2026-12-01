@@ -8167,3 +8167,35 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 另开一个绑定诊断小块：用官方 `ComputeSkinnedPositions` 对同一姿态的肩、颈、胸顶点与 glTF 离线结果逐项对账，先解释 IBM 差异。排除引擎蒙皮后，再由人选择唯一视觉修改：柔化原贴图胸腹明暗，或对源低模做法线／几何平滑；一次只验一项。CREATE-002 继续暂停。
+
+
+
+## 410. 为 Kimi Code 准备 UE 实际蒙皮对账任务卡（2026-12-01）
+
+### 做到哪
+
+- 人已同意分工：本会话负责规划与准备，Kimi Code 按任务卡实施具体开发。本块只写任务卡与交接，**未实现诊断、未改 C++、资产或场景**。
+- 新增 [`Docs/tasks/UPPER-BODY-SKINNING-001.md`](tasks/UPPER-BODY-SKINNING-001.md)，状态为“可交给 Kimi Code”，问题基线为 `b4af03a`。
+- 官方机制固定为 `USkinnedMeshComponent::ComputeSkinnedPositions` + `GetCurrentRefToLocalMatrices`；比较口径固定为 LOD0、指定 AnimSequence、`t=0`、组件空间、无 actor 世界变换。
+- 补充核对了 `FSkeletalMeshLODModel::MeshToImportVertexMap`（`SkeletalMeshLODModel.h:333-336`）和 `GetRawPointIndices()`（`:341-350`）。它们只是映射调查线索，尚未证明能直接对应 glTF 编号；任务卡把属性验证、覆盖率和歧义报告设为硬门槛，禁止无校验最近点匹配。
+- 主执行路径是 Live Coding + 当前编辑器定向自动化测试 + 独立 Python 比较器。独立 `UnrealEditor-Cmd` 不一定包含 Live Coding 补丁；如需 UBT 或关编辑器，必须先问人。
+- 验收允许“发现差异”或“可靠阻断”，不要求误差必须为零；禁止修改 IBM、导出器、材质、角色资产或 CREATE-002，禁止宣称已修复。
+
+### 怎么验证
+
+```bash
+git diff --check
+source Tools/env.sh && py Tools/preflight.py
+git status --short
+git diff --stat
+```
+
+- 本块最终实测：`git diff --check` 无输出；`PREFLIGHT: ready`（log/workflow/retro 均为 0）；工作区只出现本任务卡与 `Docs/NEXT-SESSION.md` 两份文档变化。
+- 覆盖范围：任务卡中的固定输入、官方接口出处、执行顺序、停止条件和验证命令已对照本机引擎头文件与项目脚本复核。
+- 盲区：尚未编译或运行诊断，没有 UE 顶点映射覆盖率、逐顶点误差或 IBM 根因结论；本块没有可见画面变化，因此不制造截图。
+
+### 下一步
+
+把下面这句交给 Kimi Code：
+
+> 请读取 `Docs/tasks/UPPER-BODY-SKINNING-001.md`，严格按任务卡实施和验证；遇到卡点按任务卡停止并报告，不要扩大范围。
