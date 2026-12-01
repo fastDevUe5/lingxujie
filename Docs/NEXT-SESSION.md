@@ -8738,3 +8738,25 @@ git diff -- Tools/export_mod_anim_gltf.py
 门禁补记：第一次收尾扫描发现一次 `EditorAppToolset.EditorAppToolset` 工具组名写错；正确名称 `EditorToolset.EditorAppToolset` 已用于成功截图。按实际原因在 `Assets/Map/log_allowlist.json` 限定 1 次后重跑：
 `git diff --check && bash Tools/log_scan.sh && source Tools/env.sh && py Tools/preflight.py && powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check`。
 实测 diff 无错误、`RESULT: 0`、`PREFLIGHT: ready`、PID 17140、MCP 正常、崩溃报告器 0、`CHECK: healthy`。
+
+## 421. 切换 hair02「晴空长发」供镜像对照（2026-12-02）
+
+- 人提出两种可能：原客户端对头发有专门镜像处理，或者换一个发型即可观察。本块先做单变量切换：**hair01 → hair02，face01、身体、坐标、材质链和相机不变**。hair02 的正式名称是「晴空长发」，不是短发。
+- 原客户端源码初查：`4DyuchiGXGeometry` 的 `Mirror` 命中是镜面灯光；`4DYUCHIGX_RENDER/HFieldObject.cpp:235-236` 的 `D3DTADDRESS_MIRROR` 是地表 UV 寻址。**尚未找到头发专属镜像，但搜索范围不能排除其他角色／材质代码路径。**
+- 当前 hair01 例外只跳过 `m_hair01_mat0`；hair02 不在例外中，仍走岛内 U 镜像。此次完整导出为 **35 个镜像岛**，其中其他部件 19 个，因此 hair02 为 16 个。该计数只证明走了哪条处理路径，**尚未逐点核验 hair02 的作者 UV 是否应当镜像**。
+- 切换成功：slot 5=`m_hair02_mat0 → M_Replica_m_hair02_m`，face01 仍=`M_Replica_m_face01_m_open_alpha`，9/9 材质槽，`TOTAL: OK`。当前保留 hair02 给人对照，没有自动切回 hair01。
+- 图：`Saved/Screenshots/hair02_close.png`（固定近景）、`hair02_full.png`（全身）；实际贴图 `Saved/converted_textures/m_hair02.png`。
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 2 --face 1 --run
+# 实测：hair 2 晴空长发 -> m_hair02.mod；mirrored 35；9/9 slots；done。
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；hair02／face01 槽位正确；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 覆盖范围：hair02 的正式导出、导入、槽位、固定机位画面和项目门禁。盲区：没有对照原客户端 hair02 截帧，没有核验 hair02 的原始 UV 差值，也没有找到原作角色渲染的完整镜像规则。**本块是供人观察的对照，不宣称头发方向已修复。**
+- 下一步：由人指出 hair02 哪个发束方向异常；若做数据 A/B，只对 hair02 切换“作者 U／岛内镜像 U”，不改整体几何，完成后仍按人的选择保留发型。
