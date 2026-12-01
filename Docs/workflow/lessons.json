@@ -236,5 +236,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L018",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "UV 镜像要逐岛翻，不能全局 1-u",
+    "evidence": "袍前片 u 随 +X 增大而 +X 在屏幕左；全局 u=1-u 后袍子变白/金；逐岛 u'=umin+umax-u 后虎字变正、袍子不变",
+    "rule": "角色 UV 修正只按岛做（umin+umax-u）；全局翻 U/V 会换岛，禁止",
+    "check": "导出的 gltf 用 --u-islands；截图 glyph_fixed.png 中虎字为正",
+    "repro": "py Tools/export_mod_anim_gltf.py ... --u-islands，再 bash Tools/uepy.sh Tools/build_character_replica.py",
+    "second_check": "character_check TOTAL: OK，且 fixed_shot_glyph_ok.png 与修改前构图/颜色一致",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

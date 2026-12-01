@@ -976,12 +976,84 @@ def build(objects, animations, source_name, extra_objects=None):
     return gltf, bytes(binary)
 
 
+def mirror_u_islands(gltf, blob):
+    """Mirror U inside every UV island of every primitive, in place.
+
+    The client's .mod UVs are stored mirrored inside each island: on the robe the 虎 glyph rendered
+    horizontally reversed, and the UVs run u up with world +X while +X is screen-left when the character
+    faces the camera. A global u = 1 - u is wrong - it moves each island to a different part of the atlas
+    (measured 2026-12-01: the blue robe turned white/gold) - so the mirror has to be about each island's
+    own U range. Vertex positions, normals, weights and the atlas regions are untouched.
+
+    Returns (new blob, number of islands flipped).
+    """
+    buffer = bytearray(blob)
+    components = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+    formats = {5126: "f", 5125: "I", 5123: "H", 5121: "B"}
+
+    def layout(index):
+        accessor = gltf["accessors"][index]
+        view = gltf["bufferViews"][accessor["bufferView"]]
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        return accessor, start, components[accessor["type"]], formats[accessor["componentType"]]
+
+    flipped = 0
+    for mesh in gltf.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            uv_accessor, uv_start, uv_comps, uv_fmt = layout(primitive["attributes"]["TEXCOORD_0"])
+            values = struct.unpack_from("<" + uv_fmt * (uv_accessor["count"] * uv_comps), buffer, uv_start)
+            uvs = [list(values[i * uv_comps:(i + 1) * uv_comps]) for i in range(uv_accessor["count"])]
+
+            index_accessor, index_start, _, index_fmt = layout(primitive["indices"])
+            indices = struct.unpack_from("<" + index_fmt * index_accessor["count"], buffer, index_start)
+
+            parent = list(range(len(uvs)))
+
+            def find(node):
+                while parent[node] != node:
+                    parent[node] = parent[parent[node]]
+                    node = parent[node]
+                return node
+
+            def union(a, b):
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[rb] = ra
+
+            for i in range(0, len(indices) - 2, 3):
+                union(indices[i], indices[i + 1])
+                union(indices[i + 1], indices[i + 2])
+
+            islands = {}
+            for index in range(len(uvs)):
+                islands.setdefault(find(index), []).append(index)
+            for members in islands.values():
+                us = [uvs[index][0] for index in members]
+                umin, umax = min(us), max(us)
+                if umax - umin < 1e-4:
+                    continue
+                for index in members:
+                    uvs[index][0] = umin + umax - uvs[index][0]
+                flipped += 1
+
+            packed = b"".join(struct.pack("<2f", u, v) for u, v in uvs)
+            buffer[uv_start:uv_start + len(packed)] = packed
+            uv_accessor.pop("min", None)
+            uv_accessor.pop("max", None)
+    return bytes(buffer), flipped
+
+
 def main():
     if len(sys.argv) < 4:
         print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra.mod ...] [--bones ref.mod]")
         return
     mod_path, anm_path, out_path = sys.argv[1:4]
     rest = sys.argv[4:]
+
+    # Character parts only: see mirror_u_islands. Map props are exported without this flag and their UVs
+    # are already correct, so this stays opt-in rather than changing every glTF the project writes.
+    u_islands = "--u-islands" in rest
+    rest = [entry for entry in rest if entry != "--u-islands"]
 
     # A part that declares no skeleton of its own (the face .mod files have zero bone blocks - the
     # client parents them rigidly to the head) still has to be exported onto the character's rig, or
@@ -1048,6 +1120,10 @@ def main():
     gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
                        extra_objects)
+
+    if u_islands:
+        blob, flipped = mirror_u_islands(gltf, blob)
+        print("u-islands: mirrored %d UV island(s)" % flipped)
 
     folder = os.path.dirname(out_path)
     if folder and not os.path.isdir(folder):
