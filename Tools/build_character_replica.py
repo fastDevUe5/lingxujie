@@ -508,6 +508,13 @@ def main():
         log("assembly check FAILED (%d interface(s)); not importing" % failures)
         return
 
+    # The face's eye islands carry normals pointing down while the rest of the face points forward and up
+    # (measured 2026-12-01), so they are lit from below. Copy the nearest plate normal onto them whenever the
+    # export produced that defect; the call is a no-op once the file is clean, which keeps this idempotent.
+    import normals_from_nearest
+    importlib.reload(normals_from_nearest)
+    normals_from_nearest.main(["normals_from_nearest", GLTF, "m_face01"])
+
     mesh, anim = import_mesh()
     if mesh is None:
         return
