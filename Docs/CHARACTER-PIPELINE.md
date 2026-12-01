@@ -147,3 +147,8 @@ UV 与玩家网格逐值相同）。**脚已补上**（2026-12-01）：`m_shoes0
 `u' = umin + umax − u`（只在岛内翻）。`Tools/export_mod_anim_gltf.py --u-islands` 实现了这一步，
 **只给角色加这个开关**，地图道具不要加。判据：袍子图案不变、字变正。
 
+**hair01 例外（2026-12-02）**：袍字证据不能外推成“所有部件都要翻”。hair01 的不对称刘海经原始 UV
+单变量 A/B 后保留作者 U，导出器跳过 `m_hair01_mat0`；其他部件继续镜像。正式重建实测镜像岛数
+32 → 19（少 13 个头发岛），头发 `max_delta_from_authored_uv=0.0`，验收图
+`Saved/Screenshots/hair_u_authored_fixed.png`。其他发型尚未逐项核验，不自动套用 hair01 例外。
+

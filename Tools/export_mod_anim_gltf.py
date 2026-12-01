@@ -990,13 +990,17 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
 
 
 def mirror_u_islands(gltf, blob):
-    """Mirror U inside every UV island of every primitive, in place.
+    """Mirror U inside character UV islands, except parts verified to use authored U.
 
-    The client's .mod UVs are stored mirrored inside each island: on the robe the 虎 glyph rendered
+    The client's robe UVs are stored mirrored inside each island: on the robe the 虎 glyph rendered
     horizontally reversed, and the UVs run u up with world +X while +X is screen-left when the character
     faces the camera. A global u = 1 - u is wrong - it moves each island to a different part of the atlas
     (measured 2026-12-01: the blue robe turned white/gold) - so the mirror has to be about each island's
     own U range. Vertex positions, normals, weights and the atlas regions are untouched.
+
+    That glyph calibration does not prove every part needs mirroring. hair01's asymmetric fringe was
+    checked against its authored UVs and the original-client reference: keep its U unchanged while the
+    robe and the other established character corrections retain the island mirror.
 
     Returns (new blob, number of islands flipped).
     """
@@ -1013,6 +1017,11 @@ def mirror_u_islands(gltf, blob):
     flipped = 0
     for mesh in gltf.get("meshes", []):
         for primitive in mesh.get("primitives", []):
+            material_index = primitive.get("material")
+            material_name = (gltf.get("materials", [])[material_index].get("name", "")
+                             if material_index is not None else "")
+            if material_name == "m_hair01_mat0":
+                continue
             uv_accessor, uv_start, uv_comps, uv_fmt = layout(primitive["attributes"]["TEXCOORD_0"])
             values = struct.unpack_from("<" + uv_fmt * (uv_accessor["count"] * uv_comps), buffer, uv_start)
             uvs = [list(values[i * uv_comps:(i + 1) * uv_comps]) for i in range(uv_accessor["count"])]

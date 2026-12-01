@@ -8635,3 +8635,50 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 头发贴图与方向本块关闭。经人确认后回第 408 节的上半身肩颈／胸部测量；若之后要处理原作高光语义或其他发型，另开独立小块，不与本次贴图修复混合。
+
+
+## 419. hair01 左右方向纠正：长袍镜像规则不再套到头发（2026-12-02）
+
+### 规则来源与本块结论
+
+- 第 360 节的 `--u-islands` 是由袍前片“虎”字反向建立的修正，但当时它实际应用到**所有角色 primitive**。该节已经留下判断题：脸／头发／手近似对称，不能由袍字证明它们也必须镜像。
+- 本块只检查 **hair01 的左右 U 方向**，不整体镜像角色、不改几何、不改 V，也不动已经验收的 face01 眼部参数。原客户端小图 `Saved/Screenshots/dopo_vs_ref.png` 只作刘海方向辅助参考；最终数据判据是作者原始 UV。
+- **结论：hair01 应保留作者原始 U，不能再套长袍的逐岛镜像。** 正式导出器现在只跳过 `m_hair01_mat0`，其他部件仍走原有镜像路径；没有撤回“虎”字修复。
+
+### 单变量 A/B 与正式落地
+
+1. 先按旧规则正常导出，再用 `Saved/scratch/hair_review/unmirror_hair_only.py` 只对头发 13 个岛执行同一镜像变换（镜像是对合变换，因此第二次即恢复作者值），其他 primitive 不变。
+2. 临时重建后 212 个头发 UV 与作者值最大误差 **2.79e-8**，候选图 `Saved/Screenshots/hair_u_original_ab.png` 中不对称刘海恢复原始方向，纹理连续，白块没有复发，眼睛保持完整。
+3. 正式在 `mirror_u_islands()` 按材质名跳过 `m_hair01_mat0`，再走标准 `character_options.py --run` 全流程。日志从 `mirrored 32 UV island(s)` 变为 **19**，差值正好是头发 13 岛。
+4. 正式重建后的头发 UV 与作者数据 **max_delta=0.0**，不是近似或另猜一个镜像框；最终图 `Saved/Screenshots/hair_u_authored_fixed.png`。贴图仍使用第 418 节已核验上下方向的短发 DDS，未再翻转贴图。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 正式实测：u-islands mirrored 19（旧值 32，跳掉头发 13 岛）；
+# decoded authored DDS without row flip；9/9 slots；done。
+
+source Tools/env.sh && py Saved/scratch/hair_review/check_hair_uv.py
+# 正式实测：212 顶点/212 三角/13 islands；out_of_unit_uvs=0；
+# max_delta_from_authored_uv=0.0；sampled_alpha_min=255。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9/9 Material；slot 5=M_Replica_m_hair01_m；
+# slot 6=M_Replica_m_face01_m_open_alpha；RESULT: OK；TOTAL: OK。
+
+git diff --check
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：diff 无错误；RESULT: 0；PREFLIGHT: ready；
+# PID 17140；mcp=True；crash_reporters=0；CHECK: healthy。
+```
+
+- 固定近景仍用 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90 的 `captureTransform`；真实视口由构建器恢复到 `(-29,-263,118)`、yaw 90、pitch -6。
+- 覆盖范围：hair01 原始／镜像 UV 的单变量 A/B、正式导出全流程、最终头发 UV 逐点比对、固定机位画面、角色槽位和项目门禁。其他 primitive 的镜像代码路径没有改动。
+- 盲区：原客户端参考图分辨率较低，未运行原客户端逐帧截帧；未验证其他发型、动画/PIE 或其他机位，也没有把 hair01 例外自动推广到 hair02–08。脸／手没有新证据，本块不继续翻它们。
+
+### 下一步
+
+hair01 上下与左右方向均关闭。回第 408 节的上半身肩颈／胸部测量；其他发型若要做左右核验，应逐个找不对称特征，另开小块。
