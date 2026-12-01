@@ -123,7 +123,7 @@ void ALXJCharMakeGameMode::StartPlay()
 		{
 			Pawn->OrbitYaw = 90.f;
 			Pawn->OrbitPitch = -6.f;
-			Pawn->Distance = 320.f;
+			Pawn->Distance = 260.f;
 			Pawn->TargetHeight = 88.f;
 			UE_LOG(LogTemp, Log,
 				TEXT("[LingXuJie] CHARMAKE: fixed shot yaw %.0f pitch %.0f distance %.0f target-z %.0f"),

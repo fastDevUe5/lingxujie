@@ -109,9 +109,9 @@
   },
   {
    "pattern": "The Editor is currently in a play mode.",
-   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 20 on 2026-12-01: while wiring the fixed creation camera I ran build_character_replica.py with PIE still active, and every script call in that window left this line. Correct order is StopPIE first (AGENTS 8). A rise beyond this means the ordering slipped again.",
+   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 23 on 2026-12-01: while wiring the fixed creation camera and the exposure test I ran level scripts (build_character_replica, dim_lights, debug_slot7) with PIE still active, and every call in that window left this line. Correct order is StopPIE first (AGENTS 8). A rise beyond this means the ordering slipped again.",
    "recorded": "2026-11-29",
-   "count": 20
+   "count": 23
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
@@ -262,6 +262,12 @@
    "reason": "The PIE-active import attempt could not create the importer's MaterialInstanceConstant packages (they were open in the play session), eight lines, one per material. The rebuild after StopPIE recreated all of them; character_check reports 8 real Materials and TOTAL: OK.",
    "recorded": "2026-12-01",
    "count": 8
+  },
+  {
+   "pattern": "M_DebugSlot7",
+   "reason": "A temporary bright-red material used to prove that the pale blobs are the hand slot; the asset was deleted in the same block. The warning is the moment between creating it in memory and saving/deleting it. A new line means the scratch material was left behind again.",
+   "recorded": "2026-12-01",
+   "count": 1
   }
  ]
 }

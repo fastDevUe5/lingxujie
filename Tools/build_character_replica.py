@@ -297,6 +297,12 @@ def spawn(cls, location, rotation=(0.0, 0.0, 0.0), label=None):
     return actor
 
 
+def set_grade(settings, name, value):
+    """Set one PostProcessSettings value and its bOverride_ flag (gotcha #55: the value alone is ignored)."""
+    if safe_set(settings, name, value):
+        safe_set(settings, "override_" + name, True)
+
+
 def build_lighting():
     sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), rotation=(0.0, -42.0, 35.0), label="Sun")
     if sun:
@@ -333,6 +339,19 @@ def build_lighting():
         component = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
         safe_set(component, "fog_density", 0.004)
         safe_set(component, "fog_height_falloff", 0.05)
+
+    # Fixed exposure for the shot: the project runs with auto exposure off, and the daylight recipe is
+    # calibrated for a landscape, not for a subject 2.6 m from the camera. Without this the skin (face,
+    # hands) clips to white while the robe stays blue - measured 2026-12-01, the "white hands" were
+    # overexposure, not UVs: halving the key light rendered skin correctly.
+    # Placed far below the floor: 'unbound' makes the volume affect every pixel, and putting it out of
+    # frame keeps its editor wireframe out of the screenshots (CaptureViewport draws it).
+    volume = spawn(unreal.PostProcessVolume, (0.0, 0.0, -2000.0), label="PostProcess")
+    if volume:
+        safe_set(volume, "unbound", True)
+        settings = unreal.PostProcessSettings()
+        set_grade(settings, "auto_exposure_bias", -1.5)
+        safe_set(volume, "settings", settings)
 
 
 FLOOR_COLOUR = unreal.LinearColor(0.035, 0.04, 0.05, 1.0)
@@ -429,8 +448,12 @@ def frame_view(actor):
                             math.cos(pitch_rad) * math.sin(yaw_rad),
                             math.sin(pitch_rad))
     target = unreal.Vector(origin.x, origin.y, origin.z)
-    camera = target - forward * 320.0
-    rotation = unreal.MathLibrary.find_look_at_rotation(camera, target)
+    # Same lateral composition as ALXJCharMakePawn::ApplyCamera: the panel sits on the right edge, so the
+    # look-at point is 30 cm to screen-right and the character reads slightly left of centre.
+    screen_right = unreal.Vector(-math.sin(yaw_rad), math.cos(yaw_rad), 0.0)
+    look_at = target + screen_right * 30.0
+    camera = look_at - forward * 260.0
+    rotation = unreal.MathLibrary.find_look_at_rotation(camera, look_at)
     view.set_level_viewport_camera_info(camera, rotation)
     log("camera %.0f/%.0f/%.0f yaw %.0f pitch %.0f" % (
         camera.x, camera.y, camera.z, rotation.yaw, rotation.pitch))

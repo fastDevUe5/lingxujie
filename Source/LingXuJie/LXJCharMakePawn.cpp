@@ -91,10 +91,17 @@ void ALXJCharMakePawn::ApplyCamera()
 	}
 	if (Camera)
 	{
+		// The creation panel is pinned to the right edge of the screen, so the character is composed
+		// slightly left of centre. Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0).
+		const float CharacterScreenOffset = 30.f;
+		const FVector ScreenRight(-FMath::Sin(FMath::DegreesToRadians(OrbitYaw)),
+		                          FMath::Cos(FMath::DegreesToRadians(OrbitYaw)), 0.f);
+		const FVector LookAt = Target + ScreenRight * CharacterScreenOffset;
+
 		const FRotator Orbit(OrbitPitch, OrbitYaw, 0.f);
 		const FVector Offset = Orbit.Vector() * Distance;      // where the camera sits relative to the target
-		Camera->SetWorldLocation(Target - Offset);
-		Camera->SetWorldRotation((Target - Camera->GetComponentLocation()).Rotation());
+		Camera->SetWorldLocation(LookAt - Offset);
+		Camera->SetWorldRotation((LookAt - Camera->GetComponentLocation()).Rotation());
 	}
 }
 

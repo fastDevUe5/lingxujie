@@ -6262,6 +6262,49 @@ CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
 2. 再回到角色本身：手（白色一团）→ 鞋/脚。
 3. 角色定稿后再谈缩放档位（原作 7 档）是否加回来。
 
+## 359. 角色调优第一步：构图 + 曝光（“白手”的真因不是 UV）（2026-12-01 16:15）
+
+### 构图
+
+- 固定机位 `Distance 320 → 260`，视线目标沿屏幕右移 **30 cm**（屏幕右边给面板，角色落在约 45% 处）。
+- 参数仍然只在 `ALXJCharMakeGameMode::StartPlay` 一处；编辑器视口由 `build_character_replica.py::frame_view`
+  用同一组数取景，PIE 与编辑器一致（截图 `fixed_shot_260.png`、`pie_fixed_final.png`）。
+
+### “白手”真因：过曝，不是 UV / 贴图
+
+按五层顺序查，三步定案：
+
+1. **先证明白块是谁**：把 slot 7 临时染成纯红（`M_DebugSlot7`，用完已删）→ 两个白团变红 ⇒ 确实是手部网格；
+2. **排除 UV**：手部 primitive 的 `TEXCOORD_0` 在复刻网格与玩家网格 `m_character_stand.gltf` 里
+   **逐值相同**（u 0.008..0.991 / v 0.037..0.960）；
+3. **调光对照**：`sun 7.5→2.0`、`sky 1.25→0.5` 一拍，手和脸立刻变回肤色 ⇒ 是曝光。
+
+修法：lab 场景加一个 unbound `PostProcessVolume`，`auto_exposure_bias = -1.5`（`set_grade` 同时写
+`override_auto_exposure_bias`，否则不生效）。场景整体因此偏暗（接近黄昏）——这是为了“看清角色”的取舍，
+**最终建角房间的曝光要单独定**。
+
+**踩到的两个小坑**：
+
+- `exposure_compensation` 在 5.8 的 `PostProcessSettings` 里**不存在**，正确的是 `auto_exposure_bias`；
+- PostProcessVolume 必须放到画面外（这里 z=-2000），否则 `CaptureViewport` 会把它的黄色线框画进截图。
+
+### 脚（未解决，下一步）
+
+特写 `feet_closeup.png`：袍摆内侧是空的，没有脚/鞋。`m_shoes01` 之所以被去掉，是因为它整块塌到原点
+变成白团（绑定问题），不是鞋不该要。固定机位下看不出来（袍摆及地），低角度才露。
+
+### 验收
+
+- `bash Tools/uepy.sh Tools/character_check.py` → `RESULT: OK` / `TOTAL: OK`；
+- `bash Tools/log_scan.sh` → `RESULT: 0`；
+- PIE 日志 `CHARMAKE: fixed shot yaw 90 pitch -6 distance 260 target-z 88`。
+
+### 工具秩序（又犯了一次）
+
+调曝光和染 slot 时**又在 PIE 里跑了关卡脚本**，`The Editor is currently in a play mode.` 累计到 23 条，
+已按计数写进白名单并注明原因。**以后凡是 `load_level` / `spawn_actor` 的脚本，先 StopPIE。**
+
+
 
 
 

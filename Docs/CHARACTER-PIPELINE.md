@@ -138,5 +138,6 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 `Tools/export_mod_anim_gltf.py` 的 `unit_quat()` 已在节点与动画轨道两处归一化。
 判据：导入日志里应只有 `Interchange start/completed`，没有 `Node.Transform.IsValid`。
 
-**当前已知缺陷**：`m_hand01` 的手渲染成白色一团（UV/采样待量）；袍摆遮住脚。
+**当前已知缺陷**：`m_hand01` 的手曾以为是 UV 错，实测是**过曝**（lab 用 `auto_exposure_bias -1.5` 后恢复肤色；
+UV 与玩家网格逐值相同）；袍摆遮住脚，袍摆内侧是空的，鞋的绑定仍未解决。
 

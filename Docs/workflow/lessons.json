@@ -222,5 +222,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L017",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "白手不是 UV：先证明不是曝光再查贴图",
+    "evidence": "手部 slot 7 染红确认是手网格；TEXCOORD_0 与玩家网格逐值相同；sun 7.5→2.0、sky 1.25→0.5 后肤色恢复",
+    "rule": "判断材质/UV 前先做一次曝光对照（关键光减半），能排除一整类误判",
+    "check": "bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK，且截图肤色正常",
+    "repro": "把 Sun 7.5→2.0、Sky 1.25→0.5 后截图对比手的颜色",
+    "second_check": "导出 gltf 手部 TEXCOORD_0 与 m_character_stand.gltf 逐值比较，u/v 范围一致",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
