@@ -7886,3 +7886,35 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 先单独运行 `bash Tools/run_tests.sh`，期望末尾 `ALL TESTS PASSED` 并记录 completed／failed 数量；随后再接 P2 最小操作闭环。眼睛精修继续保持隔离，不混入默认角色构建。
+
+## 404. 完整自动化测试通过（2026-12-01）
+
+### 做到哪
+
+- 运行全部 `LingXuJie` 自动化测试：18 项完成、0 项失败，末尾 `ALL TESTS PASSED`。
+- 通过项覆盖 AnimState 3 项、Inventory 3 项、Items 2 项、MonsterBrain 3 项、Progress 6 项、Smoke 1 项。
+- 测试脚本启动了独立 `UnrealEditor-Cmd`；原编辑器 PID 20496 保持运行，MCP 可用，未关闭或重启编辑器。本块未改源码、资产或场景。
+
+### 怎么验证的
+
+```bash
+bash Tools/run_tests.sh
+# 实测：completed=18 failed=0 log=Saved/Logs/tests.log
+# 实测：ALL TESTS PASSED
+
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+
+source Tools/env.sh && py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：editor=running (pid 20496)；mcp=True；CHECK: healthy
+```
+
+- 覆盖范围：上述 18 项自动化逻辑测试、测试后的主日志和编辑器健康状态。
+- 盲区：不等于玩法闭环或画面验收；未做 PIE 人工操作、性能测试、角色动画视觉检查和完整关卡回归。
+
+### 下一步
+
+按现有 PLAN 接 P2 最小操作闭环；开工先写任务卡并明确本块唯一改动，一次只收一个可验证行为。
