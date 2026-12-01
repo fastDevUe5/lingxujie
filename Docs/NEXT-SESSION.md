@@ -7548,6 +7548,38 @@ UE 里应该：
 角色仍是**合并网格**方案（9 槽、181.4 cm、脚踝 gap 0.0000、`character_check` `TOTAL: OK`）。
 脸/眼睛的“分离对象”方案已完成一半（数据侧就绪，挂接待续）。
 
+## 396. 分离脸的第二次尝试：手写单骨 skin 被 Interchange 拒绝（2026-12-01 22:20）
+
+### 做了什么
+
+1. 先验证引擎行为：**StaticMesh 挂到 SkeletalMeshComponent 会被引擎拒绝**（日志原文已记录）；
+2. 于是改走“**单骨骨骼网格**”：新脚本 `Tools/skin_to_single_bone.py` 往静态 glTF 里**注入**
+   一个 identity 骨骼 + `JOINTS_0/WEIGHTS_0`（全权重 1）+ identity `inverseBindMatrices`；
+3. 导入 `SK_FaceOneBone`。
+
+### 结果：导入直接崩在 ensure
+
+```
+LogOutputDevice: Error: Ensure condition failed: SkeletonNodeUid
+[File: .../Interchange/...Runtime/Source/Import/...]
+LogInterchangeEngine: face_onebone : 未使用蒙皮Object（骨骼数量 0）
+```
+
+⇒ **手写的 skin 结构不合法**（缺少 Interchange 要求的 skeleton 节点结构），导入**没有产出任何资产**。
+
+### 结论
+
+- “单骨”这个方向本身可行，但**不能手写 glTF skin**；
+- 正确做法：在 `export_mod_anim_gltf.py` 里加 **`--single-bone`** 模式，让它用**已有的、合法的 skin 写出逻辑**
+  输出一根 identity 骨骼（这个文件已经在正常导出 96 骨，结构是对的）。
+
+### 现场
+
+- 测试 actor / 临时 glTF 已清理；关卡 4 个 actor；
+- `log_scan` 0（两条 ensure 已按原因加白名单：手写 skin 不合法，已改为走导出器）；
+- `preflight` ready。
+
+
 
 
 

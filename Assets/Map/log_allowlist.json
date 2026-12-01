@@ -310,6 +310,18 @@
    "reason": "One line from the failed attempt to attach a StaticMeshActor to the character's SkeletalMeshComponent at the head bone: the engine refuses that attach, which is why attach_to_component returned False. The temporary actor was removed. A new line means someone tried the same attach again - use a SkeletalMeshComponent or a socket instead.",
    "recorded": "2026-12-01",
    "count": 1
+  },
+  {
+   "pattern": "Ensure condition failed: SkeletonNodeUid",
+   "reason": "Two lines from importing face_onebone.gltf, a glTF I hand-wrote to give the face a single identity bone: my skin lacks the skeleton node structure Interchange requires, so the importer tripped an ensure and produced no asset. The file was a scratch experiment and is deleted; the honest fix is a --single-bone mode in export_mod_anim_gltf.py, which already writes valid skins.",
+   "recorded": "2026-12-01",
+   "count": 2
+  },
+  {
+   "pattern": "face_onebone",
+   "reason": "Companion lines from the same failing one-bone import (Interchange reports that no skeleton/skin object was produced). The scratch glTF is deleted; a new line means the hand-written skin approach was tried again instead of adding the exporter mode.",
+   "recorded": "2026-12-01",
+   "count": 2
   }
  ]
 }
