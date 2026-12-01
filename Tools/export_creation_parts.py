@@ -1,4 +1,4 @@
-"""Export the character-creation part library: one glTF per swappable part, all on the same rig.
+﻿"""Export the character-creation part library: one glTF per swappable part, all on the same rig.
 
 The creation screen needs to show a different hair style and face the moment the player picks one, so
 each option has to be its own asset. Merging them (as Tools/build_character.py does for the player) would
@@ -9,7 +9,7 @@ Parts come from the client's own character definition and its selection table:
     man.chx          M_Body01 / M_hand01 / M_shoes01         (the body the player stands in)
     char_make_options  CMID_ManHairType 1..8  -> m_hair01..08
                        CMID_ManFaceType 1..8  -> m_face01..08
-    item table       24250 衡山云雾衣 -> 23250.mod, 28250 土布鞋 -> 27250.mod  (default worn set)
+    item table       24250 琛″北浜戦浘琛?-> 23250.mod, 28250 鍦熷竷闉?-> 27250.mod  (default worn set)
 
 Bones: the face .mod files declare **no skeleton at all** (the client parents them rigidly to the head),
 so they are exported with `--bones m_body01.mod`; the exporter then weights them 1.0 to Bip01 Head.
@@ -62,7 +62,7 @@ def export(stem, parts, bone_source=None):
     if missing:
         print("  %-10s MISSING %s" % (stem, ", ".join(os.path.basename(p) for p in missing)))
         return False
-    command = [sys.executable, EXPORTER, paths[0], ANM, output_path(stem)] + paths[1:]
+    command = [sys.executable, EXPORTER, paths[0], ANM, output_path(stem)] + paths[1:] + ["--u-islands"]
     if bone_source:
         command += ["--bones", os.path.join(MODS, bone_source + ".mod")]
     result = subprocess.run(command, capture_output=True, text=True)
@@ -126,3 +126,4 @@ def main(argv):
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))
+

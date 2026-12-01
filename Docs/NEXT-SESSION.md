@@ -6352,6 +6352,40 @@ CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
 **“某个部件塌到原点”先怀疑变换/权重解析，而不是先删部件。** 这次差一点就把一双好鞋永久删掉；
 真正的根因（非单位四元数）在别处，修完后同一个部件不需要任何特殊处理。
 
+## 362. 部件切换验证：库是旧的，基座还站不起来（2026-12-01 16:30）
+
+### 做了什么
+
+- 把 17 个建角部件（`creation_base` + `m_hair01..08` + `m_face01..08`）用**当前导出器**
+  （四元数归一化 + `--u-islands`）重新导出、重新导入：`17 of 17 part(s) imported`；
+- 在 L_Character 里搭了临时 rig：基座 `SK_CreationBase` 当 leader，hair01 / face01 用
+  `set_leader_pose_component` 当 follower，固定机位截图。
+
+### 结果：换装没法判，因为基座本身是坏的
+
+- `SK_CreationBase` 渲染出来是**蜷缩/趴着、没有头**的一团（`parts_hair01_face01b.png`）；
+- 换成只用 `m_body01 + m_hand01 + m_shoes01` 的干净基座（`part_base_clean.png`），**一样坏**；
+- 换成本次导入自带的动画 `SK_PartBase_Anim`，**还是一样**；
+- 而同一套导出器产出的 `m_body04` 合并体（复刻角色）完全正常。
+
+⇒ 问题不在“leader pose”，而在**`m_body01` 这套 rig 的网格/绑定**：动画只覆盖 42/96 根骨骼，
+其余骨骼停在绑定姿态；`m_body01` 的绑定姿态显然不是站立姿，所以整体是蜷的、头也塌了。
+
+### 现在的状态
+
+- 临时 actor 与 `part_test` 资产已删；L_Character 已重建回复刻角色（9 槽、`TOTAL: OK`）；
+- `Tools/export_creation_parts.py` 已加 `--u-islands`（角色的 UV 约定，和复刻角色一致）。
+
+### 下一步（二选一）
+
+A. **把部件库建在能用的 rig 上**：基座用 `m_body04`（已验证可站），hair/face 用
+   `--bones m_body04.mod` 重导出，保证同一骨架后再验 leader pose；
+B. **先修 `m_body01` 的绑定/动画覆盖**：查清它为什么只有 42/96 根骨骼被 `stand_default` 驱动，
+   以及绑定姿态为什么不是站立姿。
+
+建议先做 A：它直接服务建角界面，而且基座已经验证过。
+
+
 
 
 
