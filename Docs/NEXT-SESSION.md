@@ -8199,3 +8199,30 @@ git diff --stat
 把下面这句交给 Kimi Code：
 
 > 请读取 `Docs/tasks/UPPER-BODY-SKINNING-001.md`，严格按任务卡实施和验证；遇到卡点按任务卡停止并报告，不要扩大范围。
+
+
+## 411. AGENTS 瘦身对照方案完成，原规则文件未改（2026-12-01）
+
+### 做到哪
+
+- 新增 [`Docs/AGENTS-SLIMMING-PLAN.md`](AGENTS-SLIMMING-PLAN.md)：逐段标明保留、迁移、去重或作废，建议入口由 560 行／46,022 字节降到约 140–170 行，但不以丢硬规则为代价。
+- 方案单列 10 组现行冲突：编辑器启动／关闭、重启入口、Live Coding 对 BuildAll、是否每步重建／截图、地图机位、uepy 代码字符串、`py` 命令、LFS 清理和动态数字。
+- 建议采用“短入口 + 专题按需读取 + Git 保留历史”，先写候选稿给人看，再分“迁移细节”和“替换入口”两个提交实施。**本块只写方案，`AGENTS.md` 原样未动，也未修改其他专题文档。**
+
+### 怎么验证
+
+```bash
+wc -l -c AGENTS.md
+# 实测：560 行、46,022 字节，证明本块没有瘦原文件。
+
+git diff --check
+source Tools/env.sh && py Tools/preflight.py
+# 最终实测：diff check 无输出；PREFLIGHT: ready（log/workflow/retro 均为 0）。
+```
+
+- 覆盖范围：方案逐段覆盖当前 `AGENTS.md` 1–560 行，并核对 `LEARNING-INDEX`、`COST-SOP`、`Tools/README`、`CHARACTER-PIPELINE`、`DECISIONS` 的承接能力。
+- 盲区：尚未生成候选版 AGENTS，尚未证明瘦身后主会话与 Kimi Code 的执行效果；纯文档块无画面变化，不截图、不重建。
+
+### 下一步
+
+由人确认方案。确认后只执行阶段 A：在 `Saved/scratch/agents_slim/AGENTS.proposed.md` 生成候选稿和规则覆盖清单，仍不直接改原文件。
