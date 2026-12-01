@@ -8464,3 +8464,53 @@ source Tools/env.sh && py Saved/scratch/eye_research/inspect_mesh_flags.py
 ### 下一步
 
 另开人批准的单变量小块：只为 `m_face01` 保留原始 TIF 的 RGBA 信息，并按 UE 官方 `UMaterial` Opacity/Blend Mode 路径做一次同机位 A/B；不同时改 UV、间隙、法线、Emissive 或展开倍数。先验证贴图导入后非 255 Alpha 数量与材质节点，再验收画面；不通过就撤回。CREATE-002 继续暂停。
+
+
+## 416. 恢复 face01 原始 RGBA 与透明材质后，静态近景眼珠完整可见（2026-12-02）
+
+### 官方机制与单变量范围
+
+1. 官方机制是 `UMaterial` 的材质输出和混合属性，不需要自定义渲染 pass；贴图经官方 `AssetImportTask` 导入。
+2. 官方名称与出处：`UMaterial::BlendMode`（`Engine/Source/Runtime/Engine/Public/Materials/Material.h:484-486`）、`FScalarMaterialInput Opacity`（`:358`），候选使用 `BLEND_TRANSLUCENT`，贴图 Alpha 接 `MP_OPACITY`。
+3. 旧做法优先选择全 255 Alpha 的 DDS，材质保持 Opaque 且不接 Opacity；现在只对 `m_face01` 改为保留原 TIF RGBA 的 PNG 输入和透明连接。**UV、3 mm 间隙、眼片旋转、法线修复、Emissive 0.35、Roughness 0.85、双面和 2 倍展开均未改。**
+
+### 做到哪
+
+- 新增纯标准库 `Tools/tif_to_png.py`：对未压缩 8-bit RGBA TIFF 做无损 PNG 转换，通道值不变，`--flip` 只改变行顺序，可在引擎 Python 内运行。它不同于已有叶卡工具的 RGB bleed 处理，不会改动透明区 RGB。
+- `Tools/build_character_replica.py` 对 face01 使用 `Saved/converted_textures/m_face01_rgba.png`，建立独立资产 `T_m_face01_rgba` 与 `M_Replica_m_face01_m_open_alpha`；原 `T_m_face01` 和 `_open` 基线资产未覆盖。
+- TIF/DDS 方向核对为直接 MAE 47.386、翻转 MAE 40.058，因此沿用更接近现有 DDS 的翻转行序。这只用于方向选择，不证明两者 RGB 完全等价。
+- 从 **UE 已导入纹理**重新导出 PNG，实测 65,536 像素仍有 **2,428 个非 255 Alpha、276 个全透明、256 种 Alpha 值**，与原 TIF 第四通道统计一致。不是只验证磁盘转换文件。
+- 材质读回：`BLEND_TRANSLUCENT`、`two_sided=True`；Base Color 来自 TextureSample `RGB`，Opacity 来自同一节点 `A`，Emissive 仍来自 Multiply；贴图节点确实绑定 `T_m_face01_rgba`。报告为 `Saved/scratch/eye_alpha/candidate_readback.json`。
+- 重建日志仍为两片 UV remap、`opened 2.00x`、`snapped 1.7 mm`、20 个法线顶点改写和 9/9 材质槽，确认没有夹带几何参数变化。
+- 同机位基线 `Saved/Screenshots/eye_alpha_before.png` 中眼睛仍有缺口；候选 `Saved/Screenshots/eye_alpha_after.png` 中**两只眼珠完整可见，眉毛也恢复清楚，静态近景验收通过，因此保留候选**。这为该固定画面下的透明语义缺失与眼睛残缺建立了完整 A/B 闭环，不再继续试 UV 或外移距离。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 实测：2 片 remap；opened 2.00x；snapped 1.7 mm；9/9 slots；done。
+
+bash Tools/uepy.sh Saved/scratch/eye_alpha/verify_candidate.py
+# 实测：BLEND_TRANSLUCENT；Opacity <- TextureSample.A；Base Color <- RGB；
+# imported texture export 成功；RESULT: candidate assets and imported texture exported。
+
+source Tools/env.sh && py Saved/scratch/eye_research/compare_alpha.py Saved/scratch/eye_alpha/imported_face01_rgba.png
+# 实测：UE 导出图 non_255_count=2428、zero_count=276、distinct_values=256。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；slot 6=M_Replica_m_face01_m_open_alpha；RESULT: OK；TOTAL: OK。
+
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 截图均使用 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90 的临时 `captureTransform`，没有改变真实编辑器相机；构建器真实视口仍为 `(-29,-263,118)`、yaw 90、pitch -6。截图前运行 `SetupLayout`，未改窗口布局。
+- 一次只读探针误用不存在的 `source_size` 属性，已定位为探针调用错误，改为官方 `blueprint_get_size_x/y` 后读回成功；最终日志门禁没有未解释新增问题。
+- 覆盖范围：默认 face01、原始 TIF 到 UE 导入后再导出的 Alpha 数量、材质属性与输入节点、固定机位静态 A/B、角色结构和项目门禁。
+- 盲区：未验证其他脸型、动画/PIE、全身和创建面板实际交互；透明面部的遮挡排序与其他机位尚未专项验收。候选同时恢复原 TIF 的 RGB 和透明光照路径，画面肤色/眉毛也随之变化，本块没有把 RGB 与 Alpha 的视觉贡献分别量化，不宣称所有角色观感问题都已解决。
+
+### 下一步
+
+冻结当前眼部 UV、几何和透明材质参数，先由人复核这张静态 A/B。确认后回上半身肩颈/胸部观感问题；若要做动画或其他脸型验收，另开范围明确的小块。

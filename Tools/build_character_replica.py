@@ -138,6 +138,20 @@ def gltf_material_names():
 # ---------------------------------------------------------------------- assets ----
 
 def texture_source(stem):
+    # face01's authored TIF carries alpha; the same-name DXT1 DDS is fully opaque. Preserve the TIF RGBA
+    # channels losslessly and match the established DDS row order before the official UE texture import.
+    if stem == "m_face01":
+        source = os.path.join(STUDY, "resources", "tif", stem + ".tif")
+        if not os.path.exists(source):
+            log("texture source missing: %s" % source)
+            return None
+        cached = os.path.join(CONVERTED_DIR, stem + "_rgba.png")
+        if not os.path.exists(cached):
+            os.makedirs(CONVERTED_DIR, exist_ok=True)
+            import tif_to_png
+            tif_to_png.convert(source, cached, flip=True)
+            log("converted RGBA %s -> %s" % (os.path.basename(source), cached))
+        return cached
     cached = os.path.join(CONVERTED_DIR, stem + ".png")
     if os.path.exists(cached):
         return cached
@@ -166,7 +180,8 @@ def texture_source(stem):
 def ensure_texture(stem):
     if not stem:
         return None
-    path = TEXTURE_DIR + "/T_" + stem
+    asset_name = "T_" + stem + ("_rgba" if stem == "m_face01" else "")
+    path = TEXTURE_DIR + "/" + asset_name
     source = texture_source(stem)
     if source is None:
         log("texture source missing: %s" % stem)
@@ -176,7 +191,7 @@ def ensure_texture(stem):
     task = unreal.AssetImportTask()
     task.filename = source
     task.destination_path = TEXTURE_DIR
-    task.destination_name = "T_" + stem
+    task.destination_name = asset_name
     task.automated = True
     task.save = True
     task.replace_existing = True
@@ -194,7 +209,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
     # under the studio light; the rest of the face keeps the normal lit Base Color path.
     eye_fill = stem == "m_face01"
     name = ("M_Replica_" + stem + ("_m" if two_sided else "") + ("_push" if push_cm else "")
-            + ("_open" if eye_fill else ""))
+            + ("_open_alpha" if eye_fill else ""))
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
     if material is None:
@@ -213,6 +228,10 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         roughness.set_editor_property("r", 0.85)
         library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
         if eye_fill:
+            # Official UMaterial path: UMaterial::BlendMode=BLEND_Translucent and texture Alpha -> Opacity
+            # (Engine/Source/Runtime/Engine/Public/Materials/Material.h:358,484-486).
+            material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+            library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY)
             amount = library.create_material_expression(
                 material, unreal.MaterialExpressionConstant, -400, 400)
             amount.set_editor_property("r", 0.35)
