@@ -304,6 +304,12 @@
    "reason": "A UV-debug material built from Python in an attempt to visualise the face mapping; the AppendVector graph could not be wired through the Python material API and it failed to compile, so it rendered black. The asset was deleted in the same block, which is why the compile failure is the last thing it logged. A new line means a scratch material was left behind again.",
    "recorded": "2026-12-01",
    "count": 2
+  },
+  {
+   "pattern": "SkeletalMeshComponent0",
+   "reason": "One line from the failed attempt to attach a StaticMeshActor to the character's SkeletalMeshComponent at the head bone: the engine refuses that attach, which is why attach_to_component returned False. The temporary actor was removed. A new line means someone tried the same attach again - use a SkeletalMeshComponent or a socket instead.",
+   "recorded": "2026-12-01",
+   "count": 1
   }
  ]
 }
