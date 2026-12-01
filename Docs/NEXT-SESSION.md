@@ -6671,6 +6671,47 @@ MX_CHAR_REPLICA at (-0.4, -6.8, 90.7) scale 1.000 height 181.4 bottom 0.0
 客户端的“标准身高”没有独立出处（NPC 身高表/碰撞胶囊都没查），所以只写**作者尺寸 181.4 cm**，
 不写“客户端就是 181.4 cm”。
 
+## 371. 原生预览 actor：网格+动画在构造函数里，PIE 实测 181 cm（2026-12-01 17:20）
+
+### 为什么
+
+编辑器里设的 `AnimationSingleNode` **不会序列化进 `.umap`**（第 364 节实测），运行时用脚本/GameMode
+补设也不生效。**唯一稳的做法**是把网格和动画放在**构造函数**里（CDO），这样每次 spawn、每次存盘都带着。
+
+### 实现
+
+- 新类 `ALXJCreationPreviewActor : ASkeletalMeshActor`（继承它，是为了 GameMode 现有的
+  “按 tag 找 SkeletalMeshActor”不用改）：
+  - 构造函数里 `ConstructorHelpers::FObjectFinder` 配 `SK_Character_Replica` + `SK_Character_Replica_Anim`；
+  - `FollowerMeshPaths` + `OnConstruction`：用 `SetLeaderPoseComponent` 挂头发/脸，供下一步换装用；
+- `ALXJCharMakeGameMode::SpawnPreviewCharacter`：**原生预览 actor 不再被运行时 clip 覆盖**
+  （之前它被套上 `SK_Manstand_default`，181 cm 被拉成 218 cm）；
+- `Tools/build_character_replica.py` 改为 spawn 这个类；类缺失时回退 `SkeletalMeshActor` 并打警告。
+
+### 验收
+
+```
+CHARMAKE: pawn ready, target MX_CHAR_REPLICA (tag CreationPreview)
+CHARMAKE: preview bounds-height 181 cm (authored size is 181)
+```
+
+- 高度机器判据**对所有预览都打**（包括原生 actor），不再是“只有设 clip 时才打”；
+- `character_check` → `TOTAL: OK`；`log_scan` → `RESULT: 0`；
+- 截图 `pie_native_preview2.png`（PIE 里站姿正常）。
+
+### 这次动了类布局
+
+按规则走了：`py Tools/editor_restart.py --action close --reason "class layout: ..."` →
+`build_all.sh --skip-level`（17:13:55 成功）→ `EditorGuard -Action restart` → `SetupLayout`。
+编辑器重启记录见 `Saved/editor_restarts.json`。
+
+### 下一步
+
+leader pose 要验，还需要**同一骨架的 follower**：部件库（96 骨）和复刻角色（79 骨）不是一套。
+所以下一步是**在复刻角色的骨架上重导一组头发/脸**（`--rig`/`--bones` 到 `m_body04`），再用
+`FollowerMeshPaths` 挂上验证。
+
+
 
 
 

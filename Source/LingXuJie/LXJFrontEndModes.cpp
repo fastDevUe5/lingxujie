@@ -15,6 +15,7 @@
 #include "LXJCharacter.h"
 #include "LXJCharMakeController.h"
 #include "LXJCharMakePawn.h"
+#include "LXJCreationPreviewActor.h"
 #include "LXJCharMakeTable.h"
 #include "LXJCharacterDef.h"
 #include "LXJFlowSubsystem.h"
@@ -219,7 +220,7 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	// the same rig stands when spawned into an unsaved level and crouches after a save/reload).
 	// The old note here said re-applying reset the component - that was about re-setting the MESH at
 	// runtime, which is a different path and still should not be done.
-	if (BaseComponent)
+	if (BaseComponent && !Base->IsA(ALXJCreationPreviewActor::StaticClass()))
 	{
 		// A single-node clip only plays on the skeleton it was imported with; a clip from another rig is
 		// silently ignored and the mesh stays in its bind pose. The preview can be the merged replica
@@ -240,27 +241,30 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 			BaseComponent->Play(true);
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: preview clip %s (skeleton %s)"),
 				*Clip->GetName(), BaseMesh->GetSkeleton() ? *BaseMesh->GetSkeleton()->GetName() : TEXT("none"));
-
-			// Machine check: the posed height is ~160 cm, while the bind pose is much taller/deeper. Logging it
-			// one tick later turns "is the preview crouched?" into a number instead of an eyeball verdict.
-			TWeakObjectPtr<ASkeletalMeshActor> WeakBase = Base;
-			FTimerHandle Handle;
-			GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakBase]()
-			{
-				if (ASkeletalMeshActor* Actor = WeakBase.Get())
-				{
-					FVector Origin, Extent;
-					Actor->GetActorBounds(false, Origin, Extent);
-					UE_LOG(LogTemp, Log,
-						TEXT("[LingXuJie] CHARMAKE: preview bounds-height %.0f cm (expect about 160)"),
-						Extent.Z * 2.f);
-				}
-			}), 0.3f, false);
 		}
 		else
 		{
 			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: preview clip missing (%s)"), *ClipPath);
 		}
+	}
+
+	// Machine check for every preview, including the native actor whose clip comes from its CDO: the posed
+	// height is ~181 cm (authored size), while a bind-pose preview is much taller/deeper. Logging it one tick
+	// later turns "is the preview crouched?" into a number instead of an eyeball verdict.
+	{
+		TWeakObjectPtr<ASkeletalMeshActor> WeakBase = Base;
+		FTimerHandle Handle;
+		GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakBase]()
+		{
+			if (ASkeletalMeshActor* Actor = WeakBase.Get())
+			{
+				FVector Origin, Extent;
+				Actor->GetActorBounds(false, Origin, Extent);
+				UE_LOG(LogTemp, Log,
+					TEXT("[LingXuJie] CHARMAKE: preview bounds-height %.0f cm (authored size is 181)"),
+					Extent.Z * 2.f);
+			}
+		}), 0.3f, false);
 	}
 
 	// The merged body (SK_Man) already carries the default hair and face in slots 5-6. Separate hair/face

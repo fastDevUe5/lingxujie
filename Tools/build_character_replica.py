@@ -425,15 +425,21 @@ def place_character(mesh, anim):
         if CHAR_TAG in [str(tag) for tag in actor.tags]:
             subsystem.destroy_actor(actor)
 
-    actor = subsystem.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0.0, 0.0, 0.0), CHAR_ROTATION)
+    # The native preview class configures mesh + clip in its constructor (CDO), which is the only way the
+    # animation survives a map save and a PIE copy; setting them from script does not (measured 2026-12-01).
+    preview_class = unreal.load_class(None, "/Script/LingXuJie.LXJCreationPreviewActor")
+    spawn_class = preview_class or unreal.SkeletalMeshActor
+    actor = subsystem.spawn_actor_from_class(spawn_class, unreal.Vector(0.0, 0.0, 0.0), CHAR_ROTATION)
     actor.set_actor_label(CHAR_LABEL)
     safe_set(actor, "tags", [unreal.Name(CHAR_TAG), unreal.Name(PREVIEW_TAG)])
     component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
-    component.set_skeletal_mesh_asset(mesh)
-    if anim is not None:
-        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-        component.set_animation(anim)
-        component.play(True)
+    if preview_class is None:
+        log("native preview class missing; falling back to SkeletalMeshActor (animation will not persist)")
+        component.set_skeletal_mesh_asset(mesh)
+        if anim is not None:
+            component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+            component.set_animation(anim)
+            component.play(True)
 
     origin, extent = actor.get_actor_bounds(False)
     height = extent.z * 2.0
