@@ -417,7 +417,7 @@ def axis_angle_quat(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
-def build(objects, animations, source_name, extra_objects=None):
+def build(objects, animations, source_name, extra_objects=None, single_bone=False):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
@@ -645,6 +645,14 @@ def build(objects, animations, source_name, extra_objects=None):
 
     # The joint list is the bones sorted by their own index, and a vertex's joint attribute
     # is its position here rather than the bone index, because those indices are sparse.
+    if single_bone:
+        # One identity bone: the vertices keep their authored values, so in UE the mesh can be a
+        # SkeletalMesh attached to a bone and drawn under that bone's matrix - which is how the client
+        # draws the face (an object attached to Bip01 Head, with the bone matrix doing all the placement).
+        identity = [1.0 if i % 5 == 0 else 0.0 for i in range(16)]
+        bones = [{"marker": MOD_BONE_MARKER, "index": 0, "parent": MOD_ROOT_PARENT, "name": "root",
+                  "node_tm": (0.0,) * 13, "node_matrix": identity}]
+
     ordered_bones = sorted(bones, key=lambda b: b["index"])
     joint_of_bone = {b["index"]: i for i, b in enumerate(ordered_bones)}
 
@@ -657,6 +665,11 @@ def build(objects, animations, source_name, extra_objects=None):
             break
     if rigid_joint is None:
         print("  no 'Bip01 Head' bone; unskinned parts will not be weighted")
+    if single_bone:
+        rigid_joint = 0
+
+    # The joint list is the bones sorted by their own index, and a vertex's joint attribute
+    # is its position here rather than the bone index, because those indices are sparse.
 
     primitives = []
     used_materials = []
@@ -1055,6 +1068,13 @@ def main():
     u_islands = "--u-islands" in rest
     rest = [entry for entry in rest if entry != "--u-islands"]
 
+    # One identity bone instead of the part's own skeleton: the vertices keep their authored values, so in
+    # UE the mesh can be a SkeletalMesh attached to a bone and drawn under that bone's matrix - which is
+    # how the client draws the face (AppearanceManager: face object attached to Bip01 Head, and
+    # GXObject::PostAttach stores the bone matrix without computing an offset).
+    single_bone = "--single-bone" in rest
+    rest = [entry for entry in rest if entry != "--single-bone"]
+
     # A part that declares no skeleton of its own (the face .mod files have zero bone blocks - the
     # client parents them rigidly to the head) still has to be exported onto the character's rig, or
     # the importer makes a one-bone skeleton and the part cannot be attached to anything. --bones
@@ -1156,7 +1176,7 @@ def main():
 
     gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
-                       extra_objects)
+                       extra_objects, single_bone)
 
     if u_islands:
         blob, flipped = mirror_u_islands(gltf, blob)

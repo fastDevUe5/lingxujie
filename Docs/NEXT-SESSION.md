@@ -7579,6 +7579,38 @@ LogInterchangeEngine: face_onebone : 未使用蒙皮Object（骨骼数量 0）
 - `log_scan` 0（两条 ensure 已按原因加白名单：手写 skin 不合法，已改为走导出器）；
 - `preflight` ready。
 
+## 397. `--single-bone` 做成了，但结论反过来了（2026-12-01 22:30）
+
+### 实现
+
+`export_mod_anim_gltf.py` 新增 **`--single-bone`**：输出**一根 identity 骨骼**（`nodes=2 joints=1`），
+全部顶点权重 1、绑定矩阵 identity。复用了导出器**已有的合法 skin 写出逻辑**，Interchange 不再 ensure。
+
+### 验证
+
+- 导入 `SK_FaceOneBone` 成功（骨骼网格）；
+- `SkeletalMeshActor` **挂到 `Bip01 Head` 成功**（`attached: True`，这次引擎没有拒绝）；
+- 相对变换设成 identity 后截图：**脸上没有出现**。
+
+### 结论（重要，与之前的假设相反）
+
+如果脸的顶点真在“头骨局部空间”，`attach(identity)` 就应该正好落在脸上。**但没有** ——
+说明**脸的 `.mod` 顶点是角色空间**，客户端挂到头骨时一定有**隐含的偏移**（很可能是渲染时
+`m_pParentMatrix × 对象自身矩阵` 的组合，`PostAttach` 只存矩阵、对象自身的 transform 补上了差值）。
+
+⇒ 我们**现在的合并网格方案**（脸按角色空间 + 头骨权重并入）**与客户端等价**，不是错误路线。
+
+### 因此
+
+“眼睛看不见”**与挂接方式无关**：两种方案（合并 / 独立挂骨骼）都试过，结果一样。
+剩下的仍是那个未解因素：眼岛在脸板上被什么东西挡住（15–50 mm 之间），而脸板本身与头发都已排除。
+
+### 现场
+
+临时 actor 已删，关卡 4 个 actor，`log_scan` 0、`preflight` ready，角色状态未变
+（9 槽、181.4 cm、脚踝 gap 0.0000）。
+
+
 
 
 
