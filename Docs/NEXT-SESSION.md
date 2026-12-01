@@ -6980,6 +6980,50 @@ MX_CHAR_REPLICA LXJCreationPreviewActor
 单侧光导致背光面偏暗；如果嫌暗，**加一盏 SkyLight 不行**（没有天空可捕获，正是刚才那条警告），
 正确做法是给太阳加一点 `indirect`，或在 PostProcess 里抬一点环境光——需要人说要不要加。
 
+## 379. 武器挂点挖到了：`Bone_R` / `Bone_L`，且客户端标称身高 170（2026-12-01 18:30）
+
+### 数据（`tw\[Client]MH`，注意路径里的 `[Client]` 要用 `-LiteralPath`，否则 PowerShell 当通配符）
+
+`ClientGameDefine.h:53`：
+
+```c
+#define WEAPON_ATTACH_BONENAME_R   "Bone_R"
+```
+
+`AppearanceManager.cpp` 里四处调用：
+
+```c
+pEngineObject->AttachWeapon(pWeapon1, WEAPON_ATTACH_BONENAME_R);   // 2082 / 2263
+pEngineObject->AttachWeapon(pObject,   WEAPON_ATTACH_BONENAME_L);  // 2248 / 2255
+```
+
+`EngineObject.cpp` 的 `AttachWeapon` 只是 `pWeaponObject->Attach(this, szObjectName)`，
+**没有额外偏移参数** ⇒ 武器模型是按**角色空间**摆好位置的，挂到骨骼只是让它跟着骨骼走。
+
+所以 UE 这边的做法应是：把武器模型**按角色同一变换**放进去（identity 偏移），而不是自己算一个偏移。
+
+### 顺带挖到的高度依据
+
+同文件：
+
+```c
+#define CHACRACTER_TALL 170
+pPlayer->SetObjectBalloonTall((LONG)(CHACRACTER_TALL * pPlayer->GetCharacterTotalInfo()->Height));
+```
+
+⇒ 客户端把角色身高按 **170** 为基准乘 `Height`。这和我们现在“作者尺寸 181.4 cm”是两回事，
+需要单独对一次（模型自身尺寸 vs 显示缩放）。
+
+### 下一步
+
+1. 导出 `11210.mod`（0 骨骼的静态武器）→ 与角色同变换放进场景 → 截图确认是否正好在右手（数据说应该对）；
+2. 对上了再做成 `LXJCreationPreviewActor` 的武器组件（或独立 actor 跟随）。
+
+### 场景（本轮）
+
+按人要求**关掉了投影**（`cast_shadows = False`），亮度保留：`Screenshots/no_shadows.png`。
+
+
 
 
 

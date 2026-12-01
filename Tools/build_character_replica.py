@@ -343,7 +343,9 @@ def build_lighting():
         safe_set(component, "light_color", unreal.Color(r=255, g=243, b=230, a=255))
         safe_set(component, "atmosphere_sun_light", True)
         safe_set(component, "light_source_angle", 1.4)
-        safe_set(component, "cast_shadows", True)
+        # No cast shadows: the preview is a character on a flat floor and the cast shadow only adds a dark
+        # blob next to it (2026-12-01, asked for).
+        safe_set(component, "cast_shadows", False)
 
     # Sun only. The sky atmosphere, sky light, rim light and height fog were removed on 2026-12-01: this is
     # a character preview on a neutral floor, so they only decorated the background. A sky light with no
