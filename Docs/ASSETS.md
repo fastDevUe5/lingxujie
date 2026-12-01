@@ -1,6 +1,6 @@
 # 资产台账 + 重建清单
 
-> **一句话：仓库里只有文本（`git ls-files` 约 1,148 个文件 / 16.3 MB）；其余 ~5.2 GB 在这台机器上。**
+> **一句话：仓库以文本为主（历史统计约 1,148 个文件 / 16.3 MB）；主关卡 `.umap` 是 LFS 例外，其余大资产留在本机。**
 >
 > **万一 `Content/` 没了，照第 2 节按顺序做就能重建。** 第 1 节说明每块东西从哪来、丢不丢得起。
 >
@@ -24,9 +24,9 @@
 | 10 | **Polyfork 试用资产** `Assets/Polyfork` | 5.5 MB / 37 | ❌ **授权原因不入库** | Polyfork | 重下（见第 3 节） |
 | 11 | `Content/Props`（BP_Terrain / Roof / GrassField / StoneField） | 8.1 MB / 111 | ❌ | **由 `Assets/Polyfork` 生成** | `build_level.py` |
 | 12 | `Content/Materials`、`Content/Textures` | 12 MB | ❌ | **生成物** | `build_level.py` |
-| 13 | `Content/Maps/LingXuJie.umap` | 0.2 MB | ❌ | **生成物** | `build_level.py` |
+| 13 | `Content/Maps/LingXuJie.umap` | 0.2 MB | ✅ **LFS 例外** | 构建产物＋快照 | `build_level.py` 重建；`snapshot_scene.sh` 入库 |
 
-**判据（AGENTS 硬约束 5）**：**"丢了能不能重建"** —— 能重建的不进 git，不能重建的（源码、文档、参数、2 MB 的自绘贴图）才进。
+**判据（AGENTS 硬约束 5）**：**"丢了能不能重建"** —— 能重建的大资产原则上不进 git；主关卡因快照恢复需要走 LFS 例外，不能重建的源码、文档、参数和自绘贴图必须入库。
 
 ---
 

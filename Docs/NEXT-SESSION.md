@@ -7775,3 +7775,45 @@ git diff --check -- Docs/COST-SOP.md Docs/NEXT-SESSION.md
 ### 下一步
 
 按 `COST-001` 做只读盘点，输出“可直接复用／需补工具／禁止重做”表；不重新解析客户端、不导入资产、不操作编辑器。
+
+## 401. 按当前工程／研究区现状补开工准备（2026-12-01）
+
+### 核对结论
+
+- 兰州数据侧审计通过；UE 配置审计读取 95 键。配置存在只证明设置值，不证明运行功能已验收。
+- 工程已有战斗、怪物、背包、拾取、成长和动画状态原型及对应自动化测试；伤害、经验和物品目录仍有原型硬编码，不能当国服复刻完成。
+- 建角链路已有 DataTable／UMG／Enhanced Input／Leader Pose；主角色移动仍逐帧轮询按键，新增操作前应接 Enhanced Input。
+- 研究区早期文档混有历史“未解”结论；实现现状只认工程最新接续，战斗公式认服务端 `AttackCalc.cpp`＋`AttackManager.cpp`，不回到旧反汇编笔记重新推导。
+- 玉门关 `spawn_placements.csv` 实测：305 个点位、61 组、15 种 id（含矿脉和未命名条目），`x/z` 无缺失。旧“无坐标”记录已更正；旧计划“9 只怪”的验收口径需人确认。
+
+### 改了什么
+
+- `Docs/COST-SOP.md`：新增一次性基线、按阶段准备、`LOCALAPPDATA` 环境隔离规则和玉门关范围待确认项。
+- `Docs/LEARNING-INDEX.md`：把 COST-SOP 加进唯一入口。
+- `Docs/PLAN-DETAILS.md`：更正玉门关点位准备度与真实风险。
+- `Docs/RECON-STATUS.md`：更正叶卡 alpha、面片／Niagara 的旧结论。
+- `Docs/ASSETS.md`：更正主关卡 `.umap` 已走 LFS 入库的状态。
+
+### 怎么验证的
+
+```bash
+"C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Tools/preflight.py
+# 实测：log 0 / workflow 0 / retro 0；PREFLIGHT: ready
+
+"C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Tools/audit_project_config.py
+# 实测：config files read 6；keys collected 95
+
+"C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" Tools/audit_data.py
+# 实测：V-flip exemption 通过；ground bake 100%；白名单一致
+
+git diff --check -- Docs/COST-SOP.md Docs/PLAN-DETAILS.md Docs/RECON-STATUS.md Docs/ASSETS.md Docs/LEARNING-INDEX.md
+# 实测：exit 0；仅行尾转换提示，无空白错误
+```
+
+覆盖范围：配置、兰州数据、文档和源码静态核对。盲区：未运行 `Tools/run_tests.sh`，未做小样本转换／导入，未检查编辑器内实时场景，未验证玩法闭环。
+
+### 下一步
+
+1. 既有角色 glTF、装配清单和两个角色脚本仍未提交；由当前负责人收尾或明确保留，新块不得混入。
+2. 改动画／怪物／背包／成长前，先跑 `bash Tools/run_tests.sh`，期望 `ALL TESTS PASSED` 并记录完成数。
+3. 近期优先收 P2 最小操作闭环；进入 P3 前，由人确认“9 只怪”的数量／种类口径，再按刷怪表派工。

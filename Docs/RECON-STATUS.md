@@ -43,10 +43,9 @@ FLAME 30 | LAMPFLAME 1 | SMOKE 2   # 10 个与火盆重叠的灯笼火卡已删�
 
 ## 四、已知偏差（有意为之，不是缺陷）
 
-1. **植被贴图没有 alpha**：`bamboo_branch.tif`、`Pfefab_tree_leaves_*.tif` 都是 RGB，
-   客户端靠几何形状切叶片，所以叶卡边缘是矩形——这是素材事实。
+1. **叶卡 alpha 来自合成贴图** `<diffuse>__<opacity>.png`：异常时按“重新烘焙 → 导入 → 重建材质 → 重绑槽位”修复；单张 diffuse 不含这层 alpha，不能替代（NEXT-SESSION 257）。
 2. **`jp_light00` / `n_grass_002` 的 V 例外**：见 `NO_V_FLIP_REASONS`。
-3. **火焰用面片而非 Niagara**：Niagara 在编辑器视口不显示（PIE 内正常），面片保证编辑期可见。
+3. **面片与 Niagara 是两种可见路径**：Niagara 在编辑器视口不显示不代表 PIE 不可用；当前管线同时记录面片与 Niagara，验收须说明编辑器还是 PIE（NEXT-SESSION 257、DATA-MAP 第 2 节）。
 4. **`Map_17_*` 4 类散布植被未放置**：数据里坐标是 0，规则不在本图数据中。
 
 ## 五、重跑顺序（幂等）
