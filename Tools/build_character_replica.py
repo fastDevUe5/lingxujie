@@ -1,4 +1,4 @@
-"""Build the character replica from the client's own .mod parts, in a clean scene.
+﻿"""Build the character replica from the client's own .mod parts, in a clean scene.
 
 This replaces the 45 experiment folders that had piled up under Characters/ (backup:
 Saved/backup_characters_20261201). One mesh, built from the five parts the client's man.chx
@@ -7,7 +7,7 @@ declares, imported into its own namespace, with materials traced back to the .mo
     py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
         <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
         <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
-        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod \
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/27000.mod \
         <study>/resources/mod/m_body01.mod --u-islands <study>/resources/mod/m_shoes01.mod
 
     bash Tools/uepy.sh Tools/build_character_replica.py
@@ -273,7 +273,7 @@ def assign_materials(mesh):
         two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
         # The bare body is worn UNDER the robe. Without an inward offset its thighs, chest and shoulders
         # poke through the cloth as orange patches (measured 2026-12-01).
-        push = -0.8 if part.startswith("m_body01") else 0.0
+        push = 0.3 if part.startswith("m_body04") else 0.0
         material = ensure_material(texture_name, ensure_texture(texture_name), two_sided, push)
         if material is None:
             continue
@@ -513,4 +513,7 @@ def main():
 
 
 main()
+
+
+
 
