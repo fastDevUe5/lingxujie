@@ -7476,6 +7476,51 @@ UV **不是完全错的**（五官能落到大致位置），但**存在缩放/�
   身体头部本来就不该有脸）；
 - 这是最后一个未验证的假设，且有明确验证方法。
 
+## 394. 查客户端渲染层：**脸是独立对象，挂到 `Bip01 Head`**（2026-12-01 21:55）
+
+### 客户端怎么画脸（源码）
+
+`AppearanceManager.cpp`（约 796–801 行，**活动代码**，不是注释）：
+
+```c
+CEngineObject* pFace = new CEngineObject;
+pFace->Init(pDataInfo->pFaceList->ModFile[pDataInfo->face], NULL, eEngineObjectType_Weapon);
+rt = pEngineObject->AttachDress(pFace,"Bip01 Head");
+```
+
+- 脸是**独立的 `CEngineObject`**，类型是 `eEngineObjectType_Weapon`（刚性、不受动画驱动）；
+- 用 `AttachDress(..., "Bip01 Head")` 挂到**头骨**上。
+
+`GXObject.cpp` 的挂接实现：
+
+```c
+pFromObj->PostAttach(this, pModel->GetObjectResultMatrix(dwRefIndex, dwIndex));
+...
+BOOL CoGXObject::PostAttach(CoGXObject* pFromObj, MATRIX4* pMat) { m_pParentMatrix = pMat; ... }
+```
+
+⇒ 子对象**直接用头骨的矩阵绘制**，`PostAttach` **不计算任何偏移** —— 也就是说
+**脸的 `.mod` 顶点是按“头骨局部空间”写的**，客户端只是把它放到头骨矩阵下渲染。
+
+### 这解释了什么
+
+我们目前的做法是**把脸并进身体网格**、按“角色空间 + 头骨蒙皮权重”处理。
+如果脸本来是**头骨局部空间**，那两者是**两套坐标系**，并进去后位置/大小就只能是“碰巧差不多”
+—— 这正好能解释：脸板看起来还行、但眼岛（同一文件里的另一块几何）落到了别处（皮下/被挡）。
+
+### 正确的实现（客户端同构）
+
+UE 里应该：
+1. 把 `m_face01` 作为**独立组件/actor**；
+2. **附着到头骨**（`AttachToComponent(BodyMesh, ..., "Bip01 Head")`），**不加偏移**；
+3. 眼睛/五官自然跟随头骨，不需要额外位移。
+
+### 下一步（验证）
+
+把脸做成独立 actor，attach 到角色身体组件的 `Bip01 Head` 骨骼（identity），看眼睛是否出现。
+这是**唯一与客户端一致**的做法，也是最可能一次解决的一条。
+
+
 
 
 
