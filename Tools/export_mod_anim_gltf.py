@@ -1053,7 +1053,10 @@ def mirror_u_islands(gltf, blob):
             material_index = primitive.get("material")
             material_name = (gltf.get("materials", [])[material_index].get("name", "")
                              if material_index is not None else "")
-            if material_name == "m_hair01_mat0":
+            # Hair keeps the UVs stored by the original artist. The robe-only U correction has
+            # no basis in the client's hair path; hair01 was verified previously and hair03 is
+            # restored here without changing its vertex-to-atlas association.
+            if material_name in {"m_hair01_mat0", "m_hair03_mat0"}:
                 continue
             uv_accessor, uv_start, uv_comps, uv_fmt = layout(primitive["attributes"]["TEXCOORD_0"])
             values = struct.unpack_from("<" + uv_fmt * (uv_accessor["count"] * uv_comps), buffer, uv_start)

@@ -8884,3 +8884,28 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 
 - 构建器恢复真实角色视口 `(-29,-264,118)`、yaw 90、pitch -6。覆盖 hair03 正式导出、UE 导入、固定机位画面、材质与门禁；未覆盖动画、其他机位和其他发型。
 - 下一步：若人确认方向与外形，回第 408 节肩颈／胸部；若仍只对接缝不满意，继续单查发丝与脸部相交／面组顺序，不改变现已确认的方向。
+
+
+## 425. hair03 恢复作者 UV，数据可判定的修改不再等待主观确认（2026-12-02）
+
+- 人明确要求：找到严谨的数据和逻辑关系后直接执行，不再询问。本块据此继续处理第 424 节仍存在的确定差异：hair03 仍套用长袍的岛内 U 镜像，但原作头发路径没有该处理。
+- `mirror_u_islands()` 现在跳过 `m_hair01_mat0` 与 `m_hair03_mat0`；hair03 保留原 `.mod` 中每个顶点的作者 UV。第 423 节 `BONE.v3Offset` 坐标还原、第 424 节源 X 几何镜像与三角面绕序修正均保留，其他 primitive 仍走原规则。
+- 正式导出镜像岛由 33 降为 **19**，减少的 14 岛全部属于 hair03。验证脚本 `Saved/scratch/hair_review/check_hair03_uv.py` 读取最终 glTF 二进制并逐点对照原作：**220 顶点、2 个面组、max_delta_from_authored_uv=0.0、out_of_unit_uvs=0**。这是确定的数据一致性验证，不再需要人判断 UV 是否该镜像。
+- 当前图 `Saved/Screenshots/hair03_authored_final.png`，固定机位仍为 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90；真实视口由构建器恢复 `(-29,-264,118)`、yaw 90、pitch -6。
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：restored hair03 positions；mirrored 19 UV islands；9/9 slots；done。
+source Tools/env.sh && py Saved/scratch/hair_review/check_hair03_uv.py
+# 实测：vertices=220；primitives=2；max_delta_from_authored_uv=0.0；
+# out_of_unit_uvs=0；RESULT: hair03 authored UV verified。
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；hair03/face01 槽位正确；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh && git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 覆盖：hair03 最终 UV 全量逐点验证、正式重建、固定机位画面、材质与门禁。盲区：没有用原客户端同机位高分辨率截图比较光照，也未验证动画、其他发型和其他机位；不把 UV 一致扩大解释为整体观感已完全一致。
+- 下一步：回第 408 节上半身肩颈／胸部测量。hair03 数据链已固定为“原作蒙皮偏移 + 部件方向镜像 + 作者 UV”；后续若再有视觉差异，另找可测数据，不重复翻轴或询问已经能由源数据判定的选择。
