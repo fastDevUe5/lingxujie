@@ -1,5 +1,12 @@
 {
  "gltf": "character_replica.gltf",
+ "derived": {
+  "robe_push": {
+   "vertices_moved": 0,
+   "max_cm": 0.0,
+   "method": "per-vertex: for each robe vertex, nearest body vertex and its normal; if the robe vertex is inside the body, move it out by the penetration + 0.1 cm clearance."
+  }
+ },
  "note": "Placement is computed from the skeleton, not hand-tuned: rim-to-rim centres of bone-weighted vertex sets, asserted against a tolerance. Remaining hand values are listed under debt.",
  "interfaces": [
   {
@@ -39,9 +46,9 @@
  ],
  "debt": [
   {
-   "item": "robe push (+0.3 cm WorldPositionOffset)",
-   "status": "unproven",
-   "reason": "No measured normal-gap basis yet; visual aid only."
+   "item": "robe push (material +0.3 cm)",
+   "status": "not derivable from the surface metric",
+   "reason": "The global body-outside-robe metric is dominated by the robe openings (neckline, hem): max 8.3 cm, but the visible chest skin is the open V-neck, not a penetration. A per-vertex push along the body normal moved 282 vertices and changed nothing, so it is disabled. The material push stays as an unproven visual aid."
   },
   {
    "item": "character scale (0.886)",

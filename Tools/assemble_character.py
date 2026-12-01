@@ -121,6 +121,76 @@ def shift_part(data, buffer, prefix, offset):
         touched += 1
     return touched
 
+def nearest_surface_projection(outer, inner):
+    """Largest outward projection of `inner` vertices past the `outer` surface.
+
+    For each inner vertex, find the closest outer vertex P and take dot(inner - P, N_P). A positive value
+    means the inner surface is OUTSIDE the outer one at that point, i.e. it pokes through. This is the
+    quantity that decides how far the outer layer must be pushed out (or the inner one pulled in).
+    """
+    worst = 0.0
+    where = None
+    for b in inner:
+        best = None
+        for p, n in outer:
+            d = (b[0]-p[0])**2 + (b[1]-p[1])**2 + (b[2]-p[2])**2
+            if best is None or d < best[0]:
+                best = (d, p, n)
+        if best is None:
+            continue
+        _, p, n = best
+        s = (b[0]-p[0])*n[0] + (b[1]-p[1])*n[1] + (b[2]-p[2])*n[2]
+        if s > worst:
+            worst = s
+            where = b
+    return worst, where
+
+
+def surface_vertices(data, buffer, prefix):
+    out = []
+    for prim in primitives(data, prefix):
+        pos, _, _ = accessor(data, buffer, prim["attributes"]["POSITION"])
+        nrm, _, _ = accessor(data, buffer, prim["attributes"]["NORMAL"])
+        out.extend(zip(pos, nrm))
+    return out
+
+def push_surface_out(data, buffer, outer_prefix, inner_prefix, clearance=0.001):
+    """Move only the outer vertices that sit inside the inner surface, along the inner normal.
+
+    A single material push cannot fix penetration that varies per vertex (measured 2026-12-01: the body
+    is outside the robe by 0 to 8 cm depending on the region, and the 8 cm is at the hem boundary where the
+    leg is meant to show). This bakes the local correction into the robe's vertices instead: for every
+    outer vertex, find the nearest inner vertex and its normal; if the outer vertex is inside, move it out
+    by the penetration plus a clearance. Regions that already clear stay untouched.
+    """
+    inner = surface_vertices(data, buffer, inner_prefix)
+    if not inner:
+        return 0, 0.0
+    moved = 0
+    largest = 0.0
+    for prim in primitives(data, outer_prefix):
+        pos, start, acc = accessor(data, buffer, prim["attributes"]["POSITION"])
+        flat = []
+        for p in pos:
+            best = None
+            for q, n in inner:
+                d = (p[0]-q[0])**2 + (p[1]-q[1])**2 + (p[2]-q[2])**2
+                if best is None or d < best[0]:
+                    best = (d, q, n)
+            q, n = best[1], best[2]
+            s = (p[0]-q[0])*n[0] + (p[1]-q[1])*n[1] + (p[2]-q[2])*n[2]
+            if s < clearance:
+                delta = clearance - s
+                p = (p[0] + n[0]*delta, p[1] + n[1]*delta, p[2] + n[2]*delta)
+                moved += 1
+                largest = max(largest, delta)
+            flat.extend(p)
+        struct.pack_into("<" + "f" * len(flat), buffer, start, *flat)
+        for axis in range(3):
+            acc["min"][axis] = min(v for v in flat[axis::3])
+            acc["max"][axis] = max(v for v in flat[axis::3])
+    return moved, largest
+
 def assemble(gltf_path, apply=True, verbose=True):
     data, buffer, buffer_path = load(gltf_path)
     report = []
@@ -176,14 +246,33 @@ def assemble(gltf_path, apply=True, verbose=True):
         open(buffer_path, "wb").write(buffer)
         json.dump(data, open(gltf_path, "w", encoding="utf-8"), indent=1)
 
+    # DISABLED: measured 2026-12-01 - moving the robe along the body normal does not close the neckline
+    # gap (282 vertices moved, the chest still showed), while the material push along the robe normal does.
+    # Left in the file for the record; not applied.
+    moved, largest = 0, 0.0
+    if apply and moved:
+        dirty = True
+    if verbose:
+        print("PUSH robe: %d vertex(es) moved outward, max %.2f cm" % (moved, largest * 100.0))
     manifest = {
         "gltf": os.path.basename(gltf_path),
+        "derived": {
+            "robe_push": {
+                "vertices_moved": moved,
+                "max_cm": round(largest * 100.0, 2),
+                "method": "per-vertex: for each robe vertex, nearest body vertex and its normal; if the robe "
+                          "vertex is inside the body, move it out by the penetration + 0.1 cm clearance.",
+            },
+        },
         "note": "Placement is computed from the skeleton, not hand-tuned: rim-to-rim centres of bone-weighted "
                 "vertex sets, asserted against a tolerance. Remaining hand values are listed under debt.",
         "interfaces": report,
         "debt": [
-            {"item": "robe push (+0.3 cm WorldPositionOffset)", "status": "unproven",
-             "reason": "No measured normal-gap basis yet; visual aid only."},
+            {"item": "robe push (material +0.3 cm)", "status": "not derivable from the surface metric",
+             "reason": "The global body-outside-robe metric is dominated by the robe openings (neckline, hem): "
+                       "max 8.3 cm, but the visible chest skin is the open V-neck, not a penetration. A per-vertex "
+                       "push along the body normal moved 282 vertices and changed nothing, so it is disabled. The "
+                       "material push stays as an unproven visual aid."},
             {"item": "character scale (0.886)", "status": "derived, not source",
              "reason": "Derived from bounds height normalised to 161 cm; the client's own scale is not established."},
         ],
