@@ -7520,6 +7520,35 @@ UE 里应该：
 把脸做成独立 actor，attach 到角色身体组件的 `Bip01 Head` 骨骼（identity），看眼睛是否出现。
 这是**唯一与客户端一致**的做法，也是最可能一次解决的一条。
 
+## 395. 按客户端做法实现：导出静态脸成功，但 attach 没成功（2026-12-01 22:10）
+
+### 做到的
+
+1. `export_mod_anim_gltf.py` **不带 --bones** 时能导出**无骨骼静态模型**：
+   `nodes=1 joints=0 animation channels=0`（`face_static.gltf`，2.6 KB）；
+2. 导入成 **`SM_Face01`（StaticMesh）** 成功，材质换成 `M_Replica_m_face01_m`；
+3. 生成 `TMP_FACE_ATTACH` 的 `StaticMeshActor`。
+
+### 没做到的
+
+- `attach_to_component(comp, "Bip01 Head", ...)` 返回 **False**；
+- 试过把 socket 名换成骨骼名（`get_bone_names()` 在 Python 里不存在，这条没查完）；
+- 结果：脸没有真正挂上，画面未变；临时 actor 与 `face_static.gltf` 已清理。
+
+### 判断（下一步的准确起点）
+
+- 客户端确实是“独立对象 + 头骨矩阵”，这条**结论不变**；
+- UE 侧要复刻，需要正确的挂接：
+  1. 骨骼名可能与 glTF 不同（UE 常把空格换成下划线：`Bip01 Head` → `Bip01_Head`）；
+  2. 或改用 **socket**：在骨骼上建一个 socket，再把静态网格挂到 socket；
+  3. 挂上后用 identity 相对变换（客户端不做偏移）。
+
+### 状态
+
+角色仍是**合并网格**方案（9 槽、181.4 cm、脚踝 gap 0.0000、`character_check` `TOTAL: OK`）。
+脸/眼睛的“分离对象”方案已完成一半（数据侧就绪，挂接待续）。
+
+
 
 
 
