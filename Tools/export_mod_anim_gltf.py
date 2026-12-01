@@ -1059,6 +1059,18 @@ def main():
     # client parents them rigidly to the head) still has to be exported onto the character's rig, or
     # the importer makes a one-bone skeleton and the part cannot be attached to anything. --bones
     # borrows the bone list from a part that has it, after checking the two agree when both declare.
+    # --rig borrows another part's skeleton AND re-indexes this part's skin weights onto it by bone name
+    # (unknown bones fall back to the head). Needed to put hair/face on the replica's 79-bone rig, whose
+    # bone set is not the 96-bone family the part library was authored on.
+    rig_source = None
+    if "--rig" in rest:
+        index = rest.index("--rig")
+        if index + 1 >= len(rest):
+            print("--rig needs a .mod path")
+            return
+        rig_source = rest[index + 1]
+        rest = rest[:index] + rest[index + 2:]
+
     bone_source = None
     if "--bones" in rest:
         index = rest.index("--bones")
@@ -1100,6 +1112,31 @@ def main():
                 return
         print("bones taken from %s: %d" % (os.path.basename(bone_source), len(reference)))
         objects = [o for o in objects if o["marker"] != MOD_BONE_MARKER] + reference
+
+    if rig_source:
+        reference = [o for o in parse_mod(rig_source) if o["marker"] == MOD_BONE_MARKER]
+        if not reference:
+            print("--rig %s declares no bones; abort" % os.path.basename(rig_source))
+            return
+        part_names = {b["index"]: b["name"] for b in bones}
+        ref_by_name = {b["name"]: b["index"] for b in reference}
+        head_index = next((b["index"] for b in reference if b["name"] == "Bip01 Head"), reference[0]["index"])
+        remapped = fell_back = 0
+        for mesh in meshes:
+            records = []
+            for bone_index, weight in mesh.get("bone_records", []):
+                target = ref_by_name.get(part_names.get(bone_index))
+                if target is None:
+                    target = head_index
+                    fell_back += 1
+                else:
+                    remapped += 1
+                records.append((target, weight))
+            mesh["bone_records"] = records
+        objects = [o for o in objects if o["marker"] != MOD_BONE_MARKER] + reference
+        bones = reference
+        print("rig from %s: %d bones (remapped %d weight records, %d fell back to head)"
+              % (os.path.basename(rig_source), len(reference), remapped, fell_back))
 
     # Remember which file each block came from: material indices are per file, so this is what
     # keeps two parts from claiming the same material slot.

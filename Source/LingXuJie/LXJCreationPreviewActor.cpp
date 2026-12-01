@@ -68,6 +68,9 @@ void ALXJCreationPreviewActor::OnConstruction(const FTransform& Transform)
 			continue;
 		}
 		USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(this);
+		// AddInstanceComponent is what puts it in the actor's OwnedComponents so it is visible as a component
+		// and serialized with the actor; RegisterComponent alone leaves it orphaned (measured 2026-12-01).
+		AddInstanceComponent(Follower);
 		Follower->SetupAttachment(Body);
 		Follower->RegisterComponent();
 		Follower->SetSkeletalMeshAsset(Mesh);

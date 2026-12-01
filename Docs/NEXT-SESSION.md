@@ -6711,6 +6711,51 @@ leader pose 要验，还需要**同一骨架的 follower**：部件库（96 骨�
 所以下一步是**在复刻角色的骨架上重导一组头发/脸**（`--rig`/`--bones` 到 `m_body04`），再用
 `FollowerMeshPaths` 挂上验证。
 
+## 372. follower 重导到复刻骨架成功，但 leader pose 仍不生效：**各导各的骨架**（2026-12-01 17:40）
+
+### 做了什么
+
+- 导出器新增 **`--rig <ref.mod>`**：按**骨头名字**把部件的权重重新索引到参考骨架（没匹配到的落到
+  `Bip01 Head`），并输出参考骨架的骨骼表；
+- `m_hair01`、`m_face01` 用 `--rig m_body04.mod` 重导 → 都是 **79 关节**，导入成
+  `SK_ReplicaHair01` / `SK_ReplicaFace01`（各 1 槽，材质正确）；
+- 用 `SetLeaderPoseComponent` 把两者挂到复刻角色的身体组件上。
+
+### 结果：位置不对（落在胸口/腰）
+
+| actor | bounds（世界） |
+| --- | --- |
+| 身体 | 0 … 182 cm |
+| 头发 follower | **98 … 134 cm** |
+| 脸 follower | 108 … 126 cm |
+
+头在 155–182 cm，follower 却落在 98–134 —— 说明 **leader pose 没生效**。
+
+### 原因（已定位）
+
+**每次导入都会新建一个骨架资产**：`SK_ReplicaHair01` 有自己的 `SK_ReplicaHair01_Skeleton`，
+不是 `SK_Character_Replica_Skeleton`。`SetLeaderPoseComponent` 要求**同一个 USkeleton 资产**，
+骨架不同就静默不跟随（和单节点动画跨骨架不播是同一类问题）。
+
+### 下一步
+
+导入时**复用现有骨架**，而不是新建：
+- Interchange 的骨骼导入选项（`Skeleton` / `bCreateNewSkeleton=false`），或
+- `SkeletalMeshEditorSubsystem` 的骨架重设，或
+- 把头发/脸作为**同一次导出**的额外 primitive 并进主网格（但那就不是 follower 了）。
+
+### 顺带修的工作流问题
+
+`Tools/live_compile.ps1` 本轮**连续三次失败**（等 180 s 没有 `Starting Live Coding compile`，
+说明 Ctrl+Alt+F11 没送到编辑器；日志里最后一次成功是 17:16:49）。改用**控制台命令**一次成功：
+
+```python
+unreal.SystemLibrary.execute_console_command(world, "LiveCoding.Compile")
+```
+
+（记录在案；热键路径的根因尚未查明，可能是 Live Coding 控制台窗口抢了焦点。）
+
+
 
 
 

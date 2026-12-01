@@ -56,6 +56,12 @@ CHAR_TAG = "CharacterReplica"
 # Also tagged as the creation screen's preview target: LXJCharMakeGameMode/Pawn look this tag up and reuse
 # the pre-placed actor instead of spawning a second character (fixed camera, 2026-12-01).
 PREVIEW_TAG = "CreationPreview"
+# Leader-pose followers on the replica's own 79-bone rig (re-exported with --rig m_body04.mod). They are
+# attached in ALXJCreationPreviewActor::OnConstruction, which needs them on the actor before it is spawned.
+FOLLOWER_PATHS = [
+    "/Game/Characters/Replica/Parts/hair01_rig/SkeletalMeshes/SK_ReplicaHair01.SK_ReplicaHair01",
+    "/Game/Characters/Replica/Parts/face01_rig/SkeletalMeshes/SK_ReplicaFace01.SK_ReplicaFace01",
+]
 # The .mod rig lies along its own Y axis, face towards -X: roll 90 stands it up, yaw 180 turns the
 # face onto +X (measured on the player mesh, NEXT-SESSION 277).
 CHAR_ROTATION = unreal.Rotator(pitch=0.0, yaw=0.0, roll=90.0)
@@ -428,6 +434,10 @@ def place_character(mesh, anim):
     # The native preview class configures mesh + clip in its constructor (CDO), which is the only way the
     # animation survives a map save and a PIE copy; setting them from script does not (measured 2026-12-01).
     preview_class = unreal.load_class(None, "/Script/LingXuJie.LXJCreationPreviewActor")
+    if preview_class:
+        # Spawn copies the CDO, and OnConstruction runs during the spawn, so the follower list has to be
+        # on the CDO before this call.
+        unreal.get_default_object(preview_class).set_editor_property("follower_mesh_paths", FOLLOWER_PATHS)
     spawn_class = preview_class or unreal.SkeletalMeshActor
     actor = subsystem.spawn_actor_from_class(spawn_class, unreal.Vector(0.0, 0.0, 0.0), CHAR_ROTATION)
     actor.set_actor_label(CHAR_LABEL)
