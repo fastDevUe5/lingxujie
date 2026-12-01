@@ -397,6 +397,17 @@ def parse_anm(path):
 
 # ------------------------------------------------------------- gltf -----------
 
+def unit_quat(q):
+    """Normalise a quaternion. glTF requires unit quaternions, and Interchange asserts on any node
+    whose rotation is not unit length (Node.Transform.IsValid(), GLTFReader.cpp:1304); the client's
+    source transforms are not exactly orthonormal, so the raw decomposition sometimes lands at
+    0.9966 or 0.7071. Measured 2026-12-01 on character_replica (Bone31/Bone33 were 0.707)."""
+    length = math.sqrt(sum(v * v for v in q))
+    if length < 1e-8:
+        return [0.0, 0.0, 0.0, 1.0]
+    return [v / length for v in q]
+
+
 def axis_angle_quat(axis, angle):
     length = math.sqrt(axis[0] ** 2 + axis[1] ** 2 + axis[2] ** 2)
     if length < 1e-8:
@@ -764,7 +775,7 @@ def build(objects, animations, source_name, extra_objects=None):
             y = (rot[5] + rot[7]) / s
             z = 0.25 * s
         gltf_scale = [lengths[0], lengths[2], lengths[1]]
-        return list(translation), [x, y, z, w], gltf_scale
+        return list(translation), unit_quat([x, y, z, w]), gltf_scale
 
     nodes = []
     for bone in ordered:
@@ -934,7 +945,7 @@ def build(objects, animations, source_name, extra_objects=None):
         add_track(track["scales"], "scale", lambda s: (s[0], s[2], s[1]), "VEC3", 3)
 
         if track["rotations"]:
-            converted = [(t, (q[0], q[2], -q[1], q[3])) for t, q in track["rotations"]]
+            converted = [(t, unit_quat((q[0], q[2], -q[1], q[3]))) for t, q in track["rotations"]]
             if len(converted) >= 2:
                 times = [t / TICKS_PER_SECOND for t, _ in converted]
                 time_acc = add_accessor(

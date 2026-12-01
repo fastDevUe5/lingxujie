@@ -119,3 +119,24 @@ ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(na
 因此当前只用 BaseColor 的材质在“通道”上是忠于原作的；不要再找不存在的法线/粗糙度图，也不要为了“像 PBR”自造通道。
 
 调用链：`ItemList` → `col32` → `ModList` → `.mod` 材质块 → 同名 `.dds/.tga`；`.mtl` 只提供颜色/亮度，不提供 PBR 贴图。
+
+## 8. 2026-12-01 重开：干净命名空间 + 四元数归一化
+
+旧的 45 个 `m_character_stand_*` 实验资产已清走（备份 `Saved/backup_characters_20261201/`），
+角色从源头重做为一份：
+
+| 项 | 值 |
+| --- | --- |
+| 网格 | `/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica` |
+| 部件 | `m_body04` + `m_hair01` + `m_face01` + `m_hand01`（**不含** `m_shoes01`，它会塌到原点） |
+| 槽位 | 8 个，全部真 `Material` |
+| 场景 | `/Game/Maps/L_Character`（摄影棚式 3D 关卡） |
+| 构建 | `Tools/build_character_replica.py`（幂等） |
+
+**新坑：glTF 四元数必须归一化。** `.mod` 的 NODE_TM 不是正交矩阵，反解出的四元数长度会出现
+0.7071 / 0.9966；Interchange 会报 `Node.Transform.IsValid()`（`GLTFReader.cpp:1304`）。
+`Tools/export_mod_anim_gltf.py` 的 `unit_quat()` 已在节点与动画轨道两处归一化。
+判据：导入日志里应只有 `Interchange start/completed`，没有 `Node.Transform.IsValid`。
+
+**当前已知缺陷**：`m_hand01` 的手渲染成白色一团（UV/采样待量）；袍摆遮住脚。
+

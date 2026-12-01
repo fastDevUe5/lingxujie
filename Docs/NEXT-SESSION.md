@@ -6144,6 +6144,78 @@ py Saved/scratch/check_body_normals.py
 **默认外观不是 m_body01 + 23000 外衣，而是 m_body04 这套“穿好的身体”模型。**
 以后做创建角色外观，先查 `m_body00..05` 的贴图/轮廓，再谈外衣。
 
+## 357. 角色复刻重开：清掉 45 个实验资产，新建 L_Character，从 .mod 源码重做（2026-12-01 16:05）
+
+### 人的要求
+
+“重新在新场景复刻角色，清掉之前的”。讨论后定为 **真 3D 独立关卡**（不是 2D 立绘，也不是 RenderTarget 嵌面板）。
+
+### 清掉什么（全部可恢复）
+
+| 内容 | 数量 | 备份 |
+| --- | --- | --- |
+| `m_character_stand_*` 实验文件夹 | 45 个 | `Saved/backup_characters_20261201/`（91.3 MB 整目录） |
+| 实验 glTF/bin | 90 个 | `Saved/backup_gltf_20261201/` |
+| 4 张前端地图 | — | `Saved/backup_maps_20261201/` |
+| `L_CharMake` 里的旧预览角色 | 1 个 | 随地图备份 |
+
+保留：`m_character_stand`（`LXJCharacter.cpp` 硬引用的玩家网格 + 4 条动画）、`boss001` / `boss_cowf` / `char_bobu`、
+`/Game/Moxiang/Skeletal/Creation`（建角部件库：hair01–08 / face01–08 / 23000 变体）。
+
+### 新建
+
+- **图** `Content/Maps/L_Character.umap`：深灰地面（0.035）+ 本项目验证过的日光
+  （Sun 7.5 lux / SkyLight 1.25 / SkyAtmosphere / Rim 0.9 / 高度雾）+ 角色 + 正面机位
+  （相机 `0,-183,125` yaw 90 pitch -14）。
+- **角色** `SK_Character_Replica`（`/Game/Characters/Replica/`）：`m_body04` + `m_hair01` + `m_face01` + `m_hand01`
+  合并成一个网格，**8 个槽全部是真 Material**（不是导入器的 MaterialInstanceConstant）。
+- **工具** `Tools/build_character_replica.py`：导出 → 导入 → 贴图/材质 → 摆场景 → 取景，幂等。
+  导出命令：
+  ```bash
+  py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
+      <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
+      <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
+      <study>/resources/mod/m_hand01.mod
+  bash Tools/uepy.sh Tools/build_character_replica.py
+  ```
+- 角色高度 161 cm（实测 bounds → 自动缩放 0.927），脚底 0 cm；编辑器启动图改为 `L_Character`。
+
+### 关键修复：glTF 四元数必须归一化
+
+导入报 `Ensure condition failed: Node.Transform.IsValid()`（`GLTFReader.cpp:1304`）和
+“GLTF 资产中的某些 Object 无效”。根因不是缺数据，而是 **.mod 的 NODE_TM 不是正交矩阵**，分解出的四元数
+长度有 0.7071 / 0.9966（Bone31 / Bone33 / Bone20 …）。glTF 规范要求单位四元数。
+
+`Tools/export_mod_anim_gltf.py` 新增 `unit_quat()`，节点旋转与动画旋转轨道都归一化。修复后
+07:54:55 的导入只有 `Interchange start/completed`，**没有 ensure、没有警告**。
+
+### 验收（命令 + 输出）
+
+```bash
+bash Tools/uepy.sh Tools/character_check.py
+# == /Game/Characters/Replica/.../SK_Character_Replica
+#   bones: 79
+#   00..07 全部 M_Replica_* / Material
+#   RESULT: OK
+# TOTAL: OK
+```
+
+截图：`Saved/Screenshots/replica_lab_final.png`（正面）、`replica_three_quarter.png`（3/4）。
+
+### 已知问题（下一步按五层验收）
+
+1. **手是白色发亮的一团**（两只都像手套）：先量 `m_hand01` 的 UV/贴图采样，不要先换贴图；
+2. **脚被袍摆挡住**：已去掉 `m_shoes01`（它整块塌到原点形成白团），鞋的绑定要单独量；
+3. `L_CharMake` 现在是空的建角壳（只剩灯光 + GameMode 运行时 spawn `SK_Man`），角色定稿后再接进建角界面。
+
+### 日志状态（未清零，原因已查清）
+
+`log_scan` 仍报 2 条硬失败 + 4 条 Interchange 警告，全部来自 **07:51–07:53 修复前**的导入；
+07:54:55 之后的导入没有新增。按 UTF-8 逐行读日志过滤确认（PowerShell 直接读会把中文读成乱码）。
+下次重启编辑器日志轮转后自然清零；按硬约束 2b 没有为清日志重启。
+
+
+
 
 
 

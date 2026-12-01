@@ -194,5 +194,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L015",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "glTF 四元数未归一化：导入器 ensure + Object 无效",
+    "evidence": "07:51-07:53 三次导入报 Node.Transform.IsValid()；扫描 gltf 节点发现 Bone31/Bone33 四元数长度 0.7071、Bone20 0.9966",
+    "rule": "导出 glTF 时必须对节点与动画轨道的四元数归一化（glTF 规范要求单位四元数）",
+    "check": "py Saved/scratch/scan_gltf_rot.py -> 无 'rot not unit' 行",
+    "repro": "py Tools/export_mod_anim_gltf.py ... character_replica.gltf ... && py Saved/scratch/scan_gltf_rot.py",
+    "second_check": "导入后按 UTF-8 读 Saved/Logs/LingXuJie.log，07:54:55 之后无 Node.Transform.IsValid 与 invalid object",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

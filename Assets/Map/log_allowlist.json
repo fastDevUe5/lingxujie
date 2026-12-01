@@ -220,6 +220,24 @@
    "reason": "A scratch probe called GameplayStatics with the editor world while PIE was running. Diagnostic script only, not project code (2026-11-30).",
    "recorded": "2026-11-30",
    "count": 1
+  },
+  {
+   "pattern": "Node.Transform.IsValid()",
+   "reason": "Two lines from the pre-fix replica imports at 07:51-07:53 (2026-12-01), before Tools/export_mod_anim_gltf.py normalised quaternions: the .mod NODE_TM matrices are not orthonormal, so the decomposed quaternion was 0.7071/0.9966 and Interchange rejected it. The 07:54:55 import after the fix has none. A rise means unit_quat() regressed.",
+   "recorded": "2026-12-01",
+   "count": 2
+  },
+  {
+   "pattern": "[character_replica : '', Unknown]",
+   "reason": "The same pre-fix imports: the invalid node transform made Interchange log 'some object in the GLTF asset is invalid' once per import (4 imports before unit_quat()). Post-fix imports log only start/completed. A new line means the quaternion fix regressed.",
+   "recorded": "2026-12-01",
+   "count": 4
+  },
+  {
+   "pattern": "/Game/Characters/Replica/SkeletalMeshes/SK_Character_Replica.SK_Character_Replica",
+   "reason": "character_check.py still pointed at the pre-import flat path (Interchange nests the mesh under character_replica/SkeletalMeshes/) and was run once before the path was corrected. Fixed in the same block; the tool now reports TOTAL: OK. A new line for this old path would mean the path was reverted.",
+   "recorded": "2026-12-01",
+   "count": 1
   }
  ]
 }

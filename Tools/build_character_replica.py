@@ -1,0 +1,465 @@
+"""Build the character replica from the client's own .mod parts, in a clean scene.
+
+This replaces the 45 experiment folders that had piled up under Characters/ (backup:
+Saved/backup_characters_20261201). One mesh, built from the five parts the client's man.chx
+declares, imported into its own namespace, with materials traced back to the .mod texture names.
+
+    py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
+        <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
+        <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod
+
+    bash Tools/uepy.sh Tools/build_character_replica.py
+
+Scene: /Game/Maps/L_Character - a studio level (floor + the project's proven daylight recipe),
+so the character is evaluated under the same light it will be seen in game.
+
+Verification (append after a run):
+    bash Tools/uepy.sh Tools/character_check.py   # TOTAL: OK
+    bash Tools/log_scan.sh                        # RESULT: 0
+"""
+
+import json
+import os
+import struct
+
+import unreal
+
+STUDY = "C:/Users/tk/Desktop/moxiang-study"
+MOD_DIR = os.path.join(STUDY, "resources", "mod")
+TEXTURE_DIRS = [os.path.join(STUDY, "resources", n) for n in ("dds", "tga", "tif")]
+CONVERTED_DIR = "C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
+
+ROOT = "/Game/Characters/Replica"
+MESH_DIR = ROOT + "/SkeletalMeshes"
+TEXTURE_DIR = ROOT + "/Textures"
+MATERIAL_DIR = ROOT + "/Materials"
+MESH_NAME = "SK_Character_Replica"
+MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
+
+GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"
+LEVEL = "/Game/Maps/L_Character"
+
+PARTS = ("m_body04", "m_hair01", "m_face01", "m_hand01", "m_shoes01")
+TWO_SIDED_PARTS = ("m_hair", "m_face")
+
+MATERIAL_BLOCK_MARKER = 0x00F00000
+MATERIAL_BLOCK_AT = 28
+TEXTURE_NAME_AT = 0x9C
+NAME_BYTES = 32
+
+CHAR_LABEL = "MX_CHAR_REPLICA"
+CHAR_TAG = "CharacterReplica"
+# The .mod rig lies along its own Y axis, face towards -X: roll 90 stands it up, yaw 180 turns the
+# face onto +X (measured on the player mesh, NEXT-SESSION 277).
+CHAR_ROTATION = unreal.Rotator(pitch=0.0, yaw=0.0, roll=90.0)
+TARGET_HEIGHT_CM = 161.0
+FLOOR_Z = 0.0
+
+
+def log(text):
+    unreal.log("[LingXuJie] REPLICA: %s" % text)
+    print(text)
+
+
+def safe_set(obj, name, value):
+    try:
+        obj.set_editor_property(name, value)
+        return True
+    except Exception as error:  # noqa: BLE001
+        log("could not set %s: %r" % (name, error))
+        return False
+
+
+# ------------------------------------------------------------------ source data ----
+
+def material_blocks(stem):
+    path = os.path.join(MOD_DIR, stem + ".mod")
+    if not os.path.exists(path):
+        log("source model missing: %s" % path)
+        return []
+    data = open(path, "rb").read()
+    names = []
+    offset = MATERIAL_BLOCK_AT
+    while offset + 12 <= len(data):
+        marker = struct.unpack_from("<I", data, offset)[0]
+        size = struct.unpack_from("<I", data, offset + 4)[0]
+        if size <= 0 or offset + 8 + size > len(data) + 4:
+            break
+        payload = offset + 8
+        if marker == MATERIAL_BLOCK_MARKER and payload + TEXTURE_NAME_AT + NAME_BYTES <= len(data):
+            raw = data[payload + TEXTURE_NAME_AT:payload + TEXTURE_NAME_AT + NAME_BYTES]
+            names.append(raw.split(b"\x00")[0].decode("ascii", "ignore").strip())
+        offset = payload + size
+    return names
+
+
+def texture_for_part(blocks, slot):
+    if not blocks:
+        return ""
+    if len(blocks) == 1:
+        return blocks[0]
+    if 0 < slot <= len(blocks):
+        return blocks[slot - 1]
+    if 0 <= slot < len(blocks):
+        return blocks[slot]
+    return ""
+
+
+def parse_slot(slot_name):
+    slot_name = str(slot_name)
+    if "_mat" not in slot_name:
+        return None, None
+    part, _, index = slot_name.rpartition("_mat")
+    try:
+        return part, int(index)
+    except ValueError:
+        return part, None
+
+
+def gltf_material_names():
+    with open(GLTF, encoding="utf-8") as handle:
+        document = json.load(handle)
+    return [material["name"] for material in document.get("materials", [])]
+
+
+# ---------------------------------------------------------------------- assets ----
+
+def texture_source(stem):
+    cached = os.path.join(CONVERTED_DIR, stem + ".png")
+    if os.path.exists(cached):
+        return cached
+    for folder in TEXTURE_DIRS:
+        if not os.path.isdir(folder):
+            continue
+        for entry in os.listdir(folder):
+            if os.path.splitext(entry)[0].lower() != stem.lower():
+                continue
+            path = os.path.join(folder, entry)
+            if not path.lower().endswith(".dds"):
+                return path
+            os.makedirs(CONVERTED_DIR, exist_ok=True)
+            import sys
+            tools = os.path.dirname(os.path.abspath(globals().get("__file__") or
+                                                   "C:/Users/tk/Desktop/lingxujie/Tools/build_character_replica.py"))
+            if tools not in sys.path:
+                sys.path.insert(0, tools)
+            import dds_to_png
+            dds_to_png.convert(path, cached)
+            log("converted %s -> %s" % (os.path.basename(path), cached))
+            return cached
+    return None
+
+
+def ensure_texture(stem):
+    if not stem:
+        return None
+    path = TEXTURE_DIR + "/T_" + stem
+    source = texture_source(stem)
+    if source is None:
+        log("texture source missing: %s" % stem)
+        return None
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path)
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = TEXTURE_DIR
+    task.destination_name = "T_" + stem
+    task.automated = True
+    task.save = True
+    task.replace_existing = True
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.EditorAssetLibrary.load_asset(path)
+    log("texture %s <- %s" % (path, os.path.basename(source)))
+    return texture
+
+
+def ensure_material(stem, texture, two_sided):
+    if texture is None:
+        return None
+    name = "M_Replica_" + stem + ("_m" if two_sided else "")
+    path = MATERIAL_DIR + "/" + name
+    material = unreal.EditorAssetLibrary.load_asset(path)
+    if material is None:
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+        if material is None:
+            log("could not create %s" % path)
+            return None
+        library = unreal.MaterialEditingLibrary
+        sample = library.create_material_expression(
+            material, unreal.MaterialExpressionTextureSample, -400, 0)
+        sample.set_editor_property("texture", texture)
+        library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        roughness = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -400, 200)
+        roughness.set_editor_property("r", 0.85)
+        library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        material.set_editor_property("two_sided", bool(two_sided))
+        library.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        log("material %s <- %s (two_sided=%s)" % (name, texture.get_name(), bool(two_sided)))
+    usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
+    if not unreal.MaterialEditingLibrary.has_material_usage(material, usage):
+        unreal.MaterialEditingLibrary.set_material_usage(material, usage)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
+# ------------------------------------------------------------------- import mesh ----
+
+def import_mesh():
+    if not os.path.exists(GLTF):
+        log("glTF missing: %s (run the export line in the docstring first)" % GLTF)
+        return None, None
+    task = unreal.AssetImportTask()
+    task.filename = GLTF
+    task.destination_path = MESH_DIR
+    task.destination_name = MESH_NAME
+    task.automated = True
+    task.save = True
+    task.replace_existing = True
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    mesh = None
+    anim = None
+    for path in task.get_editor_property("imported_object_paths"):
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.SkeletalMesh):
+            mesh = asset
+        elif isinstance(asset, unreal.AnimSequence):
+            anim = asset
+    log("imported mesh=%s anim=%s" % (mesh.get_name() if mesh else "MISSING",
+                                      anim.get_name() if anim else "MISSING"))
+    return mesh, anim
+
+
+def assign_materials(mesh):
+    names = gltf_material_names()
+    slots = mesh.get_editor_property("materials")
+    log("mesh has %d slot(s); glTF names %d" % (len(slots), len(names)))
+    cache = {}
+    chosen = {}
+    for index in range(len(slots)):
+        slot_name = names[index] if index < len(names) else ""
+        part, slot = parse_slot(slot_name)
+        if part is None:
+            log("  [%d] unparseable slot %r" % (index, slot_name))
+            continue
+        if part not in cache:
+            cache[part] = material_blocks(part)
+        texture_name = os.path.splitext(texture_for_part(cache[part], slot))[0]
+        if not texture_name:
+            log("  [%d] %-20s no texture in the source block" % (index, slot_name))
+            continue
+        two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
+        material = ensure_material(texture_name, ensure_texture(texture_name), two_sided)
+        if material is None:
+            continue
+        chosen[index] = material
+        log("  [%d] %-20s -> %s" % (index, slot_name, material.get_name()))
+
+    rebuilt = []
+    for index, entry in enumerate(slots):
+        item = unreal.SkeletalMaterial()
+        item.set_editor_property("material_slot_name",
+                                 names[index] if index < len(names) else
+                                 entry.get_editor_property("material_slot_name"))
+        item.set_editor_property("material_interface", chosen.get(index))
+        rebuilt.append(item)
+    mesh.set_editor_property("materials", rebuilt)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    empty = [i for i, entry in enumerate(mesh.get_editor_property("materials"))
+             if entry.get_editor_property("material_interface") is None]
+    log("assigned %d of %d slot(s); empty=%s" % (len(chosen), len(slots), empty))
+
+    for path in unreal.EditorAssetLibrary.list_assets(MESH_DIR, recursive=True, include_folder=False):
+        name = path.rsplit("/", 1)[-1].split(".")[0]
+        if name.startswith("M_Replica_") or name.startswith("M_Char_"):
+            continue
+        cls = unreal.EditorAssetLibrary.find_asset_data(path).asset_class_path.asset_name
+        if str(cls) == "MaterialInstanceConstant":
+            unreal.EditorAssetLibrary.delete_asset(path)
+            log("removed importer instance %s" % path)
+
+
+# ----------------------------------------------------------------------- scene ----
+
+def spawn(cls, location, rotation=(0.0, 0.0, 0.0), label=None):
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor = subsystem.spawn_actor_from_class(
+        cls, location, unreal.Rotator(roll=rotation[0], pitch=rotation[1], yaw=rotation[2]))
+    if actor is not None and label:
+        actor.set_actor_label(label)
+    return actor
+
+
+def build_lighting():
+    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), rotation=(0.0, -42.0, 35.0), label="Sun")
+    if sun:
+        component = sun.get_component_by_class(unreal.DirectionalLightComponent)
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        safe_set(component, "intensity", 7.5)
+        safe_set(component, "light_color", unreal.Color(r=255, g=243, b=230, a=255))
+        safe_set(component, "atmosphere_sun_light", True)
+        safe_set(component, "light_source_angle", 1.4)
+        safe_set(component, "cast_shadows", True)
+
+    sky = spawn(unreal.SkyLight, (0.0, 0.0, 400.0), label="SkyLight")
+    if sky:
+        component = sky.get_component_by_class(unreal.SkyLightComponent)
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        safe_set(component, "real_time_capture", True)
+        safe_set(component, "intensity", 1.25)
+        safe_set(component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
+
+    spawn(unreal.SkyAtmosphere, (0.0, 0.0, 0.0), label="SkyAtmosphere")
+
+    rim = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), rotation=(0.0, -22.0, 215.0), label="RimLight")
+    if rim:
+        component = rim.get_component_by_class(unreal.DirectionalLightComponent)
+        component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        safe_set(component, "intensity", 0.9)
+        safe_set(component, "light_color", unreal.Color(r=110, g=165, b=255, a=255))
+        safe_set(component, "cast_shadows", False)
+        safe_set(component, "atmosphere_sun_light", False)
+        safe_set(component, "forward_shading_priority", -1)
+
+    fog = spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")
+    if fog:
+        component = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
+        safe_set(component, "fog_density", 0.004)
+        safe_set(component, "fog_height_falloff", 0.05)
+
+
+FLOOR_COLOUR = unreal.LinearColor(0.035, 0.04, 0.05, 1.0)
+
+
+def build_floor():
+    plane = unreal.load_object(None, "/Engine/BasicShapes/Plane.Plane")
+    if plane is None:
+        log("engine plane missing")
+        return
+    library = unreal.MaterialEditingLibrary
+    material = unreal.EditorAssetLibrary.load_asset(MATERIAL_DIR + "/M_CharLab_Floor")
+    if material is None:
+        material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            "M_CharLab_Floor", MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
+        colour = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant3Vector, -400, 0)
+        library.connect_material_property(colour, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        roughness = library.create_material_expression(
+            material, unreal.MaterialExpressionConstant, -400, 200)
+        roughness.set_editor_property("r", 0.95)
+        library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    # Re-apply the colour every run: the asset survives between runs, the wanted value may not.
+    for expression in library.get_material_expressions(material):
+        if isinstance(expression, unreal.MaterialExpressionConstant3Vector):
+            expression.set_editor_property("constant", FLOOR_COLOUR)
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    # Sunk 2 cm below the character's ground: at exactly z=0 the editor grid z-fights with the plane.
+    actor = subsystem.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0.0, 0.0, FLOOR_Z - 2.0),
+                                             unreal.Rotator(0.0, 0.0, 0.0))
+    actor.set_actor_label("LabFloor")
+    component = actor.get_component_by_class(unreal.StaticMeshComponent)
+    component.set_static_mesh(plane)
+    component.set_material(0, material)
+    # Engine plane is 100 cm across; 30x makes a 30 m studio floor.
+    actor.set_actor_scale3d(unreal.Vector(30.0, 30.0, 1.0))
+
+
+def place_character(mesh, anim):
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for actor in list(subsystem.get_all_level_actors()):
+        if CHAR_TAG in [str(tag) for tag in actor.tags]:
+            subsystem.destroy_actor(actor)
+
+    actor = subsystem.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0.0, 0.0, 0.0), CHAR_ROTATION)
+    actor.set_actor_label(CHAR_LABEL)
+    safe_set(actor, "tags", [unreal.Name(CHAR_TAG)])
+    component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    component.set_skeletal_mesh_asset(mesh)
+    if anim is not None:
+        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        component.set_animation(anim)
+        component.play(True)
+
+    origin, extent = actor.get_actor_bounds(False)
+    height = extent.z * 2.0
+    if height <= 1.0:
+        log("mesh bounds are empty (%s); check the import" % ((origin, extent),))
+        return actor
+    scale = TARGET_HEIGHT_CM / height
+    actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+    origin, extent = actor.get_actor_bounds(False)
+    lift = FLOOR_Z - (origin.z - extent.z)
+    location = actor.get_actor_location()
+    actor.set_actor_location(unreal.Vector(location.x, location.y, location.z + lift), False, False)
+    origin, extent = actor.get_actor_bounds(False)
+    log("%s at (%.1f, %.1f, %.1f) scale %.3f height %.1f bottom %.1f" % (
+        CHAR_LABEL, origin.x, origin.y, origin.z, scale, extent.z * 2.0, origin.z - extent.z))
+    return actor
+
+
+def hide_icons():
+    """Turn off editor-only billboard/arrow icons so CaptureViewport shows the scene, not gizmos."""
+    hidden = 0
+    for actor in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+        for component in actor.get_components_by_class(unreal.ActorComponent):
+            if component.get_class().get_name() in ("BillboardComponent", "ArrowComponent"):
+                component.set_visibility(False)
+                hidden += 1
+    log("hid %d editor icon component(s)" % hidden)
+
+
+def frame_view(actor):
+    view = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+    origin, extent = actor.get_actor_bounds(False)
+    distance = max(extent.z * 2.0, 100.0) * 1.10
+    camera = unreal.Vector(origin.x, origin.y - distance, origin.z + extent.z * 0.55)
+    rotation = unreal.MathLibrary.find_look_at_rotation(camera, unreal.Vector(origin.x, origin.y, origin.z))
+    view.set_level_viewport_camera_info(camera, rotation)
+    log("camera %.0f/%.0f/%.0f yaw %.0f pitch %.0f" % (
+        camera.x, camera.y, camera.z, rotation.yaw, rotation.pitch))
+
+
+# ------------------------------------------------------------------------ main ----
+
+def main():
+    for path in (MESH_DIR, TEXTURE_DIR, MATERIAL_DIR):
+        if not unreal.EditorAssetLibrary.does_directory_exist(path):
+            unreal.EditorAssetLibrary.make_directory(path)
+
+    mesh, anim = import_mesh()
+    if mesh is None:
+        return
+    assign_materials(mesh)
+
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if unreal.EditorAssetLibrary.does_asset_exist(LEVEL):
+        if not levels.load_level(LEVEL):
+            log("could not load %s" % LEVEL)
+            return
+        for actor in list(actors.get_all_level_actors()):
+            actors.destroy_actor(actor)
+    else:
+        if not levels.new_level(LEVEL):
+            log("could not create %s" % LEVEL)
+            return
+
+    build_lighting()
+    build_floor()
+    actor = place_character(mesh, anim)
+    hide_icons()
+    levels.save_current_level()
+    if actor is not None:
+        frame_view(actor)
+    log("done")
+
+
+main()
+
