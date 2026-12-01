@@ -6862,6 +6862,41 @@ MX_CHAR_REPLICA LXJCreationPreviewActor SK_Character_Replica96 9
 **Live Coding 成功 ≠ 磁盘二进制度新。** 凡是“构造函数/类默认对象里读到的东西”（路径、网格、动画、
 类布局），Live Coding 之后**重启编辑器会退回旧 UBT 版本**；这类改动必须跑一次 UBT 再重启。
 
+## 376. 换装打通：换一个部件 .mod 重导即换造型（2026-12-01 18:10）
+
+### 做法（和数据一致）
+
+角色是“部件拼出来的”，所以换发型 = **换一个 `.mod` 重导**，不需要 leader pose、不需要多骨架：
+
+```
+m_hair02（长黑发）替换 m_hair01（啡色短发）→ 重导 → 重导网格 → 9 槽里第 5 槽变成 m_hair02_mat0
+```
+
+- 导出 `nodes=97 joints=96`（同为 96 骨，槽位顺序不变）；
+- 导入 `SK_Character_Replica96`（9 槽），材质自动绑定 `M_Replica_m_hair02_m`（贴图 `m_hair02.png`）；
+- 装配：`ankle_L/R gap 0.0000`。
+
+### 验收（并排两个发型）
+
+| 发型 | 截图 |
+| --- | --- |
+| hair01 啡色短发（默认） | `Screenshots/hair01_restored.png`、`manchx_96_head.png` |
+| hair02 长黑发 | `Screenshots/hair02_head.png`、`hair02_full.png` |
+
+两张头部近景的**发长/发色明显不同**，且身体、脸、手、鞋、姿态完全一致 ⇒ 换部件这条路是通的。
+
+### 结论
+
+- 创建界面的“发型/脸型/武器”切换，可以按 `char_make_options.csv` 的 index 直接映射到 `.mod` 文件名，
+  重导即换；**不需要 follower/leader pose**（那是“同一骨架多网格叠加”的方案，本例不需要）；
+- 已恢复 hair01 作为当前状态。
+
+### 下一步
+
+`char_make_options.csv` 的完整映射（发型 8 档、脸型 8 档、武器 6 种）写成一张表，
+做成 `Tools/character_options.py`（读表 → 组装导出命令 → 重建），让换装可脚本化。
+
+
 
 
 

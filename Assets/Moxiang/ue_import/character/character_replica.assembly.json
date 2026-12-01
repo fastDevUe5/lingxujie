@@ -17,9 +17,9 @@
    "side": "L",
    "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
-    -0.0,
-    -0.0,
-    0.0
+    -0.0082,
+    -0.0366,
+    -0.0037
    ],
    "gap": 0.0,
    "tolerance": 0.01,
@@ -35,9 +35,9 @@
    "side": "R",
    "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
-    -0.0,
-    0.0,
-    0.0
+    0.0036,
+    -0.0421,
+    -0.0037
    ],
    "gap": 0.0,
    "tolerance": 0.01,
