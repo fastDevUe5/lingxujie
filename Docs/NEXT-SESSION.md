@@ -8415,3 +8415,52 @@ git diff --exit-code -- Tools/build_character_replica.py
 ### 下一步
 
 停止在 UE 中连续调整 UV 或间隙。先回研究区核对原作 `m_face01` 眼片的材质、透明／混合方式和原始渲染约定，确认是否漏掉了原作渲染语义，再决定是否开新的单变量块；CREATE-002 继续暂停。
+
+
+## 415. 原作 face01 确实使用贴图 Alpha 混合，当前 UE 链路丢失该语义（2026-12-02）
+
+### 结论与直接证据
+
+- 本块只核对研究区原始数据、台服同引擎渲染源码和当前构建代码，**没有修改角色、材质、源码或场景，没有重建，眼睛尚未修复**。研究区原文件保持只读，副本和脚本均在 `Saved/scratch/eye_research/`。
+- **“当前漏掉原作透明混合语义”的假设成立，但这只是已确认的渲染差异，不等于已找到眼睛残缺的完整根因。** 原作 `m_face01` 并不是独立的 `Eye_N` 材质；它和面部共用同一个 `m_face01` 材质，不能套用研究文档中其他模型的眼睛材质结论。
+- 材质块实测：Diffuse=`m_face01.tif`，Opacity 贴图为空，`transparency=0.0`，颜色 `#FFFFFF/#FFFFFF/#E5E5E5`，`shine=0.1`、`shine_strength=0.0`，`flag=0x101=TRANSP_TYPE_FILTER+MATERIAL_TYPE_2SIDE`。结构为 7 个标量（`0x1c`）+ 10 个 128 字节贴图槽；材质名在**块 payload + `0x51c`**，索引 `+0x59c`、标志 `+0x5a0`。本文件块头在文件 `0x1c`、payload 在 `0x24`，所以材质名实际文件偏移为 `0x540`；旧文档的 `0x50c` 不适用于本文件，不再据此解析。
+- 原始 TIF 为 256×256、8 bit、4 通道、未压缩；第四通道 65,536 像素中有 **2,428 个非 255**，其中 **276 个为 0**，共 256 种值。TIFF `ExtraSamples=0` 只表示第四通道用途未在 TIFF 标签中声明，不能忽略它；原作加载器实际把它当透明通道使用。
+- 同名 DDS 是 DXT1，像素格式标志 `0x4`、Alpha mask `0`；独立解码后的 65,536 个 Alpha **全部为 255**。当前 `Assets/Moxiang/textures_png/m_face01.png` 也全部为 255。也就是说，TIF 原作数据与 DDS/当前 PNG 的透明信息确实不同。
+
+### 原作实际加载和渲染路径
+
+- `texture_manager.cpp:279-325`：只有 `.tga` 分支先尝试同名 DDS；`.tif` 分支在 `:359-390` 直接 `LoadTIF`，并设置 `TEX_FLAG_ALPHA_OPASITY`。因此本材质引用的 `m_face01.tif` **不会优先替换成同名 `m_face01.dds`**。`CoD3DDevice.cpp:426/740` 在对应模式调用 `SetBytesPerPixel(4)`，`texture_manager.cpp:148-157` 将其映射为 `D3DFMT_A8R8G8B8`。
+- `MaterialManager.cpp:257-287`：`TRANSP_TYPE_FILTER` 且 `transparency=0` 时常量 Alpha 虽折叠为 255，但贴图的 `TEX_FLAG_ALPHA_OPASITY` 仍会并入材质 Alpha 属性。`d3d_helper.cpp:125-181` 随后启用 `SRCALPHA/INVSRCALPHA` 混合和 Alpha Test。故“透明度字段为 0，所以整脸不透明”是错误推断。
+- 复用工程 `export_mod_anim_gltf.py::parse_mod()` 实测 `mesh_flag=0x00000000`：118 顶点、182 三角、1 材质组、有法线；不是 LightMap、Billboard 或 Rigid，也没有禁止 Z 写入。`CoD3DDevice.cpp:1620-1649` 对应选择 `CVLMeshObject`，其 `VLMeshObject.cpp:223-224` 仅在标志显式禁止时关 Z 写入，本文件不触发；`:317-335` 设置双面并进入同一 Alpha 路径。
+
+### 当前 UE 差异（仅记录，未实施）
+
+- `Tools/build_character_replica.py:140-162` 按 `dds → tga → tif` 的顺序选贴图，所以选中的是无有效 Alpha 的 DDS，再经 `Tools/dds_to_png.py` 转为全 255 的 PNG。
+- `ensure_material()`（`:189-245`）只连接 Base Color、固定 Roughness 0.85，并给 face01 加同贴图 0.35 Emissive fill；没有连接 Opacity，也没有设置透明 Blend Mode。双面设置与原作一致，透明语义不一致。
+- 原作法线按 `mesh_flag` 读取；当前构建还对小 UV 岛执行 `normals_from_nearest`，把眼片法线替换为最近面部顶点法线，并保留已批准的 UV 框、3 mm 间隙和 2 倍展开。它们是当前复刻新增差异，本块没有继续调整，也不再宣称眼面交叠是已确定主因。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Saved/scratch/eye_research/read_face_material_direct.py
+# 实测：m_face01.tif；opacity 空；transparency=0；flag=257；material_name=m_face01。
+
+source Tools/env.sh && py Saved/scratch/eye_research/inspect_texture_formats.py
+# 实测：TIF samples_per_pixel=4、extra_samples=0、compression=1；
+# DDS FourCC=DXT1、pixel_format_flags=0x4、alpha_mask=0x0。
+
+source Tools/env.sh && py Saved/scratch/eye_research/compare_alpha.py
+# 实测：TIF 第四通道 non_255=2428、zero=276、distinct=256；
+# DDS decoded 与当前 PNG 均 non_255=0、min=max=255。
+
+source Tools/env.sh && py Saved/scratch/eye_research/inspect_mesh_flags.py
+# 实测：mesh_flag=0；has_normals=true；no_z_write=false；118 顶点/182 三角。
+```
+
+- 机器可读结果为同目录 `m_face01.mod.material.json`、`texture_formats.json`、`alpha_report.json`、`mesh_flags.json`。`parse_face_materials.py` 是失败的全块遍历实验，不作为证据，也不继续使用。
+- 覆盖范围：国服 `m_face01.mod`、同名 TIF/DDS 的实际字节、当前 PNG 全图 Alpha、台服同引擎的材质/贴图/网格选择与混合代码、当前 UE 构建代码。
+- 盲区：没有运行原客户端逐帧截帧，未验证显卡/色彩模式分支；尚未测眼部 UV 范围内 Alpha 的空间分布；没有检查 UE 已导入纹理资产的运行时通道，只核对了它的磁盘输入和构建代码；未做恢复 Alpha 后的 UE A/B，因此不能宣称透明差异就是全部视觉根因。未验证其他脸型、动画/PIE，纯研究块无可见画面变化，不制造截图。
+
+### 下一步
+
+另开人批准的单变量小块：只为 `m_face01` 保留原始 TIF 的 RGBA 信息，并按 UE 官方 `UMaterial` Opacity/Blend Mode 路径做一次同机位 A/B；不同时改 UV、间隙、法线、Emissive 或展开倍数。先验证贴图导入后非 255 Alpha 数量与材质节点，再验收画面；不通过就撤回。CREATE-002 继续暂停。
