@@ -6558,17 +6558,23 @@ Python 里给 `SkeletalMeshComponent` 设的 `AnimationSingleNode` **不会被�
 
 ### 已落地
 
-- `Tools/build_character_replica.py` 新增 `align_part()`：把 `27000` 的顶点沿导出深度轴平移
-  **−0.042**，并在 glTF 的 `extras.lx_part_shift` 里记下，**重复运行是 no-op**；
-- 同时保留 `27000`（有脚踝领口）而不是 `m_shoes01`（只是脚掌、没有领口）；
+- **鞋换回原来那双凉鞋（`m_shoes01`）**——人要求“换回之前那双才容易观察”：布靴的领口会把接缝整个盖住，
+  看不清到底对齐没有；凉鞋露脚踝，问题一眼可见；
+- `Tools/build_character_replica.py` 的 `align_part()` 把 `m_shoes01` 沿深度轴平移 **−0.039**
+  （在合并后的网格里量：小腿下环 y=−0.050、鞋口上环 y=−0.011，差 0.039 单位 ≈ 5.5 cm），
+  并写进 glTF 的 `extras.lx_part_shift`，**重复运行是 no-op**；
+- 若以后要穿布靴 `27000`，它的量是 −0.042（同一个函数、换 `SHOE_PREFIX`/`SHOE_SHIFT_Y` 即可）；
 - 14 槽全 Material，`TOTAL: OK`；`log_scan RESULT: 0`；
-- 截图：`ankle_final.png`（小腿进靴口）、`feet_3q.png`（3/4 看双脚）、`full_shifted.png`（全身）。
+- 截图：`ankle_sandals_raw.png`（未平移，能看到台阶）、`ankle_sandals_shifted.png`（平移后小腿进鞋）、
+  `feet_sandals_3q.png`、`full_sandals.png`。
 
 ### 教训
 
 1. **“断开”先量两个部件的环带质心**，差多少就挪多少——比反复调 push/材质快；
 2. 平移必须写进构建脚本并做幂等标记，否则下次重建就丢；
-3. 游戏里角色在待机动画中会轻微移动，**同一机位的两次截图不能逐像素比较**，要看结构关系。
+3. **观察用的部件要选“露接缝”的**：用布靴盖住接缝等于把问题藏起来，凉鞋才看得清；
+4. 游戏里角色在待机动画中会轻微移动，**同一机位的两次截图不能逐像素比较**，要看结构关系。
+
 
 
 

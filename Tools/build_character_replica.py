@@ -1,4 +1,4 @@
-"""Build the character replica from the client's own .mod parts, in a clean scene.
+﻿"""Build the character replica from the client's own .mod parts, in a clean scene.
 
 This replaces the 45 experiment folders that had piled up under Characters/ (backup:
 Saved/backup_characters_20261201). One mesh, built from the five parts the client's man.chx
@@ -269,8 +269,8 @@ def align_part(gltf_path, part_prefix, shift_y):
 
 # The shoe's collar is 4.2 model units behind the body's ankle cut; forward is -mod z, and the glTF's
 # y axis carries the .mod z axis, so the fix is a negative y shift of 4.2 * 0.01.
-SHOE_PREFIX = "27000"
-SHOE_SHIFT_Y = -0.042
+SHOE_PREFIX = "m_shoes01"
+SHOE_SHIFT_Y = -0.039
 
 
 def import_mesh():
@@ -561,6 +561,8 @@ def main():
 
 
 main()
+
+
 
 
 
