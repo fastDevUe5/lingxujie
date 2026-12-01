@@ -8319,3 +8319,54 @@ git diff --exit-code -- Tools/build_character_replica.py
 
 - 官方路径仍是修正旧数据后经 Interchange 导入 `USkeletalMesh`；两次失败均为输入候选的实拍验收失败，不把“我没跑通”写成官方机制失效。
 - 下一步另开诊断块：先在同一姿态下核对眼片与面部的实际前后关系、可见性和贴图采样，区分“被皮肤遮挡”与“取到皮肤色”，证据明确后再选唯一修改。停止继续调整 UV 数值；CREATE-002 继续暂停。
+
+
+## 413. 眼睛残缺定位：眼片与面部交叠，深色虹膜被遮住（2026-12-02）
+
+### 官方机制与范围
+
+- 官方数据获取沿用 `USkinnedMeshComponent::GetCurrentRefToLocalMatrices` + `ComputeSkinnedPositions`（`SkinnedMeshComponent.h:1477-1503`），复用现有 `LingXuJie.Diagnostics.UpperBodySkinning` 测试，**没有新增 C++、没有修改资产或眼片位置**。
+- 本块只诊断 face01 的可见性、眼面深度和贴图采样；不继续试 UV，也不做修复。22 项编辑器内测试全部通过，当前网格数据重新导出到 `Saved/UpperBodySkinning/ue_lod0_t0.json`。
+- 实际演员只有 **1 个** `SkeletalMeshComponent`，路径为 `SK_Character_Replica96`，没有 `face01_rig` 第二层面部同时渲染；重复组件假设已排除。
+
+### 测量与结论
+
+- face01 渲染 section 6 共 118 顶点、182 三角：面部 98 顶点／166 三角，两只眼片各 10 顶点／8 三角。整段 `max_bone_influences=1`、`bone_map=[7]`，眼片与面部刚性跟随同一根骨骼。
+- 官方测试的瞬态 t=0 根位置与编辑器预览不同，不能套当前相机；该组世界坐标结果已弃用。最终测量使用官方绑定姿态顶点缓冲和实测演员变换。绑定姿态下面部中心为世界 `(-0.97,-5.82,159.82)`，与固定近景一致。
+- 固定相机 `(-7,-38,165)`，对每只眼片三角面内 **728 个**重心坐标采样点做 Möller–Trumbore 射线／面部三角形求交：两眼分别有 **25.41% / 25.27%** 的采样点在到达眼片前先撞到面部。遮挡处面部在眼片前方的距离中位数 **1.23 / 1.38 mm**，最大 **3.85 / 4.26 mm**。
+- 更关键的是被遮住的内容：被遮采样点中暗色（RGB 均值 <80）的比例为 **86.49% / 86.96%**，未被遮点只有 **34.25% / 34.19%**。也就是说，交叠区域主要正好盖住深色虹膜／瞳孔，而非随机挡住一小条边缘。
+- `Saved/scratch/eye_occlusion/eye_occlusion_colors.png`：红色为面部先命中的区域，其余颜色为眼片实际贴图采样；红色集中在眼睛中部。报告为同目录 `eye_occlusion_report.json`、`eye_color_report.json`。
+- 临时把 slot 6 覆盖为引擎 `DefaultMaterial` 后拍摄 `Saved/Screenshots/eye_occlusion_clay.png`，灰模下缺口仍在，和几何交叠测量一致。拍完已读回 `M_Replica_m_face01_m_open`，没有保存网格、材质或关卡。
+
+**结论：当前“眼珠残缺”的主因是眼片几何与面部交叠，中央深色眼睛内容被面部深度遮挡；UV 取样缺陷存在，但继续换 UV 框不能解除这层遮挡。本块没有宣称眼睛已修复。**
+
+### 怎么验证的
+
+```bash
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "AutomationTestToolset.AutomationTestToolset" \
+  -Tool "RunTestsByFilter" -ArgsFile Saved/scratch/eye_occlusion/run_tests_args.json \
+  -OutFile Saved/scratch/eye_occlusion/test_result.json
+# 实测：passed=22 failed=0 total=22；UpperBodySkinning=Success。
+
+source Tools/env.sh && py Saved/scratch/eye_occlusion/analyze_eye_colors.py
+# 实测：每眼 728 samples；blocked=25.41% / 25.27%；
+# blocked dark=86.49% / 86.96%；RESULT: color sampling and occlusion plot written。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9 槽均 Material；face01=M_Replica_m_face01_m_open；TOTAL: OK。
+
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：RESULT: 0；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 一次测试调用误写为 `EditorToolset.AutomationTestToolset`，已定位为调用方名称错误；正确的完整注册名随后 22/22 通过。该条已按一次额度记入 `Assets/Map/log_allowlist.json`，再次发生仍会报警。
+- 临时截图只用 `captureTransform`，真实角色视口已读回 `(-29,-263,118)`、yaw 90、pitch -6。`git diff --check` 无错误。
+- 覆盖范围：默认 face01、固定静态机位、绑定姿态眼面三角形、实际 UV 贴图颜色、组件数量、灰模 A/B、材质和视口恢复。
+- 盲区：未逐帧测量动画／PIE，未验证其他脸型，未运行独立进程 `run_tests.sh`；本块没有修复眼面交叠，也没有验收修复后的画面。
+
+### 下一步
+
+另开一个最小修复块：**只调整眼片相对面部的位置，不再改 UV、材质或展开倍数**。用本次射线结果选择最小外移量，重建后以同机位和同一遮挡统计验收；CREATE-002 继续暂停。
