@@ -213,16 +213,53 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	}
 	USkeletalMeshComponent* BaseComponent = Base->GetSkeletalMeshComponent();
 
-	// The player's own idle clip. SetAnimation (not PlayAnimation) is what the player character uses.
-	// When the actor came from the map, its animation was already set in the editor; re-applying it at runtime
-	// resets the component to the broken bind pose, so leave the serialized state alone.
-	if (BaseComponent && !bReused)
+	// The clip has to be applied at RUNTIME, including when the actor came from the map. The editor-side
+	// SingleNode animation is not serialized into the .umap: a saved level comes back with a mesh and no
+	// clip, and PIE then renders the bind pose, which for this rig is lying/crouched (measured 2026-12-01:
+	// the same rig stands when spawned into an unsaved level and crouches after a save/reload).
+	// The old note here said re-applying reset the component - that was about re-setting the MESH at
+	// runtime, which is a different path and still should not be done.
+	if (BaseComponent)
 	{
-		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_CLIP_PATH))
+		// A single-node clip only plays on the skeleton it was imported with; a clip from another rig is
+		// silently ignored and the mesh stays in its bind pose. The preview can be the merged replica
+		// (79-bone rig) or a part-library mesh (96-bone rig), so pick the clip by the mesh's skeleton.
+		FString ClipPath = PREVIEW_CLIP_PATH;
+		if (const USkeleton* Skeleton = BaseMesh->GetSkeleton())
+		{
+			if (Skeleton->GetName().Contains(TEXT("Creation")))
+			{
+				ClipPath = TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
+				                "SK_CreationBase_Anim.SK_CreationBase_Anim");
+			}
+		}
+		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
 		{
 			BaseComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 			BaseComponent->SetAnimation(Clip);
 			BaseComponent->Play(true);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: preview clip %s (skeleton %s)"),
+				*Clip->GetName(), BaseMesh->GetSkeleton() ? *BaseMesh->GetSkeleton()->GetName() : TEXT("none"));
+
+			// Machine check: the posed height is ~160 cm, while the bind pose is much taller/deeper. Logging it
+			// one tick later turns "is the preview crouched?" into a number instead of an eyeball verdict.
+			TWeakObjectPtr<ASkeletalMeshActor> WeakBase = Base;
+			FTimerHandle Handle;
+			GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakBase]()
+			{
+				if (ASkeletalMeshActor* Actor = WeakBase.Get())
+				{
+					FVector Origin, Extent;
+					Actor->GetActorBounds(false, Origin, Extent);
+					UE_LOG(LogTemp, Log,
+						TEXT("[LingXuJie] CHARMAKE: preview bounds-height %.0f cm (expect about 160)"),
+						Extent.Z * 2.f);
+				}
+			}), 0.3f, false);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: preview clip missing (%s)"), *ClipPath);
 		}
 	}
 

@@ -6452,6 +6452,42 @@ Python 里给 `SkeletalMeshComponent` 设的 `AnimationSingleNode` **不会被�
    期望高度 ≈160 cm；蜷缩时会明显偏小；
 3. 然后再验 leader pose（hair/face follower）。
 
+## 365. 运行时设动画仍然不生效：需要一个构造函数里配好的预览 actor（2026-12-01 16:45）
+
+### 已实现
+
+- `SpawnPreviewCharacter` 现在**对复用的预置 actor 也设 clip**，并按**网格骨架**选 clip：
+  `SK_CreationBase_Skeleton` → `SK_CreationBase_Anim`，否则用玩家 clip；
+- 新增机器判据日志（PIE 0.3 s 后打一次）：
+  ```
+  CHARMAKE: preview clip <名> (skeleton <名>)
+  CHARMAKE: preview bounds-height <cm> (expect about 160)
+  ```
+
+### 结果：日志有价值，但动画仍然没生效
+
+| 对象 | clip | bounds-height | 结论 |
+| --- | --- | --- | --- |
+| 复刻角色（79 骨） | `SK_Manstand_default` | 197 cm | 能站，但不是它自己的 clip |
+| 部件基座（96 骨） | `SK_CreationBase_Anim`（骨架匹配） | **298 cm** | 仍是绑定姿态 ⇒ 运行时 `SetAnimation` 未生效 |
+
+对照：同一套 rig **在编辑器里设好动画、不保存就 PIE** 时，是能站的（`pie_orient_labeled.png`）。
+差别只在“动画是编辑器状态带进 PIE”还是“运行时才设”。
+
+### 下一步（官方做法）
+
+按 `LXJCharacter` 的方式做一个**原生预览 actor**：`ALXJCreationPreviewActor`，在**构造函数**里用
+`ConstructorHelpers::FObjectFinder` 设好网格和动画（动画属于 CDO，不依赖序列化，也不依赖运行时 SetAnimation），
+由 GameMode 直接 spawn 它。这样：
+- 不踩“运行时设动画不生效”；
+- 不踩“编辑器状态不序列化”；
+- 头发/脸 follower 也能在同一个构造函数里用 `SetLeaderPoseComponent` 挂好。
+
+### 现场状态
+
+部件测试 actor 已删；L_Character 重建回复刻角色（9 槽），`log_scan RESULT: 0`。
+
+
 
 
 
