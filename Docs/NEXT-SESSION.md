@@ -8226,3 +8226,53 @@ source Tools/env.sh && py Tools/preflight.py
 ### 下一步
 
 由人确认方案。确认后只执行阶段 A：在 `Saved/scratch/agents_slim/AGENTS.proposed.md` 生成候选稿和规则覆盖清单，仍不直接改原文件。
+
+## 411. 上半身 UE 实际蒙皮逐顶点对账：一致（亚毫米），IBM 异常已解释（2026-12-02）
+
+### 做到哪
+
+- 完成任务卡 `Docs/tasks/UPPER-BODY-SKINNING-001.md`（只读诊断，未改任何资产/材质/IBM/导出器）。
+- 新增 `Source/LingXuJie/Private/Tests/LXJUpperBodySkinningDiagnostic.cpp`（自动化测试 `LingXuJie.Diagnostics.UpperBodySkinning`，EditorContext）与 `Tools/compare_upper_body_skinning.py`。
+- 结论：**UE 5.8.4 官方 CPU 蒙皮（`GetCurrentRefToLocalMatrices` + `ComputeSkinnedPositions`）与离线 glTF 独立采样在 t=0 完全一致**——全网格 pair 平均/最大 **0.019 / 0.413 mm**；颈 0.0002、锁骨 0.0003、肩 0.0004–0.011、胸 0.031 mm（最大单点 0.41 mm）。t=0 骨骼矩阵 96 关节最大差 **0.005 cm**；参考姿态（绑定）矩阵最大差 **3e-6**。**引擎蒙皮排除为肩颈观感问题的根因**。
+- 第 409 节 IBM 异常定因：glTF 的 96 个 IBM**全部非仿射**（末行不是 (0,0,0,1)，如 Bip01-Spine1 末行 (-107.86, 3.01, -4.47, 1)）且**平移槽全零**（仅旋转，与引擎 `RefBasesInvMatrix` 同约定）。非仿射 4x4 在齐次点应用下**乘法不结合**——`(G×IBM)×b ≠ G×(IBM×b)`（实测差 22 倍），409 的离线 `globalJoint×IBM` 恒等检查因此不回到单位阵。**对 IBM 取仿射部分后，离线蒙皮与引擎逐顶点一致**。这是导出器写出的 IBM 不符合 glTF 规范（缺平移），不是引擎问题。
+
+### 关键数据（怎么验证的）
+
+```bash
+# 编辑器内（Live Coding 补丁后）：
+# MCP AutomationTestToolset.RunTestsByFilter {"filterExpression":"LingXuJie"}
+#   -> LingXuJie.Diagnostics.UpperBodySkinning: Success, failed=0
+# 产物：Saved/UpperBodySkinning/ue_lod0_t0.json（900 render 顶点全字段）+ ue_lod0_ref.json
+
+source Tools/env.sh && py Tools/compare_upper_body_skinning.py \
+  --ue Saved/UpperBodySkinning/ue_lod0_t0.json \
+  --gltf Assets/Moxiang/ue_import/character/character_replica.gltf \
+  --out-dir Saved/UpperBodySkinning
+# 实测：RESULT: COMPARED，exit 0；报告 Saved/UpperBodySkinning/report.md + comparison.json
+```
+
+- 固定输入：SK_Character_Replica96 + SK_Character_Replica96_Anim（stand_default，2.033 s），LOD0，t=0，单节点动画、无循环、playrate=0、无 LeaderPose/世界变换；组件空间、单位 cm。
+- 坐标转换：实测选定 `perm(0,2,1)×100`（ue = (gltf.x, gltf.z, gltf.y)·100；96 候选中唯一 900/900），绑定残差 mean/max = 0.00001 / 0.000042 mm。
+- 顶点映射：指纹 = 绑定位置 + 影响骨骼集合（骨名跨文件规范化为 `Bip01-` 连字符形式）；glTF 2267 顶点按 key 为 UE 900 顶点的超集，1:1 注入（先同材质后 UV 最近）。权重 max diff 0.00196（7 对 >1e-3，量化噪声）；23 对材质不一致；**覆盖 900/900，无赤字 key**。
+- 链路事实：render 顶点序 ≠ LODModel soft 顶点序（按序对账残差 44 m），映射不依赖顺序；3 个跨编号样例（render/section/lodmodel/m2i/raw/gltf prim+idx）在 report.md。
+- 注意 glTF 空间为**米**（±0.37），UE 为**厘米**（±37）；骨骼名 UE 用 `-`、glTF 用空格。
+
+### 环境与工具链踩坑（Live Coding 排障记录，2026-12-01 深夜）
+
+- **编辑器 23:18 被外部终止**（无 LogExit、无崩溃文件夹，疑人手动关）；后获许可重启。
+- **Live Coding 热键在新实例失效**：机制是 RAWINPUT 监听线程 + `GetAsyncKeyState`（`LiveCodingModule2.cpp`），keybd_event 注入在新实例不再触发；**可靠触发是控制台命令 `LiveCoding.Compile`**（`SystemLibrary.execute_console_command`，异步，勿用 CompileSync——会占游戏线程导致 apply 失败）。
+- **"Live coding failed, please see Live console" 的真因是我方代码编译错**（`FMath::IsInfinite` 不存在、`FQuat4f`/`FQuat` 在 ValApi PCH 下二义）——错误只在 LiveCodingConsole 窗口可见。读它的方法：`Saved/scratch/unhide_lc_console.ps1`（找到其隐藏的 UnrealWindow 并截图）+ `Saved/scratch/compile_lc_test2.bat`（用 `Intermediate/.../<file>.obj.lc.rsp` 在 Engine/Source 目录下手动 cl 单文件验证）。
+- 自包含测试世界必须 `GEngine->CreateNewWorldContext` + `SetCurrentWorld`（`UWorld::Tick` 在 `LevelTick.cpp:1543` 经 `GetWorldContextFromWorldChecked` 取上下文，缺失直接 check(false) 崩编辑器）。`bInformEngineOfWorld` 只广播委托，不建上下文。
+- 补丁构建后必须 `DiscoverTests` 再 `RunTestsByFilter`（新会话测试清单为空）；过滤器用 `"LingXuJie"` 全量（精确名匹配 0 个，原因未查明）。
+- `editor_restart.py` 门禁：理由含 "compile" 一律拒；对运行中编辑器需 `--action close` 再单独启动；其 restart 在编辑器已运行时只"dismiss"不重启，且会误记一条重启日志。
+
+### 结论边界（证据覆盖 + 盲区）
+
+- 覆盖：t=0 单姿态、LOD0、900/900 顶点、96 骨骼、9 section；映射/坐标/绑定经独立证据验证（残差、矩阵、逐顶点）。
+- 盲区：仅 t=0（其它时间未测）；参考姿态 ue_lod0_ref.json 已导出但**未纳入本次逐顶点比较**（辅助项）；右肩 mean(0.011 mm) 比左肩(0.0004)大 30 倍、胸有 0.41 mm 单点——量级仍在亚毫米，原因未单独追查；未运行独立进程 `run_tests.sh`（Live Coding 补丁不在新进程）。
+- 未声称"上半身已修复"；本块只证明引擎蒙皮与离线数据一致，视觉修改（柔化贴图/几何平滑）由人按 409 计划选择。
+
+### 下一步
+
+- 由人选择唯一视觉修改项（柔化原贴图胸腹明暗 / 源低模法线或几何平滑），一次只验一项；CREATE-002 继续暂停。
+- 可选：修导出器让 glTF IBM 符合规范（补平移、仿射），消除 409 式离线对账陷阱（独立小块，需人批准范围）。
