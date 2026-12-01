@@ -7,7 +7,8 @@ declares, imported into its own namespace, with materials traced back to the .mo
     py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
         <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
         <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
-        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod --u-islands <study>/resources/mod/m_shoes01.mod
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod \
+        <study>/resources/mod/m_body01.mod --u-islands <study>/resources/mod/m_shoes01.mod
 
     bash Tools/uepy.sh Tools/build_character_replica.py
 
@@ -178,10 +179,10 @@ def ensure_texture(stem):
     return texture
 
 
-def ensure_material(stem, texture, two_sided):
+def ensure_material(stem, texture, two_sided, push_cm=0.0):
     if texture is None:
         return None
-    name = "M_Replica_" + stem + ("_m" if two_sided else "")
+    name = "M_Replica_" + stem + ("_m" if two_sided else "") + ("_push" if push_cm else "")
     path = MATERIAL_DIR + "/" + name
     material = unreal.EditorAssetLibrary.load_asset(path)
     if material is None:
@@ -199,10 +200,24 @@ def ensure_material(stem, texture, two_sided):
             material, unreal.MaterialExpressionConstant, -400, 200)
         roughness.set_editor_property("r", 0.85)
         library.connect_material_property(roughness, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        if push_cm:
+            # Offset along the vertex normal: negative sinks the under-body inside the robe so it cannot
+            # poke through at the waist, chest and hem (measured 2026-12-01: orange skin patches).
+            normal = library.create_material_expression(
+                material, unreal.MaterialExpressionVertexNormalWS, -600, 420)
+            amount = library.create_material_expression(
+                material, unreal.MaterialExpressionConstant, -600, 540)
+            amount.set_editor_property("r", float(push_cm))
+            offset = library.create_material_expression(
+                material, unreal.MaterialExpressionMultiply, -400, 480)
+            library.connect_material_expressions(normal, "", offset, "A")
+            library.connect_material_expressions(amount, "", offset, "B")
+            library.connect_material_property(
+                offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
         material.set_editor_property("two_sided", bool(two_sided))
         library.recompile_material(material)
         unreal.EditorAssetLibrary.save_loaded_asset(material)
-        log("material %s <- %s (two_sided=%s)" % (name, texture.get_name(), bool(two_sided)))
+        log("material %s <- %s (two_sided=%s, push=%.1f)" % (name, texture.get_name(), bool(two_sided), push_cm))
     usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
     if not unreal.MaterialEditingLibrary.has_material_usage(material, usage):
         unreal.MaterialEditingLibrary.set_material_usage(material, usage)
@@ -256,7 +271,10 @@ def assign_materials(mesh):
             log("  [%d] %-20s no texture in the source block" % (index, slot_name))
             continue
         two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
-        material = ensure_material(texture_name, ensure_texture(texture_name), two_sided)
+        # The bare body is worn UNDER the robe. Without an inward offset its thighs, chest and shoulders
+        # poke through the cloth as orange patches (measured 2026-12-01).
+        push = -0.8 if part.startswith("m_body01") else 0.0
+        material = ensure_material(texture_name, ensure_texture(texture_name), two_sided, push)
         if material is None:
             continue
         chosen[index] = material
