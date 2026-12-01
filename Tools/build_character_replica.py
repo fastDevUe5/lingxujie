@@ -515,6 +515,13 @@ def main():
     importlib.reload(normals_from_nearest)
     normals_from_nearest.main(["normals_from_nearest", GLTF, "m_face01"])
 
+    # The eye islands are authored inside the head (about 9.6 mm behind the skin, measured 2026-12-01), so
+    # they never show until the geometry is placed on the surface. Snapping them costs nothing once they are
+    # already there, which keeps this idempotent.
+    import snap_islands_to_surface
+    importlib.reload(snap_islands_to_surface)
+    snap_islands_to_surface.main(["snap_islands_to_surface", GLTF, "m_face01"])
+
     mesh, anim = import_mesh()
     if mesh is None:
         return
