@@ -8013,3 +8013,46 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 ### 下一步
 
 开始 **CREATE-002：原作 UMG 面板可用化**。只接真实姓名输入、选项左右按钮、身高／体格滑块、创建／取消，并让鼠标与 Enhanced Input 共用同一份状态；本块仍不改 103 号场景、不导入女性外观。验收必须有 PIE 操作日志和截图，空白姓名不能创建。
+
+
+## 407. 眉毛 UV 实验撤回；眼珠缺失仍未解决（2026-12-01）
+
+### 结论与范围
+
+- 人复核指出：上半身和头部仍有问题，眼睛看不到眼珠，眉毛方向可疑。**第 405 节“眼睛显示修复／可见眼白／符合原作深色杏仁眼”的观感结论作废**；脚本执行成功不等于外观修好。
+- 本块只诊断眼睛并对脸部 UV 岛内 U 镜像做一次 A/B，不改上半身，不继续 CREATE-002。
+- `m_face01.png` 的 65,536 个像素 Alpha 全为 255，已排除“透明通道把瞳孔挖掉”。
+- 原作 `CMeshObject::ApplyMorph`（已复制源码 `Saved/scratch/face_review/geom_obj.cpp.utf8:158`）调用 `CMotionObject::SetMorphFrame`（`Saved/scratch/face_review/motion_obj.cpp.utf8:52`）。按 24 字节 `ANIMATED_MESH_KEY` 头与可变顶点／UV 数组实测：`stand_default.anm`、`stand_gum.anm`、`m_gum_01.anm` 均为 **0 条 animated mesh track**。原作建角使用 `eMotion_Battle_Gum_Standard + weapon`（`Saved/scratch/research/CharMakeManager.cpp:502`），所以专门补查了 `stand_gum`；“漏导睁眼 Morph”假设不成立。
+- 此前眼片前移 0.90 cm 也没有出现瞳孔。当前两只眼片仍各 10 顶点；不再以盲调深度、旋转或 UV 代替根因定位。
+
+### 眉毛 A/B 与撤回
+
+- 实验让 exporter 对 `m_face*` primitive 跳过岛内 U 镜像，其余部件不变。重建输出为保留 1 个脸 primitive、镜像 29 个其他 UV 岛。
+- 同机位原尺寸比较 `face_eyes_fixed_20261201.png` 与 `face_brow_original_u.png`：**眉毛没有明确改善，眼睛仍像闭着**。因此精确撤回 `Tools/export_mod_anim_gltf.py` 的实验差异，不保留无证据修补。
+- 撤回后重建恢复镜像 32 个 UV 岛；`git diff --exit-code -- Tools/export_mod_anim_gltf.py` 通过。复拍 `Saved/Screenshots/face_brow_reverted.png`，画面回到原基线。
+- 实际编辑器视口仍是 builder 的全身机位 `(-29,-263,118)`、yaw 90、pitch -6；近景只由 `captureTransform` 拍摄。`L_Character` 不使用兰州的 `reset_view.py`。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 撤回后实测：u-islands mirrored 32；9/9 材质；height 181.4 cm；bottom 0.0；done
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9 槽均为 Material；RESULT: OK；TOTAL: OK
+
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+# 最终实测：RESULT: 0；PREFLIGHT: ready
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 最终实测：PID 20496；mcp=True；CHECK: healthy
+```
+
+- 一次截图调用误用短工具名 `EditorAppToolset`，产生一条 `Toolset ... not found`；已改用 `EditorToolset.EditorAppToolset` 并成功保存图片。日志白名单只给这条已解释错误 1 次额度，再次出现仍报警。
+- 覆盖范围：Morph 三条动画的数据检查、脸部 Alpha、脸部 UV 单变量 A/B、撤回后的导出／导入、材质／骨骼／尺寸、同机位静态近景和项目门禁。
+- 盲区：**没有定位眼珠缺失根因，没有修复眉毛或上半身**；未验证其他脸型、动画和 PIE，也未在本块运行独立进程 `run_tests.sh`。
+
+### 下一步
+
+另开眼睛小块：直接核对两个 10 顶点眼岛的原始几何、UV 对应像素区域及原作脸部渲染方式，先找到“闭眼”线条究竟是眉、眼睑还是眼片采样，再决定唯一修改。眼睛收完后另开块测量肩、颈、胸部网格与法线；当前上半身只有视觉症状，没有测量根因。
