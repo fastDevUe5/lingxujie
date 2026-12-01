@@ -8108,3 +8108,62 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 先由人确认当前眼睛是否可接受。随后另开上半身小块，先测量肩、颈、胸部网格、蒙皮与法线，再决定唯一修改；当前只有生硬折痕的视觉症状，没有已测得的根因。CREATE-002 继续暂停。
+
+
+## 409. 上半身测量：法线与权重导出一致，胸腹明暗主要来自原贴图（2026-12-01）
+
+### 官方三问与本块范围
+
+1. **官方机制**：旧数据经 Interchange glTF 导入为 `USkeletalMesh`；引擎实际蒙皮位置的官方接口是 `USkinnedMeshComponent::GetSkinnedVertexPosition`／`ComputeSkinnedPositions`，出处 `Engine/Source/Runtime/Engine/Classes/Components/SkinnedMeshComponent.h:1477/:1497`。
+2. **官方名称**：本块使用上述类与函数名核对路线；它们不是 Python `UFUNCTION`，本轮没有声称从 Python 调用了引擎逐顶点结果。
+3. **与现状差在哪**：本块只测源 `.mod` → 当前 glTF → 编辑器静态灰模 A/B，不做平滑、贴图、IBM 或材质永久修改。源文件先复制到 `Saved/scratch/upper_body/m_body01.mod`，研究区不写入。
+
+### 源网格、法线与权重实测
+
+- `m_body01`：355 顶点、558 三角、5 面组、96 源骨骼，`mesh_flag=0x10`。影响记录的正确步长是 **32 字节**：298/298 条记录的骨骼与权重合法，每顶点权重和均为 1，随后 355/355 条法线均为单位向量，且网格块 `tail=0`。44 字节候选只有 28/298 条合法，不能用于此文件。
+- 源影响分布为 **345 个单骨顶点 + 10 个双骨顶点**。当前 glTF 与源数据逐顶点对账：位置只存在同一共享中心转换，法线最大差 **0.000001°**，权重 **0 个不匹配**，导出权重和误差为 0。因此“导出器把肩颈法线或权重写坏”不受这份数据支持。
+- 源低模本身很粗：颈部 `Bip01 Neck` 仅 **10 个**加权顶点；左右 `Clavicle` 各 **7 个**；左右 `UpperArm` 各 **28 个**；胸部 `Spine1/2/3` 合计 **67 个**加权顶点。
+- 相邻三角面的源几何二面角：颈部平均／最大 **31.7°／84.5°**，胸部 **24.3°／122.7°**，锁骨区域 **20.9°／61.4°**。这些折角在导入前就存在，不是 UE 新增的几何折痕。
+
+### 同机位灰模 A/B 与结论边界
+
+- 正常材质：`Saved/Screenshots/upper_body_lit_20261201.png`；灰模：`Saved/Screenshots/upper_body_clay_20261201.png`。两图均用 `captureTransform` 临时机位拍摄，没有靠它移动真实编辑器视口。
+- 原 `m_nude` 贴图本身绘有胸肌、腹肌和背部的高光／阴影。灰模下胸腹的大块肌肉明暗明显减弱，说明这部分视觉“折痕”主要来自原贴图；肩颈的棱角在灰模下仍在，与上述低面数几何一致。
+- A/B 只在组件内存中把身体槽 0..4 覆盖为引擎 `DefaultMaterial`，拍完立即恢复。读回五槽均为 `M_Replica_m_nude`，状态文件已删除；没有保存网格、材质资产或关卡。
+- **结论边界**：源数据到 glTF 没有法线／权重损坏证据，画面支持“原贴图明暗 + 源低模几何”两项主因；但尚未用官方 C++ 接口读回 UE 当前姿态的逐顶点位置，不能据此宣称完全排除引擎蒙皮。
+
+### 单独留存的绑定矩阵异常
+
+- 按 glTF 标准公式离线计算 `globalJoint × inverseBindMatrix`，当前文件在绑定姿态没有回到单位阵；身体 355 顶点的离线绑定位移均大于 1 mm。可是 UE 当前动画画面并未出现同量级整体错位。
+- 这项结果只说明**离线输入对账与 UE 当前画面之间有未解释差异**，本块没有把它定为肩颈根因，也没有改 IBM。下一步必须先用 `ComputeSkinnedPositions`／`GetCurrentRefToLocalMatrices` 做同姿态对账，不能靠再调肩颈顶点掩盖。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Saved/scratch/upper_body/probe_body_layout.py
+# 实测：stride=32 valid=298/298 badV=0 badSum=0 unitN=355 inward=0 tail=0
+# 对比：stride=44 valid=28/298 badV=321 tail=-3576
+
+source Tools/env.sh && py Saved/scratch/upper_body/measure_upper_body.py
+# 实测：unit normals=355；influences={1:345, 2:10}
+# 实测：normal max=0.000001 deg；weight mismatches=0；weight-sum max error=0
+# 区域二面角、骨骼顶点数与离线 IBM 数据：Saved/scratch/upper_body/upper_body_measurements.json
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9 槽均 Material；RESULT: OK；TOTAL: OK
+
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+# 最终实测：RESULT: 0 problem(s) worth reading；PREFLIGHT: ready
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：PID 20496；mcp=True；crash_reporters=0；CHECK: healthy
+```
+
+- 收尾读回真实视口时发现它已不在第 408 节机位；本块截图没有移动真实相机。最终只把 `L_Character` 视口重设为 `(-29,-263,118)`、yaw 90、pitch -6，并读回一致；未套用兰州广场坐标，未保存关卡。
+- 覆盖范围：默认 `m_body01` 的原始字节布局、权重、法线、肩颈胸部源几何、当前 glTF 对账、同机位静态灰模 A/B、组件材质恢复、真实视口读回与项目门禁。
+- 盲区：未完成 UE 当前姿态的 CPU 逐顶点蒙皮对账；未验证其他体型、动画／PIE，未运行独立进程 `run_tests.sh`。本块没有改变角色资产或源代码，因此没有重建，也没有宣称上半身观感已修好。
+
+### 下一步
+
+另开一个绑定诊断小块：用官方 `ComputeSkinnedPositions` 对同一姿态的肩、颈、胸顶点与 glTF 离线结果逐项对账，先解释 IBM 差异。排除引擎蒙皮后，再由人选择唯一视觉修改：柔化原贴图胸腹明暗，或对源低模做法线／几何平滑；一次只验一项。CREATE-002 继续暂停。
