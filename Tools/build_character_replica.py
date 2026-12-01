@@ -59,7 +59,9 @@ PREVIEW_TAG = "CreationPreview"
 # The .mod rig lies along its own Y axis, face towards -X: roll 90 stands it up, yaw 180 turns the
 # face onto +X (measured on the player mesh, NEXT-SESSION 277).
 CHAR_ROTATION = unreal.Rotator(pitch=0.0, yaw=0.0, roll=90.0)
-TARGET_HEIGHT_CM = 161.0
+# 0 = keep the authored size. The exporter writes metres (mod cm / 100) and UE imports a metre as 100 cm,
+# so scale 1.0 reproduces the client's own scale; the earlier 161 cm was a project assumption, not data.
+TARGET_HEIGHT_CM = 0.0
 FLOOR_Z = 0.0
 
 
@@ -438,7 +440,7 @@ def place_character(mesh, anim):
     if height <= 1.0:
         log("mesh bounds are empty (%s); check the import" % ((origin, extent),))
         return actor
-    scale = TARGET_HEIGHT_CM / height
+    scale = (TARGET_HEIGHT_CM / height) if TARGET_HEIGHT_CM > 0 else 1.0
     actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
     origin, extent = actor.get_actor_bounds(False)
     lift = FLOOR_Z - (origin.z - extent.z)

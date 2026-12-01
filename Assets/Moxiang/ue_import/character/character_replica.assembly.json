@@ -51,9 +51,9 @@
    "reason": "The global body-outside-robe metric is dominated by the robe openings (neckline, hem): max 8.3 cm, but the visible chest skin is the open V-neck, not a penetration. A per-vertex push along the body normal moved 282 vertices and changed nothing, so it is disabled. The material push stays as an unproven visual aid."
   },
   {
-   "item": "character scale (0.886)",
-   "status": "derived, not source",
-   "reason": "Derived from bounds height normalised to 161 cm; the client's own scale is not established."
+   "item": "character scale",
+   "status": "authored (1.0)",
+   "reason": "The exporter writes metres (mod cm / 100) and UE imports a metre as 100 cm, so scale 1.0 reproduces the client size: the rebuilt actor measures 181.4 cm tall. The earlier 0.886 came from normalising to 161 cm, an assumption with no source."
   }
  ]
 }
