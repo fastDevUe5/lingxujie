@@ -526,7 +526,16 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         """
         count = each["vertex_num"]
 
-        transformed = list(each["positions"])
+        # hair03 is the one part whose fringe direction is opposite the generic conversion in the
+        # owner's original-client comparison. Reflect only this part in source X and reverse winding.
+        # Its positions have already been restored from the authored BONE.v3Offset records above,
+        # so this direction correction no longer discards the scalp-placement repair.
+        mirror_geometry = each.get("part") == "m_hair03"
+        transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
+                       for p in each["positions"]]
+        normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
+                   for n in each["normals"]]
+        triangles = [tuple(reversed(tri)) for tri in each["triangles"]] if mirror_geometry else each["triangles"]
 
         block_positions = [cp((p[0] - shared_centre[0], p[1] - shared_centre[1],
                                p[2] - shared_centre[2]))
@@ -537,7 +546,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             {"min": [min(p[i] for p in block_positions) for i in range(3)],
              "max": [max(p[i] for p in block_positions) for i in range(3)]})
         block_norm = add_accessor(
-            add_view(b"".join(struct.pack("<3f", *cn(n)) for n in each["normals"]), 34962),
+            add_view(b"".join(struct.pack("<3f", *cn(n)) for n in normals), 34962),
             5126, count, "VEC3")
 
         block_uvs = each["uvs"][:count]
@@ -549,7 +558,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         raw_uvs += struct.pack("<2f", 0.0, 0.0) * (count - len(block_uvs))
         block_uv = add_accessor(add_view(raw_uvs, 34962), 5126, count, "VEC2")
 
-        flat = [i for tri in each["triangles"] for i in tri]
+        flat = [i for tri in triangles for i in tri]
         block_indices = add_accessor(
             add_view(b"".join(struct.pack("<H", i) for i in flat), 34963),
             5123, len(flat), "SCALAR")
@@ -559,7 +568,9 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # which keeps this cheap.
         group_indices = []
         for group in each.get("groups") or []:
-            group_flat = [i for tri in group["triangles"] for i in tri]
+            group_triangles = ([tuple(reversed(tri)) for tri in group["triangles"]]
+                               if mirror_geometry else group["triangles"])
+            group_flat = [i for tri in group_triangles for i in tri]
             if not group_flat:
                 continue
             accessor = add_accessor(

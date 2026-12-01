@@ -8855,3 +8855,32 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 由人查看 `hair03_bone_offsets.png`。若接缝仍不符合原作，下一块只检查发丝与脸部／身体的相交及原始面组渲染顺序，不再试整体镜像，不顺手改眼睛或其他部件。
+
+
+## 424. hair03 同时保留蒙皮偏移修正与方向镜像（2026-12-02）
+
+- 人明确指出第 423 节撤回镜像后方向又不对，认为应在修正版上镜像。本块据此只增加 **hair03 源 X 几何镜像**，不再把“镜像”和“蒙皮偏移修正”当成互斥方案。
+- 导出顺序固定为：`BONE.v3Offset × hair03 绑定矩阵` 还原顶点 → 只镜像 `m_hair03` 的顶点 X 与法线 X → 反转三角面绕序。权重、UV、其他部件、眼睛与相机不变。当前正式保留这两项修正。
+- 固定机位最终图：`Saved/Screenshots/hair03_offsets_mirrored.png`。刘海与长侧发转向画面左，符合人此前提供的原作方向参考；头顶仍保留第 423 节按原作偏移还原的几何。**方向已按当前机位确认，发丝接缝是否达到精准复刻仍由人继续判断。**
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：restored hair03 positions；mirrored 33 UV islands；9/9 slots；高度 182.0 cm；done。
+source Tools/env.sh && py Tools/mcp.py \
+  --toolset EditorToolset.EditorAppToolset --tool CaptureViewport \
+  --args-file Saved/scratch/hair_review/capture_args.json \
+  --out-file Saved/scratch/hair_review/hair03_offsets_mirrored_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/hair03_offsets_mirrored_raw.json \
+  Saved/Screenshots/hair03_offsets_mirrored.png
+# 实测：449317 字节；captureTransform=(-7,-38,165)、yaw 90、pitch -3、FOV 90。
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；hair03/face01 槽位正确；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh && git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+```
+
+- 构建器恢复真实角色视口 `(-29,-264,118)`、yaw 90、pitch -6。覆盖 hair03 正式导出、UE 导入、固定机位画面、材质与门禁；未覆盖动画、其他机位和其他发型。
+- 下一步：若人确认方向与外形，回第 408 节肩颈／胸部；若仍只对接缝不满意，继续单查发丝与脸部相交／面组顺序，不改变现已确认的方向。
