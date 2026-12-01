@@ -278,5 +278,19 @@
     "evidence_level": "reproduced",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L021",
+    "date": "2026-12-01",
+    "area": "workflow",
+    "title": "Live Coding success does not refresh the on-disk module that a restart loads",
+    "evidence": "Preview actor CDO kept SK_Character_Replica after a restart while the source said SK_Character_Replica96; a UBT build then a restart made probe_scene.py report SK_Character_Replica96 9 slots",
+    "rule": "Any change read in a constructor or class default object (asset paths, meshes, clips, class layout) must go through a UBT build before it can be judged after a restart; run build_all.sh --skip-level while the editor is closed",
+    "check": "bash Tools/build_all.sh --skip-level -> 'Result: Succeeded'; then restart and run Saved/scratch/probe_scene.py -> actor mesh name matches the source path",
+    "repro": "close editor, bash Tools/build_all.sh --skip-level, EditorGuard -Action restart, bash Tools/uepy.sh Tools/build_character_replica.py",
+    "second_check": "Tools/character_check.py reports the mesh at the same path with its slot count",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

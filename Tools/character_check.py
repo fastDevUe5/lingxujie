@@ -1,4 +1,4 @@
-﻿"""Read a character asset back from the editor and print what is actually on its slots.
+"""Read a character asset back from the editor and print what is actually on its slots.
 
 The expensive mistakes in this project were never "the texture is the wrong colour"; they were
 material slots that still pointed at the importer's MaterialInstanceConstant, and meshes whose
@@ -15,7 +15,7 @@ usage flag. Exit code is 0 only when every mesh reports RESULT: OK.
 import unreal
 
 MESHES = (
-    "/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica.SK_Character_Replica",
+    "/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96.SK_Character_Replica96",
 )
 
 problems = 0

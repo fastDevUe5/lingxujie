@@ -6838,21 +6838,29 @@ hair/face 已经能用 `--rig m_body04.mod` **重映射到 79 骨**（导出 79 
 - 脚踝装配：`ankle_L/R gap 0.0000`；
 - builder 现在**显式设置网格与动画**（CDO 路径可能过期），并在不匹配时打一行日志。
 
-### 卡住的两个点（未解决，不许算完成）
+### 卡住的两个点（已解决，2026-12-01 18:02）
 
-1. **视口画面仍是上一版的蓝袍**（14 槽 `SK_Character_Replica` 的观感）。已确认：
-   - 资产 `SK_Character_Replica96` 是 9 槽、96 骨；
-   - 手动对组件 `set_skeletal_mesh_asset` **有效**（probe 里 after set: SK_Character_Replica96）；
-   - 但 builder 里同样的调用之后，actor 的组件又回到 `SK_Character_Replica`，**原因未查明**；
-2. **原生预览 actor 的 CDO 用的是旧网格**：源码已写 `SK_Character_Replica96`，但编辑器里
-   Live Coding 只改内存，**磁盘 DLL 仍是 17:13 那次 UBT 的版本**，重启后 CDO 还是旧路径。
+1. **视口仍是上一版蓝袍** —— 根因是 **CDO 过期**（不是“设置被回滚”）：Live Coding 只改内存里的代码，
+   **磁盘 DLL 还是 17:13 那次 UBT 的版本**，因此 CDO 一直解析旧网格。
+2. **修法**：关编辑器跑 UBT（`build_all.sh --skip-level`，18:00:05 成功）→ 重启 → `SetupLayout`。
+   之后 `probe_scene.py` 显示：
 
-### 下一步（按顺序）
+```
+MX_CHAR_REPLICA LXJCreationPreviewActor SK_Character_Replica96 9
+```
 
-1. 关编辑器跑 **UBT**（`bash Tools/build_all.sh --skip-level`）→ 重启 → `SetupLayout`，
-   让 CDO 与源码一致；再重建、截图，确认 9 槽角色出现；
-2. 若 (1) 后画面仍不对，再查“为什么 builder 的设置会被回滚”（怀疑与 `setup_lab_gamemode.py`
-   保存关卡时的 actor 序列化有关），用 `probe_scene.py` 在**同一进程内**分别查“设置前/后”。
+### 验收（画面 + 机器）
+
+- 画面：**man.chx 五部件**（裸身 + 蓝短裤 + 头发 + 脸 + 手 + 草鞋），`Screenshots/manchx_96_final.png`、
+  `manchx_96_head.png`；
+- `character_check`（路径已改为 96 资产）：
+  `bones: 95`、**9 槽全是 `Material`**、`RESULT: OK`、`TOTAL: OK`；
+- `log_scan` → `RESULT: 0`；`preflight` → `ready`。
+
+### 教训（值得记住）
+
+**Live Coding 成功 ≠ 磁盘二进制度新。** 凡是“构造函数/类默认对象里读到的东西”（路径、网格、动画、
+类布局），Live Coding 之后**重启编辑器会退回旧 UBT 版本**；这类改动必须跑一次 UBT 再重启。
 
 
 
