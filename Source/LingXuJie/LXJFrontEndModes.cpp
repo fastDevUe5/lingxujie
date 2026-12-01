@@ -113,8 +113,26 @@ ALXJCharMakeGameMode::ALXJCharMakeGameMode()
 void ALXJCharMakeGameMode::StartPlay()
 {
 	Super::StartPlay();
+
+	// Fixed shot (owner, 2026-12-01). The camera does not orbit; only the character turns. Distance and the
+	// look-at height are authored here rather than in the pawn defaults so the composition of the scene can
+	// be tuned in one place without touching the class layout.
+	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
+	{
+		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
+		{
+			Pawn->OrbitYaw = 90.f;
+			Pawn->OrbitPitch = -6.f;
+			Pawn->Distance = 320.f;
+			Pawn->TargetHeight = 88.f;
+			UE_LOG(LogTemp, Log,
+				TEXT("[LingXuJie] CHARMAKE: fixed shot yaw %.0f pitch %.0f distance %.0f target-z %.0f"),
+				Pawn->OrbitYaw, Pawn->OrbitPitch, Pawn->Distance, Pawn->TargetHeight);
+		}
+	}
+
 	// The client creates the character here (CCharMake::Init -> CHARMAKEMGR->CreateNewCharacter), so the map
-	// ships empty and the scene spawns what it is making. Nothing is pre-placed in the level.
+	// ships with the preview actor placed and the scene reuses it.
 	SpawnPreviewCharacter();
 }
 

@@ -64,6 +64,11 @@ class LingXuJieTools(unreal.ToolsetDefinition):
         try:
             with contextlib.redirect_stdout(buffer):
                 exec(compile(code, "<mcp>", "exec"), namespace)  # noqa: S102 - editor-only tool
+        except SystemExit as exit_signal:
+            # SystemExit is how the tools' scripts leave cleanly with a message ("raise SystemExit('cannot
+            # load ...')"). Letting it escape made the toolset wrapper log a full "Script Msg: Traceback",
+            # which log_scan classifies as a hard failure and cannot excuse by count (measured 2026-12-01).
+            return "EXIT: %s" % (exit_signal.code,)
         except Exception:  # noqa: BLE001 - the caller wants the traceback, not a raised error
             return "ERROR:\n" + traceback.format_exc()
         return buffer.getvalue() or "(no output)"

@@ -6214,6 +6214,55 @@ bash Tools/uepy.sh Tools/character_check.py
 07:54:55 之后的导入没有新增。按 UTF-8 逐行读日志过滤确认（PowerShell 直接读会把中文读成乱码）。
 下次重启编辑器日志轮转后自然清零；按硬约束 2b 没有为清日志重启。
 
+## 358. 固定机位先落地：L_Character 直接当建角场景，只转角色（2026-12-01 16:10）
+
+人的判断：“先把固定机位做好，再来调角色，也方便调试。”同意，先把镜头钉死。
+
+### 做了什么
+
+- **L_Character 升级为建角场景**：WorldSettings 的 Default Game Mode = `LXJCharMakeGameMode`；
+  预置角色 `MX_CHAR_REPLICA` 同时带 `CharacterReplica` + `CreationPreview` 两个 tag，GameMode 直接复用，
+  不再 spawn 第二个角色。
+- **相机固定**：`LXJCharMakePawn::AddOrbitInput` 只保留水平分量（转角色），竖直拖动忽略；
+  `AddZoom` 忽略（距离由镜头参数决定），两者第一次触发各打一行日志。
+- **镜头参数的唯一来源**：`ALXJCharMakeGameMode::StartPlay` 里写死
+  `OrbitYaw 90 / OrbitPitch -6 / Distance 320 / TargetHeight 88`，并打
+  `CHARMAKE: fixed shot yaw 90 pitch -6 distance 320 target-z 88`。
+  编辑器视口用同一组数（`Tools/build_character_replica.py` 的 `frame_view`），两边构图一致。
+- 理由（和原作对照）：原作 `CCharMakeCamera.h` 的俯仰被限在 -0.80~0 rad、缩放 7 档；自由环绕会看到
+  没做完的背面/袍内侧/鞋底，也会让每次截图构图都不一样，没法比较。
+
+### 验收（命令 + 输出）
+
+```bash
+# PIE（L_Character）日志
+CHARMAKE: pawn ready, target MX_CHAR_REPLICA (tag CreationPreview)
+CHARMAKE: fixed shot yaw 90 pitch -6 distance 320 target-z 88
+CHARMAKE: reusing the pre-placed the character being made (SK_Character_Replica, merged body parts)
+CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
+```
+
+截图 `Saved/Screenshots/fixed_shot.png`（PIE 实拍，无编辑器图标）。
+
+**机位真的钉住的证据**：`OrbitYaw / OrbitPitch / Distance` 在整个 C++ 里只有 `StartPlay` 一处赋值
+（`Select-String -Path Source\LingXuJie\LXJCharMakePawn.cpp -Pattern "OrbitPitch =|Distance ="` 无结果）。
+⚠️ **未重新实测**的是“水平拖动转角色”这一步：该分支本轮没改，沿用 2026-11-30 P2 的验收
+（`INPUT: rotate drag (0.7, 0.0) -> character yaw 269`）；竖直/滚轮被忽略属代码删除，没有做端到端按键注入。
+
+### 顺手修的工具
+
+- `Content/Python/lingxujie_tools/level_ops.py`：`run_python` 现在捕获 `SystemExit` 返回
+  `EXIT: <message>`，不再把脚本的干净退出变成一条 hard traceback。
+  验证：`bash Tools/uepy.sh Saved/scratch/exit_test.py` → `{"returnValue":"EXIT: clean exit test"}`。
+- 白名单补了 5 条并写明原因（都与“PIE 开着跑导入”这一次顺序错误有关），`log_scan` 回到 `RESULT: 0`。
+
+### 下一步
+
+1. 构图微调：角色现在在画面正中，面板在右侧；把镜头目标右移或角色左移，让角色落在左 1/3。
+2. 再回到角色本身：手（白色一团）→ 鞋/脚。
+3. 角色定稿后再谈缩放档位（原作 7 档）是否加回来。
+
+
 
 
 

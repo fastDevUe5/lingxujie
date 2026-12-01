@@ -208,5 +208,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L016",
+    "date": "2026-12-01",
+    "area": "workflow",
+    "title": "PIE 开着跑关卡脚本：导入器拒绝运行并留下大量错误日志",
+    "evidence": "08:05 在 PIE 中运行 build_character_replica.py：mesh MISSING、Cannot import SkeletalMeshNode at runtime、8 条 MaterialInstanceConstant 创建失败、SystemExit 变成 hard traceback；StopPIE 后同一命令成功",
+    "rule": "任何 uepy/level_ops 脚本前先 StopPIE；构建脚本自己也要在开头检查 PIE 并拒绝执行",
+    "check": "bash Tools/log_scan.sh -> RESULT: 0",
+    "repro": "PIE 中运行 bash Tools/uepy.sh Tools/build_character_replica.py，观察 imported mesh=MISSING",
+    "second_check": "StopPIE 后同一命令输出 imported mesh=SK_Character_Replica，character_check TOTAL: OK",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

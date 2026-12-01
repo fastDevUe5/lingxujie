@@ -20,6 +20,7 @@ Verification (append after a run):
 """
 
 import json
+import math
 import os
 import struct
 
@@ -50,6 +51,9 @@ NAME_BYTES = 32
 
 CHAR_LABEL = "MX_CHAR_REPLICA"
 CHAR_TAG = "CharacterReplica"
+# Also tagged as the creation screen's preview target: LXJCharMakeGameMode/Pawn look this tag up and reuse
+# the pre-placed actor instead of spawning a second character (fixed camera, 2026-12-01).
+PREVIEW_TAG = "CreationPreview"
 # The .mod rig lies along its own Y axis, face towards -X: roll 90 stands it up, yaw 180 turns the
 # face onto +X (measured on the player mesh, NEXT-SESSION 277).
 CHAR_ROTATION = unreal.Rotator(pitch=0.0, yaw=0.0, roll=90.0)
@@ -379,7 +383,7 @@ def place_character(mesh, anim):
 
     actor = subsystem.spawn_actor_from_class(unreal.SkeletalMeshActor, unreal.Vector(0.0, 0.0, 0.0), CHAR_ROTATION)
     actor.set_actor_label(CHAR_LABEL)
-    safe_set(actor, "tags", [unreal.Name(CHAR_TAG)])
+    safe_set(actor, "tags", [unreal.Name(CHAR_TAG), unreal.Name(PREVIEW_TAG)])
     component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
     component.set_skeletal_mesh_asset(mesh)
     if anim is not None:
@@ -416,11 +420,17 @@ def hide_icons():
 
 
 def frame_view(actor):
+    """The creation screen's fixed shot: same numbers as ALXJCharMakeGameMode::StartPlay, so the editor
+    viewport and PIE show the same composition. Distance/pitch are the 2026-12-01 authored values."""
     view = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
     origin, extent = actor.get_actor_bounds(False)
-    distance = max(extent.z * 2.0, 100.0) * 1.10
-    camera = unreal.Vector(origin.x, origin.y - distance, origin.z + extent.z * 0.55)
-    rotation = unreal.MathLibrary.find_look_at_rotation(camera, unreal.Vector(origin.x, origin.y, origin.z))
+    pitch_rad, yaw_rad = math.radians(-6.0), math.radians(90.0)
+    forward = unreal.Vector(math.cos(pitch_rad) * math.cos(yaw_rad),
+                            math.cos(pitch_rad) * math.sin(yaw_rad),
+                            math.sin(pitch_rad))
+    target = unreal.Vector(origin.x, origin.y, origin.z)
+    camera = target - forward * 320.0
+    rotation = unreal.MathLibrary.find_look_at_rotation(camera, target)
     view.set_level_viewport_camera_info(camera, rotation)
     log("camera %.0f/%.0f/%.0f yaw %.0f pitch %.0f" % (
         camera.x, camera.y, camera.z, rotation.yaw, rotation.pitch))

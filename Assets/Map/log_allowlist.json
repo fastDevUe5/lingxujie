@@ -109,9 +109,9 @@
   },
   {
    "pattern": "The Editor is currently in a play mode.",
-   "reason": "Live Coding refuses to patch the module while PIE is running, so live_compile.ps1 fails and leaves this line. Correct order is StopPIE first (AGENTS 2b). Count raised to 14 on 2026-11-30 because this session repeatedly compiled with PIE still up; live_compile.ps1 now calls StopPIE before triggering, so future runs should add nothing. A rise beyond this means the StopPIE step regressed.",
+   "reason": "Live Coding / level scripts refuse to run while PIE is up. Count raised to 20 on 2026-12-01: while wiring the fixed creation camera I ran build_character_replica.py with PIE still active, and every script call in that window left this line. Correct order is StopPIE first (AGENTS 8). A rise beyond this means the ordering slipped again.",
    "recorded": "2026-11-29",
-   "count": 14
+   "count": 20
   },
   {
    "pattern": "Live coding failed, please see Live console for more information",
@@ -238,6 +238,30 @@
    "reason": "character_check.py still pointed at the pre-import flat path (Interchange nests the mesh under character_replica/SkeletalMeshes/) and was run once before the path was corrected. Fixed in the same block; the tool now reports TOTAL: OK. A new line for this old path would mean the path was reverted.",
    "recorded": "2026-12-01",
    "count": 1
+  },
+  {
+   "pattern": "Script Msg: Traceback (most recent call last):",
+   "reason": "A scratch script did `raise SystemExit('cannot load ...')` while PIE was active, so level_ops.run_python let SystemExit escape and the toolset wrapper logged a full traceback. The tool now catches SystemExit and returns 'EXIT: <message>' (verified: exists no traceback). One line from before the patch; a new one means the SystemExit handler regressed or a real exception happened - read it.",
+   "recorded": "2026-12-01",
+   "count": 1
+  },
+  {
+   "pattern": "Cannot import SkeletalMeshNode asset at runtime",
+   "reason": "Interchange refuses to import skeletal meshes while PIE is running. One line from running Tools/build_character_replica.py with PIE up (2026-12-01); after StopPIE the same rebuild imported cleanly. Correct order is StopPIE first (AGENTS 8).",
+   "recorded": "2026-12-01",
+   "count": 1
+  },
+  {
+   "pattern": "Cannot import SkeletonNode asset at runtime",
+   "reason": "Same single PIE-active import attempt as the SkeletalMeshNode line above; the retry after StopPIE succeeded.",
+   "recorded": "2026-12-01",
+   "count": 1
+  },
+  {
+   "pattern": "character_replica.gltf : '', MaterialInstanceConstant",
+   "reason": "The PIE-active import attempt could not create the importer's MaterialInstanceConstant packages (they were open in the play session), eight lines, one per material. The rebuild after StopPIE recreated all of them; character_check reports 8 real Materials and TOTAL: OK.",
+   "recorded": "2026-12-01",
+   "count": 8
   }
  ]
 }

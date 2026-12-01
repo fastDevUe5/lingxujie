@@ -131,17 +131,24 @@ void ALXJCharMakePawn::AddOrbitInput(const FVector2D& Delta)
 		return;
 	}
 
-	// The client splits the drag: the bigger axis wins, vertical turns the camera and horizontal turns the
-	// character (CCharMake::Process). Same rule here, otherwise a diagonal drag does both.
-	if (FMath::Abs(Delta.Y) >= FMath::Abs(Delta.X))
+	// Fixed camera (owner, 2026-12-01): the shot does not move. The only thing the player controls is the
+	// character's yaw, which is the mainstream creation-screen behaviour - a free orbit exposes unfinished
+	// backs, hems and soles, and makes every framing comparison invalid. Vertical drag is deliberately
+	// ignored; the client's own CCharMakeCamera had a limited pitch (-0.80..0 rad), which we can re-enable
+	// here if the fixed shot ever needs it.
+	if (FMath::IsNearlyZero(Delta.X))
 	{
-		OrbitPitch = FMath::Clamp(OrbitPitch - Delta.Y * RotateSpeedPitch, -60.f, 45.f);
+		static bool bLoggedPitch = false;
+		if (!bLoggedPitch)
+		{
+			bLoggedPitch = true;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: fixed camera, vertical drag ignored"));
+		}
+		return;
 	}
-	else
-	{
-		CharacterYaw -= Delta.X * RotateSpeedYaw * 3.f;
-		CharacterYaw = FMath::Fmod(CharacterYaw + 360.f, 360.f);
-	}
+
+	CharacterYaw -= Delta.X * RotateSpeedYaw * 3.f;
+	CharacterYaw = FMath::Fmod(CharacterYaw + 360.f, 360.f);
 	ApplyCamera();
 }
 
@@ -151,7 +158,12 @@ void ALXJCharMakePawn::AddZoom(float Amount)
 	{
 		return;
 	}
-	Distance = FMath::Clamp(Distance - Amount * 60.f, MinDistance, MaxDistance);
-	ApplyCamera();
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: zoom %.0f cm"), Distance);
+	// Fixed camera: distance is authored, not driven. The client had seven discrete zoom steps (-2..4);
+	// that can come back when the framing is signed off, rather than while the character is still changing.
+	static bool bLoggedZoom = false;
+	if (!bLoggedZoom)
+	{
+		bLoggedZoom = true;
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: fixed camera, zoom ignored (%.0f cm)"), Distance);
+	}
 }
