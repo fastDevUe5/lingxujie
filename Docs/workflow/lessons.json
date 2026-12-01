@@ -250,5 +250,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L019",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "部件塌到原点先查权重/变换，不要先删部件",
+    "evidence": "m_shoes01 曾整块落原点；四元数归一化后重新导出，权重 68/68 落在 Foot/Toe 骨，渲染正常",
+    "rule": "部件异常先做权重/变换测量，确认根因再决定删除",
+    "check": "character_check 显示 9 槽全 Material；鞋顶点 0 个零权重",
+    "repro": "导出含 m_shoes01 的 gltf 并统计 WEIGHTS_0 零权重数",
+    "second_check": "feet_with_shoes.png 中两脚穿鞋、无原点白团",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

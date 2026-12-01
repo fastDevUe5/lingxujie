@@ -6330,6 +6330,29 @@ CHARMAKE: panel bound to DT_CharMakeOptions (24 row(s) from the DataTable)
   说明那件本来就没被镜像，应当单独处理，而不是回退全局；
 - 这与 `Docs/CHARACTER-PIPELINE.md` 第 6 节的“不要全局翻 V/U”一致：**翻的是岛，不是整张图**。
 
+## 361. 脚补上了：m_shoes01 一直是好的，塌陷是四元数 bug 的连带（2026-12-01 16:22）
+
+### 结论
+
+`m_shoes01` 没有坏。此前它“整块塌到原点变成白团”，是**四元数未归一化那批导入**的连带现象
+（当时鞋子的变换被 Interchange 判无效，顶点落到原点）。归一化修好之后重新加回去：
+
+- 权重实测正确：鞋 68 顶点，0 个零权重，全部落在 `Bip01 L/R Foot` + `Bip01 L/R Toe0`；
+- 9 个槽：`m_shoes01_mat1 → M_Replica_m_foots`；
+- 身高仍按 161 cm 归一，角色缩放从 0.927 变为 **0.884**（多出来的 9 cm 是鞋底）；
+- 截图：`feet_with_shoes.png`（特写）、`shot_with_shoes.png`（固定机位全身）、`feet_side.png`（低机位）。
+
+### 验收
+
+- `character_check` → 9 槽全 `Material`，`TOTAL: OK`；
+- `log_scan` → `RESULT: 0`。
+
+### 经验
+
+**“某个部件塌到原点”先怀疑变换/权重解析，而不是先删部件。** 这次差一点就把一双好鞋永久删掉；
+真正的根因（非单位四元数）在别处，修完后同一个部件不需要任何特殊处理。
+
+
 
 
 

@@ -7,7 +7,7 @@ declares, imported into its own namespace, with materials traced back to the .mo
     py Tools/export_mod_anim_gltf.py <study>/resources/mod/m_body04.mod \
         <study>/resources/anm/stand_default.anm Assets/Moxiang/ue_import/character/character_replica.gltf \
         <study>/resources/mod/m_hair01.mod <study>/resources/mod/m_face01.mod \
-        <study>/resources/mod/m_hand01.mod --u-islands <study>/resources/mod/m_shoes01.mod
+        <study>/resources/mod/m_hand01.mod <study>/resources/mod/m_shoes01.mod --u-islands <study>/resources/mod/m_shoes01.mod
 
     bash Tools/uepy.sh Tools/build_character_replica.py
 
