@@ -8682,3 +8682,59 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 hair01 上下与左右方向均关闭。回第 408 节的上半身肩颈／胸部测量；其他发型若要做左右核验，应逐个找不对称特征，另开小块。
+
+## 420. 角色左右镜像核查：没有整体交换证据，旋转 A/B 已撤回（2026-12-02）
+
+### 结论
+
+- 人的怀疑合理：前面只恢复了 hair01 的作者 U，**并没有证明几何没有整体镜像**。本块因此只查坐标与骨骼，不继续翻头发贴图。
+- **当前数据不支持“整个角色左右反了”，本块没有执行 X 镜像、负缩放或交换 L/R。** 在固定相机 yaw 90（屏幕右为世界 -X）、演员 roll 90、缩放 `(1,1,1)` 下，当前动画第 0 帧 `Bip01 L Foot` 的世界 X=-5.5405，落在屏幕右；`Bip01 R Foot` 的世界 X=44.8601，落在屏幕左。两脚没有整体交换。手因站姿前后摆动不能单看 X 正负：L Hand=-56.3711、R Hand=-64.4125，R 仍比 L 更靠屏幕左。
+- 坐标链确实容易误判：源→glTF 为 `(x,z,-y)*0.01`，glTF→UE component 实测为 `(x,z,y)*100`，复合成 component `(x,-y,z)`，线性行列式为 -1；再经演员 roll 90，源→世界为 `(x,z,y)`，行列式恢复 +1。**只看 component 的行列式不能宣布画面左右反。**
+- 以上是当前 UE 姿态、骨骼标签与固定机位的证据，**不等于已经找到原客户端视图矩阵，也不证明其他 UV 或局部姿态全部正确**。肩颈／胸部异常仍未修复。
+
+### 官方机制与候选实验
+
+- 官方 glTF→UE 转换在 `Engine/Plugins/Interchange/Runtime/Source/Parsers/GLTFCore/Private/GLTF/ConversionUtilities.h:16-62`：位置 `(x,z,y)`，四元数 `(-qx,-qz,-qy,qw)`，矩阵另有显式转置。源行向量矩阵若转 glTF 列向量，应按 `C × Mᵀ × C⁻¹` 共轭，不能只重排矩阵元素。
+- 源 `.mod` 骨骼复制到工作区后读取：绑定姿态 L Foot 的源平移为 `(18.7292,17.4358,-35.6874)`，R Foot 为 `(-5.9442,17.5377,15.9605)`；骨骼矩阵线性行列式约为 +1。它是绑定姿态，不能冒充当前动画第 0 帧。
+- 对现有 `decompose()` 的已知 20° 绕 X 数值检查复现出 **1.2817127641** 的最大矩阵偏差，说明这里是需要继续审计的候选点。临时增加独立共轭函数后，0°、20°、-35°、120° 四组四元数点积检查均通过；第一次和第二次手写展开没有通过自检，**均未进入角色重建**，最终用完整矩阵乘法才通过。
+- 随后仅替换参考姿态旋转转换，执行一次正式导出／导入 A/B。顶点、UV、贴图、动画、材质、相机和缩放不变；9/9 材质槽正常，但全身画面没有可见改善。动画覆盖了主要参考姿态旋转，因此这次实验**没有解决左右问题，也不能据此证明原公式就是当前观感的根因**。已 `git restore` 撤回导出器改动并重新构建回第 419 节基线。
+- `Saved/scratch/handedness_review/compare_source_pose.py` 的独立源站姿复算建立在尚未证实的“.anm 轨道直接是局部变换”假设上，输出手的高度约 329 cm，与当前实际角色高度 181.4 cm 不符。**该复算结果无效，只记录为未查明，不能作为翻轴或镜像依据。** 下一步若继续查动画，先从原客户端源码证明轨道空间，不再试符号组合。
+
+### 怎么验证的
+
+```bash
+# 原始骨骼（源文件先复制进工作区，未修改研究区）
+source Tools/env.sh && py Saved/scratch/handedness_review/read_source_bones.py
+# 实测：SOURCE_HANDEDNESS_JSON；源 L Foot X=18.7292、R Foot X=-5.9442。
+
+# 实际 UE 第 0 帧（当前编辑器内，未启动第二实例）
+source Tools/env.sh && py Tools/mcp.py \
+  --toolset AutomationTestToolset.AutomationTestToolset \
+  --tool RunTestsByFilter \
+  --args-file Saved/scratch/handedness_review/run_test_args.json \
+  --out-file Saved/scratch/handedness_review/test_restored.json
+# 最终回退后实测：passed=1 failed=0，UpperBodySkinning=Success。
+
+source Tools/env.sh && py Saved/scratch/handedness_review/summarize_ue_pairs.py
+# 实测：L Foot screen_side_at_yaw90 right；R Foot left；component scale=[1,1,1]。
+
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 回退后实测：u-islands mirrored 19；9/9 slots；高度 181.4；done。
+# 最终全身图：Saved/Screenshots/handedness_baseline_restored.png。
+# 候选图：Saved/Screenshots/handedness_rotation_candidate.png；实验前图：handedness_baseline.png。
+
+git diff -- Tools/export_mod_anim_gltf.py
+# 实测：无输出，临时代码已完整撤回。
+```
+
+- 截图使用 `captureTransform=(-10,-115,150)`、yaw 90、pitch -10、FOV 90，仅影响当张截图；构建器已把真实视口恢复为 `(-29,-263,118)`、yaw 90、pitch -6。
+- 覆盖范围：源绑定骨骼、当前 UE 第 0 帧骨骼、固定机位左右关系、源到 UE 的坐标链、一次可回退的旋转转换 A/B、最终材质与蒙皮测试。
+- 盲区：没有找到原客户端视图矩阵创建点；没有证明 `.anm` 轨道空间；没有检查所有动画帧、其他体型或其他机位；没有证明旋转候选公式是当前异常的根因。**本块仅定位与排除整体交换，未修复肩颈／胸部，也未再改眼睛或头发。**
+
+### 下一步
+
+回第 408 节肩颈／胸部：保持当前坐标与眼睛／头发基线，先按原客户端轨道空间→当前第 0 帧骨骼→局部网格三层拆开测量。不要整体翻 X、交换 L/R 或改相机掩盖。
+
+门禁补记：第一次收尾扫描发现一次 `EditorAppToolset.EditorAppToolset` 工具组名写错；正确名称 `EditorToolset.EditorAppToolset` 已用于成功截图。按实际原因在 `Assets/Map/log_allowlist.json` 限定 1 次后重跑：
+`git diff --check && bash Tools/log_scan.sh && source Tools/env.sh && py Tools/preflight.py && powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check`。
+实测 diff 无错误、`RESULT: 0`、`PREFLIGHT: ready`、PID 17140、MCP 正常、崩溃报告器 0、`CHECK: healthy`。

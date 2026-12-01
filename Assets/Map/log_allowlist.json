@@ -340,6 +340,12 @@
    "reason": "One face-capture invocation used the short toolset name; the registered name is EditorToolset.EditorAppToolset. The corrected call saved the viewport PNG and reported the requested camera. Budget is one so any repeat is still reported.",
    "recorded": "2026-12-01",
    "count": 1
+  },
+  {
+   "pattern": "Toolset 'EditorAppToolset.EditorAppToolset' not found",
+   "reason": "One handedness-review capture duplicated the EditorAppToolset prefix. The registered name is EditorToolset.EditorAppToolset; the corrected call saved the baseline PNG and subsequent captures succeeded. Budget is one so any repeat is still reported.",
+   "recorded": "2026-12-02",
+   "count": 1
   }
  ]
 }
