@@ -24,8 +24,7 @@
 | 管线小样本复验 | ⚠️ 未验证 | 每个将用的管线先跑一个已知样本；文档和入口存在不代表今天仍能端到端运行 |
 | 自动化测试基线 | ⚠️ 本次未运行 | 改动画、怪物、背包、成长前运行 `bash Tools/run_tests.sh`；期望 `ALL TESTS PASSED`，并记录实际完成数 |
 
-**命令入口只准备一次**：当前 API 的 Git Bash 缺少 `LOCALAPPDATA`，`Tools/env.sh` 与提交钩子会因此退出。它应作为独立环境块修复，不与玩法混做；修复前，Python 使用已验证的
-`"C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" <脚本>`，不得把 `--no-verify` 当默认提交方式。
+**命令入口已修复（2026-12-01）**：`env.sh` 在缺少 `LOCALAPPDATA` 时从 `HOME/AppData/Local` 推导，并不再用用户名限制引擎 Python。新 shell 先运行 `source Tools/env.sh`，再用 `py <脚本>`；`py -V` 期望 `Python 3.11.8`。不得把 `--no-verify` 当默认提交方式。
 
 ### B．阶段准备：做到哪一段，才准备哪一段
 

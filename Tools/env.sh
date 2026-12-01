@@ -26,6 +26,13 @@ case ":$PATH:" in
     *) export PATH="$GIT_USR:$PATH" ;;
 esac
 
+# API and hook shells do not always export Windows variables. Git Bash still has HOME, so derive the
+# per-user Windows directory instead of crashing under set -u. Existing LOCALAPPDATA always wins.
+if [ -z "${LOCALAPPDATA:-}" ] && [ -n "${HOME:-}" ]; then
+    LOCALAPPDATA="$HOME/AppData/Local"
+    export LOCALAPPDATA
+fi
+
 # Tools installed outside Git for Windows on 2026-11-29. winget writes to USER PATH, but a shell
 # that was already open does not see it, so the locations are listed here explicitly: jq (JSON on the
 # command line), GNU make, real Python 3.12 (the PATH python was only the Microsoft Store stub) and
@@ -68,7 +75,7 @@ _find_python() {
         "$UE_ROOT/Engine/Binaries/ThirdParty/Python3/Win64/python.exe" \
         "/c/Users/$home_name/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe"
     do
-        if [ -n "$home_name" ] && [ -x "$candidate" ]; then
+        if [ -x "$candidate" ]; then
             printf '%s\n' "$candidate"
             return 0
         fi

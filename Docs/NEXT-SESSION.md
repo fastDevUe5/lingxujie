@@ -7817,3 +7817,35 @@ git diff --check -- Docs/COST-SOP.md Docs/PLAN-DETAILS.md Docs/RECON-STATUS.md D
 1. 既有角色 glTF、装配清单和两个角色脚本仍未提交；由当前负责人收尾或明确保留，新块不得混入。
 2. 改动画／怪物／背包／成长前，先跑 `bash Tools/run_tests.sh`，期望 `ALL TESTS PASSED` 并记录完成数。
 3. 近期优先收 P2 最小操作闭环；进入 P3 前，由人确认“9 只怪”的数量／种类口径，再按刷怪表派工。
+
+## 402. 修复 Git Bash 环境入口与提交钩子（2026-12-01）
+
+### 根因与修改
+
+- API／钩子 shell 不一定继承 Windows `LOCALAPPDATA`；`env.sh` 在 `set -u` 下直接展开它，导致任何 `py`／钩子调用在执行前退出。
+- `_find_python` 还把“用户名非空”误设为引擎 Python 的必要条件。
+- `Tools/env.sh` 现在保留已有 `LOCALAPPDATA`，缺失时从 `$HOME/AppData/Local` 推导；解释器候选只按文件是否可执行判断，引擎 Python 不再依赖用户名。
+- `Docs/COST-SOP.md` 已把“待修环境”改成当前用法：新 shell 先 `source Tools/env.sh`，再用 `py`。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py -V && py Tools/preflight.py
+# 实测：Python 3.11.8；log 0 / workflow 0 / retro 0；PREFLIGHT: ready
+
+bash Tools/doctor.sh
+# 实测：RESULT: all present；editor running
+
+bash Tools/audit_tooling.sh
+# 实测：py -> Python 3.11.8；562 个脚本工作流审计无问题；RESULT: clean
+
+bash .git/hooks/pre-commit
+# 实测：exit 0，无输出
+```
+
+覆盖范围：环境变量缺省、解释器选择、项目门禁、工具依赖、脚本规范和 pre-commit 实际执行。
+盲区：因编辑器正在运行，本块未启动第二个 UnrealEditor-Cmd 实例，`Tools/run_tests.sh` 的完整测试尚未执行；未操作编辑器、角色代码或资产。
+
+### 下一步
+
+恢复普通 `git commit`（不使用 `--no-verify`）作为本块最终验证。后续单独运行 `bash Tools/run_tests.sh`，期望末尾 `ALL TESTS PASSED` 并记录 completed／failed 数量。
