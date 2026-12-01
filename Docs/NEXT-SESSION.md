@@ -8370,3 +8370,48 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 另开一个最小修复块：**只调整眼片相对面部的位置，不再改 UV、材质或展开倍数**。用本次射线结果选择最小外移量，重建后以同机位和同一遮挡统计验收；CREATE-002 继续暂停。
+
+
+## 414. 眼片 7 mm 外移实拍未通过，已恢复 3 mm 基线（2026-12-02）
+
+### 单变量候选与结果
+
+- 官方路径不变：在 Interchange 导入前修正 glTF 数据，复用 `align_eye_islands` 的刚性平移；本块只试 `--clearance 0.003 → 0.007`，没有改 UV、材质、旋转或 `--open-scale 2.0`。
+- 原间隙为 **3 mm**。用第 413 节固定相机、真实平移法线和每眼 728 个采样点扫描：**6.7 mm 时离线遮挡采样归零**；整数毫米候选 7 mm 同样为零，并留 0.3 mm 余量，因此只实测 7 mm。报告为 `Saved/scratch/eye_occlusion/clearance_scan.json`。
+- 7 mm 构建成功：两眼仍 `opened 2.00x; pair mean 4.9 -> 9.8 mm`，`snapped 5.7 mm`，9/9 材质槽分配，最终 `done`。
+- UE 同机位实拍 `Saved/Screenshots/eye_clearance_7mm.png`：眼眶更清楚，但眼珠依然不完整，**视觉验收未通过**。按本块约定立即撤回，不继续增加距离或联动其他参数。
+- 已恢复 `--clearance 0.003` 并重新构建；`Tools/build_character_replica.py` 对 HEAD 无差异。撤回后的同机位图为 `Saved/Screenshots/eye_clearance_reverted.png`，真实视口由构建器恢复到 `(-29,-263,118)`、yaw 90、pitch -6。
+
+### 对第 413 节结论的修正
+
+第 413 节证明了“眼面交叠会遮住一部分深色贴图”，但把可见症状直接称为“主因”证据不足。7 mm 候选的离线遮挡已归零，UE 画面仍未呈现完整眼珠，说明**解除这项几何遮挡并不足以修复症状**。当前应保留“存在交叠”这一事实，撤回“主因已确定”的表述；完整根因仍未查明，眼睛尚未修好。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Saved/scratch/eye_occlusion/choose_eye_clearance.py
+# 实测：3 mm blocked=[185,184]；6.6 mm blocked=[2,2]；
+# 6.7 mm blocked=[0,0]；RESULT: selected clearance 6.7 mm。
+
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 7 mm 候选：snapped 5.7 mm、9/9 槽、done；同机位实拍未通过。
+# 撤回后再次运行：恢复 clearance 0.003、snapped 1.7 mm、done。
+
+bash Tools/uepy.sh Tools/character_check.py
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 撤回后实测：bones 95；9 槽均 Material；TOTAL: OK；
+# RESULT: 0；PREFLIGHT: ready；PID 17140；mcp=True；CHECK: healthy。
+
+git diff --check
+git diff --exit-code -- Tools/build_character_replica.py
+# 撤回后两条命令均 exit 0，构建器没有残留源码差异。
+```
+
+- 覆盖范围：face01 固定机位的离线外移量扫描、一次 7 mm UE 单变量重建与实拍、撤回后的角色结构和项目门禁。
+- 盲区：离线“零遮挡”没有单独重导出为另一份 UE 顶点报告复核；它只作为候选选择依据，不能代替画面验收。未验证其他脸型、动画／PIE，未运行独立进程 `run_tests.sh`，没有修复眼睛。
+
+### 下一步
+
+停止在 UE 中连续调整 UV 或间隙。先回研究区核对原作 `m_face01` 眼片的材质、透明／混合方式和原始渲染约定，确认是否漏掉了原作渲染语义，再决定是否开新的单变量块；CREATE-002 继续暂停。
