@@ -264,5 +264,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L020",
+    "date": "2026-12-01",
+    "area": "character",
+    "title": "姿态/换装判据必须在 PIE 里，编辑器视口可能不评估姿势",
+    "evidence": "旧玩家网格 SK_Man + stand_default 在编辑器视口同样蜷缩，而它在 PIE 建角预览里正常站立；m_body01 三种导出改法都一样",
+    "rule": "绑定、姿态、换装类判断先 StartPIE 截图；编辑器视口只用于静态摆位",
+    "check": "StartPIE 后截图，角色应为站立姿态",
+    "repro": "在编辑器视口放 SK_Man + stand_default，观察是否蜷缩",
+    "second_check": "同一网格在 PIE 的建角场景中站立（NEXT-SESSION 333-337 的 PIE 截图）",
+    "evidence_level": "reproduced",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
