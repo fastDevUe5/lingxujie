@@ -322,6 +322,12 @@
    "reason": "Companion lines from the same failing one-bone import (Interchange reports that no skeleton/skin object was produced). The scratch glTF is deleted; a new line means the hand-written skin approach was tried again instead of adding the exporter mode.",
    "recorded": "2026-12-01",
    "count": 2
+  },
+  {
+   "pattern": "Toolset 'AutomationTestToolset' not found",
+   "reason": "One creation-test invocation used the short toolset name; the registered name is AutomationTestToolset.AutomationTestToolset. The corrected call ran all 21 tests successfully. Budget is one so any repeat is still reported.",
+   "recorded": "2026-12-01",
+   "count": 1
   }
  ]
 }

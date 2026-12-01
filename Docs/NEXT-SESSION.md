@@ -7959,3 +7959,57 @@ bash Tools/log_scan.sh
 ### 下一步
 
 由人确认这个眼睛观感是否可接受；若继续放大眼白或调整刘海／光照，另开独立小块，不把精修混入本次显示修复。
+
+
+## 406. 建角 42 项数据与性别状态规则收定（2026-12-01）
+
+### 官方三问与本块范围
+
+1. **官方机制是什么**：选项用 `UDataTable` + `FTableRowBase`（`Engine/Classes/Engine/DataTable.h`），面板用 `UUserWidget`（`UMG/Public/UserWidget.h`），跨场景结果保持纯数据 `FLXJCharacterDef`，由既有 `UGameInstanceSubsystem` 传递。
+2. **官方名称是什么**：`DT_CharMakeOptions` 是本工程数据资产，行结构为 `FCharMakeOptionRow`；面板仍是由 C++ 构建控件树的 `ULXJCreationWidget`。没有退回 Canvas HUD、按键轮询或生成 C++ 选项头。
+3. **与旧做法差在哪**：旧表只有 4 组，男女发型／脸型混用，性别重置规则分散。现在补齐原作 8 组，由 `FLXJCharacterDef` 统一选组和重置；本块不改面板外观、103 号场景、女性资产或武器动作。
+
+### 做到哪
+
+- `Tools/creation_data.py` 生成完整 **42 项／8 组**：性别 2、男女发型各 8、男女脸型各 8、衣服 1、鞋 1、武器 6。原作源表复制到 `Saved/scratch/create001/char_make_options.csv` 逐行核对；该目录只是临时证据，不是运行时数据源。
+- `Assets/UI/char_make_options.json`、`Assets/UI/CharMakeOptions.csv` 和编辑器内 `DT_CharMakeOptions` 已同步。只有已导入的男发型／男脸填写 `AssetPath`；女性行有真实名称，但资源尚未导入，路径保持为空。
+- `FLXJCharacterDef` 统一 `SetName()`／`HasValidName()`／`SetSex()`／`HairGroup()`／`FaceGroup()`：去掉姓名首尾空白，空白姓名不可提交；真正切换性别时只重置 Hair／Face，武器、身高、体格保留。
+- 身高、体格按原作 `0.9 + 0.2 * value` 换算到 0.9..1.1，默认 0.5 对应 1.0。姓名唯一性与创建服务不在本块，未用本地假成功代替。
+- `ULXJCreationWidget` 按当前性别读取对应 DataTable 组，`StepChoice()` 与 `SetSelection()` 共用性别规则。收尾核对发现 `SetSelection()` 曾把重置后的 Hair／Face 再覆盖成旧索引，已修正，并在 `LingXuJie.Creation.SexSwitchResetsAppearance` 加入面板公开入口的回归断言。
+- 新增 `Source/LingXuJie/Private/Tests/LXJCreationStateTests.cpp` 三项测试：选项表、性别切换、角色定义。`Docs/CREATION-PLAN.md` 已改为当前五块路线，CREATE-001 完成，CREATE-002 是下一块。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/preflight.py
+# 开工与收尾均实测：PREFLIGHT: ready
+
+source Tools/env.sh && py Tools/creation_data.py && py Tools/creation_data.py --check
+# 实测：42 row(s) in 8 group(s)
+
+bash Tools/uepy.sh Tools/build_charmake_table.py
+# 实测：import ... DT_CharMakeOptions: ok
+
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 最终代码实测：Live coding succeeded；PID 20496 不变，世界保留
+
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 -Toolset "AutomationTestToolset.AutomationTestToolset" -Tool "RunTestsByFilter" -ArgsFile Saved/mcp_args.json
+# ArgsFile 为 {"filterExpression":"LingXuJie"}
+# 最终代码实测：passed=21 failed=0 skipped=0 total=21；Creation 三项均 Success
+
+bash Tools/log_scan.sh
+# 最终实测：RESULT: 0 problem(s) worth reading
+
+powershell -ExecutionPolicy Bypass -File Tools/SetupLayout.ps1
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：编辑器 running、MCP listening、CHECK: healthy、windows: none
+```
+
+- 一次测试调用误用短工具名 `AutomationTestToolset`，产生一条 `Toolset ... not found`；已定位为调用方名称错误，改用完整注册名后 21 项通过。`Assets/Map/log_allowlist.json` 只给这条已解释日志 1 次额度，再次出现仍会报警。
+- 本块只改数据与逻辑，没有改变可见画面，因此没有制造无意义截图。当前是 `L_Character` 的角色验收机位，不是兰州广场，未套用 `reset_view.py`。
+- 覆盖范围：源表数量与分组、JSON／CSV 生成、DataTable 实际导入、纯状态规则、面板公开 `SetSelection()` 入口、当前编辑器内完整项目组和日志门禁。
+- 盲区：最终改动后未运行独立进程 `bash Tools/run_tests.sh`；未做 PIE 真实控件操作、视觉验收、女性资源导入、103 号场景核对或完整创建闭环。21／0 不等于这些功能已完成。
+
+### 下一步
+
+开始 **CREATE-002：原作 UMG 面板可用化**。只接真实姓名输入、选项左右按钮、身高／体格滑块、创建／取消，并让鼠标与 Enhanced Input 共用同一份状态；本块仍不改 103 号场景、不导入女性外观。验收必须有 PIE 操作日志和截图，空白姓名不能创建。

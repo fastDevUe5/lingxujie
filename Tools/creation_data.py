@@ -40,12 +40,17 @@ CATEGORIES = (
     ("shoes", "m_shoe", "M_shoes01"),
 )
 
-# The creation panel's own rows, in the client's order. Cloth and boots (CMID_ClothType / CMID_BootType)
-# are commented out in $CHARMAKEDLG and have a single option each, so the screen does not show them.
+# All eight groups from the client table. Cloth and boots are hidden in $CHARMAKEDLG, but remain
+# in the data because their item ids are part of the new-character definition. The panel resolves
+# man_hair/woman_hair and man_face/woman_face through FLXJCharacterDef according to the selected sex.
 OPTION_GROUPS = (
     ("sex", "CMID_SexType", "性别"),
-    ("hair", "CMID_ManHairType", "发型"),
-    ("face", "CMID_ManFaceType", "脸型"),
+    ("man_hair", "CMID_ManHairType", "男发型"),
+    ("woman_hair", "CMID_WomanHairType", "女发型"),
+    ("man_face", "CMID_ManFaceType", "男脸型"),
+    ("woman_face", "CMID_WomanFaceType", "女脸型"),
+    ("cloth", "CMID_ClothType", "衣服"),
+    ("boot", "CMID_BootType", "鞋"),
     ("weapon", "CMID_WeaponType", "武器"),
 )
 

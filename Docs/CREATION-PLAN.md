@@ -1,72 +1,84 @@
-# 创建角色（CharMake）：按 UE5 官方重构的计划
+# 创建角色（CharMake）：按原作补齐功能的实施计划
 
-> 定于 2026-12-01。硬约束见 `AGENTS.md` 0 条：**实现方式一律用 UE5 官方机制**，
-> 原作（研究区/截图/客户端源码）**只提供行为、数值和资产**。本文只写"用什么做、怎么验收"。
+> 2026-12-01 更新。实现一律采用 UE5 官方机制；原作客户端、表格和截图只提供行为、数值与素材依据。
+> 本计划取代此前“推倒混合实现、先做 P0 清理”的旧路线。
 
-## 一、结论（先说要做什么）
+## 一、已确定的方案
 
-现有实现是混合体：Canvas 手绘面板 + `IsInputKeyDown` 逐帧轮询 + 脚本生成的 C++ 数组头 + 手搓相机。
-**保留已经验证正确的部分，把其余推倒，按官方机制重搭。** 不修旧代码。
+**保留现有官方骨架，按原作补齐功能，不再重搭架构。**
 
-## 二、官方机制与本项目对应（每条给源码位置）
+现有 `UDataTable`、`UUserWidget`、Enhanced Input、`UGameInstanceSubsystem` 和分部件 Leader Pose 路线继续使用。
+原作没有对应 UE 类名的逻辑由本工程实现，但不得退回 Canvas 手绘 HUD、逐帧按键轮询或脚本生成 C++ 选项头。
 
-| 用途 | 官方机制 | 源码/资产位置 | 现状 |
+总顺序固定为：
+
+1. **CREATE-001：42 项数据与建角状态**——已完成。
+2. **CREATE-002：可操作的 UMG 原作面板**——下一块。
+3. **CREATE-003：103 号场景与预览交互**。
+4. **CREATE-004：男女外观与武器动作**。
+5. **CREATE-005：完整创建闭环**。
+
+一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
+
+## 二、官方机制与工程对应
+
+| 用途 | UE5 官方机制 | 引擎出处 | 工程入口 |
 | --- | --- | --- | --- |
-| 面板 UI | **UMG** `UUserWidget` | `UMG/Public/UserWidget.h` | `ULXJCreationWidget` 已按官方建（C++ 构建控件树） |
-| 面板在场景里可见/可摆 | **`UWidgetComponent`** | `UMG/Public/Components/WidgetComponent.h:338/:344` | 已用（`EWidgetSpace::World`） |
-| 输入 | **Enhanced Input** | `EnhancedInput/Public/EnhancedInputComponent.h`、`InputAction.h`、`InputMappingContext.h` | **未做**（现在轮询） |
-| 选项/部件数据 | **`UDataTable` + `FTableRowBase`** | `Engine/Classes/Engine/DataTable.h` | **未做**（现在生成 C++ 头） |
-| 分部件（发型/脸/武器） | **`SetLeaderPoseComponent`** | `Engine/Classes/Components/SkinnedMeshComponent.h:1884` | 已用 |
-| 场景隔离 | 一图一 GameMode（`AWorldSettings::DefaultGameMode`） | `Engine/Classes/Engine/WorldSettings.h:634` | 已用（`L_CharMake`） |
-| 跨场景数据 | `UGameInstanceSubsystem` | `Engine/Classes/Engine/GameInstance.h:440` | 已用（`ULXJFlowSubsystem`） |
-| 预览取景 | 独立关卡 + 相机（嵌界面时才 `SceneCaptureComponent2D`） | `SceneCaptureComponent2D.h:80/:288` | 用独立关卡相机 |
+| 面板 | `UUserWidget` / UMG | `UMG/Public/UserWidget.h` | `ULXJCreationWidget` |
+| 场景内面板 | `UWidgetComponent` | `UMG/Public/Components/WidgetComponent.h:338/:344` | 建角关卡中的面板组件 |
+| 操作输入 | Enhanced Input | `EnhancedInput/Public/EnhancedInputComponent.h` | `ALXJCharMakeController` |
+| 选项数据 | `UDataTable` + `FTableRowBase` | `Engine/Classes/Engine/DataTable.h` | `DT_CharMakeOptions` / `FCharMakeOptionRow` |
+| 跨场景结果 | `UGameInstanceSubsystem` | `Engine/Classes/Engine/GameInstance.h:440` | `ULXJFlowSubsystem` 传递 `FLXJCharacterDef` |
+| 分部件姿态 | `SetLeaderPoseComponent` | `Engine/Classes/Components/SkinnedMeshComponent.h:1884` | 身体为 leader，发型／脸为 follower |
+| 场景流程 | 一图一 GameMode | `Engine/Classes/Engine/WorldSettings.h:634` | `ALXJCharMakeGameMode` |
+| 预览相机 | CameraComponent／独立关卡；嵌界面才用 SceneCapture | `SceneCaptureComponent2D.h:80/:288` | `ALXJCharMakePawn` |
 
-**官方示例能直接借的部分**：UE5 自带的 **Third Person 模板**就是"Enhanced Input + GameMode/Pawn/Controller + UMG HUD"
-的标准搭法，输入与 UI 的组织方式照它抄（不用它的角色美术）；Epic 没有"创角界面"官方范例，
-创角逻辑自己写，但**只写逻辑，框架照模板**。
+## 三、CREATE-001 数据与状态契约
 
-## 三、目标结构（重搭后）
+原作建角表共 **42 项、8 组**，现已全部进入 JSON／CSV 和 `DT_CharMakeOptions`：
 
-```
-UDataTable (CharMakeOptions)          ← 4 组选项 + 部件清单（行结构 FCharMakeOptionRow）
-        │
-ULXJFlowSubsystem (GameInstance)      ← 只传 FLXJCharacterDef（纯数据）
-        │
-ALXJCharMakeGameMode                  ← 生成：身体(leader) + 发型/脸(follower) + 面板(UWidgetComponent)
-  ├─ ALXJCharMakeController           ← Enhanced Input：IA_Move/IA_Confirm/IA_Cancel/IA_Rotate/IA_Zoom
-  ├─ ALXJCharMakePawn                 ← 相机（官方 CameraComponent + SpringArm，带碰撞/臂长参数）
-  └─ ULXJCreationWidget (UMG)         ← 面板：从 DataTable 读选项，输入由 Controller 驱动
-```
+| 组 | 数量 |
+| --- | ---: |
+| `sex` | 2 |
+| `man_hair` / `woman_hair` | 各 8 |
+| `man_face` / `woman_face` | 各 8 |
+| `cloth` / `boot` | 各 1 |
+| `weapon` | 6 |
 
-## 四、分阶段与验收（一次只做一阶段）
+- 男女发型、脸型由 `FLXJCharacterDef::HairGroup()`／`FaceGroup()` 统一选组，面板和预览不得各自拼组名。
+- 性别真正变化时，发型和脸型回到第 1 项；武器、身高、体格保留。重复选择当前性别不重置。
+- 姓名提交前去掉首尾空白；空姓名或纯空白姓名不可提交。重名检查属于后续创建服务，不在本块冒充实现。
+- 身高、体格保存为 0..1；换算为原作比例 `0.9 + value * 0.2`，默认值为 0.5，即比例 1.0。
+- 只有已经导入的男性发型／脸型填写 `AssetPath`。女性选项目前有真实表行和名称，但网格尚未导入，资源路径保持为空。
 
-**P0 清理（一次性，先做完再动手）**
-删除：`LXJCharMakeHUD.*`（Canvas 面板）、`LXJCreation.*`（占位状态机）、`LXJCreationData.h`、
-`LXJCharMakeOptionsData.h`（脚本生成的 C++ 头）、`LXJHUD` 里的 creation 分支、`Tools/creation_data.py` 的 C++ 头输出。
-保留：`LXJFlowSubsystem.*`、`LXJCharacterDef.h`、`LXJFrontEndModes.*`、`LXJCharMakePawn.*`（改成官方相机写法）、
-`LXJCreationWidget.*`、三张前端关卡、`Tools/build_frontend_maps.py`、`Tools/set_scene_views.py`。
-验收：`bash Tools/build_all.sh --skip-level` 通过 + `bash Tools/log_scan.sh` = `RESULT: 0`。
+## 四、后续分块与验收
 
-**P1 数据（DataTable）**
-建 `FCharMakeOptionRow : FTableRowBase`（Group/Value/Label/AssetPath），
-用 `Tools/build_charmake_table.py` 从 `Assets/UI/char_make_options.json` **生成 `.csv` 并导入为 `UDataTable`**（官方导入路径）。
-验收：`py Tools/build_charmake_table.py --check` 打印行数；面板显示的文字来自表（改表即改界面）。
+### CREATE-002：可操作的 UMG 原作面板
 
-**P2 输入（Enhanced Input）**
-`UInputAction` 资产：Move(2D)/Confirm/Cancel/Rotate/Axis1D(Zoom)；`UInputMappingContext`：↑↓←→、Enter、Esc、
-鼠标右键拖拽、滚轮。`ALXJCharMakeController::SetupInputComponent` 用 `UEnhancedInputComponent::BindAction` 绑定。
-验收：PIE 里按 ↑↓ 切换选项、Enter 确认、右键拖拽转角色——日志各打一行，`RESULT: 0`。
+- 只改面板及其必要状态接口，不改 103 号场景，不导入女性外观。
+- 接入真实姓名输入、选项左右按钮、身高／体格滑块、创建／取消按钮；键盘 Enhanced Input 与鼠标操作使用同一份状态。
+- 按原作布局与文案复刻，继续使用 UMG 控件，不恢复 Canvas 绘制。
+- 验收：PIE 实际输入姓名、切换性别和选项、拖动两项滑块、取消返回；空白姓名不能创建。保存操作日志与截图。
 
-**P3 面板（UMG 表现）**
-`ULXJCreationWidget` 由 DataTable 构建 6 行 + 创建/取消；位置与角色同框（右侧，参照原作比例 251×389，按 1080p 换算）。
-验收：编辑器视口里能看到面板与角色（`UWidgetComponent` 世界空间），PIE 里与游戏内视角一致。
+### CREATE-003：103 号场景与预览交互
 
-**P4 换装（leader pose）**
-发型/脸/武器切换 = 换 follower 组件的 `SkeletalMeshAsset`（同一 leader 姿态），武器按原作 6 类挂右手 socket。
-验收：切换 4 组选项各有日志 + 截图；提交后 `FLXJCharacterDef` 带进世界仍生效。
+- 先核对原作 103 号场景的地图、相机、灯光、角色站位与面板比例，再改场景构建器。
+- 预览旋转、缩放等操作走现有 Enhanced Input／CameraComponent 路线。
+- 验收：原作参照截图与当前截图并列；旋转、缩放和界面输入不互相抢键；操作后恢复人的编辑器视口。
 
-## 五、需要人确认的三件事
+### CREATE-004：男女外观与武器动作
 
-1. **P0 的删除清单**是否同意（尤其 `LXJCharMakeHUD.*`、`LXJCreation.*`、两个生成头）？
-2. **面板放哪**：世界空间放在角色右侧（编辑器可见，B 方案），还是继续屏幕空间（A 方案）？默认按 B。
-3. **原作数值**（251×389、42 个选项、缩放 0.9+0.2r）当作参照直接采用，不再逐项核对，对吗？
+- 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。
+- 分部件网格继续走 Leader Pose；武器按原作 socket 与动作规则接入，不手写平行姿态系统。
+- 验收：男女逐项切换无错资产、无姿态崩坏；6 类武器动作分别验证并留图。
+
+### CREATE-005：完整创建闭环
+
+- 将合法 `FLXJCharacterDef` 经 `ULXJFlowSubsystem` 传入目标场景；处理取消、重复进入和创建失败路径。
+- 姓名唯一性、持久化及服务端规则若没有原作依据或当前服务支撑，必须单列，不得用本地假成功代替。
+- 验收：从进入建角到创建、进入世界、返回再进完整走通；核对跨场景数值与外观，并跑完整自动化和日志门禁。
+
+## 五、当前证据边界
+
+CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置；完整项目组为 **21 通过／0 失败**。
+这不等于真实控件、PIE 操作、女性资产、103 号场景或最终创建闭环已经验收。独立 `Tools/run_tests.sh` 需在本块最终改动后另行补跑，不能沿用修改前的结果。

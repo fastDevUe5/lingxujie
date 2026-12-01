@@ -43,6 +43,33 @@ struct LINGXUJIE_API FLXJCharacterDef
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
 	float Build = 0.5f;
 
+	/** Store the canonical display name; surrounding whitespace is not part of it. */
+	void SetName(const FString& InName)
+	{
+		Name = InName;
+		Name.TrimStartAndEndInline();
+	}
+
+	/** Creation cannot commit an empty or whitespace-only name. Uniqueness is a separate service. */
+	bool HasValidName() const { return !Name.TrimStartAndEnd().IsEmpty(); }
+
+	/** The client resets appearance selections when the sex changes; unrelated choices stay untouched. */
+	void SetSex(uint8 NewSex)
+	{
+		NewSex = NewSex == 0 ? 0 : 1;
+		if (Sex == NewSex)
+		{
+			return;
+		}
+		Sex = NewSex;
+		Hair = 0;
+		Face = 0;
+	}
+
+	/** DataTable groups for the current sex; the panel and preview must never choose these independently. */
+	static FName HairGroup(uint8 ForSex) { return FName(ForSex == 0 ? TEXT("man_hair") : TEXT("woman_hair")); }
+	static FName FaceGroup(uint8 ForSex) { return FName(ForSex == 0 ? TEXT("man_face") : TEXT("woman_face")); }
+
 	/** The client's conversion, CharMakeManager::ApplyScale: 0.9 + rate*0.2, i.e. 0.9..1.1. */
 	FORCEINLINE float HeightScale() const { return 0.9f + FMath::Clamp(Height, 0.f, 1.f) * 0.2f; }
 	FORCEINLINE float BuildScale() const { return 0.9f + FMath::Clamp(Build, 0.f, 1.f) * 0.2f; }

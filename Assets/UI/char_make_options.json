@@ -17,9 +17,9 @@
    ]
   },
   {
-   "key": "hair",
+   "key": "man_hair",
    "client": "CMID_ManHairType",
-   "label": "发型",
+   "label": "男发型",
    "options": [
     {
      "label": "啡色短发",
@@ -56,9 +56,48 @@
    ]
   },
   {
-   "key": "face",
+   "key": "woman_hair",
+   "client": "CMID_WomanHairType",
+   "label": "女发型",
+   "options": [
+    {
+     "label": "双办甜甜",
+     "value": 0
+    },
+    {
+     "label": "紫熏衣草",
+     "value": 1
+    },
+    {
+     "label": "深海碧蓝",
+     "value": 2
+    },
+    {
+     "label": "绿意盎然",
+     "value": 3
+    },
+    {
+     "label": "黑发秀丽",
+     "value": 4
+    },
+    {
+     "label": "深红战火",
+     "value": 5
+    },
+    {
+     "label": "黑色龙簪",
+     "value": 6
+    },
+    {
+     "label": "蓝色火焰",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "key": "man_face",
    "client": "CMID_ManFaceType",
-   "label": "脸型",
+   "label": "男脸型",
    "options": [
     {
      "label": "鹰眼",
@@ -91,6 +130,67 @@
     {
      "label": "奇特",
      "value": 7
+    }
+   ]
+  },
+  {
+   "key": "woman_face",
+   "client": "CMID_WomanFaceType",
+   "label": "女脸型",
+   "options": [
+    {
+     "label": "可爱",
+     "value": 0
+    },
+    {
+     "label": "冷艳",
+     "value": 1
+    },
+    {
+     "label": "温柔",
+     "value": 2
+    },
+    {
+     "label": "调皮",
+     "value": 3
+    },
+    {
+     "label": "忧郁",
+     "value": 4
+    },
+    {
+     "label": "抚媚",
+     "value": 5
+    },
+    {
+     "label": "优雅",
+     "value": 6
+    },
+    {
+     "label": "高贵",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "key": "cloth",
+   "client": "CMID_ClothType",
+   "label": "衣服",
+   "options": [
+    {
+     "label": "轻罗衣",
+     "value": 24250
+    }
+   ]
+  },
+  {
+   "key": "boot",
+   "client": "CMID_BootType",
+   "label": "鞋",
+   "options": [
+    {
+     "label": "土布鞋",
+     "value": 28250
     }
    ]
   },

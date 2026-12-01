@@ -44,13 +44,18 @@ void ULXJCreationWidget::SetOptionTable(UDataTable* InTable)
 
 FName ULXJCreationWidget::OptionRowName(int32 GroupIndex, int32 Index) const
 {
-	// Row names are <group>_<two-digit index>, e.g. hair_03; the table is the only source of the text.
-	static const TCHAR* GroupKeys[] = { TEXT("sex"), TEXT("hair"), TEXT("face"), TEXT("weapon") };
-	if (GroupIndex < 0 || GroupIndex >= static_cast<int32>(UE_ARRAY_COUNT(GroupKeys)))
+	// The table stores both sexes explicitly. HairGroup/FaceGroup are shared with the preview so both
+	// sides always resolve the same rows after a sex change.
+	FName GroupKey;
+	switch (GroupIndex)
 	{
-		return NAME_None;
+	case 0: GroupKey = FName(TEXT("sex")); break;
+	case 1: GroupKey = FLXJCharacterDef::HairGroup(Sex); break;
+	case 2: GroupKey = FLXJCharacterDef::FaceGroup(Sex); break;
+	case 3: GroupKey = FName(TEXT("weapon")); break;
+	default: return NAME_None;
 	}
-	return FName(*FString::Printf(TEXT("%s_%02d"), GroupKeys[GroupIndex], Index));
+	return FName(*FString::Printf(TEXT("%s_%02d"), *GroupKey.ToString(), Index));
 }
 
 int32 ULXJCreationWidget::GetOptionCount(int32 GroupIndex) const
@@ -88,14 +93,26 @@ void ULXJCreationWidget::StepRow(int32 Delta)
 
 void ULXJCreationWidget::StepChoice(int32 Delta)
 {
-	uint8* Choices[4] = { &Sex, &Hair, &Face, &Weapon };
 	if (SelectedRow >= 0 && SelectedRow < 4)
 	{
 		const int32 Count = GetOptionCount(SelectedRow);
 		if (Count > 0)
 		{
-			*Choices[SelectedRow] = static_cast<uint8>(
-				(*Choices[SelectedRow] + Delta + Count) % Count);
+			if (SelectedRow == 0)
+			{
+				FLXJCharacterDef State;
+				State.Sex = Sex;
+				State.SetSex(static_cast<uint8>((Sex + Delta + Count) % Count));
+				Sex = State.Sex;
+				Hair = State.Hair;
+				Face = State.Face;
+			}
+			else
+			{
+				uint8* Choices[] = { &Sex, &Hair, &Face, &Weapon };
+				*Choices[SelectedRow] = static_cast<uint8>(
+					(*Choices[SelectedRow] + Delta + Count) % Count);
+			}
 		}
 	}
 	else if (SelectedRow == 4)
@@ -123,7 +140,7 @@ void ULXJCreationWidget::ResetSelection()
 FLXJCharacterDef ULXJCreationWidget::GetDefinition() const
 {
 	FLXJCharacterDef Definition;
-	Definition.Name = TEXT("少侠");
+	Definition.SetName(TEXT("少侠"));
 	Definition.Sex = Sex;
 	Definition.Hair = Hair;
 	Definition.Face = Face;
@@ -163,9 +180,13 @@ FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
 
 void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon)
 {
-	Sex = InSex;
-	Hair = InHair;
-	Face = InFace;
+	FLXJCharacterDef State;
+	State.Sex = Sex;
+	State.SetSex(InSex);
+	const bool bSexChanged = State.Sex != Sex;
+	Sex = State.Sex;
+	Hair = bSexChanged ? State.Hair : InHair;
+	Face = bSexChanged ? State.Face : InFace;
 	Weapon = InWeapon;
 	RefreshRows();
 }
