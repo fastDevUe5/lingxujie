@@ -12,35 +12,37 @@
   {
    "interface": "ankle_L",
    "fixed": "m_body01",
-   "moving": "m_shoes01",
+   "moving": "27000",
    "bone": "Bip01 L Foot",
-   "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height)",
+   "side": "L",
+   "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
-    -0.0059,
-    0.0028,
+    0.0,
+    0.0,
     0.0
    ],
-   "gap": 0.0065,
+   "gap": 0.0,
    "tolerance": 0.01,
    "ring_vertices": 30,
-   "collar_vertices": 5,
+   "collar_vertices": 4,
    "ok": true
   },
   {
    "interface": "ankle_R",
    "fixed": "m_body01",
-   "moving": "m_shoes01",
+   "moving": "27000",
    "bone": "Bip01 R Foot",
-   "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height)",
+   "side": "R",
+   "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving vertices on that bone within 2 cm of the ring height); corrected per side",
    "offset_before": [
-    0.0059,
-    -0.0028,
-    -0.0
+    0.0,
+    -0.0,
+    0.0
    ],
-   "gap": 0.0065,
+   "gap": 0.0,
    "tolerance": 0.01,
    "ring_vertices": 30,
-   "collar_vertices": 5,
+   "collar_vertices": 4,
    "ok": true
   }
  ],

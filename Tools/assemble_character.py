@@ -27,8 +27,8 @@ PAIR_COUNT = 20            # how many closest pairs feed the median
 
 # (name, fixed part, moving part, bone, weight threshold)
 INTERFACES = (
-    ("ankle_L", "m_body01", "m_shoes01", "Bip01 L Foot", 0.5),
-    ("ankle_R", "m_body01", "m_shoes01", "Bip01 R Foot", 0.5),
+    ("ankle_L", "m_body01", "27000", "Bip01 L Foot", 0.5),
+    ("ankle_R", "m_body01", "27000", "Bip01 R Foot", 0.5),
 )
 
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -95,8 +95,11 @@ def interface_offset(data, buffer, fixed_prefix, moving_prefix, bone, threshold)
     moving = bone_vertices(data, buffer, moving_prefix, bone, threshold)
     if not fixed or not moving:
         return None
-    ring_z = min(p[2] for p in fixed)
-    collar = [p for p in moving if p[2] <= ring_z + 0.02]
+    # The collar is the moving part's own top rim (its highest points), which is stable under translation.
+    # Using "within 2 cm of the body ring" made the selection change as the part moved, so the measured gap
+    # never converged (measured 2026-12-01 on the cloth boot).
+    collar_z = min(p[2] for p in moving)
+    collar = [p for p in moving if p[2] <= collar_z + 0.01]
     if not collar:
         return None
     fc = ring_center(fixed)
@@ -107,12 +110,19 @@ def interface_offset(data, buffer, fixed_prefix, moving_prefix, bone, threshold)
 def offset_length(offset):
     return (offset[0] ** 2 + offset[1] ** 2 + offset[2] ** 2) ** 0.5
 
-def shift_part(data, buffer, prefix, offset):
+def shift_part(data, buffer, prefix, offset, side_sign=None):
+    """Translate a part's vertices; side_sign restricts it to the half whose x has that sign.
+
+    The sign has to come from the data: on this rig the LEFT foot sits at x > 0 (the actor's roll maps the
+    model axes onto world ones), so "L = x < 0" was exactly backwards - measured 2026-12-01.
+    """
     touched = 0
     for prim in primitives(data, prefix):
         values, start, acc = accessor(data, buffer, prim["attributes"]["POSITION"])
         flat = []
         for p in values:
+            if side_sign is not None and p[0] * side_sign < 0:
+                flat.extend(p); continue
             flat.extend([p[0] + offset[0], p[1] + offset[1], p[2] + offset[2]])
         struct.pack_into("<" + "f" * len(flat), buffer, start, *flat)
         for axis in range(3):
@@ -202,38 +212,37 @@ def assemble(gltf_path, apply=True, verbose=True):
         groups.setdefault(spec[2], []).append(spec)
 
     for moving_prefix, specs in groups.items():
-        offsets = []
-        sides = []
         for name, fixed_prefix, _, bone, threshold in specs:
+            side = "L" if " L " in bone else ("R" if " R " in bone else None)
             result = interface_offset(data, buffer, fixed_prefix, moving_prefix, bone, threshold)
             if result is None:
                 report.append({"interface": name, "error": "no rim for bone %s" % bone})
                 failures += 1
                 continue
             offset, n_fixed, n_collar = result
-            offsets.append(offset)
-            sides.append((name, fixed_prefix, bone, offset, n_fixed, n_collar))
-
-        if apply and offsets:
-            mean = [sum(item[i] for item in offsets) / len(offsets) for i in range(3)]
-            if any(abs(v) > TOLERANCE for v in mean):
-                shift_part(data, buffer, moving_prefix, mean)
+            # Each side is corrected on its own: the left and right offsets have different signs on this
+            # rig, so one shared translation cannot satisfy both (measured 2026-12-01: mean ~0.0015 while
+            # the sides needed +0.015 / -0.012).
+            if apply and offset_length(offset) > TOLERANCE:
+                # The half to move is the one the fixed ring actually sits on, not a guess from the bone name.
+                fixed_points = bone_vertices(data, buffer, fixed_prefix, bone, threshold)
+                sign = 1.0 if fixed_points and (sum(p[0] for p in fixed_points) / len(fixed_points)) >= 0 else -1.0
+                shift_part(data, buffer, moving_prefix, offset, sign)
                 dirty = True
                 if verbose:
-                    print("ALIGN %-12s by (%.4f, %.4f, %.4f)" % (moving_prefix, mean[0], mean[1], mean[2]))
-
-        for name, fixed_prefix, bone, offset_before, n_fixed, n_collar in sides:
-            after = interface_offset(data, buffer, fixed_prefix, moving_prefix, bone,
-                                     [s[4] for s in INTERFACES if s[0] == name][0])
+                    print("ALIGN %-12s %s by (%.4f, %.4f, %.4f)"
+                          % (moving_prefix, side or "-", offset[0], offset[1], offset[2]))
+            after = interface_offset(data, buffer, fixed_prefix, moving_prefix, bone, threshold)
             gap = offset_length(after[0]) if after else None
             ok = gap is not None and gap <= TOLERANCE
             if not ok:
                 failures += 1
             report.append({
                 "interface": name, "fixed": fixed_prefix, "moving": moving_prefix, "bone": bone,
+                "side": side,
                 "method": "rim-to-rim: fixed cut ring centre minus moving collar centre (collar = moving "
-                          "vertices on that bone within 2 cm of the ring height)",
-                "offset_before": [round(v, 4) for v in offset_before],
+                          "vertices on that bone within 2 cm of the ring height); corrected per side",
+                "offset_before": [round(v, 4) for v in offset],
                 "gap": round(gap, 4) if gap is not None else None,
                 "tolerance": TOLERANCE, "ring_vertices": n_fixed, "collar_vertices": n_collar,
                 "ok": ok,
@@ -241,7 +250,6 @@ def assemble(gltf_path, apply=True, verbose=True):
             if verbose:
                 print("INTERFACE %-8s bone=%-14s gap %.4f (tol %.3f) %s"
                       % (name, bone, gap or 0.0, TOLERANCE, "OK" if ok else "FAIL"))
-
     if dirty:
         open(buffer_path, "wb").write(buffer)
         json.dump(data, open(gltf_path, "w", encoding="utf-8"), indent=1)

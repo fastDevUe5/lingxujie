@@ -37,7 +37,7 @@ ROOT = "/Game/Characters/Replica"
 MESH_DIR = ROOT + "/SkeletalMeshes"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
-MESH_NAME = "SK_Character_Replica"
+MESH_NAME = "SK_Character_Replica96"
 MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"
@@ -512,6 +512,10 @@ def main():
     if tools_dir not in sys.path:
         sys.path.insert(0, tools_dir)
     import assemble_character
+    import importlib
+    # The editor's Python keeps imported modules for the whole session, so an edited assembler would not be
+    # picked up (the same staleness as gotcha #155). Reload it every run.
+    importlib.reload(assemble_character)
     failures = assemble_character.assemble(GLTF)
     if failures:
         log("assembly check FAILED (%d interface(s)); not importing" % failures)

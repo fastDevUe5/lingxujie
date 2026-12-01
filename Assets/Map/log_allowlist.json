@@ -274,6 +274,30 @@
    "reason": "A temporary bright-red material used to prove that the pale blobs are the hand slot; the asset was deleted in the same block. The warning is the moment between creating it in memory and saving/deleting it. A new line means the scratch material was left behind again.",
    "recorded": "2026-12-01",
    "count": 1
+  },
+  {
+   "pattern": "CDO Constructor (LXJCreationPreviewActor): Failed to find",
+   "reason": "Two lines from the moment the native preview actor's asset paths were changed by a Live Coding reload, before the new SK_Character_Replica96 assets had been imported. The next reload found them and the spawned actor measured 182.5 cm. A new line means the hard-coded path no longer matches the asset.",
+   "recorded": "2026-12-01",
+   "count": 2
+  },
+  {
+   "pattern": "EndImportAssetObject_GameThread",
+   "reason": "Interchange could not merge the incoming skeleton with the one already at that package path when the 96-bone character was imported over the previous 79-bone family. The import itself succeeded (15 slots, character_check TOTAL: OK); a new line during a fresh-path import would be worth reading.",
+   "recorded": "2026-12-01",
+   "count": 2
+  },
+  {
+   "pattern": "AssetCheck: [AssetLog]",
+   "reason": "Data validation notes emitted while the newly imported SK_Character_Replica96 family was being saved; the assets validated and the next save logged none. A new line means validation found something.",
+   "recorded": "2026-12-01",
+   "count": 2
+  },
+  {
+   "pattern": "SK_Character_Replica96.SK",
+   "reason": "The 'Object not found' warning for the same transitional moment as the CDO Constructor lines: the class default object asked for the mesh before the import created it. The next reload resolved it and the actor measures 182.5 cm.",
+   "recorded": "2026-12-01",
+   "count": 1
   }
  ]
 }
