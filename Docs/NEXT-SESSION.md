@@ -6575,6 +6575,42 @@ Python 里给 `SkeletalMeshComponent` 设的 `AnimationSingleNode` **不会被�
 3. **观察用的部件要选“露接缝”的**：用布靴盖住接缝等于把问题藏起来，凉鞋才看得清；
 4. 游戏里角色在待机动画中会轻微移动，**同一机位的两次截图不能逐像素比较**，要看结构关系。
 
+## 368. 数据驱动装配：`assemble_character.py` + 装配清单 + 断言（2026-12-01 17:05）
+
+人的要求：“严谨依据精准数据组装，才是真正达到完美复刻”。按这个做，**取消了“试出来”的平移**。
+
+### 方法（每一步都能重算）
+
+1. **锚点由骨骼定义**：取某根骨（`Bip01 L/R Foot`）权重 ≥ 0.5 的顶点集合；
+2. **固定件的环** = 这组顶点的**切口环**（`m_body01` 的脚踝是一圈 z=0.915 的平环）；
+3. **移动件的领口** = 同一根骨上的顶点中，**距环高度 2 cm 以内**的那一圈（只用高度区分“领口 vs 鞋底”）；
+4. **偏移 = 固定环心 − 领口心**；两脚各算一次，取其平均做一次刚体平移；
+5. **断言**：平移后环心距离必须 ≤ **0.010 单位（≈1.4 cm）**，否则构建失败；
+6. 结果写进 `Assets/Moxiang/ue_import/character/character_replica.assembly.json`。
+
+### 实测
+
+```
+ALIGN m_shoes01 by (-0.0023, -0.0394, -0.0037)
+INTERFACE ankle_L bone=Bip01 L Foot gap 0.0065 (tol 0.010) OK
+INTERFACE ankle_R bone=Bip01 R Foot gap 0.0065 (tol 0.010) OK
+RESULT: OK
+```
+
+**数据给出的 −0.0394 与上一轮手调的 −0.039 基本一致**——那一次方向是对的，现在它有了出处。
+
+### 接入方式
+
+- `Tools/build_character_replica.py` 在导入前调用 `assemble_character.assemble(GLTF)`，**装配断言不过就不导入**；
+- 单独校验：`py Tools/assemble_character.py <gltf> --check`；
+- 清单里的 `debt` 记录了还没证明的两项：**道袍 +0.3 cm push**、**缩放 0.886**（标 `unproven` / `derived, not source`）。
+
+### 下一步（让 debt 归零）
+
+- 道袍 push：改成“道袍内表面与身体表面的最小间隙”度量，按间隙算 push；
+- 缩放：从客户端数据（`.chx` / 骨骼绑定）确定米制换算，而不是按 161 cm 归一。
+
+
 
 
 
