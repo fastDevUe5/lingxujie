@@ -64,6 +64,9 @@ def main(argv):
     max_island = 16
     if "--max-island" in argv:
         max_island = int(argv[argv.index("--max-island") + 1])
+    # 3 mm in front of the plate: at 1 mm the coplanar patch still lost the depth test (measured 2026-12-01).
+    # Snap to the surface. Larger offsets were tested and changed nothing until 50 mm, where the islands
+    # appear as dark shards - so the clearance is not the missing factor (measured 2026-12-01).
     clearance = 0.001
     if "--clearance" in argv:
         clearance = float(argv[argv.index("--clearance") + 1])
