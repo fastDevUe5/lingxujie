@@ -506,10 +506,29 @@ def main():
         log("assembly check FAILED (%d interface(s)); not importing" % failures)
         return
 
-    # The face-part geometry tools (normals_from_nearest, snap_islands_to_surface, align_eye_islands) are NOT
-    # run here. Snapping the eye islands onto the skin made them appear as a band across the face (measured
-    # 2026-12-01), and the eye work is parked with all its measurements in Docs/NEXT-SESSION.md 380-401. The
-    # builder stays at the clean export until that line is picked up again.
+    # face01 stores the eyes as two separate 10-vertex cards. Their geometric normals point down, so rotate
+    # them onto the face and rigidly snap them to its surface. Source Y is height and Z is depth: the old
+    # 40 mm Z "drop" moved the cards forwards/backwards, not down (NEXT-SESSION 405 correction).
+    # Correct the legacy data before the official Interchange import; no custom UE render pass is involved.
+    # The UV box is measured from m_face01.png and must not be applied to the different face06-08 layouts.
+    import normals_from_nearest
+    import remap_island_uvs
+    import align_eye_islands
+    for module in (normals_from_nearest, remap_island_uvs, align_eye_islands):
+        importlib.reload(module)
+    eye_steps = (
+        (remap_island_uvs, ["remap_island_uvs", GLTF, "m_face01",
+                            "--uv-box", "0.672,0.898,0.020,0.137"]),
+        # Rotate the actual geometry while its original normals still describe that geometry. Copying the
+        # plate normals first hides the required rotation; lighting normals are repaired after alignment.
+        (align_eye_islands, ["align_eye_islands", GLTF, "m_face01",
+                             "--drop", "0", "--clearance", "0.003", "--rotate"]),
+        (normals_from_nearest, ["normals_from_nearest", GLTF, "m_face01"]),
+    )
+    for tool, args in eye_steps:
+        if tool.main(args) != 0:
+            log("eye correction FAILED in %s; not importing" % tool.__name__)
+            return
 
     mesh, anim = import_mesh()
     if mesh is None:

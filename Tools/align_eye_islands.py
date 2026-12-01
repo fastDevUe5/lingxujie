@@ -1,18 +1,14 @@
-"""Place a part's small islands on the face plate: drop, orient, snap.
+"""Orient a face part's small islands and place them on the main face plate.
 
-The face's eye islands are authored about 40 mm too high (measured 2026-12-01 by rendering them alone:
-the patches show up on the forehead, and lowering them by 40 mm puts both at eye level). They are also
-flat patches that do not follow the face's curvature, and their normals pointed down (fixed separately).
+The source's Y axis is height and Z is depth. The two eye cards already have their authored left/right and
+height coordinates; their geometric normals point down instead of towards the face. Do not apply the old
+40 mm Z "drop": that changed depth, not height. An optional --drop remains only for explicit diagnostics.
 
-This tool does the three steps in one pass, per small island:
-  1. DROP     - translate down by --drop (height is -Z, so the translation is +Z);
-  2. ORIENT   - rotate the island about its centroid so its mean normal matches the nearest plate normal;
-  3. SNAP     - translate along that normal until the mean signed distance equals --clearance.
-
-Every step prints the numbers it measured, so a run can be checked without looking at pixels.
+Each small island is rotated about its centroid onto the nearest plate normal, then rigidly translated along
+that one normal until its mean signed distance equals --clearance. Every step prints its measurements.
 
 Usage:
-  py Tools/align_eye_islands.py <gltf> <part prefix> [--drop 0.04] [--clearance 0.001] [--max-island 16]
+  py Tools/align_eye_islands.py <gltf> <part prefix> [--drop 0] [--clearance 0.003] [--rotate]
 """
 
 import json
@@ -93,19 +89,29 @@ def main(argv):
     def option(name, default):
         return float(argv[argv.index(name) + 1]) if name in argv else default
 
-    drop_original = option("--drop", 0.04)
+    drop_original = option("--drop", 0.0)
     drop = drop_original
-    clearance = option("--clearance", 0.001)
+    clearance = option("--clearance", 0.003)
     max_island = int(option("--max-island", 16))
-    # Off by default: the Rodrigues step produced a 128 degree rotation between normals that differ by ~27
-    # degrees, so the maths needs fixing before it can be trusted (measured 2026-12-01).
+    # The measured source/target normals are about 128 degrees apart; Rodrigues rotation is verified by
+    # checking the triangle geometric normal before and after. The flag remains for backwards compatibility.
     do_rotate = "--rotate" in argv
 
     data, buffer, buffer_path = load(path)
-    # The drop is a delta, so record how much has already been applied; otherwise every rebuild would drop
-    # the islands another 40 mm (the builder runs this on each pass).
+    signature = {
+        "drop": drop_original,
+        "clearance": clearance,
+        "rotate": do_rotate,
+        "max_island": max_island,
+    }
+    if data.get("extras", {}).get("lx_eye_align") == signature:
+        print("eye alignment already applied with the same parameters; nothing to do")
+        return 0
+    # The drop is a delta. Record the absolute target, not another accumulated offset, so rebuilding an
+    # already processed file cannot move the eyes a second time.
     applied = float(data.get("extras", {}).get("lx_eye_drop", 0.0))
-    if abs(applied - drop) < 1e-6:
+    drop = drop_original - applied
+    if abs(drop) < 1e-9:
         drop = 0.0
     moved = 0
     for mesh in data["meshes"]:
@@ -125,7 +131,7 @@ def main(argv):
                     continue
                 centre = mean([positions[i] for i in members])
                 for i in members:
-                    positions[i][2] += drop          # +Z lowers the part (height = -Z)
+                    positions[i][2] += drop          # diagnostic depth offset; source Y is height
                 print("%-14s island n=%-3d dropped by %.1f mm" % (name, len(members), drop * 1000))
 
                 island_normal = normalise(mean([normals[i] for i in members]))
@@ -138,6 +144,10 @@ def main(argv):
                 axis_len = math.sqrt(sum(c * c for c in axis))
                 dot = sum(island_normal[k] * plate_normal[k] for k in range(3))
                 angle = math.atan2(axis_len, max(-1.0, min(1.0, dot)))
+                if do_rotate:
+                    print("  source normal %s target %s axis %s dot %.4f" % (
+                        [round(v, 4) for v in island_normal], [round(v, 4) for v in plate_normal],
+                        [round(v, 4) for v in normalise(axis)], dot))
                 if do_rotate and axis_len > 1e-6 and angle > 1e-4:
                     rotate_about([positions[i] for i in members], centre, axis, angle)
                     for i in members:
@@ -148,19 +158,19 @@ def main(argv):
                     print("%-14s island n=%-3d rotated %.1f deg onto the plate normal" % (
                         name, len(members), math.degrees(angle)))
 
+                # Rigid translation only. Moving each vertex along a different nearest-vertex normal bends the
+                # card after rotation (measured 2026-12-01: its geometric normal became +Z instead of the face
+                # normal). One shared plate normal preserves the island's shape and orientation.
                 offsets = []
                 for i in members:
                     best = min(reference, key=lambda r: sum(
                         (positions[r][k] - positions[i][k]) ** 2 for k in range(3)))
-                    q, n = positions[best], normals[best]
-                    offsets.append(sum((positions[i][k] - q[k]) * n[k] for k in range(3)))
+                    q = positions[best]
+                    offsets.append(sum((positions[i][k] - q[k]) * plate_normal[k] for k in range(3)))
                 signed = sum(offsets) / len(offsets)
                 for i in members:
-                    best = min(reference, key=lambda r: sum(
-                        (positions[r][k] - positions[i][k]) ** 2 for k in range(3)))
-                    n = normals[best]
                     for k in range(3):
-                        positions[i][k] += n[k] * (clearance - signed)
+                        positions[i][k] += plate_normal[k] * (clearance - signed)
                 print("%-14s island n=%-3d snapped %.1f mm onto the surface" % (
                     name, len(members), (clearance - signed) * 1000))
                 moved += len(members)
@@ -178,7 +188,9 @@ def main(argv):
     if not moved:
         print("no island matched")
         return 1
-    data.setdefault("extras", {})["lx_eye_drop"] = applied + drop_original
+    extras = data.setdefault("extras", {})
+    extras["lx_eye_drop"] = drop_original
+    extras["lx_eye_align"] = signature
     open(buffer_path, "wb").write(buffer)
     json.dump(data, open(path, "w", encoding="utf-8"), indent=1)
     print("placed %d vertices; wrote %s" % (moved, path))

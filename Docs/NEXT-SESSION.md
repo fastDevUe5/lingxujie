@@ -7918,3 +7918,44 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 ### 下一步
 
 按现有 PLAN 接 P2 最小操作闭环；开工先写任务卡并明确本块唯一改动，一次只收一个可验证行为。
+
+## 405. face01 眼睛显示修复与旧坐标结论更正（2026-12-01）
+
+### 官方路线与本块范围
+
+- 官方机制：旧数据在导入前修正，再经 **Interchange glTF → `USkeletalMesh`**；不增加自定义渲染通路或运行时网格修改。
+- 引擎实际蒙皮位置接口是 `USkinnedMeshComponent::GetSkinnedVertexPosition`，出处 `Engine/Source/Runtime/Engine/Classes/Components/SkinnedMeshComponent.h:1477`；它不是 Python `UFUNCTION`，本轮没有声称直接调用它。
+- 与旧做法的差异：取消错误的 Z“下移”，吸附改为整片刚性平移；只处理默认 `m_face01`，不改其他脸型、玩法或关卡。
+
+### 根因与修复
+
+- `mod_inspect m_face01.mod` 的原始 bounds 为 `[-10.45,144.56,-19.74] .. [8.21,162.15,-6.78]`：源数据 **Y 是高度、Z 是深度**。第 398/399 节“+Z 下移 4 cm”实际只改变前后深度，不是高度；该旧结论作废。
+- 两个眼岛各 10 顶点，原始几何法线朝下。先覆盖光照法线会把真实旋转量隐藏成 10.2°；现在先用原始法线旋转几何（实测 128.0°），再修光照法线。
+- 原吸附按每个顶点各自的最近法线移动，会把面片扭坏；现在所有顶点共用同一个脸面法线刚性平移，旋转后的几何法线保持朝向脸面。
+- 保留眼岛 UV 到原贴图眼睛框的 remap；最终不再做 Z 位移（`drop=0`），余量为 3 mm，实测刚性吸附修正量 1.8 mm。
+- `lx_eye_align` 记录参数签名；相同参数重复执行直接跳过，避免重复旋转或累计位移。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+# 实测：两个眼岛 dropped 0.0 mm；rotated 128.0 deg；snapped 1.8 mm
+# 实测：9/9 材质绑定；height 181.4 cm；bottom 0.0；最终 done
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones 95；9 槽均 Material；RESULT: OK；TOTAL: OK
+
+source Tools/env.sh && py Tools/align_eye_islands.py Assets/Moxiang/ue_import/character/character_replica.gltf m_face01 --drop 0 --clearance 0.003 --rotate
+# 实测：eye alignment already applied with the same parameters; nothing to do
+
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+```
+
+- 近景证据：`Saved/Screenshots/face_eyes_fixed_20261201.png`。两只眼睛均回到眼窝并显示；右侧可见眼白与眼线，左侧仍受刘海和阴影影响，整体偏原作深色杏仁眼，不是明亮大眼效果。
+- 编辑器实际视口保持 builder 的全身验收机位；近景由 `captureTransform` 临时拍摄，没有把人的编辑器留在近景。
+- 覆盖范围：默认 face01 的静态近景、材质、骨骼、尺寸和脚本幂等。盲区：未验收其他脸型、动画中眼部表现或 PIE；本块未重跑完整 `run_tests.sh`，第 404 节的 18/0 是本修复前的结果。
+
+### 下一步
+
+由人确认这个眼睛观感是否可接受；若继续放大眼白或调整刘海／光照，另开独立小块，不把精修混入本次显示修复。
