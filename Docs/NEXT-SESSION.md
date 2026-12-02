@@ -9204,3 +9204,53 @@ git diff --check
 - 覆盖范围：hair03 当前资产完整重导、220 点原作／glTF／UE 绑定与第 0 帧法线、位置、原作高光与环境光定义、UE 材质节点、固定机位截图、角色和项目门禁。
 - 盲区：未运行全项目测试；未覆盖其他动画帧、发型、脸型和机位；仍没有原客户端同姿态同机位高分辨率截帧；未复刻原作方向光的全部参数、32/255 环境光与纹理级联。**数值闭环不等于视觉复刻完成。**
 - 下一步：只补原作 `32/255` 环境光项并同机位 A/B，材质其余输入与几何保持不动；若变化仍不能解释原作观感，先停止改材质，取得原客户端同条件像素证据。
+
+
+## 431. hair03 发脸偏离：撤销头发单独镜像，保留已验证骨架（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人指出头发与头部结合偏离，并怀疑被其他部件挡住。同机位材质分组 A/B 后，前发、侧发与颈侧发束仍存在；场景只有一个角色 SkeletalMeshComponent。**没有证据支持“被脸或身体遮住”是整体偏离的主因。** 证据：`hair03_source_specular0_final.png`、`hair03_hair_only.png`、`hair03_without_hair.png`。
+- 官方机制：UE 换件仍使用 SkeletalMesh 与骨架，材质隔离使用 `USkinnedMeshComponent::ShowMaterialSection`；没有自写头发贴合矩阵。原作 `CEngineObject::ChangePart → GXOReplaceModel → CoGXObject::Replace`（`executive_utf8.cpp:742-748`、`GXObject.cpp:556-646`）只换模型、复制动画／材质并更新碰撞；`model.cpp:1749-1812` 共享并按名取 motion。**没有额外的头发平移、旋转或镜像。**
+- 新测量 `Saved/scratch/hair_review/mirror_scalp_clearance.json` 使用完整独立 face/head 的 118 点、182 三角，而不是把身体上 10 个头骨影响点当作完整头皮。原作未镜像 hair03 有 10 点在 0.01 mm 内、16 点在 1 mm 内，最近 `0.00014398 mm`；只镜像头发、头部不动时最近点变成 `92.152336 mm`，1 mm 内为 0。头与发同时镜像则 220 个距离全部恢复，最大误差 `0.0`。这是点面距离，不是原客户端像素或完整穿透测试；长发末端计入均值，均值不能说成整体缝隙。
+- 正式修复只撤销 hair03 的源 X 几何／法线镜像，头发重新使用与头部相同的原始骨链。**保留旧 15 根镜像辅助骨与 112 骨根结构，但 hair03 不引用它们**，避免在本块同时改根骨和 IBM。精简成 97 骨的两次尝试均产生约 2 米动画矩阵误差，未通过回归，已放弃；不是“旧缓存”问题。
+- 最终 `SK_Character_Replica112`：908 点 UE／glTF 动画误差平均／最大 **0.005563 / 0.039858 mm**，绑定残差 **0.000009 / 0.000039 mm**；220 个 hair03 点对原作第 0 帧 UE 平均／最大 **0.000247769 / 0.000448684 mm**。最终近景 `Saved/Screenshots/hair03_unmirrored_verified.png` 可见头顶、刘海与侧发连续衔接；刘海左右方向回到源数据一侧，不再为方向单独镜像头发。
+- 材质仍为 9/9、112 骨、hair03 Specular=0 与 Masked/ref200。全部 section 已恢复，真实角色视口读回 `(-29,-265,116)`、yaw 90、pitch -6。**本块关闭的是头发整体偏离，不宣称颈侧细面、暗部或原客户端像素差异全部关闭。**
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：nodes=113 joints=112；hair03/face01；9/9 slots；高度 181.8 cm；done。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/run_upper_body_normal_test.py
+source Tools/env.sh && py Tools/compare_upper_body_skinning.py \
+  --ue Saved/UpperBodySkinning/ue_lod0_t0.json \
+  --gltf Assets/Moxiang/ue_import/character/character_replica.gltf \
+  --out-dir Saved/UpperBodySkinning
+# 实测：ue_lod0_t0.json 指向 Replica112；908 点；上述 0.005563/0.039858 mm；RESULT: COMPARED。
+
+source Tools/env.sh && py Saved/scratch/hair_review/compare_head_group_to_original.py
+# 实测：hair 220 点；glTF 对原作 0.000107590/0.000226283 mm；
+# UE 对原作 0.000247769/0.000448684 mm；over_0_1mm=0。
+# body/face 中仍有已记录的工程眼部修正等差异，本测试不是全角色零误差。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones=112；9 个材质槽均正常；RESULT: OK；TOTAL: OK。
+
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "EditorToolset.EditorAppToolset" -Tool "CaptureViewport" \
+  -ArgsFile Saved/scratch/hair_review/capture_args.json \
+  -OutFile Saved/scratch/hair_review/final_capture_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/final_capture_raw.json Saved/Screenshots/hair03_unmirrored_verified.png
+# 实测：450149 字节；临时机位 (-7,-38,165)，yaw 90，pitch -3，FOV 90。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/show_all_character_sections.py
+bash Tools/uepy.sh Saved/scratch/hair_review/restore_character_view.py
+# 实测：9 个 section 全 True；真实视口 (-29,-265,116)，yaw 90，pitch -6。
+```
+
+- 覆盖范围：材质遮挡 A/B、原作 ChangePart/Replace/动画共享链、完整 face/head 点面距离、当前 hair03 第 0 帧几何与蒙皮、908 点全网格 UE／glTF 对账、材质与固定机位画面。
+- 盲区：不是原客户端同机位像素；未覆盖其他动画帧、发型、脸型和全部视角；点面距离不是全三角穿透检测。body/face 仍有文档化工程加工，未一并撤回。
+- 下一步：由人看最终头发贴合图；若继续追颈侧细面或暗部，另开单变量小块，不再通过单独镜像头发调整方向。

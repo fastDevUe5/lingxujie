@@ -526,11 +526,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         """
         count = each["vertex_num"]
 
-        # hair03 is the one part whose fringe direction is opposite the generic conversion in the
-        # owner's original-client comparison. Reflect only this part in source X and reverse winding.
-        # Its positions have already been restored from the authored BONE.v3Offset records above,
-        # so this direction correction no longer discards the scalp-placement repair.
-        mirror_geometry = each.get("part") == "m_hair03"
+        # Keep hair and the independently attached head in their authored coordinate frame.
+        # ChangePart/GXOReplaceModel only replaces the model and shares animation; there is no
+        # hair-only reflection. A source-X reflection moved the nearest scalp contact from
+        # 0.000144 mm to 92.152336 mm (mirror_scalp_clearance.json, 2026-12-02).
+        mirror_geometry = False
         transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
                        for p in each["positions"]]
         normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
@@ -587,7 +587,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # collapses the part to the origin, so those parts get weight 1.0 on the head bone.
         rigid = rigid_joint if not block_starts and not block_records else None
         active_joint_of = joint_of
-        if each.get("part") == "m_hair03" and mirror_joint_of_bone:
+        if mirror_geometry and each.get("part") == "m_hair03" and mirror_joint_of_bone:
             active_joint_of = {source: joint_of[mirror]
                                for source, mirror in mirror_joint_of_bone.items()}
         for v in range(count):
@@ -690,11 +690,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         bones = [{"marker": MOD_BONE_MARKER, "index": 0, "parent": MOD_ROOT_PARENT, "name": "root",
                   "node_tm": (0.0,) * 13, "node_matrix": identity}]
 
-    # hair03's owner-confirmed source-X reflection must include the skin matrices, not just POSITION.
-    # Reflecting bind vertices while retaining C * inverse(B) changes the actual animated surface and
-    # produced eight hair/face crossings at stand_default frame 0. Use a duplicate joint chain with
-    # B'=S*B*S and C'=S*C*S (S=diag(-1,1,1)); then the reflected bind mesh skins to S*(offset*C).
-    # Only hair03 references these joints; the body, face and all other variants keep the original rig.
+    # Legacy reflected helper chain retained for the verified 112-joint root/IBM layout.
+    # Hair03 no longer references it: emit_mesh selects these joints only when mirror_geometry is true.
+    # Removing the chain at the same time as the geometry reflection produced a different root/animation
+    # result (NEXT-SESSION 431); keep this repair to one variable. This chain is not an original-client
+    # mechanism. If a future reflected part needs it, B'=S*B*S and C'=S*C*S with S=diag(-1,1,1).
     mirror_joint_of_bone = {}
     hair03_meshes = [each for each in meshes if each.get("part") == "m_hair03"]
     if hair03_meshes and not single_bone:

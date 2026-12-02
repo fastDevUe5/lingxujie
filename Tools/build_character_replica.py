@@ -36,8 +36,9 @@ ROOT = "/Game/Characters/Replica"
 MESH_DIR = ROOT + "/SkeletalMeshes"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
-# This exact asset family has one identity root and 112 imported joints. Do not reuse the older 96
-# or unnumbered assets: their existing Skeletons discard the mirrored hair tracks during reimport.
+# Keep the 112-joint family whose root and animation matrices were verified in NEXT-SESSION 428-430.
+# Hair03 now uses the original chain directly; the unused reflected helpers are retained for this
+# one-variable repair instead of changing the skeleton layout at the same time.
 MESH_NAME = "SK_Character_Replica112"
 MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 
