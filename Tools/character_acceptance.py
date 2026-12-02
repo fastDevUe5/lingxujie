@@ -146,6 +146,11 @@ def main():
                contains="PREFLIGHT: ready")
         app.check("前置日志与工作流", True, "PREFLIGHT: ready")
 
+        parts = app.py("creation option gate", os.path.join(ROOT, "Tools", "character_options.py"),
+                       "--check", contains="CHECK: 32/32 parts resolved; PASS")
+        app.check("创建选项门禁", "CHECK: 32/32 parts resolved; PASS" in parts,
+                  "男/女各 8 发型、8 脸型；hair 6～8 = m_hair_11/12/13")
+
         acquisition = app.bash("fresh official UE CPU skinning", "Tools/uepy.sh",
                                "Tools/character_acceptance_ue.py",
                                contains="RESULT: fresh official CPU skinning acquired")

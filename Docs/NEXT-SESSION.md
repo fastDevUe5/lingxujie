@@ -9386,3 +9386,30 @@ bash Tools/check_character_replica.sh   # 本轮未重跑
 - 覆盖范围：创建选项的头发／脸型映射（男/女 32 项）、矩阵数字与常量出处复核、当前预览选择不变。
 - 盲区：`--check` 只验证“解析到存在的文件”，不验证其他 7 款发型／7 款脸型的几何、材质或画面；V1 未在本轮重跑；原客户端同机位像素仍缺。
 - 下一步：按矩阵 G1，为下一款发型或脸型建立独立原作目标与 UE 对账；不要复用 hair03 的共同镜像假设。
+
+
+## 435. 创建选项门禁接入一键角色验收（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人要求继续矩阵后的下一步：先把选择表门禁接入一键验收。本块完成：`bash Tools/check_character_replica.sh` 现在第 2 项执行 `character_options.py --check`，验收项从 10 项变为 11 项。
+- 官方机制：不涉及 UE 运行时。选择表仍以国服 `HairList_M/W`、`FaceList_M/W` 为准；新增的只是现有编排器里的一个普通子步骤，没有新增编辑器、网络或资产依赖。
+- 与之前做法的差异：V3 之前只能靠人记得手动跑；现在每次 V1 都先验证 32 项选项，选择表回归不会漏。
+- 实测：新增“创建选项门禁”PASS；11 项全 PASS；截图 460176 bytes；真实视口恢复 `(-29,-265,116)`、yaw 90、pitch -6；`RESULT: 0`；`PREFLIGHT: ready`。旧报告是 10 项，18:15 新报告是 11 项，历史文档不追改。
+
+### 怎么验证的
+
+```bash
+bash Tools/check_character_replica.sh
+# 实测：11 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+# 报告：Saved/CharacterAcceptance/report.md（11 行验收项）
+# 截图：Saved/CharacterAcceptance/character.png（460176 bytes）
+# 恢复：(-29,-265,116)、yaw 90、pitch -6
+
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 覆盖范围：选择表 32 项（男/女各 8 发型、8 脸型）+ 原有 10 项角色验收。
+- 盲区：`--check` 只验证解析到存在的文件，不验证其他发型／脸型的几何、材质或画面；V1 仍只覆盖 hair03/face01、第 0 帧、固定机位。
+- 下一步：G1 先做**只读**测量——用独立导出与原作重建判断 hair01 是否需要与 face01 共同镜像，不切换当前预览、不改资产；结论出来再决定是否动导出器。

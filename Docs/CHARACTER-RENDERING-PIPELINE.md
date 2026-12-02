@@ -223,6 +223,7 @@ bash Tools/check_character_replica.sh
 
 | 验收项 | 当前门禁 |
 | --- | --- |
+| 创建选项 | `character_options.py --check` 输出 `CHECK: 32/32 parts resolved; PASS`（男/女各 8 发型、8 脸型） |
 | 官方 UE 采样 | 本轮重新生成；`SK_Character_Replica112`、112 bones、908 render vertices |
 | 材质与骨架 | 当前 9 个材质槽；`character_check.py` 输出 `RESULT: OK`、`TOTAL: OK` |
 | UE／glTF 全网格 | 908 点全配对；最大误差 ≤ 0.1 mm；NaN/Inf=0 |
@@ -232,7 +233,7 @@ bash Tools/check_character_replica.sh
 | 截图与恢复 | 本轮新 PNG、签名和大小有效；临时机位 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90；最后恢复 9 个 section 与真实视口 `(-29,-265,116)`、yaw 90、pitch -6 |
 | 日志与工作流 | `log_scan.py --session` 为 `RESULT: 0`；前后 `preflight.py` 均为 `PREFLIGHT: ready` |
 
-2026-12-02 实测 10 项全部 PASS：UE／glTF 全网格 mean/max=`0.007123/0.039858 mm`；绑定残差 mean/max=`0.000009/0.000039 mm`；hair03 220 点 glTF/source max=`0.000215503403 mm`，UE/source mean/max=`0.005329425/0.0117464961 mm`，`over_0_1mm=0`。
+2026-12-02 接入创建选项门禁后实测 11 项全部 PASS（原 10 项 + 创建选项）：UE／glTF 全网格 mean/max=`0.007123/0.039858 mm`；绑定残差 mean/max=`0.000009/0.000039 mm`；hair03 220 点 glTF/source max=`0.000215503403 mm`，UE/source mean/max=`0.005329425/0.0117464961 mm`，`over_0_1mm=0`。
 
 产物集中在 `Saved/CharacterAcceptance/`：
 
@@ -246,7 +247,7 @@ bash Tools/check_character_replica.sh
 - `LingXuJie.DumpUpperBodySkinning` 直接运行同一个官方 CPU 蒙皮诊断，避免 `Automation RunTests` 初始化无关 MetaSound 测试。适配器与入口见 `LXJUpperBodySkinningDiagnostic.cpp:459-482`。
 - 一键编排直接调用现有 `Tools/mcp.py` 截图客户端，并删除旧产物、验证新 PNG；不再把 PowerShell 转发层的标准输出当成截图成功的唯一证据。
 
-覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；截图入口的真实异常已验证会写 FAIL 报告并恢复视口。
+覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态、创建选项解析与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；截图入口的真实异常已验证会写 FAIL 报告并恢复视口。
 
 ## 8. 角色原作规律与验收矩阵（2026-12-02）
 
@@ -269,7 +270,7 @@ bash Tools/check_character_replica.sh
 
 ```bash
 bash Tools/check_character_replica.sh
-# 期望：10 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+# 期望：11 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
 # 只覆盖当前 hair03/face01、stand_default 第 0 帧、Replica112 与固定机位。
 ```
 
@@ -368,17 +369,17 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 4. **G4 渲染闭环**：逐部件材质、texel、排序与环境光；每项都先取得原作证据再做 UE 单变量。
 5. **G5 视觉金标准**：取得原客户端同姿态同机位高分辨率参考，再处理只能靠像素判断的残余差异。
 
-本节建立矩阵；复核轮只补了选项映射与 V3 门禁，没有修改角色资产、导出器或 V1 验收阈值。
+本节建立矩阵；复核轮补了选项映射、V3 门禁，并把 V3 接入 V1，没有修改角色资产、导出器或 V1 验收阈值。
 
-### 8.8 本节复核记录（2026-12-02 18:06 复核）
+### 8.8 本节复核记录（2026-12-02 18:06 起复核）
 
 | 项 | 复核方式 | 结果 |
 | --- | --- | --- |
-| V1 一键验收 | 未重跑；核对 18:03 的 `Saved/CharacterAcceptance/report.md` 与 `report.json` | 10 项全 PASS，时间戳与报告一致 |
+| V1 一键验收 | 18:03 核对原报告；18:15 接入创建选项门禁后重跑 | 原 10 项 PASS；新 11 项全 PASS（新增“创建选项门禁”） |
 | V2 清单定位器 | 重跑 `py Tools/character_inventory.py` | 30／1211／40／478／824／19，与 8.2 六项数字逐项一致 |
 | V3 选项解析 | 新增并运行 `py Tools/character_options.py --check` | 32/32 parts resolved；hair03 选择哈希不变 |
 | A05 的 954 项 | 读 `moxiang-study/Docs/item-model-to-mod.md:38-39` | 原文确为 954 项，478 是工具口径，冲突成立 |
 | C04 环境光常量 | 读 `Saved/scratch/original_render_audit/typedef.h:61` | `0xff202020` 成立 |
 | 原客户端像素 | 未取得 | 仍为 L3 缺口，C09 保持 ❌ |
 
-本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）和本文档；没有改角色资产、导出器或 V1 阈值。**V1 未重跑**，因为本轮不触碰被 V1 验收的几何、材质、动画或截图路径；下次改这些对象时必须先跑 V1。
+本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）、`Tools/character_acceptance.py`（把 V3 接入一键验收）和本文档；没有改角色资产、导出器或 V1 阈值。**V1 已在 18:15 重跑并通过 11 项**；下次改几何、材质、动画或截图路径仍必须先跑 V1。
