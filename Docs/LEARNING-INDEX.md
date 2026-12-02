@@ -183,6 +183,7 @@
 | **物件悬空 / 贴合地表怎么做** | **`Docs/UE5-Gotchas.md` #135–#140 + `Docs/NEXT-SESSION.md` 222–236** | **Nanite 会让 WPO 静默失效；合并桶无法局部贴合（只能整桶平移）；高度图 V 要对齐 −Y；图集贴图按贴图豁免 V 翻转** |
 | **改火焰 / 烟（火盆、灯笼、烟柱）** | **`Docs/NEXT-SESSION.md` 第 272 节 + `Tools/build_fx.py`** | **贴图按 `.chr→.mod` 的材质名选（skull_flame01 / smoke）；精灵表帧 64×128，卡片高=宽×2；emissive>2 必截顶** |
 | **改角色（材质 / 朝向 / 动画 / 换替身）** | **`Docs/CHARACTER-RENDERING-PIPELINE.md`** + `Docs/NEXT-SESSION.md` 第 277–279、423–433 节 | **先查原作选择 → MOD/ANM → Physique → D3D 链；改后跑 `bash Tools/check_character_replica.sh`，期望 `CHARACTER_ACCEPTANCE: PASS`；脸独立挂头骨，hair03 必须发头共同镜像；骨骼网格无 `set_material`（gotcha #144）** |
+| **给执行端派角色数据提取 / 偏差账任务** | **[`Docs/CHARACTER-EXTRACTION-CHECKLIST.md`](CHARACTER-EXTRACTION-CHECKLIST.md)** + **[偏差账模板](templates/CHARACTER-DEVIATION-LEDGER.template.json)** | **先出字段、冲突、哈希，不先改资产；`col3`/`col32` 与 478/954 不得静默定案；`UNEXPLAINED` 阻断批量** |
 | **定位「某处怪东西是谁」** | `Docs/UE5-Gotchas.md` #140 | **直接读用户视口相机位置**，再在源对象表里按 ±500 cm 筛选，不需要人报坐标 |
 | **动画怎么播 / 蒙太奇 / 状态机** | **`Docs/UE5-ANIMATION-RUNTIME.md`** | 槽位机制 + Notify 对应墨香特效脚本 |
 | **想知道引擎有什么现成工具** | **`Docs/UE-TOOLSET-MAP.md`** | **217 个工具，先查再写** |

@@ -385,3 +385,17 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | 原客户端像素 | 未取得 | 仍为 L3 缺口，C09 保持 ❌ |
 
 本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）、`Tools/character_acceptance.py`（把 V3 接入一键验收）、`Tools/export_mod_anim_gltf.py`（face01 镜像跟随 hair03）、`Assets/Map/log_allowlist.json`（临时 96↔112 切换产生的 2 条已知骨架合并日志，3→4）和本文档；最终资产已恢复为 hair03/face01，hair03 导出对照 MATCH，V1 阈值未动。**V1 在 18:15、18:20、18:29 均通过 11 项**；下次改几何、材质、动画或截图路径仍必须先跑 V1。
+
+## 9. 执行端模板（2026-12-02）
+
+角色数据提取和偏差分账已有可直接交给执行端的模板：
+
+- 字段提取清单：[`Docs/CHARACTER-EXTRACTION-CHECKLIST.md`](CHARACTER-EXTRACTION-CHECKLIST.md)
+- 结构化偏差账：[`Docs/templates/CHARACTER-DEVIATION-LEDGER.template.json`](templates/CHARACTER-DEVIATION-LEDGER.template.json)
+
+使用规则：
+
+1. 提取阶段只读研究区，不修改 UE 资产、glTF、材质和验收阈值；
+2. `col3`／`col32`、478／954 等冲突保留原值，由 Kimi 定口径，执行端不得静默合并；
+3. 偏差账必须区分 `ORIGINAL`、`LOSSLESS_CONVERSION`、`ENGINE_ADAPTATION`、`APPROVED_CHANGE`、`UNEXPLAINED`；
+4. `UNEXPLAINED` 一律阻断批量，`APPROVED_CHANGE` 必须有 owner 批准和可测影响范围。

@@ -1,0 +1,439 @@
+{
+  "schema_version": "1.0",
+  "document_type": "character_deviation_ledger",
+  "template_only": true,
+  "state": "template",
+  "ledger_id": "TEMPLATE-CHARACTER-DEVIATION-LEDGER",
+  "updated_at": null,
+  "authority": {
+    "source_root": "C:/Users/tk/Desktop/moxiang-study",
+    "project_root": "C:/Users/tk/Desktop/lingxujie",
+    "source_order": [
+      "国服客户端文件与客户端源码",
+      "研究区已解码表",
+      "研究区说明文档",
+      "UE/glTF 当前实现（仅对账，不作为原作）"
+    ]
+  },
+  "scope": {
+    "sample_id": "",
+    "sex": "man",
+    "parts": [],
+    "animation": "",
+    "frames": [],
+    "lod": null,
+    "camera": null,
+    "coverage_note": ""
+  },
+  "classification_legend": {
+    "ORIGINAL": "原作本身的行为，原样保留。必须有原作证据。",
+    "LOSSLESS_CONVERSION": "坐标、单位、行列向量、IBM 等表达转换，理论上可逆且不改变目标结果。",
+    "ENGINE_ADAPTATION": "用 UE 官方机制表达原作行为；实现可不同，但必须有数值或行为对账。",
+    "APPROVED_CHANGE": "为 UE 适配或可读性主动改变原作；必须有 owner 批准和影响范围。",
+    "UNEXPLAINED": "尚未查明来源的差异；阻断批量复刻，不得标为 batch_eligible。"
+  },
+  "entry_rules": [
+    "每一条必须同时写 source_behavior 与 project_behavior，不能只写结论。",
+    "APPROVED_CHANGE 的 approval.required=true，且必须有 owner、日期和证据。",
+    "UNEXPLAINED 的 batch_eligible 必须为 false。",
+    "status=accepted 必须有可复制 acceptance.command 和 acceptance.expected。",
+    "expected_difference 必须写 metric、unit、allowed_max 或 allowed_count。",
+    "证据级别只能是 measured、reproduced、observed、hypothesis。",
+    "template_only=true 的示例不得当作正式批准记录。"
+  ],
+  "summary": {
+    "total": 0,
+    "by_class": {
+      "ORIGINAL": 0,
+      "LOSSLESS_CONVERSION": 0,
+      "ENGINE_ADAPTATION": 0,
+      "APPROVED_CHANGE": 0,
+      "UNEXPLAINED": 0
+    },
+    "batch_eligible_count": 0
+  },
+  "entry_template": {
+    "deviation_id": "DEV-0000",
+    "template_only": false,
+    "title": "",
+    "change_class": "ORIGINAL",
+    "status": "proposed",
+    "batch_eligible": false,
+    "scope": {
+      "sample_id": "",
+      "sex": "man",
+      "parts": [],
+      "animation": "",
+      "frames": [],
+      "lod": null,
+      "camera": null
+    },
+    "source_behavior": {
+      "summary": "",
+      "evidence": [
+        {
+          "path": "",
+          "locator": "",
+          "sha256": ""
+        }
+      ]
+    },
+    "project_behavior": {
+      "summary": "",
+      "implementation": [
+        {
+          "path": "",
+          "locator": ""
+        }
+      ]
+    },
+    "transform": {
+      "kind": "none",
+      "expression": "",
+      "reversible": null
+    },
+    "affected": {
+      "parts": [],
+      "vertices": null,
+      "triangles": null,
+      "material_slots": [],
+      "draw_groups": [],
+      "notes": ""
+    },
+    "expected_difference": {
+      "metric": "",
+      "unit": "",
+      "allowed_max": null,
+      "allowed_count": null,
+      "measured": null,
+      "status": "pending"
+    },
+    "acceptance": {
+      "check_id": "",
+      "command": "",
+      "expected": ""
+    },
+    "approval": {
+      "required": false,
+      "approver": "",
+      "date": null,
+      "evidence": ""
+    },
+    "evidence_level": "hypothesis",
+    "risk": "",
+    "notes": ""
+  },
+  "entries": [],
+  "examples": [
+    {
+      "deviation_id": "DEV-EXAMPLE-001",
+      "template_only": true,
+      "title": "示例：厘米到米的单位转换",
+      "change_class": "LOSSLESS_CONVERSION",
+      "status": "proposed",
+      "batch_eligible": false,
+      "scope": {
+        "sample_id": "example-only",
+        "sex": "man",
+        "parts": [
+          "body01"
+        ],
+        "animation": "stand_default",
+        "frames": [
+          0
+        ],
+        "lod": 0,
+        "camera": "fixed"
+      },
+      "source_behavior": {
+        "summary": "占位：填写原作使用的单位与坐标方向，并给出源文件定位。",
+        "evidence": [
+          {
+            "path": "<source path>",
+            "locator": "<line/offset>",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "project_behavior": {
+        "summary": "占位：填写 glTF/UE 中的等价表达，不能只写“已转换”。",
+        "implementation": [
+          {
+            "path": "<project path>",
+            "locator": "<line/function>"
+          }
+        ]
+      },
+      "transform": {
+        "kind": "unit",
+        "expression": "ue_value = source_value * 0.01",
+        "reversible": true
+      },
+      "affected": {
+        "parts": [
+          "body01"
+        ],
+        "vertices": null,
+        "triangles": null,
+        "material_slots": [],
+        "draw_groups": [],
+        "notes": "占位：转换本身不应改变最终世界尺寸。"
+      },
+      "expected_difference": {
+        "metric": "world_space_vertex_distance",
+        "unit": "mm",
+        "allowed_max": null,
+        "allowed_count": null,
+        "measured": null,
+        "status": "pending"
+      },
+      "acceptance": {
+        "check_id": "TBD",
+        "command": "<copyable command>",
+        "expected": "<exact expected output>"
+      },
+      "approval": {
+        "required": false,
+        "approver": "",
+        "date": null,
+        "evidence": ""
+      },
+      "evidence_level": "hypothesis",
+      "risk": "占位示例，不得复制为正式记录。",
+      "notes": "必须由独立数据路径证明可逆，不能用 UE 结果自我证明。"
+    },
+    {
+      "deviation_id": "DEV-EXAMPLE-002",
+      "template_only": true,
+      "title": "示例：动态 VB 蒙皮改为官方 SkeletalMesh",
+      "change_class": "ENGINE_ADAPTATION",
+      "status": "proposed",
+      "batch_eligible": false,
+      "scope": {
+        "sample_id": "example-only",
+        "sex": "man",
+        "parts": [
+          "hair03"
+        ],
+        "animation": "stand_default",
+        "frames": [
+          0
+        ],
+        "lod": 0,
+        "camera": "fixed"
+      },
+      "source_behavior": {
+        "summary": "占位：填写原作运行时的逐帧 VB 更新路径与骨骼矩阵公式。",
+        "evidence": [
+          {
+            "path": "<source path>",
+            "locator": "<line/offset>",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "project_behavior": {
+        "summary": "占位：填写 UE 的 USkeletalMeshComponent 官方蒙皮路径。",
+        "implementation": [
+          {
+            "path": "<project path>",
+            "locator": "<line/function>"
+          }
+        ]
+      },
+      "transform": {
+        "kind": "matrix",
+        "expression": "UE skinning = sum(weight_i * BONE.v3Offset * Physique_i)",
+        "reversible": null
+      },
+      "affected": {
+        "parts": [
+          "hair03"
+        ],
+        "vertices": null,
+        "triangles": null,
+        "material_slots": [],
+        "draw_groups": [],
+        "notes": "占位：必须写实际比较的顶点数。"
+      },
+      "expected_difference": {
+        "metric": "skinned_vertex_distance",
+        "unit": "mm",
+        "allowed_max": null,
+        "allowed_count": null,
+        "measured": null,
+        "status": "pending"
+      },
+      "acceptance": {
+        "check_id": "TBD",
+        "command": "<copyable command>",
+        "expected": "<exact expected output>"
+      },
+      "approval": {
+        "required": false,
+        "approver": "",
+        "date": null,
+        "evidence": ""
+      },
+      "evidence_level": "hypothesis",
+      "risk": "占位示例；PBR 渲染不等价于原作固定管线，不能混写。",
+      "notes": "必须与 ORIGINAL 的几何/蒙皮目标分开记录。"
+    },
+    {
+      "deviation_id": "DEV-EXAMPLE-003",
+      "template_only": true,
+      "title": "示例：眼部间距可读性调整",
+      "change_class": "APPROVED_CHANGE",
+      "status": "proposed",
+      "batch_eligible": false,
+      "scope": {
+        "sample_id": "example-only",
+        "sex": "man",
+        "parts": [
+          "face01"
+        ],
+        "animation": "stand_default",
+        "frames": [
+          0
+        ],
+        "lod": 0,
+        "camera": "fixed"
+      },
+      "source_behavior": {
+        "summary": "占位：填写原作眼部位置/UV/材质证据。",
+        "evidence": [
+          {
+            "path": "<source path>",
+            "locator": "<line/offset>",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "project_behavior": {
+        "summary": "占位：填写工程追加的间距、位置、UV、法线或补光加工。",
+        "implementation": [
+          {
+            "path": "<project path>",
+            "locator": "<line/function>"
+          }
+        ]
+      },
+      "transform": {
+        "kind": "other",
+        "expression": "",
+        "reversible": null
+      },
+      "affected": {
+        "parts": [
+          "face01"
+        ],
+        "vertices": null,
+        "triangles": null,
+        "material_slots": [
+          "face"
+        ],
+        "draw_groups": [],
+        "notes": "占位：必须写超过阈值的点数与最大误差。"
+      },
+      "expected_difference": {
+        "metric": "vertex_distance",
+        "unit": "mm",
+        "allowed_max": null,
+        "allowed_count": null,
+        "measured": null,
+        "status": "pending"
+      },
+      "acceptance": {
+        "check_id": "TBD",
+        "command": "<copyable command>",
+        "expected": "<exact expected output>"
+      },
+      "approval": {
+        "required": true,
+        "approver": "OWNER（待填）",
+        "date": null,
+        "evidence": "<approval reference>"
+      },
+      "evidence_level": "hypothesis",
+      "risk": "占位示例；没有 owner 批准不得标 accepted。",
+      "notes": "不得把可读性加工写成原作零误差。"
+    },
+    {
+      "deviation_id": "DEV-EXAMPLE-004",
+      "template_only": true,
+      "title": "示例：尚未解释的暗部或细线差异",
+      "change_class": "UNEXPLAINED",
+      "status": "proposed",
+      "batch_eligible": false,
+      "scope": {
+        "sample_id": "example-only",
+        "sex": "man",
+        "parts": [
+          "hair03"
+        ],
+        "animation": "stand_default",
+        "frames": [
+          0
+        ],
+        "lod": 0,
+        "camera": "fixed"
+      },
+      "source_behavior": {
+        "summary": "占位：目前已知的原作面/材质/光照证据。",
+        "evidence": [
+          {
+            "path": "<source path>",
+            "locator": "<line/offset>",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "project_behavior": {
+        "summary": "占位：当前 UE 中观察到的残留现象与已排除项。",
+        "implementation": [
+          {
+            "path": "<project path>",
+            "locator": "<line/function>"
+          }
+        ]
+      },
+      "transform": {
+        "kind": "none",
+        "expression": "",
+        "reversible": null
+      },
+      "affected": {
+        "parts": [
+          "hair03"
+        ],
+        "vertices": null,
+        "triangles": null,
+        "material_slots": [],
+        "draw_groups": [],
+        "notes": "占位：记录已知面组/截图/机位，但不把推测写成原因。"
+      },
+      "expected_difference": {
+        "metric": "visual_residual",
+        "unit": "unknown",
+        "allowed_max": null,
+        "allowed_count": null,
+        "measured": null,
+        "status": "pending"
+      },
+      "acceptance": {
+        "check_id": "TBD",
+        "command": "<copyable command>",
+        "expected": "<exact expected output>"
+      },
+      "approval": {
+        "required": false,
+        "approver": "",
+        "date": null,
+        "evidence": ""
+      },
+      "evidence_level": "observed",
+      "risk": "阻断批量；不得用删面、换材质或调光掩盖。",
+      "notes": "占位示例；未查明就是未查明。"
+    }
+  ]
+}

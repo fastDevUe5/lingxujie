@@ -9463,3 +9463,44 @@ bash Tools/check_character_replica.sh
 - 覆盖范围：hair01/hair03 的 face01 镜像开关、hair03 旧/新导出等价性、hair01 同机位作者方向观察、V1 全量回归。
 - 盲区：hair01 方向只是单张同机位观察，不是原作像素；没有 hair01 的独立数值目标；临时切换触发了 2 条已知 Interchange 骨架合并日志（allowlist 3→4）；探针仍在 `Saved/scratch/`，不是常驻门禁。
 - 下一步：由 owner 看 `Saved/Screenshots/hair01_vs_hair03.png`。若“左”对，保持作者方向默认，并把 hair01 标为“作者方向已确认”（仍不是原作像素闭环）；若“右”对，把 hair01 加入 `mirror_head_group` 重导重截，不手改网格。
+
+
+## 437. 角色执行端模板：字段提取清单与结构化偏差账（2026-12-02）
+
+### 结论与边界
+
+- 人要求按 Kimi 的分工建议执行“可派发给 DeepSeek”的任务；本块只产出两个执行端模板，没有修改角色资产、glTF、材质、关卡、导出器或验收阈值。
+- 新增 `Docs/CHARACTER-EXTRACTION-CHECKLIST.md`：按“源数据 → 字段契约 → 冲突 → 输出目录 → 门禁 → 停止条件”定义执行端要提取的内容。
+- 新增 `Docs/templates/CHARACTER-DEVIATION-LEDGER.template.json`：把原作行为、无损转换、UE 适配、批准加工和未解释差异分开；示例均标 `template_only=true`，不是正式批准记录。
+- 模板已经固化两处必须保留的冲突：
+  - 物品表表头是 `id,name,col2..col60`；`24250` 的 `col3=col32=152`，`36300` 的 `col3=2160`、`col32=679`。执行端必须同时提取两列，不能硬编码 `col3`。
+  - `final_decoded/.../ModList_M.bin.txt` 是 `man.chx` + 声明数 954 + 954 个模型；`tables/Resource_Client_ModList_M.bin.csv` 末尾有 2 行脏数据；当前 `character_inventory.py` 的 `478` 是大小写敏感 `.mod$` 只数小写条目的工具口径，不是权威计数。
+- `man.chx` 仍是 5 个基础部件且不含衣服；`character_options.py --check` 本轮实测 `32/32 parts resolved; PASS`。这个 PASS 只覆盖选项解析，不覆盖其他角色规律。
+
+### 怎么验证的
+
+```powershell
+py Tools/preflight.py
+# 期望/实测：PREFLIGHT: ready
+
+py Tools/character_options.py --check
+# 实测：CHECK: 32/32 parts resolved; PASS
+
+py -m json.tool Docs/templates/CHARACTER-DEVIATION-LEDGER.template.json > $null
+# 实测：JSON: PASS（exit code 0）
+
+py Saved/scratch/validate_character_templates.py
+# 实测：classes=5 examples=4 entries=0；RESULT: PASS
+
+git diff --check
+# 实测：无输出，exit code 0
+```
+
+- 本轮额外只读抽样：`Saved/scratch/check_character_source_columns.py`，核对物品表列值、表头 61 列、`ModList_M` 前导与条目。该脚本是临时证据，不属于常驻工具。
+- 文档入口已同步到 `Docs/CHARACTER-RENDERING-PIPELINE.md` 第 9 节和 `Docs/LEARNING-INDEX.md`。
+
+### 覆盖范围与盲区
+
+- 覆盖：模板结构、现有来源路径、两个已知字段冲突、JSON 可解析、现有选项门禁和项目门禁。
+- 盲区：尚未执行全量字段提取；尚未生成 `Saved/CharacterExtraction/` 下的实际报告；尚未实现 `EXTRACTION:` 机器门禁；没有验证 954 条 ModList 与全部物品行的映射；没有重跑 V1。
+- 下一步：由执行端按清单 P0–P2 先做全量源清单、选项和物品/ModList 冲突审计；冲突交 Kimi 定口径后再进入 MOD/ANM 与角色小样本，不先改资产。
