@@ -154,15 +154,16 @@ def texture_source(stem):
         log("decoded authored DDS without row flip %s -> %s" %
             (os.path.basename(source), os.path.basename(cached)))
         return cached
-    # face01's authored TIF carries alpha; the same-name DXT1 DDS is fully opaque. Preserve the TIF RGBA
-    # channels losslessly and match the established DDS row order before the official UE texture import.
-    if stem == "m_face01":
+    # face01 and hair03 have authored TIF alpha. Their old cached PNGs are fully opaque, which discards
+    # the client's TEX_FLAG_ALPHA_OPASITY path. Preserve TIF RGBA losslessly and use the established
+    # TIF row flip before the official UE texture import; do not change the already-verified UVs.
+    if stem in ("m_face01", "m_hair03"):
         source = os.path.join(STUDY, "resources", "tif", stem + ".tif")
         if not os.path.exists(source):
             log("texture source missing: %s" % source)
             return None
         cached = os.path.join(CONVERTED_DIR, stem + "_rgba.png")
-        if not os.path.exists(cached):
+        if stem == "m_hair03" or not os.path.exists(cached):
             os.makedirs(CONVERTED_DIR, exist_ok=True)
             import tif_to_png
             tif_to_png.convert(source, cached, flip=True)
@@ -202,9 +203,9 @@ def ensure_texture(stem):
     if source is None:
         log("texture source missing: %s" % stem)
         return None
-    # Reimport hair01 even when the asset exists: the old asset contains the wrong long-hair cache.
-    # The asset name and material slot stay unchanged, so every existing reference receives the fix.
-    if stem != "m_hair01" and unreal.EditorAssetLibrary.does_asset_exist(path):
+    # Reimport corrected hair sources even when the asset exists: hair01 had the wrong long-hair cache,
+    # and hair03's old texture was fully opaque. Stable asset names keep every existing material reference.
+    if stem not in ("m_hair01", "m_hair03") and unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.EditorAssetLibrary.load_asset(path)
     task = unreal.AssetImportTask()
     task.filename = source
@@ -279,9 +280,10 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         library.recompile_material(material)
         unreal.EditorAssetLibrary.save_loaded_asset(material)
         log("material %s <- %s (two_sided=%s, push=%.1f)" % (name, texture.get_name(), bool(two_sided), push_cm))
-    if eye_fill:
-        # Migrate the already-created open_alpha asset too; editing only the creation branch would
-        # leave the live face translucent forever because ensure_material reuses existing assets.
+    if eye_fill or stem == "m_hair03":
+        # Migrate existing assets too: ensure_material reuses them. The client enables texture-alpha
+        # testing whenever the loaded diffuse texture has TEX_FLAG_ALPHA_OPASITY (MaterialManager.cpp
+        # 278-285 and d3d_helper.cpp 157-165). UE's official equivalent is UMaterial::BLEND_Masked.
         library = unreal.MaterialEditingLibrary
         samples = [node for node in library.get_material_expressions(material)
                    if isinstance(node, unreal.MaterialExpressionTextureSample)]
@@ -291,7 +293,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
             library.connect_material_property(samples[0], "A", unreal.MaterialProperty.MP_OPACITY_MASK)
             library.recompile_material(material)
             unreal.EditorAssetLibrary.save_loaded_asset(material)
-            log("face depth path: MASKED, alpha ref 200 (opaque depth, no translucent sorting)")
+            log("%s depth path: MASKED, alpha ref 200" % stem)
     usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
     if not unreal.MaterialEditingLibrary.has_material_usage(material, usage):
         unreal.MaterialEditingLibrary.set_material_usage(material, usage)

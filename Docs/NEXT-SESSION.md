@@ -8947,3 +8947,53 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 - 截图继续使用临时 `captureTransform=(-7,-38,165)`、yaw 90、pitch -3、FOV 90；真实视口恢复 `(-29,-264,118)`、yaw 90、pitch -6。
 - 覆盖：当前静态网格全部发脸三角形求交、原作材质与排序源码、UE 实际材质节点、同机位画面、角色槽位及门禁。盲区：未覆盖动画中的动态相交、其他发型／脸型和原客户端同机位高分辨率截帧。**8 对源几何相交仍如实保留，不宣称几何穿插已被消除；本块消除的是错误透明排序造成的额外碎片。**
 - 下一步：回第 408 节肩颈／胸部测量；若动画中另见发丝穿插，作为独立动态蒙皮块量测，不在本块继续改几何。
+
+
+## 427. hair03 补齐原作 TIF Alpha 与 Masked 路径；残余黑线确认是发脸相交（2026-12-02）
+
+### 结论与原作机制
+
+- 人指出当前画面仍有碎片感。重启后只读实机核验：face01 的修正**确实仍生效**，`BLEND_MASKED`、阈值 `200/255`、`Opacity Mask=TextureSample.A`；但 hair03 实际槽位仍为 `BLEND_OPAQUE`，且旧 `m_hair03.png` 的 65,536 个像素 Alpha 全为 255。因此是“脸部已生效，头发漏改了贴图来源与裁切路径”，不是人的错觉。
+- 原作 hair03 TIF 有 **1,805** 个非全不透明像素，其中 **1,579** 个低于 Alpha Ref 200、**753** 个为 0。旧缓存把这些信息全部丢失。
+- 第 426 节对原作透明逻辑的记录不完整，现更正：`MaterialManager.cpp:278-285` 会在漫反射贴图带 `TEX_FLAG_ALPHA_OPASITY` 时把该标志并入 `dwAlpha`；`d3d_helper.cpp:157-165` 随即使能 Alpha Test（该分支也使能 Alpha Blend）。不能只用 `fTransparency=0` 推断贴图 Alpha 不参与渲染。
+- 本块按官方 UE 机制只修 hair03：`UMaterial::BLEND_Masked` + `Opacity Mask`，阈值 `200/255`；贴图从原作 `m_hair03.tif` 无损生成 `m_hair03_rgba.png` 并强制重导入同名 `T_m_hair03`，保留现有材质引用。几何、作者 UV、源 X 镜像、眼睛、面组顺序与相机均未改。
+
+### 实际画面与残余问题
+
+- 修改前当前图：`Saved/Screenshots/hair03_current_actual.png`；修改后同机位图：`Saved/Screenshots/hair03_masked_tif.png`。修改后发束纹理与边缘明显完整，face01 仍保持 Masked，hair03 实机也读回 Masked。
+- 颈侧仍有一条黑色裂片。临时把 live slot 5 换成现有皮肤材质并立即恢复后，`hair03_skin_diagnostic.png` 中黑线消失，证明该片属于**头发几何**，不是脸部或身体。临时覆盖没有保存。
+- 静态最终 glTF 仍有第 426 节测得的 **8 对真实发脸三角相交**；其中 6 对位于颈侧，2 对位于侧脸。相关发丝顶点在原作 TIF 中无论按 V 还是 1-V 采样，Alpha 全为 255，排除“这些交点本应被贴图裁掉”。
+- 镜像只读对照：当前方向为 8 对；把 hair03 的源 X 镜像撤回去则变为 **24 对**，所以不得再用翻方向处理本问题。
+- 两种几何候选都未采用：整头沿自身法线外推在 0.01–0.05 cm 仍为 8 对，0.075 cm 反增为 9 对；只移动 12 个相交顶点虽可消除原相交，但最大位移约 **1.2 cm** 且新增 `(107,94)` 交叉。**没有把这些候选写进正式构建。**
+
+### 怎么验证的
+
+```bash
+bash Tools/uepy.sh Saved/scratch/hair_review/check_face_depth.py
+# 重启后实测：FACE_BLEND=MASKED；FACE_CLIP=0.7843137383；TextureSample A。
+bash Tools/uepy.sh Saved/scratch/hair_review/audit_current_character.py
+# 修改前：hair03=OPAQUE、MASK=None；face01=MASKED。
+# 修改后：live slot 5/6 均为 MASKED；阈值均为 0.7843137383；Mask 均为 TextureSample A。
+source Tools/env.sh && py Saved/scratch/hair_review/audit_hair_alpha.py
+# 旧 PNG：not_255=0；原作 TIF 与新 RGBA PNG 均为 not_255=1805、below_200=1579、zero=753。
+bash Tools/uepy.sh Tools/build_character_replica.py
+# 实测：converted RGBA m_hair03.tif；重导入 T_m_hair03；hair03/face01 depth path=MASKED；
+# eye alignment already applied；9/9 slots；done。
+bash Tools/uepy.sh Tools/character_check.py
+# 新增 face01/hair03 Masked+Alpha+阈值断言；实测 bones=95、9/9 Material、RESULT: OK、TOTAL: OK。
+source Tools/env.sh && py Saved/scratch/hair_review/audit_hair_face_intersection.py
+# 实测：244 发丝三角形、182 脸部三角形、8 对相交。
+source Tools/env.sh && py Saved/scratch/hair_review/audit_intersection_uv_alpha.py
+# 8 对涉及的所有发丝顶点，两种 V 行序下原作 Alpha 均为 255。
+source Tools/env.sh && py Saved/scratch/hair_review/measure_mirror_intersections.py
+# 当前 8 对；撤回源 X 镜像 24 对。只读，没有改正式数据。
+source Tools/env.sh && py Saved/scratch/hair_review/measure_hair_clearance.py
+source Tools/env.sh && py Saved/scratch/hair_review/measure_local_clearance.py
+# 两种候选均不满足“无新相交且最小位移”，未采用。
+bash Tools/log_scan.sh && git diff --check
+# 实测：RESULT: 0；无新错误／警告；diff 无错误。
+```
+
+- 截图继续使用临时 `captureTransform=(-7,-38,165)`、yaw 90、pitch -3、FOV 90；真实角色视口由构建器恢复 `(-29,-264,118)`、yaw 90、pitch -6。
+- 覆盖：重启后的实际材质与槽位、原作／当前贴图 Alpha 全量计数、同机位画面、黑线材质归属、静态发脸求交、镜像与两种位移候选、角色及日志门禁。盲区：未覆盖动画中的动态相交、原客户端同机位高分辨率截帧、其他发型／脸型。**本块已补齐头发透明数据并减轻碎片感，但没有宣称 8 对真实几何相交已消除。**
+- 下一步：若继续消除残余颈侧裂片，先取得原客户端相同绑定姿态／机位的可见证据，确认原作如何处理这 8 对交点；不得直接采用已证伪的整头外推或局部最近顶点推出。否则回第 408 节肩颈／胸部测量。

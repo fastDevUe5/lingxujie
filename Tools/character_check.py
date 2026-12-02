@@ -50,6 +50,22 @@ for path in MESHES:
             if not unreal.MaterialEditingLibrary.has_material_usage(material, usage):
                 flag = " BAD (missing skeletal usage)"
                 bad += 1
+        if slot_name in ("m_face01_mat0", "m_hair03_mat0") and isinstance(material, unreal.Material):
+            # The client uses texture-alpha testing for these RGBA TIFs. Guard the corresponding UE
+            # depth path so a stale opaque/translucent material cannot silently bring the fragments back.
+            mode = material.get_editor_property("blend_mode")
+            clip = material.get_editor_property("opacity_mask_clip_value")
+            library = unreal.MaterialEditingLibrary
+            node = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_OPACITY_MASK)
+            output = library.get_material_property_input_node_output_name(
+                material, unreal.MaterialProperty.MP_OPACITY_MASK)
+            valid = (mode == unreal.BlendMode.BLEND_MASKED
+                     and abs(clip - 200.0 / 255.0) < 1e-6
+                     and isinstance(node, unreal.MaterialExpressionTextureSample)
+                     and str(output) == "A")
+            if not valid:
+                flag += " BAD (expected masked texture alpha, ref 200)"
+                bad += 1
         print("  %02d %-20s %-40s %s%s" % (index, slot_name, material.get_name(), klass, flag))
     if bad:
         print("  RESULT: CHECK (%d bad slots)" % bad)
