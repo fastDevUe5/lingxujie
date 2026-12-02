@@ -11,10 +11,10 @@ namespace
 {
 	const TCHAR* kReplicaMesh =
 		TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/"
-		     "SK_Character_Replica96.SK_Character_Replica96");
+		     "SK_Character_Replica112.SK_Character_Replica112");
 	const TCHAR* kReplicaClip =
 		TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/"
-		     "SK_Character_Replica96_Anim.SK_Character_Replica96_Anim");
+		     "SK_Character_Replica112_Anim.SK_Character_Replica112_Anim");
 }
 
 ALXJCreationPreviewActor::ALXJCreationPreviewActor()

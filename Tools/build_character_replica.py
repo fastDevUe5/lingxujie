@@ -36,7 +36,9 @@ ROOT = "/Game/Characters/Replica"
 MESH_DIR = ROOT + "/SkeletalMeshes"
 TEXTURE_DIR = ROOT + "/Textures"
 MATERIAL_DIR = ROOT + "/Materials"
-MESH_NAME = "SK_Character_Replica96"
+# This exact asset family has one identity root and 112 imported joints. Do not reuse the older 96
+# or unnumbered assets: their existing Skeletons discard the mirrored hair tracks during reimport.
+MESH_NAME = "SK_Character_Replica112"
 MESH_PATH = MESH_DIR + "/" + MESH_NAME + "." + MESH_NAME
 
 GLTF = "C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/character/character_replica.gltf"

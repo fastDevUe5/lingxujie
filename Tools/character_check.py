@@ -15,7 +15,7 @@ usage flag. Exit code is 0 only when every mesh reports RESULT: OK.
 import unreal
 
 MESHES = (
-    "/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96.SK_Character_Replica96",
+    "/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica112.SK_Character_Replica112",
 )
 
 problems = 0

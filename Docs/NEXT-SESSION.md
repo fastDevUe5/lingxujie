@@ -8997,3 +8997,95 @@ bash Tools/log_scan.sh && git diff --check
 - 截图继续使用临时 `captureTransform=(-7,-38,165)`、yaw 90、pitch -3、FOV 90；真实角色视口由构建器恢复 `(-29,-264,118)`、yaw 90、pitch -6。
 - 覆盖：重启后的实际材质与槽位、原作／当前贴图 Alpha 全量计数、同机位画面、黑线材质归属、静态发脸求交、镜像与两种位移候选、角色及日志门禁。盲区：未覆盖动画中的动态相交、原客户端同机位高分辨率截帧、其他发型／脸型。**本块已补齐头发透明数据并减轻碎片感，但没有宣称 8 对真实几何相交已消除。**
 - 下一步：若继续消除残余颈侧裂片，先取得原客户端相同绑定姿态／机位的可见证据，确认原作如何处理这 8 对交点；不得直接采用已证伪的整头外推或局部最近顶点推出。否则回第 408 节肩颈／胸部测量。
+
+
+## 428. hair03 蒙皮矩阵闭环；颈侧黑线反查为原作真实三角面（2026-12-02）
+
+### 最终结论
+
+- 本块完成几何、绑定、蒙皮、UV、方向和材质路径的数据闭环。**颈侧细黑线已定位到原作 `m_hair03` 的真实三角面，绕序与蒙皮均正确；没有删面、改贴图颜色或改成全局单面，残余视觉差异如实保留。**
+- 第 427 节把黑线归因为发脸相交；本块使用实际蒙皮后的顶点重新求交，244 个发丝三角形与 182 个脸部三角形为 **0 对相交**，因此该归因已被新证据推翻。第 427 节静态旧链的 8 对相交不再代表当前正式资产。
+- 原作 hair03 材质 `flag=0x101`，即 FILTER + TWO_SIDE（`typedef.h:496-499`、`MaterialManager.cpp:308-309`）。`VLSMeshObject.cpp:182-206`、`VLMeshObject.cpp:318-319/428-429`、`PLMeshObject.cpp:354-417` 在双面材质下设置 `D3DCULL_NONE`，随后恢复 `D3DCULL_CCW`；UE 正式材质必须保留双面。
+- 当前正式 `M_Replica_m_hair03_m` 为 Default Lit、`BLEND_MASKED`、双面、阈值 `200/255`。临时 Unlit／Opaque／单面实验均未保存为正式状态。
+
+### 蒙皮矩阵修正与数值验收
+
+- `Tools/export_mod_anim_gltf.py` 修正普通骨骼静态局部矩阵的 `decompose()` 基向量排列：源点是行向量、glTF 是列向量，转换后的源基向量必须写入矩阵列。96 根普通骨骼最大误差由 **1.4000806** 降为 **5.3453318e-7**。
+- 普通动画四元数使用 `(-x,-z,y,w)`；hair03 的 15 根镜像复制骨使用 `(-x,z,-y,w)`。镜像链与原有骨骼放到一个 `CharacterRoot` 下，最终正式资产为 **112 骨** `SK_Character_Replica112`，网格、动画、诊断测试和预览 Actor 均引用同一资产族。
+- `CharacterRoot.translation = [-value for value in cp(shared_centre)]`；IBM 按 glTF 列向量蒙皮公式使用 `inverse(T(-centre) * bindWorld)`。不得恢复旧的“源逆矩阵直接转置”，也不得再清零 IBM 末行。
+- hair03 在 `stand_default` 第 0 帧全量 220 点：glTF 对原作平均／最大误差 **0.0001108 / 0.0002155 mm**；UE 对原作 **0.0053294 / 0.0117465 mm**，两者 `over_0_1mm=0`。
+- 全身上半身对账 908 点：平均／最大 **0.006788 / 0.039858 mm**，`NaN/Inf=0`。112 个 IBM 的 `non_affine_count=0`、末行最大误差 0、零平移数量 0；静态 `globalJoint × IBM == I` 最大矩阵元素差 **2.5935542824484514e-7**，通过 `1e-4` 门禁。绑定残差平均／最大 **0.000009 / 0.000039 mm**。
+- `Tools/compare_upper_body_skinning.py` 已把 IBM 仿射末行和静态单位阵关系设为硬门禁；不再把非仿射矩阵静默改成仿射后继续比较。报告在 `Saved/UpperBodySkinning/report.md` 与 `comparison.json`。
+- 自动化测试 **22/22 通过，failed=0、skipped=0**；`LingXuJie.Diagnostics.UpperBodySkinning` 同时通过。第三次库存负例测试产生预期日志，因此只把两条已知 `ghost_item` 白名单上限从 2 调到 3，并写明原因，没有掩盖新错误。
+
+### 三个同机位单变量 A/B
+
+- 固定 `captureTransform=(-7,-38,165)`、yaw 90、pitch -3、FOV 90，不改真实编辑器相机。
+- `Saved/Screenshots/hair03_unlit.png`：黑线仍在，排除光照模型作为根因。
+- `Saved/Screenshots/hair03_opaque.png`：黑线仍在，排除 Masked 裁切作为根因。
+- `Saved/Screenshots/hair03_single_sided.png`：黑线消失，但原作必须保留的左侧长发也被背面剔除，**不可采用**。
+- 当前正常双面材质补拍图：`Saved/Screenshots/hair03_source_traced.png`；细黑线仍可见，与下面的源面反查一致。
+
+### 黑线源面完整对应
+
+- 当前 UE 第 **88** 面（0 基）对应原作 `m_hair03` 第 **238** 面（0 基），属于第 2 面组（`group_index=1`）的第 100 面。两组分别有 138、106 个三角面，第 2 组全局范围 138–243；两组共用材质 0。
+- 原作顶点顺序 `(163,164,165)`；源 X 镜像导出反转绕序后为 `(165,164,163)`。原始顺序映射到 UE 是 `(491,490,489)`，反转后正好对应当前 UE `(489,490,491)`；glTF 第 2 个 hair primitive 的第 100 面也为 `(165,164,163)`。
+- 原法线 `(0.9598229841,-0.1251967557,0.2511286752)`；镜像并反转绕序后为 `(-0.9598229841,-0.1251967557,0.2511286752)`，符合源 X 镜像。220 个源点到 UE 的一一映射、三点 UV 对照和镜像法线检查全部通过。
+- 三个源 UV 对应原作贴图 RGBA 约为 `[33,44,37,255]`、`[33,44,37,255]`、`[38,48,41,255]`。所以它是原作已有的细长深绿色实面，Alpha 全为 255，**不是透明孔、缺贴图、绕序错误或发脸互穿**；没有合法数据依据删除它。
+- 两张用户参考图分辨率低，且姿态、机位不同，不能证明原作画面中此面一定不可见，也不能据此声称原客户端会剔除该面。
+
+### 怎么验证的
+
+```bash
+# 原作／glTF／UE 第 0 帧 220 点独立蒙皮对照
+source Tools/env.sh && py Saved/scratch/hair_review/compare_hair_to_original.py
+# 实测：status=COMPARED；hair_vertices=220；
+# glTF mean/max=0.0001108/0.0002155 mm；UE mean/max=0.0053294/0.0117465 mm；over_0_1mm=0。
+
+# 实际蒙皮后的发脸求交
+source Tools/env.sh && py Saved/scratch/hair_review/audit_hair_face_intersection.py
+# 实测：hair_triangles=244；face_triangles=182；crossing_pairs=0。
+
+# 黑线三角面反查原作、面组、UV、绕序和法线
+source Tools/env.sh && py Saved/scratch/hair_review/audit_neck_triangle_source.py
+# 实测：status=TRACED；ue_triangle=88；source_triangle=238；
+# source_to_render_unique_vertices=220；UV 与镜像法线检查均 true。
+
+# 全身 908 点对账、IBM 仿射与静态单位阵硬门禁
+source Tools/env.sh && py Tools/compare_upper_body_skinning.py \
+  --ue Saved/UpperBodySkinning/ue_lod0_t0.json \
+  --gltf Assets/Moxiang/ue_import/character/character_replica.gltf \
+  --out-dir Saved/UpperBodySkinning
+# 实测：RESULT: COMPARED；908 点 mean/max=0.006788/0.039858 mm；
+# non_affine_count=0；静态单位阵最大差 2.5935542824484514e-7 < 1e-4。
+
+# 全项目自动化测试
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "AutomationTestToolset.AutomationTestToolset" -Tool "RunTestsByFilter" \
+  -ArgsFile Saved/scratch/hair_review/run_tests_args.json \
+  -OutFile Saved/scratch/hair_review/test_result.json
+# 实测：passed=22；failed=0；skipped=0；total=22。
+
+# 当前双面正式材质同机位截图；注意工具集全名
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "EditorToolset.EditorAppToolset" -Tool "CaptureViewport" \
+  -ArgsFile Saved/scratch/hair_review/capture_args.json \
+  -OutFile Saved/scratch/hair_review/source_traced_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/source_traced_raw.json \
+  Saved/Screenshots/hair03_source_traced.png
+# 实测：463608 字节；固定机位不变；画面保留左侧长发，颈侧细黑线仍在。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones=112；9/9 Material；hair03/face01 槽位正确；RESULT: OK；TOTAL: OK。
+bash Tools/log_scan.sh
+git diff --check
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；日志与工作流问题均 0；
+# PID 10256；mcp=True；crash_reporters=0；restore_dialogs=0；CHECK: healthy。
+```
+
+- 覆盖范围：普通与镜像骨骼矩阵、动画四元数、220 个 hair03 点、全身 908 个对账点、112 个 IBM、实际蒙皮发脸求交、原作双面渲染源码、三个材质 A/B、黑线源面／UV／法线／绕序、固定机位截图和项目门禁。
+- 盲区：没有原客户端相同绑定姿态、相同机位的高分辨率截帧；两张低分辨率参考图不足以判定原作该面的最终像素可见性。未验证其他动画帧、其他发型／脸型和所有视角。**本块证明当前面的数据与变换合法，不宣称颈侧黑线已修复，也不再用无依据的几何或单面修改掩盖它。**
+- 下一步：回第 408 节肩颈／胸部测量；若继续追黑线在原作中的可见性，只新增原客户端同姿态／同机位证据，不重开已经收敛的几何、绑定、蒙皮、UV 和方向修正。真实编辑器视口继续保持角色全身机位 `(-29,-265,116)`、yaw 90、pitch -6，不对角色关卡套用兰州默认视角。

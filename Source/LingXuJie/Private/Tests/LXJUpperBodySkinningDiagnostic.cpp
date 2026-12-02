@@ -115,8 +115,8 @@ bool FLXJUpperBodySkinningTest::RunTest(const FString& Parameters)
 {
 	using namespace LXJUpperBodySkinningJson;
 
-	const FString MeshPath = TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96.SK_Character_Replica96");
-	const FString AnimPath = TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96_Anim.SK_Character_Replica96_Anim");
+	const FString MeshPath = TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica112.SK_Character_Replica112");
+	const FString AnimPath = TEXT("/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica112_Anim.SK_Character_Replica112_Anim");
 
 	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
 	if (!TestNotNull(TEXT("skeletal mesh asset loads"), Mesh)) { return false; }

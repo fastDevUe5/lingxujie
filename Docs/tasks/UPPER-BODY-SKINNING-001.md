@@ -62,10 +62,10 @@
 
 ```text
 Mesh:
-/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96.SK_Character_Replica96
+/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica112.SK_Character_Replica112
 
 Animation:
-/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica96_Anim.SK_Character_Replica96_Anim
+/Game/Characters/Replica/SkeletalMeshes/character_replica/SkeletalMeshes/SK_Character_Replica112_Anim.SK_Character_Replica112_Anim
 
 glTF:
 Assets/Moxiang/ue_import/character/character_replica.gltf

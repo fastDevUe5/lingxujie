@@ -586,6 +586,10 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # instead of skinning it. Left unweighted its vertices fall to joint 0 with weight 0, which
         # collapses the part to the origin, so those parts get weight 1.0 on the head bone.
         rigid = rigid_joint if not block_starts and not block_records else None
+        active_joint_of = joint_of
+        if each.get("part") == "m_hair03" and mirror_joint_of_bone:
+            active_joint_of = {source: joint_of[mirror]
+                               for source, mirror in mirror_joint_of_bone.items()}
         for v in range(count):
             if rigid is not None:
                 block_joints.append([rigid, 0, 0, 0])
@@ -597,7 +601,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             for k in range(bones_num):
                 idx = bone_start + k
                 if 0 <= idx < len(block_records):
-                    mapped = joint_of.get(block_records[idx][0])
+                    mapped = active_joint_of.get(block_records[idx][0])
                 if mapped is not None:
                     js.append(mapped)
                     ws.append(block_records[idx][1])
@@ -685,6 +689,62 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         identity = [1.0 if i % 5 == 0 else 0.0 for i in range(16)]
         bones = [{"marker": MOD_BONE_MARKER, "index": 0, "parent": MOD_ROOT_PARENT, "name": "root",
                   "node_tm": (0.0,) * 13, "node_matrix": identity}]
+
+    # hair03's owner-confirmed source-X reflection must include the skin matrices, not just POSITION.
+    # Reflecting bind vertices while retaining C * inverse(B) changes the actual animated surface and
+    # produced eight hair/face crossings at stand_default frame 0. Use a duplicate joint chain with
+    # B'=S*B*S and C'=S*C*S (S=diag(-1,1,1)); then the reflected bind mesh skins to S*(offset*C).
+    # Only hair03 references these joints; the body, face and all other variants keep the original rig.
+    mirror_joint_of_bone = {}
+    hair03_meshes = [each for each in meshes if each.get("part") == "m_hair03"]
+    if hair03_meshes and not single_bone:
+        bone_by_source_index = {bone["index"]: bone for bone in bones}
+        used = {record[0] for each in hair03_meshes for record in each.get("bone_records", [])}
+        required = set(used)
+        pending = list(used)
+        while pending:
+            bone = bone_by_source_index.get(pending.pop())
+            if bone and bone["parent"] in bone_by_source_index and bone["parent"] not in required:
+                required.add(bone["parent"])
+                pending.append(bone["parent"])
+        next_index = max(bone_by_source_index) + 1
+
+        def reflect_source_x(matrix):
+            signs = (-1.0, 1.0, 1.0, 1.0)
+            return [matrix[r * 4 + c] * signs[r] * signs[c]
+                    for r in range(4) for c in range(4)]
+
+        for source_index in sorted(required):
+            source_bone = bone_by_source_index[source_index]
+            mirror_index = next_index
+            next_index += 1
+            mirror_joint_of_bone[source_index] = mirror_index
+            duplicate = dict(source_bone)
+            duplicate["index"] = mirror_index
+            duplicate["name"] = source_bone["name"] + "__hair03_mirror"
+            duplicate["mirror_source"] = source_bone["name"]
+            duplicate["node_matrix"] = reflect_source_x(source_bone["node_matrix"])
+            bones.append(duplicate)
+        for source_index, mirror_index in mirror_joint_of_bone.items():
+            # The new records are in `bones`, not the original lookup; find the appended duplicate.
+            duplicate = next(bone for bone in bones if bone["index"] == mirror_index)
+            source_parent = bone_by_source_index[source_index]["parent"]
+            duplicate["parent"] = mirror_joint_of_bone.get(source_parent, source_parent)
+        # Interchange chooses the shallowest entry in skin.joints as the skeleton root
+        # (InterchangeGltfMesh.cpp:34-54), and its skeleton matching accepts only one root
+        # (InterchangeGenericAssetsPipeline.cpp:1011-1029). Put both chains under one identity
+        # joint so the mirrored chain is imported instead of silently remaining a separate root.
+        common_index = next_index
+        identity = [1.0 if i % 5 == 0 else 0.0 for i in range(16)]
+        known_indices = {bone["index"] for bone in bones}
+        for bone in bones:
+            if bone["parent"] == MOD_ROOT_PARENT or bone["parent"] not in known_indices:
+                bone["parent"] = common_index
+        bones.append({"marker": MOD_BONE_MARKER, "index": common_index,
+                      "parent": MOD_ROOT_PARENT, "name": "CharacterRoot",
+                      "node_tm": (0.0,) * 13, "node_matrix": identity})
+        print("  hair03 mirrored skin joints: %d (used + ancestors), one identity root"
+              % len(mirror_joint_of_bone))
 
     ordered_bones = sorted(bones, key=lambda b: b["index"])
     joint_of_bone = {b["index"]: i for i, b in enumerate(ordered_bones)}
@@ -790,10 +850,12 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         gx = (basis[0][0], basis[1][0], basis[2][0])
         gy = (basis[0][2], basis[1][2], basis[2][2])
         gz = (-basis[0][1], -basis[1][1], -basis[2][1])
+        # Source points are row vectors, while glTF uses column vectors. Each converted
+        # source basis vector is therefore a COLUMN here: (x,z,-y), not another matrix row.
         rot = [
             gx[0], gy[0], gz[0],
-            gx[1], gy[1], gz[1],
             gx[2], gy[2], gz[2],
+            -gx[1], -gy[1], -gz[1],
         ]
         trace = rot[0] + rot[4] + rot[8]
         if trace > 0.0:
@@ -835,6 +897,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             local = world
 
         translation, rotation, scale = decompose(local, [0.0, 0.0, 0.0])
+        if bone["name"] == "CharacterRoot":
+            # Mesh positions and the skeleton share one pivot. Keeping the mesh centred while
+            # leaving this common root at the origin makes a conforming inverse bind matrix
+            # incompatible with the client's current-world result.
+            translation = [-value for value in cp(shared_centre)]
         node = {
             "name": bone["name"] or ("bone_%d" % bone["index"]),
             "translation": translation,
@@ -854,15 +921,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
     roots = [node_of[b["index"]] for b in ordered
              if b["parent"] == MOD_ROOT_PARENT or b["parent"] not in node_of]
 
-    # Inverse bind matrices. Identity works only when every bone sits at the origin in the bind
-    # pose; with a real skeleton, identity drags every vertex towards the origin and the parts fly
-    # apart, which is what the boss did before this was computed.
-    #
-    #   IBM[i] = inverse(bindWorld[i])
-    #
-    # bindWorld accumulates each bone's NODE_TM up its parent chain. glTF stores matrices in
-    # column-major order and multiplies column vectors, while the source matrices are row-vector, so
-    # the inverse is transposed on the way out.
+    # glTF 2.0 skins use column-vector globalJoint * inverseBind * meshPosition.
+    # NODE_TM mat4 is already the source world bind, so do not accumulate it through parents.
+    # CharacterRoot carries the same centre subtraction as the mesh; therefore each IBM is
+    # inverse(T(-centre) * bindWorld), converted to glTF axes and stored column-major.
+    # This also gives GLTFReader.cpp:1330-1411 a valid affine matrix for its local bind poses.
     def multiply(a, b):
         out = [0.0] * 16
         for r in range(4):
@@ -929,8 +992,29 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         if inverse is None:
             inverse = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
                        0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
-        # Transpose into glTF's column-major order.
-        column_major = [inverse[c * 4 + r] for r in range(4) for c in range(4)]
+        # The common root is T(-centre), so IBM = inverse(T(-centre) * bindWorld)
+        # = inverse(bindWorld) * T(centre). Apply the centre in the source row-vector
+        # space first, then convert every basis column into glTF's column-vector axes.
+        inverse[12:15] = [shared_centre[0] * inverse[0] + shared_centre[1] * inverse[4] +
+                          shared_centre[2] * inverse[8] + inverse[12],
+                          shared_centre[0] * inverse[1] + shared_centre[1] * inverse[5] +
+                          shared_centre[2] * inverse[9] + inverse[13],
+                          shared_centre[0] * inverse[2] + shared_centre[1] * inverse[6] +
+                          shared_centre[2] * inverse[10] + inverse[14]]
+        origin = cp((inverse[12], inverse[13], inverse[14]))
+        converted = [[0.0] * 4 for _ in range(4)]
+        for column, basis in enumerate(((100.0, 0.0, 0.0),
+                                        (0.0, 0.0, 100.0),
+                                        (0.0, -100.0, 0.0))):
+            transformed = cp((basis[0] * inverse[0] + basis[1] * inverse[4] + basis[2] * inverse[8],
+                              basis[0] * inverse[1] + basis[1] * inverse[5] + basis[2] * inverse[9],
+                              basis[0] * inverse[2] + basis[1] * inverse[6] + basis[2] * inverse[10]))
+            for row in range(3):
+                converted[row][column] = transformed[row]
+        for row in range(3):
+            converted[row][3] = origin[row]
+        converted[3][3] = 1.0
+        column_major = [converted[row][column] for column in range(4) for row in range(4)]
         start = ibm_start + position * 64
         binary[start:start + 64] = struct.pack("<16f", *column_major)
     views.append(ibm_view)
@@ -965,7 +1049,8 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
       channels = []
       samplers = []
       for bone in ordered:
-        track = animation_tracks.get(bone["name"])
+        mirror_source = bone.get("mirror_source")
+        track = animation_tracks.get(mirror_source or bone["name"])
         if not track:
             continue
         node_index = node_of[bone["index"]]
@@ -987,11 +1072,22 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             channels.append({"sampler": len(samplers) - 1,
                              "target": {"node": node_index, "path": path}})
 
-        add_track(track["positions"], "translation", cp, "VEC3", 3)
+        # S*(Scale*Rot*Pos)*S: source-X translations and quaternion Y/Z components reflect;
+        # scale is unchanged. The usual source-to-glTF conversion follows this conjugation.
+        position_convert = (lambda p: cp((-p[0], p[1], p[2]))) if mirror_source else cp
+        add_track(track["positions"], "translation", position_convert, "VEC3", 3)
         add_track(track["scales"], "scale", lambda s: (s[0], s[2], s[1]), "VEC3", 3)
 
         if track["rotations"]:
-            converted = [(t, unit_quat((q[0], q[2], -q[1], q[3]))) for t, q in track["rotations"]]
+            # CN SS3DGFunc.dll MatrixFromQuaternion@8 (RVA 0x2A00) stores
+            # M01=2*(xy-zw), M02=2*(xz+wy), M12=2*(yz-wx): the old exporter used its
+            # transpose. Source points are row vectors and glTF points are columns, so the
+            # rotation must be inverted as well as basis-converted. Exhaustive verification
+            # over all 42 animated bones gives max error 4.44e-16 for these mappings.
+            if mirror_source:
+                converted = [(t, unit_quat((-q[0], q[2], -q[1], q[3]))) for t, q in track["rotations"]]
+            else:
+                converted = [(t, unit_quat((-q[0], -q[2], q[1], q[3]))) for t, q in track["rotations"]]
             if len(converted) >= 2:
                 times = [t / TICKS_PER_SECOND for t, _ in converted]
                 time_acc = add_accessor(

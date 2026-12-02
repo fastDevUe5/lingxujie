@@ -404,24 +404,22 @@ def main():
     skin = gltf.g["skins"][gltf.g["nodes"][mesh_node_i]["skin"]]
     joint_names = [normalize_bone_name(gltf.node_name(j)) for j in skin["joints"]]
     ibm_raw = [mat_from_column_major(v) for v in gltf.accessor(skin["inverseBindMatrices"])]
-    # Spec says IBM must be affine; this file's IBMs carry non-(0,0,0,1) last rows
-    # (measured: e.g. Bip01 Spine1 last row (-107.86, 3.01, -4.47, 1) while the
-    # translation slots are all zero -> rotation-only, zero-translation bind inverse,
-    # same convention as the engine's own RefBasesInvMatrix). Full 4x4 products with
-    # such matrices are not associative under homogeneous-point application, which is
-    # exactly the session-409 offline IBM anomaly. Evaluation therefore uses the
-    # affine part (rows 0-2 + translation), and the deviation is reported as a finding.
-    ibm_non_affine = 0
+    # glTF 2.0 requires affine IBMs. The exporter now writes the official
+    # inverse(T(-centre) * bindWorld), so evaluate the matrices exactly as stored.
+    # Never clear the last row: that hid the session-409 export defect and could hide regressions.
+    ibm_non_affine = []
+    ibm_affine_last_row_max_error = 0.0
     ibm_zero_translation = 0
-    ibm = []
-    for M in ibm_raw:
-        if any(abs(M[3][c] - (1.0 if c == 3 else 0.0)) > 1e-6 for c in range(4)):
-            ibm_non_affine += 1
+    for k, M in enumerate(ibm_raw):
+        last_row_error = max(abs(M[3][c] - (1.0 if c == 3 else 0.0)) for c in range(4))
+        ibm_affine_last_row_max_error = max(ibm_affine_last_row_max_error, last_row_error)
+        if last_row_error > 1e-6:
+            ibm_non_affine.append(joint_names[k])
         if all(abs(M[r][3]) < 1e-9 for r in range(3)):
             ibm_zero_translation += 1
-        A = [row[:] for row in M]
-        A[3] = [0.0, 0.0, 0.0, 1.0]
-        ibm.append(A)
+    if ibm_non_affine:
+        return blocked(args.out_dir, "non-affine glTF IBMs: %s" % ibm_non_affine, ue)
+    ibm = ibm_raw
 
     # ---- glTF bind-side vertex table (per primitive) -------------------------
     gltf_verts = []  # (prim, idx, pos, uv, infs[(joint_name, w)], mat_index)
@@ -693,8 +691,8 @@ def main():
     ref_diffs.sort(key=lambda x: -x[1])
     t0_diffs.sort(key=lambda x: -x[1])
 
-    # ---- IBM anomaly explanation data ------------------------------------------
-    # offline check from session 409: globalJoint(static TRS) x IBM != I.
+    # ---- Static bind identity regression ---------------------------------------
+    # Every official affine IBM must satisfy globalJoint(static TRS) x IBM == I.
     static_trs = {i: (n.get("translation", [0, 0, 0]), n.get("rotation", [0, 0, 0, 1]), n.get("scale", [1, 1, 1]))
                   for i, n in enumerate(gltf.g["nodes"])}
     globals_static = compute_globals(gltf, static_trs)
@@ -711,6 +709,10 @@ def main():
              "has_animation_track": j in animated_nodes}
         )
     static_anomaly.sort(key=lambda x: -x["diff_from_identity"])
+    static_identity_max = static_anomaly[0]["diff_from_identity"] if static_anomaly else 0.0
+    if static_identity_max > 1e-4:
+        return blocked(args.out_dir, "static globalJoint x IBM differs from identity: %.9g (%s)" % (
+            static_identity_max, static_anomaly[0]["joint"]), ue)
 
     RESULT = "COMPARED"
     out = {
@@ -760,16 +762,17 @@ def main():
             "note": "glTF matrices basis-converted C*M*C^-1 before compare; rows are 3x3+translation units cm",
         },
         "ibm_static_anomaly": {
-            "note": "session-409 offline check: globalJoint(static node TRS) x IBM vs identity",
+            "note": "static-bind identity regression; key retained for schema compatibility",
             "top10": static_anomaly[:10],
             "joints_over_1mm": sum(1 for a in static_anomaly if a["diff_from_identity"] > 0.1),
+            "max_diff_from_identity": static_identity_max,
+            "identity_tolerance": 1e-4,
         },
         "ibm_shape": {
-            "note": "glTF spec requires affine IBMs; this file's IBMs have non-(0,0,0,1) last rows and "
-                    "zero translation slots (rotation-only bind inverse, matching the engine "
-                    "RefBasesInvMatrix convention). Non-affine 4x4 products are not associative under "
-                    "homogeneous-point application -> explains the 409 anomaly. Evaluation uses the affine part.",
-            "non_affine_count": ibm_non_affine,
+            "note": "all IBMs passed the glTF affine last-row assertion and are evaluated exactly as stored; "
+                    "zero translation count is informational, not a defect",
+            "non_affine_count": len(ibm_non_affine),
+            "affine_last_row_max_error": ibm_affine_last_row_max_error,
             "zero_translation_count": ibm_zero_translation,
             "total": len(ibm),
         },
@@ -878,18 +881,21 @@ def write_report(out_dir, out):
     for e in out["bone_matrices"]["t0_max_abs_diff_top10"]:
         lines.append("- %s: %.6f" % (e["bone"], e["max_abs_diff"]))
     lines.append("")
-    lines.append("## IBM static anomaly (session-409 check)\n")
+    lines.append("## IBM static-bind identity regression\n")
     ia = out["ibm_static_anomaly"]
     lines.append("- %s" % ia["note"])
-    lines.append("- joints with static-TRS x IBM further than 0.1 cm from identity: %d" % ia["joints_over_1mm"])
+    lines.append("- max matrix-element difference from identity: %.9g (gate %.1e)"
+                 % (ia["max_diff_from_identity"], ia["identity_tolerance"]))
+    lines.append("- joints with matrix-element difference over 0.1: %d" % ia["joints_over_1mm"])
     for e in ia["top10"]:
-        lines.append("- %s: diff=%.6f, animated=%s" % (e["joint"], e["diff_from_identity"], e["has_animation_track"]))
+        lines.append("- %s: diff=%.9g, animated=%s" % (e["joint"], e["diff_from_identity"], e["has_animation_track"]))
     ish = out["ibm_shape"]
     lines.append("")
-    lines.append("## IBM shape finding\n")
+    lines.append("## IBM affine assertion\n")
     lines.append("- %s" % ish["note"])
-    lines.append("- non-affine IBMs: %d/%d; zero-translation IBMs: %d/%d"
-                 % (ish["non_affine_count"], ish["total"], ish["zero_translation_count"], ish["total"]))
+    lines.append("- non-affine IBMs: %d/%d; max last-row error: %.9g; zero-translation IBMs: %d/%d"
+                 % (ish["non_affine_count"], ish["total"], ish["affine_last_row_max_error"],
+                    ish["zero_translation_count"], ish["total"]))
     with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 

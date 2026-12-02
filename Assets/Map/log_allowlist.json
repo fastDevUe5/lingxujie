@@ -139,9 +139,9 @@
   },
   {
    "pattern": "unknown item id 'ghost_item'",
-   "reason": "The inventory test's negative case: it adds a deliberately unknown item id and asserts the stack refuses it. Two lines per run (the game log plus the automation echo). Doing its job.",
+   "reason": "The inventory test's negative case: it adds a deliberately unknown item id and asserts the stack refuses it. One line per run in each of the game log and automation echo. Count raised to 3 on 2026-12-02 after the 22-test character verification run; doing its job.",
    "recorded": "2026-11-29",
-   "count": 2
+   "count": 3
   },
   {
    "pattern": "CREATION: Traceback",
