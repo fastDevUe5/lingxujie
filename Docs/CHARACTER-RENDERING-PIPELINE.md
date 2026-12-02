@@ -186,7 +186,7 @@ nl -ba Saved/scratch/original_render_audit/AppearanceManager.cpp | sed -n '796,8
 
 | 项 | 工程位置 | 当前性质与处理 |
 | --- | --- | --- |
-| hair03 与完整 face/head 共同源 X 镜像、反转绕序 | `export_mod_anim_gltf.py:529-538` | 第 432 节按原作向左方向保留；严禁只翻 hair03，必须同步完整头部 |
+| hair03 与完整 face/head 共同源 X 镜像、反转绕序 | `export_mod_anim_gltf.py` `emit_mesh()` | 第 432 节按原作向左方向保留；严禁只翻 hair03，必须同步完整头部。2026-12-02 修正：face01 只在同次导出含 hair03 时镜像，否则保留作者方向，避免“脸镜像、头发/骨链不镜像”的混合状态 |
 | hair03／face01 共用镜像头骨链与专用动画轨道 | `export_mod_anim_gltf.py:588-595,695-746,1052-1090` | 保持发头相对位置与已验证的 112 骨根／IBM 布局；是工程视图转换，不是原作额外机制 |
 | 条件式重建平滑法线 | `export_mod_anim_gltf.py:81-140,265` | 对零长度或判定朝内的网格重建；不是逐字保留原作者法线 |
 | 非 hair01／hair03 的岛内 U 镜像 | `export_mod_anim_gltf.py:1121-1197` | 长袍等截图修正；hair03 当前保留作者 UV |
@@ -319,7 +319,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | B05 | ANM 块顺序为 POS→ROT→SCALE，ticks/4800 得秒，通常 30 fps | ✅ | L0 与帧率依据已记录；旧文档中“帧率未知／蒙皮未知”已被后续结论取代 | `ANM-FORMAT-SOLVED.md` |
 | B06 | 节点世界、对象世界与 Physique 矩阵按原作顺序组合 | 🟡 | 第 0 帧已独立重建；关键帧之间插值、循环边界、动作切换与全时序尚未自动对账 | V1 仅 t=0 |
 | B07 | 坐标与单位转换必须由绑定姿态和动画结果共同证明 | ✅ | 当前 Replica112 的转换、IBM 与 908 点第 0 帧已闭环；禁止凭“看起来朝上”重新翻轴 | V1 |
-| B08 | 镜像必须同步几何、法线、绕序、骨骼矩阵与动画轨道 | 🟡 | hair03 与完整 face/head 共同镜像是已验证工程转换；不是原作通用规则，不得自动套到其他发型 | 第 432 节；V1 |
+| B08 | 镜像必须同步几何、法线、绕序、骨骼矩阵与动画轨道 | 🟡 | hair03 与完整 face/head 共同镜像是已验证工程转换；2026-12-02 已修正 face01 的无条件镜像，hair01+face01 默认都保留作者方向。**hair01 的最终左右仍缺原作参考**，不能宣称方向闭环；不得自动套用 hair03 规则 | 第 432 节；2026-12-02 导出对照；V1 |
 | B09 | 脸是独立对象并刚性挂 `Bip01 Head`，头发是基础对象的蒙皮换件 | ✅ | 当前 face01／hair03 的挂载与共同头骨链已闭环 | V1；第 4 节 R7 |
 
 ### 8.5 材质、绘制与画面规律
@@ -363,7 +363,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 
 后续只按下列顺序补真实缺口，每块仍只处理一个主题：
 
-1. **G1 创建部件通用化（发型 6～8 映射已于 2026-12-02 闭环）**：逐款建立男性发型／脸型原作目标与工程转换清单，再扩展自动验收。
+1. **G1 创建部件通用化（发型 6～8 映射已于 2026-12-02 闭环）**：逐款建立男性发型／脸型原作目标与工程转换清单，再扩展自动验收。hair01/face01 混用镜像的结构问题已修正；**hair01 的最终左右仍需原作参考确认**。
 2. **G2 动画全时序**：插值、循环、动作选择及 walk／run／attack 等多帧原作对账。
 3. **G3 装备与武器**：统一 ModList 口径、确认出生装备、补衣鞋骨名映射和武器挂载／持械姿态。
 4. **G4 渲染闭环**：逐部件材质、texel、排序与环境光；每项都先取得原作证据再做 UE 单变量。
@@ -375,11 +375,12 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 
 | 项 | 复核方式 | 结果 |
 | --- | --- | --- |
-| V1 一键验收 | 18:03 核对原报告；18:15 接入创建选项门禁后重跑 | 原 10 项 PASS；新 11 项全 PASS（新增“创建选项门禁”） |
+| V1 一键验收 | 18:03 原报告；18:15 接入门禁；18:20 改导出器后重跑 | 三次均 PASS；最新 11 项全 PASS（截图 457533 bytes；视口已恢复） |
 | V2 清单定位器 | 重跑 `py Tools/character_inventory.py` | 30／1211／40／478／824／19，与 8.2 六项数字逐项一致 |
 | V3 选项解析 | 新增并运行 `py Tools/character_options.py --check` | 32/32 parts resolved；hair03 选择哈希不变 |
+| hair01 镜像一致性 | 用 `git HEAD` 与当前导出器各导一次 hair01/hair03 临时文件，比较 face/hair 的镜像态 | HEAD：face01 镜像、hair01 不镜像（混合）；修正后两者一致；hair03 的 HEAD↔当前导出 **MATCH**（数值差 0） |
 | A05 的 954 项 | 读 `moxiang-study/Docs/item-model-to-mod.md:38-39` | 原文确为 954 项，478 是工具口径，冲突成立 |
 | C04 环境光常量 | 读 `Saved/scratch/original_render_audit/typedef.h:61` | `0xff202020` 成立 |
 | 原客户端像素 | 未取得 | 仍为 L3 缺口，C09 保持 ❌ |
 
-本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）、`Tools/character_acceptance.py`（把 V3 接入一键验收）和本文档；没有改角色资产、导出器或 V1 阈值。**V1 已在 18:15 重跑并通过 11 项**；下次改几何、材质、动画或截图路径仍必须先跑 V1。
+本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）、`Tools/character_acceptance.py`（把 V3 接入一键验收）、`Tools/export_mod_anim_gltf.py`（face01 镜像跟随 hair03）和本文档；没有改角色资产、导出器输出（hair03 对照 MATCH）或 V1 阈值。**V1 已在 18:15 与 18:20 重跑并通过 11 项**；下次改几何、材质、动画或截图路径仍必须先跑 V1。

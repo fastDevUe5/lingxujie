@@ -500,7 +500,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         accessors.append(accessor)
         return len(accessors) - 1
 
-    def emit_mesh(each, shared_centre, joint_of, rigid_joint=None):
+    def emit_mesh(each, shared_centre, joint_of, rigid_joint=None, mirror_head_group=False):
         """Write one mesh block as a primitive; each block carries its own skin data.
 
         Two transforms are needed and both were missing at first.
@@ -530,7 +530,10 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # Reflect the complete face/head with it, never the hair alone. Both use the same reflected
         # head chain below, preserving every hair-to-head distance (NEXT-SESSION 431 measurement).
         # This is a coordinated view conversion, not an extra per-hair translation or fitting matrix.
-        mirror_geometry = each.get("part") in ("m_hair03", "m_face01")
+        # It is an exception justified by hair03's reference; the default is the authored orientation.
+        # The face must follow the same flag: mirroring face01 in an export without hair03 would pair
+        # reflected vertices with the unreflected head chain (measured inconsistency, 2026-12-02).
+        mirror_geometry = mirror_head_group and each.get("part") in ("m_hair03", "m_face01")
         transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
                        for p in each["positions"]]
         normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
@@ -768,6 +771,13 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
 
     primitives = []
     used_materials = []
+    # Hair03's coordinated mirror is the only verified view exception. Other hair parts keep the
+    # authored orientation, and the face must not be mirrored on its own.
+    mirror_head_group = any(each.get("part") == "m_hair03" for each in meshes)
+    if mirror_head_group:
+        print("  head group: hair03 + face01 use the coordinated source-X mirror")
+    elif any(each.get("part") == "m_face01" for each in meshes):
+        print("  face01: no hair03 in this export; keeping authored orientation (no mirror)")
     for each in meshes:
         # A material is identified by the part it came from as well as its index, because the
         # index is only unique inside one .mod. Body, hair, hand and shoe files each number their
@@ -775,7 +785,8 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # the body's slot - two different textures on one slot, and no way to tell which is which
         # after import. Tagging the source part keeps every slot unambiguous.
         part = each.get("part") or source_name
-        attributes, indices, groups = emit_mesh(each, shared_centre, joint_of_bone, rigid_joint)
+        attributes, indices, groups = emit_mesh(each, shared_centre, joint_of_bone, rigid_joint,
+                                                mirror_head_group)
         if groups:
             # One primitive per face group, each naming its material.
             for material_index, accessor in groups:

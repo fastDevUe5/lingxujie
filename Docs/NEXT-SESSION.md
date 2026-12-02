@@ -9413,3 +9413,42 @@ py Tools/preflight.py
 - 覆盖范围：选择表 32 项（男/女各 8 发型、8 脸型）+ 原有 10 项角色验收。
 - 盲区：`--check` 只验证解析到存在的文件，不验证其他发型／脸型的几何、材质或画面；V1 仍只覆盖 hair03/face01、第 0 帧、固定机位。
 - 下一步：G1 先做**只读**测量——用独立导出与原作重建判断 hair01 是否需要与 face01 共同镜像，不切换当前预览、不改资产；结论出来再决定是否动导出器。
+
+
+## 436. G1 hair01 镜像一致性：face01 不再单独镜像（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人要求继续 G1。本块先做只读测量，发现导出器有一个结构性错误：只有同次导出含 hair03 时才建镜像骨链，但 `face01` 的几何是**无条件**镜像。于是 hair01+face01 会得到“脸镜像、头发不镜像、骨链不镜像”的混合状态。
+- 官方机制：不涉及 UE 运行时；改动只在 glTF 导出器的顶点镜像开关。规则改为：默认保留作者方向；只有同次导出含 hair03 时，hair03 与 face01 才一起镜像并共用镜像头骨链。第 432 节已验证的唯一例外被保留，没有把 hair03 规则推广到其他发型。
+- 与之前做法的差异：`emit_mesh()` 增加 `mirror_head_group` 参数；face01 从“无条件镜像”改为“跟随 hair03”。hair03 路径经旧/新导出器同参数对照为 **MATCH（数值差 0）**。
+- 未闭环：hair01 的最终左右仍没有原作创建界面参考；本块只消除结构混合，**不宣称 hair01 方向正确**。下一步需要原作 hair01 截图或相机投影证据。
+
+### 实测结果
+
+- `git HEAD` 旧导出器导 hair01：hair01 不镜像、face01 镜像（混合）。
+- 当前导出器导 hair01：hair01 与 face01 都不镜像（一致）。
+- 当前导出器导 hair03：face01 镜像；hair03 受合并/骨链影响，简单源差比较不适用，但旧/新导出 MATCH。
+- V1 在 18:20 重跑：11 项全 PASS；截图 457533 bytes；视口恢复 `(-29,-265,116)`、yaw 90、pitch -6；`RESULT: 0`；`PREFLIGHT: ready`。
+
+### 怎么验证的
+
+```bash
+# 旧导出器与本块导出器，hair03 同参数对照
+& "C:\Program Files\Git\bin\bash.exe" -lc 'git show HEAD:Tools/export_mod_anim_gltf.py > Saved/scratch/g1_hair01/exporter_head.py'
+py Saved/scratch/g1_hair01/exporter_head.py <body> <anm> Saved/scratch/g1_hair01/hair03_head.gltf <hair03> <face01> <hand> <shoes> --u-islands
+py Tools/export_mod_anim_gltf.py <body> <anm> Saved/scratch/g1_hair01/hair03_check.gltf <hair03> <face01> <hand> <shoes> --u-islands
+py Saved/scratch/g1_hair01/compare_exports.py Saved/scratch/g1_hair01/hair03_head.gltf Saved/scratch/g1_hair01/hair03_check.gltf
+# 实测：RESULT: MATCH；max numeric delta 0.0。
+
+py Saved/scratch/g1_hair01/check_face_orientation.py
+# 实测：HEAD exporter -> hair mirror=False，face mirror=True（混合）
+#       当前 exporter -> hair mirror=False，face mirror=False（一致）
+
+bash Tools/check_character_replica.sh
+# 实测：11 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+```
+
+- 覆盖范围：hair01/hair03 的 face01 镜像开关、hair03 旧/新导出等价性、V1 全量回归。
+- 盲区：临时导出探针在 `Saved/scratch/`，不是常驻门禁；hair01 的左右方向仍未验证；未切换当前预览，也未导入 hair01 到 UE。
+- 下一步：若要做 hair01 的视觉验收，先取得原作创建界面 hair01 参考（或按原作相机参数做投影）；否则只保留“作者方向”默认，不再凭截图试镜像。
