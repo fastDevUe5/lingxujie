@@ -9351,3 +9351,38 @@ source Tools/env.sh && py Tools/preflight.py
 - 覆盖范围：当前 Replica112、hair03／face01、第 0 帧、官方 CPU 蒙皮、原始 MOD／ANM 独立目标、材质、固定机位、恢复与项目门禁。
 - 盲区：未覆盖其他动画帧、发型、脸型、机位和全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；异常 FAIL 报告与视口恢复已由截图入口真实故障验证。
 - 下一步：角色后续每次改动先跑这一入口；若扩展其他发型或动画帧，先明确各自原作目标与允许偏差，再增加门禁，不能复用 hair03 的共同镜像假设。
+
+
+## 434. 角色矩阵复核与发型／脸型选择表闭环（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人要求继续 KIMI 未完成的“角色原作规律与验收矩阵”。矩阵已作为第 8 节补进 `Docs/CHARACTER-RENDERING-PIPELINE.md`；本块复核其证据，并只补矩阵里最小、可当场闭环的真缺口：发型 6～8 与女性脸型的文件名映射。
+- 官方机制：本轮不涉及 UE 运行时。选择表以国服 `HairList_M/W`、`FaceList_M/W` 为准（研究区 `final_decoded/ui_and_config/Resource_Client/` 已解码）；UE 资产、蒙皮、材质和 V1 阈值均未动。没有用硬编码表替代客户端数据。
+- 与之前做法的差异：`character_options.py` 原先对所有发型用 `value+1` 推 `m_hairNN`，第 6～8 项会得到 `m_hair06..08`（文件虽存在，但不是客户端加载项）；女性脸型也错误地推 `m_faceNN`。现改为读取 `HairList`／`FaceList`，并新增 `--check` 常驻门禁。
+- 矩阵复核：V1 未重跑，核对 18:03 的 `Saved/CharacterAcceptance/report.md`（10 项 PASS）；V2 重跑六项数字一致；A05 的 954 项在 `item-model-to-mod.md:38-39` 有原文；C04 的 `0xff202020` 在 `typedef.h:61`。原客户端高分辨率像素仍缺，C09 保持 ❌。
+
+### 实测结果
+
+- `py Tools/character_options.py --check`：男/女各 8 发型、8 脸型，**32/32 parts resolved; PASS**；hair 6～8 = `m_hair_11/12/13`，woman = `w_faceNN`。
+- `py Tools/character_options.py --hair 3 --face 1`：输出 hair03/face01，`character_options.json` 哈希不变（未改变当前预览选择）。
+- 未改任何 `.uasset`、glTF、导出器或 V1 阈值；不需要重建关卡或重启编辑器。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --check
+# 实测：32/32 parts resolved; PASS。exit=0。
+# 覆盖 man/woman 各 8 发型、8 脸型；旧逻辑会得到 m_hair06..08 和 m_faceNN（woman）。
+
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
+# 实测：hair : 3 飞龙在天 -> m_hair03.mod；face : 1 鹰眼 -> m_face01.mod。
+# character_options.json 运行前后 SHA256 相同。
+
+bash Tools/check_character_replica.sh   # 本轮未重跑
+# 18:03 报告：10 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+```
+
+- 覆盖范围：创建选项的头发／脸型映射（男/女 32 项）、矩阵数字与常量出处复核、当前预览选择不变。
+- 盲区：`--check` 只验证“解析到存在的文件”，不验证其他 7 款发型／7 款脸型的几何、材质或画面；V1 未在本轮重跑；原客户端同机位像素仍缺。
+- 下一步：按矩阵 G1，为下一款发型或脸型建立独立原作目标与 UE 对账；不要复用 hair03 的共同镜像假设。

@@ -28,7 +28,7 @@
 - `GameResourceManager.cpp:3112-3171`：`LoadHairModFileList()` 先读数量，再按原顺序读字符串到 `ModFile[0..N)`。
 - `AppearanceManager.cpp:229-242`：`DataInfo.hair = CharacterInfo.HairType`，并检查它小于 `MaxModFile`。
 - `AppearanceManager.cpp:1163`：实际路径为 `ChangePart(eAppearPart_Hair, pHairList->ModFile[pDataInfo->hair])`。
-- 国服 `HairList_M.bin.txt` 共 8 项，第 0～4 项依次是 `M_hair01.MOD`～`M_Hair05.MOD`，第 5～7 项是 `M_Hair_11.MOD`、`M_Hair_12.MOD`、`M_Hair_13.MOD`。因此当前 hair03 映射正确，但 `Tools/character_options.py:62-79` 的“所有项均 value+1”对后三项不成立；这是另案的选择表债务，不在本轮改资产。
+- 国服 `HairList_M.bin.txt` 共 8 项，第 0～4 项依次是 `M_hair01.MOD`～`M_Hair05.MOD`，第 5～7 项是 `M_Hair_11.MOD`、`M_Hair_12.MOD`、`M_Hair_13.MOD`。因此当前 hair03 映射正确；`Tools/character_options.py` 原先的“所有项均 value+1”对后三项不成立。**2026-12-02 已改为直接读取 `HairList_M/W`（女性脸型同时改读 `FaceList_W`），`--check` 32/32 PASS；未改任何角色资产。**
 - 国服 `man.chx` 有 5 个 MOD：初始 hair01、face01、body01、hand01、shoes01。当前预览选择 hair03 是后续 `ChangePart`，不是 `man.chx` 初始文件被改写。
 
 验证：
@@ -196,7 +196,7 @@ nl -ba Saved/scratch/original_render_audit/AppearanceManager.cpp | sed -n '796,8
 | face01 同纹理 Emissive=0.35 | `build_character_replica.py:228-266` | 眼睛可读性补光，不是原作固定管线的逐项复刻 |
 | body04 World Position Offset=0.3 cm | `build_character_replica.py:267-280,355-359` | 穿衣穿插修正，不是原作运行时机制 |
 | 所有 hair／face 按名称设双面 | `build_character_replica.py:47,355` | 当前 hair03／face01 与原作 `0x101` 吻合；其他部件仍应逐材质读 `MATERIAL_TYPE_2SIDE` |
-| 发型 6～8 仍按 value+1 推文件名 | `character_options.py:62-79` | 与国服 HairList 不符；当前 hair03 不受影响，做选择功能时另案修正 |
+| 发型 6～8 曾按 value+1 推文件名（已修正） | `character_options.py` | 2026-12-02 改为读取国服 `HairList_M/W`；`--check` 32/32 PASS；发型 6～8 现解析为 `m_hair_11/12/13`。保留此条作为改动记录。 |
 
 贴图解码和必要的导入行序转换另属格式适配。它们必须用“最终顶点 UV → 最终贴图 texel”验收，不能凭图片看起来正反而翻转。
 
@@ -247,3 +247,138 @@ bash Tools/check_character_replica.sh
 - 一键编排直接调用现有 `Tools/mcp.py` 截图客户端，并删除旧产物、验证新 PNG；不再把 PowerShell 转发层的标准输出当成截图成功的唯一证据。
 
 覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；截图入口的真实异常已验证会写 FAIL 报告并恢复视口。
+
+## 8. 角色原作规律与验收矩阵（2026-12-02）
+
+### 8.1 边界：格式解开不等于可以批量复刻
+
+研究区已经解决 MOD／ANM 的**数据读取**；当前工程另已闭环 hair03／face01 的**部分运行时与 UE 对照**。这两件事都不能扩大成“所有角色规律已经闭环”。后续每一项必须分清四层：
+
+1. **L0 数据可读**：原始文件能按客户端结构精确读取。
+2. **L1 原作可算**：能独立重建原作目标，不拿当前 UE 结果自我证明。
+3. **L2 UE 可对账**：实际资产／蒙皮／材质与原作目标有自动比较。
+4. **L3 画面可对照**：同姿态、同机位、同渲染条件下有原作像素证据。
+
+状态含义：**✅ = 当前写明范围内闭环；🟡 = 原作机制已知或仅有样本，不能推广；❌ = 对应复刻前仍有硬缺口。** 工程追加加工不伪装成原作规律，统一见第 5 节。
+
+矩阵按四类组织：**数据规律**（8.3：部件选择、索引映射、MOD／ANM、骨骼、权重、挂载）、**变换规律**（8.4：坐标系、单位、镜像、绑定姿态、动画矩阵、发头共同变换）、**渲染规律**（8.5：材质、透明、双面、排序、光照、脸与头发的提交方式）、**偏差分账**（第 5 节列工程加工；8.6 列覆盖范围与例外）。
+
+### 8.2 可执行验证入口
+
+**V1——当前角色数值、材质与固定机位验收：**
+
+```bash
+bash Tools/check_character_replica.sh
+# 期望：10 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+# 只覆盖当前 hair03/face01、stand_default 第 0 帧、Replica112 与固定机位。
+```
+
+**V2——资产清单定位器（不是验收门禁）：**
+
+```bash
+source Tools/env.sh && py Tools/character_inventory.py
+# 2026-12-02 本块实测：parts: 30；character definitions: 1211；
+# equipment rows: 40；ModList entries: 478；animation families: 824；
+# part textures located: 19。只打印，不写文档。
+```
+
+**V3——创建选项解析与门禁：**
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --check
+# 2026-12-02 本块实测：32/32 parts resolved；CHECK: 32/32 parts resolved; PASS。
+# 覆盖男/女各 8 发型、8 脸型；hair 6～8 = m_hair_11/12/13，woman 使用 w_faceNN。
+
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
+# 实测：hair03/face01；不带 --run 也会重写 character_options.json，
+# 但 hair03 内容哈希不变（本块已核对）；不带 --run 不导出、不重建。
+```
+
+### 8.3 数据、选择与装配规律
+
+| 编号 | 规律 | 状态 | 已闭环范围与真实缺口 | 验证 |
+| --- | --- | --- | --- | --- |
+| A01 | 国服数据是内容基准，台服源码只解释字段与机制 | ✅ | 研究区规则明确；不得把台服数值、美术或表内容混入复刻 | 研究区 `AGENTS.md` |
+| A02 | `man.chx` 基础对象为头发、脸、身体、手、鞋 5 个 MOD；衣服来自装备 | ✅ | `man.chx` 专项证据已闭环；通用 `.chx` 清单工具仍不是权威验收器 | `CHARACTER-ASSETS.md` §1；A05 |
+| A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项全部按国服 `HairList_M/W` 解析；`--check` 32/32 PASS。**选择规则闭环，但仅 hair03 完成几何与画面验收**，其余 7 款未建立各自原作目标 | V3；第 1 节 R1 |
+| A04 | 脸型由创建表与对应 FaceList／ChangePart 选择 | 🟡 | 男/女 FaceList 各 8 项已改为直接读取，映射可解析；face01 已闭环，face02～08 未逐项完成原作目标、UE 对账与画面检查 | V1 仅 face01；V3 |
+| A05 | 装备模型为 `物品.Part3DModelNum → ModList_性别[index]`，部位取 `Part3DType` | 🟡 | 映射源码与若干样本成立；出生装备仍未确认；当前工具读到 478 项而研究文档记录 954 项，须先核对清单来源与口径 | V2；研究区 `item-model-to-mod.md` |
+| A06 | 武器是独立装备部件，创建时武器类型还影响持械站姿 | 🟡 | 类型与动作选择已有源码记录；当前 Replica112 不含武器，武器挂载和剑姿尚未进入 V1 | `NEXT-SESSION.md` 329；V1 盲区 |
+| A07 | 换件走 `ChangePart → GXOReplaceModel → CoGXObject::Replace`，没有额外头发贴合矩阵 | ✅ | 原作调用链明确；hair03 的贴合不能靠额外平移或单独镜像修补 | 第 6 节；V1 |
+| A08 | 不同装备的骨骼集合可不同，按骨骼名对齐，不能按局部骨下标硬套 | 🟡 | 衣装样本已有证据；当前基础 5 部件验收未覆盖装备骨架重映射 | 研究区 `item-model-to-mod.md` §3 |
+
+### 8.4 MOD、ANM、坐标与蒙皮规律
+
+| 编号 | 规律 | 状态 | 已闭环范围与真实缺口 | 验证 |
+| --- | --- | --- | --- | --- |
+| B01 | MOD 按 marker/size 块读取，对象基类头含 `NODE_TM` 与父索引 | ✅ | L0 格式与骨骼层级已解开；不等于每类角色都已完成 L1/L2 | `MOD-FORMAT-SOLVED.md` |
+| B02 | 网格位置、UV、面组、法线与可变数量 BONE 影响按客户端结构读取 | ✅ | L0 已解开；不能以“固定 4 骨”或普通 position 数组替代源结构 | `MOD-FORMAT-SOLVED.md` |
+| B03 | 位置为 `Σ weight × (BONE.v3Offset × Physique)` | ✅ | 国服 DLL 公式、hair03 与当前全网格第 0 帧已对账 | V1；第 3 节 R4 |
+| B04 | 法线／切线使用各自 Offset，只乘旋转部分 | 🟡 | hair03 绑定与第 0 帧法线已三端闭环；切线及其他部件没有同等级常驻门禁 | 第 430 节；V1 不检查法线／切线 |
+| B05 | ANM 块顺序为 POS→ROT→SCALE，ticks/4800 得秒，通常 30 fps | ✅ | L0 与帧率依据已记录；旧文档中“帧率未知／蒙皮未知”已被后续结论取代 | `ANM-FORMAT-SOLVED.md` |
+| B06 | 节点世界、对象世界与 Physique 矩阵按原作顺序组合 | 🟡 | 第 0 帧已独立重建；关键帧之间插值、循环边界、动作切换与全时序尚未自动对账 | V1 仅 t=0 |
+| B07 | 坐标与单位转换必须由绑定姿态和动画结果共同证明 | ✅ | 当前 Replica112 的转换、IBM 与 908 点第 0 帧已闭环；禁止凭“看起来朝上”重新翻轴 | V1 |
+| B08 | 镜像必须同步几何、法线、绕序、骨骼矩阵与动画轨道 | 🟡 | hair03 与完整 face/head 共同镜像是已验证工程转换；不是原作通用规则，不得自动套到其他发型 | 第 432 节；V1 |
+| B09 | 脸是独立对象并刚性挂 `Bip01 Head`，头发是基础对象的蒙皮换件 | ✅ | 当前 face01／hair03 的挂载与共同头骨链已闭环 | V1；第 4 节 R7 |
+
+### 8.5 材质、绘制与画面规律
+
+| 编号 | 规律 | 状态 | 已闭环范围与真实缺口 | 验证 |
+| --- | --- | --- | --- | --- |
+| C01 | hair03 是动态蒙皮 VL 网格，原作逐帧更新动态 VB；UE 用官方 SkeletalMesh 蒙皮表达 | ✅ | 原作路径和当前第 0 帧 CPU 结果已对应；其他网格类型不能套用 hair03 结论 | V1；第 4 节 R5 |
+| C02 | 材质／纹理 Alpha、Alpha Ref=200、双面由源材质共同决定 | 🟡 | V1 常驻检查 hair03／face01 的 Masked 与 200/255；双面有此前实测但不在 V1 断言中，其他发型、脸与装备也未逐项门禁 | V1；第 4 节 R6 |
+| C03 | `fShineStrength` 控制原作高光；hair03 为 0 | 🟡 | hair03 的 UE Specular=0 已闭环；未推广为所有材质都为 0 | V1 |
+| C04 | 原作默认环境光为每通道 32/255 | ❌ | 常量出处已知，但当前预览尚未复刻并做同机位 A/B；暗部观感不能算闭环 | 第 4 节 R6；⚠️ 未验证 UE 补光 |
+| C05 | 原作按距离、对象／网格优先级排序；挂载脸与基础对象分别入队 | 🟡 | 源码机制已知；没有 UE 端等价顺序的自动验收，也没有证明它可解释颈侧细面 | 第 4 节 R7 |
+| C06 | `SortWithAlpha` 会调整面组提交顺序 | 🟡 | 原作机制已知；当前 glTF／UE 是否需对应处理未闭环，禁止据此直接删面或改单面 | 第 4 节 R7 |
+| C07 | UV 必须以最终顶点→最终贴图 texel 验证；源 V 不应全局翻转 | 🟡 | hair03 保留作者 UV；岛内 U 镜像是特定工程加工。缺少全角色自动 texel 门禁 | 第 5 节；V1 不检查 texel |
+| C08 | 贴图色彩空间、Alpha 与纹理级联影响最终观感 | 🟡 | 角色贴图尚未全部纳入色彩空间与级联审计；当前材质槽正常不等于像素一致 | `CHARACTER-ASSETS.md` §5 |
+| C09 | 原客户端同姿态、同机位像素是视觉金标准 | ❌ | 当前只有低分辨率方向参考；没有高分辨率同条件截帧，颈侧细面与暗部仍未关闭 | L3 缺证据 |
+
+### 8.6 当前自动验收的真实覆盖
+
+| 范围 | 状态 | 能否据此继续 |
+| --- | --- | --- |
+| hair03／face01、共同镜像、`stand_default` 第 0 帧、908 点、当前材质与固定机位 | ✅ | 可以冻结该几何基线；后续改动跑 V1 防回归 |
+| 其他发型／脸型 | ❌ | 不能复用 hair03 的镜像假设或脸部 20 点加工白名单；先建立各自原作目标 |
+| 其他动画帧、walk／run／attack／hit／death | ❌ | 先补全时序原作目标和动作选择规律，再扩 V1 |
+| 衣服、鞋、武器及其骨架／挂载 | ❌ | 当前 V1 只验收基础 5 部件；先解决 A05/A06/A08 |
+| 全角色材质、排序、光照与原客户端像素 | ❌ | 先补 C02～C09；不能用当前 PASS 宣称视觉复刻全部完成 |
+
+**特殊资产与例外清单（只列指针，细节不重复）**：
+
+- **hair03**：发头共同镜像与共用镜像头骨链（B08、第 432 节）；Specular=0（C03）。不得只镜像头发。
+- **hair01**：保留作者 UV，导出器跳过其 U 镜像（`CHARACTER-PIPELINE.md` §8）。
+- **face01**：20 个眼部工程加工点（第 5 节、V1）；不是原作零误差。
+- **body04**：World Position Offset 0.3 cm 的穿衣穿插修正（第 5 节）。
+- **m_shoes01**：影响记录步长为 32 字节，不是 44（`CHARACTER-PIPELINE.md` §3）。
+- 以上都是**已验证的工程转换或修正**，不得自动套到其他发型、脸型、装备或部位；新部件失败时先建自己的目标，而不是复制 hair03 的假设。
+
+### 8.7 清单工具边界与补缺顺序
+
+- `character_inventory.py` 适合找资产和生成调研表，**不是运行时规律门禁**。其通用 `.chx` 行统计使用启发式扫描，现有表中的异常大数不能当客户端语义；`man.chx` 只采用专项解析证据。
+- V2 的 478 项与研究文档的 954 项是本轮确认的**口径冲突**，在装备批量复刻前必须查清；本块没有猜哪一个是正确全量清单。
+- V1 是故意限定当前样本的严格门禁，不应为了让其他发型“通过”而删除共同镜像、顶点数或眼部加工断言；应增加独立目标与配置。
+
+后续只按下列顺序补真实缺口，每块仍只处理一个主题：
+
+1. **G1 创建部件通用化（发型 6～8 映射已于 2026-12-02 闭环）**：逐款建立男性发型／脸型原作目标与工程转换清单，再扩展自动验收。
+2. **G2 动画全时序**：插值、循环、动作选择及 walk／run／attack 等多帧原作对账。
+3. **G3 装备与武器**：统一 ModList 口径、确认出生装备、补衣鞋骨名映射和武器挂载／持械姿态。
+4. **G4 渲染闭环**：逐部件材质、texel、排序与环境光；每项都先取得原作证据再做 UE 单变量。
+5. **G5 视觉金标准**：取得原客户端同姿态同机位高分辨率参考，再处理只能靠像素判断的残余差异。
+
+本节建立矩阵；复核轮只补了选项映射与 V3 门禁，没有修改角色资产、导出器或 V1 验收阈值。
+
+### 8.8 本节复核记录（2026-12-02 18:06 复核）
+
+| 项 | 复核方式 | 结果 |
+| --- | --- | --- |
+| V1 一键验收 | 未重跑；核对 18:03 的 `Saved/CharacterAcceptance/report.md` 与 `report.json` | 10 项全 PASS，时间戳与报告一致 |
+| V2 清单定位器 | 重跑 `py Tools/character_inventory.py` | 30／1211／40／478／824／19，与 8.2 六项数字逐项一致 |
+| V3 选项解析 | 新增并运行 `py Tools/character_options.py --check` | 32/32 parts resolved；hair03 选择哈希不变 |
+| A05 的 954 项 | 读 `moxiang-study/Docs/item-model-to-mod.md:38-39` | 原文确为 954 项，478 是工具口径，冲突成立 |
+| C04 环境光常量 | 读 `Saved/scratch/original_render_audit/typedef.h:61` | `0xff202020` 成立 |
+| 原客户端像素 | 未取得 | 仍为 L3 缺口，C09 保持 ❌ |
+
+本轮改动只有 `Tools/character_options.py`（发型／脸型改读客户端列表，新增 `--check`）和本文档；没有改角色资产、导出器或 V1 阈值。**V1 未重跑**，因为本轮不触碰被 V1 验收的几何、材质、动画或截图路径；下次改这些对象时必须先跑 V1。

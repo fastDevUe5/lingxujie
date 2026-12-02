@@ -3,14 +3,15 @@
 The table is the client's own: moxiang-study/tables/char_make_options.csv (43 rows). Every row carries a
 category, an index (1-based in the UI), a label and a value. The value is what we need:
 
-  CMID_ManHairType / CMID_WomanHairType   value 0..7  -> m_hairNN.mod (NN = value + 1)
-  CMID_ManFaceType / CMID_WomanFaceType   value 0..7  -> m_faceNN.mod
+  CMID_ManHairType / CMID_WomanHairType   value 0..7  -> HairList_M/W[value] (the client's own list)
+  CMID_ManFaceType / CMID_WomanFaceType   value 0..7  -> FaceList_M/W[value] (women use W_faceNN)
   CMID_ClothType                          value 24250 -> 23250.mod  (item -> model, item-model-to-mod.md)
   CMID_BootType                           value 28250 -> 27250.mod
   CMID_WeaponType                         value is an item id; weapons are separate models (see doc)
 
 Usage:
   py Tools/character_options.py                      # print the table and the current selection
+  py Tools/character_options.py --check              # verify all hair/face options resolve to real .mod files
   py Tools/character_options.py --hair 3 --face 2     # select by UI index (1-based, as the client shows)
   py Tools/character_options.py --hair 3 --face 2 --run   # also export + rebuild
 
@@ -29,6 +30,17 @@ STUDY = r"C:\Users\tk\Desktop\moxiang-study"
 TABLE = os.path.join(STUDY, "tables", "char_make_options.csv")
 MODS = os.path.join(STUDY, "resources", "mod")
 ANMS = os.path.join(STUDY, "resources", "anm")
+# The client's HairList/FaceList are the authority for file names: hair items
+# 6..8 are M_Hair_11/12/13, not m_hair06..08, and women use W_faceNN. The
+# decoded text is the research area's canonical decode; the raw .bin is a
+# byte-transformed token stream.
+def _decoded(sex, stem):
+    return os.path.join(STUDY, "final_decoded", "ui_and_config", "Resource_Client",
+                        "%s_%s.bin.txt" % (stem, "M" if sex == "man" else "W"))
+
+
+HAIR_LIST = {sex: _decoded(sex, "HairList") for sex in ("man", "woman")}
+FACE_LIST = {sex: _decoded(sex, "FaceList") for sex in ("man", "woman")}
 OUT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "character")
 GLTF = os.path.join(OUT_DIR, "character_replica.gltf")
 SELECTION = os.path.join(OUT_DIR, "character_options.json")
@@ -59,24 +71,43 @@ def options(rows, category):
     return [row for row in rows if row["category"] == category]
 
 
-def part_for(row, pattern):
-    """value 0 -> NN 1; the .mod files are 1-based while the table's value is 0-based."""
-    return pattern % (int(row["value"]) + 1)
+def read_model_list(path):
+    """Return model names from a decoded client list (count line + one name per line)."""
+    with open(path, encoding="utf-8-sig") as handle:
+        lines = [line.strip() for line in handle if line.strip()]
+    if not lines:
+        raise SystemExit("empty model list: %s" % path)
+    declared = int(lines[0])
+    if declared != len(lines) - 1:
+        raise SystemExit("model list %s declares %d entries, found %d" % (path, declared, len(lines) - 1))
+    names = []
+    for name in lines[1:]:
+        lowered = name.lower()
+        if lowered.endswith(".mod"):
+            lowered = lowered[:-4]
+        names.append(lowered)
+    return names
 
 
 def resolve(rows, sex, hair_index, face_index):
     prefix = "CMID_Man" if sex == "man" else "CMID_Woman"
-    hair = options(rows, prefix + "HairType")
-    face = options(rows, prefix + "FaceType")
+    hair = sorted(options(rows, prefix + "HairType"), key=lambda row: int(row["index"]))
+    face = sorted(options(rows, prefix + "FaceType"), key=lambda row: int(row["index"]))
+    hair_models = read_model_list(HAIR_LIST[sex])
+    face_models = read_model_list(FACE_LIST[sex])
     chosen = {}
-    if not 1 <= hair_index <= len(hair):
-        raise SystemExit("hair index %d out of range 1..%d" % (hair_index, len(hair)))
-    if not 1 <= face_index <= len(face):
-        raise SystemExit("face index %d out of range 1..%d" % (face_index, len(face)))
+    for kind, table, models in (("hair", hair, hair_models), ("face", face, face_models)):
+        if len(table) != len(models):
+            raise SystemExit("%s %s table has %d rows but the client list has %d entries"
+                             % (sex, kind, len(table), len(models)))
+    if not 1 <= hair_index <= len(hair_models):
+        raise SystemExit("hair index %d out of range 1..%d" % (hair_index, len(hair_models)))
+    if not 1 <= face_index <= len(face_models):
+        raise SystemExit("face index %d out of range 1..%d" % (face_index, len(face_models)))
     hair_row = hair[hair_index - 1]
     face_row = face[face_index - 1]
-    chosen["hair"] = {"index": hair_index, "label": hair_row["label"], "mod": part_for(hair_row, "m_hair%02d")}
-    chosen["face"] = {"index": face_index, "label": face_row["label"], "mod": part_for(face_row, "m_face%02d")}
+    chosen["hair"] = {"index": hair_index, "label": hair_row["label"], "mod": hair_models[hair_index - 1]}
+    chosen["face"] = {"index": face_index, "label": face_row["label"], "mod": face_models[face_index - 1]}
     for category, key in (("CMID_ClothType", "cloth"), ("CMID_BootType", "boot")):
         entries = options(rows, category)
         if entries:
@@ -99,6 +130,29 @@ def export_command(selection, out_path=GLTF):
     return args
 
 
+def check_parts(rows):
+    """Verify every hair/face option resolves through the client lists to an existing .mod."""
+    failures = 0
+    total = 0
+    for sex in ("man", "woman"):
+        hair_models = read_model_list(HAIR_LIST[sex])
+        face_models = read_model_list(FACE_LIST[sex])
+        for index in range(1, len(hair_models) + 1):
+            total += 1
+            entry = resolve(rows, sex, index, 1)["hair"]
+            ok = os.path.exists(os.path.join(MODS, entry["mod"] + ".mod"))
+            print("%-5s hair %d -> %-14s %s" % (sex, index, entry["mod"], "ok" if ok else "MISSING"))
+            failures += 0 if ok else 1
+        for index in range(1, len(face_models) + 1):
+            total += 1
+            entry = resolve(rows, sex, 1, index)["face"]
+            ok = os.path.exists(os.path.join(MODS, entry["mod"] + ".mod"))
+            print("%-5s face %d -> %-14s %s" % (sex, index, entry["mod"], "ok" if ok else "MISSING"))
+            failures += 0 if ok else 1
+    print("CHECK: %d/%d parts resolved; %s" % (total - failures, total, "PASS" if failures == 0 else "FAIL"))
+    return 0 if failures == 0 else 1
+
+
 def main(argv=None):
     # The table's labels are Chinese; the Windows console defaults to cp936 and mangles them.
     if hasattr(sys.stdout, "reconfigure"):
@@ -109,9 +163,13 @@ def main(argv=None):
     parser.add_argument("--face", type=int, default=None, help="1-based UI index")
     parser.add_argument("--run", action="store_true", help="export the glTF and rebuild the preview")
     parser.add_argument("--show", action="store_true", help="print every option in the table")
+    parser.add_argument("--check", action="store_true",
+                        help="verify all hair/face options resolve to existing .mod files, then exit")
     args = parser.parse_args(argv)
 
     rows = read_table()
+    if args.check:
+        return check_parts(rows)
     if args.show:
         for row in rows:
             print("%-20s %2s  %-12s %s" % (row["category"], row["index"], row["label"], row["value"]))
