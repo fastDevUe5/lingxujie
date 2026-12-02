@@ -27,7 +27,7 @@
 | m_body05 | gab001 | 短打 |
 
 取名字必须用 `ItemList.bin.txt` 按 **GBK** 解码；`tables/*.csv` 里的名字是乱码。
-ModList 的模型下标是 **`index = 行号 - 3`**，必须用 `models.index(name)` 核对，不能心算。
+国服 2025 装备模型下标使用 **`ItemList.col32 → ModList[col32]`**；清单按下标 0 开始的客户端数组读取，禁止用“行号 - 3”或旧 `col3` 回退。门禁：`py Tools/character_source_schema.py --check`。
 
 ## 1. 五层验收
 

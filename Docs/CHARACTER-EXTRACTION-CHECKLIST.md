@@ -40,8 +40,8 @@
 | 物品 `28250` | `col3=210`、`col30=3`、`col32=210` | 鞋；`col3` 与 `col32` 相同 |
 | 物品 `36300` | `col3=2160`、`col30=0`、`col32=679` | **套装冲突样例**：`col3` 越界，`col32=679` 才可解析；不得全局硬编码 `col3` |
 | `final_decoded/.../ModList_M.bin.txt` | 第 1 行 `man.chx`、第 2 行 `954`、随后 954 个模型名；索引 0 = `11000.mod` | 这是当前可读的 954 条口径 |
-| `tables/Resource_Client_ModList_M.bin.csv` | 表头 + 两个前导行 + 954 个模型名 + **末尾 2 行脏数据** | 不能按“总行数”当模型数；必须逐行验证 |
-| `character_inventory.py` 当前输出 | 本轮实测 `ModList entries: 478` | 工具用大小写敏感 `.mod$`，只数到 478 个小写条目；源声明是 954，**不是权威计数** |
+| `tables/Resource_Client_ModList_M.bin.csv` | 声明 954，但仅前 953 项与解码文本逐值一致；第 954 个模型名也带垃圾字节，之后还有一行脏数据 | 只能作交叉证据；严格回退必须拒绝损坏项，不能当完整权威源 |
+| `character_inventory.py` 当前输出 | 修复后实测 `ModList entries: 954` | 旧 478 是大小写敏感 `.mod$` 的小写条目数；现改为按客户端声明数严格读取 |
 | `character_options.py --check` | 本轮实测 `32/32 parts resolved; PASS` | 只证明 32 个头发/脸型选项解析到存在的文件，不证明其他规律 |
 | `man.chx` | 5 个基础 MOD，无衣服 | 衣服来自装备，不得从基础部件表推 |
 
@@ -49,10 +49,10 @@
 
 | 误判 | 正确做法 |
 | --- | --- |
-| 把物品表 `col3` 固定当 `Part3DModelNum` | 同时提取 `col3` 和 `col32`，按解析结果判定；冲突保留 |
-| 把 `ModList` 第 0 行当第 0 个模型 | 先识别 `man.chx` 前导，再读声明计数；模型索引 0 = 第一条模型名 |
+| 把物品表 `col3` 固定当 `Part3DModelNum` | 国服 2025 固定使用 `col32`；`col3` 仅作对账，禁止回退 |
+| 把 `ModList` 第 0 行当第 0 个模型 | 先识别 `man.chx` 前导，再读声明计数；模型索引 0 = 第一条资源名 |
 | 用行号减 3 算模型下标 | 以客户端数组下标为准，禁止心算位移 |
-| 把 478 当权威条目数 | 记录来源与计数方法；当前 `478` 是大小写敏感 `.mod$` 的小写条目数，客户端声明为 954，二者必须并存为 `CONFLICT` |
+| 把 478 当权威条目数 | 客户端声明为 954；478 只是旧工具的小写 `.mod` 匹配数，问题已修复并有门禁 |
 | 把 `.chx` 的 `M_` 正则命中数当部件数 | 只使用专项解析的 `MOD_FILE_NUM` 与 `MOD_FILE_NAME` |
 | 把 `.anm` 文件名当动作语义 | 记录文件名、内部对象名和声明计数，三者分别落表 |
 
@@ -216,32 +216,32 @@ Saved/CharacterExtraction/<run_id>/
 | `item_id` | 第 0 列 |
 | `display_name_raw` | 第 1 列原文 |
 | `part3d_type_col30` | 第 30 列原始值 |
-| `model_num_col3` | 第 3 列原始值 |
-| `model_num_col32` | 第 32 列原始值 |
-| `candidate_model_num` | 最终候选下标；未判定填 `null` |
-| `candidate_rule` | `col3` / `col32` / `both-equal` / `unresolved` |
+| `legacy_col3` | 第 3 列原始值，仅作历史对账 |
+| `model_num_col32` | 第 32 列原始值；**国服 2025 的权威模型下标** |
+| `candidate_model_num` | 等于 `model_num_col32`；解析失败填 `null` |
+| `candidate_rule` | 固定 `cn2025-col32`；失败填 `unresolved` |
 | `modlist_source` | 使用的 `ModList_M/W` 路径 |
-| `modlist_index` | 实际数组下标 |
+| `modlist_index` | 实际数组下标，必须等于 `col32` |
 | `model_name` | 列表取出的模型名 |
 | `model_exists` | `resources/mod` 或 pak 清单中是否存在 |
 | `texture_refs` | 行内声明的贴图或模型材质块声明的贴图 |
 | `mapping_status` | `OK` / `MISSING` / `CONFLICT` / `UNKNOWN` |
 
-**候选判定规则**
+**已定判定规则（2026-12-02，DECISIONS D27）**
 
-1. 如果同时存在 `col3` 与 `col32`，两个都必须先记录；
-2. 两个值相同且在 `ModList` 范围内 → `both-equal`；
-3. 只有一个值在范围内且对应模型存在 → 使用该列，并记录 `candidate_rule`；
-4. 两个都合法但不同 → `CONFLICT`，不选；
-5. 两个都越界或模型缺失 → `MISSING`，不用猜测补；
-6. 当前样例 `36300` 必须输出 `col3=2160`、`col32=679`、`candidate_rule=col32`，不能静默丢掉 `col3`。
+1. `col32` 是唯一模型下标来源；`col3`、`col31` 都不得作为回退；
+2. `col32` 必须是整数并落在客户端 `ModList` 范围内，否则记 `CONFLICT` 并停止该物品；
+3. `col3` 仍须提取用于回归对账，但二者不同不构成“二选一”；
+4. 当前样例 `36300` 必须输出 `legacy_col3=2160`、`model_num_col32=679`、`candidate_rule=cn2025-col32`；
+5. 全量门禁：`py Tools/character_source_schema.py --check`，期望 `CHARACTER_SOURCE_SCHEMA: PASS`。
 
 **门禁**
 
-- `Part3DType=2/3/6/8/9` 的衣装、鞋、披风、护腕、腰带全量扫描，不只取前 40 行；
+- `Part3DType=0/1/2/3/6/8/9` 且 `col32>0` 的外观行全量扫描，不只取前 40 行；当前应为 11,819 行；
 - 每个 `OK` 必须有模型名和存在性证据；
-- 任何 `col3`/`col32` 分歧必须进入 `conflicts.md`；
-- 不得把 `478` 当分母；分母必须写清来自哪个文件、哪种计数方法。
+- 当前 11,819 行必须全部在 ModList 范围内；任何越界都失败；
+- `col3` 与 `col32` 当前有 4,223 条不同，只作旧口径回归证据，不允许改成 `col3`；
+- ModList 分母来自客户端声明数，当前男女各 954；不得使用正则匹配数。
 
 ### E05 `ModList_M/W`：模型清单
 
@@ -270,9 +270,9 @@ Saved/CharacterExtraction/<run_id>/
 
 - 先跳 `man.chx`/`woman.chx` 前导，再读声明计数；
 - 声明 954 时，逐项核对 954 个模型名；不按总行数代替；
-- CSV 末尾脏数据必须报告，不能计入条目数；
+- CSV 的第 954 项及后续行含污染：只允许用前 953 项做交叉核对；严格读取遇到控制字符必须报错，不能删掉一项后冒充 954；
 - `tables/modlist_M.csv` 的 921 条旧口径只作历史对照，不覆盖权威源；
-- 当前工具输出 `478` 与权威 954 的差异必须单列，不得静默修数。
+- 旧工具输出 `478` 的根因是大小写敏感 `.mod$` 正则；现以 954 为回归基线，同时核对 `.mod`=883、`.chx`=39、`.chr`=16、无扩展名=16。
 
 ### E06 `.mod`：网格、骨骼、权重、挂载
 
@@ -490,6 +490,10 @@ Saved/CharacterExtraction/<run_id>/
 py Tools/preflight.py
 # 期望：PREFLIGHT: ready
 
+py Tools/character_source_schema.py --check
+# 期望最后一行：CHARACTER_SOURCE_SCHEMA: PASS
+# 同时验证：ModList M/W=954、11,819 条外观记录、col32 无回退及两个故障注入
+
 py Tools/character_options.py --check
 # 期望最后一行：CHECK: 32/32 parts resolved; PASS
 
@@ -510,7 +514,7 @@ report.md 最后一行：EXTRACTION: PASS / CONFLICT / FAILED
 研究区 git status 与开工前相同
 ```
 
-`character_inventory.py` 只能当资产定位器；它当前输出 `ModList entries: 478`，与 954 条源数据不一致，**不能作为本任务的验收通过条件**。
+`character_inventory.py` 仍只是资产定位器，不是运行时验收器；修复后应输出 `ModList entries: 954`。原作字段口径的常驻门禁是 `py Tools/character_source_schema.py --check`。
 
 ---
 
@@ -543,8 +547,8 @@ report.md 最后一行：EXTRACTION: PASS / CONFLICT / FAILED
 
 ## 8. 执行端禁止事项
 
-- 不自行决定 `col3` 还是 `col32`；
-- 不自行决定 478 还是 954；
+- 不使用 `col3`/`col31` 替代已定的 `col32`；源布局若变化，停止并交 Kimi 重审；
+- 不把 478 或扩展名匹配数当成 ModList 声明数；当前男女各 954；
 - 不自行设定误差阈值；
 - 不自行镜像、翻转 UV、删面、改材质或加补光；
 - 不把 `CONFLICT` 写成 `OK`；

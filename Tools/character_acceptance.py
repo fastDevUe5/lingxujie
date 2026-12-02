@@ -146,6 +146,11 @@ def main():
                contains="PREFLIGHT: ready")
         app.check("前置日志与工作流", True, "PREFLIGHT: ready")
 
+        schema = app.py("CN2025 source schema gate", os.path.join(ROOT, "Tools", "character_source_schema.py"),
+                        "--check", contains="CHARACTER_SOURCE_SCHEMA: PASS")
+        app.check("原作数据口径", "CHARACTER_SOURCE_SCHEMA: PASS" in schema,
+                  "ModList M/W=954；11,819 条非零外观记录均按 col32 解析；禁止 col3 回退")
+
         parts = app.py("creation option gate", os.path.join(ROOT, "Tools", "character_options.py"),
                        "--check", contains="CHECK: 32/32 parts resolved; PASS")
         app.check("创建选项门禁", "CHECK: 32/32 parts resolved; PASS" in parts,

@@ -6,7 +6,7 @@ What it inventories, all read-only from the research workspace:
                         texture its material blocks name;
   2. character defs   - every .chx: how many part files it declares, their names, and its motion count;
   3. equipment        - the item table rows whose Part3DType is clothing (2) or shoes (3), mapped through
-                        ModList_M[col3] to a model file, plus the texture column when the table has one;
+                        ModList_M[col32] to a model file, plus the texture column when the table has one;
   4. animation groups - the .anm files grouped by internal name family (stand/walk/run/attack/...);
   5. texture facts    - size and whether the alpha channel actually cuts the surface (that is what decides
                         masked vs opaque, which cost a wrong-looking robe earlier).
@@ -18,6 +18,7 @@ Anything it cannot find is reported as NOT FOUND with the paths it searched, nev
 """
 
 import collections
+import csv
 import glob
 import io
 import json
@@ -28,6 +29,7 @@ import sys
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(PROJECT, "Tools"))
 import export_mod_anim_gltf as exporter  # noqa: E402
+import character_source_schema as source_schema  # noqa: E402
 
 STUDY = r"C:\Users\tk\Desktop\moxiang-study"
 MODS = os.path.join(STUDY, "resources", "mod")
@@ -105,7 +107,7 @@ def inventory_chx():
 def find_item_table():
     """The real item table, not the first csv whose name contains 'item'.
 
-    Measured 2026-11-29: tables/Resource_ItemList.bin.csv has 61 columns (col3 = model index,
+    CN2025 audit: tables/Resource_ItemList.bin.csv has 61 columns (col32 = model-list index,
     col30 = Part3DType), while a name-only match picks up interface scripts that have neither.
     """
     preferred = os.path.join(STUDY, "tables", "Resource_ItemList.bin.csv")
@@ -119,28 +121,36 @@ def find_item_table():
 
 
 def find_modlist():
-    """The male model list: the decoded csv first (it is the one the research doc calls canonical), then the
-    installer copy of the bin."""
-    preferred = os.path.join(STUDY, "tables", "Resource_Client_ModList_M.bin.csv")
+    """The male list from the strict decoded source, with the validated CSV only as fallback."""
+    preferred = os.path.join(STUDY, "final_decoded", "ui_and_config", "Resource_Client",
+                             "ModList_M.bin.txt")
     if os.path.exists(preferred):
         return preferred
-    for pattern in ("**/Resource_Client_ModList_M.bin", "**/ModList_M.bin"):
-        hits = sorted(glob.glob(os.path.join(STUDY, pattern), recursive=True))
-        if hits:
-            return hits[0]
-    return None
+    fallback = os.path.join(STUDY, "tables", "Resource_Client_ModList_M.bin.csv")
+    return fallback if os.path.exists(fallback) else None
 
 
 def read_modlist(path):
-    """Model names in list order. Index 0 is the first model, matching ModList_M[col3]."""
+    """Model names in client array order, including non-.mod resources and uppercase extensions."""
     if not path or not os.path.exists(path):
         return []
+    if path.lower().endswith(".txt"):
+        return source_schema.read_client_modlist(path)["entries"]
     if path.lower().endswith(".csv"):
-        raw = io.open(path, encoding="utf-8-sig", errors="replace").read()
-        return [m.group() for m in __import__("re").finditer(r"[A-Za-z0-9_\.\-]+\.mod", raw)]
-    data = io.open(path, "rb").read()
-    return [m.group().decode("ascii", "ignore")
-            for m in __import__("re").finditer(rb"[A-Za-z0-9_\.\-]+\.mod", data)]
+        with io.open(path, encoding="utf-8-sig", newline="") as handle:
+            tokens = [record[0].strip() for record in csv.reader(handle) if record and record[0].strip()]
+        for index in range(len(tokens) - 1):
+            if tokens[index].lower().endswith(".chx") and tokens[index + 1].isdigit():
+                declared = int(tokens[index + 1])
+                entries = tokens[index + 2:index + 2 + declared]
+                if len(entries) != declared:
+                    raise ValueError("ModList CSV declares %d entries, found %d" % (declared, len(entries)))
+                for entry_index, entry in enumerate(entries):
+                    if not entry or any(ord(character) < 32 or ord(character) == 127 for character in entry):
+                        raise ValueError("ModList CSV entry %d is corrupted; use decoded .bin.txt" % entry_index)
+                return entries
+        raise ValueError("ModList CSV has no BaseObjectFile + declared count preamble: %s" % path)
+    raise ValueError("Use the decoded ModList .bin.txt or validated CSV, not a regex scan of raw bin: %s" % path)
 
 
 def model_textures(model_name):
@@ -167,13 +177,14 @@ def inventory_equipment(wanted=("2", "3"), limit=40):
     source = "NOT FOUND"
     if table:
         source = os.path.relpath(table, STUDY)
-        import csv
         with io.open(table, encoding="utf-8-sig", errors="replace") as handle:
             reader = csv.reader(handle)
             header = next(reader, [])
             lower = [cell.strip().lower() for cell in header]
-            model_col = lower.index("part3dmodelnum") if "part3dmodelnum" in lower else 3
-            type_col = lower.index("part3dtype") if "part3dtype" in lower else 30
+            model_col = (lower.index("part3dmodelnum") if "part3dmodelnum" in lower
+                         else source_schema.MODEL_INDEX_COLUMN)
+            type_col = (lower.index("part3dtype") if "part3dtype" in lower
+                        else source_schema.PART_TYPE_COLUMN)
             for record in reader:
                 if len(record) <= max(model_col, type_col):
                     continue
@@ -279,10 +290,10 @@ def main(argv):
                         for name, parts_num, count, names, motions in chx[:40]],
                        ("chx", "MOD_FILE_NUM", "出现的 M_ 名", "示例", "MOTION_NUM")))
 
-    block.append("\n## 8. 装备表（Part3DType = 2 衣 / 3 鞋 → ModList_M[col3] → 模型、贴图）\n")
+    block.append("\n## 8. 装备表（Part3DType = 2 衣 / 3 鞋 → ModList_M[col32] → 模型、贴图）\n")
     if equipment:
         block.append("物品表：`%s`；ModList_M 条目 %d 个。\n" % (eq_source, modlist_count))
-        block.append(table(equipment, ("物品 id", "名字", "type", "col3", "模型", "贴图")))
+        block.append(table(equipment, ("物品 id", "名字", "type", "col32", "模型", "贴图")))
     else:
         block.append("**未找到物品表或 ModList_M**：脚本搜索了 `tables/*item*.csv` 与 `**/ModList_M*.bin`。\n")
         block.append("这种情况下不得猜装备，先把文件路径确认下来。\n")

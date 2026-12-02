@@ -23,12 +23,13 @@
 来源：研究区 `Docs/item-model-to-mod.md`（客户端源码 `AppearanceManager.cpp` + 实测双重证据）
 
 ```
-装备外观模型 = ModList_<性别>.bin[ 物品表 col3 ]
-   col3 = Part3DModelNum（模型清单下标）
+装备外观模型 = ModList_<性别>.bin[ 物品表 col32 ]  # 国服 2025
+   col32 = 有效模型清单下标（全量门禁见 character_source_schema.py）
    col30 = Part3DType（0=头 1=武器 2=衣服 3=鞋 6=披风 8=护腕 9=腰带 10=消耗品）
+   col3 = 旧记录/对账列，不作为回退
 ```
 
-| 物品 id | 名字 | col3 | `ModList_M[col3]` | 结果 |
+| 物品 id | 名字 | col32 | `ModList_M[col32]` | 结果 |
 | --- | --- | --- | --- | --- |
 | 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | 衣服，贴图 **`sm_dress02.tga`**（青绿腰带、蓝裤、白内衬；对照 `Docs/reference/charmake_front.png`）。`sm_dress01` 是红腰带/白裤，颜色不对。材质必须 **opaque**（alpha 是剪影，masked 会挖洞） |
 | 28250 | 土布靴 | 210 | **27250.mod** | 鞋/靴；对照原作截图是**深色布靴**，所以用默认 `m_foots` 贴图，不用红金 `m_kinrin_s` |
@@ -157,11 +158,11 @@ bash Tools/run_tests.sh                             # 18 条测试
 | costume_wing_01.chx | 9 | 0 |  | 151662857 |
 | costume_wing_04.chx | 9 | 0 |  | 168636681 |
 
-## 8. 装备表（Part3DType = 2 衣 / 3 鞋 → ModList_M[col3] → 模型、贴图）
+## 8. 装备表（Part3DType = 2 衣 / 3 鞋 → ModList_M[col32] → 模型、贴图）
 
-物品表：`tables\Resource_ItemList.bin.csv`；ModList_M 条目 478 个。
+物品表：`tables\Resource_ItemList.bin.csv`；ModList_M 按客户端声明读取，共 954 项（其中 `.mod` 883 项）。旧工具报告的 478 是大小写敏感正则计数，已修正。
 
-| 物品 id | 名字 | type | col3 | 模型 | 贴图 |
+| 物品 id | 名字 | type | col32 | 模型 | 贴图 |
 |---|---|---|---|---|---|
 | 23000 | 轻罗衣 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |
 | 23001 | 轻罗衣+1 | 2 | 127 | 23000_lod2.mod | M_MooMyung | 23000_lod2.mod |

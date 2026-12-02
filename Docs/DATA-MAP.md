@@ -40,7 +40,7 @@
 | 材质 | `.mod` 材质表 / `17_arch.json` 的 texture | — | `/Game/Moxiang/Props/Materials/M_Obj_<stem>` | 槽位引用 | 按贴图一张 |
 | 灯光 | `tables/world_lights.csv` / `GX_LIGHT` | — | — | `MX_LIGHT_0000..0016` | **17** |
 | 火/烟 | `GX_OBJECT` 的 `fire.chr` / `titan_smoke.chr` → `.chr → .mod` 的材质名 | `skull_flame01.tga`（火）、`smoke.tga`（烟） | `SM_FireQuad`、`M_FireSubUV`、`M_SmokeCard`、`T_SkullFlame01`、`T_Smoke`、Niagara | `MX_FLAME_*`×30、`MX_LAMPFLAME_*`×1、`MX_SMOKE_*`×2、`MX_NFIRE_*`×10 | 12 条数据 |
-| 角色 | 客户端 5 基础部件（见 `chx/man.chx`）+ 2 件默认装备（物品表 col3 → `ModList_M`）+ `stand_default.anm` | `Assets/.../batch/m_character_stand.gltf`（13 prims / 96 joints / 1 anim） | `/Game/Moxiang/Skeletal/Characters/m_character_stand/*`（`SK_Character_Stand` + 7 张 `T_*` + 6 个 `M_Char_*`，**15 个槽**） | `MX_CHAR_LOOK`（验货用）；游戏里的 `ALXJCharacter` 仍是占位 Cube | 1 + 1 |
+| 角色 | 客户端 5 基础部件（见 `chx/man.chx`）+ 2 件默认装备（国服 2025 物品表 col32 → `ModList_M`）+ `stand_default.anm` | `Assets/.../batch/m_character_stand.gltf`（13 prims / 96 joints / 1 anim） | `/Game/Moxiang/Skeletal/Characters/m_character_stand/*`（`SK_Character_Stand` + 7 张 `T_*` + 6 个 `M_Char_*`，**15 个槽**） | `MX_CHAR_LOOK`（验货用）；游戏里的 `ALXJCharacter` 仍是占位 Cube | 1 + 1 |
 | 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
 
 **没有摆的**：`Map_17_GreenBush/GreenTree/RedBush/RedTree` 4 种运行时散布植被

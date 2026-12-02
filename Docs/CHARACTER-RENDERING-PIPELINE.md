@@ -223,6 +223,7 @@ bash Tools/check_character_replica.sh
 
 | 验收项 | 当前门禁 |
 | --- | --- |
+| 原作数据口径 | `character_source_schema.py --check` 输出 `CHARACTER_SOURCE_SCHEMA: PASS`；ModList M/W=954、11,819 条非零外观记录均按 col32 解析，含禁止 col3 回退故障注入 |
 | 创建选项 | `character_options.py --check` 输出 `CHECK: 32/32 parts resolved; PASS`（男/女各 8 发型、8 脸型） |
 | 官方 UE 采样 | 本轮重新生成；`SK_Character_Replica112`、112 bones、908 render vertices |
 | 材质与骨架 | 当前 9 个材质槽；`character_check.py` 输出 `RESULT: OK`、`TOTAL: OK` |
@@ -234,6 +235,8 @@ bash Tools/check_character_replica.sh
 | 日志与工作流 | `log_scan.py --session` 为 `RESULT: 0`；前后 `preflight.py` 均为 `PREFLIGHT: ready` |
 
 2026-12-02 接入创建选项门禁后实测 11 项全部 PASS（原 10 项 + 创建选项）：UE／glTF 全网格 mean/max=`0.007123/0.039858 mm`；绑定残差 mean/max=`0.000009/0.000039 mm`；hair03 220 点 glTF/source max=`0.000215503403 mm`，UE/source mean/max=`0.005329425/0.0117464961 mm`，`over_0_1mm=0`。
+
+2026-12-02 20:27 接入原作数据口径门禁后实测 **12 项全部 PASS**：ModList M/W=954，11,819 条非零外观记录均按 col32 解析；原有上述蒙皮数值不变，固定机位截图 457602 bytes，真实视口恢复。
 
 产物集中在 `Saved/CharacterAcceptance/`：
 
@@ -247,7 +250,7 @@ bash Tools/check_character_replica.sh
 - `LingXuJie.DumpUpperBodySkinning` 直接运行同一个官方 CPU 蒙皮诊断，避免 `Automation RunTests` 初始化无关 MetaSound 测试。适配器与入口见 `LXJUpperBodySkinningDiagnostic.cpp:459-482`。
 - 一键编排直接调用现有 `Tools/mcp.py` 截图客户端，并删除旧产物、验证新 PNG；不再把 PowerShell 转发层的标准输出当成截图成功的唯一证据。
 
-覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态、创建选项解析与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；截图入口的真实异常已验证会写 FAIL 报告并恢复视口。
+覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态、国服数据口径、创建选项解析与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：原有蒙皮阈值 FAIL 未做故障注入；新增数据口径的两个故障注入已通过，截图入口的真实异常已验证会写 FAIL 报告并恢复视口。
 
 ## 8. 角色原作规律与验收矩阵（2026-12-02）
 
@@ -270,7 +273,7 @@ bash Tools/check_character_replica.sh
 
 ```bash
 bash Tools/check_character_replica.sh
-# 期望：11 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+# 期望：12 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
 # 只覆盖当前 hair03/face01、stand_default 第 0 帧、Replica112 与固定机位。
 ```
 
@@ -279,7 +282,7 @@ bash Tools/check_character_replica.sh
 ```bash
 source Tools/env.sh && py Tools/character_inventory.py
 # 2026-12-02 本块实测：parts: 30；character definitions: 1211；
-# equipment rows: 40；ModList entries: 478；animation families: 824；
+# equipment rows: 40；ModList entries: 954；animation families: 824；
 # part textures located: 19。只打印，不写文档。
 ```
 
@@ -303,7 +306,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | A02 | `man.chx` 基础对象为头发、脸、身体、手、鞋 5 个 MOD；衣服来自装备 | ✅ | `man.chx` 专项证据已闭环；通用 `.chx` 清单工具仍不是权威验收器 | `CHARACTER-ASSETS.md` §1；A05 |
 | A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项全部按国服 `HairList_M/W` 解析；`--check` 32/32 PASS。**选择规则闭环，但仅 hair03 完成几何与画面验收**，其余 7 款未建立各自原作目标 | V3；第 1 节 R1 |
 | A04 | 脸型由创建表与对应 FaceList／ChangePart 选择 | 🟡 | 男/女 FaceList 各 8 项已改为直接读取，映射可解析；face01 已闭环，face02～08 未逐项完成原作目标、UE 对账与画面检查 | V1 仅 face01；V3 |
-| A05 | 装备模型为 `物品.Part3DModelNum → ModList_性别[index]`，部位取 `Part3DType` | 🟡 | 映射源码与若干样本成立；出生装备仍未确认；当前工具读到 478 项而研究文档记录 954 项，须先核对清单来源与口径 | V2；研究区 `item-model-to-mod.md` |
+| A05 | 国服 2025 装备模型为 `ItemList.col32 → ModList_性别[col32]`，部位取 `col30` | 🟡 | 11,819 条非零外观记录全部可解析，col3 有 4,223 条旧口径差异且禁止回退；ModList 男女各 954。出生装备、衣鞋骨名映射与武器挂载仍未闭环 | `py Tools/character_source_schema.py --check`；V2；D27 |
 | A06 | 武器是独立装备部件，创建时武器类型还影响持械站姿 | 🟡 | 类型与动作选择已有源码记录；当前 Replica112 不含武器，武器挂载和剑姿尚未进入 V1 | `NEXT-SESSION.md` 329；V1 盲区 |
 | A07 | 换件走 `ChangePart → GXOReplaceModel → CoGXObject::Replace`，没有额外头发贴合矩阵 | ✅ | 原作调用链明确；hair03 的贴合不能靠额外平移或单独镜像修补 | 第 6 节；V1 |
 | A08 | 不同装备的骨骼集合可不同，按骨骼名对齐，不能按局部骨下标硬套 | 🟡 | 衣装样本已有证据；当前基础 5 部件验收未覆盖装备骨架重映射 | 研究区 `item-model-to-mod.md` §3 |
@@ -358,14 +361,14 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 ### 8.7 清单工具边界与补缺顺序
 
 - `character_inventory.py` 适合找资产和生成调研表，**不是运行时规律门禁**。其通用 `.chx` 行统计使用启发式扫描，现有表中的异常大数不能当客户端语义；`man.chx` 只采用专项解析证据。
-- V2 的 478 项与研究文档的 954 项是本轮确认的**口径冲突**，在装备批量复刻前必须查清；本块没有猜哪一个是正确全量清单。
+- V2 旧输出的 478 项已查明是大小写敏感 `.mod$` 正则计数；2026-12-02 晚改为按客户端声明数读取，当前男女各 954 项，并由 `character_source_schema.py --check` 常驻验收。
 - V1 是故意限定当前样本的严格门禁，不应为了让其他发型“通过”而删除共同镜像、顶点数或眼部加工断言；应增加独立目标与配置。
 
 后续只按下列顺序补真实缺口，每块仍只处理一个主题：
 
 1. **G1 创建部件通用化（发型 6～8 映射已于 2026-12-02 闭环）**：逐款建立男性发型／脸型原作目标与工程转换清单，再扩展自动验收。hair01/face01 混用镜像的结构问题已修正，并出了同机位 A/B 图；**hair01 方向待 owner 确认**。
 2. **G2 动画全时序**：插值、循环、动作选择及 walk／run／attack 等多帧原作对账。
-3. **G3 装备与武器**：统一 ModList 口径、确认出生装备、补衣鞋骨名映射和武器挂载／持械姿态。
+3. **G3 装备与武器**：ModList 与 col32 口径已于 2026-12-02 晚闭环；仍需确认出生装备、补衣鞋骨名映射和武器挂载／持械姿态。
 4. **G4 渲染闭环**：逐部件材质、texel、排序与环境光；每项都先取得原作证据再做 UE 单变量。
 5. **G5 视觉金标准**：取得原客户端同姿态同机位高分辨率参考，再处理只能靠像素判断的残余差异。
 
@@ -396,6 +399,6 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 使用规则：
 
 1. 提取阶段只读研究区，不修改 UE 资产、glTF、材质和验收阈值；
-2. `col3`／`col32`、478／954 等冲突保留原值，由 Kimi 定口径，执行端不得静默合并；
+2. **2026-12-02 晚已定口径**：国服 2025 使用 `col32 → ModList[col32]`，禁止 `col3` 回退；ModList 按声明数读取，男女各 954 项。旧 478 为大小写敏感正则计数，已修复。门禁 `py Tools/character_source_schema.py --check`；
 3. 偏差账必须区分 `ORIGINAL`、`LOSSLESS_CONVERSION`、`ENGINE_ADAPTATION`、`APPROVED_CHANGE`、`UNEXPLAINED`；
 4. `UNEXPLAINED` 一律阻断批量，`APPROVED_CHANGE` 必须有 owner 批准和可测影响范围。

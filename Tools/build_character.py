@@ -6,8 +6,9 @@ by Tools/export_mod_anim_gltf.py. That list is not a guess: the client's own cha
 M_HAIR01.MOD / M_face01.MOD / M_Body01.MOD / M_hand01.MOD / M_shoes01.MOD.
 
 Two more parts are the player's default equipment, and they are not in man.chx because they are
-worn, not built in. Their model is named by the item table: column 3 is ITEM_INFO::Part3DModelNum
-and indexes Resource/Client/ModList_M.bin (see the research doc `Docs/item-model-to-mod.md`).
+worn, not built in. For the CN2025 decoded item table, col32 is the effective model-list index
+into Resource/Client/ModList_M.bin (verified by Tools/character_source_schema.py). The older
+research note's col3 numbering predates that full-table audit and is not used as a fallback.
 
     24250 衡山云雾衣 (default garment) -> ModList_M[152] = 23250.mod -> texture sm_dress01
     28250 土布鞋   (default shoes)     -> ModList_M[210] = 27250.mod -> texture m_kinrin_s

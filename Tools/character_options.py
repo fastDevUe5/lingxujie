@@ -45,7 +45,8 @@ OUT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "character")
 GLTF = os.path.join(OUT_DIR, "character_replica.gltf")
 SELECTION = os.path.join(OUT_DIR, "character_options.json")
 
-# item id -> model file, from moxiang-study/Docs/item-model-to-mod.md
+# item id -> model file. CN2025 ItemList col32 -> ModList_M/W[col32];
+# see Tools/character_source_schema.py. The older research note's col3 numbering is not the CN2025 rule.
 ITEM_TO_MODEL = {
     24250: "23250",   # 衡山云雾衣 (the default robe; the creation UI hides the clothing row)
     28250: "27250",   # 土布鞋

@@ -16,7 +16,8 @@
 | 视口复位 | `reset_view.py`（规则 3b 的兜底；MCP `SetCameraTransform` 也能做） |
 | 清理 | `Cleanup.ps1`（默认只算不删，见 AGENTS 第 13 条） |
 | 检查与审计 | `RunTests.ps1`、`CheckAssets.ps1`、`audit_project_config.py`、`audit_focus.py`、`audit_level_physics.py` |
-| 角色一键验收 | **`check_character_replica.sh`** → `character_acceptance.py`；原作／glTF／UE、材质、截图、视口恢复与日志一次检查 |
+| 角色一键验收 | **`check_character_replica.sh`** → `character_acceptance.py`；原作数据口径、原作／glTF／UE、材质、截图、视口恢复与日志一次检查 |
+| 角色源数据口径 | **`character_source_schema.py --check`**；国服 2025 `col32 → ModList`、男女 954 项清单及反回退故障注入 |
 | 关卡真源 | `build_level.py`（+ `Assets/Map/p0_world.json`，见 DECISIONS D12）、`build_world.py` |
 | 打包发布 | `Package.ps1`、`VerifyPackage.ps1`、`MakeRelease.ps1`、`PublishRepo.ps1` |
 | 截图对比 | `diff_captures.py`、`diff_region.py`、`crop_region.py` |

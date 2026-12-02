@@ -18,9 +18,15 @@
 | L007 | measured | m_shoes01 的影响记录是 32 字节，不是 44 | 解析器自动在 44/32/16/8 里选合法对最多的步长，并按 start+count 读满记录 | py Tools/mod_inspect.py .../m_shoes01.mod -> stride=32 valid=50 + scan_shoe_stride.py: stride=32 valid=50（直接字节扫描） | enforced |
 | L009 | measured | glTF POSITION accessor 必须保留 min/max | 改写顶点后重新计算并写回 min/max | Tools/character_check.py 能加载网格 + LogInterchangeEngine: Interchange import completed（导入成功日志） | enforced |
 | L013 | measured | 新建材质没有 MATUSAGE_SKELETAL_MESH 会被换成默认灰材质 | 所有给 SkeletalMesh 用的材质，无论新建还是复用，都要先 has_material_usage/set_material_usage 再保存 | bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK（缺 usage 会报 BAD） + Saved/Logs 不再出现 'missing usage flag SkeletalMesh'；画面靴子由灰变红金 | enforced |
+| L015 | measured | glTF 四元数未归一化：导入器 ensure + Object 无效 | 导出 glTF 时必须对节点与动画轨道的四元数归一化（glTF 规范要求单位四元数） | py Saved/scratch/scan_gltf_rot.py -> 无 'rot not unit' 行 + 导入后按 UTF-8 读 Saved/Logs/LingXuJie.log，07:54:55 之后无 Node.Transform.IsValid 与 invalid object | enforced |
+| L017 | measured | 白手不是 UV：先证明不是曝光再查贴图 | 判断材质/UV 前先做一次曝光对照（关键光减半），能排除一整类误判 | bash Tools/uepy.sh Tools/character_check.py -> TOTAL: OK，且截图肤色正常 + 导出 gltf 手部 TEXCOORD_0 与 m_character_stand.gltf 逐值比较，u/v 范围一致 | enforced |
+| L018 | measured | UV 镜像要逐岛翻，不能全局 1-u | 角色 UV 修正只按岛做（umin+umax-u）；全局翻 U/V 会换岛，禁止 | 导出的 gltf 用 --u-islands；截图 glyph_fixed.png 中虎字为正 + character_check TOTAL: OK，且 fixed_shot_glyph_ok.png 与修改前构图/颜色一致 | enforced |
+| L019 | measured | 部件塌到原点先查权重/变换，不要先删部件 | 部件异常先做权重/变换测量，确认根因再决定删除 | character_check 显示 9 槽全 Material；鞋顶点 0 个零权重 + feet_with_shoes.png 中两脚穿鞋、无原点白团 | enforced |
+| L020 | reproduced | 姿态/换装判据必须在 PIE 里，编辑器视口可能不评估姿势 | 绑定、姿态、换装类判断先 StartPIE 截图；编辑器视口只用于静态摆位 | StartPIE 后截图，角色应为站立姿态 + 同一网格在 PIE 的建角场景中站立（NEXT-SESSION 333-337 的 PIE 截图） | enforced |
+| L022 | reproduced | 国服物品模型列与ModList计数不能沿用旧文档 | 国服2025装备模型只用col32到ModList，col3禁止回退；ModList按声明数读取并由角色验收门禁检查 | py Tools/character_source_schema.py --check -> CHARACTER_SOURCE_SCHEMA: PASS + py Tools/character_inventory.py -> ModList entries: 954 | enforced |
 | L003 | measured | 用颜色判断衣服，导致反复换贴图 | 先剪影、再块染色、最后 UV；颜色只做最终确认 | Tools/render_silhouettes.py 输出对照表 | documented |
-| L004 | measured | ModList 下标是行号-3，不能心算 | 必须用 models.index(name) 或脚本打印 index 核对 | Docs/CHARACTER-PIPELINE.md 事实表 + mod_inspect | documented |
-| L005 | measured | 物品名必须按 GBK 解码二进制表 | 从 ItemList.bin.txt 按 GBK 解码，并与 col3/模型表交叉核对 | Docs/CHARACTER-PIPELINE.md 物品表 | documented |
+| L004 | measured | 旧 ModList 行号-3 口径已由 L022 取代 | 禁止行号减 3 或 col3 回退；国服 2025 按 L022 的 col32 → ModList 读取 | py Tools/character_source_schema.py --check -> CHARACTER_SOURCE_SCHEMA: PASS | documented |
+| L005 | measured | 物品名必须按 GBK 解码二进制表 | 从 ItemList.bin.txt 按 GBK 解码，并与 col32/ModList 交叉核对；col3 只作旧口径对账 | Docs/CHARACTER-PIPELINE.md 物品表 | documented |
 | L006 | observed | 改已被网格引用的材质会触发 !IsRooted() 崩溃 | 只新建材质资产再赋槽，不 delete_all_material_expressions 在用材质 | Tools/character_check.py 读回材质类 | documented |
 | L008 | observed | 鞋间隙原假设作废：由 L012 的 body01 隐藏解释 | 叠穿保留 body01 内层；不要用 bind 假设解释视觉间隙 | 待补：鞋 bind 检查 | documented |
 | L012 | observed | 把 body01 隐藏后，袍摆和鞋之间出现断脚 | 叠穿模型保留 body01 作为内层皮肤/腿，不要整段隐藏；只隐藏会穿模的躯干块 | Saved/Screenshots/body_under_robe.png 与 character_check.py 槽位报告 | documented |
@@ -30,6 +36,8 @@
 
 | ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |
 | --- | --- | --- | --- | --- | --- |
+| L016 | measured | PIE 开着跑关卡脚本：导入器拒绝运行并留下大量错误日志 | 任何 uepy/level_ops 脚本前先 StopPIE；构建脚本自己也要在开头检查 PIE 并拒绝执行 | bash Tools/log_scan.sh -> RESULT: 0 + StopPIE 后同一命令输出 imported mesh=SK_Character_Replica，character_check TOTAL: OK | enforced |
+| L021 | measured | Live Coding success does not refresh the on-disk module that a restart loads | Any change read in a constructor or class default object (asset paths, meshes, clips, class layout) must go through a UBT build before it can be judged after a restart; run build_all.sh --skip-level while the editor is closed | bash Tools/build_all.sh --skip-level -> 'Result: Succeeded'; then restart and run Saved/scratch/probe_scene.py -> actor mesh name matches the source path + Tools/character_check.py reports the mesh at the same path with its slot count | enforced |
 | L010 | observed | 为清日志反复重启编辑器 | 日志用 log_scan 白名单或自然新会话处理；重启只允许类布局/LiveCoding 失败/打包 | preflight.py workflow gate + py Tools/editor_restart.py --status | documented |
 | L011 | observed | 同一问题连续试错，不写测量报告 | 同一层两次没结论就停下，写“卡在哪层/证据/下一步 A/B” | Docs/CHARACTER-PIPELINE.md 五层验收 | documented |
 

@@ -39,6 +39,7 @@
 | D15 | 采集→重建：Fab 演示图的摆法用 `Tools/dump_level_layout.py` 导出 JSON 再重建 | 城门 444 件、园林 560 件都是这样进来的 |
 | D16 | 改 Python **一律用 edit 工具**，不用 PowerShell 字符串替换 | CRLF 失配，一个晚上坑了 5 次 |
 | D17 | 不要改编辑器窗口尺寸/位置 | `AGENTS.md` §0.5，人看着不舒服 |
+| D27 | **国服 2025 装备模型映射固定为 `ItemList.col32 → ModList_性别[col32]`；`col3` 只作对账，禁止回退。ModList 按客户端声明数读取，当前男女各 954 项，不按 `.mod` 正则计数** | 全量 11,819 条非零外观记录均可由 col32 解析；col3 有 4,223 条不一致。旧 478 是大小写敏感扩展名计数。门禁 `py Tools/character_source_schema.py --check` |
 
 ## 4. 已作废（2026-11-27 方向重置）
 

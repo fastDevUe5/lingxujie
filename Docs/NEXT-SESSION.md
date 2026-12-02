@@ -9504,3 +9504,62 @@ git diff --check
 - 覆盖：模板结构、现有来源路径、两个已知字段冲突、JSON 可解析、现有选项门禁和项目门禁。
 - 盲区：尚未执行全量字段提取；尚未生成 `Saved/CharacterExtraction/` 下的实际报告；尚未实现 `EXTRACTION:` 机器门禁；没有验证 954 条 ModList 与全部物品行的映射；没有重跑 V1。
 - 下一步：由执行端按清单 P0–P2 先做全量源清单、选项和物品/ModList 冲突审计；冲突交 Kimi 定口径后再进入 MOD/ANM 与角色小样本，不先改资产。
+
+
+## 438. Kimi 定案：国服 col32 → ModList 954；接入口径门禁（2026-12-02）
+
+### 结论与官方机制三问
+
+- 本块审核的是 `Docs` 中的提取清单与偏差账模板，**没有发现全量提取报告**。Kimi 直接完成物品字段和 ModList 的核心口径审计，没有修改角色资产、glTF、材质、关卡或蒙皮阈值。
+- 原作机制：`GameResourceManager.cpp:2942-2950` 按 `BaseObjectFile → MaxModFile → ModFile[idx]` 读取清单；`ItemManager.cpp:8264-8266` 与 `AppearanceManager.cpp` 证明运行时存在 `Part3DType / Part3DModelNum → ChangePart` 机制。**台服源码只解释机制，不再用来给国服 2025 CSV 的列号盖章。**
+- **定案（DECISIONS D27）**：国服 2025 装备外观固定使用 `ItemList.col32 → ModList_性别[col32]`；`col3` 只留作对账，`col31` 也不是回退项。
+- 全量证据：18,915 个物品中，`Part3DType∈{0,1,2,3,6,8,9}` 且 `col32>0` 的外观记录共 **11,819** 条，全部落在 ModList 范围内；`col3` 与 `col32` 有 **4,223** 条不同，`36300` 的 `col3=2160` 越界而 `col32=679 → Champion_M_Head.MOD`。
+- ModList 定案：男女均按客户端声明读取 **954 项**，每项性别均为 `.mod=883 / .chx=39 / .chr=16 / 无扩展名=16`。旧工具的男性 478 是大小写敏感 `.mod$` 计数，女性同口径为 465；均不是清单总数。
+- CSV 不能作完整权威源：`Resource_Client_ModList_M.bin.csv` 仅前 **953** 项与解码文本逐值一致，第 954 项带控制字符和垃圾数据，后续还有脏行。严格回退现在会拒绝该损坏项，不删除一项后冒充 954。
+
+### 核心实现
+
+- 新增 `Tools/character_source_schema.py`：严格 ModList 解析、`col32` 唯一模型下标、全量外观审计、五个代表样本（含合法零下标 11000）和两条故障注入。
+- `Tools/character_inventory.py` 改为读取解码清单和 `col32`，输出从错误的 478 修为 **954**；CSV 回退遇到损坏资源名直接报错。
+- `Tools/character_acceptance.py` 新增“原作数据口径”门禁；角色一键验收由 11 项变为 **12 项**。
+- 同步更新提取清单、角色管线、数据地图、D27、学习索引与偏差规则；旧 L004/L005 教训由 L022 的新口径取代，不保留互相矛盾的规则。
+
+### 怎么验证的
+
+```bash
+py Tools/character_source_schema.py --check
+# 实测：ModList M/W=954；ItemList visual_nonzero=11819、resolved=11819、invalid=0；
+# legacy_col3_mismatch=4223；两个 failure_injection 通过；CHARACTER_SOURCE_SCHEMA: PASS。
+
+py Tools/character_inventory.py
+# 实测：parts=30；definitions=1211；equipment rows=40；ModList entries: 954；
+# animation families=824；part textures=19。
+
+py Tools/character_options.py --check
+# 实测：CHECK: 32/32 parts resolved; PASS。
+
+py Saved/scratch/character_core_audit/check_inventory_csv_fallback.py
+# 实测：decoded=954；csv 前 953 项 exact match；corrupted_csv_entry=953；
+# strict_csv_fallback 拒绝损坏末项；RESULT: PASS。
+
+py -m py_compile Tools/character_source_schema.py Tools/character_inventory.py \
+  Tools/character_acceptance.py Tools/character_options.py Tools/build_character.py
+# 实测：exit 0。
+
+bash Tools/check_character_replica.sh
+# 实测：12 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
+# 908 点 UE/glTF mean/max=0.007123/0.039858 mm；绑定残差=0.000009/0.000039 mm；
+# hair03 220 点 UE/source max=0.0117464961 mm；face01 仍为登记的 20 个加工点；
+# 截图 457602 bytes；真实视口恢复 (-29,-265,116)、yaw 90、pitch -6。
+# 报告：Saved/CharacterAcceptance/report.md；截图：Saved/CharacterAcceptance/character.png。
+
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+py Tools/preflight.py
+# 实测：CHECK: healthy；PREFLIGHT: ready。
+```
+
+### 覆盖范围与盲区
+
+- 覆盖：国服 2025 当前物品表、男女 ModList、11,819 条非零外观映射、代表装备、损坏 CSV 拒绝、两个数据故障注入，以及现有 hair03/face01 第 0 帧完整回归。
+- 盲区：没有把 `col32` 反证成旧台服内存结构体的固定偏移，也不再做这种映射；结论仅绑定当前国服 2025 数据。出生装备、衣鞋骨名映射、武器挂载、其他动画帧与其他发型仍未闭环；没有原客户端同条件高分辨率像素。本块未改角色外观，截图是回归证据，不是新视觉验收。
+- 下一步：回到 G1，为下一款发型建立独立原作目标和偏差账；装备批量仍需先确认出生装备并补骨名映射，不因 11,819 条索引可解析就直接批量导入。

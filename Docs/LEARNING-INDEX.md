@@ -286,7 +286,7 @@
 | --- | --- |
 | 角色 = **5 个 `.mod`** 同一骨架（身体/脸/头发/手/鞋）+ `stand_default.anm` | `resources/chx/man.chx` 里五行 `*MOD_FILE_NAME` |
 | 脸 **没有蒙皮**，客户端刚性挂头骨（`NODE_TM` 平移 = `Bip01 Head` mat4） | NEXT-SESSION 278 |
-| **装备/衣装模型 = `ModList_M[物品表 col3]`**（col3 = `ITEM_INFO::Part3DModelNum`） | 研究区 `Docs/item-model-to-mod.md` |
+| **国服 2025 装备/衣装模型 = `ModList_M[物品表 col32]`**；col3 禁止回退 | `py Tools/character_source_schema.py --check`；DECISIONS D27 |
 | 默认袍 24250 → `23250.mod`（`sm_dress01`），默认鞋 28250 → `27250.mod`（`m_kinrin_s`） | NEXT-SESSION 279 |
 | pak 条目：CSV 的 offset 指记录头，payload 在文件名之后，**不压缩** | 研究区 `Docs/item-model-to-mod.md` §2 |
 | 源 rig 是**躺着的**（长轴 = 导入后的 UE Y），要 `roll 90` 才站直 | NEXT-SESSION 277 |
