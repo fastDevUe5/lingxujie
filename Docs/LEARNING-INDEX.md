@@ -182,7 +182,7 @@
 | **材质 / 引脚连不上 / 地面网格感** | **`Docs/UE5-MATERIALS.md`** | **先查引脚再连**；网格感真因是 64×64 贴图 |
 | **物件悬空 / 贴合地表怎么做** | **`Docs/UE5-Gotchas.md` #135–#140 + `Docs/NEXT-SESSION.md` 222–236** | **Nanite 会让 WPO 静默失效；合并桶无法局部贴合（只能整桶平移）；高度图 V 要对齐 −Y；图集贴图按贴图豁免 V 翻转** |
 | **改火焰 / 烟（火盆、灯笼、烟柱）** | **`Docs/NEXT-SESSION.md` 第 272 节 + `Tools/build_fx.py`** | **贴图按 `.chr→.mod` 的材质名选（skull_flame01 / smoke）；精灵表帧 64×128，卡片高=宽×2；emissive>2 必截顶** |
-| **改角色（材质 / 朝向 / 动画 / 换替身）** | **`Docs/NEXT-SESSION.md` 第 277–279 节 + `Tools/build_character.py`** | **15 个槽 → 7 张贴图；网格要 `yaw 180 + roll 90` 才站直朝 +X；脸是独立几何 `m_face01`（挂头骨）；衣服/鞋走物品表 col3 → `ModList_M`；骨骼网格无 `set_material`（gotcha #144）** |
+| **改角色（材质 / 朝向 / 动画 / 换替身）** | **`Docs/CHARACTER-RENDERING-PIPELINE.md`** + `Docs/NEXT-SESSION.md` 第 277–279、423–429 节 | **先查原作选择 → MOD/ANM → Physique → D3D 链；脸独立挂头骨，hair03 镜像是工程修正；衣服/鞋走物品表 col3 → `ModList_M`；骨骼网格无 `set_material`（gotcha #144）** |
 | **定位「某处怪东西是谁」** | `Docs/UE5-Gotchas.md` #140 | **直接读用户视口相机位置**，再在源对象表里按 ±500 cm 筛选，不需要人报坐标 |
 | **动画怎么播 / 蒙太奇 / 状态机** | **`Docs/UE5-ANIMATION-RUNTIME.md`** | 槽位机制 + Notify 对应墨香特效脚本 |
 | **想知道引擎有什么现成工具** | **`Docs/UE-TOOLSET-MAP.md`** | **217 个工具，先查再写** |

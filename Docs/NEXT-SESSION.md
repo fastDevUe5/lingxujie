@@ -9089,3 +9089,48 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 - 覆盖范围：普通与镜像骨骼矩阵、动画四元数、220 个 hair03 点、全身 908 个对账点、112 个 IBM、实际蒙皮发脸求交、原作双面渲染源码、三个材质 A/B、黑线源面／UV／法线／绕序、固定机位截图和项目门禁。
 - 盲区：没有原客户端相同绑定姿态、相同机位的高分辨率截帧；两张低分辨率参考图不足以判定原作该面的最终像素可见性。未验证其他动画帧、其他发型／脸型和所有视角。**本块证明当前面的数据与变换合法，不宣称颈侧黑线已修复，也不再用无依据的几何或单面修改掩盖它。**
 - 下一步：回第 408 节肩颈／胸部测量；若继续追黑线在原作中的可见性，只新增原客户端同姿态／同机位证据，不重开已经收敛的几何、绑定、蒙皮、UV 和方向修正。真实编辑器视口继续保持角色全身机位 `(-29,-265,116)`、yaw 90、pitch -6，不对角色关卡套用兰州默认视角。
+
+
+## 429. 吃透原作选择→蒙皮→D3D 链；无证据不再改 hair03（2026-12-02）
+
+### 结论
+
+- 人指出多次修改后画面“还是没变化”，要求先吃透原作底层规律。本块只做源码、国服数据与国服 DLL 静态研究，不改正式角色资产，不启动原客户端、不碰 GameGuard，也不操作编辑器视口。
+- 新增唯一入口资料 **`Docs/CHARACTER-RENDERING-PIPELINE.md`**，并更新 `Docs/LEARNING-INDEX.md`。文档逐项记录选择链、BONE Offset、节点／Physique 矩阵、国服 DLL 公式、动态 VB、材质、双面、Alpha Ref、面组与挂载脸排序，以及工程追加加工清单和证据盲区。
+- 当前发型没有选错：`HairType=2 → HairList_M[2] → M_Hair03.MOD`；`character_options.json` 的 `index=3` 是界面 1 基序号，CSV 的 `Value=2` 是客户端 0 基值。`man.chx` 初始项是 hair01，hair03 由后续 `ChangePart` 选择。
+- 国服 `HairList_M.bin` 的第 6～8 项实际为 `M_Hair_11/12/13.MOD`，不是 `m_hair06/07/08`。`character_options.py` 的通用 value+1 对它们不成立，但与当前 hair03 无关，列为后续选择功能的独立修正，不在本块改。
+- 国服 `SS3DGFunc.dll` 反汇编确认位置为 `Σ(weight × (v3Offset × PhysiqueMatrix))`；法线／切线用各自 Offset 乘旋转部分、不加平移，导出函数本身不归一化。主公式正确，不再翻轴。
+- 原作脸是独立 `CEngineObject` 并 `AttachDress(...,"Bip01 Head")`，头发是基础对象 `ChangePart`；两者分别入队。hair03 是 `mesh_flag=0x10` 的动态 `CVLMeshObject`，不是 VLS／PL。普通角色路径没有 `DISABLE_ZCLIP`。
+- hair03 的源 X 镜像、15 根复制骨、眼睛间距／位置／UV／补光、body04 WPO、条件法线重建和非头发岛内 U 镜像均已明确标为工程追加加工，不再称作原作运行时机制。
+- **本块没有取得能改变原作第 238 面可见性的证据，因此最小修正决策是“不改”。** 颈侧黑线仍未解决；数值一致、测试通过和材质变化均不等于视觉复刻完成。当前正常双面图仍是 `Saved/Screenshots/hair03_source_traced.png`。
+
+### 怎么验证的
+
+```bash
+bash Tools/bin/py Tools/character_options.py --hair 3 --face 1
+# 实测：hair : 3 飞龙在天 -> m_hair03.mod；face : 1 鹰眼 -> m_face01.mod。
+# 不带 --run，没有导出或重建。
+
+sed -n '1,9p' Saved/scratch/original_render_audit/HairList_M.bin.txt
+# 实测：8 项；第 3 项 M_Hair03.MOD；末三项 M_Hair_11/12/13.MOD。
+
+sed -n '1,4p' Saved/scratch/original_render_audit/man.chx.text.txt
+# 实测：MOD_FILE_NUM=5；首个 MOD_FILE_NAME=M_HAIR01.MOD。
+
+# 国服 DLL 静态证据；未启动客户端
+dumpbin="C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.52.37025/bin/Hostx64/x86/dumpbin.exe"
+"$dumpbin" -nologo -exports Saved/scratch/original_render_audit/SS3DGFunc.dll
+# 第 428 块本轮前已实测：四个 Physique 导出 RVA=0x4420/0x44B0/0x4560/0x46C0；
+# 完整反汇编保存在 SS3DGFunc_disasm.txt，本轮未重复反汇编。
+
+bash Tools/log_scan.sh
+git diff --check
+bash Tools/bin/py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：RESULT: 0；diff 无错误；PREFLIGHT: ready；日志与工作流问题均 0；
+# PID 10256；mcp=True；crash_reporters=0；restore_dialogs=0；CHECK: healthy。
+```
+
+- 覆盖范围：当前发型选择链、国服 HairList 与 man.chx、原作 MOD／ANM 到 D3D 的源码机制、国服 Physique DLL 既有反汇编证据、当前工程追加加工清单、文档及项目门禁。
+- 盲区：没有原客户端同 `stand_default` 第 0 帧、同 hair03、同机位的高分辨率截帧；没有运行原客户端，也没有验证其他动画帧、发型或机位。**本块完成的是机制与偏差分账，不宣称黑线或整体头发视觉已修复。**
+- 下一步：若继续追黑线，只取得上述原作同姿态／同机位像素证据，或找到能明确改变第 238 面可见性的原作机制；否则恢复第 408 节肩颈／胸部测量。不得再随机镜像、删面、外推、换发型或改材质。
