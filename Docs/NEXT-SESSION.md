@@ -9422,7 +9422,7 @@ py Tools/preflight.py
 - 人要求继续 G1。本块先做只读测量，发现导出器有一个结构性错误：只有同次导出含 hair03 时才建镜像骨链，但 `face01` 的几何是**无条件**镜像。于是 hair01+face01 会得到“脸镜像、头发不镜像、骨链不镜像”的混合状态。
 - 官方机制：不涉及 UE 运行时；改动只在 glTF 导出器的顶点镜像开关。规则改为：默认保留作者方向；只有同次导出含 hair03 时，hair03 与 face01 才一起镜像并共用镜像头骨链。第 432 节已验证的唯一例外被保留，没有把 hair03 规则推广到其他发型。
 - 与之前做法的差异：`emit_mesh()` 增加 `mirror_head_group` 参数；face01 从“无条件镜像”改为“跟随 hair03”。hair03 路径经旧/新导出器同参数对照为 **MATCH（数值差 0）**。
-- 未闭环：hair01 的最终左右仍没有原作创建界面参考；本块只消除结构混合，**不宣称 hair01 方向正确**。下一步需要原作 hair01 截图或相机投影证据。
+- 未闭环：hair01 的最终左右仍没有原作像素参考。本块后段临时切到 hair01（作者方向）截了同机位图：刘海在画面左，与已确认的 hair03 同侧。已恢复 hair03 并 V1 通过；**方向是否与原作一致待 owner 看对照图确认**，不提前宣称闭环。
 
 ### 实测结果
 
@@ -9430,6 +9430,8 @@ py Tools/preflight.py
 - 当前导出器导 hair01：hair01 与 face01 都不镜像（一致）。
 - 当前导出器导 hair03：face01 镜像；hair03 受合并/骨链影响，简单源差比较不适用，但旧/新导出 MATCH。
 - V1 在 18:20 重跑：11 项全 PASS；截图 457533 bytes；视口恢复 `(-29,-265,116)`、yaw 90、pitch -6；`RESULT: 0`；`PREFLIGHT: ready`。
+- hair01 临时切换：`SK_Character_Replica96`、9 槽、高 181.7 cm；同机位图 `Saved/Screenshots/hair01_authored.png`。对照图 `Saved/Screenshots/hair01_vs_hair03.png`：hair01 刘海在画面左，与 hair03 同侧。
+- 恢复 hair03：`SK_Character_Replica112`、112 骨、9 槽；V1 再次 11 项全 PASS（截图 456577 bytes）。临时切换产生的 2 条 Interchange 骨架合并日志已按已验证原因记入 `Assets/Map/log_allowlist.json`（3→4），不是新故障。
 
 ### 怎么验证的
 
@@ -9445,10 +9447,19 @@ py Saved/scratch/g1_hair01/check_face_orientation.py
 # 实测：HEAD exporter -> hair mirror=False，face mirror=True（混合）
 #       当前 exporter -> hair mirror=False，face mirror=False（一致）
 
+# hair01 同机位 A/B（临时切换，随后恢复）
+source Tools/env.sh && py Tools/character_options.py --hair 1 --face 1 --run
+py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool CaptureViewport \
+  --args-file Saved/scratch/g1_hair01/capture_args.json \
+  --out-file Saved/scratch/g1_hair01/hair01_raw.json
+py Tools/mcp_capture.py Saved/scratch/g1_hair01/hair01_raw.json Saved/Screenshots/hair01_authored.png
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：hair01 96 bones / 181.7 cm；恢复 hair03 112 bones / 181.8 cm。
+
 bash Tools/check_character_replica.sh
 # 实测：11 项 CHECK PASS；CHARACTER_ACCEPTANCE: PASS。
 ```
 
-- 覆盖范围：hair01/hair03 的 face01 镜像开关、hair03 旧/新导出等价性、V1 全量回归。
-- 盲区：临时导出探针在 `Saved/scratch/`，不是常驻门禁；hair01 的左右方向仍未验证；未切换当前预览，也未导入 hair01 到 UE。
-- 下一步：若要做 hair01 的视觉验收，先取得原作创建界面 hair01 参考（或按原作相机参数做投影）；否则只保留“作者方向”默认，不再凭截图试镜像。
+- 覆盖范围：hair01/hair03 的 face01 镜像开关、hair03 旧/新导出等价性、hair01 同机位作者方向观察、V1 全量回归。
+- 盲区：hair01 方向只是单张同机位观察，不是原作像素；没有 hair01 的独立数值目标；临时切换触发了 2 条已知 Interchange 骨架合并日志（allowlist 3→4）；探针仍在 `Saved/scratch/`，不是常驻门禁。
+- 下一步：由 owner 看 `Saved/Screenshots/hair01_vs_hair03.png`。若“左”对，保持作者方向默认，并把 hair01 标为“作者方向已确认”（仍不是原作像素闭环）；若“右”对，把 hair01 加入 `mirror_head_group` 重导重截，不手改网格。

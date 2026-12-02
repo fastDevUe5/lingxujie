@@ -283,9 +283,9 @@
   },
   {
    "pattern": "EndImportAssetObject_GameThread",
-   "reason": "Interchange could not merge an incoming skeleton with the one already at that package path: two occurrences from the earlier 96-bone replacement, plus one from the rejected 97-joint experiment on 2026-12-02. The final fresh-path Replica112 import and character_check passed. The 97-joint state was discarded after its animation regression; another occurrence still requires review.",
+   "reason": "Interchange could not merge an incoming skeleton with the one already at that package path. 2026-12-02 G1 hair01 A/B switched the same package path 112->96->112, producing two more lines (total 4). The final import rebuilt SK_Character_Replica112 with 112 bones and 9 slots, and character_check reported TOTAL: OK. Known cause: changing the bone count in place; a fresh path or deleting the old asset avoids it. A fifth line means the final import failed or another in-place bone-count switch was attempted.",
    "recorded": "2026-12-01",
-   "count": 3
+   "count": 4
   },
   {
    "pattern": "AssetCheck: [AssetLog]",
