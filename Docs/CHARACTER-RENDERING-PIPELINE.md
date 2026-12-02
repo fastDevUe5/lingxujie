@@ -6,7 +6,7 @@
 
 - 当前“飞龙在天”是 `HairType=2 → HairList_M[2] → M_Hair03.MOD`，没有选错文件。`character_options.json` 的 `index=3` 是界面 1 基序号，`CharMakeOptions.csv` 的 `Value=2` 是客户端 0 基值，两者一致。
 - 原作位置蒙皮公式已由国服 `SS3DGFunc.dll` 反汇编确认；不需要再翻坐标轴。
-- hair03 的源 X 镜像曾经是工程追加加工，不是原客户端运行时机制，已于第 431 节撤销。完整头部点面测量证明它破坏了原作发脸接触；15 根旧镜像辅助骨只为维持已验证的 112 骨布局暂留，当前头发不引用它们。眼睛可读性修正仍是工程追加加工。
+- hair03 的**单独**源 X 镜像会破坏原作发脸接触，已于第 431 节撤销。第 432 节根据人指出的原作刘海方向，改为 hair03 与完整 face/head **共同镜像并共用镜像头骨链**，同时满足画面向左与发头贴合。它是工程视图转换，不是发现的原客户端额外头发矩阵；眼睛可读性修正仍是工程追加加工。
 - 原作脸是独立对象并刚性挂到头骨；头发是基础角色的替换部件。两者分别进入渲染队列，不能合并后假定材质、排序完全相同。
 - 目前缺少原客户端在 `stand_default` 第 0 帧、同发型、同机位的高分辨率像素证据。**没有证据时不再删面、翻轴、外推发丝或改单面。**
 
@@ -64,7 +64,7 @@ sed -n '1,4p' Saved/scratch/original_render_audit/man.chx.text.txt
 - `MAXEXP_geom_obj.cpp:321-339`：3ds Max 导出 Offset 时做 `(x,z,y)`。
 - `MAXEXP_Physique.cpp:27-70`：绑定骨骼逆矩阵去掉平移后生成 NormalOffset／TangentOffset。
 - 工程解析在 `Tools/export_mod_anim_gltf.py:205-265`；hair03 绑定姿态位置还原在 `:446-465`。
-- **MOD 的普通 position 数组不能覆盖 BONE.v3Offset 所表达的运行时位置。** 当前对 hair03 的 Offset 还原符合原作公式；曾经追加的源 X 镜像已被点面距离证据否定并撤销，见第 5 节与 NEXT-SESSION 431。
+- **MOD 的普通 position 数组不能覆盖 BONE.v3Offset 所表达的运行时位置。** 当前对 hair03 的 Offset 还原符合原作公式；点面距离证据只否定“头发单独镜像”，第 432 节采用发头共同镜像以同时满足原作刘海方向与贴合，见第 5 节。
 
 验证：
 
@@ -121,11 +121,11 @@ dumpbin="C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.
 # 注意 Git Bash 使用 -exports/-disasm，不使用会被转成路径的 /exports。
 
 source Tools/env.sh && py Saved/scratch/hair_review/compare_head_group_to_original.py
-# 第 431 节实测：hair03 220 点；glTF 对原作 mean/max=0.000107590/0.000226283 mm；
-# UE 对原作 mean/max=0.000247769/0.000448684 mm；over_0_1mm=0。
+# 第 432 节实测：hair03 220 点；glTF 对共同镜像原作目标 mean/max=0.000110800/0.000215503 mm；
+# UE 对该目标 mean/max=0.005329425/0.011746496 mm；over_0_1mm=0。
 ```
 
-覆盖：hair03、`stand_default` 第 0 帧、当前未镜像工程与相应参考公式。盲区：不是原客户端屏幕像素；body/face 仍有文档化的工程眼部修正等差异，不能扩大成全角色零误差。
+覆盖：hair03、`stand_default` 第 0 帧、当前 hair03 与完整 face/head 共同镜像工程及相应参考公式。盲区：不是原客户端屏幕像素；body/face 仍有文档化的工程眼部修正等差异，不能扩大成全角色零误差。
 
 ## 4. 动态顶点、材质、排序与绘制
 
@@ -186,8 +186,8 @@ nl -ba Saved/scratch/original_render_audit/AppearanceManager.cpp | sed -n '796,8
 
 | 项 | 工程位置 | 当前性质与处理 |
 | --- | --- | --- |
-| hair03 源 X 几何／法线镜像、反转绕序 | `export_mod_anim_gltf.py:529-538` | 第 431 节已撤销；原作发脸接触与 ChangePart 源码均不支持这一追加镜像 |
-| hair03 旧镜像骨链与专用动画轨道 | `export_mod_anim_gltf.py:590-592,693-746,1052-1090` | 暂留以维持已验证的 112 骨根／IBM 布局；当前头发不引用辅助骨，不是原作机制 |
+| hair03 与完整 face/head 共同源 X 镜像、反转绕序 | `export_mod_anim_gltf.py:529-538` | 第 432 节按原作向左方向保留；严禁只翻 hair03，必须同步完整头部 |
+| hair03／face01 共用镜像头骨链与专用动画轨道 | `export_mod_anim_gltf.py:588-595,695-746,1052-1090` | 保持发头相对位置与已验证的 112 骨根／IBM 布局；是工程视图转换，不是原作额外机制 |
 | 条件式重建平滑法线 | `export_mod_anim_gltf.py:81-140,265` | 对零长度或判定朝内的网格重建；不是逐字保留原作者法线 |
 | 非 hair01／hair03 的岛内 U 镜像 | `export_mod_anim_gltf.py:1121-1197` | 长袍等截图修正；hair03 当前保留作者 UV |
 | 大于 100 m 的块过滤 | `export_mod_anim_gltf.py:628-669` | 通用异常块过滤；是否触发必须由导出日志证明 |
@@ -202,8 +202,8 @@ nl -ba Saved/scratch/original_render_audit/AppearanceManager.cpp | sed -n '796,8
 
 ## 6. 当前可执行结论
 
-1. **冻结当前 hair03 未镜像几何、原始骨链绑定、作者 UV、双面和 Masked 路径。** 第 431 节 220 点与全网格 908 点回归通过，但不能扩大成视觉复刻完成。
-2. `ChangePart → GXOReplaceModel → CoGXObject::Replace` 没有额外头发贴合矩阵；原作未镜像头发相对完整 face/head 最近 `0.00014398 mm`，只镜像头发后最近 `92.152336 mm`。因此不再通过单独镜像头发调整刘海方向。
-3. 同机位 section A/B 没有支持“被其他部件遮挡是整体偏离主因”的证据。最终近景为 `Saved/Screenshots/hair03_unmirrored_verified.png`；颈侧细面与暗部仍属未关闭的独立问题。
-4. 精简为 97 骨的尝试产生约 2 米动画矩阵误差，已放弃；旧镜像辅助骨只作兼容暂留。后续若要清理骨链，必须独立成块并重跑第 431 节全部回归。
-5. 创建界面通用发型列表、独立 follower 换件、肩颈／胸部测量均另案处理，不与本次发脸贴合混成同一根因。
+1. **冻结当前 hair03 与完整 face/head 的共同镜像几何、共用镜像头骨链、作者 UV、双面和 Masked 路径。** 第 432 节方向与贴合同时验收，220 发点与全网格 908 点回归通过，但不能扩大成视觉复刻完成。
+2. `ChangePart → GXOReplaceModel → CoGXObject::Replace` 没有额外头发贴合矩阵；原作未镜像头发相对完整 face/head 最近 `0.00014398 mm`，只镜像头发后最近 `92.152336 mm`。因此方向修正必须发头共同变换，不再单独镜像头发。
+3. 最终近景为 `Saved/Screenshots/hair03_head_group_mirror.png`：刘海与长侧发偏向画面左，发头仍贴合。第 431 节 `hair03_unmirrored_verified.png` 仅保留为方向反例；颈侧细面与暗部仍属未关闭的独立问题。
+4. 精简为 97 骨的尝试产生约 2 米动画矩阵误差，已放弃。后续若要清理骨链，必须独立成块并重跑第 432 节全部回归。
+5. 创建界面通用发型列表、独立 follower 换件、肩颈／胸部测量均另案处理，不与本次发脸方向与贴合混成同一根因。

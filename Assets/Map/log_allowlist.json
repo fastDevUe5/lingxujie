@@ -283,9 +283,9 @@
   },
   {
    "pattern": "EndImportAssetObject_GameThread",
-   "reason": "Interchange could not merge the incoming skeleton with the one already at that package path when the 96-bone character was imported over the previous 79-bone family. The import itself succeeded (15 slots, character_check TOTAL: OK); a new line during a fresh-path import would be worth reading.",
+   "reason": "Interchange could not merge an incoming skeleton with the one already at that package path: two occurrences from the earlier 96-bone replacement, plus one from the rejected 97-joint experiment on 2026-12-02. The final fresh-path Replica112 import and character_check passed. The 97-joint state was discarded after its animation regression; another occurrence still requires review.",
    "recorded": "2026-12-01",
-   "count": 2
+   "count": 3
   },
   {
    "pattern": "AssetCheck: [AssetLog]",
@@ -337,9 +337,9 @@
   },
   {
    "pattern": "Toolset 'EditorAppToolset' not found",
-   "reason": "One face-capture invocation used the short toolset name; the registered name is EditorToolset.EditorAppToolset. The corrected call saved the viewport PNG and reported the requested camera. Budget is one so any repeat is still reported.",
+   "reason": "Two capture invocations used the short toolset name: the earlier face capture and the hair03 final capture on 2026-12-02. The registered name is EditorToolset.EditorAppToolset; each corrected call saved the viewport PNG and reported the requested camera. The budget remains exact so any repeat is reported.",
    "recorded": "2026-12-01",
-   "count": 1
+   "count": 2
   },
   {
    "pattern": "Toolset 'EditorAppToolset.EditorAppToolset' not found",
@@ -348,10 +348,16 @@
    "count": 1
   },
   {
-   "pattern": "LogMetaSound: Failed to register automation test tags for test",
-   "reason": "Two in-editor invocations of LingXuJie.Diagnostics.UpperBodySkinning each made the UE 5.8 MetaSoundEngineTest registration emit one warning per complex node test (EngineTestMetaSoundAutomatedNodeTest_ValidOutputs.cpp:29-35). Both target diagnostics passed and wrote the 220-vertex normal data. This is not a character warning; the limit is two per distinct node test, so another invocation is still reported for review.",
+   "pattern": "SkeletalMeshes/SK_Character_Replica97.SK_Character_Replica97",
+   "reason": "The rejected 97-joint experiment changed LXJCreationPreviewActor's ConstructorHelpers path and Live Coding reloaded the CDO before that new asset had been imported. The log shows the missing-object CDO error at 08:53:53 followed by the successful 97 import at 08:53:55; that experiment was then discarded and the current 112 asset/check passed. Correct order is import a new referenced asset before compiling its CDO reference. Any recurrence requires review.",
    "recorded": "2026-12-02",
-   "count": 2
+   "count": 1
+  },
+  {
+   "pattern": "LogMetaSound: Failed to register automation test tags for test",
+   "reason": "Six in-editor invocations of LingXuJie.Diagnostics.UpperBodySkinning each made the UE 5.8 MetaSoundEngineTest registration emit one warning per complex node test (EngineTestMetaSoundAutomatedNodeTest_ValidOutputs.cpp:29-35). The target diagnostics all completed; the rejected 96/97 experiments were discarded and the coordinated hair/head mirror Replica112 passed the numerical comparator. This is not a character warning; the exact limit of six per distinct node test keeps another invocation visible.",
+   "recorded": "2026-12-02",
+   "count": 6
   }
  ]
 }

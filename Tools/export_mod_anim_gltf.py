@@ -526,11 +526,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         """
         count = each["vertex_num"]
 
-        # Keep hair and the independently attached head in their authored coordinate frame.
-        # ChangePart/GXOReplaceModel only replaces the model and shares animation; there is no
-        # hair-only reflection. A source-X reflection moved the nearest scalp contact from
-        # 0.000144 mm to 92.152336 mm (mirror_scalp_clearance.json, 2026-12-02).
-        mirror_geometry = False
+        # Match the original-client view: hair03's fringe and long side locks point screen-left.
+        # Reflect the complete face/head with it, never the hair alone. Both use the same reflected
+        # head chain below, preserving every hair-to-head distance (NEXT-SESSION 431 measurement).
+        # This is a coordinated view conversion, not an extra per-hair translation or fitting matrix.
+        mirror_geometry = each.get("part") in ("m_hair03", "m_face01")
         transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
                        for p in each["positions"]]
         normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
@@ -587,9 +587,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         # collapses the part to the origin, so those parts get weight 1.0 on the head bone.
         rigid = rigid_joint if not block_starts and not block_records else None
         active_joint_of = joint_of
-        if mirror_geometry and each.get("part") == "m_hair03" and mirror_joint_of_bone:
+        if mirror_geometry and mirror_joint_of_bone:
             active_joint_of = {source: joint_of[mirror]
                                for source, mirror in mirror_joint_of_bone.items()}
+        if rigid is not None:
+            rigid = active_joint_of.get(rigid, rigid)
         for v in range(count):
             if rigid is not None:
                 block_joints.append([rigid, 0, 0, 0])
@@ -690,11 +692,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         bones = [{"marker": MOD_BONE_MARKER, "index": 0, "parent": MOD_ROOT_PARENT, "name": "root",
                   "node_tm": (0.0,) * 13, "node_matrix": identity}]
 
-    # Legacy reflected helper chain retained for the verified 112-joint root/IBM layout.
-    # Hair03 no longer references it: emit_mesh selects these joints only when mirror_geometry is true.
-    # Removing the chain at the same time as the geometry reflection produced a different root/animation
-    # result (NEXT-SESSION 431); keep this repair to one variable. This chain is not an original-client
-    # mechanism. If a future reflected part needs it, B'=S*B*S and C'=S*C*S with S=diag(-1,1,1).
+    # Reflected helper chain in the verified 112-joint root/IBM layout. Hair03 and the rigidly
+    # attached face/head reference the same chain whenever mirror_geometry is true, so their relative
+    # placement is preserved. Removing the chain produced a different root/animation result
+    # (NEXT-SESSION 431). This is a view-conversion chain, not an original-client mechanism:
+    # B'=S*B*S and C'=S*C*S with S=diag(-1,1,1).
     mirror_joint_of_bone = {}
     hair03_meshes = [each for each in meshes if each.get("part") == "m_hair03"]
     if hair03_meshes and not single_bone:

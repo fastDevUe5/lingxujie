@@ -9254,3 +9254,59 @@ bash Tools/uepy.sh Saved/scratch/hair_review/restore_character_view.py
 - 覆盖范围：材质遮挡 A/B、原作 ChangePart/Replace/动画共享链、完整 face/head 点面距离、当前 hair03 第 0 帧几何与蒙皮、908 点全网格 UE／glTF 对账、材质与固定机位画面。
 - 盲区：不是原客户端同机位像素；未覆盖其他动画帧、发型、脸型和全部视角；点面距离不是全三角穿透检测。body/face 仍有文档化工程加工，未一并撤回。
 - 下一步：由人看最终头发贴合图；若继续追颈侧细面或暗部，另开单变量小块，不再通过单独镜像头发调整方向。
+
+
+## 432. hair03 刘海向左与发头贴合同步验收：发头共同镜像（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人指出“原作的刘海是向左的，是不是忽略了镜像”。判断正确：第 431 节只验收了贴合，最终图刘海向右，**方向没有闭环，不能把源数据未镜像当作最终视觉正确。** 第 422 节早已记录原作刘海与长侧发偏向画面左，本块重新把该要求纳入验收。
+- 官方机制：反射几何必须同时处理 `POSITION`、`NORMAL`、三角绕序与蒙皮矩阵；本工程已有 `B'=S*B*S`、`C'=S*C*S`（`S=diag(-1,1,1)`）的 112 骨辅助链。没有使用 actor 负缩放、翻相机或额外头发平移。
+- 唯一改动：hair03 与完整 face/head **一起源 X 镜像**，刚性 face 的 `Bip01 Head` 权重也映射到与 hair03 相同的镜像头骨链。身体、相机、UV、材质与动画时序不变。不是再次单独镜像头发。
+- 最终图 `Saved/Screenshots/hair03_head_group_mirror.png`：刘海与长侧发偏向画面左，头顶、刘海与侧发仍连续贴合。第 431 节“未镜像图为最终图”的方向结论由本块取代；其发头距离证据与“禁止头发单独镜像”的结论继续有效。
+
+### 怎么验证的
+
+```bash
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：112 joints；hair03/face01；9/9 slots；高度 181.8 cm；done。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/run_upper_body_normal_test.py
+source Tools/env.sh && py Tools/compare_upper_body_skinning.py \
+  --ue Saved/UpperBodySkinning/ue_lod0_t0.json \
+  --gltf Assets/Moxiang/ue_import/character/character_replica.gltf \
+  --out-dir Saved/UpperBodySkinning
+# 实测：908 点；UE/glTF 动画误差 mean/max=0.007123/0.039858 mm；
+# 绑定残差 mean/max=0.000009/0.000039 mm；nan=0。
+
+source Tools/env.sh && py Saved/scratch/hair_review/compare_head_group_to_original.py
+# 比较器目标已明确设为“原作 hair03 与完整 face/head 共同镜像”。
+# 实测：hair 220 点；glTF mean/max=0.000110800/0.000215503 mm；
+# UE mean/max=0.005329425/0.011746496 mm；over_0_1mm=0。
+# face 118 点 UE mean/max=0.802766/7.810174 mm；20 个眼部工程加工点超过 0.1 mm，
+# 与第 431 节同源，不宣称全角色零误差。
+
+source Tools/env.sh && py Saved/scratch/hair_review/compare_original_pose.py
+# 源公式自检：ORIGINAL_FRAME0_CROSSINGS=6；CONSISTENT_HAIR_FACE_MIRROR_CROSSINGS=6。
+# 即共同镜像保留原有相交关系，没有新增；不是“相交数为 0”，也不是 UE 最终全网格穿透检测。
+
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：bones=112；9/9 材质槽；RESULT: OK；TOTAL: OK。
+
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "EditorToolset.EditorAppToolset" -Tool "CaptureViewport" \
+  -ArgsFile Saved/scratch/hair_review/capture_args.json \
+  -OutFile Saved/scratch/hair_review/head_group_mirror_capture_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/head_group_mirror_capture_raw.json \
+  Saved/Screenshots/hair03_head_group_mirror.png
+# 实测：452376 字节；临时机位 (-7,-38,165)，yaw 90，pitch -3，FOV 90。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/show_all_character_sections.py
+bash Tools/uepy.sh Saved/scratch/hair_review/restore_character_view.py
+# 实测：9 个 section 全 True；真实视口 (-29,-265,116)，yaw 90，pitch -6。
+```
+
+- 覆盖范围：原作方向参考、hair03 与完整 face/head 的共同几何／骨骼镜像、220 发点、118 脸点、908 点 UE／glTF、材质、固定机位与真实视口恢复。
+- 盲区：仍没有原客户端同姿态同机位高分辨率截帧；未覆盖其他动画帧、发型、脸型和全部视角；源相交自检不是完整 UE 穿透验收；颈侧细面、暗部仍未关闭。
+- 下一步：由人确认“向左 + 贴合”的最终图；后续暗部只做独立单变量，不再改发头相对几何。
