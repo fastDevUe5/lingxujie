@@ -15,6 +15,7 @@
 // emitted by hand — all strings written are ASCII by construction).
 
 #include "Misc/AutomationTest.h"
+#include "HAL/ConsoleManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -454,5 +455,30 @@ bool FLXJUpperBodySkinningTest::RunTest(const FString& Parameters)
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] UpperBodySkinning: wrote %s"), *MainPath);
 	return true;
 }
+
+// Run the same official CPU-skinning acquisition without starting the automation controller.
+// The controller initializes unrelated engine tests (including MetaSound tag registration) on every
+// invocation; direct execution keeps the repeatable character acceptance command's log gate useful.
+// UE 5.8's generated test constructor takes one name and RunTest is protected
+// (AutomationTest.h:4121-4149), so this thin derived adapter exposes only a parameterless Run().
+class FLXJUpperBodySkinningDirect final : public FLXJUpperBodySkinningTest
+{
+public:
+	FLXJUpperBodySkinningDirect()
+		: FLXJUpperBodySkinningTest(TEXT("LingXuJie.Diagnostics.UpperBodySkinning.Direct")) {}
+	bool Run() { return RunTest(TEXT("")); }
+};
+
+static FAutoConsoleCommand GLXJDumpUpperBodySkinning(
+	TEXT("LingXuJie.DumpUpperBodySkinning"),
+	TEXT("Write Replica112 LOD0 reference and frame-0 CPU skinning JSON; read-only, no assets saved."),
+	FConsoleCommandDelegate::CreateLambda([]()
+	{
+		FLXJUpperBodySkinningDirect Diagnostic;
+		if (!Diagnostic.Run())
+		{
+			UE_LOG(LogTemp, Error, TEXT("[LingXuJie] Direct UpperBodySkinning acquisition failed"));
+		}
+	}));
 
 #endif // WITH_DEV_AUTOMATION_TESTS

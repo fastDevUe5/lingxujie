@@ -207,3 +207,43 @@ nl -ba Saved/scratch/original_render_audit/AppearanceManager.cpp | sed -n '796,8
 3. 最终近景为 `Saved/Screenshots/hair03_head_group_mirror.png`：刘海与长侧发偏向画面左，发头仍贴合。第 431 节 `hair03_unmirrored_verified.png` 仅保留为方向反例；颈侧细面与暗部仍属未关闭的独立问题。
 4. 精简为 97 骨的尝试产生约 2 米动画矩阵误差，已放弃。后续若要清理骨链，必须独立成块并重跑第 432 节全部回归。
 5. 创建界面通用发型列表、独立 follower 换件、肩颈／胸部测量均另案处理，不与本次发脸方向与贴合混成同一根因。
+
+## 7. 一键角色复刻验收
+
+当前 hair03／face01 的固定回归入口如下。**它只验收，不导出、不重建、不修改角色资产。**
+
+```bash
+bash Tools/check_character_replica.sh
+# 期望最后一行结果：CHARACTER_ACCEPTANCE: PASS
+# 报告：Saved/CharacterAcceptance/report.md
+# 画面：Saved/CharacterAcceptance/character.png
+```
+
+编排器 `Tools/character_acceptance.py` 会执行前置门禁、重新取得官方 UE CPU 蒙皮、材质／骨架检查、UE／glTF 全网格比较、原始 MOD／ANM 独立重建比较、固定机位截图、section／真实视口恢复和验收后门禁。任何步骤失败或阈值不合格，最终都返回非零退出码并保留 FAIL 报告。
+
+| 验收项 | 当前门禁 |
+| --- | --- |
+| 官方 UE 采样 | 本轮重新生成；`SK_Character_Replica112`、112 bones、908 render vertices |
+| 材质与骨架 | 当前 9 个材质槽；`character_check.py` 输出 `RESULT: OK`、`TOTAL: OK` |
+| UE／glTF 全网格 | 908 点全配对；最大误差 ≤ 0.1 mm；NaN/Inf=0 |
+| 绑定坐标残差 | 最大误差 ≤ 0.01 mm |
+| hair03 对原作 | 原作 hair03 与完整 face/head **共同源 X 镜像**目标；glTF、UE 最大误差均 ≤ 0.1 mm；UE `over_0_1mm=0` |
+| face01 工程加工分账 | 只允许已记录的 20 个眼部加工点超过 0.1 mm；不把它写成原作零误差 |
+| 截图与恢复 | 本轮新 PNG、签名和大小有效；临时机位 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90；最后恢复 9 个 section 与真实视口 `(-29,-265,116)`、yaw 90、pitch -6 |
+| 日志与工作流 | `log_scan.py --session` 为 `RESULT: 0`；前后 `preflight.py` 均为 `PREFLIGHT: ready` |
+
+2026-12-02 实测 10 项全部 PASS：UE／glTF 全网格 mean/max=`0.007123/0.039858 mm`；绑定残差 mean/max=`0.000009/0.000039 mm`；hair03 220 点 glTF/source max=`0.000215503403 mm`，UE/source mean/max=`0.005329425/0.0117464961 mm`，`over_0_1mm=0`。
+
+产物集中在 `Saved/CharacterAcceptance/`：
+
+- `report.md`：人读报告；`report.json`：机器可读检查项与每一步返回码。
+- `run.log`：完整命令与输出；`character.png`：固定机位验收图。
+- `original_comparison.json`：原作／glTF／UE 对账；`Skinning/comparison.json`：全网格蒙皮对账。
+
+实现收口：
+
+- `Tools/compare_character_to_original.py` 从研究区原始 MOD／ANM 独立重建 `BONE.v3Offset × currentWorld` 和刚性头骨挂载，不做最佳拟合，不改源文件。
+- `LingXuJie.DumpUpperBodySkinning` 直接运行同一个官方 CPU 蒙皮诊断，避免 `Automation RunTests` 初始化无关 MetaSound 测试。适配器与入口见 `LXJUpperBodySkinningDiagnostic.cpp:459-482`。
+- 一键编排直接调用现有 `Tools/mcp.py` 截图客户端，并删除旧产物、验证新 PNG；不再把 PowerShell 转发层的标准输出当成截图成功的唯一证据。
+
+覆盖范围：当前 Replica112、hair03／face01、`stand_default` 第 0 帧、固定机位、官方 CPU 蒙皮、材质状态与日志门禁。盲区：未覆盖其他动画帧、发型、脸型、机位或全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；截图入口的真实异常已验证会写 FAIL 报告并恢复视口。

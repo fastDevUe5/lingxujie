@@ -9310,3 +9310,44 @@ bash Tools/uepy.sh Saved/scratch/hair_review/restore_character_view.py
 - 覆盖范围：原作方向参考、hair03 与完整 face/head 的共同几何／骨骼镜像、220 发点、118 脸点、908 点 UE／glTF、材质、固定机位与真实视口恢复。
 - 盲区：仍没有原客户端同姿态同机位高分辨率截帧；未覆盖其他动画帧、发型、脸型和全部视角；源相交自检不是完整 UE 穿透验收；颈侧细面、暗部仍未关闭。
 - 下一步：由人确认“向左 + 贴合”的最终图；后续暗部只做独立单变量，不再改发头相对几何。
+
+
+## 433. 原作规律收口为一键角色复刻验收工具（2026-12-02）
+
+### 结论与官方机制三问
+
+- 人已确认 hair03“很完美”，本块不再改头发几何、镜像、材质或动画；把第 432 节及此前散落的原作比较、UE 采样、材质、截图和恢复步骤收口成 **`bash Tools/check_character_replica.sh`**。一键实测 **`CHARACTER_ACCEPTANCE: PASS`**，10 项检查全 PASS。
+- 官方机制：骨骼网格仍由 `USkinnedMeshComponent` 的官方 CPU 蒙皮路径采样；新增 `FAutoConsoleCommand` 只负责执行既有诊断，不自写另一套蒙皮。UE 5.8 的 `IMPLEMENT_SIMPLE_AUTOMATION_TEST` 生成构造函数只收名称且 `RunTest` 为 protected（`AutomationTest.h:4121-4149`），所以 `FLXJUpperBodySkinningDirect` 仅暴露无参数 `Run()`，入口为 `LingXuJie.DumpUpperBodySkinning`（`LXJUpperBodySkinningDiagnostic.cpp:459-482`）。
+- 与之前做法的差异：不再依赖 `Saved/scratch` 比较器，也不通过 `Automation RunTests` 初始化无关 MetaSound 测试。正式原作比较器、固定机位、阈值、报告和视口恢复都由同一编排器执行；工具不重建、不导出、不修改角色资产。
+- 排障证据：一键脚本初次误把旧 `wrote` 文本当成截图唯一成功条件，随后发现 PowerShell 转发层在该编排调用中未生成产物；直接调用现有 `Tools/mcp.py` 的对照实测能返回图像并写文件。最终入口改为直接 Python 客户端，并在截图前删除旧文件、截图后验证新 PNG 签名与大小。两次真实失败均写出 FAIL 报告并恢复视口。
+
+### 实测结果
+
+- `SK_Character_Replica112`：112 bones、908 render vertices、9 个材质槽，`TOTAL: OK`。
+- UE／glTF 全网格 908 点：mean/max=**0.007123/0.039858 mm**，NaN/Inf=0；绑定残差 mean/max=**0.000009/0.000039 mm**。
+- hair03 对“原作发头共同镜像”目标 220 点：glTF/source max=**0.000215503403 mm**；UE/source mean/max=**0.005329425/0.0117464961 mm**，`over_0_1mm=0`。方向与贴合由同一个目标约束，禁止再只镜像头发。
+- face01 仍有已记录的 20 个眼部工程加工点超过 0.1 mm，max=7.810174 mm；这是分账报告，不是原作零误差。
+- 固定机位图为 `Saved/CharacterAcceptance/character.png`，人工复核刘海向左、发头贴合；最终 9 个 section 全显示，真实角色视口读回 `(-29,-265,116)`、yaw 90、pitch -6。直接诊断没有新增日志问题，`RESULT: 0`、`PREFLIGHT: ready`。
+
+### 怎么验证的
+
+```bash
+bash Tools/check_character_replica.sh
+# 实测：10 项 CHECK PASS；10 个子步骤 returncode=0；
+# 最后 CHARACTER_ACCEPTANCE: PASS。
+# 报告：Saved/CharacterAcceptance/report.md / report.json
+# 完整输出：Saved/CharacterAcceptance/run.log
+# 原作对账：Saved/CharacterAcceptance/original_comparison.json
+# 全网格对账：Saved/CharacterAcceptance/Skinning/comparison.json
+
+bash Tools/uepy.sh Tools/character_acceptance_restore_ue.py
+# 实测：9 个 section 全 true；真实视口 (-29,-265,116)、pitch=-6、yaw=90。
+
+bash Tools/log_scan.sh --session
+source Tools/env.sh && py Tools/preflight.py
+# 实测：RESULT: 0 problem(s)；PREFLIGHT: ready。
+```
+
+- 覆盖范围：当前 Replica112、hair03／face01、第 0 帧、官方 CPU 蒙皮、原始 MOD／ANM 独立目标、材质、固定机位、恢复与项目门禁。
+- 盲区：未覆盖其他动画帧、发型、脸型、机位和全项目测试；没有原客户端同条件高分辨率像素；没有完整三角穿透检测；颈侧细面与暗部仍未关闭。⚠️ 未验证：阈值 FAIL 未做故障注入；异常 FAIL 报告与视口恢复已由截图入口真实故障验证。
+- 下一步：角色后续每次改动先跑这一入口；若扩展其他发型或动画帧，先明确各自原作目标与允许偏差，再增加门禁，不能复用 hair03 的共同镜像假设。
