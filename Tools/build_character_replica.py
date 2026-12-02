@@ -293,6 +293,17 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
             material.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
             library.connect_material_property(samples[0], "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+            if stem == "m_hair03":
+                # The authored material has fShineStrength=0 (MOD material payload+0x18). The client
+                # consequently sets D3DRS_SPECULARENABLE=FALSE (VLMeshObject.cpp:297-300). UE's default
+                # Specular=0.5 is not equivalent: explicitly set the official UMaterial Specular input to 0.
+                specular = library.get_material_property_input_node(
+                    material, unreal.MaterialProperty.MP_SPECULAR)
+                if not isinstance(specular, unreal.MaterialExpressionConstant):
+                    specular = library.create_material_expression(
+                        material, unreal.MaterialExpressionConstant, -400, 520)
+                specular.set_editor_property("r", 0.0)
+                library.connect_material_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
             library.recompile_material(material)
             unreal.EditorAssetLibrary.save_loaded_asset(material)
             log("%s depth path: MASKED, alpha ref 200" % stem)

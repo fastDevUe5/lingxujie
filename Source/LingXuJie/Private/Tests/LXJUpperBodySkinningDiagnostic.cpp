@@ -294,11 +294,32 @@ bool FLXJUpperBodySkinningTest::RunTest(const FString& Parameters)
 			}
 
 			const FVector2f UV = LODData.StaticVertexBuffers.StaticMeshVertexBuffer.GetVertexUV((uint32)V, 0);
+			// Official CPU tangent path: SkinnedMeshComponent.cpp GetTypedSkinnedTangentBasis
+			// (:6180-6220) transforms the imported tangent by each RefToLocal and weights it.
+			// Dump both ends so the offline comparator can audit hair normals independently of positions.
+			const FVector3f BindNormal = LODData.StaticVertexBuffers.StaticMeshVertexBuffer.VertexTangentZ((uint32)V);
+			FVector3f SkinnedNormal = FVector3f::ZeroVector;
+			if (LODData.RenderSections.IsValidIndex(SecIdx))
+			{
+				const FSkelMeshRenderSection& Sec = LODData.RenderSections[SecIdx];
+				for (int32 K = 0; K < MaxInfluences; ++K)
+				{
+					const uint16 RawW = SWB->GetBoneWeight((uint32)V, (uint32)K);
+					if (RawW == 0) { continue; }
+					const int32 BoneMapIndex = SWB->GetBoneIndex((uint32)V, (uint32)K);
+					if (!Sec.BoneMap.IsValidIndex(BoneMapIndex)) { continue; }
+					const int32 MeshBoneIndex = Sec.BoneMap[BoneMapIndex];
+					if (!RefToLocals.IsValidIndex(MeshBoneIndex)) { continue; }
+					SkinnedNormal += RefToLocals[MeshBoneIndex].TransformVector(BindNormal) *
+						((float)RawW * InvMaxRawBoneWeight);
+				}
+			}
+			SkinnedNormal.Normalize();
 			VerticesJson += FString::Printf(
-				TEXT("{\"render_vertex_index\":%d,\"section_index\":%d,\"section_vertex_index\":%d,\"bind_position\":%s,\"skinned_t0\":%s,\"uv\":%s,\"influences\":[%s]}%s"),
+				TEXT("{\"render_vertex_index\":%d,\"section_index\":%d,\"section_vertex_index\":%d,\"bind_position\":%s,\"skinned_t0\":%s,\"bind_normal\":%s,\"skinned_normal_t0\":%s,\"uv\":%s,\"influences\":[%s]}%s"),
 				V, SecIdx, SecVert,
 				*FVec(LODData.StaticVertexBuffers.PositionVertexBuffer.VertexPosition((uint32)V)),
-				*FVec(Skinned[V]), *FVec2(UV), *InfJson,
+				*FVec(Skinned[V]), *FVec(BindNormal), *FVec(SkinnedNormal), *FVec2(UV), *InfJson,
 				V + 1 < NumRenderVerts ? TEXT(",") : TEXT(""));
 		}
 

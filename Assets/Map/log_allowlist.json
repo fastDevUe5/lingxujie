@@ -346,6 +346,12 @@
    "reason": "One handedness-review capture duplicated the EditorAppToolset prefix. The registered name is EditorToolset.EditorAppToolset; the corrected call saved the baseline PNG and subsequent captures succeeded. Budget is one so any repeat is still reported.",
    "recorded": "2026-12-02",
    "count": 1
+  },
+  {
+   "pattern": "LogMetaSound: Failed to register automation test tags for test",
+   "reason": "Two in-editor invocations of LingXuJie.Diagnostics.UpperBodySkinning each made the UE 5.8 MetaSoundEngineTest registration emit one warning per complex node test (EngineTestMetaSoundAutomatedNodeTest_ValidOutputs.cpp:29-35). Both target diagnostics passed and wrote the 220-vertex normal data. This is not a character warning; the limit is two per distinct node test, so another invocation is still reported for review.",
+   "recorded": "2026-12-02",
+   "count": 2
   }
  ]
 }

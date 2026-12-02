@@ -148,6 +148,8 @@ UE 对应仍为官方 SkeletalMesh 蒙皮，不需要自写逐帧 VB 渲染器�
 
 UE 的对应项是 `UMaterial` 的 Blend Mode、Opacity Mask、OpacityMaskClipValue 和 Two Sided。当前 hair03／face01 的 Masked、阈值 `200/255` 与双面已实测；但 Default Lit PBR 并不等价于原作完整固定管线。第 428 节 Unlit A/B 中黑线仍在，因此光照不是该黑线的充分根因。
 
+hair03 的国服材质头还明确给出 `fShineStrength=0`（材质 payload `+0x18`），`VLMeshObject.cpp:297-300` 因此关闭 `D3DRS_SPECULARENABLE`。UE 默认 `Specular=0.5` 不符合它；当前构建器与 `character_check.py` 已把 hair03 的官方 `UMaterial.Specular` 输入固定并验证为 **0**。原作全局环境光常量是 `DEFAULT_AMBIENT_COLOR=0xff202020`（`typedef.h:61`，每通道 `32/255`），而当前角色预览只有方向光；**这一环境光项尚未复刻，不能把高光归零扩大解释为完整光照一致。**
+
 ### R7：队列排序与挂载脸
 
 网格排序键：

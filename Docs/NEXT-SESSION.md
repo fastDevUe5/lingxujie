@@ -9134,3 +9134,73 @@ powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
 - 覆盖范围：当前发型选择链、国服 HairList 与 man.chx、原作 MOD／ANM 到 D3D 的源码机制、国服 Physique DLL 既有反汇编证据、当前工程追加加工清单、文档及项目门禁。
 - 盲区：没有原客户端同 `stand_default` 第 0 帧、同 hair03、同机位的高分辨率截帧；没有运行原客户端，也没有验证其他动画帧、发型或机位。**本块完成的是机制与偏差分账，不宣称黑线或整体头发视觉已修复。**
 - 下一步：若继续追黑线，只取得上述原作同姿态／同机位像素证据，或找到能明确改变第 238 面可见性的原作机制；否则恢复第 408 节肩颈／胸部测量。不得再随机镜像、删面、外推、换发型或改材质。
+
+
+## 430. hair03 三端法线闭环；按原作关闭高光，暗部环境光仍待补（2026-12-02）
+
+### 结论与官方机制三问
+
+- **本块没有宣称头发视觉已经全部修好。** 已完成两项确定工作：① 原作／glTF／UE 的 hair03 法线逐点闭环；② 把 UE 默认 `Specular=0.5` 改为原作要求的 **0**。颈侧原作细面仍在，暗部偏黑也仍未解决。
+- 官方为材质高光提供的机制是 `UMaterial` 的 **Specular 输入**，由 `MaterialEditingLibrary` 连接常量；不是自写渲染器、删面或改成 Unlit。`Tools/build_character_replica.py` 每次构建都会重贴该输入，`Tools/character_check.py` 会断言它为 0。
+- 原作名称与出处：hair03 国服 MOD 材质 payload `+0x18` 的 `fShineStrength=0`；`MaterialManager.cpp:238-243` 转为 D3D Power，`VLMeshObject.cpp:297-300` 据此设置 `D3DRS_SPECULARENABLE=FALSE`。原实现 UE 未连接 Specular、使用默认值 0.5，差异明确，现已只改这一项。
+- 原作完整固定管线仍不能等同于当前 Default Lit：`typedef.h:61` 的 `DEFAULT_AMBIENT_COLOR=0xff202020`，即每通道 **32/255**；当前角色预览只有方向光。**32/255 环境光项尚未复刻，是下一块的独立单变量，不在本块顺手混入。**
+
+### 法线新证据
+
+- `LXJUpperBodySkinningDiagnostic.cpp` 按官方 `SkinnedMeshComponent.cpp:GetTypedSkinnedTangentBasis` 路径新增 `bind_normal` 与 `skinned_normal_t0` 输出：导入法线乘各骨 `RefToLocal` 的向量变换并按权重累加。没有新增 UCLASS／UPROPERTY／UFUNCTION。
+- 官方控制台命令 `LiveCoding.Compile` 实测日志 `Live coding succeeded`，PID 10256 未变；不再重复未触发编译的 Ctrl+Alt+F11。
+- hair03 在 `stand_default` 第 0 帧全量 **220 点**：
+  - glTF 绑定法线对原作 NormalOffset 还原：平均／最大角度误差 `9.42148e-7 / 4.51775e-6°`；
+  - glTF 蒙皮法线对原作：`8.31393e-6 / 1.49837e-5°`；
+  - UE 导入绑定法线对 glTF：平均／最大 `0.159614 / 0.319565°`；
+  - UE 蒙皮法线对原作：平均／最大 `0.159536 / 0.318908°`，`over_1_degree=0`。
+- 因三端法线一致，本块没有按早前假设重写 BONE NormalOffset，也没有改几何、UV、镜像、透明、双面或光照强度。位置复核仍为 UE 对原作平均／最大 **0.0053294 / 0.0117465 mm**，`over_0_1mm=0`。
+
+### 画面与残余问题
+
+- 修改前：`Saved/Screenshots/hair03_source_traced.png`；单变量高光归零后：`Saved/Screenshots/hair03_source_specular0.png`；完整重导后最终图：`Saved/Screenshots/hair03_source_specular0_final.png`。
+- 固定临时截图机位 `(-7,-38,165)`、yaw 90、pitch -3、FOV 90。真实角色视口已恢复并读回 `(-29,-265,116)`、yaw 90、pitch -6，没有套用兰州机位。
+- 最终图仍可看到暗部偏黑与颈侧细面，**高光归零是数据一致性修正，不是整体视觉验收通过**。第 428 节已证明细面对应原作第 238 面，本块没有重复删面或单面实验。
+
+### 怎么验证的
+
+```bash
+# 编译与当前编辑器内只读诊断
+bash Tools/uepy.sh Saved/scratch/hair_review/trigger_live_compile.py
+# 实测：LIVE_CODING_COMMAND_SENT；日志 Live coding succeeded。
+bash Tools/uepy.sh Saved/scratch/hair_review/run_upper_body_normal_test.py
+# 两次实测：Test Completed. Result={Success} Name={UpperBodySkinning}。
+
+source Tools/env.sh && py Saved/scratch/hair_review/compare_hair_normals.py
+# 重导后实测：RESULT: SOURCE_GLTF_UE_COMPARED；220 点；上述四项误差；UE over_1_degree=0。
+source Tools/env.sh && py Saved/scratch/hair_review/compare_hair_to_original.py
+# 实测：UE mean/max=0.0053294/0.0117465 mm；over_0_1mm=0。
+
+# 完整重建验证构建器可重现高光、透明和材质槽
+source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1 --run
+# 实测：hair03/face01；112 骨资产；9/9 slots；done。
+bash Tools/uepy.sh Tools/character_check.py
+# 实测：hair03 Specular=0 新断言通过；Masked/ref200/双面仍正确；RESULT: OK；TOTAL: OK。
+
+# 最终近景截图
+powershell -ExecutionPolicy Bypass -File Tools/mcp.ps1 \
+  -Toolset "EditorToolset.EditorAppToolset" -Tool "CaptureViewport" \
+  -ArgsFile Saved/scratch/hair_review/capture_args.json \
+  -OutFile Saved/scratch/hair_review/final_raw.json
+source Tools/env.sh && py Tools/mcp_capture.py \
+  Saved/scratch/hair_review/final_raw.json Saved/Screenshots/hair03_source_specular0_final.png
+# 实测：454391 字节；captureTransform 与 FOV 90 正确。
+
+bash Tools/uepy.sh Saved/scratch/hair_review/restore_character_view.py
+# 实测：真实视口读回 (-29,-265,116)，pitch=-6，yaw=90。
+bash Tools/log_scan.sh
+source Tools/env.sh && py Tools/preflight.py
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+git diff --check
+# 实测：RESULT: 0；PREFLIGHT: ready；CHECK: healthy；diff 无错误。
+```
+
+- 两次单测试调用使 UE 5.8 `MetaSoundEngineTest` 对每个复杂节点测试各打印一次标签注册警告，共 812 种、每种 2 次；引擎出处 `EngineTestMetaSoundAutomatedNodeTest_ValidOutputs.cpp:29-35`。目标诊断均 Success。白名单只给这一明确模式每种 **2 次上限**，第三次仍会报警；没有放宽其他警告。
+- 覆盖范围：hair03 当前资产完整重导、220 点原作／glTF／UE 绑定与第 0 帧法线、位置、原作高光与环境光定义、UE 材质节点、固定机位截图、角色和项目门禁。
+- 盲区：未运行全项目测试；未覆盖其他动画帧、发型、脸型和机位；仍没有原客户端同姿态同机位高分辨率截帧；未复刻原作方向光的全部参数、32/255 环境光与纹理级联。**数值闭环不等于视觉复刻完成。**
+- 下一步：只补原作 `32/255` 环境光项并同机位 A/B，材质其余输入与几何保持不动；若变化仍不能解释原作观感，先停止改材质，取得原客户端同条件像素证据。

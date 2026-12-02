@@ -66,6 +66,14 @@ for path in MESHES:
             if not valid:
                 flag += " BAD (expected masked texture alpha, ref 200)"
                 bad += 1
+            if slot_name == "m_hair03_mat0":
+                # Original hair03 has fShineStrength=0, so VLMeshObject disables D3D specular.
+                specular = library.get_material_property_input_node(
+                    material, unreal.MaterialProperty.MP_SPECULAR)
+                if (not isinstance(specular, unreal.MaterialExpressionConstant)
+                        or abs(specular.get_editor_property("r")) > 1e-6):
+                    flag += " BAD (expected source specular 0)"
+                    bad += 1
         print("  %02d %-20s %-40s %s%s" % (index, slot_name, material.get_name(), klass, flag))
     if bad:
         print("  RESULT: CHECK (%d bad slots)" % bad)
