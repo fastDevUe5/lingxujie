@@ -168,6 +168,16 @@ def main(argv=None):
                         help="verify all hair/face options resolve to existing .mod files, then exit")
     args = parser.parse_args(argv)
 
+    # The research checkout was deleted (NEXT-SESSION 439) and its decoded lists are not part of the
+    # CN2025 installer; the installer's own Resource/Client/*.bin are obfuscated (NEXT-SESSION 444).
+    # Fail with a sentence that names the missing source instead of a FileNotFoundError traceback.
+    if not os.path.exists(TABLE):
+        print("SOURCE_UNAVAILABLE: %s" % TABLE)
+        print("character_options needs the research checkout's decoded char_make_options.csv, "
+              "HairList/FaceList and .mod files. They are not in the current package's extraction. "
+              "See Docs/NEXT-SESSION.md section 444.")
+        return 2
+
     rows = read_table()
     if args.check:
         return check_parts(rows)

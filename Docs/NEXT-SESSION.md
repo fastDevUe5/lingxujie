@@ -9965,4 +9965,63 @@ bash Tools/uepy.sh Saved/scratch/hair02_restore.py
 - 盲区：仍未与原客户端截帧逐像素比对（依据是人眼指认）；未在 PIE 里看。
 
 
+## 444. ① 源数据门禁硬阻塞（研究区已删、列表加密）；② 预览网格已回 112（2026-12-08）
+
+### ① 结论：两道数据门禁无法从当前包恢复
+
+- **旧研究区确实没了**：桌面、`C:\Users\tk` 下两层、其他盘、回收站（0 项）都没有
+  `moxiang-study`/`final_decoded` 的副本。
+- 当前包（`Saved/CharacterExtraction/20261208-162400/client/Resource/Client/`）只有**加密的**列表：
+  `HairList_M.bin`(132B)、`FaceList_M.bin`(131B)、`ModList_M.bin`(13310B)。
+  布局是 14 字节头 + `u32@8` 长度的载荷（Hair 118、Face 117、Mod 13290，载荷长度与解码文本长度一一对应）。
+- 用已知明文 `HairList_M.bin.txt`（118B，第 439 节保留在 `Saved/scratch/original_render_audit/`）
+  做过这些判定，**全部不成立**：
+  - 定长/周期异或（周期 1–64）——无周期；
+  - 加常数、位旋转 ROL 1–7、整字节取反、逐字节反转、半字节交换——都不匹配；
+  - 单表替换（monoalphabetic）——对任意对齐都有冲突；
+  - `zlib` / raw `deflate` / `gzip` / `bz2` / `lzma`——任意起始偏移都解不开。
+  结论：这是客户端自己的加密/混淆，**不是标准压缩**，没有解码器就无法还原。
+- 因此 `character_source_schema.py --check`（需要 `Resource_ItemList.bin.csv` + `ModList_M/W.bin.txt`）
+  和 `character_options.py --check`（需要 `char_make_options.csv` + `HairList/FaceList` + `.mod`）
+  **保持阻塞**。两处已改成明确报错，不再抛裸 traceback：
+
+```powershell
+py Tools/character_options.py --check
+# 实测：SOURCE_UNAVAILABLE: ...\tables\char_make_options.csv；exit 2
+py Tools/character_source_schema.py --check
+# 实测：ERROR: No such file ... ModList_M.bin.txt；CHARACTER_SOURCE_SCHEMA: FAIL；exit 1
+```
+
+- **需要人决定**（二选一，都能一次解开）：
+  A. 提供 `moxiang-study` 的备份/压缩包（哪怕只给 `final_decoded/`、`tables/`、`resources/mod` 三块）；
+  B. 提供研究区里解码 `Resource/Client/*.bin` 的脚本（有已知明文可立刻验证）。
+
+### ② 做完：`L_Character` 预览网格已回到 SK_Character_Replica112
+
+- 第 441 节查到预览实例还停在 `SK_Character_Replica96`（12-02 hair01 A/B 的残留），
+  而 `character_acceptance_restore_ue.py` 断言「恰好一个 Replica112」，所以 V1 的恢复步骤必失败。
+- 已把实例切回 112 + 同名动画、按同一套落地规则贴地、保存关卡：
+
+```powershell
+bash Tools/uepy.sh Saved/scratch/restore_preview_112.py
+# 实测：PREVIEW_MESH SK_Character_Replica96 -> SK_Character_Replica112
+#       PREVIEW_BONES 112；height=181.8 cm；bottom=-0.0；关卡已保存
+
+bash Tools/uepy.sh Tools/character_acceptance_restore_ue.py
+# 实测：9 个 section 全可见；RESULT: character sections and viewport restored（断言通过）
+
+py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool CaptureViewport `
+  --args-file Saved/scratch/capture_hair_ab.json --out-file Saved/scratch/preview112_raw.json
+py Tools/mcp_capture.py Saved/scratch/preview112_raw.json Saved/Screenshots/preview112_restored.png
+# 实测：457467 bytes；画面仍是 hair03 绿黑，无灰材质/无缺件
+```
+
+### 覆盖与盲区
+
+- 覆盖：源文件缺失的证据链、解码尝试清单、两道门禁的明确失败信息、预览网格 112 与关卡恢复。
+- 盲区：**没有解码成功**，`ModList` 的 954 条顺序仍未在工程内重建；V1 的其余数据门禁同样依赖那份源。
+  恢复到 112 只解决「恢复步骤断言」这一项，不等于 V1 整体可跑。
+
+
+
 
