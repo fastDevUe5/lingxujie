@@ -9854,3 +9854,70 @@ py Tools/preflight.py     # 实测：PREFLIGHT: ready
 3. **创建界面实时换发（独立块）**：同骨架部件库（或 `--rig` 出一套同骨架的 hair02）
    + `creation_base` 居中修复 + followers 接线；验收 = PIE 里切发型前后两张同机位图。
 
+
+## 442. 人反馈 hair02「头型反了」：唯一定位到 hair02 仍被做岛内 U 镜像（2026-12-08）
+
+### 结论
+
+- **左右几何不是根因**：hair02 源网格几乎左右对称 —— 沿「左轴」质心偏移 **+0.01 cm**，
+  左右最远距离 **+10.16 / −10.14 cm**。几何再镜像一次基本不改变轮廓。
+  源剪影 `Saved/CharacterExtraction/20261208-162400/hair02_silhouette.png`（X/Y 正视图）顶部双峰、
+  中部脸口、下部尖发束，与当前渲染形状一致，**发壳朝向没有前后颠倒**。
+- **找到一处不一致**：`Tools/export_mod_anim_gltf.py::mirror_u_islands` 已跳过
+  `m_hair01_mat0` / `m_hair03_mat0`，**唯独 hair02 还在做岛内 U 镜像**（第 421 节也写明
+  「尚未逐点核验 hair02 的作者 UV 是否应当镜像」）。发丝分区/发际线因此被左右翻，
+  这与人说的「反了」相符。
+- **单变量 A/B**：把 `m_hair02_mat0` 加进跳过集后，镜像岛从 **35 → 19**（正好是 421 节记录的
+  hair02 的 16 个岛），说明只改了 hair02 的 UV 路径。位置对账仍 **8/8 PASS**，
+  hair03 同输入回归 `normalized JSON equal=True; binary identical=True`。
+- 当前工作区、提交的 glTF 与 UE 资产都已是「作者 U」版本；
+  **哪一版才是原作方向仍待 owner 指认**，指认后保留或一行回退。
+
+### 官方机制三问
+
+1. 官方机制：glTF 的 UV 就是顶点属性 `TEXCOORD_0`，UE 原样导入；改 UV 不动物理几何。
+2. 本机源码：`Interchange` 的 glTF 解析读 `TEXCOORD_0`；岛内镜像由本工程导出器
+   `mirror_u_islands()` 施加（第 1183-1211 行）。
+3. 差距：工程对「袍字镜像」有证据，对头发只验证过 hair01；hair02 一直沿用默认镜像，没有证据。
+
+### 可复制验证
+
+```powershell
+py Saved/scratch/audit_hair_handedness.py
+# 实测：hair02 沿左轴 +0.01 cm；左右最远 +10.16 / -10.14 cm
+
+py Tools/export_mod_anim_gltf.py Saved/CharacterExtraction/20261208-162400/sources/m_body01.mod `
+  Saved/CharacterExtraction/20261208-162400/creation_motion_sources/stand_default.anm `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hair02.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_face01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hand01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_shoes01.mod --u-islands
+# 实测：u-islands: mirrored 19 UV island(s)（改前 35）
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf
+# 实测：8/8 CHECK PASS；HAIR02_ORIGINAL_TARGET: PASS
+
+py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400
+# 实测：HAIR02_FIX_REGRESSION: PASS（hair03 同输入 binary identical=True）
+
+bash Tools/log_scan.sh; py Tools/preflight.py
+# 实测：RESULT: 0；PREFLIGHT: ready
+```
+
+### 对照图
+
+- `Saved/Screenshots/hair02_uv_ab_zoom.png`：左 hair03 基线 / 中 hair02 旧（岛内 U 镜像）/
+  右 hair02 新（作者 U），同一机位 `(-7,-38,165) yaw90 pitch-3 FOV90`。
+- `Saved/Screenshots/hair02_view_back.png`、`hair02_view_left.png`、`hair02_view_right.png`：
+  换发型后的四向检查（前后没有颠倒）。
+- `Saved/Screenshots/hair02_shell_front.png` / `hair02_shell_back.png`：只显示头发槽，看发壳开孔。
+
+### 覆盖与盲区
+
+- 覆盖：源网格手性、源剪影、UV 路径计数、位置对账、hair03 回归、四向画面、固定机位 A/B。
+- 盲区：**没有原客户端 hair02 截帧**，所以「哪一版是原作」只能由人指认；
+  未在 PIE 里看，未逐点核验 hair02 的 UV 差值，未推广到其他发型。
+
+
