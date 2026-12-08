@@ -320,5 +320,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L024",
+    "date": "2026-12-08",
+    "area": "character",
+    "title": "glTF 居中必须同时覆盖网格、IBM 和场景根动画",
+    "evidence": "hair02 修复前 frame0 偏差 1587.874mm 等于共享中心模长；只修根居中就只剩顶点108，补 BONE.v3Offset 后 standalone/merged 均 0 点超差；hair03 同输入 BIN 完全一致",
+    "rule": "整体平移偏差先比较共享中心；根静态与动画位移必须和网格、IBM 同步。普通 position 与 BONE.v3Offset 冲突时以当前客户端 DLL 的后者为准，不用镜像或阈值掩盖",
+    "check": "py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400 -> HAIR02_FIX_REGRESSION: PASS",
+    "repro": "py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_sourcefix_candidate.gltf -> 8/8 PASS",
+    "second_check": "py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_merged_candidate.gltf -> 8/8 PASS；hair03 同输入 BIN identical",
+    "evidence_level": "reproduced",
+    "status": "documented",
+    "repeats": 1
   }
 ]

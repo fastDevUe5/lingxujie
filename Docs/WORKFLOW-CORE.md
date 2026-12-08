@@ -31,6 +31,7 @@
 | L008 | observed | 鞋间隙原假设作废：由 L012 的 body01 隐藏解释 | 叠穿保留 body01 内层；不要用 bind 假设解释视觉间隙 | 待补：鞋 bind 检查 | documented |
 | L012 | observed | 把 body01 隐藏后，袍摆和鞋之间出现断脚 | 叠穿模型保留 body01 作为内层皮肤/腿，不要整段隐藏；只隐藏会穿模的躯干块 | Saved/Screenshots/body_under_robe.png 与 character_check.py 槽位报告 | documented |
 | L014 | observed | mirror audit before swapping assets | check axes, winding, L/R weights, UV before changing assets | — | documented |
+| L024 | reproduced | glTF 居中必须同时覆盖网格、IBM 和场景根动画 | 整体平移偏差先比较共享中心；根静态与动画位移必须和网格、IBM 同步。普通 position 与 BONE.v3Offset 冲突时以当前客户端 DLL 的后者为准，不用镜像或阈值掩盖 | py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400 -> HAIR02_FIX_REGRESSION: PASS + py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_merged_candidate.gltf -> 8/8 PASS；hair03 同输入 BIN identical | documented |
 
 ### workflow
 

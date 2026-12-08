@@ -9663,3 +9663,89 @@ PNG 由 Pillow `verify()` 并读回尺寸；当前模型无图片输入能力，
 1. **另起独立块**先验证 `--bones m_body01.mod` 参照骨架与 standalone 比较器前提；不得调整 0.1 mm 阈值让结果通过。
 2. 若仍无结论，输出逐骨 global/IBM/skin matrix，定位第一个分叉骨，再决定改导出器还是比较器。
 3. C02/C03 未关闭前不换正式 hair02、不批量做其他发型；C01 未关闭前不宣称当前包 32/32 选项复验。
+
+
+## 440. hair02 两个根因已修复：场景根居中 + 顶点 108 的原作 Offset（2026-12-08）
+
+### 结论
+
+**导出器的 hair02 数值链已闭环：standalone 与 merged 两种路径都 8/8 PASS；hair03 同输入回归不变。**
+本块只修改 `Tools/export_mod_anim_gltf.py` 并生成 Saved 候选；未启动编辑器、未替换正式角色、未改 UE 资产、
+材质、现有机位或阈值。第 439 节的失败报告保留为修复前证据，当前结果见
+`Saved/CharacterExtraction/20261208-162400/hair02_fix_report.md`。
+
+### 两个根因（分别测量，不混修）
+
+1. **普通场景根节点没有施加共享中心**：修复前 standalone 的 frame0 mean/max=
+   1587.874174/1588.174118 mm；源网格中心模长就是 **1587.873800 mm**。
+   移除该中心后的平均残差 0.003254 mm，227/228 点已在 0.1 mm 内。
+   仅加 `--bones m_body01.mod` 后仍为 1587.875093/1588.175037 mm，证明参照骨架本身不是修复点。
+2. **顶点 108 的普通 position 与原作 BONE.v3Offset 不同**：两者差
+   `(-0.0443758,0.0186724,-0.0513795) cm`，距离 0.070411 cm=0.70411 mm。
+   当前国服 DLL 实际变换的是 Offset，因此 hair02 绑定位置改从 Offset 还原；不是删点、拟合或镜像。
+
+### 官方机制三问
+
+1. 官方机制：glTF joint 全局变换沿父链累计，IBM 与 joint global 共同参与蒙皮；动画提供 T0/当前局部变换。
+2. 本机源码：`GLTFReader.cpp:1330-1344` 读 IBM，`:1349-1360` 累计父链；
+   `InterchangeGltfTranslator.cpp:298-315` 在有动画时使用动画 T0 transform。
+   UE 最终仍使用官方 `USkinnedMeshComponent`，没有自写渲染器。
+3. 原实现差距：网格与 IBM 带 shared centre，而普通场景根的静态/动画 translation 没带；
+   hair02 另有一个普通 position 与 Offset 的源差异。本块只修这两处。
+
+### 改动位置
+
+- `Tools/export_mod_anim_gltf.py:943-946`：场景根静态 translation 使用 shared centre；
+  `:1123-1132`：动画根 translation 同步使用。特殊 `CharacterRoot` 既有分支保持原样。
+- `:427-450`：hair02 从单骨 `BONE.v3Offset × node_matrix` 还原绑定位置；base 与 merged extra 都覆盖。
+- 未改 hair03 的恢复/镜像代码、UV 岛规则、材质或动画选择。
+
+### 修复后实测
+
+| 路径 | bind 最大误差 | frame0 mean/max（mm） | >0.1 mm | 结果 |
+| --- | ---: | ---: | ---: | --- |
+| 只修居中，standalone | 0.701066 mm | 0.006141 / 0.701306 | 1 | 证实还剩顶点 108 |
+| 完整修复，standalone | **0.000007331 mm** | **0.000087864 / 0.000266121** | **0** | **PASS** |
+| 完整修复，merged | **0.000030211 mm** | **0.000110095 / 0.000278430** | **0** | **PASS** |
+
+中心恢复检查也均通过。hair03 使用“Git HEAD 修复前导出器 vs 当前修复后导出器 + 完全相同输入”：
+归一化 `buffers[0].uri` 后 JSON 完全相同，BIN SHA-256 两边均为
+`587e46d4f11eefb554fb1d664eb964456dbdbf5ebfa2ae43d1888cda01ba6a08`。
+现有正式 hair03 文件哈希不同这一点**没有**被当作回归证据，因为其历史输入不完整；
+本结论只依据同输入 A/B，且没有冒充完整 V1。
+
+### 可复制验证
+
+```powershell
+py -m py_compile Tools/export_mod_anim_gltf.py
+# 实测：exit 0
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_sourcefix_candidate.gltf
+# 实测：8/8 CHECK PASS；HAIR02_ORIGINAL_TARGET: PASS
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_merged_candidate.gltf
+# 实测：8/8 CHECK PASS；frame0 max=0.000278429521 mm
+
+py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400
+# 实测：两条 hair02 路径 PASS；hair03 JSON/BIN 一致；HAIR02_FIX_REGRESSION: PASS
+
+bash Tools/audit_tooling.sh
+# 实测：RESULT: clean；audit_workflow=0
+bash Tools/log_scan.sh
+py Tools/preflight.py
+# 实测：RESULT: 0；PREFLIGHT: ready
+
+py Tools/audit_data.py
+# ⚠️ 仍失败：旧研究区 stm_exact/17.mtl 不存在，FileNotFoundError；不写成通过。
+```
+
+教训已记录为 L024（reproduced/documented）；修复后偏差账
+`hair02_deviation_ledger_after_fix.json` 为 6 条、accepted=4、batch_eligible=0。
+初始 ledger 与报告未覆盖。当前 raw HairList 重解码、武器姿态映射仍未关闭。
+
+### 覆盖范围与下一步
+
+- 覆盖：当前净 MOD/ANM、hair02 228 点、绑定与 stand_default 第 0 帧、standalone/merged glTF、hair03 同输入回归。
+- 不覆盖：UE Interchange 重导入、UE CPU/GPU 最终蒙皮、正式角色画面、其他帧/发型/脸型/武器姿态、原客户端像素。
+- 下一步：另起一块把 hair02 接入 UE 创建预览并做正式材质与 PIE 固定机位验收；
+  先处理旧研究区路径缺失，不能静默覆盖当前 hair03 正式资产。

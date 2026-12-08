@@ -22,10 +22,12 @@
 | 贴图 | TIF 与 DDS 均 256×256；TIF Alpha 8..255、非 255 像素 3,801；DDS Alpha 全 255，不能替代剪裁 Alpha |
 | 蒙皮公式证据 | 当前包 `SS3DGFunc.dll` 与此前反汇编审计副本 SHA-256 完全相同：`2da3028a…540a` |
 
-**边界**：独立源目标已生成，但旧 glTF 与当前导出器的 Saved 候选均未通过第 0 帧对账；
-没有改正式角色、UE 资产或验收阈值，`batch_eligible=0`。完整证据、冲突和偏差账见
-[本次报告](../Saved/CharacterExtraction/20261208-162400/report.md) 与
-[结构化偏差账](../Saved/CharacterExtraction/20261208-162400/hair02_deviation_ledger.json)。
+**修复后边界（第 440 节更新）**：场景根居中与 hair02 的 `BONE.v3Offset` 位置已修复；
+standalone / merged 两条 glTF 路径均 8/8 PASS，frame0 最大误差分别为 0.000266121 / 0.000278430 mm，
+hair03 同输入归一化 JSON 与 BIN 均一致。**仍未做 UE 重导入、正式资产替换或原客户端像素验收**；
+没有改验收阈值，`batch_eligible=0`。见 [修复报告](../Saved/CharacterExtraction/20261208-162400/hair02_fix_report.md)
+与 [修复后偏差账](../Saved/CharacterExtraction/20261208-162400/hair02_deviation_ledger_after_fix.json)。
+修复前的 [初始报告](../Saved/CharacterExtraction/20261208-162400/report.md) 和偏差账保留作历史证据。
 
 ```powershell
 py Tools/mod_inspect.py Saved/CharacterExtraction/20261208-162400/motion_sources/m_hair02.mod --json Saved/CharacterExtraction/20261208-162400/hair02_mod_report.json
@@ -36,8 +38,11 @@ py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/2026120
 # 注意：这是报告结构校验通过；报告自身状态仍是 EXTRACTION: CONFLICT，不是接入通过。
 
 py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400
-# 已验证的失败证据：旧 glTF frame0 mean/max=15971.371994/32542.019223 mm；exit 1。
-# 当前候选：1587.874174/1588.174118 mm；同样 FAIL，不得放宽 0.1 mm 阈值。
+# 修复前历史证据：旧 glTF frame0 mean/max=15971.371994/32542.019223 mm；exit 1。
+
+py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400
+# 修复后实测：standalone/merged PASS；hair03 normalized JSON equal=True、binary identical=True；
+# HAIR02_FIX_REGRESSION: PASS。未放宽 0.1 mm 阈值。
 ```
 
 ## 1. 玩家角色的定义（客户端自己的说法）

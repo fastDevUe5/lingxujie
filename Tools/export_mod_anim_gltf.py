@@ -424,6 +424,32 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
 
+    def restore_hair02_positions(each, source_bones):
+        """Use the client's runtime BONE.v3Offset position for this measured hair02 source delta."""
+        restored = list(each["positions"])
+        moved = []
+        for vertex, (count, start) in enumerate(each["influence_starts"]):
+            if count != 1:
+                continue
+            record = each["bone_records"][start]
+            matrix = source_bones[record[0]]["node_matrix"]
+            p = record[2]
+            restored[vertex] = (
+                p[0] * matrix[0] + p[1] * matrix[4] + p[2] * matrix[8] + matrix[12],
+                p[0] * matrix[1] + p[1] * matrix[5] + p[2] * matrix[9] + matrix[13],
+                p[0] * matrix[2] + p[1] * matrix[6] + p[2] * matrix[10] + matrix[14])
+            moved.append(math.dist(each["positions"][vertex], restored[vertex]))
+        each["positions"] = restored
+        print("  restored hair02 positions from authored bone offsets; max=%.6f cm; vertex=%d"
+              % (max(moved), moved.index(max(moved))))
+
+    # CN2025 hair02 vertex 108 has a measured 0.0704 cm difference between the ordinary position
+    # array and BONE.v3Offset. The client's DLL transforms the latter, not the former. Do this for
+    # hair02 whether it is the base part or a merged extra; the verified hair03 path below is intact.
+    for each in meshes:
+        if each.get("name") == "m_hair02":
+            restore_hair02_positions(each, {bone["index"]: bone for bone in bones})
+
     # A character is five .mod files on one skeleton (hair, face, body, hand, shoes), and the engine
     # will not let a SkeletalMesh adopt another asset's Skeleton from Python ("Property 'Skeleton'
     # ... is read-only"). Importing them separately also centres each file on its own vertices, so
@@ -463,6 +489,8 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
                         p[0] * matrix[2] + p[1] * matrix[6] + p[2] * matrix[10] + matrix[14])
                 each["positions"] = restored
                 print("  restored hair03 positions from authored bone offsets")
+            if each.get("name") == "m_hair02":
+                restore_hair02_positions(each, {bone["index"]: bone for bone in extra_bones})
             # Re-index every skin influence onto the body's bone list; unknown bones fall back to
             # the root, which is the same thing the engine does when skeletons are compatible.
             each["bone_records"] = [
@@ -909,7 +937,12 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         else:
             local = world
 
-        translation, rotation, scale = decompose(local, [0.0, 0.0, 0.0])
+        # GLTFReader.cpp:1349-1360 accumulates each joint's transform through its parents. The
+        # scene root must carry the same -shared_centre as the mesh and the IBM, in both bind pose
+        # and animation; otherwise the animated result is exactly one centre away from the target.
+        scene_root = parent == MOD_ROOT_PARENT or parent not in node_of
+        root_centre = shared_centre if scene_root else [0.0, 0.0, 0.0]
+        translation, rotation, scale = decompose(local, root_centre)
         if bone["name"] == "CharacterRoot":
             # Mesh positions and the skeleton share one pivot. Keeping the mesh centred while
             # leaving this common root at the origin makes a conforming inverse bind matrix
@@ -1087,7 +1120,17 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
 
         # S*(Scale*Rot*Pos)*S: source-X translations and quaternion Y/Z components reflect;
         # scale is unchanged. The usual source-to-glTF conversion follows this conjugation.
-        position_convert = (lambda p: cp((-p[0], p[1], p[2]))) if mirror_source else cp
+        scene_root = bone["parent"] == MOD_ROOT_PARENT or bone["parent"] not in node_of
+        if mirror_source:
+            position_convert = lambda p: cp((-p[0], p[1], p[2]))
+        elif scene_root:
+            # The animation channel replaces the root's static translation, so it must apply the
+            # same pivot as decompose() above rather than restoring the uncentred source position.
+            position_convert = lambda p: cp((p[0] - shared_centre[0],
+                                               p[1] - shared_centre[1],
+                                               p[2] - shared_centre[2]))
+        else:
+            position_convert = cp
         add_track(track["positions"], "translation", position_convert, "VEC3", 3)
         add_track(track["scales"], "scale", lambda s: (s[0], s[2], s[1]), "VEC3", 3)
 
