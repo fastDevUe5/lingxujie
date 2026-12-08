@@ -1,23 +1,20 @@
-{
+﻿{
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-08",
-  "status": "blocked",
+  "status": "ready",
   "phase": "P2 角色",
   "last_completed": {
-    "id": "LXJ-446",
-    "commit": "78f3fca",
-    "summary": "创建界面换发第一版：8 个合并预览角色已导出/导入，GameMode 改为 8 个预览 actor 按选择切可见性，控制器接上 ApplyAppearance；UBT 编译通过",
-    "verified": "8/8 导出、8/8 导入；log_scan RESULT 0；preflight ready；但 PIE 日志仍是旧代码，运行时未验证"
+    "id": "LXJ-447",
+    "commit": "4b4663a",
+    "summary": "创建界面换发跑通：8 个合并预览角色按发型切可见性，控制器接上 ApplyAppearance；新增调试命令 LingXuJie.CharMakeHair；预览缩放由 1.743 改为 1.0 并按包围盒落地",
+    "verified": "PIE：8 hairstyle preview(s) spawned；LingXuJie.CharMakeHair 0/2/7 每次恰好一个可见 -> HAIR_SWITCH: PASS；UBT Result Succeeded，模块时间戳 19:08:46"
   },
   "next_task": {
-    "id": "LXJ-447",
-    "file": "Docs/tasks/LXJ-447-char-swap-verify.md",
-    "objective": "把新 C++ 真正装进编辑器，并在 L_CharMake 的 PIE 里用机器证据证明选发型会切换预览（不是只看截图）"
+    "id": "LXJ-448",
+    "file": "Docs/tasks/LXJ-448-charmake-framing.md",
+    "objective": "让当前选中的发型角色完整、居中、站直地出现在创建界面画面里，并随切换换人；用投影数值验收，不靠肉眼"
   },
-  "blocked": {
-    "since": "2026-12-08",
-    "reason": "Live Coding 报了两次 no code changes detected、没有生成 patch；editor_restart 策略只接受 class-layout 理由。需要 owner 批准一次 关闭编辑器→UBT→重启，或 owner 手动点状态栏 Live Coding 按钮"
-  },
-  "owner_instruction": "接续 LXJ-447：先让模块加载，再验证换发；不要用改阈值、删检查或非官方绕路掩盖。"
+  "blocked": null,
+  "owner_instruction": "接续 LXJ-448：相机目标改为当前可见的预览，取景按脚底/头顶；不要改资产导出参数。"
 }

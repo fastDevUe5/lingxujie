@@ -21,6 +21,7 @@
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
 #include "TimerManager.h"
+#include "HAL/IConsoleManager.h"
 
 namespace
 {
@@ -124,14 +125,12 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	// transform comes from that actor, which is where the level author put the character.
 	FVector SpawnLocation(0.f, 0.f, 0.f);
 	FRotator SpawnRotation(0.f, 0.f, MODEL_ROLL);
-	FVector SpawnScale(MODEL_SCALE);
 	for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 	{
 		if (It->ActorHasTag(FName(PREVIEW_TAG)))
 		{
 			SpawnLocation = It->GetActorLocation();
 			SpawnRotation = It->GetActorRotation();
-			SpawnScale = It->GetActorScale3D();
 			It->SetActorHiddenInGame(true);
 			break;
 		}
@@ -160,7 +159,10 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		if (Component)
 		{
 			Component->SetSkeletalMeshAsset(Mesh);
-			Component->SetRelativeScale3D(SpawnScale);
+			// Scale 1: these glTFs are exported at the client's own size (the replica measures ~181 cm at
+			// scale 1). The pre-placed actor's 1.743 belonged to the old SK_Man import and made the
+			// preview ~300 cm tall (measured 2026-12-08).
+			Component->SetRelativeScale3D(FVector(1.f));
 			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			// Each preview is a self-contained import, so it plays the clip that came with it.
 			if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_HAIR_CLIPS[Index]))
@@ -183,6 +185,41 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %d hairstyle preview(s) spawned, index 0 visible"),
 		Spawned);
+
+	// Drop the previews onto the floor. The imported mesh origin sits at the model origin, not at the
+	// feet, so at the spawn transform the character hangs below the ground (measured 2026-12-08:
+	// bottom -178 cm). Bounds are only valid after the mesh has ticked, so the lift runs on a short timer.
+	{
+		const float FloorZ = SpawnLocation.Z;
+		FTimerHandle LiftHandle;
+		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda([World, FloorZ]()
+		{
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+			{
+				bool bPreview = false;
+				for (const FName& Tag : It->Tags)
+				{
+					if (Tag.ToString().StartsWith(TEXT("CreationPreviewHair")))
+					{
+						bPreview = true;
+						break;
+					}
+				}
+				if (!bPreview)
+				{
+					continue;
+				}
+				FVector Origin, Extent;
+				It->GetActorBounds(false, Origin, Extent);
+				const float Lift = FloorZ - (Origin.Z - Extent.Z);
+				if (FMath::Abs(Lift) > 0.5f)
+				{
+					It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
+						ETeleportType::TeleportPhysics);
+				}
+			}
+		}), 0.3f, false);
+	}
 
 	SpawnCreationPanel(nullptr);
 }
@@ -279,6 +316,27 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hairstyle %d -> %d preview(s) visible"),
 		static_cast<int32>(Definition.Hair), Shown);
 }
+
+// Debug switch for the machine check in NEXT-SESSION 447: show one hairstyle preview by index without
+// driving Enhanced Input from an editor script. It calls ApplyAppearance and nothing else.
+static FAutoConsoleCommandWithWorldAndArgs GCharMakeHairCommand(
+	TEXT("LingXuJie.CharMakeHair"),
+	TEXT("Show the character-creation preview for hairstyle index 0..7 (debug)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
+		[](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 1)
+			{
+				return;
+			}
+			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, HAIR_STYLE_COUNT - 1);
+			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
+			{
+				FLXJCharacterDef Definition;
+				Definition.Hair = static_cast<uint8>(Index);
+				Mode->ApplyAppearance(Definition);
+			}
+		}));
 
 ALXJSelectGameMode::ALXJSelectGameMode()
 {

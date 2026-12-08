@@ -10165,6 +10165,53 @@ py Tools/preflight.py
   `current.json` 的内容正确性靠人/agent 在收尾时更新，机器只校验形状与文件存在。
 
 
+## 448. LXJ-447 完成：换发机器验证 PASS；构图/落地留成 LXJ-448（2026-12-08）
+
+### 结论
+
+- **模块终于装进去了**：owner 同意后走「关编辑器 → `build_all.sh --skip-level` → `EditorGuard restart`
+  → `SetupLayout`」两次（第一次装 446 的换发代码，第二次装修正）。`Binaries/Win64/UnrealEditor-LingXuJie.dll`
+  时间戳 19:08:46，晚于源码编辑。
+- **换发机器验证 PASS**：PIE 里 8 个预览 actor，起始只有 index 0 可见；`LingXuJie.CharMakeHair 0/2/7`
+  每次**恰好一个**可见且是对应索引 → `HAIR_SWITCH: PASS`。
+- **修掉两处既有错误**（第一次 PIE 时发现）：
+  1. 预览被 `1.743` 缩放成 ~300 cm → 改为 **1.0**（这些 glTF 按 client 尺寸导出，replica 在 1.0 时约 181 cm）；
+  2. 模型原点在身体中部，角色整体沉到地下 ~100 cm → 加 **0.3 s 落地定时器**，按包围盒把脚底贴到地面
+     （实测落地后 loc.z≈97–102、身高 185–214 cm）。
+- **新增调试命令** `LingXuJie.CharMakeHair <0..7>`（`FAutoConsoleCommandWithWorldAndArgs`，只调
+  `ApplyAppearance`），让换发可以机器验证，不必模拟键盘。
+- **`editor_restart.py` 增加 `--owner-approved`**：人明确同意时可以关编辑器做真实链接，理由与
+  `owner_approved` 一起写入 `Saved/editor_restarts.json`（不是绕过规则，是把人的授权记下来）。
+
+### 还没做（LXJ-448）
+
+- **构图不对**：PIE 整屏截图里角色只在视口边缘（第一次是腿在上缘，把 roll 改成 0 试过会横躺，
+  说明 roll 90 是对的）。数值上角色在 (0,0) 附近、脚底≈0、身高≈190，但相机取的 `Found[0]`
+  可能是被隐藏的 index 0，且取景按包围盒中心而不是脚底/头顶。
+- 真实键盘输入（Enhanced Input → 控制器）仍未验证，目前用调试命令代替。
+
+### 可复制验证
+
+```powershell
+py Tools/editor_restart.py --action close --owner-approved --reason "..."
+& "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level     # Result: Succeeded
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1
+
+bash Tools/uepy.sh Saved/scratch/load_charmake.py
+py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool StartPIE --args-file Saved/scratch/pie_args.json --out-file Saved/scratch/pie_start.json
+bash Tools/uepy.sh Saved/scratch/charmake_hair_switch.py
+# 实测：requested 0/2/7 -> visible [0]/[2]/[7] OK；HAIR_SWITCH: PASS
+```
+
+### 覆盖与盲区
+
+- 覆盖：新模块加载（日志 `8 hairstyle preview(s) spawned`）、8 个预览的存在与初始可见性、
+  `ApplyAppearance` 对 0/2/7 三档的切换。
+- 盲区：**画面构图**（见 LXJ-448）；键盘输入；面板文字在别的性别/分组下的解析。
+
+
+
 
 
 

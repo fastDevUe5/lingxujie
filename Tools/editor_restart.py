@@ -79,6 +79,8 @@ def main(argv):
     parser.add_argument("--action", choices=("restart", "close"), default="restart")
     parser.add_argument("--status", action="store_true")
     parser.add_argument("--force", action="store_true", help="override the rate limit, and say why in --reason")
+    parser.add_argument("--owner-approved", action="store_true",
+                        help="the owner explicitly approved this restart in chat; recorded in the ledger")
     args = parser.parse_args(argv)
 
     entries = load()
@@ -95,9 +97,11 @@ def main(argv):
         return 2
 
     reason = args.reason.strip()
-    if "compile" in reason.lower() and os.path.exists(os.path.join(PROJECT, "Tools", "live_compile.ps1")):
+    if ("compile" in reason.lower() and os.path.exists(os.path.join(PROJECT, "Tools", "live_compile.ps1"))
+            and not args.owner_approved):
         print("refused: use Tools/live_compile.ps1 for C++ changes - it compiles into the running editor.")
-        print("         closing for a compile is only right for class-layout changes; say that explicitly if so:")
+        print("         closing for a compile is only right for class-layout changes, or when the owner")
+        print("         explicitly approved it: add --owner-approved and say so in the reason.")
         print("         py Tools/editor_restart.py --reason \"class layout change: new UPROPERTY needs a real link\"")
         return 3
 
@@ -121,7 +125,8 @@ def main(argv):
         run(["-File", os.path.join("Tools", "EditorGuard.ps1"), "-Action", "restart"])
         run(["-File", os.path.join("Tools", "SetupLayout.ps1")])
 
-    entries.append({"at": now().isoformat(timespec="seconds"), "action": args.action, "reason": reason})
+    entries.append({"at": now().isoformat(timespec="seconds"), "action": args.action, "reason": reason,
+                    "owner_approved": bool(args.owner_approved)})
     save(entries)
     print("recorded %s: %s" % (args.action, reason))
     return 0
