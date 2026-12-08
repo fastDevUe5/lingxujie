@@ -334,5 +334,19 @@
     "evidence_level": "reproduced",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L025",
+    "date": "2026-12-08",
+    "area": "character",
+    "title": "复用已存在材质前必须核对它采样的贴图",
+    "evidence": "hair02 第一次接入时 M_Replica_m_hair02_m 已存在且采样不透明的 T_m_hair02；ensure_material 只补了 MASKED/Specular，没有换贴图，读回仍是旧图。改为新建 M_Replica_m_hair02_alpha 后读回 T_m_hair02_rgba，截图发色正确。",
+    "rule": "复用材质前先核对 TextureSample 是不是本次要的贴图；不一致就新建资产，不要原地改已被网格引用的材质。",
+    "check": "读回材质 TextureSample 名 -> T_m_hair02_rgba",
+    "repro": "bash Tools/uepy.sh Saved/scratch/build_hair02_preview.py，再读 Saved/scratch/hair02_preview_state.json",
+    "second_check": "固定机位截图出现红棕发色，而不是默认灰材质",
+    "evidence_level": "reproduced",
+    "status": "documented",
+    "repeats": 1
   }
 ]

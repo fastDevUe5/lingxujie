@@ -49,6 +49,7 @@
 | `Tools/render_silhouettes.py` | 批量模型剪影对照表 | 需 Pillow：`<dsh-python> Tools/render_silhouettes.py --range 23000 23290 --out Saved/cloth.png` |
 | `Tools/character_check.py` | 编辑器内读回网格槽位/材质类/骨骼/包围盒 | `bash Tools/uepy.sh Tools/character_check.py` |
 | `Tools/export_mod_anim_gltf.py` | `.mod` → glTF（含法线重算、影响记录步长自适应） | 见该文件头 |
+| `Tools/lxj_sources.py` | 源文件解析：旧研究区 → 当前包解包 → 工程缓存 | `py Tools/lxj_sources.py mod m_hair02.mod` |
 
 `mod_inspect.py` 的 `RESULT` 行是机器判据；`character_check.py` 的 `TOTAL: OK` 是机器判据。
 

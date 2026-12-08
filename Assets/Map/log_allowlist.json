@@ -358,6 +358,18 @@
    "reason": "Six in-editor invocations of LingXuJie.Diagnostics.UpperBodySkinning each made the UE 5.8 MetaSoundEngineTest registration emit one warning per complex node test (EngineTestMetaSoundAutomatedNodeTest_ValidOutputs.cpp:29-35). The target diagnostics all completed; the rejected 96/97 experiments were discarded and the coordinated hair/head mirror Replica112 passed the numerical comparator. This is not a character warning; the exact limit of six per distinct node test keeps another invocation visible.",
    "recorded": "2026-12-02",
    "count": 6
+  },
+  {
+   "pattern": "M_Replica_m_hair02_alpha: Failed to compile Material",
+   "reason": "The hair02 alpha material was created through MaterialEditingLibrary, and the texture pin is linked after the node is created, so the first automatic compile ran with an empty Texture Sample pin ('Missing input texture') and the registry had not seen the new package yet. The saved final asset was read back in the same run (MASKED, clip 200/255, two-sided, Specular 0, T_m_hair02_rgba) and the fixed-camera A/B shot renders the maroon hair texture, not the grey default material. One creation-time line; a repeat means the texture link regressed.",
+   "recorded": "2026-12-08",
+   "count": 1
+  },
+  {
+   "pattern": "LogZenServiceInstance",
+   "reason": "At editor start the engine's local Zen/DDC service process (zenserver.exe) was reported unresponsive, terminated, and could not be relaunched; the editor and the MCP server then started normally and every asset load and import in this block succeeded (hair02 mesh, texture, material, screenshots). Engine infrastructure outside project code; the hang's root cause was not investigated. Two lines per affected start, so a rise is still visible.",
+   "recorded": "2026-12-08",
+   "count": 2
   }
  ]
 }

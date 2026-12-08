@@ -9749,3 +9749,108 @@ py Tools/audit_data.py
 - 不覆盖：UE Interchange 重导入、UE CPU/GPU 最终蒙皮、正式角色画面、其他帧/发型/脸型/武器姿态、原客户端像素。
 - 下一步：另起一块把 hair02 接入 UE 创建预览并做正式材质与 PIE 固定机位验收；
   先处理旧研究区路径缺失，不能静默覆盖当前 hair03 正式资产。
+
+
+## 441. hair02 进了 UE：独立预览资产 + 正式材质 + 固定机位 A/B；创建界面实时换发仍未接（2026-12-08）
+
+### 结论
+
+- **旧研究区路径缺失已接住**：新增 `Tools/lxj_sources.py`，按「旧 `moxiang-study` → 当前包解包
+  `Saved/CharacterExtraction/<stamp>/` → 工程缓存 `Assets/Moxiang/client_sources`」解析源文件；
+  `Tools/build_character_replica.py` 已改用它（`material_blocks`/`texture_source`），并补了
+  `hair02` 的 TIF Alpha 分支与 `LXJ_IMPORT_ONLY` 守卫。
+- **hair02 已进 UE，但没有覆盖 hair03 正式资产**：新建命名空间
+  `/Game/Characters/Replica/Hair02/.../SK_Character_Hair02`（9 个槽，全部真 `Material`）。
+  材质 `M_Replica_m_hair02_alpha`：`MASKED`、clip `200/255`、双面、`Specular=0`、
+  贴图 `T_m_hair02_rgba`（TIF Alpha，不是不透明的同名 DDS）。
+- **固定机位 A/B 有画面**：hair03 基线 vs hair02，同机位 `(-7,-38,165) yaw90 pitch-3 FOV90`；
+  全画面 29.42% 像素变化（>20 级 8.73%），头部区域 21.14%。图：
+  `Saved/Screenshots/hair02_ab_side_by_side.png`（左 hair03 绿黑，右 hair02 红棕）。
+- **已还原**：临时 actor 删除、预览网格恢复、视口回 `(-29,-265,116)`；还原后与基线
+  「>20 级」差异 0.06%（只剩动画帧噪声）。
+- **未完成（明确记录，不冒充）**：创建界面选择发型时的**实时换发**。原因是结构性的：
+  `ALXJCharMakeGameMode::SpawnPreviewCharacter()` 的 followers 仍是 `const int32 followers = 0;`
+  （2026-11-30 关闭），部件库每个部件各自一套骨架，`SetLeaderPoseComponent` 要求同一 `USkeleton`；
+  另外 `SK_CreationBase` 的包围盒原点仍在 0（`origin≈(0,-3.8,-7.6)`），与 hair02 修前的
+  shared-centre 症状一致。要接实时换发必须同骨架部件库 + 居中修复，独立成块。
+
+### 官方机制三问
+
+1. 官方机制：源网格经 Interchange 导入为 `USkeletalMesh`；透明裁切用 `UMaterial::BLEND_Masked` +
+   `OpacityMaskClipValue`；换件用 `SetLeaderPoseComponent`；截图用 `CaptureViewport`。
+2. 本机源码：`Materials/Material.h` 的 BlendMode/OpacityMaskClipValue（约 `:531-536`）；
+   `Components/SkinnedMeshComponent.h:1884`（`SetLeaderPoseComponent`）。
+3. 现在的差距：材质与导入都是官方路径；**换件缺同骨架**，所以只完成了「资产 + 材质 + 画面」，
+   没有完成「面板选中即换」。
+
+### 做了什么（可复现）
+
+```powershell
+# 1) 源解析（旧研究区已不存在，输出当前包解包路径）
+py Tools/lxj_sources.py mod m_hair02.mod
+# 实测：Saved/CharacterExtraction/20261208-162400/sources/m_hair02.mod
+
+# 2) 用修复后的导出器产出 hair02 merged glTF（body01+hair02+face01+hand01+shoes01）
+py Tools/export_mod_anim_gltf.py Saved/CharacterExtraction/20261208-162400/sources/m_body01.mod `
+  Saved/CharacterExtraction/20261208-162400/creation_motion_sources/stand_default.anm `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hair02.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_face01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hand01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_shoes01.mod --u-islands
+# 实测：wrote .../character_hair02.gltf (81609 bytes) and .bin (125728 bytes)；nodes=97 joints=96
+
+# 3) 原作对账
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf
+# 实测：8/8 CHECK PASS；frame0 mean/max=0.000110095401/0.000278429521 mm；over0.1=0
+
+# 4) 导入 + 材质（编辑器内；会先跑与正式管线相同的 face01 眼部三步修正）
+bash Tools/uepy.sh Saved/scratch/build_hair02_preview.py
+# 实测：RESULT: hair02 preview asset built and verified；9 slots 全 Material；
+#       hair02 槽=M_Replica_m_hair02_alpha，MASKED clip=0.7843，two_sided=True，Specular=0，T_m_hair02_rgba
+# 读回：Saved/scratch/hair02_preview_state.json
+
+# 5) 固定机位 A/B（先基线、再换 hair02、再还原）
+bash Tools/uepy.sh Saved/scratch/hair02_show.py      # 临时 actor，不改关卡、不保存
+py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool CaptureViewport `
+  --args-file Saved/scratch/capture_hair_ab.json --out-file Saved/scratch/hair02_shot_raw.json
+py Tools/mcp_capture.py Saved/scratch/hair02_shot_raw.json Saved/Screenshots/hair02_ab_hair02.png
+bash Tools/uepy.sh Saved/scratch/hair02_restore.py   # 实测：RESULT: replica restored and viewport back at the real shot
+
+# 6) 门禁
+bash Tools/log_scan.sh    # 实测：RESULT: 0
+py Tools/preflight.py     # 实测：PREFLIGHT: ready
+```
+
+图像：`Saved/Screenshots/hair02_ab_hair03.png`、`hair02_ab_hair02.png`、`hair02_ab_side_by_side.png`、
+`hair02_ab_restored.png`。
+
+### 顺带查到的两个既有状态问题（未改，留给下一块）
+
+1. **`L_Character` 的预览网格是 `SK_Character_Replica96`，不是 112**。`character_acceptance_restore_ue.py`
+   断言「恰好一个 `SK_Character_Replica112`」，现在会直接 AssertionError。这是 2026-12-02 G1 hair01 A/B
+   切换 112→96 之后没收尾的残留。
+2. **V1 一键验收目前跑不起来**：`character_source_schema.py --check` 与 `character_options.py --check`
+   仍依赖已消失的旧研究区（ModList/HairList/FaceList），不是本块引入的问题。
+   本块因此用「导出器对账 + 资产读回 + 固定机位 A/B」而不是 V1 作为验收证据。
+
+### 覆盖范围与盲区
+
+- 覆盖：当前包 hair02 净 MOD/ANM → glTF（8/8 PASS）→ UE 资产/材质（9 槽）→ 同机位画面（A/B 有差异）→ 还原。
+- 不覆盖：UE CPU 蒙皮逐点对账（`DumpUpperBodySkinning` 仍写死 Replica112）、创建界面实时换发、
+  PIE 运行时（本块截图是编辑器视口固定机位，与 V1 相同通路）、原客户端像素、其他发型/帧/装备。
+- 材质 `M_Replica_m_hair02_alpha` 首次创建时有一条「Texture Sample 缺贴图」的自动编译告警，
+  已查明是建节点后补贴图的时序，最终资产与画面都正确；已按数量上限记进
+  `Assets/Map/log_allowlist.json`（1 条）。
+
+### 下一步
+
+1. **补源、恢复门禁**：从当前包补 `ModList_M/W`、`HairList`、`FaceList`、`ItemList` 到
+   `Assets/Moxiang/client_sources/`（或工程缓存），让 `character_source_schema --check` 与
+   `character_options --check` 重新可跑；这是 V1 的前提。
+2. **收尾 L_Character**：把预览网格恢复为 `SK_Character_Replica112`（或让 restore 接受当前网格），
+   让 V1 的恢复步骤不再断言失败。
+3. **创建界面实时换发（独立块）**：同骨架部件库（或 `--rig` 出一套同骨架的 hair02）
+   + `creation_base` 居中修复 + followers 接线；验收 = PIE 里切发型前后两张同机位图。
+

@@ -27,6 +27,12 @@ import sys
 
 import unreal
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(globals().get("__file__") or
+                                                "C:/Users/tk/Desktop/lingxujie/Tools/build_character_replica.py")))
+import lxj_sources  # noqa: E402 - resolver shared with the other character tools
+
+# The research checkout is gone (NEXT-SESSION 439); lxj_sources finds the same files in the
+# current package's extraction or the project store. STUDY stays as the log label.
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 MOD_DIR = os.path.join(STUDY, "resources", "mod")
 TEXTURE_DIRS = [os.path.join(STUDY, "resources", n) for n in ("dds", "tga", "tif")]
@@ -89,9 +95,9 @@ def safe_set(obj, name, value):
 # ------------------------------------------------------------------ source data ----
 
 def material_blocks(stem):
-    path = os.path.join(MOD_DIR, stem + ".mod")
-    if not os.path.exists(path):
-        log("source model missing: %s" % path)
+    path = lxj_sources.sources.mod(stem)
+    if not path:
+        log("source model missing: %s.mod (%s)" % (stem, lxj_sources.sources.describe()))
         return []
     data = open(path, "rb").read()
     names = []
@@ -146,9 +152,9 @@ def texture_source(stem):
     # Decode the DDS rows directly: the client loads DDS without a TGA/TIF transform and the exporter
     # keeps the client's top-left UV origin. Always regenerate this small cache so stale art cannot win.
     if stem == "m_hair01":
-        source = os.path.join(STUDY, "resources", "dds", stem + ".dds")
-        if not os.path.exists(source):
-            log("texture source missing: %s" % source)
+        source = lxj_sources.sources.find("dds", stem + ".dds")
+        if not source:
+            log("texture source missing: %s.dds" % stem)
             return None
         cached = os.path.join(CONVERTED_DIR, stem + "_dds.png")
         os.makedirs(CONVERTED_DIR, exist_ok=True)
@@ -157,16 +163,18 @@ def texture_source(stem):
         log("decoded authored DDS without row flip %s -> %s" %
             (os.path.basename(source), os.path.basename(cached)))
         return cached
-    # face01 and hair03 have authored TIF alpha. Their old cached PNGs are fully opaque, which discards
-    # the client's TEX_FLAG_ALPHA_OPASITY path. Preserve TIF RGBA losslessly and use the established
-    # TIF row flip before the official UE texture import; do not change the already-verified UVs.
-    if stem in ("m_face01", "m_hair03"):
-        source = os.path.join(STUDY, "resources", "tif", stem + ".tif")
-        if not os.path.exists(source):
-            log("texture source missing: %s" % source)
+    # face01, hair02 and hair03 have authored TIF alpha. Their old cached PNGs are fully opaque, which
+    # discards the client's TEX_FLAG_ALPHA_OPASITY path. Preserve TIF RGBA losslessly and use the
+    # established TIF row flip before the official UE texture import; do not change the verified UVs.
+    # hair02 joined this path on 2026-12-08: NEXT-SESSION 439 measured its TIF alpha 8..255 with 3801
+    # non-255 texels while the same-name DDS is fully opaque - an opaque hair card would be a solid sheet.
+    if stem in ("m_face01", "m_hair02", "m_hair03"):
+        source = lxj_sources.sources.find("tif", stem + ".tif")
+        if not source:
+            log("texture source missing: %s.tif" % stem)
             return None
         cached = os.path.join(CONVERTED_DIR, stem + "_rgba.png")
-        if stem == "m_hair03" or not os.path.exists(cached):
+        if stem in ("m_hair02", "m_hair03") or not os.path.exists(cached):
             os.makedirs(CONVERTED_DIR, exist_ok=True)
             import tif_to_png
             tif_to_png.convert(source, cached, flip=True)
@@ -175,40 +183,31 @@ def texture_source(stem):
     cached = os.path.join(CONVERTED_DIR, stem + ".png")
     if os.path.exists(cached):
         return cached
-    for folder in TEXTURE_DIRS:
-        if not os.path.isdir(folder):
-            continue
-        for entry in os.listdir(folder):
-            if os.path.splitext(entry)[0].lower() != stem.lower():
-                continue
-            path = os.path.join(folder, entry)
-            if not path.lower().endswith(".dds"):
-                return path
-            os.makedirs(CONVERTED_DIR, exist_ok=True)
-            import sys
-            tools = os.path.dirname(os.path.abspath(globals().get("__file__") or
-                                                   "C:/Users/tk/Desktop/lingxujie/Tools/build_character_replica.py"))
-            if tools not in sys.path:
-                sys.path.insert(0, tools)
-            import dds_to_png
-            dds_to_png.convert(path, cached)
-            log("converted %s -> %s" % (os.path.basename(path), cached))
-            return cached
+    path = lxj_sources.sources.texture(stem)
+    if path:
+        if not path.lower().endswith(".dds"):
+            return path
+        os.makedirs(CONVERTED_DIR, exist_ok=True)
+        import dds_to_png
+        dds_to_png.convert(path, cached)
+        log("converted %s -> %s" % (os.path.basename(path), cached))
+        return cached
     return None
 
 
 def ensure_texture(stem):
     if not stem:
         return None
-    asset_name = "T_" + stem + ("_rgba" if stem == "m_face01" else "")
+    asset_name = "T_" + stem + ("_rgba" if stem in ("m_face01", "m_hair02") else "")
     path = TEXTURE_DIR + "/" + asset_name
     source = texture_source(stem)
     if source is None:
         log("texture source missing: %s" % stem)
         return None
     # Reimport corrected hair sources even when the asset exists: hair01 had the wrong long-hair cache,
-    # and hair03's old texture was fully opaque. Stable asset names keep every existing material reference.
-    if stem not in ("m_hair01", "m_hair03") and unreal.EditorAssetLibrary.does_asset_exist(path):
+    # hair03's old texture was fully opaque, and hair02's old asset was the opaque DDS. Stable asset names
+    # keep every existing material reference.
+    if stem not in ("m_hair01", "m_hair02", "m_hair03") and unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.EditorAssetLibrary.load_asset(path)
     task = unreal.AssetImportTask()
     task.filename = source
@@ -283,7 +282,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
         library.recompile_material(material)
         unreal.EditorAssetLibrary.save_loaded_asset(material)
         log("material %s <- %s (two_sided=%s, push=%.1f)" % (name, texture.get_name(), bool(two_sided), push_cm))
-    if eye_fill or stem == "m_hair03":
+    if eye_fill or stem in ("m_hair02", "m_hair03"):
         # Migrate existing assets too: ensure_material reuses them. The client enables texture-alpha
         # testing whenever the loaded diffuse texture has TEX_FLAG_ALPHA_OPASITY (MaterialManager.cpp
         # 278-285 and d3d_helper.cpp 157-165). UE's official equivalent is UMaterial::BLEND_Masked.
@@ -294,7 +293,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0):
             material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
             material.set_editor_property("opacity_mask_clip_value", 200.0 / 255.0)
             library.connect_material_property(samples[0], "A", unreal.MaterialProperty.MP_OPACITY_MASK)
-            if stem == "m_hair03":
+            if stem in ("m_hair02", "m_hair03"):
                 # The authored material has fShineStrength=0 (MOD material payload+0x18). The client
                 # consequently sets D3DRS_SPECULARENABLE=FALSE (VLMeshObject.cpp:297-300). UE's default
                 # Specular=0.5 is not equivalent: explicitly set the official UMaterial Specular input to 0.
@@ -642,7 +641,10 @@ def main():
     log("done")
 
 
-main()
+# Import-only guard: the creation-parts importer and the hair02 preview reuse this module's source
+# readers and material builder instead of copying them (the same pattern as build_character.py).
+if not globals().get("LXJ_IMPORT_ONLY"):
+    main()
 
 
 
