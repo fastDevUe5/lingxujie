@@ -13,7 +13,6 @@
 #include "LXJCreationWidget.h"
 #include "LXJFrontEndModes.h"
 #include "LXJFlowSubsystem.h"
-
 namespace
 {
 	const TCHAR* IA_MOVE = TEXT("/Game/Input/IA_Move.IA_Move");
@@ -149,6 +148,15 @@ void ALXJCharMakeController::OnMove(const FInputActionValue& Value)
 		{
 			Panel->StepChoice(Axis.X > 0.f ? 1 : -1);
 		}
+		// The preview follows the panel: one merged character per hairstyle, toggled by visibility
+		// (NEXT-SESSION 445/446). Without this call the panel only changed its own labels.
+		if (UWorld* World = GetWorld())
+		{
+			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
+			{
+				Mode->ApplyAppearance(Panel->GetDefinition());
+			}
+		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: move axis (%.1f, %.1f)"), Axis.X, Axis.Y);
 }
@@ -171,6 +179,13 @@ void ALXJCharMakeController::OnCancel(const FInputActionValue& Value)
 	if (ULXJCreationWidget* Panel = GetPanel())
 	{
 		Panel->ResetSelection();
+		if (UWorld* World = GetWorld())
+		{
+			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
+			{
+				Mode->ApplyAppearance(Panel->GetDefinition());
+			}
+		}
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: cancel -> defaults"));
 	}
 }

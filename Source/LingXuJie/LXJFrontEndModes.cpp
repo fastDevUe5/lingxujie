@@ -28,66 +28,40 @@ namespace
 	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
 	bool GSelectEnterHeld = false;
 
-	// Tags the creation scene uses so the HUD can find the parts it swaps without holding pointers.
-	// The creation scene needs the character it is making, and the default appearance is the client's own:
-	// 侠士 / 啡色短发 / 鹰眼 / 轻罗衣 / 土布鞋. That is exactly the merge Tools/build_character.py makes for the
-	// player (body01 + hair01 + face01 + garment 23250 + shoes 27250 -> SK_Man), so the preview spawns that
-	// mesh. The separate part glTFs are NOT used yet: measured 2026-11-29, each one is authored around its own
-	// origin (hair01 centre (0,0,0), face01 (0,-0.9,1.2)), so hanging them on Bip01-Head cannot put them on
-	// the head - that is the open alignment problem in NEXT-SESSION 331, and per-variant merged meshes are the
-	// way out. Swapping hair/face waits for that; the default look must be right first.
-	// Creation part library (same rig for all three, which leader pose requires).
-	const TCHAR* PART_BASE_BODY =
-		TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
-		     "SK_CreationBase.SK_CreationBase");
-	const TCHAR* PART_BASE_ANIM =
-		TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
-		     "SK_CreationBase_Anim.SK_CreationBase_Anim");
-	const TCHAR* PART_HAIR01 =
-		TEXT("/Game/Moxiang/Skeletal/Creation/m_hair01/m_hair01/SkeletalMeshes/"
-		     "SK_CreationMHair01.SK_CreationMHair01");
-	const TCHAR* PART_FACE01 =
-		TEXT("/Game/Moxiang/Skeletal/Creation/m_face01/m_face01/SkeletalMeshes/"
-		     "SK_CreationMFace01.SK_CreationMFace01");
+	// Tag the creation scene uses to find the preview it swaps without holding pointers.
 	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");
-	const TCHAR* PREVIEW_HAIR_TAG = TEXT("CreationPreviewHair");
-	const TCHAR* PREVIEW_FACE_TAG = TEXT("CreationPreviewFace");
-	// The player character plays this clip; without it a spawned mesh renders the bind pose, and this
-	// skeleton's bind pose is broken (every bone transform reads 0), which explodes the mesh.
-	const TCHAR* PREVIEW_CLIP_PATH =
-		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/"
-		     "m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default");
-	const TCHAR* PREVIEW_MESH_PATH =
-		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/"
-		     "m_character_stand/SkeletalMeshes/SK_Man.SK_Man");
+
+	// One merged character per male hairstyle, built by Tools/export_creation_previews.py and
+	// Tools/build_creation_previews.py. Choosing by visibility is the official mechanism that does not
+	// need a shared USkeleton: every imported part has its own skeleton on this engine build, and
+	// SetLeaderPoseComponent requires the same one (NEXT-SESSION 445).
+	const TCHAR* PREVIEW_HAIR_MESHES[8] = {
+		TEXT("/Game/Characters/CreationPreview/m_hair01/m_hair01/SkeletalMeshes/SK_CreationPreview01.SK_CreationPreview01"),
+		TEXT("/Game/Characters/CreationPreview/m_hair02/m_hair02/SkeletalMeshes/SK_CreationPreview02.SK_CreationPreview02"),
+		TEXT("/Game/Characters/CreationPreview/m_hair03/m_hair03/SkeletalMeshes/SK_CreationPreview03.SK_CreationPreview03"),
+		TEXT("/Game/Characters/CreationPreview/m_hair04/m_hair04/SkeletalMeshes/SK_CreationPreview04.SK_CreationPreview04"),
+		TEXT("/Game/Characters/CreationPreview/m_hair05/m_hair05/SkeletalMeshes/SK_CreationPreview05.SK_CreationPreview05"),
+		TEXT("/Game/Characters/CreationPreview/m_hair06/m_hair06/SkeletalMeshes/SK_CreationPreview06.SK_CreationPreview06"),
+		TEXT("/Game/Characters/CreationPreview/m_hair07/m_hair07/SkeletalMeshes/SK_CreationPreview07.SK_CreationPreview07"),
+		TEXT("/Game/Characters/CreationPreview/m_hair08/m_hair08/SkeletalMeshes/SK_CreationPreview08.SK_CreationPreview08"),
+	};
+	const TCHAR* PREVIEW_HAIR_CLIPS[8] = {
+		TEXT("/Game/Characters/CreationPreview/m_hair01/m_hair01/SkeletalMeshes/SK_CreationPreview01_Anim.SK_CreationPreview01_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair02/m_hair02/SkeletalMeshes/SK_CreationPreview02_Anim.SK_CreationPreview02_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair03/m_hair03/SkeletalMeshes/SK_CreationPreview03_Anim.SK_CreationPreview03_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair04/m_hair04/SkeletalMeshes/SK_CreationPreview04_Anim.SK_CreationPreview04_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair05/m_hair05/SkeletalMeshes/SK_CreationPreview05_Anim.SK_CreationPreview05_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair06/m_hair06/SkeletalMeshes/SK_CreationPreview06_Anim.SK_CreationPreview06_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair07/m_hair07/SkeletalMeshes/SK_CreationPreview07_Anim.SK_CreationPreview07_Anim"),
+		TEXT("/Game/Characters/CreationPreview/m_hair08/m_hair08/SkeletalMeshes/SK_CreationPreview08_Anim.SK_CreationPreview08_Anim"),
+	};
+	constexpr int32 HAIR_STYLE_COUNT = 8;
+	// Tag prefix + the panel's zero-based hairstyle index, e.g. "CreationPreviewHair03".
+	const TCHAR* PREVIEW_HAIR_INDEX_TAG = TEXT("CreationPreviewHair");
 
 	// The .mod model is Y-up and scaled to 161 cm, same conventions as the player character.
 	constexpr float MODEL_ROLL = 90.f;
 	constexpr float MODEL_SCALE = 1.743f;
-
-	ASkeletalMeshActor* SpawnPart(UWorld* World, USkeletalMesh* Mesh, const TCHAR* Tag, const FVector& At)
-	{
-		if (!Mesh)
-		{
-			return nullptr;
-		}
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
-			ASkeletalMeshActor::StaticClass(), At, FRotator(0.f, 0.f, MODEL_ROLL), Params);
-		if (!Actor)
-		{
-			return nullptr;
-		}
-		USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
-		if (Component)
-		{
-			Component->SetSkeletalMeshAsset(Mesh);
-			Component->SetRelativeScale3D(FVector(MODEL_SCALE));
-		}
-		Actor->Tags.Add(FName(Tag));
-		return Actor;
-	}
 }
 
 // A scene with no player pawn. bStartPlayersAsSpectators is protected, so each derived constructor sets
@@ -145,139 +119,72 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		return;
 	}
 
-	// Reuse the preview actor that is placed in the map (visible in the editor without PIE). Its mesh and
-	// animation were set in the editor, which is the path that renders this rig correctly; a runtime
-	// SetSkeletalMeshAsset on a fresh actor stays in the broken bind pose (measured 2026-11-30).
-	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_MESH_PATH);
-	USkeletalMesh* HairMesh = LoadObject<USkeletalMesh>(nullptr, PART_HAIR01);
-	USkeletalMesh* FaceMesh = LoadObject<USkeletalMesh>(nullptr, PART_FACE01);
-
-	ASkeletalMeshActor* Base = nullptr;
+	// The map ships with one preview actor; the eight per-hairstyle characters replace it, so it is
+	// hidden rather than destroyed (the level owns it and may want it back in the editor). The spawn
+	// transform comes from that actor, which is where the level author put the character.
+	FVector SpawnLocation(0.f, 0.f, 0.f);
+	FRotator SpawnRotation(0.f, 0.f, MODEL_ROLL);
+	FVector SpawnScale(MODEL_SCALE);
 	for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 	{
 		if (It->ActorHasTag(FName(PREVIEW_TAG)))
 		{
-			Base = *It;
-			if (USkeletalMeshComponent* PreplacedComponent = Base->GetSkeletalMeshComponent())
-			{
-				if (USkeletalMesh* PreplacedMesh = PreplacedComponent->GetSkeletalMeshAsset())
-				{
-					BaseMesh = PreplacedMesh;
-				}
-			}
+			SpawnLocation = It->GetActorLocation();
+			SpawnRotation = It->GetActorRotation();
+			SpawnScale = It->GetActorScale3D();
+			It->SetActorHiddenInGame(true);
 			break;
 		}
 	}
-	const bool bReused = Base != nullptr;
-	if (!BaseMesh)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PREVIEW_MESH_PATH);
-		return;
-	}
 
-	const FVector At(0.f, 0.f, 0.f);
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	auto SpawnPart = [World, &At, &Params](USkeletalMesh* Mesh, const TCHAR* Tag) -> ASkeletalMeshActor*
+	int32 Spawned = 0;
+	for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
 	{
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_HAIR_MESHES[Index]);
 		if (!Mesh)
 		{
-			return nullptr;
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: hairstyle %d mesh missing (%s)"),
+				Index, PREVIEW_HAIR_MESHES[Index]);
+			continue;
 		}
 		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
-			ASkeletalMeshActor::StaticClass(), At, FRotator(0.f, 0.f, MODEL_ROLL), Params);
+			ASkeletalMeshActor::StaticClass(), SpawnLocation, SpawnRotation, Params);
 		if (!Actor)
 		{
-			return nullptr;
+			continue;
 		}
-		if (USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent())
+		USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
+		if (Component)
 		{
 			Component->SetSkeletalMeshAsset(Mesh);
-			Component->SetRelativeScale3D(FVector(MODEL_SCALE));
+			Component->SetRelativeScale3D(SpawnScale);
 			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		}
-		if (Tag)
-		{
-			Actor->Tags.Add(FName(Tag));
-		}
-		return Actor;
-	};
-
-	if (!Base)
-	{
-		Base = SpawnPart(BaseMesh, PREVIEW_TAG);
-	}
-	if (!Base)
-	{
-		return;
-	}
-	USkeletalMeshComponent* BaseComponent = Base->GetSkeletalMeshComponent();
-
-	// The clip has to be applied at RUNTIME, including when the actor came from the map. The editor-side
-	// SingleNode animation is not serialized into the .umap: a saved level comes back with a mesh and no
-	// clip, and PIE then renders the bind pose, which for this rig is lying/crouched (measured 2026-12-01:
-	// the same rig stands when spawned into an unsaved level and crouches after a save/reload).
-	// The old note here said re-applying reset the component - that was about re-setting the MESH at
-	// runtime, which is a different path and still should not be done.
-	if (BaseComponent && !Base->IsA(ALXJCreationPreviewActor::StaticClass()))
-	{
-		// A single-node clip only plays on the skeleton it was imported with; a clip from another rig is
-		// silently ignored and the mesh stays in its bind pose. The preview can be the merged replica
-		// (79-bone rig) or a part-library mesh (96-bone rig), so pick the clip by the mesh's skeleton.
-		FString ClipPath = PREVIEW_CLIP_PATH;
-		if (const USkeleton* Skeleton = BaseMesh->GetSkeleton())
-		{
-			if (Skeleton->GetName().Contains(TEXT("Creation")))
+			// Each preview is a self-contained import, so it plays the clip that came with it.
+			if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_HAIR_CLIPS[Index]))
 			{
-				ClipPath = TEXT("/Game/Moxiang/Skeletal/Creation/creation_base/creation_base/SkeletalMeshes/"
-				                "SK_CreationBase_Anim.SK_CreationBase_Anim");
+				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+				Component->SetAnimation(Clip);
+				Component->Play(true);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: hairstyle %d clip missing (%s)"),
+					Index, PREVIEW_HAIR_CLIPS[Index]);
 			}
 		}
-		if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
-		{
-			BaseComponent->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-			BaseComponent->SetAnimation(Clip);
-			BaseComponent->Play(true);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: preview clip %s (skeleton %s)"),
-				*Clip->GetName(), BaseMesh->GetSkeleton() ? *BaseMesh->GetSkeleton()->GetName() : TEXT("none"));
-		}
-		else
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: preview clip missing (%s)"), *ClipPath);
-		}
+		Actor->Tags.Add(FName(PREVIEW_TAG));
+		Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_HAIR_INDEX_TAG, Index)));
+		Actor->SetActorHiddenInGame(Index != 0);
+		++Spawned;
 	}
 
-	// Machine check for every preview, including the native actor whose clip comes from its CDO: the posed
-	// height is ~181 cm (authored size), while a bind-pose preview is much taller/deeper. Logging it one tick
-	// later turns "is the preview crouched?" into a number instead of an eyeball verdict.
-	{
-		TWeakObjectPtr<ASkeletalMeshActor> WeakBase = Base;
-		FTimerHandle Handle;
-		GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakBase]()
-		{
-			if (ASkeletalMeshActor* Actor = WeakBase.Get())
-			{
-				FVector Origin, Extent;
-				Actor->GetActorBounds(false, Origin, Extent);
-				UE_LOG(LogTemp, Log,
-					TEXT("[LingXuJie] CHARMAKE: preview bounds-height %.0f cm (authored size is 181)"),
-					Extent.Z * 2.f);
-			}
-		}), 0.3f, false);
-	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %d hairstyle preview(s) spawned, index 0 visible"),
+		Spawned);
 
-	// The merged body (SK_Man) already carries the default hair and face in slots 5-6. Separate hair/face
-	// meshes were tried as pose followers, but this import has no usable skin weights for them and they
-	// collapsed to the body root (the "hair in the crotch" seen 2026-11-30). They are not spawned until the
-	// parts are re-imported with weights; the body's own parts are used for now.
-	const int32 followers = 0;
-
-	UE_LOG(LogTemp, Log,
-		TEXT("[LingXuJie] CHARMAKE: %s the character being made (%s, merged body parts)"),
-		bReused ? TEXT("reusing the pre-placed") : TEXT("spawned"), *BaseMesh->GetName());
-
-	SpawnCreationPanel(Base);
+	SpawnCreationPanel(nullptr);
 }
 
 void ALXJCharMakeGameMode::SpawnCreationPanel(AActor* CharacterActor)
@@ -339,64 +246,38 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 		return;
 	}
 
-	auto FindTagged = [World](const TCHAR* Tag) -> ASkeletalMeshActor*
+	// One merged character per hairstyle: the panel's choice is the actor's visibility. The face is
+	// fixed in this block (documented in NEXT-SESSION 446), so the face row still only changes labels.
+	const FString Prefix(PREVIEW_HAIR_INDEX_TAG);
+	int32 Shown = 0;
+	for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 	{
-		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		FString Tagged;
+		for (const FName& Tag : It->Tags)
 		{
-			if (It->ActorHasTag(FName(Tag)))
+			const FString Text = Tag.ToString();
+			if (Text.StartsWith(Prefix))
 			{
-				return *It;
+				Tagged = Text;
+				break;
 			}
 		}
-		return nullptr;
-	};
-
-	ASkeletalMeshActor* Body = FindTagged(PREVIEW_TAG);
-	USkeletalMeshComponent* Leader = Body ? Body->GetSkeletalMeshComponent() : nullptr;
-	UDataTable* OptionTable = LoadObject<UDataTable>(nullptr,
-		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions"));
-
-	auto ApplyPart = [&](const TCHAR* ActorTag, const TCHAR* Group, int32 Index)
-	{
-		ASkeletalMeshActor* PartActor = FindTagged(ActorTag);
-		if (!PartActor)
+		if (Tagged.IsEmpty())
 		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s part actor missing"), Group);
-			return;
+			if (It->ActorHasTag(FName(PREVIEW_TAG)))
+			{
+				It->SetActorHiddenInGame(true);
+			}
+			continue;
 		}
-		USkeletalMeshComponent* PartComponent = PartActor->GetSkeletalMeshComponent();
-		if (!PartComponent || !OptionTable)
-		{
-			return;
-		}
+		const int32 Index = FCString::Atoi(*Tagged.Mid(Prefix.Len()));
+		const bool bSelected = Index == static_cast<int32>(Definition.Hair);
+		It->SetActorHiddenInGame(!bSelected);
+		Shown += bSelected ? 1 : 0;
+	}
 
-		const FName RowName(*FString::Printf(TEXT("%s_%02d"), Group, Index));
-		const FCharMakeOptionRow* Row = OptionTable->FindRow<FCharMakeOptionRow>(RowName,
-			TEXT("ALXJCharMakeGameMode::ApplyAppearance"));
-		if (!Row || Row->AssetPath.IsEmpty())
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s row %s has no asset path"), Group, *RowName.ToString());
-			return;
-		}
-
-		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *Row->AssetPath);
-		if (!Mesh)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s mesh missing (%s)"), Group, *Row->AssetPath);
-			return;
-		}
-
-		// Official part swap: the follower's mesh changes, the body stays its leader pose source.
-		PartComponent->SetSkeletalMeshAsset(Mesh);
-		if (Leader)
-		{
-			PartComponent->SetLeaderPoseComponent(Leader);
-		}
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] P4: %s -> %s (%s)"), Group, *Row->Label, *Mesh->GetName());
-	};
-
-	ApplyPart(PREVIEW_HAIR_TAG, TEXT("hair"), Definition.Hair);
-	ApplyPart(PREVIEW_FACE_TAG, TEXT("face"), Definition.Face);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hairstyle %d -> %d preview(s) visible"),
+		static_cast<int32>(Definition.Hair), Shown);
 }
 
 ALXJSelectGameMode::ALXJSelectGameMode()

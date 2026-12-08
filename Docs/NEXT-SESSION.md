@@ -10082,6 +10082,55 @@ bash Tools/log_scan.sh; py Tools/preflight.py
   当前部件不受影响；`w_face07/08.mod` 不是完整容器，未解；**换发本身还没实现**，只是路线定了。
 
 
+## 446. 创建界面换发：8 个合并预览已建，C++ 已接线，但 Live Coding 没把新代码装进编辑器（2026-12-08）
+
+### 做完的（可复现）
+
+| 项 | 结果 |
+| --- | --- |
+| `Tools/export_creation_previews.py` | 每个男发型一个合并角色（body01+hand01+shoes01+23250+27250+hairNN+face01），**8/8 导出** |
+| `Tools/build_creation_previews.py` | 导入 `/Game/Characters/CreationPreview/m_hairNN/`，**8/8 导入**，15–16 个材质槽 |
+| `LXJFrontEndModes.cpp` | `SpawnPreviewCharacter` 改为生成 8 个预览 actor（同一变换、各自动画、只显示 index 0）；`ApplyAppearance` 改为按 `Definition.Hair` 切可见性 |
+| `LXJCharMakeController.cpp` | `OnMove` 选完行/列、`OnCancel` 重置后都调 `GetAuthGameMode<ALXJCharMakeGameMode>()->ApplyAppearance(...)` |
+
+```bash
+py Tools/export_creation_previews.py     # 实测 8 of 8 preview(s) exported
+bash Tools/uepy.sh Tools/build_creation_previews.py   # 实测 8 of 8 preview(s) imported
+```
+
+### 卡点：Live Coding 报 “no code changes detected”，新代码没进编辑器
+
+- 两次 `Ctrl+Alt+F11`（`Tools\live_compile.ps1`，含 `ui.ps1 -Action focus` 后 `-NoFocus`）都在 180 s 内无结果；
+  控制台命令 `LiveCoding.Compile` 触发了一次编译：UBT 日志显示
+  `[1/3] Compile LXJFrontEndModes.cpp`、`[2/3] LXJCharMakeController.cpp`、`[3/3] Module.LingXuJie.cpp`，
+  但编辑器日志是 `Live coding succeeded, no code changes detected`，`Binaries/Win64` 最新 patch 仍是
+  `patch_5`（12-02），**没有生成新 patch**。
+- PIE 实测（`L_CharMake`）跑的还是旧代码：
+  `CHARMAKE: spawned the character being made (SK_Man, merged body parts)`、
+  `preview bounds-height 329 cm` —— 新代码应打印 `8 hairstyle preview(s) spawned`。
+- 试过把卡住的 `LiveCodingConsole` 进程结束再编译：没有重新拉起 console，也没有编译日志。
+- **没有绕过规则**：`py Tools/editor_restart.py --action close --reason ...` 两次都被策略拒绝
+  （它只接受 class-layout 理由，而这是函数体改动）；没有直接 `Stop-Process`，也没有撒谎写 class layout。
+
+### 需要人决定（二选一）
+
+- **A**：允许我重启编辑器走一次真实 UBT：`editor_restart --action close` → `bash Tools/build_all.sh --skip-level`
+  → `Tools\EditorGuard.ps1 -Action restart` → `Tools\SetupLayout.ps1`。当前 `L_Character` 已保存，不会丢东西。
+- **B**：你手动在编辑器里点一下状态栏的 Live Coding 按钮，或按 `Ctrl+Alt+F11`，然后我从日志确认 patch 是否生成。
+
+### PIE 顺带看到的两条既有问题（未改）
+
+1. 创建面板标题行显示 `发型=--`、`脸型=--`（表有 42 行，但 `man_hair_00` / `man_face_00` 没查到），
+   这是 P1 的表名/分组对不上，不是本块引入。
+2. PIE 里旧预览 `bounds-height 329 cm`（原作约 181 cm），旧代码把 `SK_Man` 的缩放当成 1.743 又叠了一次。
+
+### 覆盖与盲区
+
+- 覆盖：8 个预览资产的导出/导入、槽位、C++ 接线（UBT 编译通过）。
+- 盲区：**运行时没验证**（新代码没被加载）；面板的换发效果、8 个 actor 的对齐、动画同步都还没在 PIE 里看过。
+
+
+
 
 
 

@@ -51,6 +51,7 @@
 | `Tools/export_mod_anim_gltf.py` | `.mod` → glTF（含法线重算、影响记录步长自适应） | 见该文件头 |
 | `Tools/lxj_sources.py` | 源文件解析：旧研究区 → 当前包解包 → 工程缓存 | `py Tools/lxj_sources.py mod m_hair02.mod` |
 | `Tools/extract_character_sources.py` | 从当前 `Character.pak` 抽取角色 `.mod`/贴图/站姿到 `Assets/Moxiang/client_sources/` | `py Tools/extract_character_sources.py`（幂等，写 manifest） |
+| `Tools/export_creation_previews.py` + `Tools/build_creation_previews.py` | 每个男发型一个合并预览角色，供创建界面按选择切可见性 | 见 `Docs/NEXT-SESSION.md` 第 446 节 |
 
 `mod_inspect.py` 的 `RESULT` 行是机器判据；`character_check.py` 的 `TOTAL: OK` 是机器判据。
 

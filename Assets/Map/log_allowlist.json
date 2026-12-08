@@ -360,6 +360,12 @@
    "count": 6
   },
   {
+   "pattern": "Toolset 'LiveCodingToolset.LiveCodingToolset' not found",
+   "reason": "One probe on 2026-12-08 tried to trigger a Live Coding compile through the engine's LiveCodingToolset MCP plugin; that optional plugin is not enabled in this project, so the registry reported it missing. The compile was then triggered with the LiveCoding.Compile console command instead. Budget is one so a repeat means someone calls the unenabled toolset again.",
+   "recorded": "2026-12-08",
+   "count": 1
+  },
+  {
    "pattern": "M_Replica_m_hair02_alpha: Failed to compile Material",
    "reason": "The hair02 alpha material was created through MaterialEditingLibrary, and the texture pin is linked after the node is created, so the first automatic compile ran with an empty Texture Sample pin ('Missing input texture') and the registry had not seen the new package yet. The saved final asset was read back in the same run (MASKED, clip 200/255, two-sided, Specular 0, T_m_hair02_rgba) and the fixed-camera A/B shot renders the maroon hair texture, not the grey default material. One creation-time line; a repeat means the texture link regressed.",
    "recorded": "2026-12-08",
