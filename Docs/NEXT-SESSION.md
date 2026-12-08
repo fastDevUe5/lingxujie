@@ -10023,5 +10023,65 @@ py Tools/mcp_capture.py Saved/scratch/preview112_raw.json Saved/Screenshots/prev
   恢复到 112 只解决「恢复步骤断言」这一项，不等于 V1 整体可跑。
 
 
+## 445. 角色源从当前包补进工程；17 个创建部件重导；换发路线定为按选择切可见性（2026-12-08）
+
+### 结论
+
+- **工程里现在有源了**：新增 `Tools/extract_character_sources.py`，从当前
+  `Character.pak`（`Saved/CharacterExtraction/20261208-162400/client/`）抽出
+  **150 个 `.mod`、79 张贴图、2 段站姿动画**到 `Assets/Moxiang/client_sources/`（22.3 MB，
+  `Assets/` 不入库），并写 `manifest.json`（含冲突与缺图清单）。
+  `Tools/lxj_sources.py` 的解析顺序里这份缓存排在最后，所以旧研究区若回来仍优先用它。
+- **17 个创建部件已用这份源重导并重导入**：`py Tools/export_creation_parts.py` → `17 of 17 exported`；
+  `bash Tools/uepy.sh Tools/build_creation_parts.py` → `17 of 17 part(s) imported`（槽位 13/1/2… 与原状一致）。
+- **重要更正**：重导后导入的包围盒与旧资产逐值相同（hair02 origin `(-0.04, 1.65, 0.64)`、extent `(10.15, 13.78, 13.92)`），
+  说明 2026-11-30 的「头发掉在裆部」**不是部件网格位置问题**，而是 follower 与身体骨架不是同一个 `USkeleton`。
+- **组件级换发被官方接口挡住**（这是本轮新查实的）：
+  - Python 的 `unreal.SkeletalMesh.skeleton` 只读，且没有 `set_skeleton`；
+  - 本机 `unreal` **没有** `GLTFImportOptions`（导入走 Interchange）；
+  - `unreal.InterchangeGenericMeshPipeline` 只暴露 `update_skeleton_reference_pose`，
+    **没有「导入到既有骨架」的选项**；
+  - 结果：每个部件导入后各自一套 `SK_CreationM*_Skeleton`，而 `SetLeaderPoseComponent`
+    要求同一个 `USkeleton`（`SkinnedMeshComponent.h:1884`）。
+  - 另外 `ALXJCharMakeGameMode::ApplyAppearance()` **全工程没有调用点**，面板选发型只改文字。
+- **决定**：换发改用「每个发型一个合并预览网格 + 按选择切可见性」——
+  8 个合并网格（body01+hand01+shoes01+23250+27250 + hairNN + face01），同一点位放 8 个 actor，
+  选择变化只切 `set_visibility`。只用官方可见性机制，不跨骨架复制姿态。
+  下一步先接「面板 → 控制器 → GameMode」的通知链，再改 `ApplyAppearance` 为按 tag 切可见性。
+
+### 怎么验证的
+
+```powershell
+py Tools/extract_character_sources.py
+# 实测：unique mods=150 anims=2；written {'mod': 150, 'anm': 2, 'texture': 79}；
+#       textures 79/315；conflicts 2（w_face07/08 不是完整 .mod 容器，已记录不猜）
+
+py Tools/lxj_sources.py mod m_hair03.mod
+# 实测：Assets\Moxiang\client_sources\mod\m_hair03.mod
+py Tools/lxj_sources.py texture m_nude
+# 实测：Assets\Moxiang\client_sources\dds\m_nude.dds
+
+py Tools/export_creation_parts.py
+# 实测：17 of 17 exported
+
+bash Tools/uepy.sh Tools/build_creation_parts.py
+# 实测：17 of 17 part(s) imported
+
+bash Tools/uepy.sh Saved/scratch/inspect_hair02_state.py
+# 实测：creation_base 13 槽、hair01-05 各 1 槽、hair06-08 各 2 槽、face01-08 各 1 槽；
+#       hair02 bounds origin (-0.04,1.65,0.64) 与重导前相同
+
+bash Tools/log_scan.sh; py Tools/preflight.py
+# 实测：RESULT: 0；PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- 覆盖：源抽取（含哈希去重与冲突报告）、17 个部件的导出/导入、槽位、包围盒对比、换发可行性的接口探测。
+- 盲区：79/315 张贴图未在 `Character.pak` 里找到（多为 `ch_*hair_*`，可能在别的 pak 或不存在），
+  当前部件不受影响；`w_face07/08.mod` 不是完整容器，未解；**换发本身还没实现**，只是路线定了。
+
+
+
 
 

@@ -50,6 +50,7 @@
 | `Tools/character_check.py` | 编辑器内读回网格槽位/材质类/骨骼/包围盒 | `bash Tools/uepy.sh Tools/character_check.py` |
 | `Tools/export_mod_anim_gltf.py` | `.mod` → glTF（含法线重算、影响记录步长自适应） | 见该文件头 |
 | `Tools/lxj_sources.py` | 源文件解析：旧研究区 → 当前包解包 → 工程缓存 | `py Tools/lxj_sources.py mod m_hair02.mod` |
+| `Tools/extract_character_sources.py` | 从当前 `Character.pak` 抽取角色 `.mod`/贴图/站姿到 `Assets/Moxiang/client_sources/` | `py Tools/extract_character_sources.py`（幂等，写 manifest） |
 
 `mod_inspect.py` 的 `RESULT` 行是机器判据；`character_check.py` 的 `TOTAL: OK` 是机器判据。
 

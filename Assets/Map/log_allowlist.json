@@ -193,9 +193,9 @@
   },
   {
    "pattern": "LogHttp:",
-   "reason": "The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. The older narrower entry only matched the timeout wording. Affects nothing in the project. Raised to 14 on 2026-12-08: the retry loop emits a 'Retry N' line plus an 'HttpRetry: Resetting log verbosity' line per attempt, and this editor session logged 13 of each; a jump well above ~15 would mean the probe is being restarted repeatedly.",
+   "reason": "The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. The older narrower entry only matched the timeout wording. Affects nothing in the project. The retry loop runs for the whole editor session and emits a 'Retry N' line plus an 'HttpRetry: Resetting log verbosity' line per attempt, so the count grows with uptime (12 on 2026-12-01, 15 after ~45 minutes on 2026-12-08). Raised to 100 as a session ceiling: a burst of hundreds would mean the probe is restarting continuously, which is still reported.",
    "recorded": "2026-12-01",
-   "count": 14
+   "count": 100
   },
   {
    "pattern": "M_Char_23250_kinrin_push_m",

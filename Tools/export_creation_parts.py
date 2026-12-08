@@ -1,4 +1,4 @@
-﻿"""Export the character-creation part library: one glTF per swappable part, all on the same rig.
+"""Export the character-creation part library: one glTF per swappable part, all on the same rig.
 
 The creation screen needs to show a different hair style and face the moment the player picks one, so
 each option has to be its own asset. Merging them (as Tools/build_character.py does for the player) would
@@ -28,9 +28,9 @@ import subprocess
 import sys
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STUDY = r"C:\Users\tk\Desktop\moxiang-study"
-MODS = os.path.join(STUDY, "resources", "mod")
-ANM = os.path.join(STUDY, "resources", "anm", "stand_default.anm")
+sys.path.insert(0, os.path.join(PROJECT, "Tools"))
+import lxj_sources  # noqa: E402 - the research checkout is gone; see NEXT-SESSION 439/444
+
 OUT = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "batch", "creation")
 EXPORTER = os.path.join(PROJECT, "Tools", "export_mod_anim_gltf.py")
 
@@ -39,13 +39,12 @@ BASE_PARTS = ("m_body01", "m_hand01", "m_shoes01", "23250", "27250")
 HAIR = tuple("m_hair%02d" % index for index in range(1, 9))
 FACE = tuple("m_face%02d" % index for index in range(1, 9))
 
-sys.path.insert(0, os.path.join(PROJECT, "Tools"))
 import export_mod_anim_gltf as exporter  # noqa: E402
 
 
 def bones_of(part):
-    path = os.path.join(MODS, part + ".mod")
-    if not os.path.exists(path):
+    path = lxj_sources.sources.mod(part)
+    if not path:
         return None
     return [o["name"] for o in exporter.parse_mod(path)
             if o["marker"] == exporter.MOD_BONE_MARKER]
@@ -57,14 +56,22 @@ def output_path(stem):
 
 def export(stem, parts, bone_source=None):
     """Run the exporter for one part group; parts[0] supplies the mesh (and bones unless overridden)."""
-    paths = [os.path.join(MODS, part + ".mod") for part in parts]
-    missing = [path for path in paths if not os.path.exists(path)]
+    paths = [lxj_sources.sources.mod(part) for part in parts]
+    missing = [part for part, path in zip(parts, paths) if not path]
     if missing:
-        print("  %-10s MISSING %s" % (stem, ", ".join(os.path.basename(p) for p in missing)))
+        print("  %-10s MISSING %s" % (stem, ", ".join(part + ".mod" for part in missing)))
         return False
-    command = [sys.executable, EXPORTER, paths[0], ANM, output_path(stem)] + paths[1:] + ["--u-islands"]
+    anim = lxj_sources.sources.anm("stand_default")
+    if not anim:
+        print("  %-10s MISSING stand_default.anm" % stem)
+        return False
+    command = [sys.executable, EXPORTER, paths[0], anim, output_path(stem)] + paths[1:] + ["--u-islands"]
     if bone_source:
-        command += ["--bones", os.path.join(MODS, bone_source + ".mod")]
+        bone_path = lxj_sources.sources.mod(bone_source)
+        if not bone_path:
+            print("  %-10s MISSING %s.mod" % (stem, bone_source))
+            return False
+        command += ["--bones", bone_path]
     result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0 or "wrote " not in result.stdout:
         print("  %-10s FAILED" % stem)
@@ -80,7 +87,7 @@ def main(argv):
 
     body_bones = bones_of(BODY)
     if not body_bones:
-        print("body part missing: %s" % os.path.join(MODS, BODY + ".mod"))
+        print("body part missing: %s.mod (%s)" % (BODY, lxj_sources.sources.describe()))
         return 1
     print("body rig: %d bones" % len(body_bones))
 

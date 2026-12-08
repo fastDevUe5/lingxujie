@@ -62,6 +62,7 @@ if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 
 import dds_to_png  # noqa: E402
+import lxj_sources  # noqa: E402 - research checkout deleted; store/extraction resolver
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 MOD_DIR = os.path.join(STUDY, "resources", "mod")
@@ -153,9 +154,9 @@ def slot_names():
 
 def material_blocks(stem):
     """Texture names of one .mod, in material-block order."""
-    path = os.path.join(MOD_DIR, stem + ".mod")
-    if not os.path.exists(path):
-        log("source model missing: %s" % path)
+    path = lxj_sources.sources.mod(stem)
+    if not path:
+        log("source model missing: %s.mod (%s)" % (stem, lxj_sources.sources.describe()))
         return []
     data = open(path, "rb").read()
     names = []
@@ -205,20 +206,15 @@ def texture_source(stem):
     cached = os.path.join(CONVERTED_DIR, stem + ".png")
     if os.path.exists(cached):
         return cached
-    for folder in TEXTURE_DIRS:
-        if not os.path.isdir(folder):
-            continue
-        for entry in os.listdir(folder):
-            if os.path.splitext(entry)[0].lower() != stem.lower():
-                continue
-            path = os.path.join(folder, entry)
-            if not path.lower().endswith(".dds"):
-                return path
-            os.makedirs(CONVERTED_DIR, exist_ok=True)
-            dds_to_png.convert(path, cached)
-            log("converted %s -> %s" % (os.path.basename(path), cached))
-            return cached
-    return None
+    path = lxj_sources.sources.texture(stem)
+    if not path:
+        return None
+    if not path.lower().endswith(".dds"):
+        return path
+    os.makedirs(CONVERTED_DIR, exist_ok=True)
+    dds_to_png.convert(path, cached)
+    log("converted %s -> %s" % (os.path.basename(path), cached))
+    return cached
 
 
 def ensure_texture(stem):

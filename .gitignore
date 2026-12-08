@@ -64,6 +64,8 @@ __pycache__/
 # 大体积/可重建的导出中间物与本地编辑器状态（2026-11-29 收尾）
 Assets/Moxiang/ue_import/arch_all/
 Assets/Moxiang/ue_import/arch_model/
+# 角色源缓存：从当前 pak 抽取（Tools/extract_character_sources.py），可重建，不入库（硬约束 5）
+Assets/Moxiang/client_sources/
 Assets/Moxiang/heightfield17.json
 Assets/Moxiang/ue_import/ground_fix.json
 Assets/Moxiang/ue_import/17_terrain_vc.gltf
