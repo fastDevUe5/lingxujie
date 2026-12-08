@@ -10130,6 +10130,42 @@ bash Tools/uepy.sh Tools/build_creation_previews.py   # 实测 8 of 8 preview(s)
 - 盲区：**运行时没验证**（新代码没被加载）；面板的换发效果、8 个 actor 的对齐、动画同步都还没在 PIE 里看过。
 
 
+## 447. 接续入口轻量化：借用 Wuxia 的 current.json + 任务卡（2026-12-08）
+
+### 结论
+
+桌面 `C:\Users\tk\Desktop\Wuxia` 是 Kimi 主导的另一个 UE 工程，它的“轻”在于**入口只有三样**：
+`Docs/workflow/current.json`（机器可读的“现在做什么”）→ `Docs/tasks/<ID>.md`（一卡一目标，含允许/禁止改、
+验收命令与精确预期）→ `NEXT-SESSION` 只按行范围看最新一节。新会话不通读历史，也不靠聊天记忆。
+
+本工程照搬了这一层（硬规则、验收纪律、每块写 NEXT-SESSION + commit 全部保留）：
+
+| 新增 | 作用 |
+| --- | --- |
+| `Docs/workflow/current.json` | 唯一指针：`status / phase / last_completed{commit,summary,verified} / next_task{id,file,objective} / blocked` |
+| `Docs/tasks/TEMPLATE.md` | 任务卡模板：唯一目标、先读、允许/禁止、步骤、验收命令+期望、覆盖/盲区、止损、交接 |
+| `Docs/tasks/LXJ-447-char-swap-verify.md` | 当前卡：把 446 的换发代码真正装进编辑器并做机器验证 |
+| `AGENTS.md` 新增“接续入口（轻量）”一节 | 新会话按 current.json → 任务卡 → 最新节行范围读；三处一起更新（NEXT-SESSION / current.json / commit） |
+| `Tools/preflight.py` 第 4 道门 | `current.json` 可解析、`next_task.file` 存在、`status=blocked` 必须有 `blocked.reason` |
+
+没有照搬的部分（避免水土不服）：Wuxia 的 L1/L2 模型分工与 GAS/网络边界属于它的玩法，
+本工程继续用 `AGENTS.md` 的硬规则与 `Docs/CHARACTER-PIPELINE.md` 的角色五层验收。
+
+### 怎么验证的
+
+```powershell
+py Tools/preflight.py
+# 实测：handoff problems : 0；PREFLIGHT: ready（新增第 4 道门一起过）
+```
+
+### 覆盖与盲区
+
+- 覆盖：入口文件存在且可解析、`next_task.file` 解析到真实任务卡、preflight 把指针纳入门禁。
+- 盲区：**没有减少历史文档体积**（NEXT-SESSION 仍是 1 万行，只是不再作为入口通读）；
+  `current.json` 的内容正确性靠人/agent 在收尾时更新，机器只校验形状与文件存在。
+
+
+
 
 
 

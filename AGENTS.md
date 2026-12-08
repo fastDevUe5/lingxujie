@@ -2,6 +2,22 @@
 
 任何 agent 进入本工程先读这一份。它是 CoinRush 项目验证过的约定，按本工程改写了名字。
 
+## 接续入口（轻量，2026-12-08 起；借鉴 Wuxia 的 current.json + 任务卡）
+
+新会话、或人只说“继续”时，**按这个顺序读，不要通读 NEXT-SESSION**：
+
+1. **`Docs/workflow/current.json`** —— 唯一“现在做什么”的机器可读真源：
+   `status`、`last_completed`（含提交与验证）、`next_task{id,file,objective}`、`blocked`。
+2. **`next_task.file` 指向的任务卡**（`Docs/tasks/<ID>.md`）：唯一目标、允许/禁止改的文件、
+   可复制验收命令与精确预期、覆盖与盲区、止损条件。
+3. **`Docs/NEXT-SESSION.md` 最新一节**：先 `Select-String '^## '` 定位标题，再按行范围 read。
+4. 任务卡点名的源码／文档，只读相关范围。
+
+**规矩不变**：下面的硬规则、验收纪律、每块收尾写 NEXT-SESSION + `git commit` 全部照旧；
+`current.json` 只是指针，不复制历史，**未提交的指针不算状态**。
+完成一块时三处一起更新：`NEXT-SESSION` 最新节 → `current.json` → `git commit`。
+`py Tools/preflight.py` 会检查 `current.json` 可解析、`next_task.file` 存在、`blocked` 字段形状。
+
 ## ⛔ 最高优先级硬规则（2026-11-26 定，违反过多次，不再容忍）
 
 **0. 【2026-12-01 人新增，最高优先】实现任何功能一律用 UE5 官方推荐做法。**
