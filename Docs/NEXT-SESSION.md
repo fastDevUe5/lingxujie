@@ -9921,3 +9921,48 @@ bash Tools/log_scan.sh; py Tools/preflight.py
   未在 PIE 里看，未逐点核验 hair02 的 UV 差值，未推广到其他发型。
 
 
+## 443. owner 指认：hair02 的岛内 U 镜像才是原作方向，已回退（2026-12-08）
+
+### 结论
+
+- 人对照第 442 节的三版图（hair03 基线 / U 镜像 / 作者 U）后指认：**中间（岛内 U 镜像）正确**。
+- 已把 `m_hair02_mat0` 从 `mirror_u_islands()` 的跳过集里移除，恢复 `{"m_hair01_mat0",
+  "m_hair03_mat0"}`；重导后镜像岛回到 **35**，位置对账仍 **8/8 PASS**。
+- 结论：**U 镜像是逐部件的证据，不是可以按发型推广的规则**。hair01（不对称刘海）与 hair03
+  （与脸/头共同镜像后）保留作者 U；hair02 用岛内 U 镜像。以后新发型必须各自做同机位 A/B 由人确认。
+
+### 怎么验证的
+
+```powershell
+py Tools/export_mod_anim_gltf.py Saved/CharacterExtraction/20261208-162400/sources/m_body01.mod `
+  Saved/CharacterExtraction/20261208-162400/creation_motion_sources/stand_default.anm `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hair02.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_face01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_hand01.mod `
+  Saved/CharacterExtraction/20261208-162400/sources/m_shoes01.mod --u-islands
+# 实测：u-islands: mirrored 35 UV island(s)（回退生效）
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 `
+  Assets/Moxiang/ue_import/character/hair02/character_hair02.gltf
+# 实测：8/8 CHECK PASS；HAIR02_ORIGINAL_TARGET: PASS
+
+bash Tools/uepy.sh Saved/scratch/build_hair02_preview.py   # 重导入 9 槽
+bash Tools/uepy.sh Saved/scratch/hair02_show.py             # 临时换发
+py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool CaptureViewport `
+  --args-file Saved/scratch/capture_hair_ab.json --out-file Saved/scratch/hair02_revert_front_raw.json
+py Tools/mcp_capture.py Saved/scratch/hair02_revert_front_raw.json Saved/Screenshots/hair02_reverted_front.png
+bash Tools/uepy.sh Saved/scratch/hair02_restore.py
+# 实测：RESULT: replica restored and viewport back at the real shot
+```
+
+回退后的画面 `Saved/Screenshots/hair02_reverted_front.png` 与第 442 节中间那版逐像素比对：
+**>20 级差异仅 0.17%**（只剩动画帧与抗锯齿噪声），确认回到人指认的版本。
+
+### 覆盖与盲区
+
+- 覆盖：UV 路径回退、位置对账、重导入后的槽位、固定机位画面与逐像素一致性、场景还原。
+- 盲区：仍未与原客户端截帧逐像素比对（依据是人眼指认）；未在 PIE 里看。
+
+
+

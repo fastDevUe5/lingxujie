@@ -348,5 +348,19 @@
     "evidence_level": "reproduced",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L026",
+    "date": "2026-12-08",
+    "area": "character",
+    "title": "UV 镜像例外必须逐部件由人同机位确认",
+    "evidence": "hair02 先按 hair01/hair03 例外改成作者 U；owner 对照三版固定机位图后指认岛内 U 镜像才正确。已回退，回退后的截图与中间版 >20 级差异仅 0.17%。",
+    "rule": "发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。",
+    "check": "导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U）",
+    "repro": "py Tools/export_mod_anim_gltf.py ... --u-islands，读 mirrored 计数",
+    "second_check": "Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比",
+    "evidence_level": "reproduced",
+    "status": "documented",
+    "repeats": 1
   }
 ]

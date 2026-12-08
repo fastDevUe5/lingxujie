@@ -304,7 +304,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | --- | --- | --- | --- | --- |
 | A01 | 国服数据是内容基准，台服源码只解释字段与机制 | ✅ | 研究区规则明确；不得把台服数值、美术或表内容混入复刻 | 研究区 `AGENTS.md` |
 | A02 | `man.chx` 基础对象为头发、脸、身体、手、鞋 5 个 MOD；衣服来自装备 | ✅ | `man.chx` 专项证据已闭环；通用 `.chx` 清单工具仍不是权威验收器 | `CHARACTER-ASSETS.md` §1；A05 |
-| A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项选择规则已按既有国服解码列表解析；**hair03 仅有既有固定样本验收；hair02 于 2026-12-08 从当前 mx 包建立源目标，居中与源位置修复后 standalone/merged glTF 均 PASS；同一块已建独立 UE 资产 `SK_Character_Hair02`（MASKED/双面/Specular 0）并完成同机位 A/B（29.42% 像素变化），但创建界面实时换发未接（部件库不同骨架）**。当前 raw 列表未重新解码，故不是 32/32 当前包复验；其余发型仍未闭环 | V3；第 1 节 R1；`Saved/CharacterExtraction/20261208-162400/hair02_fix_report.md`；NEXT-SESSION 441 |
+| A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项选择规则已按既有国服解码列表解析；**hair03 仅有既有固定样本验收；hair02 于 2026-12-08 从当前 mx 包建立源目标，居中与源位置修复后 standalone/merged glTF 均 PASS；同一块已建独立 UE 资产 `SK_Character_Hair02`（MASKED/双面/Specular 0）并完成同机位 A/B（29.42% 像素变化）；owner 对照三版确认其岛内 U 镜像正确（作者 U 被否）；创建界面实时换发未接（部件库不同骨架）**。当前 raw 列表未重新解码，故不是 32/32 当前包复验；其余发型仍未闭环 | V3；第 1 节 R1；`Saved/CharacterExtraction/20261208-162400/hair02_fix_report.md`；NEXT-SESSION 441–443 |
 | A04 | 脸型由创建表与对应 FaceList／ChangePart 选择 | 🟡 | 男/女 FaceList 各 8 项已改为直接读取，映射可解析；face01 已闭环，face02～08 未逐项完成原作目标、UE 对账与画面检查 | V1 仅 face01；V3 |
 | A05 | 国服 2025 装备模型为 `ItemList.col32 → ModList_性别[col32]`，部位取 `col30` | 🟡 | 11,819 条非零外观记录全部可解析，col3 有 4,223 条旧口径差异且禁止回退；ModList 男女各 954。出生装备、衣鞋骨名映射与武器挂载仍未闭环 | `py Tools/character_source_schema.py --check`；V2；D27 |
 | A06 | 武器是独立装备部件，创建时武器类型还影响持械站姿 | 🟡 | 类型与动作选择已有源码记录；当前 Replica112 不含武器，武器挂载和剑姿尚未进入 V1 | `NEXT-SESSION.md` 329；V1 盲区 |
@@ -322,7 +322,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | B05 | ANM 块顺序为 POS→ROT→SCALE，ticks/4800 得秒，通常 30 fps | ✅ | L0 与帧率依据已记录；旧文档中“帧率未知／蒙皮未知”已被后续结论取代 | `ANM-FORMAT-SOLVED.md` |
 | B06 | 节点世界、对象世界与 Physique 矩阵按原作顺序组合 | 🟡 | 第 0 帧已独立重建；关键帧之间插值、循环边界、动作切换与全时序尚未自动对账 | V1 仅 t=0 |
 | B07 | 坐标与单位转换必须由绑定姿态和动画结果共同证明 | ✅ | 当前 Replica112 的转换、IBM 与 908 点第 0 帧已闭环；禁止凭“看起来朝上”重新翻轴 | V1 |
-| B08 | 镜像必须同步几何、法线、绕序、骨骼矩阵与动画轨道 | 🟡 | hair03 与完整 face/head 共同镜像是已验证工程转换；2026-12-02 已修正 face01 的无条件镜像，hair01+face01 默认都保留作者方向。同机位 A/B 显示 hair01 作者方向刘海在画面左、与 hair03 同侧，但**待 owner 确认，仍不是原作像素闭环**；不得自动套用 hair03 规则 | 第 432 节；2026-12-02 导出对照与 A/B 图；V1 |
+| B08 | 镜像必须同步几何、法线、绕序、骨骼矩阵与动画轨道 | 🟡 | hair03 与完整 face/head 共同镜像是已验证工程转换；2026-12-02 已修正 face01 的无条件镜像，hair01+face01 默认都保留作者方向。同机位 A/B 显示 hair01 作者方向刘海在画面左、与 hair03 同侧，但**待 owner 确认，仍不是原作像素闭环**；不得自动套用 hair03 规则。**2026-12-08 补充：hair02 的岛内 U 镜像经 owner 对照三版固定机位图后确认保留（“作者 U”被否），即 U 镜像例外同样是逐部件证据** | 第 432 节；2026-12-02 导出对照与 A/B 图；NEXT-SESSION 442/443；V1 |
 | B09 | 脸是独立对象并刚性挂 `Bip01 Head`，头发是基础对象的蒙皮换件 | ✅ | 当前 face01／hair03 的挂载与共同头骨链已闭环 | V1；第 4 节 R7 |
 
 ### 8.5 材质、绘制与画面规律
