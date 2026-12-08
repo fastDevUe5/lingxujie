@@ -5,16 +5,16 @@
   "status": "ready",
   "phase": "P2 角色",
   "last_completed": {
-    "id": "LXJ-447",
-    "commit": "4b4663a",
-    "summary": "创建界面换发跑通：8 个合并预览角色按发型切可见性，控制器接上 ApplyAppearance；新增调试命令 LingXuJie.CharMakeHair；预览缩放由 1.743 改为 1.0 并按包围盒落地",
-    "verified": "PIE：8 hairstyle preview(s) spawned；LingXuJie.CharMakeHair 0/2/7 每次恰好一个可见 -> HAIR_SWITCH: PASS；UBT Result Succeeded，模块时间戳 19:08:46"
+    "id": "LXJ-448",
+    "commit": "eb9d5f8",
+    "summary": "创建界面取景：相机每 tick 只跟当前可见的 CreationPreviewHair*，Target=脚底+身高*0.55，距离由引擎真实投影矩阵反推（占视口高 60%）；修复 current.json 的 BOM",
+    "verified": "PIE：CharMakeHair 0/2/7 投影 top 0.231 / feet 0.818 / coverage 0.586 / centre 0.44 -> FRAMING PASS；截图 Saved/Screenshots/charmake_hair{0,2,7}_pie.png；Live coding succeeded；log_scan RESULT: 0"
   },
   "next_task": {
-    "id": "LXJ-448",
-    "file": "Docs/tasks/LXJ-448-charmake-framing.md",
-    "objective": "让当前选中的发型角色完整、居中、站直地出现在创建界面画面里，并随切换换人；用投影数值验收，不靠肉眼"
+    "id": "LXJ-449",
+    "file": "Docs/tasks/LXJ-449-charmake-head-detach.md",
+    "objective": "查清 index 2 换发后头/颈与身体分离的原因（动画轨还是合并网格），只做定位，不改资产导出参数"
   },
   "blocked": null,
-  "owner_instruction": "接续 LXJ-448：相机目标改为当前可见的预览，取景按脚底/头顶；不要改资产导出参数。"
+  "owner_instruction": "LXJ-448 已验收；下一步先定位 index 2 头/颈分离。若 owner 更想先验真实键盘输入，改指 LXJ-449 的目标。"
 }
