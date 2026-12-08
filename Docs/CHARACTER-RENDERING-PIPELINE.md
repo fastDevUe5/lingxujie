@@ -304,7 +304,7 @@ source Tools/env.sh && py Tools/character_options.py --hair 3 --face 1
 | --- | --- | --- | --- | --- |
 | A01 | 国服数据是内容基准，台服源码只解释字段与机制 | ✅ | 研究区规则明确；不得把台服数值、美术或表内容混入复刻 | 研究区 `AGENTS.md` |
 | A02 | `man.chx` 基础对象为头发、脸、身体、手、鞋 5 个 MOD；衣服来自装备 | ✅ | `man.chx` 专项证据已闭环；通用 `.chx` 清单工具仍不是权威验收器 | `CHARACTER-ASSETS.md` §1；A05 |
-| A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项全部按国服 `HairList_M/W` 解析；`--check` 32/32 PASS。**选择规则闭环，但仅 hair03 完成几何与画面验收**，其余 7 款未建立各自原作目标 | V3；第 1 节 R1 |
+| A03 | 发型由 `HairType → HairList_M[HairType]` 选择 | ✅ | 8 项选择规则已按既有国服解码列表解析；**hair03 仅有既有固定样本验收，hair02 于 2026-12-08 从当前 mx 包建立了独立源目标，但 glTF 对账 FAIL**。当前 raw 列表未重新解码，故本块不是 32/32 当前包复验；其余发型仍未闭环 | V3；第 1 节 R1；`Saved/CharacterExtraction/20261208-162400/report.md` |
 | A04 | 脸型由创建表与对应 FaceList／ChangePart 选择 | 🟡 | 男/女 FaceList 各 8 项已改为直接读取，映射可解析；face01 已闭环，face02～08 未逐项完成原作目标、UE 对账与画面检查 | V1 仅 face01；V3 |
 | A05 | 国服 2025 装备模型为 `ItemList.col32 → ModList_性别[col32]`，部位取 `col30` | 🟡 | 11,819 条非零外观记录全部可解析，col3 有 4,223 条旧口径差异且禁止回退；ModList 男女各 954。出生装备、衣鞋骨名映射与武器挂载仍未闭环 | `py Tools/character_source_schema.py --check`；V2；D27 |
 | A06 | 武器是独立装备部件，创建时武器类型还影响持械站姿 | 🟡 | 类型与动作选择已有源码记录；当前 Replica112 不含武器，武器挂载和剑姿尚未进入 V1 | `NEXT-SESSION.md` 329；V1 盲区 |

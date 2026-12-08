@@ -5,6 +5,41 @@
 >
 > 研究区只读、单向（研究 → 工程），不要在工程里重新逆向格式。
 
+## 0.1 当前国服参考包与 hair02 样本（2026-12-08）
+
+> 当前桌面 `mx` 只有 `MXCN_241028.exe`；旧 `C:\Users\tk\Desktop\moxiang-study` 目录不存在。
+> 该 exe 是可直接读取的 **NSIS-3** 包，未运行安装程序。提取副本与报告仅在
+> `Saved/CharacterExtraction/20261208-162400/`，桌面原文件未改。
+
+| 项 | 当前实测 |
+| --- | --- |
+| 安装包 | 675,306,374 bytes；SHA-256 `e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b` |
+| hair02 选择 | 保留的 `HairList_M.bin.txt:3` = `M_Hair02.MOD`，UI 2「晴空长发」；⚠️ 当前 raw `HairList_M.bin` 尚未重新解码 |
+| hair02 MOD | `Character.pak` #3740；唯一净载荷 76,632 bytes；96 骨 / 228 点 / 232 三角 / 1 组；tail=0 |
+| 权重与法线 | 228 点均为单骨权重 1；raw normal zero=0、non-unit=0；不套 hair03 镜像例外 |
+| 固定姿态 | 当前 V1 的 `stand_default` 来自 `Titan.pak` #196；52 tracks / 2.033333 s；不是六种武器姿态的全覆盖 |
+| 材质 | `m_hair02.tga` 逻辑名；flags=`0x101`（双面），`fShineStrength=0` |
+| 贴图 | TIF 与 DDS 均 256×256；TIF Alpha 8..255、非 255 像素 3,801；DDS Alpha 全 255，不能替代剪裁 Alpha |
+| 蒙皮公式证据 | 当前包 `SS3DGFunc.dll` 与此前反汇编审计副本 SHA-256 完全相同：`2da3028a…540a` |
+
+**边界**：独立源目标已生成，但旧 glTF 与当前导出器的 Saved 候选均未通过第 0 帧对账；
+没有改正式角色、UE 资产或验收阈值，`batch_eligible=0`。完整证据、冲突和偏差账见
+[本次报告](../Saved/CharacterExtraction/20261208-162400/report.md) 与
+[结构化偏差账](../Saved/CharacterExtraction/20261208-162400/hair02_deviation_ledger.json)。
+
+```powershell
+py Tools/mod_inspect.py Saved/CharacterExtraction/20261208-162400/motion_sources/m_hair02.mod --json Saved/CharacterExtraction/20261208-162400/hair02_mod_report.json
+# 已验证：228 verts / 232 tris / 96 bones / zero=0 / RESULT: OK
+
+py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/20261208-162400
+# 已验证：11 个文件大小+哈希一致；10 条记录；6 条偏差；VALIDATION: PASS
+# 注意：这是报告结构校验通过；报告自身状态仍是 EXTRACTION: CONFLICT，不是接入通过。
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400
+# 已验证的失败证据：旧 glTF frame0 mean/max=15971.371994/32542.019223 mm；exit 1。
+# 当前候选：1587.874174/1588.174118 mm；同样 FAIL，不得放宽 0.1 mm 阈值。
+```
+
 ## 1. 玩家角色的定义（客户端自己的说法）
 
 来源：`resources/chx/man.chx`（30,823 字节），用 `Saved/scratch/survey_character_chx2.py` 读出：

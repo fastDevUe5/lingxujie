@@ -306,5 +306,19 @@
     "evidence_level": "reproduced",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L023",
+    "date": "2026-12-08",
+    "area": "workflow",
+    "title": "解包清单不能把压缩大小写成文件大小",
+    "evidence": "20261208 hair02 manifest 将 SS3DGFunc.dll 的 7z 列表值 48760 写成解包大小，validate_hair02_extraction.py 实测拦截；实际 122880 bytes",
+    "rule": "解包报告的大小与 SHA-256 必须逐个从解包后文件重算；结构 VALIDATION PASS 不得掩盖业务 EXTRACTION CONFLICT",
+    "check": "py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/20261208-162400 -> 11 文件哈希一致且 VALIDATION: PASS，同时保留 CONFLICT",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

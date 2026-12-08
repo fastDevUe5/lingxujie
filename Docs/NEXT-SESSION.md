@@ -9563,3 +9563,103 @@ py Tools/preflight.py
 - 覆盖：国服 2025 当前物品表、男女 ModList、11,819 条非零外观映射、代表装备、损坏 CSV 拒绝、两个数据故障注入，以及现有 hair03/face01 第 0 帧完整回归。
 - 盲区：没有把 `col32` 反证成旧台服内存结构体的固定偏移，也不再做这种映射；结论仅绑定当前国服 2025 数据。出生装备、衣鞋骨名映射、武器挂载、其他动画帧与其他发型仍未闭环；没有原客户端同条件高分辨率像素。本块未改角色外观，截图是回归证据，不是新视觉验收。
 - 下一步：回到 G1，为下一款发型建立独立原作目标和偏差账；装备批量仍需先确认出生装备并补骨名映射，不因 11,819 条索引可解析就直接批量导入。
+
+
+## 439. G1 hair02：当前 mx 包建立源目标；glTF 对账失败并保持阻断（2026-12-08）
+
+### 结论
+
+- 用户指定的新国服参考是桌面 `mx/MXCN_241028.exe`。它是 **NSIS-3** 自包含包；旧
+  `C:\Users\tk\Desktop\moxiang-study` 当前不存在。本块只读解包到
+  `Saved/CharacterExtraction/20261208-162400/`，未运行安装程序、未改桌面原文件。
+- 已给 **hair02 / UI 2「晴空长发」**建立独立 MOD/ANM 源目标、逐点位置、材质/Alpha 资料表和 6 条结构化偏差账；
+  **没有改正式角色、正式 glTF、UE 资产、关卡、材质、动画选择或验收阈值**。
+- 源数据自洽，但旧 hair02 glTF 与当前导出器生成的 Saved 候选都 **FAIL**；`batch_eligible=0`，不进入其他发型批量。
+
+### 官方机制三问
+
+1. 原作机制：当前包 `SS3DGFunc.dll` 与此前公式审计副本 SHA-256 完全相同
+   （`2da3028a88b60a2328fe682bfe4ffc4a67eab6489d35e4a5080e1587c0f1540a`），继续用
+   `Σ weight × (BONE.v3Offset × Physique)`；UE 侧仍是官方 SkeletalMesh 蒙皮，不另造 VB 渲染器。
+2. 官方名称与源码：`USkinnedMeshComponent` 的 CPU 蒙皮读回见本机
+   `SkinnedMeshComponent.h:600`，`SetLeaderPoseComponent` 在 `:1884`；`UMaterial` 在 5.8 的
+   `Public/Materials/Material.h:448`，BlendMode/Masked 阈值/双面见 `:486`、`:531-536`、`:561`。
+3. 当前差距：源端目标已算出；绑定转换、旧 glTF 和当前候选的 frame0 对账未闭环。
+   本块没有改动上述官方机制的实现。
+
+### 当前源与实测
+
+| 项 | 值 |
+| --- | --- |
+| 安装包 | 675306374 bytes；SHA-256 `e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b` |
+| Character.pak | 7102/7102 条走完，最终 offset=文件大小；hair02 MOD 只有 1 条 |
+| hair02 MOD | 76632 bytes；96 骨 / 228 点 / 232 三角 / 1 材质组；tail=0 |
+| 骨骼/权重 | 96 个骨名全部对应 body01；228 点全为单骨权重 1；raw normal zero=0、non-unit=0 |
+| stand_default | 在 **Titan.pak** #196；净载荷 97528 bytes / 52 tracks / 2.033333 s；当前 Character.pak 722 条 ANM 中无同名项 |
+| 材质 | 逻辑名 `m_hair02.tga`；flags=`0x101`（双面），shine_strength=0 |
+| TIF / DDS | 都是 256×256；TIF Alpha 8..255、non255=3801、below200=2134；DDS Alpha 全 255 |
+| 镜像 | hair02 保留作者方向，**未套** hair03 的发头共同镜像例外 |
+
+旧研究副本不再作为当前原作基准：旧 face01/body01 去掉末尾 45 字节后与当前 pak 净载荷一致；
+旧 stand_default 带 50 字节记录头且与当前净 ANM 哈希不同。旧工具为何这样写仍属“未查明”，没有修改旧文件。
+
+### 对账失败与止损
+
+| 对象 | bind 最大误差 | frame0 mean/max | >0.1 mm |
+| --- | ---: | ---: | ---: |
+| 旧 `batch/creation/m_hair02.gltf` | 0.701066 mm（1 点） | 15971.371994 / 32542.019223 mm | 228/228 |
+| 当前导出器新候选（只在 Saved） | 0.701066 mm（1 点） | 1587.874174 / 1588.174118 mm | 228/228 |
+
+两者的共享中心恢复散布均为 0.0701066 cm，也未过 `<0.001 cm`。两轮未闭环后停止，不推定是参照骨架、
+比较器或导出器中的哪一个。**该 1588 mm 是比较器坐标空间中的逐点距离，不冒充原客户端像素误差。**
+
+原作建角源码仍明确 `eMotion_Battle_Gum_Standard + weapon`；本块只覆盖现有 V1 的 `stand_default` 第 0 帧，
+未闭环六种武器姿态，也没有顺手改动画系统。
+
+### 怎么验证的
+
+```powershell
+py Tools/preflight.py
+# 实测开工：PREFLIGHT: ready
+
+py Tools/mod_inspect.py Saved/CharacterExtraction/20261208-162400/motion_sources/m_hair02.mod --json Saved/CharacterExtraction/20261208-162400/hair02_mod_report.json
+# 实测：228 verts / 232 tris / 96 bones / zero=0 / RESULT: OK
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400
+# 实测：5 个源检查 PASS；centre_recovery/bind_conversion/frame0_gltf_vs_source FAIL；exit 1。
+
+py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_current_candidate.gltf
+# 实测：候选仍 FAIL；frame0 mean/max=1587.874174/1588.174118 mm；exit 1。
+
+py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/20261208-162400
+# 实测：11 个清单文件的大小+SHA-256 一致；10 条 records；6 条 ledger；VALIDATION: PASS。
+# 这只是报告结构/哈希通过；报告本身仍为 EXTRACTION: CONFLICT，不是接入通过。
+
+bash Tools/log_scan.sh
+py Tools/preflight.py
+# 实测收尾：RESULT: 0；PREFLIGHT: ready。
+
+py Tools/audit_data.py
+# ⚠️ 未完成：旧研究区缺失，stm_exact/17.mtl 触发 FileNotFoundError；不写成通过。
+# check_character_replica.sh / 当前 32 项选项门禁未重跑：依赖同一缺失研究区，且本块未启动编辑器。
+```
+
+校验曾抓到清单把 7-Zip 的压缩大小 48760 当成 DLL 解包大小；实际 122880 bytes，已按文件实测修正并复验。
+PNG 由 Pillow `verify()` 并读回尺寸；当前模型无图片输入能力，未声称视觉读图通过。
+编辑器当时未运行；本块未启动编辑器、未改视口，因此没有临时视角需要恢复。
+
+### 证据入口 / 覆盖盲区
+
+- 人读报告：`Saved/CharacterExtraction/20261208-162400/report.md`；最后状态 `EXTRACTION: CONFLICT`。
+- 逐点源目标：`hair02_original_target.json`；当前候选报告：`hair02_current_candidate_comparison.json`。
+- 偏差账：`hair02_deviation_ledger.json`（6 条，APPROVED_CHANGE=0，batch_eligible=0）；冲突：`conflicts.md` C01–C04。
+- 图片：`hair02_source_sheet.png`（源轮廓 + TIF RGB + TIF/DDS Alpha，1200×400）。
+- 资料表已同步 `Docs/CHARACTER-ASSETS.md` §0.1；规律矩阵已同步 `CHARACTER-RENDERING-PIPELINE.md` A03。
+- 盲区：当前 raw HairList 未重新解码；没有原客户端同机位高分辨率像素；未做 UE 重导入；
+  不覆盖其他帧、发型、脸型、武器姿态或完整渲染排序。
+
+### 下一步
+
+1. **另起独立块**先验证 `--bones m_body01.mod` 参照骨架与 standalone 比较器前提；不得调整 0.1 mm 阈值让结果通过。
+2. 若仍无结论，输出逐骨 global/IBM/skin matrix，定位第一个分叉骨，再决定改导出器还是比较器。
+3. C02/C03 未关闭前不换正式 hair02、不批量做其他发型；C01 未关闭前不宣称当前包 32/32 选项复验。

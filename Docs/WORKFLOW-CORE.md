@@ -40,6 +40,7 @@
 | L021 | measured | Live Coding success does not refresh the on-disk module that a restart loads | Any change read in a constructor or class default object (asset paths, meshes, clips, class layout) must go through a UBT build before it can be judged after a restart; run build_all.sh --skip-level while the editor is closed | bash Tools/build_all.sh --skip-level -> 'Result: Succeeded'; then restart and run Saved/scratch/probe_scene.py -> actor mesh name matches the source path + Tools/character_check.py reports the mesh at the same path with its slot count | enforced |
 | L010 | observed | 为清日志反复重启编辑器 | 日志用 log_scan 白名单或自然新会话处理；重启只允许类布局/LiveCoding 失败/打包 | preflight.py workflow gate + py Tools/editor_restart.py --status | documented |
 | L011 | observed | 同一问题连续试错，不写测量报告 | 同一层两次没结论就停下，写“卡在哪层/证据/下一步 A/B” | Docs/CHARACTER-PIPELINE.md 五层验收 | documented |
+| L023 | measured | 解包清单不能把压缩大小写成文件大小 | 解包报告的大小与 SHA-256 必须逐个从解包后文件重算；结构 VALIDATION PASS 不得掩盖业务 EXTRACTION CONFLICT | py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/20261208-162400 -> 11 文件哈希一致且 VALIDATION: PASS，同时保留 CONFLICT | documented |
 
 ## 重复错误升级
 
