@@ -5,11 +5,51 @@
 #include "Engine/World.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/SkeletalMeshActor.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "SceneView.h"
+
+namespace
+{
+	// The scene spawns eight hairstyle previews, all tagged CreationPreview, and keeps only the chosen one
+	// visible. The map's own pre-placed actor also carries the tag but is hidden, so a plain tag lookup can
+	// return an invisible actor (measured 2026-12-08: the camera framed the hidden level actor, not the
+	// character on screen). Always pick a visible one, preferring the indexed hairstyle tag.
+	AActor* FindVisibleCreationPreview(UWorld* World, FName Tag)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		TArray<AActor*> Found;
+		UGameplayStatics::GetAllActorsWithTag(World, Tag, Found);
+		AActor* Fallback = nullptr;
+		for (AActor* Candidate : Found)
+		{
+			if (!Candidate || Candidate->IsHidden())
+			{
+				continue;
+			}
+			for (const FName& CandidateTag : Candidate->Tags)
+			{
+				if (CandidateTag.ToString().StartsWith(TEXT("CreationPreviewHair")))
+				{
+					return Candidate;
+				}
+			}
+			if (!Fallback)
+			{
+				Fallback = Candidate;
+			}
+		}
+		return Fallback;
+	}
+}
 
 ALXJCharMakePawn::ALXJCharMakePawn()
 {
@@ -32,14 +72,9 @@ void ALXJCharMakePawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!PreviewTarget.IsValid())
+	if (!PreviewTarget.IsValid() || PreviewTarget->IsHidden())
 	{
-		TArray<AActor*> Found;
-		UGameplayStatics::GetAllActorsWithTag(GetWorld(), PreviewTargetTag, Found);
-		if (Found.Num() > 0)
-		{
-			PreviewTarget = Found[0];
-		}
+		PreviewTarget = FindVisibleCreationPreview(GetWorld(), PreviewTargetTag);
 	}
 
 	ApplyCamera();
@@ -53,23 +88,49 @@ void ALXJCharMakePawn::ApplyCamera()
 	// angles. Setting the camera's world transform directly avoids the spring arm's relative-transform
 	// conventions, which is where the earlier framing attempts kept going wrong.
 	FVector Target = GetActorLocation() + FVector(0.f, 0.f, TargetHeight);
+	float FramingDistance = Distance;
 	if (PreviewTarget.IsValid())
 	{
-		Target = PreviewTarget->GetActorLocation() + FVector(0.f, 0.f, TargetHeight);
-		if (const ACharacter* AsCharacter = Cast<ACharacter>(PreviewTarget))
+		// Frame the body, not its bounding-box centre (owner, 2026-12-08): the imported meshes put the
+		// origin near the pelvis, so aiming at Bounds.Origin cut the head off. Use the feet and the top of
+		// the bounds, aim a little above mid-height, and pick the distance from the camera's real vertical
+		// FOV so the body occupies ~60% of the viewport height whatever its animated pose.
+		FVector Origin, Extent;
+		PreviewTarget->GetActorBounds(false, Origin, Extent);
+		const float BodyHeight = FMath::Max(Extent.Z * 2.f, 50.f);
+		const float FeetZ = Origin.Z - Extent.Z;
+		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.55f);
+
+		if (Camera)
 		{
-			if (const USkeletalMeshComponent* MeshComponent = AsCharacter->GetMesh())
+			// Use the projection the renderer will actually use instead of deriving it from the window size:
+			// PIE can constrain the game viewport to 16:9 inside a differently shaped editor viewport, and
+			// that constraint is applied in FMinimalViewInfo::CalculateProjectionMatrixGivenView
+			// (Engine/Source/Runtime/Engine/Private/Camera/CameraStackTypes.cpp:376), which is what
+			// ULocalPlayer::GetProjectionData calls. For a perspective matrix M[1][1] is
+			// 1 / tan(HalfFOVY) (PerspectiveMatrix.h:124), so the vertical half-angle comes straight out.
+			float HalfFovVertical = FMath::DegreesToRadians(Camera->FieldOfView * 0.5f);
+			if (const APlayerController* PC = Cast<APlayerController>(GetController()))
 			{
-				Target = MeshComponent->Bounds.Origin;
+				const ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+				if (LocalPlayer && LocalPlayer->ViewportClient)
+				{
+					FSceneViewProjectionData ProjectionData;
+					if (LocalPlayer->GetProjectionData(LocalPlayer->ViewportClient->Viewport, ProjectionData))
+					{
+						const float Cotangent = FMath::Abs(ProjectionData.ProjectionMatrix.M[1][1]);
+						if (Cotangent > KINDA_SMALL_NUMBER)
+						{
+							HalfFovVertical = FMath::Atan(1.f / Cotangent);
+						}
+					}
+				}
 			}
+			constexpr float ScreenHeightFraction = 0.60f;
+			FramingDistance = (BodyHeight * 0.5f) / FMath::Tan(ScreenHeightFraction * HalfFovVertical);
+			FramingDistance = FMath::Clamp(FramingDistance, MinDistance, MaxDistance);
 		}
-		else if (const ASkeletalMeshActor* AsMeshActor = Cast<ASkeletalMeshActor>(PreviewTarget))
-		{
-			if (const USkeletalMeshComponent* MeshComponent = AsMeshActor->GetSkeletalMeshComponent())
-			{
-				Target = MeshComponent->Bounds.Origin;
-			}
-		}
+
 		// Keep the authored roll for a map-placed SkeletalMeshActor: the model is Y-up and the actor carries
 		// roll 90 to stand it up. Replacing the whole rotation with yaw 0 lays the character on its side
 		// (measured 2026-11-30); only the yaw is ours to drive.
@@ -99,7 +160,7 @@ void ALXJCharMakePawn::ApplyCamera()
 		const FVector LookAt = Target + ScreenRight * CharacterScreenOffset;
 
 		const FRotator Orbit(OrbitPitch, OrbitYaw, 0.f);
-		const FVector Offset = Orbit.Vector() * Distance;      // where the camera sits relative to the target
+		const FVector Offset = Orbit.Vector() * FramingDistance;  // where the camera sits relative to the target
 		Camera->SetWorldLocation(LookAt - Offset);
 		Camera->SetWorldRotation((LookAt - Camera->GetComponentLocation()).Rotation());
 	}
@@ -110,20 +171,21 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	// The scene spawns the character it is making in the GameMode's StartPlay, which runs *after* this pawn's
-	// BeginPlay, so the tag lookup there finds nothing. Keep looking until it appears.
-	if (!PreviewTarget.IsValid())
+	// BeginPlay, so the tag lookup there finds nothing. The browsed hairstyle is a visibility switch on the
+	// eight previews, so the target is re-checked every tick: whatever is visible now is the character the
+	// panel says is selected.
+	AActor* Visible = FindVisibleCreationPreview(GetWorld(), PreviewTargetTag);
+	if (Visible && Visible != PreviewTarget.Get())
 	{
-		TArray<AActor*> Found;
-		UGameplayStatics::GetAllActorsWithTag(GetWorld(), PreviewTargetTag, Found);
-		if (Found.Num() > 0)
-		{
-			PreviewTarget = Found[0];
-			ApplyCamera();
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: camera target acquired (%s)"),
-				*PreviewTarget->GetActorLabel());
-		}
+		PreviewTarget = Visible;
+		FVector Origin, Extent;
+		Visible->GetActorBounds(false, Origin, Extent);
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] CHARMAKE: camera target %s (feet %.0f, head %.0f, height %.0f)"),
+			*Visible->GetActorLabel(), Origin.Z - Extent.Z, Origin.Z + Extent.Z, Extent.Z * 2.f);
 	}
-	else
+
+	if (PreviewTarget.IsValid())
 	{
 		// Mesh bounds are only valid after the mesh has ticked, and the character turns with input, so the
 		// framing is refreshed every tick instead of once.

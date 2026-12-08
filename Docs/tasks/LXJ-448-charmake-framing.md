@@ -1,7 +1,17 @@
 # 任务卡：LXJ-448
 
-> owner：`当前会话`；状态：`ready`；基线提交：`见 git log -1`（LXJ-447 之后）。
+> owner：`当前会话`；状态：`done`；基线提交：`见 git log -1`（LXJ-447 之后）。
 > 交接预算：≤15 行；证据写 `Saved/Screenshots/` 与 `Saved/scratch/`。
+
+## 完成记录（2026-12-08，19:30）
+
+- 相机目标改为「当前可见的 `CreationPreviewHair*`」：每 tick 查一次，切换发型后自动换人
+  （原先 `Found[0]` 会取到地图里隐藏的预置 actor）。
+- 取景按包围盒脚底/头顶：`Target = 脚底 + 身高*0.55`；距离不再写死，而是从**引擎真实投影矩阵**
+  `M[1][1] = 1/tan(HalfFOVY)` 反推（PIE 把视口约束成 16:9，用窗口比例算会偏 20%），目标占高 60%。
+- 验收 `FRAMING: PASS`：0/2/7 三次均为 top 0.231、feet 0.818、coverage 0.586、centre_x 0.44。
+- 截图：`Saved/Screenshots/charmake_hair{0,2,7}_pie.png`（PIE HighResShot，1013×688）。
+- 新发现（不在本卡范围）：`index 2` 换发后头/颈与身体分离，疑似合并资产问题，未改资产。
 
 ## 唯一目标
 
@@ -38,13 +48,23 @@
 ```powershell
 py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool StartPIE --args-file Saved/scratch/pie_args.json --out-file Saved/scratch/pie_start.json
 bash Tools/uepy.sh Saved/scratch/charmake_framing.py
-# 期望：FRAMING: PASS（0/2/7 三次，头顶与脚底都在视口内且高度占比 50–75%）
+# 期望：FRAMING: scheduled (0/2/7) -> .../charmake_framing.json
+powershell -ExecutionPolicy Bypass -File Saved\scratch\Read-Framing.ps1
+# 期望三行 OK + FRAMING: PASS（top 0.231 / feet 0.818 / coverage 0.586 / centre 0.44）
 ```
+
+> 脚本在 `Saved/scratch/`（不入库）：`charmake_framing.py` 用 Slate tick 回调驱动 0/2/7 并写数值，
+> `Read-Framing.ps1` 轮询结果并给出门禁。`charmake_framing.py` 不能在一次阻塞调用里等相机更新：
+> `ApplyCamera` 在下一个游戏 tick 才跑。
 
 ## 覆盖范围与盲区
 
-- 覆盖：相机目标选择、取景比例、切换后画面跟随。
-- 盲区：真实键盘输入路径（Enhanced Input → 控制器）仍用调试命令代替。
+- 覆盖：相机目标选择（可见性而不是 `Found[0]`）、取景比例（真实投影矩阵）、0/2/7 切换后画面跟随；
+  三次投影数值与 PIE HighResShot 截图互相印证。
+- 盲区：真实键盘输入路径（Enhanced Input → 控制器）仍用 `LingXuJie.CharMakeHair` 调试命令代替；
+  **`index 2` 头/颈与身体分离**（截图可见，疑似合并资产/骨骼问题；本卡禁止改资产，未排查）；
+  动画使包围盒高度在 169–214 cm 间变化，相机每帧按当前身高重算距离（角色占屏恒定，当前场景
+  只有天空、无地面参照，看不出缩放）；HighResShot 不包含 UMG 面板；没有覆盖女性/其他分组。
 
 ## 止损
 

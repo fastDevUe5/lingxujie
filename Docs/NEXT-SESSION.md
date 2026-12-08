@@ -10210,6 +10210,64 @@ bash Tools/uepy.sh Saved/scratch/charmake_hair_switch.py
   `ApplyAppearance` 对 0/2/7 三档的切换。
 - 盲区：**画面构图**（见 LXJ-448）；键盘输入；面板文字在别的性别/分组下的解析。
 
+## 449. LXJ-448 完成：相机跟「当前可见预览」、按脚底/头顶取景；FRAMING PASS（2026-12-08）
+
+### 结论
+
+- **两个根因都修掉了**（`Source/LingXuJie/LXJCharMakePawn.cpp`）：
+  1. 目标原本取 `Found[0]`，会把地图里**隐藏的预置预览**当目标；现在每 tick 用
+     `FindVisibleCreationPreview()` 只取 `!IsHidden()` 的 `CreationPreviewHair*`，切换发型自动换人；
+  2. 取景原本用包围盒中心（骨盆附近）+ 固定距离 260，头/脚都出画；现在
+     `Target = 脚底 + 身高*0.55`，距离由**引擎真实投影矩阵**反推：`M[1][1] = 1/tan(HalfFOVY)`
+     （`ULocalPlayer::GetProjectionData` → `FMinimalViewInfo::CalculateProjectionMatrixGivenView`，
+     源码 `CameraStackTypes.cpp:376`；`PerspectiveMatrix.h:124`），目标占视口高度 60%。
+     不能拿窗口比例算：PIE 把游戏视口约束成 **16:9**（1013×688 的窗口），按 1.47 算会偏 20%。
+- **验收 `FRAMING: PASS`**：`LingXuJie.CharMakeHair 0/2/7` 三次都是 top **0.231**、feet **0.818**、
+  coverage **0.586**、centre_x **0.44**（左偏 6%，给右侧面板留位）。
+- **Live Coding 换了入口**：`Ctrl+Alt+F11` 的键盘路径在「别的窗口占着前台」时送不进编辑器
+  （本次 180 s 无结果，`SetForegroundWindow` 被系统拒绝，键落到了前台游戏）。
+  官方控制台命令可用：`LiveCoding.CompileSync`
+  （`Engine/Source/Developer/Windows/LiveCoding/Private/LiveCodingModule.cpp:437`），
+  用 `bash Tools/uepy.sh Saved/scratch/live_compile_cmd.py` 触发，实测 9.5–10.5 s，
+  日志 `LogLiveCoding: Display: Live coding succeeded`。**这条没有机器检查守着**；
+  常规前台可用时 `Tools/live_compile.ps1` 仍是首选。
+- **接续指针的 BOM 修掉**：`Docs/workflow/current.json` 原先带 UTF-8 BOM，`py Tools/preflight.py`
+  报 `blocked`；重写为无 BOM 后 `PREFLIGHT: ready`。
+
+### 证据
+
+- 截图（PIE HighResShot，1013×688，`Saved/Screenshots/`）：
+  `charmake_hair0_pie.png`、`charmake_hair2_pie.png`、`charmake_hair7_pie.png`；
+  头到脚都在画面内，三种发型各自换人成功。
+- 数值：`Saved/scratch/charmake_framing.json`（三点采样 + 相机位置/旋转）。
+- 日志：`CHARMAKE: camera target SkeletalMeshActor0/2/7 (feet …, head …)`；
+  `Live coding succeeded`（19:25:34）。
+- **新发现（不在 448 范围）**：`index 2` 换发后**头/颈与身体分离**（`charmake_hair2_pie.png` 可见）；
+  本卡禁止改资产，未排查、未修。已开 **LXJ-449**（只做定位：动画轨 vs 合并网格）。
+
+### 可复制验证
+
+```powershell
+bash Tools/uepy.sh Saved/scratch/charmake_framing.py
+# 期望：FRAMING: scheduled (0/2/7) -> .../charmake_framing.json
+powershell -ExecutionPolicy Bypass -File Saved\scratch\Read-Framing.ps1
+# 实测：三行 OK + FRAMING: PASS（top 0.231 / feet 0.818 / coverage 0.586 / centre 0.44）
+```
+
+> `charmake_framing.py` 用 Slate tick 回调驱动（`ApplyCamera` 在下一游戏 tick 才跑，不能一次阻塞调用测完）；
+> 两个脚本都在 `Saved/scratch/`（不入库），清理后需要按本节的算法重建。
+
+### 覆盖与盲区
+
+- 覆盖：目标选择（可见性）、取景比例（真实投影矩阵）、0/2/7 切换跟随；投影数值与截图互证。
+- 盲区：**真实键盘输入**（Enhanced Input → 控制器 → `ApplyAppearance`）仍用调试命令代替；
+  `index 2` 头/颈分离未排查（转 LXJ-449）；动画让包围盒高度在 169–214 cm 间变化，相机每帧按当前
+  身高重算距离（角色占屏恒定；当前 L_CharMake 只有天空/灯光、**没有地面几何**，看不出缩放，
+  将来加地面要复核）；HighResShot 不含 UMG 面板；未覆盖女性/其他分组。
+- 编辑器状态：停在 **L_CharMake**（PIE 已停），视口相机还原到创建界面机位
+  `(-39,-639,321)`、pitch -6 / yaw 90。
+
+
 
 
 
