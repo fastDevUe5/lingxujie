@@ -2,19 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-09",
-  "status": "ready",
+  "status": "blocked",
   "phase": "P2 角色",
   "last_completed": {
-    "id": "LXJ-450",
-    "commit": "93a454b",
-    "summary": "采纳 Kimi 的 Live Coding 结论：Ctrl+Alt+F11 是 RawInput 热键、keybd_event 永不触发；工具改走异步 LiveCoding.Compile（live_compile.sh + live_compile_cmd.py，.ps1 变转发器）；补 gotcha #159 并更正第 449 节",
-    "verified": "两次实测 11-14 s：Starting Live Coding compile. -> Live coding succeeded，exit 0；audit_tooling RESULT: clean；引擎源码行号 LiveCodingModule2.cpp:119-139 / LiveCodingModule.cpp:430-437"
+    "id": "LXJ-449",
+    "commit": "pending",
+    "summary": "index 2 头/颈分离定位为 MESH（镜像绑定）：m_hair03 是唯一带 __hair03_mirror 链的预览，face01 118 顶点绑 joint 103（镜像头骨），而身体仍走主骨架；镜像链是 X 轴反射，参考姿势差 93 cm。非动画（head/neck 9.72 cm 与 index 0 相同，delta 0）",
+    "verified": "charmake_face_joints_all.py：8 个 glTF 仅 m_hair03 face→103，其余→7；charmake_gltf_faceskin.py：face 质心 hair01 (0.104,0.176,-2.156) vs hair03 (-0.115,0.168,-2.158)，仅 X 差 22 cm；UE 截图 charmake_hair2_neck_crop.png / charmake_hair2_face_hidden.png"
   },
   "next_task": {
-    "id": "LXJ-449",
-    "file": "Docs/tasks/LXJ-449-charmake-head-detach.md",
-    "objective": "查清 index 2 换发后头/颈与身体分离的原因（动画轨还是合并网格），只做定位，不改资产导出参数"
+    "id": "LXJ-450",
+    "file": "Docs/tasks/LXJ-450-charmake-hair03-mirror.md",
+    "objective": "修 m_hair03 预览的镜像不一致（A 整套镜像 / B 取消镜像），需 owner 先选方案"
   },
-  "blocked": null,
-  "owner_instruction": "先按 Kimi 纠正把 Live Coding 入口修好（已完成）；下一任务仍是 LXJ-449 头/颈分离定位。角色的四类规律（CHARACTER-RENDERING-PIPELINE §8.3-8.5，尤其 B09/A07/B08）应在 449 里作为判据使用。"
+  "blocked": {
+    "reason": "修复必须改导出器并重导 m_hair03 资产；owner 之前禁止改导出参数，需要先在 A（hair03 整套部件一起镜像，与单角色一致，但预览左右翻转）和 B（预览取消 hair03 镜像，保留作者朝向，但刘海方向与单角色验收版不同）之间选一个",
+    "options": [
+      "A: hair03 预览整套部件一起镜像（推荐，与 SK_Character_Replica112 约定一致）",
+      "B: 预览取消 hair03 镜像（保留作者朝向）"
+    ],
+    "evidence": "Docs/tasks/LXJ-450-charmake-hair03-mirror.md；NEXT-SESSION 451；Saved/Screenshots/charmake_hair2_neck_crop.png"
+  },
+  "owner_instruction": "LXJ-449 已定位：不是动画，是 hair03 预览只镜像了头发+脸、没镜像身体。修法 A/B 需要你选；选完才能动导出器与资产。"
 }

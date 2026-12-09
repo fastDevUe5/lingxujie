@@ -10324,6 +10324,50 @@ powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -TimeoutSeconds 
 - 编辑器状态：已在运行（PID 见 `Tools/Status.ps1`），窗口布局已 SetupLayout；
   视口相机在 L_CharMake（launch 后未改级别）。
 
+## 451. LXJ-449 完成：index 2 头/颈分离是 **MESH（镜像绑定）**，不是动画（2026-12-09）
+
+### 结论
+
+- **`index 2` = `m_hair03`（`SK_CreationPreview03`）**，8 个预览里唯一带
+  `__hair03_mirror` 骨架的（112 骨；其余 7 个 96 骨）。`m_face01` 的 118 个顶点在这份导出里
+  **100% 绑到 joint 103 `Bip01-Head__hair03_mirror`**；其余 7 个预览都绑 joint 7 主骨 `Bip01-Head`。
+- **动画排除**：UE 里 index 0 / index 2 的头-颈骨间距都是 **9.72 cm**，头骨 `delta_from_ref = 0`，
+  镜像头骨与主头骨只差 **2.25 cm**；没有“头骨被动画搬走”。
+- **真正的断点**：镜像骨架是 **X 轴反射**。UE 参考姿势里主头骨 component
+  `(46.98,-22.05,0.97)`、镜像头骨 `(-46.13,-21.54,0.83)`，相差 93 cm；身体/衣/手/鞋走主骨架，
+  face01+hair03 走镜像骨架。隐藏材质槽 14（face）后，浮空处只剩 hair03，身体没有头 → 脸和头发一起被翻到身体另一侧。
+- **导出数据本身的数学是一致的**：按 glTF 蒙皮公式在第一个动画帧算 face 质心，
+  hair01 `(0.104,0.176,-2.156)`、hair03 `(-0.115,0.168,-2.158)`——只差 X 方向 22 cm（镜像），
+  Y/Z 完全一致。所以不是 UE 蒙皮求解错，而是**导出器只镜像 hair03+face01、不镜像基础 5 部件**。
+- **修复方案（未施工；本卡禁止改导出参数，需 owner 选一个）**：
+  - **A**：hair03 预览把整套部件一起镜像（与单角色 `SK_Character_Replica112` 的已验证约定一致），
+    代价是 hair03 预览左右翻转、与其他发型朝向不同；
+  - **B**：预览里取消 hair03 镜像（保留作者朝向），代价是刘海方向与单角色验收版不同。
+  - 落点：`Tools/export_mod_anim_gltf.py` 的 `mirror_head_group` / `emit_mesh`（第 564、621-623 行）、
+    `Tools/export_creation_previews.py`；改后重导 hair03、重导 UE 资产、固定机位 A/B。
+
+### 证据
+
+- `Saved/scratch/charmake_face_joints_all.py`：8 个 glTF 的 face 关节归属（只有 m_hair03 → 103）。
+- `Saved/scratch/charmake_gltf_faceskin.py`：离线蒙皮 face 质心（hair01/hair03 只差 X 22 cm）。
+- `Saved/scratch/charmake_head_diag.py`：UE 内头/颈骨 9.72 cm（两者相同）、delta 0。
+- 截图：`Saved/Screenshots/charmake_hair2_neck_crop.png`（4× 放大分离处）、
+  `charmake_hair2_face_hidden.png`（隐藏 face 后浮空处只剩 hair03）。
+
+### 覆盖与盲区
+
+- 覆盖：8 个预览的 face 关节归属；hair01/hair03 的离线 face 质心；UE 主/镜像头骨参考姿势与当前姿势；
+  index 2 的材质分段隐藏；index 0/2 的头颈动画量。
+- 盲区：其余 6 个发型只用 glTF 关节归属证明“绑主骨”，没有逐个截图；镜像骨架的 IBM 未逐元素复核；
+  修复未施工；没有原客户端同姿态截帧。
+
+### 交接
+
+- **下一步被 owner 决策阻塞**：修 `m_hair03` 预览的镜像方式（A 整套镜像 / B 取消镜像），
+  必须得到同意后才能改导出器并重导资产。`Docs/workflow/current.json` 已置 `blocked`。
+- 编辑器：PIE 已停，仍停在 **L_CharMake**；视口相机已还原到 `(-39,-639,321)` yaw 90 pitch -6。
+
+
 
 
 
