@@ -2,19 +2,19 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-09",
-  "status": "ready",
+  "status": "in_progress",
   "phase": "P2 角色",
   "last_completed": {
-    "id": "LXJ-450",
-    "commit": "1c6ab37",
-    "summary": "按 owner 选的 A 实施：hair03 创建预览整套部件一起镜像。export_mod_anim_gltf.py 新增 --mirror-whole（默认关闭，单角色路径不变），预览导出传该 flag；hair03 glTF 112->136 骨、15 段全绑镜像链；重导 SK_CreationPreview03；build_creation_previews.py 增加 --hair",
-    "verified": "PIE index2 头贴回脖子（charmake_hair2_mirror_fixed.png）；charmake_framing 0/2/7 FRAMING PASS（top .231/feet .818/coverage .586）；m_hair01 重导 SHA256 不变；face_joints_all: m_hair03 joints 136 全段镜像、face joint 103"
+    "id": "LXJ-452",
+    "commit": "pending",
+    "summary": "创建界面部件化块 2 完成：export_creation_parts.py 统一 body01 质心给 17 条命令加 --centre（1.469718 99.852274 -4.405626），17/17 导出；build_creation_parts.py 17/17 重导；生产库 base/hair01/face01 在同一点 bounds 重叠（10.6-198.8 / 159.8-195.0 / 158.5-179.3）",
+    "verified": "Saved/Screenshots/part_library_check.png（带材质完整角色）；part_library_check.py bounds；NEXT-SESSION 453 块 2 记录；临时 actor 已清理、MX_CHAR_REPLICA 已恢复"
   },
   "next_task": {
-    "id": "LXJ-451",
-    "file": "Docs/tasks/LXJ-451-charmake-all-hairstyles.md",
-    "objective": "8 个发型全量固定机位截图与取景门禁（含 hair03 镜像后的头颈贴合），产出 8 联对比图"
+    "id": "LXJ-452",
+    "file": "Docs/tasks/LXJ-452-charmake-part-components.md",
+    "objective": "块 3：ALXJCharMakeGameMode 从 8 张合并预览改为 body + 当前 hair + 当前 face 组件（可见性切换），补 CharMakeFace，跑 8 发型/8 脸机位门禁"
   },
   "blocked": null,
-  "owner_instruction": "A 已实施并验收。下一任务：8 发型全量取景/贴合门禁。之后的大方向（脸型/武器/身高体型、真实键盘输入）需要 owner 指定优先级。"
+  "owner_instruction": "块 1 spike、块 2 全量重导已完成并验证；继续块 3 的 GameMode 组件化。8 张合并预览停用保留回退。"
 }

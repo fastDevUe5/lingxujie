@@ -1,6 +1,6 @@
 # 任务卡：LXJ-451
 
-> owner：`下一会话`；状态：`ready`；基线提交：`见 git log -1`（LXJ-450 之后）。
+> owner：`—`；状态：`superseded`（2026-12-09 被 LXJ-452 部件化路线取代，不再按合并预览做 8 发型门禁）。
 > 交接预算：≤15 行；证据写 `Saved/Screenshots/` 与 `Saved/scratch/`。
 
 ## 唯一目标

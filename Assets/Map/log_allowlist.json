@@ -376,6 +376,12 @@
    "reason": "At editor start the engine's local Zen/DDC service process (zenserver.exe) was reported unresponsive, terminated, and could not be relaunched; the editor and the MCP server then started normally and every asset load and import in this block succeeded (hair02 mesh, texture, material, screenshots). Engine infrastructure outside project code; the hang's root cause was not investigated. Two lines per affected start, so a rise is still visible.",
    "recorded": "2026-12-08",
    "count": 2
+  },
+  {
+   "pattern": "SK_SpikeFace01",
+   "reason": "2026-12-09 LXJ-452 block-1 spike: /Game/Mochiang/Skeletal/CreationSpike was a scratch import that was deleted right after the alignment proof, while the face mesh was still loaded; one LogAnimation warning says it has no skeleton. The production part library (/Game/Mochiang/Skeletal/Creation) is separate and clean. A new line means a scratch import was left behind again.",
+   "recorded": "2026-12-09",
+   "count": 1
   }
  ]
 }

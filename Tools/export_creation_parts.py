@@ -50,11 +50,27 @@ def bones_of(part):
             if o["marker"] == exporter.MOD_BONE_MARKER]
 
 
+def body_centre():
+    """One centre for every part, taken from body01's vertices.
+
+    Parts are imported as separate meshes and placed at one actor transform, so they must share the
+    same origin. Without --centre each export centres on its own vertices, which put the face and hair
+    at the body's waist (measured 2026-12-09: bounds 102-137 vs body 39-227).
+    """
+    path = lxj_sources.sources.mod(BODY)
+    objects = exporter.parse_mod(path) if path else []
+    meshes = [item for item in objects if item["marker"] == exporter.MOD_MESH_MARKER]
+    points = [point for mesh in meshes for point in mesh["positions"]]
+    if not points:
+        return None
+    return [sum(point[i] for point in points) / len(points) for i in range(3)]
+
+
 def output_path(stem):
     return os.path.join(OUT, stem + ".gltf")
 
 
-def export(stem, parts, bone_source=None):
+def export(stem, parts, centre, bone_source=None):
     """Run the exporter for one part group; parts[0] supplies the mesh (and bones unless overridden)."""
     paths = [lxj_sources.sources.mod(part) for part in parts]
     missing = [part for part, path in zip(parts, paths) if not path]
@@ -66,6 +82,8 @@ def export(stem, parts, bone_source=None):
         print("  %-10s MISSING stand_default.anm" % stem)
         return False
     command = [sys.executable, EXPORTER, paths[0], anim, output_path(stem)] + paths[1:] + ["--u-islands"]
+    if centre:
+        command += ["--centre"] + ["%.6f" % value for value in centre]
     if bone_source:
         bone_path = lxj_sources.sources.mod(bone_source)
         if not bone_path:
@@ -90,6 +108,12 @@ def main(argv):
         print("body part missing: %s.mod (%s)" % (BODY, lxj_sources.sources.describe()))
         return 1
     print("body rig: %d bones" % len(body_bones))
+
+    centre = body_centre()
+    if not centre:
+        print("body part has no vertices; cannot compute the shared centre")
+        return 1
+    print("shared centre (source cm): %.6f %.6f %.6f" % tuple(centre))
 
     # A hair part must ride the same rig; a different order would skin it to the wrong joints.
     for part in HAIR:
@@ -123,7 +147,7 @@ def main(argv):
     os.makedirs(OUT, exist_ok=True)
     failures = 0
     for stem, parts, bone_source in jobs:
-        if not export(stem, parts, bone_source):
+        if not export(stem, parts, centre, bone_source):
             failures += 1
 
     print("")

@@ -419,7 +419,8 @@ def axis_angle_quat(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
-def build(objects, animations, source_name, extra_objects=None, single_bone=False, mirror_whole=False):
+def build(objects, animations, source_name, extra_objects=None, single_bone=False, mirror_whole=False,
+          centre_override=None):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
@@ -717,6 +718,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         shared_centre = [sum(p[i] for p in all_points) / len(all_points) for i in range(3)]
     else:
         shared_centre = [0.0, 0.0, 0.0]
+    # --centre: part-based creation characters are imported as separate meshes and placed at one
+    # actor transform, so they must share one centre. Without it each part is centred on itself
+    # (measured 2026-12-09: face/hair land at the body's waist when all actors sit at the same spot).
+    if centre_override is not None:
+        shared_centre = [float(value) for value in centre_override]
 
     # The joint list is the bones sorted by their own index, and a vertex's joint attribute
     # is its position here rather than the bone index, because those indices are sparse.
@@ -1292,6 +1298,17 @@ def main():
     mirror_whole = "--mirror-whole" in rest
     rest = [entry for entry in rest if entry != "--mirror-whole"]
 
+    # Shared centre for part-based creation characters (see build()): three floats in source
+    # centimetres, e.g. --centre 0 -120 0. Only the part pipeline passes it.
+    centre_override = None
+    if "--centre" in rest:
+        index = rest.index("--centre")
+        if index + 3 >= len(rest):
+            print("--centre needs x y z in centimetres")
+            return
+        centre_override = [float(rest[index + 1]), float(rest[index + 2]), float(rest[index + 3])]
+        rest = rest[:index] + rest[index + 4:]
+
     # A part that declares no skeleton of its own (the face .mod files have zero bone blocks - the
     # client parents them rigidly to the head) still has to be exported onto the character's rig, or
     # the importer makes a one-bone skeleton and the part cannot be attached to anything. --bones
@@ -1393,7 +1410,7 @@ def main():
 
     gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
-                       extra_objects, single_bone, mirror_whole)
+                       extra_objects, single_bone, mirror_whole, centre_override)
 
     if u_islands:
         blob, flipped = mirror_u_islands(gltf, blob)

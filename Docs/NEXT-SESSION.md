@@ -10418,6 +10418,64 @@ bash Tools/uepy.sh Tools/build_creation_previews.py --hair 3   # 经 Saved/scrat
   `Tools/reset_view.py` 的主图兰州广场默认位**，或在 PIE 里让人看创建画面——不能拿空关卡的
   自定义机位冒充默认。
 
+## 453. 创建界面改路线：块 1 spike 通过——共同中心 + 三个独立组件（2026-12-09）
+
+### 结论
+
+- **人指出的方向问题成立**：创建界面做成「8 张整身合并网格」是绕路；取景、hair03 镜像、头/颈分离
+  这几轮返工都来自它。客户端/官方做法是一套骨架 + **独立部件组件**。
+- **spike 通过**：`body01 + m_hair01 + m_face01` 作为三个独立 `SkeletalMeshActor`，三套 95 骨骨架
+  **骨名集合完全相同**；给每个骨架 `add_compatible_skeleton(SK_Man_Skeleton)` 后，三个组件播放
+  同一个 `SK_Manstand_default`，在同一个 Actor 变换下对齐。
+- **关键修正**：单独导出时每个部件被**自身质心**居中（`shared_centre` = 该部件顶点平均），所以
+  同一 Actor 原点下脸/发落在腰（bounds z 102–137 vs 身体 39–227）。给
+  `export_mod_anim_gltf.py` 加 **`--centre x y z`**（共同中心，source cm），用 body01 的质心
+  `1.469718 99.852274 -4.405626` 重导三个部件后：身体 40.5–170.2、头发 159.8–195.0、
+  脸 161.8–186.9——头/发/脸重叠，正确。
+- 截图：`Saved/Screenshots/part_spike_common_centre.png`（灰模：scratch 导入未分配材质，对齐才是验证目标）。
+
+### 证据与命令
+
+```powershell
+# 共同中心（body01 顶点平均，source cm）
+& "C:\Users\tk\.dsh\...\python.exe" Saved\scratch\part_centre.py
+# CENTRE 1.469718 99.852274 -4.405626
+
+py Tools/export_mod_anim_gltf.py <m_body01.mod> <stand_default.anm> Saved\scratch\parts_spike\body.gltf --centre 1.469718 99.852274 -4.405626
+py Tools/export_mod_anim_gltf.py <m_face01.mod>  <stand_default.anm> Saved\scratch\parts_spike\face01.gltf --bones <m_body01.mod> --centre ...
+
+bash Tools/uepy.sh Saved/scratch/part_spike_import.py   # 导入 scratch 资产 + 生成三个组件
+bash Tools/uepy.sh Saved/scratch/part_spike_inspect.py  # 实测 bounds
+bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 scratch 资产、恢复 MX_CHAR_REPLICA
+```
+
+### 覆盖与盲区
+
+- 覆盖：三套 95 骨骨架的骨名一致性；共同中心下三个组件的世界 bounds 对齐；同一 clip 同步播放。
+- 盲区：兼容骨架只加在内存里、**未保存**；用的是 `SK_Manstand_default`，不是创建部件自己的 clip；
+  scratch 导入未分配材质；只验证 body/hair01/face01，其余 6 发型与 8 脸未测。
+
+### 下一步（块 2）
+
+- 用 `--centre` 把**全部创建部件**（body/hand/shoes/garment + 8 hair + 8 face）重导到共同中心；
+- 把 `ALXJCharMakeGameMode` 从「8 张合并预览」改为「body + 当前 hair 组件 + 当前 face 组件」，
+  切发型/脸用可见性；
+- 然后跑 8 发型 + 8 脸的固定机位取景/贴合门禁。8 张合并预览（LXJ-450/451 那条线）停用，保留回退。
+
+### 块 2 完成（2026-12-09 当天）
+
+- `Tools/export_creation_parts.py` 自动算 body01 质心并给 17 条命令加 `--centre`：
+  `shared centre (source cm): 1.469718 99.852274 -4.405626`，**17 of 17 exported**。
+- `Tools/build_creation_parts.py` 全量重导：**17 of 17 part(s) imported**（base 13 槽、hair 1–2、face 1）。
+- 生产库对齐实测（同一个 Actor 原点 + `SK_Manstand_default`）：
+  base bounds z **10.6–198.8**、hair01 **159.8–195.0**、face01 **158.5–179.3**，头/发/脸重叠；
+  截图 `Saved/Screenshots/part_library_check.png`（带材质完整角色）。
+- 盲区：兼容骨架仍是**运行时**加的，未保存；GameMode 还是旧的 8 张合并预览。
+- 下一步（块 3）：`ALXJCharMakeGameMode` 改组件（body + 当前 hair + 当前 face）、
+  `ApplyAppearance` 切可见性、补 `CharMakeFace`，然后 8 发型/8 脸机位门禁。
+
+
+
 
 
 
