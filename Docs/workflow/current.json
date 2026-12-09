@@ -6,7 +6,7 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-449",
-    "commit": "pending",
+    "commit": "27a684e",
     "summary": "index 2 头/颈分离定位为 MESH（镜像绑定）：m_hair03 是唯一带 __hair03_mirror 链的预览，face01 118 顶点绑 joint 103（镜像头骨），而身体仍走主骨架；镜像链是 X 轴反射，参考姿势差 93 cm。非动画（head/neck 9.72 cm 与 index 0 相同，delta 0）",
     "verified": "charmake_face_joints_all.py：8 个 glTF 仅 m_hair03 face→103，其余→7；charmake_gltf_faceskin.py：face 质心 hair01 (0.104,0.176,-2.156) vs hair03 (-0.115,0.168,-2.158)，仅 X 差 22 cm；UE 截图 charmake_hair2_neck_crop.png / charmake_hair2_face_hidden.png"
   },
