@@ -10231,6 +10231,9 @@ bash Tools/uepy.sh Saved/scratch/charmake_hair_switch.py
   用 `bash Tools/uepy.sh Saved/scratch/live_compile_cmd.py` 触发，实测 9.5–10.5 s，
   日志 `LogLiveCoding: Display: Live coding succeeded`。**这条没有机器检查守着**；
   常规前台可用时 `Tools/live_compile.ps1` 仍是首选。
+  > ⚠️ **2026-12-09 更正（见第 450 节）**：真正的机制不是焦点，而是 Ctrl+Alt+F11 走 RawInput，
+  > 合成 `keybd_event` 永远触发不了；正确入口是**异步** `LiveCoding.Compile`，
+  > **不要用 `CompileSync`**（阻塞游戏线程等 apply）。`Tools/live_compile.ps1` 已改成转发器。
 - **接续指针的 BOM 修掉**：`Docs/workflow/current.json` 原先带 UTF-8 BOM，`py Tools/preflight.py`
   报 `blocked`；重写为无 BOM 后 `PREFLIGHT: ready`。
 
@@ -10266,6 +10269,61 @@ powershell -ExecutionPolicy Bypass -File Saved\scratch\Read-Framing.ps1
   将来加地面要复核）；HighResShot 不含 UMG 面板；未覆盖女性/其他分组。
 - 编辑器状态：停在 **L_CharMake**（PIE 已停），视口相机还原到创建界面机位
   `(-39,-639,321)`、pitch -6 / yaw 90。
+
+## 450. 采纳 Kimi 的 Live Coding 结论：热键是 RawInput，改用异步 `LiveCoding.Compile`（2026-12-09）
+
+### 结论
+
+- **Kimi 的纠正成立**（来源：Kimi Code 会话最终报告 + 本仓库第 411 节「环境与工具链踩坑」；
+  本轮用引擎源码复核）：
+  1. `Ctrl+Alt+F11` 不是普通热键，而是 `HWND_MESSAGE` 窗口 + `RegisterRawInputDevices`
+     （`LiveCodingModule2.cpp:119-139`）。脚本的 `keybd_event` 是合成事件、不产生 `WM_INPUT`，
+     **永远触发不了**；这与前台被谁占着无关。第 449 节把它记成「焦点问题」只对了一半，已在该节加更正。
+  2. 模块注册了**异步**控制台命令 `LiveCoding.Compile`（`LiveCodingModule.cpp:430-435`），
+     这才是脚本入口；`LiveCoding.CompileSync`（:437）会阻塞游戏线程等 apply，不应该用
+     （第 449 节曾推荐它，已更正）。
+  3. 「Live coding failed, please see Live console」的真因是我方代码编译错，编译文本只在
+     Live Coding 控制台窗口里；读法 Kimi 已留 `Saved/scratch/unhide_lc_console.ps1` 与
+     `Saved/scratch/compile_lc_test2.bat`（`.lc.rsp` 单文件 cl 验证）。
+- **工具已按官方路径重写**（`Tools/README.md` 新增一行）：
+  - `Tools/live_compile_cmd.py`：在编辑器世界执行 `LiveCoding.Compile`；
+  - `Tools/live_compile.sh`：先 StopPIE（Live Coding 不能在 PIE 中打补丁），记录日志字节偏移，
+    发命令，按偏移等 `Starting Live Coding compile.` → `succeeded/failed`；
+  - `Tools/live_compile.ps1`：变成薄转发器（保留所有文档里的旧命令）。
+- **实测两次**：`bash Tools/live_compile.sh` 与 `powershell -File Tools/live_compile.ps1` 均
+  11–14 s 返回 `result: Live coding succeeded`、exit 0；DLL 时间戳不变（Live Coding 只改内存，判据是日志）。
+- `bash Tools/audit_tooling.sh` → `RESULT: clean`（新增脚本后按规则跑）。
+
+### 证据
+
+```bash
+bash Tools/live_compile.sh
+# 实测：requesting LiveCoding.Compile (async; 180s budget)
+#       Starting Live Coding compile. -> Live coding succeeded；exit 0
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -TimeoutSeconds 120
+# 实测：同上，11 s；exit 0
+```
+
+- 源码行号：`LiveCodingModule2.cpp:119-139`（RawInput 监听）、`LiveCodingModule.cpp:430-435`
+  （`LiveCoding.Compile`）、`:437`（`CompileSync`）。
+- 日志：`Saved/Logs/LingXuJie.log` 2026-12-09 09:15:47Z / 09:16:08Z 两次
+  `LogLiveCoding: Display: Live coding succeeded`。
+- 工具审计：`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+### 覆盖与盲区
+
+- 覆盖：异步命令能真正触发一次编译并成功；`.ps1` 转发路径可用；StopPIE → 编译的顺序；
+  失败时能按日志偏移识别 `Live coding failed`。
+- 盲区：**失败分支没有做故障注入**（没有故意写编译错去验 `failed` 提示与 exit 1）；
+  `unhide_lc_console.ps1` / `compile_lc_test2.bat` 是 `Saved/scratch` 临时脚本、不入库；
+  没有验证「编译中途 PIE 又启动」这种竞态。
+
+### 交接
+
+- 本节不是 LXJ-449 的内容：**LXJ-449（index 2 头/颈分离定位）仍是下一任务**，状态 ready。
+- 编辑器状态：已在运行（PID 见 `Tools/Status.ps1`），窗口布局已 SetupLayout；
+  视口相机在 L_CharMake（launch 后未改级别）。
+
 
 
 

@@ -2596,3 +2596,33 @@ assert after == before
 
 实测（2026-11-29 19:05）：四种资产（真桶 / 翻转贴图 / Props 材质 / 母材质）+ 两次反例，
 `ensure delta +0`。
+
+## 159. Ctrl+Alt+F11 是 RawInput 热键：脚本合成的 keybd_event 永远触发不了
+
+**实例（2026-12-01 Kimi 查清，2026-12-09 复核源码并换实现）**：`Tools/live_compile.ps1` 用
+`keybd_event` 注入 Ctrl+Alt+F11，前台被别的窗口占着时 180 s 等不到结果；之前记成"焦点问题"，
+只对了一半。
+
+**机制**（`Engine/Source/Developer/Windows/LiveCoding/Private/LiveCodingModule2.cpp:119-139`）：
+热键监听是一个 `HWND_MESSAGE` 窗口 + `RegisterRawInputDevices`，只有真实硬件输入才会产生
+`WM_INPUT`；`keybd_event` 是合成事件，不经过 RawInput，监听窗口永远收不到。焦点只决定
+**用户按键**去哪，不决定合成键能不能触发。
+
+**改法**：Live Coding 模块自己注册了异步控制台命令
+`LiveCoding.Compile`（`LiveCodingModule.cpp:430-435`），在编辑器世界执行它：
+`unreal.SystemLibrary.execute_console_command(world, "LiveCoding.Compile")`。
+**不要用 `LiveCoding.CompileSync`**（同文件 :437）：它阻塞游戏线程等补丁 apply，编辑器会卡住，
+apply 阶段也更容易失败。
+
+**工具**：`bash Tools/live_compile.sh`（`live_compile.ps1` 只是转发器，`live_compile_cmd.py`
+负责发命令）；脚本按字节偏移等日志 `Starting Live Coding compile.` → `Live coding succeeded`。
+2026-12-09 实测两次（异步命令 + .ps1 转发）：11–14 s，exit 0。
+
+**失败时**：日志只有 `Live coding failed, please see Live console for more information`，
+真正的编译错误只在 Live Coding 控制台窗口里。读法见 `Saved/scratch/unhide_lc_console.ps1`
+（抓那个隐藏窗口）或 `Saved/scratch/compile_lc_test2.bat`（用 `.lc.rsp` 单文件 cl 验证）。
+**先怀疑自己的代码有编译错，不要先怀疑环境。**
+
+**盲区**：失败分支（`Live coding failed`）本次没有做故障注入；`unhide_lc_console.ps1` 是
+`Saved/scratch` 里的临时脚本，清理后需重建。
+

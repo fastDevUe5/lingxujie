@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "status": "ready",
   "phase": "P2 角色",
   "last_completed": {
-    "id": "LXJ-448",
-    "commit": "eb9d5f8",
-    "summary": "创建界面取景：相机每 tick 只跟当前可见的 CreationPreviewHair*，Target=脚底+身高*0.55，距离由引擎真实投影矩阵反推（占视口高 60%）；修复 current.json 的 BOM",
-    "verified": "PIE：CharMakeHair 0/2/7 投影 top 0.231 / feet 0.818 / coverage 0.586 / centre 0.44 -> FRAMING PASS；截图 Saved/Screenshots/charmake_hair{0,2,7}_pie.png；Live coding succeeded；log_scan RESULT: 0"
+    "id": "LXJ-450",
+    "commit": "pending",
+    "summary": "采纳 Kimi 的 Live Coding 结论：Ctrl+Alt+F11 是 RawInput 热键、keybd_event 永不触发；工具改走异步 LiveCoding.Compile（live_compile.sh + live_compile_cmd.py，.ps1 变转发器）；补 gotcha #159 并更正第 449 节",
+    "verified": "两次实测 11-14 s：Starting Live Coding compile. -> Live coding succeeded，exit 0；audit_tooling RESULT: clean；引擎源码行号 LiveCodingModule2.cpp:119-139 / LiveCodingModule.cpp:430-437"
   },
   "next_task": {
     "id": "LXJ-449",
@@ -16,5 +16,5 @@
     "objective": "查清 index 2 换发后头/颈与身体分离的原因（动画轨还是合并网格），只做定位，不改资产导出参数"
   },
   "blocked": null,
-  "owner_instruction": "LXJ-448 已验收；下一步先定位 index 2 头/颈分离。若 owner 更想先验真实键盘输入，改指 LXJ-449 的目标。"
+  "owner_instruction": "先按 Kimi 纠正把 Live Coding 入口修好（已完成）；下一任务仍是 LXJ-449 头/颈分离定位。角色的四类规律（CHARACTER-RENDERING-PIPELINE §8.3-8.5，尤其 B09/A07/B08）应在 449 里作为判据使用。"
 }
