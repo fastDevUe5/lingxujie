@@ -22,6 +22,7 @@
 #include "LXJLoginHUD.h"
 #include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -29,40 +30,145 @@ namespace
 	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
 	bool GSelectEnterHeld = false;
 
-	// Tag the creation scene uses to find the preview it swaps without holding pointers.
-	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");
-
-	// One merged character per male hairstyle, built by Tools/export_creation_previews.py and
-	// Tools/build_creation_previews.py. Choosing by visibility is the official mechanism that does not
-	// need a shared USkeleton: every imported part has its own skeleton on this engine build, and
-	// SetLeaderPoseComponent requires the same one (NEXT-SESSION 445).
-	const TCHAR* PREVIEW_HAIR_MESHES[8] = {
-		TEXT("/Game/Characters/CreationPreview/m_hair01/m_hair01/SkeletalMeshes/SK_CreationPreview01.SK_CreationPreview01"),
-		TEXT("/Game/Characters/CreationPreview/m_hair02/m_hair02/SkeletalMeshes/SK_CreationPreview02.SK_CreationPreview02"),
-		TEXT("/Game/Characters/CreationPreview/m_hair03/m_hair03/SkeletalMeshes/SK_CreationPreview03.SK_CreationPreview03"),
-		TEXT("/Game/Characters/CreationPreview/m_hair04/m_hair04/SkeletalMeshes/SK_CreationPreview04.SK_CreationPreview04"),
-		TEXT("/Game/Characters/CreationPreview/m_hair05/m_hair05/SkeletalMeshes/SK_CreationPreview05.SK_CreationPreview05"),
-		TEXT("/Game/Characters/CreationPreview/m_hair06/m_hair06/SkeletalMeshes/SK_CreationPreview06.SK_CreationPreview06"),
-		TEXT("/Game/Characters/CreationPreview/m_hair07/m_hair07/SkeletalMeshes/SK_CreationPreview07.SK_CreationPreview07"),
-		TEXT("/Game/Characters/CreationPreview/m_hair08/m_hair08/SkeletalMeshes/SK_CreationPreview08.SK_CreationPreview08"),
-	};
-	const TCHAR* PREVIEW_HAIR_CLIPS[8] = {
-		TEXT("/Game/Characters/CreationPreview/m_hair01/m_hair01/SkeletalMeshes/SK_CreationPreview01_Anim.SK_CreationPreview01_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair02/m_hair02/SkeletalMeshes/SK_CreationPreview02_Anim.SK_CreationPreview02_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair03/m_hair03/SkeletalMeshes/SK_CreationPreview03_Anim.SK_CreationPreview03_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair04/m_hair04/SkeletalMeshes/SK_CreationPreview04_Anim.SK_CreationPreview04_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair05/m_hair05/SkeletalMeshes/SK_CreationPreview05_Anim.SK_CreationPreview05_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair06/m_hair06/SkeletalMeshes/SK_CreationPreview06_Anim.SK_CreationPreview06_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair07/m_hair07/SkeletalMeshes/SK_CreationPreview07_Anim.SK_CreationPreview07_Anim"),
-		TEXT("/Game/Characters/CreationPreview/m_hair08/m_hair08/SkeletalMeshes/SK_CreationPreview08_Anim.SK_CreationPreview08_Anim"),
-	};
-	constexpr int32 HAIR_STYLE_COUNT = 8;
-	// Tag prefix + the panel's zero-based hairstyle index, e.g. "CreationPreviewHair03".
+	// Part-based creation character (LXJ-452): one base mesh plus one actor per hair/face option, all on
+	// the same 95-bone client rig and playing the same stand clip. Switching a row is visibility, not a
+	// re-import and not a merged whole-body mesh.
+	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");            // camera target (visible base body)
+	const TCHAR* PREVIEW_BODY_TAG = TEXT("CreationPreviewBody");    // distinguishes the spawned base
 	const TCHAR* PREVIEW_HAIR_INDEX_TAG = TEXT("CreationPreviewHair");
+	const TCHAR* PREVIEW_FACE_INDEX_TAG = TEXT("CreationPreviewFace");
+	constexpr int32 HAIR_STYLE_COUNT = 8;
+	constexpr int32 FACE_STYLE_COUNT = 8;
 
-	// The .mod model is Y-up and scaled to 161 cm, same conventions as the player character.
+	const TCHAR* PART_BASE_MESH =
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase");
+
+	const TCHAR* PART_HAIR_MESHES[HAIR_STYLE_COUNT] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair01/m_hair01/SkeletalMeshes/SK_CreationMHair01.SK_CreationMHair01"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair02/m_hair02/SkeletalMeshes/SK_CreationMHair02.SK_CreationMHair02"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair03/m_hair03/SkeletalMeshes/SK_CreationMHair03.SK_CreationMHair03"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair04/m_hair04/SkeletalMeshes/SK_CreationMHair04.SK_CreationMHair04"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair05/m_hair05/SkeletalMeshes/SK_CreationMHair05.SK_CreationMHair05"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair06/m_hair06/SkeletalMeshes/SK_CreationMHair06.SK_CreationMHair06"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair07/m_hair07/SkeletalMeshes/SK_CreationMHair07.SK_CreationMHair07"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair08/m_hair08/SkeletalMeshes/SK_CreationMHair08.SK_CreationMHair08"),
+	};
+	const TCHAR* PART_FACE_MESHES[FACE_STYLE_COUNT] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face01/m_face01/SkeletalMeshes/SK_CreationMFace01.SK_CreationMFace01"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face02/m_face02/SkeletalMeshes/SK_CreationMFace02.SK_CreationMFace02"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face03/m_face03/SkeletalMeshes/SK_CreationMFace03.SK_CreationMFace03"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face04/m_face04/SkeletalMeshes/SK_CreationMFace04.SK_CreationMFace04"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face05/m_face05/SkeletalMeshes/SK_CreationMFace05.SK_CreationMFace05"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face06/m_face06/SkeletalMeshes/SK_CreationMFace06.SK_CreationMFace06"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face07/m_face07/SkeletalMeshes/SK_CreationMFace07.SK_CreationMFace07"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face08/m_face08/SkeletalMeshes/SK_CreationMFace08.SK_CreationMFace08"),
+	};
+
+	// The .mod model is Y-up, same convention as the player character.
 	constexpr float MODEL_ROLL = 90.f;
-	constexpr float MODEL_SCALE = 1.743f;
+
+	int32 PartIndexFromTag(const AActor* Actor, const TCHAR* Prefix)
+	{
+		for (const FName& Tag : Actor->Tags)
+		{
+			const FString Text = Tag.ToString();
+			if (Text.StartsWith(Prefix))
+			{
+				return FCString::Atoi(*Text.Mid(FCString::Strlen(Prefix)));
+			}
+		}
+		return INDEX_NONE;
+	}
+
+	void SetHairVisible(UWorld* World, int32 Hair)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			const int32 Index = PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG);
+			if (Index != INDEX_NONE)
+			{
+				It->SetActorHiddenInGame(Index != Hair);
+			}
+		}
+	}
+
+	void SetFaceVisible(UWorld* World, int32 Face)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			const int32 Index = PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG);
+			if (Index != INDEX_NONE)
+			{
+				It->SetActorHiddenInGame(Index != Face);
+			}
+		}
+	}
+
+	FString AnimPathFor(const TCHAR* MeshPath)
+	{
+		// .../SkeletalMeshes/SK_X.SK_X -> .../SkeletalMeshes/SK_X_Anim.SK_X_Anim
+		FString Path(MeshPath);
+		int32 DotIndex = INDEX_NONE;
+		if (Path.FindChar(TEXT('.'), DotIndex))
+		{
+			const FString ObjectPath = Path.Left(DotIndex);
+			return ObjectPath + TEXT("_Anim.") + FPaths::GetCleanFilename(ObjectPath) + TEXT("_Anim");
+		}
+		return Path + TEXT("_Anim");
+	}
+
+	ASkeletalMeshActor* SpawnPart(UWorld* World, const TCHAR* MeshPath, const FVector& Location,
+	                              const FRotator& Rotation)
+	{
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
+		if (!Mesh)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: part mesh missing (%s)"), MeshPath);
+			return nullptr;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
+			ASkeletalMeshActor::StaticClass(), Location, Rotation, Params);
+		if (!Actor)
+		{
+			return nullptr;
+		}
+		USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
+		if (Component)
+		{
+			Component->SetSkeletalMeshAsset(Mesh);
+			Component->SetRelativeScale3D(FVector(1.f));
+			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			// Hidden parts must keep evaluating the clip, otherwise a hair/face shown later starts at
+			// t=0 while the body is a second in, and the head snaps into a different pose.
+			Component->VisibilityBasedAnimTickOption =
+				EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+			// Each part carries the same stand_default clip, authored against its own skeleton. A clip
+			// from another rig (even a "compatible" one) does not retarget here: it laid the character
+			// out on its side (measured 2026-12-09).
+			const FString ClipPath = AnimPathFor(MeshPath);
+			if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
+			{
+				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+				Component->SetAnimation(Clip);
+				Component->Play(true);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: part clip missing (%s)"), *ClipPath);
+			}
+		}
+		return Actor;
+	}
 }
 
 // A scene with no player pawn. bStartPlayersAsSpectators is protected, so each derived constructor sets
@@ -130,89 +236,92 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		if (It->ActorHasTag(FName(PREVIEW_TAG)))
 		{
 			SpawnLocation = It->GetActorLocation();
-			SpawnRotation = It->GetActorRotation();
+			// The parts are Y-up like the client .mod files, so the assembly always needs roll 90.
+			// The map's stand-in may carry its own rotation; it belongs to the old merged preview.
+			SpawnRotation = FRotator(0.f, 0.f, MODEL_ROLL);
 			It->SetActorHiddenInGame(true);
+			// The map's stand-in is not part of the part-based assembly: drop its tag so it is never a
+			// camera target and never lifted with the spawned parts.
+			It->Tags.Remove(FName(PREVIEW_TAG));
 			break;
 		}
 	}
 
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// Base body + one actor per hair/face option, all at the same transform and playing the same clip.
+	ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESH, SpawnLocation, SpawnRotation);
+	if (Base)
+	{
+		Base->Tags.Add(FName(PREVIEW_TAG));
+		Base->Tags.Add(FName(PREVIEW_BODY_TAG));
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_MESH);
+	}
 
-	int32 Spawned = 0;
+	int32 HairSpawned = 0;
 	for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
 	{
-		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, PREVIEW_HAIR_MESHES[Index]);
-		if (!Mesh)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: hairstyle %d mesh missing (%s)"),
-				Index, PREVIEW_HAIR_MESHES[Index]);
-			continue;
-		}
-		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
-			ASkeletalMeshActor::StaticClass(), SpawnLocation, SpawnRotation, Params);
+		ASkeletalMeshActor* Actor = SpawnPart(World, PART_HAIR_MESHES[Index], SpawnLocation, SpawnRotation);
 		if (!Actor)
 		{
 			continue;
 		}
-		USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
-		if (Component)
-		{
-			Component->SetSkeletalMeshAsset(Mesh);
-			// Scale 1: these glTFs are exported at the client's own size (the replica measures ~181 cm at
-			// scale 1). The pre-placed actor's 1.743 belonged to the old SK_Man import and made the
-			// preview ~300 cm tall (measured 2026-12-08).
-			Component->SetRelativeScale3D(FVector(1.f));
-			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			// Each preview is a self-contained import, so it plays the clip that came with it.
-			if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PREVIEW_HAIR_CLIPS[Index]))
-			{
-				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-				Component->SetAnimation(Clip);
-				Component->Play(true);
-			}
-			else
-			{
-				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: hairstyle %d clip missing (%s)"),
-					Index, PREVIEW_HAIR_CLIPS[Index]);
-			}
-		}
-		Actor->Tags.Add(FName(PREVIEW_TAG));
 		Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_HAIR_INDEX_TAG, Index)));
 		Actor->SetActorHiddenInGame(Index != 0);
-		++Spawned;
+		++HairSpawned;
 	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: %d hairstyle preview(s) spawned, index 0 visible"),
-		Spawned);
+	int32 FaceSpawned = 0;
+	for (int32 Index = 0; Index < FACE_STYLE_COUNT; ++Index)
+	{
+		ASkeletalMeshActor* Actor = SpawnPart(World, PART_FACE_MESHES[Index], SpawnLocation, SpawnRotation);
+		if (!Actor)
+		{
+			continue;
+		}
+		Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_FACE_INDEX_TAG, Index)));
+		Actor->SetActorHiddenInGame(Index != 0);
+		++FaceSpawned;
+	}
 
-	// Drop the previews onto the floor. The imported mesh origin sits at the model origin, not at the
-	// feet, so at the spawn transform the character hangs below the ground (measured 2026-12-08:
-	// bottom -178 cm). Bounds are only valid after the mesh has ticked, so the lift runs on a short timer.
+	UE_LOG(LogTemp, Log,
+		TEXT("[LingXuJie] CHARMAKE: parts spawned - 1 base, %d hair, %d face (index 0 visible)"),
+		HairSpawned, FaceSpawned);
+
+	// Drop the whole assembly onto the floor by the base body's feet. All parts share the common centre
+	// (Tools/export_creation_parts.py --centre), so one offset keeps hair and face attached to the body.
 	{
 		const float FloorZ = SpawnLocation.Z;
 		FTimerHandle LiftHandle;
 		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda([World, FloorZ]()
 		{
+			ASkeletalMeshActor* BaseBody = nullptr;
 			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
-				bool bPreview = false;
-				for (const FName& Tag : It->Tags)
+				if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
 				{
-					if (Tag.ToString().StartsWith(TEXT("CreationPreviewHair")))
-					{
-						bPreview = true;
-						break;
-					}
+					BaseBody = *It;
+					break;
 				}
-				if (!bPreview)
-				{
-					continue;
-				}
-				FVector Origin, Extent;
-				It->GetActorBounds(false, Origin, Extent);
-				const float Lift = FloorZ - (Origin.Z - Extent.Z);
-				if (FMath::Abs(Lift) > 0.5f)
+			}
+			if (!BaseBody)
+			{
+				return;
+			}
+			FVector Origin, Extent;
+			BaseBody->GetActorBounds(false, Origin, Extent);
+			const float Lift = FloorZ - (Origin.Z - Extent.Z);
+			if (FMath::Abs(Lift) <= 0.5f)
+			{
+				return;
+			}
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+			{
+				const bool bPart = It->ActorHasTag(FName(PREVIEW_TAG)) ||
+					PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
+					PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
+				if (bPart)
 				{
 					It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
 						ETeleportType::TeleportPhysics);
@@ -283,45 +392,19 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 		return;
 	}
 
-	// One merged character per hairstyle: the panel's choice is the actor's visibility. The face is
-	// fixed in this block (documented in NEXT-SESSION 446), so the face row still only changes labels.
-	const FString Prefix(PREVIEW_HAIR_INDEX_TAG);
-	int32 Shown = 0;
-	for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-	{
-		FString Tagged;
-		for (const FName& Tag : It->Tags)
-		{
-			const FString Text = Tag.ToString();
-			if (Text.StartsWith(Prefix))
-			{
-				Tagged = Text;
-				break;
-			}
-		}
-		if (Tagged.IsEmpty())
-		{
-			if (It->ActorHasTag(FName(PREVIEW_TAG)))
-			{
-				It->SetActorHiddenInGame(true);
-			}
-			continue;
-		}
-		const int32 Index = FCString::Atoi(*Tagged.Mid(Prefix.Len()));
-		const bool bSelected = Index == static_cast<int32>(Definition.Hair);
-		It->SetActorHiddenInGame(!bSelected);
-		Shown += bSelected ? 1 : 0;
-	}
+	// Part-based composition (LXJ-452): one actor per hair/face option; both rows are visibility now.
+	SetHairVisible(World, static_cast<int32>(Definition.Hair));
+	SetFaceVisible(World, static_cast<int32>(Definition.Face));
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hairstyle %d -> %d preview(s) visible"),
-		static_cast<int32>(Definition.Hair), Shown);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: parts -> hair %d, face %d visible"),
+		static_cast<int32>(Definition.Hair), static_cast<int32>(Definition.Face));
 }
 
-// Debug switch for the machine check in NEXT-SESSION 447: show one hairstyle preview by index without
-// driving Enhanced Input from an editor script. It calls ApplyAppearance and nothing else.
+// Debug switches for the machine checks: show one hair/face option without driving Enhanced Input from
+// an editor script. They only flip their own row, so a hair check never resets the face.
 static FAutoConsoleCommandWithWorldAndArgs GCharMakeHairCommand(
 	TEXT("LingXuJie.CharMakeHair"),
-	TEXT("Show the character-creation preview for hairstyle index 0..7 (debug)."),
+	TEXT("Show the character-creation hair option 0..7 (debug)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
 		[](const TArray<FString>& Args, UWorld* World)
 		{
@@ -330,12 +413,23 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeHairCommand(
 				return;
 			}
 			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, HAIR_STYLE_COUNT - 1);
-			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
+			SetHairVisible(World, Index);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hair %d requested"), Index);
+		}));
+
+static FAutoConsoleCommandWithWorldAndArgs GCharMakeFaceCommand(
+	TEXT("LingXuJie.CharMakeFace"),
+	TEXT("Show the character-creation face option 0..7 (debug)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
+		[](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 1)
 			{
-				FLXJCharacterDef Definition;
-				Definition.Hair = static_cast<uint8>(Index);
-				Mode->ApplyAppearance(Definition);
+				return;
 			}
+			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, FACE_STYLE_COUNT - 1);
+			SetFaceVisible(World, Index);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: face %d requested"), Index);
 		}));
 
 ALXJSelectGameMode::ALXJSelectGameMode()

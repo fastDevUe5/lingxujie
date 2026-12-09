@@ -10474,6 +10474,38 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步（块 3）：`ALXJCharMakeGameMode` 改组件（body + 当前 hair + 当前 face）、
   `ApplyAppearance` 切可见性、补 `CharMakeFace`，然后 8 发型/8 脸机位门禁。
 
+## 454. LXJ-452 块 3：创建界面正式改为部件组件，站姿/切发/切脸跑通（2026-12-09）
+
+### 结论
+
+- `ALXJCharMakeGameMode` 已从「8 张合并预览」改为**部件组件**：1 个 base（`CreationPreview` 相机目标）
+  + 8 个 hair + 8 个 face，全部同一变换、同一个 0.3 s 落地；`ApplyAppearance` 用
+  `SetHairVisible`/`SetFaceVisible` 两个可见性开关；新增 `LingXuJie.CharMakeFace` 调试命令。
+- **两个新查明的坑**：
+  1. **预置 actor 的旋转不能继承**：部件是 Y-up，装配必须 `roll 90`；继承预置 actor 的旋转会把人放倒。
+  2. **共享 `SK_Manstand_default` 不能靠“兼容骨架”重定向**到部件骨架——播上去人物直接躺倒
+     （隐藏档停在绑定姿势、可见档被摆到腰）。每个部件必须播**自己 glTF 里的 `_Anim`**；
+     `build_creation_parts.py` 已改为 `import_animations=True`，`SpawnPart` 按 `<Mesh>_Anim` 加载。
+- **新库** `/Game/Moxiang/Skeletal/CreationParts`（17 个部件 + 各自 `_Anim`，共同中心导出）；
+  旧的 `Creation` 库与 8 张合并预览保留回退，不删。
+- 实测：`CHARMAKE: parts spawned - 1 base, 8 hair, 8 face (index 0 visible)`；默认
+  hair01+face01 站姿完整（`charmake_parts_clips.png`）；`CharMakeHair 2` → hair03
+  （`charmake_parts_hair03.png`）；`CharMakeFace 3` → face03（`charmake_parts_face03.png`）。
+- 编辑器现在停在 **L_CharMake，PIE 运行中**（人可直接看创建界面），PIE 里当前是 hair03 + face03。
+
+### 覆盖与盲区
+
+- 覆盖：部件装配、站姿、切发型、切脸、相机跟 base。
+- 盲区：**8 发型 + 8 脸逐档自动门禁未写**（旧 `charmake_framing.py` 还按 hair 包围盒量，要改成 base）；
+  各档脸部像素未逐项截图；`CreationParts` 的 `_Anim` 是 glTF 自带单帧动画，动作/时序未对原作；
+  服装/鞋/武器随身高体型缩放、女性一套未做。
+
+### 下一步
+
+- 写 `charmake_part_switch.py`：切 8 发型 + 8 脸，验证“恰好一档可见 + 站姿 + base 取景”，出 8/8 图。
+- 之后接身高/体型、女性一套；旧合并预览路线可以正式下线。
+
+
 
 
 

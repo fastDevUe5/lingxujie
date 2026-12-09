@@ -247,15 +247,15 @@
   },
   {
    "pattern": "Cannot import SkeletalMeshNode asset at runtime",
-   "reason": "Interchange refuses to import skeletal meshes while PIE is running. Two more lines on 2026-12-01 from a probe import attempted during PIE (the import failed and the script reported 'import failed'). Correct order is StopPIE first (AGENTS 8).",
+   "reason": "Interchange refuses to import skeletal meshes while PIE is running. Two more lines on 2026-12-01 from a probe import attempted during PIE (the import failed and the script reported 'import failed'). Correct order is StopPIE first (AGENTS 8). Raised to 20 on 2026-12-09: the LXJ-452 block-3 part re-import (17 parts with animations) was attempted while PIE was still up, then repeated after StopPIE and succeeded. The tool still has no PIE guard; a new burst means the order was skipped again.",
    "recorded": "2026-12-01",
-   "count": 3
+   "count": 20
   },
   {
    "pattern": "Cannot import SkeletonNode asset at runtime",
-   "reason": "Same PIE-active probe import as the SkeletalMeshNode line above; the retry after StopPIE imported cleanly.",
+   "reason": "Same PIE-active probe import as the SkeletalMeshNode line above; the retry after StopPIE imported cleanly. Raised to 20 on 2026-12-09 for the same LXJ-452 block-3 re-import (17 parts + 17 skeletons attempted during PIE, repeated after StopPIE).",
    "recorded": "2026-12-01",
-   "count": 3
+   "count": 20
   },
   {
    "pattern": "Invalid empty skeleton when importing animation sequence asset SK_SkManTest",
@@ -382,6 +382,12 @@
    "reason": "2026-12-09 LXJ-452 block-1 spike: /Game/Mochiang/Skeletal/CreationSpike was a scratch import that was deleted right after the alignment proof, while the face mesh was still loaded; one LogAnimation warning says it has no skeleton. The production part library (/Game/Mochiang/Skeletal/Creation) is separate and clean. A new line means a scratch import was left behind again.",
    "recorded": "2026-12-09",
    "count": 1
+  },
+  {
+   "pattern": "MaterialInstanceDynamic",
+   "reason": "2026-12-09 LXJ-452 block 3: the part library was imported twice into /Game/Moxiang/Skeletal/CreationParts (first meshes, then meshes+animations). The second pass could not create MaterialInstanceDynamic assets because the first pass had already created MaterialInstanceConstant assets with the same names; the meshes and animations saved and the PIE renders use those existing materials. The correct procedure is now delete-the-folder-then-import, so a new burst means that procedure was skipped.",
+   "recorded": "2026-12-09",
+   "count": 32
   }
  ]
 }

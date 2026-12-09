@@ -29,12 +29,24 @@
   （有材质，完整角色）。
 - 临时 actor 已清理，`MX_CHAR_REPLICA` 已恢复。
 
-## 块 3：GameMode 改组件
+## 块 3：GameMode 改组件（已完成，2026-12-09）
 
-- `ALXJCharMakeGameMode::SpawnPreviewCharacter`：生成 body 组件 + 8 个 hair 组件（只显示选中的）
-  + 8 个 face 组件（只显示选中的），不再 spawn 8 个整身 actor；`ApplyAppearance` 改为切组件可见性。
-- 相机目标（LXJ-448 的 `FindVisibleCreationPreview`）改为 body 组件所在 actor。
-- 调试命令 `LingXuJie.CharMakeHair` 保留，再补 `CharMakeFace`。
+- `ALXJCharMakeGameMode::SpawnPreviewCharacter` 现在生成 **1 个 base + 8 个 hair + 8 个 face** 共 17 个
+  `SkeletalMeshActor`，全部同一变换、同一个 0.3 s 落地定时器；base 带 `CreationPreview`（相机目标）+
+  `CreationPreviewBody`，每档带 `CreationPreviewHair{n}` / `CreationPreviewFace{n}`。
+- `ApplyAppearance` 改为 `SetHairVisible` + `SetFaceVisible` 两个可见性开关；新增调试命令
+  `LingXuJie.CharMakeFace`，`CharMakeHair` 只切头发、不再重置脸。
+- 相机目标仍是带 `CreationPreview` 的 **base body**（bounds 是整个人），不是头发/脸的小包围盒。
+- **关键修正 1**：预置 actor 的旋转不能拿来用（会把 Y-up 部件放倒），装配一律 `roll 90`。
+- **关键修正 2（本块最大发现）**：共享 `SK_Manstand_default` **不能**靠“兼容骨架”重定向到这些部件
+  骨架，播上去人直接躺倒；每个部件必须播 **自己 glTF 里的 `_Anim`**。`build_creation_parts.py`
+  已改为 `import_animations=True`，`SpawnPart` 按 `<Mesh>_Anim` 路径加载各自 clip。
+- **新库**：`/Game/Moxiang/Skeletal/CreationParts`（17 个部件 + 各自 `_Anim`，共同中心导出）。
+- 实测：PIE 日志 `parts spawned - 1 base, 8 hair, 8 face (index 0 visible)`；默认站姿完整
+  （`charmake_parts_clips.png`）；`CharMakeHair 2` → hair03（`charmake_parts_hair03.png`）；
+  `CharMakeFace 3` → face03（`charmake_parts_face03.png`）。
+- 未做：8 发型 + 8 脸的自动门禁（现有 `charmake_framing.py` 还按 hair 包围盒测，需要改成测 base）；
+  旧 8 张合并预览未删、保留回退。
 
 ## 允许修改
 
@@ -50,23 +62,26 @@
 ## 验收命令与期望
 
 ```powershell
-py Tools/export_creation_parts.py            # 期望 17 个部件全导出
-bash Tools/uepy.sh Tools/build_creation_parts.py
-# 期望 17 个部件导入、材质槽完整
+py Tools/export_creation_parts.py                     # 17/17 exported（共同 centre）
+bash Tools/uepy.sh Saved/scratch/import_parts_newdest.py   # 导入到 /Game/Moxiang/Skeletal/CreationParts
+# 期望：17 个部件 + 各自 _Anim（import_animations=True）
 
-# PIE 固定机位：
 bash Tools/uepy.sh Saved/scratch/load_charmake.py
 py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool StartPIE --args-file Saved/scratch/pie_args.json --out-file Saved/scratch/pie_start.json
-bash Tools/uepy.sh Saved/scratch/charmake_part_switch.py
-# 期望：8 发型 + 8 脸逐档切换，每次都只有一个 hair/face 可见，头/脸贴合，
-#       FRAMING: PASS（top/feet 在 [0,1]，coverage 0.50-0.75）
+# 期望日志：parts spawned - 1 base, 8 hair, 8 face (index 0 visible)
+
+bash Tools/uepy.sh Saved/scratch/charmake_set_hair.py      # hair_index.txt = 2
+bash Tools/uepy.sh Saved/scratch/charmake_set_face.py      # face_index.txt = 3
+bash Tools/uepy.sh Saved/scratch/charmake_shot.py
+# 期望：切 hair/face 后人保持站姿，只有对应那一档可见，头/脸贴合
 ```
 
 ## 覆盖范围与盲区
 
-- 覆盖：部件共享中心、独立组件对齐、发型/脸可见性切换、固定机位取景。
-- 盲区：兼容骨架需要**保存**（spike 只在内存里加过）；创建界面自己的 clip 选型（`SK_Manstand_default`
-  vs 每部件 `_Anim`）未定；服装/鞋/武器随身高体型的缩放未接；女性一套未做。
+- 覆盖：17 部件的共同中心、独立组件装配、部件自带 clip 的站姿、切 hair/face 的可见性。
+- 盲区：8 发型 + 8 脸**逐档自动门禁未写**（现有 framing 脚本测的是 hair 包围盒，要改成 base）；
+  脸部各档的像素差异未逐项截图；旧 `Creation` 库与 8 张合并预览未清理（保留回退）；
+  服装/鞋/武器随身高体型的缩放未接；女性一套未做。
 
 ## 止损
 

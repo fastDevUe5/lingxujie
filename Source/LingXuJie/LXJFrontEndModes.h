@@ -36,14 +36,14 @@ public:
 
 	virtual void StartPlay() override;
 
-	/** Swap the part followers to the definition's hair/face meshes (official leader-pose composition). */
+	/** Show the definition's hair and face options (one actor per option; visibility switch). */
 	void ApplyAppearance(const FLXJCharacterDef& Definition);
 
 private:
 	/**
-	 * Spawns the character being made: the base body plus the default hair and face, the last two attached to
-	 * the head bone. The client does the same in CCharMake::Init, which is why nothing is pre-placed in the
-	 * level (NEXT-SESSION 334/335).
+	 * Spawns the part-based character being made: one base body actor plus one actor per hair and face
+	 * option, all on the client's 95-bone rig and playing the same stand clip. The client does the same
+	 * in CCharMake::Init, which is why nothing is pre-placed in the level (NEXT-SESSION 334/335).
 	 */
 	void SpawnPreviewCharacter();
 

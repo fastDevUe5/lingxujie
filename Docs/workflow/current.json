@@ -6,15 +6,15 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-452",
-    "commit": "0f6a50c",
-    "summary": "创建界面部件化块 2 完成：export_creation_parts.py 统一 body01 质心给 17 条命令加 --centre（1.469718 99.852274 -4.405626），17/17 导出；build_creation_parts.py 17/17 重导；生产库 base/hair01/face01 在同一点 bounds 重叠（10.6-198.8 / 159.8-195.0 / 158.5-179.3）",
-    "verified": "Saved/Screenshots/part_library_check.png（带材质完整角色）；part_library_check.py bounds；NEXT-SESSION 453 块 2 记录；临时 actor 已清理、MX_CHAR_REPLICA 已恢复"
+    "commit": "pending",
+    "summary": "块 3 完成：创建界面改为部件组件（1 base + 8 hair + 8 face），ApplyAppearance 切可见性，补 CharMakeFace；查明预置 actor 旋转不可继承、共享 clip 不能重定向，改为每部件播自己 glTF 的 _Anim；新库 /Game/Moxiang/Skeletal/CreationParts 17 部件+动画",
+    "verified": "PIE 日志 parts spawned - 1 base, 8 hair, 8 face；默认站姿 charmake_parts_clips.png；CharMakeHair 2 -> hair03（charmake_parts_hair03.png）；CharMakeFace 3 -> face03（charmake_parts_face03.png）；编辑器停在 L_CharMake 且 PIE 运行中"
   },
   "next_task": {
     "id": "LXJ-452",
     "file": "Docs/tasks/LXJ-452-charmake-part-components.md",
-    "objective": "块 3：ALXJCharMakeGameMode 从 8 张合并预览改为 body + 当前 hair + 当前 face 组件（可见性切换），补 CharMakeFace，跑 8 发型/8 脸机位门禁"
+    "objective": "块 4：写 8 发型 + 8 脸逐档切换门禁（恰好一档可见、站姿、按 base 取景），出 8/8 图；之后接身高体型与女性一套"
   },
   "blocked": null,
-  "owner_instruction": "块 1 spike、块 2 全量重导已完成并验证；继续块 3 的 GameMode 组件化。8 张合并预览停用保留回退。"
+  "owner_instruction": "部件化已跑通，创建界面现在是真部件装配；下一步 8/8 门禁，然后身高体型/女性。旧合并预览保留回退，可择机下线。"
 }

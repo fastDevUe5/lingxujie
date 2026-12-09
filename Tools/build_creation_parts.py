@@ -10,7 +10,8 @@ block, worn layers pushed out, alpha-cut cloth masked) - it loads those helpers 
 copying them, so a fix there reaches both.
 
     bash Tools/uepy.sh Tools/build_creation_parts.py
-    bash Tools/uepy.sh Tools/build_creation_parts.py --check     # verify only, import nothing
+    bash Tools/uepy.sh Tools/build_creation_parts.py --check
+    bash Tools/uepy.sh Tools/build_creation_parts.py --dest /Game/Moxiang/Skeletal/CreationParts     # verify only, import nothing
 
 Why separate assets per part: the creation screen swaps hair and face live. In the merged player mesh a
 hairstyle is only a material slot, which cannot be swapped for a different shape.
@@ -73,7 +74,10 @@ def import_options():
     except Exception as error:  # noqa: BLE001
         log("no GLTFImportOptions available (%s); importing with defaults" % error)
         return None
-    for name, value in (("import_animations", False), ("import_skeletal_meshes", True)):
+    # Each part glTF carries the same stand_default animation authored against its own skeleton.
+    # Importing it gives every part its own clip, which is the only reliable way to pose parts whose
+    # skeletons differ (a shared clip from another rig does not retarget just by being "compatible").
+    for name, value in (("import_animations", True), ("import_skeletal_meshes", True)):
         try:
             options.set_editor_property(name, value)
         except Exception:  # noqa: BLE001 - property names differ between engine versions
@@ -147,7 +151,11 @@ def assign_materials(mesh, helpers, stem):
 
 
 def main(argv):
+    global DEST_ROOT
     check_only = "--check" in argv
+    for index, argument in enumerate(argv):
+        if argument == "--dest" and index + 1 < len(argv):
+            DEST_ROOT = argv[index + 1]
     helpers = load_helpers()
     options = import_options()
     rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
