@@ -8,6 +8,7 @@ material block, hair two-sided), loaded from Tools/build_character.py rather tha
 
     bash Tools/uepy.sh Tools/build_creation_previews.py
     bash Tools/uepy.sh Tools/build_creation_previews.py --check
+    bash Tools/uepy.sh Tools/build_creation_previews.py --hair 3   # one preview only
 """
 
 import json
@@ -132,11 +133,16 @@ def describe(mesh, stem):
 
 def main(argv):
     check_only = "--check" in argv
+    hair = None
+    for index, argument in enumerate(argv):
+        if argument == "--hair" and index + 1 < len(argv):
+            hair = int(argv[index + 1])
+    stems = ["m_hair%02d" % hair] if hair else STEMS
     helpers = load_helpers()
     rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
     report = []
     ok = 0
-    for stem in STEMS:
+    for stem in stems:
         if check_only:
             folder = "%s/%s" % (DEST_ROOT, stem)
             found = [path for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)
@@ -161,9 +167,9 @@ def main(argv):
         with open(REPORT, "w", encoding="utf-8") as handle:
             json.dump(report, handle, ensure_ascii=False, indent=1)
         print("WROTE " + REPORT)
-    log("%d of %d preview(s) %s" % (ok, len(STEMS), "present" if check_only else "imported"))
+    log("%d of %d preview(s) %s" % (ok, len(stems), "present" if check_only else "imported"))
     print("RESULT: creation previews %s" % ("present" if check_only else "imported"))
-    return 0 if ok == len(STEMS) else 1
+    return 0 if ok == len(stems) else 1
 
 
 try:

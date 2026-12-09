@@ -419,7 +419,7 @@ def axis_angle_quat(axis, angle):
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
 
 
-def build(objects, animations, source_name, extra_objects=None, single_bone=False):
+def build(objects, animations, source_name, extra_objects=None, single_bone=False, mirror_whole=False):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
@@ -555,13 +555,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
         count = each["vertex_num"]
 
         # Match the original-client view: hair03's fringe and long side locks point screen-left.
-        # Reflect the complete face/head with it, never the hair alone. Both use the same reflected
-        # head chain below, preserving every hair-to-head distance (NEXT-SESSION 431 measurement).
-        # This is a coordinated view conversion, not an extra per-hair translation or fitting matrix.
-        # It is an exception justified by hair03's reference; the default is the authored orientation.
-        # The face must follow the same flag: mirroring face01 in an export without hair03 would pair
-        # reflected vertices with the unreflected head chain (measured inconsistency, 2026-12-02).
-        mirror_geometry = mirror_head_group and each.get("part") in ("m_hair03", "m_face01")
+        # Option A of LXJ-450 (owner, 2026-12-09): the whole preview is mirrored together - body,
+        # garment, hands, shoes, hair and face. Mirroring only hair03+face01 left the face/hair on the
+        # other side of an unmirrored body (measured 93 cm apart in the reference pose).
+        mirror_geometry = mirror_head_group and (
+            mirror_whole or each.get("part") in ("m_hair03", "m_face01"))
         transformed = [(-p[0] if mirror_geometry else p[0], p[1], p[2])
                        for p in each["positions"]]
         normals = [(-n[0] if mirror_geometry else n[0], n[1], n[2])
@@ -622,7 +620,14 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
             active_joint_of = {source: joint_of[mirror]
                                for source, mirror in mirror_joint_of_bone.items()}
         if rigid is not None:
-            rigid = active_joint_of.get(rigid, rigid)
+            if mirror_whole and mirror_geometry and mirror_joint_of_bone:
+                # rigid_joint is a joint position, while active_joint_of is keyed by source bone
+                # index; map the rigid face's head joint through the same reflection by position.
+                mirror_joint_of_joint = {joint_of[source]: joint_of[mirror]
+                                         for source, mirror in mirror_joint_of_bone.items()}
+                rigid = mirror_joint_of_joint.get(rigid, rigid)
+            else:
+                rigid = active_joint_of.get(rigid, rigid)
         for v in range(count):
             if rigid is not None:
                 block_joints.append([rigid, 0, 0, 0])
@@ -732,7 +737,11 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
     hair03_meshes = [each for each in meshes if each.get("part") == "m_hair03"]
     if hair03_meshes and not single_bone:
         bone_by_source_index = {bone["index"]: bone for bone in bones}
-        used = {record[0] for each in hair03_meshes for record in each.get("bone_records", [])}
+        # Option A of LXJ-450: only the merged creation preview mirrors the whole character, so the
+        # reflected chain must cover every part's bones. The single-character export keeps the
+        # verified hair03+face-only mirror (mirror_whole defaults to False).
+        used = {record[0] for each in (meshes if mirror_whole else hair03_meshes)
+                for record in each.get("bone_records", [])}
         required = set(used)
         pending = list(used)
         while pending:
@@ -799,11 +808,12 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
 
     primitives = []
     used_materials = []
-    # Hair03's coordinated mirror is the only verified view exception. Other hair parts keep the
-    # authored orientation, and the face must not be mirrored on its own.
+    # Hair03's coordinated mirror is the only verified view exception. Option A (LXJ-450): the
+    # complete preview (body/garment/hands/shoes/hair/face) uses the reflected chain together, so no
+    # part is left on the authored side.
     mirror_head_group = any(each.get("part") == "m_hair03" for each in meshes)
     if mirror_head_group:
-        print("  head group: hair03 + face01 use the coordinated source-X mirror")
+        print("  whole preview: every part uses the coordinated source-X mirror")
     elif any(each.get("part") == "m_face01" for each in meshes):
         print("  face01: no hair03 in this export; keeping authored orientation (no mirror)")
     for each in meshes:
@@ -1276,6 +1286,12 @@ def main():
     single_bone = "--single-bone" in rest
     rest = [entry for entry in rest if entry != "--single-bone"]
 
+    # LXJ-450 option A: the merged creation preview mirrors the whole character (body, garment,
+    # hands, shoes, hair, face) so no part is left on the unmirrored side. Off by default: the
+    # single-character export keeps its verified hair03+face-only mirror.
+    mirror_whole = "--mirror-whole" in rest
+    rest = [entry for entry in rest if entry != "--mirror-whole"]
+
     # A part that declares no skeleton of its own (the face .mod files have zero bone blocks - the
     # client parents them rigidly to the head) still has to be exported onto the character's rig, or
     # the importer makes a one-bone skeleton and the part cannot be attached to anything. --bones
@@ -1377,7 +1393,7 @@ def main():
 
     gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
-                       extra_objects, single_bone)
+                       extra_objects, single_bone, mirror_whole)
 
     if u_islands:
         blob, flipped = mirror_u_islands(gltf, blob)

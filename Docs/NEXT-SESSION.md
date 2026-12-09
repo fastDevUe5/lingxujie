@@ -10367,6 +10367,53 @@ powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -TimeoutSeconds 
   必须得到同意后才能改导出器并重导资产。`Docs/workflow/current.json` 已置 `blocked`。
 - 编辑器：PIE 已停，仍停在 **L_CharMake**；视口相机已还原到 `(-39,-639,321)` yaw 90 pitch -6。
 
+## 452. LXJ-450 完成（owner 选 A）：hair03 预览整套镜像，头/脸贴回身体（2026-12-09）
+
+### 结论
+
+- **按 A 实施**：`export_mod_anim_gltf.py` 新增 `--mirror-whole`（默认关闭）。打开时：
+  - 镜像链 `required` 从「hair03 用到的骨」扩到**整套部件用到的骨**（96 主 + 39 镜像 + 公共根）；
+  - `mirror_geometry` 覆盖**所有部件**（body/衣/手/鞋/hair03/face01），几何、法线、绕序一起镜像；
+  - 刚性 face 的 head joint 用 `mirror_joint_of_joint` 按 **joint 位置**映射到镜像头骨（修掉原来的
+    「按 source bone index 查」的隐患）。
+- **默认路径不变**：`build()` 的 `mirror_whole=False`，单角色导出与 `batch_export.py` 行为不变；
+  `m_hair01` 重导后 SHA256 与改动前**完全相同**。
+- **只重导 hair03**：glTF 112 → **136 骨**，15 个材质段全部绑 `__hair03_mirror` 链；重导
+  `SK_CreationPreview03`（15 槽）。
+- **画面验收**：PIE index 2 的头贴回脖子（`charmake_hair2_mirror_fixed.png`）；
+  `charmake_framing.py` 0/2/7 → `FRAMING: PASS`（top 0.231 / feet 0.818 / coverage 0.586 / centre 0.44）。
+- **代价**：hair03 预览整体左右翻转，与其他 7 个发型朝向相反（A 的既定代价；与单角色
+  `SK_Character_Replica112` 的镜像约定一致）。
+
+### 证据与命令
+
+```powershell
+py Tools/export_creation_previews.py --hair 3      # 1 of 1 preview(s) exported
+& "C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" Saved\scratch\charmake_face_joints_all.py
+# 实测：m_hair03 joints 136，全部 15 段 mirror_used=全部，face01 joint 103 镜像头骨
+
+bash Tools/uepy.sh Tools/build_creation_previews.py --hair 3   # 经 Saved/scratch/import_hair03_preview.py
+# 实测：SK_CreationPreview03 15 slot(s)，1 of 1 imported
+```
+
+- 对比图：`Saved/Screenshots/charmake_hair03_mirror_fix.png`（hair01 vs hair03）。
+- 编辑器重启后 Live Coding 的内存补丁会丢：本次重启后先用 `bash Tools/live_compile.sh` 重新装回
+  当前源码，再起 PIE 验证（否则取景会退回旧 DLL 逻辑）。
+
+### 覆盖与盲区
+
+- 覆盖：hair03 的 glTF 关节归属、UE 重导、PIE 画面、0/2/7 取景门禁；m_hair01 导出哈希。
+- 盲区：其余 6 个发型未重导/未逐个截图（导出默认路径未变，m_hair01 哈希为证）；单角色
+  `SK_Character_Replica112` 未重导（默认关闭 `--mirror-whole`，但没跑一次完整 V1 复验）；
+  服装左右不对称在镜像后整体翻转，需 owner 目视确认。
+
+### 交接
+
+- 下一任务 **LXJ-451**：创建界面真实键盘输入路径验证（Enhanced Input → 面板 → `ApplyAppearance`），
+  仍用调试命令代替的盲区；任务卡 `Docs/tasks/LXJ-451-charmake-real-input.md`。
+- 编辑器：PIE 已停，停在 L_CharMake，视口相机已还原 `(-39,-639,321)` yaw 90 pitch -6。
+
+
 
 
 

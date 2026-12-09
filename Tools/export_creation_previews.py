@@ -66,7 +66,10 @@ def main(argv=None):
         if missing:
             print("  %-8s MISSING %s" % (hair, ", ".join(part + ".mod" for part in missing)))
             continue
-        command = [sys.executable, EXPORTER, paths[0], anim, output_path(hair)] + paths[1:] + ["--u-islands"]
+        # option A of LXJ-450: in the creation preview a hair03 character is mirrored as a whole
+        # (body/garment/hands/shoes + hair/face); the flag is inert for the other hairstyles.
+        command = [sys.executable, EXPORTER, paths[0], anim, output_path(hair)] + paths[1:] + [
+            "--u-islands", "--mirror-whole"]
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode != 0 or "wrote " not in result.stdout:
             print("  %-8s FAILED" % hair)

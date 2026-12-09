@@ -1,7 +1,22 @@
 # 任务卡：LXJ-450
 
-> owner：`待 owner 选择方案后指派`；状态：`blocked`（等 owner 在 A/B 中选一个）；基线提交：`见 git log -1`。
+> owner：`当前会话`；状态：`done`（owner 选 A，2026-12-09 完成）；基线提交：`见 git log -1`。
 > 交接预算：≤15 行；证据写 `Saved/Screenshots/` 与 `Saved/scratch/`。
+
+## 完成记录（2026-12-09）
+
+- **方案 A 实施**：`export_mod_anim_gltf.py` 新增 `--mirror-whole`（默认关闭，单角色/其他导出不受影响）；
+  打开时镜像链覆盖**整套部件**的骨骼，且 body/衣/手/鞋/hair03/face01 全部参与 S=diag(-1,1,1) 镜像。
+  `export_creation_previews.py` 对预览导出传 `--mirror-whole`；`build_creation_previews.py` 增加 `--hair N`。
+- **只重导 hair03**：`py Tools/export_creation_previews.py --hair 3`；glTF 从 112 骨变为 **136 骨**
+  （96 主 + 39 镜像 + 公共根），全部 15 个材质段都绑 `__hair03_mirror` 链，face01 仍绑 joint 103 镜像头骨；
+  随后 `build_creation_previews.py --hair 3` 重导 `SK_CreationPreview03`（15 槽）。
+- **验收**：PIE index 2 头贴回脖子（`Saved/Screenshots/charmake_hair2_mirror_fixed.png`）；
+  `charmake_framing.py` 0/2/7 → `FRAMING: PASS`（top 0.231 / feet 0.818 / coverage 0.586）；
+  m_hair01 重导哈希不变（默认路径未受影响）。
+- **代价（owner 已知）**：hair03 预览**整体左右翻转**，与其他发型朝向相反；这是单角色
+  `SK_Character_Replica112` 的已验证镜像约定。若 owner 改主意，回到方案 B 只需去掉 `--mirror-whole`。
+- 验证方式：`Saved/Screenshots/charmake_hair03_mirror_fix.png`（hair01 vs hair03 并排）。
 
 ## 唯一目标
 
