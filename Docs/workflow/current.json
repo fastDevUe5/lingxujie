@@ -6,7 +6,7 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-452",
-    "commit": "pending",
+    "commit": "0f6a50c",
     "summary": "创建界面部件化块 2 完成：export_creation_parts.py 统一 body01 质心给 17 条命令加 --centre（1.469718 99.852274 -4.405626），17/17 导出；build_creation_parts.py 17/17 重导；生产库 base/hair01/face01 在同一点 bounds 重叠（10.6-198.8 / 159.8-195.0 / 158.5-179.3）",
     "verified": "Saved/Screenshots/part_library_check.png（带材质完整角色）；part_library_check.py bounds；NEXT-SESSION 453 块 2 记录；临时 actor 已清理、MX_CHAR_REPLICA 已恢复"
   },
