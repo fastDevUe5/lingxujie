@@ -6,7 +6,7 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-452",
-    "commit": "pending",
+    "commit": "4eee5db",
     "summary": "块 3 完成：创建界面改为部件组件（1 base + 8 hair + 8 face），ApplyAppearance 切可见性，补 CharMakeFace；查明预置 actor 旋转不可继承、共享 clip 不能重定向，改为每部件播自己 glTF 的 _Anim；新库 /Game/Moxiang/Skeletal/CreationParts 17 部件+动画",
     "verified": "PIE 日志 parts spawned - 1 base, 8 hair, 8 face；默认站姿 charmake_parts_clips.png；CharMakeHair 2 -> hair03（charmake_parts_hair03.png）；CharMakeFace 3 -> face03（charmake_parts_face03.png）；编辑器停在 L_CharMake 且 PIE 运行中"
   },
