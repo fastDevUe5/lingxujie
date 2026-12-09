@@ -6,7 +6,7 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-450",
-    "commit": "pending",
+    "commit": "93a454b",
     "summary": "采纳 Kimi 的 Live Coding 结论：Ctrl+Alt+F11 是 RawInput 热键、keybd_event 永不触发；工具改走异步 LiveCoding.Compile（live_compile.sh + live_compile_cmd.py，.ps1 变转发器）；补 gotcha #159 并更正第 449 节",
     "verified": "两次实测 11-14 s：Starting Live Coding compile. -> Live coding succeeded，exit 0；audit_tooling RESULT: clean；引擎源码行号 LiveCodingModule2.cpp:119-139 / LiveCodingModule.cpp:430-437"
   },
