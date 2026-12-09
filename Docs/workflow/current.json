@@ -6,7 +6,7 @@
   "phase": "P2 角色",
   "last_completed": {
     "id": "LXJ-450",
-    "commit": "pending",
+    "commit": "1c6ab37",
     "summary": "按 owner 选的 A 实施：hair03 创建预览整套部件一起镜像。export_mod_anim_gltf.py 新增 --mirror-whole（默认关闭，单角色路径不变），预览导出传该 flag；hair03 glTF 112->136 骨、15 段全绑镜像链；重导 SK_CreationPreview03；build_creation_previews.py 增加 --hair",
     "verified": "PIE index2 头贴回脖子（charmake_hair2_mirror_fixed.png）；charmake_framing 0/2/7 FRAMING PASS（top .231/feet .818/coverage .586）；m_hair01 重导 SHA256 不变；face_joints_all: m_hair03 joints 136 全段镜像、face joint 103"
   },
