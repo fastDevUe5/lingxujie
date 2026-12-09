@@ -10409,9 +10409,15 @@ bash Tools/uepy.sh Tools/build_creation_previews.py --hair 3   # 经 Saved/scrat
 
 ### 交接
 
-- 下一任务 **LXJ-451**：创建界面真实键盘输入路径验证（Enhanced Input → 面板 → `ApplyAppearance`），
-  仍用调试命令代替的盲区；任务卡 `Docs/tasks/LXJ-451-charmake-real-input.md`。
-- 编辑器：PIE 已停，停在 L_CharMake，视口相机已还原 `(-39,-639,321)` yaw 90 pitch -6。
+- 下一任务 **LXJ-451**：8 个发型全量固定机位截图 + 取景/贴合门禁（含 hair03 镜像后），
+  任务卡 `Docs/tasks/LXJ-451-charmake-all-hairstyles.md`。
+- 编辑器：**已切回主图 `LingXuJie`**，视口相机 `8950,-6200,3900` yaw 0 pitch -2
+  （`Tools/Status.ps1` 的 `default view: yes`）。
+- ⚠️ **教训（2026-12-09 人指出）**：`L_CharMake` 在编辑器世界里只有天空/灯光，角色是 PIE 里由
+  GameMode 生成的；把“创建界面机位”当默认还原，人看到的是一屏空气。**收尾机位必须用
+  `Tools/reset_view.py` 的主图兰州广场默认位**，或在 PIE 里让人看创建画面——不能拿空关卡的
+  自定义机位冒充默认。
+
 
 
 
