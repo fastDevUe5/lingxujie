@@ -1,0 +1,73 @@
+# 任务卡：LXJ-453
+
+> owner：`当前会话（研究/验收）；DeepSeek（后续按卡实现）`；执行级别：`L2 核心研究`。
+> 状态：`in_progress`；基线提交：`06351c222730f461578c802f25a646d29dc08d85`。
+> 用户已明确范围：**整个客户端**，不是仅兰州17＋玉门关19。
+> 交接预算：≤15 行；完整清单和证据放研究区，工程只保留指针与结论。
+
+## 唯一目标
+
+从固定安装包 `Desktop/mx/MXCN_241028.exe` 重建独立、可复核的研究区，形成覆盖整个客户端的
+源文件索引、PAK 条目索引、格式能力矩阵、数据/行为缺口账和 DeepSeek 实施任务卡；
+**先证明资料完整，再授权 UE 实现，不把旧笔记或样例猜测当作完成。**
+
+## 先读
+
+- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 439、444、445、456 节（只读相关段）。
+- `Docs/UE5-Knowledge/deepseek-agent-handbook.md`（只约束之后的 UE 实现）。
+- 研究区 `C:\Users\tk\Desktop\moxiang-study\AGENTS.md` 与后续 `Docs/capability-report.md`。
+
+## 允许修改
+
+- `C:\Users\tk\Desktop\moxiang-study\`：新建研究工具、报告和本地提取产物；有自己的 git。
+- 本工程仅 `Docs/tasks/LXJ-453-client-source-recovery.md`、`Docs/workflow/current.json`、
+  `Docs/NEXT-SESSION.md` 及后续明确新增的研究交接文档。
+
+## 禁止
+
+- 不运行安装程序、不让原客户端联网、不修改桌面 `mx/MXCN_241028.exe`。
+- 不操作 UE 编辑器/PIE/MCP，不重建地图，不替换正式资产，不修改现有 C++/配置/验收阈值。
+- 不把旧韩服/台服/工具包字段与数值当作当前 CN2025 事实；跨版本只保留为冲突证据。
+- 不用文件名相似代替引用证明；不把“已解包/已导出”写成“已还原/已验收”。
+- 不删除历史日志或加白名单压零；全局 UE 日志门禁未处理前，后续 UE 实现卡不得开工。
+- 同一问题两轮没有新证据即停；记录未知，禁止猜值。
+
+## 执行块
+
+1. **恢复基线**：只读完整解开 NSIS；记录安装包 SHA-256、5,031 文件清单、逐文件哈希与冲突。
+2. **全包索引**：枚举每个 PAK 的记录、逻辑名、净载荷、哈希、重复/冲突；覆盖所有条目而非角色子集。
+3. **格式与数据**：按 MOD/ANM/CHX/CHR、地图/STM/VCH、贴图/材质、特效、UI、音频、数据表、
+   可执行模块分别建立 parser/decoder 状态；每条记录标 `decoded / partial / blocked / unsupported`。
+4. **行为与协议**：从当前客户端可执行模块和资源引用还原类、字段、流程、网络消息与运行时规则；
+   旧源码只辅助定位符号，必须回到当前二进制或当前数据复核。
+5. **复刻资料包**：输出机器可读 manifest、coverage、conflicts、dependency graph 和人工入口；
+   对每个玩法域生成“资料完成→转换→UE 实现→原作对照”的独立 DeepSeek 任务卡。
+6. **派工门禁**：资料不足的卡保持 blocked；资料足够的卡也必须一次一个可观察目标、独立验收和回退。
+
+## 当前块验收命令与期望（块 1–2）
+
+```powershell
+py C:\Users\tk\Desktop\moxiang-study\Tools\verify_baseline.py
+# ARCHIVE_FILES: 5031/5031
+# ARCHIVE_SHA256: e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b
+# PAK_ENTRIES: <indexed>/<discovered>，两者相等
+# CONFLICTS: 0（若非 0 则 BASELINE: CONFLICT，不得写成 PASS）
+# BASELINE: PASS
+```
+
+## 覆盖范围与盲区
+
+- 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
+- 盲区：安装包本身没有的服务端逻辑、后期热更、第三方服务器数据；动态行为若未实测标 `⚠️ 未验证`。
+- “整个客户端”表示索引不得遗漏，不表示所有未知格式会在一块内自动解出；阻塞项必须进入缺口账。
+- 当前全局 `preflight` 因第 452 块历史调试日志有 13,788 条问题；本卡不触碰 UE，也不宣称工程恢复 ready。
+
+## 止损
+
+解包失败先保存 7-Zip 原始返回码和日志；PAK 解析失败保留偏移、前后字节和样本哈希。
+同一格式两轮无新证据就标 blocked，交回研究负责人；不得跳过失败项后报告 100%。
+
+## 交接
+
+- 每块更新研究区 `Docs/NEXT-SESSION.md` 并提交研究区 git；工程同步本卡/current/NEXT-SESSION 后提交工程 git。
+- DeepSeek 只读资料包和被派任务卡，不自由扩范围；完成后返回提交、文件、验收、偏差与风险（≤15 行）。

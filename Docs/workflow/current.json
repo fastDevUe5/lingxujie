@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-10",
-  "status": "done",
-  "phase": "P2 角色",
+  "status": "in_progress",
+  "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-452",
     "commit": "2ed695d",
@@ -11,10 +11,10 @@
     "verified": "charmake_part_switch.json PASS 16/16；charmake_pie_capture_all.json PASS 16/16 errors=[]；16 PNG 非空且哈希全不同；charmake_png_pixel_diff.json PASS（1510–9238 changed pixels）；workflow/retro/handoff=0、diff-check=0；全局 log_scan=13788、preflight 因历史调试日志 blocked；未做图像目视审美检查；PIE 已停，默认视口还原 yes"
   },
   "next_task": {
-    "id": "LXJ-452",
-    "file": "Docs/tasks/LXJ-452-charmake-part-components.md",
-    "objective": "本卡块 1–4 已完成；等待用户授权下一张任务卡（身高/体型、女性或其他范围），开始前先处理/明确全局日志门禁"
+    "id": "LXJ-453",
+    "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
+    "objective": "用户授权整个客户端：先完成 NSIS 全量解包、全文件哈希和全 PAK 条目索引，再按格式/行为缺口分块研究；本卡不操作 UE"
   },
   "blocked": null,
-  "owner_instruction": "块 4 自动验收完成但 preflight 受本轮早期调试日志影响仍为 blocked；不自动继续新功能，不用白名单压零，不宣称目视或原作一致性通过。"
+  "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 仍因第 452 块历史调试日志 blocked（13788 条）；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"
 }
