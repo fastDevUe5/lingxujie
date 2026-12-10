@@ -30,9 +30,9 @@ namespace
 	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
 	bool GSelectEnterHeld = false;
 
-	// Part-based creation character (LXJ-452): one base mesh plus one actor per hair/face option, all on
-	// the same 95-bone client rig and playing the same stand clip. Switching a row is visibility, not a
-	// re-import and not a merged whole-body mesh.
+	// Part-based creation character (LXJ-452): one base mesh plays the stand clip; every hair/face
+	// follower reuses its evaluated pose through SetLeaderPoseComponent. Switching a row is visibility,
+	// not a re-import, an independent clip, or a merged whole-body mesh.
 	const TCHAR* PREVIEW_TAG = TEXT("CreationPreview");            // camera target (visible base body)
 	const TCHAR* PREVIEW_BODY_TAG = TEXT("CreationPreviewBody");    // distinguishes the spawned base
 	const TCHAR* PREVIEW_HAIR_INDEX_TAG = TEXT("CreationPreviewHair");
@@ -126,7 +126,7 @@ namespace
 	}
 
 	ASkeletalMeshActor* SpawnPart(UWorld* World, const TCHAR* MeshPath, const FVector& Location,
-	                              const FRotator& Rotation)
+	                              const FRotator& Rotation, USkeletalMeshComponent* LeaderPoseComponent)
 	{
 		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
 		if (!Mesh)
@@ -148,23 +148,28 @@ namespace
 			Component->SetSkeletalMeshAsset(Mesh);
 			Component->SetRelativeScale3D(FVector(1.f));
 			Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			// Hidden parts must keep evaluating the clip, otherwise a hair/face shown later starts at
-			// t=0 while the body is a second in, and the head snaps into a different pose.
+			// Keep hidden followers registered so a newly selected part refreshes immediately.
 			Component->VisibilityBasedAnimTickOption =
 				EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-			// Each part carries the same stand_default clip, authored against its own skeleton. A clip
-			// from another rig (even a "compatible" one) does not retarget here: it laid the character
-			// out on its side (measured 2026-12-09).
-			const FString ClipPath = AnimPathFor(MeshPath);
-			if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
+			if (LeaderPoseComponent)
 			{
-				Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-				Component->SetAnimation(Clip);
-				Component->Play(true);
+				// Official UE5 part mechanism: the base owns the pose and followers map bones by name.
+				// Do not play an independent clip on a follower; that can desynchronise head attachment.
+				Component->SetLeaderPoseComponent(LeaderPoseComponent, true);
 			}
 			else
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: part clip missing (%s)"), *ClipPath);
+				const FString ClipPath = AnimPathFor(MeshPath);
+				if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
+				{
+					Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+					Component->SetAnimation(Clip);
+					Component->Play(true);
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base clip missing (%s)"), *ClipPath);
+				}
 			}
 		}
 		return Actor;
@@ -247,22 +252,21 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		}
 	}
 
-	// Base body + one actor per hair/face option, all at the same transform and playing the same clip.
-	ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESH, SpawnLocation, SpawnRotation);
-	if (Base)
-	{
-		Base->Tags.Add(FName(PREVIEW_TAG));
-		Base->Tags.Add(FName(PREVIEW_BODY_TAG));
-	}
-	else
+	// Base body + one actor per hair/face option at a common transform; followers reuse the base pose.
+	ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESH, SpawnLocation, SpawnRotation, nullptr);
+	if (!Base || !Base->GetSkeletalMeshComponent())
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_MESH);
+		return;
 	}
+	Base->Tags.Add(FName(PREVIEW_TAG));
+	Base->Tags.Add(FName(PREVIEW_BODY_TAG));
+	USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 
 	int32 HairSpawned = 0;
 	for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
 	{
-		ASkeletalMeshActor* Actor = SpawnPart(World, PART_HAIR_MESHES[Index], SpawnLocation, SpawnRotation);
+		ASkeletalMeshActor* Actor = SpawnPart(World, PART_HAIR_MESHES[Index], SpawnLocation, SpawnRotation, BasePose);
 		if (!Actor)
 		{
 			continue;
@@ -275,7 +279,7 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 	int32 FaceSpawned = 0;
 	for (int32 Index = 0; Index < FACE_STYLE_COUNT; ++Index)
 	{
-		ASkeletalMeshActor* Actor = SpawnPart(World, PART_FACE_MESHES[Index], SpawnLocation, SpawnRotation);
+		ASkeletalMeshActor* Actor = SpawnPart(World, PART_FACE_MESHES[Index], SpawnLocation, SpawnRotation, BasePose);
 		if (!Actor)
 		{
 			continue;

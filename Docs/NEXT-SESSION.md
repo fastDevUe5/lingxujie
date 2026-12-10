@@ -10532,6 +10532,63 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - DeepSeek 接到具体 UE 任务时先读手册、当前指针和任务卡；按任务卡的最小验收执行，不把本手册当成新的工作范围。
 - 本块只提交上述文档变更；LXJ-452 的实现状态、编辑器现场和 `current.json` 均保持不变。
 
+## 456. LXJ-452 块 4：官方 leader-pose + 8 发型/8 脸自动门禁完成（2026-12-10）
+
+### 结论与官方机制
+
+- 创建预览仍是 1 个 base + 8 个 hair + 8 个 face，但部件动画已从块 3 的“各自播放 `_Anim`”改为
+  **base 播放 stand，16 个 follower 复用 base 已求值姿势**；切换只改可见性，机位始终跟 base。
+- `[官方]` 使用 `USkinnedMeshComponent::SetLeaderPoseComponent(BasePose, true)`：声明
+  `SkinnedMeshComponent.h:1884`，实现 `SkinnedMeshComponent.cpp:3178`，按骨骼名映射在 `:3470–3499`。
+  与旧方案差别是 follower 不再各自求值单帧 clip，也不使用逐部件位置/缩放补丁。
+- 功能代码已在编辑器内 Live Coding 编译通过，其后仅修正注释。base 缺失会记录 `CHARMAKE: base body missing`
+  并中止 follower 创建；本块没有改资产、地图、输入、身高体型或女性选项。
+
+### 自动验收证据
+
+- `Saved/scratch/charmake_part_switch.json`：**PASS 16/16**，`global_errors=[]`、逐例 `failures=[]`；
+  每例 17 个 tagged actors、唯一 hair/face 可见、leader 引用和共同变换有效，头/骨盆误差均 `0 cm`，
+  follower `playing=0`。base 高度覆盖 `0.5864568–0.5864824`、水平中心 `0.4347325–0.4348218`。
+- `Saved/scratch/charmake_pie_capture_all.json`：**PASS 16/16**，`errors=[]`。每例通过 game-world
+  `HighResShot 1` 等待新 PNG 稳定落盘，再复制为 `charmake_gate_hair01..08.png` / `face01..08.png`。
+  早期 `CaptureViewport` 拍到的是编辑器视口，不能作为本 PIE 切换证据；没有因此重导资产。
+- `Saved/scratch/charmake_png_validation.json`：16 张非空、16 个 SHA-256 全不同；
+  `Saved/scratch/charmake_png_pixel_diff.json`：**PASS**，14 个非基准选项对各自基准的变化像素
+  （任通道差 `>8`）为 `1510–9238`。联系表为 `Saved/Screenshots/charmake_gate_contact_sheet.png`。
+- 复验前置为编辑器已打开 `L_CharMake` 且 PIE 正常；以下命令为异步，必须等对应 PASS 日志再读 JSON：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\charmake_pie_capture_all.py
+  # 期望：CHARMAKE PIE CAPTURE: PASS cases=16 errors=[]
+  powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path Saved\scratch\charmake_part_switch.py
+  # 期望：CHARMAKE PART GATE: PASS (16/16 cases)
+  & 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved\scratch\charmake_validate_pngs.py
+  # 期望：PNG_GATE: count=16 unique=16 nonempty=True
+  & 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved\scratch\charmake_compare_pngs.py
+  # 期望：PIXEL_DIFF_GATE PASS cases=14 min_changed=1510 max_changed=9238
+  ```
+
+### 偏差、日志与现场
+
+- hair03/index 2 为 112 bones，base 为 95；当前按骨骼名的 leader 映射及头/骨盆位置均通过，
+  但额外骨骼长期兼容未证明。glTF `_Anim` 是单帧来源，不证明原动画时序或原作动作一致。
+- **当前模型没有图像输入能力，未做逐图目视审美检查**。结构/像素 PASS 只证明选项可见、引用/取景达标且图像有差异，
+  不等于用户目视验收、原作一致性、女性/服装/整包 cooking 通过。
+- 全局 `bash Tools/log_scan.sh` 未通过：`RESULT: 13788 problem(s)`（13787 条早期 `tick()` 签名调试异常 +
+  1 条 `EditorToolset.ScriptingToolset` 名称错误，new warnings 0）。这些是本轮已停止使用的早期路径，
+  但日志仍在，未加白名单压零。`py Tools/preflight.py` 因此为 **blocked / exit 1**；
+  同次 workflow=0、retro=0、handoff=0，`git diff --check` exit 0。完整输出在
+  `Saved/scratch/charmake_log_scan.txt` 与 `charmake_preflight.txt`。
+- 最终 capture 完成（14:48:57）→结构 PASS（14:50:59）→视口还原的 101 条 scoped MCP 记录无 Python/
+  base/bone 错误，见 `Saved/scratch/charmake_block4_final_logs.txt`；它不替代上述全局扫描。
+- PIE 已停。控制台 `RebuildInEditor -Script Tools\reset_view.py` 曾超时，未记成功；改用同一文件的 MCP
+  `run_python.ps1` 后，`Status.ps1` 实测 camera `(8950,-6200,3900) yaw 0 pitch -2`、default view **yes**、
+  windows **none**。编辑器保持打开，未重建地图、未改窗口尺寸。
+
+### 下一步
+
+- 本块到此停止，不自动扩展。下一块由用户授权身高/体型、女性或其他新任务卡；开始前先处理/明确全局日志门禁，
+  不得靠白名单掩盖错误；如必须关闭或重启编辑器，先征得用户同意。
+
 
 
 
