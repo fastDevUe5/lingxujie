@@ -133,6 +133,23 @@ $env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 36 te
 py Tools\summarize_inventory.py  # IMAGE_CENSUS: VERIFIED；EFFECTIVE decoded=8486，unclassified=5045
 ```
 
+## 进度：块 4D 已完成（MTL 固定布局＋直接贴图闭包）
+
+- 研究区提交：`b6c31fe`；108/108 MTL 通过 1,456-byte 固定布局、严格 CP949/NUL/零填充验收，语义仍 partial。
+- 111 个直接贴图引用 resolved/missing=**46/65**（TGA 6/71、TIF 40/40）；65 个同 stem DDS 只记候选，直接边仍 missing，`runtime_binding=not_run`。
+- 总闭包 resolved/discovered=**23,949/24,088**，missing=139、ambiguous/unsupported=0；基础 decoded=**1,459**，有效 decoded=**8,594**。
+- 旧 74 个缺失 occurrence、92 个语法问题和 42 组旧碰撞完整保留；45 tests OK，两次全量生成的 9 份报告/账本 SHA-256 全同。
+- 下一步继续地图/MOD-ANM 数值语义/BEFF-BIN/音频/PE；DDS 替换规则必须由 PE 函数/数据引用证明或否决，不凭同 stem 候选定案。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 45 tests ... OK
+& $python Tools\format_census.py       # MTL decoded=108 partial=0 errors=0；FORMAT_CENSUS: PASS
+& $python Tools\reference_closure.py   # REFERENCES: 24088 resolved=23949 missing=139 ambiguous=0 unsupported=0
+& $python Tools\summarize_inventory.py # EFFECTIVE decoded=8594；PAYLOAD decoded=1459；COVERAGE: FORMAT_CENSUS
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

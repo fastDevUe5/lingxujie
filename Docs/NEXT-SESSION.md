@@ -10655,6 +10655,20 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   工程 `current.json` 可解析、diff-check 通过；`py Tools\preflight.py` 仍被既有 UE 日志门禁 blocked，本卡未清理或放宽。
 - 下一步：解码 MTL 并扩展精确贴图闭包，继续地图/MOD-ANM 语义/BEFF-BIN/音频/PE；资料不足的实现卡保持 blocked。
 
+## 462. LXJ-453 块 4D：MTL 固定布局与直接贴图身份闭包（2026-12-10）
+
+- 研究区提交 `b6c31fe`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 108/108 MTL 通过固定 1,456-byte 布局、严格 CP949/NUL/零填充验收；仅固定布局/引用语法 decoded，材质语义仍 partial。
+- 111 个直接贴图引用 resolved/missing=**46/65**（TGA 6/71、TIF 40/40）；65 个同 stem DDS 全部只记候选，
+  直接边仍 missing，`runtime_binding=not_run`，不得用候选存在冒充原作替换规则。
+- 总引用 resolved/discovered=**23,949/24,088**，missing=139、ambiguous/unsupported=0；唯一边 7,698、重复组 771、循环 0。
+  基础 decoded/partial/unclassified=**1,459/9,252/12,072**，图像叠加有效值=**8,594/9,252/4,937**，总分母仍为 22,783。
+- 回归保留旧 74 个缺失 occurrence（65 个聚合行）、92 个语法问题和 42 组旧碰撞；图像报告哈希不变。
+- 复核：研究区 bundled Python `unittest discover` → **45 tests OK**；连续两次全量生成 9 份报告/账本 SHA-256 全同；
+  `reference_closure.py` → `REFERENCE_CLOSURE: PARTIAL`、`REFERENCE_TOOL: PASS`；`summarize_inventory.py` → `COVERAGE: FORMAT_CENSUS`。
+  工程 `current.json` 可解析、diff-check 通过；`py Tools\preflight.py` 仍被既有 UE 日志门禁 blocked，未清理或放宽。
+- 下一步：继续整个客户端的地图/MOD-ANM 数值语义/BEFF-BIN/音频/PE；DDS 替换须由 PE 函数边界、调用者与数据引用证明或否决，资料不足的实现卡继续 blocked。
+
 
 
 

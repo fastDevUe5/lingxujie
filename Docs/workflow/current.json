@@ -13,7 +13,7 @@
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块1–3、4A结构census、4B精确引用身份闭包及4C全量图像严格像素验收已完成（研究提交d57625c，7135/7135 decoded、35773面、36 tests；有效decoded=8486）；下一块解码MTL并扩展贴图闭包，继续地图/BIN-BEFF/音频/PE，语义/行为仍partial，本卡不操作UE"
+    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收及4D MTL固定布局/直接贴图闭包已完成（研究提交b6c31fe，MTL108/108、直接贴图46/111、65个缺失保留且DDS仅候选、45 tests；基础decoded=1459、有效decoded=8594）；下一块继续地图/MOD-ANM数值语义/BIN-BEFF/音频/PE，DDS替换须由PE证据证明或否决，本卡不操作UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"
