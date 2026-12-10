@@ -10589,6 +10589,20 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 本块到此停止，不自动扩展。下一块由用户授权身高/体型、女性或其他新任务卡；开始前先处理/明确全局日志门禁，
   不得靠白名单掩盖错误；如必须关闭或重启编辑器，先征得用户同意。
 
+## 457. LXJ-453 块 1–2：整个固定客户端与 17,752 条 PAK 基线闭环（2026-12-10）
+
+- 研究区提交 `845644a`（`research: verify complete client archive and PAK baseline`）；未执行安装包，未操作 UE/PIE/MCP。
+- 固定安装包 SHA-256 `e4435753c20b1254298311b520b776c4a0448b19b808615a74240772e1ad335b`；静态解包
+  **5,031 文件 / 2,523,792,160 bytes**，逐文件大小/SHA-256/magic 已入账。
+- 7 个 PAK 共 **17,752/17,752** 条记录完成严格边界、原始名称、净载荷哈希与 EOF 校验；包内重复名 0、
+  歧义冲突 0、包尾残留 0；跨 PAK 同名 621 组保留包限定身份，不自动当作冲突。
+- 实测并修正 CP949 文件名支持（`Effect.pak@7216740`，raw hex 保留）；synthetic PAK 测试 **4/4 OK**。
+- 复核：`py C:\Users\tk\Desktop\moxiang-study\Tools\verify_baseline.py` →
+  `ARCHIVE_FILES: 5031/5031`、`PAK_ENTRIES: 17752/17752`、`CONFLICTS: 0`、`BASELINE: PASS`。
+- 能力矩阵：研究区 `Docs/capability-report.md`、`Docs/coverage.json`。5,107 MOD、4,053 ANM、1,207 CHX、
+  全部地图/贴图/BEFF/BIN/音频/模块仍为 `unclassified`；本块只证明完整解包和索引，不证明解码或复刻。
+- 下一步：按包限定路径提取全部净载荷并二次验哈希，再按整格式分母恢复引用、字段与行为；资料不足的 DeepSeek 卡保持 blocked。
+
 
 
 

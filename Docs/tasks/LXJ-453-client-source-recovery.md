@@ -55,6 +55,12 @@ py C:\Users\tk\Desktop\moxiang-study\Tools\verify_baseline.py
 # BASELINE: PASS
 ```
 
+## 进度：块 1–2 已完成
+
+- 研究区提交：`845644a`；`BASELINE: PASS`，`ARCHIVE_FILES: 5031/5031`，`PAK_ENTRIES: 17752/17752`，`CONFLICTS: 0`。
+- 包内重复名 0、包尾残留 0；跨 PAK 同名 621 组已单独入账。4 个 PAK synthetic/boundary tests 全过。
+- 详见研究区 `Docs/capability-report.md`、`Docs/coverage.json`、`Docs/NEXT-SESSION.md` 第 1 节；载荷仍为 `unclassified`，不得据此派 UE 实现。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
