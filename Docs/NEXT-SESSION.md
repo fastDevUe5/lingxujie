@@ -10615,6 +10615,21 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 本块只证明字节完整；所有 MOD/ANM/CHX/地图/贴图/BEFF/BIN/音频/模块仍是 `INDEXED_ONLY`，
   下一步按固定分母恢复字段、引用和行为，资料不足的 DeepSeek 卡继续 blocked。
 
+## 459. LXJ-453 块 4A：统一 22,783 条载荷账与四种格式结构验收（2026-12-10）
+
+- 研究区提交 `4d3a6b0`；未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP、未向 DeepSeek 派工。
+- loose 5,031＋PAK 净载荷 17,752 形成 22,783 条确定身份；两次 census 的逐记录账本 SHA-256 均为
+  `c324e70b0b52fe056a2ae3221f8fa4981af3ccaaefd95b4c5c38b8cdd3711546`。
+- MOD **5,107/5,107**、ANM **4,053/4,053** 严格容器边界到 EOF，零解析错误；语义仍 partial。
+  ANM 固定 position/rotation/scale=`20/24/36`、animated-mesh=`24+12*nv+8*nt`，未知数值与头字段未猜。
+- CHX decoded/partial=**1,119/88**，CHR=**232/4**，仅限列表语法层；保留 87 个模型/LOD 计数异常、
+  3 个 motion 计数异常、1 个未知 `z`、1 个空 CHR，没有为通过率清洗源异常。
+- 全客户端 decoded 1,351＋partial 9,252＋unclassified 12,180=22,783；17 tests OK。
+- 复核：研究区运行 `py Tools\format_census.py` → `PARSE_ERRORS: 0`、`FORMAT_CENSUS: PASS`；
+  `py Tools\summarize_inventory.py` → `FORMAT_CENSUS: VERIFIED`、`COVERAGE: FORMAT_CENSUS`。
+- 下一步：建立 CHX/CHR→MOD/ANM/MTL→贴图引用闭合及 missing/duplicate/cycle/version-conflict 账；
+  地图、图像、BEFF/BIN、音频、PE/协议继续整格式分批恢复，不能把语法 decoded 当行为一致。
+
 
 
 

@@ -77,6 +77,27 @@ py C:\Users\tk\Desktop\moxiang-study\Tools\verify_extraction.py
 # EXTRACTION: PASS
 ```
 
+## 进度：块 4A 已完成（统一 census＋四种格式结构层）
+
+- 研究区提交：`4d3a6b0`；22,783 条统一身份逐条入账，连续重跑记录账本 SHA-256 均为 `c324e70b0b52fe056a2ae3221f8fa4981af3ccaaefd95b4c5c38b8cdd3711546`。
+- MOD 5,107/5,107、ANM 4,053/4,053 容器边界通过且零解析失败，但数值/块载荷语义仍为 partial；CHX 1,119 decoded＋88 partial，CHR 232＋4（仅列表语法层）。
+- 总计 decoded 1,351、partial 9,252、unclassified 12,180；17 tests 全过。87 个 CHX 模型/LOD 计数异常及 4 个 CHR 异常均保留，未清洗。
+- 引用存在性/版本闭合、地图/图像/BEFF/BIN/音频/PE/协议与行为仍未完成，不得据此派 UE 实现。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$env:PYTHONPATH='Tools'; py -m unittest discover -s Tests -v
+# Ran 17 tests ... OK
+py Tools\format_census.py
+# PAYLOAD_RECORDS: 22783
+# PARSE_ERRORS: 0
+# FORMAT_CENSUS: PASS
+py Tools\summarize_inventory.py
+# FORMAT_CENSUS: VERIFIED
+# PAYLOAD_STATES: decoded=1351 partial=9252 blocked=0 unsupported=0 unclassified=12180
+# COVERAGE: FORMAT_CENSUS
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
