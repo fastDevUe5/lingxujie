@@ -13,7 +13,7 @@
 
 ## 先读
 
-- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 439、444、445、456 节（只读相关段）。
+- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 457–463 节（只读相关段）。
 - `Docs/UE5-Knowledge/deepseek-agent-handbook.md`（只约束之后的 UE 实现）。
 - 研究区 `C:\Users\tk\Desktop\moxiang-study\AGENTS.md` 与后续 `Docs/capability-report.md`。
 
@@ -149,6 +149,24 @@ $env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 45 te
 & $python Tools\reference_closure.py   # REFERENCES: 24088 resolved=23949 missing=139 ambiguous=0 unsupported=0
 & $python Tools\summarize_inventory.py # EFFECTIVE decoded=8594；PAYLOAD decoded=1459；COVERAGE: FORMAT_CENSUS
 ```
+
+## 进度：块 4E 已完成（MAP 严格文本语法＋直接引用闭包）
+
+- 研究区提交：`dc8f4da`；72/72 MAP 通过严格 CP949、section/count/field/EOF 语法验收，coverage 为 **70 decoded＋2 partial**，语义仍全为 partial。
+- 保留 3,091 object、2,026 light、192 zone 与 9 个显式 `HEIGHT_FIELD NA`；`211.map`/`25.map` 的 light 计数异常未清洗。
+- MAP 直接引用 resolved/discovered=**3,204/3,226**，missing=22；STM 72/72、HFL 63/63，CHR/MOD 缺失不近似替代。
+- 全源总引用 resolved/discovered=**27,153/27,314**，missing=161；基础 decoded/partial/unclassified=**1,529/9,254/12,000**，图像叠加有效值=**8,664/9,254/4,865**。
+- 旋转字段未证明为四元数；transform/light/zone、STM/HFL/VCH/VCL 和运行时绑定仍待独立验收。
+- 54 tests OK；连续全量重建 11 份输出逐字节一致，旧 CHX/CHR/MTL 引用、缺失、碰撞及 DDS candidate-only 回归完全一致。
+
+```powershell
+$env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 54 tests ... OK
+& $python Tools\format_census.py       # MAP decoded=70 partial=2 errors=0；FORMAT_CENSUS: PASS
+& $python Tools\reference_closure.py   # REFERENCES: 27314 resolved=27153 missing=161 ambiguous=0 unsupported=0；REFERENCE_TOOL: PASS
+& $python Tools\summarize_inventory.py # MAP_CLOSURE: VERIFIED PARTIAL resolved=3204/3226 missing=22 NA=9；EFFECTIVE decoded=8664
+```
+
+- 下一步继续 STM/HFL 结构与 VCH/VCL 通道语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；不得把候选记录布局或同 stem DDS 当成已证明语义。
 
 ## 覆盖范围与盲区
 

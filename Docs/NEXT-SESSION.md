@@ -10669,6 +10669,24 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   工程 `current.json` 可解析、diff-check 通过；`py Tools\preflight.py` 仍被既有 UE 日志门禁 blocked，未清理或放宽。
 - 下一步：继续整个客户端的地图/MOD-ANM 数值语义/BEFF-BIN/音频/PE；DDS 替换须由 PE 函数边界、调用者与数据引用证明或否决，资料不足的实现卡继续 blocked。
 
+## 463. LXJ-453 块 4E：MAP 严格文本语法与直接引用身份闭包（2026-12-10）
+
+- 研究区提交 `dc8f4da`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 72/72 MAP 通过严格 CP949、section/count/field/固定数值/EOF 验收，coverage 为 **70 decoded＋2 partial**；
+  仅文本与直接引用语法 decoded，语义仍全为 partial。3,091 object、2,026 light、192 zone 和 9 个显式 NA 全入账。
+- `211.map` light 声明/实际 0/92、`25.map` 17/16 保留为 issue；旋转前三分量并非全部单位化，
+  不得称为已证明四元数，transform/light/zone 与 STM/HFL/VCH/VCL 继续分层验收。
+- MAP 直接引用 resolved/discovered=**3,204/3,226**，missing=22；STM 72/72、HFL 63/63，CHR/MOD 缺失不近似替代。
+  全源引用为 **27,153/27,314**，missing=161、ambiguous/unsupported=0；运行时绑定仍未执行。
+- 基础 decoded/partial/unclassified=**1,529/9,254/12,000**，图像叠加有效值=**8,664/9,254/4,865**；
+  54 tests OK，连续重建 11 份输出逐字节一致，旧 CHX/CHR/MTL 与 DDS candidate-only 回归完全一致。
+- 复核：研究区 bundled Python 跑 `unittest discover`、`format_census.py`、`reference_closure.py`、`summarize_inventory.py`，
+  分别得到 54 tests OK、`FORMAT_CENSUS: PASS`、`REFERENCE_TOOL: PASS`、
+  `MAP_CLOSURE: VERIFIED PARTIAL resolved=3204/3226 missing=22 NA=9`；命令与完整哈希见研究区第 7 节。
+  工程 `py Tools\preflight.py` 实测 `log problems=13791`、workflow/retro/handoff=0、`PREFLIGHT: blocked`，未清理或放宽日志门禁。
+- 下一步：继续 STM/HFL 全格式结构与 VCH/VCL 通道语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；
+  不能凭字节长度升级 4-byte color record 候选，DDS fallback 仍须 PE 函数/数据引用证明或否决。
+
 
 
 
