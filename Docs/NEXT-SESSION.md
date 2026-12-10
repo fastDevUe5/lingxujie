@@ -10643,6 +10643,18 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：地图/图像/BEFF-BIN/音频/PE 分批恢复并扩展 MTL→贴图；74 个 missing 不近似补齐，
   语法/身份 decoded 不得升级为语义、转换、UE 导入或原作行为一致。
 
+## 461. LXJ-453 块 4C：DDS/TGA/TIF 全量严格像素验收（2026-12-10）
+
+- 研究区提交 `d57625c`；未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP、未向 DeepSeek 派工。
+- 7,135/7,135 个 DDS/TGA/TIF 逐条固定载荷 SHA 复核，严格容器与 EOF 验收全过，错误 0；
+  NumPy 独立解码 35,773 面左上 RGBA8，Pillow 每面字节一致，含全部 mip 与递归 TIFF IFD。
+- 36 tests OK；最终工具连续两次报告/ledger SHA 一致。基础 census 不变，有效 decoded/partial/unclassified=
+  **8,486/9,252/5,045**；颜色、透明度、绑定、转换、UE 导入与运行时行为仍未证明。
+- 复核：研究区用 bundled Python 跑 `Tools\image_census.py` → `IMAGE_CENSUS: PASS`；
+  `py Tools\summarize_inventory.py` → `IMAGE_CENSUS: VERIFIED decoded=7135/7135 surfaces=35773 errors=0`。
+  工程 `current.json` 可解析、diff-check 通过；`py Tools\preflight.py` 仍被既有 UE 日志门禁 blocked，本卡未清理或放宽。
+- 下一步：解码 MTL 并扩展精确贴图闭包，继续地图/MOD-ANM 语义/BEFF-BIN/音频/PE；资料不足的实现卡保持 blocked。
+
 
 
 

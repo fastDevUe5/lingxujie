@@ -119,12 +119,26 @@ py Tools\summarize_inventory.py
 # PAYLOAD_STATES: decoded=1351 partial=9252 blocked=0 unsupported=0 unclassified=12180
 ```
 
+## 进度：块 4C 已完成（DDS/TGA/TIF 严格容器＋全部像素面）
+
+- 研究区提交：`d57625c`；7,135/7,135 图像逐条固定 SHA 复核后 decoded，35,773 面独立 RGBA8 与 Pillow 全字节一致，错误 0。
+- 36 tests OK；严格报告/ledger SHA 为 `E80061180F6F92E0873D3112F18A0AAAAB4246E90563DBCF6588B0DA30749254` / `97dbb9a76479bfbf258d4ca8fe6cb6dcd8424d0b8cd8ef99b819a7f9e82fbf0e`。
+- 有效 decoded/partial/unclassified=8,486/9,252/5,045，基础 census 仍为 1,351/9,252/12,180；颜色/透明度语义、MTL→贴图、转换、UE 导入与行为未证明。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 36 tests ... OK
+& $python Tools\image_census.py  # IMAGE_CENSUS: PASS；decoded=7135，errors=0
+py Tools\summarize_inventory.py  # IMAGE_CENSUS: VERIFIED；EFFECTIVE decoded=8486，unclassified=5045
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
 - 盲区：安装包本身没有的服务端逻辑、后期热更、第三方服务器数据；动态行为若未实测标 `⚠️ 未验证`。
 - “整个客户端”表示索引不得遗漏，不表示所有未知格式会在一块内自动解出；阻塞项必须进入缺口账。
-- 当前全局 `preflight` 因第 452 块历史调试日志有 13,788 条问题；本卡不触碰 UE，也不宣称工程恢复 ready。
+- 当前全局 `preflight` 仍被既有 UE 日志门禁 blocked；本卡不触碰 UE，也不宣称工程恢复 ready。
 
 ## 止损
 
