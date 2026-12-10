@@ -10603,6 +10603,18 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   全部地图/贴图/BEFF/BIN/音频/模块仍为 `unclassified`；本块只证明完整解包和索引，不证明解码或复刻。
 - 下一步：按包限定路径提取全部净载荷并二次验哈希，再按整格式分母恢复引用、字段与行为；资料不足的 DeepSeek 卡保持 blocked。
 
+## 458. LXJ-453 块 3：17,752 条净载荷完整落盘并独立复算（2026-12-10）
+
+- 研究区提交 `264223f`（`research: verify all extracted client payloads`）；未执行安装包，未操作 UE/PIE/MCP。
+- 全部 **17,752/17,752** 条 PAK 净载荷按 `extracted/<pak-stem>/<original-logical-path>` 落盘，
+  共 **1,875,977,778 bytes**；621 组跨 PAK 同名未平铺，源 PAK 哈希、流式 SHA-256、临时文件原子替换与危险路径拒绝均有实现。
+- 独立 verifier 重算每份落盘文件并对账 ledger：`EXTRACTED_BYTES: 1875977778`、`MISSING_OR_BAD: 0`、
+  `EXTRA_FILES: 0`、`EXTRACTION: PASS`；7 个 PAK/路径 synthetic tests 全过。
+- 复核：`py C:\Users\tk\Desktop\moxiang-study\Tools\verify_extraction.py` 应输出上述 PASS；
+  研究区 `Docs/extraction-verification.json`、`Docs/coverage.json` 已记录 verified。
+- 本块只证明字节完整；所有 MOD/ANM/CHX/地图/贴图/BEFF/BIN/音频/模块仍是 `INDEXED_ONLY`，
+  下一步按固定分母恢复字段、引用和行为，资料不足的 DeepSeek 卡继续 blocked。
+
 
 
 

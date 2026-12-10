@@ -13,7 +13,7 @@
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块1–2已完成（研究提交845644a，5031文件、17752条PAK、BASELINE PASS）；下一块按包限定路径全量提取净载荷并建立整格式解码/引用覆盖，本卡不操作UE"
+    "objective": "块1–3已完成（研究提交264223f，5031文件、17752条PAK及净载荷、BASELINE/EXTRACTION PASS）；下一块按固定分母恢复整格式字段、引用与可执行行为，本卡不操作UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 仍因第 452 块历史调试日志 blocked（13788 条）；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

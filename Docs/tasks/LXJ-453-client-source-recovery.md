@@ -61,6 +61,22 @@ py C:\Users\tk\Desktop\moxiang-study\Tools\verify_baseline.py
 - 包内重复名 0、包尾残留 0；跨 PAK 同名 621 组已单独入账。4 个 PAK synthetic/boundary tests 全过。
 - 详见研究区 `Docs/capability-report.md`、`Docs/coverage.json`、`Docs/NEXT-SESSION.md` 第 1 节；载荷仍为 `unclassified`，不得据此派 UE 实现。
 
+## 进度：块 3 已完成
+
+- 研究区提交：`264223f`；全部 17,752 条 PAK 净载荷按包限定原路径落盘，共 1,875,977,778 bytes。
+- 独立复算：`EXTRACTED_FILES: 17752/17752`、`MISSING_OR_BAD: 0`、`EXTRA_FILES: 0`、`EXTRACTION: PASS`。
+- 路径安全与 PAK 边界共 7 tests 全过；ledger、源 PAK 哈希、原子写入及错误目标拒覆盖均有门禁。
+- 本块只证明净载荷逐字节完整，不证明格式解码、引用闭合或 UE 可导入；下一步进入整格式恢复。
+
+```powershell
+py C:\Users\tk\Desktop\moxiang-study\Tools\verify_extraction.py
+# EXTRACTED_FILES: 17752/17752
+# EXTRACTED_BYTES: 1875977778
+# MISSING_OR_BAD: 0
+# EXTRA_FILES: 0
+# EXTRACTION: PASS
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
