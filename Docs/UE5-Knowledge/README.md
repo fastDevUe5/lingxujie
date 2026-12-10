@@ -46,10 +46,15 @@
 
 ## 清单（✅ 已完成 / ⬜ 待写）
 
+> **DeepSeek/agent 首先读 [DeepSeek UE5 执行经验知识库](deepseek-agent-handbook.md)**：
+> 它是本项目的执行与验收总手册，区分官方机制、项目实测、启发式和未验证结论；具体任务仍以
+> `Docs/workflow/current.json` 与任务卡为准。
+
 | 优先级 | 主题 | 主要问题 | 状态 |
 | --- | --- | --- | --- |
+| P0 | [DeepSeek UE5 执行经验知识库](deepseek-agent-handbook.md) | 官方机制、对象模型、MCP、资产、测试、打包、反模式、任务卡 | ✅ 5.8.4 关键源码核对；2026-12-09 |
 | P0 | [Gameplay Framework 生命周期](gameplay-framework-lifecycle.md) | BeginPlay/StartPlay/PostLogin 顺序、Pawn 与 HUD 何时生成 | ✅ 5.8.4 源码核对 |
-| P0 | [编辑器 Python 的能力边界](editor-python-boundaries.md) | 哪些能建、哪些必须走 C++、属性命名规律 | ✅ 本工程实测 |
+| P0 | [编辑器 Python 的能力边界](editor-python-boundaries.md) | 哪些能建、哪些必须走 C++、属性命名规律；Canvas 建议仅作历史材料 | ✅ 本工程实测；UI 取舍已更正 |
 | P0 | [Unreal MCP 实操](unreal-mcp-practice.md) | tool search 模式、call_tool 套用、会话失效、视口截图 | ✅ 本工程实测 |
 | P0 | [用 MCP 写 Blueprint 图](blueprint-authoring-via-mcp.md) | 建图/连线/编译/PIE 验证，本地化 type_id 的坑 | ✅ 2026-11-19 实测 |
 | P1 | 构建与打包 | UBT 参数、Live Coding 互斥、BuildCookRun 两步法、产物结构 | ⬜（素材已有：`Docs/UE5-Gotchas.md` 4/5 条 + `Tools/Package.ps1`） |

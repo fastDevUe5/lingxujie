@@ -1,10 +1,15 @@
 # 编辑器 Python 的能力边界（引擎 5.8.4｜核对 2026-11-17｜本工程实测 ✅）
 
+> **历史笔记，2026-12-09 标注：** 本文记录当时的 Python/MCP 能力边界，不定义当前 UI 架构。
+> 其中 Canvas/AHUD 建议已过期；当前项目必须使用 **UMG `UUserWidget`**，需要世界空间显示时使用
+> `UWidgetComponent`。执行前先读 [DeepSeek UE5 执行经验知识库](deepseek-agent-handbook.md) 和当前任务卡。
+
 ## 一句话结论
 
 编辑器 Python 能**建资产、改属性、摆 Actor、存包**，足够把“关卡和材质”完全脚本化；
 但它**不能连线蓝图节点、不能搭 Niagara/Widget 图**。所以本工程的原则是：
-**能脚本化的都脚本化（关卡/材质/数据），需要图编辑的都不做（玩法走 C++，UI 走 Canvas）。**
+**能脚本化的都脚本化（关卡/材质/数据），需要图编辑的部分按官方机制处理；当前玩法走 C++，UI 走 UMG。**
+本文保留旧 Canvas 方案仅作历史对照，不能据此新增 Canvas HUD。
 
 ## 能做（本工程实测通过的 API）
 
@@ -30,7 +35,7 @@
 | 能力 | 现状 | 替代方案 |
 | --- | --- | --- |
 | 蓝图节点图（加节点、连线） | **Python 无公开 API**；但 **MCP 的 BlueprintTools 可以**（见 [blueprint-authoring-via-mcp.md](blueprint-authoring-via-mcp.md)） | 逻辑写 C++；少量蓝图逻辑走 MCP |
-| UMG Widget 层级（拖控件、设锚点） | 只能建 WidgetBlueprint 资产，层级编辑很弱 | 本工程直接用 `AHUD` + Canvas 绘制 |
+| UMG Widget 层级（拖控件、设锚点） | 本文当时认为公开 Python 编辑层级很弱 | **历史方案曾用 `AHUD` + Canvas；当前改由 C++ `UUserWidget`/`WidgetTree` 实现，禁止新增 Canvas HUD** |
 | Niagara 图、Control Rig、动画状态机 | 基本不可行 | 交给编辑器人工，或用 MCP 的 Niagara toolset 试 |
 | Slate 编辑器面板操作 | Python 不可达 | MCP 的 `SlateInspectorToolset` |
 | 导入选项的细粒度控制 | `AssetImportTask` 有限支持 | 用 `.ini` 配置导入默认值 + 人工抽检 |
@@ -63,7 +68,7 @@ def ensure_empty_level():
 
 - **关卡/材质全部脚本生成**：`Tools/build_level.py` 可重跑，改一个数字就能重建，不用手点编辑器。
 - **玩法不写蓝图**：蓝图是二进制资产，agent 改不了、Code Review 看不见、diff 无法读；C++ 全部可审。
-- **UI 用 Canvas HUD**：不需要 UMG 资产，也不需要拖控件；代价是布局要手写坐标。
+- **UI 的历史方案是 Canvas HUD（已废止）**：当时为了避开 UMG 资产和图编辑而手写布局；当前必须使用 UMG，具体边界见 [DeepSeek UE5 执行经验知识库](deepseek-agent-handbook.md)。
 
 ## 待复核（升级 5.9 时）
 

@@ -10505,6 +10505,33 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 写 `charmake_part_switch.py`：切 8 发型 + 8 脸，验证“恰好一档可见 + 站姿 + base 取景”，出 8/8 图。
 - 之后接身高/体型、女性一套；旧合并预览路线可以正式下线。
 
+## 455. 文档块：DeepSeek UE5 执行经验知识库交付（2026-12-09）
+
+### 结论
+
+- 新增 `Docs/UE5-Knowledge/deepseek-agent-handbook.md`，作为 DeepSeek/agent 的 UE5.8.4 执行与验收总手册；
+  内容按 `[官方]`、`[项目实测]`、`[启发式]`、`⚠️ 未验证` 分级，覆盖 UMG、Enhanced Input、DataTable、
+  LeaderPose、SceneCapture、GameInstanceSubsystem、Python/MCP、资产溯源、PIE/整包验收、反模式和任务卡模板。
+- 已把入口接入 `Docs/UE5-Knowledge/README.md` 与 `Docs/LEARNING-INDEX.md`；`editor-python-boundaries.md`
+  的旧 Canvas/AHUD 推荐保留为历史材料，并明确标注当前必须使用 UMG，避免旧笔记覆盖现行规则。
+- 手册明确“知识不等于任务授权”：不得据此重建地图、继续角色创建、批处理资产、重启编辑器或打包。
+  本次没有修改 `Docs/workflow/current.json`，没有推进 LXJ-452；下一块仍是原任务卡的 8 发型 + 8 脸门禁。
+
+### 验证
+
+- `git diff --check`：退出码 `0`；五个变更文档的尾随空白检查：`DOC_WHITESPACE: files=5 issues=0`。
+- 四个入口/手册文档的相对 Markdown 链接静态检查：`LINK_CHECK: checked=38 missing=0`。
+- `py Tools/preflight.py`：退出码 `0`，输出 `PREFLIGHT: ready`。
+- `py Tools/build_charmake_table.py --check`：退出码 `0`，输出
+  `table matches the JSON source: 42 row(s) in 8 group(s)`；该结果只证明当前 JSON/CSV 一致，不证明原始源可用或整包正确。
+- 纯文档任务，无 UI/场景变化，不生成截图。未运行编辑器、MCP、PIE、自动化测试、资产转换或打包；
+  手册中这些未复跑项目均保留 `⚠️ 未验证`。
+
+### 下一步
+
+- DeepSeek 接到具体 UE 任务时先读手册、当前指针和任务卡；按任务卡的最小验收执行，不把本手册当成新的工作范围。
+- 本块只提交上述文档变更；LXJ-452 的实现状态、编辑器现场和 `current.json` 均保持不变。
+
 
 
 
