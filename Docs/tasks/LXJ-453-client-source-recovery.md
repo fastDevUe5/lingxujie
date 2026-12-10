@@ -98,6 +98,27 @@ py Tools\summarize_inventory.py
 # COVERAGE: FORMAT_CENSUS
 ```
 
+## 进度：块 4B 已完成（CHX/CHR 精确引用身份闭包）
+
+- 研究区提交：`1433f34`；全量 1,443 个 CHX/CHR 共 23,977 次 MOD/ANM/MTL 引用，resolved/missing/ambiguous/unsupported=23,903/74/0/0。
+- 7,655 条唯一已解析边、768 组重复边、0 循环；42 个被引用目标 basename 跨包碰撞组均由同包精确候选解析，无模糊替代。
+- 26 tests 全过；连续两次报告与边账本 SHA-256 一致。coverage 门禁现验证固定源、22,783 分母、工具哈希、三份本地账本哈希/行数及状态求和。
+- 本块只完成精确名称身份闭包，**引用总体仍 partial**：MTL→贴图、MOD 内部、地图/表/PE 依赖、运行时绑定与版本约束均未证明；74 个 missing 不得近似补齐。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$env:PYTHONPATH='Tools'; py -m unittest discover -s Tests -v
+# Ran 26 tests ... OK
+py Tools\reference_closure.py
+# REFERENCES: 23977 resolved=23903 missing=74 ambiguous=0 unsupported=0
+# REFERENCE_CLOSURE: PARTIAL
+# REFERENCE_TOOL: PASS
+py Tools\summarize_inventory.py
+# FORMAT_CENSUS: VERIFIED
+# REFERENCE_CLOSURE: VERIFIED PARTIAL resolved=23903/23977 missing=74 ambiguous=0
+# PAYLOAD_STATES: decoded=1351 partial=9252 blocked=0 unsupported=0 unclassified=12180
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

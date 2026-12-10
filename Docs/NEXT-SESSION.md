@@ -10630,6 +10630,19 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：建立 CHX/CHR→MOD/ANM/MTL→贴图引用闭合及 missing/duplicate/cycle/version-conflict 账；
   地图、图像、BEFF/BIN、音频、PE/协议继续整格式分批恢复，不能把语法 decoded 当行为一致。
 
+## 460. LXJ-453 块 4B：CHX/CHR 全量精确引用身份闭包（2026-12-10）
+
+- 研究区提交 `1433f34`；未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP、未向 DeepSeek 派工。
+- 全部 1,443 个 CHX/CHR 的 23,977 次 MOD/ANM/MTL 引用：resolved **23,903**、missing **74**、ambiguous/unsupported=0；
+  1,408 源完全解析、34 部分未解析、1 无引用，解析失败 0。
+- 7,655 条唯一边、768 组重复边、0 循环；42 个被引用目标 basename 跨包碰撞组均按同包精确身份解析。
+  `NULL.ANM` 12,194 次均保留真实边；sentinel、运行时绑定和版本约束仍未证明。
+- 26 tests OK，两次报告/边账本 SHA-256 一致；摘要与 coverage 门禁入库，三份完整 JSONL 本地保留并校验。
+- 复核：研究区 `py Tools\reference_closure.py` → `REFERENCE_CLOSURE: PARTIAL`、`REFERENCE_TOOL: PASS`；
+  `py Tools\summarize_inventory.py` → `REFERENCE_CLOSURE: VERIFIED PARTIAL resolved=23903/23977 missing=74 ambiguous=0`。
+- 下一步：地图/图像/BEFF-BIN/音频/PE 分批恢复并扩展 MTL→贴图；74 个 missing 不近似补齐，
+  语法/身份 decoded 不得升级为语义、转换、UE 导入或原作行为一致。
+
 
 
 
