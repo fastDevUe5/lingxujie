@@ -10866,6 +10866,45 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   3. `LXJ-455` 单独一轮（16-bit 直接导、13 条 8-bit 显式归一化、官方 WAV 导出核验 PCM）；
   4. `LXJ-456` 的 9 个 scope 保持 blocked，没有新原生证据不得拆卡。
 
+## 474. 清 preflight 日志门禁（编辑器重启，2026-12-11）
+
+- 结论：`py Tools/preflight.py` → **`PREFLIGHT: ready`**（log/workflow/retro/handoff 全 0）。
+  门禁原因不是新代码错误，而是**旧日志段里的历史行**；本块只做了一次经批准的编辑器重启来换日志段。
+- 诊断（先证据后动作）：13,787 条 hard failure **全部是同一行**
+  `LogPython: Error: TypeError: tick() takes 0 positional arguments but 1 was given`，
+  起于 12-10 22:15:18（`run_python` 调用之后一帧）、止于 12-10 22:17:13。
+  根因是 CharMake 临时脚本注册的零参 `tick`；`Saved/scratch/charmake_part_switch_cleanup.py`
+  在 22:17 用 gc 扫描把这个回调卸载了。实测现在编辑器里 `gc` 扫到 **`TICK_FUNCTIONS: 0`**，
+  日志最后一条 tick 错误停在 22:17，**代码已不复发**；旧行留在“最近一次编辑器启动”段内，
+  所以 log_scan 一直把它们算进来。
+- 其余 OVER 项是 allowlist 里的 `LogHttp` 网络探测（google generate_204 连不上），
+  单段上限 100，编辑器连续开 ~24h 后到 716 次 → 超限。属于现有设计：门禁要在重启后尽早跑。
+- 处置（owner 在会话里选了“A 重启编辑器”）：
+  1. `py Tools/editor_restart.py --owner-approved --reason "..."`（EditorGuard 对活着的编辑器只 dismiss，
+     不会自己重启，记录后转 `--action close`）→ `py Tools/editor_restart.py --action close --owner-approved --reason "..."`；
+  2. `powershell Tools\EditorGuard.ps1 -Action restart`（新 pid 21564，等到 MCP 8000 就绪）；
+  3. `powershell Tools\SetupLayout.ps1`（布局按 0,0 1494×864 / 0,870 1494×516 / 1500,646 1040×740 重贴）；
+  4. 重新载入 `/Game/Maps/LingXuJie`（重启后开的是 `L_Character`），
+     `RebuildInEditor.ps1 -Script Tools\reset_view.py -WaitPattern 'VIEW: camera now'`
+     把相机还原到 8950,-6200,3900 yaw 0 pitch -2；
+  5. `CaptureViewport` 截图 `Saved/Screenshots/after_restart.png`（1,219,873 bytes，默认视角，画面可见广场红牌坊）。
+- 验证（可复现，期望值已实测）：
+  ```bash
+  bash Tools/log_scan.sh
+  # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+  # [..] log scan exit code: 0
+  py Tools/preflight.py
+  # log problems 0 / workflow 0 / retro 0 / handoff 0
+  # PREFLIGHT: ready
+  powershell -File Tools/Status.ps1
+  # level: /Game/Maps/LingXuJie | actors 307
+  # camera: 8950, -6200, 3900 yaw 0 pitch -2.0  (default view: yes)
+  ```
+- 盲区：`LogHttp` 白名单是“每段 100 次”，编辑器开久了会再次触发同一门禁（不是回归）；
+  重启会丢未保存的世界状态（本次已按 owner 同意执行，`Saved/editor_restarts.json` 有记录）。
+- 下一步：按 `Docs/tasks/LXJ-454-texture-import.md` 开工，先做转换门（7,135 张 base surface → PNG，
+  逐张对 `rgba_sha256`），再做试点 12 与全量导入。
+
 
 
 
