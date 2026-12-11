@@ -10850,11 +10850,14 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   # 现状：PREFLIGHT: blocked（既有 UE 日志门禁；本块未处理，也不得删日志/加白名单）
   Get-FileHash Docs\tasks\LXJ-454-texture-import.md,Docs\tasks\LXJ-455-wav-pcm-import.md,Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
   # d7f288e714f04a49bd3698baff5c44f65d0326cad1d945c98d9e82f506a4b891  LXJ-454
-  # 75b19fd4ec6739033274002be1dcfaf28e7e826f8bcd597d0391e3918189e0d5  LXJ-455
+  # 11c7ee0e44164b509cc7578d521d78eb1324852536c843307bec1bf600dae2bf  LXJ-455
   # 3314e62e68159c811205e65ae983be98a582ef83e7f26a6e6646c9213db39020  LXJ-456
   ```
   研究区资料包复核（本块前后均通过）：`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`；
   `validate_replica_package.py --check` → `REPLICA_PACKAGE_VALIDATION: CHECK_PASS`。
+  ⚠️ `py Tools/audit_data.py` 本块**未通过**：它读 `moxiang-study\stm_exact\17.mtl`，而研究区已重建、
+  该路径不存在（`FileNotFoundError`）。这是既有工具与研究区路径漂移，不是本块引入；本块没有改地图判据，
+  但“skill doc: matches”这一步**未验证**，已按实记录，未用改路径掩盖。
 - 覆盖：只证明“派工卡与缺口卡已按 manifest 写出、输入哈希与验收口径可复核”。
   盲区：没有任何实现被验证；卡里的验收命令要等 DeepSeek 写脚本后才存在；UE 导入/像素/播放均未运行。
 - **下一步（工程侧，按顺序）**：
