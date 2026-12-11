@@ -10973,6 +10973,68 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：**LXJ-455**（467 条 WAV → `USoundWave`，官方 `USoundExporterWAV` 逐条核 PCM，
   16-bit 直导、13 条 8-bit 按 `(s-128)<<8` 归一化）；`LXJ-456` 的 9 个 blocked scope 没有新原生证据不动。
 
+## 476. LXJ-455 WAV 导入完成：467 条 → USoundWave；官方导出 PCM 按 R 模型逐字节核验（2026-12-11）
+
+- **结论：LXJ-455 完成（PCM 验收口径经 owner 会话确认改为“导出字节 == R(源)”）。**
+  467 条可导入 WAV（469 条中排除 2 条源异常）导入为 467 个 `USoundWave`，官方
+  `USoundExporterWAV` 逐条导出核验 **PCM/帧/采样率/声道 0 差异**（按 R 模型）；重复导入
+  **0 新增、0 改写**（467 个 `.uasset` 的 mtime+size 全未变），重复核验 `RERUN_CHANGED: 0`、
+  `LEDGER_SHA256` 不变。资产在 `/Game/Replica/Audio/Loose/**`（monster 259 / effect 64 /
+  weapon 63 / character 45 / interface 31 / pet 4 / 根 1），`Content/` 不入库。
+- 新增两件工具（纯 stdlib）：`Tools/replica_wav_import.py`（status / verify-inputs / normalize /
+  names / pilot / import / rollback）、`Tools/replica_wav_verify.py`（官方导出、分块可续跑）。
+  中间物在 `Saved/ReplicaAudio/**`（27.7 MB：inputs/normalized/plan/assets/verify 账本 +
+  13 个归一化 WAV + 467 个导出核验 WAV）。
+- **本块最重要的实测（写进任务卡“结果”第 2 条与教训 L030）：官方 `USoundExporterWAV` 不是字节导出器。**
+  导出固定走 `RawData.GetPayload(ReturnCopyWithTransformationData)`
+  （`EditorExporters.cpp:193`），即使没有 cue/loop 也会复制一份并走
+  `OverwriteSoundWaveDataWithTransformationData`（`SoundWave.cpp:4980`）→
+  `CreateCueAndSampleChunks`（`:5045`），后者把整段 PCM 读成 float 再写回 16-bit
+  （`SoundFileIO.cpp:530/546/566`），即 `R(x) = clamp(lrintf(float(x)/32768.0f * 32767.0f))`。
+  实测：`in_button_press.wav` 的 2576 字节 data 里 7 字节差 1，用 R 可 100% 复现；
+  全量 **421/467 条**源受影响（46 条 R 恰好恒等）。所以卡里“导出 == 源”不可能通过；
+  owner 在会话中选定按 R 模型逐字节校验（不是容差）。
+  **资产 payload 本身是精确的**：导出 = `R(payload)`，而 R 非幂等（`R(R(16527)) = 16525 ≠ R(16527)`），
+  实测导出等于 `R(源)` 而非 `R(R(源))`；仅剩 R 的碰撞盲区 `|x| ∈ {16384, 16385}`。
+- 其他偏差：① `Tools/uepy.sh` 不转发 argv，模式/批量写在 `Saved/ReplicaAudio/command.json`；
+  ② 8-bit 源在 5.8 里其实导得进（`WITH_SNDFILE_IO` → `SoundFactory.cpp:394/398`），
+  但 13 条仍按声明的 `(s-128)<<8` 显式归一化后再导（不依赖编辑器内部转换）；
+  ③ 源文件里有一条 `Sound/null.wav`，资产落在 `/Game/Replica/Audio/Loose/null`（UE 允许，复核通过）。
+- 验收（可复制；每条命令前把 `command.json` 的 mode 写成对应值）：
+
+  ```bash
+  bash Tools/uepy.sh Tools/replica_wav_import.py      # mode=verify-inputs
+  # WAV_RECORDS: 469 / DECODED: 467 / EXCLUDED: 2 / INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+  bash Tools/uepy.sh Tools/replica_wav_import.py      # mode=normalize
+  # NORMALIZED_8BIT: 13 / NORMALIZE_MISMATCH: 0 / NORMALIZE: PASS
+  bash Tools/uepy.sh Tools/replica_wav_import.py      # mode=names
+  # NAMED_ASSETS: 467 / DUPLICATE_PATHS: 0 / LONGEST_ASSET_PATH: 53 / NAMING: PASS
+  bash Tools/uepy.sh Tools/replica_wav_import.py      # mode=pilot
+  # PILOT: 6/6 / PILOT: PASS
+  bash Tools/uepy.sh Tools/replica_wav_import.py      # mode=import, limit=100，循环 5 次
+  # IMPORTED: 467/467 / IMPORT_FAILED: 0 / SOUNDCUE_ASSETS_CREATED: 0 / IMPORT: PASS
+  bash Tools/uepy.sh Tools/replica_wav_verify.py      # mode=verify, limit=60，循环 8 次
+  # ASSETS: 467   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0
+  # NON_SOUNDWAVE_ASSETS: 0
+  # PCM_MISMATCH: 0 / FRAMES_MISMATCH: 0 / RATE_CHANNELS_MISMATCH: 0 / BLOCKED_RECORDS: 0
+  # LEDGER_SHA256: b343e2d548a2624c5c88bb9e5bd913c1e2520a8b84be7f63dd94daed35eac4cd
+  # RERUN_CHANGED: 0 / WAV_IMPORT: PASS
+  # 幂等复跑：import -> RUN_IMPORTED: 0 / SKIPPED_EXISTING: 467；verify 再一轮 -> RERUN_CHANGED: 0
+  bash Tools/log_scan.sh          # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+  py Tools/preflight.py           # PREFLIGHT: ready
+  ```
+- 覆盖：469 条身份/载荷哈希、`fmt `/`data` 解析、467 条 16-bit 直导、13 条 8-bit 归一化、
+  导出 PCM 逐字节（R 模型）、帧/率/声道（导出 fmt + 资产属性）、467 个唯一命名、导入幂等、
+  无 SoundCue。盲区：事件映射（`SoundList.bin`/BIN/BEFF）、循环/衰减/音量/空间化/SoundClass
+  未建立；编辑器压缩（BINKAA）与 cook 后数据未核对；未做播放/PIE 实测；8-bit 映射是声明约定；
+  MP3/BSAD 不在本块；R 碰撞盲区 `|x| ∈ {16384,16385}`；`total_samples` 是 float（按 0.5 容差）。
+- 环境：没有重启编辑器、没有崩溃；`Saved/ReplicaAudio` 27.7 MB、`Content/Replica/Audio` 21.4 MB
+  （不入库），按清理规则属于“到点算一次”，未删。`py Tools/audit_data.py` 仍因研究区路径漂移
+  （`moxiang-study\stm_exact\17.mtl` 不存在）失败，与本块无关，skill doc 的 `matches` 这步
+  **未验证**（不拿改路径掩盖）；`py Tools/harvest_skill.py --check` = `class register is up to date`。
+- 下一步：**dispatch.ready 的两个 scope（texture_import / wav_pcm_import）都已实现**；
+  `LXJ-456` 的 9 个 blocked scope 没有新原生证据不得拆卡。下一张卡等人（owner）派发。
+
 
 
 

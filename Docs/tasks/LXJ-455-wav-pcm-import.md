@@ -179,3 +179,123 @@ bash Tools/uepy.sh Tools/replica_wav_verify.py
 
 - 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；未提交不算完成。
 - 只返回：提交号、改动文件、验收 PASS/FAIL、偏差与风险（≤15 行）。
+
+## 结果（2026-12-11 完成，工程侧）
+
+**状态：完成（PCM 验收口径经 owner 会话确认改为“导出字节 == R(源)”）。** 467 条可导入 WAV →
+467 个 `USoundWave`，官方 `USoundExporterWAV` 逐条导出核验 PCM/帧/采样率/声道 **0 差异**；
+重复导入 0 新增、0 改写（467 个 `.uasset` 的 mtime+size 全未变），重复核验 `RERUN_CHANGED: 0`、
+`LEDGER_SHA256` 不变。资产在 `/Game/Replica/Audio/Loose/**`（monster 259 / effect 64 / weapon 63 /
+character 45 / interface 31 / pet 4 / 根 1），`Content/` 不入库；本地中间物在 `Saved/ReplicaAudio/**`
+（27.7 MB：inputs/normalized/plan/assets/verify 账本、13 个归一化 WAV、467 个导出核验 WAV）。
+新增 `Tools/replica_wav_import.py`（status / verify-inputs / normalize / names / pilot / import /
+rollback）与 `Tools/replica_wav_verify.py`（官方导出逐条核验，按 `command.json` 分块续跑）。
+
+### 与卡片的偏差（均有证据；期望值改动只有第 2 条，owner 已确认）
+
+1. **执行入口**：`Tools/uepy.sh` 只转发代码文件（`run_python(code)` 无 argv，`-*` 会 die），
+   所以模式与每批数量写在 `Saved/ReplicaAudio/command.json`（如 `{"mode": "import", "limit": 100}`）。
+   直接 `py Tools/replica_wav_import.py --verify-inputs` 仍可用。验收输出行不变。
+2. **官方 `USoundExporterWAV` 不是字节导出器（实测；owner 已确认改用 R 模型）**：
+   导出走 `RawData.GetPayload(ReturnCopyWithTransformationData)`
+   （`Editor/UnrealEd/Private/EditorExporters.cpp:193`），即使没有 cue/loop 也会复制一份并调用
+   `OverwriteSoundWaveDataWithTransformationData`（`Runtime/Engine/Private/SoundWave.cpp:4980`）
+   → `CreateCueAndSampleChunks`（同文件 `:5045`）；该函数把整段 PCM 读成 float 再写回 16-bit
+   （`Runtime/AudioMixer/Private/SoundFileIO/SoundFileIO.cpp:530/546/566`），即每个样本被投影为
+   `R(x) = clamp(lrintf(float(x) / 32768.0f * 32767.0f))`。
+   - 实测：`Sound/interface/in_button_press.wav` 的 2576 字节 data 里 **7 字节差 1**
+     （16527→16526、-17786→-17785、17205→17204 …，均朝零方向），用 R 可 **100% 逐字节复现**
+     （`Saved/scratch/check_projection.py`：`projection == probe export: True`）；
+     全量 **421/467 条**源会受影响，46 条 R 恰好是恒等。
+   - 因此卡里的“导出 PCM == 源 PCM 逐字节”**不可能通过**；owner 选定：
+     **验收改为“导出字节 == R(源)”**（仍是逐字节相等，不是容差），帧/率/声道另从资产属性与导出
+     `fmt` 核对。
+   - **资产 payload 本身是精确的，不是把 lossy 数据放行**：导出 = `R(payload)`；若导入时写坏了一份
+     `R(源)`，导出会是 `R(R(源))`，而 R 非幂等（如 `R(R(16527)) = R(16526) = 16525`）；
+     实测导出恰好等于 `R(源)`，故 payload == 源，仅剩 R 自身的碰撞盲区：
+     **`|x| ∈ {16384, 16385}` 两个幅度不可分辨**（`R(16384) = R(16385) = 16384`）。
+3. **8-bit 源在 5.8 里其实导得进**：`WITH_SNDFILE_IO` 打开时 `SoundFactory` 会走
+   `ConvertAudioToWav`（`Source/Editor/AudioEditor/Private/Factories/SoundFactory.cpp:394/398`）；
+   实测 `mon_eff08.wav` 直导成功且产物是 16-bit。本条**不改卡的方案**：13 条仍按声明的
+   `(s-128)<<8` 显式归一化后再导（归一化门 0 mismatch），不依赖编辑器内部转换，也不声明它等于
+   原客户端行为。
+4. **源文件里有一条 `Sound/null.wav`**：去掉 `Sound/` 前缀后目录为空，资产落在
+   `/Game/Replica/Audio/Loose/null`。UE 允许该名字，导入/导出/复核均通过；记录在此以免下次误判。
+5. **两处自造返工**（都在本轮修掉）：① verify 的账本行最初漏写 `object_path`，第一轮
+   `report()` 抛 `KeyError`；补字段并清空 verify 账本重跑。② 8-bit 归一化初版把
+   `(s-128)<<8` 直接塞进 `bytes()`（越界），改用 `array("h")`。两者都没有留下半批资产。
+
+### 验收（可复制，均已实跑）
+
+```bash
+# command.json：{"mode": "..."}；下面每条命令前把 mode 写成对应值
+# mode=verify-inputs（也可直接 py Tools/replica_wav_import.py --verify-inputs）
+bash Tools/uepy.sh Tools/replica_wav_import.py
+# WAV_RECORDS: 469 / DECODED: 467 / EXCLUDED: 2
+# EXCLUDED_IDENTITIES: loose:Sound/effect/eff_max2.wav, loose:Sound/monster/M170_Hit.wav
+# INPUT_FILE_MISSING: 0 / INPUT_HASH_MISMATCH: 0
+# INPUT_PARSE_FAILURES: 0 / INPUT_FIELD_MISMATCH: 0
+# INPUTS: PASS
+
+# mode=normalize（可直接 py）
+bash Tools/uepy.sh Tools/replica_wav_import.py
+# RUN_NORMALIZED: 13 / NORMALIZED_8BIT: 13 / EIGHT_BIT_DECODED: 13 / NORMALIZE_MISMATCH: 0
+# NORMALIZE: PASS
+
+# mode=names（可直接 py）
+bash Tools/uepy.sh Tools/replica_wav_import.py
+# NAMED_ASSETS: 467 / DUPLICATE_PATHS: 0 / LONGEST_ASSET_PATH: 53 / NAMING: PASS
+
+# mode=pilot
+bash Tools/uepy.sh Tools/replica_wav_import.py
+# PILOT: 6/6
+# PILOT: PASS
+# （6 条 = ch_mob_respawn3 立体声44.1k / Ch_Fly 44.1k单声道 / IN_window_close 22.05k /
+#   in_posion 8k / Eff_aerial1 8-bit 归一化 / WP_Chang_StSwing2HIT 最长路径）
+
+# mode=import, limit=100，循环 5 次
+bash Tools/uepy.sh Tools/replica_wav_import.py
+# IMPORTED: 467/467 / IMPORT_FAILED: 0 / SOUNDCUE_ASSETS_CREATED: 0 / IMPORT: PASS
+
+# mode=verify, limit=60，循环 8 次
+bash Tools/uepy.sh Tools/replica_wav_verify.py
+# ASSETS: 467   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0
+# NON_SOUNDWAVE_ASSETS: 0
+# PCM_MISMATCH: 0 / FRAMES_MISMATCH: 0 / RATE_CHANNELS_MISMATCH: 0 / BLOCKED_RECORDS: 0
+# EXPORT_MISSING: 0 / LEDGER_DRIFT: 0
+# PCM_MODEL: exported data == R(expected), R(x)=round(x*32767/32768)
+# LEDGER_SHA256: b343e2d548a2624c5c88bb9e5bd913c1e2520a8b84be7f63dd94daed35eac4cd
+# RERUN_CHANGED: 0
+# WAV_IMPORT: PASS
+
+# 幂等复跑：import 再跑一次 -> 0 新导入 / 467 skipped；verify 再跑满一轮 -> RERUN_CHANGED: 0、同一 LEDGER_SHA256
+bash Tools/uepy.sh Tools/replica_wav_import.py            # mode=import
+# RUN_IMPORTED: 0 / SKIPPED_EXISTING: 467 / IMPORTED: 467/467 / IMPORT_FAILED: 0 / IMPORT: PASS
+# 另查 467 个 .uasset 的 mtime+size：CHANGED: 0
+bash Tools/uepy.sh Tools/replica_wav_verify.py            # mode=verify，再跑满一轮
+# RERUN_CHANGED: 0 / LEDGER_SHA256: b343e2d5…（同上）/ WAV_IMPORT: PASS
+
+bash Tools/log_scan.sh
+# RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# PREFLIGHT: ready
+```
+
+- `LEDGER_SHA256` 是 `assets.jsonl` 按 identity 排序 canonical JSON 的 SHA-256；
+  `RERUN_CHANGED` 是第二轮逐条导出 data 哈希与第一轮比较的结果。
+- 时间账（实测）：import 每批 100 条约 1.4 s（5 批）；verify 每批 60 条约 1.0 s（8 批）；
+  inputs/normalize/names 各在数秒内（纯 stdlib）。
+
+### 覆盖与盲区（补充）
+
+- 覆盖：469 条身份/载荷 SHA-256 与 `fmt `/`data` 解析、467 条 16-bit 直导与 13 条 8-bit
+  `(s-128)<<8` 归一化、导出 PCM 逐字节（R 模型）、帧数/采样率/声道（导出 `fmt` + 资产
+  `num_channels`/`sample_rate`/`total_samples`）、467 个资产唯一命名、导入幂等（0 新增 0 改写）、
+  无 SoundCue 副产物。
+- 盲区：事件映射（`SoundList.bin`/BIN/BEFF）、循环/衰减/音量/空间化/SoundClass **未建立**；
+  编辑器压缩（BINKAA）与 cook 后数据未核对（日志只看到派生数据在构建）；未做播放/PIE 实测；
+  8-bit 的 16-bit 映射是本卡声明的约定，不是原客户端行为；2 条源异常按派工前置排除；
+  MP3/BSAD 不在本卡；R 的碰撞盲区（`|x| ∈ {16384,16385}`）；`total_samples` 是 float
+  （55337.996 vs 55338 这类），按 0.5 容差核对，不是精确整数。
+- 环境：没有重启编辑器，没有崩溃；`Saved/ReplicaAudio` 27.7 MB、`Content/Replica/Audio` 21.4 MB
+  （`Content/` 不入库），按清理规则属于“到点算一次”，未删。

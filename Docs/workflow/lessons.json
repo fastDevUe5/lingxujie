@@ -404,5 +404,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L030",
+    "date": "2026-12-11",
+    "area": "workflow",
+    "title": "官方 USoundExporterWAV 会重写 PCM：导出字节 ≠ 资产存储字节",
+    "evidence": "实测 in_button_press.wav 的 2576 字节 data 中 7 字节差 1；用 R(x)=round(x*32767/32768) 可 100% 复现；全量 421/467 条源受影响。引擎源码 EditorExporters.cpp:193 -> SoundWave.cpp:4980/5045 -> SoundFileIO.cpp:530：即使没有 cue/loop，导出也会把 payload 读成 float 再写回 16-bit",
+    "rule": "音频核验不要假设官方 exporter 返回存储字节；按实测投影 R 逐字节校验，并写明 R 的碰撞盲区（|x| in {16384,16385}）",
+    "check": "bash Tools/uepy.sh Tools/replica_wav_verify.py -> PCM_MISMATCH: 0 / WAV_IMPORT: PASS",
+    "repro": "bash Tools/uepy.sh Tools/replica_wav_verify.py -> PCM_MISMATCH: 0 / RERUN_CHANGED: 0",
+    "second_check": "py Saved/scratch/check_projection.py -> projection == probe export: True（离线模型 vs 编辑器导出，不同数据路径）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

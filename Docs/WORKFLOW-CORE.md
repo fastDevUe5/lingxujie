@@ -32,6 +32,8 @@
 | L012 | observed | 把 body01 隐藏后，袍摆和鞋之间出现断脚 | 叠穿模型保留 body01 作为内层皮肤/腿，不要整段隐藏；只隐藏会穿模的躯干块 | Saved/Screenshots/body_under_robe.png 与 character_check.py 槽位报告 | documented |
 | L014 | observed | mirror audit before swapping assets | check axes, winding, L/R weights, UV before changing assets | — | documented |
 | L024 | reproduced | glTF 居中必须同时覆盖网格、IBM 和场景根动画 | 整体平移偏差先比较共享中心；根静态与动画位移必须和网格、IBM 同步。普通 position 与 BONE.v3Offset 冲突时以当前客户端 DLL 的后者为准，不用镜像或阈值掩盖 | py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400 -> HAIR02_FIX_REGRESSION: PASS + py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_merged_candidate.gltf -> 8/8 PASS；hair03 同输入 BIN identical | documented |
+| L025 | reproduced | 复用已存在材质前必须核对它采样的贴图 | 复用材质前先核对 TextureSample 是不是本次要的贴图；不一致就新建资产，不要原地改已被网格引用的材质。 | 读回材质 TextureSample 名 -> T_m_hair02_rgba + 固定机位截图出现红棕发色，而不是默认灰材质 | documented |
+| L026 | reproduced | UV 镜像例外必须逐部件由人同机位确认 | 发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。 | 导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U） + Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比 | documented |
 
 ### workflow
 
@@ -39,9 +41,13 @@
 | --- | --- | --- | --- | --- | --- |
 | L016 | measured | PIE 开着跑关卡脚本：导入器拒绝运行并留下大量错误日志 | 任何 uepy/level_ops 脚本前先 StopPIE；构建脚本自己也要在开头检查 PIE 并拒绝执行 | bash Tools/log_scan.sh -> RESULT: 0 + StopPIE 后同一命令输出 imported mesh=SK_Character_Replica，character_check TOTAL: OK | enforced |
 | L021 | measured | Live Coding success does not refresh the on-disk module that a restart loads | Any change read in a constructor or class default object (asset paths, meshes, clips, class layout) must go through a UBT build before it can be judged after a restart; run build_all.sh --skip-level while the editor is closed | bash Tools/build_all.sh --skip-level -> 'Result: Succeeded'; then restart and run Saved/scratch/probe_scene.py -> actor mesh name matches the source path + Tools/character_check.py reports the mesh at the same path with its slot count | enforced |
+| L030 | measured | 官方 USoundExporterWAV 会重写 PCM：导出字节 ≠ 资产存储字节 | 音频核验不要假设官方 exporter 返回存储字节；按实测投影 R 逐字节校验，并写明 R 的碰撞盲区（/x/ in {16384,16385}） | bash Tools/uepy.sh Tools/replica_wav_verify.py -> PCM_MISMATCH: 0 / WAV_IMPORT: PASS + py Saved/scratch/check_projection.py -> projection == probe export: True（离线模型 vs 编辑器导出，不同数据路径） | enforced |
 | L010 | observed | 为清日志反复重启编辑器 | 日志用 log_scan 白名单或自然新会话处理；重启只允许类布局/LiveCoding 失败/打包 | preflight.py workflow gate + py Tools/editor_restart.py --status | documented |
 | L011 | observed | 同一问题连续试错，不写测量报告 | 同一层两次没结论就停下，写“卡在哪层/证据/下一步 A/B” | Docs/CHARACTER-PIPELINE.md 五层验收 | documented |
 | L023 | measured | 解包清单不能把压缩大小写成文件大小 | 解包报告的大小与 SHA-256 必须逐个从解包后文件重算；结构 VALIDATION PASS 不得掩盖业务 EXTRACTION CONFLICT | py Saved/scratch/validate_hair02_extraction.py Saved/CharacterExtraction/20261208-162400 -> 11 文件哈希一致且 VALIDATION: PASS，同时保留 CONFLICT | documented |
+| L027 | measured | 导入器按扩展名选：无后缀 PNG 会被 TextureFactory 静默拒绝 | 批量导入前断言源文件扩展名与工厂支持格式一致；pilot 全失败先查扩展名/工厂，不要先怀疑资产或路径 | Get-ChildItem Saved/ReplicaTexture/png -Recurse -File / Where-Object { .Extension -ne '.png' } / Measure-Object / Select-Object -ExpandProperty Count  # 期望 0 + pilot 12/12 PASS 与官方导出 source mip0 哈希一致 | documented |
+| L028 | observed | 导出循环里不要显式 collect_garbage：两次编辑器崩溃 | 长导出/加载循环不要主动 collect_garbage；内存足够就让它增长，崩溃后再按证据定位 | — | documented |
+| L029 | measured | UExporter 在 replace_identical=false 时会先读目标文件 | 批量导出把 replace_identical 设 true（或预先说明该警告来源），否则每次首次导出都会留一条 LogStreaming 警告并卡住日志门禁 | bash Tools/log_scan.sh  # 期望 RESULT: 0 | documented |
 
 ## 重复错误升级
 
