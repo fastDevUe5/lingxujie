@@ -362,5 +362,47 @@
     "evidence_level": "reproduced",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L027",
+    "date": "2026-12-11",
+    "area": "workflow",
+    "title": "导入器按扩展名选：无后缀 PNG 会被 TextureFactory 静默拒绝",
+    "evidence": "LXJ-454 首次转换输出无 .png 后缀，pilot 12/12 全部 imported_object_paths=[]、import=False；补 .png 后 12/12 PASS",
+    "rule": "批量导入前断言源文件扩展名与工厂支持格式一致；pilot 全失败先查扩展名/工厂，不要先怀疑资产或路径",
+    "check": "Get-ChildItem Saved/ReplicaTexture/png -Recurse -File | Where-Object { .Extension -ne '.png' } | Measure-Object | Select-Object -ExpandProperty Count  # 期望 0",
+    "repro": "bash Tools/uepy.sh Tools/replica_texture_import.py  # command.json mode=pilot",
+    "second_check": "pilot 12/12 PASS 与官方导出 source mip0 哈希一致",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L028",
+    "date": "2026-12-11",
+    "area": "workflow",
+    "title": "导出循环里不要显式 collect_garbage：两次编辑器崩溃",
+    "evidence": "LXJ-454 verify 在 4500+ 资产处两次 EXCEPTION_ACCESS_VIOLATION（同址 0x7465736c6f18，CrashContext 记录）；移除每 100 次 collect_garbage 后 7135 全过、内存稳定 4-5 GB",
+    "rule": "长导出/加载循环不要主动 collect_garbage；内存足够就让它增长，崩溃后再按证据定位",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L029",
+    "date": "2026-12-11",
+    "area": "workflow",
+    "title": "UExporter 在 replace_identical=false 时会先读目标文件",
+    "evidence": "7,136 条 LogStreaming: Failed to read file ...exported/verify_*.png；引擎源码 Runtime/Engine/Private/UnrealExporter.cpp:400-410 在写前 LoadFileToArray 比较；设 task.replace_identical=true 后单资产测试 0 新警告",
+    "rule": "批量导出把 replace_identical 设 true（或预先说明该警告来源），否则每次首次导出都会留一条 LogStreaming 警告并卡住日志门禁",
+    "check": "bash Tools/log_scan.sh  # 期望 RESULT: 0",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

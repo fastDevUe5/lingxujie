@@ -189,3 +189,76 @@ bash Tools/uepy.sh Tools/replica_texture_verify.py
 
 - 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；未提交不算完成。
 - 只返回：提交号、改动文件、验收 PASS/FAIL、偏差与风险（≤15 行）。
+
+## 结果（2026-12-11 完成，工程侧）
+
+**状态：完成。** 7,135 张 base surface → PNG → `UTexture2D` 全部通过；重复导入/核验幂等。
+新增工具：`Tools/replica_texture_png.py`（纯 stdlib 解码 + PNG 编解码 + 账本）、
+`Tools/replica_texture_import.py`、`Tools/replica_texture_verify.py`。本地中间物在
+`Saved/ReplicaTexture/**`（PNG、ledger、导出核验图），资产在 `/Game/Replica/Textures/**`（不入库）。
+
+### 与卡片的偏差（均有证据，期望值未改）
+
+1. **执行入口**：`Tools/uepy.sh` 只把代码文件转成 `run_python(code)`，不支持脚本 argv
+   （`-*` 会 `die`），所以模式与每批数量放在 `Saved/ReplicaTexture/command.json`
+   （如 `{"mode": "convert", "limit": 600}`）。直接 `py Tools/replica_texture_import.py --convert` 仍可用。
+   验收输出行不变。
+2. **命名规则对韩文产生 1 处碰撞**：卡里写的“逐字符替换为 `_`”会把
+   `monster.pak#72:녹림도_하급.tga` 和 `#73:녹림도_중급.tga` 都压成 `________tga`（实测，非推测）。
+   owner 在会话里选定：非 ASCII 字符编码为 `u<hex>`（如 `uB179uB9BCuB3D4__uD558uAE09__tga`），
+   其余 7,131 条仍按卡的规则。结果 `DUPLICATE_PATHS: 0`，最长资产路径 71 字符
+   （卡里的“48”应指资产名/逻辑名，不是含 `/Game/...` 的全路径）。
+3. **PNG 必须带 `.png` 扩展名**：第一次转换按 object path 去掉了扩展名，`TextureFactory` 按文件
+   扩展名选导入器，扩展名缺失时 `import_asset_tasks` 不报错、`imported_object_paths` 为空
+   （pilot 12/12 全失败）。去掉该问题后 12/12 PASS。转换账本已整体重跑，旧的无扩展名文件已删除。
+4. **官方导出器的目标文件探测**：`UExporter::RunAssetExportTask` 在 `replace_identical=false`
+   时会先 `LoadFileToArray` 读目标文件比较（引擎源码 `Runtime/Engine/Private/UnrealExporter.cpp:400-410`），
+   首次导出目标不存在 → 每张一条 `LogStreaming: Warning: Failed to read file`（实测 7,136 条，
+   preflight 因此 blocked）。现在两个工具都设 `task.replace_identical = True`、并保留导出文件，
+   单资产测试与完整第三轮均 **0 新警告**。
+5. **导出循环禁用 `collect_garbage`**：verify 在 4,500+ 处两次 `EXCEPTION_ACCESS_VIOLATION`
+   （同址 `0x7465736c6f18`，`Saved/Crashes/UECC-Windows-*` 有记录）。移除每 100 次的
+   `unreal.SystemLibrary.collect_garbage()` 后 7,135 全过，工作集稳定在 5.0 GB 左右。
+   这是 observed：崩溃与 GC 的相关性有两次证据，但没有最小复现，未写成规则。
+
+### 验收（可复制，均已实跑）
+
+```bash
+# command.json 见上；每条命令前把 mode 写成对应值
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=verify-inputs
+# TEXTURE_RECORDS: 7135 / INPUT_FILE_MISSING: 0 / INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=convert, limit=600（循环到完）
+# CONVERTED_PNG: 7135/7135 / CONVERSION_RGBA_MISMATCH: 0 / CONVERSION: PASS
+
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=names
+# NAMED_ASSETS: 7135 / DUPLICATE_PATHS: 0 / LONGEST_ASSET_PATH: 71 / NAMING: PASS
+
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=pilot
+# PILOT: 12/12 / PILOT: PASS（12 条含 loose+6 个 PAK 桶、DXT1 transparent、BGRA8888、
+#                             BGR24、BGRA32、TIFF 3/4 样本、非方图 565x14/48x16/40x20）
+
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=import, limit=250（循环到完）
+# IMPORTED: 7135/7135 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS
+
+bash Tools/uepy.sh Tools/replica_texture_verify.py            # mode=verify, limit=250（循环到完）
+# ASSETS: 7135   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0
+# SOURCE_RGBA_MISMATCH: 0
+# RERUN_CHANGED: 0
+# LEDGER_SHA256: fb3d44660b583c19910db3561bd6edc9e96bf63d22031d4286e23f31defdc2ca
+# TEXTURE_IMPORT: PASS
+
+# 幂等重跑：import 一次 -> 0 新导入 / 7135 skipped；verify 再跑完整一轮 -> RERUN_CHANGED: 0、同一 LEDGER_SHA256
+bash Tools/uepy.sh Tools/replica_texture_import.py            # mode=import
+# RUN_IMPORTED: 0 / SKIPPED_EXISTING: 7135 / IMPORTED: 7135/7135 / IMPORT_FAILED: 0 / IMPORT: PASS
+```
+
+### 覆盖与盲区（补充）
+
+- 额外覆盖：官方导出 Source mip0 为 **G8（灰度）PNG** 的资产（如 `Titanlogo_black__dds`）按
+  R=G=B、A=255 展开后仍与 census 哈希一致；PNG 解码支持 color type 0/2/4/6 + 五种 filter。
+- 盲区（新增）：DXT1 的“非 4 倍尺寸裁剪”分支在本批数据中**没有样本**（实测只有 8 条 w/h 非 4 倍数，
+  且全是 TGA/TIFF），该分支未被执行；平台压缩数据（BC1/BC3/BC7）仍未核对；sRGB/TextureGroup/
+  LODGroup 仍未设置也未被证明；材质/模型/地图/UI 绑定未建立；未做渲染对照。
+- 环境副作用：导入 7,135 个资产后编辑器启动扫描变慢（Content 增加约 2 GB 资产，不入库）；
+  `Saved/ReplicaTexture` 约 2 GB（PNG + 导出件），按清理规则属于“到点算一次”，未删。

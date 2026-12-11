@@ -10905,6 +10905,74 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：按 `Docs/tasks/LXJ-454-texture-import.md` 开工，先做转换门（7,135 张 base surface → PNG，
   逐张对 `rgba_sha256`），再做试点 12 与全量导入。
 
+## 475. LXJ-454 贴图导入完成：7,135 张 PNG → UTexture2D，官方导出 source mip0 零差异（2026-12-11）
+
+- **结论：LXJ-454 全流程 PASS。** 7,135 张 base surface 无损转 PNG、导入为 7,135 个 `UTexture2D`，
+  用官方 `UTextureExporterPNG` 逐张导出 source mip0，RGBA8 哈希与 census **0 差异**；
+  重复导入与重复核验 **0 变化**。资产在 `/Game/Replica/Textures/<Bucket>/...`（Map 3,331 / Character 2,349 /
+  Loose 547 / monster 379 / Effect 208 / NPC 173 / Pet 101 / Titan 47），`Content/` 不入库。
+- 新增三件工具（纯 stdlib，禁止 Pillow/numpy）：
+  - `Tools/replica_texture_png.py`：DDS/TGA/TIFF base surface 解码、PNG 编解码（filter 0-4，color type 0/2/4/6）、账本读写；
+  - `Tools/replica_texture_import.py`：`verify-inputs` / `convert` / `names` / `pilot` / `import` / `rollback`；
+  - `Tools/replica_texture_verify.py`：按账本枚举、官方导出、逐张比对、幂等差异统计。
+  中间物全部在 `Saved/ReplicaTexture/`（PNG、conversion/assets/verify 账本、导出核验图），不入库。
+- **执行入口的偏差**：`Tools/uepy.sh` 只转发代码文件（`run_python(code)` 无 argv，`-*` 会 die），
+  所以模式和批量写在 `Saved/ReplicaTexture/command.json`，例如 `{"mode":"convert","limit":600}`。
+  直接 `py Tools/replica_texture_import.py --convert` 仍可用。验收输出行与卡片一致，没有改期望值。
+- 本轮修掉的四个真问题（细节与证据见任务卡“结果”节）：
+  1. **PNG 必须带 `.png`**：第一次转换按资产路径省了扩展名，`TextureFactory` 按扩展名选导入器，
+     无扩展名时 `imported_object_paths` 为空且不报错（pilot 12/12 全失败）；补扩展名后 12/12 PASS。
+  2. **韩文命名碰撞**：卡片规则会把 `monster.pak#72/#73` 两条韩文名压成同一个 `________tga`
+     （实测 1 处碰撞，卡片“零碰撞”不成立）。owner 在会话中选定 `u<hex>` 编码非 ASCII；
+     结果 `DUPLICATE_PATHS: 0`，最长资产路径 71 字符。
+  3. **官方导出器的目标文件探测**：`UExporter::RunAssetExportTask` 在 `replace_identical=false` 时
+     先 `LoadFileToArray` 读目标（`Runtime/Engine/Private/UnrealExporter.cpp:400-410`），首次导出必留
+     `LogStreaming: Warning: Failed to read file`（实测 7,136 条，preflight 因此 blocked）。
+     两个工具现在都设 `task.replace_identical = True` 且保留导出件；单资产测试与完整第三轮 **0 新警告**。
+  4. **导出循环里不要 `collect_garbage`**：verify 在 4,500+ 处两次 `EXCEPTION_ACCESS_VIOLATION`
+     （同址 `0x7465736c6f18`，`Saved/Crashes/UECC-Windows-*` 有记录）。去掉每 100 次的
+     `unreal.SystemLibrary.collect_garbage()` 后 7,135 全过、工作集稳定 5.0 GB 左右。
+     **这是 observed，不是规则**：崩溃与 GC 有两次同址证据，但没有最小复现。
+- 验收（可复制；先写 `command.json` 的 mode，再跑命令）：
+  ```bash
+  # mode=verify-inputs
+  bash Tools/uepy.sh Tools/replica_texture_import.py
+  # TEXTURE_RECORDS: 7135 / INPUT_FILE_MISSING: 0 / INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+  # mode=convert, limit=600，循环 12 次（每次 ~2-30s）
+  # CONVERTED_PNG: 7135/7135 / CONVERSION_RGBA_MISMATCH: 0 / CONVERSION: PASS
+  # mode=names
+  # NAMED_ASSETS: 7135 / DUPLICATE_PATHS: 0 / LONGEST_ASSET_PATH: 71 / NAMING: PASS
+  # mode=pilot
+  # PILOT: 12/12 / PILOT: PASS
+  # mode=import, limit=250，循环 29 次（每次 ~3s）
+  # IMPORTED: 7135/7135 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS
+  # mode=verify, limit=250，循环 29 次
+  # ASSETS: 7135   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0
+  # SOURCE_RGBA_MISMATCH: 0
+  # RERUN_CHANGED: 0
+  # LEDGER_SHA256: fb3d44660b583c19910db3561bd6edc9e96bf63d22031d4286e23f31defdc2ca
+  # TEXTURE_IMPORT: PASS
+  # mode=import 再跑一次：RUN_IMPORTED: 0 / SKIPPED_EXISTING: 7135 / IMPORT: PASS
+  bash Tools/log_scan.sh        # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+  ```
+  `LEDGER_SHA256` 是 `assets.jsonl` 的规范化哈希（按 identity 排序的 canonical JSON），
+  幂等重跑后仍是同一个值；`RERUN_CHANGED` 是第二轮逐张导出哈希与第一轮逐张比较的结果。
+- 时间账（实测）：inputs 5.2s；convert 全量约 110s（分块）；import 全量约 85s；verify 一轮约 4–5 min。
+- **环境副作用（必须知道）**：21:57 与 21:59 编辑器各崩一次（同址，`Saved/Crashes/` 有 minidump），
+  22:09/22:10 又为清掉自己造成的 7,136 条 LogStreaming 警告重启了两次（`editor_restart.py --force`，
+  理由已记入 `Saved/editor_restarts.json`）。一小时内 5 条 restart 记录让 preflight 短暂 blocked，
+  到 22:19:22 后窗口回落为 3 条，`py Tools/preflight.py` 恢复 ready。
+  **这三次不是“同一个错误反复重启”**：两次是崩溃恢复，一次是日志段轮换，根因都已修进工具。
+- 覆盖：7,135 条身份/载荷哈希、base surface RGBA8 逐字节、资产数量/命名唯一、导入幂等、
+  无材质副产物、官方导出 source mip0。另覆盖灰度源（官方导出 G8 PNG，按 R=G=B/A=255 展开后仍一致）。
+- 盲区：平台压缩（BC1/BC3/BC7）未核对；mip 链只到 base；sRGB/TextureGroup/LODGroup 未设置也未证明；
+  材质/模型/地图/UI 绑定未建立；未做渲染对照；DXT1 的“非 4 倍尺寸裁剪”分支在本批无样本
+  （只有 8 条 w/h 非 4 倍数，全是 TGA/TIFF）；`Loose` 桶只是路径分类。
+  另外 `py Tools/audit_data.py` 仍因研究区路径漂移（`moxiang-study\stm_exact\17.mtl` 不存在）失败，
+  与本块无关，skill doc 的 `matches` 这步**未验证**（不拿改路径掩盖）。
+- 下一步：**LXJ-455**（467 条 WAV → `USoundWave`，官方 `USoundExporterWAV` 逐条核 PCM，
+  16-bit 直导、13 条 8-bit 按 `(s-128)<<8` 归一化）；`LXJ-456` 的 9 个 blocked scope 没有新原生证据不动。
+
 
 
 
