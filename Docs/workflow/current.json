@@ -6,14 +6,14 @@
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "ca6ff48",
-    "summary": "块 4K 完成：BIN/BEFF/BEFL/BSAD 3,702/3,702 条固定容器验收（12-byte header + field_b 载荷 + 2-byte trailer + 0-15 padding；size=14+field_b+padding）；BEFF/BEFL 3,267/3,267 对齐、BSAD 11/11 无 padding、BIN 87 条未对齐原因未查明；载荷 codec/field_a/trailer 仍 unknown，原生 reader 未定位（主客户端 exe 不在安装包，launcher 加壳）；研究区提交 c7a6932",
-    "verified": "107 tests OK；validate_packed CHECK_PASS（parser_mismatches=0；1-byte 截断 357 拒绝、3,345 因 padding 不可独立认证而不可区分）；census 基础 1,666/13,092/8,025、有效 8,801/13,092/890、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
+    "commit": "5bc7305",
+    "summary": "块 4L 完成：WAV 469（467 decoded＋2 源异常 partial）PCM 全部解码、MP3 12（11 structure decoded、BG_Town3 末帧截断）帧链验收；共 481 条/54,524,356 bytes；Intro.avi 实测为 MPEG-PS 而非 RIFF/AVI，保持 unclassified 留待视频/UI 块；MP3 PCM 解码与音频事件映射仍 blocked",
+    "verified": "121 tests OK；validate_audio CHECK_PASS（wave/audioop 与 numpy 逐条一致、WAV 截断 469/469 拒绝）；census 基础 2,133/13,106/7,544、有效 9,268/13,106/409、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
   },
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块 1–3、4A–4J 与 4K 已完成（研究区最新提交 c7a6932）。下一步块 4L：音频 WAV/MP3/AVI 的固定结构、编码可解码性与事件映射；UI 图像/脚本/布局；再推进 PE/协议与其他 unclassified 格式，结构/语义/转换/UE 导入分层验收。BIN/BEFF 载荷 codec、field_a、2-byte trailer、ANM 数值/通道、MOD F4、STM 顺序文法、HFL cell 绑定、VCH/VCL 通道无固定客户端新证据不重开。本卡不操作 UE；工程 preflight 仍被既有 UE 日志门禁 blocked，后续 UE 实现卡开工前必须另行处理"
+    "objective": "块 1–3、4A–4L 已完成（研究区最新提交 5bc7305）。下一步块 4M：UI（图像/脚本/布局）与视频/MPEG-PS（Intro.avi 的 pack/PES/sequence 结构），再 PE/协议与其他 unclassified 格式，结构/语义/转换/UE 导入分层验收。MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、field_a、trailer、ANM 数值/通道、MOD F4、STM 顺序文法、HFL cell 绑定、VCH/VCL 通道无固定客户端新证据不重开。本卡不操作 UE；工程 preflight 仍被既有 UE 日志门禁 blocked，后续 UE 实现卡开工前必须另行处理"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

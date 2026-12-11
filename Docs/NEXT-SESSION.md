@@ -10768,6 +10768,26 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 复核命令见研究区 `Docs/NEXT-SESSION.md` 第 13 节。工程 preflight 状态未变（既有 UE 日志门禁仍 blocked）；本卡未清理日志或放宽门禁。
 - 下一步转音频、UI、PE/协议与其他 unclassified 格式；BIN/BEFF 载荷 codec、`field_a`、trailer 用途与 ANM 数值语义无新固定客户端证据不重开。
 
+## 470. LXJ-453 块 4L：WAV PCM 解码、MP3 帧结构与音频账（2026-12-11）
+
+- 研究区提交 `5bc7305`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 分母 **481 / 54,524,356 bytes**：WAV 469（27,071,562）、MP3 12（27,452,794）；逐条先复核固定 SHA-256。
+- WAV 469/469 通过严格 RIFF/WAVE chunk 走查与 `RIFF size == file_size − 8`；467 条 decoded，2 条源异常保留 partial：
+  `eff_max2.wav`（data 11,369 奇数且末尾无 pad）、`M170_Hit.wav`（data 3,183 奇数、缺 pad，后随 7 字节非 chunk 尾料）。
+- PCM 采样全部解码：**13,406,900 frames / 13,462,238 samples / 539.695960 s**，峰值 32768；8-bit 按 RIFF 规范无符号、16-bit 小端有符号。
+- 独立复核用 `wave` + `audioop`：帧数/声道/位宽/采样率/原始 PCM SHA-256/peak/RMS/mean 与生产 numpy 逐条一致，mismatch 0；WAV 单字节截断 **469/469** 拒绝。
+- MP3 12/12 走完 Layer III 帧链，11 条 structure=decoded、coverage=partial；共 **60,043 frames / 69,169,536 samples / 1,483.727184 s**，全部 CBR。
+  `BG_Town3.mp3` 在 offset 1,786,358 后只剩 289 bytes、其后为 0xFF 填充，末帧截断 `truncated_final_frame=1`，保留 partial。
+- **MP3 没有 PCM 解码**：工具链无 ffmpeg/sox，`mss32.dll` 是第三方 Miles；因此只到帧结构，不写成“可播放/已解码”。
+- **`.avi` 实测不是 RIFF/AVI**：唯一 `Image/Movie/Intro.avi` 是 MPEG program stream（1,751 pack、9,421 video PES、
+  461 audio PES、117 sequence header、117 GOP；首帧 720×540 25 fps 为语料观察），本块不解析，1 条保持 unclassified。
+- 事件映射未运行：已解码文本格式中没有 `.wav/.mp3` 引用 token；引用只可能在 BIN/BEFF 载荷或可执行体中。
+- 报告 `Reports/audio-validation.json` SHA-256 `78e5f661009904fbc27c51845ab2b07d3b1da45ffae0f23ffbac3b6723cf27f1`；**121 tests OK**。
+- census：基础 decoded/partial/unclassified=**2,133/13,106/7,544**；图像叠加有效值 **9,268/13,106/409**，分母 22,783。
+- 复核命令见研究区 `Docs/NEXT-SESSION.md` 第 14 节。工程 preflight 状态未变（既有 UE 日志门禁仍 blocked）；本卡未清理日志或放宽门禁。
+- 下一步转 UI（图像/脚本/布局）与视频/MPEG-PS（`Intro.avi` 的 pack/PES/sequence 结构），再 PE/协议；
+  MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、ANM 数值、MOD F4、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
+
 
 
 

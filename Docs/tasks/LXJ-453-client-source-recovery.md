@@ -280,6 +280,33 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 
 - 下一块转音频、UI、PE/协议与其他 unclassified 格式；BIN/BEFF 载荷 codec、`field_a`、trailer 用途、ANM 数值语义与 F4/STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
 
+## 进度：块 4L 已完成（WAV PCM 解码、MP3 帧结构与音频账）
+
+- 研究区提交 `5bc7305`；分母 **481 / 54,524,356 bytes**：WAV 469、MP3 12。
+- WAV 469/469 通过严格 RIFF/WAVE chunk 走查与 `RIFF size == file_size − 8`；467 条 decoded，2 条源异常保留 partial：
+  `eff_max2.wav`（data 11,369 奇数且末尾无 pad）、`M170_Hit.wav`（data 3,183 奇数、缺 pad，后随 7 字节非 chunk 尾料）。
+- PCM 采样全部解码：13,406,900 frames / 13,462,238 samples / 539.695960 s；8-bit 按规范无符号、16-bit 小端有符号。
+- 独立复核：Python `wave` + `audioop` 与生产 numpy 逐条一致（参数/帧数/原始 PCM SHA-256/peak/RMS/mean），mismatch 0；WAV 单字节截断 469/469 拒绝。
+- MP3 12/12 走完 Layer III 帧链，11 条 structure=decoded，共 60,043 frames / 69,169,536 samples / 1,483.727184 s，全部 CBR；
+  `BG_Town3.mp3` 末帧被 0xFF 填充截断（truncated_final_frame=1），保留 partial。工具链无 MP3 PCM 解码器，MP3 只到帧结构。
+- `Intro.avi` 实测为 MPEG program stream（1,751 pack、9,421 video PES、461 audio PES、117 sequence header/GOP），
+  不是 RIFF/AVI；本块不解析，1 条保持 unclassified，留给视频/UI 块。
+- 事件映射未运行：已解码文本格式中没有 `.wav/.mp3` 引用 token；引用只可能在 BIN/BEFF 载荷或可执行体中。
+- 121 tests OK；census 基础 decoded/partial/unclassified=**2,133/13,106/7,544**，有效值 **9,268/13,106/409**，分母 22,783。
+- 本块未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志或放宽门禁。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python -m unittest discover -s Tests -v            # Ran 121 tests ... OK
+& $python Tools\validate_audio.py --check              # AUDIO_VALIDATION: CHECK_PASS
+& $python Tools\format_census.py                       # FORMAT_CENSUS: PASS；decoded=2133 partial=13106 unclassified=7544
+& $python Tools\summarize_inventory.py                 # EFFECTIVE decoded=9268 partial=13106 unclassified=409
+```
+
+- 下一块转 UI（图像/脚本/布局）与视频/MPEG-PS（`Intro.avi` 的 pack/PES/sequence 结构），再 PE/协议；
+  MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、ANM 数值、MOD F4、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
