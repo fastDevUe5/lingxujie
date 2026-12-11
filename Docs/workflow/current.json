@@ -6,8 +6,8 @@
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "5bc7305",
-    "summary": "块 4L 完成：WAV 469（467 decoded＋2 源异常 partial）PCM 全部解码、MP3 12（11 structure decoded、BG_Town3 末帧截断）帧链验收；共 481 条/54,524,356 bytes；Intro.avi 实测为 MPEG-PS 而非 RIFF/AVI，保持 unclassified 留待视频/UI 块；MP3 PCM 解码与音频事件映射仍 blocked",
+    "commit": "5a56d21",
+    "summary": "块 4L 完成：WAV 469（467 decoded＋2 源异常 partial）PCM 全部解码、MP3 12（11 structure decoded、BG_Town3 末帧截断）帧链验收；共 481 条/54,524,356 bytes；Intro.avi 实测为 MPEG-PS 而非 RIFF/AVI，保持 unclassified 留待视频/UI 块；MP3 PCM 解码与音频事件映射仍 blocked；研究区提交 5bc7305",
     "verified": "121 tests OK；validate_audio CHECK_PASS（wave/audioop 与 numpy 逐条一致、WAV 截断 469/469 拒绝）；census 基础 2,133/13,106/7,544、有效 9,268/13,106/409、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
   },
   "next_task": {
