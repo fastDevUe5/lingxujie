@@ -360,6 +360,26 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
   **resolved 5,754**（same_pak_path 5,717＋cross_pak_unique 37）/ **missing 903**，不升级为直接边。
 - `python Tools\validate_hfl_fallback.py --check` → `HFL_FALLBACK_VALIDATION: CHECK_PASS`；165 tests OK。
 
+## 进度：块 4S 已完成（复刻资料包、域依赖图与派工门禁）
+
+- 研究区提交 `7bc7889`；22,783 条按路径/PAK 规则分入 **14 域**（合计精确 22,783、4,399,769,938 bytes）。
+- 输出：`Docs/replica-manifest.json`（域/状态/缺口/派工）、`Docs/dependency-graph.json`（12 条域→域边、
+  36,053 次引用、`null.anm` 12,194 次单列）、`Docs/REPLICATION-PACKAGE.md`（人工入口）；
+  生成器 `Tools/build_replica_package.py`，独立校验 `Tools/validate_replica_package.py`。
+- 有效状态仍 **9,508/13,275/0/0/0**（基础 2,373/13,275/0/0/7,135 不改写）。
+- 派工门禁：**ready 2**（`texture_import` 7,135 张图像；`wav_pcm_import` 467 条 WAV，排除 2 条源异常）；
+  **blocked 9**（角色/怪物模型动画、特效、地图重建、UI 布局事件、MP3、音频事件、视频、数据表、协议），
+  每个 blocked scope 绑定具体 gap id。
+- **173 tests OK**；`build --check` / `validate --check` 均通过，校验器含 10 个负例；
+  未解码新格式、未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\build_replica_package.py --check          # REPLICA_PACKAGE: CHECK_PASS
+& $python Tools\validate_replica_package.py --check        # REPLICA_PACKAGE_VALIDATION: CHECK_PASS
+```
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

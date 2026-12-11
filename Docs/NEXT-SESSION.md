@@ -10804,6 +10804,27 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志或加白名单。
 - 下一步块 4S：复刻资料包（per-domain manifest、依赖图、缺口账、人工入口＋独立校验器）。
 
+## 472. LXJ-453 块 4S：复刻资料包、域依赖图与派工门禁（2026-12-11）
+
+- 研究区提交 `7bc7889`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。
+- 把 22,783 条统一 census 按**路径/PAK 规则**分入 **14 域**：character 7,102、monster 3,235、npc 422、pet 619、
+  titan 264、effect 4,996、map 4,604、ui 878、audio 493、video 1、data 113、modules 44、installer 5、packages 7；
+  合计精确 22,783、4,399,769,938 bytes，无重复/无遗漏。
+- 输出三份文件：`Docs/replica-manifest.json`（机器真源：逐域记录/字节/扩展名/基础与有效状态/引用解析/缺口/证据哈希）、
+  `Docs/dependency-graph.json`（12 条域→域边、36,053 次已解析引用；`null.anm` 12,194 次单列，不作真实依赖证明）、
+  `Docs/REPLICATION-PACKAGE.md`（人工入口）。生成器 `Tools/build_replica_package.py`，独立校验器
+  `Tools/validate_replica_package.py`（从 pre-census PAK/loose 账本重建分区，10 个负例）。
+- 有效状态仍 **9,508 decoded / 13,275 partial / 0 / 0 / 0**；基础 2,373/13,275/0/0/7,135 不改写。
+- **派工门禁**：ready **2**——`texture_import`（7,135 张 decoded 图像）、`wav_pcm_import`（467 条 decoded WAV，
+  排除 2 条源异常）；blocked **9**——角色/怪物模型动画、特效内容、地图重建、UI 布局事件、MP3、音频事件、
+  视频播放、数据表、网络协议，每个都绑定具体 gap id（MOD/ANM 语义、BEFF codec、地形/STM/HFL/VCH、
+  UI `.bin`、MP3 PCM、视频像素/PCM、BIN schema、主客户端/wire format）。
+- 验证（研究区）：`173 tests OK`；`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`；
+  `validate_replica_package.py --check` → `REPLICA_PACKAGE_VALIDATION: CHECK_PASS`；`NEGATIVE_CASES: 10/10`。
+  命令与文件 SHA-256 见研究区 `Docs/NEXT-SESSION.md` 第 21 节。
+- 下一步块 4T：按 `dispatch.ready` 写 DeepSeek 任务卡（texture_import、wav_pcm_import），每卡一个可观察目标、
+  输入哈希、官方 UE 机制三问、可复制验收、覆盖/盲区与两轮回退；blocked scope 只写缺口卡，不得变成可执行实现卡。
+
 
 
 

@@ -6,14 +6,14 @@
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "e5c34ea",
-    "summary": "块 4M–4R 已完成（工程指针此前停在 4L，本次补齐）：4M UI 877 条＋Intro.avi MPEG-1 PS 结构；4N PE 37 模块结构/加壳边界/静态协议候选；4O 地图辅助 320 条；4P 小格式 18 条；4Q PAK 7/7 复核＋Miles 驱动 7/7，有效 unclassified 归零；4R HFL DDS 候选 5,754/6,657、直接边仍 0/6,657",
-    "verified": "研究区 165 tests OK；validate_ui/video/pe/map_aux/small_formats/pak/miles_drivers/hfl_fallback 全部 PASS 或 CHECK_PASS；格式 census 基础 2,373/13,275/0/0/7,135，有效 9,508/13,275/0/0/0，分母 22,783；未操作 UE/PIE/MCP；工程 preflight 仍被既有 UE 日志门禁 blocked"
+    "commit": "7bc7889",
+    "summary": "块 4S 完成：22,783 条分入 14 域（合计精确、4,399,769,938 bytes）；输出 Docs/replica-manifest.json、Docs/dependency-graph.json（12 条域→域边、36,053 次引用、null.anm 12,194 次单列）、Docs/REPLICATION-PACKAGE.md；新增生成器 Tools/build_replica_package.py 与独立校验器 Tools/validate_replica_package.py；派工门禁 ready 2（texture_import 7,135、wav_pcm_import 467）blocked 9",
+    "verified": "研究区 173 tests OK；build_replica_package.py --check 与 validate_replica_package.py --check 均 CHECK_PASS；校验器从 pre-census PAK/loose 账本重建分区、按 identity join census、复核全部 evidence/ledger/input 哈希，10 个负例全部拒绝；有效状态 9,508/13,275/0/0/0，分母 22,783；未操作 UE/PIE/MCP；工程 preflight 仍被既有 UE 日志门禁 blocked"
   },
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "下一步块 4S：复刻资料包（机器可读 per-domain manifest、依赖图、缺口账、人工入口 + 独立校验器），对应执行块 5；随后块 4T 生成各玩法域 DeepSeek 任务卡并执行派工门禁（执行块 6）。已 blocked 的语义/codec（UI .bin、BIN/BEFF、MP3 PCM、视频像素/音频 PCM、加壳 PE、wire format）无新原生证据不重开；本卡不操作 UE"
+    "objective": "下一步块 4T：按 replica-manifest.json 的 dispatch.ready 写 DeepSeek 任务卡（texture_import 7,135 张已解码图像、wav_pcm_import 467 条已解码 WAV），每卡一个可观察目标、输入哈希、官方 UE 机制三问、可复制验收、覆盖/盲区与两轮回退；dispatch.blocked 的 9 个 scope 只写缺口卡，不得变成可执行实现卡。之后收口 LXJ-453 并交回工程侧。本卡不操作 UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"
