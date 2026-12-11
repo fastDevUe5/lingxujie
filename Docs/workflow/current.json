@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-11",
   "status": "done",
-  "phase": "工程侧：LXJ-455 已完成；dispatch.ready 的两个 scope（texture_import / wav_pcm_import）都已实现，等待 owner 派发下一张卡",
+  "phase": "工程侧：LXJ-455 与复刻资产资料表都已完成；dispatch.ready 的两个 scope 都已实现，等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-455",
-    "commit": "7a028c0",
-    "summary": "467 条可导入 WAV（469 条排除 2 条源异常）导入为 467 个 USoundWave（/Game/Replica/Audio/Loose/**）；官方 USoundExporterWAV 逐条导出，按实测投影 R(x)=round(x*32767/32768) 核验 PCM（0 mismatch），帧/采样率/声道 0 mismatch；13 条 8-bit 按 (s-128)<<8 显式归一化后再导；重复导入 0 新增、0 改写（467 个 .uasset 的 mtime+size 全未变），重复核验 RERUN_CHANGED 0；新增 Tools/replica_wav_import.py、Tools/replica_wav_verify.py，中间物在 Saved/ReplicaAudio/**",
-    "verified": "INPUTS: PASS（469/467/2，INPUT_HASH_MISMATCH 0）；NORMALIZE: PASS（13/13）；NAMING: PASS（467，DUPLICATE_PATHS 0，LONGEST_ASSET_PATH 53）；PILOT 6/6；IMPORT: PASS（467/467，IMPORT_FAILED 0，SOUNDCUE_ASSETS_CREATED 0）；VERIFY: PASS（ASSETS 467 MISSING 0 EXTRA 0，PCM_MISMATCH 0 under R，FRAMES_MISMATCH 0，RATE_CHANNELS_MISMATCH 0，RERUN_CHANGED 0，LEDGER_SHA256 b343e2d548a2624c5c88bb9e5bd913c1e2520a8b84be7f63dd94daed35eac4cd）；幂等复跑 import 0 新增/467 skipped，verify 第二轮同哈希；log_scan RESULT: 0（hard 0/new errors 0/new warnings 0）；py Tools/preflight.py PREFLIGHT: ready"
+    "id": "REPLICA-ASSETS",
+    "commit": "1443b68",
+    "summary": "复刻资产收口：新增 Tools/replica_assets_audit.py（只读，一次调用查 /Game/Replica/Textures 7,135 个 Texture2D 与 /Game/Replica/Audio 467 个 SoundWave 的缺失/多余/错类/重名 + 两本账规范化 SHA-256）与 Docs/REPLICA-ASSETS.md（总表、来源流程、一键复核、未声明项、回退、已核实/待核）；本块只读，未改任何资产/关卡/相机/窗口",
+    "verified": "bash Tools/uepy.sh Tools/replica_assets_audit.py -> TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0（TEXTURE_LEDGER_SHA256 fb3d4466…）；AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0（AUDIO_LEDGER_SHA256 b343e2d5…）；REPLICA_ASSETS: PASS；两个哈希与 LXJ-454/455 验收值一致；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-455 已收口：偏差、证据与可复制验收命令写在 Docs/tasks/LXJ-455-wav-pcm-import.md 的“结果”节与 NEXT-SESSION 476。PCM 验收按 owner 在会话中选定的 R 模型（导出字节 == R(源)，逐字节、非容差）；原因：官方 USoundExporterWAV 固定把 payload 过一遍 libsndfile float（EditorExporters.cpp:193 -> SoundWave.cpp:5045 -> SoundFileIO.cpp:530），421/467 条源会 ±1，卡里“导出 == 源”不可能通过。dispatch.ready 的两个 scope 都已实现；LXJ-456 的 9 个 blocked scope 没有新原生证据不得拆卡，下一张卡等 owner 派发。编辑器未重启、无崩溃；资产在 Content 不入库；Saved/ReplicaAudio 27.7 MB 属“到点算一次”未清。py Tools/audit_data.py 仍因研究区 stm_exact/17.mtl 路径漂移失败（与本块无关，skill doc 的 matches 未验证）。"
+  "owner_instruction": "LXJ-455 已收口（见 Docs/tasks/LXJ-455-wav-pcm-import.md 结果节 + NEXT-SESSION 476），复刻资产资料表见 Docs/REPLICA-ASSETS.md + NEXT-SESSION 477。dispatch.ready 的两个 scope 都已实现；LXJ-456 的 9 个 blocked scope 没有新原生证据不得拆卡。下一张卡等 owner 派发：可选项是 ① 播放/加载冒烟（PIE，只证明可播不声明事件映射）② cook/打包后数据核对 ③ 角色方向（身高/体型、女性，第 456 节写明需 owner 授权）。清理已过触发线（Saved 6.2 GB、截图 2091，触发线 1.2 GB/600），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器视口当前不在默认位（11212,-6416，不是本会话动的；本会话未跑改相机的调用），要还原就跑 bash Tools/uepy.sh Tools/reset_view.py。"
 }
