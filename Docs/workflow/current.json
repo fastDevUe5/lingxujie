@@ -2,19 +2,22 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-11",
-  "status": "in_progress",
-  "phase": "全客户端静态研究与资料恢复",
+  "status": "blocked",
+  "phase": "工程侧 UE 实现：先清日志门禁，再按 LXJ-454/455 导入贴图与音频",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "7bc7889",
-    "summary": "块 4S 完成：22,783 条分入 14 域（合计精确、4,399,769,938 bytes）；输出 Docs/replica-manifest.json、Docs/dependency-graph.json（12 条域→域边、36,053 次引用、null.anm 12,194 次单列）、Docs/REPLICATION-PACKAGE.md；新增生成器 Tools/build_replica_package.py 与独立校验器 Tools/validate_replica_package.py；派工门禁 ready 2（texture_import 7,135、wav_pcm_import 467）blocked 9",
-    "verified": "研究区 173 tests OK；build_replica_package.py --check 与 validate_replica_package.py --check 均 CHECK_PASS；校验器从 pre-census PAK/loose 账本重建分区、按 identity join census、复核全部 evidence/ledger/input 哈希，10 个负例全部拒绝；有效状态 9,508/13,275/0/0/0，分母 22,783；未操作 UE/PIE/MCP；工程 preflight 仍被既有 UE 日志门禁 blocked"
+    "commit": "5ead630",
+    "summary": "块 4T 完成并收口 LXJ-453：写出 LXJ-454（texture_import，7,135 张 base surface）、LXJ-455（wav_pcm_import，467 条 WAV，排除 2 条源异常）与 LXJ-456（9 个 blocked scope 的缺口卡，非实现卡）；每张可执行卡含唯一可观察目标、逐项输入哈希、官方 UE 机制三问（带引擎源码文件:行）、可复制验收、覆盖/盲区与两轮回退",
+    "verified": "py Tools/audit_workflow.py RESULT: 0 workflow problem(s)；研究区 build_replica_package.py --check 与 validate_replica_package.py --check 均 CHECK_PASS；三份卡片的 SHA-256 与验收命令写进 Docs/NEXT-SESSION.md 473 节；本块未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP"
   },
   "next_task": {
-    "id": "LXJ-453",
-    "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "下一步块 4T：按 replica-manifest.json 的 dispatch.ready 写 DeepSeek 任务卡（texture_import 7,135 张已解码图像、wav_pcm_import 467 条已解码 WAV），每卡一个可观察目标、输入哈希、官方 UE 机制三问、可复制验收、覆盖/盲区与两轮回退；dispatch.blocked 的 9 个 scope 只写缺口卡，不得变成可执行实现卡。之后收口 LXJ-453 并交回工程侧。本卡不操作 UE"
+    "id": "LXJ-454",
+    "file": "Docs/tasks/LXJ-454-texture-import.md",
+    "objective": "先清工程 preflight 的 UE 日志门禁（不得删日志/加白名单），再按 LXJ-454 把 7,135 张 base surface 无损转 PNG、导入为 UTexture2D，并逐张核验 source mip0 与 census rgba_sha256 全等；之后单独执行 LXJ-455；LXJ-456 的 9 个 blocked scope 保持不可执行"
   },
-  "blocked": null,
-  "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"
+  "blocked": {
+    "reason": "工程 preflight 仍为 PREFLIGHT: blocked：既有 UE 日志门禁约 13,848 条（含 LogPython tick() TypeError、LogHttp 重试等），而 LXJ-454/455 都是 UE 实现卡；必须先在工程侧处理该门禁，禁止删日志或加白名单",
+    "owner": "工程侧"
+  },
+  "owner_instruction": "研究侧 LXJ-453 已收口（本卡不操作 UE）。DeepSeek 只按 LXJ-454 → LXJ-455 一次一张卡实现，blocked 的 9 个 scope 没有新原生证据不得拆卡；门禁未清前不得开工，也不得把既有材料包宣称为已恢复。"
 }
