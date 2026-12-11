@@ -1,0 +1,82 @@
+# 任务卡：LXJ-456（blocked scope 缺口卡，不可执行）
+
+> 状态：`blocked`——**本文件不是实现卡**。它只记录 `dispatch.blocked` 的 9 个 scope 缺什么，
+> 防止把“资料不足”改写成“实现任务”。
+> 机器真源：研究区 `Docs/replica-manifest.json` 的 `dispatch.blocked` 与各域 `gaps`；
+> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：工程 `4d17fbd`。
+
+## 门禁规则
+
+> A scope may be dispatched only when every input it needs is decoded and no blocking gap in its
+> owning domains applies to that scope. Candidates are never promoted to identity or runtime binding
+> by this gate.
+
+- 当前可派工只有 2 个：`texture_import`（LXJ-454）、`wav_pcm_import`（LXJ-455）。
+- 下面 9 个 scope **不得**拆成“先做一部分”的实现卡：没有原生 reader、解壳或解码工具的新证据，
+  任何“占位导入/近似转换/按名字猜绑定”都属于伪造资料，必须拒绝。
+- 缺口解除的唯一方式：把新证据写进研究区报告（逐条可复核的命令 + 输出 + 哈希），
+  重跑 `Tools/build_replica_package.py` 与 `Tools/validate_replica_package.py`，
+  让 `dispatch.blocked` 自己消失。**不得手改 `replica-manifest.json`，也不得手改本表。**
+
+## 缺口卡（9 个 scope）
+
+| scope | 域 | blocking gap id | 缺口（研究区原话） |
+| --- | --- | --- | --- |
+| `character_model_animation` | character, monster, npc, pet, titan | `mod_payload_semantics` | MOD block payload semantics (F1/F2/F3/F5 arrays, F4 opaque tail) are undecoded; mesh/bone binding is unproven. |
+| 同上 | 同上 | `anm_numeric_semantics` | ANM byte consumption and block boundaries are proven; numeric channel and post-read transform semantics are unknown. |
+| 同上 | 同上 | `runtime_binding` | No client execution, skeleton/weight binding or runtime loader evidence exists. |
+| `effect_content` | effect | `beff_payload_codec` | BEFF/BEFL payload codec is unknown (high entropy; deflate/LZSS/fixed XOR produced nothing). |
+| 同上 | effect | `effect_semantics` | Effect timeline, particle/mesh and material semantics are undecoded. |
+| `map_rebuild` | map | `map_transform_semantics` | MAP rotation field is not proven to be a quaternion; object transform semantics are partial. |
+| 同上 | map | `stm_sequential_grammar` | STM only has fixed header/material table and candidate node headers; sequential node grammar is unknown. |
+| 同上 | map | `hfl_world_scale_cell_binding` | HFL float32->runtime vertex Y is proven; world scale and cell->material binding are unknown. |
+| 同上 | map | `vch_vcl_channel_semantics` | VCH/VCL 4-byte records are a raw layout only; channel/color semantics are unknown. |
+| `ui_layout_events` | ui | `ui_bin_payload_codec` | 311 UI `.bin` files stop at the packed container; payload layout/event semantics are undecoded. |
+| 同上 | ui | `ui_layout_events_fonts` | Window hierarchy, event model and font rendering are unknown; the fixed client has no font asset. |
+| `mp3_playback` | audio | `mp3_pcm_decode` | 12 MP3 files have frame structure only; no MP3 PCM decoder was run. |
+| `audio_event_mapping` | audio | `audio_event_mapping` | No `.wav`/`.mp3` reference token exists in decoded text; event mapping would have to come from BIN/BEFF or executables. |
+| `video_playback` | video | `video_pixel_decode` | MPEG-1 picture/slice structure is walked; no pixel decode exists. |
+| 同上 | video | `video_audio_pcm` | MPEG-1 Layer II audio frames are walked; no PCM decode exists. |
+| `data_tables` | data | `bin_payload_codec` | 424 BIN files pass the packed container only; payload codec/schema is unknown. |
+| 同上 | data | `table_schema` | CHI/CHT/UVW/TMP and `SoundList.bin` field semantics are partial or unknown. |
+| `network_protocol` | modules | `main_client_absent` | The installer has no main client executable; `MHClient-Connect.exe` is a packed stub. |
+| 同上 | modules | `wire_format` | Only static host/import/string candidates exist; no opcode or message schema. |
+
+## 每个 scope 的“已证明边界”与“解缺口所需新证据”
+
+- **character_model_animation**：已证明 MOD/ANM 的容器边界与字节消耗、CHX/CHR 名称引用闭包；
+  未证明 mesh/bone 绑定与动画数值。解缺口需要：F1/F2/F3/F5 数组字段语义 + F4 tail 的
+  原生 reader/consumer（或能证明其内容的解包工具）、ANM 通道与 post-read transform，
+  以及骨架/权重绑定证据。**在那之前不得导入模型、骨骼、动画或 Montage。**
+- **effect_content**：已证明 BEFF/BEFL 固定容器与对齐/尾部；未证明载荷 codec。
+  解缺口需要能解出载荷的原生 reader/解压器（不能是“试了几种压缩都不像”）。
+- **map_rebuild**：已证明 MAP 文本语法、STM 固定头/材料表、HFL float32→Y、VCH/VCL 记录布局；
+  未证明旋转/变换、STM 顺序文法、世界缩放与 cell→材质、VCH/VCL 通道语义。
+  解缺口需要分别给出这四项的可复核证据；**不得用现有 `hand_tweaks` 或截图补齐。**
+- **ui_layout_events**：已证明 311 个 `.bin` 的 packed 容器；未证明窗口层级/事件/字体，
+  且固定客户端无字体资产。解缺口需要 `.bin` 载荷布局与事件模型证据、字体来源证据。
+- **mp3_playback**：已证明 12 条 MP3 的 Layer III 帧链；无 PCM 解码器。解缺口需要可复核的
+  MP3 PCM 解码路径（工具或原生）。
+- **audio_event_mapping**：已证明 467 条 WAV 的 PCM；未证明任何 WAV/MP3 到事件/状态的引用。
+  解缺口需要 BIN/BEFF/可执行体中的具体引用证据；**不得按文件名相似绑定。**
+- **video_playback**：已证明 MPEG-1 PS 的 pack/PES/sequence/GOP 结构；未证明像素与 Layer II PCM。
+  解缺口需要 MPEG-1 视频像素解码与音频 PCM 解码的实现和验收。
+- **data_tables**：已证明 BIN 的 packed 容器与部分小格式；未证明载荷 codec 与表 schema。
+  解缺口需要 BIN 载荷解码与字段/行 schema 证据。
+- **network_protocol**：已证明静态字符串/导入（`MHAutoPatch`、WS2_32 IOCP 框架）；
+  安装包内无主客户端 exe，`MHClient-Connect.exe` 为加壳 stub。解缺口需要未加壳的主客户端
+  或动态抓包/协议验证；静态字符串不构成 wire format。
+
+## 禁止
+
+- 不把本文件的任何一行改写成“执行步骤 / 允许修改 / 验收命令”。
+- 不为 blocked scope 导入占位资产、临时材质、空 Animation/Montage/SoundCue/DataTable。
+- 不用“先按一个猜测做，之后再改”推进；不把候选贴图（同 stem DDS）升级为绑定。
+- 不修改研究区 census/manifest 的数字，不手改 `dispatch.blocked`。
+
+## 交接
+
+- blocked 状态变化只能由研究区新证据 + 重新生成/校验资料包触发；工程侧只消费结果。
+- 如认为某个 scope 已具备条件：先写研究区报告并跑
+  `py Tools/build_replica_package.py --check` 与 `py Tools/validate_replica_package.py --check`，
+  再把新 scope 交回研究侧评审；**不要直接开工。**

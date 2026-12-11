@@ -380,6 +380,31 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 & $python Tools\validate_replica_package.py --check        # REPLICA_PACKAGE_VALIDATION: CHECK_PASS
 ```
 
+## 进度：块 4T 已完成（派工卡与缺口卡；研究侧收口）
+
+- 按 `replica-manifest.json` 的 `dispatch.ready` 写出两张**可执行** DeepSeek 任务卡：
+  - `Docs/tasks/LXJ-454-texture-import.md`（`texture_import`，7,135 张 base surface → PNG → `UTexture2D`）；
+  - `Docs/tasks/LXJ-455-wav-pcm-import.md`（`wav_pcm_import`，467 条 WAV → `USoundWave`，排除 2 条源异常）；
+  - `Docs/tasks/LXJ-456-blocked-scopes.md`：9 个 blocked scope 的**缺口卡**，明确“不是实现卡”。
+- 每张可执行卡都含：唯一可观察目标、逐项输入哈希（含研究区工具哈希）、官方 UE 机制三问
+  （`UAssetImportTask`/`IAssetTools::ImportAssetTasks`/`UTextureFactory`/`USoundFactory`/
+  `UTextureExporterPNG`/`USoundExporterWAV`，均给引擎源码文件:行）、可复制验收命令与精确输出、
+  覆盖/盲区、两轮回退、≤15 行交接。
+- 为写卡新增的**只读测量**（不改研究区资料）：
+  - DDS 5,539 中 **4,757 条的 mip 链不完整**（UE 全链定义），是 Interchange 拒绝客户端 DDS 的实测原因；
+  - 图像命名规则（PAK 桶＋目录＋文件名＋`__ext`）在 7,135 条上**零碰撞**、最长 48 字符；
+  - 467 条可导入 WAV = **454 条 16-bit + 13 条 8-bit**；2 条排除项（`eff_max2.wav`、`M170_Hit.wav`）
+    都是 8-bit；唯一立体声为 `Sound/character/ch_mob_respawn3.wav`；
+  - `Reports/audio-records.jsonl` 的报告哈希是 **LF 归一化**值 `a949b32a…`，磁盘字节因 CRLF 为
+    `bf5dbe21…`，两值都已写进卡；
+  - 工程 `Tools/dds_to_png.py` 的 565 展开与研究 census（Pillow）不一致，抽样 41 个 DDS 哈希 41/41 不等，
+    卡里禁止再用它冒充逐字节一致。
+- 验证：`py Tools/preflight.py` 仍为 `PREFLIGHT: blocked`（既有 UE 日志门禁，本卡不处理、不删日志）；
+  研究区 `build_replica_package.py --check`、`validate_replica_package.py --check` 通过；
+  本块未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP。
+- **LXJ-453 研究侧到此收口**；工程侧先处理 `PREFLIGHT: blocked`，再按 LXJ-454 → LXJ-455 一张一张执行；
+  9 个 blocked scope 在出现新原生证据前不得拆卡。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

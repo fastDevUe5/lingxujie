@@ -10825,6 +10825,44 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步块 4T：按 `dispatch.ready` 写 DeepSeek 任务卡（texture_import、wav_pcm_import），每卡一个可观察目标、
   输入哈希、官方 UE 机制三问、可复制验收、覆盖/盲区与两轮回退；blocked scope 只写缺口卡，不得变成可执行实现卡。
 
+## 473. LXJ-453 块 4T：texture_import / wav_pcm_import 派工卡与 9 个 blocked 缺口卡（2026-12-11）
+
+- 研究侧收口：LXJ-453 研究卡到此完成，工程侧接手。本块**未操作 UE/PIE/MCP**，未执行安装包/原客户端，未联网。
+- 产出三份新文档（`git commit` 见 `current.json.last_completed.commit`）：
+  - `Docs/tasks/LXJ-454-texture-import.md`（191 行；`texture_import`，7,135 张 base surface → PNG → `UTexture2D`）；
+  - `Docs/tasks/LXJ-455-wav-pcm-import.md`（182 行；`wav_pcm_import`，467 条 WAV → `USoundWave`，排除 2 条源异常）；
+  - `Docs/tasks/LXJ-456-blocked-scopes.md`（47 行；9 个 blocked scope 的缺口卡，明确**不是实现卡**）。
+  - `Docs/tasks/LXJ-453-client-source-recovery.md` 追加「块 4T 已完成」并收口。
+- 每张可执行卡都写了：唯一可观察目标、逐项输入哈希（含研究区工具哈希与 CRLF/LF 约定）、
+  官方 UE 机制三问（`UAssetImportTask`/`IAssetTools::ImportAssetTasks`/`UTextureFactory`/`USoundFactory`/
+  `UTextureExporterPNG`/`USoundExporterWAV`，均带引擎源码文件:行）、可复制验收命令与精确输出、
+  覆盖/盲区、两轮回退（整批回退，不留半批）。
+- 写卡时新增的只读测量（已写进卡，不再重复推导）：
+  - DDS 5,539 中 **4,757 条的 mip 链不完整**（UE 全链定义），是客户端 DDS 不能直接过 Interchange 的实测原因；
+  - 图像 pack-qualified 命名规则（PAK 桶＋目录＋文件名＋`__ext`）在 7,135 条上**零碰撞**、最长 48 字符；
+  - 467 条可导入 WAV = **454 条 16-bit + 13 条 8-bit**；2 条排除项都是 8-bit；
+  - `Reports/audio-records.jsonl` 报告哈希是 LF 归一化 `a949b32a…`，磁盘字节（CRLF）为 `bf5dbe21…`；
+  - 工程 `Tools/dds_to_png.py` 的 565 展开与 census/Pillow 不一致，抽样 41 个 DDS **41/41 哈希不等**，
+    卡里禁止再用它冒充逐字节一致（转换器必须照研究区 `Tools/image_pixels.py` 的公式重写）。
+- 验证（可复现）：
+  ```bash
+  py Tools/preflight.py
+  # 现状：PREFLIGHT: blocked（既有 UE 日志门禁；本块未处理，也不得删日志/加白名单）
+  Get-FileHash Docs\tasks\LXJ-454-texture-import.md,Docs\tasks\LXJ-455-wav-pcm-import.md,Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+  # d7f288e714f04a49bd3698baff5c44f65d0326cad1d945c98d9e82f506a4b891  LXJ-454
+  # 75b19fd4ec6739033274002be1dcfaf28e7e826f8bcd597d0391e3918189e0d5  LXJ-455
+  # 3314e62e68159c811205e65ae983be98a582ef83e7f26a6e6646c9213db39020  LXJ-456
+  ```
+  研究区资料包复核（本块前后均通过）：`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`；
+  `validate_replica_package.py --check` → `REPLICA_PACKAGE_VALIDATION: CHECK_PASS`。
+- 覆盖：只证明“派工卡与缺口卡已按 manifest 写出、输入哈希与验收口径可复核”。
+  盲区：没有任何实现被验证；卡里的验收命令要等 DeepSeek 写脚本后才存在；UE 导入/像素/播放均未运行。
+- **下一步（工程侧，按顺序）**：
+  1. 先清 `PREFLIGHT: blocked` 的 UE 日志门禁（log problems≈13,848，绝不能删日志或加白名单）；
+  2. 按 `LXJ-454` 执行贴图导入（转换门 → 试点 12 → 全量 7,135 → source mip0 逐张哈希 → 幂等）；
+  3. `LXJ-455` 单独一轮（16-bit 直接导、13 条 8-bit 显式归一化、官方 WAV 导出核验 PCM）；
+  4. `LXJ-456` 的 9 个 scope 保持 blocked，没有新原生证据不得拆卡。
+
 
 
 
