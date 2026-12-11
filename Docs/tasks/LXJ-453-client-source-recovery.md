@@ -258,6 +258,28 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 
 - 下一块转 BIN/BEFF 固定结构、引用与原生 reader，再继续音频、UI、PE/协议；ANM numeric/channel semantics、MOD F4、STM/HFL-cell/VCH/VCL 无固定客户端新证据不重开。
 
+## 进度：块 4K 已完成（BIN/BEFF/BEFL/BSAD 固定容器＋全量独立验收）
+
+- 研究区提交 `c7a6932`；3,702/3,702 条逐条复核 SHA-256 后通过容器验收：BIN 424、BEFF 3,264、BEFL 3、BSAD 11，共 17,630,511 bytes。
+- 布局：12-byte header（u32 timestamp、u32 field_a、u32 field_b）→ offset 12 起 `field_b` 字节编码载荷 → 2-byte trailer → 0–15 byte padding；文件大小严格 `14 + field_b + padding`。
+- BEFF/BEFL 3,267/3,267 为 16-byte 对齐；BSAD 11/11 padding=0；BIN 286 对齐、138 零 padding，其中 87 条既不 16-byte 对齐也不是零 padding，原因未查明。
+- 21 条空 BEFF 为 `field_a=1, field_b=0`、trailer=`0x0101`；`field_a` 语义未知。载荷 codec 仍 unknown：无明文引用 token，defLATE/LZSS/固定 XOR 均无结果；trailer 不匹配常见 CRC/Adler/Fletcher/MD5/SHA-1。
+- 原生 reader 未定位：安装包缺少主客户端 exe，`MHClient-Connect.exe` 为加壳 stub；未逆向加壳器，也未把“找不到”写成“官方不可用”。
+- 独立验证：`parser_mismatches=0`；1-byte 截断在 357 条无 padding 记录上全部拒绝，其余 3,345 条因 padding 长度不可独立认证而不可区分。
+- 107 tests OK；census 基础 decoded/partial/unclassified=**1,666/13,092/8,025**，图像叠加有效值=**8,801/13,092/890**，分母仍 22,783。
+- 本块未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志或放宽门禁。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python -m unittest discover -s Tests -v            # Ran 107 tests ... OK
+& $python Tools\validate_packed.py --check            # PACKED_VALIDATION: CHECK_PASS
+& $python Tools\format_census.py                      # FORMAT_CENSUS: PASS；partial=13092 unclassified=8025
+& $python Tools\summarize_inventory.py                # EFFECTIVE decoded=8801 partial=13092 unclassified=890
+```
+
+- 下一块转音频、UI、PE/协议与其他 unclassified 格式；BIN/BEFF 载荷 codec、`field_a`、trailer 用途、ANM 数值语义与 F4/STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

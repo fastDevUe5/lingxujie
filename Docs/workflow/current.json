@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "status": "in_progress",
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
-    "id": "LXJ-452",
-    "commit": "2ed695d",
-    "summary": "块 4 完成：创建预览改为 base stand + 16 个 SetLeaderPoseComponent follower；8 发型 + 8 脸逐档结构、真实 PIE 截图和像素差异自动门禁均 PASS；本卡范围结束，不自动扩展",
-    "verified": "charmake_part_switch.json PASS 16/16；charmake_pie_capture_all.json PASS 16/16 errors=[]；16 PNG 非空且哈希全不同；charmake_png_pixel_diff.json PASS（1510–9238 changed pixels）；workflow/retro/handoff=0、diff-check=0；全局 log_scan=13788、preflight 因历史调试日志 blocked；未做图像目视审美检查；PIE 已停，默认视口还原 yes"
+    "id": "LXJ-453",
+    "commit": "c7a6932",
+    "summary": "块 4K 完成：BIN/BEFF/BEFL/BSAD 3,702/3,702 条固定容器验收（12-byte header + field_b 载荷 + 2-byte trailer + 0-15 padding；size=14+field_b+padding）；BEFF/BEFL 3,267/3,267 对齐、BSAD 11/11 无 padding、BIN 87 条未对齐原因未查明；载荷 codec/field_a/trailer 仍 unknown，原生 reader 未定位（主客户端 exe 不在安装包，launcher 加壳）",
+    "verified": "107 tests OK；validate_packed CHECK_PASS（parser_mismatches=0；1-byte 截断 357 拒绝、3,345 因 padding 不可独立认证而不可区分）；census 基础 1,666/13,092/8,025、有效 8,801/13,092/890、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
   },
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收、4D MTL、4E MAP、4F STM场景、4G HFL扩展结构/六源闭包、4H固定模块指令证据、4I MOD原生reader及4J ANM原生消耗公式已完成（研究提交0770196；4053/4053 ANM、236993块、448418500字节独立验收零差异，独立/生产parser各4053/4053截断拒绝，35 ranges/155 assertions/10 unknowns，94 tests，两份报告check通过；ANM decoded仅物理消耗和边界，数值/通道/保留字段unknown且已止损）；下一步转BIN/BEFF固定结构、引用与原生reader，再继续音频、UI、PE/协议；ANM语义、STM/HFL-cell/VCH/VCL与F4 whole-tail无固定客户端新证据不重开，本卡不操作UE"
+    "objective": "块 1–3、4A–4J 与 4K 已完成（研究区最新提交 c7a6932）。下一步块 4L：音频 WAV/MP3/AVI 的固定结构、编码可解码性与事件映射；UI 图像/脚本/布局；再推进 PE/协议与其他 unclassified 格式，结构/语义/转换/UE 导入分层验收。BIN/BEFF 载荷 codec、field_a、2-byte trailer、ANM 数值/通道、MOD F4、STM 顺序文法、HFL cell 绑定、VCH/VCL 通道无固定客户端新证据不重开。本卡不操作 UE；工程 preflight 仍被既有 UE 日志门禁 blocked，后续 UE 实现卡开工前必须另行处理"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

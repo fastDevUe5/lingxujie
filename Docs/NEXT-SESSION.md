@@ -10754,6 +10754,20 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 复核命令见研究区 `Docs/NEXT-SESSION.md` 第 12 节。工程 preflight 实测 log problems=**13,848**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；未清理日志或放宽门禁，日志问题未在本研究卡调查。
 - 下一步转 BIN/BEFF 固定结构、引用与原生 reader，再继续音频、UI、PE/协议；ANM 语义、F4 whole-tail、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
 
+## 469. LXJ-453 块 4K：BIN/BEFF/BEFL/BSAD 固定容器与全量独立验收（2026-12-11）
+
+- 研究区提交 `c7a6932`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 全部分母 **3,702 条 / 17,630,511 bytes**：BIN 424、BEFF 3,264、BEFL 3、BSAD 11；逐条先复核固定 SHA-256。唯一载荷 SHA-256 为 3,642（60 条为同内容重复）。
+- 物理布局逐条闭合：**12-byte header**（u32 timestamp、u32 field_a、u32 field_b）→ offset 12 起 `field_b` 字节编码载荷 → **2-byte trailer** → 0–15 byte padding；文件长度严格 `14 + field_b + padding`，**3,702/3,702** 通过，失败 0。
+- BEFF/BEFL **3,267/3,267** 满足 16-byte 对齐；BSAD **11/11** padding=0；BIN 286 对齐、138 零 padding，其中 **87 条既不 16-byte 对齐也不是零 padding**，原因未查明，未清洗。
+- **21 条空 BEFF**（`M0xx_move.beff`、`null.beff` 等）为 `field_a=1, field_b=0`，trailer 恒 `0x0101`；`field_a` 语义未知，未命名为 offset/count/uncompressed size。
+- 载荷 codec 仍 unknown：无明文文件名/引用 token，熵约 7.96；deflate/zlib/gzip、LZSS 9–15-bit offset 变体、固定 16-byte XOR key 均无可读/可解压结果；2-byte trailer 不匹配 CRC16/CRC32/Adler32/Fletcher-16/internet checksum 或 MD5/SHA-1 的 6-byte 窗口。
+- 原生 reader 未定位：安装包不含主客户端可执行体，`MHClient-Connect.exe` 是加壳 stub（随机段名、仅两个导入）；本块没有逆向加壳器，也没有把“找不到”写成“官方机制不可用”。
+- 独立验证器：`parser_mismatches=0`；1-byte 截断在 **357** 条无 padding 记录上全部拒绝，其余 **3,345** 条因 padding 长度不可独立认证而结构上不可区分，显式计数。
+- **107 tests OK**；`Reports/packed-validation.json` SHA-256 `98e7f1a6cdad04c668d25ce926bf459788d7e70e43f9b4b6b0a54ff0dcbf3615`；census 基础 decoded/partial/unclassified=**1,666/13,092/8,025**，有效值 **8,801/13,092/890**，总分母 22,783。
+- 复核命令见研究区 `Docs/NEXT-SESSION.md` 第 13 节。工程 preflight 状态未变（既有 UE 日志门禁仍 blocked）；本卡未清理日志或放宽门禁。
+- 下一步转音频、UI、PE/协议与其他 unclassified 格式；BIN/BEFF 载荷 codec、`field_a`、trailer 用途与 ANM 数值语义无新固定客户端证据不重开。
+
 
 
 
