@@ -220,6 +220,25 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 & $python Tools\scene_native_evidence.py --check  # NATIVE_EVIDENCE: CHECK_PASS ranges=15 assertions=47 unknowns=5
 ```
 
+## 进度：块 4I 已完成（MOD 原生 reader 绑定＋非 F4 严格长度＋F4 止损）
+
+- 研究区提交：`8961a3b`；固定 DLL 证据覆盖 26 个指令 range、76 条精确断言、6 类 unknown，marker→constructor→vtable→reader 已直接绑定。
+- common reader 证明 `0x144+4*n` 前缀与 128-byte 名称槽；F1/F2/F3/F5 全量 21/21、8/8、8/8、147825/147825 长度严格相等，147,862 块零 mismatch。
+- MOD `decoded` 仅限 container blocks，payload/semantic 仍 partial/unclassified。F4 保留 common prefix＋opaque tail；固定 DLL 只证明第二数组 8-byte stride，旧 ten-byte stride 等转录错误已撤回，不接受 residual fitting 或 mesh/bone 命名。
+- ANM 原生 reader/consumer 尚未定位，工作字段名不升级为语义。88 tests OK，13 份生成输出两轮同哈希；7,135/7,135 图像重新严格解码通过，逐条像素记录哈希不变。
+- 六源 resolved/discovered 仍为 27,715/36,053；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python -m unittest discover -s Tests -v  # Ran 88 tests ... OK
+& $python Tools\scene_native_evidence.py --check  # NATIVE_EVIDENCE: CHECK_PASS ranges=26 assertions=76 unknowns=6
+& $python Tools\format_census.py; & $python Tools\reference_closure.py; & $python Tools\summarize_inventory.py
+# FORMAT_CENSUS: PASS；REFERENCE_TOOL: PASS；IMAGE_CENSUS: VERIFIED decoded=7135/7135 surfaces=35773 errors=0
+```
+
+- 下一块定位并验证固定 CN2025 ANM 原生 reader/consumer；两轮无新证据则保留 unknown，转 BIN/BEFF、音频、UI、PE/协议。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

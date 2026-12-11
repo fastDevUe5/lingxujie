@@ -10732,6 +10732,17 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 复核命令和完整哈希见研究区 `Docs/NEXT-SESSION.md` 第 10 节；工程 `py Tools\preflight.py` 实测 log problems=**13,838**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；本块未操作 UE，未清理日志或放宽门禁，日志问题未在本研究卡调查。
 - 下一步仅在固定 CN2025 模块出现新证据时重开上述 unknown；其余 MOD/ANM、BEFF/BIN、音频、UI、PE/协议继续按卡分层研究，不把结构或候选写成 runtime 复刻。
 
+## 467. LXJ-453 块 4I：MOD 原生 reader 绑定、非 F4 严格长度与 F4 止损（2026-12-10）
+
+- 研究区提交 `8961a3b`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 固定 `SS3DGeometryForMuk.dll` 证据覆盖 26 个 range、76 条精确断言、6 类 unknown；marker→constructor→vtable→reader 已直接绑定，F5 constructor 修正为 `0x63001bb0`。
+- common reader 证明 `0x144+4*n` 前缀和 128-byte 名称槽；F1/F2/F3/F5 全量 **21/21、8/8、8/8、147825/147825** 长度严格相等，共 147,862 块零 mismatch，NUL/CP949/截断/尾部负例入门禁。
+- MOD `decoded` 只限 container blocks，payload/semantic 仍 partial/unclassified。F4 仅 common prefix＋opaque tail；实际指令只证明第二数组 **8-byte stride**，旧 ten-byte stride、错误比较操作数等已撤回，不接受 residual fitting，不命名 mesh/bone。
+- ANM 仍只有物理头/块遍历，未定位原生 reader/consumer，工作字段名不升级为语义。六源 resolved/discovered 仍为 **27,715/36,053**，基础 decoded/partial/unclassified=**1,666/9,390/11,727**，有效值=**8,801/9,390/4,592**。
+- **88 tests OK**；13 份生成输出连续两轮逐项 SHA-256 相同；`NATIVE_EVIDENCE: CHECK_PASS ranges=26 assertions=76 unknowns=6`。图像新鲜度门禁要求重跑后，7,135/7,135 图像、35,773 surfaces、0 errors 通过，逐条像素记录哈希保持 `97dbb9a…bf0e`。
+- 复核命令和完整 13 个哈希见研究区 `Docs/NEXT-SESSION.md` 第 11 节；工程 `py Tools\preflight.py` 实测 log problems=**13,838**、workflow/retro/handoff=0、`PREFLIGHT: blocked`，未清理日志或放宽门禁，日志问题未在本研究卡调查。
+- 下一步定位固定 CN2025 ANM 原生 reader/consumer；两轮无新证据即保留 unknown，转 BIN/BEFF、音频、UI、PE/协议。F4 whole-tail、STM/HFL-cell/VCH/VCL 已达止损，无新固定客户端证据不重开。
+
 
 
 
