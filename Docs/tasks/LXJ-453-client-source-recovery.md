@@ -13,7 +13,7 @@
 
 ## 先读
 
-- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 457–465 节（只读相关段）。
+- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 457–466 节（只读相关段）。
 - `Docs/UE5-Knowledge/deepseek-agent-handbook.md`（只约束之后的 UE 实现）。
 - 研究区 `C:\Users\tk\Desktop\moxiang-study\AGENTS.md` 与后续 `Docs/capability-report.md`。
 
@@ -205,6 +205,20 @@ $env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 80 te
 ```
 
 - 下一块继续 STM 顺序文法/opaque 字段、HFL float/高度与 cell 绑定、VCH/VCL 通道与颜色语义；资料不足的 DeepSeek 实现卡继续 blocked。
+
+## 进度：块 4H 已完成（固定模块指令证据＋HFL float32→runtime Y）
+
+- 研究区提交：`21f1ac0`；hash-bound 报告覆盖 15 个指令 range、47 条精确断言、5 类 unknown。
+- HFL getter/emitter 以 `x + y * width` 读取 float32，emitter 原样写 vertex `+4`；`_CalcXZ@48` 只写 `+0/+8` 平面输出。字段更名为 `height_grid`，原 runtime Y 表示已解码。
+- 高度单位/世界缩放/UE 转换、cell→材质绑定仍 unknown；STM 顺序文法及 VCH/VCL 通道两轮无新证据，按止损不猜值。
+- 引用与覆盖总数不变；83 tests OK，13 份生成输出两轮同 SHA-256，2 份图像报告不变；未执行原客户端或操作 UE/PIE/MCP。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python -m unittest discover -s Tests -v  # Ran 83 tests ... OK
+& $python Tools\scene_native_evidence.py --check  # NATIVE_EVIDENCE: CHECK_PASS ranges=15 assertions=47 unknowns=5
+```
 
 ## 覆盖范围与盲区
 

@@ -13,7 +13,7 @@
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收、4D MTL、4E MAP、4F STM场景与4G HFL扩展结构/六源闭包已完成（研究提交3c0c089，HFL structure=decoded/semantic=partial，六源resolved=27715/36053，80 tests，11份生成输出及独立校验报告两轮同哈希；基础decoded=1666、有效decoded=8801）；下一块继续STM顺序文法/HFL float高度与cell绑定/VCH-VCL通道颜色语义及MOD-ANM/BIN-BEFF/音频/PE，DDS替换须由PE证据证明或否决，本卡不操作UE"
+    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收、4D MTL、4E MAP、4F STM场景、4G HFL扩展结构/六源闭包及4H固定模块指令证据已完成（研究提交21f1ac0，HFL float32→原runtime顶点Y已证明，单位/世界缩放/UE转换仍unknown，83 tests，13份生成输出两轮同哈希且2份图像报告不变；基础decoded=1666、有效decoded=8801）；STM顺序文法、HFL cell绑定、VCH-VCL通道两轮无新证据按止损保留unknown，仅在固定CN2025新证据出现时重开；继续MOD-ANM/BIN-BEFF/音频/PE，DDS替换须由PE证据证明或否决，本卡不操作UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

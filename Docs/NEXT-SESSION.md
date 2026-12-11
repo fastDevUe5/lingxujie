@@ -10721,6 +10721,17 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 工程 `py Tools\preflight.py` 实测 log problems=**13,830**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；未清理日志或放宽门禁。
 - 下一步继续 STM 顺序文法/opaque 字段、HFL float/高度与 cell 绑定、VCH/VCL 通道与颜色语义，再推进其余格式；资料不足的 DeepSeek 实现卡继续 blocked。
 
+## 466. LXJ-453 块 4H：固定模块指令证据与 HFL float32→runtime Y（2026-12-10）
+
+- 研究区提交 `21f1ac0`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 新增固定模块 hash-bound 证据：15 个反汇编 range、47 条精确指令断言、5 类 unknown，报告逐字节新鲜度有测试。
+- HFL 已证明 `x + y * width` 的 float32 网格进入原 runtime 顶点 `+4`（Y）；`_CalcXZ@48` 只写 `+0/+8` 平面输出。字段更名为 `height_grid`，单位、世界缩放、UE 转换仍 unknown。
+- STM 顺序文法/opaque 字段、HFL cell→材质绑定、VCH postprocessor/通道、VCL filename/channel chain 两轮无新证据，按止损保留 partial/unknown；通用 `0xAARRGGBB` 不提升文件通道语义。
+- 六源仍为 resolved/discovered=**27,715/36,053**，missing=8,337；基础 decoded/partial/unclassified=**1,666/9,390/11,727**，有效值=**8,801/9,390/4,592**，HFL 6,657 个直接引用仍全 missing。
+- 83 tests OK；13 份生成输出连续两轮同 SHA-256，2 份图像报告哈希不变。`NATIVE_EVIDENCE: CHECK_PASS ranges=15 assertions=47 unknowns=5`。
+- 复核命令和完整哈希见研究区 `Docs/NEXT-SESSION.md` 第 10 节；工程 `py Tools\preflight.py` 实测 log problems=**13,838**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；本块未操作 UE，未清理日志或放宽门禁，日志问题未在本研究卡调查。
+- 下一步仅在固定 CN2025 模块出现新证据时重开上述 unknown；其余 MOD/ANM、BEFF/BIN、音频、UI、PE/协议继续按卡分层研究，不把结构或候选写成 runtime 复刻。
+
 
 
 
