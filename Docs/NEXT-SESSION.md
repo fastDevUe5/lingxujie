@@ -11035,6 +11035,34 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：**dispatch.ready 的两个 scope（texture_import / wav_pcm_import）都已实现**；
   `LXJ-456` 的 9 个 blocked scope 没有新原生证据不得拆卡。下一张卡等人（owner）派发。
 
+## 477. 复刻资产资料表：贴图 7,135 + 音频 467 的一键复核（2026-12-11）
+
+- **结论：两棵复刻资产树仍在、与账本一致、且有一张可交接的资料表。**
+  新增 `Tools/replica_assets_audit.py`（只读、约 1 s）：同时查
+  `/Game/Replica/Textures`（7,135 `Texture2D`）与 `/Game/Replica/Audio`（467 `SoundWave`）的
+  缺失/多余/错类/重名，并打印两本账的规范化 SHA-256。
+  新增 `Docs/REPLICA-ASSETS.md`：总表（数量/类/路径/账本/哈希/落盘）、贴图与音频的来源与流程、
+  一键复核命令与期望输出、没声明什么、回退步骤、**已核实/待核**表。
+- 实测输出（可复制）：
+  ```bash
+  bash Tools/uepy.sh Tools/replica_assets_audit.py
+  # TEXTURES: 7135   REGISTRY: 7135   MISSING: 0   EXTRA: 0   WRONG_CLASS: 0   DUPLICATE_NAMES: 0
+  # TEXTURE_LEDGER_SHA256: fb3d44660b583c19910db3561bd6edc9e96bf63d22031d4286e23f31defdc2ca
+  # AUDIO: 467   REGISTRY: 467   MISSING: 0   EXTRA: 0   WRONG_CLASS: 0   DUPLICATE_NAMES: 0
+  # AUDIO_LEDGER_SHA256: b343e2d548a2624c5c88bb9e5bd913c1e2520a8b84be7f63dd94daed35eac4cd
+  # REPLICA_ASSETS: PASS
+  ```
+  两个账本哈希与 454/455 的验收值一致，说明账本没有被悄悄改写。
+- 数量与落盘：`Content/Replica/Textures` 586.9 MB / `Content/Replica/Audio` 21.4 MB（均不入库）；
+  `Saved/ReplicaTexture` 1,153.6 MB、`Saved/ReplicaAudio` 27.7 MB（中间物，按清理规则“到点算一次”未删）。
+- 本块**只读**：没有导入、删除、改名、保存任何资产，没有 PIE，没有动关卡/相机/窗口；
+  没有新增声明（材质绑定、音频事件、循环/音量/空间化/SoundClass、cook 后数据仍是盲区，
+  见 `Docs/REPLICA-ASSETS.md` §5/§7）。
+- 顺带确认：`py Tools/preflight.py` = `PREFLIGHT: ready`；`bash Tools/log_scan.sh` = `RESULT: 0`。
+- 下一步：仍等 owner 派发。可选项（都要先有卡）：① 播放/加载冒烟（PIE，只证明可播不声明事件映射）；
+  ② cook/打包后数据核对；③ 角色方向（身高/体型、女性）——第 456 节写明需 owner 授权。
+  清理（Saved 6.2 GB、截图 2091）已过触发线，等 owner 一句话再跑 `Tools\Cleanup.ps1`。
+
 
 
 
