@@ -2,19 +2,15 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-11",
-  "status": "ready",
-  "phase": "工程侧：LXJ-454 已完成，下一张 LXJ-455（WAV PCM 导入）",
+  "status": "done",
+  "phase": "工程侧：LXJ-455 已完成；dispatch.ready 的两个 scope（texture_import / wav_pcm_import）都已实现，等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-454",
-    "commit": "33f72fb",
-    "summary": "7,135 张 base surface 无损转 PNG（rgba_sha256 0 mismatch）→ pilot 12/12 → 全量导入 7,135 个 UTexture2D（pack-qualified 命名，7 桶 + Loose）→ 官方 UTextureExporterPNG 逐张核验 source mip0（0 mismatch / 0 missing / 0 extra / 0 material）→ 重复 import 0 新导入、重复 verify RERUN_CHANGED 0；本轮修掉 .png 扩展名静默失败、韩文命名碰撞（owner 选 u<hex>）、replace_identical 目标文件探测警告、导出循环 collect_garbage 崩溃",
-    "verified": "INPUTS: PASS（7,135 载荷哈希 0 差异）；CONVERSION: PASS 7135/7135；NAMING: PASS DUPLICATE_PATHS 0；PILOT: 12/12；IMPORT: PASS 7135/7135, IMPORT_FAILED 0, MATERIAL_ASSETS_CREATED 0；VERIFY: PASS ASSETS 7135 MISSING 0 EXTRA 0 DUPLICATE_NAMES 0 SOURCE_RGBA_MISMATCH 0 RERUN_CHANGED 0 LEDGER_SHA256 fb3d4466…；log_scan RESULT: 0（hard 0/new errors 0/new warnings 0）；Status: /Game/Maps/LingXuJie 307 actors, camera 8950,-6200,3900 yaw 0 pitch -2（default view: yes）"
-  },
-  "next_task": {
     "id": "LXJ-455",
-    "file": "Docs/tasks/LXJ-455-wav-pcm-import.md",
-    "objective": "把研究区 467 条 WAV（排除 2 条源异常）导入为 467 个 USoundWave，用官方 USoundExporterWAV 逐条核对导出的 PCM 与期望 16-bit PCM 逐字节相等（16-bit 直导、13 条 8-bit 按 (s-128)<<8 归一化），帧数/采样率/声道与源一致，重复运行不新增、不改写；不声明事件映射/循环/音量/空间化/SoundClass 语义"
+    "commit": "7a028c0",
+    "summary": "467 条可导入 WAV（469 条排除 2 条源异常）导入为 467 个 USoundWave（/Game/Replica/Audio/Loose/**）；官方 USoundExporterWAV 逐条导出，按实测投影 R(x)=round(x*32767/32768) 核验 PCM（0 mismatch），帧/采样率/声道 0 mismatch；13 条 8-bit 按 (s-128)<<8 显式归一化后再导；重复导入 0 新增、0 改写（467 个 .uasset 的 mtime+size 全未变），重复核验 RERUN_CHANGED 0；新增 Tools/replica_wav_import.py、Tools/replica_wav_verify.py，中间物在 Saved/ReplicaAudio/**",
+    "verified": "INPUTS: PASS（469/467/2，INPUT_HASH_MISMATCH 0）；NORMALIZE: PASS（13/13）；NAMING: PASS（467，DUPLICATE_PATHS 0，LONGEST_ASSET_PATH 53）；PILOT 6/6；IMPORT: PASS（467/467，IMPORT_FAILED 0，SOUNDCUE_ASSETS_CREATED 0）；VERIFY: PASS（ASSETS 467 MISSING 0 EXTRA 0，PCM_MISMATCH 0 under R，FRAMES_MISMATCH 0，RATE_CHANNELS_MISMATCH 0，RERUN_CHANGED 0，LEDGER_SHA256 b343e2d548a2624c5c88bb9e5bd913c1e2520a8b84be7f63dd94daed35eac4cd）；幂等复跑 import 0 新增/467 skipped，verify 第二轮同哈希；log_scan RESULT: 0（hard 0/new errors 0/new warnings 0）；py Tools/preflight.py PREFLIGHT: ready"
   },
+  "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-454 已收口（改文件、账本、验收命令都写在 Docs/tasks/LXJ-454-texture-import.md 的“结果”节与 NEXT-SESSION 475）。下一步按 LXJ-455 执行；LXJ-456 的 9 个 blocked scope 没有新原生证据不得拆卡。编辑器已恢复到 LingXuJie 默认视角，assets 在 Content 不入库，Saved/ReplicaTexture 约 2 GB 属“到点算一次”未清。"
+  "owner_instruction": "LXJ-455 已收口：偏差、证据与可复制验收命令写在 Docs/tasks/LXJ-455-wav-pcm-import.md 的“结果”节与 NEXT-SESSION 476。PCM 验收按 owner 在会话中选定的 R 模型（导出字节 == R(源)，逐字节、非容差）；原因：官方 USoundExporterWAV 固定把 payload 过一遍 libsndfile float（EditorExporters.cpp:193 -> SoundWave.cpp:5045 -> SoundFileIO.cpp:530），421/467 条源会 ±1，卡里“导出 == 源”不可能通过。dispatch.ready 的两个 scope 都已实现；LXJ-456 的 9 个 blocked scope 没有新原生证据不得拆卡，下一张卡等 owner 派发。编辑器未重启、无崩溃；资产在 Content 不入库；Saved/ReplicaAudio 27.7 MB 属“到点算一次”未清。py Tools/audit_data.py 仍因研究区 stm_exact/17.mtl 路径漂移失败（与本块无关，skill doc 的 matches 未验证）。"
 }
