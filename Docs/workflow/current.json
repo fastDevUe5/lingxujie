@@ -6,8 +6,8 @@
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "c7a6932",
-    "summary": "块 4K 完成：BIN/BEFF/BEFL/BSAD 3,702/3,702 条固定容器验收（12-byte header + field_b 载荷 + 2-byte trailer + 0-15 padding；size=14+field_b+padding）；BEFF/BEFL 3,267/3,267 对齐、BSAD 11/11 无 padding、BIN 87 条未对齐原因未查明；载荷 codec/field_a/trailer 仍 unknown，原生 reader 未定位（主客户端 exe 不在安装包，launcher 加壳）",
+    "commit": "ca6ff48",
+    "summary": "块 4K 完成：BIN/BEFF/BEFL/BSAD 3,702/3,702 条固定容器验收（12-byte header + field_b 载荷 + 2-byte trailer + 0-15 padding；size=14+field_b+padding）；BEFF/BEFL 3,267/3,267 对齐、BSAD 11/11 无 padding、BIN 87 条未对齐原因未查明；载荷 codec/field_a/trailer 仍 unknown，原生 reader 未定位（主客户端 exe 不在安装包，launcher 加壳）；研究区提交 c7a6932",
     "verified": "107 tests OK；validate_packed CHECK_PASS（parser_mismatches=0；1-byte 截断 357 拒绝、3,345 因 padding 不可独立认证而不可区分）；census 基础 1,666/13,092/8,025、有效 8,801/13,092/890、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
   },
   "next_task": {
