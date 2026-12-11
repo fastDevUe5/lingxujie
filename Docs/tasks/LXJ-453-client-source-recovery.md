@@ -13,7 +13,7 @@
 
 ## 先读
 
-- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 457–463 节（只读相关段）。
+- `Docs/workflow/current.json`、本卡、`Docs/NEXT-SESSION.md` 第 457–465 节（只读相关段）。
 - `Docs/UE5-Knowledge/deepseek-agent-handbook.md`（只约束之后的 UE 实现）。
 - 研究区 `C:\Users\tk\Desktop\moxiang-study\AGENTS.md` 与后续 `Docs/capability-report.md`。
 
@@ -187,6 +187,24 @@ $env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 75 te
 ```
 
 - 下一块继续 STM 顺序文法/opaque 字段、HFL tile/高度、VCH/VCL 通道与颜色语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；DDS fallback 仍须 PE 函数/数据引用证明或否决。
+
+## 进度：块 4G 已完成（HFL 扩展结构＋六源闭包＋独立截断校验）
+
+- 研究区提交 `3c0c089`；HFL 64/64 为 coverage/structure/semantic=`partial/decoded/partial`，未把 float、cell 或运行时绑定猜成 decoded。
+- 独立工具从原始偏移复算 15,857,216 floats、14,663 slots、3,346,432 cells；CP949 固定两组各 32 文件、60 个唯一整文件哈希，最后 cell 字节截断 64/64 拒绝。
+- 六源 resolved/discovered=**27,715/36,053**，missing=8,337、ambiguous=0、unsupported=1；HFL 为 0/6,657、全 missing，DDS 直接边与 fallback 行均为 0。
+- 基础 decoded/partial/unclassified=**1,666/9,390/11,727**，图像叠加有效值=**8,801/9,390/4,592**；80 tests OK，11 份生成输出及独立校验报告均两轮同 SHA-256。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 80 tests ... OK
+& $python Tools\format_census.py; & $python Tools\reference_closure.py; & $python Tools\summarize_inventory.py
+# HFL_CLOSURE: VERIFIED PARTIAL resolved=0/6657 missing=6657 slots=14663 DDS_FALLBACK=not_run
+& $python Tools\validate_hfl_structure.py  # HFL_TRUNCATION_REJECTIONS: 64/64；HFL_STRUCTURAL_VALIDATION: PASS
+```
+
+- 下一块继续 STM 顺序文法/opaque 字段、HFL float/高度与 cell 绑定、VCH/VCL 通道与颜色语义；资料不足的 DeepSeek 实现卡继续 blocked。
 
 ## 覆盖范围与盲区
 

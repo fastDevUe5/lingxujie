@@ -10709,6 +10709,18 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：继续 STM 顺序文法/opaque 字段、HFL tile/高度、VCH/VCL 通道与颜色语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；
   DDS fallback 仍须 PE 函数/数据引用证明或否决，资料不足的 DeepSeek 实现卡继续 blocked。
 
+## 465. LXJ-453 块 4G：HFL 扩展结构、六源闭包与独立截断校验（2026-12-10）
+
+- 研究区提交 `3c0c089`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- HFL 64/64 为 coverage/structure/semantic=`partial/decoded/partial`；112-byte 扩展头、float 网格、130-byte 纹理记录、uint16 cell 网格边界已验收，语义未升级。
+- 独立工具按 CP949 固定两组各 32 文件复算：15,857,216 floats、14,663 slots、3,346,432 cells、60 个唯一整文件哈希；最后 cell 字节截断 64/64 拒绝。
+- 六源 resolved/discovered=**27,715/36,053**，missing=8,337、ambiguous=0、unsupported=1；HFL 为 **0/6,657**、全 missing，DDS 直接边与 fallback 行均为 0。
+- STM 46,086 节点仍是 heuristic candidates；HFL float/高度/cell 绑定及 VCH/VCL 通道、颜色空间、转换和行为仍待证据。
+- 基础 decoded/partial/unclassified=**1,666/9,390/11,727**，图像叠加有效值=**8,801/9,390/4,592**；80 tests OK，11 份生成输出及独立校验报告均两轮同 SHA-256。
+- 复核命令见研究区第 9 节；关键输出为 `HFL_CLOSURE resolved=0/6657 missing=6657`、`HFL_TRUNCATION_REJECTIONS: 64/64`、`HFL_STRUCTURAL_VALIDATION: PASS`，完整哈希已入研究区。
+- 工程 `py Tools\preflight.py` 实测 log problems=**13,830**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；未清理日志或放宽门禁。
+- 下一步继续 STM 顺序文法/opaque 字段、HFL float/高度与 cell 绑定、VCH/VCL 通道与颜色语义，再推进其余格式；资料不足的 DeepSeek 实现卡继续 blocked。
+
 
 
 
