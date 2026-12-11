@@ -6,7 +6,7 @@
   "phase": "工程侧：LXJ-454 已完成，下一张 LXJ-455（WAV PCM 导入）",
   "last_completed": {
     "id": "LXJ-454",
-    "commit": "PENDING",
+    "commit": "33f72fb",
     "summary": "7,135 张 base surface 无损转 PNG（rgba_sha256 0 mismatch）→ pilot 12/12 → 全量导入 7,135 个 UTexture2D（pack-qualified 命名，7 桶 + Loose）→ 官方 UTextureExporterPNG 逐张核验 source mip0（0 mismatch / 0 missing / 0 extra / 0 material）→ 重复 import 0 新导入、重复 verify RERUN_CHANGED 0；本轮修掉 .png 扩展名静默失败、韩文命名碰撞（owner 选 u<hex>）、replace_identical 目标文件探测警告、导出循环 collect_garbage 崩溃",
     "verified": "INPUTS: PASS（7,135 载荷哈希 0 差异）；CONVERSION: PASS 7135/7135；NAMING: PASS DUPLICATE_PATHS 0；PILOT: 12/12；IMPORT: PASS 7135/7135, IMPORT_FAILED 0, MATERIAL_ASSETS_CREATED 0；VERIFY: PASS ASSETS 7135 MISSING 0 EXTRA 0 DUPLICATE_NAMES 0 SOURCE_RGBA_MISMATCH 0 RERUN_CHANGED 0 LEDGER_SHA256 fb3d4466…；log_scan RESULT: 0（hard 0/new errors 0/new warnings 0）；Status: /Game/Maps/LingXuJie 307 actors, camera 8950,-6200,3900 yaw 0 pitch -2（default view: yes）"
   },
