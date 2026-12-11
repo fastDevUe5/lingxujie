@@ -42,8 +42,9 @@
   - 469 条 = 467 decoded + 2 partial。排除项（派工前置）：
     `loose:Sound/effect/eff_max2.wav`（data 11,369 bytes 奇数、末尾无 pad；8-bit/单声道/11,025 Hz）、
     `loose:Sound/monster/M170_Hit.wav`（data 3,183 bytes 奇数、缺 pad；8-bit/单声道/22,050 Hz）。
-  - 467 条 = **454 条 16-bit + 13 条 8-bit**；468 条单声道、**1 条立体声**
-    （`Sound/character/ch_mob_respawn3.wav`，44,100 Hz/16-bit）。
+  - 467 条可导入 = **454 条 16-bit + 13 条 8-bit**。
+  - 469 条中 **468 条单声道、1 条立体声**（`Sound/character/ch_mob_respawn3.wav`，44,100 Hz/16-bit，
+    属于可导入的 467 条）。
   - 采样率：8,000 / 11,025 / 16,000 / 22,050 / 44,100 Hz；全部 RIFF/WAVE、format=1（PCM）。
   - 合计 13,406,900 帧 / 13,462,238 样本 / 539.695960 s（含 8-bit，来自 `audio-validation.json`）。
   - 路径最长 37 字符、无重名、无非法字符（可直接做资产名，但仍保留碰撞守卫）。

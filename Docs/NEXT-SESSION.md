@@ -10850,7 +10850,7 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   # 现状：PREFLIGHT: blocked（既有 UE 日志门禁；本块未处理，也不得删日志/加白名单）
   Get-FileHash Docs\tasks\LXJ-454-texture-import.md,Docs\tasks\LXJ-455-wav-pcm-import.md,Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
   # d7f288e714f04a49bd3698baff5c44f65d0326cad1d945c98d9e82f506a4b891  LXJ-454
-  # 11c7ee0e44164b509cc7578d521d78eb1324852536c843307bec1bf600dae2bf  LXJ-455
+  # 2ae388d05083063a18377d34ec4fcaa56da39bcf69193314bdacc48bd927772b  LXJ-455
   # 3314e62e68159c811205e65ae983be98a582ef83e7f26a6e6646c9213db39020  LXJ-456
   ```
   研究区资料包复核（本块前后均通过）：`build_replica_package.py --check` → `REPLICA_PACKAGE: CHECK_PASS`；
