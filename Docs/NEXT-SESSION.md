@@ -10687,6 +10687,28 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：继续 STM/HFL 全格式结构与 VCH/VCL 通道语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；
   不能凭字节长度升级 4-byte color record 候选，DDS fallback 仍须 PE 函数/数据引用证明或否决。
 
+## 464. LXJ-453 块 4F：STM/HFL 固定结构、VCH/VCL 原始记录与 STM 引用（2026-12-10）
+
+- 研究区提交 `d445261`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- STM 72、HFL 64 仅 structure/coverage partial；VCH 64、VCL 73 仅 raw 四字节记录布局 decoded，semantic 全为 partial。
+  46,086 个 STM 节点是启发式候选而非顺序文法；2,087 个材料项中 5 空、2,082 非空，opaque padding/tail 不猜字段。
+- HFL→VCH 派生/实际记录数 64/64 一致；STM 候选 position 数与 VCL 在 72 对中 71 对一致。
+  `login.stm` 17,530 vs 20,131（VCL 多 2,601）及 `stvertexcolor.vcl` 无 STM companion 均保留为例外；
+  数量一致不证明高度、颜色、通道顺序、颜色空间或运行时行为。
+- STM 直接贴图 resolved/missing/unsupported=**562/1,519/1**；`106_wall00.psd` 为 unsupported。
+  1,519 个缺失只记 DDS 同 stem 候选（1,505 resolved、13 missing、1 ambiguous），直接边不修补，`runtime_binding=not_run`。
+- 五源全局 resolved/discovered=**27,715/29,396**，missing=1,680、ambiguous=0、unsupported=1；
+  MAP 独立账仍 **3,204/3,226**、missing=22、NA=9，MTL 仍 46/111、missing=65。
+- 基础 decoded/partial/unclassified=**1,666/9,390/11,727**，图像叠加有效值=**8,801/9,390/4,592**；
+  75 tests OK，同一工具哈希下连续两轮生成 11 份输出 SHA-256 全同，图像报告哈希不变。
+- 复核：研究区 `format_census.py` → `FORMAT_CENSUS: PASS`，`reference_closure.py` → `REFERENCE_TOOL: PASS`；
+  `summarize_inventory.py` → `STM_CLOSURE: VERIFIED PARTIAL resolved=562/2082 missing=1519 unsupported=1`、
+  `SCENE_ACCEPTANCE: VERIFIED PARTIAL HFL_VCH=64/64 STM_VCL_EXACT=71/72`，完整命令和 11 个哈希见研究区第 8 节。
+  工程 diff-check 通过；`py Tools\preflight.py` 实测 `log problems=13805`、workflow/retro/handoff=0、
+  `PREFLIGHT: blocked`，未清理日志或放宽门禁。
+- 下一步：继续 STM 顺序文法/opaque 字段、HFL tile/高度、VCH/VCL 通道与颜色语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；
+  DDS fallback 仍须 PE 函数/数据引用证明或否决，资料不足的 DeepSeek 实现卡继续 blocked。
+
 
 
 

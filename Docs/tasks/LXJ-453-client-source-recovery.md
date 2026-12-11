@@ -168,6 +168,26 @@ $env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 54 te
 
 - 下一步继续 STM/HFL 结构与 VCH/VCL 通道语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；不得把候选记录布局或同 stem DDS 当成已证明语义。
 
+## 进度：块 4F 已完成（STM/HFL 固定结构＋VCH/VCL 原始记录＋STM 引用）
+
+- 研究区提交：`d445261`；STM 72、HFL 64 仅 structure/coverage partial，VCH 64、VCL 73 仅 raw 四字节记录布局 decoded，语义全为 partial，parse error=0。
+- 2,087 个 STM 材料项中 5 空、2,082 非空；46,086 个节点仅为启发式候选，不是顺序文法，非零 padding、pointer-like 值和 opaque tail 未猜语义。
+- HFL→VCH 派生/实际记录数在 pack-qualified 同 stem 下 64/64 一致；STM 候选 position 数与 VCL 在 72 对中 71 对一致。`login.stm` 17,530 vs 20,131（差 2,601）及无 STM 的 `stvertexcolor.vcl` 均保留为例外。
+- STM 直接贴图 resolved/missing/unsupported=**562/1,519/1**；`106_wall00.psd` 为 unsupported。1,519 个缺失只生成 DDS 候选（1,505 resolved、13 missing、1 ambiguous），不修补直接边。
+- 五源全局 resolved/discovered=**27,715/29,396**，missing=1,680、ambiguous=0、unsupported=1；MAP 独立账仍 3,204/3,226、missing=22、NA=9，MTL 仍 46/111、missing=65。
+- 基础 decoded/partial/unclassified=**1,666/9,390/11,727**，图像叠加有效值=**8,801/9,390/4,592**；75 tests OK，连续两轮 11 份输出 SHA-256 全同。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'; & $python -m unittest discover -s Tests -v  # Ran 75 tests ... OK
+& $python Tools\format_census.py       # STM/HFL partial=72/64；VCH/VCL decoded=64/73；FORMAT_CENSUS: PASS
+& $python Tools\reference_closure.py   # REFERENCES: 29396 resolved=27715 missing=1680 ambiguous=0 unsupported=1；REFERENCE_TOOL: PASS
+& $python Tools\summarize_inventory.py # STM_CLOSURE resolved=562/2082；SCENE_ACCEPTANCE HFL_VCH=64/64 STM_VCL_EXACT=71/72
+```
+
+- 下一块继续 STM 顺序文法/opaque 字段、HFL tile/高度、VCH/VCL 通道与颜色语义，再推进 MOD/ANM、BEFF/BIN、音频和 PE；DDS fallback 仍须 PE 函数/数据引用证明或否决。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
