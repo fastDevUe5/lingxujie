@@ -2,22 +2,19 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-11",
-  "status": "blocked",
-  "phase": "工程侧 UE 实现：先清日志门禁，再按 LXJ-454/455 导入贴图与音频",
+  "status": "ready",
+  "phase": "工程侧：LXJ-454 贴图导入（先转换门，再试点与全量）",
   "last_completed": {
-    "id": "LXJ-453",
-    "commit": "5ead630",
-    "summary": "块 4T 完成并收口 LXJ-453：写出 LXJ-454（texture_import，7,135 张 base surface）、LXJ-455（wav_pcm_import，467 条 WAV，排除 2 条源异常）与 LXJ-456（9 个 blocked scope 的缺口卡，非实现卡）；每张可执行卡含唯一可观察目标、逐项输入哈希、官方 UE 机制三问（带引擎源码文件:行）、可复制验收、覆盖/盲区与两轮回退",
-    "verified": "py Tools/audit_workflow.py RESULT: 0 workflow problem(s)；研究区 build_replica_package.py --check 与 validate_replica_package.py --check 均 CHECK_PASS；三份卡片的 SHA-256 与验收命令写进 Docs/NEXT-SESSION.md 473 节；本块未执行安装包/原客户端、未联网、未操作 UE/PIE/MCP"
+    "id": "GATE-CLEAR",
+    "commit": "2dda7b6",
+    "summary": "清掉 preflight 的 UE 日志门禁：13,787 条 hard failure 全是同一行旧 tick() TypeError（12-10 22:15 由 CharMake 临时脚本注册、22:17 其 cleanup 已卸载；实测 gc TICK_FUNCTIONS: 0），属旧日志段残留。owner 同意后经 editor_restart.py 记录 close、EditorGuard 重启（pid 21564）、SetupLayout、重载 LingXuJie 并 reset_view 还原默认视角",
+    "verified": "bash Tools/log_scan.sh -> RESULT: 0（hard 0, new errors 0, new warnings 0）；py Tools/preflight.py -> PREFLIGHT: ready（log/workflow/retro/handoff 全 0）；Status: level /Game/Maps/LingXuJie、307 actors、camera 8950,-6200,3900 yaw 0 pitch -2（default view: yes）；截图 Saved/Screenshots/after_restart.png 1,219,873 bytes 画面可见广场红牌坊"
   },
   "next_task": {
     "id": "LXJ-454",
     "file": "Docs/tasks/LXJ-454-texture-import.md",
-    "objective": "先清工程 preflight 的 UE 日志门禁（不得删日志/加白名单），再按 LXJ-454 把 7,135 张 base surface 无损转 PNG、导入为 UTexture2D，并逐张核验 source mip0 与 census rgba_sha256 全等；之后单独执行 LXJ-455；LXJ-456 的 9 个 blocked scope 保持不可执行"
+    "objective": "按 LXJ-454 先做转换门：7,135 张 base surface 无损转 PNG，逐张校验 rgba_sha256（0 mismatch）；试点 12 张覆盖三容器/两 profile/非方图/透明；再按 PAK 分批全量导入 UTexture2D，用官方 UTextureExporterPNG 逐张核验 source mip0，最后验幂等。不绑定材质，不声明运行时语义"
   },
-  "blocked": {
-    "reason": "工程 preflight 仍为 PREFLIGHT: blocked：既有 UE 日志门禁约 13,848 条（含 LogPython tick() TypeError、LogHttp 重试等），而 LXJ-454/455 都是 UE 实现卡；必须先在工程侧处理该门禁，禁止删日志或加白名单",
-    "owner": "工程侧"
-  },
-  "owner_instruction": "研究侧 LXJ-453 已收口（本卡不操作 UE）。DeepSeek 只按 LXJ-454 → LXJ-455 一次一张卡实现，blocked 的 9 个 scope 没有新原生证据不得拆卡；门禁未清前不得开工，也不得把既有材料包宣称为已恢复。"
+  "blocked": null,
+  "owner_instruction": "研究侧 LXJ-453 已收口；现在由工程侧按 LXJ-454 → LXJ-455 一次一张卡执行，blocked 的 9 个 scope 没有新原生证据不得拆卡。编辑器已重启并还原默认视角，勿再为清日志重启；LogHttp 白名单是每段 100 次，preflight 要在重启后尽早跑。"
 }
