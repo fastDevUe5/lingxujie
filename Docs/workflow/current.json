@@ -6,14 +6,14 @@
   "phase": "全客户端静态研究与资料恢复",
   "last_completed": {
     "id": "LXJ-453",
-    "commit": "5a56d21",
-    "summary": "块 4L 完成：WAV 469（467 decoded＋2 源异常 partial）PCM 全部解码、MP3 12（11 structure decoded、BG_Town3 末帧截断）帧链验收；共 481 条/54,524,356 bytes；Intro.avi 实测为 MPEG-PS 而非 RIFF/AVI，保持 unclassified 留待视频/UI 块；MP3 PCM 解码与音频事件映射仍 blocked；研究区提交 5bc7305",
-    "verified": "121 tests OK；validate_audio CHECK_PASS（wave/audioop 与 numpy 逐条一致、WAV 截断 469/469 拒绝）；census 基础 2,133/13,106/7,544、有效 9,268/13,106/409、分母 22,783；报告/账本 SHA-256 已记录；工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志、未加白名单；未操作 UE/PIE/MCP"
+    "commit": "e5c34ea",
+    "summary": "块 4M–4R 已完成（工程指针此前停在 4L，本次补齐）：4M UI 877 条＋Intro.avi MPEG-1 PS 结构；4N PE 37 模块结构/加壳边界/静态协议候选；4O 地图辅助 320 条；4P 小格式 18 条；4Q PAK 7/7 复核＋Miles 驱动 7/7，有效 unclassified 归零；4R HFL DDS 候选 5,754/6,657、直接边仍 0/6,657",
+    "verified": "研究区 165 tests OK；validate_ui/video/pe/map_aux/small_formats/pak/miles_drivers/hfl_fallback 全部 PASS 或 CHECK_PASS；格式 census 基础 2,373/13,275/0/0/7,135，有效 9,508/13,275/0/0/0，分母 22,783；未操作 UE/PIE/MCP；工程 preflight 仍被既有 UE 日志门禁 blocked"
   },
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块 1–3、4A–4L 已完成（研究区最新提交 5bc7305）。下一步块 4M：UI（图像/脚本/布局）与视频/MPEG-PS（Intro.avi 的 pack/PES/sequence 结构），再 PE/协议与其他 unclassified 格式，结构/语义/转换/UE 导入分层验收。MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、field_a、trailer、ANM 数值/通道、MOD F4、STM 顺序文法、HFL cell 绑定、VCH/VCL 通道无固定客户端新证据不重开。本卡不操作 UE；工程 preflight 仍被既有 UE 日志门禁 blocked，后续 UE 实现卡开工前必须另行处理"
+    "objective": "下一步块 4S：复刻资料包（机器可读 per-domain manifest、依赖图、缺口账、人工入口 + 独立校验器），对应执行块 5；随后块 4T 生成各玩法域 DeepSeek 任务卡并执行派工门禁（执行块 6）。已 blocked 的语义/codec（UI .bin、BIN/BEFF、MP3 PCM、视频像素/音频 PCM、加壳 PE、wire format）无新原生证据不重开；本卡不操作 UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

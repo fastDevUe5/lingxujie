@@ -307,6 +307,59 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 - 下一块转 UI（图像/脚本/布局）与视频/MPEG-PS（`Intro.avi` 的 pack/PES/sequence 结构），再 PE/协议；
   MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、ANM 数值、MOD F4、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
 
+## 进度：块 4M 已完成（UI 资源账＋MPEG-1 PS 视频结构）
+
+- 研究区提交 `aefd159`；UI 分母 **877**＝565 decoded＋312 partial：547 张图像（2,148 个 RGBA8 表面，复用图像 census）、
+  311 个 `.bin` 只到 packed 容器、10 CUR、1 ICO、启动器 5 个文本与 8/8 TGA 引用。
+- `Intro.avi` 实测 MPEG-1 Program Stream：**20,238,336 bytes**、1,751 pack、9,882 PES（video 9,421/audio 461）、
+  117 sequence+GOP、1,741 picture、2,233 audio frames；逐字节覆盖闭合；像素/PCM/GOP time-code 未解。
+- **137 tests OK**；`Reports/ui-validation.json` / `Reports/video-validation.json` `--check` 均可复核。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\validate_ui.py; & $python Tools\validate_video.py
+# UI_RECORDS: 877 DECODED: 565 PARTIAL: 312；PATCHER_REFS: 8/8；UI_VALIDATION: PASS
+# PACKS: 1751 PES: 9882 video=9421 audio=461；VIDEO_VALIDATION: PASS
+```
+
+## 进度：块 4N 已完成（PE 模块结构、加壳边界与静态协议候选）
+
+- 研究区提交 `67b99be`；PE 分母 **37 / 16,497,149 bytes**（4 EXE＋30 DLL＋2 ASI＋1 DES），178 section；
+  142 导入 DLL / 5,994 导入函数 / 38,465 导出 / 464 资源条目 / 11 带签名。
+- `MHClient-Connect.exe` 为加壳 stub（主客户端不在安装包内）；`GameGuard.des` 为保护型反作弊。
+  协议只到静态字符串/导入：`MHAutoPatch` host `mx.down.moyoi.cn`，`INetwork` 为通用 WS2_32 IOCP 框架，
+  `wire_format=unclassified`、`dynamic_validation=not_run`。
+- **143 tests OK**；`python Tools\validate_pe.py --check` → `PE_VALIDATION: CHECK_PASS`。
+
+## 进度：块 4O 已完成（地图辅助 TTB/BMHM/LM/AM2/LFG/OFG/PAL/TST）
+
+- 研究区提交 `3e1cbba`；分母 **320 / 228,895,842 bytes**，decoded 198＋partial 122。
+- TTB 109 全 1024×1024（114,294,784 cells）；BMHM 118 packed 容器；LM 73 全空；AM2 11（7×u32）；
+  LFG 3 文本但声明比记录多 1；OFG 1,154/1,154 名称解析；PAL 声明 1000 实 559、直接 TGA 0/559、DDS 候选 366、缺失 193；TST 65 节×16 行。
+- **154 tests OK**；`python Tools\validate_map_aux.py --check` → `MAP_AUX_VALIDATION: CHECK_PASS`。
+
+## 进度：块 4P 已完成（UVW/TMP/CHI/CHT/INI/MANIFEST/BMP/DB）
+
+- 研究区提交 `3fddfd0`；分母 **18**，decoded 16＋partial 2（两个加密 `MHCN.ini`）。
+- UVW 6（2,790 条 20-byte 记录＋44,126 u32）、TMP 278,784 RGBA8、CHI 2、CHT 1、MANIFEST 2、BMP 1、DB 2（OLE 889 sectors）。
+- **163 tests OK**；`python Tools\validate_small_formats.py --check` → `SMALL_FORMAT_VALIDATION: CHECK_PASS`。
+
+## 进度：块 4Q 已完成（PAK 容器复核＋Miles 驱动 PE）
+
+- 研究区提交 `f944d6d`；PAK 7/7 重走 92-byte header＋17,752 records，7 文件恰为 EOF，
+  合计 1,875,977,778 payload / 1,876,814,681 file bytes，与既有 ledger 一致。
+- Miles 驱动 7/7（`.m3d` 6＋`.flt` 1，948,736 bytes）PE32/x86 结构层 partial。
+- **有效 unclassified 归零**：有效 census 9,508/13,275/0/0/0；基础 7,135 条 unclassified 全是 DDS/TGA/TIF，
+  已由图像 census 覆盖（不改写基础扩展名状态）。**165 tests OK**。
+- `python Tools\validate_pak.py --check`、`validate_miles_drivers.py --check` 均 CHECK_PASS。
+
+## 进度：块 4R 已完成（HFL 同 stem DDS 候选闭包）
+
+- 研究区提交 `e5c34ea`；HFL 6,657 个显式 `.tga` 直接边仍 0/6,657；同 stem `.dds` 候选
+  **resolved 5,754**（same_pak_path 5,717＋cross_pak_unique 37）/ **missing 903**，不升级为直接边。
+- `python Tools\validate_hfl_fallback.py --check` → `HFL_FALLBACK_VALIDATION: CHECK_PASS`；165 tests OK。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。

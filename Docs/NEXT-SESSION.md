@@ -10788,6 +10788,22 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步转 UI（图像/脚本/布局）与视频/MPEG-PS（`Intro.avi` 的 pack/PES/sequence 结构），再 PE/协议；
   MP3 PCM 解码、音频事件映射、BIN/BEFF 载荷 codec、ANM 数值、MOD F4、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
 
+## 471. LXJ-453 块 4M–4R 同步：UI/视频、PE、地图辅助、小格式、PAK/Miles、HFL 候选（2026-12-11）
+
+- 研究区已推进到 `e5c34ea`，工程指针此前停在 4L；本次补齐 4M–4R 的任务卡与 `current.json`，不改研究结论。
+- 4M `aefd159`：UI 877（565 decoded＋312 partial；547 图像、311 `.bin` 容器、10 CUR、1 ICO、启动器 8/8 引用）；
+  `Intro.avi` 实测 MPEG-1 PS 20,238,336 bytes、1,751 pack、9,882 PES、117 seq/GOP、1,741 picture、2,233 audio frames。
+- 4N `67b99be`：PE 37 / 16,497,149 bytes（4 EXE＋30 DLL＋2 ASI＋1 DES），142 导入 DLL / 5,994 函数；
+  `MHClient-Connect.exe` 加壳 stub、`GameGuard.des` 受保护；协议仅静态候选（host `mx.down.moyoi.cn`，wire_format unclassified）。
+- 4O `3e1cbba`：地图辅助 320 / 228,895,842 bytes；TTB 109（114,294,784 cells）、OFG 1,154/1,154、PAL 559（直接 0、DDS 候选 366、缺 193）。
+- 4P `3fddfd0`：小格式 18；UVW 2,790 条、TMP 278,784 RGBA8、CHI/CHT/INI/MANIFEST/BMP/DB。
+- 4Q `f944d6d`：PAK 7/7、17,752 records 逐条重走，有效 unclassified 归零（基础 7,135 条 DDS/TGA/TIF 由图像 census 覆盖）；Miles 驱动 7/7。
+- 4R `e5c34ea`：HFL 同 stem DDS 候选 resolved 5,754 / missing 903，直接边仍 0/6,657，不升级。
+- 验证（在研究区）：`165 tests OK`；`validate_ui/video` PASS，`validate_pe/map_aux/small_formats/pak/miles_drivers/hfl_fallback --check` 全部 CHECK_PASS；
+  census 基础 2,373/13,275/0/0/7,135，有效 9,508/13,275/0/0/0，分母 22,783。命令见研究区 `Docs/NEXT-SESSION.md` 第 15–20 节。
+- 未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。工程 preflight 仍被既有 UE 日志门禁 blocked，未清理日志或加白名单。
+- 下一步块 4S：复刻资料包（per-domain manifest、依赖图、缺口账、人工入口＋独立校验器）。
+
 
 
 
