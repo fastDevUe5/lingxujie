@@ -13,7 +13,7 @@
   "next_task": {
     "id": "LXJ-453",
     "file": "Docs/tasks/LXJ-453-client-source-recovery.md",
-    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收、4D MTL、4E MAP、4F STM场景、4G HFL扩展结构/六源闭包、4H固定模块指令证据及4I MOD原生reader绑定已完成（研究提交8961a3b；F1/F2/F3/F5共147862块长度全量严格相等，MOD decoded仅container blocks，F4 tail opaque且第二数组仅证明8-byte stride，88 tests，13份生成输出两轮同哈希，7135/7135图像复核通过且像素记录不变；基础decoded=1666、有效decoded=8801）；下一步定位固定CN2025 ANM原生reader/consumer，两轮无新证据则保留unknown并转BIN/BEFF、音频、UI、PE/协议；STM/HFL-cell/VCH/VCL与F4 whole-tail不重开，本卡不操作UE"
+    "objective": "块1–3、4A结构census、4B引用身份闭包、4C全量图像像素验收、4D MTL、4E MAP、4F STM场景、4G HFL扩展结构/六源闭包、4H固定模块指令证据、4I MOD原生reader及4J ANM原生消耗公式已完成（研究提交0770196；4053/4053 ANM、236993块、448418500字节独立验收零差异，独立/生产parser各4053/4053截断拒绝，35 ranges/155 assertions/10 unknowns，94 tests，两份报告check通过；ANM decoded仅物理消耗和边界，数值/通道/保留字段unknown且已止损）；下一步转BIN/BEFF固定结构、引用与原生reader，再继续音频、UI、PE/协议；ANM语义、STM/HFL-cell/VCH/VCL与F4 whole-tail无固定客户端新证据不重开，本卡不操作UE"
   },
   "blocked": null,
   "owner_instruction": "分工为当前会话负责客户端研究、资料完整性和验收，DeepSeek 后续只按资料充分的任务卡实现。工程 preflight 当前仍被既有 UE 日志门禁 blocked；不删日志、不加白名单，本研究卡不触碰 UE，后续 UE 实现卡开工前必须另行处理该门禁。"

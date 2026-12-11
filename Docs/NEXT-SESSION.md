@@ -10743,6 +10743,17 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 复核命令和完整 13 个哈希见研究区 `Docs/NEXT-SESSION.md` 第 11 节；工程 `py Tools\preflight.py` 实测 log problems=**13,838**、workflow/retro/handoff=0、`PREFLIGHT: blocked`，未清理日志或放宽门禁，日志问题未在本研究卡调查。
 - 下一步定位固定 CN2025 ANM 原生 reader/consumer；两轮无新证据即保留 unknown，转 BIN/BEFF、音频、UI、PE/协议。F4 whole-tail、STM/HFL-cell/VCH/VCL 已达止损，无新固定客户端证据不重开。
 
+## 468. LXJ-453 块 4J：ANM 原生消耗公式、全量独立验收与语义止损（2026-12-10）
+
+- 研究区提交 `0770196`；未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP，未向 DeepSeek 派工。
+- 固定 `SS3DGeometryForMuk.dll` 新增九个 ANM 指令 range，证据总账为 **35 ranges / 155 assertions / 10 unknowns**；caller/constructor/outer reader/block factory/payload reader/post-read 链已绑定，失败早退与成功出口分开验证。
+- 外层头 160 bytes、块固定头 152 bytes；payload 公式为 `152+24*h[1]+20*h[2]+36*h[3]+Σ(24+12*r[+8]+8*r[+12])`，原生顺序为 20/24/36-byte 数组再读可变记录，块外另有 marker/size 各 4 bytes，整文件精确 EOF。
+- 独立原始字节验证 **4,053/4,053 records、236,993 blocks、448,418,500 bytes** 零声明尺寸/块数/尾部/parser 差异；独立与生产 parser 各拒绝 **4,053/4,053** 个单字节截断。逐记录 pack-qualified identity、哈希、尺寸与数组计数均已入账。
+- ANM decoded 只限物理消耗和边界；marker/header/zero/name 仅是 corpus observations，NUL/CP949 是 parser policy。数值/通道、post-read transform 和保留字段仍 unknown，历史 `rotation/position/scale/mesh` 标签未升级；本轮无新语义证据，按止损停止。
+- **94 tests OK**；ANM/native 两份报告 `--check` 均通过，SHA-256 分别为 `cc2659a3149127709e4619915e33d48ef18f0009312406ada3d98210a6a76dd8`、`0eea25f11adba6a8a757dc1a67433d381fece4922cb2cda17822201bfd8741f3`；未修改生产 ANM parser。
+- 复核命令见研究区 `Docs/NEXT-SESSION.md` 第 12 节。工程 preflight 实测 log problems=**13,848**、workflow/retro/handoff=0、`PREFLIGHT: blocked`；未清理日志或放宽门禁，日志问题未在本研究卡调查。
+- 下一步转 BIN/BEFF 固定结构、引用与原生 reader，再继续音频、UI、PE/协议；ANM 语义、F4 whole-tail、STM/HFL-cell/VCH/VCL 无新固定客户端证据不重开。
+
 
 
 

@@ -239,6 +239,25 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 
 - 下一块定位并验证固定 CN2025 ANM 原生 reader/consumer；两轮无新证据则保留 unknown，转 BIN/BEFF、音频、UI、PE/协议。
 
+## 进度：块 4J 已完成（ANM 原生消耗公式＋全量独立验收＋语义止损）
+
+- 研究区提交：`0770196`；固定 DLL 新增九个 ANM 指令 range，证据总账为 **35 ranges / 155 assertions / 10 unknowns**，caller/constructor/outer reader/block factory/payload reader/post-read 链已绑定。
+- 外层头 160 bytes、块固定头 152 bytes；`h` 为块固定 DWORD 时，payload=`152+24*h[1]+20*h[2]+36*h[3]+Σ(24+12*r[+8]+8*r[+12])`，原生顺序为 20/24/36-byte 数组再读可变记录，整文件精确 EOF。
+- 独立原始字节验证 **4,053/4,053 records、236,993 blocks、448,418,500 bytes**；声明尺寸/块数/尾部/parser mismatch 全为 0，独立与生产 parser 各拒绝 **4,053/4,053** 个单字节截断。逐记录身份、哈希、尺寸与计数已入报告。
+- ANM decoded 仅限物理消耗和边界；marker/header/zero/name 均为 corpus observations，NUL/CP949 为 parser policy。数值/通道、post-read transform 和保留字段仍 unknown，工作标签不升级；本轮无新语义证据，按止损停止。
+- **94 tests OK**；ANM/native 两份报告 `--check` 均通过，SHA-256 分别为 `cc2659a3…a6a76dd8`、`0eea25f1…8741f3`。工程 preflight 实测 log problems=13,848、workflow/retro/handoff=0，仍因既有日志 blocked；未清理日志或放宽门禁。
+- 未修改生产 ANM parser，未执行安装包/原客户端，未联网，未操作 UE/PIE/MCP。
+
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python -m unittest discover -s Tests -v  # Ran 94 tests ... OK
+& $python Tools\scene_native_evidence.py --check  # ranges=35 assertions=155 unknowns=10
+& $python Tools\validate_anm_native.py --check  # ANM_NATIVE_VALIDATION: CHECK_PASS
+```
+
+- 下一块转 BIN/BEFF 固定结构、引用与原生 reader，再继续音频、UI、PE/协议；ANM numeric/channel semantics、MOD F4、STM/HFL-cell/VCH/VCL 无固定客户端新证据不重开。
+
 ## 覆盖范围与盲区
 
 - 覆盖：固定安装包可静态取得的文件与 PAK 条目，以及工具实际验证过的格式/行为。
