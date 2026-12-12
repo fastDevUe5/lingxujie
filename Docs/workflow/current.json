@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-11",
+  "updated": "2026-12-12",
   "status": "done",
-  "phase": "工程侧：LXJ-455 与复刻资产资料表都已完成；dispatch.ready 的两个 scope 都已实现，等待 owner 派发下一张卡",
+  "phase": "LXJ-457 播放/加载冒烟已完成：7,135 贴图与 467 音频全部可加载，467 条在 PIE 静音建立 ActiveSound 并停止；等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "REPLICA-ASSETS",
-    "commit": "1443b68",
-    "summary": "复刻资产收口：新增 Tools/replica_assets_audit.py（只读，一次调用查 /Game/Replica/Textures 7,135 个 Texture2D 与 /Game/Replica/Audio 467 个 SoundWave 的缺失/多余/错类/重名 + 两本账规范化 SHA-256）与 Docs/REPLICA-ASSETS.md（总表、来源流程、一键复核、未声明项、回退、已核实/待核）；本块只读，未改任何资产/关卡/相机/窗口",
-    "verified": "bash Tools/uepy.sh Tools/replica_assets_audit.py -> TEXTURES: 7135 REGISTRY: 7135 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0（TEXTURE_LEDGER_SHA256 fb3d4466…）；AUDIO: 467 REGISTRY: 467 MISSING: 0 EXTRA: 0 WRONG_CLASS: 0 DUPLICATE_NAMES: 0（AUDIO_LEDGER_SHA256 b343e2d5…）；REPLICA_ASSETS: PASS；两个哈希与 LXJ-454/455 验收值一致；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
+    "id": "LXJ-457",
+    "commit": "3a91997",
+    "summary": "播放/加载冒烟：新增 Tools/replica_load_smoke.py（按 454/455 账本逐条 unreal.load_asset，游标可续跑，250 条约 1 s）与 Tools/replica_play_smoke.py（PIE 世界逐条 SpawnSoundAtLocation(volume=0) → is_playing/PLAYING → stop/destroy_component，不销毁 owner）。只证明可加载/可播，不声明事件映射、循环、音量、空间化、SoundClass 或 cook 后行为；未改资产/关卡/相机/窗口",
+    "verified": "bash Tools/uepy.sh Tools/replica_load_smoke.py -> LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 / LOAD_FAILED: 0 / LOAD: PASS（7,602 条 26.22 s）；MCP StartPIE(bSimulate,InViewPort,warmup4) 后 bash Tools/uepy.sh Tools/replica_play_smoke.py -> PIE_WORLD /Game/Maps/UEDPIE_0_LingXuJie.LingXuJie / PLAY_SOUNDS 467/467 / PLAY_STATE_PLAYING 467 / AFTER_STOP_STOPPED 467 / PLAY_FAILED 0 / PLAY: PASS；StopPIE 后 Tools\\Status.ps1 -> level LingXuJie, camera 8950,-6200,3900 yaw 0 pitch -2, default view yes；bash Tools/log_scan.sh RESULT: 0；py Tools/preflight.py PREFLIGHT: ready；截图 Saved/Screenshots/lxj457_default_view.png"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-455 已收口（见 Docs/tasks/LXJ-455-wav-pcm-import.md 结果节 + NEXT-SESSION 476），复刻资产资料表见 Docs/REPLICA-ASSETS.md + NEXT-SESSION 477。dispatch.ready 的两个 scope 都已实现；LXJ-456 的 9 个 blocked scope 没有新原生证据不得拆卡。下一张卡等 owner 派发：可选项是 ① 播放/加载冒烟（PIE，只证明可播不声明事件映射）② cook/打包后数据核对 ③ 角色方向（身高/体型、女性，第 456 节写明需 owner 授权）。清理已过触发线（Saved 6.2 GB、截图 2091，触发线 1.2 GB/600），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器视口当前不在默认位（11212,-6416，不是本会话动的；本会话未跑改相机的调用），要还原就跑 bash Tools/uepy.sh Tools/reset_view.py。"
+  "owner_instruction": "LXJ-457 已收口（见 Docs/tasks/LXJ-457-play-load-smoke.md 结果节 + NEXT-SESSION 478；REPLICA-ASSETS.md §4/5/7 已同步，教训 L031 记录 K2 destroy_component 与 WorldSettings owner 陷阱）。下一步等 owner 派发：② cook/打包后数据核对（需先打包）；③ 角色方向（身高/体型、女性；第 456 节写明需 owner 授权）。清理仍过触发线（Saved 6.2 GB、截图 2,092），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器视口当前在默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 已停。另：py Tools/audit_data.py 因研究区 C:/Users/tk/Desktop/moxiang-study\\stm_exact\\17.mtl 不存在而报 FileNotFoundError，与本次改动无关（preflight 未拦）。"
 }
