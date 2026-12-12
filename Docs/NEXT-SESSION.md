@@ -11725,6 +11725,48 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 2. 可派工卡仍是 `LXJ-462` 与 `LXJ-463`，均未开工。
 3. 其余 6 个非地图 blocked scope 仍需新证据。
 
+## 492. 研究区 4Y：STM 顺序文法尝试（负结果，2026-12-12）
+
+### 做到哪
+
+- 研究区块 4Y（提交 `e363af2`）：用最简单的候选链语法全量对账 72 个 STM —— 候选节点 =
+  336-byte 头 + `38 * position_count + 64` body；**46,014 对相邻候选里只命中 4,238 对（9.2%）**，
+  只有 1 个文件全命中，残差散布在很多值上。结论：候选扫描在顶点/索引数据里过匹配，
+  候选链不是已证明的顺序节点流，**不从 header 模式推 body 布局**。
+- `stm_sequential_grammar` 保持 blocking；`map_rebuild` 仍缺 STM 文法 + transform 手性 +
+  HFL cell→材质 + VCH/VCL；**dispatch 仍 4 ready / 7 blocked**。
+- 报告 `Reports/stm-grammar.json`（`CCE98B66…2C446B6`），`Tools/stm_grammar_probe.py --check` 可复跑；
+  `replica-manifest.json` `8CB8DF12…9B8A9F7`；199 tests OK。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md` 的 STM 行/基线（SHA-256 `1BCF5F42…029D23C`）。
+  没碰 `Content/`、`Source/`、关卡；没关编辑器；没跑 PIE/MCP。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 1BCF5F42…029D23C
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\stm_grammar_probe.py --check   # STM_GRAMMAR: CHECK_PASS
+& $python Tools\validate_replica_package.py --check  # CHECK_PASS
+```
+
+**覆盖与盲区**：覆盖“候选链语法”这一条假设被否；**不覆盖** STM 真正的节点流、body 布局、
+VCH/VCL 通道、HFL cell→材质、运行时应用；STM 按纪律停止，不再用 delta 猜布局。
+
+### 下一步
+
+1. STM 顺序文法停止（两轮无新证据）；要重开必须有原生 reader 或独立验证的布局。
+2. 可派工卡仍是 `LXJ-462`（mp3）与 `LXJ-463`（video media spike），均未开工。
+3. 地图剩余项（手性/T*R*S、HFL cell→材质、VCH/VCL）无证据；其余 6 个 scope 仍需新证据。
+
 
 
 

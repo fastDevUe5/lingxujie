@@ -3,8 +3,8 @@
 > 状态：`blocked`——**本文件不是实现卡**。它只记录 `dispatch.blocked` 的 7 个 scope 缺什么，
 > 防止把“资料不足”改写成“实现任务”。
 > 机器真源：研究区 `Docs/replica-manifest.json` 的 `dispatch.blocked` 与各域 `gaps`；
-> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `fc24c8c`（`replica-manifest.json`
-> `ED5C0171…5C8C5`）。
+> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `e363af2`（`replica-manifest.json`
+> `8CB8DF12…9B8A9F7`）。
 
 ## 门禁规则
 
@@ -31,7 +31,7 @@
 | `effect_content` | effect | `beff_payload_codec` | BEFF/BEFL payload codec is unknown (high entropy; deflate/LZSS/fixed XOR produced nothing). |
 | 同上 | effect | `effect_semantics` | Effect timeline, particle/mesh and material semantics are undecoded. |
 | `map_rebuild` | map | `map_transform_semantics` | MAP rotation_4 is axis-angle (3,072/3,091 unit axis; 779 objects are not quaternions), but handedness, T*R*S order and runtime application remain unproven. |
-| 同上 | map | `stm_sequential_grammar` | STM only has fixed header/material table and candidate node headers; sequential node grammar is unknown. |
+| 同上 | map | `stm_sequential_grammar` | A candidate-chain test over all 72 STMs (46,014 pairs) fits the simplest body layout 4,238 times, so the candidate chain is not a sequential node grammar; a native reader or validated body layout is required. |
 | 同上 | map | `hfl_world_scale_cell_binding` | HFL world scale is proven (cell 100.0, extent 51200/25600, 64/64 self-consistent, tile 1600/800); cell->material binding is still unproven (texture/material name overlap is only 1). |
 | 同上 | map | `vch_vcl_channel_semantics` | VCH/VCL 4-byte records are a raw layout only; channel/color semantics are unknown. |
 | `ui_layout_events` | ui | `ui_bin_payload_codec` | 311 UI `.bin` files stop at the packed container; payload layout/event semantics are undecoded. |
@@ -53,7 +53,8 @@
 - **map_rebuild**：已证明 MAP 文本语法、`rotation_4` 为 axis-angle（3,072/3,091 单位轴；19 个异常）、
   HFL 世界缩放（cell 100.0、extent 51200/25600、tile 1600/800）、STM 固定头/材料表、
   HFL float32→Y、VCH/VCL 记录布局；
-  未证明变换手性/`T*R*S` 顺序/运行时应用、STM 顺序文法、HFL cell→材质、VCH/VCL 通道语义。
+  未证明变换手性/`T*R*S` 顺序/运行时应用、STM 顺序文法（候选链已测，9.2% 命中，停止猜 body 布局）、
+  HFL cell→材质、VCH/VCL 通道语义。
   解缺口需要分别给出这四项的可复核证据；**不得用现有 `hand_tweaks` 或截图补齐。**
 - **ui_layout_events**：已证明 311 个 `.bin` 的 packed 容器；未证明窗口层级/事件/字体，
   且固定客户端无字体资产。解缺口需要 `.bin` 载荷布局与事件模型证据、字体来源证据。
