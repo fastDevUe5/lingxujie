@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-457 播放/加载冒烟 + LXJ-458 cook 覆盖门禁均已完成；复刻资产能加载能播，且默认 cook 不会把它们带进包（这是规则结果，非漏项）；等待 owner 派发下一张卡",
+  "phase": "LXJ-457/458/459 全部收口：复刻资产可加载可播、默认 cook 不带它们、Shipping 打包端到端跑通（包内复刻树 0 条）；等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-458",
-    "commit": "a56f712",
-    "summary": "cook 覆盖门禁：新增 Tools/replica_cook_gate.py（只读，约 8 s），按 official 规则建模 cooker 入口集合（DirectoriesToAlwaysCook + bCookAll + primary-asset 扫描）并对 5,365 个非复刻包做依赖扫描，统计指向 /Game/Replica/ 的边。结论 COOK_INCLUSION: EXCLUDED / COOK_GATE: PASS；含 9 条谓词自检防“写死 False”。不跑 cook/打包、不改打包设置、不改资产/关卡/相机/窗口",
-    "verified": "bash Tools/uepy.sh Tools/replica_cook_gate.py -> SELFTEST: PASS (9 cases) / REPLICA_ASSETS 7602 / REPLICA_IN_REGISTRY 7602 / GAME_ASSETS 12967 / NON_REPLICA 5365 / REPLICA_REFERENCERS 0 / REPLICA_EDGES 0 / DEPENDENCY_READ_FAILURES 0 / COOK_ALL False / ALWAYS_COOK /Game/Materials,/NNEDenoiser / NEVER_COOK none / Map & PrimaryAssetLabel editor_only=True / COOK_INCLUSION EXCLUDED / COOK_GATE PASS；Select-String Config\\*.ini -> 项目只有 DefaultGame.ini:12 的 /Game/Materials；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
+    "id": "LXJ-459",
+    "commit": "be27392",
+    "summary": "Shipping 打包真跑通（修复提交 897dedf）：第一次因 LXJCharMakePawn.cpp 用编辑器专用 AActor::GetActorLabel 而 C2039 失败，按官方加 #if WITH_EDITOR 的 ActorLabelForLog()；第二次 Package.ps1 -Config Shipping exit 0（exe 162.5 MB、包体 489.0 MB、cook 1,018 包 0 Error）。包内核对：IoStore 2,262 条 / 游戏内容 771 条 / /LingXuJie/Content/Replica/ 0 条（正向对照 /Characters/Replica/ 17 条）/ pak 1,740 条；与 LXJ-458 的 EXCLUDED 预测一致。VerifyPackage 30 s 预热后截图正常（Pkg_Run.png）。未改资产/关卡/相机/窗口，编辑已重开并还原",
+    "verified": "powershell -File Tools\\Package.ps1 -Config Shipping -> exit 0, Packaged ...LingXuJie-Win64-Shipping.exe, Executable size 162.5 MB；UnrealPak -List 于 LingXuJie-Windows.utoc -> UTOC_ENTRIES 2262 / GAME_CONTENT 771 / REPLICA_TREE 0 / CHARACTER_REPLICA 17；pak -> 1740 / game content 2 / replica 0；LogCook Cooked packages 1018 Remain 0；AutomationTool ExitCode=0；VerifyPackage -StartDelaySeconds 30 -> screenshot True / alive True（Pkg_Run.png 牌坊+HUD）；重开后 Status.ps1 default view yes / windows none；log_scan RESULT: 0；preflight PREFLIGHT: ready"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-458 已收口（Docs/tasks/LXJ-458-cook-inclusion-gate.md 结果节 + NEXT-SESSION 479；REPLICA-ASSETS.md §4/5/7 已拆分“cook 覆盖=已核实 / 打包管线=待核”；gotcha #160 记录 settings CDO 与 UPROPERTY 原名）。下一步等 owner 派发：③ 角色方向（需 owner 授权）；或授权后真跑一次 Tools\\Package.ps1 验证打包管线（要关编辑器，约 20–40 分钟，硬规则 1 要求先问）；或把 /Game/Replica 加进 always-cook（+约 600 MB，体积决策）。清理仍过触发线（Saved 6.2 GB、截图 2,092），等 owner 一句话。编辑器视口在默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 已停。"
+  "owner_instruction": "LXJ-459 已收口（Docs/tasks/LXJ-459-shipping-package-verify.md 结果节 + NEXT-SESSION 480；REPLICA-ASSETS.md §4/5/7 同步；教训 L032 记录打包版截图要 30 s 预热）。三个待办按建议顺序：① 修 Development 游戏 target（Private/Tests/LXJUpperBodySkinningDiagnostic.cpp:359/370 的 Printf 报 C7595，独立小卡）；② 修 M_Sky_HDRI 的 SM6 shaderman（cook 4 条警告的来源）；③ 角色方向（需 owner 授权）。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器在跑（pid 20036），关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
 }
