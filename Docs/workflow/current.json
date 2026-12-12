@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-457/458/459/460 已收口；owner 插入的两块知识库维护也已完成（旧笔记标过期 + kb_status 门禁 + Kimi 经验入库 + 读 Live Coding 控制台的脚本入库）；等待 owner 派发下一张卡",
+  "phase": "LXJ-460/461 已收口；cook 的 4 条材质警告随死掉的 HDRI 天空路径一起删除，cook 复跑 0 error / 0 warning；等待 owner 决定下一项（清理 / 开发包 / 角色方向）",
   "last_completed": {
-    "id": "KB-MAINT-002",
-    "commit": "9c7a5ff",
-    "summary": "owner 批准后把 Kimi 的读屏脚本入库：Saved/scratch 的 unhide_lc_console.ps1 + dump_lc_console.ps1 合并成 Tools/live_coding_console.ps1 —— 子 powershell 里 FreeConsole→AttachConsole→CreateFile(CONOUT$) 读控制台文本（可 grep 编译错误），PrintWindow 存 PNG，窗口按『控制台类→最大普通窗口』挑（编辑器进程有 1x1 CoreWindow 会抓成空白图），只用 SW_SHOWNA 显示、不抢焦点；去掉 ConDump.dll 依赖。同步更新 live_compile.sh 失败提示、gotcha #159、知识笔记与 Tools/README。未改 C++、资产、关卡。",
-    "verified": "自测 cmd echo 探针 -> TEXT_LINES 2 读出原文；explorer pid 23084 -> CHOSEN CabinetWClass 1042x709、PNG 77,768 字节、读图确认真实窗口；不存在的进程 -> NO_PROCESS、exit 1；audit_tooling -> ok live_coding_console.ps1 / RESULT: clean；audit_focus -> 只报 ShowWindow(conditional)，无 SetForegroundWindow；kb_status -> RESULT: clean；preflight --quiet -> ready。盲区：未在真实 Live coding failed 上跑过，隐藏控制台窗口的 PrintWindow 未验证"
+    "id": "LXJ-461",
+    "commit": "d0f3ce1",
+    "summary": "M_Sky_HDRI 的 cook 警告不是 shader 坏，而是死资产：.hdr 导入成 TextureCube、TextureSample.Coordinates 未接（引擎按纹理类型判定，MCT_TextureCube 必报『UVW input required』），而 Coordinates 是 protected、CameraVectorWS 无 Outputs 数组、Python 的 MaterialSamplerType 无 cube 值 —— Python 修不了；同时关卡 307 个 actor 里无 SM_SkyDome、材质引用数 0、build_sky() 无调用者。故删材质 + 孤立 TextureCube + build_level.py 三个死函数（111 行），天空保持 SkyAtmosphere + 体积云，画面不变。",
+    "verified": "remove_dead_sky.py -> 两个资产 exists=False；py -m py_compile Tools/build_level.py -> exit 0；RunUAT BuildCookRun -skipbuild -cook -> BUILD SUCCESSFUL、Success - 0 error(s) 0 warning(s)、M_Sky_HDRI 0 次、Failed to compile Material 0 次、67.9 s；同机位截图 sky_before/sky_after 只有云在动"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-460 已收口（NEXT-SESSION 481；gotcha #161；教训 L033）。知识库维护见 482/483。遗留三条：① 98 篇旧 UE5 笔记没有状态行，按 owner 同意的增量规矩『改哪篇补哪篇』（py Tools/kb_status.py --list 可看），不要批量扫；② 下次真的出现 Live coding failed 时先跑 powershell -File Tools\\live_coding_console.ps1，补上『真实失败补丁』这条验证；③ compile_lc_test2.bat（.lc.rsp 单文件 cl）仍在 Saved/scratch，未入库。剩余建议顺序：修 M_Sky_HDRI 的 SM6 shaderman（LXJ-459 cook 的 4 条警告来源）；角色方向（需 owner 授权）；可选出一次 Development 包。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话。编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
+  "owner_instruction": "LXJ-461 已收口（任务卡 Docs/tasks/LXJ-461-dead-hdri-sky.md；NEXT-SESSION 484；gotcha #39 结案）。遗留可选三项，等 owner 点名：① 清理（Saved 7.69 GB / 截图 2,163 张，dry-run 可回收 1.7 GB，需一句 -Apply 授权）；② 出一次 Development 包（Package.ps1 -Config Development，验证『编辑器开着能否 cook』这条仍未验证项）；③ 角色方向（NEXT-SESSION 409/411 的上半身观感二选一：柔化原贴图明暗 vs 几何/法线平滑，需 owner 拍板）。另：98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；下次真出现 Live coding failed 时先跑 Tools/live_coding_console.ps1 补真实失败验证。编辑器在跑，关卡 LingXuJie，视口未动（截图用 captureTransform，不改真实相机）。"
 }

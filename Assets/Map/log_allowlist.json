@@ -388,6 +388,12 @@
    "reason": "2026-12-09 LXJ-452 block 3: the part library was imported twice into /Game/Moxiang/Skeletal/CreationParts (first meshes, then meshes+animations). The second pass could not create MaterialInstanceDynamic assets because the first pass had already created MaterialInstanceConstant assets with the same names; the meshes and animations saved and the PIE renders use those existing materials. The correct procedure is now delete-the-folder-then-import, so a new burst means that procedure was skipped.",
    "recorded": "2026-12-09",
    "count": 32
+  },
+  {
+   "pattern": "M_Sky_HDRI.uasset: Failed to compile Material",
+   "reason": "2026-12-12 LXJ-461 diagnosis: the editor recompiled the broken HDRI material while I was reading its real error ('.hdr imported as TextureCube, Coordinates unconnected'). The asset was then deleted together with the dead build_sky path, so the message can never recur legitimately; a third occurrence would mean the material came back.",
+   "recorded": "2026-12-12",
+   "count": 2
   }
  ]
 }

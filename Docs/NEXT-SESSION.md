@@ -11339,6 +11339,9 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   ```
   - 同机位截图：`Saved/Screenshots/sky_before.png` / `sky_after.png`（`Saved/sky_args.json`：
     8950,-6200,3900 / yaw 0 / pitch -2）——天空、牌坊、布景一致，只有体积云在动。
+  - 收尾读回真实相机：发现它在 **(8943.6, -6335.5, 3991.6) yaw 10.2 / pitch -1.6**，不在默认位
+    （`CaptureViewport` 的 `captureTransform` 只影响那一帧，不是它移的；来源未查明）。已跑
+    `bash Tools/uepy.sh Tools/reset_view.py` 归位，读回 **(8950, -6200, 3900) yaw 0 pitch -2**。
 - **覆盖与盲区**：覆盖 cook 阶段的材质警告、资产引用、构建器调用点、同机位画面。
   **没有**跑 `-stage -pak -archive`（整包没重出，打包链路由 LXJ-459 验过）；没验证"以后要上 HDRI 天空"
   的新方案（要连 protected 输入就得 C++，或改走 SkyLight 的 specified cubemap）。
