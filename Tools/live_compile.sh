@@ -90,7 +90,7 @@ log "module mtime: ${BEFORE} -> ${AFTER} (Live Coding patches in memory, so this
 
 if [ "$RESULT" != "succeeded" ]; then
     log "a compile error is printed only in the Live Coding console window:"
-    log "  powershell -ExecutionPolicy Bypass -File Saved\\scratch\\unhide_lc_console.ps1"
+    log "  powershell -ExecutionPolicy Bypass -File Tools\\live_coding_console.ps1"
     exit 1
 fi
 exit 0

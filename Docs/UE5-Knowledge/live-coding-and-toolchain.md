@@ -34,10 +34,12 @@ Live Coding 控制台窗口里，读不到就等于瞎猜。**
 
 - **现象**：日志只有 `Live coding failed, please see Live console for more information`，
   真正的 C++ 错误（例如 `FMath::IsInfinite` 不存在、`FQuat` 二义）在控制台窗口里。
-- **读法（Kimi 留的）**：`Saved/scratch/unhide_lc_console.ps1` —— 枚举 `LiveCodingConsole`
-  进程自己的窗口、`PrintWindow` 截图存 PNG 再读图。
+- **读法（2026-12-12 起入库）**：`powershell -ExecutionPolicy Bypass -File Tools\live_coding_console.ps1`
+  —— 先 attach 到 `LiveCodingConsole` 的控制台把屏幕缓冲读成**文本**（可直接 grep `error C`），
+  再用 `PrintWindow` 存一张 PNG；`SW_SHOWNA` 显示、**不抢焦点**。
+  输出：`PROCESS pid=…` / `TEXT_LINES n` + 文本 / `SAVED …png`。
 - **更快的单文件验证**：`.lc.rsp` 里的参数 + `cl.exe` 单文件编译
-  （`Saved/scratch/compile_lc_test2.bat`），几分钟一轮，不用等编辑器。
+  （`Saved/scratch/compile_lc_test2.bat`，仍在 Saved，未入库），几分钟一轮，不用等编辑器。
 - **纪律**：连续两次同一条 Live Coding 失败 → 停下来读窗口，不要继续改代码重试。
 
 ## 3．「编辑器无声退出」要分清是外部终止还是崩溃
@@ -104,5 +106,7 @@ Kimi 2026-12-01 的判定链（可复用）：
 ## 待复核
 
 - [ ] 引擎升级到 5.9 时复核 `LiveCodingModule2.cpp:119-139` 与 `LiveCodingModule.cpp:430-437` 的行号；
-- [ ] `Saved/scratch/unhide_lc_console.ps1` 在 `Saved/` 下，**会被清理规则删**；
-      要长期保留就搬进 `Tools/`（需人同意，因为它是 Kimi 的一次性脚本）。
+- [x] ~~`unhide_lc_console.ps1` 在 `Saved/` 下会被清理规则删~~ → 2026-12-12 已入库为
+      `Tools/live_coding_console.ps1`（owner 同意），并去掉 `ConDump.dll` 依赖；
+- [ ] `Tools/live_coding_console.ps1` 的文本/截图路径只用 `cmd`、`explorer` 窗口自测过，
+      **还没在真实的 `Live coding failed` 上跑过**（第一次真失败时补这条验证）。

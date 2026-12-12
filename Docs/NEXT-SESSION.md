@@ -11261,6 +11261,47 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - **下一步**：① 逐步给 98 篇补状态行（碰到哪篇补哪篇，`py Tools/kb_status.py --list` 可看）；
   ② Kimi 的 `Saved/scratch/unhide_lc_console.ps1` 若要长期用需搬进 `Tools/`（`Saved/` 会被清理规则删），**需 owner 同意**。
 
+## 483. Kimi 的读屏脚本入库：`Tools/live_coding_console.ps1`（2026-12-12）
+
+- **结论**：owner 批了两件事——① 98 篇旧笔记按"改哪篇补哪篇"的增量规则走，**不做批量扫**；
+  ② 把 Kimi 读 Live Coding 控制台的脚本搬进 `Tools/`。本块只做 ②，未改 C++、资产、关卡。
+- **做了什么**：`Saved/scratch/unhide_lc_console.ps1`（截图）+ `dump_lc_console.ps1`（读文本，
+  依赖 `ConDump.dll`）合并成 **`Tools/live_coding_console.ps1`**：
+  1. **读文本**：在短命子 `powershell` 里 `FreeConsole` → `AttachConsole(目标 pid)` →
+     `CreateFile("CONOUT$")` → 读屏幕缓冲。**子进程必须先 FreeConsole**，否则 attach 被拒；
+     attach 之后**不能**用 `GetStdHandle`（子进程的 std handle 还指着父进程的管道），必须开 `CONOUT$`。
+  2. **读窗口**：`PrintWindow(PW_RENDERFULLCONTENT)` 存 PNG；窗口选择按
+     "控制台类 → 最大的普通窗口 → 兜底"，因为编辑器进程还拥有一堆 1×1 的 CoreWindow/IME
+     窗口，抓错就是一张 120 字节的空白图（第一次自测就是这样）。
+  3. **不抢焦点**：只用 `ShowWindow(hwnd, 8)`（`SW_SHOWNA`，显示但不激活），**没有** `SetForegroundWindow`。
+  4. 默认输出 `Saved/Screenshots/live_coding_console_<时间戳>.png`；找不到进程/窗口时给提示并以 1 退出。
+- **改了引用**：`Tools/live_compile.sh` 失败提示、`gotcha #159`、`Docs/UE5-Knowledge/live-coding-and-toolchain.md`、
+  `Tools/README.md` 全部指向新工具；`ConDump.dll` 依赖去掉（源码还在 `Saved/scratch`，不入库）。
+- **怎么验证的**
+  ```powershell
+  # 1) 文本路径：起一个自己的控制台进程，读回它写的那行
+  $p = Start-Process cmd -ArgumentList '/c','echo LC_TEXT_PROBE_1357 & timeout /t 20' -PassThru
+  powershell -ExecutionPolicy Bypass -File Tools\live_coding_console.ps1 -TargetPid $p.Id -NoScreenshot
+  # 实测：PROCESS pid=... / TEXT_LINES 2 / LC_TEXT_PROBE_1357 / 等待 18 秒，按一个键继续 ...
+  # 2) 窗口路径：对 explorer 的真实窗口（pid 23084）抓图
+  powershell -ExecutionPolicy Bypass -File Tools\live_coding_console.ps1 -TargetPid 23084 -OutFile Saved\Screenshots\lc_console_selftest.png
+  # 实测：WINDOWS 77 / CHOSEN hwnd=4523194 class=CabinetWClass (largest ordinary window) / RECT 1042x709
+  #       SAVED ...；PNG 77,768 字节，读图确认是真实窗口内容（不是黑图）
+  # 3) 没有目标进程
+  powershell -ExecutionPolicy Bypass -File Tools\live_coding_console.ps1 -ProcessName NoSuchProcessXyz123
+  # 实测：NO_PROCESS ... + 提示；exit 1
+  bash Tools/audit_tooling.sh            # 实测：ok live_coding_console.ps1 logic, 261 lines；RESULT: clean
+  py Tools/audit_focus.py                # 实测：只报 ShowWindow "conditional"；无 SetForegroundWindow/mouse_event
+  py Tools/kb_status.py                  # 实测：RESULT: clean
+  py Tools/preflight.py --quiet          # 实测：PREFLIGHT: ready
+  ```
+- **覆盖与盲区**：覆盖"读文本 + 抓窗口 + 不抢焦点 + 找不到时退出 1"四条路径。
+  **盲区**：① 没有在**真实的 `Live coding failed`** 上跑过（没有为了测工具而故意把代码编坏）；
+  ② `PrintWindow` 只在**已显示的**窗口上验过，隐藏的控制台窗口能不能抓到未验证；
+  ③ `compile_lc_test2.bat`（`.lc.rsp` 单文件 cl）仍在 `Saved/scratch`，未入库。
+- **下一步**：下次真的出现 `Live coding failed` 时先跑这个工具，把"真实失败补丁"这条补上验证；
+  若那时 `PrintWindow` 抓不到隐藏窗口，就退回只读文本（已验证可用）。
+
 
 
 

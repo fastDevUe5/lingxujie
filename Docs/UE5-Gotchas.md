@@ -2624,12 +2624,19 @@ apply 阶段也更容易失败。
 2026-12-09 实测两次（异步命令 + .ps1 转发）：11–14 s，exit 0。
 
 **失败时**：日志只有 `Live coding failed, please see Live console for more information`，
-真正的编译错误只在 Live Coding 控制台窗口里。读法见 `Saved/scratch/unhide_lc_console.ps1`
-（抓那个隐藏窗口）或 `Saved/scratch/compile_lc_test2.bat`（用 `.lc.rsp` 单文件 cl 验证）。
+真正的编译错误只在 Live Coding 控制台窗口里。读法（2026-12-12 起已入库）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Tools\live_coding_console.ps1
+# 期望：PROCESS pid=... / TEXT_LINES n / error C2039: ... / SAVED ...\Saved\Screenshots\live_coding_console_*.png
+```
+
+它先 attach 到 `LiveCodingConsole` 的控制台读**文本**（可直接 grep），再 `PrintWindow` 存一张 PNG，
+**不抢焦点**。单文件 cl 快速验证仍可用 `Saved/scratch/compile_lc_test2.bat`（用 `.lc.rsp`）。
 **先怀疑自己的代码有编译错，不要先怀疑环境。**
 
-**盲区**：失败分支（`Live coding failed`）本次没有做故障注入；`unhide_lc_console.ps1` 是
-`Saved/scratch` 里的临时脚本，清理后需重建。
+**盲区**：失败分支（`Live coding failed`）没有做故障注入；工具本身的文本/截图路径是用
+`cmd` 与 `explorer` 窗口自测的，**没有在真实的失败补丁上跑过**。
 
 ## 160. `get_editor_property` 要 UPROPERTY 原名；没有 Python 类的设置按类路径取 CDO
 
