@@ -17,7 +17,12 @@
 #include "Misc/AutomationTest.h"
 #include "HAL/ConsoleManager.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+// The diagnostic reads USkeletalMesh::GetImportedModel / FSkeletalMeshModel / FSkeletalMeshLODModel,
+// which only exist with WITH_EDITORONLY_DATA. A Development *game* build (no editor data) cannot
+// compile them; the 2026-12-12 package run failed there (C2039 GetImportedModel, C2027 undefined
+// FSkeletalMeshModel, then cascading Printf C7595). Guarding the whole file with WITH_EDITOR keeps the
+// test available where it is usable and out of targets where its data does not exist.
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -481,4 +486,4 @@ static FAutoConsoleCommand GLXJDumpUpperBodySkinning(
 		}
 	}));
 
-#endif // WITH_DEV_AUTOMATION_TESTS
+#endif // WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
