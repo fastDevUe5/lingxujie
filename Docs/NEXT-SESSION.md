@@ -11446,6 +11446,82 @@ git rev-list --count origin/main..HEAD
 **覆盖与盲区**：覆盖"文档指针指向存在的真源"（preflight 五道门）与"远程真的追平"（rev-list = 0）；
 **不覆盖** PLAN 六段表验收口径是否仍合理，也不覆盖被推上去的历史内容本身是否正确。
 
+## 487. 正规 Development 包：关一次编辑器，MSVC runtime 捆绑补上（2026-12-12）
+
+### 1．为什么关编辑器、怎么关的
+
+- 485 的 Dev 包是 `-skipbuild` 直走 UAT 产的，**绕过了 `Package.ps1` 的 runtime 捆绑**，在没装
+  VC++ Redist 的机器上可能起不来。本块按 owner 在会话中的明确同意关一次编辑器补上。
+- 关闭走审计入口（不 `taskkill`、不 `Stop-Process`）：
+  ```powershell
+  powershell -File Tools\run_python.ps1 -Path Tools\save_all.py    # 先存档
+  py Tools/editor_restart.py --action close --owner-approved `
+      --reason "owner approved in chat: run the formal Development package; the build must relink and the editor holds the module DLL"
+  # 实测：editor: sent WM_CLOSE to pid 20036 (posted=True) / editor: closed / recorded close
+  ```
+
+### 2．打包结果（完整 `Package.ps1`，不是 `-skipbuild`）
+
+- `powershell -File Tools\Package.ps1 -Config Development` → **exit 0**；关掉编辑器后 485 的
+  `LNK1104`（抢 `UnrealEditor-LingXuJie.dll`）**没有再出现**。
+  1/2 分别构建 `LingXuJieEditor`(Development) 与 `LingXuJie`(Development)，2/2 走 cook/stage/pak/archive。
+- `LingXuJie.exe` **321.6 MB**；MSVC runtime 来自
+  `...\VC\Redist\MSVC\14.52.37025\x64\Microsoft.VC145.CRT`，落到 exe 同目录的 DLL 实测 8 个：
+  `vcruntime140.dll`、`vcruntime140_1.dll`、`vcruntime140_threads.dll`、`msvcp140.dll`、
+  `msvcp140_1.dll`、`msvcp140_2.dll`、`msvcp140_atomic_wait.dll`、`msvcp140_codecvt_ids.dll`。
+- cook 日志 `Saved\Logs\package_cook.log`：`BUILD SUCCESSFUL`、`Success - 0 error(s), 0 warning(s)`。
+
+### 3．包内验证
+
+- `powershell -File Tools\VerifyPackage.ps1 -Config Development` 实测：`screenshot: True`、
+  `alive_after_sequence=True`、`marker_player_ready=True`、`error_lines=0`。
+- 截图 `Saved/Screenshots/Pkg_Run.png`（1296×759，18:25 覆盖），标题栏
+  `LingXuJie (64-bit Development PCD3D_SM6)`，广场/HUD（HP/QI/LMB·JIAN JI/1 SWORD ART/2 QI BURST）都在。
+
+### 4．环境恢复（**没跑 reset_view，原因如下**）
+
+- `EditorGuard.ps1 -Action restart -ApplyLayout` → 编辑器 pid 12528、MCP 8000 通、布局已重贴。
+- 重开落在 **`L_Character`**，不是 485 记的 `LingXuJie`。证据：`Saved/Config/WindowsEditor/
+  EditorPerProjectUserSettings.ini` 的 `EditorViews` 里 `/Game/Maps/L_Character` 存着
+  `CamPosition=(-29,-265,116) CamRotation=(Pitch=-6, Yaw=90)`，与 `Tools/Status.ps1` 报的完全一致
+  —— **UE 自己按图恢复了视角**，关之前开的就是这张角色预览图。
+- 因此**故意不跑 `Tools/reset_view.py`**：它会把城市默认位 (8950,-6200,3900) 写进角色预览图，等于给人一屏黑。
+- 为确认不是黑屏，抓了一张：`Saved/Screenshots/restored_view.png`（`MX_CHAR_REPLICA` 站在网格地板上，
+  相机 -29,-265,116 / yaw 90 / pitch -6）。
+
+### 5．顺手发现：一个空 crash 文件夹（未查明原因）
+
+- `Saved/Crashes/UECC-Windows-908B…_0000` 建于 **18:14:49**、**里面 0 个文件**；编辑器日志
+  （`Saved/Logs/LingXuJie.log`）里 `Fatal error` / `Assertion failed` / `Access violation` 均 0 命中。
+- 时间点对应 485 的 VerifyPackage 强杀包进程（其日志写 `killed (no graceful exit)`），
+  推断是强杀留下的空壳 —— **只是推断，未证实**；不影响本块的打包与恢复。
+
+### 怎么验证的
+
+```powershell
+powershell -File Tools\Package.ps1 -Config Development          # 期望 exit 0
+Select-String -Path Saved\Logs\package_cook.log -Pattern 'BUILD SUCCESSFUL|Success -'
+# 实测：BUILD SUCCESSFUL / Success - 0 error(s), 0 warning(s)
+Get-ChildItem Saved\Package\Development\Windows\LingXuJie\Binaries\Win64 -Filter '*runtime*.dll'
+# 实测：vcruntime140.dll / vcruntime140_1.dll / vcruntime140_threads.dll（+ msvcp140*.dll 共 8 个）
+powershell -File Tools\VerifyPackage.ps1 -Config Development
+# 实测：screenshot True / alive_after_sequence True / marker_player_ready True / error_lines 0 / DONE
+powershell -File Tools\Status.ps1
+# 实测：editor running (pid 12528) / mcp listening / level L_Character / windows: none / git ahead 0 behind 0
+& "C:\Program Files\Git\bin\bash.exe" Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+**覆盖与盲区**：覆盖"完整 `Package.ps1` 在编辑器关闭时能跑通"、"runtime DLL 真的落在 exe 旁边"、
+"包能起、能跑序列、0 error"、"编辑器 + 布局 + 相机已回到关之前的状态"。
+**不覆盖**：① runtime 捆绑只证明 DLL 在，**没有在未装 VC++ Redist 的机器上实测启动**；
+② 只测 1296×759 与 Development；Shipping 包仍是 480 那次的 `-skipbuild` 产物，未重出。
+
+### 下一步
+
+- 等 owner 派下一张卡。9 个 blocked scope 仍只能等研究区新证据；`Tools/audit_data.py`
+  的输入路径失效（486 第 3 节）留给下次动地图管线时一起修。
+
 
 
 
