@@ -3,12 +3,12 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "ready",
-  "phase": "研究区 4U/4V/4W/4X 收口：MP3 PCM、MPEG-1 像素/PCM 已解出并过独立校验；MAP rotation_4 判定为 axis-angle，HFL 世界缩放证明为 cell 100.0 / tile 1600-800；派工门禁 4 ready / 7 blocked；工程侧 LXJ-462、LXJ-463 未开工",
+  "phase": "研究区 4U/4V/4W/4X/4Y 收口：MP3 PCM、MPEG-1 像素/PCM 已解出并过独立校验；MAP rotation_4=axis-angle、HFL 世界缩放=100/格已证明；STM 候选链语法被否（9.2% 命中）后按纪律停止；派工门禁 4 ready / 7 blocked；工程侧 LXJ-462、LXJ-463 未开工",
   "last_completed": {
-    "id": "RESEARCH-4X-HANDOFF",
-    "commit": "926fab0",
-    "summary": "研究区（moxiang-study）块 4X：HFL 头部第 4/5/6 个 u32 为 extent X / extent Y / cell size。64/64 个 HFL cell=100.0、extent/(width-1)=100.0；extent 51200（59）/25600（5）；tile 16x16（59，1600 单位）/8x8（5，800）；width=grid*tile+1。MAP 交叉核对 63 张：BOX extent 与 HFL extent 精确相等 x 33/63、z 35/63（BOX 是对象包围盒，差异逐条记录）。cell→材质不证明：HFL cell grid 只索引 HFL 纹理表，HFL 纹理名与 STM 材质名精确重合只有 1 个。map gap 仍 blocking，dispatch 仍 4/7。工程侧只更新 LXJ-456 map 行/基线。",
-    "verified": "研究区：hfl_scale.py --check CHECK_PASS；validate_hfl_scale.py CHECK_PASS（4 负例）；validate_replica_package.py --check CHECK_PASS；199 tests OK；研究区提交 fc24c8c；replica-manifest ED5C0171…5C8C5。工程：py Tools/preflight.py -> PREFLIGHT: ready；LXJ-456 SHA-256 C801C271…D6C0EED；未碰 Content/Source/关卡，未关编辑器，未跑 PIE/MCP。"
+    "id": "RESEARCH-4Y-HANDOFF",
+    "commit": "1150ac0",
+    "summary": "研究区（moxiang-study）块 4Y：用最简单的候选链语法全量对账 72 个 STM——候选节点 = 336-byte 头 + 38*position_count+64 body；46,014 对相邻候选只命中 4,238 对（9.2%），仅 1 个文件全命中，残差散布在很多值上。结论：候选扫描在顶点/索引数据里过匹配，候选链不是顺序节点流，停止用 header 模式猜 body 布局；stm_sequential_grammar 保持 blocking。工程侧只更新 LXJ-456 的 STM 行/基线。",
+    "verified": "研究区：stm_grammar_probe.py --check CHECK_PASS；validate_replica_package.py --check CHECK_PASS；199 tests OK；研究区提交 e363af2；replica-manifest 8CB8DF12…9B8A9F7。工程：py Tools/preflight.py -> PREFLIGHT: ready；LXJ-456 SHA-256 1BCF5F42…029D23C；未碰 Content/Source/关卡，未关编辑器，未跑 PIE/MCP。"
   },
   "next_task": {
     "id": "LXJ-462",
@@ -16,5 +16,5 @@
     "objective": "把研究区 12 条 canonical 16-bit PCM WAV 导入为 12 个 USoundWave，官方 USoundExporterWAV 逐条核验导出 == R(canonical 16-bit PCM)，帧/采样率/声道一致，重跑 0 新增 0 改写；不声明事件映射/循环/音量/空间规则。"
   },
   "blocked": null,
-  "owner_instruction": "研究区 4U/4V/4W/4X 已交付并提交（1ae6b39/ef84709 → 53a0b54 → 2ce6e84 → fc24c8c）。可执行卡仍是 LXJ-462（mp3 导入，先做）与 LXJ-463（video media spike：先判定 WMF 能否直接打开 MPEG-1 PS，不能就停，不许自造帧播放器），均未开工。地图仍 blocked：世界缩放/rotation 已有证据，剩下手性/T*R*S、STM 顺序文法、HFL cell→材质、VCH/VCL 通道；按纪律不提前开卡。其余 character/effect/ui/audio_event/data/network 6 个 scope 仍需新证据，研究区 NEXT-SESSION 第 26 节与 LXJ-456 卡逐项写明。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
+  "owner_instruction": "研究区 4U/4V/4W/4X/4Y 已交付并提交（1ae6b39/ef84709 → 53a0b54 → 2ce6e84 → fc24c8c → e363af2）。可执行卡仍是 LXJ-462（mp3 导入，先做）与 LXJ-463（video media spike：先判定 WMF 能否直接打开 MPEG-1 PS，不能就停，不许自造帧播放器），均未开工。地图仍 blocked：transform 手性/T*R*S、HFL cell→材质、VCH/VCL；STM 候选链语法已测否（9.2%），按纪律停止。其余 character/effect/ui/audio_event/data/network 6 个 scope 均需固定安装包之外的新证据（未加壳主客户端/原生 reader/解包器）。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
 }
