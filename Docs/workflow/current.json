@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-461 + 收口完成：PLAN 的进度指针已改指向真源，600 个提交已推到远程（origin/main = eb419ea）；待 owner 派下一张卡，或同意关一次编辑器做正规 Development 包",
+  "phase": "LXJ-461 + 三项收尾 + 486/487 全部结案：PLAN 指针已改指向真源，600 个提交已推远程，正规 Development 包（含 MSVC runtime 捆绑）已产出并验证；待 owner 派下一张卡",
   "last_completed": {
-    "id": "HOUSEKEEPING-486",
-    "commit": "eb419ea",
-    "summary": "① PLAN.md「现在在哪」作废 11-29 旧说法（下一块=P2 角色 / MX_CHARACTER 是占位物），改为只认 current.json + NEXT-SESSION 最新节；PLAN-DETAILS 顶部标注为 2026-11-27 准备度快照。② 600 个提交推到 origin/main（此前远程停在 11-27，本地是唯一副本），LFS 30 objects / 14 MB，钩子报 total 737 KB。③ 顺手发现 Tools/audit_data.py 跑不动：研究区已无 stm_exact/17.mtl，全库 17*.mtl 0 命中，17 号原料现在是 extracted/Map/17.{am2,hfl,lm,map,stm,vch}——已记入 NEXT-SESSION 486，待下次动地图管线时处理。",
-    "verified": "py Tools/preflight.py：五类 problems 全 0，PREFLIGHT: ready；git push origin main：36cdfd3..eb419ea main -> main，LFS 30/30 14 MB；git rev-list --count origin/main..HEAD = 0；git lfs ls-files 26 文件约 5.9 MB（预算 50 MB）"
+    "id": "HOUSEKEEPING-487",
+    "commit": "4598f0a",
+    "summary": "① owner 同意关一次编辑器，走审计入口 editor_restart.py --action close --owner-approved 关闭（存 WM_CLOSE，非杀进程）。② 完整跑 Package.ps1 -Config Development（不是 -skipbuild）：先构建 Editor+Game target（485 的 LNK1104 未再现），再 cook/stage/pak/archive，exe 321.6 MB，runtime 8 个 DLL 从 VC145.CRT 落到 exe 旁，cook 日志 BUILD SUCCESSFUL / Success - 0 error(s) 0 warning(s)。③ VerifyPackage: screenshot/alive/player_ready 全 True、error_lines 0，Pkg_Run.png 标题 LingXuJie (64-bit Development PCD3D_SM6)。④ 编辑器已重开（pid 12528）+ 布局重贴；重开落在 L_Character（485 记的 LingXuJie 已过时），EditorViews 里 L_Character 的相机 (-29,-265,116 / yaw 90 / pitch -6) 与 Status 一致，说明 UE 自己恢复了视角，故未跑 reset_view，另抓 restored_view.png 确认非黑。⑤ 顺手记录：Saved/Crashes 下 18:14:49 的空文件夹（0 文件）疑为 485 VerifyPackage 强杀所留，未证实。",
+    "verified": "Package.ps1 exit 0；package_cook.log BUILD SUCCESSFUL / Success - 0 error(s), 0 warning(s)；bin 目录 8 个 vcruntime/msvcp DLL；VerifyPackage screenshot True / alive True / marker_player_ready True / error_lines 0 / DONE；Status: editor running pid 12528, mcp listening, level L_Character, windows none, git ahead 0 behind 0；log_scan RESULT: 0 problem(s)"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "上一张卡（LXJ-461）与三项收尾都已结案，远程已追平。可选方向：① 正规 Development 包（Package.ps1 会做 MSVC runtime 捆绑），需要 owner 同意关一次编辑器；② 9 个 blocked scope（Docs/tasks/LXJ-456-blocked-scopes.md）要等研究区新证据，不得提前开工；③ 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；④ Tools/audit_data.py 的输入路径已随研究区重构失效，下次动地图管线时一并修。注意：编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
+  "owner_instruction": "三件收口（PLAN 指针 / 推远程 / 正规 Dev 包）都已完成并推送。当前无待办卡；可选方向：① 等研究区新证据解开 9 个 blocked scope（Docs/tasks/LXJ-456-blocked-scopes.md），不得提前开工；② 重出 Shipping 包（480 那次是 -skipbuild，同样没做 runtime 捆绑，需再关一次编辑器）；③ 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行；④ Tools/audit_data.py 输入路径随研究区重构失效，下次动地图管线时一并修。注意：编辑器在跑（pid 12528），开的是 L_Character（不是 LingXuJie），相机 (-29,-265,116) yaw 90 pitch -6 为关之前的原视角，PIE 未开。"
 }
