@@ -135,7 +135,7 @@ bash Tools/uepy.sh Tools/replica_texture_import.py
 | cook 覆盖（会不会进包） | **已核实** | `replica_cook_gate.py` → `COOK_INCLUSION: EXCLUDED` / `COOK_GATE: PASS`（无引用、无 always-cook） |
 | Shipping 打包管线 | **已核实（2026-12-12）** | `Tools\Package.ps1 -Config Shipping` exit 0；`UnrealPak -List` → 2,262 条 IoStore、复刻树 0 条；`VerifyPackage.ps1` 截图正常 |
 | Development 游戏 target | **编不过（待修）** | `LXJUpperBodySkinningDiagnostic.cpp:359/370` 的 `Printf` 报 C7595；Shipping 不含 automation tests 所以能过 |
-| 平台压缩 / cook 后像素数据 | **待核** | cook 已跑（1,018 包），但未逐张核对压缩/像素；`M_Sky_HDRI` cook 时 SM6 shadermap 编译失败（默认材质） |
+| 平台压缩 / cook 后像素数据 | **待核** | cook 已跑（1,018 包），但未逐张核对压缩/像素；~~`M_Sky_HDRI` cook 时 SM6 shadermap 编译失败~~ → **2026-12-12 已删**（该材质 0 引用、必然编译失败，见 NEXT-SESSION 484） |
 | 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`（`audio_event_mapping`、`character_model_animation` 等） |
 | 引擎内加载（反序列化） | **已核实** | `replica_load_smoke.py` → `LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 LOAD_FAILED: 0` |
 | PIE 播放（静音 ActiveSound） | **已核实（冒烟）** | `replica_play_smoke.py` → `PLAY_STATE_PLAYING: 467 AFTER_STOP_STOPPED: 467`；`volume=0`，**不听感、不声明可听** |

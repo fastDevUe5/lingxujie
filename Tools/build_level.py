@@ -463,9 +463,11 @@ def build_lighting():
         safe_set(sky_component, "intensity", 1.25)
         safe_set(sky_component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
 
-    # Sky: procedural atmosphere. The DIY HDRI dome needs the material "Is Sky" usage flag,
-    # which Python cannot set (see gotcha #39), and Epic's HDRIBackdrop plugin is an
-    # Editor-module plugin, so it stays out of the shipping path for now.
+    # Sky: procedural atmosphere. The DIY HDRI dome was **removed 2026-12-12**: the .hdr
+    # imports as a TextureCube, the sample's Coordinates are a protected property (Python
+    # cannot connect them) and there is no cube sampler type, so the material never compiled
+    # and cook warned "Default Material will be used"; the level never referenced it either.
+    # The source .hdr is still in Assets/Textures/hdri if the sky is revisited (gotcha #39).
     # Sky: procedural atmosphere (the blue daylight sky). BP_Sky_Sphere was tried and
     # reverted: it ignores the directional light unless the blueprint variable is bound,
     # so it rendered a permanent sunset. Clouds are a separate layer (build_cloud_plane).
@@ -1033,117 +1035,6 @@ def make_textured_material(name, texture_set, tiling, roughness_scale=1.0, tint=
     EDITOR_ASSETS.save_asset(path)
     log("textured material ready: %s (%s)" % (path, texture_set))
     return material
-
-
-def ensure_hdri_texture(hdri_id):
-    """Imports a Poly Haven .hdr once as a linear HDR Texture2D."""
-    asset_name = hdri_id
-    path = "/Game/Textures/hdri/" + asset_name
-    if EDITOR_ASSETS.does_asset_exist(path):
-        return unreal.load_asset(path)
-
-    source = os.path.join(unreal.Paths.project_dir(), TEXTURE_SOURCE_DIR, "hdri", hdri_id + ".hdr")
-    if not os.path.isfile(source):
-        log("missing HDRI source: " + source)
-        return None
-
-    task = unreal.AssetImportTask()
-    task.filename = source
-    task.destination_path = "/Game/Textures/hdri"
-    task.destination_name = asset_name
-    task.automated = True
-    task.replace_existing = True
-    task.save = True
-
-    # HDR skies must be linear and stored as HDR, exactly like the PBR maps (gotcha #38).
-    factory = unreal.TextureFactory()
-    safe_set(factory, "compression_settings", unreal.TextureCompressionSettings.TC_HDR)
-    task.factory = factory
-
-    ASSET_TOOLS.import_asset_tasks([task])
-    texture = unreal.load_asset(path)
-    if texture is None:
-        log("HDRI import produced nothing: " + path)
-        return None
-
-    apply_texture_flags(texture, False, True)
-    log("HDRI ready: " + path)
-    return texture
-
-
-def make_sky_material(hdri_texture):
-    """Unlit, two-sided material that samples the equirect HDRI with the sphere's UVs.
-
-    A huge inverted sphere plus this material is enough for a believable sky without the
-    HDRIBackdrop plugin; the SkyLight's real-time capture then lights the scene from it.
-    """
-    path = MATERIAL_DIR + "/M_Sky_HDRI"
-    if EDITOR_ASSETS.does_asset_exist(path):
-        existing = unreal.load_asset(path)
-        # The flag is what makes the renderer treat this as sky (far-plane draw + SkyLight
-        # capture). It is re-applied here because a material created before it existed
-        # would otherwise keep rendering as an opaque sphere in front of the level.
-        safe_set(existing, "is_sky", True)
-        safe_set(existing, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-        safe_set(existing, "two_sided", True)
-        MATERIAL_EDITING.recompile_material(existing)
-        EDITOR_ASSETS.save_asset(path)
-        return existing
-
-    material = ASSET_TOOLS.create_asset("M_Sky_HDRI", MATERIAL_DIR, unreal.Material,
-                                        unreal.MaterialFactoryNew())
-    if material is None:
-        return None
-
-    safe_set(material, "shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    safe_set(material, "two_sided", True)
-    # "Is Sky" makes the renderer draw this at the far plane behind all geometry AND lets a
-    # real-time-capture SkyLight pick it up (otherwise the sky light warns and the dome
-    # occludes the whole level).
-    safe_set(material, "is_sky", True)
-
-    tex = MATERIAL_EDITING.create_material_expression(
-        material, unreal.MaterialExpressionTextureSample, -520, 0)
-    safe_set(tex, "texture", hdri_texture)
-    safe_set(tex, "sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-
-    # Sky intensity: the HDRI is authored for IBL, so a small multiplier keeps it from
-    # blowing out next to a sun-lit scene.
-    multiply = MATERIAL_EDITING.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, -300, 0)
-    safe_set(multiply, "const_b", 0.85)
-    MATERIAL_EDITING.connect_material_expressions(tex, "RGB", multiply, "A")
-    MATERIAL_EDITING.connect_material_property(multiply, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-
-    MATERIAL_EDITING.recompile_material(material)
-    EDITOR_ASSETS.save_asset(path)
-    log("sky material ready: " + path)
-    return material
-
-
-def build_sky(hdri_id="belfast_sunset_puresky"):
-    """Replaces the procedural sky with an HDRI dome (and lets the SkyLight capture it)."""
-    hdri = ensure_hdri_texture(hdri_id)
-    if hdri is None:
-        log("no HDRI, keeping the atmosphere-only sky")
-        return None
-
-    material = make_sky_material(hdri)
-    dome = spawn(unreal.StaticMeshActor, (0.0, 0.0, 0.0), label="SM_SkyDome")
-    if dome is None or material is None:
-        return None
-
-    sphere = unreal.load_asset("/Engine/BasicShapes/Sphere.Sphere")
-    component = dome.static_mesh_component
-    safe_set(component, "mobility", unreal.ComponentMobility.STATIC)
-    component.set_static_mesh(sphere)
-    component.set_material(0, material)
-    # 100 cm sphere x 800 = 800 m across, comfortably outside the play area.
-    dome.set_actor_scale3d(unreal.Vector(800.0, 800.0, 800.0))
-    safe_set(component, "cast_shadow", False)
-    safe_set(component, "affect_dynamic_indirect_lighting", False)
-    log("HDRI sky dome spawned")
-    return dome
 
 
 def build_clouds():

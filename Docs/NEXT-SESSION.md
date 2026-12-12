@@ -11302,6 +11302,49 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - **下一步**：下次真的出现 `Live coding failed` 时先跑这个工具，把"真实失败补丁"这条补上验证；
   若那时 `PrintWindow` 抓不到隐藏窗口，就退回只读文本（已验证可用）。
 
+## 484. LXJ-461 结案：`M_Sky_HDRI` 是死资产，删掉而不是修（2026-12-12）
+
+- **结论：cook 那 4 条警告不是 shader 坏了，是一个从未生效的 HDRI 天空球。** 已删材质 + 孤立的
+  `TextureCube` + `build_level.py` 里三个死函数；天空保持 `SkyAtmosphere` + 体积云，**画面不变**；
+  cook 复跑 **0 error / 0 warning**。任务卡：`Docs/tasks/LXJ-461-dead-hdri-sky.md`。
+- **诊断链（每步都有证据）**
+  1. cook 日志只写结果，真原因在下一行：`(Node TextureSample) Texture Sample> UVW input required for
+     cubemap sample`（`package_cook.log:412-416`，同一段还重复了一次在 837/840）。
+  2. 引擎源码 `MaterialExpressions.cpp`：`TextureType = Compiler->GetParameterType(TextureCodeIndex)`，
+     `MCT_TextureCube` 且 `Coordinates` 没接就报这个错 —— **判定看的是纹理资产类型，不是节点的
+     `sampler_type`**。资产实测 `sampler_type` 反而是 `SAMPLERTYPE_LINEAR_COLOR`。
+  3. 资产实测：`/Game/Textures/hdri/belfast_sunset_puresky` 是 **`TextureCube`**（源 `.hdr` 头写着
+     `2048x1024`，是等距柱状图，但导入后被当立方图）。
+  4. 试官方修法（`CameraVectorWS → Coordinates`）**失败**：`connect_material_expressions` 返回 False，
+     因为 `GetExpressionOutputIndexByName` 要求 `Expression->Outputs` 非空，而 `CameraVectorWS` 没有
+     Outputs 数组；直接读 `coordinates` 报 `protected and cannot be read`；Python 的 `MaterialSamplerType`
+     里**没有 cube 值**。→ **Python 修不了这条路**。
+  5. 场景实测：307 个 actor 里**没有 `SM_SkyDome`**；`find_package_referencers_for_asset(M_Sky_HDRI) == []`；
+     `build_sky()` 在 `build_level.py` 里**没有调用者**（只有定义）。⇒ 它是重构后的残留。
+- **改了什么**
+  - 删 `Content/Materials/M_Sky_HDRI.uasset`、删孤立的 `Content/Textures/hdri/belfast_sunset_puresky.uasset`
+    （源 `.hdr` 仍在 `Assets/Textures/hdri`，可重新导入）；
+  - `Tools/build_level.py` 删 111 行（`ensure_hdri_texture` / `make_sky_material` / `build_sky`），
+    并把天空那段注释改成"为什么删"（免得下一个人再照着造）；
+  - `Docs/UE5-Gotchas.md` #39 加结案；`Docs/REPLICA-ASSETS.md` 第 138 行改成"已删"。
+- **怎么验证的**
+  ```powershell
+  bash Tools/uepy.sh Saved/scratch/remove_dead_sky.py
+  # 实测：material referencers=[] exists=True / texture referencers=[M_Sky_HDRI] exists=True
+  #       delete material -> True | exists now: False；delete texture -> True | exists now: False
+  py -m py_compile Tools/build_level.py     # 实测：exit 0
+  & "...\RunUAT.bat" BuildCookRun -project=... -noP4 -platform=Win64 -clientconfig=Shipping -skipbuild -cook -utf8output
+  # 实测：BUILD SUCCESSFUL；Success - 0 error(s), 0 warning(s)；cook 67.9 s
+  #       M_Sky_HDRI 0 次；Failed to compile Material 0 次
+  ```
+  - 同机位截图：`Saved/Screenshots/sky_before.png` / `sky_after.png`（`Saved/sky_args.json`：
+    8950,-6200,3900 / yaw 0 / pitch -2）——天空、牌坊、布景一致，只有体积云在动。
+- **覆盖与盲区**：覆盖 cook 阶段的材质警告、资产引用、构建器调用点、同机位画面。
+  **没有**跑 `-stage -pak -archive`（整包没重出，打包链路由 LXJ-459 验过）；没验证"以后要上 HDRI 天空"
+  的新方案（要连 protected 输入就得 C++，或改走 SkyLight 的 specified cubemap）。
+- **下一步**：① 清理仍过线（`Saved` 7.69 GB / 截图 2,163，dry-run 可回收 1.7 GB）等一句话；
+  ② 开发包（`Package.ps1 -Config Development`）可验证"编辑器开着能否 cook"；③ 角色方向需 owner 拍板。
+
 
 
 

@@ -410,7 +410,17 @@
   `TextureCubeArrayFactory` / Interchange 的 cube 工厂节点，但**没有**直接"equirect → cubemap"的工厂，
   要在编辑器里手动转或用 Interchange 管线，成本不划算。
 - **结论**：P0 继续用 `SkyAtmosphere`（效果已经够用），HDRI 天空留到"决定上写实资产"时一起处理。
+- **2026-12-12 结案（删掉死路径）**：`Tools/build_level.py` 里的 `ensure_hdri_texture` /
+  `make_sky_material` / `build_sky` **从未被任何地方调用**；关卡里没有 `SM_SkyDome`（307 个 actor 全查），
+  `M_Sky_HDRI` 的引用数是 **0**。而它必然编译失败：`.hdr` 导入成 **`TextureCube`**，
+  `MaterialExpressionTextureSample::Coordinates` 是 **protected**（Python 读/写都报错），
+  Python 的 `MaterialSamplerType` 里**没有 cube 值**，引擎源码的判定是
+  `TextureType = Compiler->GetParameterType(TextureCodeIndex)`（`MaterialExpressions.cpp`，`MCT_TextureCube` +
+  未接 `Coordinates` → `UVW input required for cubemap sample`）。所以做法不是"修好它"，而是**删掉**：
+  删 `M_Sky_HDRI` 与它孤立的 `TextureCube`，删那三个死函数；天空保持 `SkyAtmosphere` + 体积云，
+  画面不变。源 `.hdr` 仍在 `Assets/Textures/hdri`，将来要做天空再走 C++ 或 SkyLight cubemap。
 - **出处**：2026-11-22 实测；`Tools/build_level.py::build_sky / make_sky_material`、`HDRIBackdrop.uplugin`
+  （2026-12-12 复核：这两个函数已删除，见 NEXT-SESSION 484）
 
 ## 40. 体积云要用对路径：`/Engine/EngineSky/VolumetricClouds/…`（我在这上面误判过一次）
 
