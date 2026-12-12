@@ -2,15 +2,19 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-12",
-  "status": "done",
-  "phase": "LXJ-461 + 三项收尾 + 486/487 全部结案：PLAN 指针已改指向真源，600 个提交已推远程，正规 Development 包（含 MSVC runtime 捆绑）已产出并验证；待 owner 派下一张卡",
+  "status": "ready",
+  "phase": "研究区块 4U 解除 mp3_pcm_decode：12 条 MP3 已解到 canonical PCM 并量化成 16-bit WAV；派工门禁 3 ready（texture/wav 已完成，mp3_playback 新）/ 8 blocked；工程侧已出 LXJ-462，未开工",
   "last_completed": {
-    "id": "HOUSEKEEPING-487",
-    "commit": "7edac70",
-    "summary": "① owner 同意关一次编辑器，走审计入口 editor_restart.py --action close --owner-approved 关闭（存 WM_CLOSE，非杀进程）。② 完整跑 Package.ps1 -Config Development（不是 -skipbuild）：先构建 Editor+Game target（485 的 LNK1104 未再现），再 cook/stage/pak/archive，exe 321.6 MB，runtime 8 个 DLL 从 VC145.CRT 落到 exe 旁，cook 日志 BUILD SUCCESSFUL / Success - 0 error(s) 0 warning(s)。③ VerifyPackage: screenshot/alive/player_ready 全 True、error_lines 0，Pkg_Run.png 标题 LingXuJie (64-bit Development PCD3D_SM6)。④ 编辑器已重开（pid 12528）+ 布局重贴；重开落在 L_Character（485 记的 LingXuJie 已过时），EditorViews 里 L_Character 的相机 (-29,-265,116 / yaw 90 / pitch -6) 与 Status 一致，说明 UE 自己恢复了视角，故未跑 reset_view，另抓 restored_view.png 确认非黑。⑤ 顺手记录：Saved/Crashes 下 18:14:49 的空文件夹（0 文件）疑为 485 VerifyPackage 强杀所留，未证实。⑥ save_all 把 LingXuJie.umap 重存（497,805 -> 498,799 B，+994 B，offset 24 起不同），未证明场景语义未变，问过 owner 后按『提交』处理（7edac70，可 revert）；块记录 4598f0a + 0ba4274。",
-    "verified": "Package.ps1 exit 0；package_cook.log BUILD SUCCESSFUL / Success - 0 error(s), 0 warning(s)；bin 目录 8 个 vcruntime/msvcp DLL；VerifyPackage screenshot True / alive True / marker_player_ready True / error_lines 0 / DONE；Status: editor running pid 12528, mcp listening, level L_Character, windows none, git ahead 0 behind 0；log_scan RESULT: 0 problem(s)；umap 提交 7edac70，工作树干净"
+    "id": "RESEARCH-4U-HANDOFF",
+    "commit": "59f28a3",
+    "summary": "研究区（moxiang-study）块 4U：① PyAV 19.1.0 / FFmpeg libavcodec 63.24.100 解 12 条 MP3，canonical 69,162,525 samples / 1,483.568204 s；容器模型 (frames-info)*1152-LAME trim 逐条强制；2 条 LAME 裁剪 4,707、BG_Town3 填充帧 1,152 排除、BG_Titan01 量化 clamp 16。② 独立 mpg123（soundfile 0.13.1/libsndfile 1.2.2）对照 12/12 前缀，最大差 2.358109e-06，含 6 个负例。③ 产出 extracted/audio-pcm/*.wav 12 个 16-bit PCM / 276,650,628 B，量化公式 clip(rint(f32*32768))。④ 研究区 effective 9,520/13,263，manifest 0CEF763A…；dispatch ready 3 / blocked 8。⑤ 工程侧只改文档：LXJ-456 同步 8 个 scope，新增 LXJ-462（未开工，验收输出标未验证）。",
+    "verified": "研究区：audio_pcm.py --check CHECK_PASS；validate_audio_pcm.py --check CHECK_PASS；validate_replica_package.py --check CHECK_PASS；186 tests OK；提交 1ae6b39 + ef84709。工程：py Tools/preflight.py -> PREFLIGHT: ready（五道门全 0）；LXJ-462 5C651EE9…、LXJ-456 CF6B0C78…；未碰 Content/Source/关卡，未关编辑器，未跑 PIE/MCP。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-462",
+    "file": "Docs/tasks/LXJ-462-mp3-pcm-import.md",
+    "objective": "把研究区 12 条 canonical 16-bit PCM WAV 导入为 12 个 USoundWave，官方 USoundExporterWAV 逐条核验导出 == R(canonical 16-bit PCM)，帧/采样率/声道一致，重跑 0 新增 0 改写；不声明事件映射/循环/音量/空间规则。"
+  },
   "blocked": null,
-  "owner_instruction": "三件收口（PLAN 指针 / 推远程 / 正规 Dev 包）都已完成并推送。当前无待办卡；可选方向：① 等研究区新证据解开 9 个 blocked scope（Docs/tasks/LXJ-456-blocked-scopes.md），不得提前开工；② 重出 Shipping 包（480 那次是 -skipbuild，同样没做 runtime 捆绑，需再关一次编辑器）；③ 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行；④ Tools/audit_data.py 输入路径随研究区重构失效，下次动地图管线时一并修。注意：编辑器在跑（pid 12528），开的是 L_Character（不是 LingXuJie），相机 (-29,-265,116) yaw 90 pitch -6 为关之前的原视角，PIE 未开。"
+  "owner_instruction": "研究区 4U 已交付并提交（1ae6b39 → ef84709）：mp3_playback 可派工，卡为 LXJ-462（未开工）。现在只剩这一张可执行卡；LXJ-454/LXJ-455 已完成。其余 8 个 blocked scope 仍需研究区新证据（BIN/BEFF/UI codec、MOD/ANM 语义、地图变换/STM/HFL/VCH、主客户端/协议），研究区 NEXT-SESSION 第 23 节逐项写明，不得提前开工。研究区另有未结探针：视频 FFmpeg 解码 1,747 帧 vs ES picture start-code 候选 1,746 / 严格接受 1,741，逐 GOP 有 3 段计数不一致（+2/+1/−2），帧→picture 归因未做，故 video_playback 保持 blocked（探针未入库，不作为证据）。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
 }
