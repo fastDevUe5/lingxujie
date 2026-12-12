@@ -11348,6 +11348,58 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - **下一步**：① 清理仍过线（`Saved` 7.69 GB / 截图 2,163，dry-run 可回收 1.7 GB）等一句话；
   ② 开发包（`Package.ps1 -Config Development`）可验证"编辑器开着能否 cook"；③ 角色方向需 owner 拍板。
 
+## 485. 清理 + Development 包 + 角色方向结案（2026-12-12）
+
+### 1．清理（owner 一句话批准，`-Apply` 已跑）
+
+- dry-run 与 apply 一致：**删 4,187 个文件 / 1,756.8 MB**；`Saved` **7,692.7 → 5,935.9 MB**；
+  截图 2,167 → **1,242** 张（脚本策略是保 14 天 + 最新 120 张）；`failed 0`，记录在 `Saved/cleanup.log`。
+- 今天的证据都还在：`sky_before.png` / `sky_after.png` / `Pkg_Run.png`。
+- 仍未回落到 1.2 GB 以下——剩下的是 14 天内的日志/截图/自动保存，属策略内，下次到点再清。
+
+### 2．Development 包：**编辑器开着不能跑 `Package.ps1`，但能 cook/stage/pak**
+
+- `powershell -File Tools\Package.ps1 -Config Development` → **失败**：第 1 步重链 Editor target 时
+  `LNK1104`，因为编辑器正占着 `Binaries\Win64\UnrealEditor-LingXuJie.dll`
+  （`Saved/Logs/package_build_editor.log`：`UbaSessionServer - ERROR opening file ... after retrying for 20 seconds`）。
+  这是"打包需关编辑器"的实证，不是新坑。
+- 改用已有 Development 二进制直接走 UAT（`-skipbuild`）：
+  ```powershell
+  & "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun `
+    "-project=C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject" -noP4 -platform=Win64 `
+    -clientconfig=Development -skipbuild -cook -stage -pak -archive -nodebuginfo `
+    "-archivedirectory=C:\Users\tk\Desktop\lingxujie\Saved\Package\Development" -utf8output
+  # 实测：BUILD SUCCESSFUL（25.2 s）；Success - 0 error(s), 0 warning(s)；Failed to compile Material 0 次
+  ```
+  产物：**41 个文件 / 709 MB**，`LingXuJie.exe` **321.6 MB**。
+- `powershell -File Tools\VerifyPackage.ps1 -Config Development` 实测：
+  `screenshot: True`、`alive_after_sequence=True`、`marker_player_ready=True`、`error_lines=0`；
+  截图 `Saved/Screenshots/Pkg_Run.png`，标题栏 `LingXuJie (64-bit Development PCD3D_SM6)`，
+  HUD（HP/QI/LMB·JIAN JI/1 SWORD ART/2 QI BURST）都在。
+- **两条悬而未决的问法现在都有答案**："编辑器开着能否 cook" = **能**；"能否跑完整 `Package.ps1`" = **不能**，
+  要么关编辑器，要么接受 `-skipbuild` 的口径。
+
+### 3．角色方向：决定**不改**，登记为原作特征
+
+- 依据：源低模颈部只有 **10 个**加权顶点、二面角均值 **31.7°**／最大 **84.5°**（409）；
+  胸腹明暗来自原 `m_nude` 贴图（409 灰模 A/B）；引擎 CPU 蒙皮与离线 glTF **亚毫米一致**（411）。
+- 今日复核：`bash Tools/uepy.sh Tools/character_check.py` → 112 骨、9 槽全 `Material`、
+  `RESULT: OK` / `TOTAL: OK` —— **资产本身是健康的**，观感来自数据原作。
+- 落点：`Docs/CHARACTER-PIPELINE.md` 第 9 节（含两条"将来要美化"的路径与代价）。
+- 理由：改贴图或平滑几何都会让角色**偏离复刻目标**（`Docs/PLAN.md`），那不是修 bug，是风格调整。
+
+### 覆盖与盲区
+
+- 覆盖：清理回收量、Development 包能否产出与运行、角色资产健康、上半身外观归因。
+- 盲区：包是 `-skipbuild` 产的，二进制来自 LXJ-460 而不是本块重新编译；**`Package.ps1` 的 MSVC runtime
+  捆绑步骤没跑**（直接走 UAT 绕过了它），所以这个包在没装 VC++ Redist 的机器上可能起不来；
+  只测了 1296×759 窗口、未测其它分辨率与其它地图。
+
+### 下一步
+
+- 若要"正规 Development 包"：owner 同意关一次编辑器 → `Package.ps1 -Config Development`（会做 runtime 捆绑）。
+- 否则回到常规：98 篇旧笔记按"改哪篇补哪篇"补状态行，或等下一张任务卡。
+
 
 
 
