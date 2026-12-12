@@ -2,19 +2,21 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-12",
-  "status": "ready",
-  "phase": "LXJ-462 完成：12 条 MP3 canonical WAV 已导入为 12 个 USoundWave，官方导出 data==R(source) 0 差异、幂等；顺带用 HomeScreen.EnableHomeScreen=0 修掉日志门禁；只剩 LXJ-463（video media spike）可执行，研究区 7 个 scope 等新证据",
+  "status": "blocked",
+  "phase": "LXJ-454/455/462/463 全部收口：贴图 7,135、WAV 467、MP3 12 已导入并验收；视频 spike 判定 WMF 打不开 MPEG-1 PS（VIDEO_MEDIA: UNSUPPORTED），需要 owner 选转码/帧播放器/放弃；研究区 7 个 blocked scope 等新证据",
   "last_completed": {
-    "id": "LXJ-462",
-    "commit": "798959a",
-    "summary": "① 日志门禁：UE Home Screen 每 ~30s 重试 google generate_204（SHomeScreen.cpp:956）刷 LogHttp 109 条；按官方 CVar HomeScreen.EnableHomeScreen（MainFrameModule.cpp:54，ECVF_ReadOnly，帮助写明可配置）在 Config/DefaultEngine.ini 写 =0，owner 批准后 close+restart（editor_restart.py --owner-approved + EditorGuard restart -ApplyLayout），日志轮换、Home Screen 不再创建。② LXJ-462：12 条 canonical 16-bit WAV → 12 个 USoundWave（/Game/Replica/Audio/Mp3）；verify-inputs 12/276,650,628B、names 12/0 dup、pilot 3/3、import 12/12 0 fail 0 SoundCue；官方 USoundExporterWAV 导出 data==R(source)，PCM/FRAMES/RATE/BLOCKED/EXPORT_MISSING 全 0，LEDGER_SHA256 89cdb539…，重复 import 0 新增/12 skipped、重复 verify RERUN_CHANGED 0。③ 新增 Tools/replica_mp3_import.py、replica_mp3_verify.py；pilot 第一次因缺 stem 崩过一次，已修并幂等。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；replica_mp3_verify.py -> MP3_IMPORT: PASS / LEDGER_SHA256 89cdb5391a192886509cc3d6b7c3fdefcdaa41ba787b205f8af1c0b256e0249b / RERUN_CHANGED 0；Status: pid 24680, MCP 8000, level L_Character, camera -29,-265,116 yaw 90 pitch -6, windows none；截图 Saved/Screenshots/after_mp3_import.png。"
+    "id": "LXJ-463",
+    "commit": "fb2b1d0",
+    "summary": "LXJ-463 spike：官方 UMediaPlayer + UFileMediaSource（WmfMedia）判定。对照 control.wav 44.1k PCM → MEDIA_READY true / 1 audio track，证明文件 URL 与 WMF 路径正常；Intro.avi OpenSource true 但异步失败（LogWmfMedia: Failed to resolve byte stream … 不支持给定的 URL 的字节流类型），7s 后 ready false / 0 tracks；同字节 .mpg 复制 OpenSource 立即 false（LogMediaUtils: Cannot play … none of the enabled media players can play it）。结论 WMF 无 MPEG-1 PS 解码器，VIDEO_MEDIA: UNSUPPORTED；按卡片止损未写自定义帧播放器、未转码。新增 replica_video_probe.py / replica_video_media.py；log_allowlist 为两条探测错误加 count=2 的说明；log_scan RESULT 0、preflight ready。",
+    "verified": "control: MEDIA_READY true / video=0 audio=1；avi: MEDIA_READY false / 0 tracks / VIDEO_MEDIA UNSUPPORTED；mpg: MPEG_OPEN false；LogWmfMedia + LogMediaUtils 两条错误已记录并计入 allowlist（各 2）；bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；未跑 PIE、未转码、未改插件。"
   },
   "next_task": {
     "id": "LXJ-463",
     "file": "Docs/tasks/LXJ-463-video-playback.md",
-    "objective": "用官方 UMediaPlayer + UFileMediaSource 判定 Windows Media Foundation 能否直接打开固定 Intro.avi（MPEG-1 PS）；能则核验时长/分辨率/声道并做 3 s PIE 播放，不能则写 VIDEO_MEDIA: UNSUPPORTED 并停止，不自造帧播放器。"
+    "objective": "WMF 官方 Media 路径已判定 UNSUPPORTED；等 owner 选①外部转码 H.264/MP4、②批准帧序列播放器、③放弃运行时播放，再继续。"
   },
-  "blocked": null,
-  "owner_instruction": "LXJ-462 已完成并推送前提交（798959a）。开它之前先修了日志门禁：Home Screen 的 google generate_204 重试把 LogHttp 刷过预算，owner 批准后在 Config/DefaultEngine.ini 设 HomeScreen.EnableHomeScreen=0 并重启编辑器（pid 24680，日志已轮换）。现在只剩 LXJ-463（video media spike）可执行；它可能返回 UNSUPPORTED，这是合法结果，不许自造帧播放器。研究区 7 个 blocked scope 仍等新证据。注意：编辑器在跑，开的是 L_Character，camera -29,-265,116 yaw 90 pitch -6（UE 自己恢复的，未跑 reset_view，因为这是角色预览图）；Saved 已 7.1GB / 1242 张截图，超过清理触发线，下次收尾可考虑 Cleanup.ps1。"
+  "blocked": {
+    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。video_playback 的官方 Media 路径被 Windows Media Foundation 拒绝（WMF 没有 MPEG-1 Program Stream 解码器），要播片头只能由 owner 选：① 外部转码成 H.264/MP4 再走 UMediaPlayer；② 批准「帧序列 + 声音」的自定义播放器；③ 放弃运行时播放。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据。"
+  },
+  "owner_instruction": "LXJ-462 已完成（12 个 USoundWave，data==R(source) 零差异、幂等）；LXJ-463 spike 结论是 VIDEO_MEDIA: UNSUPPORTED——WMF 打不开固定 MPEG-1 PS，对照 WAV 能打开，所以不是路径问题。开 LXJ-462 前顺手修掉了 Home Screen 的 google generate_204 日志刷屏（Config/DefaultEngine.ini: HomeScreen.EnableHomeScreen=0，owner 批准重启，pid 24680，日志已轮换）。现在没有可执行的卡：要播片头需要你选转码/帧播放器/放弃；研究区 7 个 scope 等新证据。编辑器在跑（pid 24680，L_Character，camera -29,-265,116 yaw 90 pitch -6，未跑 reset_view）。Saved 7.1GB / 1242 截图超过清理触发线。"
 }
