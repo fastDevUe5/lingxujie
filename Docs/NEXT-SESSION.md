@@ -11517,6 +11517,15 @@ powershell -File Tools\Status.ps1
 **不覆盖**：① runtime 捆绑只证明 DLL 在，**没有在未装 VC++ Redist 的机器上实测启动**；
 ② 只测 1296×759 与 Development；Shipping 包仍是 480 那次的 `-skipbuild` 产物，未重出。
 
+### 6．`LingXuJie.umap` 被 save_all 重存，owner 决定提交
+
+- 关编辑器前的 `save_all.py` 把 **LingXuJie.umap** 也存了一次（当时打开的图是 L_Character，
+  这张是后台脏包）。`git status` 报 dirty，mtime **18:23:08**。
+- 体量核对：工作区 **498,799 B** vs 仓库 LFS 对象（`.git/lfs/objects/7a/cb/7acb…`）**497,805 B**，
+  差 **+994 B**；逐字节比较从 **offset 24** 起就不同（包内 GUID/时间戳一类）。
+- **未证明场景语义没变**——要证明得把 LingXuJie 载入编辑器做快照对账，那会切走你正在看的 L_Character。
+- 所以先问 owner；owner 选**提交**（保数据、可 revert）。提交 `7edac70`，消息里写明是重存。
+
 ### 下一步
 
 - 等 owner 派下一张卡。9 个 blocked scope 仍只能等研究区新证据；`Tools/audit_data.py`
