@@ -11638,6 +11638,48 @@ $env:PYTHONPATH='Tools'
 2. 其余 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍需研究区新证据；
    研究区 `Docs/NEXT-SESSION.md` 第 24 节与 `LXJ-456` 卡逐项写明。
 
+## 490. 研究区 4W：MAP `rotation_4` 判定为 axis-angle（2026-12-12）
+
+### 做到哪
+
+- 研究区块 4W（提交 `2ce6e84`）：72 张 MAP / 3,091 个对象里，**四元数假设被否**
+  （779 个 4 分量模长 ≠ 1，第 4 分量最大 7.67）；**axis-angle 被支持**（3,072 个对象单位轴，
+  3,072 个轴恰为 `(0,1,0)`，第 4 分量为弧度、范围 -5.59…7.67）；19 个异常原样保留。
+  报告 `Reports/map-transform.json`（`3ADBF962…5F93581`）、独立校验
+  `Reports/map-transform-validation.json`（`B734E08F…541F0E`，5 个负例）；195 tests OK。
+- **dispatch 不变**：`map_transform_semantics` 仍 blocking（手性/`T*R*S` 顺序/运行时应用无证据），
+  `map_rebuild` 仍被 transform/STM/HFL/VCH 四项挡着；**4 ready / 7 blocked**。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md` 的 map 行、基线到 `2ce6e84` /
+  `6D1DAB07…86D79AA`（SHA-256 `92462438…70C6D`）。没碰 `Content/`、`Source/`、关卡；没关编辑器；没跑 PIE/MCP。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 92462438…70C6D
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\map_transforms.py --check            # MAP_TRANSFORM: CHECK_PASS
+& $python Tools\validate_map_transforms.py --check   # MAP_TRANSFORM_VALIDATION: CHECK_PASS
+```
+
+**覆盖与盲区**：覆盖 `rotation_4` 的编码判定与 19 个异常；**不覆盖** 手性、`T*R*S` 顺序、
+运行时应用、STM 顺序文法、HFL 世界缩放、VCH/VCL 通道语义；map scope 仍 blocked，不出实现卡。
+
+### 下一步
+
+1. 地图若继续：先做 **STM 顺序文法**（唯一还有结构可走的一项）；HFL 世界缩放可用
+   `BOX_MAX/BOX_MIN` 与 HFL 网格尺寸对照；VCH/VCL 通道需顶点位置。
+2. 可派工卡仍是 `LXJ-462`（mp3）与 `LXJ-463`（video media spike），均未开工。
+3. 其余 6 个非地图 blocked scope 仍需新证据。
+
 
 
 
