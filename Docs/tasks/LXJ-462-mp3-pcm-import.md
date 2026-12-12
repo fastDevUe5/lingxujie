@@ -170,3 +170,59 @@ bash Tools/uepy.sh Tools/replica_mp3_verify.py            # mode=verify
 
 - 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；未提交不算完成。
 - 只返回：提交号、改动文件、验收 PASS/FAIL、偏差与风险（≤15 行）。
+
+## 结果（2026-12-12 完成，工程侧）
+
+**状态：完成。** 12 条 canonical 16-bit PCM WAV → 12 个 `USoundWave`，官方 `USoundExporterWAV`
+逐条导出核验 **data == R(source)**（0 mismatch）、帧/采样率/声道 0 差异；重复 import 0 新增、
+12 skipped；重复 verify `RERUN_CHANGED: 0`、`LEDGER_SHA256` 不变。资产在
+`/Game/Replica/Audio/Mp3/**`（12 个，0 SoundCue），本地中间物在 `Saved/ReplicaAudioMp3/**`。
+
+新增 `Tools/replica_mp3_import.py`（status / verify-inputs / names / pilot / import / verify /
+rollback）与 `Tools/replica_mp3_verify.py`（官方导出全量核验，委托 `mode_verify`）。
+
+### 验收（可复制，均已实跑）
+
+```bash
+# command.json 写 {"mode": "..."}；下面每条前先写对应 mode
+bash Tools/uepy.sh Tools/replica_mp3_import.py      # mode=verify-inputs
+# MP3_RECORDS: 12 / WAV_FILES: 12   WAV_BYTES: 276650628
+# INPUT_HASH_MISMATCH: 0 / INPUT_PARSE_FAILURES: 0 / INPUTS: PASS
+
+bash Tools/uepy.sh Tools/replica_mp3_import.py      # mode=names
+# NAMED_ASSETS: 12   DUPLICATE_PATHS: 0   LONGEST_ASSET_PATH: 37 / NAMING: PASS
+
+bash Tools/uepy.sh Tools/replica_mp3_import.py      # mode=pilot
+# PILOT BG_Battle OK / BG_Dungeon1 OK / BG_Town3 OK / PILOT: 3/3 / PILOT: PASS
+
+bash Tools/uepy.sh Tools/replica_mp3_import.py      # mode=import, limit=12
+# RUN_IMPORTED: 9   SKIPPED_EXISTING: 3 / IMPORTED: 12/12 / IMPORT_FAILED: 0
+# SOUNDCUE_ASSETS_CREATED: 0 / IMPORT: PASS
+# 再跑一次：RUN_IMPORTED: 0   SKIPPED_EXISTING: 12 / IMPORT: PASS
+
+bash Tools/uepy.sh Tools/replica_mp3_verify.py
+# ASSETS: 12   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0
+# NON_SOUNDWAVE_ASSETS: 0
+# PCM_MISMATCH: 0 / FRAMES_MISMATCH: 0 / RATE_CHANNELS_MISMATCH: 0 / BLOCKED_RECORDS: 0
+# EXPORT_MISSING: 0
+# PCM_MODEL: exported data == R(source), R(x)=round(x*32767/32768)
+# LEDGER_SHA256: 89cdb5391a192886509cc3d6b7c3fdefcdaa41ba787b205f8af1c0b256e0249b
+# RERUN_CHANGED: 0 / MP3_IMPORT: PASS
+
+bash Tools/log_scan.sh        # RESULT: 0 problem(s) worth reading
+py Tools/preflight.py         # PREFLIGHT: ready
+```
+
+### 与卡片的偏差 / 过程中修掉的问题
+
+1. **日志门禁被 Home Screen 卡住（已修，owner 批准）**：`preflight` 一度 blocked——UE 5.8
+   `SHomeScreen.cpp:956` 每 ~30 s 重试 `https://www.google.com/generate_204`，本机网络不可达，
+   `LogHttp` 刷了 109 条（允许 100）。按官方 CVar `HomeScreen.EnableHomeScreen`（`MainFrameModule.cpp:54`，
+   ECVF_ReadOnly，帮助文本写明可在配置里设）在 `Config/DefaultEngine.ini` 写 `=0`，owner 批准后
+   经 `editor_restart.py --action close --owner-approved` + `EditorGuard -Action restart -ApplyLayout`
+   重启；日志轮换、Home Screen 不再创建，`preflight: ready`。
+2. **pilot 第一次跑崩了**：`import_rows` 返回的行没带 `stem`，`mode_pilot` 打日志时 `KeyError`；
+   补 `stem` 并让 pilot 幂等（已在 ledger 的资产不重复导入），重跑 3/3。
+3. **导入物不入库**：`Content/` 与 `Saved/ReplicaAudioMp3/**` 都不提交；验收只依赖上面的输出与
+   `assets.jsonl` 的 canonical SHA。
+4. **`BG_Titan01.mp3` 的 16 个 clamp 样本原样保留**，没有归一化；事件映射/循环/音量/空间规则未声明。

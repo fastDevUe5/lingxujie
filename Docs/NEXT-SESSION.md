@@ -11767,6 +11767,49 @@ VCH/VCL 通道、HFL cell→材质、运行时应用；STM 按纪律停止，不
 2. 可派工卡仍是 `LXJ-462`（mp3）与 `LXJ-463`（video media spike），均未开工。
 3. 地图剩余项（手性/T*R*S、HFL cell→材质、VCH/VCL）无证据；其余 6 个 scope 仍需新证据。
 
+## 493. LXJ-462 完成：12 条 MP3 → USoundWave；顺带修掉 Home Screen 日志门禁（2026-12-12）
+
+### 做到哪
+
+- **日志门禁根因（先修）**：`preflight` 一度 blocked——UE 5.8 的 Home Screen 每 ~30 s 重试
+  `https://www.google.com/generate_204`（`Engine/Source/Editor/MainFrame/Private/HomeScreen/SHomeScreen.cpp:956`，
+  5 s timer 在 Construct 里无条件启动），本机不可达，`LogHttp` 刷了 109 条（允许 100）。按官方
+  CVar `HomeScreen.EnableHomeScreen`（`MainFrameModule.cpp:54`，`ECVF_ReadOnly`，帮助文本写明可在配置里设）
+  在 `Config/DefaultEngine.ini` 加 `[ConsoleVariables] HomeScreen.EnableHomeScreen=0`；owner 批准后走
+  `editor_restart.py --action close --owner-approved` → `EditorGuard.ps1 -Action restart -ApplyLayout`
+  重启（pid 24680，MCP 8000，布局已重贴），日志轮换，`preflight: ready`。
+- **LXJ-462 完成**：12 条 canonical 16-bit PCM WAV → 12 个 `USoundWave`（`/Game/Replica/Audio/Mp3/**`），
+  官方 `USoundExporterWAV` 逐条核验 **data == R(source)**：`PCM_MISMATCH 0`、`FRAMES 0`、
+  `RATE_CHANNELS 0`、`BLOCKED 0`、`EXPORT_MISSING 0`、`NON_SOUNDWAVE 0`、`SOUNDCUE 0`；
+  `LEDGER_SHA256 89cdb539…`；重复 import 0 新增/12 skipped；重复 verify `RERUN_CHANGED: 0`。
+- 新增 `Tools/replica_mp3_import.py`、`Tools/replica_mp3_verify.py`；本地中间物
+  `Saved/ReplicaAudioMp3/**`；`Content/` 不入库。
+- 偏差/教训：pilot 第一跑因 `import_rows` 行缺 `stem` 崩了一次（补字段 + pilot 幂等后 3/3）；
+  `BG_Titan01.mp3` 的 16 个量化 clamp 样本原样保留，没有归一化；事件映射/循环/音量/空间规则未声明。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py          # PREFLIGHT: ready
+bash Tools/log_scan.sh         # RESULT: 0 problem(s) worth reading
+# command.json 写 {"mode": "..."} 后：
+bash Tools/uepy.sh Tools/replica_mp3_import.py    # verify-inputs / names / pilot / import
+bash Tools/uepy.sh Tools/replica_mp3_verify.py
+# ASSETS: 12 / PCM_MISMATCH: 0 / LEDGER_SHA256: 89cdb539… / RERUN_CHANGED: 0 / MP3_IMPORT: PASS
+```
+
+编辑器状态：`Status.ps1` 报 level `/Game/Maps/L_Character`、camera `-29,-265,116 yaw 90 pitch -6`
+（与重启前一致，UE 自己恢复的视角）、`windows: none`；截屏 `Saved/Screenshots/after_mp3_import.png`
+（1494×864；owner 的参考图窗口挡在视口前，编辑器本身正常）。**没有跑 reset_view**：这张图是角色预览图，
+写城市默认位会变成黑屏（与第 487 节同一理由）。
+
+### 下一步
+
+1. 只剩 `LXJ-463`（video media spike）可执行：先判定 WMF 能否直接打开 MPEG-1 PS，不能就停。
+2. 研究区 7 个 blocked scope 保持原状，等新证据。
+3. `Saved` 已 7.1 GB / 截图 1,242 张，超过清理触发线；下次收尾可考虑 `Cleanup.ps1`（默认只算不删）。
+
 
 
 
