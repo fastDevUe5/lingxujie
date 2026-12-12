@@ -112,3 +112,31 @@ bash Tools/uepy.sh Tools/replica_video_probe.py
 
 - 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；
   未提交不算完成。只返回：提交、改动文件、`VIDEO_MEDIA` 结论、偏差与风险（≤15 行）。
+
+## 结果（2026-12-12，spike 完成：UNSUPPORTED）
+
+**结论：`VIDEO_MEDIA: UNSUPPORTED`。** WMF 能打开文件 URL，但**打不开这个 MPEG-1 Program Stream**。
+按卡片止损停在判定，没有写自定义帧播放器、没有转码、没有改插件配置。
+
+证据（同一 `UMediaPlayer` + `UFileMediaSource` 路径）：
+
+| 输入 | 结果 |
+| --- | --- |
+| 对照：`Saved/ReplicaVideo/control.wav`（44.1 kHz PCM，44,144 B） | `MEDIA_READY: true`、`MEDIA_TRACKS: video=0 audio=1` → 文件 URL 路径本身可用 |
+| `Intro.avi`（20,238,336 B，SHA-256 `52b7c098…ffa9`） | `OpenSource` 返回 true，但异步失败：`LogWmfMedia: Error: Failed to resolve byte stream file:///…/Intro.avi: 不支持给定的 URL 的字节流类型`；7 s 后 `MEDIA_READY: false`、0 tracks |
+| 同字节复制成 `Intro.mpg` | `OpenSource` **立即返回 false**；`LogMediaUtils: Cannot play … because none of the enabled media players can play it` |
+
+- `.avi` 与 `.mpg` 两种后缀都失败，排除“按后缀选错解码器”；对照 WAV 成功，排除路径/权限/WMF 插件未加载。
+- 因此不是 URL 写法问题，是 **WMF 没有 MPEG-1 PS 解码器**（本机 Windows 11 安装）。
+- 新增 `Tools/replica_video_probe.py`（open/query/play/close/control/mpeg）与
+  `Tools/replica_video_media.py`（跨 run_python 调用保存 MediaPlayer，因为 open 是异步的）。
+- `Assets/Map/log_allowlist.json` 为这次探测的两条 `LogWmfMedia`/`LogMediaUtils` 错误加了**带上限**
+  （各 2 条）的说明条目——这是有意探测的已知输出，第 3 次会重新报警。
+- 未做 PIE 播放（WMF 都打不开，PIE 也用同一 Media 框架）；没有画面可截。
+
+### 下一步
+
+1. 若还要播这个片头，只有三条路，需要 owner 选：① 外部转码成 WMF 支持的容器（H.264/MP4）；
+   ② 用「帧序列 + 声音」自造播放器（非官方 Media 路径，需明确批准）；③ 放弃运行时播放。
+2. 研究区的 `video_playback` 资料仍是 ready（1,747 帧 + PCM 已验收），但工程侧官方 Media 路径不可用。
+3. 其余可派工卡已全部完成；项目回到等 owner 决策的状态。

@@ -11810,6 +11810,46 @@ bash Tools/uepy.sh Tools/replica_mp3_verify.py
 2. 研究区 7 个 blocked scope 保持原状，等新证据。
 3. `Saved` 已 7.1 GB / 截图 1,242 张，超过清理触发线；下次收尾可考虑 `Cleanup.ps1`（默认只算不删）。
 
+## 494. LXJ-463 spike 完成：WMF 打不开 MPEG-1 PS，`VIDEO_MEDIA: UNSUPPORTED`（2026-12-12）
+
+### 做到哪
+
+- 用官方 `UMediaPlayer` + `UFileMediaSource`（WmfMedia）做判定，没有写自定义帧播放器、没有转码。
+- **对照成功**：`Saved/ReplicaVideo/control.wav`（44.1 kHz PCM）→ `MEDIA_READY: true`、1 条 audio track，
+  证明文件 URL、WMF 插件、`FileMediaSource` 路径都正常。
+- **目标失败**：`Intro.avi` `OpenSource` 返回 true，但异步失败
+  `LogWmfMedia: Error: Failed to resolve byte stream … 不支持给定的 URL 的字节流类型`，7 s 后
+  `MEDIA_READY: false`、0 tracks；同字节复制成 `.mpg` 后 `OpenSource` **立即 false**，
+  `LogMediaUtils: Cannot play … because none of the enabled media players can play it`。
+- 结论：**WMF 没有 MPEG-1 Program Stream 解码器**，不是 URL/权限/插件问题。`VIDEO_MEDIA: UNSUPPORTED`；
+  按卡片止损停止。
+- 新增 `Tools/replica_video_probe.py`（open/query/play/close/control/mpeg）与
+  `Tools/replica_video_media.py`（跨 `run_python` 保存 MediaPlayer，因为 open 异步）。
+- `Assets/Map/log_allowlist.json` 为这两条探测错误加了**带上限**（各 2 条）的说明条目，第 3 次仍报警；
+  `log_scan.sh` 回到 `RESULT: 0`，`preflight: ready`。
+- 没有做 PIE 播放（媒体都打不开）；没有画面可截。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+# command.json 写 {"mode": "open"} / {"mode": "query"} / {"mode": "control"} / {"mode": "mpeg"}
+bash Tools/uepy.sh Tools/replica_video_probe.py
+# control: MEDIA_READY: true / MEDIA_TRACKS: video=0 audio=1
+# avi:     MEDIA_READY: false / MEDIA_TRACKS: video=0 audio=0 / VIDEO_MEDIA: UNSUPPORTED
+# mpg:     MPEG_OPEN: false
+Select-String -Path Saved\Logs\LingXuJie.log -Pattern 'LogWmfMedia: Error|LogMediaUtils: Cannot play'
+bash Tools/log_scan.sh    # RESULT: 0
+py Tools/preflight.py     # PREFLIGHT: ready
+```
+
+### 下一步
+
+1. **需要 owner 决策**：要播这个片头只有三条路——① 外部转码成 WMF 支持的容器（H.264/MP4）；
+   ② 「帧序列 + 声音」自造播放器（非官方路径，需明确批准）；③ 放弃运行时播放。
+2. 研究区 `video_playback` 资料仍 ready（1,747 帧 + PCM 已验收），但工程侧官方 Media 路径不可用。
+3. 可派工卡已全部完成（LXJ-454/455/462/463）；项目暂无新卡，等 owner 派工或选视频方向。
+
 
 
 

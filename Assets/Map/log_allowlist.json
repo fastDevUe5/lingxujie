@@ -394,6 +394,18 @@
    "reason": "2026-12-12 LXJ-461 diagnosis: the editor recompiled the broken HDRI material while I was reading its real error ('.hdr imported as TextureCube, Coordinates unconnected'). The asset was then deleted together with the dead build_sky path, so the message can never recur legitimately; a third occurrence would mean the material came back.",
    "recorded": "2026-12-12",
    "count": 2
+  },
+  {
+   "pattern": "LogWmfMedia: Failed to resolve byte stream",
+   "reason": "2026-12-12 LXJ-463 media spike: WMF/FileMediaSource cannot resolve the fixed MPEG-1 program stream (Intro.avi). A control PCM WAV through the same path becomes ready with one audio track, so this is a format limitation, not a path problem; the probe is deliberate and documented in the task card. A new line means the unsupported path was tried again.",
+   "recorded": "2026-12-12",
+   "count": 2
+  },
+  {
+   "pattern": "LogMediaUtils: Cannot play",
+   "reason": "2026-12-12 LXJ-463 media spike: the byte-identical .mpg copy is rejected at open time ('none of the enabled media players can play it'), confirming WMF has no MPEG-1 program-stream support. Deliberate probe evidence.",
+   "recorded": "2026-12-12",
+   "count": 2
   }
  ]
 }
