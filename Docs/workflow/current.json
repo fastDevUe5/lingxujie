@@ -3,18 +3,18 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "ready",
-  "phase": "研究区 4U/4V/4W/4X/4Y 收口：MP3 PCM、MPEG-1 像素/PCM 已解出并过独立校验；MAP rotation_4=axis-angle、HFL 世界缩放=100/格已证明；STM 候选链语法被否（9.2% 命中）后按纪律停止；派工门禁 4 ready / 7 blocked；工程侧 LXJ-462、LXJ-463 未开工",
+  "phase": "LXJ-462 完成：12 条 MP3 canonical WAV 已导入为 12 个 USoundWave，官方导出 data==R(source) 0 差异、幂等；顺带用 HomeScreen.EnableHomeScreen=0 修掉日志门禁；只剩 LXJ-463（video media spike）可执行，研究区 7 个 scope 等新证据",
   "last_completed": {
-    "id": "RESEARCH-4Y-HANDOFF",
-    "commit": "1150ac0",
-    "summary": "研究区（moxiang-study）块 4Y：用最简单的候选链语法全量对账 72 个 STM——候选节点 = 336-byte 头 + 38*position_count+64 body；46,014 对相邻候选只命中 4,238 对（9.2%），仅 1 个文件全命中，残差散布在很多值上。结论：候选扫描在顶点/索引数据里过匹配，候选链不是顺序节点流，停止用 header 模式猜 body 布局；stm_sequential_grammar 保持 blocking。工程侧只更新 LXJ-456 的 STM 行/基线。",
-    "verified": "研究区：stm_grammar_probe.py --check CHECK_PASS；validate_replica_package.py --check CHECK_PASS；199 tests OK；研究区提交 e363af2；replica-manifest 8CB8DF12…9B8A9F7。工程：py Tools/preflight.py -> PREFLIGHT: ready；LXJ-456 SHA-256 1BCF5F42…029D23C；未碰 Content/Source/关卡，未关编辑器，未跑 PIE/MCP。"
+    "id": "LXJ-462",
+    "commit": "798959a",
+    "summary": "① 日志门禁：UE Home Screen 每 ~30s 重试 google generate_204（SHomeScreen.cpp:956）刷 LogHttp 109 条；按官方 CVar HomeScreen.EnableHomeScreen（MainFrameModule.cpp:54，ECVF_ReadOnly，帮助写明可配置）在 Config/DefaultEngine.ini 写 =0，owner 批准后 close+restart（editor_restart.py --owner-approved + EditorGuard restart -ApplyLayout），日志轮换、Home Screen 不再创建。② LXJ-462：12 条 canonical 16-bit WAV → 12 个 USoundWave（/Game/Replica/Audio/Mp3）；verify-inputs 12/276,650,628B、names 12/0 dup、pilot 3/3、import 12/12 0 fail 0 SoundCue；官方 USoundExporterWAV 导出 data==R(source)，PCM/FRAMES/RATE/BLOCKED/EXPORT_MISSING 全 0，LEDGER_SHA256 89cdb539…，重复 import 0 新增/12 skipped、重复 verify RERUN_CHANGED 0。③ 新增 Tools/replica_mp3_import.py、replica_mp3_verify.py；pilot 第一次因缺 stem 崩过一次，已修并幂等。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；replica_mp3_verify.py -> MP3_IMPORT: PASS / LEDGER_SHA256 89cdb5391a192886509cc3d6b7c3fdefcdaa41ba787b205f8af1c0b256e0249b / RERUN_CHANGED 0；Status: pid 24680, MCP 8000, level L_Character, camera -29,-265,116 yaw 90 pitch -6, windows none；截图 Saved/Screenshots/after_mp3_import.png。"
   },
   "next_task": {
-    "id": "LXJ-462",
-    "file": "Docs/tasks/LXJ-462-mp3-pcm-import.md",
-    "objective": "把研究区 12 条 canonical 16-bit PCM WAV 导入为 12 个 USoundWave，官方 USoundExporterWAV 逐条核验导出 == R(canonical 16-bit PCM)，帧/采样率/声道一致，重跑 0 新增 0 改写；不声明事件映射/循环/音量/空间规则。"
+    "id": "LXJ-463",
+    "file": "Docs/tasks/LXJ-463-video-playback.md",
+    "objective": "用官方 UMediaPlayer + UFileMediaSource 判定 Windows Media Foundation 能否直接打开固定 Intro.avi（MPEG-1 PS）；能则核验时长/分辨率/声道并做 3 s PIE 播放，不能则写 VIDEO_MEDIA: UNSUPPORTED 并停止，不自造帧播放器。"
   },
   "blocked": null,
-  "owner_instruction": "研究区 4U/4V/4W/4X/4Y 已交付并提交（1ae6b39/ef84709 → 53a0b54 → 2ce6e84 → fc24c8c → e363af2）。可执行卡仍是 LXJ-462（mp3 导入，先做）与 LXJ-463（video media spike：先判定 WMF 能否直接打开 MPEG-1 PS，不能就停，不许自造帧播放器），均未开工。地图仍 blocked：transform 手性/T*R*S、HFL cell→材质、VCH/VCL；STM 候选链语法已测否（9.2%），按纪律停止。其余 character/effect/ui/audio_event/data/network 6 个 scope 均需固定安装包之外的新证据（未加壳主客户端/原生 reader/解包器）。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
+  "owner_instruction": "LXJ-462 已完成并推送前提交（798959a）。开它之前先修了日志门禁：Home Screen 的 google generate_204 重试把 LogHttp 刷过预算，owner 批准后在 Config/DefaultEngine.ini 设 HomeScreen.EnableHomeScreen=0 并重启编辑器（pid 24680，日志已轮换）。现在只剩 LXJ-463（video media spike）可执行；它可能返回 UNSUPPORTED，这是合法结果，不许自造帧播放器。研究区 7 个 blocked scope 仍等新证据。注意：编辑器在跑，开的是 L_Character，camera -29,-265,116 yaw 90 pitch -6（UE 自己恢复的，未跑 reset_view，因为这是角色预览图）；Saved 已 7.1GB / 1242 张截图，超过清理触发线，下次收尾可考虑 Cleanup.ps1。"
 }
