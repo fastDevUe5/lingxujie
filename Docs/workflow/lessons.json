@@ -460,5 +460,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L034",
+    "date": "2026-12-12",
+    "area": "workflow",
+    "title": "pre-commit 钩子与 AGENTS 不一致：实际只跑 audit_workflow，不跑 preflight",
+    "evidence": "2026-12-12 读 .git/hooks/pre-commit：内容只有 audit_workflow.py 一条；而 Tools/install_hooks.sh:62-76 写的是 py Tools/preflight.py。说明钩子是在 install_hooks.sh 改成 preflight 之前装的，之后没重装。已重装并读回。",
+    "rule": "改门禁或钩子时以 Tools/install_hooks.sh 为准；改完必须重跑 bash Tools/install_hooks.sh 并读回 .git/hooks/pre-commit，不要假设旧钩子已更新",
+    "check": "grep -c preflight .git/hooks/pre-commit -> 1",
+    "repro": "bash Tools/install_hooks.sh && grep -c preflight .git/hooks/pre-commit -> 1",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

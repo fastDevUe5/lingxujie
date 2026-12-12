@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-457/458/459/460 全部收口：复刻资产可加载可播、默认 cook 不带它们、Shipping 打包端到端跑通、Development game target 修好；等待 owner 派发下一张卡",
+  "phase": "LXJ-457/458/459/460 已收口；owner 临时插入的知识库维护块（旧笔记标过期 + kb_status 门禁 + Kimi 的 UE5 经验入库）也已完成；等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-460",
-    "commit": "efde74d",
-    "summary": "Development 游戏 target 修好（修复提交 ffeb5f5）：真因不是 Printf 格式串（那是级联），而是 LXJUpperBodySkinningDiagnostic.cpp 只判 WITH_DEV_AUTOMATION_TESTS 却用 WITH_EDITORONLY_DATA 才有的 GetImportedModel/FSkeletalMeshModel/FSkeletalMeshLODModel；guard 改为 WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR，测试逻辑与输出未动。另纠正旧假设并记 gotcha #161：-WaitMutex 等的是 UBT 单实例，编辑器空闲时开着也能编 game target（只覆盖编译）",
-    "verified": "Build.bat LingXuJie Win64 Development -WaitMutex -NoHotReloadFromIDE -> Result: Succeeded, Total 29.43 s, Output ...\\Binaries\\Win64\\LingXuJie.exe；powershell Tools\\live_compile.ps1 -> Live coding succeeded（编辑器 target 仍能编）；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
+    "id": "KB-MAINT-001",
+    "commit": "746e739",
+    "summary": "让 100+ 篇旧 UE5 笔记可维护：6 处过期判断加状态标注（gotcha #28 的 Canvas HUD、CORE-ARCHITECTURE/GAMEPLAY-FLOW 的 Canvas->UMG、PRACTICES-AUDIT 的『到 A5 再换』、KNOWLEDGE-SUMMARY 的快照统计、LUMEN-04/SCENE-02/PHYS-01 三篇被推翻的实验）；新增 Docs/UE5-Knowledge/live-coding-and-toolchain.md（Kimi 的 Live Coding/工具链/蒙皮对账经验，带源码行与可复制命令）；新增 Tools/kb_status.py（每篇 H1 下状态行，--changed 只查刚改的），接成 preflight 第 5 道门（exit 5）并用 install_hooks.sh 复原 pre-commit。未改任何代码、资产或关卡。",
+    "verified": "py Tools/kb_status.py -> 108 notes / 现行 4 / 缺状态 98 / RESULT: clean；--changed -> 10 notes / clean；故障注入（临时无状态笔记）-> RESULT: 1 problem(s)、exit 1，随后删除；py Tools/preflight.py -> kb 0、PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-460 已收口（Docs/tasks/LXJ-460-development-target.md 结果节 + NEXT-SESSION 481；gotcha #161；教训 L033）。剩余建议顺序：② 修 M_Sky_HDRI 的 SM6 shaderman（LXJ-459 cook 的 4 条警告来源；需要先定位为什么 cook 时 shadermap 编译失败）；③ 角色方向（需 owner 授权）。可选：出一次 Development 包（Package.ps1 -Config Development，编辑器开着能否 cook 未验证）。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话。编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
+  "owner_instruction": "LXJ-460 已收口（Docs/tasks/LXJ-460-development-target.md 结果节 + NEXT-SESSION 481；gotcha #161；教训 L033）。知识库维护见 NEXT-SESSION 482：98 篇旧笔记还没有状态行，规矩是『改哪篇补哪篇』（py Tools/kb_status.py --list 可看），不要求一次补齐。剩余建议顺序：② 修 M_Sky_HDRI 的 SM6 shaderman（LXJ-459 cook 的 4 条警告来源）；③ 角色方向（需 owner 授权）。可选：出一次 Development 包（Package.ps1 -Config Development）。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话。另：Kimi 的 Saved/scratch/unhide_lc_console.ps1 若要长期保留需搬进 Tools/（需 owner 同意，Saved 会被清理规则删）。编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
 }
