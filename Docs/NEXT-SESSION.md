@@ -11400,6 +11400,35 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 若要"正规 Development 包"：owner 同意关一次编辑器 → `Package.ps1 -Config Development`（会做 runtime 捆绑）。
 - 否则回到常规：98 篇旧笔记按"改哪篇补哪篇"补状态行，或等下一张任务卡。
 
+## 486. 结案后收口：PLAN 的"现在在哪"指向真源 + 把 600 个提交推到远程（2026-12-12）
+
+### 1．PLAN.md 的"现在在哪"已过期，改成指针
+
+- **问题**：`Docs/PLAN.md` 仍写"下一块 = P2 角色""`MX_CHARACTER` 还是 C++ 拼的占位物"，
+  而 `Source/` 里 **`MX_CHARACTER` 零命中**（`grep -r MX_CHARACTER Source` 无匹配），
+  453–485 已完成资料落盘、贴图/音频导入、冒烟、cook 门禁、Shipping/Development 打包。
+  新会话按 AGENTS 要求会先读 PLAN，这段会把它领到错误方向。
+- **改法**：不新造进度断言，只做两件事——① 标注 11-29 旧版本作废；② **进度只认**
+  `Docs/workflow/current.json` + `NEXT-SESSION` 最新节（现为 485）。六段表保留不动。
+- **顺带**：`Docs/PLAN-DETAILS.md` 顶部加一行"本文是 2026-11-27 的准备度快照，不是进度表"——
+  那份表格里的 ✅/⬜ 之后不会回写，容易被当成现状。
+
+### 2．远程落后 600 个提交（唯一单点故障）
+
+- `git status -sb` 实测 → `## main...origin/main [ahead 600]`；`origin/main` 停在 **2026-11-27 12:46**。
+  即本地历史是唯一副本，推远程是本轮最便宜的风险消除。
+- 体积核对：`git lfs ls-files` 共 **26 个** LFS 文件，合计约 **5.9 MB**，
+  远低于 `Tools/git_push_guard.sh` 的 50 MB 总预算 / 20 MB 单文件上限，不需要 `--no-verify`。
+
+### 怎么验证的
+
+```bash
+py Tools/preflight.py
+# 期望：五类 problems 全 0 | PREFLIGHT: ready
+```
+
+覆盖：文档指针是否指向存在的真源、preflight 五道门。**盲区**：不判断 PLAN 六段表的验收口径本身是否仍合理。
+
 
 
 
