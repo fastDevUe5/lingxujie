@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-457/458/459 全部收口：复刻资产可加载可播、默认 cook 不带它们、Shipping 打包端到端跑通（包内复刻树 0 条）；等待 owner 派发下一张卡",
+  "phase": "LXJ-457/458/459/460 全部收口：复刻资产可加载可播、默认 cook 不带它们、Shipping 打包端到端跑通、Development game target 修好；等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-459",
-    "commit": "be27392",
-    "summary": "Shipping 打包真跑通（修复提交 897dedf）：第一次因 LXJCharMakePawn.cpp 用编辑器专用 AActor::GetActorLabel 而 C2039 失败，按官方加 #if WITH_EDITOR 的 ActorLabelForLog()；第二次 Package.ps1 -Config Shipping exit 0（exe 162.5 MB、包体 489.0 MB、cook 1,018 包 0 Error）。包内核对：IoStore 2,262 条 / 游戏内容 771 条 / /LingXuJie/Content/Replica/ 0 条（正向对照 /Characters/Replica/ 17 条）/ pak 1,740 条；与 LXJ-458 的 EXCLUDED 预测一致。VerifyPackage 30 s 预热后截图正常（Pkg_Run.png）。未改资产/关卡/相机/窗口，编辑已重开并还原",
-    "verified": "powershell -File Tools\\Package.ps1 -Config Shipping -> exit 0, Packaged ...LingXuJie-Win64-Shipping.exe, Executable size 162.5 MB；UnrealPak -List 于 LingXuJie-Windows.utoc -> UTOC_ENTRIES 2262 / GAME_CONTENT 771 / REPLICA_TREE 0 / CHARACTER_REPLICA 17；pak -> 1740 / game content 2 / replica 0；LogCook Cooked packages 1018 Remain 0；AutomationTool ExitCode=0；VerifyPackage -StartDelaySeconds 30 -> screenshot True / alive True（Pkg_Run.png 牌坊+HUD）；重开后 Status.ps1 default view yes / windows none；log_scan RESULT: 0；preflight PREFLIGHT: ready"
+    "id": "LXJ-460",
+    "commit": "efde74d",
+    "summary": "Development 游戏 target 修好（修复提交 ffeb5f5）：真因不是 Printf 格式串（那是级联），而是 LXJUpperBodySkinningDiagnostic.cpp 只判 WITH_DEV_AUTOMATION_TESTS 却用 WITH_EDITORONLY_DATA 才有的 GetImportedModel/FSkeletalMeshModel/FSkeletalMeshLODModel；guard 改为 WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR，测试逻辑与输出未动。另纠正旧假设并记 gotcha #161：-WaitMutex 等的是 UBT 单实例，编辑器空闲时开着也能编 game target（只覆盖编译）",
+    "verified": "Build.bat LingXuJie Win64 Development -WaitMutex -NoHotReloadFromIDE -> Result: Succeeded, Total 29.43 s, Output ...\\Binaries\\Win64\\LingXuJie.exe；powershell Tools\\live_compile.ps1 -> Live coding succeeded（编辑器 target 仍能编）；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-459 已收口（Docs/tasks/LXJ-459-shipping-package-verify.md 结果节 + NEXT-SESSION 480；REPLICA-ASSETS.md §4/5/7 同步；教训 L032 记录打包版截图要 30 s 预热）。三个待办按建议顺序：① 修 Development 游戏 target（Private/Tests/LXJUpperBodySkinningDiagnostic.cpp:359/370 的 Printf 报 C7595，独立小卡）；② 修 M_Sky_HDRI 的 SM6 shaderman（cook 4 条警告的来源）；③ 角色方向（需 owner 授权）。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器在跑（pid 20036），关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
+  "owner_instruction": "LXJ-460 已收口（Docs/tasks/LXJ-460-development-target.md 结果节 + NEXT-SESSION 481；gotcha #161；教训 L033）。剩余建议顺序：② 修 M_Sky_HDRI 的 SM6 shaderman（LXJ-459 cook 的 4 条警告来源；需要先定位为什么 cook 时 shadermap 编译失败）；③ 角色方向（需 owner 授权）。可选：出一次 Development 包（Package.ps1 -Config Development，编辑器开着能否 cook 未验证）。清理已过触发线（Saved 7.7 GB、截图 2,093），等 owner 一句话。编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
 }
