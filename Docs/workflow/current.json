@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-457 播放/加载冒烟已完成：7,135 贴图与 467 音频全部可加载，467 条在 PIE 静音建立 ActiveSound 并停止；等待 owner 派发下一张卡",
+  "phase": "LXJ-457 播放/加载冒烟 + LXJ-458 cook 覆盖门禁均已完成；复刻资产能加载能播，且默认 cook 不会把它们带进包（这是规则结果，非漏项）；等待 owner 派发下一张卡",
   "last_completed": {
-    "id": "LXJ-457",
-    "commit": "3a91997",
-    "summary": "播放/加载冒烟：新增 Tools/replica_load_smoke.py（按 454/455 账本逐条 unreal.load_asset，游标可续跑，250 条约 1 s）与 Tools/replica_play_smoke.py（PIE 世界逐条 SpawnSoundAtLocation(volume=0) → is_playing/PLAYING → stop/destroy_component，不销毁 owner）。只证明可加载/可播，不声明事件映射、循环、音量、空间化、SoundClass 或 cook 后行为；未改资产/关卡/相机/窗口",
-    "verified": "bash Tools/uepy.sh Tools/replica_load_smoke.py -> LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 / LOAD_FAILED: 0 / LOAD: PASS（7,602 条 26.22 s）；MCP StartPIE(bSimulate,InViewPort,warmup4) 后 bash Tools/uepy.sh Tools/replica_play_smoke.py -> PIE_WORLD /Game/Maps/UEDPIE_0_LingXuJie.LingXuJie / PLAY_SOUNDS 467/467 / PLAY_STATE_PLAYING 467 / AFTER_STOP_STOPPED 467 / PLAY_FAILED 0 / PLAY: PASS；StopPIE 后 Tools\\Status.ps1 -> level LingXuJie, camera 8950,-6200,3900 yaw 0 pitch -2, default view yes；bash Tools/log_scan.sh RESULT: 0；py Tools/preflight.py PREFLIGHT: ready；截图 Saved/Screenshots/lxj457_default_view.png"
+    "id": "LXJ-458",
+    "commit": "a56f712",
+    "summary": "cook 覆盖门禁：新增 Tools/replica_cook_gate.py（只读，约 8 s），按 official 规则建模 cooker 入口集合（DirectoriesToAlwaysCook + bCookAll + primary-asset 扫描）并对 5,365 个非复刻包做依赖扫描，统计指向 /Game/Replica/ 的边。结论 COOK_INCLUSION: EXCLUDED / COOK_GATE: PASS；含 9 条谓词自检防“写死 False”。不跑 cook/打包、不改打包设置、不改资产/关卡/相机/窗口",
+    "verified": "bash Tools/uepy.sh Tools/replica_cook_gate.py -> SELFTEST: PASS (9 cases) / REPLICA_ASSETS 7602 / REPLICA_IN_REGISTRY 7602 / GAME_ASSETS 12967 / NON_REPLICA 5365 / REPLICA_REFERENCERS 0 / REPLICA_EDGES 0 / DEPENDENCY_READ_FAILURES 0 / COOK_ALL False / ALWAYS_COOK /Game/Materials,/NNEDenoiser / NEVER_COOK none / Map & PrimaryAssetLabel editor_only=True / COOK_INCLUSION EXCLUDED / COOK_GATE PASS；Select-String Config\\*.ini -> 项目只有 DefaultGame.ini:12 的 /Game/Materials；py Tools/preflight.py PREFLIGHT: ready；bash Tools/log_scan.sh RESULT: 0"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-457 已收口（见 Docs/tasks/LXJ-457-play-load-smoke.md 结果节 + NEXT-SESSION 478；REPLICA-ASSETS.md §4/5/7 已同步，教训 L031 记录 K2 destroy_component 与 WorldSettings owner 陷阱）。下一步等 owner 派发：② cook/打包后数据核对（需先打包）；③ 角色方向（身高/体型、女性；第 456 节写明需 owner 授权）。清理仍过触发线（Saved 6.2 GB、截图 2,092），等 owner 一句话再跑 Tools\\Cleanup.ps1。编辑器视口当前在默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 已停。另：py Tools/audit_data.py 因研究区 C:/Users/tk/Desktop/moxiang-study\\stm_exact\\17.mtl 不存在而报 FileNotFoundError，与本次改动无关（preflight 未拦）。"
+  "owner_instruction": "LXJ-458 已收口（Docs/tasks/LXJ-458-cook-inclusion-gate.md 结果节 + NEXT-SESSION 479；REPLICA-ASSETS.md §4/5/7 已拆分“cook 覆盖=已核实 / 打包管线=待核”；gotcha #160 记录 settings CDO 与 UPROPERTY 原名）。下一步等 owner 派发：③ 角色方向（需 owner 授权）；或授权后真跑一次 Tools\\Package.ps1 验证打包管线（要关编辑器，约 20–40 分钟，硬规则 1 要求先问）；或把 /Game/Replica 加进 always-cook（+约 600 MB，体积决策）。清理仍过触发线（Saved 6.2 GB、截图 2,092），等 owner 一句话。编辑器视口在默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 已停。"
 }
