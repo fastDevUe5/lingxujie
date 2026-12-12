@@ -2626,3 +2626,22 @@ apply 阶段也更容易失败。
 **盲区**：失败分支（`Live coding failed`）本次没有做故障注入；`unhide_lc_console.ps1` 是
 `Saved/scratch` 里的临时脚本，清理后需重建。
 
+## 160. `get_editor_property` 要 UPROPERTY 原名；没有 Python 类的设置按类路径取 CDO
+
+**实例（2026-12-12 LXJ-458）**：想读打包设置的 always-cook 目录，两个坑一起踩：
+`unreal.ProjectPackagingSettings` 根本不存在（`AttributeError`）；
+换成 CDO 后 `get_editor_property("directories_to_always_cook")` 又报
+`Exception("Object: Failed to find property ... on 'ProjectPackagingSettings'")`，
+而 `get_editor_property("bCookAll")` 却能读到 `False`。
+
+**机制**：`get_editor_property(name)` 的 `name` 是 **C++ UPROPERTY 原名**（`bCookAll`、
+`DirectoriesToAlwaysCook`、`PrimaryAssetTypesToScan`），不做 snake_case 转换；snake_case 只是
+类属性访问时生成的别名。插件/开发者设置类（`DeveloperToolSettings` 模块）没有被导出到
+`unreal` 模块时，用 `unreal.load_class(None, "/Script/DeveloperToolSettings.ProjectPackagingSettings")`
++ `unreal.get_default_object(cls)` 拿 CDO；数组属性返回 `Array` 对象，可直接迭代。
+
+**工具**：`Tools/replica_cook_gate.py` 用这条路径读 `bCookAll` / `DirectoriesToAlwaysCook` /
+`DirectoriesToNeverCook` / `PrimaryAssetTypesToScan`，并带 9 条谓词自检（`SELFTEST: PASS`）。
+**盲区**：自检只证明 `covers()`/`is_replica()` 两个谓词，不证明引擎的 cook 规则本身。
+
+

@@ -79,6 +79,10 @@ bash Tools/uepy.sh Tools/replica_load_smoke.py
 #   PIE 开着时（MCP StartPIE）：
 bash Tools/uepy.sh Tools/replica_play_smoke.py
 # PLAY_SOUNDS: 467/467   PLAY_FAILED: 0 / PLAY_STATE_PLAYING: 467 / AFTER_STOP_STOPPED: 467 / PLAY: PASS
+
+# cook 覆盖门禁（LXJ-458；只读，约 8 s，不跑 cook/打包）
+bash Tools/uepy.sh Tools/replica_cook_gate.py
+# COOK_INCLUSION: EXCLUDED   COOK_GATE: PASS
 ```
 
 前置：编辑器打开且 MCP 8000 可用；`Tools/uepy.sh` 不转发 argv，模式写在各自的 `command.json`。
@@ -91,7 +95,9 @@ bash Tools/uepy.sh Tools/replica_play_smoke.py
   空间化/SoundClass；**播放只做过 `volume=0` 的 ActiveSound 冒烟（LXJ-457）**，不声明可听、
   不声明事件；编辑器压缩（BINKAA）与 cook 后数据未核对；
   8-bit 的 16→8 映射是本项目声明的约定，不是原客户端行为。
-- 两者都：`Content/` 不入库（重下/重跑可重建）；未做 cook/打包验证；未接入关卡、角色、UI。
+- 两者都：`Content/` 不入库（重下/重跑可重建）；未接入关卡、角色、UI。
+  **cook 覆盖已测量（LXJ-458）：默认 cook/打包不会包含这 7,602 个资产**——没有包引用它们、
+  `bCookAll=False`、always-cook 只有 `/Game/Materials`；**但打包管线本身没有真跑过**。
 
 ## 6. 回退
 
@@ -116,7 +122,8 @@ bash Tools/uepy.sh Tools/replica_texture_import.py
 | 音频数量/类/命名唯一 | **已核实** | `replica_assets_audit.py` → `AUDIO: 467 ... MISSING: 0 EXTRA: 0` |
 | 音频 PCM 逐字节（R 模型） | **已核实** | `replica_wav_verify.py` → `PCM_MISMATCH: 0`，`LEDGER_SHA256 b343e2d5…` |
 | 导入幂等 | **已核实** | 复跑 `--import` → `RUN_IMPORTED: 0 / SKIPPED_EXISTING: 467`；467 个 `.uasset` mtime+size 未变 |
-| 平台压缩 / cook 后数据 | **待核** | 未打包；盲区见 §5 |
+| cook 覆盖（会不会进包） | **已核实** | `replica_cook_gate.py` → `COOK_INCLUSION: EXCLUDED` / `COOK_GATE: PASS`（无引用、无 always-cook） |
+| cook/打包管线本身 | **待核** | 未跑 `Tools\Package.ps1`（要关编辑器）；平台压缩与 cook 后数据仍未核对 |
 | 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`（`audio_event_mapping`、`character_model_animation` 等） |
 | 引擎内加载（反序列化） | **已核实** | `replica_load_smoke.py` → `LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 LOAD_FAILED: 0` |
 | PIE 播放（静音 ActiveSound） | **已核实（冒烟）** | `replica_play_smoke.py` → `PLAY_STATE_PLAYING: 467 AFTER_STOP_STOPPED: 467`；`volume=0`，**不听感、不声明可听** |

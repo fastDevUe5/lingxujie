@@ -11107,6 +11107,44 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   ③ 角色方向（第 456 节写明需 owner 授权）。清理（Saved 6.2 GB、截图 2,092）已过触发线，
   仍等 owner 一句话再跑 `Tools\Cleanup.ps1`。
 
+## 479. LXJ-458 cook 覆盖门禁：打包不会带上复刻资产（2026-12-12）
+
+- **结论：默认 cook/打包不会包含 `/Game/Replica` 的 7,602 个资产，而且这是官方规则的必然结果，不是漏项。**
+  owner 回“按你建议继续”，按可选项 ② 派了 `Docs/tasks/LXJ-458-cook-inclusion-gate.md`。
+  新增 `Tools/replica_cook_gate.py`（只读，约 8 s）：按 cooker 的真实入口集合（要 cook 的地图/内容 +
+  `DirectoriesToAlwaysCook`，再由 `UAssetManager::ModifyCook` 并入 primary-asset 扫描路径）建模，
+  扫遍 5,365 个非复刻包的依赖，看有没有边指向 `/Game/Replica/`。
+- 实测（可复制）：
+  ```bash
+  bash Tools/uepy.sh Tools/replica_cook_gate.py
+  # SELFTEST: PASS (9 predicate cases, 0 failures)
+  # REPLICA_ASSETS: 7602   REPLICA_IN_REGISTRY: 7602   GAME_ASSETS: 12967   NON_REPLICA: 5365
+  # REPLICA_REFERENCERS: 0   REPLICA_EDGES: 0   DEPENDENCY_READ_FAILURES: 0
+  # COOK_ALL: False
+  # ALWAYS_COOK: /Game/Materials, /NNEDenoiser
+  # NEVER_COOK: (none)
+  # SCAN_RULE: Map | /Game/Maps | editor_only=True
+  # SCAN_RULE: PrimaryAssetLabel | /Game | editor_only=True
+  # COOK_INCLUSION: EXCLUDED
+  # COOK_GATE: PASS
+  ```
+- 两条实测发现：① `ALWAYS_COOK` 里多出的 `/NNEDenoiser` 来自引擎插件配置，不是项目加的；
+  项目自己的条目仍只有 `Config/DefaultGame.ini:12` 的 `/Game/Materials`。
+  ② `unreal.ProjectPackagingSettings` 没有 Python 类，要 `unreal.load_class(None,
+  "/Script/DeveloperToolSettings.ProjectPackagingSettings")` + `get_default_object` 取 CDO，
+  且 `get_editor_property` 只认 UPROPERTY 原名（`DirectoriesToAlwaysCook`）。
+  已记入 gotcha #160，工具里加了 9 条谓词自检，防止 `EXCLUDED` 是“写死返回 False”。
+- 文档同步：`Docs/REPLICA-ASSETS.md` §4（加门禁命令）、§5、§7 —— “cook 后数据未核对”拆成
+  **cook 覆盖=已核实（EXCLUDED）** 与 **打包管线本身=待核（未跑 Package.ps1）**。
+- **本卡没有跑 cook/打包**（要关编辑器，硬规则 1）；`COOK_GATE: PASS` 只表示证据链完整，
+  **不是“打包已验证”**。
+- 盲区：未真跑 cook；不覆盖平台 override 的其它键；将来一旦有引用或有人把 `/Game/Replica`
+  加进 always-cook，本门禁会翻成 `INCLUDED`（重跑即知）。要不要**主动**加（约 +600 MB 包体）
+  是 owner 的体积决策。
+- 下一步：仍等 owner 派发。剩余可选项：③ 角色方向（需 owner 授权）；
+  或授权后真跑一次 `Tools\Package.ps1` 验证打包管线（要关编辑器，约 20–40 分钟）。
+  清理（Saved 6.2 GB、截图 2,092）已过触发线，仍等 owner 一句话。
+
 
 
 
