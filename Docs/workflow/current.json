@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-461 + 三项收尾（清理 / Development 包 / 角色方向结案）全部完成；待 owner 派发下一张卡或决定是否要正规包",
+  "phase": "LXJ-461 + 收口完成：PLAN 的进度指针已改指向真源，600 个提交已推到远程（origin/main = eb419ea）；待 owner 派下一张卡，或同意关一次编辑器做正规 Development 包",
   "last_completed": {
-    "id": "HOUSEKEEPING-485",
-    "commit": "bf5166b",
-    "summary": "① 清理 -Apply：删 4,187 文件 / 1,756.8 MB，Saved 7,692.7 → 5,935.9 MB，截图 2,167 → 1,242（保留 14 天 + 最新 120）。② Development 包：Package.ps1 在编辑器开着时必然失败（LNK1104 抢 UnrealEditor-LingXuJie.dll），改用已有二进制 -skipbuild 走 cook/stage/pak/archive，25.2 s 成功，41 文件 / 709 MB，VerifyPackage 截图通过、player ready、0 error。③ 角色方向：决定不改（肩颈棱角=源低模 10 个加权顶点/31.7° 二面角；胸腹明暗=原贴图；引擎蒙皮亚毫米一致；character_check TOTAL: OK），写进 CHARACTER-PIPELINE 第 9 节。",
-    "verified": "Cleanup: failed 0，Saved/cleanup.log 一行；UAT Dev: BUILD SUCCESSFUL、Success - 0 error(s) 0 warning(s)、Failed to compile Material 0；VerifyPackage -Config Development: screenshot True / alive_after_sequence True / marker_player_ready True / error_lines 0，Pkg_Run.png 标题 LingXuJie (64-bit Development PCD3D_SM6)；character_check: 112 bones / 9 Material slots / TOTAL: OK；preflight ready"
+    "id": "HOUSEKEEPING-486",
+    "commit": "eb419ea",
+    "summary": "① PLAN.md「现在在哪」作废 11-29 旧说法（下一块=P2 角色 / MX_CHARACTER 是占位物），改为只认 current.json + NEXT-SESSION 最新节；PLAN-DETAILS 顶部标注为 2026-11-27 准备度快照。② 600 个提交推到 origin/main（此前远程停在 11-27，本地是唯一副本），LFS 30 objects / 14 MB，钩子报 total 737 KB。③ 顺手发现 Tools/audit_data.py 跑不动：研究区已无 stm_exact/17.mtl，全库 17*.mtl 0 命中，17 号原料现在是 extracted/Map/17.{am2,hfl,lm,map,stm,vch}——已记入 NEXT-SESSION 486，待下次动地图管线时处理。",
+    "verified": "py Tools/preflight.py：五类 problems 全 0，PREFLIGHT: ready；git push origin main：36cdfd3..eb419ea main -> main，LFS 30/30 14 MB；git rev-list --count origin/main..HEAD = 0；git lfs ls-files 26 文件约 5.9 MB（预算 50 MB）"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "NEXT-SESSION 485 记录了三件事。当前可选方向：① 若要『正规 Development 包』（Package.ps1 会捆绑 MSVC runtime），需要 owner 同意关一次编辑器再跑；② 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；③ 下次真出现 Live coding failed 时先跑 Tools/live_coding_console.ps1 补真实失败验证；④ 角色『美化』（柔化贴图 / 平滑几何）属风格调整，需单独授权，不在复刻期。注意：本次 Dev 包是 -skipbuild 产的，未做 runtime 捆绑；编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
+  "owner_instruction": "上一张卡（LXJ-461）与三项收尾都已结案，远程已追平。可选方向：① 正规 Development 包（Package.ps1 会做 MSVC runtime 捆绑），需要 owner 同意关一次编辑器；② 9 个 blocked scope（Docs/tasks/LXJ-456-blocked-scopes.md）要等研究区新证据，不得提前开工；③ 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；④ Tools/audit_data.py 的输入路径已随研究区重构失效，下次动地图管线时一并修。注意：编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
 }

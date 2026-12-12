@@ -11425,9 +11425,26 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 ```bash
 py Tools/preflight.py
 # 期望：五类 problems 全 0 | PREFLIGHT: ready
+git push origin main
+# 实测：36cdfd3..eb419ea  main -> main；Uploading LFS objects 30/30, 14 MB（钩子报 total 737 KB / budget 50 MB）
+git rev-list --count origin/main..HEAD
+# 实测：0（远程与本地一致）
 ```
 
-覆盖：文档指针是否指向存在的真源、preflight 五道门。**盲区**：不判断 PLAN 六段表的验收口径本身是否仍合理。
+### 3．顺手发现：`Tools/audit_data.py` 已经跑不动（研究区重构后输入没了）
+
+- AGENTS §14 要求每块收尾跑它、确认最后一行为 `skill doc : matches`。实测：
+  ```bash
+  py Tools/audit_data.py
+  # FileNotFoundError: C:/Users/tk/Desktop/moxiang-study\stm_exact\17.mtl
+  ```
+- 证据：研究区根目录**已无 `stm_exact`**；`Get-ChildItem -Recurse -Filter '17*.mtl'` 在整个
+  `moxiang-study` 下 **0 命中**；17 号图的原料现在是 `extracted/Map/17.{am2,hfl,lm,map,stm,vch}`（**没有 `.mtl`**）。
+- 结论：这条检查**当前跑不了**，不是"通过"。要么按研究区新布局改 `Tools/audit_data.py`
+  （先确认 `.mtl` 是否被 `.am2` 取代），要么把这条从 AGENTS §14 撤掉——**下次动地图管线时处理**，本块不改。
+
+**覆盖与盲区**：覆盖"文档指针指向存在的真源"（preflight 五道门）与"远程真的追平"（rev-list = 0）；
+**不覆盖** PLAN 六段表验收口径是否仍合理，也不覆盖被推上去的历史内容本身是否正确。
 
 
 
