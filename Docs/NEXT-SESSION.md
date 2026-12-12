@@ -11680,6 +11680,51 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 2. 可派工卡仍是 `LXJ-462`（mp3）与 `LXJ-463`（video media spike），均未开工。
 3. 其余 6 个非地图 blocked scope 仍需新证据。
 
+## 491. 研究区 4X：HFL 世界缩放与 tile 几何（2026-12-12）
+
+### 做到哪
+
+- 研究区块 4X（提交 `fc24c8c`）：HFL 头部第 4/5/6 个 u32 是 extent X / extent Y / cell size。
+  64/64 个 HFL 的 `cell size = 100.0`，`extent/(width-1) == 100.0` 64/64；extent 51200（59）/
+  25600（5），tile 16×16（59，1,600 单位）/ 8×8（5，800 单位），`width = grid*tile + 1`。
+  MAP 交叉核对：63 张引用 HFL 的图里，BOX extent 与 HFL extent 精确相等 x 33/63、z 35/63
+  （BOX 是对象包围盒，差异逐条记录）。
+- **cell→材质仍不证明**：HFL cell grid 只索引 HFL 纹理表；HFL 纹理名与 STM 材质名精确重合全语料只有 1 个。
+  所以 `hfl_world_scale_cell_binding` 仍 blocking，`map_rebuild` 仍被 transform/STM/HFL-cell/VCH 挡着，
+  **dispatch 仍 4 ready / 7 blocked**。
+- 报告 `Reports/hfl-scale.json`（`DAF9DC6C…8E63437`）、独立校验
+  `Reports/hfl-scale-validation.json`（`06C1DD7F…FE247A6`，4 个负例）；199 tests OK；
+  `replica-manifest.json` `ED5C0171…5C8C5`。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md` 的 map 行/基线（SHA-256 `C801C271…D6C0EED`）。
+  没碰 `Content/`、`Source/`、关卡；没关编辑器；没跑 PIE/MCP。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# C801C271…D6C0EED
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\hfl_scale.py --check            # HFL_SCALE: CHECK_PASS
+& $python Tools\validate_hfl_scale.py --check   # HFL_SCALE_VALIDATION: CHECK_PASS
+```
+
+**覆盖与盲区**：覆盖 HFL 世界缩放、tile 几何与 MAP BOX 对照；**不覆盖** cell→材质、手性/
+`T*R*S`、STM 顺序文法、VCH/VCL 通道、运行时应用；map scope 仍 blocked，不出实现卡。
+
+### 下一步
+
+1. 地图下一项只剩 **STM 顺序文法**（节点 body 布局）可走；VCH/VCL 需顶点位置。
+2. 可派工卡仍是 `LXJ-462` 与 `LXJ-463`，均未开工。
+3. 其余 6 个非地图 blocked scope 仍需新证据。
+
 
 
 
