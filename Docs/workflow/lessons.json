@@ -418,5 +418,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L031",
+    "date": "2026-12-12",
+    "area": "workflow",
+    "title": "PIE 冒烟销毁 AudioComponent：K2 包装要传 object 实参，且绝不能销毁 owner（WorldSettings）",
+    "evidence": "replica_play_smoke.py 首跑 TypeError: destroy_component() required argument 'object'；探针显示 spawn_sound_at_location 的组件 owner 是 WorldSettings；destroy_component(component) 后 is_valid=False，stop 前后 is_playing True->False",
+    "rule": "冒烟测试用 component.destroy_component(component) 清理，不要 get_owner().destroy_actor()；判可播要同时看 stop 前后 is_playing/get_play_state，不能只看某一次为真",
+    "check": "bash Tools/uepy.sh Tools/replica_play_smoke.py -> PLAY: PASS / AFTER_STOP_STOPPED: 467",
+    "repro": "bash Tools/uepy.sh Tools/replica_play_smoke.py -> PLAY_STATE_PLAYING: 467",
+    "second_check": "Saved/scratch/probe_play_control.py 单条探针 -> is_playing True/PLAYING -> stop 后 False/STOPPED，owner 未被销毁",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

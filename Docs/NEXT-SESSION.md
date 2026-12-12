@@ -11063,6 +11063,50 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   ② cook/打包后数据核对；③ 角色方向（身高/体型、女性）——第 456 节写明需 owner 授权。
   清理（Saved 6.2 GB、截图 2091）已过触发线，等 owner 一句话再跑 `Tools\Cleanup.ps1`。
 
+## 478. LXJ-457 播放/加载冒烟：7,135 贴图可载、467 音频在 PIE 静音可播（2026-12-12）
+
+- **结论：两棵复刻资产树在引擎里真的能加载、467 条音频真的能起 ActiveSound。**
+  owner 回“按建议继续”，按 `current.json` 可选项 ① 派了 `Docs/tasks/LXJ-457-play-load-smoke.md`。
+  新增 `Tools/replica_load_smoke.py`（按账本逐条 `unreal.load_asset`，游标可续跑）与
+  `Tools/replica_play_smoke.py`（PIE 里逐条 `SpawnSoundAtLocation(volume=0)` → `is_playing()`
+  → `stop()`）。**只证明能加载/能播，不声明事件映射、循环、音量、空间化、SoundClass、cook 后行为。**
+- 实测（可复制）：
+  ```bash
+  bash Tools/uepy.sh Tools/replica_load_smoke.py
+  # LOAD_TEXTURES: 7135/7135   LOAD_SOUNDS: 467/467
+  # LOAD_FAILED: 0   LOAD_SIZES_INVALID: 0   LOAD_DURATIONS_INVALID: 0
+  # LOAD: PASS            （250 条约 1 s；7,602 条一次跑完 26 s）
+  py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool StartPIE \
+      --args-file Saved/scratch/pie_args.json      # bSimulate=true, InViewPort, warmup 4s
+  bash Tools/uepy.sh Tools/replica_play_smoke.py
+  # PIE_WORLD: /Game/Maps/UEDPIE_0_LingXuJie.LingXuJie   IS_GAME_WORLD: None   PIE_NAME_CHECK: True
+  # PLAY_SOUNDS: 467/467   PLAY_FAILED: 0   PLAY_NOT_STARTED: 0   STOP_FAILED: 0
+  # PLAY_STATE_PLAYING: 467   AFTER_STOP_STOPPED: 467
+  # PLAY: PASS
+  py Tools/mcp.py --toolset EditorToolset.EditorAppToolset --tool StopPIE \
+      --args-file Saved/scratch/pie_stop_args.json
+  bash Tools/uepy.sh Tools/reset_view.py
+  powershell -ExecutionPolicy Bypass -File Tools\Status.ps1
+  # level /Game/Maps/LingXuJie | camera 8950, -6200, 3900 yaw 0 pitch -2.0 | default view: yes
+  bash Tools/log_scan.sh    # RESULT: 0
+  py Tools/preflight.py     # PREFLIGHT: ready
+  ```
+  截图 `Saved/Screenshots/lxj457_default_view.png`（红牌坊居中、默认观察位，证明 PIE 已停、相机已还原）。
+- 三条实测偏差（写进卡片结果节）：① `IS_GAME_WORLD` 在 5.8 Python 取不到（`is_game_world` 未暴露），
+  用 `PIE_NAME_CHECK`（世界路径含 `UEDPIE_`）代替；② `UAudioComponent.destroy_component()` 是 K2 包装，
+  **必须传一个 object 实参**，且 **5.8 里组件 owner 是 `WorldSettings`，绝不能销毁 owner**；
+  ③ 467 条只花 0.01 s 不是“没跑”——`Play()` 只把 ActiveSound 交给音频设备，单条探针
+  `is_playing=True/PLAYING`、0.25 s 后仍 True、`stop()` 后 False/STOPPED。
+- 文档同步：`Docs/REPLICA-ASSETS.md` §4（加冒烟命令）、§5（音频“没有播放实测”已过时）、
+  §7（新增“引擎内加载/PIE 播放=已核实（冒烟）”“可听/事件=未做”两行）。
+- 环境：编辑器从冷启动拉起（未运行 → `EditorGuard -Action restart`，随后 `SetupLayout`）；
+  PIE 用 MCP 起停；关卡先显式打开 `/Game/Maps/LingXuJie`；**未保存关卡、未改资产、未改窗口**。
+- 盲区：`volume=0` 没有听感；cook/打包后的加载与播放、事件映射、循环/衰减/空间化/SoundClass 仍未覆盖；
+  并发声部/流式压力未测。
+- 下一步：仍等 owner 派发。剩余可选项：② cook/打包后数据核对（需先打包）；
+  ③ 角色方向（第 456 节写明需 owner 授权）。清理（Saved 6.2 GB、截图 2,092）已过触发线，
+  仍等 owner 一句话再跑 `Tools\Cleanup.ps1`。
+
 
 
 

@@ -71,6 +71,14 @@ bash Tools/uepy.sh Tools/replica_texture_verify.py
 #   Saved/ReplicaAudio/command.json = {"mode":"verify","limit":60}，循环到 ASSETS: 467
 bash Tools/uepy.sh Tools/replica_wav_verify.py
 # ASSETS: 467   MISSING: 0   EXTRA: 0   DUPLICATE_NAMES: 0 / PCM_MISMATCH: 0 / WAV_IMPORT: PASS
+
+# 运行时冒烟（LXJ-457；加载 + 静音播放，不声明可听或事件映射）
+#   Saved/ReplicaSmoke/command.json = {"mode":"load","limit":250}，循环到 LOAD: PASS
+bash Tools/uepy.sh Tools/replica_load_smoke.py
+# LOAD_TEXTURES: 7135/7135   LOAD_SOUNDS: 467/467 / LOAD_FAILED: 0 / LOAD: PASS
+#   PIE 开着时（MCP StartPIE）：
+bash Tools/uepy.sh Tools/replica_play_smoke.py
+# PLAY_SOUNDS: 467/467   PLAY_FAILED: 0 / PLAY_STATE_PLAYING: 467 / AFTER_STOP_STOPPED: 467 / PLAY: PASS
 ```
 
 前置：编辑器打开且 MCP 8000 可用；`Tools/uepy.sh` 不转发 argv，模式写在各自的 `command.json`。
@@ -80,7 +88,8 @@ bash Tools/uepy.sh Tools/replica_wav_verify.py
 - 贴图：**没有**材质/贴图绑定（MTL/STM/HFL 直接引用仍 partial）；没有平台压缩（BC1/BC3/BC7）
   与 mip 链核对；sRGB/TextureGroup/LODGroup 未设置也未证明。
 - 音频：**没有**事件映射（`SoundList.bin`/BIN/BEFF 无 `.wav` 引用证据）；没有循环/音量/
-  空间化/SoundClass；没有播放/PIE 实测；编辑器压缩（BINKAA）与 cook 后数据未核对；
+  空间化/SoundClass；**播放只做过 `volume=0` 的 ActiveSound 冒烟（LXJ-457）**，不声明可听、
+  不声明事件；编辑器压缩（BINKAA）与 cook 后数据未核对；
   8-bit 的 16→8 映射是本项目声明的约定，不是原客户端行为。
 - 两者都：`Content/` 不入库（重下/重跑可重建）；未做 cook/打包验证；未接入关卡、角色、UI。
 
@@ -109,7 +118,9 @@ bash Tools/uepy.sh Tools/replica_texture_import.py
 | 导入幂等 | **已核实** | 复跑 `--import` → `RUN_IMPORTED: 0 / SKIPPED_EXISTING: 467`；467 个 `.uasset` mtime+size 未变 |
 | 平台压缩 / cook 后数据 | **待核** | 未打包；盲区见 §5 |
 | 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`（`audio_event_mapping`、`character_model_animation` 等） |
-| 播放/PIE 实测 | **未做** | 本清单不声称可听/可播；只证明资产与 payload |
+| 引擎内加载（反序列化） | **已核实** | `replica_load_smoke.py` → `LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 LOAD_FAILED: 0` |
+| PIE 播放（静音 ActiveSound） | **已核实（冒烟）** | `replica_play_smoke.py` → `PLAY_STATE_PLAYING: 467 AFTER_STOP_STOPPED: 467`；`volume=0`，**不听感、不声明可听** |
+| 可听/音量/空间化/事件 | **未做** | `volume=0` 冒烟不覆盖听感与语义；见 §5 |
 
 > 规矩（AGENTS.md 第 0 条）：每条都要有“命令 + 期望输出”。上表“已核实”的每一项都能用 §4 的命令重跑；
 > “待核/未建立/未做”**不许**在别处写成已完成（gotcha #156：没报错 ≠ 验证过）。
