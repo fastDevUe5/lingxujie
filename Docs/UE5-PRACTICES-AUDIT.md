@@ -1,8 +1,12 @@
 # UE5 用法审计：官方推荐 vs 我们现状（2026-11-27）
 
+> **状态：历史快照（2026-11-27）｜2026-12-12 复核**：第 1 节实测数字（98 网格 / 97 complex-as-simple /
+> 1 Nanite）仍可引用；「第三：UI 栈，到 A5 再换」**已作废**——硬规则 0 要求新界面一律 UMG。
+
 > 目的：只找**对本项目有价值但没用上**的东西，不列通用功能清单。
 > 方法：读工程配置 + 在运行中的编辑器里实测关卡（MCP `run_python`），不靠印象。
-> 结论一句话：**渲染栈用得对，卡在两处"老办法"上 —— 碰撞和 Nanite；UI/动画栈要等到对应阶段再换。**
+> 结论一句话：**渲染栈用得对，卡在两处"老办法"上 —— 碰撞和 Nanite；动画栈等到对应阶段再换。
+> （2026-12-12 更正：**UI 不再等 A5** —— 硬规则 0 已要求新界面一律 UMG。）**
 
 ---
 
@@ -12,7 +16,7 @@
 | --- | --- |
 | **最该改：碰撞** | 98 个静态网格里 **98 个都是 complex-as-simple、0 个有简单碰撞**；590k 面的城市每次查询都在测三角形 |
 | **第二该改：Nanite** | 工程开了 Nanite（`r.Nanite.ProjectEnabled=True`），但**97/98 个网格的 Nanite 是关的** —— 导入代码为了拿到碰撞把它关了 |
-| 第三：UI 栈 | 现在是 `AHUD::DrawHUD`（Canvas）；253 个窗口的复刻应该用 UMG + Common UI，到 A5 再换 |
+| 第三：UI 栈 | 现在是 `AHUD::DrawHUD`（Canvas）；253 个窗口的复刻应该用 UMG + Common UI。**2026-12-12 更正：不再「到 A5 再换」，硬规则 0 已要求新界面一律 UMG**（先例 `LXJCreationWidget` + `UWidgetComponent`） |
 | 第四：动画 | C++ 里没有 `PlayAnimMontage`，攻击时序全是代码写死；A3 应该用 Montage + Notify |
 | **先别做**：World Partition / GAS / Substrate / MegaLights | 单图 98 个 actor、3 个技能 —— 现在上这些是增加复杂度，不是收益 |
 

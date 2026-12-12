@@ -11212,6 +11212,55 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
 - 下一步：① 已清；剩 ② 修 `M_Sky_HDRI` 的 SM6 shaderman（cook 4 条警告的来源）；③ 角色方向（需授权）。
   清理仍过线（Saved 7.7 GB、截图 2,093），等 owner 一句话。
 
+## 482. 知识库维护：旧笔记标过期 + `kb_status.py` 门禁 + Kimi 的 UE5 经验入库（2026-12-12）
+
+- **结论：本块不碰代码与资产，只让 100+ 篇旧 UE5 笔记"可维护"。** 三件事：① 给 6 处过期判断加状态标注；
+  ② 把 Kimi 的 UE5 经验沉淀成一篇入库笔记；③ 立一条约定（每篇 H1 下一行 `> **状态：…**`）+ 一个门禁
+  `Tools/kb_status.py`，并接进 preflight 第 5 道门。
+- **触发**：owner 问"Kimi 写过的 UE5 经验在哪个知识库文件"。查 `C:\Users\tk\Desktop\moxiang-study`：
+  11 个文档全是客户端逆向，`UE5|Unreal|虚幻` **0 命中**——不在那里。Kimi 的 UE5 经验实际在
+  `Saved/scratch/kimi_assistant.md`（12-01/02 会话，323 行）+ `Docs/UE5-Gotchas.md` #159 + NEXT-SESSION §411/§450。
+- **盘点**：`Docs/UE5-*.md` **101 篇 / 886 KB**，其中 95 篇是 2026-11-26/27 一次性学习的快照；
+  `Docs/UE5-Knowledge/` 6 篇；`UE5-Gotchas.md` 已 **161 条**（11-26 的总览还写着 106 条 / 31 篇）。
+- **改了什么**
+  1. `UE5-Gotchas.md` #28 顶部加"部分过时"：`TextRender` 在 `-game` 不渲染仍成立，但"正确做法=Canvas HUD"
+     已作废（硬规则 0：UI 一律 UMG）。
+  2. `UE5-CORE-ARCHITECTURE.md` 两处 + `UE5-GAMEPLAY-FLOW.md` 一处："本项目用 Canvas HUD" →
+     "HUD 仍是 Canvas（`ALXJHUD`），**新界面按硬规则 0 走 UMG**，先例 `LXJCreationWidget`"。
+     依据：`Source/LingXuJie` 里 `LXJHUD`/`LXJLoginHUD` 仍有 `DrawHUD`，`LXJCreationWidget` 是 UMG —— **没有谎称已迁移**。
+  3. `UE5-PRACTICES-AUDIT.md`：结论行与"第三：UI 栈"两处"到 A5 再换"标注作废。
+  4. `UE5-KNOWLEDGE-SUMMARY.md` 顶部加"历史快照（2026-11-26）"，统计数字以当前为准。
+  5. 三篇被推翻的实验加状态行：`LEARN-LUMEN-04` → 已被 LUMEN-05 推翻；`LEARN-SCENE-02` → 已被 NANITE2 推翻；
+     `LEARN-PHYS-01` → 已被 PHYS-02 推翻。**只加标注，不删原文**。
+  6. 新增 `Docs/UE5-Knowledge/live-coding-and-toolchain.md`（状态：现行）：RawInput 热键 / 异步
+     `LiveCoding.Compile` / 隐藏控制台读法 / "外部终止 ≠ 崩溃"判定 / 临时世界跑动画会断言 /
+     蒙皮对账 96 候选法 / 卡点报告五段式。
+  7. 新增 `Tools/kb_status.py`；`UE5-Knowledge/README.md` 加"维护规则"；`LEARNING-INDEX`、`Tools/README` 挂入口。
+  8. `Tools/preflight.py` 加第 5 道门（`kb_status.py --changed`，exit 5）；跑 `bash Tools/install_hooks.sh`
+     复原 pre-commit（原钩子内容只在跑 `audit_workflow.py`，与 AGENTS 写的"pre-commit 跑 preflight"不一致）。
+- **约定**：H1 下第一行 `> **状态：现行｜YYYY-MM-DD 复核**`，取值 现行 / 历史 / 快照 / 已被推翻 / 已作废 / 已过时；
+  `UE5-Gotchas.md` 例外（活列表，每条自带说明）。**改哪篇补哪篇**；全量欠账 98 篇，只减不增。
+- **怎么验证的**
+  ```bash
+  py Tools/kb_status.py
+  # 实测：108 note(s) | 现行 4 | 历史/快照 2 | 已推翻/作废/过时 3 | 缺状态 98；RESULT: clean
+  py Tools/kb_status.py --changed
+  # 实测：kb status (changed): 10 note(s)；RESULT: clean
+  # 故障注入：故意建一篇无状态行的 Docs/UE5-ZZZ-TMP-TEST.md
+  py Tools/kb_status.py --changed
+  # 实测：PROBLEM ...: a note you touched has no status line；RESULT: 1 problem(s)；exit 1
+  # 随后按绝对路径核对并删除该临时文件（Test-Path 已 False）
+  py Tools/preflight.py
+  # 实测：kb status problems: 0；PREFLIGHT: ready（exit 0）；--quiet 版同样 ready
+  bash Tools/audit_tooling.sh
+  # 实测：RESULT: clean（exit 0）
+  ```
+- **覆盖与盲区**：覆盖"文档有没有声明时效 + 声明现行的篇有没有复述已废指导 + 你改的篇有没有状态行"；
+  **不覆盖内容对错**——工具不判断结论真假，只防"过期结论被当现行抄回来"。假阳性风险：`RETIRED`
+  目前只有两条短语，新出现的过期说法要手工补进 `Tools/kb_status.py`。
+- **下一步**：① 逐步给 98 篇补状态行（碰到哪篇补哪篇，`py Tools/kb_status.py --list` 可看）；
+  ② Kimi 的 `Saved/scratch/unhide_lc_console.ps1` 若要长期用需搬进 `Tools/`（`Saved/` 会被清理规则删），**需 owner 同意**。
+
 
 
 

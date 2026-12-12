@@ -1,5 +1,8 @@
 # UE5 核心架构（引擎源码核实）
 
+> **状态：现行（事实层）｜2026-12-12 复核「本项目映射」段**：类数字与继承链仍有效；
+> 两处「本项目用 Canvas HUD」已注明「历史实现，新界面按硬规则 0 走 UMG」。
+
 > **本文的目的：把"谁继承谁、谁拥有谁、谁 tick"讲清。
 > 90% 的 UE 困惑都来自这张图没在脑子里。**
 >
@@ -129,7 +132,7 @@ UEngine        ← 整个编辑器/游戏进程，最长
 | `APlayerController` | **164** | 64 | **玩家意志**：输入、相机、UI 交互 |
 | `APawn` | 34 | 20 | **身体**：能被控制的东西 |
 | `ACharacter` | 49 | 66 | **人形身体**：自带移动组件 + 胶囊 |
-| `AHUD` | 29 | 16 | **画 2D**（本项目用的是 Canvas HUD）|
+| `AHUD` | 29 | 16 | **画 2D**（本工程 HUD 仍是 Canvas：`ALXJHUD`；**新界面按硬规则 0 走 UMG**）|
 
 **关键区分：**
 
@@ -221,7 +224,7 @@ UEngine        ← 整个编辑器/游戏进程，最长
 | --- | --- |
 | `AActor` | `ALXJMonster` / `ALXJPickup` |
 | `ACharacter` | `ALXJCharacter` |
-| `AHUD` | `ALXJHUD`（Canvas HUD） |
+| `AHUD` | `ALXJHUD`（Canvas HUD，历史实现；新界面走 UMG，先例 `LXJCreationWidget`） |
 | `UActorComponent` | `ULXJHealthComponent` / `ULXJProgressComponent` / `ULXJInventoryComponent` / `ULXJCombatComponent` |
 | `AGameModeBase` | `ALXJGameMode` |
 | `USceneComponent` | 角色的 `CameraBoom`（`USpringArmComponent`） |

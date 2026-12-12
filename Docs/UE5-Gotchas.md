@@ -259,6 +259,11 @@
 
 ## 28. 伤害数字用 TextRender 在 Game 模式不渲染（LingXuJie）
 
+> **⚠️ 部分过时（2026-12-12 复核）**：本条实测的「`TextRender` 在 `-game` 不渲染」仍成立；
+> 但「正确做法 = Canvas HUD」是 11-22 的写法，**硬规则 0 要求 UI 一律 UMG**
+> （`UUserWidget`；要在场景里看见就用 `UWidgetComponent`）。工程里 `LXJHUD` 的 Canvas 路径是历史实现，
+> **新代码不要照本条再加 Canvas 绘制**。
+
 - **症状**：3D 文字 Actor（`UTextRenderComponent`）spawn 成功（日志 `valid=1`、位置正确），
   但 `-game` 窗口里完全看不到数字。
 - **正确**：即时 UI 元素走 **Canvas HUD + `Canvas->Project(World)` 世界坐标投影**，

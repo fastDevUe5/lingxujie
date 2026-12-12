@@ -15,6 +15,8 @@
 | 你要做什么 | 读哪个 | 关键结论 |
 | --- | --- | --- |
 | **DeepSeek 要执行 UE5 任务／复核一个实现是否走官方机制** | **[`Docs/UE5-Knowledge/deepseek-agent-handbook.md`](UE5-Knowledge/deepseek-agent-handbook.md)** | **UMG/Enhanced Input/DataTable、MCP、资产证据、PIE/整包门禁、反模式与止损** |
+| **要编译 C++ / 编辑器工具链出怪事** | **[`Docs/UE5-Knowledge/live-coding-and-toolchain.md`](UE5-Knowledge/live-coding-and-toolchain.md)** | **Ctrl+Alt+F11 是 RawInput（合成键无效）→ 用异步 `LiveCoding.Compile`；失败信息只在 Live Coding 控制台窗口；「日志戛然而止」≠ 崩溃** |
+| **判断某篇旧笔记还成不成立** | **`Tools/kb_status.py`** | **每篇 H1 下的 `> **状态：…**`；`--changed` 查刚改的，`--list` 看欠账** |
 | **要控制 token 成本／派发一个任务块** | **[`Docs/COST-SOP.md`](COST-SOP.md)** | **三层分工、开工前基线、阶段准备、两轮止损、可复制任务卡** |
 | **查“某个数据在哪 / 哪个文件对应哪个 actor”** | **[`Docs/DATA-MAP.md`](DATA-MAP.md)** | **文件→资产→actor 的完整映射、关键表结构、命名规则、常见问题查哪里、一键校验** |
 | **只想看一次收口的总览** | **`Docs/UE5-KNOWLEDGE-SUMMARY.md`** | **31 篇文档地图 + 已掌握结论速查 + 已验证/未验证清单 + 104 条坑分类** |

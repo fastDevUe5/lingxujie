@@ -10,11 +10,12 @@ which script to run:
     2. Tools/audit_workflow.py    - banned workflow patterns, editor-restart rate
     3. Tools/retro.py check       - the lesson file stays valid
     4. Docs/workflow/current.json - the handoff pointer parses and its task card exists
+    5. Tools/kb_status.py --changed - every UE5 note you touched carries a status line
 
     py Tools/preflight.py            # verdict, exit code = number of problem groups
     py Tools/preflight.py --quiet    # one line, for use inside other scripts
 
-Exit codes: 0 clean, 1 log, 2 workflow, 3 lessons, 4 handoff pointer.
+Exit codes: 0 clean, 1 log, 2 workflow, 3 lessons, 4 handoff pointer, 5 knowledge base.
 """
 
 import json
@@ -98,18 +99,25 @@ def main(argv):
 
     handoff_problems, handoff_lines = check_handoff()
 
+    kb_code, kb_out = run("kb_status.py", ["--changed"])
+    kb_problems = count(kb_out, r"RESULT:\s*(\d+)\s*problem")
+    if kb_problems is None:
+        kb_problems = 1 if kb_code != 0 else 0
+
+    total = log_problems + flow_problems + retro_problems + handoff_problems + kb_problems
     if quiet:
-        total = log_problems + flow_problems + retro_problems + handoff_problems
-        print("PREFLIGHT: %s (log %d, workflow %d, retro %d, handoff %d)"
+        print("PREFLIGHT: %s (log %d, workflow %d, retro %d, handoff %d, kb %d)"
               % ("ready" if total == 0 else "blocked", log_problems, flow_problems,
-                 retro_problems, handoff_problems))
-        return 0 if total == 0 else max(1, log_problems or flow_problems or retro_problems or handoff_problems)
+                 retro_problems, handoff_problems, kb_problems))
+        return 0 if total == 0 else max(1, log_problems or flow_problems or retro_problems
+                                        or handoff_problems or kb_problems)
 
     print("== preflight ==")
     print("  log problems      : %d" % log_problems)
     print("  workflow problems : %d" % flow_problems)
     print("  retro problems    : %d" % retro_problems)
     print("  handoff problems  : %d" % handoff_problems)
+    print("  kb status problems: %d" % kb_problems)
     if log_problems:
         print()
         print("  the log gate is not clean - fix these BEFORE starting new work:")
@@ -135,8 +143,15 @@ def main(argv):
         print("  the handoff pointer is not usable (Docs/workflow/current.json):")
         for line in handoff_lines:
             print("   - " + line)
+    if kb_problems:
+        print()
+        print("  a UE5 note you touched has no status line (Tools/kb_status.py --changed):")
+        for line in kb_out.splitlines():
+            if "PROBLEM" in line:
+                print("   " + line.rstrip())
+        print("  add one line under the H1: > **状态：现行｜YYYY-MM-DD 复核**")
     print()
-    if not (log_problems or flow_problems or retro_problems or handoff_problems):
+    if not (log_problems or flow_problems or retro_problems or handoff_problems or kb_problems):
         print("PREFLIGHT: ready")
         return 0
     print("PREFLIGHT: blocked")
@@ -146,7 +161,9 @@ def main(argv):
         return 2
     if retro_problems:
         return 3
-    return 4
+    if handoff_problems:
+        return 4
+    return 5
 
 
 if __name__ == "__main__":
