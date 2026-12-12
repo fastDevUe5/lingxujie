@@ -446,5 +446,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L033",
+    "date": "2026-12-12",
+    "area": "workflow",
+    "title": "编译失败先读第一条 error：末尾的 Printf C7595 只是级联，不是根因",
+    "evidence": "LXJ-459/460：package_build_game.log 里第一条是 C2039 GetImportedModel（编辑器专用数据），我按日志尾部的 C7595 Printf 格式串写进了 NEXT-SESSION 480，判错了根因；重新列全部 error 后确认 12 条里前 9 条都是未定义类型，Printf 只是推不出参数类型。",
+    "rule": "编译失败先 `Select-String 'error C'` 列全部错误并从第一条读；尾部的模板/格式串报错默认当级联，除非第一条就指向它。",
+    "check": "Select-String -Path Saved\\Logs\\package_build_game.log -Pattern 'error C' -> 第一条是根因类型",
+    "repro": "修复 LXJUpperBodySkinningDiagnostic.cpp 的 guard 后同一构建 Result: Succeeded",
+    "second_check": "Editor target 的 Live Coding 两次都成功（WITH_EDITOR=1），说明被 guard 的代码本身没坏",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

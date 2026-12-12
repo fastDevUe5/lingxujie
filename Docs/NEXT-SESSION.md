@@ -11185,6 +11185,34 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   ② 修 `M_Sky_HDRI` 的 SM6 shaderman；③ 角色方向（需授权）。清理已过触发线（Saved 7.7 GB、
   截图 2,093），仍等 owner 一句话。
 
+## 481. LXJ-460 Development 游戏 target 修好：真因是编辑器专用数据没加 guard（2026-12-12）
+
+- **结论：`Build.bat LingXuJie Win64 Development` 从“编不过”变成 `Result: Succeeded`（29.43 s），
+  Editor target 的 Live Coding 仍成功（11 s）。** owner 同意后按 LXJ-459 发现 3 派卡。
+- **先纠正 480 里的错诊断**：480 写的是“`Printf` 格式串报 C7595”，那只是**级联错误**。
+  真因是 `Private/Tests/LXJUpperBodySkinningDiagnostic.cpp` 只判了 `#if WITH_DEV_AUTOMATION_TESTS`，
+  却在里面用 `USkeletalMesh::GetImportedModel()`（`SkeletalMesh.h:704`，整段在
+  `#if WITH_EDITORONLY_DATA` 里）和 `FSkeletalMeshModel`/`FSkeletalMeshLODModel`。
+  非编辑器 target 没有这些类型 → `C2039`/`C2027`，后面的 `Printf` 只是推不出参数类型。
+- 改法（官方写法）：guard 改成 `#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR`，尾部 `#endif` 同步；
+  只改条件编译，不动测试逻辑/输出。
+- 实测（可复制）：
+  ```bash
+  & "C:\Program Files\Epic Games\UE_5.8\Engine\Build\BatchFiles\Build.bat" LingXuJie Win64 Development `
+      "-Project=C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject" -WaitMutex -NoHotReloadFromIDE
+  # Result: Succeeded   Total execution time: 29.43 seconds
+  powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1
+  # Live coding succeeded
+  ```
+- **顺带纠正一个旧假设（gotcha #161）**：编辑器开着、空闲时也能编 game target。`-WaitMutex` 等的是
+  **UBT 单实例**（`GlobalOptions.cs:75`、`UnrealBuildTool.cs:447`），不是编辑器；Live Coding 编译时
+  自己跑 UBT 才会撞。**这条只覆盖“编译”**——cook/打包能否在编辑器开着时跑仍未验证，别外推。
+- 盲区：没跑 `Package.ps1 -Config Development`（不证明 Development 包能 cook/打包）；
+  没运行该诊断测试本身；Shipping 由 LXJ-459 覆盖。
+- 下一步：① 已清；剩 ② 修 `M_Sky_HDRI` 的 SM6 shaderman（cook 4 条警告的来源）；③ 角色方向（需授权）。
+  清理仍过线（Saved 7.7 GB、截图 2,093），等 owner 一句话。
+
+
 
 
 

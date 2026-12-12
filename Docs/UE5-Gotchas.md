@@ -2644,4 +2644,23 @@ apply 阶段也更容易失败。
 `DirectoriesToNeverCook` / `PrimaryAssetTypesToScan`，并带 9 条谓词自检（`SELFTEST: PASS`）。
 **盲区**：自检只证明 `covers()`/`is_replica()` 两个谓词，不证明引擎的 cook 规则本身。
 
+## 161. 编辑器开着也能编游戏 target：`-WaitMutex` 等的是 UBT 单实例，不是 Live Coding
+
+**实例（2026-12-12 LXJ-460）**：编辑器 pid 20036 开着、空闲，直接跑
+`Build.bat LingXuJie Win64 Development -WaitMutex -NoHotReloadFromIDE` → **29.43 s，`Result: Succeeded`**，
+产出 `Binaries\Win64\LingXuJie.exe`。此前 `Tools/Package.ps1` 的注释把这件事写成“Live Coding 持有
+UnrealEditor.exe 的互斥体，UBT 会拒绝构建”，于是打包流程一律先关编辑器。
+
+**机制**：`-WaitMutex` 的官方说明是 “Wait for another instance to finish and then start, rather than
+aborting immediately”（`Engine/Source/Programs/UnrealBuildTool/GlobalOptions.cs:75`），
+它在 `UnrealBuildTool.cs:447` 用 `SingleInstanceMutex.Acquire` 实现——等的是**另一个 UBT 实例**。
+Live Coding 编译时自己会跑 UBT，所以那时才会撞；编辑器空闲时互斥体没被占用。
+
+**结论/用法**：**编译**游戏 target 不必关编辑器（卡住就说明另一个 UBT 正在跑，等它而不是杀编辑器）。
+**cook/打包是否也能在编辑器开着时跑，本次没有验证**——LXJ-459 的 Shipping 包仍是关着编辑器打的，
+不要拿这条去推“打包也不用关”。
+
+**盲区**：只测了一次 Development game target；没有测“Live Coding 正在编译时并发构建”的行为。
+
+
 
