@@ -11586,6 +11586,58 @@ $env:PYTHONPATH='Tools'
    地图变换/STM/HFL/VCH、主客户端/协议）；研究区 `Docs/NEXT-SESSION.md` 第 23 节逐项写了缺口，
    不得提前开工。
 
+## 489. 研究区 4V：MPEG-1 像素/PCM 解码 + 视频 PES 前缀 bug，`video_playback` 可派工（2026-12-12）
+
+### 做到哪
+
+- 研究区块 4V 解除 `video_pixel_decode` / `video_audio_pcm` / `video_timecode_semantics`，
+  并修正了 4M 的一个 parser bug：`Intro.avi` 每条视频 PES 载荷前的 1 字节 `0x0F` 不是 ES 的一部分。
+  4M 把它算进 ES 后，解码 1,741 帧、5 个“非法 picture”、满屏 `ac-tex damaged`，画面是块噪声；
+  剥掉后 ES 19,200,552 bytes，解码 **1,747 帧、0 damage、画面干净**，结构账改为
+  **1,747 picture（I/P/B=117/466/1164）、0 invalid、1,747 slice**。
+- 研究区证据：`Reports/video-pcm.json`（`0646AAD2…1F626C`）、`Reports/video-pcm-validation.json`
+  （`733E0514…714487AD`，6 个负例）、逐帧 ledger（本地 `A1874DBB…19AEB78`）、
+  `Reports/video-validation.json`（`A17B7317…C6A01E`）；有效 coverage **9,521 / 13,262**；
+  研究区提交 `53a0b54`，`replica-manifest.json` `640C23FF…1ACACC07`。
+- 派工门禁：`dispatch.ready` 现在 **4** 个（texture/wav 已完成，mp3、video 未开工）；
+  `dispatch.blocked` 从 8 变 **7**。
+- 工程侧只改文档：`Docs/tasks/LXJ-456-blocked-scopes.md` 同步为 7 个 scope
+  （SHA-256 `D180329A…DEA166C`）；新增 `Docs/tasks/LXJ-463-video-playback.md`
+  （SHA-256 `161DB6D5…E4C2E`，**未开工**，是 spike：先判定 WMF 能否直接打开 MPEG-1 PS，
+  不能就停，不许自造帧播放器）。没碰 `Content/`、`Source/`、关卡、插件配置；没关编辑器；没跑 PIE/MCP。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-463-video-playback.md,Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 161DB6D5…E4C2E / D180329A…DEA166C
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools;C:\Users\tk\Desktop\moxiang-study\.scratch\pylibs'
+& $python Tools\video_pcm.py --check            # VIDEO_PCM: CHECK_PASS
+& $python Tools\validate_video_pcm.py --check   # VIDEO_PCM_VALIDATION: CHECK_PASS
+$env:PYTHONPATH='Tools'
+& $python Tools\validate_replica_package.py --check  # REPLICA_PACKAGE_VALIDATION: CHECK_PASS
+```
+
+**覆盖与盲区**：覆盖研究区 1,747 帧 / 2,572,416 样本 / timecode 的证据链与门禁重算；
+**不覆盖** 工程侧视频播放（LXJ-463 未开工，WMF 是否支持未知）、帧→picture 的 PTS 级绑定、
+2 个 timecode 离群、运行时 A/V 同步；`LXJ-463` 的验收输出全部是设计预期。
+
+### 下一步
+
+1. owner 若派工：`LXJ-462`（mp3 导入）与 `LXJ-463`（video media spike）都可执行；
+   按卡号先 `LXJ-462`。`LXJ-454`/`LXJ-455` 已完成。
+2. 其余 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍需研究区新证据；
+   研究区 `Docs/NEXT-SESSION.md` 第 24 节与 `LXJ-456` 卡逐项写明。
+
 
 
 

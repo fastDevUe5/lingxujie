@@ -1,0 +1,114 @@
+# 任务卡：LXJ-463（video_playback，spike）
+
+> owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L2 核心`。
+> 状态：`ready`（资料 ready；**工程未开工，本卡未执行，验收输出为设计预期、标 ⚠️ 未验证**）。
+> 研究区基线：`53a0b54`；工程基线：`f2c9115`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
+
+## 唯一目标
+
+先判定 **官方 UE Media 框架能否直接播放固定 `Intro.avi`**（MPEG-1 Program Stream）：
+能，就用 `UMediaPlayer` + `UMediaTexture` + `UFileMediaSource` 在 PIE 里打开并核验
+时长/分辨率/声道；不能，就**停止并交回研究侧**，不写自定义帧播放器、不转码、不换编解码器。
+
+## 先读
+
+- `Docs/workflow/current.json`、本卡。
+- 研究区 `Docs/capability-report.md` 的「MPEG-1 像素/PCM 解码（块 4V）」与
+  `Docs/REPLICATION-PACKAGE.md` 的 `video_playback` 前置条件。
+
+## 输入（只读；开工前复核 SHA-256）
+
+| 研究区文件 | SHA-256 | 用途 |
+| --- | --- | --- |
+| `Reports/video-pcm.json` | `0646aad2f73c53eb38cd3c97fe18917018fb6d1787c7046f160f8cd2d41f626c` | 1,747 帧 / 2,572,416 样本的验收值 |
+| `Reports/video-pcm-validation.json` | `733e05145550e46bb91d0c98307753a0eacb582b326e80d9d957f4cf714487ad` | 独立校验（6 个负例） |
+| `Reports/video-pcm-frames.jsonl` | `a1874dbb54c7f5b8f16001c84adb8b3a1c7de0e84e6f4d79058a56f6b19aeb78` | 逐帧 Y 平面哈希（本地） |
+| `Reports/video-validation.json` | `a17b73176bc1eae096cb372991b77c0977976b198ae63e0fb35be7377fc6a01e` | 修正后的 MPEG-1 PS 结构 |
+| `Docs/replica-manifest.json` | `640c23ff648f8ccfb3d6557ca95a644b4a0250be855328b338454b9c1acacc07` | 派工门禁 `video_playback` |
+
+- 源文件：`<research>/client/Image/Movie/Intro.avi`，20,238,336 bytes，
+  SHA-256 `52b7c098a65b736f0209466bacd1ecce56cf6da25cbbe790fa8a8bef6ec3ffa9`。
+- 研究侧已验收：1,747 帧 720×540（I/P/B=117/466/1164、0 damage）、2,233 Layer II frames /
+  2,572,416 samples / 44.1 kHz 立体声、ES 尾 1 字节。
+- **源视频 ES 的每条视频 PES 带 1 字节 `0x0F` 前缀**，它不是 ES 的一部分；研究侧已剥掉并验收。
+  工程侧不要自己解码/剥前缀，也不要拿 MPEG-PS 直接喂解析器（会少 11 bytes）。
+
+## 官方 UE 机制三问（实现前必须按官方做）
+
+1. **官方机制是什么？引擎源码位置：**
+   - 播放器：`UMediaPlayer`（`Engine/Source/Runtime/MediaAssets/Public/MediaPlayer.h:173`；
+     `OpenSource:715`、`OpenSourceWithOptions:731`、`OpenSourceLatent:744`）。
+   - 画面：`UMediaTexture`（`Engine/Source/Runtime/MediaAssets/Public/MediaTexture.h:40`；
+     `SetMediaPlayer:138`）。
+   - 文件源：`UFileMediaSource`（`Engine/Source/Runtime/MediaAssets/Public/FileMediaSource.h:21`；
+     `FilePath:34`、`PrecacheFile:39`）。
+   - 平台解码：WmfMedia 插件（`Engine/Plugins/Media/WmfMedia/WmfMedia.uplugin`）走 Windows Media Foundation。
+2. **官方叫什么：** `UMediaPlayer`、`UMediaTexture`、`UFileMediaSource`、`WmfMedia`。
+3. **我们与官方的差：** 研究侧只证明了“MPEG-1 PS 能被 FFmpeg 解成 1,747 帧 + PCM”，
+   **没有证明 Windows Media Foundation 能打开这个 MPEG-1 PS**。本卡先做这个判定，不先写播放逻辑；
+   若 WMF 不支持，任何“帧序列 + 自定义计时器”都属于自造播放器，必须停下问 owner。
+
+## 允许修改
+
+- 新增 `Tools/replica_video_probe.py`（只做打开/属性查询，不写播放逻辑）。
+- `Saved/ReplicaVideo/**`（探测输出、媒体属性、PIE 截图，本地中间物）。
+- `Docs/tasks/LXJ-463-video-playback.md` 的结果段、`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`。
+
+## 禁止
+
+- 不改 `Source/`、`Content/`、关卡、编辑器插件配置；不启用/关闭 WmfMedia 之外的多媒体插件。
+- 不转码、不装第三方编解码器、不把研究区的帧/PCM 重新编码成别的容器。
+- 不写自定义帧播放器/计时器播放；不在 WMF 失败后“先做个能看的”。
+- 不用 PIE 截图代替媒体属性核验；不关编辑器；不操作 MCP。
+
+## 执行步骤
+
+0. **门禁**：`py Tools/preflight.py` 不得是 `PREFLIGHT: blocked`。
+1. **冻结输入**：复核上表 5 个哈希 + 源文件哈希；写 `Saved/ReplicaVideo/inputs.json`。
+2. **平台探测**：在编辑器 Python 里创建 `UMediaPlayer` + `UFileMediaSource`，
+   `FilePath` 指向研究区固定源（绝对路径），`PrecacheFile=False`，`OpenSource`；
+   等待 `IsReady` 或超时 10 s；记录 `GetUrl`、`GetDuration`、`GetVideoTrackDimensions`、
+   `GetNumTracks`、`GetLastError`。**只判定，不播放。**
+3. **判定分支**：
+   - 打开失败/无视频轨 → 写 `VIDEO_MEDIA: UNSUPPORTED` + `GetLastError`，**停**，交回研究侧；
+   - 打开成功 → 继续第 4 步。
+4. **PIE 最小播放**：`UMediaTexture.SetMediaPlayer`，`Play`，跑 3 s，确认 `IsPlaying`、
+   无 error；截图 `Saved/ReplicaVideo/play.png`；记录 `GetTime` 是否前进。
+5. **核验**：`GetDuration` 与 58.23 s 的偏差 ≤ 0.5 s；`GetVideoTrackDimensions` = 720×540；
+   音频轨 44,100 Hz / 2 声道（若 API 暴露）；把实测值与研究区 1,747 帧 / 2,572,416 样本并列记录，
+   **不声称逐帧一致**。
+6. **收尾**：只写本卡结果、`Docs/NEXT-SESSION.md`、`current.json`，`git commit`；关卡不动。
+
+## 验收命令与期望（⚠️ 全部未执行，输出为设计预期）
+
+```bash
+py Tools/preflight.py                       # 不准是 PREFLIGHT: blocked
+bash Tools/uepy.sh Tools/replica_video_probe.py
+# VIDEO_SOURCE: 20238336 bytes sha256=52b7c098…（与卡一致）
+# MEDIA_OPEN: <true|false>
+# MEDIA_ERROR: <GetLastError 原文，成功时为空>
+# MEDIA_DURATION: <秒>      # 期望 58.23 ± 0.5
+# MEDIA_VIDEO: <宽>x<高>    # 期望 720x540
+# VIDEO_MEDIA: SUPPORTED | UNSUPPORTED
+# PROBE: PASS | BLOCKED
+```
+
+- `UNSUPPORTED` 是**合法结果**：写进结果段并交回研究侧，不算失败、也不许自造播放器。
+- `SUPPORTED` 时再跑 PIE 最小播放并截 `Saved/ReplicaVideo/play.png`。
+
+## 覆盖范围与盲区
+
+- 覆盖：WMF 能否打开固定 MPEG-1 PS、时长/分辨率/音轨属性、PIE 3 s 播放是否报错。
+- 盲区：WMF 解码像素与 FFmpeg 1,747 帧是否逐帧一致（不做逐帧比对）；A/V 同步、循环、UI、
+  打包后 Media 插件是否随包（cook 需另验）；研究区的帧/PCM 资产未被本卡导入。
+- WMF 若把 MPEG-1 当不支持的格式，**不要**用 `-skipbuild`/改配置绕；停下写报告。
+
+## 止损
+
+同一问题两轮没有新证据即停：写卡点报告（官方路径、命令、`GetLastError`、怀疑原因 A/B/C）。
+禁止自造帧播放器、转码、改插件配置或 PIE 截图冒充“能播”。
+
+## 交接
+
+- 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；
+  未提交不算完成。只返回：提交、改动文件、`VIDEO_MEDIA` 结论、偏差与风险（≤15 行）。
