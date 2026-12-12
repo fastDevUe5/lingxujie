@@ -11531,6 +11531,61 @@ powershell -File Tools\Status.ps1
 - 等 owner 派下一张卡。9 个 blocked scope 仍只能等研究区新证据；`Tools/audit_data.py`
   的输入路径失效（486 第 3 节）留给下次动地图管线时一起修。
 
+## 488. 研究区 4U：MP3 PCM 解码 + canonical WAV，`mp3_playback` 可派工（2026-12-12）
+
+### 做到哪
+
+- 研究区（`moxiang-study`）块 4U 解除 `mp3_pcm_decode`：12 条 MP3 用 PyAV 19.1.0 /
+  FFmpeg libavcodec 63.24.100 解到 PCM，canonical **69,162,525 samples / 1,483.568204 s**；
+  mpg123（python-soundfile 0.13.1 / libsndfile 1.2.2）独立对照 12/12 前缀逐样本对齐，
+  最大绝对差 **2.358109e-06**（容差 1e-4）。研究区提交：`1ae6b39`（解码 + 门禁）、
+  `ef84709`（canonical WAV + 证据）。
+- 导入物已产出：`<research>/extracted/audio-pcm/*.wav`，12 个 16-bit PCM，合计 **276,650,628 bytes**；
+  量化公式 `int16 = clip(rint(f32*32768), -32768, 32767)`（round-half-to-even）；
+  `BG_Titan01.mp3` 有 **16** 个样本在量化时 clamp（解码峰值 1.00914669）。
+  2 条 LAME 标签按标签裁掉 4,707 samples；`BG_Town3.mp3` 解码器补出的 1,152 samples 已排除。
+- 研究区 effective coverage 变为 **9,520 decoded / 13,263 partial / 0 unclassified**；
+  `Docs/replica-manifest.json` = `0CEF763A…9B92F`（研究区 `ef84709`）。
+- **派工门禁**：`dispatch.ready` 现在 3 个——`texture_import`（LXJ-454 已完成）、
+  `wav_pcm_import`（LXJ-455 已完成）、`mp3_playback`（新）；`dispatch.blocked` 从 9 变 8。
+  门禁现在按 `dispatch.ready[].extensions` 逐扩展名重算 effective decoded 数量，必须等于 `records`。
+- 工程侧本块只改文档：`Docs/tasks/LXJ-456-blocked-scopes.md` 同步为 8 个 scope
+  （`mp3_playback` 移出，SHA-256 `CF6B0C78…E87F13`）；新增 `Docs/tasks/LXJ-462-mp3-pcm-import.md`
+  （SHA-256 `5C651EE9…20FDA7`，**未开工**，验收输出是设计预期、已标 ⚠️ 未验证）。
+  没碰 `Content/`、`Source/`、关卡、混音；没关编辑器；没跑 PIE/MCP。
+
+### 怎么验证
+
+```bash
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready（log/workflow/retro/handoff/kb 全 0）
+Get-FileHash Docs\tasks\LXJ-462-mp3-pcm-import.md,Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 5C651EE9…20FDA7 / CF6B0C78…E87F13
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools;C:\Users\tk\Desktop\moxiang-study\.scratch\pylibs'
+& $python Tools\audio_pcm.py --check            # AUDIO_PCM: CHECK_PASS
+& $python Tools\validate_audio_pcm.py --check   # AUDIO_PCM_VALIDATION: CHECK_PASS
+$env:PYTHONPATH='Tools'
+& $python Tools\validate_replica_package.py --check  # REPLICA_PACKAGE_VALIDATION: CHECK_PASS
+```
+
+**覆盖与盲区**：覆盖研究区 12 条 MP3 的 PCM/量化/WAV 证据链与派工门禁重算；
+**不覆盖** MP3 导入实现（LXJ-462 未开工）、事件映射/循环/音量/空间规则、视频像素/PCM；
+`LXJ-462` 的验收输出全部是设计预期，未实跑。
+
+### 下一步
+
+1. owner 若派工：只剩 `LXJ-462`（`mp3_playback`）可执行；`LXJ-454`/`LXJ-455` 已完成。
+2. 其余 8 个 blocked scope 仍需研究区新证据（BIN/BEFF/UI codec、MOD/ANM 语义、
+   地图变换/STM/HFL/VCH、主客户端/协议）；研究区 `Docs/NEXT-SESSION.md` 第 23 节逐项写了缺口，
+   不得提前开工。
+
 
 
 
