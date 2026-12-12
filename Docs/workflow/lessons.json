@@ -432,5 +432,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L032",
+    "date": "2026-12-12",
+    "area": "workflow",
+    "title": "打包版截图要等 shader 预热：12 s 会拍到白屏+HUD，30 s 才是真实场景",
+    "evidence": "LXJ-459：同一 Shipping 包，VerifyPackage 默认 StartDelaySeconds=12 拍到白茫茫一片（Saved/Screenshots/Pkg_Run_first.png，仅 HUD 可辨）；-StartDelaySeconds 30 拍到完整牌坊/房屋/HUD（Pkg_Run.png）。alive_after_sequence 两次都为 True，说明进程没死、只是还没画完。",
+    "rule": "判定打包版渲染是否正常，至少给 30 s 预热（或先看是否仍在编译 PSO/shader）；不要把第一次截图的白屏当成渲染失败，也不要用它当通过证据。",
+    "check": "powershell -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> Pkg_Run.png 有场景与 HUD",
+    "repro": "powershell -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 12 -> 白屏 + HUD",
+    "second_check": "两次运行看的是同一个 exe（pid 不同），唯一变量是 StartDelaySeconds；12 s 与 30 s 截图并存于 Saved/Screenshots/Pkg_Run_first.png 与 Pkg_Run.png",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

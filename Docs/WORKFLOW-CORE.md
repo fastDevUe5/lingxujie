@@ -49,6 +49,7 @@
 | L027 | measured | 导入器按扩展名选：无后缀 PNG 会被 TextureFactory 静默拒绝 | 批量导入前断言源文件扩展名与工厂支持格式一致；pilot 全失败先查扩展名/工厂，不要先怀疑资产或路径 | Get-ChildItem Saved/ReplicaTexture/png -Recurse -File / Where-Object { .Extension -ne '.png' } / Measure-Object / Select-Object -ExpandProperty Count  # 期望 0 + pilot 12/12 PASS 与官方导出 source mip0 哈希一致 | documented |
 | L028 | observed | 导出循环里不要显式 collect_garbage：两次编辑器崩溃 | 长导出/加载循环不要主动 collect_garbage；内存足够就让它增长，崩溃后再按证据定位 | — | documented |
 | L029 | measured | UExporter 在 replace_identical=false 时会先读目标文件 | 批量导出把 replace_identical 设 true（或预先说明该警告来源），否则每次首次导出都会留一条 LogStreaming 警告并卡住日志门禁 | bash Tools/log_scan.sh  # 期望 RESULT: 0 | documented |
+| L032 | measured | 打包版截图要等 shader 预热：12 s 会拍到白屏+HUD，30 s 才是真实场景 | 判定打包版渲染是否正常，至少给 30 s 预热（或先看是否仍在编译 PSO/shader）；不要把第一次截图的白屏当成渲染失败，也不要用它当通过证据。 | powershell -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> Pkg_Run.png 有场景与 HUD + 两次运行看的是同一个 exe（pid 不同），唯一变量是 StartDelaySeconds；12 s 与 30 s 截图并存于 Saved/Screenshots/Pkg_Run_first.png 与 Pkg_Run.png | documented |
 
 ## 重复错误升级
 

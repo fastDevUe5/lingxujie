@@ -83,6 +83,14 @@ bash Tools/uepy.sh Tools/replica_play_smoke.py
 # cook 覆盖门禁（LXJ-458；只读，约 8 s，不跑 cook/打包）
 bash Tools/uepy.sh Tools/replica_cook_gate.py
 # COOK_INCLUSION: EXCLUDED   COOK_GATE: PASS
+
+# Shipping 打包 + 包内核对（LXJ-459；要关编辑器，约 10–20 min）
+powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealPak.exe" `
+    "<abs>\Saved\Package\Shipping\Windows\LingXuJie\Content\Paks\LingXuJie-Windows.utoc" -List |
+    Select-String -Pattern 'Content/Replica/'
+# （无输出 = 复刻树 0 条；正向对照 `Characters/Replica/` 有 17 条）
+powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30
 ```
 
 前置：编辑器打开且 MCP 8000 可用；`Tools/uepy.sh` 不转发 argv，模式写在各自的 `command.json`。
@@ -97,7 +105,9 @@ bash Tools/uepy.sh Tools/replica_cook_gate.py
   8-bit 的 16→8 映射是本项目声明的约定，不是原客户端行为。
 - 两者都：`Content/` 不入库（重下/重跑可重建）；未接入关卡、角色、UI。
   **cook 覆盖已测量（LXJ-458）：默认 cook/打包不会包含这 7,602 个资产**——没有包引用它们、
-  `bCookAll=False`、always-cook 只有 `/Game/Materials`；**但打包管线本身没有真跑过**。
+  `bCookAll=False`、always-cook 只有 `/Game/Materials`；**Shipping 打包已真跑通（LXJ-459）**：
+  IoStore 2,262 条里 `/LingXuJie/Content/Replica/` **0** 条（正向对照 `/Characters/Replica/` 17 条）。
+  **Development 游戏 target 目前编不过**（`LXJUpperBodySkinningDiagnostic.cpp` 的 `Printf`），不影响 Shipping。
 
 ## 6. 回退
 
@@ -123,7 +133,9 @@ bash Tools/uepy.sh Tools/replica_texture_import.py
 | 音频 PCM 逐字节（R 模型） | **已核实** | `replica_wav_verify.py` → `PCM_MISMATCH: 0`，`LEDGER_SHA256 b343e2d5…` |
 | 导入幂等 | **已核实** | 复跑 `--import` → `RUN_IMPORTED: 0 / SKIPPED_EXISTING: 467`；467 个 `.uasset` mtime+size 未变 |
 | cook 覆盖（会不会进包） | **已核实** | `replica_cook_gate.py` → `COOK_INCLUSION: EXCLUDED` / `COOK_GATE: PASS`（无引用、无 always-cook） |
-| cook/打包管线本身 | **待核** | 未跑 `Tools\Package.ps1`（要关编辑器）；平台压缩与 cook 后数据仍未核对 |
+| Shipping 打包管线 | **已核实（2026-12-12）** | `Tools\Package.ps1 -Config Shipping` exit 0；`UnrealPak -List` → 2,262 条 IoStore、复刻树 0 条；`VerifyPackage.ps1` 截图正常 |
+| Development 游戏 target | **编不过（待修）** | `LXJUpperBodySkinningDiagnostic.cpp:359/370` 的 `Printf` 报 C7595；Shipping 不含 automation tests 所以能过 |
+| 平台压缩 / cook 后像素数据 | **待核** | cook 已跑（1,018 包），但未逐张核对压缩/像素；`M_Sky_HDRI` cook 时 SM6 shadermap 编译失败（默认材质） |
 | 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`（`audio_event_mapping`、`character_model_animation` 等） |
 | 引擎内加载（反序列化） | **已核实** | `replica_load_smoke.py` → `LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 LOAD_FAILED: 0` |
 | PIE 播放（静音 ActiveSound） | **已核实（冒烟）** | `replica_play_smoke.py` → `PLAY_STATE_PLAYING: 467 AFTER_STOP_STOPPED: 467`；`volume=0`，**不听感、不声明可听** |

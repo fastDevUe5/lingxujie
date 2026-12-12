@@ -11145,6 +11145,47 @@ bash Tools/uepy.sh Saved/scratch/part_spike_cleanup.py  # 删临时 actor 与 sc
   或授权后真跑一次 `Tools\Package.ps1` 验证打包管线（要关编辑器，约 20–40 分钟）。
   清理（Saved 6.2 GB、截图 2,092）已过触发线，仍等 owner 一句话。
 
+## 480. LXJ-459 Shipping 打包真跑通：编译缺陷两处 + cook 1,018 包 + 包内复刻资产 0 条（2026-12-12）
+
+- **结论：Shipping 打包含端到端跑通；LXJ-458 的门禁预测被实测证实（复刻树 0 条）。**
+  owner 明确“ok, 同意，继续”（同意关编辑器），先关编辑器（记录在 `Saved/editor_restarts.json`），
+  再跑 `Tools\Package.ps1 -Config Shipping`。**第一次失败**：Shipping 编译
+  `LXJCharMakePawn.cpp(81,2)/(183,3) error C2039: "GetActorLabel": 不是 "AActor" 的成员`
+  —— `AActor::GetActorLabel` 在 `Actor.h` 的 `WITH_EDITOR` 内。按官方做法加
+  `#if WITH_EDITOR` 的 `ActorLabelForLog()` 助手（编辑器打 label、Shipping 打对象名），第二次 exit 0。
+- 实测（可复制）：
+  ```bash
+  powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping
+  # Packaged: ...\LingXuJie-Win64-Shipping.exe   Executable size: 162.5 MB
+  # Bundled MSVC runtime: Microsoft.VC145.CRT
+  # 包体 489.0 MB；pak 10.9 MB / ucas 297.1 MB / utoc 285.7 KB
+  # LogCook: Cooked packages 1018 Packages Remain 0 Total 1018；0 Error / 4 Warning
+  & "...\UnrealPak.exe" "<abs>\...\LingXuJie-Windows.utoc" -List > Saved\Logs\utoc_list.txt
+  # UTOC_ENTRIES: 2262 / GAME_CONTENT_ENTRIES: 771
+  # REPLICA_TREE_ENTRIES: 0        ← /LingXuJie/Content/Replica/，与 EXCLUDED 一致
+  # CHARACTER_REPLICA_ENTRIES: 17  ← 正向对照，证明搜索能找到 Replica
+  powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30
+  # screenshot True / alive_after_sequence True → Saved\Screenshots\Pkg_Run.png（牌坊+HUD 正常）
+  ```
+- 三个发现（都写进卡片结果节）：
+  1. **Shipping 编译被编辑器专用 API 挡住**（已修，见上）；11-22 那次包不可能带这段代码。
+  2. **cook 有 1 处材质警告**：`M_Sky_HDRI` 的 SM6 shadermap 编译失败 → 游戏里用默认材质；
+     截图天空仍正常，**未修**。
+  3. **Development 游戏 target 编不过**（新债）：`Private/Tests/LXJUpperBodySkinningDiagnostic.cpp:359/370`
+     的 `FString::Printf` 在 5.8 format-string 检查下报 `C7595`；Shipping 不含 automation tests 才过。
+     Development/`-game` 线目前是断的，**需要单独一张卡修**。
+  - 另外一条测量教训（`L032`）：`VerifyPackage` 默认 12 s 预热会拍到白屏+HUD（`Pkg_Run_first.png`），
+    30 s 才是真实场景（`Pkg_Run.png`）。**判打包版渲染必须给足预热**。
+- 环境：打包期间编辑器关闭，结束后已 `EditorGuard -start` + `SetupLayout` + 打开 `LingXuJie` +
+  `reset_view`；`Status.ps1` = `default view: yes`、`windows: none`；`log_scan` `RESULT: 0`、
+  `preflight` `ready`。`Saved` 涨到 7.7 GB（包 + cooked）。
+- 盲区：只 Win64/Shipping；开发版不可玩；`M_Sky_HDRI` 警告未修；未遍历其它地图/玩法；
+  未测打包版帧率/内存。
+- 下一步：等 owner 派发。建议顺序：① 修 Development target（`Printf` 格式串，独立小卡）；
+  ② 修 `M_Sky_HDRI` 的 SM6 shaderman；③ 角色方向（需授权）。清理已过触发线（Saved 7.7 GB、
+  截图 2,093），仍等 owner 一句话。
+
+
 
 
 
