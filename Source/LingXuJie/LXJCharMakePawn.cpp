@@ -49,6 +49,18 @@ namespace
 		}
 		return Fallback;
 	}
+
+	// AActor::GetActorLabel is editor-only (Engine/Classes/GameFramework/Actor.h, inside WITH_EDITOR), so a
+	// Shipping build has no such member - the 2026-12-12 package run failed on exactly that. Log the label in
+	// the editor and the object name elsewhere; both identify the actor for a human reading the log.
+	FString ActorLabelForLog(const AActor* Actor)
+	{
+#if WITH_EDITOR
+		return Actor ? Actor->GetActorLabel() : FString(TEXT("none"));
+#else
+		return Actor ? Actor->GetName() : FString(TEXT("none"));
+#endif
+	}
 }
 
 ALXJCharMakePawn::ALXJCharMakePawn()
@@ -79,7 +91,7 @@ void ALXJCharMakePawn::BeginPlay()
 
 	ApplyCamera();
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: pawn ready, target %s (tag %s)"),
-		PreviewTarget.IsValid() ? *PreviewTarget->GetActorLabel() : TEXT("none"), *PreviewTargetTag.ToString());
+		*ActorLabelForLog(PreviewTarget.Get()), *PreviewTargetTag.ToString());
 }
 
 void ALXJCharMakePawn::ApplyCamera()
@@ -182,7 +194,7 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 		Visible->GetActorBounds(false, Origin, Extent);
 		UE_LOG(LogTemp, Log,
 			TEXT("[LingXuJie] CHARMAKE: camera target %s (feet %.0f, head %.0f, height %.0f)"),
-			*Visible->GetActorLabel(), Origin.Z - Extent.Z, Origin.Z + Extent.Z, Extent.Z * 2.f);
+			*ActorLabelForLog(Visible), Origin.Z - Extent.Z, Origin.Z + Extent.Z, Extent.Z * 2.f);
 	}
 
 	if (PreviewTarget.IsValid())
