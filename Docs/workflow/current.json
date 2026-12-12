@@ -3,12 +3,12 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "ready",
-  "phase": "研究区块 4U 解除 mp3_pcm_decode：12 条 MP3 已解到 canonical PCM 并量化成 16-bit WAV；派工门禁 3 ready（texture/wav 已完成，mp3_playback 新）/ 8 blocked；工程侧已出 LXJ-462，未开工",
+  "phase": "研究区块 4U/4V 收口：MP3 PCM 与 MPEG-1 像素/PCM 都已解出并过独立校验；派工门禁 4 ready（texture/wav 已完成，mp3/video 新）/ 7 blocked；工程侧已出 LXJ-462、LXJ-463，均未开工",
   "last_completed": {
-    "id": "RESEARCH-4U-HANDOFF",
-    "commit": "59f28a3",
-    "summary": "研究区（moxiang-study）块 4U：① PyAV 19.1.0 / FFmpeg libavcodec 63.24.100 解 12 条 MP3，canonical 69,162,525 samples / 1,483.568204 s；容器模型 (frames-info)*1152-LAME trim 逐条强制；2 条 LAME 裁剪 4,707、BG_Town3 填充帧 1,152 排除、BG_Titan01 量化 clamp 16。② 独立 mpg123（soundfile 0.13.1/libsndfile 1.2.2）对照 12/12 前缀，最大差 2.358109e-06，含 6 个负例。③ 产出 extracted/audio-pcm/*.wav 12 个 16-bit PCM / 276,650,628 B，量化公式 clip(rint(f32*32768))。④ 研究区 effective 9,520/13,263，manifest 0CEF763A…；dispatch ready 3 / blocked 8。⑤ 工程侧只改文档：LXJ-456 同步 8 个 scope，新增 LXJ-462（未开工，验收输出标未验证）。",
-    "verified": "研究区：audio_pcm.py --check CHECK_PASS；validate_audio_pcm.py --check CHECK_PASS；validate_replica_package.py --check CHECK_PASS；186 tests OK；提交 1ae6b39 + ef84709。工程：py Tools/preflight.py -> PREFLIGHT: ready（五道门全 0）；LXJ-462 5C651EE9…、LXJ-456 CF6B0C78…；未碰 Content/Source/关卡，未关编辑器，未跑 PIE/MCP。"
+    "id": "RESEARCH-4V-HANDOFF",
+    "commit": "798c398",
+    "summary": "研究区（moxiang-study）块 4V：① 修正视频 ES 污染的根因——每条视频 PES 载荷前的 1 字节 0x0F 不属于 ES；4M 把它算进去导致 1,741 帧 / 5 个伪非法 picture / 满屏 ac-tex damage / 块噪声画面。legacy_video._parse_pes 只对 0xE0 剥这一字节后 ES=19,200,552 bytes，结构账改为 1,747 picture（117/466/1164）、0 invalid、1,747 slice。② 像素：1,747 帧 720×540 yuv420p，类型与 parser 逐项相等、decoder damage 0。③ 音频：2,233 Layer II frames / 2,572,416 samples / 44.1k stereo，mpg123 最大差 8 LSB（容差 16）。④ timecode：GOP hh:mm:ss:ff(30fps)+0.5s 与视频 PES PTS 116/117 在 1 帧内，max 1.736 帧。⑤ 有效 coverage 9,521/13,262；dispatch ready 4 / blocked 7。⑥ 工程侧只改文档：LXJ-456 改 7 个 scope，新增 LXJ-463（WMF 媒体 spike，未开工）。",
+    "verified": "研究区：video_pcm.py --check CHECK_PASS；validate_video_pcm.py CHECK_PASS（6 负例）；validate_video.py CHECK_PASS（修正后 1,747 picture）；validate_replica_package.py --check CHECK_PASS；192 tests OK；研究区提交 53a0b54。工程：py Tools/preflight.py -> PREFLIGHT: ready；LXJ-463 161DB6D5…、LXJ-456 D180329A…；未碰 Content/Source/关卡/插件，未关编辑器，未跑 PIE/MCP。"
   },
   "next_task": {
     "id": "LXJ-462",
@@ -16,5 +16,5 @@
     "objective": "把研究区 12 条 canonical 16-bit PCM WAV 导入为 12 个 USoundWave，官方 USoundExporterWAV 逐条核验导出 == R(canonical 16-bit PCM)，帧/采样率/声道一致，重跑 0 新增 0 改写；不声明事件映射/循环/音量/空间规则。"
   },
   "blocked": null,
-  "owner_instruction": "研究区 4U 已交付并提交（1ae6b39 → ef84709）：mp3_playback 可派工，卡为 LXJ-462（未开工）。现在只剩这一张可执行卡；LXJ-454/LXJ-455 已完成。其余 8 个 blocked scope 仍需研究区新证据（BIN/BEFF/UI codec、MOD/ANM 语义、地图变换/STM/HFL/VCH、主客户端/协议），研究区 NEXT-SESSION 第 23 节逐项写明，不得提前开工。研究区另有未结探针：视频 FFmpeg 解码 1,747 帧 vs ES picture start-code 候选 1,746 / 严格接受 1,741，逐 GOP 有 3 段计数不一致（+2/+1/−2），帧→picture 归因未做，故 video_playback 保持 blocked（探针未入库，不作为证据）。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
+  "owner_instruction": "研究区 4U + 4V 已交付并提交（1ae6b39/ef84709 → 53a0b54）。现在有 2 张可执行卡：LXJ-462（mp3 导入，先做）和 LXJ-463（video media spike：先判定 WMF 能否直接打开 MPEG-1 PS，不能就停，不许自造帧播放器）。LXJ-454/LXJ-455 已完成。其余 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍需研究区新证据，研究区 NEXT-SESSION 第 24 节与 LXJ-456 卡逐项写明。注意：编辑器在跑（pid 12528），开的是 L_Character，PIE 未开；本次未改相机与布局。"
 }
