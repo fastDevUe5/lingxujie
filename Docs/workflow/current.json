@@ -3,14 +3,14 @@
   "project": "LingXuJie",
   "updated": "2026-12-12",
   "status": "done",
-  "phase": "LXJ-460/461 已收口；cook 的 4 条材质警告随死掉的 HDRI 天空路径一起删除，cook 复跑 0 error / 0 warning；等待 owner 决定下一项（清理 / 开发包 / 角色方向）",
+  "phase": "LXJ-461 + 三项收尾（清理 / Development 包 / 角色方向结案）全部完成；待 owner 派发下一张卡或决定是否要正规包",
   "last_completed": {
-    "id": "LXJ-461",
-    "commit": "d0f3ce1",
-    "summary": "M_Sky_HDRI 的 cook 警告不是 shader 坏，而是死资产：.hdr 导入成 TextureCube、TextureSample.Coordinates 未接（引擎按纹理类型判定，MCT_TextureCube 必报『UVW input required』），而 Coordinates 是 protected、CameraVectorWS 无 Outputs 数组、Python 的 MaterialSamplerType 无 cube 值 —— Python 修不了；同时关卡 307 个 actor 里无 SM_SkyDome、材质引用数 0、build_sky() 无调用者。故删材质 + 孤立 TextureCube + build_level.py 三个死函数（111 行），天空保持 SkyAtmosphere + 体积云，画面不变。",
-    "verified": "remove_dead_sky.py -> 两个资产 exists=False；py -m py_compile Tools/build_level.py -> exit 0；RunUAT BuildCookRun -skipbuild -cook -> BUILD SUCCESSFUL、Success - 0 error(s) 0 warning(s)、M_Sky_HDRI 0 次、Failed to compile Material 0 次、67.9 s；同机位截图 sky_before/sky_after 只有云在动"
+    "id": "HOUSEKEEPING-485",
+    "commit": "bf5166b",
+    "summary": "① 清理 -Apply：删 4,187 文件 / 1,756.8 MB，Saved 7,692.7 → 5,935.9 MB，截图 2,167 → 1,242（保留 14 天 + 最新 120）。② Development 包：Package.ps1 在编辑器开着时必然失败（LNK1104 抢 UnrealEditor-LingXuJie.dll），改用已有二进制 -skipbuild 走 cook/stage/pak/archive，25.2 s 成功，41 文件 / 709 MB，VerifyPackage 截图通过、player ready、0 error。③ 角色方向：决定不改（肩颈棱角=源低模 10 个加权顶点/31.7° 二面角；胸腹明暗=原贴图；引擎蒙皮亚毫米一致；character_check TOTAL: OK），写进 CHARACTER-PIPELINE 第 9 节。",
+    "verified": "Cleanup: failed 0，Saved/cleanup.log 一行；UAT Dev: BUILD SUCCESSFUL、Success - 0 error(s) 0 warning(s)、Failed to compile Material 0；VerifyPackage -Config Development: screenshot True / alive_after_sequence True / marker_player_ready True / error_lines 0，Pkg_Run.png 标题 LingXuJie (64-bit Development PCD3D_SM6)；character_check: 112 bones / 9 Material slots / TOTAL: OK；preflight ready"
   },
   "next_task": null,
   "blocked": null,
-  "owner_instruction": "LXJ-461 已收口（任务卡 Docs/tasks/LXJ-461-dead-hdri-sky.md；NEXT-SESSION 484；gotcha #39 结案）。遗留可选三项，等 owner 点名：① 清理（Saved 7.69 GB / 截图 2,163 张，dry-run 可回收 1.7 GB，需一句 -Apply 授权）；② 出一次 Development 包（Package.ps1 -Config Development，验证『编辑器开着能否 cook』这条仍未验证项）；③ 角色方向（NEXT-SESSION 409/411 的上半身观感二选一：柔化原贴图明暗 vs 几何/法线平滑，需 owner 拍板）。另：98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；下次真出现 Live coding failed 时先跑 Tools/live_coding_console.ps1 补真实失败验证。编辑器在跑，关卡 LingXuJie，视口未动（截图用 captureTransform，不改真实相机）。"
+  "owner_instruction": "NEXT-SESSION 485 记录了三件事。当前可选方向：① 若要『正规 Development 包』（Package.ps1 会捆绑 MSVC runtime），需要 owner 同意关一次编辑器再跑；② 98 篇旧 UE5 笔记按『改哪篇补哪篇』补状态行（py Tools/kb_status.py --list）；③ 下次真出现 Live coding failed 时先跑 Tools/live_coding_console.ps1 补真实失败验证；④ 角色『美化』（柔化贴图 / 平滑几何）属风格调整，需单独授权，不在复刻期。注意：本次 Dev 包是 -skipbuild 产的，未做 runtime 捆绑；编辑器在跑，关卡 LingXuJie，视口默认位（8950,-6200,3900 yaw 0 pitch -2），PIE 未开。"
 }
