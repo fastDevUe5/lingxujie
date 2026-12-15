@@ -12072,6 +12072,80 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
   尝试从 F4 消费方绑定元素类型；HFL cell 消费点仍是 map 缺口。
 - Themida 动态执行要隔离 VM 决策；视频方向仍待定。
 
+## 500. 研究区块 4AD 记录：CMHFile / MOD / ANM / 场景 / SoundList 语义（2026-12-15）
+
+### 做到哪
+
+- 研究区提交 `607c9f4`（在 `9449e1c` 之后；owner 12-15 放行研究区 4AD）：
+  新增 `Tools/mhfile_codec.py` + `Tools/aes_ecb.py` + `Tools/validate_mhfile_codec.py`、
+  `Tools/audio_event_map.py` + `Tools/validate_audio_event_map.py`、
+  `Tools/model_animation_semantics.py` + `Tools/validate_model_animation_semantics.py`、
+  `Tools/scene_semantics.py` + `Tools/validate_scene_semantics.py`、
+  `Tools/ghidra_scene_semantics.py` + `Tools/validate_ghidra_scene_semantics.py`。
+- CMHFile 头 `(version,type,payload_size)` 选版本层：20040308 simple、20090506 AES-256-ECB 标准密钥、
+  20150413/20230131 零密钥 AES-256-ECB；**3,557/3,702** 记录通过 CRC/校验，
+  **145** 个 `base 15042016` 未知密钥记录（35 BEFF + 110 BIN）保持 blocked，不猜密钥。
+- SoundList.bin 解码出 **1,675** 个 SNDIDX（490 条解析到固定 WAV/MP3、918 null、267 缺失）；
+  3,229 个已知密钥 BEFF 的 **5,763** 个 `#SOUNDNUM` 全部命中 SoundList ID。
+- MOD **5,107/5,107**、ANM **4,053/4,053** 全量解析到 EOF：27,630 mesh、147,825 bone、
+  2,409,344 faces、2,253,434 vertices；材质块 1,444 字节/10 槽；Physique **1,052,323** 个 bone
+  引用零失败；ANM 含 rotation/position/scale/第四轨 morph 数组。
+- 场景：STM 72/72 到 EOF；VCL 72/72 与 STM 匹配（1 orphan VCL 保留）；HFL 64/64
+  fFaceSize=100 / facesPerTile=4 / tile=400，tile 低 14 位纹理槽、高 2 位方向（越界 0）；
+  VCH/VCL 4 字节 0xAARRGGBB（alpha=0xFF）；MAP transform=axis+radian，
+  固定 Executive 为 row-vector **S*R*T**（Ghidra 证据在 `Reports/ghidra-scene-semantics.json`）；
+  **修正旧 `hfl-scale` 的 tile 标签**（见研究区 `Docs/conflicts.md`）。
+- `Docs/coverage.json` 重算为 **22,374 decoded / 409 partial / 0 blocked / 0 unsupported /
+  0 unclassified**；dispatch 变为 **7 ready / 4 blocked**：
+  ready = texture_import、wav_pcm_import、mp3_playback、video_playback（owner 已搁置）、
+  character_model_animation、map_rebuild、audio_event_mapping；
+  blocked = effect_content、ui_layout_events、data_tables、network_protocol。
+- 工程侧只更新交接文档：`Docs/tasks/LXJ-456-blocked-scopes.md`（基线 `607c9f4` /
+  manifest `96BFEA43…39C6A4A`；缺口表从 7 个 scope 收敛到 4 个）、
+  `Docs/tasks/LXJ-463-video-playback.md`（记录 owner 12-15 决定：视频搁置，不采用派生转码件、
+  不做片头播放功能）、本文件、`Docs/workflow/current.json`。
+  没改 `Content/`、`Source/`、关卡或资产，未跑 PIE/MCP。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'
+$env:GHIDRA_HOME='C:\Tools\ghidra_12.2\ghidra_12.2_PUBLIC'; $env:JAVA_HOME='C:\Tools\jdk25\jdk-25.0.5.1+2'
+& $python Tools\mhfile_codec.py --check                  # MHFILE_CODEC: CHECK_PASS
+& $python Tools\validate_mhfile_codec.py --check         # MHFILE_CODEC_VALIDATION: CHECK_PASS
+& $python Tools\audio_event_map.py --check               # AUDIO_EVENT_MAP: CHECK_PASS
+& $python Tools\validate_audio_event_map.py --check      # AUDIO_EVENT_MAP_VALIDATION: CHECK_PASS
+& $python Tools\model_animation_semantics.py --check     # MODEL_ANIMATION_SEMANTICS: CHECK_PASS
+& $python Tools\validate_model_animation_semantics.py --check  # MODEL_ANIMATION_SEMANTICS_VALIDATION: CHECK_PASS
+& $python Tools\scene_semantics.py --check               # SCENE_SEMANTICS: CHECK_PASS
+& $python Tools\validate_scene_semantics.py --check      # SCENE_SEMANTICS_VALIDATION: CHECK_PASS
+& $python Tools\ghidra_scene_semantics.py --check        # GHIDRA_SCENE_SEMANTICS: CHECK_PASS
+& $python Tools\validate_ghidra_scene_semantics.py --check  # GHIDRA_SCENE_VALIDATION: CHECK_PASS
+& $python Tools\build_replica_package.py --check         # REPLICA_PACKAGE: CHECK_PASS
+& $python Tools\validate_replica_package.py --check      # REPLICA_PACKAGE_VALIDATION: CHECK_PASS
+& $python -m unittest discover -s Tests                  # Ran 199 tests ... OK
+Get-FileHash Docs\replica-manifest.json -Algorithm SHA256
+# 96BFEA439D824D8282A3C02E31589DC0C439AA708F0B9696B29B5131A39C6A4A
+```
+
+### 下一步
+
+- 新解锁 3 个 ready scope **尚无任务卡**：`character_model_animation`、`map_rebuild`、
+  `audio_event_mapping`。建议按 `Docs/PLAN.md` 顺序先做 `character_model_animation`（P2 角色）；
+  等 owner 选定一个后再写任务卡开工，不能直接跳过任务卡。
+- 4 个 blocked scope 仍缺新证据：`base 15042016` AES 密钥（145 条 = 35 BEFF + 110 BIN）、
+  effect/UI/data 语义与运行时、网络协议（需隔离 VM 动态调试或解 Themida，owner 决策）。
+- 视频方向已定：owner 12-15 搁置 `LXJ-463`，不再推进。
+
 
 
 

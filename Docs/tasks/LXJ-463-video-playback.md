@@ -162,6 +162,12 @@ bash Tools/uepy.sh Tools/replica_video_probe.py
 - 结论：对“能不能播”这个问题，**路线 ① 在打开/元数据层面可行，播放进度仍未验证**；是否采用派生转码件、
   以及是否要建片头播放功能，仍需 owner 决定。
 
+### owner 决定（2026-12-15）：视频搁置
+
+- owner：**视频先搁置**。不采用派生转码件、不做片头播放功能；`LXJ-463` 停在探针结果，
+  原卡 `UNSUPPORTED` 结论不变。转码探针与其脚本保留为证据（产物只在 `Saved/ReplicaVideo/`，
+  不落库、不是资产）；不再推进 MediaTexture 消费方/PIE 播放验证。
+
 ### 复核命令
 
 ```powershell
