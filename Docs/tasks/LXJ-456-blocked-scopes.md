@@ -14,8 +14,8 @@
 
 - 当前可派工 7 个（研究区块 4AD 后）：`texture_import`（LXJ-454，已完成）、`wav_pcm_import`（LXJ-455，已完成）、
   `mp3_playback`（LXJ-462，已完成）、`video_playback`（LXJ-463，探针完成；owner 12-15 决定搁置）、
-  `character_model_animation`（新解锁，尚无任务卡）、`map_rebuild`（新解锁，尚无任务卡）、
-  `audio_event_mapping`（新解锁，尚无任务卡）。
+  `character_model_animation`（LXJ-464，模型半边 ready；ANM 半边待绑定证据）、
+  `map_rebuild`（新解锁，尚无任务卡）、`audio_event_mapping`（新解锁，尚无任务卡）。
 - 下面 4 个 scope **不得**拆成“先做一部分”的实现卡：没有原生 reader、解壳或解码工具的新证据，
   任何“占位导入/近似转换/按名字猜绑定”都属于伪造资料，必须拒绝。
 - 缺口解除的唯一方式：把新证据写进研究区报告（逐条可复核的命令 + 输出 + 哈希），

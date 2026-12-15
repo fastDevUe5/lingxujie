@@ -12147,6 +12147,52 @@ Get-FileHash Docs\replica-manifest.json -Algorithm SHA256
   effect/UI/data 语义与运行时、网络协议（需隔离 VM 动态调试或解 Themida，owner 决策）。
 - 视频方向已定：owner 12-15 搁置 `LXJ-463`，不再推进。
 
+## 501. 任务卡 LXJ-464 写入：character_model_animation 的 MOD 模型半边（2026-12-15）
+
+### 做到哪
+
+- owner 选定先做 `character_model_animation`（P2 角色）；新增
+  `Docs/tasks/LXJ-464-character-model-import.md`（状态 `ready`，工程未开工）。
+- 本卡范围 = 五个角色域（character/monster/npc/pet/titan）**4,329 条 MOD 的模型半边**：
+  **1,938** 条有骨骼+网格 → `USkeletalMesh`（随附 Skeleton/PhysicsAsset）；
+  **2,390** 条无骨骼+网格 → `UStaticMesh`；**1** 条空 MOD（`Character.pak#2776:jansang.mod`）跳过并记账。
+  目标命名空间 `/Game/Replica/Characters/<PakStem>/`，pack-qualified 命名、台账、幂等、全量读回核验；
+  不建/不绑材质与贴图，不声明运行时渲染。
+- **ANM 动画半边拆到另一卡**（写卡时实测，写在卡里）：
+  五域 ANM 3,379 条；同包**单个** MOD 的 `object_names` 完全覆盖 ANM block 名的只有 **410/3,379**
+  （唯一候选 190），**2,969** 条没有同包 MOD 能全覆盖；research ledger 的 `matching_mod_names` 非空
+  只有 **881/4,053**（全 7 个 PAK）。例：`monster.pak#1000:l182_05.anm` 72 块里 12 个名字不在
+  `monster.pak#1005:l182.mod`（8 个 `*Nub` + `Plane02/04/06/07`）。按研究前置“不得用相似名称绑定”，
+  不猜骨架、不导 AnimSequence；动画卡需要研究侧补 ANM→骨架绑定证据 + 缺失轨道策略。
+- 写卡时已复核：4,329 条固定 MOD 载荷全部存在且 size+sha256 与 ledger 一致（0 缺失 0 不符）；
+  4AD 输入 6 个哈希写进卡并复算一致；命名规则实测同包大小写不敏感 0 碰撞、跨包 3 个同名由
+  `<PakStem>` 目录区分、与导入器 `_Skeleton`/`_PhysicsAsset` 名 0 碰撞。
+- 同步 `LXJ-456-blocked-scopes.md` 的可派工行（`character_model_animation` → LXJ-464 模型半边 ready）。
+  研究区 4AD 的 dispatch 仍 7 ready / 4 blocked，未改。没改 `Content/`、`Source/`、关卡或资产，未跑 PIE/MCP。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-464-character-model-import.md -Algorithm SHA256
+# 289931F597A1D58C10A2DE40DB50DB6A3D182868EDDACEA7C1BF2C933C1B072C
+```
+
+研究区只读复核（4AD 语义，写卡依据）：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+$env:PYTHONPATH='Tools'
+& $python Tools\validate_model_animation_semantics.py --check   # MODEL_ANIMATION_SEMANTICS_VALIDATION: CHECK_PASS
+```
+
+### 下一步
+
+- 等 owner 对 LXJ-464 开工（实现按卡内验收）。
+- 若要推进 ANM 动画：先让研究侧补 ANM→模型/骨架绑定证据与缺失轨道策略（另卡），再写动画卡。
+- 其余 ready scope：`map_rebuild`、`audio_event_mapping`（尚无任务卡）；`LXJ-463` 视频已搁置。
+
 
 
 
