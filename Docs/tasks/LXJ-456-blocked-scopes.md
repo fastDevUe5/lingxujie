@@ -3,8 +3,8 @@
 > 状态：`blocked`——**本文件不是实现卡**。它只记录 `dispatch.blocked` 的 7 个 scope 缺什么，
 > 防止把“资料不足”改写成“实现任务”。
 > 机器真源：研究区 `Docs/replica-manifest.json` 的 `dispatch.blocked` 与各域 `gaps`；
-> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `dc2e57f`（`replica-manifest.json`
-> `60F4D177…7C8562`）。
+> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `b139ef1`（`replica-manifest.json`
+> `1CAC7C47…444F36E`）。
 
 ## 门禁规则
 
@@ -39,7 +39,7 @@
 | `audio_event_mapping` | audio | `audio_event_mapping` | No `.wav`/`.mp3` reference token exists in decoded text; event mapping would have to come from BIN/BEFF or executables. |
 | `data_tables` | data | `bin_payload_codec` | 424 BIN files pass the packed container only; payload codec/schema is unknown. |
 | 同上 | data | `table_schema` | CHI/CHT/UVW/TMP and `SoundList.bin` field semantics are partial or unknown. |
-| `network_protocol` | modules | `main_client_absent` | The installer has no main client executable; `MHClient-Connect.exe` is a packed stub. A 4Z surface triage of the 11 fixed game/engine modules finds no zlib decompressor, no general compression import and none of the SoundList/.beff/BEFF/BEFL/.bin/BSAD tokens; only FreeImage.dll and MHAutoPatch.exe carry zlib (image / patch), so the payload readers are not in the fixed modules. |
+| `network_protocol` | modules | `main_client_absent` | No plain main client executable is present. The only client candidate, `MHClient-Connect.exe` (VC7.1/MSVC 2003), is identified by Detect It Easy 4.0.0 as protected by Themida/WinLicense (1.XX-2.XX); whether it is the full client is unproven and its code is not readable statically. A 4Z surface triage of the 11 fixed game/engine modules finds no zlib decompressor, no general compression import and none of the SoundList/.beff/BEFF/BEFL/.bin/BSAD tokens; only FreeImage.dll and MHAutoPatch.exe carry zlib (image / patch), so the payload readers are not in the fixed modules. |
 | 同上 | modules | `wire_format` | Only static host/import/string candidates exist; no opcode or message schema. |
 
 ## 每个 scope 的“已证明边界”与“解缺口所需新证据”
@@ -64,10 +64,12 @@
 - **data_tables**：已证明 BIN 的 packed 容器与部分小格式；未证明载荷 codec 与表 schema。
   解缺口需要 BIN 载荷解码与字段/行 schema 证据。
 - **network_protocol**：已证明静态字符串/导入（`MHAutoPatch`、WS2_32 IOCP 框架）；
-  安装包内无主客户端 exe，`MHClient-Connect.exe` 为加壳 stub。研究块 4Z 已把 11 个固定游戏/引擎模块
-  逐模块排查：无 zlib/通用压缩导入与签名、无 `SoundList`/`.beff`/`BEFF`/`BEFL`/`.bin`/`BSAD` token，
-  即**载荷 reader 不在固定模块里**。解缺口需要未加壳的主客户端、拆开加壳 stub 或动态抓包/协议验证；
-  静态字符串不构成 wire format。
+  没有明文主客户端 exe：唯一候选 `MHClient-Connect.exe`（VC7.1/MSVC 2003，导入仅
+  `lstrcpy`/`InitCommonControls`）被 DIE 4.0.0 识别为 **Themida/WinLicense (1.XX-2.XX)** 保护，
+  是否完整客户端未证明、代码不可静态读；`GameGuard.des` 被识别为 **UPX (3.08) [NRV, brute]**
+  （UPX 5.3.1 拒绝解包）。研究块 4Z 已把 11 个固定游戏/引擎模块逐模块排查：无 zlib/通用压缩导入
+  与签名、无 `SoundList`/`.beff`/`BEFF`/`BEFL`/`.bin`/`BSAD` token，即**载荷 reader 不在固定模块里**。
+  解缺口需要未加壳的主客户端、解 Themida 保护或动态抓包/协议验证；静态字符串不构成 wire format。
 
 ## 禁止
 

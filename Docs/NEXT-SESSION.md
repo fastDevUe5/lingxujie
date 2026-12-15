@@ -11937,6 +11937,51 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
    按纪律停止。要重开需要：未加壳主客户端/原生 reader、拆开加壳 stub、或动态运行环境。
 2. 工程侧仍等 owner 对视频方向的决策（派生 H.264 转码件 / 帧序列播放器 / 放弃）。
 
+## 497. 研究区块 4AA：DIE 识别 Themida/WinLicense 与 UPX（2026-12-15）
+
+### 做到哪
+
+- 研究区提交 `b139ef1`：`Tools/protector_survey.py` 用固定 **Detect It Easy 4.0.0**
+  对 44 个固定可执行体（37 PE＋7 Miles 驱动）跑静态扫描；`MHClient-Connect.exe` 被识别为
+  **Themida/WinLicense (1.XX-2.XX)** 保护（VC7.1/MSVC 2003，导入仅 `lstrcpy`/`InitCommonControls`），
+  是固定文件里唯一受保护的客户端候选；`GameGuard.des` 为 **UPX (3.08) [NRV, brute]**，UPX 5.3.1
+  拒绝解包；其余 39 个无保护签名。`Tools/validate_protector_survey.py` 重跑 DIE 对比：
+  6/6 对照、4/4 变异拒绝；报告 `02AF13D3…52FC77F8` / `4444C071…4B416A581`；manifest
+  `1CAC7C47…444F36E`；199 tests OK。
+- 措辞修正：`main_client_absent` 从“无主客户端、MHClient-Connect 是加壳 stub”改为
+  “**没有明文主客户端**；唯一候选受 Themida 保护、是否完整客户端未证明”；`packed_payloads`
+  同步。gap id 与 dispatch 不变（仍 **4 ready / 7 blocked**）。
+- 本机装好的工具（不进仓库）：DIE 4.0.0 `C:\Tools\die\diec.exe`；UPX 5.3.1
+  `C:\Tools\upx\upx-5.3.1-win64\upx.exe`；Java 21 `C:\Tools\jdk21\jdk-21.0.13.1+2`；
+  Ghidra 12.2 下载中（`C:\Tools\ghidra_12.2_PUBLIC_20261016.zip`，固定 SHA `2C2CD776…A7BE67`），
+  未解压/试用。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md`（基线 `b139ef1` / `1CAC7C47`、network 行与说明），
+  没有改 `Content/`、`Source/`、关卡或资产。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 3F17FAC03ED0DC770FCEE1D1D83F00314125C025108DDCA78CAB151C19F6D526
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\protector_survey.py --check            # PROTECTOR_SURVEY: CHECK_PASS
+& $python Tools\validate_protector_survey.py --check   # PROTECTOR_SURVEY_VALIDATION: CHECK_PASS
+& $python Tools\validate_replica_package.py --check    # CHECK_PASS
+```
+
+### 下一步
+
+- Ghidra 装好后先反编译 `SS3DGeometryForMuk.dll` 的已知 reader/consumer（HFL/STM/VCH/VCL/ANM），
+  看能否补上地图/角色语义；对 Themida 保护体只做静态观察。
+- 运行受保护客户端需要隔离 VM（GameGuard 反作弊 + Themida 反调试），属 owner 决策。
+
 
 
 
