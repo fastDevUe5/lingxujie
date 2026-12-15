@@ -15,10 +15,12 @@ Outputs under `Saved/ReplicaMap/17/` (not versioned):
   * map_meta.json / map_objects.jsonl / lights.jsonl / zones.jsonl   decoded 17.map
   * vcl.bin / vch.bin       raw 4-byte vertex-colour records (0xAARRGGBB, alpha=0xFF)
 
-Coordinate contract for the glTF files: glTF = (client X, client height Y, -client Z).  This matches
-the old OBJ pipeline's UE result (client X, -client Z, client height) after the Interchange mapping
-measured in LXJ-464 (glTF x,z,y -> UE x,y,z).  UVs are written as stored in the source (no flip);
-winding is written CCW in glTF's right-handed Y-up space.
+Coordinate contract for the glTF files: glTF is in METERS (glTF 2.0 units),
+glTF = (client X, client height Y, -client Z) * 0.01.  Interchange multiplies glTF units by 100
+(GltfUnitConversionMultiplier, InterchangeGltfPrivate.h:24) and maps (x,z,y), so the UE result is
+(client X, -client Z, client height) cm, matching the old OBJ pipeline and the research ledger.
+STM normals get the same Z negation as STM positions.  UVs are written as stored in the source
+(no flip); winding is written CCW in glTF's right-handed Y-up space.
 
 Commands:
     py Tools/replica_map_convert.py --verify-inputs
@@ -44,6 +46,11 @@ RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
 MAP_ID = "17"
 OUT_DIR = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
+# glTF 2.0 positions are metres; the client (and the old OBJ pipeline) uses centimetres.  The
+# Interchange glTF importer multiplies mesh positions by GltfUnitConversionMultiplier = 100
+# (Engine/Plugins/Interchange/Runtime/Source/Import/Private/Gltf/InterchangeGltfPrivate.h:24,
+# InterchangeGltfMesh.cpp:318), so writing cm here would make the imported map 100x too large.
+GLTF_METERS_PER_CM = 0.01
 
 INPUTS = {
     "extracted/Map/17.stm":
@@ -691,9 +698,16 @@ def build_outputs(decoded):
             if not groups:
                 continue
             base = len(positions) // 3
-            positions.extend(obj["positions"])
+            raw_positions = obj["positions"]
+            for index in range(0, len(raw_positions), 3):
+                positions.extend((raw_positions[index] * GLTF_METERS_PER_CM,
+                                  raw_positions[index + 1] * GLTF_METERS_PER_CM,
+                                  -raw_positions[index + 2] * GLTF_METERS_PER_CM))
             if obj["normals"] is not None:
-                normals.extend(obj["normals"])
+                raw_normals = obj["normals"]
+                for index in range(0, len(raw_normals), 3):
+                    normals.extend((raw_normals[index], raw_normals[index + 1],
+                                    -raw_normals[index + 2]))
             else:
                 all_normals = False
             uvs.extend(obj["uvs"])
@@ -737,7 +751,8 @@ def build_outputs(decoded):
             world_x = hfl["left"] + ix * hfl["face_size"]
             client_z = hfl["top"] + iz * hfl["face_size"]
             height = hfl["heights"][iz * yf_x + ix]
-            terrain_positions.extend((world_x, height, -client_z))
+            terrain_positions.extend((world_x * GLTF_METERS_PER_CM, height * GLTF_METERS_PER_CM,
+                                      -client_z * GLTF_METERS_PER_CM))
     terrain_indices = array("I")
     for iz in range(faces_z):
         for ix in range(faces_x):
@@ -749,7 +764,9 @@ def build_outputs(decoded):
     terrain = build_gltf(terrain_positions, None, None, None, list(terrain_indices),
                          name="terrain_17",
                          extras={"map": MAP_ID, "source": "17.hfl",
-                                 "coordinate_contract": "gltf=(clientX,height,-clientZ)",
+                                 "coordinate_contract":
+                                     "gltf meters=(clientX*0.01,height*0.01,-clientZ*0.01); "
+                                     "UE after Interchange=(clientX,-clientZ,height) cm",
                                  "color_table": "VCH is kept in vch.bin; this mesh has no COLOR_0"})
     outputs["terrain.gltf"] = json_bytes(terrain)
 
@@ -845,9 +862,12 @@ def build_ledger(decoded, outputs, bucket_rows):
                    for relative in sorted(INPUTS)},
         "counts": counts, "stm_buckets": bucket_rows,
         "outputs": output_hashes,
-        "coordinate_contract": "gltf=(clientX, clientHeight, -clientZ); UV as stored (no flip)",
+        "coordinate_contract": "gltf meters=(clientX*0.01, clientHeight*0.01, -clientZ*0.01); "
+                               "UE after Interchange=(clientX, -clientZ, clientHeight) cm; "
+                               "UV as stored (no flip)",
         "notes": [
             "STM vertices are world coordinates; no GX_OBJECT transform is applied to them.",
+            "glTF positions are metres (client cm * 0.01); Interchange multiplies glTF by 100 into UE cm.",
             "Materials/textures are recorded, never bound; same-stem DDS candidates are not identity.",
             "VCL is assigned to STM vertices in object/vertex order; VCH is kept raw in vch.bin.",
             "LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST are outside this card and are not consumed.",

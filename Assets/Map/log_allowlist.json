@@ -490,6 +490,12 @@
    "reason": "2026-12-15 LXJ-464 GPU-crash cleanup: after the editor crashed mid-import, the failed rollback left three compiled pilot .uasset files (t_v1_f_lod1*) on disk while the asset registry saw none; EditorAssetLibrary.delete_directory removed the known contents but could not remove the directory node, and the three files were then removed manually. This is the crash-recovery path, not an import defect; count 1 so another directory-removal failure is visible.",
    "recorded": "2026-12-15",
    "count": 1
+  },
+  {
+   "pattern": "glTF Mesh Import Warning message: 网格体拥有未指定材质的图元：terrain_17",
+   "reason": "2026-12-15 LXJ-466 pilot: terrain.gltf is the HFL height field and has no material by design (LXJ-465 does not bind materials/textures; VCH is kept in vch.bin). GLTFMeshFactory.cpp:485-488 logs the warning for a primitive with no material; Interchange's default -1 slot is allowed by the card. One line per terrain import; the pilot imported terrain once.",
+   "recorded": "2026-12-15",
+   "count": 1
   }
  ]
 }
