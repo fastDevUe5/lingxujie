@@ -12112,6 +12112,7 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
 cd C:\Users\tk\Desktop\lingxujie
 py Tools/preflight.py                 # PREFLIGHT: ready
 Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 1B058037BCA176F7BC93A889463D394C65872EA591797E1694E37B0D0A7CDF01
 ```
 
 研究区只读复核：
