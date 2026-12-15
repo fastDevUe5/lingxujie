@@ -11896,6 +11896,47 @@ py Tools/preflight.py      # PREFLIGHT: ready
 2. 研究区 7 个 blocked scope 仍等新证据。
 3. 新增的 `Tools/replica_video_transcode.py` 属探针工具；若 owner 选 ③ 放弃，可连同本段一起删。
 
+## 496. 研究区块 4Z：固定模块表面排查（2026-12-15，负结果）
+
+### 做到哪
+
+- 研究区提交 `dc2e57f`：新增 `Tools/module_surface.py` + `Tools/validate_module_surface.py`，
+  对 **37 个固定 PE** 中的 **11 个游戏/引擎模块**（2,173,590 bytes、10 个唯一哈希；`SS3DGFunc.dll`
+  与 `SS3DGFuncSSE.dll` 同哈希）做哈希绑定表面扫描：无 zlib 签名、无通用压缩导入、
+  无 `SoundList`/`.beff`/`BEFF`/`BEFL`/`.bin`/`BSAD` token；37 个 PE 里只有 `FreeImage.dll` 与
+  `MHAutoPatch.exe` 带 zlib（图像/补丁下载器）。`SoundLib.dll` 唯一的解压导入是 Miles 的
+  `_AIL_decompress_*`（音频）。
+- 结论：**载荷 reader 不在固定引擎模块里**，与 `main_client_absent` 一致；7 个 blocked scope 不变，
+  `dispatch` 仍 **4 ready / 7 blocked**。报告 `Reports/module-surface.json`（`292F8E6C…98F27AA`），
+  校验 `Reports/module-surface-validation.json`（`5C1FAD68…93EDC5CA`，11/11 对照、4/4 变异拒绝）；
+  manifest `60F4D177…7C8562`；199 tests OK。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md`（基线 `dc2e57f` / `60F4D177`、network 行与说明），
+  没有改 `Content/`、`Source/`、关卡或任何资产；没有跑 PIE/MCP。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 27341879FB66D2D0C863AFF6890A220D3AC7D78FC5030FCB6EE3E99AF702A99E
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\module_surface.py --check                 # MODULE_SURFACE: CHECK_PASS
+& $python Tools\validate_module_surface.py --check        # MODULE_SURFACE_VALIDATION: CHECK_PASS
+& $python Tools\validate_replica_package.py --check       # CHECK_PASS
+```
+
+### 下一步
+
+1. 7 个 blocked scope 的共同缺口是缺失的主客户端；4Z 已把固定模块排除完，再做 PE/字符串扫描没有新证据，
+   按纪律停止。要重开需要：未加壳主客户端/原生 reader、拆开加壳 stub、或动态运行环境。
+2. 工程侧仍等 owner 对视频方向的决策（派生 H.264 转码件 / 帧序列播放器 / 放弃）。
+
 
 
 
