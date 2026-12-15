@@ -12469,3 +12469,60 @@ py Tools\next_task.py        # ready scope 中 map_rebuild 已对应 LXJ-465；R
 ### 下一步
 
 - LXJ-465 卡已 ready，等 owner 说开工（或要求调整验收口径/范围）。
+
+## 507. LXJ-465 完成：17 号图固定载荷→数据账+glTF（105 STM 桶 + terrain 524,288 三角），转换/读回/幂等 PASS（2026-12-15）
+
+### 结论
+
+- LXJ-465（`map_rebuild` · 17 号图数据侧）完成，工作提交 `f3399f2`。新增 `Tools/replica_map_convert.py`、
+  `Docs/MAP-REBUILD-17.md`，同步 `Docs/SKILL-MAP-RECON.md` §1b；**未做 UE 导入/关卡重建**（下一卡）。
+- 转换门（实测）：11 个输入 SHA-256 全对；STM 1,563 对象 / 89,013 顶点 / 64,743 面 / 105 材质 /
+  collision 212,708 B；HFL 513×513 采样 / 512×512 面 / 65,536 格 / 70 纹理槽；VCL 89,013 / VCH 278,784 色；
+  MAP 137 GX_OBJECT（16 个唯一名，4 个 `Map_17_*` 坐标全 0）/ 17 灯 / 0 trigger / 32 区；
+  terrain 524,288 三角。全部与研究对象账逐项对账（`scene-semantics-records.jsonl` 的 17 行 +
+  `map-transform-objects.jsonl` 的 137 行逐字段，`group` 索引范围、bbox 箱子内、VCL alpha 全 0xFF）。
+- 产物 `Saved/ReplicaMap/17/`（116 文件，约 21.7 MB，不入 git）：`ledger.json`、`objects.jsonl`、
+  `materials.json`、105 个 `stm/stm_material_###.gltf`（按材质槽合桶，全部 105 槽都有面）、`terrain.gltf`、
+  `hfl.json`、`map_meta.json`、`map_objects.jsonl`、`lights.jsonl`、`zones.jsonl`、`vcl.bin`、`vch.bin`。
+  glTF 坐标契约 `(clientX, clientHeight, -clientZ)`、UV 不翻转、绕序 CCW；**未在 UE 实测**。
+- 实现事实（17 号图实测）：1,563 对象 `flag` 全 0（均有法线）、`tex == vertex_count` 全部成立、
+  face group 的 `group[3]==group[2]` 且 `group[5]=group[6]=0` 全部成立；**`group[1]` 与 324 字节 base 头
+  字段研究区未给语义，只记录不消费**；STM 顶点是世界坐标，不给对象套 GX_OBJECT 变换（对象 bbox 全在
+  GX_METADATA 箱子内）。
+- 工作流小修（本块内）：`preflight` 允许「完成提交时卡先改 `done`、`current.json` 仍指向它」的过渡态
+  （否则完成提交会被自己的状态一致检查挡住）；指针随后由 `handoff.py` 改 `done`。AGENTS/TEMPLATE 已同步。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_convert.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_convert.py --convert
+# CONVERT: PASS（计数行见卡/ Docs/MAP-REBUILD-17.md）
+py Tools\replica_map_convert.py --verify
+# STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 509c5f3fbcb2e9af64eb005e9fb790047523797cd1f6ba890747562786953f21
+# MAP_CONVERT_VERIFY: PASS
+bash Tools/log_scan.sh          # RESULT: 0 problem(s) worth reading
+py Tools\preflight.py           # PREFLIGHT: ready
+bash Tools/audit_tooling.sh     # RESULT: clean
+py Tools/harvest_skill.py --check   # class register is up to date
+py Tools\audit_data.py          # 仍 FileNotFoundError: moxiang-study\stm_exact\17.mtl（已知基线，见 486）
+```
+
+### 覆盖范围与盲区
+
+- 覆盖：输入哈希；解码计数与研究对象账；105 个 STM glTF + terrain glTF 读回（索引越界、三角总数、
+  COLOR_0 计数）；`--verify` 先记哈希再重跑转换，`RERUN_CHANGED: 0` 证明两次字节相同；产物全部在
+  `Saved/ReplicaMap/17/`，未动 `Content/`、`Source/`、`Assets/`、关卡、编辑器。
+- 盲区：**未做 UE 导入/渲染**——glTF 坐标/UV 契约只是按 LXJ-464 的先例约定，要下一卡实测；
+  **材质/贴图身份未绑定**（同 stem DDS 候选不升级）；`group[1]`/324 字节头未知字段未解释；
+  VCL/VCH 到顶点的顺序按对象/顶点顺序约定（数量已对齐，运行时顺序未证明）；
+  `Map_17_*` 4 个运行时散布坐标全 0 不放置；LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST 不消费；
+  Map 域 MOD/CHR 摆件未转换；其余 71 张图与 19 号图不在本卡；旧 `audit_data.py` 仍失败（已知基线）。
+
+### 下一步
+
+- 建议下一卡 LXJ-466：17 号图 **UE 导入/关卡重建**——用官方 Interchange 导入 105 个 STM glTF 桶 + terrain，
+  先 pilot ≤12 桶验证坐标/UV/绕序与材质槽映射，再全量；同时处理旧 `audit_data.py` 迁移/退役。
+  备选：`audio_event_mapping`（研究区 ready、尚无卡）。等 owner 选定后写卡。

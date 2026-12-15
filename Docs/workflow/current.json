@@ -2,26 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "ready",
-  "phase": "LXJ-465 任务卡已写（map_rebuild · 17 号图数据侧）：固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} → 数据账 + glTF 中间几何；不含 UE 导入/关卡重建，不含其余 71 张图与 Map 域 MOD/CHR 摆件；等 owner 说开工。",
+  "status": "done",
+  "phase": "LXJ-465 完成（map_rebuild · 17 号图数据侧）：固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} → Saved/ReplicaMap/17/（ledger + objects/materials + 105 STM glTF 桶 + terrain.gltf 524,288 三角 + hfl/map/灯/区/顶点色）；转换、读回、幂等全 PASS；未做 UE 导入/关卡重建，下一卡建议 LXJ-466。",
   "last_completed": {
-    "id": "TASK-CARD-LXJ-465",
-    "file": "Docs/tasks/LXJ-465-map-rebuild-17.md",
-    "commit": "95e1d97",
-    "summary": "新增 Docs/tasks/LXJ-465-map-rebuild-17.md（scope map_rebuild，ready）：17 号图数据侧 11 个输入 SHA-256 已复算；计数表 STM 1563 对象/89013 顶点/64743 面/105 材质/collision 212708、HFL 513x513 采样/512x512 面/65536 格/70 纹理槽/VCH 278784、VCL 89013、MAP 137 GX_OBJECT/17 灯/32 区；不读旧 stm_exact 等中间文件，不导入 UE。顺手修 preflight：last_completed 的卡检查只在 status=done 时要求 done（写卡交接的 last_completed 可以指向 ready 卡）。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready；py Tools/handoff.py --check -> HANDOFF: OK；preflight.check_card(LXJ-465, ready) -> 0 problems；LXJ-464 done -> 0 problems。研究区输入哈希与计数由 Saved/scratch/map17_facts.py 实跑（11 个 SHA-256 与卡一致）；STM 顶点世界坐标由 Saved/scratch/probe_stm17.py 实跑（对象 0 bbox x[11835.2,12489.7] y[3953.7,4504.6] z[8296.0,9461.4]）。未跑地图转换（本卡未开工）；旧 Tools/audit_data.py 仍因研究区旧路径缺失失败（486 基线，不是本卡引入）。"
-  },
-  "next_task": {
     "id": "LXJ-465",
     "file": "Docs/tasks/LXJ-465-map-rebuild-17.md",
-    "objective": "用研究区固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} 重建 17 号图（兰州）数据账与 UE 可导入 glTF 中间几何（Saved/ReplicaMap/17/），逐项对上研究报告计数、两次运行字节相同；不读旧研究中间文件、不导入 UE、不绑材质贴图。"
+    "commit": "f3399f2",
+    "summary": "新增 Tools/replica_map_convert.py（--verify-inputs/--convert/--verify）与 Docs/MAP-REBUILD-17.md；同步 SKILL-MAP-RECON §1b。实测：11 输入哈希 PASS；STM 1563 对象/89013 顶点/64743 面/105 材质/collision 212708B；HFL 513x513 采样/512x512 面/65536 格/70 纹理槽；VCL 89013/VCH 278784 色；MAP 137 GX_OBJECT/17 灯/0 trigger/32 区；terrain 524288 三角；与研究 ledger 逐项及 137 行 GX_OBJECT 逐字段对账；105 桶全部有面。产物 116 文件约 21.7MB 在 Saved/ReplicaMap/17（不入 git）。未动 Content/Source/Assets/关卡/编辑器。工作流小修：preflight 允许完成提交时卡先 done、current.json 随后由 handoff 改 done。",
+    "verified": "py Tools/replica_map_convert.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--convert -> CONVERT: PASS（计数行全匹配）；--verify -> STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0；OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 509c5f3fbcb2e9af64eb005e9fb790047523797cd1f6ba890747562786953f21；MAP_CONVERT_VERIFY: PASS。bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date。py Tools/audit_data.py 仍 FileNotFoundError 研究区旧路径 stm_exact/17.mtl（486 基线，非本卡引入）。盲区：未做 UE 导入/渲染（坐标/UV 契约未在 UE 实测）；材质/贴图身份未绑定；STM group[1]/324 字节头未知字段不消费；VCL/VCH 顺序为对象/顶点约定；Map_17_* 散布坐标全 0 未放置；Map 域 MOD/CHR 未转换。"
   },
+  "next_task": null,
   "next_candidates": [
     {
+      "scope": "map_rebuild",
+      "reason": "LXJ-465 数据侧完成；下一步建议 17 号图 UE 导入/关卡重建（LXJ-466 待写卡）：官方 Interchange 导入 105 桶 + terrain，pilot ≤12 桶先验坐标/UV/绕序，再处理旧 audit_data 迁移。"
+    },
+    {
       "scope": "audio_event_mapping",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；排在 LXJ-465（map_rebuild 17 数据侧）之后。"
+      "reason": "研究区 dispatch.ready 且尚无任务卡；可作备选。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-15 批准工作流 1+2+3+4，并选定 map_rebuild 为下一张卡；LXJ-465 任务卡已写入（map_rebuild 的 17 号图数据侧，ready），等 owner 说开工。"
+  "owner_instruction": "owner 2026-12-15 同意按 LXJ-465 卡开工；数据侧已 PASS 交付。下一卡等 owner 选定（建议 17 号图 UE 导入/关卡重建，备选 audio_event_mapping）。"
 }
