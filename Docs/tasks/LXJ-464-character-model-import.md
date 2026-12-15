@@ -258,6 +258,27 @@ bash Tools/uepy.sh Tools/replica_model_verify.py   # mode=verify
   9 SkeletalMesh + 9 Skeleton + 9 PhysicsAsset + 3 StaticMesh，`MATERIAL_ASSETS_CREATED: 0`。
   全量 import **未执行**。
 
+### 复算卡点数据
+
+```powershell
+py Tools\replica_model_import.py --analyze
+# SOURCE_RECORDS: 4329
+# SKINNED_RECORDS: 1938
+# ROOT_COUNTS: 1=1309 2=609 3=2 4=2 15=7 16=9
+# MULTI_ROOT_SKINNED_RECORDS: 629
+# DUPLICATE_BONE_NAME_RECORDS: 6
+# DUPLICATE_SANITIZED_BONE_NAME_RECORDS: 6
+# BONE_NAMES_WITH_SPACE: 66187
+# BONE_NAMES_WITH_PLUS: 0
+# MATERIAL_NUM_ZERO_RECORDS: 1
+# EMPTY_RECORDS: 1
+# INFLUENCES_TRUNCATED_VERTICES: 4806
+# NONFINITE_POSITIONS: 92
+# NONFINITE_NORMALS: 132
+```
+
+（最后三行来自已完成的 `conversion.jsonl`；详细列表在 `Saved/ReplicaModels/analysis.json`。）
+
 ### 未通过（保留真实 FAIL，不改期望值）
 
 `PILOT: 4/12 passed, 8 failed / PILOT: FAIL`。通过：`w_kwon+10`、`m_face01`、`ef_sword001`、

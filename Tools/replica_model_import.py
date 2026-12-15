@@ -13,6 +13,7 @@ Modes:
   verify-inputs   six frozen hashes + all 4,329 MOD payloads -> inputs.json
   names           pack-qualified asset paths, collision check, assets.jsonl
   convert         MOD -> glTF + deterministic roundtrip gate (resumable, limit)
+  analyze         reproducible source-structure counts for the card blockers (no asset writes)
   pilot           12 covering records: convert -> Interchange import -> readback gate
   import          batch Interchange import of already-converted records (resumable, limit)
   rollback        stop-loss: delete /Game/Replica/Characters and Saved/ReplicaModels (yes=true)
@@ -132,6 +133,89 @@ def mode_status():
     log("IMPORTED: %d/%d" % (len(imports), EXPECTED_CONVERTED))
     log("CONVERSION_FAILURES_LOGGED: %d" % conv_failures)
     log("IMPORT_FAILURES_LOGGED: %d" % import_failures)
+    return 0
+
+
+def mode_analyze():
+    """Recompute the source-structure facts behind the LXJ-464 blockers.
+
+    No Content or conversion row is written; this is the reproducible command for the
+    multi-root / duplicate-bone / zero-material / non-finite numbers in the task-card result.
+    """
+    if not require_inputs("ANALYSIS"):
+        return 1
+    records = R.load_records()
+    conversion = R.load_conversion()
+    root_counts = {}
+    multi_root = []
+    duplicate_names = []
+    duplicate_sanitized = []
+    bone_names_with_space = 0
+    bone_names_with_plus = 0
+    material_zero = []
+    empty = []
+    for record in records:
+        identity = record["identity"]
+        cls = R.model_class(record)
+        if cls == "SKIP_EMPTY":
+            empty.append(identity)
+            continue
+        if record.get("material_num") == 0:
+            material_zero.append(identity)
+        if cls != "SkeletalMesh":
+            continue
+        parsed = R.parse_mod(R.payload_path(record))
+        bones = [obj for obj in parsed["objects"] if obj["marker"] == R.MOD_BONE_MARKER]
+        indices = {bone["index"] for bone in bones}
+        roots = [bone for bone in bones
+                 if bone["parent"] == R.MOD_ROOT_PARENT or bone["parent"] not in indices]
+        root_counts[len(roots)] = root_counts.get(len(roots), 0) + 1
+        if len(roots) > 1:
+            multi_root.append(identity)
+        names = [bone["name"] for bone in bones]
+        if len(set(names)) != len(names):
+            duplicate_names.append({
+                "identity": identity,
+                "bone_count": len(names),
+                "duplicate_names": len(names) - len(set(names)),
+            })
+        sanitized = [R.sanitize_interchange_name(name, True) for name in names]
+        if len(set(sanitized)) != len(sanitized):
+            duplicate_sanitized.append(identity)
+        bone_names_with_space += sum(1 for name in names if " " in name)
+        bone_names_with_plus += sum(1 for name in names if "+" in name)
+    totals = conversion_totals(conversion)
+    analysis = {
+        "source_records": len(records),
+        "skinned_records": sum(root_counts.values()),
+        "root_counts": {str(key): root_counts[key] for key in sorted(root_counts)},
+        "multi_root_identities": sorted(multi_root),
+        "duplicate_bone_name_records": sorted(duplicate_names, key=lambda row: row["identity"]),
+        "duplicate_sanitized_bone_name_records": sorted(duplicate_sanitized),
+        "bone_names_with_space": bone_names_with_space,
+        "bone_names_with_plus": bone_names_with_plus,
+        "material_num_zero_identities": sorted(material_zero),
+        "empty_identities": sorted(empty),
+        "conversion": totals,
+    }
+    with open(os.path.join(R.LOCAL_ROOT, "analysis.json"), "w", encoding="utf-8",
+              newline="\n") as handle:
+        json.dump(analysis, handle, ensure_ascii=False, sort_keys=True, indent=1)
+    log("SOURCE_RECORDS: %d" % len(records))
+    log("SKINNED_RECORDS: %d" % analysis["skinned_records"])
+    log("ROOT_COUNTS: %s" % " ".join("%d=%d" % (key, root_counts[key])
+                                      for key in sorted(root_counts)))
+    log("MULTI_ROOT_SKINNED_RECORDS: %d" % len(multi_root))
+    log("DUPLICATE_BONE_NAME_RECORDS: %d" % len(duplicate_names))
+    log("DUPLICATE_SANITIZED_BONE_NAME_RECORDS: %d" % len(duplicate_sanitized))
+    log("BONE_NAMES_WITH_SPACE: %d" % bone_names_with_space)
+    log("BONE_NAMES_WITH_PLUS: %d" % bone_names_with_plus)
+    log("MATERIAL_NUM_ZERO_RECORDS: %d" % len(material_zero))
+    log("EMPTY_RECORDS: %d" % len(empty))
+    log("INFLUENCES_TRUNCATED_VERTICES: %d" % totals["truncated"])
+    log("NONFINITE_POSITIONS: %d" % totals["nonfinite_positions"])
+    log("NONFINITE_NORMALS: %d" % totals["nonfinite_normals"])
+    log("ANALYSIS: ok (Saved/ReplicaModels/analysis.json)")
     return 0
 
 
@@ -554,6 +638,8 @@ def main():
         return R.mode_names()
     if mode == "convert":
         return mode_convert(limit if limit is not None else 300)
+    if mode == "analyze":
+        return mode_analyze()
     if mode == "pilot":
         return mode_pilot()
     if mode == "import":

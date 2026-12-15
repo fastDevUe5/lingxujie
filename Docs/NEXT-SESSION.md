@@ -12234,6 +12234,26 @@ $env:PYTHONPATH='Tools'
 py Tools\replica_model_import.py --verify-inputs    # INPUTS: PASS
 py Tools\replica_model_import.py --names            # NAMING: PASS
 py Tools\replica_model_import.py --convert --limit 5000  # CONVERSION: PASS
+py Tools\replica_model_import.py --analyze          # 见下方卡点复算
+```
+
+卡点复算（2026-12-15 实跑）：
+
+```
+SOURCE_RECORDS: 4329
+SKINNED_RECORDS: 1938
+ROOT_COUNTS: 1=1309 2=609 3=2 4=2 15=7 16=9
+MULTI_ROOT_SKINNED_RECORDS: 629
+DUPLICATE_BONE_NAME_RECORDS: 6
+DUPLICATE_SANITIZED_BONE_NAME_RECORDS: 6
+BONE_NAMES_WITH_SPACE: 66187
+BONE_NAMES_WITH_PLUS: 0
+MATERIAL_NUM_ZERO_RECORDS: 1
+EMPTY_RECORDS: 1
+INFLUENCES_TRUNCATED_VERTICES: 4806
+NONFINITE_POSITIONS: 92
+NONFINITE_NORMALS: 132
+ANALYSIS: ok (Saved/ReplicaModels/analysis.json)
 ```
 
 编辑器内 pilot（会更新 `Saved/ReplicaModels/pilot.json`，当前 4/12）：
@@ -12254,7 +12274,6 @@ bash Tools/uepy.sh Tools/replica_model_import.py
 - **B**：不改卡则按止损回退 `/Game/Replica/Characters` 与 `Saved/ReplicaModels/**`；
   本卡不能报 PASS。当前 12 条 pilot 资产是否保留等 owner 一句话。
 - `current.json` 已改 `status: blocked`，`blocked.reason` 写四个决策点；本卡状态 `blocked`。
-
 
 
 
