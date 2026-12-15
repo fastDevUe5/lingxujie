@@ -11850,6 +11850,52 @@ py Tools/preflight.py     # PREFLIGHT: ready
 2. 研究区 `video_playback` 资料仍 ready（1,747 帧 + PCM 已验收），但工程侧官方 Media 路径不可用。
 3. 可派工卡已全部完成（LXJ-454/455/462/463）；项目暂无新卡，等 owner 派工或选视频方向。
 
+## 495. 清理 Saved + 视频路线 ① 探针：转码件能被 WMF 打开，但播放进度未证实（2026-12-15）
+
+### 做到哪
+
+- **清理（到点一次）**：`Cleanup.ps1 -Apply` 删 3,047 个文件 / 1,187.3 MB，`Saved` 7,089.9 → **5,902.5 MB**，
+  失败 0（截图最多 14 天/120 张、日志 15 个照旧保留）。记录进 `Saved/cleanup.log`（不入库）。
+- **视频后续探针**（owner 说“继续”后；原 LXJ-463 结论不变：原始 MPEG-1 PS 打不开）：
+  - 新增 `Tools/replica_video_transcode.py`：由研究区 4V 固定产物（`Intro.video.es`、`Intro.audio.mp2`、
+    `Reports/video-pcm.json` 哈希校验通过）用 PyAV 的 `libx264`(crf18/medium) + `aac`(192k) 生成
+    `Saved/ReplicaVideo/transcode/Intro.h264.mp4`（不落库、非资产）。结果 **12,093,952 B**、
+    SHA-256 `c7c3c4a9…a71faa`、回读 h264 720x540 29.97、**1,747 帧**、aac 44.1k 2ch 2,573,312 samples、
+    58.351746 s、`TRANSCODE: PASS`（两次生成哈希一致）。
+  - 探针新增 `mode=mp4`：`MP4_OPEN: true`、`MEDIA_READY: true`、`MEDIA_TRACKS: video=1 audio=1`、
+    `(720, 540)`、`MEDIA_DURATION: 58.35`、`MEDIA_ERROR: false` → **`VIDEO_MEDIA: SUPPORTED`**。
+  - **未证实**：`MEDIA_TIME` 连续两次都是 `0.0`（attach transient `MediaTexture` 也不动），
+    所以没有“在出帧/出声”的证据；需要真正的 MediaTexture 消费方 + PIE（功能实现，不在探针里）。
+    不能拿 `MEDIA_PLAYING: true` 当播放成功。
+  - 依赖：转码脚本要 numpy + PyAV 19.1.0；`py`(3.12.10) 没 numpy，要用 DSH Python + `PYTHONPATH` 指研究区 pylibs（卡里有命令）。
+  - 探针脚本顺带修了 `MEDIA_TIME`/`MEDIA_DURATION` 的 `Timespan` 读取（Python 没有 `get_total_seconds`，改用 `to_dict()`）。
+- `current.json` 仍为 blocked：视频方向是否采用派生转码件、是否要建片头播放功能，等 owner 定；
+  研究区 7 个 scope 等新证据。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+$env:PYTHONPATH='C:\Users\tk\Desktop\moxiang-study\.scratch\pylibs'
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Tools\replica_video_transcode.py
+# TRANSCODE: PASS / frames=1747 / sha256 c7c3c4a9...a71faa
+# command.json {"mode":"mp4"} 然后 {"mode":"query"}
+bash Tools/uepy.sh Tools/replica_video_probe.py
+# MEDIA_READY: true / MEDIA_DURATION: 58.35 / MEDIA_TIME: 0.0 / MEDIA_TRACKS: video=1 audio=1 / VIDEO_MEDIA: SUPPORTED
+bash Tools/log_scan.sh     # RESULT: 0
+py Tools/preflight.py      # PREFLIGHT: ready
+```
+
+编辑器：pid 24680 是 12-12 那次；本次 12-15 用 `EditorGuard -Action restart -ApplyLayout` 重新拉起
+（之前已关），MCP 8000 就绪，布局已重贴；`Status.ps1` 报 level `L_Character`、相机未手动改动。
+本次只读媒体文件，没动关卡/相机；`Saved/ReplicaVideo/transcode/` 是探针输出，不入库。
+
+### 下一步
+
+1. 等 owner：是否采用派生 H.264 转码件（路线 ①）；若采用，下一步才是“MediaTexture + PIE 证明播放”和片头功能。
+2. 研究区 7 个 blocked scope 仍等新证据。
+3. 新增的 `Tools/replica_video_transcode.py` 属探针工具；若 owner 选 ③ 放弃，可连同本段一起删。
+
 
 
 

@@ -34,8 +34,21 @@ def duration_seconds():
     if PLAYER is None:
         return None
     try:
-        return float(PLAYER.get_duration().get_total_seconds())
+        parts = PLAYER.get_duration().to_dict()
+        return (parts["days"] * 86400 + parts["hours"] * 3600 + parts["minutes"] * 60
+                + parts["seconds"] + parts["milliseconds"] / 1000.0)
     except Exception:  # noqa: BLE001 - empty/invalid duration
+        return None
+
+
+def time_seconds():
+    if PLAYER is None:
+        return None
+    try:
+        parts = PLAYER.get_time().to_dict()
+        return (parts["days"] * 86400 + parts["hours"] * 3600 + parts["minutes"] * 60
+                + parts["seconds"] + parts["milliseconds"] / 1000.0)
+    except Exception:  # noqa: BLE001
         return None
 
 

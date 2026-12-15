@@ -15,7 +15,19 @@ _TOOLS = os.path.join(unreal.Paths.project_dir(), "Tools")
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
 
-# Do NOT pop the module: it holds the MediaPlayer between run_python calls (the open is async).
+COMMAND = os.path.join(unreal.Paths.project_dir(), "Saved", "ReplicaVideo", "command.json")
+_mode_for_import = "query"
+if os.path.exists(COMMAND):
+    try:
+        with open(COMMAND, encoding="utf-8-sig") as _handle:
+            _mode_for_import = json.load(_handle).get("mode", "query")
+    except (OSError, json.JSONDecodeError):
+        pass
+if _mode_for_import in ("open", "control", "mpeg", "mp4"):
+    # A fresh open needs the current module code; query/play/close must keep the cached player.
+    sys.modules.pop("replica_video_media", None)
+
+# Do NOT pop the module on query/play/close: it holds the MediaPlayer between run_python calls.
 import replica_video_media as M  # noqa: E402
 
 RESEARCH_ROOT = r"C:\Users\tk\Desktop\moxiang-study"
@@ -89,6 +101,18 @@ def mode_mpeg():
     return 0
 
 
+def mode_mp4():
+    """Follow-up spike: a derived H.264/AAC MP4 (local, not an asset) through the same path."""
+    candidate = os.path.join(LOCAL_ROOT, "transcode", "Intro.h264.mp4")
+    if not os.path.isfile(candidate):
+        log("MP4_SOURCE: missing")
+        return 1
+    log("MP4_SOURCE: %d bytes sha256=%s" % (os.path.getsize(candidate), sha256_file(candidate)))
+    player, opened = M.open_source(candidate.replace("\\", "/"))
+    log("MP4_OPEN: %s" % ("true" if opened else "false"))
+    return 0
+
+
 def mode_query():
     player = M.PLAYER
     if player is None:
@@ -102,6 +126,7 @@ def mode_query():
     log("MEDIA_ERROR: %s" % ("true" if player.has_error() else "false"))
     log("MEDIA_URL: %s" % player.get_url())
     log("MEDIA_DURATION: %s" % M.duration_seconds())
+    log("MEDIA_TIME: %s" % M.time_seconds())
     video_tracks = int(player.get_num_tracks(unreal.MediaPlayerTrack.VIDEO))
     audio_tracks = int(player.get_num_tracks(unreal.MediaPlayerTrack.AUDIO))
     log("MEDIA_TRACKS: video=%d audio=%d" % (video_tracks, audio_tracks))
@@ -136,6 +161,8 @@ def main():
         return mode_control()
     if mode == "mpeg":
         return mode_mpeg()
+    if mode == "mp4":
+        return mode_mp4()
     if mode == "query":
         return mode_query()
     if mode == "play":

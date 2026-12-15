@@ -140,3 +140,37 @@ bash Tools/uepy.sh Tools/replica_video_probe.py
    ② 用「帧序列 + 声音」自造播放器（非官方 Media 路径，需明确批准）；③ 放弃运行时播放。
 2. 研究区的 `video_playback` 资料仍是 ready（1,747 帧 + PCM 已验收），但工程侧官方 Media 路径不可用。
 3. 其余可派工卡已全部完成；项目回到等 owner 决策的状态。
+
+## 后续探针（2026-12-15）：路线 ① 的转码件能被 WMF 打开
+
+> 原卡结论不变（原始 MPEG-1 PS 打不开，已停止）；owner 在 12-12 之后说“继续”，未指定三选一，
+> 这里只验证路线 ① 的**派生文件**是否能走官方 `UMediaPlayer`，没有改卡、没有做播放器、没有动原文件。
+
+- 新增 `Tools/replica_video_transcode.py`：从研究区 4V 的固定产物（`Intro.video.es`
+  `A5C3717A…D06C62`、`Intro.audio.mp2` `04244774…87DE747`、`Reports/video-pcm.json` `0646AAD2…F626C`，只读）
+  用 PyAV 19.1.0 的 `libx264`（crf 18、preset medium）+ `aac`（192k）生成
+  `Saved/ReplicaVideo/transcode/Intro.h264.mp4`；不落库、不是资产。
+- 实测转码：**12,093,952 B**，SHA-256 `c7c3c4a9…a71faa`；回读 `h264 720x540 30000/1001`、
+  **1,747 帧**、`aac 44100 Hz 2 ch`、`2,573,312 samples`（比源多 896 个填充样本）、时长 58.351746 s；
+  `TRANSCODE: PASS`。两次生成哈希一致。
+- WMF 实测（同一 `UMediaPlayer` + `UFileMediaSource`，探针新增 `mode=mp4`）：
+  `MP4_OPEN: true`、`MEDIA_READY: true`、`MEDIA_TRACKS: video=1 audio=1`、`MEDIA_VIDEO: (720, 540)`、
+  `MEDIA_DURATION: 58.35`、`MEDIA_PLAYING: true`、`MEDIA_ERROR: false`、`VIDEO_MEDIA: SUPPORTED`。
+- **还没证明的**：`MEDIA_TIME` 在编辑器里连续两次都是 `0.0`（已 attach 一个 transient `MediaTexture` 也不动），
+  所以“真的在出帧/出声”没有证据；要证明它需要真正的 `MediaTexture` 消费方 + PIE（原卡第 4 步），
+  这属于功能实现，不在这次探针里。不要用“MEDIA_PLAYING: true”当播放成功。
+- 结论：对“能不能播”这个问题，**路线 ① 在打开/元数据层面可行，播放进度仍未验证**；是否采用派生转码件、
+  以及是否要建片头播放功能，仍需 owner 决定。
+
+### 复核命令
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+$env:PYTHONPATH='C:\Users\tk\Desktop\moxiang-study\.scratch\pylibs'
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Tools\replica_video_transcode.py
+# TRANSCODE_OUTPUT: ... (12093952 bytes, sha256 c7c3c4a9...a71faa)
+# TRANSCODE_VIDEO: h264 720x540 30000/1001 frames=1747 / TRANSCODE: PASS
+# command.json 写 {"mode":"mp4"}，再写 {"mode":"query"}：
+bash Tools/uepy.sh Tools/replica_video_probe.py
+# MEDIA_READY: true / MEDIA_DURATION: 58.35 / MEDIA_TIME: 0.0 / MEDIA_TRACKS: video=1 audio=1
+```
