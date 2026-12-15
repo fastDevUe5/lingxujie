@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-12",
+  "updated": "2026-12-15",
   "status": "blocked",
-  "phase": "LXJ-454/455/462/463 全部收口：贴图 7,135、WAV 467、MP3 12 已导入并验收；视频 spike 判定 WMF 打不开 MPEG-1 PS（VIDEO_MEDIA: UNSUPPORTED），需要 owner 选转码/帧播放器/放弃；研究区 7 个 blocked scope 等新证据",
+  "phase": "LXJ-454/455/462/463 收口；12-15 清理 Saved（7.09→5.90 GB）并验证视频路线 ①：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、58.35s），但播放进度 MEDIA_TIME 仍为 0，需 MediaTexture+PIE 才能证明；视频方向与片头功能仍待 owner 决策；研究区 7 个 blocked scope 等新证据",
   "last_completed": {
-    "id": "LXJ-463",
-    "commit": "fb2b1d0",
-    "summary": "LXJ-463 spike：官方 UMediaPlayer + UFileMediaSource（WmfMedia）判定。对照 control.wav 44.1k PCM → MEDIA_READY true / 1 audio track，证明文件 URL 与 WMF 路径正常；Intro.avi OpenSource true 但异步失败（LogWmfMedia: Failed to resolve byte stream … 不支持给定的 URL 的字节流类型），7s 后 ready false / 0 tracks；同字节 .mpg 复制 OpenSource 立即 false（LogMediaUtils: Cannot play … none of the enabled media players can play it）。结论 WMF 无 MPEG-1 PS 解码器，VIDEO_MEDIA: UNSUPPORTED；按卡片止损未写自定义帧播放器、未转码。新增 replica_video_probe.py / replica_video_media.py；log_allowlist 为两条探测错误加 count=2 的说明；log_scan RESULT 0、preflight ready。",
-    "verified": "control: MEDIA_READY true / video=0 audio=1；avi: MEDIA_READY false / 0 tracks / VIDEO_MEDIA UNSUPPORTED；mpg: MPEG_OPEN false；LogWmfMedia + LogMediaUtils 两条错误已记录并计入 allowlist（各 2）；bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；未跑 PIE、未转码、未改插件。"
+    "id": "LXJ-463-FOLLOWUP",
+    "commit": "97fa780",
+    "summary": "① Cleanup.ps1 -Apply：删 3,047 文件 / 1,187.3 MB，Saved 7,089.9→5,902.5 MB，失败 0。② 新增 Tools/replica_video_transcode.py：从研究区 4V 固定产物（Intro.video.es A5C3717A…/Intro.audio.mp2 04244774…/Reports/video-pcm.json 0646AAD2…）用 PyAV libx264(crf18) + AAC(192k) 生成 Saved/ReplicaVideo/transcode/Intro.h264.mp4；12,093,952 B，sha256 c7c3c4a9…a71faa（两次生成一致）；回读 h264 720x540 30000/1001、1,747 帧、aac 44.1k 2ch 2,573,312 samples、58.351746 s，TRANSCODE PASS。③ 探针 mode=mp4：MP4_OPEN true / MEDIA_READY true / video=1 audio=1 / MEDIA_DURATION 58.35 / MEDIA_ERROR false / VIDEO_MEDIA SUPPORTED；原始 MPEG-1 PS 仍 UNSUPPORTED（LXJ-463 结论不变）。④ 未证实：MEDIA_TIME 连续 0.0（transient MediaTexture 也不动），需真正 MediaTexture 消费方 + PIE 才能证明出帧/出声。⑤ 修 Timespan 读取（to_dict），探针按模式刷新模块。",
+    "verified": "TRANSCODE: PASS（sha256 c7c3c4a9…）；probe query：MEDIA_READY true / MEDIA_DURATION 58.35 / MEDIA_TIME 0.0 / MEDIA_TRACKS video=1 audio=1 / VIDEO_MEDIA SUPPORTED；bash Tools/log_scan.sh -> RESULT 0；py Tools/preflight.py -> PREFLIGHT ready；Tools/audit_tooling.sh -> RESULT clean。"
   },
   "next_task": {
     "id": "LXJ-463",
     "file": "Docs/tasks/LXJ-463-video-playback.md",
-    "objective": "WMF 官方 Media 路径已判定 UNSUPPORTED；等 owner 选①外部转码 H.264/MP4、②批准帧序列播放器、③放弃运行时播放，再继续。"
+    "objective": "原始 MPEG-1 PS 被 WMF 拒绝（UNSUPPORTED）；路线 ① 的派生 H.264/AAC 转码件能被 WMF 打开（ready、1 video+1 audio、720x540、58.35s），但播放进度未证实。等 owner 定：是否采用派生转码件；若采用，下一步是 MediaTexture 消费方 + PIE 证明出帧/出声，以及是否要做片头播放功能。"
   },
   "blocked": {
-    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。video_playback 的官方 Media 路径被 Windows Media Foundation 拒绝（WMF 没有 MPEG-1 Program Stream 解码器），要播片头只能由 owner 选：① 外部转码成 H.264/MP4 再走 UMediaPlayer；② 批准「帧序列 + 声音」的自定义播放器；③ 放弃运行时播放。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据。"
+    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。视频：原始 MPEG-1 PS 官方 WMF 路径 UNSUPPORTED；派生 H.264/AAC 转码件能打开但播放进度未证实，且是否采用转码路线/是否做片头功能是 owner 决策。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据。"
   },
-  "owner_instruction": "LXJ-462 已完成（12 个 USoundWave，data==R(source) 零差异、幂等）；LXJ-463 spike 结论是 VIDEO_MEDIA: UNSUPPORTED——WMF 打不开固定 MPEG-1 PS，对照 WAV 能打开，所以不是路径问题。开 LXJ-462 前顺手修掉了 Home Screen 的 google generate_204 日志刷屏（Config/DefaultEngine.ini: HomeScreen.EnableHomeScreen=0，owner 批准重启，pid 24680，日志已轮换）。现在没有可执行的卡：要播片头需要你选转码/帧播放器/放弃；研究区 7 个 scope 等新证据。编辑器在跑（pid 24680，L_Character，camera -29,-265,116 yaw 90 pitch -6，未跑 reset_view）。Saved 7.1GB / 1242 截图超过清理触发线。"
+  "owner_instruction": "本轮（12-15）清理了 Saved（7.09→5.90 GB）并做了视频路线 ① 探针：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、duration 58.35s），但 MEDIA_TIME 一直是 0，出帧/出声还没证明。请定：是否采用派生转码件（①）；若采用要我做 MediaTexture+PIE 验证和片头播放功能吗？不采用就选 ③ 放弃（探针工具可删）或 ② 帧序列播放器（非官方，需明确批准）。研究区 7 个 scope 仍需新证据。编辑器：12-15 用 EditorGuard restart -ApplyLayout 拉起（MCP 8000，L_Character）；不要把 MEDIA_PLAYING true 当播放成功。"
 }
