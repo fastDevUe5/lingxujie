@@ -496,6 +496,18 @@
    "reason": "2026-12-15 LXJ-466 pilot: terrain.gltf is the HFL height field and has no material by design (LXJ-465 does not bind materials/textures; VCH is kept in vch.bin). GLTFMeshFactory.cpp:485-488 logs the warning for a primitive with no material; Interchange's default -1 slot is allowed by the card. One line per terrain import; the pilot imported terrain once.",
    "recorded": "2026-12-15",
    "count": 1
+  },
+  {
+   "pattern": "ObjectTools.cpp] [Line: 4045]",
+   "reason": "2026-12-16 LXJ-467 diagnostic probe: the scratch normal-flip material M_LXJ467_NormalFlip was still loaded when delete_directory was first attempted in the running editor, so ForceDeleteObjects could not unload its package (handled ensure + EnsureFailed echo, two lines). SystemLibrary.collect_garbage() followed by delete_asset/delete_directory removed the asset in the same session; the material root registry verified 104/104 afterwards and MATERIAL_BIND passed. The asset was scratch and is gone; a new occurrence means a loaded asset is being deleted again without GC.",
+   "recorded": "2026-12-16",
+   "count": 2
+  },
+  {
+   "pattern": "DeleteDirectory: Not all assets were deleted.",
+   "reason": "2026-12-16 LXJ-467 diagnostic probe: the first delete_directory of /Game/Replica/Map/17_Materials/_Probe failed with the same ForceDeleteObjects ensure above because the scratch material was still loaded; after collect_garbage() + delete_asset the directory was removed and does_asset_exist returned False. Scratch-only, left the project assets clean; a repeat means a real asset was left loaded during deletion.",
+   "recorded": "2026-12-16",
+   "count": 1
   }
  ]
 }

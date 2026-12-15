@@ -103,4 +103,5 @@ py Tools\replica_map_convert.py --verify
 
 UE 导入/读回/几何验证关卡已由 LXJ-466 完成（见 [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)）：
 105 桶 + terrain → `/Game/Replica/Map/17/` 106 个 `UStaticMesh`，`/Game/Maps/L_ReplicaMap17`。
-下一卡：材质/贴图绑定与 17 灯复刻、Map 域摆件，另行处理。
+材质/贴图绑定已由 LXJ-467（2026-12-16）完成：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 STM 材质槽 + terrain 地面材质，
+资产在 `/Game/Replica/Map/17_Materials/`）。下一卡：17 灯/雾/后处理复刻、Map 域摆件/特效、碰撞/可走性，另行处理。

@@ -4,6 +4,9 @@
 > 这是**映射关系**的权威入口；流程看 `SKILL-MAP-RECON.md`，历史看 `NEXT-SESSION.md`。
 > **2026-12-15 更新**：研究区旧中间文件（`stm_exact/`、`maps/`、`terrain/`、`resources/`）已不存在，本文的旧 OBJ/摆件/
 > 地面章节只作历史记录；17 号图的新固定载荷管线见 `MAP-REBUILD-17.md`（数据侧）与 `MAP-IMPORT-17.md`（UE 导入/读回）。
+> **2026-12-16 更新（LXJ-467）**：17 号图材质/贴图绑定见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)：
+> 105 个 STM 桶 + terrain → `/Game/Replica/Map/17_Materials/` 下 104 个新材质/贴图资产（4 材质 + 4 地面贴图 + 95 贴图 MIC +
+> `MI_unresolved`）；贴图源是 `/Game/Replica/Textures/Map/*`（LXJ-454），不是旧 `/Game/Moxiang/*`。
 
 ---
 
@@ -170,4 +173,5 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `build_character.py` | `batch/m_character_stand.gltf`、5 个基础部件 `.mod` + 2 个装备模型 `.mod`（`23250`/`27250`）、`resources/{dds,tga,tif}` | `/Game/.../m_character_stand/{Textures,Materials}`、15 个材质槽、广场上的 `MX_CHAR_LOOK` |
 | `extract_pak_entry.py` | 研究区 `tables/pak_entries_exact.csv`、`client_paks/<pak>` | 按名字取出一个 pak 条目到指定目录（校验 `.mod` 块走完 tail=0） |
 | `audit_data.py` | `Saved/ReplicaMap/17/`（固定载荷账）、`Docs/SKILL-MAP-RECON.md` | 只读（旧 OBJ/V-flip/ground/props 检查已退役） |
+| `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |
 | `audit_scene.py` | 关卡 | 只读 |

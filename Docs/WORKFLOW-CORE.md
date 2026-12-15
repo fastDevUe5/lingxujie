@@ -35,6 +35,13 @@
 | L025 | reproduced | 复用已存在材质前必须核对它采样的贴图 | 复用材质前先核对 TextureSample 是不是本次要的贴图；不一致就新建资产，不要原地改已被网格引用的材质。 | 读回材质 TextureSample 名 -> T_m_hair02_rgba + 固定机位截图出现红棕发色，而不是默认灰材质 | documented |
 | L026 | reproduced | UV 镜像例外必须逐部件由人同机位确认 | 发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。 | 导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U） + Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比 | documented |
 
+### map
+
+| ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| L036 | measured | commandlet 里 get_material_used_textures 返回空，材质贴图读回改用 get_material_expressions | 批量材质脚本在 commandlet 模式下用 get_material_expressions 遍历 TextureSample.texture 做读回；get_material_used_textures 只在编辑器内作辅证 | py Tools\replica_map_materials.py --verify -> MATERIAL_PLAN_VERIFY: PASS + bash Tools/uepy.sh Tools/replica_map_materials.py（编辑器内 pilot/verify）-> MATERIAL_BIND: PASS、GROUND_PROBLEMS: 0 | documented |
+| L037 | measured | 同进程删除仍加载的资产会触发 ForceDeleteObjects ensure；先 GC 再删，commandlet 里不删 | 临时验证资产用独立名字；编辑器内先 collect_garbage 再删；commandlet 里不在同进程删刚建/加载的资产，等进程退出后清理 | bash Tools/uepy.sh Tools/replica_map_materials.py -> MATERIAL_BIND: PASS、ASSETS: expected=104 registry=104 extra=0 + commandlet smoke 日志 commandlet_smoke.log -> delete dir -> False 后直接删除残留 _Probe/M_Probe.uasset（进程外文件系统） | documented |
+
 ### workflow
 
 | ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |

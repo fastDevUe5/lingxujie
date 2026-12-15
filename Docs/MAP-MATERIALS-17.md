@@ -1,0 +1,177 @@
+# 17 号图材质/贴图绑定（LXJ-467）
+
+> 工具：`Tools/replica_map_materials.py`（纯 Python `--verify-inputs/--plan/--bake/--verify` + UE `command.json` 选模式 `pilot/build/verify/status/rollback`）。
+> 卡：`Docs/tasks/LXJ-467-map-materials-17.md`。数据侧：`Docs/MAP-REBUILD-17.md`；几何导入：`Docs/MAP-IMPORT-17.md`。
+> 研究区基线：`607c9f4`；UE 5.8.4；日期：2026-12-16。本地台账目录：`Saved/ReplicaMapMaterials/17/`（不入 git）。
+
+## 1. 结论（measured）
+
+- **冻结输入（SHA-256，工具内固定）**：`Saved/ReplicaMap/17/materials.json` `571fefc7…f40cd`、
+  `hfl.json` `7f2ff851…cd71e`、`vch.bin` `5c07a8b3…9172c`、`Saved/ReplicaTexture/assets.jsonl` `d5db9fa1…aaabd`、
+  研究区 `Reports/image-census-records.jsonl` `97dbb9a7…fbf0e`；另逐张校验用到的 tile 载荷 SHA-256（census 记录内哈希）
+  与解码后的 RGBA SHA-256（= LXJ-454 账本 `rgba_sha256`）。`INPUT_HASH_MISMATCH: 0`。
+- **STM 材质槽解析**：105 槽 / 96 个唯一 stem；**104 槽（95 个唯一 stem）解析到** `/Game/Replica/Textures/Map/`
+  （84 个唯一 stem 取 `.dds`、11 个取 `.tif`；优先级 dds > tif > tga，基名 stem 大小写不敏感；Map 桶内无重复
+  `(stem, ext)`）；**1 槽未解析**：槽 96 `test4.TIF`（固定载荷中无该贴图，记为回退，不给它顶别的图）。
+- **masked 判定**（视觉近似）：`alpha_min < 128` 且半透明像素（0<a<255）≤30% → Masked，其余 Opaque。命中 10 个唯一 stem：
+  `17_re_tree03, 17_tx_map101_altardoor, 54_nanju_arm00, jp_arms00, jp_flag01, jp_light00, n_grass_002, store_11,
+  tx_101_ntree02, type3`（复现旧管线的 `n_grass_002`/`store_11`，并补上旧管线因 Pillow 丢 TIF 第 4 通道而漏掉的 TIF alpha）。
+  alpha 存在但半透明占比高、按 Opaque 处理：`17_floor_01`(84.27%)、`17_floor_02`(72.97%)、`54_nanju_water00`(39.84%)。
+- **HFL 地面表**：70 条纹理表 / 55 个被 cell 表用到的槽；**33 个用到槽解析到贴图**（`tile_54-01__dds` 等，全部 64×64 DXT1），
+  **22 个用到槽缺失**（13 个名为 `1` 的槽 1..11、13、14 + `tile_17_mou_a_01..09` 槽 54..62），共 **2,069 / 65,536 格（3.16%）**
+  按旧 `bake_ground.py` 回退到最常用 tile（槽 0 `tile_54-01.tga` → `/Game/Replica/Textures/Map/tile_54-01__dds`）；逐槽记录在
+  `ground_plan.json`。cell 低 14 位=槽、高 2 位=方向（0:48,709 / 1:5,207 / 2:5,815 / 3:5,805）。
+- **地面 4 张图（`Saved/ReplicaMapMaterials/17/ground/`，由固定载荷 + 研究区 tile 载荷重烘）**：
+  `ground_17_index.png` 256×256（R=atlas slot 0..54，G=direction）sha `51f03375…d18c1`；
+  `ground_17_atlas.png` 512×512（8×8 槽，55 个 tile 原尺寸 64×64）sha `f2bcbaed…df110`；
+  `ground_17_macro.png` 256×256 sha `50dc61e0…0a889`；`ground_17_shade.png` 513×513（`vch.bin` 按 16×16 对象块 33×33 展开）sha `9c765f5c…18a20`。
+  **对旧已验收管线对照**（`Assets/Moxiang/tiles17/ground_17_*.png`）：index 与 shade **逐字节相同**；
+  atlas / macro 仅 565 展开公式不同造成每通道 ±1（旧 `dds_to_png` 5/6-bit 展开 vs 新 LXJ-454 精确 RGBA），槽位/朝向一致。
+- **UE 资产（都建在 `/Game/Replica/Map/17_Materials/`，共 104 个，`Content` 不入 git）**：
+  4 个 `UMaterial`（`M_Map17_Base`、`M_Map17_Masked`、`M_Map17_Flat`、`M_Map17_Ground`）、4 张 `UTexture2D`
+  （`Ground/T_Map17_Ground{Index,Atlas,Macro,Shade}`）、95 个贴图 `UMaterialInstanceConstant`（`Instances/MI_<stem>`）+
+  `Instances/MI_unresolved`（父 `M_Map17_Flat`，给槽 96）。**未**在 `/Game/Replica/Map/17` 下建任何资产（LXJ-466 的
+  `MATERIAL_ASSETS_CREATED: 0` 门禁保持）。
+- **绑定**：pilot 在编辑器内完成并保存 12 条（2 母材质 + 4 地面贴图 + 1 地面材质 + 2 MIC + 槽 0/35 两个桶 + terrain；槽 0 =
+  `jp_roof02.TGA`→`MI_jp_roof02`，槽 35 = `n_grass_002.tif`→`MI_n_grass_002`）；owner 批准关闭 GUI 编辑器后，官方
+  `UnrealEditor-Cmd.exe -run=pythonscript` 全量 build：`MATERIALS_CREATED: 94 / MATERIALS_EXPECTED: 104 /
+  MATERIALS_REGISTRY: 104 / MESHES_SLOT_SET: 103 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 /
+  MATERIAL_BIND_BUILD: PASS`；再跑一次 `MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / PASS`（幂等）。
+- **重开编辑器后读回（`uepy`）**：`MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 /
+  MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS /
+  ASSETS: expected=104 registry=104 missing=0 extra=0`；第一次 `RERUN_CHANGED: N/A (first verify)`，第二次 `RERUN_CHANGED: 0`；
+  `LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18`；`MATERIAL_BIND: PASS`。
+- **截图**：默认机位（8950,-6200,3900 yaw 0 pitch -2）`Saved/Screenshots/ReplicaMap17_materials_plaza.png`；
+  同视角复拍 `ReplicaMap17_materials_plaza_2.png`；俯视 `ReplicaMap17_materials_overview.png`（能看清屋面朱红/墙窗/墙裙贴图）。
+  默认机位正面偏暗（见盲区，灯光只是 LXJ-466 的 3 个脚手架）；把默认机位截图局部 ×8 提亮可见红色屋檐、白色窗格、
+  墙裙与匾额，证明贴图已绑定。**已恢复 `L_Character` 与原相机**（-29,-265,116 yaw 90 pitch -6），`Status.ps1` windows none。
+
+## 2. 数据侧规则（可复核）
+
+| 项 | 规则 | 依据 |
+| --- | --- | --- |
+| 贴图解析 | 材质名取 basename → 去扩展名 → 小写；只在 `/Game/Replica/Textures/Map/`（`Saved/ReplicaTexture/assets.jsonl`）中找；按 dds > tif > tga 取唯一候选；多个同扩展候选/缺候选都记账 | `Tools/build_map_obj.py:122-155` 旧优先级；研究区 `Reports/texture-fallback-candidates.jsonl` 的 same-normalized-stem dds 候选规则。**候选解析，不是已证明的运行时身份** |
+| masked | `alpha_min < 128` 且 `0<a<255` 像素占比 ≤30% | 旧 `build_map_obj.convert_texture` 的 `low < 128`；新数据是 LXJ-454 的精确 RGBA。旧管线 Pillow 读 TIF 丢第 4 通道，导致 TIF 的 alpha 从未生效（`Docs/DATA-MAP.md` §4 记录） |
+| HFL cell | 值低 14 位=纹理槽（0..69），高 2 位=方向 0..3（0/90/180/270） | 研究区 `Reports/scene-semantics.json`；`Tools/bake_ground.py` |
+| 地面图 | index 256×256 / atlas 8×8×64 / macro 256×256 / shade 513×513；缺失 tile 用最常用槽（槽 0）像素 | 旧 `bake_ground.py`；index/shade 与旧已验收图逐字节相同、atlas/macro ±1 |
+| 地面 UV | material 内 `uv = WorldPosition.xy * (1/51200, -1/51200)`（地形 mesh 是 identity 世界 cm；UE 位置=(clientX,-clientZ,height)），cell = frac(uv*256)，方向变换照旧 `make_client_ground_material`（swap/flip、atlas 内缩 1/128、导数平滑、25–200 m macro 过渡、VCH shade 相乘） | 旧 `Tools/build_moxiang_map.py:619-850`（只读参照）；本卡不改网格/数据账（LXJ-466 terrain UV0 为 0） |
+
+## 3. 材质/贴图资产
+
+- `/Game/Replica/Map/17_Materials/M_Map17_Base`：`TextureSampleParameter2D(BaseTex)` RGB→BaseColor；Constant 0.8→Roughness；two-sided。
+- `M_Map17_Masked`：同上 + A→OpacityMask，`BLEND_MASKED`，`opacity_mask_clip_value = 200/255`（客户端 `DEFAULT_ALPHA_REF_VALUE=200`，见旧 `place_objects.py`）。
+- `M_Map17_Flat`：Constant3Vector(0.18,0.17,0.15)→BaseColor；Roughness 0.9；two-sided。只给 `MI_unresolved`（槽 96）用。
+- `M_Map17_Ground`：旧 `M_Moxiang_Ground` 节点图复刻（70 个表达式，4 张 TextureSample），唯一改动是 UV 来源：`WorldPosition` 的 `XY`
+  输出 × Constant2Vector(1/51200, -1/51200)；Roughness 0.9。
+- 地面贴图导入设置（同旧地面注释理由）：index = `srgb=False, filter=Nearest, TC_HDR, TMGS_NO_MIPMAPS`；shade = `srgb=False, TC_HDR,
+  TMGS_NO_MIPMAPS`；atlas/macro = `srgb=True, TC_DEFAULT, TMGS_SIMPLE_AVERAGE`（旧坑 `TC_VECTOR_DISPLACEMENTMAP` 采样恒 0，见 gotcha #134）。
+- 104 个资产 = 4 材质 + 4 地面贴图 + 95 贴图 MIC + 1 未解析 MIC；`Materials_REGISTRY: 104`、`missing=0/extra=0`。
+
+## 4. 复现命令与期望输出
+
+```powershell
+py Tools\replica_map_materials.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0
+# MATERIALS: 105 / RESOLVED: 104 / MISSING: 1
+#   MISSING_SLOT: 96 test4.TIF (stem test4)
+# INPUTS: PASS
+
+py Tools\replica_map_materials.py --plan
+# STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 10
+# HFL_SLOTS: 70 / HFL_USED: 55 / HFL_MISSING: 22 / HFL_MISSING_CELLS: 2069
+# MIC_COUNT: 95 / PLAN: PASS
+
+py Tools\replica_map_materials.py --bake
+# GROUND_INDEX: 256x256 sha256 51f033751d37ec6a04c2cf1b85802ff97377357bb1aa0c39957beaec9aed18c1
+# GROUND_ATLAS: 512x512 sha256 f2bcbaed13bd27b2089ffaaa9472b7f92de19404477d15a33c0d2cb3d07df110
+# GROUND_MACRO: 256x256 sha256 50dc61e0982b1249bf722576c75dc772ad5f03cefbd4ff7898879e3b5690a889
+# GROUND_SHADE: 513x513 sha256 9c765f5c3f5596b4a217a3622cf1de78141368b83402c288fc92065c23618a20
+# GROUND_ATLAS_TILES: 55/64 / GROUND_FALLBACK_CELLS: 2069 / GROUND_MISSING_SLOTS: 22 / BAKE: PASS
+
+py Tools\replica_map_materials.py --verify
+# RERUN_CHANGED: 0
+# PLAN_SHA256: e9df450c09134c5d5e2390fb2f2c2ac435a4d1d4e120f2fd670b3fe18dea33ed
+# MATERIAL_PLAN_VERIFY: PASS
+
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_materials.py
+# PILOT_CREATED: … / PILOT_SLOT_CHANGED: … / PILOT: 12/12 saved, 0 failed / PILOT: PASS
+
+# 全量（owner 批准后关闭 GUI 编辑器）：
+& 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' 'C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject' -run=pythonscript -script='C:\Users\tk\Desktop\lingxujie\Tools\replica_map_materials.py' -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput
+# MATERIALS_CREATED: 94 / MATERIALS_EXPECTED: 104 / MATERIALS_REGISTRY: 104
+# MESHES_SLOT_SET: 103 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS
+# 再跑一次：MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / PASS
+
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools/replica_map_materials.py
+# MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0
+# MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0
+# TERRAIN_MATERIAL: PASS / ASSETS: expected=104 registry=104 missing=0 extra=0
+# RERUN_CHANGED: 0   LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18
+# MATERIAL_BIND: PASS
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+`Saved/ReplicaMapMaterials/17/commandlet_build_{1,2,3}.log`、`commandlet_smoke.log` 是 commandlet 原始 stdout 日志（本地）。
+
+## 5. 执行记录
+
+1. 写卡、`py Tools/preflight.py` → ready（`current.json` `in_progress`、`next_task` = 本卡）。
+2. 数据侧：`--verify-inputs`/`--plan`/`--bake`/`--verify` 全 PASS；新地面图与旧已验收图对照（index/shade 相同、atlas/macro ±1）。
+   纯 Python 实测 1.6–1.9 s/次（95 张贴图解码）。
+3. pilot（真实编辑器内）：第一次 `TextureFactory.set_editor_property("srgb")` 抛错（UTextureFactory 无 srgb 属性，SRGB 在
+   `FImportImage`，不在 factory；源码 `TextureFactory.h:23`）→ 删除该调用；第二次 `PILOT: 12/12 saved, 0 failed / PASS`
+   （`PILOT_CREATED: 7` 因 2 个母材质已在第一次建好；`PILOT_SLOT_CHANGED: 3`）。
+4. owner 2026-12-16 在会话里批准关闭 GUI 编辑器（`editor_restart.py --action close --owner-approved --reason ...` 已记录）。
+5. commandlet 冒烟（`Saved/scratch/material_cmdlet_smoke.py`）：Material/Expression/connect/recompile/save、MIC parent/save、
+   property-input 读回全部可用；**`delete_directory` 在同进程里因对象仍加载失败**（ObjectTools.cpp:4045 handled ensure；
+   文件残留到进程退出后手工删除）。结论：commandlet 里不删已加载资产。
+6. commandlet 全量 build 第 1 次：`make_ground_material` 读回用 `get_material_used_textures` 在 commandlet 里返回 **0**
+   （探针：同一材质 `get_material_expressions` 70 个表达式、4 个 TextureSample 贴图，used=0）→ 改用官方
+   `get_material_expressions` 读 TextureSample 的 `texture` 属性（编辑器/commandlet 都可用）；第 2 次
+   `MATERIALS_CREATED: 94 … MATERIAL_BIND_BUILD: PASS`；第 3 次 `CREATED: 0 / SLOT_SET: 0 / PASS`。
+7. 重开编辑器（`EditorGuard -Action restart` + `SetupLayout`），`uepy` verify 两次：第一次 `RERUN_CHANGED: N/A`、第二次 `0`，
+   台账 sha 见 §1；截图默认机位 + 俯视；A/B 诊断（旧 M_LZ 材质、旧 mesh、翻法线探针材质）后全部还原（槽 0/3 复原、
+   探针材质 GC 后删除、探针 actor 销毁、回 `L_Character` 与原相机）。
+8. 日志白名单新增两条本次诊断产生的已查清记录（ObjectTools.cpp:4045 两行、`DeleteDirectory: Not all assets were deleted.`
+   一行，原因同上，均注明是 scratch 探针；主资产根 104/104 复核通过）。
+
+## 6. 覆盖范围与盲区
+
+- **覆盖**：5 个冻结输入 + tile 载荷/解码 RGBA 哈希；105 个 STM 槽 / 70 个 HFL 槽的解析与缺失清单；4 张地面图的像素/计数/哈希/重跑确定性
+  与旧已验收图的逐字节/±1 对照；104 个 UE 资产存在/类/数量/额外资产；105 个桶每桶 1 槽且槽材质 = 计划 MIC；MIC 父材质与 BaseTex 参数；
+  terrain 槽 0 = 地面材质且其图引用 4 张地面贴图；重复 build/verify 幂等；截图与现场恢复。
+- **盲区**：
+  - **贴图身份**：STM 材质名在客户端引用 `.TGA/.TIF`，本卡按同 stem 的 `.dds/.tif` 候选解析（研究区同规则），不是已证明的运行时加载身份；
+    `test4.TIF`（槽 96）固定载荷无文件，绑定到 `MI_unresolved`（Flat 兜底），不是原貌。
+  - **masked 语义**：STM 材质 `flag`/`transparency` 字段语义未解码；alpha 统计阈值是视觉近似（见 §1），没有客户端运行对照。
+  - **HFL 缺失 tile**：22 个用到槽（2,069 格，3.16%）用槽 0 tile 回退，不是原图。
+  - **地面 UV**：由 WorldPosition 推出（地形是 identity 世界 cm），不是网格 UV；方向/接缝/亚米级错位只由截图与旧图对照证明。
+  - **视觉/光照**：材质只有 base color + roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义。默认机位正面偏暗：
+    L_ReplicaMap17 只有 LXJ-466 的 3 个验证光照（Sun/SkyLight/SkyAtmosphere），没有原作的 17 灯/雾/后处理/边缘光；
+    旧 `M_Moxiang_Ground`/`Moxiang` 材质换到新 mesh 上也同样暗（A/B）；翻法线探针材质（VertexNormalWS × -1）能让部分表面亮起来，
+    **STM 顶点法线朝向与脚手架太阳方向的关系未查明**，留给灯光/法线卡验证（盲区，不写成结论）。
+  - **地面图对照**只到旧已验收 PNG（index/shade 相同、atlas/macro ±1），不是客户端运行画面；GUI 编辑器内 pilot 的资产保存会产生缩略图
+    （实测 12 条正常），全量 104 条走 commandlet（CPU，无缩略图）；`Content` 新资产不入 git，按 §4 重建。
+
+## 7. 下一步
+
+- 17 盏 `GX_LIGHT` / 雾 / 后处理 / 边缘光复刻（同时复核 STM 顶点法线朝向与默认机位正面偏暗，见 §6）；
+- Map 域 MOD/CHR 摆件/特效（137 条 GX_OBJECT 的 121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性/PIE；
+- 其余 71 张图 / 19 号图按固定载荷管线铺开。
+
+## 8. 改动文件
+
+- 新增：`Tools/replica_map_materials.py`、`Docs/MAP-MATERIALS-17.md`、`Docs/tasks/LXJ-467-map-materials-17.md`。
+- 修改：`Docs/SKILL-MAP-RECON.md`、`Docs/DATA-MAP.md`、`Docs/MAP-IMPORT-17.md`、`Docs/MAP-REBUILD-17.md`、`Tools/audit_data.py`
+  （SKILL 漂移 token）、`Assets/Map/log_allowlist.json`（2 条，本次诊断）、`Docs/workflow/lessons.json` + `Docs/WORKFLOW-CORE.md`
+  （retro 2 条）、`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`。
+- 本地（不入 git）：`Saved/ReplicaMapMaterials/17/**`、`Saved/Screenshots/ReplicaMap17_materials*.png`（+ 诊断图
+  `ReplicaMap17_ab_oldmaterial.png`/`ReplicaMap17_ab_oldmesh.png`/`ReplicaMap17_probe_normalflip.png`）、
+  `/Game/Replica/Map/17_Materials/**`（104 资产）。

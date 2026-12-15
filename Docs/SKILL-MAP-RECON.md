@@ -66,6 +66,23 @@ py Tools\replica_map_import.py --verify-inputs    # INPUTS: PASS / PLAN_ASSETS: 
   UV = 源 UV（无 V 翻转）；材质槽名 = Interchange `SanitizeName(材质名)`；terrain 允许 `[]` 或 `["-1"]` 槽、UV0 为零。
 - 数据门禁：`py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧 OBJ/V-flip/ground/props 检查已退役）。
 
+**材质/贴图绑定（LXJ-467，2026-12-16）**：`Tools/replica_map_materials.py`。材质资产统一放
+`/Game/Replica/Map/17_Materials/`（**不要**放 `/Game/Replica/Map/17`，LXJ-466 的 `MATERIAL_ASSETS_CREATED: 0` 会失败）：
+4 个 `UMaterial`（`M_Map17_Base/Masked/Flat/Ground`）+ 4 张地面贴图（`Ground/T_Map17_Ground*`）+ 95 个贴图 MIC + `MI_unresolved`（槽 96
+`test4.TIF` 缺图回退）。规则：STM 材质名去扩展名、大小写不敏感、Map 桶内 dds>tif>tga；masked = alpha_min<128 且半透明占比≤30%
+（视觉近似）；HFL 55 个用到槽里 22 个缺失（13 个 `1` + `tile_17_mou_a_01..09`）回退到槽 0；地面 4 张图由 `hfl.json` cell 表 +
+`vch.bin` 重烘，地面材质 UV 由 `WorldPosition` 推出（terrain UV0 为零）。
+
+```powershell
+py Tools\replica_map_materials.py --verify-inputs    # INPUTS: PASS
+py Tools\replica_map_materials.py --bake             # BAKE: PASS（4 张地面 PNG）
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_materials.py   # PILOT: 12/12 / PASS
+# 全量建资产/绑定槽：owner 批准关闭 GUI 编辑器后 commandlet（{"mode":"build"}）→ MATERIAL_BIND_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_materials.py   # MATERIAL_BIND: PASS（SLOTS_OK 105/105）
+```
+
 ---
 
 ## 2. 标准动作（复制即用）
@@ -257,6 +274,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 
 - [ ] `py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧四项检查已退役）
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify` 与 `MAP_IMPORT_VERIFY: PASS`（见 §1b）
+- [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

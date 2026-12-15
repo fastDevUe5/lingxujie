@@ -488,5 +488,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L036",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "commandlet 里 get_material_used_textures 返回空，材质贴图读回改用 get_material_expressions",
+    "evidence": "2026-12-16 commandlet 探针 M_Map17_Ground：get_material_expressions=70 个表达式、4 个 TextureSample 的 texture 可读；get_material_used_textures 返回 0（编辑器 pilot 同一材质返回 4，PILOT/PASS）",
+    "rule": "批量材质脚本在 commandlet 模式下用 get_material_expressions 遍历 TextureSample.texture 做读回；get_material_used_textures 只在编辑器内作辅证",
+    "check": "py Tools\\replica_map_materials.py --verify -> MATERIAL_PLAN_VERIFY: PASS",
+    "repro": "UnrealEditor-Cmd.exe ... -run=pythonscript -script=Saved\\scratch\\probe_ground_graph.py -> GRAPH: expressions count 70 / used textures 0",
+    "second_check": "bash Tools/uepy.sh Tools/replica_map_materials.py（编辑器内 pilot/verify）-> MATERIAL_BIND: PASS、GROUND_PROBLEMS: 0",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L037",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "同进程删除仍加载的资产会触发 ForceDeleteObjects ensure；先 GC 再删，commandlet 里不删",
+    "evidence": "2026-12-16 编辑器探针：delete_directory(_Probe) 失败 -> ObjectTools.cpp:4045 handled ensure + DeleteDirectory: Not all assets were deleted；SystemLibrary.collect_garbage() 后 delete_asset + delete_directory 均 True、does_asset_exist False；commandlet 冒烟 delete_directory 返回 False 且文件残留到进程退出后手工删除",
+    "rule": "临时验证资产用独立名字；编辑器内先 collect_garbage 再删；commandlet 里不在同进程删刚建/加载的资产，等进程退出后清理",
+    "check": "bash Tools/uepy.sh Tools/replica_map_materials.py -> MATERIAL_BIND: PASS、ASSETS: expected=104 registry=104 extra=0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/cleanup_probe_asset.py -> DELETE_ASSET True / DELETE_DIR True / EXISTS_ASSET_AFTER False",
+    "second_check": "commandlet smoke 日志 commandlet_smoke.log -> delete dir -> False 后直接删除残留 _Probe/M_Probe.uasset（进程外文件系统）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

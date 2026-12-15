@@ -182,6 +182,7 @@ py Tools\harvest_skill.py --check      # class register is up to date
 
 ## 9. 下一步
 
-- 材质/贴图绑定（STM 材质名 → 客户端贴图；terrain 的 VCH/70 纹理槽/256×256 cell 表），需另开卡并对图定 UV 朝向；
-- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；
+- 材质/贴图绑定 → **已由 LXJ-467（2026-12-16）完成**：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 个 STM 槽 + terrain 地面材质，
+  104 个资产在 `/Game/Replica/Map/17_Materials/`，`MATERIAL_BIND: PASS`）；terrain 仍保留零 UV，地面材质用 `WorldPosition` 推 UV。
+- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；默认机位正面偏暗与 STM 顶点法线朝向的关系待灯光卡查明；
 - 其余 71 张图/19 号图按同一固定载荷管线铺开；旧 `build_map_obj.py`/`bake_ground.py` 只作历史参照。

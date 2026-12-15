@@ -27,6 +27,7 @@ SKILL_TOKENS = (
     "replica_map_convert.py --verify",
     "replica_map_import.py --verify-inputs",
     "replica_map_verify.py",
+    "replica_map_materials.py",
     "FIXED_PAYLOAD_17",
     "(clientX, clientHeight, -clientZ) × 0.01",
 )
