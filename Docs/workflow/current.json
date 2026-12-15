@@ -3,12 +3,12 @@
   "project": "LingXuJie",
   "updated": "2026-12-15",
   "status": "blocked",
-  "phase": "LXJ-454/455/462/463 收口；12-15 清理 Saved（7.09→5.90 GB）并验证视频路线 ①：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、58.35s），但播放进度 MEDIA_TIME 仍为 0，需 MediaTexture+PIE 才能证明；视频方向与片头功能仍待 owner 决策；研究区 7 个 blocked scope 等新证据",
+  "phase": "LXJ-454/455/462/463 收口；12-15 清理 Saved（7.09→5.90 GB）并验证视频路线 ①：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、58.35s），但播放进度 MEDIA_TIME 仍为 0，需 MediaTexture+PIE 才能证明；研究区块 4Z 已把 11 个固定游戏/引擎模块排除为 BIN/BEFF/SoundList 载荷 reader；视频方向与片头功能仍待 owner 决策；其余 7 个 blocked scope 等主客户端等新证据",
   "last_completed": {
-    "id": "LXJ-463-FOLLOWUP",
-    "commit": "97fa780",
-    "summary": "① Cleanup.ps1 -Apply：删 3,047 文件 / 1,187.3 MB，Saved 7,089.9→5,902.5 MB，失败 0。② 新增 Tools/replica_video_transcode.py：从研究区 4V 固定产物（Intro.video.es A5C3717A…/Intro.audio.mp2 04244774…/Reports/video-pcm.json 0646AAD2…）用 PyAV libx264(crf18) + AAC(192k) 生成 Saved/ReplicaVideo/transcode/Intro.h264.mp4；12,093,952 B，sha256 c7c3c4a9…a71faa（两次生成一致）；回读 h264 720x540 30000/1001、1,747 帧、aac 44.1k 2ch 2,573,312 samples、58.351746 s，TRANSCODE PASS。③ 探针 mode=mp4：MP4_OPEN true / MEDIA_READY true / video=1 audio=1 / MEDIA_DURATION 58.35 / MEDIA_ERROR false / VIDEO_MEDIA SUPPORTED；原始 MPEG-1 PS 仍 UNSUPPORTED（LXJ-463 结论不变）。④ 未证实：MEDIA_TIME 连续 0.0（transient MediaTexture 也不动），需真正 MediaTexture 消费方 + PIE 才能证明出帧/出声。⑤ 修 Timespan 读取（to_dict），探针按模式刷新模块。",
-    "verified": "TRANSCODE: PASS（sha256 c7c3c4a9…）；probe query：MEDIA_READY true / MEDIA_DURATION 58.35 / MEDIA_TIME 0.0 / MEDIA_TRACKS video=1 audio=1 / VIDEO_MEDIA SUPPORTED；bash Tools/log_scan.sh -> RESULT 0；py Tools/preflight.py -> PREFLIGHT ready；Tools/audit_tooling.sh -> RESULT clean。"
+    "id": "RESEARCH-4Z",
+    "commit": "63d030b",
+    "summary": "研究区块 4Z（研究区提交 dc2e57f）：37 个固定 PE 文件中取 11 个游戏/引擎模块（2,173,590 bytes、10 个唯一哈希，SS3DGFunc.dll 与 SS3DGFuncSSE.dll 同哈希），逐模块哈希绑定扫描：无 zlib 签名、无通用压缩导入、无 SoundList/.beff/BEFF/BEFL/.bin/BSAD token；37 个 PE 里只有 FreeImage.dll 与 MHAutoPatch.exe 带 zlib（图像/补丁下载器）；SoundLib.dll 唯一解压导入是 Miles _AIL_decompress_*（音频）。结论：载荷 reader 不在固定引擎模块里，与 main_client_absent 一致；dispatch 仍 4 ready / 7 blocked。新增 Tools/module_surface.py、Tools/validate_module_surface.py；报告 292F8E6C…98F27AA，校验 5C1FAD68…93EDC5CA（11/11 对照、4/4 变异拒绝）；manifest 60F4D177…7C8562；199 tests OK。工程侧只更新 LXJ-456 基线到 dc2e57f、network 行与说明。",
+    "verified": "研究区：module_surface.py --check -> MODULE_SURFACE CHECK_PASS；validate_module_surface.py --check -> CHECK_PASS；validate_replica_package.py --check -> CHECK_PASS；unittest 199 OK。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-456 SHA-256 27341879FB66D2D0C863AFF6890A220D3AC7D78FC5030FCB6EE3E99AF702A99E；未碰 Content/Source/关卡，未跑 PIE/MCP。"
   },
   "next_task": {
     "id": "LXJ-463",
@@ -16,7 +16,7 @@
     "objective": "原始 MPEG-1 PS 被 WMF 拒绝（UNSUPPORTED）；路线 ① 的派生 H.264/AAC 转码件能被 WMF 打开（ready、1 video+1 audio、720x540、58.35s），但播放进度未证实。等 owner 定：是否采用派生转码件；若采用，下一步是 MediaTexture 消费方 + PIE 证明出帧/出声，以及是否要做片头播放功能。"
   },
   "blocked": {
-    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。视频：原始 MPEG-1 PS 官方 WMF 路径 UNSUPPORTED；派生 H.264/AAC 转码件能打开但播放进度未证实，且是否采用转码路线/是否做片头功能是 owner 决策。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据。"
+    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。视频：原始 MPEG-1 PS 官方 WMF 路径 UNSUPPORTED；派生 H.264/AAC 转码件能打开但播放进度未证实，且是否采用转码路线/是否做片头功能是 owner 决策。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据；4Z 已排除 11 个固定游戏/引擎模块为 BIN/BEFF/SoundList 载荷 reader。"
   },
-  "owner_instruction": "本轮（12-15）清理了 Saved（7.09→5.90 GB）并做了视频路线 ① 探针：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、duration 58.35s），但 MEDIA_TIME 一直是 0，出帧/出声还没证明。请定：是否采用派生转码件（①）；若采用要我做 MediaTexture+PIE 验证和片头播放功能吗？不采用就选 ③ 放弃（探针工具可删）或 ② 帧序列播放器（非官方，需明确批准）。研究区 7 个 scope 仍需新证据。编辑器：12-15 用 EditorGuard restart -ApplyLayout 拉起（MCP 8000，L_Character）；不要把 MEDIA_PLAYING true 当播放成功。"
+  "owner_instruction": "本轮（12-15）清理了 Saved（7.09→5.90 GB）并做了视频路线 ① 探针：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、duration 58.35s），但 MEDIA_TIME 一直是 0，出帧/出声还没证明。研究区块 4Z（dc2e57f）已把 11 个固定游戏/引擎模块排除为载荷 reader（无 zlib/压缩导入、无 SoundList/.beff/BEFF/BEFL/.bin/BSAD），dispatch 仍 4 ready / 7 blocked。请定：是否采用派生转码件（①）；若采用要我做 MediaTexture+PIE 验证和片头播放功能吗？不采用就选 ③ 放弃（探针工具可删）或 ② 帧序列播放器（非官方，需明确批准）。剩余 scope 需要未加壳主客户端、拆壳或动态环境。编辑器：12-15 用 EditorGuard restart -ApplyLayout 拉起（MCP 8000，L_Character）；不要把 MEDIA_PLAYING true 当播放成功。"
 }
