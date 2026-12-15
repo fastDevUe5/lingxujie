@@ -12526,3 +12526,102 @@ py Tools\audit_data.py          # 仍 FileNotFoundError: moxiang-study\stm_exact
 - 建议下一卡 LXJ-466：17 号图 **UE 导入/关卡重建**——用官方 Interchange 导入 105 个 STM glTF 桶 + terrain，
   先 pilot ≤12 桶验证坐标/UV/绕序与材质槽映射，再全量；同时处理旧 `audit_data.py` 迁移/退役。
   备选：`audio_event_mapping`（研究区 ready、尚无卡）。等 owner 选定后写卡。
+
+## 508. LXJ-466 完成：17 号图 106 个 glTF 官方导入 + 读回，几何验证关卡 L_ReplicaMap17，audit_data 迁移（2026-12-15）
+
+### 结论
+
+- LXJ-466（`map_rebuild` · 17 号图 UE 导入 + 几何验证关卡）完成。工作提交 `d4ae48d`（前一步 pilot 提交 `6c0bc8a`）。
+  新增 `Tools/replica_map_import.py`、`Tools/replica_map_verify.py`、`Docs/MAP-IMPORT-17.md`；`Tools/audit_data.py`
+  迁移为固定载荷门禁；同步 `MAP-REBUILD-17.md`/`SKILL-MAP-RECON.md`/`DATA-MAP.md`/`AGENTS.md §14`。
+- **数据侧修正（LXJ-466 发现）**：LXJ-465 的 glTF 有两处坐标错误：① 位置写的是客户端厘米而不是 glTF 米，
+  Interchange 会再 ×100（`InterchangeGltfPrivate.h:24` `GltfUnitConversionMultiplier=100.f`）→ 地图 100 倍大；
+  ② STM 分支漏了 Z 取反（terrain 有），与旧 OBJ 管线/terrain 差一个镜像轴。已修为
+  `glTF = (clientX, clientHeight, -clientZ) × 0.01`（STM 法线随 Z 取反），重跑转换/verify：
+  计数与 LXJ-465 完全一致（1,563 对象 / 89,013 顶点 / 64,743 面 / 105 材质 / terrain 524,288 三角），
+  11 输入哈希全对，**新 `LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532`**
+  （旧 `509c5f3f…` 被取代；第 507 节为历史记录）。修后与旧 OBJ 桶逐轴一致（槽 0：新 `used_bounds_ue`
+  `min [3552.172,-14461.455,3676.046] max [12706.809,-3589.435,4530.689]` = 旧 OBJ `(x,-y,z)`）。
+- **官方 Interchange 导入**：override pipeline（`import_materials=False`、子目录关、`recompute_normals=False`、
+  `build_nanite=False`、`collision=False`）把 105 个 STM 桶 glTF + terrain 导入 `/Game/Replica/Map/17/`：
+  **106 个 `UStaticMesh`**（105 个 `stm_material_###` + `terrain`），**0 个材质资产**。
+  pilot 12 条（11 桶 + terrain）`PILOT: 12/12 passed, 0 failed / PILOT: PASS`；owner 2026-12-15 批准关闭 GUI 编辑器
+  （`editor_restart.py --action close --owner-approved`，记录 23:51:59）后 commandlet 两批：
+  `RUN_IMPORTED: 60 → IMPORTED: 72/106 → IMPORT: PENDING (34 remaining)`、
+  `RUN_IMPORTED: 34 → IMPORTED: 106/106 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS`；
+  再跑 `RUN_IMPORTED: 0 / IMPORT: PASS`。日志 `Saved/ReplicaMapImport/17/commandlet_import_{1,2,3}.log`。
+- **读回实测契约**（`StaticMeshDescription`，106 条逐顶点/逐三角/逐 UV）：UE 位置 `(gltf.x,gltf.z,gltf.y)×100`；
+  顶点顺序=源；**三角角序=源索引顺序（不反转）**；UV=源值（无 V 翻转）；槽名=Interchange `SanitizeName(材质名)`
+  （例 `jp_roof02.TGA`→`jp_roof02_TGA`）；terrain 槽 `['-1']`、UV0 零、无法线→官方生成平面法线；
+  材质槽引用引擎 `WorldGridMaterial`（非新建）。pilot 唯一一次失败是判据问题：VCL 全 `0xFFFFFFFF`，
+  `HasVertexColors` 对全白返回 false（`StaticMeshEditorSubsystem.cpp:1907-1942`），已改正判据并记为盲区。
+- **全量 verify**（重开编辑器后 `uepy` 两次）：`ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 /
+  MATERIAL_ASSETS_CREATED: 0`，`CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API` 全 0，
+  第二次 `RERUN_CHANGED: 0`，`LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11`，
+  `MAP_IMPORT_VERIFY: PASS`（约 16 s）。
+- **几何验证关卡** `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity）+ Sun/SkyLight/SkyAtmosphere
+  3 个验证光照（daylight 参数照 `build_level.py`）。`LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 /
+  LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_MESH_ACTORS: 0 / LEVEL: PASS`；重建一次 `LEVEL_RERUN_CHANGED: 0`；
+  `LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0`。
+  `uepy` 重开读回 `LEVEL_ACTORS: 106 + 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS`，并自动恢复
+  `L_Character` 与原相机。截图（兰州默认机位，灰模）：`Saved/Screenshots/ReplicaMap17_plaza.png`。
+  结束时 `Status.ps1`：编辑器 running pid 18684、level `L_Character`、camera `(-29,-265,116) yaw90 pitch-6`、windows none。
+- **audit_data 迁移**：旧 OBJ/V-flip/ground/props 检查**退役**（研究区中间文件已不存在，486）；新门禁检查 11 输入 +
+  115 输出哈希 + SKILL 漂移，最后一行 `skill doc : matches FIXED_PAYLOAD_17`；`AGENTS.md §14` 同步。
+  新警告（terrain 无材质，`GLTFMeshFactory.cpp:485-488`）已查明并登记 allowlist（count 1）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；
+  `bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → up to date。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_convert.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_convert.py --verify
+# STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
+# MAP_CONVERT_VERIFY: PASS
+py Tools\replica_map_import.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 / INPUTS: PASS
+
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_import.py
+# PILOT: 12/12 passed, 0 failed / PILOT: PASS
+
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
+# ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0
+# CLASS_MISMATCH: 0 / TRIANGLE_MISMATCH: 0 / VERTEX_MISMATCH: 0 / BOUNDS_MISMATCH: 0
+# UV_MISMATCH: 0 / WINDING_MISMATCH: 0 / SLOT_MISMATCH: 0
+# COLOR_PRESENT_MISMATCH: 0 / TERRAIN_UV_MISMATCH: 0 / API_PROBLEM: 0
+# RERUN_CHANGED: 0 / LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11 / MAP_IMPORT_VERIFY: PASS
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS
+
+py Tools\audit_data.py
+# inputs: 11/11 match / outputs: 115/115 hashes match / skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py        # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+```
+
+全量 commandlet 命令、override 属性、关卡构建与截图/恢复过程见 `Docs/MAP-IMPORT-17.md` §5–§6；
+`command.json` 置于 `Saved/ReplicaMapImport/17/`（数据侧 `Saved/ReplicaMap/17/` 会被 `--convert/--verify` 整目录重写）。
+
+### 覆盖范围与盲区
+
+- 覆盖：数据侧 11 输入 + 115 输出哈希与计数；106 资产路径/类/无材质资产；UE 读回逐顶点位置、逐三角角序、
+  逐角 UV、顶点/三角计数、被引用顶点包围盒、材质槽名、terrain 零 UV/默认槽；重复 import/level/verify 幂等；
+  关卡 106+3 actor 的保存与重开读回；MCP 截图与 `L_Character`/原相机恢复。
+- 盲区：**没有材质/贴图绑定**（灰模、槽引用 `WorldGridMaterial`），UV/贴图最终视觉正确性未证；
+  **顶点色**：VCL 全 `0xFFFFFFFF`，`HasVertexColors` 不能证 `COLOR_0` 通道存在，sRGB→linear 未逐值对账；
+  **法线**未逐值读回（`recompute_normals=False` 保留源法线，terrain 由官方生成平面法线）；
+  **碰撞/可走性/PIE/玩法**未做（`collision=False`，STM collision blob 未转）；**灯光只是 3 个验证脚手架**，不是 17 灯复刻；
+  137 个 GX_OBJECT 的摆件/火/烟/4 个 `Map_17_*` 不在本卡；19 号图/其余 71 张图不在本卡；
+  `L_ReplicaMap17.umap` 与 106 个 `.uasset` 在 Content（不入 git），需按本卡命令重建。
+
+### 下一步
+
+- 建议下一卡 `map_rebuild`：17 号图 **材质/贴图绑定**（STM 材质名 → 客户端贴图、terrain 的 VCH/70 纹理槽/256×256 cell 表），
+  然后 17 灯、Map 域 MOD/CHR 摆件、STM collision blob、PlayerStart/可走性；需另卡，等 owner 选定。
+- 备选：`audio_event_mapping`（研究区 ready、尚无卡）。
