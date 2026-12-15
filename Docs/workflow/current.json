@@ -2,22 +2,15 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "blocked",
-  "phase": "LXJ-464 A 口径执行中：owner 已选 A、6 条重名骨 blocked；输入/命名/转换 PASS（4,322 importable、6 blocked、629 synthetic roots）；pilot 12/12 PASS；编辑器内全量 import 在 164 条时触发 GPU 崩溃（保存缩略图，Local Used 27,581 MB vs budget 6,767 MB）；已回退 partial 并重跑 A pilot，当前 /Game/Replica/Characters 只有 12 条 pilot。等 owner 批准关闭编辑器走官方 pythonscript commandlet。",
+  "status": "done",
+  "phase": "LXJ-464 完成：owner 批准的 A 口径（6 条重名骨 blocked）加 commandlet 全量导入；4,322/4,322 条记录（8,186 资产）导入，0 failed、0 Material、6 blocked、1 empty；全量 verify PASS，二次 verify RERUN_CHANGED: 0；log_scan 0，preflight ready。",
   "last_completed": {
-    "id": "TASK-CARD-LXJ-464",
-    "commit": "28e1b95",
-    "summary": "新增 Docs/tasks/LXJ-464-character-model-import.md（character_model_animation 模型半边，ready，工程未开工）：5 个角色域 4,329 条固定 MOD → glTF → 官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/；1,938 条有骨骼+网格 → USkeletalMesh（Skeleton/PhysicsAsset 随附）、2,390 条无骨骼+网格 → UStaticMesh、1 条空 MOD（Character.pak#2776:jansang.mod）跳过；逐条对研究 ledger 的顶点/面/joint/材质槽/包围盒，pack-qualified 命名、台账、幂等、全量读回核验；不建/不绑材质与贴图、不导入 ANM。ANM 半边另卡：五域 ANM 3,379，同包单个 MOD 的 object_names 完全覆盖仅 410（唯一候选 190），2,969 条无覆盖，research matching_mod_names 非空 881/4,053，例 l182_05.anm 72 块有 12 个名字不在 l182.mod。同步 LXJ-456 可派工行与 NEXT-SESSION 501。",
-    "verified": "写卡时：4,329 条固定 MOD 载荷全部存在且 size+sha256 与 Reports/model-semantics-records.jsonl 一致（0 缺失 0 不符）；卡内 6 个研究区输入哈希与文件复算一致；skeleton/static 分类 1,938/2,390/1（合计 4,329）；命名 sanitize 后同包大小写不敏感 0 碰撞、跨包 3 个同名由 PakStem 分离、与导入器 _Skeleton/_PhysicsAsset 0 碰撞；研究区 4AD 校验（model_animation_semantics validation CHECK_PASS，199 tests OK，此前已跑）。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-464 SHA-256 289931F597A1D58C10A2DE40DB50DB6A3D182868EDDACEA7C1BF2C933C1B072C；未碰 Content/Source/关卡，未跑 PIE/MCP。"
-  },
-  "next_task": {
     "id": "LXJ-464",
     "file": "Docs/tasks/LXJ-464-character-model-import.md",
-    "objective": "按 owner 已批准的 A 口径完成 LXJ-464：全量导入 4,322 个 importable 资产（1,932 SkeletalMesh + 2,390 StaticMesh）、6 条重名骨 blocked、1 条空跳过；完成 readback/idempotency 并更新文档/commit。当前转换/pilot 已 PASS，等待 owner 批准关闭编辑器用官方 commandlet 做全量导入。"
+    "commit": "82b8b8e",
+    "summary": "五域 4,329 条 MOD → glTF → 官方 Interchange → /Game/Replica/Characters：A 口径下 1,932 SkeletalMesh（含 Skeleton/PhysicsAsset）+ 2,390 StaticMesh = 8,186 资产；6 条重名骨 blocked、1 条空 MOD 跳过；623 条 importable 多根骨架加合成 root <Name>_Root。先做输入/命名/转换/12 条 pilot，再用 owner 批准的官方 UnrealEditor-Cmd -run=pythonscript commandlet 完成全量（9 批 500/300，第二次 import 0 新）。全量 readback PASS 并二次 PASS；首次 readback 暴露 StaticMesh UE bounds 只用 index 引用顶点、SkeletalMesh 含全部 POSITION 的行为，转换台账新增 bounds_gltf_used/used_vertices/unused_vertices（glTF 哈希不变），verify 相应精确化后 200 条 bounds 差异归零。",
+    "verified": "verify-inputs PASS；conversion PASS（4,328/4,328，ROUNDTRIP 0，blocked 6，synthetic roots 629）；names PASS（4,322，blocked 6，empty 1）；pilot 12/12 PASS；commandlet import IMPORTED 4322/4322，IMPORT_FAILED 0，MATERIAL_ASSETS_CREATED 0，第二次 RUN_IMPORTED 0；verify ASSETS 1932/1932/1932/2390，MISSING 0 EXTRA 0，SKELETON_BONE_MISMATCH 0 MATERIAL_SLOT_MISMATCH 0，VERTEX_COUNT_API_FAIL 0 BOUNDS_MISMATCH 0，BLOCKED_DUPLICATE_BONE_RECORDS 6 BLOCKED_ASSETS_IMPORTED 0，IMPORT_LEDGER 4322/4322，RERUN_CHANGED 0，LEDGER_SHA256 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed，MODEL_IMPORT PASS；log_scan RESULT 0；preflight ready；audit_tooling clean；audit_data 仍因研究区缺 stm_exact/17.mtl 失败（与 LXJ-464 无关）。编辑器当前运行，MCP 8000 健康。"
   },
-  "blocked": {
-    "reason": "编辑器内全量 import 在保存时逐资产生成缩略图，导致 GPU 8 GB 崩溃（164 条/286 个 thumbnail 后：GPU crash detected / DXGI_ERROR_DRIVER_INTERNAL_ERROR；Local Used 27,581.63 MB vs budget 6,767.71 MB）。已查清官方保存路径（UnrealEdSrv.cpp:680/451-481、FileHelpers.cpp:1332），只有 commandlet 或 GIsAutomationTesting 会跳过缩略图。卡原写不关闭编辑器/只用 uepy.sh；需 owner 批准关闭 GUI 编辑器，用项目已有的 UnrealEditor-Cmd -run=pythonscript 官方 commandlet 路径做全量 import，然后再开编辑器核验。否则按 blocked 停，不能重复崩溃。证据见 Docs/tasks/LXJ-464-character-model-import.md「A 执行记录」与 NEXT-SESSION 503。",
-    "report": "Docs/tasks/LXJ-464-character-model-import.md"
-  },
-  "owner_instruction": "A 已执行到 pilot 12/12 PASS；请批准是否可关闭当前编辑器，改用官方 UnrealEditor-Cmd -run=pythonscript commandlet 做全量 import（避不开缩略图 GPU 崩溃）。若不允许关闭，则本卡按 blocked 止损。"
+  "next_task": null,
+  "owner_instruction": "LXJ-464 完成。owner 已批准 A（重名骨 blocked）和关闭编辑器走官方 pythonscript commandlet；当前没有下一任务，按需另开卡。"
 }
