@@ -450,10 +450,40 @@
    "count": 1
   },
   {
-   "pattern": "Possible LOD pattern missmatch. Expecting 'LODxx_Name', but found 't_v1_f_lod1'.",
-   "reason": "2026-12-15 LXJ-464 pilot: the source MOD filename t_v1_f_lod1 uses a _lod1 suffix rather than Interchange's LODxx_ convention. Each MOD is imported as its own asset, not as a LOD of another mesh; the warning is informational.",
+   "pattern": "Possible LOD pattern missmatch",
+   "reason": "2026-12-15 LXJ-464: every MOD is imported as its own asset, not as a LOD of another mesh. Source filenames such as t_v1_f_lod1, 13090_lod0 and 21000_l_lod1 use _lodN rather than Interchange's LODxx_ convention, so the importer warns per asset. The full 4,322-asset import produced 2,179 lines across the commandlet batches; within one log a given filename occurs at most twice. Informational, not a merge or an import failure.",
    "recorded": "2026-12-15",
-   "count": 1
+   "count": 2
+  },
+  {
+   "pattern": "Convex hull generation produced zero convex particles, collision will fail for this primitive.",
+   "reason": "2026-12-15 LXJ-464: Interchange generated default simple collision for the imported static meshes; some of these old MOD meshes produce zero convex particles, so Chaos warns and the static mesh BodySetup has no geometry (the following TConvex line names the asset). The task card does not require collision, and the readback passed for class, bounds, materials and all 2,390 StaticMesh assets. 50 lines in the full readback log (31 in the largest commandlet batch), so budget 50.",
+   "recorded": "2026-12-15",
+   "count": 50
+  },
+  {
+   "pattern": "TConvex Name:BodySetup",
+   "reason": "2026-12-15 LXJ-464: companion warning for the zero-convex static-mesh collision case above. The BodySetup of the named old MOD mesh has no geometry; this does not affect import, bounds or rendering, and collision is not part of this task. At most 4 lines per named asset in a batch (3 in the editor readback), so the per-message budget is 4.",
+   "recorded": "2026-12-15",
+   "count": 4
+  },
+  {
+   "pattern": "FindConsoleObject() calls",
+   "reason": "2026-12-15 LXJ-464: engine performance note from importing large batches; Interchange resolves the Interchange.FeatureFlags.Import.SyncToBrowser console object once per asset (500 in a batch). It is a read-only lookup, not an import failure; the same batches completed with IMPORT_FAILED: 0. At most 2 lines in one log.",
+   "recorded": "2026-12-15",
+   "count": 2
+  },
+  {
+   "pattern": "Unable to build Nanite data: the mesh has",
+   "reason": "2026-12-15 LXJ-464: Nanite supports at most 64 sections; some old MOD static meshes have 72, 112, 133, 392, 569 or 583 sections. The importer logs the warning and falls back to a normal non-Nanite StaticMesh. Nanite was not required for this task; the assets and bounds verified. At most 3 lines per section-count message in one batch.",
+   "recorded": "2026-12-15",
+   "count": 3
+  },
+  {
+   "pattern": "从静态网格体构建Nanite失败。详情见上一行。",
+   "reason": "2026-12-15 LXJ-464: Chinese companion of the Nanite fallback warning above. One line per affected static mesh, at most 4 in one batch.",
+   "recorded": "2026-12-15",
+   "count": 4
   },
   {
    "pattern": "DeleteDirectory: Could not remove the directory but its contained assets have been removed.",

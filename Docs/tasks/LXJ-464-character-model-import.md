@@ -1,7 +1,7 @@
 # 任务卡：LXJ-464（character_model_animation · 模型半边）
 
 > owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`（2026-12-15 owner 已批准 A 且 6 条重名骨按 blocked；A 口径下输入/命名/转换/12 条 pilot 均 PASS；编辑器内全量 import 在 164 条时因保存时生成缩略图触发 GPU 崩溃，等 owner 允许关闭编辑器走官方 commandlet，详见末节「A 执行记录」）。
+> 状态：`done`（2026-12-15 owner 已批准 A 且 6 条重名骨 blocked；A 口径下输入/命名/转换/12 条 pilot 均 PASS；owner 又批准关闭编辑器走官方 pythonscript commandlet 后，4,322 条 import 与全量 verify/幂等全部 PASS，详见末节「A 最终完成」）。
 > 研究侧基线：`607c9f4`；工程基线：`27adc87`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
 > 本卡验收输出为**设计预期**，未实跑，标 ⚠️ 未验证；实际执行以真实输出为准，失败保留 FAIL。
 > **范围**：`character_model_animation` 的 **MOD 模型半边**（4,329 条）。**ANM 动画半边不在本卡**，理由见末节「本卡不做什么」。
@@ -381,7 +381,7 @@ py Tools\replica_model_import.py --analyze
 - pilot：`PILOT: 12/12 passed, 0 failed / PILOT: PASS`；12 条中 `ef_kwongold_r` 替换了
   blocked 的 `w_body01`；`PILOT_BLOCKED_RECORDS: 6 / PILOT_BLOCKED_IMPORTED: 0`。
 
-### 新卡点：编辑器内全量 import 触发 GPU 崩溃，等 owner 批准 commandlet
+### 新卡点（已解决）：编辑器内全量 import 触发 GPU 崩溃 -> owner 批准 commandlet
 
 - 在 A 口径下执行 `mode=import, limit=300`：完成 **164** 条 Interchange import、渲染 **286** 个
   thumbnail 后，编辑器在保存 `13110_Skeleton` thumbnail 后崩溃。
@@ -396,12 +396,61 @@ py Tools\replica_model_import.py --analyze
   `GIsAutomationTesting` 或 `IsRunningCommandlet()` 路径跳过。全量 4,322 条在编辑器里
   保存会持续生成缩略图，GPU 8 GB 撑不住。
 - 处置：已用 rollback 清掉崩溃留下的 partial 资产与本地目录，删掉 rollback 漏掉的 3 个
-  `.uasset`（`t_v1_f_lod1*`），重新跑 A 的转换/命名/pilot。当前 `/Game/Replica/Characters`
+  `.uasset`（`t_v1_f_lod1*`），重新跑 A 的转换/命名/pilot。当时 `/Game/Replica/Characters`
   只有 12 条 A pilot（pilot 12/12 PASS），`Saved/ReplicaModels` 是 A 的
-  inputs/assets/conversion/imports/pilot；**全量 import 未重试**。
-- **需要 owner 批准（因卡原写“不关闭编辑器/只用 uepy.sh”）**：关闭当前 GUI 编辑器，用项目已有
+  inputs/assets/conversion/imports/pilot；**当时全量 import 未重试**（随后由 owner 批准的
+  commandlet 完成，见下节）。
+- **owner 随后批准（因卡原写“不关闭编辑器/只用 uepy.sh”）**：关闭当前 GUI 编辑器，用项目已有
   官方 commandlet 路径
-  `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import_commandlet.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`
-  （或复用 import script + command.json）做全量 import（commandlet 路径跳过 thumbnail），
+  `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`
+  配 `command.json {"mode":"import","limit":500}` 做全量 import（commandlet 路径跳过 thumbnail），
   完成后再重开编辑器做核验。若不允许关编辑器，则编辑器内批量 import 会重复 GPU 崩溃，
   建议按 blocked 停下，不能继续全量。
+
+### A 最终完成（2026-12-15）
+
+- **commandlet 全量 import**：owner 批准后，用 `py Tools/editor_restart.py --action close
+  --reason "LXJ-464 owner approved: ..."` 记录关编辑器，然后执行上面的
+  `UnrealEditor-Cmd.exe ... -run=pythonscript -script=Tools/replica_model_import.py` 命令。
+  先跑 10 条试跑（`RUN_IMPORTED: 10 / IMPORTED: 22/4322`），再跑 9 次（8×500 + 1×300）：
+  `IMPORTED: 4322/4322 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS`；
+  每次 `BLOCKED_RECORDS_SKIPPED: 6`。完成后同一 commandlet 再跑一次：
+  `RUN_IMPORTED: 0 / IMPORTED: 4322/4322 / IMPORT: PASS`（幂等）。commandlet 日志 0 个 error；
+  出现 2,179 条 LOD pattern、56 条 Chaos 零凸包、33 条 Physics TConvex 无几何、10 条
+  `FindConsoleObject()` 性能提示和 Nanite 回退警告，已按根因加入 allowlist。
+- **重开编辑器并 verify**：`EditorGuard.ps1 -Action restart` + `SetupLayout.ps1` 后，
+  `bash Tools/uepy.sh Tools/replica_model_verify.py` 第一次（修正 bounds 后）为
+  `MODEL_IMPORT: PASS / RERUN_CHANGED: N/A (first verify)`，第二次为
+  `RERUN_CHANGED: 0 / LEDGER_SHA256: 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed /
+  MODEL_IMPORT: PASS`。最终输出：
+  ```
+  ASSETS: SKELETALMESH=1932 SKELETON=1932 PHYSICSASSET=1932 STATICMESH=2390
+  MISSING: 0   EXTRA: 0   MATERIAL_ASSETS_CREATED: 0
+  SKELETON_BONE_MISMATCH: 0   MATERIAL_SLOT_MISMATCH: 0
+  VERTEX_COUNT_API_FAIL: 0   BOUNDS_MISMATCH: 0
+  BLOCKED_DUPLICATE_BONE_RECORDS: 6   BLOCKED_ASSETS_IMPORTED: 0
+  CLASS_MISMATCH: 0   OTHER_PROBLEMS: 0
+  IMPORT_LEDGER: 4322/4322
+  RERUN_CHANGED: 0   LEDGER_SHA256: 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed
+  MODEL_IMPORT: PASS
+  ```
+  当前 `/Game/Replica/Characters` 正好 8,186 个资产 = 1,932 SkeletalMesh + 1,932 Skeleton +
+  1,932 PhysicsAsset + 2,390 StaticMesh，0 Material 资产；6 条 blocked 无资产/无 import 台账，
+  1 条空 MOD 跳过。
+- **bounds 口径补充（全量 verify 才暴露，属于验证修正不是资产改动）**：第一次全量 verify
+  报 200 条 `BOUNDS_MISMATCH`（127 StaticMesh + 73 SkeletalMesh）。逐条用 glTF binary 复算：
+  ① StaticMesh 的 UE bounds 只由 **index 引用到的顶点**计算（glTF POSITION accessor 含未引用
+  顶点；210 条记录共 2,041 个未引用顶点），例如 `w_weapon_02_amgi_r` 529 个 POSITION 中
+  348 个被引用，actual UE bounds 与“引用顶点 bounds”一致；② SkeletalMesh 的 UE bounds 包含
+  全部 POSITION（含未引用顶点），73 条差异只来自超大坐标（最高约 2.16e8 cm）的 float32
+  量化。于是转换台账新增 `bounds_gltf_used / used_vertices / unused_vertices`（glTF 字节
+  不变：重算 4,329 个 glTF/bin 哈希 0 差异），verify 对 StaticMesh 用
+  `bounds_gltf_used`、对 SkeletalMesh 用 `bounds_gltf`，容差
+  `max(0.01 cm, 1e-6 × 最大 |bounds 坐标|)`。重跑转换 `GLTF_CONVERTED: 4328/4328 /
+  ROUNDTRIP 0 / PASS` 后，两次 verify 均 PASS（上）。这是 owner 已批准的 A 验收在
+  bounds 比较上的进一步精确化，未改变任何资产几何。
+- **门禁**：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；
+  `bash Tools/audit_tooling.sh` → `RESULT: clean`。`py Tools/audit_data.py` 仍因研究区缺少
+  `stm_exact/17.mtl` 抛 `FileNotFoundError`，与 LXJ-464 无关。新增 allowlist 条目：
+  LOD pattern（count 2）、Chaos 零凸包（50）、Physics TConvex（4）、FindConsoleObject（2）、
+  Nanite EN（3）/ZH（4），以及崩溃清理的 DeleteDirectory（1，前次提交）。

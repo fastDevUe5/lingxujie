@@ -12333,6 +12333,62 @@ py Tools\replica_model_import.py --names
   做全量 import（commandlet 跳过 thumbnail），完成后再开编辑器做核验。
 - 若不允许关编辑器，则全量 import 不能继续（会重复 GPU 崩溃）；按 blocked 止损。
 
+## 504. LXJ-464 完成：commandlet 全量 import 4,322/4,322，verify 与幂等 PASS（2026-12-15）
+
+### 结论
+
+- owner 批准关闭编辑器走官方 commandlet。`py Tools/editor_restart.py --action close --reason "LXJ-464 owner approved: ..."` 记录关闭（22:35:21），然后 `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput` 配
+  `command.json {"mode":"import","limit":500}`：10 条试跑后，9 次 commandlet（8×500 + 1×300）得到
+  `IMPORTED: 4322/4322 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS`（每次
+  `BLOCKED_RECORDS_SKIPPED: 6`）。同一 commandlet 再跑一次：
+  `RUN_IMPORTED: 0 / IMPORTED: 4322/4322 / IMPORT: PASS`（幂等）。
+- 重新打开编辑器（`EditorGuard.ps1 -Action restart` + `SetupLayout.ps1`）后全量 verify：
+  ```
+  ASSETS: SKELETALMESH=1932 SKELETON=1932 PHYSICSASSET=1932 STATICMESH=2390
+  MISSING: 0   EXTRA: 0   MATERIAL_ASSETS_CREATED: 0
+  SKELETON_BONE_MISMATCH: 0   MATERIAL_SLOT_MISMATCH: 0
+  VERTEX_COUNT_API_FAIL: 0   BOUNDS_MISMATCH: 0
+  BLOCKED_DUPLICATE_BONE_RECORDS: 6   BLOCKED_ASSETS_IMPORTED: 0
+  CLASS_MISMATCH: 0   OTHER_PROBLEMS: 0
+  IMPORT_LEDGER: 4322/4322
+  RERUN_CHANGED: 0   LEDGER_SHA256: 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed
+  MODEL_IMPORT: PASS
+  ```
+  第一次（bounds 修正后）为 `RERUN_CHANGED: N/A (first verify)`，第二次为 `RERUN_CHANGED: 0`。
+- **bounds 验证修正**：第一次全量 verify 的 200 条 `BOUNDS_MISMATCH`（127 StaticMesh + 73 SkeletalMesh）来自两件官方行为：StaticMesh 的 UE bounds 只看 index 引用的顶点（glTF 里有 210 条记录共 2,041 个未引用顶点），SkeletalMesh 的 UE bounds 保留全部 POSITION，差的只是超大坐标的 float32 量化。转换台账新增 `bounds_gltf_used/used_vertices/unused_vertices`（4,329 个 glTF/bin 哈希 0 变化），verify 对 StaticMesh 取用点 bounds、SkeletalMesh 取全量 bounds，容差 `max(0.01 cm, 1e-6 × 最大 |bounds 坐标|)`。重跑转换 `GLTF_CONVERTED: 4328/4328 / PASS` 后两次 verify 均 PASS；这是 A 验收在 bounds 比较上的进一步精确化，未改资产几何。
+- commandlet 导入日志 0 error；新警告（2,179 条 LOD pattern、56 条 Chaos 零凸包、33 条 Physics TConvex、10 条 FindConsoleObject、Nanite 回退）已在 `Assets/Map/log_allowlist.json` 按根因和实测计数登记；
+  编辑器 verify 日志的 50 条 Chaos + Physics 也由同一白名单覆盖。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；
+  `bash Tools/audit_tooling.sh` → `RESULT: clean`。`py Tools/audit_data.py` 仍因研究区缺
+  `stm_exact/17.mtl` 失败（与 LXJ-464 无关）。当前编辑器运行中（MCP 8000 健康），关卡仍是
+  `L_Character`，相机仍是会话前已有的 `(-29,-265,116)/yaw90/pitch-6`，没有操作 PIE/相机/关卡。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_model_import.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_model_import.py --convert --limit 5000
+# GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS
+py Tools\replica_model_import.py --names
+# NAMED_ASSETS: 4322 / BLOCKED_RECORDS: 6 / EMPTY_RECORDS: 1 / NAMING: PASS
+```
+
+全量导入（关闭 GUI 编辑器后）用 `command.json {"mode":"import","limit":500}` 反复执行
+`UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`，直到
+`IMPORTED: 4322/4322`，再跑一次确认 `RUN_IMPORTED: 0`。
+
+全量核验（编辑器运行、MCP 可用时）：
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_model_verify.py
+# 上面「结论」的完整输出；两次结果 RERUN_CHANGED 依次 N/A、0，LEDGER_SHA256 不变。
+```
+
+### 下一步
+
+- LXJ-464 完成，`current.json` 指向最终提交。没有继续动作；原计划的 collision/Nanite
+  不在本卡验收内（Nanite 对 >64 sections 的旧 MOD 回退为非 Nanite，碰撞警告已登记）。
 
 
 

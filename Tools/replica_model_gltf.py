@@ -1007,10 +1007,15 @@ def build_model(parsed, source_name):
         "gltf_material_names": gltf_material_names,
         "centre_cm": centre,
         "bounds_gltf": None,
+        "bounds_gltf_used": None,
+        "used_vertices": 0,
+        "unused_vertices": 0,
         "skinned": is_skinned,
     }
     global_min = [float("inf")] * 3
     global_max = [float("-inf")] * 3
+    global_used_min = [float("inf")] * 3
+    global_used_max = [float("-inf")] * 3
     used_material_indices = set()
 
     for mesh in meshes:
@@ -1124,10 +1129,12 @@ def build_model(parsed, source_name):
             attributes["JOINTS_0"] = joints_acc
             attributes["WEIGHTS_0"] = weights_acc
 
+        used_set = set()
         for group in mesh["groups"]:
             flat = group["indices"]
             if not flat:
                 continue
+            used_set.update(flat)
             faces = len(flat) // 3
             stats["triangles"] += faces
             index_type = 5123 if count <= 65535 else 5125
@@ -1149,10 +1156,22 @@ def build_model(parsed, source_name):
             else:
                 raise ModelError("face group material %d has no MOD material record" % material_index)
             primitives.append(primitive)
+        stats["used_vertices"] += len(used_set)
+        stats["unused_vertices"] += count - len(used_set)
+        for index in used_set:
+            base = index * 3
+            for axis in range(3):
+                value = position_array[base + axis]
+                if value < global_used_min[axis]:
+                    global_used_min[axis] = value
+                if value > global_used_max[axis]:
+                    global_used_max[axis] = value
     if not primitives:
         raise ModelError("no primitives")
     stats["material_indices_used"] = sorted(used_material_indices)
     stats["bounds_gltf"] = {"min": global_min, "max": global_max}
+    if global_used_min[0] != float("inf"):
+        stats["bounds_gltf_used"] = {"min": global_used_min, "max": global_used_max}
 
     nodes = []
     node_of_bone = {bone["index"]: i for i, bone in enumerate(ordered)}
@@ -1313,6 +1332,7 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
     if not primitives:
         problems.append("no primitives")
     position_accessors = set()
+    used_indices_by_position = {}
     triangle_total = 0
     material_used = set()
     for primitive in primitives:
@@ -1345,6 +1365,7 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
         if indices:
             if max(indices) >= gltf["accessors"][attributes["POSITION"]]["count"]:
                 problems.append("face index out of range")
+            used_indices_by_position.setdefault(attributes["POSITION"], set()).update(indices)
         if "material" in primitive:
             material_index = primitive["material"]
             if not (0 <= material_index < len(materials)):
@@ -1358,9 +1379,16 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
     position_total = 0
     global_min = [float("inf")] * 3
     global_max = [float("-inf")] * 3
+    used_global_min = [float("inf")] * 3
+    used_global_max = [float("-inf")] * 3
+    used_total = 0
+    unused_total = 0
     for index in sorted(position_accessors):
         values, _ = accessor_values(gltf, blob, index)
         position_total += len(values)
+        used_set = used_indices_by_position.get(index, set())
+        used_total += len(used_set)
+        unused_total += len(values) - len(used_set)
         acc = gltf["accessors"][index]
         if "min" not in acc or "max" not in acc:
             problems.append("position accessor without min/max")
@@ -1376,6 +1404,13 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
                 global_min[axis] = mins[axis]
             if maxs[axis] > global_max[axis]:
                 global_max[axis] = maxs[axis]
+        for used_index in used_set:
+            point = values[used_index]
+            for axis in range(3):
+                if point[axis] < used_global_min[axis]:
+                    used_global_min[axis] = point[axis]
+                if point[axis] > used_global_max[axis]:
+                    used_global_max[axis] = point[axis]
     if position_total != record["vertices"]:
         problems.append("positions %d != %d" % (position_total, record["vertices"]))
     if triangle_total != record["faces"]:
@@ -1387,6 +1422,17 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
                 problems.append("global min mismatch")
             if abs(global_max[axis] - stored["max"][axis]) > 1e-6:
                 problems.append("global max mismatch")
+    if stats.get("bounds_gltf_used") is not None:
+        stored_used = stats["bounds_gltf_used"]
+        for axis in range(3):
+            if abs(used_global_min[axis] - stored_used["min"][axis]) > 1e-6:
+                problems.append("used global min mismatch")
+            if abs(used_global_max[axis] - stored_used["max"][axis]) > 1e-6:
+                problems.append("used global max mismatch")
+    if stats.get("used_vertices") != used_total:
+        problems.append("used vertices %s != %d" % (stats.get("used_vertices"), used_total))
+    if stats.get("unused_vertices") != unused_total:
+        problems.append("unused vertices %s != %d" % (stats.get("unused_vertices"), unused_total))
 
     if record["object_types"].get("bone"):
         join_accessors = set()
@@ -1509,6 +1555,9 @@ def convert_record(record, source_name=None):
         "nonfinite_uvs": stats_a["nonfinite_uvs"],
         "centre_cm": stats_a["centre_cm"],
         "bounds_gltf": stats_a["bounds_gltf"],
+        "bounds_gltf_used": stats_a["bounds_gltf_used"],
+        "used_vertices": stats_a["used_vertices"],
+        "unused_vertices": stats_a["unused_vertices"],
         "version": parsed_a["version"],
     }
     return row, json_a, blob_a

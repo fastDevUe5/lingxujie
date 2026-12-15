@@ -48,6 +48,7 @@ EXPECTED_PHYSICS = 1932
 EXPECTED_PRIMARY = EXPECTED_SKELETAL + EXPECTED_STATIC
 EXPECTED_BLOCKED = 6
 BOUNDS_TOLERANCE = 0.01
+BOUNDS_RELATIVE_TOLERANCE = 1e-6
 
 _BONE_COMPONENT = None
 _SKEL_SUBSYSTEM = None
@@ -75,6 +76,49 @@ def skel_subsystem():
     return _SKEL_SUBSYSTEM
 
 
+def release_bone_component():
+    """Drop the readback component's mesh reference before unloading its package."""
+    global _BONE_COMPONENT
+    if _BONE_COMPONENT is None:
+        return
+    try:
+        _BONE_COMPONENT.set_editor_property("skeletal_mesh_asset", None)
+    except Exception:  # noqa: BLE001 - best effort; the package list below still works
+        pass
+    _BONE_COMPONENT = None
+
+
+def unload_asset_paths(paths):
+    """Unload verified asset packages so a full readback does not keep 8,186 assets resident."""
+    packages = []
+    seen = set()
+    for path in paths:
+        if not path:
+            continue
+        asset = unreal.load_asset(path)
+        if asset is None:
+            continue
+        package = asset.get_package()
+        if package is None:
+            continue
+        key = package.get_name()
+        if key in seen:
+            continue
+        seen.add(key)
+        packages.append(package)
+    if not packages:
+        return True
+    try:
+        result = unreal.EditorLoadingAndSavingUtils.unload_packages(packages)
+    except Exception as error:  # noqa: BLE001
+        log("VERIFY_UNLOAD_API_FAIL: %s: %s" % (type(error).__name__, error))
+        return False
+    unloaded = result[0] if isinstance(result, tuple) else bool(result)
+    if not unloaded:
+        log("VERIFY_UNLOAD_FAIL: %d package(s)" % len(packages))
+    return bool(unloaded)
+
+
 def registry_assets():
     registry = unreal.AssetRegistryHelpers.get_asset_registry()
     found = {}
@@ -89,8 +133,12 @@ def material_assets_under_root():
                   if klass in ("Material", "MaterialInstanceConstant", "MaterialInstanceDynamic"))
 
 
-def expected_ue_bounds(conversion_row):
-    bounds = conversion_row.get("bounds_gltf")
+def expected_ue_bounds(conversion_row, model_class):
+    bounds = None
+    if model_class == "StaticMesh":
+        bounds = conversion_row.get("bounds_gltf_used")
+    if not bounds:
+        bounds = conversion_row.get("bounds_gltf")
     if not bounds:
         return None, None
     gmin, gmax = bounds["min"], bounds["max"]
@@ -148,7 +196,11 @@ def verify_identity(mapping_row, conversion_row):
     # A revision: GetNumVerts is the UE render-LOD count (importer-defined) and is recorded,
     # not compared with the glTF POSITION total.  The conversion gate owns the exact geometry count.
     # Bounds.
-    exp_origin, exp_extent = expected_ue_bounds(conversion_row)
+    exp_origin, exp_extent = expected_ue_bounds(conversion_row, expected_class)
+    bounds_source = "bounds_gltf_used" if (
+        expected_class == "StaticMesh" and conversion_row.get("bounds_gltf_used")) else "bounds_gltf"
+    scale = max([abs(value) for value in (exp_origin or []) + (exp_extent or [])] or [0.0])
+    bounds_tolerance = max(BOUNDS_TOLERANCE, BOUNDS_RELATIVE_TOLERANCE * scale)
     try:
         bounds = mesh.get_bounds()
         actual_origin = [bounds.origin.x, bounds.origin.y, bounds.origin.z]
@@ -160,9 +212,11 @@ def verify_identity(mapping_row, conversion_row):
     detail["bounds_extent"] = actual_extent
     detail["expected_bounds_origin"] = exp_origin
     detail["expected_bounds_extent"] = exp_extent
+    detail["bounds_source"] = bounds_source
+    detail["bounds_tolerance"] = bounds_tolerance
     if actual_origin is not None and exp_origin is not None:
-        if (any(abs(actual_origin[i] - exp_origin[i]) > BOUNDS_TOLERANCE for i in range(3))
-                or any(abs(actual_extent[i] - exp_extent[i]) > BOUNDS_TOLERANCE for i in range(3))):
+        if (any(abs(actual_origin[i] - exp_origin[i]) > bounds_tolerance for i in range(3))
+                or any(abs(actual_extent[i] - exp_extent[i]) > bounds_tolerance for i in range(3))):
             problems.append("bounds")
     # Material slots.
     try:
@@ -258,6 +312,7 @@ def _verify_mode():
     if not mapping:
         log("MODEL_IMPORT: FAIL (mapping ledger missing)")
         return 1
+    release_bone_component()
     expected_classes = {"SkeletalMesh": EXPECTED_SKELETAL, "Skeleton": EXPECTED_SKELETON,
                         "PhysicsAsset": EXPECTED_PHYSICS, "StaticMesh": EXPECTED_STATIC}
     expected_paths = {}
@@ -295,7 +350,8 @@ def _verify_mode():
         "class_mismatch": 0,
         "other": 0,
     }
-    for identity in sorted(primary_identities):
+    unload_paths = []
+    for record_index, identity in enumerate(sorted(primary_identities), 1):
         mapping_row = mapping[identity]
         conversion_row = conversion.get(identity)
         if not conversion_row or conversion_row.get("status") != "ok":
@@ -323,6 +379,18 @@ def _verify_mode():
                or problem.startswith("bounds_api")
                for problem in problems):
             counters["other"] += 1
+        unload_paths.append(mapping_row["object_path"])
+        if mapping_row["model_class"] == "SkeletalMesh":
+            skeleton, physics = expected_aux_paths(mapping_row)
+            unload_paths.extend([skeleton, physics])
+        if record_index % 200 == 0:
+            release_bone_component()
+            unload_asset_paths(unload_paths)
+            unload_paths = []
+
+    if unload_paths:
+        release_bone_component()
+        unload_asset_paths(unload_paths)
 
     blocked_imported = sorted(identity for identity in blocked_identities if identity in imports)
 
