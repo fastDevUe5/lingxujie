@@ -30,7 +30,11 @@ try:  # the plain-Python modes (plan / data-side checks) must work without the e
 except ImportError:  # pragma: no cover - only the editor has unreal
     unreal = None
 
-PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if unreal is not None:
+    # run_python/uepy has no __file__; the project dir comes from the official Paths API.
+    PROJECT = os.path.abspath(unreal.Paths.project_dir())
+else:
+    PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESEARCH_ROOT = os.environ.get("LXJ_RESEARCH_ROOT") or os.path.join(
     os.path.expanduser("~"), "Desktop", "moxiang-study")
 MAP_ID = "17"

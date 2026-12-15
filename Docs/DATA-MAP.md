@@ -2,6 +2,8 @@
 
 > **什么时候用这份**：要找“某个数据在哪 / 哪个文件对应哪个 actor / 某张贴图被谁用 / 改一处要重跑什么”。
 > 这是**映射关系**的权威入口；流程看 `SKILL-MAP-RECON.md`，历史看 `NEXT-SESSION.md`。
+> **2026-12-15 更新**：研究区旧中间文件（`stm_exact/`、`maps/`、`terrain/`、`resources/`）已不存在，本文的旧 OBJ/摆件/
+> 地面章节只作历史记录；17 号图的新固定载荷管线见 `MAP-REBUILD-17.md`（数据侧）与 `MAP-IMPORT-17.md`（UE 导入/读回）。
 
 ---
 
@@ -104,8 +106,9 @@ resources/{dds,tif,tga}/<stem>.<ext>
 
 - **TIF 的 alpha 在第 4 通道**，Pillow 默认当 RGB 读；`tif_alpha_png.py` 把 tag 338 改成 1 才拿到 RGBA；
 - 贴图资产按**源文件 mtime 签名**重导（`Saved/object_import.json` 的 `texture:` 键）；
-- V 翻转：全局默认翻，白名单例外见 `build_map_obj.NO_V_FLIP_REASONS`（`jp_light00`、`n_grass_002`），
-  `python Tools/audit_data.py` 会校验白名单与数据一致。
+- V 翻转（旧 OBJ 管线，已退役）：白名单 `build_map_obj.NO_V_FLIP_REASONS`（`jp_light00`、`n_grass_002`）不再作为判据；
+  新管线（`MAP-REBUILD-17.md` / `MAP-IMPORT-17.md`）glTF UV 保持源值（无翻转），`py Tools/audit_data.py` 现在只校验
+  固定载荷数据侧与 `SKILL-MAP-RECON.md` 的 `FIXED_PAYLOAD_17` 漂移。
 
 ---
 
@@ -131,7 +134,7 @@ resources/{dds,tif,tga}/<stem>.<ext>
 | 某桶该抠图却画成白/黑方块 | manifest `masked` + 材质 blend，NEXT-SESSION 261 | `masked:true` → MASKED |
 | 叶子是实心纸板 | 贴图资产有没有 alpha（第 4 通道），NEXT-SESSION 258 | 贴图 RGBA 有透明区 |
 | 某个 actor 是谁 | 读视口相机 → 按坐标在表里筛（SKILL 第 4 节） | 标签 = 表行号 |
-| 地面颜色/瓦片不对 | `bake_ground.py` + `.hfl` 瓦片表 + `M_Moxiang_Ground` 的 4 张图 | `audit_data.py` ground bake 全绿 |
+| 地面颜色/瓦片不对 | 旧管线：`bake_ground.py` + `.hfl` 瓦片表 + `M_Moxiang_Ground` 的 4 张图（旧研究中间文件已不存在，已退役）；新管线见 `MAP-IMPORT-17.md` | 旧 `audit_data.py` ground bake 检查已退役 |
 | 火盆过曝 / 火是圆团 / 颜色不对 | `Tools/build_fx.py` 的 `FIRE_EMISSIVE`、`FIRE_CARD_SIZES`、`FIRE_TEXTURE` | 贴图必须是 `fire.mod` 里写的 `skull_flame01`（橙黄）；帧 1:2，卡片高度 = 宽度 ×2；emissive 1.6 不截顶 |
 | 烟看不见 / 被压扁 | `Tools/build_fx.py` 的 `SMOKE_CARD_CM`、`SMOKE_OPACITY` | 卡片 = `titan_smoke.mod` 包围盒 210×593 cm；贴图最亮 133/255，opacity 系数要 >2 |
 
@@ -140,7 +143,7 @@ resources/{dds,tif,tga}/<stem>.<ext>
 ## 7. 一键校验（改完跑这两条）
 
 ```powershell
-python Tools/audit_data.py        # 数据侧：贴图/V 翻转/地面烘焙/白名单
+py Tools/audit_data.py        # 数据侧固定载荷门禁；期望最后一行 skill doc : matches FIXED_PAYLOAD_17
 ```
 
 ```python
@@ -166,5 +169,5 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `build_fx.py` | `map_objects.csv` 的 `.chr` 行、`fire.mod`/`titan_smoke.mod` 的材质名 | `/Game/Moxiang/FX/*`（两个材质原位重建）、30 张火焰卡 + 2 张烟卡 |
 | `build_character.py` | `batch/m_character_stand.gltf`、5 个基础部件 `.mod` + 2 个装备模型 `.mod`（`23250`/`27250`）、`resources/{dds,tga,tif}` | `/Game/.../m_character_stand/{Textures,Materials}`、15 个材质槽、广场上的 `MX_CHAR_LOOK` |
 | `extract_pak_entry.py` | 研究区 `tables/pak_entries_exact.csv`、`client_paks/<pak>` | 按名字取出一个 pak 条目到指定目录（校验 `.mod` 块走完 tail=0） |
-| `audit_data.py` | 上述产物 | 只读 |
+| `audit_data.py` | `Saved/ReplicaMap/17/`（固定载荷账）、`Docs/SKILL-MAP-RECON.md` | 只读（旧 OBJ/V-flip/ground/props 检查已退役） |
 | `audit_scene.py` | 关卡 | 只读 |

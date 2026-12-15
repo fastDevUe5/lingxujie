@@ -25,7 +25,11 @@
 **数据在哪、哪个文件对应哪个 actor、表结构、命名规则：见 [`DATA-MAP.md`](DATA-MAP.md)。**
 改动前先在那里确认“读哪个文件、写哪个资产、重跑哪个工具”，不要凭记忆。
 
-### 1b. 固定载荷数据侧管线（LXJ-465，2026-12-15 起；替代已消失的旧研究中间文件）
+> **2026-12-15 起 17 号图走 §1b 固定载荷管线（LXJ-465 数据侧 + LXJ-466 UE 导入/读回）**。上表 A/C 类读的
+> `stm_exact/`、`maps/`、`terrain/` 在 2026-12-15 研究区重建后已不存在（NEXT-SESSION 486）；旧 `build_map_obj.py` /
+> `bake_ground.py` 无法重跑，旧管线记录只供历史查阅。
+
+### 1b. 固定载荷管线（LXJ-465 数据侧 + LXJ-466 UE 导入/读回；2026-12-15 起）
 
 研究区重建后 `stm_exact/`、`maps/`、`terrain/`、`tables/`、`resources/` 已不存在，旧
 `Tools/build_map_obj.py` / `audit_data.py` 因此跑不动（NEXT-SESSION 486）。新的数据侧入口直接读
@@ -37,15 +41,37 @@ py Tools\replica_map_convert.py --convert         # CONVERT: PASS；产物在 Sa
 py Tools\replica_map_convert.py --verify          # MAP_CONVERT_VERIFY: PASS / RERUN_CHANGED: 0
 ```
 
-产物与坐标契约、逐项计数、盲区：见 [`MAP-REBUILD-17.md`](MAP-REBUILD-17.md)。要点：
+产物与逐项计数、盲区：见 [`MAP-REBUILD-17.md`](MAP-REBUILD-17.md)。要点：
 STM 顶点已是世界坐标（不给对象套 GX_OBJECT 变换）· 材质槽 0..104 合桶为 glTF · HFL 高度场
 513×513 → 524,288 三角 · VCL/VCH 只按对象/顶点顺序记录 · **不绑定材质/贴图身份**。
-本管线只做数据侧；UE 导入/关卡重建与旧 `audit_data.py` 迁移由后续卡接上（在那之前
-`audit_data.py` 的 `skill doc: matches` 检查仍会因 FileNotFoundError 跑不到，不得当作通过）。
+**坐标/单位（LXJ-466 修正）**：glTF 位置是米：`(clientX, clientHeight, -clientZ) × 0.01`；Interchange 乘 100 并映射 (x,z,y)，
+UE 落成 `(clientX, -clientZ, clientHeight)` cm（与旧 OBJ 管线一致）。LXJ-465 曾把厘米当米、且 STM 漏了 Z 取反，已修。
+`Saved/ReplicaMapImport/17/` 是导入台账目录（数据侧 `--convert/--verify` 会整目录重写，台账不能混放）。
+
+UE 导入/读回（LXJ-466；官方 Interchange + 官方 `StaticMeshDescription`）：
+
+```powershell
+py Tools\replica_map_import.py --verify-inputs    # INPUTS: PASS / PLAN_ASSETS: 106
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_import.py   # PILOT: 12/12 passed / PILOT: PASS
+# 全量（owner 批准后关闭 GUI 编辑器，commandlet；{"mode":"import","limit":60} 直到 IMPORT: PASS；{"mode":"level"} 建关卡）
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools\replica_map_verify.py    # MAP_IMPORT_VERIFY: PASS
+```
+
+- 资产根 `/Game/Replica/Map/17/`：105 个 `stm_material_###` + `terrain`（共 106 个 `UStaticMesh`，`import_materials=False` 不生成材质资产）。
+- 几何验证关卡 `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ Sun/SkyLight/SkyAtmosphere
+  三个验证光照；**不是**成品关卡（无材质/贴图绑定、17 灯、摆件、碰撞/玩法）。
+- 读回口径（pilot 实测）：UE 位置 `(x,z,y)×100`；顶点顺序 = 源 POSITION 顺序；三角角序 = 源索引顺序（不反转）；
+  UV = 源 UV（无 V 翻转）；材质槽名 = Interchange `SanitizeName(材质名)`；terrain 允许 `[]` 或 `["-1"]` 槽、UV0 为零。
+- 数据门禁：`py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧 OBJ/V-flip/ground/props 检查已退役）。
 
 ---
 
 ## 2. 标准动作（复制即用）
+
+> ①–④ 是旧 OBJ / 旧研究中间文件管线（`stm_exact/` 等已不存在，2026-12-15 起不可重跑），只作历史参照；
+> 当前 17 号图的新数据侧与 UE 导入见 §1b（LXJ-465/466）。
 
 **① 改建筑桶**
 
@@ -158,6 +184,9 @@ powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1 `
 
 ## 3. UV 翻转：受控白名单（唯一允许的"例外"）
 
+> 这一节是旧 OBJ 管线的判据；旧研究中间文件已不存在，白名单随旧管线退役。新管线（§1b）UE UV = 源 UV（无翻转），
+> 贴图朝向在材质/贴图绑定卡对图（LXJ-466 盲区）。
+
 ```python
 # Tools/build_map_obj.py
 NO_V_FLIP_REASONS = {
@@ -226,7 +255,8 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 
 ## 6. 交付前自检清单
 
-- [ ] `python Tools/audit_data.py` 四项正常
+- [ ] `py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧四项检查已退役）
+- [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify` 与 `MAP_IMPORT_VERIFY: PASS`（见 §1b）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

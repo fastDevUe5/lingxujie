@@ -1,7 +1,7 @@
 # 任务卡：LXJ-466（map_rebuild · 17 号图 UE 导入与几何验证关卡）
 
 > owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L2 核心`（Interchange 官方导入 + UE 读回）。
-> 状态：`in_progress`（2026-12-15 owner 选定「LXJ-466：17 号图 UE 导入/关卡重建」；先写卡，再 pilot，再全量 commandlet）
+> 状态：`done`（2026-12-15 完成：pilot 12/12、commandlet 106/106、verify/幂等/关卡读回 PASS；结果见末节）
 > scope：`map_rebuild`；研究区基线：`607c9f4`；工程基线：`0c23d3e`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
 > 本卡接 LXJ-465（数据侧）；做 17 号图 **UE 导入 / 读回 / 几何验证关卡**。不含材质/贴图绑定、17 灯复刻、摆件、碰撞、玩法。
 > 结果最多 5 行 + 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION / `Docs/MAP-IMPORT-17.md`。
@@ -114,21 +114,21 @@
 8. `audit_data.py` 退役/迁移 + `AGENTS.md` §14 行 + `SKILL-MAP-RECON.md`/`DATA-MAP.md` 同步；写 `Docs/MAP-IMPORT-17.md`；
    收尾门禁与交接。
 
-## 验收命令与期望
+## 验收命令与期望（已执行，2026-12-15）
 
 ```powershell
 py Tools\replica_map_convert.py --verify-inputs
 # INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
 py Tools\replica_map_convert.py --verify
 # STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
-# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: <单位修正后的新值，记入 Docs/MAP-REBUILD-17.md>
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
 # MAP_CONVERT_VERIFY: PASS
 py Tools\replica_map_import.py --verify-inputs
 # INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1) / INPUTS: PASS
 
 '{"mode":"pilot"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_import.py
-# PILOT_STM: 11/11 ... / PILOT_TERRAIN: PASS / PILOT: 12/12 passed, 0 failed / PILOT: PASS
+# PILOT_STM: 11/11 passed (...) / PILOT_TERRAIN: PASS / PILOT: 12/12 passed, 0 failed / PILOT: PASS
 
 # 全量（owner 批准关闭 GUI 编辑器后；command.json 按模式改写）
 & 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' 'C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject' -run=pythonscript -script='C:\Users\tk\Desktop\lingxujie\Tools\replica_map_import.py' -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput
@@ -142,11 +142,12 @@ py Tools\replica_map_import.py --verify-inputs
 # CLASS_MISMATCH: 0 / TRIANGLE_MISMATCH: 0 / VERTEX_MISMATCH: 0 / BOUNDS_MISMATCH: 0
 # UV_MISMATCH: 0 / WINDING_MISMATCH: 0 / SLOT_MISMATCH: 0 / COLOR_PRESENT_MISMATCH: 0 / TERRAIN_UV_MISMATCH: 0
 # RERUN_CHANGED: 0 / LEDGER_SHA256: <首轮值> / MAP_IMPORT_VERIFY: PASS
-# （连续两次；第二次 RERUN_CHANGED: 0、LEDGER_SHA256 不变）
+# （实测：第一次 RERUN_CHANGED: N/A (first verify)，第二次 0；LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11；API_PROBLEM: 0）
 
 '{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
 # LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS
+# （实测附带 RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes）
 
 py Tools\audit_data.py
 # inputs          : 11/11 match
@@ -191,5 +192,9 @@ pilot 失败就不全量；全量失败按工具 rollback + 删除本次新增�
 
 ## 结果（≤5 行）
 
-- 提交：<待写>；验收：<待写>；偏差与风险：<待写>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Docs/MAP-IMPORT-17.md`
+- 提交：`6c0bc8a` + 本块最终工作提交（SHA 见 NEXT-SESSION 508）；验收：`INPUTS: PASS`、`MAP_CONVERT_VERIFY: PASS`、
+  `PILOT: 12/12 PASS`、`IMPORTED: 106/106 / IMPORT: PASS`、`MAP_IMPORT_VERIFY: PASS`（`RERUN_CHANGED: 0`）、
+  `LEVEL: PASS / LEVEL_REOPEN: PASS`、`audit_data` → `matches FIXED_PAYLOAD_17`。
+- 偏差与风险：LXJ-465 glTF 单位（厘米当米）与 STM Z 轴漏取反由本卡修正并重算数据侧（新 ledger SHA `2ab20641…`）；
+  顶点色 VCL 全白、`HasVertexColors` 不能证明 COLOR_0 通道；未做材质/贴图/碰撞/17 灯/摆件/玩法。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 508 节 / `Docs/MAP-IMPORT-17.md`（截图 `Saved/Screenshots/ReplicaMap17_plaza.png`）

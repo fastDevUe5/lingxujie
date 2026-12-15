@@ -2,7 +2,8 @@
 
 > 工具：`Tools/replica_map_convert.py`。卡：`Docs/tasks/LXJ-465-map-rebuild-17.md`。
 > 研究区基线：`607c9f4`；工程基线：`892da5d`（卡写入前）。
-> 本文只记录**数据侧**（固定载荷解码 → `Saved/ReplicaMap/17/`）；**不含 UE 导入、关卡重建、材质/贴图绑定**。
+> 本文只记录**数据侧**（固定载荷解码 → `Saved/ReplicaMap/17/`）；UE 导入/读回/几何验证关卡见
+> [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)（LXJ-466）；材质/贴图绑定不在本管线。
 
 ## 1. 输入（只读；逐项 SHA-256 冻结在工具里）
 
@@ -53,9 +54,14 @@ face group 的 `group[3] == group[2]`、`group[5]=group[6]=0`（全部）；材�
 | `map_meta.json` / `map_objects.jsonl` / `lights.jsonl` / `zones.jsonl` | 17.map 的箱子、引用、137 摆放、17 灯、32 区 |
 | `vcl.bin` / `vch.bin` | 原始 4 字节顶点色（0xAARRGGBB） |
 
-**坐标契约**（glTF）：`(clientX, clientHeight, -clientZ)`；按 LXJ-464 实测的 Interchange 映射
-`glTF(x,z,y) -> UE(x,y,z)` 应落成 UE `(clientX, -clientZ, clientHeight)`（与旧 OBJ 管线一致）。
-UV 保持源数据不翻转；绕序按 glTF 右手系 CCW 写入。**未在 UE 实测**（下一卡验证）。
+**坐标契约**（glTF，LXJ-466 修正）：glTF 位置单位是**米**（glTF 2.0），
+`glTF=(clientX, clientHeight, -clientZ) × 0.01`；Interchange 把 glTF 乘 100（`GltfUnitConversionMultiplier`，
+`InterchangeGltfPrivate.h:24`）并映射 `(x,z,y)`，UE 落成 `(clientX, -clientZ, clientHeight)` cm（与旧 OBJ 管线一致）。
+STM 的法线随 Z 取反；UV 保持源数据不翻转；绕序按 glTF 右手系 CCW 写入。
+**LXJ-465 的两处坐标系错误（LXJ-466 修复）**：① 写的是厘米而不是米，Import 会再 ×100 → 地图 100 倍大；
+② STM 分支漏了 Z 取反（terrain 有），与旧管线/terrain 差一个镜像轴。修后与旧 OBJ 桶包围盒逐轴一致
+（槽 0 旧 OBJ `x 3552.173..12706.81, y 3589.435..14461.455, z 3676.046..4530.689` → UE `(x,-y,z)` 与新数据侧一致）。
+UE 实测见 `MAP-IMPORT-17.md`。
 
 ## 4. 复现命令与期望输出
 
@@ -73,7 +79,7 @@ py Tools\replica_map_convert.py --convert
 
 py Tools\replica_map_convert.py --verify
 # STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
-# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 509c5f3fbcb2e9af64eb005e9fb790047523797cd1f6ba890747562786953f21
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
 # MAP_CONVERT_VERIFY: PASS
 ```
 
@@ -90,10 +96,11 @@ py Tools\replica_map_convert.py --verify
   `Map_17_*` 4 个运行时散布的坐标全 0 不放置；VCL/VCH 与顶点的顺序按对象/顶点顺序约定（数量已对齐，
   运行时顺序未证明）；LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST 等 aux 格式不消费（`17.lm` 空、`17.am2` 28 B 只记账）；
   Map 域 MOD/CHR 摆件模型未转换；其余 71 张图与 19 号图不在本卡。
-- 旧的 `Tools/audit_data.py` 仍因研究区旧路径（`stm_exact/17.mtl`）缺失而失败——已知基线（NEXT-SESSION 486），
-  不是本卡引入；旧 `build_map_obj.py` 等也未改。
+- `Tools/audit_data.py` 已在 LXJ-466 迁移为固定载荷数据门禁（旧 OBJ/V-flip/ground/props 检查退役，见
+  `NEXT-SESSION` 486/LXJ-466）；旧 `build_map_obj.py` 等未改。
 
 ## 6. 下一步
 
-下一卡（UE 导入/关卡重建）可以按 `ledger.json` 的 bucket 映射导入 105 个 STM 桶 + terrain，
-并用官方 Interchange 验证坐标/UV 契约；材质/贴图绑定与 Map 域摆件另行处理。
+UE 导入/读回/几何验证关卡已由 LXJ-466 完成（见 [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)）：
+105 桶 + terrain → `/Game/Replica/Map/17/` 106 个 `UStaticMesh`，`/Game/Maps/L_ReplicaMap17`。
+下一卡：材质/贴图绑定与 17 灯复刻、Map 域摆件，另行处理。

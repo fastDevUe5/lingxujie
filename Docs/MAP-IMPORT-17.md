@@ -1,0 +1,187 @@
+# 17 号图 UE 导入 / 读回 / 几何验证关卡（LXJ-466）
+
+> 工具：`Tools/replica_map_import.py`、`Tools/replica_map_verify.py`（数据侧 `Tools/replica_map_convert.py` 本卡做了单位/轴向修正）。
+> 卡：`Docs/tasks/LXJ-466-map-ue-import.md`。数据侧报告：`Docs/MAP-REBUILD-17.md`。
+> 研究区基线：`607c9f4`；UE 5.8.4；日期：2026-12-15。
+
+## 1. 结论（measured）
+
+- 数据侧修正后冻结：`ledger.json` SHA-256 `2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532`；
+  11/11 输入哈希、115/115 输出哈希匹配；计数与 LXJ-465 完全相同（STM 1,563 对象 / 89,013 顶点 / 64,743 面 /
+  105 材质槽；HFL 513×513；terrain 524,288 三角）。
+- **UE 导入**：`/Game/Replica/Map/17/` 共 **106 个 `UStaticMesh`** = 105 个 `stm_material_###` + `terrain`；
+  `import_materials=False`，**0 个材质/材质实例资产**；`IMPORTED: 106/106 / IMPORT_FAILED: 0 / IMPORT: PASS`；
+  再跑一次 `RUN_IMPORTED: 0 / IMPORT: PASS`（幂等）。
+- **UE 读回对账**（`StaticMeshDescription`，全量逐顶点/逐三角/逐 UV，不是抽样）：
+  `ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0`；
+  `CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV` 全 0；两次 verify 第二次
+  `RERUN_CHANGED: 0`，verify 台账 `LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11`。
+- **几何验证关卡** `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ 3 个验证光照
+  （Sun / SkyLight / SkyAtmosphere），`LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL: PASS`；
+  `LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0`，重建一次 `LEVEL_RERUN_CHANGED: 0`。
+  重开编辑器读回 `LEVEL_REOPEN: PASS`（106 + 3，含恢复 `L_Character` 与原相机）。
+- 截图（兰州默认机位，新关卡）：`Saved/Screenshots/ReplicaMap17_plaza.png`（灰模，见盲区：未绑材质/贴图）。
+
+## 2. 数据侧修正（LXJ-466 发现并修复，LXJ-465 输出因此重算）
+
+1. **单位**：glTF 2.0 位置单位是米，Interchange 的 `GltfUnitConversionMultiplier = 100.f`
+   （`Engine/Plugins/Interchange/Runtime/Source/Import/Private/Gltf/InterchangeGltfPrivate.h:24`，
+   `InterchangeGltfMesh.cpp:142/318` `MeshFactory.SetUniformScale`）。LXJ-465 把客户端厘米直接写进 glTF，
+   导入会变成 100 倍大。修正：glTF POSITION = client cm × 0.01。
+2. **STM 漏了 Z 取反**：terrain 写的是 `(world_x, height, -client_z)`，STM 写的是文件原值 `(x, y, z)`，
+   与旧 OBJ 管线/terrain 差一个镜像轴（旧 OBJ 桶 = `(clientX, clientZ, height)`，UE 导入再翻 Y；
+   新通道 `(x,z,y)` 再把 glTF 米×100）。修正：STM POSITION 也 `(clientX, clientHeight, -clientZ) × 0.01`，
+   STM 法线随 Z 取反。修后与旧 OBJ 桶逐轴一致，例槽 0：旧 OBJ `x 3552.173..12706.81, y 3589.435..14461.455,
+   z 3676.046..4530.689` → UE `(x,-y,z)` = 新数据侧 plan 的 `used_bounds_ue`（`min [3552.172, -14461.455, 3676.046]`，
+   `max [12706.809, -3589.435, 4530.689]`）。
+3. 计数、索引、UV、颜色、HFL/map 账均未改；输入 11 个 SHA-256 仍全对，`--verify` 的计数行与 LXJ-465 相同。
+   新 `LEDGER_SHA256` 见上。旧 `MAP-REBUILD-17.md` 里的 `509c5f3f…` 已被本卡的 `2ab20641…` 取代（历史记录保留在第 507 节）。
+
+## 3. 官方机制与 override
+
+- 导入：`UAssetImportTask` + `IAssetTools::ImportAssetTasks`（`Factory` 留空 → Interchange）；
+  `UInterchangePipelineStackOverride` 覆盖 `UInterchangeGenericAssetsPipeline`（复用 LXJ-464 已验证路线）。
+- override（`Saved/ReplicaMapImport/17/override.json`）：
+  `use_source_name_for_asset=True`、`asset_name=""`、`scene_name_sub_folder=False`、`asset_type_sub_folders=False`、
+  `material_pipeline.import_materials=False`、`common_meshes_properties.recompute_normals=False`、
+  `mesh_pipeline.build_nanite=False`、`mesh_pipeline.collision=False`。`recompute_tangents` 留默认 true。
+  关 Nanite/自动碰撞的理由：本卡不做碰撞（STM collision blob 未导出）、避免 589k 三角地形生成垃圾凸包；
+  Nanite 默认 true/碰撞默认 true 的源码位置：`InterchangeGenericMeshPipeline.h:134` / `:102`。
+- 目标名：`use_source_name_for_asset` 取 glTF 文件名 stem → `stm_material_###`、`terrain`
+  （`InterchangeGenericAssetsPipeline.cpp:1911-1960`）。
+- 读回：`UStaticMesh::GetStaticMeshDescription(0)`（`StaticMesh.h:1627`）+ `UStaticMeshDescription`/`FMeshDescription`
+  Python 接口 `get_vertex_count/get_triangle_count/get_vertex_instance_count/get_vertex_position/
+  get_triangle_vertex_instances/get_vertex_instance_vertex/get_vertex_instance_uv`。
+- 关卡：`ULevelEditorSubsystem::new_level/load_level/save_current_level`（`LevelEditorSubsystem.h:146/166/173`）+
+  `UEditorActorSubsystem.spawn_actor_from_class`；`ULevelEditorSubsystem` 同样是官方脚本入口。
+
+## 4. 实测的 UE 契约（pilot 12/12 + 全量 106）
+
+| 项 | UE 实测 | 规则来源 |
+| --- | --- | --- |
+| 位置 | `UE = (gltf.x, gltf.z, gltf.y) × 100` cm；读回逐顶点与源一致（`position_bad: 0`） | Interchange 轴矩阵 `InterchangeGltfTranslator.cpp:554-557`；单位 `:24` |
+| 顶点顺序 | UE vertex i == glTF POSITION i（12 条 pilot 全对；全量 106 同） | `GLTFMeshFactory.cpp:417-437` |
+| 三角角序 | 与源索引顺序**相同，不反转**（12 条 + 全量 106 逐三角比对 `winding_bad: 0`） | 实测；镜像分支 `:524/:676-685` 在本导入未触发 |
+| UV | UE UV == glTF UV（无 V 翻转，源值） | `GLTFMeshFactory.cpp:715`；实测 |
+| 材质槽 | 1 槽/桶，槽名 = `SanitizeName(glTF material name)`，例 `jp_roof02.TGA` → `jp_roof02_TGA`、`test4.TIF` → `test4_TIF`；terrain = `['-1']` | `GLTFAsset.cpp:32` + `InterchangeHelper.cpp:58-99`；材质引用是引擎 `WorldGridMaterial`，不是新建资产 |
+| terrain | 263,169 顶点 / 524,288 三角；无法线/UV → 官方补平面法线、UV0 全零；槽 `-1` | `GLTFMeshFactory.cpp:545-591` / `:658-664` |
+| 包围盒 | StaticMesh `get_bounds()` 取被索引引用顶点；与源 `used_bounds` 差 < 0.01~0.04 cm（float32 量化） | LXJ-464 已实测的口径 + 本卡复测 |
+| 顶点色 | 17 号图 VCL 全 `0xFFFFFFFF`；`HasVertexColors` 返回 false（见盲区） | `StaticMeshEditorSubsystem.cpp:1907-1942` |
+| 渲染三角数 | `get_num_triangles(0)` 与网格描述三角数相同（106 条全部；源无退化索引三角） | 本卡实测 |
+
+pilot 12 条（11 桶 + terrain）：槽 0/2/4/24/40/52/74/96/100/101/104 + terrain → `PILOT: 12/12 passed, 0 failed / PILOT: PASS`。
+第一次 pilot 唯一失败项是“顶点色存在”检查：`HasVertexColors` 对全白返回 false（源码见上），不是导入失败；
+已把判据改为“全白源 → API false”并记入盲区，其余 11 项全过。
+
+## 5. 执行记录
+
+1. 写卡、`py Tools/preflight.py` → ready。
+2. 数据侧修正 → `replica_map_convert.py --verify-inputs/--convert/--verify` 全 PASS（新 ledger SHA 见 §1）。
+3. 写 `replica_map_import.py` / `replica_map_verify.py` 与单测（纯 Python plan + 数据哈希）。
+4. pilot（GUI 编辑器内，12 条）：`PILOT: 12/12 passed`。
+5. **owner 2026-12-15 批准关闭 GUI 编辑器**（`py Tools/editor_restart.py --action close --owner-approved
+   --reason "LXJ-466 owner approved in chat: ..."`，记录在 `Saved/editor_restarts.json`）。
+6. commandlet 全量（`UnrealEditor-Cmd.exe ... -run=pythonscript -script=Tools/replica_map_import.py ...`，
+   `command.json` `{"mode":"import","limit":60}`）：
+   - 第 1 次 `RUN_IMPORTED: 60 / IMPORTED: 72/106 / IMPORT: PENDING (34 remaining)`；
+   - 第 2 次 `RUN_IMPORTED: 34 / IMPORTED: 106/106 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS`；
+   - 第 3 次 `RUN_IMPORTED: 0 / IMPORT: PASS`（幂等）。
+   日志：`Saved/ReplicaMapImport/17/commandlet_import_{1,2,3}.log`。
+7. commandlet 关卡：`{"mode":"level"}` → 新建 `/Game/Maps/L_ReplicaMap17`，首次 `LEVEL: PASS`；
+   再跑一次 `LEVEL_CLEARED_ACTORS: 109 / LEVEL_RERUN_CHANGED: 0 / LEVEL: PASS`
+   （`commandlet_level_{1,2}.log`）。
+8. 重开编辑器（`EditorGuard -Action restart` + `SetupLayout`），`{"mode":"verify"}` 跑两次：
+   `MAP_IMPORT_VERIFY: PASS`，第二次 `RERUN_CHANGED: 0`；`{"mode":"level"}` 重开读回并恢复
+   `L_Character` / 相机 `(-29,-265,116) yaw 90 pitch -6`（`LEVEL_REOPEN: PASS`）。
+9. 截图：加载 `L_ReplicaMap17` → 设兰州默认机位 `(8950,-6200,3900) yaw 0 pitch -2` → MCP `CaptureViewport`
+   → `Saved/Screenshots/ReplicaMap17_plaza.png` → 恢复 `L_Character` 与原相机（`Status.ps1` 复验）。
+10. `Tools/audit_data.py` 迁移：旧 OBJ/V-flip/ground/props 检查**退役**（研究区 `stm_exact/`、`maps/`、`terrain/` 已不存在，
+    NEXT-SESSION 486），改为固定载荷数据门禁（11 输入 + 115 输出 + SKILL 漂移），最后一行
+    `skill doc : matches FIXED_PAYLOAD_17`；`AGENTS.md §14`、`SKILL-MAP-RECON.md`、`DATA-MAP.md` 同步。
+11. 日志白名单：terrain 无材质警告（`GLTFMeshFactory.cpp:485-488`）已查明并登记（`count: 1`），`log_scan` → `RESULT: 0`。
+
+## 6. 复现命令与期望输出
+
+```powershell
+# 数据侧（2026-12-15 修正后）
+py Tools\replica_map_convert.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_convert.py --verify
+# STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
+# MAP_CONVERT_VERIFY: PASS
+py Tools\replica_map_import.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1)
+# PLAN_VERTICES: 387566 / PLAN_TRIANGLES: 589031 / INPUTS: PASS
+
+# pilot（编辑器内；≤12 条）
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_import.py
+# PILOT: 12/12 passed, 0 failed / PILOT: PASS
+
+# 全量（先得到 owner 批准并关闭 GUI 编辑器；command.json 用 {"mode":"import","limit":60}）
+& 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe' 'C:\Users\tk\Desktop\lingxujie\LingXuJie.uproject' -run=pythonscript -script='C:\Users\tk\Desktop\lingxujie\Tools\replica_map_import.py' -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput
+# 直到：IMPORTED: 106/106 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS
+# 再跑一次：RUN_IMPORTED: 0 / IMPORT: PASS
+# {"mode":"level"}：LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL: PASS
+# 再跑一次：LEVEL_RERUN_CHANGED: 0 / LEVEL: PASS
+
+# 重开编辑器后（uepy）
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
+# ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0
+# CLASS_MISMATCH: 0 / TRIANGLE_MISMATCH: 0 / VERTEX_MISMATCH: 0 / BOUNDS_MISMATCH: 0
+# UV_MISMATCH: 0 / WINDING_MISMATCH: 0 / SLOT_MISMATCH: 0
+# COLOR_PRESENT_MISMATCH: 0 / TERRAIN_UV_MISMATCH: 0 / API_PROBLEM: 0
+# 第二次：RERUN_CHANGED: 0   LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11
+# MAP_IMPORT_VERIFY: PASS
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0
+# RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS
+
+py Tools\audit_data.py
+# inputs          : 11/11 match
+# outputs         : 115/115 hashes match
+# old OBJ/V-flip/ground/props checks: RETIRED (...)
+# skill doc       : matches FIXED_PAYLOAD_17
+py Tools\preflight.py                  # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0 problem(s) worth reading
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check      # class register is up to date
+```
+
+## 7. 覆盖范围与盲区
+
+- **覆盖**：数据侧 11 输入 + 115 输出哈希与计数；106 个资产的路径/类/无材质资产；UE 读回逐顶点位置、逐三角角序、
+  逐角 UV、顶点/三角计数、被引用顶点包围盒、材质槽名、terrain 零 UV/默认槽；重复 import/level/verify 的幂等；
+  关卡 106+3 actor 与重开读回；截图与现场恢复。
+- **盲区**：
+  - **没有材质/贴图绑定**：导入时 `import_materials=False`，材质槽引用引擎 `WorldGridMaterial`；画面是灰模。
+    截图只证明几何位置/组合正确，不证明贴图/UV 朝向的最终视觉正确（新管线 UE UV=源 UV，旧 NO_V_FLIP 白名单已退役）。
+  - **顶点色只验证 API 口径**：VCL 全 `0xFFFFFFFF`，`HasVertexColors` 对全白返回 false，不能证明 `COLOR_0` 通道存在；
+    sRGB→linear（`GLTFMeshFactory.cpp:720-723`）未逐值对账。
+  - **法线未逐值读回**：`recompute_normals=False` 保留源法线（STM 法线随 Z 取反），terrain 由官方生成平面法线；
+    未做逐顶点法线比较。
+  - **碰撞/可走性/PIE/玩法未做**：`mesh_pipeline.collision=False`，STM collision blob（212,708 B）未转成 UE 碰撞资产；
+    没有 PlayerStart/玩法 actor。
+  - **灯光不是 17 灯复刻**：关卡只有 Sun/SkyLight/SkyAtmosphere 三个验证脚手架（参数照 `build_level.py` 的 daylight 配方）。
+  - **摆件/特效/散布未做**：137 个 GX_OBJECT 的植被/物件、10 火、2 烟、4 个 `Map_17_*` 均不在本卡；19 号图/其余 71 张图不在本卡。
+  - 关卡 `L_ReplicaMap17.umap` 与 106 个 `.uasset` 在 Content（不入 git，按硬约束 5）；可由 `Tools/replica_map_import.py`
+    （commandlet 的 import/level 模式）重建，但需要先重跑数据侧转换。
+  - 首次 pilot 因 `HasVertexColors` 判据误报失败一次，已按官方源码修正判据并在 §4/盲区记录；不是导入失败。
+
+## 8. 改动文件
+
+- 新增：`Tools/replica_map_import.py`、`Tools/replica_map_verify.py`、`Docs/MAP-IMPORT-17.md`、`Docs/tasks/LXJ-466-map-ue-import.md`。
+- 修改：`Tools/replica_map_convert.py`（glTF 米单位 + STM Z/法线取反 + ledger 契约）、`Tools/audit_data.py`（固定载荷门禁）、
+  `Docs/MAP-REBUILD-17.md`、`Docs/SKILL-MAP-RECON.md`（§1b/§2/§3/§6）、`Docs/DATA-MAP.md`、`AGENTS.md` §14、
+  `Assets/Map/log_allowlist.json`（terrain 无材质警告，count 1）、`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`。
+- 本地（不入 git）：`Saved/ReplicaMap/17/**`（数据侧，重算）、`Saved/ReplicaMapImport/17/**`（plan/import/pilot/verify/level 台账）、
+  `Saved/Screenshots/ReplicaMap17_plaza.png`、`/Game/Replica/Map/17/**`、`/Game/Maps/L_ReplicaMap17.umap`。
+
+## 9. 下一步
+
+- 材质/贴图绑定（STM 材质名 → 客户端贴图；terrain 的 VCH/70 纹理槽/256×256 cell 表），需另开卡并对图定 UV 朝向；
+- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；
+- 其余 71 张图/19 号图按同一固定载荷管线铺开；旧 `build_map_obj.py`/`bake_ground.py` 只作历史参照。

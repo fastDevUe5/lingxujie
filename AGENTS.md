@@ -532,7 +532,7 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 
 - **凡是改动流程/判据/白名单/管线**，同一个块里必须同步更新它；
 - 判据漂移会**自动报警**：`python Tools/audit_data.py` 最后一行
-  `skill doc : matches NO_V_FLIP` —— 显示 `OUT OF DATE` 就是没同步；
+  `skill doc : matches FIXED_PAYLOAD_17` —— 显示 `OUT OF DATE` 就是没同步（旧 OBJ/V-flip 检查已随研究区重建退役，见 NEXT-SESSION 486 / LXJ-466）；
 - 每个块收尾（第 9 条）里加一步：跑一次 `audit_data.py`，确认这行是 `matches`。
 
 - 类目沉淀：一类对象验证通过后，在 `Docs/NEXT-SESSION.md` 该节标题加 `[CLASS:类名]`，
