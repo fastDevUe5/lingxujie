@@ -2,21 +2,18 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "blocked",
-  "phase": "研究区块 4AD 已记录（研究区 607c9f4）：CMHFile 3,557/3,702、SoundList 1,675 SNDIDX / 5,763 #SOUNDNUM 闭合、MOD 5,107/5,107、ANM 4,053/4,053、STM 72/72、HFL 64/64、MAP axis+radian S*R*T；dispatch 变为 7 ready / 4 blocked；owner 12-15 决定视频（LXJ-463）搁置；新解锁 character_model_animation / map_rebuild / audio_event_mapping 尚无任务卡，等 owner 选定下一块",
+  "status": "ready",
+  "phase": "owner 12-15 选定先做 character_model_animation（P2 角色）；LXJ-464 任务卡已 ready（28e1b95）：五个角色域 4,329 条 MOD 的模型半边（1,938 SkeletalMesh + 2,390 StaticMesh + 1 空跳过），不绑材质/贴图、不导入 ANM；ANM 动画半边因 ANM→骨架绑定证据不足拆到另一卡（同包单 MOD 全覆盖 410/3,379；matching_mod_names 非空 881/4,053；需研究侧补证据）；研究区 4AD dispatch 仍 7 ready / 4 blocked；视频 LXJ-463 已搁置",
   "last_completed": {
-    "id": "RESEARCH-4AD",
-    "commit": "02eaa29",
-    "summary": "记录研究区块 4AD（研究区提交 607c9f4）：CMHFile codec 解出 3,557/3,702 记录，145 个 base 15042016 未知密钥记录（35 BEFF + 110 BIN）保持 blocked；SoundList.bin 解出 1,675 个 SNDIDX（490 解析到固定 WAV/MP3、918 null、267 缺失），3,229 个已知密钥 BEFF 的 5,763 个 #SOUNDNUM 全部命中 SoundList ID；MOD 5,107/5,107、ANM 4,053/4,053 到 EOF（材质块 1,444 字节/10 槽，Physique 1,052,323 引用零失败）；STM 72/72、VCL 72/72（1 orphan 保留）、HFL 64/64、VCH/VCL 0xAARRGGBB、MAP axis+radian 固定 S*R*T（Ghidra 证据）；coverage 22,374 decoded / 409 partial；dispatch 7 ready / 4 blocked（新 ready：character_model_animation、map_rebuild、audio_event_mapping）。工程侧更新 LXJ-456 缺口卡（基线 607c9f4 / manifest 96BFEA43…39C6A4A，4 个 blocked scope）、LXJ-463（owner 决定视频搁置）、NEXT-SESSION 500、current.json。",
-    "verified": "研究区：mhfile_codec/audio_event_map/model_animation_semantics/scene_semantics/ghidra_scene_semantics --check 与各自 validator --check 全部 CHECK_PASS；build_replica_package.py --check -> REPLICA_PACKAGE: CHECK_PASS；validate_replica_package.py --check -> REPLICA_PACKAGE_VALIDATION: CHECK_PASS；unittest 199 tests OK；manifest SHA-256 96BFEA439D824D8282A3C02E31589DC0C439AA708F0B9696B29B5131A39C6A4A。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-456 SHA-256 1B058037BCA176F7BC93A889463D394C65872EA591797E1694E37B0D0A7CDF01；未碰 Content/Source/关卡，未跑 PIE/MCP。"
+    "id": "TASK-CARD-LXJ-464",
+    "commit": "28e1b95",
+    "summary": "新增 Docs/tasks/LXJ-464-character-model-import.md（character_model_animation 模型半边，ready，工程未开工）：5 个角色域 4,329 条固定 MOD → glTF → 官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/；1,938 条有骨骼+网格 → USkeletalMesh（Skeleton/PhysicsAsset 随附）、2,390 条无骨骼+网格 → UStaticMesh、1 条空 MOD（Character.pak#2776:jansang.mod）跳过；逐条对研究 ledger 的顶点/面/joint/材质槽/包围盒，pack-qualified 命名、台账、幂等、全量读回核验；不建/不绑材质与贴图、不导入 ANM。ANM 半边另卡：五域 ANM 3,379，同包单个 MOD 的 object_names 完全覆盖仅 410（唯一候选 190），2,969 条无覆盖，research matching_mod_names 非空 881/4,053，例 l182_05.anm 72 块有 12 个名字不在 l182.mod。同步 LXJ-456 可派工行与 NEXT-SESSION 501。",
+    "verified": "写卡时：4,329 条固定 MOD 载荷全部存在且 size+sha256 与 Reports/model-semantics-records.jsonl 一致（0 缺失 0 不符）；卡内 6 个研究区输入哈希与文件复算一致；skeleton/static 分类 1,938/2,390/1（合计 4,329）；命名 sanitize 后同包大小写不敏感 0 碰撞、跨包 3 个同名由 PakStem 分离、与导入器 _Skeleton/_PhysicsAsset 0 碰撞；研究区 4AD 校验（model_animation_semantics validation CHECK_PASS，199 tests OK，此前已跑）。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-464 SHA-256 289931F597A1D58C10A2DE40DB50DB6A3D182868EDDACEA7C1BF2C933C1B072C；未碰 Content/Source/关卡，未跑 PIE/MCP。"
   },
   "next_task": {
-    "id": "LXJ-456",
-    "file": "Docs/tasks/LXJ-456-blocked-scopes.md",
-    "objective": "blocked 缺口卡（4 个 scope：effect_content / ui_layout_events / data_tables / network_protocol）；新解锁的 3 个 ready scope（character_model_animation、map_rebuild、audio_event_mapping）尚无任务卡，等 owner 选定下一块（建议 character_model_animation）后再写卡开工。"
+    "id": "LXJ-464",
+    "file": "Docs/tasks/LXJ-464-character-model-import.md",
+    "objective": "把研究区 4AD 的五域 4,329 条 MOD 转 glTF 并经官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/：1,938 条 SkeletalMesh（+Skeleton/PhysicsAsset）、2,390 条 StaticMesh、1 条空 MOD 跳过；逐条对 ledger 顶点/面/joint/材质槽/包围盒；幂等；不建/不绑材质与贴图、不导入 ANM。"
   },
-  "blocked": {
-    "reason": "视频：owner 12-15 决定搁置（不采用派生转码件、不做片头播放）。研究区块 4AD 后 dispatch 为 7 ready / 4 blocked：character_model_animation、map_rebuild、audio_event_mapping 已 ready 但尚无任务卡（等 owner 选定下一块）；effect_content / ui_layout_events / data_tables 仍缺 base 15042016 AES 密钥（145 条 = 35 BEFF + 110 BIN）与 effect/UI/data 语义证据；network_protocol 仍缺明文主客户端/wire format（需隔离 VM 动态调试或解 Themida，owner 决策）。"
-  },
-  "owner_instruction": "本轮（12-15）owner：视频先搁置，同意放行研究区 4AD。研究区 4AD 已完成（607c9f4）并已记录到工程（02eaa29）；下一步待 owner 从新解锁的 3 个 ready scope 里选一个（建议 character_model_animation）再写任务卡。"
+  "owner_instruction": "本轮（12-15）owner：视频先搁置；同意放行研究区 4AD（已完成并记录 02eaa29）；选定先写/做 character_model_animation（P2 角色）。LXJ-464 模型半边任务卡已写入（28e1b95），等 owner 说开工；动画半边需研究侧先补 ANM→骨架绑定证据与缺失轨道策略。"
 }
