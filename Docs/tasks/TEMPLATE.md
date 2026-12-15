@@ -1,7 +1,7 @@
 # 任务卡：<TASK-ID>（<scope>）
 
 > owner：`<模型/人>`；执行级别：`L1 稳定执行 | L2 核心`（可选，多模型分工时填写）。
-> 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
 > scope：`<研究区 dispatch scope 名，如 map_rebuild>`；基线提交：`<commit>`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据、日志、台账写 NEXT-SESSION 或报告文件，不往卡里贴。卡正文控制在约 1 页，引用细节用「先读」指向。
 > 交接预算：默认不超过 15 行，完整证据写磁盘并给路径。

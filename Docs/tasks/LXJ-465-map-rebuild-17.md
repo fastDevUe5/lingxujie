@@ -1,7 +1,7 @@
 # 任务卡：LXJ-465（map_rebuild · 17 号图数据侧）
 
 > owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L2 核心`（新格式转换管线，涉引擎语义）。
-> 状态：`ready`（资料 ready；工程未开工，验收输出为设计预期、⚠️ 未验证）。
+> 状态：`done`（2026-12-15 数据侧完成：11 输入哈希 PASS、转换 PASS、读回/确定性 PASS；UE 导入/关卡重建不在本卡）。
 > scope：`map_rebuild`；研究区基线：`607c9f4`；工程基线：`892da5d`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
 > 本卡是 `map_rebuild` 的 **17 号图（兰州）数据侧**：固定载荷解码 → 可复核数据账 + UE 可导入中间几何。
 > **不导入 UE、不重建关卡**（下一卡）；不含其余 71 张图、Map 域 MOD/CHR 摆件导入、旧地图工具重构。
@@ -98,7 +98,7 @@ VCL 89,013 色、VCH 278,784 色，MAP 137 个 GX_OBJECT / 17 灯 / 32 区，全
 5. 写 `Docs/MAP-REBUILD-17.md`、同步 `Docs/SKILL-MAP-RECON.md`；按 `Docs/tasks/TEMPLATE.md` 收尾交接
    （`py Tools/handoff.py --spec ...`）。
 
-## 验收命令与期望（⚠️ 设计预期，尚未执行）
+## 验收命令与期望（已执行，2026-12-15）
 
 ```powershell
 py Tools\replica_map_convert.py --verify-inputs
@@ -114,7 +114,7 @@ py Tools\replica_map_convert.py --convert
 
 py Tools\replica_map_convert.py --verify
 # STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
-# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: <首轮值>
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 509c5f3fbcb2e9af64eb005e9fb790047523797cd1f6ba890747562786953f21
 # MAP_CONVERT_VERIFY: PASS
 ```
 
@@ -155,5 +155,5 @@ py Tools\replica_map_convert.py --verify
 
 ## 结果（≤5 行）
 
-- 提交：`<pending>`；验收：`<pending>`；偏差与风险：`<pending>`
-- 完整证据：`Docs/NEXT-SESSION.md` 第 `<N>` 节 / `Docs/MAP-REBUILD-17.md`
+- 提交：本块工作提交（`Tools/replica_map_convert.py` + `Docs/MAP-REBUILD-17.md`；SHA 见 NEXT-SESSION 507）；验收：`INPUTS: PASS / CONVERT: PASS / MAP_CONVERT_VERIFY: PASS`；偏差与风险：未做 UE 导入/关卡重建；STM group[1]/324 字节头未知字段不消费；VCL/VCH 顺序按对象/顶点约定；`audit_data.py` 旧路径仍失败。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 507 节 / `Docs/MAP-REBUILD-17.md`（`RERUN_CHANGED: 0`、`LEDGER_SHA256: 509c5f3f...`）

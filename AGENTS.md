@@ -14,7 +14,8 @@
 2. **`next_task.file` 指向的任务卡**（`Docs/tasks/<ID>.md`）：唯一目标、允许/禁止改的文件、
    可复制验收命令与精确预期、覆盖与盲区、止损条件。**卡是合同不是报告**：卡末结果 ≤5 行 +
    指向 NEXT-SESSION 节号，完整证据写 NEXT-SESSION／报告文件；卡头 `> 状态：\`...\`` 第一个反引号
-   单词必须等于 `current.json.status`（`preflight` 检查必填小节、状态一致、验收有 fenced 命令块）。
+   单词必须等于 `current.json.status`（`preflight` 检查必填小节、状态一致、验收有 fenced 命令块；
+   完成提交时卡可以先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
 3. **`Docs/NEXT-SESSION.md` 最新一节**：先 `Select-String '^## '` 定位标题，再按行范围 read。
 4. 任务卡点名的源码／文档，只读相关范围。
 
@@ -584,4 +585,3 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 - `py Tools/preflight.py` 已把 `retro.py check` 并入第三道门：教训文件不合法就 **blocked**；
 - 同一 area 的 `enforced` 教训达到 3 条时，`py Tools/retro.py stats` 会要求合并成一个硬门禁，不能只堆文档；
 - **不要手改 `Docs/WORKFLOW-CORE.md`**，它每次由 `report` 重新生成。
-

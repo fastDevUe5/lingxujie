@@ -78,8 +78,12 @@ def check_card(path, expected_status=None):
         problems.append("%s status %r is not one of %s"
                         % (path, status, "/".join(HANDOFF_STATUSES)))
     elif expected_status and status != expected_status:
-        problems.append("%s status %r does not match current.json status %r"
-                        % (path, status, expected_status))
+        # Completing a block commits the card as done while current.json still names it as
+        # next_task; the handoff pointer commit then moves current.json to done. The reverse
+        # (pointer done but card not done) stays a problem.
+        if not (status == "done" and expected_status != "done"):
+            problems.append("%s status %r does not match current.json status %r"
+                            % (path, status, expected_status))
     acceptance = re.search(r"^##\s*验收命令与期望[^\n]*\n(.*?)(?=^##\s|\Z)", text, re.M | re.S)
     if acceptance and "```" not in acceptance.group(1):
         problems.append("%s acceptance section has no fenced command block" % path)

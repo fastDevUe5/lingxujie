@@ -25,6 +25,24 @@
 **数据在哪、哪个文件对应哪个 actor、表结构、命名规则：见 [`DATA-MAP.md`](DATA-MAP.md)。**
 改动前先在那里确认“读哪个文件、写哪个资产、重跑哪个工具”，不要凭记忆。
 
+### 1b. 固定载荷数据侧管线（LXJ-465，2026-12-15 起；替代已消失的旧研究中间文件）
+
+研究区重建后 `stm_exact/`、`maps/`、`terrain/`、`tables/`、`resources/` 已不存在，旧
+`Tools/build_map_obj.py` / `audit_data.py` 因此跑不动（NEXT-SESSION 486）。新的数据侧入口直接读
+`moxiang-study/extracted/Map/17.{stm,hfl,vch,vcl,map}`：
+
+```powershell
+py Tools\replica_map_convert.py --verify-inputs   # INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_convert.py --convert         # CONVERT: PASS；产物在 Saved/ReplicaMap/17/
+py Tools\replica_map_convert.py --verify          # MAP_CONVERT_VERIFY: PASS / RERUN_CHANGED: 0
+```
+
+产物与坐标契约、逐项计数、盲区：见 [`MAP-REBUILD-17.md`](MAP-REBUILD-17.md)。要点：
+STM 顶点已是世界坐标（不给对象套 GX_OBJECT 变换）· 材质槽 0..104 合桶为 glTF · HFL 高度场
+513×513 → 524,288 三角 · VCL/VCH 只按对象/顶点顺序记录 · **不绑定材质/贴图身份**。
+本管线只做数据侧；UE 导入/关卡重建与旧 `audit_data.py` 迁移由后续卡接上（在那之前
+`audit_data.py` 的 `skill doc: matches` 检查仍会因 FileNotFoundError 跑不到，不得当作通过）。
+
 ---
 
 ## 2. 标准动作（复制即用）
@@ -347,4 +365,3 @@ unreal.AssetEditorSubsystem().open_editor_for_assets([blueprint])
 `powershell -ExecutionPolicy Bypass -File Tools\run_python.ps1 -Path <file.py>` —— 
 走 MCP `run_python`，进程内执行，不会被对话框/焦点吞掉。
 注意：编辑器会缓存 import 过的模块，改完 `build_fx.py` 要先 `sys.modules.pop` + `importlib.reload`。
-
