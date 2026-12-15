@@ -12390,14 +12390,39 @@ py Tools\replica_model_import.py --names
 - LXJ-464 完成，`current.json` 指向最终提交。没有继续动作；原计划的 collision/Nanite
   不在本卡验收内（Nanite 对 >64 sections 的旧 MOD 回退为非 Nanite，碰撞警告已登记）。
 
+## 505. 工作流调整：任务卡合同化、next_candidates、handoff 一键交接、批量 commandlet 规则（2026-12-15）
 
+### 结论
 
+- owner 2026-12-15 批准工作流 1+2+3+4；本轮只改工作流，不动 Content/Source/关卡，不碰编辑器。
+- 1）**任务卡是合同**：`Docs/tasks/TEMPLATE.md` 规定卡末结果 ≤5 行 + 指向本文件，完整证据写这里；卡头 `> 状态：\`...\``（第一个反引号单词）与 `> scope：\`...\`` 是机器可读字段。`Tools/preflight.py` 新增卡检查：必填小节（唯一目标／允许修改／禁止／执行步骤／验收命令与期望／覆盖范围与盲区／止损／交接）、状态与 `current.json.status` 一致、验收节必须有 fenced 代码块；`last_completed` 指向的卡要求 `done`。
+- 2）`Docs/workflow/current.json` 新增 `next_candidates`：`status: done` 时 `next_task` 为空且必须列有序候选（每个含 `scope`；空列表要有 `owner_instruction`）；选定下一张卡后改成 `status: ready|in_progress|blocked` + `next_task`。新工具 `py Tools/next_task.py` 只读研究区 `dispatch.ready/blocked`，按卡的 `scope` 行或 H1 里的 scope token 对应工程任务卡，实跑输出 `READY_WITHOUT_CARD: map_rebuild, audio_event_mapping`。
+- 3）新工具 `py Tools/handoff.py --spec <json>`：要求工作区干净（先做工作提交），写 NEXT-SESSION 新节（节号自动 +1）、重写 `current.json`、用 `preflight.validate_handoff_data` 同一套规则校验，且只提交 `Docs/NEXT-SESSION.md` + `Docs/workflow/current.json` 的指针提交；`--check` 只校验。本节就是用它写的（dogfood）。
+- 4）**批量资产规则（LXJ-464 实测）**：模板与 AGENTS 写明 >12 条或整域导入/保存先跑 ≤12 条 pilot，全量走官方 commandlet、不在 GUI 编辑器批量保存；`Docs/WORKFLOW-CORE.md` 新增 L035（measured / documented）。
 
+### 怎么验证
 
+```powershell
+py Tools\preflight.py
+# PREFLIGHT: ready（log/workflow/retro/handoff/kb 均为 0）
+py Tools\handoff.py --check
+# HANDOFF: OK
+py Tools\next_task.py
+# RESEARCH_DISPATCH: ready=7 blocked=4 ... READY_WITHOUT_CARD: map_rebuild, audio_event_mapping
+bash Tools/audit_tooling.sh
+# RESULT: clean
+py Tools\retro.py check
+# lessons: 35 (enforced=15, documented=20, debt=0) / RESULT: OK
+```
 
+负例自测（临时脚本 `Saved/scratch/test_workflow_tools.py`，未入库）：完整卡 0 问题；缺小节+无代码块的卡 7 个问题；
+`done` 缺 `next_candidates` 1 个问题；卡状态与指针不一致 1 个问题；`append_session` 自动编号 505。
 
+### 覆盖范围与盲区
 
+- 覆盖：`preflight` 的卡/指针检查、状态一致、`done` 的候选字段、验收代码块；`handoff.py` 的指针写入/校验/只暂存两个文件；`next_task.py` 的 dispatch↔卡映射（实测输出见上）；`audit_tooling` 与 `retro check` 通过。
+- 盲区：卡“约 1 页 / 结果 ≤5 行”只是模板约定，`preflight` **不检查行数**（只查小节／状态／验收代码块）；`next_task.py` 只看卡头状态，状态行没更新的旧卡（LXJ-454/455）显示 `unknown`，owner 搁置（video_playback 仍 ready）以 `owner_instruction` 为准；`handoff.py` 不验证 `work_commit` 是否真含工作，只检查工作区是否干净。
 
+### 下一步
 
-
-
+- 写 `map_rebuild` 任务卡（LXJ-465）：先按 AGENTS 硬规则 0 做研究区调研，再按新模板写卡；owner 已选定 `map_rebuild` 为下一张卡。

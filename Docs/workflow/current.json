@@ -3,24 +3,24 @@
   "project": "LingXuJie",
   "updated": "2026-12-15",
   "status": "done",
-  "phase": "LXJ-464 完成：owner 批准的 A 口径（6 条重名骨 blocked）加 commandlet 全量导入；4,322/4,322 条记录（8,186 资产）导入，0 failed、0 Material、6 blocked、1 empty；全量 verify PASS，二次 verify RERUN_CHANGED: 0；log_scan 0，preflight ready。",
+  "phase": "工作流调整（owner 批准 1+2+3+4）：任务卡合同化 + preflight 卡结构/状态/验收块校验、current.json next_candidates + Tools/next_task.py、Tools/handoff.py 一条命令交接、批量资产 commandlet 规则（L035）；下一张卡 map_rebuild 待写卡。",
   "last_completed": {
-    "id": "LXJ-464",
-    "file": "Docs/tasks/LXJ-464-character-model-import.md",
-    "commit": "82b8b8e",
-    "summary": "五域 4,329 条 MOD → glTF → 官方 Interchange → /Game/Replica/Characters：A 口径下 1,932 SkeletalMesh（含 Skeleton/PhysicsAsset）+ 2,390 StaticMesh = 8,186 资产；6 条重名骨 blocked、1 条空 MOD 跳过；623 条 importable 多根骨架加合成 root <Name>_Root。先做输入/命名/转换/12 条 pilot，再用 owner 批准的官方 UnrealEditor-Cmd -run=pythonscript commandlet 完成全量（9 批 500/300，第二次 import 0 新）。全量 readback PASS 并二次 PASS；首次 readback 暴露 StaticMesh UE bounds 只用 index 引用顶点、SkeletalMesh 含全部 POSITION 的行为，转换台账新增 bounds_gltf_used/used_vertices/unused_vertices（glTF 哈希不变），verify 相应精确化后 200 条 bounds 差异归零。",
-    "verified": "verify-inputs PASS；conversion PASS（4,328/4,328，ROUNDTRIP 0，blocked 6，synthetic roots 629）；names PASS（4,322，blocked 6，empty 1）；pilot 12/12 PASS；commandlet import IMPORTED 4322/4322，IMPORT_FAILED 0，MATERIAL_ASSETS_CREATED 0，第二次 RUN_IMPORTED 0；verify ASSETS 1932/1932/1932/2390，MISSING 0 EXTRA 0，SKELETON_BONE_MISMATCH 0 MATERIAL_SLOT_MISMATCH 0，VERTEX_COUNT_API_FAIL 0 BOUNDS_MISMATCH 0，BLOCKED_DUPLICATE_BONE_RECORDS 6 BLOCKED_ASSETS_IMPORTED 0，IMPORT_LEDGER 4322/4322，RERUN_CHANGED 0，LEDGER_SHA256 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed，MODEL_IMPORT PASS；log_scan RESULT 0；preflight ready；audit_tooling clean；audit_data 仍因研究区缺 stm_exact/17.mtl 失败（与 LXJ-464 无关）。编辑器当前运行，MCP 8000 健康。"
+    "id": "WORKFLOW-20261215",
+    "commit": "a2e8852",
+    "summary": "工作流 1+2+3+4 落地：TEMPLATE 合同化（结果 ≤5 行、状态/scope 为机器字段）；preflight 校验卡必填小节、状态与 current.json 一致、验收节 fenced 命令块、last_completed 卡 done、done 时必须列 next_candidates；新增 Tools/handoff.py（一条命令写 NEXT-SESSION 新节 + current.json + 校验 + 指针提交，仅暂存两个交接文件）与 Tools/next_task.py（只读研究区 dispatch，列 ready/blocked scope 与工程任务卡，输出 READY_WITHOUT_CARD: map_rebuild, audio_event_mapping）；模板/AGENTS 写入批量资产规则（>12 条或整域先 ≤12 pilot，全量走官方 commandlet），retro 新增 L035（measured/documented）。本轮未动 Content/Source/关卡/编辑器。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready（5 项 0 问题，含新的卡/指针检查）；py Tools/handoff.py --check -> HANDOFF: OK；py Tools/next_task.py -> READY_WITHOUT_CARD: map_rebuild, audio_event_mapping；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/retro.py check -> lessons 35 / RESULT: OK。负例自测（Saved/scratch，未入库）：缺小节+无代码块 7 问题、done 缺 next_candidates 1 问题、状态不一致 1 问题、append_session 自动编号 505。盲区：卡“约 1 页/结果 ≤5 行”不机器检查；next_task.py 只读卡头状态（旧卡 454/455 unknown）；handoff 不校验 work_commit 内容。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；owner 2026-12-15 选定为下一张卡。"
+      "reason": "研究区 dispatch.ready 且尚无任务卡；owner 2026-12-15 选定为下一张卡（LXJ-465 待写）。"
     },
     {
       "scope": "audio_event_mapping",
       "reason": "研究区 dispatch.ready 且尚无任务卡；排在 map_rebuild 之后。"
     }
   ],
-  "owner_instruction": "LXJ-464 完成。owner 已批准 A（重名骨 blocked）和关闭编辑器走官方 pythonscript commandlet；当前没有下一任务，按需另开卡。"
+  "blocked": null,
+  "owner_instruction": "owner 2026-12-15 批准工作流 1+2+3+4（任务卡合同化、next_candidates、handoff 自动化、批量 commandlet 规则），并选定下一张卡为 map_rebuild（LXJ-465 待写卡）。"
 }
