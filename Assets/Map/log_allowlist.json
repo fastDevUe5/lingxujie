@@ -406,6 +406,54 @@
    "reason": "2026-12-12 LXJ-463 media spike: the byte-identical .mpg copy is rejected at open time ('none of the enabled media players can play it'), confirming WMF has no MPEG-1 program-stream support. Deliberate probe evidence.",
    "recorded": "2026-12-12",
    "count": 2
+  },
+  {
+   "pattern": "GetBoneParent: Bone 'definitely_missing_bone' not found.",
+   "reason": "2026-12-15 LXJ-464 API probe: an intentionally missing bone to measure the SkeletalMesh get_bone_parent return value before choosing the readback API. Not part of the import/verify path; the exact pattern keeps real missing-bone errors visible.",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "GetBoneChildren: Bone 'definitely_missing_bone' not found.",
+   "reason": "Same LXJ-464 API probe as the GetBoneParent line: intentionally missing bone, one call, not used by the importer/verifier.",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "Interchange/Runtime/Pipelines/DefaultGLTFAssetsPipeline",
+   "reason": "2026-12-15 LXJ-464 pipeline probe: tried the wrong content mount for the engine default pipeline; the correct path is /Interchange/Pipelines/DefaultGLTFAssetsPipeline. Probe-only warning.",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "Interchange/Runtime/Pipelines/DefaultGLTFPipeline",
+   "reason": "Same LXJ-464 pipeline probe (wrong content mount; correct path /Interchange/Pipelines/DefaultGLTFPipeline).",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "Interchange/Runtime/Pipelines/DefaultAssetsPipeline",
+   "reason": "Same LXJ-464 pipeline probe (wrong content mount; correct path /Interchange/Pipelines/DefaultAssetsPipeline).",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "Interchange/Runtime/Pipelines/DefaultMaterialPipeline",
+   "reason": "Same LXJ-464 pipeline probe (wrong content mount; correct path /Interchange/Pipelines/DefaultMaterialPipeline).",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "glTF Mesh Import Warning message: 网格体拥有未指定材质的图元：null",
+   "reason": "2026-12-15 LXJ-464 pilot: Character.pak#4076 null.mod has material_num=0 and the face group stores the 0xFFFFFFFF no-material sentinel, so the glTF primitive intentionally has no material. Interchange creates the default -1 slot; this is the finding recorded in the LXJ-464 result, not an unexpected failure.",
+   "recorded": "2026-12-15",
+   "count": 1
+  },
+  {
+   "pattern": "Possible LOD pattern missmatch. Expecting 'LODxx_Name', but found 't_v1_f_lod1'.",
+   "reason": "2026-12-15 LXJ-464 pilot: the source MOD filename t_v1_f_lod1 uses a _lod1 suffix rather than Interchange's LODxx_ convention. Each MOD is imported as its own asset, not as a LOD of another mesh; the warning is informational.",
+   "recorded": "2026-12-15",
+   "count": 1
   }
  ]
 }

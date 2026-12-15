@@ -12193,6 +12193,67 @@ $env:PYTHONPATH='Tools'
 - 若要推进 ANM 动画：先让研究侧补 ANM→模型/骨架绑定证据与缺失轨道策略（另卡），再写动画卡。
 - 其余 ready scope：`map_rebuild`、`audio_event_mapping`（尚无任务卡）；`LXJ-463` 视频已搁置。
 
+## 502. LXJ-464 执行中：输入/命名/转换 PASS，pilot 4/12；四个 UE 5.8 行为与卡口径冲突待 owner 决策（2026-12-15）
+
+### 做到哪
+
+- 新增 `Tools/replica_model_gltf.py`、`Tools/replica_model_import.py`、`Tools/replica_model_verify.py`。
+- **输入 PASS**：`py Tools/replica_model_import.py --verify-inputs` →
+  `MODEL_RECORDS: 4329 / SKINNED_RECORDS: 1938 STATIC_RECORDS: 2390 EMPTY_RECORDS: 1 /
+  INPUT_HASH_MISMATCH: 0 / INPUTS: PASS`（6 个冻结哈希 + 4,329 个 MOD 全部 size/sha256 对账）。
+- **命名 PASS**：`py Tools/replica_model_import.py --names` →
+  `NAMED_ASSETS: 4328 / DUPLICATE_PATHS: 0 / AUXILIARY_NAME_DUPLICATES: 0 /
+  PRIMARY_AUX_COLLISIONS: 0 / NAMING: PASS`。
+- **转换门 PASS**：`py Tools/replica_model_import.py --convert --limit 5000` →
+  `GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS`。
+  每文件两次独立 build 的 glTF/bin SHA 相同；逐条对账源 ledger 的顶点/面/joint/材质槽/权重/
+  POSITION min/max。累计 `UNWEIGHTED_VERTICES: 88934`、`INFLUENCES_TRUNCATED_VERTICES: 4806`、
+  `INFLUENCES_DROPPED: 16550`、`WEIGHTS_NORMALIZED_VERTICES: 4620`、`NONFINITE_POSITIONS: 92`、
+  `NONFINITE_NORMALS: 132`、`NONFINITE_UVS: 0`。
+- **官方导入路线跑通**：override pipeline（`import_materials=False`、子目录关闭、
+  `recompute_normals=False`）把 pilot 12 条导入到 `/Game/Replica/Characters/<PakStem>/<Name>`；
+  Skeleton/PhysicsAsset 路径逐条等于 `<Name>_Skeleton`/`<Name>_PhysicsAsset`；
+  **没有生成 Material/MaterialInstance 资产**（当前注册表 30 个资产：9 SkeletalMesh +
+  9 Skeleton + 9 PhysicsAsset + 3 StaticMesh）。全量 import 未执行。
+- **pilot FAIL（4/12）**：通过 `w_kwon+10`、`m_face01`、`ef_sword001`、`p027_a`。失败项与实测原因
+  已完整写进 `Docs/tasks/LXJ-464-character-model-import.md` 末节「结果」：
+  ① UE `GetNumVerts` 是 render LOD 顶点，不是 glTF POSITION 数（7 条；旧角色 855→908 同样）；
+  ② 629/1938 条 skinned 有多个 root，UE 只保留一个 root（13190/556a1 少 1 骨）；
+  ③ 6 条源骨重名（`w_body01` 192 骨中 96 个重名，UE 只入 1 骨）；
+  ④ `null.mod` 的 0 材质在 UE 变成 1 个默认 `-1` 槽；
+  ⑤ `l182` 槽名集合正确但 UE 顺序不同（Interchange TSet/first-use 序）。
+- 本轮修掉的格式坑（有命令输出）：mesh payload 起点加 `4*childCount`；材质用记录自带 `index`
+  字段映射 face group 的 `dwMtlIndex`；名称严格 CP949（GBK 会解错韩文材质名）；`0xFFFFFFFF`
+  是“无材质”哨兵；2 条 MOD 共 92 位置/132 法线是 NaN，按 Interchange `ValidateAndFixData`
+  口径写 0 并记账。joint 名按 Interchange `InterchangeHelper.cpp:58` sanitize
+  （空格→`-`）；glTF→UE 轴映射实测为 `(x,z,y)`。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_model_import.py --verify-inputs    # INPUTS: PASS
+py Tools\replica_model_import.py --names            # NAMING: PASS
+py Tools\replica_model_import.py --convert --limit 5000  # CONVERSION: PASS
+```
+
+编辑器内 pilot（会更新 `Saved/ReplicaModels/pilot.json`，当前 4/12）：
+
+```powershell
+'{"mode":"pilot"}' | Set-Content Saved\ReplicaModels\command.json -Encoding ASCII
+bash Tools/uepy.sh Tools/replica_model_import.py
+```
+
+> 本次运行结果：`PILOT: 4/12 passed, 8 failed / PILOT: FAIL`。本地证据：
+> `Saved/ReplicaModels/{inputs.json,assets.jsonl,conversion.jsonl,imports.jsonl,pilot.json}`；
+> `/Game/Replica/Characters` 目前只有 12 条 pilot 资产（全量未跑，未提交 Content）。
+
+### 下一步（等 owner）
+
+- **推荐 A**：按卡末节「建议的决策」修订验收后继续全量：UE 顶点数只记账、多根加合成 root、
+  6 条重名骨确定性重命名或标 blocked、`null.mod` 允许默认 `-1` 槽、材质槽按集合比对。
+- **B**：不改卡则按止损回退 `/Game/Replica/Characters` 与 `Saved/ReplicaModels/**`；
+  本卡不能报 PASS。当前 12 条 pilot 资产是否保留等 owner 一句话。
+- `current.json` 已改 `status: blocked`，`blocked.reason` 写四个决策点；本卡状态 `blocked`。
 
 
 

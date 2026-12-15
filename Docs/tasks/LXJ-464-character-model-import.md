@@ -1,7 +1,7 @@
 # 任务卡：LXJ-464（character_model_animation · 模型半边）
 
 > owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L1 稳定执行`。
-> 状态：`ready`（研究区 4AD 已把 `character_model_animation` 移入 `dispatch.ready`；**工程未开工，本卡未执行**）。
+> 状态：`blocked`（2026-12-15 已开工：输入/命名/转换门 PASS，官方 Interchange pilot 4/12；UE 5.8 的实测行为与本卡验收口径冲突，等 owner 决策，详见末节「结果」）。
 > 研究侧基线：`607c9f4`；工程基线：`27adc87`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
 > 本卡验收输出为**设计预期**，未实跑，标 ⚠️ 未验证；实际执行以真实输出为准，失败保留 FAIL。
 > **范围**：`character_model_animation` 的 **MOD 模型半边**（4,329 条）。**ANM 动画半边不在本卡**，理由见末节「本卡不做什么」。
@@ -227,4 +227,90 @@ bash Tools/uepy.sh Tools/replica_model_verify.py   # mode=verify
 - 完成后更新 `Docs/NEXT-SESSION.md` 与 `Docs/workflow/current.json` 再 `git commit`；未提交不算完成。
 - 只返回：提交号、改动文件、验收 PASS/FAIL、偏差与风险（≤15 行）。
 
-## 结果（待填）
+## 结果（2026-12-15，进行中：转换 PASS、pilot 4/12，验收口径冲突待决策）
+
+### 已通过（可复算）
+
+- 冻结输入：`py Tools/replica_model_import.py --verify-inputs` →
+  `MODEL_RECORDS: 4329 / SKINNED_RECORDS: 1938 STATIC_RECORDS: 2390 EMPTY_RECORDS: 1 / INPUT_HASH_MISMATCH: 0 / INPUTS: PASS`。
+  6 个研究区输入哈希与 4,329 个 MOD 载荷 size/sha256 全部一致。
+- 命名：`py Tools/replica_model_import.py --names` →
+  `NAMED_ASSETS: 4328 / DUPLICATE_PATHS: 0 / AUXILIARY_NAME_DUPLICATES: 0 / PRIMARY_AUX_COLLISIONS: 0 / NAMING: PASS`；
+  最长目标路径 64 字符。
+- 转换门：`py Tools/replica_model_import.py --convert --limit 5000` →
+  `GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS`。
+  每条 MOD 两次独立 parse+build 的 glTF JSON 与 .bin SHA 相同；重新读盘对账 ledger 的
+  顶点/面/joint 数、joint 名、材质数/源材质名、POSITION min/max、joint 索引范围、权重和。
+  累计：`UNWEIGHTED_VERTICES: 88934`、`INFLUENCES_TRUNCATED_VERTICES: 4806`、
+  `INFLUENCES_DROPPED: 16550`、`WEIGHTS_NORMALIZED_VERTICES: 4620`、
+  `NONFINITE_POSITIONS: 92`、`NONFINITE_NORMALS: 132`、`NONFINITE_UVS: 0`。
+  本轮实现中发现并修正的源格式细节：mesh payload 起点要加 `4*childCount`；材质表记录自带
+  `index` 字段，face group 的 `dwMtlIndex` 指向它（如 250_2 的 index 是 {2,1}）；名称必须按
+  research 的严格 CP949 解码（GBK 会把 `mandoo` 材质的韩文名解成另一个中文串）；
+  `null.mod` 的 face group 材质是 `0xFFFFFFFF` 哨兵；2 条 MOD 的 92 个位置/132 个法线是
+  NaN（按 Interchange `ValidateAndFixData` 的口径写成 0 并记账，不静默跳过）。
+- 官方导入路线：`UAssetImportTask.Options = UInterchangePipelineStackOverride`，栈里是一个
+  新建的 `UInterchangeGenericAssetsPipeline`（`import_materials=False`，关闭 scene/asset-type
+  子目录，`recompute_normals=False`）。pilot 的 12 条全部导入到
+  `/Game/Replica/Characters/<PakStem>/<Name>`；每条的 Skeleton/PhysicsAsset 名称分别为
+  `<Name>_Skeleton` / `<Name>_PhysicsAsset`，与预期路径逐条一致；**没有生成任何
+  Material / MaterialInstance 资产**。当前 `/Game/Replica/Characters` 只有这 12 条 pilot：
+  9 SkeletalMesh + 9 Skeleton + 9 PhysicsAsset + 3 StaticMesh，`MATERIAL_ASSETS_CREATED: 0`。
+  全量 import **未执行**。
+
+### 未通过（保留真实 FAIL，不改期望值）
+
+`PILOT: 4/12 passed, 8 failed / PILOT: FAIL`。通过：`w_kwon+10`、`m_face01`、`ef_sword001`、
+`p027_a`。失败的根因与卡自身口径冲突：
+
+1. **UE 的 `GetNumVerts` 不是 glTF POSITION 数**（7/12 失败项）：`ev_w_santa_yellow` 780 vs 730、
+   `13190` 264 vs 228、`556a1` 1295 vs 1445、`l182` 3391 vs 2239、`n078` 1998 vs 1834、
+   `t_v1_f_lod1` 790 vs 774。已有旧角色 glTF 也是 855 vs UE 908。`GetNumVerts`
+   读的是 render LOD 顶点（`SkeletalMeshEditorSubsystem.cpp:64`），glTF importer 按 primitive
+   建顶点再 Compact（`GLTFMeshFactory.cpp:371-440`、`InterchangeSkeletalMeshFactory.cpp:579`），
+   所以“UE `GetNumVerts` == glTF POSITION 数”无法对多 primitive 模型同时满足；而转换门的
+   “glTF POSITION 总数 == ledger vertices”是逐条通过的。所有 12 条的 bounds 都在 0.01 cm 内。
+2. **多根骨架丢骨**（629/1938 条 skinned 有 >1 个 root，已扫）：`13190`（96 骨、2 root）UE=95；
+   `556a1`（96 骨、2 root）UE=95。`InterchangeGltfTranslator.cpp:1418` 的 `GetRootNodeIndex`
+   只选一个 root；UE 的 `FReferenceSkeleton` 也只支持单 root。需要合成 root（骨数 +1、层级改变）
+   或按 blocked 处理，卡里没有这个分支。
+3. **源骨重名**（6 条：`m_499`、`m_bobu_kwon`、`w_body01`、`w_body01_lod2`、`w_women`、
+   `209_campb`）：`w_body01` 192 骨中 96 个重名，UE 只导入 1 根骨。UE skeleton 要求唯一骨名；
+   需要确定性重命名 + 映射（或把这 6 条标 blocked），二者都卡在“数量相等/名字逐条相符”。
+4. **`null.mod`**：源 `material_num=0`、face group 材质是 `0xFFFFFFFF`；glTF 材质数为 0，
+   Interchange 却给 StaticMesh 生成 1 个默认槽 `-1`，卡要求槽数 == 0。
+5. **材质槽顺序**：`l182` 的 8 个槽名集合正确，UE 顺序是
+   `mat0,mat1,mat2,mat4,mat3,mat5,mat6,mat7`（Interchange 的 first-use/TSet 顺序）；
+   不是槽丢失，但卡要求逐条一致。
+6. 实测口径补充：Interchange 对 joint 名按 `InterchangeHelper.cpp:58` sanitize
+   （空格→`-`、`+`→`_`、非法字符→`_`）；glTF→UE 的实际轴映射是 `(x,z,y)`（旧角色 glTF
+   855 顶点/UE 908、以及 bounds 的 Y 中心符号都证明不是 `(x,-z,y)`）。当前 `verify` 已按
+   这两个实测规则比对，转换门的 glTF 仍保留源名。
+
+### 为什么停（止损规则）
+
+不是“工具不好使”：转换门全量 PASS、官方导入路线 12/12 产出正确资产，卡点全部是
+**UE 5.8 官方行为与本卡固定验收口径的冲突**（或源数据缺陷：多 root、重名骨、NaN、null 材质）。
+按本卡“失败不得改期望值/整批回退/两轮无新证据即停”，需要 owner 先拍板口径，才能继续全量。
+
+### 建议的决策（按推荐顺序）
+
+- **A（建议）**：修订 LXJ-464 验收：
+  ① UE 侧 `GetNumVerts` 只作为 importer render 计数记账，不再与 glTF POSITION 相等
+  （几何门保留转换门的顶点/面/权重/包围盒，UE 侧继续验 bounds、class、骨骼、槽）；
+  ② 多根骨架加一个合成 root（如 `<Name>_Root`），验收改为“源骨全部存在 + 合成 root”，
+  这些记录骨数 = 源 +1；
+  ③ 6 条重名骨按确定性后缀（如 `__dup2`）重命名并写 `rename` 台账（或明确标 blocked 不进全量）；
+  ④ `null.mod` 允许 Interchange 的默认 `-1` 槽；
+  ⑤ 材质槽按集合比对，并逐条记录 UE 顺序。
+  若同意，我按 A 改卡后继续全量 import/verify；当前 12 条 pilot 资产先回退或保留由 owner 定。
+- **B**：不改卡。则多根（629）+ 重名（6）+ null.mod 等按原卡必然 FAIL，本卡不能报 PASS；
+  我按止损回退 `/Game/Replica/Characters` 与 `Saved/ReplicaModels/**` 并在 NEXT-SESSION 记原因。
+
+### 产物
+
+- 新增（未提交前）：`Tools/replica_model_gltf.py`、`Tools/replica_model_import.py`、
+  `Tools/replica_model_verify.py`。
+- 本地状态（`Saved/` 不入库）：`Saved/ReplicaModels/inputs.json`、`assets.jsonl`（4,329 行）、
+  `conversion.jsonl`（4,329 行，4,328 ok + 1 empty_skipped）、`imports.jsonl`（12 行）、
+  `pilot.json`、`gltf/**`（4,328 个 glTF+bin）。

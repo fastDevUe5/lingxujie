@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "ready",
-  "phase": "owner 12-15 选定先做 character_model_animation（P2 角色）；LXJ-464 任务卡已 ready（28e1b95）：五个角色域 4,329 条 MOD 的模型半边（1,938 SkeletalMesh + 2,390 StaticMesh + 1 空跳过），不绑材质/贴图、不导入 ANM；ANM 动画半边因 ANM→骨架绑定证据不足拆到另一卡（同包单 MOD 全覆盖 410/3,379；matching_mod_names 非空 881/4,053；需研究侧补证据）；研究区 4AD dispatch 仍 7 ready / 4 blocked；视频 LXJ-463 已搁置",
+  "status": "blocked",
+  "phase": "LXJ-464 执行中：输入/命名/转换门 PASS（4,328 glTF，1 空跳过）；官方 Interchange pilot 4/12，卡点是 UE 5.8 行为与卡验收口径冲突（UE GetNumVerts 是 render 顶点不是 glTF POSITION、多根骨架丢骨 629/1938 条、6 条源骨重名、null.mod 默认 -1 槽、材质槽顺序）；全量 import 未执行，/Game/Replica/Characters 目前只有 12 条 pilot 资产。等 owner 对 A/B 口径拍板",
   "last_completed": {
     "id": "TASK-CARD-LXJ-464",
     "commit": "28e1b95",
@@ -13,7 +13,11 @@
   "next_task": {
     "id": "LXJ-464",
     "file": "Docs/tasks/LXJ-464-character-model-import.md",
-    "objective": "把研究区 4AD 的五域 4,329 条 MOD 转 glTF 并经官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/：1,938 条 SkeletalMesh（+Skeleton/PhysicsAsset）、2,390 条 StaticMesh、1 条空 MOD 跳过；逐条对 ledger 顶点/面/joint/材质槽/包围盒；幂等；不建/不绑材质与贴图、不导入 ANM。"
+    "objective": "按 owner 对 LXJ-464 末节「建议的决策」拍板后，把五域 4,329 条 MOD 的模型半边经官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/：1,938 条 SkeletalMesh（+Skeleton/PhysicsAsset）、2,390 条 StaticMesh、1 条空 MOD 跳过；当前转换门已 PASS，pilot 4/12。"
   },
-  "owner_instruction": "本轮（12-15）owner：视频先搁置；同意放行研究区 4AD（已完成并记录 02eaa29）；选定先写/做 character_model_animation（P2 角色）。LXJ-464 模型半边任务卡已写入（28e1b95），等 owner 说开工；动画半边需研究侧先补 ANM→骨架绑定证据与缺失轨道策略。"
+  "blocked": {
+    "reason": "LXJ-464 pilot 4/12 FAIL，四项卡点需 owner 决策：A（建议）修订验收——UE GetNumVerts 只记录、多根骨架加合成 root、6 条重名骨确定性重命名或 blocked、null.mod 允许默认 -1 槽、材质槽按集合比对；B 不改卡则按止损回退 /Game/Replica/Characters 与 Saved/ReplicaModels/**。证据与数字见 Docs/tasks/LXJ-464-character-model-import.md 末节「结果」与 NEXT-SESSION 502。",
+    "report": "Docs/tasks/LXJ-464-character-model-import.md"
+  },
+  "owner_instruction": "等 owner 对 LXJ-464 的结果节 A/B 决策：同意 A 则按修订口径继续全量 import/verify；选 B 则回退 pilot 并按原卡报 FAIL。当前 /Game/Replica/Characters 只有 12 条 pilot，Saved/ReplicaModels 保留转换与 pilot 证据。"
 }
