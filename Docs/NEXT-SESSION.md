@@ -12217,7 +12217,7 @@ $env:PYTHONPATH='Tools'
   9 Skeleton + 9 PhysicsAsset + 3 StaticMesh）。全量 import 未执行。
 - **pilot FAIL（4/12）**：通过 `w_kwon+10`、`m_face01`、`ef_sword001`、`p027_a`。失败项与实测原因
   已完整写进 `Docs/tasks/LXJ-464-character-model-import.md` 末节「结果」：
-  ① UE `GetNumVerts` 是 render LOD 顶点，不是 glTF POSITION 数（7 条；旧角色 855→908 同样）；
+  ① UE `GetNumVerts` 是 render LOD 顶点，不是 glTF POSITION 数（6 条；旧角色 855→908 同样）；
   ② 629/1938 条 skinned 有多个 root，UE 只保留一个 root（13190/556a1 少 1 骨）；
   ③ 6 条源骨重名（`w_body01` 192 骨中 96 个重名，UE 只入 1 骨）；
   ④ `null.mod` 的 0 材质在 UE 变成 1 个默认 `-1` 槽；
@@ -12254,7 +12254,6 @@ bash Tools/uepy.sh Tools/replica_model_import.py
 - **B**：不改卡则按止损回退 `/Game/Replica/Characters` 与 `Saved/ReplicaModels/**`；
   本卡不能报 PASS。当前 12 条 pilot 资产是否保留等 owner 一句话。
 - `current.json` 已改 `status: blocked`，`blocked.reason` 写四个决策点；本卡状态 `blocked`。
-
 
 
 

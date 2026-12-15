@@ -263,7 +263,7 @@ bash Tools/uepy.sh Tools/replica_model_verify.py   # mode=verify
 `PILOT: 4/12 passed, 8 failed / PILOT: FAIL`。通过：`w_kwon+10`、`m_face01`、`ef_sword001`、
 `p027_a`。失败的根因与卡自身口径冲突：
 
-1. **UE 的 `GetNumVerts` 不是 glTF POSITION 数**（7/12 失败项）：`ev_w_santa_yellow` 780 vs 730、
+1. **UE 的 `GetNumVerts` 不是 glTF POSITION 数**（6/12 失败项）：`ev_w_santa_yellow` 780 vs 730、
    `13190` 264 vs 228、`556a1` 1295 vs 1445、`l182` 3391 vs 2239、`n078` 1998 vs 1834、
    `t_v1_f_lod1` 790 vs 774。已有旧角色 glTF 也是 855 vs UE 908。`GetNumVerts`
    读的是 render LOD 顶点（`SkeletalMeshEditorSubsystem.cpp:64`），glTF importer 按 primitive
