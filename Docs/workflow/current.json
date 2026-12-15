@@ -12,5 +12,15 @@
     "verified": "verify-inputs PASS；conversion PASS（4,328/4,328，ROUNDTRIP 0，blocked 6，synthetic roots 629）；names PASS（4,322，blocked 6，empty 1）；pilot 12/12 PASS；commandlet import IMPORTED 4322/4322，IMPORT_FAILED 0，MATERIAL_ASSETS_CREATED 0，第二次 RUN_IMPORTED 0；verify ASSETS 1932/1932/1932/2390，MISSING 0 EXTRA 0，SKELETON_BONE_MISMATCH 0 MATERIAL_SLOT_MISMATCH 0，VERTEX_COUNT_API_FAIL 0 BOUNDS_MISMATCH 0，BLOCKED_DUPLICATE_BONE_RECORDS 6 BLOCKED_ASSETS_IMPORTED 0，IMPORT_LEDGER 4322/4322，RERUN_CHANGED 0，LEDGER_SHA256 4f38093a089dfe3e30b4c2b187fbfb6d32e6f30d035c062efa5d46d6e77e66ed，MODEL_IMPORT PASS；log_scan RESULT 0；preflight ready；audit_tooling clean；audit_data 仍因研究区缺 stm_exact/17.mtl 失败（与 LXJ-464 无关）。编辑器当前运行，MCP 8000 健康。"
   },
   "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "map_rebuild",
+      "reason": "研究区 dispatch.ready 且尚无任务卡；owner 2026-12-15 选定为下一张卡。"
+    },
+    {
+      "scope": "audio_event_mapping",
+      "reason": "研究区 dispatch.ready 且尚无任务卡；排在 map_rebuild 之后。"
+    }
+  ],
   "owner_instruction": "LXJ-464 完成。owner 已批准 A（重名骨 blocked）和关闭编辑器走官方 pythonscript commandlet；当前没有下一任务，按需另开卡。"
 }

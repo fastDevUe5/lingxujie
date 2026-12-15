@@ -8,15 +8,27 @@
 
 1. **`Docs/workflow/current.json`** —— 唯一“现在做什么”的机器可读真源：
    `status`、`last_completed`（含提交与验证）、`next_task{id,file,objective}`、`blocked`。
+   `status: done` 时 `next_task` 为空、必须列 `next_candidates`（有序 scope + 依据）；选定下一张卡后
+   才改成 `status: ready/in_progress/blocked` + `next_task`。`py Tools/next_task.py` 只读研究区
+   dispatch，列 ready/blocked scope 与工程任务卡的对应关系（谁还没有卡）。
 2. **`next_task.file` 指向的任务卡**（`Docs/tasks/<ID>.md`）：唯一目标、允许/禁止改的文件、
-   可复制验收命令与精确预期、覆盖与盲区、止损条件。
+   可复制验收命令与精确预期、覆盖与盲区、止损条件。**卡是合同不是报告**：卡末结果 ≤5 行 +
+   指向 NEXT-SESSION 节号，完整证据写 NEXT-SESSION／报告文件；卡头 `> 状态：\`...\`` 第一个反引号
+   单词必须等于 `current.json.status`（`preflight` 检查必填小节、状态一致、验收有 fenced 命令块）。
 3. **`Docs/NEXT-SESSION.md` 最新一节**：先 `Select-String '^## '` 定位标题，再按行范围 read。
 4. 任务卡点名的源码／文档，只读相关范围。
 
 **规矩不变**：下面的硬规则、验收纪律、每块收尾写 NEXT-SESSION + `git commit` 全部照旧；
 `current.json` 只是指针，不复制历史，**未提交的指针不算状态**。
-完成一块时三处一起更新：`NEXT-SESSION` 最新节 → `current.json` → `git commit`。
-`py Tools/preflight.py` 会检查 `current.json` 可解析、`next_task.file` 存在、`blocked` 字段形状。
+收尾用一条命令：`py Tools/handoff.py --spec Saved/scratch/handoff.json` —— 它写 NEXT-SESSION 新节
+（节号自动 +1）、重写 `current.json`、按 `preflight` 同一套规则校验，再提交
+`Docs/NEXT-SESSION.md` + `Docs/workflow/current.json` 的指针提交；工作提交必须已经完成
+（工作区不干净会拒绝）。spec 字段见 `Tools/handoff.py` 头注释。
+`py Tools/preflight.py` 会检查 `current.json`、卡合同（必填小节／状态一致／验收命令块）、
+`done` 时的 `next_candidates`、`blocked` 字段形状。
+**批量资产规则（LXJ-464 实测）**：>12 条资产或整域导入/保存，先在编辑器内 ≤12 条 pilot，全量用
+官方 `UnrealEditor-Cmd.exe -run=pythonscript`（关闭 GUI 编辑器）；GUI 编辑器批量保存会生成缩略图，
+在 8 GB 卡上以 GPUCrash 挂掉（164 条处）。见 `Docs/tasks/TEMPLATE.md` 与 `Docs/WORKFLOW-CORE.md`。
 
 ## ⛔ 最高优先级硬规则（2026-11-26 定，违反过多次，不再容忍）
 
@@ -572,5 +584,4 @@ agent 沙箱弄坏 UBT、SpawnActor 朝向、状态机"巡逻≠回家"、近战
 - `py Tools/preflight.py` 已把 `retro.py check` 并入第三道门：教训文件不合法就 **blocked**；
 - 同一 area 的 `enforced` 教训达到 3 条时，`py Tools/retro.py stats` 会要求合并成一个硬门禁，不能只堆文档；
 - **不要手改 `Docs/WORKFLOW-CORE.md`**，它每次由 `report` 重新生成。
-
 

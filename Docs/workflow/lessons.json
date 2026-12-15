@@ -474,5 +474,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L035",
+    "date": "2026-12-15",
+    "area": "workflow",
+    "title": "编辑器内批量导入/保存会生成缩略图，量大时 GPU 崩溃；全量走官方 commandlet",
+    "evidence": "LXJ-464：编辑器内 mode=import,limit=300 在 164 条 Interchange/286 thumbnail 处 GPUCrash（DXGI_ERROR_DRIVER_INTERNAL_ERROR，Local Used 27581 MB / RTX 5060 8 GB）；同数据官方 UnrealEditor-Cmd -run=pythonscript commandlet IMPORTED 4322/4322 IMPORT: PASS，再跑 RUN_IMPORTED: 0（NEXT-SESSION 503/504）。",
+    "rule": "批量导入/保存先在编辑器内跑 ≤12 条 pilot；超过 pilot 规模的全量导入/保存用官方 commandlet（UnrealEditor-Cmd -run=pythonscript），不在 GUI 编辑器中批量保存。",
+    "check": "bash Tools/uepy.sh Tools/replica_model_verify.py -> MODEL_IMPORT: PASS（MISSING 0 / RERUN_CHANGED 0）",
+    "repro": "关闭 GUI 编辑器后 UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput，command.json 为 {mode:import,limit:500} -> IMPORT: PASS",
+    "second_check": "Saved/Crashes/UECC-Windows-17D7C9D946DDD1E5DC2229BCD87494ED_0000 的 CrashContext.runtime-xml 记 CrashType=GPUCrash；与 commandlet 输出（不同工具/数据路径）对照",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

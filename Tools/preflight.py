@@ -9,7 +9,9 @@ which script to run:
     1. Tools/log_scan.py          - hard failures plus new errors/warnings since the last rebuild
     2. Tools/audit_workflow.py    - banned workflow patterns, editor-restart rate
     3. Tools/retro.py check       - the lesson file stays valid
-    4. Docs/workflow/current.json - the handoff pointer parses and its task card exists
+    4. Docs/workflow/current.json - the handoff pointer parses, its task card is a complete
+       contract (required sections, status matches the pointer, runnable acceptance block),
+       and a done pointer lists next_candidates instead of leaving the next step implicit
     5. Tools/kb_status.py --changed - every UE5 note you touched carries a status line
 
     py Tools/preflight.py            # verdict, exit code = number of problem groups
@@ -27,6 +29,8 @@ import sys
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HANDOFF = os.path.join(PROJECT, "Docs", "workflow", "current.json")
 HANDOFF_STATUSES = ("ready", "in_progress", "blocked", "done")
+CARD_SECTIONS = ("唯一目标", "允许修改", "禁止", "执行步骤", "验收命令与期望",
+                 "覆盖范围与盲区", "止损", "交接")
 # Tools/bin/py is a shell wrapper, so subprocess cannot exec it: prefer a real python.exe and fall
 # back to the interpreter that is running this script.
 PY = os.path.join(PROJECT, "Tools", "bin", "py.exe")
@@ -45,11 +49,93 @@ def count(text, pattern):
     return int(match.group(1)) if match else None
 
 
+def card_status(text):
+    """First backticked token on the '> 状态：' line: ready / in_progress / blocked / done."""
+    for line in text.splitlines():
+        match = re.match(r"^>\s*状态[：:]\s*`?([^`\s（(]+)", line)
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def check_card(path, expected_status=None):
+    """A task card is a contract: required sections, matching status, runnable acceptance block."""
+    if not os.path.exists(path):
+        return ["task card does not exist: %s" % path]
+    try:
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError as error:
+        return ["task card cannot be read: %s (%s)" % (path, error)]
+    problems = []
+    for section in CARD_SECTIONS:
+        if not re.search(r"^##\s*" + re.escape(section), text, re.M):
+            problems.append("%s missing section: ## %s" % (path, section))
+    status = card_status(text)
+    if status is None:
+        problems.append("%s has no '> 状态：`...`' line" % path)
+    elif status not in HANDOFF_STATUSES:
+        problems.append("%s status %r is not one of %s"
+                        % (path, status, "/".join(HANDOFF_STATUSES)))
+    elif expected_status and status != expected_status:
+        problems.append("%s status %r does not match current.json status %r"
+                        % (path, status, expected_status))
+    acceptance = re.search(r"^##\s*验收命令与期望[^\n]*\n(.*?)(?=^##\s|\Z)", text, re.M | re.S)
+    if acceptance and "```" not in acceptance.group(1):
+        problems.append("%s acceptance section has no fenced command block" % path)
+    return problems
+
+
+def validate_handoff_data(data):
+    """Machine rules for the 'what now' pointer."""
+    problems = []
+    status = data.get("status")
+    if status not in HANDOFF_STATUSES:
+        problems.append("status %r is not one of %s" % (status, "/".join(HANDOFF_STATUSES)))
+    last = data.get("last_completed")
+    if (not isinstance(last, dict) or not last.get("id") or not last.get("summary")
+            or not last.get("verified")):
+        problems.append("last_completed needs id/summary/verified")
+    elif last.get("file"):
+        problems.extend(check_card(os.path.join(PROJECT, last["file"]), "done"))
+    if status == "blocked":
+        blocked = data.get("blocked")
+        if not isinstance(blocked, dict) or not blocked.get("reason"):
+            problems.append("status=blocked needs blocked.reason")
+    if status == "done":
+        if data.get("next_task"):
+            problems.append("status=done must not set next_task "
+                            "(set status to the next card's status instead)")
+        candidates = data.get("next_candidates")
+        if candidates is None:
+            problems.append("status=done needs next_candidates (list; empty only with owner_instruction)")
+        elif not isinstance(candidates, list):
+            problems.append("next_candidates must be a list")
+        else:
+            for candidate in candidates:
+                if not isinstance(candidate, dict) or not candidate.get("scope"):
+                    problems.append("every next_candidates entry needs scope")
+            if not candidates and not (data.get("owner_instruction") or "").strip():
+                problems.append("status=done with no next_candidates needs owner_instruction")
+    else:
+        task = data.get("next_task") or {}
+        path = task.get("file")
+        if not path:
+            problems.append("next_task.file is empty")
+        elif not os.path.exists(os.path.join(PROJECT, path)):
+            problems.append("next_task.file does not exist: %s" % path)
+        else:
+            problems.extend(check_card(os.path.join(PROJECT, path), status))
+        if not task.get("objective"):
+            problems.append("next_task.objective is empty")
+    return problems
+
+
 def check_handoff():
     """Docs/workflow/current.json is the 'what now' pointer (borrowed from the Wuxia workflow).
 
-    It only has to be parseable and point at a task card that exists; the evidence stays in
-    NEXT-SESSION.md and the task card itself.
+    The evidence stays in NEXT-SESSION.md and the task card itself; this gate only checks that
+    the pointer is usable and that the card it names is a complete contract.
     """
     if not os.path.exists(HANDOFF):
         return 1, ["missing Docs/workflow/current.json"]
@@ -58,24 +144,7 @@ def check_handoff():
             data = json.load(handle)
     except (OSError, ValueError) as error:
         return 1, ["Docs/workflow/current.json is not valid JSON: %s" % error]
-
-    problems = []
-    status = data.get("status")
-    if status not in HANDOFF_STATUSES:
-        problems.append("status %r is not one of %s" % (status, "/".join(HANDOFF_STATUSES)))
-    if status == "blocked":
-        blocked = data.get("blocked")
-        if not isinstance(blocked, dict) or not blocked.get("reason"):
-            problems.append("status=blocked needs blocked.reason")
-    if status != "done":
-        task = data.get("next_task") or {}
-        path = task.get("file")
-        if not path:
-            problems.append("next_task.file is empty")
-        elif not os.path.exists(os.path.join(PROJECT, path)):
-            problems.append("next_task.file does not exist: %s" % path)
-        if not task.get("objective"):
-            problems.append("next_task.objective is empty")
+    problems = validate_handoff_data(data)
     return len(problems), problems
 
 
