@@ -12279,6 +12279,59 @@ bash Tools/uepy.sh Tools/replica_model_import.py
   本卡不能报 PASS。当前 12 条 pilot 资产是否保留等 owner 一句话。
 - `current.json` 已改 `status: blocked`，`blocked.reason` 写四个决策点；本卡状态 `blocked`。
 
+## 503. LXJ-464 A 口径：转换/命名/pilot 12/12 PASS；编辑器内全量 import 在 164 条处 GPU 崩溃（缩略图），等 owner 批准 commandlet（2026-12-15）
+
+### 做到哪
+
+- owner 已选 **A**，6 条重名骨按 **blocked**（不重命名）。
+- 修订后的分母：4,329 源 = 4,322 importable（1,932 SkeletalMesh + 2,390 StaticMesh）
+  + 6 blocked + 1 empty；6 条 blocked 是 `m_499`、`m_bobu_kwon`、`w_body01`、
+  `w_body01_lod2`、`w_women`、`209_campb`。629 条多根里有 6 条正好是 blocked，
+  所以实际加合成 root 的 importable 记录是 **623** 条（转换仍对全部 629 条源记录生成合成 root，
+  其中 6 条 blocked 不 import）。
+- 代码已实现：多根加 `<Name>_Root`（源骨全部保留，骨数 +1）；6 条重名骨标 blocked 不分配资产；
+  UE GetNumVerts 只记录；材质槽按集合比对；`null.mod` 允许默认 `-1` 槽；verify 计数改为
+  1,932/1,932/1,932/2,390，并检查 `BLOCKED_DUPLICATE_BONE_RECORDS: 6 / BLOCKED_ASSETS_IMPORTED: 0`。
+- A 口径下的实跑：
+  - `INPUTS: PASS`；`CONVERSION: PASS`，`GLTF_CONVERTED: 4328/4328`、
+    `GLTF_ROUNDTRIP_MISMATCH: 0`、`BLOCKED_RECORDS: 6`、`SYNTHETIC_ROOTS_ADDED: 629`。
+  - `NAMED_ASSETS: 4322 / BLOCKED_RECORDS: 6 / EMPTY_RECORDS: 1 / NAMING: PASS`。
+  - `PILOT: 12/12 passed, 0 failed / PILOT: PASS`（`ef_kwongold_r` 替换 blocked 的 `w_body01`；
+    `PILOT_BLOCKED_RECORDS: 6 / PILOT_BLOCKED_IMPORTED: 0`）。
+- **全量 import 失败在编辑器 GPU**：`mode=import, limit=300` 跑到 164 条 Interchange import、
+  286 个 thumbnail 后编辑器崩溃。`CrashContext.runtime-xml`：`CrashType=GPUCrash`；
+  日志：`GPU crash detected: Device 0 Removed: DXGI_ERROR_DRIVER_INTERNAL_ERROR`，
+  `Local Budget: 6767.71 MB` / `Local Used: 27581.63 MB`（RTX 5060 8 GB；崩溃目录
+  `Saved/Crashes/UECC-Windows-17D7C9D946DDD1E5DC2229BCD87494ED_0000`）。
+- 根因（官方源码）：编辑器保存走 `GEngine->Exec("OBJ SAVEPACKAGE ...")`（`FileHelpers.cpp:1332`），
+  非 commandlet 的 `UUnrealEdEngine::Exec` 会调 `GeneratePackageThumbnailsIfRequired`
+  （`UnrealEdSrv.cpp:680`）并逐 asset 生成缩略图（同文件 451-481）；只有
+  `GIsAutomationTesting` 或 `IsRunningCommandlet()` 跳过。编辑器内全量保存会持续吃 GPU。
+- 已回退崩溃留下的 partial 资产（并手工清掉 rollback 漏掉的 3 个 `t_v1_f_lod1*.uasset`），
+  重跑 A 的转换/命名/pilot；当前 `/Game/Replica/Characters` 只有 12 条 A pilot、
+  `Saved/ReplicaModels/imports.jsonl` 12 行；**全量 import 没有重试**。
+
+### 怎么验证（A 口径）
+
+```powershell
+py Tools\replica_model_import.py --verify-inputs   # INPUTS: PASS
+py Tools\replica_model_import.py --convert --limit 5000
+# GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS
+# BLOCKED_RECORDS: 6 / SYNTHETIC_ROOTS_ADDED: 629
+py Tools\replica_model_import.py --names
+# NAMED_ASSETS: 4322 / BLOCKED_RECORDS: 6 / NAMING: PASS
+```
+
+编辑器内 pilot：`{"mode":"pilot"}` 写 `Saved/ReplicaModels/command.json` 后
+`bash Tools/uepy.sh Tools/replica_model_import.py` → `PILOT: 12/12`。
+
+### 下一步（等 owner 批准）
+
+- 卡原写“只用 uepy/不关闭编辑器”，但编辑器保存路径在 GPU 8 GB 机器上会以缩略图方式崩溃。
+  需要 owner 批准：**关闭当前 GUI 编辑器**，用项目已有官方 commandlet 路径
+  `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import_commandlet.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`
+  做全量 import（commandlet 跳过 thumbnail），完成后再开编辑器做核验。
+- 若不允许关编辑器，则全量 import 不能继续（会重复 GPU 崩溃）；按 blocked 止损。
 
 
 

@@ -21,7 +21,8 @@ Modes:
 Acceptance lines (printed only when the step is complete):
   MODEL_RECORDS: 4329 / SKINNED_RECORDS: 1938 STATIC_RECORDS: 2390 EMPTY_RECORDS: 1
   GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS
-  IMPORTED: 4328/4328 / IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS
+  IMPORTED: 4322/4322 (6 duplicate-bone records blocked, 1 empty skipped) /
+  IMPORT_FAILED: 0 / MATERIAL_ASSETS_CREATED: 0 / IMPORT: PASS
 """
 
 import json
@@ -45,9 +46,12 @@ sys.modules.pop("replica_model_gltf", None)
 import replica_model_gltf as R  # noqa: E402 - needs the sys.path line above
 
 EXPECTED_CONVERTED = 4328
+EXPECTED_IMPORTED = 4322
+EXPECTED_BLOCKED = 6
 PILOT_IDENTITIES = [
-    # 5 PakStem, multi-mesh, static, 192-bone maximum, material slot 1/2/10, '+', version 1/2,
-    # material_num=0, and the >4-influence / multi-root / duplicate-bone edge cases (measured).
+    # 5 PakStem, multi-mesh, static, 96-bone multi-root (synthetic root), material slot 1/2/10,
+    # '+', version 1/2, material_num=0, and the >4-influence edge case (measured).
+    # w_body01 (192 bones) is deliberately blocked after owner decision A (duplicate bone names).
     "pak:Character.pak#1006:ev_w_santa_yellow.mod",
     "pak:Character.pak#100:w_kwon+10.mod",
     "pak:Character.pak#1446:13190.mod",
@@ -55,7 +59,7 @@ PILOT_IDENTITIES = [
     "pak:Character.pak#1017:ef_sword001.mod",
     "pak:Character.pak#4076:null.mod",
     "pak:Character.pak#1228:556a1.mod",
-    "pak:Character.pak#6505:w_body01.mod",
+    "pak:Character.pak#1021:ef_kwongold_r.mod",
     "pak:monster.pak#1005:l182.mod",
     "pak:NPC.pak#105:n078.mod",
     "pak:Pet.pak#105:p027_a.mod",
@@ -93,6 +97,11 @@ def empty_row(record):
         "joint_names": [],
         "joint_names_gltf_sanitized": [],
         "joint_names_ue": [],
+        "blocked_reason": None,
+        "root_count": 0,
+        "source_bone_count": 0,
+        "synthetic_root_added": False,
+        "synthetic_root_name": None,
         "gltf_material_names": [],
         "source_material_names": [],
         "source_material_indices": [],
@@ -118,6 +127,8 @@ def conversion_totals(rows):
         "nonfinite_positions": sum(int(row.get("nonfinite_positions", 0)) for row in rows.values()),
         "nonfinite_normals": sum(int(row.get("nonfinite_normals", 0)) for row in rows.values()),
         "nonfinite_uvs": sum(int(row.get("nonfinite_uvs", 0)) for row in rows.values()),
+        "blocked": sum(1 for row in rows.values() if row.get("blocked_reason")),
+        "synthetic_roots": sum(1 for row in rows.values() if row.get("synthetic_root_added")),
     }
 
 
@@ -130,7 +141,9 @@ def mode_status():
     log("MODEL_RECORDS: %d" % len(records))
     log("GLTF_CONVERTED: %d/%d" % (conversion_totals(rows)["ok"], EXPECTED_CONVERTED))
     log("EMPTY_RECORDS: %d" % conversion_totals(rows)["empty"])
-    log("IMPORTED: %d/%d" % (len(imports), EXPECTED_CONVERTED))
+    log("BLOCKED_RECORDS: %d" % conversion_totals(rows)["blocked"])
+    log("SYNTHETIC_ROOTS_ADDED: %d" % conversion_totals(rows)["synthetic_roots"])
+    log("IMPORTED: %d/%d" % (len(imports), EXPECTED_IMPORTED))
     log("CONVERSION_FAILURES_LOGGED: %d" % conv_failures)
     log("IMPORT_FAILURES_LOGGED: %d" % import_failures)
     return 0
@@ -307,8 +320,11 @@ def mode_convert(limit):
     log("RUN_CONVERTED: %d" % len(chunk))
     log("GLTF_CONVERTED: %d/%d" % (totals["ok"], EXPECTED_CONVERTED))
     log("GLTF_ROUNDTRIP_MISMATCH: %d" % len(failures))
-    if totals["ok"] == EXPECTED_CONVERTED and totals["empty"] == 1 and not failures:
+    if (totals["ok"] == EXPECTED_CONVERTED and totals["empty"] == 1
+            and totals["blocked"] == EXPECTED_BLOCKED and not failures):
         log("CONVERSION: PASS")
+        log("BLOCKED_RECORDS: %d" % totals["blocked"])
+        log("SYNTHETIC_ROOTS_ADDED: %d" % totals["synthetic_roots"])
         log("UNWEIGHTED_VERTICES: %d" % totals["unweighted"])
         log("INFLUENCES_TRUNCATED_VERTICES: %d" % totals["truncated"])
         log("INFLUENCES_DROPPED: %d" % totals["dropped"])
@@ -503,6 +519,12 @@ def mode_pilot():
     failures_count = 0
     passed = 0
     pilot_rows = []
+    blocked_identities = [identity for identity, mapping_row in mapping.items()
+                          if mapping_row.get("model_class") == "BLOCKED"]
+    blocked_imported = [identity for identity in blocked_identities if identity in imports]
+    if blocked_imported:
+        failures_count += 1
+        log("PILOT FAIL blocked records present in import ledger: %s" % blocked_imported[:5])
     for identity in PILOT_IDENTITIES:
         mapping_row = mapping.get(identity)
         conversion_row = rows.get(identity)
@@ -510,6 +532,11 @@ def mode_pilot():
             log("PILOT FAIL missing ledger for %s" % identity)
             failures_count += 1
             pilot_rows.append({"identity": identity, "problems": ["missing_ledger"]})
+            continue
+        if mapping_row.get("model_class") not in ("SkeletalMesh", "StaticMesh"):
+            failures_count += 1
+            log("PILOT FAIL %s is not importable (%s)" % (identity, mapping_row.get("model_class")))
+            pilot_rows.append({"identity": identity, "problems": ["not_importable"]})
             continue
         expected = mapping_row["object_path"]
         if identity not in imports or expected not in registry:
@@ -535,6 +562,8 @@ def mode_pilot():
         json.dump({"identities": PILOT_IDENTITIES, "passed": passed,
                    "failed": failures_count, "rows": pilot_rows},
                   handle, ensure_ascii=False, sort_keys=True, indent=1, default=str)
+    log("PILOT_BLOCKED_RECORDS: %d   PILOT_BLOCKED_IMPORTED: %d"
+        % (len(blocked_identities), len(blocked_imported)))
     log("PILOT: %d/12 passed, %d failed" % (passed, failures_count))
     log("PILOT: %s" % ("PASS" if failures_count == 0 else "FAIL"))
     return 0 if failures_count == 0 else 1
@@ -549,9 +578,10 @@ def mode_import(limit):
     rows = R.load_conversion()
     failures = {row["identity"]: row for row in R.read_jsonl(R.CONVERSION_FAILURES)}
     totals = conversion_totals(rows)
-    if totals["ok"] != EXPECTED_CONVERTED or totals["empty"] != 1 or failures:
-        log("IMPORT: BLOCKED (converted %d/%d, empty %d, failures %d)"
-            % (totals["ok"], EXPECTED_CONVERTED, totals["empty"], len(failures)))
+    if (totals["ok"] != EXPECTED_CONVERTED or totals["empty"] != 1
+            or totals["blocked"] != EXPECTED_BLOCKED or failures):
+        log("IMPORT: BLOCKED (converted %d/%d, empty %d, blocked %d, failures %d)"
+            % (totals["ok"], EXPECTED_CONVERTED, totals["empty"], totals["blocked"], len(failures)))
         return 1
     if ensure_mapping() != 0:
         return 1
@@ -561,9 +591,17 @@ def mode_import(limit):
     import_failures = {row["identity"]: row for row in R.read_jsonl(R.IMPORT_FAILURES)}
     pending = []
     collisions = []
+    blocked_skipped = 0
     for identity, mapping_row in mapping.items():
         conversion_row = rows.get(identity)
         if not conversion_row or conversion_row.get("status") != "ok":
+            continue
+        if (mapping_row.get("model_class") == "BLOCKED"
+                or mapping_row.get("blocked_reason")
+                or conversion_row.get("blocked_reason")):
+            blocked_skipped += 1
+            continue
+        if mapping_row.get("object_path") is None:
             continue
         expected = mapping_row["object_path"]
         if expected in registry:
@@ -598,17 +636,18 @@ def mode_import(limit):
     failure_count = len(R.read_jsonl(R.IMPORT_FAILURES))
     log("RUN_IMPORTED: %d" % len(imported))
     log("SKIPPED_EXISTING: %d" % (len(imports) if imports else 0))
-    log("IMPORTED: %d/%d" % (total_imports, EXPECTED_CONVERTED))
+    log("BLOCKED_RECORDS_SKIPPED: %d" % blocked_skipped)
+    log("IMPORTED: %d/%d" % (total_imports, EXPECTED_IMPORTED))
     log("IMPORT_FAILED: %d" % failure_count)
     log("MATERIAL_ASSETS_CREATED: %d" % len(materials))
     for item in materials[:5]:
         log("  MATERIAL_ASSET: %s" % item)
-    if total_imports == EXPECTED_CONVERTED and failure_count == 0 and not materials:
+    if total_imports == EXPECTED_IMPORTED and failure_count == 0 and not materials:
         log("IMPORT: PASS")
     elif errors or failure_count or materials:
         log("IMPORT: FAIL")
     else:
-        log("IMPORT: PENDING (%d remaining)" % (EXPECTED_CONVERTED - total_imports))
+        log("IMPORT: PENDING (%d remaining)" % (EXPECTED_IMPORTED - total_imports))
     if imported and (time.time() - started) > 0:
         log("IMPORT_SECONDS: %.1f" % (time.time() - started))
     return 0 if (not errors and failure_count == 0 and not materials) else 1

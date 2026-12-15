@@ -11,11 +11,13 @@ official USkeletalMeshComponent::GetBoneName API (verified in UE 5.8: Skeleton B
 FBoneNode.Name is deprecated and protected in Python).  Interchange sanitises joint names at
 import (InterchangeHelper.cpp:58-86); the conversion ledger carries the exact expected names.
 
-Acceptance:
-  ASSETS: SKELETALMESH=1938 SKELETON=1938 PHYSICSASSET=1938 STATICMESH=2390
+Acceptance after owner decision A (6 duplicate-bone records blocked, 1 empty skipped; UE
+GetNumVerts is recorded as the render count and is not compared to glTF POSITION):
+  ASSETS: SKELETALMESH=1932 SKELETON=1932 PHYSICSASSET=1932 STATICMESH=2390
   MISSING: 0   EXTRA: 0   MATERIAL_ASSETS_CREATED: 0
   SKELETON_BONE_MISMATCH: 0   MATERIAL_SLOT_MISMATCH: 0
-  VERTEX_COUNT_MISMATCH: 0   BOUNDS_MISMATCH: 0
+  VERTEX_COUNT_API_FAIL: 0   BOUNDS_MISMATCH: 0
+  BLOCKED_DUPLICATE_BONE_RECORDS: 6   BLOCKED_ASSETS_IMPORTED: 0
   RERUN_CHANGED: 0   LEDGER_SHA256: <mapping ledger sha256>
   MODEL_IMPORT: PASS
 """
@@ -23,6 +25,7 @@ Acceptance:
 import json
 import os
 import sys
+from collections import Counter
 
 try:
     import unreal
@@ -38,11 +41,12 @@ if _TOOLS not in sys.path:
 sys.modules.pop("replica_model_gltf", None)
 import replica_model_gltf as R  # noqa: E402
 
-EXPECTED_SKELETAL = 1938
+EXPECTED_SKELETAL = 1932
 EXPECTED_STATIC = 2390
-EXPECTED_SKELETON = 1938
-EXPECTED_PHYSICS = 1938
+EXPECTED_SKELETON = 1932
+EXPECTED_PHYSICS = 1932
 EXPECTED_PRIMARY = EXPECTED_SKELETAL + EXPECTED_STATIC
+EXPECTED_BLOCKED = 6
 BOUNDS_TOLERANCE = 0.01
 
 _BONE_COMPONENT = None
@@ -141,8 +145,8 @@ def verify_identity(mapping_row, conversion_row):
         problems.append("vertex_count_api %s: %s" % (type(error).__name__, error))
     detail["vertex_count"] = actual_verts
     detail["expected_vertex_count"] = conversion_row.get("vertex_count")
-    if actual_verts is not None and actual_verts != conversion_row.get("vertex_count"):
-        problems.append("vertex_count %s != %s" % (actual_verts, conversion_row.get("vertex_count")))
+    # A revision: GetNumVerts is the UE render-LOD count (importer-defined) and is recorded,
+    # not compared with the glTF POSITION total.  The conversion gate owns the exact geometry count.
     # Bounds.
     exp_origin, exp_extent = expected_ue_bounds(conversion_row)
     try:
@@ -175,7 +179,11 @@ def verify_identity(mapping_row, conversion_row):
     expected_slots = conversion_row.get("gltf_material_names", [])
     detail["expected_material_slots"] = expected_slots
     if slot_names is not None:
-        if len(slot_names) != len(expected_slots) or slot_names != list(expected_slots):
+        default_slot_allowed = (conversion_row.get("material_count") == 0
+                                and slot_names == ["-1"])
+        detail["material_slot_order_matches"] = slot_names == list(expected_slots)
+        detail["material_default_slot_allowed"] = default_slot_allowed
+        if not default_slot_allowed and sorted(slot_names) != sorted(expected_slots):
             problems.append("material_slot_names %d vs %d"
                             % (len(slot_names), len(expected_slots)))
     if expected_class == "SkeletalMesh":
@@ -208,26 +216,29 @@ def verify_identity(mapping_row, conversion_row):
         # UE 5.8 Interchange applies the joint-name rule (space -> '-', '+' -> '_', invalid chars
         # -> '_') when the skeleton is built.  Measured on the first pilot (Bip01 Footsteps ->
         # Bip01-Footsteps); the raw glTF node names keep the source spelling for the ledger check.
-        expected_names = [R.sanitize_interchange_name(name, True)
-                          for name in conversion_row.get("joint_names", [])]
+        expected_names = conversion_row.get("joint_names_ue")
+        if expected_names is None:
+            expected_names = [R.sanitize_interchange_name(name, True)
+                              for name in conversion_row.get("joint_names", [])]
+        else:
+            expected_names = list(expected_names)
         detail["bone_count"] = count
         detail["expected_bone_count"] = len(expected_names)
+        detail["synthetic_root_added"] = conversion_row.get("synthetic_root_added", False)
+        detail["synthetic_root_name"] = conversion_row.get("synthetic_root_name")
         if count is not None and count != len(expected_names):
             problems.append("bone_count %d != %d" % (count, len(expected_names)))
         if names is not None and expected_names is not None:
-            if names != list(expected_names):
-                first = None
-                for index, (actual, expected) in enumerate(zip(names, expected_names)):
-                    if actual != expected:
-                        first = [index, actual, expected]
-                        break
-                if first is None and len(names) != len(expected_names):
-                    first = [min(len(names), len(expected_names)), None, None]
-                detail["first_bone_mismatch"] = first
-                if sorted(names) == sorted(expected_names):
-                    problems.append("bone_order")
-                else:
-                    problems.append("bone_names")
+            if sorted(names) != sorted(expected_names):
+                expected_counts = Counter(expected_names)
+                actual_counts = Counter(names)
+                detail["bone_names_missing"] = sorted((expected_counts - actual_counts).elements())[:10]
+                detail["bone_names_unexpected"] = sorted((actual_counts - expected_counts).elements())[:10]
+                problems.append("bone_names")
+            else:
+                detail["bone_order_matches"] = names == list(expected_names)
+                if names != list(expected_names):
+                    detail["bone_order_differs"] = True
     else:
         if mapping_row["model_class"] == "StaticMesh":
             detail["skeleton"] = None
@@ -251,7 +262,11 @@ def _verify_mode():
                         "PhysicsAsset": EXPECTED_PHYSICS, "StaticMesh": EXPECTED_STATIC}
     expected_paths = {}
     primary_identities = []
+    blocked_identities = []
     for identity, mapping_row in mapping.items():
+        if mapping_row.get("model_class") == "BLOCKED":
+            blocked_identities.append(identity)
+            continue
         if mapping_row["model_class"] not in ("SkeletalMesh", "StaticMesh"):
             continue
         primary_identities.append(identity)
@@ -275,7 +290,7 @@ def _verify_mode():
     counters = {
         "skeleton_bone_mismatch": 0,
         "material_slot_mismatch": 0,
-        "vertex_count_mismatch": 0,
+        "vertex_count_api_fail": 0,
         "bounds_mismatch": 0,
         "class_mismatch": 0,
         "other": 0,
@@ -299,15 +314,17 @@ def _verify_mode():
             counters["skeleton_bone_mismatch"] += 1
         if any(problem.startswith("material_slot") for problem in problems):
             counters["material_slot_mismatch"] += 1
-        if any(problem.startswith("vertex_count") for problem in problems):
-            counters["vertex_count_mismatch"] += 1
+        if any(problem.startswith("vertex_count_api") for problem in problems):
+            counters["vertex_count_api_fail"] += 1
         if any(problem == "bounds" or problem.startswith("bounds") for problem in problems):
             counters["bounds_mismatch"] += 1
         if any(problem in ("missing", "physics_missing", "physics_path")
                or problem.startswith("material_slot_api") or problem.startswith("bone_api")
-               or problem.startswith("vertex_count_api") or problem.startswith("bounds_api")
+               or problem.startswith("bounds_api")
                for problem in problems):
             counters["other"] += 1
+
+    blocked_imported = sorted(identity for identity in blocked_identities if identity in imports)
 
     ledger_sha = R.sha256_file(R.ASSETS) if os.path.exists(R.ASSETS) else "MISSING"
     verify_sha = R.canonical_sha(rows) if rows else "EMPTY"
@@ -332,11 +349,13 @@ def _verify_mode():
         and len(primary_identities) == EXPECTED_PRIMARY
         and counters["skeleton_bone_mismatch"] == 0
         and counters["material_slot_mismatch"] == 0
-        and counters["vertex_count_mismatch"] == 0
+        and counters["vertex_count_api_fail"] == 0
         and counters["bounds_mismatch"] == 0
         and counters["class_mismatch"] == 0
         and counters["other"] == 0
         and len(imports) == EXPECTED_PRIMARY
+        and len(blocked_identities) == EXPECTED_BLOCKED
+        and not blocked_imported
         and len(R.read_jsonl(R.IMPORT_FAILURES)) == 0
     )
     state = {
@@ -349,6 +368,8 @@ def _verify_mode():
         "extra": extra,
         "material_assets": material_assets,
         "import_ledger": len(imports),
+        "blocked_identities": len(blocked_identities),
+        "blocked_imported": blocked_imported,
     }
     with open(R.VERIFY_STATE, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(state, handle, ensure_ascii=False, sort_keys=True, indent=1)
@@ -359,8 +380,10 @@ def _verify_mode():
         % (len(missing), len(extra), len(material_assets)))
     log("SKELETON_BONE_MISMATCH: %d   MATERIAL_SLOT_MISMATCH: %d"
         % (counters["skeleton_bone_mismatch"], counters["material_slot_mismatch"]))
-    log("VERTEX_COUNT_MISMATCH: %d   BOUNDS_MISMATCH: %d"
-        % (counters["vertex_count_mismatch"], counters["bounds_mismatch"]))
+    log("VERTEX_COUNT_API_FAIL: %d   BOUNDS_MISMATCH: %d"
+        % (counters["vertex_count_api_fail"], counters["bounds_mismatch"]))
+    log("BLOCKED_DUPLICATE_BONE_RECORDS: %d   BLOCKED_ASSETS_IMPORTED: %d"
+        % (len(blocked_identities), len(blocked_imported)))
     log("CLASS_MISMATCH: %d   OTHER_PROBLEMS: %d"
         % (counters["class_mismatch"], counters["other"]))
     log("IMPORT_LEDGER: %d/%d" % (len(imports), EXPECTED_PRIMARY))

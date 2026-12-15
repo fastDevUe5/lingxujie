@@ -3,7 +3,7 @@
   "project": "LingXuJie",
   "updated": "2026-12-15",
   "status": "blocked",
-  "phase": "LXJ-464 执行中：输入/命名/转换门 PASS（4,328 glTF，1 空跳过）；官方 Interchange pilot 4/12，卡点是 UE 5.8 行为与卡验收口径冲突（UE GetNumVerts 是 render 顶点不是 glTF POSITION、多根骨架丢骨 629/1938 条、6 条源骨重名、null.mod 默认 -1 槽、材质槽顺序）；全量 import 未执行，/Game/Replica/Characters 目前只有 12 条 pilot 资产。等 owner 对 A/B 口径拍板",
+  "phase": "LXJ-464 A 口径执行中：owner 已选 A、6 条重名骨 blocked；输入/命名/转换 PASS（4,322 importable、6 blocked、629 synthetic roots）；pilot 12/12 PASS；编辑器内全量 import 在 164 条时触发 GPU 崩溃（保存缩略图，Local Used 27,581 MB vs budget 6,767 MB）；已回退 partial 并重跑 A pilot，当前 /Game/Replica/Characters 只有 12 条 pilot。等 owner 批准关闭编辑器走官方 pythonscript commandlet。",
   "last_completed": {
     "id": "TASK-CARD-LXJ-464",
     "commit": "28e1b95",
@@ -13,11 +13,11 @@
   "next_task": {
     "id": "LXJ-464",
     "file": "Docs/tasks/LXJ-464-character-model-import.md",
-    "objective": "按 owner 对 LXJ-464 末节「建议的决策」拍板后，把五域 4,329 条 MOD 的模型半边经官方 Interchange 导入 /Game/Replica/Characters/<PakStem>/：1,938 条 SkeletalMesh（+Skeleton/PhysicsAsset）、2,390 条 StaticMesh、1 条空 MOD 跳过；当前转换门已 PASS，pilot 4/12。"
+    "objective": "按 owner 已批准的 A 口径完成 LXJ-464：全量导入 4,322 个 importable 资产（1,932 SkeletalMesh + 2,390 StaticMesh）、6 条重名骨 blocked、1 条空跳过；完成 readback/idempotency 并更新文档/commit。当前转换/pilot 已 PASS，等待 owner 批准关闭编辑器用官方 commandlet 做全量导入。"
   },
   "blocked": {
-    "reason": "LXJ-464 pilot 4/12 FAIL，四项卡点需 owner 决策：A（建议）修订验收——UE GetNumVerts 只记录、多根骨架加合成 root、6 条重名骨确定性重命名或 blocked、null.mod 允许默认 -1 槽、材质槽按集合比对；B 不改卡则按止损回退 /Game/Replica/Characters 与 Saved/ReplicaModels/**。证据与数字见 Docs/tasks/LXJ-464-character-model-import.md 末节「结果」与 NEXT-SESSION 502。",
+    "reason": "编辑器内全量 import 在保存时逐资产生成缩略图，导致 GPU 8 GB 崩溃（164 条/286 个 thumbnail 后：GPU crash detected / DXGI_ERROR_DRIVER_INTERNAL_ERROR；Local Used 27,581.63 MB vs budget 6,767.71 MB）。已查清官方保存路径（UnrealEdSrv.cpp:680/451-481、FileHelpers.cpp:1332），只有 commandlet 或 GIsAutomationTesting 会跳过缩略图。卡原写不关闭编辑器/只用 uepy.sh；需 owner 批准关闭 GUI 编辑器，用项目已有的 UnrealEditor-Cmd -run=pythonscript 官方 commandlet 路径做全量 import，然后再开编辑器核验。否则按 blocked 停，不能重复崩溃。证据见 Docs/tasks/LXJ-464-character-model-import.md「A 执行记录」与 NEXT-SESSION 503。",
     "report": "Docs/tasks/LXJ-464-character-model-import.md"
   },
-  "owner_instruction": "等 owner 对 LXJ-464 的结果节 A/B 决策：同意 A 则按修订口径继续全量 import/verify；选 B 则回退 pilot 并按原卡报 FAIL。当前 /Game/Replica/Characters 只有 12 条 pilot，Saved/ReplicaModels 保留转换与 pilot 证据。"
+  "owner_instruction": "A 已执行到 pilot 12/12 PASS；请批准是否可关闭当前编辑器，改用官方 UnrealEditor-Cmd -run=pythonscript commandlet 做全量 import（避不开缩略图 GPU 崩溃）。若不允许关闭，则本卡按 blocked 止损。"
 }

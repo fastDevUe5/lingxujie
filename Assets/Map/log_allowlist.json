@@ -454,6 +454,12 @@
    "reason": "2026-12-15 LXJ-464 pilot: the source MOD filename t_v1_f_lod1 uses a _lod1 suffix rather than Interchange's LODxx_ convention. Each MOD is imported as its own asset, not as a LOD of another mesh; the warning is informational.",
    "recorded": "2026-12-15",
    "count": 1
+  },
+  {
+   "pattern": "DeleteDirectory: Could not remove the directory but its contained assets have been removed.",
+   "reason": "2026-12-15 LXJ-464 GPU-crash cleanup: after the editor crashed mid-import, the failed rollback left three compiled pilot .uasset files (t_v1_f_lod1*) on disk while the asset registry saw none; EditorAssetLibrary.delete_directory removed the known contents but could not remove the directory node, and the three files were then removed manually. This is the crash-recovery path, not an import defect; count 1 so another directory-removal failure is visible.",
+   "recorded": "2026-12-15",
+   "count": 1
   }
  ]
 }

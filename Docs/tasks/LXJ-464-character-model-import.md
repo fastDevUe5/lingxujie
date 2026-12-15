@@ -1,7 +1,7 @@
 # 任务卡：LXJ-464（character_model_animation · 模型半边）
 
 > owner：`DeepSeek（实现）；研究侧（资料与验收口径）`；执行级别：`L1 稳定执行`。
-> 状态：`blocked`（2026-12-15 已开工：输入/命名/转换门 PASS，官方 Interchange pilot 4/12；UE 5.8 的实测行为与本卡验收口径冲突，等 owner 决策，详见末节「结果」）。
+> 状态：`in_progress`（2026-12-15 owner 已批准 A 且 6 条重名骨按 blocked；A 口径下输入/命名/转换/12 条 pilot 均 PASS；编辑器内全量 import 在 164 条时因保存时生成缩略图触发 GPU 崩溃，等 owner 允许关闭编辑器走官方 commandlet，详见末节「A 执行记录」）。
 > 研究侧基线：`607c9f4`；工程基线：`27adc87`。研究资料包只读：`C:\Users\tk\Desktop\moxiang-study`。
 > 本卡验收输出为**设计预期**，未实跑，标 ⚠️ 未验证；实际执行以真实输出为准，失败保留 FAIL。
 > **范围**：`character_model_animation` 的 **MOD 模型半边**（4,329 条）。**ANM 动画半边不在本卡**，理由见末节「本卡不做什么」。
@@ -341,3 +341,67 @@ py Tools\replica_model_import.py --analyze
 - 本地状态（`Saved/` 不入库）：`Saved/ReplicaModels/inputs.json`、`assets.jsonl`（4,329 行）、
   `conversion.jsonl`（4,329 行，4,328 ok + 1 empty_skipped）、`imports.jsonl`（12 行）、
   `pilot.json`、`gltf/**`（4,328 个 glTF+bin）。
+
+## A 执行记录（2026-12-15，owner 批准 A；6 条重名骨标 blocked）
+
+> 本节 supersedes 上面的「未通过」计数与旧验收行；旧节保留为历史证据。
+
+### Owner 决策与修订验收
+
+- owner 选 **A**；重名骨不重命名，**直接标 blocked**（不进全量 import）。
+- 分母：4,329 源 MOD = **4,322 importable**（1,932 SkeletalMesh + 2,390 StaticMesh）
+  + **6 blocked**（重名骨，`m_499`、`m_bobu_kwon`、`w_body01`、`w_body01_lod2`、`w_women`、`209_campb`）
+  + **1 empty**（`jansang.mod`，源空 MOD）。
+- 多根骨架：importable 的 623 条（源 629 条减去 6 条 blocked）加合成 root
+  `<Name>_Root`；验收为“源骨全部存在 + 合成 root”，这些记录骨数 = 源 +1；
+  骨名按 Interchange 官方 sanitize 后比对，**顺序不作断言**（UE/Interchange 会重排）。
+- UE `GetNumVerts` 只作为 importer render 计数记录（`VERTEX_COUNT_API_FAIL` 才失败），
+  不再与 glTF POSITION 数相等；几何/顶点/面/权重仍由转换门逐条对账。
+- 材质槽按**集合**比对并记录 UE 顺序；`null.mod`（`material_num=0`）允许 Interchange 的默认 `-1` 槽。
+- 修订后的验收行：
+  ```
+  ASSETS: SKELETALMESH=1932 SKELETON=1932 PHYSICSASSET=1932 STATICMESH=2390
+  MISSING: 0   EXTRA: 0   MATERIAL_ASSETS_CREATED: 0
+  SKELETON_BONE_MISMATCH: 0   MATERIAL_SLOT_MISMATCH: 0
+  VERTEX_COUNT_API_FAIL: 0   BOUNDS_MISMATCH: 0
+  BLOCKED_DUPLICATE_BONE_RECORDS: 6   BLOCKED_ASSETS_IMPORTED: 0
+  RERUN_CHANGED: 0   LEDGER_SHA256: <assets.jsonl sha256>
+  MODEL_IMPORT: PASS
+  ```
+- 转换/命名：仍对 4,328 条非空 MOD 生成 glTF；`GLTF_CONVERTED: 4328/4328` 不变，
+  另记 `BLOCKED_RECORDS: 6`、`SYNTHETIC_ROOTS_ADDED: 629`；命名 `NAMED_ASSETS: 4322`。
+
+### A 口径下已通过（2026-12-15）
+
+- 输入：`INPUT_HASH_MISMATCH: 0 / INPUTS: PASS`（4,329 条不变）。
+- 转换：`GLTF_CONVERTED: 4328/4328 / GLTF_ROUNDTRIP_MISMATCH: 0 / CONVERSION: PASS`；
+  `BLOCKED_RECORDS: 6`、`SYNTHETIC_ROOTS_ADDED: 629`；6 条 blocked 的 glTF 仍转换成功但不进 import。
+- 命名：`NAMED_ASSETS: 4322 / BLOCKED_RECORDS: 6 / EMPTY_RECORDS: 1 /
+  DUPLICATE_PATHS: 0 / NAMING: PASS`。
+- pilot：`PILOT: 12/12 passed, 0 failed / PILOT: PASS`；12 条中 `ef_kwongold_r` 替换了
+  blocked 的 `w_body01`；`PILOT_BLOCKED_RECORDS: 6 / PILOT_BLOCKED_IMPORTED: 0`。
+
+### 新卡点：编辑器内全量 import 触发 GPU 崩溃，等 owner 批准 commandlet
+
+- 在 A 口径下执行 `mode=import, limit=300`：完成 **164** 条 Interchange import、渲染 **286** 个
+  thumbnail 后，编辑器在保存 `13110_Skeleton` thumbnail 后崩溃。
+  `CrashContext.runtime-xml`: `CrashType=GPUCrash` / `ErrorMessage=GPU Crash dump Triggered`；
+  日志：`LogD3D12RHI: Error: GPU crash detected: Device 0 Removed:
+  DXGI_ERROR_DRIVER_INTERNAL_ERROR`，`Local Budget: 6767.71 MB` / `Local Used: 27581.63 MB`
+  （RTX 5060, 8 GB；崩溃目录 `Saved/Crashes/UECC-Windows-17D7C9D946DDD1E5DC2229BCD87494ED_0000`）。
+- 根因路径（官方源码）：Editor 的保存走 `GEngine->Exec("OBJ SAVEPACKAGE ...")`
+  （`FileHelpers.cpp:1332`），`UUnrealEdEngine::Exec` 对非 commandlet 的 `OBJ SAVEPACKAGE`
+  调 `GeneratePackageThumbnailsIfRequired`（`UnrealEdSrv.cpp:680`），再逐 asset
+  `GenerateThumbnailForObjectToSaveToDisk`（`UnrealEdSrv.cpp:451-481`）；该段仅在
+  `GIsAutomationTesting` 或 `IsRunningCommandlet()` 路径跳过。全量 4,322 条在编辑器里
+  保存会持续生成缩略图，GPU 8 GB 撑不住。
+- 处置：已用 rollback 清掉崩溃留下的 partial 资产与本地目录，删掉 rollback 漏掉的 3 个
+  `.uasset`（`t_v1_f_lod1*`），重新跑 A 的转换/命名/pilot。当前 `/Game/Replica/Characters`
+  只有 12 条 A pilot（pilot 12/12 PASS），`Saved/ReplicaModels` 是 A 的
+  inputs/assets/conversion/imports/pilot；**全量 import 未重试**。
+- **需要 owner 批准（因卡原写“不关闭编辑器/只用 uepy.sh”）**：关闭当前 GUI 编辑器，用项目已有
+  官方 commandlet 路径
+  `UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=Tools/replica_model_import_commandlet.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput`
+  （或复用 import script + command.json）做全量 import（commandlet 路径跳过 thumbnail），
+  完成后再重开编辑器做核验。若不允许关编辑器，则编辑器内批量 import 会重复 GPU 崩溃，
+  建议按 blocked 停下，不能继续全量。

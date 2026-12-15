@@ -276,6 +276,31 @@ def model_class(record):
     return "StaticMesh"
 
 
+def blocked_reason_for_record(record, conversion_row=None):
+    """A's blocking rule: skewed UE skeleton names are not renamed; the record is blocked."""
+    if model_class(record) != "SkeletalMesh":
+        return None
+    if conversion_row is not None:
+        reason = conversion_row.get("blocked_reason")
+        if reason:
+            return reason
+        names = conversion_row.get("joint_names_ue")
+        if names is None:
+            names = conversion_row.get("joint_names")
+            if names is not None:
+                names = [sanitize_interchange_name(name, True) for name in names]
+        if names:
+            if len(set(names)) != len(names):
+                return "duplicate_bone_names"
+            return None
+    parsed = parse_mod(payload_path(record))
+    names = [sanitize_interchange_name(bone["name"], True)
+             for bone in parsed["objects"] if bone["marker"] == MOD_BONE_MARKER]
+    if len(set(names)) != len(names):
+        return "duplicate_bone_names"
+    return None
+
+
 def load_records():
     records = []
     with open(LEDGER, encoding="utf-8") as handle:
@@ -412,6 +437,7 @@ def mode_names():
         log("NAMING: BLOCKED (inputs not PASS; run verify-inputs first)")
         return 1
     records = load_records()
+    conversion = load_conversion()
     rows = []
     owners = {}
     duplicates = []
@@ -419,27 +445,54 @@ def mode_names():
     aux_duplicates = []
     longest = ("", 0)
     primary = []
+    blocked_count = 0
+    empty_count = 0
     for record in records:
         cls = model_class(record)
+        identity = record["identity"]
+        if cls == "SKIP_EMPTY":
+            rows.append({
+                "identity": identity,
+                "logical_path": record["logical_path"],
+                "pak": pak_stem(record),
+                "source_sha256": record["sha256"],
+                "model_class": "SKIP_EMPTY",
+                "object_path": None,
+            })
+            empty_count += 1
+            continue
+        blocked = blocked_reason_for_record(record, conversion.get(identity))
+        if blocked:
+            rows.append({
+                "identity": identity,
+                "logical_path": record["logical_path"],
+                "pak": pak_stem(record),
+                "source_sha256": record["sha256"],
+                "model_class": "BLOCKED",
+                "object_path": None,
+                "blocked_reason": blocked,
+                "gltf": gltf_relative_path(record),
+            })
+            blocked_count += 1
+            continue
         name = asset_name(record)
-        path = object_path(record) if cls != "SKIP_EMPTY" else None
+        path = object_path(record)
         row = {
-            "identity": record["identity"],
+            "identity": identity,
             "logical_path": record["logical_path"],
             "pak": pak_stem(record),
             "source_sha256": record["sha256"],
             "model_class": cls,
             "object_path": path,
+            "gltf": gltf_relative_path(record),
         }
-        if cls != "SKIP_EMPTY":
-            row["gltf"] = gltf_relative_path(record)
-            key = path.casefold()
-            if key in owners:
-                duplicates.append((path, owners[key], record["identity"]))
-            owners[key] = record["identity"]
-            if len(path) > longest[1]:
-                longest = (path, len(path))
-            primary.append((record, path, name))
+        key = path.casefold()
+        if key in owners:
+            duplicates.append((path, owners[key], identity))
+        owners[key] = identity
+        if len(path) > longest[1]:
+            longest = (path, len(path))
+        primary.append((record, path, name))
         rows.append(row)
     for record, path, name in primary:
         if model_class(record) != "SkeletalMesh":
@@ -455,11 +508,14 @@ def mode_names():
     rows.sort(key=lambda row: (row["pak"], (row["object_path"] or "").casefold(), row["identity"]))
     write_jsonl(ASSETS, rows)
     log("NAMED_ASSETS: %d" % len(owners))
+    log("BLOCKED_RECORDS: %d" % blocked_count)
+    log("EMPTY_RECORDS: %d" % empty_count)
     log("DUPLICATE_PATHS: %d" % len(duplicates))
     log("AUXILIARY_NAME_DUPLICATES: %d" % len(aux_duplicates))
     log("PRIMARY_AUX_COLLISIONS: %d" % len(overlap))
     log("LONGEST_ASSET_PATH: %d" % longest[1])
-    ok = not duplicates and not aux_duplicates and not overlap and len(owners) == 4328
+    ok = (not duplicates and not aux_duplicates and not overlap
+          and len(owners) == 4322 and blocked_count == 6 and empty_count == 1)
     log("NAMING: %s" % ("PASS" if ok else "FAIL"))
     for item in duplicates[:5]:
         log("  DUPLICATE: %s | %s | %s" % item)
@@ -819,8 +875,49 @@ def _decompose(m, centre):
 
 
 def build_model(parsed, source_name):
-    bones = sorted([o for o in parsed["objects"] if o["marker"] == MOD_BONE_MARKER],
-                   key=lambda bone: bone["index"])
+    original_bones = sorted([o for o in parsed["objects"] if o["marker"] == MOD_BONE_MARKER],
+                            key=lambda bone: bone["index"])
+    original_indices = {bone["index"] for bone in original_bones}
+    root_count = 0
+    if original_bones:
+        root_count = sum(1 for bone in original_bones
+                         if bone["parent"] == MOD_ROOT_PARENT or bone["parent"] not in original_indices)
+    bones = [dict(bone) for bone in original_bones]
+    synthetic_root_added = False
+    synthetic_root_name = None
+    synthetic_root_index = None
+    if root_count > 1:
+        used_names = {bone["name"] for bone in bones}
+        used_sanitized = {sanitize_interchange_name(bone["name"], True) for bone in bones}
+        base_name = source_name + "_Root"
+        candidate = base_name
+        suffix = 2
+        while candidate in used_names or candidate in used_sanitized:
+            candidate = "%s_%d" % (base_name, suffix)
+            suffix += 1
+        synthetic_root_index = max(bone["index"] for bone in bones) + 1
+        identity = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+        synthetic = {
+            "marker": MOD_BONE_MARKER,
+            "index": synthetic_root_index,
+            "parent": MOD_ROOT_PARENT,
+            "name": candidate,
+            "node_matrix": identity,
+            "node_tm": (0.0,) * 13,
+        }
+        for bone in bones:
+            if bone["parent"] == MOD_ROOT_PARENT or bone["parent"] not in original_indices:
+                bone["parent"] = synthetic_root_index
+        bones.append(synthetic)
+        synthetic_root_added = True
+        synthetic_root_name = candidate
+    bones.sort(key=lambda bone: bone["index"])
+    if synthetic_root_added:
+        ordered = [bone for bone in bones if bone["index"] == synthetic_root_index] + \
+                  [bone for bone in bones if bone["index"] != synthetic_root_index]
+    else:
+        ordered = list(bones)
     meshes = [o for o in parsed["objects"] if o["marker"] == MOD_MESH_MARKER]
     materials = parsed["materials"]
     material_num = len(materials)
@@ -848,8 +945,8 @@ def build_model(parsed, source_name):
             sums[2] += p[2]
     centre = [sums[0] / total_vertices, sums[1] / total_vertices, sums[2] / total_vertices]
 
-    joint_of_bone = {bone["index"]: i for i, bone in enumerate(bones)}
-    is_skinned = bool(bones)
+    joint_of_bone = {bone["index"]: i for i, bone in enumerate(ordered)}
+    is_skinned = bool(original_bones)
     binary = bytearray()
     views = []
     accessors = []
@@ -882,7 +979,7 @@ def build_model(parsed, source_name):
     stats = {
         "vertices": 0,
         "triangles": 0,
-        "joints": len(bones),
+        "joints": len(ordered),
         "materials": material_num,
         "mesh_blocks": len(meshes),
         "exported_mesh_blocks": 0,
@@ -896,11 +993,15 @@ def build_model(parsed, source_name):
         "nonfinite_normals": 0,
         "nonfinite_uvs": 0,
         "material_indices_used": [],
-        "joint_names": [bone["name"] for bone in bones],
+        "joint_names": [bone["name"] for bone in ordered],
         "joint_names_gltf_sanitized": [sanitize_interchange_name(bone["name"], False)
-                                       for bone in bones],
+                                       for bone in ordered],
         "joint_names_ue": [sanitize_interchange_name(bone["name"], True)
-                           for bone in bones],
+                           for bone in ordered],
+        "root_count": root_count,
+        "source_bone_count": len(original_bones),
+        "synthetic_root_added": synthetic_root_added,
+        "synthetic_root_name": synthetic_root_name,
         "source_material_names": [m["name"] for m in materials],
         "source_material_indices": list(material_index_field),
         "gltf_material_names": gltf_material_names,
@@ -1054,12 +1155,12 @@ def build_model(parsed, source_name):
     stats["bounds_gltf"] = {"min": global_min, "max": global_max}
 
     nodes = []
-    node_of_bone = {bone["index"]: i for i, bone in enumerate(bones)}
-    for bone in bones:
+    node_of_bone = {bone["index"]: i for i, bone in enumerate(ordered)}
+    for bone in ordered:
         world = list(bone["node_matrix"])
         parent = bone["parent"]
         if parent in node_of_bone:
-            parent_world = list(bones[node_of_bone[parent]]["node_matrix"])
+            parent_world = list(ordered[node_of_bone[parent]]["node_matrix"])
             inverse_parent = _invert_affine(parent_world)
             local = _multiply4(world, inverse_parent) if inverse_parent else world
         else:
@@ -1069,7 +1170,7 @@ def build_model(parsed, source_name):
         translation, rotation, scale = _decompose(local, root_centre)
         node = {"name": bone["name"], "translation": translation,
                 "rotation": rotation, "scale": scale}
-        children = [node_of_bone[child["index"]] for child in bones
+        children = [node_of_bone[child["index"]] for child in ordered
                     if child["parent"] == bone["index"]]
         if children:
             node["children"] = children
@@ -1084,7 +1185,7 @@ def build_model(parsed, source_name):
     gltf = {
         "asset": {"version": "2.0", "generator": "LingXuJie replica MOD exporter (LXJ-464)"},
         "scene": 0,
-        "scenes": [{"nodes": [node_of_bone[bone["index"]] for bone in bones
+        "scenes": [{"nodes": [node_of_bone[bone["index"]] for bone in ordered
                               if bone["parent"] not in node_of_bone] + [mesh_node_index]}],
         "nodes": nodes,
         "meshes": [{"name": source_name, "primitives": primitives}],
@@ -1100,13 +1201,13 @@ def build_model(parsed, source_name):
     }
 
     if is_skinned:
-        joint_nodes = [node_of_bone[bone["index"]] for bone in bones]
+        joint_nodes = [node_of_bone[bone["index"]] for bone in ordered]
         while len(binary) % 4:
             binary.append(0)
         ibm_view = {"buffer": 0, "byteOffset": len(binary), "byteLength": 64 * len(joint_nodes)}
         ibm_start = len(binary)
         binary.extend(b"\x00" * (64 * len(joint_nodes)))
-        for position, bone in enumerate(bones):
+        for position, bone in enumerate(ordered):
             inverse = _invert_affine(list(bone["node_matrix"]))
             if inverse is None:
                 inverse = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
@@ -1194,8 +1295,12 @@ def verify_gltf(gltf, blob, record, expected_joint_names, source_name, stats):
             problems.append("skin count %d" % len(skins))
         else:
             joint_names = [nodes[index].get("name") for index in skins[0].get("joints", [])]
-            if len(joint_names) != record["object_types"]["bone"]:
-                problems.append("joints %d != %d" % (len(joint_names), record["object_types"]["bone"]))
+            expected_joint_count = record["object_types"]["bone"] + (
+                1 if stats.get("synthetic_root_added") else 0)
+            if len(joint_names) != expected_joint_count:
+                problems.append("joints %d != %d" % (len(joint_names), expected_joint_count))
+            if stats.get("synthetic_root_added") and stats.get("synthetic_root_name") not in joint_names:
+                problems.append("synthetic root missing")
             if joint_names != list(expected_joint_names):
                 problems.append("joint names")
     else:
@@ -1356,6 +1461,9 @@ def convert_record(record, source_name=None):
     problems, info = verify_gltf(gltf_a, blob_a, record, stats_a["joint_names"], source_name, stats_a)
     if problems:
         raise ModelError("roundtrip: " + "; ".join(problems))
+    joint_names_ue = stats_a["joint_names_ue"]
+    blocked_reason = (
+        "duplicate_bone_names" if len(set(joint_names_ue)) != len(joint_names_ue) else None)
     gltf_path, bin_path = gltf_paths(record)
     os.makedirs(os.path.dirname(gltf_path), exist_ok=True)
     with open(bin_path, "wb") as handle:
@@ -1377,7 +1485,12 @@ def convert_record(record, source_name=None):
         "joint_count": len(stats_a["joint_names"]),
         "joint_names": stats_a["joint_names"],
         "joint_names_gltf_sanitized": stats_a["joint_names_gltf_sanitized"],
-        "joint_names_ue": stats_a["joint_names_ue"],
+        "joint_names_ue": joint_names_ue,
+        "root_count": stats_a["root_count"],
+        "source_bone_count": stats_a["source_bone_count"],
+        "synthetic_root_added": stats_a["synthetic_root_added"],
+        "synthetic_root_name": stats_a["synthetic_root_name"],
+        "blocked_reason": blocked_reason,
         "material_count": stats_a["materials"],
         "source_material_names": stats_a["source_material_names"],
         "source_material_indices": stats_a["source_material_indices"],
