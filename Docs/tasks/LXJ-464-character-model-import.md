@@ -289,7 +289,8 @@ bash Tools/uepy.sh Tools/replica_model_verify.py   # mode=verify
 
 ### 为什么停（止损规则）
 
-不是“工具不好使”：转换门全量 PASS、官方导入路线 12/12 产出正确资产，卡点全部是
+不是“工具不好使”：转换门全量 PASS、官方导入路线 12/12 都产出了目标路径的资产
+（Skeleton/PhysicsAsset 命名、零材质资产），卡点全部是
 **UE 5.8 官方行为与本卡固定验收口径的冲突**（或源数据缺陷：多 root、重名骨、NaN、null 材质）。
 按本卡“失败不得改期望值/整批回退/两轮无新证据即停”，需要 owner 先拍板口径，才能继续全量。
 
