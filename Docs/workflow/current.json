@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-15",
-  "status": "done",
-  "phase": "LXJ-466 完成（map_rebuild · 17 号图 UE 导入与几何验证关卡）：修正 LXJ-465 glTF 米单位与 STM Z 镜像轴后，官方 Interchange 导入 105 桶 + terrain 为 /Game/Replica/Map/17/ 下 106 个 UStaticMesh（0 材质资产），pilot 12/12、commandlet 106/106、全量读回与幂等 PASS；新建 /Game/Maps/L_ReplicaMap17（106 actors + 3 验证光照）并重开读回；audit_data 迁移为固定载荷门禁。",
+  "updated": "2026-12-16",
+  "status": "in_progress",
+  "phase": "LXJ-467 开工（map_rebuild · 17 号图材质/贴图绑定）：owner 2026-12-16 回复“按建议继续”选定建议的材质/贴图绑定卡。",
   "last_completed": {
     "id": "LXJ-466",
     "file": "Docs/tasks/LXJ-466-map-ue-import.md",
@@ -11,17 +11,12 @@
     "summary": "新增 Tools/replica_map_import.py、Tools/replica_map_verify.py、Docs/MAP-IMPORT-17.md；Tools/replica_map_convert.py 修为 glTF 米单位 (clientX, clientHeight, -clientZ)*0.01 且 STM 法线随 Z 取反，重算数据侧（新 LEDGER_SHA256 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532，11 输入/115 输出哈希与计数不变）；override pipeline 关材质/子目录/法线重算/Nanite/自动碰撞；pilot 12 条（11 桶+terrain）位于编辑器内 12/12 PASS；owner 批准关闭 GUI 编辑器后官方 commandlet 两批 60+34 到 IMPORTED: 106/106、IMPORT_FAILED 0、MATERIAL_ASSETS_CREATED 0、IMPORT PASS，再跑 RUN_IMPORTED 0；uepy 读回 106 资产（StaticMeshDescription 逐顶点/三角/UV）CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API 全 0、RERUN_CHANGED 0、MAP_IMPORT_VERIFY PASS；commandlet 新建 L_ReplicaMap17（106 mesh actors identity + Sun/SkyLight/SkyAtmosphere）LEVEL PASS、重跑 LEVEL_RERUN_CHANGED 0，重开 uepy 读回 LEVEL_REOPEN PASS 并恢复 L_Character 与原相机；截图 Saved/Screenshots/ReplicaMap17_plaza.png；Tools/audit_data.py 旧 OBJ/V-flip/ground/props 检查退役，改为 11 输入 + 115 输出哈希 + SKILL 漂移门禁（最后一行 skill doc : matches FIXED_PAYLOAD_17），AGENTS §14、SKILL-MAP-RECON、DATA-MAP、MAP-REBUILD-17 同步；terrain 无材质警告登记 allowlist count 1。",
     "verified": "py Tools/replica_map_convert.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--verify -> STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0 / OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532 / MAP_CONVERT_VERIFY: PASS；py Tools/replica_map_import.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1) / PLAN_VERTICES: 387566 / PLAN_TRIANGLES: 589031 / INPUTS: PASS；pilot（uepy）-> PILOT: 12/12 passed, 0 failed / PILOT: PASS；commandlet -> RUN_IMPORTED: 60/34、IMPORTED: 106/106、IMPORT_FAILED: 0、MATERIAL_ASSETS_CREATED: 0、IMPORT: PASS、再跑 RUN_IMPORTED: 0 / IMPORT: PASS；uepy verify 两次 -> ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0 / CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API 全 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11 / MAP_IMPORT_VERIFY: PASS；level -> LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_MESH_ACTORS: 0 / LEVEL: PASS、重跑 LEVEL_RERUN_CHANGED: 0、LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0；uepy level reopen -> LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS；py Tools/audit_data.py -> inputs 11/11 match / outputs 115/115 hashes match / skill doc : matches FIXED_PAYLOAD_17；bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date。盲区：无材质/贴图绑定（槽引用 WorldGridMaterial，灰模）；VCL 全白 HasVertexColors 不能证 COLOR_0 通道；法线未逐值读回；无碰撞/可走性/PIE/玩法；灯光只是 3 个验证脚手架；Map 域摆件/4 个 Map_17_* / 17 灯 / 19 号图 / 其余 71 图不在本卡；Content 的 106 资产与 L_ReplicaMap17.umap 不入 git，可重建。"
   },
-  "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "map_rebuild",
-      "reason": "LXJ-466 几何导入/读回完成；下一步 17 号图材质/贴图绑定（STM 材质名→客户端贴图；terrain VCH/70 纹理槽/256×256 cell 表）与 17 灯/摆件/碰撞，需另开卡等 owner 选定（建议 LXJ-467）。"
-    },
-    {
-      "scope": "audio_event_mapping",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；备选。"
-    }
-  ],
+  "next_task": {
+    "id": "LXJ-467",
+    "file": "Docs/tasks/LXJ-467-map-materials-17.md",
+    "objective": "17 号图 106 个网格的材质/贴图绑定：105 个 STM 材质槽 → /Game/Replica/Textures/Map 贴图（官方 UMaterial/UMaterialInstanceConstant），terrain 用 HFL 70 纹理槽/256×256 cell 表/VCH 顶点色做地面材质；读回绑定、幂等、截图。"
+  },
+  "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-15 选定 LXJ-466 并在全量前批准关闭 GUI 编辑器走官方 commandlet；本卡已完成。下一卡等 owner 选定（建议 map_rebuild 材质/贴图绑定，备选 audio_event_mapping）。"
+  "owner_instruction": "owner 2026-12-16 回复“按建议继续”，选定建议的下一卡 LXJ-467（map_rebuild · 17 号图材质/贴图绑定）。全量材质创建/赋值走 commandlet 前仍需 owner 批准关闭 GUI 编辑器。"
 }
