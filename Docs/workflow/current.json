@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "done",
-  "phase": "LXJ-465 完成（map_rebuild · 17 号图数据侧）：固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} → Saved/ReplicaMap/17/（ledger + objects/materials + 105 STM glTF 桶 + terrain.gltf 524,288 三角 + hfl/map/灯/区/顶点色）；转换、读回、幂等全 PASS；未做 UE 导入/关卡重建，下一卡建议 LXJ-466。",
+  "status": "in_progress",
+  "phase": "LXJ-466 执行中（map_rebuild · 17 号图 UE 导入与几何验证关卡）：owner 已选定；卡已写入 Docs/tasks/LXJ-466-map-ue-import.md。先修 glTF 单位（cm→m，Interchange 会 ×100 回 cm），再 pilot ≤12 条 + 全量 commandlet 导入 106 个 StaticMesh + /Game/Maps/L_ReplicaMap17 + 官方读回验证；旧 audit_data 迁移为固定载荷门禁。",
   "last_completed": {
     "id": "LXJ-465",
     "file": "Docs/tasks/LXJ-465-map-rebuild-17.md",
@@ -11,17 +11,21 @@
     "summary": "新增 Tools/replica_map_convert.py（--verify-inputs/--convert/--verify）与 Docs/MAP-REBUILD-17.md；同步 SKILL-MAP-RECON §1b。实测：11 输入哈希 PASS；STM 1563 对象/89013 顶点/64743 面/105 材质/collision 212708B；HFL 513x513 采样/512x512 面/65536 格/70 纹理槽；VCL 89013/VCH 278784 色；MAP 137 GX_OBJECT/17 灯/0 trigger/32 区；terrain 524288 三角；与研究 ledger 逐项及 137 行 GX_OBJECT 逐字段对账；105 桶全部有面。产物 116 文件约 21.7MB 在 Saved/ReplicaMap/17（不入 git）。未动 Content/Source/Assets/关卡/编辑器。工作流小修：preflight 允许完成提交时卡先 done、current.json 随后由 handoff 改 done。",
     "verified": "py Tools/replica_map_convert.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--convert -> CONVERT: PASS（计数行全匹配）；--verify -> STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0；OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 509c5f3fbcb2e9af64eb005e9fb790047523797cd1f6ba890747562786953f21；MAP_CONVERT_VERIFY: PASS。bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date。py Tools/audit_data.py 仍 FileNotFoundError 研究区旧路径 stm_exact/17.mtl（486 基线，非本卡引入）。盲区：未做 UE 导入/渲染（坐标/UV 契约未在 UE 实测）；材质/贴图身份未绑定；STM group[1]/324 字节头未知字段不消费；VCL/VCH 顺序为对象/顶点约定；Map_17_* 散布坐标全 0 未放置；Map 域 MOD/CHR 未转换。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-466",
+    "file": "Docs/tasks/LXJ-466-map-ue-import.md",
+    "objective": "17 号图 105 个 STM 桶 glTF + terrain.gltf 用官方 Interchange 导入 /Game/Replica/Map/17/ 为 106 个 UStaticMesh（无材质资产），pilot 12 条 + 全量 + 幂等；用 StaticMeshDescription 逐条对账坐标/顶点/三角/UV/绕序/材质槽/顶色通道；新建 /Game/Maps/L_ReplicaMap17（106 actors + 3 验证光照）；旧 audit_data.py 迁移为固定载荷门禁并同步 SKILL/AGENTS §14。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "LXJ-465 数据侧完成；下一步建议 17 号图 UE 导入/关卡重建（LXJ-466 待写卡）：官方 Interchange 导入 105 桶 + terrain，pilot ≤12 桶先验坐标/UV/绕序，再处理旧 audit_data 迁移。"
+      "reason": "LXJ-465 数据侧完成；owner 2026-12-15 选定 LXJ-466：17 号图 UE 导入/几何验证关卡（当前 next_task）。"
     },
     {
       "scope": "audio_event_mapping",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；可作备选。"
+      "reason": "研究区 dispatch.ready 且尚无任务卡；备选。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-15 同意按 LXJ-465 卡开工；数据侧已 PASS 交付。下一卡等 owner 选定（建议 17 号图 UE 导入/关卡重建，备选 audio_event_mapping）。"
+  "owner_instruction": "owner 2026-12-15 选定「LXJ-466：17 号图 UE 导入/关卡重建」；全量 commandlet 需关闭 GUI 编辑器，执行到全量前先向 owner 请示并记录 editor_restart.py --action close --owner-approved。"
 }
