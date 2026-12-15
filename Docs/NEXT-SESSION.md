@@ -12025,6 +12025,53 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
   写成报告/校验，更新对应 gap；再找三条通道 consumer 的调用方确认矩阵组合顺序。
 - Themida 保护体与客户端动态执行仍等隔离 VM 决策；视频方向（转码 / 帧序列 / 放弃）仍待定。
 
+## 499. 研究区块 4AC：MOD F4 与 HFL 纹理表结构（Ghidra，2026-12-15）
+
+### 做到哪
+
+- 研究区提交 `9449e1c`：新增 `Tools/ghidra_mod_hfl_layout.py` +
+  `Tools/validate_ghidra_mod_hfl_layout.py`，Ghidra 12.2 反编译 `SS3DGeometryForMuk.dll` 的
+  `0x63003470`（MOD F4 reader）、`0x6300c1f0`/`0x6300c260`/`0x6300c6c0`（HFL 纹理表）。
+- F4：common reader `0x63005930` → 0x30 字节字段块到 +0x170；数组 +0x1a0(count +0x174, 12 B)、
+  +0x1a8(count +0x180, 8 B)、+0x1c8(count +0x17c, 4 B)；+0x1c0 为 0x2c 字节记录
+  (count +0x188，记录 +8 累加到 +0x1c4)；flags +0x18c（低 nibble 3→+0x1bc 0x18 字节对象；
+  高 nibble 0x30→返回；否则 +0x1ac 12 字节数组）；+0x1d0 动态对。元素类型/F1/F2/F3/F5/
+  mesh/bone 绑定仍 unknown。
+- HFL 纹理表：count +0x44、指针 +0x40、条目 **0x82 字节 = 2 字节前缀 + 128 字节路径名**，
+  slot helper 用 `_GetNameRemovePath@8`（IAT 0x63028200）；前缀 2 字节与 cell→材质仍 unknown。
+- 报告 `Reports/ghidra-mod-hfl-layout.json`（`9F4D6373…68EFE3`）、校验
+  `Reports/ghidra-mod-hfl-layout-validation.json`（`4DDBC242…10DB0A`，capstone 26 条指令 +
+  pefile 解析 IAT，6/6 对照、4/4 变异拒绝）；manifest `E4DB1E1E…8F3F735B`；199 tests OK。
+  gap severity 仍 blocking，dispatch 仍 **4 ready / 7 blocked**，无资产导出。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md`（基线 `9449e1c` / `E4DB1E1E`；
+  `mod_payload_semantics`、`hfl_world_scale_cell_binding` 行与 character/map 说明）；
+  没改 `Content/`、`Source/`、关卡或资产。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# DE580F602A74E8272643CAA6180132FE7BEA44DFC767B064E25555403155DCB7
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$env:GHIDRA_HOME='C:\Tools\ghidra_12.2\ghidra_12.2_PUBLIC'; $env:JAVA_HOME='C:\Tools\jdk25\jdk-25.0.5.1+2'
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\ghidra_mod_hfl_layout.py --check            # GHIDRA_LAYOUT: CHECK_PASS
+& $python Tools\validate_ghidra_mod_hfl_layout.py --check   # GHIDRA_LAYOUT_VALIDATION: CHECK_PASS
+& $python Tools\validate_replica_package.py --check         # CHECK_PASS
+```
+
+### 下一步
+
+- 研究区下一步：找 `0x630140d0`/`0x63013a80`/`0x63013ba0` 的调用方确认矩阵组合顺序（T*R*S）；
+  尝试从 F4 消费方绑定元素类型；HFL cell 消费点仍是 map 缺口。
+- Themida 动态执行要隔离 VM 决策；视频方向仍待定。
+
 
 
 

@@ -3,8 +3,8 @@
 > 状态：`blocked`——**本文件不是实现卡**。它只记录 `dispatch.blocked` 的 7 个 scope 缺什么，
 > 防止把“资料不足”改写成“实现任务”。
 > 机器真源：研究区 `Docs/replica-manifest.json` 的 `dispatch.blocked` 与各域 `gaps`；
-> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `f4ed4d9`（`replica-manifest.json`
-> `C1AE2599…91AF4`）。
+> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `9449e1c`（`replica-manifest.json`
+> `E4DB1E1E…8F3F735B`）。
 
 ## 门禁规则
 
@@ -25,14 +25,14 @@
 
 | scope | 域 | blocking gap id | 缺口（研究区原话） |
 | --- | --- | --- | --- |
-| `character_model_animation` | character, monster, npc, pet, titan | `mod_payload_semantics` | MOD block payload semantics (F1/F2/F3/F5 arrays, F4 opaque tail) are undecoded; mesh/bone binding is unproven. |
+| `character_model_animation` | character, monster, npc, pet, titan | `mod_payload_semantics` | MOD F4 payload layout is mapped (4AC): a 0x30-byte field block at +0x170, 12/8/4-byte arrays at 0x1a0/0x1a8/0x1c8, 0x2c-byte records at 0x1c0 (count +0x188) and a flag byte at +0x18c; element types, F1/F2/F3/F5 array semantics and mesh/bone binding are unproven. |
 | 同上 | 同上 | `anm_numeric_semantics` | ANM channel consumers are now identified (4AB): rotation array 0x98 (stride 24, int32 time at +4, quaternion at +8; FUN_630140d0 slerps and calls _MatrixFromQuaternion@8), translation array 0x9c (stride 20, vec3 at +8; FUN_63013a80 lerps and calls _TranslateMatrix@8), scale array 0xa0 (stride 36, vec3 at +8; FUN_63013ba0 lerps and calls _SetScaleMatrix@8). Remaining unknown: the fourth array 0xa4 (stride 24, two counted sub-arrays of 12/8 bytes), record +0 field, the 16 unread tail bytes of 0x24 records, time units and the caller's matrix composition/runtime binding. |
 | 同上 | 同上 | `runtime_binding` | No client execution, skeleton/weight binding or runtime loader evidence exists. |
 | `effect_content` | effect | `beff_payload_codec` | BEFF/BEFL payload codec is unknown (high entropy; deflate/LZSS/fixed XOR produced nothing). |
 | 同上 | effect | `effect_semantics` | Effect timeline, particle/mesh and material semantics are undecoded. |
 | `map_rebuild` | map | `map_transform_semantics` | MAP rotation_4 is axis-angle (3,072/3,091 unit axis; 779 objects are not quaternions), but handedness, T*R*S order and runtime application remain unproven. |
 | 同上 | map | `stm_sequential_grammar` | A candidate-chain test over all 72 STMs (46,014 pairs) fits the simplest body layout 4,238 times, so the candidate chain is not a sequential node grammar; a native reader or validated body layout is required. |
-| 同上 | map | `hfl_world_scale_cell_binding` | HFL world scale is proven (cell 100.0, extent 51200/25600, 64/64 self-consistent, tile 1600/800); cell->material binding is still unproven (texture/material name overlap is only 1). |
+| 同上 | map | `hfl_world_scale_cell_binding` | HFL world scale is proven from the header (cell 100.0, extent 51200/25600, extent/(width-1)=100 in 64/64, tile 1600/800). The texture table layout is mapped (4AC): count at object+0x44, pointer +0x40, entries 0x82 bytes (2-byte prefix + 128-byte path name written with _GetNameRemovePath@8). cell->material binding is still unproven (texture/material name overlap is only 1). |
 | 同上 | map | `vch_vcl_channel_semantics` | VCH/VCL 4-byte records are a raw layout only; channel/color semantics are unknown. |
 | `ui_layout_events` | ui | `ui_bin_payload_codec` | 311 UI `.bin` files stop at the packed container; payload layout/event semantics are undecoded. |
 | 同上 | ui | `ui_layout_events_fonts` | Window hierarchy, event model and font rendering are unknown; the fixed client has no font asset. |
@@ -48,14 +48,16 @@
   研究块 4AB 用 Ghidra 反编译原生 consumer，把 ANM 三张通道数组绑定为
   **rotation（0x98/24，四元数+slerp→MatrixFromQuaternion）、translation（0x9c/20，vec3 lerp→TranslateMatrix）、
   scale（0xa0/36，vec3 lerp→SetScaleMatrix）**；第四轨道 0xa4、记录 +0 字段、时间单位、
-  矩阵组合顺序仍未证明。未证明 MOD 数组字义、mesh/bone 绑定与运行时。解缺口需要：F1/F2/F3/F5
-  数组字段语义 + F4 tail 的原生 reader/consumer、ANM 第四轨道/组合、以及骨架/权重绑定证据。
+  矩阵组合顺序仍未证明。研究块 4AC 映射了 MOD F4 的字段块/数组/记录结构（未命名元素类型）；
+  未证明 F1/F2/F3/F5 数组语义、mesh/bone 绑定与运行时。解缺口需要：F1/F2/F3/F5
+  数组字段语义 + F4 元素类型的原生 consumer、ANM 第四轨道/组合、以及骨架/权重绑定证据。
   **在那之前不得导入模型、骨骼、动画或 Montage。**
 - **effect_content**：已证明 BEFF/BEFL 固定容器与对齐/尾部；未证明载荷 codec。
   解缺口需要能解出载荷的原生 reader/解压器（不能是“试了几种压缩都不像”）。
 - **map_rebuild**：已证明 MAP 文本语法、`rotation_4` 为 axis-angle（3,072/3,091 单位轴；19 个异常）、
   HFL 世界缩放（cell 100.0、extent 51200/25600、tile 1600/800）、STM 固定头/材料表、
-  HFL float32→Y、VCH/VCL 记录布局；
+  HFL float32→Y、VCH/VCL 记录布局；研究块 4AC 映射了 HFL 纹理表条目（0x82 字节 = 2 字节前缀 +
+  128 字节路径名，count +0x44 / ptr +0x40，helper 用 `_GetNameRemovePath@8`）；
   未证明变换手性/`T*R*S` 顺序/运行时应用、STM 顺序文法（候选链已测，9.2% 命中，停止猜 body 布局）、
   HFL cell→材质、VCH/VCL 通道语义。
   解缺口需要分别给出这四项的可复核证据；**不得用现有 `hand_tweaks` 或截图补齐。**
