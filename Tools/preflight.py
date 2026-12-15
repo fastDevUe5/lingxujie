@@ -97,7 +97,10 @@ def validate_handoff_data(data):
             or not last.get("verified")):
         problems.append("last_completed needs id/summary/verified")
     elif last.get("file"):
-        problems.extend(check_card(os.path.join(PROJECT, last["file"]), "done"))
+        # A card-writing block records the new card in last_completed while it is still the
+        # next_task (status ready/in_progress/blocked). Only a done pointer must name a done card.
+        expected = "done" if status == "done" else None
+        problems.extend(check_card(os.path.join(PROJECT, last["file"]), expected))
     if status == "blocked":
         blocked = data.get("blocked")
         if not isinstance(blocked, dict) or not blocked.get("reason"):
