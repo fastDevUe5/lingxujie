@@ -2,21 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-467 开工（map_rebuild · 17 号图材质/贴图绑定）：owner 2026-12-16 回复“按建议继续”选定建议的材质/贴图绑定卡。",
+  "status": "done",
+  "phase": "LXJ-467 完成（map_rebuild · 17 号图材质/贴图绑定）：105 STM 槽 + terrain 地面材质绑定到固定载荷贴图，104 个新资产在 /Game/Replica/Map/17_Materials，pilot/commandlet/verify 幂等 PASS。",
   "last_completed": {
-    "id": "LXJ-466",
-    "file": "Docs/tasks/LXJ-466-map-ue-import.md",
-    "commit": "d4ae48d",
-    "summary": "新增 Tools/replica_map_import.py、Tools/replica_map_verify.py、Docs/MAP-IMPORT-17.md；Tools/replica_map_convert.py 修为 glTF 米单位 (clientX, clientHeight, -clientZ)*0.01 且 STM 法线随 Z 取反，重算数据侧（新 LEDGER_SHA256 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532，11 输入/115 输出哈希与计数不变）；override pipeline 关材质/子目录/法线重算/Nanite/自动碰撞；pilot 12 条（11 桶+terrain）位于编辑器内 12/12 PASS；owner 批准关闭 GUI 编辑器后官方 commandlet 两批 60+34 到 IMPORTED: 106/106、IMPORT_FAILED 0、MATERIAL_ASSETS_CREATED 0、IMPORT PASS，再跑 RUN_IMPORTED 0；uepy 读回 106 资产（StaticMeshDescription 逐顶点/三角/UV）CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API 全 0、RERUN_CHANGED 0、MAP_IMPORT_VERIFY PASS；commandlet 新建 L_ReplicaMap17（106 mesh actors identity + Sun/SkyLight/SkyAtmosphere）LEVEL PASS、重跑 LEVEL_RERUN_CHANGED 0，重开 uepy 读回 LEVEL_REOPEN PASS 并恢复 L_Character 与原相机；截图 Saved/Screenshots/ReplicaMap17_plaza.png；Tools/audit_data.py 旧 OBJ/V-flip/ground/props 检查退役，改为 11 输入 + 115 输出哈希 + SKILL 漂移门禁（最后一行 skill doc : matches FIXED_PAYLOAD_17），AGENTS §14、SKILL-MAP-RECON、DATA-MAP、MAP-REBUILD-17 同步；terrain 无材质警告登记 allowlist count 1。",
-    "verified": "py Tools/replica_map_convert.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--verify -> STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0 / OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532 / MAP_CONVERT_VERIFY: PASS；py Tools/replica_map_import.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1) / PLAN_VERTICES: 387566 / PLAN_TRIANGLES: 589031 / INPUTS: PASS；pilot（uepy）-> PILOT: 12/12 passed, 0 failed / PILOT: PASS；commandlet -> RUN_IMPORTED: 60/34、IMPORTED: 106/106、IMPORT_FAILED: 0、MATERIAL_ASSETS_CREATED: 0、IMPORT: PASS、再跑 RUN_IMPORTED: 0 / IMPORT: PASS；uepy verify 两次 -> ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0 / CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV/API 全 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11 / MAP_IMPORT_VERIFY: PASS；level -> LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_MESH_ACTORS: 0 / LEVEL: PASS、重跑 LEVEL_RERUN_CHANGED: 0、LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0；uepy level reopen -> LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS；py Tools/audit_data.py -> inputs 11/11 match / outputs 115/115 hashes match / skill doc : matches FIXED_PAYLOAD_17；bash Tools/log_scan.sh -> RESULT: 0；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date。盲区：无材质/贴图绑定（槽引用 WorldGridMaterial，灰模）；VCL 全白 HasVertexColors 不能证 COLOR_0 通道；法线未逐值读回；无碰撞/可走性/PIE/玩法；灯光只是 3 个验证脚手架；Map 域摆件/4 个 Map_17_* / 17 灯 / 19 号图 / 其余 71 图不在本卡；Content 的 106 资产与 L_ReplicaMap17.umap 不入 git，可重建。"
-  },
-  "next_task": {
     "id": "LXJ-467",
     "file": "Docs/tasks/LXJ-467-map-materials-17.md",
-    "objective": "17 号图 106 个网格的材质/贴图绑定：105 个 STM 材质槽 → /Game/Replica/Textures/Map 贴图（官方 UMaterial/UMaterialInstanceConstant），terrain 用 HFL 70 纹理槽/256×256 cell 表/VCH 顶点色做地面材质；读回绑定、幂等、截图。"
+    "commit": "11b103b",
+    "summary": "新增 Tools/replica_map_materials.py 与 Docs/MAP-MATERIALS-17.md：105 个 STM 材质槽按材质名（stem 大小写不敏感，Map 桶 dds>tif>tga）解析到 /Game/Replica/Textures/Map（104 槽 / 95 唯一 stem 解析，槽 96 test4.TIF 缺图 -> MI_unresolved），masked 判据 alpha_min<128 且半透明<=30%（10 个 masked，3 个渐变 alpha 保持 opaque）；terrain 由固定载荷 HFL 70 纹理槽 / 256x256 cell 表 / vch.bin 重烘 4 张地面图（index/shade 与旧已验收图逐字节相同，atlas/macro 每通道 +/-1），地面材质 UV 由 WorldPosition 推出；在 /Game/Replica/Map/17_Materials 建 104 个资产（4 UMaterial + 4 地面贴图 + 95 MIC + MI_unresolved），官方 MaterialEditingLibrary + StaticMesh::SetMaterial 绑定；pilot 12/12，owner 批准关闭 GUI 编辑器后官方 commandlet 全量 build PASS（MATERIALS_CREATED 94 / MESHES_OK 105/105 / TERRAIN_OK 1）并重跑 CREATED 0；重开编辑器 verify SLOTS_OK 105/105 / WORLDGRID 0 / ASSETS 104/104 / RERUN_CHANGED 0 / MATERIAL_BIND PASS；截图 Saved/Screenshots/ReplicaMap17_materials_plaza.png + _overview.png 并恢复 L_Character/相机；audit_data 加 SKILL token、allowlist +2 条已查清诊断、retro L036/L037。",
+    "verified": "py Tools/replica_map_materials.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / MATERIALS: 105 / RESOLVED: 104 / MISSING: 1 / INPUTS: PASS；--plan -> STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 10 / HFL_SLOTS: 70 / HFL_USED: 55 / HFL_MISSING: 22 / HFL_MISSING_CELLS: 2069 / MIC_COUNT: 95 / PLAN: PASS；--bake -> GROUND_INDEX 51f033751d37ec6a04c2cf1b85802ff97377357bb1aa0c39957beaec9aed18c1 / GROUND_ATLAS f2bcbaed13bd27b2089ffaaa9472b7f92de19404477d15a33c0d2cb3d07df110 / GROUND_MACRO 50dc61e0982b1249bf722576c75dc772ad5f03cefbd4ff7898879e3b5690a889 / GROUND_SHADE 9c765f5c3f5596b4a217a3622cf1de78141368b83402c288fc92065c23618a20 / GROUND_ATLAS_TILES: 55/64 / GROUND_FALLBACK_CELLS: 2069 / GROUND_MISSING_SLOTS: 22 / BAKE: PASS；--verify -> RERUN_CHANGED: 0 / PLAN_SHA256: e9df450c09134c5d5e2390fb2f2c2ac435a4d1d4e120f2fd670b3fe18dea33ed / MATERIAL_PLAN_VERIFY: PASS；pilot（uepy）-> PILOT: 12/12 saved, 0 failed / PILOT: PASS；commandlet -> MATERIALS_CREATED: 94 / MATERIALS_EXPECTED: 104 / MATERIALS_REGISTRY: 104 / MESHES_SLOT_SET: 103 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS，重跑 MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / PASS；uepy verify 两次 -> MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS: expected=104 registry=104 missing=0 extra=0 / 第一次 RERUN_CHANGED: N/A (first verify)，第二次 0 / LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18 / MATERIAL_BIND: PASS；py Tools/audit_data.py -> inputs 11/11 match / outputs 115/115 hashes match / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date。盲区：贴图解析是同 stem 候选（非已证明运行时身份）；test4.TIF 用 MI_unresolved 兜底不是原貌；masked 为 alpha 统计视觉近似（STM material flag/transparency 语义未解码）；22 个 HFL 用到槽（2,069 格）用槽 0 回退；地面 UV 由 WorldPosition 推出而非网格 UV（朝向只由截图/旧图对照证明）；材质仅 base color+roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义；默认机位正面偏暗（只有 3 个脚手架光照；旧 M_LZ 材质在新 mesh 同样暗；翻法线探针能让部分表面亮起来）与 STM 顶点法线朝向关系未查明；无碰撞/可走性/PIE/玩法；17 灯/摆件/特效/其余 71 图/19 号图不在本卡；Content 的 104 个资产与截图不入 git，可按卡命令重建。"
   },
-  "next_candidates": [],
+  "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "map_rebuild",
+      "reason": "LXJ-467 材质/贴图绑定完成；建议下一卡 LXJ-468 = 17 号图 17 盏 GX_LIGHT + 雾/后处理/边缘光复刻，并在同卡复核默认机位正面偏暗与 STM 顶点法线朝向（翻法线探针 observed，未查明）。"
+    },
+    {
+      "scope": "map_rebuild",
+      "reason": "Map 域 MOD/CHR 摆件/特效（137 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 Map_17_*）、STM collision blob、PlayerStart/可走性，需另卡。"
+    },
+    {
+      "scope": "map_rebuild",
+      "reason": "其余 71 张图 / 19 号图按固定载荷管线铺开，需另卡。"
+    }
+  ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 回复“按建议继续”，选定建议的下一卡 LXJ-467（map_rebuild · 17 号图材质/贴图绑定）。全量材质创建/赋值走 commandlet 前仍需 owner 批准关闭 GUI 编辑器。"
+  "owner_instruction": "owner 2026-12-16 回复“按建议继续”选定 LXJ-467；并在会话中批准关闭 GUI 编辑器跑官方 commandlet（记录在 Saved/editor_restarts.json）。下一卡等 owner 选定（建议 map_rebuild 17 灯/氛围 + 法线复核）。"
 }

@@ -12625,3 +12625,98 @@ py Tools\preflight.py        # PREFLIGHT: ready
 - 建议下一卡 `map_rebuild`：17 号图 **材质/贴图绑定**（STM 材质名 → 客户端贴图、terrain 的 VCH/70 纹理槽/256×256 cell 表），
   然后 17 灯、Map 域 MOD/CHR 摆件、STM collision blob、PlayerStart/可走性；需另卡，等 owner 选定。
 - 备选：`audio_event_mapping`（研究区 ready、尚无卡）。
+
+## 509. LXJ-467 完成：17 号图材质/贴图绑定（105 STM 槽 + terrain 地面材质，104 资产，MATERIAL_BIND PASS，2026-12-16）
+
+### 结论
+
+- LXJ-467（`map_rebuild` · 17 号图材质/贴图绑定）完成。工作提交 `11b103b`。新增 `Tools/replica_map_materials.py`、
+  `Docs/MAP-MATERIALS-17.md`；`audit_data.py` 加 SKILL 漂移 token `replica_map_materials.py`；同步 `SKILL-MAP-RECON.md` §1b/§6、
+  `DATA-MAP.md`、`MAP-IMPORT-17.md`/`MAP-REBUILD-17.md` 下一步；`Assets/Map/log_allowlist.json` +2 条本次诊断的已查清记录；
+  retro L036/L037（`Docs/workflow/lessons.json`、`WORKFLOW-CORE.md` 重生成）。
+- **数据侧**：105 个 STM 材质槽 / 96 个唯一 stem，**104 槽（95 stem）解析**到 `/Game/Replica/Textures/Map/*`（84 个唯一 stem 取 dds、11 个取 tif；
+  dds>tif>tga、基名 stem 大小写不敏感、Map 桶无重复 (stem,ext)）；**1 槽未解析** 槽 96 `test4.TIF` → `MI_unresolved`（Flat 兜底）。
+  masked（视觉近似：`alpha_min<128` 且半透明像素 ≤30%）命中 10 个唯一 stem（含旧管线已验证的 `n_grass_002`/`store_11` + 8 个旧管线因 Pillow
+  丢 TIF alpha 而漏掉的）；alpha 存在但渐变/分带的 `17_floor_01`/`17_floor_02`/`54_nanju_water00` 保持 Opaque。
+  HFL 70 条纹理表 / 55 个用到槽：33 解析、**22 缺失**（13 个名为 `1` 的槽 + `tile_17_mou_a_01..09` 槽 54..62），2,069/65,536 格（3.16%）
+  按旧 `bake_ground.py` 回退到槽 0 `tile_54-01`。4 张地面 PNG（index 256×256、atlas 512×512=8×8×64、macro 256×256、shade 513×513）
+  由 `hfl.json` cell 表 + `vch.bin` 重烘：**index 与 shade 和旧已验收 `Assets/Moxiang/tiles17/ground_17_*.png` 逐字节相同**；
+  atlas/macro 仅 565 展开公式不同导致每通道 ±1（槽位/朝向一致）。`--verify` `RERUN_CHANGED: 0`，`PLAN_SHA256: e9df450c…a33ed`。
+- **UE 资产**：`/Game/Replica/Map/17_Materials/` 下 **104 个** = `M_Map17_Base`、`M_Map17_Masked`（BLEND_MASKED，clip=200/255）、
+  `M_Map17_Flat`、`M_Map17_Ground`（旧 `M_Moxiang_Ground` 节点图复刻，70 个表达式；UV 改为 `WorldPosition.xy × (1/51200, -1/51200)`，
+  因 terrain UV0 为零且本卡不改网格/数据账）+ 4 张 `T_Map17_Ground{Index,Atlas,Macro,Shade}`（index/shade：srgb=False/TC_HDR/nearest/no-mips，
+  atlas/macro：mips）+ 95 个贴图 MIC + `MI_unresolved`。**未**在 `/Game/Replica/Map/17` 下建任何资产（LXJ-466 门禁保持）。
+- **绑定**：pilot 在编辑器内 12/12 PASS（槽 0 `jp_roof02`→`MI_jp_roof02`、槽 35 `n_grass_002`→`MI_n_grass_002`、terrain→`M_Map17_Ground`）；
+  owner 2026-12-16 在会话中批准关闭 GUI 编辑器后，官方 commandlet：`MATERIALS_CREATED: 94 / MATERIALS_EXPECTED: 104 /
+  MATERIALS_REGISTRY: 104 / MESHES_SLOT_SET: 103 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS`；
+  重跑一次 `MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / PASS`。重开编辑器读回两次：
+  `MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 /
+  GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS: expected=104 registry=104 missing=0 extra=0`；
+  第一次 `RERUN_CHANGED: N/A (first verify)`、第二次 `RERUN_CHANGED: 0`；`LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18`；
+  `MATERIAL_BIND: PASS`。
+- **偏差/返工**：① `UTextureFactory` 无 `srgb` 属性（第一次 pilot 抛错，已删调用；`TextureFactory.h:23` 的 SRGB 在 `FImportImage`）；
+  ② commandlet 里 `MaterialEditingLibrary.get_material_used_textures` 对 `M_Map17_Ground` 返回 **0**（编辑器里返回 4；探针 `get_material_expressions` 能读到
+  70 个表达式与 4 个 TextureSample 贴图）→ 读回改用 `get_material_expressions` + TextureSample 的 `texture` 属性（L036）；
+  ③ 同进程删除仍加载的资产触发 ObjectTools.cpp:4045 ForceDeleteObjects ensure（探针与 commandlet 冒烟实测；编辑器里
+  `collect_garbage()` 后 `delete_asset`/`delete_directory` 成功；commandlet 里不删、退出后清残留）（L037）。
+  首次失败留下的编辑器 traceback 已随"为 commandlet 关闭编辑器→重开"的日志轮转清掉，未加通用白名单。
+- **截图**：默认机位 `Saved/Screenshots/ReplicaMap17_materials_plaza.png`（同视角复拍 `…_plaza_2.png`）、俯视
+  `Saved/Screenshots/ReplicaMap17_materials_overview.png`（朱红屋面/白墙窗格/墙裙贴图清楚可见）。默认机位正面偏暗：L_ReplicaMap17 只有 LXJ-466 的
+  3 个验证光照；把旧 `M_LZ_JP_ROOF02` 换到新 mesh 同样暗（A/B `ReplicaMap17_ab_oldmaterial.png`），翻法线探针材质
+  （`VertexNormalWS × -1`）能让部分表面亮起来（`ReplicaMap17_probe_normalflip.png`，observed）——STM 顶点法线朝向与脚手架太阳方向的关系未查明，
+  留给灯光卡。探针全部还原（槽 0/3 复原、探针材质 GC 后删除、探针 actor 销毁、回 `L_Character` 与原相机 -29,-265,116 yaw 90 pitch -6，
+  `Status.ps1` windows none）。
+- 门禁：`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/preflight.py` → `PREFLIGHT: ready`；
+  `bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → up to date。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_materials.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / MATERIALS: 105 / RESOLVED: 104 / MISSING: 1 / INPUTS: PASS
+py Tools\replica_map_materials.py --plan
+# STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 10
+# HFL_SLOTS: 70 / HFL_USED: 55 / HFL_MISSING: 22 / HFL_MISSING_CELLS: 2069 / MIC_COUNT: 95 / PLAN: PASS
+py Tools\replica_map_materials.py --bake
+# GROUND_INDEX: 256x256 sha256 51f03375…aed18c1 / GROUND_ATLAS: 512x512 sha256 f2bcbaed…7df110
+# GROUND_MACRO: 256x256 sha256 50dc61e0…5690a889 / GROUND_SHADE: 513x513 sha256 9c765f5c…23618a20
+# GROUND_ATLAS_TILES: 55/64 / GROUND_FALLBACK_CELLS: 2069 / GROUND_MISSING_SLOTS: 22 / BAKE: PASS
+py Tools\replica_map_materials.py --verify
+# RERUN_CHANGED: 0 / PLAN_SHA256: e9df450c09134c5d5e2390fb2f2c2ac435a4d1d4e120f2fd670b3fe18dea33ed
+# MATERIAL_PLAN_VERIFY: PASS
+
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools/replica_map_materials.py
+# MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0
+# MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS
+# ASSETS: expected=104 registry=104 missing=0 extra=0
+# RERUN_CHANGED: 0 / LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18
+# MATERIAL_BIND: PASS
+
+py Tools\audit_data.py        # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py         # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+pilot / commandlet / 探针的原始输出：`Saved/ReplicaMapMaterials/17/commandlet_build_{1,2,3}.log`、`commandlet_smoke.log`；
+逐槽映射 `Saved/ReplicaMapMaterials/17/materials_plan.json`、`ground_plan.json`；完整资料表与规则见 `Docs/MAP-MATERIALS-17.md`。
+
+### 覆盖范围与盲区
+
+- 覆盖：5 个冻结输入 + tile 载荷/解码 RGBA 哈希；105 STM 槽 / 70 HFL 槽解析与缺失清单；4 张地面 PNG 计数/哈希/重跑确定性与旧已验收图对照；
+  104 个 UE 资产存在/类/无额外资产；105 桶每桶 1 槽且槽材质=计划 MIC、MIC 父材质与 BaseTex；terrain 槽 0=地面材质且引用 4 张地面贴图；
+  build/verify 幂等；截图与现场恢复。
+- 盲区：贴图解析是同 stem 候选（非已证明运行时身份）；`test4.TIF` 用 `MI_unresolved` 兜底不是原貌；masked 是 alpha 统计近似
+  （STM material flag/transparency 语义未解码）；22 个 HFL 用到槽（2,069 格）用槽 0 回退；地面 UV 由 `WorldPosition` 推出而非网格 UV，
+  朝向/接缝只由截图与旧图对照证明；材质只是 base color+roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义；
+  默认机位正面偏暗与 STM 顶点法线朝向关系未查明；无碰撞/可走性/PIE/玩法；17 灯/摆件/特效/其余 71 图/19 号图不在本卡；
+  `Content` 的 104 个新资产与截图为本地，按本卡命令可重建。
+
+### 下一步
+
+- 建议下一卡 `map_rebuild`：17 号图**灯光/氛围复刻**（17 盏 GX_LIGHT + 雾/后处理/边缘光），并在同一卡复核默认机位正面偏暗与 STM 顶点法线朝向
+  （翻法线探针是 observed，非结论）；建议 LXJ-468。
+- 备选 `map_rebuild`：Map 域 MOD/CHR 摆件/特效（137 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性；
+  其余 71 图/19 号图铺开。
