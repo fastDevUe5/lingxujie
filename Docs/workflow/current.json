@@ -3,12 +3,12 @@
   "project": "LingXuJie",
   "updated": "2026-12-15",
   "status": "blocked",
-  "phase": "LXJ-454/455/462/463 收口；12-15 清理 Saved（7.09→5.90 GB）并验证视频路线 ①：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、58.35s），但播放进度 MEDIA_TIME 仍为 0，需 MediaTexture+PIE 才能证明；研究区块 4Z 已把 11 个固定游戏/引擎模块排除为 BIN/BEFF/SoundList 载荷 reader；视频方向与片头功能仍待 owner 决策；其余 7 个 blocked scope 等主客户端等新证据",
+  "phase": "LXJ-454/455/462/463 收口；12-15 清理 Saved、验证视频路线 ①（转码 H.264/AAC 可被 WMF 打开，但 MEDIA_TIME 恒 0，播放未证实）；研究区块 4Z 排除固定引擎模块为载荷 reader；4AA 用 DIE 4.0.0 识别 MHClient-Connect.exe 为 Themida/WinLicense 1.XX-2.XX 保护（无明文主客户端）、GameGuard.des 为 UPX 3.08（UPX 5.3.1 拒绝解包）；视频方向仍待 owner 决策；其余 7 个 blocked scope 等解 Themida/动态环境等新证据",
   "last_completed": {
-    "id": "RESEARCH-4Z",
-    "commit": "63d030b",
-    "summary": "研究区块 4Z（研究区提交 dc2e57f）：37 个固定 PE 文件中取 11 个游戏/引擎模块（2,173,590 bytes、10 个唯一哈希，SS3DGFunc.dll 与 SS3DGFuncSSE.dll 同哈希），逐模块哈希绑定扫描：无 zlib 签名、无通用压缩导入、无 SoundList/.beff/BEFF/BEFL/.bin/BSAD token；37 个 PE 里只有 FreeImage.dll 与 MHAutoPatch.exe 带 zlib（图像/补丁下载器）；SoundLib.dll 唯一解压导入是 Miles _AIL_decompress_*（音频）。结论：载荷 reader 不在固定引擎模块里，与 main_client_absent 一致；dispatch 仍 4 ready / 7 blocked。新增 Tools/module_surface.py、Tools/validate_module_surface.py；报告 292F8E6C…98F27AA，校验 5C1FAD68…93EDC5CA（11/11 对照、4/4 变异拒绝）；manifest 60F4D177…7C8562；199 tests OK。工程侧只更新 LXJ-456 基线到 dc2e57f、network 行与说明。",
-    "verified": "研究区：module_surface.py --check -> MODULE_SURFACE CHECK_PASS；validate_module_surface.py --check -> CHECK_PASS；validate_replica_package.py --check -> CHECK_PASS；unittest 199 OK。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-456 SHA-256 27341879FB66D2D0C863AFF6890A220D3AC7D78FC5030FCB6EE3E99AF702A99E；未碰 Content/Source/关卡，未跑 PIE/MCP。"
+    "id": "RESEARCH-4AA",
+    "commit": "474502f",
+    "summary": "研究区块 4AA（研究区提交 b139ef1）：用固定 Detect It Easy 4.0.0（diec sha256 60E2383D…89DED8EB、zip 522A649E…5D58593）对 44 个固定可执行体（37 PE＋7 Miles 驱动）做哈希绑定静态扫描。MHClient-Connect.exe = Protector Themida/WinLicense (1.XX-2.XX)、VC7.1/MSVC 2003、导入仅 lstrcpy/InitCommonControls，是唯一受保护的客户端候选（是否完整客户端未证明）；GameGuard.des = UPX (3.08) [NRV, brute]，UPX 5.3.1 拒绝解包；其余 39 个无保护签名。措辞修正：main_client_absent 从“无主客户端/加壳 stub”改为“没有明文主客户端；唯一候选受 Themida 保护”；packed_payloads 同步；gap id 与 dispatch 不变（4 ready / 7 blocked）。新增 Tools/protector_survey.py、Tools/validate_protector_survey.py；报告 02AF13D3…52FC77F8、校验 4444C071…4B416A581（6/6 对照、4/4 变异拒绝）；manifest 1CAC7C47…444F36E；199 tests OK。本机另装：DIE 4.0.0、UPX 5.3.1、Java 21（C:\\Tools\\jdk21\\jdk-21.0.13.1+2）、JDK 25（C:\\Tools\\jdk25\\jdk-25.0.5.1+2，Ghidra 12.2 必需）、Ghidra 12.2（C:\\Tools\\ghidra_12.2\\ghidra_12.2_PUBLIC，zip SHA 2C2CD776…A7BE67）并已试用：analyzeHeadless 对 SS3DGeometryForMuk.dll 自动分析 24 s，Java 脚本反编译 5 个已知 reader/consumer 成功（Ghidra 12.2 无 Jython）。",
+    "verified": "研究区：protector_survey.py --check -> PROTECTOR_SURVEY CHECK_PASS；validate_protector_survey.py --check -> CHECK_PASS；validate_replica_package.py --check -> CHECK_PASS；unittest 199 OK。工程：py Tools/preflight.py -> PREFLIGHT ready；LXJ-456 SHA-256 3F17FAC03ED0DC770FCEE1D1D83F00314125C025108DDCA78CAB151C19F6D526；未碰 Content/Source/关卡，未跑 PIE/MCP。"
   },
   "next_task": {
     "id": "LXJ-463",
@@ -16,7 +16,7 @@
     "objective": "原始 MPEG-1 PS 被 WMF 拒绝（UNSUPPORTED）；路线 ① 的派生 H.264/AAC 转码件能被 WMF 打开（ready、1 video+1 audio、720x540、58.35s），但播放进度未证实。等 owner 定：是否采用派生转码件；若采用，下一步是 MediaTexture 消费方 + PIE 证明出帧/出声，以及是否要做片头播放功能。"
   },
   "blocked": {
-    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。视频：原始 MPEG-1 PS 官方 WMF 路径 UNSUPPORTED；派生 H.264/AAC 转码件能打开但播放进度未证实，且是否采用转码路线/是否做片头功能是 owner 决策。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据；4Z 已排除 11 个固定游戏/引擎模块为 BIN/BEFF/SoundList 载荷 reader。"
+    "reason": "可派工卡已全部完成（LXJ-454/455/462/463）。视频：原始 MPEG-1 PS 官方 WMF 路径 UNSUPPORTED；派生 H.264/AAC 转码件能打开但播放进度未证实，且是否采用转码路线/是否做片头功能是 owner 决策。研究区 7 个 blocked scope（character/effect/map/ui/audio_event/data/network）仍缺安装包之外的新证据；4Z 已排除 11 个固定游戏/引擎模块为载荷 reader；4AA（DIE 4.0.0）修正为“没有明文主客户端”：唯一候选 MHClient-Connect.exe 受 Themida/WinLicense (1.XX-2.21→2.XX) 保护、是否完整客户端未证明；GameGuard.des 为 UPX 3.08（UPX 5.3.1 拒绝解包）。"
   },
-  "owner_instruction": "本轮（12-15）清理了 Saved（7.09→5.90 GB）并做了视频路线 ① 探针：转码 H.264/AAC 后 WMF 能打开（720x540、video=1 audio=1、duration 58.35s），但 MEDIA_TIME 一直是 0，出帧/出声还没证明。研究区块 4Z（dc2e57f）已把 11 个固定游戏/引擎模块排除为载荷 reader（无 zlib/压缩导入、无 SoundList/.beff/BEFF/BEFL/.bin/BSAD），dispatch 仍 4 ready / 7 blocked。请定：是否采用派生转码件（①）；若采用要我做 MediaTexture+PIE 验证和片头播放功能吗？不采用就选 ③ 放弃（探针工具可删）或 ② 帧序列播放器（非官方，需明确批准）。剩余 scope 需要未加壳主客户端、拆壳或动态环境。编辑器：12-15 用 EditorGuard restart -ApplyLayout 拉起（MCP 8000，L_Character）；不要把 MEDIA_PLAYING true 当播放成功。"
+  "owner_instruction": "本轮（12-15）按你允许装并试了逆向工具：DIE 4.0.0、UPX 5.3.1、Java 21、JDK 25、Ghidra 12.2 已装（C:\\Tools）；Ghidra 已对 SS3DGeometryForMuk.dll 试用（自动分析 24 s + Java 脚本反编译 5 个已知 reader/consumer）。DIE 给出重要新认识：MHClient-Connect.exe 受 Themida/WinLicense (1.XX-2.XX) 保护（VC7.1/MSVC 2003，导入仅 lstrcpy/InitCommonControls），是固定文件里唯一受保护的客户端候选；GameGuard.des 是修改版 UPX 3.08（UPX 5.3.1 拒绝解包）；其余 39 个无保护签名。研究区已把 main_client_absent 改成“没有明文主客户端”（仍 blocked，dispatch 仍 4 ready / 7 blocked）。下一步建议：① Ghidra 已装好，下一步反编译 MOD F4 reader (0x63003470) 与 ANM consumer 调用方，补 MOD/ANM/HFL/VCH 语义；② 要真正解 Themida 需要隔离 VM 里动态调试（GameGuard 反作弊 + Themida 反调试，研究区不在宿主跑）——这是你的决策；③ 视频方向（转码/帧序列/放弃）仍待你定。工程 preflight ready，编辑器 pid 26484、L_Character。"
 }
