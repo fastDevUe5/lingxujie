@@ -152,6 +152,9 @@ def mode_analyze():
     duplicate_sanitized = []
     bone_names_with_space = 0
     bone_names_with_plus = 0
+    total_bones = 0
+    renamed_bones_for_unique_names = 0
+    repair_name_collisions = 0
     material_zero = []
     empty = []
     for record in records:
@@ -173,6 +176,7 @@ def mode_analyze():
         if len(roots) > 1:
             multi_root.append(identity)
         names = [bone["name"] for bone in bones]
+        total_bones += len(names)
         if len(set(names)) != len(names):
             duplicate_names.append({
                 "identity": identity,
@@ -182,6 +186,26 @@ def mode_analyze():
         sanitized = [R.sanitize_interchange_name(name, True) for name in names]
         if len(set(sanitized)) != len(sanitized):
             duplicate_sanitized.append(identity)
+        if len(set(sanitized)) != len(sanitized):
+            used = set(sanitized)
+            seen = {}
+            planned = []
+            for name in names:
+                base = R.sanitize_interchange_name(name, True)
+                count = seen.get(base, 0) + 1
+                seen[base] = count
+                if count == 1:
+                    planned.append(base)
+                else:
+                    candidate = "%s__dup%d" % (base, count)
+                    while candidate in used:
+                        count += 1
+                        candidate = "%s__dup%d" % (base, count)
+                    planned.append(candidate)
+                    used.add(candidate)
+                    renamed_bones_for_unique_names += 1
+            if len(set(planned)) != len(planned):
+                repair_name_collisions += 1
         bone_names_with_space += sum(1 for name in names if " " in name)
         bone_names_with_plus += sum(1 for name in names if "+" in name)
     totals = conversion_totals(conversion)
@@ -194,6 +218,10 @@ def mode_analyze():
         "duplicate_sanitized_bone_name_records": sorted(duplicate_sanitized),
         "bone_names_with_space": bone_names_with_space,
         "bone_names_with_plus": bone_names_with_plus,
+        "total_bones": total_bones,
+        "renamed_bones_for_unique_names": renamed_bones_for_unique_names,
+        "repair_name_collisions": repair_name_collisions,
+        "bones_total_with_synthetic_roots": total_bones + len(multi_root),
         "material_num_zero_identities": sorted(material_zero),
         "empty_identities": sorted(empty),
         "conversion": totals,
@@ -210,6 +238,10 @@ def mode_analyze():
     log("DUPLICATE_SANITIZED_BONE_NAME_RECORDS: %d" % len(duplicate_sanitized))
     log("BONE_NAMES_WITH_SPACE: %d" % bone_names_with_space)
     log("BONE_NAMES_WITH_PLUS: %d" % bone_names_with_plus)
+    log("BONES_TOTAL: %d" % total_bones)
+    log("BONES_RENAMED_FOR_UNIQUE_NAMES: %d" % renamed_bones_for_unique_names)
+    log("REPAIR_NAME_COLLISIONS: %d" % repair_name_collisions)
+    log("BONES_TOTAL_WITH_SYNTHETIC_ROOTS: %d" % (total_bones + len(multi_root)))
     log("MATERIAL_NUM_ZERO_RECORDS: %d" % len(material_zero))
     log("EMPTY_RECORDS: %d" % len(empty))
     log("INFLUENCES_TRUNCATED_VERTICES: %d" % totals["truncated"])

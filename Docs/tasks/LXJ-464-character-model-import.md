@@ -270,6 +270,10 @@ py Tools\replica_model_import.py --analyze
 # DUPLICATE_SANITIZED_BONE_NAME_RECORDS: 6
 # BONE_NAMES_WITH_SPACE: 66187
 # BONE_NAMES_WITH_PLUS: 0
+# BONES_TOTAL: 146146
+# BONES_RENAMED_FOR_UNIQUE_NAMES: 330
+# REPAIR_NAME_COLLISIONS: 0
+# BONES_TOTAL_WITH_SYNTHETIC_ROOTS: 146775
 # MATERIAL_NUM_ZERO_RECORDS: 1
 # EMPTY_RECORDS: 1
 # INFLUENCES_TRUNCATED_VERTICES: 4806
@@ -321,8 +325,9 @@ py Tools\replica_model_import.py --analyze
   ① UE 侧 `GetNumVerts` 只作为 importer render 计数记账，不再与 glTF POSITION 相等
   （几何门保留转换门的顶点/面/权重/包围盒，UE 侧继续验 bounds、class、骨骼、槽）；
   ② 多根骨架加一个合成 root（如 `<Name>_Root`），验收改为“源骨全部存在 + 合成 root”，
-  这些记录骨数 = 源 +1；
+  这些记录骨数 = 源 +1（影响面：629 条、总骨 146146 → 146775）；
   ③ 6 条重名骨按确定性后缀（如 `__dup2`）重命名并写 `rename` 台账（或明确标 blocked 不进全量）；
+  影响面：6 条共重命名 330 根骨，计划名与现有骨名 0 冲突；
   ④ `null.mod` 允许 Interchange 的默认 `-1` 槽；
   ⑤ 材质槽按集合比对，并逐条记录 UE 顺序。
   若同意，我按 A 改卡后继续全量 import/verify；当前 12 条 pilot 资产先回退或保留由 owner 定。

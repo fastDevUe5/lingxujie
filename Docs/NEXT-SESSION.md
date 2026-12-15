@@ -12248,6 +12248,10 @@ DUPLICATE_BONE_NAME_RECORDS: 6
 DUPLICATE_SANITIZED_BONE_NAME_RECORDS: 6
 BONE_NAMES_WITH_SPACE: 66187
 BONE_NAMES_WITH_PLUS: 0
+BONES_TOTAL: 146146
+BONES_RENAMED_FOR_UNIQUE_NAMES: 330
+REPAIR_NAME_COLLISIONS: 0
+BONES_TOTAL_WITH_SYNTHETIC_ROOTS: 146775
 MATERIAL_NUM_ZERO_RECORDS: 1
 EMPTY_RECORDS: 1
 INFLUENCES_TRUNCATED_VERTICES: 4806
@@ -12274,7 +12278,6 @@ bash Tools/uepy.sh Tools/replica_model_import.py
 - **B**：不改卡则按止损回退 `/Game/Replica/Characters` 与 `Saved/ReplicaModels/**`；
   本卡不能报 PASS。当前 12 条 pilot 资产是否保留等 owner 一句话。
 - `current.json` 已改 `status: blocked`，`blocked.reason` 写四个决策点；本卡状态 `blocked`。
-
 
 
 
