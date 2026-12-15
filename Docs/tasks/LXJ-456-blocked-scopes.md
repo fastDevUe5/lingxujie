@@ -3,8 +3,8 @@
 > 状态：`blocked`——**本文件不是实现卡**。它只记录 `dispatch.blocked` 的 7 个 scope 缺什么，
 > 防止把“资料不足”改写成“实现任务”。
 > 机器真源：研究区 `Docs/replica-manifest.json` 的 `dispatch.blocked` 与各域 `gaps`；
-> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `b139ef1`（`replica-manifest.json`
-> `1CAC7C47…444F36E`）。
+> 人工入口：`Docs/REPLICATION-PACKAGE.md`。基线：研究区 `f4ed4d9`（`replica-manifest.json`
+> `C1AE2599…91AF4`）。
 
 ## 门禁规则
 
@@ -26,7 +26,7 @@
 | scope | 域 | blocking gap id | 缺口（研究区原话） |
 | --- | --- | --- | --- |
 | `character_model_animation` | character, monster, npc, pet, titan | `mod_payload_semantics` | MOD block payload semantics (F1/F2/F3/F5 arrays, F4 opaque tail) are undecoded; mesh/bone binding is unproven. |
-| 同上 | 同上 | `anm_numeric_semantics` | ANM byte consumption and block boundaries are proven; numeric channel and post-read transform semantics are unknown. |
+| 同上 | 同上 | `anm_numeric_semantics` | ANM channel consumers are now identified (4AB): rotation array 0x98 (stride 24, int32 time at +4, quaternion at +8; FUN_630140d0 slerps and calls _MatrixFromQuaternion@8), translation array 0x9c (stride 20, vec3 at +8; FUN_63013a80 lerps and calls _TranslateMatrix@8), scale array 0xa0 (stride 36, vec3 at +8; FUN_63013ba0 lerps and calls _SetScaleMatrix@8). Remaining unknown: the fourth array 0xa4 (stride 24, two counted sub-arrays of 12/8 bytes), record +0 field, the 16 unread tail bytes of 0x24 records, time units and the caller's matrix composition/runtime binding. |
 | 同上 | 同上 | `runtime_binding` | No client execution, skeleton/weight binding or runtime loader evidence exists. |
 | `effect_content` | effect | `beff_payload_codec` | BEFF/BEFL payload codec is unknown (high entropy; deflate/LZSS/fixed XOR produced nothing). |
 | 同上 | effect | `effect_semantics` | Effect timeline, particle/mesh and material semantics are undecoded. |
@@ -45,9 +45,12 @@
 ## 每个 scope 的“已证明边界”与“解缺口所需新证据”
 
 - **character_model_animation**：已证明 MOD/ANM 的容器边界与字节消耗、CHX/CHR 名称引用闭包；
-  未证明 mesh/bone 绑定与动画数值。解缺口需要：F1/F2/F3/F5 数组字段语义 + F4 tail 的
-  原生 reader/consumer（或能证明其内容的解包工具）、ANM 通道与 post-read transform，
-  以及骨架/权重绑定证据。**在那之前不得导入模型、骨骼、动画或 Montage。**
+  研究块 4AB 用 Ghidra 反编译原生 consumer，把 ANM 三张通道数组绑定为
+  **rotation（0x98/24，四元数+slerp→MatrixFromQuaternion）、translation（0x9c/20，vec3 lerp→TranslateMatrix）、
+  scale（0xa0/36，vec3 lerp→SetScaleMatrix）**；第四轨道 0xa4、记录 +0 字段、时间单位、
+  矩阵组合顺序仍未证明。未证明 MOD 数组字义、mesh/bone 绑定与运行时。解缺口需要：F1/F2/F3/F5
+  数组字段语义 + F4 tail 的原生 reader/consumer、ANM 第四轨道/组合、以及骨架/权重绑定证据。
+  **在那之前不得导入模型、骨骼、动画或 Montage。**
 - **effect_content**：已证明 BEFF/BEFL 固定容器与对齐/尾部；未证明载荷 codec。
   解缺口需要能解出载荷的原生 reader/解压器（不能是“试了几种压缩都不像”）。
 - **map_rebuild**：已证明 MAP 文本语法、`rotation_4` 为 axis-angle（3,072/3,091 单位轴；19 个异常）、

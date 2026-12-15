@@ -11982,6 +11982,49 @@ $python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\p
   看能否补上地图/角色语义；对 Themida 保护体只做静态观察。
 - 运行受保护客户端需要隔离 VM（GameGuard 反作弊 + Themida 反调试），属 owner 决策。
 
+## 498. 研究区块 4AB：ANM 通道语义（Ghidra 原生 consumer，2026-12-15）
+
+### 做到哪
+
+- 研究区提交 `f4ed4d9`：新增 `Tools/ghidra_anm_channels.py` + `Tools/validate_ghidra_anm_channels.py`
+  + `Tools/ghidra/DecompileFunctions.java`，用 Ghidra 12.2（JDK 25）反编译
+  `SS3DGeometryForMuk.dll` 的 6 个函数。报告 `Reports/ghidra-anm-channels.json`
+  （`3D9D2657…03E6BB`）与校验 `Reports/ghidra-anm-channels-validation.json`
+  （`AA36480D…96279F`，capstone 核对数组偏移/IAT 调用 + pefile 解析 IAT，6/6 对照、4/4 变异拒绝）；
+  manifest `C1AE2599…91AF4`；199 tests OK。
+- ANM 三通道由原生 consumer 绑定：**rotation** `0x98`/stride 24（+4 时间，+8 四元数，
+  `0x630140d0`→QuaternionSlerp→MatrixFromQuaternion）、**translation** `0x9c`/20（+8 vec3，
+  `0x63013a80`→TranslateMatrix）、**scale** `0xa0`/36（+8 vec3，`0x63013ba0`→SetScaleMatrix）；
+  第四轨道 `0xa4`（两个 12/8 字节子数组）仍是 unknown。gap severity 仍 blocking，
+  `dispatch` 仍 **4 ready / 7 blocked**，未导出资产。
+- 工程侧只更新 `Docs/tasks/LXJ-456-blocked-scopes.md`：基线 `f4ed4d9` / `C1AE2599`，
+  `anm_numeric_semantics` 行和 character 说明；没有改 `Content/`、`Source/`、关卡或资产。
+
+### 怎么验证
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Tools/preflight.py                 # PREFLIGHT: ready
+Get-FileHash Docs\tasks\LXJ-456-blocked-scopes.md -Algorithm SHA256
+# 01E9EB7BAF95913B000EEC125ABF1CB3B49180A7731A8C97DAC6BE2A293C3F70
+```
+
+研究区只读复核：
+```powershell
+cd C:\Users\tk\Desktop\moxiang-study
+$env:GHIDRA_HOME='C:\Tools\ghidra_12.2\ghidra_12.2_PUBLIC'; $env:JAVA_HOME='C:\Tools\jdk25\jdk-25.0.5.1+2'
+$python='C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'; $env:PYTHONPATH='Tools'
+& $python Tools\ghidra_anm_channels.py --check            # GHIDRA_ANM: CHECK_PASS
+& $python Tools\validate_ghidra_anm_channels.py --check   # GHIDRA_ANM_VALIDATION: CHECK_PASS
+& $python Tools\validate_replica_package.py --check       # CHECK_PASS
+```
+
+### 下一步
+
+- 研究区下一步：把 Ghidra 已看到的 MOD F4 reader（`0x63003470`）与 HFL 纹理表条目（stride 0x82）
+  写成报告/校验，更新对应 gap；再找三条通道 consumer 的调用方确认矩阵组合顺序。
+- Themida 保护体与客户端动态执行仍等隔离 VM 决策；视频方向（转码 / 帧序列 / 放弃）仍待定。
+
 
 
 
