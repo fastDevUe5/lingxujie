@@ -12426,3 +12426,46 @@ py Tools\retro.py check
 ### 下一步
 
 - 写 `map_rebuild` 任务卡（LXJ-465）：先按 AGENTS 硬规则 0 做研究区调研，再按新模板写卡；owner 已选定 `map_rebuild` 为下一张卡。
+
+## 506. 任务卡 LXJ-465 写入：map_rebuild 17 号图数据侧（固定载荷 STM/HFL/VCH/VCL/MAP → 数据账 + glTF）
+
+### 结论
+
+- owner 2026-12-15 批准工作流 1+2+3+4 并选定 `map_rebuild`。本块只写卡、不动地图资产/关卡/编辑器。
+- 新增 `Docs/tasks/LXJ-465-map-rebuild-17.md`（`scope: map_rebuild`，状态 `ready`）：
+  **17 号图（兰州）数据侧**——用研究区固定载荷 `extracted/Map/17.{stm,hfl,vch,vcl,map}` 重建数据账 +
+  UE 可导入 glTF 中间几何（`Saved/ReplicaMap/17/`），不读已消失的旧 `stm_exact/`、`maps/`、`terrain/`、
+  `tables/`、`resources/`。**不含 UE 导入/关卡重建**（下一卡），不含其余 71 张图、Map 域 MOD/CHR 摆件、旧地图工具迁移。
+- 卡里 11 个输入的真实 SHA-256 已在研究区复算（17.stm `86b9a2…`、17.hfl `2cd979…`、17.vch `5c07a8…`、
+  17.vcl `fe2909…`、17.map `2f2a2f…`，以及 scene-semantics / map-transform / ghidra / manifest 报告文件）；
+  17 号图计数来自 `Reports/scene-semantics-records.jsonl`：STM 1,563 对象 / 89,013 顶点 / 64,743 面 /
+  105 材质 / collision 212,708 B；HFL 513×513 采样 / 512×512 面 / 65,536 格 / 70 纹理槽 / VCH 278,784 色；
+  VCL 89,013 色；17.map GX_OBJECT 137（16 个唯一名：121 物件 + 10 fire + 2 smoke + 4 `Map_17_*` 坐标全 0）/
+  GX_LIGHT 17 / GX_TRIGGER 0 / GX_ZONE 32。旧 `audit_data.py` 仍因研究区路径漂移失败（486 已记，另卡处理）。
+- 起草时实测（实现时须复算，卡里标了 ⚠️）：17.stm 顶点**已是世界坐标**（对象 0 bbox x[11835,12490]
+  y[3954,4505] z[8296,9461]；对象 1562 x[34605,49130] y[3187,9894] z[145,20921]），所以 MAP 变换只用于
+  `.map` 的 GX_OBJECT 摆放，**不给 STM 对象再套变换**。
+- 工作流小修：`preflight` 的 `last_completed` 卡检查改为「`status=done` 时必须是 done 卡；卡写入块
+  （status=ready/…）允许指向仍是 ready 的卡」，否则写卡交接会被自己的门禁挡住。已自测。
+
+### 怎么验证
+
+```powershell
+py Tools\preflight.py        # PREFLIGHT: ready（5 项 0 问题）
+py Tools\handoff.py --check  # HANDOFF: OK
+py Tools\next_task.py        # ready scope 中 map_rebuild 已对应 LXJ-465；READY_WITHOUT_CARD 只剩 audio_event_mapping
+```
+
+研究区只读复算（临时脚本 `Saved/scratch/map17_facts.py`，未入库）：11 个输入 SHA-256 与卡内一致；
+`Saved/scratch/check_card_465.py`：`LXJ-465` 卡合同 0 问题、状态 `ready`。
+
+### 覆盖范围与盲区
+
+- 覆盖：任务卡合同（8 个必填小节、状态 ready、验收节有 fenced 命令块）、输入哈希与 17 号图计数、STM 顶点
+  世界坐标的范围实测；workflow 门禁通过；没有跑地图转换（本卡未开工）。
+- 盲区：卡内验收命令输出是**设计预期（⚠️ 未验证）**；旧 `audit_data.py` 仍失败；`Tools/next_task.py` 只看卡头
+  状态，LXJ-454/455 等旧卡显示 unknown；本块没有触碰 `Content/`、`Source/`、关卡、编辑器。
+
+### 下一步
+
+- LXJ-465 卡已 ready，等 owner 说开工（或要求调整验收口径/范围）。

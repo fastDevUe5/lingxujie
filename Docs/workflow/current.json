@@ -2,25 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-15",
-  "status": "done",
-  "phase": "工作流调整（owner 批准 1+2+3+4）：任务卡合同化 + preflight 卡结构/状态/验收块校验、current.json next_candidates + Tools/next_task.py、Tools/handoff.py 一条命令交接、批量资产 commandlet 规则（L035）；下一张卡 map_rebuild 待写卡。",
+  "status": "ready",
+  "phase": "LXJ-465 任务卡已写（map_rebuild · 17 号图数据侧）：固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} → 数据账 + glTF 中间几何；不含 UE 导入/关卡重建，不含其余 71 张图与 Map 域 MOD/CHR 摆件；等 owner 说开工。",
   "last_completed": {
-    "id": "WORKFLOW-20261215",
-    "commit": "a2e8852",
-    "summary": "工作流 1+2+3+4 落地：TEMPLATE 合同化（结果 ≤5 行、状态/scope 为机器字段）；preflight 校验卡必填小节、状态与 current.json 一致、验收节 fenced 命令块、last_completed 卡 done、done 时必须列 next_candidates；新增 Tools/handoff.py（一条命令写 NEXT-SESSION 新节 + current.json + 校验 + 指针提交，仅暂存两个交接文件）与 Tools/next_task.py（只读研究区 dispatch，列 ready/blocked scope 与工程任务卡，输出 READY_WITHOUT_CARD: map_rebuild, audio_event_mapping）；模板/AGENTS 写入批量资产规则（>12 条或整域先 ≤12 pilot，全量走官方 commandlet），retro 新增 L035（measured/documented）。本轮未动 Content/Source/关卡/编辑器。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready（5 项 0 问题，含新的卡/指针检查）；py Tools/handoff.py --check -> HANDOFF: OK；py Tools/next_task.py -> READY_WITHOUT_CARD: map_rebuild, audio_event_mapping；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/retro.py check -> lessons 35 / RESULT: OK。负例自测（Saved/scratch，未入库）：缺小节+无代码块 7 问题、done 缺 next_candidates 1 问题、状态不一致 1 问题、append_session 自动编号 505。盲区：卡“约 1 页/结果 ≤5 行”不机器检查；next_task.py 只读卡头状态（旧卡 454/455 unknown）；handoff 不校验 work_commit 内容。"
+    "id": "TASK-CARD-LXJ-465",
+    "file": "Docs/tasks/LXJ-465-map-rebuild-17.md",
+    "commit": "95e1d97",
+    "summary": "新增 Docs/tasks/LXJ-465-map-rebuild-17.md（scope map_rebuild，ready）：17 号图数据侧 11 个输入 SHA-256 已复算；计数表 STM 1563 对象/89013 顶点/64743 面/105 材质/collision 212708、HFL 513x513 采样/512x512 面/65536 格/70 纹理槽/VCH 278784、VCL 89013、MAP 137 GX_OBJECT/17 灯/32 区；不读旧 stm_exact 等中间文件，不导入 UE。顺手修 preflight：last_completed 的卡检查只在 status=done 时要求 done（写卡交接的 last_completed 可以指向 ready 卡）。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready；py Tools/handoff.py --check -> HANDOFF: OK；preflight.check_card(LXJ-465, ready) -> 0 problems；LXJ-464 done -> 0 problems。研究区输入哈希与计数由 Saved/scratch/map17_facts.py 实跑（11 个 SHA-256 与卡一致）；STM 顶点世界坐标由 Saved/scratch/probe_stm17.py 实跑（对象 0 bbox x[11835.2,12489.7] y[3953.7,4504.6] z[8296.0,9461.4]）。未跑地图转换（本卡未开工）；旧 Tools/audit_data.py 仍因研究区旧路径缺失失败（486 基线，不是本卡引入）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-465",
+    "file": "Docs/tasks/LXJ-465-map-rebuild-17.md",
+    "objective": "用研究区固定载荷 extracted/Map/17.{stm,hfl,vch,vcl,map} 重建 17 号图（兰州）数据账与 UE 可导入 glTF 中间几何（Saved/ReplicaMap/17/），逐项对上研究报告计数、两次运行字节相同；不读旧研究中间文件、不导入 UE、不绑材质贴图。"
+  },
   "next_candidates": [
     {
-      "scope": "map_rebuild",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；owner 2026-12-15 选定为下一张卡（LXJ-465 待写）。"
-    },
-    {
       "scope": "audio_event_mapping",
-      "reason": "研究区 dispatch.ready 且尚无任务卡；排在 map_rebuild 之后。"
+      "reason": "研究区 dispatch.ready 且尚无任务卡；排在 LXJ-465（map_rebuild 17 数据侧）之后。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-15 批准工作流 1+2+3+4（任务卡合同化、next_candidates、handoff 自动化、批量 commandlet 规则），并选定下一张卡为 map_rebuild（LXJ-465 待写卡）。"
+  "owner_instruction": "owner 2026-12-15 批准工作流 1+2+3+4，并选定 map_rebuild 为下一张卡；LXJ-465 任务卡已写入（map_rebuild 的 17 号图数据侧，ready），等 owner 说开工。"
 }
