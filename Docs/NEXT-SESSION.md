@@ -13704,3 +13704,43 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - 选角/登录：原作选角 UI、返回登录、角色列表、重名检查/持久化/服务端规则、返回再进完整闭环。
 - 其他：UI 图集 + 毛笔字体、103 场景细化（daco00/地面/参考对照）、武器网格挂预览、清理实验材质。
 - 未开工前先写新任务卡并更新 `current.json`。
+
+## 536. LXJ-495 完成：世界外观可行性 spike（隐藏玩家网格 leader pose + 创建部件 follower）（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-495（世界外观可行性 spike）：在 `L_ReplicaMap17` PIE 里验证了**隐藏玩家原 `SK_Man` 网格作为姿态 leader、用创建 base/hair/face 作为 follower 通过 `SetLeaderPoseComponent` 挂到玩家网格**的机制。`LingXuJie.WorldAppearanceSpike 1 0 0` 生成 3 个 follower 全部成功（`base=ok hair=ok face=ok followers=3`）、原男网格隐藏（`hidden=1`）；截图 `LXJ495_spike.png` 能看到女性 base/hair 在玩家位置、剑仍在、相机/HUD 正常；`LingXuJie.WorldAppearanceReset` 日志 `leader restored=1`，`LXJ495_reset.png` 恢复默认男性。
+- **但 spike 不是可交付的世界外观**：跨骨架/bind pose 差异导致服装（尤其红色裙摆）被拉成大三角形、明显错位；只验证了 `sex=1 hair=0 face=0` 的待机状态；正面视角没有拍成（把 camera boom 转 180° + `SetGamePaused` 不改变视图，`LXJ495_spike_front.png` 仍是背面）；其他发型/脸型、移动、战斗、武器外观未验证。**没有接入 `ALXJCharacter::ApplyCreationDef`，世界外观仍是只应用身高/体格。**
+- 机制上确认的点：玩家网格 scale 0.953/相对位置 z=-119.23/相对旋转 (0,180,90)；创建 base 的 bind heightY 150.0（W 149.3）与玩家 168.9 不是同一骨架；把玩家网格的 `VisibilityBasedAnimTickOption` 设为 `AlwaysTickPoseAndRefreshBones`、隐藏其渲染但保留子组件（剑），follower 在玩家网格的 `GetComponentTransform()` 处 spawn 并对玩家网格 `AttachToComponent(KeepWorldTransform)` + `SetLeaderPoseComponent(Leader, true)`，follower 跟随玩家待机动画；`SetCastShadow(false)` 只对隐藏 leader，follower 仍投影。3 个 follower 的 `W`/hair/face 资源都载入成功，没有 missing mesh/leader pose 警告。
+- 调试命令：`LingXuJie.WorldAppearanceSpike [sex] [hair] [face]`（默认 1/0/0；支持 0/1 sex、0..7 hair/face）与 `LingXuJie.WorldAppearanceReset`，只把 follower spawn 到 PIE 世界并记日志；不修改角色默认行为。Live Coding 编译成功。
+- **编译/验证边界**：本块是调试 spike，无类布局变化/无 commandlet，按卡走 Live Coding，**没有跑最终 UBT/run_tests**；当前 on-disk 模块仍是上一块（LXJ-494，module 21:53:48）版本，新增的 `WorldAppearanceSpike`/`WorldAppearanceReset` 只在当前编辑器内存里，下一次 UBT 才会落盘。本块证据来自 Live Coding 模块的 PIE；`log_scan` `RESULT: 0`、`preflight ready`；最终编辑器在 `L_ReplicaMap17`（287 actors）、默认机位（用 `reset_view.py` 后 `MCP SetCameraTransform` 校正，Status 显示 default view yes）、`windows: none`。
+- 截图：`Saved/Screenshots/LXJ495_baseline.png`（原男）、`LXJ495_spike.png`（女 base+hair+face，裙摆拉伸）、`LXJ495_reset.png`（恢复原男）、`LXJ495_spike_front.png`（相机旋转尝试，仍为背面，不作为正面证据）。世界图仍是 `L_ReplicaMap17` 直开 PIE；没有改 `WorldMap()`。
+- 下一步（建议先做资产/骨架方案，不要直接接 `ApplyCreationDef`）：统一创建部件与玩家骨架/bind pose，或按玩家骨架重新导出创建部件（以及女/男动画集），再验证服装、武器挂点、脚底、移动/战斗；在此之前世界外观只能保持“只身高/体格”并如实列出。其他待决仍是：`WorldMap()`（LingXuJie vs L_ReplicaMap17，需 owner）、选角/登录 UI、重名/持久化/服务端、返回再进。上一轮见第 535 节。
+
+### 官方机制三问
+
+1. **官方机制**：实际姿态 leader 是玩家 `ACharacter` 的 `USkeletalMeshComponent`（`GetMesh()`）；follower 用 `USkinnedMeshComponent::SetLeaderPoseComponent`（`Engine/Source/Runtime/Engine/Classes/Components/SkinnedMeshComponent.h:1884`）共享 leader 的骨骼姿态；follower 是独立 `ASkeletalMeshActor`，用 `AActor::AttachToComponent` + `FAttachmentTransformRules::KeepWorldTransform` 跟随玩家网格；隐藏渲染通过 `USceneComponent::SetVisibility(false, false)`（不传播，保留剑的子组件），并设 `VisibilityBasedAnimTickOption=AlwaysTickPoseAndRefreshBones` 让隐藏 leader 继续 tick 姿态。
+2. **官方名字**：`ASkeletalMeshActor`、`USkeletalMeshComponent::SetLeaderPoseComponent`、`AActor::AttachToComponent`、`FAttachmentTransformRules::KeepWorldTransform`、`USkinnedMeshComponent::VisibilityBasedAnimTickOption`、`AActor::Tags`（reset 清理）、`UWorld::SpawnActor`。
+3. **与官方差**：现有 `ALXJCharacter::ApplyCreationDef` 只缩放玩家合并 `SK_Man`；创建 base/hair/face 是另一套骨架资产，直接 leader pose 渲染会产生服装变形。本块只做 debug spike 证明机制，不接正式角色；正式集成前需要骨架统一/重定向，不是再写一段 follower 代码就能解决。
+
+### 验证
+
+- 资源基线（`Saved/scratch/probe_appearance_meshes.py`）：player `SK_Man` bind heightY 168.9、skeleton `/Game/.../SK_Man_Skeleton`；creation base M 150.0、W 149.3，skeleton 分别为 `SK_CreationBase_Skeleton`/`SK_CreationBaseW_Skeleton`。
+- PIE API（`probe_world_appearance_api.py`）：player mesh relative scale `0.953357`、relative location z `-119.23`、relative rotation (0,180,90)；Python 可用 `set_leader_pose_component`、`attach_to_component`、`set_absolute`、`set_visibility`；`GameplayStatics.spawn_actor_from_class` 不在 Python 暴露，故用 C++ debug command。
+- `powershell -File Tools/live_compile.ps1` → `Live coding succeeded`（22:05:49）。
+- PIE `L_ReplicaMap17`：`bash Tools/uepy.sh Saved/scratch/world_appearance_spike.py` → `WORLD_APPEARANCE: spike requested (sex=1 hair=0 face=0)`；日志：`[LingXuJie] WORLD-APPEARANCE: spike sex=1 hair=0 face=0 base=ok hair=ok face=ok followers=3 leaderScale=(0.953,0.953,0.953) hidden=1`。截图 `LXJ495_spike.png`（女性 base/hair，原男网格隐藏，剑/相机/HUD 保持，裙摆大拉伸）。`Saved/scratch/world_appearance_reset.py` → `WORLD-APPEARANCE: reset (leader restored=1)`；截图 `LXJ495_reset.png`（默认男恢复）。
+- 相机正面尝试：`appearance_front_pause.py` 在 PIE 设 `SetGamePaused(true)` 并把 camera boom world yaw 0→180，截图 `LXJ495_spike_front.png` 仍是背面；该尝试失败，不能当正面证据（`appearance_unpause.py` 已恢复并 reset）。
+- 日志：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（73 lessons，+1 documented）。最终 UBT/run_tests **未跑**（debug-only spike，按卡 Live Coding；见上）。
+- 现场：编辑器 pid 11892，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`（`SetCameraTransform` 校正后 Status `default view: yes`）、`windows: none`；PIE 已停；`Saved/Screenshots` 317 张。
+
+### 偏差、覆盖与盲区
+
+- **偏差**：① spike 是调试命令、未接正式 `ApplyCreationDef`；② 只用了 sex=1 hair=0 face=0（命令支持参数但未逐项测）；③ 正面视角尝试失败；④ 仅 Live Coding 编译，未跑最终 UBT/run_tests，新增调试命令不在 on-disk 模块里；⑤ 服装变形（红色裙摆）明显，机制可用但质量不合格；⑥ 世界图仍是 `L_ReplicaMap17` 直开 PIE（未改 `WorldMap`，未创建一个女角色从 `L_CharMake` 直接进入世界；创建→世界流程仍用上一块证据）。
+- **覆盖**：玩家隐藏网格+follower 的 spawn/attach/leader pose/隐藏/恢复机制；3 个 follower（女性 base + w_hair01 + w_face01）；剑/相机/HUD 保持；重置；日志/资产基线；不涉及类布局/资产改动。
+- **盲区（不得声称）**：没有验证其他性别/发型/脸型；没有验证移动/战斗中的服装与武器挂点；没有正面展示脸/发；没有接入 `ALXJCharacter::ApplyCreationDef`；没有统一/重定向骨架，服装变形可能需要在资产管线里解决；没有验证性能/渲染/联机/Shipping；没有改 `WorldMap()`、选角/登录 UI、重名/持久化/服务端、返回再进；最终 UBT 未跑。
+
+### 下一步
+
+- 先做**骨架/部件资产方案**（建议独立卡）：检查创建 base/hair/face 与玩家 `SK_Man_Skeleton` 的骨骼名/bind pose/权重差异；评估按玩家骨架重新导出创建部件（`export_creation_parts.py --rig` 等）或共享骨架/重定向的可行性；在解决前不要把当前 leader-pose follower 接入 `ApplyCreationDef`，也不要把 spike 截图当世界外观完成。
+- 其他待决（与上一轮相同）：`WorldMap()` 是 `LingXuJie`（P0 combat test）还是 `L_ReplicaMap17`（需 owner 决定）；选角/登录原作 UI、返回登录/角色列表、重名/持久化/服务端、返回再进；UI 图集+毛笔字体、103 场景细化、武器网格挂预览。
+- 未开工前写新任务卡并更新 `current.json`；下一次 C++ 落盘（UBT）时会把本块的 debug commands 一起编入。
