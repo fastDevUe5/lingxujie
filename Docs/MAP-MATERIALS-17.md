@@ -9,6 +9,12 @@
 > 35/69 的 BaseTex 从 DDS 改回 TIF。旧 `NO_V_FLIP` 两槽列表不完整；旧主图另外 10 个 TIF 槽当时是
 > 未翻转 TIF + raw，按固定客户端是反的。见 [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)。
 > 当前 plan SHA `fcb5fb7d…58e3f`；converter ledger `1b03013c…`；import verify `d50548bd…`；最终 287 actor。
+> **LXJ-484 追查（2026-12-16）**：固定 renderer 的 TIF alpha flag `0x10000000` 在 `FUN_6400ac40`（BeginAlphaMeshObject）
+> 分支启用 **alpha test + alpha blend**（`ALPHATESTENABLE=1`，0x6400ad2d 一带）；新 `M_Map17_Masked` 的 alpha test
+> 方向对，客户端额外 blend 未复刻；固定代码的 alpha ref 200 设置路径未定位（200 来自参考头）。91 个 `.tga` 槽
+> 固定 TGA 分支的 DDS loader `FUN_64010fc0` 直读 DDS 行（无 V 翻转），当前 plan 91 槽全 DDS，raw UV 一致。
+> 旧参考源码 `PLMeshObject` 的“该 flag 时关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见
+> [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md) §6。
 > **LXJ-481 历史更新（已被 LXJ-483 取代）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的旧已验收最终 UE
 > UV 为源 V 的 `1-v`；当时新 glTF 管线只显式翻这两槽，贴图/MIC/alpha
 > 绑定不变，`MATERIAL_BIND: PASS`。converter ledger 现 `4ebf4a63…`；材质 ledger 仍 `cb98a80a…`。

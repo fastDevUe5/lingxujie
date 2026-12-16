@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-483 完成（map_rebuild · 全部客户端 TIF 材质身份 + UV V 修正）：固定 CN2025 SS3DRendererForMuk.dll 的 AddTexture TIF 分支（0x64013670）/ 行翻转 loader（0x6400ba70）证明客户端 TIF 加载翻行且无 DDS 回退；14 个 `.tif` 材质槽统一 TIF + 1-raw；LXJ-481 的 2 槽结论不完整（旧主图另 10 个 TIF 槽反；35 草地被误翻），已修正。",
+  "status": "in_progress",
+  "phase": "LXJ-484 进行中（固定 CN2025 客户端渲染剩余盲区）：A TIF 后 D3D 上传是否二次翻转（FUN_64010990/CreateTextureWithBitmap）；B 91 个 .tga 槽的 DDS/TGA 身份与方向；C alpha TEX_FLAG_ALPHA_OPASITY 渲染语义；D 是否有客户端参考帧。只追证据，未查明如实写；不拿旧验收替代。",
   "last_completed": {
     "id": "LXJ-483",
     "file": "Docs/tasks/LXJ-483-tif-material-client-mapping-17.md",
@@ -11,7 +11,11 @@
     "summary": "固定客户端 SS3DRendererForMuk.dll（SHA-256 75d65e76…）反编译：AddTexture FUN_64013670 对 .tif/.TIF 只走 TIF 分支（FUN_6400ba70 -> FUN_6400bd40；无 DDS 回退），FUN_6400ba70 把源行 r 写到目标行 height-1-r。客户端 raw STM UV + TIF 被 loader 翻行 = TIF(1-raw)，故 UE 未翻转 TIF 必须 UV=1-raw。固定 STM 14 个 TIF 槽（13 resolved + test4 无载荷），不是旧 NO_V_FLIP 的 2 个；旧主图 10 个 TIF 槽（25/28/40/44/46/89/92/101/103/104）是 TIF+raw（当时反），35/43 是历史例外；35/69 新材质曾按 dds>tif>tga 绑 DDS（DDS 是 TIF 的 V 翻转版），所以 LXJ-481 只翻 35/43 时 43 正确、35 被翻反（草地回退）、另外 10 个仍错。LXJ-483：STM .tif 强制 TIF、.tga 仍 dds>tga；converter 对全部 .tif 槽写 1-raw；35/69 MIC BaseTex 改回 TIF；其它 91 个 .tga 槽不改。",
     "verified": "固定客户端代码证据：SS3DRendererForMuk.dll 75d65e76… / image base 0x64000000 / FUN_64013670（AddTexture）TIF 分支 / FUN_6400ba70 行翻转（Ghidra 12.2，见 Docs/MAP-TEXTURE-V-TRUTH-17.md）。数据/材质：material plan RESOLVED 104 / MISSING 1 (test4) / MASKED 10；35/69 chosen __tif；plan SHA fcb5fb7d…；MATERIAL_PLAN_VERIFY PASS；converter ledger 1b03013c… / MAP_CONVERT_VERIFY PASS；reimport 12/106（PENDING 12 / RUN 12 / PASS）；import verify 第二次 UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY PASS（import ledger d50548bd…）；material build FIX_MIC MI_n_grass_002 / MI_store_11，MESHES_OK 105/105，MATERIAL_BIND PASS；material verify SLOTS_OK 105/105 / MIC_TEX_MISMATCH 0 / MATERIAL_BIND PASS；collision 107 / 0 changed / PlayerStart 1 / 287 actor / COLLISION_BUILD PASS；level 287 / manifest f9267756… / LEVEL_REOPEN PASS；lighting plan 76fafc27… / LIGHTING_VERIFY PASS；相机默认。UV 对照（旧验收 vs 新）：10 个旧 TIF 槽 same->vflip、35/43 same、69/96 vflip；按固定客户端正确。截图 *_tiftruth_before.png 与修复后；type3 另有 16 个旧/新顶点历史不匹配。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-484",
+    "file": "Docs/tasks/LXJ-484-client-render-blindspots-17.md",
+    "objective": "追查固定 CN2025 客户端剩余渲染盲区：A TIF loader 后的 D3D 上传二次翻转；B 91 个 .tga 槽 DDS/TGA 方向；C alpha 渲染语义；D 客户端参考帧。逐项给证据或明确未查明。"
+  },
   "next_candidates": [
     {
       "scope": "character",

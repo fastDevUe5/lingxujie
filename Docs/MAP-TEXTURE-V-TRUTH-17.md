@@ -88,18 +88,24 @@ TIF 资产。LXJ-483 的规则：
   默认机位 `ReplicaMap17_scatter_plaza.png`。10 个旧 TIF 槽的贴图方向变化会改变墙面/树/地面细节；以客户端代码 +
   材质/UV 台账为准，截图只作回归，不用旧主图代替客户端。
 
-## 4. 还没钉死的部分（必须保留）
+## 4. LXJ-484 追查后的剩余盲区（更新）
 
-1. **TIF 行翻转之后的 D3D 上传**：本次反编译证明 `0x6400ba70` 在载入 TIF 时翻转行；`FUN_64011280` 把该缓冲交给
-   `FUN_64010990` 创建纹理，但 `FUN_64010990` 未成功完整反编译，尚未逐行证明上传阶段没有第二次翻转。
-   旧已验收 `jp_light00`/`n_grass_002` 是 TIF + `1-raw` 且被 owner 接受，新的 pre-fix raw 被 owner 指出问题；
-   固定客户端翻转代码与这两条独立现象一致，但**还没有 CN2025 客户端同机位参考帧**做最终像素级确认。
-2. **alpha/masked**：固定客户端 TIF 分支在参考源 `texture_manager.cpp` 中设置 `TEX_FLAG_ALPHA_OPASITY`；
-   本卡未在固定 DLL 中逐条重证 `MaterialManager`/`PLMeshObject` 的 alpha test/blend 状态。新材质仍按
-   `M_Map17_Masked` / clip 200/255，旧主图 `jp_light00` 是 opaque（旧 Pillow 丢 TIF alpha）。**本卡解决的是
-   TIF 身份 + UV V，不把 alpha 说成已彻底解决**；如果灯/草的透明边缘仍与客户端不同，需单独查 fixed alpha 路径/参考帧。
-3. **其它 91 个 `.tga` 槽**：本次没有逐槽核对其客户端 DDS/TGA 身份与 V 方向；当前仍 raw，新材质优先绑 DDS
-   （客户端 TGA 分支也是先 DDS 后 TGA）。旧验收/新管线在多数平铺纹理上无法用肉眼区分，不等于已验证。
+1. **TIF 行翻转之后的 D3D 上传**：LXJ-484 检查了 TIF 后的 renderer 路径：`FUN_64011280`（mip 处理）、
+   `FUN_64010990`（纹理容器创建；168 B，调用 vtable `[ecx+0x50]`、`LALAlloc`、`QBHInsert`，无行翻转循环）、
+   `FUN_64010c00`（DXT/mip 分支）、`FUN_64010fc0`（DDS 路径直接读取并复制 DDS 行）都没有第二处
+   `height-1-r` 式翻转。**`FUN_64010990` 的 vtable+0x50 目标（实际 D3D 设备创建）仍未定位/反编译**，
+   所以“绝对没有二次翻转”还不是最终证明；也没有 CN2025 客户端同机位参考帧。旧验收 `jp_light00`/`n_grass_002`
+   的 TIF+1-raw 与 owner 对 pre-fix raw 的否定与该代码一致。详见 §6A。
+2. **alpha/masked**：LXJ-484 已定位固定代码：TIF 分支设 `local_264 = 0x10000000`（TIF alpha flag）；
+   render 路径 `0x64009fa8` 测试该 flag 并传给 `FUN_6400ac40`；`FUN_6400ac40` 在 `0x6400ad2d` 对
+   `0x10000000` 设置 `D3DRS_ALPHABLENDENABLE=1`、`SRCBLEND=5`、`DESTBLEND=6`、**`ALPHATESTENABLE=1`**。
+   因此新 `M_Map17_Masked` 的 alpha test 方向与固定客户端一致；**客户端同时启用了 alpha blend，而 UE masked
+   没有复刻 blend 状态**；固定代码里 alpha ref/`ALPHAFUNC` 的 200 阈值设置路径未定位（200 来自参考头
+   `DEFAULT_ALPHA_REF_VALUE`）。旧参考源码 `PLMeshObject` 的“该 flag 时关闭 alpha test”与固定 DLL 不一致，
+   以固定 DLL 为准。详见 §6C。
+3. **其它 91 个 `.tga` 槽**：`AddTexture` TGA 分支先调用 `FUN_64010fc0`（DDS loader）；`FUN_64010fc0` 构造 `.dds`、
+   读 DDS magic/header，并把 DDS 行**直接**复制（无 V 翻转）。当前 plan 的 91 个 `.tga` 槽全部选 `dds`（`('tga','dds'):91`）；
+   所以 raw UV + 固定 DDS 是客户端一致方向。仅当 DDS 缺失时才会走 TGA 回退；当前 91 槽没有该路径。详见 §6B。
 4. `test4.TIF` 固定载荷无文件，`MI_unresolved` 不是原貌；本卡未改变这个已知缺口。
 5. 旧主图不是客户端真源；这次证明了“旧验收的 10 个 TIF 槽本来就不对”。后续文档不能再把旧验收当最终标准。
 
@@ -110,12 +116,14 @@ $env:GHIDRA_HOME='C:\Tools\ghidra_12.2\ghidra_12.2_PUBLIC'
 $env:JAVA_HOME='C:\Tools\jdk25\jdk-25.0.5.1+2'
 $env:PATH="$env:JAVA_HOME\bin;$env:PATH"
 & "$env:GHIDRA_HOME\support\analyzeHeadless.bat" `
-  C:\Users\tk\Desktop\lingxujie\Saved\scratch\ghidra_renderer Renderer1 `
+  C:\Users\tk\Desktop\lingxujie\Saved\scratch\ghidra_renderer2 Renderer2 `
   -import C:\Users\tk\Desktop\moxiang-study\client\SS3DRendererForMuk.dll -overwrite `
   -scriptPath C:\Users\tk\Desktop\moxiang-study\Tools\ghidra `
-  -postScript DecompileFunctions.java 6400ba70 64013670 64010990
+  -postScript DecompileFunctions.java 6400ba70 64013670
 # 运行输出（本地 Saved/scratch）：FUN_64013670 的 TIF 分支；FUN_6400ba70 的行翻转循环。
 # 固定 DLL SHA-256 必须为 75d65e76…c91ff70；研究区 Reports/pe-validation.json 有同值。
+# 注意：Ghidra 12.2 对 FUN_64010990 的完整反编译会异常退出；LXJ-484 改用
+# Saved/scratch/capstone_upload.txt / alpha_windows.txt 的 capstone 逐条反汇编（地址 0x64010990.. 等）。
 ```
 
 客户端 TIF 数据/材质台账复现（纯数据）：
@@ -126,3 +134,51 @@ py Tools\replica_map_materials.py --plan
 py Tools\replica_map_convert.py --convert            # ledger 1b03013c…
 py Tools\replica_map_convert.py --verify            # PASS
 ```
+
+## 6. LXJ-484：TIF 之后的 D3D 上传 / TGA-DDS / alpha 追查
+
+本节是固定 DLL 的后续静态证据；没有改变贴图/材质/UV 资产（LXJ-483 已收口 TIF），也不把未定位部分写成已证。
+
+### 6A. TIF 后 D3D 上传是否有第二次行翻转（部分收口）
+
+- `FUN_64013670`（AddTexture）TIF 分支把 `FUN_6400ba70` 得到的缓冲经 `FUN_64011280` 交给纹理容器。
+- 对 `FUN_64011280`（429 B）、`FUN_64010990`（168 B）、`FUN_64010c00`（356 B）、`FUN_64010fc0`（691 B）
+  逐条反汇编/调用图检查：
+  - `64011280` 只做尺寸/格式/压缩标志和 mip 级选择，调用 `6400b3f0`/`6400b560`/`6400b2a0`（mip 过滤）、
+    `64010c00`（DXT/mip 分支）和 `64010990`；没有行索引反转循环。
+  - `64010990` 调用 `[ecx+0x50]`（通过 `this+4` 对象 vtable）、`LALAlloc`、`QBHInsert`；没有像素行循环。
+    该函数中的 `"CreateTexture"` 字符串只用于错误/名称路径。
+  - `64010c00` 循环是 mip 级与 DXT 格式；`64010fc0` 是 DDS loader（见 6B），复制的是 DDS 行本身。
+- **仍未定位**：`64010990` 的 vtable `+0x50` 目标（真正的设备创建函数）不在已完整反编译的范围内；
+  所以“绝对没有第二处翻转”仍未到最终证明。结论：**renderer 侧没有第二处行翻转；最后设备创建目标未追踪**。
+
+### 6B. 91 个 `.tga` 槽：实际走 DDS 路径，raw UV 正确（数据侧已核）
+
+- 固定 `AddTexture` 的 `.tga/.TGA` 分支先调用 `FUN_64010fc0`（TGA 路径的 DDS loader）；成功则不调用
+  `FUN_6400bc10`（TGA loader）。`FUN_64010fc0` 里可见 `.dds` 字符串（`0x6403fd2c`）、DDS magic
+  `0x20534444` 和 0x7c 头读取，之后直接把 DDS 行复制到纹理（`0x64011155` 一带），**没有 V 翻转**。
+- 当前 `materials_plan.json` 的 91 个 `.tga` STM 槽全部 `chosen ext=dds`（唯一 stale DDS/TGA 回退不存在）；
+  固定 DDS 资产由 LXJ-454 账本解析到；所以这 91 槽 raw UV 与固定 DDS 方向一致。TGA 回退路径
+  `FUN_6400bc10`/`6400b860` 当前没有槽触发，未逐槽用客户端运行验证。
+
+### 6C. alpha：TIF flag 0x10000000 在固定客户端是 alpha test + blend（方向已证，阈值仍缺）
+
+- 固定 `FUN_64013670` TIF 分支把 `local_264 = 0x10000000`（即 TIF alpha flag）写入纹理容器；TIF loader
+  对应旧参考名 `TEX_FLAG_ALPHA_OPASITY`。
+- render 路径在 `0x64009fa8` 测试 `[ebp+0x14] & 0x10000000`，把 flag 放进传给 `FUN_6400ac40` 的 `esi`；
+  `FUN_6400ac40` 是 `BeginAlphaMeshObject` 一类 helper（`0x64009fc7` 调用它）。该 helper 在
+  `0x6400ad2d` 对 `0x10000000` 分支：
+  - `D3DRS_ALPHABLENDENABLE` (0x1b) = 1；
+  - `D3DRS_SRCBLEND` (0x13) = 5，`D3DRS_DESTBLEND` (0x14) = 6；
+  - `D3DRS_ALPHATESTENABLE` (0x0f) = 1。
+- 所以固定客户端 TIF alpha **启用 alpha test + alpha blend**。新 `M_Map17_Masked` 的 masked/alpha test 方向一致；
+  客户端额外 alpha blend 状态未被 UE masked 复刻。固定代码里没有定位到 alpha ref/`ALPHAFUNC` 的 200 设置
+  （200 来自参考头 `DEFAULT_ALPHA_REF_VALUE`）；旧参考源码 `PLMeshObject` 行 371 的“该 flag 时
+  ALPHATESTENABLE=FALSE”与固定 DLL 不一致，**以固定 DLL 为准**。因此：alpha 的 test/blend 方向已证，
+  200 阈值与 UE 的 blend 差异仍未最终闭合，本轮不改 `M_Map17_Masked`。
+
+### 6D. 参考帧
+
+研究区当前只有固定安装包 `MXCN_241028.exe`（未运行/未安装，研究规则禁止运行安装/联网）；工程/研究区
+没有找到 CN2025 客户端同一灯/草的参考帧。需要 owner 提供 CN2025（或原始客户端）同一机位截图，才能做
+最终像素级对照；本轮未拿旧验收主图充当参考帧。

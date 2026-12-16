@@ -712,5 +712,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L052",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "固定 CN2025 客户端 TIF alpha flag 0x10000000 启用 alpha test+blend；91 个 .tga 槽走 DDS 直读 raw；旧参考源码 alpha 分支与固定 DLL 不一致",
+    "evidence": "LXJ-484：SS3DRendererForMuk.dll（75d65e76…）FUN_64013670 TIF 分支写 local_264=0x10000000；render 路径 0x64009fa8 测试 [ebp+0x14]&0x10000000，0x64009fc7 调用 FUN_6400ac40；FUN_6400ac40 在 0x6400ad2d 对该 flag 设置 D3DRS_ALPHABLENDENABLE=1、SRCBLEND=5、DESTBLEND=6、ALPHATESTENABLE=1。旧参考源码 PLMeshObject 371 行在 TEX_FLAG_ALPHA_OPASITY 时关闭 alpha test，与固定 DLL 相反。91 个 STM .tga 槽全部 chosen ext=dds；TGA 分支调用 FUN_64010fc0（DDS loader: 0x20534444 magic/0x7c header/.dds 字符串）并把 DDS 行直接复制，无 V 翻转。新 M_Map17_Masked 有 alpha test、无 alpha blend；固定 ALPHAREF 200 设置路径未定位。",
+    "rule": "固定客户端为真源：TIF alpha flag 0x10000000 走 alpha test+blend；不能按旧参考源码“该 flag 关 alpha test”实现。新 masked 与客户端 test 方向一致但 blend 未复刻，alpha ref 200 未从固定代码定位；91 个 .tga 槽当前走 DDS 直读 raw，不需像 TIF 那样翻 V。",
+    "check": "固定 DLL SHA=75d65e76…；Ghidra/capstone 地址 0x64009fa8（test 0x10000000）/0x6400ad2d（ALPHATESTENABLE+blend）/0x6400ac40（helper）；materials_plan：tga 槽 91 个全部 ext=dds。",
+    "repro": "研究区 SS3DRendererForMuk.dll；运行 Ghidra/capstone 反汇编上述地址；py Tools\\replica_map_materials.py --verify-inputs/--plan 看每个 STM 槽 chosen ext。",
+    "second_check": "独立数据路径：材质 plan 91 个 .tga 全部 DDS；固定 DLL DDS loader FUN_64010fc0 直接复制行；旧参考源码与固定 DLL 矛盾，说明以固定 DLL 为准。",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

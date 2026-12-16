@@ -139,6 +139,12 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
   LXJ-483 把 35/69 材质改回 TIF 并统一 1-raw。用户报告的 `stm_material_043` 是槽 43。
 - converter ledger `1b03013c…`；reimport 12 桶；材质只修 2 个 MIC；最终 287 actor。
 
+**TIF alpha / TGA-DDS（LXJ-484）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
+`FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；
+新 `M_Map17_Masked` 的 alpha test 方向一致但未复刻 blend，alpha ref 200 的固定路径未定位。
+91 个 `.tga` 槽走 TGA 分支的 DDS loader `FUN_64010fc0`（直读 DDS 行、无 V 翻转），当前 plan 全 DDS + raw；
+旧参考源码“该 flag 关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见 `MAP-TEXTURE-V-TRUTH-17.md` §6。
+
 ```powershell
 py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
