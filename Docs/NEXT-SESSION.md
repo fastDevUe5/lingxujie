@@ -13619,3 +13619,44 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - CREATE-003 下一块（建议）：① 处理 A 聚落装饰（`daco00` 招牌/灯笼等，参考裁切的浅色墙/招牌证据不足，先核对）；② `py Tools/bake_ground.py --map 103` + `make_client_ground_material` 把地面换成原作 tile；③ 用参考截图核对机位/角色朝向，必要时在不恢复自由相机的前提下只调固定机位参数（C++ 小改，另写卡）；④ 如要完整 103，再评估 B 聚落与 `login_*` 道具。
 - 之后：UI 图集 + 毛笔字体、CREATE-005（取消返回/重名/进入世界核对）、武器网格挂预览、创建预览水平旋转时两套 follower 是否跟随 base（当前未测，需在下一块确认）。
 - 未开工前先写新任务卡并把 `current.json` 改成 `in_progress`。
+
+## 534. LXJ-493 完成：创建预览整组旋转跟随（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-493：修掉 `L_CharMake` 创建预览水平旋转时只转 base 的问题。现在水平旋转（`ALXJCharMakePawn::AddOrbitInput`）会把当前性别的整组 17 个 actor（base 1 + 8 发型 + 8 脸型）一起转到同一个 `CharacterYaw`；发型/脸型不再留在 yaw 0 与 base 错位。
+- 根因：`LXJCharMakePawn::ApplyCamera` 原来只对 `PreviewTarget`（base）调用 `SetActorRotation(Desired)`；发型/脸型是独立的 `ASkeletalMeshActor`（`SpawnPart` 里 `SetLeaderPoseComponent` 只共享姿态，不共享 actor 变换），所以它们在旋转时保持 yaw 0。修复前 PIE 探针（`Saved/scratch/probe_preview_rotation.py`）：base yaw 0→45、hair yaw 0→0、attached=False。
+- 修复：`LXJCharMakePawn.cpp` 的 `ApplyCamera` 从 `PreviewTarget->Tags` 读取 `CreationPreviewSex*` tag，再对世界里所有带该 sex tag 的 `ASkeletalMeshActor` 调用 `SetActorRotation(Desired)`（保持 base 的 roll 90）；找不到 sex tag 时回退为只转 target。**没有**把 follower attach 到 base：`ASkeletalMeshActor` 的 root 就是 `USkeletalMeshComponent`（`Engine/Source/Runtime/Engine/Private/Animation/SkeletalMeshActor.cpp:23`），base 为了身高/体格会缩放该组件，attach 会让发型/脸型继承第二层缩放。同时更新了 `FindVisibleCreationPreview` 上过时的“八个发型都带 CreationPreview”注释。
+- 回归检查：`LXJCreationWidget.cpp` 的 `LingXuJie.CharMakePanelCheck` 在默认男状态新增 rotation 断言：`RotationPawn->Tick(0.f)` 确保 `PreviewTarget` 是当前可见 male base；`AddOrbitInput(FVector2D(40,0))` 后检查 sex-0 的 17 个 actor yaw 都等于 `GetCharacterYaw()`（330.0）且 off-yaw=0，再 `AddOrbitInput(FVector2D(-40,0))` 检查回到起始 yaw（0）；通过时报告写 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`。另加 `LingXuJie.CharMakeRotate <deltaX>` 调试命令（调同一个 `AddOrbitInput`，不绕开输入路径）供机器检查/截图。
+- 面板检查：`CHARMAKE_PANEL: PASS failures=0`，报告含上述 INFO 行；同一检查的性别/发型 5–7/各自站姿/身高体格缩放/脚底回归仍全部通过。
+- 视觉证据：`Saved/Screenshots/LXJ493_rotated.png`（1286×760，浮窗 PIE；通过 `LingXuJie.CharMakeRotate 40` 转到 yaw 330；发型/脸型随身体转，面板不变；SHA-256 `cdd3faa866c65dd76fe0ad31514d6249bef03b4d943c29de5ca26d9ebd38fac1`）。随后 `LingXuJie.CharMakeRotate -40` 日志 `yaw 0.0`，复位。
+- 编译：Live Coding 三次成功（21:19 修复、21:20 rotation 日志行、21:21 rotation 报告行）：`Live coding succeeded`。**最终 UBT/自动化回归**：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（module `21:39:47`），`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。最终编译模块重开后再次 PIE：`CHARMAKE_PANEL: PASS failures=0` 且报告含 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；`CHARMAKE_SCENE: PASS failures=0`（L_CharMake 14 actors）。
+- 本轮没有改 `Source/LingXuJie/LXJFrontEndModes.cpp`（部件 spawn/可见性/站姿/缩放/脚底逻辑）、没有改 UMG 布局/输入绑定、没有改相机固定机位、没有改 `Content/**`/关卡/资产。
+- 现场：编辑器最终 pid **13364**，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。上一轮状态（LXJ-492）见第 533 节。
+
+### 官方机制三问
+
+1. **官方机制**：创建预览是每个部件一个 `ASkeletalMeshActor` 的装配；姿态用 `USkeletalMeshComponent::SetLeaderPoseComponent`（`SkinnedMeshComponent.h`）共享。actor 变换用 `AActor::SetActorRotation`；整组旋转按 sex tag 遍历全部 17 个 actor 分别设置同一 `FRotator`。不使用 actor 附件来跟随 base，避免 `ASkeletalMeshActor` 的 `SkeletalMeshComponent` root 缩放被继承。
+2. **官方名字**：`ASkeletalMeshActor`、`AActor::SetActorRotation`、`AActor::ActorHasTag`、`TActorIterator<ASkeletalMeshActor>`（`EngineUtils.h`）、`USkeletalMeshComponent::SetLeaderPoseComponent`、`FInputKeyEventArgs`/`APlayerController::InputKey` + `UPlayerInput::ProcessInputStack`（面板检查已有的键盘检查）。
+3. **与官方差**：此前只转 `PreviewTarget` base；`SpawnPart` 的 `SetLeaderPoseComponent` 只处理骨骼姿态，不改变 follower actor 的 world rotation，所以 base 转 45° 时 hair 仍在 0；本块按同一 sex tag 调 17 次 `SetActorRotation`，未改姿态、部件 spawn、可见性、缩放/脚底补偿或相机。
+
+### 验证
+
+- 修复前：`bash Tools/uepy.sh Saved/scratch/probe_preview_rotation.py`（L_CharMake PIE）→ `PREVIEW_ROTATION_PROBE: base yaw 0.0 -> 45.0 | hair yaw 0.0 -> 0.0 | attached=False`。
+- Live Coding：`powershell -File Tools/live_compile.ps1` → `Live coding succeeded`（21:19 修复、21:20 rotation log、21:21 rotation report；module mtime 仍显示 20:52:19，因为 Live Coding 是内存补丁）。
+- PIE 面板检查（浮窗，L_CharMake）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0 |`。
+- 调试命令：`LingXuJie.CharMakeRotate 40` → `[LingXuJie] CHARMAKE: debug rotate drag 40.0 -> yaw 330.0`；`-40` → `yaw 0.0`；同帧截图 `LXJ493_rotated.png` 可见发型/脸型随身体转。
+- 门禁（收尾前）：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（70 lessons，+1 enforced）。
+- 最终 UBT / 自动化：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（21:39:47），`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`（21:40:14）；最终模块重开后 PIE 面板检查与场景检查均 PASS（见上）。
+- 收尾时编辑器关闭被「保存内容」模态框挡住：框里列出 9 个 `SM_LZ_103_*`（LXJ-492 场景建造器 disabled Nanite 但当时未保存的网格改动），用 `Saved/scratch/print_window.ps1` 读出列表后按「保存选中项」（Enter 消息）保存；重开读回这些网格 `nanite_enabled=False`，`M_LZ_103_Ground used_with_nanite=False`（不再需要 Nanite flag），`log_scan` warnings 由 5 distinct/7 total 降到 4 distinct/4 total，无新警告。这是上一块 Content 的收尾，不是本块的源码改动。
+
+### 覆盖与盲区
+
+- 覆盖：active sex（默认 male）base + 8 发型 + 8 脸型共 17 个预览 actor 在 `AddOrbitInput` 后的 yaw 与 `GetCharacterYaw()` 一致，复位后回到起始 yaw；现有面板检查的性别切换/发型 5–7/各自站姿/缩放/脚底、键盘 Enhanced Input（IA_Move）回归；现有 23 条自动化测试回归；日志/工作流门禁。
+- 盲区（未验证不得声称）：本块没有重新注入真实 RMB+Mouse2D 拖动（`IA_Rotate`→`OnRotate` 的映射沿用 2026-11-30 的 `INPUT: rotate drag (0.7, 0.0) -> character yaw 269` 验证；本块只测它调用的同一个 `AddOrbitInput`）；没有逐张验证非默认发型/脸型旋转后的视觉贴合（验证的是 actor yaw 与当前面板状态的回归）；没有验证隐藏性别的 yaw；没有重拍所有站姿/身高组合的旋转图；没有改相机、没有验证竖直拖动/滚轮（owner 2026-12-01 固定机位决定下它们仍被忽略）；未做 Shipping cook。
+
+### 下一步
+
+- 建议下一块 CREATE-005 闭环验证：从 L_Login（Enter）→ L_CharMake（创建）→ L_CharSelect（Enter）→ 世界，核对 `FLXJCharacterDef` 贯穿与 `ALXJGameMode::ApplyCreationDefToPlayer` 的身高/体格缩放；`WorldMap()` 目前是 `/Game/Maps/LingXuJie`，而本机默认工作图是 `L_ReplicaMap17`（需 owner/证据确认目标世界图）；外观（性别/发型/脸型）目前玩家仍是合并网格、仅身高/体格应用，需单列，不得冒充已跨场景生效；重名检查服务同样单列。
+- 其他候选：UI 图集 + 毛笔字体；103 场景装饰/地面（daco00、`bake_ground --map 103`）；武器网格挂预览。
+- 未开工前先写新任务卡并更新 `current.json`。

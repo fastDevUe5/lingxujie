@@ -3,33 +3,33 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-492 完成：L_CharMake 装入固定客户端 103 A 聚落 8 组 + 平地形 + 项目天光；CreationPreview stand-in 定在 (2000,-2750,0)（wall01 前）；面板/预览回归 PASS，PIE 有场景截图。下一块 CREATE-003 细化（装饰/地面/参考对照）或 UI/CREATE-005。",
+  "phase": "LXJ-493 完成：L_CharMake 创建预览水平旋转时，当前性别 17 个 actor（base+8 发型+8 脸型）一起转到同一 yaw；面板检查新增 rotation 断言与 INFO 行，新增调试命令和旋转截图。下一块建议 CREATE-005 完整创建闭环（从 L_Login→L_CharMake→L_CharSelect→世界），并先确认目标世界图（WorldMap 目前是 /Game/Maps/LingXuJie，本机默认工作图是 L_ReplicaMap17）与外观跨场景的真实边界。",
   "last_completed": {
-    "id": "LXJ-492",
-    "file": "Docs/tasks/LXJ-492-charmake-103-scene.md",
-    "commit": "344e4a9",
-    "summary": "Tools/build_creation_scene.py 改成 L_CharMake 的 103 A 聚落建造器：只放 103_daco01/floor00/floor01/light00/pillar02/wall01/wall02/wall_inn_04 + 103 平地形 + 项目天光；复用已有 /Game/Moxiang/103_* 贴图与 M_Moxiang_Building* 主材质（不重建），缺失才新建 SM_LZ_103_*/M_LZ_103_*/M_LZ_103_Ground；CreationPreview stand-in 最终放 (2000,-2750,0)（原计划 (2650,-1800) 的 A 聚落几何中心在 PIE 只看天空/暗墙）；GameMode 保持 LXJCharMakeGameMode；新增 Tools/build_charmake_scene.sh 官方 commandlet 包装（>12 资产、GUI 关闭）；build_frontend_maps.py 注释指向新建造器。M_LZ_103_Ground 保存 used_with_nanite=True，建造器加 ensure_nanite_usage；log_allowlist 记录 MapCheck 警告与 GetCurrentLevel count 1→2。未改 C++/UMG/输入，未重跑 UBT/run_tests。",
-    "verified": "编辑器关闭后 bash Tools/build_charmake_scene.sh -> CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)；日志 loaded L_CharMake/cleared 4 actors/default game mode LXJCharMakeGameMode/terrain placed/arch 8 of 8 placed (8 textured)/preview stand-in at (2000,-2750,0)/saved (saved=True)。重开后 bash Tools/uepy.sh Saved/scratch/check_charmake_scene.py -> level=/Game/Maps/L_CharMake actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode / CHARMAKE_SCENE: PASS failures=0。在编辑器内再跑 Tools/build_creation_scene.py（资源已存在）-> 8/8 existing mesh + 8/8 placed、material M_LZ_103_Stone enabled Nanite usage、PASS。浮窗 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；SlateInspector Screenshot 保存 Saved/Screenshots/LXJ492_scene.png（1286x760，红窗墙+绿色地面+角色+右侧面板，sha256 13b4cbaf...）。probe_103_nanite.py -> SM_LZ_103_TERRAIN nanite_enabled=False、M_LZ_103_Ground used_with_nanite=True。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（69 lessons，+2）。现场：编辑器 pid 13416 停在 L_ReplicaMap17（287 actors）+ 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
+    "id": "LXJ-493",
+    "file": "Docs/tasks/LXJ-493-charmake-preview-rotation-followers.md",
+    "commit": "3d4cf8f",
+    "summary": "根因是 ALXJCharMakePawn::ApplyCamera 只对 base PreviewTarget 调 SetActorRotation；发型/脸型是独立 ASkeletalMeshActor，SetLeaderPoseComponent 只共享姿态，水平旋转时留在 yaw 0（修复前探针 base 0→45、hair 0→0）。修复：按 base 的 CreationPreviewSex* tag 对同 sex 的全部 17 个 actor 调 SetActorRotation（保持 base roll 90），找不到 sex tag 时回退只转 target；不 attach follower，因为 ASkeletalMeshActor 的 root 是会被身高/体格缩放的 SkeletalMeshComponent，attach 会二次缩放。LXJCreationWidget.cpp 的 LingXuJie.CharMakePanelCheck 在默认男状态新增 rotation 断言（AddOrbitInput +40/-40，17 个 actor yaw 与 GetCharacterYaw 一致，复位；报告成功 INFO 行），并加 LingXuJie.CharMakeRotate 调试命令；FindVisibleCreationPreview 旧注释同步。未改 FrontEndModes 部件 spawn/可见性/站姿/缩放/脚底、UMG/输入、相机固定机位、Content/资产。",
+    "verified": "修复前：Saved/scratch/probe_preview_rotation.py -> base yaw 0->45 | hair yaw 0->0 | attached=False。Live Coding 3 次成功（修复 21:19、rotation 日志 21:20、rotation 报告 21:21）。PIE L_CharMake 面板检查：CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0；调试命令 LingXuJie.CharMakeRotate 40 -> 日志 debug rotate drag 40.0 -> yaw 330.0，-40 -> yaw 0.0；截图 Saved/Screenshots/LXJ493_rotated.png（sha256 cdd3faa8...）显示发型/脸型随身体转。最终 UBT：bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 21:39:47）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED（21:40:14）。重开后最终模块 PIE：CHARMAKE_PANEL: PASS failures=0（含同一条 INFO rotation 行）；check_charmake_scene -> actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode / CHARMAKE_SCENE: PASS failures=0。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（70 lessons，+1 enforced）。收尾关闭被保存内容框挡住，框里为 LXJ-492 遗留的 9 个 SM_LZ_103_* 网格 Nanite-disable 改动，保存后重开 probe_103_nanite：SM_LZ_103_TERRAIN/FLOOR00/WALL01 nanite_enabled=False，M_LZ_103_Ground used_with_nanite=False（不再需要 flag，log_scan warnings 从 5/7 降到 4/4）。最终现场：编辑器 pid 13364 停在 L_ReplicaMap17（287 actors）+ 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "CREATE-003 细化：核对参考裁切中的浅色墙/招牌并评估加入 daco00 等 A 聚落装饰；用 py Tools/bake_ground.py --map 103 + make_client_ground_material 换掉纯色地面；固定机位参数/角色朝向按参考再对照（如要改 C++ 另写卡）；检查水平旋转时两套 follower 是否跟随 base。"
+      "reason": "CREATE-005 完整创建闭环：在 PIE 跑 L_Login Enter -> L_CharMake 创建 -> L_CharSelect Enter -> 世界，核对 FLXJCharacterDef 贯穿与 ALXJGameMode::ApplyCreationDefToPlayer（目前只应用身高/体格缩放）；先确认 WorldMap() 应为 /Game/Maps/LingXuJie（当前硬编码）还是 L_ReplicaMap17（本机默认工作图）；性别/发型/脸型/武器外观跨场景目前玩家仍用合并网格，需单列，不得冒充已生效；重名检查服务同样单列；处理取消/重复进入/失败路径。"
     },
     {
       "scope": "character",
-      "reason": "UI：接入 UI 图集与毛笔字体（面板仍是代码样式），核对建角界面 251×389 底图/文案。"
+      "reason": "UI 图集 + 毛笔字体接入（当前面板是代码样式；研究区 client/Image/2D 只有 1-8.tif，CHARMAKEDLG 251×389 的图集页归属仍需定位；login bars 已在 Content/Replica/Textures/Loose/Image/2D）。"
     },
     {
       "scope": "character",
-      "reason": "CREATE-005：取消返回登录、重名检查服务、进入世界后的数值/外观核对与完整创建闭环（当前创建后只 travel 到 L_CharSelect）。"
+      "reason": "CREATE-003 细化：daco00 招牌/灯笼装饰、bake_ground --map 103 换掉纯色地面、参考裁切的浅色墙/招牌核对、固定机位参数对照（若改 C++ 另写卡）。"
     },
     {
       "scope": "character",
-      "reason": "武器网格挂预览与清理/补修无引用实验材质（M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap 仍在 log_allowlist）。"
+      "reason": "武器网格挂预览与清理/补修无引用实验材质（M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap 仍在 allowlist）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ-491（运行时性别切换）、LXJ-492（103 A 聚落场景第一版）已完成；下一步 CREATE-003 细化或 UI/CREATE-005。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ-491（运行时性别切换）、LXJ-492（103 A 聚落场景第一版）、LXJ-493（预览整组旋转跟随）已完成；下一步 CREATE-005 完整创建闭环，或 UI/场景细化。"
 }
