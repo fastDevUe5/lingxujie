@@ -92,6 +92,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
+- 提交：工作提交 `a2640bb`（指针 `5f9e6ab`）。
 - 验收：PIE `CHARMAKE_PANEL: PASS failures=0`（控件树/动态绑定/空名拦截/按钮/滑块/键盘 Enhanced Input `INPUT: move axis (1.0, 0.0)`）；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。
 - 实测创建闭环：真实 Slate 点击 `创建` → `INPUT: confirm name=少侠 sex=0 hair=1 face=1 weapon=1 height=0.18 build=0.18` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)`；原始日志为 UTF-8 正确中文（MCP 输出中文显示为乱码是工具回传编码问题）。
 - 偏差与风险：重名检查按钮禁用占位（服务未实现）；取消只回默认（返回登录属 CREATE-005）；身高/体格/武器仅改状态、未应用到预览（CREATE-004）；UI 图集/毛笔字体未接入，仍是代码样式；键盘走 `InputKey` + 显式 `ProcessInputStack` 验证（owner 的诛仙窗口占操作系统前台，PIE 未聚焦），真实鼠标用 Slate 事件验证。
