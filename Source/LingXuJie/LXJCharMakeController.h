@@ -34,6 +34,9 @@ public:
 	/** The GameMode hands the spawned panel over once it exists (StartPlay runs after this controller). */
 	void SetPanelWidget(ULXJCreationWidget* InWidget);
 
+	/** The panel this scene is driving; public so the PIE panel check can read the live widget. */
+	ULXJCreationWidget* GetPanel();
+
 private:
 	void OnMove(const FInputActionValue& Value);
 	void OnConfirm(const FInputActionValue& Value);
@@ -41,7 +44,6 @@ private:
 	void OnRotate(const FInputActionValue& Value);
 	void OnZoom(const FInputActionValue& Value);
 
-	ULXJCreationWidget* GetPanel();
 	ALXJCharMakePawn* GetCreationPawn() const;
 
 	UPROPERTY(Transient)

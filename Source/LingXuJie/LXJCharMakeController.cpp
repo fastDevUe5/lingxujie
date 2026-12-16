@@ -13,6 +13,7 @@
 #include "LXJCreationWidget.h"
 #include "LXJFrontEndModes.h"
 #include "LXJFlowSubsystem.h"
+#include "GameFramework/PlayerController.h"
 namespace
 {
 	const TCHAR* IA_MOVE = TEXT("/Game/Input/IA_Move.IA_Move");
@@ -52,6 +53,16 @@ void ALXJCharMakeController::BeginPlay()
 			}
 		}
 	}
+
+	// The creation panel is a real UMG panel with buttons, sliders and a text box: the mouse must reach it.
+	// FInputModeGameAndUI keeps the game (Enhanced Input: Move/Confirm/Cancel/Rotate/Zoom) receiving input
+	// while the cursor can click the panel; the cursor is shown and not hidden when a control captures it.
+	FInputModeGameAndUI InputMode;
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	SetInputMode(InputMode);
+	SetShowMouseCursor(true);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: GameAndUI input mode, mouse cursor shown"));
 }
 
 void ALXJCharMakeController::SetupInputComponent()
@@ -148,15 +159,8 @@ void ALXJCharMakeController::OnMove(const FInputActionValue& Value)
 		{
 			Panel->StepChoice(Axis.X > 0.f ? 1 : -1);
 		}
-		// The preview follows the panel: one merged character per hairstyle, toggled by visibility
-		// (NEXT-SESSION 445/446). Without this call the panel only changed its own labels.
-		if (UWorld* World = GetWorld())
-		{
-			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
-			{
-				Mode->ApplyAppearance(Panel->GetDefinition());
-			}
-		}
+		// The widget pushes its state to the preview GameMode itself (ApplyToPreview), so keyboard and mouse
+		// both go through one notification path (LXJ-488).
 	}
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: move axis (%.1f, %.1f)"), Axis.X, Axis.Y);
 }
@@ -165,12 +169,8 @@ void ALXJCharMakeController::OnConfirm(const FInputActionValue& Value)
 {
 	if (ULXJCreationWidget* Panel = GetPanel())
 	{
-		const FLXJCharacterDef Definition = Panel->GetDefinition();
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: confirm %s"), *Definition.ToLogString());
-		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(this))
-		{
-			Flow->CommitCharacter(Definition);
-		}
+		// The create button calls the same TryCommit (name validation + flow commit) - one state, one path.
+		Panel->TryCommit();
 	}
 }
 
@@ -179,14 +179,6 @@ void ALXJCharMakeController::OnCancel(const FInputActionValue& Value)
 	if (ULXJCreationWidget* Panel = GetPanel())
 	{
 		Panel->ResetSelection();
-		if (UWorld* World = GetWorld())
-		{
-			if (ALXJCharMakeGameMode* Mode = World->GetAuthGameMode<ALXJCharMakeGameMode>())
-			{
-				Mode->ApplyAppearance(Panel->GetDefinition());
-			}
-		}
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: cancel -> defaults"));
 	}
 }
 

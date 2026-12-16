@@ -353,34 +353,36 @@ void ALXJCharMakeGameMode::SpawnCreationPanel(AActor* CharacterActor)
 
 	// Fixed screen-space UMG, not a widget in the world: a character-creation dialog is a HUD, it must not
 	// tilt with the 3D camera. Only the character is 3D (owner, 2026-11-30).
-	ULXJCreationWidget* Widget = CreateWidget<ULXJCreationWidget>(PC, ULXJCreationWidget::StaticClass());
-	if (!Widget)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not create the panel widget"));
-		return;
-	}
-
-	// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py).
-	Widget->SetOptionTable(LoadObject<UDataTable>(nullptr,
-		TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")));
-
-	// Add after the first tick: during StartPlay the game viewport slot is not laid out yet, and the widget
-	// lands at a 0x0 slot. The controller is already alive by then, so bind it in the same callback.
-	TWeakObjectPtr<ULXJCreationWidget> WeakWidget = Widget;
+	//
+	// The widget is created inside the timer callback, not before it. A CreateWidget result that is not yet
+	// in a viewport is only kept alive by the local raw pointer; a GC between StartPlay and the 0.3 s timer
+	// collected it and the panel silently never appeared (measured 2026-12-16 after a Live Coding GC).
+	// Creating it in the callback means nothing needs to survive the wait except the controller (weak).
 	TWeakObjectPtr<APlayerController> WeakPC = PC;
 	FTimerHandle AddHandle;
-	World->GetTimerManager().SetTimer(AddHandle, FTimerDelegate::CreateLambda([WeakWidget, WeakPC]()
+	World->GetTimerManager().SetTimer(AddHandle, FTimerDelegate::CreateLambda([WeakPC]()
 	{
-		if (!WeakWidget.IsValid() || !WeakPC.IsValid())
+		if (!WeakPC.IsValid())
 		{
 			return;
 		}
-		ULXJCreationWidget* Panel = WeakWidget.Get();
+		APlayerController* LivePC = WeakPC.Get();
+		ULXJCreationWidget* Panel = CreateWidget<ULXJCreationWidget>(LivePC, ULXJCreationWidget::StaticClass());
+		if (!Panel)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: could not create the panel widget"));
+			return;
+		}
+		// The labels come from the official UDataTable asset (built by Tools/build_charmake_table.py).
+		Panel->SetOptionTable(LoadObject<UDataTable>(nullptr,
+			TEXT("/Game/UI/DT_CharMakeOptions.DT_CharMakeOptions")));
+		// Add after the first tick: during StartPlay the game viewport slot is not laid out yet, and the
+		// widget lands at a 0x0 slot. The controller is already alive by then, so bind it here.
 		Panel->TakeWidget();
 		// AddToPlayerScreen pins it to the local player's viewport layer, which is the one PIE actually draws.
 		Panel->AddToPlayerScreen(10);
 
-		if (ALXJCharMakeController* Controller = Cast<ALXJCharMakeController>(WeakPC.Get()))
+		if (ALXJCharMakeController* Controller = Cast<ALXJCharMakeController>(LivePC))
 		{
 			Controller->SetPanelWidget(Panel);
 		}

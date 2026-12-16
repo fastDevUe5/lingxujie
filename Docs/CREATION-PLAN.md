@@ -13,8 +13,8 @@
 总顺序固定为：
 
 1. **CREATE-001：42 项数据与建角状态**——已完成。
-2. **CREATE-002：可操作的 UMG 原作面板**——下一块。
-3. **CREATE-003：103 号场景与预览交互**。
+2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
+3. **CREATE-003：103 号场景与预览交互**——下一块。
 4. **CREATE-004：男女外观与武器动作**。
 5. **CREATE-005：完整创建闭环**。
 
@@ -60,6 +60,8 @@
 - 按原作布局与文案复刻，继续使用 UMG 控件，不恢复 Canvas 绘制。
 - 验收：PIE 实际输入姓名、切换性别和选项、拖动两项滑块、取消返回；空白姓名不能创建。保存操作日志与截图。
 
+**结果（LXJ-488，2026-12-16 实测）**：`ULXJCreationWidget` 已按 `$CHARMAKEDLG` 251×389、锚右下 `(-15,-90)` 的坐标重建为可操作 UMG：名字 `UEditableTextBox`、性别/头发/脸/武器四行 `‹ ›` `UButton`、身高/体格 `USlider`、创建/取消 `UButton`；`ALXJCharMakeController` 以 `FInputModeGameAndUI` 显示鼠标，按钮/滑块/文本框 delegate 与 Enhanced Input 调同一份状态，选项变化即时驱动预览。PIE 实测：真实 Slate 点击/拖拽/输入、键盘 `InputKey`→Enhanced Input、空白名被拦、点 `创建` 后 `FLOW: travel -> L_CharSelect`。证据见 `Docs/NEXT-SESSION.md` 第 529 节。**仍为盲区**：重名检查服务（按钮禁用占位）、取消返回登录（CREATE-005）、身高/体格与武器应用到预览（CREATE-004）、UI 图集/毛笔字体（仍是代码样式）。
+
 ### CREATE-003：103 号场景与预览交互
 
 - 先核对原作 103 号场景的地图、相机、灯光、角色站位与面板比例，再改场景构建器。
@@ -80,5 +82,7 @@
 
 ## 五、当前证据边界
 
-CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置；完整项目组为 **21 通过／0 失败**。
-这不等于真实控件、PIE 操作、女性资产、103 号场景或最终创建闭环已经验收。独立 `Tools/run_tests.sh` 需在本块最终改动后另行补跑，不能沿用修改前的结果。
+CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。
+CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/输入、按钮与滑块绑定、空白名拦截、键盘 Enhanced Input，以及 `创建` → `FLOW: travel -> L_CharSelect`；
+最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
+这不等于重名检查、取消返回登录、女性资产、身高/体格/武器应用到预览、103 号场景或最终创建闭环已经验收；这些由后续 CREATE-003/004/005 覆盖。

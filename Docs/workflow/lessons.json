@@ -754,5 +754,47 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L055",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "定时器回调前 CreateWidget 的 UMG 控件会被 GC 吞掉",
+    "evidence": "2026-12-16 PIE 里定时器 0.3s 后未出现 'controller bound'/'screen-space panel added'，面板检查报 no CharMake controller/panel；把 CreateWidget 移进定时器回调后同一检查 CHARMAKE_PANEL: PASS。",
+    "rule": "未进视口的 UWidget 不要跨帧用裸指针/WeakObjectPtr 持有：在回调里 CreateWidget 并立即 AddToPlayerScreen，或用 UPROPERTY 持有。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS",
+    "repro": "git diff 中 LXJFrontEndModes.cpp SpawnCreationPanel：CreateWidget 从定时器前移到回调内",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L056",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "Live Coding/UBT 链接表只含 Build.cs 声明的模块：引用 ApplicationCore 符号会 LNK2019",
+    "evidence": "2026-12-16 Live Coding 控制台：LXJCreationWidget.cpp.obj LNK2019，编译 Result: Succeeded 但链接补丁失败；把 IPlatformInputDeviceMapper::Get() 换成内联 FInputDeviceId::CreateFromInternalId(0) 后 Live coding succeeded。",
+    "rule": "验证/工具代码不要为新符号扩模块依赖；优先用已链接模块的内联 API（FInputDeviceId::CreateFromInternalId），必须加模块时走 UBT 并更新 Build.cs。",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L057",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "owner 的游戏窗口占操作系统前台时，PIE 的 InputKey 按键状态会丢；改用 InputKey + 显式 ProcessInputStack 验证键位",
+    "evidence": "2026-12-16 合成 ProcessKeyDown/PressKey 不进 PIE；PC->InputKey 后等 0.4s，IsInputKeyDown=0；改为 InputKey(Right) 后手动 PlayerInput->ProcessInputStack(controller+pawn)，日志出现 INPUT: move axis (1.0, 0.0)、sex 0->1，CHARMAKE_PANEL PASS。",
+    "rule": "在 owner 其他窗口占前台时不要用 tick 后的 IsInputKeyDown 判断 Enhanced Input 失效；用 InputKey + 显式 ProcessInputStack（或真实聚焦的 PIE 窗口）核对。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS（含 INPUT: move axis）",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

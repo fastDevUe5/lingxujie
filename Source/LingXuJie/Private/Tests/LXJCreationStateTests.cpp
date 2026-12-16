@@ -131,4 +131,34 @@ bool FLXJCreationDefinitionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// LXJ-488: the panel's name box and sliders feed the same definition the buttons/Enhanced Input use.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJCreationPanelStateTest, "LingXuJie.Creation.PanelState",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FLXJCreationPanelStateTest::RunTest(const FString& Parameters)
+{
+	ULXJCreationWidget* Widget = NewObject<ULXJCreationWidget>();
+	TestFalse(TEXT("a new panel starts with an empty name"), Widget->GetDefinition().HasValidName());
+	TestEqual(TEXT("empty name is not committed"), Widget->TryCommit(), false);
+
+	Widget->SetName(TEXT("  少侠  "));
+	TestEqual(TEXT("set name reaches the definition"), Widget->GetDefinition().Name, FString(TEXT("少侠")));
+	TestTrue(TEXT("trimmed name can commit"), Widget->GetDefinition().HasValidName());
+
+	Widget->SetName(TEXT(" \t "));
+	TestFalse(TEXT("whitespace-only name cannot commit"), Widget->GetDefinition().HasValidName());
+	TestEqual(TEXT("whitespace-only name is not committed"), Widget->TryCommit(), false);
+
+	Widget->SetHeight(-1.f);
+	TestTrue(TEXT("height slider clamps to 0"), FMath::IsNearlyEqual(Widget->GetDefinition().Height, 0.f));
+	TestTrue(TEXT("height 0 is scale 0.9"), FMath::IsNearlyEqual(Widget->GetDefinition().HeightScale(), 0.9f));
+	Widget->SetHeight(2.f);
+	TestTrue(TEXT("height slider clamps to 1"), FMath::IsNearlyEqual(Widget->GetDefinition().Height, 1.f));
+	TestTrue(TEXT("height 1 is scale 1.1"), FMath::IsNearlyEqual(Widget->GetDefinition().HeightScale(), 1.1f));
+	Widget->SetBuild(0.75f);
+	TestTrue(TEXT("build slider stores its value"), FMath::IsNearlyEqual(Widget->GetDefinition().Build, 0.75f));
+	TestTrue(TEXT("build 0.75 is scale 1.05"), FMath::IsNearlyEqual(Widget->GetDefinition().BuildScale(), 1.05f));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
