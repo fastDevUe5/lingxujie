@@ -1,7 +1,7 @@
 # 任务卡：LXJ-499（character · 创建界面面板按原作 1024×768 比例显示）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`8ec111d` + 纠偏工作提交。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -71,5 +71,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：待填；验收：待填；偏差与风险：待填
-- 完整证据：`Docs/NEXT-SESSION.md` 第 N 节 / `Saved/scratch/`
+- 提交：见 NEXT-SESSION 第 540 节；验收：PASS —— 重启后浮窗 PIE 面板 234×363 px @1286×760（修复前 166×258），ScaleToFit 生效；偏差与风险：实际 client 高约 717（非估算 731），scale 0.933，符合 1024×768 设计格；未改其它内容，未跑 UBT/测试（无 C++ 改动）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 540 节 / `Saved/Screenshots/LXJ499_panel_scale_after.png` / `Saved/scratch/pie_tree.txt`
