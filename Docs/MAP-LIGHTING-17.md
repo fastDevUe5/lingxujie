@@ -3,6 +3,8 @@
 > 工具：`Tools/replica_map_lighting.py`；卡：`Docs/tasks/LXJ-469-map-lighting-17.md`。
 > 研究区基线：`607c9f4`；工程基线：`768ac6e`（LXJ-468 交接）；UE 5.8.4；日期：2026-12-16。
 > 本文是灯光/氛围的**资料表 + 复现命令 + 覆盖/盲区**。前一卡（几何/材质）见 `MAP-IMPORT-17.md`、`MAP-MATERIALS-17.md`。
+> **LXJ-481 更新（2026-12-16）**：地图 mesh 槽 35/43 的 UV V 已修复；灯光数据/17 lamp 未改；converter ledger
+> `4ebf4a63…`（本文引用的 `0c179932…` 是 LXJ-468/481 前值）。
 
 ## 1. 结论
 

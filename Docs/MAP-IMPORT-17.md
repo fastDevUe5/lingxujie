@@ -6,6 +6,9 @@
 > **LXJ-480 更新（2026-12-16）**：`L_ReplicaMap17` 最终 **287 actor** = 106 mesh + 23 lighting + 121 props + 32 FX +
 > 4 scatter + 1 `MX_PLAYERSTART`；106 STM + terrain 已用 `CTF_USE_COMPLEX_AS_SIMPLE` 做 walkable 碰撞；
 > 见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。本文 §“未做碰撞/PlayerStart”是 LXJ-466/468 当时状态。
+> **LXJ-481 更新（2026-12-16）**：槽 35 `n_grass_002` / 43 `jp_light00` 的 UV V 翻回旧已验收 `1-v`；
+> converter ledger `4ebf4a63…`；reimport 只重导这 2 个桶（`REIMPORT_PENDING_BEFORE: 2`，`REIMPORT_VERIFY: PASS`），
+> 材质绑定 `MATERIAL_BIND: PASS`；import verify ledger `10e9290a…`；最终 level manifest 仍 `f9267756…`、287 actor。
 
 ## 1. 结论（measured）
 

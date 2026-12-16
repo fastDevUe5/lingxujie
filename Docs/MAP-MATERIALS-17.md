@@ -3,6 +3,9 @@
 > 工具：`Tools/replica_map_materials.py`（纯 Python `--verify-inputs/--plan/--bake/--verify` + UE `command.json` 选模式 `pilot/build/verify/status/rollback`）。
 > 卡：`Docs/tasks/LXJ-467-map-materials-17.md`。数据侧：`Docs/MAP-REBUILD-17.md`；几何导入：`Docs/MAP-IMPORT-17.md`。
 > 研究区基线：`607c9f4`；UE 5.8.4；日期：2026-12-16。本地台账目录：`Saved/ReplicaMapMaterials/17/`（不入 git）。
+> **LXJ-481 更新（2026-12-16）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的旧已验收最终 UE
+> UV 为源 V 的 `1-v`；新 glTF 管线已显式翻这两槽（`replica_map_convert.LEGACY_UV_V_FLIP_SLOTS`），贴图/MIC/alpha
+> 绑定不变，`MATERIAL_BIND: PASS`。converter ledger 现 `4ebf4a63…`；材质 ledger 仍 `cb98a80a…`。
 
 ## 1. 结论（measured）
 

@@ -129,6 +129,11 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 `MATERIALS: 21 / MIC_ASSETS: 21/21`（旧 `MI_bamboo_branch` 未引用）。22 个新资产 >12：先 GUI pilot（`basic_grass_01/02`，5 资产），
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
+**UV V 朝向（LXJ-481）**：旧 `NO_V_FLIP` 两槽 **35 `n_grass_002` / 43 `jp_light00`** 的旧已验收最终 UE UV 是源 V 的
+`1-v`；新 glTF 管线必须对这两槽显式翻 V（`replica_map_convert.LEGACY_UV_V_FLIP_SLOTS`），其它 103 槽写源 V。
+用户报告的 `stm_material_043` 贴图错位即这两槽之一；改后 converter ledger
+`4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2`，reimport 2 桶、材质绑定 PASS。
+
 ```powershell
 py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）

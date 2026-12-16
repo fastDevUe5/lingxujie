@@ -684,5 +684,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L050",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "新 glTF 地图链路丢了旧 NO_V_FLIP 两槽（35 n_grass_002 / 43 jp_light00）的最终 UE V 朝向；必须显式翻 V",
+    "evidence": "LXJ-481：owner 报 stm_material_043 贴图问题。按同世界坐标匹配旧/新 UE 顶点：SM_LZ_JP_LIGHT00(4594v/2891t) 与 stm_material_043 匹配 2009/2009 全部 old_v = 1-new_v；SM_LZ_N_GRASS_002(120v/60t) 与 stm_material_035 匹配 119/119 全部 old=1-new；普通 SM_LZ_JP_ROOF02 与 stm_material_000 匹配 same 2899/vflip 0。旧 NO_V_FLIP 是旧 OBJ 导出/导入的例外；最终旧 UE 净效果是这两槽 V 翻转。新 glTF 直接写源 UV，所以必须显式翻这两槽；其它 103 槽不变。",
+    "rule": "STM->glTF 的 UV 默认写源 V；只对槽 35(n_grass_002) / 43(jp_light00) 写 1-v（LEGACY_UV_V_FLIP_SLOTS）。不能把旧 NO_V_FLIP 的名称直接当“新 UV 不翻”；要以旧已验收同坐标 UE UV 对照。",
+    "check": "UE 同坐标 UV 对照：stm_material_043 vs SM_LZ_JP_LIGHT00 -> same=2009/vflip=0；stm_material_035 vs SM_LZ_N_GRASS_002 -> same=119/vflip=0；stm_material_000 vs SM_LZ_JP_ROOF02 -> same=2899",
+    "repro": "py Tools\\replica_map_convert.py --convert/--verify -> ledger 4ebf4a63…；replica_map_import reimport -> 2/106 changed / REIMPORT_VERIFY PASS；replica_map_verify -> UV_MISMATCH: 0 / MAP_IMPORT_VERIFY PASS；MATERIAL_BIND PASS",
+    "second_check": "独立证据：旧已验收资产 SM_LZ_JP_LIGHT00/SM_LZ_N_GRASS_002 的 UE UV 与新材质同位置比对；以及最终 287 actor / level manifest f9267756… 的完整回归",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

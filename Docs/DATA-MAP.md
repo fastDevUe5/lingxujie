@@ -54,6 +54,9 @@
 > `(8950,-6200,3875)` yaw 0；`L_ReplicaMap17` 共 **287 actor**（+1 PlayerStart）。pilot/实测玩家落到 3766.1、
 > `MOVE_WALKING`、`IsFalling=False`、一次前进输入 +0.1782 cm；工具 `Tools/replica_map_collision.py`，见
 > [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。
+> **2026-12-16 更新（LXJ-481 UV 朝向修复）**：owner 报 `stm_material_043` 贴图疑似有问题；定位为旧 `NO_V_FLIP` 两槽
+> 35 (`n_grass_002`) / 43 (`jp_light00`) 的新 glTF UV 仍写源 V，而旧已验收 UE UV 是 `1-v`。converter 现在对这两槽
+> 显式翻 V，其余 103 槽不变；converter ledger `4ebf4a63…`，reimport 2/106、material bind PASS；最终 287 actor。
 
 ---
 

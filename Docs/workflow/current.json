@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-480 完成（map_rebuild · STM collision blob 审计 + 三角碰撞 / PlayerStart / 可走性 / 最小 PIE）：blob 是 1,564 个包围体（212,708 B，136 B/项，无三角）；固定 17 无 .col；106 STM+terrain CTF_USE_COMPLEX_AS_SIMPLE；MX_PLAYERSTART (8950,-6200,3875)；玩家落到 3766.1、MOVE_WALKING、IsFalling=False、一次前进 +0.1782 cm；最终 287 actor。",
+  "status": "in_progress",
+  "phase": "LXJ-481 进行中（map_rebuild · jp_light00/n_grass_002 UV V 朝向修复）：owner 报 stm_material_043 贴图疑似有问题；对照旧已验收 SM_LZ_JP_LIGHT00/SM_LZ_N_GRASS_002 同坐标 UV，槽 43/35 的新 UV 全部是旧 V 的 1-v（旧 NO_V_FLIP 例外在新 glTF 链路丢了净效果）；普通桶相同。只翻槽 35/43 的 V、重导两桶、更新 ledger，视觉恢复旧验收。",
   "last_completed": {
     "id": "LXJ-480",
     "file": "Docs/tasks/LXJ-480-stm-collision-playerstart-pie-17.md",
@@ -11,7 +11,11 @@
     "summary": "接 owner 2026-12-16“ok, 继续”后的 next_candidate。审计 17.stm collision blob：212,708 B = 1,564 个 COLLISION_MESH_OBJECT_DESC（model+1,563 objects；每项 136 B = box96+sphere16+cylinder20+index4），无三角；blob SHA ab6591e3…；object index 全对上；218 个碰撞 box 与渲染 bbox 差>1 cm（最大 5214.159 cm），所以是独立包围代理，不是 walkable 碰撞。固定 17 无 .col；客户端会尝试加载 .col（CoStaticModel.cpp:1206）。Walkable 用旧 main-map 的 CTF_USE_COMPLEX_AS_SIMPLE：106 STM 桶+terrain（107 资产），组件 QueryAndPhysics/BlockAll。新增 MX_PLAYERSTART (8950,-6200,3875) yaw0；PIE ready at 3875，玩家落到 3766.125、MOVE_WALKING、IsFalling=False、capsule 90；一次前进输入位移 0.1782 cm。新工具 replica_map_collision.py（data + UE build/verify + PIE check/walk）；replica_map_convert.parse_stm 只加 collision_offset。最终 287 actor；objects/fx/scatter/lighting/verify 契约同步（287/PlayerStart）。",
     "verified": "py Tools\\replica_map_collision.py --verify-inputs -> STM_COLLISION_BLOB: 212708 / COLLISION_OBJECTS: 1563 / COLLISION_MODEL_DESC: 1 / COLLISION_DESCRIPTOR_BYTES: 136 / COLLISION_COUNT_FIELD: 1563 / OBJECT_INDEX_MISMATCH: 0 / COLLISION_BOX_VS_STM_BBOX_MAX_DIFF_CM: 5214.159 / COLLISION_BOX_VS_STM_BBOX_DIFF_OBJECTS: 218 / INPUTS: PASS；--convert -> COLLISION_JSON ... / CONVERT: PASS；--verify -> COLLISION_OBJECTS: 1563 / COLLISION_BLOB: bounding_volumes_only / COLLISION_VERIFY: PASS；UE build -> COLLISION_ASSETS: 107 / COLLISION_CHANGED: 0 / COLLISION_TRACE_FLAG: CTF_USE_COMPLEX_AS_SIMPLE / PLAYERSTART: MX_PLAYERSTART / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_BUILD: PASS；UE verify -> COLLISION_TRACE_BAD: 0 / COMPONENT_BAD: 0 / PLAYERSTART_PROBLEMS: 0 / LEVEL_ACTORS: 287 / COLLISION_VERIFY: PASS；StartPIE -> [LingXuJie] Player ready at V(X=8950.00, Y=-6200.00, Z=3875.00) (level 1)；pie-check -> PIE_PLAYER_LOC: 8950.000 -6200.000 3766.119 / PIE_GROUND: 3673.905 / PIE_EXPECTED_CAPSULE_Z: 3763.905 / PIE_IS_FALLING: False / PIE_MOVEMENT_MODE: <MovementMode.MOVE_WALKING: 1> / PIE_CAPSULE_HALF: 90.0 / PIE_CHECK: PASS；pie-walk -> before 8950,-6200,3766.119；wait -> 8950.178,-6200,3766.125 / PIE_WALK_MOVED_CM: 0.1782 / PIE_CHECK: PASS；StopPIE + reset_view。replica_map_verify.py --level -> INPUTS: PASS / LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_PLAYERSTART: 1 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: f92677566763c7ccedba8293fc9d0ff094c533726919caec410363fb931dfdf8 / LEVEL_REOPEN: PASS；objects verify -> LEVEL_TOTAL_ACTORS: 287 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS（ledger 0dee7544…）；fx verify -> 287 / FX_VERIFY: PASS（ledger c86c1d92…）；scatter verify -> 287 / SCATTER_VERIFY: PASS（ledger f7872769…）；lighting verify -> EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / RERUN 0 / LIGHTING_VERIFY: PASS（87de095e…）；replica_map_convert.py --verify -> MAP_CONVERT_VERIFY: PASS（ledger 0c179932…）；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK（49 lessons）；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-481",
+    "file": "Docs/tasks/LXJ-481-uv-vflip-jp-light00-ngrass-17.md",
+    "objective": "修复 jp_light00(槽43)/n_grass_002(槽35) 的 UV V 朝向：只翻这两个桶的 V=1-v，恢复旧已验收 UE 朝向；重导/验证/截图。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",

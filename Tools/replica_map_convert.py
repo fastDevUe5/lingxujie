@@ -20,7 +20,9 @@ glTF = (client X, client height Y, -client Z) * 0.01.  Interchange multiplies gl
 (GltfUnitConversionMultiplier, InterchangeGltfPrivate.h:24) and maps (x,z,y), so the UE result is
 (client X, -client Z, client height) cm, matching the old OBJ pipeline and the research ledger.
 STM normals get the same Z negation as STM positions.  UVs are written as stored in the source
-(no flip).  The client stores Direct3D left-handed CLOCKWISE front faces (old OBJ pipelines
+(no flip), except the two legacy NO_V_FLIP material slots 35 (n_grass_002) and 43 (jp_light00),
+whose V is written as 1-v to restore the old accepted UE orientation (LXJ-481).  The client stores
+Direct3D left-handed CLOCKWISE front faces (old OBJ pipelines
 emitted every face reversed: build_map_obj.py:281-283, build_arch_all_models.py:111-112,
 export_mod_gltf.py:463); glTF 2.0 front faces are counter-clockwise, so every STM triangle is
 written reversed (a,b,c -> c,b,a) - the same rule as the old OBJ pipeline.  LXJ-468.
@@ -54,6 +56,11 @@ OUT_DIR = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
 # (Engine/Plugins/Interchange/Runtime/Source/Import/Private/Gltf/InterchangeGltfPrivate.h:24,
 # InterchangeGltfMesh.cpp:318), so writing cm here would make the imported map 100x too large.
 GLTF_METERS_PER_CM = 0.01
+# LXJ-481: the old main map's final UE assets for the two legacy NO_V_FLIP textures
+# (n_grass_002 slot 35, jp_light00 slot 43) store V = 1 - raw STM V; the new glTF path writes raw
+# UVs, so these two slots must be flipped explicitly to keep the old accepted orientation.  The
+# other 103 slots already match the old UE UVs (checked against SM_LZ_JP_ROOF02).
+LEGACY_UV_V_FLIP_SLOTS = frozenset({35, 43})
 
 INPUTS = {
     "extracted/Map/17.stm":
@@ -715,7 +722,11 @@ def build_outputs(decoded):
                                     -raw_normals[index + 2]))
             else:
                 all_normals = False
+            uv_start = len(uvs)
             uvs.extend(obj["uvs"])
+            if slot in LEGACY_UV_V_FLIP_SLOTS:
+                for index in range(uv_start + 1, len(uvs), 2):
+                    uvs[index] = 1.0 - uvs[index]
             for local in range(obj["vertex_count"]):
                 colors.extend(color_bytes(
                     decoded["vcl"][obj["global_vertex_offset"] + local]))
@@ -877,7 +888,8 @@ def build_ledger(decoded, outputs, bucket_rows):
         "outputs": output_hashes,
         "coordinate_contract": "gltf meters=(clientX*0.01, clientHeight*0.01, -clientZ*0.01); "
                                "UE after Interchange=(clientX, -clientZ, clientHeight) cm; "
-                               "UV as stored (no flip)",
+        "UV as stored (no flip), except legacy NO_V_FLIP material slots 35/43: V = 1-v "
+        "(LXJ-481 restore old accepted UE orientation)",
         "notes": [
             "STM vertices are world coordinates; no GX_OBJECT transform is applied to them.",
             "glTF positions are metres (client cm * 0.01); Interchange multiplies glTF by 100 into UE cm.",

@@ -4,6 +4,9 @@
 > 研究区基线：`607c9f4`；工程基线：`892da5d`（卡写入前）。
 > 本文只记录**数据侧**（固定载荷解码 → `Saved/ReplicaMap/17/`）；UE 导入/读回/几何验证关卡见
 > [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)（LXJ-466）；材质/贴图绑定不在本管线。
+> **LXJ-481 更新（2026-12-16）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的最终 UE
+> UV 是源 V 的 `1-v`；新 glTF 管线显式翻这两槽，恢复旧已验收朝向。converter ledger 现为
+> `4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2`；其余 103 槽 UV 不变。
 
 ## 1. 输入（只读；逐项 SHA-256 冻结在工具里）
 
