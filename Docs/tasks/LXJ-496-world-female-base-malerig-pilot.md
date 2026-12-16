@@ -81,5 +81,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交待填（handoff 指针另记）；验收：`export_female_base_malerig.py` → `rig from m_body01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)`；pilot 导入 11 个资产、8 个材质槽、从现有 `SK_CreationBaseW` 复制材质；PIE `WORLD-APPEARANCE: base spike ... base=ok followers=1 leaderScale=(0.953,0.953,0.953) hidden=1`；`LXJ496_pilot_base.png`；`WorldAppearanceReset` → leader restored=1；`log_scan RESULT: 0`、`preflight ready`。
+- 提交：工作 `aee60d3`（handoff 指针 `be50c20`）；验收：`export_female_base_malerig.py` → `rig from m_body01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)`；pilot 导入 11 个资产、8 个材质槽、从现有 `SK_CreationBaseW` 复制材质；PIE `WORLD-APPEARANCE: base spike ... base=ok followers=1 leaderScale=(0.953,0.953,0.953) hidden=1`；`LXJ496_pilot_base.png`；`WorldAppearanceReset` → leader restored=1；`log_scan RESULT: 0`、`preflight ready`。
 - 偏差与风险：**pilot 失败**——仅把女性 base 权重按名字重索引到男性 rig（0 fallback）仍导致身体严重扭曲/比例错误，不是可交付外观；pilot 资产留在 `/Game/Moxiang/Skeletal/CreationWorldPilot/...`（未引用、未接生产）；未做 female hair/face/全套；只 Live Coding，未跑最终 UBT；下一步需女性骨架+女性动画或真正的 retarget/bind pose 转换，或由 owner 决定世界外观是否不做。完整证据：`Docs/NEXT-SESSION.md` 第 537 节 / `Saved/scratch/`。
