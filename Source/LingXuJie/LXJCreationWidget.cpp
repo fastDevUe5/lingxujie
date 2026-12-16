@@ -28,6 +28,7 @@
 #include "LXJCharMakeController.h"
 #include "LXJCharMakePawn.h"
 #include "LXJCharMakeTable.h"
+#include "LXJCharacter.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJFrontEndModes.h"
 #include "Misc/FileHelper.h"
@@ -1368,4 +1369,192 @@ static FAutoConsoleCommandWithWorld GSelectEnterKeyCommand(
 			LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
 		}), 0.5f, false);
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Enter key-down injected (0.5 s)"));
+	}));
+
+// LXJ-495 spike: can the world player show a creation-part assembly while the original SK_Man stays the
+// pose leader? Debug-only; do not wire this into ApplyCreationDef until the PIE evidence is in.
+namespace
+{
+	const TCHAR* GWorldAppearanceSpikeTag = TEXT("WorldAppearanceSpike");
+	TWeakObjectPtr<USkeletalMeshComponent> GWorldSpikeLeader;
+	EVisibilityBasedAnimTickOption GWorldSpikeOriginalTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	bool GWorldSpikeLeaderWasVisible = true;
+	bool GWorldSpikeLeaderCastShadow = true;
+	bool GWorldSpikeActive = false;
+
+	FString WorldSpikeBasePath(int32 Sex)
+	{
+		return Sex == 0
+			? TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase")
+			: TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseW.SK_CreationBaseW");
+	}
+
+	FString WorldSpikeHairPath(int32 Sex, int32 Index)
+	{
+		const TCHAR* Root = Sex == 0
+			? TEXT("/Game/Moxiang/Skeletal/CreationParts")
+			: TEXT("/Game/Moxiang/Skeletal/CreationPartsW");
+		const TCHAR* Prefix = Sex == 0 ? TEXT("m_hair") : TEXT("w_hair");
+		const TCHAR* MeshPrefix = Sex == 0 ? TEXT("SK_CreationMHair") : TEXT("SK_CreationWHair");
+		const int32 Number = Index < 5 ? Index + 1 : Index + 6;
+		const FString Folder = Index < 5
+			? FString::Printf(TEXT("%s%02d"), Prefix, Number)
+			: FString::Printf(TEXT("%s_%02d"), Prefix, Number);
+		return FString::Printf(TEXT("%s/%s/%s/SkeletalMeshes/%s%02d.%s%02d"),
+			Root, *Folder, *Folder, MeshPrefix, Number, MeshPrefix, Number);
+	}
+
+	FString WorldSpikeFacePath(int32 Sex, int32 Index)
+	{
+		const TCHAR* Root = Sex == 0
+			? TEXT("/Game/Moxiang/Skeletal/CreationParts")
+			: TEXT("/Game/Moxiang/Skeletal/CreationPartsW");
+		const TCHAR* Prefix = Sex == 0 ? TEXT("m_face") : TEXT("w_face");
+		const TCHAR* MeshPrefix = Sex == 0 ? TEXT("SK_CreationMFace") : TEXT("SK_CreationWFace");
+		const int32 Number = Index + 1;
+		const FString Folder = FString::Printf(TEXT("%s%02d"), Prefix, Number);
+		return FString::Printf(TEXT("%s/%s/%s/SkeletalMeshes/%s%02d.%s%02d"),
+			Root, *Folder, *Folder, MeshPrefix, Number, MeshPrefix, Number);
+	}
+
+	ASkeletalMeshActor* SpawnWorldSpikeFollower(UWorld* World, USkeletalMeshComponent* Leader,
+		const FString& MeshPath, const TCHAR* PartTag)
+	{
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
+		if (!Mesh)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: missing mesh %s"), *MeshPath);
+			return nullptr;
+		}
+		const FTransform LeaderTransform = Leader->GetComponentTransform();
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		ASkeletalMeshActor* Actor = World->SpawnActor<ASkeletalMeshActor>(
+			ASkeletalMeshActor::StaticClass(), LeaderTransform, Params);
+		if (!Actor)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: spawn failed %s"), *MeshPath);
+			return nullptr;
+		}
+		USkeletalMeshComponent* Component = Actor->GetSkeletalMeshComponent();
+		if (!Component)
+		{
+			Actor->Destroy();
+			return nullptr;
+		}
+		Component->SetSkeletalMeshAsset(Mesh);
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Component->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Actor->AttachToComponent(Leader, FAttachmentTransformRules::KeepWorldTransform);
+		Component->SetLeaderPoseComponent(Leader, true);
+		Actor->Tags.Add(FName(GWorldAppearanceSpikeTag));
+		if (PartTag)
+		{
+			Actor->Tags.Add(FName(PartTag));
+		}
+		return Actor;
+	}
+
+	void DestroyWorldSpikeFollowers(UWorld* World)
+	{
+		TArray<AActor*> ToDestroy;
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(GWorldAppearanceSpikeTag)))
+			{
+				ToDestroy.Add(*It);
+			}
+		}
+		for (AActor* Actor : ToDestroy)
+		{
+			if (Actor)
+			{
+				Actor->Destroy();
+			}
+		}
+	}
+}
+
+static FAutoConsoleCommandWithWorldAndArgs GWorldAppearanceSpikeCommand(
+	TEXT("LingXuJie.WorldAppearanceSpike"),
+	TEXT("Spike: hide the player mesh and show creation base/hair/face followers through leader pose (debug)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		int32 Sex = 1;
+		int32 Hair = 0;
+		int32 Face = 0;
+		if (Args.Num() >= 3)
+		{
+			Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, 1);
+			Hair = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 7);
+			Face = FMath::Clamp(FCString::Atoi(*Args[2]), 0, 7);
+		}
+		APlayerController* PC = World->GetFirstPlayerController();
+		ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
+		USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
+		if (!Leader)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: no player character/mesh"));
+			return;
+		}
+		if (GWorldSpikeActive)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
+			return;
+		}
+		if (!Leader->IsVisible())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
+			return;
+		}
+		ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeBasePath(Sex), TEXT("WorldAppearanceSpikeBase"));
+		ASkeletalMeshActor* HairFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeHairPath(Sex, Hair), TEXT("WorldAppearanceSpikeHair"));
+		ASkeletalMeshActor* FaceFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeFacePath(Sex, Face), TEXT("WorldAppearanceSpikeFace"));
+		if (!BaseFollower)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base follower missing; aborting without hiding the player"));
+			DestroyWorldSpikeFollowers(World);
+			return;
+		}
+		GWorldSpikeLeader = Leader;
+		GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
+		GWorldSpikeLeaderWasVisible = Leader->IsVisible();
+		GWorldSpikeLeaderCastShadow = Leader->CastShadow;
+		Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Leader->SetCastShadow(false);
+		Leader->SetVisibility(false, false);
+		GWorldSpikeActive = true;
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] WORLD-APPEARANCE: spike sex=%d hair=%d face=%d base=%s hair=%s face=%s followers=%d leaderScale=(%.3f,%.3f,%.3f) hidden=%d"),
+			Sex, Hair, Face, BaseFollower ? TEXT("ok") : TEXT("missing"),
+			HairFollower ? TEXT("ok") : TEXT("missing"), FaceFollower ? TEXT("ok") : TEXT("missing"),
+			(BaseFollower ? 1 : 0) + (HairFollower ? 1 : 0) + (FaceFollower ? 1 : 0),
+			Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z,
+			Leader->IsVisible() ? 0 : 1);
+	}));
+
+static FAutoConsoleCommandWithWorld GWorldAppearanceResetCommand(
+	TEXT("LingXuJie.WorldAppearanceReset"),
+	TEXT("Reset the world appearance spike: show the original player mesh and destroy the spike followers (debug)."),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		DestroyWorldSpikeFollowers(World);
+		USkeletalMeshComponent* Leader = GWorldSpikeLeader.Get();
+		if (Leader)
+		{
+			Leader->SetVisibility(GWorldSpikeLeaderWasVisible, false);
+			Leader->SetCastShadow(GWorldSpikeLeaderCastShadow);
+			Leader->VisibilityBasedAnimTickOption = GWorldSpikeOriginalTickOption;
+		}
+		GWorldSpikeLeader.Reset();
+		GWorldSpikeActive = false;
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: reset (leader restored=%d)"), Leader != nullptr);
 	}));

@@ -151,6 +151,16 @@ female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据�
 返回再进完整闭环仍未做。进入世界暴露玩家剑材质 `M_Char_gum2`/`_nospec` 缺 Nanite usage flag，已置位保存并
 allowlist 一次性警告。证据见第 535 节。
 
+**世界外观可行性 spike（LXJ-495，2026-12-16）**：在 `L_ReplicaMap17` PIE 用调试命令
+`LingXuJie.WorldAppearanceSpike 1 0 0` 验证了机制——保留玩家 `SK_Man` 网格作为姿态 leader
+（隐藏渲染、`AlwaysTickPoseAndRefreshBones`），把创建女性 base + `w_hair01` + `w_face01`
+作为 follower 用 `SetLeaderPoseComponent` 挂到玩家网格上：3 个 follower 全部 spawn，原男网格隐藏，
+剑/相机/HUD 保持，`WorldAppearanceReset` 能恢复；截图 `LXJ495_spike.png` / `LXJ495_reset.png`。
+**但服装（尤其红色裙摆）因 player/create 部件骨架与 bind pose 不同而明显拉伸/错位，不能作为
+可交付的世界外观**；只验证了 `sex=1 hair=0 face=0` 待机，正面/其他发型/移动未验证；本块只 Live Coding，
+没有接入 `ApplyCreationDef`。下一步必须先统一/重定向骨架（或按玩家骨架重新导出创建部件），再谈跨场景外观；
+当前世界外观仍是“只应用身高/体格”。证据见第 536 节。
+
 ## 五、当前证据边界
 
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。

@@ -1006,5 +1006,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L073",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "玩家隐藏网格+跨骨架 leader pose 能显示创建部件，但 bind pose/骨骼差异会让服装严重变形",
+    "evidence": "2026-12-16 LXJ-495：PIE L_ReplicaMap17 执行 LingXuJie.WorldAppearanceSpike 1 0 0：玩家 SK_Man（bind heightY 168.9、skeleton SK_Man_Skeleton）隐藏作姿态 leader，创建 base W（149.3、SK_CreationBaseW_Skeleton）+ w_hair01 + w_face01 作为 follower 用 SetLeaderPoseComponent 显示；3 个 follower 全部 spawn、leader hidden=1、剑/相机/HUD 保持，WorldAppearanceReset leader restored=1。截图 LXJ495_spike.png 可见女性外观，但红色裙摆被拉成大三角形；正面相机/其他发型/移动未验证；只 Live Coding，未接 ApplyCreationDef。",
+    "rule": "跨场景外观不能直接把不同骨架/bind pose 的创建部件挂到玩家骨架：先统一骨架与 bind pose（或按玩家骨架重新导出部件/做重定向），再验证服装、武器挂点、脚底和动画，最后才接入 ApplyCreationDef；否则只保留 debug spike，不宣称世界外观完成。",
+    "check": "在 L_ReplicaMap17 PIE 执行 LingXuJie.WorldAppearanceSpike 1 0 0 -> 日志 WORLD-APPEARANCE: spike ... base=ok hair=ok face=ok followers=3；截图 LXJ495_spike.png 查看服装变形；LingXuJie.WorldAppearanceReset -> leader restored=1",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
