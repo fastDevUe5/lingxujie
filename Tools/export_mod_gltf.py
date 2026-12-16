@@ -324,9 +324,14 @@ def build_gltf(objects, source_name, model_materials=None):
     def convert_position(p):
         if bake_z_up:
             return (p[0] * 0.01, -p[2] * 0.01, p[1] * 0.01 - base_up)
-        # The stored geometry is mirrored (typical for a Max-exported pipeline); the client
-        # compensates while rendering. Mirror it once here, together with the winding, instead of
-        # patching per-category yaw/mirror flags at spawn time.
+        # LXJ-478 truth: the client does NOT mirror MOD geometry; it renders the stored
+        # (left-handed) vertices directly.  STM/terrain/scatter negate Z
+        # (glTF=(clientX, clientHeight, -clientZ)); this MOD exporter has always negated X
+        # (glTF=(-clientX, clientHeight, clientZ)).  After UE's (x,z,y) import the MOD local
+        # geometry is yaw-180 of the map convention, so MAP-OBJECTS compensates with
+        # actor yaw = client axis+angle + 180.  LXJ-479 tried aligning this exporter to Z
+        # negation; mesh positions/UVs matched but the rendered grass changed (no LODs), so the
+        # change was reverted to preserve the accepted look.  Do not change this sign casually.
         return (-p[0] * 0.01, p[1] * 0.01 - base_up, p[2] * 0.01)
 
     def convert_normal(n):

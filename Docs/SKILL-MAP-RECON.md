@@ -112,7 +112,9 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 **yaw（LXJ-478 真相）**：客户端 actor 旋转是 axis+angle（`GXObject.cpp:586` cos/sin；`(0,1,0,0)`=恒等），不是四元数；
 但 MOD 导出 **X 取反**（`glTF=(-x,y,z)`）而 STM/terrain/scatter 用 **Z 取反**（`glTF=(x,y,-z)`），UE 导入 `(x,z,y)` 后
 差 180° yaw → **actor yaw = client angle + 180**：119 行 180°，两行草 232.1392/236.7228°；`research_yaw_deg`=client angle；
-数值证明 `Saved/scratch/rotation_convention_proof.py`。旧四元数解释作废（119 行只是巧合正确，旧两行草值是错的）；
+数值证明 `Saved/scratch/rotation_convention_proof.py`。旧四元数解释作废（119 行只是巧合正确，旧两行草值是错的）。
+**LXJ-479 实试**把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、10 mesh 都只有 1 LOD，
+但草渲染可见改变（rightgrass +6.1 红），已回退；当前仍 X 取反 + yaw+180，不要再凭数学等价直接切 exporter。
 **z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
 竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
 不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：
@@ -131,6 +133,8 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
 py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
+# 约定/几何改变时：'{"mode":"reimport"}' 同路径 replace_existing 重导 10 mesh 并重绑槽；
+# verify_assets 现在有局部 bounds 守卫，stale X/Z mesh 会报 "local bounds ... (stale import / wrong handedness?)"
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
 # 全量：关 GUI 编辑器后 UnrealEditor-Cmd.exe -run=pythonscript -script=Tools\replica_map_objects.py
 #   → MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
@@ -376,6 +380,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
 - [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
 - [ ] 动了摆件 z/朝向：`replica_map_objects.py --verify-inputs` → `Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121`；改动 `CONTACT_OFFSET_CM` 或 yaw 规则要更新 `MAP-OBJECTS-17.md` §3/§8
+- [ ] 动了坐标约定/导出器：先跑 `py Saved\scratch\audit_other_layers.py`（期望 `OTHER_LAYERS_AUDIT: PASS`）与 `rotation_convention_proof.py`；STM/terrain/scatter 已是 Z 取反，MOD 是 X 取反；**不要只凭数学等价切 exporter**（LXJ-479 改了 Z 取反，草渲染改变已回退）
 - [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
 - [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
 - [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 21/21`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`；bamboo `Bamboo_Branch_01/02/03` 槽绑 `MI_bamboo_branch_01/02/03`（全部 diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）

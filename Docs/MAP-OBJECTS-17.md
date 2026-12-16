@@ -70,8 +70,9 @@
   **232.1392° / 236.7228°**（client 52.1392°/56.7228°）。旧 `place_objects` 把 `(0,1,0,0)` 当四元数归一化得 180，
   对 119 行**巧合正确**；两行草的旧值 95.40°/90.58° 是错误口径（LXJ-477 曾沿用，LXJ-478 修正）。数值证明
   `Saved/scratch/rotation_convention_proof.py`（48,594 顶点 × θ=0/0.91/0.99，max error 1.1e-13 cm）。plan 保留
-  `research_yaw_deg`（client angle）/`mirror_compensation_deg: 180`。若要去掉 180，可把 MOD exporter 统一为 Z 取反
-  （actor yaw=client angle），但需重导/重验 10 个 mesh；当前方案世界结果等价、无需动几何。`verify-inputs` 打印
+  `research_yaw_deg`（client angle）/`mirror_compensation_deg: 180`。**LXJ-479 已实际试过**把 MOD exporter 统一为
+  Z 取反（actor yaw=client angle）：位置/UV 读回一致、10 个 mesh 都只有 1 个 LOD，但草的**渲染**可见改变
+  （rightgrass 均值 +6.1 红），已回退；详见 §9。当前仍是 X 取反 + yaw+180。`verify-inputs` 打印
   `ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 /
   MIRROR_COMPENSATION_ROWS: 121`。
   **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
@@ -228,9 +229,10 @@ py Tools\harvest_skill.py --check   # class register is up to date
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
   - **朝向真相（LXJ-478）**：客户端 actor 旋转是 axis+angle（不是四元数）；180° 来自 **MOD 导出 X 取反** vs
-    **STM/terrain/scatter Z 取反** 的坐标系约定差。plan 保留 `research_yaw_deg`（client angle）；如果把 MOD exporter
-    统一为 Z 取反，actor yaw 要改回 client angle 并重导/重验 10 个 mesh（本卡未做）。旧“客户端用四元数”结论作废；
-    X 镜像的“客户端补偿”说法也不再作依据；
+    **STM/terrain/scatter Z 取反** 的坐标系约定差。**LXJ-479 实试**把 MOD exporter 统一为 Z 取反：
+    位置/UV 读回一致、无 LOD，但草渲染可见改变（rightgrass +6.1 红），已回退；**不要再凭数学等价直接切 exporter**，
+    需先定位 normals/winding/importer 属性差异并做同机位画面基线。当前仍 X 取反 + actor yaw+180；plan 保留
+    `research_yaw_deg`。旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
@@ -295,6 +297,14 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `Saved/scratch/rotation_convention_proof.py` → `ROTATION_CONVENTION_PROOF: PASS / max_error_cm=1.1e-13 / 48,594 vertices /
   theta=0,0.91,0.99`；plan SHA `8b07cdd79b453dc088c1c690ef0261c975ec2b690bc64209c6c7a73ae552f808`；
   `OBJECTS_VERIFY: PASS`（RERUN 0，ledger `1876277b…`）；`LEVEL_MANIFEST_SHA256: 9ad402f6…`；119 行竹林视觉不变。
+- **LXJ-479 审计/试验（2026-12-16）**：审计其它层——STM/terrain/scatter 均 Z 取反；12 条 CHR/FX 的 `rotation_4`
+  全恒等；17 条灯光无朝向；高于 HFL 的 greenbush 12/12、redbush 9/9 全部落在 STM 岩石 bbox 上（不是悬空）。
+  试把 MOD exporter 改 Z 取反（actor yaw=client angle）：`PROP_READBACK` 位置 max error 0.000057 cm、UV 0、10 个 mesh
+  均仅 1 个 LOD，但同机位草渲染可见改变（rightgrass 均值 +6.1 红，反复截图稳定；回退后 +0.2 红），已回退；最终仍
+  X 取反 + actor yaw+180。加 `verify_assets` 局部 bounds 守卫（stale X/Z mesh 会报错）+ `mode reimport`
+  （`import_mesh(force=True)`，同路径 replace_existing，重绑槽）；最终 plan SHA `8de32aca…`（rotation_contract 增加
+  试验说明）、build ledger `a95bd8b7…`、verify ledger `09b0e81e…`、level manifest `9ad402f6…`；审计脚本
+  `Saved/scratch/audit_other_layers.py` → `OTHER_LAYERS_AUDIT: PASS`。
 
 ## 10. 下一步
 
@@ -304,5 +314,6 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `LXJ-475` 已按客户端 flags 0x2 关闭 116 摆件 + 4 散布的投影（5 个 flags=0 摆件保留）；EFFECT 的 self-illum/pick/zorder 未做；
   `LXJ-476` 已恢复旧验收接地规则（HFL − CONTACT_OFFSET − 竹15/草20，全部 121 行）；flags 的 z 规则只保留作研究字段；
   `LXJ-477` 曾按旧四元数恢复 180°，`LXJ-478` 已把真相改为 client axis+angle + 180（MOD X 取反 vs STM/scatter Z 取反；
-  119 行不变、两行草修正；旧四元数解释作废）；
+  119 行不变、两行草修正；旧四元数解释作废）；`LXJ-479` 审计其它层无同类问题，Z 取反对齐试验因草渲染改变回退，
+  保留 X 取反 + yaw+180 与 mesh bounds 守卫/reimport；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

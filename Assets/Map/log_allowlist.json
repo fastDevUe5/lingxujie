@@ -504,10 +504,22 @@
    "count": 2
   },
   {
-   "pattern": "DeleteDirectory: Not all assets were deleted.",
-   "reason": "2026-12-16 LXJ-467 diagnostic probe: the first delete_directory of /Game/Replica/Map/17_Materials/_Probe failed with the same ForceDeleteObjects ensure above because the scratch material was still loaded; after collect_garbage() + delete_asset the directory was removed and does_asset_exist returned False. Scratch-only, left the project assets clean; a repeat means a real asset was left loaded during deletion.",
-   "recorded": "2026-12-16",
-   "count": 1
+    "pattern": "DeleteDirectory: Not all assets were deleted.",
+    "reason": "2026-12-16 LXJ-467 diagnostic probe: the first delete_directory of /Game/Replica/Map/17_Materials/_Probe failed with the same ForceDeleteObjects ensure above because the scratch material was still loaded; after collect_garbage() + delete_asset the directory was removed and does_asset_exist returned False. Scratch-only, left the project assets clean; a repeat means a real asset was left loaded during deletion.",
+    "recorded": "2026-12-16",
+    "count": 1
+  },
+  {
+    "pattern": "Object /Game/Moxiang/ue_import/objects/basic_grass_02",
+    "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
+    "recorded": "2026-12-16",
+    "count": 1
+  },
+  {
+    "pattern": "Object /Game/Moxiang/ue_import/objects/baboo_01",
+    "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
+    "recorded": "2026-12-16",
+    "count": 1
   }
- ]
+]
 }

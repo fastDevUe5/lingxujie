@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-478 完成（map_rebuild · 摆件朝向真相）：客户端 actor 旋转=axis+angle；180° 来自 MOD 导出 X 取反 vs STM/terrain/scatter Z 取反的坐标约定差；正确 actor yaw=client angle+180。119 行保持 180°（竹子视觉不变），两行草改 232.1392/236.7228°；数值证明/验证/文档完成，旧四元数结论作废。",
+  "status": "in_progress",
+  "phase": "LXJ-479 进行中（map_rebuild · 其它层坐标/朝向/接地一致性审计）：STM/terrain/scatter 已一致 Z 取反；CHR/FX、灯光无 180 问题；悬空灌木 21/21 都落在 STM 岩石上；唯一同类差异是 MOD exporter X 取反，已用 actor yaw+180 补偿。试过把 exporter 对齐 Z 取反（世界等价、位置/UV 读回一致、无 LOD），但草渲染可见改变（rightgrass 均值 +6.1 红），已回退，保留已验收 X 取反口径；新增 mesh 局部 bounds 守卫 + reimport 模式。",
   "last_completed": {
     "id": "LXJ-478",
     "file": "Docs/tasks/LXJ-478-rotation-truth-convention-17.md",
@@ -11,7 +11,11 @@
     "summary": "owner 2026-12-16 说“那你要把这个问题搞明白到底真相是什么”。真相：客户端 GX_OBJECT 按 axis+angle，CoGXObject::SetDirection（GXObject.cpp:586）用 cos/sin，rotation_4=(0,1,0,0) 是恒等，不是四元数。180° 来自坐标系约定：MOD 摆件导出 glTF=(-clientX, clientY-base, clientZ)（X 取反），STM/terrain 导出 (clientX, clientHeight, -clientZ)、scatter 导出 (clientX, clientY, -clientZ)（Z 取反）；UE 导入 (x,y,z)->(x,z,y) 后 MOD 局部 (-X,Z,Y) = yaw180 的 (X,-Z,Y)。所以正确 actor yaw=client angle+180：119 行 180°（旧四元数对它们巧合正确），两行 Basic_Grass_02 旧 95.40/90.58° 错 → 232.1392/236.7228°。数值证明 rotation_convention_proof.py：48,594 顶点 × θ=0/0.91/0.99，max_error=1.13687e-13 cm。删除 old_quaternion_yaw；保留 research_yaw_deg=client angle、mirror_compensation_deg=180；文档/L047 全部改为真相。若把 MOD exporter 统一为 Z 取反则 actor yaw=client angle 且需重导/重验 10 mesh（未做）。",
     "verified": "py Saved/scratch/rotation_convention_proof.py -> ROTATION_CONVENTION_PROOF: PASS / max_error_cm=1.13687e-13 / vertices=48594 / theta=0,0.91,0.99；py Tools/replica_map_objects.py --verify-inputs -> INPUTS: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；--convert -> PLAN_SHA256: 8b07cdd79b453dc088c1c690ef0261c975ec2b690bc64209c6c7a73ae552f808 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build 两次 -> 第二次 OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS（ledger a95bd8b7dfb5910e800f1c2f30acb5cc093f7a4fca6fcb76042e9d003caef16d）；uepy verify 两次 -> OBJECTS_VERIFY: PASS / RERUN_CHANGED: 0（ledger 1876277b64af97bb7b7ad78498585f5982d4c53acbc087cafd2ac220b806d982）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: 9ad402f6bdaacc0777736f0def0c99b8de240a44bd6f15c9c9404c43f6a6f216 / LEVEL_REOPEN: PASS；lighting verify PASS / fx verify PASS / scatter verify PASS（SHADOW_MISMATCH: 0）；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；截图 ReplicaMap17_scatter_{plaza,gate,aerial}.png、objects_street.png、bamboo_line125_after.png 重拍，*_before_truth.png 保留；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-479",
+    "file": "Docs/tasks/LXJ-479-coordinate-audit-other-layers-17.md",
+    "objective": "审计 17 号图其它层（STM/terrain/scatter/FX/灯光/植被接地）是否有同类坐标/朝向/镜像问题；实测 MOD exporter Z 取反对齐（位置/UV 一致但草渲染改变）并回退；保留 X 取反+yaw+180；新增 bounds 守卫/reimport；写清结论。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
@@ -19,7 +23,7 @@
     },
     {
       "scope": "map_rebuild",
-      "reason": "可选清理：把 MOD exporter 统一成 STM/scatter 的 Z 取反并重导/重验 10 个 mesh，然后 actor yaw 改回 client angle（当前 X 取反 + yaw+180 已世界等价）；2 个 smoke 投影；EFFECT self-illum/pick/zorder；其余 71 张图 / 19 号图。"
+      "reason": "LXJ-479 已试过把 MOD exporter 对齐 Z 取反：世界变换等价、位置/UV 读回一致、无 LOD，但草的渲染可见改变（rightgrass +6.1 红），已回退；未来若要改需先查清 normals/winding/importer 差异并做完整画面基线。其余：2 个 smoke 投影；EFFECT self-illum/pick/zorder；其余 71 张图 / 19 号图。"
     }
   ],
   "blocked": null,

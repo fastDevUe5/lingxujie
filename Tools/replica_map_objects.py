@@ -81,13 +81,11 @@ CONTACT_OFFSET_CM = {
 }
 CATEGORY_SINK_CM = {"grass": 20.0, "baboo": 15.0}
 
-# LXJ-478 truth: the client's actor rotation is axis+angle (CoGXObject::SetDirection uses cos/sin
-# of the fourth float), not a quaternion.  But this MOD export negates X (glTF=(-x, y, z)) while
-# the STM/terrain/scatter pipelines negate Z (glTF=(x, y, -z)).  After the UE importer's (x,z,y)
-# mapping the MOD local geometry is yaw-180 of the map convention, so the actor needs
-# yaw = client angle + 180.  Proof: Saved/scratch/rotation_convention_proof.py (48,594 vertices,
-# theta in {0, 0.91, 0.99}, max error 1.1e-13 cm).  (0,1,0,0) -> 180; the two grass rows ->
-# 232.1392 / 236.7228.  The old quaternion reading was coincidentally right for the 119 zero rows.
+# LXJ-478 truth: the client's actor rotation is axis+angle (CoGXObject::SetDirection cos/sin),
+# not a quaternion.  This MOD export negates X while STM/terrain/scatter negate Z; after UE's
+# (x,z,y) import the MOD local geometry is yaw-180 of the map convention, so actor yaw must be
+# client angle + 180.  LXJ-479 tried changing the exporter to Z negation; positions/UVs matched
+# but the rendered grass changed, so the exporter was reverted and this compensation stays.
 PROP_MIRROR_YAW_DEG = 180.0
 
 INPUTS = {
@@ -445,9 +443,10 @@ def build_plan():
                              "local geometry is yaw-180 of the map convention.  Actor yaw = client "
                              "angle + 180: 119 rows 180 (old quaternion 180 coincided), two grass "
                              "rows 232.1392/236.7228 (old quaternion 95.40/90.58 was wrong).  "
-                             "Proof: Saved/scratch/rotation_convention_proof.py.  Changing the MOD "
-                             "exporter to Z negation would let actor yaw = client angle (no 180) "
-                             "but requires re-export/re-import of the 10 meshes.",
+                             "Proof: Saved/scratch/rotation_convention_proof.py.  LXJ-479 did test "
+                             "changing the MOD exporter to Z negation; positions/UVs matched but the "
+                             "rendered grass changed, so the exporter stayed X-negated and this "
+                             "workaround remains the accepted convention.",
         "models": models,
         "material_assets": [material_assets[key] for key in sorted(material_assets)],
         "placements": placed,
@@ -749,9 +748,9 @@ def ensure_mic(entry):
     return 1, None
 
 
-def import_mesh(stem):
+def import_mesh(stem, force=False):
     asset = MESH_DIR + "/" + stem
-    if asset_exists(asset):
+    if asset_exists(asset) and not force:
         mesh = unreal.load_asset(asset)
         if mesh is not None and isinstance(mesh, unreal.StaticMesh):
             return 0, None
@@ -762,7 +761,8 @@ def import_mesh(stem):
     task.destination_name = stem
     task.automated = True
     task.save = True
-    task.replace_existing = False
+    task.replace_existing = bool(force)
+    task.replace_existing_settings = False
     task.set_editor_property("options", make_override())
     try:
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
@@ -873,6 +873,27 @@ def verify_assets(plan, subset=None, check_geometry=True):
                 if triangle_count != conversion[stem]["triangles"]:
                     problems.append("%s triangles %d != %d"
                                     % (stem, triangle_count, conversion[stem]["triangles"]))
+                # Local orientation guard (LXJ-479): the mesh asset must match the glTF's
+                # Z-negation convention (glTF (x,y,z) -> UE local (x,z,y)); a stale X-negation
+                # mesh still has the old counts but a different local bounding box.
+                bounds = mesh.get_bounds()
+                got_min = [bounds.origin.x - bounds.box_extent.x,
+                           bounds.origin.y - bounds.box_extent.y,
+                           bounds.origin.z - bounds.box_extent.z]
+                got_max = [bounds.origin.x + bounds.box_extent.x,
+                           bounds.origin.y + bounds.box_extent.y,
+                           bounds.origin.z + bounds.box_extent.z]
+                lo = conversion[stem]["bounds_min"]
+                hi = conversion[stem]["bounds_max"]
+                exp_min = [lo[0] * 100.0, lo[2] * 100.0, lo[1] * 100.0]
+                exp_max = [hi[0] * 100.0, hi[2] * 100.0, hi[1] * 100.0]
+                if any(abs(a - b) > 2.0 for a, b in zip(got_min, exp_min)) or any(
+                        abs(a - b) > 2.0 for a, b in zip(got_max, exp_max)):
+                    problems.append("%s local bounds %s..%s != %s..%s (stale import / wrong "
+                                    "handedness?)" % (stem, [round(v, 2) for v in got_min],
+                                                      [round(v, 2) for v in got_max],
+                                                      [round(v, 2) for v in exp_min],
+                                                      [round(v, 2) for v in exp_max]))
             except Exception as error:  # noqa: BLE001
                 problems.append("%s geometry API: %s: %s" % (stem, type(error).__name__, error))
     return {"models": len(model_names), "mesh_present": mesh_present, "mic_present": mic_present,
@@ -990,6 +1011,53 @@ def mode_build_assets():
           and result["mic_present"] == len(plan["material_assets"])
           and rerun_changed in (0, "N/A (first build)"))
     log("ASSETS_BUILD: %s" % ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+def mode_reimport():
+    """LXJ-479: re-import the 10 static meshes in place (replace_existing), then rebind slots.
+
+    Needed once when the exporter's handedness convention changes (X negation -> Z negation).
+    Existing assets are kept and replaced at the same path, so the 121 level actors keep their
+    references.  The local-bounds guard in verify_assets refuses a stale X-negated mesh.
+    """
+    if unreal is None:
+        log("REIMPORT: FAIL (needs the editor)")
+        return 1
+    try:
+        plan, _ledger = prepare()
+    except Exception as error:  # noqa: BLE001
+        log("REIMPORT: FAIL (data side: %s: %s)" % (type(error).__name__, error))
+        return 1
+    imported = 0
+    failures = []
+    for model in plan["models"]:
+        try:
+            made, problem = import_mesh(model["name"], force=True)
+            imported += made
+            if problem:
+                failures.append(problem)
+        except Exception as error:  # noqa: BLE001
+            failures.append("%s: %s: %s" % (model["name"], type(error).__name__, error))
+    changed = 0
+    for model in plan["models"]:
+        try:
+            count, problems = bind_slots(model)
+            changed += count
+            failures.extend(problems)
+        except Exception as error:  # noqa: BLE001
+            failures.append("slots %s: %s: %s" % (model["name"], type(error).__name__, error))
+    result = verify_assets(plan, check_geometry=True)
+    failures.extend(result["problems"])
+    log("MESHES_REIMPORTED: %d" % imported)
+    log("SLOTS_CHANGED: %d" % changed)
+    log("MESH_ASSETS: %d/%d" % (result["mesh_present"], len(plan["models"])))
+    log("MIC_ASSETS: %d/%d" % (result["mic_present"], len(plan["material_assets"])))
+    for item in failures[:20]:
+        log("  REIMPORT_PROBLEM: %s" % item)
+    ok = (not failures and result["mesh_present"] == len(plan["models"])
+          and result["mic_present"] == len(plan["material_assets"]))
+    log("REIMPORT: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
 
@@ -1281,6 +1349,8 @@ def main():
             return mode_pilot()
         if mode == "build-assets":
             return mode_build_assets()
+        if mode == "reimport":
+            return mode_reimport()
         if mode == "build":
             return mode_build()
         if mode == "status":

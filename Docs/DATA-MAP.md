@@ -45,6 +45,10 @@
 > `(0,1,0,0)`=恒等；180° 来自 **MOD 导出 X 取反**（`glTF=(-x,y,z)`）与 **STM/terrain/scatter Z 取反**（`glTF=(x,y,-z)`）
 > 在 UE `(x,z,y)` 导入后差 180°。正确 actor yaw = client angle + 180：119 行 180°、两行草 232.1392/236.7228°；
 > 数值证明 `rotation_convention_proof.py`（48594 顶点，max error 1.1e-13 cm）。
+> **2026-12-16 更新（LXJ-479 其它层审计）**：STM/terrain/scatter 都是 Z 取反；12 条 CHR/FX、4 条 scatter 的
+> `rotation_4` 全恒等；17 条灯光无朝向；高于 HFL 的 greenbush 12/12、redbush 9/9 落在 STM 岩石 bbox 上（非悬空）。
+> 试把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、无 LOD，但草渲染可见改变
+> （rightgrass +6.1 红），已回退；最终仍 X 取反 + yaw+180，并加局部 bounds 守卫 + `reimport` 模式。
 
 ---
 
