@@ -12818,3 +12818,93 @@ py Tools\harvest_skill.py --check   # class register is up to date
   灯光复刻现在可以在正确受光基准上验收；`Saved/ReplicaMap/17/lights.jsonl` 17 行、`GX_LIGHT` 声明 17）。
 - 备选：Map 域 MOD/CHR 摆件/特效（137 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性；
   其余 71 图/19 号图铺开。
+
+## 511. LXJ-469 完成：17 号图灯光/氛围（17 盏 GX_LIGHT 点光 + UE 原生氛围，L_ReplicaMap17 129 actor，2026-12-16）
+
+### 结论
+
+- LXJ-469（`map_rebuild` · 17 号图灯光/氛围）完成。工作提交 `bb30d99`。新增 `Tools/replica_map_lighting.py`、
+  `Docs/MAP-LIGHTING-17.md`；`Tools/replica_map_verify.py` 关卡契约改为 106 mesh + 23 lighting；
+  `Tools/audit_data.py` 加 `replica_map_lighting.py` SKILL token；同步 `SKILL-MAP-RECON.md` §1b/§6、`DATA-MAP.md`、
+  `MAP-IMPORT-17.md`/`MAP-MATERIALS-17.md`/`MAP-REBUILD-17.md`；retro L039（`Docs/workflow/lessons.json`、`WORKFLOW-CORE.md` 重生成）。
+- **owner 方向（2026-12-16）**：灯光小细节/天空不刻意复刻客户端，优先 UE 自带。本卡因此用 `Tools/build_level.py` 的已验证
+  golden-hour 配方：`Sun`（7.5, 255/243/230, pitch -42 yaw 35, source angle 1.4, 投影+体积阴影）、`SkyLight`（1.25, 165/190/235,
+  real_time_capture）、`SkyAtmosphere`、`RimLight`（0.9, 110/165/255, pitch -22 yaw 215, 不投影, forward_shading_priority -1）、
+  `PostProcess`（unbound：bloom 0.9/1.05、vignette 0.10、AO 0.8、white temp 5600、saturation 1.05、contrast 1.04、gain 1.03/1.00/0.97，
+  全部带 override 位）、`HeightFog`（density 0.004, falloff 0.05, inscattering 0.55/0.66/0.85, volumetric on, extinction 1.2,
+  scattering 0.6, albedo 200/215/245）。不复刻客户端雾/天空/云数值。
+- **17 盏 GX_LIGHT 点光**（`MX_LIGHT_0000..0016`）：颜色/世界 x,z 来自固定载荷 `17.map`（经 `Saved/ReplicaMap/17/lights.jsonl` 逐字段对账，
+  `LIGHT_MISMATCH: 0`），world = `(x, -z, terrain_z(x,z) + 420)`（`17.hfl` 513×513 高度场按 100 cm 格采样，与旧已验收
+  `build_moxiang_map.py` 同约定）；颜色 RGB（7 盏 `FF96FF96`=150,255,150；10 盏 `FFC8FFC8`=200,255,200）；强度 25/半径 420/不投影
+  （D25 观感值，覆盖表里 1000/3000、1000/1000）。数据侧 5 个输入冻结：`17.map`/`17.hfl`/`lights.jsonl`/`map_meta.json`/`ledger.json`。
+- **数据侧验证**：`--verify-inputs` → `INPUT_HASH_MISMATCH: 0 / LIGHTS: 17 / LIGHT_COLOR_FF96FF96: 7 / LIGHT_COLOR_FFC8FFC8: 10 /
+  TERRAIN_GRID: 513x513 / LIGHT_MISMATCH: 0 / INPUTS: PASS`；`--plan` → `LIGHTING_PLAN_SHA256:
+  727b651ecaf2deb748b8a295e04813a1dd451d2e8f1e15e6886039a0ebaab613 / LIGHTING_PLAN: PASS`；`--verify` → `RERUN_CHANGED: 0 /
+  LIGHTING_PLAN_VERIFY: PASS`。
+- **UE 侧**：在运行中的 GUI 编辑器内用 `uepy.sh` 跑 `{"mode":"build"}`（只改一个关卡 actor + 一次 level save，不新建 asset，
+  不关编辑器/不跑 commandlet）：`LIGHTING_REMOVED: 23`（首次 3）、`LIGHTS_SPAWNED: 17`、`ATMOSPHERE_SPAWNED: 6`、
+  `LIGHT_ICONS_HIDDEN: 26`、`MESH_ACTORS: 106`、`LIGHT_VERIFY: PASS`、`ATMOSPHERE_VERIFY: PASS`、`POSTPROCESS_VERIFY: PASS`、
+  `FOG_VERIFY: PASS`、`EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0`、`LEVEL_SAVED: True`、`LIGHTING_RERUN_CHANGED: 0 /
+  LIGHTING_LEDGER_SHA256: 7e3f013e44f1ab06b04aac6b4cff2675b0d8b1d4da04b2f03aa1ec6e2e4d5007 / LIGHTING_BUILD: PASS`。
+  `{"mode":"verify"}` 两次：`LEVEL: /Game/Maps/L_ReplicaMap17 / MESH_ACTORS: 106 / LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 /
+  LIGHT_MISMATCH: 0 / ATMOSPHERE_MISMATCH: 0 / POSTPROCESS_MISMATCH: 0 / FOG_MISMATCH: 0 / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 /
+  RERUN_CHANGED: 0 / LIGHTING_VERIFY: PASS`。`replica_map_verify.py --level`：`LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23 /
+  LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: 5c454266ebf028086c769d41fc2dd57bc723e24fd21795235accf2eaa0f2f007 /
+  LEVEL_REOPEN: PASS`。
+- **返工/偏差**：① 首次 build 因 `RimLight` yaw 写 215 读回 -145（等价 mod 360）判 `ATMOSPHERE_VERIFY: FAIL`，改角度按 mod 360 比较后
+  PASS（L039）；② 首次灯区截图 MCP `annotations` 传了不存在的 `showLabels:false`，标签混入画面；按 gotcha #118 六字段
+  （`gridSpacing/gridExtent/gridHeight/maxLabelDistance:0/classFilter:null/maxLabels:0`）重拍，`labeledActors: []`；
+  ③ 编辑器图标隐藏已写进 build 管线（`LIGHT_ICONS_HIDDEN: 26`，重跑仍隐藏）；④ `L_ReplicaMap17.umap` 现为 129 actor，重跑
+  `replica_map_import.py mode_level` 会清空灯光 actor，之后必须再跑 `replica_map_lighting.py {"mode":"build"}`。
+- **截图**：默认机位 `Saved/Screenshots/ReplicaMap17_lighting_plaza.png`；灯区（旧相机 `05_lights`：12932,-14100,4200 yaw 90 pitch -12）
+  `ReplicaMap17_lighting_lights.png`。结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 (8950,-6200,3900) yaw 0 pitch -2
+  （`reset_view.py`）；`Status.ps1`：`level: /Game/Maps/L_ReplicaMap17 | actors 129`、`default view: yes`、`windows: none`。
+- **门禁**：`audit_data.py` → `inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；
+  `log_scan.sh` → `RESULT: 0`（无新警告）；`audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date；`retro.py check` → OK。
+  盲区：`GX_LIGHT` 的 stored Y 按旧约定当离地高度（客户端语义未证明）；强度/半径/离地是 D25 观感值；颜色取 RGB 忽略 alpha；
+  灯光/天空不是客户端逐值复刻（owner 指示）；只由截图证观感，不做像素阈值；未做摆件/特效/collision/PlayerStart/玩法；
+  `Content` 与截图不入 git，可按本卡工具重建。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_lighting.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / LIGHTS: 17 / LIGHT_COLOR_FF96FF96: 7 / LIGHT_COLOR_FFC8FFC8: 10
+# TERRAIN_GRID: 513x513 / LIGHT_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_lighting.py --plan
+# LIGHTS: 17 / WORLD_POSITIONS: 17 / HEIGHT_ABOVE_GROUND: 420 / INTENSITY: 25 / RADIUS: 420
+# COLORS: FF96FF96=7, FFC8FFC8=10 / ATMOSPHERE: UE_NATIVE_DAYLIGHT
+# LIGHTING_PLAN_SHA256: 727b651ecaf2deb748b8a295e04813a1dd451d2e8f1e15e6886039a0ebaab613 / LIGHTING_PLAN: PASS
+py Tools\replica_map_lighting.py --verify
+# RERUN_CHANGED: 0 / LIGHTING_PLAN_SHA256: 727b651e… / LIGHTING_PLAN_VERIFY: PASS
+
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py
+# LIGHTS_SPAWNED: 17 / ATMOSPHERE_SPAWNED: 6 / LIGHT_ICONS_HIDDEN: 26 / MESH_ACTORS: 106
+# LIGHT_VERIFY: PASS / ATMOSPHERE_VERIFY: PASS / POSTPROCESS_VERIFY: PASS / FOG_VERIFY: PASS / LIGHTING_BUILD: PASS
+# 再跑一次：LIGHTING_REMOVED: 23 / LIGHTING_RERUN_CHANGED: 0 / LIGHTING_BUILD: PASS
+
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py
+# LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 / LIGHT_MISMATCH: 0 / ATMOSPHERE_MISMATCH: 0 / POSTPROCESS_MISMATCH: 0 / FOG_MISMATCH: 0
+# RERUN_CHANGED: 0 / LIGHTING_VERIFY: PASS
+
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_REOPEN: PASS
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+完整资料表（17 行 GX_LIGHT 的 17.map 行号/ARGB/客户端坐标/地面 z/UE 世界坐标、氛围配方逐项值、覆盖与盲区）见
+`Docs/MAP-LIGHTING-17.md`；数据计划 `Saved/ReplicaMapLighting/17/lighting_plan.json`。
+
+### 下一步
+
+- 建议下一卡 `map_rebuild` **LXJ-470**：Map 域 MOD/CHR 摆件/特效（137 个 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）；
+  另可另卡做 STM collision blob、PlayerStart/可走性/PIE。
+- 备选：其余 71 张图 / 19 号图按固定载荷管线铺开。
