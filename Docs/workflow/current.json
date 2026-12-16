@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-486 完成：STM masked 判据改为固定客户端 TIF flag（13 个 resolved TIF 全 masked，46/103/104 的 MIC parent Base→Masked）；未改贴图/UV/关卡/alpha blend。",
+  "status": "in_progress",
+  "phase": "LXJ-487 执行中：玩家默认剑 11210 挂 Bone_R + gum2 材质（只做默认剑，不改角色网格/动画/地图/创建界面）。",
   "last_completed": {
     "id": "LXJ-486",
     "file": "Docs/tasks/LXJ-486-tif-alpha-flag-17.md",
@@ -11,7 +11,11 @@
     "summary": "owner “ok, 按你建议继续” 后落地 LXJ-485 发现的 3 个 TIF 槽分类差异。`Tools/replica_map_materials.py` 的 build_plan() 现按固定客户端规则：解析成功的 STM 源名 .tif/.TIF 直接设 masked，退役 alpha_min<128 且 semi≤30% 直方图判据；rule.masked 文本同步。运行中编辑器内只更新 3 个 MIC 的 parent（关闭前状态 Base → M_Map17_Masked）：MI_54_nanju_water00、MI_17_floor_02、MI_17_floor_01；未改贴图、UV、TGA、地面、摆件、关卡、灯光、相机默认，未实现 alpha blend。plan 13 个 resolved TIF 槽全部 masked，91 个 TGA 槽保持 base。",
     "verified": "`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS；`--plan`：MASKED: 13 / PLAN PASS；`--verify`：RERUN_CHANGED: 0 / PLAN_SHA256 35a57c835edffb1d9a7b048213dcbd6d8c31fd608828c877e6c0cd13dd55d9af / MATERIAL_PLAN_VERIFY PASS。运行中编辑器（未关闭、pid 8064）`command.json mode=build`：FIX_MIC MI_17_floor_01/02/54_nanju_water00 (parent)，MATERIALS_CREATED: 0 / MATERIALS_EXPECTED: 104 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS；`mode=verify`：MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 / LEDGER_SHA256 cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18 / MATERIAL_BIND: PASS。Live actor probe：stm_material_046/103/104 的材质 slot 分别为 MI_54_nanju_water00/MI_17_floor_02/MI_17_floor_01，parent 均 M_Map17_Masked，OVERRIDE_COUNT 0。截图同一 captureTransform：Saved/Screenshots/LXJ486/before_final/ 与 after_final/；103_top、104_top 改前方形 TIF 地板盖片在改后按 alpha clip 消失，046_top 水面片被地形/植被遮住。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean；Status camera 8950,-6200,3900 yaw 0 pitch -2 default view yes，windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-487",
+    "file": "Docs/tasks/LXJ-487-player-default-sword.md",
+    "objective": "L_ReplicaMap17 PIE 的玩家角色（SK_Man）右手 Bone_R 显示固定客户端默认剑 11210，用已导入的 gum2 贴图建材质；剑随现有 stand/walk/run/m_gum_01 动画运动。只做默认剑。"
+  },
   "next_candidates": [
     {
       "scope": "character",

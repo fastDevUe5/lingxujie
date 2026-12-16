@@ -8,6 +8,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -21,6 +22,18 @@
 #include "UObject/ConstructorHelpers.h"
 
 static constexpr float CharacterHeightCm = 161.0f;
+
+// Default sword (LXJ-487). The model is duplicated from the fixed client's 11210.mod by
+// Tools/build_player_weapon.py; the constructor finder below is the hard reference that keeps it
+// in a packaged build (a path-only LoadObject is invisible to the cooker).
+static const TCHAR* const PlayerSwordPath =
+	TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword.SM_PlayerSword");
+
+// Rebuilt from the current fixed-client extraction (LXJ-487). The constructor's static
+// FObjectFinder is not re-run by a Live Coding patch, so BeginPlay resolves the same path again;
+// on a fresh editor start the finder and this path are the same asset.
+static const TCHAR* const PlayerCharacterMeshPath =
+	TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man");
 
 ALXJCharacter::ALXJCharacter()
 {
@@ -103,15 +116,15 @@ ALXJCharacter::ALXJCharacter()
 		// older flat names is blocked by the engine - AnimSequence.skeleton and SkeletalMesh.skeleton are
 		// read-only - so these are the real paths rather than the pretty ones (2026-11-29).
 		static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshAsset(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> StandAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> WalkAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> RunAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
 		static ConstructorHelpers::FObjectFinder<UAnimSequence> SwordAnimation(
-			TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
+			TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 
 		if (CharacterMeshAsset.Succeeded())
 		{
@@ -125,6 +138,14 @@ ALXJCharacter::ALXJCharacter()
 		(void)WalkAnimation;
 		(void)RunAnimation;
 		(void)SwordAnimation;
+
+		// Default sword (LXJ-487): the client attaches the weapon model rigidly to the right-hand
+		// bone "Bone_R" with no extra offset (WEAPON_ATTACH_BONENAME_R, AppearanceManager.cpp:2082;
+		// EngineObject.cpp:772-778). The model's own placement is baked into the mesh, so the UE
+		// attachment is a relative-identity static mesh component under that bone. The finder is
+		// only here for the cook reference; BeginPlay creates and attaches the component.
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> PlayerSwordAsset(PlayerSwordPath);
+		(void)PlayerSwordAsset;
 	}
 }
 
@@ -132,12 +153,25 @@ void ALXJCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// LXJ-487: make the running editor pick up the rebuilt mesh even when Live Coding kept the
+	// constructor's old CDO finder value.
+	if (USkeletalMeshComponent* Body = GetMesh())
+	{
+		if (USkeletalMesh* LoadedMesh = LoadObject<USkeletalMesh>(nullptr, PlayerCharacterMeshPath))
+		{
+			if (Body->GetSkeletalMeshAsset() != LoadedMesh)
+			{
+				Body->SetSkeletalMesh(LoadedMesh);
+			}
+		}
+	}
+
 	// Resolve the four clips once. The constructor's FObjectFinders keep them alive for the cook; these loads
 	// are what the state machine uses, and a missing one is named in the log instead of failing silently.
-	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
-	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
-	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
-	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
+	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manstand_default.SK_Manstand_default"));
+	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manwalk_default.SK_Manwalk_default"));
+	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manrun_default.SK_Manrun_default"));
+	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Manm_gum_01.SK_Manm_gum_01"));
 	if (SwordAnimAsset)
 	{
 		SwordLength = FMath::Max(0.3f, SwordAnimAsset->GetPlayLength());
@@ -173,23 +207,43 @@ void ALXJCharacter::BeginPlay()
 	CameraBoom->SetWorldRotation(FRotator(CameraPitch, CameraYaw, 0.f));
 
 	SpawnLocation = GetActorLocation();
-	// Scale and feet offset are derived from the asset: the imported mesh is 92.37 cm tall in bind pose with
-	// its soles at local z = -53.36, while the character is 161 cm (measured 2026-11-29). Hard-coding either
-	// number is what made the pawn a half-size figure standing off the ground.
+	// Scale and feet offset are derived from the asset. The imported mesh stands on its local Y axis
+	// (the component is rolled 90 degrees), so its height is the Y extent; using the Z extent here was
+	// the "92.37 cm tall" number and made the 161 cm pawn 294 cm tall, floating above the capsule
+	// (measured before the rebuilt mesh: soles 323 cm above the floor, FEET ONCE could not correct it).
 	// Body is local to this scope: the block used to name UpdateAnimation's variable, which is not in scope
 	// here - the compiler said C2065 undeclared identifier (seen in the Live Coding console, 2026-11-29).
 	USkeletalMeshComponent* Body = GetMesh();
 	if (Body && Body->GetSkeletalMeshAsset())
 	{
 		const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
-		const float BindHeight = 2.0f * BindBounds.BoxExtent.Z;
-		const float SoleOffset = BindBounds.Origin.Z - BindBounds.BoxExtent.Z;
+		const float BindHeight = 2.0f * BindBounds.BoxExtent.Y;
+		const float SoleOffset = BindBounds.Origin.Y - BindBounds.BoxExtent.Y;
 		const float Scale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
 		Body->SetRelativeScale3D(FVector(Scale));
 		const float RelZ = -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() - SoleOffset * Scale;
 		Body->SetRelativeLocation(FVector(0.f, 0.f, RelZ));
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FEET: bind %.2f cm, scale %.3f, sole %.2f, rel Z %.2f"),
-		BindHeight, Scale, SoleOffset, RelZ);
+			BindHeight, Scale, SoleOffset, RelZ);
+
+		// LXJ-487 default sword. Relative identity under Bone_R reproduces the client's rigid
+		// attachment: the sword's own transform lives in its mesh; the bone owns it afterwards.
+		if (UStaticMesh* SwordMesh = LoadObject<UStaticMesh>(nullptr, PlayerSwordPath))
+		{
+			UStaticMeshComponent* Sword = NewObject<UStaticMeshComponent>(this, TEXT("PlayerSword"));
+			Sword->SetStaticMesh(SwordMesh);
+			Sword->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Sword->SetGenerateOverlapEvents(false);
+			Sword->SetCanEverAffectNavigation(false);
+			Sword->RegisterComponent();
+			Sword->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, TEXT("Bone_R"));
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SWORD: %s attached to %s / Bone_R"),
+				*SwordMesh->GetName(), *Body->GetName());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SWORD: missing %s"), PlayerSwordPath);
+		}
 	}
 
 	Health->OnDeath.AddUObject(this, &ALXJCharacter::HandleDeath);
@@ -298,7 +352,7 @@ void ALXJCharacter::ApplyCreationDef(const FLXJCharacterDef& Definition)
 
 	// Same base scale BeginPlay derives, recomputed from the asset so this works whenever it is called.
 	const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
-	const float BindHeight = 2.0f * BindBounds.BoxExtent.Z;
+	const float BindHeight = 2.0f * BindBounds.BoxExtent.Y;
 	const float BaseScale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
 
 	// The .mod model is Y-up and the mesh is rolled 90 degrees, so the model's Y axis is world up: the

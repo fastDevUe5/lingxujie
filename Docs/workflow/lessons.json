@@ -740,5 +740,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L054",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "Live Coding 不重跑构造里的 static FObjectFinder；换角色网格路径后 PIE 仍用旧网格",
+    "evidence": "LXJ-487: 把 LXJCharacter.cpp 的 SK_Man 路径改到新 PlayerCharacter 命名空间后 Live Coding 两次 succeeded，PIE 角色仍显示旧的散乱网格；同一轮把网格在 BeginPlay 按路径 LoadObject 并在不同时 SetSkeletalMesh 后 PIE 才显示新的干净角色与剑（Saved/Screenshots/LXJ487_final_stand_crop.png）。",
+    "rule": "改角色/关卡里构造期 static ConstructorHelpers::FObjectFinder 指向的资产路径后，不要只凭 Live Coding succeeded 或 PIE 截图判定新资产生效；要在 BeginPlay 运行时 LoadObject 并读回实际资产路径，或重启编辑器新建 CDO。",
+    "check": "PIE 中 Tools/player_weapon_check.py 的 MESH 资产路径/角色外观 + Saved/Screenshots/LXJ487_final_stand_crop.png 人眼确认；截图与日志都指向新命名空间。",
+    "repro": "Live Coding 后 StartPIE，先读回 CharacterMesh0 的 skeletal mesh asset path；若仍是旧路径就是 CDO finder 未更新（本次实测）。",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

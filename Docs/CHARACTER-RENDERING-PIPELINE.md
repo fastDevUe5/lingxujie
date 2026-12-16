@@ -1,5 +1,10 @@
 # 原作角色：从部件选择、MOD／ANM、Physique 到 D3D 画面
 
+> **2026-12-16 LXJ-487 玩家角色重建**：`ALXJCharacter` 改用当前固定客户端源重建的
+> `PlayerCharacter` 网格与 4 条动画（旧 `m_character_stand/SK_Man` 在 PIE 中蒙皮散架，保留作
+> 材质来源/回滚）；身高轴改取局部 Y；默认剑 `SM_PlayerSword` 挂 `Bone_R`。
+> 详见 [CHARACTER-PLAYER-REBUILD.md](CHARACTER-PLAYER-REBUILD.md)、[CHARACTER-WEAPON.md](CHARACTER-WEAPON.md)。
+
 ## 0. 结论与边界
 
 **原作机制已还原到 D3D 的逐面组 `DrawIndexedPrimitive`；UE 的视觉复刻尚未完成，hair03 颈侧黑线仍未关闭。**

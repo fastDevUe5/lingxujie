@@ -1,5 +1,10 @@
 # 角色外观管线（五层验收）
 
+> **2026-12-16 LXJ-487 玩家角色重建**：`ALXJCharacter` 改用当前固定客户端源重建的
+> `PlayerCharacter` 网格与 4 条动画（旧 `m_character_stand/SK_Man` 在 PIE 中蒙皮散架，保留作
+> 材质来源/回滚）；身高轴改取局部 Y；默认剑 `SM_PlayerSword` 挂 `Bone_R`。
+> 详见 [CHARACTER-PLAYER-REBUILD.md](CHARACTER-PLAYER-REBUILD.md)、[CHARACTER-WEAPON.md](CHARACTER-WEAPON.md)。
+
 > 这份文档是 2026-11-30 角色外观反复返工后的固化流程。开工前先读，按顺序过五层；
 > **同一层两次没结论就停下来写测量报告**，不许继续换贴图/参数。
 
@@ -177,4 +182,3 @@ UV 与玩家网格逐值相同）。**脚已补上**（2026-12-01）：`m_shoes0
 | B. 平滑法线/几何 | 导出器加平滑组，或改源几何 | 偏离原作低模轮廓；影响用同一网格的所有部位与动画 |
 
 两条都不是“修 bug”，是风格调整。因此本阶段**登记为不作**；等 owner 明确要“美化”时另开一块，一次只验一项。
-

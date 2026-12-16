@@ -34,6 +34,7 @@
 | L024 | reproduced | glTF 居中必须同时覆盖网格、IBM 和场景根动画 | 整体平移偏差先比较共享中心；根静态与动画位移必须和网格、IBM 同步。普通 position 与 BONE.v3Offset 冲突时以当前客户端 DLL 的后者为准，不用镜像或阈值掩盖 | py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/20261208-162400 -> HAIR02_FIX_REGRESSION: PASS + py Saved/scratch/audit_hair02_cn2025.py Saved/CharacterExtraction/20261208-162400 Saved/CharacterExtraction/20261208-162400/hair02_merged_candidate.gltf -> 8/8 PASS；hair03 同输入 BIN identical | documented |
 | L025 | reproduced | 复用已存在材质前必须核对它采样的贴图 | 复用材质前先核对 TextureSample 是不是本次要的贴图；不一致就新建资产，不要原地改已被网格引用的材质。 | 读回材质 TextureSample 名 -> T_m_hair02_rgba + 固定机位截图出现红棕发色，而不是默认灰材质 | documented |
 | L026 | reproduced | UV 镜像例外必须逐部件由人同机位确认 | 发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。 | 导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U） + Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比 | documented |
+| L054 | measured | Live Coding 不重跑构造里的 static FObjectFinder；换角色网格路径后 PIE 仍用旧网格 | 改角色/关卡里构造期 static ConstructorHelpers::FObjectFinder 指向的资产路径后，不要只凭 Live Coding succeeded 或 PIE 截图判定新资产生效；要在 BeginPlay 运行时 LoadObject 并读回实际资产路径，或重启编辑器新建 CDO。 | PIE 中 Tools/player_weapon_check.py 的 MESH 资产路径/角色外观 + Saved/Screenshots/LXJ487_final_stand_crop.png 人眼确认；截图与日志都指向新命名空间。 | documented |
 
 ### map
 

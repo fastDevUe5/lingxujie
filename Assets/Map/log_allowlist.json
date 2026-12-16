@@ -532,6 +532,12 @@
    "reason": "2026-12-16 LXJ-482/483 diagnostic: inspect_tif_materials.py probed MI_test4 for the unresolved test4.TIF slot; expected absent, plan uses MI_unresolved. Diagnostic only; final material registry has 104 assets and no MI_test4. A repeat means a tool expects a MIC that must not exist.",
    "recorded": "2026-12-16",
    "count": 2
+  },
+  {
+   "pattern": "[LingXuJie] PLAYER_SWORD: Traceback (most recent call last):",
+   "reason": "2026-12-16 LXJ-487: the first version of Tools/player_weapon_check.py called the nonexistent StaticMeshComponent Python method get_relative_location(); the same session fixed it to read the relative_location property. This is the historical scratch-probe traceback; no engine or project code is involved. A new occurrence means the probe script regressed.",
+   "recorded": "2026-12-16",
+   "count": 1
   }
 ]
 }
