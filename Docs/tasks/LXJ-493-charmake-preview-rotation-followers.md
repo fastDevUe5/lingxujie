@@ -78,5 +78,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交待填（handoff 指针另记）；验收：`CHARMAKE_PANEL: PASS failures=0`，报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；最终 UBT `Result: Succeeded`（module 21:39:47）、`bash Tools/run_tests.sh` `completed=23 failed=0`；截图 `Saved/Screenshots/LXJ493_rotated.png`。
+- 提交：工作 `3d4cf8f`（handoff 指针 `cb2db8c`）；验收：`CHARMAKE_PANEL: PASS failures=0`，报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；最终 UBT `Result: Succeeded`（module 21:39:47）、`bash Tools/run_tests.sh` `completed=23 failed=0`；截图 `Saved/Screenshots/LXJ493_rotated.png`。
 - 偏差与风险：只验证 active sex（默认男）17 个 actor 的 yaw 与复位；真实 RMB+Mouse2D 拖动未重新注入（沿用 2026-11-30 输入路径验证，本块测其调用的同一个 `AddOrbitInput`）；关编辑器时顺手保存了 LXJ-492 遗留未存的 9 个 `SM_LZ_103_*`（Nanite 已关）网格改动，未改本块源码范围/相机/面板/缩放/资产内容；完整证据 `Docs/NEXT-SESSION.md` 第 534 节 / `Saved/scratch/`。
