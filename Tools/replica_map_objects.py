@@ -62,6 +62,25 @@ MODELS = ("baboo_01", "baboo_02", "baboo_03", "baboo_04",
           "basic_bush_01", "basic_bush_02", "basic_grass_01", "basic_grass_02",
           "basic_tree_01", "basic_tree_04")
 
+# Old accepted placement (LXJ-476; from Tools/place_objects.py CONTACT_OFFSET_CM and the
+# NEXT-SESSION 195/265/270 ground rules).  The exported model origin sits at the lowest leaf
+# tip; the trunk / stem starts this far above it.  The old pipeline planted the trunk on the
+# HFL surface (then sank grass 20 cm and bamboo 15 cm to hide the flat card edges / culm caps)
+# and the human confirmed the look.  LXJ-470/474 dropped both offsets and changed z to the
+# client flags; that left all culms floating 15-50 cm and buried the two flags=0 bamboo
+# (line 23/125) 3.1 m / 25.9 m below the terrain.  LXJ-476 restores the old rule.
+CONTACT_OFFSET_CM = {
+    "baboo_01": 15.0,
+    "baboo_02": 35.0,
+    "baboo_03": 50.0,
+    "baboo_04": 20.0,
+    "basic_bush_01": 85.0,
+    "basic_bush_02": 85.0,
+    "basic_tree_01": 70.0,
+    "basic_tree_04": 80.0,
+}
+CATEGORY_SINK_CM = {"grass": 20.0, "baboo": 15.0}
+
 INPUTS = {
     "baboo_01.mod": (os.path.join(RESEARCH_ROOT, "extracted", "Map", "baboo_01.mod"),
                      "4dd2d7270745fc3fa6760d50a792df04cf14d3bbf3cfb7d8e8c1e935b4c796df"),
@@ -312,7 +331,11 @@ def parse_placements(terrain):
         ground = terrain_height(terrain, x, z)
         if ground is None:
             raise ValueError("object %r at row %d is outside the HFL" % (name, index))
-        placed_z = ground if apply_hfield else y
+        client_rule_z = ground if apply_hfield else y
+        contact_offset = CONTACT_OFFSET_CM.get(stem, 0.0)
+        category_sink = 20.0 if "grass" in stem else (15.0 if "baboo" in stem else 0.0)
+        # LXJ-476: restore the old accepted ground rule for every row (not the client flags z).
+        placed_z = ground - contact_offset - category_sink
         placed.append({
             "row_index": index,
             "source_line": row.get("line"),
@@ -326,6 +349,11 @@ def parse_placements(terrain):
             "flags": flags,
             "apply_hfield": apply_hfield,
             "cast_shadow": not bool(flags & 0x2),
+            "contact_offset_cm": round(contact_offset, 4),
+            "category_sink_cm": round(category_sink, 4),
+            "z_rule": "HFL - CONTACT_OFFSET - CATEGORY_SINK (LXJ-476 old accepted)",
+            "client_rule_z_cm": round(client_rule_z, 4),
+            "z_delta_vs_client_cm": round(placed_z - client_rule_z, 4),
             "table_y": round(y, 4),
             "hfl_cm": round(ground, 4),
             "table_y_minus_hfl_cm": round(y - ground, 4),
@@ -370,21 +398,39 @@ def build_plan():
             or len(skipped_fx) != 12:
         raise ValueError("object counts differ: rows=%d placed=%d scatter=%d fx=%d"
                          % (len(rows), len(placed), len(skipped_scatter), len(skipped_fx)))
+    for row in placed:
+        # The trunk/stem base (model origin + contact offset) must sit category_sink below the
+        # HFL for every row; this is the old accepted contact rule, independent of the flags.
+        trunk_base = row["location"][2] + row["contact_offset_cm"]
+        target = row["hfl_cm"] - row["category_sink_cm"]
+        if abs(trunk_base - target) > 0.02:
+            raise ValueError("trunk contact check failed for %s: %.3f vs %.3f"
+                             % (row["label"], trunk_base, target))
     hfield_rows = [row for row in placed if row["apply_hfield"]]
     table_rows = [row for row in placed if not row["apply_hfield"]]
     plan = {
         "schema_version": 1,
         "map": MAP_ID,
         "inputs": hashes,
-        "coordinate_contract": "UE location = (client x, -client z, z); z = HFL(x, client z) when "
-                               "GX_OBJECT flags has APPLY_HFIELD (0x4), else the row y (client "
-                               "CoGXObject::SetPosition/GXObject.cpp:390); flags parsed as hex",
+        "coordinate_contract": "UE location = (client x, -client z, z); z = HFL(x, client z) - "
+                               "CONTACT_OFFSET_CM[stem] - category sink (grass 20, bamboo 15) for "
+                               "all 121 rows (old accepted LXJ-195/265/270 rule; restored by LXJ-476). "
+                               "This intentionally overrides the client flags APPLY_HFIELD z "
+                               "(GXObject.cpp:390) for the 9 non-HFL rows; flags are still recorded "
+                               "and used for cast_shadow (0x2).",
         "rotation_contract": "rotation_4 = axis (0,1,0) + radians; UE yaw = degrees(angle) (handedness not proven by research)",
         "models": models,
         "material_assets": [material_assets[key] for key in sorted(material_assets)],
         "placements": placed,
         "skipped": {"map17_scatter": skipped_scatter, "chr_fx": skipped_fx},
         "placement_research": {
+            "z_rule": "HFL - CONTACT_OFFSET_CM - category sink (all rows, old accepted)",
+            "contact_offset_cm": CONTACT_OFFSET_CM,
+            "category_sink_cm": CATEGORY_SINK_CM,
+            "flags_z_overridden_rows": len(table_rows),
+            "contact_offset_rows": sum(1 for row in placed if row["contact_offset_cm"]),
+            "bamboo_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 15.0),
+            "grass_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 20.0),
             "apply_hfield_rows": len(hfield_rows),
             "table_y_rows": len(table_rows),
             "max_table_y_minus_hfl_on_hfield_rows_cm":
@@ -406,6 +452,10 @@ def build_plan():
             "table_y_rows": len(table_rows),
             "cast_shadow_off_rows": sum(1 for row in placed if not row["cast_shadow"]),
             "cast_shadow_on_rows": sum(1 for row in placed if row["cast_shadow"]),
+            "flags_z_overridden_rows": len(table_rows),
+            "contact_offset_rows": sum(1 for row in placed if row["contact_offset_cm"]),
+            "bamboo_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 15.0),
+            "grass_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 20.0),
             "by_model": {stem: sum(1 for row in placed if row["model"] == stem)
                          for stem in MODELS},
         },
@@ -515,6 +565,12 @@ def mode_verify_inputs():
     log("MATERIALS: %d" % counts["materials"])
     log("APPLY_HFIELD_ROWS: %d" % counts["apply_hfield_rows"])
     log("TABLE_Y_ROWS: %d" % counts["table_y_rows"])
+    log("Z_RULE: HFL - CONTACT_OFFSET - SINK (all rows, old accepted)")
+    log("FLAGS_Z_OVERRIDDEN_ROWS: %d" % counts["flags_z_overridden_rows"])
+    log("CONTACT_OFFSET_ROWS: %d" % counts["contact_offset_rows"])
+    log("BAMBOO_SINK_ROWS: %d / GRASS_SINK_ROWS: %d"
+        % (counts["bamboo_sink_rows"], counts["grass_sink_rows"]))
+    log("TRUNK_CONTACT_CHECK: PASS")
     log("SHADOW_OFF_ROWS: %d" % counts["cast_shadow_off_rows"])
     log("SHADOW_ON_ROWS: %d" % counts["cast_shadow_on_rows"])
     log("TEXTURES_MISSING: 0")

@@ -109,7 +109,10 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 **Map 域 MOD 摆件（LXJ-470，2026-12-16）**：`Tools/replica_map_objects.py`。137 条 `GX_OBJECT` = 121 摆件（10 模型）+
 4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 14 个（10 MOD + `17.map` +
 `17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
-z＝`flags & 0x4 (APPLY_HFIELD)` 时取 `17.hfl` 双线性高度，否则取表格 y（客户端 `GXObject.cpp:390`；112/9 行，LXJ-474）；
+**z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
+竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
+不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：
+客户端按它会用表格 y 埋掉 line 23/125 两丛竹，本管线**有意覆盖**（owner 2026-12-16 要求恢复旧观感；切回客户端规则可改字段）；
 **投影**＝`flags & 0x2 (EFFECT)` 时 `CastShadow=false`、否则 true（客户端 `GXObject.cpp:340-348` 的 `DisableSendShadow`；LXJ-475：116 关 / 5 开；
 `EnableSelfIllumin` 的 Emissive 主渲染路径未上传、pick/zorder 未做）；
 10 MOD→10 glTF（旧已验证 MOD 布局）+ 10 `StaticMesh` + 12 MIC（`/Game/Replica/Map/17_Objects/{Meshes,Materials}`，贴图 `/Game/Replica/Textures/Map`）。
@@ -121,7 +124,7 @@ z＝`flags & 0x4 (APPLY_HFIELD)` 时取 `17.hfl` 双线性高度，否则取表�
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
 ```powershell
-py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII

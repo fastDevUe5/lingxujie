@@ -30,10 +30,14 @@
 > **2026-12-16 更新（LXJ-474）**：客户端材质只采样 diffuse（`TEXTURE_MAP_TYPE_OPACITY` 槽 6 未被引用），
 > bamboo `Branch_*` 也改为 diffuse 三色（`Bamboo_Branch_01/02/03`，alpha 与 `bamboo_branch` 逐像素相同 0/65536 差>8）；
 > 新增 `MI_bamboo_branch_01/02/03`，重绑 4 个 baboo 的 12 个槽，props 侧共 **21 MIC**（旧 `MI_bamboo_branch` 未引用）；
-> 放置 z 按客户端 `flags & 0x4 (APPLY_HFIELD)`：112 行取 `17.hfl` 高度、9 行保持表格 y（line 23/125 两丛竹在客户端同样低于地表）。
+> 放置 z 在 LXJ-474 曾按客户端 `flags & 0x4 (APPLY_HFIELD)`：112 行取 `17.hfl` 高度、9 行保持表格 y
+> （line 23/125 两丛竹在客户端同样低于地表）；**LXJ-476 已改回旧验收规则**（见下）。
 > **2026-12-16 更新（LXJ-475）**：客户端 `flags & 0x2 (EFFECT)` → `EnableAsEffect` → `DisableSendShadow`；给 116/121 摆件
 > 与 4/4 散布 actor 设 `CastShadow=false`（5 个 flags=0 摆件保留 true；仍保留 receive shadow）；2 个 smoke CHR 带 0x2 未改；
 > `EnableSelfIllumin` 的 Emissive 主渲染路径未上传、pick/zorder 未做。
+> **2026-12-16 更新（LXJ-476）**：owner 指出竹子仍不对；旧经验 = `CONTACT_OFFSET_CM`（竹 15/35/50/20、灌木 85、树 70/80）+
+> 竹 −15/草 −20 + HFL。z 统一改为 `HFL − CONTACT_OFFSET − category_sink`（全部 121 行；有意覆盖 flags 的 z 9 行，
+> line 23/125 两丛竹回到地表；flags/apply_hfield/table_y 保留作研究字段）；`TRUNK_CONTACT_CHECK: PASS`。
 
 ---
 
@@ -88,7 +92,7 @@
 | 列 | 含义 |
 | --- | --- |
 | `model` | `Baboo_01.MOD` 等；`.chr` 是特效（10 火 + 2 烟），不摆 |
-| `flag` | 客户端对象标志；`& 0x4`（APPLY_HFIELD）在原作里表示 y 用高度场覆盖（第 213 节）。**当前 `place_all()` 统一用射线贴地，不再按 flag 分支** |
+| `flag` | 客户端对象标志；`& 0x4`（APPLY_HFIELD）= y 用高度场覆盖、`& 0x2`（EFFECT）= `EnableAsEffect`（不投影/自发光/pick/zorder，见 LXJ-474/475）。新管线把 flags 记为研究字段并只用于投影；摆件 z 用旧验收接地规则（LXJ-476） |
 | `scale_x/y/z` | 1.0 |
 | `x, y, z` | 客户端坐标（x 右、y 上、z 前），单位 cm |
 | `rot_x/y/z/w` | 客户端四元数；17 号图全是 `(0,1,0,0)`（绕 Y 180°） |
@@ -159,7 +163,7 @@ resources/{dds,tif,tga}/<stem>.<ext>
 
 | 现象 | 先查 | 判据 |
 | --- | --- | --- |
-| 摆件浮空 / 被埋 | `place_objects` 的 z = `surface_height()`（高度场）+ 草 20 / 竹 15 cm 下沉，NEXT-SESSION 270 | 地形 Nanite 是全分辨率，高度场就是可见面；**碰撞网格是粗回退，不能拿来量地面** |
+| 摆件浮空 / 被埋 | `z = surface_height()`（高度场）− `CONTACT_OFFSET_CM`（竹 15/35/50/20、灌木 85、树 70/80）− 草 20/竹 15 cm 下沉，NEXT-SESSION 195/265/270；LXJ-476 已恢复 | 模型原点在最低叶尖；地形 Nanite 是全分辨率，高度场就是可见面；**碰撞网格是粗回退，不能拿来量地面** |
 | 竹子散开 / 位置怪 | `.mod` 的 NODE_TM（raw 中心 vs 平移），NEXT-SESSION 267 | 包围盒 326×428×541 |
 | 某桶没贴图 / 灰格子 | `Tools/audit_scene.py` + `17_arch.json` 的 texture | WorldGrid/空槽 = 0 |
 | 某桶该抠图却画成白/黑方块 | manifest `masked` + 材质 blend，NEXT-SESSION 261 | `masked:true` → MASKED |

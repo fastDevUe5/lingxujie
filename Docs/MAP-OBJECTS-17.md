@@ -51,13 +51,18 @@
 
 - 分类：121 MOD 摆件 / 4 `Map_17_*`（translation 全 0，行 20、21、22、56） / 12 CHR（10 `fire.chr` 行 131–140、2 `titan_smoke.chr` 行 130、
   141）。所有 137 行的 `rotation_4` 轴都是 `(0,1,0)`；只有 2 行角非零（`Basic_Grass_02` 行 30/31，角 0.91 / 0.99 rad）。
-- 变换约定（数据侧，LXJ-474 按客户端 flags 修正）：`UE location = (client x, -client z, z)`；
-  **客户端** `GX_OBJECT` 第 13 个 token 以 `%x` 读入 `dwFlag`，`CoGXObject::SetPosition` 只在
-  `dwFlag & GXOBJECT_CREATE_TYPE_APPLY_HFIELD (0x4)` 时把 y 换成高度场 `GetY(x,z)`（`GXObject.cpp:390`），否则用表格 y。
-  121 行里 **112 行**有 0x4（用 `17.hfl` 双线性高度，与表格 y 最大差 3.17 cm），**9 行**无 0x4（保持表格 y：
-  line 23 baboo_03 −309 cm、line 125 baboo_02 −2589 cm、line 95/96/120 basic_bush_02 +447..+507 cm、line 119 basic_tree_01 −27 cm、
-  line 55/105/106 与 HFL 差 <1 cm）。line 23/125 两丛竹因此**在客户端同样低于地表（一丛沉 3.1 m、一丛完全埋地）**；本卡保持
-  客户端行为不抬，作为数据怪点等 owner 决定。`scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`
+- 变换约定（数据侧，LXJ-476 恢复旧已验收接地规则）：`UE location = (client x, -client z, z)`；
+  **旧验收规则（第 195/265/270 节；owner 2026-12-16 指出“有处竹子的地方还是不对”后恢复）**：
+  `z = HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`，**121 行全部套用、不看 flags**。
+  `CONTACT_OFFSET_CM` = 竹 `baboo_01/02/03/04` 15/35/50/20、`basic_bush_01/02` 85、`basic_tree_01/04` 70/80（草 0）；
+  `category_sink` = 竹 15、草 20。模型原点在最低叶尖，竹竿/树干在其上 15–85 cm，不减 offset 会悬空；竹/草再沉一点遮住
+  平底盖/卡片底边。旧 `Tools/place_objects.py`（Nov 29 最后提交 `616dfa8`）就是这条规则，人工曾确认“竹竿根部全部插入地面”。
+  本管线 LXJ-470/474 曾丢掉 offset/sink，并按客户端 flags 决定 z：**客户端** `flags & 0x4 APPLY_HFIELD` 只对 112 行用 HFL
+  （`GXObject.cpp:390`），9 行用表格 y；这会让 line 23/125 两丛 flags=0 竹沉到地下 3.1 m / 25.9 m（LXJ-474 曾保留）。
+  LXJ-476 有意覆盖这 9 行的 flags z：plan 仍记录 `flags/apply_hfield/table_y/client_rule_z_cm/z_delta_vs_client_cm` 作为研究字段，
+  但摆件统一用旧验收 z；`verify-inputs` 打印 `Z_RULE / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 /
+  BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS`。若以后要严格按客户端，可把这 9 行切回 flags 规则。
+  `scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`
   （loader 把第 4 个 float 当弧度交给 `GXOSetDirection`；旧管线按四元数转 180° 是误读，本管线 0° 是客户端行为）。
   **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
@@ -202,10 +207,12 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 ## 8. 覆盖范围与盲区
 
-- **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield/cast_shadow）；
+- **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield/
+  contact_offset_cm/category_sink_cm/z_rule/cast_shadow）；
   10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
   121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
-  primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；116 行 cast_shadow=false / 5 行 true；
+  primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；z 规则 HFL−CONTACT_OFFSET−SINK 的
+  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；116 行 cast_shadow=false / 5 行 true；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
   - `rotation_4` 手性未证明（研究只证明 axis+弧度；按 UE yaw=+angle 写，只有 2 行非零角的草无法用截图判定符号）；
@@ -217,9 +224,12 @@ py Tools\harvest_skill.py --check   # class register is up to date
   - **EFFECT(0x2) 的剩余部分未实现**：LXJ-475 已做 `DisableSendShadow`（`CastShadow=false`；116 摆件 + 4 散布；5 个 flags=0 摆件保留投影；
     2 个 smoke CHR 带 0x2 但未改）。`EnableSelfIllumin` 的 Emissive 在主渲染路径未上传（`PLMeshObject.cpp:384` 的 `SetMaterial` 注释），
     没有可验证的画面效果，未改；`DisablePick` / `SetZOrder(9)` 未做；未与原客户端逐帧对比投影开关；
-  - **2 丛竹 flags=0**（line 23 baboo_03、line 125 baboo_02）：客户端不套高度场，保持表格 y（比 HFL 低 309 / 2589 cm），
-    本卡按客户端行为保持沉没（不抬高）；旧管线曾用 HFL 把它们放回地表。另 3 个 basic_bush_02（line 95/96/120）+447..+507 cm、
-    1 个 basic_tree_01（line 119）−27 cm 同样按客户端保持表格 y；
+  - **有意覆盖客户端 flags 的 z（LXJ-476）**：line 23 baboo_03、line 125 baboo_02（flags=0）在客户端按表格 y 会沉
+    309 / 2589 cm；本管线改用旧验收 HFL−offset−sink 把它们放回地表。line 95/96/120 basic_bush_02（+447..+507 cm）、
+    line 119 basic_tree_01（−27 cm）、line 55/105/106 同样统一走 HFL 规则。plan 保留 `flags/apply_hfield/table_y/
+    client_rule_z_cm/z_delta_vs_client_cm`，可随时切回客户端规则；这是 owner 2026-12-16 要求恢复旧观感的决定；
+  - `CONTACT_OFFSET_CM` 是旧人工验收的硬编码口径（竹 15/35/50/20、灌木 85、树 70/80），不是按当前 glTF 的 all-bark 最低点
+    重算（重算会得 baboo_02 11.8、basic_tree_01 36.6 等）；不要擅自替换；
   - 模型只有静态网格；不验证 `k` 动画/骨骼（这些 MAP MOD 带 Bone 对象但按静态导出，绑定姿势/顶点已用 UE 读回计数核对）；
   - `Map_17_*` 4 条（坐标 0）与 12 个 CHR 特效不在本卡；不做 collision/PlayerStart/可走性/PIE/玩法；其余 71 图/19 号图不在本卡；
   - `Content`（10 mesh + 21 规划 MIC，外加未引用 MI_bamboo_branch）与截图不入 git，可按本卡命令重建；重跑 `replica_map_import.py mode_level` 会清空 lighting 与摆件，
@@ -247,6 +257,13 @@ py Tools\harvest_skill.py --check   # class register is up to date
   SHADOW_ON_ROWS: 5`，build/verify 读回 `SHADOW_MISMATCH: 0`；plan SHA
   `9e263ab08ae51ca3f8eae918168ec06a5c4b7de02d20393ea863e99dc38ea48b`，`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，
   `OBJECTS_LEDGER_SHA256: c4b23971…`）；`LEVEL_MANIFEST_SHA256` 仍 `8e343a2d…`（cast_shadow 不进 level manifest）。
+- **LXJ-476 修补（2026-12-16）**：owner 指出某处竹子仍不对；找到旧经验 `CONTACT_OFFSET_CM`（竹 15/35/50/20、灌木 85、树 70/80）
+  + 竹 −15/草 −20 + HFL。恢复旧验收 z 规则（121 行统一 HFL−offset−sink；有意覆盖 flags 的 z 9 行）；plan SHA
+  `2d69e272272fb3193094683a2cc70a7d9a5284f0d879b6c08380e0a28da5e0b1`；`verify-inputs` 加
+  `Z_RULE / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 /
+  TRUNK_CONTACT_CHECK: PASS`；`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，`OBJECTS_LEDGER_SHA256: dc9af97a…`）；
+  `LEVEL_MANIFEST_SHA256: da50a3db…`（位置变化）；line 125 竹回到地表（`bamboo_buried_after.png` / `cam_b125a`），
+  默认机位那丛竹竿/竹叶下沉 50 cm（contact 35 + sink 15）。
 
 ## 10. 下一步
 
@@ -254,4 +271,5 @@ py Tools\harvest_skill.py --check   # class register is up to date
   （4 mesh + 4 actor，关卡 286，见 `MAP-SCATTER-17.md`）；`LXJ-473` 已修正叶卡颜色来源（绿树/绿草恢复绿色，19 MIC）；
   `LXJ-474` 已修正竹子 Branch 叶卡颜色（diffuse 三色，21 MIC）并按客户端 flags 0x4 应用 HFL；
   `LXJ-475` 已按客户端 flags 0x2 关闭 116 摆件 + 4 散布的投影（5 个 flags=0 摆件保留）；EFFECT 的 self-illum/pick/zorder 未做；
+  `LXJ-476` 已恢复旧验收接地规则（HFL − CONTACT_OFFSET − 竹15/草20，全部 121 行）；flags 的 z 规则只保留作研究字段；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。
