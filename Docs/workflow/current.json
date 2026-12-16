@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-484 进行中（固定 CN2025 客户端渲染剩余盲区）：A TIF 后 D3D 上传是否二次翻转（FUN_64010990/CreateTextureWithBitmap）；B 91 个 .tga 槽的 DDS/TGA 身份与方向；C alpha TEX_FLAG_ALPHA_OPASITY 渲染语义；D 是否有客户端参考帧。只追证据，未查明如实写；不拿旧验收替代。",
+  "status": "done",
+  "phase": "LXJ-484 完成（固定 CN2025 客户端渲染剩余盲区追查）：A TIF 后 renderer 路径无第二处行翻转（64010990 vtable+0x50 设备创建目标仍未定位）；B 91 个 .tga 槽走 DDS loader 直读 raw；C TIF alpha flag 0x10000000 在固定代码启用 alpha test+blend（M_Map17_Masked 只有 test）；D 无 CN2025 参考帧。本轮无资产修改。",
   "last_completed": {
-    "id": "LXJ-483",
-    "file": "Docs/tasks/LXJ-483-tif-material-client-mapping-17.md",
-    "commit": "29b7ce6",
-    "summary": "固定客户端 SS3DRendererForMuk.dll（SHA-256 75d65e76…）反编译：AddTexture FUN_64013670 对 .tif/.TIF 只走 TIF 分支（FUN_6400ba70 -> FUN_6400bd40；无 DDS 回退），FUN_6400ba70 把源行 r 写到目标行 height-1-r。客户端 raw STM UV + TIF 被 loader 翻行 = TIF(1-raw)，故 UE 未翻转 TIF 必须 UV=1-raw。固定 STM 14 个 TIF 槽（13 resolved + test4 无载荷），不是旧 NO_V_FLIP 的 2 个；旧主图 10 个 TIF 槽（25/28/40/44/46/89/92/101/103/104）是 TIF+raw（当时反），35/43 是历史例外；35/69 新材质曾按 dds>tif>tga 绑 DDS（DDS 是 TIF 的 V 翻转版），所以 LXJ-481 只翻 35/43 时 43 正确、35 被翻反（草地回退）、另外 10 个仍错。LXJ-483：STM .tif 强制 TIF、.tga 仍 dds>tga；converter 对全部 .tif 槽写 1-raw；35/69 MIC BaseTex 改回 TIF；其它 91 个 .tga 槽不改。",
-    "verified": "固定客户端代码证据：SS3DRendererForMuk.dll 75d65e76… / image base 0x64000000 / FUN_64013670（AddTexture）TIF 分支 / FUN_6400ba70 行翻转（Ghidra 12.2，见 Docs/MAP-TEXTURE-V-TRUTH-17.md）。数据/材质：material plan RESOLVED 104 / MISSING 1 (test4) / MASKED 10；35/69 chosen __tif；plan SHA fcb5fb7d…；MATERIAL_PLAN_VERIFY PASS；converter ledger 1b03013c… / MAP_CONVERT_VERIFY PASS；reimport 12/106（PENDING 12 / RUN 12 / PASS）；import verify 第二次 UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY PASS（import ledger d50548bd…）；material build FIX_MIC MI_n_grass_002 / MI_store_11，MESHES_OK 105/105，MATERIAL_BIND PASS；material verify SLOTS_OK 105/105 / MIC_TEX_MISMATCH 0 / MATERIAL_BIND PASS；collision 107 / 0 changed / PlayerStart 1 / 287 actor / COLLISION_BUILD PASS；level 287 / manifest f9267756… / LEVEL_REOPEN PASS；lighting plan 76fafc27… / LIGHTING_VERIFY PASS；相机默认。UV 对照（旧验收 vs 新）：10 个旧 TIF 槽 same->vflip、35/43 same、69/96 vflip；按固定客户端正确。截图 *_tiftruth_before.png 与修复后；type3 另有 16 个旧/新顶点历史不匹配。"
-  },
-  "next_task": {
     "id": "LXJ-484",
     "file": "Docs/tasks/LXJ-484-client-render-blindspots-17.md",
-    "objective": "追查固定 CN2025 客户端剩余渲染盲区：A TIF loader 后的 D3D 上传二次翻转；B 91 个 .tga 槽 DDS/TGA 方向；C alpha 渲染语义；D 客户端参考帧。逐项给证据或明确未查明。"
+    "commit": "74374b1",
+    "summary": "继续追查 LXJ-482/483 的固定客户端渲染盲区。A：固定 SS3DRendererForMuk.dll 的 TIF 后路径 FUN_64011280（mip）、FUN_64010990（纹理容器创建，调用 vtable+0x50/LALAlloc/QBHInsert）、FUN_64010c00（DXT/mip）、FUN_64010fc0（DDS loader）内未发现第二处 height-1-r 行翻转；64010990 的 vtable+0x50 实际设备创建目标未反编译。B：AddTexture TGA 分支先调 FUN_64010fc0 DDS loader（.dds/0x20534444 magic/0x7c header），直接复制 DDS 行；当前 plan 91 个 .tga 槽全部 chosen ext=dds，raw UV 一致，无 TGA 回退触发。C：TIF alpha flag 0x10000000 经 render path 0x64009fa8 / FUN_6400ac40，在 0x6400ad2d 设置 ALPHABLENDENABLE=1、SRCBLEND=5、DESTBLEND=6、ALPHATESTENABLE=1；新 M_Map17_Masked 的 alpha test 方向符合，但客户端额外 alpha blend 未复刻；固定 alpha ref 200/ALPHAFUNC 设置路径未定位。旧参考源码 PLMeshObject 371 行与该固定 DLL 相反，以固定 DLL 为准。D：研究区/工程没有 CN2025 参考帧（只有安装包，不运行安装/联网），需 owner 提供。",
+    "verified": "固定 DLL SS3DRendererForMuk.dll SHA-256 75d65e76…c91ff70；Ghidra 12.2/capstone 地址：FUN_64013670 TIF 分支 local_264=0x10000000；0x64009fa8 test 0x10000000；FUN_6400ac40 helper；0x6400ad2d sets alpha blend+test；FUN_64010fc0 DDS loader .dds/magic/header and direct row copies；FUN_64011280/64010990/64010c00 no second row flip. Data: materials_plan 91 .tga slots all chosen ext=dds; 14 .tif slots 13 resolved+test4; current 287 actor / level manifest f9267756. Gates: retro 52 lessons OK; audit_data matches FIXED_PAYLOAD_17; harvest up to date; log_scan RESULT 0; audit_tooling clean; preflight ready. No texture/material/UV assets changed in LXJ-484."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图这一处 TIF 材质真相/修正已收口。角色当前未闭环：Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备、其它发型/脸型/动画帧。"
+      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 真相/修正和渲染链追查已收口到本卡。角色未闭环：Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备、其它发型/脸型/动画帧。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "若继续彻底查客户端：TIF 载入后的 D3D 上传（FUN_64010990）二次翻转未完整反编译；alpha/TEX_FLAG_ALPHA_OPASITY 渲染状态未重证；其它 91 个 .tga 槽 DDS/TGA 身份/朝向未逐槽验证；无 CN2025 同机位参考帧；test4 未解析。仅作可选后续，不称已全证。"
+      "reason": "可选继续渲染真相：①定位 FUN_64010990 vtable+0x50 设备创建目标（A 最后一段）；②alpha ref 200/alpha blend 是否复刻到 M_Map17_Masked（C）；③owner 提供 CN2025 参考帧（D）；④TGA fallback 当前无槽触发。没有新证据前不改材质；不再用旧验收当客户端。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 问是否彻底了解真相，随后说继续彻底了解：已查固定 CN2025 客户端渲染器，确认 TIF loader 对所有 .tif 翻行且无 DDS 回退；固定图 14 个 TIF 槽统一 TIF+1-raw。修正了 LXJ-481 的不完整结论（旧主图另 10 个 TIF 槽之前反；35 草地被 LXJ-481 误翻），最终 287 actor、material/import/collision/level/lighting PASS。仍未完全证明的盲区（TIF 后 D3D 上传二次翻转、alpha 渲染状态、其它 91 个 tga 槽、无客户端参考帧）已写入 Docs/MAP-TEXTURE-V-TRUTH-17.md，不再拿旧验收当真相。下一步按 owner 优先级回角色；地图不再扩大，除非 owner 指定继续上述盲区。"
+  "owner_instruction": "owner 2026-12-16 “继续追查”：固定 CN2025 渲染链再核了四项。A：TIF 后 renderer 路径无第二处行翻转，但 64010990 的 vtable+0x50 实际设备创建目标仍未定位。B：91 个 .tga 槽固定 TGA 分支先走 DDS loader，当前 plan 全 DDS，raw UV 一致。C：TIF alpha flag 0x10000000 在固定代码走 alpha test+blend；新 M_Map17_Masked 只复刻了 alpha test，固定 alpha ref 200 设置路径未定位；旧参考源码“该 flag 关 alpha test”是错的，以固定 DLL 为准。D：没有 CN2025 参考帧，若你能给同机位截图可做像素级收尾。本轮没有改贴图/材质/UV；最终 287 actor，验证保持。下一步回角色（你之前优先级）；要继续追渲染真相就按上述 4 项开新卡。"
 }
