@@ -8,13 +8,16 @@
 > （无 DDS 回退），`.tga` 仍 `dds > tga`。全部 **14 个 TIF 槽**（13 resolved + `test4` unresolved）UV 写 `1-v`；
 > 35/69 的 BaseTex 从 DDS 改回 TIF。旧 `NO_V_FLIP` 两槽列表不完整；旧主图另外 10 个 TIF 槽当时是
 > 未翻转 TIF + raw，按固定客户端是反的。见 [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)。
-> 当前 plan SHA `fcb5fb7d…58e3f`；converter ledger `1b03013c…`；import verify `d50548bd…`；最终 287 actor。
+> 当前 plan SHA `35a57c83…55d9af`（LXJ-486 后）；converter ledger `1b03013c…`；import verify `d50548bd…`；最终 287 actor。
 > **LXJ-484 追查（2026-12-16）**：固定 renderer 的 TIF alpha flag `0x10000000` 在 `FUN_6400ac40`（BeginAlphaMeshObject）
 > 分支启用 **alpha test + alpha blend**（`ALPHATESTENABLE=1`，0x6400ad2d 一带）；新 `M_Map17_Masked` 的 alpha test
 > 方向对，客户端额外 blend 未复刻；固定代码的 alpha ref 200 设置路径未定位（200 来自参考头）。91 个 `.tga` 槽
 > 固定 TGA 分支的 DDS loader `FUN_64010fc0` 直读 DDS 行（无 V 翻转），当前 plan 91 槽全 DDS，raw UV 一致。
 > 旧参考源码 `PLMeshObject` 的“该 flag 时关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见
 > [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md) §6。
+> **LXJ-486 更新（2026-12-16）**：masked 判据改为固定客户端 TIF flag——STM 源名 `.tif/.TIF` 的 13 个 resolved 槽
+> 全部用 `M_Map17_Masked`（46/103/104 从 base 改 masked，MIC parent 在运行中编辑器读写回验证），`.tga` 保持 base；
+> `MASKED: 13`；旧 alpha 直方图规则退役。alpha blend 仍未复刻。详见 `MAP-TEXTURE-V-TRUTH-17.md` §8。
 > **LXJ-481 历史更新（已被 LXJ-483 取代）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的旧已验收最终 UE
 > UV 为源 V 的 `1-v`；当时新 glTF 管线只显式翻这两槽，贴图/MIC/alpha
 > 绑定不变，`MATERIAL_BIND: PASS`。converter ledger 现 `4ebf4a63…`；材质 ledger 仍 `cb98a80a…`。
@@ -28,10 +31,10 @@
 - **STM 材质槽解析**：105 槽 / 96 个唯一 stem；**104 槽（95 个唯一 stem）解析到** `/Game/Replica/Textures/Map/`
   （82 个唯一 stem 取 `.dds`、13 个取 `.tif`；STM `.tif` 强制 TIF，STM `.tga` 走 `dds > tga`，基名 stem 大小写不敏感；
   Map 桶内无重复 `(stem, ext)`）；**1 槽未解析**：槽 96 `test4.TIF`（固定载荷中无该贴图，记为回退，不给它顶别的图）。
-- **masked 判定**（视觉近似）：`alpha_min < 128` 且半透明像素（0<a<255）≤30% → Masked，其余 Opaque。命中 10 个唯一 stem：
-  `17_re_tree03, 17_tx_map101_altardoor, 54_nanju_arm00, jp_arms00, jp_flag01, jp_light00, n_grass_002, store_11,
-  tx_101_ntree02, type3`（复现旧管线的 `n_grass_002`/`store_11`，并补上旧管线因 Pillow 丢 TIF 第 4 通道而漏掉的 TIF alpha）。
-  alpha 存在但半透明占比高、按 Opaque 处理：`17_floor_01`(84.27%)、`17_floor_02`(72.97%)、`54_nanju_water00`(39.84%)。
+- **masked 判定（LXJ-486 改为客户端 TIF flag）**：解析成功的 STM 源名 `.tif/.TIF` → Masked；
+  当前 13 个 resolved TIF 槽全部 masked（25/28/35/40/43/44/46/69/89/92/101/103/104），`.tga` 保持 base。
+  旧的 `alpha_min<128 且半透明≤30%` 直方图近似命中 10 个，曾把 46/103/104 留在 Opaque；LXJ-485 固定客户端证据
+  证明所有 TIF diffuse 材质都带 `0x10000000` flag，LXJ-486 已按客户端改正（见 `MAP-TEXTURE-V-TRUTH-17.md` §8）。
 - **HFL 地面表**：70 条纹理表 / 55 个被 cell 表用到的槽；**33 个用到槽解析到贴图**（`tile_54-01__dds` 等，全部 64×64 DXT1），
   **22 个用到槽缺失**（13 个名为 `1` 的槽 1..11、13、14 + `tile_17_mou_a_01..09` 槽 54..62），共 **2,069 / 65,536 格（3.16%）**
   按旧 `bake_ground.py` 回退到最常用 tile（槽 0 `tile_54-01.tga` → `/Game/Replica/Textures/Map/tile_54-01__dds`）；逐槽记录在
@@ -66,7 +69,7 @@
 | 项 | 规则 | 依据 |
 | --- | --- | --- |
 | 贴图解析 | 材质名取 basename → 去扩展名 → 小写；只在 `/Game/Replica/Textures/Map/`（`Saved/ReplicaTexture/assets.jsonl`）中找；STM `.tif` **只取 TIF**（固定客户端 AddTexture TIF 分支不试 DDS；TIF loader 翻行），STM `.tga` 取 `dds > tga`；HFL/其它回退仍 `dds > tif > tga`；多个同扩展候选/缺候选都记账 | 固定客户端 `SS3DRendererForMuk.dll` AddTexture（`FUN_64013670`）/ TIF loader（`FUN_6400ba70`）证据，见 `MAP-TEXTURE-V-TRUTH-17.md`；旧 `build_map_obj` 优先级只作历史参照 |
-| masked | `alpha_min < 128` 且 `0<a<255` 像素占比 ≤30% | 旧 `build_map_obj.convert_texture` 的 `low < 128`；新数据是 LXJ-454 的精确 RGBA。旧管线 Pillow 读 TIF 丢第 4 通道，导致 TIF 的 alpha 从未生效（`Docs/DATA-MAP.md` §4 记录） |
+| masked | 固定客户端 TIF flag：解析成功的 STM 源名 `.tif/.TIF` → Masked；`.tga` → Base | 固定客户端 AddTexture TIF 分支 0x10000000 + MaterialBuilder 传播 + render test；见 `MAP-TEXTURE-V-TRUTH-17.md` §7B/§8（旧 alpha_min<128/半透明≤30% 直方图规则已退役） |
 | HFL cell | 值低 14 位=纹理槽（0..69），高 2 位=方向 0..3（0/90/180/270） | 研究区 `Reports/scene-semantics.json`；`Tools/bake_ground.py` |
 | 地面图 | index 256×256 / atlas 8×8×64 / macro 256×256 / shade 513×513；缺失 tile 用最常用槽（槽 0）像素 | 旧 `bake_ground.py`；index/shade 与旧已验收图逐字节相同、atlas/macro ±1 |
 | 地面 UV | material 内 `uv = WorldPosition.xy * (1/51200, -1/51200)`（地形 mesh 是 identity 世界 cm；UE 位置=(clientX,-clientZ,height)），cell = frac(uv*256)，方向变换照旧 `make_client_ground_material`（swap/flip、atlas 内缩 1/128、导数平滑、25–200 m macro 过渡、VCH shade 相乘） | 旧 `Tools/build_moxiang_map.py:619-850`（只读参照）；本卡不改网格/数据账（LXJ-466 terrain UV0 为 0） |
@@ -92,7 +95,7 @@ py Tools\replica_map_materials.py --verify-inputs
 # INPUTS: PASS
 
 py Tools\replica_map_materials.py --plan
-# STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 10
+# STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 13
 # HFL_SLOTS: 70 / HFL_USED: 55 / HFL_MISSING: 22 / HFL_MISSING_CELLS: 2069
 # MIC_COUNT: 95 / PLAN: PASS
 
@@ -105,7 +108,7 @@ py Tools\replica_map_materials.py --bake
 
 py Tools\replica_map_materials.py --verify
 # RERUN_CHANGED: 0
-# PLAN_SHA256: e9df450c09134c5d5e2390fb2f2c2ac435a4d1d4e120f2fd670b3fe18dea33ed
+# PLAN_SHA256: 35a57c835edffb1d9a7b048213dcbd6d8c31fd608828c877e6c0cd13dd55d9af
 # MATERIAL_PLAN_VERIFY: PASS
 
 '{"mode":"pilot"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII

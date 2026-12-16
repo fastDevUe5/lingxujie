@@ -1,4 +1,4 @@
-# 17 号图贴图 V / 客户端 TIF 真相（LXJ-482..485）
+# 17 号图贴图 V / 客户端 TIF 真相（LXJ-482..486）
 
 > 固定真源：`C:\Users\tk\Desktop\moxiang-study\client\SS3DRendererForMuk.dll`
 > SHA-256 `75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70`（研究区 `Reports/pe-validation.json`：
@@ -95,16 +95,16 @@ TIF 资产。LXJ-483 的规则：
    只分配纹理，7 个参数不含像素数据；像素行由 `FUN_64010c00` 顺序复制、DDS 由 `FUN_64010fc0` 直读，
    都没有第二处 `height-1-r`。所以“TIF 后无第二次行翻转”已收口；详见 §7A。旧验收 `jp_light00`/`n_grass_002`
    的 TIF+1-raw 与 owner 对 pre-fix raw 的否定与该代码一致。
-2. **alpha/masked（LXJ-485 已定位阈值路径，资产未改）**：固定 TIF 分支设 `local_264 = 0x10000000`；
+2. **alpha/masked（LXJ-485 定位阈值路径；LXJ-486 已按客户端 flag 改分类）**：固定 TIF 分支设 `local_264 = 0x10000000`；
    `FUN_64011f80` 把 TIF diffuse 纹理 flag 传播到材质 dwAlpha；render 路径 `0x64009fa8` 测试该 flag 后
    传给 `FUN_6400ac40`，后者在 `0x6400ad2d` 设置 `ALPHABLENDENABLE=1`、`SRCBLEND=5`(SRCALPHA)、
    `DESTBLEND=6`(INVSRCALPHA)、`ALPHATESTENABLE=1`。alpha 阈值：构造 `FUN_6400fe00` 在 `0x64010108`
    写 `[renderer+0x9f74]=200`；setter `FUN_6400c530`（vtable `+0x140`）设 `ALPHAREF=val&0xff`、
    `ALPHAFUNC=5`(D3DCMP_GREATER)；由 init/reset 例程 `FUN_6400d3a0` 调用（0x6400d5ef），不在 per-material 改。
    `M_Map17_Masked` 的 `Masked` + `OpacityMaskClip=200/255` 与客户端 test 方向一致（只在 alpha==200 差一档）；
-   **客户端额外 alpha blend 未复刻**。本轮还发现客户端对所有 TIF diffuse 材质都加该 flag，而当前 plan 的
-   13 个已解析 TIF 槽里只有 10 个 masked；**46/103/104 仍是 base，与客户端不符**，待 owner 拍板另开卡。
-   详见 §7B。
+   **客户端额外 alpha blend 未复刻**。LXJ-485 发现客户端对所有 TIF diffuse 材质都加该 flag，而当时 plan 的
+   13 个已解析 TIF 槽里只有 10 个 masked；**46/103/104 仍是 base，与客户端不符**。LXJ-486 已按客户端 flag
+   把 13 个 resolved TIF 槽全部改为 masked（46/103/104 的 MIC parent 改 Masked）；blend 仍未复刻。详见 §7B/§8。
 3. **其它 91 个 `.tga` 槽**：`AddTexture` TGA 分支先调用 `FUN_64010fc0`（DDS loader）；`FUN_64010fc0` 构造 `.dds`、
    读 DDS magic/header，并把 DDS 行**直接**复制（无 V 翻转）。当前 plan 的 91 个 `.tga` 槽全部选 `dds`（`('tga','dds'):91`）；
    所以 raw UV + 固定 DDS 是客户端一致方向。仅当 DDS 缺失时才会走 TGA 回退；当前 91 槽没有该路径。详见 §6B。
@@ -228,16 +228,16 @@ py Tools\replica_map_convert.py --verify            # PASS
     未分析它是否跨帧遗留状态（盲区）。
 - 对照 UE `M_Map17_Masked`：`BLEND_MASKED` + `opacity_mask_clip_value=200/255`，`clip(mask-200/255)` 在
   alpha≥200 保留；与 client 的 `>200` 只在 alpha==200 差一档。**test 方向一致、阈值已对齐**。
-- **新发现（本轮不改资产）**：客户端把 flag 应用到所有 TIF diffuse 材质；当前 plan 的 13 个 resolved TIF 槽里
+- **新发现（LXJ-485 当时不改资产；LXJ-486 已改分类）**：客户端把 flag 应用到所有 TIF diffuse 材质；当时 plan 的 13 个 resolved TIF 槽里
   10 个 masked（25/28/35/40/43/44/69/89/92/101），3 个是 base：**46 `54_nanju_water00`、103 `17_floor_02`、
   104 `17_floor_01`**；按客户端这三槽同样是 alpha test+blend。105 个 STM 材质的 flag 分布为 0x1(×88)/0x101(×17)，
   全部 `TRANSP_TYPE_FILTER`、transparency=0.0；只有 TIF 纹理附加 `0x10000000`。所以 plan 的
-  `masked = alpha_min<128 且 semi≤30%` 是视觉近似，不是客户端判据；修复应改用客户端 flag（待 owner 决定）。
+  `masked = alpha_min<128 且 semi≤30%` 是视觉近似，不是客户端判据；修复应改用客户端 flag（LXJ-486 已完成，见 §8）。
 - **alpha blend 是否复刻**：客户端在 test 后还有 `SRCALPHA/INVSRCALPHA` blend；当前 Masked 母材质没有 blend。
   UE 5.8 legacy 的 blend mode 单选（Opaque/Masked/Translucent；`EngineTypes.h`），Masked 只 clip，Translucent 才
   blend，没有官方“Masked+blend”组合。忠实复刻要把 TIF 材质改 Translucent 并在 Opacity 里手工做
   `alpha>200/255 ? alpha : 0` 的收缩，会改变深度写入/排序/光照；没有 CN2025 参考帧无法验证。
-  **本卡不改材质**；建议 owner 拍板后另开卡，先改 46/103/104 的分类。
+  **LXJ-485 当时不改材质**；建议 owner 拍板后另开卡，先改 46/103/104 的分类（LXJ-486 已完成分类；blend 仍未复刻）。
 - 影响量（固定 TIF 解码 RGBA 的 alpha 直方图；像素数/总数）：
   - masked 10 槽中 `200<alpha<255` 的占比 0.00%–3.44%（最高 slot 69 store_11：2253/65536=3.44%）；
   - 3 个 base TIF 槽 `alpha>200` 占比：slot 46 5056/16384=30.86%，slot 103 11446/32768=34.93%，
@@ -265,3 +265,32 @@ py Tools\replica_map_convert.py --verify            # PASS
   的 `stm.rows` 里 46/103/104 `master="base"`、其余 TIF 槽 `masked=true`；13 个 TIF 槽的 alpha 直方图与计数
   来自按固定 payload 解码的脚本，输出在 `Saved/scratch/alpha_threshold_hist.txt`（本地 scratch，非入库）。
 - 本轮没有改资产；没有新增关卡重建/截图。门禁记录见 NEXT-SESSION 第 526 节。
+
+## 8. LXJ-486：按客户端 TIF flag 修正 46/103/104 的 masked 分类
+
+- 变更：`Tools/replica_map_materials.py` 的 `build_plan()` 现在对解析成功的 STM 源名 `.tif/.TIF` 直接设
+  `masked`（`source_is_tif`），不再用 alpha_min/semi 直方图；`rule.masked` 文本同步为客户端语义。保留 alpha
+  统计字段与 `--verify` 数据检查；TGA、地面、摆件规则未动。3 个 MIC 的父级在运行中的编辑器内用既有
+  `mode=build` / `mode=verify` 更新和读回（未关编辑器；只保存这 3 个资产）。
+- 数据：`--verify-inputs`：`MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS`；
+  `--plan`：`MASKED: 13 / PLAN: PASS`；`--verify`：`RERUN_CHANGED: 0`、
+  `PLAN_SHA256: 35a57c835edffb1d9a7b048213dcbd6d8c31fd608828c877e6c0cd13dd55d9af`、
+  `MATERIAL_PLAN_VERIFY: PASS`。plan 的 13 个 resolved TIF 槽全部 `masked=true`、`master="masked"`；
+  91 个 TGA 槽保持 base。
+- UE（运行中编辑器，仅 3 个 MIC）：`mode=build` 输出 `FIX_MIC MI_17_floor_01 (parent)`、
+  `FIX_MIC MI_17_floor_02 (parent)`、`FIX_MIC MI_54_nanju_water00 (parent)`、
+  `MATERIALS_CREATED: 0 / MATERIALS_EXPECTED: 104 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 /
+  BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS`。`mode=verify` 输出 `MESHES: 105 / SLOTS_OK: 105/105 /
+  WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 /
+  TERRAIN_MATERIAL: PASS / ASSETS: expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 /
+  MATERIAL_BIND: PASS`。Live actor 读回（`Saved/scratch/probe_after_lxj486.txt`）：
+  `stm_material_046`→`MI_54_nanju_water00` parent Masked、`stm_material_103`→`MI_17_floor_02` parent Masked、
+  `stm_material_104`→`MI_17_floor_01` parent Masked；三个组件 `OVERRIDE_COUNT 0`。
+- 截图：`Saved/Screenshots/LXJ486/before_final/` 与 `after_final/` 是同一 `captureTransform` 的改前/改后对。
+  `cam_103_top.png`、`cam_104_top.png` 改前可见两个方形 TIF 地板盖片（黄绿纹理），改后盖片按 alpha clip 被裁掉、
+  露出下方地形；`cam_046_top.png` 的水面盖片在这些机位被地形/植被遮住，视觉差异不明显，靠 parent 读回确认。
+  截图用 `CaptureViewport` 临时机位，未改编辑器实际相机；收尾已把实际视口还原到
+  `8950,-6200,3900 yaw 0 pitch -2`（`Status.ps1` 显示 `default view: yes`）。
+- 仍未闭合：alpha blend（客户端 SRCALPHA/INVSRCALPHA，201–254 半透明像素）未复刻；无 CN2025 参考帧；
+  `test4.TIF` 仍无载荷。`masked` 的 alpha-test 阈值已与客户端 `ALPHAREF=200/ALPHAFUNC=GREATER` 对齐
+  （UE clip 200/255 只在 alpha==200 差一档）。

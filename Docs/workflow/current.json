@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-485 完成（固定 CN2025 渲染链三项收尾）：vtable+0x50 = d3d8 IDirect3DDevice8::CreateTexture（无第二处翻行）；alpha ref 200/ALPHAFUNC GREATER 路径定位，TIF flag 传材质并 test+blend；新发现 46/103/104 仍 base 与客户端不符；无参考帧/test4 缺。无资产修改。",
+  "status": "in_progress",
+  "phase": "LXJ-486 进行中：STM masked 判据改为固定客户端 TIF flag（46/103/104 改 masked）；不改 alpha blend/贴图/UV。",
   "last_completed": {
     "id": "LXJ-485",
     "file": "Docs/tasks/LXJ-485-render-leftovers-17.md",
@@ -11,7 +11,11 @@
     "summary": "三项收尾：①FUN_64010990 的 vtable+0x50 是 d3d8.dll 的 IDirect3DDevice8::CreateTexture（按 D3D8 接口布局 20 号方法；同接口 0xC8=SetRenderState/0xFC=SetTextureStageState/0x11C=DrawIndexedPrimitive/0x130=SetVertexShader/0x14C=SetStreamSource/0x154=SetIndices），只分配纹理、参数无像素；像素上传 FUN_64010c00 逐行同向复制，DDS FUN_64010fc0 直读，TIF 唯一翻转仍 FUN_6400ba70，故 TIF 后无第二次翻转收口。②alpha ref 200：构造 FUN_6400fe00 在 0x64010108 写 [renderer+0x9f74]=200，setter FUN_6400c530（vtable+0x140）设 ALPHAREF=val&0xff、ALPHAFUNC=5（GREATER），只由 init/reset FUN_6400d3a0（0x6400d5ef，调用者 0x6400e0c7/0x6400f188）调用；TIF flag 0x10000000 经 AddTexture/container+0x28/FUN_64006020/FUN_64011f80 传播到材质 dwAlpha，render 0x64009fa8→FUN_6400ac40 设 SRCALPHA(5)/INVSRCALPHA(6)+ALPHATESTENABLE=1。新发现客户端对所有 TIF diffuse 材质都加该 flag，当前 plan 13 个 resolved TIF 槽只有 10 个 masked，46/103/104 仍是 base；plan 的 alpha 直方图规则是视觉近似不是客户端判据。M_Map17_Masked 的 Masked+clip 200/255 与 test 方向一致（alpha==200 差一档），额外 blend 未复刻；UE legacy 无官方 Masked+blend 组合，忠实复刻需 Translucent+手工 opacity 收缩，改资产/改分类待 owner 拍板。③无 CN2025 同机位参考帧；test4.TIF 无载荷、slot 96 仍 MI_unresolved；均如实保留。本轮未改资产。",
     "verified": "固定 DLL SHA-256 75d65e76…c91ff70；Ghidra/capstone 地址：FUN_64010990 0x640109be call [ecx+0x50]（字符串 0x6403fd10=CreateTexture，IAT 0x6403f2fc=Direct3DCreate8）、FUN_64010c00 0x64010ce6..0x64010d16 同向行拷贝、FUN_64011f80 0x640120fe..0x64012110 传播 0x10000000、0x64009fa8 材质 flag 测试、FUN_6400ac40 0x6400ad2d test+blend、0x64010108 [renderer+0x9f74]=0xC8、FUN_6400c530 ALPHAREF/ALPHAFUNC=5、0x6400d5ef→FUN_6400d3a0、调用者 0x6400e0c7/0x6400f188；D3D8 接口/常量按 Wine d3d8.h/d3d8types.h（CreateTexture 0x50、SetRenderState 0xC8、SetTextureStageState 0xFC、D3DRS_ALPHAREF=24、D3DRS_ALPHAFUNC=25、D3DCMP_GREATER=5、D3DBLEND_SRCALPHA=5、D3DBLEND_INVSRCALPHA=6）。数据：materials_plan 105 rows；13 resolved TIF 槽中 46/103/104 base、10 masked；105 个 STM 材质 flag 0x1×88/0x101×17、transp=0；`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean。无贴图/材质/UV/关卡资产修改；无新截图（本卡纯证据）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-486",
+    "file": "Docs/tasks/LXJ-486-tif-alpha-flag-17.md",
+    "objective": "把 STM masked 判据从 alpha 直方图近似改成固定客户端 TIF flag：13 个 resolved TIF 槽（含 46/103/104）用 M_Map17_Masked，TGA 保持 base；更新 3 个 MIC 父级、读回验证并给出改前/改后截图；不实现 alpha blend。"
+  },
   "next_candidates": [
     {
       "scope": "character",

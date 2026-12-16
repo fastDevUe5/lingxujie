@@ -21,16 +21,14 @@ Contracts (LXJ-465/466 data side is read-only here):
     slots require the TIF candidate, STM .tga slots use dds > tga, and only HFL/other fallbacks
     keep the old dds > tif > tga candidate order.  test4.TIF has no payload anywhere in the fixed
     inputs and gets MI_unresolved.
-  * masked is an alpha heuristic: alpha_min < 128 and semi-transparent (0<a<255) pixels <= 30%.
-    It reproduces the old cutout decision for n_grass_002/store_11 and keeps the gradient/banded
-    alpha textures (17_floor_01, 17_floor_02, 54_nanju_water00) opaque.  LXJ-485 decoded the fixed
-    client (SS3DRendererForMuk.dll): every TIF diffuse texture carries alpha flag 0x10000000, the
-    material builder propagates it, and the render path enables ALPHATESTENABLE with
-    ALPHAREF=200/ALPHAFUNC=GREATER plus SRCALPHA/INVSRCALPHA blend.  So this heuristic is NOT the
-    client rule: slots 46/103/104 are currently base but the client would alpha-test+blend them.
-    Changing the classification/blend is a visible asset change pending owner decision; LXJ-485
-    deliberately left the logic/assets untouched and recorded the truth in
-    Docs/MAP-TEXTURE-V-TRUTH-17.md §7 and SKILL-MAP-RECON.md.
+  * masked follows the fixed client (LXJ-485/486): every resolved STM material whose source name is
+    .tif/.TIF uses M_Map17_Masked; the fixed client TIF AddTexture branch sets texture flag
+    0x10000000, the material builder propagates it to dwAlpha, and the render path enables
+    ALPHATESTENABLE with ALPHAREF=200/ALPHAFUNC=GREATER plus SRCALPHA/INVSRCALPHA blend.  .tga
+    stays Opaque base (all STM materials have TRANSP_TYPE_FILTER, but only TIF textures carry the
+    0x10000000 opacity flag).  The UE Masked master matches the alpha-test threshold (clip
+    200/255) but does not replicate the extra blend.  The old alpha_min < 128 and semi <= 30%
+    histogram heuristic (LXJ-467..485) is retired; see Docs/MAP-TEXTURE-V-TRUTH-17.md §7B/§8.
   * HFL tile table: cell low 14 bits = texture-table slot, high 2 bits = direction 0..3.  Missing
     tiles fall back to the most common used slot (slot 0 tile_54-01.dds), exactly like the old
     bake_ground.py.  Ground PNGs: index (256x256 R=atlas slot G=direction), atlas (8x8 tiles of
@@ -103,8 +101,6 @@ EXPECTED_HFL_MISSING_USED = 22
 EXPECTED_ATLAS_TILES = 55
 ATLAS_COLUMNS = 8
 TILE_SIZE = 64
-MASK_ALPHA_MIN = 128
-MASK_SEMI_MAX_PERCENT = 30.0
 GROUND_EXTENT = 51200.0
 PILOT_STM_SLOTS = (0, 35)  # slot 0 jp_roof02 (opaque), slot 35 n_grass_002 (masked)
 
@@ -305,13 +301,6 @@ def alpha_stats(rgba):
     }
 
 
-def decide_masked(stats):
-    if stats is None:
-        return False
-    return (stats["alpha_min"] is not None and stats["alpha_min"] < MASK_ALPHA_MIN
-            and stats["alpha_semi"] * 100.0 <= stats["pixels"] * MASK_SEMI_MAX_PERCENT)
-
-
 def resolve_texture(index, name, client_preference=None):
     """(chosen entry or None, problem or None, candidates list)."""
     base = os.path.basename(name.replace("\\", "/"))
@@ -379,6 +368,7 @@ def build_plan():
         name = material["name"]
         base = os.path.basename(name.replace("\\", "/"))
         stem = os.path.splitext(base)[0].lower()
+        source_is_tif = os.path.splitext(base)[1].lower() == ".tif"
         chosen, problem, candidates = resolve_texture(
             index, name, stm_texture_preference(name))
         alpha = None
@@ -387,7 +377,10 @@ def build_plan():
             try:
                 _width, _height, rgba = decode_entry(chosen, census)
                 alpha = alpha_stats(rgba)
-                masked = decide_masked(alpha)
+                masked = source_is_tif
+                if source_is_tif and chosen["ext"] != "tif":
+                    problems.append("TIF material %s resolved to non-TIF texture %s"
+                                    % (name, chosen["ext"]))
             except DecodeProblem as error:
                 chosen = None
                 problem = str(error)
@@ -520,8 +513,10 @@ def build_plan():
                                   "client AddTexture TIF branch has no DDS fallback and flips "
                                   "image rows); STM .tga uses dds > tga; HFL/other fallbacks keep "
                                   "dds > tif > tga.  Map bucket only.",
-            "masked": "alpha_min < 128 and alpha_semi_pixels <= 30% (visual approximation; "
-                      "client STM material flag/transparency semantics are not decoded)",
+            "masked": "LXJ-485/486 fixed client: STM source name .tif/.TIF -> masked (TIF texture "
+                      "flag 0x10000000 -> material dwAlpha -> ALPHATESTENABLE with ALPHAREF=200/"
+                      "ALPHAFUNC=GREATER plus SRCALPHA/INVSRCALPHA blend); .tga stays base.  UE "
+                      "Masked master matches the test threshold only; blend is not replicated",
             "hfl_missing_tiles": "fall back to the most common used slot (%d: %s)"
                                  % (fallback_slot, fallback_name),
             "ground_coordinates": "uv = (WorldPosition.x, -WorldPosition.y) / 51200; "
