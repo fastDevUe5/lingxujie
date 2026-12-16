@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-481 进行中（map_rebuild · jp_light00/n_grass_002 UV V 朝向修复）：owner 报 stm_material_043 贴图疑似有问题；对照旧已验收 SM_LZ_JP_LIGHT00/SM_LZ_N_GRASS_002 同坐标 UV，槽 43/35 的新 UV 全部是旧 V 的 1-v（旧 NO_V_FLIP 例外在新 glTF 链路丢了净效果）；普通桶相同。只翻槽 35/43 的 V、重导两桶、更新 ledger，视觉恢复旧验收。",
+  "status": "done",
+  "phase": "LXJ-481 完成（map_rebuild · jp_light00/n_grass_002 UV V 朝向修复）：owner 报 stm_material_043 贴图有问题；定位槽 43 jp_light00 与同类槽 35 n_grass_002 的新 glTF UV 相对旧已验收 UE 全部 V 反；只翻这两个槽的 V，重导 2/106 桶，材质/关卡/碰撞回归 PASS。",
   "last_completed": {
-    "id": "LXJ-480",
-    "file": "Docs/tasks/LXJ-480-stm-collision-playerstart-pie-17.md",
-    "commit": "cc4b67c",
-    "summary": "接 owner 2026-12-16“ok, 继续”后的 next_candidate。审计 17.stm collision blob：212,708 B = 1,564 个 COLLISION_MESH_OBJECT_DESC（model+1,563 objects；每项 136 B = box96+sphere16+cylinder20+index4），无三角；blob SHA ab6591e3…；object index 全对上；218 个碰撞 box 与渲染 bbox 差>1 cm（最大 5214.159 cm），所以是独立包围代理，不是 walkable 碰撞。固定 17 无 .col；客户端会尝试加载 .col（CoStaticModel.cpp:1206）。Walkable 用旧 main-map 的 CTF_USE_COMPLEX_AS_SIMPLE：106 STM 桶+terrain（107 资产），组件 QueryAndPhysics/BlockAll。新增 MX_PLAYERSTART (8950,-6200,3875) yaw0；PIE ready at 3875，玩家落到 3766.125、MOVE_WALKING、IsFalling=False、capsule 90；一次前进输入位移 0.1782 cm。新工具 replica_map_collision.py（data + UE build/verify + PIE check/walk）；replica_map_convert.parse_stm 只加 collision_offset。最终 287 actor；objects/fx/scatter/lighting/verify 契约同步（287/PlayerStart）。",
-    "verified": "py Tools\\replica_map_collision.py --verify-inputs -> STM_COLLISION_BLOB: 212708 / COLLISION_OBJECTS: 1563 / COLLISION_MODEL_DESC: 1 / COLLISION_DESCRIPTOR_BYTES: 136 / COLLISION_COUNT_FIELD: 1563 / OBJECT_INDEX_MISMATCH: 0 / COLLISION_BOX_VS_STM_BBOX_MAX_DIFF_CM: 5214.159 / COLLISION_BOX_VS_STM_BBOX_DIFF_OBJECTS: 218 / INPUTS: PASS；--convert -> COLLISION_JSON ... / CONVERT: PASS；--verify -> COLLISION_OBJECTS: 1563 / COLLISION_BLOB: bounding_volumes_only / COLLISION_VERIFY: PASS；UE build -> COLLISION_ASSETS: 107 / COLLISION_CHANGED: 0 / COLLISION_TRACE_FLAG: CTF_USE_COMPLEX_AS_SIMPLE / PLAYERSTART: MX_PLAYERSTART / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_BUILD: PASS；UE verify -> COLLISION_TRACE_BAD: 0 / COMPONENT_BAD: 0 / PLAYERSTART_PROBLEMS: 0 / LEVEL_ACTORS: 287 / COLLISION_VERIFY: PASS；StartPIE -> [LingXuJie] Player ready at V(X=8950.00, Y=-6200.00, Z=3875.00) (level 1)；pie-check -> PIE_PLAYER_LOC: 8950.000 -6200.000 3766.119 / PIE_GROUND: 3673.905 / PIE_EXPECTED_CAPSULE_Z: 3763.905 / PIE_IS_FALLING: False / PIE_MOVEMENT_MODE: <MovementMode.MOVE_WALKING: 1> / PIE_CAPSULE_HALF: 90.0 / PIE_CHECK: PASS；pie-walk -> before 8950,-6200,3766.119；wait -> 8950.178,-6200,3766.125 / PIE_WALK_MOVED_CM: 0.1782 / PIE_CHECK: PASS；StopPIE + reset_view。replica_map_verify.py --level -> INPUTS: PASS / LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_PLAYERSTART: 1 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: f92677566763c7ccedba8293fc9d0ff094c533726919caec410363fb931dfdf8 / LEVEL_REOPEN: PASS；objects verify -> LEVEL_TOTAL_ACTORS: 287 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS（ledger 0dee7544…）；fx verify -> 287 / FX_VERIFY: PASS（ledger c86c1d92…）；scatter verify -> 287 / SCATTER_VERIFY: PASS（ledger f7872769…）；lighting verify -> EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / RERUN 0 / LIGHTING_VERIFY: PASS（87de095e…）；replica_map_convert.py --verify -> MAP_CONVERT_VERIFY: PASS（ledger 0c179932…）；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK（49 lessons）；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
-  },
-  "next_task": {
     "id": "LXJ-481",
     "file": "Docs/tasks/LXJ-481-uv-vflip-jp-light00-ngrass-17.md",
-    "objective": "修复 jp_light00(槽43)/n_grass_002(槽35) 的 UV V 朝向：只翻这两个桶的 V=1-v，恢复旧已验收 UE 朝向；重导/验证/截图。"
+    "commit": "2632bb0",
+    "summary": "owner 2026-12-16 发 stm_material_043 实例截图说贴图有问题。材质绑定本身正确（槽 43 jp_light00_TIF、MI_jp_light00、BaseTex jp_light00__tif、flag 257=TRANSP_TYPE_FILTER+2SIDE）；按同世界坐标匹配旧/新 UE 顶点：旧 SM_LZ_JP_LIGHT00 对 stm_material_043 的 2009/2009 顶点 old_v=1-new_v，同类 n_grass_002 槽 35 的 119/119 old=1-new，普通 jp_roof02 新=旧（same 2899/vflip 0）。旧 NO_V_FLIP 例外的最终 UE V 朝向在新 glTF 链路丢失；用户看到的灯/草贴图错位即此。修复：replica_map_convert.LEGACY_UV_V_FLIP_SLOTS={35,43}，只对这两桶写 UV V=1-v；重生成 106 glTF，新 ledger 4ebf4a63…；replica_map_verify.EXPECTED_LEDGER_SHA256 更新；reimport 只重导 2 桶（PENDING 2/RUN 2/PASS）；材质绑定 105/105 PASS；修复后同坐标 UV 全部 same；其它 103 槽未变。最终 287 actor / level manifest f9267756…；collision 仍 PASS。",
+    "verified": "旧/新同坐标 UV：stm_material_043 vs SM_LZ_JP_LIGHT00 same=2009/vflip=0（修复前 same=0/vflip=2009）；stm_material_035 vs SM_LZ_N_GRASS_002 same=119/vflip=0（修复前 0/119）；stm_material_000 vs SM_LZ_JP_ROOF02 same=2899/vflip=0；py Tools\\replica_map_convert.py --convert/--verify -> LEDGER_SHA256: 4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2 / MAP_CONVERT_VERIFY: PASS；replica_map_import reimport -> REIMPORT_PENDING_BEFORE: 2 / REIMPORT_RUN: 2 / REIMPORT_OK: 2 / REIMPORT_DONE: 106/106 / REIMPORT_VERIFY: PASS；replica_map_import verify 第二次 -> UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY: PASS（LEDGER_SHA256: 10e9290a224f33f1cc58efbb55bc8df44947a651007dd26e30c2fddc755dda4d）；material verify -> SLOTS_OK: 105/105 / WORLDGRID: 0 / MATERIAL_BIND: PASS（LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18）；collision build -> COLLISION_ASSETS: 107 / COLLISION_CHANGED: 0 / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_BUILD: PASS；level verify -> LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: f92677566763c7ccedba8293fc9d0ff094c533726919caec410363fb931dfdf8 / LEVEL_REOPEN: PASS；retro check OK（50 lessons）/ audit_data matches FIXED_PAYLOAD_17 / harvest up to date / log_scan RESULT: 0 / audit_tooling clean / preflight ready；截图 *_uvfix_before.png 保留，修复后重拍；相机已还原。"
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "map_rebuild",
-      "reason": "17 号图碰撞/PlayerStart/最小 PIE 已完成（LXJ-480）：287 actor、collision verify PASS、PIE 站立/前进通过。可选下一步：2 个 smoke CHR 的投影；EFFECT self-illum/pick/zorder；长距离持续行走/跳跃/掉落边界与 terrain 524k 三角 complex 碰撞性能基准；其余 71 张图 / 19 号图；MOD exporter 根修正需先查清 Z-neg 试验草渲染改变（normals/winding/importer）。"
+      "scope": "character",
+      "reason": "owner 2026-12-16 明确提醒“角色都没做好”；地图这一处贴图 bug 修完后回到角色优先。当前文档未收口：hair03 颈侧黑线、hair01 方向待确认、武器/剑姿/装备、其他发型/脸型/动画帧。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "若重跑 replica_map_import.mode_level 清空关卡：按 lighting → objects → fx → scatter → replica_map_collision 重建；只重建 import 会丢 MX_PLAYERSTART。"
+      "reason": "若再发现老 NO_V_FLIP 或其它槽的贴图实例问题，先按具体 crop/材质槽核对；本卡只修 35/43，不再扩大翻槽。其它地图待办：2 smoke 投影、EFFECT self-illum/pick/zorder、MOD exporter 根修正、其余 71 图/19 图。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“ok, 继续”：已完成 STM collision blob 审计 + 三角碰撞 + PlayerStart + 最小 PIE。结论：blob 只是 1,564 个包围体（212,708 B，136 B/项，无三角；218 个与渲染 bbox 差>1cm，最大 5214cm），固定 17 无 .col；walkable 用 106 STM+terrain 的 CTF_USE_COMPLEX_AS_SIMPLE；MX_PLAYERSTART (8950,-6200,3875) yaw0。PIE 玩家 ready at 3875，落到 3766.125、MOVE_WALKING、IsFalling=False、capsule 90；一次前进输入 +0.1782 cm。最终 287 actor；collision verify/level/lighting/objects/fx/scatter/convert 全 PASS，门禁全绿。构建顺序最后一步是 replica_map_collision；只跑 import 会清空 PlayerStart。"
+  "owner_instruction": "owner 2026-12-16 发 stm_material_043 截图说这个实例贴图有问题：已定位并修复。不是材质/贴图资产错，是槽 43 jp_light00 的 UV V 朝向；同类槽 35 n_grass_002 一起修。旧已验收 UE 同坐标 UV 与新材料比全部 old=1-new，普通槽则 same；已只翻这两桶 V、重导 2 个 mesh。验证：UV 对照修复后 slots 35/43 全部 same，其它槽不变；MAP_IMPORT_VERIFY/MATERIAL_BIND/collision/level PASS，最终 287 actor。旧 main-map 的 jp_light00 材质是 opaque（旧 Pillow 丢 TIF alpha），新管线保留客户端 flag 的 masked/alpha，因此与旧主图比透明边缘仍可能有差异；若这处修后仍不对，发具体 crop，我再查 alpha/槽。下一步回角色。"
 }
