@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-474 完成（map_rebuild · 17 号图竹子摆件复刻修正）：客户端材质只用 diffuse（opacity 槽 6 在客户端代码 0 引用），bamboo Branch 叶卡改 Bamboo_Branch_01/02/03 三色（3 新 MIC、12 槽重绑，MATERIALS 21）；放置 z 按客户端 flags 0x4 APPLY_HFIELD（新增 17.hfl 输入，112/9 行，line 23/125 两丛 flags=0 保持沉没）；几何与旧已验收导出逐项相等。",
+  "status": "in_progress",
+  "phase": "LXJ-475 进行中（map_rebuild · 17 号图 EFFECT 标志）：客户端 0x2→EnableAsEffect→DisableSendShadow；给 116/121 摆件、4/4 散布 actor 关 CastShadow（5 个 flags=0 摆件保留），读回验证并重拍截图。",
   "last_completed": {
     "id": "LXJ-474",
     "file": "Docs/tasks/LXJ-474-bamboo-color-placement-17.md",
@@ -11,17 +11,21 @@
     "summary": "owner 2026-12-16 说“那你检查下竹子摆件是否有存在复刻问题呢，反正现在不正确”。先核对几何：4 个 baboo 当前 glTF 与旧已验收 Assets/Moxiang/ue_import/objects/baboo_*.gltf 顶点（1305/2616/865/1044）、三角索引表、primitive、法线、UV、材质名、包围盒逐项相等 → 不是漏法线/镜像。根因一：客户端材质只用 diffuse（CMaterialManager.cpp:278-299 只分配 Diffuse/Reflect/Bump；geometry material.cpp:36 只拷 TEXTURE_MAP_TYPE_DIFFUSE；opacity 槽 6 除 enum 外 0 引用），bamboo Branch diffuse = Bamboo_Branch_01/02/03（亮绿/青/蓝，alpha 与 bamboo_branch 逐像素相同 0/65536 差>8）；旧“统一绿色”是把 Branch_03 的蓝色误诊为资产缺失。改 replica_map_objects.model_materials 颜色一律 diffuse（含 bamboo），新建 MI_bamboo_branch_01/02/03（父 M_Map17_Masked、BaseTex=diffuse），重绑 4 个 baboo 的 12 个 Branch 槽，旧 MI_bamboo_branch 留作未引用；MATERIALS 21，plan SHA 9c2270f847e69da428932182d624b769de175da18e7528b2db9da9927390b66d。根因二：放置 z 按客户端 flags：loader 以 %x 读 GX_OBJECT 第 13 token，CoGXObject::SetPosition 仅 flags & 0x4 (APPLY_HFIELD) 时用高度场（GXObject.cpp:390）；121 行 112 行有 0x4（表格 y 与 HFL 最大差 3.169 cm），9 行没有（line 23/125 竹比 HFL 低 309.3/2588.9 cm，line 95/96/120 灌木高 506.6/447.2/464.4 cm，line 119 树低 27.1 cm，line 55/105/106 差<1 cm）；新增 17.hfl 第 14 个输入，z=HFL if 0x4 else 表格 y，不加旧 -15/-20 下沉；line 23/125 按客户端保持沉没等 owner 决定。",
     "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / TEXTURES_MISSING: 0 / INPUTS: PASS；--convert -> GLTF_WRITTEN: 10 / PLAN_SHA256: 9c2270f847e69da428932182d624b769de175da18e7528b2db9da9927390b66d / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build-assets 两次 -> MICS_CREATED: 3 / SLOTS_CHANGED: 12 / MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / ASSETS_RERUN_CHANGED: 1 then 0 / ASSETS_BUILD: PASS；uepy build 两次 -> OBJECTS_REMOVED: 121 / OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_RERUN_CHANGED: 1 then 0 / OBJECTS_BUILD: PASS；uepy verify 两次 -> MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / RERUN_CHANGED: 1 then 0 / OBJECTS_VERIFY: PASS；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: 8e343a2d947e76fa39f30884d22dc70b25eb9f32d727c71c5cfe86f83ebd1401 / LEVEL_REOPEN: PASS；lighting verify -> LIGHTING_VERIFY: PASS / RERUN_CHANGED: 0；fx verify -> FX_VERIFY: PASS / RERUN_CHANGED: 0；scatter verify -> MICS: 9/9 / SCATTER_VERIFY: PASS / RERUN_CHANGED: 0；py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/preflight.py -> PREFLIGHT: ready；截图 Saved/Screenshots/bamboo_branch_before.png vs bamboo_branch_after.png、ReplicaMap17_scatter_{plaza,gate,aerial}.png；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-475",
+    "file": "Docs/tasks/LXJ-475-effect-shadow-17.md",
+    "objective": "按客户端 flags 0x2 (EFFECT) 关掉 116 个摆件 + 4 个散布 actor 的 CastShadow；5 个 flags=0 摆件保留；plan/读回/日志/文档/截图。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "owner 2026-12-16 已同意继续：下一卡做 STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证。"
+      "reason": "LXJ-475 完成后：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（owner 2026-12-16 已同意）。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "待 owner 决定：① 是否按客户端 EFFECT(0x2) 实现 self-illum / 不投影 / 不可拾取 / zorder 9（116/121 props 带该位）；② line 23/125 两丛 flags=0 竹是否抬高到 HFL、是否恢复旧 -15/-20 cm 下沉；以及其余 71 张图 / 19 号图。"
+      "reason": "待 owner 决定：① line 23/125 两丛 flags=0 竹是否抬高到 HFL、是否恢复旧 -15/-20 cm 下沉；② 2 个 smoke CHR（带 0x2）是否也关投影；其余 71 张图 / 19 号图。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“那你检查下竹子摆件是否有存在复刻问题呢，反正现在不正确”：已查清并修两项——(1) 竹子 Branch 叶卡颜色：客户端材质只采样 diffuse（opacity 槽 6 未用），改成 Bamboo_Branch_01/02/03 三色（3 新 MIC、12 槽，MATERIALS 21）；(2) 放置 z：按客户端 flags 0x4 APPLY_HFIELD（112/9 行，新增 17.hfl 输入）。几何/法线/UV 与旧已验收导出逐项相等，不是漏处理。待 owner 决定：EFFECT(0x2) 客户端行为（self-illum/no-shadow/pick/zorder，116/121 props）是否实现；line 23/125 两丛 flags=0 竹客户端同样低于地表（309/2589 cm），是否偏离客户端抬高或恢复旧 -15/-20 cm 下沉。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
+  "owner_instruction": "owner 2026-12-16 看完阴影临时对比后问“有改吗？改了我再看是否还有问题”：按客户端 EFFECT(0x2) 关掉 116/121 摆件 + 4/4 散布的 CastShadow（5 个 flags=0 摆件保留），读回验证并重拍截图（LXJ-475）。待定：line 23/125 两丛 flags=0 竹是否抬高、旧 -15/-20 cm 下沉是否恢复；2 个 smoke CHR 是否也关投影。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
 }

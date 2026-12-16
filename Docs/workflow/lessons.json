@@ -614,5 +614,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L045",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "GX_OBJECT 的 EFFECT(0x2) 可见后果是关投影；self-illum 在主渲染路径没有可验证效果",
+    "evidence": "LXJ-475：客户端 loader 把 GX_OBJECT 第 13 个 token 以 %x 读入 dwFlag；GXObject.cpp:342 在 dwFlag & GXOBJECT_CREATE_TYPE_EFFECT (0x2) 时调 EnableAsEffect()；EnableAsEffect (GXObject.cpp:340-348) = EnableSelfIllumin + DisablePick + DisableSendShadow + SetZOrder(9)。121 摆件里 116 行带 0x2（112×1000006 + 4×1000002）、5 行 flags=0；4/4 个 Map_17_* 散布行带 0x2。PLMeshObject.cpp:352-358 把 d3dmtl.Emissive=Diffuse，但主渲染路径 :384 的 SetMaterial 是注释掉的、主路径不上传 d3dmtl；临时关 125 个 actor 的 cast_shadow 截图（Saved/scratch/noshadow_gate.png）与当前对比，树影消失；LEVEL_MANIFEST_SHA256 仍 8e343a2d（cast_shadow 不进 level manifest）",
+    "rule": "客户端 flags & 0x2 (EFFECT) → actor/component CastShadow=false，保留 receive shadow；flags=0 的行保留投影；不要把它当成 self-illum 已实现（Emissive 主路径未上传，pick/zorder 未做）；2 个 smoke CHR 同样带 0x2 但未改",
+    "check": "py Tools\\replica_map_objects.py --verify -> SHADOW_MISMATCH: 0 / OBJECTS_VERIFY: PASS；py Tools\\replica_map_scatter.py --verify -> SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS",
+    "repro": "py Tools\\replica_map_objects.py --verify-inputs -> SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；py Tools\\replica_map_scatter.py --verify-inputs -> SHADOW_OFF: 4 / SHADOW_ON: 0；uepy build/verify 读回 SHADOW_MISMATCH: 0；截图 ReplicaMap17_scatter_{gate,plaza}_before_effect.png vs 现图",
+    "second_check": "客户端两处独立源码：executive.cpp LoadMapScript %x flags + GXObject.cpp:340-348 EnableAsEffect/DisableSendShadow、:342 EFFECT 位判断；以及 Saved/ReplicaMapObjects/17/objects_plan.json 的 flags/cast_shadow 字段与 build/verify 读回",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

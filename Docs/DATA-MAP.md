@@ -31,6 +31,9 @@
 > bamboo `Branch_*` 也改为 diffuse 三色（`Bamboo_Branch_01/02/03`，alpha 与 `bamboo_branch` 逐像素相同 0/65536 差>8）；
 > 新增 `MI_bamboo_branch_01/02/03`，重绑 4 个 baboo 的 12 个槽，props 侧共 **21 MIC**（旧 `MI_bamboo_branch` 未引用）；
 > 放置 z 按客户端 `flags & 0x4 (APPLY_HFIELD)`：112 行取 `17.hfl` 高度、9 行保持表格 y（line 23/125 两丛竹在客户端同样低于地表）。
+> **2026-12-16 更新（LXJ-475）**：客户端 `flags & 0x2 (EFFECT)` → `EnableAsEffect` → `DisableSendShadow`；给 116/121 摆件
+> 与 4/4 散布 actor 设 `CastShadow=false`（5 个 flags=0 摆件保留 true；仍保留 receive shadow）；2 个 smoke CHR 带 0x2 未改；
+> `EnableSelfIllumin` 的 Emissive 主渲染路径未上传、pick/zorder 未做。
 
 ---
 

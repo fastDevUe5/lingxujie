@@ -110,6 +110,8 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 14 个（10 MOD + `17.map` +
 `17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
 z＝`flags & 0x4 (APPLY_HFIELD)` 时取 `17.hfl` 双线性高度，否则取表格 y（客户端 `GXObject.cpp:390`；112/9 行，LXJ-474）；
+**投影**＝`flags & 0x2 (EFFECT)` 时 `CastShadow=false`、否则 true（客户端 `GXObject.cpp:340-348` 的 `DisableSendShadow`；LXJ-475：116 关 / 5 开；
+`EnableSelfIllumin` 的 Emissive 主渲染路径未上传、pick/zorder 未做）；
 10 MOD→10 glTF（旧已验证 MOD 布局）+ 10 `StaticMesh` + 12 MIC（`/Game/Replica/Map/17_Objects/{Meshes,Materials}`，贴图 `/Game/Replica/Textures/Map`）。
 **叶卡颜色规则（LXJ-473/474 修正）**：`opacity` 非空 → masked；**颜色一律取 diffuse**（客户端只采样 Diffuse 贴图，
 `TEXTURE_MAP_TYPE_OPACITY` 槽 6 在客户端材质代码里未被引用；diffuse 自带 alpha 与 opacity alpha 逐像素相同 0/16384 差>8），
@@ -119,16 +121,16 @@ z＝`flags & 0x4 (APPLY_HFIELD)` 时取 `17.hfl` 双线性高度，否则取表�
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
 ```powershell
-py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
 # 全量：关 GUI 编辑器后 UnrealEditor-Cmd.exe -run=pythonscript -script=Tools\replica_map_objects.py
 #   → MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # OBJECTS_VERIFY: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # SHADOW_MISMATCH: 0 / OBJECTS_VERIFY: PASS
 ```
 
 **Map 域 CHR 特效（LXJ-471，2026-12-16）**：`Tools/replica_map_fx.py`。10 `fire.chr` × 3 交叉卡 + 2 `titan_smoke.chr` × 1
@@ -156,15 +158,16 @@ greenbush/greentree 8 槽改绑新增的 `MI_pfefab_tree_leaves_{6..9}`，diffus
 与 LXJ-470 同模树 Kabsch proper det=+1 rms=0.00（LXJ-473 核查，未漏镜像）。
 4 个新 mesh 在 `/Game/Replica/Map/17_Objects/Scatter/Meshes/{map_17_greenbush,map_17_greentree,map_17_redbush,map_17_redtree}`，
 actor 标签 `MX_SCATTER_<stem>`；关卡 106+23+121+32+4 = **286 actor**。资料/证明/盲区见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)。
+4/4 行带 `EFFECT(0x2)` → LXJ-475 起 4 个 actor 的 `CastShadow=false`（客户端 `DisableSendShadow`）。
 
 ```powershell
-py Tools\replica_map_scatter.py --verify-inputs    # INPUTS: PASS / MODELS: 4 / CHUNKS: 195 / INSTANCES: 78 / WORLD_BAKED: PASS
+py Tools\replica_map_scatter.py --verify-inputs    # INPUTS: PASS / MODELS: 4 / CHUNKS: 195 / INSTANCES: 78 / WORLD_BAKED: PASS / SHADOW_OFF: 4 / SHADOW_ON: 0
 py Tools\replica_map_scatter.py --convert          # GLTF_WRITTEN: 4 / CONVERT: PASS
 py Tools\replica_map_scatter.py --verify           # RERUN_CHANGED: 0 / SCATTER_PLAN_VERIFY: PASS
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_BUILD: PASS / 4 mesh + 4 actor / 286 total
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_VERIFY: PASS（RERUN_CHANGED: 0）
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS（RERUN_CHANGED: 0）
 ```
 
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
@@ -364,9 +367,9 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
-- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
+- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
 - [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
-- [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
+- [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
 - [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 21/21`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`；bamboo `Bamboo_Branch_01/02/03` 槽绑 `MI_bamboo_branch_01/02/03`（全部 diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）

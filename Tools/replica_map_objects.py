@@ -325,6 +325,7 @@ def parse_placements(terrain):
             "rotation_4": row["rotation_4"],
             "flags": flags,
             "apply_hfield": apply_hfield,
+            "cast_shadow": not bool(flags & 0x2),
             "table_y": round(y, 4),
             "hfl_cm": round(ground, 4),
             "table_y_minus_hfl_cm": round(y - ground, 4),
@@ -403,6 +404,8 @@ def build_plan():
             "materials": len(material_assets),
             "apply_hfield_rows": len(hfield_rows),
             "table_y_rows": len(table_rows),
+            "cast_shadow_off_rows": sum(1 for row in placed if not row["cast_shadow"]),
+            "cast_shadow_on_rows": sum(1 for row in placed if row["cast_shadow"]),
             "by_model": {stem: sum(1 for row in placed if row["model"] == stem)
                          for stem in MODELS},
         },
@@ -512,6 +515,8 @@ def mode_verify_inputs():
     log("MATERIALS: %d" % counts["materials"])
     log("APPLY_HFIELD_ROWS: %d" % counts["apply_hfield_rows"])
     log("TABLE_Y_ROWS: %d" % counts["table_y_rows"])
+    log("SHADOW_OFF_ROWS: %d" % counts["cast_shadow_off_rows"])
+    log("SHADOW_ON_ROWS: %d" % counts["cast_shadow_on_rows"])
     log("TEXTURES_MISSING: 0")
     log("INPUTS: PASS")
     return 0
@@ -909,6 +914,7 @@ def verify_placements(plan):
                    if actor.get_actor_label().startswith(PROP_LABEL_PREFIX)}
     expected_labels = {row["label"] for row in plan["placements"]}
     problems = []
+    shadow_mismatch = 0
     rows = []
     for row in plan["placements"]:
         actor = by_label.get(row["label"])
@@ -924,6 +930,7 @@ def verify_placements(plan):
         location = actor.get_actor_location()
         rotation = actor.get_actor_rotation()
         scale = actor.get_actor_scale3d()
+        cast_shadow = component.get_editor_property("cast_shadow")
         here = [round(location.x, 4), round(location.y, 4), round(location.z, 4)]
         rot = [round(rotation.roll, 4), round(rotation.pitch, 4), round(rotation.yaw, 4)]
         scl = [round(scale.x, 4), round(scale.y, 4), round(scale.z, 4)]
@@ -937,8 +944,12 @@ def verify_placements(plan):
             problems.append("%s rotation %s != %s" % (row["label"], rot, row["rotation"]))
         if any(abs(a - b) > 0.0001 for a, b in zip(scl, row["scale"])):
             problems.append("%s scale %s != %s" % (row["label"], scl, row["scale"]))
+        if bool(cast_shadow) != bool(row["cast_shadow"]):
+            shadow_mismatch += 1
+            problems.append("%s cast_shadow %s != %s"
+                            % (row["label"], bool(cast_shadow), row["cast_shadow"]))
         rows.append({"label": row["label"], "mesh": mesh_path, "location": here,
-                     "rotation": rot, "scale": scl})
+                     "rotation": rot, "scale": scl, "cast_shadow": bool(cast_shadow)})
     extra = sorted(prop_labels - expected_labels)
     for label in extra:
         problems.append("extra prop actor %s" % label)
@@ -946,6 +957,7 @@ def verify_placements(plan):
     manifest = {"placements": rows}
     manifest_sha = sha256_bytes(canonical(manifest).encode("utf-8"))
     return {"prop_actors": len(prop_labels), "extra": extra, "problems": problems,
+            "shadow_mismatch": shadow_mismatch,
             "manifest_sha256": manifest_sha, "manifest": manifest,
             "level_actors": len(actors)}
 
@@ -1000,6 +1012,7 @@ def mode_build():
             failures.append("no component %s" % row["label"])
             continue
         component.set_static_mesh(mesh)
+        component.set_editor_property("cast_shadow", row["cast_shadow"])
         actor.set_actor_scale3d(unreal.Vector(*row["scale"]))
         spawned += 1
     result = verify_placements(plan)
@@ -1017,6 +1030,7 @@ def mode_build():
     log("OBJECTS_SPAWNED: %d" % spawned)
     log("PROP_ACTORS: %d" % result["prop_actors"])
     log("OBJECT_MISMATCH: %d" % len(result["problems"]))
+    log("SHADOW_MISMATCH: %d" % result["shadow_mismatch"])
     log("LEVEL_TOTAL_ACTORS: %d" % result["level_actors"])
     for item in (failures + result["problems"])[:20]:
         log("  OBJECT_PROBLEM: %s" % item)
@@ -1085,6 +1099,7 @@ def mode_verify_ue():
     log("MIC_ASSETS: %d/%d" % (assets["mic_present"], len(plan["material_assets"])))
     log("PROP_ACTORS: %d" % placement["prop_actors"])
     log("OBJECT_MISMATCH: %d" % len(placement["problems"]))
+    log("SHADOW_MISMATCH: %d" % placement["shadow_mismatch"])
     log("ASSET_PROBLEM: %d" % len(assets["problems"]))
     log("LEVEL_TOTAL_ACTORS: %d" % placement["level_actors"])
     log("CLASS_MISMATCH: %d" % class_mismatch)

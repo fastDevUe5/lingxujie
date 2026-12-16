@@ -499,6 +499,7 @@ def build_plan():
             "location": [0.0, 0.0, 0.0],
             "rotation": [0.0, 0.0, 0.0],
             "scale": [1.0, 1.0, 1.0],
+            "cast_shadow": not bool(int(model.get("source_row", {}).get("flags") or 0) & 0x2),
             # UE = (client x, -client z, client y); an identity actor must report exactly this box.
             "bounds_origin": [round((low[0] + high[0]) * 0.5, 2),
                               round(-(low[2] + high[2]) * 0.5, 2),
@@ -526,6 +527,8 @@ def build_plan():
             "slots": sum(len(model["materials"]) for model in models),
             "mics": len(material_assets),
             "actors": len(actors),
+            "cast_shadow_off": sum(1 for actor in actors if not actor["cast_shadow"]),
+            "cast_shadow_on": sum(1 for actor in actors if actor["cast_shadow"]),
         },
     }
     return plan
@@ -730,6 +733,7 @@ def mode_verify_inputs():
         min(row["min"] for row in bush_ranges), max(row["max"] for row in bush_ranges)))
     log("SLOTS: %d" % counts["slots"])
     log("MICS: %d" % counts["mics"])
+    log("SHADOW_OFF: %d / SHADOW_ON: %d" % (counts["cast_shadow_off"], counts["cast_shadow_on"]))
     log("TEXTURES_MISSING: 0")
     log("WORLD_BAKED: PASS")
     log("INPUTS: PASS")
@@ -952,6 +956,7 @@ def verify_placements(plan):
                       if actor.get_actor_label().startswith(SCATTER_LABEL_PREFIX)}
     expected_labels = {row["label"] for row in plan["actors"]}
     problems = []
+    shadow_mismatch = 0
     rows = []
     for row in plan["actors"]:
         actor = by_label.get(row["label"])
@@ -967,6 +972,7 @@ def verify_placements(plan):
         location = actor.get_actor_location()
         rotation = actor.get_actor_rotation()
         scale = actor.get_actor_scale3d()
+        cast_shadow = component.get_editor_property("cast_shadow")
         here = [round(location.x, 4), round(location.y, 4), round(location.z, 4)]
         rot = [round(rotation.roll, 4), round(rotation.pitch, 4), round(rotation.yaw, 4)]
         scl = [round(scale.x, 4), round(scale.y, 4), round(scale.z, 4)]
@@ -978,6 +984,10 @@ def verify_placements(plan):
             problems.append("%s rotation %s != %s" % (row["label"], rot, row["rotation"]))
         if any(abs(a - b) > 0.0001 for a, b in zip(scl, row["scale"])):
             problems.append("%s scale %s != %s" % (row["label"], scl, row["scale"]))
+        if bool(cast_shadow) != bool(row["cast_shadow"]):
+            shadow_mismatch += 1
+            problems.append("%s cast_shadow %s != %s"
+                            % (row["label"], bool(cast_shadow), row["cast_shadow"]))
         bounds_origin = None
         bounds_extent = None
         try:
@@ -996,12 +1006,13 @@ def verify_placements(plan):
                             % (row["label"], type(error).__name__, error))
         rows.append({"label": row["label"], "mesh": mesh_path, "location": here,
                      "rotation": rot, "scale": scl, "bounds_origin": bounds_origin,
-                     "bounds_extent": bounds_extent})
+                     "bounds_extent": bounds_extent, "cast_shadow": bool(cast_shadow)})
     extra = sorted(scatter_labels - expected_labels)
     for label in extra:
         problems.append("extra scatter actor %s" % label)
     rows.sort(key=lambda item: item["label"])
     return {"scatter_actors": len(scatter_labels), "extra": extra, "problems": problems,
+            "shadow_mismatch": shadow_mismatch,
             "actors": rows, "level_actors": len(actors)}
 
 
@@ -1027,6 +1038,7 @@ def verify_ue(plan):
     return {"manifest": manifest, "manifest_sha256": manifest_sha, "problems": problems,
             "meshes": assets["meshes"], "mics": assets["mics"], "slots": assets["slots"],
             "scatter_actors": placement["scatter_actors"], "extra": placement["extra"],
+            "shadow_mismatch": placement["shadow_mismatch"],
             "level_actors": placement["level_actors"], "class_mismatch": class_mismatch}
 
 
@@ -1098,6 +1110,7 @@ def mode_build():
             failures.append("no component %s" % row["label"])
             continue
         component.set_static_mesh(mesh)
+        component.set_editor_property("cast_shadow", row["cast_shadow"])
         actor.set_actor_scale3d(unreal.Vector(*row["scale"]))
         spawned += 1
     result = verify_ue(plan)
@@ -1118,6 +1131,8 @@ def mode_build():
         % (result["meshes"], len(plan["models"]), result["mics"], len(plan["material_assets"]),
            result["slots"], plan["counts"]["slots"]))
     log("SCATTER_ACTORS: %d" % result["scatter_actors"])
+    log("SCATTER_SHADOW_OFF: %d / SHADOW_MISMATCH: %d" % (
+        sum(1 for row in plan["actors"] if not row["cast_shadow"]), result["shadow_mismatch"]))
     log("SCATTER_MISMATCH: %d / PROBLEMS: %d" % (
         len(result["extra"]) + sum(1 for p in result["problems"] if "missing" in p or "extra" in p),
         len(result["problems"])))
@@ -1176,6 +1191,8 @@ def mode_verify_ue():
     log("MICS: %d/%d" % (result["mics"], len(plan["material_assets"])))
     log("SLOTS: %d/%d" % (result["slots"], plan["counts"]["slots"]))
     log("SCATTER_ACTORS: %d" % result["scatter_actors"])
+    log("SCATTER_SHADOW_OFF: %d / SHADOW_MISMATCH: %d" % (
+        plan["counts"]["cast_shadow_off"], result["shadow_mismatch"]))
     log("SCATTER_MISMATCH: %d / PROBLEMS: %d"
         % (len(result["extra"]) + sum(1 for p in result["problems"]
                                       if "missing" in p or "extra" in p),

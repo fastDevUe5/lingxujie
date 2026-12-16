@@ -59,7 +59,10 @@
   line 55/105/106 与 HFL 差 <1 cm）。line 23/125 两丛竹因此**在客户端同样低于地表（一丛沉 3.1 m、一丛完全埋地）**；本卡保持
   客户端行为不抬，作为数据怪点等 owner 决定。`scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`
   （loader 把第 4 个 float 当弧度交给 `GXOSetDirection`；旧管线按四元数转 180° 是误读，本管线 0° 是客户端行为）。
-  **未实现**的 flags 行为：116/121 行带 `EFFECT(0x2)` → 客户端 `EnableAsEffect`（self-illum、不投影、不可拾取、zorder 9）；见盲区。
+  **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
+  `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
+  `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
+  `DisablePick`/`SetZOrder(9)` 未实现（见 §8）。
 - 标签：`MX_OBJ_<stem>_<row_index>`（row_index 为 `map_objects.jsonl` 的 0 基行号）；摆件共 121 个，按模型分布：
 
 | 模型 | 摆件数 | 网格顶点（UE 读回）/ 三角 | 源 material 数 |
@@ -199,10 +202,10 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 ## 8. 覆盖范围与盲区
 
-- **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield）；
+- **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield/cast_shadow）；
   10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
   121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
-  primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；
+  primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；116 行 cast_shadow=false / 5 行 true；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
   - `rotation_4` 手性未证明（研究只证明 axis+弧度；按 UE yaw=+angle 写，只有 2 行非零角的草无法用截图判定符号）；
@@ -211,9 +214,9 @@ py Tools\harvest_skill.py --check   # class register is up to date
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
     未与原客户端逐像素比对；新贴图管线从 TIF 解出的 RGB 在**半透明边缘**比源 TIF（旧 converted_textures）暗（alpha=255 像素相同，
     alpha 200-254 边缘最大差约 39），可能产生细暗边；`pfefab_tree_leaves_5` 固定载荷缺（未使用）；
-  - **EFFECT(0x2) 未实现**：116/121 行 flags 带 EFFECT（hex 0x1000006/0x1000002 的低位 0x2），客户端
-    `EnableAsEffect()` 会 EnableSelfIllumin / DisableSendShadow / DisablePick / SetZOrder(9)；本管线摆件仍正常受光、投影、可拾取。
-    需要 owner 决定是否改材质自发光/关投影；本次未改；
+  - **EFFECT(0x2) 的剩余部分未实现**：LXJ-475 已做 `DisableSendShadow`（`CastShadow=false`；116 摆件 + 4 散布；5 个 flags=0 摆件保留投影；
+    2 个 smoke CHR 带 0x2 但未改）。`EnableSelfIllumin` 的 Emissive 在主渲染路径未上传（`PLMeshObject.cpp:384` 的 `SetMaterial` 注释），
+    没有可验证的画面效果，未改；`DisablePick` / `SetZOrder(9)` 未做；未与原客户端逐帧对比投影开关；
   - **2 丛竹 flags=0**（line 23 baboo_03、line 125 baboo_02）：客户端不套高度场，保持表格 y（比 HFL 低 309 / 2589 cm），
     本卡按客户端行为保持沉没（不抬高）；旧管线曾用 HFL 把它们放回地表。另 3 个 basic_bush_02（line 95/96/120）+447..+507 cm、
     1 个 basic_tree_01（line 119）−27 cm 同样按客户端保持表格 y；
@@ -239,10 +242,16 @@ py Tools\harvest_skill.py --check   # class register is up to date
   0x4 APPLY_HFIELD 决定 z（新增 `17.hfl` 输入，14 输入；112 行 HFL / 9 行表格 y）；plan SHA
   `9c2270f847e69da428932182d624b769de175da18e7528b2db9da9927390b66d`；验证 `MICS_CREATED: 3 / SLOTS_CHANGED: 12 /
   MIC_ASSETS: 21/21 / OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0）。
+- **LXJ-475 修补（2026-12-16）**：按客户端 `EFFECT(0x2)` 的 `DisableSendShadow` 给 116/121 摆件设 `cast_shadow=false`
+  （5 个 flags=0 摆件保留 true；4 个 scatter 也全关，见 `MAP-SCATTER-17.md`）；`verify-inputs` 加 `SHADOW_OFF_ROWS: 116 /
+  SHADOW_ON_ROWS: 5`，build/verify 读回 `SHADOW_MISMATCH: 0`；plan SHA
+  `9e263ab08ae51ca3f8eae918168ec06a5c4b7de02d20393ea863e99dc38ea48b`，`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，
+  `OBJECTS_LEDGER_SHA256: c4b23971…`）；`LEVEL_MANIFEST_SHA256` 仍 `8e343a2d…`（cast_shadow 不进 level manifest）。
 
 ## 10. 下一步
 
 - `LXJ-471` 已完成 CHR 特效（10 火 + 2 烟，32 actor，见 `MAP-FX-17.md`）；`LXJ-472` 已完成 4 个 `Map_17_*` 世界烘焙植被
   （4 mesh + 4 actor，关卡 286，见 `MAP-SCATTER-17.md`）；`LXJ-473` 已修正叶卡颜色来源（绿树/绿草恢复绿色，19 MIC）；
   `LXJ-474` 已修正竹子 Branch 叶卡颜色（diffuse 三色，21 MIC）并按客户端 flags 0x4 应用 HFL；
+  `LXJ-475` 已按客户端 flags 0x2 关闭 116 摆件 + 4 散布的投影（5 个 flags=0 摆件保留）；EFFECT 的 self-illum/pick/zorder 未做；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

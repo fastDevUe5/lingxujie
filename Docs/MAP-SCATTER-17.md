@@ -214,18 +214,20 @@ py Tools\replica_map_objects.py --verify          # RERUN_CHANGED: 0 / OBJECTS_P
   组材质反向映射 + chunk 名（Bark/Root vs Leaf/Bush）校验；18 槽→9 个 MIC（母材质/BaseTex 读回；LXJ-473 后 greenbush/greentree
   绑定 leaves_9/7/8/6）；法线·绕序同向 100%；与 LXJ-470 同模树 Kabsch proper det=+1 rms=0.00；diffuse/opacity alpha 逐像素相同；
   4 个 glTF 的字节/哈希/顶点/三角/primitive/槽名/确定性；4 个 mesh 资产读回（顶点 807,266 / 三角 108,094 / 槽名 / 槽材质）；
-  4 个 actor（标签/位置/旋转/缩放/网格/get_actor_bounds origin+extent ≤1 cm）；关卡 286 与 class counts；
+  4 个 actor（标签/位置/旋转/缩放/网格/get_actor_bounds origin+extent ≤1 cm/cast_shadow=false）；关卡 286 与 class counts；
   build/verify 幂等（`SCATTER_RERUN_CHANGED: 0` / `RERUN_CHANGED: 0`）；灯光/FX/摆件/关卡 verify 回归 PASS；截图。
 - **盲区（未证明 / 未做）**：
   - **未运行原客户端**；`NODE_TM` 的运行时用途（旋转/缩放是否参与渲染）没有反编译证据，本卡只证明“顶点已是世界坐标、
     直接摆放与 HFL 对齐”；把 `NODE_TM` 再乘一次的渲染结果未被拍照对比。
   - 灌木实例底点 − `HFL` 不在树的门禁区间（−816..+1415 cm）；推断它们落在 STM 建筑/高台附近（邻近 STM 顶点最高约 4.5–7 m），
-    **未逐一核实**，也无法排除个别灌木悬空；`flags` 1000002/1000006 语义仍未解码。
+     **未逐一核实**，也无法排除个别灌木悬空；`flags` 的 0x4 (APPLY_HFIELD) 与 0x2 (EFFECT) 语义已由 LXJ-474/475 解码
+     （客户端 `GXObject.cpp:390` / `:340-348`）。
   - glTF 绕序/UV `(u,1−v)`/法线 `(nx,ny,−nz)` 沿用 LXJ-468/470 已验证规则，**没有对这 4 个模型逐顶点对照客户端渲染**；
     `NODE_TM` 的 scale 与顶点已烘焙的关系没有反解。
   - 材质颜色已按“diffuse 携色、opacity 取 alpha”修正（LXJ-473）：alpha 逐像素相同（0/16384，差>8）与 RGB 均值是离线统计，
     **没有与原客户端逐像素比对**；bamboo 的 3 种 diffuse 叶色由客户端材质代码（只用 diffuse、opacity 槽 6 未引用）确定；
-    客户端 EFFECT(0x2)/flags=0 摆件行为未实现（见 `MAP-OBJECTS-17.md` §8）；`pfefab_tree_leaves_5` 固定载荷缺（未用）。
+    4 个散布 actor 的 `EFFECT(0x2)` 已由 LXJ-475 实现为 `cast_shadow=false`（**只关投影**；`EnableSelfIllumin`/pick/zorder 未做，见
+    `MAP-OBJECTS-17.md` §8）；`pfefab_tree_leaves_5` 固定载荷缺（未用）。
   - 不建 collision（导入时 `collision=False`）/不建 PlayerStart；不做可走性/PIE/玩法；不跑 `RunGame.ps1`。
   - 观感只由 3 张截图证明，无像素阈值；Content（4 mesh）与截图不入 git，可按本卡命令重建；
     重跑 `replica_map_import.py mode_level` 会清空 lighting/props/FX/scatter，需依次重跑
@@ -247,6 +249,9 @@ py Tools\replica_map_objects.py --verify          # RERUN_CHANGED: 0 / OBJECTS_P
 - **LXJ-473 修补（2026-12-16）**：`replica_map_scatter.model_materials` 改为 diffuse 着色；新增 `MI_pfefab_tree_leaves_{6,7,8,9}`
   （4 个 MIC），重绑 greenbush/greentree 的 8 个槽；同时修 `replica_map_objects`（+ `MI_pfefab_grass_{4,5,6}`，共 7 个新 MIC、
   11 个 props 槽），plan SHA 变为 `1980c25b…`；验证 `MICS: 9/9 / SCATTER_VERIFY: PASS / RERUN_CHANGED: 0`。
+- **LXJ-475 修补（2026-12-16）**：按客户端 `EFFECT(0x2)`（4/4 行都带）给 4 个 scatter actor 设 `cast_shadow=false`；
+  plan SHA 变为 `1ad0e3852bcfe355a1e746dd9653a119e3c3e562e8c259aa97b2e2aa9eaebb4f`；验证 `SCATTER_SHADOW_OFF: 4 /
+  SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS`（`RERUN_CHANGED: 0`，`SCATTER_LEDGER_SHA256: 9333ae12…`）；关卡仍 286。
 
 ## 10. 下一步
 
