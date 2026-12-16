@@ -3,23 +3,23 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-491 完成：L_CharMake 运行时性别切换/女性预览显示（两套 34 actor、sex tag、两性站姿/缩放/脚底、男性 hair 6-8 新资产）；同时修 LXJ-490 commandlet 材质缺 SkeletalMesh usage 的灰模问题。",
+  "phase": "LXJ-492 完成：L_CharMake 装入固定客户端 103 A 聚落 8 组 + 平地形 + 项目天光；CreationPreview stand-in 定在 (2000,-2750,0)（wall01 前）；面板/预览回归 PASS，PIE 有场景截图。下一块 CREATE-003 细化（装饰/地面/参考对照）或 UI/CREATE-005。",
   "last_completed": {
-    "id": "LXJ-491",
-    "file": "Docs/tasks/LXJ-491-charmake-sex-preview-switch.md",
-    "commit": "54a948e",
-    "summary": "LXJFrontEndModes.cpp 同时预置男女两套创建部件（各 base+8 发+8 脸），按 CreationPreviewSexM/W 标签只显示当前性别；男性发型 6-8 改指 m_hair_11/12/13；两套各自 6 持械站姿、身高/体格缩放与各自脚底补偿；spawn 站姿默认 clip 按性别；lift 按 sex 分组；ApplyAppearance 与调试命令传 sex。LXJCreationWidget.cpp 的 CharMakePanelCheck 增补性别断言（默认男显示/女隐藏、切侠女后女显示/男隐藏、女性 base stance、发型/脸/武器、男性发 5-7 新资产、两套 scale、各自脚底、34 部件、Cancel）。材料：commandlet 新建 M_Char_* 缺 used_with_skeletal_mesh 导致女性灰模；build_character.ensure_material 置位，scratch 脚本给 28 个现有 M_Char_* 只置位（重跑 changed=0）；3 个无引用实验材质编译警告加入 log_allowlist。未改资产生成路径（除 usage），未做 CREATE-003/UI/闭环。",
-    "verified": "Live Coding：核心改动首次成功；第二次失败 C2065 HAIR_STYLE_COUNT（跨翻译单元常量），改局部 8 后成功；测试循环离一失败 3 条后修正。最终 UBT：py Tools/editor_restart.py close -> bash Tools/build_all.sh --skip-level -> Result: Succeeded, module 20:52:19；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。最终模块重开后 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；日志 sex 0/1 parts spawned 1 base+8 hair+8 face、parts -> sex 1、stance sex 0/1 weapon 4 -> ...gung、scale height .96 build .96 -> (0.956,0.956,0.956), feet shift M +0.00 W +0.00、stance sex 0/1 weapon 3 -> ...chang。真实 Slate（浮窗）：Click 性别右/发右/脸右、武器右 x4、Drag 两条滑块；截图 LXJ491_female_default.png（侠女/双办甜甜/可爱/剑，sha256 d5e6f7a9...）与 LXJ491_female_changed.png（侠女/紫熏衣草/冷艳/弓，缩放 0.956，sha256 63247acc...）。材质：repair_creation_material_usage changed=28 后 changed=0；probe_material_usage 全 True；修复前 PIE 18 条 missing usage flag SkeletalMesh、修复后无。check_female_materials：女性 base 8 槽全 M_Char_* 且贴图已绑定。门禁：log_scan RESULT: 0（加 3 条 allowlist 后）；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（67 lessons，+3）。现场：编辑器 pid 11988 停在 L_ReplicaMap17（287 actors）默认机位 (8950,-6200,3900) yaw 0 pitch -2、windows none。"
+    "id": "LXJ-492",
+    "file": "Docs/tasks/LXJ-492-charmake-103-scene.md",
+    "commit": "344e4a9",
+    "summary": "Tools/build_creation_scene.py 改成 L_CharMake 的 103 A 聚落建造器：只放 103_daco01/floor00/floor01/light00/pillar02/wall01/wall02/wall_inn_04 + 103 平地形 + 项目天光；复用已有 /Game/Moxiang/103_* 贴图与 M_Moxiang_Building* 主材质（不重建），缺失才新建 SM_LZ_103_*/M_LZ_103_*/M_LZ_103_Ground；CreationPreview stand-in 最终放 (2000,-2750,0)（原计划 (2650,-1800) 的 A 聚落几何中心在 PIE 只看天空/暗墙）；GameMode 保持 LXJCharMakeGameMode；新增 Tools/build_charmake_scene.sh 官方 commandlet 包装（>12 资产、GUI 关闭）；build_frontend_maps.py 注释指向新建造器。M_LZ_103_Ground 保存 used_with_nanite=True，建造器加 ensure_nanite_usage；log_allowlist 记录 MapCheck 警告与 GetCurrentLevel count 1→2。未改 C++/UMG/输入，未重跑 UBT/run_tests。",
+    "verified": "编辑器关闭后 bash Tools/build_charmake_scene.sh -> CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)；日志 loaded L_CharMake/cleared 4 actors/default game mode LXJCharMakeGameMode/terrain placed/arch 8 of 8 placed (8 textured)/preview stand-in at (2000,-2750,0)/saved (saved=True)。重开后 bash Tools/uepy.sh Saved/scratch/check_charmake_scene.py -> level=/Game/Maps/L_CharMake actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode / CHARMAKE_SCENE: PASS failures=0。在编辑器内再跑 Tools/build_creation_scene.py（资源已存在）-> 8/8 existing mesh + 8/8 placed、material M_LZ_103_Stone enabled Nanite usage、PASS。浮窗 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；SlateInspector Screenshot 保存 Saved/Screenshots/LXJ492_scene.png（1286x760，红窗墙+绿色地面+角色+右侧面板，sha256 13b4cbaf...）。probe_103_nanite.py -> SM_LZ_103_TERRAIN nanite_enabled=False、M_LZ_103_Ground used_with_nanite=True。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（69 lessons，+2）。现场：编辑器 pid 13416 停在 L_ReplicaMap17（287 actors）+ 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "CREATE-003：L_CharMake 接 103 号场景/背景与预览交互（固定客户端 research extracted/Map 已有 103.map/.stm/.hfl/.vch/.vcl）——先读 MAP-RECONSTRUCTION-SOP.md，核对 103 数据与镜头。"
+      "reason": "CREATE-003 细化：核对参考裁切中的浅色墙/招牌并评估加入 daco00 等 A 聚落装饰；用 py Tools/bake_ground.py --map 103 + make_client_ground_material 换掉纯色地面；固定机位参数/角色朝向按参考再对照（如要改 C++ 另写卡）；检查水平旋转时两套 follower 是否跟随 base。"
     },
     {
       "scope": "character",
-      "reason": "UI：接入 UI 图集与毛笔字体（面板目前仍是代码样式），再核对建角界面 251×389 原图/文案。"
+      "reason": "UI：接入 UI 图集与毛笔字体（面板仍是代码样式），核对建角界面 251×389 底图/文案。"
     },
     {
       "scope": "character",
@@ -27,9 +27,9 @@
     },
     {
       "scope": "character",
-      "reason": "清理/补修无引用实验材质 M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap（当前在 log_allowlist 里），减少 allowlist 债务。"
+      "reason": "武器网格挂预览与清理/补修无引用实验材质（M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap 仍在 log_allowlist）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ491（运行时性别切换）已完成；下一步 CREATE-003/UI/CREATE-005。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ-491（运行时性别切换）、LXJ-492（103 A 聚落场景第一版）已完成；下一步 CREATE-003 细化或 UI/CREATE-005。"
 }

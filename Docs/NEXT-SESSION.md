@@ -13572,3 +13572,50 @@ py Tools/harvest_skill.py --check   # class register is up to date
 ### 下一步
 
 - 候选：① CREATE-003（103 号场景与预览交互，先读 `MAP-RECONSTRUCTION-SOP.md` 并核对 103 的 `map/stm/hfl` 数据）；② UI 图集 + 毛笔字体接入（面板仍是代码样式）；③ CREATE-005（取消返回登录、重名检查服务、进入世界后的数值/外观核对）；④ 清理 `M_Char_m_moomyung_dds`/`M_LowSet_Armor_rot90/uvswap` 等无引用实验材质或补修（可顺手减少 allowlist）。未开工前先写新任务卡并把 `current.json` 改成 `in_progress`。
+
+## 533. LXJ-492 完成：L_CharMake 装入 103 A 聚落场景（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-492（CREATE-003 第一块）：把**固定客户端 103 的 A 聚落 8 组 + 103 平地形 + 项目天光**装进 `L_CharMake`，`CreationPreview` stand-in 改到 **engine `(2000,-2750,0)`**（wall01 红窗墙前），地图 GameMode 仍是 `LXJCharMakeGameMode`。**未改 C++/UMG/输入**；面板、两套部件、站姿、缩放的运行时逻辑不变。
+- `Tools/build_creation_scene.py` 已从旧 `/Game/Maps/LXJCharMake`、20 组、旧单网格角色版本改成 `L_CharMake` 的 A 聚落建造器：
+  - A 聚类 8 组：`103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, wall_inn_04`；103 地形 `SM_LZ_103_TERRAIN`（实测 51200×51200、全平 z=0）。
+  - 贴图/主材质优先复用：8 组贴图用已有 `/Game/Moxiang/103_*` Texture2D（`wall_inn_04` 也已有 Texture2D）；主材质用已有的 `M_Moxiang_Building`/`M_Moxiang_Building_Masked`（**不重建**，避免旧 cache 行为删主材质导致其他地图材质变灰）。
+  - 只新建缺失资产：8 个 `SM_LZ_103_*` 网格、8 个 `M_LZ_103_*` 材质实例、地形 `SM_LZ_103_TERRAIN`、`M_LZ_103_Ground`、`M_LZ_103_Stone`；失败不删已有资产。
+  - daylight 复用项目数值（Sun/SkyLight/SkyAtmosphere/HeightFog）；地形材质补 `ensure_nanite_usage()`。
+  - `build_preview_standin()`：带 `CreationPreview` tag 的 stand-in 放在 `(2000,-2750,0)`，用已有 SK_Man/scale 1.743 仅作编辑器可见；GameMode 下 PIE 会隐藏它并在该位置 spawn 两套部件。
+- 新增 `Tools/build_charmake_scene.sh`：检查 GUI 编辑器已关后跑官方 `UnrealEditor-Cmd.exe -run=pythonscript -script=Tools/build_creation_scene.py`，日志落 `Saved/Logs/charmake_scene.log`，以 `CHARMAKE_SCENE_BUILD: PASS` 为成功门禁。
+- 地图建造命令：`bash Tools/build_charmake_scene.sh` → `CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)`；脚本直接再跑（资源已存在，placement-only）也 `PASS`。
+- 读回：`bash Tools/uepy.sh Saved/scratch/check_charmake_scene.py` → `level=/Game/Maps/L_CharMake actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`。PIE 面板回归：`CHARMAKE_PANEL: PASS failures=0`。
+- 截图：`Saved/Screenshots/LXJ492_scene.png`（1286×760，PIE 浮窗；红窗墙、绿色地面、角色、右侧 251×389 面板；SHA-256 `13b4cbaf02f9eb3ee92448f4fd301b11c5e5f6b4abeff9dcc238570dc565e671`）；最终站位 `(2000,-2750)`。
+- 站位偏差：研究建议的 A 聚落几何中心 `(2650,-1800)` 在 PIE 只看到天空/暗墙（`LXJ492_trial` 旧图，未保留为主图）；改放 wall01 前的 `(2000,-2750)` 后才得到墙面/地面背景。`Docs/CREATION-SCENE-RESEARCH.md`/`Docs/SCENE-ARCHITECTURE.md`/`Docs/CREATION-PLAN.md` 已同步该定位。
+- 工具/日志补丁：`M_LZ_103_Ground` 被 MapCheck 报 `缺失使用标记 Nanite`（材质由 commandlet 创建，usage flag 是编辑器懒设置）；已 `used_with_nanite=True` 并保存，建造器新增 `ensure_nanite_usage()`（Ground/Stone）。`Assets/Map/log_allowlist.json`：已知 `GetCurrentLevel` 工具竞态 count 1→2（本轮 PIE 起停触发）；新增 `MapCheck: M_LZ_103_Ground` 条目（count=1，原因已记录；材质已保存，后续不应再出现）。`Tools/build_frontend_maps.py` 只改注释：L_CharMake 场景内容由 `build_creation_scene.py` 建。
+- 现场：编辑器最终 pid 13416，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。本轮关闭编辑器一次（21:03 前，限 1 小时 3 次用掉第 3 个），commandlet 导入后重开并做了场景检查；重开后曾出现一个「消息日志」窗口，用 `SlateInspectorToolset.Windows close` 关掉并重排布局，之后 windows none。
+
+### 官方机制三问
+
+1. **官方机制**：场景装配走既有官方路径——`UAssetImportTask` 导入 103 OBJ、`UStaticMesh`/`StaticMeshComponent` 放置、`UMaterialInstanceConstant` 材质实例、`ULevelEditorSubsystem` 读写关卡、`UDirectionalLight/ASkyLight/ASkyAtmosphere/AExponentialHeightFog` 光照；预览仍是项目已有的 `CreationPreview` tag actor（`ALXJCharMakeGameMode::SpawnPreviewCharacter` 读取其位置）。没有新建动画/姿态/UI/角色系统。
+2. **官方名字**：`UAssetImportTask`、`UStaticMesh`、`SM_LZ_103_*`、`ULevelEditorSubsystem::load_level/save_current_level`、`UStaticMeshEditorSubsystem::get_nanite_settings/set_nanite_settings`、`UMaterial` 的 `used_with_nanite`、`USkeletalMeshActor`；数据来源 `Assets/Moxiang/ue_import/103_arch.json`、`103_arch_*.obj`、`103_terrain.obj`、`Assets/Moxiang/ue_import/textures/*.png`。
+3. **与官方差**：`build_creation_scene.py` 旧版目标为 `/Game/Maps/LXJCharMake`、全 20 组、旧单网格角色，贴图查找指向已删除的旧研究区 `resources/`；`L_CharMake` 当前只由 `build_frontend_maps.py` 建裸图。本轮只把 A 聚落 8 组 + 平地形 + 天光 + stand-in 放进 `L_CharMake`，不重建共享主材质；B 聚落、36 个 login 道具、真实 tile 地面和原作光照仍不在本轮。
+
+### 验证（实际跑过，2026-12-16）
+
+- 编辑器关闭后 `bash Tools/build_charmake_scene.sh`（官方 commandlet）→ `CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)`；日志含 `loaded /Game/Maps/L_CharMake -> True`、`cleared 4 actor(s)`、`default game mode -> LXJCharMakeGameMode`、`terrain placed (103 terrain is flat z=0)`、`arch: 8 of 8 A-cluster group(s) placed (8 textured)`、`preview stand-in at (2000, -2750, 0) tag CreationPreview`、`saved /Game/Maps/L_CharMake (saved=True)`。命令退出 0。
+- 重开编辑器（pid 13416）+ `SetupLayout` 后 `bash Tools/uepy.sh Saved/scratch/check_charmake_scene.py` → `level=/Game/Maps/L_CharMake actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`。
+- 在编辑器内再跑一次 `Tools/build_creation_scene.py`（资源已存在，placement-only）→ 8/8 existing mesh + 8/8 placed、`material M_LZ_103_Stone: enabled Nanite usage`、`CHARMAKE_SCENE_BUILD: PASS`；说明重复运行不会重新导入/删除资产。
+- 浮窗 PIE（`L_CharMake`）→ `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`（场景改动不破坏两套部件/站姿/缩放/面板）；`SlateInspectorToolset.Screenshot` 截取 PIE 窗口 `LXJ492_scene.png`。
+- MapCheck/Nanite：首次重开日志 `MapCheck: M_LZ_103_Ground 缺失使用标记 Nanite`；`LogMaterial ... needed to set usage flag Nanite`。把 `M_LZ_103_Ground` `used_with_nanite=True` 保存；`Saved/scratch/probe_103_nanite.py` 读回 `SM_LZ_103_TERRAIN nanite_enabled=False`、`M_LZ_103_Ground used_with_nanite=True`；建造器改为新建后显式置位。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（加 2 条 allowlist 已知项后）；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（69 lessons，新增 2 条）。
+- **本轮没有改 C++**，因此没有重新跑 UBT / `run_tests`；最近一次 `run_tests` 仍是 LXJ-491 的 `completed=23 failed=0 / ALL TESTS PASSED`（最终 C++ 未变）。
+
+### 偏差、覆盖与盲区
+
+- **偏差**：① 站位从计划的 `(2650,-1800)` 改为 `(2000,-2750)`（A 聚落几何中心在 PIE 看天空/暗墙；wall01 前才得到背景墙构图）；② 旧 103 建造器的 `/Game/Maps/LXJCharMake`/20 组/旧单网格角色全部退出本路线，只建 A 聚落 8 组；③ 共享主材质按现有资产复用，不经过 `make_building_master` 的 cache 删除/重建；④ 地形贴 `M_LZ_103_Ground` 单色材质（未做 tile）；⑤ `M_LZ_103_Ground` 的 Nanite usage 是编辑器懒设置并报 MapCheck，已置位保存 + 建造器补 `ensure_nanite_usage`，并把该警告列入 allowlist；⑥ `GetCurrentLevel` 工具竞态 count 1→2；⑦ 重开编辑器后出现消息日志窗口，已关掉并重排（windows none）。
+- **覆盖**：A 聚落 8 组的网格/材质实例创建与放置、103 平地形、项目天光、GameMode 保持、`CreationPreview` 位置、check 脚本读回、PIE 面板回归、重复运行幂等、日志/工作流门禁。
+- **盲区（未验证不得声称）**：完整 103 场景（B 聚落天安楼外景、36 个 `login_*` 道具、daco00 等招牌/灯笼装饰、真实 `bake_ground` 瓦片地面）未做；参考裁切 `Docs/reference/charmake_front.png` 里的浅色墙/招牌未核对（本轮是 A 聚落红窗墙）；创建机位/角色朝向/光照未与原作参照逐项对比，相机仍是 owner 2026-12-01 决定的固定机位（未恢复竖直旋转/滚轮）；A 聚落贴图的 alpha/MASKED 规则未逐组核对；场景光照是项目日光；旧 `/Game/Maps/LXJCharMake` 未删；本轮未重新跑 `run_tests`（无 C++ 改动）；地图保存 `saved=True`、重开后 check 已读回 14 actors/地形/预览并 PASS。
+
+### 下一步
+
+- CREATE-003 下一块（建议）：① 处理 A 聚落装饰（`daco00` 招牌/灯笼等，参考裁切的浅色墙/招牌证据不足，先核对）；② `py Tools/bake_ground.py --map 103` + `make_client_ground_material` 把地面换成原作 tile；③ 用参考截图核对机位/角色朝向，必要时在不恢复自由相机的前提下只调固定机位参数（C++ 小改，另写卡）；④ 如要完整 103，再评估 B 聚落与 `login_*` 道具。
+- 之后：UI 图集 + 毛笔字体、CREATE-005（取消返回/重名/进入世界核对）、武器网格挂预览、创建预览水平旋转时两套 follower 是否跟随 base（当前未测，需在下一块确认）。
+- 未开工前先写新任务卡并把 `current.json` 改成 `in_progress`。
