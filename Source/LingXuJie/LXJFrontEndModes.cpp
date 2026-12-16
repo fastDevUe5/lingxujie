@@ -21,6 +21,7 @@
 #include "LXJCharacterDef.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
+#include "LXJSelectWidget.h"
 #include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Paths.h"
@@ -30,6 +31,7 @@ namespace
 	// Edge detection for the select scene's Enter. File-statics rather than members: adding a member to a
 	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
 	bool GSelectEnterHeld = false;
+	bool GSelectEscapeHeld = false;
 
 	// Part-based creation character (LXJ-452): one base mesh plays the stand clip; every hair/face
 	// follower reuses its evaluated pose through SetLeaderPoseComponent. Switching a row is visibility,
@@ -697,6 +699,15 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
+	if (!SelectPrompt)
+	{
+		SelectPrompt = CreateWidget<ULXJSelectWidget>(PC, ULXJSelectWidget::StaticClass());
+		if (SelectPrompt)
+		{
+			SelectPrompt->AddToPlayerScreen(10);
+		}
+	}
+
 	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
 	if (bDown && !GSelectEnterHeld)
 	{
@@ -718,4 +729,22 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		}
 	}
 	GSelectEnterHeld = bDown;
+
+	// LXJ-497: the bare select scene gets a visible placeholder and a keyboard route back to login.
+	// This is not the original slot list; the real select UI is still an open CREATE-005 item.
+	const bool bEscapeDown = PC->IsInputKeyDown(EKeys::Escape);
+	if (bEscapeDown && !GSelectEscapeHeld)
+	{
+		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
+		if (Flow)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: escape -> login"));
+			Flow->BeginLogin();
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: escape ignored (no flow subsystem)"));
+		}
+	}
+	GSelectEscapeHeld = bEscapeDown;
 }

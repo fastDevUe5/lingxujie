@@ -16,7 +16,7 @@
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
 3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；场景细化/参考对照待做。
 4. **CREATE-004：男女外观与武器动作**——站姿/缩放/女性库/运行时性别切换已完成（LXJ-489/490/491），武器网格待做。
-5. **CREATE-005：完整创建闭环**——创建→选角→当前世界图的数值闭环第一块已完成（LXJ-494）；世界图（LingXuJie vs L_ReplicaMap17）、世界外观、选角/登录 UI、返回再进/重名服务待决。
+5. **CREATE-005：完整创建闭环**——创建→选角→当前世界图的数值闭环第一块已完成（LXJ-494）；选角占位 UMG 提示 + Esc 返回登录已完成（LXJ-497，选角→登录→建角 loop 通过）；世界图（LingXuJie vs L_ReplicaMap17）、世界外观、原作选角/登录 UI、世界→登录/返回路径、重名服务待决。
 
 一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
 
@@ -170,6 +170,33 @@ allowlist 一次性警告。证据见第 535 节。
 可交付。前期用同一 debug 机制测试男性 base（`sex=0`）外观与玩家默认男一致（同源 man.chx 骨架），
 但女性需要女性骨架+女性动画或真正的 retarget/bind 转换。未接 `ApplyCreationDef`；pilot 资产未被引用；
 下一步需先定骨架/动画方案或由 owner 决定世界外观是否不做。证据见第 537 节。
+
+**选角占位提示与返回登录（LXJ-497，2026-12-16 实测）**：`L_CharSelect` 新增最小 UMG 占位提示
+（标题“角色选择”、`角色：<name>`、`按 Enter 进入世界　按 Esc 返回登录`），`ALXJSelectGameMode` 首次 Tick
+`CreateWidget` + `AddToPlayerScreen`；`Esc` 经 `ULXJFlowSubsystem::BeginLogin()` 回 `L_Login`。最终 UBT 模块
+（module 22:22:51）+ `run_tests` 23/0。PIE 入口：用生产 flow API
+（Python `unreal.LXJFlowSubsystem.get(world).commit_character(def)`，name=选角校验 sex=0 hair=2 face=1
+height=0.35 build=0.70）触发 `FLOW: character committed` → `L_CharSelect`；`SELECT_PROMPT: has_def=1
+name=选角校验`；Esc → `SELECT: escape -> login` / `FLOW: travel -> L_Login`；登录 `LingXuJie.SelectEnterKey`
+→ `LOGIN: enter -> character creation` → `L_CharMake`；再 commit 后 `SelectEnterKey` → `SELECT: enter -> world`、
+`FLOW: enter world with committed character: ...`、`CHAR: applied ... -> mesh scale (0.991,0.925,0.991)`；
+无 def 直开选角：`SELECT_PROMPT: has_def=0 name=-`，Enter 被拒、Esc 仍回登录。截图
+`LXJ497_select_prompt.png` / `LXJ497_login_return.png` / `LXJ497_charmake_again.png` /
+`LXJ497_world_after_enter.png` / `LXJ497_select_no_def.png`。**偏差**：进入选角用的是生产 flow API 提交有效
+def（为验证新增选角提示/返回/登录再入/Enter 世界），本次**没有**重跑真实 Slate 创建按钮；此前 LXJ-494 已在
+最终模块验证真实 Slate 创建→选角。选角背景仍是裸图，登录/选角没有原作角色列表/模型预览/鼠标按钮；
+登录 HUD 仍是 Canvas 占位；取消仍是 ResetSelection；世界→登录/换角色槽仍未做。证据见第 538 节。
+
+**附加发现（LXJ-497 前置研究，未改代码）**：
+- **男性非默认 hair/face 不可用（观察）**：`WorldAppearanceSpike 0 2 1` 日志
+  `base=ok hair=ok face=ok followers=3 ... hidden=1`，但 `LXJ497_male_hair2_face1.png` 身体/服装正常、
+  头顶无发且看不到所选脸型；非默认男性 hair/face follower 没有正确显示。此前“男性同源机制可用”只覆盖
+  `hair=0 face=0`（默认外观），不能声称男性世界外观已可用。根因未查明（可能是 hair/face 子骨架与玩家 leader
+  的绑定/pose 问题；创建预览是 base follower 当 leader，世界 spike 是玩家 leader 当所有 follower 的 leader）。
+  未修。
+- **UI 图集/字体（未找到）**：研究区 `client/Image/2D` 只有 `1–8.tif`，无 9–12；全研究区没有
+  `.ttf/.otf/.fnt`；`$CHARMAKEDLG` 的 `#BASICIMAGE (0,253,0,504,389)` 页归属仍未定位。本轮没有改 UI 图集，
+  创建面板仍是代码样式（暗底/细金边/默认字体）。
 
 ## 五、当前证据边界
 

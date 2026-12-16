@@ -1034,5 +1034,47 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L075",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "UUserWidget 子类里局部变量叫 Slot 会触发 C4458（警告即错误）；UMG cpp 用 BoxSlot/ChildSlot",
+    "evidence": "2026-12-16 LXJ-497：首次 UBT 失败 `LXJSelectWidget.cpp(65,24): error C4458: “Slot”的声明隐藏了类成员`（UWidget 有 Slot 成员）；把局部 UCanvasPanelSlot* 改名为 BoxSlot/ChildSlot 后 bash Tools/build_all.sh --skip-level -> Succeeded（module 22:22:51）、run_tests 23/0。",
+    "rule": "新建 UMG 的 cpp 不要把局部变量命名为 Slot（或其它与 UWidget 成员同名的名字）；给 UCanvasPanelSlot 局部起 BoxSlot/ChildSlot 等，避免 warning-as-error 造成一次失败 UBT。",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> 23/0",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L076",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "男性 base/默认 hair0-face0 正常不等于非默认 hair/face 可用（观察：hair2/face1 头顶无发）",
+    "evidence": "2026-12-16 LXJ-497 前置：`WorldAppearanceSpike 0 2 1` 日志 base=ok hair=ok face=ok followers=3 hidden=1；截图 LXJ497_male_hair2_face1.png 身体/服装正常但头顶无发、所选脸型不可见；hair0/face0 与默认男一致（LXJ495/496 的“男性同源机制可用”只覆盖默认发型/脸型）。根因未查明，未改代码。",
+    "rule": "世界外观验证必须分别覆盖 base、每个 hair/face，不要用默认 hair0/face0 的干净结果外推男性世界外观可用；hair/face 可能需要各自用 base follower 作为 leader 或共享骨架，未验证前不接 ApplyCreationDef。",
+    "check": "PIE L_ReplicaMap17 `LingXuJie.WorldAppearanceSpike 0 2 1` -> 日志 base/hair/face ok；截图 LXJ497_male_hair2_face1.png 检查头发/脸是否显示；WorldAppearanceReset -> leader restored=1",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L077",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "编辑器 Python 取 flow 子系统用 unreal.LXJFlowSubsystem.get(world)；SubsystemBlueprintLibrary 未暴露",
+    "evidence": "2026-12-16 LXJ-497：select_commit_def.py 首次 `AttributeError: module 'unreal' has no attribute 'SubsystemBlueprintLibrary'`；probe_flow_python.py 显示 `unreal.LXJFlowSubsystem.get(world)` 返回 flow 对象；改用它后 commit_character 触发 `FLOW: character committed` -> L_CharSelect，`SELECT_PROMPT: has_def=1`。",
+    "rule": "PIE/编辑器 Python 测试要取 flow 子系统时直接调用项目 UCLASS 的静态 BlueprintPure Get(world)（unreal.LXJFlowSubsystem.get(world)）；不要依赖未暴露的 SubsystemBlueprintLibrary。",
+    "check": "bash Tools/uepy.sh Saved/scratch/probe_flow_python.py -> flow via get = <...Class 'LXJFlowSubsystem'>；select_commit_def.py -> FLOW: character committed",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

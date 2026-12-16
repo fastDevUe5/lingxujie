@@ -46,6 +46,7 @@
 | L072 | measured | 进入世界 PIE 会暴露已有材质的 Nanite usage 警告；玩家剑材质 M_Char_gum2/_nospec 要置位并保存 | 进入世界/加载玩家武器后检查 LogMaterial usage 警告；已有材质缺 usage flag 也要置位并保存，不要只加 allowlist；保存后新警告应消失。 | bash Tools/uepy.sh Saved/scratch/fix_sword_materials_nanite.py -> 两行 saved=True；bash Tools/log_scan.sh -> RESULT: 0 | documented |
 | L073 | measured | 玩家隐藏网格+跨骨架 leader pose 能显示创建部件，但 bind pose/骨骼差异会让服装严重变形 | 跨场景外观不能直接把不同骨架/bind pose 的创建部件挂到玩家骨架：先统一骨架与 bind pose（或按玩家骨架重新导出部件/做重定向），再验证服装、武器挂点、脚底和动画，最后才接入 ApplyCreationDef；否则只保留 debug spike，不宣称世界外观完成。 | 在 L_ReplicaMap17 PIE 执行 LingXuJie.WorldAppearanceSpike 1 0 0 -> 日志 WORLD-APPEARANCE: spike ... base=ok hair=ok face=ok followers=3；截图 LXJ495_spike.png 查看服装变形；LingXuJie.WorldAppearanceReset -> leader restored=1 | documented |
 | L074 | measured | 把女性 base 权重按名字重索引到男性 rig（--rig）仍会严重变形；0 fallback 不等于可用 | 只用 --rig 重索引权重不能把一个骨架的 mesh 转成另一个 rig 的可用外观；0 fallback 只能证明骨骼名匹配，不能证明 bind pose/比例/动画兼容。跨场景外观需要女性骨架+女性动画或真正的 retarget/bind pose 转换，先验证再谈接入 ApplyCreationDef。 | PIE L_ReplicaMap17 执行 LingXuJie.WorldAppearanceSpikeBase <pilotMesh> -> 日志 WORLD-APPEARANCE: base spike ... base=ok；截图 LXJ496_pilot_base.png；WorldAppearanceReset -> leader restored=1 | documented |
+| L076 | observed | 男性 base/默认 hair0-face0 正常不等于非默认 hair/face 可用（观察：hair2/face1 头顶无发） | 世界外观验证必须分别覆盖 base、每个 hair/face，不要用默认 hair0/face0 的干净结果外推男性世界外观可用；hair/face 可能需要各自用 base follower 作为 leader 或共享骨架，未验证前不接 ApplyCreationDef。 | PIE L_ReplicaMap17 `LingXuJie.WorldAppearanceSpike 0 2 1` -> 日志 base/hair/face ok；截图 LXJ497_male_hair2_face1.png 检查头发/脸是否显示；WorldAppearanceReset -> leader restored=1 | documented |
 
 ### map
 
@@ -97,6 +98,8 @@
 | L064 | measured | 首次导入新材料时 ensure_material 先 load_asset 探测不存在资产会让 commandlet exit 1；先 does_asset_exist 再 load | 工具对可能不存在的资产先 does_asset_exist 再 load_asset；commandlet 门禁同时看 Python PASS 标记和引擎 ExitCode，出现 LoadAsset failed 先修调用而不是放宽门禁。 | bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS；MALE_HAIR_IMPORT: PASS（无 LoadAsset failed） | documented |
 | L066 | measured | PIE 运行中 EditorAssetLibrary 查新建资产会返回 False/None，要先 StopPIE 再读 | 不要在 PIE 运行中用 EditorAssetLibrary 判断新建资产是否存在/缺失；先 StopPIE 再查询资产，或用对象路径查场景内组件。诊断失败时先确认 PIE 状态。 | bash Tools/uepy.sh Saved/scratch/probe_female_asset_paths.py -> does folder exist: True（PIE 停止后） | documented |
 | L067 | measured | 跨 .cpp 的匿名命名空间常量不可见：LXJCreationWidget.cpp 用 HAIR_STYLE_COUNT 触发 C2065 | 面板检查不要复用另一个 .cpp 匿名命名空间的常量；跨翻译单元共享的数量/名字用各自局部常量或头文件，先看 live_coding_console.ps1 的报错再改。 | powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -> Live coding succeeded | documented |
+| L075 | measured | UUserWidget 子类里局部变量叫 Slot 会触发 C4458（警告即错误）；UMG cpp 用 BoxSlot/ChildSlot | 新建 UMG 的 cpp 不要把局部变量命名为 Slot（或其它与 UWidget 成员同名的名字）；给 UCanvasPanelSlot 局部起 BoxSlot/ChildSlot 等，避免 warning-as-error 造成一次失败 UBT。 | bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> 23/0 | documented |
+| L077 | measured | 编辑器 Python 取 flow 子系统用 unreal.LXJFlowSubsystem.get(world)；SubsystemBlueprintLibrary 未暴露 | PIE/编辑器 Python 测试要取 flow 子系统时直接调用项目 UCLASS 的静态 BlueprintPure Get(world)（unreal.LXJFlowSubsystem.get(world)）；不要依赖未暴露的 SubsystemBlueprintLibrary。 | bash Tools/uepy.sh Saved/scratch/probe_flow_python.py -> flow via get = <...Class 'LXJFlowSubsystem'>；select_commit_def.py -> FLOW: character committed | documented |
 
 ## 重复错误升级
 

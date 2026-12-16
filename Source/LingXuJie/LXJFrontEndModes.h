@@ -14,6 +14,7 @@
 #include "LXJFrontEndModes.generated.h"
 
 struct FLXJCharacterDef;
+class ULXJSelectWidget;
 
 /** Title / login scene: the front screen (its HUD owns the create-character entry). */
 UCLASS()
@@ -65,4 +66,9 @@ public:
 	 * scene needs no new class yet; a real slot list replaces it later (NEXT-SESSION 334).
 	 */
 	virtual void Tick(float DeltaSeconds) override;
+
+private:
+	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
+	UPROPERTY(Transient)
+	TObjectPtr<ULXJSelectWidget> SelectPrompt;
 };
