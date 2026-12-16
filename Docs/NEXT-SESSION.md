@@ -13430,3 +13430,56 @@ py Tools/harvest_skill.py --check   # class register is up to date
 ### 下一步
 
 - 下一块建议 CREATE-003/004（由 owner 定顺序）：先把身高/体格缩放与武器行（6 类武器网格、`stand_gum` 持械站姿）接到预览；随后女性资产与 UI 图集/毛笔字体；最后 CREATE-005 完整创建闭环。未开工前先写新任务卡并把 `current.json` 改成对应状态。
+
+## 530. LXJ-489 完成：创建预览接身高/体格缩放 + 武器行 6 种持械站姿（2026-12-16）
+
+### 结论
+
+- owner 2026-12-16“先完成角色创建界面”的下一块：完成 LXJ-489（CREATE-004 的预览联动部分）。
+- `Tools/export_creation_parts.py`：`creation_base` 现在用逗号多 clip 导出 7 条动画——`stand_default` + 6 个持械站姿 `stand_gum/stand_kwon/stand_do/stand_chang/stand_gung/stand_amki`；新增 `clip_path()`（项目抽取优先，研究区 `extracted/Titan` 回退）、glTF 动画名校验、`--only`；`--check` 校验 17 个 glTF 与 base 的 7 条 clip。
+- `Tools/build_creation_parts.py`：默认目标改为运行库 `/Game/Moxiang/Skeletal/CreationParts`（原默认 `/Game/Moxiang/Skeletal/Creation` 与 GameMode 加载路径不一致，见偏差）；新增 `--only <stem[,stem]>` 与导入后的动画读回日志；新增薄包装 `Tools/import_creation_base.py`（uepy 无 argv 通道，包装设置 `sys.argv` 仅导入 base）。
+- 资产：`creation_base.gltf` 为 7 clip；官方 Interchange 导入 `CreationParts/creation_base` 后读回 8 个动画（旧 `SK_CreationBase_Anim` 保留 + 7 个 `SK_CreationBasestand_*`）；13 槽材质；8 发型/8 脸型的部件库未动。
+- `LXJFrontEndModes.cpp`：`SpawnPart` 的 base 默认加载 `stand_gum`（剑姿）；`SetPreviewStance` 在 `ApplyAppearance` 按 `Definition.Weapon` 0..5 切 `gum/kwon/do/chang/gung/amki`（同一资产时跳过重启）；`ApplyPreviewScale` 把 base+8 发型+8 脸型全部部件的相对缩放设为 `(BuildScale, HeightScale, BuildScale)`（本地 Y=身高、X/Z=体格，同玩家 `ApplyCreationDef` 轴约定），并用 base 旧/新包围盒偏移把脚底世界 Z 补回；日志 `CHARMAKE: stance ...` / `CHARMAKE: scale ...`。
+- `LXJCreationWidget.cpp`：`OnHeightChanged/OnBuildChanged` 调 `ApplyToPreview`（鼠标拖滑块现在即时驱动预览）；`LingXuJie.CharMakePanelCheck` 增补：默认 `stand_gum`、缩放 1；武器右 ×3 → weapon 3 且动画 `SK_CreationBasestand_chang`；高 .25/体 .75 → 相对缩放 `(1.050, 0.950, 1.050)`、base 脚底偏移 ≤0.5 cm、17 个部件全部缩放；Cancel 回 `stand_gum` 与缩放 1；原有头发/脸型可见性、空白名、键盘 Enhanced Input 断言保留。
+- 侧证：真实 Slate 交互（浮窗）日志完整覆盖 `stance weapon 1 kwon → 2 do → 3 chang → 4 gung → 5 amki → 0 gum`；默认 `base stance clip SK_CreationBasestand_gum`；截图 `Saved/Screenshots/LXJ489_default_stance.png`（默认剑姿）与 `LXJ489_stance_gung_scale.png`（面板武器=弓、头发=晴空长发、脸=慈祥、身高滑到 0.18）。
+
+### 官方机制三问
+
+1. **官方机制**：同一骨架的单节点动画切换 `USkeletalMeshComponent::SetAnimationMode(EAnimationMode::AnimationSingleNode)` + `SetAnimation(UAnimSequence)` + `Play(true)`（`SkeletalMeshComponent.cpp`）；缩放 `USceneComponent::SetRelativeScale3D`（`SceneComponent.h`）；包围盒 `AActor::GetActorBounds`；当前动画读 `USkeletalMeshComponent::GetSingleNodeInstance()->GetAnimationAsset()`（`AnimSingleNodeInstance.h:78`）；多 clip glTF 走既有官方 Interchange 导入（`UAssetImportTask`，`build_creation_parts.py`）；分部件姿态继续用 `SetLeaderPoseComponent`（`SkinnedMeshComponent.h:1884`）。
+2. **官方名字**：`EAnimationMode::AnimationSingleNode`、`UAnimSingleNodeInstance::GetAnimationAsset`、`UAnimSingleNodeInstance::SetAnimationAsset`、`USceneComponent::SetRelativeScale3D`、`AActor::GetActorBounds`、`UAssetImportTask`、`USkinnedMeshComponent::SetLeaderPoseComponent`。
+3. **与官方差**：此前预览 base 只播一条 `SK_CreationBase_Anim`（stand_default），`ApplyAppearance` 只有发型/脸型可见性，身高/体格滑块和武器行完全不驱动预览。现在按官方机制补上；没有为改输出另写动画系统或平行姿态。
+
+### 输入冻结（SHA-256，只读结果）
+
+| clip | SHA-256 | 来源 |
+| --- | --- | --- |
+| stand_default | `a80c34856591e67f44bf9f5b26612b041f524d0dc07db8399f0ca6f15ba25847` | `Saved/CharacterExtraction/20261208-162400/creation_motion_sources/stand_default.anm` |
+| stand_gum | `0e14ac4dd6e682e0c19fe67c593266b6dcdc794c21fbaa9d6a1725b347e82ffa` | 同目录 `stand_gum.anm` |
+| stand_kwon | `615cce8d1b5e1cf28a2752bfedb146aac20be6b633a98075a7de0a49df0187fb` | 研究区 `extracted/Titan/stand_kwon.anm` |
+| stand_do | `984864a1707e96bb4f5ede4fd9a1521d3f8c6aa34ef7c692659f03b5ea8d0092` | 研究区 `extracted/Titan/stand_do.anm` |
+| stand_chang | `620c792b47e6158d851dbaad25bcec652994d5dc551f39519ae421078a7ce16d` | 研究区 `extracted/Titan/stand_chang.anm` |
+| stand_gung | `0f81a4beece342a620fbd0054214664b6da04fdfb2a9cfcec789e5ce630c8187` | 研究区 `extracted/Titan/stand_gung.anm` |
+| stand_amki | `f93b2c9e06420b73091adc76bcc710c6b1b4df3aa14098bce662c320ad8ba82e` | 研究区 `extracted/Titan/stand_amki.anm` |
+
+武器索引→站姿的对应依据：`CREATION-UI-ORIGINAL.md` 记武器行顺序 剑(12050)/拳(14050)/刀(16050)/枪(18050)/弓(20050)/暗器(22050) 与 `ChangeMotion(eMotion_Battle_Gum_Standard + index)`；clip 语义名 gum/kwon/do/chang/gung/amki 与这 6 个武器一一对应。**⚠️ 未从固定客户端源码独立重解枚举数值。**
+
+### 验证（实际跑过，2026-12-16）
+
+- `py Tools/export_creation_parts.py --only creation_base` → `creation_base ok  m_body01, m_hand01, m_shoes01, 23250, 27250  clips=stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki`，`1 of 1 exported`。
+- `py Tools/export_creation_parts.py --check` → `creation_base clips: stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki`，`17 part glTF(s) present`。
+- `bash Tools/uepy.sh Tools/import_creation_base.py` → `creation_base  8 animation(s): SK_CreationBase_Anim, SK_CreationBasestand_amki, SK_CreationBasestand_chang, SK_CreationBasestand_default, SK_CreationBasestand_do, SK_CreationBasestand_gum, SK_CreationBasestand_gung, SK_CreationBasestand_kwon`；`13 slot(s)`；`1 of 1 part(s) imported`。
+- 最终 UBT（编辑器关闭）：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。
+- 重开编辑器后 PIE（`L_CharMake`，实际重载的新模块）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；日志含 `base stance clip SK_CreationBasestand_gum`、`stance weapon 1/2/3 -> ...kwon/do/chang`、`scale height 0.95 build 1.05 -> (1.050, 0.950, 1.050), feet shift +0.00`、`stance weapon 0 -> ...gum`、`scale ... feet shift -1.37`（Cancel 复原）。
+- 真实 Slate 浮窗操作：武器右连续点击日志 `stance weapon 1 -> ...kwon`、`2 -> ...do`、`3 -> ...chang`、`4 -> ...gung`、`5 -> ...amki`、Cancel `0 -> ...gum`；截图 `Saved/Screenshots/LXJ489_stance_gung_scale.png` 中面板显示 武器=弓/头发=晴空长发/脸=慈祥/身高滑到 0.18，角色换成弓姿且略矮；默认图 `LXJ489_default_stance.png`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（60 lessons，新增 LXJ-489 三条）。
+- 现场：编辑器最终 pid 4544，停在 `L_ReplicaMap17` + 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。本轮 editor_restart 记录 1 次 close（20:02 最终 UBT）；Live Coding 迭代若干次。
+
+### 偏差、覆盖与盲区
+
+- **偏差（已修）**：`Tools/build_creation_parts.py` 原默认 `DEST_ROOT=/Game/Moxiang/Skeletal/Creation`，与运行库 `/Game/Moxiang/Skeletal/CreationParts` 不一致；首次执行把 base 重导入旧 `Creation` namespace，PIE 报 7 条 `stance clip missing`。把默认改为 `CreationParts` 并重导后修好；旧 `Creation/creation_base` 已被同源覆盖（原 `SK_CreationBase_Anim` 仍保留；旧库未删除，清理/回退由 owner 定）。
+- **覆盖**：7 个 clip 的输出/读回、6 种站姿与默认剑姿、身高/体格缩放（轴、脚底、17 部件）、鼠标滑块即时联动、Cancel 复原、原发型/脸型可见性/键盘 InputKey 回归、自动化 23/23、日志/工作流门禁。
+- **盲区（未验证不得声称）**：武器模型网格/装备不挂预览（原作武器行只换动作；武器网格属后续装备块）；站姿枚举数值顺序未从固定客户端源码重解；站姿动作的时长/循环/与客户端逐帧一致性未对照；女性/103 场景/UI 图集/字体/重名检查/取消返回登录/最终创建闭环未做；缩放后衣摆穿插未逐件目检；未做 Shipping cook。
+
+### 下一步
+
+- 下一块候选（由 owner 定）：① 创建界面女性外观（女性身体/8 发型/8 脸型资产与性别预览联动）；② 103 号场景/背景（CREATE-003）；③ UI 图集与毛笔字体；④ CREATE-005 完整创建闭环（取消返回、重名服务、进入世界后的数值/外观核对）。未开工前先写新任务卡并把 `current.json` 改成对应状态。

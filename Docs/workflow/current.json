@@ -3,29 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-488 完成：CREATE-002 创建面板可操作化（原作坐标 UMG、名字/按钮/滑块/创建取消、鼠标与 Enhanced Input 同状态）；下一步 CREATE-003/004。",
+  "phase": "LXJ-489 完成：创建预览接身高/体格缩放 + 武器行 6 种持械站姿（stand_gum/kwon/do/chang/gung/amki）；下一步女性外观/103 场景/UI 字体/完整闭环。",
   "last_completed": {
-    "id": "LXJ-488",
-    "file": "Docs/tasks/LXJ-488-charmake-panel-interactive.md",
-    "commit": "a2640bb",
-    "summary": "owner 2026-12-16“先完成角色创建界面”后完成 LXJ-488（CREATE-002）。ULXJCreationWidget 按 CHARMAKEDLG 251x389 锚右下坐标重建为真实 UMG：名字 UEditableTextBox、性别/头发/脸/武器四行 UButton、身高/体格 USlider、创建/取消按钮；ULXJPanelButton 子类禁用按钮键盘焦点、滑块 IsFocusable=false；控制器设 FInputModeGameAndUI+显示鼠标；按钮/滑块/文本委托与 Enhanced Input 共用状态并驱动预览；TryCommit 统一拦空白名，创建按钮与确认键同路；取消回默认。顺带修复：面板 CreateWidget 在被视口持有前被 GC 导致静默不出现（移入定时器回调）；性别未变时 StepChoice 误重置 Hair/Face。未改关卡/资产/女性/武器/身高体格应用到预览。",
-    "verified": "编辑器关闭时 bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED（含 LingXuJie.Creation.PanelState）。PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（控件齐全/绑定/空白名 TryCommit=false/按钮/滑块/Cancel/键盘 InputKey+显式 ProcessInputStack -> INPUT: move axis (1.0, 0.0) 且 sex 0->1）。真实 Slate 交互：Type 名字 少侠、Click 头发/脸/武器右按钮、Drag 两滑块、空白点创建被拦（INPUT: create blocked - name is empty）、点创建 -> INPUT: confirm name=少侠 sex=0 hair=1 face=1 weapon=1 height=0.18 build=0.18 / FLOW: character committed / FLOW: travel -> /Game/Maps/L_CharSelect（原始 backup 日志为 UTF-8 中文；MCP 中文显示乱码是工具回传编码）。截图 Saved/Screenshots/LXJ488_panel_color.png 与 LXJ488_panel_viewport.png。门禁：log_scan RESULT: 0；audit_tooling clean；audit_data skill doc matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check OK（57 lessons，新增 L055-L057）；preflight ready；编辑器最终 pid 2732，停在 L_ReplicaMap17 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none；本轮 editor_restart 记录 2 次 close（19:30 类布局、19:51 最终 UBT）。"
+    "id": "LXJ-489",
+    "file": "Docs/tasks/LXJ-489-charmake-preview-stance-scale.md",
+    "commit": "365de27",
+    "summary": "owner 2026-12-16“先完成角色创建界面”的下一块：完成 LXJ-489（CREATE-004 预览联动部分）。creation_base glTF 导 7 clip（stand_default + stand_gum/kwon/do/chang/gung/amki），官方 Interchange 导入成 7 个 SK_CreationBasestand_* AnimSequence（旧 SK_CreationBase_Anim 保留）；ApplyAppearance 按武器行切 base 单节点动画（默认剑 stand_gum），按 (BuildScale,HeightScale,BuildScale) 缩放 base+8 发型+8 脸型全部部件并用包围盒偏移把脚底 Z 补回；滑块回调即时通知预览。build_creation_parts 默认目标改为运行库 CreationParts 并加 --only/动画读回；新增 import_creation_base 包装解决 uepy 无 argv。未做女性/武器网格/103 场景/UI 图集/font/闭环。",
+    "verified": "py Tools/export_creation_parts.py --only creation_base -> creation_base ok ... clips=stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki / 1 of 1 exported；py Tools/export_creation_parts.py --check -> 17 part glTF(s) present；bash Tools/uepy.sh Tools/import_creation_base.py -> creation_base 8 animation(s): SK_CreationBase_Anim + SK_CreationBasestand_{amki,chang,default,do,gum,gung,kwon}；13 slot(s) / 1 of 1 part(s) imported。最终 UBT bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。重开编辑器后 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（日志 base stance clip SK_CreationBasestand_gum；stance weapon 1/2/3 -> kwon/do/chang；scale height .95 build 1.05 -> (1.050,0.950,1.050), feet shift +0.00；17 部件缩放；Cancel -> gum + scale 1 + feet -1.37）。真实 Slate 浮窗：stance weapon 1..5 -> kwon/do/chang/gung/amki、Cancel -> gum；截图 Saved/Screenshots/LXJ489_default_stance.png 与 LXJ489_stance_gung_scale.png（面板武器=弓、头发=晴空长发、脸=慈祥、身高 0.18）。门禁：log_scan RESULT: 0；audit_tooling clean；audit_data skill doc matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check OK（60 lessons，新增 3 条）；preflight ready；编辑器最终 pid 4544，停在 L_ReplicaMap17 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "CREATE-003/004 下一块：L_CharMake 的身高/体格缩放与武器行（6 类武器网格 + stand_gum 持械站姿）接到预览；之后女性资产、UI 图集/毛笔字体，最后 CREATE-005 完整创建闭环。"
+      "reason": "CREATE-004 剩余：女性身体/8 发型/8 脸型资产导入与性别预览联动（当前 sex=侠女仍显示男性部件，只改标签与重置规则）。"
     },
     {
-      "scope": "character_assets",
-      "reason": "LXJ-464 的 4,322 条角色模型资产仍未绑材质/贴图；可作为下一张 character 卡（可选）。"
+      "scope": "character",
+      "reason": "CREATE-003：L_CharMake 接 103 号场景/背景与预览交互（当前只有天空/灯光，无地面/103 场景）。"
     },
     {
-      "scope": "map_rebuild",
-      "reason": "可选：LXJ-486 的 alpha blend 未复刻、CN2025 参考帧缺失；需 owner 决定是否继续。"
+      "scope": "character",
+      "reason": "CREATE-005/UI：UI 图集与毛笔字体接入、重名检查/取消返回登录/进入世界后的数值外观核对与完整创建闭环。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。本轮按 Docs/CREATION-PLAN.md 完成 CREATE-002（LXJ-488）；下一步按 CREATE-003/004 继续场景/预览联动（身高体格缩放、武器行与持械站姿）与女性/UI 资源，再 CREATE-005 闭环。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。已完成 CREATE-002（LXJ-488）与 CREATE-004 的预览联动部分（LXJ-489：身高/体格缩放 + 6 持械站姿）；下一步女性外观、103 场景/UI 字体与 CREATE-005 完整闭环。"
 }
