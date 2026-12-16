@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-486 进行中：STM masked 判据改为固定客户端 TIF flag（46/103/104 改 masked）；不改 alpha blend/贴图/UV。",
+  "status": "done",
+  "phase": "LXJ-486 完成：STM masked 判据改为固定客户端 TIF flag（13 个 resolved TIF 全 masked，46/103/104 的 MIC parent Base→Masked）；未改贴图/UV/关卡/alpha blend。",
   "last_completed": {
-    "id": "LXJ-485",
-    "file": "Docs/tasks/LXJ-485-render-leftovers-17.md",
-    "commit": "9fe0448",
-    "summary": "三项收尾：①FUN_64010990 的 vtable+0x50 是 d3d8.dll 的 IDirect3DDevice8::CreateTexture（按 D3D8 接口布局 20 号方法；同接口 0xC8=SetRenderState/0xFC=SetTextureStageState/0x11C=DrawIndexedPrimitive/0x130=SetVertexShader/0x14C=SetStreamSource/0x154=SetIndices），只分配纹理、参数无像素；像素上传 FUN_64010c00 逐行同向复制，DDS FUN_64010fc0 直读，TIF 唯一翻转仍 FUN_6400ba70，故 TIF 后无第二次翻转收口。②alpha ref 200：构造 FUN_6400fe00 在 0x64010108 写 [renderer+0x9f74]=200，setter FUN_6400c530（vtable+0x140）设 ALPHAREF=val&0xff、ALPHAFUNC=5（GREATER），只由 init/reset FUN_6400d3a0（0x6400d5ef，调用者 0x6400e0c7/0x6400f188）调用；TIF flag 0x10000000 经 AddTexture/container+0x28/FUN_64006020/FUN_64011f80 传播到材质 dwAlpha，render 0x64009fa8→FUN_6400ac40 设 SRCALPHA(5)/INVSRCALPHA(6)+ALPHATESTENABLE=1。新发现客户端对所有 TIF diffuse 材质都加该 flag，当前 plan 13 个 resolved TIF 槽只有 10 个 masked，46/103/104 仍是 base；plan 的 alpha 直方图规则是视觉近似不是客户端判据。M_Map17_Masked 的 Masked+clip 200/255 与 test 方向一致（alpha==200 差一档），额外 blend 未复刻；UE legacy 无官方 Masked+blend 组合，忠实复刻需 Translucent+手工 opacity 收缩，改资产/改分类待 owner 拍板。③无 CN2025 同机位参考帧；test4.TIF 无载荷、slot 96 仍 MI_unresolved；均如实保留。本轮未改资产。",
-    "verified": "固定 DLL SHA-256 75d65e76…c91ff70；Ghidra/capstone 地址：FUN_64010990 0x640109be call [ecx+0x50]（字符串 0x6403fd10=CreateTexture，IAT 0x6403f2fc=Direct3DCreate8）、FUN_64010c00 0x64010ce6..0x64010d16 同向行拷贝、FUN_64011f80 0x640120fe..0x64012110 传播 0x10000000、0x64009fa8 材质 flag 测试、FUN_6400ac40 0x6400ad2d test+blend、0x64010108 [renderer+0x9f74]=0xC8、FUN_6400c530 ALPHAREF/ALPHAFUNC=5、0x6400d5ef→FUN_6400d3a0、调用者 0x6400e0c7/0x6400f188；D3D8 接口/常量按 Wine d3d8.h/d3d8types.h（CreateTexture 0x50、SetRenderState 0xC8、SetTextureStageState 0xFC、D3DRS_ALPHAREF=24、D3DRS_ALPHAFUNC=25、D3DCMP_GREATER=5、D3DBLEND_SRCALPHA=5、D3DBLEND_INVSRCALPHA=6）。数据：materials_plan 105 rows；13 resolved TIF 槽中 46/103/104 base、10 masked；105 个 STM 材质 flag 0x1×88/0x101×17、transp=0；`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean。无贴图/材质/UV/关卡资产修改；无新截图（本卡纯证据）。"
-  },
-  "next_task": {
     "id": "LXJ-486",
     "file": "Docs/tasks/LXJ-486-tif-alpha-flag-17.md",
-    "objective": "把 STM masked 判据从 alpha 直方图近似改成固定客户端 TIF flag：13 个 resolved TIF 槽（含 46/103/104）用 M_Map17_Masked，TGA 保持 base；更新 3 个 MIC 父级、读回验证并给出改前/改后截图；不实现 alpha blend。"
+    "commit": "7623206",
+    "summary": "owner “ok, 按你建议继续” 后落地 LXJ-485 发现的 3 个 TIF 槽分类差异。`Tools/replica_map_materials.py` 的 build_plan() 现按固定客户端规则：解析成功的 STM 源名 .tif/.TIF 直接设 masked，退役 alpha_min<128 且 semi≤30% 直方图判据；rule.masked 文本同步。运行中编辑器内只更新 3 个 MIC 的 parent（关闭前状态 Base → M_Map17_Masked）：MI_54_nanju_water00、MI_17_floor_02、MI_17_floor_01；未改贴图、UV、TGA、地面、摆件、关卡、灯光、相机默认，未实现 alpha blend。plan 13 个 resolved TIF 槽全部 masked，91 个 TGA 槽保持 base。",
+    "verified": "`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS；`--plan`：MASKED: 13 / PLAN PASS；`--verify`：RERUN_CHANGED: 0 / PLAN_SHA256 35a57c835edffb1d9a7b048213dcbd6d8c31fd608828c877e6c0cd13dd55d9af / MATERIAL_PLAN_VERIFY PASS。运行中编辑器（未关闭、pid 8064）`command.json mode=build`：FIX_MIC MI_17_floor_01/02/54_nanju_water00 (parent)，MATERIALS_CREATED: 0 / MATERIALS_EXPECTED: 104 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS；`mode=verify`：MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 / LEDGER_SHA256 cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18 / MATERIAL_BIND: PASS。Live actor probe：stm_material_046/103/104 的材质 slot 分别为 MI_54_nanju_water00/MI_17_floor_02/MI_17_floor_01，parent 均 M_Map17_Masked，OVERRIDE_COUNT 0。截图同一 captureTransform：Saved/Screenshots/LXJ486/before_final/ 与 after_final/；103_top、104_top 改前方形 TIF 地板盖片在改后按 alpha clip 消失，046_top 水面片被地形/植被遮住。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean；Status camera 8950,-6200,3900 yaw 0 pitch -2 default view yes，windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 真相与渲染链三项收尾已到本卡，角色未闭环（Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备等）。"
+      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 分类已收口，按 owner 优先级回角色。Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备等仍未闭环。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "可选下一步（需 owner 拍板）：①按客户端 TIF flag 把 slots 46/103/104 从 base 改为 masked（需重跑 materials plan/build/verify + 截图回归）；②评估 alpha blend 是否用 Translucent+手工 opacity 收缩复刻（会改深度/排序/光照）；③owner 提供 CN2025 同机位截图；④test4.TIF 仍无载荷。本卡未改资产。"
+      "reason": "可选后续：alpha blend 未复刻（客户端 SRCALPHA/INVSRCALPHA，201–254 半透明像素；UE legacy 需 Translucent+手工 opacity，牵涉深度/排序/光照，需 owner 决定并有 CN2025 参考帧）；test4.TIF 仍无固定载荷；没有参考帧不能做像素级 alpha 验证。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “继续追那三项”（接 LXJ-484）。三项结果：①vtable+0x50 是 d3d8 IDirect3DDevice8::CreateTexture，不是内部函数，TIF 后无第二次翻行；②alpha ref 200/ALPHAFUNC=GREATER 路径定位（构造 0x64010108 + setter FUN_6400c530 + init/reset FUN_6400d3a0），TIF flag 经材质 dwAlpha 启用 test+blend；新发现当前 plan 的 46/103/104 仍是 base，客户端规则会对所有 TIF diffuse 做 alpha test+blend；M_Map17_Masked 只对上了 test 阈值（clip 200/255），blend 未复刻；③无 CN2025 参考帧，test4 缺。本轮没有改贴图/材质/UV/关卡资产；是否改 46/103/104 分类或尝试 blend 复刻请 owner 决定，否则按优先级回角色。"
+  "owner_instruction": "owner 2026-12-16 “ok, 按你建议继续”：按方案只修 46/103/104 三个 TIF 槽的 masked 分类（固定客户端 TIF flag），不改 alpha blend，修完回角色。LXJ-486 已完成：13 个 resolved TIF 槽全 masked，3 个 MIC parent 读回正确，105 mesh slot/104 资产/plan verify 全过，截图见 Saved/Screenshots/LXJ486/；无贴图/UV/关卡/alpha blend 改动。下一步按优先级回角色；alpha blend/参考帧/test4 仍未闭合。"
 }
