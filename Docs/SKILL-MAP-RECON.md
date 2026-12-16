@@ -108,7 +108,9 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 
 **Map 域 MOD 摆件（LXJ-470，2026-12-16）**：`Tools/replica_map_objects.py`。137 条 `GX_OBJECT` = 121 摆件（10 模型）+
 4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 14 个（10 MOD + `17.map` +
-`17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
+`17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 scale=`scale_3`；
+**yaw（LXJ-477 恢复旧验收）**：`rotation_4` 按四元数归一化 + basis 转换 → `(0,1,0,0)`=180°（119 行）、两行草 95.40/90.58°；
+研究区 axis+angle 值留在 `research_yaw_deg`（会给竹子 0°，与本项冲突，按 owner/旧验收选四元数）；
 **z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
 竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
 不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：
@@ -124,7 +126,7 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
 ```powershell
-py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: quaternion old accepted / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
@@ -371,6 +373,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
 - [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
+- [ ] 动了摆件 z/朝向：`replica_map_objects.py --verify-inputs` → `Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: quaternion old accepted / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121`；改动 `CONTACT_OFFSET_CM` 或 yaw 规则要更新 `MAP-OBJECTS-17.md` §3/§8
 - [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
 - [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
 - [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 21/21`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`；bamboo `Bamboo_Branch_01/02/03` 槽绑 `MI_bamboo_branch_01/02/03`（全部 diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）

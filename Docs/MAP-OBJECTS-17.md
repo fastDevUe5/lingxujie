@@ -62,8 +62,12 @@
   LXJ-476 有意覆盖这 9 行的 flags z：plan 仍记录 `flags/apply_hfield/table_y/client_rule_z_cm/z_delta_vs_client_cm` 作为研究字段，
   但摆件统一用旧验收 z；`verify-inputs` 打印 `Z_RULE / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 /
   BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS`。若以后要严格按客户端，可把这 9 行切回 flags 规则。
-  `scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`
-  （loader 把第 4 个 float 当弧度交给 `GXOSetDirection`；旧管线按四元数转 180° 是误读，本管线 0° 是客户端行为）。
+  `scale = scale_3`；**朝向（LXJ-477 恢复旧验收）**：`rotation_4` 按客户端四元数 `(x,y,z,w)` 归一化 → `Qx*q*Qx⁻¹`
+  （+90° about X）→ UE yaw；`(0,1,0,0)` → **yaw 180°**（119 行，含全部竹子），两行 `Basic_Grass_02`（line 30/31）→
+  **95.40° / 90.58°**；旧 `place_objects._object_rotation` / 第 259 节（人工确认）就是此规则。研究区固定 Executive 反编译为
+  axis+angle（第 4 个 float 当角度、0 → 恒等；竹子会得到 0°），与本卡冲突；owner 2026-12-16 说竹子“朝向不对，感觉反的”，
+  故按旧验收/owner 观感恢复四元数；plan 保留 `research_yaw_deg`（axis+angle 值）与 `rotation_rule` 可切回；
+  `verify-inputs` 打印 `ROTATION_RULE / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121`。
   **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
   `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
@@ -208,14 +212,17 @@ py Tools\harvest_skill.py --check   # class register is up to date
 ## 8. 覆盖范围与盲区
 
 - **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield/
-  contact_offset_cm/category_sink_cm/z_rule/cast_shadow）；
+  contact_offset_cm/category_sink_cm/z_rule/cast_shadow/rotation_rule/research_yaw_deg）；
   10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
   121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
   primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；z 规则 HFL−CONTACT_OFFSET−SINK 的
-  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；116 行 cast_shadow=false / 5 行 true；
+  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；旧四元数 yaw（119 行 180°、两行草 95.40/90.58°）；
+  116 行 cast_shadow=false / 5 行 true；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
-  - `rotation_4` 手性未证明（研究只证明 axis+弧度；按 UE yaw=+angle 写，只有 2 行非零角的草无法用截图判定符号）；
+  - **朝向的两种口径**：研究区反编译为 axis+angle（0°），但旧验收/owner 观感是四元数 yaw 180°（119 行）+ 两行草
+    95.40°/90.58°（LXJ-477 采用）。plan 保留 `research_yaw_deg`，可在需要严格按客户端时切回；X 镜像仍按旧验收
+    `MIRROR_VEGETATION_X=False`（若 yaw 180 后仍说镜像，另查）；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
@@ -264,6 +271,12 @@ py Tools\harvest_skill.py --check   # class register is up to date
   TRUNK_CONTACT_CHECK: PASS`；`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，`OBJECTS_LEDGER_SHA256: dc9af97a…`）；
   `LEVEL_MANIFEST_SHA256: da50a3db…`（位置变化）；line 125 竹回到地表（`bamboo_buried_after.png` / `cam_b125a`），
   默认机位那丛竹竿/竹叶下沉 50 cm（contact 35 + sink 15）。
+- **LXJ-477 修补（2026-12-16）**：owner 说竹子“朝向不对，感觉反的”；恢复旧验收四元数 yaw（`(0,1,0,0)`→180°，119 行；
+  两行草 95.40/90.58°），研究区 axis+angle 值只保留在 `research_yaw_deg`；plan SHA
+  `8e6c60732e4a6a01a775ef5318bff34588661f93cb2b6c2c01e53d94e0cc4257`；`verify-inputs` 打印
+  `ROTATION_RULE / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121`；`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，
+  `OBJECTS_LEDGER_SHA256: 1f4ec567…`）；`LEVEL_MANIFEST_SHA256: 00ca8c7b…`；line 125 同机位对比
+  `bamboo_line125_before_yaw.png` vs `bamboo_line125_after.png`。
 
 ## 10. 下一步
 
@@ -272,4 +285,5 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `LXJ-474` 已修正竹子 Branch 叶卡颜色（diffuse 三色，21 MIC）并按客户端 flags 0x4 应用 HFL；
   `LXJ-475` 已按客户端 flags 0x2 关闭 116 摆件 + 4 散布的投影（5 个 flags=0 摆件保留）；EFFECT 的 self-illum/pick/zorder 未做；
   `LXJ-476` 已恢复旧验收接地规则（HFL − CONTACT_OFFSET − 竹15/草20，全部 121 行）；flags 的 z 规则只保留作研究字段；
+  `LXJ-477` 已恢复旧验收四元数朝向（119 行 yaw 180°；研究区 axis+angle 0° 只作 research_yaw_deg）；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

@@ -248,6 +248,37 @@ def terrain_height(terrain, x, z):
         + h11 * tx * tz
 
 
+def old_quaternion_yaw(rotation_4):
+    """Old accepted prop yaw (LXJ-477, Tools/place_objects._object_rotation).
+
+    The old pipeline read the map's four floats as a client quaternion (x, y, z, w) in the
+    X-right / Y-up / Z-forward basis, normalised it, carried it across the +90-degree X basis
+    change (UE = (x, -z, y)) and let the engine build the rotator.  For (0, 1, 0, 0) that is
+    yaw 180 (NEXT-SESSION 259, human-confirmed); the two grass rows (0, 1, 0, 0.91/0.99) come
+    out as 95.40 / 90.58.  The research fixed Executive instead calls the 4th float an angle
+    (axis+angle, zero = identity), which is recorded as research_yaw_deg; owner 2026-12-16
+    reported the bamboo orientation as reversed, so LXJ-477 restores the old quaternion yaw.
+    """
+    q = [float(v) for v in rotation_4]
+    length = math.sqrt(sum(v * v for v in q))
+    if length < 1e-6:
+        return 0.0
+    q = [v / length for v in q]
+    s = math.sqrt(0.5)
+
+    def mul(a, b):
+        ax, ay, az, aw = a
+        bx, by, bz, bw = b
+        return (aw * bx + ax * bw + ay * bz - az * by,
+                aw * by - ax * bz + ay * bw + az * bx,
+                aw * bz + ax * by - ay * bx + az * bw,
+                aw * bw - ax * bx - ay * by - az * bz)
+
+    turned = mul(mul((s, 0.0, 0.0, s), tuple(q)), (s, 0.0, 0.0, -s))
+    x, y, z, w = turned
+    return math.degrees(math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
+
+
 def model_materials(stem, textures):
     """Material slot -> MIC rule.
 
@@ -336,6 +367,7 @@ def parse_placements(terrain):
         category_sink = 20.0 if "grass" in stem else (15.0 if "baboo" in stem else 0.0)
         # LXJ-476: restore the old accepted ground rule for every row (not the client flags z).
         placed_z = ground - contact_offset - category_sink
+        old_yaw = old_quaternion_yaw(row["rotation_4"])
         placed.append({
             "row_index": index,
             "source_line": row.get("line"),
@@ -343,7 +375,9 @@ def parse_placements(terrain):
             "model": stem,
             "label": "%s%s_%03d" % (PROP_LABEL_PREFIX, stem, index),
             "location": [round(x, 4), round(-z, 4), round(placed_z, 4)],
-            "rotation": [0.0, 0.0, round(math.degrees(angle), 4)],
+            "rotation": [0.0, 0.0, round(old_yaw, 4)],
+            "rotation_rule": "old accepted quaternion (LXJ-477; (0,1,0,0)->180)",
+            "research_yaw_deg": round(math.degrees(angle), 4),
             "scale": [round(sx, 4), round(sy, 4), round(sz, 4)],
             "rotation_4": row["rotation_4"],
             "flags": flags,
@@ -408,6 +442,11 @@ def build_plan():
                              % (row["label"], trunk_base, target))
     hfield_rows = [row for row in placed if row["apply_hfield"]]
     table_rows = [row for row in placed if not row["apply_hfield"]]
+    yaw_180_rows = [row for row in placed
+                    if abs((row["rotation"][2] % 360.0) - 180.0) < 0.01]
+    research_diff_rows = [row for row in placed
+                          if abs(((row["rotation"][2] - row["research_yaw_deg"] + 180.0) % 360.0)
+                                 - 180.0) > 0.01]
     plan = {
         "schema_version": 1,
         "map": MAP_ID,
@@ -418,13 +457,21 @@ def build_plan():
                                "This intentionally overrides the client flags APPLY_HFIELD z "
                                "(GXObject.cpp:390) for the 9 non-HFL rows; flags are still recorded "
                                "and used for cast_shadow (0x2).",
-        "rotation_contract": "rotation_4 = axis (0,1,0) + radians; UE yaw = degrees(angle) (handedness not proven by research)",
+        "rotation_contract": "old accepted quaternion rule (LXJ-477, place_objects._object_rotation / "
+                             "NEXT-SESSION 259): rotation_4 read as client quaternion, normalised, "
+                             "basis-changed by +90 deg about X, UE yaw from the quaternion; "
+                             "(0,1,0,0) -> yaw 180 (119 rows), the two grass rows -> 95.40/90.58. "
+                             "The research axis+angle yaw is kept as research_yaw_deg (it gives 0 for "
+                             "the bamboo); owner 2026-12-16 reported the bamboo orientation as reversed.",
         "models": models,
         "material_assets": [material_assets[key] for key in sorted(material_assets)],
         "placements": placed,
         "skipped": {"map17_scatter": skipped_scatter, "chr_fx": skipped_fx},
         "placement_research": {
             "z_rule": "HFL - CONTACT_OFFSET_CM - category sink (all rows, old accepted)",
+            "rotation_rule": "quaternion old accepted (LXJ-477)",
+            "yaw_180_rows": len(yaw_180_rows),
+            "research_yaw_diff_rows": len(research_diff_rows),
             "contact_offset_cm": CONTACT_OFFSET_CM,
             "category_sink_cm": CATEGORY_SINK_CM,
             "flags_z_overridden_rows": len(table_rows),
@@ -456,6 +503,8 @@ def build_plan():
             "contact_offset_rows": sum(1 for row in placed if row["contact_offset_cm"]),
             "bamboo_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 15.0),
             "grass_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 20.0),
+            "yaw_180_rows": len(yaw_180_rows),
+            "research_yaw_diff_rows": len(research_diff_rows),
             "by_model": {stem: sum(1 for row in placed if row["model"] == stem)
                          for stem in MODELS},
         },
@@ -571,6 +620,9 @@ def mode_verify_inputs():
     log("BAMBOO_SINK_ROWS: %d / GRASS_SINK_ROWS: %d"
         % (counts["bamboo_sink_rows"], counts["grass_sink_rows"]))
     log("TRUNK_CONTACT_CHECK: PASS")
+    log("ROTATION_RULE: quaternion old accepted (NEXT-SESSION 259; (0,1,0,0)->180)")
+    log("YAW_180_ROWS: %d / RESEARCH_YAW_DIFF_ROWS: %d"
+        % (counts["yaw_180_rows"], counts["research_yaw_diff_rows"]))
     log("SHADOW_OFF_ROWS: %d" % counts["cast_shadow_off_rows"])
     log("SHADOW_ON_ROWS: %d" % counts["cast_shadow_on_rows"])
     log("TEXTURES_MISSING: 0")

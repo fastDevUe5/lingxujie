@@ -38,6 +38,9 @@
 > **2026-12-16 更新（LXJ-476）**：owner 指出竹子仍不对；旧经验 = `CONTACT_OFFSET_CM`（竹 15/35/50/20、灌木 85、树 70/80）+
 > 竹 −15/草 −20 + HFL。z 统一改为 `HFL − CONTACT_OFFSET − category_sink`（全部 121 行；有意覆盖 flags 的 z 9 行，
 > line 23/125 两丛竹回到地表；flags/apply_hfield/table_y 保留作研究字段）；`TRUNK_CONTACT_CHECK: PASS`。
+> **2026-12-16 更新（LXJ-477）**：owner 说竹子“朝向不对，感觉反的”；恢复旧验收四元数 yaw（`rotation_4` 按 quaternion 归一化
+> +basis 转换；`(0,1,0,0)`→**yaw 180°**，119 行；两行草 95.40/90.58°）。研究区固定 Executive 的 axis+angle 结论（会得 0°）
+> 保留为 `research_yaw_deg`；本卡按 owner/旧验收（第 259 节）选择四元数。
 
 ---
 

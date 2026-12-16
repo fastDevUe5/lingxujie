@@ -642,5 +642,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L047",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "旧验收摆件朝向是四元数 yaw 180（(0,1,0,0)）；研究区 axis+angle 0° 与 owner 观感冲突",
+    "evidence": "LXJ-477：旧 Tools/place_objects._object_rotation（:517）把 rotation_4 当客户端四元数 (0,1,0,0)→yaw 180，第 259 节人工确认；新管线 LXJ-470 按研究区固定 Executive 的 axis+angle（第 4 float 当弧度，0→恒等）给竹子 yaw 0；owner 2026-12-16 说“这组竹子的朝向不对，感觉反的”。旧规则下 119 行 yaw 180（含全部竹子）、两行 Basic_Grass_02 (0,1,0,0.91/0.99) 归一化后 95.40°/90.58°；研究值 52.14°/56.72°，竹子 0°。",
+    "rule": "摆件朝向按旧验收四元数：rotation_4 归一化 → Qx*q*Qx⁻¹ → UE yaw；(0,1,0,0)→180°；研究区 axis+angle 值只留 research_yaw_deg；owner 说“反的”先查 yaw 180 与 X 镜像（旧验收 MIRROR_VEGETATION_X=False）",
+    "check": "py Tools\\replica_map_objects.py --verify-inputs -> ROTATION_RULE: quaternion old accepted / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121 / INPUTS: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS",
+    "repro": "objects_plan.json：119 个摆件 rotation[2]=180.0（line 23/125 竹 180）；line 30/31 rotation[2]=95.3956/90.5758，research_yaw_deg=52.1392/56.7228；Saved/scratch/yaw_compare_line125.png（同机位 0° vs 180°）",
+    "second_check": "旧 place_objects._object_rotation 代码 + NEXT-SESSION 259 的 yaw 180 表 + 同机位 line 125 截图；以及 121 行 plan 的 rotation/rotation_rule/research_yaw_deg 字段",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
