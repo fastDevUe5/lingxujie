@@ -690,8 +690,28 @@ void ULXJCreationWidget::BuildTree()
 		Bar->SetMaxValue(1.f);
 		Bar->SetStepSize(0.05f);
 		Bar->SetValue(Gauge == 0 ? Height : Build);
-		Bar->SetSliderBarColor(PanelInk);
-		Bar->SetSliderHandleColor(PanelGold);
+		// LXJ-502: the client's GUAGEBAR track image (706,327)-(813,342) and its 12x12 knob
+		// (816,330)-(828,342) from the same atlas; the old white/gold colour style is replaced.
+		// The script also draws a static 107x15 copy of the track at (85,271); that copy is not drawn
+		// here because the exact relation between that static and the 157x12 gauge is not verified.
+		{
+			FSliderStyle GaugeStyle = FSliderStyle::GetDefault();
+			if (Atlas)
+			{
+				const FSlateBrush Track = MakeAtlasBrush(Atlas,
+					FBox2D(FVector2D(706.f, 327.f), FVector2D(813.f, 342.f)));
+				const FSlateBrush Knob = MakeAtlasBrush(Atlas,
+					FBox2D(FVector2D(816.f, 330.f), FVector2D(828.f, 342.f)));
+				GaugeStyle.SetNormalBarImage(Track);
+				GaugeStyle.SetHoveredBarImage(Track);
+				GaugeStyle.SetDisabledBarImage(Track);
+				GaugeStyle.SetNormalThumbImage(Knob);
+				GaugeStyle.SetHoveredThumbImage(Knob);
+				GaugeStyle.SetDisabledThumbImage(Knob);
+				GaugeStyle.SetBarThickness(12.f);
+			}
+			Bar->SetWidgetStyle(GaugeStyle);
+		}
 		// Mouse-only: a focused SSlider would swallow the arrow keys that Enhanced Input uses for the rows.
 		Bar->IsFocusable = false;
 		if (Gauge == 0)
