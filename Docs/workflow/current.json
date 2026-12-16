@@ -2,25 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-468 进行中：17 号图 STM 绕序修正（默认机位偏暗根因：99.9% 顶点法线与绕序相反；旧 OBJ 管线反写面、新 glTF 管线未反写）→ 重导 105 桶 + 材质回绑 + 读回 + 截图。",
+  "status": "done",
+  "phase": "LXJ-468 完成（map_rebuild · 17 号图 STM 绕序反写重导）：源 D3D CW 三角反写为 glTF CCW（法线·绕序 99.91% 一致门禁），commandlet 重导 105 桶，材质槽保留，几何/材质/关卡读回 PASS，默认机位恢复受光。",
   "last_completed": {
-    "id": "LXJ-467",
-    "file": "Docs/tasks/LXJ-467-map-materials-17.md",
-    "commit": "11b103b",
-    "summary": "新增 Tools/replica_map_materials.py 与 Docs/MAP-MATERIALS-17.md：105 个 STM 材质槽按材质名解析到 /Game/Replica/Textures/Map（104 槽 / 95 唯一 stem 解析，槽 96 test4.TIF 缺图 -> MI_unresolved），masked 判据 alpha_min<128 且半透明<=30%（10 个 masked），terrain 由固定载荷 HFL 70 纹理槽 / 256x256 cell 表 / vch.bin 重烘 4 张地面图并在 /Game/Replica/Map/17_Materials 建 104 个资产，官方 MaterialEditingLibrary + StaticMesh::SetMaterial 绑定；pilot 12/12，commandlet 全量 build PASS（MATERIALS_CREATED 94 / MESHES_OK 105/105 / TERRAIN_OK 1）并重跑 CREATED 0；重开编辑器 verify SLOTS_OK 105/105 / ASSETS 104/104 / RERUN_CHANGED 0 / MATERIAL_BIND PASS；截图并恢复 L_Character/相机；audit_data 加 SKILL token、allowlist +2 条已查清诊断、retro L036/L037。",
-    "verified": "py Tools/replica_map_materials.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / MATERIALS: 105 / RESOLVED: 104 / MISSING: 1 / INPUTS: PASS；--plan -> STM_SLOTS: 105 / UNIQUE_STEMS: 96 / RESOLVED_UNIQUE: 95 / MISSING_UNIQUE: 1 / MASKED: 10 / HFL_SLOTS: 70 / HFL_USED: 55 / HFL_MISSING: 22 / HFL_MISSING_CELLS: 2069 / MIC_COUNT: 95 / PLAN: PASS；--bake -> GROUND_INDEX 51f03375… / GROUND_ATLAS f2bcbaed… / GROUND_MACRO 50dc61e0… / GROUND_SHADE 9c765f5c… / GROUND_ATLAS_TILES: 55/64 / GROUND_FALLBACK_CELLS: 2069 / GROUND_MISSING_SLOTS: 22 / BAKE: PASS；--verify -> RERUN_CHANGED: 0 / PLAN_SHA256: e9df450c09134c5d5e2390fb2f2c2ac435a4d1d4e120f2fd670b3fe18dea33ed / MATERIAL_PLAN_VERIFY: PASS；pilot 12/12；commandlet MATERIALS_CREATED: 94 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS，重跑 CREATED: 0；uepy verify SLOTS_OK: 105/105 / WORLDGRID: 0 / ASSETS: expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 / MATERIAL_BIND: PASS；py Tools/audit_data.py -> inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> up to date。盲区：贴图解析为同 stem 候选、test4.TIF 回退、masked 为 alpha 视觉近似、22 个 HFL 槽回退、地面 UV 由 WorldPosition 推出、材质为 base color+roughness 近似、默认机位正面偏暗与 STM 法线/绕序关系未查明（LXJ-468 复核）。",
-    "verified_note": "完整证据见 Docs/NEXT-SESSION.md 第 509 节"
-  },
-  "next_task": {
     "id": "LXJ-468",
     "file": "Docs/tasks/LXJ-468-map-winding-17.md",
-    "objective": "修正 17 号图 105 个 STM glTF 桶的三角绕序使其与源顶点法线一致（源 CW 前面 → 反序），重生成并冻结账本（更新冻结 LEDGER_SHA256），官方 Interchange commandlet 重导 105 桶并重跑材质回绑，双重读回（几何/绕序 + 105/105 材质槽）加默认机位截图；把绕序-法线一致性加进 replica_map_convert.py --verify 门禁。"
+    "commit": "3118189",
+    "summary": "修正 17 号图默认机位正面偏暗根因：实测 105 个 STM 桶 194,062/194,229（99.91%）顶点法线与绕序几何法线相反（源 CW 前面；旧 OBJ 管线反写面、新 glTF 管线未反写）。replica_map_convert.py 每三角反序 a,b,c->c,b,a（位置/法线/UV/颜色/材质名/计数不变），--verify 增 STM_WINDING_NORMAL_AGREE 门禁（≥95%）；新 LEDGER_SHA256 0c179932…、replica_map_verify.py 冻结值更新。replica_map_import.py 新增 reimport 模式（只处理 gltf_sha256 变化的桶、replace_existing、逐资产读回、更新 imports.jsonl；commandlet 里 editor_api=False 跳过顶点色/UV 通道）。官方 commandlet：pilot 12 → 全量 93 → REIMPORT_DONE 106/106（重跑 RUN 0），材质 build 两次（MESHES_SLOT_SET 0 / MESHES_OK 105/105 / TERRAIN_OK 1 / PASS），GUI verify 几何全 0（WINDING_MISMATCH 0 / 第二次 RERUN_CHANGED 0 / MAP_IMPORT_VERIFY PASS）、材质 SLOTS_OK 105/105 / MATERIAL_BIND PASS、关卡 106+3 LEVEL_REOPEN PASS。截图 ReplicaMap17_winding_fix_plaza.png + overview 对照旧图恢复受光；结束留 L_ReplicaMap17 + 默认机位（windows none）。文档 MAP-IMPORT-17 §10 / MAP-REBUILD-17 / MAP-MATERIALS-17 / SKILL-MAP-RECON / DATA-MAP、retro L038。",
+    "verified": "py Tools/replica_map_convert.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / INPUTS: PASS；--convert -> CONVERT: PASS（STM_OBJECTS 1563 / STM_VERTICES 89013 / STM_FACES 64743 等计数不变）；--verify -> STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%) / STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0 / OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081 / MAP_CONVERT_VERIFY: PASS；commandlet reimport -> pilot REIMPORT_RUN: 12 / REIMPORT_DONE: 13/106 / REIMPORT_PENDING: 93 / PASS，全量 REIMPORT_RUN: 93 / REIMPORT_DONE: 106/106 / REIMPORT_PENDING: 0 / PASS，重跑 REIMPORT_RUN: 0 / PASS；commandlet material build -> MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS（两次）；GUI geometry verify -> ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0 / CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV 全 0 / 第二次 RERUN_CHANGED: 0 / LEDGER_SHA256: 82220d6e59e4d78ba3289ca19f24c1c42b53160edf5dfd6ba8b40b53b114b9e8 / MAP_IMPORT_VERIFY: PASS；GUI material verify -> MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / ASSETS: expected=104 registry=104 / RERUN_CHANGED: 0 / MATERIAL_BIND: PASS；level verify -> LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS；py Tools/audit_data.py -> inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK。截图 Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png / _overview.png 对照 ReplicaMap17_materials_plaza.png；Status.ps1 -> L_ReplicaMap17 109 actors / default view yes / windows none。盲区：源顶点法线未逐值读回、不重算法线；terrain 不重导；commandlet 读回跳过顶点色/UV 通道（GUI verify 覆盖）；亮度只由同机位截图对照；Content/截图不入 git。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "LXJ-469 = 17 号图 17 盏 GX_LIGHT + 雾/后处理/边缘光复刻（默认机位偏暗的根因已由 LXJ-468 修绕序解决，灯光在正确受光基准上验收）。"
+      "reason": "建议 LXJ-469 = 17 号图 17 盏 GX_LIGHT + 雾/后处理/边缘光复刻（默认机位偏暗根因已由 LXJ-468 修复，灯光在正确受光基准上验收）；数据在 Saved/ReplicaMap/17/lights.jsonl（17 行，GX_LIGHT 声明 17）。"
     },
     {
       "scope": "map_rebuild",
@@ -32,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“继续”；调研测得默认机位偏暗根因是 STM 绕序与顶点法线相反（105 桶 99.9% 采样；旧 OBJ 管线反写面、新 glTF 管线未反写）→ 先开 LXJ-468 修绕序/重导/回绑，灯光氛围排 LXJ-469（owner 已选的下一步范围不变，只是前置根因先修）。"
+  "owner_instruction": "owner 2026-12-16 说“继续”；调研测得默认机位偏暗根因是 STM 绕序与顶点法线相反（99.91%）→ 先完成前置根因卡 LXJ-468（绕序反写/重导/回绑/读回/截图），灯光氛围建议作为下一卡 LXJ-469 等 owner 选定。"
 }

@@ -12720,3 +12720,101 @@ pilot / commandlet / 探针的原始输出：`Saved/ReplicaMapMaterials/17/comma
   （翻法线探针是 observed，非结论）；建议 LXJ-468。
 - 备选 `map_rebuild`：Map 域 MOD/CHR 摆件/特效（137 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性；
   其余 71 图/19 号图铺开。
+
+## 510. LXJ-468 完成：17 号图 STM 绕序反写重导（法线根因修复，默认机位恢复受光，2026-12-16）
+
+### 结论
+
+- LXJ-468（`map_rebuild` · 17 号图 STM 绕序修正与重导回绑）完成。工作提交 `3118189`。改
+  `Tools/replica_map_convert.py`（STM 每三角反序 `a,b,c→c,b,a` + `--verify` 新增法线·绕序门禁）、
+  `Tools/replica_map_import.py`（新增 `reimport` 模式）、`Tools/replica_map_verify.py`（冻结账本 sha 更新；
+  `verify_asset(editor_api=False)` 供 commandlet 用）；同步 `MAP-IMPORT-17.md` §10、`MAP-REBUILD-17.md`、`MAP-MATERIALS-17.md`、
+  `SKILL-MAP-RECON.md` §1b/§6、`DATA-MAP.md`；retro L038（`Docs/workflow/lessons.json`、`WORKFLOW-CORE.md` 重生成）。
+- **根因（measured）**：STM 源三角是客户端 D3D 左手法则**顺时针**前面；旧 OBJ 管线 `build_map_obj.py:281-283` 反写面、
+  新 glTF 管线没反写。`Saved/scratch/probe_normals17.py` 全量 105 桶：194,229 个顶点法线采样中 **194,062 个（99.91%）**
+  与绕序几何法线点积 <0（均值 -0.944）；terrain 524,288 面全朝上。材质 two_sided，所以几何可见但外表面被当背面翻法线
+  → 默认机位正面偏暗（LXJ-467 的翻法线探针 observed 只是症状）。**修法只反绕序，保留源法线/位置/UV/颜色/材质名**。
+- **数据侧**：`--verify-inputs` PASS；`--convert` PASS（计数不变）；`--verify` →
+  `STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)`（≥95% 门禁）、`RERUN_CHANGED: 0`、
+  `LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081`、`MAP_CONVERT_VERIFY: PASS`。
+  冻结值 `replica_map_verify.py EXPECTED_LEDGER_SHA256` 已改新值。
+- **重导**：GUI 编辑器未运行，全程官方 `UnrealEditor-Cmd.exe -run=pythonscript`（无 GUI 批量保存）。pilot
+  `{"mode":"reimport","limit":12}` → `REIMPORT_RUN: 12 / REIMPORT_OK: 12 / REIMPORT_DONE: 13/106 / REIMPORT_PENDING: 93 /
+  REIMPORT_VERIFY: PASS`；全量 `limit:200` → `REIMPORT_RUN: 93 / REIMPORT_DONE: 106/106 / REIMPORT_PENDING: 0 / REIMPORT_VERIFY: PASS`；
+  重跑 → `REIMPORT_RUN: 0 / REIMPORT_DONE: 106/106 / REIMPORT_PENDING: 0 / REIMPORT_VERIFY: PASS`。
+  日志 `Saved/ReplicaMapImport/17/commandlet_reimport_{1..5}.log`：1/2 是失败诊断（commandlet 里
+  `StaticMeshEditorSubsystem` 返回 None → `verify_asset` 报 api；改为 commandlet 跳过顶点色/UV 通道两项、由 GUI verify 覆盖），
+  3=pilot 12、4=全量 93、5=幂等 0。
+- **材质/关卡读回**：重导本身保留材质槽——commandlet 跑 `replica_map_materials.py {"mode":"build"}` 两次均
+  `MATERIALS_CREATED: 0 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS`；
+  GUI verify `MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 /
+  GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS: expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 /
+  LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18 / MATERIAL_BIND: PASS`。
+  几何重开 verify：`ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0`，
+  `CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV` 全 0（含 `WINDING_MISMATCH: 0`），
+  第一次 `RERUN_CHANGED: 1`（几何已变）、第二次 `0 / LEDGER_SHA256: 82220d6e59e4d78ba3289ca19f24c1c42b53160edf5dfd6ba8b40b53b114b9e8 /
+  MAP_IMPORT_VERIFY: PASS`。关卡 `--level`：`LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 /
+  LEVEL_EXTRA_ACTORS: 0 / RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS`（actor 集未变，
+  未重建关卡）。
+- **截图**：默认机位 `Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png`、俯视 `ReplicaMap17_winding_fix_overview.png`；
+  对照旧 `ReplicaMap17_materials_plaza.png`：旧图屋瓦/墙体近黑，新图朱红屋面、白墙窗格、墙裙恢复受光（同一机位/同一 3 个脚手架光照）。
+  结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 `(8950,-6200,3900) yaw 0 pitch -2`（`reset_view.py`，硬规则 3b）；
+  `Status.ps1`：`level: /Game/Maps/L_ReplicaMap17 | actors 109`、`default view: yes`、`windows: none`。
+- **门禁**：`py Tools/audit_data.py` → `inputs 11/11 match / outputs 115/115 hashes match / skill doc : matches FIXED_PAYLOAD_17`；
+  `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；
+  `py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。本次无新日志警告，
+  `Assets/Map/log_allowlist.json` 未加条目。
+- **偏差/盲区**：commandlet 里 `verify_asset` 跳过顶点色/UV 通道两项（由 GUI verify 覆盖）；第一次 commandlet 失败两次（api）后修正通过；
+  地形不重写不重导；源顶点法线未逐值读回，也不重算法线；材质仍只用 base color+roughness 近似；`Content` 资产与截图不入 git，可按本卡重建。
+
+### 怎么验证
+
+```powershell
+py Tools\preflight.py                                  # PREFLIGHT: ready
+py Tools\replica_map_convert.py --verify-inputs        # INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
+py Tools\replica_map_convert.py --verify
+# STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)
+# STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081
+# MAP_CONVERT_VERIFY: PASS
+
+# commandlet（GUI 编辑器未运行时）pilot / 全量 / 幂等：
+# command.json {"mode":"reimport","limit":12}，再 {"mode":"reimport","limit":200}，再同前
+# REIMPORT_DONE: 106/106 / REIMPORT_PENDING: 0 / REIMPORT_VERIFY: PASS；重跑 REIMPORT_RUN: 0
+# 材质回绑（同 commandlet，{"mode":"build"}）：
+# MESHES_OK: 105/105 / TERRAIN_OK: 1 / MATERIAL_BIND_BUILD: PASS；重跑 MESHES_SLOT_SET: 0
+
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0
+# CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT 全 0；第二次 RERUN_CHANGED: 0 / LEDGER_SHA256: 82220d6e…
+# MAP_IMPORT_VERIFY: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_materials.py
+# MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / ASSETS: expected=104 registry=104 / MATERIAL_BIND: PASS
+
+py Tools\audit_data.py        # outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py         # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh     # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+复现数据侧绕序证据：`py Saved\scratch\probe_normals17.py`（105 桶，当前 194,229 采样全部一致）；逐文件修复细节见
+`Docs/MAP-IMPORT-17.md` §10。
+
+### 覆盖范围与盲区
+
+- 覆盖：数据侧 11 输入/115 输出哈希；105 桶顶点法线·几何法线一致性（194,062/194,229 = 99.91%，≥95% 门禁）与计数不变；
+  commandlet 重导 105 桶后 UE 逐顶点/逐三角/逐角 UV/包围盒/绕序读回；105 槽材质绑定与 104 资产读回；重导/回绑/verify 幂等；
+  关卡 106+3 actor 重开读回；默认机位截图前后对照；现场恢复（L_ReplicaMap17 + 默认机位，windows none）。
+- 盲区：源顶点法线是 STM 存储值，未证明客户端运行时法线处理；只反绕序不重算法线；terrain 不重导；
+  默认机位亮度只由同一机位截图对照证明，未做像素阈值量化；材质仍是 base color+roughness 近似；17 灯/雾/后处理/摆件/碰撞/玩法不在本卡；
+  `Content` 资产与截图不入 git，可按本卡命令重建。
+
+### 下一步
+
+- 建议下一卡 `map_rebuild` **LXJ-469**：17 号图 17 盏 `GX_LIGHT` + 雾/后处理/边缘光复刻（默认机位偏暗根因已由本卡修复，
+  灯光复刻现在可以在正确受光基准上验收；`Saved/ReplicaMap/17/lights.jsonl` 17 行、`GX_LIGHT` 声明 17）。
+- 备选：Map 域 MOD/CHR 摆件/特效（137 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性；
+  其余 71 图/19 号图铺开。
