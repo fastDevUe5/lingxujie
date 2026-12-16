@@ -13890,3 +13890,42 @@ py Tools/harvest_skill.py --check   # class register is up to date
 2. 创建界面资料包（质量）：研究区解码 `CharMakeNewDlg.bin` → `BASICIMAGE` 图集页/字体名；如果 owner 有原作创建界面截图，能直接做参考对照。
 3. 103 场景细化（质量）：用地图那条管线的 login 道具/地面/上下 bar。
 4. 界面行为：取消、重名检查（无服务）、武器网格/6 姿态。
+
+## 541. LXJ-500 完成：解码 CharMakeNewDlg.bin + 定位 1.tif 图集矩形，创建面板按原作图集换皮（2026-12-16）
+
+### 结论
+
+- owner“按建议继续”后的第一步（资料包）完成且有实测：只读调用研究区 `Tools/mhfile_codec.py` 解码固定客户端 `Image/InterfaceScript/CharMakeNewDlg.bin` → `status=decoded`、`version=20161502 type=2459 payload=8630 base=20150413 aes-256-ecb`、cp949、解码 sha256 `291c0e67f54e0ed75fa51c1cb0e07728432dba50a31c63e4f833bb5e0575d1ca`（435 行，存 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`）。脚本里的 `#BASICIMAGE (page x1 y1 x2 y2)` 语义已确认：**page 0 = `client/Image/2D/1.tif`**，对话框底图 `(253,0)-(504,389)` = 251×389（正好 `#POINT 772 0 251 389`），值框 `(882,174)-(983,195)`、名字框 `(852,195)-(972,216)`、按钮三态 `(791,152)-(847,209)`、叶形箭头三态 `(604/627,612)-(649,669)`、数值条/手柄也都定位。完整表 + 复现命令见 `Docs/CREATION-UI-ATLAS.md`。
+- 关键坑（measured）：这 8 张 1024×1024 的 TIF 其实是**每像素 4 个 8-bit 样本**（`SamplesPerPixel=4`、`BitsPerSample=(8,8,8,8)`、`ExtraSamples=0`、未压缩），Pillow 默认只给 RGB、把第 4 通道丢了；第 4 通道是透明度（对话框主体 `(76,76,76,179)`、标题栏 `(53,81,102,255)`、叶形箭头外侧 alpha 0；叠品红验证）。新增 `Tools/prepare_charmake_atlas.py`（纯标准库，读原始条带）→ `Assets/UI/char_make/T_CharMakeAtlas.png` sha256 `d6d21c8f2a923460748ef7406c3f3097e537ea9a18e43460d47c8319350930fa`；官方 `TextureTools.import_file` 导入 `/Game/UI/CharMake/T_CharMakeAtlas`（`TEXTUREGROUP_UI` / `TMGS_NO_MIPMAPS` / `TC_EDITOR_ICON` / sRGB，1024×1024）。
+- `LXJCreationWidget.cpp` 已按原作图集换皮：对话框底图（半透明主体透出 3D 场景）、值框底图、名字框底图 + 透明 `UEditableTextBox`（白字，x=10 边距）、按钮三态贴图、叶形箭头三态贴图；标题/标签/值白字 + (1,1) 黑阴影，标题移到 `(15,3)` 左对齐；资产缺失时保留旧深色兜底。Live Coding 首次失败是 **C4459**：`LXJSelectWidget.cpp` 的局部 `Back` 在 Unity 编译里与 `LXJHUD.cpp` 匿名命名空间的 `Back` 重名（上一轮未提交的 `BackBorder` 改名是对的，本轮改名并提交）；`LXJCreationWidget.cpp` 的兜底局部也改 `FallbackBack`。重试 `Live coding succeeded`。浮窗 PIE（1286×760）截图 `Saved/Screenshots/LXJ500_charmake_atlas.png`（放大裁切 `LXJ500_charmake_atlas_crop.png`）；`SlateInspector.Click` 真点发型右箭头 → `啡色短发`→`晴空长发`；`LingXuJie.CharMakePanelCheck` → `CHARMAKE_PANEL: PASS failures=0`；DPI 仍为 1024×768 设计格（面板尺寸未变）。
+- 未做/盲区（不得声称）：字体 `#FONTIDX 2` 身份仍未解（固定客户端无 `.ttf/.otf/.fnt`，很可能是系统字体——**假设**）；文字 id→中文没重新核对；`GUAGEBAR` 仍是 `USlider` 颜色样式；Widget Blueprint 迁移没做（本块证明“资料包 + 现有 C++ 树 + Live Coding + 浮窗 PIE/SlateInspector”这条路线已经能快出可见质量，WBP 只是可选的布局编辑提速）；只测 1286×760；按硬规则只走 Live Coding，**磁盘模块仍是 22:22 的旧构建**（下次真实 UBT/打包才落盘，收尾已停 PIE、编辑器留 `L_CharMake`）。
+- 工具复盘落地：官方 `TextureTools.import_file` 一次导入可用；`SlateInspector` + 浮窗 PIE 继续用；`Live Coding` 6–12 s；研究区 `mhfile_codec` 解码 UI 脚本；`image_census` 的 TIFF 第 4 通道事实被复用。下一步可选：字体/文字 id 研究、数值条贴图、WBP pilot、103 场景（仍按 0. 的 owner 指令不碰世界外观直到创建界面确认）。
+
+### 官方机制三问
+
+1. **官方机制**：贴图资产用官方 `TextureTools.import_file` 导入并设 UI 纹理组/无 mip/UserInterface2D；UMG 用 `UImage` + `FSlateBrush`（`SetResourceObject` + `SetUVRegion` 选图集矩形）；`UEditableTextBox` 用 `FEditableTextBoxStyle` 换透明背景；C++ 迭代走 Live Coding。
+2. **官方名字**：`TextureTools.import_file`、`TextureGroup.TEXTUREGROUP_UI`、`TextureMipGenSettings.TMGS_NO_MIPMAPS`、`TextureCompressionSettings.TC_EDITOR_ICON`、`FSlateBrush::SetUVRegion`、`UImage::SetBrush`、`FEditableTextBoxStyle::SetBackgroundImageNormal/SetWidgetStyle`、`UTextBlock::SetShadowOffset/SetShadowColorAndOpacity`、`USizeBox`/`UCanvasPanel`/`UButton::SetStyle`；研究区 `Tools/mhfile_codec.py`。
+3. **与官方差**：面板仍是 C++ WidgetTree（项目记录的理由是玩法/UI 逻辑留 C++）；字体与数值条仍未用原作资源；没有 WBP 资产。图集已按原作，文字仍是引擎默认字体。
+
+### 验证
+
+- `py Saved/scratch/decode_charmake_script.py` → `status decoded ... text_kind cp949 sha256 291c0e67… chars 8557`（文本 435 行，脚本/文件一致）。
+- `py Tools/prepare_charmake_atlas.py` → `TIFF 1024x1024 samples=4 extra=0`、`wrote Assets\UI\char_make\T_CharMakeAtlas.png (288100 bytes) sha256=d6d21c8f…`、`alpha sample: dialog body=179 titlebar=255`。
+- MCP `TextureTools.import_file` → `[{"/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"}]`；`Saved/scratch/setup_charmake_atlas.py` → `lod_group TEXTUREGROUP_UI`、`mip_gen_settings TMGS_NO_MIPMAPS`、`compression_settings TC_EDITOR_ICON`、`srgb True`、`size 1024 x 1024`、`saved True`。
+- `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1`：首次 `Live coding failed`（Live 控制台截图 `Saved/Screenshots/live_coding_console_20261216_231102.png`：`LXJSelectWidget.cpp(80,11): error C4459`，`Back` 与 `LXJHUD.cpp` 匿名命名空间 `Back` 重名）；改 `BackBorder` + `FallbackBack` 后 → `result: Live coding succeeded`。
+- 浮窗 PIE：`StartPIE(PlayMode_InEditorFloating, warmup 4)`；`SlateInspector.Windows` 3 窗；`Snapshot(ref="")` 的 PIE 窗 ref `w11`（`Saved/scratch/pie_tree.txt`，头发/鹰眼/创建/取消等文本都在）；`Screenshot(ref=w11)` → `Saved/Screenshots/LXJ500_charmake_atlas.png`；`Click(ref=b66)` = true，复 Snapshot 头发文本 `晴空长发`（`Saved/scratch/pie_tree2.txt`）。
+- `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 330.0, sex-0 parts 17, ...`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。无 C++ 类布局变化，未跑 UBT/自动化测试；PIE 已停，编辑器留在 `L_CharMake`。
+
+### 覆盖与盲区
+
+- **覆盖**：固定客户端 UI 脚本已解码（CMHFile 已解码 + sha256 对上）；`#BASICIMAGE` 页/矩形语义用画面核实；TIF 第 4 通道按 alpha 提取并有像素实测；`T_CharMakeAtlas` 导入与 UI 纹理设置；面板外观换皮（对话框/值框/名字框/按钮/箭头/白字阴影）；真实点击发型箭头；面板状态检查；Live Coding；日志/门禁。
+- **盲区**：字体身份（`#FONTIDX 2`）与文字 id→中文未核实；数值条未换图集；标题/按钮文字颜色语义近似；只测 1286×760 浮窗；只做 Live Coding（磁盘模块仍是旧构建，下次真实 UBT/打包才落盘）；未做 Widget Blueprint 迁移；未验其它 UMG 界面（ScaleToFit 后选角提示会变大，未看）；103 场景/世界外观未动（维持暂停）。
+
+### 下一步候选（等 owner 选）
+
+1. 字体与文字：研究区查 `#FONTIDX 2` / 字体名（客户端无字体文件 → 查系统字体/PE 字符串）与文字 id 表；确认后替换默认字体。
+2. 数值条：把 `USlider` 换成图集里的数值条/手柄（或给 `FSliderStyle` 设贴图）。
+3. Widget Blueprint 面板 pilot（可选，布局编辑提速；不改逻辑）。
+4. 103 场景细化（36 个 login 道具/地面/登录条）——地图复刻的顺管线。
+5. 世界外观保持暂停，等 owner 对创建界面确认后再谈。
