@@ -3,23 +3,27 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "创建界面收尾：数据包第一步 + 原作图集换皮已完成（LXJ-500）。下一步建议字体/文字 id 研究 → 数值条贴图 → Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
+  "phase": "创建界面收尾：文字 id 已按固定客户端改正（LXJ-501），字体未查明未改。下一步建议数值条贴图 → 选项中文核实 → 字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-500",
-    "file": "Docs/tasks/LXJ-500-charmake-atlas-skin.md",
-    "commit": "a51e311",
-    "summary": "LXJ-500：只读解码固定客户端 CharMakeNewDlg.bin（CMHFile decoded，sha256 291c0e67…），确认 #BASICIMAGE (page x1 y1 x2 y2)、page 0 = Image/2D/1.tif；对话框 (253,0)-(504,389)=251x389、值框 (882,174)-(983,195)、名字框 (852,195)-(972,216)、按钮三态 (791,152)-(847,209)、箭头三态 (604/627,612)-(649,669)、数值条/手柄全部定位。TIF 是 4 样本 RGBA（ExtraSamples=0，Pillow 会丢第 4 通道）；实测第 4 通道为 alpha（主体 179、箭头外侧 0）。新增 Tools/prepare_charmake_atlas.py 输出 RGBA PNG（sha256 d6d21c8f…），官方 TextureTools 导入 /Game/UI/CharMake/T_CharMakeAtlas（UI 组/无 mip/TC_EDITOR_ICON）。LXJCreationWidget 按原作图集换皮：对话框/值框/名字框/按钮三态/叶形箭头三态/白字+阴影/标题 (15,3)；保留旧深色兜底。修 Unity C4459（LXJSelectWidget 局部 Back→BackBorder；CreationWidget 兜底→FallbackBack）后 Live Coding succeeded；浮窗 PIE 截图 LXJ500_charmake_atlas.png；SlateInspector 真点发型右箭头 啡色短发→晴空长发；CHARMAKE_PANEL: PASS failures=0。字体/文字 id/数值条/WBP/UBT 落盘未做。",
-    "verified": "工作提交 a51e311；py Saved/scratch/decode_charmake_script.py -> status decoded, sha256 291c0e67f54e0ed75fa51c1cb0e07728432dba50a31c63e4f833bb5e0575d1ca；py Tools/prepare_charmake_atlas.py -> TIFF 1024x1024 samples=4 extra=0, PNG 288100 bytes sha256 d6d21c8f2a923460748ef7406c3f3097e537ea9a18e43460d47c8319350930fa, alpha sample body=179 titlebar=255；TextureTools.import_file -> /Game/UI/CharMake/T_CharMakeAtlas；setup_charmake_atlas.py 回读 lod_group UI / no mips / TC_EDITOR_ICON / srgb True / size 1024x1024；live_compile：首次 C4459（LXJSelectWidget.cpp(80,11) Back 与 LXJHUD.cpp anon Back 重名）→ 改名后 Live coding succeeded；浮窗 PIE（PlayMode_InEditorFloating）SlateInspector Snapshot(ref='') PIE 窗 w11、Screenshot -> Saved/Screenshots/LXJ500_charmake_atlas.png、Click(b66)=true 后 Snapshot 头发 晴空长发；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean。未跑 UBT/自动化测试（无类布局变化，按硬规则只 Live Coding，磁盘模块仍 22:22）；PIE 已停，编辑器留 L_CharMake。"
+    "id": "LXJ-501",
+    "file": "Docs/tasks/LXJ-501-charmake-ui-text-ids.md",
+    "commit": "6e06298",
+    "summary": "LXJ-501：解码固定客户端 Image/image_msg.bin（CMHFile version=20270716 type=18468 payload=22117 base=20230131 aes-256-ecb，GBK 文本表 id<TAB>文本），核实创建面板 id：33 检测、38 名称、41 发型、42 脸型、44 武器、50 创建、51 性别、52 身高、53 体型、173 创建角色、224 取消；旧“名字/头发/脸/体格/重名检查”是转写偏差。新增 Tools/prepare_ui_text.py → Assets/UI/char_make/ui_text_ids.tsv；LXJCreationWidget 改为 名称/发型/脸型/体型/检测，去掉名字框占位提示，空名提示改“请先输入角色名称”。修 Live Coding 函数内 static 局部不重新初始化（RowLabelsText/GaugeLabels/RowY/ArrowY/GaugeY 去掉 static；教训 L078）。字体：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体，游戏内字体名未找到 → #FONTIDX 2 仍未查明，未改字体（引擎默认）。",
+    "verified": "工作提交 6e06298；py Tools/prepare_ui_text.py -> decoded 22117 bytes as gbk (base 20230131)，id 表写入 ui_text_ids.tsv；py Saved/scratch/probe_fonts.py -> 仅 MHAutoPatch.exe 宋体/MS Shell Dlg、MHExecuter.exe Arial、uninst.exe 宋体、MFC71.dll MS Shell Dlg/MS Sans Serif；live_compile 两次 Live coding succeeded；浮窗 PIE SlateInspector Snapshot 文本 创建角色/名称/性别/侠士/发型/啡色短发/脸型/鹰眼/武器/剑/身高/体型，按钮 检测(disabled)/创建/取消；Click(b94)=true 后 Snapshot 发型值 晴空长发；Screenshot -> Saved/Screenshots/LXJ501_charmake_labels.png（crop 同名 _crop）；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean、retro check OK (78 lessons)、retro report 生成 WORKFLOW-CORE.md。PIE 已停，编辑器留 L_CharMake；只 Live Coding，磁盘模块仍 22:22；未跑 UBT/自动化测试。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）字体与文字：研究区查 #FONTIDX 2 / 字体身份（固定客户端无 ttf/otf/fnt，疑似系统字体，未证实）与 #TEXT id→中文表；确认后替换引擎默认字体，并核对标题 173/名字 38 等标签文本。"
+      "reason": "（建议先）数值条：把身高/体型 USlider 颜色样式换成图集 GUAGEBAR (706,327)-(813,342) + 手柄 (816,330)-(828,342)（FSliderStyle 或自绘），浮窗 PIE/SlateInspector 验收。"
     },
     {
       "scope": "character",
-      "reason": "数值条：把身高/体格 USlider 颜色样式换成图集里的 GUAGEBAR 底图 (706,327)-(813,342) + 手柄 (816,330)-(828,342)（FSliderStyle 或自绘）。"
+      "reason": "选项中文核实：固定客户端 CharMake_SelectOption.bin / HairList_M/W / FaceList_M/W / ItemList / ModList 等；确认 侠士/啡色短发/鹰眼/剑 等标签（当前来自旧研究表，未按固定客户端重核）；可能需要研究区开卡。"
+    },
+    {
+      "scope": "character",
+      "reason": "字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、游戏内字体名未找到；需 owner 提供原作创建界面截图或允许对受保护模块做动态/进一步研究；未证实前不换字体。"
     },
     {
       "scope": "character",
@@ -31,7 +35,7 @@
     },
     {
       "scope": "character",
-      "reason": "界面行为：取消按钮（现在 ResetSelection）、重名检查按钮 disabled（无服务，需单列）、武器网格/6 姿态核对。"
+      "reason": "界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对。"
     },
     {
       "scope": "character",
@@ -39,5 +43,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16：按建议继续（先补创建界面资料包/质量，再速度工具；世界外观暂停直到创建界面确认）。本轮完成资料包第一步 + 原作图集换皮，下一步字体/文字 id。"
+  "owner_instruction": "owner 2026-12-16：按建议继续（先创建界面资料包/质量，再速度工具；世界外观暂停直到创建界面确认）。本轮完成文字 id 校正 + 字体调研（未查明）。"
 }

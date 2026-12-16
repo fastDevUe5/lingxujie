@@ -13929,3 +13929,41 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. Widget Blueprint 面板 pilot（可选，布局编辑提速；不改逻辑）。
 4. 103 场景细化（36 个 login 道具/地面/登录条）——地图复刻的顺管线。
 5. 世界外观保持暂停，等 owner 对创建界面确认后再谈。
+
+## 542. LXJ-501 完成：按固定客户端 image_msg.bin 改正创建界面文字（名称/发型/脸型/体型/检测）；字体身份未查明（2026-12-16）
+
+### 结论
+
+- **UI 文本 id 已从固定客户端核实并改正（LXJ-501）**：`#TEXT/#BTNTEXT` 的 id 解析在 `Image/image_msg.bin`（CMHFile `version=20270716 type=18468 payload=22117 base=20230131 aes-256-ecb`，**GBK** 文本表 `id<TAB>文本`，不是聊天表）。实测：`33 检测`、`38 名称`、`41 发型`、`42 脸型`、`44 武器`、`50 创建`、`51 性别`、`52 身高`、`53 体型`、`173 创建角色`、`224 取消`。旧文档/代码里的 **名字/头发/脸/体格/重名检查是转写偏差**。新增 `Tools/prepare_ui_text.py`（只读客户端 + 研究区解码器）→ `Assets/UI/char_make/ui_text_ids.tsv`；`LXJCreationWidget.cpp` 已改成 **名称/发型/脸型/体型/检测**，名字框占位提示（请输入名字）去掉（原作为空框），空名提示改为“请先输入角色名称”。
+- **Live Coding 踩到并修了一个真坑（教训 L078）**：第一次 Live Coding succeeded 后，浮窗 PIE 的 SlateSnapshot 里 inline 字面量（名称/检测）已经更新，但行标签仍是旧的 头发/脸/体格——原因是 `BuildTree`/`StepRow` 里那几组 `static const TCHAR*` 是函数内 static，Live Coding 只换函数体、不重新初始化静态局部（首次执行的值保留）。把 `RowLabelsText`/`GaugeLabels`/`RowY`/`ArrowY`/`GaugeY` 的 `static` 去掉后重编，Snapshot 变为 **名称/性别/发型/脸型/武器/身高/体型**，按钮 **检测/创建/取消**。教训已入库 `retro.py`（L078，observed/documented），`WORKFLOW-CORE.md` 已重生成。
+- **字体身份仍未查明，因此没有替换字体**：固定客户端没有 `.ttf/.otf/.fnt`；`MHCN.ini` 是不透明字节流（研究区保持 partial）；扫描散装 exe/dll 只找到**启动器**字体（`MHExecuter.exe` Arial；`MHAutoPatch.exe` 宋体(GBK)/MS Shell Dlg；`uninst.exe` 宋体；`MFC71.dll` MS Shell Dlg/MS Sans Serif），**游戏内字体名没找到**（`MHClient-Connect.exe` 是 Themida 保护的，未静态读取）。`#FONTIDX 2` → 字体/字号仍未知（“很可能是系统字体”只是假设）；面板继续用引擎默认字体。要定字体需要 owner 给一张原作创建界面截图，或允许做一次动态/受保护模块研究（需另立卡/另想办法）。
+- 验证：`py Tools/prepare_ui_text.py` → `decoded 22117 bytes as gbk` + 11 个 id 表；Live Coding succeeded（两次）；浮窗 PIE `SlateInspector` Snapshot：`创建角色 / 名称 / 性别 / 侠士 / 发型 / 啡色短发 / 脸型 / 鹰眼 / 武器 / 剑 / 身高 / 体型`，按钮 `检测(disabled) / 创建 / 取消`；真实点发型右箭头 → `晴空长发`；`CHARMAKE_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ501_charmake_labels.png`（裁切 `LXJ501_charmake_labels_crop.png`）。`log_scan` 0、`preflight` ready、`audit_tooling` clean。PIE 已停，编辑器留 `L_CharMake`。
+- 仍未做：字体（见上）、选项中文（侠士/啡色短发/鹰眼/…）未重新核实、`GUAGEBAR` 数值条仍是 `USlider` 颜色样式、Widget Blueprint 迁移未做、103 场景与世界外观未动（暂停）；按硬规则只走 Live Coding，磁盘模块仍是 22:22 的旧构建。
+
+### 官方机制三问
+
+1. **官方机制**：界面文本用 `FText`/`UTextBlock::SetText`；文本内容的来源事实来自固定客户端的 UI 消息表（研究区 CMHFile 解码）；验证用官方 `SlateInspectorToolset` 读真实控件文本；C++ 迭代走 Live Coding，但字符串字面量变更要避开函数内 static 的旧初始化（见 L078）。
+2. **官方名字**：`Tools/prepare_ui_text.py`（调研究区 `mhfile_codec.decode_record`）、`UTextBlock`、`UEditableTextBox::SetHintText`（本次改用空 hint）、`SlateInspectorToolset.Snapshot/Click`、`LiveCoding.Compile`。
+3. **与官方差**：字体仍未用原作字体（未知）；选项标签是旧研究表（未按固定客户端重核）；其他与上一块相同（C++ 树、Live Coding 验证）。
+
+### 验证
+
+- `py Tools/prepare_ui_text.py` → `decoded 22117 bytes as gbk ({'version': 20270716, 'type': 18468, 'payload_size': 22117, 'version_base': 20230131, 'mode': 'aes-256-ecb'})`；id 表见 `Assets/UI/char_make/ui_text_ids.tsv`（33/38/41/42/44/50/51/52/53/173/224）。
+- 字体扫描：`py Saved/scratch/probe_fonts.py` → `MHAutoPatch.exe -> 宋体(gbk), MS Shell Dlg(utf-16le)`、`MHExecuter.exe -> Arial(utf-16le)`、`uninst.exe -> 宋体(utf-16le)`、`MFC71.dll -> MS Shell Dlg/MS Sans Serif(ascii)`；无游戏内字体名；`Test-Path`/研究区结论：无 ttf/otf/fnt、`MHCN.ini` 不透明。
+- `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1` → 第一次 `Live coding succeeded`；修 static 后再次 `Live coding succeeded`。
+- 浮窗 PIE（`StartPIE PlayMode_InEditorFloating`）：`SlateInspector.Snapshot` 文本（`Saved/scratch/pie_tree.txt`、`pie_tree2.txt`）→ 新标签；`Click(b94)=true` 后 Snapshot 发型值 `晴空长发`；`Screenshot` → `Saved/Screenshots/LXJ501_charmake_labels.png`。
+- `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 ...`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。`py Tools/retro.py check` → OK（78 lessons）；`py Tools/retro.py report` → `WORKFLOW-CORE.md (78 lessons)`。
+
+### 覆盖与盲区
+
+- **覆盖**：UI 文本 id 从固定客户端表核实并改正；名字框占位去掉；字体调研（散装文件只查到启动器字体，游戏内未查明）；Live Coding 后真实控件文本核对；点击发型箭头仍工作；面板状态检查；教程 L078 + WORKFLOW-CORE 重生成。
+- **盲区**：字体身份未查明（未改字体）；选项中文未重新核实；`MHCN.ini` 未解码；`MHClient-Connect.exe` 受保护未读；只测 1286×760 浮窗；只 Live Coding（磁盘模块仍旧构建）；数值条/WBP/103/世界外观未做。
+
+### 下一步候选（等 owner 选）
+
+1. 数值条：把身高/体型 `USlider` 换成图集 `GUAGEBAR (706,327)-(813,342)` + 手柄 `(816,330)-(828,342)`（`FSliderStyle` 或自绘）。
+2. 选项中文核实：固定客户端的 `CharMake_SelectOption.bin` / `HairList` / `FaceList` 等（或需要研究区开卡）——确认 侠士/啡色短发/鹰眼/剑 等标签。
+3. 字体：等 owner 提供原作创建界面截图或允许受保护模块/动态研究；否则继续用引擎默认字体。
+4. Widget Blueprint 面板 pilot（可选，布局编辑提速）。
+5. 103 场景细化（36 个 login 道具/地面/登录条）；世界外观继续暂停。
