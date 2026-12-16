@@ -257,7 +257,13 @@ def terrain_height(terrain, x, z):
 
 
 def model_materials(stem, textures):
-    """Same rule as LXJ-470: opacity texture wins and makes the material masked; slot name = diffuse."""
+    """Diffuse carries the colour for the scatter leaves; opacity is the mask (same alpha channel).
+
+    LXJ-470 used the opacity texture as BaseTex, which turned the green Pfefab variants (diffuse
+    leaves_6..9) red (opacity leaves_1..4).  Alpha channels of each Pfefab leaf pair are identical
+    (measured 0/16384 pixels differing by >8), so masked + BaseTex = diffuse is enough.  The red
+    variants have diffuse == opacity and keep their existing MICs; the bark also has diffuse == opacity.
+    """
     E = exporter()
     records = E.parse_materials(INPUTS[stem + ".mod"][0])
     result = []
@@ -265,7 +271,13 @@ def model_materials(stem, textures):
     for index, record in enumerate(records):
         diffuse = (record.get("diffuse") or "").strip()
         opacity = (record.get("opacity") or "").strip()
-        chosen = opacity or diffuse
+        diffuse_stem = os.path.splitext(diffuse)[0].lower() if diffuse else ""
+        opacity_stem = os.path.splitext(opacity)[0].lower() if opacity else ""
+        if diffuse_stem and opacity_stem and diffuse_stem != opacity_stem \
+                and not diffuse_stem.startswith(("pfefab_tree_leaves_", "pfefab_grass_")):
+            raise ValueError("%s material %d unexpected colour pair diffuse=%r opacity=%r"
+                             % (stem, index, diffuse, opacity))
+        chosen = diffuse or opacity
         if not chosen:
             raise ValueError("%s material %d has no diffuse/opacity texture" % (stem, index))
         source_stem = os.path.splitext(chosen)[0].lower()
@@ -284,6 +296,7 @@ def model_materials(stem, textures):
             "source_material": record.get("name") or "",
             "diffuse": diffuse,
             "opacity": opacity,
+            "color_source": "diffuse" if diffuse else "opacity",
             "texture_stem": source_stem,
             "texture_asset": textures[source_stem],
             "masked": bool(opacity),

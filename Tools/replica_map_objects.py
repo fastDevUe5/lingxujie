@@ -197,6 +197,16 @@ def texture_index():
 
 
 def model_materials(stem, textures):
+    """Material slot -> MIC rule.
+
+    Leaf cards carry two images: the diffuse is the colour (its alpha channel is identical to the
+    opacity texture's alpha, measured 0/16384 differing pixels on every Pfefab_Grass/Tree_Leaves/Bamboo
+    leaf pair), the opacity texture supplies the cutout.  LXJ-470 used "opacity wins" and turned the
+    green Pfefab variants (e.g. diffuse leaves_6..9, grass_04..06) red/orange (opacity leaves_1..4,
+    grass_01..03); LXJ-473 switches Pfefab tree leaves and grass to diffuse.  Bamboo Branch_* stay on
+    the shared bamboo_branch colour (owner 2026-11-29 decision to keep the leaves unified green).  The
+    slot name still comes from the diffuse name (glTF material name) so existing slots stay addressable.
+    """
     E = exporter()
     path = INPUTS[stem + ".mod"][0]
     records = E.parse_materials(path)
@@ -204,7 +214,21 @@ def model_materials(stem, textures):
     for index, record in enumerate(records):
         diffuse = (record.get("diffuse") or "").strip()
         opacity = (record.get("opacity") or "").strip()
-        chosen = opacity or diffuse
+        diffuse_stem = os.path.splitext(diffuse)[0].lower() if diffuse else ""
+        opacity_stem = os.path.splitext(opacity)[0].lower() if opacity else ""
+        if diffuse_stem and opacity_stem and diffuse_stem != opacity_stem:
+            if diffuse_stem.startswith(("pfefab_tree_leaves_", "pfefab_grass_")):
+                color_source = "diffuse"
+                chosen = diffuse
+            elif opacity_stem == "bamboo_branch":
+                color_source = "opacity"
+                chosen = opacity
+            else:
+                raise ValueError("%s material %d unexpected colour pair diffuse=%r opacity=%r"
+                                 % (stem, index, diffuse, opacity))
+        else:
+            color_source = "diffuse" if diffuse else "opacity"
+            chosen = opacity or diffuse
         if not chosen:
             raise ValueError("%s material %d has no diffuse/opacity texture" % (stem, index))
         source_stem = os.path.splitext(chosen)[0].lower()
@@ -219,6 +243,7 @@ def model_materials(stem, textures):
             "source_material": record.get("name") or "",
             "diffuse": diffuse,
             "opacity": opacity,
+            "color_source": color_source,
             "texture_stem": source_stem,
             "texture_asset": textures[source_stem],
             "masked": bool(opacity),

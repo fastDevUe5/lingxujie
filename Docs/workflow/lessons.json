@@ -586,5 +586,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L043",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "叶卡颜色来源：diffuse 携色、opacity 只取 alpha；用 opacity 作 BaseTex 会把绿树/绿草染红",
+    "evidence": "LXJ-473：pfefab_tree_leaves diffuse 6-9 平均 RGB 为绿 (0,36,3)/(11,172,3)/(8,219,20)/(21,93,0)，opacity 1-4 为红 (163,18,19)/(182,71,0)/(244,164,0)/(80,11,21)；每对 alpha 逐像素相同（0/16384 像素差>8，grass/bamboo 同）；LXJ-470 的 opacity 作 BaseTex 把 greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02 渲染成红/橙；实测 KaSch proper rms=0.00 证明几何没漏镜像、法线/绕序 100% 自洽",
+    "rule": "masked 叶卡里颜色取 diffuse、alpha 取 opacity（diffuse 自带相同 alpha）；只有确认 diffuse 是遮罩（如 bamboo_branch 统一绿色，owner 2026-11-29 决定）才用 opacity 的颜色；不要一律 opacity 作 BaseTex",
+    "check": "py Tools\\replica_map_objects.py --verify -> MIC_ASSETS: 19/19 / OBJECTS_VERIFY: PASS；py Tools\\replica_map_scatter.py --verify -> MICS: 9/9 / SCATTER_VERIFY: PASS",
+    "repro": "Saved/ReplicaTexture/png/Map 的 pfefab_tree_leaves_{9,7,8,6} 与 {4,2,3,1} alpha 比较 0/16384 差>8；改 BaseTex=diffuse 并重绑后截图 ReplicaMap17_scatter_gate.png 的绿色层由红变绿",
+    "second_check": "独立数据路径：PNG 像素统计（alpha/RGB 均值）+ Saved/Screenshots/ReplicaMap17_scatter_{gate,plaza}_before.png vs 修复后截图；objects_plan.json 的 color_source=diffuse",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

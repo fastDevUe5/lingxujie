@@ -32,6 +32,7 @@ SKILL_TOKENS = (
     "replica_map_objects.py",
     "replica_map_fx.py",
     "replica_map_scatter.py",
+    "MI_pfefab_tree_leaves_9",
     "FIXED_PAYLOAD_17",
     "(clientX, clientHeight, -clientZ) × 0.01",
 )
