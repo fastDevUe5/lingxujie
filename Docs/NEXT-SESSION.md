@@ -13536,3 +13536,39 @@ py Tools/harvest_skill.py --check   # class register is up to date
 
 - 下一块 **LXJ-491（CREATE-004 运行时性别切换）**：`LXJFrontEndModes.cpp` 同时预置男女两套部件（base + 8 发 + 8 脸，各 17 个），用 sex tag 只显示当前性别；`SetHairVisible/SetFaceVisible` 按 sex 过滤；`SetPreviewStance`/`ApplyPreviewScale` 对两套都作用并保持各自脚底；男性发型数组改指 `m_hair_11/12/13`；面板检查加性别切换断言（侠女后 female base/发/脸可见、male 隐藏、女性 base 播 `SK_CreationBaseWstand_gum`，切回男性复原），PIE 截图。
 - 之后候选：CREATE-003（103 号场景/背景）、UI 图集/毛笔字体、CREATE-005（取消返回/重名/进入世界核对）、武器网格挂预览。
+
+## 532. LXJ-491 完成：创建界面运行时性别切换与女性预览显示（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-491（CREATE-004 的**运行时**部分）：`L_CharMake` 现在同时预置男女两套创建部件（各 1 base + 8 发型 + 8 脸型，共 34 个 actor），用 `CreationPreviewSexM/W` 标签只显示当前性别的 17 个；男性发型 6–8 改指 LXJ-490 导入的 `m_hair_11/12/13`。**未改资产生成路径**（除下面材质 usage 修复），未做 CREATE-003/UI 字体/闭环。
+- `LXJFrontEndModes.cpp`：新增 `SEX_COUNT/SEX_MALE/SEX_FEMALE`、`PREVIEW_SEX_TAGS[2]`、两套 `PART_BASE_MESHES`、`PART_BASE_STANCE_CLIPS[2][6]`、`PART_HAIR_MESHES[2][8]`（男性 6–8 = `m_hair_11/12/13`）、`PART_FACE_MESHES[2][8]`；新增 `PreviewSexOf/IsPreviewPart/FindPreviewBase/VisiblePreviewSex/SetPreviewSexVisible`；`SetHairVisible/SetFaceVisible` 按 sex 过滤；`SetPreviewStance` 对两套 base 各自加载自己性别的 6 个站姿 clip；`ApplyPreviewScale` 对两套各自缩放并按各自 base 包围盒补偿脚底（日志 `feet shift M ... W ...`）；`SpawnPreviewCharacter` 同时 spawn 两套、`ApplyAppearance(FLXJCharacterDef())` 设默认显隐、lift 定时器按 sex 分组；`SpawnPart` 增加按性别传入的 base 默认 clip 参数；`ApplyAppearance`/调试命令传 sex；`SetActorHiddenInGame` 只显示当前性别的 base+发+脸。
+- `LXJCreationWidget.cpp`：`LingXuJie.CharMakePanelCheck` 增补性别断言（sex 感知的 base/stance/feet/可见部件查询）：默认 sex 0 男显示/女隐藏、两套默认 `stand_gum`、男性 `SK_CreationMHair01`/`SK_CreationMFace01`；男性发型右 5–7 依次 `SK_CreationMHair11/12/13`；sex 右切侠女后女显示/男隐藏、女性 base `SK_CreationBaseWstand_gum`、女性发/脸默认 `W hair01/W face01`；女性发右/脸右 → `WHair02/WFace02`；武器右 x3 → 两性 `...stand_chang`；身高 .25/体格 .75 → 两套 `(1.050,0.950,1.050)`、各自脚底 ≤0.5 cm、34 个部件缩放；Cancel → 男显示/女隐藏、两套 `stand_gum`、scale 1。原男性/UI/键盘断言保留。
+- 侧证（浮窗真实 Slate，`SlateInspectorToolset` 的 Click/Drag）：`LXJ491_female_default.png`（侠女/头发 双办甜甜/脸 可爱/武器 剑，缩放 1，1286×760，SHA-256 `d5e6f7a9...`）与 `LXJ491_female_changed.png`（侠女/紫熏衣草/冷艳/弓；两条滑块拖到约 0.31，日志 `scale height 0.96 build 0.96 -> (0.956, 0.956, 0.956), feet shift M +0.00 W +0.00`，`stance sex 0/1 weapon 4 -> ...gung`，SHA-256 `63247acc...`）。女性部件**已着色**（见下方材质 usage 修复）。
+- 修掉 LXJ-490 的一个资产缺陷：**commandlet 新建的 M_Char_* 材质缺 `used_with_skeletal_mesh`**，PIE 日志 18 条 `missing usage flag SkeletalMesh! Default Material will be used in game`，女性整片显示默认灰材质；材质槽/贴图本身是对的（`M_Char_w_women -> T_w_women` 等已读回）。`Tools/build_character.py::ensure_material` 现在对新建和已存在缺 flag 的材质显式置位；scratch `repair_creation_material_usage.py` 扫描共享 `M_Char_*` 目录，把 28 个缺 flag 的材质置位并保存，重跑 `REPAIR_MATERIAL_USAGE: changed=28` → `changed=0`；`probe_material_usage.py` 显示 `used_with_skeletal_mesh=True`；修复后 PIE 无该警告。
+- 允许清单：材质扫描顺带加载了 3 个无引用遗留实验材质并报编译失败（`M_Char_m_moomyung_dds` 缺贴图输入；`M_LowSet_Armor_rot90/uvswap` 缺 AppendVector 输入 A；来源 `Saved/scratch/moomyung_dds.py`/`rot90_test.py`/`uvswap_test.py`；`AssetRegistry.get_referencers` 返回空）。已在 `Assets/Map/log_allowlist.json` 加 3 条带原因/日期/count=1 的条目；未删资产。**其中 10 个非本次日志点名的 M_Char_*（如 `M_Char_duru_*`、`M_Char_gum2*`、`M_Char_m_moomyung_*`、`M_Char_sm_dress02-01`）也因同一缺失被置位；只改 usage flag，不改材质图。**
+
+### 官方机制三问
+
+1. **官方机制**：分部件继续用 `USkinnedMeshComponent::SetLeaderPoseComponent`（`SkinnedMeshComponent.h:1884`）；单节点动画 `SetAnimation/Play`；缩放 `USceneComponent::SetRelativeScale3D`；腿底保持 `AActor::GetActorBounds`；性别切换通过 UMG 按钮 delegate → `ULXJCharMakeGameMode::ApplyAppearance` → `AActor::SetActorHiddenInGame` 只显示当前性别的 17 个 actor；材质 usage 用 `UMaterial::set_editor_property("used_with_skeletal_mesh", True)` + `MaterialEditingLibrary.recompile_material`。没有新的动画/姿态系统，也没有改类布局。
+2. **官方名字**：`USkinnedMeshComponent::SetLeaderPoseComponent`、`UAnimSingleNodeInstance::GetAnimationAsset`、`AActor::SetActorHiddenInGame`、`AActor::GetActorBounds`、`USceneComponent::SetRelativeScale3D`、`UMaterial` 的 `used_with_skeletal_mesh`、`MaterialEditingLibrary.recompile_material`、`AssetRegistry.get_referencers`。`CreationPreviewSexM/W` 和 `CreationPreview*` 是项目 actor tag 约定。
+3. **与官方差**：本轮前只有男性一套 17 个 actor，女性库虽导入但运行时不 spawn；现在两套同时 spawn，用 tag 只显示当前套（客户端是重建角色，视觉等价；隐藏套仍保留 tick 以支持即时切换）；男性发型 6–8 旧数组指 `m_hair06..08`，已改指固定客户端 `HairList_M` 的 `m_hair_11/12/13`；LXJ-490 commandlet 新建材质未自动带 `used_with_skeletal_mesh`（GUI 编辑器自动带），已按官方材质 API 显式置位。
+
+### 验证（实际跑过，2026-12-16）
+
+- Live Coding 迭代：首次 `Live coding succeeded`（性别切换核心）；第二次 `Live coding failed`，console 报 `LXJCreationWidget.cpp(882): error C2065: 'HAIR_STYLE_COUNT': 未声明的标识符`（常量只在 `LXJFrontEndModes.cpp` 匿名命名空间），改为局部 8 后 `Live coding succeeded`；之后仅改测试循环再 Live Coding 成功。最终落盘：`py Tools/editor_restart.py --action close --reason "final UBT build so the on-disk module matches the LXJ-491 Live Coding patches (sex switch preview)"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`、`module: 20:52:19`；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。
+- 最终 UBT 模块重开编辑器后 PIE（`L_CharMake`）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`。日志含 `CHARMAKE: sex 0 parts spawned - 1 base, 8 hair, 8 face`、`sex 1 parts spawned - 1 base, 8 hair, 8 face`、`parts -> sex 1, hair 0, face 0 visible`、`stance sex 0/1 weapon 4 -> ...gung`、`scale height 0.96 build 0.96 -> (0.956, 0.956, 0.956), feet shift M +0.00 W +0.00`、`stance sex 0/1 weapon 3 -> ...chang`、`parts -> sex 0, hair 0, face 0`（Cancel 后）。
+- 材质修复验证：`bash Tools/uepy.sh Saved/scratch/repair_creation_material_usage.py` 首次 `changed=28`、重跑 `changed=0`；`bash Tools/uepy.sh Saved/scratch/probe_material_usage.py` → `M_Char_w_women used_with_skeletal_mesh=True`、`M_Char_m_hair_11=True`、`M_Char_map10_push=True`；修复前 PIE 日志 18 条 `missing usage flag SkeletalMesh`，修复后的 PIE 无。`Saved/scratch/check_female_materials.py` 显示女性 base 8 槽全部指向 `M_Char_*` 且贴图 `T_w_women/T_W_handfoot/T_map10/T_w_kirin_s` 等已绑定。
+- 真实 Slate 交互（浮窗）：Click 性别右 `b64` → 侠女；Click 头发右 `b66` → 紫熏衣草；脸右 `b68` → 冷艳；武器右 x4 → 弓；Drag 身高 `sl3`→`x29` → `scale height 0.96 build 1.00 -> (1.000, 0.956, 1.000)`；Drag 体格 `sl4`→`x29` → `scale height 0.96 build 0.96 -> (0.956, 0.956, 0.956)`；截图如上。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（加了 3 条 allowlist 后）；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（67 lessons，新增 3 条）。
+- 现场：编辑器最终 pid 11988，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。本轮 close：19:51 的窗口过期后（20:53 左右）做最终 UBT 一次；重开后已恢复兰州图与默认机位。
+
+### 偏差、覆盖与盲区
+
+- **偏差**：① LXJ-490 的 commandlet 材质缺 `used_with_skeletal_mesh`；修了 `build_character.ensure_material` 并把 28 个现有 `M_Char_*` 只置位（不是 18 个——脚本扫描整个共享材质目录；包含 10 个非本次日志点名的）→ 若不重新导入，资产上的置位是本地 Content 状态，不入 git；全新重建后重跑导入工具会由新 `ensure_material` 置位。② Live Coding 首次失败是跨翻译单元常量 `HAIR_STYLE_COUNT`，已修。③ 男性新发型测试首次写错循环（点 1 次后 hair 已是 Index+1），失败 3 条后修成先点 5 次再检查 5/6/7。④ 真实 Slate 截图前女性是灰模（usage flag），截图已用修复后的资产重拍。⑤ 组件读回在 PIE 运行中不可用（`EditorAssetLibrary` 返回 False/None）；停止 PIE 后才读到。
+- **覆盖**：两套 34 actor 的 spawn/显隐、sex tag、男性 hair 5–7 新资产、两套各自 6 种站姿（至少 0/3/4 切换通过）、两套缩放与各自脚底、34 部件、Cancel 复原、面板检查全 PASS、真实 Slate 5 次点击+2 次拖动、女性着色、材质 usage 置位、最终 UBT/run_tests、全部日志/工作流门禁。
+- **盲区（未验证不得声称）**：女性外观/站姿与客户端的逐项视觉对照（本机没有 103/建角场景参考截图；女性姿态、衣摆、头发贴合未量化）；8 个女性发型/8 个脸型的逐项切换只验证了 1/2 与网格名，未全部截图；6 种站姿的每一步视觉切换未逐张截图；`w_face07/08` 等共用贴图是否角色正确；两套隐藏的 actor 仍 tick（性能未测）；武器网格仍不挂预览；103 号场景/UI 图集/毛笔字体/CREATE-005 未做；3 个遗留实验材质未删除，仅 allowlist。
+
+### 下一步
+
+- 候选：① CREATE-003（103 号场景与预览交互，先读 `MAP-RECONSTRUCTION-SOP.md` 并核对 103 的 `map/stm/hfl` 数据）；② UI 图集 + 毛笔字体接入（面板仍是代码样式）；③ CREATE-005（取消返回登录、重名检查服务、进入世界后的数值/外观核对）；④ 清理 `M_Char_m_moomyung_dds`/`M_LowSet_Armor_rot90/uvswap` 等无引用实验材质或补修（可顺手减少 allowlist）。未开工前先写新任务卡并把 `current.json` 改成 `in_progress`。

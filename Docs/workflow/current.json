@@ -3,29 +3,33 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-490 完成：女性创建部件库 CreationPartsW（17 部件，7 base clips）与男性发型 6-8 修正（m_hair_11/12/13）已导出并官方导入、材质槽读回通过；运行时性别切换留 LXJ-491。",
+  "phase": "LXJ-491 完成：L_CharMake 运行时性别切换/女性预览显示（两套 34 actor、sex tag、两性站姿/缩放/脚底、男性 hair 6-8 新资产）；同时修 LXJ-490 commandlet 材质缺 SkeletalMesh usage 的灰模问题。",
   "last_completed": {
-    "id": "LXJ-490",
-    "file": "Docs/tasks/LXJ-490-charmake-female-parts-library.md",
-    "commit": "238ec7f",
-    "summary": "固定客户端 man.chx/woman.chx、HairList/FaceList_M/W、ItemList、ModList_M/W（simple/AES + CRC）读回两库表写入 Assets/UI/character_creation_parts.json；女性 base w_body01+手/鞋+w23250/w27250 用 --rig w_hair01 重索引到 96 骨女性 rig（395 权重/0 回退）并带 7 站姿 clip，8 女性发型 w_hair01..05/w_hair_11..13，8 脸型 w_face01..08；男性发型 6-8 按 HairList_M 改为 m_hair_11/12/13。新增 creation_part_lists.py、import_creation_female/male_hair 包装与 import_creation_libraries.sh；export/build 读 manifest 支持两库；修 --rig 3 元组解包；ensure_material 加 does_asset_exist 守卫；lxj_sources 加研究区 extracted/Character 的 mod/texture 回退；build_character 加 w_hair 双面与 w23250/w27250 外推。未改运行时代码。",
-    "verified": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)；py Tools/export_creation_parts.py --library female -> creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head), 17 of 17 exported；--library male --only m_hair_11,m_hair_12,m_hair_13 -> 3 of 3 exported；--library all --check -> creation_base clips (7), creation_base_w clips (7), 34 part glTF(s) present。GUI pilot（每次≤12资产）：m_hair_11/w_hair02/w_hair11/w_face07 各 1/1，CREATION_PILOT PASS failures=0，slots=1 bad=0。commandlet：bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS（17/17）、MALE_HAIR_IMPORT: PASS（3/3），exit 0（首次因新材质先 load_asset 报 LoadAsset failed 且 exit 1；加 ensure_material does_asset_exist 守卫后重跑干净）。重开编辑器后 bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0（female base 8 slots bad=0；7 个 SK_CreationBaseWstand_*；8 女发、8 女脸、3 男发各 1 _Anim）。门禁：bash Tools/log_scan.sh -> RESULT: 0 (hard 0,new errors 0,new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> up to date；py Tools/retro.py check -> OK (64 lessons, +4)。现场：编辑器 pid 26476 停在 L_ReplicaMap17 (287 actors)、默认机位 (8950,-6200,3900) yaw 0 pitch -2、windows none。"
+    "id": "LXJ-491",
+    "file": "Docs/tasks/LXJ-491-charmake-sex-preview-switch.md",
+    "commit": "54a948e",
+    "summary": "LXJFrontEndModes.cpp 同时预置男女两套创建部件（各 base+8 发+8 脸），按 CreationPreviewSexM/W 标签只显示当前性别；男性发型 6-8 改指 m_hair_11/12/13；两套各自 6 持械站姿、身高/体格缩放与各自脚底补偿；spawn 站姿默认 clip 按性别；lift 按 sex 分组；ApplyAppearance 与调试命令传 sex。LXJCreationWidget.cpp 的 CharMakePanelCheck 增补性别断言（默认男显示/女隐藏、切侠女后女显示/男隐藏、女性 base stance、发型/脸/武器、男性发 5-7 新资产、两套 scale、各自脚底、34 部件、Cancel）。材料：commandlet 新建 M_Char_* 缺 used_with_skeletal_mesh 导致女性灰模；build_character.ensure_material 置位，scratch 脚本给 28 个现有 M_Char_* 只置位（重跑 changed=0）；3 个无引用实验材质编译警告加入 log_allowlist。未改资产生成路径（除 usage），未做 CREATE-003/UI/闭环。",
+    "verified": "Live Coding：核心改动首次成功；第二次失败 C2065 HAIR_STYLE_COUNT（跨翻译单元常量），改局部 8 后成功；测试循环离一失败 3 条后修正。最终 UBT：py Tools/editor_restart.py close -> bash Tools/build_all.sh --skip-level -> Result: Succeeded, module 20:52:19；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。最终模块重开后 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；日志 sex 0/1 parts spawned 1 base+8 hair+8 face、parts -> sex 1、stance sex 0/1 weapon 4 -> ...gung、scale height .96 build .96 -> (0.956,0.956,0.956), feet shift M +0.00 W +0.00、stance sex 0/1 weapon 3 -> ...chang。真实 Slate（浮窗）：Click 性别右/发右/脸右、武器右 x4、Drag 两条滑块；截图 LXJ491_female_default.png（侠女/双办甜甜/可爱/剑，sha256 d5e6f7a9...）与 LXJ491_female_changed.png（侠女/紫熏衣草/冷艳/弓，缩放 0.956，sha256 63247acc...）。材质：repair_creation_material_usage changed=28 后 changed=0；probe_material_usage 全 True；修复前 PIE 18 条 missing usage flag SkeletalMesh、修复后无。check_female_materials：女性 base 8 槽全 M_Char_* 且贴图已绑定。门禁：log_scan RESULT: 0（加 3 条 allowlist 后）；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（67 lessons，+3）。现场：编辑器 pid 11988 停在 L_ReplicaMap17（287 actors）默认机位 (8950,-6200,3900) yaw 0 pitch -2、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "LXJ-491（接 CREATE-004 运行时）：L_CharMake 同时预置男女两套部件（base+8 发+8 脸）按 sex 只显示当前性别；男性发型数组改指 m_hair_11/12/13；站姿/身高/体格缩放同时作用并保持各自脚底；面板检查加性别切换断言与 PIE 截图。"
+      "reason": "CREATE-003：L_CharMake 接 103 号场景/背景与预览交互（固定客户端 research extracted/Map 已有 103.map/.stm/.hfl/.vch/.vcl）——先读 MAP-RECONSTRUCTION-SOP.md，核对 103 数据与镜头。"
     },
     {
       "scope": "character",
-      "reason": "CREATE-003：L_CharMake 接 103 号场景/背景与预览交互（当前只有天空/灯光，无地面/103 场景）。"
+      "reason": "UI：接入 UI 图集与毛笔字体（面板目前仍是代码样式），再核对建角界面 251×389 原图/文案。"
     },
     {
       "scope": "character",
-      "reason": "LXJ-492（UI）：UI 图集与毛笔字体接入（当前面板仍是代码样式）；随后 CREATE-005 重名检查/取消返回登录/进入世界后的数值外观核对与完整创建闭环。"
+      "reason": "CREATE-005：取消返回登录、重名检查服务、进入世界后的数值/外观核对与完整创建闭环（当前创建后只 travel 到 L_CharSelect）。"
+    },
+    {
+      "scope": "character",
+      "reason": "清理/补修无引用实验材质 M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap（当前在 log_allowlist 里），减少 allowlist 债务。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-489（CREATE-004 预览联动）、LXJ-490（女性创建部件库 + 男性发型表修正）已完成；下一步 LXJ-491 接运行时性别切换，再补 103 场景、UI 图集/字体与 CREATE-005 闭环。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ491（运行时性别切换）已完成；下一步 CREATE-003/UI/CREATE-005。"
 }
