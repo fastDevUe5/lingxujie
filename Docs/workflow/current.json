@@ -3,19 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-489 完成：创建预览接身高/体格缩放 + 武器行 6 种持械站姿（stand_gum/kwon/do/chang/gung/amki）；下一步女性外观/103 场景/UI 字体/完整闭环。",
+  "phase": "LXJ-490 完成：女性创建部件库 CreationPartsW（17 部件，7 base clips）与男性发型 6-8 修正（m_hair_11/12/13）已导出并官方导入、材质槽读回通过；运行时性别切换留 LXJ-491。",
   "last_completed": {
-    "id": "LXJ-489",
-    "file": "Docs/tasks/LXJ-489-charmake-preview-stance-scale.md",
-    "commit": "365de27",
-    "summary": "owner 2026-12-16“先完成角色创建界面”的下一块：完成 LXJ-489（CREATE-004 预览联动部分）。creation_base glTF 导 7 clip（stand_default + stand_gum/kwon/do/chang/gung/amki），官方 Interchange 导入成 7 个 SK_CreationBasestand_* AnimSequence（旧 SK_CreationBase_Anim 保留）；ApplyAppearance 按武器行切 base 单节点动画（默认剑 stand_gum），按 (BuildScale,HeightScale,BuildScale) 缩放 base+8 发型+8 脸型全部部件并用包围盒偏移把脚底 Z 补回；滑块回调即时通知预览。build_creation_parts 默认目标改为运行库 CreationParts 并加 --only/动画读回；新增 import_creation_base 包装解决 uepy 无 argv。未做女性/武器网格/103 场景/UI 图集/font/闭环。",
-    "verified": "py Tools/export_creation_parts.py --only creation_base -> creation_base ok ... clips=stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki / 1 of 1 exported；py Tools/export_creation_parts.py --check -> 17 part glTF(s) present；bash Tools/uepy.sh Tools/import_creation_base.py -> creation_base 8 animation(s): SK_CreationBase_Anim + SK_CreationBasestand_{amki,chang,default,do,gum,gung,kwon}；13 slot(s) / 1 of 1 part(s) imported。最终 UBT bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。重开编辑器后 PIE L_CharMake：bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（日志 base stance clip SK_CreationBasestand_gum；stance weapon 1/2/3 -> kwon/do/chang；scale height .95 build 1.05 -> (1.050,0.950,1.050), feet shift +0.00；17 部件缩放；Cancel -> gum + scale 1 + feet -1.37）。真实 Slate 浮窗：stance weapon 1..5 -> kwon/do/chang/gung/amki、Cancel -> gum；截图 Saved/Screenshots/LXJ489_default_stance.png 与 LXJ489_stance_gung_scale.png（面板武器=弓、头发=晴空长发、脸=慈祥、身高 0.18）。门禁：log_scan RESULT: 0；audit_tooling clean；audit_data skill doc matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check OK（60 lessons，新增 3 条）；preflight ready；编辑器最终 pid 4544，停在 L_ReplicaMap17 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
+    "id": "LXJ-490",
+    "file": "Docs/tasks/LXJ-490-charmake-female-parts-library.md",
+    "commit": "238ec7f",
+    "summary": "固定客户端 man.chx/woman.chx、HairList/FaceList_M/W、ItemList、ModList_M/W（simple/AES + CRC）读回两库表写入 Assets/UI/character_creation_parts.json；女性 base w_body01+手/鞋+w23250/w27250 用 --rig w_hair01 重索引到 96 骨女性 rig（395 权重/0 回退）并带 7 站姿 clip，8 女性发型 w_hair01..05/w_hair_11..13，8 脸型 w_face01..08；男性发型 6-8 按 HairList_M 改为 m_hair_11/12/13。新增 creation_part_lists.py、import_creation_female/male_hair 包装与 import_creation_libraries.sh；export/build 读 manifest 支持两库；修 --rig 3 元组解包；ensure_material 加 does_asset_exist 守卫；lxj_sources 加研究区 extracted/Character 的 mod/texture 回退；build_character 加 w_hair 双面与 w23250/w27250 外推。未改运行时代码。",
+    "verified": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)；py Tools/export_creation_parts.py --library female -> creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head), 17 of 17 exported；--library male --only m_hair_11,m_hair_12,m_hair_13 -> 3 of 3 exported；--library all --check -> creation_base clips (7), creation_base_w clips (7), 34 part glTF(s) present。GUI pilot（每次≤12资产）：m_hair_11/w_hair02/w_hair11/w_face07 各 1/1，CREATION_PILOT PASS failures=0，slots=1 bad=0。commandlet：bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS（17/17）、MALE_HAIR_IMPORT: PASS（3/3），exit 0（首次因新材质先 load_asset 报 LoadAsset failed 且 exit 1；加 ensure_material does_asset_exist 守卫后重跑干净）。重开编辑器后 bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0（female base 8 slots bad=0；7 个 SK_CreationBaseWstand_*；8 女发、8 女脸、3 男发各 1 _Anim）。门禁：bash Tools/log_scan.sh -> RESULT: 0 (hard 0,new errors 0,new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> up to date；py Tools/retro.py check -> OK (64 lessons, +4)。现场：编辑器 pid 26476 停在 L_ReplicaMap17 (287 actors)、默认机位 (8950,-6200,3900) yaw 0 pitch -2、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "CREATE-004 剩余：女性身体/8 发型/8 脸型资产导入与性别预览联动（当前 sex=侠女仍显示男性部件，只改标签与重置规则）。"
+      "reason": "LXJ-491（接 CREATE-004 运行时）：L_CharMake 同时预置男女两套部件（base+8 发+8 脸）按 sex 只显示当前性别；男性发型数组改指 m_hair_11/12/13；站姿/身高/体格缩放同时作用并保持各自脚底；面板检查加性别切换断言与 PIE 截图。"
     },
     {
       "scope": "character",
@@ -23,9 +23,9 @@
     },
     {
       "scope": "character",
-      "reason": "CREATE-005/UI：UI 图集与毛笔字体接入、重名检查/取消返回登录/进入世界后的数值外观核对与完整创建闭环。"
+      "reason": "LXJ-492（UI）：UI 图集与毛笔字体接入（当前面板仍是代码样式）；随后 CREATE-005 重名检查/取消返回登录/进入世界后的数值外观核对与完整创建闭环。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。已完成 CREATE-002（LXJ-488）与 CREATE-004 的预览联动部分（LXJ-489：身高/体格缩放 + 6 持械站姿）；下一步女性外观、103 场景/UI 字体与 CREATE-005 完整闭环。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-489（CREATE-004 预览联动）、LXJ-490（女性创建部件库 + 男性发型表修正）已完成；下一步 LXJ-491 接运行时性别切换，再补 103 场景、UI 图集/字体与 CREATE-005 闭环。"
 }

@@ -13483,3 +13483,56 @@ py Tools/harvest_skill.py --check   # class register is up to date
 ### 下一步
 
 - 下一块候选（由 owner 定）：① 创建界面女性外观（女性身体/8 发型/8 脸型资产与性别预览联动）；② 103 号场景/背景（CREATE-003）；③ UI 图集与毛笔字体；④ CREATE-005 完整创建闭环（取消返回、重名服务、进入世界后的数值/外观核对）。未开工前先写新任务卡并把 `current.json` 改成对应状态。
+
+## 531. LXJ-490 完成：女性创建部件库 + 男性发型 6-8 按 HairList_M 修正（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-490（CREATE-004 的**资源**部分）：从固定客户端表读回并建好**女性创建部件库** `Content/Moxiang/Skeletal/CreationPartsW/**`（base + 8 发型 + 8 脸型，共 17 个部件，base 带 7 个持械站姿 clip），同时把**男性发型 6–8** 按固定客户端 `HairList_M` 从错的 `m_hair06..08` 修正为 `m_hair_11/12/13` 并导入 `CreationParts`。**未改运行时**，性别切换/显示属下一张卡 LXJ-491。
+- 新增 `Tools/creation_part_lists.py`：解固定客户端 `HairList_M/W`、`FaceList_M/W`（simple 记录，CRC）、`ItemList` 与 `ModList_M/W`（AES-256-ECB zero-key，CRC）、`man.chx/woman.chx`；把两库表写进 `Assets/UI/character_creation_parts.json`（含 10 个输入文件 SHA-256），并校验 42 个 `.mod` 存在；`--check` 与生成结果逐字节一致。
+- 固定客户端读回的表：**male** base `m_body01,m_hand01,m_shoes01,23250,27250`，rig `m_body01`，hair `m_hair01..05,m_hair_11,m_hair_12,m_hair_13`，face `m_face01..08`；**female** base `w_body01,w_hand01,w_shoes01,w23250,w27250`，rig `w_hair01`（base 用 `--rig`、脸用 `--bones`），hair `w_hair01..05,w_hair_11,w_hair_12,w_hair_13`，face `w_face01..08`。默认衣/鞋按 `ItemList` col32：24250→col32=152→`ModList_M[152]=23250_lod2`→`23250`、`ModList_W[152]=w23250_lod2`→`w23250`；28250→col32=210→`ModList_M[210]=27250`、`ModList_W[210]=w27250`。
+- 工具链：`export_creation_parts.py` 改读 manifest，`--library male|female|all`、`--only`、`--check`；`build_creation_parts.py` 改读 manifest，按库切换目标 `CreationParts`/`CreationPartsW`，输出 `CREATION_PARTS_BUILD: PASS/FAIL`；新增 `import_creation_female.py`、`import_creation_male_hair.py` 与 `Tools/import_creation_libraries.sh`（两次官方 `UnrealEditor-Cmd.exe -run=pythonscript`，先检查 GUI 编辑器已关）。`lxj_sources.py` 为 mod/texture 加研究区 `extracted/Character` 回退（项目来源优先，且纹理在所有项目扩展名都试完后再回退）；`export_mod_anim_gltf.py` 修 `--rig` 对 3 元组 `bone_records` 的 unpack bug（保留第 3 字段）；`build_character.py` 加 `w_hair` 双面、`w23250/w27250` 外推，及 `ensure_material` 的 `does_asset_exist` 守卫。
+- `w_body01` 的 mod 声明两份 96 骨（192 条目，唯一 96），权重只引用第二链（20 个索引全 >96）；女性 base 用 `--rig w_hair01.mod` 重索引到 96 骨女性 rig：`96 bones (remapped 395 weight records, 0 fell back to head)`。
+- 导入：`bash Tools/import_creation_libraries.sh` → `FEMALE_LIBRARY_IMPORT: PASS`（17/17 parts，base 7 anims）、`MALE_HAIR_IMPORT: PASS`（3/3 parts），commandlet exit 0；读回 `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`（female base 8 槽、其余每件 1 槽，bad=0）。
+
+### 官方机制三问
+
+1. **官方机制**：数据源是固定客户端自己的 chx/list/物品表；实现仍走既有官方路径——glTF 导出用 `Tools/export_mod_anim_gltf.py`，官方 Interchange 导入由 `UAssetImportTask`（`Tools/build_creation_parts.py`），多 clip 经 Interchange 成为 `UAnimSequence`；女性 base 的重复骨链用导出器既有 `--rig` 按骨名重索引到 96 骨 rig。没有新建动画/材质系统。
+2. **官方名字**：`UAssetImportTask`、`Interchange`、`USkeletalMesh`、`USkeleton`、`UAnimSequence`；数据侧 `man.chx`/`woman.chx`、`HairList_M/W`、`FaceList_M/W`、`ItemList`、`ModList_M/W`。
+3. **与官方差**：此前 `CreationParts` 的男性发型 6–8 用了 `m_hair06..08`，与固定客户端 `HairList_M` 的 `m_hair_11/12/13` 不符；女性库在此之前不存在；`w_body01` 的双骨链和 `--rig` 的 3 元组崩溃让女性 base 不能直接导；`lxj_sources` 只覆盖 `Saved/CharacterExtraction`、`Assets/Moxiang/client_sources` 与旧研究区 `resources/`，找不到只在研究区 `extracted/Character` 的 `w_*` mod（项目 store 里其实已有女性纹理，缺的是 mod）。本轮按固定客户端表与官方导入路径修正，不靠猜文件名。
+
+### 输入冻结（SHA-256，来自 manifest）
+
+| 输入 | SHA-256 |
+| --- | --- |
+| client/Resource/Client/HairList_M.bin | `1bca2c521ca469870009c203b4a6ff9c5c305deaa46a945947251a5222c4dad1` |
+| client/Resource/Client/HairList_W.bin | `a510a588cc4e1a365c98d19ce92c5813d54bf159883045294c20715c72d3d865` |
+| client/Resource/Client/FaceList_M.bin | `df3ca1adfc7b77990b00d76e461239fddfd9ce3f57af20094356a03b1e4e1cd3` |
+| client/Resource/Client/FaceList_W.bin | `436c29a7703a71bdd0c49ff0439eb1ec0a914bfe983be6c5588860a9308d8659` |
+| client/Resource/Client/ModList_M.bin | `9fb6e67701007ae52407c580bcf4950da9549f07b7230b971060a9aee9a81434` |
+| client/Resource/Client/ModList_W.bin | `1426a36f283ae87ade367d3e52aa8fa41ff252192c366edd8d92b9b3d3cff05a` |
+| client/Resource/ItemList.bin | `eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534` |
+| extracted/Character/man.chx | `d19db7a58ed7c1ee806f4ace2711b2be92f9b1f5edf3c0efffa11018bd056bd7` |
+| extracted/Character/woman.chx | `796dac53b6ae6ae960173272a41ab7b34dafe23731ac54d80e45c303c9716577` |
+| Assets/UI/char_make_options.json | `4c37e4af29ca36020c4abea808fb9aee8561b9f4a1f916981fc8e3b77dc35ef2` |
+
+### 验证（实际跑过，2026-12-16）
+
+- `py Tools/creation_part_lists.py --write` → 写出 `Assets/UI/character_creation_parts.json`；`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)`（male/female 的 base/hair/face 三行表如上）。
+- `py Tools/export_creation_parts.py --library female` → `creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)`，`17 of 17 exported`；`py Tools/export_creation_parts.py --library male --only m_hair_11,m_hair_12,m_hair_13` → `3 of 3 exported`；`py Tools/export_creation_parts.py --library all --check` → `creation_base clips: stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki`、`creation_base_w clips: ...`、`34 part glTF(s) present in ...`。
+- GUI pilot（每次 ≤12 资产，作为 commandlet 前的探路）：`m_hair_11`（男性）、`w_hair02`（tif 女性发）、`w_hair_11`（dds 女性发）、`w_face07`（研究区回退纹理）各自 `1 of 1 part(s) imported`；读回 `CREATION_PILOT: PASS failures=0`，四个部件均 `slots=1 bad=0`（`M_Char_m_hair_12`、`M_Char_w_hair02`、`M_Char_w_hair_11`、`M_Char_w_face_new_01`）。
+- 首次 commandlet 女性导入：Python 侧 `17 of 17 part(s) imported`、`CREATION_PARTS_BUILD: PASS (17/17)`，但日志有 12+ 条 `LogEditorAssetSubsystem: Error: LoadAsset failed ... Asset Registry`、引擎 exit 1；定位为 `build_character.ensure_material` 对尚不存在的新材质先 `load_asset`。加 `does_asset_exist` 守卫后重跑：`bash Tools/import_creation_libraries.sh` → `FEMALE_LIBRARY_IMPORT: PASS`、`MALE_HAIR_IMPORT: PASS`，commandlet exit 0，日志无该错误。
+- 重开编辑器后（pid 26476）`bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py` → `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`；female `creation_base_w slots=8 bad=0`，7 个 `SK_CreationBaseWstand_*`；8 女发 `SK_CreationWHair01..05/11..13` 各 1 个 `_Anim`；8 女脸 `SK_CreationWFace01..08` 各 1 个 `_Anim`；male `SK_CreationMHair11/12/13` 各 1 个 `_Anim`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（64 lessons，新增 4 条）。
+- 现场：编辑器 pid 26476，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。本轮重启记录：19:51、20:02、20:32 三次；20:30 因 1 小时限额等到 19:30 的项过期后才 close；close 被「保存内容」模态框挡住，用 `Saved/scratch/list_windows.ps1` 找到并点「保存选中项」后编辑器退出（详见教训）。
+
+### 偏差、覆盖与盲区
+
+- **偏差（已修/已记录）**：① 旧 `CreationParts` 男性发型 6–8 用 `m_hair06..08`，与固定客户端 `HairList_M` 不符；本轮只导入新的 `m_hair_11/12/13`，旧 `m_hair06..08` 资产保留未删（运行时数组仍在指向它们，LXJ-491 再切）。② `export_mod_anim_gltf.py --rig` 原先 2 元组解包崩溃；已修为保留 `record[2:]`。③ 首次 commandlet 导入新材质产生 `LoadAsset failed` 并让引擎 exit 1；给 `ensure_material` 加 `does_asset_exist` 守卫后干净（已改到 `build_character.py`，本轮卡允许范围已注明）。④ `lxj_sources` 新增研究区 `extracted/Character` 的 mod/texture 回退；项目 store 里本已有女性纹理，缺的是 `w_*` mod。⑤ 两次 GUI pilot 之外的资产只走 commandlet；`Save Content` 模态框使第一次 close 失败，第二次等限额过期后才成功（`Saved/scratch/list_windows.ps1` 定位）。
+- **覆盖**：固定客户端表读回（CRC + 输入哈希）、两库 manifest、女性 17 个部件与 7 个 base clip、男性 3 个新发型的导出/官方导入/网格/骨架/动画/材质槽读回、`--rig` 重映射、两个 commandlet 退出码与 PASS 标记、日志/工具/数据门禁。
+- **盲区（未验证不得声称）**：**运行时性别切换/女性部件显示未做（LXJ-491）**；女性部件在 PIE 的外观、站姿、身高/体格缩放、脚底补偿、与男性切换后的脚底/相机未验证；`w_face07/08` 的造型与 `w_hair_02/04/05` 等 `tif/dds` 贴图的观感未与客户端同机位对照；女性 `w_body01` 的 `--rig` 重映射逐顶点一致性未验证；女性衣摆外推（`w23250/w27250`）与头发双面只在材质规则层加了前缀，未 PIE 目检；`w_hair_11/12/13` 与男性新发型的发型语义顺序只由 `HairList` 读回，未截图逐项核对；旧 `m_hair06..08` 未删除；未做 Shipping cook。
+
+### 下一步
+
+- 下一块 **LXJ-491（CREATE-004 运行时性别切换）**：`LXJFrontEndModes.cpp` 同时预置男女两套部件（base + 8 发 + 8 脸，各 17 个），用 sex tag 只显示当前性别；`SetHairVisible/SetFaceVisible` 按 sex 过滤；`SetPreviewStance`/`ApplyPreviewScale` 对两套都作用并保持各自脚底；男性发型数组改指 `m_hair_11/12/13`；面板检查加性别切换断言（侠女后 female base/发/脸可见、male 隐藏、女性 base 播 `SK_CreationBaseWstand_gum`，切回男性复原），PIE 截图。
+- 之后候选：CREATE-003（103 号场景/背景）、UI 图集/毛笔字体、CREATE-005（取消返回/重名/进入世界核对）、武器网格挂预览。
