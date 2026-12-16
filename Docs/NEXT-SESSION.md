@@ -13854,3 +13854,39 @@ py Tools/harvest_skill.py --check   # class register is up to date
 
 - **LXJ-499（进行中）**：先问 owner 能否重启编辑器 → 验证 `ScaleToFit` 后创建面板约 239×370 px @1286×731 客户区（高度占比 ≈50.6%）。
 - 之后仍按“先角色创建界面、owner 确认后再谈世界”的顺序：面板底图/标题栏（需定位 atlas 或请 owner 提供）、顶部/底部 login_bar（资产已在研究区）、字体（缺）、取消/重名检查（无服务，需单列）、武器网格/姿态核对、103 场景细化。
+
+## 540. LXJ-499 完成：重启后 UMG ScaleToFit(1024x768) 生效（面板 166x258→234x363）；创建界面为何不如地图复刻顺与工具复盘（2026-12-16）
+
+### 结论
+
+- **LXJ-499 PASS（实测）**：owner 同意后重启编辑器（先 `editor_restart.py --action close --force` 关闭，再 `EditorGuard -Action restart -ApplyLayout` 拉起，pid 已换；前一次 22:46 的 restart 记录因 EditorGuard 对运行中编辑器“只关模态框不关进程”而没有真正重启，已用 --force 补记说明）。重启后加载 `L_CharMake` → `Tools/set_charmake_view.py` → 浮窗 PIE → `SlateInspector.Snapshot(ref=w5)`：面板控件仍在（`Saved/scratch/pie_tree.txt`，41 行）；截图 `Saved/Screenshots/LXJ499_panel_scale_after.png`；`measure_panel.py`：面板 **234×363 px @1286×760**（宽/高占比 0.182/0.478），修复前 166×258（0.129/0.339）。scale = 234/251 = 0.933（=363/389），对应设计格 1024×768（client 高约 717，不是估算的 731）；比例达标、位置仍右下（右 18/底 89，原作 15/90 @1024×768）。没改其它 UI 内容，无 C++ 改动、未跑 UBT/测试。
+- **工具结论**：`SlateInspectorToolset` + `PlayMode_InEditorFloating` 是已验证可用的真实 UI 驱动方式（重启后仍成立）；`UUserInterfaceSettings` 的 `UIScaleRule=ScaleToFit` + `DesignScreenSize` 是官方分辨率适配路径，已生效。项目里还有 `Tools/ui_build_widget.py`（`WidgetBlueprintFactory` 从 Python 建 Widget Blueprint 的探针，见文件头注释），说明 **UMG Designer / Widget Blueprint** 路线技术上可行；但那是资产（Content，二进制不入库）且需要把布局从 C++ WidgetTree 迁过去，属于架构决定，先不擅自做。
+- **为什么角色创建界面没有地图复刻顺（事实对比）**：地图有“研究数据包 → 数据驱动脚本 → 固定机位/清单/DataValidation”的闭环（研究区已闭合 STM/HFL 136/136、MOD/ANM 9,160/9,160、MAP 72/72 等；工程里 `Tools/build_level.py` + `Assets/Map/*.json` 可重建、可对账）。创建界面缺的正是这个包：研究区当前记录 `InterfaceScript` 载荷 codec **partial**，145 条未知密钥记录里含 **65 条 UI InterfaceScript**；固定客户端**没有 `.ttf/.otf/.fnt`**（字体资产为 0，只作清单观察）；`2D` 图集只有 8 页且 `$CHARMAKEDLG #BASICIMAGE (0,253,0,504,389)` 的页归属仍未知；工程里 `Docs/CREATION-UI-ORIGINAL.md` 引用的 `moxiang-study/tables/Image_InterfaceScript_CharMakeNewDlg.bin.csv` 在当前研究区已不存在（研究区 2026-12-10 重建后路径变了）。工程和工程文档里也**没有一张原作创建界面的参考截图**。所以界面只能按旧文档坐标 + 代码样式做，缺少可逐项对照的原作底图/字体/纯视觉证据；再加上界面是 C++ 手写 WidgetTree（改布局要编译+进 PIE，屏幕空间 UMG 在编辑器视口看不到）且此前验收靠调试注入命令——三条叠加导致“慢且不像原作”。另外本轮之前有约 3 小时耗在世界外观（LXJ-495/496/497/498），现在已暂停。
+- **建议（按收益排序，供 owner 选）**：① 研究区先产出“创建界面资料包”（同地图的表格化：decoded `InterfaceScript` → 控件矩形/`BASICIMAGE` 图集页/字体名、login_bar 资产、以及一张原作参考截图若有），没有它“质量像不像原作”无法验证；② 面板外观收尾用已有资产（`login_bar_bm_1024.tif`/`tm_1024.tif` 已有），字体若研究确认是系统字体就用系统字体（客户端无字体文件本身是线索）；③ 速度：试一版 **Widget Blueprint** 面板（Designer 里直接看布局、C++ 父类保留逻辑），先 pilot 再决定是否替换现有 C++ 树；④ 103 场景做细（36 个 login 道具/地面）走地图那条已经很顺的构建管线。
+- 创建界面仍未完成：面板底图/标题栏（缺图集页证据）、字体、取消行为（现在 ResetSelection）、重名检查（无服务，按钮 disabled）、武器网格/6 姿态核对、103 场景细节。本块没有改这些。
+
+### 官方机制三问
+
+1. **官方机制**：UMG 分辨率适配 = `UUserInterfaceSettings::UIScaleRule=ScaleToFit` + `DesignScreenSize`（`Engine/Classes/Engine/UserInterfaceSettings.h`、`GetDPIScaleBasedOnSize` 在 `UserInterfaceSettings.cpp`）；界面自动化 = `SlateInspectorToolset`（官方 MCP）；布局编辑的官方向导 = Widget Blueprint / UMG Designer（`WidgetBlueprintFactory` 可脚本创建，项目 `Tools/ui_build_widget.py` 已验证可生成树）。
+2. **官方名字**：`UUserInterfaceSettings`、`UIScaleRule`、`DesignScreenSize`、`GetDPIScaleBasedOnSize`、`SlateInspectorToolset.Snapshot/Click`、`PlayMode_InEditorFloating`、`WidgetBlueprintFactory`。
+3. **与官方差**：面板还是 C++ 手写树（不是 Designer 资产），字体/底图仍按代码样式；验收刚切到真实控件；本块不再扩架构，等 owner 对 Widget Blueprint 和数据包两条路线拍板。
+
+### 验证
+
+- 重启：`py Tools/editor_restart.py --status`（ledger：22:46:29 的 restart 是 no-op、22:46:50 的 close 才是真正的关闭，随后 `EditorGuard -Action restart -ApplyLayout` 拉起；过去 1 小时 4 条记录触发 `audit_workflow` 的“>3 次”门槛，21:53 的记录在 22:53 过窗后 preflight 恢复 ready）；关闭用 `--force --owner-approved` 补记（前一条 restart 是 no-op，已写明理由）。`EditorGuard -Action restart -ApplyLayout` 输出 `MCP server is listening on 127.0.0.1:8000`。重启后 `SceneTools.get_current_level` → `/Game/Maps/L_Character`（启动图），再 `load_level L_CharMake`；`set_charmake_view.py` → `2003/-3257/-3 yaw 90 pitch -3 saved`。
+- 浮窗 PIE：`EditorAppToolset.StartPIE(PlayMode_InEditorFloating, warmup 4)`；`SlateInspectorToolset.Windows` = 3 窗（PIE 窗 index 2）；`Snapshot` 的 PIE 窗子树见 `Saved/scratch/pie_tree.txt`（`text 创建角色/侠士/啡色短发/鹰眼/剑`、`textbox 请输入名字`、`button 创建/取消/重名检查`、4 组 `‹ ›`、2 slider）；`Screenshot(ref=w5)` → `Saved/Screenshots/LXJ499_panel_scale_after.png`。
+- 测量：`py Saved/scratch/measure_panel.py Saved/Screenshots/LXJ499_panel_scale_after.png` → `panel x 1034..1267 (w=234) y 308..670 (h=363)`、`fractions w=0.182 h=0.478`、`right_margin=18 bottom_margin=89`；before 同脚本 → `166x258`、`0.129/0.339`。设计格：251×389 @1024×768（0.245/0.507）。
+- 研究区现状核对（只读）：`Docs/capability-report.md`（UI/字体/形态）、`Reports/ui-records.jsonl`（`CharMakeNewDlg.bin` `coverage_state=partial`）、`Test-Path moxiang-study/tables/Image_InterfaceScript_CharMakeNewDlg.bin.csv` → False、`Get-ChildItem client/Image/2D` → 只有 1–8 页 TIF。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`（hard 0 / new errors 0 / new warnings 0）；`py Tools/preflight.py` → `PREFLIGHT: ready`（22:53:37 之后，21:53 的记录过窗）；`bash Tools/audit_tooling.sh` → `RESULT: clean`。无 C++ 改动，未跑 UBT/测试。
+
+### 覆盖与盲区
+
+- **覆盖**：重启后 DPI 设置实际生效（面板从 166×258 变为 234×363，比例≈设计格）；浮窗 PIE + SlateInspector 在重启后仍可用；对“地图顺、UI 不顺”的原因做了基于文件的对比。
+- **盲区**：未改面板底图/字体/login_bar/取消/重名/武器/103 场景；未做 Widget Blueprint 迁移（未验证 designer 实际编辑速度）；未研究区正式立卡解码 `CharMakeNewDlg.bin`/字体/图集页；未跑 UBT/测试（本轮无 C++ 改动）；DPI 只测了一个分辨率（1286×760）；未验证 4K/其它分辨率。
+
+### 下一步候选（等 owner 选）
+
+1. Widget Blueprint 面板 pilot（速度）：把创建面板布局迁到 WBP + C++ 父类，Designer 直接看、SlateInspector 验收；需要 owner 同意（Content 资产、不入库、架构决定）。
+2. 创建界面资料包（质量）：研究区解码 `CharMakeNewDlg.bin` → `BASICIMAGE` 图集页/字体名；如果 owner 有原作创建界面截图，能直接做参考对照。
+3. 103 场景细化（质量）：用地图那条管线的 login 道具/地面/上下 bar。
+4. 界面行为：取消、重名检查（无服务）、武器网格/6 姿态。

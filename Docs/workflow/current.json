@@ -2,34 +2,38 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-499 进行中：先问 owner 能否重启编辑器，验证创建界面 UMG DPI（DefaultEngine.ini: UIScaleRule=ScaleToFit, DesignScreenSize=1024x768）生效；之后继续角色创建界面收尾（面板底图/登录条/字体/取消/重名/武器/103场景）。世界外观暂停，等 owner 确认创建界面后再谈。",
+  "status": "done",
+  "phase": "创建界面收尾：DPI 已生效（LXJ-499 done）。下一步等 owner 选：Widget Blueprint 面板 pilot / 研究区创建界面资料包（UI 脚本解码、图集页、字体、参考截图）/ 103 场景细化 / 界面行为。世界外观继续暂停。",
   "last_completed": {
-    "id": "LXJ-498",
-    "file": "Docs/tasks/LXJ-498-world-appearance-rollback.md",
-    "commit": "8f55ab9",
-    "summary": "纠偏 LXJ-498：按 owner 2026-12-16 指令撤销世界外观（上一版 LXJ-498）全部未提交改动并删除旧卡；编辑器从 L_ReplicaMap17 切到角色创建关卡 L_CharMake，视口对到预览角色；首次用官方 MCP SlateInspectorToolset 在 PlayMode_InEditorFloating 的 PIE 窗口读取真实 UMG 面板树并点击发型 ›（啡色短发→晴空长发）；测得面板 166x258@1286x760 vs 原作 251x389@1024x768（约 2/3），按官方写 DefaultEngine.ini UIScaleRule=ScaleToFit/DesignScreenSize=(1024,768)，待重启验证。新增卡 LXJ-499。",
-    "verified": "工作提交 8f55ab9；git status 纠偏前只剩 Config/DefaultEngine.ini 与两张新卡；MCP get_current_level → /Game/Maps/L_CharMake；IsPIERunning → false（收尾）；浮窗 PIE：SlateInspector Windows 3 窗、PIE 窗 ref w9（1286x760），Snapshot(ref=w9) 41 行含 UMG 面板控件（Saved/scratch/pie_tree.txt），Click(ref=b86)=true，复 Snapshot 头发文本 啡色短发→晴空长发（Saved/scratch/pie_tree2.txt），截图 Saved/Screenshots/LXJ499_charmake_pie_window.png；measure_panel.py：panel x1106..1271 w=166 y438..695 h=258，0.129/0.339 vs 原作 0.245/0.507；grep DefaultEngine.ini：UIScaleRule=ScaleToFit、DesignScreenSize=(X=1024,Y=768)。DPI 设置 ⚠️ 未验证（配置启动时读取，需重启编辑器；重启前要问 owner）。本轮无 C++ 改动、未跑 UBT/测试。"
-  },
-  "next_task": {
     "id": "LXJ-499",
     "file": "Docs/tasks/LXJ-499-charmake-panel-scale.md",
-    "objective": "先问 owner 能否重启编辑器；重启后用官方 ScaleToFit(1024x768) 实测 L_CharMake 浮窗 PIE 创建面板尺寸约 239x370 px@1286x731 客户区（高度占比约 50.6%），不改创建界面其它内容。"
+    "commit": "435550d",
+    "summary": "LXJ-499：owner 同意并实际重启编辑器（editor_restart close --force --owner-approved + EditorGuard restart；前次 22:46 的 restart 记录是 no-op）后，Config/DefaultEngine.ini 的 UIScaleRule=ScaleToFit + DesignScreenSize=1024x768 生效；L_CharMake 浮窗 PIE 创建面板 166x258 -> 234x363 px @1286x760（scale 0.933=设计格），比例达到原作 251x389@1024x768；面板文本/控件不回归。复盘创建界面为何不如地图复刻顺：缺 UI 研究数据包（InterfaceScript codec partial/65 UI BIN 未知密钥/客户端无字体/8 页 2D 图集且 BASICIMAGE 页未定/无参考截图）+ C++ 手写 WidgetTree 无编辑器可视化 + 之前用调试注入验收；工具结论：SlateInspector+浮窗 PIE 已验证、Widget Blueprint(UMG Designer) 可行（Tools/ui_build_widget.py 探针）、AutomationTest/Programmatic 官方工具集可用；建议先补研究资料包，速度用 WBP pilot + 现有管线。",
+    "verified": "工作提交 435550d；preflight ready、log_scan RESULT 0、audit_tooling clean（21:53 的 restart 窗口在 22:53:37 过窗后）；重启后 get_current_level -> /Game/Maps/L_Character，load_level L_CharMake，set_charmake_view.py -> 2003/-3257/-3 yaw 90 pitch -3 saved；StartPIE PlayMode_InEditorFloating；SlateInspector Snapshot(ref=w5) 41 行含 text 创建角色/侠士/啡色短发/鹰眼/剑、textbox 请输入名字、button 创建/取消/重名检查、4 组箭头、2 slider（Saved/scratch/pie_tree.txt）；Screenshot -> Saved/Screenshots/LXJ499_panel_scale_after.png；measure_panel.py -> panel x1034..1267 w=234 y308..670 h=363, fractions 0.182/0.478, right18/bottom89（before 166x258 0.129/0.339）；无 C++ 改动，未跑 UBT/测试；收尾 PIE 已停。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "创建界面视觉收尾（资料缺口）：面板底图/标题栏（$CHARMAKEDLG #BASICIMAGE (0,253,0,504,389) 页归属未定位，1–8.tif 候选裁切未见）、顶部/底部 login_bar（研究区有 login_bar_bm_1024.tif/tm_1024.tif）、字体（研究区无 ttf/otf/fnt）——缺资料需请 owner 拍板或提供。"
+      "reason": "（建议先，速度）Widget Blueprint 面板 pilot：把创建面板布局迁到 WBP + C++ 父类，UMG Designer 直接看布局、SlateInspector 验收；Tools/ui_build_widget.py 已证明 WidgetBlueprintFactory 可脚本建树；需 owner 同意（Content 二进制资产、架构决定）。"
     },
     {
       "scope": "character",
-      "reason": "创建界面行为：取消按钮现在只 ResetSelection（原作行为待按客户端源码核实）、重名检查按钮 disabled（无服务，需单列）、武器网格/6 姿态与时长核对；103 场景仍是第一版（8 组建筑，36 道具/瓷砖地面未做）。"
+      "reason": "（建议先，质量）创建界面资料包：研究区解码 CharMakeNewDlg.bin（BASICIMAGE (0,253,0,504,389) 的图集页/矩形、控件矩形）、字体身份（固定客户端无字体文件，疑似系统字体）、login_bar 资产与一张原作参考截图（若有）；当前工程文档引用的 moxiang-study/tables/*.csv 已不存在。"
     },
     {
       "scope": "character",
-      "reason": "世界外观（已暂停）：LXJ-495/496/497 的 spike/女性骨架试点/男性非默认 hair/face 观察与 LXJ-498 链式改动全部未接入生产；等 owner 确认创建界面后再谈，世界图 LingXuJie vs L_ReplicaMap17 也待 owner 决定。"
+      "reason": "103 场景细化：用地图复刻那条管线补 36 个 login 道具（login_flower*/horse/light/tree）、地面/上下 login_bar；现在 L_CharMake 只有 8 组建筑 + 平地形。"
+    },
+    {
+      "scope": "character",
+      "reason": "界面行为：取消按钮（现在 ResetSelection）、重名检查按钮 disabled（无服务，需单列）、武器网格/6 姿态核对。"
+    },
+    {
+      "scope": "character",
+      "reason": "世界外观（继续暂停）：LXJ-495/496 的 spike/女性骨架试点与 LXJ-497 的男性非默认 hair/face 观察都未接生产；等 owner 确认创建界面后再谈；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16：先完成角色创建界面、确认后再考虑往地图场景放角色；只做角色就默认打开角色相关场景，不要把地图场景一直开着；检查是否用了 UE5 最顺畅做法与官方 MCP 工具。（本轮已停世界外观、编辑器停 L_CharMake、验证官方 SlateInspector、发现并写入官方 DPI 设置。）"
+  "owner_instruction": "owner 2026-12-16：可以重启；看看有没有更好用的工具可用，感觉目前效率低、质量也不怎么好，为什么没有像地图复刻那么顺利。（本轮：DPI 已验证；复盘原因并给出工具建议，等 owner 选下一步。）"
 }
