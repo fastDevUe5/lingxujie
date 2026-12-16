@@ -13392,3 +13392,41 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - **验收**：`py Tools/export_player_character.py` → `PLAYER_CHARACTER_EXPORT: PASS`；`bash Tools/uepy.sh Tools/build_player_character.py` → `PLAYER_CHARACTER_BUILD: PASS`（slots=15 bad_material=0 bones=95 Bone_R=True）；`bash Tools/uepy.sh Tools/build_player_weapon.py` → `PLAYER_WEAPON: PASS`，第二次 `RERUN_CHANGED: 0`；PIE 探针 `PLAYER_SWORD: PASS`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → `RESULT: OK`（54 lessons）。
 - **未验证/盲区**：未跑 `Tools/run_tests.sh`（它会启动一个与 GUI 编辑器抢锁的独立 UnrealEditor-Cmd 实例；本轮不关编辑器，且未改纯函数测试）；未做 CN2025 同姿态同机位像素对照；未做 Shipping/Development 打包 cook 验证；未逐帧验证 walk/run/sword；`fShineStrength=0.8` 的完整 D3D 高光不等价于 UE 默认 Specular；旧 `m_character_stand` 未删。
 - **下一步候选**：① 角色创建界面（`L_CharMake`）的武器行/持械站姿 `stand_gum`、或 `hair03` 颈侧黑线/`hair01` 方向（后者需 CN2025 参考帧/owner 确认）；② LXJ-464 的 4,322 条角色模型材质/贴图绑定；③ 地图 LXJ-486 的 alpha blend/CN2025 参考帧/`test4.TIF`（可选）。本轮只做了玩家角色与默认剑，未自动扩展到创建界面。
+
+## 529. LXJ-488 完成：CREATE-002 创建面板可操作化（UMG 控件、鼠标+Enhanced Input 同状态、PIE 实测）（2026-12-16）
+
+### 结论
+
+- owner 2026-12-16“先完成角色创建界面”：按 `Docs/CREATION-PLAN.md` 从 CREATE-002 开始，完成 LXJ-488；只动创建面板及其必要输入接线，未改关卡/资产/其他系统。
+- `ULXJCreationWidget` 按 `$CHARMAKEDLG` 251×389、锚右下 `(-15,-90)`、坐标取自 `CREATION-UI-ORIGINAL.md` §2 重建为绝对坐标 Canvas：标题、名字 `UEditableTextBox`（提示/错误）、性别/头发/脸/武器四行 `‹ ›` `UButton`、身高/体格 `USlider`（0..1、步进 0.05）、创建/取消 `UButton`；重名检查按钮禁用占位（唯一性服务未实现）。
+- 控件与回调都是官方 UMG：`UButton::OnClicked` / `USlider::OnValueChanged` / `UEditableTextBox::OnTextChanged` 的 `AddDynamic`；新增 `ULXJPanelButton : UButton` 子类，在构造函数调用受保护的 `InitIsFocusable(false)`（按钮不抢键盘）；滑块 `IsFocusable=false`；根/容器 `SelfHitTestInvisible`，只有交互控件接收鼠标。
+- 同一状态：键盘 Enhanced Input 与按钮/滑块/文本框回调共用 `Sex/Hair/Face/Weapon/Height/Build/Name`；选项变化走 `ApplyToPreview` → GameMode `ApplyAppearance`（发型/脸型可见性）；`TryCommit()` 统一校验 `HasValidName()`（空白名：日志 `create blocked` + `SetError` + `StatusText`，不 travel），控制器 Confirm 与创建按钮都走它；取消回默认并清名字。
+- 输入模式：`ALXJCharMakeController::BeginPlay` 设 `FInputModeGameAndUI`（不锁鼠标、不隐藏光标）+ `SetShowMouseCursor(true)`，日志 `INPUT: GameAndUI input mode, mouse cursor shown`。
+- 顺带修掉两个缺陷：
+  1) 面板 0.3 s 定时器之前 `CreateWidget` 的控件尚未被视口持有，GC 后面板静默不出现（19:45 PIE 缺 `controller bound` / `screen-space panel added`，检查报无 controller/panel）；把 `CreateWidget` 移进定时器回调，成功后立即 `AddToPlayerScreen` 并在回调内绑定 OptionTable/控制器。
+  2) 旧 `StepChoice` 在性别未变时也会把 Hair/Face 写回 0（`FLXJCharacterDef` 默认值）；改为只有 `NextSex != Sex` 才重置。
+- 控制器 `OnMove/OnCancel` 不再重复调 `ApplyAppearance`：面板自己通知预览，键鼠共用一条路径。
+
+### 官方机制三问
+
+1. **官方机制**：UMG（`UUserWidget` + `UEditableTextBox` / `USlider` / `UButton` / `UTextBlock` / `UCanvasPanel` / `UBorder` / `USizeBox`），动态委托用 `AddDynamic`；玩家控制器输入模式 `FInputModeGameAndUI` + `bShowMouseCursor`；Enhanced Input 的 `UInputAction` / `UInputMappingContext` 保持不变。
+2. **官方名字/出处**：`UMG/Public/Components/{EditableTextBox,Slider,Button}.h`；`PlayerController.h:1649` `SetInputMode`、`:526` `bShowMouseCursor`、`FInputModeGameAndUI`；`UButton.h:206` `InitIsFocusable` 是 protected（由子类构造函数调用）；键盘输入验证用 `APlayerController::InputKey(FInputKeyEventArgs)` + `UPlayerInput::ProcessInputStack`（`PlayerInput.h:678`）。
+3. **与官方差**：原面板只有文本标签和键盘 Enhanced Input，名字写死“少侠”，没有鼠标输入模式、选中行提示、真实按钮/滑块。现在改为官方控件与 GameAndUI；地图/资产未动。
+
+### 验证（实际跑过，2026-12-16）
+
+- 编辑器关闭时：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`（新增 `LingXuJie.Creation.PanelState`：空名不可提交、trim、滑块 clamp/换算）。
+- PIE（`L_CharMake`）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`。检查内容：控件齐全（NameBox、8 个行按钮、2 个滑块、StatusText、重名检查禁用）、所有 OnClicked/OnValueChanged/OnTextChanged 已绑定、Reset 默认、空白 `TryCommit()=false`、NameBox 输入“少侠”后 trim、HairRight→hair 1 且恰好 1 个 `CreationPreviewHair` 可见且索引=1、FaceLeft 0→7、HeightSlider 0.25 / BuildSlider 0.75、Cancel 回默认、键盘 `InputKey(Right)` + 显式 `ProcessInputStack` → `INPUT: move axis (1.0, 0.0)` 且 sex 0→1。
+- PIE 真实 Slate 鼠标（SlateInspectorToolset，不依赖 OS 焦点）：Type 名字（少侠）、Click 头发右/脸右/武器右（面板显示晴空长发/慈祥/拳，截图可见）、Drag 两条滑块、空白点创建被拦（日志 `INPUT: create blocked - name is empty` + 面板提示）、点创建 → `INPUT: confirm name=少侠 sex=0 hair=1 face=1 weapon=1 height=0.18 build=0.18`、`FLOW: character committed`、`FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)`。原始 `Saved/Logs/LingXuJie-backup-2026.12.16-11.51.03.log` 是 UTF-8 中文；MCP `LogsToolset` 回传的中文显示乱码是工具输出编码问题，不是日志内容。
+- 截图：`Saved/Screenshots/LXJ488_panel_color.png`（浮窗 1286×760 整屏，含 UMG 与角色）；`LXJ488_panel_viewport.png`（编辑器视口 PrintWindow：颜色偏灰，只作布局证据；取景里角色由预览部件组成）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（57 lessons，新增 L055–L057）。
+- 现场：编辑器最后重开（`Status.ps1` pid 2732），已恢复 `L_ReplicaMap17` + 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`。本轮关闭/重开各 2 次（19:30 类布局、19:51 最终 UBT），都有 `Saved/editor_restarts.json` 记录；改 C++ 后一律 Live Coding 迭代，最终 UBT 才落盘。
+
+### 覆盖与盲区
+
+- 覆盖：面板原作坐标布局、真实 UMG 委托与截图、名字输入与空白校验、四行按钮/滑块/键盘 Enhanced Input 同一状态、取消回默认、创建→流/关卡切换、编译/测试/日志门禁、面板创建 GC 竞态修复、真实 Slate 点击/拖动/输入证据。
+- 盲区（未验证不得声称）：重名检查服务未实现（禁用占位）；取消只回默认、不返回登录；身高/体格/武器只改面板状态，未应用到预览（缩放/持械站姿/武器网格属于 CREATE-004）；女性网格未导入；UI 图集/毛笔字体未接入，仍是代码样式；键盘验证是 `InputKey` + 显式 `ProcessInputStack`（owner 的诛仙窗口占操作系统前台，PIE 未聚焦、物理键盘未验）；文本长度上限未确认；文本框聚焦时 Enter 是否同时触发创建未单独验；创建场景仍无地面/103 号背景（CREATE-003）；未做 Shipping cook。
+
+### 下一步
+
+- 下一块建议 CREATE-003/004（由 owner 定顺序）：先把身高/体格缩放与武器行（6 类武器网格、`stand_gum` 持械站姿）接到预览；随后女性资产与 UI 图集/毛笔字体；最后 CREATE-005 完整创建闭环。未开工前先写新任务卡并把 `current.json` 改成对应状态。
