@@ -88,8 +88,9 @@ MATERIAL_BLOCK_AT = 28
 TEXTURE_NAME_AT = 0x9C
 NAME_BYTES = 32
 
-# Hair cards read better with both faces drawn; nothing else on a body needs it.
-TWO_SIDED_PARTS = ("m_hair",)
+# Hair cards read better with both faces drawn; nothing else on a body needs it. The creation
+# library's female hair stems use the same w_hair prefix (LXJ-490).
+TWO_SIDED_PARTS = ("m_hair", "w_hair")
 
 # The source rig lies on its own Y axis with its face towards -X, so the imported mesh needs a roll
 # of 90 to stand up and a yaw of 180 to put the face on the owner's forward axis (+X). Measured, not
@@ -280,7 +281,7 @@ MASKED_TEXTURES = ()
 TEXTURE_OVERRIDES = {"23250": "sm_dress02", "27250": "m_foots"}
 
 PUSH_CM = 0.4
-WEARABLE_PARTS = ("23250", "27250")
+WEARABLE_PARTS = ("23250", "27250", "w23250", "w27250")
 
 def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     """Build the material once; leave it alone when it is already correct.
@@ -293,7 +294,11 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     # The name records the push, so a material built without it is not reused for a worn part.
     name = "M_Char_" + stem + ("_push" if push_cm else "") + ("_m" if masked else "")
     path = MATERIAL_DIR + "/" + name
-    material = unreal.EditorAssetLibrary.load_asset(path)
+    # Check existence before loading: a first-time creation otherwise logs "LoadAsset failed ...
+    # could not be found in the Asset Registry" for every new material, which polluted the first
+    # female commandlet import log and made the engine exit 1 even though the import succeeded.
+    material = (unreal.EditorAssetLibrary.load_asset(path)
+                if unreal.EditorAssetLibrary.does_asset_exist(path) else None)
     if material is not None and material_is_current(material, texture, two_sided):
         return material
     if material is None:

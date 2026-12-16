@@ -18,7 +18,7 @@ import unreal
 
 PROJECT = os.path.normpath(unreal.Paths.project_dir().rstrip("/\\"))
 PATH = os.path.join(PROJECT, "Tools", "build_creation_parts.py")
-sys.argv = [PATH, "--only", "creation_base"]
+sys.argv = [PATH, "--library", "male", "--only", "creation_base"]
 
 with open(PATH, encoding="utf-8") as handle:
     source = handle.read()

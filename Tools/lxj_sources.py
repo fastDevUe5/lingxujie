@@ -13,6 +13,9 @@ Resolution order, first hit wins:
    sub-folders the 2026-12-08 extraction wrote (``sources``, ``motion_sources``, ...);
 3. the project's own store under ``Assets/Moxiang/client_sources/`` (filled by
    ``Tools/extract_character_sources.py``; Assets/ is not versioned).
+4. the fixed research extraction under ``<legacy>/extracted/Character/`` (read-only), for mod and
+   texture files only. The stored creation parts are male; the female w_* parts and their textures
+   were only extracted into the research area. Project-local sources always win over this fallback.
 
 If none has it, :func:`require` raises with the full candidate list - a missing source must
 never look like a successful empty read.
@@ -29,6 +32,7 @@ PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEGACY_STUDY = r"C:\Users\tk\Desktop\moxiang-study"
 EXTRACTION_ROOT = os.path.join(PROJECT, "Saved", "CharacterExtraction")
 PROJECT_STORE = os.path.join(PROJECT, "Assets", "Moxiang", "client_sources")
+RESEARCH_EXTRACTED = os.path.join(LEGACY_STUDY, "extracted")
 
 # Classic checkout layout (research area).
 STUDY_FOLDERS = {
@@ -76,6 +80,8 @@ def candidates(kind, name):
         found = []
         for texture_kind in TEXTURE_KINDS["texture"]:
             found.extend(candidates(texture_kind, stem + "." + texture_kind))
+        for texture_kind in TEXTURE_KINDS["texture"]:
+            found.append(os.path.join(RESEARCH_EXTRACTED, "Character", stem + "." + texture_kind))
         return found
 
     folders = EXTRACTION_FOLDERS.get(kind, ())
@@ -89,6 +95,9 @@ def candidates(kind, name):
         for folder in folders:
             found.append(os.path.join(root, folder, name))
     found.append(os.path.join(PROJECT_STORE, kind, name))
+    if kind == "mod":
+        # Female creation parts (w_body01, w_hair02, ...) live only in the fixed research extraction.
+        found.append(os.path.join(RESEARCH_EXTRACTED, "Character", name))
     return found
 
 
@@ -124,9 +133,15 @@ def anm(stem):
 def texture(stem):
     """Base name -> first existing texture file (TIF, DDS, TGA, BMP), or None."""
     stem = os.path.splitext(stem)[0]
+    # Project-local sources first across every texture kind (so a stored .dds still beats a
+    # research .tif), then the research extraction fallback.
     for kind in TEXTURE_KINDS["texture"]:
-        path = find(kind, stem + "." + kind)
-        if path:
+        for path in candidates(kind, stem + "." + kind):
+            if os.path.isfile(path):
+                return path
+    for kind in TEXTURE_KINDS["texture"]:
+        path = os.path.join(RESEARCH_EXTRACTED, "Character", stem + "." + kind)
+        if os.path.isfile(path):
             return path
     return None
 

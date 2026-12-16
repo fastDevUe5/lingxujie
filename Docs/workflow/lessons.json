@@ -838,5 +838,61 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L061",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "创建部件表以固定客户端列表为准：男性发型 6-8 是 m_hair_11/12/13，不是 m_hair06..08",
+    "evidence": "2026-12-16 用 Tools/creation_part_lists.py 解固定客户端 HairList_M（CRC 过）得 m_hair01..05,m_hair_11,m_hair_12,m_hair_13，而旧 CreationParts 实际导的是 m_hair06..08；重导 3 件后读回 SK_CreationMHair11/12/13 各 1 slot。女性同法：HairList_W=w_hair01..05,w_hair_11,w_hair_12,w_hair_13；FaceList_W=w_face01..08；woman.chx=W_HAIR01,W_face01,W_BODY01,W_hand01,W_shoes01；ItemList 24250 col32=152 -> ModList_W[152]=w23250_lod2 -> w23250，28250 col32=210 -> w27250。",
+    "rule": "改创建部件/发型/脸型/默认衣鞋前先跑 creation_part_lists --check；表从固定客户端列表读回，不按文件名猜；>12 资产的库导入走官方 commandlet。",
+    "check": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)",
+    "repro": "py Tools/export_creation_parts.py --library all --check -> 34 part glTF(s) present",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 ... male_hair=3",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L062",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "女性 w_body01 声明两份 96 骨（192 条目），权重用第二链；base 导出用 --rig 重索引到 96 骨女性 rig",
+    "evidence": "2026-12-16 探针：w_body01 bones=192 unique=96；mesh bone_records 的 20 个骨索引全部 >96；export_mod_anim_gltf --rig 原先按 2 元组解包崩溃（ValueError: too many values to unpack），修复后 creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)。",
+    "rule": "女性 base 导出必须 --rig <96 骨女性部件>；脸型 --bones 用同一 rig；遇到 .mod 重复骨架先按唯一骨名和权重索引确认，不要直接当 192 骨 rig。",
+    "check": "py Tools/export_creation_parts.py --library female --only creation_base_w -> creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)",
+    "repro": "py Tools/export_creation_parts.py --library female --check -> 17 part glTF(s) present",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L063",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "编辑器关闭被 Slate「保存内容」模态框挡住时，按 pid 枚举可见窗口并点「保存选中项」",
+    "evidence": "2026-12-16 editor_restart close 等 90s 仍运行；EditorGuard check 判 healthy、Get-Process 只显示主窗口；Saved/scratch/list_windows.ps1 枚举出 pid 4544 的可见窗口 title=[保存内容] class=[UnrealWindow]，截图确认 4 个 pilot 材质勾选（UIAutomation 只有根元素）；坐标点 (1380,928)「保存选中项」后编辑器退出。",
+    "rule": "关编辑器后枚举该 pid 的可见窗口（不只 MainWindowTitle）；出现「保存内容」就截图看清标题/按钮再点「保存选中项」或「不保存」，不要反复 editor_restart（浪费 3/小时限额）。",
+    "check": "powershell -ExecutionPolicy Bypass -File Saved\\scratch\\list_windows.ps1 -ProcessId <pid> -> 列出 title=[保存内容] class=[UnrealWindow]",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L064",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "首次导入新材料时 ensure_material 先 load_asset 探测不存在资产会让 commandlet exit 1；先 does_asset_exist 再 load",
+    "evidence": "2026-12-16 首次 commandlet 导入 17 个女性部件：Python 17/17、CREATION_PARTS_BUILD PASS，但日志多条 LogEditorAssetSubsystem Error: LoadAsset failed ... Asset Registry，引擎 exit 1；给 ensure_material 加 does_asset_exist 守卫后重跑 exit 0、无该错误，FEMALE_LIBRARY_IMPORT 与 MALE_HAIR_IMPORT 都 PASS。",
+    "rule": "工具对可能不存在的资产先 does_asset_exist 再 load_asset；commandlet 门禁同时看 Python PASS 标记和引擎 ExitCode，出现 LoadAsset failed 先修调用而不是放宽门禁。",
+    "check": "bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS；MALE_HAIR_IMPORT: PASS（无 LoadAsset failed）",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

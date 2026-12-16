@@ -81,7 +81,16 @@
 用包围盒补偿保持脚底世界 Z；两个滑块回调即时通知预览。PIE `CHARMAKE_PANEL: PASS failures=0` 覆盖默认姿态、
 武器右到 3=枪、滑块 0.25/0.75 的缩放/脚底/17 部件、Cancel 复原；截图
 `Saved/Screenshots/LXJ489_default_stance.png`、`LXJ489_stance_gung_scale.png`。证据见 `Docs/NEXT-SESSION.md` 第 530 节。
-**未完成**：女性身体/发型/脸型（资产未导入）、武器模型网格/装备挂预览（原作武器行只换动作）、
+
+**部分结果（LXJ-490，2026-12-16 实测）**：女性创建部件库已按固定客户端表产出并官方导入
+`/Game/Moxiang/Skeletal/CreationPartsW`：base `w_body01`+`w_hand01`+`w_shoes01`+`w23250`+`w27250`
+（`--rig w_hair01` 重索引到 96 骨女性 rig，395 条权重、0 条回退；7 个持械站姿 clip），8 发型
+`w_hair01..05/w_hair_11/w_hair_12/w_hair_13`，8 脸型 `w_face01..08`；男性发型 6–8 按 `HairList_M`
+修正为 `m_hair_11/12/13` 并导入。表由 `Tools/creation_part_lists.py` 解
+`man.chx/woman.chx`、`HairList/FaceList_M/W`、`ItemList`、`ModList_M/W`（CRC 校验）写入
+`Assets/UI/character_creation_parts.json`。读回 `CREATION_PARTS_LIBRARIES: PASS female_parts=17
+female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据见第 531 节。
+**未完成**：运行时性别切换与女性部件显示（LXJ-491）、武器模型网格/装备挂预览（原作武器行只换动作）、
 站姿枚举顺序未从固定客户端源码独立复核、站姿动作时长/循环未逐帧对照。
 
 ### CREATE-005：完整创建闭环
@@ -95,5 +104,6 @@
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。
 CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/输入、按钮与滑块绑定、空白名拦截、键盘 Enhanced Input，以及 `创建` → `FLOW: travel -> L_CharSelect`；
 CREATE-004 的预览联动部分（LXJ-489）已在 PIE 验证 6 种持械站姿切换与身高/体格缩放（面板检查 PASS、真实 Slate 截图与日志）。
+CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑器中读回 17 个女性部件（7 个 base clip、材质槽全赋值）和 3 个修正后的男性发型；尚未接入运行时的性别显示。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
-这不等于重名检查、取消返回登录、女性资产、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。
+这不等于重名检查、取消返回登录、女性预览的运行时切换、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。

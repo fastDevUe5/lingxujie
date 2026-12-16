@@ -24,6 +24,7 @@
 | L019 | measured | 部件塌到原点先查权重/变换，不要先删部件 | 部件异常先做权重/变换测量，确认根因再决定删除 | character_check 显示 9 槽全 Material；鞋顶点 0 个零权重 + feet_with_shoes.png 中两脚穿鞋、无原点白团 | enforced |
 | L020 | reproduced | 姿态/换装判据必须在 PIE 里，编辑器视口可能不评估姿势 | 绑定、姿态、换装类判断先 StartPIE 截图；编辑器视口只用于静态摆位 | StartPIE 后截图，角色应为站立姿态 + 同一网格在 PIE 的建角场景中站立（NEXT-SESSION 333-337 的 PIE 截图） | enforced |
 | L022 | reproduced | 国服物品模型列与ModList计数不能沿用旧文档 | 国服2025装备模型只用col32到ModList，col3禁止回退；ModList按声明数读取并由角色验收门禁检查 | py Tools/character_source_schema.py --check -> CHARACTER_SOURCE_SCHEMA: PASS + py Tools/character_inventory.py -> ModList entries: 954 | enforced |
+| L061 | measured | 创建部件表以固定客户端列表为准：男性发型 6-8 是 m_hair_11/12/13，不是 m_hair06..08 | 改创建部件/发型/脸型/默认衣鞋前先跑 creation_part_lists --check；表从固定客户端列表读回，不按文件名猜；>12 资产的库导入走官方 commandlet。 | py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries) + bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py -> CREATION_PARTS_LIBRARIES: PASS female_parts=17 ... male_hair=3 | enforced |
 | L003 | measured | 用颜色判断衣服，导致反复换贴图 | 先剪影、再块染色、最后 UV；颜色只做最终确认 | Tools/render_silhouettes.py 输出对照表 | documented |
 | L004 | measured | 旧 ModList 行号-3 口径已由 L022 取代 | 禁止行号减 3 或 col3 回退；国服 2025 按 L022 的 col32 → ModList 读取 | py Tools/character_source_schema.py --check -> CHARACTER_SOURCE_SCHEMA: PASS | documented |
 | L005 | measured | 物品名必须按 GBK 解码二进制表 | 从 ItemList.bin.txt 按 GBK 解码，并与 col32/ModList 交叉核对；col3 只作旧口径对账 | Docs/CHARACTER-PIPELINE.md 物品表 | documented |
@@ -36,6 +37,7 @@
 | L026 | reproduced | UV 镜像例外必须逐部件由人同机位确认 | 发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。 | 导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U） + Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比 | documented |
 | L054 | measured | Live Coding 不重跑构造里的 static FObjectFinder；换角色网格路径后 PIE 仍用旧网格 | 改角色/关卡里构造期 static ConstructorHelpers::FObjectFinder 指向的资产路径后，不要只凭 Live Coding succeeded 或 PIE 截图判定新资产生效；要在 BeginPlay 运行时 LoadObject 并读回实际资产路径，或重启编辑器新建 CDO。 | PIE 中 Tools/player_weapon_check.py 的 MESH 资产路径/角色外观 + Saved/Screenshots/LXJ487_final_stand_crop.png 人眼确认；截图与日志都指向新命名空间。 | documented |
 | L059 | measured | SetAnimation 不写 AnimationData.AnimToPlay；核对单节点当前动画要读 GetSingleNodeInstance()->GetAnimationAsset() | AnimationSingleNode 下不要用 AnimationData.AnimToPlay 判断当前动画；用 USkeletalMeshComponent::GetSingleNodeInstance()->GetAnimationAsset()（没有实例时为空）。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 | documented |
+| L062 | measured | 女性 w_body01 声明两份 96 骨（192 条目），权重用第二链；base 导出用 --rig 重索引到 96 骨女性 rig | 女性 base 导出必须 --rig <96 骨女性部件>；脸型 --bones 用同一 rig；遇到 .mod 重复骨架先按唯一骨名和权重索引确认，不要直接当 192 骨 rig。 | py Tools/export_creation_parts.py --library female --only creation_base_w -> creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head) | documented |
 
 ### map
 
@@ -83,6 +85,8 @@
 | L057 | observed | owner 的游戏窗口占操作系统前台时，PIE 的 InputKey 按键状态会丢；改用 InputKey + 显式 ProcessInputStack 验证键位 | 在 owner 其他窗口占前台时不要用 tick 后的 IsInputKeyDown 判断 Enhanced Input 失效；用 InputKey + 显式 ProcessInputStack（或真实聚焦的 PIE 窗口）核对。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS（含 INPUT: move axis） | documented |
 | L058 | measured | 预览构建工具的默认目标必须等于运行库路径（Creation vs CreationParts 导致 LoadObject 静默 missing） | 导入/构建工具的默认 dest 必须与 GameMode 的加载路径一致（CreationParts）；改默认或加载路径后以运行时日志的 LoadObject 成功行为证据，不以导入报告的文件夹名判断。 | bash Tools/uepy.sh Tools/import_creation_base.py -> creation_base 8 animation(s) incl SK_CreationBasestand_gum；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS | documented |
 | L060 | measured | uepy.sh 没有 argv 通道：消费 sys.argv 的工具要用薄包装设置 sys.argv | 经 Tools/uepy.sh 跑编辑器脚本时不要在命令尾传脚本参数；需要参数的工具新写一个设置 sys.argv 的薄包装（或读固定配置），并把可复制命令写进验收。 | bash Tools/uepy.sh Tools/import_creation_base.py -> 1 of 1 part(s) imported | documented |
+| L063 | measured | 编辑器关闭被 Slate「保存内容」模态框挡住时，按 pid 枚举可见窗口并点「保存选中项」 | 关编辑器后枚举该 pid 的可见窗口（不只 MainWindowTitle）；出现「保存内容」就截图看清标题/按钮再点「保存选中项」或「不保存」，不要反复 editor_restart（浪费 3/小时限额）。 | powershell -ExecutionPolicy Bypass -File Saved\scratch\list_windows.ps1 -ProcessId <pid> -> 列出 title=[保存内容] class=[UnrealWindow] | documented |
+| L064 | measured | 首次导入新材料时 ensure_material 先 load_asset 探测不存在资产会让 commandlet exit 1；先 does_asset_exist 再 load | 工具对可能不存在的资产先 does_asset_exist 再 load_asset；commandlet 门禁同时看 Python PASS 标记和引擎 ExitCode，出现 LoadAsset failed 先修调用而不是放宽门禁。 | bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS；MALE_HAIR_IMPORT: PASS（无 LoadAsset failed） | documented |
 
 ## 重复错误升级
 

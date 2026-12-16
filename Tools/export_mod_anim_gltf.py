@@ -1378,14 +1378,18 @@ def main():
         remapped = fell_back = 0
         for mesh in meshes:
             records = []
-            for bone_index, weight in mesh.get("bone_records", []):
+            # bone_records entries are (bone index, weight, bind-space position[, ...]); the old
+            # two-value unpack crashed on the female body (ValueError: too many values to unpack).
+            # Keep every field after the weight so the bind-position data survives the re-index.
+            for record in mesh.get("bone_records", []):
+                bone_index, weight = record[0], record[1]
                 target = ref_by_name.get(part_names.get(bone_index))
                 if target is None:
                     target = head_index
                     fell_back += 1
                 else:
                     remapped += 1
-                records.append((target, weight))
+                records.append((target, weight) + tuple(record[2:]))
             mesh["bone_records"] = records
         objects = [o for o in objects if o["marker"] != MOD_BONE_MARKER] + reference
         bones = reference

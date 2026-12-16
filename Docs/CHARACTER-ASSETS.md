@@ -353,3 +353,23 @@ sampled 120, readable internal name 120 (100%)
 - ??????????????**???**??? id ? ??/??????????????????
 
 ???`py Saved/scratch/probe_anm_names.py`??? `readable internal name 120 (100%)` ???==?????
+
+## 11. 创建界面的男女部件表（固定客户端读回，2026-12-16）
+
+来源：固定客户端 `client/Resource/Client/{HairList_M,HairList_W,FaceList_M,FaceList_W,ModList_M,ModList_W}.bin`、
+`client/Resource/ItemList.bin`、`extracted/Character/{man,woman}.chx`。`HairList/FaceList` 用 simple 记录
+（三 u32 头 + crc + 逐字节/逐记录滚动减法），`ItemList/ModList` 用 AES-256-ECB 零 key 记录；全部 CRC
+校验通过才读。解码算法来自研究区 `.scratch/decode_known.py`；工程里固化在
+`Tools/creation_part_lists.py`，并写出 `Assets/UI/character_creation_parts.json`（含输入 SHA-256，勿手改）。
+
+| 性别 | base（按顺序合并，共享一个中心） | rig | 8 发型（选项 0→7） | 8 脸型（选项 0→7） |
+| --- | --- | --- | --- | --- |
+| 男 | `m_body01`, `m_hand01`, `m_shoes01`, `23250`, `27250` | `m_body01` | `m_hair01..05`, `m_hair_11`, `m_hair_12`, `m_hair_13` | `m_face01..08` |
+| 女 | `w_body01`, `w_hand01`, `w_shoes01`, `w23250`, `w27250` | `w_hair01` | `w_hair01..05`, `w_hair_11`, `w_hair_12`, `w_hair_13` | `w_face01..08` |
+
+- `woman.chx` 声明 `W_HAIR01, W_face01, W_BODY01, W_hand01, W_shoes01`（初始 5 件）；`man.chx` 同构 5 件。
+- 默认衣/鞋：创建表 24250 的 `ItemList` col32=152 → `ModList_M[152]`=`23250_lod2`→`23250`、`ModList_W[152]`=`w23250_lod2`→`w23250`；28250 的 col32=210 → `27250` / `w27250`。模型名去 `_lodN` 后缀取 base。
+- 女性 `w_body01` 的 mod 声明两份 96 骨（共 192 条，唯一 96），蒙皮权重只引用第二链（20 个索引全 >96）；导出 base 用 `--rig w_hair01.mod` 按骨名重索引到 96 骨女性 rig（实测 395 条权重、0 条回退），脸用 `--bones w_hair01.mod`。
+- 导出/导入：`py Tools/export_creation_parts.py --library female` 与 `--library male --only m_hair_11,m_hair_12,m_hair_13`；官方 commandlet 入口 `Tools/import_creation_libraries.sh`（17 女性部件 + 3 男性发型，>12 资产必须关 GUI）。目标库 `/Game/Moxiang/Skeletal/CreationPartsW` 与 `/Game/Moxiang/Skeletal/CreationParts`。
+- 复现：`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)`；`py Tools/export_creation_parts.py --library all --check` → `34 part glTF(s) present`；编辑器内 `bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py` → `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。
+- ⚠️ 未验证：运行时性别切换（LXJ-491）；女性贴图/部件的实际观感与站姿缩放；`w_face07/08` 等共用贴图是否角色正确。旧 `CreationParts` 的 `m_hair06..08` 资产保留未删，运行时数组在 LXJ-491 才改指 `m_hair_11/12/13`。

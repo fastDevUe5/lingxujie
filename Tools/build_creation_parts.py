@@ -24,6 +24,7 @@ motion switch); the hair/face parts keep their single stand clip and follow the 
 Leader Pose. The player's own rig (SK_Man) keeps its clips.
 """
 
+import json
 import os
 import sys
 
@@ -32,12 +33,22 @@ import unreal
 PROJECT = os.path.normpath(unreal.Paths.project_dir().rstrip("/\\"))
 TOOLS = os.path.join(PROJECT, "Tools")
 GLTF_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "batch", "creation")
-# The scene (ALXJCharMakeGameMode) loads the part-based library from CreationParts; the older
-# /Game/Moxiang/Skeletal/Creation namespace is the superseded merged/rollback library.
+MANIFEST = os.path.join(PROJECT, "Assets", "UI", "character_creation_parts.json")
+# The male library is the live scene's /Game/Moxiang/Skeletal/CreationParts; the female library is
+# CreationPartsW. Both destinations come from the manifest that creation_part_lists.py derives
+# from the fixed client (the old /Game/Moxiang/Skeletal/Creation namespace is superseded).
 DEST_ROOT = "/Game/Moxiang/Skeletal/CreationParts"
 
-STEMS = ["creation_base"] + ["m_hair%02d" % index for index in range(1, 9)] + \
-        ["m_face%02d" % index for index in range(1, 9)]
+
+def load_libraries():
+    if not os.path.exists(MANIFEST):
+        raise SystemExit("missing %s; run py Tools/creation_part_lists.py --write" % MANIFEST)
+    with open(MANIFEST, encoding="utf-8") as handle:
+        return json.load(handle)["libraries"]
+
+
+def library_stems(profile):
+    return [profile["base_stem"]] + list(profile["hair"]) + list(profile["face"])
 
 
 def log(text):
@@ -174,40 +185,65 @@ def main(argv):
     global DEST_ROOT
     check_only = "--check" in argv
     only = set()
+    wanted_library = "male"
+    dest_override = None
     for index, argument in enumerate(argv):
         if argument == "--dest" and index + 1 < len(argv):
-            DEST_ROOT = argv[index + 1]
+            dest_override = argv[index + 1]
+        if argument == "--library" and index + 1 < len(argv):
+            wanted_library = argv[index + 1]
         if argument == "--only" and index + 1 < len(argv):
             only = {item.strip() for item in argv[index + 1].split(",") if item.strip()}
+    libraries = load_libraries()
+    if wanted_library == "all":
+        selected = list(libraries)
+    elif wanted_library in libraries:
+        selected = [wanted_library]
+    else:
+        log("unknown --library %r (choose male, female or all)" % wanted_library)
+        return 2
+    known = {stem for sex in selected for stem in library_stems(libraries[sex])}
+    unknown = sorted(only - known)
+    if unknown:
+        log("--only names not in the selected libraries: %s" % ", ".join(unknown))
+        return 2
+
     helpers = load_helpers()
     options = import_options()
-    rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
 
     imported = []
-    for stem in STEMS:
-        if only and stem not in only:
-            continue
-        if check_only:
-            folder = "%s/%s" % (DEST_ROOT, stem)
-            found = [path for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)
-                     if isinstance(unreal.EditorAssetLibrary.load_asset(path), unreal.SkeletalMesh)]
-            log("%-14s %s" % (stem, found[0] if found else "MISSING"))
+    for sex in selected:
+        profile = libraries[sex]
+        DEST_ROOT = dest_override or profile["dest"]
+        rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
+        log("library %s -> %s" % (sex, DEST_ROOT))
+        for stem in library_stems(profile):
+            if only and stem not in only:
+                continue
+            if check_only:
+                folder = "%s/%s" % (DEST_ROOT, stem)
+                found = [path for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)
+                         if isinstance(unreal.EditorAssetLibrary.load_asset(path), unreal.SkeletalMesh)]
+                log("%-14s %s" % (stem, found[0] if found else "MISSING"))
+                report_animations(stem)
+                imported.append(bool(found))
+                continue
+            mesh = import_part(stem, options)
+            if mesh is None:
+                imported.append(False)
+                continue
+            # New materials are only visible to load_asset after a registry scan.
+            rescan(helpers["MATERIAL_DIR"])
+            assigned = assign_materials(mesh, helpers, stem)
             report_animations(stem)
-            imported.append(bool(found))
-            continue
-        mesh = import_part(stem, options)
-        if mesh is None:
-            imported.append(False)
-            continue
-        # New materials are only visible to load_asset after a registry scan.
-        rescan(helpers["MATERIAL_DIR"])
-        assigned = assign_materials(mesh, helpers, stem)
-        report_animations(stem)
-        log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
-        imported.append(True)
+            log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
+            imported.append(True)
 
     log("%d of %d part(s) %s" % (sum(1 for ok in imported if ok), len(imported),
                                  "present" if check_only else "imported"))
+    log("CREATION_PARTS_BUILD: %s (%d/%d)" % (
+        "PASS" if imported and all(imported) else "FAIL",
+        sum(1 for ok in imported if ok), len(imported)))
     return 0 if all(imported) else 1
 
 
