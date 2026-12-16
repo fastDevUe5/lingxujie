@@ -580,6 +580,12 @@
    "reason": "2026-12-16 LXJ-494: the two one-time LogMaterial warnings for M_Char_gum2 and M_Char_gum2_nospec (lazy Nanite flag set on world entry). Both materials were then resaved, so the warning should not recur; a new occurrence means a material was not resaved.",
    "recorded": "2026-12-16",
    "count": 2
+  },
+  {
+   "pattern": "网格体拥有未指定材质的图元：w_body01",
+   "reason": "2026-12-16 LXJ-496 pilot: the editor Python has no GLTFImportOptions, so the first pilot import used a glTF copy with materials stripped to keep the asset count low; Interchange warned that the w_body01 mesh had primitives without a material. That stripped import was discarded; the final pilot import kept materials (8 slots) and then assigned the existing female-base materials. One-time diagnostic warning only.",
+   "recorded": "2026-12-16",
+   "count": 1
   }
 ]
 }

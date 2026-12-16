@@ -161,6 +161,16 @@ allowlist 一次性警告。证据见第 535 节。
 没有接入 `ApplyCreationDef`。下一步必须先统一/重定向骨架（或按玩家骨架重新导出创建部件），再谈跨场景外观；
 当前世界外观仍是“只应用身高/体格”。证据见第 536 节。
 
+**骨架试点（LXJ-496，2026-12-16）**：把女性 base（`w_body01/w_hand01/w_shoes01/w23250/w27250`）用
+`export_mod_anim_gltf.py --rig m_body01` 重索引到玩家同源男性骨架：`rig from m_body01.mod: 96 bones
+(remapped 395 weight records, 0 fell back to head)`；导入 pilot（11 个资产、8 个材质槽，材质从现有
+`SK_CreationBaseW` 复制）到 `/Game/Moxiang/Skeletal/CreationWorldPilot/...`。
+**结果仍失败**：PIE 用 `WorldAppearanceSpikeBase` 显示时身体严重扭曲/比例错误（`LXJ496_pilot_base.png`），
+说明 `--rig` 只是按骨骼名重索引权重，不能修复女性 mesh 的 bind pose/骨架比例；不能把“0 fallback”当作
+可交付。前期用同一 debug 机制测试男性 base（`sex=0`）外观与玩家默认男一致（同源 man.chx 骨架），
+但女性需要女性骨架+女性动画或真正的 retarget/bind 转换。未接 `ApplyCreationDef`；pilot 资产未被引用；
+下一步需先定骨架/动画方案或由 owner 决定世界外观是否不做。证据见第 537 节。
+
 ## 五、当前证据边界
 
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。

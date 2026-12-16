@@ -1558,3 +1558,54 @@ static FAutoConsoleCommandWithWorld GWorldAppearanceResetCommand(
 		GWorldSpikeActive = false;
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: reset (leader restored=%d)"), Leader != nullptr);
 	}));
+
+// LXJ-496 pilot: spawn one custom base follower (for a re-indexed female base on the player rig) so the
+// leader-pose deformation can be compared with the standard female library. Debug-only.
+static FAutoConsoleCommandWithWorldAndArgs GWorldAppearanceSpikeBaseCommand(
+	TEXT("LingXuJie.WorldAppearanceSpikeBase"),
+	TEXT("Spike: hide the player mesh and show one custom creation base follower through leader pose (debug)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 1)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike needs a mesh path"));
+			return;
+		}
+		APlayerController* PC = World->GetFirstPlayerController();
+		ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
+		USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
+		if (!Leader)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike has no player character/mesh"));
+			return;
+		}
+		if (GWorldSpikeActive)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
+			return;
+		}
+		if (!Leader->IsVisible())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
+			return;
+		}
+		const FString MeshPath = Args[0];
+		ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, MeshPath, TEXT("WorldAppearanceSpikeBase"));
+		if (!BaseFollower)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh failed (%s)"), *MeshPath);
+			DestroyWorldSpikeFollowers(World);
+			return;
+		}
+		GWorldSpikeLeader = Leader;
+		GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
+		GWorldSpikeLeaderWasVisible = Leader->IsVisible();
+		GWorldSpikeLeaderCastShadow = Leader->CastShadow;
+		Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Leader->SetCastShadow(false);
+		Leader->SetVisibility(false, false);
+		GWorldSpikeActive = true;
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh=%s base=ok followers=1 leaderScale=(%.3f,%.3f,%.3f) hidden=1"),
+			*MeshPath, Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z);
+	}));
