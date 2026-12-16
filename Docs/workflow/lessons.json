@@ -796,5 +796,47 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L058",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "预览构建工具的默认目标必须等于运行库路径（Creation vs CreationParts 导致 LoadObject 静默 missing）",
+    "evidence": "2026-12-16 首次导入 base 用了 build_creation_parts.py 的默认 /Game/Moxiang/Skeletal/Creation，PIE 日志全是 'stance clip missing'，面板检查 default stance=none；把默认改为 /Game/Moxiang/Skeletal/CreationParts 后 PIE 日志出现 'stance weapon 3 -> SK_CreationBasestand_chang' 且 CHARMAKE_PANEL PASS。",
+    "rule": "导入/构建工具的默认 dest 必须与 GameMode 的加载路径一致（CreationParts）；改默认或加载路径后以运行时日志的 LoadObject 成功行为证据，不以导入报告的文件夹名判断。",
+    "check": "bash Tools/uepy.sh Tools/import_creation_base.py -> creation_base 8 animation(s) incl SK_CreationBasestand_gum；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L059",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "SetAnimation 不写 AnimationData.AnimToPlay；核对单节点当前动画要读 GetSingleNodeInstance()->GetAnimationAsset()",
+    "evidence": "2026-12-16 PIE 日志已出现 stance weapon 3 -> SK_CreationBasestand_chang，但面板检查读 Component->AnimationData.AnimToPlay 得到 none（3 条 stance 断言失败）；改用 Base->GetSingleNodeInstance()->GetAnimationAsset() 后同一检查 CHARMAKE_PANEL PASS。",
+    "rule": "AnimationSingleNode 下不要用 AnimationData.AnimToPlay 判断当前动画；用 USkeletalMeshComponent::GetSingleNodeInstance()->GetAnimationAsset()（没有实例时为空）。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L060",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "uepy.sh 没有 argv 通道：消费 sys.argv 的工具要用薄包装设置 sys.argv",
+    "evidence": "2026-12-16 bash Tools/uepy.sh Tools/build_creation_parts.py --only creation_base 被 uepy.sh 判为 unknown option；改为 Saved/scratch 包装设置 sys.argv 成功导入；随后固化为 Tools/import_creation_base.py。",
+    "rule": "经 Tools/uepy.sh 跑编辑器脚本时不要在命令尾传脚本参数；需要参数的工具新写一个设置 sys.argv 的薄包装（或读固定配置），并把可复制命令写进验收。",
+    "check": "bash Tools/uepy.sh Tools/import_creation_base.py -> 1 of 1 part(s) imported",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

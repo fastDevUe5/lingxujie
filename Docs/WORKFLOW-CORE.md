@@ -35,6 +35,7 @@
 | L025 | reproduced | 复用已存在材质前必须核对它采样的贴图 | 复用材质前先核对 TextureSample 是不是本次要的贴图；不一致就新建资产，不要原地改已被网格引用的材质。 | 读回材质 TextureSample 名 -> T_m_hair02_rgba + 固定机位截图出现红棕发色，而不是默认灰材质 | documented |
 | L026 | reproduced | UV 镜像例外必须逐部件由人同机位确认 | 发型的 U/V 镜像不能按其他发型推广；每个新部件都要单独导出两版、同机位截图、由人指认后再定。 | 导出日志 u-islands: mirrored 35（hair02 镜像）或 19（作者 U） + Saved/Screenshots/hair02_reverted_front.png 与 hair02_ab_hair02.png 逐像素对比 | documented |
 | L054 | measured | Live Coding 不重跑构造里的 static FObjectFinder；换角色网格路径后 PIE 仍用旧网格 | 改角色/关卡里构造期 static ConstructorHelpers::FObjectFinder 指向的资产路径后，不要只凭 Live Coding succeeded 或 PIE 截图判定新资产生效；要在 BeginPlay 运行时 LoadObject 并读回实际资产路径，或重启编辑器新建 CDO。 | PIE 中 Tools/player_weapon_check.py 的 MESH 资产路径/角色外观 + Saved/Screenshots/LXJ487_final_stand_crop.png 人眼确认；截图与日志都指向新命名空间。 | documented |
+| L059 | measured | SetAnimation 不写 AnimationData.AnimToPlay；核对单节点当前动画要读 GetSingleNodeInstance()->GetAnimationAsset() | AnimationSingleNode 下不要用 AnimationData.AnimToPlay 判断当前动画；用 USkeletalMeshComponent::GetSingleNodeInstance()->GetAnimationAsset()（没有实例时为空）。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 | documented |
 
 ### map
 
@@ -80,6 +81,8 @@
 | L055 | measured | 定时器回调前 CreateWidget 的 UMG 控件会被 GC 吞掉 | 未进视口的 UWidget 不要跨帧用裸指针/WeakObjectPtr 持有：在回调里 CreateWidget 并立即 AddToPlayerScreen，或用 UPROPERTY 持有。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS | documented |
 | L056 | measured | Live Coding/UBT 链接表只含 Build.cs 声明的模块：引用 ApplicationCore 符号会 LNK2019 | 验证/工具代码不要为新符号扩模块依赖；优先用已链接模块的内联 API（FInputDeviceId::CreateFromInternalId），必须加模块时走 UBT 并更新 Build.cs。 | powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded | documented |
 | L057 | observed | owner 的游戏窗口占操作系统前台时，PIE 的 InputKey 按键状态会丢；改用 InputKey + 显式 ProcessInputStack 验证键位 | 在 owner 其他窗口占前台时不要用 tick 后的 IsInputKeyDown 判断 Enhanced Input 失效；用 InputKey + 显式 ProcessInputStack（或真实聚焦的 PIE 窗口）核对。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS（含 INPUT: move axis） | documented |
+| L058 | measured | 预览构建工具的默认目标必须等于运行库路径（Creation vs CreationParts 导致 LoadObject 静默 missing） | 导入/构建工具的默认 dest 必须与 GameMode 的加载路径一致（CreationParts）；改默认或加载路径后以运行时日志的 LoadObject 成功行为证据，不以导入报告的文件夹名判断。 | bash Tools/uepy.sh Tools/import_creation_base.py -> creation_base 8 animation(s) incl SK_CreationBasestand_gum；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS | documented |
+| L060 | measured | uepy.sh 没有 argv 通道：消费 sys.argv 的工具要用薄包装设置 sys.argv | 经 Tools/uepy.sh 跑编辑器脚本时不要在命令尾传脚本参数；需要参数的工具新写一个设置 sys.argv 的薄包装（或读固定配置），并把可复制命令写进验收。 | bash Tools/uepy.sh Tools/import_creation_base.py -> 1 of 1 part(s) imported | documented |
 
 ## 重复错误升级
 

@@ -1,6 +1,7 @@
 #include "LXJFrontEndModes.h"
 
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/WidgetComponent.h"
 #include "LXJCreationWidget.h"
@@ -42,6 +43,18 @@ namespace
 
 	const TCHAR* PART_BASE_MESH =
 		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase");
+
+	// The six creation stances, in the order of the weapon options (剑 拳 刀 枪 弓 暗器). The client's
+	// CCharMake uses ChangeMotion(eMotion_Battle_Gum_Standard + weapon); the clips' own names carry the
+	// weapon semantics (gum/kwon/do/chang/gung/amki). The base glTF is exported with all six (LXJ-489).
+	const TCHAR* PART_BASE_STANCE_CLIPS[6] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gum.SK_CreationBasestand_gum"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_kwon.SK_CreationBasestand_kwon"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_do.SK_CreationBasestand_do"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_chang.SK_CreationBasestand_chang"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gung.SK_CreationBasestand_gung"),
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_amki.SK_CreationBasestand_amki"),
+	};
 
 	const TCHAR* PART_HAIR_MESHES[HAIR_STYLE_COUNT] = {
 		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair01/m_hair01/SkeletalMeshes/SK_CreationMHair01.SK_CreationMHair01"),
@@ -112,6 +125,107 @@ namespace
 		}
 	}
 
+	/** Switch the base body to the selected weapon's stance (weapon 0..5 = gum/kwon/do/chang/gung/amki). */
+	void SetPreviewStance(UWorld* World, int32 Weapon)
+	{
+		if (!World)
+		{
+			return;
+		}
+		const int32 Index = FMath::Clamp(Weapon, 0, 5);
+		UAnimSequence* Stance = LoadObject<UAnimSequence>(nullptr, PART_BASE_STANCE_CLIPS[Index]);
+		if (!Stance)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: stance clip missing (%s)"),
+				PART_BASE_STANCE_CLIPS[Index]);
+			return;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (!It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+			{
+				continue;
+			}
+			USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent();
+			if (!Component)
+			{
+				return;
+			}
+			// Followers ride the base pose; do not restart the stance on every unrelated panel change.
+			if (UAnimSingleNodeInstance* Node = Component->GetSingleNodeInstance())
+			{
+				if (Node->GetAnimationAsset() == Stance)
+				{
+					return;
+				}
+			}
+			Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			Component->SetAnimation(Stance);
+			Component->Play(true);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: stance weapon %d -> %s"), Index, *Stance->GetName());
+			return;
+		}
+	}
+
+	/** Panel height/build: local Y = height, local X/Z = build (same axes as the player character). */
+	void ApplyPreviewScale(UWorld* World, const FLXJCharacterDef& Definition)
+	{
+		if (!World)
+		{
+			return;
+		}
+		TArray<ASkeletalMeshActor*> Parts;
+		ASkeletalMeshActor* Base = nullptr;
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			const bool bPart = It->ActorHasTag(FName(PREVIEW_TAG)) ||
+				PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
+				PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
+			if (!bPart)
+			{
+				continue;
+			}
+			Parts.Add(*It);
+			if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+			{
+				Base = *It;
+			}
+		}
+		if (!Base)
+		{
+			return;
+		}
+
+		FVector OldOrigin, OldExtent;
+		Base->GetActorBounds(false, OldOrigin, OldExtent);
+		const float OldFeetZ = OldOrigin.Z - OldExtent.Z;
+		const float HeightScale = Definition.HeightScale();
+		const float BuildScale = Definition.BuildScale();
+		for (ASkeletalMeshActor* Part : Parts)
+		{
+			if (USkeletalMeshComponent* Component = Part->GetSkeletalMeshComponent())
+			{
+				Component->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
+			}
+		}
+		// Scaling happens around each component origin; move every part back so the base's feet stay put.
+		FVector NewOrigin, NewExtent;
+		Base->GetActorBounds(false, NewOrigin, NewExtent);
+		const float NewFeetZ = NewOrigin.Z - NewExtent.Z;
+		const float Shift = OldFeetZ - NewFeetZ;
+		if (!FMath::IsNearlyZero(Shift, 0.01f))
+		{
+			for (ASkeletalMeshActor* Part : Parts)
+			{
+				Part->AddActorWorldOffset(FVector(0.f, 0.f, Shift), false, nullptr,
+					ETeleportType::TeleportPhysics);
+			}
+		}
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] CHARMAKE: scale height %.2f build %.2f -> (%.3f, %.3f, %.3f), feet shift %+.2f"),
+			HeightScale, BuildScale, BuildScale, HeightScale, BuildScale, Shift);
+	}
+
 	FString AnimPathFor(const TCHAR* MeshPath)
 	{
 		// .../SkeletalMeshes/SK_X.SK_X -> .../SkeletalMeshes/SK_X_Anim.SK_X_Anim
@@ -159,16 +273,24 @@ namespace
 			}
 			else
 			{
-				const FString ClipPath = AnimPathFor(MeshPath);
-				if (UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath))
+				// The base carries the weapon-stance clips; default weapon 0 is the sword stance (stand_gum).
+				UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PART_BASE_STANCE_CLIPS[0]);
+				if (!Clip)
+				{
+					const FString ClipPath = AnimPathFor(MeshPath);
+					Clip = LoadObject<UAnimSequence>(nullptr, *ClipPath);
+				}
+				if (Clip)
 				{
 					Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 					Component->SetAnimation(Clip);
 					Component->Play(true);
+					UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: base stance clip %s"), *Clip->GetName());
 				}
 				else
 				{
-					UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base clip missing (%s)"), *ClipPath);
+					UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base clip missing (%s)"),
+						PART_BASE_STANCE_CLIPS[0]);
 				}
 			}
 		}
@@ -401,6 +523,8 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 	// Part-based composition (LXJ-452): one actor per hair/face option; both rows are visibility now.
 	SetHairVisible(World, static_cast<int32>(Definition.Hair));
 	SetFaceVisible(World, static_cast<int32>(Definition.Face));
+	SetPreviewStance(World, static_cast<int32>(Definition.Weapon));
+	ApplyPreviewScale(World, Definition);
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: parts -> hair %d, face %d visible"),
 		static_cast<int32>(Definition.Hair), static_cast<int32>(Definition.Face));

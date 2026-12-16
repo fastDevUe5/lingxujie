@@ -1,6 +1,7 @@
 #include "LXJCreationWidget.h"
 
 #include "Animation/SkeletalMeshActor.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Blueprint/WidgetTree.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Components/Border.h"
@@ -9,6 +10,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/EditableTextBox.h"
 #include "Components/SizeBox.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/InputComponent.h"
@@ -386,6 +388,7 @@ void ULXJCreationWidget::OnHeightChanged(float Value)
 	SelectedRow = 4;
 	Height = FMath::Clamp(Value, 0.f, 1.f);
 	RefreshRows();
+	ApplyToPreview();
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: height %.2f (scale %.2fx)"), Height, 0.9f + Height * 0.2f);
 }
 
@@ -398,6 +401,7 @@ void ULXJCreationWidget::OnBuildChanged(float Value)
 	SelectedRow = 5;
 	Build = FMath::Clamp(Value, 0.f, 1.f);
 	RefreshRows();
+	ApplyToPreview();
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: build %.2f (scale %.2fx)"), Build, 0.9f + Build * 0.2f);
 }
 
@@ -752,6 +756,41 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 			Check(BuildSlider && BuildSlider->OnValueChanged.IsBound(), TEXT("build slider has no value binding"));
 			Check(NameBox && NameBox->OnTextChanged.IsBound(), TEXT("name box has no text binding"));
 
+			auto FindBaseComponent = [World]() -> USkeletalMeshComponent*
+			{
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					if (It->ActorHasTag(FName(TEXT("CreationPreviewBody"))))
+					{
+						return It->GetSkeletalMeshComponent();
+					}
+				}
+				return nullptr;
+			};
+			auto StanceName = [&FindBaseComponent]() -> FString
+			{
+				USkeletalMeshComponent* Base = FindBaseComponent();
+				if (UAnimSingleNodeInstance* Node = Base ? Base->GetSingleNodeInstance() : nullptr)
+				{
+					if (UAnimationAsset* Asset = Node->GetAnimationAsset())
+					{
+						return Asset->GetName();
+					}
+				}
+				return FString(TEXT("none"));
+			};
+			auto BaseFeetZ = [&FindBaseComponent]() -> float
+			{
+				USkeletalMeshComponent* Base = FindBaseComponent();
+				if (!Base)
+				{
+					return 0.f;
+				}
+				FVector Origin, Extent;
+				Base->GetOwner()->GetActorBounds(false, Origin, Extent);
+				return Origin.Z - Extent.Z;
+			};
+
 			// Defaults after reset.
 			Panel->ResetSelection();
 			const FLXJCharacterDef Defaults = Panel->GetDefinition();
@@ -830,6 +869,89 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				AfterCancel.Face == 0 && AfterCancel.Weapon == 0 &&
 				FMath::IsNearlyEqual(AfterCancel.Height, 0.5f) &&
 				FMath::IsNearlyEqual(AfterCancel.Build, 0.5f), TEXT("cancel button did not restore the defaults"));
+
+			// LXJ-489: the weapon row switches the base's stance; the two sliders scale every part and
+			// keep the base's feet where they were.
+			USkeletalMeshComponent* BaseComponent = FindBaseComponent();
+			Check(BaseComponent != nullptr, TEXT("preview base body component missing"));
+			if (BaseComponent)
+			{
+				Check(StanceName().EndsWith(TEXT("stand_gum")),
+					FString::Printf(TEXT("default stance is %s, expected stand_gum"), *StanceName()));
+				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+					FString::Printf(TEXT("default preview scale is %s, expected 1"),
+						*BaseComponent->GetRelativeScale3D().ToString()));
+
+				// Weapon right three times: 0 -> 3 (spear) and the base animation must switch to stand_chang.
+				for (int32 Step = 0; Step < 3; ++Step)
+				{
+					if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
+					{
+						WeaponRight->OnClicked.Broadcast();
+					}
+				}
+				Check(Panel->GetDefinition().Weapon == 3,
+					FString::Printf(TEXT("weapon right x3 -> weapon %d, expected 3"),
+						Panel->GetDefinition().Weapon));
+				Check(StanceName().EndsWith(TEXT("stand_chang")),
+					FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName()));
+
+				// Cancel back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
+				if (UButton* Cancel2 = FindButton(TEXT("Button_Cancel")))
+				{
+					Cancel2->OnClicked.Broadcast();
+				}
+				const float FeetBeforeScale = BaseFeetZ();
+				if (HeightSlider)
+				{
+					HeightSlider->SetValue(0.25f);
+				}
+				if (BuildSlider)
+				{
+					BuildSlider->SetValue(0.75f);
+				}
+				const FVector Scaled = BaseComponent->GetRelativeScale3D();
+				Check(FMath::IsNearlyEqual(Scaled.X, 1.05f, 0.001f) &&
+					FMath::IsNearlyEqual(Scaled.Y, 0.95f, 0.001f) &&
+					FMath::IsNearlyEqual(Scaled.Z, 1.05f, 0.001f),
+					FString::Printf(TEXT("preview scale at height .25/build .75 is %s, expected (1.050,0.950,1.050)"),
+						*Scaled.ToString()));
+				const float FeetAfterScale = BaseFeetZ();
+				Check(FMath::Abs(FeetAfterScale - FeetBeforeScale) <= 0.5f,
+					FString::Printf(TEXT("feet moved %.2f cm after scaling (expected <= 0.5)"),
+						FeetAfterScale - FeetBeforeScale));
+				int32 ScaledParts = 0;
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
+					for (const FName& Tag : It->Tags)
+					{
+						const FString Text = Tag.ToString();
+						if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
+							Text.StartsWith(TEXT("CreationPreviewFace")))
+						{
+							bPart = true;
+						}
+					}
+					if (bPart && It->GetSkeletalMeshComponent() &&
+						FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
+					{
+						++ScaledParts;
+					}
+				}
+				Check(ScaledParts == 17,
+					FString::Printf(TEXT("scaled part count=%d, expected 17 (base + 8 hair + 8 face)"), ScaledParts));
+
+				if (UButton* Cancel3 = FindButton(TEXT("Button_Cancel")))
+				{
+					Cancel3->OnClicked.Broadcast();
+				}
+				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+					FString::Printf(TEXT("cancel did not restore scale (%s)"),
+						*BaseComponent->GetRelativeScale3D().ToString()));
+				Check(StanceName().EndsWith(TEXT("stand_gum")),
+					FString::Printf(TEXT("cancel did not restore stance (%s)"), *StanceName()));
+			}
 
 			// Enhanced Input still receives keys in the GameAndUI mode. Send a Right key through
 			// APlayerController::InputKey (the hardware-key entry point) and run the controller+pawn input

@@ -15,7 +15,7 @@
 1. **CREATE-001：42 项数据与建角状态**——已完成。
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
 3. **CREATE-003：103 号场景与预览交互**——下一块。
-4. **CREATE-004：男女外观与武器动作**。
+4. **CREATE-004：男女外观与武器动作**——武器动作与身高/体格预览联动已完成（LXJ-489），女性外观待做。
 5. **CREATE-005：完整创建闭环**。
 
 一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
@@ -74,6 +74,16 @@
 - 分部件网格继续走 Leader Pose；武器按原作 socket 与动作规则接入，不手写平行姿态系统。
 - 验收：男女逐项切换无错资产、无姿态崩坏；6 类武器动作分别验证并留图。
 
+**部分结果（LXJ-489，2026-12-16 实测）**：`creation_base` glTF 现导出 `stand_default` + 六个持械站姿
+`stand_gum/stand_kwon/stand_do/stand_chang/stand_gung/stand_amki`，官方 Interchange 导入为 7 个
+`SK_CreationBasestand_*` AnimSequence；`ALXJCharMakeGameMode::ApplyAppearance` 按武器行切换 base 的单节点动画
+（默认剑 = `stand_gum`），并按 `(BuildScale, HeightScale, BuildScale)` 缩放 base/8 发型/8 脸型全部部件、
+用包围盒补偿保持脚底世界 Z；两个滑块回调即时通知预览。PIE `CHARMAKE_PANEL: PASS failures=0` 覆盖默认姿态、
+武器右到 3=枪、滑块 0.25/0.75 的缩放/脚底/17 部件、Cancel 复原；截图
+`Saved/Screenshots/LXJ489_default_stance.png`、`LXJ489_stance_gung_scale.png`。证据见 `Docs/NEXT-SESSION.md` 第 530 节。
+**未完成**：女性身体/发型/脸型（资产未导入）、武器模型网格/装备挂预览（原作武器行只换动作）、
+站姿枚举顺序未从固定客户端源码独立复核、站姿动作时长/循环未逐帧对照。
+
 ### CREATE-005：完整创建闭环
 
 - 将合法 `FLXJCharacterDef` 经 `ULXJFlowSubsystem` 传入目标场景；处理取消、重复进入和创建失败路径。
@@ -84,5 +94,6 @@
 
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。
 CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/输入、按钮与滑块绑定、空白名拦截、键盘 Enhanced Input，以及 `创建` → `FLOW: travel -> L_CharSelect`；
+CREATE-004 的预览联动部分（LXJ-489）已在 PIE 验证 6 种持械站姿切换与身高/体格缩放（面板检查 PASS、真实 Slate 截图与日志）。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
-这不等于重名检查、取消返回登录、女性资产、身高/体格/武器应用到预览、103 号场景或最终创建闭环已经验收；这些由后续 CREATE-003/004/005 覆盖。
+这不等于重名检查、取消返回登录、女性资产、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。

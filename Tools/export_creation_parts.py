@@ -23,6 +23,8 @@ Output goes to Assets/Moxiang/ue_import/batch/creation/ (glTF + .bin, both text/
 git-ignored like the rest of Assets/); Tools/build_creation_parts.py imports them in the editor.
 """
 
+import glob
+import json
 import os
 import subprocess
 import sys
@@ -36,6 +38,13 @@ EXPORTER = os.path.join(PROJECT, "Tools", "export_mod_anim_gltf.py")
 
 BODY = "m_body01"
 BASE_PARTS = ("m_body01", "m_hand01", "m_shoes01", "23250", "27250")
+# The creation base carries every weapon stance. The client switches the creation motion with
+# ChangeMotion(eMotion_Battle_Gum_Standard + weapon) and the weapon options are
+# 剑/拳/刀/枪/弓/暗器; the clips' own names give the matching stance. LXJ-488 only played a single
+# stand_default clip, so the weapon row changed a label and nothing else.
+STANCE_CLIPS = ("stand_default", "stand_gum", "stand_kwon", "stand_do", "stand_chang",
+                "stand_gung", "stand_amki")
+PART_CLIPS = ("stand_default",)
 HAIR = tuple("m_hair%02d" % index for index in range(1, 9))
 FACE = tuple("m_face%02d" % index for index in range(1, 9))
 
@@ -70,18 +79,52 @@ def output_path(stem):
     return os.path.join(OUT, stem + ".gltf")
 
 
-def export(stem, parts, centre, bone_source=None):
+def clip_path(name):
+    """Project extraction first, then the fixed research extraction (read-only).
+
+    stand_default/stand_gum are in Saved/CharacterExtraction; the other five stances were only
+    extracted into the research area's Titan folder. The player exporter uses the same fallback.
+    """
+    found = lxj_sources.sources.anm(name)
+    if found:
+        return found
+    research = os.path.join(lxj_sources.LEGACY_STUDY, "extracted")
+    matches = []
+    for root in sorted(glob.glob(os.path.join(research, "*"))):
+        candidate = os.path.join(root, name + ".anm")
+        if os.path.isfile(candidate):
+            matches.append(candidate)
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        return None
+    raise SystemExit("ambiguous clip %s: %s" % (name, matches))
+
+
+def clips_for(stem):
+    return STANCE_CLIPS if stem == "creation_base" else PART_CLIPS
+
+
+def gltf_animation_names(path):
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+    return [animation.get("name") for animation in data.get("animations", [])]
+
+
+def export(stem, parts, centre, bone_source=None, clips=PART_CLIPS):
     """Run the exporter for one part group; parts[0] supplies the mesh (and bones unless overridden)."""
     paths = [lxj_sources.sources.mod(part) for part in parts]
     missing = [part for part, path in zip(parts, paths) if not path]
     if missing:
         print("  %-10s MISSING %s" % (stem, ", ".join(part + ".mod" for part in missing)))
         return False
-    anim = lxj_sources.sources.anm("stand_default")
-    if not anim:
-        print("  %-10s MISSING stand_default.anm" % stem)
+    anims = [clip_path(clip) for clip in clips]
+    missing_clips = [clip for clip, path in zip(clips, anims) if not path]
+    if missing_clips:
+        print("  %-10s MISSING %s" % (stem, ", ".join(clip + ".anm" for clip in missing_clips)))
         return False
-    command = [sys.executable, EXPORTER, paths[0], anim, output_path(stem)] + paths[1:] + ["--u-islands"]
+    command = [sys.executable, EXPORTER, paths[0], ",".join(anims), output_path(stem)] + \
+              paths[1:] + ["--u-islands"]
     if centre:
         command += ["--centre"] + ["%.6f" % value for value in centre]
     if bone_source:
@@ -96,7 +139,11 @@ def export(stem, parts, centre, bone_source=None):
         for line in (result.stdout + result.stderr).strip().splitlines()[-6:]:
             print("      %s" % line)
         return False
-    print("  %-10s ok  %s" % (stem, ", ".join(parts)))
+    names = gltf_animation_names(output_path(stem))
+    if names != list(clips):
+        print("  %-10s FAILED clips in glTF: %s (expected %s)" % (stem, names, list(clips)))
+        return False
+    print("  %-10s ok  %s  clips=%s" % (stem, ", ".join(parts), ",".join(names)))
     return True
 
 
@@ -132,29 +179,51 @@ def main(argv):
 
     if check_only:
         missing = []
+        wrong_clips = []
         for stem, _parts, _bones in jobs:
             for suffix in (".gltf", ".bin"):
                 path = os.path.join(OUT, stem + suffix)
                 if not os.path.exists(path):
                     missing.append(os.path.basename(path))
+            gltf = os.path.join(OUT, stem + ".gltf")
+            if os.path.exists(gltf):
+                names = gltf_animation_names(gltf)
+                expected = list(clips_for(stem))
+                if names != expected:
+                    wrong_clips.append("%s: %s != %s" % (stem, names, expected))
         if missing:
             print("missing outputs: %s" % ", ".join(missing))
             print("run py Tools/export_creation_parts.py")
             return 1
+        if wrong_clips:
+            print("wrong animation clips: %s" % "; ".join(wrong_clips))
+            return 1
+        print("creation_base clips: %s" % ", ".join(gltf_animation_names(output_path("creation_base"))))
         print("%d part glTF(s) present in %s" % (len(jobs), OUT))
         return 0
 
     os.makedirs(OUT, exist_ok=True)
+    only = set()
+    if "--only" in argv:
+        index = argv.index("--only")
+        if index + 1 < len(argv):
+            only = {item.strip() for item in argv[index + 1].split(",") if item.strip()}
+        else:
+            print("--only needs a comma-separated stem list")
+            return 2
     failures = 0
+    ran = 0
     for stem, parts, bone_source in jobs:
-        if not export(stem, parts, centre, bone_source):
+        if only and stem not in only:
+            continue
+        ran += 1
+        if not export(stem, parts, centre, bone_source, clips_for(stem)):
             failures += 1
 
     print("")
-    print("%d of %d exported" % (len(jobs) - failures, len(jobs)))
+    print("%d of %d exported" % (ran - failures, ran))
     return 1 if failures else 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv[1:]))
-

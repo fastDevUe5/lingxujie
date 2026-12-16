@@ -4,20 +4,24 @@ Prerequisite (run in a normal shell first):
 
     py Tools/export_creation_parts.py
 
-This tool imports the 17 glTFs it wrote into /Game/Moxiang/Skeletal/Creation/ and assigns materials with
+This tool imports the 17 glTFs it wrote into /Game/Moxiang/Skeletal/CreationParts/ and assigns materials with
 the same rules Tools/build_character.py uses for the player (texture name read from the .mod material
 block, worn layers pushed out, alpha-cut cloth masked) - it loads those helpers from that file instead of
 copying them, so a fix there reaches both.
 
     bash Tools/uepy.sh Tools/build_creation_parts.py
     bash Tools/uepy.sh Tools/build_creation_parts.py --check
-    bash Tools/uepy.sh Tools/build_creation_parts.py --dest /Game/Moxiang/Skeletal/CreationParts     # verify only, import nothing
+    bash Tools/uepy.sh Tools/import_creation_base.py     # only the base (7 stance clips), the live scene's path
+
+`--only <stem[,stem]>` selects stems and `--dest <path>` overrides the destination; note that uepy has no
+argv channel, so the base-only run goes through Tools/import_creation_base.py (which sets sys.argv).
 
 Why separate assets per part: the creation screen swaps hair and face live. In the merged player mesh a
 hairstyle is only a material slot, which cannot be swapped for a different shape.
 
-The parts are imported with animations off: they are preview props, and 17 copies of the stand clip would
-be 17 unused assets. The player's own rig (SK_Man) keeps the clips.
+The base carries all 7 stance clips (stand_default + the six weapon stances used by the creation
+motion switch); the hair/face parts keep their single stand clip and follow the base pose through
+Leader Pose. The player's own rig (SK_Man) keeps its clips.
 """
 
 import os
@@ -28,7 +32,9 @@ import unreal
 PROJECT = os.path.normpath(unreal.Paths.project_dir().rstrip("/\\"))
 TOOLS = os.path.join(PROJECT, "Tools")
 GLTF_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "batch", "creation")
-DEST_ROOT = "/Game/Moxiang/Skeletal/Creation"
+# The scene (ALXJCharMakeGameMode) loads the part-based library from CreationParts; the older
+# /Game/Moxiang/Skeletal/Creation namespace is the superseded merged/rollback library.
+DEST_ROOT = "/Game/Moxiang/Skeletal/CreationParts"
 
 STEMS = ["creation_base"] + ["m_hair%02d" % index for index in range(1, 9)] + \
         ["m_face%02d" % index for index in range(1, 9)]
@@ -112,6 +118,20 @@ def import_part(stem, options):
     return mesh
 
 
+def report_animations(stem):
+    """Read back the AnimSequence assets Interchange created for this stem and log their names."""
+    folder = "%s/%s" % (DEST_ROOT, stem)
+    rescan(folder)
+    names = []
+    for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True):
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.AnimSequence):
+            names.append(asset.get_name())
+    names.sort()
+    log("%-14s %d animation(s): %s" % (stem, len(names), ", ".join(names) if names else "none"))
+    return names
+
+
 def assign_materials(mesh, helpers, stem):
     """Same slot logic as the player: slot name -> part/material block -> texture name -> material."""
     slots = mesh.get_editor_property("materials")
@@ -153,20 +173,26 @@ def assign_materials(mesh, helpers, stem):
 def main(argv):
     global DEST_ROOT
     check_only = "--check" in argv
+    only = set()
     for index, argument in enumerate(argv):
         if argument == "--dest" and index + 1 < len(argv):
             DEST_ROOT = argv[index + 1]
+        if argument == "--only" and index + 1 < len(argv):
+            only = {item.strip() for item in argv[index + 1].split(",") if item.strip()}
     helpers = load_helpers()
     options = import_options()
     rescan(helpers["MATERIAL_DIR"], DEST_ROOT, helpers["TEXTURE_DIR"])
 
     imported = []
     for stem in STEMS:
+        if only and stem not in only:
+            continue
         if check_only:
             folder = "%s/%s" % (DEST_ROOT, stem)
             found = [path for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True)
                      if isinstance(unreal.EditorAssetLibrary.load_asset(path), unreal.SkeletalMesh)]
             log("%-14s %s" % (stem, found[0] if found else "MISSING"))
+            report_animations(stem)
             imported.append(bool(found))
             continue
         mesh = import_part(stem, options)
@@ -176,6 +202,7 @@ def main(argv):
         # New materials are only visible to load_asset after a registry scan.
         rescan(helpers["MATERIAL_DIR"])
         assigned = assign_materials(mesh, helpers, stem)
+        report_animations(stem)
         log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
         imported.append(True)
 
