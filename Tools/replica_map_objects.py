@@ -1210,7 +1210,7 @@ def mode_build():
     })
     ok = (not failures and not result["problems"] and spawned == len(plan["placements"])
           and result["prop_actors"] == len(plan["placements"]) and saved
-          and result["level_actors"] == 286
+          and result["level_actors"] == 287
           and rerun_changed in (0, "N/A (first build)"))
     log("OBJECTS_BUILD: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
@@ -1300,7 +1300,7 @@ def mode_verify_ue():
           and assets["mesh_present"] == len(plan["models"])
           and assets["mic_present"] == len(plan["material_assets"])
           and placement["prop_actors"] == len(plan["placements"])
-          and placement["level_actors"] == 286
+          and placement["level_actors"] == 287
           and class_mismatch == 0
           and rerun_changed in (0, "N/A (first verify)")
           and bool(restored_level) and restored_camera == 0)

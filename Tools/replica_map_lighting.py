@@ -665,9 +665,14 @@ def _verify_ue(plan):
     prop_labels = _expected_prop_labels()
     expected_labels = (set(ATMOSPHERE_LABELS) | set(LIGHT_LABELS)
                        | set(_expected_mesh_labels()) | prop_labels)
+    # PlayerStart is added by the final replica_map_collision step; accept it when present but do
+    # not require it here, so this tool can still be built before that step.
+    if "PlayerStart" in class_counts:
+        expected_labels.add("MX_PLAYERSTART")
     extra_actors = sorted(label for label in regular if label not in expected_labels)
     expected_class_counts = dict(EXPECTED_CLASS_COUNTS)
     expected_class_counts["StaticMeshActor"] = 106 + len(prop_labels)
+    expected_class_counts["PlayerStart"] = 1 if "PlayerStart" in class_counts else 0
     class_mismatch = sum(1 for klass, count in expected_class_counts.items()
                          if class_counts.get(klass, 0) != count)
     extra_classes = sorted(klass for klass in class_counts

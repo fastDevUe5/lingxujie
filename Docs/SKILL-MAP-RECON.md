@@ -61,8 +61,8 @@ py Tools\replica_map_import.py --verify-inputs    # INPUTS: PASS / PLAN_ASSETS: 
 
 - 资产根 `/Game/Replica/Map/17/`：105 个 `stm_material_###` + `terrain`（共 106 个 `UStaticMesh`，`import_materials=False` 不生成材质资产）。
 - 几何验证关卡 `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ LXJ-469 的 23 个灯光/氛围 actor
-  （Sun/RimLight/SkyLight/SkyAtmosphere/HeightFog/PostProcess + 17 个 `MX_LIGHT_*` 点光，共 129）；**不是**成品关卡
-  （无摆件、碰撞、PlayerStart/玩法）。
+  （Sun/RimLight/SkyLight/SkyAtmosphere/HeightFog/PostProcess + 17 个 `MX_LIGHT_*` 点光，共 129）；LXJ-470/471/472 加摆件/FX/scatter，
+  LXJ-480 再加 `MX_PLAYERSTART` 与 complex 碰撞，**最终 287 actor**；仍无玩法/交互。
 - 读回口径（pilot 实测）：UE 位置 `(x,z,y)×100`；顶点顺序 = 源 POSITION 顺序；三角角序 = glTF 索引顺序（UE 不反转）；
   UV = 源 UV（无 V 翻转）；材质槽名 = Interchange `SanitizeName(材质名)`；terrain 允许 `[]` 或 `["-1"]` 槽、UV0 为零。
 - 数据门禁：`py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧 OBJ/V-flip/ground/props 检查已退役）。
@@ -95,7 +95,7 @@ py Tools\replica_map_materials.py --bake             # BAKE: PASS（4 张地面 
 优先 UE 自带。17 盏 `GX_LIGHT` 点光颜色/位置来自固定载荷 `17.map`（`Saved/ReplicaMap/17/lights.jsonl`），
 `world = (x, -z, hfl_height(x,z) + 420)`、强度 25 / 半径 420 / 不投影（D25 观感值）；另有 6 个 UE 原生氛围 actor
 （Sun 7.5 / -42°/35°、SkyLight 1.25、SkyAtmosphere、RimLight 0.9、PostProcess grade、HeightFog 0.004），照
-`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor（LXJ-470 后 + 121 摆件 = 250；LXJ-471 后 + 32 FX = 282；LXJ-472 后 + 4 scatter = 286）。
+`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor（LXJ-470 后 + 121 摆件 = 250；LXJ-471 后 + 32 FX = 282；LXJ-472 后 + 4 scatter = 286；LXJ-480 后 + 1 PlayerStart = 287）。
 
 ```powershell
 py Tools\replica_map_lighting.py --verify-inputs    # INPUTS: PASS / LIGHTS: 17（7×FF96FF96 + 10×FFC8FFC8）
@@ -139,7 +139,7 @@ py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_
 # 全量：关 GUI 编辑器后 UnrealEditor-Cmd.exe -run=pythonscript -script=Tools\replica_map_objects.py
 #   → MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286（collision 前；最终 287）/ OBJECTS_BUILD: PASS
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # SHADOW_MISMATCH: 0 / OBJECTS_VERIFY: PASS
 ```
@@ -168,7 +168,7 @@ MOD chunk 顶点已是客户端世界坐标（195 块 bbox 中心−`NODE_TM` tr
 greenbush/greentree 8 槽改绑新增的 `MI_pfefab_tree_leaves_{6..9}`，diffuse 着色；不新建贴图）。法线/绕序自洽性 100%、
 与 LXJ-470 同模树 Kabsch proper det=+1 rms=0.00（LXJ-473 核查，未漏镜像）。
 4 个新 mesh 在 `/Game/Replica/Map/17_Objects/Scatter/Meshes/{map_17_greenbush,map_17_greentree,map_17_redbush,map_17_redtree}`，
-actor 标签 `MX_SCATTER_<stem>`；关卡 106+23+121+32+4 = **286 actor**。资料/证明/盲区见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)。
+actor 标签 `MX_SCATTER_<stem>`；关卡 106+23+121+32+4 = 286，LXJ-480 加 1 个 PlayerStart = **287 actor**。资料/证明/盲区见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)。
 4/4 行带 `EFFECT(0x2)` → LXJ-475 起 4 个 actor 的 `CastShadow=false`（客户端 `DisableSendShadow`）。
 
 ```powershell
@@ -176,14 +176,23 @@ py Tools\replica_map_scatter.py --verify-inputs    # INPUTS: PASS / MODELS: 4 / 
 py Tools\replica_map_scatter.py --convert          # GLTF_WRITTEN: 4 / CONVERT: PASS
 py Tools\replica_map_scatter.py --verify           # RERUN_CHANGED: 0 / SCATTER_PLAN_VERIFY: PASS
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_BUILD: PASS / 4 mesh + 4 actor / 286 total
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_BUILD: PASS / 4 mesh + 4 actor（最终 287 = scatter 前 286 + PlayerStart）
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py   # SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS（RERUN_CHANGED: 0）
 ```
 
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
-`replica_map_lighting.py` + `replica_map_objects.py` + `replica_map_fx.py` + `replica_map_scatter.py` 的 `{"mode":"build"}`；
-`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23`（286 total）。
+`replica_map_lighting.py` + `replica_map_objects.py` + `replica_map_fx.py` + `replica_map_scatter.py` 的 `{"mode":"build"}`，
+**最后必须再跑 `replica_map_collision.py` 的 `{"mode":"build"}`**（补 PlayerStart + complex collision）；
+`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 /
+LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_PLAYERSTART: 1`（287 total）。
+
+**17 号图碰撞 / PlayerStart（LXJ-480，2026-12-16）**：`Tools/replica_map_collision.py`。STM collision blob 是
+1,564 个包围体（212,708 B；box/sphere/cylinder，无三角），固定 17 没有 `.col`；不能拿包围盒做玩家碰撞。
+walkable 用旧 main-map 的 `CTF_USE_COMPLEX_AS_SIMPLE`（106 STM 桶 + terrain，组件 `QUERY_AND_PHYSICS/BlockAll`）。
+`MX_PLAYERSTART` 在 `(8950,-6200,3875)` yaw 0；pilot/实测玩家落到 3766.1、`MOVE_WALKING`、`IsFalling=False`，
+一次前进输入 +0.1782 cm。数据模式 `--verify-inputs/--convert/--verify`；UE 模式 `{"mode":"build"/"verify"}`；
+PIE 模式 `{"mode":"pie-check"/"pie-walk"}`（StartPIE 后）。详见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。
 
 ---
 
@@ -378,11 +387,12 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
-- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
+- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121 / LEVEL_PLAYERSTART: 1`（最终 287）
 - [ ] 动了摆件 z/朝向：`replica_map_objects.py --verify-inputs` → `Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121`；改动 `CONTACT_OFFSET_CM` 或 yaw 规则要更新 `MAP-OBJECTS-17.md` §3/§8
 - [ ] 动了坐标约定/导出器：先跑 `py Saved\scratch\audit_other_layers.py`（期望 `OTHER_LAYERS_AUDIT: PASS`）与 `rotation_convention_proof.py`；STM/terrain/scatter 已是 Z 取反，MOD 是 X 取反；**不要只凭数学等价切 exporter**（LXJ-479 改了 Z 取反，草渲染改变已回退）
-- [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
-- [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
+- [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 287 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32 / LEVEL_PLAYERSTART: 1`（最终 287）
+- [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4 / LEVEL_PLAYERSTART: 1`（最终 287）
+- [ ] 动了 17 号图碰撞/PlayerStart：`replica_map_collision.py --verify-inputs/--verify` → `COLLISION_OBJECTS: 1563 / COLLISION_BLOB: bounding_volumes_only / INPUTS: PASS / COLLISION_VERIFY: PASS`；UE `{"mode":"build"/"verify"}` → `COLLISION_ASSETS: 107 / COLLISION_TRACE_BAD: 0 / PLAYERSTART_COUNT: 1 / COLLISION_VERIFY: PASS`；StartPIE 后 `{"mode":"pie-check"}` → `PIE_CHECK: PASS`（IsFalling False / MOVE_WALKING / capsule 90）；`{"mode":"pie-walk"}` 后位移 >0.05 cm；`replica_map_verify.py --level` → `LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0`（287）
 - [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 21/21`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`；bamboo `Bamboo_Branch_01/02/03` 槽绑 `MI_bamboo_branch_01/02/03`（全部 diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）

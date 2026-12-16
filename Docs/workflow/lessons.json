@@ -670,5 +670,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L049",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "STM collision blob 只是包围体；可走碰撞用 STM+terrain 的 CTF_USE_COMPLEX_AS_SIMPLE；PlayerStart + 最小 PIE 实测",
+    "evidence": "LXJ-480：17.stm 末尾 212,708 B = 1,564 个 COLLISION_MESH_OBJECT_DESC（136 B/项，box96+sphere16+cylinder20+index4；1 model + 1,563 objects），无三角；固定 17 无 .col（客户端另行尝试加载）。218 个碰撞 box 与渲染 bbox 差>1 cm（最大 5214 cm），是独立包围代理。Walkable 用 106 STM+terrain 的 CTF_USE_COMPLEX_AS_SIMPLE（旧 main-map 的 convex-hull 修复，NEXT-SESSION 1552-1590）；组件 BlockAll。MX_PLAYERSTART=(8950,-6200,3875) yaw0；该处 HFL=3673.905，胶囊 42/90；PIE 玩家落到 3766.125、IsFalling=False、MOVE_WALKING，一次前进输入 +0.1782 cm；最终 287 actor，level manifest f9267756…。",
+    "rule": "不要把 STM collision blob 的包围盒当玩家碰撞（旧 main-map 曾因 convex hull 把出生点判阻挡）；用 106 STM+terrain 的 complex-as-simple。MX_PLAYERSTART 用 (8950,-6200,3875) yaw 0；最终 287 actor。最小 PIE 必须证明站立/行走（IsFalling=False、MOVE_WALKING、前进输入位移>0）。",
+    "check": "py Tools\\replica_map_collision.py --verify-inputs -> STM_COLLISION_BLOB: 212708 / COLLISION_OBJECTS: 1563 / COLLISION_BLOB: bounding_volumes_only / INPUTS: PASS；UE build/verify -> COLLISION_ASSETS: 107 / COLLISION_TRACE_BAD: 0 / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_VERIFY: PASS；StartPIE 后 pie-check -> PIE_CHECK: PASS；replica_map_verify --level -> LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0",
+    "repro": "py Tools\\replica_map_collision.py --verify-inputs/--convert/--verify；uepy build/verify；StartPIE options {} -> Player ready at (8950,-6200,3875) -> pie-check -> pie-walk -> pie-check（PIE_WALK_MOVED_CM>0）-> StopPIE",
+    "second_check": "独立证据：旧 main-map 1552-1590 的 convex hull/CTF 修复；PIE 读回的 IsFalling/MOVE_WALKING/capsule=90 与 HFL 3673.905；最终 287 actor 的 level manifest f9267756…",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

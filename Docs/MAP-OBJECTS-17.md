@@ -3,6 +3,8 @@
 > 工具：`Tools/replica_map_objects.py`；卡：`Docs/tasks/LXJ-470-map-objects-17.md`。
 > 研究区基线：`607c9f4`；工程基线：`9176e75`（LXJ-469 交接）；UE 5.8.4；日期：2026-12-16。
 > 本文是 Map 摆件的**资料表 + 复现命令 + 覆盖/盲区**。前置卡见 `MAP-IMPORT-17.md`（几何）、`MAP-MATERIALS-17.md`（材质）、`MAP-LIGHTING-17.md`（灯光）。
+> **LXJ-480 更新（2026-12-16）**：`L_ReplicaMap17` 最终 **287 actor**（含 LXJ-480 的 `MX_PLAYERSTART`）；106 STM+terrain
+> 已启用 complex-as-simple 碰撞；见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。本文“不做 collision/PlayerStart/PIE”是 LXJ-470 当时状态。
 
 ## 1. 结论
 

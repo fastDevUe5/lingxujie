@@ -76,6 +76,8 @@ FX_MESH_ROOT = "/Game/Replica/Map/17_Objects/FX"
 EXPECTED_LEVEL_SCATTER_ACTORS = 4
 SCATTER_LABEL_PREFIX = "MX_SCATTER_"
 SCATTER_MESH_ROOT = "/Game/Replica/Map/17_Objects/Scatter/Meshes"
+EXPECTED_LEVEL_PLAYER_START_ACTORS = 1
+PLAYER_START_LABEL = "MX_PLAYERSTART"
 GLTF_UNIT_SCALE = 100.0
 POSITION_TOLERANCE = 0.01          # cm (float32 at ~50000 cm quantises to ~0.004)
 UV_TOLERANCE = 1e-4
@@ -759,6 +761,7 @@ def _actor_manifest(actors, expected_meshes):
     prop_actors = 0
     fx_actors = 0
     scatter_actors = 0
+    player_start_actors = 0
     scaffold = {klass: 0 for klass in LEVEL_LIGHTING_CLASSES}
     mesh_mismatch = 0
     extra_mesh = 0
@@ -800,11 +803,14 @@ def _actor_manifest(actors, expected_meshes):
                 mesh_mismatch += 1
         elif klass in scaffold:
             scaffold[klass] += 1
+        elif klass == "PlayerStart" and label == PLAYER_START_LABEL:
+            player_start_actors += 1
         rows.append(row)
     rows.sort(key=lambda item: (item["class"], item["label"]))
     payload = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return ({"mesh_actors": mesh_actors, "prop_actors": prop_actors, "fx_actors": fx_actors,
              "scatter_actors": scatter_actors,
+             "player_start_actors": player_start_actors,
              "scaffold": scaffold,
              "mesh_mismatch": mesh_mismatch,
              "rows": rows, "sha256": sha256_bytes(payload.encode("utf-8"))},
@@ -840,21 +846,24 @@ def mode_level():
     prop_actors = manifest["prop_actors"]
     fx_actors = manifest["fx_actors"]
     scatter_actors = manifest["scatter_actors"]
+    player_start_actors = manifest["player_start_actors"]
     ok = (mesh_actors == EXPECTED_ASSETS and mesh_mismatch == 0
           and prop_actors == EXPECTED_LEVEL_PROP_ACTORS
           and fx_actors == EXPECTED_LEVEL_FX_ACTORS
           and scatter_actors == EXPECTED_LEVEL_SCATTER_ACTORS
+          and player_start_actors == EXPECTED_LEVEL_PLAYER_START_ACTORS
           and scaffold == EXPECTED_LEVEL_LIGHTING
           and len(manifest["rows"]) == EXPECTED_ASSETS + EXPECTED_LEVEL_LIGHTING_ACTORS
           + EXPECTED_LEVEL_PROP_ACTORS + EXPECTED_LEVEL_FX_ACTORS
-          + EXPECTED_LEVEL_SCATTER_ACTORS)
+          + EXPECTED_LEVEL_SCATTER_ACTORS + EXPECTED_LEVEL_PLAYER_START_ACTORS)
     log("LEVEL_ACTORS: %d   LEVEL_PROPS: %d   LEVEL_FX: %d   LEVEL_SCATTER: %d   "
         "LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
         % (mesh_actors, prop_actors, fx_actors, scatter_actors, sum(scaffold.values()),
            mesh_mismatch))
+    log("LEVEL_PLAYERSTART: %d" % player_start_actors)
     log("LEVEL_EXTRA_ACTORS: %d   LEVEL_MANIFEST_SHA256: %s"
         % (len(manifest["rows"]) - mesh_actors - prop_actors - fx_actors - scatter_actors
-           - sum(scaffold.values()),
+           - sum(scaffold.values()) - player_start_actors,
            manifest["sha256"]))
     restored_level = None
     restored_camera = 0

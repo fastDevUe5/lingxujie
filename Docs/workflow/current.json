@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-479 完成（map_rebuild · 其它层坐标/朝向/接地一致性审计）：STM/terrain/scatter 均 Z 取反；CHR/FX 12 条恒等、scatter 4 条恒等、灯光 17 条无朝向；绿色/红色高于 HFL 的灌木 12/12、9/9 都落在 STM 岩石上。MOD exporter X 取反是唯一同类差异，用 actor yaw+180 补偿。试把 exporter 改 Z 取反（世界等价、位置/UV 读回一致、无 LOD），但草渲染可见改变（rightgrass +6.1 红），已回退；当前仍 X 取反+180。新增局部 bounds 守卫与 reimport 模式。",
+  "status": "in_progress",
+  "phase": "LXJ-480 进行中（map_rebuild · STM collision blob 审计 + 三角碰撞/PlayerStart/可走性/最小 PIE）：collision blob 是 1,564 个包围体（无三角）；用 106 STM + terrain CTF_USE_COMPLEX_AS_SIMPLE；MX_PLAYERSTART (8950,-6200,3875)；pilot 玩家落到 3766.1、MOVE_WALKING、一次前进输入 +0.198 cm；最终 287 actor。",
   "last_completed": {
     "id": "LXJ-479",
     "file": "Docs/tasks/LXJ-479-coordinate-audit-other-layers-17.md",
@@ -11,7 +11,11 @@
     "summary": "owner 2026-12-16 说“再看其它地方是否还有类似的问题需要处理”。审计结论：STM/terrain/scatter 都是 Z 取反；CHR/FX 12 条 rotation_4 全 (0,1,0,0)、4 条 scatter 全恒等、17 条灯光无朝向；高于 HFL 的 greenbush 12/12、redbush 9/9 全部落在 STM 岩石 bbox 上，不是悬空（LXJ-472 遗留悬空核查关闭）。唯一同类差异仍是 MOD exporter 的 X 取反，已由 actor yaw=client angle+180 补偿。为统一约定，实试把 export_mod_gltf 改 Z 取反、actor yaw=client angle、replace_existing 重导 10 mesh：网格位置读回 max 0.000057 cm、UV 0、10 mesh 均 1 LOD，但同机位草渲染改变（rightgrass 均值 +6.1 红，多次截图稳定；回退后 +0.2 红），原因怀疑 normals/winding/importer 属性但未定位；已回退，保留 X 取反+yaw+180。保留工具加固：verify_assets 局部 bounds 守卫、import_mesh(force)+mode reimport。最终 plan SHA 8de32aca…（rotation_contract 增加试验说明）、build ledger a95bd8b7…、verify ledger 09b0e81e…、level manifest 9ad402f6…；level/lighting/fx/scatter PASS；audit_other_layers.py PASS；rotation_convention_proof.py PASS。",
     "verified": "py Saved/scratch/audit_other_layers.py -> OTHER_LAYERS_AUDIT: PASS / chr_fx_rows=12 identity=12 / scatter_rows=4 identity=4 / lights=17 / greenbush elevated>100=12 supported_by_STM=12 / redbush elevated>100=9 supported_by_STM=9；py Saved/scratch/rotation_convention_proof.py -> ROTATION_CONVENTION_PROOF: PASS / max_error_cm=1.13687e-13 / vertices=48594；py Tools/replica_map_objects.py --verify-inputs -> INPUTS: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；--convert -> PLAN_SHA256: 8de32acafd7ba53a3f5d57ce5f50fc79c6d06f2853b33d9f892043b696349379 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；mode reimport -> MESHES_REIMPORTED: 10 / SLOTS_CHANGED: 0 / REIMPORT: PASS；uepy build 两次 -> 第二次 OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS（ledger a95bd8b7dfb5910e800f1c2f30acb5cc093f7a4fca6fcb76042e9d003caef16d）；uepy verify 两次 -> OBJECTS_VERIFY: PASS / RERUN_CHANGED: 0（ledger 09b0e81e6b8c76f9d18b125f0f137a1c77555d85a53bd36a46890172f2e44142，含 local bounds 守卫）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: 9ad402f6bdaacc0777736f0def0c99b8de240a44bd6f15c9c9404c43f6a6f216 / LEVEL_REOPEN: PASS；lighting verify PASS / fx verify PASS / scatter verify PASS；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；截图默认/门楼/街道/空中/line125 重拍，*_before_zexporter.png 保留 Z 试验前已验收状态；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-480",
+    "file": "Docs/tasks/LXJ-480-stm-collision-playerstart-pie-17.md",
+    "objective": "审计 STM collision blob（1,564 个包围体、无三角）；给 106 STM+terrain 启用 complex-as-simple 碰撞；加 MX_PLAYERSTART 并让玩家出生/站立/可走；最小 PIE 验证；同步 287 actor 契约。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",

@@ -3,6 +3,8 @@
 > 工具：`Tools/replica_map_fx.py`；卡：`Docs/tasks/LXJ-471-map-fx-17.md`。
 > 研究区基线：`607c9f4`；工程基线：`ffc6d4c`（LXJ-470 交接）；UE 5.8.4；日期：2026-12-16。
 > 前置卡：`MAP-IMPORT-17.md`（几何）、`MAP-MATERIALS-17.md`（材质）、`MAP-LIGHTING-17.md`（灯光）、`MAP-OBJECTS-17.md`（摆件）。
+> **LXJ-480 更新（2026-12-16）**：`L_ReplicaMap17` 最终 **287 actor**（含 LXJ-480 的 `MX_PLAYERSTART`）；106 STM+terrain
+> 已启用 complex-as-simple 碰撞；见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。本文“碰撞/可走性/PIE 未做”是 LXJ-471 当时状态。
 
 ## 1. 结论
 

@@ -1154,7 +1154,7 @@ def mode_build():
           and result["meshes"] == len(plan["models"])
           and result["mics"] == len(plan["material_assets"])
           and result["slots"] == plan["counts"]["slots"]
-          and result["level_actors"] == 286 and result["class_mismatch"] == 0
+          and result["level_actors"] == 287 and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first build)"))
     log("SCATTER_BUILD: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
@@ -1230,7 +1230,7 @@ def mode_verify_ue():
           and result["mics"] == len(plan["material_assets"])
           and result["slots"] == plan["counts"]["slots"]
           and result["scatter_actors"] == len(plan["actors"])
-          and result["level_actors"] == 286 and result["class_mismatch"] == 0
+          and result["level_actors"] == 287 and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first verify)")
           and bool(restored_level) and restored_camera == 0)
     log("SCATTER_VERIFY: %s" % ("PASS" if ok else "FAIL"))

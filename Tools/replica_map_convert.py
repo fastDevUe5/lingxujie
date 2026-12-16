@@ -262,6 +262,7 @@ def parse_stm(data):
         })
     collision_size = struct.unpack_from("<I", data, position)[0]
     position += 4
+    collision_offset = position
     collision_hash = sha256_bytes(data[position:position + collision_size])
     position += collision_size
     trailer = data[position:position + 4]
@@ -273,6 +274,7 @@ def parse_stm(data):
     return {
         "version": version, "materials": materials, "object_count": object_count,
         "objects": objects, "collision_bytes": collision_size,
+        "collision_offset": collision_offset,
         "collision_sha256": collision_hash, "size": len(data),
     }
 

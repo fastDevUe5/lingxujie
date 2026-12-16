@@ -1133,7 +1133,7 @@ def mode_build():
     })
     ok = (not failures and not result["problems"] and saved and spawned == 32
           and result["fx_actors"] == 32 and result["fire_actors"] == 30
-          and result["smoke_actors"] == 2 and result["level_actors"] == 286
+          and result["smoke_actors"] == 2 and result["level_actors"] == 287
           and result["scatter_actors"] == 4
           and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first build)"))
@@ -1204,7 +1204,7 @@ def mode_verify_ue():
     ok = (not result["problems"] and result["materials_ok"] == 2 and result["mics_ok"] == 3
           and result["meshes_ok"] == 2 and result["fx_actors"] == 32
           and result["fire_actors"] == 30 and result["smoke_actors"] == 2
-          and result["level_actors"] == 286 and result["scatter_actors"] == 4
+          and result["level_actors"] == 287 and result["scatter_actors"] == 4
           and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first verify)")
           and bool(restored_level) and restored_camera == 0)

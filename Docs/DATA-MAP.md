@@ -21,7 +21,7 @@
 > `L_ReplicaMap17` 共 282 actor（106 mesh + 23 lighting + 121 props + 32 FX）。
 > **2026-12-16 更新（LXJ-472）**：`Map_17_*` 4 个散布植被见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)：MOD 顶点已是世界坐标
 > （不是运行时散布），4 个 `StaticMesh` 在 `/Game/Replica/Map/17_Objects/Scatter/Meshes/` + 4 个原点 identity
-> `MX_SCATTER_*` actor，18 槽绑 9 个 MIC；`L_ReplicaMap17` 共 **286** actor
+> `MX_SCATTER_*` actor，18 槽绑 9 个 MIC；`L_ReplicaMap17` 当时共 **286** actor（LXJ-480 加 PlayerStart 后 **287**）
 > （106 mesh + 23 lighting + 121 props + 32 FX + 4 scatter）。
 > **2026-12-16 更新（LXJ-473）**：叶卡颜色来源修正——`pfefab_tree_leaves_*` / `pfefab_grass_*` 的 diffuse 是颜色、
 > opacity 只有 alpha 有效（alpha 逐像素相同 0/16384 差>8），BaseTex 改用 diffuse；新增 7 个 MIC
@@ -49,6 +49,11 @@
 > `rotation_4` 全恒等；17 条灯光无朝向；高于 HFL 的 greenbush 12/12、redbush 9/9 落在 STM 岩石 bbox 上（非悬空）。
 > 试把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、无 LOD，但草渲染可见改变
 > （rightgrass +6.1 红），已回退；最终仍 X 取反 + yaw+180，并加局部 bounds 守卫 + `reimport` 模式。
+> **2026-12-16 更新（LXJ-480 碰撞/PlayerStart/PIE）**：STM collision blob 是 212,708 B / 1,564 个包围体（136 B/项，
+> 无三角）；固定 17 无 `.col`；walkable 用 106 STM+terrain 的 `CTF_USE_COMPLEX_AS_SIMPLE`；`MX_PLAYERSTART`
+> `(8950,-6200,3875)` yaw 0；`L_ReplicaMap17` 共 **287 actor**（+1 PlayerStart）。pilot/实测玩家落到 3766.1、
+> `MOVE_WALKING`、`IsFalling=False`、一次前进输入 +0.1782 cm；工具 `Tools/replica_map_collision.py`，见
+> [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。
 
 ---
 

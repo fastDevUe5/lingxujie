@@ -4,6 +4,9 @@
 > （[`MAP-REBUILD-17.md`](MAP-REBUILD-17.md)）、LXJ-469（[`MAP-LIGHTING-17.md`](MAP-LIGHTING-17.md)）、
 > LXJ-470（[`MAP-OBJECTS-17.md`](MAP-OBJECTS-17.md)）、LXJ-471（[`MAP-FX-17.md`](MAP-FX-17.md)）。
 > 本卡接 LXJ-471；4 个 `Map_17_*` 从“只调研记录”变为**4 个世界坐标静态网格 + 4 个原点 actor**。
+> **LXJ-480 更新（2026-12-16）**：`L_ReplicaMap17` 在 4 个 scatter actor 之后再加 `MX_PLAYERSTART`，最终 **287 actor**；
+> 106 STM+terrain 已启用 complex-as-simple 碰撞；见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。
+> 本文“286 actor / 不建 collision/PlayerStart”是 LXJ-472 当时状态；最后一步须跑 `replica_map_collision.py`。
 
 ## 1. 结论（先看这里）
 
