@@ -118,6 +118,15 @@ female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据�
 **未完成**：武器模型网格/装备挂预览（原作武器行只换动作）、
 站姿枚举顺序未从固定客户端源码独立复核、站姿动作时长/循环未逐帧对照。
 
+**旋转跟随修正（LXJ-493，2026-12-16 实测）**：创建预览是每个部件一个独立 `ASkeletalMeshActor`；
+此前 `ALXJCharMakePawn::ApplyCamera` 只对 base 做 `SetActorRotation`，水平拖动时 8 个发型 + 8 个脸型
+留在 yaw 0（修复前探针：base 0→45、hair 0→0）。现在按 base 的 `CreationPreviewSex*` tag 把当前性别
+17 个 actor 一起转到 `GetCharacterYaw()`；**不把 follower attach 到 base**（base 的 root 是为身高/体格
+缩放的 `USkeletalMeshComponent`，attach 会二次缩放）。`LingXuJie.CharMakePanelCheck` 增加 rotation
+断言（PIE：`yaw 330.0, sex-0 parts 17, parts off yaw 0`，复位 0.00），并加 `LingXuJie.CharMakeRotate`
+调试命令；浮窗截图 `Saved/Screenshots/LXJ493_rotated.png`（发型/脸型随身体转，面板不变）。相机固定、
+面板/性别/站姿/缩放/脚底逻辑未改。证据见第 534 节。
+
 ### CREATE-005：完整创建闭环
 
 - 将合法 `FLXJCharacterDef` 经 `ULXJFlowSubsystem` 传入目标场景；处理取消、重复进入和创建失败路径。
@@ -133,5 +142,9 @@ CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑�
 CREATE-004 的运行时性别切换（LXJ-491）已在最终 UBT 模块上通过 PIE 面板检查（两性显示/发型 5–7/各自站姿/两套缩放/Cancel），并有浮窗真实 Slate 截图；女性部件已着色。
 CREATE-003 的 103 A 聚落场景（LXJ-492）已装进 `L_CharMake` 并通过 `CHARMAKE_SCENE: PASS` 与 PIE 面板回归；
 但 103 场景仍是第一版（平地形单色地面、A 聚落红窗墙、固定机位），参考截图逐项对照/完整 103 外景/36 道具未做。
+CREATE-004 的创建预览整组旋转跟随（LXJ-493）已在 PIE 验证：`CHARMAKE_PANEL: PASS failures=0`，
+报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；
+真实 RMB+Mouse2D 的输入映射本次未重新注入（沿用 2026-11-30 的 `INPUT: rotate drag ... -> character yaw 269`），
+只测了它调用的同一个 `AddOrbitInput`。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
 这不等于重名检查、取消返回登录、103 场景完整复刻或最终创建闭环已经验收；这些由后续块覆盖。

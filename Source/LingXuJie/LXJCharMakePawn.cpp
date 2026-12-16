@@ -7,6 +7,7 @@
 #include "Animation/SkeletalMeshActor.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
+#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -16,10 +17,11 @@
 
 namespace
 {
-	// The scene spawns eight hairstyle previews, all tagged CreationPreview, and keeps only the chosen one
-	// visible. The map's own pre-placed actor also carries the tag but is hidden, so a plain tag lookup can
-	// return an invisible actor (measured 2026-12-08: the camera framed the hidden level actor, not the
-	// character on screen). Always pick a visible one, preferring the indexed hairstyle tag.
+	// The preview is a per-sex assembly: a visible base body carries CreationPreview (the camera target),
+	// hair and face followers carry the same sex tag, and only the selected sex's parts are visible. The
+	// map's own pre-placed actor also carries CreationPreview until the game mode hides it and removes the
+	// tag, so a plain lookup can return an invisible actor (measured 2026-12-08: the camera framed the
+	// hidden level actor, not the character on screen). Always pick a visible one.
 	AActor* FindVisibleCreationPreview(UWorld* World, FName Tag)
 	{
 		if (!World)
@@ -151,7 +153,34 @@ void ALXJCharMakePawn::ApplyCamera()
 		{
 			Desired.Roll = AsMeshActor->GetActorRotation().Roll;
 		}
-		PreviewTarget->SetActorRotation(Desired);
+		// LXJ-493: the preview is one actor per part. Rotating only the base left its 8 hair and 8 face
+		// actors at yaw 0 (measured: base yaw 45, hair yaw 0). Rotate every actor carrying the base's sex
+		// tag so the whole 17-part assembly turns together. Do not attach the followers to the base
+		// instead: ASkeletalMeshActor's root is its SkeletalMeshComponent (engine SkeletalMeshActor.cpp:23),
+		// and the base scales that component for height/build, so attachment would scale the followers twice.
+		FName PreviewSexTag = NAME_None;
+		for (const FName& Tag : PreviewTarget->Tags)
+		{
+			if (Tag.ToString().StartsWith(TEXT("CreationPreviewSex")))
+			{
+				PreviewSexTag = Tag;
+				break;
+			}
+		}
+		if (!PreviewSexTag.IsNone())
+		{
+			for (TActorIterator<ASkeletalMeshActor> It(GetWorld()); It; ++It)
+			{
+				if (It->ActorHasTag(PreviewSexTag))
+				{
+					It->SetActorRotation(Desired);
+				}
+			}
+		}
+		else
+		{
+			PreviewTarget->SetActorRotation(Desired);
+		}
 	}
 
 	SetActorLocation(Target);

@@ -26,6 +26,7 @@
 #include "GameFramework/PlayerInput.h"
 #include "GameFramework/PlayerController.h"
 #include "LXJCharMakeController.h"
+#include "LXJCharMakePawn.h"
 #include "LXJCharMakeTable.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJFrontEndModes.h"
@@ -875,6 +876,61 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					FString::Printf(TEXT("default male face: count=%d index=%d mesh=%s"),
 						PartCount, PartPosition, *PartMesh));
 
+				// LXJ-493: horizontal rotation must turn the whole active-sex assembly, not only the base.
+				if (APlayerController* RotationPC = World->GetFirstPlayerController())
+				{
+					if (ALXJCharMakePawn* RotationPawn = Cast<ALXJCharMakePawn>(RotationPC->GetPawn()))
+					{
+						// ResetSelection above makes the male base the visible one; tick the pawn once so
+						// PreviewTarget is that base even if a previous PIE run left the other sex visible.
+						RotationPawn->Tick(0.f);
+						const float StartYaw = RotationPawn->GetCharacterYaw();
+						RotationPawn->AddOrbitInput(FVector2D(40.f, 0.f));
+						const float RotatedYaw = RotationPawn->GetCharacterYaw();
+						int32 RotatedParts = 0;
+						int32 OffYaw = 0;
+						for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+						{
+							if (!It->ActorHasTag(SexTags[0]))
+							{
+								continue;
+							}
+							++RotatedParts;
+							if (FMath::Abs(FMath::FindDeltaAngleDegrees(It->GetActorRotation().Yaw, RotatedYaw)) > 0.5f)
+							{
+								++OffYaw;
+							}
+						}
+						Check(RotatedParts == 17 && OffYaw == 0,
+							FString::Printf(TEXT("rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d"),
+								RotatedYaw, RotatedParts, OffYaw));
+						Check(FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, RotatedYaw)) <= 0.5f,
+							FString::Printf(TEXT("male base yaw %.1f, expected %.1f"),
+								BaseActorM->GetActorRotation().Yaw, RotatedYaw));
+						RotationPawn->AddOrbitInput(FVector2D(-40.f, 0.f));
+						Check(FMath::Abs(FMath::FindDeltaAngleDegrees(RotationPawn->GetCharacterYaw(), StartYaw)) <= 0.01f &&
+							FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, StartYaw)) <= 0.5f,
+							FString::Printf(TEXT("rotation reset: character %.2f -> %.2f base %.2f (start %.2f)"),
+								StartYaw, RotationPawn->GetCharacterYaw(), BaseActorM->GetActorRotation().Yaw, StartYaw));
+						UE_LOG(LogTemp, Log,
+							TEXT("[LingXuJie] CHARMAKE: rotation whole assembly yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f"),
+							RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
+							BaseActorM->GetActorRotation().Yaw);
+						Report += FString::Printf(
+							TEXT("INFO rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f\n"),
+							RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
+							BaseActorM->GetActorRotation().Yaw);
+					}
+					else
+					{
+						Check(false, TEXT("rotation check could not find ALXJCharMakePawn"));
+					}
+				}
+				else
+				{
+					Check(false, TEXT("rotation check has no player controller"));
+				}
+
 				// Male hair options 6-8 now point at the HairList_M files m_hair_11/12/13 (LXJ-490).
 				const TCHAR* MaleTailHairMeshes[3] = {
 					TEXT("SK_CreationMHair11"), TEXT("SK_CreationMHair12"), TEXT("SK_CreationMHair13")
@@ -1228,4 +1284,26 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 		FString Flat = Summary;
 		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+	}));
+
+// LXJ-493: machine-check/screenshot helper for the same rotation entry the mouse drag calls.
+static FAutoConsoleCommandWithWorldAndArgs GCharMakeRotateCommand(
+	TEXT("LingXuJie.CharMakeRotate"),
+	TEXT("Rotate the whole character-creation preview assembly by a horizontal drag delta (debug)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 1)
+		{
+			return;
+		}
+		const float DeltaX = FCString::Atof(*Args[0]);
+		if (APlayerController* PC = World->GetFirstPlayerController())
+		{
+			if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
+			{
+				Pawn->AddOrbitInput(FVector2D(DeltaX, 0.f));
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: debug rotate drag %.1f -> yaw %.1f"),
+					DeltaX, Pawn->GetCharacterYaw());
+			}
+		}
 	}));

@@ -964,5 +964,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L070",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "创建预览是多 actor 装配：水平旋转按 sex tag 转 17 个，不要 attach follower 到缩放中的 base",
+    "evidence": "2026-12-16 LXJ-493：修复前在 L_CharMake PIE 直接转 base，base yaw 0→45、hair yaw 0→0；根因是 ALXJCharMakePawn::ApplyCamera 只转 PreviewTarget(base)。改为按 base 的 CreationPreviewSex tag 对 17 个 actor 调 SetActorRotation 后，面板检查报告 INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0，PASS failures=0；截图 LXJ493_rotated.png。没有 attach：ASkeletalMeshActor root 是 SkeletalMeshComponent（SkeletalMeshActor.cpp:23），base 的 root 被缩放，attach 会二次缩放。",
+    "rule": "创建预览/部件装配的水平旋转要覆盖同一 sex tag 的全部 base+发型+脸型 actor；不要 attach follower 到会为身高/体格缩放的 base（会继承缩放）；用整组 yaw 的机器检查验证。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 且报告含 INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0",
+    "repro": "在 L_CharMake PIE 执行 LingXuJie.CharMakeRotate 40（同一 AddOrbitInput）-> 日志 debug rotate drag 40.0 -> yaw 330.0；再 -40 -> yaw 0.0",
+    "second_check": "浮窗截图 Saved/Screenshots/LXJ493_rotated.png 显示发型/脸型随身体转；对照默认 LXJ492_scene.png",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
