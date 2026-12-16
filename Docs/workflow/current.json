@@ -3,33 +3,33 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "LXJ-493 完成：L_CharMake 创建预览水平旋转时，当前性别 17 个 actor（base+8 发型+8 脸型）一起转到同一 yaw；面板检查新增 rotation 断言与 INFO 行，新增调试命令和旋转截图。下一块建议 CREATE-005 完整创建闭环（从 L_Login→L_CharMake→L_CharSelect→世界），并先确认目标世界图（WorldMap 目前是 /Game/Maps/LingXuJie，本机默认工作图是 L_ReplicaMap17）与外观跨场景的真实边界。",
+  "phase": "LXJ-494 完成：CREATE-005 第一块——真实 Slate 建角→选角→世界（LingXuJie）跨场景验证，身高/体格应用；选角无已提交角色时 Enter 拒绝（ALXJSelectGameMode::Tick 守卫）+ SelectEnterKey 调试注入；世界只应用身高/体格、外观未应用；WorldMap 仍 LingXuJie（非 L_ReplicaMap17）需 owner 决定；剑材质 Nanite flag 已补/save/allowlist。下一步先请 owner 决定世界图与外观方案。",
   "last_completed": {
-    "id": "LXJ-493",
-    "file": "Docs/tasks/LXJ-493-charmake-preview-rotation-followers.md",
-    "commit": "3d4cf8f",
-    "summary": "根因是 ALXJCharMakePawn::ApplyCamera 只对 base PreviewTarget 调 SetActorRotation；发型/脸型是独立 ASkeletalMeshActor，SetLeaderPoseComponent 只共享姿态，水平旋转时留在 yaw 0（修复前探针 base 0→45、hair 0→0）。修复：按 base 的 CreationPreviewSex* tag 对同 sex 的全部 17 个 actor 调 SetActorRotation（保持 base roll 90），找不到 sex tag 时回退只转 target；不 attach follower，因为 ASkeletalMeshActor 的 root 是会被身高/体格缩放的 SkeletalMeshComponent，attach 会二次缩放。LXJCreationWidget.cpp 的 LingXuJie.CharMakePanelCheck 在默认男状态新增 rotation 断言（AddOrbitInput +40/-40，17 个 actor yaw 与 GetCharacterYaw 一致，复位；报告成功 INFO 行），并加 LingXuJie.CharMakeRotate 调试命令；FindVisibleCreationPreview 旧注释同步。未改 FrontEndModes 部件 spawn/可见性/站姿/缩放/脚底、UMG/输入、相机固定机位、Content/资产。",
-    "verified": "修复前：Saved/scratch/probe_preview_rotation.py -> base yaw 0->45 | hair yaw 0->0 | attached=False。Live Coding 3 次成功（修复 21:19、rotation 日志 21:20、rotation 报告 21:21）。PIE L_CharMake 面板检查：CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0；调试命令 LingXuJie.CharMakeRotate 40 -> 日志 debug rotate drag 40.0 -> yaw 330.0，-40 -> yaw 0.0；截图 Saved/Screenshots/LXJ493_rotated.png（sha256 cdd3faa8...）显示发型/脸型随身体转。最终 UBT：bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 21:39:47）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED（21:40:14）。重开后最终模块 PIE：CHARMAKE_PANEL: PASS failures=0（含同一条 INFO rotation 行）；check_charmake_scene -> actors=14 groups=8 terrain=True preview=True mode=LXJCharMakeGameMode / CHARMAKE_SCENE: PASS failures=0。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill up to date；retro OK（70 lessons，+1 enforced）。收尾关闭被保存内容框挡住，框里为 LXJ-492 遗留的 9 个 SM_LZ_103_* 网格 Nanite-disable 改动，保存后重开 probe_103_nanite：SM_LZ_103_TERRAIN/FLOOR00/WALL01 nanite_enabled=False，M_LZ_103_Ground used_with_nanite=False（不再需要 flag，log_scan warnings 从 5/7 降到 4/4）。最终现场：编辑器 pid 13364 停在 L_ReplicaMap17（287 actors）+ 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
+    "id": "LXJ-494",
+    "file": "Docs/tasks/LXJ-494-creation-flow-cross-scene.md",
+    "commit": "cfce015",
+    "summary": "ALXJSelectGameMode::Tick 先查 ULXJFlowSubsystem::HasCharacterDef，无已提交角色时日志 SELECT: enter ignored (no committed character) 并停留选角；LXJCreationWidget.cpp 新调试命令 LingXuJie.SelectEnterKey 用 APlayerController::InputKey(IE_Pressed)+UPlayerInput::ProcessInputStack+0.5s release 注入，走 Tick 的 IsInputKeyDown 路径（不直接 EnterWorld）。最终 UBT 模块 PIE：真实 Slate 面板 name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76 → INPUT confirm/FLOW character committed/FLOW travel -> L_CharSelect；SelectEnterKey → SELECT enter -> world、FLOW enter world with committed character、CHAR applied -> mesh scale (1.003,0.858,1.003)；世界探针 map=LingXuJie、pawn=LXJCharacter、mesh=SK_Man、scale=(1.003,0.858,1.003)。无 Def 选角 Enter → 拒绝且未进世界。WorldMap() 未改（LingXuJie，截图 HUD 为 P0 COMBAT TEST，非 L_ReplicaMap17）。世界外观：player SK_Man_Skeleton 与创建部件 SK_CreationBase*_Skeleton 不同，只身高/体格应用，性别/发/脸/武器未应用。取消仍 ResetSelection（原 UI 文档），未实现返回登录。进入世界暴露玩家剑材质 M_Char_gum2/_nospec 缺 Nanite usage flag，已置位保存并给 3 条一次性 LogMaterial 警告 allowlist。",
+    "verified": "最终 UBT：bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 21:53:48）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。重开最终模块 PIE L_CharMake：CHARMAKE_PANEL: PASS failures=0（含 INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0）。真实 Slate 流程日志：INPUT: confirm name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76；FLOW: character committed: name=流转校验 ...；FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)；注入后 SELECT: enter -> world；FLOW: enter world with committed character: name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76；CHAR: applied name=流转校验 ... -> mesh scale (1.003, 0.858, 1.003)。世界 probe：FLOW_WORLD: map=LingXuJie / pawn=LXJCharacter / mesh=SK_Man scale=(1.003, 0.858, 1.003)。无 Def 选角 PIE 注入：SELECT: enter ignored (no committed character)，无 FLOW travel/CHAR applied。Win32 按住 Enter 到 PIE 窗口：foreground=False、无 SELECT（所以使用 PC->InputKey 注入；路径仍是 Tick 的 IsInputKeyDown）。剑材质修复脚本两行 used_with_nanite False -> True saved=True；log_scan RESULT: 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro OK（72 lessons，+2）。截图 Saved/Screenshots/LXJ494_pre_create.png、LXJ494_world.png（在 Live Coding 同源流程拍摄；最终 UBT 模块用真实 Slate + 日志/探针复核）。现场：编辑器 pid 11892 停在 L_ReplicaMap17（287 actors）+ 默认机位 (8950,-6200,3900) yaw 0 pitch -2、default view yes、windows none。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "CREATE-005 完整创建闭环：在 PIE 跑 L_Login Enter -> L_CharMake 创建 -> L_CharSelect Enter -> 世界，核对 FLXJCharacterDef 贯穿与 ALXJGameMode::ApplyCreationDefToPlayer（目前只应用身高/体格缩放）；先确认 WorldMap() 应为 /Game/Maps/LingXuJie（当前硬编码）还是 L_ReplicaMap17（本机默认工作图）；性别/发型/脸型/武器外观跨场景目前玩家仍用合并网格，需单列，不得冒充已生效；重名检查服务同样单列；处理取消/重复进入/失败路径。"
+      "reason": "先请 owner 决定世界图：当前 WorldMap() 硬编码 /Game/Maps/LingXuJie（P0 COMBAT TEST HUD），默认工作图是 /Game/Maps/L_ReplicaMap17。若改 WorldMap 为 L_ReplicaMap17，需要另写卡并重新 PIE 验证创建→世界。"
     },
     {
       "scope": "character",
-      "reason": "UI 图集 + 毛笔字体接入（当前面板是代码样式；研究区 client/Image/2D 只有 1-8.tif，CHARMAKEDLG 251×389 的图集页归属仍需定位；login bars 已在 Content/Replica/Textures/Loose/Image/2D）。"
+      "reason": "世界外观（CREATE-005 的跨场景外观）：当前玩家是合并 SK_Man（SK_Man_Skeleton），创建部件是另一套骨架（SK_CreationBase*_Skeleton），仅身高/体格应用；需要先定玩家部件/重定向方案（或替换玩家网格）再实现，不能只改日志或假 mesh。"
     },
     {
       "scope": "character",
-      "reason": "CREATE-003 细化：daco00 招牌/灯笼装饰、bake_ground --map 103 换掉纯色地面、参考裁切的浅色墙/招牌核对、固定机位参数对照（若改 C++ 另写卡）。"
+      "reason": "选角/登录：原作选角 UI、返回登录、角色列表；重名检查/持久化/服务端规则；返回再进完整闭环；CommitCharacter 直接调用的空名校验（目前仅面板 TryCommit + 选角无 Def 守卫）。"
     },
     {
       "scope": "character",
-      "reason": "武器网格挂预览与清理/补修无引用实验材质（M_Char_m_moomyung_dds、M_LowSet_Armor_rot90/uvswap 仍在 allowlist）。"
+      "reason": "其他：UI 图集 + 毛笔字体；103 场景细化（daco00/地面/参考对照）；武器网格挂预览；清理实验材质。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488（CREATE-002 面板）、LXJ-489（站姿/缩放）、LXJ-490（女性库+男性发型表）、LXJ-491（运行时性别切换）、LXJ-492（103 A 聚落场景第一版）、LXJ-493（预览整组旋转跟随）已完成；下一步 CREATE-005 完整创建闭环，或 UI/场景细化。"
+  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488/489/490/491/492/493/494 已完成：面板、站姿/缩放、女性库、运行时性别、103 A 聚落场景、预览整组旋转、CREATE-005 建角→选角→世界跨场景数值闭环。下一步先请 owner 决定世界图（LingXuJie vs L_ReplicaMap17）与世界外观（玩家部件/骨架）方案；选角/登录 UI、重名服务、返回再进仍未做。"
 }

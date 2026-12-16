@@ -13660,3 +13660,47 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - 建议下一块 CREATE-005 闭环验证：从 L_Login（Enter）→ L_CharMake（创建）→ L_CharSelect（Enter）→ 世界，核对 `FLXJCharacterDef` 贯穿与 `ALXJGameMode::ApplyCreationDefToPlayer` 的身高/体格缩放；`WorldMap()` 目前是 `/Game/Maps/LingXuJie`，而本机默认工作图是 `L_ReplicaMap17`（需 owner/证据确认目标世界图）；外观（性别/发型/脸型）目前玩家仍是合并网格、仅身高/体格应用，需单列，不得冒充已跨场景生效；重名检查服务同样单列。
 - 其他候选：UI 图集 + 毛笔字体；103 场景装饰/地面（daco00、`bake_ground --map 103`）；武器网格挂预览。
 - 未开工前先写新任务卡并更新 `current.json`。
+
+## 535. LXJ-494 完成：CREATE-005 建角→选角→世界跨场景闭环第一块（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-494（CREATE-005 第一块）：在**最终 UBT 模块**上用真实 Slate 面板走通 `L_CharMake` 创建 → `L_CharSelect` → 当前 `WorldMap()`，`FLXJCharacterDef` 从建角贯穿到世界；世界玩家按定义应用了非默认身高/体格（mesh scale `(1.003, 0.858, 1.003)`）。同时加了**无已提交角色时选角 Enter 不进入世界**的守卫，并实际验证成功拒绝。
+- 实测定义：真实 Slate 在面板输入 `name=流转校验`、点选 `sex=1 hair=2 face=1 weapon=4`、拖动身高/体格滑块到 `height=0.00 build=0.76`，点 `创建`。日志：`INPUT: confirm name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76` → `FLOW: character committed: ...` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)`。
+- 选角 Enter 路径：`ALXJSelectGameMode::Tick` 在 `IsInputKeyDown(Enter)` 边沿调用 `ULXJFlowSubsystem::EnterWorld()`。PIE 窗口不是 OS 前台时，Win32 按住 Enter 600 ms 未送达（`hold_key.ps1` 返回 `foreground=False`，日志无 SELECT）；本轮新增调试命令 `LingXuJie.SelectEnterKey`，用 `APlayerController::InputKey(IE_Pressed)` + `PlayerInput::ProcessInputStack` 注入并保持 0.5 s（release timer），让 Tick 的真实 `IsInputKeyDown` 读到。日志：`SELECT: enter -> world`、`FLOW: enter world with committed character: name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76`、`CHAR: applied name=流转校验 ... -> mesh scale (1.003, 0.858, 1.003)`。
+- 世界探针（同一 PIE）：`FLOW_WORLD: map=LingXuJie`、`pawn=LXJCharacter`、`mesh=SK_Man scale=(1.003, 0.858, 1.003)`。**世界当前是 `/Game/Maps/LingXuJie`**（截图 HUD 标题为 `LINGXUJIE - P0 COMBAT TEST`），不是当前默认工作图 `L_ReplicaMap17`；`WorldMap()` 未改，需 owner 决定。
+- 世界外观边界：玩家仍是合并 `SK_Man` 网格；`PlayerCharacter/.../SK_Man_Skeleton` 与创建部件 `SK_CreationBase*_Skeleton` 是不同骨架资产，`ALXJCharacter::ApplyCreationDef` 只设置身高/体格缩放。**性别/发型/脸型/武器没有跨场景应用**；世界截图里是默认男性蓝白衣/棕发，不是创建的侠女/深海碧蓝/冷艳/弓。已单列，不冒充已生效。
+- 选角无 Def 守卫：`ALXJSelectGameMode::Tick` 先取 `ULXJFlowSubsystem`，`!Flow->HasCharacterDef()` 时日志 `SELECT: enter ignored (no committed character)` 并 return（不调用 `EnterWorld`）。最终模块直接 PIE `L_CharSelect`、无已提交角色，注入 Enter → 只出现 `FLOW: select Enter key-down injected (0.5 s)` + `SELECT: enter ignored (no committed character)`，没有 `FLOW: travel`/`CHAR: applied`。
+- 取消语义：`Docs/CREATION-UI-ORIGINAL.md` 明写块 D“取消 → 回默认”，原 `CM_CharCancelBtnFunc` 没有被证成为返回登录；当前 `Cancel` 仍 `ResetSelection`，本块没有新增“返回登录”路径。`CREATE-PLAN` 旧文里“取消返回登录”仍是待 owner 确认的旧描述，不该冒充已实现。
+- 世界进入暴露的既有资产问题：进入 `LingXuJie` 后日志出现玩家剑材质 `M_Char_gum2`、`M_Char_gum2_nospec` 缺 `Nanite` usage flag（`Default Material will be used in game`，且“每次编辑器启动重编译直到 resaved”）。已用 `Saved/scratch/fix_sword_materials_nanite.py` 给两张 Material 置 `used_with_nanite=True` 并保存，`Assets/Map/log_allowlist.json` 记录 3 条一次性警告（2 个材质 + “The material will recompile…” x2）；`log_scan` 恢复 `RESULT: 0`。这是本卡范围外、由世界 PIE 暴露的资产收尾。
+- 最终验证：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（module 21:53:48）；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。最终模块重开后 `CHARMAKE_PANEL: PASS failures=0`（含 rotation INFO）；真实 Slate 全流程、`SELECT: enter -> world`、`CHAR: applied` 与无 Def 拒绝均在最终 UBT 模块上重跑通过。截图：`Saved/Screenshots/LXJ494_pre_create.png`（创建前真实面板）、`LXJ494_world.png`（世界 PIE）。截图在 Live Coding 同源流程中拍摄；最终 UBT 模块用同一套真实 Slate + 日志/世界探针复核（未重拍图）。
+- 现场：编辑器最终 pid **11892**，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`、`default view: yes`、`windows: none`；工作提交 `cfce015`。上一轮（LXJ-493）见第 534 节。
+
+### 官方机制三问
+
+1. **官方机制**：跨场景状态在 `UGameInstanceSubsystem`（`ULXJFlowSubsystem`，GameInstance 跨 `OpenLevel` 存活，`Engine/Classes/Engine/GameInstance.h:440`）；建角提交后 `UGameplayStatics::OpenLevel` 到 `L_CharSelect`；选角图由 `ALXJSelectGameMode::Tick` 轮询 `APlayerController::IsInputKeyDown(EKeys::Enter)` 调 `EnterWorld()`；世界 GameMode `ALXJGameMode::StartPlay` 读子系统并调 `ALXJCharacter::ApplyCreationDef`。选角 Enter 调试注入走 `APlayerController::InputKey`（硬件键入口）+ `UPlayerInput::ProcessInputStack`，不直接调 `EnterWorld`。
+2. **官方名字**：`UGameInstanceSubsystem`、`ULXJFlowSubsystem::{CommitCharacter,EnterWorld,HasCharacterDef,WorldMap}`、`UGameplayStatics::OpenLevel`、`ALXJSelectGameMode::Tick`、`APlayerController::InputKey`、`UPlayerInput::ProcessInputStack`、`ALXJGameMode::ApplyCreationDefToPlayer`、`ALXJCharacter::ApplyCreationDef`、`ULXJCreationWidget::{SetName,SetHeight,SetBuild,TryCommit}`。
+3. **与官方差**：选角/登录图仍是裸图/占位 Canvas HUD，没有原作选角 UI、角色列表或返回登录；世界只有身高/体格缩放，创建部件/玩家骨架不同，无法直接套用创建部件外观；`WorldMap()` 硬编码 `/Game/Maps/LingXuJie`（P0 combat test），与当前 17 号图工作图 `L_ReplicaMap17` 不一致，本轮不改。重名检查/持久化/服务端规则未做。
+
+### 验证
+
+- 修复/新增前：选角无 Def 会调用 `EnterWorld()` 并以 defaults 进入世界（代码路径；本块改为先查 `HasCharacterDef`）；PIE 窗口用 Win32 `keybd_event` 按 Enter 失败（`foreground=False`，无 SELECT），证明需走 `PC->InputKey` 注入。
+- 最终 UBT 模块 PIE `L_CharMake`：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`（rotation 回归不受影响）。
+- 最终模块真实 Slate 流程：`INPUT: confirm name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76`；`FLOW: character committed`；`FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)`；注入 Enter 后 `SELECT: enter -> world`、`FLOW: enter world with committed character: ...`、`CHAR: applied ... -> mesh scale (1.003, 0.858, 1.003)`；世界探针 `map=LingXuJie`、`pawn=LXJCharacter`、`mesh=SK_Man scale=(1.003, 0.858, 1.003)`。
+- 无 Def 选角：`SELECT: enter ignored (no committed character)`，未进入世界（没有 `FLOW: travel`/`CHAR: applied`）。
+- 进入世界后新日志：`LogMaterial: Warning: Material .../M_Char_gum2.M_Char_gum2 missing usage flag Nanite! ...`、`...M_Char_gum2_nospec...` 及“The material will recompile every editor launch until resaved.” x2；修复脚本输出两行 `used_with_nanite False -> True saved=True`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（72 lessons，+2）。
+- 最终代码 `run_tests` 23/0；最终模块上的真实 UI/选角/世界验收均通过；无新增自动化单测（流程是 PIE + 调试输入注入 + 日志/探针验证）。
+
+### 偏差、覆盖与盲区
+
+- **偏差**：① 选角 Enter 用调试注入（PIE 窗口非 OS 前台时真实 Win32 按住 Enter 未送达；注入仍走 `PC->InputKey` + Tick 的 `IsInputKeyDown`，看到 `SELECT` 日志）；② 世界图保持 `LingXuJie` 不改；③ 世界外观只身高/体格；④ 进入世界暴露的两张玩家剑材质 usage flag，超出原卡允许范围，已补位并保存 + allowlist 3 条一次性警告；⑤ 截图在 Live Coding 同源流程拍摄，最终 UBT 模块用日志/探针复核；⑥ 取消仍 ResetSelection（原 UI 文档“取消→回默认”），未实现返回登录。
+- **覆盖**：真实 UMG 创建（名字/性别/发型/脸/武器/身高/体格/创建）、`FLXJCharacterDef` 跨地图、世界 `ApplyCreationDef` 非默认缩放、选角无 Def 拒绝、最终 UBT/23 测试、面板/rotation 回归、日志/工作流门禁。
+- **盲区（不得声称）**：世界外观（性别/发型/脸型/武器）没有应用；世界图不是 `L_ReplicaMap17`；登录/选角仍是裸图/占位 Canvas HUD，没有原作选角 UI、返回登录、注销、角色列表；重名检查/持久化/服务端规则未做；`ULXJFlowSubsystem::CommitCharacter` 直接调用时没有校验空名（仅面板 `TryCommit` 拦 + 选角无 Def 守卫）；返回再进/跨世界持久化未验；未验证真实硬件键盘焦点；未做 Shipping cook。
+
+### 下一步
+
+- **owner 决策（建议先问）**：`WorldMap()` 是否应改为 `/Game/Maps/L_ReplicaMap17`（当前进入的是 P0 combat test `LingXuJie`）；这会改变最终验收的“世界”。
+- 世界外观：要应用性别/发型/脸型/武器，需要先定玩家角色部件方案（创建部件与玩家骨架不同；当前只做缩放的 `ApplyCreationDef` 不能满足“跨场景外观”）；不要用假 mesh 或只改日志冒充。
+- 选角/登录：原作选角 UI、返回登录、角色列表、重名检查/持久化/服务端规则、返回再进完整闭环。
+- 其他：UI 图集 + 毛笔字体、103 场景细化（daco00/地面/参考对照）、武器网格挂预览、清理实验材质。
+- 未开工前先写新任务卡并更新 `current.json`。
