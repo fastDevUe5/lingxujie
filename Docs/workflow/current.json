@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-470 完成（map_rebuild · 17 号图 Map 域 MOD 摆件）：10 模型→10 glTF→10 StaticMesh + 12 MIC（/Game/Replica/Map/17_Objects），摆 121 个 MX_OBJ_* actor；L_ReplicaMap17 250 actor，数据/资产/摆位/读回/截图 PASS。",
+  "status": "in_progress",
+  "phase": "LXJ-471 进行中：17 号图 Map 域 CHR 特效（10 fire + 2 smoke → 7 资产 + 32 actor）+ 4 个 Map_17_* 调研（不摆）。",
   "last_completed": {
     "id": "LXJ-470",
     "file": "Docs/tasks/LXJ-470-map-objects-17.md",
@@ -11,15 +11,15 @@
     "summary": "137 GX_OBJECT 拆为 121 摆件（10 模型，本卡）+ 4 Map_17_*（不摆）+ 12 CHR 特效（LXJ-471）。新增 Tools/replica_map_objects.py + Docs/MAP-OBJECTS-17.md；13 输入哈希冻结，计划 SHA e2f1a7cc…；10 MOD→10 glTF（48,594 顶点 / 7,475 三角）；材质 opacity 非空→masked+opacity 贴图、否则 opaque+diffuse → 12 MIC（母材质 M_Map17_*）；10 StaticMesh（/Game/Replica/Map/17_Objects/Meshes）+ 12 MIC（.../Materials）。owner 批准后关 GUI 编辑器：pilot 5 资产 PASS（3 MIC+2 mesh），commandlet build-assets 两次 8 导入/9 MIC/40 槽后 0/0/0 幂等；重开编辑器 build 121 MX_OBJ_* actor（OBJECTS_BUILD PASS，重跑 OBJECTS_REMOVED 121/RERUN_CHANGED 0），verify 两次 PASS（RERUN_CHANGED 0）。关卡契约 106+23+121=250、LEVEL_PROPS 121、LEVEL_REOPEN PASS；灯光/几何/材质 verify 回归 PASS（灯光第一次 RERUN_CHANGED 1 后 0）。截图 ReplicaMap17_objects_{plaza,street,road}.png；retro L040（UE 顶点按 primitive 复制共享 accessor）。",
     "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / OBJECT_ROWS: 137 / PLACED: 121 / SKIPPED_MAP17_SCATTER: 4 / SKIPPED_CHR_FX: 12 / MODELS: 10 / MATERIALS: 12 / TEXTURES_MISSING: 0 / INPUTS: PASS；--convert -> MODELS: 10 / GLTF_WRITTEN: 10 / GLTF_VERTICES: 48594 / GLTF_TRIANGLES: 7475 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / PLAN_SHA256: e2f1a7cc21002e85bef3e8a65a165a403afa98f82d405155195ae9ba77534afa / OBJECTS_PLAN_VERIFY: PASS；uepy pilot -> PILOT_ASSETS: 5 (MESH=2 MIC=3) / PILOT_CREATED: 3 / PILOT_IMPORTED: 2 / PILOT_SLOTS_CHANGED: 6 / PILOT: PASS（重跑 0/0/0 PASS）；commandlet build-assets -> MESHES_IMPORTED: 8 / MICS_CREATED: 9 / SLOTS_CHANGED: 40 / MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / ASSETS_BUILD: PASS；重跑 0/0/0 / ASSETS_RERUN_CHANGED: 0 / ASSETS_BUILD: PASS；uepy build -> OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 250 / LEVEL_SAVED: True / OBJECTS_BUILD: PASS；重跑 OBJECTS_REMOVED: 121 / OBJECTS_RERUN_CHANGED: 0 / PASS；uepy verify 两次 -> MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 250 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: 0a6d37c5e4335bca598a080200be75e7bb3c4931f9c7c542faba952879cbfa13 / LEVEL_REOPEN: PASS；replica_map_lighting.py verify -> MESH_ACTORS: 106 / LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / 第二次 RERUN_CHANGED: 0 / LIGHTING_VERIFY: PASS；geometry verify -> RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY: PASS；material verify -> SLOTS_OK: 105/105 / MATERIAL_BIND: PASS；py Tools/audit_data.py -> inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK。Status.ps1 -> L_ReplicaMap17 250 actors / default view yes / windows none。截图 Saved/Screenshots/ReplicaMap17_objects_{plaza,street,road}.png。盲区：rotation_4 手性未证明（按 yaw=+angle，仅 2 行非零角草）；MOD→glTF 沿用旧已验证数据导出器（镜像/绕序/UV/pivot 未对新卡独立逐顶点对照）；masked 规则数据驱动未按 PNG alpha 逐张统计；Map_17_* 与 CHR 特效不在本卡；不做 collision/可走性/PIE；Content/截图不入 git；重跑 replica_map_import.py mode_level 会清空 lighting+摆件需重跑两个 build。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-471",
+    "file": "Docs/tasks/LXJ-471-map-fx-17.md",
+    "objective": "把 12 条 CHR 特效（10 fire.chr + 2 titan_smoke.chr）做成官方 Material/MIC/StaticMesh 卡片并幂等摆 32 个 actor（L_ReplicaMap17 282 actor），读回/截图/更新关卡契约；记录 4 个 Map_17_* 调研（不摆）。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "建议 LXJ-471 = Map 域 CHR 特效（10 fire.chr + 2 titan_smoke.chr）与 4 个 Map_17_* 运行时散布（CHR/效果语义与研究区资料另查，独立成卡）。"
-    },
-    {
-      "scope": "map_rebuild",
-      "reason": "STM collision blob / PlayerStart / 可走性 / PIE，另卡。"
+      "reason": "LXJ-472 = 4 个 Map_17_* 运行时散布（需先证明 scatter 语义/尺寸；本卡已记录实测 chunk/包围盒/scale）或 STM collision blob / PlayerStart / 可走性 / PIE。"
     },
     {
       "scope": "map_rebuild",
@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“按建议继续”；按建议开 LXJ-470（Map 域摆件/特效），写卡时拆为 121 摆件（本卡完成）与 12 CHR 特效 + 4 Map_17_*（LXJ-471）；owner 在会话中批准为 commandlet 关闭 GUI 编辑器。下一卡建议 LXJ-471，等 owner 选定。"
+  "owner_instruction": "owner 2026-12-16 说“同意建议，按建议继续”；按建议开 LXJ-471（CHR 特效 10 fire + 2 smoke + 4 个 Map_17_* 调研）；本卡资产 7 个 ≤12，在 GUI 编辑器内官方路径完成，不关编辑器；Map_17_* 语义未证明不摆，先记录，等 owner 选定 LXJ-472。"
 }

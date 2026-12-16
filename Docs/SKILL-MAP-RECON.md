@@ -95,7 +95,7 @@ py Tools\replica_map_materials.py --bake             # BAKE: PASS（4 张地面 
 优先 UE 自带。17 盏 `GX_LIGHT` 点光颜色/位置来自固定载荷 `17.map`（`Saved/ReplicaMap/17/lights.jsonl`），
 `world = (x, -z, hfl_height(x,z) + 420)`、强度 25 / 半径 420 / 不投影（D25 观感值）；另有 6 个 UE 原生氛围 actor
 （Sun 7.5 / -42°/35°、SkyLight 1.25、SkyAtmosphere、RimLight 0.9、PostProcess grade、HeightFog 0.004），照
-`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor（LXJ-470 后 + 121 摆件 = 250）。
+`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor（LXJ-470 后 + 121 摆件 = 250；LXJ-471 后 + 32 FX = 282）。
 
 ```powershell
 py Tools\replica_map_lighting.py --verify-inputs    # INPUTS: PASS / LIGHTS: 17（7×FF96FF96 + 10×FFC8FFC8）
@@ -126,9 +126,25 @@ py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # OBJECTS_VERIFY: PASS
 ```
 
+**Map 域 CHR 特效（LXJ-471，2026-12-16）**：`Tools/replica_map_fx.py`。10 `fire.chr` × 3 交叉卡 + 2 `titan_smoke.chr` × 1
+= 32 actor；7 个新资产在 `/Game/Replica/Map/17_Objects/FX`（`M_Map17_Fire` + 3 个 `MI_Map17_Fire_Card{0,1,2}` 的 Phase 0/0.37/0.71、
+`M_Map17_Smoke`、2 个卡片 `SM_Map17_{Fire,Smoke}Card`），贴图用 `/Game/Replica/Textures/Map/{skull_flame01,smoke}__dds`；
+7 ≤12 → 运行中 GUI 编辑器官方 API 直接建（不关编辑器）。4 个 `Map_17_*` 只做调研记录（不摆，语义未证明）。
+注意卡片 glTF 的 UV：底边 V=0、顶边 V=1（glTF 导入不翻 V；旧 OBJ 卡片经 OBJ 导入翻过 V）。
+
+```powershell
+py Tools\replica_map_fx.py --verify-inputs    # INPUTS: PASS / FIRE_ROWS: 10 / SMOKE_ROWS: 2 / FX_ACTORS: 32 / MAP17_SCATTER_NOT_PLACED: 4
+py Tools\replica_map_fx.py --convert          # GLTF_WRITTEN: 2 / CONVERT: PASS
+py Tools\replica_map_fx.py --verify           # RERUN_CHANGED: 0 / FX_PLAN_VERIFY: PASS
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py   # FX_BUILD: PASS / 32 actor / 282 total
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py   # FX_VERIFY: PASS（RERUN_CHANGED: 0）
+```
+
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
-`replica_map_lighting.py` 的 `{"mode":"build"}` 与 `replica_map_objects.py` 的 `{"mode":"build"}`；
-`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_SCAFFOLD_ACTORS: 23`（250 total）。
+`replica_map_lighting.py` + `replica_map_objects.py` + `replica_map_fx.py` 的 `{"mode":"build"}`；
+`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCAFFOLD_ACTORS: 23`（282 total）。
 
 ---
 
@@ -324,6 +340,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
 - [ ] 动了 17 号图摆件：`replica_map_objects.py` `build`/`verify` → `PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 250 / OBJECTS_VERIFY: PASS`（10 mesh、12 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
+- [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 282 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

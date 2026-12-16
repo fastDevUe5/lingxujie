@@ -16,6 +16,9 @@
 > **2026-12-16 更新（LXJ-470）**：17 号图 Map 域 MOD 摆件见 [`MAP-OBJECTS-17.md`](MAP-OBJECTS-17.md)：137 条 `GX_OBJECT` =
 > 121 摆件（10 模型、10 StaticMesh + 12 MIC 在 `/Game/Replica/Map/17_Objects/`）+ 4 个 `Map_17_*`（坐标 0，不摆）+
 > 12 CHR 特效（LXJ-471）；`L_ReplicaMap17` 共 250 actor（106 mesh + 23 lighting + 121 props）。
+> **2026-12-16 更新（LXJ-471）**：CHR 特效见 [`MAP-FX-17.md`](MAP-FX-17.md)：10 `fire.chr` × 3 交叉卡 + 2 `titan_smoke.chr` × 1
+> = 32 个 `MX_FLAME_*`/`MX_SMOKE_*` actor，7 个 FX 资产在 `/Game/Replica/Map/17_Objects/FX/`（2 材质 + 3 MIC + 2 卡片）；
+> `L_ReplicaMap17` 共 282 actor（106 mesh + 23 lighting + 121 props + 32 FX）；4 个 `Map_17_*` 仍不摆（只记录）。
 
 ---
 
@@ -185,5 +188,6 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `replica_map_convert.py` / `replica_map_import.py` / `replica_map_verify.py` | 研究区固定载荷 `17.{stm,hfl,vch,vcl,map}`；`Saved/ReplicaMap/17/**` | `Saved/ReplicaMap/17/**`（数据账/glTF）、`/Game/Replica/Map/17/**`（106 StaticMesh）、`/Game/Maps/L_ReplicaMap17`；绕序/法线门禁在 `--verify`（§1b/LXJ-468） |
 | `replica_map_lighting.py` | `Saved/ReplicaMap/17/{lights.jsonl,map_meta.json,ledger.json}`、研究区 `17.map`/`17.hfl` | `Saved/ReplicaMapLighting/17/{lighting_plan.json,ledger.json,build.json,verify.json}`、`/Game/Maps/L_ReplicaMap17` 的 17 点光 + 6 氛围 actor（共 129；Content 不入库） |
 | `replica_map_objects.py` | 研究区 `extracted/Map/{10 个摆件模型}.mod`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapObjects/17/{objects_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Meshes/*`（10）、`.../Materials/MI_*`（12）、`L_ReplicaMap17` 的 121 个 `MX_OBJ_*`（Content 不入库） |
+| `replica_map_fx.py` | 研究区 `extracted/Map/{fire,titan_smoke}.{chr,mod,anm}`、`map_17_*.mod`、`17.hfl`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapFx/17/{fx_plan.json,conversion.json,mesh_imports.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/FX/*`（2 材质 + 3 MIC + 2 卡片）、`L_ReplicaMap17` 的 32 个 `MX_FLAME_*`/`MX_SMOKE_*`（Content 不入库） |
 | `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |
 | `audit_scene.py` | 关卡 | 只读 |

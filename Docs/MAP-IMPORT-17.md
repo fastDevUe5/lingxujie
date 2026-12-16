@@ -30,7 +30,8 @@
   `LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0`，重建一次 `LEVEL_RERUN_CHANGED: 0`。
   重开编辑器读回 `LEVEL_REOPEN: PASS`（106 + 3，含恢复 `L_Character` 与原相机）。
   **LXJ-469 后**同一关卡为 106 mesh + 23 灯光/氛围 actor（见 `MAP-LIGHTING-17.md`）；**LXJ-470 后**再 + 121 摆件（见
-  `MAP-OBJECTS-17.md`）= 250 actor（106 mesh + 23 lighting + 121 `MX_OBJ_*` props）。
+  `MAP-OBJECTS-17.md`）= 250 actor（106 mesh + 23 lighting + 121 `MX_OBJ_*` props）；**LXJ-471 后**再 + 32 FX（见
+  `MAP-FX-17.md`）= 282 actor（106 mesh + 23 lighting + 121 props + 32 `MX_FLAME_*`/`MX_SMOKE_*`）。
 - 截图（兰州默认机位，新关卡）：`Saved/Screenshots/ReplicaMap17_plaza.png`（灰模，见盲区：未绑材质/贴图）。
 
 ## 2. 数据侧修正（LXJ-466 发现并修复，LXJ-465 输出因此重算）
@@ -182,7 +183,8 @@ py Tools\harvest_skill.py --check      # class register is up to date
   - **灯光**：LXJ-466 当时只有 Sun/SkyLight/SkyAtmosphere 三个验证脚手架；LXJ-469（2026-12-16）已加 17 盏 `GX_LIGHT` 点光 +
   UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog（见 `MAP-LIGHTING-17.md`），关卡共 129 actor；仍无摆件/碰撞/玩法。
   - **摆件/特效/散布**：LXJ-470 已摆 121 个 MOD 摆件（10 模型 / 10 StaticMesh + 12 MIC，见 `MAP-OBJECTS-17.md`）；
-    剩余 4 个 `Map_17_*`（坐标 0 运行时散布）与 12 个 CHR 特效（10 fire + 2 smoke）为 LXJ-471；19 号图/其余 71 张图不在本卡。
+    LXJ-471 已做 12 条 CHR 特效（10 fire × 3 卡 + 2 smoke，32 actor / 7 资产，见 `MAP-FX-17.md`）；剩余 4 个 `Map_17_*`（坐标 0 运行时散布，
+    本卡只记录不摆）；19 号图/其余 71 张图不在本卡。
   - 关卡 `L_ReplicaMap17.umap` 与 106 个 `.uasset` 在 Content（不入 git，按硬约束 5）；可由 `Tools/replica_map_import.py`
     （commandlet 的 import/level 模式）重建，但需要先重跑数据侧转换。
   - 首次 pilot 因 `HasVertexColors` 判据误报失败一次，已按官方源码修正判据并在 §4/盲区记录；不是导入失败。
@@ -200,7 +202,7 @@ py Tools\harvest_skill.py --check      # class register is up to date
 
 - 材质/贴图绑定 → **已由 LXJ-467（2026-12-16）完成**：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 个 STM 槽 + terrain 地面材质，
   104 个资产在 `/Game/Replica/Map/17_Materials/`，`MATERIAL_BIND: PASS`）；terrain 仍保留零 UV，地面材质用 `WorldPosition` 推 UV。
-- Map 域 CHR 特效（10 fire + 2 smoke，LXJ-471）、4 个 `Map_17_*` 运行时散布、碰撞（STM collision blob）、PlayerStart/可走性；
+- Map 域 4 个 `Map_17_*` 运行时散布（语义未证明）、碰撞（STM collision blob）、PlayerStart/可走性；CHR 特效已由 LXJ-471 完成（32 actor）；
   默认机位正面偏暗的根因已由 LXJ-468 修复（STM 绕序反写重导，见 §10），灯光/氛围已由 LXJ-469 完成（见 `MAP-LIGHTING-17.md`），
   MOD 摆件已由 LXJ-470 完成（121 摆件，见 `MAP-OBJECTS-17.md`）；
 - 其余 71 张图/19 号图按同一固定载荷管线铺开；旧 `build_map_obj.py`/`bake_ground.py` 只作历史参照。

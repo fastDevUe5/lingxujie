@@ -112,6 +112,7 @@ EXPECTED_CLASS_COUNTS = {
     "PointLight": 17, "PostProcessVolume": 1, "ExponentialHeightFog": 1,
 }
 OBJECTS_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapObjects", "17", "objects_plan.json")
+FX_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapFx", "17", "fx_plan.json")
 
 
 class LightingError(Exception):
@@ -459,14 +460,22 @@ def _expected_mesh_labels():
 
 
 def _expected_prop_labels():
-    """Labels of the LXJ-470 prop actors, when that card has run; they are allowed extras here."""
-    if not os.path.exists(OBJECTS_PLAN):
-        return set()
-    try:
-        data = read_json(OBJECTS_PLAN)
-        return {str(row["label"]) for row in data.get("placements", [])}
-    except (ValueError, KeyError, TypeError):
-        return set()
+    """Labels of LXJ-470 props and LXJ-471 FX actors, when those cards have run."""
+    labels = set()
+    if os.path.exists(OBJECTS_PLAN):
+        try:
+            data = read_json(OBJECTS_PLAN)
+            labels.update(str(row["label"]) for row in data.get("placements", []))
+        except (ValueError, KeyError, TypeError):
+            pass
+    if os.path.exists(FX_PLAN):
+        try:
+            data = read_json(FX_PLAN)
+            labels.update(str(row["label"]) for row in data.get("fire_cards", []))
+            labels.update(str(row["label"]) for row in data.get("smoke_cards", []))
+        except (ValueError, KeyError, TypeError):
+            pass
+    return labels
 
 
 def _remove_our_actors():

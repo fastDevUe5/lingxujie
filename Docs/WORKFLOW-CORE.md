@@ -44,6 +44,7 @@
 | L037 | measured | 同进程删除仍加载的资产会触发 ForceDeleteObjects ensure；先 GC 再删，commandlet 里不删 | 临时验证资产用独立名字；编辑器内先 collect_garbage 再删；commandlet 里不在同进程删刚建/加载的资产，等进程退出后清理 | bash Tools/uepy.sh Tools/replica_map_materials.py -> MATERIAL_BIND: PASS、ASSETS: expected=104 registry=104 extra=0 + commandlet smoke 日志 commandlet_smoke.log -> delete dir -> False 后直接删除残留 _Probe/M_Probe.uasset（进程外文件系统） | documented |
 | L039 | measured | UE 方向光 yaw 读回会归一化（215→-145），角度比较必须按 mod 360 | 读回/比较 UE Rotator（yaw/pitch/roll）时用 (a-b) mod 360 取最小差，不直接与原值比较；写 215 读回 -145 是等价的 | bash Tools/uepy.sh Tools/replica_map_lighting.py (mode verify) -> ATMOSPHERE_MISMATCH: 0 / LIGHTING_VERIFY: PASS + UE actor.get_actor_rotation() readback shows yaw -145 for the planned 215 (mod 360 difference 0) | documented |
 | L040 | measured | glTF 多 primitive 共享 POSITION accessor 时 UE 顶点数按 primitive 复制（192→576） | 读回/预期 UE 顶点数用 per-primitive POSITION accessor 求和（共享 accessor 会按 section 复制），不要用唯一 accessor 求和 | bash Tools/uepy.sh Tools/replica_map_objects.py (mode verify) -> MESH_ASSETS: 10/10 / OBJECTS_VERIFY: PASS + UE StaticMeshDescription.get_vertex_count 576 = 3 primitives x 192 (pilot readback) | documented |
+| L041 | measured | 卡片 glTF 的 UV 底边应是 V=0（旧 OBJ 卡片经 OBJ 导入翻过 V，glTF 导入不翻） | 重做卡片 UV 时按 UE 采样方向显式写：底边 V=0、顶边 V=1；底边淡出用 saturate(V/fade)；不要照抄旧 OBJ 卡片（OBJ 导入会翻 V） | bash Tools/uepy.sh Tools/replica_map_fx.py (mode verify) -> ASSETS: 7/7 / FX_ACTORS: 32 / FX_VERIFY: PASS + Saved/Screenshots/ReplicaMap17_fx_fire.png and _smoke.png after the UV fix (visual) | documented |
 
 ### workflow
 

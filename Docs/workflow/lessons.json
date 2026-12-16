@@ -558,5 +558,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L041",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "卡片 glTF 的 UV 底边应是 V=0（旧 OBJ 卡片经 OBJ 导入翻过 V，glTF 导入不翻）",
+    "evidence": "LXJ-471 first screenshots: fire appeared as a floating column / smoke dark cards; after quad UV bottom V=0 top V=1 and bottom fade saturate(V/0.06), ReplicaMap17_fx_fire/smoke show flame from the brazier bowl and a smoke plume; verified assets/actors unchanged",
+    "rule": "重做卡片 UV 时按 UE 采样方向显式写：底边 V=0、顶边 V=1；底边淡出用 saturate(V/fade)；不要照抄旧 OBJ 卡片（OBJ 导入会翻 V）",
+    "check": "bash Tools/uepy.sh Tools/replica_map_fx.py (mode verify) -> ASSETS: 7/7 / FX_ACTORS: 32 / FX_VERIFY: PASS",
+    "repro": "py Tools/replica_map_fx.py --convert -> GLTF_WRITTEN: 2; uepy build/verify -> FX_BUILD: PASS",
+    "second_check": "Saved/Screenshots/ReplicaMap17_fx_fire.png and _smoke.png after the UV fix (visual)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
