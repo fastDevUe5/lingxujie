@@ -13744,3 +13744,38 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - 先做**骨架/部件资产方案**（建议独立卡）：检查创建 base/hair/face 与玩家 `SK_Man_Skeleton` 的骨骼名/bind pose/权重差异；评估按玩家骨架重新导出创建部件（`export_creation_parts.py --rig` 等）或共享骨架/重定向的可行性；在解决前不要把当前 leader-pose follower 接入 `ApplyCreationDef`，也不要把 spike 截图当世界外观完成。
 - 其他待决（与上一轮相同）：`WorldMap()` 是 `LingXuJie`（P0 combat test）还是 `L_ReplicaMap17`（需 owner 决定）；选角/登录原作 UI、返回登录/角色列表、重名/持久化/服务端、返回再进；UI 图集+毛笔字体、103 场景细化、武器网格挂预览。
 - 未开工前写新任务卡并更新 `current.json`；下一次 C++ 落盘（UBT）时会把本块的 debug commands 一起编入。
+
+## 537. LXJ-496 完成：女性 base 按男性骨架重导试点失败（2026-12-16）
+
+### 结论
+
+- 本轮完成 LXJ-496（世界外观骨架试点）：把女性创建 base（`w_body01/w_hand01/w_shoes01/w23250/w27250`）用 `export_mod_anim_gltf.py --rig m_body01` 重索引到玩家同源男性骨架，导出 `Saved/scratch/world_pilot/creation_base_w_malerig.gltf`：`rig from m_body01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)`；再导入 pilot 到 `/Game/Moxiang/Skeletal/CreationWorldPilot/creation_base_w_malerig/...nomatanim`（11 个资产：1 skeletal mesh、1 skeleton、1 physics、8 个导入材质实例；8 个材质槽，随后从现有 `SK_CreationBaseW` 按槽复制了生产女性材质）。**试点失败**：PIE `L_ReplicaMap17` 用新调试命令 `WorldAppearanceSpikeBase` 把该 pilot base 作为 follower 挂到隐藏玩家网格的 leader pose 上，`LXJ496_pilot_base.png` 显示身体严重扭曲/比例错误；0 fallback 只证明 96 个骨骼名都匹配，不证明女性 mesh 的 bind pose/骨架比例可用。`WorldAppearanceReset` 能恢复默认男（`leader restored=1`）。
+- 同机制前置试验：`sex=0`（男性 base + `m_hair01`/`m_face01`）的 `WorldAppearanceSpike 0 0 0` 外观与默认男一致（同源 `man.chx` 五部件骨架）；所以 leader pose 机制本身可用，**女性**需要女性骨架+女性动画或真正的 retarget/bind pose 转换，而不是 `--rig` 权重重索引。证据截图 `LXJ496_male_spike.png`（男，外观正常）对 `LXJ496_pilot_base.png`（女，变形）。
+- 代码：`LXJCreationWidget.cpp` 新增调试命令 `LingXuJie.WorldAppearanceSpikeBase <meshPath>`（复用 LXJ-495 的 `GWorldSpike*`/`SpawnWorldSpikeFollower`/leader 隐藏与 reset 机制，只 spawn 一个自定义 base follower）；日志：`WORLD-APPEARANCE: base spike mesh=... base=ok followers=1 leaderScale=(0.953,0.953,0.953) hidden=1`。未改面板/类布局/生产创建库/生产资产/`ApplyCreationDef`/`WorldMap`/角色默认。
+- Pilot 资产说明：`Content/Moxiang/Skeletal/CreationWorldPilot/` 下保留两个诊断导入（`..._clean` 3 个资产：去材质 glTF；`..._nomatanim` 11 个资产：保留 8 材质的 glTF，材质槽后用生产女性材质覆盖）。两次导入分别 3/11 个资产（均 ≤12，未用 commandlet）；pilot 资产未接入任何生产路径，后续可删/重建。第一次去材质导入产生的 Interchange 警告“网格体拥有未指定材质的图元：w_body01”已作为一次性诊断加入 `Assets/Map/log_allowlist.json`（count=1，原因/日期）。
+- 编译/验证：本块只 Live Coding（`Live coding succeeded`，22:13:13）与 PIE；**未跑最终 UBT/run_tests**，on-disk 模块仍是 LXJ-494（module 21:53:48），LXJ-495/496 的 debug commands 只在当前编辑器内存，下一次 UBT 才会落盘。`log_scan RESULT: 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches`、`harvest_skill up to date`、`retro OK`（74 lessons，+1 documented）。现场：编辑器 pid 11892，停在 `L_ReplicaMap17`（287 actors）+ 默认机位 `(8950,-6200,3900) yaw 0 pitch -2`（`SetCameraTransform` 后 Status `default view: yes`）、`windows: none`；PIE 已停。
+
+### 官方机制三问
+
+1. **官方机制**：`export_mod_anim_gltf.py --rig <m_body01.mod>` 借用男性骨架并按骨骼名重索引女性 base 的蒙皮权重（`--rig` 分支；未知骨骼回退 `Bip01 Head`）；UE Interchange/`AssetImportTask` 导入 glTF；显示仍用 `SetLeaderPoseComponent` 把 pilot base follower 的姿态交给隐藏的玩家 `SK_Man` leader。`--rig` 只重映射权重，不改变 mesh 的 bind pose/骨架比例，所以不能修复“女性 mesh 绑到男性动画骨架”的形变。
+2. **官方名字**：`export_mod_anim_gltf.py --rig`、`export_creation_parts.export/body_centre/STANCE_CLIPS`、`AssetImportTask`、`GLTFImportOptions`（该编辑器 Python 未暴露，改用去掉动画的 glTF）、`ASkeletalMeshActor`、`USkeletalMeshComponent::SetLeaderPoseComponent`、`AActor::AttachToComponent`、`LingXuJie.WorldAppearanceSpikeBase`。
+3. **与官方差**：现有玩家只支持合并 `SK_Man`（男性 `man.chx` 骨架 + 4 个男性动画）；女性 base 用 `w_hair01` 女性 rig，女性移动/剑动画集尚未接入世界。`--rig` pilot 的结果证明“权重名匹配”不等于“可用的世界外观”；需要女性骨架+女性动画或对女性 mesh 做真正的 retarget/bind pose 转换，不能仅靠 leader pose 或权重重索引。
+
+### 验证
+
+- 导出：`py Saved/scratch/export_female_base_malerig.py` → `centre ...`、`creation_base_w_malerig rig from m_body01.mod: 96 bones (remapped 395 weight records, 0 fell back to head)`、`EXPORT_RESULT: True gltf= True bin= True`，glTF 261076 / bin 535020 bytes。
+- 导入（scratch）：用去动画的 `creation_base_w_malerig_clean.gltf` 先导入 3 个资产（1 mesh/skeleton/physics，1 默认材质槽；后弃用）；再用 `creation_base_w_malerig_nomatanim.gltf` 导入 11 个资产（8 个 MaterialInstanceConstant + mesh + skeleton + physics），8 个材质槽名与现有 `SK_CreationBaseW` 完全一致；`Saved/scratch/assign_pilot_materials.py` 把现有 8 个生产女性材质按槽写入并保存（`PILOT_MATERIALS: slots=8 saved=True`）。
+- PIE：`WORLD_APPEARANCE: base spike mesh=/Game/.../SK_CreationBaseW_MaleRig.SK_CreationBaseW_MaleRig base=ok followers=1 leaderScale=(0.953,0.953,0.953) hidden=1`；截图 `Saved/Screenshots/LXJ496_pilot_base.png`（严重扭曲、不可交付）；`WorldAppearanceReset` → `WORLD-APPEARANCE: reset (leader restored=1)`。截图默认男 `LXJ496_male_spike.png` 对比。
+- 日志/门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（74 lessons，+1 documented）。
+- 资产提示：pilot 目录 14 个资产（3+11）全部是新路径、未改现有 `CreationParts*`/生产材质；导入材质的 8 个占位 MIC 留在 `..._nomatanim/Materials/`（未被生产引用）。最终 UBT/run_tests 未跑（debug-only pilot，按卡 Live Coding）。
+
+### 覆盖与盲区
+
+- 覆盖：女性 base 权重按名重索引到男性 rig 的实际结果（0 fallback）；pilot mesh 导入/8 槽材质；男性 base 同机制的外观正常（前置试验）；女性 pilot 的实际变形截图与 reset；未改生产库/生产资产/集成。
+- 盲区（不得声称）：pilot 未成功，**世界外观没有实现**；未做女性 hair/face、其他男性/女性部件、全套 17 件；未验证女性骨架+女性动画、真正 retarget/bind 转换的可行性；未验证移动/战斗/脚底/武器挂点；世界图仍是 `LingXuJie`（上轮）与 `L_ReplicaMap17` 协议未定；选角/登录 UI、重名/持久化/服务端、返回再进仍未做；最终 UBT 未跑。
+
+### 下一步
+
+- **owner 决策/大块方案**：要真正实现跨场景女性外观，需要（A）女性玩家骨架+女性移动/剑动画（从 woman.chx/女性 anm 提取，接 `ALXJCharacter` 动画集）或（B）对女性 mesh 做真正的 retarget/bind pose 转换（不是 `--rig` 权重名重索引）；在此之前不要把 `WorldAppearanceSpike`/`SpikeBase` 接进 `ApplyCreationDef`，也不要宣称世界外观完成。男性同源外观机制是可用起点，但只解决男性。
+- 其他待决：`WorldMap()` 是 `LingXuJie`（P0 COMBAT TEST）还是 `L_ReplicaMap17`（需 owner）；选角/登录原作 UI、返回登录/角色列表；重名/持久化/服务端/返回再进；UI 图集+毛笔字体、103 场景细化、武器网格挂预览。
+- 下次 C++ 落盘（最终 UBT）时会把 LXJ-495/496 的 debug commands 一起编入；先看 1 小时重启预算。
