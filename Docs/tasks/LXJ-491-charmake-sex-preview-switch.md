@@ -90,6 +90,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：待填（工作提交；handoff 指针另记）；验收：final UBT `Result: Succeeded`、`run_tests` `completed=23 failed=0 / ALL TESTS PASSED`、PIE `CHARMAKE_PANEL: PASS failures=0`（含两性 default/性别切换/发型 5–7 新资产/站姿/34 部件缩放/脚底/Cancel）；截图 `LXJ491_female_default.png`、`LXJ491_female_changed.png`。
+- 提交：工作 `54a948e`（handoff 指针 `a942586`）；验收：final UBT `Result: Succeeded`、`run_tests` `completed=23 failed=0 / ALL TESTS PASSED`、PIE `CHARMAKE_PANEL: PASS failures=0`（含两性 default/性别切换/发型 5–7 新资产/站姿/34 部件缩放/脚底/Cancel）；截图 `LXJ491_female_default.png`、`LXJ491_female_changed.png`。
 - 偏差与风险：LXJ-490 的 commandlet 新建材质缺少 `used_with_skeletal_mesh`，PIE 女性显示灰模（18 条 usage 警告）；已修 `Tools/build_character.py` 以后新建材质置位，并用 scratch 脚本给 28 个现有 `M_Char_*` 材质只置位保存（重跑 `changed=0`），最终 PIE 无该警告；女性外观/站姿未与客户端逐项对照，武器网格/103 场景/UI/字体/完整闭环仍未做。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 532 节 / `Saved/scratch/`。
