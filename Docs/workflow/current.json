@@ -2,34 +2,34 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-497 完成：L_CharSelect 加最小 UMG 占位提示（角色名/Enter 进入世界/Esc 返回登录）和 Esc→L_Login；最终 UBT（module 22:22:51）+ tests 23/0。PIE 用生产 flow API 提交 def 进入选角，验证 Esc 回登录、登录 Enter 再进建角、再 Enter 进世界；无 def 直开 Enter 被拒。未重跑真实 Slate 创建按钮（LXJ-494 已验）；仍非原作选角 UI。附加研究：男性非默认 hair2/face1 follower 不显示（观察，未修）；UI 图集只有 ui/2D/1-8、无字体、CHARMAKEDLG 页归属未定位。世界外观仍只应用身高/体格。",
+  "status": "in_progress",
+  "phase": "LXJ-499 进行中：先问 owner 能否重启编辑器，验证创建界面 UMG DPI（DefaultEngine.ini: UIScaleRule=ScaleToFit, DesignScreenSize=1024x768）生效；之后继续角色创建界面收尾（面板底图/登录条/字体/取消/重名/武器/103场景）。世界外观暂停，等 owner 确认创建界面后再谈。",
   "last_completed": {
-    "id": "LXJ-497",
-    "file": "Docs/tasks/LXJ-497-select-umg-prompt-back.md",
-    "commit": "ef2129f",
-    "summary": "新增 Source/LingXuJie/LXJSelectWidget.h/.cpp（UUserWidget C++ 树：居中 560x178 暗底金边，标题“角色选择”、角色名、Enter/Esc 文案；NativeConstruct 读取 flow；无 def 显示“未找到已创建角色”和“按 Esc 返回登录”）。ALXJSelectGameMode 首次 Tick CreateWidget + AddToPlayerScreen，UPROPERTY 持有提示；新增 Esc 边沿应调 Flow->BeginLogin()，日志 SELECT: escape -> login。LXJCreationWidget.cpp 新增调试命令 LingXuJie.SelectEscapeKey（同 SelectEnterKey 注入方式，不直接调 BeginLogin）。真实 Slate 创建→选角未在本块重跑；用生产 flow API（unreal.LXJFlowSubsystem.get(world).commit_character(def)，name=选角校验 sex=0 hair=2 face=1 height=0.35 build=0.70）作为入口；已记录为偏差。",
-    "verified": "最终 UBT：bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 22:22:51）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED。首次 UBT 失败 `LXJSelectWidget.cpp(65,24): error C4458`（局部 Slot 遮蔽 UWidget::Slot），改名 BoxSlot/ChildSlot 后通过。PIE 最终模块：L_CharMake PIE；flow API commit -> FLOW: character committed: name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70、FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)、SELECT_PROMPT: has_def=1 name=选角校验；截图 LXJ497_select_prompt.png。SelectEscapeKey -> SELECT: escape -> login、FLOW: travel -> /Game/Maps/L_Login (has character = yes)、LOGIN: HUD up；截图 LXJ497_login_return.png。SelectEnterKey in login -> LOGIN: enter -> character creation、FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)、CHARMAKE: screen-space panel added；截图 LXJ497_charmake_again.png。Again commit -> select；SelectEnterKey -> SELECT: enter -> world、FLOW: enter world with committed character: name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70、CHAR: applied name=选角校验 ... -> mesh scale (0.991, 0.925, 0.991)；截图 LXJ497_world_after_enter.png（LingXuJie / P0 COMBAT TEST HUD）。Direct L_CharSelect PIE no def: SELECT_PROMPT: has_def=0 name=-；截图 LXJ497_select_no_def.png；Enter -> SELECT: enter ignored (no committed character)；Esc -> SELECT: escape -> login、FLOW: travel -> /Game/Maps/L_Login (has character = no)。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data skill doc matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check OK（77 lessons，+3 documented）。编辑器最终 pid 21836，L_ReplicaMap17（287 actors），默认机位 (8950,-6200,3900) yaw 0 pitch -2（default view yes），windows none；PIE 已停；本轮 22:22 关闭编辑器 1 次做最终 UBT。"
+    "id": "LXJ-498",
+    "file": "Docs/tasks/LXJ-498-world-appearance-rollback.md",
+    "commit": "8f55ab9",
+    "summary": "纠偏 LXJ-498：按 owner 2026-12-16 指令撤销世界外观（上一版 LXJ-498）全部未提交改动并删除旧卡；编辑器从 L_ReplicaMap17 切到角色创建关卡 L_CharMake，视口对到预览角色；首次用官方 MCP SlateInspectorToolset 在 PlayMode_InEditorFloating 的 PIE 窗口读取真实 UMG 面板树并点击发型 ›（啡色短发→晴空长发）；测得面板 166x258@1286x760 vs 原作 251x389@1024x768（约 2/3），按官方写 DefaultEngine.ini UIScaleRule=ScaleToFit/DesignScreenSize=(1024,768)，待重启验证。新增卡 LXJ-499。",
+    "verified": "工作提交 8f55ab9；git status 纠偏前只剩 Config/DefaultEngine.ini 与两张新卡；MCP get_current_level → /Game/Maps/L_CharMake；IsPIERunning → false（收尾）；浮窗 PIE：SlateInspector Windows 3 窗、PIE 窗 ref w9（1286x760），Snapshot(ref=w9) 41 行含 UMG 面板控件（Saved/scratch/pie_tree.txt），Click(ref=b86)=true，复 Snapshot 头发文本 啡色短发→晴空长发（Saved/scratch/pie_tree2.txt），截图 Saved/Screenshots/LXJ499_charmake_pie_window.png；measure_panel.py：panel x1106..1271 w=166 y438..695 h=258，0.129/0.339 vs 原作 0.245/0.507；grep DefaultEngine.ini：UIScaleRule=ScaleToFit、DesignScreenSize=(X=1024,Y=768)。DPI 设置 ⚠️ 未验证（配置启动时读取，需重启编辑器；重启前要问 owner）。本轮无 C++ 改动、未跑 UBT/测试。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-499",
+    "file": "Docs/tasks/LXJ-499-charmake-panel-scale.md",
+    "objective": "先问 owner 能否重启编辑器；重启后用官方 ScaleToFit(1024x768) 实测 L_CharMake 浮窗 PIE 创建面板尺寸约 239x370 px@1286x731 客户区（高度占比约 50.6%），不改创建界面其它内容。"
+  },
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 决策（建议先）：世界外观是否要做；若做，女性需要女性玩家骨架+女性移动/剑动画集或真正的 retarget/bind 转换；另外男性非默认 hair/face follower 在玩家 leader 下不可用（hair2/face1 头顶无发，观察、根因未查明），不能外推男性外观可用。不要把当前 WorldAppearanceSpike 机制接 ApplyCreationDef。"
+      "reason": "创建界面视觉收尾（资料缺口）：面板底图/标题栏（$CHARMAKEDLG #BASICIMAGE (0,253,0,504,389) 页归属未定位，1–8.tif 候选裁切未见）、顶部/底部 login_bar（研究区有 login_bar_bm_1024.tif/tm_1024.tif）、字体（研究区无 ttf/otf/fnt）——缺资料需请 owner 拍板或提供。"
     },
     {
       "scope": "character",
-      "reason": "owner 决策：世界图用 /Game/Maps/LingXuJie（P0 COMBAT TEST）还是 /Game/Maps/L_ReplicaMap17（当前默认工作图）；WorldMap() 仍硬编码 LingXuJie。"
+      "reason": "创建界面行为：取消按钮现在只 ResetSelection（原作行为待按客户端源码核实）、重名检查按钮 disabled（无服务，需单列）、武器网格/6 姿态与时长核对；103 场景仍是第一版（8 组建筑，36 道具/瓷砖地面未做）。"
     },
     {
       "scope": "character",
-      "reason": "选角/登录 UI：本轮只加最小 UMG 占位提示 + Esc 返回登录；原作选角角色列表/模型预览/鼠标按钮、登录 HUD 原作 UI、创建面板取消（仍 ResetSelection）/返回登录、世界→登录/换角色槽、重名/持久化/服务端仍未做（重名/服务端需单列，不能伪造）。"
-    },
-    {
-      "scope": "character",
-      "reason": "UI 图集/毛笔字体仍缺：研究区 client/Image/2D 只有 1-8.tif，无 9-12；全研究区无 ttf/otf/fnt；$CHARMAKEDLG 的 #BASICIMAGE (0,253,0,504,389) 页归属未定位。其他：103 场景细化、武器网格挂预览、清理失败 pilot 资产 CreationWorldPilot（若不再需要）。"
+      "reason": "世界外观（已暂停）：LXJ-495/496/497 的 spike/女性骨架试点/男性非默认 hair/face 观察与 LXJ-498 链式改动全部未接入生产；等 owner 确认创建界面后再谈，世界图 LingXuJie vs L_ReplicaMap17 也待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “先完成角色创建界面”。LXJ-488/489/490/491/492/493/494/495/496/497 已完成：UMG 面板、站姿/缩放、女性库、运行时性别、103 A 聚落场景、预览整组旋转、CREATE-005 数值闭环第一块、世界外观机制 spike、女性 base 男性骨架重导试点（失败）、选角 UMG 占位提示 + Esc 返回登录。选角→登录→再进建角→Enter 世界循环通过；但真实 Slate 创建按钮本块未重跑（LXJ-494 已验）。世界外观仍未实现（女性需骨架/动画或 retarget；男性非默认 hair/face 不可用待查）；世界图 LingXuJie vs L_ReplicaMap17、原作选角/登录 UI、重名服务、世界→登录/角色槽仍待决。"
+  "owner_instruction": "owner 2026-12-16：先完成角色创建界面、确认后再考虑往地图场景放角色；只做角色就默认打开角色相关场景，不要把地图场景一直开着；检查是否用了 UE5 最顺畅做法与官方 MCP 工具。（本轮已停世界外观、编辑器停 L_CharMake、验证官方 SlateInspector、发现并写入官方 DPI 设置。）"
 }

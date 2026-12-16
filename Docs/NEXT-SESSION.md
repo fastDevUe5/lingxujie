@@ -13819,3 +13819,38 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - **owner 决策**：世界图 `LingXuJie`（P0 COMBAT TEST）还是 `L_ReplicaMap17`；`WorldMap()` 未改。
 - **选角/登录 UI**：占位提示已有，但原作选角角色列表/模型预览/鼠标按钮、登录 HUD 原作 UI、取消/返回登录（创建面板 Cancel 仍是 ResetSelection）未做；重名/持久化/服务端需单列，不能伪造。
 - **其他**：UI 图集/毛笔字体的资源定位（当前研究区无 9–12、无字体）；103 场景细化；武器网格挂预览；清理失败 pilot 资产 `CreationWorldPilot`（若不再需要）。
+
+## 539. LXJ-498 纠偏：世界外观暂停，回到角色创建界面；编辑器停 L_CharMake；官方 SlateInspector 驱动真实 UMG（2026-12-16）
+
+### 结论
+
+- owner 2026-12-16：**先把角色创建界面做完、让人确认，再谈往地图/世界里放角色**。此前 LXJ-495/496/497/498 把工作扩到世界外观，编辑器也一直停在 `L_ReplicaMap17`，方向不对。本块已撤销 LXJ-498（世界外观）的未提交改动（`git checkout -- Source/LingXuJie/LXJCreationWidget.cpp Source/LingXuJie/LXJSelectWidget.cpp Docs/workflow/current.json`），并删掉未入库的旧卡 `Docs/tasks/LXJ-498-male-world-appearance-chain.md`（替换为纠偏卡）。代码里没有 `ApplyCreationDef`/玩家网格/世界图/资产改动；世界外观全部暂停，`LXJ498_chain_male_hair2_face1.png` 只留在 `Saved/` 作历史。
+- 编辑器已从 `L_ReplicaMap17` 切到创建关卡 `L_CharMake`（MCP `SceneTools.load_level`；`get_current_level` 回读 `/Game/Maps/L_CharMake`），并跑 `Tools/set_charmake_view.py` 把编辑器相机对到预览角色（`2003/-3257/-3 yaw 90 pitch -3`，截图 `Saved/Screenshots/LXJ499_editor_LCharMake.png`）。PIE 已停，编辑器留在 `L_CharMake`。
+- 官方 UI 工具（实测）：**`SlateInspectorToolset` + `PlayMode_InEditorFloating` 的 PIE 窗口**能读到完整 UMG 面板树（窗口 ref `w9`：`textbox 请输入名字`、`button 创建/取消/重名检查`、4 组 `‹ ›`、2 个 slider；`text 创建角色/侠士/啡色短发/鹰眼/剑`）。用 `Click` 点真实发型 `›`（ref `b86`），重新 Snapshot 核对 `啡色短发` → `晴空长发`，日志同时出现 `CHARMAKE: stance ...`；截图 `Saved/Screenshots/LXJ499_charmake_pie_window.png`。此前验收是注入 `LingXuJie.SelectEnterKey`/`SelectEscapeKey` 等调试命令 + Python flow API，不是真实控件；以后界面验收走浮窗 PIE + SlateInspector。**In-viewport PIE** 的 UMG 不在 Slate snapshot 里（`Snapshot(w1)` 只有编辑器外框、109 行）——这是本机本次观察。
+- 面板比例缺陷（measured）：浮窗 1286×760 时创建面板为 **166×258 px**（宽/高占比 0.129/0.339），原作 251×389 @1024×768 是 0.245/0.507，约缩到 2/3。原因：工程没设 `UserInterfaceSettings`，走引擎默认 DPI 曲线（最短边 760 → 0.67）。已按官方把 `UIScaleRule=ScaleToFit`、`DesignScreenSize=(X=1024,Y=768)` 写入 `Config/DefaultEngine.ini`（引擎 `UserInterfaceSettings.cpp` `GetDPIScaleBasedOnSize`：ScaleToFit = min(Size.X/Design.X, Size.Y/Design.Y)；默认曲线见 `Engine/Config/BaseEngine.ini`）。**⚠️ 未验证**：该设置启动时读取，需重启编辑器；重启前要先问 owner，本块没擅自关编辑器。下一卡 `LXJ-499` 只做这一条。
+- 创建界面仍未完成（对照 `Docs/CREATION-UI-ORIGINAL.md`）：面板底图/标题栏（`$CHARMAKEDLG #BASICIMAGE (0,253,0,504,389)` 页归属仍未定位；这次在 `client/Image/2D/1–8.tif` 里按候选矩形裁切 `Saved/scratch/atlas_probe/` 没看到该面板底图）、顶部/底部 `login_bar`（研究区有 `login_bar_bm_1024.tif`/`login_bar_tm_1024.tif`）、字体（研究区无 ttf/otf/fnt）、取消按钮行为（现在是 ResetSelection）、重名检查（无服务，按钮 disabled）、武器网格/6 姿态核对；103 场景仍是第一版（平地形 + 8 组建筑，36 道具/瓷砖地面/原作 bars 未做）。缺资料的（底图/字体）不能凭空做，按卡逐条做或请 owner 拍板。
+
+### 官方机制三问
+
+1. **官方机制**：界面仍是 UMG `UUserWidget`（项目硬规则）；分辨率适配用 `UUserInterfaceSettings` 的 `UIScaleRule` + `DesignScreenSize`（`ScaleToFit` 按设计分辨率等比缩放）；界面验收用官方 MCP `SlateInspectorToolset` 的 `Snapshot/Click/Type` 驱动真实 Slate 控件（PIE 用 `PlayMode_InEditorFloating` 独立窗口）。
+2. **官方名字**：`UUserInterfaceSettings::UIScaleRule`、`DesignScreenSize`、`GetDPIScaleBasedOnSize`（`Engine/Classes/Engine/UserInterfaceSettings.h`、`Engine/Private/UserInterfaceSettings.cpp`）；`SlateInspectorToolset.SlateInspectorToolset.Snapshot/Click/Screenshot`、`EditorToolset.EditorAppToolset.StartPIE`（`playMode=PlayMode_InEditorFloating`）。
+3. **与官方差**：之前 UMG 没有按原作 1024×768 设计格设 DPI（默认曲线导致面板 2/3 大小）；验收用调试注入命令/flow API 而不是真实控件；编辑器停在最远的世界图。本块把后两条改正，DPI 设置已写入但待重启验证。
+
+### 验证
+
+- `git status --short`：工作提交 `8f55ab9` 之前只剩 `Config/DefaultEngine.ini` + 两张任务卡；回退后 `Source/` 无改动。
+- `git diff 8f55ab9 -- Config/DefaultEngine.ini`：新增 `[/Script/Engine.UserInterfaceSettings]`、`UIScaleRule=ScaleToFit`、`DesignScreenSize=(X=1024,Y=768)`。
+- MCP `SceneTools.get_current_level` → `/Game/Maps/L_CharMake`；`EditorAppToolset.IsPIERunning` → `false`（收尾）。
+- 浮窗 PIE（`StartPIE PlayMode_InEditorFloating, warmup 4`）：`SlateInspectorToolset.Windows` 返回 3 个窗口，PIE 窗口 ref `w9`（1286×760）；`Snapshot(ref=w9)` 树见 `Saved/scratch/pie_tree.txt`（41 行，含 UMG 面板控件）；`Click(ref=b86)` 返回 `true`，复 Snapshot `Saved/scratch/pie_tree2.txt` 头发文本为 `晴空长发`（原 `啡色短发`）。
+- 面板测量：`Saved/scratch/measure_panel.py Saved/Screenshots/LXJ499_charmake_pie_window.png` → `panel x 1106..1271 (w=166) y 438..695 (h=258)`、`0.129/0.339`，对照原作 `0.245/0.507`。
+- DPI 设置未验证 ⚠️（需重启）；本轮未跑 UBT，未改 C++。
+
+### 覆盖与盲区
+
+- **覆盖**：世界外观未提交改动回退；编辑器停在 `L_CharMake` 且视口对到预览角色；官方 SlateInspector 在浮窗 PIE 读到 UMG 树并完成一次真实点击；面板比例测量与官方 DPI 配置写入。
+- **盲区**：DPI 配置 ⚠️ 未验证（待重启）；未改/未验界面美术、字体、登录条、取消行为、重名检查、武器网格；未验 103 场景细节；世界外观未做（暂停）；未验其它 UMG 界面在 ScaleToFit 下的显示；未跑 UBT/测试（无 C++ 改动）。
+
+### 下一步
+
+- **LXJ-499（进行中）**：先问 owner 能否重启编辑器 → 验证 `ScaleToFit` 后创建面板约 239×370 px @1286×731 客户区（高度占比 ≈50.6%）。
+- 之后仍按“先角色创建界面、owner 确认后再谈世界”的顺序：面板底图/标题栏（需定位 atlas 或请 owner 提供）、顶部/底部 login_bar（资产已在研究区）、字体（缺）、取消/重名检查（无服务，需单列）、武器网格/姿态核对、103 场景细化。
