@@ -39,6 +39,7 @@
 
 | ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |
 | --- | --- | --- | --- | --- | --- |
+| L038 | measured | 导出 glTF 前必须把 D3D 顺时针前面反写为 CCW；绕序与顶点法线相反会让外表面被当背面 | 任何 D3D 源三角导出到 glTF/OBJ 前逐三角反序 a,b,c->c,b,a；数据侧 --verify 必须通过法线·绕序一致性门禁；几何变更后走 reimport 重导 + 材质回绑 + 读回 | py Tools/replica_map_convert.py --verify -> STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%) / MAP_CONVERT_VERIFY: PASS + UE 读回 replica_map_verify.py -> WINDING_MISMATCH: 0 / MAP_IMPORT_VERIFY: PASS；默认机位截图 Saved/Screenshots/ReplicaMap17_materials_plaza.png(旧) vs ReplicaMap17_winding_fix_plaza.png(新) | enforced |
 | L036 | measured | commandlet 里 get_material_used_textures 返回空，材质贴图读回改用 get_material_expressions | 批量材质脚本在 commandlet 模式下用 get_material_expressions 遍历 TextureSample.texture 做读回；get_material_used_textures 只在编辑器内作辅证 | py Tools\replica_map_materials.py --verify -> MATERIAL_PLAN_VERIFY: PASS + bash Tools/uepy.sh Tools/replica_map_materials.py（编辑器内 pilot/verify）-> MATERIAL_BIND: PASS、GROUND_PROBLEMS: 0 | documented |
 | L037 | measured | 同进程删除仍加载的资产会触发 ForceDeleteObjects ensure；先 GC 再删，commandlet 里不删 | 临时验证资产用独立名字；编辑器内先 collect_garbage 再删；commandlet 里不在同进程删刚建/加载的资产，等进程退出后清理 | bash Tools/uepy.sh Tools/replica_map_materials.py -> MATERIAL_BIND: PASS、ASSETS: expected=104 registry=104 extra=0 + commandlet smoke 日志 commandlet_smoke.log -> delete dir -> False 后直接删除残留 _Probe/M_Probe.uasset（进程外文件系统） | documented |
 

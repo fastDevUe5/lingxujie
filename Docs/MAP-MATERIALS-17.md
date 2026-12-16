@@ -153,16 +153,17 @@ py Tools\harvest_skill.py --check   # class register is up to date
   - **masked 语义**：STM 材质 `flag`/`transparency` 字段语义未解码；alpha 统计阈值是视觉近似（见 §1），没有客户端运行对照。
   - **HFL 缺失 tile**：22 个用到槽（2,069 格，3.16%）用槽 0 tile 回退，不是原图。
   - **地面 UV**：由 WorldPosition 推出（地形是 identity 世界 cm），不是网格 UV；方向/接缝/亚米级错位只由截图与旧图对照证明。
-  - **视觉/光照**：材质只有 base color + roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义。默认机位正面偏暗：
-    L_ReplicaMap17 只有 LXJ-466 的 3 个验证光照（Sun/SkyLight/SkyAtmosphere），没有原作的 17 灯/雾/后处理/边缘光；
-    旧 `M_Moxiang_Ground`/`Moxiang` 材质换到新 mesh 上也同样暗（A/B）；翻法线探针材质（VertexNormalWS × -1）能让部分表面亮起来，
-    **STM 顶点法线朝向与脚手架太阳方向的关系未查明**，留给灯光/法线卡验证（盲区，不写成结论）。
+  - **视觉/光照**：材质只有 base color + roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义。
+    本卡当时的「默认机位正面偏暗」已由 **LXJ-468（2026-12-16）查明并修复**：根因是 STM 绕序与源顶点法线相反
+    （105 桶 99.91% 采样；旧 OBJ 管线反写面、新 glTF 管线没反写），已反写绕序重导 105 桶（`WINDING_MISMATCH: 0`）并
+    验证材质绑定仍在（`SLOTS_OK: 105/105 / MATERIAL_BIND: PASS`）；L_ReplicaMap17 仍只有 3 个验证光照，没有原作的
+    17 灯/雾/后处理/边缘光（LXJ-469）。
   - **地面图对照**只到旧已验收 PNG（index/shade 相同、atlas/macro ±1），不是客户端运行画面；GUI 编辑器内 pilot 的资产保存会产生缩略图
     （实测 12 条正常），全量 104 条走 commandlet（CPU，无缩略图）；`Content` 新资产不入 git，按 §4 重建。
 
 ## 7. 下一步
 
-- 17 盏 `GX_LIGHT` / 雾 / 后处理 / 边缘光复刻（同时复核 STM 顶点法线朝向与默认机位正面偏暗，见 §6）；
+- 17 盏 `GX_LIGHT` / 雾 / 后处理 / 边缘光复刻（LXJ-469；默认机位正面偏暗的绕序根因已由 LXJ-468 修复，见 §6）；
 - Map 域 MOD/CHR 摆件/特效（137 条 GX_OBJECT 的 121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性/PIE；
 - 其余 71 张图 / 19 号图按固定载荷管线铺开。
 

@@ -48,7 +48,7 @@ LEVEL_LEDGER = os.path.join(LOCAL_ROOT, "level.json")
 
 ASSET_ROOT = "/Game/Replica/Map/17"
 LEVEL_PATH = "/Game/Maps/L_ReplicaMap17"
-EXPECTED_LEDGER_SHA256 = "2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532"
+EXPECTED_LEDGER_SHA256 = "0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081"
 EXPECTED_STM_BUCKETS = 105
 EXPECTED_TERRAIN = 1
 EXPECTED_ASSETS = 106
@@ -466,8 +466,13 @@ def _bounds_from_vertices(positions):
     return bounds_of(positions)
 
 
-def verify_asset(entry, gltf, expectations):
-    """Compare one StaticMesh asset with the glTF source. Returns (problem_kinds, detail)."""
+def verify_asset(entry, gltf, expectations, editor_api=True):
+    """Compare one StaticMesh asset with the glTF source. Returns (problem_kinds, detail).
+
+    ``editor_api=False`` skips the editor-subsystem checks (vertex-colour presence and UV
+    channel count): in the pythonscript commandlet ``get_editor_subsystem`` returns None, and
+    those two checks are covered by the GUI-editor verify after the re-import (LXJ-468).
+    """
     detail = {"asset": entry["asset"], "kind": entry["kind"], "gltf": entry["gltf"],
               "source_vertex_count": gltf["vertex_count"],
               "source_triangle_count": gltf["triangle_count"]}
@@ -588,15 +593,22 @@ def verify_asset(entry, gltf, expectations):
             problems.add("slot")
 
     # Vertex colour channel presence (value level is sRGB->linear in the factory, not read back).
-    try:
-        editor_mesh = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-        has_colors = bool(editor_mesh.has_vertex_colors(mesh))
-        uv_channels = int(editor_mesh.get_num_uv_channels(mesh, 0))
-    except Exception as error:  # noqa: BLE001
-        has_colors = None
-        uv_channels = None
-        detail["problem"] = "vertex colour / UV API: %s: %s" % (type(error).__name__, error)
-        problems.add("api")
+    has_colors = None
+    uv_channels = None
+    if editor_api:
+        try:
+            editor_mesh = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+            if editor_mesh is None:
+                raise RuntimeError("StaticMeshEditorSubsystem is not available in this process")
+            has_colors = bool(editor_mesh.has_vertex_colors(mesh))
+            uv_channels = int(editor_mesh.get_num_uv_channels(mesh, 0))
+        except Exception as error:  # noqa: BLE001
+            has_colors = None
+            uv_channels = None
+            detail["problem"] = "vertex colour / UV API: %s: %s" % (type(error).__name__, error)
+            problems.add("api")
+    else:
+        detail["editor_api_skipped"] = True
     detail["has_vertex_colors"] = has_colors
     detail["uv_channels"] = uv_channels
     detail["source_colors_all_white"] = expectations["source_colors_all_white"]

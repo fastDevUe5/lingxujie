@@ -62,9 +62,16 @@ py Tools\replica_map_import.py --verify-inputs    # INPUTS: PASS / PLAN_ASSETS: 
 - 资产根 `/Game/Replica/Map/17/`：105 个 `stm_material_###` + `terrain`（共 106 个 `UStaticMesh`，`import_materials=False` 不生成材质资产）。
 - 几何验证关卡 `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ Sun/SkyLight/SkyAtmosphere
   三个验证光照；**不是**成品关卡（无材质/贴图绑定、17 灯、摆件、碰撞/玩法）。
-- 读回口径（pilot 实测）：UE 位置 `(x,z,y)×100`；顶点顺序 = 源 POSITION 顺序；三角角序 = 源索引顺序（不反转）；
+- 读回口径（pilot 实测）：UE 位置 `(x,z,y)×100`；顶点顺序 = 源 POSITION 顺序；三角角序 = glTF 索引顺序（UE 不反转）；
   UV = 源 UV（无 V 翻转）；材质槽名 = Interchange `SanitizeName(材质名)`；terrain 允许 `[]` 或 `["-1"]` 槽、UV0 为零。
 - 数据门禁：`py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧 OBJ/V-flip/ground/props 检查已退役）。
+
+**绕序修正（LXJ-468，2026-12-16）**：STM 源三角是客户端 D3D 左手法则**顺时针**前面，旧 OBJ 管线反写面、新 glTF 管线没反写
+（数据实测 105 桶 194,062/194,229 顶点法线·几何法线 <0，99.91% 相反）。`replica_map_convert.py` 现在导出时每三角反序
+`a,b,c→c,b,a`，`--verify` 必须有 `STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)`（≥95%）且 `MAP_CONVERT_VERIFY: PASS`。
+几何变了就重导：`Saved/ReplicaMapImport/17/command.json` 写 `{"mode":"reimport","limit":12}`（GUI 编辑器未运行时用
+`UnrealEditor-Cmd.exe -run=pythonscript`；pilot 后再 `limit:200`），期望 `REIMPORT_DONE: 106/106 / REIMPORT_VERIFY: PASS`，
+再跑 `replica_map_materials.py` 的 `{"mode":"build"}`/`verify`；`replica_map_verify.py` 必须 `WINDING_MISMATCH: 0 / MAP_IMPORT_VERIFY: PASS`。
 
 **材质/贴图绑定（LXJ-467，2026-12-16）**：`Tools/replica_map_materials.py`。材质资产统一放
 `/Game/Replica/Map/17_Materials/`（**不要**放 `/Game/Replica/Map/17`，LXJ-466 的 `MATERIAL_ASSETS_CREATED: 0` 会失败）：
@@ -273,7 +280,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 ## 6. 交付前自检清单
 
 - [ ] `py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧四项检查已退役）
-- [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify` 与 `MAP_IMPORT_VERIFY: PASS`（见 §1b）
+- [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）

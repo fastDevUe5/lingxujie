@@ -57,7 +57,8 @@ face group 的 `group[3] == group[2]`、`group[5]=group[6]=0`（全部）；材�
 **坐标契约**（glTF，LXJ-466 修正）：glTF 位置单位是**米**（glTF 2.0），
 `glTF=(clientX, clientHeight, -clientZ) × 0.01`；Interchange 把 glTF 乘 100（`GltfUnitConversionMultiplier`，
 `InterchangeGltfPrivate.h:24`）并映射 `(x,z,y)`，UE 落成 `(clientX, -clientZ, clientHeight)` cm（与旧 OBJ 管线一致）。
-STM 的法线随 Z 取反；UV 保持源数据不翻转；绕序按 glTF 右手系 CCW 写入。
+STM 的法线随 Z 取反；UV 保持源数据不翻转；绕序按 glTF 右手系 CCW 写入——**LXJ-468（2026-12-16）修正**：源三角是
+D3D 左手法则 CW 前面，导出时每三角反序 `a,b,c→c,b,a`（与旧 OBJ 管线同规则），否则顶点法线与绕序法线相反。
 **LXJ-465 的两处坐标系错误（LXJ-466 修复）**：① 写的是厘米而不是米，Import 会再 ×100 → 地图 100 倍大；
 ② STM 分支漏了 Z 取反（terrain 有），与旧管线/terrain 差一个镜像轴。修后与旧 OBJ 桶包围盒逐轴一致
 （槽 0 旧 OBJ `x 3552.173..12706.81, y 3589.435..14461.455, z 3676.046..4530.689` → UE `(x,-y,z)` 与新数据侧一致）。
@@ -79,7 +80,8 @@ py Tools\replica_map_convert.py --convert
 
 py Tools\replica_map_convert.py --verify
 # STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
-# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
+# STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081
 # MAP_CONVERT_VERIFY: PASS
 ```
 
@@ -91,7 +93,8 @@ py Tools\replica_map_convert.py --verify
 - 覆盖（measured）：11 个输入哈希；STM/HFL/VCL/VCH/MAP 计数与研究 ledger 相等；GX_OBJECT 137 行逐字段对账；
   读回全部 105 个 STM glTF 与 terrain glTF（索引越界 0、三角总数相等、COLOR_0 计数相等）；
   VCL alpha 全 0xFF；每个 STM 对象 bbox 落在 GX_METADATA 箱子内；两次重跑字节相同。
-- 盲区：**未在 UE 导入/渲染**，坐标契约与 UV 翻转只是按 LXJ-464 先例的约定；**材质/贴图身份未绑定**
+- 盲区：本文当时**未在 UE 导入/渲染**（LXJ-466 起已导入/读回，材质由 LXJ-467 绑定，绕序由 LXJ-468 反写重导；见
+  `MAP-IMPORT-17.md`/`MAP-MATERIALS-17.md`），坐标契约与 UV 翻转只是按 LXJ-464 先例的约定；**材质/贴图身份未绑定**
   （STM 材质名与 HFL 纹理槽只是字符串，同 stem DDS 候选不升级）；`group[1]` 与 324 字节头未知字段未解释；
   `Map_17_*` 4 个运行时散布的坐标全 0 不放置；VCL/VCH 与顶点的顺序按对象/顶点顺序约定（数量已对齐，
   运行时顺序未证明）；LM/AM2/TTB/BMHM/LFG/OFG/PAL/TST 等 aux 格式不消费（`17.lm` 空、`17.am2` 28 B 只记账）；
@@ -104,4 +107,5 @@ py Tools\replica_map_convert.py --verify
 UE 导入/读回/几何验证关卡已由 LXJ-466 完成（见 [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)）：
 105 桶 + terrain → `/Game/Replica/Map/17/` 106 个 `UStaticMesh`，`/Game/Maps/L_ReplicaMap17`。
 材质/贴图绑定已由 LXJ-467（2026-12-16）完成：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 STM 材质槽 + terrain 地面材质，
-资产在 `/Game/Replica/Map/17_Materials/`）。下一卡：17 灯/雾/后处理复刻、Map 域摆件/特效、碰撞/可走性，另行处理。
+资产在 `/Game/Replica/Map/17_Materials/`）。LXJ-468 已反写 STM 绕序并重导（默认机位偏暗根因），见 `MAP-IMPORT-17.md` §10。
+下一卡：17 灯/雾/后处理复刻（LXJ-469）、Map 域摆件/特效、碰撞/可走性，另行处理。

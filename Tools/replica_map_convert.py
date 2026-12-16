@@ -20,7 +20,10 @@ glTF = (client X, client height Y, -client Z) * 0.01.  Interchange multiplies gl
 (GltfUnitConversionMultiplier, InterchangeGltfPrivate.h:24) and maps (x,z,y), so the UE result is
 (client X, -client Z, client height) cm, matching the old OBJ pipeline and the research ledger.
 STM normals get the same Z negation as STM positions.  UVs are written as stored in the source
-(no flip); winding is written CCW in glTF's right-handed Y-up space.
+(no flip).  The client stores Direct3D left-handed CLOCKWISE front faces (old OBJ pipelines
+emitted every face reversed: build_map_obj.py:281-283, build_arch_all_models.py:111-112,
+export_mod_gltf.py:463); glTF 2.0 front faces are counter-clockwise, so every STM triangle is
+written reversed (a,b,c -> c,b,a) - the same rule as the old OBJ pipeline.  LXJ-468.
 
 Commands:
     py Tools/replica_map_convert.py --verify-inputs
@@ -715,7 +718,15 @@ def build_outputs(decoded):
                 colors.extend(color_bytes(
                     decoded["vcl"][obj["global_vertex_offset"] + local]))
             for group in groups:
-                indices.extend(base + vertex for vertex in group["indices"])
+                # LXJ-468: source triangles are clockwise (Direct3D); glTF front faces are CCW,
+                # so emit every triangle reversed, exactly like the old OBJ pipeline.  Without
+                # this the geometric normal disagreed with the stored vertex normals on 99.9%
+                # of vertices and two-sided materials shaded the exterior as a back face (dark).
+                source_indices = group["indices"]
+                for corner in range(0, len(source_indices), 3):
+                    a, b, c = source_indices[corner], source_indices[corner + 1], \
+                        source_indices[corner + 2]
+                    indices.extend((base + c, base + b, base + a))
             source_objects.append(obj["object"])
         if all_normals is False:
             normals = None
@@ -946,6 +957,8 @@ def validate_outputs(decoded, bucket_rows):
     bbox_out = 0
     total_stm_triangles = 0
     total_bucket_vertices = 0
+    winding_agree = 0
+    winding_samples = 0
     for row in bucket_rows:
         path = os.path.join(out_dir, *row["gltf"].split("/"))
         gltf, buffer = read_gltf(path)
@@ -957,6 +970,32 @@ def validate_outputs(decoded, bucket_rows):
             indices, _count = accessor_values(gltf, buffer, primitive["indices"], "I", 1)
         else:
             indices, _count = accessor_values(gltf, buffer, primitive["indices"], "H", 1)
+        # LXJ-468 machine gate: every stored vertex normal must agree with the geometric normal
+        # implied by the triangle winding.  Before the reversal this was 0.09% (99.9% opposite).
+        if "NORMAL" in attributes:
+            positions, _pc = accessor_values(gltf, buffer, attributes["POSITION"], "f", 3)
+            normals, _nc = accessor_values(gltf, buffer, attributes["NORMAL"], "f", 3)
+            for triangle in range(0, len(indices) - 2, 3):
+                a, b, c = indices[triangle], indices[triangle + 1], indices[triangle + 2]
+                ax, ay, az = positions[a * 3], positions[a * 3 + 1], positions[a * 3 + 2]
+                ux, uy, uz = (positions[b * 3] - ax, positions[b * 3 + 1] - ay,
+                              positions[b * 3 + 2] - az)
+                vx, vy, vz = (positions[c * 3] - ax, positions[c * 3 + 1] - ay,
+                              positions[c * 3 + 2] - az)
+                gx, gy, gz = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+                glen = (gx * gx + gy * gy + gz * gz) ** 0.5
+                if glen < 1e-12:
+                    continue
+                gx, gy, gz = gx / glen, gy / glen, gz / glen
+                for vertex in (a, b, c):
+                    nx, ny, nz = (normals[vertex * 3], normals[vertex * 3 + 1],
+                                  normals[vertex * 3 + 2])
+                    nlen = (nx * nx + ny * ny + nz * nz) ** 0.5
+                    if nlen < 1e-9:
+                        continue
+                    winding_samples += 1
+                    if gx * nx + gy * ny + gz * nz > 0:
+                        winding_agree += 1
         faces_index_oob += sum(1 for value in indices if value >= vertex_count)
         total_stm_triangles += len(indices) // 3
         total_bucket_vertices += vertex_count
@@ -1009,6 +1048,7 @@ def validate_outputs(decoded, bucket_rows):
         "faces_index_oob": faces_index_oob, "alpha_not_ff": alpha_not_ff,
         "vertex_color_mismatch": vertex_color_mismatch, "bbox_out": bbox_out,
         "problems": problems, "bucket_vertices": total_bucket_vertices,
+        "winding_agree": winding_agree, "winding_samples": winding_samples,
     }
 
 
@@ -1029,11 +1069,16 @@ def verify():
     log("STM_FACES_INDEX_OOB: %d / VCL_ALPHA_NOT_FF: %d / STM_VERTEX_COLOR_MISMATCH: %d"
         % (result["faces_index_oob"], result["alpha_not_ff"],
            result["vertex_color_mismatch"]))
+    winding_share = (result["winding_agree"] / result["winding_samples"]
+                     if result["winding_samples"] else 0.0)
+    log("STM_WINDING_NORMAL_AGREE: %d/%d (%.2f%%)"
+        % (result["winding_agree"], result["winding_samples"], winding_share * 100.0))
     log("OBJECT_BBOX_OUT_OF_WORLD: %d / RERUN_CHANGED: %d / LEDGER_SHA256: %s"
         % (result["bbox_out"], changed, ledger_sha))
     ok = (result["faces_index_oob"] == 0 and result["alpha_not_ff"] == 0
           and result["vertex_color_mismatch"] == 0 and result["bbox_out"] == 0
-          and changed == 0 and not result["problems"])
+          and changed == 0 and not result["problems"]
+          and result["winding_samples"] > 0 and winding_share >= 0.95)
     log("MAP_CONVERT_VERIFY: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

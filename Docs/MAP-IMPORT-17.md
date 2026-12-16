@@ -6,7 +6,7 @@
 
 ## 1. 结论（measured）
 
-- 数据侧修正后冻结：`ledger.json` SHA-256 `2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532`；
+- 数据侧修正后冻结（LXJ-468 反写 STM 三角绕序后）：`ledger.json` SHA-256 `0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081`；
   11/11 输入哈希、115/115 输出哈希匹配；计数与 LXJ-465 完全相同（STM 1,563 对象 / 89,013 顶点 / 64,743 面 /
   105 材质槽；HFL 513×513；terrain 524,288 三角）。
 - **UE 导入**：`/Game/Replica/Map/17/` 共 **106 个 `UStaticMesh`** = 105 个 `stm_material_###` + `terrain`；
@@ -15,7 +15,16 @@
 - **UE 读回对账**（`StaticMeshDescription`，全量逐顶点/逐三角/逐 UV，不是抽样）：
   `ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0`；
   `CLASS/TRIANGLE/VERTEX/BOUNDS/UV/WINDING/SLOT/COLOR_PRESENT/TERRAIN_UV` 全 0；两次 verify 第二次
-  `RERUN_CHANGED: 0`，verify 台账 `LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11`。
+  `RERUN_CHANGED: 0`，verify 台账 `LEDGER_SHA256: 82220d6e59e4d78ba3289ca19f24c1c42b53160edf5dfd6ba8b40b53b114b9e8`（LXJ-468 反写绕序重导后的值；
+  LXJ-466 当时的 `8cd3accd…` 已随几何更新被取代）。
+- **LXJ-468（2026-12-16）绕序根因修正**：STM 源三角是 D3D 顺时针前面，旧 OBJ 管线反写、新 glTF 管线没反写；数据实测 105 桶
+  194,229 个顶点法线采样中 194,062 个与绕序法线相反（99.91%，均值 -0.944）。`replica_map_convert.py` 改为每三角反序
+  （`a,b,c→c,b,a`），新 `LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081`，`--verify` 增
+  `STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)` 门禁（≥95%）；`replica_map_import.py` 新增 `reimport` 模式重导 105 桶
+  （`REIMPORT_DONE: 106/106`、重跑 `REIMPORT_RUN: 0`）；重导后材质槽保留（`MESHES_SLOT_SET: 0`、`SLOTS_OK: 105/105`）；
+  重开 verify `WINDING_MISMATCH: 0` / `MAP_IMPORT_VERIFY: PASS`（第二次 `RERUN_CHANGED: 0`）；默认机位截图
+  `Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png` 对照旧图 `ReplicaMap17_materials_plaza.png`（朱红屋面/白墙窗格恢复受光）。
+  详见 §10。
 - **几何验证关卡** `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ 3 个验证光照
   （Sun / SkyLight / SkyAtmosphere），`LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL: PASS`；
   `LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0`，重建一次 `LEVEL_RERUN_CHANGED: 0`。
@@ -34,8 +43,9 @@
    STM 法线随 Z 取反。修后与旧 OBJ 桶逐轴一致，例槽 0：旧 OBJ `x 3552.173..12706.81, y 3589.435..14461.455,
    z 3676.046..4530.689` → UE `(x,-y,z)` = 新数据侧 plan 的 `used_bounds_ue`（`min [3552.172, -14461.455, 3676.046]`，
    `max [12706.809, -3589.435, 4530.689]`）。
-3. 计数、索引、UV、颜色、HFL/map 账均未改；输入 11 个 SHA-256 仍全对，`--verify` 的计数行与 LXJ-465 相同。
-   新 `LEDGER_SHA256` 见上。旧 `MAP-REBUILD-17.md` 里的 `509c5f3f…` 已被本卡的 `2ab20641…` 取代（历史记录保留在第 507 节）。
+3. 计数、UV、颜色、HFL/map 账均未改；输入 11 个 SHA-256 仍全对，`--verify` 的计数行与 LXJ-465 相同。
+   LXJ-466 当时保持源索引顺序；LXJ-468（2026-12-16）把 105 桶的三角绕序反写为 CCW（源 `a,b,c→c,b,a`），
+   `LEDGER_SHA256` 因此由 `2ab20641…` 变为 `0c179932…`（详见 §10）。
 
 ## 3. 官方机制与 override
 
@@ -61,7 +71,7 @@
 | --- | --- | --- |
 | 位置 | `UE = (gltf.x, gltf.z, gltf.y) × 100` cm；读回逐顶点与源一致（`position_bad: 0`） | Interchange 轴矩阵 `InterchangeGltfTranslator.cpp:554-557`；单位 `:24` |
 | 顶点顺序 | UE vertex i == glTF POSITION i（12 条 pilot 全对；全量 106 同） | `GLTFMeshFactory.cpp:417-437` |
-| 三角角序 | 与源索引顺序**相同，不反转**（12 条 + 全量 106 逐三角比对 `winding_bad: 0`） | 实测；镜像分支 `:524/:676-685` 在本导入未触发 |
+| 三角角序 | UE 保持 glTF 索引顺序**不反转**（12 条 + 全量 106 逐三角比对 `winding_bad: 0`）；LXJ-468 起 glTF 自身已把源 CW 面反写为 CCW（`a,b,c→c,b,a`） | 实测；镜像分支 `:524/:676-685` 在本导入未触发 |
 | UV | UE UV == glTF UV（无 V 翻转，源值） | `GLTFMeshFactory.cpp:715`；实测 |
 | 材质槽 | 1 槽/桶，槽名 = `SanitizeName(glTF material name)`，例 `jp_roof02.TGA` → `jp_roof02_TGA`、`test4.TIF` → `test4_TIF`；terrain = `['-1']` | `GLTFAsset.cpp:32` + `InterchangeHelper.cpp:58-99`；材质引用是引擎 `WorldGridMaterial`，不是新建资产 |
 | terrain | 263,169 顶点 / 524,288 三角；无法线/UV → 官方补平面法线、UV0 全零；槽 `-1` | `GLTFMeshFactory.cpp:545-591` / `:658-664` |
@@ -108,7 +118,8 @@ py Tools\replica_map_convert.py --verify-inputs
 # INPUT_HASH_MISMATCH: 0 / INPUTS: PASS
 py Tools\replica_map_convert.py --verify
 # STM_FACES_INDEX_OOB: 0 / VCL_ALPHA_NOT_FF: 0 / STM_VERTEX_COLOR_MISMATCH: 0
-# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 2ab206411273abc228d84d25659a090a76723c10edb37e8e7bfcf4498985a532
+# STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)
+# OBJECT_BBOX_OUT_OF_WORLD: 0 / RERUN_CHANGED: 0 / LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081
 # MAP_CONVERT_VERIFY: PASS
 py Tools\replica_map_import.py --verify-inputs
 # INPUT_HASH_MISMATCH: 0 / OUTPUT_HASH_MISMATCH: 0 / PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1)
@@ -133,7 +144,7 @@ py Tools\replica_map_import.py --verify-inputs
 # CLASS_MISMATCH: 0 / TRIANGLE_MISMATCH: 0 / VERTEX_MISMATCH: 0 / BOUNDS_MISMATCH: 0
 # UV_MISMATCH: 0 / WINDING_MISMATCH: 0 / SLOT_MISMATCH: 0
 # COLOR_PRESENT_MISMATCH: 0 / TERRAIN_UV_MISMATCH: 0 / API_PROBLEM: 0
-# 第二次：RERUN_CHANGED: 0   LEDGER_SHA256: 8cd3accd459cec81e80f96910a564b8a6e429ffd4b8da9dbe85b485fa8623a11
+# 第二次：RERUN_CHANGED: 0   LEDGER_SHA256: 82220d6e59e4d78ba3289ca19f24c1c42b53160edf5dfd6ba8b40b53b114b9e8
 # MAP_IMPORT_VERIFY: PASS
 '{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
@@ -162,7 +173,8 @@ py Tools\harvest_skill.py --check      # class register is up to date
   - **顶点色只验证 API 口径**：VCL 全 `0xFFFFFFFF`，`HasVertexColors` 对全白返回 false，不能证明 `COLOR_0` 通道存在；
     sRGB→linear（`GLTFMeshFactory.cpp:720-723`）未逐值对账。
   - **法线未逐值读回**：`recompute_normals=False` 保留源法线（STM 法线随 Z 取反），terrain 由官方生成平面法线；
-    未做逐顶点法线比较。
+    未做逐顶点法线比较；LXJ-468 用数据侧「顶点法线·绕序几何法线」门禁 + UE 读回「三角角序 = glTF 顺序」证明绕序修正，
+    不重算法线。
   - **碰撞/可走性/PIE/玩法未做**：`mesh_pipeline.collision=False`，STM collision blob（212,708 B）未转成 UE 碰撞资产；
     没有 PlayerStart/玩法 actor。
   - **灯光不是 17 灯复刻**：关卡只有 Sun/SkyLight/SkyAtmosphere 三个验证脚手架（参数照 `build_level.py` 的 daylight 配方）。
@@ -184,5 +196,35 @@ py Tools\harvest_skill.py --check      # class register is up to date
 
 - 材质/贴图绑定 → **已由 LXJ-467（2026-12-16）完成**：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 个 STM 槽 + terrain 地面材质，
   104 个资产在 `/Game/Replica/Map/17_Materials/`，`MATERIAL_BIND: PASS`）；terrain 仍保留零 UV，地面材质用 `WorldPosition` 推 UV。
-- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；默认机位正面偏暗与 STM 顶点法线朝向的关系待灯光卡查明；
+- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；默认机位正面偏暗的根因已由
+  LXJ-468 查明并修复（STM 绕序反写重导，见 §10），灯光/氛围排 LXJ-469；
 - 其余 71 张图/19 号图按同一固定载荷管线铺开；旧 `build_map_obj.py`/`bake_ground.py` 只作历史参照。
+
+## 10. LXJ-468 绕序修正（2026-12-16）
+
+- **根因（measured）**：STM 的三角是客户端 D3D 左手法则顺时针前面（旧 OBJ 管线 `build_map_obj.py:281-283`、
+  `build_arch_all_models.py:111-112`、`export_mod_gltf.py:463` 都反写）；LXJ-465/466 的 glTF 导出没有反写。
+  `Saved/scratch/probe_normals17.py` 全量 105 桶：194,229 个顶点法线采样中 194,062 个与绕序法线点积 <0（99.91%，
+  均值 -0.944），terrain 524,288 面全朝上。材质 two_sided，所以几何可见但外表面被当背面翻法线 → 默认机位正面偏暗。
+- **修法**：`Tools/replica_map_convert.py` 写 STM 索引时每三角反序 `a,b,c→c,b,a`（与旧管线 `reversed(face)` 同规则）；
+  `validate_outputs` 增加法线·绕序一致性检查，`--verify` 输出 `STM_WINDING_NORMAL_AGREE` 并要求 ≥0.95。
+  位置/法线/UV/颜色/材质名/计数均不变；terrain 不重写。
+- **数据侧**：`--verify-inputs` PASS；`--convert` PASS；`--verify` → `STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)`、
+  `RERUN_CHANGED: 0`、`LEDGER_SHA256: 0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081`、`MAP_CONVERT_VERIFY: PASS`。
+- **重导**：`Tools/replica_map_import.py` 新增 `reimport` 模式（只处理 `gltf_sha256` 变化的桶，`replace_existing=True`，
+  逐资产用 `verify_asset` 读回；commandlet 里 `StaticMeshEditorSubsystem` 不可用，读回跳过顶点色/UV 通道两项，由 GUI verify 覆盖）。
+  commandlet（GUI 编辑器未运行）：pilot `{"mode":"reimport","limit":12}` → `REIMPORT_RUN: 12 / REIMPORT_OK: 12 / REIMPORT_DONE: 13/106 /
+  REIMPORT_PENDING: 93 / REIMPORT_VERIFY: PASS`；全量 `{"mode":"reimport","limit":200}` → `REIMPORT_RUN: 93 / REIMPORT_DONE: 106/106 /
+  REIMPORT_PENDING: 0 / REIMPORT_VERIFY: PASS`；重跑 `REIMPORT_RUN: 0 / REIMPORT_DONE: 106/106 / REIMPORT_VERIFY: PASS`。
+  日志 `Saved/ReplicaMapImport/17/commandlet_reimport_{1..5}.log`（1/2 为失败诊断：commandlet 无 `StaticMeshEditorSubsystem`，
+  修 `verify_asset(editor_api=False)` 后 3=12 条 pilot、4=93 条全量、5=幂等）。
+- **回绑**：commandlet `{"mode":"build"}` 跑 `Tools\replica_map_materials.py`：重导保留材质槽（`MATERIALS_CREATED: 0 /
+  MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / MATERIAL_BIND_BUILD: PASS`，两次相同）。
+- **GUI 读回**：`replica_map_verify.py` → `ASSETS: STATICMESH=106 / MISSING: 0 / EXTRA: 0 / MATERIAL_ASSETS_CREATED: 0`、
+  全部 `*_MISMATCH: 0`（含 `WINDING_MISMATCH: 0`）、第二次 `RERUN_CHANGED: 0 / LEDGER_SHA256: 82220d6e… / MAP_IMPORT_VERIFY: PASS`；
+  `replica_map_materials.py` → `SLOTS_OK: 105/105 / WORLDGRID: 0 / ASSETS: expected=104 registry=104 / RERUN_CHANGED: 0 / MATERIAL_BIND: PASS`；
+  `replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS`
+  （关卡 actor 集不变）。
+- **截图**：`Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png`（同一默认机位）与 `ReplicaMap17_winding_fix_overview.png`；
+  旧图 `ReplicaMap17_materials_plaza.png` 对照：旧图屋瓦/墙体近黑，新图朱红屋面、白墙窗格、墙裙恢复受光。
+  结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 (8950,-6200,3900) yaw 0 pitch -2（`reset_view.py`），`Status.ps1` `windows: none`。

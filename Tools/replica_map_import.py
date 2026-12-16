@@ -9,6 +9,7 @@ Inside the editor (pilot) or the official pythonscript commandlet (full import /
     command.json in Saved/ReplicaMapImport/17/ selects the mode:
         {"mode":"pilot"}                    import + verify the 12 pilot glTFs (<=12, editor)
         {"mode":"import","limit":60}        import the next <=60 missing assets (commandlet)
+        {"mode":"reimport","limit":12}      LXJ-468: re-import assets whose glTF hash changed
         {"mode":"level"}                    build + save /Game/Maps/L_ReplicaMap17
         {"mode":"rollback","yes":true}      delete the new asset root + level + local ledgers
 
@@ -97,7 +98,7 @@ def make_override():
     return override, pipeline
 
 
-def import_batch(entries, override):
+def import_batch(entries, override, replace_existing=False):
     """entries: expected asset rows. Returns (imported_rows, failure_rows)."""
     tasks = []
     for entry in entries:
@@ -107,7 +108,7 @@ def import_batch(entries, override):
         task.destination_name = entry["name"]
         task.automated = True
         task.save = True
-        task.replace_existing = False
+        task.replace_existing = bool(replace_existing)
         task.replace_existing_settings = False
         task.set_editor_property("options", override)
         tasks.append(task)
@@ -310,6 +311,88 @@ def mode_import(limit):
     if imported and (time.time() - started) > 0:
         log("IMPORT_SECONDS: %.1f" % (time.time() - started))
     return 0 if clean else 1
+
+
+def mode_reimport(limit):
+    """LXJ-468: re-import only the assets whose glTF source changed since the import ledger.
+
+    The winding fix changes the triangle index order of the 105 STM buckets (terrain is
+    unchanged), so only those rows have a different gltf_sha256.  Each re-imported asset is
+    read back with the same verify_asset contract as the original import; the plain commandlet
+    path is used because saving >12 assets in the GUI editor generates thumbnails and crashed
+    at 164 assets in LXJ-464.
+    """
+    if unreal is None:
+        log("REIMPORT: FAIL (needs the editor/commandlet)")
+        return 1
+    code, _ledger, entries, _info = V.prepare_data_side(write_plan=True)
+    if code != 0:
+        log("REIMPORT: FAIL (data side)")
+        return 1
+    limit = IMPORT_LIMIT_DEFAULT if limit is None else int(limit)
+    if limit <= 0:
+        log("REIMPORT: FAIL (limit must be > 0)")
+        return 1
+    expected = {entry["asset"]: entry for entry in entries}
+    registry = V.registry_assets()
+    unexpected = sorted(set(registry) - set(expected))
+    if unexpected:
+        log("REIMPORT: FAIL (assets under %s that are not part of this map: %s)"
+            % (V.ASSET_ROOT, unexpected[:5]))
+        return 1
+    imports = load_imports()
+    failure_rows = load_failures()
+    pending = []
+    for entry in entries:
+        row = imports.get(entry["asset"])
+        if entry["asset"] not in registry:
+            pending.append(entry)
+        elif row is None or row.get("gltf_sha256") != entry["gltf_sha256"]:
+            pending.append(entry)
+    pending_before = len(pending)
+    chunk = pending[:limit]
+    override, _keep = make_override()
+    started = time.time()
+    imported, failures = import_batch(chunk, override, replace_existing=True) if chunk else ([], [])
+    imports, failure_rows = record_run(imported, failures)
+    passed = 0
+    failed = 0
+    for row in imported:
+        entry = expected[row["asset"]]
+        gltf = V.read_gltf(entry["gltf"])
+        expectations = V.gltf_expectations(gltf, entry)
+        problems, detail = V.verify_asset(entry, gltf, expectations, editor_api=False)
+        if problems:
+            failed += 1
+            failure_rows[row["asset"]] = {
+                "asset": row["asset"], "problem": "reimport verify: %s" % sorted(problems),
+                "detail": detail,
+            }
+            imports.pop(row["asset"], None)
+            log("REIMPORT FAIL %s: %s" % (row["asset"], sorted(problems)))
+        else:
+            passed += 1
+    save_imports(imports)
+    save_failures(failure_rows)
+    done = sum(1 for entry in entries
+               if imports.get(entry["asset"], {}).get("gltf_sha256") == entry["gltf_sha256"])
+    remaining = len(entries) - done
+    log("REIMPORT_PENDING_BEFORE: %d" % pending_before)
+    log("REIMPORT_RUN: %d" % len(imported))
+    log("REIMPORT_OK: %d   REIMPORT_FAIL: %d" % (passed, failed))
+    log("REIMPORT_DONE: %d/%d" % (done, len(entries)))
+    log("REIMPORT_PENDING: %d" % remaining)
+    log("REIMPORT_SECONDS: %.1f" % (time.time() - started))
+    verify_ok = failed == 0 and len(failures) == 0 and len(failure_rows) == 0
+    log("REIMPORT_VERIFY: %s" % ("PASS" if verify_ok else "FAIL"))
+    if verify_ok and remaining == 0:
+        log("REIMPORT: PASS")
+        return 0
+    if verify_ok:
+        log("REIMPORT: PENDING (%d remaining)" % remaining)
+        return 0
+    log("REIMPORT: FAIL")
+    return 1
 
 
 def _safe_set(obj, name, value):
@@ -519,6 +602,8 @@ def main():
         return mode_pilot()
     if mode == "import":
         return mode_import(limit if limit is not None else IMPORT_LIMIT_DEFAULT)
+    if mode == "reimport":
+        return mode_reimport(limit if limit is not None else IMPORT_LIMIT_DEFAULT)
     if mode == "level":
         return mode_level()
     if mode == "rollback":

@@ -516,5 +516,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L038",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "导出 glTF 前必须把 D3D 顺时针前面反写为 CCW；绕序与顶点法线相反会让外表面被当背面",
+    "evidence": "LXJ-468: 105 个 STM 桶 194,062/194,229 个顶点法线采样与绕序几何法线点积<0（99.91%，均值 -0.944）；terrain 524,288 面全朝上；旧 build_map_obj.py:281-283 反写面而 replica_map_convert.py 未反写；默认机位旧图建筑近黑、反写重导后朱红屋面/白墙窗格可见",
+    "rule": "任何 D3D 源三角导出到 glTF/OBJ 前逐三角反序 a,b,c->c,b,a；数据侧 --verify 必须通过法线·绕序一致性门禁；几何变更后走 reimport 重导 + 材质回绑 + 读回",
+    "check": "py Tools/replica_map_convert.py --verify -> STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%) / MAP_CONVERT_VERIFY: PASS",
+    "repro": "py Tools/replica_map_convert.py --convert && py Tools/replica_map_convert.py --verify",
+    "second_check": "UE 读回 replica_map_verify.py -> WINDING_MISMATCH: 0 / MAP_IMPORT_VERIFY: PASS；默认机位截图 Saved/Screenshots/ReplicaMap17_materials_plaza.png(旧) vs ReplicaMap17_winding_fix_plaza.png(新)",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
