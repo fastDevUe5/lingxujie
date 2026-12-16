@@ -89,6 +89,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：待填（工作提交；handoff 指针另记）；验收：`CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)`、`CHARMAKE_SCENE: PASS`、PIE `CHARMAKE_PANEL: PASS failures=0`、`Saved/Screenshots/LXJ492_scene.png`（最终站位 (2000,-2750) 的红窗墙/地面+角色+面板）。
+- 提交：工作 `344e4a9`（handoff 指针 `051fae2`）；验收：`CHARMAKE_SCENE_BUILD: PASS (arch=8/8 terrain=True preview=True)`、`CHARMAKE_SCENE: PASS`、PIE `CHARMAKE_PANEL: PASS failures=0`、`Saved/Screenshots/LXJ492_scene.png`（最终站位 (2000,-2750) 的红窗墙/地面+角色+面板）。
 - 偏差与风险：站位从计划的 (2650,-1800) 改为 (2000,-2750)：前者 PIE 只看到天空/暗墙，后者在 wall01 红窗墙前，构图贴近参考裁切（人物贴近墙面、右留面板）；地表仍是 103 平地形+单色材质（未做 tile 地面），墙面是红窗（参考图中浅色墙/招牌未核对），相机仍为 owner 指定的固定机位；log_allowlist 加了 2 条已知项（GetCurrentLevel count 1→2、M_LZ_103_Ground Nanite flag 已保存）。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 533 节 / `Saved/scratch/`。
