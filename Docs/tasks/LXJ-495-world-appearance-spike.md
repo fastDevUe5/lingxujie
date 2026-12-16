@@ -77,5 +77,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交待填（handoff 指针另记）；验收：PIE `L_ReplicaMap17` 执行 `LingXuJie.WorldAppearanceSpike 1 0 0` → `WORLD-APPEARANCE: spike ... base=ok hair=ok face=ok followers=3 leaderScale=(0.953,0.953,0.953) hidden=1`；`LXJ495_spike.png` 可见女性 base/hair、原男网格隐藏、剑/相机/HUD 保持；`WorldAppearanceReset` → `leader restored=1`，`LXJ495_reset.png` 恢复默认男；`log_scan RESULT: 0`、`preflight ready`。
+- 提交：工作 `8a97d7d`（handoff 指针 `9b8bab0`）；验收：PIE `L_ReplicaMap17` 执行 `LingXuJie.WorldAppearanceSpike 1 0 0` → `WORLD-APPEARANCE: spike ... base=ok hair=ok face=ok followers=3 leaderScale=(0.953,0.953,0.953) hidden=1`；`LXJ495_spike.png` 可见女性 base/hair、原男网格隐藏、剑/相机/HUD 保持；`WorldAppearanceReset` → `leader restored=1`，`LXJ495_reset.png` 恢复默认男；`log_scan RESULT: 0`、`preflight ready`。
 - 偏差与风险：跨骨架 leader pose 的服装（尤其红色裙摆）明显拉伸/错位，**不是可交付外观**；只验证 `sex=1 hair=0 face=0` 的待机状态，正面/其他发型/移动未验证；只 Live Coding 编译（无类布局、未跑最终 UBT，模块只在内存）；未接 `ApplyCreationDef`；下一步需共享/重定向骨架或按玩家骨架重新导出部件，再决定世界外观。完整证据：`Docs/NEXT-SESSION.md` 第 536 节 / `Saved/scratch/`。
