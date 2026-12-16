@@ -121,8 +121,14 @@
   },
   {
    "pattern": "GetCurrentLevel. Can't Get the current level because there is no world.",
-   "reason": "The MCP toolset queried the current level while PIE was tearing down, so there was momentarily no world. One-off tooling order, not a game defect.",
+   "reason": "The MCP toolset queried the current level while PIE was tearing down, so there was momentarily no world. One-off tooling order, not a game defect. 2026-12-16 LXJ-492: the scene check/Status queried the level during the PIE start/stop of the creation-scene verification, giving one more occurrence of the same known tooling race.",
    "recorded": "2026-11-29",
+   "count": 2
+  },
+  {
+   "pattern": "MapCheck: M_LZ_103_Ground",
+   "reason": "2026-12-16 LXJ-492: the new 103 terrain material M_LZ_103_Ground was created without the Nanite usage flag. The editor's marker check set the flag lazily (LogMaterial: needed to set usage flag Nanite) and warned; M_LZ_103_Ground was then saved with used_with_nanite=True and the terrain/arch meshes have Nanite disabled. A new occurrence means the material was recreated without the flag or not saved.",
+   "recorded": "2026-12-16",
    "count": 1
   },
   {

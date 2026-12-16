@@ -14,8 +14,8 @@
 
 1. **CREATE-001：42 项数据与建角状态**——已完成。
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
-3. **CREATE-003：103 号场景与预览交互**——下一块。
-4. **CREATE-004：男女外观与武器动作**——武器动作与身高/体格预览联动已完成（LXJ-489），女性外观待做。
+3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；场景细化/参考对照待做。
+4. **CREATE-004：男女外观与武器动作**——站姿/缩放/女性库/运行时性别切换已完成（LXJ-489/490/491），武器网格待做。
 5. **CREATE-005：完整创建闭环**。
 
 一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
@@ -68,6 +68,18 @@
 - 预览旋转、缩放等操作走现有 Enhanced Input／CameraComponent 路线。
 - 验收：原作参照截图与当前截图并列；旋转、缩放和界面输入不互相抢键；操作后恢复人的编辑器视口。
 
+**部分结果（LXJ-492，2026-12-16 实测）**：`Tools/build_creation_scene.py` 已改成 `L_CharMake` 的 103 A 聚落建造器：
+只放 8 组（`103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02,
+wall_inn_04`）+ 103 平地形 + 项目天光；复用已有 `/Game/Moxiang/103_*` 贴图和 `M_Moxiang_Building*`
+主材质（不重建），只新建缺失的 `SM_LZ_103_*`/`M_LZ_103_*`/`M_LZ_103_Ground`；`CreationPreview` stand-in
+最终放在 `(2000,-2750,0)`（wall01 红窗墙前；原计划的 A 聚落几何中心 `(2650,-1800)` 在 PIE 只看到天空/暗墙）；
+GameMode 仍为 `ALXJCharMakeGameMode`。官方 commandlet 导入 + 建造 `CHARMAKE_SCENE_BUILD: PASS
+(arch=8/8 terrain=True preview=True)`；读回 `CHARMAKE_SCENE: PASS failures=0`；PIE 面板检查回归
+`CHARMAKE_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ492_scene.png`（红窗墙/地面 + 角色 + 面板）。
+地形是 103 的平地形 + 单色材质（未做 tile 地面），墙是 A 聚落红窗墙，参考裁切里的浅色墙/招牌未核对；
+相机仍是 owner 2026-12-01 决定的固定机位（未恢复竖直旋转/滚轮）；B 聚落外景与 36 个 login 道具未做。
+证据见 `Docs/NEXT-SESSION.md` 第 533 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。
@@ -119,5 +131,7 @@ CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/
 CREATE-004 的预览联动部分（LXJ-489）已在 PIE 验证 6 种持械站姿切换与身高/体格缩放（面板检查 PASS、真实 Slate 截图与日志）。
 CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑器中读回 17 个女性部件（7 个 base clip、材质槽全赋值）和 3 个修正后的男性发型（运行时性别显示由 LXJ-491 接上）。
 CREATE-004 的运行时性别切换（LXJ-491）已在最终 UBT 模块上通过 PIE 面板检查（两性显示/发型 5–7/各自站姿/两套缩放/Cancel），并有浮窗真实 Slate 截图；女性部件已着色。
+CREATE-003 的 103 A 聚落场景（LXJ-492）已装进 `L_CharMake` 并通过 `CHARMAKE_SCENE: PASS` 与 PIE 面板回归；
+但 103 场景仍是第一版（平地形单色地面、A 聚落红窗墙、固定机位），参考截图逐项对照/完整 103 外景/36 道具未做。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
-这不等于重名检查、取消返回登录、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。
+这不等于重名检查、取消返回登录、103 场景完整复刻或最终创建闭环已经验收；这些由后续块覆盖。

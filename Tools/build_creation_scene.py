@@ -1,22 +1,27 @@
-"""Build the character-creation scene: the client's login map 103, lit with the project's own daylight.
+"""Build the character-creation scene in L_CharMake: the client's map-103 inn A-cluster.
 
-Data comes from the client, and the import sources are already on disk:
+CCharMake::Init loads map 103 and stands the character in the inn/shop cluster (A cluster). The
+fixed client's 103 geometry and textures are already unpacked under Assets/Moxiang/ue_import:
+103_arch_103_*.obj + 103_arch.json (20 groups, of which the A cluster is 8) and 103_terrain.obj
+(a flat 512x512 m height, z = 0). This builder places only that A cluster, the flat terrain and the
+project's daylight; the exterior Tiananlou cluster (B) and the 36 login props are out of scope for
+the creation screen.
 
-    py Tools/build_map_obj.py --map 103      # manual, done 2026-11-29
-      -> Assets/Moxiang/ue_import/103_terrain.obj, 103_arch_103_*.obj, 103_arch.json
+The preview is one SkeletalMeshActor tagged CreationPreview in the A-cluster courtyard, in front of
+the red lattice wall01 (engine (2000, -2750, 0); the earlier (2650, -1800) center only looked into
+the open sky/dark wall in PIE). ALXJCharMakeGameMode reads that actor's location, hides it and spawns
+the two sex libraries there at PIE time; the panel, stance and scale logic stay in C++. The actor's
+SK_Man mesh is only for editor visibility.
 
-The scene is the client's: `CCharMake::Init` calls MAP->InitMap(103) - the login map - and stands the new
-character at (16021.42, 0, 12884.08) facing 40 degrees. The arch and terrain come from the same recovered
-data as Lanzhou, so this file reuses Tools/build_moxiang_map.py's import/placement helpers instead of
-re-deriving them (the module does not run its own build() when imported).
+    bash Tools/build_charmake_scene.sh    # official commandlet (imports >12 assets, GUI closed)
+    bash Tools/uepy.sh Tools/build_creation_scene.py   # re-place after the assets exist (editor)
 
-Lighting is deliberately NOT the client's: the owner asked for the project's existing daylight, so this
-uses the same sun / SkyAtmosphere / SkyLight / fog numbers as Tools/build_level.py.
-
-    bash Tools/uepy.sh Tools/build_creation_scene.py
-    bash Tools/uepy.sh Tools/build_creation_scene.py --check     # report what is in the level
-
-Idempotent: the level is emptied and rebuilt from the source data on every run.
+Reproducible and placement-safe:
+  * existing /Game/Moxiang/103_*.uasset textures are reused (project textures are the fallback);
+  * existing M_Moxiang_Building[_Masked] masters are loaded, never rebuilt here (the old
+    cache-driven path deleted and recreated them and turned other maps' material instances grey);
+  * M_LZ_103_* material instances and SM_LZ_103_* meshes are created only when missing;
+  * re-running after the first build is placement-only and never deletes unrelated assets.
 """
 
 import json
@@ -26,36 +31,39 @@ import sys
 import unreal
 
 ROOT = "C:/Users/tk/Desktop/lingxujie"
-STUDY = "C:/Users/tk/Desktop/moxiang-study"
 TOOLS = os.path.join(ROOT, "Tools")
 IMPORT_DIR = os.path.join(ROOT, "Assets", "Moxiang", "ue_import")
-LEVEL = "/Game/Maps/LXJCharMake"
-MAP = "103"          # overridden by --map; the client loads 103 for creation and 97 for selection
+TEXTURE_DIRS = (
+    os.path.join(IMPORT_DIR, "textures"),
+    os.path.join(ROOT, "Assets", "Moxiang", "textures_png"),
+)
+LEVEL = "/Game/Maps/L_CharMake"
+MAP = "103"
 
-# Measured in this engine's copy of map 103 (client_src's numbers - (16021,0,12884) / eye
-# (16307,30.6,12567) - land 8 km away in another build of the map, so they cannot be used):
-#   * the 天安楼 building complex is at UE x ~18900, y ~-5200;
-#   * the inn interior is its own volume around x ~1800, y ~-2000, where the map's FLOOR00/FLOOR01 and
-#     the wall_inn_04 group sit - measured with Saved/scratch/probe_inn_groups.py.
-CHAR_SPOT = unreal.Vector(1770.0, -1785.0, 0.0)
-CHAR_YAW = 90.0
-CAMERA_EYE = unreal.Vector(1770.0, -2235.0, 200.0)
-HEAD_HEIGHT = 160.0        # the character is 161 cm tall (LXJCharacter.cpp) - aim at the head, not the feet
-
-# The .mod model is Y-up, so it needs the same roll the player character applies (LXJCharacter.cpp:91,
-# FRotator(0, 180, 90)). On a SkeletalMeshActor the mesh *is* the root component, so a relative rotation
-# is silently ignored - measured: six candidate relative rotations all produced identical bounds. The
-# roll therefore goes on the actor itself.
+# The client's inn/shop cluster in map 103 (the rest of the 20 arch groups is the Tiananlou exterior
+# B cluster, not visible from the creation shot). Engine coordinates are (obj.x, -obj.y, obj.z).
+A_CLUSTER = (
+    "103_daco01", "103_floor00", "103_floor01", "103_light00",
+    "103_pillar02", "103_wall01", "103_wall02", "wall_inn_04",
+)
+CHAR_SPOT = (2000.0, -2750.0, 0.0)
+CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
+HEAD_HEIGHT = 160.0
+CAMERA_EYE = (2000.0, -3200.0, 200.0)
+PREVIEW_MESH = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/"
+                "SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man")
+PREVIEW_TAG = "CreationPreview"
+PREVIEW_LABEL = "MX_CREATION_PREVIEW"
 MODEL_ROLL = 90.0
 MODEL_SCALE = 1.743
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
-import build_moxiang_map as bm  # noqa: E402
+import build_moxiang_map as bm  # noqa: E402 - import only; build() does not run on import
 
 
 def log(text):
-    unreal.log("[LingXuJie] CREATE-SCENE: %s" % text)
+    unreal.log("[LingXuJie] CHARMAKE-SCENE: %s" % text)
     print(text)
 
 
@@ -69,9 +77,7 @@ def safe_set(obj, name, value):
 
 
 def spawn(cls, location=(0.0, 0.0, 0.0), pitch=0.0, yaw=0.0, roll=0.0, label=None):
-    # Keyword arguments on purpose: unreal.Rotator's positional order is (roll, pitch, yaw), so
-    # `Rotator(0, 40, 90)` is pitch 40 / yaw 90, not what the code reads as. Measured 2026-11-29:
-    # the character came out lying on its back because of exactly that.
+    # Keyword arguments on purpose: unreal.Rotator's positional order is (roll, pitch, yaw).
     actor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_class(
         cls, unreal.Vector(*location), unreal.Rotator(pitch=pitch, yaw=yaw, roll=roll))
     if actor is not None and label:
@@ -79,10 +85,27 @@ def spawn(cls, location=(0.0, 0.0, 0.0), pitch=0.0, yaw=0.0, roll=0.0, label=Non
     return actor
 
 
+def asset_path(name):
+    return "/Game/Moxiang/%s" % name
+
+
+def load_existing(name, kind):
+    """An existing project asset of the requested kind, or None. Never creates or deletes."""
+    path = asset_path(name)
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        return None
+    asset = unreal.EditorAssetLibrary.load_asset(path)
+    if asset is not None and isinstance(asset, kind):
+        return asset
+    log("%-16s %s exists but is not a %s; ignoring" % (name, path, kind.__name__))
+    return None
+
+
 def ensure_level():
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     if unreal.EditorAssetLibrary.does_asset_exist(LEVEL):
-        levels.load_level(LEVEL)
+        ok = levels.load_level(LEVEL)
+        log("loaded %s -> %s" % (LEVEL, ok))
     else:
         created = levels.new_level(LEVEL)
         log("new_level(%s) -> %s" % (LEVEL, created))
@@ -95,90 +118,158 @@ def empty_level():
     for actor in list(subsystem.get_all_level_actors()):
         if subsystem.destroy_actor(actor):
             removed += 1
-    log("cleared %d actor(s)" % removed)
+    log("cleared %d actor(s) (the level is rebuilt from the source data)" % removed)
 
 
-def build_terrain():
-    mesh = bm.import_obj(os.path.join(IMPORT_DIR, "%s_terrain.obj" % MAP), "SM_LZ_%s_TERRAIN" % MAP)
-    if mesh is None:
-        log("terrain import failed")
+def ensure_game_mode():
+    mode = unreal.load_class(None, "/Script/LingXuJie.LXJCharMakeGameMode")
+    if mode is None:
+        log("missing class /Script/LingXuJie.LXJCharMakeGameMode")
+        return
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    if world is None:
+        log("no editor world; cannot set the game mode")
+        return
+    world.get_world_settings().set_editor_property("default_game_mode", mode)
+    log("default game mode -> %s" % mode.get_name())
+
+
+def mesh_for(entry):
+    name = entry["mesh"]
+    mesh = load_existing(name, unreal.StaticMesh)
+    if mesh is not None:
+        log("%-14s existing mesh %s" % (entry["slug"], name))
+        return mesh
+    source = os.path.join(IMPORT_DIR, entry["obj"])
+    if not os.path.exists(source):
+        log("%-14s MISSING source %s" % (entry["slug"], source))
         return None
-    material = bm.make_surface_material("M_LZ_%s_Ground" % MAP, (0.21, 0.27, 0.14), 0.95)
-    placed = bm.place(mesh, material, "MX_LZ_%s_TERRAIN" % MAP, quiet=True)
-    log("terrain %s" % ("placed" if placed is not None else "NOT placed"))
-    return placed
+    mesh = bm.import_obj(source, name)
+    log("%-14s imported mesh %s (%s)" % (entry["slug"], name, entry["obj"]))
+    return mesh
 
 
-def texture_source_for(slug):
-    """A file Unreal can import for this texture slug.
-
-    103_arch.json carries `png: null` for every group because Tools/build_map_obj.py converts client
-    textures with Pillow, which this machine's Python does not have (measured: no PIL in either the engine
-    Python or the PATH one). All twenty sources do exist though - four are .TIF, sixteen are client .DDS
-    (measured, Saved/scratch/find_textures.py) - and Unreal reads TIF directly while .DDS needs the
-    project's own converter (Tools/dds_to_png.py, pure Python, the same one build_character uses).
-    """
-    for folder in ("tga", "tif"):
-        for extension in (".TGA", ".tga", ".TIF", ".tif"):
-            path = os.path.join(STUDY, "resources", folder, slug + extension)
-            if os.path.exists(path):
-                return path
-
-    dds = os.path.join(STUDY, "resources", "dds", slug + ".dds")
-    if os.path.exists(dds):
-        target = os.path.join(IMPORT_DIR, "textures", slug + ".png")
-        if os.path.exists(target):
-            return target
-        try:
-            import dds_to_png
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            width, height = dds_to_png.convert(dds, target)
-            log("converted %s.dds -> png (%dx%d)" % (slug, width, height))
-            return target
-        except Exception as error:  # noqa: BLE001 - a missing texture is not fatal, the part stays plain
-            log("could not convert %s.dds: %s" % (slug, error))
-            return None
-
-    for folder in ("tga", "tif"):
-        path = os.path.join(STUDY, "resources", folder, slug + ".bmp")
-        if os.path.exists(path):
-            return path
+def texture_for_slug(slug):
+    texture = load_existing(slug, unreal.Texture2D)
+    if texture is not None:
+        return texture
+    for folder in TEXTURE_DIRS:
+        for extension in (".png", ".PNG"):
+            source = os.path.join(folder, slug + extension)
+            if not os.path.exists(source):
+                continue
+            texture = bm.import_texture(slug, source)
+            if texture is not None:
+                log("%-14s imported texture %s <- %s" % (slug, slug, source))
+                return texture
+    log("%-14s no texture source (plain material fallback)" % slug)
     return None
 
 
+def master_material(name, masked):
+    material = load_existing(name, unreal.Material)
+    if material is not None:
+        return material
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-16s exists but is not a Material; leaving it alone" % name)
+        return None
+    # Existing masters are never rebuilt: deleting/recreating M_Moxiang_Building invalidates other
+    # maps' material instances (the old builder's cache behaviour turned the JP city grey).
+    return bm.make_building_master(name, masked)
+
+
+def material_for(entry, texture, masters):
+    name = entry["material"]
+    material = load_existing(name, unreal.MaterialInstanceConstant)
+    if material is not None:
+        return material
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-16s exists but is not a MaterialInstanceConstant; leaving it alone" % name)
+        return None
+    master = masters["masked" if entry.get("masked") else "opaque"]
+    if master is None or texture is None:
+        return None
+    material = bm.make_texture_instance(name, master, texture)
+    log("%-14s created material instance %s <- %s" % (entry["slug"], name, texture.get_name()))
+    return material
+
+
+def plain_material():
+    material = load_existing("M_LZ_103_Stone", unreal.Material)
+    if material is None:
+        material = bm.make_surface_material("M_LZ_103_Stone", (0.42, 0.40, 0.37), 0.9)
+    ensure_nanite_usage(material, "M_LZ_103_Stone")
+    return material
+
+
+def ensure_nanite_usage(material, name):
+    """A commandlet-created material does not get the editor's lazy usage flags; MapCheck warns."""
+    if material is None:
+        return
+    try:
+        if material.get_editor_property("used_with_nanite"):
+            return
+        material.set_editor_property("used_with_nanite", True)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        log("material %s: enabled Nanite usage" % name)
+    except Exception as error:  # noqa: BLE001
+        log("material %s: could not set Nanite usage: %s" % (name, error))
+
+
 def build_arch():
-    groups = bm.load_city_manifest(os.path.join(IMPORT_DIR, "%s_arch.json" % MAP))
-    if not groups:
-        log("no arch manifest; the login map has no static buildings to place")
-        return 0
-    plain = bm.make_surface_material("M_LZ_%s_Stone" % MAP, (0.42, 0.40, 0.37), 0.9)
+    groups = [group for group in bm.load_city_manifest(os.path.join(IMPORT_DIR, "%s_arch.json" % MAP))
+              if group.get("slug") in A_CLUSTER]
+    if len(groups) != len(A_CLUSTER):
+        log("manifest has %d of the %d A-cluster groups" % (len(groups), len(A_CLUSTER)))
     masters = {
-        "opaque": bm.make_building_master("M_Moxiang_Building", False),
-        "masked": bm.make_building_master("M_Moxiang_Building_Masked", True),
+        "opaque": master_material("M_Moxiang_Building", False),
+        "masked": master_material("M_Moxiang_Building_Masked", True),
     }
+    plain = plain_material()
     placed = 0
     textured = 0
     for entry in groups:
-        mesh = bm.import_obj(os.path.join(IMPORT_DIR, entry["obj"]), entry["mesh"])
+        mesh = mesh_for(entry)
         if mesh is None:
             continue
-        material = plain
-        source = texture_source_for(entry["slug"]) if entry.get("png") is not None \
-            else texture_source_for(entry["slug"])
-        if source is not None:
-            texture = bm.import_texture(entry["slug"], source)
-            if texture is not None:
-                key = "masked" if entry.get("masked") else "opaque"
-                material = bm.make_texture_instance(entry["material"], masters[key], texture)
-                textured += 1
-        if bm.place(mesh, material, entry["label"], quiet=True) is not None:
+        texture = texture_for_slug(entry["slug"])
+        material = material_for(entry, texture, masters) if texture is not None else None
+        if material is not None:
+            textured += 1
+        else:
+            material = plain
+        actor = bm.place(mesh, material, entry["label"], quiet=True)
+        if actor is not None:
             placed += 1
-    log("arch: %d of %d group(s) placed (%d textured)" % (placed, len(groups), textured))
+        log("%-14s placed=%s mesh=%s material=%s texture=%s" % (
+            entry["slug"], actor is not None, entry["mesh"],
+            material.get_name() if material is not None else "none",
+            texture.get_name() if texture is not None else "none"))
+    log("arch: %d of %d A-cluster group(s) placed (%d textured)" % (placed, len(groups), textured))
+    return placed
+
+
+def build_terrain():
+    name = "SM_LZ_103_TERRAIN"
+    mesh = load_existing(name, unreal.StaticMesh)
+    if mesh is None:
+        source = os.path.join(IMPORT_DIR, "%s_terrain.obj" % MAP)
+        if not os.path.exists(source):
+            log("terrain source missing: %s" % source)
+            return None
+        mesh = bm.import_obj(source, name)
+        log("imported terrain mesh %s" % name)
+    material = load_existing("M_LZ_103_Ground", unreal.Material)
+    if material is None:
+        material = bm.make_surface_material("M_LZ_103_Ground", (0.21, 0.27, 0.14), 0.95)
+    ensure_nanite_usage(material, "M_LZ_103_Ground")
+    placed = bm.place(mesh, material, "MX_LZ_103_TERRAIN", quiet=True)
+    log("terrain %s (103 terrain is flat z=0)" % ("placed" if placed is not None else "NOT placed"))
     return placed
 
 
 def build_daylight():
-    """The project's golden-hour daylight, copied from Tools/build_level.py:build_lighting()."""
+    """The project's daylight, the same numbers as build_frontend_maps.py / build_level.py."""
     sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=35.0, label="Sun")
     if sun is not None:
         component = sun.get_component_by_class(unreal.DirectionalLightComponent)
@@ -208,51 +299,38 @@ def build_daylight():
     log("daylight: sun + sky atmosphere + sky light + fog")
 
 
-def find_asset(name_part, kind=unreal.SkeletalMesh):
-    registry = unreal.AssetRegistryHelpers.get_asset_registry()
-    for asset in registry.get_assets_by_path("/Game/Moxiang/Skeletal", recursive=True):
-        if name_part.lower() not in str(asset.asset_name).lower():
-            continue
-        loaded = unreal.EditorAssetLibrary.load_asset(str(asset.package_name) + "." + str(asset.asset_name))
-        if isinstance(loaded, kind):
-            return loaded
+def find_actor(label):
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for actor in subsystem.get_all_level_actors():
+        if actor.get_actor_label() == label:
+            return actor
     return None
 
 
-def ground_height(x, y):
-    """Terrain height under a spot, so the character stands on the land instead of at z=0."""
-    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    start = unreal.Vector(x, y, 6000.0)
-    end = unreal.Vector(x, y, -6000.0)
-    hit = unreal.SystemLibrary.line_trace_single(
-        world, start, end, unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [],
-        unreal.DrawDebugTrace.NONE, True)
-    # HitResult exposes is_valid + location in Python; blocking_hit is not exposed as an attribute.
-    if hit is not None and getattr(hit, "is_valid", False):
-        return hit.location.z
-    return 0.0
-
-
-def build_character():
-    """Stand the player's mesh on the client's spot. Parts swap comes later (see NEXT-SESSION 331)."""
-    mesh = find_asset("SK_Man")
+def build_preview_standin():
+    """The tagged actor ALXJCharMakeGameMode reads the spawn location from (the part spawn is C++)."""
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    existing = find_actor(PREVIEW_LABEL)
+    if existing is not None:
+        subsystem.destroy_actor(existing)
+    mesh = unreal.EditorAssetLibrary.load_asset(PREVIEW_MESH)
     if mesh is None:
-        log("SK_Man not found; no character in the scene")
+        log("preview mesh missing: %s" % PREVIEW_MESH)
         return None
-    z = ground_height(CHAR_SPOT.x, CHAR_SPOT.y)
-    actor = spawn(unreal.SkeletalMeshActor, (CHAR_SPOT.x, CHAR_SPOT.y, z),
-                  yaw=CHAR_YAW, roll=MODEL_ROLL, label="MX_CREATION_CHARACTER")
+    actor = subsystem.spawn_actor_from_class(
+        unreal.SkeletalMeshActor,
+        unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z),
+        unreal.Rotator(pitch=0.0, yaw=0.0, roll=MODEL_ROLL))
     if actor is None:
+        log("could not spawn the preview stand-in")
         return None
+    actor.set_actor_label(PREVIEW_LABEL)
+    actor.set_editor_property("tags", [unreal.Name(PREVIEW_TAG)])
     component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
     component.set_skeletal_mesh_asset(mesh)
     component.set_relative_scale3d(unreal.Vector(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE))
-    clip = find_asset("stand_default", unreal.AnimSequence)
-    if clip is not None:
-        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
-        component.play_animation(clip, True)
-    log("character at %.0f, %.0f, %.0f facing %.0f (clip %s)"
-        % (CHAR_SPOT.x, CHAR_SPOT.y, z, CHAR_YAW, clip.get_name() if clip else "none"))
+    log("preview stand-in at (%.0f, %.0f, %.0f) tag %s (the game mode hides it and spawns the part libraries)"
+        % (CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z, PREVIEW_TAG))
     return actor
 
 
@@ -266,34 +344,43 @@ def look_at(eye, target):
 
 
 def set_camera():
+    """Editor viewport only: a creation-shot-like camera; PIE uses the pawn's authored fixed shot."""
     subsystem = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
-    target = unreal.Vector(CHAR_SPOT.x, CHAR_SPOT.y, ground_height(CHAR_SPOT.x, CHAR_SPOT.y) + HEAD_HEIGHT)
-    rotation = look_at(CAMERA_EYE, target)
-    subsystem.set_level_viewport_camera_info(CAMERA_EYE, rotation)
-    location, current = subsystem.get_level_viewport_camera_info()
-    log("camera at %.0f, %.0f, %.0f yaw %.1f pitch %.1f (looking at the character's head)"
-        % (location.x, location.y, location.z, current.yaw, current.pitch))
+    eye = unreal.Vector(*CAMERA_EYE)
+    target = unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z + HEAD_HEIGHT)
+    rotation = look_at(eye, target)
+    try:
+        subsystem.set_level_viewport_camera_info(eye, rotation)
+        location, current = subsystem.get_level_viewport_camera_info()
+        log("editor camera at %.0f, %.0f, %.0f yaw %.1f pitch %.1f" % (
+            location.x, location.y, location.z, current.yaw, current.pitch))
+    except Exception as error:  # noqa: BLE001 - a commandlet has no viewport; not a build failure
+        log("editor camera not set: %s" % error)
 
 
 def main(argv):
-    global MAP
-    if "--map" in argv:
-        MAP = argv[argv.index("--map") + 1]
-        log("building map %s" % MAP)
     levels = ensure_level()
     if "--check" in argv:
         actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
         log("%s holds %d actor(s)" % (LEVEL, len(actors)))
         return
-
     empty_level()
-    build_terrain()
-    build_arch()
+    ensure_game_mode()
+    placed_terrain = build_terrain()
+    placed_arch = build_arch()
     build_daylight()
-    build_character()
-    levels.save_current_level()
-    log("saved %s" % LEVEL)
+    preview = build_preview_standin()
+    saved = levels.save_current_level()
+    log("saved %s (saved=%s)" % (LEVEL, saved))
+    try:
+        bm.flush_cache()
+    except Exception as error:  # noqa: BLE001
+        log("import cache not saved: %s" % error)
     set_camera()
+    ok = placed_arch == len(A_CLUSTER) and preview is not None
+    log("CHARMAKE_SCENE_BUILD: %s (arch=%d/%d terrain=%s preview=%s)" % (
+        "PASS" if ok else "FAIL", placed_arch, len(A_CLUSTER),
+        placed_terrain is not None, preview is not None))
 
 
 try:

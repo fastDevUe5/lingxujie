@@ -7,8 +7,9 @@ down the preview character the camera orbits.
     bash Tools/uepy.sh Tools/build_frontend_maps.py
     bash Tools/uepy.sh Tools/build_frontend_maps.py --check     # report only
 
-The creation scene's room (map 103's inn cluster) and the login background are NOT built here - the maps are
-deliberately bare so the architecture can be verified without any art.
+The bare front-end maps and their game modes are made here. The creation scene's 103 A-cluster,
+flat terrain and CreationPreview stand-in are built by Tools/build_creation_scene.py; run that
+after this tool to give L_CharMake its scene. The login/select backgrounds remain bare placeholders.
 """
 
 import os
@@ -78,9 +79,8 @@ def ensure_map(name, mode_name, check_only):
     build_daylight()
 
     if name == "L_CharMake":
-        # The preview character is NOT placed here on purpose: the client's creation state creates the
-        # character at runtime (CCharMake::Init -> CHARMAKEMGR->CreateNewCharacter), so the map must be
-        # empty before the player has chosen anything. Pass --preview only for a throwaway visual check.
+        # The preview stand-in for the 103 scene lives in Tools/build_creation_scene.py (at the inn
+        # courtyard); here only a --preview throwaway at the origin remains for a bare-map check.
         if "--preview" in sys.argv[1:]:
             build_preview()
     levels.save_current_level()

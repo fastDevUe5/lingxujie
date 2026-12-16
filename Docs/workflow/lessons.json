@@ -936,5 +936,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L068",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "A 聚落几何中心不是建角镜头位：stand-in 要放在墙面可见的 (2000,-2750)",
+    "evidence": "2026-12-16 LXJ-492: 103 A 聚落 8 组 + 平地形已装入 L_CharMake；stand-in 先按研究建议 (2650,-1800)（A 聚落几何中心），PIE 浮窗截图只看到天空/暗墙；改放 wall01 红窗墙前 (2000,-2750)，截图 LXJ492_scene.png 呈现墙面/地面 + 角色 + 右侧面板；相机仍是 owner 2026-12-01 指定的固定机位。",
+    "rule": "场景有背景墙时的预览站位以墙前构图为准，不能直接用聚落包围盒中心；用 PIE 窗口截图验证；固定机位时调整 stand-in 位置而不是改相机。",
+    "check": "bash Tools/uepy.sh Saved/scratch/check_charmake_scene.py -> CHARMAKE_SCENE: PASS（preview at (2000,-2750)）；PIE 截图 LXJ492_scene.png",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L069",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "commandlet 新建的材质没有 Nanite/SkeletalMesh usage flag；创建后要显式置位并保存",
+    "evidence": "2026-12-16 LXJ-492: 新 103 地形材质 M_LZ_103_Ground 由 commandlet 创建；MapCheck 报 'M_LZ_103_Ground 缺失使用标记 Nanite'，LogMaterial 说 needed to set usage flag Nanite（编辑器懒设置但未保存）；设置 used_with_nanite=True 并保存，build_creation_scene 新增 ensure_nanite_usage；后续无该警告。与 LXJ-491 的 used_with_skeletal_mesh 同类。",
+    "rule": "脚本/commandlet 新建材质后按用途显式设置 used_with_skeletal_mesh/used_with_nanite 等 usage flag 并保存；MapCheck/LogMaterial 的懒设置警告要在创建器里修，不要只加 allowlist。",
+    "check": "bash Tools/uepy.sh Saved/scratch/probe_103_nanite.py -> M_LZ_103_Ground used_with_nanite= True；bash Tools/log_scan.sh -> RESULT: 0",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

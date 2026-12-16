@@ -40,7 +40,7 @@ UE 不存在一个 `SceneManager` 类。官方的做法是把"场景"拆成 **�
 | 地图 | 内容 | GameMode | Pawn / PC / HUD |
 | --- | --- | --- | --- |
 | `L_Login` | 登录/选服背景（原作 94 庭院） | `ALXJLoginGameMode` | 无 Pawn；`ALXJFrontEndPC`；`ALXJLoginHUD` |
-| `L_CharMake` | 客栈大堂（103 的 A 聚落，中心 ≈ (2650,−1800)） | `ALXJCharMakeGameMode` | `ALXJCharMakePawn`（只有相机，右键旋转/滚轮）；`ALXJCharMakeHUD`（`$CHARMAKEDLG` 面板） |
+| `L_CharMake` | 103 A 聚落（8 组 + 平地形；角色 stand-in 在 wall01 前 `(2000,−2750,0)`） | `ALXJCharMakeGameMode` | `ALXJCharMakePawn`（固定机位，右键横拖转角色）；`ULXJCreationWidget`（UMG `$CHARMAKEDLG` 面板） |
 | `L_CharSelect` | 选角色（原作 97） | `ALXJSelectGameMode` | 同上（只读列表） |
 | `LingXuJie` | 现有兰州世界 | `ALXJGameMode`（不动） | `ALXJCharacter` / `ALXJHUD`（不动） |
 
@@ -97,10 +97,10 @@ GetCharacterDef() const;                    // 世界 GameMode 建角时取
 | 建角 Pawn（相机旋转/滚轮） | `LXJCharMakePawn.{h,cpp}`（新） | 对应原作 `CCharMakeCamera` |
 | 建角 HUD（面板） | 扩展现有 `ALXJHUD` 或新 `LXJCharMakeHUD` | 面板坐标见 `CREATION-UI-ORIGINAL.md` |
 | 世界侧应用 def | `LXJGameMode.cpp` / `LXJCharacter` | 没有 def 时保持现状 |
-| 地图 4 张 | `Content/Maps/L_*` | 建角图只放 103 的 A 聚落 8 组 |
+| 地图 4 张 | `Content/Maps/L_*` | 建角图放 103 的 A 聚落 8 组 + 平地形（`build_creation_scene.py`） |
 
 **过渡策略**：先只加 `FLXJCharacterDef` + `ULXJFlowSubsystem` + 建角 GameMode/Pawn/HUD，
-`L_CharMake` 用 103 的 A 聚落；登录/选角两张图**留空占位**，等建角跑通再补。
+`L_CharMake` 用 103 的 A 聚落（LXJ-492 已装入，第一版）；登录/选角两张图**留空占位**，等建角跑通再补。
 这样每一步都能单独验证，也不会再出现"一个 HUD 管三个场景"的混乱。
 
 ## 6. 验收（每条都要能机器检查）
