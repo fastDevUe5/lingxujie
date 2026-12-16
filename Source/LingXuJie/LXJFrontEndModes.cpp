@@ -700,9 +700,20 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
 	if (bDown && !GSelectEnterHeld)
 	{
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter -> world"));
-		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
+		if (!Flow)
 		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter ignored (no flow subsystem)"));
+		}
+		else if (!Flow->HasCharacterDef())
+		{
+			// A direct PIE on the select map has no committed character. Do not enter the world with
+			// the defaults: stay on the select scene so the failure is visible/retryable (CREATE-005).
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter ignored (no committed character)"));
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: enter -> world"));
 			Flow->EnterWorld();
 		}
 	}

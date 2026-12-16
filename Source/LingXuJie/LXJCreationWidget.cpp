@@ -1307,3 +1307,65 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeRotateCommand(
 			}
 		}
 	}));
+
+// LXJ-494: debug-only Enter injection for the select-screen flow check. It goes through
+// APlayerController::InputKey (the hardware-key entry point) and the select Tick's IsInputKeyDown,
+// not a direct EnterWorld call. Released after 0.5 s so a rejected Enter does not stick.
+static FAutoConsoleCommandWithWorld GSelectEnterKeyCommand(
+	TEXT("LingXuJie.SelectEnterKey"),
+	TEXT("Inject a 0.5 s Enter key-down through the player controller for the select flow check (debug)."),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
+			return;
+		}
+		APlayerController* PC = World->GetFirstPlayerController();
+		if (!PC || !PC->PlayerInput)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
+			return;
+		}
+		FSlateApplication::Get().SetAllUserFocusToGameViewport();
+		const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+		TArray<UInputComponent*> Stack;
+		if (PC->InputComponent)
+		{
+			Stack.Add(PC->InputComponent);
+		}
+		if (APawn* Pawn = PC->GetPawn())
+		{
+			if (Pawn->InputComponent)
+			{
+				Stack.Add(Pawn->InputComponent);
+			}
+		}
+		PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Pressed, 0));
+		PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
+		TWeakObjectPtr<APlayerController> WeakPC = PC;
+		FTimerHandle ReleaseHandle;
+		World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
+		{
+			APlayerController* LivePC = WeakPC.Get();
+			if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+			{
+				return;
+			}
+			TArray<UInputComponent*> ReleaseStack;
+			if (LivePC->InputComponent)
+			{
+				ReleaseStack.Add(LivePC->InputComponent);
+			}
+			if (APawn* LivePawn = LivePC->GetPawn())
+			{
+				if (LivePawn->InputComponent)
+				{
+					ReleaseStack.Add(LivePawn->InputComponent);
+				}
+			}
+			LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Released, 1));
+			LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
+		}), 0.5f, false);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Enter key-down injected (0.5 s)"));
+	}));

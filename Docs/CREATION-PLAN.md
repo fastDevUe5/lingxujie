@@ -16,7 +16,7 @@
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
 3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；场景细化/参考对照待做。
 4. **CREATE-004：男女外观与武器动作**——站姿/缩放/女性库/运行时性别切换已完成（LXJ-489/490/491），武器网格待做。
-5. **CREATE-005：完整创建闭环**。
+5. **CREATE-005：完整创建闭环**——创建→选角→当前世界图的数值闭环第一块已完成（LXJ-494）；世界图（LingXuJie vs L_ReplicaMap17）、世界外观、选角/登录 UI、返回再进/重名服务待决。
 
 一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
 
@@ -133,6 +133,24 @@ female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据�
 - 姓名唯一性、持久化及服务端规则若没有原作依据或当前服务支撑，必须单列，不得用本地假成功代替。
 - 验收：从进入建角到创建、进入世界、返回再进完整走通；核对跨场景数值与外观，并跑完整自动化和日志门禁。
 
+**第一块结果（LXJ-494，2026-12-16 实测）**：在最终 UBT 模块上用**真实 Slate** 操作面板输入名字
+`流转校验`、选 `sex=1 hair=2 face=1 weapon=4`、拖动身高/体格滑块到 `0.00/0.76`，点创建后日志
+`INPUT: confirm ...`、`FLOW: character committed ...`、`FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)`；
+选角图的 Enter 是 `ALXJSelectGameMode::Tick` 里轮询 `IsInputKeyDown`，PIE 窗口不在 OS 前台时 Win32
+按住 Enter 未送达（`foreground=False`，无 SELECT 日志），因此用调试命令 `LingXuJie.SelectEnterKey` 经
+`APlayerController::InputKey` + `PlayerInput::ProcessInputStack` 注入并保持 0.5 s；日志
+`SELECT: enter -> world`、`FLOW: enter world with committed character: name=流转校验 sex=1 hair=2 face=1 weapon=4 height=0.00 build=0.76`、
+`CHAR: applied ... -> mesh scale (1.003, 0.858, 1.003)`；世界探针 `FLOW_WORLD: map=LingXuJie`、pawn `LXJCharacter`、
+`mesh=SK_Man scale=(1.003, 0.858, 1.003)`。无已提交角色时选角 Enter 被新守卫拒绝：
+`SELECT: enter ignored (no committed character)`，不进入世界（`ALXJSelectGameMode::Tick` 先查 `HasCharacterDef`）。
+最终 `build_all.sh --skip-level` → `Result: Succeeded`（module 21:53:48）、`run_tests.sh` → 23/0、面板检查
+`CHARMAKE_PANEL: PASS failures=0`。截图 `Saved/Screenshots/LXJ494_pre_create.png`、`LXJ494_world.png`。
+**边界**：世界当前是 `LingXuJie`（P0 combat test HUD），不是默认工作图 `L_ReplicaMap17`；`WorldMap()` 未改，需 owner 决定。
+世界玩家仍是合并 `SK_Man`，只有身高/体格缩放应用，性别/发型/脸型/武器没有跨场景应用（创建部件与玩家骨架不同）。
+选角/登录仍是裸图/占位 HUD；取消按 `CREATION-UI-ORIGINAL.md` 仍是 ResetSelection，不返回登录；重名检查/持久化/服务端规则、
+返回再进完整闭环仍未做。进入世界暴露玩家剑材质 `M_Char_gum2`/`_nospec` 缺 Nanite usage flag，已置位保存并
+allowlist 一次性警告。证据见第 535 节。
+
 ## 五、当前证据边界
 
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。
@@ -146,5 +164,9 @@ CREATE-004 的创建预览整组旋转跟随（LXJ-493）已在 PIE 验证：`CH
 报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；
 真实 RMB+Mouse2D 的输入映射本次未重新注入（沿用 2026-11-30 的 `INPUT: rotate drag ... -> character yaw 269`），
 只测了它调用的同一个 `AddOrbitInput`。
+CREATE-005 的第一块（LXJ-494）已在最终 UBT 模块上用真实 Slate 面板走 `L_CharMake` 创建 → `L_CharSelect`
+→ `LingXuJie`，日志确认 `FLXJCharacterDef` 贯穿和 `CHAR: applied ... -> mesh scale (1.003, 0.858, 1.003)`，
+并验证无已提交角色时选角 Enter 被拒绝；世界探针确认 `map=LingXuJie`、pawn `LXJCharacter`、`mesh=SK_Man`。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
-这不等于重名检查、取消返回登录、103 场景完整复刻或最终创建闭环已经验收；这些由后续块覆盖。
+这不等于重名检查、持久化/服务端、选角/登录原作 UI、返回再进、世界外观跨场景应用、世界图切换（LingXuJie 之外）
+或最终创建闭环已经验收；这些由后续块/owner 决定。

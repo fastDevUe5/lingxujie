@@ -978,5 +978,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L071",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "选角/登录 Enter 是轮询 IsInputKeyDown；owner 游戏占前台时 OS 按键打不进 PIE，用 PC->InputKey+ProcessInputStack 保持 0.5s 注入",
+    "evidence": "2026-12-16 LXJ-494：在 L_CharSelect PIE 用 Saved/scratch/hold_key.ps1 对 PIE 窗口按住 Enter 600ms，GetForegroundWindow 显示 foreground=False，日志没有 SELECT；新增调试命令 LingXuJie.SelectEnterKey，用 APlayerController::InputKey(IE_Pressed)+PlayerInput->ProcessInputStack+0.5s release timer 注入后，日志出现 SELECT: enter -> world / FLOW: enter world / CHAR: applied（有 Def），以及 SELECT: enter ignored (no committed character)（无 Def）。",
+    "rule": "选角/登录的 Enter 是 GameMode Tick 的 IsInputKeyDown 轮询；PIE 窗口不是 OS 前台时不要靠 Win32 keybd_event，改用 PC->InputKey + ProcessInputStack 注入并保持至少 0.5s，再用 SELECT/FLOW 日志验证同一条路径。",
+    "check": "在 L_CharSelect PIE 运行 bash Tools/uepy.sh Saved/scratch/press_select_enter.py -> 日志 SELECT: enter ignored (no committed character)（无 Def）或 SELECT: enter -> world（有 Def）",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L072",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "进入世界 PIE 会暴露已有材质的 Nanite usage 警告；玩家剑材质 M_Char_gum2/_nospec 要置位并保存",
+    "evidence": "2026-12-16 LXJ-494：世界 PIE 进入 /Game/Maps/LingXuJie 后日志出现 M_Char_gum2、M_Char_gum2_nospec missing usage flag Nanite，以及会每次编辑器启动重编译的警告；执行 Saved/scratch/fix_sword_materials_nanite.py 把两张 Material 的 used_with_nanite 置 True 并 save_loaded_asset，log_allowlist 记录一次性警告；log_scan/preflight 恢复 ready。",
+    "rule": "进入世界/加载玩家武器后检查 LogMaterial usage 警告；已有材质缺 usage flag 也要置位并保存，不要只加 allowlist；保存后新警告应消失。",
+    "check": "bash Tools/uepy.sh Saved/scratch/fix_sword_materials_nanite.py -> 两行 saved=True；bash Tools/log_scan.sh -> RESULT: 0",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
