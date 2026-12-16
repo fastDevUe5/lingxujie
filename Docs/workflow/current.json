@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-485 进行中（固定 CN2025 渲染链三项收尾）：①D3D8 CreateTexture 目标；②alpha ref 200 / alpha blend；③CN2025 参考帧与 test4。本卡不改资产。",
+  "status": "done",
+  "phase": "LXJ-485 完成（固定 CN2025 渲染链三项收尾）：vtable+0x50 = d3d8 IDirect3DDevice8::CreateTexture（无第二处翻行）；alpha ref 200/ALPHAFUNC GREATER 路径定位，TIF flag 传材质并 test+blend；新发现 46/103/104 仍 base 与客户端不符；无参考帧/test4 缺。无资产修改。",
   "last_completed": {
-    "id": "LXJ-484",
-    "file": "Docs/tasks/LXJ-484-client-render-blindspots-17.md",
-    "commit": "74374b1",
-    "summary": "继续追查 LXJ-482/483 的固定客户端渲染盲区。A：固定 SS3DRendererForMuk.dll 的 TIF 后路径 FUN_64011280（mip）、FUN_64010990（纹理容器创建，调用 vtable+0x50/LALAlloc/QBHInsert）、FUN_64010c00（DXT/mip）、FUN_64010fc0（DDS loader）内未发现第二处 height-1-r 行翻转；64010990 的 vtable+0x50 实际设备创建目标未反编译。B：AddTexture TGA 分支先调 FUN_64010fc0 DDS loader（.dds/0x20534444 magic/0x7c header），直接复制 DDS 行；当前 plan 91 个 .tga 槽全部 chosen ext=dds，raw UV 一致，无 TGA 回退触发。C：TIF alpha flag 0x10000000 经 render path 0x64009fa8 / FUN_6400ac40，在 0x6400ad2d 设置 ALPHABLENDENABLE=1、SRCBLEND=5、DESTBLEND=6、ALPHATESTENABLE=1；新 M_Map17_Masked 的 alpha test 方向符合，但客户端额外 alpha blend 未复刻；固定 alpha ref 200/ALPHAFUNC 设置路径未定位。旧参考源码 PLMeshObject 371 行与该固定 DLL 相反，以固定 DLL 为准。D：研究区/工程没有 CN2025 参考帧（只有安装包，不运行安装/联网），需 owner 提供。",
-    "verified": "固定 DLL SS3DRendererForMuk.dll SHA-256 75d65e76…c91ff70；Ghidra 12.2/capstone 地址：FUN_64013670 TIF 分支 local_264=0x10000000；0x64009fa8 test 0x10000000；FUN_6400ac40 helper；0x6400ad2d sets alpha blend+test；FUN_64010fc0 DDS loader .dds/magic/header and direct row copies；FUN_64011280/64010990/64010c00 no second row flip. Data: materials_plan 91 .tga slots all chosen ext=dds; 14 .tif slots 13 resolved+test4; current 287 actor / level manifest f9267756. Gates: retro 52 lessons OK; audit_data matches FIXED_PAYLOAD_17; harvest up to date; log_scan RESULT 0; audit_tooling clean; preflight ready. No texture/material/UV assets changed in LXJ-484."
-  },
-  "next_task": {
     "id": "LXJ-485",
     "file": "Docs/tasks/LXJ-485-render-leftovers-17.md",
-    "objective": "把 LXJ-484 留下的三项落到固定客户端证据或明确未查明：FUN_64010990 vtable+0x50 目标；ALPHAREF 200/ALPHAFUNC 与 alpha blend；CN2025 参考帧/test4。不改贴图/材质/UV/关卡资产。"
+    "commit": "9fe0448",
+    "summary": "三项收尾：①FUN_64010990 的 vtable+0x50 是 d3d8.dll 的 IDirect3DDevice8::CreateTexture（按 D3D8 接口布局 20 号方法；同接口 0xC8=SetRenderState/0xFC=SetTextureStageState/0x11C=DrawIndexedPrimitive/0x130=SetVertexShader/0x14C=SetStreamSource/0x154=SetIndices），只分配纹理、参数无像素；像素上传 FUN_64010c00 逐行同向复制，DDS FUN_64010fc0 直读，TIF 唯一翻转仍 FUN_6400ba70，故 TIF 后无第二次翻转收口。②alpha ref 200：构造 FUN_6400fe00 在 0x64010108 写 [renderer+0x9f74]=200，setter FUN_6400c530（vtable+0x140）设 ALPHAREF=val&0xff、ALPHAFUNC=5（GREATER），只由 init/reset FUN_6400d3a0（0x6400d5ef，调用者 0x6400e0c7/0x6400f188）调用；TIF flag 0x10000000 经 AddTexture/container+0x28/FUN_64006020/FUN_64011f80 传播到材质 dwAlpha，render 0x64009fa8→FUN_6400ac40 设 SRCALPHA(5)/INVSRCALPHA(6)+ALPHATESTENABLE=1。新发现客户端对所有 TIF diffuse 材质都加该 flag，当前 plan 13 个 resolved TIF 槽只有 10 个 masked，46/103/104 仍是 base；plan 的 alpha 直方图规则是视觉近似不是客户端判据。M_Map17_Masked 的 Masked+clip 200/255 与 test 方向一致（alpha==200 差一档），额外 blend 未复刻；UE legacy 无官方 Masked+blend 组合，忠实复刻需 Translucent+手工 opacity 收缩，改资产/改分类待 owner 拍板。③无 CN2025 同机位参考帧；test4.TIF 无载荷、slot 96 仍 MI_unresolved；均如实保留。本轮未改资产。",
+    "verified": "固定 DLL SHA-256 75d65e76…c91ff70；Ghidra/capstone 地址：FUN_64010990 0x640109be call [ecx+0x50]（字符串 0x6403fd10=CreateTexture，IAT 0x6403f2fc=Direct3DCreate8）、FUN_64010c00 0x64010ce6..0x64010d16 同向行拷贝、FUN_64011f80 0x640120fe..0x64012110 传播 0x10000000、0x64009fa8 材质 flag 测试、FUN_6400ac40 0x6400ad2d test+blend、0x64010108 [renderer+0x9f74]=0xC8、FUN_6400c530 ALPHAREF/ALPHAFUNC=5、0x6400d5ef→FUN_6400d3a0、调用者 0x6400e0c7/0x6400f188；D3D8 接口/常量按 Wine d3d8.h/d3d8types.h（CreateTexture 0x50、SetRenderState 0xC8、SetTextureStageState 0xFC、D3DRS_ALPHAREF=24、D3DRS_ALPHAFUNC=25、D3DCMP_GREATER=5、D3DBLEND_SRCALPHA=5、D3DBLEND_INVSRCALPHA=6）。数据：materials_plan 105 rows；13 resolved TIF 槽中 46/103/104 base、10 masked；105 个 STM 材质 flag 0x1×88/0x101×17、transp=0；`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean。无贴图/材质/UV/关卡资产修改；无新截图（本卡纯证据）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 真相/修正和渲染链追查已收口到本卡。角色未闭环：Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备、其它发型/脸型/动画帧。"
+      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 真相与渲染链三项收尾已到本卡，角色未闭环（Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备等）。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "可选继续渲染真相：①定位 FUN_64010990 vtable+0x50 设备创建目标（A 最后一段）；②alpha ref 200/alpha blend 是否复刻到 M_Map17_Masked（C）；③owner 提供 CN2025 参考帧（D）；④TGA fallback 当前无槽触发。没有新证据前不改材质；不再用旧验收当客户端。"
+      "reason": "可选下一步（需 owner 拍板）：①按客户端 TIF flag 把 slots 46/103/104 从 base 改为 masked（需重跑 materials plan/build/verify + 截图回归）；②评估 alpha blend 是否用 Translucent+手工 opacity 收缩复刻（会改深度/排序/光照）；③owner 提供 CN2025 同机位截图；④test4.TIF 仍无载荷。本卡未改资产。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “继续追查”：固定 CN2025 渲染链再核了四项。A：TIF 后 renderer 路径无第二处行翻转，但 64010990 的 vtable+0x50 实际设备创建目标仍未定位。B：91 个 .tga 槽固定 TGA 分支先走 DDS loader，当前 plan 全 DDS，raw UV 一致。C：TIF alpha flag 0x10000000 在固定代码走 alpha test+blend；新 M_Map17_Masked 只复刻了 alpha test，固定 alpha ref 200 设置路径未定位；旧参考源码“该 flag 关 alpha test”是错的，以固定 DLL 为准。D：没有 CN2025 参考帧，若你能给同机位截图可做像素级收尾。本轮没有改贴图/材质/UV；最终 287 actor，验证保持。下一步回角色（你之前优先级）；要继续追渲染真相就按上述 4 项开新卡。"
+  "owner_instruction": "owner 2026-12-16 “继续追那三项”（接 LXJ-484）。三项结果：①vtable+0x50 是 d3d8 IDirect3DDevice8::CreateTexture，不是内部函数，TIF 后无第二次翻行；②alpha ref 200/ALPHAFUNC=GREATER 路径定位（构造 0x64010108 + setter FUN_6400c530 + init/reset FUN_6400d3a0），TIF flag 经材质 dwAlpha 启用 test+blend；新发现当前 plan 的 46/103/104 仍是 base，客户端规则会对所有 TIF diffuse 做 alpha test+blend；M_Map17_Masked 只对上了 test 阈值（clip 200/255），blend 未复刻；③无 CN2025 参考帧，test4 缺。本轮没有改贴图/材质/UV/关卡资产；是否改 46/103/104 分类或尝试 blend 复刻请 owner 决定，否则按优先级回角色。"
 }
