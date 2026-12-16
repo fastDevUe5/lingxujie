@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-477 进行中（map_rebuild · 摆件朝向恢复旧已验收）：owner 指出“这组竹子的朝向不对，感觉反的”；旧 place_objects 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，第 259 节），新管线按研究区 axis+angle 改成 0；恢复旧四元数 yaw（121 行；119 行 180°、两行草 95.40/90.58°），重摆/验证/截图。",
+  "status": "done",
+  "phase": "LXJ-477 完成（map_rebuild · 摆件朝向恢复旧已验收四元数）：owner 说竹子“朝向不对，感觉反的”；旧 place_objects 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，第 259 节人工确认），新管线按研究区 axis+angle 成 0°；恢复旧 yaw（119 行 180°、两行草 95.40/90.58°），研究值留 research_yaw_deg；重摆/验证/截图。",
   "last_completed": {
-    "id": "LXJ-476",
-    "file": "Docs/tasks/LXJ-476-contact-offset-placement-17.md",
-    "commit": "a4e48b8",
-    "summary": "owner 2026-12-16 说“有处竹子的地方还是没有对，我记得以前你有总结过经验你看能否找到线索跟原因，但复刻不应该出现这么明显的问题，这还是20年前的游戏了”。反查旧已验收管线 Tools/place_objects.py：z = surface_height(x,client_z) − CONTACT_OFFSET_CM[stem] − category_sink；CONTACT_OFFSET 竹 baboo_01/02/03/04=15/35/50/20、basic_bush_01/02=85、basic_tree_01/04=70/80；category_sink 竹 15、草 20（NEXT-SESSION 195/265/270，人工确认；旧代码 616dfa8 仍用）。新管线 LXJ-470/474 丢了 offset/sink；模型原点是最低叶尖，竹竿/树干在其上 15–85 cm → 竹竿悬空（默认机位 baboo_02_013 +35cm）；LXJ-474 的 flags z 规则又让 flags=0 的 line 23/125 竹按表格 y 埋到 3.1/25.9 m 地下。LXJ-476 恢复旧规则对全部 121 行：z=hfl−contact_offset−category_sink；plan 仍记录 flags/apply_hfield/table_y/client_rule_z_cm/z_delta_vs_client_cm；新增 TRUNK_CONTACT_CHECK。",
-    "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUTS: PASS / PLACED: 121 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；--convert -> PLAN_SHA256: 2d69e272272fb3193094683a2cc70a7d9a5284f0d879b6c08380e0a28da5e0b1 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build 两次 -> 第二次 OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS（OBJECTS_LEDGER_SHA256: aeccd890…）；uepy verify 两次 -> MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS（OBJECTS_LEDGER_SHA256: dc9af97ad965fb9918de7635eee200c6d613f744e818a6c88075a6abf05a47a0）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: da50a3db7a3b70ea793413d644b500d85183d5668e3a565486917337e258040e / LEVEL_REOPEN: PASS；lighting verify -> LIGHTING_VERIFY: PASS / RERUN_CHANGED: 0；fx verify -> FX_VERIFY: PASS / RERUN_CHANGED: 0；scatter verify -> SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / SCATTER_VERIFY: PASS / RERUN_CHANGED: 0；py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/preflight.py -> PREFLIGHT: ready；截图 bamboo_line125_after.png（line 125 竹重新出现）、bamboo_base_before/after.png、ReplicaMap17_scatter_{plaza,gate,aerial}.png、ReplicaMap17_objects_street.png；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
-  },
-  "next_task": {
     "id": "LXJ-477",
     "file": "Docs/tasks/LXJ-477-prop-yaw-old-quaternion-17.md",
-    "objective": "恢复旧已验收摆件朝向：rotation_4 按客户端四元数归一化+basis 转换（(0,1,0,0)→yaw 180；两行草 95.40/90.58），121 行；plan 保留 research_yaw_deg 可切回；重摆/验证/截图。"
+    "commit": "8c8ffb6",
+    "summary": "owner 2026-12-16 说“还有这组竹子的朝向不对，感觉反的”。旧 Tools/place_objects._object_rotation（:517-547）把 rotation_4 当客户端四元数 (x,y,z,w) 归一化、basis 转换 Qx*q*Qx⁻¹、取 UE yaw；第 259 节表人工确认 yaw 180（(0,1,0,0)）。新管线 LXJ-470 按研究区固定 Executive 的 axis+angle（第 4 float 当角度，0→恒等）改成 yaw=degrees(angle)，119 行（含全部竹子）成 0° → owner 看到反了。两行 Basic_Grass_02 (0,1,0,0.91/0.99) 旧四元数给 95.40/90.58°，研究给 52.14/56.72°。LXJ-477 新增 old_quaternion_yaw，恢复旧 yaw；plan 保留 research_yaw_deg/rotation_rule；rotation_contract 写明冲突；按 owner/旧验收有意偏离 axis+angle，可切回。z（LXJ-476）与 cast_shadow（LXJ-475）未动。",
+    "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUTS: PASS / PLACED: 121 / MATERIALS: 21 / Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: quaternion old accepted (NEXT-SESSION 259; (0,1,0,0)->180) / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；--convert -> PLAN_SHA256: 8e6c60732e4a6a01a775ef5318bff34588661f93cb2b6c2c01e53d94e0cc4257 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build 两次 -> 第二次 OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS（OBJECTS_LEDGER_SHA256: 2d0a2e8e…）；uepy verify 两次 -> OBJECTS_VERIFY: PASS / RERUN_CHANGED: 0（OBJECTS_LEDGER_SHA256: 1f4ec567876b9cae13bbbbf8ea7425c03a48dc091d4ed36658e98eb62fadaf7e）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: 00ca8c7b1ff1512285ad332e2cc0f26c7771b9c6454d978d78aec4cbb8dda678 / LEVEL_REOPEN: PASS；lighting verify PASS / fx verify PASS / scatter verify PASS（SHADOW_MISMATCH: 0）；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；截图 yaw_compare_line125.png、bamboo_line125_before_yaw/after.png、ReplicaMap17_scatter_{plaza,gate,aerial}.png、objects_street.png；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "LXJ-477 完成后：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（owner 2026-12-16 已同意）。"
+      "reason": "owner 2026-12-16 已同意继续：下一卡做 STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "待 owner 决定：① 2 个 smoke CHR（带 0x2）是否也关投影；② 是否严格按客户端 flags z / axis+angle rotation（本卡选旧验收四元数/HFL 观感，plan 保留 research 字段可切回）；③ X 镜像是否还需核查；EFFECT 的 self-illum/pick/zorder；其余 71 张图 / 19 号图。"
+      "reason": "待 owner 决定/复看：若 yaw 180 后仍“反/镜像”，下一项查 X 镜像（旧验收 MIRROR_VEGETATION_X=False）；另 2 个 smoke CHR 是否关投影、EFFECT self-illum/pick/zorder、是否要严格按客户端 axis+angle+flags（当前选旧验收观感）；其余 71 张图 / 19 号图。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“还有这组竹子的朝向不对，感觉反的”：旧 place_objects._object_rotation 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，NEXT-SESSION 259 表，人工确认）；新管线按研究区 axis+angle 改成 yaw=degrees(angle)（竹子 0°）。LXJ-477 恢复旧四元数 yaw（121 行；119 行 180°、两行草 95.40/90.58°），plan 保留 research_yaw_deg；这和研究区 axis+angle 结论冲突，按 owner/旧验收选择，若以后要严格按客户端可切回。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
+  "owner_instruction": "owner 2026-12-16 说“还有这组竹子的朝向不对，感觉反的”：旧验收 place_objects._object_rotation 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，第 259 节人工确认）；新管线按研究区 axis+angle 成 0°。LXJ-477 已恢复旧 yaw（119 行 180°、两行草 95.40/90.58°），研究值留 research_yaw_deg；plan SHA 8e6c6073…，验证/门禁全绿，commit 8c8ffb6。请复看；若仍觉得镜像，下一项查 X 镜像而不是继续加 yaw。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
 }
