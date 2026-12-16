@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-481 完成（map_rebuild · jp_light00/n_grass_002 UV V 朝向修复）：owner 报 stm_material_043 贴图有问题；定位槽 43 jp_light00 与同类槽 35 n_grass_002 的新 glTF UV 相对旧已验收 UE 全部 V 反；只翻这两个槽的 V，重导 2/106 桶，材质/关卡/碰撞回归 PASS。",
+  "status": "in_progress",
+  "phase": "LXJ-483 进行中（全部客户端 TIF 材质的贴图身份 + UV V 统一修正）：固定 CN2025 SS3DRendererForMuk.dll 的 AddTexture TIF 分支（0x6400ba70）对所有 .tif 翻行；固定图 14 个 TIF 槽（13 resolved + test4 unresolved）。新管线 STM .tif 强制绑 TIF、全部 TIF 槽 UV=1-raw；35/69 材质改回 TIF；修正 LXJ-481 的 2 槽不完整结论（并修复 35 被误翻的草地）。alpha/二次翻转/其它 tga 槽仍列盲区。",
   "last_completed": {
     "id": "LXJ-481",
     "file": "Docs/tasks/LXJ-481-uv-vflip-jp-light00-ngrass-17.md",
@@ -11,7 +11,11 @@
     "summary": "owner 2026-12-16 发 stm_material_043 实例截图说贴图有问题。材质绑定本身正确（槽 43 jp_light00_TIF、MI_jp_light00、BaseTex jp_light00__tif、flag 257=TRANSP_TYPE_FILTER+2SIDE）；按同世界坐标匹配旧/新 UE 顶点：旧 SM_LZ_JP_LIGHT00 对 stm_material_043 的 2009/2009 顶点 old_v=1-new_v，同类 n_grass_002 槽 35 的 119/119 old=1-new，普通 jp_roof02 新=旧（same 2899/vflip 0）。旧 NO_V_FLIP 例外的最终 UE V 朝向在新 glTF 链路丢失；用户看到的灯/草贴图错位即此。修复：replica_map_convert.LEGACY_UV_V_FLIP_SLOTS={35,43}，只对这两桶写 UV V=1-v；重生成 106 glTF，新 ledger 4ebf4a63…；replica_map_verify.EXPECTED_LEDGER_SHA256 更新；reimport 只重导 2 桶（PENDING 2/RUN 2/PASS）；材质绑定 105/105 PASS；修复后同坐标 UV 全部 same；其它 103 槽未变。最终 287 actor / level manifest f9267756…；collision 仍 PASS。",
     "verified": "旧/新同坐标 UV：stm_material_043 vs SM_LZ_JP_LIGHT00 same=2009/vflip=0（修复前 same=0/vflip=2009）；stm_material_035 vs SM_LZ_N_GRASS_002 same=119/vflip=0（修复前 0/119）；stm_material_000 vs SM_LZ_JP_ROOF02 same=2899/vflip=0；py Tools\\replica_map_convert.py --convert/--verify -> LEDGER_SHA256: 4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2 / MAP_CONVERT_VERIFY: PASS；replica_map_import reimport -> REIMPORT_PENDING_BEFORE: 2 / REIMPORT_RUN: 2 / REIMPORT_OK: 2 / REIMPORT_DONE: 106/106 / REIMPORT_VERIFY: PASS；replica_map_import verify 第二次 -> UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY: PASS（LEDGER_SHA256: 10e9290a224f33f1cc58efbb55bc8df44947a651007dd26e30c2fddc755dda4d）；material verify -> SLOTS_OK: 105/105 / WORLDGRID: 0 / MATERIAL_BIND: PASS（LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18）；collision build -> COLLISION_ASSETS: 107 / COLLISION_CHANGED: 0 / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_BUILD: PASS；level verify -> LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: f92677566763c7ccedba8293fc9d0ff094c533726919caec410363fb931dfdf8 / LEVEL_REOPEN: PASS；retro check OK（50 lessons）/ audit_data matches FIXED_PAYLOAD_17 / harvest up to date / log_scan RESULT: 0 / audit_tooling clean / preflight ready；截图 *_uvfix_before.png 保留，修复后重拍；相机已还原。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-483",
+    "file": "Docs/tasks/LXJ-483-tif-material-client-mapping-17.md",
+    "objective": "固定 CN2025 客户端 TIF loader 对所有 .tif 翻行；STM .tif 材质必须绑 TIF、全部 14 个 TIF 槽（13 resolved）UV=1-raw；35/69 材质改回 TIF；修正 LXJ-481 的不完整结论与 35 草地回退。"
+  },
   "next_candidates": [
     {
       "scope": "character",

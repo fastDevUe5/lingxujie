@@ -20,8 +20,8 @@
 ## 2. STM collision blob 审计（数据侧）
 
 工具数据模式读固定 `extracted/Map/17.stm`（SHA-256 `86b9a29a…`）；`replica_map_convert.parse_stm` 只新增
-`collision_offset` 返回字段，不改变 converter 的输出/哈希（`replica_map_convert.py --verify` 仍 PASS；LXJ-481
-UV 修复后 ledger 为 `4ebf4a63…`）。
+`collision_offset` 返回字段，不改变 converter 的输出/哈希（`replica_map_convert.py --verify` 仍 PASS；LXJ-483
+全部 TIF UV 修复后 ledger 为 `1b03013c…`）。
 
 ```powershell
 py Tools\replica_map_collision.py --verify-inputs

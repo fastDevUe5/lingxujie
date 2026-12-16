@@ -3,8 +3,11 @@
 > 工具：`Tools/replica_map_lighting.py`；卡：`Docs/tasks/LXJ-469-map-lighting-17.md`。
 > 研究区基线：`607c9f4`；工程基线：`768ac6e`（LXJ-468 交接）；UE 5.8.4；日期：2026-12-16。
 > 本文是灯光/氛围的**资料表 + 复现命令 + 覆盖/盲区**。前一卡（几何/材质）见 `MAP-IMPORT-17.md`、`MAP-MATERIALS-17.md`。
-> **LXJ-481 更新（2026-12-16）**：地图 mesh 槽 35/43 的 UV V 已修复；灯光数据/17 lamp 未改；converter ledger
+> **LXJ-481 历史更新（2026-12-16，已由 LXJ-483 取代）**：地图 mesh 槽 35/43 的 UV V 已修复；灯光数据/17 lamp 未改；converter ledger
 > `4ebf4a63…`（本文引用的 `0c179932…` 是 LXJ-468/481 前值）。
+> **LXJ-483 更新（2026-12-16）**：全部 14 个客户端 `.tif` 材质槽统一 TIF + `1-v`（含 35/69 材质改回 TIF），
+> converter ledger `1b03013c…`；`LIGHTING_PLAN_SHA256: 76fafc27…`（随输入 ledger 变化）；
+> `LIGHTING_VERIFY: PASS`（ledger `87de095e…` 不变）。灯光数据/17 lamp、碰撞、287 actor 未改。
 
 ## 1. 结论
 
@@ -38,7 +41,7 @@
 | 研究区 `extracted/Map/17.hfl` | `2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8` | 513×513 float32 高度场（offset 112） |
 | `Saved/ReplicaMap/17/lights.jsonl` | `52064a5efd514b61b75a106580ebf11518092b24d976c46dcb06e0d1e04b26ec` | LXJ-465 解析的 17 行灯；与 17.map 逐字段对账 |
 | `Saved/ReplicaMap/17/map_meta.json` | `55248c08f9b05bb1bba0f87eba8644e4a072d3a45e77de987dc944ed7bcb1185` | 地图边界/声明计数 |
-| `Saved/ReplicaMap/17/ledger.json` | `0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081` | LXJ-468 几何账（灯光建于其上） |
+| `Saved/ReplicaMap/17/ledger.json` | `1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b` | LXJ-483 几何/TIF UV 账（灯光建于其上；旧 `0c179932…` 为历史） |
 
 ## 3. 17 盏 GX_LIGHT 资料表（由 `--verify-inputs` 复算；本表为四舍五入展示）
 

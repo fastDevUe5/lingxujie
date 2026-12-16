@@ -516,10 +516,22 @@
     "count": 1
   },
   {
-    "pattern": "Object /Game/Moxiang/ue_import/objects/baboo_01",
-    "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
-    "recorded": "2026-12-16",
-    "count": 1
+   "pattern": "Object /Game/Moxiang/ue_import/objects/baboo_01",
+   "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
+   "recorded": "2026-12-16",
+   "count": 1
+  },
+  {
+   "pattern": "/Game/Moxiang/M_LZ_TEST4",
+   "reason": "2026-12-16 LXJ-482/483 diagnostic: the fixed payload's material slot 96 is test4.TIF and has no texture payload. Saved/scratch/inspect_tif_materials.py probed the old M_LZ_TEST4 material and MI_test4 instance for comparison; both are expected absent (the new plan uses MI_unresolved for slot 96). Diagnostic only; final level/material plan does not reference them. A repeat means the diagnostic is still probing the intentional missing slot.",
+   "recorded": "2026-12-16",
+   "count": 2
+  },
+  {
+   "pattern": "/Game/Replica/Map/17_Materials/Instances/MI_test4",
+   "reason": "2026-12-16 LXJ-482/483 diagnostic: inspect_tif_materials.py probed MI_test4 for the unresolved test4.TIF slot; expected absent, plan uses MI_unresolved. Diagnostic only; final material registry has 104 assets and no MI_test4. A repeat means a tool expects a MIC that must not exist.",
+   "recorded": "2026-12-16",
+   "count": 2
   }
 ]
 }

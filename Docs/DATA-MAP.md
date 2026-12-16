@@ -54,9 +54,15 @@
 > `(8950,-6200,3875)` yaw 0；`L_ReplicaMap17` 共 **287 actor**（+1 PlayerStart）。pilot/实测玩家落到 3766.1、
 > `MOVE_WALKING`、`IsFalling=False`、一次前进输入 +0.1782 cm；工具 `Tools/replica_map_collision.py`，见
 > [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。
-> **2026-12-16 更新（LXJ-481 UV 朝向修复）**：owner 报 `stm_material_043` 贴图疑似有问题；定位为旧 `NO_V_FLIP` 两槽
+> **2026-12-16 更新（LXJ-481 UV 朝向修复；历史，已由 LXJ-483 取代）**：owner 报 `stm_material_043` 贴图疑似有问题；定位为旧 `NO_V_FLIP` 两槽
 > 35 (`n_grass_002`) / 43 (`jp_light00`) 的新 glTF UV 仍写源 V，而旧已验收 UE UV 是 `1-v`。converter 现在对这两槽
 > 显式翻 V，其余 103 槽不变；converter ledger `4ebf4a63…`，reimport 2/106、material bind PASS；最终 287 actor。
+> **2026-12-16 更新（LXJ-482/483 TIF 真相）**：固定 CN2025 客户端 `SS3DRendererForMuk.dll` 的 TIF 加载分支
+> 对所有 `.tif/.TIF` 翻行（`0x6400ba70`）；STM `.tif` 材质必须绑 TIF（无 DDS 回退），全部 **14 个 TIF 槽**
+> （13 resolved + `test4` unresolved）UV=1-raw。旧 `NO_V_FLIP` 两槽只是其中两个；旧主图另外 10 个 TIF 槽当时是
+> 未翻转 TIF + raw，按客户端是反的。LXJ-481 的“只翻 35/43”已被 LXJ-483 取代（35 还曾被误绑 DDS 翻转）。
+> converter ledger `1b03013c…`，reimport 12/106，材质只修 2 MIC，最终 287 actor；见
+> [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)。
 
 ---
 
@@ -160,9 +166,9 @@ resources/{dds,tif,tga}/<stem>.<ext>
 
 - **TIF 的 alpha 在第 4 通道**，Pillow 默认当 RGB 读；`tif_alpha_png.py` 把 tag 338 改成 1 才拿到 RGBA；
 - 贴图资产按**源文件 mtime 签名**重导（`Saved/object_import.json` 的 `texture:` 键）；
-- V 翻转（旧 OBJ 管线，已退役）：白名单 `build_map_obj.NO_V_FLIP_REASONS`（`jp_light00`、`n_grass_002`）不再作为判据；
-  新管线（`MAP-REBUILD-17.md` / `MAP-IMPORT-17.md`）glTF UV 保持源值（无翻转），`py Tools/audit_data.py` 现在只校验
-  固定载荷数据侧与 `SKILL-MAP-RECON.md` 的 `FIXED_PAYLOAD_17` 漂移。
+- V 翻转：旧 `build_map_obj.NO_V_FLIP_REASONS`（仅 `jp_light00`、`n_grass_002`）不完整，不能作为客户端判据。
+  **固定客户端规则（LXJ-482/483）**：`.tif` 分支加载 TIF 并翻行；UE 使用未翻转 TIF 时 UV=`1-v`；`.tga` 走 DDS/TGA
+  路径保持 raw。规则/证据见 `MAP-TEXTURE-V-TRUTH-17.md`，数据侧 `MAP-REBUILD-17.md` / `MAP-IMPORT-17.md`。
 
 ---
 

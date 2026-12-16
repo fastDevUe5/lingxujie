@@ -3,6 +3,9 @@
 > owner：`owner 2026-12-16 发了 stm_material_043 实例截图并说“还有 这个实例的贴图好像也有问题”`。
 > 执行级别：`L1 定点修复`；scope：`map_rebuild`；工程基线：`cc4b67c`（LXJ-480）/ `6649290`（交接指针）。
 > 状态：`done`（2026-12-16）
+> **LXJ-483 修正（2026-12-16）**：本卡只按旧已验收修了 35/43，结论不完整；固定客户端 TIF loader 对所有
+> `.tif` 翻行，旧主图另外 10 个 TIF 槽也反了。此外本卡把 35（新材质实际绑 DDS）也翻成 1-raw，造成草地回退。
+> 完整证据/修正见 `Docs/MAP-TEXTURE-V-TRUTH-17.md` 与 `Docs/tasks/LXJ-483-tif-material-client-mapping-17.md`。
 > 定位：`stm_material_043` 的槽是 `jp_light00_TIF`（材质 flag 257 = `TRANSP_TYPE_FILTER + 2SIDE`），
 > `MI_jp_light00` 的 BaseTex 正确；**问题在 UV V**。旧已验收 UE 网格 `SM_LZ_JP_LIGHT00` 的 UV 与新材料同位置顶点比，
 > **所有匹配顶点 V = 1 - 新 UV**；旧 `SM_LZ_N_GRASS_002` 同样 **V = 1 - 新 UV**。普通桶（`SM_LZ_JP_ROOF02`）

@@ -129,10 +129,15 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 `MATERIALS: 21 / MIC_ASSETS: 21/21`（旧 `MI_bamboo_branch` 未引用）。22 个新资产 >12：先 GUI pilot（`basic_grass_01/02`，5 资产），
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
-**UV V 朝向（LXJ-481）**：旧 `NO_V_FLIP` 两槽 **35 `n_grass_002` / 43 `jp_light00`** 的旧已验收最终 UE UV 是源 V 的
-`1-v`；新 glTF 管线必须对这两槽显式翻 V（`replica_map_convert.LEGACY_UV_V_FLIP_SLOTS`），其它 103 槽写源 V。
-用户报告的 `stm_material_043` 贴图错位即这两槽之一；改后 converter ledger
-`4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2`，reimport 2 桶、材质绑定 PASS。
+**UV V 朝向（LXJ-482/483，取代 LXJ-481 的“只翻 35/43”结论）**：固定 CN2025 客户端
+`SS3DRendererForMuk.dll` 的 `CTextureManager::AddTexture` TIF 分支对**所有 `.tif/.TIF`** 在加载时翻行
+（`0x6400ba70`，见 `MAP-TEXTURE-V-TRUTH-17.md`），且 TIF 分支无 DDS 回退。规则：
+- STM 材质名 `.tif` → **必须绑 TIF** 资产（否则 `MI_unresolved`），UV 写 `V=1-raw`；
+- STM 材质名 `.tga` → 客户端 TGA 分支先 DDS 后 TGA，UV 保持 raw；
+- 当前固定图 14 个 TIF 槽（13 resolved：25/28/35/40/43/44/46/69/89/92/101/103/104；96 `test4` unresolved）。
+  35 `n_grass_002` 与 69 `store_11` 的候选 DDS 是 TIF 的 V 翻转版；LXJ-481 只翻 35/43 且把 35 的 DDS 翻反，
+  LXJ-483 把 35/69 材质改回 TIF 并统一 1-raw。用户报告的 `stm_material_043` 是槽 43。
+- converter ledger `1b03013c…`；reimport 12 桶；材质只修 2 个 MIC；最终 287 actor。
 
 ```powershell
 py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
@@ -317,8 +322,8 @@ powershell -ExecutionPolicy Bypass -File Tools\RebuildInEditor.ps1 `
 
 ## 3. UV 翻转：受控白名单（唯一允许的"例外"）
 
-> 这一节是旧 OBJ 管线的判据；旧研究中间文件已不存在，白名单随旧管线退役。新管线（§1b）UE UV = 源 UV（无翻转），
-> 贴图朝向在材质/贴图绑定卡对图（LXJ-466 盲区）。
+> 这一节是旧 OBJ 管线的历史判据；旧研究中间文件已不存在。**不要照搬 `NO_V_FLIP` 两槽列表**：LXJ-482/483 已用固定
+> CN2025 客户端 TIF loader 证明 `.tif` 槽统一需要 TIF + `1-raw`，见 §1b 与 `MAP-TEXTURE-V-TRUTH-17.md`。
 
 ```python
 # Tools/build_map_obj.py

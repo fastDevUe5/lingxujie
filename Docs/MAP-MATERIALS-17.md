@@ -3,8 +3,14 @@
 > 工具：`Tools/replica_map_materials.py`（纯 Python `--verify-inputs/--plan/--bake/--verify` + UE `command.json` 选模式 `pilot/build/verify/status/rollback`）。
 > 卡：`Docs/tasks/LXJ-467-map-materials-17.md`。数据侧：`Docs/MAP-REBUILD-17.md`；几何导入：`Docs/MAP-IMPORT-17.md`。
 > 研究区基线：`607c9f4`；UE 5.8.4；日期：2026-12-16。本地台账目录：`Saved/ReplicaMapMaterials/17/`（不入 git）。
-> **LXJ-481 更新（2026-12-16）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的旧已验收最终 UE
-> UV 为源 V 的 `1-v`；新 glTF 管线已显式翻这两槽（`replica_map_convert.LEGACY_UV_V_FLIP_SLOTS`），贴图/MIC/alpha
+> **LXJ-483 更新（2026-12-16，取代 LXJ-481 的“只翻 35/43”结论）**：固定 CN2025 `SS3DRendererForMuk.dll` 的
+> `CTextureManager::AddTexture` TIF 分支（`0x6400ba70`）对**所有 `.tif/.TIF`** 翻行；STM 材质名 `.tif` 必须绑 TIF
+> （无 DDS 回退），`.tga` 仍 `dds > tga`。全部 **14 个 TIF 槽**（13 resolved + `test4` unresolved）UV 写 `1-v`；
+> 35/69 的 BaseTex 从 DDS 改回 TIF。旧 `NO_V_FLIP` 两槽列表不完整；旧主图另外 10 个 TIF 槽当时是
+> 未翻转 TIF + raw，按固定客户端是反的。见 [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)。
+> 当前 plan SHA `fcb5fb7d…58e3f`；converter ledger `1b03013c…`；import verify `d50548bd…`；最终 287 actor。
+> **LXJ-481 历史更新（已被 LXJ-483 取代）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的旧已验收最终 UE
+> UV 为源 V 的 `1-v`；当时新 glTF 管线只显式翻这两槽，贴图/MIC/alpha
 > 绑定不变，`MATERIAL_BIND: PASS`。converter ledger 现 `4ebf4a63…`；材质 ledger 仍 `cb98a80a…`。
 
 ## 1. 结论（measured）
@@ -14,8 +20,8 @@
   研究区 `Reports/image-census-records.jsonl` `97dbb9a7…fbf0e`；另逐张校验用到的 tile 载荷 SHA-256（census 记录内哈希）
   与解码后的 RGBA SHA-256（= LXJ-454 账本 `rgba_sha256`）。`INPUT_HASH_MISMATCH: 0`。
 - **STM 材质槽解析**：105 槽 / 96 个唯一 stem；**104 槽（95 个唯一 stem）解析到** `/Game/Replica/Textures/Map/`
-  （84 个唯一 stem 取 `.dds`、11 个取 `.tif`；优先级 dds > tif > tga，基名 stem 大小写不敏感；Map 桶内无重复
-  `(stem, ext)`）；**1 槽未解析**：槽 96 `test4.TIF`（固定载荷中无该贴图，记为回退，不给它顶别的图）。
+  （82 个唯一 stem 取 `.dds`、13 个取 `.tif`；STM `.tif` 强制 TIF，STM `.tga` 走 `dds > tga`，基名 stem 大小写不敏感；
+  Map 桶内无重复 `(stem, ext)`）；**1 槽未解析**：槽 96 `test4.TIF`（固定载荷中无该贴图，记为回退，不给它顶别的图）。
 - **masked 判定**（视觉近似）：`alpha_min < 128` 且半透明像素（0<a<255）≤30% → Masked，其余 Opaque。命中 10 个唯一 stem：
   `17_re_tree03, 17_tx_map101_altardoor, 54_nanju_arm00, jp_arms00, jp_flag01, jp_light00, n_grass_002, store_11,
   tx_101_ntree02, type3`（复现旧管线的 `n_grass_002`/`store_11`，并补上旧管线因 Pillow 丢 TIF 第 4 通道而漏掉的 TIF alpha）。
@@ -53,7 +59,7 @@
 
 | 项 | 规则 | 依据 |
 | --- | --- | --- |
-| 贴图解析 | 材质名取 basename → 去扩展名 → 小写；只在 `/Game/Replica/Textures/Map/`（`Saved/ReplicaTexture/assets.jsonl`）中找；按 dds > tif > tga 取唯一候选；多个同扩展候选/缺候选都记账 | `Tools/build_map_obj.py:122-155` 旧优先级；研究区 `Reports/texture-fallback-candidates.jsonl` 的 same-normalized-stem dds 候选规则。**候选解析，不是已证明的运行时身份** |
+| 贴图解析 | 材质名取 basename → 去扩展名 → 小写；只在 `/Game/Replica/Textures/Map/`（`Saved/ReplicaTexture/assets.jsonl`）中找；STM `.tif` **只取 TIF**（固定客户端 AddTexture TIF 分支不试 DDS；TIF loader 翻行），STM `.tga` 取 `dds > tga`；HFL/其它回退仍 `dds > tif > tga`；多个同扩展候选/缺候选都记账 | 固定客户端 `SS3DRendererForMuk.dll` AddTexture（`FUN_64013670`）/ TIF loader（`FUN_6400ba70`）证据，见 `MAP-TEXTURE-V-TRUTH-17.md`；旧 `build_map_obj` 优先级只作历史参照 |
 | masked | `alpha_min < 128` 且 `0<a<255` 像素占比 ≤30% | 旧 `build_map_obj.convert_texture` 的 `low < 128`；新数据是 LXJ-454 的精确 RGBA。旧管线 Pillow 读 TIF 丢第 4 通道，导致 TIF 的 alpha 从未生效（`Docs/DATA-MAP.md` §4 记录） |
 | HFL cell | 值低 14 位=纹理槽（0..69），高 2 位=方向 0..3（0/90/180/270） | 研究区 `Reports/scene-semantics.json`；`Tools/bake_ground.py` |
 | 地面图 | index 256×256 / atlas 8×8×64 / macro 256×256 / shade 513×513；缺失 tile 用最常用槽（槽 0）像素 | 旧 `bake_ground.py`；index/shade 与旧已验收图逐字节相同、atlas/macro ±1 |

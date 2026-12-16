@@ -20,8 +20,10 @@ glTF = (client X, client height Y, -client Z) * 0.01.  Interchange multiplies gl
 (GltfUnitConversionMultiplier, InterchangeGltfPrivate.h:24) and maps (x,z,y), so the UE result is
 (client X, -client Z, client height) cm, matching the old OBJ pipeline and the research ledger.
 STM normals get the same Z negation as STM positions.  UVs are written as stored in the source
-(no flip), except the two legacy NO_V_FLIP material slots 35 (n_grass_002) and 43 (jp_light00),
-whose V is written as 1-v to restore the old accepted UE orientation (LXJ-481).  The client stores
+(no flip), except every STM material whose name ends in .tif/.TIF: the fixed CN2025 client's
+CTextureManager::AddTexture TIF branch flips the image rows at load (SS3DRendererForMuk.dll
+0x6400ba70, verified in LXJ-482), so those slots write V = 1-v for the unflipped UE TIF texture.
+The client stores
 Direct3D left-handed CLOCKWISE front faces (old OBJ pipelines
 emitted every face reversed: build_map_obj.py:281-283, build_arch_all_models.py:111-112,
 export_mod_gltf.py:463); glTF 2.0 front faces are counter-clockwise, so every STM triangle is
@@ -56,11 +58,11 @@ OUT_DIR = os.path.join(PROJECT, "Saved", "ReplicaMap", MAP_ID)
 # (Engine/Plugins/Interchange/Runtime/Source/Import/Private/Gltf/InterchangeGltfPrivate.h:24,
 # InterchangeGltfMesh.cpp:318), so writing cm here would make the imported map 100x too large.
 GLTF_METERS_PER_CM = 0.01
-# LXJ-481: the old main map's final UE assets for the two legacy NO_V_FLIP textures
-# (n_grass_002 slot 35, jp_light00 slot 43) store V = 1 - raw STM V; the new glTF path writes raw
-# UVs, so these two slots must be flipped explicitly to keep the old accepted orientation.  The
-# other 103 slots already match the old UE UVs (checked against SM_LZ_JP_ROOF02).
-LEGACY_UV_V_FLIP_SLOTS = frozenset({35, 43})
+# LXJ-482/LXJ-483: fixed client SS3DRendererForMuk.dll CTextureManager::AddTexture loads .tif/.TIF
+# through FUN_6400ba70 (0x6400ba70), which flips image rows; the material resolution must therefore
+# bind the client's TIF (not a DDS fallback) and the glTF UV must be V = 1 - raw for every STM
+# material whose name ends in .tif/.TIF.  The old NO_V_FLIP list (only slots 35/43) missed the other
+# TIF slots and is not the client rule.  Non-TIF (TGA/DDS) slots keep the raw UV.
 
 INPUTS = {
     "extracted/Map/17.stm":
@@ -692,6 +694,13 @@ def build_outputs(decoded):
 
     materials_by_index = {material["index"]: material for material in stm["materials"]}
     used_slots = sorted({group["material_slot"] for obj in objects for group in obj["groups"]})
+    # LXJ-483: client TIF textures load through the fixed AddTexture TIF branch, whose image loader
+    # flips rows (0x6400ba70).  Apply V=1-v to every client .tif material slot, not only the two
+    # historical NO_V_FLIP slots.  Derived from the STM material names so the rule stays tied to
+    # the fixed payload.
+    client_tif_slots = frozenset(
+        material["index"] for material in stm["materials"]
+        if material["name"].lower().endswith(".tif"))
     bucket_rows = []
     for slot in used_slots:
         material = materials_by_index.get(slot)
@@ -724,7 +733,7 @@ def build_outputs(decoded):
                 all_normals = False
             uv_start = len(uvs)
             uvs.extend(obj["uvs"])
-            if slot in LEGACY_UV_V_FLIP_SLOTS:
+            if slot in client_tif_slots:
                 for index in range(uv_start + 1, len(uvs), 2):
                     uvs[index] = 1.0 - uvs[index]
             for local in range(obj["vertex_count"]):
@@ -888,8 +897,8 @@ def build_ledger(decoded, outputs, bucket_rows):
         "outputs": output_hashes,
         "coordinate_contract": "gltf meters=(clientX*0.01, clientHeight*0.01, -clientZ*0.01); "
                                "UE after Interchange=(clientX, -clientZ, clientHeight) cm; "
-        "UV as stored (no flip), except legacy NO_V_FLIP material slots 35/43: V = 1-v "
-        "(LXJ-481 restore old accepted UE orientation)",
+        "UV as stored (no flip), except every client .tif/.TIF material slot: V = 1-v "
+        "(LXJ-482 fixed CN2025 AddTexture TIF loader flips image rows; LXJ-483 all TIF slots)",
         "notes": [
             "STM vertices are world coordinates; no GX_OBJECT transform is applied to them.",
             "glTF positions are metres (client cm * 0.01); Interchange multiplies glTF by 100 into UE cm.",

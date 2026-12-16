@@ -14,11 +14,13 @@ Editor / commandlet modes (Saved/ReplicaMapMaterials/17/command.json selects the
 
 Contracts (LXJ-465/466 data side is read-only here):
   * STM material name (168-byte record in 17.stm, parsed by replica_map_convert.py) is resolved to
-    a texture asset under /Game/Replica/Textures/Map from the LXJ-454 ledger.  Rule (same as the
-    old build_map_obj.convert_texture + research texture-fallback-candidates): basename stem,
-    case-insensitive, prefer dds, then tif, then tga; there are no duplicate (stem, ext) rows in
-    the Map bucket (verified in the plan).  This is a candidate resolution, not a proven runtime
-    identity; test4.TIF has no payload anywhere in the fixed inputs and gets MI_unresolved.
+    a texture asset under /Game/Replica/Textures/Map from the LXJ-454 ledger.  LXJ-482/483 fixed
+    the client-runtime identity: the fixed CN2025 CTextureManager::AddTexture loads .tif/.TIF
+    directly through its TIF branch and flips the image rows (SS3DRendererForMuk.dll 0x6400ba70),
+    with no DDS fallback; it tries DDS then TGA for .tga/.TGA materials.  Therefore STM .tif
+    slots require the TIF candidate, STM .tga slots use dds > tga, and only HFL/other fallbacks
+    keep the old dds > tif > tga candidate order.  test4.TIF has no payload anywhere in the fixed
+    inputs and gets MI_unresolved.
   * masked is an alpha heuristic: alpha_min < 128 and semi-transparent (0<a<255) pixels <= 30%.
     It reproduces the old cutout decision for n_grass_002/store_11 and keeps the gradient/banded
     alpha textures (17_floor_01, 17_floor_02, 54_nanju_water00) opaque.  The client's STM material
@@ -304,7 +306,7 @@ def decide_masked(stats):
             and stats["alpha_semi"] * 100.0 <= stats["pixels"] * MASK_SEMI_MAX_PERCENT)
 
 
-def resolve_texture(index, name):
+def resolve_texture(index, name, client_preference=None):
     """(chosen entry or None, problem or None, candidates list)."""
     base = os.path.basename(name.replace("\\", "/"))
     stem = os.path.splitext(base)[0].lower()
@@ -314,13 +316,28 @@ def resolve_texture(index, name):
         for entry in sorted(bucket[ext], key=lambda item: item["object_path"]):
             candidates.append({"ext": ext, "object_path": entry["object_path"],
                                "identity": entry["identity"]})
-    for ext in TEXTURE_PREFERENCE:
+    preference = client_preference or TEXTURE_PREFERENCE
+    for ext in preference:
         rows = bucket.get(ext) or []
         if len(rows) == 1:
             return rows[0], None, candidates
         if len(rows) > 1:
             return None, "ambiguous_%s" % ext, candidates
     return None, "missing_texture", candidates
+
+
+def stm_texture_preference(name):
+    """Client CTextureManager::AddTexture branch for this STM material name.
+
+    .tif/.TIF loads the TIF branch only (no DDS fallback); .tga/.TGA tries DDS then TGA.
+    The fixed client's TIF loader flips rows, which the converter compensates with V=1-v.
+    """
+    extension = os.path.splitext(os.path.basename(name.replace("\\", "/")))[1].lower()
+    if extension == ".tif":
+        return ("tif",)
+    if extension == ".tga":
+        return ("dds", "tga")
+    return None
 
 
 def sanitize_asset_stem(stem):
@@ -356,7 +373,8 @@ def build_plan():
         name = material["name"]
         base = os.path.basename(name.replace("\\", "/"))
         stem = os.path.splitext(base)[0].lower()
-        chosen, problem, candidates = resolve_texture(index, name)
+        chosen, problem, candidates = resolve_texture(
+            index, name, stm_texture_preference(name))
         alpha = None
         masked = False
         if chosen is not None:
@@ -492,10 +510,10 @@ def build_plan():
     plan = {
         "map": MAP_ID,
         "rule": {
-            "texture_resolution": "basename stem, case-insensitive, prefer dds > tif > tga, "
-                                  "Map bucket only (same rule as build_map_obj.convert_texture + "
-                                  "research texture-fallback-candidates; candidate, not proven "
-                                  "runtime identity)",
+            "texture_resolution": "LXJ-482/483 client identity: STM .tif requires .tif (the fixed "
+                                  "client AddTexture TIF branch has no DDS fallback and flips "
+                                  "image rows); STM .tga uses dds > tga; HFL/other fallbacks keep "
+                                  "dds > tif > tga.  Map bucket only.",
             "masked": "alpha_min < 128 and alpha_semi_pixels <= 30% (visual approximation; "
                       "client STM material flag/transparency semantics are not decoded)",
             "hfl_missing_tiles": "fall back to the most common used slot (%d: %s)"

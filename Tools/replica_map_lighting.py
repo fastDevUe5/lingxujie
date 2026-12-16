@@ -61,7 +61,7 @@ INPUTS = {
     "map_meta.json": (os.path.join(DATA_ROOT, "map_meta.json"),
                       "55248c08f9b05bb1bba0f87eba8644e4a072d3a45e77de987dc944ed7bcb1185"),
     "ledger.json": (os.path.join(DATA_ROOT, "ledger.json"),
-                    "0c179932d7350c72d1aff145ab30cdabe0890274dc77e8d92ec7603ecac4c081"),
+                    "1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b"),
 }
 
 ATMOSPHERE = {

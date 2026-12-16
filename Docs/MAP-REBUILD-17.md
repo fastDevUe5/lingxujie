@@ -4,9 +4,11 @@
 > 研究区基线：`607c9f4`；工程基线：`892da5d`（卡写入前）。
 > 本文只记录**数据侧**（固定载荷解码 → `Saved/ReplicaMap/17/`）；UE 导入/读回/几何验证关卡见
 > [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md)（LXJ-466）；材质/贴图绑定不在本管线。
-> **LXJ-481 更新（2026-12-16）**：旧 `NO_V_FLIP` 两个材质槽（35 `n_grass_002`、43 `jp_light00`）的最终 UE
-> UV 是源 V 的 `1-v`；新 glTF 管线显式翻这两槽，恢复旧已验收朝向。converter ledger 现为
-> `4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2`；其余 103 槽 UV 不变。
+> **LXJ-483 更新（2026-12-16，取代 LXJ-481 的 2 槽结论）**：固定 CN2025 客户端 TIF loader 对所有 `.tif/.TIF`
+> 翻行（`SS3DRendererForMuk.dll 0x6400ba70`，见 [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)）。
+> STM 的 14 个 `.tif` 槽（13 resolved + `test4` unresolved）glTF UV 全部写 `1-v`；其它 91 个 `.tga` 槽仍 raw。
+> converter ledger 现为 `1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b`。
+> **LXJ-481 历史更新（已被取代）**：当时只翻了 35/43 两槽，ledger 为 `4ebf4a63…`；其余 TIF 槽漏修。
 
 ## 1. 输入（只读；逐项 SHA-256 冻结在工具里）
 

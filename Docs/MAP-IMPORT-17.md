@@ -6,9 +6,15 @@
 > **LXJ-480 更新（2026-12-16）**：`L_ReplicaMap17` 最终 **287 actor** = 106 mesh + 23 lighting + 121 props + 32 FX +
 > 4 scatter + 1 `MX_PLAYERSTART`；106 STM + terrain 已用 `CTF_USE_COMPLEX_AS_SIMPLE` 做 walkable 碰撞；
 > 见 [`MAP-COLLISION-17.md`](MAP-COLLISION-17.md)。本文 §“未做碰撞/PlayerStart”是 LXJ-466/468 当时状态。
-> **LXJ-481 更新（2026-12-16）**：槽 35 `n_grass_002` / 43 `jp_light00` 的 UV V 翻回旧已验收 `1-v`；
+> **LXJ-481 历史更新（2026-12-16，已由 LXJ-483 取代）**：槽 35 `n_grass_002` / 43 `jp_light00` 的 UV V 翻回旧已验收 `1-v`；
 > converter ledger `4ebf4a63…`；reimport 只重导这 2 个桶（`REIMPORT_PENDING_BEFORE: 2`，`REIMPORT_VERIFY: PASS`），
 > 材质绑定 `MATERIAL_BIND: PASS`；import verify ledger `10e9290a…`；最终 level manifest 仍 `f9267756…`、287 actor。
+> **LXJ-483 更新（2026-12-16，取代 LXJ-481 的 2 槽结论）**：固定客户端 TIF loader 对所有 `.tif` 翻行；STM 全部
+> 14 个 TIF 槽（13 resolved；`test4` 96 unresolved）+ 材质 35/69 改绑 TIF；converter ledger `1b03013c…`；
+> reimport 12 个变化桶（`REIMPORT_RUN: 12 / PASS`）；材质只修 2 个 MIC（grass/store BaseTex），
+> `MATERIAL_BIND: PASS`；第二次 import verify `UV_MISMATCH: 0 / MAP_IMPORT_VERIFY: PASS`，
+> import verify ledger `d50548bd…`；level manifest 仍 `f9267756…` / 287 actor；详见
+> [`MAP-TEXTURE-V-TRUTH-17.md`](MAP-TEXTURE-V-TRUTH-17.md)。
 
 ## 1. 结论（measured）
 
@@ -179,7 +185,8 @@ py Tools\harvest_skill.py --check      # class register is up to date
   关卡 106+3 actor 与重开读回；截图与现场恢复。
 - **盲区**：
   - **没有材质/贴图绑定**：导入时 `import_materials=False`，材质槽引用引擎 `WorldGridMaterial`；画面是灰模。
-    截图只证明几何位置/组合正确，不证明贴图/UV 朝向的最终视觉正确（新管线 UE UV=源 UV，旧 NO_V_FLIP 白名单已退役）。
+     截图只证明几何位置/组合正确，不证明贴图/UV 朝向的最终视觉正确（新管线 UE UV=源 UV；**LXJ-483 后：客户端
+     `.tif` 必须绑 TIF 且 UV=1-raw**；旧 NO_V_FLIP 两槽白名单不完整，见 `MAP-TEXTURE-V-TRUTH-17.md`）。
   - **顶点色只验证 API 口径**：VCL 全 `0xFFFFFFFF`，`HasVertexColors` 对全白返回 false，不能证明 `COLOR_0` 通道存在；
     sRGB→linear（`GLTFMeshFactory.cpp:720-723`）未逐值对账。
   - **法线未逐值读回**：`recompute_normals=False` 保留源法线（STM 法线随 Z 取反），terrain 由官方生成平面法线；
