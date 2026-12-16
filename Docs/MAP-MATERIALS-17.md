@@ -156,14 +156,15 @@ py Tools\harvest_skill.py --check   # class register is up to date
   - **视觉/光照**：材质只有 base color + roughness 近似，不声称客户端光照/透明混合/法线/高光/双面语义。
     本卡当时的「默认机位正面偏暗」已由 **LXJ-468（2026-12-16）查明并修复**：根因是 STM 绕序与源顶点法线相反
     （105 桶 99.91% 采样；旧 OBJ 管线反写面、新 glTF 管线没反写），已反写绕序重导 105 桶（`WINDING_MISMATCH: 0`）并
-    验证材质绑定仍在（`SLOTS_OK: 105/105 / MATERIAL_BIND: PASS`）；L_ReplicaMap17 仍只有 3 个验证光照，没有原作的
-    17 灯/雾/后处理/边缘光（LXJ-469）。
+    验证材质绑定仍在（`SLOTS_OK: 105/105 / MATERIAL_BIND: PASS`）。L_ReplicaMap17 在 LXJ-469（2026-12-16）加了
+    17 盏 `GX_LIGHT` 点光 + UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog
+    （见 `MAP-LIGHTING-17.md`；关卡共 129 actor），灯光/天空按 owner 指示用 UE 原生配方，不逐值复刻客户端。
   - **地面图对照**只到旧已验收 PNG（index/shade 相同、atlas/macro ±1），不是客户端运行画面；GUI 编辑器内 pilot 的资产保存会产生缩略图
     （实测 12 条正常），全量 104 条走 commandlet（CPU，无缩略图）；`Content` 新资产不入 git，按 §4 重建。
 
 ## 7. 下一步
 
-- 17 盏 `GX_LIGHT` / 雾 / 后处理 / 边缘光复刻（LXJ-469；默认机位正面偏暗的绕序根因已由 LXJ-468 修复，见 §6）；
+- 17 盏 `GX_LIGHT` / UE 原生氛围已由 LXJ-469（2026-12-16）完成；默认机位正面偏暗的绕序根因已由 LXJ-468 修复（见 §6）；
 - Map 域 MOD/CHR 摆件/特效（137 条 GX_OBJECT 的 121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性/PIE；
 - 其余 71 张图 / 19 号图按固定载荷管线铺开。
 

@@ -530,5 +530,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L039",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "UE 方向光 yaw 读回会归一化（215→-145），角度比较必须按 mod 360",
+    "evidence": "LXJ-469 首次 build: RimLight rotation readback [0, -22, -145] != plan [0, -22, 215], ATMOSPHERE_VERIFY: FAIL; 215 与 -145 相差整 360",
+    "rule": "读回/比较 UE Rotator（yaw/pitch/roll）时用 (a-b) mod 360 取最小差，不直接与原值比较；写 215 读回 -145 是等价的",
+    "check": "bash Tools/uepy.sh Tools/replica_map_lighting.py (mode verify) -> ATMOSPHERE_MISMATCH: 0 / LIGHTING_VERIFY: PASS",
+    "repro": "build lighting -> ATMOSPHERE_VERIFY: PASS / LIGHTING_RERUN_CHANGED: 0",
+    "second_check": "UE actor.get_actor_rotation() readback shows yaw -145 for the planned 215 (mod 360 difference 0)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

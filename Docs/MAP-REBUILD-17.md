@@ -108,4 +108,5 @@ UE 导入/读回/几何验证关卡已由 LXJ-466 完成（见 [`MAP-IMPORT-17.m
 105 桶 + terrain → `/Game/Replica/Map/17/` 106 个 `UStaticMesh`，`/Game/Maps/L_ReplicaMap17`。
 材质/贴图绑定已由 LXJ-467（2026-12-16）完成：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 STM 材质槽 + terrain 地面材质，
 资产在 `/Game/Replica/Map/17_Materials/`）。LXJ-468 已反写 STM 绕序并重导（默认机位偏暗根因），见 `MAP-IMPORT-17.md` §10。
-下一卡：17 灯/雾/后处理复刻（LXJ-469）、Map 域摆件/特效、碰撞/可走性，另行处理。
+灯光/氛围已由 LXJ-469（2026-12-16）完成（17 盏 `GX_LIGHT` 点光 + UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog，
+见 `MAP-LIGHTING-17.md`；关卡 129 actor）。下一卡：Map 域摆件/特效、碰撞/可走性，另行处理。

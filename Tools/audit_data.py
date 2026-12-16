@@ -1,4 +1,4 @@
-"""Data-level audit of the Lanzhou 17 reconstruction (fixed-payload pipeline, LXJ-465/466).
+"""Data-level audit of the Lanzhou 17 reconstruction (fixed-payload pipeline, LXJ-465/466; lights LXJ-469).
 
 The old OBJ / V-flip / ground-bake / props checks are RETIRED: they read research intermediates
 (`stm_exact/`, `maps/`, `terrain/`) that no longer exist after the 2026-12-15 research rebuild
@@ -28,6 +28,7 @@ SKILL_TOKENS = (
     "replica_map_import.py --verify-inputs",
     "replica_map_verify.py",
     "replica_map_materials.py",
+    "replica_map_lighting.py",
     "FIXED_PAYLOAD_17",
     "(clientX, clientHeight, -clientZ) × 0.01",
 )

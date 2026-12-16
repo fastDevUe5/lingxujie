@@ -58,6 +58,14 @@ EXPECTED_TERRAIN_VERTICES = 263169
 EXPECTED_TERRAIN_TRIANGLES = 524288
 EXPECTED_INPUTS = 11
 EXPECTED_OUTPUTS = 115
+# LXJ-469: the verification level now carries the full LXJ-469 lighting set on top of the 3
+# original scaffold classes.  Update this contract together with replica_map_lighting.py.
+LEVEL_LIGHTING_CLASSES = ("DirectionalLight", "SkyLight", "SkyAtmosphere", "PointLight",
+                          "PostProcessVolume", "ExponentialHeightFog")
+EXPECTED_LEVEL_LIGHTING = {"DirectionalLight": 2, "SkyLight": 1, "SkyAtmosphere": 1,
+                           "PointLight": 17, "PostProcessVolume": 1,
+                           "ExponentialHeightFog": 1}
+EXPECTED_LEVEL_LIGHTING_ACTORS = 23
 GLTF_UNIT_SCALE = 100.0
 POSITION_TOLERANCE = 0.01          # cm (float32 at ~50000 cm quantises to ~0.004)
 UV_TOLERANCE = 1e-4
@@ -738,7 +746,7 @@ def mode_verify():
 def _actor_manifest(actors, expected_meshes):
     rows = []
     mesh_actors = 0
-    scaffold = {"DirectionalLight": 0, "SkyLight": 0, "SkyAtmosphere": 0}
+    scaffold = {klass: 0 for klass in LEVEL_LIGHTING_CLASSES}
     mesh_mismatch = 0
     extra_mesh = 0
     for actor in actors:
@@ -804,8 +812,8 @@ def mode_level():
     manifest, mesh_actors, scaffold, mesh_mismatch = _actor_manifest(
         actors.get_all_level_actors(), expected_meshes)
     ok = (mesh_actors == EXPECTED_ASSETS and mesh_mismatch == 0
-          and scaffold == {"DirectionalLight": 1, "SkyLight": 1, "SkyAtmosphere": 1}
-          and len(manifest["rows"]) == EXPECTED_ASSETS + 3)
+          and scaffold == EXPECTED_LEVEL_LIGHTING
+          and len(manifest["rows"]) == EXPECTED_ASSETS + EXPECTED_LEVEL_LIGHTING_ACTORS)
     log("LEVEL_ACTORS: %d   LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
         % (mesh_actors, sum(scaffold.values()), mesh_mismatch))
     log("LEVEL_EXTRA_ACTORS: %d   LEVEL_MANIFEST_SHA256: %s"

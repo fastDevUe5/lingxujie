@@ -26,9 +26,10 @@
   `Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png` 对照旧图 `ReplicaMap17_materials_plaza.png`（朱红屋面/白墙窗格恢复受光）。
   详见 §10。
 - **几何验证关卡** `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ 3 个验证光照
-  （Sun / SkyLight / SkyAtmosphere），`LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL: PASS`；
+  （Sun / SkyLight / SkyAtmosphere；LXJ-466 时），`LEVEL_MESH_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL: PASS`；
   `LEVEL_MANIFEST_SHA256: 432b2bd419af6f31766c50a34889f7b79ec146758f1b840f7f28e2cc464561b0`，重建一次 `LEVEL_RERUN_CHANGED: 0`。
   重开编辑器读回 `LEVEL_REOPEN: PASS`（106 + 3，含恢复 `L_Character` 与原相机）。
+  **LXJ-469 后**同一关卡为 106 mesh + 23 灯光/氛围 actor（见 `MAP-LIGHTING-17.md`）。
 - 截图（兰州默认机位，新关卡）：`Saved/Screenshots/ReplicaMap17_plaza.png`（灰模，见盲区：未绑材质/贴图）。
 
 ## 2. 数据侧修正（LXJ-466 发现并修复，LXJ-465 输出因此重算）
@@ -148,7 +149,7 @@ py Tools\replica_map_import.py --verify-inputs
 # MAP_IMPORT_VERIFY: PASS
 '{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_verify.py
-# LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0
+# LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23（LXJ-466 时为 3）/ LEVEL_MESH_MISMATCH: 0
 # RESTORED_LEVEL: /Game/Maps/L_Character / CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS
 
 py Tools\audit_data.py
@@ -177,7 +178,8 @@ py Tools\harvest_skill.py --check      # class register is up to date
     不重算法线。
   - **碰撞/可走性/PIE/玩法未做**：`mesh_pipeline.collision=False`，STM collision blob（212,708 B）未转成 UE 碰撞资产；
     没有 PlayerStart/玩法 actor。
-  - **灯光不是 17 灯复刻**：关卡只有 Sun/SkyLight/SkyAtmosphere 三个验证脚手架（参数照 `build_level.py` 的 daylight 配方）。
+  - **灯光**：LXJ-466 当时只有 Sun/SkyLight/SkyAtmosphere 三个验证脚手架；LXJ-469（2026-12-16）已加 17 盏 `GX_LIGHT` 点光 +
+  UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog（见 `MAP-LIGHTING-17.md`），关卡共 129 actor；仍无摆件/碰撞/玩法。
   - **摆件/特效/散布未做**：137 个 GX_OBJECT 的植被/物件、10 火、2 烟、4 个 `Map_17_*` 均不在本卡；19 号图/其余 71 张图不在本卡。
   - 关卡 `L_ReplicaMap17.umap` 与 106 个 `.uasset` 在 Content（不入 git，按硬约束 5）；可由 `Tools/replica_map_import.py`
     （commandlet 的 import/level 模式）重建，但需要先重跑数据侧转换。
@@ -196,8 +198,8 @@ py Tools\harvest_skill.py --check      # class register is up to date
 
 - 材质/贴图绑定 → **已由 LXJ-467（2026-12-16）完成**：见 [`MAP-MATERIALS-17.md`](MAP-MATERIALS-17.md)（105 个 STM 槽 + terrain 地面材质，
   104 个资产在 `/Game/Replica/Map/17_Materials/`，`MATERIAL_BIND: PASS`）；terrain 仍保留零 UV，地面材质用 `WorldPosition` 推 UV。
-- 17 盏 GX_LIGHT、Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；默认机位正面偏暗的根因已由
-  LXJ-468 查明并修复（STM 绕序反写重导，见 §10），灯光/氛围排 LXJ-469；
+- Map 域 MOD/CHR 摆件/特效、碰撞（STM collision blob）、PlayerStart/可走性；默认机位正面偏暗的根因已由 LXJ-468 修复
+  （STM 绕序反写重导，见 §10），灯光/氛围已由 LXJ-469 完成（见 `MAP-LIGHTING-17.md`）；
 - 其余 71 张图/19 号图按同一固定载荷管线铺开；旧 `build_map_obj.py`/`bake_ground.py` 只作历史参照。
 
 ## 10. LXJ-468 绕序修正（2026-12-16）
@@ -224,7 +226,9 @@ py Tools\harvest_skill.py --check      # class register is up to date
   全部 `*_MISMATCH: 0`（含 `WINDING_MISMATCH: 0`）、第二次 `RERUN_CHANGED: 0 / LEDGER_SHA256: 82220d6e… / MAP_IMPORT_VERIFY: PASS`；
   `replica_map_materials.py` → `SLOTS_OK: 105/105 / WORLDGRID: 0 / ASSETS: expected=104 registry=104 / RERUN_CHANGED: 0 / MATERIAL_BIND: PASS`；
   `replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 3 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS`
-  （关卡 actor 集不变）。
+  （关卡 actor 集不变；LXJ-469 后该字段为 23）。
 - **截图**：`Saved/Screenshots/ReplicaMap17_winding_fix_plaza.png`（同一默认机位）与 `ReplicaMap17_winding_fix_overview.png`；
   旧图 `ReplicaMap17_materials_plaza.png` 对照：旧图屋瓦/墙体近黑，新图朱红屋面、白墙窗格、墙裙恢复受光。
   结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 (8950,-6200,3900) yaw 0 pitch -2（`reset_view.py`），`Status.ps1` `windows: none`。
+- 后续：LXJ-469（2026-12-16）在 `L_ReplicaMap17` 上加了 17 盏 `GX_LIGHT` 点光 + 6 个 UE 原生氛围 actor（见 `MAP-LIGHTING-17.md`，
+  关卡 129 actor）；重跑 `replica_map_import.py mode_level` 会清空灯光 actor，需再跑 `replica_map_lighting.py` 的 `{"mode":"build"}`。

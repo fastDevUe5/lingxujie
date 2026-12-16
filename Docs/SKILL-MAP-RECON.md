@@ -60,8 +60,9 @@ py Tools\replica_map_import.py --verify-inputs    # INPUTS: PASS / PLAN_ASSETS: 
 ```
 
 - 资产根 `/Game/Replica/Map/17/`：105 个 `stm_material_###` + `terrain`（共 106 个 `UStaticMesh`，`import_materials=False` 不生成材质资产）。
-- 几何验证关卡 `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ Sun/SkyLight/SkyAtmosphere
-  三个验证光照；**不是**成品关卡（无材质/贴图绑定、17 灯、摆件、碰撞/玩法）。
+- 几何验证关卡 `/Game/Maps/L_ReplicaMap17`：106 个 StaticMeshActor（identity，顶点已是世界坐标）+ LXJ-469 的 23 个灯光/氛围 actor
+  （Sun/RimLight/SkyLight/SkyAtmosphere/HeightFog/PostProcess + 17 个 `MX_LIGHT_*` 点光，共 129）；**不是**成品关卡
+  （无摆件、碰撞、PlayerStart/玩法）。
 - 读回口径（pilot 实测）：UE 位置 `(x,z,y)×100`；顶点顺序 = 源 POSITION 顺序；三角角序 = glTF 索引顺序（UE 不反转）；
   UV = 源 UV（无 V 翻转）；材质槽名 = Interchange `SanitizeName(材质名)`；terrain 允许 `[]` 或 `["-1"]` 槽、UV0 为零。
 - 数据门禁：`py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧 OBJ/V-flip/ground/props 检查已退役）。
@@ -89,6 +90,24 @@ py Tools\replica_map_materials.py --bake             # BAKE: PASS（4 张地面 
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapMaterials\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/replica_map_materials.py   # MATERIAL_BIND: PASS（SLOTS_OK 105/105）
 ```
+
+**灯光/氛围（LXJ-469，2026-12-16）**：`Tools/replica_map_lighting.py`。owner 明确：灯光小细节/天空不刻意复刻客户端，
+优先 UE 自带。17 盏 `GX_LIGHT` 点光颜色/位置来自固定载荷 `17.map`（`Saved/ReplicaMap/17/lights.jsonl`），
+`world = (x, -z, hfl_height(x,z) + 420)`、强度 25 / 半径 420 / 不投影（D25 观感值）；另有 6 个 UE 原生氛围 actor
+（Sun 7.5 / -42°/35°、SkyLight 1.25、SkyAtmosphere、RimLight 0.9、PostProcess grade、HeightFog 0.004），照
+`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor。
+
+```powershell
+py Tools\replica_map_lighting.py --verify-inputs    # INPUTS: PASS / LIGHTS: 17（7×FF96FF96 + 10×FFC8FFC8）
+py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py   # LIGHTING_BUILD: PASS（重跑 RERUN_CHANGED: 0）
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py   # LIGHTING_VERIFY: PASS（17 灯 + 6 氛围）
+```
+
+**重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
+`replica_map_lighting.py` 的 `{"mode":"build"}`；`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23`。
 
 ---
 
@@ -282,6 +301,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] `py Tools/audit_data.py` 最后一行 `skill doc : matches FIXED_PAYLOAD_17`（旧四项检查已退役）
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
+- [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

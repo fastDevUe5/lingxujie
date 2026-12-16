@@ -10,6 +10,9 @@
 > **2026-12-16 更新（LXJ-468）**：STM 源三角是 D3D CW 前面，`replica_map_convert.py` 现在导出时反写为 glTF CCW
 > （`STM_WINDING_NORMAL_AGREE: 194062/194229 (99.91%)`）；几何变了用 `replica_map_import.py` 的 `reimport` 模式重导
 > （`REIMPORT_DONE: 106/106`），材质绑定保留（`SLOTS_OK: 105/105`），见 [`MAP-IMPORT-17.md`](MAP-IMPORT-17.md) §10。
+> **2026-12-16 更新（LXJ-469）**：17 号图灯光/氛围见 [`MAP-LIGHTING-17.md`](MAP-LIGHTING-17.md)：17 盏 `GX_LIGHT` 点光
+> （颜色/位置来自固定载荷，强度 25/半径 420/离地 420，D25）+ UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog；
+> `/Game/Maps/L_ReplicaMap17` 共 129 actor（106 mesh + 23 lighting）。
 
 ---
 
@@ -177,5 +180,6 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `extract_pak_entry.py` | 研究区 `tables/pak_entries_exact.csv`、`client_paks/<pak>` | 按名字取出一个 pak 条目到指定目录（校验 `.mod` 块走完 tail=0） |
 | `audit_data.py` | `Saved/ReplicaMap/17/`（固定载荷账）、`Docs/SKILL-MAP-RECON.md` | 只读（旧 OBJ/V-flip/ground/props 检查已退役） |
 | `replica_map_convert.py` / `replica_map_import.py` / `replica_map_verify.py` | 研究区固定载荷 `17.{stm,hfl,vch,vcl,map}`；`Saved/ReplicaMap/17/**` | `Saved/ReplicaMap/17/**`（数据账/glTF）、`/Game/Replica/Map/17/**`（106 StaticMesh）、`/Game/Maps/L_ReplicaMap17`；绕序/法线门禁在 `--verify`（§1b/LXJ-468） |
+| `replica_map_lighting.py` | `Saved/ReplicaMap/17/{lights.jsonl,map_meta.json,ledger.json}`、研究区 `17.map`/`17.hfl` | `Saved/ReplicaMapLighting/17/{lighting_plan.json,ledger.json,build.json,verify.json}`、`/Game/Maps/L_ReplicaMap17` 的 17 点光 + 6 氛围 actor（共 129；Content 不入库） |
 | `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |
 | `audit_scene.py` | 关卡 | 只读 |
