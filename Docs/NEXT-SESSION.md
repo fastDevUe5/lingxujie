@@ -13183,3 +13183,95 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 - 建议：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（`GX_OBJECT` 137 条已全部落地：121 摆件 + 12 FX + 4 scatter）；
 - 可选：核查/改进植被材质颜色（绿树 diffuse）与灌木悬空；其余 71 张图 / 19 号图按固定载荷管线铺开。
+
+## 515. LXJ-473 完成：17 号图植被叶卡颜色来源修正（绿树/绿草恢复绿色，7 新 MIC + 19 槽，L_ReplicaMap17 286 actor，2026-12-16）
+
+### 结论
+
+- LXJ-473（`map_rebuild` · 17 号图植被叶卡颜色来源修正）完成。工作提交 `d84fd6e`。owner 指出“摆件有些地方感觉没对，是不是
+  漏掉法线/镜像处理”。**先排除法线/镜像**：4 个 scatter MOD 导出（`a,c,b` 反绕序）顶点法线·几何法线同向 **100%**
+  （36,404/57,568/38,216/76,590 顶点，0 反向）；4 个 scatter MOD 与 LXJ-470 同模树（basic_tree_01/04、basic_bush_01/02）
+  按顶点序 Kabsch 拟合 **proper（det=+1）rms=0.00**（Bark/Leaf 精确对，灌木/非均匀 scale 对 rms 0.02–76），顶点/旋转/缩放
+  与 NODE_TM 烘焙一致，**没有漏镜像**。真正根因是 **叶卡颜色来源**：`pfefab_tree_leaves_*` / `pfefab_grass_*` 的 diffuse 是颜色
+  （绿 leaves_6–9、红 leaves_1–4；绿 grass_4–6、橙 grass_1–3），opacity 是另一套颜色变体、只有 alpha 有效；二者 alpha
+  逐像素相同（0/16384 像素差>8，leaves/grass/bamboo 全部对）。LXJ-470 的“opacity 作 BaseTex”把 greenbush/greentree、
+  basic_tree_04/basic_bush_01、basic_grass_02 全部染成红/橙色。
+- **修正**：`replica_map_objects.model_materials` 与 `replica_map_scatter.model_materials` 改为 masked 叶卡 **BaseTex = diffuse**
+  （颜色取 diffuse；opacity 非空只决定 masked）。bamboo `Branch_*` 保持 owner 2026-11-29 已确认的统一绿色（`bamboo_branch`
+  作 BaseTex），红树/红灌木/basic_grass_01（diffuse==opacity）不变。**不新建贴图**（leaves_6–9、grass_4–6 的 `__tif` 已在
+  `/Game/Replica/Textures/Map`）。
+- **资产/绑定**：新建 **7 个 MIC**（≤12，运行中 GUI 编辑器内官方 `MaterialInstanceConstant` API，父 `M_Map17_Masked`）：
+  `MI_pfefab_tree_leaves_{6,7,8,9}`、`MI_pfefab_grass_{4,5,6}`（BaseTex = 对应 diffuse 贴图）。`replica_map_objects`
+  `{"mode":"build-assets"}` → `MESHES_IMPORTED: 0 / MICS_CREATED: 7 / SLOTS_CHANGED: 11 / MESH_ASSETS: 10/10 /
+  MIC_ASSETS: 19/19`（首次 `ASSETS_RERUN_CHANGED: 1`，再跑 `0/0/0` → `ASSETS_BUILD: PASS`）；重绑 `basic_tree_04`/`basic_bush_01`
+  8 槽 → leaves_{9,7,8,6}、`basic_grass_02` 3 槽 → grass_{5,4,6}。`replica_map_scatter` `{"mode":"build"}` →
+  `MESHES_IMPORTED: 0 / SLOTS_BOUND: 8 / MESHES: 4/4 / MICS: 9/9 / SLOTS: 18/18`（首次 `SCATTER_RERUN_CHANGED: 1`，再跑
+  `SLOTS_BOUND: 0 / 0 → PASS`），重绑 greenbush/greentree 8 槽（槽名不变；红树/树皮槽不变）。
+- **验证/回归**：`replica_map_objects --verify-inputs` → `MATERIALS: 19`（plan SHA `dbeb9378083869e21ba34d27c818f4991eea19705aa6fa70224489407f04ff07`），
+  `--verify` 两次 → `MIC_ASSETS: 19/19 / PROP_ACTORS: 121 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS`；
+  `replica_map_scatter --verify-inputs` → `MICS: 9`（plan SHA `1980c25b3a40688afba63b0238d71aa89c00c8af77aa024da018dfeac424fc38`），
+  `--verify` 两次 → `ASSETS: 4/4 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 /
+  RERUN_CHANGED: 0 / SCATTER_VERIFY: PASS`（`SCATTER_LEDGER_SHA256: 4d341c75…`）；4 个 glTF 哈希不变（只改颜色来源）。
+  `replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 /
+  LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_REOPEN: PASS`；灯光 verify → `LIGHTING_VERIFY: PASS`
+  （`RERUN_CHANGED: 0`）；FX verify → `FX_VERIFY: PASS`（`RERUN_CHANGED: 0`，286）。
+- **截图**：同机位重拍 `Saved/Screenshots/ReplicaMap17_scatter_{plaza,gate,aerial}.png`（另有 `_before.png` 旧图保留）：
+  门楼前中间/右侧树、广场左侧墙后树、右侧草叶由红/橙变**绿色**，红树/红灌木仍红；alpha 镂空正常。
+  结束停默认机位；`Status.ps1`：`L_ReplicaMap17 | actors 286`、`default view: yes`、`windows: none`。
+- **门禁**：`audit_data.py` → `inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17`（SKILL token 加
+  `MI_pfefab_tree_leaves_9`）；`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` →
+  `RESULT: clean`；`harvest_skill.py --check` → up to date；`retro.py check` → OK；retro L043（叶卡颜色来源，enforced）。
+- **盲区**：未与原客户端逐像素比对（颜色按旧结论 + alpha 像素统计 + 截图判断）；bamboo 统一绿色仍是 owner 工程选择；
+  `pfefab_tree_leaves_5` 固定载荷缺（未用）；不改几何/法线/坐标（LXJ-472 世界坐标与 proper 拟合结论保留）；不做
+  collision/PlayerStart/可走性/PIE；Content 与截图不入 git；重跑 `replica_map_import.py mode_level` 会清空，需重跑四个 build。
+
+### 怎么验证
+
+```powershell
+py Tools\preflight.py
+# PREFLIGHT: ready
+py Tools\replica_map_objects.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / PLACED: 121 / MODELS: 10 / MATERIALS: 19 / INPUTS: PASS
+py Tools\replica_map_objects.py --verify
+# RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
+py Tools\replica_map_scatter.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / MODELS: 4 / INSTANCES: 78 / SLOTS: 18 / MICS: 9 / WORLD_BAKED: PASS / INPUTS: PASS
+py Tools\replica_map_scatter.py --verify
+# RERUN_CHANGED: 0 / SCATTER_PLAN_SHA256: 1980c25b… / SCATTER_PLAN_VERIFY: PASS
+
+'{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py
+# MESHES_IMPORTED: 0 / MICS_CREATED: 7 / SLOTS_CHANGED: 11 / MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / ASSETS_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py
+# MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / PROP_ACTORS: 121 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py
+# MESHES_IMPORTED: 0 / SLOTS_BOUND: 8 / MESHES: 4/4 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py
+# ASSETS: 4/4 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / RERUN_CHANGED: 0 / SCATTER_VERIFY: PASS
+
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_REOPEN: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py
+# LIGHTING_VERIFY: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py
+# FX_VERIFY: PASS（LEVEL_TOTAL_ACTORS: 286）
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools/harvest_skill.py --check   # class register is up to date
+```
+
+完整资料（颜色规则、alpha 统计、法线/镜像核查、MIC/槽表、覆盖/盲区）见 `Docs/MAP-SCATTER-17.md` §5、`Docs/MAP-OBJECTS-17.md` §4。
+
+### 下一步
+
+- owner 已同意继续：下一卡做 **STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证**；
+- 可选：灌木实例悬空核查（底点−HFL −816..+1415 cm 未逐一核实）；其余 71 张图 / 19 号图按固定载荷管线铺开。
