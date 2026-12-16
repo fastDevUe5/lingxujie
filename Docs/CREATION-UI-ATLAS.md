@@ -63,10 +63,22 @@
 - 代码里用 `FSlateBrush::SetUVRegion` 选矩形（`LXJCreationWidget.cpp` 的 `MakeAtlasBrush`）；资产缺失时保留旧的深色兜底背景/文字按钮（不崩）。
 - 改面板后：`powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1`（只改 .cpp，无类布局变化 → Live Coding）；浮窗 PIE + `SlateInspectorToolset` 验收。
 
+## 3b. UI 文本表：`Image/image_msg.bin`
+
+- 接口脚本里的 `#TEXT 173` / `#BTNTEXT 50` 等 id 解析在这张表里：CMHFile `version=20270716 type=18468 payload=22117 base=20230131 mode=aes-256-ecb`，解码为 **GBK** 文本（每行 `id<TAB>文本`；`image_msg.bin` 文本表解码实测）。
+- 复现：
+  ```bash
+  py Tools/prepare_ui_text.py
+  # 期望：decoded 22117 bytes as gbk ...；打印 33 检测 / 38 名称 / 41 发型 / 42 脸型 / 44 武器 /
+  #       50 创建 / 51 性别 / 52 身高 / 53 体型 / 173 创建角色 / 224 取消；写 Assets/UI/char_make/ui_text_ids.tsv
+  ```
+- 创建面板用到的 id（**已核实**）：`33 检测`、`38 名称`、`41 发型`、`42 脸型`、`44 武器`、`50 创建`、`51 性别`、`52 身高`、`53 体型`、`173 创建角色`、`224 取消`。
+  **旧工程文档/代码里的「名字 / 头发 / 脸 / 体格 / 重名检查」是转写偏差**，2026-12-16 起已按上表改正（LXJ-501）。
+- `image_msg.bin` 里**没有**创建选项的中文名（如 侠士/啡色短发/鹰眼）；那些来自 `Assets/UI/char_make_options.json` / `DT_CharMakeOptions` 的旧研究表（本块未重新核实）。
+
 ## 4. 还没解决
 
-- **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），很可能是 Windows 系统字体（假设，未证实）。现在用引擎默认字体。
-- **文字 id → 中文** 的中文文本未重新核对（见上）。
+- **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），`MHCN.ini` 是不透明字节流；扫描散装 exe/dll 只查到启动器的字体名（`MHExecuter.exe` 的 Arial、`MHAutoPatch.exe` 的 宋体/MS Shell Dlg），**没有找到游戏内字体名**。很可能是 Windows 系统字体（**假设**，未证实）。现在用引擎默认字体。
 - **数值条（GUAGEBAR）** 仍用 `USlider` 的颜色样式，没有换成图集里的数值条/手柄。
-- 标题栏/按钮的文字阴影、hover 颜色按脚本数值做了近似（`#BTNTEXT` 的 225/255 颜色语义未完全核实）。
+- 标题栏/按钮的文字阴影、hover 颜色按脚本数值做了近似（`#BTNTEXT` 的 225/255 颜色语义未完全核实）；名字框的提示文字已去掉（原作用空框）。
 - 本块只测了 1286×760 的浮窗 PIE。

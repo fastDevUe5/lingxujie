@@ -1,0 +1,13 @@
+# from client/Image/image_msg.bin (CMHFile decoded, research mhfile_codec)
+# id	label
+33	检测
+38	名称
+41	发型
+42	脸型
+44	武器
+50	创建
+51	性别
+52	身高
+53	体型
+173	创建角色
+224	取消

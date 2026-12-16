@@ -245,8 +245,8 @@ void ULXJCreationWidget::SetBuild(float InBuild)
 
 void ULXJCreationWidget::StepRow(int32 Delta)
 {
-	static const TCHAR* RowLabelsText[RowCount] = {
-		TEXT("性别"), TEXT("头发"), TEXT("脸"), TEXT("武器"), TEXT("身高"), TEXT("体格")
+	const TCHAR* RowLabelsText[RowCount] = {
+		TEXT("性别"), TEXT("发型"), TEXT("脸型"), TEXT("武器"), TEXT("身高"), TEXT("体型")
 	};
 
 	SelectedRow = (SelectedRow + Delta + RowCount) % RowCount;
@@ -394,11 +394,11 @@ bool ULXJCreationWidget::TryCommit()
 	{
 		if (StatusText)
 		{
-			StatusText->SetText(FText::FromString(TEXT("请先输入角色名字")));
+			StatusText->SetText(FText::FromString(TEXT("请先输入角色名称")));
 		}
 		if (NameBox)
 		{
-			NameBox->SetError(FText::FromString(TEXT("请先输入角色名字")));
+			NameBox->SetError(FText::FromString(TEXT("请先输入角色名称")));
 		}
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: create blocked - name is empty"));
 		return false;
@@ -580,7 +580,7 @@ void ULXJCreationWidget::BuildTree()
 	// Name row: label 21,56; edit box 60,50 120x21; overlap-check button 185,52 56x19.
 	// The client paints the edit box with atlas rect (852,195)-(972,216) and white text at x=10.
 	// Name uniqueness is a creation service that does not exist yet, so that button is disabled, not a fake check.
-	Place(Canvas, MakeText(WidgetTree, TEXT("名字"), PanelInk, 11, FName(TEXT("NameLabel"))), 21.f, 56.f, 40.f, 16.f);
+	Place(Canvas, MakeText(WidgetTree, TEXT("名称"), PanelInk, 11, FName(TEXT("NameLabel"))), 21.f, 56.f, 40.f, 16.f);
 	if (Atlas)
 	{
 		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, FBox2D(FVector2D(852.f, 195.f), FVector2D(972.f, 216.f)),
@@ -601,13 +601,12 @@ void ULXJCreationWidget::BuildTree()
 		NameStyle.TextStyle.Font.Size = 11;
 		NameBox->SetWidgetStyle(NameStyle);
 	}
-	NameBox->SetHintText(FText::FromString(TEXT("请输入名字")));
 	NameBox->SetText(FText::FromString(Name));
 	NameBox->SetClearKeyboardFocusOnCommit(true);
 	NameBox->OnTextChanged.AddDynamic(this, &ULXJCreationWidget::OnNameChanged);
 	Place(Canvas, NameBox, 60.f, 50.f, 120.f, 21.f);
 
-	if (UButton* Overlap = MakePanelButton(WidgetTree, Atlas, TEXT("重名检查"), 9, FName(TEXT("Button_OverlapCheck"))))
+	if (UButton* Overlap = MakePanelButton(WidgetTree, Atlas, TEXT("检测"), 9, FName(TEXT("Button_OverlapCheck"))))
 	{
 		Overlap->SetIsEnabled(false);
 		Place(Canvas, Overlap, 185.f, 52.f, 56.f, 19.f);
@@ -621,9 +620,11 @@ void ULXJCreationWidget::BuildTree()
 	}
 
 	// Option rows, in the client's order: sex / hair / face / weapon. Coordinates are the script's own.
-	static const TCHAR* RowLabelsText[4] = { TEXT("性别"), TEXT("头发"), TEXT("脸"), TEXT("武器") };
-	static const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };
-	static const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };
+	// Not static: a function-local static keeps its old initial value after a Live Coding patch
+	// (measured in LXJ-501: the row labels stayed 头发/脸/体格 while the inline literals updated).
+	const TCHAR* RowLabelsText[4] = { TEXT("性别"), TEXT("发型"), TEXT("脸型"), TEXT("武器") };
+	const float RowY[4] = { 110.f, 140.f, 170.f, 220.f };
+	const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
 		UTextBlock* Label = MakeText(WidgetTree, RowLabelsText[Row], PanelInk, 11,
@@ -674,8 +675,8 @@ void ULXJCreationWidget::BuildTree()
 	}
 
 	// Height and build: the client's GUAGEBAR 0..100 at (95, 275/305) 157x12, stored as 0..1.
-	static const TCHAR* GaugeLabels[2] = { TEXT("身高"), TEXT("体格") };
-	static const float GaugeY[2] = { 275.f, 305.f };
+	const TCHAR* GaugeLabels[2] = { TEXT("身高"), TEXT("体型") };
+	const float GaugeY[2] = { 275.f, 305.f };
 	for (int32 Gauge = 0; Gauge < 2; ++Gauge)
 	{
 		UTextBlock* Label = MakeText(WidgetTree, GaugeLabels[Gauge], PanelInk, 11,

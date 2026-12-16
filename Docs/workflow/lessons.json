@@ -1076,5 +1076,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L078",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "Live Coding 后函数内 static 局部初始化不会刷新（UI 字符串停在旧值）",
+    "evidence": "LXJ-501: Live Coding succeeded 后浮窗 PIE Snapshot 仍显示旧标签 头发/脸/体格（refs x44/x46/x51），同一函数里 inline 字面量 名称/检测 已更新（x40/b76）；去掉函数内 static 再 Live Coding，Snapshot 变为 发型/脸型/体型；CHARMAKE_PANEL: PASS failures=0。",
+    "rule": "改 Live Coding 路径的字符串/数组时，不要用函数内 static 初始化（保留首次执行值）；改普通局部，或在验证前走真实 UBT/新进程；验收看真实控件文本。",
+    "check": "",
+    "repro": "把 BuildTree 里 static const TCHAR* RowLabelsText[4] 改成新字面量 -> Live Coding -> PIE Snapshot 仍是旧文本；去掉 static 后重编才更新（见 Docs/NEXT-SESSION.md 第 542 节）",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

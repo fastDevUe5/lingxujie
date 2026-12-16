@@ -100,6 +100,7 @@
 | L067 | measured | 跨 .cpp 的匿名命名空间常量不可见：LXJCreationWidget.cpp 用 HAIR_STYLE_COUNT 触发 C2065 | 面板检查不要复用另一个 .cpp 匿名命名空间的常量；跨翻译单元共享的数量/名字用各自局部常量或头文件，先看 live_coding_console.ps1 的报错再改。 | powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -> Live coding succeeded | documented |
 | L075 | measured | UUserWidget 子类里局部变量叫 Slot 会触发 C4458（警告即错误）；UMG cpp 用 BoxSlot/ChildSlot | 新建 UMG 的 cpp 不要把局部变量命名为 Slot（或其它与 UWidget 成员同名的名字）；给 UCanvasPanelSlot 局部起 BoxSlot/ChildSlot 等，避免 warning-as-error 造成一次失败 UBT。 | bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> 23/0 | documented |
 | L077 | measured | 编辑器 Python 取 flow 子系统用 unreal.LXJFlowSubsystem.get(world)；SubsystemBlueprintLibrary 未暴露 | PIE/编辑器 Python 测试要取 flow 子系统时直接调用项目 UCLASS 的静态 BlueprintPure Get(world)（unreal.LXJFlowSubsystem.get(world)）；不要依赖未暴露的 SubsystemBlueprintLibrary。 | bash Tools/uepy.sh Saved/scratch/probe_flow_python.py -> flow via get = <...Class 'LXJFlowSubsystem'>；select_commit_def.py -> FLOW: character committed | documented |
+| L078 | observed | Live Coding 后函数内 static 局部初始化不会刷新（UI 字符串停在旧值） | 改 Live Coding 路径的字符串/数组时，不要用函数内 static 初始化（保留首次执行值）；改普通局部，或在验证前走真实 UBT/新进程；验收看真实控件文本。 | — | documented |
 
 ## 重复错误升级
 

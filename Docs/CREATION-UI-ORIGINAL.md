@@ -35,7 +35,7 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 
 ## 2. 界面：`$CHARMAKEDLG`（逐元素坐标，设计分辨率 1024×768）
 
-脚本：`moxiang-study/tables/Image_InterfaceScript_CharMakeNewDlg.bin.csv`（429 行，含韩文注释）。
+脚本：2026-12-16 已从固定客户端 `Image/InterfaceScript/CharMakeNewDlg.bin` 解码（CMHFile，sha256 `291c0e67…`），435 行存于 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`；图集矩形与文本 id 的核实见 `Docs/CREATION-UI-ATLAS.md`。
 
 | 项 | 值 |
 | --- | --- |
@@ -70,6 +70,8 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 | 体格 条 | `CMID_Width`（`GUAGEBAR`） | 95,305 157×12 | 同上，初始 50 |
 | 创建 按钮 | `CMID_CharMake` | 53,350 56×19 | `#FUNC CM_CharMakeBtnFunc`，文字 50 |
 | 取消 按钮 | `CMID_CharCancel` | 143,350 56×19 | `#FUNC CM_CharCancelBtnFunc`，文字 224 |
+
+> 2026-12-16 核实（`Image/image_msg.bin`）：这些文字 id 的中文是 **38 名称 / 41 发型 / 42 脸型 / 53 体型 / 33 检测 / 173 创建角色 / 50 创建 / 224 取消 / 51 性别 / 44 武器 / 52 身高**。上表里的「名字 / 头发 / 脸 / 体格 / 重名检查」是旧转写，按此表改正（LXJ-501）。
 
 每行两侧的 `‹ ›` 按钮（25×15，`#FUNC CM_OptionSelectBtnFunc`）：
 
@@ -161,9 +163,7 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
 ## 7. 未核实 ⚠️
 
 1. ~~**UI 图集页归属**~~（2026-12-16 已解决）：解码 `CharMakeNewDlg.bin` 后确认 `#BASICIMAGE (page x1 y1 x2 y2)`，page 0 = `client/Image/2D/1.tif`，矩形 `(253,0)-(504,389)`；图集 TIF 的第 4 通道是 alpha（Pillow 默认会丢）。全部矩形见 `Docs/CREATION-UI-ATLAS.md`。
-2. **中文文案 id**：`#TEXT 38/51/41/42/40/43/44/52/53/173/50/33/224` → 消息表条目还没对上
-   （`tables/chat_messages.csv` 有 224="请放置适合强化的材料。"，说明 224 号在聊天表里并不等于"取消"，
-   ⚠️ 说明 UI 文本与聊天文本**用的是两套 id 空间**，要另找表）。
+2. ~~**中文文案 id**~~（2026-12-16 已解决）：UI 文本 id 在 `Image/image_msg.bin`（CMHFile 解码，GBK：`id<TAB>文本`），不在聊天表；已核实 33 检测 / 38 名称 / 41 发型 / 42 脸型 / 44 武器 / 50 创建 / 51 性别 / 52 身高 / 53 体型 / 173 创建角色 / 224 取消（`Tools/prepare_ui_text.py` → `Assets/UI/char_make/ui_text_ids.tsv`）。旧「名字/头发/脸/体格/重名检查」已改正。
 3. **顶部/底部装饰条**：源码写 `login_bar00.TIF` / `login_bar02.TIF`，工程里只有
    `login_bar_bm_1024.tif` / `login_bar_tm_1024.tif`，**文件名不同**，对应关系未核实。⚠️
 4. **侠女、6 种武器模型**在工程里完全缺失，是否本期做要人拍板。
