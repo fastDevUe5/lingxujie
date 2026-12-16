@@ -12908,3 +12908,95 @@ py Tools\harvest_skill.py --check   # class register is up to date
 - 建议下一卡 `map_rebuild` **LXJ-470**：Map 域 MOD/CHR 摆件/特效（137 个 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）；
   另可另卡做 STM collision blob、PlayerStart/可走性/PIE。
 - 备选：其余 71 张图 / 19 号图按固定载荷管线铺开。
+
+## 512. LXJ-470 完成：17 号图 Map 域 MOD 摆件（10 mesh + 12 MIC + 121 actor，L_ReplicaMap17 250 actor，2026-12-16）
+
+### 结论
+
+- LXJ-470（`map_rebuild` · 17 号图 Map 域 MOD 摆件）完成。工作提交 `f914269`。新增 `Tools/replica_map_objects.py`、
+  `Docs/MAP-OBJECTS-17.md`；改 `Tools/replica_map_verify.py`（关卡契约 106 + 23 + 121 = 250，新增 `LEVEL_PROPS`）、
+  `Tools/replica_map_lighting.py`（verify 允许动态 `MX_OBJ_*` 摆件）、`Tools/replica_map_import.py`（`mode_level` scaffold 判定兼容 6 类 dict）、
+  `Tools/audit_data.py`（SKILL token `replica_map_objects.py`）；同步 `SKILL-MAP-RECON.md` §1b/§6、`DATA-MAP.md`、
+  `MAP-IMPORT-17.md`、`MAP-MATERIALS-17.md`、`MAP-LIGHTING-17.md`、`MAP-REBUILD-17.md`；retro L040。
+- **范围（写卡实测后拆分）**：137 条 `GX_OBJECT` = **121 摆件（10 模型）** + **4 `Map_17_*`**（translation 0,0,0 运行时散布，不摆）+
+  **12 CHR 特效**（10 `fire.chr` + 2 `titan_smoke.chr`，LXJ-471）。本卡只做 121 摆件；owner 2026-12-16 说“按建议继续”并在会话中
+  批准为 commandlet 关闭 GUI 编辑器（`Saved/editor_restarts.json` 有记录）。
+- **数据侧**：13 个输入（10 MOD + `17.map` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）哈希冻结。
+  `--verify-inputs` → `INPUT_HASH_MISMATCH: 0 / OBJECT_ROWS: 137 / PLACED: 121 / SKIPPED_MAP17_SCATTER: 4 / SKIPPED_CHR_FX: 12 /
+  MODELS: 10 / MATERIALS: 12 / TEXTURES_MISSING: 0 / INPUTS: PASS`；`--convert` → `GLTF_WRITTEN: 10 / GLTF_VERTICES: 48594 /
+  GLTF_TRIANGLES: 7475 / CONVERT: PASS`（`PLAN_SHA256: e2f1a7cc21002e85bef3e8a65a165a403afa98f82d405155195ae9ba77534afa`）；
+  `--verify` → `RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`。10 个 glTF 在 `Saved/ReplicaMapObjects/17/gltf/`。
+- **材质**：模型 material 的 `opacity` 非空 → masked + opacity 贴图、否则 opaque + diffuse；同 stem 候选 `dds>tif>tga` 解析到
+  `/Game/Replica/Textures/Map/*`（`TEXTURES_MISSING: 0`）；12 个 MIC 在 `/Game/Replica/Map/17_Objects/Materials/MI_<stem>`
+  （母材质 `M_Map17_Base`/`M_Map17_Masked`，`BaseTex` 参数）；槽名按 `SanitizeName(glTF material name)` 绑定。
+- **资产（22 个新资产 = 10 mesh + 12 MIC）**：GUI pilot `{"mode":"pilot"}`（`basic_grass_01/02`）：
+  `PILOT_ASSETS: 5 (MESH=2 MIC=3) / PILOT_CREATED: 3 / PILOT_IMPORTED: 2 / PILOT_SLOTS_CHANGED: 6 / PILOT: PASS`，第二次 0/0/0 PASS。
+  owner 批准后 `py Tools/editor_restart.py --action close --owner-approved --reason "LXJ-470 owner approved in chat 2026-12-16: ..."`；
+  官方 commandlet `{"mode":"build-assets"}` 两次（日志 `Saved/ReplicaMapObjects/17/commandlet_assets_{1,2}.log`）：
+  第 1 次 `MESHES_IMPORTED: 8 / MICS_CREATED: 9 / SLOTS_CHANGED: 40 / MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 /
+  ASSETS_RERUN_CHANGED: N/A (first build) / ASSETS_BUILD: PASS`；第 2 次 `0/0/0 / ASSETS_RERUN_CHANGED: 0 / ASSETS_BUILD: PASS`
+  （`ASSETS_LEDGER_SHA256: 6a8ae906ca91358abba6ad08c2d336000aa71c05a308e4ff2571bfd0e6ae4440`）。
+- **摆位**：重开编辑器（`EditorGuard -Action restart -ApplyLayout` + `SetupLayout`），GUI `{"mode":"build"}` 两次：
+  第 1 次 `OBJECTS_REMOVED: 0 / OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 250 /
+  OBJECTS_RERUN_CHANGED: N/A (first build) / LEVEL_SAVED: True / OBJECTS_BUILD: PASS`（`OBJECTS_LEDGER_SHA256: e05e0e3c…`）；
+  第 2 次 `OBJECTS_REMOVED: 121 / OBJECTS_SPAWNED: 121 / OBJECTS_RERUN_CHANGED: 0 / OBJECTS_BUILD: PASS`。
+  `{"mode":"verify"}` 两次：`MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / ASSET_PROBLEM: 0 /
+  LEVEL_TOTAL_ACTORS: 250 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS`（`OBJECTS_LEDGER_SHA256: 98ecf97b…`）。
+  位置 `(x,-z,y)`、yaw=`degrees(rotation_4 角)`、scale=`scale_3`；标签 `MX_OBJ_<stem>_<row>`。
+- **关卡读回**：`replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_SCAFFOLD_ACTORS: 23 /
+  LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256:
+  0a6d37c5e4335bca598a080200be75e7bb3c4931f9c7c542faba952879cbfa13 / LEVEL_REOPEN: PASS`。灯光 verify 第一次 `RERUN_CHANGED: 1`
+  （class 总数变为 227 / 加 121 props）第二次 0 / `LIGHTING_VERIFY: PASS`（`LIGHTING_LEDGER_SHA256: 6d68345e…`）；
+  几何 verify `RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY: PASS`；材质 verify `SLOTS_OK: 105/105 / MATERIAL_BIND: PASS`。
+- **截图**：`Saved/Screenshots/ReplicaMap17_objects_plaza.png`（默认机位）、`…_street.png`（10500,-6200,3950 yaw 0 pitch -2）、
+  `…_road.png`（9100,-6900,3950 yaw 45 pitch -6）；竹、树、灌木、草丛可见。`Status.ps1`：`L_ReplicaMap17 | actors 250`、
+  `default view: yes`、`windows: none`。
+- **返工/偏差**：① 写卡实测后把 137 拆成 121 摆件 + 4 scatter + 12 FX（LXJ-471）；② 按 opacity 规则材质只有 12 个 MIC（不是预估 19）；
+  ③ pilot 发现 UE 顶点按 primitive 复制共享 accessor（192→576）→ `GLTF_VERTICES` 由 13172 改 48594 后重跑（L040）；
+  ④ `replica_map_import.py mode_level` 的 scaffold 判定改为基础三子集（兼容 6 类 scaffold dict）；⑤ 灯光 verify 因 class 总数变化第一次
+  changed=1、第二次 0（工具已允许动态摆件数）。
+- **门禁**：`audit_data.py` → `inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；
+  `log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date；`retro.py check` → OK。
+  盲区：`rotation_4` 手性未证明（按 yaw=+angle；仅 2 行非零角草）；MOD→glTF 沿用旧已验证数据导出器（镜像/绕序/UV/pivot 未对新卡做独立逐顶点对照）；
+  贴图 masked 规则数据驱动未按 PNG alpha 逐张统计；`Map_17_*` + CHR 特效不在本卡；不做 collision/可走性/PIE；Content/截图不入 git；
+  重跑 `replica_map_import.py mode_level` 会清空 lighting + 摆件，需重跑 `replica_map_lighting.py build` + `replica_map_objects.py build`。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_objects.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / OBJECT_ROWS: 137 / PLACED: 121 / SKIPPED_MAP17_SCATTER: 4 / SKIPPED_CHR_FX: 12
+# MODELS: 10 / MATERIALS: 12 / TEXTURES_MISSING: 0 / INPUTS: PASS
+py Tools\replica_map_objects.py --convert
+# MODELS: 10 / GLTF_WRITTEN: 10 / GLTF_VERTICES: 48594 / GLTF_TRIANGLES: 7475 / CONVERT: PASS
+py Tools\replica_map_objects.py --verify
+# RERUN_CHANGED: 0 / PLAN_SHA256: e2f1a7cc21002e85bef3e8a65a165a403afa98f82d405155195ae9ba77534afa / OBJECTS_PLAN_VERIFY: PASS
+
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py
+# OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 250 / OBJECTS_BUILD: PASS
+# 再跑一次：OBJECTS_REMOVED: 121 / OBJECTS_RERUN_CHANGED: 0 / OBJECTS_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py
+# MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 250
+# CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS
+
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_REOPEN: PASS
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+完整资料表（10 模型、12 MIC、137→121/4/12 分类、输入哈希、执行记录、盲区）见 `Docs/MAP-OBJECTS-17.md`；
+资产构建日志 `Saved/ReplicaMapObjects/17/commandlet_assets_{1,2}.log`。
+
+### 下一步
+
+- 建议下一卡 `map_rebuild` **LXJ-471**：Map 域 CHR 特效（10 `fire.chr` + 2 `titan_smoke.chr`）与 4 个 `Map_17_*` 运行时散布
+  （CHR/效果语义与研究区资料另查，独立成卡）。
+- 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。
