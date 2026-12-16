@@ -26,7 +26,11 @@
 > **2026-12-16 更新（LXJ-473）**：叶卡颜色来源修正——`pfefab_tree_leaves_*` / `pfefab_grass_*` 的 diffuse 是颜色、
 > opacity 只有 alpha 有效（alpha 逐像素相同 0/16384 差>8），BaseTex 改用 diffuse；新增 7 个 MIC
 > （`MI_pfefab_tree_leaves_{6..9}`、`MI_pfefab_grass_{4..6}`），props 侧共 **19 MIC**、scatter 侧 **9 MIC**；
-> 绿色层（greentree/greenbush、basic_tree_04/basic_bush_01/basic_grass_02）恢复绿色。bamboo 仍按 owner 决定统一绿色。
+> 绿色层（greentree/greenbush、basic_tree_04/basic_bush_01/basic_grass_02）恢复绿色。
+> **2026-12-16 更新（LXJ-474）**：客户端材质只采样 diffuse（`TEXTURE_MAP_TYPE_OPACITY` 槽 6 未被引用），
+> bamboo `Branch_*` 也改为 diffuse 三色（`Bamboo_Branch_01/02/03`，alpha 与 `bamboo_branch` 逐像素相同 0/65536 差>8）；
+> 新增 `MI_bamboo_branch_01/02/03`，重绑 4 个 baboo 的 12 个槽，props 侧共 **21 MIC**（旧 `MI_bamboo_branch` 未引用）；
+> 放置 z 按客户端 `flags & 0x4 (APPLY_HFIELD)`：112 行取 `17.hfl` 高度、9 行保持表格 y（line 23/125 两丛竹在客户端同样低于地表）。
 
 ---
 
@@ -110,8 +114,8 @@
 
 - `slots` 顺序 = glTF primitive 顺序；`place_objects._slot_lookup()` 按 **diffuse 名**建表，
   Unreal 的槽名是 `material_slot_name`（`bamboo_bark_01.tga` → `bamboo_bark_01_tga`）；
-- 叶卡：`opacity` 里有颜色（Branch_* 的 diffuse 是蓝遮罩），所以 Branch 槽用
-  `bamboo_branch.tif` 作颜色 + alpha；
+- 叶卡：客户端材质只采样 diffuse；`bamboo_branch.tif` 是 opacity 槽（旧结论“Branch_* 的 diffuse 是蓝遮罩”是误诊），
+  LXJ-474 起 Branch 槽用 diffuse `Bamboo_Branch_01/02/03.tif` 作颜色 + alpha（三色叶卡，alpha 与 opacity 相同）；
 - `bounds` 是**导出后**的米制包围盒（glTF 轴），`_model_min_z/_model_centre` 读它；
   **`bounds` 为空 = glTF 被补丁改过，位置会错**（第 258 节）。
 
@@ -197,7 +201,7 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `replica_map_convert.py` / `replica_map_import.py` / `replica_map_verify.py` | 研究区固定载荷 `17.{stm,hfl,vch,vcl,map}`；`Saved/ReplicaMap/17/**` | `Saved/ReplicaMap/17/**`（数据账/glTF）、`/Game/Replica/Map/17/**`（106 StaticMesh）、`/Game/Maps/L_ReplicaMap17`；绕序/法线门禁在 `--verify`（§1b/LXJ-468） |
 | `replica_map_lighting.py` | `Saved/ReplicaMap/17/{lights.jsonl,map_meta.json,ledger.json}`、研究区 `17.map`/`17.hfl` | `Saved/ReplicaMapLighting/17/{lighting_plan.json,ledger.json,build.json,verify.json}`、`/Game/Maps/L_ReplicaMap17` 的 17 点光 + 6 氛围 actor（共 129；Content 不入库） |
 | `replica_map_objects.py` | 研究区 `extracted/Map/{10 个摆件模型}.mod`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapObjects/17/{objects_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Meshes/*`（10）、`.../Materials/MI_*`（12）、`L_ReplicaMap17` 的 121 个 `MX_OBJ_*`（Content 不入库） |
-| — | LXJ-473 补充：`.../Materials/MI_*` 共 **19**（新增 leaves_6–9、grass_4–6）；摆件颜色规则见 `MAP-OBJECTS-17.md` §4 |
+| — | LXJ-474 补充后：`.../Materials/MI_*` 共 **21**（新增 leaves_6–9、grass_4–6、bamboo_branch_01/02/03）；摆件颜色/放置规则见 `MAP-OBJECTS-17.md` §3/§4 |
 | `replica_map_fx.py` | 研究区 `extracted/Map/{fire,titan_smoke}.{chr,mod,anm}`、`map_17_*.mod`、`17.hfl`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapFx/17/{fx_plan.json,conversion.json,mesh_imports.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/FX/*`（2 材质 + 3 MIC + 2 卡片）、`L_ReplicaMap17` 的 32 个 `MX_FLAME_*`/`MX_SMOKE_*`（Content 不入库） |
 | `replica_map_scatter.py` | 研究区 `extracted/Map/map_17_{greenbush,greentree,redbush,redtree}.mod`、`17.hfl`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapScatter/17/{scatter_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Scatter/Meshes/*`（4 mesh，复用已有 5 MIC）、`L_ReplicaMap17` 的 4 个原点 `MX_SCATTER_*`（Content 不入库） |
 | `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |

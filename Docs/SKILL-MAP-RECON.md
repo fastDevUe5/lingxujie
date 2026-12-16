@@ -107,24 +107,26 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 ```
 
 **Map 域 MOD 摆件（LXJ-470，2026-12-16）**：`Tools/replica_map_objects.py`。137 条 `GX_OBJECT` = 121 摆件（10 模型）+
-4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 13 个（10 MOD + `17.map` +
-`map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行位置 `(x,-z,y)`、yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
+4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 14 个（10 MOD + `17.map` +
+`17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
+z＝`flags & 0x4 (APPLY_HFIELD)` 时取 `17.hfl` 双线性高度，否则取表格 y（客户端 `GXObject.cpp:390`；112/9 行，LXJ-474）；
 10 MOD→10 glTF（旧已验证 MOD 布局）+ 10 `StaticMesh` + 12 MIC（`/Game/Replica/Map/17_Objects/{Meshes,Materials}`，贴图 `/Game/Replica/Textures/Map`）。
-**叶卡颜色规则（LXJ-473 修正）**：`opacity` 非空 → masked；Pfefab `pfefab_tree_leaves_*` / `pfefab_grass_*` 且 diffuse≠opacity
-时 **BaseTex = diffuse**（diffuse 携色、opacity 只取 alpha；alpha 逐像素相同 0/16384 差>8），bamboo `Branch_*` 仍用 opacity `bamboo_branch`
-（owner 2026-11-29 统一绿色）。LXJ-473 新增 `MI_pfefab_tree_leaves_{6,7,8,9}` + `MI_pfefab_grass_{4,5,6}`（共 7 MIC、11 槽重绑，
-`MIC_ASSETS: 19/19`）。22 个新资产 >12：先 GUI pilot（`basic_grass_01/02`，5 资产），
+**叶卡颜色规则（LXJ-473/474 修正）**：`opacity` 非空 → masked；**颜色一律取 diffuse**（客户端只采样 Diffuse 贴图，
+`TEXTURE_MAP_TYPE_OPACITY` 槽 6 在客户端材质代码里未被引用；diffuse 自带 alpha 与 opacity alpha 逐像素相同 0/16384 差>8），
+含 bamboo `Branch_*`（三张 diffuse = `Bamboo_Branch_01/02/03`，亮绿/青/蓝）。LXJ-473 新增 `MI_pfefab_tree_leaves_{6,7,8,9}` +
+`MI_pfefab_grass_{4,5,6}`（7 MIC、11 槽）；LXJ-474 新增 `MI_bamboo_branch_01/02/03`（3 MIC、4 个 baboo 的 12 个 Branch 槽），
+`MATERIALS: 21 / MIC_ASSETS: 21/21`（旧 `MI_bamboo_branch` 未引用）。22 个新资产 >12：先 GUI pilot（`basic_grass_01/02`，5 资产），
 owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
 
 ```powershell
-py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 19
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 '{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
 # 全量：关 GUI 编辑器后 UnrealEditor-Cmd.exe -run=pythonscript -script=Tools\replica_map_objects.py
-#   → MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
+#   → MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
 '{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 250 / OBJECTS_BUILD: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # OBJECTS_VERIFY: PASS
 ```
@@ -362,10 +364,10 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
-- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、19 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
+- [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
 - [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32`
 - [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / LEVEL_TOTAL_ACTORS: 286 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4`
-- [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 19/19`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`（diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）
+- [ ] 动了叶卡颜色/slot MIC：`replica_map_objects.py` `verify` → `MIC_ASSETS: 21/21`；`replica_map_scatter.py` `verify` → `MICS: 9/9`；绿色层（greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02）绑 `MI_pfefab_tree_leaves_{6..9}`/`MI_pfefab_grass_{4..6}`；bamboo `Bamboo_Branch_01/02/03` 槽绑 `MI_bamboo_branch_01/02/03`（全部 diffuse 作 BaseTex，`MI_pfefab_tree_leaves_9` 是 token）
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

@@ -21,6 +21,7 @@ import json
 import math
 import os
 import re
+import struct
 import sys
 
 try:
@@ -84,6 +85,8 @@ INPUTS = {
                           "949196ad71a47871aa0b9ff0f812ffa4cca155dfaa2c3acce19b851f01ce4f29"),
     "17.map": (os.path.join(RESEARCH_ROOT, "extracted", "Map", "17.map"),
                "2f2a2ff8f092a9592696e6b906ca02bafc52801c8dff4318e6407c333f66cbfe"),
+    "17.hfl": (os.path.join(RESEARCH_ROOT, "extracted", "Map", "17.hfl"),
+               "2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8"),
     "map_objects.jsonl": (os.path.join(DATA_ROOT, "map_objects.jsonl"),
                           "ceb0d99769820b15bf47f28448bf5db544c5ba458f7cee15024af61428127bb9"),
     "texture_assets.jsonl": (TEXTURE_ASSETS,
@@ -196,16 +199,51 @@ def texture_index():
     return {key: value[1] for key, value in best.items()}
 
 
+def load_heights():
+    """Bilinear height of the client height field (17.hfl); the client's APPLY_HFIELD source."""
+    with open(INPUTS["17.hfl"][0], "rb") as handle:
+        data = handle.read()
+    left, top, right, bottom, face_size = struct.unpack_from("<5f", data, 4)
+    nx, nz = struct.unpack_from("<2I", data, 56)
+    heights = struct.unpack_from("<%df" % (nx * nz), data, 112)
+    return {"left": left, "top": top, "face_size": face_size, "nx": nx, "nz": nz,
+            "heights": heights}
+
+
+def terrain_height(terrain, x, z):
+    fx = (x - terrain["left"]) / terrain["face_size"]
+    fz = (z - terrain["top"]) / terrain["face_size"]
+    nx, nz = terrain["nx"], terrain["nz"]
+    if fx < 0 or fz < 0 or fx >= nx - 1 or fz >= nz - 1:
+        return None
+    ix = int(math.floor(fx))
+    iz = int(math.floor(fz))
+    tx = fx - ix
+    tz = fz - iz
+    h = terrain["heights"]
+    h00 = h[ix + iz * nx]
+    h10 = h[ix + 1 + iz * nx]
+    h01 = h[ix + (iz + 1) * nx]
+    h11 = h[ix + 1 + (iz + 1) * nx]
+    return h00 * (1 - tx) * (1 - tz) + h10 * tx * (1 - tz) + h01 * (1 - tx) * tz \
+        + h11 * tx * tz
+
+
 def model_materials(stem, textures):
     """Material slot -> MIC rule.
 
-    Leaf cards carry two images: the diffuse is the colour (its alpha channel is identical to the
-    opacity texture's alpha, measured 0/16384 differing pixels on every Pfefab_Grass/Tree_Leaves/Bamboo
-    leaf pair), the opacity texture supplies the cutout.  LXJ-470 used "opacity wins" and turned the
-    green Pfefab variants (e.g. diffuse leaves_6..9, grass_04..06) red/orange (opacity leaves_1..4,
-    grass_01..03); LXJ-473 switches Pfefab tree leaves and grass to diffuse.  Bamboo Branch_* stay on
-    the shared bamboo_branch colour (owner 2026-11-29 decision to keep the leaves unified green).  The
-    slot name still comes from the diffuse name (glTF material name) so existing slots stay addressable.
+    The client material only samples the DIFFUSE texture: CoMaterial copies
+    header.szTexmapFileName[TEXTURE_MAP_TYPE_DIFFUSE] (4DyuchiGXGeometry__material.cpp:36) and
+    CMaterialManager allocates TextureDiffuse/TextureReflect/TextureBump only
+    (4DYUCHIGX_RENDER__MaterialManager.cpp:278-299); TEXTURE_MAP_TYPE_OPACITY (slot 6) is never
+    referenced.  The diffuse images already carry the cutout alpha (identical to the opacity
+    texture's alpha: 0/16384 or 0/65536 differing pixels on every Pfefab/Bamboo leaf pair).
+
+    LXJ-470 used the opacity slot as BaseTex: that turned green Pfefab leaves/grass red/orange
+    (LXJ-473) and made all Bamboo Branch cards olive green instead of the three colour variants in
+    Bamboo_Branch_01/02/03 (LXJ-474; the old "diffuse is a blue mask" note was a misdiagnosis - the
+    blue was Bamboo_Branch_03 loaded correctly).  Colour now always comes from diffuse; the opacity
+    field still decides masked/opaque.  Slot names still come from the diffuse name.
     """
     E = exporter()
     path = INPUTS[stem + ".mod"][0]
@@ -216,19 +254,8 @@ def model_materials(stem, textures):
         opacity = (record.get("opacity") or "").strip()
         diffuse_stem = os.path.splitext(diffuse)[0].lower() if diffuse else ""
         opacity_stem = os.path.splitext(opacity)[0].lower() if opacity else ""
-        if diffuse_stem and opacity_stem and diffuse_stem != opacity_stem:
-            if diffuse_stem.startswith(("pfefab_tree_leaves_", "pfefab_grass_")):
-                color_source = "diffuse"
-                chosen = diffuse
-            elif opacity_stem == "bamboo_branch":
-                color_source = "opacity"
-                chosen = opacity
-            else:
-                raise ValueError("%s material %d unexpected colour pair diffuse=%r opacity=%r"
-                                 % (stem, index, diffuse, opacity))
-        else:
-            color_source = "diffuse" if diffuse else "opacity"
-            chosen = opacity or diffuse
+        color_source = "diffuse" if diffuse else "opacity"
+        chosen = diffuse or opacity
         if not chosen:
             raise ValueError("%s material %d has no diffuse/opacity texture" % (stem, index))
         source_stem = os.path.splitext(chosen)[0].lower()
@@ -252,7 +279,7 @@ def model_materials(stem, textures):
     return result
 
 
-def parse_placements():
+def parse_placements(terrain):
     rows = read_jsonl(INPUTS["map_objects.jsonl"][0])
     placed = []
     skipped_scatter = []
@@ -278,16 +305,29 @@ def parse_placements():
             raise ValueError("unexpected rotation axis %r for %s" % (axis, name))
         x, y, z = [float(v) for v in row["translation_3"]]
         sx, sy, sz = [float(v) for v in row["scale_3"]]
+        flags = int(row.get("flags") or 0)
+        # Client loader: flags are parsed with "%x"; CoGXObject::SetPosition applies the height
+        # field only when APPLY_HFIELD (0x4) is set (GXObject.cpp:390), otherwise the row y is kept.
+        apply_hfield = bool(flags & 0x4)
+        ground = terrain_height(terrain, x, z)
+        if ground is None:
+            raise ValueError("object %r at row %d is outside the HFL" % (name, index))
+        placed_z = ground if apply_hfield else y
         placed.append({
             "row_index": index,
             "source_line": row.get("line"),
             "source_name": name,
             "model": stem,
             "label": "%s%s_%03d" % (PROP_LABEL_PREFIX, stem, index),
-            "location": [round(x, 4), round(-z, 4), round(y, 4)],
+            "location": [round(x, 4), round(-z, 4), round(placed_z, 4)],
             "rotation": [0.0, 0.0, round(math.degrees(angle), 4)],
             "scale": [round(sx, 4), round(sy, 4), round(sz, 4)],
             "rotation_4": row["rotation_4"],
+            "flags": flags,
+            "apply_hfield": apply_hfield,
+            "table_y": round(y, 4),
+            "hfl_cm": round(ground, 4),
+            "table_y_minus_hfl_cm": round(y - ground, 4),
             "mesh_asset": MESH_DIR + "/" + stem,
         })
     return rows, placed, skipped_scatter, skipped_fx
@@ -298,6 +338,7 @@ def build_plan():
     if mismatches:
         raise ValueError("input hash mismatch: %s" % mismatches)
     textures = texture_index()
+    terrain = load_heights()
     models = []
     material_assets = {}
     for stem in MODELS:
@@ -323,21 +364,36 @@ def build_plan():
             "mesh_asset": MESH_DIR + "/" + stem,
             "materials": materials,
         })
-    rows, placed, skipped_scatter, skipped_fx = parse_placements()
+    rows, placed, skipped_scatter, skipped_fx = parse_placements(terrain)
     if len(rows) != 137 or len(placed) != 121 or len(skipped_scatter) != 4 \
             or len(skipped_fx) != 12:
         raise ValueError("object counts differ: rows=%d placed=%d scatter=%d fx=%d"
                          % (len(rows), len(placed), len(skipped_scatter), len(skipped_fx)))
+    hfield_rows = [row for row in placed if row["apply_hfield"]]
+    table_rows = [row for row in placed if not row["apply_hfield"]]
     plan = {
         "schema_version": 1,
         "map": MAP_ID,
         "inputs": hashes,
-        "coordinate_contract": "UE location = (client x, -client z, client y); GX_OBJECT y is the world height",
+        "coordinate_contract": "UE location = (client x, -client z, z); z = HFL(x, client z) when "
+                               "GX_OBJECT flags has APPLY_HFIELD (0x4), else the row y (client "
+                               "CoGXObject::SetPosition/GXObject.cpp:390); flags parsed as hex",
         "rotation_contract": "rotation_4 = axis (0,1,0) + radians; UE yaw = degrees(angle) (handedness not proven by research)",
         "models": models,
         "material_assets": [material_assets[key] for key in sorted(material_assets)],
         "placements": placed,
         "skipped": {"map17_scatter": skipped_scatter, "chr_fx": skipped_fx},
+        "placement_research": {
+            "apply_hfield_rows": len(hfield_rows),
+            "table_y_rows": len(table_rows),
+            "max_table_y_minus_hfl_on_hfield_rows_cm":
+                round(max(abs(row["table_y_minus_hfl_cm"]) for row in hfield_rows), 3),
+            "table_y_rows_detail": [
+                {"line": row["source_line"], "model": row["model"],
+                 "table_y": row["table_y"], "hfl_cm": row["hfl_cm"],
+                 "table_y_minus_hfl_cm": row["table_y_minus_hfl_cm"]}
+                for row in table_rows],
+        },
         "counts": {
             "rows": len(rows),
             "placed": len(placed),
@@ -345,6 +401,8 @@ def build_plan():
             "skipped_chr_fx": len(skipped_fx),
             "models": len(models),
             "materials": len(material_assets),
+            "apply_hfield_rows": len(hfield_rows),
+            "table_y_rows": len(table_rows),
             "by_model": {stem: sum(1 for row in placed if row["model"] == stem)
                          for stem in MODELS},
         },
@@ -452,6 +510,8 @@ def mode_verify_inputs():
     log("SKIPPED_CHR_FX: %d" % counts["skipped_chr_fx"])
     log("MODELS: %d" % counts["models"])
     log("MATERIALS: %d" % counts["materials"])
+    log("APPLY_HFIELD_ROWS: %d" % counts["apply_hfield_rows"])
+    log("TABLE_Y_ROWS: %d" % counts["table_y_rows"])
     log("TEXTURES_MISSING: 0")
     log("INPUTS: PASS")
     return 0
@@ -971,7 +1031,7 @@ def mode_build():
     })
     ok = (not failures and not result["problems"] and spawned == len(plan["placements"])
           and result["prop_actors"] == len(plan["placements"]) and saved
-          and result["level_actors"] == 250
+          and result["level_actors"] == 286
           and rerun_changed in (0, "N/A (first build)"))
     log("OBJECTS_BUILD: %s" % ("PASS" if ok else "FAIL"))
     return 0 if ok else 1

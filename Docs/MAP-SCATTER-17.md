@@ -110,7 +110,8 @@ owner 指出“摆件有些地方感觉没对”后查实并修正（LXJ-473）�
   红树/红灌木与树皮槽不变。**不新建贴图**（leaves_6–9 的 `__tif` 已在 `/Game/Replica/Textures/Map`）。
 - 同一修正也覆盖 LXJ-470 摆件：`basic_tree_04`/`basic_bush_01`（绿树/绿灌木）8 槽 → leaves_9/7/8/6；
   `basic_grass_02`（绿草，diffuse grass_4–6、opacity grass_1–3）3 槽 → `MI_pfefab_grass_{5,4,6}`；共 7 个新 MIC、11 个 props 槽。
-  bamboo 的 `Branch_*` 保持 owner 2026-11-29 已确认的统一绿色（不在此修正内）。
+  bamboo 的 `Branch_*` 在 LXJ-474 也改为 diffuse（见 `MAP-OBJECTS-17.md` §4）：客户端材质只用 diffuse 贴图、opacity 槽 6 未被引用；
+  因此本卡“bamboo 统一绿色”的例外已作废。
 - **法线/镜像核查（LXJ-473）**：把每个 scatter chunk 的导出（glTF 轴，`a,c,b` 反绕序）与源 vertex normal 比对 → 顶点法线·几何
   法线同向 **100%**（36,404/57,568/38,216/76,590 顶点，0 反向；与 LXJ-468 同口径）；把 4 个 scatter MOD 与 LXJ-470 同模树
   （basic_tree_01/04、basic_bush_01/02）按顶点序做 Kabsch：**proper（det=+1）rms=0.00**（Bark/Leaf 精确对；灌木/非均匀 scale
@@ -193,7 +194,7 @@ py Tools\replica_map_objects.py --verify          # RERUN_CHANGED: 0 / OBJECTS_P
 # LXJ-473 后首次：MESHES_IMPORTED: 0 / MICS_CREATED: 7 / SLOTS_CHANGED: 11 / MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19
 # ASSETS_RERUN_CHANGED: 1；再跑：MICS_CREATED: 0 / SLOTS_CHANGED: 0 / ASSETS_RERUN_CHANGED: 0 / ASSETS_BUILD: PASS
 '{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
-& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / OBJECTS_VERIFY: PASS
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / OBJECTS_VERIFY: PASS（LXJ-474 后）
 ```
 
 截图（MCP `CaptureViewport`；`annotations` 六字段全填、`maxLabelDistance: 0`；Camera 只是单帧，未改编辑器相机）：
@@ -223,7 +224,8 @@ py Tools\replica_map_objects.py --verify          # RERUN_CHANGED: 0 / OBJECTS_P
   - glTF 绕序/UV `(u,1−v)`/法线 `(nx,ny,−nz)` 沿用 LXJ-468/470 已验证规则，**没有对这 4 个模型逐顶点对照客户端渲染**；
     `NODE_TM` 的 scale 与顶点已烘焙的关系没有反解。
   - 材质颜色已按“diffuse 携色、opacity 取 alpha”修正（LXJ-473）：alpha 逐像素相同（0/16384，差>8）与 RGB 均值是离线统计，
-    **没有与原客户端逐像素比对**；bamboo 统一绿色仍是 owner 2026-11-29 的工程选择；`pfefab_tree_leaves_5` 固定载荷缺（未用）。
+    **没有与原客户端逐像素比对**；bamboo 的 3 种 diffuse 叶色由客户端材质代码（只用 diffuse、opacity 槽 6 未引用）确定；
+    客户端 EFFECT(0x2)/flags=0 摆件行为未实现（见 `MAP-OBJECTS-17.md` §8）；`pfefab_tree_leaves_5` 固定载荷缺（未用）。
   - 不建 collision（导入时 `collision=False`）/不建 PlayerStart；不做可走性/PIE/玩法；不跑 `RunGame.ps1`。
   - 观感只由 3 张截图证明，无像素阈值；Content（4 mesh）与截图不入 git，可按本卡命令重建；
     重跑 `replica_map_import.py mode_level` 会清空 lighting/props/FX/scatter，需依次重跑

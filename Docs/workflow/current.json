@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-473 完成（map_rebuild · 17 号图植被叶卡颜色来源）：owner 指出摆件外观问题；排除法线/镜像（100% 自洽、Kabsch proper rms 0），根因是 LXJ-470 用 opacity 贴图当 BaseTex 把绿树/绿草染红；改 BaseTex=diffuse（7 新 MIC、props 19 MIC、scatter 9 MIC、19 槽重绑），绿色层恢复绿色；关卡仍 286 actor。",
+  "status": "in_progress",
+  "phase": "LXJ-474 进行中（map_rebuild · 17 号图竹子摆件复刻修正）：客户端材质只用 diffuse 贴图（opacity 槽 6 未用），竹子 Branch 叶卡应显示 Bamboo_Branch_01/02/03 三色而非统一 bamboo_branch；并按客户端 flags 0x4 APPLY_HFIELD 修放置 z。",
   "last_completed": {
     "id": "LXJ-473",
     "file": "Docs/tasks/LXJ-473-leaf-color-source-17.md",
@@ -11,17 +11,21 @@
     "summary": "owner 2026-12-16 指出“摆件有些地方感觉没对，是不是漏掉法线或镜像逻辑”。先证明不是法线/镜像：4 个 scatter MOD 导出（a,c,b 反绕序）顶点法线·几何法线同向 100%（36,404/57,568/38,216/76,590 顶点，0 反向），4 个 scatter MOD 与 LXJ-470 同模树（basic_tree_01/04、basic_bush_01/02）按顶点序 Kabsch 拟合 proper det=+1 rms=0.00（未漏镜像）；真正根因是叶卡颜色来源：pfefab_tree_leaves diffuse 6–9 为绿、opacity 1–4 为红，pfefab_grass diffuse 4–6 为绿、opacity 1–3 为橙，diffuse/opacity 的 alpha 逐像素相同（0/16384 像素差>8，leaves/grass/bamboo 全对）；LXJ-470 的“opacity 作 BaseTex”把 greenbush/greentree/basic_tree_04/basic_bush_01/basic_grass_02 染成红/橙。改 replica_map_objects.model_materials 与 replica_map_scatter.model_materials：masked 叶卡颜色取 diffuse（pfefab_tree_leaves_*/pfefab_grass_*；bamboo Branch_* 保持 owner 2026-11-29 的统一绿色），opacity 仅决定 masked。新建 7 个 MIC（MI_pfefab_tree_leaves_{6,7,8,9}、MI_pfefab_grass_{4,5,6}，父 M_Map17_Masked、BaseTex=diffuse 贴图；不新建贴图），在运行中 GUI 编辑器内官方 MaterialInstanceConstant API 创建（≤12，未关编辑器）；重绑 props 3 mesh 共 11 槽 + scatter greenbush/greentree 8 槽；不重导 geometry（4 个 glTF 哈希不变）。replica_map_objects：MATERIALS 12→19（plan SHA dbeb9378083869e21ba34d27c818f4991eea19705aa6fa70224489407f04ff07），MICS_CREATED: 7 / SLOTS_CHANGED: 11 / MIC_ASSETS: 19/19 / ASSETS_BUILD PASS（重跑 0/0/0）；replica_map_scatter：MICS 5→9（plan SHA 1980c25b3a40688afba63b0238d71aa89c00c8af77aa024da018dfeac424fc38），SLOTS_BOUND: 8 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_BUILD PASS（重跑 0）。关卡 106+23+121+32+4=286 不变；OBJECTS_VERIFY / SCATTER_VERIFY / LEVEL_REOPEN / LIGHTING_VERIFY / FX_VERIFY 全 PASS（RERUN_CHANGED 0）；截图重拍 ReplicaMap17_scatter_{plaza,gate,aerial}.png（旧图 _before 保留），绿色层恢复绿色。同步 SKILL/DATA-MAP/MAP-OBJECTS/MAP-SCATTER，retro L043（enforced）。",
     "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / PLACED: 121 / MODELS: 10 / MATERIALS: 19 / TEXTURES_MISSING: 0 / INPUTS: PASS；--convert -> GLTF_WRITTEN: 10 / PLAN_SHA256: dbeb9378083869e21ba34d27c818f4991eea19705aa6fa70224489407f04ff07 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build-assets 两次 -> MESHES_IMPORTED: 0 / MICS_CREATED: 7 / SLOTS_CHANGED: 11 / MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / ASSETS_RERUN_CHANGED: 0 / ASSETS_BUILD: PASS；uepy verify 两次 -> MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 286 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS；py Tools/replica_map_scatter.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / MODELS: 4 / CHUNKS: 195 / VERTICES: 208778 / TRIANGLES: 108094 / INSTANCES: 78 / WORLD_CENTER_OFFSET_MAX_CM: 284.0 / DOUBLE_TRANSFORM_MIN_CM: 9124.2 / SLOTS: 18 / MICS: 9 / TEXTURES_MISSING: 0 / WORLD_BAKED: PASS / INPUTS: PASS；--convert -> GLTF_WRITTEN: 4 / GLTF_VERTICES: 807266 / GLTF_TRIANGLES: 108094 / PRIMITIVES: 18 / SCATTER_PLAN_SHA256: 1980c25b3a40688afba63b0238d71aa89c00c8af77aa024da018dfeac424fc38 / CONVERT: PASS（glTF 哈希不变）；--verify -> RERUN_CHANGED: 0 / SCATTER_PLAN_VERIFY: PASS；uepy scatter build 两次 -> MESHES_IMPORTED: 0 / SLOTS_BOUND: 8（再跑 0）/ MESHES: 4/4 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 / LEVEL_TOTAL_ACTORS: 286 / CLASS_MISMATCH: 0 / SCATTER_RERUN_CHANGED: 0 / SCATTER_BUILD: PASS；uepy scatter verify 两次 -> ASSETS: 4/4 / MICS: 9/9 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 / LEVEL_TOTAL_ACTORS: 286 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / SCATTER_VERIFY: PASS（SCATTER_LEDGER_SHA256: 4d341c750a4b48a4def5e2158993be4395c6b1cbdf52bc4c74aa2cdffc7da6bd）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: 812a328a38b599e219191e952c7f698b9bb0eb53e9aac9bef2780a88a7c7850d / LEVEL_REOPEN: PASS；replica_map_lighting.py verify -> LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / LIGHTING_VERIFY: PASS；replica_map_fx.py verify -> ASSETS: 7/7 / FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / RERUN_CHANGED: 0 / FX_VERIFY: PASS；py Tools/audit_data.py -> inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK。Status.ps1 -> L_ReplicaMap17 286 actors / default view yes / windows none。截图 ReplicaMap17_scatter_{plaza,gate,aerial}.png（before 另存）。盲区：未与原客户端逐像素比对颜色；bamboo 统一绿色为 owner 工程决定；pfefab_tree_leaves_5 缺；不改几何/法线/坐标；不做 collision/PlayerStart/可走性/PIE；Content/截图不入 git；重跑 replica_map_import.py mode_level 清空需重跑四个 build。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-474",
+    "file": "Docs/tasks/LXJ-474-bamboo-color-placement-17.md",
+    "objective": "修正竹子摆件复刻：所有材质颜色来源=diffuse（新增 MI_bamboo_branch_01/02/03，重绑 12 个 Branch 槽）；按客户端 flags 0x4 APPLY_HFIELD 决定是否用 HFL 高度（112/9 行），记录 2 丛 flags=0 竹；读回/截图/回归。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "owner 2026-12-16 已同意继续：下一卡做 STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证。"
+      "reason": "LXJ-474 完成后：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（owner 2026-12-16 已同意）。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "可选：灌木实例悬空核查（底点−HFL −816..+1415 cm 未逐一核实）；其余 71 张图 / 19 号图按固定载荷管线铺开。"
+      "reason": "可选：EFFECT(0x2) 客户端行为（self-illum/no-shadow/pick/zorder，116/121 props）与 2 丛 flags=0 竹是否抬高（owner 决定）；其余 71 张图 / 19 号图。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“同意，但我感觉摆件有些地方感觉没对，是不是你漏掉比如像法线或镜像逻辑上的处理”：先查清并修正摆件外观（LXJ-473）；结论不是法线/镜像，根因是叶卡 BaseTex 用了 opacity（绿树/绿草染红），已改 diffuse + 7 MIC + 19 槽重绑。owner 已同意下一卡（STM collision/PlayerStart/可走性/PIE）继续。"
+  "owner_instruction": "owner 2026-12-16 说“那你检查下竹子摆件是否有存在复刻问题呢，反正现在不正确”：检查结论——竹子几何/法线/UV 与旧已验收导出逐项相等；问题在 Branch 叶卡颜色（客户端只采样 diffuse，旧管线用 opacity bamboo_branch 将三色叶卡统一成橄榄绿，源于误诊）与放置 z（客户端 flags 0x4 才应用 HFL）。先修这两项（LXJ-474），EFFECT 位与 flags=0 竹等 owner 决定。"
 }

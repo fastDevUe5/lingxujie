@@ -41,6 +41,7 @@
 | `extracted/Map/basic_grass_01/02.mod` | `6e5ea0d7…` / `cd00fcad…` |
 | `extracted/Map/basic_tree_01/04.mod` | `0757299d…` / `949196ad…` |
 | `extracted/Map/17.map` | `2f2a2ff8f092a9592696e6b906ca02bafc52801c8dff4318e6407c333f66cbfe` |
+| `extracted/Map/17.hfl` | `2cd9795b1d85715c1c68461b13347ab720c73793b12a41dc78d3cb07a415e5b8`（LXJ-474 加，APPLY_HFIELD 的 z 来源） |
 | `Saved/ReplicaMap/17/map_objects.jsonl` | `ceb0d99769820b15bf47f28448bf5db544c5ba458f7cee15024af61428127bb9` |
 | `Saved/ReplicaTexture/assets.jsonl` | `d5db9fa13ecb0442af369e57ec6b1f7bc611430f4195695afeb65219df7aaabd` |
 
@@ -50,8 +51,15 @@
 
 - 分类：121 MOD 摆件 / 4 `Map_17_*`（translation 全 0，行 20、21、22、56） / 12 CHR（10 `fire.chr` 行 131–140、2 `titan_smoke.chr` 行 130、
   141）。所有 137 行的 `rotation_4` 轴都是 `(0,1,0)`；只有 2 行角非零（`Basic_Grass_02` 行 30/31，角 0.91 / 0.99 rad）。
-- 变换约定（数据侧）：`UE location = (client x, -client z, client y)`（`GX_OBJECT` 的 y 为世界高度，与 `map_objects.jsonl` 一致）；
-  `scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`（研究区 `map-transform.json` 未证明手性，见盲区）。
+- 变换约定（数据侧，LXJ-474 按客户端 flags 修正）：`UE location = (client x, -client z, z)`；
+  **客户端** `GX_OBJECT` 第 13 个 token 以 `%x` 读入 `dwFlag`，`CoGXObject::SetPosition` 只在
+  `dwFlag & GXOBJECT_CREATE_TYPE_APPLY_HFIELD (0x4)` 时把 y 换成高度场 `GetY(x,z)`（`GXObject.cpp:390`），否则用表格 y。
+  121 行里 **112 行**有 0x4（用 `17.hfl` 双线性高度，与表格 y 最大差 3.17 cm），**9 行**无 0x4（保持表格 y：
+  line 23 baboo_03 −309 cm、line 125 baboo_02 −2589 cm、line 95/96/120 basic_bush_02 +447..+507 cm、line 119 basic_tree_01 −27 cm、
+  line 55/105/106 与 HFL 差 <1 cm）。line 23/125 两丛竹因此**在客户端同样低于地表（一丛沉 3.1 m、一丛完全埋地）**；本卡保持
+  客户端行为不抬，作为数据怪点等 owner 决定。`scale = scale_3`；`rotation_4 = axis (0,1,0) + 弧度` → `UE yaw = degrees(angle)`
+  （loader 把第 4 个 float 当弧度交给 `GXOSetDirection`；旧管线按四元数转 180° 是误读，本管线 0° 是客户端行为）。
+  **未实现**的 flags 行为：116/121 行带 `EFFECT(0x2)` → 客户端 `EnableAsEffect`（self-illum、不投影、不可拾取、zorder 9）；见盲区。
 - 标签：`MX_OBJ_<stem>_<row_index>`（row_index 为 `map_objects.jsonl` 的 0 基行号）；摆件共 121 个，按模型分布：
 
 | 模型 | 摆件数 | 网格顶点（UE 读回）/ 三角 | 源 material 数 |
@@ -71,32 +79,36 @@
 顶点数是 UE 读回口径（`StaticMeshDescription.get_vertex_count`；glTF 里多个 primitive 共享 POSITION accessor 时，UE 每个 primitive
 各复制一份，故为 per-primitive 求和；pilot 实测 576 而非唯一 accessor 的 192，见 L040）。
 
-## 4. 材质：19 个 MIC（LXJ-473 起 Pfefab 叶/草用 diffuse 着色；`opacity` 只取 alpha）
+## 4. 材质：21 个 MIC（客户端只用 diffuse 贴图着色；`opacity` 槽 6 未被客户端材质代码采样）
 
 | 贴图 stem | mask | 贴图资产 |
 | --- | --- | --- |
 | `bamboo_bark_01` / `_02` / `_03` | opaque | `/Game/Replica/Textures/Map/bamboo_bark_0{1,2,3}__dds` |
-| `bamboo_branch` | masked | `…/bamboo_branch__tif` |
+| `bamboo_branch_01` / `_02` / `_03` | masked | `…/bamboo_branch_0{1,2,3}__tif`（LXJ-474：Branch 三色叶卡） |
 | `basic_tree_bark_01` | masked | `…/basic_tree_bark_01__tif` |
 | `pfefab_grass_01` / `_02` / `_03` | masked | `…/pfefab_grass_0{1,2,3}__tif` |
 | `pfefab_grass_04` / `_05` / `_06` | masked | `…/pfefab_grass_0{4,5,6}__tif`（LXJ-473 新增，basic_grass_02 绿色草） |
 | `pfefab_tree_leaves_1` / `_2` / `_3` / `_4` | masked | `…/pfefab_tree_leaves_{1,2,3,4}__tif` |
 | `pfefab_tree_leaves_6` / `_7` / `_8` / `_9` | masked | `…/pfefab_tree_leaves_{6,7,8,9}__tif`（LXJ-473 新增，绿色树/灌木） |
 
-- 每个 material 的规则（LXJ-473 修正）：`opacity` 字段非空 → masked，否则 opaque；masked 时 **BaseTex 的颜色来源**：
-  - `pfefab_tree_leaves_*` / `pfefab_grass_*` 且 diffuse 与 opacity 不同：**diffuse**（画面颜色在 diffuse；opacity 只有
-    alpha/镂空有效，二者 alpha 逐像素相同：leaves/grass/bamboo 对 0/16384 像素差>8）；
-  - `bamboo_branch_*`：opacity `bamboo_branch`（owner 2026-11-29 已确认统一绿色，`Branch_*` diffuse 是蓝/青色变体，不改）；
-  - 其余（diffuse==opacity 或没有 opacity，如红树 leaves_1–4、草 01、树皮）：用 diffuse（或唯一存在的那张）。
-  LXJ-470 初版一律“opacity 作 BaseTex”，把 `basic_tree_04`/`basic_bush_01`（绿树/绿灌木，diffuse leaves_6–9、opacity leaves_1–4）
-  和 `basic_grass_02`（绿草，diffuse grass_4–6、opacity grass_1–3）染成红/橙色；LXJ-473 新建 7 个 MIC 并重绑这 3 个 mesh 的
-  11 个槽（plan SHA `dbeb9378083869e21ba34d27c818f4991eea19705aa6fa70224489407f04ff07`，`MIC_ASSETS: 19/19`）。
+- 每个 material 的规则（LXJ-473/474 修正，按客户端源码）：`opacity` 字段非空 → masked，否则 opaque；**颜色来源一律 diffuse**
+  （`diffuse` 非空时；否则用唯一存在的 opacity）。证据：客户端 `CMaterialManager` 只把 MOD 材质表的
+  `TEXTURE_MAP_TYPE_DIFFUSE` 赋给 `TextureDiffuse` 并只分配 Diffuse/Reflect/Bump 三张图
+  （`4DYUCHIGX_RENDER__MaterialManager.cpp:278-299`、`4DyuchiGXGeometry__material.cpp:36`）；`TEXTURE_MAP_TYPE_OPACITY`
+  （槽 6）除 enum 定义外**在拆出的客户端代码里没有任何引用**；各 diffuse 贴图自带 alpha，且与其 opacity 贴图的 alpha
+  逐像素相同（leaves/grass/bamboo 对 0/16384 或 0/65536 像素差>8）。
+  LXJ-470 初版一律“opacity 作 BaseTex”：LXJ-473 修了 `pfefab_tree_leaves_*` / `pfefab_grass_*`（绿树/绿灌木/绿草；
+  +7 MIC、重绑 11 槽，plan SHA `dbeb9378…`）；LXJ-474 修了 **bamboo `Branch_*`**（三张 diffuse 是亮绿/青/蓝三套颜色，
+  `Bamboo_Branch_03` 本来就是蓝色叶——旧“diffuse 是蓝遮罩”是误诊；+3 MIC `MI_bamboo_branch_01/02/03`、重绑 4 个 baboo mesh 的
+  12 个 Branch 槽；旧 `MI_bamboo_branch` 留作未引用资产；plan SHA `9c2270f847e69da428932182d624b769de175da18e7528b2db9da9927390b66d`，
+  `MIC_ASSETS: 21/21`）。
   `M_Map17_Masked` 的 clip=200/255 来自 LXJ-467。贴图解析同 stem 候选 `dds>tif>tga`，全部在 `Saved/ReplicaTexture/assets.jsonl`
   已验证存在（`TEXTURES_MISSING: 0`）。
 - MIC 资产 `/Game/Replica/Map/17_Objects/Materials/MI_<stem>`，父材质为 `M_Map17_Base` / `M_Map17_Masked`（`BaseTex` 参数）。
 - 槽名 = Interchange `SanitizeName(glTF material name)`（glTF material name = 源 material 的 diffuse 名）；按槽名绑定到计划 MIC。
-- `19` 个 MIC 与 10 个 mesh 资产合计 29 个新资产（LXJ-470 建 22 个，LXJ-473 新增 7 个 MIC）；pilot 只建 2 mesh + 3 MIC = 5（≤12），
-  全量走官方 commandlet（owner 批准后关闭 GUI 编辑器）；LXJ-473 的 7 个 MIC 是补充资产，在运行中 GUI 编辑器内官方 API 创建（≤12）。
+- `21` 个 MIC 与 10 个 mesh 资产合计 31 个规划资产（LXJ-470 建 22 个，LXJ-473 新增 7 个，LXJ-474 新增 3 个 MIC；
+  旧 `MI_bamboo_branch` 不再被引用但在磁盘上）；pilot 只建 2 mesh + 3 MIC = 5（≤12），全量走官方 commandlet（owner 批准后关闭 GUI
+  编辑器）；LXJ-473/474 的补充 MIC 在运行中 GUI 编辑器内官方 API 创建（各 ≤12）。
 
 ## 5. 官方 UE 机制三问
 
@@ -187,18 +199,27 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 ## 8. 覆盖范围与盲区
 
-- **覆盖**：13 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型）；10 个 MOD→glTF 的计数/哈希/重跑确定性；
-  10 网格（顶点/三角/槽名/材质绑定）、19 MIC（父材质/BaseTex）、121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；
+- **覆盖**：14 个输入哈希；137 行对象分类（121/4/12）与 121 行逐字段计划（位置/旋转/缩放/标签/模型/table_y/hfl/apply_hfield）；
+  10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
+  121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
+  primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
   - `rotation_4` 手性未证明（研究只证明 axis+弧度；按 UE yaw=+angle 写，只有 2 行非零角的草无法用截图判定符号）；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
-  - 贴图颜色来源按“diffuse 携色、opacity 取 alpha”的旧结论 + alpha 逐像素统计（0/16384，差>8）+ 截图判断，未与原客户端逐像素比对；
-    bamboo 统一绿色是 owner 2026-11-29 已确认的工程选择，不是逐材质原色；`pfefab_tree_leaves_5` 固定载荷缺（未使用）；
+  - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
+    未与原客户端逐像素比对；新贴图管线从 TIF 解出的 RGB 在**半透明边缘**比源 TIF（旧 converted_textures）暗（alpha=255 像素相同，
+    alpha 200-254 边缘最大差约 39），可能产生细暗边；`pfefab_tree_leaves_5` 固定载荷缺（未使用）；
+  - **EFFECT(0x2) 未实现**：116/121 行 flags 带 EFFECT（hex 0x1000006/0x1000002 的低位 0x2），客户端
+    `EnableAsEffect()` 会 EnableSelfIllumin / DisableSendShadow / DisablePick / SetZOrder(9)；本管线摆件仍正常受光、投影、可拾取。
+    需要 owner 决定是否改材质自发光/关投影；本次未改；
+  - **2 丛竹 flags=0**（line 23 baboo_03、line 125 baboo_02）：客户端不套高度场，保持表格 y（比 HFL 低 309 / 2589 cm），
+    本卡按客户端行为保持沉没（不抬高）；旧管线曾用 HFL 把它们放回地表。另 3 个 basic_bush_02（line 95/96/120）+447..+507 cm、
+    1 个 basic_tree_01（line 119）−27 cm 同样按客户端保持表格 y；
   - 模型只有静态网格；不验证 `k` 动画/骨骼（这些 MAP MOD 带 Bone 对象但按静态导出，绑定姿势/顶点已用 UE 读回计数核对）；
   - `Map_17_*` 4 条（坐标 0）与 12 个 CHR 特效不在本卡；不做 collision/PlayerStart/可走性/PIE/玩法；其余 71 图/19 号图不在本卡；
-  - `Content`（10 mesh + 19 MIC）与截图不入 git，可按本卡命令重建；重跑 `replica_map_import.py mode_level` 会清空 lighting 与摆件，
+  - `Content`（10 mesh + 21 规划 MIC，外加未引用 MI_bamboo_branch）与截图不入 git，可按本卡命令重建；重跑 `replica_map_import.py mode_level` 会清空 lighting 与摆件，
     之后需重跑 `replica_map_lighting.py {"mode":"build"}` + `replica_map_objects.py {"mode":"build"}`。
 
 ## 9. 改动文件
@@ -213,9 +234,15 @@ py Tools\harvest_skill.py --check   # class register is up to date
 - **LXJ-473 修补（2026-12-16）**：`model_materials` 颜色来源规则改为 Pfefab leaves/grass 用 diffuse（见 §4）；
   新增 `MI_pfefab_tree_leaves_{6,7,8,9}` + `MI_pfefab_grass_{4,5,6}`（7 个 MIC），重绑 `basic_tree_04`/`basic_bush_01`/
   `basic_grass_02` 的 11 个槽；验证 `MESH_ASSETS: 10/10 / MIC_ASSETS: 19/19 / OBJECTS_VERIFY: PASS`。
+- **LXJ-474 修补（2026-12-16）**：`model_materials` 去掉 bamboo opacity 特例，全部颜色来源=diffuse；新增
+  `MI_bamboo_branch_01/02/03`（3 个 MIC），重绑 4 个 baboo mesh 的 12 个 Branch 槽；`parse_placements` 按客户端 flags
+  0x4 APPLY_HFIELD 决定 z（新增 `17.hfl` 输入，14 输入；112 行 HFL / 9 行表格 y）；plan SHA
+  `9c2270f847e69da428932182d624b769de175da18e7528b2db9da9927390b66d`；验证 `MICS_CREATED: 3 / SLOTS_CHANGED: 12 /
+  MIC_ASSETS: 21/21 / OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0）。
 
 ## 10. 下一步
 
 - `LXJ-471` 已完成 CHR 特效（10 火 + 2 烟，32 actor，见 `MAP-FX-17.md`）；`LXJ-472` 已完成 4 个 `Map_17_*` 世界烘焙植被
   （4 mesh + 4 actor，关卡 286，见 `MAP-SCATTER-17.md`）；`LXJ-473` 已修正叶卡颜色来源（绿树/绿草恢复绿色，19 MIC）；
+  `LXJ-474` 已修正竹子 Branch 叶卡颜色（diffuse 三色，21 MIC）并按客户端 flags 0x4 应用 HFL；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。
