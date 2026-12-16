@@ -13000,3 +13000,88 @@ py Tools\harvest_skill.py --check   # class register is up to date
 - 建议下一卡 `map_rebuild` **LXJ-471**：Map 域 CHR 特效（10 `fire.chr` + 2 `titan_smoke.chr`）与 4 个 `Map_17_*` 运行时散布
   （CHR/效果语义与研究区资料另查，独立成卡）。
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。
+
+## 513. LXJ-471 完成：17 号图 Map 域 CHR 火/烟特效（7 资产 + 32 actor，L_ReplicaMap17 282 actor，2026-12-16）
+
+### 结论
+
+- LXJ-471（`map_rebuild` · 17 号图 Map 域 CHR 特效）完成。工作提交 `294aa59`。新增 `Tools/replica_map_fx.py`、
+  `Docs/MAP-FX-17.md`；改 `Tools/replica_map_verify.py`（关卡契约加 32 FX、共 282、`LEVEL_FX: 32`）、
+  `Tools/replica_map_lighting.py`（verify 动态允许 `MX_FLAME_*`/`MX_SMOKE_*`）、`Tools/audit_data.py`（SKILL token
+  `replica_map_fx.py`）；同步 SKILL-MAP-RECON §1b/§6、DATA-MAP、MAP-IMPORT/MATERIALS/LIGHTING/OBJECTS/REBUILD 下一步；retro L041。
+- **范围**：137 条 `GX_OBJECT` 里剩余的 **12 条 CHR 特效**（10 `fire.chr` 行 131–140 + 2 `titan_smoke.chr` 行 130/141）+ 4 个
+  `Map_17_*` 的**调研记录（不摆）**。CHR 是文本：`fire.chr` → `fire.MOD` + `fire.ANM`（motion 1 / material 0）；`titan_smoke.chr`
+  → `Titan_smoke.MOD` + `Titan_smoke.ANM`。fire.mod 4 顶点/2 三角、包围盒 79.69×227.17 cm、贴图 `skull_flame01.tga`；
+  titan_smoke.mod 8 顶点/4 三角、209.58×592.79 cm、贴图 `smoke.tga`；固定载荷 Map 桶只有同 stem 的 `.dds` 候选
+  （`/Game/Replica/Textures/Map/skull_flame01__dds`、`smoke__dds`），本卡不新建贴图。
+- **数据侧**：13 个输入哈希冻结；`--verify-inputs` → `INPUT_HASH_MISMATCH: 0 / FIRE_ROWS: 10 / SMOKE_ROWS: 2 / FX_ROWS: 12 /
+  SCATTER_ROWS: 4 / MAP17_SCATTER_NOT_PLACED: 4 / FIRE_CARDS: 30 / SMOKE_CARDS: 2 / FX_ACTORS: 32 / INPUTS: PASS`；
+  `--convert` → `GLTF_WRITTEN: 2`（两张卡片 glTF，底边 V=0/顶边 V=1，79.69×227.17 / 209.58×592.79 cm 四顶点卡片），
+  `FX_PLAN_SHA256: 3ed57255e66c55e5d3d13bf74ae292964d8f7f9bffd537eb6589ddb1d4d4ce2a`；`--verify` → `RERUN_CHANGED: 0 / FX_PLAN_VERIFY: PASS`。
+- **7 个新资产（≤12，运行中 GUI 编辑器内官方 API，未关编辑器/未走 commandlet）**：`/Game/Replica/Map/17_Objects/FX/` 下
+  `M_Map17_Fire`（Additive/Unlit/TwoSided，`Phase` 参数，4×2@30fps，emissive 1.6，底边 6% 淡出，disable_depth_test）、
+  `M_Map17_Smoke`（Translucent/Unlit/TwoSided，8×4@6fps，opacity=RGB·(0.30,0.60,0.10)×6.0，emissive 0.5）、
+  `MI_Map17_Fire_Card{0,1,2}`（Phase 0.0/0.37/0.71）、`SM_Map17_FireCard`、`SM_Map17_SmokeCard`（官方 `UAssetImportTask`+Interchange，
+  `import_materials=False`、recompute_normals False、Nanite/碰撞关；槽 0 绑 M_Map17_Fire/Smoke）。
+- **32 个 actor**：10 个 fire 点 × 3 交叉卡（yaw 0/60/120、scale 1.0/1.06/1.12、`(x,-z,y-18)`、`MX_FLAME_<row>_<card>`，组件槽覆盖对应
+  MIC）；2 个 smoke 点 × 1（scale 1.3、底边 = HFL 地面 + 100 − 高×0.26、`MX_SMOKE_<row>`，M_Map17_Smoke）= 32。
+  `{"mode":"build"}` → `MATERIALS_CREATED: 2 / MICS_CREATED: 3 / MESHES_IMPORTED: 2 / ACTORS_SPAWNED: 32 / ASSETS: 7/7 /
+  FIRE_ACTORS: 30 / SMOKE_ACTORS: 2 / FX_ACTORS: 32 / FX_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 282 / FX_BUILD: PASS`；重跑 →
+  `FX_ACTORS_REMOVED: 32 / MATERIALS_CREATED: 0 / MICS_CREATED: 0 / MESHES_IMPORTED: 0 / FX_RERUN_CHANGED: 0 / FX_BUILD: PASS`。
+  `{"mode":"verify"}` 两次 → `ASSETS: 7/7 / FIRE_ACTORS: 30 / SMOKE_ACTORS: 2 / FX_ACTORS: 32 / FX_MISMATCH: 0 / PROBLEMS: 0 /
+  LEVEL_TOTAL_ACTORS: 282 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / FX_VERIFY: PASS`（`FX_LEDGER_SHA256: 9d7c4fb7…`）。
+- **关卡/回归**：`replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 /
+  LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256:
+  9bd3385ce35a0eb026296c0d15a45001e18f0a736254e5e52c12afda57ebc709 / LEVEL_REOPEN: PASS`。灯光 verify 第一次
+  `RERUN_CHANGED: 1`（class 总数变为 259）第二次 0 / `LIGHTING_VERIFY: PASS`（`LIGHTING_LEDGER_SHA256: 3df1c0ff…`）。
+- **返工（L041）**：第一版截图里火卡像“悬空大柱”、烟卡偏暗，原因是卡片 glTF 的 UV V 方向与旧 OBJ 卡片相反（OBJ 导入会翻 V、glTF 不翻）。
+  改为底边 V=0/顶边 V=1、底边淡出按 `saturate(V/0.06)`；重新导入 2 网格（`mesh_imports.json` 记录 glTF 哈希）并重拍，
+  火焰从火盆口升起、烟柱为灰白团。中间 `FX_BUILD/FX_VERIFY` 因 manifest 变化 `RERUN_CHANGED: 1`，下一次 0/PASS。
+- **4 个 `Map_17_*`（不摆，只记录）**：chunk 19/64/20/92、顶点 36,404/57,568/38,216/76,590、三角 18,202/30,304/19,108/40,480；
+  原始包围盒 x 2.86k–46.45k cm、z 0.63k–47.32k；`NODE_TM` scale 0.91–3.77；`map_objects.jsonl` translation 全 0、flags
+  1000002/1000006 未解码；研究区无 scatter 规则。旧管线因尺寸/覆盖排除。留给 LXJ-472 先证明语义。
+- **截图**：`Saved/Screenshots/ReplicaMap17_fx_fire.png`（08_fire：10665,-9363,3590 yaw 180 pitch -3）、`…_fx_smoke.png`
+  （09_smoke：10395,-5174,3960 yaw 90 pitch -2）、`…_fx_plaza.png`（默认机位复拍）。`Status.ps1`：`L_ReplicaMap17 | actors 282`、
+  `default view: yes`、`windows: none`。
+- **门禁**：`audit_data.py` → `inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；
+  `log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date；`retro.py check` → OK。
+  盲区：ANM 未解码（帧图/emissive/淡出/Phase 沿用旧 `build_fx.py` 视觉值）；贴图是同 stem `.dds` 候选不是直接身份；材质图是旧版简化
+  （无 wobble/横向边缘淡出）；行 scale 0.7/1.0 未乘到卡片；观感只由截图证明；`Map_17_*` 未摆；Content/截图不入 git；
+  重跑 `replica_map_import.py mode_level` 会清空 lighting/props/FX，需重跑三个 build。
+
+### 怎么验证
+
+```powershell
+py Tools\replica_map_fx.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / FIRE_ROWS: 10 / SMOKE_ROWS: 2 / FX_ROWS: 12 / SCATTER_ROWS: 4 / MAP17_SCATTER_NOT_PLACED: 4
+# FIRE_CARDS: 30 / SMOKE_CARDS: 2 / FX_ACTORS: 32 / INPUTS: PASS
+py Tools\replica_map_fx.py --convert
+# GLTF_WRITTEN: 2 / FX_PLAN_SHA256: 3ed57255e66c55e5d3d13bf74ae292964d8f7f9bffd537eb6589ddb1d4d4ce2a / CONVERT: PASS
+py Tools\replica_map_fx.py --verify
+# RERUN_CHANGED: 0 / FX_PLAN_SHA256: 3ed57255… / FX_PLAN_VERIFY: PASS
+
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py
+# FX_BUILD: PASS（32 actor / 7 资产 / 282 actor）；再跑 FX_RERUN_CHANGED: 0
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py
+# ASSETS: 7/7 / FX_ACTORS: 32 / FX_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 282 / RERUN_CHANGED: 0 / FX_VERIFY: PASS
+
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_REOPEN: PASS
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+完整资料表（13 输入哈希、CHR/MOD 解析、材质/卡片参数、32 actor、Map_17_* 调研表、覆盖/盲区）见 `Docs/MAP-FX-17.md`。
+
+### 下一步
+
+- 建议 `LXJ-472`：4 个 `Map_17_*` 运行时散布（先证明 scatter 语义/尺寸；本卡已记录 chunk/包围盒/scale）或 STM collision blob /
+  PlayerStart / 可走性 / PIE；
+- 备选：其余 71 张图 / 19 号图按固定载荷管线铺开。
