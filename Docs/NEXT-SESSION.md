@@ -13967,3 +13967,38 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. 字体：等 owner 提供原作创建界面截图或允许受保护模块/动态研究；否则继续用引擎默认字体。
 4. Widget Blueprint 面板 pilot（可选，布局编辑提速）。
 5. 103 场景细化（36 个 login 道具/地面/登录条）；世界外观继续暂停。
+
+## 543. LXJ-502 完成：创建界面身高/体型数值条换原作图集轨道 + 四向箭头手柄（2026-12-16）
+
+### 结论
+
+- **LXJ-502 完成：身高/体型数值条换成原作图集**。两个 `USlider` 的 `FSliderStyle` 现在用图集轨道 `(706,327)-(813,342)`（拉宽到控件 157 宽）与 12×12 手柄 `(816,330)-(828,342)`；`SetBarThickness(12)`；去掉旧的白色/金色颜色样式（`SetSliderBarColor/SetSliderHandleColor`）；范围 0..1、步长 0.05、`HeightSlider/BuildSlider` 名字、委托均未改。Live Coding succeeded；浮窗 PIE 截图 `Saved/Screenshots/LXJ502_charmake_gauges.png`（裁切 `_crop.png`）；`CHARMAKE_PANEL: PASS failures=0`。`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`。PIE 已停，编辑器留 `L_CharMake`。
+- **实测外观细节**：图集里 12×12 的手柄其实是一个带红点的四向箭头图标（不是圆钮），轨道两端各有圆头——按原图保留。脚本里另有一个 107×15 的静态轨道 `(85,271)/(85,301)` 没有单独绘制；它和 157×12 数值条的关系未核实（不写成已验证）。
+- 仍未做：字体身份（`#FONTIDX 2`，上块已记录未查明）、选项中文（侠士/啡色短发/鹰眼/剑…）未按固定客户端重核、Widget Blueprint 迁移未做、103 场景/世界外观未动（暂停）；按硬规则只走 Live Coding，磁盘模块仍是 22:22 的旧构建。
+
+### 官方机制三问
+
+1. **官方机制**：UMG `USlider` 的外观用 `FSliderStyle`（`UMG/Public/Components/Slider.h` 的 `SetWidgetStyle`）；style 里的 bar/thumb 是 `FSlateBrush`，用 `SetResourceObject` + `SetUVRegion` 从图集取矩形（同 LXJ-500 的 `MakeAtlasBrush`）。
+2. **官方名字**：`FSliderStyle::SetNormal/Hovered/DisabledBarImage`、`SetNormal/Hovered/DisabledThumbImage`、`SetBarThickness`、`USlider::SetWidgetStyle`、`FSlateBrush::SetUVRegion`。
+3. **与官方差**：原客户端是自绘 `GUAGEBAR`；这里用官方 `USlider` 的图集样式近似；静态 107×15 轨道与 157×12 数值条的客户端布局关系未解，未硬凑。
+
+### 验证
+
+- `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1` → `result: Live coding succeeded`。
+- 浮窗 PIE：`StartPIE(PlayMode_InEditorFloating)` → `SlateInspector` Snapshot（`Saved/scratch/pie_tree.txt`，两个 slider 在）→ `Screenshot(ref='')` → `Saved/Screenshots/LXJ502_charmake_gauges.png`（1286×760）；裁切 `LXJ502_charmake_gauges_crop.png` 可见图集轨道 + 四向箭头手柄。
+- `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: ...`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+### 覆盖与盲区
+
+- **覆盖**：两个 `USlider` 用图集轨道/手柄；面板状态检查通过（含两个滑块的 SetValue 驱动）；PIE 截图；日志/门禁。
+- **盲区**：手柄是四向箭头原图（未改）；静态 107×15 轨道未画（关系未核实）；只测 1286×760 浮窗；只 Live Coding（磁盘模块仍旧构建）；未做鼠标真实拖动滑块的验证（面板检查用 SetValue 驱动）；其余同上一块。
+
+### 下一步候选（等 owner 选）
+
+1. 选项中文核实：固定客户端 `CharMake_SelectOption.bin` / `HairList_M/W` / `FaceList_M/W` 等，确认 侠士/啡色短发/鹰眼/剑 等标签（可能需研究区开卡）。
+2. 字体：需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。
+3. Widget Blueprint 面板 pilot（可选，布局编辑提速）。
+4. 103 场景细化（36 个 login 道具/地面/登录条）。
+5. 界面行为：取消（ResetSelection）、检测按钮 disabled（无服务）、武器网格/6 姿态。
+6. 世界外观继续暂停。

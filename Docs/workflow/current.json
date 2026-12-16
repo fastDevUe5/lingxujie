@@ -3,27 +3,23 @@
   "project": "LingXuJie",
   "updated": "2026-12-16",
   "status": "done",
-  "phase": "创建界面收尾：文字 id 已按固定客户端改正（LXJ-501），字体未查明未改。下一步建议数值条贴图 → 选项中文核实 → 字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
+  "phase": "创建界面收尾：文字+图集+数值条已完成（LXJ-500/501/502）。下一步建议选项中文核实 → 字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-501",
-    "file": "Docs/tasks/LXJ-501-charmake-ui-text-ids.md",
-    "commit": "6e06298",
-    "summary": "LXJ-501：解码固定客户端 Image/image_msg.bin（CMHFile version=20270716 type=18468 payload=22117 base=20230131 aes-256-ecb，GBK 文本表 id<TAB>文本），核实创建面板 id：33 检测、38 名称、41 发型、42 脸型、44 武器、50 创建、51 性别、52 身高、53 体型、173 创建角色、224 取消；旧“名字/头发/脸/体格/重名检查”是转写偏差。新增 Tools/prepare_ui_text.py → Assets/UI/char_make/ui_text_ids.tsv；LXJCreationWidget 改为 名称/发型/脸型/体型/检测，去掉名字框占位提示，空名提示改“请先输入角色名称”。修 Live Coding 函数内 static 局部不重新初始化（RowLabelsText/GaugeLabels/RowY/ArrowY/GaugeY 去掉 static；教训 L078）。字体：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体，游戏内字体名未找到 → #FONTIDX 2 仍未查明，未改字体（引擎默认）。",
-    "verified": "工作提交 6e06298；py Tools/prepare_ui_text.py -> decoded 22117 bytes as gbk (base 20230131)，id 表写入 ui_text_ids.tsv；py Saved/scratch/probe_fonts.py -> 仅 MHAutoPatch.exe 宋体/MS Shell Dlg、MHExecuter.exe Arial、uninst.exe 宋体、MFC71.dll MS Shell Dlg/MS Sans Serif；live_compile 两次 Live coding succeeded；浮窗 PIE SlateInspector Snapshot 文本 创建角色/名称/性别/侠士/发型/啡色短发/脸型/鹰眼/武器/剑/身高/体型，按钮 检测(disabled)/创建/取消；Click(b94)=true 后 Snapshot 发型值 晴空长发；Screenshot -> Saved/Screenshots/LXJ501_charmake_labels.png（crop 同名 _crop）；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean、retro check OK (78 lessons)、retro report 生成 WORKFLOW-CORE.md。PIE 已停，编辑器留 L_CharMake；只 Live Coding，磁盘模块仍 22:22；未跑 UBT/自动化测试。"
+    "id": "LXJ-502",
+    "file": "Docs/tasks/LXJ-502-charmake-gauge-skin.md",
+    "commit": "b704764",
+    "summary": "LXJ-502：身高/体型两个 USlider 的 FSliderStyle 换成固定客户端创建界面图集：轨道 (706,327)-(813,342)（拉宽到 157）、手柄 (816,330)-(828,342)（12x12，实测是带红点的四向箭头图标），SetBarThickness(12)，去掉旧的白色/金色颜色样式；范围/步长/委托/名字未改。Live Coding succeeded；浮窗 PIE 截图 LXJ502_charmake_gauges.png；CHARMAKE_PANEL: PASS failures=0。静态 107x15 轨道 (85,271)/(85,301) 未单独绘制，其与 157x12 数值条的关系未核实。",
+    "verified": "工作提交 b704764；powershell -ExecutionPolicy Bypass -File Tools\\live_compile.ps1 -> result: Live coding succeeded；浮窗 PIE（PlayMode_InEditorFloating）SlateInspector Snapshot 两个 slider 仍在（Saved/scratch/pie_tree.txt），Screenshot -> Saved/Screenshots/LXJ502_charmake_gauges.png（1286x760，裁切 _crop.png）；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean。PIE 已停，编辑器留 L_CharMake；只 Live Coding，磁盘模块仍 22:22；未跑 UBT/自动化测试。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）数值条：把身高/体型 USlider 颜色样式换成图集 GUAGEBAR (706,327)-(813,342) + 手柄 (816,330)-(828,342)（FSliderStyle 或自绘），浮窗 PIE/SlateInspector 验收。"
+      "reason": "（建议先）选项中文核实：固定客户端 CharMake_SelectOption.bin / HairList_M/W / FaceList_M/W / ItemList / ModList 等；确认 侠士/啡色短发/鹰眼/剑 等标签（当前来自旧研究表，未按固定客户端重核）；可能需要研究区开卡。"
     },
     {
       "scope": "character",
-      "reason": "选项中文核实：固定客户端 CharMake_SelectOption.bin / HairList_M/W / FaceList_M/W / ItemList / ModList 等；确认 侠士/啡色短发/鹰眼/剑 等标签（当前来自旧研究表，未按固定客户端重核）；可能需要研究区开卡。"
-    },
-    {
-      "scope": "character",
-      "reason": "字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、游戏内字体名未找到；需 owner 提供原作创建界面截图或允许对受保护模块做动态/进一步研究；未证实前不换字体。"
+      "reason": "字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体；游戏内字体名未找到；需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。"
     },
     {
       "scope": "character",
@@ -39,9 +35,9 @@
     },
     {
       "scope": "character",
-      "reason": "世界外观继续暂停：LXJ-495/496/497 的 spike/女性骨架试点/男性非默认 hair/face 观察未接生产；等 owner 对创建界面确认后再谈；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
+      "reason": "世界外观继续暂停：等 owner 对创建界面确认后再谈；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16：按建议继续（先创建界面资料包/质量，再速度工具；世界外观暂停直到创建界面确认）。本轮完成文字 id 校正 + 字体调研（未查明）。"
+  "owner_instruction": "owner 2026-12-16：ok, 继续（按之前建议的顺序做创建界面收尾；世界外观暂停直到确认）。本轮完成数值条贴图。"
 }
