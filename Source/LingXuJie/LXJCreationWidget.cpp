@@ -9,7 +9,10 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/EditableTextBox.h"
+#include "Components/Image.h"
 #include "Components/SizeBox.h"
+#include "Engine/Texture2D.h"
+#include "Styling/SlateBrush.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
@@ -38,10 +41,52 @@
 namespace
 {
 	const FLinearColor PanelBack(0.03f, 0.04f, 0.06f, 0.86f);
-	const FLinearColor PanelEdge(0.72f, 0.60f, 0.34f, 0.90f);
 	const FLinearColor PanelGold(0.96f, 0.82f, 0.46f, 1.f);
 	const FLinearColor PanelInk(0.90f, 0.92f, 0.96f, 1.f);
 	const FLinearColor PanelDim(0.55f, 0.60f, 0.70f, 1.f);
+
+	// LXJ-500: the fixed client's UI atlas (Image/2D/1.tif = RGBA page 0). The decoded $CHARMAKEDLG
+	// script addresses it as #BASICIMAGE ( page x1 y1 x2 y2 ); page 0 is 1.tif. The fourth TIFF channel
+	// is alpha (ExtraSamples=0; measured: dialog body 76,76,76 alpha 179, arrow outside alpha 0).
+	// The atlas is imported once as /Game/UI/CharMake/T_CharMakeAtlas; every widget picks its rect below.
+	constexpr float AtlasSize = 1024.f;
+	const FBox2D ButtonNormalRect(FVector2D(791.f, 152.f), FVector2D(847.f, 171.f));
+	const FBox2D ButtonHoverRect(FVector2D(791.f, 171.f), FVector2D(847.f, 190.f));
+	const FBox2D ButtonPressedRect(FVector2D(791.f, 191.f), FVector2D(847.f, 209.f));
+
+	FSlateBrush MakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect)
+	{
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Atlas);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(Rect.GetSize());
+		Brush.SetUVRegion(FBox2D(FVector2D(Rect.Min.X / AtlasSize, Rect.Min.Y / AtlasSize),
+			FVector2D(Rect.Max.X / AtlasSize, Rect.Max.Y / AtlasSize)));
+		return Brush;
+	}
+
+	UImage* MakeAtlasImage(UWidgetTree* Tree, UTexture2D* Atlas, const FBox2D& Rect, FName WidgetName)
+	{
+		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
+		Image->SetBrush(MakeAtlasBrush(Atlas, Rect));
+		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		return Image;
+	}
+
+	FButtonStyle MakeAtlasButtonStyle(UTexture2D* Atlas, const FBox2D& Normal, const FBox2D& Hovered,
+		const FBox2D& Pressed)
+	{
+		FButtonStyle Style = FButtonStyle::GetDefault();
+		Style.SetNormal(MakeAtlasBrush(Atlas, Normal));
+		Style.SetHovered(MakeAtlasBrush(Atlas, Hovered));
+		Style.SetPressed(MakeAtlasBrush(Atlas, Pressed));
+		Style.SetDisabled(MakeAtlasBrush(Atlas, Normal));
+		Style.SetNormalForeground(FSlateColor(PanelInk));
+		Style.SetHoveredForeground(FSlateColor(PanelGold));
+		Style.SetPressedForeground(FSlateColor(PanelGold));
+		Style.SetDisabledForeground(FSlateColor(PanelDim));
+		return Style;
+	}
 
 	UTextBlock* MakeText(UWidgetTree* Tree, const FString& Text, const FLinearColor& Color, int32 Size,
 		FName WidgetName = NAME_None)
@@ -52,6 +97,9 @@ namespace
 		FSlateFontInfo Font = Block->GetFont();
 		Font.Size = Size;
 		Block->SetFont(Font);
+		// The client draws every label white with a (1,1) black shadow (#FGCOLOR 255,255,255 / #SHADOW 1).
+		Block->SetShadowOffset(FVector2D(1.f, 1.f));
+		Block->SetShadowColorAndOpacity(FLinearColor(0.04f, 0.04f, 0.04f, 1.f));
 		// Labels never take the mouse: only buttons, the text box and the sliders are hit-testable.
 		Block->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		return Block;
@@ -74,34 +122,50 @@ namespace
 		}
 	}
 
-	/** Dark plate with a gold glyph, no atlas: the project's UI look until the client atlas is imported. */
-	FButtonStyle MakePanelButtonStyle()
-	{
-		FButtonStyle Style = FButtonStyle::GetDefault();
-		Style.SetNormal(FSlateColorBrush(FLinearColor(0.10f, 0.11f, 0.14f, 0.90f)));
-		Style.SetHovered(FSlateColorBrush(FLinearColor(0.22f, 0.19f, 0.14f, 0.96f)));
-		Style.SetPressed(FSlateColorBrush(FLinearColor(0.34f, 0.27f, 0.14f, 1.f)));
-		Style.SetDisabled(FSlateColorBrush(FLinearColor(0.07f, 0.07f, 0.09f, 0.60f)));
-		Style.SetNormalForeground(FSlateColor(PanelGold));
-		Style.SetHoveredForeground(FSlateColor(PanelInk));
-		Style.SetPressedForeground(FSlateColor(PanelInk));
-		Style.SetDisabledForeground(FSlateColor(PanelDim));
-		return Style;
-	}
-
-	UButton* MakePanelButton(UWidgetTree* Tree, const FString& Caption, int32 FontSize, FName WidgetName)
+	/** Caption button skinned with the client's 56x19 button image (normal / hover / pressed). */
+	UButton* MakePanelButton(UWidgetTree* Tree, UTexture2D* Atlas, const FString& Caption, int32 FontSize,
+		FName WidgetName)
 	{
 		// Mouse-only button (ULXJPanelButton calls the protected InitIsFocusable(false) in its constructor).
 		UButton* Button = Tree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(), WidgetName);
-		Button->SetStyle(MakePanelButtonStyle());
-		FButtonStyle Style = Button->GetStyle();
-		Style.NormalForeground = FSlateColor(PanelGold);
-		Button->SetStyle(Style);
-		if (UTextBlock* Label = MakeText(Tree, Caption, PanelGold, FontSize))
+		if (Atlas)
+		{
+			Button->SetStyle(MakeAtlasButtonStyle(Atlas, ButtonNormalRect, ButtonHoverRect, ButtonPressedRect));
+		}
+		else
+		{
+			FButtonStyle Style = FButtonStyle::GetDefault();
+			Style.SetNormal(FSlateColorBrush(FLinearColor(0.10f, 0.11f, 0.14f, 0.90f)));
+			Style.SetHovered(FSlateColorBrush(FLinearColor(0.22f, 0.19f, 0.14f, 0.96f)));
+			Style.SetPressed(FSlateColorBrush(FLinearColor(0.34f, 0.27f, 0.14f, 1.f)));
+			Style.SetDisabled(FSlateColorBrush(FLinearColor(0.07f, 0.07f, 0.09f, 0.60f)));
+			Style.SetNormalForeground(FSlateColor(PanelInk));
+			Style.SetHoveredForeground(FSlateColor(PanelGold));
+			Style.SetPressedForeground(FSlateColor(PanelGold));
+			Style.SetDisabledForeground(FSlateColor(PanelDim));
+			Button->SetStyle(Style);
+		}
+		if (UTextBlock* Label = MakeText(Tree, Caption, PanelInk, FontSize))
 		{
 			Label->SetJustification(ETextJustify::Center);
 			Button->SetContent(Label);
 		}
+		return Button;
+	}
+
+	/** The client's 22x19 leaf arrow images, left (604..626) or right (627..649), three states each. */
+	UButton* MakeArrowButton(UWidgetTree* Tree, UTexture2D* Atlas, bool bRight, FName WidgetName)
+	{
+		if (!Atlas)
+		{
+			return MakePanelButton(Tree, Atlas, bRight ? TEXT("›") : TEXT("‹"), 10, WidgetName);
+		}
+		UButton* Button = Tree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(), WidgetName);
+		const float X1 = bRight ? 627.f : 604.f;
+		Button->SetStyle(MakeAtlasButtonStyle(Atlas,
+			FBox2D(FVector2D(X1, 612.f), FVector2D(X1 + 22.f, 631.f)),
+			FBox2D(FVector2D(X1, 631.f), FVector2D(X1 + 22.f, 650.f)),
+			FBox2D(FVector2D(X1, 650.f), FVector2D(X1 + 22.f, 669.f))));
 		return Button;
 	}
 }
@@ -485,42 +549,65 @@ void ULXJCreationWidget::BuildTree()
 		DialogSlot->SetAutoSize(false);
 	}
 
-	// Dark plate + 1px gold edge, made from two Borders because the atlas is not imported yet.
-	UBorder* Edge = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("CreationDialogEdge")));
-	Edge->SetBrushColor(PanelEdge);
-	Edge->SetPadding(FMargin(1.f));
-	Edge->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Box->AddChild(Edge);
-
-	UBorder* Back = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("CreationDialogBack")));
-	Back->SetBrushColor(PanelBack);
-	Back->SetPadding(FMargin(0.f));
-	Back->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Edge->SetContent(Back);
-
+	// LXJ-500: the dialog plate is the client atlas rect (253,0)-(504,389) from T_CharMakeAtlas.
+	// Its body is semi-transparent (measured alpha 179), so the 3D scene shows through as in the client.
+	UTexture2D* Atlas = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), FName(TEXT("CreationDialogCanvas")));
 	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Back->SetContent(Canvas);
-
-	// Caption: 251x19 title bar at the top of the dialog.
-	if (UTextBlock* Title = MakeText(WidgetTree, TEXT("创建角色"), PanelGold, 13, FName(TEXT("TitleText"))))
+	Box->AddChild(Canvas);
+	if (Atlas)
 	{
-		Title->SetJustification(ETextJustify::Center);
-		Place(Canvas, Title, 0.f, 2.f, 251.f, 18.f);
+		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, FBox2D(FVector2D(253.f, 0.f), FVector2D(504.f, 389.f)),
+			FName(TEXT("CreationDialogBack"))), 0.f, 0.f, 251.f, 389.f);
+	}
+	else
+	{
+		UBorder* FallbackBack = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("CreationDialogBack")));
+		FallbackBack->SetBrushColor(PanelBack);
+		FallbackBack->SetPadding(FMargin(0.f));
+		FallbackBack->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Place(Canvas, FallbackBack, 0.f, 0.f, 251.f, 389.f);
+	}
+
+	// Caption: the client's $STATIC at (15,3), #FONTIDX 2, white with a (1,1) black shadow.
+	if (UTextBlock* Title = MakeText(WidgetTree, TEXT("创建角色"), PanelInk, 13, FName(TEXT("TitleText"))))
+	{
+		Title->SetJustification(ETextJustify::Left);
+		Place(Canvas, Title, 15.f, 3.f, 220.f, 16.f);
 	}
 
 	// Name row: label 21,56; edit box 60,50 120x21; overlap-check button 185,52 56x19.
+	// The client paints the edit box with atlas rect (852,195)-(972,216) and white text at x=10.
 	// Name uniqueness is a creation service that does not exist yet, so that button is disabled, not a fake check.
-	Place(Canvas, MakeText(WidgetTree, TEXT("名字"), PanelInk, 11, FName(TEXT("NameLabel"))), 21.f, 56.f, 36.f, 16.f);
+	Place(Canvas, MakeText(WidgetTree, TEXT("名字"), PanelInk, 11, FName(TEXT("NameLabel"))), 21.f, 56.f, 40.f, 16.f);
+	if (Atlas)
+	{
+		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, FBox2D(FVector2D(852.f, 195.f), FVector2D(972.f, 216.f)),
+			FName(TEXT("NameBoxBack"))), 60.f, 50.f, 120.f, 21.f);
+	}
 	NameBox = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass(), FName(TEXT("NameBox")));
+	{
+		// The atlas image is the background; the text box itself is transparent with white text at x=10.
+		FEditableTextBoxStyle NameStyle = FEditableTextBoxStyle::GetDefault();
+		const FSlateBrush Empty = FSlateColorBrush(FLinearColor::Transparent);
+		NameStyle.SetBackgroundImageNormal(Empty);
+		NameStyle.SetBackgroundImageHovered(Empty);
+		NameStyle.SetBackgroundImageFocused(Empty);
+		NameStyle.SetBackgroundImageReadOnly(Empty);
+		NameStyle.SetForegroundColor(FSlateColor(PanelInk));
+		NameStyle.SetFocusedForegroundColor(FSlateColor(PanelInk));
+		NameStyle.SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+		NameStyle.TextStyle.Font.Size = 11;
+		NameBox->SetWidgetStyle(NameStyle);
+	}
 	NameBox->SetHintText(FText::FromString(TEXT("请输入名字")));
 	NameBox->SetText(FText::FromString(Name));
-	NameBox->SetForegroundColor(PanelInk);
 	NameBox->SetClearKeyboardFocusOnCommit(true);
 	NameBox->OnTextChanged.AddDynamic(this, &ULXJCreationWidget::OnNameChanged);
 	Place(Canvas, NameBox, 60.f, 50.f, 120.f, 21.f);
 
-	if (UButton* Overlap = MakePanelButton(WidgetTree, TEXT("重名检查"), 9, FName(TEXT("Button_OverlapCheck"))))
+	if (UButton* Overlap = MakePanelButton(WidgetTree, Atlas, TEXT("重名检查"), 9, FName(TEXT("Button_OverlapCheck"))))
 	{
 		Overlap->SetIsEnabled(false);
 		Place(Canvas, Overlap, 185.f, 52.f, 56.f, 19.f);
@@ -539,10 +626,17 @@ void ULXJCreationWidget::BuildTree()
 	static const float ArrowY[4] = { 108.f, 138.f, 167.f, 217.f };
 	for (int32 Row = 0; Row < 4; ++Row)
 	{
-		UTextBlock* Label = MakeText(WidgetTree, RowLabelsText[Row], PanelDim, 11,
+		UTextBlock* Label = MakeText(WidgetTree, RowLabelsText[Row], PanelInk, 11,
 			FName(*FString::Printf(TEXT("RowLabel%d"), Row)));
 		RowLabels.Add(Label);
-		Place(Canvas, Label, 21.f, RowY[Row], 60.f, 16.f);
+		Place(Canvas, Label, 21.f, RowY[Row], 40.f, 16.f);
+
+		if (Atlas)
+		{
+			// The client's value plate sits 5 px above the text: (91, RowY-5), 101x21, atlas (882,174)-(983,195).
+			Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, FBox2D(FVector2D(882.f, 174.f), FVector2D(983.f, 195.f)),
+				FName(*FString::Printf(TEXT("ValueBack%d"), Row))), 91.f, RowY[Row] - 5.f, 101.f, 21.f);
+		}
 
 		UTextBlock* Value = MakeText(WidgetTree, TEXT("--"), PanelInk, 12,
 			FName(*FString::Printf(TEXT("Value%d"), Row)));
@@ -550,10 +644,10 @@ void ULXJCreationWidget::BuildTree()
 		ValueBlocks.Add(Value);
 		Place(Canvas, Value, 91.f, RowY[Row], 100.f, 20.f);
 
-		UButton* Left = MakePanelButton(WidgetTree, TEXT("‹"), 10,
+		UButton* Left = MakeArrowButton(WidgetTree, Atlas, false,
 			FName(*FString::Printf(TEXT("Button_Row%d_Left"), Row)));
 		Place(Canvas, Left, 60.f, ArrowY[Row], 25.f, 15.f);
-		UButton* Right = MakePanelButton(WidgetTree, TEXT("›"), 10,
+		UButton* Right = MakeArrowButton(WidgetTree, Atlas, true,
 			FName(*FString::Printf(TEXT("Button_Row%d_Right"), Row)));
 		Place(Canvas, Right, 200.f, ArrowY[Row], 25.f, 15.f);
 
@@ -584,10 +678,10 @@ void ULXJCreationWidget::BuildTree()
 	static const float GaugeY[2] = { 275.f, 305.f };
 	for (int32 Gauge = 0; Gauge < 2; ++Gauge)
 	{
-		UTextBlock* Label = MakeText(WidgetTree, GaugeLabels[Gauge], PanelDim, 11,
+		UTextBlock* Label = MakeText(WidgetTree, GaugeLabels[Gauge], PanelInk, 11,
 			FName(*FString::Printf(TEXT("RowLabel%d"), 4 + Gauge)));
 		RowLabels.Add(Label);
-		Place(Canvas, Label, 21.f, GaugeY[Gauge], 60.f, 16.f);
+		Place(Canvas, Label, 21.f, GaugeY[Gauge], 40.f, 16.f);
 
 		USlider* Bar = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass(),
 			FName(Gauge == 0 ? TEXT("HeightSlider") : TEXT("BuildSlider")));
@@ -619,12 +713,12 @@ void ULXJCreationWidget::BuildTree()
 	}
 
 	// Create 53,350 56x19; Cancel 143,350 56x19.
-	if (UButton* Create = MakePanelButton(WidgetTree, TEXT("创建"), 12, FName(TEXT("Button_Create"))))
+	if (UButton* Create = MakePanelButton(WidgetTree, Atlas, TEXT("创建"), 12, FName(TEXT("Button_Create"))))
 	{
 		Create->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCreateClicked);
 		Place(Canvas, Create, 53.f, 350.f, 56.f, 19.f);
 	}
-	if (UButton* Cancel = MakePanelButton(WidgetTree, TEXT("取消"), 12, FName(TEXT("Button_Cancel"))))
+	if (UButton* Cancel = MakePanelButton(WidgetTree, Atlas, TEXT("取消"), 12, FName(TEXT("Button_Cancel"))))
 	{
 		Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked);
 		Place(Canvas, Cancel, 143.f, 350.f, 56.f, 19.f);
@@ -649,7 +743,7 @@ void ULXJCreationWidget::RefreshRows()
 	{
 		if (RowLabels[Index])
 		{
-			RowLabels[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedRow ? PanelGold : PanelDim));
+			RowLabels[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedRow ? PanelGold : PanelInk));
 		}
 	}
 	for (int32 Index = 0; Index < ValueBlocks.Num(); ++Index)

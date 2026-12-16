@@ -1,0 +1,72 @@
+# 创建界面素材包：已解码的 `$CHARMAKEDLG` 脚本 + 图集矩形（2026-12-16）
+
+> 状态：**已实测**（固定客户端 `C:\Users\tk\Desktop\mx\MXCN_241028.exe` 解包的 `client/` 只读）。
+> 这份文件是工程侧用到的**来源事实**；实现见 `Source/LingXuJie/LXJCreationWidget.cpp`（LXJ-500）。
+> 研究区自己的规则/清单在 `C:\Users\tk\Desktop\moxiang-study`；本文件只记录已核实的结论与复现命令。
+
+## 1. UI 脚本：`Image/InterfaceScript/CharMakeNewDlg.bin`
+
+- 研究区 `Reports/mhfile-records.jsonl`：`status=decoded`，CMHFile `version=20161502 type=2459 payload_size=8630 version_base=20150413 mode=aes-256-ecb`，`decoded_text_kind=cp949`，`decoded_sha256=291c0e67f54e0ed75fa51c1cb0e07728432dba50a31c63e4f833bb5e0575d1ca`。
+- 解码文本（cp949 → UTF-8，435 行）存于 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`（文本，入库）。
+- 复现解码（用研究区的官方 CMHFile 编解码器，只读客户端文件）：
+  ```bash
+  py Saved/scratch/decode_charmake_script.py
+  # 期望：status decoded ... text_kind cp949 sha256 291c0e67f54e0ed75fa51c1cb0e07728432dba50a31c63e4f833bb5e0575d1ca
+  #       chars 8557 -> Saved/scratch/CharMakeNewDlg.decoded.txt
+  ```
+  （脚本在 `Saved/scratch/`，只做一次解码；研究区工具本身是 `Tools/mhfile_codec.py`。）
+- 脚本关键值：`#POINT 772 0 251 389`、`#SCREENBASE 3`、`#WINDOWBASE 3`、`#OFFSET -15 90`、`#CAPTIONRECT 0 0 251 19`、`#MOVEABLE 1`。标题 `$STATIC` 在 `(15,3)`，`#FONTIDX 2`，`#FGCOLOR 255 255 255`，`#SHADOW 1`、`#SHADOWCOLOR 10 10 10`、`#SHADOWTEXTXY 1 1`。
+
+## 2. 图集：`Image/2D/1.tif` = page 0
+
+- `#BASICIMAGE ( page x1 y1 x2 y2 )`：**第一个数是图集页（0 起），后四个是像素矩形**。
+  `$CHARMAKEDLG` 的 `#BASICIMAGE ( 0 253 0 504 389 )` = page 0、矩形 `(253,0)-(504,389)`，正好 251×389。
+- 所以 `#BASICIMAGE ( 0 882 174 983 195 )` = 同页 `(882,174)-(983,195)` = 101×21 的值框底图。
+- 8 张编号页都是 1024×1024；TIF 实际是**每像素 4 个 8-bit 样本**（`SamplesPerPixel=4`、`BitsPerSample=(8,8,8,8)`、`ExtraSamples=0`、未压缩）。Pillow 会把第 4 通道丢掉（显示为 RGB），必须按原始条带读成 RGBA。
+  第 4 通道是透明度**实测**：对话框主体 `(76,76,76,179)`、标题栏 `(53,81,102,255)`、叶形箭头外侧 alpha 0；叠在品红上可看到主体透明、标题栏/边框/角饰不透明。
+- 复现提取（项目内工具，纯标准库，不依赖 Pillow）：
+  ```bash
+  py Tools/prepare_charmake_atlas.py
+  # 期望：TIFF 1024x1024 samples=4 extra=0
+  #       wrote Assets\UI\char_make\T_CharMakeAtlas.png ... sha256=d6d21c8f2a923460748ef7406c3f3097e537ea9a18e43460d47c8319350930fa
+  #       alpha sample: dialog body=179 titlebar=255
+  ```
+  输出是导入源（`Assets/` 的二进制不入库）。
+
+### 用到的矩形（page 0 = 1.tif，像素坐标含左上、不含右下）
+
+| 元件 | 矩形 (x1,y1)-(x2,y2) | 尺寸 | 备注 |
+| --- | --- | --- | --- |
+| 对话框底图 | (253,0)-(504,389) | 251×389 | 主体 alpha 179（场景透出） |
+| 值框底图 | (882,174)-(983,195) | 101×21 | `$STATIC` 在值文字上方 5 px |
+| 名字输入框底图 | (852,195)-(972,216) | 120×21 | `#EDITSIZE 100 16`，文字 `#TEXTXY 10 0` |
+| 按钮（normal） | (791,152)-(847,171) | 56×19 | 重名检查 / 创建 / 取消共用 |
+| 按钮（hover） | (791,171)-(847,190) | 56×19 | |
+| 按钮（pressed） | (791,191)-(847,209) | 56×19 | |
+| 左箭头（normal） | (604,612)-(626,631) | 22×19 | 按钮点 25×15 |
+| 左箭头（hover） | (604,631)-(626,650) | 22×19 | |
+| 左箭头（pressed） | (604,650)-(626,669) | 22×19 | |
+| 右箭头（normal） | (627,612)-(649,631) | 22×19 | |
+| 右箭头（hover） | (627,631)-(649,650) | 22×19 | |
+| 右箭头（pressed） | (627,650)-(649,669) | 22×19 | |
+| 数值条底图 | (706,327)-(813,342) | 107×15 | `$STATIC` 在 (85,271)/(85,301) |
+| 数值条手柄 | (816,330)-(828,342) | 12×12 | `$GUAGEBAR` 在 (95,275)/(95,305) 157×12 |
+| 旧名字框（已注释） | (671,376)-(807,397) | 136×21 | 脚本里 `@#BASICIMAGE` 停用 |
+
+- 被 `@` 注释掉的还有：衣服/鞋两行（含它们的所有箭头），以及旧的 `#BASICIMAGE` 输入框；脚本里当前生效的就是上表 + 标题/标签/值文字。
+- 选项文字 id（`#TEXT`）：标题 173、名字 38、性别 51、头发 41、脸 42、武器 44、身高 52、体格 53；按钮 `#BTNTEXT`：重名检查 33、创建 50、取消 224。对应中文文本来自工程现有 `Assets/UI/char_make_options.json` / `DT_CharMakeOptions` 与 `Docs/CREATION-UI-ORIGINAL.md`（**这些 id 的中文对应本块未重新从字符串表核实** ⚠️）。
+
+## 3. 导入到 UE
+
+- 资产：`/Game/UI/CharMake/T_CharMakeAtlas`（由 `Assets/UI/char_make/T_CharMakeAtlas.png` 用官方 `TextureTools.import_file` 导入）。
+- 设置（官方）：`lod_group=TEXTUREGROUP_UI`、`mip_gen_settings=TMGS_NO_MIPMAPS`、`compression_settings=TC_EDITOR_ICON`（UserInterface2D/RGBA）、`srgb=True`；尺寸 1024×1024。
+- 代码里用 `FSlateBrush::SetUVRegion` 选矩形（`LXJCreationWidget.cpp` 的 `MakeAtlasBrush`）；资产缺失时保留旧的深色兜底背景/文字按钮（不崩）。
+- 改面板后：`powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1`（只改 .cpp，无类布局变化 → Live Coding）；浮窗 PIE + `SlateInspectorToolset` 验收。
+
+## 4. 还没解决
+
+- **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），很可能是 Windows 系统字体（假设，未证实）。现在用引擎默认字体。
+- **文字 id → 中文** 的中文文本未重新核对（见上）。
+- **数值条（GUAGEBAR）** 仍用 `USlider` 的颜色样式，没有换成图集里的数值条/手柄。
+- 标题栏/按钮的文字阴影、hover 颜色按脚本数值做了近似（`#BTNTEXT` 的 225/255 颜色语义未完全核实）。
+- 本块只测了 1286×760 的浮窗 PIE。

@@ -77,15 +77,15 @@ void ULXJSelectWidget::BuildTree()
 	Edge->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Box->AddChild(Edge);
 
-	UBorder* Back = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("SelectPromptBack")));
-	Back->SetBrushColor(SelectPanelBack);
-	Back->SetPadding(FMargin(0.f));
-	Back->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Edge->SetContent(Back);
+	UBorder* BackBorder = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("SelectPromptBack")));
+	BackBorder->SetBrushColor(SelectPanelBack);
+	BackBorder->SetPadding(FMargin(0.f));
+	BackBorder->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	Edge->SetContent(BackBorder);
 
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), FName(TEXT("SelectPromptCanvas")));
 	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Back->SetContent(Canvas);
+	BackBorder->SetContent(Canvas);
 
 	auto Place = [Canvas](UWidget* Child, float X, float Y, float Width, float Height)
 	{

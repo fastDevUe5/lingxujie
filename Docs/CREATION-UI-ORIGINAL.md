@@ -41,7 +41,7 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 | --- | --- |
 | 窗口 | `$CHARMAKEDLG`，`#POINT 772 0 251 389`（**右侧竖条，251×389**） |
 | 锚定 | `#SCREENBASE 3` / `#WINDOWBASE 3` + `#OFFSET -15 90` → **右下角，右 15px、底 90px** |
-| 底图 | `#BASICIMAGE (0, 253, 0, 504, 389)`（图集矩形，⚠️ 页归属未定，见第 9 节） |
+| 底图 | `#BASICIMAGE (0, 253, 0, 504, 389)` = 图集页 0（`Image/2D/1.tif`）矩形 `(253,0)-(504,389)`，251×389；详细矩形表见 `Docs/CREATION-UI-ATLAS.md` |
 | 标题栏 | `#CAPTIONRECT 0 0 251 19`，标题 `#TEXT 173`，`#FONTIDX 2` |
 | 可拖动 | `#MOVEABLE 1` |
 
@@ -160,8 +160,7 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
 
 ## 7. 未核实 ⚠️
 
-1. **UI 图集页归属**：`$CHARMAKEDLG` 的 `#BASICIMAGE (0,253,0,504,389)` 落在 `ui/2D/1–12.png` 哪一页，
-   还没定位（要按矩形尺寸去比图）。⚠️ 未验证
+1. ~~**UI 图集页归属**~~（2026-12-16 已解决）：解码 `CharMakeNewDlg.bin` 后确认 `#BASICIMAGE (page x1 y1 x2 y2)`，page 0 = `client/Image/2D/1.tif`，矩形 `(253,0)-(504,389)`；图集 TIF 的第 4 通道是 alpha（Pillow 默认会丢）。全部矩形见 `Docs/CREATION-UI-ATLAS.md`。
 2. **中文文案 id**：`#TEXT 38/51/41/42/40/43/44/52/53/173/50/33/224` → 消息表条目还没对上
    （`tables/chat_messages.csv` 有 224="请放置适合强化的材料。"，说明 224 号在聊天表里并不等于"取消"，
    ⚠️ 说明 UI 文本与聊天文本**用的是两套 id 空间**，要另找表）。
