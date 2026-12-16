@@ -13085,3 +13085,101 @@ py Tools\harvest_skill.py --check   # class register is up to date
 - 建议 `LXJ-472`：4 个 `Map_17_*` 运行时散布（先证明 scatter 语义/尺寸；本卡已记录 chunk/包围盒/scale）或 STM collision blob /
   PlayerStart / 可走性 / PIE；
 - 备选：其余 71 张图 / 19 号图按固定载荷管线铺开。
+
+## 514. LXJ-472 完成：17 号图 Map_17_* 世界烘焙植被（4 mesh + 4 actor，L_ReplicaMap17 286 actor，2026-12-16）
+
+### 结论
+
+- LXJ-472（`map_rebuild` · 17 号图 `Map_17_*` 世界烘焙植被散布）完成。工作提交 `8522add`。新增 `Tools/replica_map_scatter.py`、
+  `Docs/MAP-SCATTER-17.md`；改 `Tools/replica_map_verify.py`（`LEVEL_SCATTER: 4`、共 286）、`Tools/replica_map_lighting.py`
+  （verify 允许 `MX_SCATTER_*`）、`Tools/replica_map_fx.py`（build/verify 关卡 286 + 4 scatter）、`Tools/replica_map_objects.py`
+  （verify 契约 263 StaticMeshActor / 286）、`Tools/audit_data.py`（SKILL token `replica_map_scatter.py`）；同步
+  SKILL-MAP-RECON §1b/§6、DATA-MAP、MAP-IMPORT/LIGHTING/OBJECTS/FX/REBUILD；retro L042。
+- **语义（先证明再摆）**：4 个 `Map_17_*` 不是运行时散布。195 块 chunk 的原始 bbox 中心 x/z 落在自己的 `NODE_TM`
+  translation 上（最大偏差 **284.0 cm**，断言 ≤300）；把 `NODE_TM` 再套一次（平移/旋转/缩放）至少让一块中心移动
+  **9,124.2 cm**（断言 ≥2000）；树实例几何最低点 − `HFL(x,z)` = **−445..+42 cm**（根埋在土里）。旧“巨大树盖过门楼”就是二次套
+  `NODE_TM` 的后果。4 行 `GX_OBJECT`（line 20/21/22/56，flags 1000006/1000002/1000002/1000002）translation 全 0、rotation
+  轴 (0,1,0) 角 0、scale 1 → **每张 MOD 1 个世界坐标 `StaticMesh` + 1 个原点 identity actor**。
+- **数据侧**：8 输入哈希冻结；chunk **19/64/20/92 = 195**、源顶点 **208,778**、三角 **108,094**（与 LXJ-471 记录逐值相等）；
+  按 `NODE_TM` x/z 聚类 **19/16/20/23 = 78 个实例**（灌木 1 chunk/棵、树 4 chunk/棵：2 leaf + bark + root），实例最小间距 1,518 cm；
+  组材质反向映射并用 chunk 名验证（Bark/Root → bark，Leaf/Bush → leaf）；18 槽 → 已有 5 个 MIC（`MI_pfefab_tree_leaves_{1..4}`、
+  `MI_basic_tree_bark_01`），**不新建 MIC/贴图**。4 个 glTF 世界坐标直出（不套 NODE_TM、不镜像 X、不减 global-min 高度；
+  `glTF=(clientX, clientY, −clientZ)×0.01`、三角 `a,c,b`、UV `(u,1−v)`），glTF 顶点 807,266（按材质 primitive 复用后计数）、
+  三角 108,094、18 primitive。
+- **资产/摆位（4 个新资产 ≤12，运行中 GUI 编辑器内官方 Interchange，未关编辑器/未走 commandlet）**：4 个 `StaticMesh`
+  `/Game/Replica/Map/17_Objects/Scatter/Meshes/map_17_{greenbush,greentree,redbush,redtree}`；18 槽用 `set_material` 绑到 5 个已有 MIC；
+  4 个原点 identity `MX_SCATTER_<stem>` actor。`{"mode":"build"}` → `MESHES_IMPORTED: 4 / SLOTS_BOUND: 18 / ACTORS_SPAWNED: 4 /
+  MESHES: 4/4 / MICS: 5/5 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 / LEVEL_TOTAL_ACTORS: 286 /
+  CLASS_MISMATCH: 0 / SCATTER_BUILD: PASS`；重跑 → `SCATTER_ACTORS_REMOVED: 4 / MESHES_IMPORTED: 0 / SLOTS_BOUND: 0 /
+  SCATTER_RERUN_CHANGED: 0 / SCATTER_BUILD: PASS`（`SCATTER_LEDGER_SHA256: 6f716ca5…`）。`{"mode":"verify"}` 两次 →
+  `ASSETS: 4/4 / MICS: 5/5 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 / LEVEL_TOTAL_ACTORS: 286 /
+  CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / SCATTER_VERIFY: PASS`（`SCATTER_RERUN_CHANGED`/`RERUN_CHANGED` 均 0）。
+- **世界坐标读回**：4 个 actor 的 `get_actor_bounds(False)` origin/extent 与“原始包围盒按 `(client x, −client z, client y)` 换算”
+  逐轴差 ≤1 cm（例 greenbush origin 24936.37,−26252.90,4994.10 / extent 21511.46,19912.71,2374.59）；4 个 mesh 资产读回
+  顶点 807,266 / 三角 108,094 / 槽名 / 槽材质全部一致。
+- **关卡/回归**：`replica_map_verify.py --level` → `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 /
+  LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_REOPEN: PASS`
+  （`LEVEL_MANIFEST_SHA256: 812a328a38b599e219191e952c7f698b9bb0eb53e9aac9bef2780a88a7c7850d`）。灯光 verify 第一次
+  `RERUN_CHANGED: 1` 后 0 / `LIGHTING_VERIFY: PASS`；FX verify 第一次 `RERUN_CHANGED: 1` 后 0 / `FX_VERIFY: PASS`（286）；
+  摆件 verify 第一次 `RERUN_CHANGED: 1` 后 0 / `OBJECTS_VERIFY: PASS`（286）。
+- **截图**：`Saved/Screenshots/ReplicaMap17_scatter_plaza.png`（默认机位 8950,−6200,3900 yaw 0 pitch −2：广场与建筑后植被）、
+  `…_scatter_gate.png`（18500,−6500,4300 yaw 210 pitch 5：门楼前红树，树干落地）、`…_scatter_aerial.png`
+  （12000,−12000,30000 yaw 0 pitch −68：78 棵实例沿地形/岩区/院落散布）。结束停默认机位；`Status.ps1`：
+  `L_ReplicaMap17 | actors 286`、`default view: yes`、`windows: none`。
+- **门禁**：`audit_data.py` → `inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；
+  `log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date；`retro.py check` → OK。
+- **盲区**：没有运行原客户端；`NODE_TM` 运行时用途未由反编译证明（只证明顶点世界坐标 + 与 HFL 对齐）；灌木实例底点−HFL
+  −816..+1415 cm，推断落在 STM 高台/建筑上但未逐一核实（可能个别悬空）；**绿色树（diffuse leaves_6–9）受 LXJ-470 opacity→BaseTex
+  规则影响，与红树同样显示 opacity 贴图（leaf 4/2/3/1）的颜色，绿/红差异未表达**；glTF 绕序/UV/法线沿用 LXJ-468/470 约定，
+  未对新 4 模型逐顶点对照客户端；`NODE_TM` scale 与顶点烘焙关系未反解；不做 collision/可走性/PIE/玩法；Content 与截图不入 git；
+  重跑 `replica_map_import.py mode_level` 会清空 lighting/props/FX/scatter，需依次重跑四个 `{"mode":"build"}`。
+
+### 怎么验证
+
+```powershell
+py Tools\preflight.py
+# PREFLIGHT: ready
+py Tools\replica_map_scatter.py --verify-inputs
+# INPUT_HASH_MISMATCH: 0 / MODELS: 4 / CHUNKS: 195 / VERTICES: 208778 / TRIANGLES: 108094 / INSTANCES: 78
+# WORLD_CENTER_OFFSET_MAX_CM: 284.0 / DOUBLE_TRANSFORM_MIN_CM: 9124.2 / TREE_GROUND_RESIDUAL_CM: -445..42
+# BUSH_GROUND_RESIDUAL_CM: -816..1415 / SLOTS: 18 / MICS: 5 / TEXTURES_MISSING: 0 / WORLD_BAKED: PASS / INPUTS: PASS
+py Tools\replica_map_scatter.py --convert
+# GLTF_WRITTEN: 4 / GLTF_VERTICES: 807266 / GLTF_TRIANGLES: 108094 / PRIMITIVES: 18
+# SCATTER_PLAN_SHA256: a3d1061f9b7c5f1d3954233ce6d6ca9bb900e6bfb92a3b061ffc4c8e27341a99 / CONVERT: PASS
+py Tools\replica_map_scatter.py --verify
+# RERUN_CHANGED: 0 / SCATTER_PLAN_SHA256: a3d1061f… / SCATTER_PLAN_VERIFY: PASS
+
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py
+# MESHES_IMPORTED: 4 / SLOTS_BOUND: 18 / ACTORS_SPAWNED: 4 / MESHES: 4/4 / MICS: 5/5 / SLOTS: 18/18
+# SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0 / LEVEL_TOTAL_ACTORS: 286 / CLASS_MISMATCH: 0 / SCATTER_BUILD: PASS
+# 再跑：SCATTER_ACTORS_REMOVED: 4 / MESHES_IMPORTED: 0 / SCATTER_RERUN_CHANGED: 0 / SCATTER_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapScatter\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_scatter.py
+# ASSETS: 4/4 / MICS: 5/5 / SLOTS: 18/18 / SCATTER_ACTORS: 4 / SCATTER_MISMATCH: 0 / PROBLEMS: 0
+# LEVEL_TOTAL_ACTORS: 286 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / SCATTER_VERIFY: PASS
+
+'{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
+# LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0
+# LEVEL_EXTRA_ACTORS: 0 / LEVEL_REOPEN: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapLighting\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py
+# LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / LIGHTING_VERIFY: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapFx\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_fx.py
+# ASSETS: 7/7 / FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 286 / RERUN_CHANGED: 0 / FX_VERIFY: PASS
+
+py Tools\audit_data.py      # skill doc : matches FIXED_PAYLOAD_17
+py Tools\preflight.py       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh   # RESULT: 0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh   # RESULT: clean
+py Tools\harvest_skill.py --check   # class register is up to date
+```
+
+完整资料表（8 输入哈希、世界坐标证明、78 实例、材质/MIC 映射、4 actor bounds、覆盖/盲区）见 `Docs/MAP-SCATTER-17.md`。
+
+### 下一步
+
+- 建议：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（`GX_OBJECT` 137 条已全部落地：121 摆件 + 12 FX + 4 scatter）；
+- 可选：核查/改进植被材质颜色（绿树 diffuse）与灌木悬空；其余 71 张图 / 19 号图按固定载荷管线铺开。
