@@ -41,6 +41,10 @@
 > **2026-12-16 更新（LXJ-477）**：owner 说竹子“朝向不对，感觉反的”；恢复旧验收四元数 yaw（`rotation_4` 按 quaternion 归一化
 > +basis 转换；`(0,1,0,0)`→**yaw 180°**，119 行；两行草 95.40/90.58°）。研究区固定 Executive 的 axis+angle 结论（会得 0°）
 > 保留为 `research_yaw_deg`；本卡按 owner/旧验收（第 259 节）选择四元数。
+> **2026-12-16 更新（LXJ-478 朝向真相）**：四元数解释作废。客户端 actor 旋转是 axis+angle（`GXObject.cpp:586`），
+> `(0,1,0,0)`=恒等；180° 来自 **MOD 导出 X 取反**（`glTF=(-x,y,z)`）与 **STM/terrain/scatter Z 取反**（`glTF=(x,y,-z)`）
+> 在 UE `(x,z,y)` 导入后差 180°。正确 actor yaw = client angle + 180：119 行 180°、两行草 232.1392/236.7228°；
+> 数值证明 `rotation_convention_proof.py`（48594 顶点，max error 1.1e-13 cm）。
 
 ---
 

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-477 完成（map_rebuild · 摆件朝向恢复旧已验收四元数）：owner 说竹子“朝向不对，感觉反的”；旧 place_objects 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，第 259 节人工确认），新管线按研究区 axis+angle 成 0°；恢复旧 yaw（119 行 180°、两行草 95.40/90.58°），研究值留 research_yaw_deg；重摆/验证/截图。",
+  "status": "in_progress",
+  "phase": "LXJ-478 进行中（map_rebuild · 摆件朝向真相）：客户端 actor 旋转=axis+angle；但 MOD 导出 X 取反、STM/terrain/scatter 用 Z 取反，两者在 UE 差 180° yaw → 正确 actor yaw = client angle + 180（119 行 180°；两行草应 232.14/236.72，旧四元数 95.40/90.58 是错的）；修正并写清真相。",
   "last_completed": {
     "id": "LXJ-477",
     "file": "Docs/tasks/LXJ-477-prop-yaw-old-quaternion-17.md",
@@ -11,17 +11,21 @@
     "summary": "owner 2026-12-16 说“还有这组竹子的朝向不对，感觉反的”。旧 Tools/place_objects._object_rotation（:517-547）把 rotation_4 当客户端四元数 (x,y,z,w) 归一化、basis 转换 Qx*q*Qx⁻¹、取 UE yaw；第 259 节表人工确认 yaw 180（(0,1,0,0)）。新管线 LXJ-470 按研究区固定 Executive 的 axis+angle（第 4 float 当角度，0→恒等）改成 yaw=degrees(angle)，119 行（含全部竹子）成 0° → owner 看到反了。两行 Basic_Grass_02 (0,1,0,0.91/0.99) 旧四元数给 95.40/90.58°，研究给 52.14/56.72°。LXJ-477 新增 old_quaternion_yaw，恢复旧 yaw；plan 保留 research_yaw_deg/rotation_rule；rotation_contract 写明冲突；按 owner/旧验收有意偏离 axis+angle，可切回。z（LXJ-476）与 cast_shadow（LXJ-475）未动。",
     "verified": "py Tools/replica_map_objects.py --verify-inputs -> INPUTS: PASS / PLACED: 121 / MATERIALS: 21 / Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: quaternion old accepted (NEXT-SESSION 259; (0,1,0,0)->180) / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5；--convert -> PLAN_SHA256: 8e6c60732e4a6a01a775ef5318bff34588661f93cb2b6c2c01e53d94e0cc4257 / CONVERT: PASS；--verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；uepy build 两次 -> 第二次 OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 286 / OBJECTS_BUILD: PASS（OBJECTS_LEDGER_SHA256: 2d0a2e8e…）；uepy verify 两次 -> OBJECTS_VERIFY: PASS / RERUN_CHANGED: 0（OBJECTS_LEDGER_SHA256: 1f4ec567876b9cae13bbbbf8ea7425c03a48dc091d4ed36658e98eb62fadaf7e）；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_FX: 32 / LEVEL_SCATTER: 4 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MANIFEST_SHA256: 00ca8c7b1ff1512285ad332e2cc0f26c7771b9c6454d978d78aec4cbb8dda678 / LEVEL_REOPEN: PASS；lighting verify PASS / fx verify PASS / scatter verify PASS（SHADOW_MISMATCH: 0）；audit_data -> matches FIXED_PAYLOAD_17；harvest --check -> up to date；retro check -> OK；log_scan -> RESULT: 0；audit_tooling -> clean；preflight -> ready；截图 yaw_compare_line125.png、bamboo_line125_before_yaw/after.png、ReplicaMap17_scatter_{plaza,gate,aerial}.png、objects_street.png；相机已还原 (8950,-6200,3900) yaw 0 pitch -2。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-478",
+    "file": "Docs/tasks/LXJ-478-rotation-truth-convention-17.md",
+    "objective": "把摆件朝向真相搞清并落地：客户端 axis+angle（(0,1,0,0)=恒等）；MOD 导出 X 取反 vs STM/scatter Z 取反差 180° → actor yaw=client angle+180；119 行保持 180，两行草改 232.1392/236.7228；数值证明+文档+验证。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "owner 2026-12-16 已同意继续：下一卡做 STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证。"
+      "reason": "LXJ-478 完成后：STM collision blob / PlayerStart / 可走性 / 最小 PIE 验证（owner 2026-12-16 已同意）。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "待 owner 决定/复看：若 yaw 180 后仍“反/镜像”，下一项查 X 镜像（旧验收 MIRROR_VEGETATION_X=False）；另 2 个 smoke CHR 是否关投影、EFFECT self-illum/pick/zorder、是否要严格按客户端 axis+angle+flags（当前选旧验收观感）；其余 71 张图 / 19 号图。"
+      "reason": "待 owner 决定：① 是否把 MOD exporter 统一成 Z 取反并重导 10 mesh（当前保留 X 取反 + actor yaw+180 等价方案）；② 2 个 smoke CHR 是否关投影；③ EFFECT self-illum/pick/zorder；其余 71 张图 / 19 号图。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“还有这组竹子的朝向不对，感觉反的”：旧验收 place_objects._object_rotation 把 rotation_4 当四元数（(0,1,0,0)→yaw 180，第 259 节人工确认）；新管线按研究区 axis+angle 成 0°。LXJ-477 已恢复旧 yaw（119 行 180°、两行草 95.40/90.58°），研究值留 research_yaw_deg；plan SHA 8e6c6073…，验证/门禁全绿，commit 8c8ffb6。请复看；若仍觉得镜像，下一项查 X 镜像而不是继续加 yaw。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
+  "owner_instruction": "owner 2026-12-16 说“那你要把这个问题搞明白到底真相是什么”：真相是客户端 actor 旋转确实是 axis+angle（(0,1,0,0)=恒等，不是四元数）；但 MOD 导出用 X 取反（glTF=(-X,Y,Z)），STM/terrain/scatter 用 Z 取反（(X,Y,-Z)），UE 导入后两者差 180° yaw。正确 actor yaw = client angle + 180：119 行 180°（旧四元数巧合正确）、两行草 232.1392/236.7228（旧四元数 95.40/90.58 错误）。LXJ-478 修正两行草并写清推导/数值证明；保留 X 取反导出，不重导 mesh。下一卡仍为 owner 已同意的 STM collision blob / PlayerStart / 可走性 / 最小 PIE。"
 }

@@ -62,12 +62,18 @@
   LXJ-476 有意覆盖这 9 行的 flags z：plan 仍记录 `flags/apply_hfield/table_y/client_rule_z_cm/z_delta_vs_client_cm` 作为研究字段，
   但摆件统一用旧验收 z；`verify-inputs` 打印 `Z_RULE / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 /
   BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS`。若以后要严格按客户端，可把这 9 行切回 flags 规则。
-  `scale = scale_3`；**朝向（LXJ-477 恢复旧验收）**：`rotation_4` 按客户端四元数 `(x,y,z,w)` 归一化 → `Qx*q*Qx⁻¹`
-  （+90° about X）→ UE yaw；`(0,1,0,0)` → **yaw 180°**（119 行，含全部竹子），两行 `Basic_Grass_02`（line 30/31）→
-  **95.40° / 90.58°**；旧 `place_objects._object_rotation` / 第 259 节（人工确认）就是此规则。研究区固定 Executive 反编译为
-  axis+angle（第 4 个 float 当角度、0 → 恒等；竹子会得到 0°），与本卡冲突；owner 2026-12-16 说竹子“朝向不对，感觉反的”，
-  故按旧验收/owner 观感恢复四元数；plan 保留 `research_yaw_deg`（axis+angle 值）与 `rotation_rule` 可切回；
-  `verify-inputs` 打印 `ROTATION_RULE / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121`。
+  `scale = scale_3`；**朝向（LXJ-478 真相）**：客户端 actor 旋转是 **axis+angle**（`GXObject.cpp:586 SetDirection` 用
+  `cos/sin(rotation_4[3])`；`(0,1,0,0)` = 恒等），**不是四元数**。但本管线的 **MOD 导出 X 取反**
+  （`glTF=(-clientX, clientY, clientZ)`，`export_mod_gltf.convert_position`）而 **STM/terrain/scatter Z 取反**
+  （`glTF=(clientX, clientY, -clientZ)`）；UE 导入 `(x,y,z)→(x,z,y)` 后 MOD 局部 `(-X,Z,Y)` = yaw180 的 `(X,-Z,Y)` →
+  正确换算 **actor yaw = client axis+angle + 180°**。119 个 `(0,1,0,0)` → 180°；两行 `Basic_Grass_02`（line 30/31）→
+  **232.1392° / 236.7228°**（client 52.1392°/56.7228°）。旧 `place_objects` 把 `(0,1,0,0)` 当四元数归一化得 180，
+  对 119 行**巧合正确**；两行草的旧值 95.40°/90.58° 是错误口径（LXJ-477 曾沿用，LXJ-478 修正）。数值证明
+  `Saved/scratch/rotation_convention_proof.py`（48,594 顶点 × θ=0/0.91/0.99，max error 1.1e-13 cm）。plan 保留
+  `research_yaw_deg`（client angle）/`mirror_compensation_deg: 180`。若要去掉 180，可把 MOD exporter 统一为 Z 取反
+  （actor yaw=client angle），但需重导/重验 10 个 mesh；当前方案世界结果等价、无需动几何。`verify-inputs` 打印
+  `ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 /
+  MIRROR_COMPENSATION_ROWS: 121`。
   **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
   `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
@@ -216,13 +222,15 @@ py Tools\harvest_skill.py --check   # class register is up to date
   10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
   121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
   primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；z 规则 HFL−CONTACT_OFFSET−SINK 的
-  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；旧四元数 yaw（119 行 180°、两行草 95.40/90.58°）；
+  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；yaw=client axis+angle+180（119 行 180°、
+  两行草 232.1392/236.7228°），`rotation_convention_proof.py` 数值证明 PASS（max error 1.1e-13 cm）；
   116 行 cast_shadow=false / 5 行 true；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
-  - **朝向的两种口径**：研究区反编译为 axis+angle（0°），但旧验收/owner 观感是四元数 yaw 180°（119 行）+ 两行草
-    95.40°/90.58°（LXJ-477 采用）。plan 保留 `research_yaw_deg`，可在需要严格按客户端时切回；X 镜像仍按旧验收
-    `MIRROR_VEGETATION_X=False`（若 yaw 180 后仍说镜像，另查）；
+  - **朝向真相（LXJ-478）**：客户端 actor 旋转是 axis+angle（不是四元数）；180° 来自 **MOD 导出 X 取反** vs
+    **STM/terrain/scatter Z 取反** 的坐标系约定差。plan 保留 `research_yaw_deg`（client angle）；如果把 MOD exporter
+    统一为 Z 取反，actor yaw 要改回 client angle 并重导/重验 10 个 mesh（本卡未做）。旧“客户端用四元数”结论作废；
+    X 镜像的“客户端补偿”说法也不再作依据；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
@@ -276,7 +284,17 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `8e6c60732e4a6a01a775ef5318bff34588661f93cb2b6c2c01e53d94e0cc4257`；`verify-inputs` 打印
   `ROTATION_RULE / YAW_180_ROWS: 119 / RESEARCH_YAW_DIFF_ROWS: 121`；`OBJECTS_VERIFY: PASS`（RERUN_CHANGED 0，
   `OBJECTS_LEDGER_SHA256: 1f4ec567…`）；`LEVEL_MANIFEST_SHA256: 00ca8c7b…`；line 125 同机位对比
-  `bamboo_line125_before_yaw.png` vs `bamboo_line125_after.png`。
+  `bamboo_line125_before_yaw.png` vs `bamboo_line125_after.png`。**（LXJ-478 修正：四元数解释是误读；119 行的 180°
+  数值不变但原因改为 MOD X 取反 vs STM/scatter Z 取反；两行草的 95.40/90.58° 是错的，改为 232.1392/236.7228°。）**
+- **LXJ-478 修补（2026-12-16，朝向真相）**：证明客户端 actor 旋转 = axis+angle（`GXObject.cpp:586` 的 cos/sin），
+  `(0,1,0,0)` = 恒等；`180°` 来自 **MOD 导出的 X 取反**（`export_mod_gltf` `glTF=(-x,y,z)`）与
+  **STM/terrain/scatter 的 Z 取反**（`glTF=(x,y,-z)`）在 UE `(x,z,y)` 导入后差 180° yaw。actor yaw 改为
+  `client angle + 180`：119 行保持 180°，两行草改 **232.1392/236.7228°**；`research_yaw_deg`=client angle、
+  `mirror_compensation_deg=180`；`verify-inputs` 打印 `ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs
+  STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121`；独立数值证明
+  `Saved/scratch/rotation_convention_proof.py` → `ROTATION_CONVENTION_PROOF: PASS / max_error_cm=1.1e-13 / 48,594 vertices /
+  theta=0,0.91,0.99`；plan SHA `8b07cdd79b453dc088c1c690ef0261c975ec2b690bc64209c6c7a73ae552f808`；
+  `OBJECTS_VERIFY: PASS`（RERUN 0，ledger `1876277b…`）；`LEVEL_MANIFEST_SHA256: 9ad402f6…`；119 行竹林视觉不变。
 
 ## 10. 下一步
 
@@ -285,5 +303,6 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `LXJ-474` 已修正竹子 Branch 叶卡颜色（diffuse 三色，21 MIC）并按客户端 flags 0x4 应用 HFL；
   `LXJ-475` 已按客户端 flags 0x2 关闭 116 摆件 + 4 散布的投影（5 个 flags=0 摆件保留）；EFFECT 的 self-illum/pick/zorder 未做；
   `LXJ-476` 已恢复旧验收接地规则（HFL − CONTACT_OFFSET − 竹15/草20，全部 121 行）；flags 的 z 规则只保留作研究字段；
-  `LXJ-477` 已恢复旧验收四元数朝向（119 行 yaw 180°；研究区 axis+angle 0° 只作 research_yaw_deg）；
+  `LXJ-477` 曾按旧四元数恢复 180°，`LXJ-478` 已把真相改为 client axis+angle + 180（MOD X 取反 vs STM/scatter Z 取反；
+  119 行不变、两行草修正；旧四元数解释作废）；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。
