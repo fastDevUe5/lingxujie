@@ -2,30 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-483 进行中（全部客户端 TIF 材质的贴图身份 + UV V 统一修正）：固定 CN2025 SS3DRendererForMuk.dll 的 AddTexture TIF 分支（0x6400ba70）对所有 .tif 翻行；固定图 14 个 TIF 槽（13 resolved + test4 unresolved）。新管线 STM .tif 强制绑 TIF、全部 TIF 槽 UV=1-raw；35/69 材质改回 TIF；修正 LXJ-481 的 2 槽不完整结论（并修复 35 被误翻的草地）。alpha/二次翻转/其它 tga 槽仍列盲区。",
+  "status": "done",
+  "phase": "LXJ-483 完成（map_rebuild · 全部客户端 TIF 材质身份 + UV V 修正）：固定 CN2025 SS3DRendererForMuk.dll 的 AddTexture TIF 分支（0x64013670）/ 行翻转 loader（0x6400ba70）证明客户端 TIF 加载翻行且无 DDS 回退；14 个 `.tif` 材质槽统一 TIF + 1-raw；LXJ-481 的 2 槽结论不完整（旧主图另 10 个 TIF 槽反；35 草地被误翻），已修正。",
   "last_completed": {
-    "id": "LXJ-481",
-    "file": "Docs/tasks/LXJ-481-uv-vflip-jp-light00-ngrass-17.md",
-    "commit": "2632bb0",
-    "summary": "owner 2026-12-16 发 stm_material_043 实例截图说贴图有问题。材质绑定本身正确（槽 43 jp_light00_TIF、MI_jp_light00、BaseTex jp_light00__tif、flag 257=TRANSP_TYPE_FILTER+2SIDE）；按同世界坐标匹配旧/新 UE 顶点：旧 SM_LZ_JP_LIGHT00 对 stm_material_043 的 2009/2009 顶点 old_v=1-new_v，同类 n_grass_002 槽 35 的 119/119 old=1-new，普通 jp_roof02 新=旧（same 2899/vflip 0）。旧 NO_V_FLIP 例外的最终 UE V 朝向在新 glTF 链路丢失；用户看到的灯/草贴图错位即此。修复：replica_map_convert.LEGACY_UV_V_FLIP_SLOTS={35,43}，只对这两桶写 UV V=1-v；重生成 106 glTF，新 ledger 4ebf4a63…；replica_map_verify.EXPECTED_LEDGER_SHA256 更新；reimport 只重导 2 桶（PENDING 2/RUN 2/PASS）；材质绑定 105/105 PASS；修复后同坐标 UV 全部 same；其它 103 槽未变。最终 287 actor / level manifest f9267756…；collision 仍 PASS。",
-    "verified": "旧/新同坐标 UV：stm_material_043 vs SM_LZ_JP_LIGHT00 same=2009/vflip=0（修复前 same=0/vflip=2009）；stm_material_035 vs SM_LZ_N_GRASS_002 same=119/vflip=0（修复前 0/119）；stm_material_000 vs SM_LZ_JP_ROOF02 same=2899/vflip=0；py Tools\\replica_map_convert.py --convert/--verify -> LEDGER_SHA256: 4ebf4a6316a20b63b7ef0e6be5fcf747dc0ff788624371c8097a07e2d61e68c2 / MAP_CONVERT_VERIFY: PASS；replica_map_import reimport -> REIMPORT_PENDING_BEFORE: 2 / REIMPORT_RUN: 2 / REIMPORT_OK: 2 / REIMPORT_DONE: 106/106 / REIMPORT_VERIFY: PASS；replica_map_import verify 第二次 -> UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY: PASS（LEDGER_SHA256: 10e9290a224f33f1cc58efbb55bc8df44947a651007dd26e30c2fddc755dda4d）；material verify -> SLOTS_OK: 105/105 / WORLDGRID: 0 / MATERIAL_BIND: PASS（LEDGER_SHA256: cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18）；collision build -> COLLISION_ASSETS: 107 / COLLISION_CHANGED: 0 / PLAYERSTART_COUNT: 1 / LEVEL_ACTORS: 287 / COLLISION_BUILD: PASS；level verify -> LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: f92677566763c7ccedba8293fc9d0ff094c533726919caec410363fb931dfdf8 / LEVEL_REOPEN: PASS；retro check OK（50 lessons）/ audit_data matches FIXED_PAYLOAD_17 / harvest up to date / log_scan RESULT: 0 / audit_tooling clean / preflight ready；截图 *_uvfix_before.png 保留，修复后重拍；相机已还原。"
-  },
-  "next_task": {
     "id": "LXJ-483",
     "file": "Docs/tasks/LXJ-483-tif-material-client-mapping-17.md",
-    "objective": "固定 CN2025 客户端 TIF loader 对所有 .tif 翻行；STM .tif 材质必须绑 TIF、全部 14 个 TIF 槽（13 resolved）UV=1-raw；35/69 材质改回 TIF；修正 LXJ-481 的不完整结论与 35 草地回退。"
+    "commit": "29b7ce6",
+    "summary": "固定客户端 SS3DRendererForMuk.dll（SHA-256 75d65e76…）反编译：AddTexture FUN_64013670 对 .tif/.TIF 只走 TIF 分支（FUN_6400ba70 -> FUN_6400bd40；无 DDS 回退），FUN_6400ba70 把源行 r 写到目标行 height-1-r。客户端 raw STM UV + TIF 被 loader 翻行 = TIF(1-raw)，故 UE 未翻转 TIF 必须 UV=1-raw。固定 STM 14 个 TIF 槽（13 resolved + test4 无载荷），不是旧 NO_V_FLIP 的 2 个；旧主图 10 个 TIF 槽（25/28/40/44/46/89/92/101/103/104）是 TIF+raw（当时反），35/43 是历史例外；35/69 新材质曾按 dds>tif>tga 绑 DDS（DDS 是 TIF 的 V 翻转版），所以 LXJ-481 只翻 35/43 时 43 正确、35 被翻反（草地回退）、另外 10 个仍错。LXJ-483：STM .tif 强制 TIF、.tga 仍 dds>tga；converter 对全部 .tif 槽写 1-raw；35/69 MIC BaseTex 改回 TIF；其它 91 个 .tga 槽不改。",
+    "verified": "固定客户端代码证据：SS3DRendererForMuk.dll 75d65e76… / image base 0x64000000 / FUN_64013670（AddTexture）TIF 分支 / FUN_6400ba70 行翻转（Ghidra 12.2，见 Docs/MAP-TEXTURE-V-TRUTH-17.md）。数据/材质：material plan RESOLVED 104 / MISSING 1 (test4) / MASKED 10；35/69 chosen __tif；plan SHA fcb5fb7d…；MATERIAL_PLAN_VERIFY PASS；converter ledger 1b03013c… / MAP_CONVERT_VERIFY PASS；reimport 12/106（PENDING 12 / RUN 12 / PASS）；import verify 第二次 UV_MISMATCH: 0 / RERUN_CHANGED: 0 / MAP_IMPORT_VERIFY PASS（import ledger d50548bd…）；material build FIX_MIC MI_n_grass_002 / MI_store_11，MESHES_OK 105/105，MATERIAL_BIND PASS；material verify SLOTS_OK 105/105 / MIC_TEX_MISMATCH 0 / MATERIAL_BIND PASS；collision 107 / 0 changed / PlayerStart 1 / 287 actor / COLLISION_BUILD PASS；level 287 / manifest f9267756… / LEVEL_REOPEN PASS；lighting plan 76fafc27… / LIGHTING_VERIFY PASS；相机默认。UV 对照（旧验收 vs 新）：10 个旧 TIF 槽 same->vflip、35/43 same、69/96 vflip；按固定客户端正确。截图 *_tiftruth_before.png 与修复后；type3 另有 16 个旧/新顶点历史不匹配。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 2026-12-16 明确提醒“角色都没做好”；地图这一处贴图 bug 修完后回到角色优先。当前文档未收口：hair03 颈侧黑线、hair01 方向待确认、武器/剑姿/装备、其他发型/脸型/动画帧。"
+      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图这一处 TIF 材质真相/修正已收口。角色当前未闭环：Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备、其它发型/脸型/动画帧。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "若再发现老 NO_V_FLIP 或其它槽的贴图实例问题，先按具体 crop/材质槽核对；本卡只修 35/43，不再扩大翻槽。其它地图待办：2 smoke 投影、EFFECT self-illum/pick/zorder、MOD exporter 根修正、其余 71 图/19 图。"
+      "reason": "若继续彻底查客户端：TIF 载入后的 D3D 上传（FUN_64010990）二次翻转未完整反编译；alpha/TEX_FLAG_ALPHA_OPASITY 渲染状态未重证；其它 91 个 .tga 槽 DDS/TGA 身份/朝向未逐槽验证；无 CN2025 同机位参考帧；test4 未解析。仅作可选后续，不称已全证。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 发 stm_material_043 截图说这个实例贴图有问题：已定位并修复。不是材质/贴图资产错，是槽 43 jp_light00 的 UV V 朝向；同类槽 35 n_grass_002 一起修。旧已验收 UE 同坐标 UV 与新材料比全部 old=1-new，普通槽则 same；已只翻这两桶 V、重导 2 个 mesh。验证：UV 对照修复后 slots 35/43 全部 same，其它槽不变；MAP_IMPORT_VERIFY/MATERIAL_BIND/collision/level PASS，最终 287 actor。旧 main-map 的 jp_light00 材质是 opaque（旧 Pillow 丢 TIF alpha），新管线保留客户端 flag 的 masked/alpha，因此与旧主图比透明边缘仍可能有差异；若这处修后仍不对，发具体 crop，我再查 alpha/槽。下一步回角色。"
+  "owner_instruction": "owner 2026-12-16 问是否彻底了解真相，随后说继续彻底了解：已查固定 CN2025 客户端渲染器，确认 TIF loader 对所有 .tif 翻行且无 DDS 回退；固定图 14 个 TIF 槽统一 TIF+1-raw。修正了 LXJ-481 的不完整结论（旧主图另 10 个 TIF 槽之前反；35 草地被 LXJ-481 误翻），最终 287 actor、material/import/collision/level/lighting PASS。仍未完全证明的盲区（TIF 后 D3D 上传二次翻转、alpha 渲染状态、其它 91 个 tga 槽、无客户端参考帧）已写入 Docs/MAP-TEXTURE-V-TRUTH-17.md，不再拿旧验收当真相。下一步按 owner 优先级回角色；地图不再扩大，除非 owner 指定继续上述盲区。"
 }
