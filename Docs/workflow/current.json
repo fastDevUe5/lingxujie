@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "in_progress",
-  "phase": "LXJ-487 执行中：玩家默认剑 11210 挂 Bone_R + gum2 材质（只做默认剑，不改角色网格/动画/地图/创建界面）。",
+  "status": "done",
+  "phase": "LXJ-487 完成：玩家角色由当前固定客户端源重建（旧 m_character_stand/SK_Man 在 PIE 中散架）、身高轴/落地修正，默认剑 11210 挂 Bone_R 并用 gum2 建材质。",
   "last_completed": {
-    "id": "LXJ-486",
-    "file": "Docs/tasks/LXJ-486-tif-alpha-flag-17.md",
-    "commit": "7623206",
-    "summary": "owner “ok, 按你建议继续” 后落地 LXJ-485 发现的 3 个 TIF 槽分类差异。`Tools/replica_map_materials.py` 的 build_plan() 现按固定客户端规则：解析成功的 STM 源名 .tif/.TIF 直接设 masked，退役 alpha_min<128 且 semi≤30% 直方图判据；rule.masked 文本同步。运行中编辑器内只更新 3 个 MIC 的 parent（关闭前状态 Base → M_Map17_Masked）：MI_54_nanju_water00、MI_17_floor_02、MI_17_floor_01；未改贴图、UV、TGA、地面、摆件、关卡、灯光、相机默认，未实现 alpha blend。plan 13 个 resolved TIF 槽全部 masked，91 个 TGA 槽保持 base。",
-    "verified": "`py Tools/replica_map_materials.py --verify-inputs`：MATERIALS 105 / RESOLVED 104 / MISSING 1 (slot 96 test4.TIF) / INPUTS PASS；`--plan`：MASKED: 13 / PLAN PASS；`--verify`：RERUN_CHANGED: 0 / PLAN_SHA256 35a57c835edffb1d9a7b048213dcbd6d8c31fd608828c877e6c0cd13dd55d9af / MATERIAL_PLAN_VERIFY PASS。运行中编辑器（未关闭、pid 8064）`command.json mode=build`：FIX_MIC MI_17_floor_01/02/54_nanju_water00 (parent)，MATERIALS_CREATED: 0 / MATERIALS_EXPECTED: 104 / MESHES_SLOT_SET: 0 / MESHES_OK: 105/105 / TERRAIN_OK: 1 / BUILD_FAILURES: 0 / MATERIAL_BIND_BUILD: PASS；`mode=verify`：MESHES: 105 / SLOTS_OK: 105/105 / WORLDGRID: 0 / MIC_PARENT_MISMATCH: 0 / MIC_TEX_MISMATCH: 0 / MASTER_PROBLEMS: 0 / GROUND_PROBLEMS: 0 / TERRAIN_MATERIAL: PASS / ASSETS expected=104 registry=104 missing=0 extra=0 / RERUN_CHANGED: 0 / LEDGER_SHA256 cb98a80a83ab4b721d92bc2d69a106ac29132e2757c4274ec4864a74b4264f18 / MATERIAL_BIND: PASS。Live actor probe：stm_material_046/103/104 的材质 slot 分别为 MI_54_nanju_water00/MI_17_floor_02/MI_17_floor_01，parent 均 M_Map17_Masked，OVERRIDE_COUNT 0。截图同一 captureTransform：Saved/Screenshots/LXJ486/before_final/ 与 after_final/；103_top、104_top 改前方形 TIF 地板盖片在改后按 alpha clip 消失，046_top 水面片被地形/植被遮住。门禁：preflight ready；audit_data matches FIXED_PAYLOAD_17；harvest class register up to date；log_scan RESULT 0；audit_tooling clean；Status camera 8950,-6200,3900 yaw 0 pitch -2 default view yes，windows none。"
-  },
-  "next_task": {
     "id": "LXJ-487",
     "file": "Docs/tasks/LXJ-487-player-default-sword.md",
-    "objective": "L_ReplicaMap17 PIE 的玩家角色（SK_Man）右手 Bone_R 显示固定客户端默认剑 11210，用已导入的 gum2 贴图建材质；剑随现有 stand/walk/run/m_gum_01 动画运动。只做默认剑。"
+    "commit": "87bf5fa",
+    "summary": "owner 2026-12-16 “角色这块继续”后完成 LXJ-487。发现并修正两条既有角色显示缺陷：① 身高/脚底误用 BoxExtent.Z（局部 Y 才是身高轴），旧值 bind 92.37/scale 1.743、FEET ONCE delta -322.8 悬浮；改局部 Y 后 bind 168.88/scale 0.953、delta -104.6 已落地；② 旧 2026-11-29 导出的玩家网格在 PIE 中散架，用当前固定客户端源重导 7 部件+4 动画到 PlayerCharacter namespace 并复用旧 M_Char_* 材质；旧 m_character_stand/SK_Man 保留作材质来源/回滚。默认剑 11210→SM_PlayerSword，gum2 材质，运行时 UStaticMeshComponent 挂 Bone_R（Bone_R 相对单位，源 AttachWeapon 无偏移）。Live Coding 不重跑构造 static FObjectFinder，BeginPlay 额外 LoadObject 同路径才让新网格生效。未改创建界面/其他武器/装备/地图。",
+    "verified": "py Tools/export_player_character.py -> PLAYER_CHARACTER_EXPORT: PASS；bash Tools/uepy.sh Tools/build_player_character.py -> PLAYER_CHARACTER_BUILD: PASS（slots=15 bad_material=0 bones=95 Bone_R=True）；bash Tools/uepy.sh Tools/build_player_weapon.py -> PLAYER_WEAPON: PASS，第二次 RERUN_CHANGED: 0；PIE L_ReplicaMap17 中 bash Tools/uepy.sh Tools/player_weapon_check.py -> PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword，WEAPON_WORLD_LOCATION==BONE_R_WORLD_LOCATION（0.000000 cm），剑 bounds min=(8896.73,-6304.95,3777.73) max=(9028.57,-6184.40,3813.19)；FEET bind 168.88 cm scale 0.953 / sole -79.10 / rel Z -14.59，FEET ONCE soles 3828.3 capsule 3723.7 delta -104.6；AutoDrive 触发 CLIP -> Sword (speed 880)、anim_state=Sword。截图 Saved/Screenshots/LXJ487_player_sword.png 与 LXJ487_player_sword_swing.png。门禁：log_scan RESULT: 0；preflight ready；audit_tooling clean；audit_data skill doc matches FIXED_PAYLOAD_17；retro check OK（54 lessons）；Status camera 8950,-6200,3900 yaw 0 pitch -2 default view yes windows none，编辑器 pid 8064 未重启。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "owner 2026-12-16 早先明确“角色都没做好”；地图 TIF 分类已收口，按 owner 优先级回角色。Docs/CHARACTER-RENDERING-PIPELINE.md 的 hair03 颈侧黑线、hair01 方向、武器/剑姿/装备等仍未闭环。"
+      "reason": "本轮只做玩家角色网格/落地+默认剑；创建界面 L_CharMake 的武器行/持械站姿 stand_gum 仍未做，hair03 颈侧黑线、hair01 方向、装备/饰品也未闭环（黑线需 CN2025 参考帧/owner 确认）。"
+    },
+    {
+      "scope": "character_assets",
+      "reason": "LXJ-464 的 4,322 条角色模型资产仍未绑材质/贴图（只做了默认玩家 15 槽）；可作为下一张 character 卡。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "可选后续：alpha blend 未复刻（客户端 SRCALPHA/INVSRCALPHA，201–254 半透明像素；UE legacy 需 Translucent+手工 opacity，牵涉深度/排序/光照，需 owner 决定并有 CN2025 参考帧）；test4.TIF 仍无固定载荷；没有参考帧不能做像素级 alpha 验证。"
+      "reason": "可选：LXJ-486 的 alpha blend 未复刻、CN2025 参考帧缺失、test4.TIF 无载荷；需 owner 决定是否继续。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 “ok, 按你建议继续”：按方案只修 46/103/104 三个 TIF 槽的 masked 分类（固定客户端 TIF flag），不改 alpha blend，修完回角色。LXJ-486 已完成：13 个 resolved TIF 槽全 masked，3 个 MIC parent 读回正确，105 mesh slot/104 资产/plan verify 全过，截图见 Saved/Screenshots/LXJ486/；无贴图/UV/关卡/alpha blend 改动。下一步按优先级回角色；alpha blend/参考帧/test4 仍未闭合。"
+  "owner_instruction": "owner 2026-12-16 “角色这块继续”。按角色优先级完成 LXJ-487：修玩家身高/落地、用当前固定客户端源重建玩家角色网格与 4 动画、默认剑 11210 挂 Bone_R。下一步由 owner 决定继续创建界面/角色资产/其他事项；未自动扩展。"
 }
