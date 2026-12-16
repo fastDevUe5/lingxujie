@@ -111,6 +111,7 @@ EXPECTED_CLASS_COUNTS = {
     "StaticMeshActor": 106, "DirectionalLight": 2, "SkyLight": 1, "SkyAtmosphere": 1,
     "PointLight": 17, "PostProcessVolume": 1, "ExponentialHeightFog": 1,
 }
+OBJECTS_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapObjects", "17", "objects_plan.json")
 
 
 class LightingError(Exception):
@@ -457,6 +458,17 @@ def _expected_mesh_labels():
     return labels
 
 
+def _expected_prop_labels():
+    """Labels of the LXJ-470 prop actors, when that card has run; they are allowed extras here."""
+    if not os.path.exists(OBJECTS_PLAN):
+        return set()
+    try:
+        data = read_json(OBJECTS_PLAN)
+        return {str(row["label"]) for row in data.get("placements", [])}
+    except (ValueError, KeyError, TypeError):
+        return set()
+
+
 def _remove_our_actors():
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     expected = set(ATMOSPHERE_LABELS) | set(LIGHT_LABELS)
@@ -634,12 +646,17 @@ def _verify_ue(plan):
         klass = actor.get_class().get_name()
         class_counts[klass] = class_counts.get(klass, 0) + 1
         regular[actor.get_actor_label()] = actor
-    expected_labels = set(ATMOSPHERE_LABELS) | set(LIGHT_LABELS) | set(_expected_mesh_labels())
+    prop_labels = _expected_prop_labels()
+    expected_labels = (set(ATMOSPHERE_LABELS) | set(LIGHT_LABELS)
+                       | set(_expected_mesh_labels()) | prop_labels)
     extra_actors = sorted(label for label in regular if label not in expected_labels)
-    class_mismatch = sum(1 for klass, count in EXPECTED_CLASS_COUNTS.items()
+    expected_class_counts = dict(EXPECTED_CLASS_COUNTS)
+    expected_class_counts["StaticMeshActor"] = 106 + len(prop_labels)
+    class_mismatch = sum(1 for klass, count in expected_class_counts.items()
                          if class_counts.get(klass, 0) != count)
-    extra_classes = sorted(klass for klass in class_counts if klass not in EXPECTED_CLASS_COUNTS)
-    mesh_actors = class_counts.get("StaticMeshActor", 0)
+    extra_classes = sorted(klass for klass in class_counts
+                           if klass not in expected_class_counts)
+    mesh_actors = sum(1 for label in _expected_mesh_labels() if label in regular)
     light_mismatches = []
     light_rows = []
     for row in plan["lights"]:

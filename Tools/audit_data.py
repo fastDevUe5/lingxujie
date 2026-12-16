@@ -29,6 +29,7 @@ SKILL_TOKENS = (
     "replica_map_verify.py",
     "replica_map_materials.py",
     "replica_map_lighting.py",
+    "replica_map_objects.py",
     "FIXED_PAYLOAD_17",
     "(clientX, clientHeight, -clientZ) × 0.01",
 )

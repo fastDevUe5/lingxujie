@@ -490,7 +490,8 @@ def mode_level():
     total_rows = len(manifest["rows"])
     ok = (saved and spawned == len(entries) and mesh_actors == len(entries)
           and mesh_mismatch == 0
-          and scaffold == {"DirectionalLight": 1, "SkyLight": 1, "SkyAtmosphere": 1}
+          and all(scaffold.get(klass, 0) == 1
+                  for klass in ("DirectionalLight", "SkyLight", "SkyAtmosphere"))
           and total_rows == len(entries) + 3)
     previous_sha = None
     if os.path.exists(V.LEVEL_LEDGER):

@@ -66,6 +66,9 @@ EXPECTED_LEVEL_LIGHTING = {"DirectionalLight": 2, "SkyLight": 1, "SkyAtmosphere"
                            "PointLight": 17, "PostProcessVolume": 1,
                            "ExponentialHeightFog": 1}
 EXPECTED_LEVEL_LIGHTING_ACTORS = 23
+EXPECTED_LEVEL_PROP_ACTORS = 121
+PROP_LABEL_PREFIX = "MX_OBJ_"
+PROP_MESH_ROOT = "/Game/Replica/Map/17_Objects/Meshes"
 GLTF_UNIT_SCALE = 100.0
 POSITION_TOLERANCE = 0.01          # cm (float32 at ~50000 cm quantises to ~0.004)
 UV_TOLERANCE = 1e-4
@@ -746,6 +749,7 @@ def mode_verify():
 def _actor_manifest(actors, expected_meshes):
     rows = []
     mesh_actors = 0
+    prop_actors = 0
     scaffold = {klass: 0 for klass in LEVEL_LIGHTING_CLASSES}
     mesh_mismatch = 0
     extra_mesh = 0
@@ -762,7 +766,6 @@ def _actor_manifest(actors, expected_meshes):
             "scale": [round(scale.x, 4), round(scale.y, 4), round(scale.z, 4)],
         }
         if klass == "StaticMeshActor":
-            mesh_actors += 1
             component = actor.static_mesh_component
             mesh = component.get_editor_property("static_mesh") if component else None
             mesh_path = normalize_object_path(mesh.get_path_name()) if mesh else None
@@ -773,14 +776,20 @@ def _actor_manifest(actors, expected_meshes):
                         and abs(rotation.yaw) < 1e-3
                         and abs(scale.x - 1.0) < 1e-4 and abs(scale.y - 1.0) < 1e-4
                         and abs(scale.z - 1.0) < 1e-4)
-            if mesh_path not in expected_meshes or not identity:
+            if label.startswith(PROP_LABEL_PREFIX) and mesh_path \
+                    and mesh_path.startswith(PROP_MESH_ROOT):
+                prop_actors += 1
+            elif mesh_path in expected_meshes and identity:
+                mesh_actors += 1
+            else:
                 mesh_mismatch += 1
         elif klass in scaffold:
             scaffold[klass] += 1
         rows.append(row)
     rows.sort(key=lambda item: (item["class"], item["label"]))
     payload = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return ({"mesh_actors": mesh_actors, "scaffold": scaffold, "mesh_mismatch": mesh_mismatch,
+    return ({"mesh_actors": mesh_actors, "prop_actors": prop_actors, "scaffold": scaffold,
+             "mesh_mismatch": mesh_mismatch,
              "rows": rows, "sha256": sha256_bytes(payload.encode("utf-8"))},
             mesh_actors, scaffold, mesh_mismatch)
 
@@ -811,13 +820,17 @@ def mode_level():
         return 1
     manifest, mesh_actors, scaffold, mesh_mismatch = _actor_manifest(
         actors.get_all_level_actors(), expected_meshes)
+    prop_actors = manifest["prop_actors"]
     ok = (mesh_actors == EXPECTED_ASSETS and mesh_mismatch == 0
+          and prop_actors == EXPECTED_LEVEL_PROP_ACTORS
           and scaffold == EXPECTED_LEVEL_LIGHTING
-          and len(manifest["rows"]) == EXPECTED_ASSETS + EXPECTED_LEVEL_LIGHTING_ACTORS)
-    log("LEVEL_ACTORS: %d   LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
-        % (mesh_actors, sum(scaffold.values()), mesh_mismatch))
+          and len(manifest["rows"]) == EXPECTED_ASSETS + EXPECTED_LEVEL_LIGHTING_ACTORS
+          + EXPECTED_LEVEL_PROP_ACTORS)
+    log("LEVEL_ACTORS: %d   LEVEL_PROPS: %d   LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
+        % (mesh_actors, prop_actors, sum(scaffold.values()), mesh_mismatch))
     log("LEVEL_EXTRA_ACTORS: %d   LEVEL_MANIFEST_SHA256: %s"
-        % (len(manifest["rows"]) - mesh_actors - sum(scaffold.values()), manifest["sha256"]))
+        % (len(manifest["rows"]) - mesh_actors - prop_actors - sum(scaffold.values()),
+           manifest["sha256"]))
     restored_level = None
     restored_camera = 0
     if previous_level and previous_level != LEVEL_PATH:

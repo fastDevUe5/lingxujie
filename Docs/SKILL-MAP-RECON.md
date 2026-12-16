@@ -95,7 +95,7 @@ py Tools\replica_map_materials.py --bake             # BAKE: PASS（4 张地面 
 优先 UE 自带。17 盏 `GX_LIGHT` 点光颜色/位置来自固定载荷 `17.map`（`Saved/ReplicaMap/17/lights.jsonl`），
 `world = (x, -z, hfl_height(x,z) + 420)`、强度 25 / 半径 420 / 不投影（D25 观感值）；另有 6 个 UE 原生氛围 actor
 （Sun 7.5 / -42°/35°、SkyLight 1.25、SkyAtmosphere、RimLight 0.9、PostProcess grade、HeightFog 0.004），照
-`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor。
+`build_level.py` 已验证配方，并隐藏 26 个编辑器灯光图标。关卡契约：106 mesh + 23 lighting = 129 actor（LXJ-470 后 + 121 摆件 = 250）。
 
 ```powershell
 py Tools\replica_map_lighting.py --verify-inputs    # INPUTS: PASS / LIGHTS: 17（7×FF96FF96 + 10×FFC8FFC8）
@@ -106,8 +106,29 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_lighting.py   # LIGHTING_VERIFY: PASS（17 灯 + 6 氛围）
 ```
 
+**Map 域 MOD 摆件（LXJ-470，2026-12-16）**：`Tools/replica_map_objects.py`。137 条 `GX_OBJECT` = 121 摆件（10 模型）+
+4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 13 个（10 MOD + `17.map` +
+`map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行位置 `(x,-z,y)`、yaw=`degrees(rotation_4 角)`、scale=`scale_3`；
+10 MOD→10 glTF（旧已验证 MOD 布局）+ 10 `StaticMesh` + 12 MIC（`/Game/Replica/Map/17_Objects/{Meshes,Materials}`，贴图 `/Game/Replica/Textures/Map`，
+opacity 非空 → masked + opacity 贴图，否则 opaque + diffuse）。22 个新资产 >12：先 GUI pilot（`basic_grass_01/02`，5 资产），
+owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重跑幂等），重开编辑器后 `{"mode":"build"}` 摆 121 个 `MX_OBJ_*`。
+
+```powershell
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 12
+py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
+py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
+'{"mode":"build-assets"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+# 全量：关 GUI 编辑器后 UnrealEditor-Cmd.exe -run=pythonscript -script=Tools\replica_map_objects.py
+#   → MESH_ASSETS: 10/10 / MIC_ASSETS: 12/12 / ASSETS_BUILD: PASS（重跑 ASSETS_RERUN_CHANGED: 0）
+'{"mode":"build"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 250 / OBJECTS_BUILD: PASS
+'{"mode":"verify"}' | Set-Content Saved\ReplicaMapObjects\17\command.json -Encoding ASCII
+& 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_objects.py   # OBJECTS_VERIFY: PASS
+```
+
 **重跑 `replica_map_import.py` 的 `mode_level` 会清空关卡 actor**（只剩 106 mesh + 3 scaffold），之后必须再跑
-`replica_map_lighting.py` 的 `{"mode":"build"}`；`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23`。
+`replica_map_lighting.py` 的 `{"mode":"build"}` 与 `replica_map_objects.py` 的 `{"mode":"build"}`；
+`replica_map_verify.py --level` 期望 `LEVEL_ACTORS: 106 / LEVEL_PROPS: 121 / LEVEL_SCAFFOLD_ACTORS: 23`（250 total）。
 
 ---
 
@@ -302,6 +323,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图固定载荷管线时：`py Tools\replica_map_convert.py --verify`（`STM_WINDING_NORMAL_AGREE >= 95%`）与 `MAP_IMPORT_VERIFY: PASS`；几何变更后重导 + 材质回绑 + 读回（见 §1b）
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
+- [ ] 动了 17 号图摆件：`replica_map_objects.py` `build`/`verify` → `PROP_ACTORS: 121 / LEVEL_TOTAL_ACTORS: 250 / OBJECTS_VERIFY: PASS`（10 mesh、12 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121`
 - [ ] 编辑器内跑 `Tools/audit_scene.py` → `RESULT: PASS`（288 actors / 96 桶 / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）
 - [ ] 96 个建筑桶 + 121 个摆件：**WorldGrid / 空材质槽 = 0**（纯色兜底桶单独列出来问人）
 - [ ] 素材里 `masked: true` 的桶，材质必须是 MASKED（否则图集背景会渲染成白/黑方块）

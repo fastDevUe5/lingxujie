@@ -165,7 +165,8 @@ py Tools\harvest_skill.py --check   # class register is up to date
 ## 7. 下一步
 
 - 17 盏 `GX_LIGHT` / UE 原生氛围已由 LXJ-469（2026-12-16）完成；默认机位正面偏暗的绕序根因已由 LXJ-468 修复（见 §6）；
-- Map 域 MOD/CHR 摆件/特效（137 条 GX_OBJECT 的 121 摆件 + 10 火 + 2 烟 + 4 个 `Map_17_*`）、STM collision blob、PlayerStart/可走性/PIE；
+- Map 域 MOD 摆件已由 LXJ-470（2026-12-16）完成（121 摆件，见 `MAP-OBJECTS-17.md`）；剩余 CHR 特效（10 火 + 2 烟）+ 4 个 `Map_17_*` 为 LXJ-471，
+  STM collision blob、PlayerStart/可走性/PIE 另卡；
 - 其余 71 张图 / 19 号图按固定载荷管线铺开。
 
 ## 8. 改动文件

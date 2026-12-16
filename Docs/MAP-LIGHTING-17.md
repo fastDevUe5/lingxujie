@@ -19,10 +19,11 @@
   全部带 override 位）、`HeightFog`（density 0.004, falloff 0.05, inscattering 0.55/0.66/0.85, volumetric on, extinction 1.2,
   scattering 0.6, albedo 200/215/245）。
 - 编辑器图标（灯泡/箭头）已在本工具 build 里隐藏：`LIGHT_ICONS_HIDDEN: 26`；读回 23 个灯光/氛围 actor 全参数 PASS，
-  重复 build/verify 幂等（`LIGHTING_RERUN_CHANGED: 0`、`RERUN_CHANGED: 0`）；关卡 129 actor = 106 mesh + 23 lighting。
+  重复 build/verify 幂等（`LIGHTING_RERUN_CHANGED: 0`、`RERUN_CHANGED: 0`）；本卡后关卡 129 actor = 106 mesh + 23 lighting
+  （LXJ-470 后为 250 = 106 mesh + 23 lighting + 121 摆件，见 `MAP-OBJECTS-17.md`）。
 - 截图：默认机位 `Saved/Screenshots/ReplicaMap17_lighting_plaza.png`；灯区（旧相机 `05_lights`：12932,-14100,4200 yaw 90 pitch -12）
   `ReplicaMap17_lighting_lights.png`。结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 (8950,-6200,3900) yaw 0 pitch -2，
-  `Status.ps1`：`level /Game/Maps/L_ReplicaMap17 | actors 129`、`default view: yes`、`windows: none`。
+  `Status.ps1`：`level /Game/Maps/L_ReplicaMap17 | actors 129`（LXJ-470 后 250）、`default view: yes`、`windows: none`。
 - 门禁：`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；
   `audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date。
 
@@ -142,11 +143,11 @@ py Tools\replica_map_lighting.py --verify
 # EXTRA_ACTORS: 0   CLASS_MISMATCH: 0
 # RERUN_CHANGED: 0   LIGHTING_LEDGER_SHA256: 7e3f013e44f1ab06b04aac6b4cff2675b0d8b1d4da04b2f03aa1ec6e2e4d5007
 # RESTORED_LEVEL: /Game/Maps/L_ReplicaMap17   CAMERA_RESTORED: yes
-# LIGHTING_VERIFY: PASS
+# LIGHTING_VERIFY: PASS（LXJ-470 后允许 121 个 MX_OBJ_* 摆件；该卡第一次 verify RERUN_CHANGED: 1、第二次 0）
 
 '{"mode":"level"}' | Set-Content Saved\ReplicaMapImport\17\command.json -Encoding ASCII
 & 'C:\Program Files\Git\bin\bash.exe' Tools\uepy.sh Tools\replica_map_verify.py
-# LEVEL_ACTORS: 106   LEVEL_SCAFFOLD_ACTORS: 23   LEVEL_MESH_MISMATCH: 0
+# LEVEL_ACTORS: 106   LEVEL_PROPS: 121（LXJ-470 后）   LEVEL_SCAFFOLD_ACTORS: 23   LEVEL_MESH_MISMATCH: 0
 # LEVEL_EXTRA_ACTORS: 0   LEVEL_MANIFEST_SHA256: 5c454266ebf028086c769d41fc2dd57bc723e24fd21795235accf2eaa0f2f007
 # RESTORED_LEVEL: /Game/Maps/L_ReplicaMap17   CAMERA_RESTORED: yes
 # LEVEL_REOPEN: PASS
@@ -189,7 +190,7 @@ py Tools\mcp_capture.py Saved\scratch\capture_lighting_plaza.json Saved\Screensh
   `Docs/SKILL-MAP-RECON.md`（§1b/§6）、`Docs/DATA-MAP.md`、`Docs/MAP-IMPORT-17.md`、`Docs/MAP-MATERIALS-17.md`、`Docs/MAP-REBUILD-17.md`、
   `Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`、`Docs/workflow/lessons.json` + `Docs/WORKFLOW-CORE.md`（如有新教训）。
 - 本地（不入 git）：`Saved/ReplicaMapLighting/17/**`、`Saved/Screenshots/ReplicaMap17_lighting_{plaza,lights}.png`、
-  `/Game/Maps/L_ReplicaMap17.umap`（129 actor 的关卡内容）。
+  `/Game/Maps/L_ReplicaMap17.umap`（本卡后 129 actor；LXJ-470 后 250 actor 的关卡内容）。
 
 ## 8. 下一步
 

@@ -544,5 +544,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L040",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "glTF 多 primitive 共享 POSITION accessor 时 UE 顶点数按 primitive 复制（192→576）",
+    "evidence": "LXJ-470 pilot: basic_grass_01/02 UE StaticMeshDescription vertex_count 576 vs unique accessor 192; GLTF_VERTICES corrected 13172->48594 per-primitive sum, verify PASS",
+    "rule": "读回/预期 UE 顶点数用 per-primitive POSITION accessor 求和（共享 accessor 会按 section 复制），不要用唯一 accessor 求和",
+    "check": "bash Tools/uepy.sh Tools/replica_map_objects.py (mode verify) -> MESH_ASSETS: 10/10 / OBJECTS_VERIFY: PASS",
+    "repro": "py Tools/replica_map_objects.py --convert -> GLTF_VERTICES: 48594; pilot PASS",
+    "second_check": "UE StaticMeshDescription.get_vertex_count 576 = 3 primitives x 192 (pilot readback)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

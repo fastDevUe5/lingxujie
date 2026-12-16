@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-16",
-  "status": "done",
-  "phase": "LXJ-469 完成（map_rebuild · 17 号图灯光/氛围）：17 盏 GX_LIGHT 点光（颜色/位置固定载荷，25/420/离地 420）+ UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog；L_ReplicaMap17 129 actor，参数读回/幂等/截图 PASS。",
+  "status": "in_progress",
+  "phase": "LXJ-470 进行中：17 号图 Map 域 MOD 摆件（10 模型 / 121 摆位 / 12 MIC / 10 StaticMesh；4 Map_17_* 与 12 CHR 特效另卡）。",
   "last_completed": {
     "id": "LXJ-469",
     "file": "Docs/tasks/LXJ-469-map-lighting-17.md",
@@ -11,17 +11,25 @@
     "summary": "owner 指示灯光小细节/天空用 UE 自带不逐值复刻客户端。新增 Tools/replica_map_lighting.py + Docs/MAP-LIGHTING-17.md：数据侧冻结 5 个输入（17.map/17.hfl/lights.jsonl/map_meta.json/ledger.json），17 行 GX_LIGHT 与 lights.jsonl 逐字段对账（7×FF96FF96 + 10×FFC8FFC8），world=(x,-z,hfl_height(x,z)+420)，强度 25/半径 420/不投影（D25），计划 SHA 727b651ecaf2deb748b8a295e04813a1dd451d2e8f1e15e6886039a0ebaab613、重跑 RERUN_CHANGED 0。UE 侧照 build_level.py golden-hour 配方建 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog，加 17 盏 MX_LIGHT_* 点光并隐藏 26 个编辑器图标；LIGHTING_BUILD PASS、LIGHTING_VERIFY PASS（RERUN_CHANGED 0）、repeat build RERUN_CHANGED 0，关卡 106 mesh + 23 lighting = 129 actor；replica_map_verify.py 关卡契约更新为 23 lighting，LEVEL_REOPEN PASS。截图 ReplicaMap17_lighting_plaza.png / _lights.png；结束后停在 L_ReplicaMap17 默认机位（windows none）。audit_data 加 SKILL token、retro L039（yaw mod 360）。",
     "verified": "py Tools/replica_map_lighting.py --verify-inputs -> INPUT_HASH_MISMATCH: 0 / LIGHTS: 17 / LIGHT_COLOR_FF96FF96: 7 / LIGHT_COLOR_FFC8FFC8: 10 / TERRAIN_GRID: 513x513 / LIGHT_MISMATCH: 0 / INPUTS: PASS；--plan -> LIGHTS: 17 / WORLD_POSITIONS: 17 / HEIGHT_ABOVE_GROUND: 420 / INTENSITY: 25 / RADIUS: 420 / COLORS: FF96FF96=7, FFC8FFC8=10 / ATMOSPHERE: UE_NATIVE_DAYLIGHT / LIGHTING_PLAN_SHA256: 727b651ecaf2deb748b8a295e04813a1dd451d2e8f1e15e6886039a0ebaab613 / LIGHTING_PLAN: PASS；--verify -> RERUN_CHANGED: 0 / LIGHTING_PLAN_VERIFY: PASS；uepy build -> LIGHTING_REMOVED: 23（首次 3）/ LIGHTS_SPAWNED: 17 / ATMOSPHERE_SPAWNED: 6 / LIGHT_ICONS_HIDDEN: 26 / MESH_ACTORS: 106 / LIGHT_VERIFY: PASS / ATMOSPHERE_VERIFY: PASS / POSTPROCESS_VERIFY: PASS / FOG_VERIFY: PASS / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / LEVEL_SAVED: True / LIGHTING_RERUN_CHANGED: 0 / LIGHTING_LEDGER_SHA256: 7e3f013e44f1ab06b04aac6b4cff2675b0d8b1d4da04b2f03aa1ec6e2e4d5007 / LIGHTING_BUILD: PASS；uepy verify 两次 -> LEVEL: /Game/Maps/L_ReplicaMap17 / MESH_ACTORS: 106 / LIGHT_ACTORS: 17 / ATMOSPHERE_ACTORS: 6 / LIGHT_MISMATCH: 0 / ATMOSPHERE_MISMATCH: 0 / POSTPROCESS_MISMATCH: 0 / FOG_MISMATCH: 0 / EXTRA_ACTORS: 0 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / LIGHTING_VERIFY: PASS；replica_map_verify.py --level -> LEVEL_ACTORS: 106 / LEVEL_SCAFFOLD_ACTORS: 23 / LEVEL_MESH_MISMATCH: 0 / LEVEL_EXTRA_ACTORS: 0 / LEVEL_MANIFEST_SHA256: 5c454266ebf028086c769d41fc2dd57bc723e24fd21795235accf2eaa0f2f007 / LEVEL_REOPEN: PASS；py Tools/audit_data.py -> inputs 11/11 / outputs 115/115 / skill doc : matches FIXED_PAYLOAD_17；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK。截图 Saved/Screenshots/ReplicaMap17_lighting_plaza.png / ReplicaMap17_lighting_lights.png；Status.ps1 -> L_ReplicaMap17 129 actors / default view yes / windows none。盲区：stored Y 按旧约定当离地高度、强度/半径/离地为 D25 观感值、颜色取 RGB、灯光/天空非客户端逐值复刻（owner 指示）、不做像素阈值、未做摆件/特效/碰撞/玩法、Content/截图不入 git；重跑 replica_map_import.py mode_level 会清空灯光需再跑 replica_map_lighting.py build。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-470",
+    "file": "Docs/tasks/LXJ-470-map-objects-17.md",
+    "objective": "把 17 号图 10 个有摆放的 MOD 模型按固定载荷转 glTF，官方 commandlet 建 12 MIC + 10 StaticMesh 并绑槽，在 L_ReplicaMap17 摆 121 个 MX_OBJ_* actor，读回+截图+更新关卡契约（106+23+121=250）。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
-      "reason": "建议 LXJ-470 = Map 域 MOD/CHR 摆件/特效（137 个 GX_OBJECT：121 摆件 + 10 火 + 2 烟 + 4 个 Map_17_*）；另可另卡做 STM collision blob、PlayerStart/可走性/PIE。"
+      "reason": "LXJ-471 = Map 域 CHR 特效（10 fire.chr + 2 titan_smoke.chr）与 4 个 Map_17_* 运行时散布（需研究 CHR/效果语义，另卡）。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "剩余可选：其余 71 张图 / 19 号图按固定载荷管线铺开。"
+      "reason": "STM collision blob / PlayerStart / 可走性 / PIE，另卡。"
+    },
+    {
+      "scope": "map_rebuild",
+      "reason": "其余 71 张图 / 19 号图按固定载荷管线铺开，另卡。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16 说“同意建议，像灯光方面这些小细节不用刻意复刻，比如天空这些UE自带的不更好么还省事。继续” → 完成 LXJ-469：UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog + 17 盏 GX_LIGHT 点光（颜色/位置按固定载荷，强度/半径/离地照 D25）；下一卡建议摆件/特效（LXJ-470）等 owner 选定。"
+  "owner_instruction": "owner 2026-12-16 说“按建议继续”；按建议开 LXJ-470（Map 域摆件/特效），写卡时把范围拆为 121 摆件（本卡）与 12 CHR 特效 + 4 Map_17_*（LXJ-471）；owner 在会话中批准为 commandlet 关闭 GUI 编辑器。"
 }
