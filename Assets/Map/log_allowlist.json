@@ -538,6 +538,24 @@
    "reason": "2026-12-16 LXJ-487: the first version of Tools/player_weapon_check.py called the nonexistent StaticMeshComponent Python method get_relative_location(); the same session fixed it to read the relative_location property. This is the historical scratch-probe traceback; no engine or project code is involved. A new occurrence means the probe script regressed.",
    "recorded": "2026-12-16",
    "count": 1
+  },
+  {
+   "pattern": "M_Char_m_moomyung_dds.uasset: Failed to compile Material",
+   "reason": "2026-12-16 LXJ-491: orphaned experimental material from Saved/scratch/moomyung_dds.py (missing texture input). AssetRegistry.get_referencers returns none; the creation/player assets do not reference it. Loaded only when the material-usage scan iterates every M_Char_* asset (backup log 20:48, current log 20:54). Follow-up: delete or repair the experiment; a second occurrence means the scan was rerun.",
+   "recorded": "2026-12-16",
+   "count": 1
+  },
+  {
+   "pattern": "M_LowSet_Armor_rot90.uasset: Failed to compile Material",
+   "reason": "2026-12-16 LXJ-491: orphaned experimental material from Saved/scratch/rot90_test.py (AppendVector input A missing). AssetRegistry.get_referencers returns none; not used by the creation or player assets. Loaded only by the material scan. Follow-up: delete or repair the experiment.",
+   "recorded": "2026-12-16",
+   "count": 1
+  },
+  {
+   "pattern": "M_LowSet_Armor_uvswap.uasset: Failed to compile Material",
+   "reason": "2026-12-16 LXJ-491: orphaned experimental material from Saved/scratch/uvswap_test.py (AppendVector input A missing). AssetRegistry.get_referencers returns none; not used by the creation or player assets. Loaded only by the material scan. Follow-up: delete or repair the experiment.",
+   "recorded": "2026-12-16",
+   "count": 1
   }
 ]
 }

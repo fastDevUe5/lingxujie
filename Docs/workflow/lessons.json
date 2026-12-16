@@ -894,5 +894,47 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L065",
+    "date": "2026-12-16",
+    "area": "character",
+    "title": "commandlet 新建材质缺 used_with_skeletal_mesh，PIE 会回退默认灰材质；ensure_material 要显式置位",
+    "evidence": "2026-12-16 LXJ-490 官方 commandlet 新建的 18 个女性/男性发材质缺 SkeletalMesh usage，PIE 日志 18 条 'missing usage flag SkeletalMesh! Default Material will be used in game'，女性部件整片灰模；材质槽读回/贴图采样都正常（T_w_women 等）。给 28 个 M_Char_* 只置位后重跑 changed=0、probe 全 True，PIE 不再出现 usage 警告且女性着色；build_character.ensure_material 已对新建/已存在缺 flag 材质置位。",
+    "rule": "commandlet/脚本新建的材质要显式 set_editor_property('used_with_skeletal_mesh', True) 并保存；资产读回 PASS 只证明槽/贴图，不证明 PIE 能着色，必须再看 PIE 日志和截图。",
+    "check": "bash Tools/uepy.sh Saved/scratch/repair_creation_material_usage.py -> REPAIR_MATERIAL_USAGE: changed=0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/probe_material_usage.py -> M_Char_w_women used_with_skeletal_mesh=True",
+    "second_check": "Select-String Saved/Logs/LingXuJie.log 'missing usage flag SkeletalMesh' -> 只剩修复前 18 条，修复后的 PIE 没有；bash Tools/log_scan.sh -> RESULT: 0",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L066",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "PIE 运行中 EditorAssetLibrary 查新建资产会返回 False/None，要先 StopPIE 再读",
+    "evidence": "2026-12-16 浮动 PIE 运行时 Saved/scratch/probe_female_asset_paths.py -> does folder exist: False、does target exist: False、loaded: None；StopPIE 后同一脚本 -> does folder exist: True、loaded: SK_CreationBaseW SkeletalMesh。",
+    "rule": "不要在 PIE 运行中用 EditorAssetLibrary 判断新建资产是否存在/缺失；先 StopPIE 再查询资产，或用对象路径查场景内组件。诊断失败时先确认 PIE 状态。",
+    "check": "bash Tools/uepy.sh Saved/scratch/probe_female_asset_paths.py -> does folder exist: True（PIE 停止后）",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L067",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "跨 .cpp 的匿名命名空间常量不可见：LXJCreationWidget.cpp 用 HAIR_STYLE_COUNT 触发 C2065",
+    "evidence": "2026-12-16 Live Coding 失败：LXJCreationWidget.cpp(882): error C2065: 'HAIR_STYLE_COUNT': 未声明的标识符；该常量定义在 LXJFrontEndModes.cpp 的匿名命名空间。改用局部 8 后 Live Coding succeeded。",
+    "rule": "面板检查不要复用另一个 .cpp 匿名命名空间的常量；跨翻译单元共享的数量/名字用各自局部常量或头文件，先看 live_coding_console.ps1 的报错再改。",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools\\live_compile.ps1 -> Live coding succeeded",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -756,20 +756,28 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 			Check(BuildSlider && BuildSlider->OnValueChanged.IsBound(), TEXT("build slider has no value binding"));
 			Check(NameBox && NameBox->OnTextChanged.IsBound(), TEXT("name box has no text binding"));
 
-			auto FindBaseComponent = [World]() -> USkeletalMeshComponent*
+			const FName SexTags[2] = {
+				FName(TEXT("CreationPreviewSexM")), FName(TEXT("CreationPreviewSexW"))
+			};
+			auto FindBaseActor = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
 			{
 				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 				{
-					if (It->ActorHasTag(FName(TEXT("CreationPreviewBody"))))
+					if (It->ActorHasTag(FName(TEXT("CreationPreviewBody"))) && It->ActorHasTag(SexTags[Sex]))
 					{
-						return It->GetSkeletalMeshComponent();
+						return *It;
 					}
 				}
 				return nullptr;
 			};
-			auto StanceName = [&FindBaseComponent]() -> FString
+			auto FindBaseComponent = [&FindBaseActor](int32 Sex) -> USkeletalMeshComponent*
 			{
-				USkeletalMeshComponent* Base = FindBaseComponent();
+				ASkeletalMeshActor* Base = FindBaseActor(Sex);
+				return Base ? Base->GetSkeletalMeshComponent() : nullptr;
+			};
+			auto StanceName = [&FindBaseComponent](int32 Sex) -> FString
+			{
+				USkeletalMeshComponent* Base = FindBaseComponent(Sex);
 				if (UAnimSingleNodeInstance* Node = Base ? Base->GetSingleNodeInstance() : nullptr)
 				{
 					if (UAnimationAsset* Asset = Node->GetAnimationAsset())
@@ -779,16 +787,54 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				}
 				return FString(TEXT("none"));
 			};
-			auto BaseFeetZ = [&FindBaseComponent]() -> float
+			auto BaseFeetZ = [&FindBaseActor](int32 Sex) -> float
 			{
-				USkeletalMeshComponent* Base = FindBaseComponent();
+				ASkeletalMeshActor* Base = FindBaseActor(Sex);
 				if (!Base)
 				{
 					return 0.f;
 				}
 				FVector Origin, Extent;
-				Base->GetOwner()->GetActorBounds(false, Origin, Extent);
+				Base->GetActorBounds(false, Origin, Extent);
 				return Origin.Z - Extent.Z;
+			};
+			// Visible hair/face actor of the active sex: count, option index and mesh asset name.
+			auto VisiblePart = [World](const TCHAR* Prefix, int32 Sex, int32& OutCount, int32& OutIndex,
+				FString& OutMesh)
+			{
+				OutCount = 0;
+				OutIndex = INDEX_NONE;
+				OutMesh = TEXT("none");
+				const FName SexTag(Sex == 0 ? TEXT("CreationPreviewSexM") : TEXT("CreationPreviewSexW"));
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					int32 Index = INDEX_NONE;
+					for (const FName& Tag : It->Tags)
+					{
+						const FString Text = Tag.ToString();
+						if (Text.StartsWith(Prefix))
+						{
+							Index = FCString::Atoi(*Text.Mid(FCString::Strlen(Prefix)));
+						}
+					}
+					if (Index == INDEX_NONE || It->IsHidden())
+					{
+						continue;
+					}
+					++OutCount;
+					OutIndex = Index;
+					if (!It->ActorHasTag(SexTag))
+					{
+						OutMesh = TEXT("wrong-sex");
+					}
+					else if (USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent())
+					{
+						if (USkeletalMesh* Mesh = Component->GetSkeletalMeshAsset())
+						{
+							OutMesh = Mesh->GetName();
+						}
+					}
+				}
 			};
 
 			// Defaults after reset.
@@ -797,6 +843,185 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 			Check(Defaults.Name.IsEmpty() && Defaults.Sex == 0 && Defaults.Hair == 0 && Defaults.Face == 0 &&
 				Defaults.Weapon == 0 && FMath::IsNearlyEqual(Defaults.Height, 0.5f) &&
 				FMath::IsNearlyEqual(Defaults.Build, 0.5f), TEXT("reset did not restore the defaults"));
+
+			// LXJ-491: both sexes are spawned; only the selected sex's 17 parts are visible, and each sex
+			// keeps its own stance, scale and feet.
+			ASkeletalMeshActor* BaseActorM = FindBaseActor(0);
+			ASkeletalMeshActor* BaseActorW = FindBaseActor(1);
+			USkeletalMeshComponent* BaseComponentM = FindBaseComponent(0);
+			USkeletalMeshComponent* BaseComponentW = FindBaseComponent(1);
+			Check(BaseActorM != nullptr && BaseActorW != nullptr && BaseComponentM != nullptr &&
+				BaseComponentW != nullptr, TEXT("both sex preview bases must be spawned"));
+			if (BaseActorM && BaseActorW && BaseComponentM && BaseComponentW)
+			{
+				int32 PartCount = 0;
+				int32 PartPosition = INDEX_NONE;
+				FString PartMesh;
+				Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
+					TEXT("default sex 0 must show the male base and hide the female base"));
+				Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
+					StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+					FString::Printf(TEXT("default stances are male %s / female %s"),
+						*StanceName(0), *StanceName(1)));
+				Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
+					BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+					TEXT("both sex bases must start at scale 1"));
+				VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
+				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMHair01"),
+					FString::Printf(TEXT("default male hair: count=%d index=%d mesh=%s"),
+						PartCount, PartPosition, *PartMesh));
+				VisiblePart(TEXT("CreationPreviewFace"), 0, PartCount, PartPosition, PartMesh);
+				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMFace01"),
+					FString::Printf(TEXT("default male face: count=%d index=%d mesh=%s"),
+						PartCount, PartPosition, *PartMesh));
+
+				// Male hair options 6-8 now point at the HairList_M files m_hair_11/12/13 (LXJ-490).
+				const TCHAR* MaleTailHairMeshes[3] = {
+					TEXT("SK_CreationMHair11"), TEXT("SK_CreationMHair12"), TEXT("SK_CreationMHair13")
+				};
+				for (int32 Step = 0; Step < 5; ++Step)
+				{
+					if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+					{
+						HairRight->OnClicked.Broadcast();
+					}
+				}
+				for (int32 Index = 5; Index < 8; ++Index)
+				{
+					VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
+					Check(Panel->GetDefinition().Hair == Index && PartCount == 1 &&
+						PartPosition == Index && PartMesh == MaleTailHairMeshes[Index - 5],
+						FString::Printf(TEXT("male hair %d: def=%d count=%d index=%d mesh=%s expected %s"),
+							Index, static_cast<int32>(Panel->GetDefinition().Hair), PartCount,
+							PartPosition, *PartMesh, MaleTailHairMeshes[Index - 5]));
+					if (Index < 7)
+					{
+						if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+						{
+							HairRight->OnClicked.Broadcast();
+						}
+					}
+				}
+
+				// Real UMG sex row: 0 -> 1 resets hair/face and swaps the visible library.
+				if (UButton* SexRight = FindButton(TEXT("Button_Row0_Right")))
+				{
+					SexRight->OnClicked.Broadcast();
+				}
+				const FLXJCharacterDef FemaleDef = Panel->GetDefinition();
+				Check(FemaleDef.Sex == 1 && FemaleDef.Hair == 0 && FemaleDef.Face == 0,
+					FString::Printf(TEXT("sex right -> sex=%d hair=%d face=%d, expected 1/0/0"),
+						static_cast<int32>(FemaleDef.Sex), static_cast<int32>(FemaleDef.Hair),
+						static_cast<int32>(FemaleDef.Face)));
+				Check(BaseActorM->IsHidden() && !BaseActorW->IsHidden(),
+					TEXT("sex 1 must hide the male base and show the female base"));
+				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+					FString::Printf(TEXT("female default stance is %s"), *StanceName(1)));
+				VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
+				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWHair01"),
+					FString::Printf(TEXT("female default hair: count=%d index=%d mesh=%s"),
+						PartCount, PartPosition, *PartMesh));
+				VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
+				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWFace01"),
+					FString::Printf(TEXT("female default face: count=%d index=%d mesh=%s"),
+						PartCount, PartPosition, *PartMesh));
+
+				if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+				{
+					HairRight->OnClicked.Broadcast();
+				}
+				VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
+				Check(Panel->GetDefinition().Hair == 1 && PartCount == 1 && PartPosition == 1 &&
+					PartMesh == TEXT("SK_CreationWHair02"),
+					FString::Printf(TEXT("female hair 1: def=%d count=%d index=%d mesh=%s"),
+						static_cast<int32>(Panel->GetDefinition().Hair), PartCount, PartPosition, *PartMesh));
+				if (UButton* FaceRight = FindButton(TEXT("Button_Row2_Right")))
+				{
+					FaceRight->OnClicked.Broadcast();
+				}
+				VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
+				Check(Panel->GetDefinition().Face == 1 && PartCount == 1 && PartPosition == 1 &&
+					PartMesh == TEXT("SK_CreationWFace02"),
+					FString::Printf(TEXT("female face 1: def=%d count=%d index=%d mesh=%s"),
+						static_cast<int32>(Panel->GetDefinition().Face), PartCount, PartPosition, *PartMesh));
+
+				for (int32 Step = 0; Step < 3; ++Step)
+				{
+					if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
+					{
+						WeaponRight->OnClicked.Broadcast();
+					}
+				}
+				Check(Panel->GetDefinition().Weapon == 3,
+					FString::Printf(TEXT("female weapon right x3 -> weapon %d, expected 3"),
+						static_cast<int32>(Panel->GetDefinition().Weapon)));
+				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_chang")) &&
+					StanceName(0).Equals(TEXT("SK_CreationBasestand_chang")),
+					FString::Printf(TEXT("weapon 3 stances are male %s / female %s"),
+						*StanceName(0), *StanceName(1)));
+
+				const float MaleFeetBefore = BaseFeetZ(0);
+				const float FemaleFeetBefore = BaseFeetZ(1);
+				if (HeightSlider)
+				{
+					HeightSlider->SetValue(0.25f);
+				}
+				if (BuildSlider)
+				{
+					BuildSlider->SetValue(0.75f);
+				}
+				const FVector FemaleScaled = BaseComponentW->GetRelativeScale3D();
+				const FVector MaleScaled = BaseComponentM->GetRelativeScale3D();
+				Check(FemaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f) &&
+					MaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f),
+					FString::Printf(TEXT("both sex scales are male %s / female %s"),
+						*MaleScaled.ToString(), *FemaleScaled.ToString()));
+				Check(FMath::Abs(BaseFeetZ(0) - MaleFeetBefore) <= 0.5f &&
+					FMath::Abs(BaseFeetZ(1) - FemaleFeetBefore) <= 0.5f,
+					FString::Printf(TEXT("feet moved: male %.2f female %.2f (expected <= 0.5)"),
+						BaseFeetZ(0) - MaleFeetBefore, BaseFeetZ(1) - FemaleFeetBefore));
+				int32 ScaledParts = 0;
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
+					for (const FName& Tag : It->Tags)
+					{
+						const FString Text = Tag.ToString();
+						if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
+							Text.StartsWith(TEXT("CreationPreviewFace")))
+						{
+							bPart = true;
+						}
+					}
+					if (bPart && It->GetSkeletalMeshComponent() &&
+						FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
+					{
+						++ScaledParts;
+					}
+				}
+				Check(ScaledParts == 34,
+					FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"),
+						ScaledParts));
+
+				if (UButton* CancelSex = FindButton(TEXT("Button_Cancel")))
+				{
+					CancelSex->OnClicked.Broadcast();
+				}
+				const FLXJCharacterDef AfterSexCancel = Panel->GetDefinition();
+				Check(AfterSexCancel.Sex == 0 && AfterSexCancel.Hair == 0 && AfterSexCancel.Face == 0 &&
+					AfterSexCancel.Weapon == 0 && FMath::IsNearlyEqual(AfterSexCancel.Height, 0.5f) &&
+					FMath::IsNearlyEqual(AfterSexCancel.Build, 0.5f),
+					TEXT("sex cancel did not restore defaults"));
+				Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
+					TEXT("sex cancel must show the male base and hide the female base"));
+				Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
+					StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+					FString::Printf(TEXT("sex cancel stances are male %s / female %s"),
+						*StanceName(0), *StanceName(1)));
+				Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
+					BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+					TEXT("sex cancel did not restore both scales to 1"));
+			}
 
 			// Whitespace-only name must not commit (TryCommit returns false and does not travel).
 			Panel->SetName(TEXT("   "));
@@ -872,12 +1097,12 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 
 			// LXJ-489: the weapon row switches the base's stance; the two sliders scale every part and
 			// keep the base's feet where they were.
-			USkeletalMeshComponent* BaseComponent = FindBaseComponent();
+			USkeletalMeshComponent* BaseComponent = FindBaseComponent(0);
 			Check(BaseComponent != nullptr, TEXT("preview base body component missing"));
 			if (BaseComponent)
 			{
-				Check(StanceName().EndsWith(TEXT("stand_gum")),
-					FString::Printf(TEXT("default stance is %s, expected stand_gum"), *StanceName()));
+				Check(StanceName(0).EndsWith(TEXT("stand_gum")),
+					FString::Printf(TEXT("default stance is %s, expected stand_gum"), *StanceName(0)));
 				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
 					FString::Printf(TEXT("default preview scale is %s, expected 1"),
 						*BaseComponent->GetRelativeScale3D().ToString()));
@@ -893,15 +1118,15 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				Check(Panel->GetDefinition().Weapon == 3,
 					FString::Printf(TEXT("weapon right x3 -> weapon %d, expected 3"),
 						Panel->GetDefinition().Weapon));
-				Check(StanceName().EndsWith(TEXT("stand_chang")),
-					FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName()));
+				Check(StanceName(0).EndsWith(TEXT("stand_chang")),
+					FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName(0)));
 
 				// Cancel back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
 				if (UButton* Cancel2 = FindButton(TEXT("Button_Cancel")))
 				{
 					Cancel2->OnClicked.Broadcast();
 				}
-				const float FeetBeforeScale = BaseFeetZ();
+				const float FeetBeforeScale = BaseFeetZ(0);
 				if (HeightSlider)
 				{
 					HeightSlider->SetValue(0.25f);
@@ -916,7 +1141,7 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					FMath::IsNearlyEqual(Scaled.Z, 1.05f, 0.001f),
 					FString::Printf(TEXT("preview scale at height .25/build .75 is %s, expected (1.050,0.950,1.050)"),
 						*Scaled.ToString()));
-				const float FeetAfterScale = BaseFeetZ();
+				const float FeetAfterScale = BaseFeetZ(0);
 				Check(FMath::Abs(FeetAfterScale - FeetBeforeScale) <= 0.5f,
 					FString::Printf(TEXT("feet moved %.2f cm after scaling (expected <= 0.5)"),
 						FeetAfterScale - FeetBeforeScale));
@@ -939,8 +1164,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 						++ScaledParts;
 					}
 				}
-				Check(ScaledParts == 17,
-					FString::Printf(TEXT("scaled part count=%d, expected 17 (base + 8 hair + 8 face)"), ScaledParts));
+				Check(ScaledParts == 34,
+					FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"), ScaledParts));
 
 				if (UButton* Cancel3 = FindButton(TEXT("Button_Cancel")))
 				{
@@ -949,8 +1174,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
 					FString::Printf(TEXT("cancel did not restore scale (%s)"),
 						*BaseComponent->GetRelativeScale3D().ToString()));
-				Check(StanceName().EndsWith(TEXT("stand_gum")),
-					FString::Printf(TEXT("cancel did not restore stance (%s)"), *StanceName()));
+				Check(StanceName(0).EndsWith(TEXT("stand_gum")),
+					FString::Printf(TEXT("cancel did not restore stance (%s)"), *StanceName(0)));
 			}
 
 			// Enhanced Input still receives keys in the GameAndUI mode. Send a Right key through

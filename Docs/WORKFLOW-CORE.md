@@ -38,6 +38,7 @@
 | L054 | measured | Live Coding 不重跑构造里的 static FObjectFinder；换角色网格路径后 PIE 仍用旧网格 | 改角色/关卡里构造期 static ConstructorHelpers::FObjectFinder 指向的资产路径后，不要只凭 Live Coding succeeded 或 PIE 截图判定新资产生效；要在 BeginPlay 运行时 LoadObject 并读回实际资产路径，或重启编辑器新建 CDO。 | PIE 中 Tools/player_weapon_check.py 的 MESH 资产路径/角色外观 + Saved/Screenshots/LXJ487_final_stand_crop.png 人眼确认；截图与日志都指向新命名空间。 | documented |
 | L059 | measured | SetAnimation 不写 AnimationData.AnimToPlay；核对单节点当前动画要读 GetSingleNodeInstance()->GetAnimationAsset() | AnimationSingleNode 下不要用 AnimationData.AnimToPlay 判断当前动画；用 USkeletalMeshComponent::GetSingleNodeInstance()->GetAnimationAsset()（没有实例时为空）。 | bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 | documented |
 | L062 | measured | 女性 w_body01 声明两份 96 骨（192 条目），权重用第二链；base 导出用 --rig 重索引到 96 骨女性 rig | 女性 base 导出必须 --rig <96 骨女性部件>；脸型 --bones 用同一 rig；遇到 .mod 重复骨架先按唯一骨名和权重索引确认，不要直接当 192 骨 rig。 | py Tools/export_creation_parts.py --library female --only creation_base_w -> creation_base_w rig from w_hair01.mod: 96 bones (remapped 395 weight records, 0 fell back to head) | documented |
+| L065 | measured | commandlet 新建材质缺 used_with_skeletal_mesh，PIE 会回退默认灰材质；ensure_material 要显式置位 | commandlet/脚本新建的材质要显式 set_editor_property('used_with_skeletal_mesh', True) 并保存；资产读回 PASS 只证明槽/贴图，不证明 PIE 能着色，必须再看 PIE 日志和截图。 | bash Tools/uepy.sh Saved/scratch/repair_creation_material_usage.py -> REPAIR_MATERIAL_USAGE: changed=0 + Select-String Saved/Logs/LingXuJie.log 'missing usage flag SkeletalMesh' -> 只剩修复前 18 条，修复后的 PIE 没有；bash Tools/log_scan.sh -> RESULT: 0 | documented |
 
 ### map
 
@@ -87,6 +88,8 @@
 | L060 | measured | uepy.sh 没有 argv 通道：消费 sys.argv 的工具要用薄包装设置 sys.argv | 经 Tools/uepy.sh 跑编辑器脚本时不要在命令尾传脚本参数；需要参数的工具新写一个设置 sys.argv 的薄包装（或读固定配置），并把可复制命令写进验收。 | bash Tools/uepy.sh Tools/import_creation_base.py -> 1 of 1 part(s) imported | documented |
 | L063 | measured | 编辑器关闭被 Slate「保存内容」模态框挡住时，按 pid 枚举可见窗口并点「保存选中项」 | 关编辑器后枚举该 pid 的可见窗口（不只 MainWindowTitle）；出现「保存内容」就截图看清标题/按钮再点「保存选中项」或「不保存」，不要反复 editor_restart（浪费 3/小时限额）。 | powershell -ExecutionPolicy Bypass -File Saved\scratch\list_windows.ps1 -ProcessId <pid> -> 列出 title=[保存内容] class=[UnrealWindow] | documented |
 | L064 | measured | 首次导入新材料时 ensure_material 先 load_asset 探测不存在资产会让 commandlet exit 1；先 does_asset_exist 再 load | 工具对可能不存在的资产先 does_asset_exist 再 load_asset；commandlet 门禁同时看 Python PASS 标记和引擎 ExitCode，出现 LoadAsset failed 先修调用而不是放宽门禁。 | bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS；MALE_HAIR_IMPORT: PASS（无 LoadAsset failed） | documented |
+| L066 | measured | PIE 运行中 EditorAssetLibrary 查新建资产会返回 False/None，要先 StopPIE 再读 | 不要在 PIE 运行中用 EditorAssetLibrary 判断新建资产是否存在/缺失；先 StopPIE 再查询资产，或用对象路径查场景内组件。诊断失败时先确认 PIE 状态。 | bash Tools/uepy.sh Saved/scratch/probe_female_asset_paths.py -> does folder exist: True（PIE 停止后） | documented |
+| L067 | measured | 跨 .cpp 的匿名命名空间常量不可见：LXJCreationWidget.cpp 用 HAIR_STYLE_COUNT 触发 C2065 | 面板检查不要复用另一个 .cpp 匿名命名空间的常量；跨翻译单元共享的数量/名字用各自局部常量或头文件，先看 live_coding_console.ps1 的报错再改。 | powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1 -> Live coding succeeded | documented |
 
 ## 重复错误升级
 

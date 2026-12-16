@@ -90,7 +90,20 @@
 `man.chx/woman.chx`、`HairList/FaceList_M/W`、`ItemList`、`ModList_M/W`（CRC 校验）写入
 `Assets/UI/character_creation_parts.json`。读回 `CREATION_PARTS_LIBRARIES: PASS female_parts=17
 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据见第 531 节。
-**未完成**：运行时性别切换与女性部件显示（LXJ-491）、武器模型网格/装备挂预览（原作武器行只换动作）、
+
+**部分结果（LXJ-491，2026-12-16 实测）**：`L_CharMake` 现在同时预置男女两套创建部件（各 1 base + 8 发型 +
+8 脸型，共 34 个 actor），用 `CreationPreviewSexM/W` 标签只显示当前性别；男性发型 6–8 改指 LXJ-490 导入的
+`m_hair_11/12/13`。`ApplyAppearance` 按 sex 切换 base 可见性、按性别过滤发型/脸型可见性；两套 base 各自播放
+自己的 7 个持械站姿 clip；身高/体格缩放作用于两套、按各自 base 的包围盒补偿脚底，各自脚底保持。PIE
+`CHARMAKE_PANEL: PASS failures=0` 覆盖：默认男显示/女隐藏、sex 右切到侠女后女显示/男隐藏、女性
+`SK_CreationBaseWstand_gum`、发型 1/2/3、脸 1/2、武器 3 后两性 `...stand_chang`、发 5–7 新资产
+`SK_CreationMHair11/12/13`、两套缩放 `(1.050,0.950,1.050)` 与脚底≤0.5 cm、34 部件缩放、Cancel 复原。
+真实 Slate 交互（浮窗 PIE）截图 `Saved/Screenshots/LXJ491_female_default.png`（侠女/双办甜甜/可爱/剑/缩放 1）与
+`LXJ491_female_changed.png`（侠女/紫熏衣草/冷艳/弓、缩放 0.956）；女性部件已着色。最终 UBT
+`Result: Succeeded`、`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`。证据见第 532 节。
+同时修掉 LXJ-490 命令台导出的 28 个 `M_Char_*` 材质缺 `used_with_skeletal_mesh`（PIE 灰模）的问题，并把这
+一置位加进 `Tools/build_character.py` 的新材质路径。
+**未完成**：武器模型网格/装备挂预览（原作武器行只换动作）、
 站姿枚举顺序未从固定客户端源码独立复核、站姿动作时长/循环未逐帧对照。
 
 ### CREATE-005：完整创建闭环
@@ -104,6 +117,7 @@ female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据�
 CREATE-001 已由当前编辑器内自动化覆盖数据行数、分组、男女选组、姓名规范化、比例换算和性别重置。
 CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/输入、按钮与滑块绑定、空白名拦截、键盘 Enhanced Input，以及 `创建` → `FLOW: travel -> L_CharSelect`；
 CREATE-004 的预览联动部分（LXJ-489）已在 PIE 验证 6 种持械站姿切换与身高/体格缩放（面板检查 PASS、真实 Slate 截图与日志）。
-CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑器中读回 17 个女性部件（7 个 base clip、材质槽全赋值）和 3 个修正后的男性发型；尚未接入运行时的性别显示。
+CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑器中读回 17 个女性部件（7 个 base clip、材质槽全赋值）和 3 个修正后的男性发型（运行时性别显示由 LXJ-491 接上）。
+CREATE-004 的运行时性别切换（LXJ-491）已在最终 UBT 模块上通过 PIE 面板检查（两性显示/发型 5–7/各自站姿/两套缩放/Cancel），并有浮窗真实 Slate 截图；女性部件已着色。
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
-这不等于重名检查、取消返回登录、女性预览的运行时切换、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。
+这不等于重名检查、取消返回登录、103 号场景或最终创建闭环已经验收；这些由后续块覆盖。

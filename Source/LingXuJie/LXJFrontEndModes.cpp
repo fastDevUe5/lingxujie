@@ -38,43 +38,88 @@ namespace
 	const TCHAR* PREVIEW_BODY_TAG = TEXT("CreationPreviewBody");    // distinguishes the spawned base
 	const TCHAR* PREVIEW_HAIR_INDEX_TAG = TEXT("CreationPreviewHair");
 	const TCHAR* PREVIEW_FACE_INDEX_TAG = TEXT("CreationPreviewFace");
+	// LXJ-491: both sex libraries are spawned at one transform; the sex tag decides which 17 parts show.
+	const TCHAR* PREVIEW_SEX_TAGS[2] = {
+		TEXT("CreationPreviewSexM"),
+		TEXT("CreationPreviewSexW"),
+	};
+	constexpr int32 SEX_COUNT = 2;
+	constexpr int32 SEX_MALE = 0;
+	constexpr int32 SEX_FEMALE = 1;
 	constexpr int32 HAIR_STYLE_COUNT = 8;
 	constexpr int32 FACE_STYLE_COUNT = 8;
 
-	const TCHAR* PART_BASE_MESH =
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase");
+	const TCHAR* PART_BASE_MESHES[SEX_COUNT] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase"),
+		TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseW.SK_CreationBaseW"),
+	};
 
 	// The six creation stances, in the order of the weapon options (剑 拳 刀 枪 弓 暗器). The client's
 	// CCharMake uses ChangeMotion(eMotion_Battle_Gum_Standard + weapon); the clips' own names carry the
-	// weapon semantics (gum/kwon/do/chang/gung/amki). The base glTF is exported with all six (LXJ-489).
-	const TCHAR* PART_BASE_STANCE_CLIPS[6] = {
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gum.SK_CreationBasestand_gum"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_kwon.SK_CreationBasestand_kwon"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_do.SK_CreationBasestand_do"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_chang.SK_CreationBasestand_chang"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gung.SK_CreationBasestand_gung"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_amki.SK_CreationBasestand_amki"),
+	// weapon semantics (gum/kwon/do/chang/gung/amki). Each sex's base carries its own six clips.
+	const TCHAR* PART_BASE_STANCE_CLIPS[SEX_COUNT][6] = {
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gum.SK_CreationBasestand_gum"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_kwon.SK_CreationBasestand_kwon"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_do.SK_CreationBasestand_do"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_chang.SK_CreationBasestand_chang"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_gung.SK_CreationBasestand_gung"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_amki.SK_CreationBasestand_amki"),
+		},
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_gum.SK_CreationBaseWstand_gum"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_kwon.SK_CreationBaseWstand_kwon"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_do.SK_CreationBaseWstand_do"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_chang.SK_CreationBaseWstand_chang"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_gung.SK_CreationBaseWstand_gung"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_amki.SK_CreationBaseWstand_amki"),
+		},
 	};
 
-	const TCHAR* PART_HAIR_MESHES[HAIR_STYLE_COUNT] = {
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair01/m_hair01/SkeletalMeshes/SK_CreationMHair01.SK_CreationMHair01"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair02/m_hair02/SkeletalMeshes/SK_CreationMHair02.SK_CreationMHair02"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair03/m_hair03/SkeletalMeshes/SK_CreationMHair03.SK_CreationMHair03"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair04/m_hair04/SkeletalMeshes/SK_CreationMHair04.SK_CreationMHair04"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair05/m_hair05/SkeletalMeshes/SK_CreationMHair05.SK_CreationMHair05"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair06/m_hair06/SkeletalMeshes/SK_CreationMHair06.SK_CreationMHair06"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair07/m_hair07/SkeletalMeshes/SK_CreationMHair07.SK_CreationMHair07"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair08/m_hair08/SkeletalMeshes/SK_CreationMHair08.SK_CreationMHair08"),
+	// Hair options follow the fixed client's HairList_M/W (LXJ-490): options 6-8 are the _11/_12/_13 files.
+	const TCHAR* PART_HAIR_MESHES[SEX_COUNT][HAIR_STYLE_COUNT] = {
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair01/m_hair01/SkeletalMeshes/SK_CreationMHair01.SK_CreationMHair01"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair02/m_hair02/SkeletalMeshes/SK_CreationMHair02.SK_CreationMHair02"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair03/m_hair03/SkeletalMeshes/SK_CreationMHair03.SK_CreationMHair03"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair04/m_hair04/SkeletalMeshes/SK_CreationMHair04.SK_CreationMHair04"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair05/m_hair05/SkeletalMeshes/SK_CreationMHair05.SK_CreationMHair05"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair_11/m_hair_11/SkeletalMeshes/SK_CreationMHair11.SK_CreationMHair11"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair_12/m_hair_12/SkeletalMeshes/SK_CreationMHair12.SK_CreationMHair12"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_hair_13/m_hair_13/SkeletalMeshes/SK_CreationMHair13.SK_CreationMHair13"),
+		},
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair01/w_hair01/SkeletalMeshes/SK_CreationWHair01.SK_CreationWHair01"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair02/w_hair02/SkeletalMeshes/SK_CreationWHair02.SK_CreationWHair02"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair03/w_hair03/SkeletalMeshes/SK_CreationWHair03.SK_CreationWHair03"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair04/w_hair04/SkeletalMeshes/SK_CreationWHair04.SK_CreationWHair04"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair05/w_hair05/SkeletalMeshes/SK_CreationWHair05.SK_CreationWHair05"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair_11/w_hair_11/SkeletalMeshes/SK_CreationWHair11.SK_CreationWHair11"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair_12/w_hair_12/SkeletalMeshes/SK_CreationWHair12.SK_CreationWHair12"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_hair_13/w_hair_13/SkeletalMeshes/SK_CreationWHair13.SK_CreationWHair13"),
+		},
 	};
-	const TCHAR* PART_FACE_MESHES[FACE_STYLE_COUNT] = {
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face01/m_face01/SkeletalMeshes/SK_CreationMFace01.SK_CreationMFace01"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face02/m_face02/SkeletalMeshes/SK_CreationMFace02.SK_CreationMFace02"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face03/m_face03/SkeletalMeshes/SK_CreationMFace03.SK_CreationMFace03"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face04/m_face04/SkeletalMeshes/SK_CreationMFace04.SK_CreationMFace04"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face05/m_face05/SkeletalMeshes/SK_CreationMFace05.SK_CreationMFace05"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face06/m_face06/SkeletalMeshes/SK_CreationMFace06.SK_CreationMFace06"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face07/m_face07/SkeletalMeshes/SK_CreationMFace07.SK_CreationMFace07"),
-		TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face08/m_face08/SkeletalMeshes/SK_CreationMFace08.SK_CreationMFace08"),
+	const TCHAR* PART_FACE_MESHES[SEX_COUNT][FACE_STYLE_COUNT] = {
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face01/m_face01/SkeletalMeshes/SK_CreationMFace01.SK_CreationMFace01"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face02/m_face02/SkeletalMeshes/SK_CreationMFace02.SK_CreationMFace02"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face03/m_face03/SkeletalMeshes/SK_CreationMFace03.SK_CreationMFace03"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face04/m_face04/SkeletalMeshes/SK_CreationMFace04.SK_CreationMFace04"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face05/m_face05/SkeletalMeshes/SK_CreationMFace05.SK_CreationMFace05"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face06/m_face06/SkeletalMeshes/SK_CreationMFace06.SK_CreationMFace06"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face07/m_face07/SkeletalMeshes/SK_CreationMFace07.SK_CreationMFace07"),
+			TEXT("/Game/Moxiang/Skeletal/CreationParts/m_face08/m_face08/SkeletalMeshes/SK_CreationMFace08.SK_CreationMFace08"),
+		},
+		{
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face01/w_face01/SkeletalMeshes/SK_CreationWFace01.SK_CreationWFace01"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face02/w_face02/SkeletalMeshes/SK_CreationWFace02.SK_CreationWFace02"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face03/w_face03/SkeletalMeshes/SK_CreationWFace03.SK_CreationWFace03"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face04/w_face04/SkeletalMeshes/SK_CreationWFace04.SK_CreationWFace04"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face05/w_face05/SkeletalMeshes/SK_CreationWFace05.SK_CreationWFace05"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face06/w_face06/SkeletalMeshes/SK_CreationWFace06.SK_CreationWFace06"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face07/w_face07/SkeletalMeshes/SK_CreationWFace07.SK_CreationWFace07"),
+			TEXT("/Game/Moxiang/Skeletal/CreationPartsW/w_face08/w_face08/SkeletalMeshes/SK_CreationWFace08.SK_CreationWFace08"),
+		},
 	};
 
 	// The .mod model is Y-up, same convention as the player character.
@@ -93,7 +138,72 @@ namespace
 		return INDEX_NONE;
 	}
 
-	void SetHairVisible(UWorld* World, int32 Hair)
+	int32 PreviewSexOf(const AActor* Actor)
+	{
+		for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
+		{
+			if (Actor->ActorHasTag(FName(PREVIEW_SEX_TAGS[Sex])))
+			{
+				return Sex;
+			}
+		}
+		return INDEX_NONE;
+	}
+
+	bool IsPreviewPart(const AActor* Actor)
+	{
+		return Actor->ActorHasTag(FName(PREVIEW_TAG)) ||
+			PartIndexFromTag(Actor, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
+			PartIndexFromTag(Actor, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
+	}
+
+	ASkeletalMeshActor* FindPreviewBase(UWorld* World, int32 Sex)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)) && PreviewSexOf(*It) == Sex)
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	/** The sex whose base is currently visible; debug commands still use the live sex. */
+	int32 VisiblePreviewSex(UWorld* World)
+	{
+		for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
+		{
+			ASkeletalMeshActor* Base = FindPreviewBase(World, Sex);
+			if (Base && !Base->IsHidden())
+			{
+				return Sex;
+			}
+		}
+		return SEX_MALE;
+	}
+
+	/** Show the active sex's base and hide the other sex's. Followers are handled per row below. */
+	void SetPreviewSexVisible(UWorld* World, int32 Sex)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+			{
+				It->SetActorHiddenInGame(PreviewSexOf(*It) != Sex);
+			}
+		}
+	}
+
+	void SetHairVisible(UWorld* World, int32 Sex, int32 Hair)
 	{
 		if (!World)
 		{
@@ -104,12 +214,12 @@ namespace
 			const int32 Index = PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG);
 			if (Index != INDEX_NONE)
 			{
-				It->SetActorHiddenInGame(Index != Hair);
+				It->SetActorHiddenInGame(PreviewSexOf(*It) != Sex || Index != Hair);
 			}
 		}
 	}
 
-	void SetFaceVisible(UWorld* World, int32 Face)
+	void SetFaceVisible(UWorld* World, int32 Sex, int32 Face)
 	{
 		if (!World)
 		{
@@ -120,7 +230,7 @@ namespace
 			const int32 Index = PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG);
 			if (Index != INDEX_NONE)
 			{
-				It->SetActorHiddenInGame(Index != Face);
+				It->SetActorHiddenInGame(PreviewSexOf(*It) != Sex || Index != Face);
 			}
 		}
 	}
@@ -133,37 +243,38 @@ namespace
 			return;
 		}
 		const int32 Index = FMath::Clamp(Weapon, 0, 5);
-		UAnimSequence* Stance = LoadObject<UAnimSequence>(nullptr, PART_BASE_STANCE_CLIPS[Index]);
-		if (!Stance)
+		for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: stance clip missing (%s)"),
-				PART_BASE_STANCE_CLIPS[Index]);
-			return;
-		}
-		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-		{
-			if (!It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+			ASkeletalMeshActor* Base = FindPreviewBase(World, Sex);
+			if (!Base)
 			{
 				continue;
 			}
-			USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent();
+			USkeletalMeshComponent* Component = Base->GetSkeletalMeshComponent();
 			if (!Component)
 			{
-				return;
+				continue;
+			}
+			const TCHAR* ClipPath = PART_BASE_STANCE_CLIPS[Sex][Index];
+			UAnimSequence* Stance = LoadObject<UAnimSequence>(nullptr, ClipPath);
+			if (!Stance)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: stance clip missing (%s)"), ClipPath);
+				continue;
 			}
 			// Followers ride the base pose; do not restart the stance on every unrelated panel change.
 			if (UAnimSingleNodeInstance* Node = Component->GetSingleNodeInstance())
 			{
 				if (Node->GetAnimationAsset() == Stance)
 				{
-					return;
+					continue;
 				}
 			}
 			Component->SetAnimationMode(EAnimationMode::AnimationSingleNode);
 			Component->SetAnimation(Stance);
 			Component->Play(true);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: stance weapon %d -> %s"), Index, *Stance->GetName());
-			return;
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: stance sex %d weapon %d -> %s"),
+				Sex, Index, *Stance->GetName());
 		}
 	}
 
@@ -174,56 +285,52 @@ namespace
 		{
 			return;
 		}
-		TArray<ASkeletalMeshActor*> Parts;
-		ASkeletalMeshActor* Base = nullptr;
-		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		const float HeightScale = Definition.HeightScale();
+		const float BuildScale = Definition.BuildScale();
+		float Shifts[SEX_COUNT] = { 0.f, 0.f };
+		for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
 		{
-			const bool bPart = It->ActorHasTag(FName(PREVIEW_TAG)) ||
-				PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
-				PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
-			if (!bPart)
+			ASkeletalMeshActor* Base = FindPreviewBase(World, Sex);
+			if (!Base)
 			{
 				continue;
 			}
-			Parts.Add(*It);
-			if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+			FVector OldOrigin, OldExtent;
+			Base->GetActorBounds(false, OldOrigin, OldExtent);
+			const float OldFeetZ = OldOrigin.Z - OldExtent.Z;
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
-				Base = *It;
+				if (PreviewSexOf(*It) != Sex || !IsPreviewPart(*It))
+				{
+					continue;
+				}
+				if (USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent())
+				{
+					Component->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
+				}
 			}
-		}
-		if (!Base)
-		{
-			return;
-		}
-
-		FVector OldOrigin, OldExtent;
-		Base->GetActorBounds(false, OldOrigin, OldExtent);
-		const float OldFeetZ = OldOrigin.Z - OldExtent.Z;
-		const float HeightScale = Definition.HeightScale();
-		const float BuildScale = Definition.BuildScale();
-		for (ASkeletalMeshActor* Part : Parts)
-		{
-			if (USkeletalMeshComponent* Component = Part->GetSkeletalMeshComponent())
+			// Scaling happens around each component origin; move that sex's parts back so the feet stay put.
+			FVector NewOrigin, NewExtent;
+			Base->GetActorBounds(false, NewOrigin, NewExtent);
+			const float NewFeetZ = NewOrigin.Z - NewExtent.Z;
+			const float Shift = OldFeetZ - NewFeetZ;
+			Shifts[Sex] = Shift;
+			if (!FMath::IsNearlyZero(Shift, 0.01f))
 			{
-				Component->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
-			}
-		}
-		// Scaling happens around each component origin; move every part back so the base's feet stay put.
-		FVector NewOrigin, NewExtent;
-		Base->GetActorBounds(false, NewOrigin, NewExtent);
-		const float NewFeetZ = NewOrigin.Z - NewExtent.Z;
-		const float Shift = OldFeetZ - NewFeetZ;
-		if (!FMath::IsNearlyZero(Shift, 0.01f))
-		{
-			for (ASkeletalMeshActor* Part : Parts)
-			{
-				Part->AddActorWorldOffset(FVector(0.f, 0.f, Shift), false, nullptr,
-					ETeleportType::TeleportPhysics);
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					if (PreviewSexOf(*It) != Sex || !IsPreviewPart(*It))
+					{
+						continue;
+					}
+					It->AddActorWorldOffset(FVector(0.f, 0.f, Shift), false, nullptr,
+						ETeleportType::TeleportPhysics);
+				}
 			}
 		}
 		UE_LOG(LogTemp, Log,
-			TEXT("[LingXuJie] CHARMAKE: scale height %.2f build %.2f -> (%.3f, %.3f, %.3f), feet shift %+.2f"),
-			HeightScale, BuildScale, BuildScale, HeightScale, BuildScale, Shift);
+			TEXT("[LingXuJie] CHARMAKE: scale height %.2f build %.2f -> (%.3f, %.3f, %.3f), feet shift M %+.2f W %+.2f"),
+			HeightScale, BuildScale, BuildScale, HeightScale, BuildScale, Shifts[SEX_MALE], Shifts[SEX_FEMALE]);
 	}
 
 	FString AnimPathFor(const TCHAR* MeshPath)
@@ -240,7 +347,8 @@ namespace
 	}
 
 	ASkeletalMeshActor* SpawnPart(UWorld* World, const TCHAR* MeshPath, const FVector& Location,
-	                              const FRotator& Rotation, USkeletalMeshComponent* LeaderPoseComponent)
+	                              const FRotator& Rotation, USkeletalMeshComponent* LeaderPoseComponent,
+	                              const TCHAR* DefaultStancePath)
 	{
 		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
 		if (!Mesh)
@@ -273,8 +381,9 @@ namespace
 			}
 			else
 			{
-				// The base carries the weapon-stance clips; default weapon 0 is the sword stance (stand_gum).
-				UAnimSequence* Clip = LoadObject<UAnimSequence>(nullptr, PART_BASE_STANCE_CLIPS[0]);
+				// The base carries its sex's weapon-stance clips; default weapon 0 is the sword stance (stand_gum).
+				UAnimSequence* Clip = DefaultStancePath ?
+					LoadObject<UAnimSequence>(nullptr, DefaultStancePath) : nullptr;
 				if (!Clip)
 				{
 					const FString ClipPath = AnimPathFor(MeshPath);
@@ -289,8 +398,8 @@ namespace
 				}
 				else
 				{
-					UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base clip missing (%s)"),
-						PART_BASE_STANCE_CLIPS[0]);
+					const FString MissingPath = DefaultStancePath ? FString(DefaultStancePath) : AnimPathFor(MeshPath);
+					UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base clip missing (%s)"), *MissingPath);
 				}
 			}
 		}
@@ -374,83 +483,88 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		}
 	}
 
-	// Base body + one actor per hair/face option at a common transform; followers reuse the base pose.
-	ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESH, SpawnLocation, SpawnRotation, nullptr);
-	if (!Base || !Base->GetSkeletalMeshComponent())
+	// Both sex libraries are spawned at the common transform; each follower reuses its own base's pose.
+	// A sex tag plus ApplyAppearance's visibility switch decides which 17 parts show (LXJ-491).
+	for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_MESH);
-		return;
-	}
-	Base->Tags.Add(FName(PREVIEW_TAG));
-	Base->Tags.Add(FName(PREVIEW_BODY_TAG));
-	USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
-
-	int32 HairSpawned = 0;
-	for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
-	{
-		ASkeletalMeshActor* Actor = SpawnPart(World, PART_HAIR_MESHES[Index], SpawnLocation, SpawnRotation, BasePose);
-		if (!Actor)
+		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], SpawnLocation, SpawnRotation,
+			nullptr, PART_BASE_STANCE_CLIPS[Sex][0]);
+		if (!Base || !Base->GetSkeletalMeshComponent())
 		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: base body missing (%s)"), PART_BASE_MESHES[Sex]);
 			continue;
 		}
-		Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_HAIR_INDEX_TAG, Index)));
-		Actor->SetActorHiddenInGame(Index != 0);
-		++HairSpawned;
-	}
+		Base->Tags.Add(FName(PREVIEW_TAG));
+		Base->Tags.Add(FName(PREVIEW_BODY_TAG));
+		Base->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
+		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 
-	int32 FaceSpawned = 0;
-	for (int32 Index = 0; Index < FACE_STYLE_COUNT; ++Index)
-	{
-		ASkeletalMeshActor* Actor = SpawnPart(World, PART_FACE_MESHES[Index], SpawnLocation, SpawnRotation, BasePose);
-		if (!Actor)
+		int32 HairSpawned = 0;
+		for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
 		{
-			continue;
+			ASkeletalMeshActor* Actor = SpawnPart(World, PART_HAIR_MESHES[Sex][Index], SpawnLocation, SpawnRotation,
+				BasePose, nullptr);
+			if (!Actor)
+			{
+				continue;
+			}
+			Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_HAIR_INDEX_TAG, Index)));
+			Actor->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
+			Actor->SetActorHiddenInGame(true);
+			++HairSpawned;
 		}
-		Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_FACE_INDEX_TAG, Index)));
-		Actor->SetActorHiddenInGame(Index != 0);
-		++FaceSpawned;
+
+		int32 FaceSpawned = 0;
+		for (int32 Index = 0; Index < FACE_STYLE_COUNT; ++Index)
+		{
+			ASkeletalMeshActor* Actor = SpawnPart(World, PART_FACE_MESHES[Sex][Index], SpawnLocation, SpawnRotation,
+				BasePose, nullptr);
+			if (!Actor)
+			{
+				continue;
+			}
+			Actor->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_FACE_INDEX_TAG, Index)));
+			Actor->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
+			Actor->SetActorHiddenInGame(true);
+			++FaceSpawned;
+		}
+
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] CHARMAKE: sex %d parts spawned - 1 base, %d hair, %d face"),
+			Sex, HairSpawned, FaceSpawned);
 	}
 
-	UE_LOG(LogTemp, Log,
-		TEXT("[LingXuJie] CHARMAKE: parts spawned - 1 base, %d hair, %d face (index 0 visible)"),
-		HairSpawned, FaceSpawned);
+	// Default definition (male, option 0, sword stance, scale 1): show the male set and hide the female set.
+	ApplyAppearance(FLXJCharacterDef());
 
-	// Drop the whole assembly onto the floor by the base body's feet. All parts share the common centre
-	// (Tools/export_creation_parts.py --centre), so one offset keeps hair and face attached to the body.
+	// Drop each sex's assembly onto the floor by its own base's feet. All parts of a sex share the common
+	// centre (Tools/export_creation_parts.py --centre), so one offset per sex keeps hair/face attached.
 	{
 		const float FloorZ = SpawnLocation.Z;
 		FTimerHandle LiftHandle;
 		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda([World, FloorZ]()
 		{
-			ASkeletalMeshActor* BaseBody = nullptr;
-			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+			for (int32 Sex = 0; Sex < SEX_COUNT; ++Sex)
 			{
-				if (It->ActorHasTag(FName(PREVIEW_BODY_TAG)))
+				ASkeletalMeshActor* BaseBody = FindPreviewBase(World, Sex);
+				if (!BaseBody)
 				{
-					BaseBody = *It;
-					break;
+					continue;
 				}
-			}
-			if (!BaseBody)
-			{
-				return;
-			}
-			FVector Origin, Extent;
-			BaseBody->GetActorBounds(false, Origin, Extent);
-			const float Lift = FloorZ - (Origin.Z - Extent.Z);
-			if (FMath::Abs(Lift) <= 0.5f)
-			{
-				return;
-			}
-			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-			{
-				const bool bPart = It->ActorHasTag(FName(PREVIEW_TAG)) ||
-					PartIndexFromTag(*It, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
-					PartIndexFromTag(*It, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
-				if (bPart)
+				FVector Origin, Extent;
+				BaseBody->GetActorBounds(false, Origin, Extent);
+				const float Lift = FloorZ - (Origin.Z - Extent.Z);
+				if (FMath::Abs(Lift) <= 0.5f)
 				{
-					It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
-						ETeleportType::TeleportPhysics);
+					continue;
+				}
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					if (PreviewSexOf(*It) == Sex && IsPreviewPart(*It))
+					{
+						It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
+							ETeleportType::TeleportPhysics);
+					}
 				}
 			}
 		}), 0.3f, false);
@@ -521,13 +635,16 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 	}
 
 	// Part-based composition (LXJ-452): one actor per hair/face option; both rows are visibility now.
-	SetHairVisible(World, static_cast<int32>(Definition.Hair));
-	SetFaceVisible(World, static_cast<int32>(Definition.Face));
+	// LXJ-491: the same visibility switch is per sex; both sex assemblies exist at once.
+	const int32 Sex = static_cast<int32>(Definition.Sex);
+	SetPreviewSexVisible(World, Sex);
+	SetHairVisible(World, Sex, static_cast<int32>(Definition.Hair));
+	SetFaceVisible(World, Sex, static_cast<int32>(Definition.Face));
 	SetPreviewStance(World, static_cast<int32>(Definition.Weapon));
 	ApplyPreviewScale(World, Definition);
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: parts -> hair %d, face %d visible"),
-		static_cast<int32>(Definition.Hair), static_cast<int32>(Definition.Face));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: parts -> sex %d, hair %d, face %d visible"),
+		Sex, static_cast<int32>(Definition.Hair), static_cast<int32>(Definition.Face));
 }
 
 // Debug switches for the machine checks: show one hair/face option without driving Enhanced Input from
@@ -543,7 +660,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeHairCommand(
 				return;
 			}
 			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, HAIR_STYLE_COUNT - 1);
-			SetHairVisible(World, Index);
+			SetHairVisible(World, VisiblePreviewSex(World), Index);
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hair %d requested"), Index);
 		}));
 
@@ -558,7 +675,7 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeFaceCommand(
 				return;
 			}
 			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, FACE_STYLE_COUNT - 1);
-			SetFaceVisible(World, Index);
+			SetFaceVisible(World, VisiblePreviewSex(World), Index);
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: face %d requested"), Index);
 		}));
 

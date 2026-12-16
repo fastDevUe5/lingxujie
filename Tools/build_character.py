@@ -300,6 +300,15 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     material = (unreal.EditorAssetLibrary.load_asset(path)
                 if unreal.EditorAssetLibrary.does_asset_exist(path) else None)
     if material is not None and material_is_current(material, texture, two_sided):
+        # The editor GUI adds the SkeletalMesh usage flag when a material is rendered on a skeletal mesh;
+        # a pythonscript commandlet does not (2026-12-16: LXJ-490 female materials came out without it,
+        # PIE logged "missing usage flag SkeletalMesh! Default Material will be used in game" and the
+        # whole female preview rendered grey). Set it explicitly, both for new and pre-existing materials.
+        if not bool(material.get_editor_property("used_with_skeletal_mesh")):
+            material.set_editor_property("used_with_skeletal_mesh", True)
+            unreal.MaterialEditingLibrary.recompile_material(material)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("material %s: enabled SkeletalMesh usage" % name)
         return material
     if material is None:
         material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
@@ -340,6 +349,7 @@ def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
         library.connect_material_property(sample, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
 
     material.set_editor_property("two_sided", bool(two_sided))
+    material.set_editor_property("used_with_skeletal_mesh", True)
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     log("material %s <- %s (two_sided=%s, push=%.1f cm, masked=%s)"
