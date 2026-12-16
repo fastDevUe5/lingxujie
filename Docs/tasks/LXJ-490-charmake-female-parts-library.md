@@ -97,6 +97,6 @@ bash Tools/audit_tooling.sh
 
 ## 结果（≤5 行）
 
-- 提交：work（handoff 前写入）`<待填>`；验收：`CREATION_PART_LISTS PASS`、`export --check 34 part glTF(s) present`、`FEMALE_LIBRARY_IMPORT PASS / MALE_HAIR_IMPORT PASS`、`CREATION_PARTS_LIBRARIES PASS female_parts=17 base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27`；门禁 `log_scan 0 / preflight ready / audit_tooling clean / audit_data matches`。
+- 提交：工作 `238ec7f`（handoff 指针 `588a033`）；验收：`CREATION_PART_LISTS PASS`、`export --check 34 part glTF(s) present`、`FEMALE_LIBRARY_IMPORT PASS / MALE_HAIR_IMPORT PASS`、`CREATION_PARTS_LIBRARIES PASS female_parts=17 base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27`；门禁 `log_scan 0 / preflight ready / audit_tooling clean / audit_data matches`。
 - 偏差与风险：首次 commandlet 对新材质先 `load_asset` 产生 `LoadAsset failed` 且引擎 exit 1（已加 `does_asset_exist` 守卫，重跑 exit 0）；男性发型 6–8 资产已修正但运行时数组仍指旧 `m_hair06..08`（LXJ-491）；女性运行时显示未接。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 531 节 / `Saved/scratch/`。
