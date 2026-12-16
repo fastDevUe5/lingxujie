@@ -82,5 +82,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交待填（handoff 指针另记）；验收：真实 Slate 名称/选项/滑块 → `FLOW: travel -> /Game/Maps/L_CharSelect`；`LingXuJie.SelectEnterKey` 注入 Enter → `SELECT: enter -> world`、`FLOW: enter world with committed character`、`CHAR: applied ... -> mesh scale (1.003, 0.858, 1.003)`；世界探针 `map=LingXuJie, pawn=LXJCharacter, mesh=SK_Man, scale=(1.003, 0.858, 1.003)`；无 Def 选角 Enter → `SELECT: enter ignored (no committed character)`；最终 UBT `Result: Succeeded`、`run_tests` 23/0、面板检查 PASS。
+- 提交：工作 `cfce015`（handoff 指针 `4d2be10`）；验收：真实 Slate 名称/选项/滑块 → `FLOW: travel -> /Game/Maps/L_CharSelect`；`LingXuJie.SelectEnterKey` 注入 Enter → `SELECT: enter -> world`、`FLOW: enter world with committed character`、`CHAR: applied ... -> mesh scale (1.003, 0.858, 1.003)`；世界探针 `map=LingXuJie, pawn=LXJCharacter, mesh=SK_Man, scale=(1.003, 0.858, 1.003)`；无 Def 选角 Enter → `SELECT: enter ignored (no committed character)`；最终 UBT `Result: Succeeded`、`run_tests` 23/0、面板检查 PASS。
 - 偏差与风险：未改 `WorldMap()`（LingXuJie，非 L_ReplicaMap17，需 owner 决定）；世界外观只应用身高/体格，性别/发型/脸型/武器未应用；选角 Enter 为调试注入，未验证真实硬件焦点；取消仍 ResetSelection（原 UI 文档），无返回登录；重名/持久化/服务端、登录/选角 UI、返回再进未验证；世界进入暴露玩家剑材质 M_Char_gum2/_nospec 缺 Nanite flag，已置位保存并 allowlist 3 条一次性警告；完整证据：`Docs/NEXT-SESSION.md` 第 535 节 / `Saved/scratch/`。
