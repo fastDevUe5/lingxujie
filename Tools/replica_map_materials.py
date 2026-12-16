@@ -23,8 +23,14 @@ Contracts (LXJ-465/466 data side is read-only here):
     inputs and gets MI_unresolved.
   * masked is an alpha heuristic: alpha_min < 128 and semi-transparent (0<a<255) pixels <= 30%.
     It reproduces the old cutout decision for n_grass_002/store_11 and keeps the gradient/banded
-    alpha textures (17_floor_01, 17_floor_02, 54_nanju_water00) opaque.  The client's STM material
-    flag/transparency semantics are not decoded, so this stays a visual approximation.
+    alpha textures (17_floor_01, 17_floor_02, 54_nanju_water00) opaque.  LXJ-485 decoded the fixed
+    client (SS3DRendererForMuk.dll): every TIF diffuse texture carries alpha flag 0x10000000, the
+    material builder propagates it, and the render path enables ALPHATESTENABLE with
+    ALPHAREF=200/ALPHAFUNC=GREATER plus SRCALPHA/INVSRCALPHA blend.  So this heuristic is NOT the
+    client rule: slots 46/103/104 are currently base but the client would alpha-test+blend them.
+    Changing the classification/blend is a visible asset change pending owner decision; LXJ-485
+    deliberately left the logic/assets untouched and recorded the truth in
+    Docs/MAP-TEXTURE-V-TRUTH-17.md §7 and SKILL-MAP-RECON.md.
   * HFL tile table: cell low 14 bits = texture-table slot, high 2 bits = direction 0..3.  Missing
     tiles fall back to the most common used slot (slot 0 tile_54-01.dds), exactly like the old
     bake_ground.py.  Ground PNGs: index (256x256 R=atlas slot G=direction), atlas (8x8 tiles of

@@ -726,5 +726,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L053",
+    "date": "2026-12-16",
+    "area": "map",
+    "title": "TIF alpha 判据是固定客户端材质/纹理 flag，不是贴图 alpha 直方图",
+    "evidence": "SS3DRendererForMuk.dll 0x64013670 TIF 分支 local_264=0x10000000；FUN_64011f80 0x640120fe..0x64012110 把纹理 flag 传播到材质 dwAlpha；0x64009fa8→FUN_6400ac40 设 ALPHATESTENABLE=1、SRCALPHA/INVSRCALPHA，ALPHAREF=200/ALPHAFUNC=GREATER（构造 0x64010108 + FUN_6400c530 + FUN_6400d3a0）；materials plan 13 个 resolved TIF 槽中 46/103/104 仍 base（masked=false），客户端会 alpha-test+blend 它们。",
+    "rule": "别再拿贴图 alpha 直方图近似客户端 alpha 判据；先按固定客户端 TIF/材质 flag 判定，改可见资产前由 owner 拍板并做回归。",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

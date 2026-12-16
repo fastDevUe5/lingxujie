@@ -139,11 +139,15 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
   LXJ-483 把 35/69 材质改回 TIF 并统一 1-raw。用户报告的 `stm_material_043` 是槽 43。
 - converter ledger `1b03013c…`；reimport 12 桶；材质只修 2 个 MIC；最终 287 actor。
 
-**TIF alpha / TGA-DDS（LXJ-484）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
+**TIF alpha / TGA-DDS（LXJ-484/485）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；
-新 `M_Map17_Masked` 的 alpha test 方向一致但未复刻 blend，alpha ref 200 的固定路径未定位。
+阈值 `ALPHAREF=200`/`ALPHAFUNC=5`（GREATER）在 renderer 构造 `0x64010108` + setter `FUN_6400c530`
+（vtable `+0x140`）+ init/reset `FUN_6400d3a0`（LXJ-485 定位）。新 `M_Map17_Masked` 的 Masked + clip `200/255`
+与 test 方向一致，但客户端额外的 alpha blend 未复刻；**客户端对所有 TIF diffuse 材质都加此 flag，而当前 plan
+的 13 个 resolved TIF 槽只有 10 个 masked，46/103/104 仍是 base（与客户端不符，待 owner 拍板）**。
 91 个 `.tga` 槽走 TGA 分支的 DDS loader `FUN_64010fc0`（直读 DDS 行、无 V 翻转），当前 plan 全 DDS + raw；
-旧参考源码“该 flag 关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见 `MAP-TEXTURE-V-TRUTH-17.md` §6。
+`FUN_64010990` 的 vtable `+0x50` 是 d3d8 的 `IDirect3DDevice8::CreateTexture`（不是内部创建，无第二处翻行）。
+旧参考源码“该 flag 关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见 `MAP-TEXTURE-V-TRUTH-17.md` §6/§7。
 
 ```powershell
 py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5

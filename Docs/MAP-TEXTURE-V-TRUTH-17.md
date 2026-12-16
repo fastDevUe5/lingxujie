@@ -1,4 +1,4 @@
-# 17 号图贴图 V / 客户端 TIF 真相（LXJ-482/483）
+# 17 号图贴图 V / 客户端 TIF 真相（LXJ-482..485）
 
 > 固定真源：`C:\Users\tk\Desktop\moxiang-study\client\SS3DRendererForMuk.dll`
 > SHA-256 `75d65e76f5a21b0c06e3bcb485927e5c88c8cd75d5c64fbf1ef78b43ec91ff70`（研究区 `Reports/pe-validation.json`：
@@ -88,26 +88,29 @@ TIF 资产。LXJ-483 的规则：
   默认机位 `ReplicaMap17_scatter_plaza.png`。10 个旧 TIF 槽的贴图方向变化会改变墙面/树/地面细节；以客户端代码 +
   材质/UV 台账为准，截图只作回归，不用旧主图代替客户端。
 
-## 4. LXJ-484 追查后的剩余盲区（更新）
+## 4. 剩余盲区（LXJ-485 更新）
 
-1. **TIF 行翻转之后的 D3D 上传**：LXJ-484 检查了 TIF 后的 renderer 路径：`FUN_64011280`（mip 处理）、
-   `FUN_64010990`（纹理容器创建；168 B，调用 vtable `[ecx+0x50]`、`LALAlloc`、`QBHInsert`，无行翻转循环）、
-   `FUN_64010c00`（DXT/mip 分支）、`FUN_64010fc0`（DDS 路径直接读取并复制 DDS 行）都没有第二处
-   `height-1-r` 式翻转。**`FUN_64010990` 的 vtable+0x50 目标（实际 D3D 设备创建）仍未定位/反编译**，
-   所以“绝对没有二次翻转”还不是最终证明；也没有 CN2025 客户端同机位参考帧。旧验收 `jp_light00`/`n_grass_002`
-   的 TIF+1-raw 与 owner 对 pre-fix raw 的否定与该代码一致。详见 §6A。
-2. **alpha/masked**：LXJ-484 已定位固定代码：TIF 分支设 `local_264 = 0x10000000`（TIF alpha flag）；
-   render 路径 `0x64009fa8` 测试该 flag 并传给 `FUN_6400ac40`；`FUN_6400ac40` 在 `0x6400ad2d` 对
-   `0x10000000` 设置 `D3DRS_ALPHABLENDENABLE=1`、`SRCBLEND=5`、`DESTBLEND=6`、**`ALPHATESTENABLE=1`**。
-   因此新 `M_Map17_Masked` 的 alpha test 方向与固定客户端一致；**客户端同时启用了 alpha blend，而 UE masked
-   没有复刻 blend 状态**；固定代码里 alpha ref/`ALPHAFUNC` 的 200 阈值设置路径未定位（200 来自参考头
-   `DEFAULT_ALPHA_REF_VALUE`）。旧参考源码 `PLMeshObject` 的“该 flag 时关闭 alpha test”与固定 DLL 不一致，
-   以固定 DLL 为准。详见 §6C。
+1. **TIF 后的 D3D 上传（LXJ-485 收口）**：`FUN_64010990` 的 vtable `+0x50` 目标是
+   **d3d8.dll 的 `IDirect3DDevice8::CreateTexture`**（不是本 DLL 内的设备创建函数）。`CreateTexture`
+   只分配纹理，7 个参数不含像素数据；像素行由 `FUN_64010c00` 顺序复制、DDS 由 `FUN_64010fc0` 直读，
+   都没有第二处 `height-1-r`。所以“TIF 后无第二次行翻转”已收口；详见 §7A。旧验收 `jp_light00`/`n_grass_002`
+   的 TIF+1-raw 与 owner 对 pre-fix raw 的否定与该代码一致。
+2. **alpha/masked（LXJ-485 已定位阈值路径，资产未改）**：固定 TIF 分支设 `local_264 = 0x10000000`；
+   `FUN_64011f80` 把 TIF diffuse 纹理 flag 传播到材质 dwAlpha；render 路径 `0x64009fa8` 测试该 flag 后
+   传给 `FUN_6400ac40`，后者在 `0x6400ad2d` 设置 `ALPHABLENDENABLE=1`、`SRCBLEND=5`(SRCALPHA)、
+   `DESTBLEND=6`(INVSRCALPHA)、`ALPHATESTENABLE=1`。alpha 阈值：构造 `FUN_6400fe00` 在 `0x64010108`
+   写 `[renderer+0x9f74]=200`；setter `FUN_6400c530`（vtable `+0x140`）设 `ALPHAREF=val&0xff`、
+   `ALPHAFUNC=5`(D3DCMP_GREATER)；由 init/reset 例程 `FUN_6400d3a0` 调用（0x6400d5ef），不在 per-material 改。
+   `M_Map17_Masked` 的 `Masked` + `OpacityMaskClip=200/255` 与客户端 test 方向一致（只在 alpha==200 差一档）；
+   **客户端额外 alpha blend 未复刻**。本轮还发现客户端对所有 TIF diffuse 材质都加该 flag，而当前 plan 的
+   13 个已解析 TIF 槽里只有 10 个 masked；**46/103/104 仍是 base，与客户端不符**，待 owner 拍板另开卡。
+   详见 §7B。
 3. **其它 91 个 `.tga` 槽**：`AddTexture` TGA 分支先调用 `FUN_64010fc0`（DDS loader）；`FUN_64010fc0` 构造 `.dds`、
    读 DDS magic/header，并把 DDS 行**直接**复制（无 V 翻转）。当前 plan 的 91 个 `.tga` 槽全部选 `dds`（`('tga','dds'):91`）；
    所以 raw UV + 固定 DDS 是客户端一致方向。仅当 DDS 缺失时才会走 TGA 回退；当前 91 槽没有该路径。详见 §6B。
 4. `test4.TIF` 固定载荷无文件，`MI_unresolved` 不是原貌；本卡未改变这个已知缺口。
-5. 旧主图不是客户端真源；这次证明了“旧验收的 10 个 TIF 槽本来就不对”。后续文档不能再把旧验收当最终标准。
+5. 没有 CN2025 客户端同机位参考帧；需 owner 提供才能做 alpha/blend 的像素级验证。详见 §7C。
+6. 旧主图不是客户端真源；这次证明了“旧验收的 10 个 TIF 槽本来就不对”。后续文档不能再把旧验收当最终标准。
 
 ## 5. 复现命令（研究区只读）
 
@@ -182,3 +185,83 @@ py Tools\replica_map_convert.py --verify            # PASS
 研究区当前只有固定安装包 `MXCN_241028.exe`（未运行/未安装，研究规则禁止运行安装/联网）；工程/研究区
 没有找到 CN2025 客户端同一灯/草的参考帧。需要 owner 提供 CN2025（或原始客户端）同一机位截图，才能做
 最终像素级对照；本轮未拿旧验收主图充当参考帧。
+
+## 7. LXJ-485：三项收尾（D3D8 CreateTexture / alpha ref 200 / 参考帧与 test4）
+
+本节只补固定客户端证据；没有改贴图、材质、UV 或关卡资产。证据级别：measured（静态指令/接口布局/数据台账）。
+固定 DLL 仍为 SHA-256 `75d65e76…c91ff70`。
+
+### 7A. A 尾巴：vtable +0x50 = `IDirect3DDevice8::CreateTexture`（收口）
+
+- 固定 DLL 的图形导入只有 `d3d8.dll` 的 `Direct3DCreate8`（IAT `0x6403f2fc`），没有 D3D9。
+- `FUN_64010990` 在 `0x640109be` 是 `call dword ptr [ecx + 0x50]`；调用前压入 7 个参数，成功/失败路径用
+  `CreateTexture` 字符串（`0x6403fd10`，已核字节）。参数顺序为 `width,height,levels,usage,format,pool,&out`。
+- `IDirect3DDevice8` 接口（D3D8）自 0 起索引：`CreateTexture`=20 → **+0x50**；`SetRenderState`=50 → **+0xC8**；
+  `SetTextureStageState`=63 → **+0xFC**；`DrawIndexedPrimitive`=71 → **+0x11C**；`SetVertexShader`=76 → **+0x130**；
+  `SetStreamSource`=83 → **+0x14C**；`SetIndices`=85 → **+0x154**。固定 DLL 的 render 路径正好以这些偏移调用
+  （`0x6400ac96`、`0x6400acd8`、`0x64009f4b`、`0x64009f64` 等），参数个数/状态值（0x0F/0x13/0x14/0x1B）与 D3D8
+  常量吻合。接口声明参考：Wine [`d3d8.h`](https://cdn.jsdelivr.net/gh/wine-mirror/wine@master/include/d3d8.h)
+  （与 MS D3D8 接口同序）与 [`d3d8types.h`](https://cdn.jsdelivr.net/gh/wine-mirror/wine@master/include/d3d8types.h)（常量/枚举值）。
+- 结论：**vtable +0x50 不是内部设备创建函数，而是系统 `d3d8.dll` 的 `IDirect3DDevice8::CreateTexture`**。
+  它只分配纹理（7 个参数没有像素数据），不可能翻转行。像素上传全部在 renderer 里：`FUN_64010c00` 的锁面→
+  逐行复制循环（`0x64010ce6..0x64010d16`）源指针 `+= bpp*width`、目标 `+= pitch`，同向；`FUN_64010fc0`
+  直读 DDS 行（§6B）；TIF 唯一行翻转仍是 `FUN_6400ba70`。因此 **“TIF 后无第二次翻转”收口**。
+- 盲区：未反编译系统 d3d8.dll（按 COM/API 契约它不接收像素行）；本结论不需要它。
+
+### 7B. alpha ref 200 / ALPHAFUNC 与 alpha blend（C 收口，资产不动）
+
+- TIF flag 到达材质：`FUN_64013670` TIF 分支写 `local_264=0x10000000` 到纹理容器（字段由
+  `FUN_64006020` 从 container `+0x28` 复制到 handle `[2]`）；材质构建 `FUN_64011f80` 在
+  `0x640120fe..0x64012110` 检查 `param_1[2] & 0x10000000`，把 `param_1[0x1b]`（材质 dwAlpha）OR 上
+  `0x10000000`。render 路径 `0x64009fa8` 测试 `[ebp+0x14]&0x10000000`，再交给 `FUN_6400ac40`。
+- `FUN_6400ac40`（`0x6400ad2d` 分支）：`D3DRS_ALPHABLENDENABLE(0x1B)=1`、`D3DRS_SRCBLEND(0x13)=5`
+  (`D3DBLEND_SRCALPHA`)、`D3DRS_DESTBLEND(0x14)=6` (`D3DBLEND_INVSRCALPHA`)、`D3DRS_ALPHATESTENABLE(0x0F)=1`。
+- **ALPHAREF=200 路径（本轮定位）**：
+  - `FUN_6400fe00`（renderer 构造）在 `0x64010108` 写 `[renderer+0x9f74]=0xC8`（Ghidra `param_1[0x27dd]=200`）；
+  - `FUN_6400c530`（renderer vtable `+0x140`）设设备 `D3DRS_ALPHAREF(24)=value&0xff`、
+    `D3DRS_ALPHAFUNC(25)=5`（`D3DCMP_GREATER`），并回写 `[renderer+0x9f74]`；
+  - 该 setter 只由 init/reset 例程 `FUN_6400d3a0` 末尾调用（`0x6400d5ef`，经 vtable+0x140）；`FUN_6400d3a0`
+    的两个调用点是 `0x6400e0c7` 与 `0x6400f188`（设备创建/重置路径）。
+  - 结论：固定 STM/PLMesh 路径的 alpha test 阈值 = **200**、比较 = **GREATER**（alpha > 200 通过）；不是
+    per-material 设置。常量由 `d3d8types.h` 核对（ALPHAREF=24、ALPHAFUNC=25、D3DCMP_GREATER=5）。
+  - 边界：DLL 里另一条非 STM 路径 `FUN_6401a356` 设 `ALPHAREF=0x7f`/`ALPHAFUNC=7`（GREATEREQUAL）；
+    未分析它是否跨帧遗留状态（盲区）。
+- 对照 UE `M_Map17_Masked`：`BLEND_MASKED` + `opacity_mask_clip_value=200/255`，`clip(mask-200/255)` 在
+  alpha≥200 保留；与 client 的 `>200` 只在 alpha==200 差一档。**test 方向一致、阈值已对齐**。
+- **新发现（本轮不改资产）**：客户端把 flag 应用到所有 TIF diffuse 材质；当前 plan 的 13 个 resolved TIF 槽里
+  10 个 masked（25/28/35/40/43/44/69/89/92/101），3 个是 base：**46 `54_nanju_water00`、103 `17_floor_02`、
+  104 `17_floor_01`**；按客户端这三槽同样是 alpha test+blend。105 个 STM 材质的 flag 分布为 0x1(×88)/0x101(×17)，
+  全部 `TRANSP_TYPE_FILTER`、transparency=0.0；只有 TIF 纹理附加 `0x10000000`。所以 plan 的
+  `masked = alpha_min<128 且 semi≤30%` 是视觉近似，不是客户端判据；修复应改用客户端 flag（待 owner 决定）。
+- **alpha blend 是否复刻**：客户端在 test 后还有 `SRCALPHA/INVSRCALPHA` blend；当前 Masked 母材质没有 blend。
+  UE 5.8 legacy 的 blend mode 单选（Opaque/Masked/Translucent；`EngineTypes.h`），Masked 只 clip，Translucent 才
+  blend，没有官方“Masked+blend”组合。忠实复刻要把 TIF 材质改 Translucent 并在 Opacity 里手工做
+  `alpha>200/255 ? alpha : 0` 的收缩，会改变深度写入/排序/光照；没有 CN2025 参考帧无法验证。
+  **本卡不改材质**；建议 owner 拍板后另开卡，先改 46/103/104 的分类。
+- 影响量（固定 TIF 解码 RGBA 的 alpha 直方图；像素数/总数）：
+  - masked 10 槽中 `200<alpha<255` 的占比 0.00%–3.44%（最高 slot 69 store_11：2253/65536=3.44%）；
+  - 3 个 base TIF 槽 `alpha>200` 占比：slot 46 5056/16384=30.86%，slot 103 11446/32768=34.93%，
+    slot 104 5793/16384=35.36%；对这三槽而言 alpha-test 分类差异大于 blend 差异。
+
+### 7C. 参考帧与 test4（未收口，需 owner）
+
+- 研究区/工程没有 CN2025 客户端同机位参考帧；研究规则禁止运行安装/联网，固定客户端只作静态解包/反汇编。
+  需要 owner 提供一张 CN2025 同机位场景截图（建议同时对应 `Saved/Screenshots/ReplicaMap17_scatter_plaza.png`
+  视角，并给 alpha 边缘特写）才能做像素级验证。
+- `test4.TIF` 仍无载荷：`Reports/image-census-records.jsonl` 无 test4 记录，固定 STM 槽 96 仍为 `MI_unresolved`；
+  `py Tools\replica_map_materials.py --verify-inputs` 输出 `MATERIALS: 105 / RESOLVED: 104 / MISSING: 1
+  (slot 96 test4.TIF) / INPUTS: PASS`。
+
+### 7D. 复现（研究区只读；本地 scratch）
+
+- Ghidra 项目 `Saved/scratch/ghidra_renderer2/Renderer2`，脚本 `Saved/scratch/ghidra/DecompileFunctions.java`；
+  运行 `analyzeHeadless.bat <project> Renderer2 -process SS3DRendererForMuk.dll -noanalysis -scriptPath
+  Saved/scratch/ghidra -postScript DecompileFunctions.java 64010990 64010c00 6400fe00 6400c530 6400d3a0 64011f80`
+  期望看到：`640109be call [ecx+0x50]`、`FUN_6400fe00` 的 `param_1[0x27dd]=200`、`0x6400d5ef` 调
+  `[eax+0x140]`、`FUN_64011f80` 的 `param_1[2]&0x10000000`。文本存 `Saved/scratch/ghidra_*.utf8.txt`。
+- 字节级复核：`0x64010108` 为 `c7 86 74 9f 00 00 c8 00 00 00`（`mov dword ptr [esi+0x9f74],0xC8`）；
+  `0x6403fd10` 为 ASCII `CreateTexture`；DLL IAT `0x6403f2fc` 指向 `Direct3DCreate8`。
+- 数据：`py Tools\replica_map_materials.py --verify-inputs`（上面）；plan `Saved/ReplicaMapMaterials/17/materials_plan.json`
+  的 `stm.rows` 里 46/103/104 `master="base"`、其余 TIF 槽 `masked=true`；13 个 TIF 槽的 alpha 直方图与计数
+  来自按固定 payload 解码的脚本，输出在 `Saved/scratch/alpha_threshold_hist.txt`（本地 scratch，非入库）。
+- 本轮没有改资产；没有新增关卡重建/截图。门禁记录见 NEXT-SESSION 第 526 节。
