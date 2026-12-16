@@ -113,6 +113,7 @@ EXPECTED_CLASS_COUNTS = {
 }
 OBJECTS_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapObjects", "17", "objects_plan.json")
 FX_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapFx", "17", "fx_plan.json")
+SCATTER_PLAN = os.path.join(PROJECT, "Saved", "ReplicaMapScatter", "17", "scatter_plan.json")
 
 
 class LightingError(Exception):
@@ -460,7 +461,7 @@ def _expected_mesh_labels():
 
 
 def _expected_prop_labels():
-    """Labels of LXJ-470 props and LXJ-471 FX actors, when those cards have run."""
+    """Labels of LXJ-470 props, LXJ-471 FX and LXJ-472 scatter actors, when those cards have run."""
     labels = set()
     if os.path.exists(OBJECTS_PLAN):
         try:
@@ -473,6 +474,12 @@ def _expected_prop_labels():
             data = read_json(FX_PLAN)
             labels.update(str(row["label"]) for row in data.get("fire_cards", []))
             labels.update(str(row["label"]) for row in data.get("smoke_cards", []))
+        except (ValueError, KeyError, TypeError):
+            pass
+    if os.path.exists(SCATTER_PLAN):
+        try:
+            data = read_json(SCATTER_PLAN)
+            labels.update(str(row["label"]) for row in data.get("actors", []))
         except (ValueError, KeyError, TypeError):
             pass
     return labels

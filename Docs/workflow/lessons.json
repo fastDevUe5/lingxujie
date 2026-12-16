@@ -572,5 +572,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L042",
+    "date": "2026-12-16",
+    "area": "workflow",
+    "title": "编辑器内 run_python 以 __name__=__mcp__ 执行：脚本入口必须同时接受 __mcp__",
+    "evidence": "LXJ-472 首次 uepy 构建返回 (no output)、Content/Replica/Map/17_Objects/Scatter 未创建；把入口从 if __name__ == '__main__' 改成 if __name__ in ('__main__', '__mcp__') 且不在 __mcp__ 下 raise SystemExit 后，同一命令返回 LEVEL_PATH/SCATTER_BUILD: PASS",
+    "rule": "通过 Tools/uepy.sh（run_python）执行的脚本，入口用 if __name__ in ('__main__', '__mcp__')，__mcp__ 时不 raise SystemExit，否则 exec 不进入 main",
+    "check": "Select-String -Path Tools\\replica_map_scatter.py -Pattern 'if __name__ in' -> 有匹配；bash Tools/uepy.sh Tools/replica_map_scatter.py -> SCATTER_VERIFY: PASS",
+    "repro": "bash Tools/uepy.sh Tools/replica_map_scatter.py -> 首次 (no output) 且无资产；改入口后同命令 -> SCATTER_BUILD: PASS",
+    "second_check": "Content/Python/lingxujie_tools/level_ops.py run_python 设 namespace={'__name__':'__mcp__'} 并捕获 SystemExit 返回 EXIT（不打印 buffer）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

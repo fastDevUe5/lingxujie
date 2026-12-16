@@ -976,7 +976,9 @@ def mode_verify_ue():
     for actor in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
         name = actor.get_class().get_name()
         class_counts[name] = class_counts.get(name, 0) + 1
-    expected_counts = {"StaticMeshActor": 227, "DirectionalLight": 2, "SkyLight": 1,
+    # LXJ-471 added 32 FX actors and LXJ-472 added 4 scatter actors; the contract is synced to the
+    # current L_ReplicaMap17 total (106 map meshes + 121 props + 32 FX + 4 scatter = 263).
+    expected_counts = {"StaticMeshActor": 263, "DirectionalLight": 2, "SkyLight": 1,
                        "SkyAtmosphere": 1, "PointLight": 17, "PostProcessVolume": 1,
                        "ExponentialHeightFog": 1}
     class_mismatch = sum(1 for key, value in expected_counts.items()
@@ -1033,7 +1035,7 @@ def mode_verify_ue():
           and assets["mesh_present"] == len(plan["models"])
           and assets["mic_present"] == len(plan["material_assets"])
           and placement["prop_actors"] == len(plan["placements"])
-          and placement["level_actors"] == 250
+          and placement["level_actors"] == 286
           and class_mismatch == 0
           and rerun_changed in (0, "N/A (first verify)")
           and bool(restored_level) and restored_camera == 0)

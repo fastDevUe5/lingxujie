@@ -31,7 +31,8 @@
   重开编辑器读回 `LEVEL_REOPEN: PASS`（106 + 3，含恢复 `L_Character` 与原相机）。
   **LXJ-469 后**同一关卡为 106 mesh + 23 灯光/氛围 actor（见 `MAP-LIGHTING-17.md`）；**LXJ-470 后**再 + 121 摆件（见
   `MAP-OBJECTS-17.md`）= 250 actor（106 mesh + 23 lighting + 121 `MX_OBJ_*` props）；**LXJ-471 后**再 + 32 FX（见
-  `MAP-FX-17.md`）= 282 actor（106 mesh + 23 lighting + 121 props + 32 `MX_FLAME_*`/`MX_SMOKE_*`）。
+  `MAP-FX-17.md`）= 282 actor（106 mesh + 23 lighting + 121 props + 32 `MX_FLAME_*`/`MX_SMOKE_*`）；**LXJ-472 后**再 + 4 个
+  `MX_SCATTER_*`（见 `MAP-SCATTER-17.md`）= 286 actor。
 - 截图（兰州默认机位，新关卡）：`Saved/Screenshots/ReplicaMap17_plaza.png`（灰模，见盲区：未绑材质/贴图）。
 
 ## 2. 数据侧修正（LXJ-466 发现并修复，LXJ-465 输出因此重算）

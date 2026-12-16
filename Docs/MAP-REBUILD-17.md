@@ -111,4 +111,6 @@ UE 导入/读回/几何验证关卡已由 LXJ-466 完成（见 [`MAP-IMPORT-17.m
 灯光/氛围已由 LXJ-469（2026-12-16）完成（17 盏 `GX_LIGHT` 点光 + UE 原生 Sun/SkyLight/SkyAtmosphere/RimLight/PostProcess/HeightFog，
 见 `MAP-LIGHTING-17.md`；关卡 129 actor）。MOD 摆件已由 LXJ-470（2026-12-16）完成（121 摆件、10 mesh + 12 MIC，关卡 250 actor，见
 `MAP-OBJECTS-17.md`）。CHR 特效已由 LXJ-471（2026-12-16）完成（10 火 × 3 卡 + 2 烟 = 32 actor，7 资产，见 `MAP-FX-17.md`；
-关卡 282 actor）。下一卡：4 个 `Map_17_*` 运行时散布（语义未证明，调研已记录）、碰撞/可走性，另行处理。
+关卡 282 actor）。`Map_17_*` 4 个散布植被已由 LXJ-472（2026-12-16）完成：证明顶点已是世界坐标（不是运行时散布），
+4 个 `StaticMesh` + 4 个原点 identity actor，复用已有 5 MIC，关卡 **286 actor**（见 `MAP-SCATTER-17.md`）。
+下一卡：STM collision blob / PlayerStart / 可走性 / PIE，另行处理。

@@ -21,10 +21,10 @@
 - 编辑器图标（灯泡/箭头）已在本工具 build 里隐藏：`LIGHT_ICONS_HIDDEN: 26`；读回 23 个灯光/氛围 actor 全参数 PASS，
   重复 build/verify 幂等（`LIGHTING_RERUN_CHANGED: 0`、`RERUN_CHANGED: 0`）；本卡后关卡 129 actor = 106 mesh + 23 lighting
   （LXJ-470 后为 250 = 106 mesh + 23 lighting + 121 摆件，见 `MAP-OBJECTS-17.md`；LXJ-471 后为 282 = + 32 FX，见
-  `MAP-FX-17.md`）。
+  `MAP-FX-17.md`；LXJ-472 后为 286 = + 4 scatter，见 `MAP-SCATTER-17.md`）。
 - 截图：默认机位 `Saved/Screenshots/ReplicaMap17_lighting_plaza.png`；灯区（旧相机 `05_lights`：12932,-14100,4200 yaw 90 pitch -12）
   `ReplicaMap17_lighting_lights.png`。结束后编辑器停在 `L_ReplicaMap17`、真实视口相机 = 默认位 (8950,-6200,3900) yaw 0 pitch -2，
-  `Status.ps1`：`level /Game/Maps/L_ReplicaMap17 | actors 129`（LXJ-470 后 250，LXJ-471 后 282）、`default view: yes`、`windows: none`。
+  `Status.ps1`：`level /Game/Maps/L_ReplicaMap17 | actors 129`（LXJ-470 后 250，LXJ-471 后 282，LXJ-472 后 286）、`default view: yes`、`windows: none`。
 - 门禁：`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；
   `audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date。
 

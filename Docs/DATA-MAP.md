@@ -18,7 +18,11 @@
 > 12 CHR 特效（LXJ-471）；`L_ReplicaMap17` 共 250 actor（106 mesh + 23 lighting + 121 props）。
 > **2026-12-16 更新（LXJ-471）**：CHR 特效见 [`MAP-FX-17.md`](MAP-FX-17.md)：10 `fire.chr` × 3 交叉卡 + 2 `titan_smoke.chr` × 1
 > = 32 个 `MX_FLAME_*`/`MX_SMOKE_*` actor，7 个 FX 资产在 `/Game/Replica/Map/17_Objects/FX/`（2 材质 + 3 MIC + 2 卡片）；
-> `L_ReplicaMap17` 共 282 actor（106 mesh + 23 lighting + 121 props + 32 FX）；4 个 `Map_17_*` 仍不摆（只记录）。
+> `L_ReplicaMap17` 共 282 actor（106 mesh + 23 lighting + 121 props + 32 FX）。
+> **2026-12-16 更新（LXJ-472）**：`Map_17_*` 4 个散布植被见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)：MOD 顶点已是世界坐标
+> （不是运行时散布），4 个 `StaticMesh` 在 `/Game/Replica/Map/17_Objects/Scatter/Meshes/` + 4 个原点 identity
+> `MX_SCATTER_*` actor，18 槽复用已有 5 个 MIC；`L_ReplicaMap17` 共 **286** actor
+> （106 mesh + 23 lighting + 121 props + 32 FX + 4 scatter）。
 
 ---
 
@@ -60,8 +64,9 @@
 | 角色 | 客户端 5 基础部件（见 `chx/man.chx`）+ 2 件默认装备（国服 2025 物品表 col32 → `ModList_M`）+ `stand_default.anm` | `Assets/.../batch/m_character_stand.gltf`（13 prims / 96 joints / 1 anim） | `/Game/Moxiang/Skeletal/Characters/m_character_stand/*`（`SK_Character_Stand` + 7 张 `T_*` + 6 个 `M_Char_*`，**15 个槽**） | `MX_CHAR_LOOK`（验货用）；游戏里的 `ALXJCharacter` 仍是占位 Cube | 1 + 1 |
 | 玩法 | — | — | — | `MX_PLAYERSTART`、`MX_AMBIENT_MUSIC` | 2 |
 
-**没有摆的**：`Map_17_GreenBush/GreenTree/RedBush/RedTree` 4 种运行时散布植被
-（表里坐标 0、对象索引 `4294967280`，数据没有位置）；`GX_ZONE` 32 个区域（无可见物）。
+**散布植被**：`Map_17_GreenBush/GreenTree/RedBush/RedTree` 4 个 MOD 的顶点已是世界坐标（地形表里坐标 0、对象索引
+`4294967280`），LXJ-472 已按世界坐标摆放（4 mesh + 4 actor，见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)）；
+**仍没有摆的**：`GX_ZONE` 32 个区域（无可见物）。
 
 ---
 
@@ -189,5 +194,6 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `replica_map_lighting.py` | `Saved/ReplicaMap/17/{lights.jsonl,map_meta.json,ledger.json}`、研究区 `17.map`/`17.hfl` | `Saved/ReplicaMapLighting/17/{lighting_plan.json,ledger.json,build.json,verify.json}`、`/Game/Maps/L_ReplicaMap17` 的 17 点光 + 6 氛围 actor（共 129；Content 不入库） |
 | `replica_map_objects.py` | 研究区 `extracted/Map/{10 个摆件模型}.mod`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapObjects/17/{objects_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Meshes/*`（10）、`.../Materials/MI_*`（12）、`L_ReplicaMap17` 的 121 个 `MX_OBJ_*`（Content 不入库） |
 | `replica_map_fx.py` | 研究区 `extracted/Map/{fire,titan_smoke}.{chr,mod,anm}`、`map_17_*.mod`、`17.hfl`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapFx/17/{fx_plan.json,conversion.json,mesh_imports.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/FX/*`（2 材质 + 3 MIC + 2 卡片）、`L_ReplicaMap17` 的 32 个 `MX_FLAME_*`/`MX_SMOKE_*`（Content 不入库） |
+| `replica_map_scatter.py` | 研究区 `extracted/Map/map_17_{greenbush,greentree,redbush,redtree}.mod`、`17.hfl`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapScatter/17/{scatter_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Scatter/Meshes/*`（4 mesh，复用已有 5 MIC）、`L_ReplicaMap17` 的 4 个原点 `MX_SCATTER_*`（Content 不入库） |
 | `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |
 | `audit_scene.py` | 关卡 | 只读 |

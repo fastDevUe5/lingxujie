@@ -26,6 +26,7 @@
   三角 18,202/30,304/19,108/40,480，原始包围盒 x 2.86k–46.45k cm、y 1.08k–8.83k、z 0.63k–47.32k，`NODE_TM` 局部缩放
   0.91–3.77；`map_objects.jsonl` 4 行 translation 全 0、flags 1000002/1000006 语义未解码；研究区没有 scatter 字段/触发规则。
   旧已验证管线因尺寸/覆盖明确排除。本卡只记录数据（`fx_plan.json` 的 `scatter_research`），留给下一卡先证明 scatter 语义。
+  后续 **LXJ-472** 已证明它们是世界坐标烘焙植被并摆成 4 mesh + 4 actor（关卡 286，见 [`MAP-SCATTER-17.md`](MAP-SCATTER-17.md)）。
 - **门禁**：`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；
   `audit_tooling.sh` → `RESULT: clean`；`harvest_skill.py --check` → up to date；retro L041（卡片 UV 的 V 方向）。
 - **截图**：火（旧相机 `08_fire`：10665,-9363,3590 yaw 180 pitch -3）`Saved/Screenshots/ReplicaMap17_fx_fire.png`；
@@ -182,5 +183,6 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 ## 10. 下一步
 
-- `LXJ-472`（建议）：4 个 `Map_17_*` 运行时散布（先证明 scatter 语义/尺寸）；或 STM collision blob / PlayerStart / 可走性 / PIE；
+- `LXJ-472` 已完成 4 个 `Map_17_*` 世界烘焙植被（4 mesh + 4 actor，关卡 286，见 `MAP-SCATTER-17.md`）；
+- 建议下一卡：STM collision blob / PlayerStart / 可走性 / PIE；
 - 其余 71 张图 / 19 号图按固定载荷管线铺开。

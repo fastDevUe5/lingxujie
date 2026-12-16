@@ -60,6 +60,10 @@ TEX_FIRE = "/Game/Replica/Textures/Map/skull_flame01__dds"
 TEX_SMOKE = "/Game/Replica/Textures/Map/smoke__dds"
 FIRE_LABEL_PREFIX = "MX_FLAME_"
 SMOKE_LABEL_PREFIX = "MX_SMOKE_"
+# LXJ-472 world-baked vegetation actors also live in L_ReplicaMap17; they are not owned by this
+# tool but count toward the level total/class contract.
+SCATTER_LABEL_PREFIX = "MX_SCATTER_"
+SCATTER_MESH_DIR = "/Game/Replica/Map/17_Objects/Scatter/Meshes"
 
 INPUTS = {
     "fire.chr": (os.path.join(RESEARCH_ROOT, "extracted", "Map", "fire.chr"),
@@ -1016,7 +1020,16 @@ def verify_ue(plan):
     for actor in actors:
         name = actor.get_class().get_name()
         class_counts[name] = class_counts.get(name, 0) + 1
-    expected_counts = {"StaticMeshActor": 259, "DirectionalLight": 2, "SkyLight": 1,
+    scatter_actors = 0
+    for actor in actors:
+        if not actor.get_actor_label().startswith(SCATTER_LABEL_PREFIX):
+            continue
+        component = actor.get_component_by_class(unreal.StaticMeshComponent)
+        mesh = component.get_editor_property("static_mesh") if component else None
+        mesh_path = asset_path(mesh)
+        if mesh_path and mesh_path.startswith(SCATTER_MESH_DIR):
+            scatter_actors += 1
+    expected_counts = {"StaticMeshActor": 263, "DirectionalLight": 2, "SkyLight": 1,
                        "SkyAtmosphere": 1, "PointLight": 17, "PostProcessVolume": 1,
                        "ExponentialHeightFog": 1}
     class_mismatch = sum(1 for key, value in expected_counts.items()
@@ -1035,6 +1048,7 @@ def verify_ue(plan):
                               if label.startswith(FIRE_LABEL_PREFIX)
                               or label.startswith(SMOKE_LABEL_PREFIX)]),
             "level_actors": len(actors), "class_mismatch": class_mismatch,
+            "scatter_actors": scatter_actors,
             "mismatch": mismatch, "extra": extra,
             "materials_ok": len(materials), "mics_ok": len(mics), "meshes_ok": len(meshes)}
 
@@ -1119,7 +1133,8 @@ def mode_build():
     })
     ok = (not failures and not result["problems"] and saved and spawned == 32
           and result["fx_actors"] == 32 and result["fire_actors"] == 30
-          and result["smoke_actors"] == 2 and result["level_actors"] == 282
+          and result["smoke_actors"] == 2 and result["level_actors"] == 286
+          and result["scatter_actors"] == 4
           and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first build)"))
     log("FX_BUILD: %s" % ("PASS" if ok else "FAIL"))
@@ -1189,7 +1204,8 @@ def mode_verify_ue():
     ok = (not result["problems"] and result["materials_ok"] == 2 and result["mics_ok"] == 3
           and result["meshes_ok"] == 2 and result["fx_actors"] == 32
           and result["fire_actors"] == 30 and result["smoke_actors"] == 2
-          and result["level_actors"] == 282 and result["class_mismatch"] == 0
+          and result["level_actors"] == 286 and result["scatter_actors"] == 4
+          and result["class_mismatch"] == 0
           and rerun_changed in (0, "N/A (first verify)")
           and bool(restored_level) and restored_camera == 0)
     log("FX_VERIFY: %s" % ("PASS" if ok else "FAIL"))

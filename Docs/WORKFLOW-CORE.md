@@ -64,6 +64,7 @@
 | L033 | measured | 编译失败先读第一条 error：末尾的 Printf C7595 只是级联，不是根因 | 编译失败先 `Select-String 'error C'` 列全部错误并从第一条读；尾部的模板/格式串报错默认当级联，除非第一条就指向它。 | Select-String -Path Saved\Logs\package_build_game.log -Pattern 'error C' -> 第一条是根因类型 + Editor target 的 Live Coding 两次都成功（WITH_EDITOR=1），说明被 guard 的代码本身没坏 | documented |
 | L034 | measured | pre-commit 钩子与 AGENTS 不一致：实际只跑 audit_workflow，不跑 preflight | 改门禁或钩子时以 Tools/install_hooks.sh 为准；改完必须重跑 bash Tools/install_hooks.sh 并读回 .git/hooks/pre-commit，不要假设旧钩子已更新 | grep -c preflight .git/hooks/pre-commit -> 1 | documented |
 | L035 | measured | 编辑器内批量导入/保存会生成缩略图，量大时 GPU 崩溃；全量走官方 commandlet | 批量导入/保存先在编辑器内跑 ≤12 条 pilot；超过 pilot 规模的全量导入/保存用官方 commandlet（UnrealEditor-Cmd -run=pythonscript），不在 GUI 编辑器中批量保存。 | bash Tools/uepy.sh Tools/replica_model_verify.py -> MODEL_IMPORT: PASS（MISSING 0 / RERUN_CHANGED 0） + Saved/Crashes/UECC-Windows-17D7C9D946DDD1E5DC2229BCD87494ED_0000 的 CrashContext.runtime-xml 记 CrashType=GPUCrash；与 commandlet 输出（不同工具/数据路径）对照 | documented |
+| L042 | measured | 编辑器内 run_python 以 __name__=__mcp__ 执行：脚本入口必须同时接受 __mcp__ | 通过 Tools/uepy.sh（run_python）执行的脚本，入口用 if __name__ in ('__main__', '__mcp__')，__mcp__ 时不 raise SystemExit，否则 exec 不进入 main | Select-String -Path Tools\replica_map_scatter.py -Pattern 'if __name__ in' -> 有匹配；bash Tools/uepy.sh Tools/replica_map_scatter.py -> SCATTER_VERIFY: PASS + Content/Python/lingxujie_tools/level_ops.py run_python 设 namespace={'__name__':'__mcp__'} 并捕获 SystemExit 返回 EXIT（不打印 buffer） | documented |
 
 ## 重复错误升级
 

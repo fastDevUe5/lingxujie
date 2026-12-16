@@ -202,5 +202,6 @@ py Tools\harvest_skill.py --check   # class register is up to date
 
 ## 10. 下一步
 
-- `LXJ-471` 已完成 CHR 特效（10 火 + 2 烟，32 actor，见 `MAP-FX-17.md`）；`LXJ-472`：4 个 `Map_17_*` 运行时散布（本卡调研记录语义未证明，另卡）；
+- `LXJ-471` 已完成 CHR 特效（10 火 + 2 烟，32 actor，见 `MAP-FX-17.md`）；`LXJ-472` 已完成 4 个 `Map_17_*` 世界烘焙植被
+  （4 mesh + 4 actor，关卡 286，见 `MAP-SCATTER-17.md`）；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

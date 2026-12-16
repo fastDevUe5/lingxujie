@@ -72,6 +72,10 @@ PROP_MESH_ROOT = "/Game/Replica/Map/17_Objects/Meshes"
 EXPECTED_LEVEL_FX_ACTORS = 32
 FX_LABEL_PREFIXES = ("MX_FLAME_", "MX_SMOKE_")
 FX_MESH_ROOT = "/Game/Replica/Map/17_Objects/FX"
+# LXJ-472: the four world-baked Map_17_* vegetation layers are four identity actors at the origin.
+EXPECTED_LEVEL_SCATTER_ACTORS = 4
+SCATTER_LABEL_PREFIX = "MX_SCATTER_"
+SCATTER_MESH_ROOT = "/Game/Replica/Map/17_Objects/Scatter/Meshes"
 GLTF_UNIT_SCALE = 100.0
 POSITION_TOLERANCE = 0.01          # cm (float32 at ~50000 cm quantises to ~0.004)
 UV_TOLERANCE = 1e-4
@@ -754,6 +758,7 @@ def _actor_manifest(actors, expected_meshes):
     mesh_actors = 0
     prop_actors = 0
     fx_actors = 0
+    scatter_actors = 0
     scaffold = {klass: 0 for klass in LEVEL_LIGHTING_CLASSES}
     mesh_mismatch = 0
     extra_mesh = 0
@@ -786,6 +791,9 @@ def _actor_manifest(actors, expected_meshes):
             elif label.startswith(FX_LABEL_PREFIXES) and mesh_path \
                     and mesh_path.startswith(FX_MESH_ROOT):
                 fx_actors += 1
+            elif label.startswith(SCATTER_LABEL_PREFIX) and mesh_path \
+                    and mesh_path.startswith(SCATTER_MESH_ROOT):
+                scatter_actors += 1
             elif mesh_path in expected_meshes and identity:
                 mesh_actors += 1
             else:
@@ -796,6 +804,7 @@ def _actor_manifest(actors, expected_meshes):
     rows.sort(key=lambda item: (item["class"], item["label"]))
     payload = json.dumps(rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return ({"mesh_actors": mesh_actors, "prop_actors": prop_actors, "fx_actors": fx_actors,
+             "scatter_actors": scatter_actors,
              "scaffold": scaffold,
              "mesh_mismatch": mesh_mismatch,
              "rows": rows, "sha256": sha256_bytes(payload.encode("utf-8"))},
@@ -830,16 +839,22 @@ def mode_level():
         actors.get_all_level_actors(), expected_meshes)
     prop_actors = manifest["prop_actors"]
     fx_actors = manifest["fx_actors"]
+    scatter_actors = manifest["scatter_actors"]
     ok = (mesh_actors == EXPECTED_ASSETS and mesh_mismatch == 0
           and prop_actors == EXPECTED_LEVEL_PROP_ACTORS
           and fx_actors == EXPECTED_LEVEL_FX_ACTORS
+          and scatter_actors == EXPECTED_LEVEL_SCATTER_ACTORS
           and scaffold == EXPECTED_LEVEL_LIGHTING
           and len(manifest["rows"]) == EXPECTED_ASSETS + EXPECTED_LEVEL_LIGHTING_ACTORS
-          + EXPECTED_LEVEL_PROP_ACTORS + EXPECTED_LEVEL_FX_ACTORS)
-    log("LEVEL_ACTORS: %d   LEVEL_PROPS: %d   LEVEL_FX: %d   LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
-        % (mesh_actors, prop_actors, fx_actors, sum(scaffold.values()), mesh_mismatch))
+          + EXPECTED_LEVEL_PROP_ACTORS + EXPECTED_LEVEL_FX_ACTORS
+          + EXPECTED_LEVEL_SCATTER_ACTORS)
+    log("LEVEL_ACTORS: %d   LEVEL_PROPS: %d   LEVEL_FX: %d   LEVEL_SCATTER: %d   "
+        "LEVEL_SCAFFOLD_ACTORS: %d   LEVEL_MESH_MISMATCH: %d"
+        % (mesh_actors, prop_actors, fx_actors, scatter_actors, sum(scaffold.values()),
+           mesh_mismatch))
     log("LEVEL_EXTRA_ACTORS: %d   LEVEL_MANIFEST_SHA256: %s"
-        % (len(manifest["rows"]) - mesh_actors - prop_actors - fx_actors - sum(scaffold.values()),
+        % (len(manifest["rows"]) - mesh_actors - prop_actors - fx_actors - scatter_actors
+           - sum(scaffold.values()),
            manifest["sha256"]))
     restored_level = None
     restored_camera = 0
