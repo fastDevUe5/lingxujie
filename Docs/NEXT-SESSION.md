@@ -14294,3 +14294,42 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. **助手「香香」UI**：固定客户端 `Image/2D/helper.tif`、`Image/InterfaceScript/Helper.bin`（decoded）、`Image/HelperSpeech_List.bin`（decoded）、`Image/Helper_Msg.bin`（blocked）；`HELPERMGR->Init/ShowRespect(1)` + 武器 `dwHelperData` 2/4/3/5/6/7。
 4. 字体（#FONTIDX 2）：需 owner 提供原作截图或授权动态/受保护模块研究。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 552. LXJ-510 完成：L_CharMake 编辑器创建视角的预览 stand-in 换成真实创建 base + 剑姿 + 剑，立在地面（2026-12-17）
+
+## 552. LXJ-510 完成：L_CharMake 编辑器创建视角的预览 stand-in 换成真实创建 base + 剑姿 + 剑，立在地面（2026-12-17）
+
+### 结论
+
+- **LXJ-510 完成**：owner「人物角色这块还没弄好呀？」——编辑器视口（非 PIE）里的 `MX_CREATION_PREVIEW` 还是旧合并网格 `SK_Man`（scale 1.743）；LXJ-508 把站位挪进客栈大厅后它在视口里半埋在地板中（只露胸口以上），和 PIE 部件库角色完全是两个样子。现在 `Tools/build_creation_scene.py::build_preview_standin` 改用**真实创建 base** `SK_CreationBase`、`MODEL_SCALE=1.0`、单节点动画 `SK_CreationBasestand_gum`（`AnimationData` 存 looping/playing + `set_animation`/`play`），按 `get_actor_bounds` 脚底 27.64 cm 把 actor z 落到 **-27.64**；并 spawn `MX_CREATION_PREVIEW_SWORD`（`StaticMeshActor`，tag `CreationEditorPreview`，组件 mobility→MOVABLE，`SM_PlayerSword` 经 `attach_to_component(preview_base, "Bone_R", KEEP_WORLD×3)` + 相对变换重置单位）——builder 日志 `preview sword SM_PlayerSword actor StaticMeshActor_93 attached=True socket=Bone_R`（一次性中间尝试 `unreal.new_object(StaticMeshComponent)` 无 `register_component`，已改走 spawn actor；该次 AttributeError 日志加 allowlist 并记 L083：spawn 的 StaticMeshActor 默认 Static mobility 会拒绝挂到 Movable 骨骼组件）。
+- **PIE 不回归**：`LXJFrontEndModes.cpp::SpawnPreviewCharacter` 读 tag actor 位置后 `SpawnLocation.Z = 0.f`（创建图地面平 z=0；stand-in 的 actor z 现在带脚底偏移），并在 PIE 隐藏 tag `CreationEditorPreview` 的 actor（PIE 自带 LXJ-509 的 `CreationWeapon` 组件，不会出现两把剑）。`Tools/charmake_scene_check.py` preview 断言改为 x/y=`SPOT`(±1)、脚底世界 z≈0(±1.5)、网格=`SK_CreationBase`、scale=1、`MX_CREATION_PREVIEW_SWORD` 存在/网格/attach parent/socket=`Bone_R`。
+- **验证**：builder `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`（saved=True）；`Tools/live_compile.ps1` → `Live coding succeeded`；`Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=63 … base_slots=6 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`；`py Tools/capture_editor_window.py Saved/Screenshots/LXJ510_editor_window.png` → `PrintWindow -> True (1494x864)`，图里角色完整站在客栈大厅地面、持剑，大纲 63 Actor 含 `MX_CREATION_PREVIEW` + `MX_CREATION_PREVIEW_SWORD`（PrintWindow 灰度是已知限制，只作布局证据）；浮窗 PIE：`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`（含 `INFO weapon: male socket Bone_R … cancel male=1 female=0`），`lxj509_probe_weapon.py` → `LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0`，截图 `LXJ510_charmake_pie.png` 与 LXJ-509 一致（无重复剑/旧 stand-in）；`StopPIE`，编辑器留 `L_CharMake` 创建视角 `2624,-1853,156 yaw 0 pitch -6.4`、`windows: none`；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro check OK`（83 lessons，新增 L083）。
+- 未做/盲区：编辑器 stand-in 只显示默认男性（无发型/脸型切换，那是 PIE 部件库的事）；编辑器世界不 tick 骨骼动画（视口截图是 bind pose 而非剑姿；PIE 正常）；只修了编辑器预览埋地/旧模型——**创建预览服装外观与参考仍不符**（23250+sm_dress02 现在渲染成露肩短上衣 + 白色宽裤，胸口有皮肤穿模，参考是蓝色长袖长袍+青绿腰带+白色侧摆+蓝裤；`Saved/scratch/lxj_23250_uv_overlay.png` 已做出 23250 各组 UV 叠在 sm_dress02 上的图：group0 下摆→右上浅色片、group1 上衣→左上蓝片、group2/3 袖子→下方两片蓝+手部肤色、腰带片上沿是裁剪条）；C++ 只走 Live Coding（磁盘仍 12:33），未跑 `run_tests.sh`。
+
+### 官方机制三问
+
+1. **官方机制**：编辑器预览 actor 用官方 `ASkeletalMeshActor` + `USkeletalMeshComponent::SetSkeletalMeshAsset` + `EAnimationMode::AnimationSingleNode` + `FSingleAnimationPlayData`（`AnimationData` 存盘）；剑用官方 `UStaticMeshComponent` / `AActor` 附加（`USceneComponent::AttachToComponent(..., "Bone_R")`）；落地用 `AActor::GetActorBounds`；编辑器 Python 里新建场景组件用 `EditorActorSubsystem::spawn_actor_from_class(AStaticMeshActor)`（组件已注册）而不是 `unreal.new_object`（无法 `RegisterComponent`）；窗口截图用 Win32 `PrintWindow`（`Tools/capture_editor_window.py`）避免渲染死锁（L081）。
+2. **官方名字**：`ASkeletalMeshActor`、`USkeletalMeshComponent::SetAnimationMode/SetAnimation/Play`、`FSingleAnimationPlayData`、`UStaticMeshComponent::AttachToComponent`、`USceneComponent::SetRelativeLocation/SetRelativeRotation/SetRelativeScale3D`、`AActor::GetActorBounds`、`ComponentMobility::Movable`、`EditorActorSubsystem::spawn_actor_from_class`、`EAttachmentRule::KeepWorld`。
+3. **与官方差**：编辑器世界里的预览 extras（剑 actor）不是运行时组件，靠 tag `CreationEditorPreview` 在 PIE 被 GameMode 隐藏；PIE 侧仍走 LXJ-509 的组件附加（C++ `NewObject<UStaticMeshComponent>` + `AddInstanceComponent` + `RegisterComponent`）。
+
+### 验证
+
+- `bash Tools/uepy.sh Tools/build_creation_scene.py` → `preview stand-in bounds feet 27.64 -> actor z -27.64`、`preview sword SM_PlayerSword actor StaticMeshActor_93 attached=True socket=Bone_R`、`preview stand-in at (3160.0, -1880.0, -27.6) mesh SK_CreationBase stance SK_CreationBasestand_gum tag CreationPreview`、`editor camera at 2624, -1853, 156 yaw 0.3 pitch -6.4`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`。
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `result: Live coding succeeded`。
+- `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=63 arch=20/20 props=36/36 prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 base_slots=6 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`。
+- `py Tools/capture_editor_window.py Saved/Screenshots/LXJ510_editor_window.png` → `PrintWindow -> True (1494x864)`、`wrote Saved/Screenshots/LXJ510_editor_window.png`。
+- 浮窗 PIE：`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | … reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0`；`lxj509_probe_weapon.py` → `LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0`；Screenshot → `Saved/Screenshots/LXJ510_charmake_pie.png`（1218141 bytes）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`（allowlist 了 LXJ-510 中间运行的一次 AttributeError 日志）；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → `RESULT: OK`（83 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：编辑器 stand-in 网格/scale/rotation/脚底/剑姿存盘/剑 actor 经 builder 日志、`charmake_scene_check.py` 断言（x/y/脚底/网格/scale/剑 parent+socket）与 `PrintWindow` 截图；PIE 位置不回归（`CHARMAKE_PANEL` rotation/scale/feet 断言 + `LXJ509_PIE`）；编辑器附加 actor 在 PIE 被隐藏；日志/数据/工作流/教训门禁。
+- **盲区**：编辑器 stand-in 只显示默认男；编辑器世界不 tick 动画（截图为 bind pose）；PrintWindow 灰度不含真实颜色；服装外观（露肩/白裤/胸口穿模）与参考的差异未修（另卡）；C++ 仅 Live Coding（磁盘 12:33）；未跑 `run_tests.sh`。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **创建预览服装外观对齐参考（当前最显眼）**：23250 + sm_dress02 渲染成「露肩短上衣 + 白色宽裤 + 胸口皮肤穿模」，参考 `Docs/reference/charmake_front/back.png` 是「蓝色长袖长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 深色布靴」。已备证据：`Saved/scratch/lxj_23250_uv_overlay.png`（23250 四组 UV 叠在 sm_dress02：group0 下摆→右上浅色片、group1 上衣→左上蓝片、group2/3 袖子→下方两片蓝+手部肤色）；待查：躯干皮肤穿模是 push 方向/权重还是姿态；袖子（group2/3）是否挂到手臂骨并显示；参考里的蓝裤/白色侧摆对应贴图哪一块（是否 sm_dress02 的浅色片就是内衬、需 confirm 原贴图/换 sm_dress02-01/或 23000 MooMyung 贴图）；女性 base `map10.tga`/`w_kirin_s.tif` 同样核对。
+2. **武器行 1–5 模型接入**：拳 13210/w13210（96 骨蒙皮件，k01.tga）、刀 15210/w15210（do2.tga）、枪 17250/w_17250（17250.tga）、弓 19210/w19210（19210.tga，挂 Bone_L）、暗器 21210 + _r/_l / w21210（jukwhachim.tga/21210.tga，挂 Bip01 R/L Forearm）；映射与挂点见 CHARACTER-WEAPON §7；资产可能 >12 → pilot + commandlet。
+3. **助手「香香」UI**：固定客户端 `Image/2D/helper.tif`、`Image/InterfaceScript/Helper.bin`（decoded）、`Image/HelperSpeech_List.bin`（decoded）、`Image/Helper_Msg.bin`（blocked）；`HELPERMGR->Init/ShowRespect(1)` + 武器 `dwHelperData` 2/4/3/5/6/7。
+4. 字体（#FONTIDX 2）：需 owner 提供原作截图或授权动态/受保护模块研究。
+5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
