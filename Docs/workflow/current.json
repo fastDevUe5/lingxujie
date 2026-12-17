@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建角色收尾：103 场景细化 III——创建界面顶部/底部登录条 UI（LXJ-506）。",
+  "status": "done",
+  "phase": "创建角色收尾：103 场景细化（B 外景+36 道具/地面 tile/登录条 UI）完成（LXJ-504/505/506）。下一步建议：道具 ANM 动画（可选）→ 字体（需 owner 截图/授权）→ WBP（可选）；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-505",
-    "file": "Docs/tasks/LXJ-505-charmake-103-ground-tiles.md",
-    "commit": "fdd9f4a",
-    "summary": "LXJ-505：Tools/prepare_103_ground.py 读固定客户端 103.hfl（256×256 格/200cm/4 贴图 Tile_58_00、Tile_103_floor01/02/03，direction 全 0）+ 103.vch + 4 个 64×64 DXT1 DDS 烘 ground_103_{index,atlas,macro,shade}.png；Tools/build_charmake_ground.py 导入 /Game/Moxiang/T_LZ_103_Ground* 并用 replica_map_materials.make_ground_material 建 M_LZ_103_GroundTile 挂到 MX_LZ_103_TERRAIN；build_creation_scene.py build_terrain 优先 GroundTile；charmake_scene_check.py 加地面检查且当前关卡为目标时不重载。",
-    "verified": "py Tools/prepare_103_ground.py -> GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200（--verify 字节一致）；bash Tools/uepy.sh Tools/build_charmake_ground.py -> GROUND_BUILD: PASS（4 texture + M_LZ_103_GroundTile + terrain material saved）；bash Tools/uepy.sh Tools/build_creation_scene.py -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62, 含地形材质/4 纹理/选项检查）；浮窗 PIE SlateInspector Snapshot 面板文本不变、Screenshot -> Saved/Screenshots/LXJ505_charmake_ground.png、charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；外景 LXJ505_exterior.png / _close.png；log_scan RESULT 0、preflight ready（12:08 窗口后）、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（81 lessons，L081）。编辑器 pid 16948 留 L_CharMake 创建视角、PIE 已停、windows none。"
-  },
-  "next_task": {
     "id": "LXJ-506",
     "file": "Docs/tasks/LXJ-506-charmake-login-bars.md",
-    "objective": "按 CCharMake::AfterRender 把固定客户端 login_bar_tm/bm_1024.tif 画进 ULXJCreationWidget 顶部/底部 UImage，浮窗 PIE 验收。"
+    "commit": "4f5f9cc",
+    "summary": "LXJ-506：新增 Tools/prepare_login_bars.py 解码固定客户端 Image/2D/login_bar_tm_1024.tif（顶，opaque rows 0..75）/ login_bar_bm_1024.tif（底，52..127）→ T_LoginBarTop/Bottom.png → /Game/UI/CharMake/T_LoginBarTop/Bottom（UI 纹理组/无 mip/TC_EDITOR_ICON/sRGB）；LXJCreationWidget.cpp 新增 MakeFullTextureImage，在 Root 上对话框之前加 LoginBarTop（anchors 0,0-1,0 offsets 0,0,0,128）与 LoginBarBottom（anchors 0,1-1,1 offsets 0,-128,0,128），panel check Required 加入两个名字。",
+    "verified": "py Tools/prepare_login_bars.py -> LOGIN_BARS: PASS bars=2（TIF sha 00c25ddf/3271c6c3；PNG ba618cb9/4e615796）；TextureTools import_file -> T_LoginBarTop/T_LoginBarBottom（1024x128 UI/sRGB/TC_EDITOR_ICON）；live_compile.ps1 -> Live coding succeeded 两次；浮窗 PIE SlateInspector Snapshot 两条 image pos=643,371 size=1362,128 与 pos=643,973 size=1362,128，面板文本不变；Screenshot -> Saved/Screenshots/LXJ506_login_bars.png；charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17。PIE 已停，编辑器留 L_CharMake 创建视角、windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）登录条 UI：固定客户端 Image/2D/login_bar_tm_1024.tif（顶，opaque rows 0..75）/ login_bar_bm_1024.tif（底，52..127），1024×128 RGBA → T_LoginBarTop/Bottom → ULXJCreationWidget 顶(0,0)/底(0,640) 1024×768 设计格 UImage（已准备 PNG 与纹理资产，下一步 C++ + PIE 验收）。"
-    },
-    {
-      "scope": "character",
-      "reason": "道具动画（可选）：login_flower00/tree00/light00/20_horse_01/02 的 .anm 循环；需要骨骼/动画管线。"
+      "reason": "（可选）道具 ANM 动画：login_flower00/tree00/light00/20_horse_01/02 的 .anm 循环；需要骨骼/动画管线（当前 36 个 login 道具为静态摆放）。"
     },
     {
       "scope": "character",
@@ -31,9 +23,17 @@
     },
     {
       "scope": "character",
-      "reason": "Widget Blueprint 面板 pilot（可选，需 owner 决定）；世界外观继续暂停（等 owner 确认）。"
+      "reason": "Widget Blueprint 面板 pilot（可选，需 owner 决定）：Designer 看布局 + C++ 父类逻辑，SlateInspector 验收。"
+    },
+    {
+      "scope": "character",
+      "reason": "对照与原作差异：创建界面参考截图逐项对照（B 外景门楼在项目日光 yaw 35 背光面偏暗、外景道具动画、登录条厂牌版 login_bar_bm_logo_1024.tif 是否启用），等 owner 决定。"
+    },
+    {
+      "scope": "character",
+      "reason": "世界外观继续暂停：等 owner 对创建界面确认后再谈；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成外景+36 道具（LXJ-504）与地面 tile 材质（LXJ-505），下一步登录条。"
+  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成 LXJ-504 外景+36 道具、LXJ-505 地面 tile 材质、LXJ-506 登录条 UI。"
 }

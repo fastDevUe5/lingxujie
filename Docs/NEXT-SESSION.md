@@ -14121,3 +14121,39 @@ py Tools/harvest_skill.py --check   # class register is up to date
 2. 道具动画（可选）：`login_flower00/tree00/light00/20_horse_01/02` 的 `.anm` 循环。
 3. 字体：等 owner 截图或授权动态/受保护模块研究。
 4. Widget Blueprint pilot（可选）；世界外观暂停。
+
+## 547. LXJ-506 完成：创建界面顶部/底部登录条按固定客户端 login_bar_tm/bm_1024.tif 上屏（2026-12-17）
+
+### 结论
+
+- **LXJ-506 完成：创建界面顶部/底部登录条按固定客户端 `login_bar_tm_1024.tif` / `login_bar_bm_1024.tif` 上屏**。新增 `Tools/prepare_login_bars.py`（纯标准库，哈希冻结）读 `client/Image/2D/` 两张 1024×128 未压缩 8-bit 4 通道 TIFF（第 4 通道 alpha，同 1.tif）：`login_bar_tm_1024.tif`（sha256 `00c25ddf…`，opaque rows 0..75，**顶条**）与 `login_bar_bm_1024.tif`（`3271c6c3…`，opaque rows 52..127，**底条**）→ `Assets/UI/char_make/T_LoginBarTop.png`（`ba618cb9…`）、`T_LoginBarBottom.png`（`4e615796…`）；`LOGIN_BARS: PASS bars=2`。`login_bar_bm_logo_1024.tif`（带「墨游/eyasoft」厂牌）未用（创建界面源码用 `login_bar00`/`login_bar02`，本卡按无厂牌的 tm/bm 顶底条实现；按钮/标题颜色等未改）。
+- **资产**：官方 `TextureTools` MCP `import_file` 导入 `/Game/UI/CharMake/T_LoginBarTop`、`T_LoginBarBottom`；`Saved/scratch/lxj506_setup_bars.py` 设 `TEXTUREGROUP_UI` / `TMGS_NO_MIPMAPS` / `TC_EDITOR_ICON` / `srgb=True`（1024×128，saved True）。
+- **C++（只改 `Source/LingXuJie/LXJCreationWidget.cpp`，无类布局变化，Live Coding）**：新增 `MakeFullTextureImage`（整纹理 `FSlateBrush`，ImageSize 1024×128，`SelfHitTestInvisible`）；`BuildTree()` 在 Root 上、对话框之前加 `LoginBarTop`（anchors 0,0–1,0，offsets 0,0,0,128）与 `LoginBarBottom`（anchors 0,1–1,1，offsets 0,−128,0,128）两个 `UImage`，由根 Canvas 拉满视口宽度；`LingXuJie.CharMakePanelCheck` 的 Required 控件加入 `LoginBarTop`/`LoginBarBottom`。Live Coding 两次 `Live coding succeeded`（第一次底条高度实测 0：CanvasPanelSlot 非拉伸轴 `Offsets.Top` 是位置增量、`Offsets.Bottom` 是尺寸，改成 (0,−128,0,128) 后 SlateInspector 报 `pos=643,973 size=1362,128`，Top 为 `pos=643,371 size=1362,128`）。
+- **验证**：浮窗 PIE（1286×760）+ `SlateInspector` Snapshot：PIE 窗 `w11`，两条 1362×128 的 image（顶/底），面板文本仍为 `名称/检测/发型/脸型/体型` + `侠士/啡色短发1/鹰眼1/剑`；`Screenshot` → `Saved/Screenshots/LXJ506_login_bars.png`（顶部/底部 76 px 暗色水波纹条，面板画在底条之上）；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；`StopPIE`。门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`。
+- 未做/盲区：只把 bars 拉满视口宽度（1024×768 设计格下 1:1；宽屏时横向拉伸）；`login_bar_bm_logo_1024` 未用；bars 覆盖在 3D 场景上、位于对话框之下（与 `AfterRender` 在窗口之前绘制、对话框在上的顺序一致）；只测 1286×760 浮窗；按硬规则只 Live Coding，**磁盘模块仍是 11:08 构建**（下次真实 UBT/打包才落盘，收尾重启编辑器前需 `live_compile`）；纹理 PNG 是二进制不入库（由 `py Tools/prepare_login_bars.py` 重建）。编辑器收尾留 `L_CharMake`、PIE 已停、`windows: none`。
+
+### 官方机制三问
+
+1. **官方机制**：UI 装饰条是 UMG `UImage` + `FSlateBrush`（整纹理 `SetResourceObject`，非图集矩形）；贴图用官方 `TextureTools.import_file` 导入并设 UI 纹理组/无 mip/UserInterface2D/sRGB；TIF 四通道解码沿用项目 `prepare_charmake_atlas.py` 的标准库 TIFF 读取器；C++ 迭代用 Live Coding；Slate 结构用官方 `SlateInspectorToolset` 验收。
+2. **官方名字**：`TextureTools.import_file`、`TextureGroup.TEXTUREGROUP_UI`、`TextureMipGenSettings.TMGS_NO_MIPMAPS`、`TextureCompressionSettings.TC_EDITOR_ICON`、`FSlateBrush::SetResourceObject`、`UImage::SetBrush`、`UCanvasPanelSlot::SetAnchors/SetOffsets`、`FAnchors`、`FMargin`、`UTexture2D` `LoadObject`、`SlateInspectorToolset.Snapshot/Screenshot`、`LingXuJie.CharMakePanelCheck`。
+3. **与官方差**：客户端是自绘 `RenderSprite` 两张 1024×128 图，这里用 UMG 的拉伸锚点实现；固定客户端文件名带 `_1024` 与源码 `login_bar00/02` 的对应关系按 tm=top / bm=bottom 采用（未逐字节比对源码旧文件名）；厂牌版底条未用。
+
+### 验证
+
+- `py Tools/prepare_login_bars.py` → `top <- login_bar_tm_1024.tif (1024x128, opaque rows 0..75) -> T_LoginBarTop.png sha256=ba618cb9…`、`bottom <- login_bar_bm_1024.tif (1024x128, opaque rows 52..127) -> T_LoginBarBottom.png sha256=4e615796…`、`LOGIN_BARS: PASS bars=2`。
+- MCP `editor_toolset.toolsets.texture.TextureTools` `import_file`（`Saved/scratch/lxj506_import_top_args.json` / `bottom`）→ `refPath /Game/UI/CharMake/T_LoginBarTop` / `T_LoginBarBottom`；`bash Tools/uepy.sh Saved/scratch/lxj506_setup_bars.py` → `lod TEXTUREGROUP_UI`、`mip TMGS_NO_MIPMAPS`、`comp TC_EDITOR_ICON`、`srgb True`、`size 1024 x 128`、`saved True`。
+- `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1` → `result: Live coding succeeded`（两次）。
+- 浮窗 PIE：`StartPIE PlayMode_InEditorFloating` → `SlateInspector.Snapshot`（`Saved/scratch/lxj506_tree.txt`）：`image [pos=643,371 size=1362,128] [ref=i62]`、`image [pos=643,973 size=1362,128] [ref=i63]`；面板文本未变；`Screenshot(w11)` → `Saved/Screenshots/LXJ506_login_bars.png`；`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: ...`；`StopPIE`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`。
+
+### 覆盖与盲区
+
+- **覆盖**：两张固定客户端 TIF 的尺寸/通道/alpha 行段/哈希核对与 PNG 生成；官方 TextureTools 导入与 UI 纹理设置读回；C++ `UImage` 顶/底条（拉伸锚点、绘制顺序、不拦鼠标）与 panel check Required 名单；浮窗 PIE SlateInspector 结构 + 截图 + 面板回归；日志/工作流/数据门禁。
+- **盲区**：未与 owner 的原作完整创建界面截图逐项比对（使用无厂牌 tm/bm 条；厂牌版未用）；宽屏仅横向拉伸；只测 1286×760 浮窗；只 Live Coding（磁盘模块 11:08）；bars 位置按 `CCharMake::AfterRender` 的 (0,0)/(0,640) 1024 设计格，UI 缩放随项目 ScaleToFit(1024×768)。
+
+### 下一步候选（等 owner 选）
+
+1. 道具动画（可选）：`login_flower00/tree00/light00/20_horse_01/02` 的 `.anm` 循环。
+2. 字体：等 owner 原作创建界面截图或授权动态/受保护模块研究；未证实前不换字体。
+3. Widget Blueprint 面板 pilot（可选，需 owner 决定）。
+4. 世界外观继续暂停（等 owner 确认）。
