@@ -1,4 +1,4 @@
-"""LXJ-513: import the creation-preview weapon models (rows 1-5) and give each one its material.
+"""LXJ-513: import the creation-preview weapon models (rows 0-5) and give each one its material.
 
 Prerequisite (normal shell first):
 
@@ -6,25 +6,27 @@ Prerequisite (normal shell first):
 
 What it does, once per run (idempotent):
 
-  * 5 materials in /Game/Moxiang/Skeletal/CharMakeWeapons/Materials, built on the same rules as the
+  * 7 materials in /Game/Moxiang/Skeletal/CharMakeWeapons/Materials, built on the same rules as the
     player sword (Tools/build_player_weapon.py): BaseColor <- the source texture, Roughness 0.85,
     Specular constant 0 when the MOD material block's fShineStrength is 0 (M_Char_*_nospec) and the
-    UE default when it is not (21210 shine 7.0), two_sided from dwFlag bit 0x100
-    (MATERIAL_TYPE_2SIDE), opaque, StaticMesh usage (k01 also SkeletalMesh);
-  * 12 models imported through the official Interchange glTF path with a pipeline override
+    UE default when it is not (21210 shine 7.0, gum2 block 0 shine 0.8), two_sided from dwFlag bit
+    0x100 (MATERIAL_TYPE_2SIDE), opaque, StaticMesh usage (k01 also SkeletalMesh);
+  * 13 models imported through the official Interchange glTF path with a pipeline override
     (import_materials off, flat destination, asset name from the table) into
     /Game/Moxiang/Skeletal/CharMakeWeapons/<stem>/<asset>;
   * every material slot points at the matching M_Char_* asset (static_materials /
     SkeletalMaterial array), the skinned 拳 pair gets its Importer PhysicsAsset reference cleared
     (preview parts do not simulate physics; LXJ-512 measured how an Interchange PhysicsAsset
     inflates the component bounds).
+  * LXJ-517: male sword 11210 -> SM_CreationWeaponSwordM (bone-local mirrored mesh); its two gum2
+    blocks pick M_Char_gum2 (shine 0.8) / M_Char_gum2_nospec (shine 0) by the block's shine.
 
         py Tools/build_creation_weapons.py --verify-inputs       # no editor: source blocks vs table
         bash Tools/uepy.sh Tools/build_creation_weapons.py --check
         bash Tools/uepy.sh Tools/build_creation_weapons.py --only 15210,19210   # pilot
-        Tools/import_creation_weapons.sh                         # commandlet, GUI closed (12 models)
+        Tools/import_creation_weapons.sh                         # commandlet, GUI closed (13 models)
 
-Expected last line: CREATION_WEAPONS_BUILD: PASS (12/12).
+Expected last line: CREATION_WEAPONS_BUILD: PASS (13/13).
 """
 
 import os
@@ -64,12 +66,18 @@ MATERIAL_TYPE_2SIDE = 0x100
 
 # Material plan: texture stem -> (asset name, two_sided, Specular constant or None for UE default,
 # skeletal usage). Source facts (verify-inputs re-reads them from the fixed .mod files):
+#   gum2   flag 0x1   shine 0.8  single-sided, UE default specular (11210 block 0, LXJ-517)
+#   gum2   flag 0x1   shine 0    single-sided, no specular (11210 block 1, LXJ-517)
 #   k01    flag 0x101 shine 0    two-sided, no specular (13210 / w13210, 2 blocks each)
 #   do2    flag 0x1   shine 0    single-sided, no specular (15210 / w15210)
 #   17250  flag 0x101 shine 0    two-sided, no specular (17250 / w_17250)
 #   19210  flag 0x101 shine 0    two-sided, no specular (19210 / w19210)
 #   21210  flag 0x101 shine 7.0  two-sided, UE default specular (21210_r/_l, w21210_r/_l)
 MATERIAL_SPECS = (
+    {"name": "M_Char_gum2", "texture": "gum2", "two_sided": False, "specular": None,
+     "skeletal": False},
+    {"name": "M_Char_gum2_nospec", "texture": "gum2", "two_sided": False, "specular": 0.0,
+     "skeletal": False},
     {"name": "M_Char_k01_2s_nospec", "texture": "k01", "two_sided": True, "specular": 0.0,
      "skeletal": True},
     {"name": "M_Char_do2_nospec", "texture": "do2", "two_sided": False, "specular": 0.0,
@@ -81,7 +89,9 @@ MATERIAL_SPECS = (
     {"name": "M_Char_21210_2s", "texture": "21210", "two_sided": True, "specular": None,
      "skeletal": False},
 )
-SPEC_BY_TEXTURE = {spec["texture"]: spec for spec in MATERIAL_SPECS}
+SPECS_BY_TEXTURE = {}
+for _spec in MATERIAL_SPECS:
+    SPECS_BY_TEXTURE.setdefault(_spec["texture"], []).append(_spec)
 SLOT_RE = re.compile(r"^(.*)_mat(\d+)$")
 # Measured after the first commandlet import: male 13210 -> 95 bones (second root 'Bip01 Footsteps'
 # is dropped, exactly like SK_CreationBase 95), female w13210 -> 96 (like SK_CreationBaseW 96).
@@ -130,9 +140,20 @@ def source_blocks(stem):
     return _BLOCKS[stem]
 
 
-def spec_for_texture(texture):
+def spec_for_texture(texture, block=None):
+    """Material spec for a MOD block. LXJ-517: gum2 has two blocks with the same texture (shine
+    0.8 -> default Specular, shine 0 -> Specular 0), so the block's shine picks the spec."""
     stem = os.path.splitext(texture)[0].lower()
-    return SPEC_BY_TEXTURE.get(stem)
+    candidates = SPECS_BY_TEXTURE.get(stem) or []
+    if not candidates:
+        return None
+    if len(candidates) == 1:
+        return candidates[0]
+    if block is not None:
+        for spec in candidates:
+            if (block["shine_strength"] > 0.0) == (spec["specular"] is None):
+                return spec
+    return None
 
 
 def material_spec_for_slot(slot_name):
@@ -144,7 +165,7 @@ def material_spec_for_slot(slot_name):
     blocks = source_blocks(stem)
     if index >= len(blocks):
         return None, None
-    return spec_for_texture(blocks[index]["texture"]), blocks[index]
+    return spec_for_texture(blocks[index]["texture"], blocks[index]), blocks[index]
 
 
 def asset_path(spec):
@@ -170,7 +191,7 @@ def verify_inputs():
             problems.append("%s: no material blocks" % spec["stem"])
             continue
         for index, block in enumerate(blocks):
-            material = spec_for_texture(block["texture"])
+            material = spec_for_texture(block["texture"], block)
             if material is None:
                 problems.append("%s block %d: texture %r not in the material plan"
                                 % (spec["stem"], index, block["texture"]))
@@ -187,8 +208,7 @@ def verify_inputs():
             checked += 1
         log("%-10s %d block(s): %s" % (spec["stem"], len(blocks), "; ".join(
             "%s flag=0x%x shine=%.1f -> %s" % (b["texture"], b["flag"], b["shine_strength"],
-                                              spec_for_texture(b["texture"])["name"]
-                                              if spec_for_texture(b["texture"]) else "?")
+                                              (spec_for_texture(b["texture"], b) or {}).get("name", "?"))
             for b in blocks)))
     log("weapon mod sources: %d models, %d material blocks checked, %d materials in plan"
         % (len(export.WEAPONS), checked, len(MATERIAL_SPECS)))
@@ -388,14 +408,14 @@ def import_model(spec):
     return mesh
 
 
-def assign_static_materials(mesh, spec, materials_by_texture):
+def assign_static_materials(mesh, spec, materials_by_name):
     slots = list(mesh.get_editor_property("static_materials"))
     wanted = []
     problems = []
     for entry in slots:
         slot_name = str(entry.get_editor_property("material_slot_name"))
         material_spec, _block = material_spec_for_slot(slot_name)
-        material = materials_by_texture.get(material_spec["texture"]) if material_spec else None
+        material = materials_by_name.get(material_spec["name"]) if material_spec else None
         if material is None:
             problems.append("slot %s has no material" % slot_name)
         item = unreal.StaticMaterial()
@@ -411,7 +431,7 @@ def assign_static_materials(mesh, spec, materials_by_texture):
     return [str(entry.get_editor_property("material_slot_name")) for entry in slots]
 
 
-def assign_skeletal_materials(mesh, spec, materials_by_texture):
+def assign_skeletal_materials(mesh, spec, materials_by_name):
     source = mesh.get_editor_property("materials")
     names = [str(entry.get_editor_property("material_slot_name")) for entry in source]
     rebuilt = []
@@ -419,7 +439,7 @@ def assign_skeletal_materials(mesh, spec, materials_by_texture):
     for index, entry in enumerate(source):
         slot_name = names[index]
         material_spec, _block = material_spec_for_slot(slot_name)
-        material = materials_by_texture.get(material_spec["texture"]) if material_spec else None
+        material = materials_by_name.get(material_spec["name"]) if material_spec else None
         if material is None:
             problems.append("slot %s has no material" % slot_name)
         item = unreal.SkeletalMaterial()
@@ -572,14 +592,14 @@ def editor_main(argv):
             checked - len({p.split(":")[0] for p in problems}), checked))
         return 1 if problems else 0
 
-    materials_by_texture = {}
+    materials_by_name = {}
     for material_spec in MATERIAL_SPECS:
         material = ensure_material(material_spec, textures[material_spec["texture"]])
         if material is None:
             log("material %s could not be created" % material_spec["name"])
             log("CREATION_WEAPONS_BUILD: FAIL (materials)")
             return 1
-        materials_by_texture[material_spec["texture"]] = material
+        materials_by_name[material_spec["name"]] = material
     rescan(MATERIAL_DIR)
 
     imported = 0
@@ -593,9 +613,9 @@ def editor_main(argv):
             problems.append("%s: import failed" % spec["stem"])
             continue
         if spec["kind"] == "static":
-            slots = assign_static_materials(mesh, spec, materials_by_texture)
+            slots = assign_static_materials(mesh, spec, materials_by_name)
         else:
-            slots = assign_skeletal_materials(mesh, spec, materials_by_texture)
+            slots = assign_skeletal_materials(mesh, spec, materials_by_name)
             clear_physics_asset(mesh, spec["stem"])
         if not slots:
             problems.append("%s: material assignment failed" % spec["stem"])

@@ -1,14 +1,15 @@
-"""LXJ-513 readback for the creation-preview weapon rows 1-5 (editor assets and floating PIE).
+"""LXJ-513 readback for the creation-preview weapon rows 0-5 (editor assets and floating PIE).
 
 Run inside the editor through the uepy bridge:
 
     bash Tools/uepy.sh Tools/creation_weapons_check.py
 
-* Editor world (no PIE): verifies the 12 weapon assets and the 5 materials under
+* Editor world (no PIE): verifies the 13 weapon assets and the 7 materials under
   /Game/Moxiang/Skeletal/CharMakeWeapons - classes, material slots, two_sided, Specular constant,
-  texture sample, usage flag, bone counts, PhysicsAsset cleared:
+  texture sample, usage flag, bone counts, PhysicsAsset cleared, and (LXJ-517) that every static
+  mesh's bounds equal its bone-local glTF (the mesh was exported as raw * inv(node_matrix)):
 
-      CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0
+      CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0
 
 * Floating PIE on L_CharMake: drives LingXuJie.CharMakeWeapon <sex> <row> (the same ApplyAppearance
   the panel's ApplyToPreview calls, hair/face 0) through 6 rows x 2 sexes and reads back which
@@ -17,14 +18,21 @@ Run inside the editor through the uepy bridge:
       CREATION_WEAPONS_PIE: PASS rows=6 sexes=2 problems=0
 """
 
+import json
+import os
+
 import unreal
 
 DEST_ROOT = "/Game/Moxiang/Skeletal/CharMakeWeapons"
 MATERIAL_DIR = DEST_ROOT + "/Materials"
 TEXTURE_ROOT = "/Game/Replica/Textures/Character"
+GLTF_DIR = os.path.join(unreal.Paths.project_dir(), "Assets", "Moxiang", "ue_import", "batch",
+                        "creation_weapons")
 
 # name, texture stem, two_sided, Specular constant (None = UE default), skeletal usage
 MATERIALS = (
+    ("M_Char_gum2", "gum2", False, None, False),
+    ("M_Char_gum2_nospec", "gum2", False, 0.0, False),
     ("M_Char_k01_2s_nospec", "k01", True, 0.0, True),
     ("M_Char_do2_nospec", "do2", False, 0.0, False),
     ("M_Char_17250_2s_nospec", "17250", True, 0.0, False),
@@ -33,25 +41,29 @@ MATERIALS = (
 )
 MATERIAL_BY_TEXTURE = {row[1]: row for row in MATERIALS}
 
-# stem, asset, kind, slot name -> texture stem, expected bones (k01 pair; male second root dropped)
+# stem, asset, kind, slot name -> expected material asset name, expected bones
 MESHES = (
-    ("13210", "SK_CreationWeaponKwonM", "skeletal", {"13210_mat0": "k01", "13210_mat1": "k01"}, 95),
-    ("w13210", "SK_CreationWeaponKwonW", "skeletal", {"w13210_mat0": "k01", "w13210_mat1": "k01"}, 96),
-    ("15210", "SM_CreationWeaponDoM", "static", {"15210_mat0": "do2"}, 0),
-    ("w15210", "SM_CreationWeaponDoW", "static", {"w15210_mat0": "do2"}, 0),
-    ("17250", "SM_CreationWeaponChangM", "static", {"17250_mat0": "17250"}, 0),
-    ("w_17250", "SM_CreationWeaponChangW", "static", {"w_17250_mat0": "17250"}, 0),
-    ("19210", "SM_CreationWeaponGungM", "static", {"19210_mat0": "19210"}, 0),
-    ("w19210", "SM_CreationWeaponGungW", "static", {"w19210_mat0": "19210"}, 0),
-    ("21210_r", "SM_CreationWeaponAmkiRM", "static", {"21210_r_mat0": "21210"}, 0),
-    ("21210_l", "SM_CreationWeaponAmkiLM", "static", {"21210_l_mat0": "21210"}, 0),
-    ("w21210_r", "SM_CreationWeaponAmkiRW", "static", {"w21210_r_mat0": "21210"}, 0),
-    ("w21210_l", "SM_CreationWeaponAmkiLW", "static", {"w21210_l_mat0": "21210"}, 0),
+    ("11210", "SM_CreationWeaponSwordM", "static",
+     {"11210_mat0": "M_Char_gum2", "11210_mat1": "M_Char_gum2_nospec"}, 0),
+    ("13210", "SK_CreationWeaponKwonM", "skeletal",
+     {"13210_mat0": "M_Char_k01_2s_nospec", "13210_mat1": "M_Char_k01_2s_nospec"}, 95),
+    ("w13210", "SK_CreationWeaponKwonW", "skeletal",
+     {"w13210_mat0": "M_Char_k01_2s_nospec", "w13210_mat1": "M_Char_k01_2s_nospec"}, 96),
+    ("15210", "SM_CreationWeaponDoM", "static", {"15210_mat0": "M_Char_do2_nospec"}, 0),
+    ("w15210", "SM_CreationWeaponDoW", "static", {"w15210_mat0": "M_Char_do2_nospec"}, 0),
+    ("17250", "SM_CreationWeaponChangM", "static", {"17250_mat0": "M_Char_17250_2s_nospec"}, 0),
+    ("w_17250", "SM_CreationWeaponChangW", "static", {"w_17250_mat0": "M_Char_17250_2s_nospec"}, 0),
+    ("19210", "SM_CreationWeaponGungM", "static", {"19210_mat0": "M_Char_19210_2s_nospec"}, 0),
+    ("w19210", "SM_CreationWeaponGungW", "static", {"w19210_mat0": "M_Char_19210_2s_nospec"}, 0),
+    ("21210_r", "SM_CreationWeaponAmkiRM", "static", {"21210_r_mat0": "M_Char_21210_2s"}, 0),
+    ("21210_l", "SM_CreationWeaponAmkiLM", "static", {"21210_l_mat0": "M_Char_21210_2s"}, 0),
+    ("w21210_r", "SM_CreationWeaponAmkiRW", "static", {"w21210_r_mat0": "M_Char_21210_2s"}, 0),
+    ("w21210_l", "SM_CreationWeaponAmkiLW", "static", {"w21210_l_mat0": "M_Char_21210_2s"}, 0),
 )
 
 # PIE: component name, row, attach bone, male mesh, female mesh
 STATIC_ROWS = (
-    ("CreationWeapon", 0, "Bone_R", "SM_PlayerSword", "SM_PlayerSword"),
+    ("CreationWeapon", 0, "Bone_R", "SM_CreationWeaponSwordM", "SM_PlayerSword"),
     ("CreationWeaponDo", 2, "Bone_R", "SM_CreationWeaponDoM", "SM_CreationWeaponDoW"),
     ("CreationWeaponChang", 3, "Bone_R", "SM_CreationWeaponChangM", "SM_CreationWeaponChangW"),
     ("CreationWeaponGung", 4, "Bone_L", "SM_CreationWeaponGungM", "SM_CreationWeaponGungW"),
@@ -109,6 +121,19 @@ def check_mesh(spec):
         entries = [(str(e.get_editor_property("material_slot_name")),
                     e.get_editor_property("material_interface"))
                    for e in mesh.get_editor_property("static_materials")]
+        # LXJ-517: the mesh must be the bone-local export (raw * inv(node_matrix)): its bounds equal
+        # the glTF accessor extent mapped to UE axes (x, z, y) cm.
+        expected_extent = gltf_expected_extent(stem)
+        bounds = mesh.get_bounds()
+        got = (bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z)
+        if expected_extent is None:
+            problems.append("%s: missing bone-local glTF %s.gltf" % (asset_name, stem))
+        elif any(abs(a - b) > 0.6 for a, b in zip(got, expected_extent)):
+            problems.append("%s: bounds extent (%.2f, %.2f, %.2f) != bone-local glTF (%.2f, %.2f, %.2f)" % (
+                (asset_name,) + got + expected_extent))
+        print("BOUNDS %-24s ue=(%.2f,%.2f,%.2f) gltf_bone_local=(%s)" % (
+            asset_name, got[0], got[1], got[2],
+            "%.2f,%.2f,%.2f" % expected_extent if expected_extent else "missing"))
     else:
         entries = [(str(e.get_editor_property("material_slot_name")),
                     e.get_editor_property("material_interface"))
@@ -126,14 +151,31 @@ def check_mesh(spec):
     if sorted(slot_names) != sorted(slots.keys()):
         problems.append("%s: slots %s != %s" % (asset_name, slot_names, sorted(slots.keys())))
     for slot_name, material in entries:
-        texture_stem = slots.get(slot_name)
-        if texture_stem is None:
+        expected = slots.get(slot_name)
+        if expected is None:
             continue
-        expected = MATERIAL_BY_TEXTURE[texture_stem][0]
         if material is None or material.get_name() != expected:
             problems.append("%s slot %s: material %s != %s" % (
                 asset_name, slot_name, material.get_name() if material else None, expected))
     return problems
+
+
+def gltf_expected_extent(stem):
+    """Half-extent (cm) of the exported bone-local glTF in UE axes (x, z, y)."""
+    path = os.path.join(GLTF_DIR, stem + ".gltf")
+    if not os.path.isfile(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        gltf = json.load(handle)
+    mins = [1e9, 1e9, 1e9]
+    maxs = [-1e9, -1e9, -1e9]
+    for mesh in gltf.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            acc = gltf["accessors"][prim["attributes"]["POSITION"]]
+            for i in range(3):
+                mins[i] = min(mins[i], acc["min"][i])
+                maxs[i] = max(maxs[i], acc["max"][i])
+    return ((maxs[0] - mins[0]) * 50.0, (maxs[2] - mins[2]) * 50.0, (maxs[1] - mins[1]) * 50.0)
 
 
 def editor_check():

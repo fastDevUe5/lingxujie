@@ -76,8 +76,10 @@ PREVIEW_MESH = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_bas
                 "SK_CreationBase.SK_CreationBase")
 PREVIEW_STANCE_CLIP = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
                        "SK_CreationBasestand_gum.SK_CreationBasestand_gum")
-PREVIEW_SWORD = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/"
-                 "SM_PlayerSword.SM_PlayerSword")
+# LXJ-517: the male sword is the bone-local mirrored mesh the PIE preview uses (raw * inv(node_matrix)),
+# so the editor stand-in shows the same grip/orientation as the client formula.
+PREVIEW_SWORD = ("/Game/Moxiang/Skeletal/CharMakeWeapons/11210/"
+                 "SM_CreationWeaponSwordM.SM_CreationWeaponSwordM")
 # LXJ-511: the base mesh is [dress, hand, shoes] (the client replaces the Body and Foot parts with
 # the worn dress/shoes), so the editor stand-in carries the default hair/face parts as Leader Pose
 # followers, the same SK_CreationMHair01 / SK_CreationMFace01 PIE spawns for option 0.
@@ -856,7 +858,7 @@ def build_preview_standin():
         log("preview stand-in bounds unavailable: %s" % error)
     actor.set_actor_location(unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], stand_z), False, True)
 
-    # Same attachment as the PIE preview (LXJ-509): SM_PlayerSword under Bone_R, relative identity.
+    # Same attachment as the PIE preview (LXJ-509/LXJ-517): SM_CreationWeaponSwordM under Bone_R, relative identity.
     # A separate StaticMeshActor is used because editor Python cannot register a new_object component;
     # it carries CreationEditorPreview so the game mode hides it in PIE (the PIE sword is a child
     # component of the spawned base, LXJ-509).

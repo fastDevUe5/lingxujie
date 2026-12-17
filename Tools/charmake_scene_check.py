@@ -150,8 +150,8 @@ else:
                     sword_parent.get_name() != preview_component.get_name() or sword_socket != "Bone_R":
                 failures.append("preview sword parent/socket %s/%s expected preview/%s" % (
                     sword_parent.get_name() if sword_parent else "none", sword_socket, "Bone_R"))
-    if sword_mesh_name != "SM_PlayerSword":
-        failures.append("preview sword %s != SM_PlayerSword" % sword_mesh_name)
+    if sword_mesh_name != "SM_CreationWeaponSwordM":
+        failures.append("preview sword %s != SM_CreationWeaponSwordM" % sword_mesh_name)
     # LXJ-511: the base mesh is [dress, hand, shoes], so the stand-in carries the default hair/face as
     # Leader Pose followers (the same parts PIE spawns for option 0).
     for follower_label, follower_mesh in (("MX_CREATION_PREVIEW_HAIR", "SK_CreationMHair01"),

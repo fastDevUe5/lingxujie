@@ -842,3 +842,54 @@ materials=2 socket=Bone_R mesh=SM_PlayerSword`（`ANIM_STATE: Stand`）；`FEET 
 **盲区**：第 2/3 槽 = walk/run 由步态实测 + 槽位排法推出（无源码枚举数值）；世界角色持剑用默认（非持械）clip
 （C++ 状态机只 4 条 clip）；未逐帧对照客户端步频；世界外观仍未应用；m001 `Bone_R` 肩后横剑位未做客户端像素对照。
 
+
+## 18. LXJ-517：静态武器网格改挂点骨局部空间 `inv(node_matrix)`——修创建预览剑斜穿身前（2026-12-17 实测）
+
+**背景（owner「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了」）**：底层实测创建男装配全是男部件，
+无女性数据混入——`23000 / m_hand01 / 27000 + m_hair01 / m_face01`（`export_creation_parts.py` 男 profile）；男 96 骨
+骨架关节位置同 `m_body01`（`L/R UpperArm [11.7,134.8,−14.0]/[−7.2,136.5,8.3]`、`Pelvis [−0.2,88.9,−2.0]`、`Head
+[−1.1,148.0,−6.7]`，女 `w23000/w_body01` 为 139.7 / 93.8 / −1.0 且裙宽 88.6 vs 59.2 cm）；身高 168.8 cm ≈ 客户端
+`CHACRACTER_TALL` 170；`Height/Build` 默认 0.5 → 缩放 1.0（客户端 `ApplyScale = 0.9 + rate*0.2`）；中性站姿离线
+客户端公式渲染与参考图逐项一致。观感来源（测量）：默认站姿 `m004`（客户端 `CharMakeManager.cpp:502`
+`ChangeMotion(eMotion_Battle_Gum_Standard + weapon)`）躯干侧转 ~50°，蓝袍正面投影肩宽/身高比从参考图/`m001` 的 0.32
+掉到 0.18，加上**剑挂点错位**（剑身 1.57 m 横穿腰前：带状宽度 0.42）与 `m_hair01` 刘海遮眼 → 沙漏轮廓。
+
+**根因（源侧实测）**：静态武器 `.mod`（0 骨）的 `node_matrix` 精确等于所挂手/前臂骨绑定矩阵——11210 / 15210 / 17250 =
+`Bip01 R Hand`、19210 = `Bip01 L Hand`、21210_r/l = `Bip01 R/L Forearm`（`dR 0.000 / dt 0.00`）。客户端渲染挂接对象
+`vertex_world = raw × inv(object node_matrix) × 挂点骨 result`（`Saved/scratch/research/GXObject.cpp:392,441,835`；
+lunaref `geom_obj.cpp` `ResetTransform/CommitDevice`、`object.cpp` `CBaseObject::SetFrame`）。旧导出
+（`replica_model_gltf.build_model`；批量 `11210` 同）忽略 `node_matrix`、以顶点均值居中 → UE 挂到骨上（相对单位）
+得 `(raw − mean) × boneWorld`：11210 握点离手 30 cm、剑身朝向偏 ~90°（离线客户端公式 `sword_client_m004.png` 剑尖
+朝向画面右上 vs UE 公式 `sword_ue_m004.png` 横穿身前 = 修复前 PIE 截图）。
+
+**修改**：① `Tools/replica_model_gltf.py::build_model(..., bone_local=False)`：True 时每网格对象位置/法线乘
+`inv(node_matrix)`（行向量）、`centre=[0,0,0]`（原点 = 挂点骨原点、不做顶点均值平移）。② `Tools/export_creation_weapons.py`：
+静态武器 `bone_local=True`（原 `mirror_gltf_x` 不变，与镜像后的创建骨架一致）；`WEAPONS` 加男性剑
+`11210 → SM_CreationWeaponSwordM`（13 件）；`--check` 新增独立 `bone_local_problems`（导出 POSITION == cp(raw ×
+inv(node_matrix)) 镜像，≤1e-4 m）。③ `Tools/build_creation_weapons.py`：`MATERIAL_SPECS` 加 `gum2` 两块（shine 0.8 →
+`M_Char_gum2` 默认 Specular；shine 0 → `M_Char_gum2_nospec` Specular 0；均单面）；`spec_for_texture(texture, block)`
+按 shine 选材质；材质表改按材质名索引。④ `Source/LingXuJie/LXJFrontEndModes.cpp`：row 0 男剑 `CREATION_SWORD_PATH_M =
+.../CharMakeWeapons/11210/SM_CreationWeaponSwordM`、女仍 `SM_PlayerSword`；`LXJCreationWidget.cpp` 面板检查期望同步；
+⑤ `Tools/build_creation_scene.py` / `Tools/charmake_scene_check.py`：editor stand-in 剑换新资产。⑥ 重导 13 glTF →
+关闭 GUI 编辑器官方 commandlet `bash Tools/import_creation_weapons.sh`（`CREATION_WEAPONS_BUILD: PASS (13/13)`）。
+**过程坑**：只改静态常量表（数据）时 Live Coding 报 succeeded 但 PIE 仍出 `SM_PlayerSword`（Live Coding 只 patch
+函数）→ `editor_restart.py --action close` → `bash Tools/build_all.sh --skip-level`（UBT 真编，模块 20:03:19）→
+`EditorGuard -Action restart` + `SetupLayout`。
+
+**验证**：`py Tools/export_creation_weapons.py --check` → `CREATION_WEAPONS_EXPORT: PASS (13/13 models)`（静态件
+`bone_local` 误差 1.4e-8..1.2e-7 m、镜像 err 0）；`py Tools/build_creation_weapons.py --verify-inputs` → 13 models /
+16 blocks / 7 materials `CREATION_WEAPONS_INPUTS: PASS`；`bash Tools/uepy.sh Tools/creation_weapons_check.py` →
+`CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0`（`BOUNDS SM_CreationWeaponSwordM ue=(13.45,78.97,4.21)
+gltf_bone_local=(13.45,78.97,4.21)`）；浮窗 PIE `charmake_panel_check` → `CHARMAKE_PANEL: PASS failures=0 | INFO weapon:
+male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0`；
+`creation_weapons_check.py` → `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；截图
+`Saved/Screenshots/LXJ517_charmake_male_sword.png`（默认男性创建预览：右手握柄在腰侧、剑尖斜向画面右上，与离线客户端
+公式 `Saved/scratch/lxj517/sword_client_m004.png` 同向；并排对照 `Saved/scratch/lxj517/after_client_vs_pie.png`）、
+编辑器视角 `Saved/scratch/lxj517_view2.png`。`StopPIE` 后 `L_CharMake` × 创建机位 `2624,-1853,156 yaw 0.3 pitch -6.4`、
+`CHARMAKE_SCENE: PASS failures=0`、`Status` 65 actors / windows none；`log_scan RESULT 0`、`preflight ready`、
+`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK (96 lessons, L096)`。
+
+**盲区**：世界玩家 `SM_PlayerSword`（`/Game/Replica/Characters/Character/11210` 复制件，世界玩家 `SK_Man` 未镜像、
+与创建骨架手性相反）仍是旧模型空间网格、未修（另案）；女性 row 0 仍 `SM_PlayerSword`（w11210 未导出）；默认站姿
+`m004` 与 `m_hair01` 刘海遮眼属客户端源码动作 / 原部件数据，未改；`eMotion_Battle_Gum_Standard` 数值仍是推断（4）；
+无原作创建界面截图可逐像素对照；未跑 `run_tests.sh`（无逻辑改动）。

@@ -374,3 +374,13 @@ CREATE-005 的第一块（LXJ-494）已在最终 UBT 模块上用真实 Slate �
 `L_ReplicaMap17` PIE：`PLAYER_SWORD: PASS`、`FEET ONCE delta +21.5`（旧 -104.6）、`CLIP -> Run/Sword/Stand` 切换、
 截图 `LXJ516_player_{stand,run,sword}.png`；`StopPIE` 后重开 `L_CharMake` 并把相机设回创建机位、`CHARMAKE_SCENE: PASS
 failures=0`。盲区：第 2/3 槽语义由步态实测推出；世界外观仍未应用。证据见第 558 节。
+
+**创建预览静态武器网格改挂点骨局部空间（LXJ-517，2026-12-17 实测）**：owner「男性的体型有点像女性」→ 实测创建男装配
+无混入女性（男部件/男 96 骨/168.8 cm/缩放 1.0），观感来自 `m004` 侧转站姿 + 剑挂点错位。静态武器 `.mod` 的
+`node_matrix` = 所挂手/前臂骨绑定矩阵，客户端公式 `raw × inv(node_matrix) × 骨 result`；旧导出忽略 `node_matrix`、顶点
+均值居中（UE 握点离手 30 cm、偏转 ~90°）。`replica_model_gltf.build_model(bone_local=True)` + `export_creation_weapons.py`
+静态件改骨局部并加男性剑 `11210 → SM_CreationWeaponSwordM`（13 件，`--check` bone_local 断言）；`build_creation_weapons.py`
+加 `gum2` 两块材质（按 shine 选）；`LXJFrontEndModes.cpp` row 0 男剑换新资产（女仍 `SM_PlayerSword`）；commandlet 重导
+13 件（`CREATION_WEAPONS_BUILD: PASS (13/13)`）+ UBT 真编（Live Coding 不 patch 静态表数据）；`CREATION_WEAPONS: PASS
+meshes=13 materials=7 problems=0`、`CREATION_WEAPONS_PIE: PASS`、截图 `LXJ517_charmake_male_sword.png`（剑尖朝右上，
+与离线客户端公式同向）。盲区：世界玩家 `SM_PlayerSword` 仍旧模型空间网格、女 row 0 未换。证据见第 559 节。

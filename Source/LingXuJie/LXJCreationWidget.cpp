@@ -1253,7 +1253,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					int32 Row;
 				};
 				static const FWeaponExpect WeaponExpect[] = {
-					{TEXT("CreationWeapon"), {TEXT("SM_PlayerSword"), TEXT("SM_PlayerSword")}, TEXT("Bone_R"), 0},
+					// LXJ-517: male sword is the bone-local mirrored SM_CreationWeaponSwordM; female row 0 unchanged.
+					{TEXT("CreationWeapon"), {TEXT("SM_CreationWeaponSwordM"), TEXT("SM_PlayerSword")}, TEXT("Bone_R"), 0},
 					{TEXT("CreationWeaponDo"), {TEXT("SM_CreationWeaponDoM"), TEXT("SM_CreationWeaponDoW")}, TEXT("Bone_R"), 2},
 					{TEXT("CreationWeaponChang"), {TEXT("SM_CreationWeaponChangM"), TEXT("SM_CreationWeaponChangW")}, TEXT("Bone_R"), 3},
 					{TEXT("CreationWeaponGung"), {TEXT("SM_CreationWeaponGungM"), TEXT("SM_CreationWeaponGungW")}, TEXT("Bone_L"), 4},

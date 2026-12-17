@@ -46,10 +46,12 @@ py Tools/mod_inspect.py C:\Users\tk\Desktop\moxiang-study\extracted\Character\11
   `AppearanceManager.cpp:2082` 等 `pEngineObject->AttachWeapon(pWeapon1, WEAPON_ATTACH_BONENAME_R);`
   `EngineObject.cpp:772-778` 的 `AttachWeapon` 只是 `pWeaponObject->Attach(this, szObjectName)`，
   **没有额外偏移参数**；`EngineObject.cpp:455-469` 直接转发到 `GXOAttach`。
-- 模型自身：11210 的 2 个对象没有骨骼（`mod_inspect`：0 bones），其顶点与 `NODE_TM` 一起由导出器
-  烘焙成 glTF 网格；因此“挂到 `Bone_R`、相对变换单位”就是原作 `Attach` 的 UE 对应——**不在 UE 里
-  再手调位置/旋转/缩放**。这与 `CHARACTER-RENDERING-PIPELINE.md` §2 的 BONE.v3Offset 规则同类：
-  源模型自己的节点变换已经是它的本地放置。
+- 模型自身：11210 的 2 个对象没有骨骼（`mod_inspect`：0 bones），其 `node_matrix` 精确等于 `Bip01 R Hand` 的绑定矩阵。
+  客户端渲染挂接对象：`CBaseObject::SetFrame`（父矩阵 = 挂点骨 result 矩阵）+ `CMeshObject::ResetTransform/CommitDevice`
+  （`vertex × inv(m_TM.mat4) × result`）→ **`vertex_world = raw × inv(node_matrix) × 骨 result`**（`GXObject.cpp` `PostAttach`
+  存 `GetObjectResultMatrix` 指针）。所以挂点网格必须以**挂点骨局部空间**导出（LXJ-517：`raw × inv(node_matrix)`，原点在骨），
+  UE 挂到骨上相对单位即原作 `Attach` 的对应；**不在 UE 里再手调位置/旋转/缩放**。旧导出忽略 `node_matrix`、以顶点均值
+  居中（模型空间），挂 Bone_R 会偏转 ~90°、握点离手 30 cm——见 §9 与 §7/§8 的说明（后者所述网格为旧模型空间，已于 LXJ-517 重导）。
 - 工程实测：玩家网格 `SK_Man` 是 95 骨、包含 `Bone_R` 与 `Bone_L`（见下），可以按名挂接。
 
 ```powershell
@@ -183,3 +185,59 @@ bash Tools/uepy.sh Tools/build_player_weapon.py
 - **盲区**：没有客户端武器站姿截图逐像素对照；拳 `_L` 变体文件缺失（UE 改 Leader Pose）；Shine 只复刻 0/非 0；
   女性剑仍是 `SM_PlayerSword`（w11210 未换）；`w15210` 比男性 15210 小（源数据）；拳/弓站姿根骨抬高约 11 cm 使固定
   机位下拳姿头顶触顶（站姿/机位未改）；C++ 只走 Live Coding（磁盘模块 17:27）。
+
+## 9. 静态武器网格改挂点骨局部空间 `inv(node_matrix)`（LXJ-517，2026-12-17）
+
+**背景**：owner「我感觉男性的体型有点像女性，你是不是哪里搞错了」→ 底层实测创建男装配全是男部件
+（`23000 / m_hand01 / 27000 + m_hair01 / m_face01`、男 96 骨骨架关节位置同 `m_body01`、身高 168.8 cm ≈ 客户端
+`CHACRACTER_TALL` 170、`Height/Build` 0.5 → 缩放 1.0，女 `w23000/w_body01` 骨架不同 88.6 vs 59.2 cm），无女性数据混入。
+观感来自 `m004` 侧转站姿（正面投影肩宽/身高 0.18 vs 参考图/中性 `m001` 0.32）+ **剑挂点错位**：静态武器 `.mod` 的
+`node_matrix` 精确等于所挂骨绑定矩阵（11210/15210/17250 = `Bip01 R Hand`、19210 = `Bip01 L Hand`、21210_r/l =
+`Bip01 R/L Forearm`，dR 0.000 / dt 0.00，6 个 mod）。客户端公式 `vertex_world = raw × inv(node_matrix) × 骨 result`
+（`Saved/scratch/research/GXObject.cpp:392,441,835`；lunaref `geom_obj.cpp` `ResetTransform/CommitDevice`、`object.cpp`
+`SetFrame`）。旧导出（`replica_model_gltf.build_model`、批量 `11210` 同）忽略 `node_matrix`、以顶点均值居中 → UE 挂
+`Bone_R`（相对单位）得 `(raw − mean) × boneWorld`：11210 握点离手 30 cm、朝向偏 ~90°（离线客户端公式
+`Saved/scratch/lxj517/sword_client_m004.png` 剑尖右上 vs UE 公式 `sword_ue_m004.png` 横穿身前 = 修复前 PIE 截图）。
+
+**改动**：
+- `Tools/replica_model_gltf.py::build_model(..., bone_local=False)`：True 时每网格对象位置/法线乘 `inv(node_matrix)`
+  （行向量）、`centre = [0,0,0]`（原点 = 挂点骨原点，不做顶点均值平移）。
+- `Tools/export_creation_weapons.py`：静态武器 `bone_local=True`（`mirror_gltf_x` 不变；创建骨架是镜像导出，网格同规则镜像）；
+  `WEAPONS` 加男性剑 `11210 → SM_CreationWeaponSwordM`（共 13 件）；`--check` 新增独立 `bone_local_problems`（导出
+  POSITION == cp(raw × inv(node_matrix)) 再镜像，≤1e-4 m）。
+- `Tools/build_creation_weapons.py`：`MATERIAL_SPECS` 加 `gum2` 两块（shine 0.8 → `M_Char_gum2` 默认 Specular；shine 0 →
+  `M_Char_gum2_nospec` Specular 0；均单面）；`spec_for_texture(texture, block)` 按 block shine 选材质；材质表按材质名索引。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：row 0 `CREATION_SWORD_PATH_M = .../CharMakeWeapons/11210/SM_CreationWeaponSwordM`、
+  `_W` 仍 `SM_PlayerSword`；`LXJCreationWidget.cpp` 面板检查期望同步；editor stand-in（`Tools/build_creation_scene.py`、
+  `Tools/charmake_scene_check.py`）剑同为新资产。
+- 重导 13 glTF；关闭 GUI 编辑器跑官方 commandlet `bash Tools/import_creation_weapons.sh` → `CREATION_WEAPONS_BUILD: PASS (13/13)`。
+- 过程坑：只改静态常量表（数据）时 Live Coding 报 succeeded 但 PIE 仍用旧路径（Live Coding 只 patch 函数）→
+  `py Tools/editor_restart.py --action close --reason "..."` → `bash Tools/build_all.sh --skip-level`（UBT 真编，模块
+  20:03:19）→ `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1`。
+
+**验证**：
+
+```bash
+py Tools/export_creation_weapons.py --check
+# 期望：每件 static … bone_local<=1e-4  OK；末行 CREATION_WEAPONS_EXPORT: PASS (13/13 models)
+py Tools/build_creation_weapons.py --verify-inputs
+# 期望：11210 2 block(s): gum2.tga flag=0x1 shine=0.8 -> M_Char_gum2; gum2.tga flag=0x1 shine=0.0 -> M_Char_gum2_nospec … CREATION_WEAPONS_INPUTS: PASS
+bash Tools/uepy.sh Tools/creation_weapons_check.py
+# 期望：CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0（BOUNDS SM_CreationWeaponSwordM ue=(13.45,78.97,4.21) gltf_bone_local=(13.45,78.97,4.21)）
+bash Tools/uepy.sh Tools/creation_weapons_check.py   # 浮窗 PIE
+# 期望：CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0（STATIC sex 0 CreationWeapon row 0 mesh=SM_CreationWeaponSwordM）
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0
+```
+
+实测：导出 13/13（`bone_local` max err 1.4e-8..1.2e-7 m）；`--verify-inputs` 13 models / 16 material blocks / 7 materials PASS；
+commandlet 导入 `CREATION_WEAPONS_BUILD: PASS (13/13)`（`Saved/Logs/creation_weapons_import.log`，新材质 `M_Char_gum2` /
+`M_Char_gum2_nospec`，读回 bounds 55 行见 NEXT-SESSION 559）；`CHARMAKE_PANEL: PASS failures=0 | INFO weapon: male socket
+Bone_R … mesh SM_CreationWeaponSwordM, cancel male=1 female=0`；截图 `Saved/Screenshots/LXJ517_charmake_male_sword.png`
+（浮窗 PIE 默认男性创建预览：右手握柄在腰侧、剑尖斜向画面右上，与离线客户端公式 `sword_client_m004.png` 同向；
+对照图 `Saved/scratch/lxj517/after_client_vs_pie.png`）、编辑器视角 `Saved/scratch/lxj517_view2.png`。
+
+**盲区**：世界玩家 `SM_PlayerSword`（`/Game/Replica/Characters/Character/11210` 复制件，世界玩家 `SK_Man` 未镜像、与创建骨架
+手性相反）仍是旧模型空间网格、未修（另案）；女性 row 0 仍 `SM_PlayerSword`（w11210 未导出）；默认站姿 `m004` 与
+`m_hair01` 刘海遮眼属客户端源码动作/原部件数据，未改；`eMotion_Battle_Gum_Standard` 数值仍是推断（4）；无原作创建界面截图
+可逐像素对照。

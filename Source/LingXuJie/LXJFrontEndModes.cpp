@@ -59,9 +59,17 @@ namespace
 	};
 	// LXJ-509: default weapon 剑 (creation option 0, item 12050 -> 11210.mod). The client attaches the
 	// weapon model rigidly to the right-hand bone "Bone_R" with no extra offset (AppearanceManager.cpp
-	// ShowWeapon, WEAPON_ATTACH_BONENAME_R); same asset and attachment as the player character (LXJ-487).
+	// ShowWeapon, WEAPON_ATTACH_BONENAME_R).
+	// LXJ-517: the client draws an attached static object as raw * inv(object node_matrix) * bone
+	// result matrix (CBaseObject::SetFrame + CMeshObject::ResetTransform/CommitDevice; GXObject::
+	// PostAttach), and 11210's node_matrix is the Bip01 R Hand bind matrix. The creation base rig is
+	// the X-mirrored export, so the male sword is the bone-local mirrored mesh SM_CreationWeaponSwordM
+	// (Tools/export_creation_weapons.py, bone_local=True). Female row 0 stays on the old SM_PlayerSword
+	// (female line paused).
 	// Its component is named CreationWeapon (row 0 of PREVIEW_WEAPON_COMPONENTS below).
-	const TCHAR* CREATION_SWORD_PATH =
+	const TCHAR* CREATION_SWORD_PATH_M =
+		TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/11210/SM_CreationWeaponSwordM.SM_CreationWeaponSwordM");
+	const TCHAR* CREATION_SWORD_PATH_W =
 		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword.SM_PlayerSword");
 
 	// The six creation stances, in the order of the weapon options (剑 拳 刀 枪 弓 暗器). The client's
@@ -149,7 +157,7 @@ namespace
 	};
 	const FPreviewWeaponComponent PREVIEW_WEAPON_COMPONENTS[] = {
 		{TEXT("CreationWeapon"), 0, TEXT("Bone_R"),
-			{CREATION_SWORD_PATH, CREATION_SWORD_PATH}},
+			{CREATION_SWORD_PATH_M, CREATION_SWORD_PATH_W}},
 		{TEXT("CreationWeaponDo"), 2, TEXT("Bone_R"),
 			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/15210/SM_CreationWeaponDoM.SM_CreationWeaponDoM"),
 			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w15210/SM_CreationWeaponDoW.SM_CreationWeaponDoW")}},

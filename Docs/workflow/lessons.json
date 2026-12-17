@@ -1328,5 +1328,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L096",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "挂点静态武器网格要导出到挂点骨局部空间 raw×inv(node_matrix)（客户端 inv(node_matrix)×骨 result），模型空间居中挂 Bone_R 会偏转 ~90°、握点离手 30 cm",
+    "evidence": "11210/15210/17250/19210/21210_r/l 的 node_matrix 精确等于 Bip01 R/L Hand / R/L Forearm 绑定矩阵（dR 0.000 dt 0.00）；客户端 geom_obj.cpp ResetTransform/CommitDevice（v×inv(mat4)×result）、object.cpp SetFrame、GXObject.cpp PostAttach；修复前 PIE 剑斜穿身前（离线 UE 公式 sword_ue_m004.png 与截图一致，客户端公式 sword_client_m004.png 剑尖右上）；修复后 PIE 截图 LXJ517_charmake_male_sword.png 与客户端公式同向，UE bounds (13.45,78.97,4.21) = glTF 骨局部",
+    "rule": "0 骨静态挂件/武器 .mod 导出前先比对其 node_matrix 与骨架绑定矩阵；挂 UE 骨（相对单位）的网格必须 bone_local=True：raw×inv(node_matrix)、原点在骨、不做顶点均值平移，再按骨架同规则 X 镜像",
+    "check": "py Tools/export_creation_weapons.py --check -> 每件 static bone_local<=1e-4 m OK；bash Tools/uepy.sh Tools/creation_weapons_check.py -> CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0（BOUNDS ue == gltf_bone_local）",
+    "repro": "py Tools/export_creation_weapons.py && py Tools/export_creation_weapons.py --check",
+    "second_check": "浮窗 PIE bash Tools/uepy.sh Tools/creation_weapons_check.py -> CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；截图 Saved/Screenshots/LXJ517_charmake_male_sword.png 剑尖朝右上（与 Saved/scratch/lxj517/sword_client_m004.png 同向）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

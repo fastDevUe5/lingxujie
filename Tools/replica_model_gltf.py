@@ -874,7 +874,15 @@ def _decompose(m, centre):
     return translation, list(_verified.unit_quat([x, y, z, w])), gltf_scale
 
 
-def build_model(parsed, source_name):
+def build_model(parsed, source_name, bone_local=False):
+    """Bake a .mod into glTF.
+
+    bone_local (LXJ-517): static attachables (weapons) are drawn by the client as
+    raw * inverse(object node_matrix) * attach-bone result matrix (CBaseObject::SetFrame +
+    CMeshObject::ResetTransform/CommitDevice; GXObject::PostAttach points at the bone result
+    matrix). The weapon .mod files store node_matrix = the attach bone's bind matrix, so the
+    bone-local mesh is raw * inverse(node_matrix), origin at the bone: no vertex-mean centring.
+    """
     original_bones = sorted([o for o in parsed["objects"] if o["marker"] == MOD_BONE_MARKER],
                             key=lambda bone: bone["index"])
     original_indices = {bone["index"] for bone in original_bones}
@@ -944,6 +952,8 @@ def build_model(parsed, source_name):
             sums[1] += p[1]
             sums[2] += p[2]
     centre = [sums[0] / total_vertices, sums[1] / total_vertices, sums[2] / total_vertices]
+    if bone_local:
+        centre = [0.0, 0.0, 0.0]
 
     joint_of_bone = {bone["index"]: i for i, bone in enumerate(ordered)}
     is_skinned = bool(original_bones)
@@ -1006,6 +1016,7 @@ def build_model(parsed, source_name):
         "source_material_indices": list(material_index_field),
         "gltf_material_names": gltf_material_names,
         "centre_cm": centre,
+        "bone_local": bool(bone_local),
         "bounds_gltf": None,
         "bounds_gltf_used": None,
         "used_vertices": 0,
@@ -1033,8 +1044,21 @@ def build_model(parsed, source_name):
         if mesh["normals_rebuilt"]:
             stats["normals_rebuilt_mesh_blocks"] += 1
 
+        mesh_inverse = None
+        if bone_local:
+            # row-vector inverse: v' = v * inv(M) (translation already folded into row 3)
+            source_matrix = mesh.get("node_matrix")
+            mesh_inverse = _invert_affine(list(source_matrix)) if source_matrix else None
+            if mesh_inverse is None:
+                raise ModelError("bone_local: mesh %r has no invertible node_matrix" % mesh.get("name"))
         transformed = []
         for p in mesh["positions"]:
+            if mesh_inverse is not None:
+                p = (
+                    p[0] * mesh_inverse[0] + p[1] * mesh_inverse[4] + p[2] * mesh_inverse[8] + mesh_inverse[12],
+                    p[0] * mesh_inverse[1] + p[1] * mesh_inverse[5] + p[2] * mesh_inverse[9] + mesh_inverse[13],
+                    p[0] * mesh_inverse[2] + p[1] * mesh_inverse[6] + p[2] * mesh_inverse[10] + mesh_inverse[14],
+                )
             converted = (
                 (p[0] - centre[0]) * 0.01,
                 (p[2] - centre[2]) * 0.01,
@@ -1062,6 +1086,14 @@ def build_model(parsed, source_name):
                                {"min": block_min, "max": block_max})
         normal_data = []
         for n in mesh["normals"]:
+            if mesh_inverse is not None:
+                n = (
+                    n[0] * mesh_inverse[0] + n[1] * mesh_inverse[4] + n[2] * mesh_inverse[8],
+                    n[0] * mesh_inverse[1] + n[1] * mesh_inverse[5] + n[2] * mesh_inverse[9],
+                    n[0] * mesh_inverse[2] + n[1] * mesh_inverse[6] + n[2] * mesh_inverse[10],
+                )
+                length = math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) or 1.0
+                n = (n[0] / length, n[1] / length, n[2] / length)
             converted = _cn(n)
             normal_data.extend(converted)
         norm_view = add_view(floats(normal_data), 34962)

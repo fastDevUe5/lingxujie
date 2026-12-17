@@ -1,7 +1,7 @@
 # 任务卡：LXJ-517（character · 静态武器网格改挂点骨局部空间 `inv(node_matrix)`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`0a86a86`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -133,4 +133,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-（待填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 559 节；验收：PASS（`CREATION_WEAPONS_EXPORT: PASS (13/13 models)`（静态件 `bone_local` 1.4e-8..1.2e-7 m）；`CREATION_WEAPONS_BUILD: PASS (13/13)` commandlet；`CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0`；`CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；`CHARMAKE_PANEL: PASS failures=0`；`CHARMAKE_SCENE: PASS failures=0`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：`replica_model_gltf.build_model(bone_local)`（`raw×inv(node_matrix)`、不平移均值）；`export_creation_weapons.py` 静态件 `bone_local=True` + 男性剑 `11210→SM_CreationWeaponSwordM` + `--check` bone_local 断言；`build_creation_weapons.py` gum2 两块材质（按 shine 选、按名索引）；`LXJFrontEndModes.cpp` row 0 男剑新资产、`LXJCreationWidget.cpp` 期望、`build_creation_scene.py`/`charmake_scene_check.py` stand-in 剑；重导 13 glTF。
+- 偏差：Live Coding 对只改静态常量表（数据）不生效（succeeded 但 PIE 仍 `SM_PlayerSword`，只 patch 函数）→ 关编辑器 UBT `build_all.sh --skip-level`（模块 20:03:19）再重开（`editor_restart.py` 记录 2 次 close：commandlet + UBT）；「体型像女性」实测为男装配无混入 + m004 侧转站姿（投影肩宽/身高 0.18 vs 参考 0.32）+ 剑挂点错位，默认站姿按客户端源码 `ChangeMotion(eMotion_Battle_Gum_Standard + weapon)` 未改。
+- 盲区：世界玩家 `SM_PlayerSword`（未镜像的玩家骨架）仍旧模型空间网格未修（另案）；女 row 0 仍 `SM_PlayerSword`；`eMotion_Battle_Gum_Standard` 数值仍为推断 4；未与真实客户端同机位像素对照；`m_hair01` 刘海遮眼/`m004` 站姿属原数据未改；未跑 `run_tests.sh`（无逻辑改动）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 559 节 / `Docs/CHARACTER-WEAPON.md` §9 / `Docs/CREATION-SCENE-RESEARCH.md` §18 / `Saved/Screenshots/LXJ517_charmake_male_sword.png`、`Saved/scratch/lxj517/after_client_vs_pie.png`
