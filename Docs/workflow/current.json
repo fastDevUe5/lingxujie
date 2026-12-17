@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
+  "status": "in_progress",
   "phase": "创建界面复刻修正：LXJ-508 客栈室内机位+参考服装贴图；LXJ-509 创建预览默认剑挂右手（CreationWeapon→Bone_R）并随性别/武器行显隐。下一步建议：武器行 1–5 模型接入 → 裤子 UV/女性 base → 助手「香香」UI → 字体（需 owner）。",
   "last_completed": {
     "id": "LXJ-509",
@@ -11,7 +11,11 @@
     "summary": "LXJ-509：LXJFrontEndModes.cpp 在每性创建 base 上建 CreationWeapon 静态网格组件（SM_PlayerSword）AttachToComponent(BasePose, KeepRelativeTransform, Bone_R)，ApplyAppearance 调 SetPreviewWeaponVisible(Sex, Weapon==0)；CharMakePanelCheck 加 4 处武器断言 + INFO weapon 行；六种武器 ItemList col32→ModList 映射与客户端挂点记入 CHARACTER-WEAPON §7。",
     "verified": "live_compile.ps1 -> Live coding succeeded；浮窗 PIE charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0）；lxj509_probe_weapon.py -> LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0；Screenshot LXJ509_charmake_sword.png（右手持剑）；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82）。编辑器留 L_CharMake 创建视角 2624,-1853,156 yaw0 pitch-6.4，PIE 已停，windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-510",
+    "file": "Docs/tasks/LXJ-510-charmake-editor-standin.md",
+    "objective": "L_CharMake 编辑器创建视角的预览 stand-in 换成真实创建 base（SK_CreationBase + 剑姿 + 剑），立在地面不再埋地；PIE 仍从 z=0 生成"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续 → LXJ-509（创建预览默认武器剑挂右手）；后续按 next_candidates 排序继续。"
+  "owner_instruction": "owner 2026-12-17：人物角色这块还没弄好呀？→ LXJ-510（编辑器创建视角的预览角色埋地/旧 SK_Man）"
 }
