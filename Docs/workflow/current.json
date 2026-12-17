@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-515 完成——创建预览站姿动作从 Titan.pak stand_* 换回角色自己的动作表（man.chx/woman.chx 第 1、4..9 槽：m/w001 + m/w004..009 → stand_default/stand_gum/kwon/do/chang/gung/amki，--clip-names 保持资产名）；根因 Titan 动作对 96 骨布条辅助骨偏差 136–141°/max 180° 把 23000 长袍翻折成黑三角，新源 max 26.0°/43.8°；creation_motions_check 门禁 PASS；两性 base 重导 + PIE 截图长袍恢复正常。",
+  "status": "in_progress",
+  "phase": "角色修正：LXJ-516 世界玩家角色 stand/walk/run 动画源从 Titan 家族换回 man.chx 第 1/2/3 槽（m001/m002/m003；m_gum_01 不动）——Titan 三 clip 根骨平移 -1.4 m、布条骨与 96 骨绑定差 ~138°。",
   "last_completed": {
     "id": "LXJ-515",
     "file": "Docs/tasks/LXJ-515-charmake-stance-motions.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-515：owner「太离谱了，男性角色有弄好么」→ 根因：创建预览播放 Titan.pak 的 stand_default/stand_gum 等（放大泰坦模型动作），对 96 骨骨架布条辅助骨（Bone01..Bone27，23000 用 22 根/w23000 用 21 根）旋转键与 .mod 绑定局部旋转差 mean 136–141°/max 180°，长袍垂带骨链翻折（PIE 黑三角）。改：Tools/extract_character_sources.py 加 14 动作源（m001/m004..009、w001/w004..009 → Assets/Moxiang/client_sources/anm/）；export_mod_anim_gltf.py 加 --clip-names；export_creation_parts.py base clip 改映射 man.chx/woman.chx 第 1、4..9 槽（4..9 = eMotion_Battle_Gum_Standard + 0..5 = 剑/拳/刀/枪/弓/暗器，由槽位排法+姿态语义+布条骨一致性推出，枚举数值未从源码取得）；新 Tools/creation_motions_check.py（源 sha、chx 槽位、源/导出 glTF 布条骨角差 ≤60°）；重导两性 base（仅 animations 变，节点/网格/骨架/IBM 同）→ GUI 重导（CREATION_PARTS_BUILD PASS 1/1 ×2）→ build_creation_scene 重建 stand-in（feet -96.87 → actor z 96.87）→ CHARMAKE_SCENE/CHARMAKE_PANEL/CREATION_WEAPONS_PIE PASS → 截图 LXJ515_pie_male_sword（长袍完整）、male_{kwon,do,chang,gung,amki}、female_sword、editor_view；文档 CREATION-SCENE-RESEARCH §16、CREATION-PLAN、CHARACTER-ASSETS、lessons L094。",
     "verified": "旧 glTF 上 py Tools/creation_motions_check.py FAIL 14 条（175.7–180.0°）；新导出 CREATION_MOTIONS: PASS sources=14 slots=14 cloth_bones=22/21 male_cloth_max=26.0 female_cloth_max=43.8 gltf_clips=14 gltf_cloth_max=43.8；py Tools/extract_character_sources.py --check RESULT: store complete；export_creation_parts --library all --check 34 part glTF(s) present、两性 clips 7 支；新旧 glTF 对比 nodes/meshes/skins/materials/scenes/IBM 全同、仅 animations 变（通道 44–50→88–106）；GUI 重导 CREATION_PARTS_BUILD: PASS (1/1) 男 8 animation(s)/8 slot(s)、女 7 animation(s)/3 slot(s)；build_creation_scene preview stand-in bounds feet -96.87 -> actor z 96.87、CHARMAKE_SCENE_BUILD: PASS；charmake_scene_check CHARMAKE_SCENE: PASS failures=0；check_creation_parts_libraries CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0；浮窗 PIE charmake_panel_check CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO helper … pages=5/5；creation_weapons_check CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；截图 LXJ515_pie_male_sword.png（长袍垂到膝、无黑三角）、LXJ515_pie_male_{kwon,do,chang,gung,amki}.png、LXJ515_pie_female_sword.png、LXJ515_editor_view.png；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (94 lessons, L094)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-516",
+    "file": "Docs/tasks/LXJ-516-player-world-motion-source.md",
+    "objective": "export_player_character.py 的 stand_default/walk_default/run_default 改解析 man.chx 槽位 m001/m002/m003 并用 --clip-names 保名；重导玩家角色资产；L_ReplicaMap17 PIE 验证落地/持剑/AutoDrive 状态与截图；恢复 L_CharMake 与创建机位"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -19,11 +23,7 @@
     },
     {
       "scope": "character",
-      "reason": "世界玩家角色动画源：SK_Character_Stand / 世界 LXJCharacter 的 stand_default 仍是 Titan.pak 旧 stand_default.anm（m_character_stand glTF）；若世界角色也穿含布条骨的装备需改用 man.chx 动作表（m001 等）重导；当前世界角色部件不含布条骨，未见异常。"
-    },
-    {
-      "scope": "character",
-      "reason": "女性剑 w11210 / 武器朝向对照：w11210.mod vs 11210.mod（是否给女性换镜像导出件替换 SM_PlayerSword）；原 Titan 拳/弓站姿根骨抬高头顶触顶随新站姿（m005/m008）换源后已消失；若 owner 有原作创建界面截图可对六行站姿做对照与命名复核。"
+      "reason": "女性剑 w11210 / 武器朝向对照：w11210.mod vs 11210.mod（是否给女性换镜像导出件替换 SM_PlayerSword）；若 owner 有原作创建界面截图可对六行站姿做对照与命名复核。"
     },
     {
       "scope": "character",
@@ -35,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：「太离谱了，男性角色有弄好么」→ LXJ-515 完成：根因是创建预览误用 Titan.pak stand_* 动作（布条骨与 96 骨绑定差 136–141°/max 180°）把 23000 长袍翻折成黑三角；改用 man.chx/woman.chx 第 1、4..9 槽角色动作表，两性 base 重导并 PIE 截图验证长袍正常。下一步按 next_candidates 第 1 项（气泡文字，需研究区取回密钥）或等 owner 指定。"
+  "owner_instruction": "owner 2026-12-17：「继续」→ LXJ-516（next_candidates 原第 2 项，第 1 项气泡文字仍缺 AES 密钥）：世界玩家角色 stand/walk/run 动画源换回 man.chx 第 1/2/3 槽。"
 }
