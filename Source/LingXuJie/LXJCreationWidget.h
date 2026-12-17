@@ -24,6 +24,7 @@
 
 class UDataTable;
 class UEditableTextBox;
+class UImage;
 class USlider;
 class UTextBlock;
 
@@ -77,6 +78,11 @@ public:
 	/** One line for the input logs: the selected row's current value. */
 	FString DescribeSelection() const;
 
+	/** LXJ-514: the left-side helper (香香) state for the machine checks. */
+	int32 GetHelperSpeechPage() const { return HelperSpeechPage; }
+	UImage* GetHelperSpriteWidget() const { return HelperSprite; }
+	UWidget* GetHelperSpeechWidget() const { return HelperSpeech; }
+
 	/** Rebuilds every label, the row highlight and the slider/name-box values from the current state. */
 	void RefreshRows();
 
@@ -89,6 +95,7 @@ public:
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
 	void BuildTree();
@@ -115,6 +122,14 @@ private:
 
 	/** sex/hair/face/weapon + height + build, in the client's row order. */
 	static constexpr int32 RowCount = 6;
+
+	/** LXJ-514: helper (香香) widgets and behaviour, from the fixed client's Helper.bin / 34.bin. */
+	void SetHelperSpriteFrame(int32 Frame);
+	void ShowHelperSpeech(uint8 ForWeapon);
+	void HideHelperSpeech();
+
+	/** Slider/button/name callbacks (dynamic UMG delegates need UFUNCTIONs). */
+	UFUNCTION() void OnHelperSpeechClose();
 
 	/** Set only while RefreshRows pushes state into the sliders, so their OnValueChanged is ignored. */
 	bool bSyncingControls = false;
@@ -152,4 +167,25 @@ private:
 	/** Error/feedback line under the name field; not part of the client layout, needed to explain a blocked create. */
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> StatusText;
+
+	/** LXJ-514: left-side helper sprite (helper.tif, six 60x80 frames, 100 ms each). */
+	UPROPERTY(Transient)
+	TObjectPtr<UImage> HelperSprite;
+
+	/** LXJ-514: the speech balloon ($HELPERSPEECHDLG 34.bin); collapsed while HelperSpeechPage == 0. */
+	UPROPERTY(Transient)
+	TObjectPtr<UWidget> HelperSpeech;
+
+	/** LXJ-514: balloon text. Helper_Msg.bin is blocked (unknown key), so this stays empty for now. */
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> HelperSpeechText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> HelperSpeechClose;
+
+	/** LXJ-514: the speech page currently open (0 = the client's IsListEmpty() = closed). */
+	int32 HelperSpeechPage = 0;
+	/** LXJ-514: sprite animation clock (seconds) and current frame. */
+	float HelperAnimTime = 0.f;
+	int32 HelperFrame = 0;
 };

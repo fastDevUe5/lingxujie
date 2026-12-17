@@ -628,6 +628,12 @@
    "reason": "2026-12-17 LXJ-510 intermediate builder run tried to create the editor stand-in sword via unreal.new_object(StaticMeshComponent) + register_component, which editor Python does not expose (AttributeError). The same block switched to a spawned StaticMeshActor (mobility Movable) attached to Bone_R; the line only exists in that one builder run's log.",
    "recorded": "2026-12-17",
    "count": 1
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'w3'",
+   "reason": "2026-12-17 LXJ-514 screenshot probe: a Snapshot call guessed the PIE window ref as w3 before listing windows (the real refs were w5/w9). SlateInspectorToolset logs the unresolved ref and returns an error string; client-side misuse of the probe, not a project error.",
+   "recorded": "2026-12-17",
+   "count": 1
   }
 ]
 }

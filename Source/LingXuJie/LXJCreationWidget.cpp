@@ -56,6 +56,54 @@ namespace
 	const FBox2D ButtonHoverRect(FVector2D(791.f, 171.f), FVector2D(847.f, 190.f));
 	const FBox2D ButtonPressedRect(FVector2D(791.f, 191.f), FVector2D(847.f, 209.f));
 
+	// LXJ-514: the fixed client's left-side helper 香香 (Image/InterfaceScript/Helper.bin $HELPER) and
+	// its weapon speech balloon (Image/InterfaceScript/34.bin $HELPERSPEECHDLG), decoded by
+	// Tools/prepare_helper_ui.py into Assets/UI/char_make/helper_ui.json. The constants below are
+	// that JSON's values. Helper.bin: #SCREENBASE 4 #WINDOWBASE 4 #OFFSET 10 116
+	// #HELPERINFO 10 500 60 80 5000, $MOTION 0 = six #ADDSPRITE 22 rects (60x80) delay 100.
+	// Anchor 4 is the left-middle anchor (0, H/2): (10, 0.5H + 116) = (10, 500) on 1024x768, which is
+	// exactly #HELPERINFO's x/y. Image index 22 = ./image/2D/helper.tif (Image/image_path.bin).
+	constexpr int32 HelperFrameCount = 6;
+	constexpr float HelperFrameSeconds = 0.1f;
+	constexpr float HelperSpriteWidth = 60.f;
+	constexpr float HelperSpriteHeight = 80.f;
+	const FBox2D HelperFrameRects[HelperFrameCount] = {
+		FBox2D(FVector2D(67.f, 25.f), FVector2D(127.f, 105.f)),
+		FBox2D(FVector2D(131.f, 25.f), FVector2D(191.f, 105.f)),
+		FBox2D(FVector2D(195.f, 25.f), FVector2D(255.f, 105.f)),
+		FBox2D(FVector2D(259.f, 25.f), FVector2D(319.f, 105.f)),
+		FBox2D(FVector2D(323.f, 25.f), FVector2D(383.f, 105.f)),
+		FBox2D(FVector2D(387.f, 25.f), FVector2D(447.f, 105.f)),
+	};
+	// 34.bin $HELPERSPEECHDLG: #POINT 100 100 225 391, #SCREENBASE 4 #WINDOWBASE 4 #OFFSET 10 -50
+	// (left-middle anchor -> (10, 0.5H - 50) = (10, 334) on 1024x768), #ACTIVE 0, #AUTOCLOSE 0,
+	// #LINEHEIGHT 20, #TEXTRECT 10 15 202 385, #BALLOONIMAGEBORDER 8. The nine balloon pieces
+	// (atlas 1.tif rects at (555..575, 393..415)) are folded by Tools/prepare_helper_ui.py into the
+	// 33x33 9-slice tile T_HelperBalloon (border 8 -> margin 8/33); the tail stays an atlas rect.
+	// $BTN HSI_EXITBTN 13x13 (normal / over / press) is at the balloon's top-right corner.
+	constexpr float HelperSpeechWidth = 225.f;
+	constexpr float HelperSpeechHeight = 391.f;
+	constexpr float HelperBalloonTile = 33.f;
+	constexpr float HelperBalloonMargin = 8.f / 33.f;
+	const FBox2D BalloonTailRect(FVector2D(579.f, 393.f), FVector2D(594.f, 409.f));
+	const FBox2D ExitNormalRect(FVector2D(925.f, 11.f), FVector2D(938.f, 24.f));
+	const FBox2D ExitOverRect(FVector2D(925.f, 24.f), FVector2D(938.f, 37.f));
+	const FBox2D ExitPressRect(FVector2D(925.f, 37.f), FVector2D(938.f, 50.f));
+	// The client's option table (char_make_options.tsv, dwHelperData): the speech page a weapon row
+	// opens through HELPERMGR->ChangeSpeechDlg(option->dwHelperData, FALSE): 剑2 拳4 刀3 枪5 弓6 暗器7.
+	const int32 WeaponHelperData[6] = { 2, 4, 3, 5, 6, 7 };
+
+	FSlateBrush MakeSpriteBrush(UTexture2D* Texture, const FVector2D& TextureSize, const FBox2D& Rect)
+	{
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(Rect.GetSize());
+		Brush.SetUVRegion(FBox2D(FVector2D(Rect.Min.X / TextureSize.X, Rect.Min.Y / TextureSize.Y),
+			FVector2D(Rect.Max.X / TextureSize.X, Rect.Max.Y / TextureSize.Y)));
+		return Brush;
+	}
+
 	FSlateBrush MakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect)
 	{
 		FSlateBrush Brush;
@@ -272,6 +320,7 @@ void ULXJCreationWidget::StepRow(int32 Delta)
 
 void ULXJCreationWidget::StepChoice(int32 Delta)
 {
+	const uint8 PreviousWeapon = Weapon;
 	bool bChanged = false;
 	if (SelectedRow >= 0 && SelectedRow < 4)
 	{
@@ -324,12 +373,21 @@ void ULXJCreationWidget::StepChoice(int32 Delta)
 	if (bChanged)
 	{
 		ApplyToPreview();
+		// LXJ-514: CE_WEAPON in the client's ReplaceCharMakeInfo: HELPERMGR->SetActive(TRUE); if the
+		// speech list is empty (dialog closed) ChangeSpeechDlg(option->dwHelperData, FALSE).
+		if (Weapon != PreviousWeapon && HelperSpeechPage == 0)
+		{
+			ShowHelperSpeech(Weapon);
+		}
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: %s"), *DescribeSelection());
 	}
 }
 
 void ULXJCreationWidget::ResetSelection()
 {
+	// LXJ-514: the client releases the helper manager when the creation state ends (CCharMake
+	// Release: HELPERMGR->Release()): the speech balloon closes with the reset.
+	HideHelperSpeech();
 	SelectedRow = 0;
 	Sex = Hair = Face = Weapon = 0;
 	Height = Build = 0.5f;
@@ -390,6 +448,7 @@ FText ULXJCreationWidget::OptionLabel(int32 GroupIndex, uint8 Index) const
 
 void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, uint8 InWeapon)
 {
+	const uint8 PreviousWeapon = Weapon;
 	FLXJCharacterDef State;
 	State.Sex = Sex;
 	State.SetSex(InSex);
@@ -400,6 +459,88 @@ void ULXJCreationWidget::SetSelection(uint8 InSex, uint8 InHair, uint8 InFace, u
 	Weapon = InWeapon;
 	RefreshRows();
 	ApplyToPreview();
+	// LXJ-514: same CE_WEAPON helper rule as StepChoice (used by the panel check and the flow).
+	if (Weapon != PreviousWeapon && HelperSpeechPage == 0)
+	{
+		ShowHelperSpeech(Weapon);
+	}
+}
+
+void ULXJCreationWidget::SetHelperSpriteFrame(int32 Frame)
+{
+	if (!HelperSprite)
+	{
+		return;
+	}
+	UTexture2D* Texture = Cast<UTexture2D>(HelperSprite->GetBrush().GetResourceObject());
+	if (!Texture)
+	{
+		return;
+	}
+	HelperFrame = ((Frame % HelperFrameCount) + HelperFrameCount) % HelperFrameCount;
+	HelperSprite->SetBrush(MakeSpriteBrush(Texture, FVector2D(512.f, 128.f), HelperFrameRects[HelperFrame]));
+}
+
+void ULXJCreationWidget::ShowHelperSpeech(uint8 ForWeapon)
+{
+	const int32 Page = ForWeapon < 6 ? WeaponHelperData[ForWeapon] : 0;
+	if (Page <= 0)
+	{
+		return;
+	}
+	HelperSpeechPage = Page;
+	if (HelperSpeech)
+	{
+		HelperSpeech->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+	// The texts live in Image/Helper_Msg.bin (CMHFile base 15042016, unknown AES key, blocked in the
+	// research area): the text block stays empty, nothing is invented.
+	if (HelperSpeechText)
+	{
+		HelperSpeechText->SetText(FText::GetEmpty());
+	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] HELPER: speech page %d opened (weapon %d helper data)"),
+		Page, static_cast<int32>(ForWeapon));
+}
+
+void ULXJCreationWidget::HideHelperSpeech()
+{
+	const int32 Page = HelperSpeechPage;
+	HelperSpeechPage = 0;
+	if (HelperSpeech)
+	{
+		HelperSpeech->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (Page != 0)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] HELPER: speech page %d closed"), Page);
+	}
+}
+
+void ULXJCreationWidget::OnHelperSpeechClose()
+{
+	HideHelperSpeech();
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: helper speech close button"));
+}
+
+void ULXJCreationWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (!HelperSprite)
+	{
+		return;
+	}
+	HelperAnimTime += InDeltaTime;
+	bool bAdvanced = false;
+	while (HelperAnimTime >= HelperFrameSeconds)
+	{
+		HelperAnimTime -= HelperFrameSeconds;
+		bAdvanced = true;
+	}
+	if (bAdvanced)
+	{
+		SetHelperSpriteFrame(HelperFrame + 1);
+	}
 }
 
 bool ULXJCreationWidget::TryCommit()
@@ -594,6 +735,93 @@ void ULXJCreationWidget::BuildTree()
 	// Its body is semi-transparent (measured alpha 179), so the 3D scene shows through as in the client.
 	UTexture2D* Atlas = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
+
+	// LXJ-514: the left-side helper 香香 ($HELPER, Anchor 4 = left-middle): T_HelperSprite (helper.tif,
+	// 512x128, six 60x80 frames, 100 ms each) at anchor + (10, 116). Advanced in NativeTick.
+	if (UTexture2D* HelperTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_HelperSprite.T_HelperSprite")))
+	{
+		UImage* Helper = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), FName(TEXT("HelperSprite")));
+		Helper->SetBrush(MakeSpriteBrush(HelperTexture, FVector2D(512.f, 128.f), HelperFrameRects[0]));
+		Helper->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		if (UCanvasPanelSlot* HelperSlot = Root->AddChildToCanvas(Helper))
+		{
+			HelperSlot->SetAnchors(FAnchors(0.f, 0.5f));
+			HelperSlot->SetAlignment(FVector2D(0.f, 0.f));
+			HelperSlot->SetPosition(FVector2D(10.f, 116.f));
+			HelperSlot->SetSize(FVector2D(HelperSpriteWidth, HelperSpriteHeight));
+			HelperSlot->SetAutoSize(false);
+		}
+		HelperSprite = Helper;
+		HelperFrame = 0;
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] HELPER: T_HelperSprite missing"));
+	}
+
+	// LXJ-514: the weapon speech balloon ($HELPERSPEECHDLG): left-middle anchor + (10, -50), 225x391,
+	// #ACTIVE 0 (collapsed until a weapon change opens a speech page). White 9-slice balloon from the
+	// atlas (border 8) + tail. The tail's exact placement is not in the script (bottom edge here);
+	// the script's close-button #POINT 295 0 lies outside the 225-wide balloon, so the 13x13 button
+	// sits at the top-right corner instead - both are inferred (LXJ-514 blind spots). The text area
+	// (#TEXTRECT 10 15 202 385, #LINEHEIGHT 20) stays empty: the dialogue texts live in
+	// Image/Helper_Msg.bin (CMHFile base 15042016, unknown key, blocked in the research area).
+	{
+		UCanvasPanel* Speech = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(),
+			FName(TEXT("HelperSpeech")));
+		Speech->SetVisibility(ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* SpeechSlot = Root->AddChildToCanvas(Speech))
+		{
+			SpeechSlot->SetAnchors(FAnchors(0.f, 0.5f));
+			SpeechSlot->SetAlignment(FVector2D(0.f, 0.f));
+			SpeechSlot->SetPosition(FVector2D(10.f, -50.f));
+			SpeechSlot->SetSize(FVector2D(HelperSpeechWidth, HelperSpeechHeight));
+			SpeechSlot->SetAutoSize(false);
+		}
+		HelperSpeech = Speech;
+		if (UTexture2D* BalloonTexture = LoadObject<UTexture2D>(nullptr,
+			TEXT("/Game/UI/CharMake/T_HelperBalloon.T_HelperBalloon")))
+		{
+			// T_HelperBalloon: 33x33 9-slice tile (8 px border + 17 px centre + 8 px border) drawn as a
+			// Box brush so the white fill stays solid under Slate's bilinear filter (the raw 1-px atlas
+			// strips diluted it to a translucent haze: measured in the first PIE shot).
+			FSlateBrush BalloonBrush;
+			BalloonBrush.SetResourceObject(BalloonTexture);
+			BalloonBrush.DrawAs = ESlateBrushDrawType::Box;
+			BalloonBrush.ImageSize = FVector2D(HelperBalloonTile, HelperBalloonTile);
+			BalloonBrush.Margin = FMargin(HelperBalloonMargin, HelperBalloonMargin, HelperBalloonMargin, HelperBalloonMargin);
+			UImage* Balloon = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(), FName(TEXT("HelperBalloon")));
+			Balloon->SetBrush(BalloonBrush);
+			Balloon->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+			Place(Speech, Balloon, 0.f, 0.f, HelperSpeechWidth, HelperSpeechHeight);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] HELPER: T_HelperBalloon missing"));
+		}
+		if (Atlas)
+		{
+			// Tail 15x16: top edge on the bottom border, tip reaching 8 px below it.
+			Place(Speech, MakeAtlasImage(WidgetTree, Atlas, BalloonTailRect, FName(TEXT("HelperBalloonTail"))),
+				14.f, HelperSpeechHeight - 8.f, 15.f, 16.f);
+		}
+		UTextBlock* SpeechText = MakeText(WidgetTree, FString(), PanelInk, 12, FName(TEXT("HelperSpeechText")));
+		SpeechText->SetAutoWrapText(true);
+		SpeechText->SetJustification(ETextJustify::Left);
+		Place(Speech, SpeechText, 10.f, 15.f, 192.f, 370.f);   // #TEXTRECT 10 15 202 385 -> (10,15)-(202,385)
+		HelperSpeechText = SpeechText;
+
+		UButton* Close = WidgetTree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(),
+			FName(TEXT("HelperSpeechClose")));
+		if (Atlas)
+		{
+			Close->SetStyle(MakeAtlasButtonStyle(Atlas, ExitNormalRect, ExitOverRect, ExitPressRect));
+		}
+		Close->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnHelperSpeechClose);
+		Place(Speech, Close, HelperSpeechWidth - 15.f, 2.f, 13.f, 13.f);
+		HelperSpeechClose = Close;
+	}
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), FName(TEXT("CreationDialogCanvas")));
 	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Box->AddChild(Canvas);
@@ -1610,6 +1838,120 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				else
 				{
 					Check(false, TEXT("no game viewport/player input available for the keyboard check"));
+				}
+			}
+
+			// LXJ-514: the left-side helper (香香) and its weapon speech balloon.
+			Panel->ResetSelection();
+			{
+				UImage* HelperSpriteWidget = Cast<UImage>(Find(TEXT("HelperSprite")));
+				UWidget* HelperSpeechWidget = Find(TEXT("HelperSpeech"));
+				UButton* HelperClose = FindButton(TEXT("HelperSpeechClose"));
+				UTextBlock* HelperNote = Cast<UTextBlock>(Find(TEXT("HelperSpeechText")));
+				const bool bSpritePresent = HelperSpriteWidget != nullptr;
+				Check(bSpritePresent, TEXT("helper sprite widget missing"));
+				Check(HelperSpeechWidget != nullptr, TEXT("helper speech widget missing"));
+				Check(HelperClose != nullptr && HelperClose->OnClicked.IsBound(),
+					TEXT("helper speech close button missing or unbound"));
+				Check(HelperNote != nullptr, TEXT("helper speech text widget missing"));
+				if (bSpritePresent && HelperSpeechWidget)
+				{
+					UTexture2D* HelperTexture = Cast<UTexture2D>(HelperSpriteWidget->GetBrush().GetResourceObject());
+					Check(HelperTexture != nullptr && HelperTexture->GetName() == TEXT("T_HelperSprite"),
+						FString::Printf(TEXT("helper sprite texture is %s, expected T_HelperSprite"),
+							HelperTexture ? *HelperTexture->GetName() : TEXT("none")));
+					if (UCanvasPanelSlot* SpriteSlot = Cast<UCanvasPanelSlot>(HelperSpriteWidget->Slot))
+					{
+						Check(SpriteSlot->GetSize().Equals(FVector2D(60.f, 80.f), 0.01f) &&
+							SpriteSlot->GetPosition().Equals(FVector2D(10.f, 116.f), 0.01f) &&
+							SpriteSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
+							FString::Printf(TEXT("helper sprite slot pos %s size %s anchor %s (expected 10,116 / 60x80 / anchor 0,0.5)"),
+								*SpriteSlot->GetPosition().ToString(), *SpriteSlot->GetSize().ToString(),
+								*SpriteSlot->GetAnchors().Minimum.ToString()));
+					}
+					if (UCanvasPanelSlot* SpeechSlot = Cast<UCanvasPanelSlot>(HelperSpeechWidget->Slot))
+					{
+						Check(SpeechSlot->GetSize().Equals(FVector2D(225.f, 391.f), 0.01f) &&
+							SpeechSlot->GetPosition().Equals(FVector2D(10.f, -50.f), 0.01f) &&
+							SpeechSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
+							FString::Printf(TEXT("helper speech slot pos %s size %s anchor %s (expected 10,-50 / 225x391 / anchor 0,0.5)"),
+								*SpeechSlot->GetPosition().ToString(), *SpeechSlot->GetSize().ToString(),
+								*SpeechSlot->GetAnchors().Minimum.ToString()));
+					}
+					const bool bInitialHidden = Panel->GetHelperSpeechPage() == 0 &&
+						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+					Check(bInitialHidden, FString::Printf(TEXT("helper speech must start hidden (page=%d vis=%d)"),
+						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+
+					// Weapon 0 -> 1 (拳, helper data 4): the speech opens on page 4.
+					UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right"));
+					if (WeaponRight)
+					{
+						WeaponRight->OnClicked.Broadcast();
+					}
+					const int32 PageWeapon1 = Panel->GetHelperSpeechPage();
+					Check(Panel->GetDefinition().Weapon == 1 && PageWeapon1 == 4 &&
+						HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed,
+						FString::Printf(TEXT("helper weapon 1 (拳): weapon=%d page=%d vis=%d, expected page 4 open"),
+							Panel->GetDefinition().Weapon, PageWeapon1, static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+					// Further weapon changes while the list is not empty keep the open page (client IsListEmpty).
+					if (WeaponRight)
+					{
+						WeaponRight->OnClicked.Broadcast();
+						WeaponRight->OnClicked.Broadcast();
+					}
+					const int32 PageSticky = Panel->GetHelperSpeechPage();
+					Check(Panel->GetDefinition().Weapon == 3 && PageSticky == 4,
+						FString::Printf(TEXT("helper sticky page: weapon=%d page=%d, expected 3 / page 4 kept"),
+							Panel->GetDefinition().Weapon, PageSticky));
+					// Close button (HSI_EXITBTN) hides the balloon and empties the list.
+					if (HelperClose)
+					{
+						HelperClose->OnClicked.Broadcast();
+					}
+					const bool bClosed = Panel->GetHelperSpeechPage() == 0 &&
+						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+					Check(bClosed, FString::Printf(TEXT("helper close button: page=%d vis=%d"),
+						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+					// After closing, the next weapon change (3 -> 4 弓, helper data 6) opens page 6.
+					if (WeaponRight)
+					{
+						WeaponRight->OnClicked.Broadcast();
+					}
+					const int32 PageAfterClose = Panel->GetHelperSpeechPage();
+					Check(Panel->GetDefinition().Weapon == 4 && PageAfterClose == 6,
+						FString::Printf(TEXT("helper weapon 4 (弓) after close: weapon=%d page=%d, expected page 6"),
+							Panel->GetDefinition().Weapon, PageAfterClose));
+					// Cancel / reset closes the balloon too.
+					Panel->ResetSelection();
+					const bool bResetClosed = Panel->GetHelperSpeechPage() == 0 &&
+						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+					Check(bResetClosed, FString::Printf(TEXT("helper reset: page=%d vis=%d"),
+						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+					// Every weapon row 1..5 opens its own helper data page when the list is empty.
+					int32 PagesOk = 0;
+					for (int32 Row = 1; Row < 6; ++Row)
+					{
+						Panel->ResetSelection();
+						Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
+						if (Panel->GetHelperSpeechPage() == WeaponHelperData[Row] &&
+							HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed)
+						{
+							++PagesOk;
+						}
+						else
+						{
+							Check(false, FString::Printf(TEXT("helper weapon %d: page=%d expected %d"),
+								Row, Panel->GetHelperSpeechPage(), WeaponHelperData[Row]));
+						}
+					}
+					Check(HelperNote && HelperNote->GetText().IsEmpty(),
+						TEXT("helper speech text must stay empty (Helper_Msg.bin blocked)"));
+					Panel->ResetSelection();
+					Report += FString::Printf(
+						TEXT("INFO helper: sprite=%d initial_hidden=%d weapon1_page=%d sticky_page=%d closed=%d after_close_page=%d reset=%d pages=%d/5\n"),
+						bSpritePresent ? 1 : 0, bInitialHidden ? 1 : 0, PageWeapon1, PageSticky,
+						bClosed ? 1 : 0, PageAfterClose, bResetClosed ? 1 : 0, PagesOk);
 				}
 			}
 		}

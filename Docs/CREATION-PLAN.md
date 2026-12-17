@@ -193,6 +193,21 @@ sexes`）；截图 `LXJ513_pie_{sword,kwon,do,chang,gung,amki}.png` + 女性 `LX
 客户端对照图；拳 `_L` 缺失改 Leader Pose；shine 只做 0/非 0；女性剑仍 `SM_PlayerSword`；拳/弓站姿根骨抬高使固定机位
 下拳姿头顶触顶；C++ 只走 Live Coding（磁盘模块 17:27）。证据见第 555 节。
 
+**创建界面助手「香香」+ 武器提示气泡（LXJ-514，2026-12-17 实测，可解码部分）**：`Tools/prepare_helper_ui.py` 解码固定客户端
+`Image/2D/helper.tif`（512×128 RGBA，6 帧 60×80；`image_path.bin` index 22）、`InterfaceScript/Helper.bin`（`$HELPER`：
+`#SCREENBASE 4 #OFFSET 10 116 #HELPERINFO 10 500 60 80 5000`、6× `#ADDSPRITE 22 rect 100`）、`InterfaceScript/34.bin`
+（`$HELPERSPEECHDLG`：225×391、左中锚 offset (10,-50)、`#ACTIVE 0`、9 片气球 + 尾 + 13×13 关闭按钮三态）、
+`HelperSpeech_List.bin`（150 页 `#DIALOGUE n`）+ `char_make_options.tsv` 武器 `dwHelperData` 2,4,3,5,6,7 →
+`Assets/UI/char_make/T_HelperSprite.png`（512×128）、`T_HelperBalloon.png`（33×33 9-slice，由 1.tif 的 9 片 1px 切片折叠，
+防双线性滤波洗成半透明）、`helper_ui.json`；`Tools/build_helper_ui.py` 官方导入 `/Game/UI/CharMake/T_HelperSprite`、
+`T_HelperBalloon`。`LXJCreationWidget`（类布局变化 → UBT + 重启，module 18:41:06）加 `HelperSprite`（左中锚 (10,116)，
+NativeTick 100ms/帧）、`HelperSpeech`（初始 Collapsed；Box brush 气球 + 尾 + 文字区(留空) + 关闭按钮）、CE_WEAPON 语义
+（`StepChoice`/`SetSelection` 改武器且页空 → 打开该武器页；已开不换页；关闭/Reset 隐藏）。`HELPER_UI_PREPARE: PASS`、
+`HELPER_UI_TEXTURE: PASS (2 texture(s))`、`CHARMAKE_PANEL: PASS failures=0 | INFO helper: sprite=1 initial_hidden=1
+weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5`；截图 `LXJ514_pie_helper.png`、
+`LXJ514_pie_helper_speech.png`、`LXJ514_pie_helper_closed.png`。盲区：**气泡文字为空**（`Helper_Msg.bin` base 15042016
+未知密钥 blocked，不编造）；锚/尾/关闭按钮位置与 `5000`/respect 语义为数值推断，无原作截图对照。证据见第 556 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

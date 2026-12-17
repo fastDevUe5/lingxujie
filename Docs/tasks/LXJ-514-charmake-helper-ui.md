@@ -1,7 +1,7 @@
 # 任务卡：LXJ-514（character · 创建界面左侧助手「香香」+ 武器提示气泡，可解码部分）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`77534fb`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -58,15 +58,15 @@
 
 ```bash
 py Tools/prepare_helper_ui.py --check
-# 期望：HELPER_UI_PREPARE: PASS（512x128 RGBA；6 frames；150 speech pages；weapon helper 2,4,3,5,6,7）
+# 期望：HELPER_UI_PREPARE: PASS (512x128 RGBA, 6 frames, 150 speech pages, weapon helper 2,4,3,5,6,7)；balloon tile: 33x33 (border 8, centre 17, margin 0.242424, centre rgba [240, 240, 240, 255])
 bash Tools/uepy.sh Tools/build_helper_ui.py
-# 期望：HELPER_UI_TEXTURE: PASS（/Game/UI/CharMake/T_HelperSprite，512x128，UI group，no mip，TC_EDITOR_ICON，sRGB）
+# 期望：HELPER_UI_TEXTURE: PASS (2 texture(s))（/Game/UI/CharMake/T_HelperSprite 512x128、T_HelperBalloon 33x33，UI group，no mip，TC_EDITOR_ICON，sRGB）
 bash Tools/build_all.sh --skip-level
 # 期望：Result: Succeeded（磁盘模块 mtime 更新）
 bash Tools/uepy.sh Tools/charmake_scene_check.py
 # 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
 bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE 中
-# 期望：CHARMAKE_PANEL: PASS failures=0 | INFO helper: sprite=1 speech initial hidden, weapon 3 page 3 shown, closed=1, sticky=1, reset=1
+# 期望：CHARMAKE_PANEL: PASS failures=0 | … | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5
 bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE 中
 # 期望：CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
 bash Tools/log_scan.sh
@@ -81,7 +81,7 @@ py Tools/audit_data.py
 
 ## 覆盖范围与盲区
 
-- 覆盖：固定客户端 4 个源文件解码值与 sha（Helper.bin / 34.bin / HelperSpeech_List.bin / image_path.bin + helper.tif）；PNG 逐像素=TIFF 4 样本（sha/alpha 框）；`T_HelperSprite` 官方导入设置读回；C++ 面板检查断言（精灵存在/贴图/尺寸、初始隐藏、切武器打开对应 helperData 页、已开不换页、关闭按钮隐藏、Reset 隐藏）；PIE 截图目视；既有场景/武器/面板回归；日志/工作流/数据/教训门禁。
+- 覆盖：固定客户端 4 个源文件解码值与 sha（Helper.bin / 34.bin / HelperSpeech_List.bin / image_path.bin + helper.tif）；PNG 逐像素=TIFF 4 样本（sha/alpha 框）；`T_HelperSprite`/`T_HelperBalloon` 官方导入设置读回；C++ 面板检查断言（精灵存在/贴图/尺寸、初始隐藏、切武器打开对应 helperData 页、已开不换页、关闭按钮隐藏、Reset 隐藏）；PIE 截图目视；既有场景/武器/面板回归；日志/工作流/数据/教训门禁。
 - 盲区：**对话文字不可解码**（`Helper_Msg.bin` 与 145 个 base 15042016 记录研究区 blocked；气泡文字区留空，不编造）；没有原作用户截图可对照——气泡 225×391 的位置按 `#SCREENBASE 4` 左中锚 + `#OFFSET 10 -50` 与 Helper.bin `#HELPERINFO 10 500` 的数值推断（与面板锚定规则一致），尾图位置（脚本未给坐标：放在气泡左下外侧）、`#HELPERINFO` 末尾 5000 的含义、`#BTN #POINT 295 0` 超出 225 宽（关闭按钮放在气泡右上角）都是推断，未验证；`ShowRespect(1, FALSE)` 的 respect 语义（表情/动作切换）未做；气泡逐页翻页/超链接未做（HelperSpeech 每页 1 个 DIALOGUE、无 HYPERLINK）；不证明客户端实际显示与我们的布局逐像素一致。
 
 ## 止损
@@ -95,4 +95,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 556 节；验收：PASS（`HELPER_UI_PREPARE: PASS (512x128 RGBA, 6 frames, 150 speech pages, weapon helper 2,4,3,5,6,7)`；`HELPER_UI_TEXTURE: PASS (2 texture(s))`；`build_all --skip-level Result: Succeeded`；`CHARMAKE_SCENE: PASS failures=0`；浮窗 PIE `CHARMAKE_PANEL: PASS failures=0 | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5`；`CREATION_WEAPONS_PIE: PASS`；`log_scan RESULT 0`；`preflight ready`）。
+- 偏差与风险：首次尝试用 9 个 UImage 直接拉伸图集 1px 切片，PIE 实测气球被双线性滤波洗成半透明 → 改为 `prepare_helper_ui.py` 折叠 33×33 9-slice 贴图 `T_HelperBalloon` + `DrawAs=Box, Margin 8/33`（不透明 240,240,240）；`TextureFactory` 在 5.8.4 无 `srgb` 属性（import 后设值+保存，同既有 UI 贴图路径）；类布局变化走关闭→`build_all --skip-level`→重开（最终 module 18:41:06，重开后 panel check 复跑 PASS）；`Assets/Map/log_allowlist.json` 加 1 条探针误用（`Could not resolve ref 'w3'`）。
+- 盲区：气泡文字为空（`Helper_Msg.bin` base 15042016 未知密钥，研究区 blocked，不编造）；锚点/尾图/关闭按钮位置/`5000`/respect 语义均按脚本数值推断且无原作截图可对照；未跑 `run_tests.sh`。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 556 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 15 节 / `Docs/CREATION-UI-ATLAS.md` 第 3e 节 / `Saved/Screenshots/LXJ514_pie_helper.png`、`LXJ514_pie_helper_speech.png`、`LXJ514_pie_helper_closed.png`

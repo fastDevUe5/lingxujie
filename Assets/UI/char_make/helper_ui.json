@@ -1,0 +1,315 @@
+{
+  "source": {
+    "helper_tif": {
+      "path": "Image/2D/helper.tif",
+      "sha256": "a5300044f4cb9b0edb40c3b04556bd324f4b7cfbac0f8e6f05051751d73e72ff"
+    },
+    "atlas_tif": {
+      "path": "Image/2D/1.tif",
+      "sha256": "5b560d791dc7b76d40bbfd9f10c75d95e6801b67242c15b3f765c64d6b7bf04d"
+    },
+    "image_path": {
+      "path": "Image/image_path.bin",
+      "sha256": "a1209a94a9600dd55956b46969ddd6201a6af4c7edfb9053366f397333fd9d7c"
+    },
+    "helper_bin": {
+      "path": "Image/InterfaceScript/Helper.bin",
+      "sha256": "7e2270f8704d96b24c02c13cd201e7c67c385195d33881813dd8f88fa95c9290"
+    },
+    "speech_dlg": {
+      "path": "Image/InterfaceScript/34.bin",
+      "sha256": "6d75d92823f1fc2030db69edfcddebad33b3f41531f7aa3a034cc73745e9f094"
+    },
+    "speech_list": {
+      "path": "Image/HelperSpeech_List.bin",
+      "sha256": "245d692c04ac221ae1c67a5f11af1b37bdf0738e279800331e54968ff81a027a"
+    },
+    "helper_msg": {
+      "path": "Image/Helper_Msg.bin",
+      "sha256": "3e85fae017c680715ef992085892aebd831ea1d66a5b7082d439a6085d4ab6c7"
+    }
+  },
+  "helper_msg": "blocked: unknown_aes_key_version_15042016 (texts not decoded, balloon text left empty)",
+  "sprite": {
+    "image_path": "./image/2D/helper.tif",
+    "image_index": 22,
+    "size": [
+      512,
+      128
+    ],
+    "frames": [
+      {
+        "image": 22,
+        "rect": [
+          67,
+          25,
+          127,
+          105
+        ],
+        "delay": 100
+      },
+      {
+        "image": 22,
+        "rect": [
+          131,
+          25,
+          191,
+          105
+        ],
+        "delay": 100
+      },
+      {
+        "image": 22,
+        "rect": [
+          195,
+          25,
+          255,
+          105
+        ],
+        "delay": 100
+      },
+      {
+        "image": 22,
+        "rect": [
+          259,
+          25,
+          319,
+          105
+        ],
+        "delay": 100
+      },
+      {
+        "image": 22,
+        "rect": [
+          323,
+          25,
+          383,
+          105
+        ],
+        "delay": 100
+      },
+      {
+        "image": 22,
+        "rect": [
+          387,
+          25,
+          447,
+          105
+        ],
+        "delay": 100
+      }
+    ],
+    "frame_size": [
+      60,
+      80
+    ],
+    "motion_index": 0
+  },
+  "helper": {
+    "screen_base": 4,
+    "window_base": 4,
+    "offset": [
+      10,
+      116
+    ],
+    "info": [
+      10,
+      500,
+      60,
+      80,
+      5000
+    ],
+    "alpha_bbox": [
+      75,
+      25,
+      443,
+      103
+    ]
+  },
+  "speech": {
+    "point": [
+      100,
+      100,
+      225,
+      391
+    ],
+    "screen_base": 4,
+    "window_base": 4,
+    "offset": [
+      10,
+      -50
+    ],
+    "active": 0,
+    "autoclose": 0,
+    "line_height": 20,
+    "text_rect": [
+      10,
+      15,
+      202,
+      385
+    ],
+    "balloon_border": 8,
+    "balloon_top": [
+      [
+        0,
+        555,
+        393,
+        563,
+        401
+      ],
+      [
+        0,
+        564,
+        393,
+        565,
+        401
+      ],
+      [
+        0,
+        567,
+        393,
+        575,
+        401
+      ]
+    ],
+    "balloon_middle": [
+      [
+        0,
+        555,
+        403,
+        563,
+        404
+      ],
+      [
+        0,
+        564,
+        403,
+        565,
+        404
+      ],
+      [
+        0,
+        567,
+        403,
+        575,
+        404
+      ]
+    ],
+    "balloon_bottom": [
+      [
+        0,
+        555,
+        407,
+        563,
+        415
+      ],
+      [
+        0,
+        564,
+        407,
+        565,
+        415
+      ],
+      [
+        0,
+        567,
+        407,
+        575,
+        415
+      ]
+    ],
+    "balloon_tail": [
+      [
+        0,
+        579,
+        393,
+        594,
+        409
+      ]
+    ],
+    "exit_button": {
+      "id": "HSI_EXITBTN",
+      "func": "HSI_ExitBtnFunc",
+      "point": [
+        295,
+        0,
+        13,
+        13
+      ],
+      "normal": [
+        0,
+        925,
+        11,
+        938,
+        24
+      ],
+      "over": [
+        0,
+        925,
+        24,
+        938,
+        37
+      ],
+      "press": [
+        0,
+        925,
+        37,
+        938,
+        50
+      ]
+    },
+    "pages": 150
+  },
+  "speech_pages": [
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "speech_page_count": 150,
+  "weapon_helper": [
+    2,
+    4,
+    3,
+    5,
+    6,
+    7
+  ],
+  "image_path_count": 242,
+  "balloon_texture": {
+    "size": [
+      33,
+      33
+    ],
+    "border": 8,
+    "centre": 17,
+    "margin": [
+      0.242424,
+      0.242424,
+      0.242424,
+      0.242424
+    ],
+    "centre_rgba": [
+      240,
+      240,
+      240,
+      255
+    ]
+  }
+}
