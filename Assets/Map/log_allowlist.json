@@ -598,6 +598,12 @@
    "reason": "2026-12-17 same as above: CookRule=Never was invalid for EPrimaryAssetCookRule; changed to NeverCook in Config/DefaultGame.ini. One-time warning from the pre-fix startup log only.",
    "recorded": "2026-12-17",
    "count": 1
+  },
+  {
+   "pattern": "LogToolsetRegistry: Toolset 'LingXuJieTools' not found",
+   "reason": "2026-12-17 tooling health check: an MCP call_tool probe used the short name 'LingXuJieTools' instead of the registered full name 'lingxujie_tools.level_ops.LingXuJieTools'; the MCP server logged it and returned 'Toolset not found'. Client-side usage error during the connectivity check, not a project error; calls with the full name succeed.",
+   "recorded": "2026-12-17",
+   "count": 1
   }
 ]
 }
