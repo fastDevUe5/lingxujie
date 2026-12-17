@@ -14042,3 +14042,43 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. 103 场景细化（36 个 login 道具/地面/登录条）；`L_CharMake` 仍只有 8 组建筑 + 平地形。
 4. 界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对；如要进界面，`dwHelperData` 加进表需类布局变化。
 5. 世界外观继续暂停（等 owner 确认）。
+
+## 545. LXJ-504 完成：103 场景细化 I——外景 B 聚落 12 组 + 36 个 login 道具进 L_CharMake（2026-12-17）
+
+### 结论
+
+- **LXJ-504 完成：103 外景 B 聚落 12 组 + 36 个 login 道具进 `L_CharMake`（62 actor）**。固定客户端 `extracted/Map/103.map`（sha256 `dd71cb72…`，36 条 `GX_OBJECT`，无 `GX_ZONE`）解析出 36 条 placement：`login_flower03.MOD`×25、`login_flower01`×4、`login_flower00`×2、`login_tree00/light00/flower02/20_horse_01/20_horse_02` 各 1。8 个 `.mod` → 8 个静态 glTF（`Saved/CharMakeProps/gltf/`，材质按贴图去重 7 个：`flower00`、`103_tree00/01`、`103_daco00`、`b_horse01/02`、`20_camel_01 add`）；`login_flower00/tree/light` 在客户端有 `.anm` 动画，**本卡仅静态摆放**。
+- **变换与材质约定**：`GX_OBJECT` 行 `source_name id scale_3 translation_3 rotation_4(axis+angle rad) flags(hex)`；`location=(x,-z,y)`、`yaw=degrees(angle)+180`（MOD X 镜像补偿，沿用 LXJ-478）、`scale=(sx,sz,sy)`（103 道具含非均匀缩放，地图 17 全是均匀缩放未暴露顺序）；`flags & 0x2`（EFFECT）→ `cast_shadow=false`；`flags & 0x4`（APPLY_HFIELD）在 103.hfl 高度全 0 下与表 y 相同；仅行 36 `login_flower03.MOD`（flags=0）保留投影。道具 MIC 为 `M_LZ_103_PROP_<TEX>`（`opacity` 非空 → `M_Moxiang_Building_Masked`，即 `103_tree/103_daco` 遮罩），贴图复用 `/Game/Replica/Textures/Map/<stem>__<dds|tif>`（TGA 材质按客户端 dds 优先命中 __dds）。
+- **工具链**：新增 `Tools/prepare_103_props.py`（纯 Python，`--verify` 复算哈希；`export_mod_gltf.build_gltf` 加 `bake_base=True` 可选参数，道具传 False 保留原点）；`Tools/build_creation_scene.py` 的 A 聚落扩为 20 组 arch（A 8 + B 12，含 `sky_creation00`），新增 prop MIC/Interchange glTF StaticMesh 导入、槽绑定与 36 个 `MX_LZ_103_PROP_*` StaticMeshActor；PASS 条件 `arch=20/20 props=36/36 problems=0`；新增 `Tools/charmake_scene_check.py`（读回 20 组 arch 标签、36 prop 标签/网格/位置 0.01/旋转 0.01°/缩放 0.0001/cast_shadow、8 个 mesh 槽绑定、terrain/preview/GameMode）。GUI 里重跑 builder 是 placement-only（0 新建资产）。
+- **旧资产坑（已修，L080）**：两个既有网格 `SM_LZ_STORE_02`/`SM_LZ_54_NANJU_WATER00` 是旧版本几何（包围盒在 (7864,-9104,3699)/(7374,-10142,3526)，与 103 OBJ 不符）→ 保留旧资产，这两个 slug 改用新网格 `SM_LZ_103_STORE_02`/`SM_LZ_103_54_NANJU_WATER00`。旧贴图 `/Game/Moxiang/103_daco00`、`103_daco01`、`sky_creation00` 来自已删除旧研究区 `resources/tif/*.TIF`，`sky_creation00` 还是 `TC_NORMALMAP/srgb=False` 把天空渲染成绿色块 → 从项目 `Assets/Moxiang/textures_png/*.png` 新导入 `T_LZ_103_*` 并重指 MIC BaseTex（旧资产不动），`ensure_color_texture()` 强制 `sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD`。`54_nanju_water00` 没有新 PNG，继续旧贴图（盲区）。
+- **验证**：`py Tools/prepare_103_props.py --verify` → `PROPS_PLAN: PASS models=8 materials=7 placements=36`；`bash Tools/build_charmake_scene.sh` → `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)`（第二遍 `0 created meshes, 0 created MICs`）；重开编辑器后 `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`（`actors=62 arch=20/20 props=36/36 prop_ok=36 mesh_ok=8/8 preview=True mode=LXJCharMakeGameMode`）；GUI 内 `bash Tools/uepy.sh Tools/build_creation_scene.py` 再跑 PASS（同数）；浮窗 PIE + `SlateInspector` Snapshot 面板文本未变（`侠士/啡色短发1/鹰眼1/剑`），截图 `Saved/Screenshots/LXJ504_charmake_scene.png`；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；外景截图 `Saved/Screenshots/LXJ504_exterior.png`、`LXJ504_exterior_close.png`（天安楼门楼 + 花树 + 马 + 蓝天背景，`CaptureViewport(captureTransform)` 临时机位未改编辑器相机）。门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro check OK`（80 lessons，新增 L080）。
+- **编辑器/流程**：会话开始编辑器未运行；本轮 close 3 次（11:08 LXJ-503 测试、11:20 commandlet 建场景、11:22 commandlet 修旧资产），均在 1 小时限额内；收尾 `EditorGuard -Action restart` + `SetupLayout` + `load_charmake.py`，GUI 内重跑 builder 后编辑器视口=创建视角 `2000,-3200,200 yaw 90 pitch -5.1`；`L_CharMake` 62 actor、`windows: none`、PIE 已停。
+- 未做/盲区：道具不含 ANM 动画；地面仍是 103 平地形+单色材质（tile 地面未做）；登录条（顶部/底部 `login_bar` 装饰）UI 未做；`54_nanju_water00` 仍用旧贴图；仅测一个外景机位；A 聚落/角色站位/相机/面板/双性部件/站姿/缩放未改。
+
+### 官方机制三问
+
+1. **官方机制**：场景装配沿用官方静态网格/材质/关卡路径：`export_mod_gltf` 生成 glTF 2.0 → Interchange（`AssetImportTask` + `InterchangeGenericAssetsPipeline`，`import_materials=False`/`build_nanite=False`/`collision=False`）导入 `UStaticMesh`；`UMaterialInstanceConstant` + 共享 `M_Moxiang_Building[_Masked]` 主材质（BaseTex 参数）；`AGX_OBJECT` 数据来自固定客户端文本表；`ULevelEditorSubsystem` 保存关卡；读回用 `EditorActorSubsystem`。
+2. **官方名字**：`InterchangeGenericAssetsPipeline`、`InterchangePipelineStackOverride`、`AssetImportTask`、`StaticMesh`、`MaterialInstanceConstant`、`MaterialEditingLibrary.set_material_instance_texture_parameter_value`、`DirectionalLight`/`SkyLight`（既有）、`Tools/prepare_103_props.py`、`Tools/charmake_scene_check.py`。
+3. **与官方差**：沿用项目既有 C++ WidgetTree/场景 builder，不另起炉灶；MOD 导出器保持 X 镜像约定（同地图 17）；道具动画/粒子未做；地面 tile 材质另卡。
+
+### 验证
+
+- `py Tools/prepare_103_props.py` → 8 models（verts/tris：flower00 778/984、flower01 828/1080、flower02 565/660、flower03 1150/1500、tree00 1162/648、light00 3424/1752、20_horse_01 2412/618、20_horse_02 2356/596）、7 material_assets、placements 36；`--verify` → `PROPS_PLAN: PASS models=8 materials=7 placements=36`。
+- `bash Tools/build_charmake_scene.sh`（commandlet，GUI 关）→ `arch: 20 of 20 103 group(s) placed (20 textured)`、`props: 36 of 36 placed (8 model meshes, 7 MICs, 7 created meshes, 5 created MICs, 0 problems)`（首遍，3 个 pilot 资产已存在）；第二遍 `0 created meshes, 0 created MICs`；第三遍（修旧资产后）`SM_LZ_103_54_NANJU_WATER00`、`SM_LZ_103_STORE_02` 新网格 + `T_LZ_103_103_DACO00`/`T_LZ_103_103_DACO01`/`T_LZ_103_SKY_CREATION00` 新贴图并重指 MIC；`CHARMAKE_SCENE_BUILD: PASS`。
+- `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=62 arch=20/20 props=36/36 prop_ok=36 mesh_ok=8/8 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`；GUI 重跑 builder 后同 PASS。
+- PIE：`StartPIE PlayMode_InEditorFloating`；Snapshot 面板 `名称/检测/发型/脸型/体型`、值 `侠士/啡色短发1/鹰眼1/剑`；`Screenshot(w5)` → `Saved/Screenshots/LXJ504_charmake_scene.png`；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；`StopPIE`。
+- 外景：`Tools/mcp.py -Toolset EditorToolset.EditorAppToolset -Tool CaptureViewport --args-file Saved/scratch/lxj504_exterior_args.json --out-file Saved/Screenshots/LXJ504_exterior.json` → png `LXJ504_exterior.png`；`lxj504_exterior_close_args.json` → `LXJ504_exterior_close.png`（`annotations` 六字段全 0，无网格/标签）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → OK（80 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：36 条 `GX_OBJECT` 与 8 个 MOD 的哈希冻结；8 个静态 glTF（材质去重）；7 个 MIC 与槽绑定；20 组 arch（含 2 个旧网格、3 张旧贴图修复）；36 个 prop actor 标签/位置/旋转/缩放/投影；commandlet 幂等 + GUI placement-only；编辑器读回检查；PIE 面板回归；外景/创建视角截图；日志/数据/工具/教训门禁。
+- **盲区**：道具不含 `.anm` 动画（客户端有）；地面仍是平地形+单色材质（未做 103.hfl tile 地面）；登录条 UI 未做；`54_nanju_water00` 旧贴图残留；仅一个外景机位 + 两个 close 机位；非均匀缩放的轴映射按坐标推导（未逐个对比原作画面）；`rotation +180` 沿用地图 17 实测约定（未对 103 单独做顶点级证明）；光照仍是项目日光。
+
+### 下一步候选（等 owner 选）
+
+1. 103 地面 tile 材质：`103.hfl`（256×256 格、200 cm、4 贴图：`Tile_58_00`/`Tile_103_floor01/02/03`，全 direction 0）+ `103.vch`（16×16 对象块、33×33）→ 烘 `ground_103_{index,atlas,macro,shade}.png` → `M_LZ_103_GroundTile`（世界位置 UV 配方复用 `replica_map_materials.make_ground_material`）→ 换到 `MX_LZ_103_TERRAIN`。
+2. 登录条 UI：固定客户端 `Image/2D/login_bar_bm_1024.tif` / `login_bar_tm_1024.tif`（`CharMake.cpp:58-59,212-233` 顶部 `(0,0)`、底部 `(0,640)` 在 1024×768 设计格）解码/导入并在 `ULXJCreationWidget` 顶部/底部 `UImage`；需确认 bm/tm 哪个是上/下。
+3. 道具动画（可选）：`login_flower00/tree00/light00/20_horse_01/02` 的 `.anm` 循环（需要骨骼/动画管线）。
+4. 字体：等 owner 截图或授权动态/受保护模块研究；未证实前不换字体。
+5. Widget Blueprint pilot（可选）或 世界外观（暂停，等 owner）。

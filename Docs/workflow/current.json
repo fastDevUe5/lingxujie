@@ -2,42 +2,38 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建角色收尾：文字+图集+数值条+选项中文已按固定客户端核实（LXJ-500/501/502/503）；LXJ-504 103 场景细化 I：外景 B 聚落 12 组 + 36 个 login 道具。",
+  "status": "done",
+  "phase": "创建角色收尾：103 场景细化 I（B 外景 12 组 + 36 login 道具）完成；下一步 103 地面 tile 材质 → 登录条 UI → 字体（需 owner）→ WBP；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-503",
-    "file": "Docs/tasks/LXJ-503-charmake-option-labels.md",
-    "commit": "a8531d8",
-    "summary": "LXJ-503：解码固定客户端 CharMake_SelectOption.bin（CMHFile 20151167/42/712 base 20150413，sha256 9e81996a…，GBK，8 行 42 项）；新增 Tools/prepare_char_make_options.py → Assets/UI/char_make/char_make_options.tsv；Tools/creation_data.py 改读该 TSV（旧研究表随研究区重建消失），MODS 指向 extracted/Character；重生成 char_make_options.json / CharMakeOptions.csv 并重导入 /Game/UI/DT_CharMakeOptions（42 行）。发型/脸型 32 项标签按固定客户端保留 1 基尾号（啡色短发1…黄色饿狼8、双办甜甜1…蓝色火焰8、鹰眼1…奇特8、可爱1…高贵8）；性别/衣/鞋/武器不变；dwHelperData（武器 2/4/3/5/6/7）只记 TSV。测试断言与文档同步。",
-    "verified": "py Tools/prepare_char_make_options.py → status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb，8 groups, 42 options；py Tools/creation_data.py --check → matches；py Tools/build_charmake_table.py --check → 42 rows；bash Tools/uepy.sh Tools/build_charmake_table.py → import ok；check_charmake_table.py → 42 行 label=啡色短发1/鹰眼1/双办甜甜1 等；浮窗 PIE SlateInspector Snapshot：名称/检测/发型/脸型/体型 + 侠士/啡色短发1/鹰眼1/剑，Click 发型右箭头 → 晴空长发2，Screenshot → Saved/Screenshots/LXJ503_charmake_option_labels.png；charmake_panel_check.py → CHARMAKE_PANEL: PASS failures=0；UBT build_all.sh --skip-level Result: Succeeded；run_tests.sh completed=23 failed=0 ALL TESTS PASSED；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK。编辑器收尾留 L_CharMake、PIE 已停、windows none。"
-  },
-  "next_task": {
     "id": "LXJ-504",
     "file": "Docs/tasks/LXJ-504-charmake-103-exterior-props.md",
-    "objective": "103 场景细化 I：把外景 B 聚落 12 组 arch 与固定客户端 103.map 的 36 个 login 道具按客户端变换装进 L_CharMake，面板/A 聚落/预览不回归。"
+    "commit": "cb9465e",
+    "summary": "LXJ-504：解码固定客户端 103.map 36 条 GX_OBJECT → 8 个 login 道具静态 glTF + plan（Tools/prepare_103_props.py）；build_creation_scene.py 放 103 全 20 组 arch（A 8 + B 12）+ 36 个 MX_LZ_103_PROP_* StaticMeshActor（7 个 M_LZ_103_PROP_* MIC，贴图 /Game/Replica/Textures/Map/*）；修两个旧网格（SM_LZ_STORE_02/SM_LZ_54_NANJU_WATER00 改用新 SM_LZ_103_*）与三张旧研究区 TIF 贴图（103_daco00/01、sky_creation00 → 新 T_LZ_103_*，sky 强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）；新增 Tools/charmake_scene_check.py。",
+    "verified": "py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36；bash Tools/build_charmake_scene.sh -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)（第二遍 0 新建）；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62 arch=20/20 props=36/36 mesh_ok=8/8）；GUI 重跑 builder PASS 同数；浮窗 PIE CHARMAKE_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ504_exterior.png、LXJ504_exterior_close.png、LXJ504_charmake_scene.png；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（80 lessons，L080）。编辑器留 L_CharMake 创建视角、PIE 已停、windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体；游戏内字体名未找到；需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。"
+      "reason": "（建议先）103 地面 tile 材质：103.hfl 256×256 格/200cm/4 贴图（Tile_58_00、Tile_103_floor01/02/03，direction 全 0）+ 103.vch → 烘 ground_103_*.png → M_LZ_103_GroundTile（世界位置 UV 配方）换到 MX_LZ_103_TERRAIN；现在地面仍是平地形单色。"
     },
     {
       "scope": "character",
-      "reason": "Widget Blueprint 面板 pilot（可选，布局编辑提速；项目现有记录倾向 C++ 树，需 owner 决定）：Designer 看布局 + C++ 父类逻辑，SlateInspector 验收。"
+      "reason": "登录条 UI：固定客户端 Image/2D/login_bar_bm_1024.tif / login_bar_tm_1024.tif（CharMake.cpp:58-59,212-233 顶部 0,0 底部 0,640，1024×768 设计格）解码导入并在 ULXJCreationWidget 上下 UImage；先确认 bm/tm 上下归属。"
     },
     {
       "scope": "character",
-      "reason": "103 场景细化：36 个 login 道具（login_flower*/tree/light/horse）、地面/登录条，走地图复刻的 build 管线；现在 L_CharMake 仍只有 8 组建筑 + 平地形。"
+      "reason": "道具动画（可选）：login_flower00/tree00/light00/20_horse_01/02 的 .anm 循环；需要骨骼/动画管线。"
     },
     {
       "scope": "character",
-      "reason": "界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对；若要在界面用助手提示需把 dwHelperData 加入 FCharMakeOptionRow（类布局变化）。"
+      "reason": "字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器字体；需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。"
     },
     {
       "scope": "character",
-      "reason": "世界外观继续暂停：等 owner 对创建界面确认后再谈；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
+      "reason": "Widget Blueprint 面板 pilot（可选，需 owner 决定）；世界外观继续暂停（等 owner 确认）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续完成创建角色这块功能（按之前建议顺序做创建界面收尾）。本轮完成选项中文核实。"
+  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成外景 B 聚落 + 36 道具，地面/登录条下一张卡。"
 }
