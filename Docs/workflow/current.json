@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "角色修正：LXJ-517 静态武器网格改挂点骨局部空间 inv(node_matrix)——静态武器 .mod 的 node_matrix = 手/前臂绑定矩阵，客户端 vertex = raw × inv(node_matrix) × 骨 result；现导出（忽略 node_matrix、均值居中）使剑在创建预览斜穿身前/握点离手 30 cm；同块答复「男性体型像女性」实测（创建男装配全是男部件/男骨架/缩放 1.0，观感来自 m004 侧转站姿投影 + 剑挂点错位 + 刘海）。",
+  "status": "done",
+  "phase": "角色修正：LXJ-517 完成——静态武器网格改挂点骨局部空间 raw×inv(node_matrix)（客户端 inv(node_matrix)×骨 result）；男性创建剑新资产 SM_CreationWeaponSwordM（13 件 commandlet 重导）；修复创建预览剑斜穿身前；实测答复「男性体型像女性」（男装配无混入，观感来自 m004 侧转站姿 + 剑挂点错位 + 刘海）；恢复 L_CharMake 与创建机位。",
   "last_completed": {
-    "id": "LXJ-516",
-    "file": "Docs/tasks/LXJ-516-player-world-motion-source.md",
-    "commit": "30841db",
-    "summary": "LXJ-516：世界玩家角色（ALXJCharacter → PlayerCharacter/SK_ManImport/SK_Man）的 stand_default/walk_default/run_default 仍是 Titan 家族（Titan.pak stand_default + 研究区 extracted/Titan walk/run，根骨平移 -1.40 m，布条骨键与 96 骨绑定差 136–141°；旧世界玩家靠 C++ FEET ONCE delta -104.6 落地）。改：extract_character_sources.py 加 m002/m003（Character.pak #2814/#2815 → Assets/Moxiang/client_sources/anm/）；export_player_character.py CLIP_MOTIONS 映射 stand_default→m001、walk_default→m002、run_default→m003、m_gum_01→m_gum_01，用 lxj_sources.sources.anm 解析并带 --clip-names 保持 SK_Man<clip> 资产名，导出后断言 glTF 动画名/源 basename；重导 character_current/m_character_stand.gltf（新旧仅 animations 变，通道 48/44/49/91→96/92/99/91；根骨 delta 由 -1.40 m → -0.05/-0.015/-0.105 m）；build_player_character.py 重导 UE 资产（PLAYER_CHARACTER_BUILD: PASS，slots=15 bad_material=0 bones=95 Bone_R=True；读回 2.000/0.800/0.767/2.033 s）；L_ReplicaMap17 PIE：PLAYER_SWORD PASS、FEET ONCE delta +21.5、AutoDrive CLIP->Run/Walk/Sword/Stand、截图 LXJ516_player_{stand,run,sword}.png；StopPIE 重开 L_CharMake 并设回相机 2624,-1853,156 yaw 0.3 pitch -6.4，CHARMAKE_SCENE PASS；文档 CHARACTER-PLAYER-REBUILD §6、CREATION-SCENE-RESEARCH §17、CREATION-PLAN、CHARACTER-ASSETS、lessons L095。",
-    "verified": "py Tools/extract_character_sources.py --check RESULT: store complete（store 16 anm，m002 sha 0a3dec67… / m003 2cf59d07…）；py Tools/export_player_character.py clip stand_default m001 / walk_default m002 / run_default m003 / m_gum_01 m_gum_01、PLAYER_CHARACTER_EXPORT: PASS（gltf_sha256 804a1633…）；新旧 gltf nodes/meshes/skins/materials/scenes 同、仅 animations 变，根骨平移 delta stand (0.003,0.046,-0.052)/walk (-0.004,0.006,-0.015)/run (0.002,0.025,-0.105)；bash Tools/uepy.sh Tools/build_player_character.py PLAYER_CHARACTER_BUILD: PASS（slots=15 bad_material=0 bones=95 Bone_R=True）；编辑器读回 SK_Manstand_default 2.000 s / walk 0.800 s / run 0.767 s / m_gum_01 2.033 s；L_ReplicaMap17 PIE（StartPIE options {}）：player_weapon_check PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword（ANIM_STATE Stand，WEAPON_TO_BONE_R_DISTANCE_CM 0.0）；FEET ONCE soles 3684.3 capsule 3705.8 delta +21.5（旧 -104.6）；日志 CLIP -> Run (speed 34) / CLIP -> Walk (speed 578) / AUTODRIVE: swing at 2.5s / CLIP -> Sword (speed 495) / CLIP -> Stand (speed 0)；HighResShot 截图 LXJ516_player_stand.png / LXJ516_player_run.png / LXJ516_player_sword.png；StopPIE → load_map L_CharMake → camera 2624,-1853,156 yaw 0.3 pitch -6.4 → charmake_scene_check CHARMAKE_SCENE: PASS failures=0、Status 65 actors windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (95 lessons, L095)。"
-  },
-  "next_task": {
     "id": "LXJ-517",
     "file": "Docs/tasks/LXJ-517-weapon-mesh-bone-local.md",
-    "objective": "静态武器导出改挂点骨局部空间 raw×inv(node_matrix)（replica_model_gltf.build_model bone_local；export_creation_weapons 静态+11210→SM_CreationWeaponSwordM）；build_creation_weapons gum2 两材质；LXJFrontEndModes row 0 男剑路径；commandlet 重导 13 件；读回+PIE 截图对照客户端公式；恢复 L_CharMake 机位"
+    "commit": "786aa65",
+    "summary": "LXJ-517：owner「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了」→ 实测创建男装配 23000/m_hand01/27000 + m_hair01/m_face01 全是男部件、男 96 骨骨架（关节同 m_body01；女 w23000/w_body01 不同、裙宽 88.6 vs 59.2 cm）、身高 168.8 cm≈客户端 170、Height/Build 0.5→缩放 1.0，无女性混入；观感来自 m004 侧转站姿（投影肩宽/身高 0.18 vs 参考/m001 0.32）+ 剑挂点错位。根因：静态武器 .mod 的 node_matrix 精确等于所挂手/前臂骨绑定矩阵（11210/15210/17250=Bip01 R Hand、19210=Bip01 L Hand、21210_r/l=Bip01 R/L Forearm，dR 0.000/dt 0.00），客户端 vertex = raw×inv(node_matrix)×骨 result（GXObject.cpp PostAttach、geom_obj.cpp ResetTransform/CommitDevice、object.cpp SetFrame）；旧导出忽略 node_matrix、顶点均值居中 → UE 挂 Bone_R 得 (raw−mean)×boneWorld（握点离手 30 cm、偏转~90°）。改：replica_model_gltf.build_model(bone_local)（位置/法线×inv(node_matrix)、centre=0）；export_creation_weapons.py 静态件 bone_local=True + 男性剑 11210→SM_CreationWeaponSwordM（13 件）+ --check 独立 bone_local 断言；build_creation_weapons.py 加 gum2 两块材质（按 shine 选、按名索引）；LXJFrontEndModes.cpp row 0 男剑新资产（女仍 SM_PlayerSword）、LXJCreationWidget.cpp 期望、build_creation_scene.py/charmake_scene_check.py stand-in 剑；重导 13 glTF → commandlet（关 GUI）CREATION_WEAPONS_BUILD PASS (13/13) → Live Coding 不 patch 静态表数据 → 关编辑器 UBT build_all.sh --skip-level（模块 20:03:19）→ 重开 + SetupLayout → build_creation_scene 重建 stand-in → 读回 + 浮窗 PIE + 截图 LXJ517_charmake_male_sword.png（剑尖右上与离线客户端公式同向）；文档 CHARACTER-WEAPON §9、CREATION-SCENE-RESEARCH §18、CREATION-PLAN、lessons L096。",
+    "verified": "py Tools/export_creation_weapons.py --check → 13/13 OK（静态件 bone_local 1.4e-8..1.2e-7 m、镜像 err 0；新增 creation_weapons/11210.gltf）；py Tools/build_creation_weapons.py --verify-inputs → 13 models / 16 blocks / 7 materials CREATION_WEAPONS_INPUTS: PASS；bash Tools/import_creation_weapons.sh → CREATION_WEAPONS_BUILD: PASS (13/13)（日志 creation_weapons_import.log：M_Char_gum2/M_Char_gum2_nospec 新建，读回 11210 bounds_extent=(13.45,78.97,4.21) 等与 glTF 骨局部同）；bash Tools/build_all.sh --skip-level → Result: Succeeded（模块 20:03:19）；bash Tools/uepy.sh Tools/creation_weapons_check.py → CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0（BOUNDS 11 行 ue==gltf_bone_local）；charmake_scene_check.py → CHARMAKE_SCENE: PASS failures=0；浮窗 PIE（StartPIE PlayMode_InEditorFloating）：charmake_panel_check → CHARMAKE_PANEL: PASS failures=0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0；creation_weapons_check.py → CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；HighResShot 截图 Saved/Screenshots/LXJ517_charmake_male_sword.png（右手握柄腰侧、剑尖斜向画面右上，离线客户端公式 sword_client_m004.png 同向，并排对照 Saved/scratch/lxj517/after_client_vs_pie.png）；编辑器视角 Saved/scratch/lxj517_view2.png；StopPIE → 机位 2624,-1853,156 yaw 0.3 pitch -6.4 → CHARMAKE_SCENE PASS、Status 65 actors windows none；creation_motions_check PASS；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (96 lessons, L096)。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "气泡文字（助手对话 150 条）：需研究区取回 CMHFile base 15042016 的 AES 密钥（145 个 blocked 记录，含 Helper_Msg.bin / Help_Msg.bin / Help_HyperText.bin / ChatTipMsg.bin 等）；拿到后工程侧把文本灌入 HelperSpeechText（当前留空）并逐页验证。"
+      "reason": "世界玩家剑挂点修正：SM_PlayerSword（/Game/Replica/Characters/Character/11210 复制件）仍是旧模型空间居中网格，且世界玩家 SK_Man（character_current/m_character_stand.gltf）未镜像、与创建骨架手性相反——可给世界玩家导出 --mirror-x 统一手性后换骨局部 SM_PlayerSword（重导 character_current、L_ReplicaMap17 PIE 验证落地/持剑并恢复 L_CharMake 机位）。"
     },
     {
       "scope": "character",
-      "reason": "女性剑 w11210：w11210.mod 与 11210.mod 同为 190 顶点/310 三角/同 UV 同拓扑，但顶点位置不同（11210 z 长 157 cm、w11210 z 长 115 cm，bounds 不同，非 X 镜像）——女性武器行 0 仍用 SM_PlayerSword；可把 w11210 走现有武器管线导入为女剑并接 SetPreviewWeaponVisible 行 0（需核对 gum2 材质/挂点朝向）。"
+      "reason": "气泡文字（助手对话 150 条）：需研究区取回 CMHFile base 15042016 的 AES 密钥（145 个 blocked 记录，含 Helper_Msg.bin / Help_Msg.bin / Help_HyperText.bin / ChatTipMsg.bin 等）；拿到后工程侧把文本灌入 HelperSpeechText（当前留空）并逐页验证。"
     },
     {
       "scope": "character",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了，请彻底弄明白」→ LXJ-517：底层实测男装配无混入女性；修静态武器挂点骨局部空间（客户端 inv(node_matrix)×骨 result），男性创建预览剑/刀/枪/弓/暗器回到正确握持朝向；女性线继续暂停。"
+  "owner_instruction": "owner 2026-12-17：「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了，请彻底弄明白」→ LXJ-517 完成：实测男装配无混入女性（男部件/男骨架/缩放 1.0）；修静态武器挂点骨局部空间 raw×inv(node_matrix)（客户端公式），男性创建剑 SM_CreationWeaponSwordM，PIE 截图剑尖朝右上与客户端公式同向；默认站姿 m004 按客户端源码未改。女性线继续暂停。下一步等 owner 选（候选第 1 项：世界玩家剑挂点/手性）。"
 }
