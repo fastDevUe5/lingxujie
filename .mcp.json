@@ -19,6 +19,11 @@
 			{
 				"CORTEX_PROJECT_DIR": "C:/Users/tk/Desktop/lingxujie"
 			}
+		},
+		"context7":
+		{
+			"type": "http",
+			"url": "https://mcp.context7.com/mcp"
 		}
 	}
 }

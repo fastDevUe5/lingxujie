@@ -28,9 +28,9 @@
   },
   {
    "pattern": "Call to unknown method \"server/discover\"",
-   "count": 2,
-   "reason": "The DSH MCP client probes server/discover; the Unreal MCP server does not implement that method and logs it. It is a client protocol probe, not a project error.",
-   "recorded": "2026-11-30"
+   "count": 8,
+   "reason": "MCP clients (DSH and Claude Code 2.1.332, which probes server/discover on each connect/health check) call a method the Unreal MCP server does not implement and it logs an error. It is a client protocol probe, not a project error. Raised 2 -> 8 on 2026-12-17 after four probes from the tooling-setup health checks (12:42 x2, 14:26, 15:13 local); each new client connection adds one.",
+   "recorded": "2026-12-17"
   },
   {
    "pattern": "LogLayoutService: While key",
