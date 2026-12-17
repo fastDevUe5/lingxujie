@@ -14179,3 +14179,42 @@ py Tools/harvest_skill.py --check   # class register is up to date
 - **覆盖**：两份 MCP 配置与连接健康检查；AllToolsets/Cortex 插件加载日志 + Cortex TCP get_status；uv 依赖安装与 venv；编辑器重启后默认视口/布局；日志与工作流门禁。
 - **盲区**：当前 Claude Code 会话启动时 `cortex_mcp`/`context7` 还未出现在 `.mcp.json`，需新开会话（或 `/mcp` 重载）才能调用 `cortex_mcp_*`/context7 工具（已验证：cortex_mcp stdio 握手 37 工具 + `reflect_cache_status` 调用成功；context7 匿名端点 initialize/tools/list 成功）；`cortex-setup` 的 schema 刷新/onboard 流程与 `.cortex/context.md` 内容填充未跑；`Tools/editor_restart.py` 的 restart 分支对运行中的编辑器是 no-op、对已关闭编辑器直接退出（工具缺口，未修）。
 
+## 549. LXJ-507 完成：L_CharMake 11 个有 .anm 的 103 道具换成 SkeletalMesh + AnimSequence 循环动画（2026-12-17）
+
+## 549. LXJ-507 完成：L_CharMake 11 个有 `.anm` 的 103 道具换成 SkeletalMesh + AnimSequence 循环动画（2026-12-17）
+
+### 结论
+
+- **LXJ-507 完成：固定客户端 103 的 11 个有 `.anm` 的 login 道具由静态网格换成骨骼网格循环播放动画**：`login_flower00`×2 / `login_flower01`×4 / `login_flower02`×1（共用 `login_flower00.anm`，4.9667 s，无骨骼、ANM 逐网格对象驱动，节点绑定 scale≈0.6）、`login_tree00`×1（9.9667 s，31 骨、16 根有 rot 轨，22 网格挂骨）、`login_light00`×1（3.9667 s，24 骨、20 根有 rot 轨，18 网格全挂骨）、`20_horse_01`/`20_horse_02` 各 1（3.3000 s，key step 3，29 骨，身体 physique 蒙皮 + add 挂骨 4）；其余 **25 个 `login_flower03`**（无 `.chr`/`.anm`）仍 `StaticMeshActor`。
+- **数据侧**：新增 `Tools/prepare_103_prop_anim.py`（纯标准库；5 `.anm` + 7 `.mod` sha256 冻结；`--verify` 字节一致）→ `Saved/CharMakePropAnim/gltf/<stem>.gltf` ×7（内嵌 base64，每模型 1 mesh + 1 skin + 1 animation；`Root` 恒等根 + MOD 骨骼 + 花瓣网格对象 joint；刚性件权重 1.0 挂父 joint、`horse-01` 用 physique `bone_records`；ANM 偏移 `(ticks-160)/4800`、四元数 `(-qx,qy,qz,qw)`；无 scale 轨但绑定 scale≠1 的 joint 补常量 scale 通道；绑定姿态顶点/法线/UV/绕序与静态导出器**逐顶点一致**自检；输出 `PROP_ANIM: PASS models=7 animated=11 static=25`）。
+- **引擎侧**：pilot（GUI 编辑器内导入 `login_light00`、`login_flower00` 共 10 资产）读回长度 3.9667 / 4.9667 s → 关编辑器（`editor_restart.py --action close`，记录在 `Saved/editor_restarts.json`）跑官方 commandlet `bash Tools/build_charmake_scene.sh` 两次（首遍 5 个新导入，次遍 0 新建，幂等）；`Tools/build_creation_scene.py` 现在导入 `/Game/Moxiang/Skeletal/CharMakeProps/<stem>/<stem>/SkeletalMeshes/SK_LZ_103_PROP_<STEM>{,_Skeleton,_PhysicsAsset,_Anim}`、槽绑定既有 `M_LZ_103_PROP_*` MIC、11 个 placement 用 `SkeletalMeshActor`（同标签/位置/旋转/缩放/cast_shadow，`AnimationSingleNode` + `AnimationData` saved_looping/saved_playing/saved_position=0/saved_play_rate=1 存盘，并 `SetAnimation`+`Play(true)`）；`Tools/charmake_scene_check.py` 改查 11 动画 actor + 25 静态 actor + 静态/骨骼网格材质槽。
+- **验证**：`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`；重启后 `CHARMAKE_SCENE: PASS failures=0`（`actors=62 prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7`）；浮窗 PIE 两次相位读回 `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0`（dt=2.970 s，位置推进且环绕；骨骼世界位移 flower 101.6 cm/79.0°、light 74.6 cm/65.8°、tree 43.6 cm、horse 1.7–1.8 cm）；`CHARMAKE_PANEL: PASS failures=0`；截图 `LXJ507_charmake_pie.png`（创建界面不变）、外景隔约 1 s 两帧 `LXJ507_exterior_t2/t3.png`（纯标准库 PNG diff 2.89% 变化集中在树/花/灯区；`t0/t1` 是 PIE 刚启动光照预热帧不作动画证据）；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro check OK`（82 lessons，新增 L082）。编辑器留 `L_CharMake` + 创建视角 `2000,-3200,200 yaw 90 pitch -5.1`、PIE 已停、`windows: none`。
+- 未做/盲区：未与客户端播放逐帧对照（相位/速度按 ANM 30 fps 推导）；花瓣循环首尾不闭合（数据本身：最差 169°/1.5 m；树/灯/马闭合 ≤1.6°）；无 scale 轨对象按"首帧=绑定姿态"补常量 scale；`needs_chunk_transform` 沿用静态导出器启发式；ANM 第四轨（morph/UV）未做；骨骼名被 `read_name` 按 GBK 解码成乱码（mod/anm 两侧一致故匹配，UE 侧 Interchange 规范成 `Bip01-R-UpperArm` 等，FName 不区分大小写，轨道正常绑定）；导入产生的模型私有 `Materials/<slot>` 占位 MIC 未删；原静态 `SM_LZ_103_PROP_*`（7 个动画模型）保留未删但不再放置。
+
+### 官方机制三问
+
+1. **官方机制**：道具动画走官方骨骼动画路径：glTF 2.0（`skins` + `animations`，`LINEAR` 采样）→ Interchange `UAssetImportTask` 导入 `SkeletalMesh` + `Skeleton` + `PhysicsAsset` + `AnimSequence`；场景用 `ASkeletalMeshActor` 的 `USkeletalMeshComponent`：`SetAnimationMode(EAnimationMode::AnimationSingleNode)` + `FAnimationSingleNode` 播放，持久化播放参数用 `FSingleAnimationPlayData`（`AnimationData`，`SkeletalMeshComponent.h:450`、`SingleAnimationPlayData.h:12-37`，加载时 `AnimationData.Initialize()` 应用）；循环= `Play(true)`/`saved_looping`。
+2. **官方名字**：`UAssetImportTask`（Interchange glTF）、`USkeletalMesh`/`USkeleton`/`UAnimSequence`、`USkeletalMeshComponent::SetAnimationMode` / `SetAnimation` / `Play` / `SetSkeletalMeshAsset`、`EAnimationMode::AnimationSingleNode`、`FSingleAnimationPlayData`（`AnimToPlay`/`bSavedLooping`/`bSavedPlaying`/`SavedPosition`/`SavedPlayRate`）、`USkeletalMeshComponent::GetSingleNodeInstance`、`UAnimationLibrary::GetBonePoseForFrame`（读回轨道）、`EVisibilityBasedAnimTickOption`（`SkinnedMeshComponent.h:96-115`，L082）。
+3. **与官方差**：客户端是 MOD 对象层级 + ANM 局部关键帧的 delta 绑定（行向量矩阵 / ANM 四元数为空间旋转的逆），这里烘成标准 glTF skin+Bind pose（IBM=inverse(bindWorld)）与 animation 通道，平移/旋转换轴沿用静态道具 X 镜像约定；保持 `L_CharMake` 既有 actor 标签/变换四元数与静态网格逐顶点一致；没有为动画新写播放系统或 C++。
+
+### 验证
+
+- `py Tools/prepare_103_prop_anim.py` → 7 行模型统计（joints/animated/ch/frames/duration/verts/tris/f0_err：flower00 15/14/42/150/4.9667 s/778/984；flower01 19/18/53；flower02 6/5/15；tree00 32/16/16/300/9.9667 s/1086/648；light00 25/20/20/120/3.9667 s/1744/1752；horse01 30/25/35/100/3.3000 s/562/618；horse02 30/23/32/534/596）+ `PROP_ANIM: WROTE plan_sha256=df2f6e68… gltfs=7`；`--verify` → `PROP_ANIM: PASS models=7 animated=11 static=25`。
+- pilot `bash Tools/uepy.sh Saved/scratch/lxj507_pilot_import.py` → `PILOT: PASS imported=2/2 assets=10`（`SK_LZ_103_PROP_LOGIN_LIGHT00(_Anim)` length 3.9667、`…FLOWER00(_Anim)` length 4.9667；slots `103_daco00_TIF` / `flower00_TGA`）。
+- `bash Tools/build_charmake_scene.sh`（commandlet，GUI 关闭）→ 首遍 `props: 36 of 36 placed (anim=11/11 static=25/25; … 5 created anims, 0 problems)`，`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`；次遍 `0 created anims` 同 PASS。
+- 重启编辑器（`EditorGuard.ps1 -Action restart` + `SetupLayout.ps1`）后 `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=62 arch=20/20 props=36/36 prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`。
+- 浮窗 PIE（`StartPIE PlayMode_InEditorFloating`）：`Saved/scratch/lxj507_pie_anim_check.py` 两次 → 11 个组件 `mesh=SK_LZ_103_PROP_<STEM>`、`anim=<…>_Anim`、`ANIMATION_SINGLE_NODE`、`playing=True`、`loop=True`、`rate=1.00`、`pos` 推进并环绕（light 跨过 3.967 周长）、骨骼世界位移/转角（flower 101.6 cm/78.99°、light 74.6 cm/65.83°、tree 43.6 cm、horse 1.7–1.8 cm）→ `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0`；`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；SlateInspector Windows select(2)+Screenshot → `Saved/Screenshots/LXJ507_charmake_pie.png`；CaptureViewport 外景 `LXJ507_exterior_t2/t3.png`，`py Saved/scratch/lxj507_png_diff.py …` → `changed=20108 (2.89%)` 集中在右上树/花/灯格；`StopPIE`、`lxj507_set_camera.py` 恢复创建视角并保存关卡。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → `RESULT: OK`（82 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：5 个 `.anm` + 7 个 `.mod` 哈希冻结与 7 个 skinned glTF 的确定性重建（`--verify`）；绑定姿态与静态网格顶点/法线/UV 逐顶点一致；ANM 局部 key 与绑定矩阵首帧一致性（pos ≤0.012 m，rot flower01 最差 0.29 因该花瓣首帧姿态偏离绑定）；30 fps 时间跨度 = `lastFrame/frameSpeed`；pilot 导入读回；commandlet 全量导入 + 幂等；`L_CharMake` 11 个 SkeletalMeshActor（标签/位置/旋转/缩放/投影/骨骼网格/动画/单节点/AnimationData/时长）与 25 个静态 actor、静态+骨骼材质槽；浮窗 PIE 播放/循环/时间推进/骨骼位移（瞬态 tick 选项，L082）；创建面板回归；外景两帧像素差；日志/工作流/数据/工具/教训门禁。
+- **盲区**：未与固定客户端实际运行画面逐帧对照（相位/速度按 ANM 30 fps 推导）；花瓣循环首尾不闭合（ANM 数据本身）；无 scale 轨对象保持绑定 scale 属推断（按首帧=绑定姿态补常量 scale 通道）；`needs_chunk_transform` 沿用静态导出器启发式（被变换的树/灯子块未逐个核对）；ANM 第四轨（morph/UV）未做；骨骼名 GBK 乱码（仅显示层面，匹配正常）；导入占位 MIC 未删；编辑器非 PIE 视口不保证可见道具 Pose 刷新（引擎 `OnlyTickPoseWhenRendered` 默认行为，创建视角看不到 B 外景道具）。
+
+### 下一步候选（等 owner 选）
+
+1. 参考截图逐项对照：创建界面/外景与原作差异（B 外景门楼在项目日光 yaw 35 背光面偏暗、`login_bar_bm_logo_1024` 厂牌版未用、花瓣循环首尾、`54_nanju_water00` 旧贴图）等 owner 决定。
+2. 字体（#FONTIDX 2）：固定客户端无字体文件、需 owner 提供原作截图或允许受保护模块/动态研究；未证实前不换字体。
+3. Widget Blueprint 面板 pilot（可选，需 owner 决定）。
+4. 小清理（可选，需 owner 决定）：骨骼名按 cp949 正确解码重导、删除导入产生的模型私有 `Materials/` 占位 MIC 与未用的 7 个静态 `SM_LZ_103_PROP_*` 网格。
+5. 世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。

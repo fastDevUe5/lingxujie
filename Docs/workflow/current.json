@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建角色收尾：103 场景细化（B 外景+36 道具/地面 tile/登录条 UI）完成（LXJ-504/505/506）。下一步建议：道具 ANM 动画（可选）→ 字体（需 owner 截图/授权）→ WBP（可选）；世界外观暂停。",
+  "status": "done",
+  "phase": "创建角色收尾：103 场景细化完成（B 外景 + 36 道具 / 地面 tile / 登录条 UI LXJ-504/505/506 + 11 个道具 ANM 循环动画 LXJ-507）。下一步建议：参考截图逐项对照（等 owner）→ 字体（需 owner 截图/授权）→ WBP（可选）；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-506",
-    "file": "Docs/tasks/LXJ-506-charmake-login-bars.md",
-    "commit": "4f5f9cc",
-    "summary": "LXJ-506：新增 Tools/prepare_login_bars.py 解码固定客户端 Image/2D/login_bar_tm_1024.tif（顶，opaque rows 0..75）/ login_bar_bm_1024.tif（底，52..127）→ T_LoginBarTop/Bottom.png → /Game/UI/CharMake/T_LoginBarTop/Bottom（UI 纹理组/无 mip/TC_EDITOR_ICON/sRGB）；LXJCreationWidget.cpp 新增 MakeFullTextureImage，在 Root 上对话框之前加 LoginBarTop（anchors 0,0-1,0 offsets 0,0,0,128）与 LoginBarBottom（anchors 0,1-1,1 offsets 0,-128,0,128），panel check Required 加入两个名字。",
-    "verified": "py Tools/prepare_login_bars.py -> LOGIN_BARS: PASS bars=2（TIF sha 00c25ddf/3271c6c3；PNG ba618cb9/4e615796）；TextureTools import_file -> T_LoginBarTop/T_LoginBarBottom（1024x128 UI/sRGB/TC_EDITOR_ICON）；live_compile.ps1 -> Live coding succeeded 两次；浮窗 PIE SlateInspector Snapshot 两条 image pos=643,371 size=1362,128 与 pos=643,973 size=1362,128，面板文本不变；Screenshot -> Saved/Screenshots/LXJ506_login_bars.png；charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17。PIE 已停，编辑器留 L_CharMake 创建视角、windows none。"
-  },
-  "next_task": {
     "id": "LXJ-507",
     "file": "Docs/tasks/LXJ-507-charmake-prop-anim.md",
-    "objective": "L_CharMake 的 11 个有 .anm 的 103 道具改为 SkeletalMesh + AnimSequence 循环播放（绑定姿态同现静态网格；25 个 flower03 仍静态）"
+    "commit": "e63419e",
+    "summary": "LXJ-507：新增 Tools/prepare_103_prop_anim.py（纯 stdlib，5 .anm + 7 .mod → 7 个 skinned animated glTF，绑定姿态与静态网格逐顶点一致，30 fps，PROP_ANIM: PASS models=7 animated=11 static=25）；build_creation_scene.py 经 Interchange 导入 SkeletalMesh/Skeleton/PhysicsAsset/AnimSequence 到 /Game/Moxiang/Skeletal/CharMakeProps/<stem>/…，11 个有 .anm 的 placement 改为 SkeletalMeshActor（AnimationSingleNode + AnimationData 存盘 looping/playing），25 个 login_flower03 仍静态；charmake_scene_check.py 读回 11 动画 actor + 25 静态 + 材质槽。",
+    "verified": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25；bash Tools/build_charmake_scene.sh（GUI 关闭）-> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)，第二遍 0 created anims；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7）；浮窗 PIE lxj507_pie_anim_check.py 两次 -> PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0；charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；截图 LXJ507_charmake_pie.png、LXJ507_exterior_t2/t3.png（PNG diff 2.89%）；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82 lessons）。编辑器留 L_CharMake 创建视角 2000,-3200,200 yaw90 pitch-5.1，PIE 已停，windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（可选）道具 ANM 动画：login_flower00/tree00/light00/20_horse_01/02 的 .anm 循环；需要骨骼/动画管线（当前 36 个 login 道具为静态摆放）。"
+      "reason": "参考截图逐项对照（等 owner 决定）：B 外景门楼在项目日光 yaw 35 背光面偏暗、login_bar_bm_logo_1024 厂牌版底条未用、花瓣循环首尾不闭合（ANM 数据本身）、54_nanju_water00 旧贴图。"
     },
     {
       "scope": "character",
@@ -31,7 +27,7 @@
     },
     {
       "scope": "character",
-      "reason": "对照与原作差异：创建界面参考截图逐项对照（B 外景门楼在项目日光 yaw 35 背光面偏暗、外景道具动画、登录条厂牌版 login_bar_bm_logo_1024.tif 是否启用），等 owner 决定。"
+      "reason": "小清理（可选，需 owner 决定）：骨骼名按 cp949 正确解码重导、删除导入产生的模型私有 Materials/ 占位 MIC 与未用的 7 个静态 SM_LZ_103_PROP_* 网格。"
     },
     {
       "scope": "character",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成 LXJ-504 外景+36 道具、LXJ-505 地面 tile 材质、LXJ-506 登录条 UI。"
+  "owner_instruction": "owner 2026-12-17 说 ok, 继续：按 current.json next_candidates 第 1 项执行 LXJ-507（11 个有 .anm 的 103 道具循环动画）；字体/WBP/世界外观等需 owner 决定。"
 }
