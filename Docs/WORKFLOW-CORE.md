@@ -103,6 +103,7 @@
 | L077 | measured | 编辑器 Python 取 flow 子系统用 unreal.LXJFlowSubsystem.get(world)；SubsystemBlueprintLibrary 未暴露 | PIE/编辑器 Python 测试要取 flow 子系统时直接调用项目 UCLASS 的静态 BlueprintPure Get(world)（unreal.LXJFlowSubsystem.get(world)）；不要依赖未暴露的 SubsystemBlueprintLibrary。 | bash Tools/uepy.sh Saved/scratch/probe_flow_python.py -> flow via get = <...Class 'LXJFlowSubsystem'>；select_commit_def.py -> FLOW: character committed | documented |
 | L078 | observed | Live Coding 后函数内 static 局部初始化不会刷新（UI 字符串停在旧值） | 改 Live Coding 路径的字符串/数组时，不要用函数内 static 初始化（保留首次执行值）；改普通局部，或在验证前走真实 UBT/新进程；验收看真实控件文本。 | — | documented |
 | L079 | observed | 编辑器不是本会话拉起时磁盘模块可能是旧 DLL：Live Coding-only 会话后重启编辑器，要先 live_compile 再验证 PIE | 新拉起的编辑器（或重启后）在验证 PIE 前先跑 py Tools/live_compile.ps1 或确认磁盘模块时间戳晚于最后一次 C++ 源码改动；不要拿未重链的旧 DLL 输出判回归 | powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> 期望 result: Live coding succeeded，然后再 StartPIE/Snapshot + bash Tools/uepy.sh Saved/scratch/check_charmake_table.py -> table rows=42 with label=啡色短发1（数据层独立证据） | documented |
+| L081 | observed | 反复 load_level 同一关卡后再 CaptureViewport 让编辑器主线程死锁（HungAppWindow）；检查脚本先比对当前关卡 | 当前已在目标关卡时不要再调 LevelEditorSubsystem.load_level；检查/验证脚本先读 UnrealEditorSubsystem.get_editor_world 路径比对，只有不同才 load。编辑器真死锁时 WM_CLOSE 无效：记录事故、结束进程、EditorGuard -Action restart + SetupLayout 重建并读回验证 | bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0，且当前关卡已是 L_CharMake 时日志不再新增 MAP LOAD L_CharMake + Saved/Logs/LingXuJie.log 最后一行停在 03:30:15 run_python dispatch；Saved/Crashes 无新崩溃目录 | documented |
 
 ## 重复错误升级
 

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建角色收尾：103 场景细化 I（B 外景 12 组 + 36 login 道具）完成；下一步 103 地面 tile 材质 → 登录条 UI → 字体（需 owner）→ WBP；世界外观暂停。",
+  "status": "in_progress",
+  "phase": "创建角色收尾：103 场景细化 II——地面 tile 材质（LXJ-505）；下一步登录条 UI。",
   "last_completed": {
     "id": "LXJ-504",
     "file": "Docs/tasks/LXJ-504-charmake-103-exterior-props.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-504：解码固定客户端 103.map 36 条 GX_OBJECT → 8 个 login 道具静态 glTF + plan（Tools/prepare_103_props.py）；build_creation_scene.py 放 103 全 20 组 arch（A 8 + B 12）+ 36 个 MX_LZ_103_PROP_* StaticMeshActor（7 个 M_LZ_103_PROP_* MIC，贴图 /Game/Replica/Textures/Map/*）；修两个旧网格（SM_LZ_STORE_02/SM_LZ_54_NANJU_WATER00 改用新 SM_LZ_103_*）与三张旧研究区 TIF 贴图（103_daco00/01、sky_creation00 → 新 T_LZ_103_*，sky 强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）；新增 Tools/charmake_scene_check.py。",
     "verified": "py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36；bash Tools/build_charmake_scene.sh -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)（第二遍 0 新建）；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62 arch=20/20 props=36/36 mesh_ok=8/8）；GUI 重跑 builder PASS 同数；浮窗 PIE CHARMAKE_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ504_exterior.png、LXJ504_exterior_close.png、LXJ504_charmake_scene.png；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（80 lessons，L080）。编辑器留 L_CharMake 创建视角、PIE 已停、windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-505",
+    "file": "Docs/tasks/LXJ-505-charmake-103-ground-tiles.md",
+    "objective": "103.hfl/103.vch + 4 tile DDS 烘 ground_103_*.png → T_LZ_103_Ground* + M_LZ_103_GroundTile → 换到 MX_LZ_103_TERRAIN。"
+  },
   "next_candidates": [
     {
       "scope": "character",

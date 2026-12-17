@@ -153,3 +153,48 @@ bash Tools/charmake_scene_check.py   # 编辑器内 bash Tools/uepy.sh Tools/cha
 **盲区（不得声称）**：道具不含 `.anm` 动画（客户端 `login_flower00/tree00/light00/horse` 有动画）；地面仍是
 103 平地形+单色材质（tile 地面另卡）；登录条 UI 未做；`54_nanju_water00` 仍用旧贴图；仅测一个外景机位；
 A 聚落/相机/面板未改。
+
+## 7. LXJ-505：103 地面 tile 材质（2026-12-17 实测）
+
+**来源（只读固定客户端 `extracted/Map`）**：`103.hfl`（sha256 `60333632…`；header 256×256 格、tile_size 200、
+extent 51200；texture table 4 项：prefix 0 `Tile_58_00.TGA`、1 `Tile_103_floor01.TGA`、2 `Tile_103_floor02.TGA`、
+3 `Tile_103_floor03.TGA`；cells 65536：slot0 64135 / slot1 1369 / slot2 16 / slot3 16，direction 全 0；slot1 区域
+client x 15400–22200 z 0–9000 = 天安楼外景院落，A 聚落走 slot0）、`103.vch`（16×16 对象块 ×33×33 = 1,115,136 字节）、
+4 个 64×64 DXT1 tile DDS（`tile_58_00.dds`、`tile_103_floor01/02/03.dds`；`tile_103_floor00.dds` 未被表引用）。
+哈希冻结在 `Tools/prepare_103_ground.py`。
+
+**工具链**：
+
+- `py Tools/prepare_103_ground.py`（纯 Python；`--verify`）：`parse_hfl` 校验 → `dds_to_png.decode` 4 个 tile →
+  烘 `Assets/Moxiang/tiles103/ground_103_{index,atlas,macro,shade}.png`（index 256×256 R=slot G=direction；
+  atlas 512×512 8×8×64；macro 256×256 每格平均色；shade 513×513 来自 103.vch）+ `Saved/CharMakeGround/ledger.json`。
+- `bash Tools/uepy.sh Tools/build_charmake_ground.py`（编辑器内；5 个新资产 ≤12 可直接 GUI 建）：导入
+  `/Game/Moxiang/T_LZ_103_Ground{Index,Atlas,Macro,Shade}`（选项沿用 `replica_map_materials.GROUND_TEXTURE_OPTIONS`：
+  index/shade sRGB off + nearest/TC_HDR/no-mip，atlas/macro sRGB on + TC_DEFAULT/simple mip）→ 建
+  `/Game/Moxiang/M_LZ_103_GroundTile`（`replica_map_materials.make_ground_material` 世界位置 UV 配方：
+  `uv=(WorldPos.x,-WorldPos.y)/51200`、256 格、8×8 atlas、direction 位、macro 淡入、vch shade；只把该模块的
+  `MATERIAL_ROOT/GROUND_TEX_DIR/MASTER_GROUND` 指到 `/Game/Moxiang`，不碰地图 17 的 `/Game/Replica/...`）→
+  `set_material(0)` 给 `MX_LZ_103_TERRAIN` 并保存关卡。`GROUND_BUILD: PASS`。
+- `Tools/build_creation_scene.py` 的 `build_terrain()` 优先加载 `M_LZ_103_GroundTile`（没有才退回单色 `M_LZ_103_Ground`）。
+- `Tools/charmake_scene_check.py` 增加地形材质 + 4 纹理引用 + 纹理选项读回，且当前已是目标关卡时不再 `load_level`。
+
+**复现与期望**：
+
+```bash
+py Tools/prepare_103_ground.py
+# 期望：4 tile slot/cells 行 + directions {'0': 65536} + 4 PNG sha256；GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200
+py Tools/prepare_103_ground.py --verify
+# 期望：GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200
+bash Tools/uepy.sh Tools/build_charmake_ground.py
+# 期望：GROUND_BUILD: PASS（CREATED_TEXTURE ×4 + CREATED_GROUND_MATERIAL M_LZ_103_GroundTile）
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0
+```
+
+**截图**：`Saved/Screenshots/LXJ505_charmake_ground.png`（PIE 创建视角：A 聚落院落地面的 `Tile_58_00` 原石板
+tile，角色/墙/面板不变，`CHARMAKE_PANEL: PASS failures=0`）；`LXJ505_exterior.png` / `_close.png`（B 区院落
+`Tile_103_floor01` 浅色铺地；GUI 重建后该视角门楼正面处在项目日光 yaw 35 的背光面，偏暗；创建视角不受影响）。
+
+**盲区（不得声称）**：direction 全 0，四方向旋转分支在本图未触发；未逐格对比客户端地面像素；macro 淡入阈值沿用
+地图 17（6000–20000 深度）；`54_nanju_water00` 与道具动画/登录条不在本卡。流程事故见 L081（连续 `load_level`
+同关卡后 `CaptureViewport` 使编辑器主线程死锁，已恢复）。

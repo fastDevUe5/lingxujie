@@ -1118,5 +1118,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L081",
+    "date": "2026-12-17",
+    "area": "workflow",
+    "title": "反复 load_level 同一关卡后再 CaptureViewport 让编辑器主线程死锁（HungAppWindow）；检查脚本先比对当前关卡",
+    "evidence": "LXJ-505：对 L_CharMake 连续 load_charmake 与含 load_level 的 charmake_scene_check 后调 MCP CaptureViewport，UnrealEditor pid 11108 Responding=False、HungAppWindow=True、CPU 不再增长、日志停在 03:30:15 run_python；WM_CLOSE 等 90s 无效；结束进程重启后场景与地面材质完好（CHARMAKE_SCENE: PASS failures=0）",
+    "rule": "当前已在目标关卡时不要再调 LevelEditorSubsystem.load_level；检查/验证脚本先读 UnrealEditorSubsystem.get_editor_world 路径比对，只有不同才 load。编辑器真死锁时 WM_CLOSE 无效：记录事故、结束进程、EditorGuard -Action restart + SetupLayout 重建并读回验证",
+    "check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0，且当前关卡已是 L_CharMake 时日志不再新增 MAP LOAD L_CharMake",
+    "repro": "powershell -NoProfile -ExecutionPolicy Bypass -File Saved/scratch/lxj505_list_windows.ps1 -> editor pid ... responding=False；主窗 UnrealWindow hung=True",
+    "second_check": "Saved/Logs/LingXuJie.log 最后一行停在 03:30:15 run_python dispatch；Saved/Crashes 无新崩溃目录",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

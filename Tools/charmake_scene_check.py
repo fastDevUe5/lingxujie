@@ -26,6 +26,54 @@ TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
 SPOT = (2000.0, -2750.0, 0.0)
 PROP_PREFIX = "MX_LZ_103_PROP_"
+GROUND_MATERIAL = "/Game/Moxiang/M_LZ_103_GroundTile"
+GROUND_TEXTURES = {
+    "index": "/Game/Moxiang/T_LZ_103_GroundIndex",
+    "atlas": "/Game/Moxiang/T_LZ_103_GroundAtlas",
+    "macro": "/Game/Moxiang/T_LZ_103_GroundMacro",
+    "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
+}
+
+
+def ground_texture_problems(texture, key):
+    problems = []
+    if texture is None or not isinstance(texture, unreal.Texture2D):
+        return ["texture %s missing/not Texture2D" % key]
+    specs = {
+        "index": (False, unreal.TextureFilter.TF_NEAREST, unreal.TextureCompressionSettings.TC_HDR,
+                  unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),
+        "atlas": (True, unreal.TextureFilter.TF_DEFAULT, unreal.TextureCompressionSettings.TC_DEFAULT,
+                  unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE),
+        "macro": (True, unreal.TextureFilter.TF_DEFAULT, unreal.TextureCompressionSettings.TC_DEFAULT,
+                  unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE),
+        "shade": (False, unreal.TextureFilter.TF_DEFAULT, unreal.TextureCompressionSettings.TC_HDR,
+                  unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS),
+    }[key]
+    actual = (bool(texture.get_editor_property("srgb")), texture.get_editor_property("filter"),
+              texture.get_editor_property("compression_settings"),
+              texture.get_editor_property("mip_gen_settings"))
+    if actual != specs:
+        problems.append("texture %s options %s != %s" % (key, actual, specs))
+    return problems
+
+
+def material_texture_refs(material):
+    refs = set()
+    try:
+        expressions = unreal.MaterialEditingLibrary.get_material_expressions(material)
+    except Exception:  # noqa: BLE001
+        return refs
+    for expression in expressions:
+        if expression.get_class().get_name() not in (
+                "MaterialExpressionTextureSample", "MaterialExpressionTextureSampleParameter2D"):
+            continue
+        try:
+            texture = expression.get_editor_property("texture")
+        except Exception:  # noqa: BLE001
+            texture = None
+        if texture is not None:
+            refs.add(normalize_object_path(texture.get_path_name()))
+    return refs
 
 
 def normalize_object_path(path):
@@ -36,7 +84,10 @@ def normalize_object_path(path):
 
 
 levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
-levels.load_level(LEVEL)
+world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+current_world_path = world.get_path_name().split(":")[0] if world is not None else ""
+if current_world_path != LEVEL:
+    levels.load_level(LEVEL)
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
 by_label = {actor.get_actor_label(): actor for actor in actors}
 failures = []
@@ -60,6 +111,26 @@ else:
         failures.append("preview lacks the CreationPreview tag")
 if TERRAIN not in by_label:
     failures.append("missing terrain actor %s" % TERRAIN)
+else:
+    terrain_component = by_label[TERRAIN].get_component_by_class(unreal.StaticMeshComponent)
+    terrain_material = terrain_component.get_material(0) if terrain_component else None
+    terrain_material_path = normalize_object_path(terrain_material.get_path_name()) if terrain_material else "none"
+    if terrain_material_path != GROUND_MATERIAL:
+        failures.append("terrain material %s != %s" % (terrain_material_path, GROUND_MATERIAL))
+
+ground_material = unreal.EditorAssetLibrary.load_asset(GROUND_MATERIAL) if \
+    unreal.EditorAssetLibrary.does_asset_exist(GROUND_MATERIAL) else None
+if ground_material is None or not isinstance(ground_material, unreal.Material):
+    failures.append("ground material missing: %s" % GROUND_MATERIAL)
+else:
+    expected_refs = {normalize_object_path(path) for path in GROUND_TEXTURES.values()}
+    used_refs = material_texture_refs(ground_material)
+    if used_refs != expected_refs:
+        failures.append("ground material textures %s != %s" % (sorted(used_refs), sorted(expected_refs)))
+for key, path in GROUND_TEXTURES.items():
+    texture = unreal.EditorAssetLibrary.load_asset(path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    failures.extend(ground_texture_problems(texture, key))
 for stale in ("MX_CREATION_CHARACTER",):
     if stale in by_label:
         failures.append("stale actor %s" % stale)

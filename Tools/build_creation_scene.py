@@ -547,12 +547,15 @@ def build_terrain():
             return None
         mesh = bm.import_obj(source, name)
         log("imported terrain mesh %s" % name)
-    material = load_existing("M_LZ_103_Ground", unreal.Material)
+    material = load_existing("M_LZ_103_GroundTile", unreal.Material)
+    if material is None:
+        material = load_existing("M_LZ_103_Ground", unreal.Material)
     if material is None:
         material = bm.make_surface_material("M_LZ_103_Ground", (0.21, 0.27, 0.14), 0.95)
     ensure_nanite_usage(material, "M_LZ_103_Ground")
     placed = bm.place(mesh, material, "MX_LZ_103_TERRAIN", quiet=True)
-    log("terrain %s (103 terrain is flat z=0)" % ("placed" if placed is not None else "NOT placed"))
+    log("terrain placed (material %s; 103 terrain is flat z=0)" % (
+        material.get_name() if material is not None else "none"))
     return placed
 
 
