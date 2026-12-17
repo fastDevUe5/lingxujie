@@ -1,0 +1,119 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "LingXuJie replica MOD exporter (LXJ-464)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "w21210_l",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "w21210_l",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "w21210_l_mat0",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8,
+     0.8,
+     0.8,
+     1.0
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 0.8
+   }
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4524,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4524,
+   "byteLength": 4524,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9048,
+   "byteLength": 3016,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12064,
+   "byteLength": 1872,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 377,
+   "type": "VEC3",
+   "min": [
+    -0.1272611767053604,
+    -0.11138986796140671,
+    -0.15795496106147766
+   ],
+   "max": [
+    0.16795341670513153,
+    0.11827193945646286,
+    0.13527783751487732
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 377,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 377,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 936,
+   "type": "SCALAR"
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 13936,
+   "uri": "w21210_l.bin"
+  }
+ ]
+}

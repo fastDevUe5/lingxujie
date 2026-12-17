@@ -576,10 +576,28 @@
    "count": 1
   },
   {
+   "pattern": "M_Char_do2_nospec.M_Char_do2_nospec missing usage flag Nanite",
+   "reason": "2026-12-17 LXJ-513: the first PIE of the weapon rows rendered the Nanite-enabled static weapon meshes before the created materials had used_with_nanite; the editor warned and the warning was understood. build_creation_weapons.py now sets used_with_nanite on the static weapon materials and the 3 flagged materials were saved (--materials-only: enabled used_with_nanite). A repeat means the flag was lost or a material was recreated without it.",
+   "recorded": "2026-12-17",
+   "count": 1
+  },
+  {
+   "pattern": "M_Char_17250_2s_nospec.M_Char_17250_2s_nospec missing usage flag Nanite",
+   "reason": "2026-12-17 LXJ-513: same first-PIE Nanite-usage warning as M_Char_do2_nospec; the material was then saved with used_with_nanite=True. A repeat means regression.",
+   "recorded": "2026-12-17",
+   "count": 1
+  },
+  {
+   "pattern": "M_Char_21210_2s.M_Char_21210_2s missing usage flag Nanite",
+   "reason": "2026-12-17 LXJ-513: same first-PIE Nanite-usage warning as M_Char_do2_nospec; the material was then saved with used_with_nanite=True. A repeat means regression.",
+   "recorded": "2026-12-17",
+   "count": 1
+  },
+  {
    "pattern": "The material will recompile every editor launch until resaved.",
-   "reason": "2026-12-16 LXJ-494: the two one-time LogMaterial warnings for M_Char_gum2 and M_Char_gum2_nospec (lazy Nanite flag set on world entry). Both materials were then resaved, so the warning should not recur; a new occurrence means a material was not resaved.",
-   "recorded": "2026-12-16",
-   "count": 2
+   "reason": "2026-12-16 LXJ-494: the two one-time LogMaterial warnings for M_Char_gum2 and M_Char_gum2_nospec (lazy Nanite flag set on world entry). Both materials were then resaved, so the warning should not recur; a new occurrence means a material was not resaved. 2026-12-17 LXJ-513: the same one-time warning appeared for the three static weapon materials (M_Char_do2_nospec, M_Char_17250_2s_nospec, M_Char_21210_2s) in the first PIE before used_with_nanite was set; they were then resaved with the flag (build_creation_weapons.py --materials-only). Budget raised 2 -> 5 for those three occurrences; a larger count means a material is again being lazily flagged.",
+   "recorded": "2026-12-17",
+   "count": 5
   },
   {
    "pattern": "网格体拥有未指定材质的图元：w_body01",

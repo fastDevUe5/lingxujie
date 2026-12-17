@@ -60,9 +60,9 @@ namespace
 	// LXJ-509: default weapon 剑 (creation option 0, item 12050 -> 11210.mod). The client attaches the
 	// weapon model rigidly to the right-hand bone "Bone_R" with no extra offset (AppearanceManager.cpp
 	// ShowWeapon, WEAPON_ATTACH_BONENAME_R); same asset and attachment as the player character (LXJ-487).
+	// Its component is named CreationWeapon (row 0 of PREVIEW_WEAPON_COMPONENTS below).
 	const TCHAR* CREATION_SWORD_PATH =
 		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword.SM_PlayerSword");
-	const TCHAR* CREATION_WEAPON_COMPONENT = TEXT("CreationWeapon");
 
 	// The six creation stances, in the order of the weapon options (剑 拳 刀 枪 弓 暗器). The client's
 	// CCharMake uses ChangeMotion(eMotion_Battle_Gum_Standard + weapon); the clips' own names carry the
@@ -132,6 +132,47 @@ namespace
 		},
 	};
 
+	// LXJ-513: weapon rows 1-5 (拳/刀/枪/弓/暗器) from the client's AppearanceManager::ShowWeapon
+	// (Part3DType 1): 刀/枪 attach to Bone_R, 弓 to Bone_L, 暗器 _r/_l to the forearm bones (client
+	// "Bip01 R/L Forearm"; Interchange sanitised the skeleton bone names to "Bip01-R-Forearm" /
+	// "Bip01-L-Forearm" - measured on SK_CreationBase). The models live under
+	// /Game/Moxiang/Skeletal/CharMakeWeapons (Tools/build_creation_weapons.py, X-mirrored like the
+	// creation parts). 拳 13210 / w13210 is a skinned pair on the character rig weighted 100% to
+	// Bip01 R/L Forearm, so it rides the base pose as a Leader Pose follower (see SpawnPart) rather
+	// than a rigid component; its row is the tag suffix.
+	struct FPreviewWeaponComponent
+	{
+		const TCHAR* Name;
+		int32 Row;
+		const TCHAR* Bone;
+		const TCHAR* Mesh[SEX_COUNT];
+	};
+	const FPreviewWeaponComponent PREVIEW_WEAPON_COMPONENTS[] = {
+		{TEXT("CreationWeapon"), 0, TEXT("Bone_R"),
+			{CREATION_SWORD_PATH, CREATION_SWORD_PATH}},
+		{TEXT("CreationWeaponDo"), 2, TEXT("Bone_R"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/15210/SM_CreationWeaponDoM.SM_CreationWeaponDoM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w15210/SM_CreationWeaponDoW.SM_CreationWeaponDoW")}},
+		{TEXT("CreationWeaponChang"), 3, TEXT("Bone_R"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/17250/SM_CreationWeaponChangM.SM_CreationWeaponChangM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w_17250/SM_CreationWeaponChangW.SM_CreationWeaponChangW")}},
+		{TEXT("CreationWeaponGung"), 4, TEXT("Bone_L"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/19210/SM_CreationWeaponGungM.SM_CreationWeaponGungM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w19210/SM_CreationWeaponGungW.SM_CreationWeaponGungW")}},
+		{TEXT("CreationWeaponAmkiR"), 5, TEXT("Bip01-R-Forearm"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/21210_r/SM_CreationWeaponAmkiRM.SM_CreationWeaponAmkiRM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w21210_r/SM_CreationWeaponAmkiRW.SM_CreationWeaponAmkiRW")}},
+		{TEXT("CreationWeaponAmkiL"), 5, TEXT("Bip01-L-Forearm"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/21210_l/SM_CreationWeaponAmkiLM.SM_CreationWeaponAmkiLM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w21210_l/SM_CreationWeaponAmkiLW.SM_CreationWeaponAmkiLW")}},
+	};
+	const TCHAR* PREVIEW_WEAPON_KWON_MESHES[SEX_COUNT] = {
+		TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/13210/SK_CreationWeaponKwonM.SK_CreationWeaponKwonM"),
+		TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w13210/SK_CreationWeaponKwonW.SK_CreationWeaponKwonW"),
+	};
+	const TCHAR* PREVIEW_WEAPON_TAG = TEXT("CreationPreviewWeapon");   // + weapon row (1 = 拳 follower)
+	constexpr int32 PREVIEW_WEAPON_KWON_ROW = 1;
+
 	// The .mod model is Y-up, same convention as the player character.
 	constexpr float MODEL_ROLL = 90.f;
 
@@ -164,7 +205,26 @@ namespace
 	{
 		return Actor->ActorHasTag(FName(PREVIEW_TAG)) ||
 			PartIndexFromTag(Actor, PREVIEW_HAIR_INDEX_TAG) != INDEX_NONE ||
-			PartIndexFromTag(Actor, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE;
+			PartIndexFromTag(Actor, PREVIEW_FACE_INDEX_TAG) != INDEX_NONE ||
+			PartIndexFromTag(Actor, PREVIEW_WEAPON_TAG) != INDEX_NONE;
+	}
+
+	/** Body bounds of a preview base: its skeletal mesh only, attached weapon components excluded.
+	 *  LXJ-513: every weapon row is now a registered component on the base actor, and the spear,
+	 *  bow and the stray 15210 fragment would otherwise dominate AActor::GetActorBounds and break
+	 *  the camera framing, the feet lift and the scale compensation. */
+	void PreviewBaseBounds(ASkeletalMeshActor* Base, FVector& OutOrigin, FVector& OutExtent)
+	{
+		USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+		if (!Component)
+		{
+			OutOrigin = FVector::ZeroVector;
+			OutExtent = FVector::ZeroVector;
+			return;
+		}
+		const FBoxSphereBounds Bounds = Component->CalcBounds(Component->GetComponentTransform());
+		OutOrigin = Bounds.Origin;
+		OutExtent = Bounds.BoxExtent;
 	}
 
 	ASkeletalMeshActor* FindPreviewBase(UWorld* World, int32 Sex)
@@ -288,8 +348,9 @@ namespace
 		}
 	}
 
-	// LXJ-509: the sword model exists for weapon row 0 only; rows 1-5 (拳/刀/枪/弓/暗器) have no imported
-	// model yet, so the sword hides there rather than showing a sword in a fist/bow stance.
+	// LXJ-509/LXJ-513: weapon row visibility. Static weapons are named components on each sex base
+	// (row 0 sword, 2 刀, 3 枪, 4 弓, 5 暗器 _r/_l); 拳 (row 1) is a Leader Pose follower actor tagged
+	// CreationPreviewWeapon1. Only the active sex and the selected row are visible.
 	void SetPreviewWeaponVisible(UWorld* World, int32 Sex, int32 Weapon)
 	{
 		if (!World)
@@ -307,11 +368,26 @@ namespace
 			Base->GetComponents<UStaticMeshComponent>(Components);
 			for (UStaticMeshComponent* Component : Components)
 			{
-				if (!Component || Component->GetFName() != FName(CREATION_WEAPON_COMPONENT))
+				if (!Component)
 				{
 					continue;
 				}
-				Component->SetVisibility(Side == Sex && Weapon == 0, true);
+				for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
+				{
+					if (Component->GetFName() == FName(Entry.Name))
+					{
+						Component->SetVisibility(Side == Sex && Weapon == Entry.Row, true);
+						break;
+					}
+				}
+			}
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			const int32 Row = PartIndexFromTag(*It, PREVIEW_WEAPON_TAG);
+			if (Row != INDEX_NONE)
+			{
+				It->SetActorHiddenInGame(PreviewSexOf(*It) != Sex || Row != Weapon);
 			}
 		}
 	}
@@ -334,7 +410,7 @@ namespace
 				continue;
 			}
 			FVector OldOrigin, OldExtent;
-			Base->GetActorBounds(false, OldOrigin, OldExtent);
+			PreviewBaseBounds(Base, OldOrigin, OldExtent);
 			const float OldFeetZ = OldOrigin.Z - OldExtent.Z;
 			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
@@ -349,7 +425,7 @@ namespace
 			}
 			// Scaling happens around each component origin; move that sex's parts back so the feet stay put.
 			FVector NewOrigin, NewExtent;
-			Base->GetActorBounds(false, NewOrigin, NewExtent);
+			PreviewBaseBounds(Base, NewOrigin, NewExtent);
 			const float NewFeetZ = NewOrigin.Z - NewExtent.Z;
 			const float Shift = OldFeetZ - NewFeetZ;
 			Shifts[Sex] = Shift;
@@ -555,24 +631,43 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		Base->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
 		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 
-		// LXJ-509: default sword on Bone_R (relative identity), one component per sex base so the
-		// visibility switch follows ApplyAppearance (weapon row 0 + active sex only).
-		if (UStaticMesh* SwordMesh = LoadObject<UStaticMesh>(nullptr, CREATION_SWORD_PATH))
+		// LXJ-509/LXJ-513: one static mesh component per static weapon row on each sex base, attached to
+		// the client's ShowWeapon bone with relative identity (no extra offset). ApplyAppearance's
+		// SetPreviewWeaponVisible shows only the active sex's selected row.
+		for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
 		{
-			UStaticMeshComponent* Weapon = NewObject<UStaticMeshComponent>(Base, FName(CREATION_WEAPON_COMPONENT));
-			Weapon->SetStaticMesh(SwordMesh);
+			const TCHAR* MeshPath = Entry.Mesh[Sex];
+			UStaticMesh* WeaponMesh = LoadObject<UStaticMesh>(nullptr, MeshPath);
+			if (!WeaponMesh)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: weapon mesh missing (%s)"), MeshPath);
+				continue;
+			}
+			UStaticMeshComponent* Weapon = NewObject<UStaticMeshComponent>(Base, FName(Entry.Name));
+			Weapon->SetStaticMesh(WeaponMesh);
 			Weapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Weapon->SetGenerateOverlapEvents(false);
 			Weapon->SetCanEverAffectNavigation(false);
 			Base->AddInstanceComponent(Weapon);
 			Weapon->RegisterComponent();
-			Weapon->AttachToComponent(BasePose, FAttachmentTransformRules::KeepRelativeTransform, TEXT("Bone_R"));
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon sex %d %s attached to Bone_R"),
-				Sex, *SwordMesh->GetName());
+			Weapon->AttachToComponent(BasePose, FAttachmentTransformRules::KeepRelativeTransform, Entry.Bone);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon sex %d row %d %s attached to %s"),
+				Sex, Entry.Row, *WeaponMesh->GetName(), Entry.Bone);
+		}
+
+		// 拳 (row 1): skinned pair weighted to Bip01 R/L Forearm on the character rig -> Leader Pose follower.
+		if (ASkeletalMeshActor* Kwon = SpawnPart(World, PREVIEW_WEAPON_KWON_MESHES[Sex], SpawnLocation, SpawnRotation,
+			BasePose, nullptr))
+		{
+			Kwon->Tags.Add(FName(*FString::Printf(TEXT("%s%d"), PREVIEW_WEAPON_TAG, PREVIEW_WEAPON_KWON_ROW)));
+			Kwon->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
+			Kwon->SetActorHiddenInGame(true);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon sex %d row %d %s leader pose follower on base"),
+				Sex, PREVIEW_WEAPON_KWON_ROW, *FPaths::GetBaseFilename(PREVIEW_WEAPON_KWON_MESHES[Sex]));
 		}
 		else
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: weapon mesh missing (%s)"), CREATION_SWORD_PATH);
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: weapon mesh missing (%s)"), PREVIEW_WEAPON_KWON_MESHES[Sex]);
 		}
 
 		int32 HairSpawned = 0;
@@ -628,7 +723,7 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 					continue;
 				}
 				FVector Origin, Extent;
-				BaseBody->GetActorBounds(false, Origin, Extent);
+				PreviewBaseBounds(BaseBody, Origin, Extent);
 				const float Lift = FloorZ - (Origin.Z - Extent.Z);
 				if (FMath::Abs(Lift) <= 0.5f)
 				{
@@ -755,6 +850,32 @@ static FAutoConsoleCommandWithWorldAndArgs GCharMakeFaceCommand(
 			SetFaceVisible(World, VisiblePreviewSex(World), Index);
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: face %d requested"), Index);
 		}));
+
+	// LXJ-513: debug switch for the PIE weapon readback and screenshots (hair/face 0): selects a sex
+	// and a weapon row through the same ApplyAppearance the panel calls, without driving UMG buttons.
+	static FAutoConsoleCommandWithWorldAndArgs GCharMakeWeaponCommand(
+		TEXT("LingXuJie.CharMakeWeapon"),
+		TEXT("Show the character-creation preview for sex 0/1 with weapon row 0..5 (debug)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
+			[](const TArray<FString>& Args, UWorld* World)
+			{
+				if (!World || Args.Num() < 2)
+				{
+					return;
+				}
+				ALXJCharMakeGameMode* GameMode = Cast<ALXJCharMakeGameMode>(World->GetAuthGameMode());
+				if (!GameMode)
+				{
+					return;
+				}
+				const int32 Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, SEX_COUNT - 1);
+				const int32 Row = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 5);
+				FLXJCharacterDef Def;
+				Def.SetSex(static_cast<uint8>(Sex));
+				Def.Weapon = static_cast<uint8>(Row);
+				GameMode->ApplyAppearance(Def);
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon debug -> sex %d row %d"), Sex, Row);
+			}));
 
 ALXJSelectGameMode::ALXJSelectGameMode()
 {

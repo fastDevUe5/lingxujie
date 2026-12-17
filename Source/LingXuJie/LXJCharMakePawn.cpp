@@ -52,6 +52,31 @@ namespace
 		return Fallback;
 	}
 
+	// LXJ-513: the preview base actor now carries every static weapon row as a component
+	// (CreationWeapon, CreationWeaponDo/Chang/Gung/AmkiR/AmkiL). Frame the body, not those attachments:
+	// the spear, the bow and the stray 15210 fragment would dominate AActor::GetActorBounds and break
+	// the framing distance. Use the base's skeletal mesh bounds only.
+	void PreviewBodyBounds(AActor* Actor, FVector& OutOrigin, FVector& OutExtent)
+	{
+		if (const ASkeletalMeshActor* Skel = Cast<ASkeletalMeshActor>(Actor))
+		{
+			if (const USkeletalMeshComponent* Component = Skel->GetSkeletalMeshComponent())
+			{
+				const FBoxSphereBounds Bounds = Component->CalcBounds(Component->GetComponentTransform());
+				OutOrigin = Bounds.Origin;
+				OutExtent = Bounds.BoxExtent;
+				return;
+			}
+		}
+		if (Actor)
+		{
+			Actor->GetActorBounds(false, OutOrigin, OutExtent);
+			return;
+		}
+		OutOrigin = FVector::ZeroVector;
+		OutExtent = FVector::ZeroVector;
+	}
+
 	// AActor::GetActorLabel is editor-only (Engine/Classes/GameFramework/Actor.h, inside WITH_EDITOR), so a
 	// Shipping build has no such member - the 2026-12-12 package run failed on exactly that. Log the label in
 	// the editor and the object name elsewhere; both identify the actor for a human reading the log.
@@ -110,7 +135,7 @@ void ALXJCharMakePawn::ApplyCamera()
 		// the bounds, aim a little above mid-height, and pick the distance from the camera's real vertical
 		// FOV so the body occupies ~60% of the viewport height whatever its animated pose.
 		FVector Origin, Extent;
-		PreviewTarget->GetActorBounds(false, Origin, Extent);
+		PreviewBodyBounds(PreviewTarget.Get(), Origin, Extent);
 		const float BodyHeight = FMath::Max(Extent.Z * 2.f, 50.f);
 		const float FeetZ = Origin.Z - Extent.Z;
 		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.55f);
@@ -220,7 +245,7 @@ void ALXJCharMakePawn::Tick(float DeltaSeconds)
 	{
 		PreviewTarget = Visible;
 		FVector Origin, Extent;
-		Visible->GetActorBounds(false, Origin, Extent);
+		PreviewBodyBounds(Visible, Origin, Extent);
 		UE_LOG(LogTemp, Log,
 			TEXT("[LingXuJie] CHARMAKE: camera target %s (feet %.0f, head %.0f, height %.0f)"),
 			*ActorLabelForLog(Visible), Origin.Z - Extent.Z, Origin.Z + Extent.Z, Extent.Z * 2.f);

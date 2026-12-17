@@ -1,7 +1,7 @@
 # 任务卡：LXJ-513（character · 创建预览武器行 1–5 模型接入：拳/刀/枪/弓/暗器）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`7d4619e`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -98,4 +98,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 555 节；验收：PASS（`CREATION_WEAPONS_EXPORT: PASS (12/12 models)`；`CREATION_WEAPONS_INPUTS: PASS`；`CREATION_WEAPONS_BUILD: PASS (12/12)` / `CREATION_WEAPONS_IMPORT: PASS`；`CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0`；`CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；`CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes`；`CHARMAKE_SCENE: PASS failures=0`；`log_scan RESULT 0`；`preflight ready`）。
+- 偏差与风险：Interchange 丢弃男性 `13210` 第二根骨 `Bip01 Footsteps` → 导入骨架 95 骨（同 SK_CreationBase），骨名净化为 `Bip01-R-Forearm`/`Bip01-L-Forearm`（挂点用 UE 骨名）；每性 base 挂 6 个静态组件后 `AActor::GetActorBounds` 含未显示武器 → 取景/落地/缩放改用 base 骨骼网格 `CalcBounds`（数值与 LXJ-512 一致）；静态武器材质首轮 PIE 报 `missing usage flag Nanite` → 补 `used_with_nanite=True` 存盘（`--materials-only`，allowlist 3 条 + recompile 额度 2→5）；C++ 只走 Live Coding（磁盘模块仍 17:27，下次关编辑器窗口需 `build_all.sh --skip-level` 落盘）。
+- 盲区：无客户端武器站姿对照图；拳 `_L` 变体缺失改 Leader Pose；shine 只做 0/非 0；女性剑仍 `SM_PlayerSword`；`w15210` 比男刀小（源数据）；拳/弓站姿根骨抬高使固定机位下拳姿头顶触顶；未跑 `run_tests.sh`。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 555 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 14 节 / `Docs/CHARACTER-WEAPON.md` 第 8 节 / `Saved/Screenshots/LXJ513_pie_{sword,kwon,do,chang,gung,amki}.png`、`LXJ513_pie_female_{kwon,do,amki}.png`

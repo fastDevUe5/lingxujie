@@ -179,6 +179,20 @@ base_slots=7、stand-in feet 48.85）、`CHARMAKE_PANEL: PASS`、`LXJ509_PIE: PA
 截图 `LXJ512_charmake_pie.png`（男，斜襟/垂带与参考同侧）、`LXJ512_charmake_pie_female.png`、`LXJ512_editor_view.png`。
 盲区：无女性参考图；PIE 仍剑姿（参考站姿）；场景曝光/颜色未改。证据见第 554 节。
 
+**创建预览武器行 1–5 模型接入（LXJ-513，2026-12-17 实测）**：按客户端 `ShowWeapon` + `ItemList col32→ModList_M/W`
+把 12 个模型 + 5 个材质接入 `/Game/Moxiang/Skeletal/CharMakeWeapons`（`export_creation_weapons.py` X 镜像导出 →
+`build_creation_weapons.py` 官方 Interchange 导入 + 材质槽：拳 `13210/w13210` 两前臂护腕 Skeletal follower（Leader
+Pose；95/96 骨，Interchange 丢弃男性第二根骨、骨名净化为 `Bip01-R-Forearm`）、刀 `15210/w15210`→`Bone_R`、枪
+`17250/w_17250`→`Bone_R`、弓 `19210/w19210`→`Bone_L`、暗器 `21210_r/_l` 与 `w21210_r/_l`→`Bip01-R/L-Forearm`；
+材质按源材质块 `flag&0x100` two_sided、`fShineStrength==0` → Specular 0；`LXJFrontEndModes.cpp` 6 个静态件按行
+显隐 + 拳 follower + 调试命令 `LingXuJie.CharMakeWeapon`；相机取景/落地/缩放改用 base 骨骼网格 `CalcBounds`
+（挂满武器组件后 `AActor::GetActorBounds` 会算进未显示的长武器）。`CREATION_WEAPONS_EXPORT: PASS (12/12)`、
+`CREATION_WEAPONS_BUILD: PASS (12/12)`、`CREATION_WEAPONS: PASS meshes=12 materials=5`、`CREATION_WEAPONS_PIE: PASS
+rows=12 sexes=2 problems=0`、`CHARMAKE_PANEL: PASS failures=0`（`INFO weapons: static=12/12 followers=2/2 rows 0-5 both
+sexes`）；截图 `LXJ513_pie_{sword,kwon,do,chang,gung,amki}.png` + 女性 `LXJ513_pie_female_{kwon,do,amki}.png`。盲区：无
+客户端对照图；拳 `_L` 缺失改 Leader Pose；shine 只做 0/非 0；女性剑仍 `SM_PlayerSword`；拳/弓站姿根骨抬高使固定机位
+下拳姿头顶触顶；C++ 只走 Live Coding（磁盘模块 17:27）。证据见第 555 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

@@ -949,13 +949,14 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 			auto BaseFeetZ = [&FindBaseActor](int32 Sex) -> float
 			{
 				ASkeletalMeshActor* Base = FindBaseActor(Sex);
-				if (!Base)
+				USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+				if (!Component)
 				{
 					return 0.f;
 				}
-				FVector Origin, Extent;
-				Base->GetActorBounds(false, Origin, Extent);
-				return Origin.Z - Extent.Z;
+				// LXJ-513: body bounds only (the base actor also owns the static weapon components).
+				const FBoxSphereBounds Bounds = Component->CalcBounds(Component->GetComponentTransform());
+				return Bounds.Origin.Z - Bounds.BoxExtent.Z;
 			};
 			// Visible hair/face actor of the active sex: count, option index and mesh asset name.
 			auto VisiblePart = [World](const TCHAR* Prefix, int32 Sex, int32& OutCount, int32& OutIndex,
@@ -1013,10 +1014,25 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				BaseComponentW != nullptr, TEXT("both sex preview bases must be spawned"));
 			if (BaseActorM && BaseActorW && BaseComponentM && BaseComponentW)
 			{
-				// LXJ-509: the default sword (weapon row 0) is a CreationWeapon static mesh component on
-				// each sex base, attached to Bone_R like the player character (LXJ-487); weapon rows 1-5
-				// have no imported model yet and hide it.
-				auto WeaponComp = [](ASkeletalMeshActor* Base) -> UStaticMeshComponent*
+				// LXJ-509/LXJ-513: weapon rows 0-5. Static rows are named static mesh components on each
+				// sex base attached to the client's ShowWeapon bone; 拳 (row 1) is a Leader Pose follower
+				// actor tagged CreationPreviewWeapon1. Only the active sex's selected row is visible.
+				struct FWeaponExpect
+				{
+					const TCHAR* Name;
+					const TCHAR* Mesh[2];
+					const TCHAR* Bone;
+					int32 Row;
+				};
+				static const FWeaponExpect WeaponExpect[] = {
+					{TEXT("CreationWeapon"), {TEXT("SM_PlayerSword"), TEXT("SM_PlayerSword")}, TEXT("Bone_R"), 0},
+					{TEXT("CreationWeaponDo"), {TEXT("SM_CreationWeaponDoM"), TEXT("SM_CreationWeaponDoW")}, TEXT("Bone_R"), 2},
+					{TEXT("CreationWeaponChang"), {TEXT("SM_CreationWeaponChangM"), TEXT("SM_CreationWeaponChangW")}, TEXT("Bone_R"), 3},
+					{TEXT("CreationWeaponGung"), {TEXT("SM_CreationWeaponGungM"), TEXT("SM_CreationWeaponGungW")}, TEXT("Bone_L"), 4},
+					{TEXT("CreationWeaponAmkiR"), {TEXT("SM_CreationWeaponAmkiRM"), TEXT("SM_CreationWeaponAmkiRW")}, TEXT("Bip01-R-Forearm"), 5},
+					{TEXT("CreationWeaponAmkiL"), {TEXT("SM_CreationWeaponAmkiLM"), TEXT("SM_CreationWeaponAmkiLW")}, TEXT("Bip01-L-Forearm"), 5},
+				};
+				auto WeaponComp = [](ASkeletalMeshActor* Base, const TCHAR* Name) -> UStaticMeshComponent*
 				{
 					if (!Base)
 					{
@@ -1026,35 +1042,110 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					Base->GetComponents<UStaticMeshComponent>(Components);
 					for (UStaticMeshComponent* Component : Components)
 					{
-						if (Component && Component->GetFName() == FName(TEXT("CreationWeapon")))
+						if (Component && Component->GetFName() == FName(Name))
 						{
 							return Component;
 						}
 					}
 					return nullptr;
 				};
-				UStaticMeshComponent* SwordM = WeaponComp(BaseActorM);
-				UStaticMeshComponent* SwordW = WeaponComp(BaseActorW);
+				auto KwonFollower = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
+				{
+					for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+					{
+						if (It->ActorHasTag(FName(TEXT("CreationPreviewWeapon1"))) &&
+							It->ActorHasTag(SexTags[Sex]))
+						{
+							return *It;
+						}
+					}
+					return nullptr;
+				};
+				UStaticMeshComponent* SwordM = WeaponComp(BaseActorM, TEXT("CreationWeapon"));
+				UStaticMeshComponent* SwordW = WeaponComp(BaseActorW, TEXT("CreationWeapon"));
 				const bool bSwordsPresent = SwordM != nullptr && SwordW != nullptr;
 				Check(bSwordsPresent, TEXT("creation weapon component missing on a base actor"));
+				int32 WeaponsAttached = 0;
+				for (const FWeaponExpect& Exp : WeaponExpect)
+				{
+					for (int32 Side = 0; Side < 2; ++Side)
+					{
+						ASkeletalMeshActor* Base = Side == 0 ? BaseActorM : BaseActorW;
+						USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
+						UStaticMeshComponent* Comp = WeaponComp(Base, Exp.Name);
+						if (!Comp)
+						{
+							Check(false, FString::Printf(TEXT("weapon component %s missing on sex %d base"), Exp.Name, Side));
+							continue;
+						}
+						UStaticMesh* Mesh = Comp->GetStaticMesh();
+						Check(Mesh != nullptr && Mesh->GetName() == Exp.Mesh[Side],
+							FString::Printf(TEXT("weapon %s sex %d mesh %s, expected %s"), Exp.Name, Side,
+								Mesh ? *Mesh->GetName() : TEXT("none"), Exp.Mesh[Side]));
+						Check(Comp->GetAttachParent() == BaseComp && Comp->GetAttachSocketName() == FName(Exp.Bone),
+							FString::Printf(TEXT("weapon %s sex %d attach %s/%s, expected base/%s"), Exp.Name, Side,
+								Comp->GetAttachParent() ? *Comp->GetAttachParent()->GetName() : TEXT("none"),
+								*Comp->GetAttachSocketName().ToString(), Exp.Bone));
+						++WeaponsAttached;
+					}
+				}
+				ASkeletalMeshActor* KwonM = KwonFollower(0);
+				ASkeletalMeshActor* KwonW = KwonFollower(1);
+				Check(KwonM != nullptr && KwonW != nullptr, TEXT("kwon leader pose follower missing for a sex"));
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					ASkeletalMeshActor* Follower = Side == 0 ? KwonM : KwonW;
+					USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
+					if (!Follower || !Follower->GetSkeletalMeshComponent())
+					{
+						continue;
+					}
+					USkeletalMeshComponent* Comp = Follower->GetSkeletalMeshComponent();
+					USkeletalMesh* Mesh = Comp->GetSkeletalMeshAsset();
+					const TCHAR* Expected = Side == 0 ? TEXT("SK_CreationWeaponKwonM") : TEXT("SK_CreationWeaponKwonW");
+					Check(Mesh != nullptr && Mesh->GetName() == Expected,
+						FString::Printf(TEXT("kwon follower sex %d mesh %s, expected %s"), Side,
+							Mesh ? *Mesh->GetName() : TEXT("none"), Expected));
+					Check(Comp->GetBaseComponent() == BaseComp,
+						FString::Printf(TEXT("kwon follower sex %d leader pose is not the base"), Side));
+				}
+				auto WeaponRowVisible = [&](int32 ActiveSex, int32 ActiveWeapon, FString& OutWhy) -> bool
+				{
+					bool bOk = true;
+					for (const FWeaponExpect& Exp : WeaponExpect)
+					{
+						UStaticMeshComponent* Comps[2] = {WeaponComp(BaseActorM, Exp.Name), WeaponComp(BaseActorW, Exp.Name)};
+						for (int32 Side = 0; Side < 2; ++Side)
+						{
+							const bool bShould = Side == ActiveSex && Exp.Row == ActiveWeapon;
+							const bool bIs = Comps[Side] && Comps[Side]->IsVisible();
+							if (!Comps[Side] || bIs != bShould)
+							{
+								bOk = false;
+								OutWhy += FString::Printf(TEXT("%s sex%d=%s(want %d); "), Exp.Name, Side,
+									Comps[Side] ? (bIs ? TEXT("1") : TEXT("0")) : TEXT("missing"), bShould ? 1 : 0);
+							}
+						}
+					}
+					ASkeletalMeshActor* Followers[2] = {KwonM, KwonW};
+					for (int32 Side = 0; Side < 2; ++Side)
+					{
+						const bool bShould = Side == ActiveSex && ActiveWeapon == 1;
+						const bool bHidden = !Followers[Side] || Followers[Side]->IsHidden();
+						if (!Followers[Side] || bHidden == bShould)
+						{
+							bOk = false;
+							OutWhy += FString::Printf(TEXT("Kwon sex%d visible=%d(want %d); "), Side,
+								bHidden ? 0 : 1, bShould ? 1 : 0);
+						}
+					}
+					return bOk;
+				};
 				if (bSwordsPresent)
 				{
-					UStaticMesh* SwordMesh = SwordM->GetStaticMesh();
-					Check(SwordMesh != nullptr && SwordMesh->GetName() == TEXT("SM_PlayerSword"),
-						FString::Printf(TEXT("weapon mesh is %s, expected SM_PlayerSword"),
-							SwordMesh ? *SwordMesh->GetName() : TEXT("none")));
-					Check(SwordM->GetAttachParent() == BaseComponentM &&
-						SwordM->GetAttachSocketName() == FName(TEXT("Bone_R")) &&
-						SwordW->GetAttachParent() == BaseComponentW &&
-						SwordW->GetAttachSocketName() == FName(TEXT("Bone_R")),
-						FString::Printf(TEXT("weapon attach male %s/%s female %s/%s"),
-							SwordM->GetAttachParent() ? *SwordM->GetAttachParent()->GetName() : TEXT("none"),
-							*SwordM->GetAttachSocketName().ToString(),
-							SwordW->GetAttachParent() ? *SwordW->GetAttachParent()->GetName() : TEXT("none"),
-							*SwordW->GetAttachSocketName().ToString()));
-					Check(SwordM->IsVisible() && !SwordW->IsVisible(),
-						FString::Printf(TEXT("default weapon visibility male=%d female=%d"),
-							SwordM->IsVisible(), SwordW->IsVisible()));
+					FString WeaponWhy;
+					Check(WeaponRowVisible(0, 0, WeaponWhy),
+						FString::Printf(TEXT("default weapon visibility: %s"), *WeaponWhy));
 				}
 				int32 PartCount = 0;
 				int32 PartPosition = INDEX_NONE;
@@ -1076,6 +1167,26 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMFace01"),
 					FString::Printf(TEXT("default male face: count=%d index=%d mesh=%s"),
 						PartCount, PartPosition, *PartMesh));
+
+				// LXJ-513: every weapon row 0-5 on both sexes shows exactly one weapon (the right sex's
+				// mesh on the right bone); SetSelection drives the same ApplyAppearance the buttons do.
+				for (int32 Row = 0; Row < 6; ++Row)
+				{
+					Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
+					FString WeaponWhy;
+					Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(0, Row, WeaponWhy),
+						FString::Printf(TEXT("male weapon row %d visibility: %s"), Row, *WeaponWhy));
+				}
+				for (int32 Row = 0; Row < 6; ++Row)
+				{
+					Panel->SetSelection(1, 0, 0, static_cast<uint8>(Row));
+					FString WeaponWhy;
+					Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(1, Row, WeaponWhy),
+						FString::Printf(TEXT("female weapon row %d visibility: %s"), Row, *WeaponWhy));
+				}
+				Panel->SetSelection(0, 0, 0, 0);
+				Report += FString::Printf(TEXT("INFO weapons: static=%d/12 followers=%d/2 rows 0-5 both sexes\n"),
+					WeaponsAttached, (KwonM ? 1 : 0) + (KwonW ? 1 : 0));
 
 				// LXJ-493: horizontal rotation must turn the whole active-sex assembly, not only the base.
 				if (APlayerController* RotationPC = World->GetFirstPlayerController())
@@ -1102,8 +1213,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 								++OffYaw;
 							}
 						}
-						Check(RotatedParts == 17 && OffYaw == 0,
-							FString::Printf(TEXT("rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d"),
+						Check(RotatedParts == 18 && OffYaw == 0,
+							FString::Printf(TEXT("rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d (expected 18: base + 8 hair + 8 face + kwon follower)"),
 								RotatedYaw, RotatedParts, OffYaw));
 						Check(FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, RotatedYaw)) <= 0.5f,
 							FString::Printf(TEXT("male base yaw %.1f, expected %.1f"),
@@ -1174,9 +1285,9 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					TEXT("sex 1 must hide the male base and show the female base"));
 				if (bSwordsPresent)
 				{
-					Check(SwordW->IsVisible() && !SwordM->IsVisible(),
-						FString::Printf(TEXT("sex 1 weapon visibility male=%d female=%d"),
-							SwordM->IsVisible(), SwordW->IsVisible()));
+					FString WeaponWhy;
+					Check(WeaponRowVisible(1, 0, WeaponWhy),
+						FString::Printf(TEXT("sex 1 weapon visibility: %s"), *WeaponWhy));
 				}
 				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
 					FString::Printf(TEXT("female default stance is %s"), *StanceName(1)));
@@ -1220,9 +1331,9 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 						static_cast<int32>(Panel->GetDefinition().Weapon)));
 				if (bSwordsPresent)
 				{
-					Check(!SwordM->IsVisible() && !SwordW->IsVisible(),
-						FString::Printf(TEXT("weapon 3 must hide the sword (male=%d female=%d)"),
-							SwordM->IsVisible(), SwordW->IsVisible()));
+					FString WeaponWhy;
+					Check(WeaponRowVisible(1, 3, WeaponWhy),
+						FString::Printf(TEXT("weapon 3 visibility: %s"), *WeaponWhy));
 				}
 				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_chang")) &&
 					StanceName(0).Equals(TEXT("SK_CreationBasestand_chang")),
@@ -1257,7 +1368,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					{
 						const FString Text = Tag.ToString();
 						if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
-							Text.StartsWith(TEXT("CreationPreviewFace")))
+							Text.StartsWith(TEXT("CreationPreviewFace")) ||
+							Text.StartsWith(TEXT("CreationPreviewWeapon")))
 						{
 							bPart = true;
 						}
@@ -1268,8 +1380,8 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 						++ScaledParts;
 					}
 				}
-				Check(ScaledParts == 34,
-					FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"),
+				Check(ScaledParts == 36,
+					FString::Printf(TEXT("scaled part count=%d, expected 36 (2 bases + 16 hair + 16 face + 2 kwon followers)"),
 						ScaledParts));
 
 				if (UButton* CancelSex = FindButton(TEXT("Button_Cancel")))
@@ -1285,9 +1397,9 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					TEXT("sex cancel must show the male base and hide the female base"));
 				if (bSwordsPresent)
 				{
-					Check(SwordM->IsVisible() && !SwordW->IsVisible(),
-						FString::Printf(TEXT("cancel weapon visibility male=%d female=%d"),
-							SwordM->IsVisible(), SwordW->IsVisible()));
+					FString WeaponWhy;
+					Check(WeaponRowVisible(0, 0, WeaponWhy),
+						FString::Printf(TEXT("cancel weapon visibility: %s"), *WeaponWhy));
 					Report += FString::Printf(
 						TEXT("INFO weapon: male socket %s parent %s mesh %s, cancel male=%d female=%d\n"),
 						*SwordM->GetAttachSocketName().ToString(),

@@ -1230,5 +1230,61 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L089",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "预览 base 挂满静态武器组件后 AActor::GetActorBounds 会把未显示的武器算进包围盒：取景/落地/缩放只用骨骼网格组件 CalcBounds",
+    "evidence": "LXJ-513: 每性 base 6 个静态武器组件（CreationWeapon/Do/Chang/Gung/AmkiR/AmkiL）都注册在 base 上，GetComponentsBoundingBox(true) 含无碰撞组件；枪 17250 局部竖向 -103..219 cm、15210 含 4 m 外碎片（UE bounds_extent 215 cm），未显示也会影响取景相机/落地抬升/缩放补偿",
+    "rule": "挂多件按行显隐附件的骨骼网格 actor（预览 base），取景/落地/缩放只用主体骨骼网格组件的 CalcBounds（LXJFrontEndModes::PreviewBaseBounds、LXJCharMakePawn::PreviewBodyBounds、面板 BaseFeetZ），不用 GetActorBounds",
+    "check": "bash Tools/uepy.sh Tools/creation_weapons_check.py (PIE) -> CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；Saved/Logs/LingXuJie.log camera target SkeletalMeshActor1 (feet 49, head 197, height 148)",
+    "repro": "grep -n 'PreviewBaseBounds\\|PreviewBodyBounds' Source/LingXuJie/LXJFrontEndModes.cpp Source/LingXuJie/LXJCharMakePawn.cpp",
+    "second_check": "Saved/Screenshots/LXJ513_pie_sword.png 与 LXJ513_pie_chang.png、LXJ513_pie_gung.png 取景一致、角色完整在画面内",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L090",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "Interchange 骨名净化空格为连字符且丢弃第二根骨（男性 13210 95 骨）：引用骨名与骨数断言对照同源 base 骨架",
+    "evidence": "LXJ-513 commandlet: SK_CreationWeaponKwonM bones=95（glTF 96 joints；Bip01 Footsteps 是独立第二根骨被 Interchange 丢弃），w13210 96；SK_CreationBase 95 / SK_CreationBaseW 96 相同；导入后骨名 Bip01-R-Forearm/Bip01-L-Forearm；首次断言 96 导致 CREATION_WEAPONS_BUILD: FAIL (11/12)",
+    "rule": "跨 Interchange 引用骨名用净化名（空格->连字符），骨数断言按同源 base 骨架而不是 glTF joints 数",
+    "check": "bash Tools/uepy.sh Tools/creation_weapons_check.py -> CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0",
+    "repro": "bash Tools/import_creation_weapons.sh -> CREATION_WEAPONS_BUILD: PASS (12/12)；日志 13210 skeletal SK_CreationWeaponKwonM slots=2 bones=95、w13210 bones=96",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS（CreationWeaponAmkiR/L 挂 Bip01-R/L-Forearm 断言通过）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L091",
+    "date": "2026-12-17",
+    "area": "workflow",
+    "title": "Live Coding 失败读 live_coding_console.ps1 截屏；USkinnedMeshComponent 没有 GetLeaderPoseComponent()，用 GetBaseComponent()",
+    "evidence": "LXJ-513 first live_compile: result Live coding failed；console 截图 Saved/Screenshots/live_coding_console_20261217_181610.png: error C2039 GetLeaderPoseComponent 不是 USkeletalMeshComponent 的成员；SkinnedMeshComponent.h:314 protected LeaderPoseComponent、:1505 GetBaseComponent() 返回 leader 或 this；改用 GetBaseComponent() 后 Live coding succeeded",
+    "rule": "Live Coding 失败时跑 Tools/live_coding_console.ps1（取最大窗口截屏到 Saved/Screenshots）读编译错误；读 Leader Pose 用官方 GetBaseComponent()（无 GetLeaderPoseComponent）",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> result: Live coding succeeded",
+    "repro": "powershell -ExecutionPolicy Bypass -File Tools/live_coding_console.ps1 -> SAVED Saved/Screenshots/live_coding_console_*.png",
+    "second_check": "grep -n 'GetBaseComponent()' Source/LingXuJie/LXJCreationWidget.cpp -> 1 处",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L092",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "Interchange 导入的静态网格默认启用 Nanite：静态武器新材质须设 used_with_nanite=True，否则 PIE/游戏回退默认材质",
+    "evidence": "LXJ-513 first PIE 18:17 LogMaterial missing usage flag Nanite for M_Char_do2_nospec / M_Char_17250_2s_nospec / M_Char_21210_2s（各 1 条 + 同名 recompile 警告）；--materials-only 补 used_with_nanite（do2/17250/21210；19210 已有，k01 为 skeletal 不需）；第二次 PIE 无新警告，log_scan RESULT 0",
+    "rule": "新建用于 Interchange 静态网格的材质在 ensure_material 设 used_with_static_mesh + used_with_nanite 并在 check 断言；已存在材质缺 flag 只补 flag 并 recompile/save，不重建材质图",
+    "check": "bash Tools/uepy.sh Saved/scratch/lxj513_materials_only.py -> CREATION_WEAPONS_MATERIALS: PASS (5/5)；bash Tools/log_scan.sh -> RESULT: 0",
+    "repro": "bash Tools/uepy.sh Tools/creation_weapons_check.py -> CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0",
+    "second_check": "grep -c 'missing usage flag' Saved/Logs/LingXuJie.log = 3（全在首轮 PIE，修后第二次 PIE 无新增）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

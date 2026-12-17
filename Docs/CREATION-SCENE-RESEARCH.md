@@ -561,3 +561,99 @@ bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # LXJ509_PIE: PASS ba
 **盲区（不得声称）**：无女性官方参考图（女按同规则镜像，只验证渲染正常与同源）；参考图为游戏内站姿，PIE 仍是客户端
 剑姿 `stand_gum`（不动）；场景光/颜色差异未改；材质/贴图未改（只改 UV 方向与几何镜像）；未逐像素对照；未跑
 `run_tests.sh`（无 C++ 源码改动）。
+
+## 14. LXJ-513：创建预览武器行 1–5 模型接入（拳/刀/枪/弓/暗器，2026-12-17 实测）
+
+**来源（固定客户端）**：`AppearanceManager.cpp::ShowWeapon`（`Part3DType=1` 取 `PartType != -1 && PartType != 3`
+分支）+ `ItemList col32 → ModList_M/W`（`Tools/creation_part_lists.py` 同规则）：
+
+| 行 | 武器 | M 模型 / W 模型 | 客户端挂点（UE 骨骼名） | 源材质块（texture / flag / shine） |
+| --- | --- | --- | --- | --- |
+| 1 | 拳 kwon | `13210` / `w13210`（96 骨，2 mesh：Object02 100% `Bip01 R Forearm`、Object01 100% `Bip01 L Forearm`） | 客户端 `Bone_R` + 缺失的 `_L`→`Bone_L` → UE Leader Pose follower | `k01.tga` ×2，`0x101`，shine 0 |
+| 2 | 刀 do | `15210` / `w15210`（0 骨） | `Bone_R` | `do2.tga`，`0x1`，shine 0 |
+| 3 | 枪 chang | `17250` / `w_17250`（0 骨） | `Bone_R` | `17250.tga`，`0x101`，shine 0 |
+| 4 | 弓 gung | `19210` / `w19210`（0 骨；56% inward normals 由导出器重建） | `Bone_L` | `19210.tga`，`0x101`，shine 0 |
+| 5 | 暗器 amki | `21210_r`+`21210_l` / `w21210_r`+`w21210_l`（0 骨；基模 21210/w21210 客户端不挂） | `Bip01-R-Forearm` / `Bip01-L-Forearm` | `21210.tga`，`0x101`，shine 7.0（非 0 → UE 默认 Specular） |
+
+`dwFlag & 0x100 = MATERIAL_TYPE_2SIDE`（`build_player_weapon.py --verify-inputs` 口径）；`fShineStrength == 0` →
+Specular 常量 0，非 0 → UE 默认（同剑 LXJ-487）。
+
+**实现**：
+
+- `Tools/export_creation_weapons.py`（新）：12 模型导出到 `Assets/Moxiang/ue_import/batch/creation_weapons/<stem>.gltf/.bin`；
+  静态件 `replica_model_gltf.parse_mod/build_model` 后 `export_mod_anim_gltf.mirror_gltf_x`；骨骼件 `13210/w13210` 用
+  `export_mod_anim_gltf.py <mod> stand_default.anm <out> --mirror-x`（96 骨 rig 与创建部件同节点布局，Leader Pose 按
+  骨名匹配）。`--check` 与未镜像 build 逐值比对：POSITION/NORMAL = S·raw（err 0）、绕序交换、节点 translation/rotation
+  共轭、IBM 共轭、动画轨道镜像；`CREATION_WEAPONS_EXPORT: PASS (12/12 models)`。
+- `Tools/build_creation_weapons.py`（新）+ `Tools/import_creation_weapons.py` + `Tools/import_creation_weapons.sh`：
+  `--verify-inputs` 核对 12 源 mod 的 14 个材质块（texture/flag/shine）与材质计划一致；编辑器/commandlet 里建 5 材质
+  `/Game/Moxiang/Skeletal/CharMakeWeapons/Materials/`：`M_Char_k01_2s_nospec`（two_sided, Specular 0, SkeletalMesh usage）、
+  `M_Char_do2_nospec`（单面, Specular 0）、`M_Char_17250_2s_nospec`、`M_Char_19210_2s_nospec`（two_sided, Specular 0）、
+  `M_Char_21210_2s`（two_sided, UE 默认 Specular）；贴图复用 `/Game/Replica/Textures/Character/{k01,do2,17250,19210,21210}__dds`；
+  静态件材质另设 `used_with_nanite=True`（Interchange 导入的静态网格默认启用 Nanite；首轮 PIE 对 do2/17250/21210 报
+  `LogMaterial: missing usage flag Nanite! Default Material will be used in game`，用 `--materials-only` 补 flag 后存盘，
+  复跑 PIE 不再出现；`Assets/Map/log_allowlist.json` 加 3 条材料条目并把 `The material will recompile every editor launch
+  until resaved.` 额度 2→5，备注写明首轮 PIE 已修、再出现即回归）。
+  Interchange 导入（`UInterchangePipelineStackOverride`：`bImportMaterials=False`、`scene_name_sub_folder=False`、
+  `asset_type_sub_folders=False`、`bUseSourceNameForAsset=False` + `AssetName`）到
+  `/Game/Moxiang/Skeletal/CharMakeWeapons/<stem>/<asset>`：`SK_CreationWeaponKwonM/W`（skeletal）、
+  `SM_CreationWeapon{Do,Chang,Gung,AmkiR,AmkiL}{M,W}`（static）；写材质槽（`static_materials` / `SkeletalMaterial[]`），
+  骨骼件导入后清 `physics_asset`（LXJ-512 包围盒教训）。实测：Interchange 把骨名 `Bip01 R Forearm` 净化为
+  `Bip01-R-Forearm`；男性 `13210` 的第二根骨 `Bip01 Footsteps`（独立根）被 Interchange 丢弃 → 导入骨架 95 骨（同
+  `SK_CreationBase` 95）；女性 `w13210` 该骨在 `Bip01` 下 → 96 骨（同 `SK_CreationBaseW` 96）；两性 `Bip01-R/L-Forearm`
+  都在。首次 commandlet 因断言 96 报 FAIL(11/12)，按实测改为 95/96 后复跑 `CREATION_WEAPONS_BUILD: PASS (12/12)`（幂等：
+  5 材质 `exists: ok`，12 模型重导替换）。
+- `Tools/creation_weapons_check.py`（新）：编辑器模式读回 12 网格（类/槽/材质/贴图/two_sided/Specular/usage/骨数/无
+  PhysicsAsset）→ `CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0`；浮窗 PIE 模式逐 `(sex,row)` 发
+  `LingXuJie.CharMakeWeapon <sex> <row>` 并读回组件/跟随者可见性、网格名、挂点 → `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：`FPreviewWeaponComponent PREVIEW_WEAPON_COMPONENTS[]`（6 行静态件：名字 /
+  行 / 骨骼 / 两性网格：`CreationWeapon`(剑,0,Bone_R)、`CreationWeaponDo`(2,Bone_R)、`CreationWeaponChang`(3,Bone_R)、
+  `CreationWeaponGung`(4,Bone_L)、`CreationWeaponAmkiR`(5,Bip01-R-Forearm)、`CreationWeaponAmkiL`(5,Bip01-L-Forearm)）；
+  `PREVIEW_WEAPON_KWON_MESHES[2]` + tag `CreationPreviewWeapon1`（`SpawnPart` + `SetLeaderPoseComponent(BasePose, true)`，
+  随 `IsPreviewPart` 缩放/落地/随 yaw 旋转）；`SetPreviewWeaponVisible` 按 (Sex, Weapon) 切静态组件可见性与 follower
+  `SetActorHiddenInGame`；新增调试控制台 `LingXuJie.CharMakeWeapon <sex> <row>`（调同一个 `ApplyAppearance`）。
+  **回归修正**：每性 base 上现在挂了 6 个静态武器组件，`AActor::GetActorBounds` 会把未显示的枪（3.2 m）、弓与 15210
+  的 4 m 外碎片算进去 → 相机取景/落地抬升/缩放补偿全部改用 base 骨骼网格组件自己的 `CalcBounds`
+  （`PreviewBaseBounds` / `LXJCharMakePawn.cpp::PreviewBodyBounds` / 面板检查 `BaseFeetZ`）；取景数值与 LXJ-512 一致
+  （PIE 日志 `camera target SkeletalMeshActor1 (feet 49, head 197, height 148)`）。
+- `Source/LingXuJie/LXJCreationWidget.cpp`（`CharMakePanelCheck`）：静态组件 12 个（两性×6）网格/父组件/挂点断言、
+  拳 follower 网格与 `GetBaseComponent()==BaseComp` 断言、`SetSelection` 逐性格逐行 0..5 显隐断言；`ScaledParts` 34→36、
+  `RotatedParts` 17→18（含 2 个拳 follower）；`INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes`。
+
+**验证**：
+
+```bash
+py Tools/export_creation_weapons.py --check
+# 期望：CREATION_WEAPONS_EXPORT: PASS (12/12 models)（逐件 err_pos=0.00e+00 err_nrm=0.00e+00 OK）
+py Tools/build_creation_weapons.py --verify-inputs
+# 期望：CREATION_WEAPONS_INPUTS: PASS（12 models, 14 material blocks, 5 materials）
+bash Tools/import_creation_weapons.sh
+# 期望：CREATION_WEAPONS_BUILD: PASS (12/12)；CREATION_WEAPONS_IMPORT: PASS
+bash Tools/uepy.sh Tools/creation_weapons_check.py         # 编辑器非 PIE
+# 期望：CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：CHARMAKE_SCENE_BUILD: PASS（65 actors、preview stand-in feet 48.85 -> actor z -48.85）
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 期望：result: Live coding succeeded
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE
+# 期望：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes
+bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE
+# 期望：CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
+```
+
+**截图/证据**：浮窗 PIE SlateInspector Screenshot → `Saved/Screenshots/LXJ513_pie_sword.png`（默认剑，与 LXJ-512 同取景）、
+`LXJ513_pie_kwon.png`（两前臂蓝护腕，Leader Pose）、`LXJ513_pie_do.png`（右手大刀）、`LXJ513_pie_chang.png`（右手红杆金枪）、
+`LXJ513_pie_gung.png`（左手弓）、`LXJ513_pie_amki.png`（两前臂金色暗器）；女性 `LXJ513_pie_female_{kwon,do,amki}.png`；
+裁切 `Saved/scratch/lxj513_kwon_crop.png`。PIE 日志 14 条 `CHARMAKE: weapon sex N row R <mesh> attached to <bone>` + 2 条
+`leader pose follower on base`。导入日志 `Saved/Logs/creation_weapons_import.log`（`13210 skeletal SK_CreationWeaponKwonM
+slots=2 bones=95 physics=None`、`w13210 … bones=96`、各静态件 `bounds_extent`）。两次 `live_compile`（第一次
+`error C2039: "GetLeaderPoseComponent": 不是 "USkeletalMeshComponent" 的成员` → 改用官方 `GetBaseComponent()`）。
+
+**盲区（不得声称）**：没有固定客户端各武器站姿截图可逐像素对照（朝向/位置只验证"挂客户端 ShowWeapon 骨骼、相对单位、无
+额外偏移"+ 截图观感合理）；拳客户端 `_L` 变体文件不存在、UE 用 Leader Pose 跟随 base 双前臂（数据两 mesh 各 100% 权重到
+`Bip01 R/L Forearm`）；`fShineStrength` 只复刻 0/非 0 开关（21210 shine 7.0 的 D3D 高光强度未还原）；女性剑仍用
+`SM_PlayerSword`（w11210 未换）；拳/弓站姿动画本身把根骨抬高约 11 cm 且前倾使固定机位下拳姿头顶接近/超出画面上沿
+（机位/站姿未改，非本卡回归）；`w15210` 女性刀模型比男性小（源数据如此）；未跑 `run_tests.sh`；C++ 只走 Live Coding
+（磁盘模块仍 17:27 构建）。
