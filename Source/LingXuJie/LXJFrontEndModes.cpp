@@ -514,6 +514,10 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		if (It->ActorHasTag(FName(PREVIEW_TAG)))
 		{
 			SpawnLocation = It->GetActorLocation();
+			// LXJ-510: the creation ground (103 terrain) is flat z=0. The editor stand-in carries the
+			// default stance and is lowered by its feet offset so it stands on the floor in the
+			// viewport; the PIE assembly always starts from the ground.
+			SpawnLocation.Z = 0.f;
 			// The parts are Y-up like the client .mod files, so the assembly always needs roll 90.
 			// The map's stand-in may carry its own rotation; it belongs to the old merged preview.
 			SpawnRotation = FRotator(0.f, 0.f, MODEL_ROLL);
@@ -522,6 +526,16 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 			// camera target and never lifted with the spawned parts.
 			It->Tags.Remove(FName(PREVIEW_TAG));
 			break;
+		}
+	}
+
+	// LXJ-510: editor-only preview extras (the stand-in's sword actor) are hidden in PIE; the PIE
+	// preview carries its own sword components on the spawned bases (LXJ-509).
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		if (It->ActorHasTag(FName(TEXT("CreationEditorPreview"))))
+		{
+			It->SetActorHiddenInGame(true);
 		}
 	}
 

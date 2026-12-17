@@ -69,12 +69,21 @@ HEAD_HEIGHT = 160.0
 CAMERA_EYE = (2624.0, -1853.0, 156.0)
 CAMERA_TARGET = (3160.0, -1850.0, 96.0)
 STANDIN_YAW = -90.0
-PREVIEW_MESH = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/"
-                "SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man")
+# LXJ-510: the editor-world stand-in is the real default creation base (same mesh/materials as
+# PIE), standing in the default sword stance with the sword on Bone_R, feet on the floor. The old
+# SK_Man (scale 1.743) was buried up to the chest at the inn spot when viewed in the editor.
+PREVIEW_MESH = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
+                "SK_CreationBase.SK_CreationBase")
+PREVIEW_STANCE_CLIP = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
+                       "SK_CreationBasestand_gum.SK_CreationBasestand_gum")
+PREVIEW_SWORD = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/"
+                 "SM_PlayerSword.SM_PlayerSword")
 PREVIEW_TAG = "CreationPreview"
+PREVIEW_EXTRA_TAG = "CreationEditorPreview"
+PREVIEW_SWORD_LABEL = "MX_CREATION_PREVIEW_SWORD"
 PREVIEW_LABEL = "MX_CREATION_PREVIEW"
 MODEL_ROLL = 90.0
-MODEL_SCALE = 1.743
+MODEL_SCALE = 1.0
 # LXJ-507: the 7 animated login-prop models (11 placements) live under this Interchange import root;
 # the other 6 static models (flower03 x25) stay StaticMeshActors.
 ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
@@ -810,8 +819,72 @@ def build_preview_standin():
     component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
     component.set_skeletal_mesh_asset(mesh)
     component.set_relative_scale3d(unreal.Vector(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE))
-    log("preview stand-in at (%.0f, %.0f, %.0f) tag %s (the game mode hides it and spawns the part libraries)"
-        % (CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z, PREVIEW_TAG))
+
+    # Default sword stance, saved in AnimationData so it also plays when the level is reloaded.
+    clip = unreal.EditorAssetLibrary.load_asset(PREVIEW_STANCE_CLIP)
+    if clip is not None:
+        component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+        data = component.get_editor_property("animation_data")
+        data.set_editor_property("anim_to_play", clip)
+        data.set_editor_property("saved_looping", True)
+        data.set_editor_property("saved_playing", True)
+        data.set_editor_property("saved_position", 0.0)
+        data.set_editor_property("saved_play_rate", 1.0)
+        component.set_editor_property("animation_data", data)
+        component.set_animation(clip)
+        component.play(True)
+    else:
+        log("preview stance clip missing: %s" % PREVIEW_STANCE_CLIP)
+
+    # Drop the stand-in onto the floor by its own bounds (the actor carries the PIE spawn point,
+    # and SpawnPreviewCharacter zeroes Z because the creation ground is flat z=0).
+    stand_z = CHAR_GROUND_Z
+    try:
+        origin, extent = actor.get_actor_bounds(False)
+        stand_z = CHAR_GROUND_Z - (origin.z - extent.z)
+        log("preview stand-in bounds feet %.2f -> actor z %.2f" % (origin.z - extent.z, stand_z))
+    except Exception as error:  # noqa: BLE001
+        log("preview stand-in bounds unavailable: %s" % error)
+    actor.set_actor_location(unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], stand_z), False, True)
+
+    # Same attachment as the PIE preview (LXJ-509): SM_PlayerSword under Bone_R, relative identity.
+    # A separate StaticMeshActor is used because editor Python cannot register a new_object component;
+    # it carries CreationEditorPreview so the game mode hides it in PIE (the PIE sword is a child
+    # component of the spawned base, LXJ-509).
+    sword_mesh = unreal.load_object(None, PREVIEW_SWORD)
+    if sword_mesh is not None:
+        try:
+            sword_actor = subsystem.spawn_actor_from_class(
+                unreal.StaticMeshActor,
+                unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], stand_z),
+                unreal.Rotator(pitch=0.0, yaw=STANDIN_YAW, roll=MODEL_ROLL))
+            if sword_actor is not None:
+                sword_actor.set_actor_label(PREVIEW_SWORD_LABEL)
+                sword_actor.set_editor_property("tags", [unreal.Name(PREVIEW_EXTRA_TAG)])
+                sword_component = sword_actor.get_component_by_class(unreal.StaticMeshComponent)
+                sword_component.set_static_mesh(sword_mesh)
+                sword_component.set_editor_property("cast_shadow", True)
+                # Spawned StaticMeshActor components default to Static mobility and refuse to attach
+                # to a movable skeletal component (attach_to_component returned False; measured).
+                sword_component.set_editor_property("mobility", unreal.ComponentMobility.MOVABLE)
+                attached = sword_component.attach_to_component(
+                    component, "Bone_R",
+                    unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD,
+                    unreal.AttachmentRule.KEEP_WORLD, False)
+                sword_component.set_relative_location(unreal.Vector(0.0, 0.0, 0.0), False, False)
+                sword_component.set_relative_rotation(unreal.Rotator(0.0, 0.0, 0.0), False, False)
+                sword_component.set_relative_scale3d(unreal.Vector(1.0, 1.0, 1.0))
+                log("preview sword %s actor %s attached=%s socket=%s" % (
+                    sword_mesh.get_name(), sword_actor.get_name(), attached,
+                    sword_component.get_attach_socket_name()))
+        except Exception as error:  # noqa: BLE001
+            log("preview sword attach failed: %s: %s" % (type(error).__name__, error))
+    else:
+        log("preview sword mesh missing: %s" % PREVIEW_SWORD)
+    log("preview stand-in at (%.1f, %.1f, %.1f) mesh %s stance %s tag %s (the game mode hides it "
+        "and spawns the part libraries)" % (CHAR_SPOT[0], CHAR_SPOT[1], stand_z,
+                                            mesh.get_name(), clip.get_name() if clip else "none",
+                                            PREVIEW_TAG))
     return actor
 
 

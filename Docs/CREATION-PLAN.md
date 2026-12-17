@@ -144,6 +144,16 @@ PhysicsAsset/AnimSequence），`build_creation_scene.py` 把 11 个有动画 pla
 male=1 female=0` 与 4 处武器断言），独立探针 `LXJ509_PIE: PASS … male_visible=True female_visible=False`，截图
 `Saved/Screenshots/LXJ509_charmake_sword.png`（右手持剑）。盲区：武器 1–5 未做；剑朝向未与客户端像素对照。证据见第 551 节。
 
+**编辑器预览 stand-in 修正（LXJ-510，2026-12-17 实测）**：owner「人物角色这块还没弄好呀？」——编辑器视口里
+`MX_CREATION_PREVIEW` 还是旧 `SK_Man`（1.743×）半埋在地板里。`build_preview_standin` 改用真实
+`SK_CreationBase`（scale 1、`SK_CreationBasestand_gum` 存盘、按包围盒脚底落地 z=-27.64），并 spawn
+`MX_CREATION_PREVIEW_SWORD`（`StaticMeshActor`，mobility→MOVABLE，`SM_PlayerSword` 挂 `Bone_R`，tag
+`CreationEditorPreview`）；`SpawnPreviewCharacter` 读位置后 `SpawnLocation.Z=0` 并在 PIE 隐藏该 tag actor。
+`CHARMAKE_SCENE: PASS failures=0`（63 actors，含 preview 脚底/网格/scale/剑断言）、`Capture` 编辑器窗口
+`Saved/Screenshots/LXJ510_editor_window.png`（角色站立持剑）、PIE `CHARMAKE_PANEL: PASS failures=0` /
+`LXJ509_PIE: PASS`、截图 `LXJ510_charmake_pie.png`。盲区：编辑器 stand-in 只有默认男、编辑器不 tick 动画（bind pose）；
+服装 UV（露肩/白裤）另卡。证据见第 552 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

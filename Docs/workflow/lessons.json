@@ -1146,5 +1146,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L083",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "编辑器中 spawn 的 StaticMeshActor 组件默认 Static mobility，attach_to_component 到 Movable 骨骼组件会返回 False",
+    "evidence": "LXJ-510 builder 用 spawn_actor_from_class(StaticMeshActor) 后 sword_component.attach_to_component(preview_base_component, 'Bone_R', KEEP_WORLD...) 返回 False、socket None；探针测得 mobility=STATIC，set_editor_property('mobility', MOVABLE) 后同调用返回 True、parent=SkeletalMeshComponent0、socket=Bone_R；另 unreal.new_object(StaticMeshComponent) 无 register_component 方法（editor Python 未暴露）",
+    "rule": "在编辑器 Python 里给骨骼预览 actor 挂静态网格：spawn StaticMeshActor → 把组件 mobility 设为 MOVABLE → attach_to_component(parent, 'Bone_R', KEEP_WORLD×3, False) → set_relative_location/rotation/scale3d 重置为单位；不要用 unreal.new_object(StaticMeshComponent)+register_component（不存在）。编辑器专用附加 actor 打 tag CreationEditorPreview，由 GameMode 在 PIE 隐藏。",
+    "check": "bash Tools/uepy.sh Tools/build_creation_scene.py -> 'preview sword SM_PlayerSword actor StaticMeshActor_N attached=True socket=Bone_R'；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj510_try_attach.py -> 修 mobility 前 attach 失败；设 MOVABLE 后 attach True parent SkeletalMeshComponent0 socket Bone_R",
+    "second_check": "Saved/Logs/LingXuJie.log 中 CHARMAKE-SCENE 行：preview sword … attached=True socket=Bone_R；PIE 内 lxj509_probe_weapon.py LXJ509_PIE: PASS（PIE 自带 CreationWeapon 组件仍正常，编辑器附加 actor 被隐藏）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

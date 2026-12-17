@@ -604,6 +604,12 @@
    "reason": "2026-12-17 tooling health check: an MCP call_tool probe used the short name 'LingXuJieTools' instead of the registered full name 'lingxujie_tools.level_ops.LingXuJieTools'; the MCP server logged it and returned 'Toolset not found'. Client-side usage error during the connectivity check, not a project error; calls with the full name succeed.",
    "recorded": "2026-12-17",
    "count": 1
+  },
+  {
+   "pattern": "CHARMAKE-SCENE: preview sword attach failed: AttributeError: 'StaticMeshComponent' object has no attribute 'register_component'",
+   "reason": "2026-12-17 LXJ-510 intermediate builder run tried to create the editor stand-in sword via unreal.new_object(StaticMeshComponent) + register_component, which editor Python does not expose (AttributeError). The same block switched to a spawned StaticMeshActor (mobility Movable) attached to Bone_R; the line only exists in that one builder run's log.",
+   "recorded": "2026-12-17",
+   "count": 1
   }
 ]
 }

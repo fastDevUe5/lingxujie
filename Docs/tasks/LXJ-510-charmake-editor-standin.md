@@ -1,7 +1,7 @@
 # 任务卡：LXJ-510（character · L_CharMake 编辑器创建视角的预览 stand-in 立起来：真实创建 base + 剑姿 + 剑）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`66c6b85`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -76,5 +76,6 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 提交：<short>；验收：<PASS 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Saved/Screenshots/LXJ510_*.png`
+- 提交：见 NEXT-SESSION 第 552 节；验收：PASS（`preview sword SM_PlayerSword … attached=True socket=Bone_R`；`Live coding succeeded`；`CHARMAKE_SCENE: PASS failures=0` actors=63 preview=True；PIE `CHARMAKE_PANEL: PASS failures=0`、`LXJ509_PIE: PASS`）。
+- 偏差与风险：编辑器 stand-in 只显示默认男性且编辑器世界不 tick 动画（视口截图是 bind pose 不是剑姿，PrintWindow 灰度只作布局证据）；服装 UV（露肩/白裤）另卡；C++ 仅 Live Coding（磁盘 12:33）；未跑 run_tests；linter 一次性中间运行 AttributeError 已 allowlist 并记 L083。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 552 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 11 节 / `Saved/Screenshots/LXJ510_editor_window.png`、`LXJ510_charmake_pie.png`

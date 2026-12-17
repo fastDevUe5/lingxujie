@@ -366,3 +366,48 @@ bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # 浮窗 PIE
 剑在 `Bone_R` 上的朝向/缩放沿用玩家同骨架同挂点实测，未与固定客户端同机位像素对照；Python 探针读不到
 `attach_parent`/`attach_socket_name`（编辑器属性未暴露；由 C++ 面板检查 `GetAttachParent/GetAttachSocketName` 断言）；
 C++ 只走 Live Coding（磁盘模块仍 12:33），未跑 `run_tests.sh`。
+
+## 11. LXJ-510：编辑器创建视角的预览 stand-in 立起来（真实创建 base + 剑姿 + 剑，2026-12-17 实测）
+
+**现象（owner「人物角色这块还没弄好呀？」）**：编辑器视口（非 PIE）里 `MX_CREATION_PREVIEW` stand-in 还是旧的
+`SK_Man`（scale 1.743）——在 LXJ-508 把站位挪进客栈大厅后，它半埋在地板里（只露胸口以上），和 PIE 里的部件库角色
+完全两个样子。根因：`build_preview_standin` 一直用旧合并网格 `m_character_stand/.../SK_Man` + `MODEL_SCALE=1.743`，
+且没设动画；PIE 的 `SpawnPreviewCharacter` 只读它拿坐标，隐藏它并另生成两性部件库。
+
+**修复**：
+
+- `Tools/build_creation_scene.py`：`PREVIEW_MESH` = 真实创建 base
+  `/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase`、
+  `MODEL_SCALE=1.0`；`build_preview_standin` 设单节点动画 `SK_CreationBasestand_gum`（`AnimationData` 存 looping/playing +
+  `set_animation`/`play`）；按 `get_actor_bounds` 脚底（27.64 cm）把 actor z 落到 `-27.64`；挂默认剑：**spawn 一个
+  `StaticMeshActor`（label `MX_CREATION_PREVIEW_SWORD`，tag `CreationEditorPreview`）** → 组件 `mobility=MOVABLE`
+  （默认 Static 时 `attach_to_component` 返回 False，L083）→ `SM_PlayerSword` → `attach_to_component(preview_base,
+  "Bone_R", KEEP_WORLD×3)` → 相对变换重置为单位（`unreal.new_object(StaticMeshComponent)` 没有 `register_component`，
+  编辑器 Python 不可用）。
+- `Source/LingXuJie/LXJFrontEndModes.cpp::SpawnPreviewCharacter`：从 tag actor 读位置后 `SpawnLocation.Z = 0.f`
+  （创建图地面平 z=0；stand-in 为落地把 actor 下移了脚底偏移，PIE 部件仍从地面生成）；进入时隐藏带 tag
+  `CreationEditorPreview` 的 actor（PIE 自带 LXJ-509 的 `CreationWeapon` 组件，不会重复）。
+- `Tools/charmake_scene_check.py`：preview 断言改为 x/y=`SPOT`(±1)、脚底世界 z≈0(±1.5)、网格=`SK_CreationBase`、
+  scale=1、`MX_CREATION_PREVIEW_SWORD` 存在且 mesh=`SM_PlayerSword`、attach parent=preview 组件、socket=`Bone_R`。
+
+**验证**：
+
+```bash
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：preview stand-in bounds feet 27.64 -> actor z -27.64；preview sword SM_PlayerSword … attached=True socket=Bone_R；
+#       CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 期望：result: Live coding succeeded
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=63 … preview=True）
+py Tools/capture_editor_window.py Saved/Screenshots/LXJ510_editor_window.png
+# 期望：PrintWindow -> True (1494x864)；图里角色完整站在客栈大厅地面、持剑（灰度=PrintWindow 限制，只作布局证据）
+```
+
+**截图**：`Saved/Screenshots/LXJ510_editor_window.png`（编辑器窗口：角色完整站立、持剑、背景长桌长凳/木柱灯笼/红格墙/楼梯，
+大纲 63 Actor 含 `MX_CREATION_PREVIEW` + `MX_CREATION_PREVIEW_SWORD`）；`LXJ510_charmake_pie.png`（浮窗 PIE 回归：
+与 LXJ-509 一致，无重复剑/旧 stand-in）。
+
+**盲区（不得声称）**：编辑器 stand-in 只显示默认男性（无发型/脸型切换）；编辑器世界不 tick 骨骼动画（视口截图为 bind pose
+而非剑姿；PIE 正常）；只修编辑器预览埋地/旧模型，创建服装 UV（露肩/白裤）等参考对照另卡；C++ 仅 Live Coding（磁盘仍
+12:33），未跑 `run_tests.sh`。

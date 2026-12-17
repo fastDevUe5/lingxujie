@@ -111,12 +111,45 @@ if preview is None:
     failures.append("missing preview actor %s" % PREVIEW)
 else:
     location = preview.get_actor_location()
-    if (abs(location.x - SPOT[0]) > 1.0 or abs(location.y - SPOT[1]) > 1.0
-            or abs(location.z - SPOT[2]) > 1.0):
-        failures.append("preview at %.1f,%.1f,%.1f expected %.0f,%.0f,%.0f" % (
-            location.x, location.y, location.z, SPOT[0], SPOT[1], SPOT[2]))
+    if abs(location.x - SPOT[0]) > 1.0 or abs(location.y - SPOT[1]) > 1.0:
+        failures.append("preview at %.1f,%.1f expected %.0f,%.0f" % (
+            location.x, location.y, SPOT[0], SPOT[1]))
     if not any(str(tag) == "CreationPreview" for tag in preview.tags):
         failures.append("preview lacks the CreationPreview tag")
+    # LXJ-510: the editor stand-in is the real creation base standing on the floor in the sword
+    # stance (the old SK_Man 1.743x stand-in was buried to the chest in the creation view).
+    try:
+        origin, extent = preview.get_actor_bounds(False)
+        feet = origin.z - extent.z
+        if abs(feet) > 1.5:
+            failures.append("preview feet z %.2f != 0 (not standing on the floor)" % feet)
+    except Exception as error:  # noqa: BLE001
+        failures.append("preview bounds unknown: %s" % error)
+    preview_component = preview.get_component_by_class(unreal.SkeletalMeshComponent)
+    preview_mesh = preview_component.get_skeletal_mesh_asset() if preview_component else None
+    preview_mesh_name = preview_mesh.get_name() if preview_mesh else "none"
+    if preview_mesh_name != "SK_CreationBase":
+        failures.append("preview mesh %s != SK_CreationBase" % preview_mesh_name)
+    preview_scale = preview.get_actor_scale3d()
+    if (abs(preview_scale.x - 1.0) > 0.001 or abs(preview_scale.y - 1.0) > 0.001
+            or abs(preview_scale.z - 1.0) > 0.001):
+        failures.append("preview scale %.3f,%.3f,%.3f != 1" % (
+            preview_scale.x, preview_scale.y, preview_scale.z))
+    sword_actor = by_label.get("MX_CREATION_PREVIEW_SWORD")
+    sword_mesh_name = "none"
+    if sword_actor is not None:
+        sword_component = sword_actor.get_component_by_class(unreal.StaticMeshComponent)
+        if sword_component is not None:
+            sword_mesh = sword_component.get_editor_property("static_mesh")
+            sword_mesh_name = sword_mesh.get_name() if sword_mesh else "none"
+            sword_parent = sword_component.get_attach_parent()
+            sword_socket = str(sword_component.get_attach_socket_name())
+            if sword_parent is None or preview_component is None or \
+                    sword_parent.get_name() != preview_component.get_name() or sword_socket != "Bone_R":
+                failures.append("preview sword parent/socket %s/%s expected preview/%s" % (
+                    sword_parent.get_name() if sword_parent else "none", sword_socket, "Bone_R"))
+    if sword_mesh_name != "SM_PlayerSword":
+        failures.append("preview sword %s != SM_PlayerSword" % sword_mesh_name)
 if TERRAIN not in by_label:
     failures.append("missing terrain actor %s" % TERRAIN)
 else:
