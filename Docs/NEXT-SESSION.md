@@ -14476,3 +14476,54 @@ bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE 中
 2. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
 3. **女性剑 w11210 / 武器朝向对照**：w11210.mod vs 11210.mod（是否镜像导出替换 `SM_PlayerSword` 女性件）；若有客户端武器站姿截图可对挂点姿态做对照；拳/弓站姿抬高与固定机位的取景（需 owner 定是否调机位或 clip）。
 4. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
+
+## 556. LXJ-514 完成：创建界面左侧助手「香香」+ 武器提示气泡（可解码部分；Helper_Msg 文字 blocked 留空，2026-12-17）
+
+### 结论
+
+- **LXJ-514 完成（可解码部分）**：创建界面左侧助手「香香」精灵 + 武器提示气泡接入 `ULXJCreationWidget`。来源（固定客户端，只读）：`Image/2D/helper.tif`（sha `a5300044…`，512×128 RGBA 4 样本 TIFF，6 帧 60×80 透明底精灵；`Image/image_path.bin` index 22 → `./image/2D/helper.tif 512 128`）；`Image/InterfaceScript/Helper.bin`（`$HELPER`，`7e2270f8…`：`#SCREENBASE 4 #WINDOWBASE 4 #OFFSET 10 116`、`#HELPERINFO 10 500 60 80 5000`、`$MOTION 0` 6× `#ADDSPRITE 22 <rect> 100`：rect (67,25)-(127,105) 起每帧 +64 x、y 25..105）；`Image/InterfaceScript/34.bin`（`$HELPERSPEECHDLG`，`6d75d928…`：`#POINT 100 100 225 391`、`#SCREENBASE 4 #OFFSET 10 -50`、`#ACTIVE 0`、`#AUTOCLOSE 0`、`#LINEHEIGHT 20`、`#TEXTRECT 10 15 202 385`、`#BALLOONIMAGEBORDER 8`、9 片气球图集 1.tif (555..575, 393..415) + 尾 (579,393)-(594,409)、`$BTN HSI_EXITBTN #POINT 295 0 13 13` 三态 (925,11)/(925,24)/(925,37)）；`Image/HelperSpeech_List.bin`（`245d692c…`，150 页 `#PAGEINFO n 1 0` + `#DIALOGUE n`）；`char_make_options.tsv` 武器 `dwHelperData` = 2,4,3,5,6,7。客户端行为（`CharMakeManager.cpp:413-438`）：CE_WEAPON → `SetActive(TRUE)`，仅 `IsListEmpty()` 时 `ChangeSpeechDlg(option->dwHelperData, FALSE)`；已开时再切武器不换页。
+- **关键限制**：`Image/Helper_Msg.bin`（`3e85fae0…`，CMHFile base **15042016** 密钥未知——研究区 145 个 blocked 之一）→ 150 条对话**文字不可解码**，气泡文字区留空，不编造。
+- **修改**：① `Tools/prepare_helper_ui.py`（新，`--check`）：解码校验上表并写 `Assets/UI/char_make/helper_ui.json` + `T_HelperSprite.png`（512×128 RGBA，TIFF 原始条带直读，sha `55f78535…`）+ `T_HelperBalloon.png`（33×33 RGBA 9-slice 贴图：8px 边 + 17px 中心 + 8px 边，中心 rgba 240,240,240,255，sha `c2de8825…`）。② `Tools/build_helper_ui.py`（新，`bash Tools/uepy.sh Tools/build_helper_ui.py`，幂等）：官方 `AssetImportTask` + `TextureFactory` 导入 `/Game/UI/CharMake/T_HelperSprite`、`/Game/UI/CharMake/T_HelperBalloon`（`TEXTUREGROUP_UI`/`TMGS_NO_MIPMAPS`/`TC_EDITOR_ICON`/`sRGB=True`）。③ `Source/LingXuJie/LXJCreationWidget.h/.cpp`（**新增 UPROPERTY/UFUNCTION → 类布局变化**：`editor_restart.py --action close --reason "class layout change: …"` → `bash Tools/build_all.sh --skip-level`（Succeeded，module 18:41:06）→ `EditorGuard -Action restart` + `SetupLayout` + `build_creation_scene.py`）：`HelperSprite`（`UImage`，T_HelperSprite 6 帧 UV 选区，`NativeTick` 100 ms/帧循环；根画布锚左中 anchors (0,0.5) position (10,116) → 设计 1024×768 下 (10,500) 与 `#HELPERINFO` 吻合，槽 60×80）；`HelperSpeech`（`UCanvasPanel`，初始 `Collapsed`；锚左中 position (10,-50) → (10,334)，225×391；`HelperBalloon` = T_HelperBalloon `DrawAs=Box, Margin 8/33`、`HelperBalloonTail` = atlas (579,393)-(594,409) 放底边左侧外探 8px、`HelperSpeechText` = TEXTRECT (10,15)-(202,385) 行高 20 **留空**、`HelperSpeechClose` = 13×13 三态按钮放气泡右上角 `OnHelperSpeechClose` 隐藏清空）；行为：`StepChoice`/`SetSelection` 改 Weapon 且 `HelperSpeechPage == 0` → `ShowHelperSpeech(Weapon)`（`WeaponHelperData[6] = {2,4,3,5,6,7}`），已开不换页，关闭/`ResetSelection` 隐藏；`CharMakePanelCheck` 增断言 + `INFO helper` 行。④ 文档 `Docs/CREATION-UI-ATLAS.md` §3e、`Docs/CREATION-SCENE-RESEARCH.md` §15、`Docs/CREATION-PLAN.md`。
+- **实测返工**：首次 PIE 用 9 个 `UImage` 直接贴 9 片 1px 图集切片（middle-centre 1×1、边 1×8/8×1）拉伸成气球，Slate 双线性滤波把白填充洗成半透明（像素 213,201,196，场景透出）→ `prepare_helper_ui.py` 折叠 33×33 9-slice 贴图 `T_HelperBalloon` + `DrawAs=Box, Margin 8/33`，重截气球内部像素 (200,600)=(240,240,240) 不透明（L093）。另：`TextureFactory` 在 5.8.4 无 `srgb` 属性（import 后 `set_editor_property`+保存，同 T_CharMakeAtlas 路径）；`Assets/Map/log_allowlist.json` 加 1 条探针误用 `SlateInspectorToolset: Could not resolve ref 'w3'`（Snapshot 猜窗口 ref 所致）。
+
+### 官方机制三问
+
+1. **官方机制**：界面仍为 UMG `UUserWidget`（`RebuildWidget` 里建树）；精灵/气球用 `UImage` + `FSlateBrush`（`DrawAs=Image` 取 UV 选区；`DrawAs=Box` + 归一化 `Margin` 做 9-slice）；关闭按钮为 `UButton`（`ULXJPanelButton`，`FButtonStyle` 三态 atlas 刷子，`OnClicked.AddDynamic`）；文字 `UTextBlock`；帧动画在 `UUserWidget::NativeTick` 推进；贴图用官方 `AssetImportTask` + `TextureFactory` 导入并设 UI 贴图档（`TEXTUREGROUP_UI` / `TMGS_NO_MIPMAPS` / `TC_EDITOR_ICON` / `sRGB`）；类布局变化走真实 UBT（`build_all.sh --skip-level`）。
+2. **官方名字**：`UUserWidget::NativeTick`、`UImage::SetBrush`/`GetBrush`、`FSlateBrush::DrawAs`/`ImageSize`/`Margin`/`SetUVRegion`、`FSlateBrushDrawType::Image|Box`、`UButton::OnClicked`、`UCanvasPanelSlot::SetAnchors/SetPosition/SetSize`、`FAnchors`、`UTextBlock::SetAutoWrapText`、`AssetImportTask` + `TextureFactory`、`unreal.TextureGroup.TEXTUREGROUP_UI` / `TextureMipGenSettings.TMGS_NO_MIPMAPS` / `TextureCompressionSettings.TC_EDITOR_ICON`、研究区 `Tools/mhfile_codec.py::decode_record`（CMHFile 解码）。
+3. **与官方差**：`#SCREENBASE 4` 左中锚的语义由脚本数值反推（`#OFFSET 10 116` + `#HELPERINFO 10 500` → 0.5H+116=500 吻合），无客户端 UI 源码可证；9 片 1px 气球切片是客户端逐片渲染的，UE 侧折叠成 33×33 9-slice 贴图再用 Box brush（像素同源，防滤波半透明）；`Helper_Msg.bin`（base 15042016）密钥未知 → 文字为空；`dwHelperData` 用 `char_make_options.tsv` 常量表而不是改成 DataTable 列。
+
+### 验证
+
+```bash
+py Tools/prepare_helper_ui.py --check
+# 期望：HELPER_UI_PREPARE: PASS (512x128 RGBA, 6 frames, 150 speech pages, weapon helper 2,4,3,5,6,7)
+#       balloon tile: 33x33 (border 8, centre 17, margin 0.242424, centre rgba [240, 240, 240, 255])
+bash Tools/uepy.sh Tools/build_helper_ui.py
+# 期望：HELPER_UI_TEXTURE: PASS (2 texture(s))（T_HelperSprite 512x128、T_HelperBalloon 33x33，UI group，no mip，TC_EDITOR_ICON，sRGB）
+bash Tools/build_all.sh --skip-level
+# 期望：Result: Succeeded；module: 18:41:06
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE 中
+# 期望：CHARMAKE_PANEL: PASS failures=0 | … | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5
+bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE 中
+# 期望：CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
+```
+
+- 准备：`HELPER_UI_PREPARE: PASS`（6 源 sha 校验：helper.tif / 1.tif / image_path / Helper.bin / 34.bin / HelperSpeech_List；Helper_Msg 仍为 blocked `unknown_aes_key_version_15042016`；6 帧 60×80 delay 100、alpha 框 [75,25,443,103]；150 页 page==dialogue 1..150；weapon helper 2,4,3,5,6,7；气球 tile 中心 (240,240,240,255)）。
+- 贴图：`build_helper_ui.py` 首跑导入两张（`T_HelperSprite` 512×128、`T_HelperBalloon` 33×33），复跑 `exists: ok`；`HELPER_UI_TEXTURE: PASS (2 texture(s))`。
+- 构建：关闭编辑器记录 2 次（18:36 类布局、18:40 最终 UBT，均在 `editor_restart.py` 账本内，60 分钟内 3 次上限未超）；`build_all.sh --skip-level` 两次 `Result: Succeeded`（18:36:41、18:41:06）；重开编辑器后 `build_creation_scene.py` → `CHARMAKE_SCENE_BUILD: PASS`（65 actors，feet 48.85）、`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`、`creation_weapons_check.py` → `CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0`。
+- 浮窗 PIE（磁盘模块 18:41:06）：`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation: … sex-0 parts 18 … | INFO weapon: male socket Bone_R … | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5`；SlateInspector `Observe(w9)`+Snapshot：初始 `image [pos=652,841 size=60,80]`（HelperSprite）；点武器右箭头 `b27` 后出现 `image [pos=652,685 size=225,391]`（HelperBalloon）、`image [pos=666,1045 size=15,16]`（尾）、`button [pos=850,687 size=13,13]`（关闭 b30）、文本 `拳`；点 `b30` 后三者从树中消失、helper 仍在；三次快速截图裁切 (8,500)-(80,590) 两两 diff >12 像素 1791/1367/2145（精灵帧推进）。截图：`Saved/Screenshots/LXJ514_pie_helper.png`（默认：香香在左侧 mid 区域）、`LXJ514_pie_helper_speech.png`（武器 拳：白色不透明圆角气泡 225×391 + 左下尾 + 右上关闭按钮，文字区空白）、`LXJ514_pie_helper_closed.png`（关闭后香香仍在）。`StopPIE` 后 `Status.ps1` → `level L_CharMake 65 actors`、`camera 2624, -1853, 156 yaw 0 pitch -6.4`、`windows: none`。
+- 门禁：`log_scan RESULT 0`（allowlist +1：`SlateInspectorToolset: Could not resolve ref 'w3'`）、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK`（93 lessons，新增 L093 双线性滤波 9-slice）。
+
+### 覆盖与盲区
+
+- **覆盖**：固定客户端 6 个源 sha/解码值（helper.tif、1.tif、image_path、Helper.bin、34.bin、HelperSpeech_List）+ Helper_Msg blocked 状态复核；两个派生 PNG 逐字节可用 `--check` 复算（精灵=TIFF 4 样本直读；气球 9-slice 中心像素断言）；官方导入设置读回；C++ 面板检查断言（精灵贴图/槽位 60×80 position (10,116) anchor (0,0.5)、气泡槽位 225×391 position (10,-50)、初始隐藏、武器 0→1 开 page 4、已开再切仍 page 4、关闭按钮隐藏、关闭后再切武器 4 开 page 6、Reset 隐藏、1..5 各武器页 4/3/5/6/7、文字为空）；SlateInspector 真实点击武器右箭头/关闭按钮与树变化；精灵帧推进 diff；PIE 截图目视；既有场景/武器/面板回归；日志/工作流/数据/教训门禁。
+- **盲区**：**气泡文字为空**（`Helper_Msg.bin` base 15042016 密钥未知，研究区 blocked；150 条对话文本未解码、不编造）；没有原作用户截图可对照——`#SCREENBASE 4` 锚义由 Helper.bin 数值反推、气泡位置 (10, 0.5H-50)、尾图位置（脚本无坐标，放底边左侧外探 8px）、关闭按钮（脚本 `#POINT 295 0` 超出 225 宽，改放右上角）、`#HELPERINFO` 末尾 `5000` 的含义、`ShowRespect(1, FALSE)` 的 respect 语义、文字颜色（脚本无 `#FGCOLOR`）均为推断未验证；`#AUTOCLOSE 0`/逐页翻页/超链接未做；`dwHelperData` 常量表来自 `char_make_options.tsv`（未改 DataTable 结构）；未跑 `run_tests.sh`（无反射布局外的 C++ 逻辑改动之外的新逻辑，类布局变化已走 UBT）。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **气泡文字（助手对话 150 条）**：需研究区取回 CMHFile base **15042016** 的 AES 密钥（145 个 blocked 记录，含 `Helper_Msg.bin`、`Help_Msg.bin`、`Help_HyperText.bin`、`ChatTipMsg.bin` 等）；拿到后工程侧把文本灌入 `HelperSpeechText`（当前留空）并做逐页验证。
+2. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
+3. **女性剑 w11210 / 武器朝向对照**：w11210.mod vs 11210.mod（是否给女性换镜像导出件替换 `SM_PlayerSword`）；若有客户端武器站姿截图可对挂点姿态做对照；拳/弓站姿 clip 根骨抬高约 11 cm 使固定机位下拳姿头顶触顶（需 owner 定是否调机位或 clip）。
+4. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
