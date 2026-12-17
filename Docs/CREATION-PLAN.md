@@ -135,6 +135,15 @@ PhysicsAsset/AnimSequence），`build_creation_scene.py` 把 11 个有动画 pla
 （角色在客栈大厅、青绿腰带蓝衣 + 深色靴、面向镜头居中偏左、面板/登录条不变）。盲区：无原作截图 4 逐像素对照；103 arch
 无屋顶；裤腿在 sm_dress02 下仍偏白（UV 未修）；预览无手持武器；女性 base 未改；字体/助手未做。证据见第 550 节。
 
+**创建预览默认剑（LXJ-509，2026-12-17 实测）**：`LXJFrontEndModes.cpp` 在两性创建 base 上各建 `CreationWeapon`
+静态网格组件（`SM_PlayerSword` + `M_Char_gum2`/`_nospec`），`AttachToComponent(BasePose, KeepRelativeTransform, "Bone_R")`；
+`ApplyAppearance` 调 `SetPreviewWeaponVisible(World, Sex, Weapon)`（仅当前性别且 `Weapon==0` 可见；武器 1–5 模型未导入
+→ 隐藏）。六种武器固定客户端映射（ItemList col32→ModList：11210/13210/15210/17250/19210/21210 + w 版）与挂点
+（剑/刀/枪 `Bone_R`、弓 `Bone_L`、拳 `Bone_R`+`_L`→`Bone_L`、暗器 `_r/_l`→`Bip01 R/L Forearm`）记入
+`Docs/CHARACTER-WEAPON.md` 第 7 节。`CHARMAKE_PANEL: PASS failures=0`（含 `INFO weapon: male socket Bone_R … cancel
+male=1 female=0` 与 4 处武器断言），独立探针 `LXJ509_PIE: PASS … male_visible=True female_visible=False`，截图
+`Saved/Screenshots/LXJ509_charmake_sword.png`（右手持剑）。盲区：武器 1–5 未做；剑朝向未与客户端像素对照。证据见第 551 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

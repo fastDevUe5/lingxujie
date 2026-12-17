@@ -1,7 +1,7 @@
 # 任务卡：LXJ-509（character · 创建预览默认武器「剑」挂右手并随性别/武器行显隐）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`d48d3e0`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -74,5 +74,6 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 提交：<short>；验收：<PASS 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Saved/Screenshots/LXJ509_*.png`
+- 提交：见 NEXT-SESSION 第 551 节；验收：PASS（`Live coding succeeded`；`CHARMAKE_PANEL: PASS failures=0` 含 `INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0`；`LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0`）。
+- 偏差与风险：武器 1–5 模型未导入（选拳/刀/枪/弓/暗器时剑隐藏）；剑朝向未与客户端像素对照；Python 探针读不到 attach parent/socket（由 C++ 断言覆盖）；C++ 仅 Live Coding（磁盘模块仍 12:33）；未跑 run_tests。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 551 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 10 节 / `Docs/CHARACTER-WEAPON.md` 第 7 节 / `Saved/Screenshots/LXJ509_charmake_sword.png`

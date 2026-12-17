@@ -326,3 +326,43 @@ bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE 中
 `eMotion_Battle_Gum_Standard + weapon index`，但预览无手持武器网格，空手剑姿观感待补武器后确认）；女性 base 贴图
 未改；HUD 字体与助手「香香」未做；C++ 只走了 Live Coding（磁盘模块仍是 12:33 构建，下次真实 UBT/打包才落盘）；
 未重跑 `run_tests.sh`（改动仅为机位常数与非反射 setter）。
+
+## 10. LXJ-509：创建预览默认剑挂右手（`CreationWeapon`，2026-12-17 实测）
+
+**来源（固定客户端）**：`AppearanceManager.cpp::ShowWeapon` + `ClientGameDefine.h` `WEAPON_ATTACH_BONENAME_R="Bone_R"`：
+武器模型按 `ItemList` col32 → `ModList_M/W` 取，剑（12050→`11210`/`w11210`）挂 `Bone_R`、无额外偏移。六种武器映射
+（剑 11210、拳 13210【96 骨蒙皮件】、刀 15210、枪 17250、弓 19210【挂 `Bone_L`】、暗器 21210 `_r/_l`【挂
+`Bip01 R/L Forearm`】）记在 `Docs/CHARACTER-WEAPON.md` 第 7 节。两性创建 base（`SK_CreationBase` 95 骨 /
+`SK_CreationBaseW` 96 骨）都有 `Bone_R`/`Bone_L`（PIE 探针）。
+
+**实现**（只改 `Source/LingXuJie/LXJFrontEndModes.cpp` 与 `LXJCreationWidget.cpp` 的面板检查，无类布局变化 → Live Coding）：
+
+- `SpawnPreviewCharacter` 在每性 base actor 上 `NewObject<UStaticMeshComponent>(Base, "CreationWeapon")` →
+  `SetStaticMesh(SM_PlayerSword)`（路径 `/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword`，
+  同玩家 LXJ-487；`EditorAssetLibrary.does_asset_exist` 对该路径返回 False，`LoadObject`/`load_object` 可读到资产）→
+  `SetCollisionEnabled(NoCollision)`/`SetGenerateOverlapEvents(false)`/`SetCanEverAffectNavigation(false)` →
+  `AddInstanceComponent` + `RegisterComponent` + `AttachToComponent(BasePose, KeepRelativeTransform, "Bone_R")`。
+- `SetPreviewWeaponVisible(World, Sex, Weapon)`：遍历两性 base 的 `CreationWeapon`，`SetVisibility(Side == Sex && Weapon == 0, true)`；
+  `ApplyAppearance` 在 `SetPreviewStance` 之后调用。武器 1–5 尚无模型 → 隐藏（不显示占位几何）。组件是 base
+  SkeletalMeshComponent 的子组件 → 随 base 的缩放/位移/姿态一起动（`ApplyPreviewScale` 不动它）。
+- `CharMakePanelCheck` 新增 4 处断言 + `INFO weapon` 行（默认/性别右切/武器右切到 3/Cancel）。
+
+**验证**：
+
+```bash
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 期望：result: Live coding succeeded
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE
+# 期望：CHARMAKE_PANEL: PASS failures=0 | … INFO weapon: male socket Bone_R parent SkeletalMeshComponent0
+#       mesh SM_PlayerSword, cancel male=1 female=0
+bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # 浮窗 PIE
+# 期望：LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0
+```
+
+**截图**：`Saved/Screenshots/LXJ509_charmake_sword.png`（+ `_crop.png`）：角色右手持剑，剑身横过身前；客栈大厅背景 +
+青绿腰带蓝衣 + 深色布靴；面板/登录条不变。
+
+**盲区（不得声称）**：武器行 1–5 模型未导入（选拳/刀/枪/弓/暗器时剑隐藏、空手；映射+挂点见 CHARACTER-WEAPON §7）；
+剑在 `Bone_R` 上的朝向/缩放沿用玩家同骨架同挂点实测，未与固定客户端同机位像素对照；Python 探针读不到
+`attach_parent`/`attach_socket_name`（编辑器属性未暴露；由 C++ 面板检查 `GetAttachParent/GetAttachSocketName` 断言）；
+C++ 只走 Live Coding（磁盘模块仍 12:33），未跑 `run_tests.sh`。

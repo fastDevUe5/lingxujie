@@ -14,6 +14,8 @@
 #include "Engine/Texture2D.h"
 #include "Styling/SlateBrush.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/InputComponent.h"
@@ -1011,6 +1013,49 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				BaseComponentW != nullptr, TEXT("both sex preview bases must be spawned"));
 			if (BaseActorM && BaseActorW && BaseComponentM && BaseComponentW)
 			{
+				// LXJ-509: the default sword (weapon row 0) is a CreationWeapon static mesh component on
+				// each sex base, attached to Bone_R like the player character (LXJ-487); weapon rows 1-5
+				// have no imported model yet and hide it.
+				auto WeaponComp = [](ASkeletalMeshActor* Base) -> UStaticMeshComponent*
+				{
+					if (!Base)
+					{
+						return nullptr;
+					}
+					TArray<UStaticMeshComponent*> Components;
+					Base->GetComponents<UStaticMeshComponent>(Components);
+					for (UStaticMeshComponent* Component : Components)
+					{
+						if (Component && Component->GetFName() == FName(TEXT("CreationWeapon")))
+						{
+							return Component;
+						}
+					}
+					return nullptr;
+				};
+				UStaticMeshComponent* SwordM = WeaponComp(BaseActorM);
+				UStaticMeshComponent* SwordW = WeaponComp(BaseActorW);
+				const bool bSwordsPresent = SwordM != nullptr && SwordW != nullptr;
+				Check(bSwordsPresent, TEXT("creation weapon component missing on a base actor"));
+				if (bSwordsPresent)
+				{
+					UStaticMesh* SwordMesh = SwordM->GetStaticMesh();
+					Check(SwordMesh != nullptr && SwordMesh->GetName() == TEXT("SM_PlayerSword"),
+						FString::Printf(TEXT("weapon mesh is %s, expected SM_PlayerSword"),
+							SwordMesh ? *SwordMesh->GetName() : TEXT("none")));
+					Check(SwordM->GetAttachParent() == BaseComponentM &&
+						SwordM->GetAttachSocketName() == FName(TEXT("Bone_R")) &&
+						SwordW->GetAttachParent() == BaseComponentW &&
+						SwordW->GetAttachSocketName() == FName(TEXT("Bone_R")),
+						FString::Printf(TEXT("weapon attach male %s/%s female %s/%s"),
+							SwordM->GetAttachParent() ? *SwordM->GetAttachParent()->GetName() : TEXT("none"),
+							*SwordM->GetAttachSocketName().ToString(),
+							SwordW->GetAttachParent() ? *SwordW->GetAttachParent()->GetName() : TEXT("none"),
+							*SwordW->GetAttachSocketName().ToString()));
+					Check(SwordM->IsVisible() && !SwordW->IsVisible(),
+						FString::Printf(TEXT("default weapon visibility male=%d female=%d"),
+							SwordM->IsVisible(), SwordW->IsVisible()));
+				}
 				int32 PartCount = 0;
 				int32 PartPosition = INDEX_NONE;
 				FString PartMesh;
@@ -1127,6 +1172,12 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 						static_cast<int32>(FemaleDef.Face)));
 				Check(BaseActorM->IsHidden() && !BaseActorW->IsHidden(),
 					TEXT("sex 1 must hide the male base and show the female base"));
+				if (bSwordsPresent)
+				{
+					Check(SwordW->IsVisible() && !SwordM->IsVisible(),
+						FString::Printf(TEXT("sex 1 weapon visibility male=%d female=%d"),
+							SwordM->IsVisible(), SwordW->IsVisible()));
+				}
 				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
 					FString::Printf(TEXT("female default stance is %s"), *StanceName(1)));
 				VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
@@ -1167,6 +1218,12 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 				Check(Panel->GetDefinition().Weapon == 3,
 					FString::Printf(TEXT("female weapon right x3 -> weapon %d, expected 3"),
 						static_cast<int32>(Panel->GetDefinition().Weapon)));
+				if (bSwordsPresent)
+				{
+					Check(!SwordM->IsVisible() && !SwordW->IsVisible(),
+						FString::Printf(TEXT("weapon 3 must hide the sword (male=%d female=%d)"),
+							SwordM->IsVisible(), SwordW->IsVisible()));
+				}
 				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_chang")) &&
 					StanceName(0).Equals(TEXT("SK_CreationBasestand_chang")),
 					FString::Printf(TEXT("weapon 3 stances are male %s / female %s"),
@@ -1226,6 +1283,18 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 					TEXT("sex cancel did not restore defaults"));
 				Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
 					TEXT("sex cancel must show the male base and hide the female base"));
+				if (bSwordsPresent)
+				{
+					Check(SwordM->IsVisible() && !SwordW->IsVisible(),
+						FString::Printf(TEXT("cancel weapon visibility male=%d female=%d"),
+							SwordM->IsVisible(), SwordW->IsVisible()));
+					Report += FString::Printf(
+						TEXT("INFO weapon: male socket %s parent %s mesh %s, cancel male=%d female=%d\n"),
+						*SwordM->GetAttachSocketName().ToString(),
+						SwordM->GetAttachParent() ? *SwordM->GetAttachParent()->GetName() : TEXT("none"),
+						SwordM->GetStaticMesh() ? *SwordM->GetStaticMesh()->GetName() : TEXT("none"),
+						SwordM->IsVisible(), SwordW->IsVisible());
+				}
 				Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
 					StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
 					FString::Printf(TEXT("sex cancel stances are male %s / female %s"),

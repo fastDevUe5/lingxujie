@@ -119,3 +119,30 @@ bash Tools/uepy.sh Tools/build_player_weapon.py
   - 未做与 CN2025 客户端同姿态同机位的像素/截图对照；
   - 未做 Shipping/Development 打包的 cook 包含性验证（只在构造里加了硬引用）；
   - 未逐帧检查 walk/run/sword 全部动画，也不证明其他骨架/网格。
+
+## 7. 六种武器映射与创建预览默认剑（LXJ-509，2026-12-17）
+
+- **固定客户端映射已解**（`Tools/creation_part_lists.py` 的 `read_item_col32`/`read_modlist`：
+  `client/Resource/ItemList.bin` col32 → `client/Resource/Client/ModList_M/W.bin`）：
+
+| 武器行 | item / col32 | M 模型 | W 模型 | mod_inspect | 客户端挂点（`ShowWeapon`） |
+| --- | --- | --- | --- | --- | --- |
+| 剑 | 12050 / 21 | `11210` | `w11210` | 0 骨 190v `gum2.tga` | `Bone_R`（`WEAPON_ATTACH_BONENAME_R`） |
+| 拳 | 14050 / 330 | `13210` | `w13210` | **96 骨** 2 mesh 各 262v、physique 权重、`k01.tga` | `Bone_R` + `_L` 变体 `Bone_L`（无 `13210_L.mod`，疑同骨架蒙皮件） |
+| 刀 | 16050 / 331 | `15210` | `w15210` | 0 骨 132v `do2.tga` | `Bone_R` |
+| 枪 | 18050 / 414 | `17250` | `w_17250` | 0 骨 449v `17250.tga` | `Bone_R` |
+| 弓 | 20050 / 336 | `19210` | `w19210` | 0 骨 572v `19210.tga`（56% inward normals） | `Bone_L`（`WEAPON_ATTACH_BONENAME_L`） |
+| 暗器 | 22050 / 337 | `21210`（另有 `21210_r/l.mod`） | `w21210`（含 R/L 两 mesh）；另有 `w21210_r/l` | 94v/377v `jukwhachim.tga`/`21210.tga` | `_R`/`_L` 变体 → `Bip01 R Forearm` / `Bip01 L Forearm` |
+
+- **创建预览默认剑（LXJ-509）**：`LXJFrontEndModes.cpp` 在每性创建 base（`SK_CreationBase` 95 骨 / `SK_CreationBaseW` 96 骨，
+  都有 `Bone_R`/`Bone_L`，PIE 探针）上 `NewObject<UStaticMeshComponent>` 命名 `CreationWeapon`，
+  `AddInstanceComponent` + `RegisterComponent` + `AttachToComponent(BasePose, KeepRelativeTransform, "Bone_R")`，
+  网格复用既有 `SM_PlayerSword`（`/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword`，
+  `M_Char_gum2`/`_nospec`）；`ApplyAppearance` 调 `SetPreviewWeaponVisible(World, Sex, Weapon)`：只有
+  `Side == 当前性别 && Weapon == 0` 可见——武器行 1–5 的模型尚未导入，选它们时隐藏剑（不显示占位几何）。
+  `LingXuJie.CharMakePanelCheck` 增加断言（默认男可见挂在 `Bone_R`、`SM_PlayerSword`；性别右切→女可见男隐藏；
+  武器右切到 3→都隐藏；Cancel→男可见）并输出 `INFO weapon: male socket Bone_R parent SkeletalMeshComponent0
+  mesh SM_PlayerSword, cancel male=1 female=0`。截图 `Saved/Screenshots/LXJ509_charmake_sword.png`
+  （剑在右手、剑身横过身前，客栈大厅背景 + 青绿腰带蓝衣 + 深色靴）。
+- **未做**：武器行 1–5 的模型导入/材质/挂点（上表已备好来源与挂点；13210 是 96 骨蒙皮件需按骨骼网格或跟随姿态处理）；
+  暗器双持 `_r/_l`；与固定客户端同机位像素对照。

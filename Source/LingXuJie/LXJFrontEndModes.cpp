@@ -6,8 +6,10 @@
 #include "Components/WidgetComponent.h"
 #include "LXJCreationWidget.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -55,6 +57,12 @@ namespace
 		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase"),
 		TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseW.SK_CreationBaseW"),
 	};
+	// LXJ-509: default weapon 剑 (creation option 0, item 12050 -> 11210.mod). The client attaches the
+	// weapon model rigidly to the right-hand bone "Bone_R" with no extra offset (AppearanceManager.cpp
+	// ShowWeapon, WEAPON_ATTACH_BONENAME_R); same asset and attachment as the player character (LXJ-487).
+	const TCHAR* CREATION_SWORD_PATH =
+		TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword.SM_PlayerSword");
+	const TCHAR* CREATION_WEAPON_COMPONENT = TEXT("CreationWeapon");
 
 	// The six creation stances, in the order of the weapon options (剑 拳 刀 枪 弓 暗器). The client's
 	// CCharMake uses ChangeMotion(eMotion_Battle_Gum_Standard + weapon); the clips' own names carry the
@@ -277,6 +285,34 @@ namespace
 			Component->Play(true);
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: stance sex %d weapon %d -> %s"),
 				Sex, Index, *Stance->GetName());
+		}
+	}
+
+	// LXJ-509: the sword model exists for weapon row 0 only; rows 1-5 (拳/刀/枪/弓/暗器) have no imported
+	// model yet, so the sword hides there rather than showing a sword in a fist/bow stance.
+	void SetPreviewWeaponVisible(UWorld* World, int32 Sex, int32 Weapon)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (int32 Side = 0; Side < SEX_COUNT; ++Side)
+		{
+			ASkeletalMeshActor* Base = FindPreviewBase(World, Side);
+			if (!Base)
+			{
+				continue;
+			}
+			TArray<UStaticMeshComponent*> Components;
+			Base->GetComponents<UStaticMeshComponent>(Components);
+			for (UStaticMeshComponent* Component : Components)
+			{
+				if (!Component || Component->GetFName() != FName(CREATION_WEAPON_COMPONENT))
+				{
+					continue;
+				}
+				Component->SetVisibility(Side == Sex && Weapon == 0, true);
+			}
 		}
 	}
 
@@ -505,6 +541,26 @@ void ALXJCharMakeGameMode::SpawnPreviewCharacter()
 		Base->Tags.Add(FName(PREVIEW_SEX_TAGS[Sex]));
 		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 
+		// LXJ-509: default sword on Bone_R (relative identity), one component per sex base so the
+		// visibility switch follows ApplyAppearance (weapon row 0 + active sex only).
+		if (UStaticMesh* SwordMesh = LoadObject<UStaticMesh>(nullptr, CREATION_SWORD_PATH))
+		{
+			UStaticMeshComponent* Weapon = NewObject<UStaticMeshComponent>(Base, FName(CREATION_WEAPON_COMPONENT));
+			Weapon->SetStaticMesh(SwordMesh);
+			Weapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Weapon->SetGenerateOverlapEvents(false);
+			Weapon->SetCanEverAffectNavigation(false);
+			Base->AddInstanceComponent(Weapon);
+			Weapon->RegisterComponent();
+			Weapon->AttachToComponent(BasePose, FAttachmentTransformRules::KeepRelativeTransform, TEXT("Bone_R"));
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon sex %d %s attached to Bone_R"),
+				Sex, *SwordMesh->GetName());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHARMAKE: weapon mesh missing (%s)"), CREATION_SWORD_PATH);
+		}
+
 		int32 HairSpawned = 0;
 		for (int32 Index = 0; Index < HAIR_STYLE_COUNT; ++Index)
 		{
@@ -647,6 +703,7 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 	SetHairVisible(World, Sex, static_cast<int32>(Definition.Hair));
 	SetFaceVisible(World, Sex, static_cast<int32>(Definition.Face));
 	SetPreviewStance(World, static_cast<int32>(Definition.Weapon));
+	SetPreviewWeaponVisible(World, Sex, static_cast<int32>(Definition.Weapon));
 	ApplyPreviewScale(World, Definition);
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: parts -> sex %d, hair %d, face %d visible"),
