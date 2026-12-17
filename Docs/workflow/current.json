@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
+  "status": "in_progress",
   "phase": "创建角色收尾：103 场景细化完成（B 外景 + 36 道具 / 地面 tile / 登录条 UI LXJ-504/505/506 + 11 个道具 ANM 循环动画 LXJ-507）。下一步建议：参考截图逐项对照（等 owner）→ 字体（需 owner 截图/授权）→ WBP（可选）；世界外观暂停。",
   "last_completed": {
     "id": "LXJ-507",
@@ -11,7 +11,11 @@
     "summary": "LXJ-507：新增 Tools/prepare_103_prop_anim.py（纯 stdlib，5 .anm + 7 .mod → 7 个 skinned animated glTF，绑定姿态与静态网格逐顶点一致，30 fps，PROP_ANIM: PASS models=7 animated=11 static=25）；build_creation_scene.py 经 Interchange 导入 SkeletalMesh/Skeleton/PhysicsAsset/AnimSequence 到 /Game/Moxiang/Skeletal/CharMakeProps/<stem>/…，11 个有 .anm 的 placement 改为 SkeletalMeshActor（AnimationSingleNode + AnimationData 存盘 looping/playing），25 个 login_flower03 仍静态；charmake_scene_check.py 读回 11 动画 actor + 25 静态 + 材质槽。",
     "verified": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25；bash Tools/build_charmake_scene.sh（GUI 关闭）-> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)，第二遍 0 created anims；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7）；浮窗 PIE lxj507_pie_anim_check.py 两次 -> PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0；charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；截图 LXJ507_charmake_pie.png、LXJ507_exterior_t2/t3.png（PNG diff 2.89%）；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82 lessons）。编辑器留 L_CharMake 创建视角 2000,-3200,200 yaw90 pitch-5.1，PIE 已停，windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-508",
+    "file": "Docs/tasks/LXJ-508-charmake-fidelity-scene-outfit.md",
+    "objective": "创建界面复刻修正：把预览角色/固定机位移到 103 A 聚落客栈室内（桌子/酒坛/柱子/灯笼/楼梯背景）并修默认服装/靴子贴图（sm_dress02 + m_foots）"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17 说 ok, 继续：按 current.json next_candidates 第 1 项执行 LXJ-507（11 个有 .anm 的 103 道具循环动画）；字体/WBP/世界外观等需 owner 决定。"
+  "owner_instruction": "owner 2026-12-17：目前人物创建这块复刻程度很差的，请继续 → LXJ-508（室内客栈机位 + 默认服装/靴子贴图）"
 }
