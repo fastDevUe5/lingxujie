@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "角色修正：LXJ-517 完成——静态武器网格改挂点骨局部空间 raw×inv(node_matrix)（客户端 inv(node_matrix)×骨 result）；男性创建剑新资产 SM_CreationWeaponSwordM（13 件 commandlet 重导）；修复创建预览剑斜穿身前；实测答复「男性体型像女性」（男装配无混入，观感来自 m004 侧转站姿 + 剑挂点错位 + 刘海）；恢复 L_CharMake 与创建机位。",
+  "status": "in_progress",
+  "phase": "角色修正：LXJ-518 创建预览发型/脸型贴图——按 mod 材质块扩展名选变体（.tif→tif+V 翻转、.tga→dds），修 T_m_face01 无眼（旧缓存来自 dds）与 T_m_hair01 平涂（取了 tif 变体）；tif_to_png + texture_source/ensure_texture ext 规则 + 重导创建部件贴图。",
   "last_completed": {
     "id": "LXJ-517",
     "file": "Docs/tasks/LXJ-517-weapon-mesh-bone-local.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-517：owner「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了」→ 实测创建男装配 23000/m_hand01/27000 + m_hair01/m_face01 全是男部件、男 96 骨骨架（关节同 m_body01；女 w23000/w_body01 不同、裙宽 88.6 vs 59.2 cm）、身高 168.8 cm≈客户端 170、Height/Build 0.5→缩放 1.0，无女性混入；观感来自 m004 侧转站姿（投影肩宽/身高 0.18 vs 参考/m001 0.32）+ 剑挂点错位。根因：静态武器 .mod 的 node_matrix 精确等于所挂手/前臂骨绑定矩阵（11210/15210/17250=Bip01 R Hand、19210=Bip01 L Hand、21210_r/l=Bip01 R/L Forearm，dR 0.000/dt 0.00），客户端 vertex = raw×inv(node_matrix)×骨 result（GXObject.cpp PostAttach、geom_obj.cpp ResetTransform/CommitDevice、object.cpp SetFrame）；旧导出忽略 node_matrix、顶点均值居中 → UE 挂 Bone_R 得 (raw−mean)×boneWorld（握点离手 30 cm、偏转~90°）。改：replica_model_gltf.build_model(bone_local)（位置/法线×inv(node_matrix)、centre=0）；export_creation_weapons.py 静态件 bone_local=True + 男性剑 11210→SM_CreationWeaponSwordM（13 件）+ --check 独立 bone_local 断言；build_creation_weapons.py 加 gum2 两块材质（按 shine 选、按名索引）；LXJFrontEndModes.cpp row 0 男剑新资产（女仍 SM_PlayerSword）、LXJCreationWidget.cpp 期望、build_creation_scene.py/charmake_scene_check.py stand-in 剑；重导 13 glTF → commandlet（关 GUI）CREATION_WEAPONS_BUILD PASS (13/13) → Live Coding 不 patch 静态表数据 → 关编辑器 UBT build_all.sh --skip-level（模块 20:03:19）→ 重开 + SetupLayout → build_creation_scene 重建 stand-in → 读回 + 浮窗 PIE + 截图 LXJ517_charmake_male_sword.png（剑尖右上与离线客户端公式同向）；文档 CHARACTER-WEAPON §9、CREATION-SCENE-RESEARCH §18、CREATION-PLAN、lessons L096。",
     "verified": "py Tools/export_creation_weapons.py --check → 13/13 OK（静态件 bone_local 1.4e-8..1.2e-7 m、镜像 err 0；新增 creation_weapons/11210.gltf）；py Tools/build_creation_weapons.py --verify-inputs → 13 models / 16 blocks / 7 materials CREATION_WEAPONS_INPUTS: PASS；bash Tools/import_creation_weapons.sh → CREATION_WEAPONS_BUILD: PASS (13/13)（日志 creation_weapons_import.log：M_Char_gum2/M_Char_gum2_nospec 新建，读回 11210 bounds_extent=(13.45,78.97,4.21) 等与 glTF 骨局部同）；bash Tools/build_all.sh --skip-level → Result: Succeeded（模块 20:03:19）；bash Tools/uepy.sh Tools/creation_weapons_check.py → CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0（BOUNDS 11 行 ue==gltf_bone_local）；charmake_scene_check.py → CHARMAKE_SCENE: PASS failures=0；浮窗 PIE（StartPIE PlayMode_InEditorFloating）：charmake_panel_check → CHARMAKE_PANEL: PASS failures=0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0；creation_weapons_check.py → CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；HighResShot 截图 Saved/Screenshots/LXJ517_charmake_male_sword.png（右手握柄腰侧、剑尖斜向画面右上，离线客户端公式 sword_client_m004.png 同向，并排对照 Saved/scratch/lxj517/after_client_vs_pie.png）；编辑器视角 Saved/scratch/lxj517_view2.png；StopPIE → 机位 2624,-1853,156 yaw 0.3 pitch -6.4 → CHARMAKE_SCENE PASS、Status 65 actors windows none；creation_motions_check PASS；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (96 lessons, L096)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-518",
+    "file": "Docs/tasks/LXJ-518-creation-hair-face-textures.md",
+    "objective": "tif_to_png（stdlib）；texture_source/ensure_texture 按材质块扩展名选 tif(+flip)/dds 并戳记重导；assign_materials 传 ext；--materials-only 重指派 34 件；creation_textures_check；导出纹理比对 + PIE 截图眼睛/头发"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：「继续，还有我感觉男性的体型有点像女性，你是不是哪里搞错了，请彻底弄明白」→ LXJ-517 完成：实测男装配无混入女性（男部件/男骨架/缩放 1.0）；修静态武器挂点骨局部空间 raw×inv(node_matrix)（客户端公式），男性创建剑 SM_CreationWeaponSwordM，PIE 截图剑尖朝右上与客户端公式同向；默认站姿 m004 按客户端源码未改。女性线继续暂停。下一步等 owner 选（候选第 1 项：世界玩家剑挂点/手性）。"
+  "owner_instruction": "owner 2026-12-17：「武器好像正常了。眼睛好像没有，还有头发好像没对。」→ LXJ-518：按 mod 材质块扩展名选贴图变体（脸 tif+V 翻转、发 dds），修创建预览无眼与发型贴图错误。"
 }
