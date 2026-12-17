@@ -7,6 +7,10 @@
 > 角色/stand-in 最终取 engine **(2000, -2750, 0)**（wall01 红窗墙前）；第 3 节原建议的几何中心
 > `(2650, -1800)` 在 PIE 里只看到天空/暗墙。相机保持 owner 2026-12-01 的固定机位决定（未恢复竖直旋转/滚轮）。
 > 参考裁切 `Docs/reference/charmake_front.png` 里的浅色墙/招牌未核对；本次落地的是 A 聚落红窗墙。
+>
+> **2026-12-17 LXJ-504 实测更新**：`L_CharMake` 已放 103 全部 20 组 arch（A 8 + B 外景 12）与 36 个 login 道具
+> （`MX_LZ_103_PROP_*`，位置/朝向/缩放来自固定客户端 `103.map` 的 `GX_OBJECT`；`CHARMAKE_SCENE: PASS failures=0`，
+> 62 actor）；外景截图 `Saved/Screenshots/LXJ504_exterior.png`。细节与约定见第 6 节。
 
 ## 1. 原作是一个独立的游戏状态，不是弹窗
 
@@ -97,3 +101,55 @@ engine = (obj.x, -obj.y, obj.z)
 已用官方路径恢复：`bash Tools/uepy.sh Tools/rebuild_in_editor.py` → `REBUILD OK`，
 `Tools/Status.ps1` = 307 actors + 默认视角，`Saved/level_manifest_lost.json` 不存在（无 LOST）。
 **教训：清理按"本轮新建的确切资产名"删，不要按前缀。**
+
+## 6. LXJ-504：103 外景 B 聚落 + 36 个 login 道具（2026-12-17 实测）
+
+**来源（只读固定客户端）**：`moxiang-study/extracted/Map/103.map`（sha256 `dd71cb72…`，36 条 `GX_OBJECT`，
+无 `GX_ZONE`/`GX_TRIGGER` 段）与 8 个 `.mod`（`login_flower00/01/02/03`、`login_tree00`、`login_light00`、
+`20_horse_01/02`；哈希冻结在 `Tools/prepare_103_props.py`）。
+
+**工具链**：
+
+- `py Tools/prepare_103_props.py`（纯 Python；`--verify`）：解析 36 行 → 8 个静态 glTF
+  （`Saved/CharMakeProps/gltf/*.gltf`，材质按贴图去重，共 7 个材质）与 `Saved/CharMakeProps/plan.json`。
+  7 个模型用 `export_mod_gltf.parse`；`20_horse_01/02` 尾部越界改用 `export_mod_anim_gltf.parse_mod` 适配；
+  `build_gltf(..., bake_base=False)`（树/灯原点在几何中心，烘焙底点会移位 8–9 m）。
+- `bash Tools/build_charmake_scene.sh`（官方 commandlet，GUI 关闭）：`build_creation_scene.py` 载入 103 全部
+  20 组 arch（A 8 + B 12）+ 36 个 `MX_LZ_103_PROP_*` StaticMeshActor；道具 meshes
+  `SM_LZ_103_PROP_<STEM>`（8）、MIC `M_LZ_103_PROP_<TEX>`（7，parent `M_Moxiang_Building[_Masked]`，
+  贴图 `/Game/Replica/Textures/Map/<stem>__<ext>`）。GUI 编辑器里重跑 `uepy.sh Tools/build_creation_scene.py`
+  是 placement-only（0 新建资产）。
+- `bash Tools/uepy.sh Tools/charmake_scene_check.py`：读回 20 组 arch 标签、36 个 prop 标签/网格/位置
+  （0.01 cm）/旋转（0.01°）/缩放（0.0001）/cast_shadow、8 个 mesh 槽绑定、terrain、preview、GameMode →
+  `CHARMAKE_SCENE: PASS failures=0`。
+
+**变换约定（沿用 LXJ-478 实测 + 轴映射）**：`GX_OBJECT` 行 = `source_name id scale_3 translation_3 rotation_4 flags`；
+`rotation_4` 是 axis+angle（rad，轴 `(0,1,0)`）。`location = (x, -z, y)`、`yaw = degrees(angle) + 180`
+（MOD 导出 X 镜像补偿）、`scale = (sx, sz, sy)`（UE 本地 y=client z、z=client y；103 有非均匀缩放，地图 17 全为
+均匀缩放所以没暴露顺序）。`flags` 十六进制：`0x2` EFFECT → `cast_shadow=false`；`0x4` APPLY_HFIELD →
+z 取 HFL（103.hfl 高度全 0，与表 y 一致）；只有行 36 的 `login_flower03.MOD` flags=0 保留投影。
+
+**旧资产的坑（实测）**：
+
+- `SM_LZ_STORE_02` / `SM_LZ_54_NANJU_WATER00` 是旧版本留下的网格（包围盒与 103 OBJ 不符，far away 浮空）；
+  保留旧资产，`build_creation_scene.py` 对这两个 slug 改用新网格 `SM_LZ_103_STORE_02` / `SM_LZ_103_54_NANJU_WATER00`。
+- `/Game/Moxiang/103_daco00`、`103_daco01`、`sky_creation00` 是从已删除旧研究区 `resources/tif/*.TIF` 导入的
+  旧贴图（`sky_creation00` 显示成绿色块）；改为从项目 `Assets/Moxiang/textures_png/*.png` 新导入
+  `T_LZ_103_*` 并把 MIC `BaseTex` 指过去（旧资产不动）。`sky_creation00` 的蓝底天空被 UE 自动判成 normal map
+  （`TC_NORMALMAP/srgb=False`），`ensure_color_texture()` 强制 `sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD`。
+  `54_nanju_water00` 没有新 PNG，继续用旧贴图（盲区）。
+
+**复现与期望**：
+
+```bash
+py Tools/prepare_103_props.py
+# 期望：8 models / 7 material_assets / placements 36（login_flower03=25、flower01=4、flower00=2、其余各 1）
+py Tools/prepare_103_props.py --verify
+# 期望：PROPS_PLAN: PASS models=8 materials=7 placements=36
+bash Tools/charmake_scene_check.py   # 编辑器内 bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=62 arch=20/20 props=36/36 mesh_ok=8/8）
+```
+
+**盲区（不得声称）**：道具不含 `.anm` 动画（客户端 `login_flower00/tree00/light00/horse` 有动画）；地面仍是
+103 平地形+单色材质（tile 地面另卡）；登录条 UI 未做；`54_nanju_water00` 仍用旧贴图；仅测一个外景机位；
+A 聚落/相机/面板未改。

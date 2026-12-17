@@ -293,7 +293,7 @@ def transform_normals(normals, node_tm):
     return out
 
 
-def build_gltf(objects, source_name, model_materials=None):
+def build_gltf(objects, source_name, model_materials=None, bake_base=True):
     bones = [o for o in objects if o["marker"] == BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MESH_MARKER]
     if not meshes:
@@ -311,14 +311,15 @@ def build_gltf(objects, source_name, model_materials=None):
     # geometry so the origin sits on the lowest point. Every placement can then use the table
     # height as-is, with no per-spawn Z correction.
     base_up = None
-    for candidate in meshes:
-        points = candidate["positions"]
-        if not candidate.get("bone_records") and needs_chunk_transform(candidate):
-            points = transform_points(points, candidate.get("node_tm"), use_scale)
-        for point in points:
-            up = point[1] * 0.01
-            if base_up is None or up < base_up:
-                base_up = up
+    if bake_base:
+        for candidate in meshes:
+            points = candidate["positions"]
+            if not candidate.get("bone_records") and needs_chunk_transform(candidate):
+                points = transform_points(points, candidate.get("node_tm"), use_scale)
+            for point in points:
+                up = point[1] * 0.01
+                if base_up is None or up < base_up:
+                    base_up = up
     base_up = base_up or 0.0
 
     def convert_position(p):

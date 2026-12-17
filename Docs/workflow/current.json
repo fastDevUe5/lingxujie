@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面收尾：文字+图集+数值条+选项中文均按固定客户端核实（LXJ-500/501/502/503）。下一步建议字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
+  "status": "in_progress",
+  "phase": "创建角色收尾：文字+图集+数值条+选项中文已按固定客户端核实（LXJ-500/501/502/503）；LXJ-504 103 场景细化 I：外景 B 聚落 12 组 + 36 个 login 道具。",
   "last_completed": {
     "id": "LXJ-503",
     "file": "Docs/tasks/LXJ-503-charmake-option-labels.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-503：解码固定客户端 CharMake_SelectOption.bin（CMHFile 20151167/42/712 base 20150413，sha256 9e81996a…，GBK，8 行 42 项）；新增 Tools/prepare_char_make_options.py → Assets/UI/char_make/char_make_options.tsv；Tools/creation_data.py 改读该 TSV（旧研究表随研究区重建消失），MODS 指向 extracted/Character；重生成 char_make_options.json / CharMakeOptions.csv 并重导入 /Game/UI/DT_CharMakeOptions（42 行）。发型/脸型 32 项标签按固定客户端保留 1 基尾号（啡色短发1…黄色饿狼8、双办甜甜1…蓝色火焰8、鹰眼1…奇特8、可爱1…高贵8）；性别/衣/鞋/武器不变；dwHelperData（武器 2/4/3/5/6/7）只记 TSV。测试断言与文档同步。",
     "verified": "py Tools/prepare_char_make_options.py → status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb，8 groups, 42 options；py Tools/creation_data.py --check → matches；py Tools/build_charmake_table.py --check → 42 rows；bash Tools/uepy.sh Tools/build_charmake_table.py → import ok；check_charmake_table.py → 42 行 label=啡色短发1/鹰眼1/双办甜甜1 等；浮窗 PIE SlateInspector Snapshot：名称/检测/发型/脸型/体型 + 侠士/啡色短发1/鹰眼1/剑，Click 发型右箭头 → 晴空长发2，Screenshot → Saved/Screenshots/LXJ503_charmake_option_labels.png；charmake_panel_check.py → CHARMAKE_PANEL: PASS failures=0；UBT build_all.sh --skip-level Result: Succeeded；run_tests.sh completed=23 failed=0 ALL TESTS PASSED；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK。编辑器收尾留 L_CharMake、PIE 已停、windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-504",
+    "file": "Docs/tasks/LXJ-504-charmake-103-exterior-props.md",
+    "objective": "103 场景细化 I：把外景 B 聚落 12 组 arch 与固定客户端 103.map 的 36 个 login 道具按客户端变换装进 L_CharMake，面板/A 聚落/预览不回归。"
+  },
   "next_candidates": [
     {
       "scope": "character",

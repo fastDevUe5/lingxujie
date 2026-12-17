@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the L_CharMake 103 A-cluster creation scene through the official pythonscript commandlet.
-# The scene builder imports the 103 A-cluster meshes + flat terrain + material instances (>12
-# assets), so the GUI editor must be closed. The GUI can re-run the builder afterwards for
-# placement-only iterations (assets are reused, never deleted).
+# Build the L_CharMake 103 scene (20 arch groups + flat terrain + 36 login props) through the
+# official pythonscript commandlet.  The scene builder imports the 103 arch meshes + prop glTF
+# meshes + material instances (>12 assets), so the GUI editor must be closed. The GUI can re-run
+# the builder afterwards for placement-only iterations (assets are reused, never deleted).
 #
 #   bash Tools/build_charmake_scene.sh
 # Expected (last marker): CHARMAKE_SCENE_BUILD: PASS

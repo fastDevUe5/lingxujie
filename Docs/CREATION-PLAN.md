@@ -14,7 +14,7 @@
 
 1. **CREATE-001：42 项数据与建角状态**——已完成。
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
-3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；场景细化/参考对照待做。
+3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；LXJ-504 补齐 103 全 20 组 arch + 36 个 login 道具；地面 tile 材质与登录条 UI 待做。
 4. **CREATE-004：男女外观与武器动作**——站姿/缩放/女性库/运行时性别切换已完成（LXJ-489/490/491），武器网格待做。
 5. **CREATE-005：完整创建闭环**——创建→选角→当前世界图的数值闭环第一块已完成（LXJ-494）；选角占位 UMG 提示 + Esc 返回登录已完成（LXJ-497，选角→登录→建角 loop 通过）；世界图（LingXuJie vs L_ReplicaMap17）、世界外观、原作选角/登录 UI、世界→登录/返回路径、重名服务待决。
 
@@ -79,6 +79,19 @@ GameMode 仍为 `ALXJCharMakeGameMode`。官方 commandlet 导入 + 建造 `CHAR
 地形是 103 的平地形 + 单色材质（未做 tile 地面），墙是 A 聚落红窗墙，参考裁切里的浅色墙/招牌未核对；
 相机仍是 owner 2026-12-01 决定的固定机位（未恢复竖直旋转/滚轮）；B 聚落外景与 36 个 login 道具未做。
 证据见 `Docs/NEXT-SESSION.md` 第 533 节。
+
+**补充结果（LXJ-504，2026-12-17 实测）**：`Tools/prepare_103_props.py` 解码固定客户端 `103.map` 的 36 条
+`GX_OBJECT`（8 个模型 `login_flower00/01/02/03`、`login_tree00`、`login_light00`、`20_horse_01/02`）→ 8 个
+静态 glTF + `Saved/CharMakeProps/plan.json`；`build_creation_scene.py` 现在放 103 全部 20 组 arch（A 8 + B 12）
++ 36 个 `MX_LZ_103_PROP_*` StaticMeshActor（7 个 `M_LZ_103_PROP_*` MIC，贴图用 `/Game/Replica/Textures/Map/*`），
+旧 `SM_LZ_STORE_02`/`SM_LZ_54_NANJU_WATER00` 是旧几何（留原资产，改用新 `SM_LZ_103_*`），旧研究区 TIF 导入的
+`103_daco00/01`、`sky_creation00` 贴图换成从项目 PNG 新导入的 `T_LZ_103_*`（sky 曾被自动当 normal map 显示成绿色，
+已强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）。commandlet `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36
+terrain=True preview=True problems=0)`（第二次 0 新建资产）；`bash Tools/uepy.sh Tools/charmake_scene_check.py`
+→ `CHARMAKE_SCENE: PASS failures=0`（62 actor）；PIE 面板回归 `CHARMAKE_PANEL: PASS failures=0`；截图
+`Saved/Screenshots/LXJ504_exterior.png` / `LXJ504_exterior_close.png`（B 外景 + 花/树/灯/马 + 蓝天背景）、
+`LXJ504_charmake_scene.png`（创建视角不变）。盲区：道具不含 `.anm` 动画；地面仍是平地形单色；登录条 UI 未做。
+证据见 `Docs/NEXT-SESSION.md` 第 545 节。
 
 ### CREATE-004：男女外观与武器动作
 
@@ -205,8 +218,9 @@ CREATE-002（LXJ-488）已在 PIE 真实 UMG 控件上验证鼠标点击/拖动/
 CREATE-004 的预览联动部分（LXJ-489）已在 PIE 验证 6 种持械站姿切换与身高/体格缩放（面板检查 PASS、真实 Slate 截图与日志）。
 CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑器中读回 17 个女性部件（7 个 base clip、材质槽全赋值）和 3 个修正后的男性发型（运行时性别显示由 LXJ-491 接上）。
 CREATE-004 的运行时性别切换（LXJ-491）已在最终 UBT 模块上通过 PIE 面板检查（两性显示/发型 5–7/各自站姿/两套缩放/Cancel），并有浮窗真实 Slate 截图；女性部件已着色。
-CREATE-003 的 103 A 聚落场景（LXJ-492）已装进 `L_CharMake` 并通过 `CHARMAKE_SCENE: PASS` 与 PIE 面板回归；
-但 103 场景仍是第一版（平地形单色地面、A 聚落红窗墙、固定机位），参考截图逐项对照/完整 103 外景/36 道具未做。
+CREATE-003 的 103 场景已装进 `L_CharMake`：LXJ-492 的 A 聚落 8 组 + LXJ-504 的 B 外景 12 组 + 36 个 login 道具
++ 平地形（`CHARMAKE_SCENE: PASS failures=0`、PIE 面板回归 PASS）；地面仍是平地形单色（tile 材质未做）、登录条 UI 未做、
+道具不含 ANM 动画、参考截图逐项对照仍未做；相机仍固定机位。
 CREATE-004 的创建预览整组旋转跟随（LXJ-493）已在 PIE 验证：`CHARMAKE_PANEL: PASS failures=0`，
 报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；
 真实 RMB+Mouse2D 的输入映射本次未重新注入（沿用 2026-11-30 的 `INPUT: rotate drag ... -> character yaw 269`），

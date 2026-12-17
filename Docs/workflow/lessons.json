@@ -1104,5 +1104,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L080",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "复用现有 /Game 资产前先核对导入来源与包围盒：旧研究区导入的贴图/网格会错色错位",
+    "evidence": "LXJ-504：已有 SM_LZ_STORE_02/SM_LZ_54_NANJU_WATER00 包围盒 (7864,-9104,3699)/(7374,-10142,3526) 与 103 OBJ (20273,-4746,44)/(20273,-4754,41) 不符；/Game/Moxiang/103_daco00、103_daco01、sky_creation00 的 asset_import_data 首文件是已删研究区 resources/tif，sky 贴图自动成 TC_NORMALMAP/srgb=False，外景天空渲染成绿色块",
+    "rule": "复用既有资产前读 asset_import_data 来源并对照目标几何/包围盒与贴图设置；来自已删旧研究区 resources/ 或几何不符的资产不删不改，另建 T_LZ_103_*/SM_LZ_103_* 新资产并用 ensure_color_texture 强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD",
+    "check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj504_probe_arch_bounds.py -> 旧 SM_LZ_STORE_02 中心 (7864,-9104,3699) 与 103_arch_store_02.obj 的 (20273,-4746,44) 不符",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj504_probe_skytex.py -> /Game/Moxiang/sky_creation00 来源 .../moxiang-study/resources/tif/sky_creation00.TIF",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]
