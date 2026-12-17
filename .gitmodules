@@ -1,0 +1,3 @@
+[submodule "Plugins/Developer/UnrealCortex"]
+	path = Plugins/Developer/UnrealCortex
+	url = https://github.com/etelyatn/UnrealCortex.git

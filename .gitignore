@@ -80,3 +80,6 @@ Config/DefaultEditor.ini
 !Content/Maps/
 Content/Maps/*
 !Content/Maps/LingXuJie.umap
+
+# Cortex 工具包（cortex-toolkit）：每台机器的本地覆盖不入库
+.cortex/config.local.yaml

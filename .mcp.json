@@ -5,6 +5,20 @@
 		{
 			"type": "http",
 			"url": "http://127.0.0.1:8000/mcp"
+		},
+		"cortex_mcp":
+		{
+			"command": "C:/Users/tk/AppData/Roaming/Python/Python312/Scripts/uv.exe",
+			"args": [
+				"run",
+				"--directory",
+				"C:/Users/tk/Desktop/lingxujie/Plugins/Developer/UnrealCortex/MCP",
+				"cortex-mcp"
+			],
+			"env":
+			{
+				"CORTEX_PROJECT_DIR": "C:/Users/tk/Desktop/lingxujie"
+			}
 		}
 	}
 }

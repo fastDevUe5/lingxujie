@@ -14157,3 +14157,24 @@ py Tools/harvest_skill.py --check   # class register is up to date
 2. 字体：等 owner 原作创建界面截图或授权动态/受保护模块研究；未证实前不换字体。
 3. Widget Blueprint 面板 pilot（可选，需 owner 决定）。
 4. 世界外观继续暂停（等 owner 确认）。
+
+## 548. 工具链准备：AllToolsets + cortex-toolkit（UnrealCortex 插件）+ unreal-mcp 审批（2026-12-17）
+
+### 结论
+
+- **unreal-mcp 审批固化**：`.claude/settings.local.json` 加 `enabledMcpjsonServers: ["unreal-mcp", "cortex_mcp"]`，`claude mcp list` 从 `⏸ Pending approval` 变为 `✔ Connected`。项目根 `.mcp.json` 新增 `cortex_mcp`（stdio：`C:/Users/tk/AppData/Roaming/Python/Python312/Scripts/uv.exe run --directory C:/Users/tk/Desktop/lingxujie/Plugins/Developer/UnrealCortex/MCP cortex-mcp`，env `CORTEX_PROJECT_DIR=C:/Users/tk/Desktop/lingxujie`），`unreal-mcp`（http 127.0.0.1:8000/mcp）保留。
+- **AllToolsets 启用（Epic 官方插件要求）**：`LingXuJie.uproject` 加 `AllToolsets`，工具集从 23 个扩到 ~60 个（新增 UMG/UMGWidget、Niagara×4、PCG×2、Physics、GAS×3、StateTree、Animation(ControlRig/Sequencer)×5、BehaviorTree、ConfigSettings、GameFeatures、GameplayTags、DataRegistry、DataflowAgent、PluginToolset、SemanticSearch、WorldConditions、Conversation、Dataflow 等）。副作用：GameFeaturesToolset 拉入 GameFeatures 插件，启动时 `LogGameFeatures: Error: Asset manager settings do not include a rule ... GameFeatureData`（`GameFeaturesSubsystem.cpp:785`）；官方修法是在 `Config/DefaultGame.ini` 加 `[/Script/Engine.AssetManagerSettings] +PrimaryAssetTypesToScan=(PrimaryAssetType="GameFeatureData", ..., CookRule=NeverCook, ...)`（注意枚举值必须是 `NeverCook`，写成 `Never` 会出 import warning；已改正；12:35 那次启动 log 的 2 条 warning 加了 allowlist，count=1，下次启动不应再现）。
+- **cortex-toolkit（完整安装）**：Claude 侧插件 `cortex-toolkit@cortex-toolkit` v0.12.16 已装并启用（15 个 `cortex-*` skills）；UE 侧 `Plugins/Developer/UnrealCortex` 以 git submodule 接入（commit `5e5cadc0`，v0.4.108，20 个 Editor 模块），`.uproject` 加 `UnrealCortex` 启用；`bash Tools/build_all.sh --skip-level` 编译成功（`Result: Succeeded`，20 个 `UnrealEditor-Cortex*.dll`）；`uv` 0.13.17 装到 `%APPDATA%\Python\Python312\Scripts`（pip --user），`uv sync` 建 `.venv`（58 MB）；`.cortex/` 初始化（config.yaml 引擎 5.8.4 + 10 domains；context.md；domains/{anim,blueprints,data,level,material,qa,replay,umg}.md 模板 + statetree.md 占位），`.gitignore` 加 `.cortex/config.local.yaml`。hooks 默认关闭；AGENTS.md context block 未注入（待 owner 决定）。
+- **编辑器重启**：按 owner 批准用 `py Tools/editor_restart.py --action close/restart --force --owner-approved`（`EditorGuard restart` 对运行中的编辑器只 dismiss 不重启；`editor_restart.py` 在编辑器未运行时也不拉起 → 需 `Tools/EditorGuard.ps1 -Action restart` 启动，随后 `Tools/SetupLayout.ps1`）。重启 2 次（AllToolsets、Cortex 编译后各一次），ledger 记录见 `Saved/editor_restarts.json`。
+
+### 验证
+
+- `claude mcp list` → `unreal-mcp ... ✔ Connected`、`cortex_mcp ... ✔ Connected`（context7 仍 `! Needs authentication`，OAuth URL 已交给 owner，待浏览器授权）。
+- Cortex 编辑器侧 TCP：读 `Saved/CortexPort-23440.txt`（port 8742, pid 23440）发 `get_status` → `{"success":true,...,"plugin_version":"0.4.108","engine_version":"5.8.4-58902052+++UE5+Release-5.8","project_name":"LingXuJie",...}`；日志 `Registered domain:` ×19（anim/blueprint/core/customizable_object/data/editor/graph/level/material/metasound/mvvm/niagara/object/qa/reflect/replay/sequencer/statetree/umg）。
+- `bash Tools/log_scan.sh` → `RESULT: 0`（GameFeatureData error 在改 DefaultGame.ini 后的 12:35 启动日志已消失，`grep -c GameFeatureData` = 0）；`py Tools/preflight.py` → `PREFLIGHT: ready`；`LingXuJieTools.get_view` → `8950, -6200, 3900 yaw 0 pitch -2`；`git -C Plugins/Developer/UnrealCortex status --short` 空（submodule 干净）。
+
+### 覆盖与盲区
+
+- **覆盖**：两份 MCP 配置与连接健康检查；AllToolsets/Cortex 插件加载日志 + Cortex TCP get_status；uv 依赖安装与 venv；编辑器重启后默认视口/布局；日志与工作流门禁。
+- **盲区**：当前 Claude Code 会话启动时 `cortex_mcp` 还未出现在 `.mcp.json`，需新开会话（或 `/mcp` 重载）才能调用 `cortex_mcp_*` 工具；`cortex-setup` 的 schema 刷新/onboard 流程与 `.cortex/context.md` 内容填充未跑；context7 未授权；`Tools/editor_restart.py` 的 restart 分支对运行中的编辑器是 no-op、对已关闭编辑器直接退出（工具缺口，未修）。
+
