@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建角色收尾：103 场景细化 II——地面 tile 材质（LXJ-505）；下一步登录条 UI。",
+  "status": "done",
+  "phase": "创建角色收尾：103 场景细化 II（地面 tile 材质）完成；下一步登录条 UI（LXJ-506）→ 道具动画/字体（需 owner）→ WBP；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-504",
-    "file": "Docs/tasks/LXJ-504-charmake-103-exterior-props.md",
-    "commit": "cb9465e",
-    "summary": "LXJ-504：解码固定客户端 103.map 36 条 GX_OBJECT → 8 个 login 道具静态 glTF + plan（Tools/prepare_103_props.py）；build_creation_scene.py 放 103 全 20 组 arch（A 8 + B 12）+ 36 个 MX_LZ_103_PROP_* StaticMeshActor（7 个 M_LZ_103_PROP_* MIC，贴图 /Game/Replica/Textures/Map/*）；修两个旧网格（SM_LZ_STORE_02/SM_LZ_54_NANJU_WATER00 改用新 SM_LZ_103_*）与三张旧研究区 TIF 贴图（103_daco00/01、sky_creation00 → 新 T_LZ_103_*，sky 强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）；新增 Tools/charmake_scene_check.py。",
-    "verified": "py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36；bash Tools/build_charmake_scene.sh -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)（第二遍 0 新建）；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62 arch=20/20 props=36/36 mesh_ok=8/8）；GUI 重跑 builder PASS 同数；浮窗 PIE CHARMAKE_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ504_exterior.png、LXJ504_exterior_close.png、LXJ504_charmake_scene.png；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（80 lessons，L080）。编辑器留 L_CharMake 创建视角、PIE 已停、windows none。"
-  },
-  "next_task": {
     "id": "LXJ-505",
     "file": "Docs/tasks/LXJ-505-charmake-103-ground-tiles.md",
-    "objective": "103.hfl/103.vch + 4 tile DDS 烘 ground_103_*.png → T_LZ_103_Ground* + M_LZ_103_GroundTile → 换到 MX_LZ_103_TERRAIN。"
+    "commit": "fdd9f4a",
+    "summary": "LXJ-505：Tools/prepare_103_ground.py 读固定客户端 103.hfl（256×256 格/200cm/4 贴图 Tile_58_00、Tile_103_floor01/02/03，direction 全 0）+ 103.vch + 4 个 64×64 DXT1 DDS 烘 ground_103_{index,atlas,macro,shade}.png；Tools/build_charmake_ground.py 导入 /Game/Moxiang/T_LZ_103_Ground* 并用 replica_map_materials.make_ground_material 建 M_LZ_103_GroundTile 挂到 MX_LZ_103_TERRAIN；build_creation_scene.py build_terrain 优先 GroundTile；charmake_scene_check.py 加地面检查且当前关卡为目标时不重载。",
+    "verified": "py Tools/prepare_103_ground.py -> GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200（--verify 字节一致）；bash Tools/uepy.sh Tools/build_charmake_ground.py -> GROUND_BUILD: PASS（4 texture + M_LZ_103_GroundTile + terrain material saved）；bash Tools/uepy.sh Tools/build_creation_scene.py -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62, 含地形材质/4 纹理/选项检查）；浮窗 PIE SlateInspector Snapshot 面板文本不变、Screenshot -> Saved/Screenshots/LXJ505_charmake_ground.png、charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；外景 LXJ505_exterior.png / _close.png；log_scan RESULT 0、preflight ready（12:08 窗口后）、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（81 lessons，L081）。编辑器 pid 16948 留 L_CharMake 创建视角、PIE 已停、windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）103 地面 tile 材质：103.hfl 256×256 格/200cm/4 贴图（Tile_58_00、Tile_103_floor01/02/03，direction 全 0）+ 103.vch → 烘 ground_103_*.png → M_LZ_103_GroundTile（世界位置 UV 配方）换到 MX_LZ_103_TERRAIN；现在地面仍是平地形单色。"
-    },
-    {
-      "scope": "character",
-      "reason": "登录条 UI：固定客户端 Image/2D/login_bar_bm_1024.tif / login_bar_tm_1024.tif（CharMake.cpp:58-59,212-233 顶部 0,0 底部 0,640，1024×768 设计格）解码导入并在 ULXJCreationWidget 上下 UImage；先确认 bm/tm 上下归属。"
+      "reason": "（建议先）登录条 UI：固定客户端 Image/2D/login_bar_tm_1024.tif（顶，opaque rows 0..75）/ login_bar_bm_1024.tif（底，52..127），1024×128 RGBA → T_LoginBarTop/Bottom → ULXJCreationWidget 顶(0,0)/底(0,640) 1024×768 设计格 UImage（已准备 PNG 与纹理资产，下一步 C++ + PIE 验收）。"
     },
     {
       "scope": "character",
@@ -39,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成外景 B 聚落 + 36 道具，地面/登录条下一张卡。"
+  "owner_instruction": "owner 2026-12-17：继续（选 103 场景细化：36 个 login 道具、地面、登录条）；本轮完成外景+36 道具（LXJ-504）与地面 tile 材质（LXJ-505），下一步登录条。"
 }

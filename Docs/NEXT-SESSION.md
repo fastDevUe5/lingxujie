@@ -14082,3 +14082,42 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. 道具动画（可选）：`login_flower00/tree00/light00/20_horse_01/02` 的 `.anm` 循环（需要骨骼/动画管线）。
 4. 字体：等 owner 截图或授权动态/受保护模块研究；未证实前不换字体。
 5. Widget Blueprint pilot（可选）或 世界外观（暂停，等 owner）。
+
+## 546. LXJ-505 完成：L_CharMake 地面换 103.hfl 瓦片材质 M_LZ_103_GroundTile（2026-12-17）
+
+### 结论
+
+- **LXJ-505 完成：`L_CharMake` 的地形换成固定客户端 103.hfl 瓦片地面**。`Tools/prepare_103_ground.py`（纯 Python）读 `extracted/Map/103.hfl`（sha256 `60333632…`；256×256 格 / 200 cm / extent 51200；texture table 4 项：prefix 0 `Tile_58_00.TGA`、1 `Tile_103_floor01.TGA`、2 `Tile_103_floor02.TGA`、3 `Tile_103_floor03.TGA`；cells 65536：slot0 64135 / slot1 1369 / slot2 16 / slot3 16，direction 全 0；slot1 范围 client x 15400–22200 z 0–9000）、`103.vch`（16×16 对象块 ×33×33 = 1,115,136 字节）与 4 个 64×64 DXT1 tile DDS，烘出 `Assets/Moxiang/tiles103/ground_103_{index,atlas,macro,shade}.png`（sha256 `238ba4af…` / `dfb7bd26…` / `6cda5377…` / `ecc5bbfa…`）+ `Saved/CharMakeGround/ledger.json`；`GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200`，`--verify` 字节一致。
+- **编辑器侧**：新增 `Tools/build_charmake_ground.py`（5 个新资产 ≤12，直接在运行中的编辑器里建）：导入 4 个 `/Game/Moxiang/T_LZ_103_Ground{Index,Atlas,Macro,Shade}`（选项沿用 `replica_map_materials.GROUND_TEXTURE_OPTIONS`：index/shade sRGB off + nearest/TC_HDR/no-mip，atlas/macro sRGB on + TC_DEFAULT/simple mip）；建 `/Game/Moxiang/M_LZ_103_GroundTile`（`replica_map_materials.make_ground_material` 的世界位置 UV 配方：`uv=(WorldPos.x,-WorldPos.y)/51200`、256 格、8×8 atlas、direction 位、macro 淡入、vch shade；只在进程内把该模块 `MATERIAL_ROOT/GROUND_TEX_DIR/MASTER_GROUND` 指到 `/Game/Moxiang`，不碰地图 17 `/Game/Replica/...`），设 `used_with_nanite=True`；给 `MX_LZ_103_TERRAIN` 组件 `set_material(0, M_LZ_103_GroundTile)` 并保存关卡；`GROUND_BUILD: PASS`。
+- **回归**：`Tools/build_creation_scene.py` 的 `build_terrain()` 改为优先 `M_LZ_103_GroundTile`（否则退回旧单色 `M_LZ_103_Ground`）；GUI 内 placement-only 重跑 `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)`。`Tools/charmake_scene_check.py` 增加地面检查（地形材质路径、材质 4 个纹理引用 = `T_LZ_103_Ground*`、4 纹理 sRGB/filter/compression/mip 与 `GROUND_TEXTURE_OPTIONS` 一致），并改为当前已是目标关卡时不再 `load_level` → `CHARMAKE_SCENE: PASS failures=0`。浮窗 PIE：SlateInspector Snapshot 面板文本未变（`名称/检测/发型/脸型/体型`、`侠士/啡色短发1/鹰眼1/剑`），截图 `Saved/Screenshots/LXJ505_charmake_ground.png`（创建视角地面已是 103 `Tile_58_00` 原石板瓦片，墙/角色/面板不变）；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；已停 PIE。
+- **外景**：`Saved/Screenshots/LXJ505_exterior.png` / `LXJ505_exterior_close.png`（同 LXJ-504 机位）可见 B 区院落 `Tile_103_floor01` 浅色瓦片铺地；GUI 重建后该机位门楼正处在项目日光 yaw 35 的背光面偏暗（创建视角光照正常，未改日光参数）。
+- **流程事故（L081，observed/documented）**：调试时对 `L_CharMake` 连续多次 `load_level`（`load_charmake.py` + 旧版 `charmake_scene_check.py` 内含 reload）后调 MCP `CaptureViewport`，编辑器主线程死锁：`UnrealEditor` pid 11108 `Responding=False`、`HungAppWindow=True`、CPU 停止增长、`Saved/Logs/LingXuJie.log` 停在 `03:30:15` 的 `run_python` dispatch；`EditorGuard -Action check` 无模态框、无崩溃目录；`editor_restart.py --action close --force` 的 WM_CLOSE 等 90 s 无效 → 结束进程后 `EditorGuard -Action restart` + `SetupLayout` + `load_charmake.py` 恢复，重启后 `CHARMAKE_SCENE: PASS failures=0`（已保存的地面材质/关卡完好）。`charmake_scene_check.py` 已按教训改为先比对当前关卡。
+- 未做/盲区：direction 全 0，四方向旋转分支本图未触发；未逐格对比客户端地面像素；macro 淡入阈值沿用地图 17（6000–20000 深度）；登录条 UI 未做（下一张卡）；道具 ANM 动画未做；`54_nanju_water00` 仍用旧贴图；A/B 聚落与 36 道具位置未改。
+
+### 官方机制三问
+
+1. **官方机制**：地面材质用官方 `UMaterial` 图（`MaterialEditingLibrary.create_material_expression / connect_material_expressions / recompile_material`，复用 `replica_map_materials.make_ground_material` 的世界位置 UV 配方）；纹理用官方 `AssetImportTask` + `TextureFactory` 导入并设 `TextureGroup/TextureCompressionSettings/TextureMipGenSettings/TextureFilter/sRGB`；地形材质切换用 `UStaticMeshComponent::set_material`；数据侧只读固定客户端 HFL/VCH，纯标准库解析。
+2. **官方名字**：`replica_map_convert.parse_hfl`、`dds_to_png.decode`、`Tools/prepare_103_ground.py`、`replica_map_materials.ensure_ground_texture` / `make_ground_material` / `material_texture_references`、`Tools/build_charmake_ground.py`、`TextureGroup.TEXTUREGROUP_WORLD`、`TextureCompressionSettings.TC_HDR`、`TextureMipGenSettings.TMGS_NO_MIPMAPS`、`EditorAssetLibrary.save_loaded_asset`、`LevelEditorSubsystem.save_current_level`。
+3. **与官方差**：沿用项目 C++ WidgetTree/场景 builder 与地图 17 的地面材质配方（没有重造）；未使用客户端的 tile 混合（.am2 alpha 表在零售客户端为空）；103 贴图方向位全 0 所以旋转分支未实测。
+
+### 验证
+
+- `py Tools/prepare_103_ground.py` → 4 tile slot/cells 行 + `directions {'0': 65536}` + 4 PNG sha256 + `shade 513x513 from 103.vch (1115136 bytes)`；`GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200`；`--verify` 同 PASS。
+- `bash Tools/uepy.sh Tools/build_charmake_ground.py` → `CREATED_TEXTURE T_LZ_103_GroundIndex/Atlas/Macro/Shade`、`CREATED_GROUND_MATERIAL M_LZ_103_GroundTile`、`terrain material set, level saved=True`、`GROUND_BUILD: PASS`。
+- `bash Tools/uepy.sh Tools/build_creation_scene.py` → 日志 `terrain placed (material M_LZ_103_GroundTile; 103 terrain is flat z=0)`、`arch: 20 of 20`、`props: 36 of 36`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)`。
+- `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=62 arch=20/20 props=36/36 prop_ok=36 mesh_ok=8/8 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`（含地形材质/4 纹理/选项检查）。
+- 浮窗 PIE：`StartPIE PlayMode_InEditorFloating` → Snapshot 文本 `名称/检测/发型/脸型/体型`、值 `侠士/啡色短发1/鹰眼1/剑`；`Screenshot` → `Saved/Screenshots/LXJ505_charmake_ground.png`；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；`StopPIE`。
+- 外景：`py Saved/scratch/lxj505_capture_exterior.py` → `Saved/Screenshots/LXJ505_exterior.png`、`LXJ505_exterior_close.png`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`（11:37 死锁强制关闭使 1 小时内 restart 记录到 4 条被 workflow 门禁拦下，12:08 窗口过后记录回到 3 条内）；`bash Tools/audit_tooling.sh` → clean；`py Tools/audit_data.py` → `matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → OK（81 lessons，新增 L081）。
+
+### 覆盖与盲区
+
+- **覆盖**：103.hfl/103.vch/4 tile 的哈希冻结与确定性烘焙（`--verify`）；4 个地面纹理资产的导入选项读回；`M_LZ_103_GroundTile` 世界位置 UV 材质图与 4 纹理引用；地形组件材质赋值与保存；build_creation_scene 优先使用并回归 62 actor；scene check 新增地面项；PIE 创建视角截图；外景截图；日志/工具/数据/教训门禁。
+- **盲区**：仅创建视角 + 外景两个机位观感；未逐格对比客户端像素；direction 全 0 未测旋转；macro 淡入参数沿用地图 17；B 外景门楼在 GUI 重建后处于项目日光背光面偏暗（未改日光）；登录条/道具动画未做；磁盘模块仍是 11:08 构建（本轮只 GUI 内改材质/关卡，无 C++ 改动）。
+
+### 下一步候选（等 owner 选）
+
+1. 登录条 UI：`Image/2D/login_bar_tm_1024.tif` / `login_bar_bm_1024.tif`（1024×128 RGBA，tm 顶/ bm 底，另有 bm_logo 带厂牌）→ `T_LoginBarTop/Bottom` → `ULXJCreationWidget` 顶部/底部 `UImage`（`CCharMake::AfterRender` 顶部 (0,0)、底部 (0,640) 1024×768 设计格）。
+2. 道具动画（可选）：`login_flower00/tree00/light00/20_horse_01/02` 的 `.anm` 循环。
+3. 字体：等 owner 截图或授权动态/受保护模块研究。
+4. Widget Blueprint pilot（可选）；世界外观暂停。
