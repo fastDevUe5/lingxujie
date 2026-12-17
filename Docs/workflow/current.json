@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
+  "status": "in_progress",
   "phase": "创建界面复刻修正：LXJ-508 预览移入 103 A 聚落客栈大厅（长桌长凳/酒坛/木柱灯笼/红格墙/楼梯）+ 默认服装/靴子贴图换回参考装（sm_dress02 / m_foots）。下一步建议：手持武器网格 → 裤子 UV / 女性 base → 助手「香香」UI → 字体（需 owner）。",
   "last_completed": {
     "id": "LXJ-508",
@@ -11,7 +11,11 @@
     "summary": "LXJ-508：CHAR_SPOT (2000,-2750,0)→(3160,-1880,0) 客栈大厅过道，CAMERA_EYE/CAMERA_TARGET 同步；ALXJCharMakePawn::SetCharacterYaw(float) + StartPlay OrbitYaw=0、CharacterYaw=-90；build_creation_parts.assign_materials 接入 TEXTURE_OVERRIDES，SK_CreationBase 23250→M_Char_sm_dress02_push、27250→M_Char_m_foots_push；charmake_scene_check.py 更新 SPOT 并新增 base 材质槽断言 base_slots=6。",
     "verified": "build_creation_scene.py（GUI）-> preview stand-in (3160,-1880,0), editor camera 2624,-1853,156 yaw0.3 pitch-6.4, CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；live_compile.ps1 -> Live coding succeeded；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（base_slots=6 preview=True）；浮窗 PIE charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（reset character 270.00 base -90.0）；Screenshot LXJ508_charmake_pie.png；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82）。编辑器留 L_CharMake 新创建视角 2624,-1853,156 yaw0 pitch-6.4，PIE 已停，windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-509",
+    "file": "Docs/tasks/LXJ-509-charmake-preview-sword.md",
+    "objective": "创建预览默认武器「剑」（SM_PlayerSword）挂到两性 base 的 Bone_R，随性别/武器行（Weapon==0）显隐；武器 1-5 模型本卡未导入"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：目前人物创建这块复刻程度很差的，请继续 → LXJ-508（客栈室内机位 + 默认服装/靴子贴图）；后续按 next_candidates 排序继续。"
+  "owner_instruction": "owner 2026-12-17：继续 → LXJ-509（按 current.json next_candidates 第 1 项：创建预览手持武器网格，先剑）"
 }
