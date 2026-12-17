@@ -145,33 +145,29 @@ Saved/CharacterExtraction/<run_id>/
 - 不出现衣服；
 - `declared_motion_count` 与 `readable_motion_count` 不一致时，写 `CONFLICT`，不得取小值冒充。
 
-### E02 `char_make_options.csv`：创建界面选项
+### E02 创建界面选项（固定客户端 `Resource/Client/CharMake_SelectOption.bin` → `Assets/UI/char_make/char_make_options.tsv`）
 
-**来源**：`tables/char_make_options.csv`。
+**来源**：固定客户端 `Resource/Client/CharMake_SelectOption.bin`（CMHFile `version=20151167 type=42 payload=712
+base=20150413 aes-256-ecb`，sha256 `9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf`，GBK）。
+旧 `tables/char_make_options.csv` 已随研究区重建（2026-12-10）消失；新快照由 `Tools/prepare_char_make_options.py` 生成。
 
-**必须提取**
+**必须提取**（TSV 列：`static_id, index, label, value, helper`）
 
 | 字段 | 说明 |
 | --- | --- |
-| `row_no` | CSV 行号 |
-| `category` | `CMID_ManHairType` 等 |
-| `ui_index` | 界面 1 基序号 |
-| `label` | 原始标签 |
-| `value` | 原始值 |
-| `sex` | man / woman |
-| `kind` | hair / face / cloth / boot / weapon |
-| `list_source` | `HairList_M`、`FaceList_W` 或 `item_id` |
-| `zero_index` | 对列表的 0 基索引；物品类为 `null` |
-| `resolved_name` | 解析出的 MOD 名或物品号 |
-| `file_exists` | 是否能找到源文件 |
-| `resolution_rule` | `list[value]`、`ui-1`、`item-id` 等 |
+| `static_id` | `CMID_ManHairType` 等（客户端控件 id） |
+| `index` | 界面 1 基序号 |
+| `label` | 原始标签（**按固定客户端原样**；发型/脸型自带 1 基尾号，如 `啡色短发1`、`鹰眼1`） |
+| `value` | 客户端 `dwData` |
+| `helper` | 客户端 `dwHelperData`（武器 2/4/3/5/6/7，助手提示 id；其余 0） |
 
 **门禁**
 
-- 头发/脸型：`zero_index == int(value) == int(ui_index) - 1`；任何一条不成立标 `CONFLICT`。
-- 32 个头发/脸型选项全部 `OK`；`character_options.py --check` 必须 PASS。
+- 8 组 42 项：性别 2、男女发型各 8、男女脸型各 8、衣服 1、鞋 1、武器 6；`py Tools/prepare_char_make_options.py` 自检。
+- 头发/脸型：`value == index - 1`；任何一条不成立标 `CONFLICT`。
 - 衣服/鞋的值是物品 id，不得当成 `ModList` 下标。
 - 武器只记录物品 id，不自行推断文件名。
+- `character_options.py` 仍依赖研究区的 HairList/FaceList/ANM 解码文本，不在当前包内（`SOURCE_UNAVAILABLE`，NEXT-SESSION 444），其 `--check` 本块未改也未跑。
 
 ### E03 客户端选择列表
 
@@ -426,7 +422,7 @@ Saved/CharacterExtraction/<run_id>/
 ### P1：选择与列表（低风险，先闭环）
 
 1. `man.chx`；
-2. `char_make_options.csv`；
+2. `Resource/Client/CharMake_SelectOption.bin`（→ `Assets/UI/char_make/char_make_options.tsv`）；
 3. `HairList_M/W`、`FaceList_M/W`；
 4. 跑 `character_options.py --check`，期望 32/32 PASS。
 

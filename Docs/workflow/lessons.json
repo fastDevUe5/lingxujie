@@ -1090,5 +1090,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L079",
+    "date": "2026-12-17",
+    "area": "workflow",
+    "title": "编辑器不是本会话拉起时磁盘模块可能是旧 DLL：Live Coding-only 会话后重启编辑器，要先 live_compile 再验证 PIE",
+    "evidence": "LXJ-503：编辑器会话开始未运行；EditorGuard 拉起后直接浮窗 PIE，Snapshot 显示 LXJ-501 之前的旧文字（名字/重名检查/头发/脸/体格），因磁盘模块仍是 22:22 构建；StopPIE -> live_compile.ps1（Live coding succeeded）-> StartPIE，Snapshot 变为 名称/检测/发型/脸型/体型 与 啡色短发1/鹰眼1",
+    "rule": "新拉起的编辑器（或重启后）在验证 PIE 前先跑 py Tools/live_compile.ps1 或确认磁盘模块时间戳晚于最后一次 C++ 源码改动；不要拿未重链的旧 DLL 输出判回归",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> 期望 result: Live coding succeeded，然后再 StartPIE/Snapshot",
+    "repro": "编辑器未运行 -> EditorGuard -Action restart 拉起 -> 浮窗 PIE Snapshot 显示旧文字（名字/重名检查/头发/脸/体格）-> StopPIE -> Tools/live_compile.ps1 -> StartPIE -> Snapshot 显示 名称/检测/发型/脸型/体型 与 啡色短发1/鹰眼1（见 Docs/NEXT-SESSION.md 第 544 节；Screenshots/LXJ503_charmake_option_labels.png）",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/check_charmake_table.py -> table rows=42 with label=啡色短发1（数据层独立证据）",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

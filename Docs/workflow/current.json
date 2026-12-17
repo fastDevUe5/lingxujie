@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-16",
-  "status": "done",
-  "phase": "创建界面收尾：文字+图集+数值条已完成（LXJ-500/501/502）。下一步建议选项中文核实 → 字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
+  "updated": "2026-12-17",
+  "status": "in_progress",
+  "phase": "创建界面收尾：文字+图集+数值条已完成（LXJ-500/501/502）；LXJ-503 选项中文按固定客户端 CharMake_SelectOption.bin 核实。",
   "last_completed": {
     "id": "LXJ-502",
     "file": "Docs/tasks/LXJ-502-charmake-gauge-skin.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-502：身高/体型两个 USlider 的 FSliderStyle 换成固定客户端创建界面图集：轨道 (706,327)-(813,342)（拉宽到 157）、手柄 (816,330)-(828,342)（12x12，实测是带红点的四向箭头图标），SetBarThickness(12)，去掉旧的白色/金色颜色样式；范围/步长/委托/名字未改。Live Coding succeeded；浮窗 PIE 截图 LXJ502_charmake_gauges.png；CHARMAKE_PANEL: PASS failures=0。静态 107x15 轨道 (85,271)/(85,301) 未单独绘制，其与 157x12 数值条的关系未核实。",
     "verified": "工作提交 b704764；powershell -ExecutionPolicy Bypass -File Tools\\live_compile.ps1 -> result: Live coding succeeded；浮窗 PIE（PlayMode_InEditorFloating）SlateInspector Snapshot 两个 slider 仍在（Saved/scratch/pie_tree.txt），Screenshot -> Saved/Screenshots/LXJ502_charmake_gauges.png（1286x760，裁切 _crop.png）；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean。PIE 已停，编辑器留 L_CharMake；只 Live Coding，磁盘模块仍 22:22；未跑 UBT/自动化测试。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-503",
+    "file": "Docs/tasks/LXJ-503-charmake-option-labels.md",
+    "objective": "用固定客户端 CharMake_SelectOption.bin 核实创建界面 8 组 42 项标签与数值，改正不一致的标签并同步 JSON/CSV/DT_CharMakeOptions，浮窗 PIE 核对显示。"
+  },
   "next_candidates": [
     {
       "scope": "character",

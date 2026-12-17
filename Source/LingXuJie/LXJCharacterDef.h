@@ -4,7 +4,7 @@
 // handoff. It is deliberately plain data - no UObject pointers, no asset references - so the creation
 // scene can be thrown away when the world loads without taking anything the world needs with it.
 //
-// Values follow the client's own table (tables/char_make_options.csv):
+// Values follow the fixed client's own table (Resource/Client/CharMake_SelectOption.bin):
 //   Sex    0 = 侠士, 1 = 侠女
 //   Hair   CMID_ManHairType index 0..7      (8 styles)
 //   Face   CMID_ManFaceType index 0..7      (8 faces)

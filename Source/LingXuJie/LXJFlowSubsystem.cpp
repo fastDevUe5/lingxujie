@@ -23,7 +23,7 @@ ULXJFlowSubsystem* ULXJFlowSubsystem::Get(const UObject* WorldContextObject)
 void ULXJFlowSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	// The default is what the client's table calls the first option: 侠士 / 啡色短发 / 鹰眼 / 剑.
+	// The default is what the client's CharMake_SelectOption table calls the first option: 侠士 / 啡色短发1 / 鹰眼1 / 剑.
 	CharacterDef = FLXJCharacterDef();
 	FLOW_LOG(TEXT("subsystem ready (defaults: %s)"), *CharacterDef.ToLogString());
 }

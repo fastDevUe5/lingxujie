@@ -54,7 +54,7 @@
 | 旧名字框（已注释） | (671,376)-(807,397) | 136×21 | 脚本里 `@#BASICIMAGE` 停用 |
 
 - 被 `@` 注释掉的还有：衣服/鞋两行（含它们的所有箭头），以及旧的 `#BASICIMAGE` 输入框；脚本里当前生效的就是上表 + 标题/标签/值文字。
-- 选项文字 id（`#TEXT`）：标题 173、名字 38、性别 51、头发 41、脸 42、武器 44、身高 52、体格 53；按钮 `#BTNTEXT`：重名检查 33、创建 50、取消 224。对应中文文本来自工程现有 `Assets/UI/char_make_options.json` / `DT_CharMakeOptions` 与 `Docs/CREATION-UI-ORIGINAL.md`（**这些 id 的中文对应本块未重新从字符串表核实** ⚠️）。
+- 选项文字 id（`#TEXT`）：标题 173、名称 38、性别 51、发型 41、脸型 42、武器 44、身高 52、体型 53；按钮 `#BTNTEXT`：检测 33、创建 50、取消 224。对应中文文本见 §3b（`image_msg.bin`，LXJ-501 已核实）；**选项值**（侠士/啡色短发1/鹰眼1/剑…）见 §3c。
 
 ## 3. 导入到 UE
 
@@ -74,7 +74,24 @@
   ```
 - 创建面板用到的 id（**已核实**）：`33 检测`、`38 名称`、`41 发型`、`42 脸型`、`44 武器`、`50 创建`、`51 性别`、`52 身高`、`53 体型`、`173 创建角色`、`224 取消`。
   **旧工程文档/代码里的「名字 / 头发 / 脸 / 体格 / 重名检查」是转写偏差**，2026-12-16 起已按上表改正（LXJ-501）。
-- `image_msg.bin` 里**没有**创建选项的中文名（如 侠士/啡色短发/鹰眼）；那些来自 `Assets/UI/char_make_options.json` / `DT_CharMakeOptions` 的旧研究表（本块未重新核实）。
+- `image_msg.bin` 里**没有**创建选项的中文名（如 侠士/啡色短发1/鹰眼1）；那些来自 `Resource/Client/CharMake_SelectOption.bin`（见 §3c）。
+
+## 3c. 选项值表：`Resource/Client/CharMake_SelectOption.bin`
+
+- 固定客户端文件 CMHFile `version=20151167 type=42 payload_size=712 base=20150413 mode=aes-256-ecb`，sha256
+  `9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf`；payload 为 GBK 文本：8 行，每行
+  `<count>\t<CMID_*>` + `<count>` 组 `<label>\t<dwData>\t<dwHelperData>`，共 42 项。
+- 发型/脸型标签含 1 基尾号（`啡色短发1`…`黄色饿狼8`、`鹰眼1`…`奇特8`），性别/衣/鞋/武器没有；
+  客户端 `SetStaticText(Value->strName)` 原样显示。
+- 工程快照：`Assets/UI/char_make/char_make_options.tsv` →
+  `Assets/UI/char_make_options.json` → `Assets/UI/CharMakeOptions.csv` → `/Game/UI/DT_CharMakeOptions`。
+- 复现：
+  ```bash
+  py Tools/prepare_char_make_options.py
+  # 期望：status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb；8 groups, 42 options
+  py Tools/creation_data.py --check
+  # 期望：data matches the models (5 part categories, 8 named option groups)
+  ```
 
 ## 4. 还没解决
 

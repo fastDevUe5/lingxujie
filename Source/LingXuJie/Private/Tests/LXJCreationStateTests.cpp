@@ -46,7 +46,7 @@ bool FLXJCreationOptionTableTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("female hair row exists"), WomanHair);
 	if (WomanHair)
 	{
-		TestEqual(TEXT("female labels come from the client table"), WomanHair->Label, FString(TEXT("双办甜甜")));
+		TestEqual(TEXT("female labels come from the client table"), WomanHair->Label, FString(TEXT("双办甜甜1")));
 		TestTrue(TEXT("unimported female meshes do not claim an asset"), WomanHair->AssetPath.IsEmpty());
 	}
 	const FCharMakeOptionRow* Weapon = Table->FindRow<FCharMakeOptionRow>(FName(TEXT("weapon_05")), TEXT("CreationOptionTableTest"), false);

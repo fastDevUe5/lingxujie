@@ -94,21 +94,35 @@ grep -a -n 'CMID_\|#TEXT\|#POINT' "C:/Users/tk/Desktop/moxiang-study/tables/Imag
 
 ## 3. 选项数据：42 项，带中文名（原作显示的就是这些）
 
-表：`moxiang-study/tables/char_make_options.csv`（43 行 = 表头 + 42 项）。
-列含义：`category,index,label,value,flag`；`value` 就是客户端 `dwData`（写进 `CHARACTER_TOTALINFO` 的值）。
+来源（2026-12-17 LXJ-503 按固定客户端重核）：`client/Resource/Client/CharMake_SelectOption.bin`
+（CMHFile `version=20151167 type=42 payload_size=712 base=20150413 mode=aes-256-ecb`，sha256
+`9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf`），payload 是 GBK 文本表：
+每行 `count \t CMID_* \t` + `count` 组 `<label> \t <dwData> \t <dwHelperData>`，共 8 行 42 项。
+旧研究表 `moxiang-study/tables/char_make_options.csv` 已随研究区重建（2026-12-10）消失。
 
-| 组 | 项数 | 中文名（按 index） |
+- 工程快照：`Assets/UI/char_make/char_make_options.tsv`（`static_id, index, label, value, helper`），由
+  `py Tools/prepare_char_make_options.py` 只读固定客户端 + 研究区 `mhfile_codec` 生成；
+  `Tools/creation_data.py` 读它产出 `Assets/UI/char_make_options.json` → `Tools/build_charmake_table.py` → `DT_CharMakeOptions`。
+- 标签按固定客户端**原样**：发型/脸型的 `strName` 自带 1 基尾号（`啡色短发1` … `黄色饿狼8`、`鹰眼1` … `奇特8`），
+  性别/衣服/鞋/武器没有尾号。客户端源码 `cCharMakeManager::LoadUserSelectOption` 逐字段读
+  `GetString → strName / GetDword → dwData / GetDword → dwHelperData`，`SetUserSelections` 把
+  `strName` 原样 `SetStaticText`（TW 源码副本 `Saved/scratch/research/CharMakeManager.cpp:183-231,279-301`；
+  显示语义来自旧研究区源码副本，固定 CN2025 可执行受保护未反汇编）。
+- 第三列 `dwHelperData`：性别/发/脸/衣/鞋为 0；武器依次 `2,4,3,5,6,7`（助手提示 speech id，
+  `HELPERMGR->ChangeSpeechDlg(option->dwHelperData)`）；项目表结构未存这一列，仅记在 TSV 里。
+
+| 组 | 项数 | 中文名（按 index；`value` 即 `dwData`） |
 | --- | --- | --- |
 | `CMID_SexType` | 2 | 侠士(0) / 侠女(1) |
-| `CMID_ManHairType` | 8 | 啡色短发, 晴空长发, 飞龙在天, 黑夜飘逸, 绿草如茵, 啡色凤冠, 深绿芍药, 黄色饿狼 |
-| `CMID_WomanHairType` | 8 | 双办甜甜, 紫熏衣草, 深海碧蓝, 绿意盎然, 黑发秀丽, 深红战火, 黑色龙簪, 蓝色火焰 |
-| `CMID_ManFaceType` | 8 | 鹰眼, 慈祥, 杀戮, 豪侠, 刀疤, 冷静, 纹身, 奇特 |
-| `CMID_WomanFaceType` | 8 | 可爱, 冷艳, 温柔, 调皮, 忧郁, 抚媚, 优雅, 高贵 |
+| `CMID_ManHairType` | 8 | 啡色短发1, 晴空长发2, 飞龙在天3, 黑夜飘逸4, 绿草如茵5, 啡色凤冠6, 深绿芍药7, 黄色饿狼8 |
+| `CMID_WomanHairType` | 8 | 双办甜甜1, 紫熏衣草2, 深海碧蓝3, 绿意盎然4, 黑发秀丽5, 深红战火6, 黑色龙簪7, 蓝色火焰8 |
+| `CMID_ManFaceType` | 8 | 鹰眼1, 慈祥2, 杀戮3, 豪侠4, 刀疤5, 冷静6, 纹身7, 奇特8 |
+| `CMID_WomanFaceType` | 8 | 可爱1, 冷艳2, 温柔3, 调皮4, 忧郁5, 抚媚6, 优雅7, 高贵8 |
 | `CMID_ClothType` | 1 | 轻罗衣（物品 24250） |
 | `CMID_BootType` | 1 | 土布鞋（物品 28250） |
 | `CMID_WeaponType` | 6 | 剑(12050) / 拳(14050) / 刀(16050) / 枪(18050) / 弓(20050) / 暗器(22050) |
 
-**默认值**：`SetUserSelections()` 每组取第 0 项 → 侠士 / 啡色短发 / 鹰眼 / 剑；身高体格条初值 50 → 缩放 1.0。
+**默认值**：`SetUserSelections()` 每组取第 0 项 → 侠士 / 啡色短发1 / 鹰眼1 / 剑；身高体格条初值 50 → 缩放 1.0。
 
 **换性别的连带行为**（`ReplaceCharMakeInfo` 的 `CE_SEX` 分支）：发型/脸/衣/鞋 **全部重置为 0**，
 并把角色对象丢掉重建（`AddGarbageObject` + `m_pNewPlayer = NULL`）——因为男女是两套模型。
@@ -117,7 +131,9 @@ grep -a -n 'CMID_\|#TEXT\|#POINT' "C:/Users/tk/Desktop/moxiang-study/tables/Imag
 即 6 种武器各有自己的持械站姿；同时触发帮助提示（`dwHelperData`）。
 
 ```bash
-head -45 "C:/Users/tk/Desktop/moxiang-study/tables/char_make_options.csv"   # 期望 42 项，8 个组
+py Tools/prepare_char_make_options.py
+# 期望：status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb；
+#       8 groups, 42 options（啡色短发1 / 晴空长发2 / 鹰眼1 / 双办甜甜1 …）；wrote Assets\UI\char_make\char_make_options.tsv
 ```
 
 ## 4. 场景：map 103（登录图）
