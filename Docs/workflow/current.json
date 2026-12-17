@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-513 完成——创建预览武器行 1–5 模型接入（拳 13210/w13210、刀 15210/w15210、枪 17250/w_17250、弓 19210/w19210 挂 Bone_L、暗器 21210_r/_l 与 w21210_r/_l 挂 Bip01-R/L-Forearm；12 镜像 glTF + 5 材质官方 commandlet 导入；C++ 组件/拳 Leader Pose follower/逐行显隐；取景改用骨骼网格 CalcBounds；材质补 Nanite usage）。",
+  "status": "in_progress",
+  "phase": "创建界面复刻修正：LXJ-514 创建界面左侧助手「香香」+ 武器提示气泡（可解码部分：helper.tif 6 帧精灵 + $HELPER/$HELPERSPEECHDLG 脚本 + 武器 dwHelperData 2/4/3/5/6/7；气泡文字 Helper_Msg blocked 留空）。",
   "last_completed": {
     "id": "LXJ-513",
     "file": "Docs/tasks/LXJ-513-charmake-weapon-rows-1-5.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-513：按固定客户端 ShowWeapon（Part3DType 1）+ ItemList col32→ModList_M/W 接入武器行 1–5：Tools/export_creation_weapons.py 导出 12 个 X 镜像 glTF（静态件 replica_model_gltf.build_model + mirror_gltf_x；13210/w13210 用 export_mod_anim_gltf.py --mirror-x）；Tools/build_creation_weapons.py + import_creation_weapons.py/.sh 建 5 材质（two_sided=flag&0x100、shine==0→Specular 0、静态件 used_with_nanite）并用官方 Interchange pipeline override 导入 /Game/Moxiang/Skeletal/CharMakeWeapons/<stem>/<asset>（SK_CreationWeaponKwonM/W、SM_CreationWeapon{Do,Chang,Gung,AmkiR,AmkiL}{M,W}），写材质槽、清骨骼件 physics_asset；LXJFrontEndModes.cpp 加 PREVIEW_WEAPON_COMPONENTS[] 6 静态组件 + 拳 follower（SpawnPart+SetLeaderPoseComponent，tag CreationPreviewWeapon1）+ SetPreviewWeaponVisible 按 (Sex,Weapon) 显隐 + 调试命令 LingXuJie.CharMakeWeapon；因为挂满组件后 AActor::GetActorBounds 含未显示长武器/碎片，取景/落地/缩放改用骨骼网格组件 CalcBounds（PreviewBaseBounds / PreviewBodyBounds / BaseFeetZ）；CharMakePanelCheck 断言 12 组件/2 follower/0-5 行两性显隐（ScaledParts 36、RotatedParts 18）；Tools/creation_weapons_check.py 编辑器 + PIE 读回。",
     "verified": "export_creation_weapons --check CREATION_WEAPONS_EXPORT: PASS (12/12 models, err 0)；build --verify-inputs CREATION_WEAPONS_INPUTS: PASS (12 models, 14 blocks, 5 materials)；import_creation_weapons.sh CREATION_WEAPONS_BUILD: PASS (12/12) / CREATION_WEAPONS_IMPORT: PASS（幂等复跑：材质 exists: ok、模型替换；13210 95 骨 / w13210 96 骨 / physics=None）；creation_weapons_check 编辑器 CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0；build_creation_scene CHARMAKE_SCENE_BUILD PASS（65 actors，feet 48.85）；charmake_scene_check CHARMAKE_SCENE: PASS failures=0；live_compile.ps1 Live coding succeeded；浮窗 PIE charmake_panel_check CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation sex-0 parts 18；creation_weapons_check PIE CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；截图 LXJ513_pie_{sword,kwon,do,chang,gung,amki}.png 与 LXJ513_pie_female_{kwon,do,amki}.png；首轮 PIE 3 条 missing usage flag Nanite → 补 used_with_nanite 存盘（--materials-only），allowlist 3 条 + recompile 额度 2→5，第二次 PIE 无新警告；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (92 lessons, L089-L092)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-514",
+    "file": "Docs/tasks/LXJ-514-charmake-helper-ui.md",
+    "objective": "创建界面左侧助手香香精灵（helper.tif 6 帧）+ 武器提示气泡（$HELPERSPEECHDLG）按脚本接入 UMG，武器变化打开/关闭按钮隐藏/已开不换页；文字 blocked 留空"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续 → LXJ-513 创建预览武器行 1–5 模型接入已完成；下一步按 next_candidates 第 1 项（助手「香香」UI）或等 owner 指定。C++ 只走 Live Coding（磁盘模块仍 17:27），下次关闭编辑器窗口时需 bash Tools/build_all.sh --skip-level 落盘。"
+  "owner_instruction": "owner 2026-12-17：继续 → LXJ-514 助手「香香」UI（按 next_candidates 第 1 项）。"
 }
