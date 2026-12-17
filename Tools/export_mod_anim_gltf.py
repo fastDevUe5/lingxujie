@@ -1230,6 +1230,15 @@ def mirror_u_islands(gltf, blob):
             # hair01/hair03 exception to other hair parts - it is per-part evidence.
             if material_name in {"m_hair01_mat0", "m_hair03_mat0"}:
                 continue
+            # LXJ-511: the starter outfit 23000 轻罗衣 / 27000 土布鞋 already uses its authored UVs
+            # (rendered raw they match Docs/reference/charmake_front.png: collar diagonal and teal
+            # sash tail on the character's left; NEXT-SESSION 355: "23000_lod1 的正确外观是原始 UV").
+            # Mirroring also corrupted this mesh: its 6 material groups share one TEXCOORD_0 accessor,
+            # so the per-primitive pass mirrored shared vertices once per primitive into garbage.
+            if (material_name.startswith("23000_mat") or material_name.startswith("27000_mat")
+                    or material_name.startswith("w23000_mat")
+                    or material_name.startswith("w27000_mat")):
+                continue
             uv_accessor, uv_start, uv_comps, uv_fmt = layout(primitive["attributes"]["TEXCOORD_0"])
             values = struct.unpack_from("<" + uv_fmt * (uv_accessor["count"] * uv_comps), buffer, uv_start)
             uvs = [list(values[i * uv_comps:(i + 1) * uv_comps]) for i in range(uv_accessor["count"])]

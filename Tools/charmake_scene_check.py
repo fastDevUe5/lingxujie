@@ -28,11 +28,13 @@ ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
 SPOT = (3160.0, -1880.0, 0.0)
-# LXJ-508: the creation preview base must wear the reference default outfit (teal sash / blue trousers
-# and dark cloth boots), never sm_dress01 (red sash) or the red-gold kinrin boots.
+# LXJ-511: the creation preview base wears the reference default outfit (Docs/reference/charmake_front.png):
+# item 23000 轻罗衣 (23000.mod, texture M_MooMyung) and 27000 土布鞋 (27000.mod, M_MooMyung_s). The old
+# 23250 short jacket / 27250 gold boots parts are wrapped as a stale-slot failure.
 CREATION_BASE = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
                  "SK_CreationBase.SK_CreationBase")
-BASE_SLOT_PLAN = {"23250_": "M_Char_sm_dress02_push", "27250_": "M_Char_m_foots_push"}
+BASE_SLOT_PLAN = {"23000_mat": "M_Char_m_moomyung_push", "27000_mat": "M_Char_M_MooMyung_s_push"}
+STALE_BASE_SLOT_PREFIXES = ("23250_", "27250_")
 PROP_PREFIX = "MX_LZ_103_PROP_"
 GROUND_MATERIAL = "/Game/Moxiang/M_LZ_103_GroundTile"
 GROUND_TEXTURES = {
@@ -150,6 +152,25 @@ else:
                     sword_parent.get_name() if sword_parent else "none", sword_socket, "Bone_R"))
     if sword_mesh_name != "SM_PlayerSword":
         failures.append("preview sword %s != SM_PlayerSword" % sword_mesh_name)
+    # LXJ-511: the base mesh is [dress, hand, shoes], so the stand-in carries the default hair/face as
+    # Leader Pose followers (the same parts PIE spawns for option 0).
+    for follower_label, follower_mesh in (("MX_CREATION_PREVIEW_HAIR", "SK_CreationMHair01"),
+                                          ("MX_CREATION_PREVIEW_FACE", "SK_CreationMFace01")):
+        follower_actor = by_label.get(follower_label)
+        if follower_actor is None:
+            failures.append("missing preview follower actor %s" % follower_label)
+            continue
+        follower_component = follower_actor.get_component_by_class(unreal.SkeletalMeshComponent)
+        follower_mesh_asset = follower_component.get_skeletal_mesh_asset() if follower_component else None
+        follower_mesh_name = follower_mesh_asset.get_name() if follower_mesh_asset else "none"
+        if follower_mesh_name != follower_mesh:
+            failures.append("preview follower %s mesh %s != %s" % (
+                follower_label, follower_mesh_name, follower_mesh))
+        leader = follower_component.get_editor_property("leader_pose_component") \
+            if follower_component is not None else None
+        if leader is None or preview_component is None or leader.get_name() != preview_component.get_name():
+            failures.append("preview follower %s leader pose %s != preview component" % (
+                follower_label, leader.get_name() if leader else "none"))
 if TERRAIN not in by_label:
     failures.append("missing terrain actor %s" % TERRAIN)
 else:
@@ -200,7 +221,12 @@ else:
     expected_count = sum(1 for slot in base_slots if any(
         str(slot.get_editor_property("material_slot_name")).startswith(prefix) for prefix in BASE_SLOT_PLAN))
     if expected_count == 0:
-        failures.append("creation base has no 23250_/27250_ material slots")
+        failures.append("creation base has no 23000_mat/27000_mat material slots")
+    stale_slots = [str(slot.get_editor_property("material_slot_name")) for slot in base_slots
+                   if any(str(slot.get_editor_property("material_slot_name")).startswith(prefix)
+                          for prefix in STALE_BASE_SLOT_PREFIXES)]
+    if stale_slots:
+        failures.append("creation base still has stale 23250/27250 slots: %s" % ", ".join(stale_slots))
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world_settings = world.get_world_settings() if world else None

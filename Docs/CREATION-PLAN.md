@@ -154,6 +154,20 @@ male=1 female=0` 与 4 处武器断言），独立探针 `LXJ509_PIE: PASS … m
 `LXJ509_PIE: PASS`、截图 `LXJ510_charmake_pie.png`。盲区：编辑器 stand-in 只有默认男、编辑器不 tick 动画（bind pose）；
 服装 UV（露肩/白裤）另卡。证据见第 552 节。
 
+**创建预览默认服装对齐参考（LXJ-511，2026-12-17 实测）**：owner 参考 `Docs/reference/charmake_front.png`/`back.png` 的
+蓝色长袖及膝长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 浅色布鞋 = 物品 **23000 轻罗衣**（`23000.mod`＋`M_MooMyung`）+ **27000 土布鞋**
+（`27000.mod`＋`M_MooMyung_s`）；旧 base 的 23250 短上衣/白宽裤来自创建表隐藏衣/鞋行过期的 `dwData=24250/28250`（标签是
+轻罗衣/土布鞋），且把 `m_body01`/`m_shoes01` 叠在衣服下（客户端是衣/鞋替换 Body/Foot 部件）。`creation_part_lists.py`
+按标签精确同名解析 ItemList 物品、`base_parts=[衣,手,鞋]`＋`centre_part`（共享中心不变）；`export_creation_parts.py`
+用 `centre_part` 取中心；`export_mod_anim_gltf.py` 的 `--u-islands` 对 23000/27000 及 w 版跳过（原始 UV 与参考一致，
+且多 primitive 共用 TEXCOORD accessor 时逐岛镜像会重复翻转搅乱 UV）；两性 base 重导出并在 GUI 内重导入（男 8 槽、女 3 槽）。
+编辑器 stand-in 增加默认发型/脸型 Leader Pose followers（`MX_CREATION_PREVIEW_HAIR/FACE`，tag `CreationEditorPreview`）。
+`CHARMAKE_SCENE: PASS failures=0`（65 actors、base_slots=7：23000_mat1..6→`M_Char_m_moomyung_push`、27000_mat1→
+`M_Char_M_MooMyung_s_push`、无 23250_/27250_ 槽）、`CHARMAKE_PANEL: PASS failures=0`、`LXJ509_PIE: PASS`；
+截图 `Saved/Screenshots/LXJ511_editor_view.png`、`LXJ511_charmake_pie.png`（男）、`LXJ511_charmake_pie_female.png`（女）。
+盲区：无女性官方参考图；PIE 姿态仍为剑姿（侧摆随腿展开，与站姿参考图观感不同）；预览整组左右手性与参考相反（既有
+部件库导出约定，未改）；未重跑 run_tests（无 C++ 改动）。证据见第 553 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

@@ -411,3 +411,80 @@ py Tools/capture_editor_window.py Saved/Screenshots/LXJ510_editor_window.png
 **盲区（不得声称）**：编辑器 stand-in 只显示默认男性（无发型/脸型切换）；编辑器世界不 tick 骨骼动画（视口截图为 bind pose
 而非剑姿；PIE 正常）；只修编辑器预览埋地/旧模型，创建服装 UV（露肩/白裤）等参考对照另卡；C++ 仅 Live Coding（磁盘仍
 12:33），未跑 `run_tests.sh`。
+
+## 12. LXJ-511：创建预览默认服装对齐参考——23000 轻罗衣 + 27000 土布鞋（2026-12-17 实测）
+
+**背景**：LXJ-508 把 23250 的贴图改成了 `sm_dress02` 之后，预览仍是「露肩短上衣 + 白宽裤 + 皮肤穿模」；参考图
+`Docs/reference/charmake_front.png`/`back.png` 是蓝色长袖及膝长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 浅色布鞋。
+
+**根因（测量）**：
+
+- 23250 是**短上衣 + 白宽裤**（`Saved/scratch/lxj511/render_all_front.png` 原始 `sm_dress02` 软件渲染），不是参考那件；
+  `sm_dress02` 是场景/NPC 衣服（`m_body02`）。
+- 固定客户端 `CharMake_SelectOption` 的衣服/鞋子行在脚本里被 `@` 注释隐藏，`dwData=24250/28250` 指向物品表
+  24250 衡山云雾衣 / 28250 衡山云雾靴（681710/303950 金，`col32=152/210`→`23250_lod2`/`27250`）；同表**显示标签**
+  `轻罗衣`/`土布鞋` 在 `ItemList`（GBK 名称）里精确同名的是 **23000 轻罗衣**（`col32=127`→`23000_lod2`，贴图
+  `M_MooMyung`）与 **27000 土布鞋**（`col32=185`→`27000.mod`，贴图 `M_MooMyung_s`）。
+- 23000/27000 的原始 UV 软件渲染（`Saved/scratch/lxj511_render_combo.py` → `combo_replace_front/back.png`、`combo_cloth_only_front.png`）
+  与参考图逐项一致（斜襟、青绿腰带垂带、白色侧摆、蓝裤、绑腿、布鞋）；23000 6 组共 633 三角、96 骨与 m_body01 同序，
+  27000 1 组 160 三角、96 骨同序。
+- 客户端 `AppearanceManager::SetCharacterWearedAppearance`：`ChangePart(PartType>2?PartType:PartType-1,…)` 把
+  衣服(Part3DType=2)/鞋(3) **替换** Body/Foot 部件（旧 base 把 `m_body01`/`m_shoes01` 叠在衣服下面 → 露肩、胸口皮肤
+  穿模：`combo_all_front.png` vs `combo_replace_front.png`）。
+- `export_mod_anim_gltf.py --u-islands` 对 23000 会搅乱 UV：6 个 primitive 共用同一个 `TEXCOORD_0` accessor，
+  `mirror_u_islands` 按 primitive 循环并把共享缓冲重复镜像（导出前后 `23000_mat6` u `0.22..0.24` → `0.11..0.23`；
+  `Saved/scratch/lxj511/uv23000_mod.png` vs `uv23000_gltf.png`）；跳到原始 UV 后 glTF UV 与 mod 逐值相等（max abs diff 0.0）。
+
+**修改**：
+
+- `Tools/creation_part_lists.py`：`read_items()`（原始 GBK 名称）＋ `resolve_option_item()`（label 与 dwData 不符时按
+  标签精确同名查找，打印替换行）；`base_parts=[衣, 手, 鞋]`；新增 `centre_part`（m_body01 / w_body01）保持与既有
+  发型/脸型部件相同的共享中心；manifest `Assets/UI/character_creation_parts.json` 重新生成。
+- `Tools/export_creation_parts.py`：共享中心取 `centre_part`（原为 `base_parts[0]`）。
+- `Tools/export_mod_anim_gltf.py`：`mirror_u_islands` 跳过 `23000_mat*`/`27000_mat*`/`w23000_mat*`/`w27000_mat*`。
+- `Tools/build_character.py`：`WEARABLE_PARTS` 加 `23000/27000/w23000/w27000`（push 0.4 cm）；`TEXTURE_OVERRIDES` 未动。
+- 重导出/重导两性 base（GUI 内各 1 个 glTF；女 base 用 `Saved/scratch/import_creation_base_w.py`）：男
+  `23000,m_hand01,27000` → 8 槽（`23000_mat1..6`→`M_Char_m_moomyung_push`、`m_hand01_mat1`→`M_Char_m_hands`、
+  `27000_mat1`→`M_Char_M_MooMyung_s_push`）、8 个动画（含旧 `SK_CreationBase_Anim` + 7 站姿）；女 `w23000,w_hand01,w27000`
+  → 3 槽、7 个动画（`SK_CreationBaseWstand_*`）。
+- `Tools/build_creation_scene.py`：`build_preview_standin` 加默认发型/脸型 Leader Pose followers（spawn
+  `SkeletalMeshActor` label `MX_CREATION_PREVIEW_HAIR`/`MX_CREATION_PREVIEW_FACE`，网格 `SK_CreationMHair01`/`SK_CreationMFace01`，
+  `set_leader_pose_component(preview_base, True, False)`，tag `CreationEditorPreview` 以便 PIE 隐藏）；脚底落地随新 base
+  重算为 29.95 cm。
+- `Tools/charmake_scene_check.py`：`BASE_SLOT_PLAN` 改 `23000_mat`→`M_Char_m_moomyung_push`、`27000_mat`→
+  `M_Char_M_MooMyung_s_push`；断言无旧 `23250_`/`27250_` 槽；断言两个 follower actor 的网格与 leader pose。
+
+**验证**：
+
+```bash
+py Tools/creation_part_lists.py --check
+# 期望：male base=23000,m_hand01,27000 centre=m_body01；female base=w23000,w_hand01,w27000 centre=w_body01；
+#       CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)
+py Tools/export_creation_parts.py --library all --check
+# 期望：34 part glTF(s) present；creation_base/creation_base_w clips 7 支
+bash Tools/uepy.sh Tools/import_creation_base.py
+# 期望：creation_base SK_CreationBase 8 slot(s)；CREATION_PARTS_BUILD: PASS (1/1)
+bash Tools/uepy.sh Saved/scratch/import_creation_base_w.py
+# 期望：creation_base_w SK_CreationBaseW 3 slot(s)；CREATION_PARTS_BUILD: PASS (1/1)
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：preview stand-in bounds feet 29.95 -> actor z -29.95；preview follower MX_CREATION_PREVIEW_HAIR/FACE leader pose set；
+#       CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：level=/Game/Maps/L_CharMake actors=65 … base_slots=7 preview=True；CHARMAKE_SCENE: PASS failures=0
+bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py
+# 期望：CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0
+# 浮窗 PIE：
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 期望：CHARMAKE_PANEL: PASS failures=0
+bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # 期望：LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0
+```
+
+**截图/证据**：编辑器 `CaptureViewport`（机位 2624,-1853,156）→ `Saved/Screenshots/LXJ511_editor_view.png`/
+`LXJ511_editor_zoom2.png`（客栈大厅里角色穿 23000 长袍 + 青绿腰带 + 布鞋、持剑、有发/脸，站在地面）；浮窗 PIE
+SlateInspector Screenshot → `LXJ511_charmake_pie.png`（男）、`LXJ511_charmake_pie_female.png`（女：绿袍 + 白袜 + 青鞋）；
+离线原始 UV 渲染 `Saved/scratch/lxj511/combo_replace_front.png` 与参考图同装；离线 `stand_gum` 贴图姿态渲染
+`Saved/scratch/lxj511/texpose_gum.png` 与 PIE 截图同姿态同贴图。
+
+**盲区（不得声称）**：无女性官方参考图（女采用与男同物品逻辑 `w23000`/`w27000`）；PIE 姿态仍是剑姿（双腿展开使白色侧摆
+铺在腿前、正面蓝前襟变窄，与站姿参考图观感不同）；预览整组**左右手性与参考图相反**（PIE 探针 `Bone38` 世界 y=-1896.6
+在相机右向 -Y 一侧；源数据 `Bone38` 在角色左 +x；属既有部件库导出/显示手性约定，LXJ-450 的整组镜像只在合并预览路径，
+本卡未改，会影响整组 17+19 部件）；材质名 `M_Char_m_moomyung_push` 为历史资产小写名；未跑 `run_tests.sh`（无 C++ 改动）。

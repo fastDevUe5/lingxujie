@@ -10,19 +10,18 @@
   "client/Resource/ItemList.bin": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534",
   "extracted/Character/man.chx": "d19db7a58ed7c1ee806f4ace2711b2be92f9b1f5edf3c0efffa11018bd056bd7",
   "extracted/Character/woman.chx": "796dac53b6ae6ae960173272a41ab7b34dafe23731ac54d80e45c303c9716577",
-  "Assets/UI/char_make_options.json": "4c37e4af29ca36020c4abea808fb9aee8561b9f4a1f916981fc8e3b77dc35ef2"
+  "Assets/UI/char_make_options.json": "32734f478de162bb9c7152d9ddb99ea799aa8f5578a6658d59a2fc5aa6ca43fb"
  },
  "libraries": {
   "male": {
    "dest": "/Game/Moxiang/Skeletal/CreationParts",
    "base_stem": "creation_base",
    "base_parts": [
-    "m_body01",
+    "23000",
     "m_hand01",
-    "m_shoes01",
-    "23250",
-    "27250"
+    "27000"
    ],
+   "centre_part": "m_body01",
    "rig": "m_body01",
    "base_rig": null,
    "hair": [
@@ -50,12 +49,11 @@
    "dest": "/Game/Moxiang/Skeletal/CreationPartsW",
    "base_stem": "creation_base_w",
    "base_parts": [
-    "w_body01",
+    "w23000",
     "w_hand01",
-    "w_shoes01",
-    "w23250",
-    "w27250"
+    "w27000"
    ],
+   "centre_part": "w_body01",
    "rig": "w_hair01",
    "base_rig": "w_hair01",
    "hair": [

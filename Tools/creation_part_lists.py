@@ -2,8 +2,11 @@
 
 The creation screen shows a fixed set of parts per sex. The fixed client declares them in
 woman.chx / man.chx (the five base parts), HairList_M/W and FaceList_M/W (the 8 hairstyles and 8
-faces, in the option order), and the default cloth/boot come from the creation table's item ids
-through ItemList.col32 -> ModList_M/W (the same rule as Tools/character_inventory.py).
+faces, in the option order), and the default cloth/boot come from the creation table's options
+through ItemList.col32 -> ModList_M/W (the same rule as Tools/character_inventory.py). The visible
+option label is the item's exact name; the dwData on those hidden rows is stale, see
+resolve_option_item(). The base mesh is [dress, hand, shoes] because the client replaces the Body
+and Foot parts with the worn dress/shoes; centre_part (the body) keeps the shared pivot.
 
     py Tools/creation_part_lists.py --write   # write Assets/UI/character_creation_parts.json
     py Tools/creation_part_lists.py --check   # regenerate and compare; verify every .mod exists
@@ -142,20 +145,67 @@ def read_modlist(name):
     return entries
 
 
-def read_item_col32(item_ids):
-    rows = decode_lines(ITEMLIST)
-    result = {}
-    for line in rows:
-        fields = line.split("\t")
-        if not fields or not fields[0].strip().isdigit():
+def read_items():
+    """ItemList rows: item id -> (GBK name, Part3DType col30, col32).
+
+    The table's name column is GBK (the other columns are plain numbers), so the raw payload is split
+    here instead of going through decode_lines(), which decodes the whole file as cp949 and turns the
+    names into mojibake.
+    """
+    raw = decode_bin(open(ITEMLIST, "rb").read(), ITEMLIST)
+    items = {}
+    for line in raw.split(b"\n"):
+        fields = line.split(b"\t")
+        if len(fields) < 33 or not fields[0].strip().isdigit():
             continue
-        item = int(fields[0].strip())
-        if item in item_ids:
-            result[item] = int(fields[32])
+        try:
+            item = int(fields[0].strip())
+            part_type = int(fields[30])
+            col32 = int(fields[32])
+        except ValueError:
+            continue
+        name = fields[1].decode("gbk", errors="replace").strip()
+        items[item] = (name, part_type, col32)
+    return items
+
+
+def read_item_col32(item_ids):
+    items = read_items()
+    result = {}
+    for item in item_ids:
+        if item in items:
+            result[item] = items[item][2]
     missing = sorted(item_ids - set(result))
     if missing:
         raise ValueError("ItemList has no row for %s" % missing)
     return result
+
+
+def resolve_option_item(items, option, expected_type):
+    """CharMake option -> ItemList item id, trusting the visible label over a stale dwData.
+
+    The clothing/boot rows are commented out (@) in the original CharMakeNewDlg script, and in the
+    fixed client their dwData no longer names the item their label names: 轻罗衣(dwData 24250) is
+    24250 衡山云雾衣 (681710 gold), while item 23000 轻罗衣 is the 590 gold starter robe; 土布鞋(dwData
+    28250) likewise resolves to 28250 衡山云雾靴 instead of 27000 土布鞋. The label is the item's exact
+    name and matches exactly one item of the expected Part3DType, so use it when dwData disagrees
+    (the reference screenshots show that starter outfit: blue knee-length robe, teal sash, white side
+    panels, blue trousers, cloth shoes).
+    """
+    label = option["label"].strip()
+    value = int(option["value"])
+    row = items.get(value)
+    if row and row[0] == label and row[1] == expected_type:
+        return value
+    matches = sorted(item for item, (name, part_type, _) in items.items()
+                     if name == label and part_type == expected_type)
+    if len(matches) != 1:
+        raise ValueError("option %r (dwData %d = %r) does not name exactly one item named %r "
+                         "with Part3DType %d: %s"
+                         % (label, value, row, label, expected_type, matches))
+    print("  %s: CharMake dwData %d is %r; label names item %d -> using %d"
+          % (label, value, row[0] if row else "missing", matches[0], matches[0]))
+    return matches[0]
 
 
 def read_chx(name):
@@ -177,8 +227,9 @@ def directory_index(folder):
 def build_libraries():
     creation = json.load(open(CREATION_TABLE, encoding="utf-8"))
     groups = {group["key"]: group for group in creation["groups"]}
-    cloth_item = int(groups["cloth"]["options"][0]["value"])
-    boot_item = int(groups["boot"]["options"][0]["value"])
+    items = read_items()
+    cloth_item = resolve_option_item(items, groups["cloth"]["options"][0], 2)
+    boot_item = resolve_option_item(items, groups["boot"]["options"][0], 3)
     item_col32 = read_item_col32({cloth_item, boot_item})
 
     present = directory_index(CHARACTER)
@@ -198,6 +249,7 @@ def build_libraries():
         base_parts = [tip for tip in parts if "hair" not in tip and "face" not in tip]
         if len(base_parts) != 3:
             raise ValueError("%s: expected body/hand/shoes in chx, got %s" % (sex, base_parts))
+        body_part, hand_part, foot_part = base_parts
         modlist = read_modlist(modlist_file)
 
         def model_for(item):
@@ -209,19 +261,25 @@ def build_libraries():
                 raise ValueError("%s -> %r is not a .mod" % (item, modlist[index]))
             return re.sub(r"_lod\d+$", "", raw[:-4])
 
-        base_parts += [model_for(cloth_item), model_for(boot_item)]
-        rig = base_parts[0] if rig_rule == "body" else hair[0]
+        # LXJ-511: the client wears the dress/shoes by REPLACING the Body and Foot parts
+        # (AppearanceManager::SetCharacterWearedAppearance: ChangePart(PartType>2?PartType:PartType-1)
+        # for Part3DType 2 dress / 3 shoes). Keeping the nude body and bare-foot parts under the
+        # clothes made body skin poke through the robe. The shared centre still comes from the body
+        # part (centre_part) so the existing hair/face follower parts stay aligned on their rigs.
+        base_parts = [model_for(cloth_item), hand_part, model_for(boot_item)]
+        rig = body_part if rig_rule == "body" else hair[0]
         base_rig = None if rig_rule == "body" else hair[0]
         lib = {
             "dest": dest,
             "base_stem": base_stem,
             "base_parts": base_parts,
+            "centre_part": body_part,
             "rig": rig,
             "base_rig": base_rig,
             "hair": hair,
             "face": face,
         }
-        for stem in [base_stem] + base_parts + [rig] + hair + face:
+        for stem in [base_stem] + base_parts + [body_part, foot_part, rig] + hair + face:
             if stem == base_stem:
                 continue
             filename = present.get(stem.lower() + ".mod")
@@ -266,8 +324,8 @@ def main(argv):
         return 2
 
     for sex, lib in manifest["libraries"].items():
-        print("%-6s base=%s rig=%s base_rig=%s" % (sex, ",".join(lib["base_parts"]), lib["rig"],
-                                                   lib["base_rig"]))
+        print("%-6s base=%s centre=%s rig=%s base_rig=%s" % (
+            sex, ",".join(lib["base_parts"]), lib.get("centre_part"), lib["rig"], lib["base_rig"]))
         print("       hair=%s" % ",".join(lib["hair"]))
         print("       face=%s" % ",".join(lib["face"]))
     print("CREATION_PART_LISTS: PASS (%d .mod source(s), both libraries)" % len(used))

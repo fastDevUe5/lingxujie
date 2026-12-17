@@ -1160,5 +1160,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L084",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "导出器 --u-islands 对多 primitive 共用同一 TEXCOORD accessor 的部件会重复镜像 → UV 搅乱；23000/27000 用原始 UV",
+    "evidence": "23000 的 6 个 primitive 共用同一个 TEXCOORD_0 accessor；mirror_u_islands 按 primitive 循环、每次改写共享缓冲，导出后 23000_mat6 的 UV 由 mod 的 u[0.22,0.24] 变成 u[0.11,0.23]，UE 编辑器/PIE 渲染成白衣乱纹（Saved/scratch/lxj511/uv23000_gltf.png vs uv23000_mod.png）；按材质名跳过 23000_mat*/27000_mat*/w 版后，glTF UV 与 mod 逐值相等（max abs diff 0.0），离线 raw 渲染与 Docs/reference/charmake_front.png 一致，PIE 截图 LXJ511_charmake_pie.png 与离线 pose 渲染 texpose_gum.png 一致",
+    "rule": "是否做逐岛 U 镜像按部件证据决定（23000/27000 及 w 版用原始 UV，跳过 mirror_u_islands）；多 primitive 共用 UV accessor 时禁止在逐 primitive 循环里反复改写共享缓冲",
+    "check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 base_slots=7",
+    "repro": "py Tools/export_creation_parts.py --library male --only creation_base（导出日志 u-islands 计数不含 23000/27000；glTF 23000_mat6 u[0.22,0.24] v[0.31,0.34] == mod）",
+    "second_check": "Saved/scratch/lxj511_render_combo.py -> combo_replace_front.png 与 Docs/reference/charmake_front.png 同装；Saved/scratch/lxj511_pose_render/texpose_gum.png 与 LXJ511_charmake_pie.png 同姿态同贴图",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L085",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "CharMake 隐藏的衣/鞋行 dwData 与标签不符：按标签精确同名查 ItemList；穿着的衣/鞋在 base 里替换 Body/Foot 部件",
+    "evidence": "固定客户端 CharMake_SelectOption：衣服标签 轻罗衣 / dwData 24250（ItemList 24250=衡山云雾衣 681710 金，col32=152→23250_lod2=短上衣+白宽裤）；鞋子标签 土布鞋 / dwData 28250（28250=衡山云雾靴 col32=210→27250）；标签精确同名物品 23000 轻罗衣（col32=127→23000_lod2 + M_MooMyung）与 27000 土布鞋（col32=185→27000 + M_MooMyung_s）的离线原始 UV 渲染与参考图逐项一致；客户端 SetCharacterWearedAppearance 用 ChangePart(PartType>2?PartType:PartType-1) 替换 Body/Foot 部件——旧 base 把 m_body01/m_shoes01 叠在衣服下导致露肩与皮肤穿模",
+    "rule": "创建表衣/鞋物品用选项标签在 ItemList（GBK 名称）精确同名解析，dwData 只作一致性核对；creation base 部件组合为 [衣, 手, 鞋] 不含 body/shoes01，centre_part 保留 body 的共享中心以免既有发型/脸型部件错位",
+    "check": "py Tools/creation_part_lists.py --check -> CREATION_PART_LISTS: PASS；male base=23000,m_hand01,27000 centre=m_body01",
+    "repro": "py Tools/creation_part_lists.py --write 打印 轻罗衣: dwData 24250 ... using 23000 / 土布鞋: dwData 28250 ... using 27000",
+    "second_check": "Saved/scratch/lxj511_render_combo.py combo_replace_front/back.png 与 Docs/reference/charmake_front/back.png 同装；bash Tools/uepy.sh Tools/charmake_scene_check.py -> PASS base_slots=7（23000_mat1..6 -> M_Char_m_moomyung_push, 27000_mat1 -> M_Char_M_MooMyung_s_push）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

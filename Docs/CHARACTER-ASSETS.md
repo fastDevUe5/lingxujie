@@ -71,8 +71,10 @@ py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/202612
 
 | 物品 id | 名字 | col32 | `ModList_M[col32]` | 结果 |
 | --- | --- | --- | --- | --- |
-| 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | 衣服，贴图 **`sm_dress02.tga`**（青绿腰带、蓝裤、白内衬；对照 `Docs/reference/charmake_front.png`）。`sm_dress01` 是红腰带/白裤，颜色不对。材质必须 **opaque**（alpha 是剪影，masked 会挖洞） |
-| 28250 | 土布靴 | 210 | **27250.mod** | 鞋/靴；对照原作截图是**深色布靴**，所以用默认 `m_foots` 贴图，不用红金 `m_kinrin_s` |
+| 23000 | **轻罗衣**（创建默认） | 127 | `23000_lod2.mod` → **23000.mod** | 衣服，贴图 **`M_MooMyung`**（`m_moomyung.dds`）：蓝色长袖及膝长袍 + 青绿腰带 + 白色侧摆 + 蓝裤 + 深色滚边，对照 `Docs/reference/charmake_front.png`/`back.png` 逐项一致（LXJ-511 原始 UV 软件渲染 `Saved/scratch/lxj511/combo_replace_front.png`） |
+| 27000 | **土布鞋**（创建默认） | 185 | **27000.mod** | 鞋，贴图 **`M_MooMyung_s`**（`m_moomyung_s.dds`）：浅色布鞋 + 深色滚边，对照参考图鞋子 |
+| 24250 | 衡山云雾衣 | 152 | `23250_lod2.mod` → **23250.mod** | **不是创建默认装**（LXJ-511 纠正）：`23250.mod` 是短上衣（盘扣）+ 白宽裤，贴图是红腰带 `sm_dress01`；固定客户端 `CharMake_SelectOption` 隐藏衣/鞋行的 `dwData=24250/28250` 与标签 轻罗衣/土布鞋 不符，`sm_dress02` 是场景/NPC 衣服（`m_body02`）——旧 §351/§508 用 sm_dress02 覆盖 23250 得到的是「露肩短上衣 + 白宽裤 + 皮肤穿模」 |
+| 28250 | 衡山云雾靴 | 210 | **27250.mod** | **不是创建默认鞋**（同上）：红金护胫靴模型，贴图 `m_kinrin_s`（旧 §351 用 `m_foots` 覆盖） |
 
 **关键事实**：1,000 件衣服只落在 **30 个模型**上（`23000_lod2.mod` … `23290_lod2.mod`），
 即"共享网格 + 各自贴图"；`23xxx / 27xxx` 从未解包到 `resources/mod`，需要从 `Character.pak` 取。
@@ -362,16 +364,16 @@ sampled 120, readable internal name 120 (100%)
 校验通过才读。解码算法来自研究区 `.scratch/decode_known.py`；工程里固化在
 `Tools/creation_part_lists.py`，并写出 `Assets/UI/character_creation_parts.json`（含输入 SHA-256，勿手改）。
 
-| 性别 | base（按顺序合并，共享一个中心） | rig | 8 发型（选项 0→7） | 8 脸型（选项 0→7） |
-| --- | --- | --- | --- | --- |
-| 男 | `m_body01`, `m_hand01`, `m_shoes01`, `23250`, `27250` | `m_body01` | `m_hair01..05`, `m_hair_11`, `m_hair_12`, `m_hair_13` | `m_face01..08` |
-| 女 | `w_body01`, `w_hand01`, `w_shoes01`, `w23250`, `w27250` | `w_hair01` | `w_hair01..05`, `w_hair_11`, `w_hair_12`, `w_hair_13` | `w_face01..08` |
+| 性别 | base（按顺序合并，共享一个中心） | rig | 共享中心 centre_part | 8 发型（选项 0→7） | 8 脸型（选项 0→7） |
+| --- | --- | --- | --- | --- | --- |
+| 男 | `23000`, `m_hand01`, `27000` | `m_body01` | `m_body01` | `m_hair01..05`, `m_hair_11`, `m_hair_12`, `m_hair_13` | `m_face01..08` |
+| 女 | `w23000`, `w_hand01`, `w27000` | `w_hair01` | `w_body01` | `w_hair01..05`, `w_hair_11`, `w_hair_12`, `w_hair_13` | `w_face01..08` |
 
 - `woman.chx` 声明 `W_HAIR01, W_face01, W_BODY01, W_hand01, W_shoes01`（初始 5 件）；`man.chx` 同构 5 件。
-- 默认衣/鞋：创建表 24250 的 `ItemList` col32=152 → `ModList_M[152]`=`23250_lod2`→`23250`、`ModList_W[152]`=`w23250_lod2`→`w23250`；28250 的 col32=210 → `27250` / `w27250`。模型名去 `_lodN` 后缀取 base。
+- **LXJ-511 纠正**：创建表的衣/鞋选项按**显示标签**（轻罗衣/土布鞋）在 `ItemList`（GBK 名称）里精确同名解析 → `23000`（col32=127→`23000_lod2.mod`→`23000` + `M_MooMyung`）与 `27000`（col32=185→`27000.mod` + `M_MooMyung_s`）；隐藏行的 `dwData=24250/28250`（衡山云雾衣/靴）是过期值，只作一致性核对。客户端 `SetCharacterWearedAppearance` 用 `ChangePart(PartType>2?PartType:PartType-1,…)` 把**衣/鞋替换 Body/Foot 部件**，所以 `base_parts=[衣, 手, 鞋]` 不含 `m_body01`/`m_shoes01`（叠在衣服下会露肩/穿模）；`centre_part`（body）给出与既有发型/脸型部件共用的中心。模型名去 `_lodN` 后缀取 base。
 - 女性 `w_body01` 的 mod 声明两份 96 骨（共 192 条，唯一 96），蒙皮权重只引用第二链（20 个索引全 >96）；导出 base 用 `--rig w_hair01.mod` 按骨名重索引到 96 骨女性 rig（实测 395 条权重、0 条回退），脸用 `--bones w_hair01.mod`。
 - 导出/导入：`py Tools/export_creation_parts.py --library female` 与 `--library male --only m_hair_11,m_hair_12,m_hair_13`；官方 commandlet 入口 `Tools/import_creation_libraries.sh`（17 女性部件 + 3 男性发型，>12 资产必须关 GUI）。目标库 `/Game/Moxiang/Skeletal/CreationPartsW` 与 `/Game/Moxiang/Skeletal/CreationParts`。
 - **材质 usage（LXJ-491 补）**：通过 pythonscript commandlet 新建的 `M_Char_*` 材质不会自动带 `used_with_skeletal_mesh`（编辑器 GUI 会）；缺失时 PIE 报 `missing usage flag SkeletalMesh! Default Material will be used in game`，女性部件整片显示默认灰材质。`Tools/build_character.py::ensure_material` 已对新建/已存在但缺 flag 的材质显式置位；现有 28 个 `M_Char_*` 材质（含日志点名的 18 个）已只置位保存，重跑 `Saved/scratch/repair_creation_material_usage.py` → `changed=0`，`probe_material_usage.py` → `used_with_skeletal_mesh=True`。
-- 复现：`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)`；`py Tools/export_creation_parts.py --library all --check` → `34 part glTF(s) present`；编辑器内 `bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py` → `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。
+- 复现：`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)`；`py Tools/export_creation_parts.py --library all --check` → `34 part glTF(s) present`；编辑器内 `bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py` → `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0`（LXJ-511 后 base 男性 8 槽 / 女性 3 槽）。
 - 运行时：LXJ-491 已让 `L_CharMake` 同时预置两套部件、按 `CreationPreviewSexM/W` 显示当前性别，男性 hair 5–7 指向 `m_hair_11/12/13`；PIE `CHARMAKE_PANEL: PASS failures=0`，真实 Slate 截图 `Saved/Screenshots/LXJ491_female_default.png`、`LXJ491_female_changed.png`。
 - ⚠️ 未验证：女性外观/站姿与客户端的逐项观感对照、`w_face07/08` 等共用贴图是否角色正确、两性站姿动作时长/循环。旧 `CreationParts` 的 `m_hair06..08` 资产保留未删，但运行时数组已由 LXJ-491 改指 `m_hair_11/12/13`。

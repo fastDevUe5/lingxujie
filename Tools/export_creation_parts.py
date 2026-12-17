@@ -199,9 +199,13 @@ def main(argv):
             print("%s: rig %s missing (%s)" % (sex, profile["rig"], lxj_sources.sources.describe()))
             return 1
         print("%s rig: %s (%d bones)" % (sex, profile["rig"], len(rig_bones)))
-        centre = body_centre(profile["base_parts"][0])
+        # LXJ-511: the base mesh is [dress, hand, shoes] (the dress replaces the Body part in the
+        # client), but the shared centre must stay the body part's so the already-imported hair/face
+        # follower parts keep the same pivot.
+        centre_part = profile.get("centre_part") or profile["base_parts"][0]
+        centre = body_centre(centre_part)
         if not centre:
-            print("%s: body part %s has no vertices" % (sex, profile["base_parts"][0]))
+            print("%s: centre part %s has no vertices" % (sex, centre_part))
             return 1
         centres[sex] = centre
         print("%s shared centre (source cm): %.6f %.6f %.6f" % ((sex,) + tuple(centre)))

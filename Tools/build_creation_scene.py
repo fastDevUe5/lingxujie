@@ -78,9 +78,18 @@ PREVIEW_STANCE_CLIP = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creat
                        "SK_CreationBasestand_gum.SK_CreationBasestand_gum")
 PREVIEW_SWORD = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/"
                  "SM_PlayerSword.SM_PlayerSword")
+# LXJ-511: the base mesh is [dress, hand, shoes] (the client replaces the Body and Foot parts with
+# the worn dress/shoes), so the editor stand-in carries the default hair/face parts as Leader Pose
+# followers, the same SK_CreationMHair01 / SK_CreationMFace01 PIE spawns for option 0.
+PREVIEW_HAIR_MESH = ("/Game/Moxiang/Skeletal/CreationParts/m_hair01/m_hair01/SkeletalMeshes/"
+                     "SK_CreationMHair01.SK_CreationMHair01")
+PREVIEW_FACE_MESH = ("/Game/Moxiang/Skeletal/CreationParts/m_face01/m_face01/SkeletalMeshes/"
+                     "SK_CreationMFace01.SK_CreationMFace01")
 PREVIEW_TAG = "CreationPreview"
 PREVIEW_EXTRA_TAG = "CreationEditorPreview"
 PREVIEW_SWORD_LABEL = "MX_CREATION_PREVIEW_SWORD"
+PREVIEW_HAIR_LABEL = "MX_CREATION_PREVIEW_HAIR"
+PREVIEW_FACE_LABEL = "MX_CREATION_PREVIEW_FACE"
 PREVIEW_LABEL = "MX_CREATION_PREVIEW"
 MODEL_ROLL = 90.0
 MODEL_SCALE = 1.0
@@ -881,6 +890,37 @@ def build_preview_standin():
             log("preview sword attach failed: %s: %s" % (type(error).__name__, error))
     else:
         log("preview sword mesh missing: %s" % PREVIEW_SWORD)
+
+    # Hair/face followers (Leader Pose) so the editor stand-in shows the same default head as PIE;
+    # they carry CreationEditorPreview, which the game mode hides during PIE.
+    for follower_label, follower_mesh_path in ((PREVIEW_HAIR_LABEL, PREVIEW_HAIR_MESH),
+                                               (PREVIEW_FACE_LABEL, PREVIEW_FACE_MESH)):
+        existing_follower = find_actor(follower_label)
+        if existing_follower is not None:
+            subsystem.destroy_actor(existing_follower)
+        try:
+            follower_mesh = unreal.EditorAssetLibrary.load_asset(follower_mesh_path)
+            if follower_mesh is None:
+                log("preview follower mesh missing: %s" % follower_mesh_path)
+                continue
+            follower = subsystem.spawn_actor_from_class(
+                unreal.SkeletalMeshActor,
+                unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], stand_z),
+                unreal.Rotator(pitch=0.0, yaw=STANDIN_YAW, roll=MODEL_ROLL))
+            if follower is None:
+                log("could not spawn preview follower %s" % follower_label)
+                continue
+            follower.set_actor_label(follower_label)
+            follower.set_editor_property("tags", [unreal.Name(PREVIEW_EXTRA_TAG)])
+            follower_component = follower.get_component_by_class(unreal.SkeletalMeshComponent)
+            follower_component.set_skeletal_mesh_asset(follower_mesh)
+            follower_component.set_relative_scale3d(unreal.Vector(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE))
+            follower_component.set_leader_pose_component(component, True, False)
+            log("preview follower %s mesh %s leader pose set" % (
+                follower_label, follower_mesh.get_name()))
+        except Exception as error:  # noqa: BLE001
+            log("preview follower %s failed: %s: %s" % (follower_label, type(error).__name__, error))
+
     log("preview stand-in at (%.1f, %.1f, %.1f) mesh %s stance %s tag %s (the game mode hides it "
         "and spawns the part libraries)" % (CHAR_SPOT[0], CHAR_SPOT[1], stand_z,
                                             mesh.get_name(), clip.get_name() if clip else "none",

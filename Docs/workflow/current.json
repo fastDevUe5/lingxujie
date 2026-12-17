@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-508 客栈室内机位+参考服装贴图；LXJ-509 预览默认剑挂右手；LXJ-510 编辑器创建视角 stand-in 换真实创建 base+剑姿+剑并落地。下一步建议：服装外观对齐参考（露肩/白裤/穿模）→ 武器行 1–5 模型 → 助手「香香」UI → 字体（需 owner）。",
+  "status": "in_progress",
+  "phase": "创建界面复刻修正：LXJ-511 创建预览默认服装按参考改为 23000 轻罗衣 + 27000 土布鞋（衣/鞋替换 body/foot 组合）。",
   "last_completed": {
     "id": "LXJ-510",
     "file": "Docs/tasks/LXJ-510-charmake-editor-standin.md",
@@ -11,12 +11,12 @@
     "summary": "LXJ-510：build_creation_scene.build_preview_standin 改用 SK_CreationBase（scale 1、SK_CreationBasestand_gum AnimationData 存盘、按 bounds 脚底落地 z=-27.64）+ spawn MX_CREATION_PREVIEW_SWORD（StaticMeshActor, tag CreationEditorPreview, mobility MOVABLE, SM_PlayerSword 挂 Bone_R）；SpawnPreviewCharacter 读位置后 SpawnLocation.Z=0 并隐藏 CreationEditorPreview actor；charmake_scene_check 改查 x/y、脚底≈0、网格、scale、剑 parent/socket。",
     "verified": "build_creation_scene.py -> preview sword attached=True socket=Bone_R; CHARMAKE_SCENE_BUILD: PASS; live_compile -> Live coding succeeded；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=63 preview=True）；capture_editor_window.py -> LXJ510_editor_window.png（角色站立持剑）；PIE charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；lxj509_probe_weapon.py -> LXJ509_PIE: PASS；LXJ510_charmake_pie.png；log_scan RESULT 0（allowlist 一次中间 AttributeError）、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（83 lessons, L083）。编辑器留 L_CharMake 创建视角 2624,-1853,156 yaw0 pitch-6.4，PIE 已停，windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-511",
+    "file": "Docs/tasks/LXJ-511-charmake-default-outfit-23000.md",
+    "objective": "创建预览默认服装对齐参考（23000 轻罗衣 + 27000 土布鞋，衣/鞋替换 body/foot 组合）：creation_part_lists 按标签解析同名物品 + centre_part；重导两性 creation_base 并重指派材质；更新 charmake_scene_check；编辑器/PIE 截图验收。"
+  },
   "next_candidates": [
-    {
-      "scope": "character",
-      "reason": "创建预览服装外观对齐参考（当前最显眼）：23250+sm_dress02 渲染为露肩短上衣+白宽裤+胸口皮肤穿模，参考是蓝色长袖长袍+青绿腰带+白色侧摆+蓝裤；已有 Saved/scratch/lxj_23250_uv_overlay.png 的 UV 叠图；查 push/权重穿模、袖子是否显示/挂骨、蓝裤/白侧摆对应贴图区域（sm_dress02/sm_dress02-01/23000 MooMyung）；女性 base map10.tga/w_kirin_s.tif 同查。"
-    },
     {
       "scope": "character",
       "reason": "武器行 1–5 模型接入：拳 13210/w13210（96 骨蒙皮件，k01.tga）、刀 15210/w15210（do2.tga）、枪 17250/w_17250（17250.tga）、弓 19210/w19210（19210.tga，挂 Bone_L）、暗器 21210+_r/_l / w21210（jukwhachim.tga/21210.tga，挂 Bip01 R/L Forearm）；映射见 CHARACTER-WEAPON §7；资产可能 >12 → pilot + commandlet。"
@@ -35,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：人物角色这块还没弄好呀？→ 先修编辑器创建视角预览 stand-in（LXJ-510）；下一步按 next_candidates 第 1 项（服装外观对齐参考）继续。"
+  "owner_instruction": "owner 2026-12-17：人物角色这块还没弄好呀？→ L_CharMake 预览 stand-in 已修（LXJ-510）；下一步按 next_candidates 第 1 项（服装外观对齐参考）继续，LXJ-511。"
 }

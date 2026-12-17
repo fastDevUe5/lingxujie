@@ -281,7 +281,8 @@ MASKED_TEXTURES = ()
 TEXTURE_OVERRIDES = {"23250": "sm_dress02", "27250": "m_foots"}
 
 PUSH_CM = 0.4
-WEARABLE_PARTS = ("23250", "27250", "w23250", "w27250")
+WEARABLE_PARTS = ("23250", "27250", "w23250", "w27250",
+                  "23000", "27000", "w23000", "w27000")
 
 def ensure_material(stem, texture, two_sided, push_cm=0.0, masked=False):
     """Build the material once; leave it alone when it is already correct.
