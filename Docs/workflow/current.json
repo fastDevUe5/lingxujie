@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-514 完成——左侧助手「香香」精灵（helper.tif 6 帧，T_HelperSprite）+ 武器提示气泡（$HELPERSPEECHDLG：T_HelperBalloon 33×33 9-slice Box brush + 尾 + 13×13 关闭按钮，225×391）+ CE_WEAPON 行为（dwHelperData 2/4/3/5/6/7，已开不换页，关闭/Reset 隐藏）；气泡文字 Helper_Msg.bin（base 15042016）blocked 留空；类布局变化走真实 UBT（module 18:41:06）。",
+  "status": "in_progress",
+  "phase": "创建界面复刻修正：LXJ-515 创建预览站姿动作换回角色自己的动作表（man.chx/woman.chx 第 1、4..9 槽：m/w001 + m/w004..009）——旧 Titan.pak stand_* 动作的布条骨键与 96 骨绑定差 ~138°，把 23000 长袍垂带骨链翻折成黑三角。",
   "last_completed": {
     "id": "LXJ-514",
     "file": "Docs/tasks/LXJ-514-charmake-helper-ui.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-514：Tools/prepare_helper_ui.py 解码固定客户端 Image/2D/helper.tif（512×128 RGBA，6 帧 60×80）、image_path.bin（index 22）、InterfaceScript/Helper.bin（$HELPER：锚 4 offset 10 116、HELPERINFO 10 500 60 80 5000、6×ADDSPRITE 22 rect 100）、34.bin（$HELPERSPEECHDLG：225×391、锚 4 offset 10 -50、ACTIVE 0、LINEHEIGHT 20、TEXTRECT 10 15 202 385、BORDER 8、9 片气球 + 尾 + HSI_EXITBTN 13×13 三态）、HelperSpeech_List.bin（150 页 page==dialogue 1..150）与武器 dwHelperData 2,4,3,5,6,7 → helper_ui.json + T_HelperSprite.png + T_HelperBalloon.png（33×33 9-slice，由 1.tif 1px 切片折叠）；Tools/build_helper_ui.py 官方导入 /Game/UI/CharMake/T_HelperSprite、T_HelperBalloon（UI 贴图档）；LXJCreationWidget.h/.cpp 新增 HelperSprite（左中锚 (10,116) 60×80，NativeTick 100ms/帧）、HelperSpeech（初始 Collapsed；Box brush 气球 + 尾 + 空文字区 + 关闭按钮）、StepChoice/SetSelection CE_WEAPON 行为、ResetSelection 隐藏；CharMakePanelCheck 增断言 + INFO helper 行；类布局变化关闭编辑器 → build_all.sh --skip-level（Succeeded，18:41:06）→ 重开验证。Helper_Msg.bin（CMHFile base 15042016）仍 blocked，文字留空不编造。",
     "verified": "prepare_helper_ui --check HELPER_UI_PREPARE: PASS (512x128 RGBA, 6 frames, 150 speech pages, weapon helper 2,4,3,5,6,7; balloon tile 33x33 centre [240,240,240,255])；build_helper_ui HELPER_UI_TEXTURE: PASS (2 texture(s))（复跑 exists ok）；build_all.sh --skip-level Result: Succeeded module 18:41:06；重开后 build_creation_scene CHARMAKE_SCENE_BUILD PASS、charmake_scene_check CHARMAKE_SCENE: PASS failures=0 actors=65 base_slots=7、creation_weapons_check CREATION_WEAPONS: PASS meshes=12 materials=5；浮窗 PIE charmake_panel_check CHARMAKE_PANEL: PASS failures=0 | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5；SlateInspector Observe(w9)+Snapshot：helper image 60×80 在 (652,841)，点武器右箭头 b27 → 气球 image 225×391 + 尾 15×16 + 关闭按钮 13×13，点 b30 → 三者消失、helper 仍在；三次快速截图裁切 diff 1791/1367/2145（帧推进）；截图 LXJ514_pie_helper.png / LXJ514_pie_helper_speech.png / LXJ514_pie_helper_closed.png；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0（allowlist +1 探针误用 w3）、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (93 lessons, L093)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-515",
+    "file": "Docs/tasks/LXJ-515-charmake-stance-motions.md",
+    "objective": "创建预览 base 动作从 Titan stand_* 换回角色动作表 m001/m004..009（女 w001/w004..009），--clip-names 保持 SK_CreationBase<stand_*> 资产名；新增 creation_motions_check 门禁；重导/重导两性 base、PIE 截图验证男性长袍形态"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续 → LXJ-514 助手「香香」UI（可解码部分）完成，气泡文字因 Helper_Msg.bin base 15042016 密钥未知留空；下一步按 next_candidates 第 1 项（气泡文字，需研究区取回密钥）或等 owner 指定。"
+  "owner_instruction": "owner 2026-12-17：「太离谱了，男性角色有弄好么」→ LXJ-515 根因修复：创建预览误用 Titan.pak 的 stand_* 动作（布条辅助骨键与 96 骨绑定差 136–141°，长袍塌成黑三角）；改用角色动作表 man.chx/woman.chx 第 1、4..9 槽。"
 }
