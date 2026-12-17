@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
+  "status": "in_progress",
   "phase": "创建角色收尾：103 场景细化（B 外景+36 道具/地面 tile/登录条 UI）完成（LXJ-504/505/506）。下一步建议：道具 ANM 动画（可选）→ 字体（需 owner 截图/授权）→ WBP（可选）；世界外观暂停。",
   "last_completed": {
     "id": "LXJ-506",
@@ -11,7 +11,11 @@
     "summary": "LXJ-506：新增 Tools/prepare_login_bars.py 解码固定客户端 Image/2D/login_bar_tm_1024.tif（顶，opaque rows 0..75）/ login_bar_bm_1024.tif（底，52..127）→ T_LoginBarTop/Bottom.png → /Game/UI/CharMake/T_LoginBarTop/Bottom（UI 纹理组/无 mip/TC_EDITOR_ICON/sRGB）；LXJCreationWidget.cpp 新增 MakeFullTextureImage，在 Root 上对话框之前加 LoginBarTop（anchors 0,0-1,0 offsets 0,0,0,128）与 LoginBarBottom（anchors 0,1-1,1 offsets 0,-128,0,128），panel check Required 加入两个名字。",
     "verified": "py Tools/prepare_login_bars.py -> LOGIN_BARS: PASS bars=2（TIF sha 00c25ddf/3271c6c3；PNG ba618cb9/4e615796）；TextureTools import_file -> T_LoginBarTop/T_LoginBarBottom（1024x128 UI/sRGB/TC_EDITOR_ICON）；live_compile.ps1 -> Live coding succeeded 两次；浮窗 PIE SlateInspector Snapshot 两条 image pos=643,371 size=1362,128 与 pos=643,973 size=1362,128，面板文本不变；Screenshot -> Saved/Screenshots/LXJ506_login_bars.png；charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17。PIE 已停，编辑器留 L_CharMake 创建视角、windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-507",
+    "file": "Docs/tasks/LXJ-507-charmake-prop-anim.md",
+    "objective": "L_CharMake 的 11 个有 .anm 的 103 道具改为 SkeletalMesh + AnimSequence 循环播放（绑定姿态同现静态网格；25 个 flower03 仍静态）"
+  },
   "next_candidates": [
     {
       "scope": "character",
