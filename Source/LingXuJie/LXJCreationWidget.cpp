@@ -73,6 +73,19 @@ namespace
 		return Image;
 	}
 
+	// LXJ-506: a whole-texture UImage (the client's login bars are 1024x128 RGBA textures, not atlas rects).
+	UImage* MakeFullTextureImage(UWidgetTree* Tree, UTexture2D* Texture, FName WidgetName)
+	{
+		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
+		FSlateBrush Brush;
+		Brush.SetResourceObject(Texture);
+		Brush.DrawAs = ESlateBrushDrawType::Image;
+		Brush.ImageSize = FVector2D(1024.f, 128.f);
+		Image->SetBrush(Brush);
+		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		return Image;
+	}
+
 	FButtonStyle MakeAtlasButtonStyle(UTexture2D* Atlas, const FBox2D& Normal, const FBox2D& Hovered,
 		const FBox2D& Pressed)
 	{
@@ -533,6 +546,32 @@ void ULXJCreationWidget::BuildTree()
 	Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	WidgetTree->RootWidget = Root;
 
+	// LXJ-506: the client's two login bars (CCharMake::AfterRender): top at (0,0), bottom at (0,640) on the
+	// 1024x768 design screen, each 1024x128 RGBA (only the 76 px band in the image is opaque). They are
+	// added before the dialog so the dialog draws on top of the bottom bar, and stretch to the viewport width.
+	if (UTexture2D* BarTopTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarTop.T_LoginBarTop")))
+	{
+		UImage* BarTop = MakeFullTextureImage(WidgetTree, BarTopTexture, FName(TEXT("LoginBarTop")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarTop))
+		{
+			BarSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 0.f));
+			BarSlot->SetOffsets(FMargin(0.f, 0.f, 0.f, 128.f));
+		}
+	}
+	if (UTexture2D* BarBottomTexture = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_LoginBarBottom.T_LoginBarBottom")))
+	{
+		UImage* BarBottom = MakeFullTextureImage(WidgetTree, BarBottomTexture, FName(TEXT("LoginBarBottom")));
+		if (UCanvasPanelSlot* BarSlot = Root->AddChildToCanvas(BarBottom))
+		{
+			BarSlot->SetAnchors(FAnchors(0.f, 1.f, 1.f, 1.f));
+			// CanvasPanelSlot: for a non-stretched axis Offsets.Top is the position delta and Offsets.Bottom the size;
+			// a bottom anchor at (0,1) with (Top=-128, Bottom=0) measured height 0 in SlateInspector.
+			BarSlot->SetOffsets(FMargin(0.f, -128.f, 0.f, 128.f));
+		}
+	}
+
 	// The client dialog: 251x389, anchored bottom-right with offset (-15, -90) (CREATION-UI-ORIGINAL.md 2).
 	// Filling the viewport with the canvas lets the dialog keep that anchor; the whole root is non-hit-testable
 	// so the 3D viewport still receives the camera drag/wheel outside the controls.
@@ -838,6 +877,7 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 
 			const TCHAR* Required[] = {
 				TEXT("NameBox"), TEXT("HeightSlider"), TEXT("BuildSlider"), TEXT("StatusText"),
+				TEXT("LoginBarTop"), TEXT("LoginBarBottom"),
 				TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
 				TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
 				TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),

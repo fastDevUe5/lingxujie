@@ -93,6 +93,20 @@
   # 期望：data matches the models (5 part categories, 8 named option groups)
   ```
 
+## 3d. 登录条：`Image/2D/login_bar_{tm,bm}_1024.tif`（LXJ-506）
+
+- 固定客户端 `CharMake.cpp:58-59` 载入 `image/2D/login_bar00.TIF`（顶）与 `login_bar02.TIF`（底），`AfterRender`
+  在 1024×768 设计格画在 `(0,0)` 与 `(0,640)`；每条 1024×128。固定客户端对应文件：
+  `login_bar_tm_1024.tif`（sha256 `00c25ddf…`，opaque rows 0..75，顶条）、`login_bar_bm_1024.tif`
+  （`3271c6c3…`，opaque rows 52..127，底条）、`login_bar_bm_logo_1024.tif`（底条带厂牌，未用）。
+- 两者与 1.tif 同样是未压缩 8-bit 4 样本 TIFF（第 4 通道 alpha）。
+- `py Tools/prepare_login_bars.py` → `Assets/UI/char_make/T_LoginBarTop.png`（`ba618cb9…`）、
+  `T_LoginBarBottom.png`（`4e615796…`）→ `/Game/UI/CharMake/T_LoginBarTop/Bottom`
+  （`TEXTUREGROUP_UI` / `TMGS_NO_MIPMAPS` / `TC_EDITOR_ICON` / sRGB）→ `LXJCreationWidget.cpp` 的
+  `LoginBarTop`（anchors 0,0–1,0，offsets 0,0,0,128）与 `LoginBarBottom`（anchors 0,1–1,1，offsets 0,−128,0,128）。
+- 实测（浮窗 PIE 1286×760）：SlateInspector 两条 image `pos=643,371 size=1362,128` 与 `pos=643,973 size=1362,128`；
+  截图 `Saved/Screenshots/LXJ506_login_bars.png`。
+
 ## 4. 还没解决
 
 - **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），`MHCN.ini` 是不透明字节流；扫描散装 exe/dll 只查到启动器的字体名（`MHExecuter.exe` 的 Arial、`MHAutoPatch.exe` 的 宋体/MS Shell Dlg），**没有找到游戏内字体名**。很可能是 Windows 系统字体（**假设**，未证实）。现在用引擎默认字体。

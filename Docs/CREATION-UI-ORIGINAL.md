@@ -14,7 +14,7 @@
 | 载入场景 | `CCharMake::Init` | `MAP->InitMap(103)` —— **登录图 103** |
 | 放角色 | `Init` / `Process` | `CHARMAKEMGR->CreateNewCharacter(&g_v3CreatePos)`，位置 `(16021.42, 0.0, 12884.08)`，朝向 **40°** |
 | 相机 | `Init` | eye `(16307.26, 30.64, 12567.24)`，rot `(-6.1368, -6.9662, 0)`，模式 `eCM_LOGIN`；专用 `CCharMakeCamera` |
-| 装饰 | `AfterRender` | 顶部/底部两条 `login_bar` 图片（`(0,0)` 与 `(0,640)`） |
+| 装饰 | `AfterRender` | 顶部/底部两条 `login_bar` 图片（顶部 `(0,0)`、底部 `(0,640)`，1024×128 RGBA；2026-12-17 LXJ-506 已画进 `ULXJCreationWidget`） |
 
 **交互**（`CCharMake::Process`）：
 
@@ -162,7 +162,7 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
 | 侠女 | **没有** | 整套女性模型/贴图都没有 |
 | 武器 6 种 | 没有武器模型资产 | 要按物品表 12050…22050 取模型 |
 | 界面底图 | 有 UI 图集 PNG（`ui/2D/1–12.png`，各 1024×1024） | 要定位 `$CHARMAKEDLG` 那片并裁切导入 |
-| 顶部/底部装饰条 | `ui/2D/login_bar_bm_1024.png`、`login_bar_tm_1024.png` | 直接可用 |
+| 顶部/底部装饰条 | 固定客户端 `Image/2D/login_bar_tm_1024.tif`（顶）/ `login_bar_bm_1024.tif`（底） | LXJ-506 已解码并上屏（`T_LoginBarTop/Bottom`） |
 
 ## 6. 复刻计划（按块做，每块截图验收）
 
@@ -180,7 +180,11 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
 
 1. ~~**UI 图集页归属**~~（2026-12-16 已解决）：解码 `CharMakeNewDlg.bin` 后确认 `#BASICIMAGE (page x1 y1 x2 y2)`，page 0 = `client/Image/2D/1.tif`，矩形 `(253,0)-(504,389)`；图集 TIF 的第 4 通道是 alpha（Pillow 默认会丢）。全部矩形见 `Docs/CREATION-UI-ATLAS.md`。
 2. ~~**中文文案 id**~~（2026-12-16 已解决）：UI 文本 id 在 `Image/image_msg.bin`（CMHFile 解码，GBK：`id<TAB>文本`），不在聊天表；已核实 33 检测 / 38 名称 / 41 发型 / 42 脸型 / 44 武器 / 50 创建 / 51 性别 / 52 身高 / 53 体型 / 173 创建角色 / 224 取消（`Tools/prepare_ui_text.py` → `Assets/UI/char_make/ui_text_ids.tsv`）。旧「名字/头发/脸/体格/重名检查」已改正。
-3. **顶部/底部装饰条**：源码写 `login_bar00.TIF` / `login_bar02.TIF`，工程里只有
-   `login_bar_bm_1024.tif` / `login_bar_tm_1024.tif`，**文件名不同**，对应关系未核实。⚠️
+3. **顶部/底部装饰条**（2026-12-17 LXJ-506 已实现，部分核实）：固定客户端 `Image/2D/` 有
+   `login_bar_tm_1024.tif`（顶，1024×128，opaque rows 0..75）、`login_bar_bm_1024.tif`（底，opaque rows 52..127）、
+   `login_bar_bm_logo_1024.tif`（底带「墨游/eyasoft」厂牌）。已按 `tm=顶条 / bm=底条` 解码（`Tools/prepare_login_bars.py`
+   → `T_LoginBarTop/Bottom`）并在 `/Game/UI/CharMake/T_LoginBarTop/Bottom` 上屏（顶 anchors 上沿拉满宽、底 anchors
+   下沿拉满宽，在对话框之下）。源码写 `login_bar00.TIF` / `login_bar02.TIF`，与 `_1024` 文件名的一一对应未逐字节核实；
+   厂牌版底条未用。⚠️
 4. **侠女、6 种武器模型**在工程里完全缺失，是否本期做要人拍板。
 5. `CCharMakeCamera` 的缩放上下限还没读（`CharMakeCamera.cpp` 476 行，下一步读）。

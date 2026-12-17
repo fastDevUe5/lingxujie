@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建角色收尾：103 场景细化 II（地面 tile 材质）完成；下一步登录条 UI（LXJ-506）→ 道具动画/字体（需 owner）→ WBP；世界外观暂停。",
+  "status": "in_progress",
+  "phase": "创建角色收尾：103 场景细化 III——创建界面顶部/底部登录条 UI（LXJ-506）。",
   "last_completed": {
     "id": "LXJ-505",
     "file": "Docs/tasks/LXJ-505-charmake-103-ground-tiles.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-505：Tools/prepare_103_ground.py 读固定客户端 103.hfl（256×256 格/200cm/4 贴图 Tile_58_00、Tile_103_floor01/02/03，direction 全 0）+ 103.vch + 4 个 64×64 DXT1 DDS 烘 ground_103_{index,atlas,macro,shade}.png；Tools/build_charmake_ground.py 导入 /Game/Moxiang/T_LZ_103_Ground* 并用 replica_map_materials.make_ground_material 建 M_LZ_103_GroundTile 挂到 MX_LZ_103_TERRAIN；build_creation_scene.py build_terrain 优先 GroundTile；charmake_scene_check.py 加地面检查且当前关卡为目标时不重载。",
     "verified": "py Tools/prepare_103_ground.py -> GROUND_BAKE: PASS tiles=4 cells=65536 extent=51200（--verify 字节一致）；bash Tools/uepy.sh Tools/build_charmake_ground.py -> GROUND_BUILD: PASS（4 texture + M_LZ_103_GroundTile + terrain material saved）；bash Tools/uepy.sh Tools/build_creation_scene.py -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 terrain=True preview=True problems=0)；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=62, 含地形材质/4 纹理/选项检查）；浮窗 PIE SlateInspector Snapshot 面板文本不变、Screenshot -> Saved/Screenshots/LXJ505_charmake_ground.png、charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；外景 LXJ505_exterior.png / _close.png；log_scan RESULT 0、preflight ready（12:08 窗口后）、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（81 lessons，L081）。编辑器 pid 16948 留 L_CharMake 创建视角、PIE 已停、windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-506",
+    "file": "Docs/tasks/LXJ-506-charmake-login-bars.md",
+    "objective": "按 CCharMake::AfterRender 把固定客户端 login_bar_tm/bm_1024.tif 画进 ULXJCreationWidget 顶部/底部 UImage，浮窗 PIE 验收。"
+  },
   "next_candidates": [
     {
       "scope": "character",
