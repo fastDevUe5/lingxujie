@@ -95,7 +95,7 @@ py Saved/scratch/check_hair02_fix_regression.py Saved/CharacterExtraction/202612
 | --- | --- |
 | 导出 | `Assets/Moxiang/ue_import/batch/m_character_stand.gltf`：**1 skin / 97 nodes / 4 animations** |
 | 组成 | 5 个基础部件 + 2 件装备（23250 衣、27250 靴）→ **9 + 6 = 15 个材质槽** |
-| 引擎资产 | `SK_Man` + `SK_Man_Skeleton` + 4 支片段（`SK_Manstand_default` 2.03s / `walk` 1.30s / `run` 1.17s / `m_gum_01` 2.03s） |
+| 引擎资产 | `SK_Man` + `SK_Man_Skeleton` + 4 支片段（**LXJ-516 后**：`SK_Manstand_default` 2.000s / `walk` 0.800s / `run` 0.767s / `m_gum_01` 2.033s；源 = man.chx 第 1/2/3/282 槽 `m001/m002/m003/m_gum_01`，旧的 2.03/1.30/1.17 为 Titan 家族） |
 | 绑定 | 4 支片段全部 `skeleton=SK_Man_Skeleton`（distinct = 1） |
 | 材质槽 | `CHAR: assigned 9 of 9` / 15 of 15（含装备） |
 | 切换 | 纯函数 `LXJChooseAnimState` + 3 条自动化测试；PIE 实测 `Stand → Walk → Sword → Stand` |

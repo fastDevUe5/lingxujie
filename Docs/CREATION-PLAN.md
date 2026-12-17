@@ -366,3 +366,11 @@ CREATE-005 的第一块（LXJ-494）已在最终 UBT 模块上用真实 Slate �
 最终代码上 `bash Tools/run_tests.sh` 实测 `completed=23 failed=0 / ALL TESTS PASSED`（含 `LingXuJie.Creation.PanelState`）。
 这不等于重名检查、持久化/服务端、选角/登录原作 UI、返回再进、世界外观跨场景应用、世界图切换（LingXuJie 之外）
 或最终创建闭环已经验收；这些由后续块/owner 决定。
+
+**世界玩家角色 4 条动画源换回 man.chx（LXJ-516，2026-12-17 实测）**：`SK_Man` 的 `stand_default`/`walk_default`/`run_default`
+原先仍是 Titan 家族（根骨平移 -1.4 m、靠 `FEET ONCE` 落地）。`extract_character_sources.py` 加 `m002/m003`；
+`export_player_character.py` 改 `stand_default→m001`、`walk_default→m002`、`run_default→m003`（`--clip-names` 保名，
+`m_gum_01` 不动）→ 重导 `PLAYER_CHARACTER_EXPORT/BUILD: PASS`（glTF 仅 animations 变；AnimSequence 2.000/0.800/0.767/2.033 s）。
+`L_ReplicaMap17` PIE：`PLAYER_SWORD: PASS`、`FEET ONCE delta +21.5`（旧 -104.6）、`CLIP -> Run/Sword/Stand` 切换、
+截图 `LXJ516_player_{stand,run,sword}.png`；`StopPIE` 后重开 `L_CharMake` 并把相机设回创建机位、`CHARMAKE_SCENE: PASS
+failures=0`。盲区：第 2/3 槽语义由步态实测推出；世界外观仍未应用。证据见第 558 节。

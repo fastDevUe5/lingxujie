@@ -1314,5 +1314,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L095",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "Titan 动作族也污染世界玩家：stand/walk/run 根骨平移带 -1.4 m 泰坦偏移靠 FEET ONCE 兜底，换回 man.chx 第 1/2/3 槽后 delta -104.6→+21.5 cm",
+    "evidence": "LXJ-516：旧 character_current/m_character_stand.gltf 的 stand/walk/run 根骨平移 (…,-1.406/-1.446/-1.436) glTF 米 vs m_gum_01 (…,-0.045)；L_ReplicaMap17 PIE 旧 FEET ONCE soles 3828.3 capsule 3723.7 delta -104.6（LXJ-487）→ 换 m001/m002/m003 后 soles 3684.3 capsule 3705.8 delta +21.5；新旧 glTF nodes/meshes/skins/materials 全同仅 animations 变；AutoDrive 日志 CLIP -> Run/Walk/Sword/Stand 均现",
+    "rule": "同一个骨架的动作族要用同一来源：角色自己的 man.chx/woman.chx 槽位（m/w###，Character.pak）才是 96 骨绑定的动作；Titan.pak 的 stand_/walk_/run_ 家族（放大泰坦模型）既翻布条骨又带 1.4 m 根骨偏移，不得用于任何角色资产。换源后用 glTF 结构对比确认只 animations 变，并在世界图 PIE 看 FEET ONCE delta 与 CLIP 日志",
+    "check": "py Tools/export_player_character.py -> clip stand_default m001 / walk_default m002 / run_default m003 / m_gum_01 m_gum_01；PLAYER_CHARACTER_EXPORT: PASS；bash Tools/uepy.sh Tools/player_weapon_check.py -> PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword",
+    "repro": "py Tools/export_player_character.py && bash Tools/uepy.sh Tools/build_player_character.py -> PLAYER_CHARACTER_BUILD: PASS（SK_Manstand_default 2.000 s / walk 0.800 s / run 0.767 s）；L_ReplicaMap17 PIE 日志 FEET ONCE delta +21.5（旧 -104.6）",
+    "second_check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0；Saved/Screenshots/LXJ516_player_stand.png 站姿双臂下垂、剑按 m001 Bone_R 轨横在肩后",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

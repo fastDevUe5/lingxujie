@@ -90,3 +90,53 @@ PIE 实测（`L_ReplicaMap17`、`StartPIE` `{"options":{}}`）：
   LoadObject（BeginPlay）登记，不声称已打包验证。
 - 旧 `m_character_stand` 仍留在 Content 中且未被 C++ 引用；未清理（留作材质来源和回滚）。
 - 未改创建界面（`L_CharMake`）；创建界面仍用它自己的 `CreationParts` 与单独 `_Anim`。
+
+## 6. LXJ-516：4 条动画源换回 man.chx 第 1/2/3 槽（2026-12-17 实测）
+
+**背景**：LXJ-515 查明 `Titan.pak` 的 `stand_*` 动作族是放大版泰坦模型的动作（布条骨键与 96 骨绑定差
+136–141°/max 180°、根骨平移带 ±1.4 m 泰坦坐标偏移）。世界玩家角色 `SK_Man` 的 4 条动画里
+`stand_default`（Titan.pak `creation_motion_sources/stand_default.anm`）、`walk_default`/`run_default`
+（研究区 `extracted/Titan/*.anm`，`lxj_sources` 解析为 None 只能走研究区 fallback）同属该族：根骨平移
+`(0.035, 0.362, -1.406)` / `(0.017, 0.092, -1.446)` / `(-0.016, 0.092, -1.436)`（glTF 米；角色自己的
+`m_gum_01` 是 `(0.001, 0.177, -0.045)`），世界玩家实际靠 C++ `FEET ONCE` 落地（LXJ-487 日志
+`soles 3828.3 capsule 3723.7 delta -104.6`）。`m_gum_01` 本就是 Character.pak 的 man.chx 第 282 槽 ✓。
+
+**修改**：
+- `Tools/extract_character_sources.py`：`CHARACTER_MOTION_ANMS` 追加 `m002.anm`、`m003.anm`（m001 已在），
+  从 `Character.pak`（#2814/#2815）写入 `Assets/Moxiang/client_sources/anm/`（不进 git；sha `0a3dec67…`、
+  `2cf59d07…` 与提取目录 `motion_sources/` 一致）。
+- `Tools/export_player_character.py`：`CLIP_MOTIONS` 映射 `stand_default→m001`、`walk_default→m002`、
+  `run_default→m003`、`m_gum_01→m_gum_01`（第 1/2/3 槽 = man.chx 默认 stand/walk/run：m001 站姿 2.000 s 80 tracks、
+  m002 行走 0.80 s 79 tracks 双脚交替、m003 奔跑 0.77 s 83 tracks 抬腿跑；实测步态），用
+  `lxj_sources.sources.anm(stem)` 解析（不再走 Titan/研究区 fallback）；导出加
+  `--clip-names stand_default,walk_default,run_default,m_gum_01` 保持 glTF 动画名（UE 资产名 `SK_Man<clip>` 不变）；
+  导出后读回 glTF 断言动画名 == CLIPS、源 basename == 槽位名，clip 行打印 `clip <name> <stem> <path>`。
+- 重导：`py Tools/export_player_character.py` → `PLAYER_CHARACTER_EXPORT: PASS`；新旧
+  `character_current/m_character_stand.gltf` 对比 `nodes/meshes/skins/materials/scenes` 全同、mesh 视图/IBM 定义同，
+  **只 animations 变**（通道 48/44/49/91 → 96/92/99/91）；根骨平移 delta 从 `-1.40 m` 变为
+  `stand (0.003,0.046,-0.052) / walk (-0.004,0.006,-0.015) / run (0.002,0.025,-0.105)`（glTF 米）。
+  `bash Tools/uepy.sh Tools/build_player_character.py` → `PLAYER_CHARACTER_BUILD: PASS`
+  （slots=15 bad_material=0 bones=95 Bone_R=True）；编辑器读回 4 条 AnimSequence 长度 2.000 / 0.800 / 0.767 / 2.033 s。
+- C++/材质/网格/武器/UV 未动（仅动画源与 glTF 动画数据变）。
+
+**验证（L_ReplicaMap17 PIE）**：
+- `unreal.EditorLoadingAndSavingUtils.load_map("/Game/Maps/L_ReplicaMap17")` → `StartPIE {"options":{}}`；
+  `bash Tools/uepy.sh Tools/player_weapon_check.py` → `PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword`
+  （`ANIM_STATE: Stand`；`WEAPON_WORLD_LOCATION == BONE_R_WORLD_LOCATION`）。
+- 日志：`CLIPS: stand=ok walk=ok run=ok sword=2.03s`；`FEET: bind 168.88 cm, scale 0.953, sole -79.10, rel Z -14.59`；
+  `FEET ONCE: soles 3684.3 capsule 3705.8 delta +21.5`（旧 `-104.6`：1.4 m 根骨偏移消失）。
+- `LingXuJie.AutoDrive 1` 日志状态切换：`CLIP -> Run (speed 34)` → `AUTODRIVE: swing at 2.5s` →
+  `CLIP -> Sword (speed 495)` → `CLIP -> Stand (speed 0)`（第一轮还测到 `CLIP -> Walk (speed 578)` → Stand）。
+- HighResShot 截图：`Saved/Screenshots/LXJ516_player_stand.png`（Stand：双臂自然下垂；剑按 m001 的 `Bone_R` 轨
+  横在肩后 —— 角色动作表对 `Bone_R`/`Bone_L` 的武器挂点动画，原始客户端同数据）、`LXJ516_player_run.png`
+  （Run：奔跑持剑）、`LXJ516_player_sword.png`（Sword：`m_gum_01` 挥剑）。
+- `StopPIE` → 重新 `load_map("/Game/Maps/L_CharMake")` → 视口相机设回创建机位 `2624,-1853,156 yaw 0.3 pitch -6.4`
+  → `CHARMAKE_SCENE: PASS failures=0`（actors=65）；`Status.ps1`：level L_CharMake 65 actors、camera 2624,-1853,156、
+  windows none。
+
+**盲区**：`man.chx` 第 2/3 槽 = `walk_default`/`run_default` 由步态实测 + 槽位排法（1..3 默认 stand/walk/run、
+4..9 六武器站姿、10..15 六武器 walk、16..21 六武器 run）推出，无客户端源码枚举数值；世界角色持剑站立/奔跑用默认
+（非持械） clip（客户端持械会用 `walk_gum` 等，C++ 状态机只引入 4 条 clip 未改）；未逐帧对照客户端步频/速度（未改
+播放速率）；世界外观（性别/发型/脸型）仍未应用；`m001` 的 `Bone_R` 武器挂点位（肩后横剑）是否与原客户端画面
+完全一致未做像素对照。
+

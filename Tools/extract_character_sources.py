@@ -37,9 +37,10 @@ ENTRY_HEADER = 32
 
 # LXJ-515: the creation preview's stance clips come from the character's own motion list
 # (man.chx / woman.chx slot 1 = stand_default, slots 4..9 = eMotion_Battle_Gum_Standard + 0..5 =
-# 剑/拳/刀/枪/弓/暗器). They live in Character.pak as m001/m004..m009 and w001/w004..w009.
+# 剑/拳/刀/枪/弓/暗器). LXJ-516: slots 2..3 are the default walk/run (m002/m003; the male world
+# player uses them). They live in Character.pak as m001..m009 and w001/w004..w009.
 CHARACTER_MOTION_ANMS = [
-    "m001.anm", "m004.anm", "m005.anm", "m006.anm", "m007.anm", "m008.anm", "m009.anm",
+    "m001.anm", "m002.anm", "m003.anm", "m004.anm", "m005.anm", "m006.anm", "m007.anm", "m008.anm", "m009.anm",
     "w001.anm", "w004.anm", "w005.anm", "w006.anm", "w007.anm", "w008.anm", "w009.anm",
 ]
 

@@ -807,3 +807,38 @@ bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE
 世界玩家 `SK_Character_Stand` 的旧 Titan `stand_default` 未改（不在本卡范围）。重导后男 base 的包围盒在 PIE 日志为
 feet -97/head 52（旧 49/197）——由 C++ 着地定时器按 `PreviewBaseBounds` 实时落地，截图站立正常；编辑器 stand-in
 的 actor z 随重建改为 96.87。
+
+## 17. LXJ-516：世界玩家角色 stand/walk/run 动画源换回 man.chx 第 1/2/3 槽（2026-12-17 实测）
+
+**背景**：LXJ-515 修正了创建预览的 `stand_*`（Titan 家族）问题后，同一份 `Titan.pak`/研究区 Titan 动作族
+仍被世界玩家角色使用：`Assets/Moxiang/ue_import/character_current/m_character_stand.gltf`（→
+`/Game/.../PlayerCharacter/SK_ManImport/.../SK_Man`）的 `stand_default`（`creation_motion_sources/stand_default.anm`）、
+`walk_default`/`run_default`（研究区 `extracted/Titan/*.anm`；`lxj_sources` 解析为 None）。三条 Titan clip 的根骨平移
+`(0.035,0.362,-1.406)/(0.017,0.092,-1.446)/(-0.016,0.092,-1.436)`（glTF 米）带 ±1.4 m 泰坦坐标偏移，世界玩家靠
+C++ `FEET ONCE` 落地（LXJ-487：`delta -104.6`）。`m_gum_01` 已是 Character.pak 的 man.chx 第 282 槽。
+
+**man.chx 槽位排法（本节补全，实测）**：第 1 槽 = 站姿 `m001`（2.000 s/80 tracks）；第 2 槽 = 默认行走 `m002`
+（0.800 s/79 tracks，双脚交替，与武器 walk 组 m010..15 同构）；第 3 槽 = 默认奔跑 `m003`（0.767 s/83 tracks 抬腿跑）；
+第 4..9 槽 = 六武器站姿（LXJ-515）；第 10..15 槽 = 六武器 walk；第 16..21 槽 = 六武器 run；第 282 槽 = `m_gum_01`。
+m001/m002/m003 还带 `Bone_R`/`Bone_L` 武器挂点轨（m001 把 `Bone_R` 放在 (−17.6,153.8,14.2) = 肩后横剑位；
+m004/m_gum_01 无挂点轨 → 跟手骨）。
+
+**修改**：`Tools/extract_character_sources.py` `CHARACTER_MOTION_ANMS` 加 `m002.anm`/`m003.anm`（写入
+`Assets/Moxiang/client_sources/anm/`，sha `0a3dec67…`/`2cf59d07…`）；`Tools/export_player_character.py`
+`CLIP_MOTIONS = {stand_default:m001, walk_default:m002, run_default:m003, m_gum_01:m_gum_01}`，改用
+`lxj_sources.sources.anm(stem)`，导出带 `--clip-names stand_default,walk_default,run_default,m_gum_01`，导出后断言 glTF
+动画名与源 basename；重导 `PLAYER_CHARACTER_EXPORT: PASS`、`PLAYER_CHARACTER_BUILD: PASS`（15 槽/95 骨/Bone_R）；
+新旧 glTF 仅 animations 变（nodes/meshes/skins/materials 同；通道 48/44/49/91→96/92/99/91）；编辑器读回
+`SK_Manstand_default` 2.000 s / `walk` 0.800 s / `run` 0.767 s / `m_gum_01` 2.033 s。
+
+**验证（`L_ReplicaMap17` PIE，`StartPIE {"options":{}}`）**：`Tools/player_weapon_check.py` → `PLAYER_SWORD: PASS
+materials=2 socket=Bone_R mesh=SM_PlayerSword`（`ANIM_STATE: Stand`）；`FEET ONCE: soles 3684.3 capsule 3705.8 delta +21.5`
+（旧 -104.6）；`AutoDrive` 日志 `CLIP -> Run` → `AUTODRIVE: swing at 2.5s` → `CLIP -> Sword (speed 495)` → `CLIP -> Stand`
+（另有 `CLIP -> Walk (speed 578)`）；截图 `Saved/Screenshots/LXJ516_player_stand.png`（Stand，双臂下垂、剑按挂点轨横在
+肩后）、`LXJ516_player_run.png`（Run）、`LXJ516_player_sword.png`（Sword `m_gum_01`）。`StopPIE` 后重开
+`L_CharMake`、视口相机设回 `2624,-1853,156 yaw 0.3 pitch -6.4`、`CHARMAKE_SCENE: PASS failures=0`、`Status` 65 actors
+/ windows none。完整细节见 `Docs/CHARACTER-PLAYER-REBUILD.md` §6。
+
+**盲区**：第 2/3 槽 = walk/run 由步态实测 + 槽位排法推出（无源码枚举数值）；世界角色持剑用默认（非持械）clip
+（C++ 状态机只 4 条 clip）；未逐帧对照客户端步频；世界外观仍未应用；m001 `Bone_R` 肩后横剑位未做客户端像素对照。
+

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-516（character · 世界玩家角色 stand/walk/run 动画源换回 man.chx 第 1/2/3 槽）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`79d4761`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -64,7 +64,7 @@ LXJ-515 已查明创建预览误用 `Titan.pak` 的 `stand_*` 动作族（放大
    期望末行 `PLAYER_CHARACTER_EXPORT: PASS …`，clip 行 `stand_default m001` / `walk_default m002` / `run_default m003` / `m_gum_01 m_gum_01`；
    新旧 gltf 对比（scratch 脚本）：nodes/meshes/skins/materials 同、仅 animations 变、根骨平移不再 -1.4。
 3. `bash Tools/uepy.sh Tools/build_player_character.py` → `PLAYER_CHARACTER_BUILD: PASS`；scratch 读回 4 条
-   AnimSequence 的 `get_play_length()`（期望 stand 1.97 / walk 0.77 / run 0.73 / m_gum_01 原值）与根骨节点平移。
+   AnimSequence 的 `get_play_length()`（实测 stand 2.000 / walk 0.800 / run 0.767 / m_gum_01 2.033 s；导出器 time=ticks/4800）与根骨节点平移。
 4. 打开世界图并 PIE：`unreal.EditorLoadingAndSavingUtils.load_map("/Game/Maps/L_ReplicaMap17")` →
    `StartPIE` `{"options":{}}` → `bash Tools/uepy.sh Tools/player_weapon_check.py`（`PLAYER_SWORD: PASS`）→
    读日志 `FEET:` / `FEET ONCE:`；`HighResShot` 截 stand（`LXJ516_player_stand.png`）→ `LingXuJie.AutoDrive 1` 1.2 s
@@ -122,4 +122,8 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- （待填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 558 节；验收：PASS（`PLAYER_CHARACTER_EXPORT: PASS`（clip stand_default m001 / walk_default m002 / run_default m003 / m_gum_01 m_gum_01）；`PLAYER_CHARACTER_BUILD: PASS`（slots=15 bad_material=0 bones=95 Bone_R=True）；`L_ReplicaMap17` PIE `PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword`、`FEET ONCE delta +21.5`（旧 -104.6）、`CLIP -> Run/Walk/Sword/Stand`；`StopPIE` 后 `L_CharMake` `CHARMAKE_SCENE: PASS failures=0`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：`extract_character_sources.py` 加 m002/m003（store 16 anm）；`export_player_character.py` 改 `CLIP_MOTIONS` 映射 m001/m002/m003/m_gum_01 + `--clip-names` + 导出后读回断言；重导 `character_current/m_character_stand.gltf`（新旧对比 nodes/meshes/skins/materials/scenes 同、仅 animations 变 48/44/49/91→96/92/99/91，根骨平移 delta 由 -1.40 m 变为 -0.05/-0.015/-0.105 m）；编辑器读回 4 条 AnimSequence 2.000/0.800/0.767/2.033 s。
+- 偏差：导出器 time=ticks/4800，故 UE 时长比 `(maxt-160)/4800` 多 0.033 s（2.000/0.800/0.767，非预估 1.97/0.77/0.73）；`m001/m002/m003` 带 `Bone_R`/`Bone_L` 挂点轨（m001 把 `Bone_R` 放肩后 → PIE 中剑横在肩后，属角色原动作数据）；PIE `L_ReplicaMap17` 期间 `Status.ps1` 显示 level unknown（play mode），结束后正常。
+- 盲区：`man.chx` 第 2/3 槽 = walk/run 由步态实测 + 槽位排法推出（无客户端源码枚举数值）；世界角色持剑用默认（非持械）clip（C++ 状态机只 4 条 clip 未改）；未逐帧对照客户端步频；世界外观（性别/发型/脸型）仍未应用；m001 肩后横剑位未做客户端像素对照；未跑 `run_tests.sh`（无 C++ 改动）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 558 节 / `Docs/CHARACTER-PLAYER-REBUILD.md` §6 / `Docs/CREATION-SCENE-RESEARCH.md` §17 / `Saved/Screenshots/LXJ516_player_stand.png`、`LXJ516_player_run.png`、`LXJ516_player_sword.png`
