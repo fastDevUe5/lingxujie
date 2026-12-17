@@ -129,6 +129,17 @@ def import_part(stem, options):
     return mesh
 
 
+def find_existing_mesh(stem):
+    """The SkeletalMesh already imported for this stem (LXJ-518 --materials-only, no re-import)."""
+    folder = "%s/%s" % (DEST_ROOT, stem)
+    rescan(folder)
+    for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True):
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.SkeletalMesh):
+            return asset
+    return None
+
+
 def report_animations(stem):
     """Read back the AnimSequence assets Interchange created for this stem and log their names."""
     folder = "%s/%s" % (DEST_ROOT, stem)
@@ -162,15 +173,20 @@ def assign_materials(mesh, helpers, stem):
             continue
         if part not in cache:
             cache[part] = helpers["material_blocks"](part)
-        texture_name = os.path.splitext(helpers["texture_for_part"](cache[part], slot))[0]
+        raw_texture = helpers["texture_for_part"](cache[part], slot)
+        texture_name = os.path.splitext(raw_texture)[0]
+        texture_ext = os.path.splitext(raw_texture)[1]
         # LXJ-508: the default outfit must match the original-client reference crops (teal sash / blue
         # trousers, dark cloth boots). build_character.TEXTURE_OVERRIDES holds the verified mapping
         # (23250 -> sm_dress02, 27250 -> m_foots) that the player build already uses.
-        texture_name = helpers.get("TEXTURE_OVERRIDES", {}).get(part, texture_name)
+        if part in helpers.get("TEXTURE_OVERRIDES", {}):
+            texture_name = helpers["TEXTURE_OVERRIDES"][part]
+            texture_ext = None
         if not texture_name:
             log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
             continue
-        texture = helpers["ensure_texture"](texture_name)
+        # LXJ-518: the block's extension picks the texture variant (.tif flipped / .tga -> .dds).
+        texture = helpers["ensure_texture"](texture_name, texture_ext)
         two_sided = any(part.startswith(prefix) for prefix in helpers["TWO_SIDED_PARTS"])
         push = helpers["PUSH_CM"] if part in helpers["WEARABLE_PARTS"] else 0.0
         masked = texture_name.lower() in helpers["MASKED_TEXTURES"]
@@ -208,6 +224,7 @@ def clear_physics_asset(mesh, stem):
 def main(argv):
     global DEST_ROOT
     check_only = "--check" in argv
+    materials_only = "--materials-only" in argv
     only = set()
     wanted_library = "male"
     dest_override = None
@@ -252,20 +269,28 @@ def main(argv):
                 report_animations(stem)
                 imported.append(bool(found))
                 continue
-            mesh = import_part(stem, options)
-            if mesh is None:
-                imported.append(False)
-                continue
+            if materials_only:
+                mesh = find_existing_mesh(stem)
+                if mesh is None:
+                    log("%-14s MISSING existing mesh under %s/%s (materials-only)" % (stem, DEST_ROOT, stem))
+                    imported.append(False)
+                    continue
+            else:
+                mesh = import_part(stem, options)
+                if mesh is None:
+                    imported.append(False)
+                    continue
             # New materials are only visible to load_asset after a registry scan.
             rescan(helpers["MATERIAL_DIR"])
             assigned = assign_materials(mesh, helpers, stem)
-            clear_physics_asset(mesh, stem)
+            if not materials_only:
+                clear_physics_asset(mesh, stem)
             report_animations(stem)
             log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
             imported.append(True)
 
     log("%d of %d part(s) %s" % (sum(1 for ok in imported if ok), len(imported),
-                                 "present" if check_only else "imported"))
+                                 "present" if check_only else ("refreshed" if materials_only else "imported")))
     log("CREATION_PARTS_BUILD: %s (%d/%d)" % (
         "PASS" if imported and all(imported) else "FAIL",
         sum(1 for ok in imported if ok), len(imported)))

@@ -87,10 +87,12 @@ def assign_materials(mesh, helpers, stem):
             continue
         if part not in cache:
             cache[part] = helpers["material_blocks"](part)
-        texture_name = os.path.splitext(helpers["texture_for_part"](cache[part], slot))[0]
+        raw_texture = helpers["texture_for_part"](cache[part], slot)
+        texture_name = os.path.splitext(raw_texture)[0]
+        texture_ext = os.path.splitext(raw_texture)[1]
         if not texture_name:
             continue
-        texture = helpers["ensure_texture"](texture_name)
+        texture = helpers["ensure_texture"](texture_name, texture_ext)
         two_sided = any(part.startswith(prefix) for prefix in helpers["TWO_SIDED_PARTS"])
         masked = texture_name.lower() in helpers["MASKED_TEXTURES"]
         material = helpers["ensure_material"](texture_name, texture, two_sided or masked, 0.0, masked)

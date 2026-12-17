@@ -1342,5 +1342,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L097",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "角色贴图按 mod 材质块引用的扩展名选变体：.tif 图要 V 翻转、.tga 走 .dds；不看扩展名+旧缓存会让脸无眼/头发平涂",
+    "evidence": "同 stem 的 tif 与 dds 是两张不同图：m_face01.tif（翻转后有眼正常脸）vs m_face01.dds（无眼贴图集）；m_hair01.dds（细致深色发）vs m_hair01.tif（平涂）；材质块表 脸=.tif、hair01/02/04/05/_11..13+w_hair02/04/05=.tga；旧 texture_source 不看扩展名（优先 tif）且命中旧 converted_textures 缓存 → T_m_hair01 平涂、T_m_face01 无眼；修后 UE 导出 T_m_face01==tif+flip、T_m_hair01==dds（diff 0），PIE 截图眼睛可见",
+    "rule": "纹理源文件选择以 mod 材质块里的文件名+扩展名为准：.tif→tif 图（按 mod UV 需垂直翻转，Tools/tif_to_png.py --flip）；.tga/.dds→dds 图不翻转；变体缓存按 <stem>__<variant>[_flip] 命名并用导入戳触发重导，不复用无后缀旧缓存",
+    "check": "bash Tools/uepy.sh Tools/creation_textures_check.py -> CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0；py Tools/tif_to_png.py m_face01.tif out.png --flip -> 256x256 RGBA samples=4 flip=True",
+    "repro": "py Tools/tif_to_png.py Assets/Moxiang/client_sources/tif/m_face01.tif Saved/scratch/lxj518/tif_selftest.png --flip；对比 Saved/converted_textures/m_face01__tif_flip.png",
+    "second_check": "bash Tools/import_creation_textures.sh -> CREATION_PARTS_BUILD: PASS (34/34)，再跑一次 reimport 行数 0（幂等）；PIE 截图 Saved/Screenshots/LXJ518_charmake_male.png 与编辑器近景 Saved/scratch/lxj518/editor_head3_face5x.png 眼睛/发丝可见",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

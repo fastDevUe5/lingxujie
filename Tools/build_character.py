@@ -50,6 +50,8 @@ Idempotent: textures re-import when their source changes, materials rebuild in p
 reassigned every run.
 """
 
+import hashlib
+import json
 import os
 import struct
 import sys
@@ -63,6 +65,7 @@ if _TOOLS_DIR not in sys.path:
 
 import dds_to_png  # noqa: E402
 import lxj_sources  # noqa: E402 - research checkout deleted; store/extraction resolver
+import tif_to_png  # noqa: E402 - LXJ-518: the .tif variant of a client texture
 
 STUDY = "C:/Users/tk/Desktop/moxiang-study"
 MOD_DIR = os.path.join(STUDY, "resources", "mod")
@@ -202,8 +205,48 @@ def parse_slot(slot_name):
 
 # ---------------------------------------------------------------------- assets ----
 
-def texture_source(stem):
-    """Path to a PNG Unreal will accept, converting a client .dds first if needed."""
+def texture_variant(stem, ext):
+    """LXJ-518: the converted PNG of the texture variant a mod material block names, or None.
+
+    A mod material block names its texture file with an extension, and the .tif and .dds files of
+    the same stem are different pictures (m_hair01.tif is a flat sheet, m_hair01.dds the detailed
+    dark hair; m_face01.dds an eyeless atlas, m_face01.tif the face with eyes):
+      .tif        -> the .tif picture; it is stored bottom-up relative to the mod UVs, so rows flip
+      .tga / .dds -> the .dds picture (tga-sourced textures ship as dds), rows as stored
+    The result is cached as <stem>__<variant>[_flip].png.  Returns None when ext is missing, is
+    another kind, or the named variant file is not on disk (callers fall back to texture_source).
+    """
+    if not ext:
+        return None
+    kind = ext.lower().lstrip(".")
+    variant = "tif" if kind == "tif" else ("dds" if kind in ("tga", "dds") else None)
+    if variant is None:
+        return None
+    source = lxj_sources.find(variant, stem + "." + variant)
+    if not source:
+        return None
+    tag = variant + "_flip" if variant == "tif" else variant
+    cached = os.path.join(CONVERTED_DIR, "%s__%s.png" % (stem, tag))
+    if (not os.path.exists(cached)) or os.path.getmtime(cached) < os.path.getmtime(source):
+        os.makedirs(CONVERTED_DIR, exist_ok=True)
+        if variant == "tif":
+            tif_to_png.convert(source, cached, flip=True)
+        else:
+            dds_to_png.convert(source, cached)
+        log("converted %s (%s%s) -> %s" % (os.path.basename(source), variant,
+                                            ", flipped" if variant == "tif" else "", cached))
+    return cached
+
+
+def texture_source(stem, ext=None):
+    """Path to a PNG Unreal will accept, converting a client texture first if needed.
+
+    With ext the mod material's variant rule (LXJ-518, texture_variant) comes first; without an
+    extension - or when the named variant file is not on disk - this is the legacy path unchanged.
+    """
+    variant = texture_variant(stem, ext)
+    if variant:
+        return variant
     cached = os.path.join(CONVERTED_DIR, stem + ".png")
     if os.path.exists(cached):
         return cached
@@ -218,16 +261,50 @@ def texture_source(stem):
     return cached
 
 
-def ensure_texture(stem):
+TEXTURE_STAMP = os.path.join(CONVERTED_DIR, "imported_textures.json")
+
+
+def texture_stamp():
+    """stem -> sha1 of the PNG the T_<stem> asset was last imported from (LXJ-518)."""
+    if not os.path.exists(TEXTURE_STAMP):
+        return {}
+    try:
+        with open(TEXTURE_STAMP, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:  # noqa: BLE001 - a broken stamp only means "import again"
+        return {}
+
+
+def save_texture_stamp(stamp):
+    os.makedirs(CONVERTED_DIR, exist_ok=True)
+    with open(TEXTURE_STAMP, "w", encoding="utf-8") as handle:
+        json.dump(stamp, handle, indent=1, sort_keys=True)
+
+
+def source_signature(source):
+    digest = hashlib.sha1()
+    with open(source, "rb") as handle:
+        digest.update(handle.read())
+    return digest.hexdigest()
+
+
+def ensure_texture(stem, ext=None):
     if not stem:
         return None
     path = TEXTURE_DIR + "/T_" + stem
-    source = texture_source(stem)
+    bound = texture_variant(stem, ext) is not None
+    source = texture_source(stem, ext)
     if source is None:
         log("texture source missing: %s" % stem)
         return None
+    stamp = texture_stamp()
+    signature = source_signature(source)
     if unreal.EditorAssetLibrary.does_asset_exist(path):
-        return unreal.EditorAssetLibrary.load_asset(path)
+        # Rule-bound textures re-import only when the PNG behind them changed since the last import;
+        # legacy-path textures keep the old behaviour (the asset is left alone).
+        if not bound or stamp.get(stem) == signature:
+            return unreal.EditorAssetLibrary.load_asset(path)
+        log("reimport %s: %s changed (%s)" % (path, os.path.basename(source), signature[:10]))
 
     task = unreal.AssetImportTask()
     task.filename = source
@@ -241,6 +318,10 @@ def ensure_texture(stem):
     if texture is None:
         log("texture import failed: %s" % stem)
         return None
+    if bound:
+        stamp = texture_stamp()
+        stamp[stem] = signature
+        save_texture_stamp(stamp)
     log("imported %s from %s" % (path, os.path.basename(source)))
     return texture
 
@@ -498,12 +579,16 @@ def main():
         if part not in cache:
             cache[part] = material_blocks(part)
             log("  %s material blocks: %s" % (part, cache[part]))
-        texture_name = os.path.splitext(texture_for_part(cache[part], slot))[0]
-        texture_name = TEXTURE_OVERRIDES.get(part, texture_name)
+        raw_texture = texture_for_part(cache[part], slot)
+        texture_name = os.path.splitext(raw_texture)[0]
+        texture_ext = os.path.splitext(raw_texture)[1]
+        if part in TEXTURE_OVERRIDES:
+            texture_name = TEXTURE_OVERRIDES[part]
+            texture_ext = None
         if not texture_name:
             log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
             continue
-        texture = ensure_texture(texture_name)
+        texture = ensure_texture(texture_name, texture_ext)
         two_sided = any(part.startswith(prefix) for prefix in TWO_SIDED_PARTS)
         # Worn layers are decided by the part they belong to, not by the texture name.
         push = PUSH_CM if part in WEARABLE_PARTS else 0.0

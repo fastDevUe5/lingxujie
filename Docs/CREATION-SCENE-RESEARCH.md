@@ -893,3 +893,42 @@ male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, c
 与创建骨架手性相反）仍是旧模型空间网格、未修（另案）；女性 row 0 仍 `SM_PlayerSword`（w11210 未导出）；默认站姿
 `m004` 与 `m_hair01` 刘海遮眼属客户端源码动作 / 原部件数据，未改；`eMotion_Battle_Gum_Standard` 数值仍是推断（4）；
 无原作创建界面截图可逐像素对照；未跑 `run_tests.sh`（无逻辑改动）。
+
+## 19. LXJ-518：创建预览发型/脸型贴图按 mod 材质块扩展名选变体（`.tif` 翻转 / `.tga`→`.dds`，2026-12-17 实测）
+
+**背景**：owner「武器好像正常了。眼睛好像没有，还有头发好像没对。」。实测：同一 stem 的 `.tif` 与 `.dds` 是**不同的图**，
+mod 材质块写的扩展名才是权威——`.tif` 图要对 mod UV 做 **V 翻转**（`Saved/scratch/lxj518/conv_test.png`：`m_face02.tif` 翻转
+出正常脸、不翻转无眼；`w_hair01.tif` 翻转发丝顺；`hair03_flip_compare.png`），`.dds` 图不翻转（`hair_tex_matrix.png` 第 3 格：
+`m_hair01.dds` 渲染出细致深色短发；`m_face01.dds` 是无眼贴图集）。材质块表：脸 `.tif`；发 `m_hair01/02/04/05`、
+`m_hair_11..13`（`m_hair_11`→`m_hair_12.tga`、`m_hair_12`→`m_hair_11.tga` 交叉）、`w_hair02/04/05/_11..13`、`m_hands` 为 `.tga`；
+`m_hair03`、`w_hair01/03`、`w_hair_12`(=`w_hair_13.tif`) 为 `.tif`。旧管线 `build_character.texture_source(stem)` 不看扩展名
+（`lxj_sources.sources.texture` 优先 tif，`Saved/converted_textures/m_hair01.png` 即 tif 来源）→ `T_m_hair01` 平涂（“头发没对”）；
+`m_face01` 命中旧缓存 `Saved/converted_textures/m_face01.png`（dds 解码）→ `T_m_face01` 无眼（“眼睛没有”）；`ensure_texture`
+资产存在即不再重导。
+
+**修改**：① `Tools/tif_to_png.py`：保留原 `read_rgba`/`convert` 接口（LXJ-410 alpha 用途），TIFF 解码放宽到 8-bit RGB/RGBA；
+② `Tools/build_character.py`：`texture_variant(stem, ext)`（`.tif`→tif+flip 缓存 `<stem>__tif_flip.png`；`.tga`/`.dds`→dds 缓存
+`<stem>__dds.png`；源不在盘上→旧路径）、`texture_source(stem, ext=None)`、`ensure_texture(stem, ext=None)`（规则绑定的纹理按
+sha1 导入戳 `Saved/converted_textures/imported_textures.json` 变化时 `replace_existing` 重导；旧的 `<stem>.png` 缓存仅旧路径用）；
+③ `Tools/build_creation_parts.py::assign_materials` 传材质块扩展名，新增 `--materials-only`（不重导网格，只重贴图/材质槽）；
+`Tools/build_creation_previews.py` 同步；④ 新增 `Tools/import_creation_textures.py` / `import_creation_textures.sh`（官方
+commandlet，GUI 关闭，`--library all --materials-only`）与 `Tools/creation_textures_check.py`（逐件核对变体规则、缓存 sha1 导入戳、
+UE 贴图资产与材质采样）。
+
+**验证**：`py Tools/tif_to_png.py m_face01.tif … --flip` 输出 `tif_to_png: 256x256 RGBA (samples=4) flip=True`，与 PIL 解码+翻转
+逐像素 max diff 0（`m_face01/m_hair03/w_hair01/face_a`）；`read_rgba` alpha 统计 non255=2428 / zero=276（同 LXJ-410）；pilot
+`m_face01,m_hair01`（编辑器内）→ `T_m_face01`/`T_m_hair01` 导出 PNG 对期望图 mean abs diff 0.00 / max 0；commandlet
+`bash Tools/import_creation_textures.sh` → `CREATION_PARTS_BUILD: PASS (34/34)`（29 张重导 + pilot 2 张；再跑一次 `reimport` 0 行 =
+幂等）；`bash Tools/uepy.sh Tools/creation_textures_check.py` → `CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0`
+（skip = `w_face07:w_face_new_01.tif` 既缺）；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`；
+`creation_weapons_check.py` → `CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0`；浮窗 PIE `charmake_panel_check.py` →
+`CHARMAKE_PANEL: PASS failures=0`、`creation_weapons_check.py` → `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；
+HighResShot `Saved/Screenshots/LXJ518_charmake_male.png`（默认男性预览：眼睛可见、棕色短发发丝正确）+ 编辑器近景
+`Saved/scratch/lxj518/editor_head3_face5x.png`；`StopPIE` 后创建机位 `2624,-1853,156 yaw 0.3 pitch -6.4`、`Status` 65 actors
+windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、
+`harvest_skill up to date`、`retro check OK (97 lessons, L097)`。
+
+**盲区**：`w_face07` 的 `w_face_new_01.tif` 早年未提取（skip，沿用旧资产）；`m_hair_11↔m_hair_12` 材质名交叉按数据原样；
+未与真实客户端创建界面截图逐像素对照（仅对齐参考裁切 `Docs/reference/charmake_front.png` 的可见特征）；`M_Char_m_face01`
+仍是不透明面材质（未接 TIF alpha 的透明眼睑路径，LXJ-410 只在旧 replica 角色上做过）；女性其它发型/脸型仅过规则读回未逐项目检；
+未跑 `run_tests.sh`（无 C++ 改动）。

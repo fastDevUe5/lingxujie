@@ -1,7 +1,7 @@
 # 任务卡：LXJ-518（character · 创建预览发型/脸型贴图：按 mod 材质块扩展名选变体，`.tif` 垂直翻转）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`e4dbdb3`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -103,4 +103,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-（待填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 560 节；验收：PASS（`CREATION_PARTS_BUILD: PASS (34/34)`（29 张重导；二次跑 `reimport` 0 行幂等）；`CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0`；`tif_to_png` 与 PIL 翻转逐像素 diff 0；UE 导出 `T_m_face01`==tif+flip、`T_m_hair01`==dds（diff 0）；`CHARMAKE_SCENE: PASS`、`CREATION_WEAPONS: PASS`、`CREATION_WEAPONS_PIE: PASS`、`CHARMAKE_PANEL: PASS`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：`Tools/tif_to_png.py`（保留 `read_rgba`/`convert` 兼容，支持 RGB/RGBA 8-bit）；`build_character.py` `texture_variant/texture_source/ensure_texture(stem, ext=None)` + 导入戳 `Saved/converted_textures/imported_textures.json` + 变体缓存 `<stem>__<variant>[_flip].png`；`build_creation_parts.py` 传 ext + `--materials-only`；`build_creation_previews.py` 传 ext；新增 `Tools/import_creation_textures.py/.sh`（commandlet）与 `Tools/creation_textures_check.py`。
+- 偏差：`w_face07` 的 `w_face_new_01.tif` 未被提取（既有缺口）→ 检查里记 `skipped=1` 不失败（旧资产不变）；`m_hair_11↔m_hair_12` 材质名交叉按 mod 原样。
+- 盲区：`M_Char_m_face01` 仍是不透明材质（未接 TIF alpha 透明路径，LXJ-410 只在旧 replica 角色做过）；女性其它发型/脸型只过规则读回未逐项目检；未与真实客户端创建界面截图逐像素对照；未跑 `run_tests.sh`（无 C++ 改动）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 560 节 / `Docs/CREATION-SCENE-RESEARCH.md` §19 / `Docs/CHARACTER-ASSETS.md` 贴图变体规则 / `Saved/Screenshots/LXJ518_charmake_male.png`、`Saved/scratch/lxj518/editor_head3_face5x.png`、`Saved/scratch/lxj518/conv_test.png`、`hair_tex_matrix.png`

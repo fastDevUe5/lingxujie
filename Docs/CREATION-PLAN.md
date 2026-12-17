@@ -384,3 +384,10 @@ failures=0`。盲区：第 2/3 槽语义由步态实测推出；世界外观仍�
 13 件（`CREATION_WEAPONS_BUILD: PASS (13/13)`）+ UBT 真编（Live Coding 不 patch 静态表数据）；`CREATION_WEAPONS: PASS
 meshes=13 materials=7 problems=0`、`CREATION_WEAPONS_PIE: PASS`、截图 `LXJ517_charmake_male_sword.png`（剑尖朝右上，
 与离线客户端公式同向）。盲区：世界玩家 `SM_PlayerSword` 仍旧模型空间网格、女 row 0 未换。证据见第 559 节。
+
+**创建预览发型/脸型贴图变体修正（LXJ-518，2026-12-17 实测）**：owner「眼睛好像没有，头发好像没对」→ 同 stem 的 `.tif`/`.dds`
+是两张不同图，mod 材质块扩展名才是权威：`.tif` 用 tif 图并 V 翻转（脸、hair03、w_hair01/03、w_hair_13），`.tga` 用 dds 图不翻转
+（hair01/02/04/05/_11..13、w_hair02/04/05…、m_hands）。旧 `texture_source` 不看扩展名 + 旧缓存 → T_m_hair01 平涂、T_m_face01
+无眼。`build_character.texture_variant/ensure_texture(ext)` + 导入戳重导 + `build_creation_parts --materials-only` + commandlet
+`import_creation_textures.sh`（34/34，幂等）+ `creation_textures_check.py`（PASS faces=15 hair=16 skipped=1）；PIE 截图
+`LXJ518_charmake_male.png` 眼睛可见、发丝正确。证据见第 560 节。

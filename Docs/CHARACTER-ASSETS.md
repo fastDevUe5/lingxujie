@@ -377,3 +377,16 @@ sampled 120, readable internal name 120 (100%)
 - 复现：`py Tools/creation_part_lists.py --check` → `CREATION_PART_LISTS: PASS (42 .mod source(s), both libraries)`；`py Tools/export_creation_parts.py --library all --check` → `34 part glTF(s) present`；编辑器内 `bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py` → `CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0`（LXJ-511 后 base 男性 8 槽 / 女性 3 槽）。
 - 运行时：LXJ-491 已让 `L_CharMake` 同时预置两套部件、按 `CreationPreviewSexM/W` 显示当前性别，男性 hair 5–7 指向 `m_hair_11/12/13`；PIE `CHARMAKE_PANEL: PASS failures=0`，真实 Slate 截图 `Saved/Screenshots/LXJ491_female_default.png`、`LXJ491_female_changed.png`。
 - ⚠️ 未验证：女性外观/站姿与客户端的逐项观感对照、`w_face07/08` 等共用贴图是否角色正确、两性站姿动作时长/循环。旧 `CreationParts` 的 `m_hair06..08` 资产保留未删，但运行时数组已由 LXJ-491 改指 `m_hair_11/12/13`。
+
+## 贴图变体规则（LXJ-518，2026-12-17 实测）
+
+同一 stem 的 `.tif` 与 `.dds` 是两张不同的图，**mod 材质块里写的扩展名才是权威**（客户端原样引用 `.tif`/`.tga`）：
+- `.tif` → 用 `.tif` 图，按 mod 的 UV 需**垂直翻转**（`Tools/tif_to_png.py --flip`）：脸 `m_face01..05 / w_face01..05 / face_a /
+  face_b / face_b_1 / new_face_W`，发 `m_hair03 / w_hair01 / w_hair03 / w_hair_12(→ w_hair_13.tif)`。`.tif` 的 RGBA alpha 保留
+  （LXJ-410：`m_face01.tif` 的 alpha non255=2428 / zero=276）。
+- `.tga`（包内落地为 `.dds`）→ 用 `.dds` 图，不翻转：发 `m_hair01/02/04/05/_11..13`（`m_hair_11` 的材质块名 `m_hair_12.tga`、
+  `m_hair_12` 名 `m_hair_11.tga`，交叉照数据原样）、`w_hair02/04/05/_11..13`、`m_hands`、`w_handfoot`。
+- 旧管线不看扩展名（`lxj_sources.sources.texture` 优先 tif）且命中旧缓存 → `T_m_hair01` 用了平涂 tif、`T_m_face01` 用了无眼 dds
+  （“头发没对 / 眼睛没有”）。现由 `build_character.texture_variant(stem, ext)` 选变体（缓存 `<stem>__<variant>[_flip].png` +
+  导入戳 `Saved/converted_textures/imported_textures.json`，源变即 `replace_existing` 重导），`Tools/creation_textures_check.py` 门禁；
+  `w_face07` 的 `w_face_new_01.tif` 早年未提取（既有缺口，skip）。
