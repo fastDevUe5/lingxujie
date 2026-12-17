@@ -2,20 +2,16 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建界面复刻修正：LXJ-513 创建预览武器行 1–5 模型接入（拳 13210/w13210、刀 15210/w15210、枪 17250/w_17250、弓 19210/w19210 挂 Bone_L、暗器 21210_r/_l 与 w21210_r/_l 挂 Bip01 R/L Forearm）。",
+  "status": "done",
+  "phase": "创建界面复刻修正：LXJ-513 完成——创建预览武器行 1–5 模型接入（拳 13210/w13210、刀 15210/w15210、枪 17250/w_17250、弓 19210/w19210 挂 Bone_L、暗器 21210_r/_l 与 w21210_r/_l 挂 Bip01-R/L-Forearm；12 镜像 glTF + 5 材质官方 commandlet 导入；C++ 组件/拳 Leader Pose follower/逐行显隐；取景改用骨骼网格 CalcBounds；材质补 Nanite usage）。",
   "last_completed": {
-    "id": "LXJ-512",
-    "file": "Docs/tasks/LXJ-512-charmake-parts-handedness-mirror.md",
-    "commit": "d3ed9a6",
-    "summary": "LXJ-512：创建预览整组左右与参考相反的根因是 .mod 左手系源坐标被 cp() 直接写入右手 glTF、Interchange 右手→左手转换后 UE 显示为源数据镜像（PIE 探针 Bone38 在屏幕左，参考垂带在观察者右）。export_mod_anim_gltf.py 新增 mirror_gltf_x + --mirror-x（S=diag(-1,1,1) 反射：POSITION/NORMAL x 取反、TANGENT x/w、绕序交换、节点/动画 translation x + 四元数 (x,-y,-z,w)、IBM 共轭 S·IBM·S）与 --no-part-mirror；export_creation_parts.py 去掉 --u-islands、全部部件作者原始 UV；34 个创建部件 glTF 重导出（m_hair03 由 112 骨恢复 96 骨）；新增 import_creation_male.py，import_creation_libraries.sh 两性全库官方 pythonscript commandlet 导入；build_creation_parts.py 新增 clear_physics_asset()（Interchange 自动 PhysicsAsset 使女性 base CalcBounds 253 cm 致 PIE 相机退进墙黑屏，清除后 149 cm）；关闭窗口顺带 build_all.sh --skip-level 把 LXJ-508/509/510 Live-Coding C++ 落盘。",
-    "verified": "export_creation_parts --library all --check 34 glTF；离线镜像数学 POSITION/NORMAL=S·旧 max err 0、绕序全交换、节点共轭 0 mismatch、IBM 绑定恒等 7.7e-7、stand_gum 蒙皮=S·旧 max err 0.0；FEMALE_LIBRARY_IMPORT PASS 17/17 + MALE_LIBRARY_IMPORT PASS 17/17（各 17 条 cleared physics asset）；build_creation_scene preview stand-in feet 48.85 -> z -48.85 CHARMAKE_SCENE_BUILD PASS；charmake_scene_check CHARMAKE_SCENE PASS failures=0 actors=65 base_slots=7；check_creation_parts_libraries CREATION_PARTS_LIBRARIES PASS slots_ok=22 failures=0；浮窗 PIE charmake_panel_check CHARMAKE_PANEL PASS failures=0、lxj509_probe_weapon LXJ509_PIE PASS；探针 Bone38 世界 y=-1863.4（屏幕右），女性相机 target feet 0 head 149；截图 LXJ512_charmake_pie.png / LXJ512_charmake_pie_female.png / LXJ512_editor_view.png / LXJ512_editor_zoom.png；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (88 lessons, L086-L088)。"
-  },
-  "next_task": {
     "id": "LXJ-513",
     "file": "Docs/tasks/LXJ-513-charmake-weapon-rows-1-5.md",
-    "objective": "创建预览武器行 1–5 模型接入：镜像 glTF 导出 12 模型 + 5 材质，官方 Interchange 导入 CharMakeWeapons，C++ 按客户端 ShowWeapon 挂点显隐（拳 Leader Pose follower），PIE 逐行验证与截图。"
+    "commit": "a7ea081",
+    "summary": "LXJ-513：按固定客户端 ShowWeapon（Part3DType 1）+ ItemList col32→ModList_M/W 接入武器行 1–5：Tools/export_creation_weapons.py 导出 12 个 X 镜像 glTF（静态件 replica_model_gltf.build_model + mirror_gltf_x；13210/w13210 用 export_mod_anim_gltf.py --mirror-x）；Tools/build_creation_weapons.py + import_creation_weapons.py/.sh 建 5 材质（two_sided=flag&0x100、shine==0→Specular 0、静态件 used_with_nanite）并用官方 Interchange pipeline override 导入 /Game/Moxiang/Skeletal/CharMakeWeapons/<stem>/<asset>（SK_CreationWeaponKwonM/W、SM_CreationWeapon{Do,Chang,Gung,AmkiR,AmkiL}{M,W}），写材质槽、清骨骼件 physics_asset；LXJFrontEndModes.cpp 加 PREVIEW_WEAPON_COMPONENTS[] 6 静态组件 + 拳 follower（SpawnPart+SetLeaderPoseComponent，tag CreationPreviewWeapon1）+ SetPreviewWeaponVisible 按 (Sex,Weapon) 显隐 + 调试命令 LingXuJie.CharMakeWeapon；因为挂满组件后 AActor::GetActorBounds 含未显示长武器/碎片，取景/落地/缩放改用骨骼网格组件 CalcBounds（PreviewBaseBounds / PreviewBodyBounds / BaseFeetZ）；CharMakePanelCheck 断言 12 组件/2 follower/0-5 行两性显隐（ScaledParts 36、RotatedParts 18）；Tools/creation_weapons_check.py 编辑器 + PIE 读回。",
+    "verified": "export_creation_weapons --check CREATION_WEAPONS_EXPORT: PASS (12/12 models, err 0)；build --verify-inputs CREATION_WEAPONS_INPUTS: PASS (12 models, 14 blocks, 5 materials)；import_creation_weapons.sh CREATION_WEAPONS_BUILD: PASS (12/12) / CREATION_WEAPONS_IMPORT: PASS（幂等复跑：材质 exists: ok、模型替换；13210 95 骨 / w13210 96 骨 / physics=None）；creation_weapons_check 编辑器 CREATION_WEAPONS: PASS meshes=12 materials=5 problems=0；build_creation_scene CHARMAKE_SCENE_BUILD PASS（65 actors，feet 48.85）；charmake_scene_check CHARMAKE_SCENE: PASS failures=0；live_compile.ps1 Live coding succeeded；浮窗 PIE charmake_panel_check CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation sex-0 parts 18；creation_weapons_check PIE CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；截图 LXJ513_pie_{sword,kwon,do,chang,gung,amki}.png 与 LXJ513_pie_female_{kwon,do,amki}.png；首轮 PIE 3 条 missing usage flag Nanite → 补 used_with_nanite 存盘（--materials-only），allowlist 3 条 + recompile 额度 2→5，第二次 PIE 无新警告；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (92 lessons, L089-L092)。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
@@ -27,9 +23,13 @@
     },
     {
       "scope": "character",
+      "reason": "女性剑 w11210 / 武器朝向对照：w11210.mod vs 11210.mod（是否给女性换镜像导出件替换 SM_PlayerSword）；若有客户端武器站姿截图可对挂点姿态做对照；拳/弓站姿 clip 根骨抬高约 11 cm 使固定机位下拳姿头顶触顶（需 owner 定是否调机位或 clip）。"
+    },
+    {
+      "scope": "character",
       "reason": "Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续 → LXJ-513 武器行 1–5 模型接入（按 next_candidates 第 1 项）。"
+  "owner_instruction": "owner 2026-12-17：继续 → LXJ-513 创建预览武器行 1–5 模型接入已完成；下一步按 next_candidates 第 1 项（助手「香香」UI）或等 owner 指定。C++ 只走 Live Coding（磁盘模块仍 17:27），下次关闭编辑器窗口时需 bash Tools/build_all.sh --skip-level 落盘。"
 }
