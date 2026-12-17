@@ -114,6 +114,17 @@ opaque rows 0..75）/ `login_bar_bm_1024.tif`（底，52..127）→ `T_LoginBarT
 failures=0`。厂牌版底条 `login_bar_bm_logo_1024.tif` 未用；`login_bar00/02` 与 `_1024` 文件名的对应未逐字节核实。
 证据见 `Docs/NEXT-SESSION.md` 第 547 节。
 
+**补充结果（LXJ-507，2026-12-17 实测）**：`Tools/prepare_103_prop_anim.py` 按 `.mod` 对象层级/世界绑定矩阵 + `.anm`
+（30 fps）导出 7 个带 skin+animation 的 glTF（`login_flower00/01/02` 共用 `login_flower00.anm`，无骨骼花瓣由 ANM
+逐对象驱动；`login_tree00`/`login_light00` 骨骼+刚性挂件；`20_horse_01/02` physique 蒙皮+挂件；绑定姿态顶点与静态
+网格逐顶点一致）；Interchange 导入 `/Game/Moxiang/Skeletal/CharMakeProps/<stem>/...`（SkeletalMesh/Skeleton/
+PhysicsAsset/AnimSequence），`build_creation_scene.py` 把 11 个有动画 placement 换成 `SkeletalMeshActor`（单节点 +
+`AnimationData` saved_looping/playing 存盘），25 个 `login_flower03` 仍静态；`charmake_scene_check.py` 读回
+`CHARMAKE_SCENE: PASS failures=0`（anim=11/11 static=25/25 skel_mesh_ok=7/7）；浮窗 PIE 读回
+`PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11`（骨骼位移 1.7–101.6 cm），
+`CHARMAKE_PANEL: PASS failures=0`；外景隔约 1 s 两帧 `LXJ507_exterior_t2/t3.png` 像素差 2.89% 集中在树/花/灯区。
+盲区：未逐帧对照客户端播放；花瓣循环首尾不闭合（数据本身）；ANM 第四轨未做。证据见 `Docs/NEXT-SESSION.md` 第 549 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。
@@ -241,7 +252,9 @@ CREATE-004 的女性部件库与男性发型表修正（LXJ-490）已在编辑�
 CREATE-004 的运行时性别切换（LXJ-491）已在最终 UBT 模块上通过 PIE 面板检查（两性显示/发型 5–7/各自站姿/两套缩放/Cancel），并有浮窗真实 Slate 截图；女性部件已着色。
 CREATE-003 的 103 场景已装进 `L_CharMake`：LXJ-492 的 A 聚落 8 组 + LXJ-504 的 B 外景 12 组 + 36 个 login 道具
 + LXJ-505 的 `103.hfl` 瓦片地面（`M_LZ_103_GroundTile`）+ 平地形（`CHARMAKE_SCENE: PASS failures=0`、PIE 面板回归 PASS）；
-LXJ-506 的顶/底登录条 UI（`T_LoginBarTop/Bottom`，PIE 面板回归 PASS）；道具不含 ANM 动画、参考截图逐项对照仍未做；相机仍固定机位。
+LXJ-506 的顶/底登录条 UI（`T_LoginBarTop/Bottom`，PIE 面板回归 PASS）；LXJ-507 的 11 个有 `.anm` 的道具
+改为 SkeletalMesh + AnimSequence 循环播放（`PROP_ANIM_PIE: PASS animated=11 ... moved=11`，25 个 flower03 仍静态，
+PIE 面板回归 PASS）；参考截图逐项对照仍未做；相机仍固定机位。
 CREATE-004 的创建预览整组旋转跟随（LXJ-493）已在 PIE 验证：`CHARMAKE_PANEL: PASS failures=0`，
 报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；
 真实 RMB+Mouse2D 的输入映射本次未重新注入（沿用 2026-11-30 的 `INPUT: rotate drag ... -> character yaw 269`），

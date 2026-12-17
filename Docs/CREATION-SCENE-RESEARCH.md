@@ -198,3 +198,74 @@ tile，角色/墙/面板不变，`CHARMAKE_PANEL: PASS failures=0`）；`LXJ505_
 **盲区（不得声称）**：direction 全 0，四方向旋转分支在本图未触发；未逐格对比客户端地面像素；macro 淡入阈值沿用
 地图 17（6000–20000 深度）；`54_nanju_water00` 与道具动画/登录条不在本卡。流程事故见 L081（连续 `load_level`
 同关卡后 `CaptureViewport` 使编辑器主线程死锁，已恢复）。
+
+## 8. LXJ-507：103 道具 ANM 循环动画（SkeletalMesh + AnimSequence，2026-12-17 实测）
+
+**来源（只读固定客户端 `extracted/Map`）**：5 个 `.anm` + 7 个 `.mod`（哈希冻结在 `Tools/prepare_103_prop_anim.py`）：
+
+| 模型 | 放置 | `.anm` | 时长 | 结构 |
+| --- | --- | --- | --- | --- |
+| `login_flower00` | 2 | `login_flower00.anm`（共用） | 150 帧 / 4.9667 s | 14 个无骨骼网格对象，ANM 逐对象驱动（pos+rot），节点绑定 scale≈0.6 |
+| `login_flower01` | 4 | 同上 | 4.9667 s | 18 个网格对象 |
+| `login_flower02` | 1 | 同上 | 4.9667 s | 5 个网格对象 |
+| `login_tree00` | 1 | `login_tree00.anm` | 300 帧 / 9.9667 s | 31 骨 + 35 网格（22 挂在骨骼下），16 根骨骼有 rot 轨 |
+| `login_light00` | 1 | `login_light00.anm` | 120 帧 / 3.9667 s | 24 骨 + 18 网格（全挂骨骼下），20 根骨骼有 rot 轨 |
+| `20_horse_01` | 1 | `20_horse_01.anm` | 100 帧 / 3.3000 s（key step 3） | 29 骨；身体网格有 physique 蒙皮，add 网格挂骨 4；25 轨 |
+| `20_horse_02` | 1 | `20_horse_02.anm` | 100 帧 / 3.3000 s | 同 horse_01，23 轨 |
+
+`login_flower03`（25 个 placement）无 `.chr`/`.anm`，保持 `StaticMeshActor`。合计 animated=11 / static=25。
+
+**数据约定（实测）**：
+
+- ANM 关键帧是**局部**变换：位置轨 = `.mod` `node_tm` 局部平移（horse Tail2 p0 == tm.pos 0.00），旋转轨 = 绑定局部旋转的**逆**
+  （客户端行向量乘矩阵使空间旋转为 q⁻¹）；时间 `(ticks-160)/4800`（ticksPerFrame=160、30 fps、frame0=tick160），
+  时长 `lastFrame/frameSpeed`。ANM 外包头 `(1,160,0,lastFrame,30,objectNum,keyFrameStep)`。
+- 绑定世界矩阵 = `.mod` `node_matrix`（`local(node_tm)*parentWorld` 逐节点验证误差 ≤0.13 cm/0.00 旋转）；
+  glTF 坐标沿用静态道具：`gltf=(-clientX*0.01, clientY*0.01, clientZ*0.01)`（MOD 数据 Y 向上）；
+  平移 key `(-x,y,z)*0.01`、四元数 `(-qx,qy,qz,qw)`（与 `node_matrix` 分解出的绑定旋转首帧差 ≤0.29，花瓣漂移）、
+  缩放不变。树/灯/马首尾帧闭合（≤1.6°）；花瓣是漂移/翻飞循环（最差首尾 169°/1.5 m，原作数据自身不闭合，盲区）。
+- 网格刚性件每顶点权重 1.0 挂父骨骼（或自身对象 joint）；`horse-01` 身体用 physique `bone_records`；
+  无骨骼花瓣模型每个网格对象是一个 joint（与 ANM block 同名绑定）；所有 joint 收在一个恒等 `Root` joint 下。
+- 几何/法线/UV(`1-v`)/绕序/材质去重/chunk `needs_chunk_transform` 变换与静态导出器**逐顶点一致**（脚本内自检）。
+- 局部绑定 scale≠1 且 ANM 无 scale 轨的 joint（花瓣）补常量 scale 通道，保证首帧=绑定姿态。
+
+**工具链**：
+
+- `py Tools/prepare_103_prop_anim.py`（纯 Python；`--verify`）→ `Saved/CharMakePropAnim/gltf/<stem>.gltf` ×7
+  （内嵌 base64 buffer；skinned mesh + 1 animation）、`plan.json`、`ledger.json`；输出 `PROP_ANIM: PASS models=7 animated=11 static=25`。
+- `Tools/build_creation_scene.py` `build_props()`：7 个动画模型由 Interchange 导入
+  `/Game/Moxiang/Skeletal/CharMakeProps/<stem>/<stem>/SkeletalMeshes/SK_LZ_103_PROP_<STEM>{,_Skeleton,_PhysicsAsset,_Anim}`
+  （单 animation → `<name>_Anim`）；槽绑定到既有 `M_LZ_103_PROP_*` MIC；11 个 placement 生成 `SkeletalMeshActor`
+  （同标签/位置/旋转/缩放/cast_shadow，`AnimationMode=AnimationSingleNode`，`AnimationData` 存
+  `AnimToPlay=<Anim>` / `saved_looping=True` / `saved_playing=True` / `saved_position=0` / `saved_play_rate=1`，
+  并 `SetAnimation`+`Play(true)` 让当次会话立即播放）；25 个 `flower03` 仍 `StaticMeshActor`；静态 7 个模型的
+  `SM_LZ_103_PROP_*` 不再导入（旧资产不删）。
+- `Tools/charmake_scene_check.py`：11 个动画 actor（类/标签/变换/投影/动画资产/单节点模式/`AnimationData`
+  playing+looping+play_rate/时长）+ 25 个静态 actor + 静态/骨骼网格材质槽读回 → `CHARMAKE_SCENE: PASS failures=0`。
+
+**复现与期望**：
+
+```bash
+py Tools/prepare_103_prop_anim.py
+# 期望：7 模型行（joints/anim/ch/frames/duration/verts/tris/f0_err）+ PROP_ANIM: WROTE ... gltfs=7
+py Tools/prepare_103_prop_anim.py --verify
+# 期望：PROP_ANIM: PASS models=7 animated=11 static=25
+bash Tools/build_charmake_scene.sh    # GUI 关闭；第二遍 0 新建资产
+# 期望：CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7）
+# 浮窗 PIE：bash Tools/uepy.sh Saved/scratch/lxj507_pie_anim_check.py 跑两次（隔约 1 s）
+# 期望：PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0
+```
+
+**截图**：`Saved/Screenshots/LXJ507_exterior_t2.png` / `_t3.png`（PIE 外景隔约 1 s，纯标准库 PNG diff
+`py Saved/scratch/lxj507_png_diff.py ...` → 2.89% 像素变化集中在树冠/花/灯区域；t0/t1 是 PIE 刚启动的光照预热帧，
+不作动画证据）、`LXJ507_charmake_pie.png`（浮窗 PIE 创建界面：角色/面板/登录条不变）。
+
+**盲区（不得声称）**：未与固定客户端实际运行画面逐帧对照（循环相位/速度按 ANM 30 fps 推导）；无 scale 轨对象
+保持绑定 scale 是按"首帧=绑定姿态"的推断（补常量 scale 通道）；`needs_chunk_transform` 沿用静态导出器启发式；
+花瓣循环首尾不闭合（数据本身）；ANM 第四轨（morph/UV）未做；骨骼名被 `read_name` 按 GBK 解码成乱码（如
+`采蕾02--窍捞弃02`，mod/anm 两侧同样所以能匹配；Interchange 把空格/大小写规范化成 `Bip01-R-UpperArm` 等，
+FName 比较不区分大小写，轨道正常绑定）；PIE 读骨骼前需把组件瞬态设为 `AlwaysTickPoseAndRefreshBones`
+（默认 `OnlyTickPoseWhenRendered`，不可见 prop 只推进时间不刷新 Pose，见 L082）；导入产生的模型私有
+`Materials/<slot>` 占位 MIC（每模型 1 个）未删。

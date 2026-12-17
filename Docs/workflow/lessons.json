@@ -1132,5 +1132,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L082",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "PIE 里验证骨骼动画前要把组件设成 AlwaysTickPoseAndRefreshBones，不可见 prop 只推进时间不刷新 Pose",
+    "evidence": "LXJ-507 第一次 PIE 相位读数：11 个动画组件 is_playing=True、loop=True、位置从 0.305 到 4.054 在推进，但 get_bone_transform 相位差全是 dloc=0.0000/drot=0.0000；AnimSequence 本身有变化轨道（AnimationLibrary.get_bone_pose_for_frame：light bone06 rot w 0.996->1.000->0.996，flower 花瓣 loc 移动 ~80cm）。对 PIE 实例设 visibility_based_anim_tick_option=ALWAYS_TICK_POSE_AND_REFRESH_BONES（瞬态，不存盘）后同脚本 PASS：flower dloc 101.6cm/78.99deg、light 74.6cm/65.83deg、tree 43.6cm、horse 1.7cm。原因见 SkinnedMeshComponent.h:96-115 默认 OnlyTickPoseWhenRendered：B 外景 prop 在创建视角 PIE 相机里不可见。",
+    "rule": "在 PIE 读取不可见/视锥外的 SkeletalMesh 骨骼变换来证明动画在动前，先对组件 set_editor_property('visibility_based_anim_tick_option', ALWAYS_TICK_POSE_AND_REFRESH_BONES)（只改 PIE 实例、不保存）；同时用 AnimationLibrary.get_bone_pose_for_frame 直接采样 AnimSequence 轨道作为独立证据。",
+    "check": "bash Tools/uepy.sh Saved/scratch/lxj507_pie_anim_check.py（PIE 内跑两次）-> PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj507_anim_tracks.py -> light/tree/flower/horse 轨道在 f0/f39/f79 的 loc/rot 不同",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj507_anim_probe.py -> 编辑器世界 get_bone_transform 返回非恒等世界坐标（Bone16 18330,-4160,945）而 set_position 后同一次调用内不变（无 tick）；PIE 设 tick 选项后相位差非零",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

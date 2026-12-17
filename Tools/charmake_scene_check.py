@@ -22,6 +22,9 @@ PROJECT = os.path.normpath(str(unreal.Paths.convert_relative_path_to_full(unreal
 LEVEL = "/Game/Maps/L_CharMake"
 MANIFEST = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 PLAN = os.path.join(PROJECT, "Saved", "CharMakeProps", "plan.json")
+ANIM_PLAN = os.path.join(PROJECT, "Saved", "CharMakePropAnim", "plan.json")
+ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
+ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
 SPOT = (2000.0, -2750.0, 0.0)
@@ -143,6 +146,9 @@ if mode_name != "LXJCharMakeGameMode":
     failures.append("default game mode is %s, expected LXJCharMakeGameMode" % mode_name)
 
 plan = json.load(open(PLAN, encoding="utf-8"))
+anim_plan = json.load(open(ANIM_PLAN, encoding="utf-8"))
+animated_models = set(anim_plan["animated_models"])
+anim_model_info = {model["name"]: model for model in anim_plan["models"]}
 expected_prop_labels = {row["label"] for row in plan["placements"]}
 actual_prop_labels = {label for label in by_label if label.startswith(PROP_PREFIX)}
 for label in sorted(expected_prop_labels - actual_prop_labels):
@@ -150,13 +156,99 @@ for label in sorted(expected_prop_labels - actual_prop_labels):
 for label in sorted(actual_prop_labels - expected_prop_labels):
     failures.append("extra prop actor %s" % label)
 
+
+def expected_anim_paths(stem):
+    name = ANIM_MESH_PREFIX + stem.upper()
+    folder = "%s/%s/%s/SkeletalMeshes" % (ANIM_ROOT, stem, stem)
+    return "%s/%s" % (folder, name), "%s/%s_Anim" % (folder, name)
+
+
+def check_pose(actor, component, row):
+    problems = 0
+    location = actor.get_actor_location()
+    rotation = actor.get_actor_rotation()
+    scale = actor.get_actor_scale3d()
+    here = [round(location.x, 4), round(location.y, 4), round(location.z, 4)]
+    scl = [scale.x, scale.y, scale.z]
+    if any(abs(a - b) > 0.01 for a, b in zip(here, row["location"])):
+        failures.append("%s location %s != %s" % (row["label"], here, row["location"]))
+        problems += 1
+    if (abs(rotation.roll) > 0.01 or abs(rotation.pitch) > 0.01
+            or min((rotation.yaw - row["rotation"][2]) % 360.0,
+                   (row["rotation"][2] - rotation.yaw) % 360.0) > 0.01):
+        failures.append("%s rotation roll=%.2f pitch=%.2f yaw=%.2f != %s" % (
+            row["label"], rotation.roll, rotation.pitch, rotation.yaw, row["rotation"]))
+        problems += 1
+    if any(abs(a - b) > 0.0001 for a, b in zip(scl, row["scale"])):
+        failures.append("%s scale %s != %s" % (row["label"], scl, row["scale"]))
+        problems += 1
+    if bool(component.get_editor_property("cast_shadow")) != bool(row["cast_shadow"]):
+        failures.append("%s cast_shadow %s != %s" % (
+            row["label"], component.get_editor_property("cast_shadow"), row["cast_shadow"]))
+        problems += 1
+    return problems
+
+
 prop_ok = 0
+anim_ok = 0
+static_ok = 0
 for row in plan["placements"]:
     actor = by_label.get(row["label"])
     if actor is None:
         continue
-    if actor.get_class().get_name() != "StaticMeshActor":
-        failures.append("%s is not a StaticMeshActor" % row["label"])
+    animated = row["model"] in animated_models
+    expected_class = "SkeletalMeshActor" if animated else "StaticMeshActor"
+    if actor.get_class().get_name() != expected_class:
+        failures.append("%s is %s, expected %s" % (
+            row["label"], actor.get_class().get_name(), expected_class))
+        continue
+    if animated:
+        component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+        if component is None:
+            failures.append("%s has no SkeletalMeshComponent" % row["label"])
+            continue
+        mesh = component.get_skeletal_mesh_asset()
+        mesh_path = normalize_object_path(mesh.get_path_name()) if mesh else "none"
+        expected_mesh, expected_anim = expected_anim_paths(row["model"])
+        row_problems = 0
+        if mesh_path != expected_mesh:
+            failures.append("%s skeletal mesh %s != %s" % (row["label"], mesh_path, expected_mesh))
+            row_problems += 1
+        if component.get_editor_property("animation_mode") != unreal.AnimationMode.ANIMATION_SINGLE_NODE:
+            failures.append("%s animation mode %s != ANIMATION_SINGLE_NODE" % (
+                row["label"], component.get_editor_property("animation_mode")))
+            row_problems += 1
+        data = component.get_editor_property("animation_data")
+        playing_anim = data.get_editor_property("anim_to_play")
+        playing_path = normalize_object_path(playing_anim.get_path_name()) if playing_anim else "none"
+        if playing_path != expected_anim:
+            failures.append("%s anim_to_play %s != %s" % (row["label"], playing_path, expected_anim))
+            row_problems += 1
+        if not bool(data.get_editor_property("saved_looping")):
+            failures.append("%s animation_data.saved_looping is False" % row["label"])
+            row_problems += 1
+        if not bool(data.get_editor_property("saved_playing")):
+            failures.append("%s animation_data.saved_playing is False" % row["label"])
+            row_problems += 1
+        if abs(float(data.get_editor_property("saved_play_rate")) - 1.0) > 1e-4:
+            failures.append("%s animation_data.saved_play_rate %s != 1.0" % (
+                row["label"], data.get_editor_property("saved_play_rate")))
+            row_problems += 1
+        if abs(float(data.get_editor_property("saved_position"))) > 1e-4:
+            failures.append("%s animation_data.saved_position %s != 0.0" % (
+                row["label"], data.get_editor_property("saved_position")))
+            row_problems += 1
+        if playing_anim is not None:
+            expected_length = anim_model_info[row["model"]]["duration_s"]
+            length = float(playing_anim.get_editor_property("sequence_length"))
+            if abs(length - expected_length) > 0.01:
+                failures.append("%s anim length %.4f != %.4f" % (
+                    row["label"], length, expected_length))
+                row_problems += 1
+        row_problems += check_pose(actor, component, row)
+        if row_problems == 0:
+            prop_ok += 1
+            anim_ok += 1
         continue
     component = actor.get_component_by_class(unreal.StaticMeshComponent)
     if component is None:
@@ -164,45 +256,59 @@ for row in plan["placements"]:
         continue
     mesh = component.get_editor_property("static_mesh")
     mesh_path = normalize_object_path(mesh.get_path_name()) if mesh else "none"
-    location = actor.get_actor_location()
-    rotation = actor.get_actor_rotation()
-    scale = actor.get_actor_scale3d()
-    cast_shadow = bool(component.get_editor_property("cast_shadow"))
-    here = [round(location.x, 4), round(location.y, 4), round(location.z, 4)]
     row_problems = 0
     if mesh_path != normalize_object_path(row["mesh_asset"]):
         failures.append("%s mesh %s != %s" % (row["label"], mesh_path, row["mesh_asset"]))
         row_problems += 1
-    if any(abs(a - b) > 0.01 for a, b in zip(here, row["location"])):
-        failures.append("%s location %s != %s" % (row["label"], here, row["location"]))
-        row_problems += 1
-    if (abs(rotation.roll) > 0.01 or abs(rotation.pitch) > 0.01
-            or min((rotation.yaw - row["rotation"][2]) % 360.0,
-                   (row["rotation"][2] - rotation.yaw) % 360.0) > 0.01):
-        failures.append("%s rotation roll=%.2f pitch=%.2f yaw=%.2f != %s" % (
-            row["label"], rotation.roll, rotation.pitch, rotation.yaw, row["rotation"]))
-        row_problems += 1
-    scl = [scale.x, scale.y, scale.z]
-    if any(abs(a - b) > 0.0001 for a, b in zip(scl, row["scale"])):
-        failures.append("%s scale %s != %s" % (row["label"], scl, row["scale"]))
-        row_problems += 1
-    if cast_shadow != bool(row["cast_shadow"]):
-        failures.append("%s cast_shadow %s != %s" % (row["label"], cast_shadow, row["cast_shadow"]))
-        row_problems += 1
+    row_problems += check_pose(actor, component, row)
     if row_problems == 0:
         prop_ok += 1
+        static_ok += 1
 
 mesh_ok = 0
+static_mesh_total = 0
+skeletal_mesh_ok = 0
+skeletal_mesh_total = 0
 for model in plan["models"]:
-    mesh = unreal.EditorAssetLibrary.load_asset(model["mesh_asset"])
-    if mesh is None or not isinstance(mesh, unreal.StaticMesh):
-        failures.append("prop mesh missing: %s" % model["mesh_asset"])
-        continue
+    animated = model["name"] in animated_models
     by_name = {}
     for entry in model["materials"]:
         by_name[entry["slot_name"].lower()] = normalize_object_path(entry["mic_asset"])
+    if not animated:
+        static_mesh_total += 1
+        mesh = unreal.EditorAssetLibrary.load_asset(model["mesh_asset"])
+        if mesh is None or not isinstance(mesh, unreal.StaticMesh):
+            failures.append("prop mesh missing: %s" % model["mesh_asset"])
+            continue
+        bad = False
+        slots = mesh.get_editor_property("static_materials")
+        if not slots:
+            failures.append("%s has no material slots" % model["name"])
+            bad = True
+        for slot in slots:
+            slot_name = str(slot.get_editor_property("material_slot_name")).lower()
+            material = slot.get_editor_property("material_interface")
+            current = normalize_object_path(material.get_path_name()) if material else "none"
+            planned = by_name.get(slot_name)
+            if planned is None or current != planned:
+                failures.append("%s slot %s -> %s (planned %s)" % (
+                    model["name"], slot_name, current, planned))
+                bad = True
+        if not bad:
+            mesh_ok += 1
+        continue
+    skeletal_mesh_total += 1
+    expected_mesh, expected_anim = expected_anim_paths(model["name"])
+    mesh = unreal.EditorAssetLibrary.load_asset(expected_mesh)
+    anim = unreal.EditorAssetLibrary.load_asset(expected_anim)
+    if mesh is None or not isinstance(mesh, unreal.SkeletalMesh):
+        failures.append("animated prop skeletal mesh missing: %s" % expected_mesh)
+        continue
+    if anim is None or not isinstance(anim, unreal.AnimSequence):
+        failures.append("animated prop AnimSequence missing: %s" % expected_anim)
+        continue
     bad = False
-    slots = mesh.get_editor_property("static_materials")
+    slots = mesh.get_editor_property("materials")
     if not slots:
         failures.append("%s has no material slots" % model["name"])
         bad = True
@@ -215,13 +321,19 @@ for model in plan["models"]:
             failures.append("%s slot %s -> %s (planned %s)" % (
                 model["name"], slot_name, current, planned))
             bad = True
+    skeleton = mesh.get_editor_property("skeleton")
+    if skeleton is None:
+        failures.append("%s skeletal mesh has no skeleton" % model["name"])
+        bad = True
     if not bad:
-        mesh_ok += 1
+        skeletal_mesh_ok += 1
 
-print("level=%s actors=%d arch=%d/%d props=%d/%d prop_ok=%d mesh_ok=%d/%d preview=%s mode=%s" % (
-    LEVEL, len(actors), sum(1 for label in arch_labels if label in by_label), len(arch_labels),
-    len(actual_prop_labels), len(expected_prop_labels), prop_ok, mesh_ok, len(plan["models"]),
-    preview is not None, mode_name))
+print("level=%s actors=%d arch=%d/%d props=%d/%d prop_ok=%d anim=%d/%d static=%d/%d "
+      "mesh_ok=%d/%d skel_mesh_ok=%d/%d preview=%s mode=%s" % (
+          LEVEL, len(actors), sum(1 for label in arch_labels if label in by_label), len(arch_labels),
+          len(actual_prop_labels), len(expected_prop_labels), prop_ok, anim_ok, anim_plan["animated"],
+          static_ok, anim_plan["static"], mesh_ok, static_mesh_total, skeletal_mesh_ok,
+          skeletal_mesh_total, preview is not None, mode_name))
 print("CHARMAKE_SCENE: %s failures=%d" % ("PASS" if not failures else "FAIL", len(failures)))
 for failure in failures[:40]:
     print("FAIL", failure)

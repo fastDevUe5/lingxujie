@@ -1,7 +1,7 @@
 # 任务卡：LXJ-507（character · 创建界面 103 道具 ANM 循环动画）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`368ff98`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -82,5 +82,6 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 提交：<short>；验收：<PASS 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Saved/Screenshots/LXJ507_*.png`
+- 提交：见 NEXT-SESSION 第 549 节；验收：PASS（`PROP_ANIM: PASS models=7 animated=11 static=25`；`CHARMAKE_SCENE: PASS failures=0` anim=11/11 static=25/25 skel_mesh_ok=7/7；`PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11`；`CHARMAKE_PANEL: PASS failures=0`）。
+- 偏差与风险：未与客户端播放逐帧对照；花瓣循环首尾不闭合（数据本身）；无 scale 轨对象按"首帧=绑定姿态"补常量 scale；`needs_chunk_transform` 沿用静态导出器启发式；骨骼名被 GBK 解码成乱码（两侧一致可匹配，UE 轨道/骨骼名规范化后正常绑定）；PIE 读骨骼需瞬态设 `AlwaysTickPoseAndRefreshBones`（L082）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 549 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 8 节 / `Saved/Screenshots/LXJ507_*.png`

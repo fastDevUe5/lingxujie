@@ -65,11 +65,16 @@ PREVIEW_TAG = "CreationPreview"
 PREVIEW_LABEL = "MX_CREATION_PREVIEW"
 MODEL_ROLL = 90.0
 MODEL_SCALE = 1.743
+# LXJ-507: the 7 animated login-prop models (11 placements) live under this Interchange import root;
+# the other 6 static models (flower03 x25) stay StaticMeshActors.
+ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
+ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 import build_moxiang_map as bm  # noqa: E402 - import only; build() does not run on import
 import prepare_103_props as props_data  # noqa: E402 - pure Python data side (glTF + plan)
+import prepare_103_prop_anim as prop_anim  # noqa: E402 - LXJ-507 animated prop data side
 
 
 def log(text):
@@ -476,9 +481,150 @@ def bind_prop_slots(model, mesh):
     return changed, problems
 
 
+def anim_asset_paths(stem):
+    """Interchange glTF layout measured by the LXJ-507 pilot: <root>/<stem>/<stem>/SkeletalMeshes/."""
+    name = ANIM_MESH_PREFIX + stem.upper()
+    folder = "%s/%s/%s/SkeletalMeshes" % (ANIM_ROOT, stem, stem)
+    return ("%s/%s.%s" % (folder, name, name),
+            "%s/%s_Anim.%s_Anim" % (folder, name, name))
+
+
+def anim_assets_in_folder(stem):
+    folder = "%s/%s" % (ANIM_ROOT, stem)
+    mesh = anim_asset = None
+    for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True, include_folder=False):
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.SkeletalMesh) and mesh is None:
+            mesh = asset
+        elif isinstance(asset, unreal.AnimSequence) and anim_asset is None:
+            anim_asset = asset
+    return mesh, anim_asset
+
+
+def import_anim_prop(model):
+    """Import one animated prop glTF through Interchange; existing assets are reused, never rebuilt."""
+    stem = model["name"]
+    mesh_path, anim_path = anim_asset_paths(stem)
+    mesh = unreal.EditorAssetLibrary.load_asset(mesh_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(mesh_path) else None
+    anim_asset = unreal.EditorAssetLibrary.load_asset(anim_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(anim_path) else None
+    if isinstance(mesh, unreal.SkeletalMesh) and isinstance(anim_asset, unreal.AnimSequence):
+        return mesh, anim_asset, False
+    if unreal.EditorAssetLibrary.does_asset_exist(mesh_path):
+        log("%-16s %s exists but is not the expected SkeletalMesh; leaving it alone" % (stem, mesh_path))
+        return None, None, False
+    source = os.path.join(ROOT, model["gltf"])
+    if not os.path.exists(source):
+        log("%-16s MISSING glTF %s (run py Tools/prepare_103_prop_anim.py)" % (stem, source))
+        return None, None, False
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "%s/%s" % (ANIM_ROOT, stem)
+    task.destination_name = ANIM_MESH_PREFIX + stem.upper()
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-16s animated glTF import failed: %s: %s" % (stem, type(error).__name__, error))
+        return None, None, False
+    try:
+        unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(
+            ["%s/%s" % (ANIM_ROOT, stem)], True, False)
+    except Exception:  # noqa: BLE001 - the scan is a convenience
+        pass
+    mesh = unreal.EditorAssetLibrary.load_asset(mesh_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(mesh_path) else None
+    anim_asset = unreal.EditorAssetLibrary.load_asset(anim_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(anim_path) else None
+    if not isinstance(mesh, unreal.SkeletalMesh) or not isinstance(anim_asset, unreal.AnimSequence):
+        mesh, anim_asset = anim_assets_in_folder(stem)
+    if not isinstance(mesh, unreal.SkeletalMesh) or not isinstance(anim_asset, unreal.AnimSequence):
+        log("%-16s animated glTF import produced mesh=%s anim=%s" % (
+            stem, mesh, anim_asset))
+        return None, None, False
+    log("%-16s imported animated mesh <- %s" % (stem, model["gltf"]))
+    return mesh, anim_asset, True
+
+
+def bind_anim_slots(model, mesh):
+    """Point the skeletal mesh's material slots at the projected M_LZ_103_PROP_* MICs."""
+    by_name = {}
+    for entry in model["materials"]:
+        by_name[entry["slot_name"].lower()] = normalize_object_path(entry["mic_asset"])
+    changed = 0
+    rebuilt = []
+    for slot in mesh.get_editor_property("materials"):
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        current = slot.get_editor_property("material_interface")
+        current_path = normalize_object_path(current.get_path_name()) if current else None
+        planned = by_name.get(slot_name.lower())
+        mic = unreal.EditorAssetLibrary.load_asset(planned) if planned else None
+        item = unreal.SkeletalMaterial()
+        item.set_editor_property("material_slot_name", slot_name)
+        if mic is not None and current_path != planned:
+            item.set_editor_property("material_interface", mic)
+            changed += 1
+        else:
+            item.set_editor_property("material_interface", current)
+        rebuilt.append(item)
+    if changed:
+        mesh.set_editor_property("materials", rebuilt)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    problems = []
+    slots = mesh.get_editor_property("materials")
+    if not slots:
+        problems.append("%s has no material slots" % model["name"])
+    for index, slot in enumerate(slots):
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        current = slot.get_editor_property("material_interface")
+        current_path = normalize_object_path(current.get_path_name()) if current else "none"
+        planned = by_name.get(slot_name.lower())
+        if planned is None or current_path != planned:
+            problems.append("%s slot %d %r -> %s (planned %s)" % (
+                model["name"], index, slot_name, current_path, planned))
+    return changed, problems
+
+
+def place_animated_prop(subsystem, row, mesh, anim_asset):
+    """One animated login prop: SkeletalMeshActor with single-node looping animation saved in AnimationData."""
+    location = unreal.Vector(*row["location"])
+    rotation = unreal.Rotator(pitch=row["rotation"][1], yaw=row["rotation"][2], roll=row["rotation"][0])
+    actor = subsystem.spawn_actor_from_class(unreal.SkeletalMeshActor, location, rotation)
+    if actor is None:
+        return None, "spawn failed %s" % row["label"]
+    actor.set_actor_label(row["label"])
+    component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    if component is None:
+        return None, "no SkeletalMeshComponent %s" % row["label"]
+    component.set_skeletal_mesh_asset(mesh)
+    component.set_editor_property("cast_shadow", bool(row["cast_shadow"]))
+    component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+    # FSingleAnimationPlayData is the part that serializes with the actor (SkeletalMeshComponent.h:
+    # transient Play/SetAnimation state is lost on load; AnimationData is applied by Initialize()).
+    data = component.get_editor_property("animation_data")
+    data.set_editor_property("anim_to_play", anim_asset)
+    data.set_editor_property("saved_looping", True)
+    data.set_editor_property("saved_playing", True)
+    data.set_editor_property("saved_position", 0.0)
+    data.set_editor_property("saved_play_rate", 1.0)
+    component.set_editor_property("animation_data", data)
+    component.set_animation(anim_asset)
+    component.play(True)
+    actor.set_actor_scale3d(unreal.Vector(*row["scale"]))
+    return actor, None
+
+
 def build_props():
     plan, gltf_files = props_data.build_plan()
     props_data.write_plan(plan, gltf_files)
+    anim_plan, anim_files = prop_anim.build_plan()
+    prop_anim.write_plan(anim_plan, anim_files)
+    animated_models = set(anim_plan["animated_models"])
+    static_models = {m["name"]: m for m in plan["models"]}
     masters = {
         "opaque": master_material("M_Moxiang_Building", False),
         "masked": master_material("M_Moxiang_Building_Masked", True),
@@ -494,6 +640,8 @@ def build_props():
     created_meshes = 0
     slot_problems = []
     for model in plan["models"]:
+        if model["name"] in animated_models:
+            continue
         mesh, created = import_prop_mesh(model)
         if mesh is None:
             continue
@@ -501,12 +649,41 @@ def build_props():
         changed, problems = bind_prop_slots(model, mesh)
         slot_problems.extend(problems)
         meshes[model["name"]] = mesh
-        log("%-16s mesh=%s slots=%d changed=%d problems=%d" % (
+        log("%-16s static mesh=%s slots=%d changed=%d problems=%d" % (
             model["name"], mesh.get_name(), len(mesh_slots(mesh)), changed, len(problems)))
+    anim_meshes = {}
+    created_anims = 0
+    for model in anim_plan["models"]:
+        mesh, anim_asset, created = import_anim_prop(model)
+        if mesh is None or anim_asset is None:
+            slot_problems.append("%s animated mesh/animation missing" % model["name"])
+            continue
+        created_anims += 1 if created else 0
+        changed, problems = bind_anim_slots(static_models[model["name"]], mesh)
+        slot_problems.extend(problems)
+        anim_meshes[model["name"]] = (mesh, anim_asset)
+        log("%-16s animated mesh=%s anim=%s length=%.4fs slots=%d changed=%d problems=%d" % (
+            model["name"], mesh.get_name(), anim_asset.get_name(),
+            anim_asset.get_editor_property("sequence_length"), len(mesh.get_editor_property("materials")),
+            changed, len(problems)))
     placed = 0
+    anim_placed = 0
+    static_placed = 0
     failures = []
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     for row in plan["placements"]:
+        if row["model"] in animated_models:
+            pair = anim_meshes.get(row["model"])
+            if pair is None:
+                failures.append("%s has no animated mesh" % row["label"])
+                continue
+            actor, failure = place_animated_prop(subsystem, row, pair[0], pair[1])
+            if failure:
+                failures.append(failure)
+                continue
+            placed += 1
+            anim_placed += 1
+            continue
         mesh = meshes.get(row["model"])
         if mesh is None:
             failures.append("%s has no mesh" % row["label"])
@@ -526,15 +703,18 @@ def build_props():
         component.set_editor_property("cast_shadow", bool(row["cast_shadow"]))
         actor.set_actor_scale3d(unreal.Vector(*row["scale"]))
         placed += 1
+        static_placed += 1
     for entry in plan["material_assets"]:
         if entry["name"] not in mic_by_name:
             slot_problems.append("missing MIC %s" % entry["name"])
-    log("props: %d of %d placed (%d model meshes, %d MICs, %d created meshes, %d created MICs, %d problems)" % (
-        placed, len(plan["placements"]), len(meshes), len(mic_by_name), created_meshes, created_mics,
-        len(slot_problems) + len(failures)))
+    log("props: %d of %d placed (anim=%d/%d static=%d/%d; %d static meshes, %d animated meshes, "
+        "%d MICs, %d created meshes, %d created MICs, %d created anims, %d problems)" % (
+            placed, len(plan["placements"]), anim_placed, anim_plan["animated"], static_placed,
+            anim_plan["static"], len(meshes), len(anim_meshes), len(mic_by_name), created_meshes,
+            created_mics, created_anims, len(slot_problems) + len(failures)))
     for item in (slot_problems + failures)[:16]:
         log("  PROP_PROBLEM: %s" % item)
-    return placed, len(plan["placements"]), len(slot_problems) + len(failures)
+    return placed, len(plan["placements"]), len(slot_problems) + len(failures), anim_placed, static_placed
 
 
 def build_terrain():
@@ -659,7 +839,7 @@ def main(argv):
     ensure_game_mode()
     placed_terrain = build_terrain()
     placed_arch = build_arch()
-    placed_props, total_props, prop_problems = build_props()
+    placed_props, total_props, prop_problems, anim_placed, static_placed = build_props()
     build_daylight()
     preview = build_preview_standin()
     saved = levels.save_current_level()
@@ -670,10 +850,13 @@ def main(argv):
         log("import cache not saved: %s" % error)
     set_camera()
     ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props and prop_problems == 0
-          and preview is not None)
-    log("CHARMAKE_SCENE_BUILD: %s (arch=%d/%d props=%d/%d terrain=%s preview=%s problems=%d)" % (
-        "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
-        placed_terrain is not None, preview is not None, prop_problems))
+          and anim_placed == prop_anim.EXPECTED_ANIMATED
+          and static_placed == prop_anim.EXPECTED_STATIC and preview is not None)
+    log("CHARMAKE_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
+        "preview=%s problems=%d)" % (
+            "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
+            anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
+            placed_terrain is not None, preview is not None, prop_problems))
 
 
 try:
