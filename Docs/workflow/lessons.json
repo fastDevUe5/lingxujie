@@ -1188,5 +1188,47 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L086",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "UE 显示整组为源 .mod 的镜像：导出加 mirror_gltf_x 反射（几何/骨架/动画/IBM 一致）+ 原始 UV",
+    "evidence": "PIE 探针 Bone38（源 +x=角色左）世界 y=-1896.6 = 相机右向(+Y)反侧；离线原始 UV 渲染 combo_replace_front.png 与参考 charmake_front.png 同向；镜像后 Bone38 y=-1863.4(屏幕右)；旧 --u-islands 只镜像 UV 岛内贴图（修字不修几何）",
+    "rule": "创建部件导出用 --mirror-x --no-part-mirror 且不传 --u-islands；镜像必须同时反射 POSITION/NORMAL/绕序/节点 TRS/动画轨道/IBM 共轭（glTF 列主序：行列恰一为 0 的项取反），不能只翻顶点",
+    "check": "py Tools/export_creation_parts.py --library all --check -> 34 part glTF(s) present；bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0",
+    "repro": "Saved/scratch/lxj512 离线核对：新 glTF 位置/法线=S*旧(max err 0)、节点 0 mismatch、IBM 绑定恒等 7.7e-7、stand_gum 姿态=S*旧(max err 0.0)",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj511_probe_pie_hand.py（PIE）-> Bone38 world y=-1863.4 在相机右向一侧；SlateInspector Screenshot LXJ512_charmake_pie.png 斜襟/垂带与参考同侧",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L087",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "Interchange 重导骨骼数变化的部件：旧骨架/物理资产残留会导致无法合并或包围盒暴涨",
+    "evidence": "m_hair03 旧 112 骨(含 __hair03_mirror) → 新 96 骨 glTF：LogInterchangeEngine Error '无法将骨骼树与现有骨架合并' exit 1，删旧目录重导 PASS；女性 base Interchange 生成的 PhysicsAsset 使 CalcBounds 报 253 cm（网格 149）→ PIE 相机退到墙后黑屏，清 mesh.physics_asset 后 149 cm",
+    "rule": "重导前删除骨骼集变化的旧部件目录（备份到 Saved/backup_*）；build_creation_parts.py 导入后清 PhysicsAsset 引用（预览部件不做物理）",
+    "check": "bash Tools/import_creation_libraries.sh -> FEMALE_LIBRARY_IMPORT: PASS + MALE_LIBRARY_IMPORT: PASS；日志 17 条 cleared physics asset",
+    "repro": "Saved/Logs/creation_male_import.log（修前）含 无法将骨骼树与现有骨架合并；重导 m_hair03 后 exit 0",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS；PIE 日志 camera target female (feet 0, head 149, height 149)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L088",
+    "date": "2026-12-17",
+    "area": "workflow",
+    "title": "Live Coding 只改内存：编辑器重启后 C++ 改动丢失；commandlet 关闭窗口顺带 UBT build_all --skip-level 落盘",
+    "evidence": "commandlet 重开编辑器后 CreationWeapon 缺失（LXJ509_PIE FAIL weapons=0）、OrbitYaw/CharacterYaw/固定机位回到旧 DLL 行为；live_compile.ps1 一次后恢复；再关编辑器跑 build_all.sh --skip-level Result Succeeded module 17:27:12 后重开无需 live_compile 即恢复",
+    "rule": "凡因 commandlet/打包关闭编辑器的窗口，先跑 bash Tools/build_all.sh --skip-level 把 Live-Coding-only 的 C++ 源码改动落盘；重开后先核对 CHARMAKE_PANEL/lxj509_probe_weapon 再验收",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded；重开后 bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py -> LXJ509_PIE: PASS",
+    "repro": "py Tools/live_compile.ps1 后检查磁盘 module mtime 不变（Live Coding patches in memory）",
+    "second_check": "Saved/Logs/LingXuJie.log 18:xx 启动后 CHARMAKE: fixed shot yaw 0 pitch -6 distance 260 出现（新模块生效）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

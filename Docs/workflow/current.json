@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-511 创建预览默认服装对齐参考（23000 轻罗衣 + 27000 土布鞋，衣/鞋替换 body/foot 组合 + 原始 UV）。下一步建议：预览整组左右手性核对（需整组部件重导）→ 武器行 1–5 模型 → 助手「香香」UI → 字体（需 owner）。",
+  "status": "in_progress",
+  "phase": "创建界面复刻修正：LXJ-512 创建部件库左右手性根因修正（导出统一 X 镜像 + 原始 UV，两性 34 部件重导 + commandlet 重导）。",
   "last_completed": {
     "id": "LXJ-511",
     "file": "Docs/tasks/LXJ-511-charmake-default-outfit-23000.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-511：creation_part_lists 按 CharMake 可见标签在 ItemList(GBK) 精确同名解析衣/鞋物品（轻罗衣→23000、土布鞋→27000；隐藏行 dwData 24250/28250 过期），base_parts=[衣,手,鞋] + centre_part=body（m_body01/w_body01，保持共享中心）；export_creation_parts 中心取 centre_part；export_mod_anim_gltf.mirror_u_islands 跳过 23000/27000 及 w 版（多 primitive 共用 UV accessor 被重复镜像搅乱，原始 UV 即与参考一致）；build_character.WEARABLE_PARTS 加新件；两性 base 重导出并在 GUI 重导入（男 8 槽 8 动画、女 3 槽 7 动画）；build_creation_scene stand-in 加默认发/脸 Leader Pose followers（MX_CREATION_PREVIEW_HAIR/FACE）；charmake_scene_check 断言 23000_mat/27000_mat 槽、无旧 23250_/27250_ 槽、followers。",
     "verified": "creation_part_lists --check PASS (42 sources, male base=23000,m_hand01,27000 centre=m_body01; female base=w23000,w_hand01,w27000 centre=w_body01)；export_creation_parts --library all --check 34 glTF；import_creation_base.py 8 slots/8 anims PASS；import_creation_base_w.py 3 slots/7 anims PASS；build_creation_scene.py preview stand-in feet 29.95 -> z -29.95 + followers leader pose set + CHARMAKE_SCENE_BUILD PASS；charmake_scene_check actors=65 base_slots=7 CHARMAKE_SCENE PASS failures=0；check_creation_parts_libraries CREATION_PARTS_LIBRARIES PASS slots_ok=22 failures=0；PIE 浮窗 charmake_panel_check CHARMAKE_PANEL PASS failures=0、lxj509_probe_weapon LXJ509_PIE PASS；截图 LXJ511_editor_view/zoom2、LXJ511_charmake_pie（男）、LXJ511_charmake_pie_female（女）；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (85 lessons, L084/L085)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-512",
+    "file": "Docs/tasks/LXJ-512-charmake-parts-handedness-mirror.md",
+    "objective": "导出器加 --mirror-x/--no-part-mirror，creation 部件全部原始 UV + X 镜像；两性 34 glTF 重导出并在 GUI 关闭时 commandlet 重导；重开编辑器验证 PIE/编辑器预览左右与参考同向。"
+  },
   "next_candidates": [
     {
       "scope": "character",

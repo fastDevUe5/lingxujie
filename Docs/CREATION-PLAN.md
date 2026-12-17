@@ -168,6 +168,17 @@ male=1 female=0` 与 4 处武器断言），独立探针 `LXJ509_PIE: PASS … m
 盲区：无女性官方参考图；PIE 姿态仍为剑姿（侧摆随腿展开，与站姿参考图观感不同）；预览整组左右手性与参考相反（既有
 部件库导出约定，未改）；未重跑 run_tests（无 C++ 改动）。证据见第 553 节。
 
+**创建预览左右手性根因修正（LXJ-512，2026-12-17 实测）**：UE 显示整组为源数据镜像（左手 `.mod` → 右 glTF → 左手
+UE 转换；PIE 探针 `Bone38` 在相机右向反侧，旧 `--u-islands` 只镜像贴图岛）。`export_mod_anim_gltf.py` 新增
+`mirror_gltf_x`（S=diag(-1,1,1) 反射 POSITION/NORMAL/绕序/节点 TRS/动画轨道/IBM 共轭）与 `--mirror-x` /
+`--no-part-mirror`；`export_creation_parts.py` 全部部件原始 UV + `--mirror-x --no-part-mirror`；34 部件重导出，
+GUI 关闭时 `Tools/import_creation_libraries.sh`（新增 `Tools/import_creation_male.py`，两性全库各一次 commandlet）
+重导，`build_creation_parts.py` 导入后清除 Interchange PhysicsAsset 引用（女性 base 包围盒 253→149，修 PIE 黑屏）；
+同一关闭窗口 `build_all.sh --skip-level` 把 Live-Coding-only C++ 落盘。`CHARMAKE_SCENE: PASS failures=0`（65 actors、
+base_slots=7、stand-in feet 48.85）、`CHARMAKE_PANEL: PASS`、`LXJ509_PIE: PASS`、`CREATION_PARTS_LIBRARIES: PASS`；
+截图 `LXJ512_charmake_pie.png`（男，斜襟/垂带与参考同侧）、`LXJ512_charmake_pie_female.png`、`LXJ512_editor_view.png`。
+盲区：无女性参考图；PIE 仍剑姿（参考站姿）；场景曝光/颜色未改。证据见第 554 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

@@ -185,6 +185,26 @@ def assign_materials(mesh, helpers, stem):
     return assigned
 
 
+def clear_physics_asset(mesh, stem):
+    """Preview parts do not simulate physics; drop the Interchange-generated PhysicsAsset reference.
+
+    LXJ-512 measured: after the mirrored re-import the female base's generated PhysicsAsset made
+    USkeletalMeshComponent::CalcBounds report 253 cm for a 149 cm mesh (PhysicsAsset->CalcAABB in
+    CalcMeshBound), so the PIE framing camera backed into the wall and the viewport rendered black.
+    With the reference cleared the component bounds equal the mesh bounds (149 cm, camera target
+    log "feet 0, head 149").
+    """
+    try:
+        physics = mesh.get_editor_property("physics_asset")
+        if physics is None:
+            return
+        mesh.set_editor_property("physics_asset", None)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        log("%-14s cleared physics asset %s (preview bounds)" % (stem, physics.get_name()))
+    except Exception as error:  # noqa: BLE001
+        log("%-14s physics asset clear failed: %s" % (stem, error))
+
+
 def main(argv):
     global DEST_ROOT
     check_only = "--check" in argv
@@ -239,6 +259,7 @@ def main(argv):
             # New materials are only visible to load_asset after a registry scan.
             rescan(helpers["MATERIAL_DIR"])
             assigned = assign_materials(mesh, helpers, stem)
+            clear_physics_asset(mesh, stem)
             report_animations(stem)
             log("%-14s %-58s %d slot(s)" % (stem, mesh.get_path_name().rsplit("/", 1)[-1], assigned))
             imported.append(True)

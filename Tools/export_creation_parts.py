@@ -131,8 +131,12 @@ def export(job, centre):
     if missing_clips:
         print("  %-14s MISSING %s" % (stem, ", ".join(clip + ".anm" for clip in missing_clips)))
         return False
+    # LXJ-512: the creation parts keep their authored UVs (no --u-islands: the per-island U mirror
+    # was a texture-only patch for the mirrored display) and are reflected across X at export time
+    # (--mirror-x) so UE shows them in the client's own left/right. --no-part-mirror disables the
+    # hair03-only internal mirror chain; the whole part is reflected uniformly instead.
     command = [sys.executable, EXPORTER, paths[0], ",".join(anims), output_path(stem)] + \
-              paths[1:] + ["--u-islands"]
+              paths[1:] + ["--mirror-x", "--no-part-mirror"]
     if centre:
         command += ["--centre"] + ["%.6f" % value for value in centre]
     if job["bones"]:

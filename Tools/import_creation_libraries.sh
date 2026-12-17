@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Import the female creation parts library and the corrected male hair 11-13 through the official
-# pythonscript commandlet. The GUI editor must be closed (batch import rule for >12 assets).
+# Import both creation parts libraries (female 17 + male 17) through the official pythonscript
+# commandlet. The GUI editor must be closed (batch import rule for >12 assets).
 #
 #   bash Tools/import_creation_libraries.sh
-# Expects the glTFs to exist: py Tools/export_creation_parts.py --library female
-#                              py Tools/export_creation_parts.py --library male --only m_hair_11,m_hair_12,m_hair_13
-# Prints FEMALE_LIBRARY_IMPORT: PASS and MALE_HAIR_IMPORT: PASS.
+# Expects the glTFs to exist: py Tools/export_creation_parts.py --library all
+# Prints FEMALE_LIBRARY_IMPORT: PASS and MALE_LIBRARY_IMPORT: PASS.
 # Keep this file ASCII-only.
 
 set -euo pipefail
@@ -41,5 +40,5 @@ run_import() {
 }
 
 run_import "FEMALE_LIBRARY_IMPORT" "Tools/import_creation_female.py" "creation_female_import.log"
-run_import "MALE_HAIR_IMPORT" "Tools/import_creation_male_hair.py" "creation_male_hair_import.log"
+run_import "MALE_LIBRARY_IMPORT" "Tools/import_creation_male.py" "creation_male_import.log"
 log "all creation library imports passed"

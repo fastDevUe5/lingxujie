@@ -420,7 +420,7 @@ def axis_angle_quat(axis, angle):
 
 
 def build(objects, animations, source_name, extra_objects=None, single_bone=False, mirror_whole=False,
-          centre_override=None):
+          centre_override=None, part_mirror=True):
     bones = [o for o in objects if o["marker"] == MOD_BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MOD_MESH_MARKER]
     mesh = meshes[0]
@@ -741,7 +741,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
     # B'=S*B*S and C'=S*C*S with S=diag(-1,1,1).
     mirror_joint_of_bone = {}
     hair03_meshes = [each for each in meshes if each.get("part") == "m_hair03"]
-    if hair03_meshes and not single_bone:
+    if hair03_meshes and not single_bone and part_mirror:
         bone_by_source_index = {bone["index"]: bone for bone in bones}
         # Option A of LXJ-450: only the merged creation preview mirrors the whole character, so the
         # reflected chain must cover every part's bones. The single-character export keeps the
@@ -817,7 +817,7 @@ def build(objects, animations, source_name, extra_objects=None, single_bone=Fals
     # Hair03's coordinated mirror is the only verified view exception. Option A (LXJ-450): the
     # complete preview (body/garment/hands/shoes/hair/face) uses the reflected chain together, so no
     # part is left on the authored side.
-    mirror_head_group = any(each.get("part") == "m_hair03" for each in meshes)
+    mirror_head_group = part_mirror and any(each.get("part") == "m_hair03" for each in meshes)
     if mirror_head_group:
         print("  whole preview: every part uses the coordinated source-X mirror")
     elif any(each.get("part") == "m_face01" for each in meshes):
@@ -1282,6 +1282,117 @@ def mirror_u_islands(gltf, blob):
     return bytes(buffer), flipped
 
 
+def mirror_gltf_x(gltf, blob):
+    """Reflect the whole glTF across its X plane (S = diag(-1, 1, 1)).
+
+    Why (LXJ-512): the .mod source coordinates are a left-handed (D3D8) frame while glTF is
+    right-handed. cp() copies source x straight into glTF x, and Interchange's right-to-left-handed
+    conversion then makes UE display the model as the mirror image of the original client (measured:
+    the sash-tail bone Bone38 sits at source +x = character's left, yet the UE preview shows it on
+    the camera's left; the offline raw-UV render of the same data matches the reference screenshot
+    Docs/reference/charmake_front.png). Reflecting the data here cancels that display mirror for the
+    creation parts while keeping every part consistent:
+      * vertex POSITION / NORMAL x negated; triangle winding reversed (accessor min/max updated);
+      * every node translation x negated; rotation (x, y, z, w) -> (x, -y, -z, w);
+      * animation translation / rotation output tracks treated by the same rules;
+      * every inverse bind matrix conjugated S * IBM * S (glTF stores them column-major).
+    Together these make the bind pose and every animated frame equal to S * (unmirrored frame), so
+    skinning stays consistent across base, hair and face parts. TEXCOORD_0/JOINTS/WEIGHTS/scale are
+    untouched. Deduplicates by accessor index because shared attribute accessors are common.
+    """
+    buffer = bytearray(blob)
+    formats = {5126: ("f", 4), 5125: ("I", 4), 5123: ("H", 2), 5121: ("B", 1)}
+
+    def layout(index):
+        accessor = gltf["accessors"][index]
+        view = gltf["bufferViews"][accessor["bufferView"]]
+        return accessor, view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+
+    def flip_vec3(index):
+        accessor, start = layout(index)
+        fmt, size = formats[accessor["componentType"]]
+        for i in range(accessor["count"]):
+            at = start + i * size * 3
+            x = struct.unpack_from("<" + fmt, buffer, at)[0]
+            struct.pack_into("<" + fmt, buffer, at, -x)
+        bounds = accessor.get("min"), accessor.get("max")
+        if bounds[0] and bounds[1] and len(bounds[0]) == 3:
+            accessor["min"] = [-bounds[1][0], bounds[0][1], bounds[0][2]]
+            accessor["max"] = [-bounds[0][0], bounds[1][1], bounds[1][2]]
+
+    def flip_quat4(index):
+        accessor, start = layout(index)
+        for i in range(accessor["count"]):
+            at = start + i * 16
+            x, y, z, w = struct.unpack_from("<4f", buffer, at)
+            struct.pack_into("<4f", buffer, at, x, -y, -z, w)
+
+    def flip_tangent4(index):
+        accessor, start = layout(index)
+        for i in range(accessor["count"]):
+            at = start + i * 16
+            x, y, z, w = struct.unpack_from("<4f", buffer, at)
+            struct.pack_into("<4f", buffer, at, -x, y, z, -w)
+
+    def reverse_winding(index):
+        accessor, start = layout(index)
+        fmt, size = formats[accessor["componentType"]]
+        for tri in range(0, accessor["count"] - 2, 3):
+            a, b = start + (tri + 1) * size, start + (tri + 2) * size
+            va = struct.unpack_from("<" + fmt, buffer, a)[0]
+            vb = struct.unpack_from("<" + fmt, buffer, b)[0]
+            struct.pack_into("<" + fmt, buffer, a, vb)
+            struct.pack_into("<" + fmt, buffer, b, va)
+
+    def conjugate_ibm(index):
+        accessor, start = layout(index)
+        for m in range(accessor["count"]):
+            base = start + m * 64
+            vals = list(struct.unpack_from("<16f", buffer, base))
+            for k in range(16):
+                # row = k % 4, col = k // 4 in the column-major layout: S*M*S negates the
+                # entries with exactly one x-index.
+                if (k % 4 == 0) != (k // 4 == 0):
+                    vals[k] = -vals[k]
+            struct.pack_into("<16f", buffer, base, *vals)
+
+    seen = set()
+    for mesh in gltf.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            attrs = primitive.get("attributes", {})
+            for key, flip in (("POSITION", flip_vec3), ("NORMAL", flip_vec3),
+                              ("TANGENT", flip_tangent4)):
+                if key in attrs and attrs[key] not in seen:
+                    seen.add(attrs[key])
+                    flip(attrs[key])
+            if "indices" in primitive and primitive["indices"] not in seen:
+                seen.add(primitive["indices"])
+                reverse_winding(primitive["indices"])
+    for node in gltf.get("nodes", []):
+        if "translation" in node:
+            node["translation"] = [-node["translation"][0]] + list(node["translation"][1:])
+        if "rotation" in node:
+            x, y, z, w = node["rotation"]
+            node["rotation"] = [x, -y, -z, w]
+    for skin in gltf.get("skins", []):
+        if "inverseBindMatrices" in skin and skin["inverseBindMatrices"] not in seen:
+            seen.add(skin["inverseBindMatrices"])
+            conjugate_ibm(skin["inverseBindMatrices"])
+    for animation in gltf.get("animations", []):
+        for channel in animation.get("channels", []):
+            path = channel.get("target", {}).get("path")
+            out = animation["samplers"][channel["sampler"]].get("output")
+            if out is None or out in seen:
+                continue
+            if path == "translation":
+                seen.add(out)
+                flip_vec3(out)
+            elif path == "rotation":
+                seen.add(out)
+                flip_quat4(out)
+    return bytes(buffer)
+
+
 def main():
     if len(sys.argv) < 4:
         print("usage: python export_mod_anim_gltf.py <mod> <anm> <out.gltf> [extra.mod ...] [--bones ref.mod]")
@@ -1293,6 +1404,14 @@ def main():
     # are already correct, so this stays opt-in rather than changing every glTF the project writes.
     u_islands = "--u-islands" in rest
     rest = [entry for entry in rest if entry != "--u-islands"]
+
+    # LXJ-512: reflect the whole exported glTF across X (see mirror_gltf_x) so the client's left/right
+    # survives the left-handed .mod -> right-handed glTF -> UE conversion. --no-part-mirror turns off
+    # the hair03-only internal mirror chain for pipelines that mirror every part themselves.
+    mirror_x = "--mirror-x" in rest
+    rest = [entry for entry in rest if entry != "--mirror-x"]
+    part_mirror = "--no-part-mirror" not in rest
+    rest = [entry for entry in rest if entry != "--no-part-mirror"]
 
     # One identity bone instead of the part's own skeleton: the vertices keep their authored values, so in
     # UE the mesh can be a SkeletalMesh attached to a bone and drawn under that bone's matrix - which is
@@ -1423,11 +1542,15 @@ def main():
 
     gltf, blob = build(objects, animations,
                        os.path.splitext(os.path.basename(mod_path))[0],
-                       extra_objects, single_bone, mirror_whole, centre_override)
+                       extra_objects, single_bone, mirror_whole, centre_override, part_mirror)
 
     if u_islands:
         blob, flipped = mirror_u_islands(gltf, blob)
         print("u-islands: mirrored %d UV island(s)" % flipped)
+
+    if mirror_x:
+        blob = mirror_gltf_x(gltf, blob)
+        print("mirror-x: reflected the whole model across X (positions, winding, nodes, animation, IBM)")
 
     folder = os.path.dirname(out_path)
     if folder and not os.path.isdir(folder):

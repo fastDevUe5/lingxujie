@@ -488,3 +488,76 @@ SlateInspector Screenshot → `LXJ511_charmake_pie.png`（男）、`LXJ511_charm
 铺在腿前、正面蓝前襟变窄，与站姿参考图观感不同）；预览整组**左右手性与参考图相反**（PIE 探针 `Bone38` 世界 y=-1896.6
 在相机右向 -Y 一侧；源数据 `Bone38` 在角色左 +x；属既有部件库导出/显示手性约定，LXJ-450 的整组镜像只在合并预览路径，
 本卡未改，会影响整组 17+19 部件）；材质名 `M_Char_m_moomyung_push` 为历史资产小写名；未跑 `run_tests.sh`（无 C++ 改动）。
+
+## 13. LXJ-512：创建部件库左右手性根因修正——导出统一 X 镜像 + 原始 UV（2026-12-17 实测）
+
+**背景**：LXJ-511 后角色服装已换成参考装（23000 + 27000），但预览整组左右与参考图相反（斜襟开口/青绿腰带垂带
+在 viewer-left，参考在 viewer-right）。owner：「从底层弄明白」。
+
+**根因（测量）**：
+
+- `.mod` 源坐标是左手系（D3D8：x 右、y 上、z 进屏），角色朝 −z；`Bip01 L Hand` 在源 +x（角色左），`Bone38`
+  （腰带垂带骨）在源 +x=+19.3。参考图正面垂带在观察者右侧 = 角色左 ✓ 正常视角。
+- `export_mod_anim_gltf.py::cp()` 直接把源 x 写进 glTF x（右手系），Interchange 再把 glTF（右手）转 UE（左手），
+  结果 **UE 显示为源数据的镜像**：PIE 探针 `Bone38` 世界 y=-1896.6（相机朝 +X，屏幕右=+Y，即垂带骨在屏幕左），
+  源 +x 却应出现在屏幕右。旧 `--u-islands` 只镜像贴图岛内 U（修了字/贴图），几何侧（斜襟/垂带/发型/五官）一直反。
+- 离线原始 UV 渲染（`Saved/scratch/lxj511/combo_replace_front.png`）与参考图同向；`stand_gum` 离线姿态渲染
+  `Saved/scratch/lxj511/texpose_gum.png` 与镜像前 PIE 截图同姿态同贴图（证 UE 渲染 = 源数据镜像而非贴图/姿态错）。
+
+**修改**：
+
+- `Tools/export_mod_anim_gltf.py`：新增 `mirror_gltf_x(gltf, blob)` 与 CLI `--mirror-x`：在 glTF 空间对整份数据
+  做 S=diag(-1,1,1) 反射——POSITION/NORMAL x 取反（min/max 同步）、TANGENT x 取反且 w 取反、索引三角交换 2/3
+  顶点反向绕序、所有节点 translation x 取反 + rotation (x,y,z,w)→(x,−y,−z,w)、动画 translation/rotation 轨道同规则、
+  IBM 共轭 S·IBM·S（列主序 16 浮点：行列恰有一个为 0 的项取反）；按 accessor 去重。新增 `--no-part-mirror` 停用
+  hair03 专用内部镜像链（`mirror_joint_of_bone` 块与 `mirror_head_group`），该链只服务合并预览路径。
+- `Tools/export_creation_parts.py`：创建部件导出命令去掉 `--u-islands`（全部部件作者原始 UV），改传
+  `--mirror-x --no-part-mirror`。
+- 离线验证镜像数学（`Saved/scratch/lxj512/creation_base_old.gltf` 备份对比新 glTF）：POSITION/NORMAL = S·旧（max err 0）、
+  绕序全部交换、节点 translation/rotation 全部共轭（0 mismatches）、IBM 绑定姿态恒等 max err 7.7e-7、
+  `stand_gum`/`stand_default` 多时刻蒙皮结果 = S·旧（max err 0.0）；身体 parts `m_hair03/w_face01/m_hair01` 绑定恒等
+  1.4e-6 内，`m_hair03` 由 112 骨（15 个 `__hair03_mirror` 节点）恢复为 96 骨。
+- `Tools/import_creation_male.py`（新，男性全库 commandlet 入口）+ `Tools/import_creation_libraries.sh`
+  改为 female + male 全库各一次 `UnrealEditor-Cmd.exe -run=pythonscript`（34 部件）。
+- 执行中两处实测回归与修法：
+  1) **m_hair03 骨架合并不上**：旧资产 112 骨（含 `__hair03_mirror`）与新 96 骨 glTF
+     `LogInterchangeEngine: Error ... 无法将骨骼树与现有骨架合并`，男性 commandlet exit 1。备份并删除
+     `Content/.../CreationParts/m_hair03` 后单独 commandlet 重导（`Saved/scratch/lxj512_import_m_hair03.py`）→ PASS；
+     再跑整库导入两性均 PASS（幂等）。
+  2) **女性 base 包围盒暴涨**：`SK_CreationBaseW` 网格 bounds 149 cm，但 Interchange 生成的
+     `SK_CreationBaseW_PhysicsAsset` 让 `USkeletalMeshComponent::CalcBounds`（`CalcMeshBound` 用
+     `PhysicsAsset->CalcAABB`）报 **feet -16 / head 237 / h 253**，PIE 取景相机按 253 后退到墙后 → 黑屏；
+     `build_creation_parts.py` 新增 `clear_physics_asset()`：导入/材质后把 mesh 的 `physics_asset` 置空并保存
+     （预览部件不做物理），清除后 bounds = 网格 bounds（女性 149、相机日志 `feet 0, head 149`、男性 `feet 49, head 197, height 148`）。
+- 编辑器关闭/重开窗口顺带 `bash Tools/build_all.sh --skip-level`（Result: Succeeded，module 17:27:12）：把
+  LXJ-508/509/510 等只走 Live Coding 的 C++ 改动落盘（此前磁盘 module 是 12:33，重开后曾丢失 CreationWeapon/
+  固定机位，只能再 `live_compile.ps1` 一次）。
+
+**验证**：
+
+```bash
+py Tools/export_creation_parts.py --library all --check
+# 期望：34 part glTF(s) present；creation_base / creation_base_w clips 7 支
+bash Tools/import_creation_libraries.sh
+# 期望：FEMALE_LIBRARY_IMPORT: PASS（17/17）；MALE_LIBRARY_IMPORT: PASS（17/17）；日志各 17 条 "cleared physics asset …"
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：preview stand-in bounds feet 48.85 -> actor z -48.85；followers leader pose set；
+#       CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py
+# 期望：CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0
+# 浮窗 PIE：
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # CHARMAKE_PANEL: PASS failures=0
+bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0
+```
+
+**截图/证据**：浮窗 PIE SlateInspector Screenshot → `Saved/Screenshots/LXJ512_charmake_pie.png`（男：斜襟/垂带回到
+观察者右侧同参考，剑在右手）与 `LXJ512_charmake_pie_female.png`（侠女 w23000 绿袍 + 白袜 + 青鞋，正常取景）；
+编辑器 `CaptureViewport` → `LXJ512_editor_view.png`、`LXJ512_editor_zoom.png`；PIE 探针 `Bone38` 世界 y=-1863.4
+（屏幕右，镜像前 -1896.6）；PIE 日志女性 `camera target … (feet 0, head 149, height 149)`；对比图
+`Saved/scratch/lxj512/ref_vs_pie512.png`。
+
+**盲区（不得声称）**：无女性官方参考图（女按同规则镜像，只验证渲染正常与同源）；参考图为游戏内站姿，PIE 仍是客户端
+剑姿 `stand_gum`（不动）；场景光/颜色差异未改；材质/贴图未改（只改 UV 方向与几何镜像）；未逐像素对照；未跑
+`run_tests.sh`（无 C++ 源码改动）。
