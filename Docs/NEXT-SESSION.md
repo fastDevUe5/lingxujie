@@ -14591,3 +14591,57 @@ py Tools/preflight.py
 3. **女性剑 w11210 / 武器朝向对照**：`w11210.mod` vs `11210.mod`；原 Titan 拳/弓站姿根骨抬高的头顶触顶问题随新站姿（m005/m008）换源后已消失（PIE 截图头顶不触顶），若 owner 有原作创建界面截图可对六行站姿做对照与命名复核。
 4. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
+
+## 558. LXJ-516 完成：世界玩家角色 stand/walk/run 动画源换回 man.chx 第 1/2/3 槽（m001/m002/m003，2026-12-17）
+
+### 结论
+
+- **LXJ-516 完成（owner「继续」→ next_candidates 原第 2 项，第 1 项气泡文字仍缺 AES 密钥）**：世界玩家角色（`ALXJCharacter` → `/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man`）的 `stand_default`/`walk_default`/`run_default` 三条动画从 Titan 家族（`Titan.pak` `stand_default.anm` + 研究区 `extracted/Titan/walk_default.anm`/`run_default.anm`）换回角色自己的动作表 `man.chx` 第 1/2/3 槽（`Character.pak` #2813/#2814/#2815 → `motion_sources/m001..m003.anm`）；`m_gum_01` 本就是 `Character.pak`（man.chx 第 282 槽）未动。
+- **根因（测量）**：旧玩家 glTF 的 stand/walk/run 根骨平移 `(0.035,0.362,-1.406)` / `(0.017,0.092,-1.446)` / `(-0.016,0.092,-1.436)`（glTF 米，泰坦模型坐标偏移；同文件 `m_gum_01` 是 `(0.001,0.177,-0.045)`）；世界玩家实际靠 C++ `FEET ONCE` 落地（LXJ-487：`soles 3828.3 capsule 3723.7 delta -104.6`）。`man.chx` 槽位排法实测补全：第 1 槽站姿 `m001`（2.000 s / 80 tracks）、第 2 槽默认行走 `m002`（0.800 s / 79 tracks，双脚交替，与武器 walk 组 m010..15 同构）、第 3 槽默认奔跑 `m003`（0.767 s / 83 tracks 抬腿跑）、第 4..9 槽六武器站姿（LXJ-515）、第 10..15 槽六武器 walk、第 16..21 槽六武器 run、第 282 槽 `m_gum_01`；m001/m002/m003 还带 `Bone_R`/`Bone_L` 武器挂点轨（m001 的 `Bone_R` 在 (-17.6,153.8,14.2) = 肩后横剑位；m004/m_gum_01 无挂点轨 → 跟手骨）。
+- **修改**：① `Tools/extract_character_sources.py`：`CHARACTER_MOTION_ANMS` 追加 `m002.anm`/`m003.anm`，跑一次写入 `Assets/Moxiang/client_sources/anm/`（sha `0a3dec67…`/`2cf59d07…`，与提取目录一致；不入 git）。② `Tools/export_player_character.py`：`CLIP_MOTIONS = {stand_default:m001, walk_default:m002, run_default:m003, m_gum_01:m_gum_01}`，改用 `lxj_sources.sources.anm(stem)` 解析（不再走 Titan/研究区 fallback），命令加 `--clip-names stand_default,walk_default,run_default,m_gum_01`（UE 资产名 `SK_Man<clip>` 不变），导出后读回 glTF 断言动画名 == CLIPS、源 basename == 槽位名，clip 行打印 `clip <name> <stem> <path>`。③ 重导 `Assets/Moxiang/ue_import/character_current/m_character_stand.gltf`；新旧对比 `nodes/meshes/skins/materials/scenes` 全同、mesh 视图/IBM 定义同，**只 animations 变**（通道 48/44/49/91 → 96/92/99/91）；根骨平移 delta 由 -1.40 m 变为 stand (0.003,0.046,-0.052) / walk (-0.004,0.006,-0.015) / run (0.002,0.025,-0.105) m。④ `bash Tools/uepy.sh Tools/build_player_character.py` 重导 UE 资产（未改 C++/材质/网格/武器/UV）。⑤ 文档 `Docs/CHARACTER-PLAYER-REBUILD.md` §6、`Docs/CREATION-SCENE-RESEARCH.md` §17、`Docs/CREATION-PLAN.md`、`Docs/CHARACTER-ASSETS.md` 引擎资产行、`Docs/workflow/lessons.json` L095、`Docs/WORKFLOW-CORE.md`（95 lessons）。
+- **验证要点**：`py Tools/extract_character_sources.py --check` → `RESULT: store complete`；`py Tools/export_player_character.py` → clip 行 `stand_default m001` / `walk_default m002` / `run_default m003` / `m_gum_01 m_gum_01`，`PLAYER_CHARACTER_EXPORT: PASS`；`PLAYER_CHARACTER_BUILD: PASS`（slots=15 bad_material=0 bones=95 Bone_R=True）；编辑器读回 `SK_Manstand_default` 2.000 s / `walk` 0.800 s / `run` 0.767 s / `m_gum_01` 2.033 s（导出器 time=ticks/4800）；`L_ReplicaMap17` PIE（`StartPIE {"options":{}}`）：`PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword`（`ANIM_STATE: Stand`）、`FEET ONCE: soles 3684.3 capsule 3705.8 delta +21.5`（旧 -104.6）、AutoDrive 日志 `CLIP -> Run (speed 34)` → `AUTODRIVE: swing at 2.5s` → `CLIP -> Sword (speed 495)` → `CLIP -> Stand (speed 0)`（另一轮 `CLIP -> Walk (speed 578)`）；HighResShot 截图 `Saved/Screenshots/LXJ516_player_stand.png`（Stand：双臂自然下垂，剑按 m001 的 `Bone_R` 挂点轨横在肩后）、`LXJ516_player_run.png`（Run）、`LXJ516_player_sword.png`（Sword `m_gum_01` 挥剑）；`StopPIE` → `load_map("/Game/Maps/L_CharMake")` → 视口相机设回 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`（actors=65）、`Status.ps1` level L_CharMake 65 actors、camera 2624,-1853,156、windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK (95 lessons, L095)`。
+
+### 官方机制三问
+
+1. **官方机制**：玩家角色仍是 `ACharacter` + `USkeletalMeshComponent` 单节点动画（`AnimationSingleNode`，`PlayAnimation` 循环）；本块只换动画源与 glTF 动画数据，不改导入/播放/C++ 状态机；动作源走 `Tools/extract_character_sources.py` 的 pak walk 写入 `lxj_sources` 的工程 source store（既有机制）。
+2. **官方名字**：`USkeletalMesh`/`USkeleton`/`AnimSequence`（既有）、glTF `animations[].name`（`--clip-names` 保持）、`FAnimSequence` 资产名 `SK_Manstand_default`/`SK_Manwalk_default`/`SK_Manrun_default`/`SK_Manm_gum_01`（`LXJCharacter.cpp` 路径未改）、glTF 节点 `Bone_R` 作为武器挂点（`AttachToComponent`，`player_weapon_check.py` 读回）、`EditorLoadingAndSavingUtils.load_map`、`UnrealEditorSubsystem.set_level_viewport_camera_info`。
+3. **与官方差**：`man.chx` 第 2/3 槽 = `walk_default`/`run_default` 由步态实测 + 槽位排法（1..3 默认 stand/walk/run、4..9 六武器站姿、10..15 六武器 walk、16..21 六武器 run）推出，无客户端源码枚举数值；世界角色持剑站立/跑用默认（非持械）clip（客户端持械会用 `walk_gum` 等，C++ 状态机只引入 4 条 clip，未改）；未逐帧对照客户端步频/速度（未改播放速率）；旧 `m_character_stand`（旧 namespace）保留未清。
+
+### 验证
+
+```bash
+py Tools/extract_character_sources.py --check
+# 期望：RESULT: store complete
+py Tools/export_player_character.py
+# 期望：clip stand_default m001 …；clip walk_default m002 …；clip run_default m003 …；clip m_gum_01 m_gum_01 …；
+#       PLAYER_CHARACTER_EXPORT: PASS (...character_current/m_character_stand.gltf)
+bash Tools/uepy.sh Tools/build_player_character.py
+# 期望：mesh=.../PlayerCharacter/.../SK_Man slots=15 bad_material=0 bones=95 Bone_R=True；PLAYER_CHARACTER_BUILD: PASS
+bash Tools/uepy.sh Tools/player_weapon_check.py   # L_ReplicaMap17 PIE 中
+# 期望：PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword
+bash Tools/uepy.sh Tools/charmake_scene_check.py  # 回到 L_CharMake 后
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+bash Tools/log_scan.sh
+# 期望：RESULT: 0 problem(s) worth reading
+py Tools/preflight.py
+# 期望：PREFLIGHT: ready
+```
+
+- 源：`extract_character_sources.py` 写入 `m002.anm`/`m003.anm`（store 16 anm）；`sha256` 与提取目录 `motion_sources/m002.anm`（`0a3dec67…`）、`m003.anm`（`2cf59d07…`）一致。
+- 导出：`py Tools/export_player_character.py` → 7 部件 + 4 clip（`m001/m002/m003/m_gum_01`），`u-islands: mirrored 56 UV island(s)`，`nodes=97 joints=96 animation channels=96`，`gltf_sha256: 804a1633…`，`PLAYER_CHARACTER_EXPORT: PASS`；新旧 gltf 对比：`nodes/meshes/skins/materials/scenes/scene` same，mesh accessor/视图 layout same，IBM layout same，animations `stand_default 48→96 / walk_default 44→92 / run_default 49→99 / m_gum_01 91→91` 通道，根骨平移 delta 见上。
+- UE：`build_player_character.py` → `import produced 22 asset(s)`、`materials: 15 slot(s) rebound from the old player, 15 importer instance(s) removed`、`slots=15 bad_material=0 bones=95 Bone_R=True`、`PLAYER_CHARACTER_BUILD: PASS`；读回 4 条 AnimSequence `2.000 / 0.800 / 0.767 / 2.033 s`，`SK_Man` 15 槽、bounds 高度 168.9 cm 不变。
+- 世界 PIE（`L_ReplicaMap17`，`StartPIE {"options":{}}`）：`player_weapon_check.py` → `PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword`、`WEAPON_TO_BONE_R_DISTANCE_CM: 0.000000`、`ANIM_STATE: Stand`；日志 `CLIPS: stand=ok walk=ok run=ok sword=2.03s`、`FEET: bind 168.88 cm, scale 0.953, sole -79.10, rel Z -14.59`、`FEET ONCE: soles 3684.3 capsule 3705.8 delta +21.5`（LXJ-487 旧 -104.6）；AutoDrive 状态切换日志 `CLIP -> Run (speed 34)`、`CLIP -> Walk (speed 578)`、`CLIP -> Stand (speed 0)`、`CLIP -> Run (speed 34)`、`AUTODRIVE: swing at 2.5s`、`CLIP -> Sword (speed 495)`、`CLIP -> Stand (speed 0)`；HighResShot 截图 `LXJ516_player_stand.png`（Stand：双臂下垂、剑按 `Bone_R` 挂点轨横在肩后）、`LXJ516_player_run.png`（Run 奔跑）、`LXJ516_player_sword.png`（Sword 挥剑，`anim_state=Sword`）。
+- 恢复：`StopPIE` → `load_map("/Game/Maps/L_CharMake")` → `unreal.UnrealEditorSubsystem.set_level_viewport_camera_info(2624,-1853,156, pitch -6.4, yaw 0.3)`（日志 `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4`）→ `charmake_scene_check.py` `CHARMAKE_SCENE: PASS failures=0`；`Status.ps1`：editor pid 12304、mcp listening、level L_CharMake 65 actors、camera 2624,-1853,156、windows none。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK (95 lessons, L095)`。
+
+### 覆盖与盲区
+
+- **覆盖**：`m002/m003` 从固定客户端 `Character.pak` 提取并 sha 核对；导出 glTF 动画名与源槽位断言；新旧 glTF 结构对比（仅 animations 变、根骨平移 delta）；UE 重导资产读回（4 条 AnimSequence 长度、15 槽/95 骨/Bone_R、bounds 高度）；`L_ReplicaMap17` PIE 武器挂点、FEET 落地、AutoDrive 状态切换（Run/Walk/Sword/Stand）与三张 HighResShot 截图；恢复 `L_CharMake`、创建机位与场景读回；日志/工作流/数据/教训门禁。
+- **盲区**：`man.chx` 第 2/3 槽 = walk/run 由步态实测 + 槽位排法推出（无客户端源码枚举数值）；世界角色持剑用默认（非持械）clip（C++ 状态机只 4 条 clip，未实现持械 `walk_gum` 等）；未逐帧对照客户端步频/速度；世界外观（性别/发型/脸型）仍未应用；`m001` 的 `Bone_R` 肩后横剑位未做客户端像素对照；未跑 `run_tests.sh`（无 C++ 改动）；未做打包 cook。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **气泡文字（助手对话 150 条）**：需研究区取回 CMHFile base **15042016** 的 AES 密钥（145 个 blocked 记录）；拿到后把文本灌入 `HelperSpeechText`（当前留空）并逐页验证。
+2. **女性剑 w11210**：`w11210.mod` 与 `11210.mod` 同为 190 顶点/310 三角/同 UV 同拓扑，但顶点位置不同（`11210` z 长 157 cm、`w11210` z 长 115 cm，bounds 不同，非 X 镜像）——女性武器行 0 仍用 `SM_PlayerSword`；可把 w11210 走现有武器管线导入为女性剑并接 `SetPreviewWeaponVisible` 行 0（需核对 `gum2` 材质/挂点朝向）。
+3. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
+4. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
