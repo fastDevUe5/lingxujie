@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "done",
-  "phase": "创建界面复刻修正：LXJ-512 完成——创建部件库左右手性根因修正（导出 --mirror-x + 原始 UV，34 部件 commandlet 重导，PhysicsAsset 清除，C++ UBT 落盘）。",
+  "status": "in_progress",
+  "phase": "创建界面复刻修正：LXJ-513 创建预览武器行 1–5 模型接入（拳 13210/w13210、刀 15210/w15210、枪 17250/w_17250、弓 19210/w19210 挂 Bone_L、暗器 21210_r/_l 与 w21210_r/_l 挂 Bip01 R/L Forearm）。",
   "last_completed": {
     "id": "LXJ-512",
     "file": "Docs/tasks/LXJ-512-charmake-parts-handedness-mirror.md",
@@ -11,12 +11,12 @@
     "summary": "LXJ-512：创建预览整组左右与参考相反的根因是 .mod 左手系源坐标被 cp() 直接写入右手 glTF、Interchange 右手→左手转换后 UE 显示为源数据镜像（PIE 探针 Bone38 在屏幕左，参考垂带在观察者右）。export_mod_anim_gltf.py 新增 mirror_gltf_x + --mirror-x（S=diag(-1,1,1) 反射：POSITION/NORMAL x 取反、TANGENT x/w、绕序交换、节点/动画 translation x + 四元数 (x,-y,-z,w)、IBM 共轭 S·IBM·S）与 --no-part-mirror；export_creation_parts.py 去掉 --u-islands、全部部件作者原始 UV；34 个创建部件 glTF 重导出（m_hair03 由 112 骨恢复 96 骨）；新增 import_creation_male.py，import_creation_libraries.sh 两性全库官方 pythonscript commandlet 导入；build_creation_parts.py 新增 clear_physics_asset()（Interchange 自动 PhysicsAsset 使女性 base CalcBounds 253 cm 致 PIE 相机退进墙黑屏，清除后 149 cm）；关闭窗口顺带 build_all.sh --skip-level 把 LXJ-508/509/510 Live-Coding C++ 落盘。",
     "verified": "export_creation_parts --library all --check 34 glTF；离线镜像数学 POSITION/NORMAL=S·旧 max err 0、绕序全交换、节点共轭 0 mismatch、IBM 绑定恒等 7.7e-7、stand_gum 蒙皮=S·旧 max err 0.0；FEMALE_LIBRARY_IMPORT PASS 17/17 + MALE_LIBRARY_IMPORT PASS 17/17（各 17 条 cleared physics asset）；build_creation_scene preview stand-in feet 48.85 -> z -48.85 CHARMAKE_SCENE_BUILD PASS；charmake_scene_check CHARMAKE_SCENE PASS failures=0 actors=65 base_slots=7；check_creation_parts_libraries CREATION_PARTS_LIBRARIES PASS slots_ok=22 failures=0；浮窗 PIE charmake_panel_check CHARMAKE_PANEL PASS failures=0、lxj509_probe_weapon LXJ509_PIE PASS；探针 Bone38 世界 y=-1863.4（屏幕右），女性相机 target feet 0 head 149；截图 LXJ512_charmake_pie.png / LXJ512_charmake_pie_female.png / LXJ512_editor_view.png / LXJ512_editor_zoom.png；StopPIE 后 camera 2624,-1853,156 windows none；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (88 lessons, L086-L088)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-513",
+    "file": "Docs/tasks/LXJ-513-charmake-weapon-rows-1-5.md",
+    "objective": "创建预览武器行 1–5 模型接入：镜像 glTF 导出 12 模型 + 5 材质，官方 Interchange 导入 CharMakeWeapons，C++ 按客户端 ShowWeapon 挂点显隐（拳 Leader Pose follower），PIE 逐行验证与截图。"
+  },
   "next_candidates": [
-    {
-      "scope": "character",
-      "reason": "武器行 1–5 模型接入：拳 13210/w13210（96 骨蒙皮件，k01.tga）、刀 15210/w15210（do2.tga）、枪 17250/w_17250（17250.tga）、弓 19210/w19210（19210.tga，挂 Bone_L）、暗器 21210+_r/_l / w21210（jukwhachim.tga/21210.tga，挂 Bip01 R/L Forearm）；映射见 CHARACTER-WEAPON §7；资产可能 >12 → pilot + commandlet。"
-    },
     {
       "scope": "character",
       "reason": "助手「香香」UI：Image/2D/helper.tif、InterfaceScript/Helper.bin（decoded）、HelperSpeech_List.bin（decoded）、Helper_Msg.bin（blocked）；HELPERMGR->Init/ShowRespect(1) + 武器 dwHelperData 2/4/3/5/6/7。"
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：人物角色这块问题还是很大；要求从底层弄明白而不是问和猜 → LXJ-512 已从数据手性根因修正（镜像 + 原始 UV，两性 34 部件重导），PIE/编辑器预览与参考同向；下一步按 next_candidates 第 1 项（武器行 1–5 模型接入）或等 owner 指定。"
+  "owner_instruction": "owner 2026-12-17：继续 → LXJ-513 武器行 1–5 模型接入（按 next_candidates 第 1 项）。"
 }
