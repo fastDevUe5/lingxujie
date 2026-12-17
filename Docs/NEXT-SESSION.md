@@ -14218,3 +14218,41 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. Widget Blueprint 面板 pilot（可选，需 owner 决定）。
 4. 小清理（可选，需 owner 决定）：骨骼名按 cp949 正确解码重导、删除导入产生的模型私有 `Materials/` 占位 MIC 与未用的 7 个静态 `SM_LZ_103_PROP_*` 网格。
 5. 世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 550. LXJ-508 完成：创建界面复刻修正——预览移入 103 客栈大厅 + 默认服装/靴子贴图换回参考装（2026-12-17）
+
+## 550. LXJ-508 完成：创建界面复刻修正——预览移入 103 客栈大厅 + 默认服装/靴子贴图换回参考装（2026-12-17）
+
+### 结论
+
+- **LXJ-508 完成：owner「人物创建这块复刻程度很差的」两项最大可见偏差已修**。① **场景/机位**：预览角色从 A 聚落 `wall01` 墙外 `(2000,-2750,0)` 移进 103 A 聚落客栈大厅过道 `(3160,-1880,0)`（引擎 `x 1000–4344, y -2606..-1026` 室内区，木地板/长桌区从 x≈3140 起；背后是长桌长凳、桌上酒坛碟子、木柱+两盏灯笼、红窗格墙、楼梯栏杆，对应 owner 原作截图 ④ 的室内元素，由 `Saved/scratch/lxj508_probe_views.py` 的 CaptureViewport 机位探针 + 几何 clearance 网格选定）；PIE 固定机位改 `OrbitYaw=0 / OrbitPitch=-6`（从西向东看），新增非反射 `ALXJCharMakePawn::SetCharacterYaw(float)`，`ALXJCharMakeGameMode::StartPlay` 调 `SetCharacterYaw(-90)` 让角色默认面向镜头；`ApplyCamera` 取景算法/FOV/60% 身高/角色偏左 30cm 偏移不动；编辑器默认视角同步 `CAMERA_EYE=(2624,-1853,156)` / `CAMERA_TARGET=(3160,-1850,96)`，关卡 stand-in `STANDIN_YAW=-90`。② **默认外观**：`Tools/build_creation_parts.py::assign_materials` 接入 `build_character.TEXTURE_OVERRIDES`；既有 `SK_CreationBase` 用 `Saved/scratch/lxj508_fix_base_materials.py` 重指派并保存：23250_mat1..4 → `M_Char_sm_dress02_push`（青绿腰带/蓝衣，不再是红腰带白裤 `sm_dress01`）、27250_mat0..1 → `M_Char_m_foots_push`（深色布靴，不再是红金 `M_kinrin_s`），其余槽不变（changed=6 saved=True）；`charmake_scene_check.py` 新增 base 材质槽断言（`base_slots=6`）与 `SPOT=(3160,-1880,0)`。
+- **验证**：GUI 内 `bash Tools/uepy.sh Tools/build_creation_scene.py` → `preview stand-in at (3160, -1880, 0)`、`editor camera at 2624, -1853, 156 yaw 0.3 pitch -6.4`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`（0 新建资产）；`Tools/live_compile.ps1` → `result: Live coding succeeded`；`Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`（`actors=62 … anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 base_slots=6 preview=True mode=LXJCharMakeGameMode`）；浮窗 PIE `charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`（`INFO rotation: target yaw 240.0, sex-0 parts 17, parts off yaw 0, reset character 270.00 base -90.0`）；SlateInspector Screenshot → `Saved/Screenshots/LXJ508_charmake_pie.png`（角色在客栈大厅过道、青绿腰带蓝衣 + 深色布靴、面向镜头居中偏左；背后长桌长凳/酒坛/木柱灯笼/红格墙/楼梯；右下面板与上下登录条不变）；`StopPIE`，编辑器留 `L_CharMake`、视口=新创建视角 `2624,-1853,156 yaw 0 pitch -6.4`、`windows: none`；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro check OK`（82 lessons）。
+- 未做/盲区：没有 owner 的原作截图 ④ 文件可逐像素对照，室内元素按探针截图人工选定；103 arch 无屋顶（顶视开放），镜头右上看得到远处天空/地面与蓝色 `sky_creation00` 一小块（未改几何）；角色裤腿在 `sm_dress02` 下仍偏白（旧记录的白内衬/UV 岛问题，未修 UV）；默认站姿仍是 `stand_gum`，但预览没有手持武器网格（空手剑姿观感待补，`Docs/CHARACTER-WEAPON.md`：12050 剑 → 11210.mod）；女性 base（`w23250→map10.tga`、`w27250→w_kirin_s.tif`）无参考证据未改；HUD 字体与助手「香香」未做；C++ 只走 Live Coding（磁盘模块仍是 12:33 构建，下次真实 UBT/打包才落盘）；未重跑 `run_tests.sh`（改动仅机位常数 + 非反射 setter）。
+
+### 官方机制三问
+
+1. **官方机制**：创建预览继续走官方骨架：独立关卡 + `ALXJCharMakeGameMode`（一图一 GameMode/WorldSettings）+ 玩家 Pawn 的 `UCameraComponent` 固定机位（`ALXJCharMakePawn::ApplyCamera` 用 `UCameraComponent::SetWorldLocation/SetWorldRotation`）；预览部件 `ASkeletalMeshActor` + `USkeletalMeshComponent`（`SetLeaderPoseComponent` 跟随 base）；材质槽用 `USkeletalMeshComponent` 所属 `USkeletalMesh::materials`（`unreal.SkeletalMaterial` 整个数组重写，同 `build_character.rebuild_slots`）；编辑器默认视角 `UUnrealEditorSubsystem::set_level_viewport_camera_info`。
+2. **官方名字**：`ALXJCharMakePawn::SetCharacterYaw`、`ALXJCharMakeGameMode::StartPlay`、`UUnrealEditorSubsystem::set_level_viewport_camera_info`、`unreal.SkeletalMaterial`、`USkeletalMesh::set_editor_property("materials", …)`、`UMaterialInstanceConstant`（`M_Char_sm_dress02_push` / `M_Char_m_foots_push`）、`USkeletalMeshActor`、`CaptureViewport(captureTransform)`（探针）、`SlateInspectorToolset.Screenshot`（PIE 证据）。
+3. **与官方差**：场景本身是原作 103 的静态几何（arch STM 导出）在 UE 关卡里的常规摆放，没有自制渲染/相机系统；角色朝向由 `CharacterYaw` 驱动（模型 yaw 0 朝 -Y，镜头朝 +X 时取 -90）；参考服装选择用 `build_character.TEXTURE_OVERRIDES` 既有约定，未新造覆盖机制。
+
+### 验证
+
+- `bash Tools/uepy.sh Tools/build_creation_scene.py` → `preview stand-in at (3160, -1880, 0) tag CreationPreview`；`editor camera at 2624, -1853, 156 yaw 0.3 pitch -6.4`；`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`；`saved /Game/Maps/L_CharMake (saved=True)`。
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `result: Live coding succeeded`（module 仍 12:33，patch 在内存）。
+- `bash Tools/uepy.sh Saved/scratch/lxj508_fix_base_materials.py` → `TEXTURE_OVERRIDES={'23250': 'sm_dress02', '27250': 'm_foots'}`、`23250_mat1..4 -> M_Char_sm_dress02_push`、`27250_mat0..1 -> M_Char_m_foots_push`、`changed=6 saved=True`，读回一致。
+- `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=62 arch=20/20 props=36/36 prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 base_slots=6 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`。
+- 浮窗 PIE（`StartPIE PlayMode_InEditorFloating`）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 240.0, sex-0 parts 17, parts off yaw 0, reset character 270.00 base -90.0`；`SlateInspector Windows list` 有 `LingXuJie 预览 [NetMode: Standalone 0]`（index 2）→ select → `Screenshot` → `Saved/Screenshots/LXJ508_charmake_pie.png`（1220544 bytes）；`StopPIE`；`Tools/Status.ps1` → `camera 2624, -1853, 156 yaw 0 pitch -6.4`、`windows: none`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → `RESULT: OK`（82 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：新 `CHAR_SPOT`/相机/stand-in yaw 在 builder 日志、`charmake_scene_check.py`（`SPOT`）与编辑器视角读回；PIE 固定机位（`OrbitYaw=0`、`CharacterYaw=-90`）经面板检查 rotation 断言与 Slate 截图确认；`SK_CreationBase` 槽断言进 durable 工具（`base_slots=6`）且读回一致；`build_creation_parts.py` 未来重建沿用 `TEXTURE_OVERRIDES`；截图 `LXJ508_charmake_pie.png`；探针图 `Saved/Screenshots/lxj508_probe/`。
+- **盲区**：无可逐像素对照的原作截图 4 文件（室内构图按探针截图人工选定）；103 arch 无屋顶、远处 sky_plane 入镜；裤腿偏白（UV 未修）；预览无手持武器（空手剑姿）；女性 base 未改；字体/助手「香香」未做；C++ 仅 Live Coding（磁盘模块 12:33）；未跑 `run_tests.sh`。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **创建预览手持武器网格**：客户端 `CreateNewCharacter` 把 `WearedItemIdx[eWearedItem_Weapon]`（默认 12050 剑 → `11210.mod`）带入角色；预览现在是空手剑姿。需查 `Docs/CHARACTER-WEAPON.md` / 六件武器模型映射（12050/14050/16050/18050/20050/22050）与握持骨/socket（玩家角色 `PlayerSword` 用 `Bone_R`，LXJ-487），`SkeletalMeshActor` 战斗姿态上挂武器组件并随武器行切换。
+2. **衣服裤子 UV/贴图**：`sm_dress02` 下裤腿偏白（白内衬/UV 岛）按参考 `Docs/reference/charmake_front.png` 逐块核对；女性 base 贴图（`map10.tga`/`w_kirin_s.tif`）是否有参考证据。
+3. **助手「香香」UI**：固定客户端 `Image/2D/helper.tif`、`Image/InterfaceScript/Helper.bin`（decoded）、`Image/HelperSpeech_List.bin`（decoded）、`Image/Helper_Msg.bin`（blocked 15042016）；`HELPERMGR->Init(); ShowRespect(1)` + 武器 `dwHelperData` 2/4/3/5/6/7 触发提示。
+4. 字体（#FONTIDX 2）：需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。
+5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
