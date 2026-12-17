@@ -1,7 +1,7 @@
 # 任务卡：LXJ-508（character · 创建界面复刻修正：客栈室内机位 + 默认服装/靴子贴图）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`50f26f5`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -84,5 +84,6 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 提交：<short>；验收：<PASS 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Saved/Screenshots/LXJ508_*.png`
+- 提交：见 NEXT-SESSION 第 550 节；验收：PASS（`CHARMAKE_SCENE_BUILD: PASS … anim=11/11 static=25/25 problems=0`；`Live coding succeeded`；`CHARMAKE_SCENE: PASS failures=0` base_slots=6 preview=True；`CHARMAKE_PANEL: PASS failures=0`）。
+- 偏差与风险：无可逐像素对照的原作截图 4；103 arch 无屋顶/远处 sky_plane 入镜；裤腿在 sm_dress02 下仍偏白（UV 未修）；预览无手持武器；女性 base 未改；C++ 仅 Live Coding（磁盘模块仍 12:33）；未重跑 run_tests。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 550 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 9 节 / `Saved/Screenshots/LXJ508_charmake_pie.png`

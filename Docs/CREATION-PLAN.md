@@ -125,6 +125,16 @@ PhysicsAsset/AnimSequence），`build_creation_scene.py` 把 11 个有动画 pla
 `CHARMAKE_PANEL: PASS failures=0`；外景隔约 1 s 两帧 `LXJ507_exterior_t2/t3.png` 像素差 2.89% 集中在树/花/灯区。
 盲区：未逐帧对照客户端播放；花瓣循环首尾不闭合（数据本身）；ANM 第四轨未做。证据见 `Docs/NEXT-SESSION.md` 第 549 节。
 
+**复刻修正（LXJ-508，2026-12-17 实测）**：owner「人物创建这块复刻程度很差的」：① 预览角色从 A 聚落墙外
+`(2000,-2750,0)` 移到 103 A 聚落客栈大厅过道 `(3160,-1880,0)`（背后长桌长凳/酒坛/木柱灯笼/红格墙/楼梯，探针
+`lxj508_probe` 选定），PIE 固定机位改 `OrbitYaw=0 / OrbitPitch=-6`、`ALXJCharMakePawn::SetCharacterYaw(-90)` 面向
+镜头，编辑器视角同步 `CAMERA_EYE=(2624,-1853,156)`/`CAMERA_TARGET=(3160,-1850,96)`；② `build_creation_parts.assign_materials`
+接入 `build_character.TEXTURE_OVERRIDES`，`SK_CreationBase` 23250→`M_Char_sm_dress02_push`（青绿腰带蓝衣）、
+27250→`M_Char_m_foots_push`（深色布靴），`charmake_scene_check.py` 增加 base 材质槽断言（`base_slots=6`）。
+`CHARMAKE_SCENE: PASS failures=0`、`CHARMAKE_PANEL: PASS failures=0`，PIE 截图 `Saved/Screenshots/LXJ508_charmake_pie.png`
+（角色在客栈大厅、青绿腰带蓝衣 + 深色靴、面向镜头居中偏左、面板/登录条不变）。盲区：无原作截图 4 逐像素对照；103 arch
+无屋顶；裤腿在 sm_dress02 下仍偏白（UV 未修）；预览无手持武器；女性 base 未改；字体/助手未做。证据见第 550 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。
@@ -254,7 +264,9 @@ CREATE-003 的 103 场景已装进 `L_CharMake`：LXJ-492 的 A 聚落 8 组 + L
 + LXJ-505 的 `103.hfl` 瓦片地面（`M_LZ_103_GroundTile`）+ 平地形（`CHARMAKE_SCENE: PASS failures=0`、PIE 面板回归 PASS）；
 LXJ-506 的顶/底登录条 UI（`T_LoginBarTop/Bottom`，PIE 面板回归 PASS）；LXJ-507 的 11 个有 `.anm` 的道具
 改为 SkeletalMesh + AnimSequence 循环播放（`PROP_ANIM_PIE: PASS animated=11 ... moved=11`，25 个 flower03 仍静态，
-PIE 面板回归 PASS）；参考截图逐项对照仍未做；相机仍固定机位。
+PIE 面板回归 PASS）；LXJ-508 把预览角色/固定机位移到 103 A 聚落客栈室内（背后长桌长凳/酒坛/柱子灯笼/楼梯）
+并把 `SK_CreationBase` 默认服装/靴子改为 `M_Char_sm_dress02_push`/`M_Char_m_foots_push`（`CHARMAKE_SCENE`/`CHARMAKE_PANEL` PASS）；
+参考截图逐项对照仍未做；相机仍固定机位。
 CREATE-004 的创建预览整组旋转跟随（LXJ-493）已在 PIE 验证：`CHARMAKE_PANEL: PASS failures=0`，
 报告 `INFO rotation: target yaw 330.0, sex-0 parts 17, parts off yaw 0, reset character 0.00 base 0.0`；
 真实 RMB+Mouse2D 的输入映射本次未重新注入（沿用 2026-11-30 的 `INPUT: rotate drag ... -> character yaw 269`），

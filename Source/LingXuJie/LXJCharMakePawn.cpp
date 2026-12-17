@@ -262,6 +262,12 @@ void ALXJCharMakePawn::AddOrbitInput(const FVector2D& Delta)
 	ApplyCamera();
 }
 
+void ALXJCharMakePawn::SetCharacterYaw(float InYaw)
+{
+	CharacterYaw = FMath::Fmod(InYaw + 360.f, 360.f);
+	ApplyCamera();
+}
+
 void ALXJCharMakePawn::AddZoom(float Amount)
 {
 	if (FMath::IsNearlyZero(Amount))

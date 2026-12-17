@@ -269,3 +269,60 @@ bash Tools/uepy.sh Tools/charmake_scene_check.py
 FName 比较不区分大小写，轨道正常绑定）；PIE 读骨骼前需把组件瞬态设为 `AlwaysTickPoseAndRefreshBones`
 （默认 `OnlyTickPoseWhenRendered`，不可见 prop 只推进时间不刷新 Pose，见 L082）；导入产生的模型私有
 `Materials/<slot>` 占位 MIC（每模型 1 个）未删。
+
+## 9. LXJ-508：创建界面复刻修正——客栈室内机位 + 默认服装/靴子贴图（2026-12-17 实测）
+
+**背景**：owner「人物创建这块复刻程度很差的」。旧预览站在 A 聚落 `wall01` 墙外 `(2000,-2750,0)` 看红窗墙背面，
+而且 `SK_CreationBase` 的 23250/27250 槽用的是 MOD 默认贴图 `sm_dress01`（红腰带白裤）/`M_kinrin_s`（红金靴）
+——与 `Docs/reference/charmake_front.png` 的默认装（青绿腰带、蓝裤、深色布靴）不符。
+
+**场景/机位（实测）**：
+
+- 103 A 聚落客栈大厅（owner 原作截图 ④ 的室内元素：长桌长凳、酒坛、木柱+灯笼、红窗格墙、楼梯）在引擎坐标
+  `x 1000–4344, y -2606..-1026`，地板 z=0；木地板/长桌区从 x≈3140 起。用 `Saved/scratch/lxj508_probe_views.py`
+  （CaptureViewport 临时机位，未动编辑器相机）探了 `(2600,-1900,170)` 朝 +X 等 20 个机位，选到从西向东看
+  （yaw≈0）的构图：左侧红格墙、中间木柱与两盏灯笼、两侧长桌长凳与桌上酒坛/碟、右侧楼梯栏杆、背景天空。
+  几何 clearance 网格（radius 60cm、z 5–190）确认 `(3160,-1880,0)` 在桌前过道空地，且 `x≤2530` 与
+  `(2400..2510,-1770/-1920)` 一带被柱/挂件遮挡（相机别放进去）。
+- 新值：`Tools/build_creation_scene.py` `CHAR_SPOT=(3160,-1880,0)`、`CAMERA_EYE=(2624,-1853,156)`、
+  `CAMERA_TARGET=(3160,-1850,96)`（编辑器视角 yaw 0.3° pitch -6.4°）、stand-in `STANDIN_YAW=-90`（编辑器里也面向镜头）；
+  `charmake_scene_check.py` `SPOT` 同步。
+- PIE 固定机位（`ALXJCharMakeGameMode::StartPlay`）：`OrbitYaw=0`、`OrbitPitch=-6`、`TargetHeight=88`（其余取景算法
+  `ALXJCharMakePawn::ApplyCamera` 不动：FOV 50、身高 60%、LookAt 右移 30cm 让角色偏左）；新增非反射
+  `ALXJCharMakePawn::SetCharacterYaw(float)`，`StartPlay` 调 `SetCharacterYaw(-90)` 让角色默认面向镜头
+  （模型 yaw 0 朝 -Y，镜头朝 +X 时需 -90）。日志新增 `character-yaw`。
+
+**默认服装/靴子贴图（实测）**：
+
+- `Tools/build_character.py` 已有 `TEXTURE_OVERRIDES={"23250":"sm_dress02","27250":"m_foots"}`（LXJ-350 参考截图结论），
+  但 `Tools/build_creation_parts.py::assign_materials` 未用 → 创建 base 仍是 `M_Char_sm_dress01_push` /
+  `M_Char_M_kinrin_s_push`。已在 `assign_materials` 接入 `helpers["TEXTURE_OVERRIDES"]`。
+- 既有资产重指派（`Saved/scratch/lxj508_fix_base_materials.py`，复用 `build_character` helpers，不新建资产）：
+  `SK_CreationBase` 23250_mat1..4 → `M_Char_sm_dress02_push`、27250_mat0..1 → `M_Char_m_foots_push`，
+  其余槽不变（changed=6 saved=True），读回一致。`charmake_scene_check.py` 增加断言（`base_slots=6`，含失败即 FAIL）。
+- 女性 base（`w23250→map10.tga`、`w27250→w_kirin_s.tif`）无原作参考证据，未改。
+
+**验证**：
+
+```bash
+bash Tools/uepy.sh Tools/build_creation_scene.py   # GUI 内（资产全复用，0 新建）
+# 期望：preview stand-in at (3160, -1880, 0) …；editor camera at 2624, -1853, 156 yaw 0.3 pitch -6.4；
+#       CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 期望：result: Live coding succeeded
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（… base_slots=6 preview=True …）
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE 中
+# 期望：CHARMAKE_PANEL: PASS failures=0（rotation: target yaw 240.0 … reset character 270.00 base -90.0）
+```
+
+**截图**：`Saved/Screenshots/LXJ508_charmake_pie.png`（浮窗 PIE：角色在客栈大厅过道、背后长桌长凳/酒坛/木柱灯笼/
+红格墙/楼梯；角色青绿腰带蓝衣 + 深色布靴、面向镜头居中偏左；右下面板与上下登录条不变）。探针图在
+`Saved/Screenshots/lxj508_probe/`（不入库）。
+
+**盲区（不得声称）**：没有 owner 的原作截图 4 文件可逐像素对照，室内元素按探针截图人工选定；这套 103 arch 无屋顶
+（顶视开放），镜头右上看得到远处天空/地面与蓝色 sky_plane 一小块（未改几何）；角色裤子在 sm_dress02 下裤腿仍偏白
+（旧记录：白内衬/UV 岛问题，未修 UV）；默认站姿仍是 `stand_gum`（客户端 `CreateNewCharacter` 固定
+`eMotion_Battle_Gum_Standard + weapon index`，但预览无手持武器网格，空手剑姿观感待补武器后确认）；女性 base 贴图
+未改；HUD 字体与助手「香香」未做；C++ 只走了 Live Coding（磁盘模块仍是 12:33 构建，下次真实 UBT/打包才落盘）；
+未重跑 `run_tests.sh`（改动仅为机位常数与非反射 setter）。

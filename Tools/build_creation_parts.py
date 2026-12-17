@@ -163,6 +163,10 @@ def assign_materials(mesh, helpers, stem):
         if part not in cache:
             cache[part] = helpers["material_blocks"](part)
         texture_name = os.path.splitext(helpers["texture_for_part"](cache[part], slot))[0]
+        # LXJ-508: the default outfit must match the original-client reference crops (teal sash / blue
+        # trousers, dark cloth boots). build_character.TEXTURE_OVERRIDES holds the verified mapping
+        # (23250 -> sm_dress02, 27250 -> m_foots) that the player build already uses.
+        texture_name = helpers.get("TEXTURE_OVERRIDES", {}).get(part, texture_name)
         if not texture_name:
             log("  [%d] %-20s no texture named by the source block" % (index, slot_name))
             continue

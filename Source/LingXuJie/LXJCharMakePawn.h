@@ -69,6 +69,8 @@ public:
 	/** Driven by ALXJCharMakeController's Enhanced Input bindings (P2): drag deltas and wheel steps. */
 	void AddOrbitInput(const FVector2D& Delta);
 	void AddZoom(float Amount);
+	/** Author the initial facing (LXJ-508: the fixed camera looks +X, so the character starts facing -X). */
+	void SetCharacterYaw(float InYaw);
 
 private:
 	void ApplyCamera();

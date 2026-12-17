@@ -437,17 +437,21 @@ void ALXJCharMakeGameMode::StartPlay()
 	// Fixed shot (owner, 2026-12-01). The camera does not orbit; only the character turns. Distance and the
 	// look-at height are authored here rather than in the pawn defaults so the composition of the scene can
 	// be tuned in one place without touching the class layout.
+	// LXJ-508: the preview now stands inside the 103 A-cluster inn hall (CHAR_SPOT (3160,-1880,0) in
+	// Tools/build_creation_scene.py); the shot looks east (+X, OrbitYaw 0) across the tables, wine jars,
+	// pillar lanterns and stairs, and the character starts facing the camera (CharacterYaw -90).
 	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
 	{
 		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
 		{
-			Pawn->OrbitYaw = 90.f;
+			Pawn->OrbitYaw = 0.f;
 			Pawn->OrbitPitch = -6.f;
 			Pawn->Distance = 260.f;
 			Pawn->TargetHeight = 88.f;
+			Pawn->SetCharacterYaw(-90.f);
 			UE_LOG(LogTemp, Log,
-				TEXT("[LingXuJie] CHARMAKE: fixed shot yaw %.0f pitch %.0f distance %.0f target-z %.0f"),
-				Pawn->OrbitYaw, Pawn->OrbitPitch, Pawn->Distance, Pawn->TargetHeight);
+				TEXT("[LingXuJie] CHARMAKE: fixed shot yaw %.0f pitch %.0f distance %.0f target-z %.0f character-yaw %.0f"),
+				Pawn->OrbitYaw, Pawn->OrbitPitch, Pawn->Distance, Pawn->TargetHeight, Pawn->GetCharacterYaw());
 		}
 	}
 

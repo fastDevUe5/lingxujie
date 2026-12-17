@@ -5,11 +5,11 @@ texture groups: the A inn/shop cluster of 8 and the exterior Tiananlou B cluster
 103 terrain, the project's daylight and the 36 login props from the fixed client's 103.map
 (36 GX_OBJECT rows -> 8 MOD models converted to glTF by Tools/prepare_103_props.py).
 
-The preview is one SkeletalMeshActor tagged CreationPreview in the A-cluster courtyard, in front of
-the red lattice wall01 (engine (2000, -2750, 0); the earlier (2650, -1800) center only looked into
-the open sky/dark wall in PIE). ALXJCharMakeGameMode reads that actor's location, hides it and spawns
-the two sex libraries there at PIE time; the panel, stance and scale logic stay in C++. The actor's
-SK_Man mesh is only for editor visibility.
+The preview is one SkeletalMeshActor tagged CreationPreview inside the A-cluster inn hall at
+(3160, -1880, 0) (LXJ-508; the earlier (2000, -2750, 0) spot stood outside wall01 facing its
+back; the (2650, -1800) center only looked into the open sky/dark wall in PIE). ALXJCharMakeGameMode
+reads that actor's location, hides it and spawns the two sex libraries there at PIE time; the panel,
+stance and scale logic stay in C++. The actor's SK_Man mesh is only for editor visibility.
 
     bash Tools/build_charmake_scene.sh    # official commandlet (imports >12 assets, GUI closed)
     bash Tools/uepy.sh Tools/build_creation_scene.py   # re-place after the assets exist (editor)
@@ -55,10 +55,20 @@ ARCH_CLUSTER = A_CLUSTER + B_CLUSTER
 # scene with different geometry/bounds; they are left untouched and the 103 OBJ is imported under a
 # fresh SM_LZ_103_* name instead.
 STALE_MESH_SLUGS = ("54_nanju_water00", "store_02")
-CHAR_SPOT = (2000.0, -2750.0, 0.0)
+# LXJ-508: the creation preview stands inside the 103 A-cluster inn hall (owner's client screenshot 4:
+# wooden floor, long tables/benches, wine jars, pillars with lanterns, stairs behind the character).
+# The old (2000, -2750, 0) spot stood outside wall01 looking at the back of the red lattice wall; the
+# inn floor starts around x=3140 and x=3160, y=-1880 is inside the clear aisle before the tables
+# (geometry clearance grid, Saved/scratch/lxj508_probe_views.py). PIE reads this location from the
+# tagged stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
+CHAR_SPOT = (3160.0, -1880.0, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
-CAMERA_EYE = (2000.0, -3200.0, 200.0)
+# Editor viewport = the PIE fixed shot: camera west of the character looking east (yaw ~0), the
+# character faces the camera. PIE authors the same shot in ALXJCharMakeGameMode::StartPlay.
+CAMERA_EYE = (2624.0, -1853.0, 156.0)
+CAMERA_TARGET = (3160.0, -1850.0, 96.0)
+STANDIN_YAW = -90.0
 PREVIEW_MESH = ("/Game/Moxiang/Skeletal/Characters/m_character_stand/SkeletalMeshes/"
                 "SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man")
 PREVIEW_TAG = "CreationPreview"
@@ -791,7 +801,7 @@ def build_preview_standin():
     actor = subsystem.spawn_actor_from_class(
         unreal.SkeletalMeshActor,
         unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z),
-        unreal.Rotator(pitch=0.0, yaw=0.0, roll=MODEL_ROLL))
+        unreal.Rotator(pitch=0.0, yaw=STANDIN_YAW, roll=MODEL_ROLL))
     if actor is None:
         log("could not spawn the preview stand-in")
         return None
@@ -818,7 +828,7 @@ def set_camera():
     """Editor viewport only: a creation-shot-like camera; PIE uses the pawn's authored fixed shot."""
     subsystem = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
     eye = unreal.Vector(*CAMERA_EYE)
-    target = unreal.Vector(CHAR_SPOT[0], CHAR_SPOT[1], CHAR_GROUND_Z + HEAD_HEIGHT)
+    target = unreal.Vector(*CAMERA_TARGET)
     rotation = look_at(eye, target)
     try:
         subsystem.set_level_viewport_camera_info(eye, rotation)

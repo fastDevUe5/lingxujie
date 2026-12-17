@@ -6,7 +6,7 @@ Expected: CHARMAKE_SCENE: PASS failures=0
 
 Checks:
   * all 20 arch actors from Assets/Moxiang/ue_import/103_arch.json exist;
-  * terrain actor, preview stand-in at (2000,-2750,0) with the CreationPreview tag, no stale
+  * terrain actor, preview stand-in at (3160,-1880,0) with the CreationPreview tag, no stale
     MX_CREATION_CHARACTER, default game mode LXJCharMakeGameMode;
   * the 36 placements from Saved/CharMakeProps/plan.json (Tools/prepare_103_props.py) match their
     StaticMeshActor label, mesh asset, location (0.01), rotation (0.01 deg), scale (0.0001) and
@@ -27,7 +27,12 @@ ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
 ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
-SPOT = (2000.0, -2750.0, 0.0)
+SPOT = (3160.0, -1880.0, 0.0)
+# LXJ-508: the creation preview base must wear the reference default outfit (teal sash / blue trousers
+# and dark cloth boots), never sm_dress01 (red sash) or the red-gold kinrin boots.
+CREATION_BASE = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/"
+                 "SK_CreationBase.SK_CreationBase")
+BASE_SLOT_PLAN = {"23250_": "M_Char_sm_dress02_push", "27250_": "M_Char_m_foots_push"}
 PROP_PREFIX = "MX_LZ_103_PROP_"
 GROUND_MATERIAL = "/Game/Moxiang/M_LZ_103_GroundTile"
 GROUND_TEXTURES = {
@@ -137,6 +142,32 @@ for key, path in GROUND_TEXTURES.items():
 for stale in ("MX_CREATION_CHARACTER",):
     if stale in by_label:
         failures.append("stale actor %s" % stale)
+
+base_mesh = unreal.EditorAssetLibrary.load_asset(CREATION_BASE) if \
+    unreal.EditorAssetLibrary.does_asset_exist(CREATION_BASE) else None
+base_slots_ok = 0
+if base_mesh is None or not isinstance(base_mesh, unreal.SkeletalMesh):
+    failures.append("creation base mesh missing: %s" % CREATION_BASE)
+else:
+    base_slots = base_mesh.get_editor_property("materials")
+    for slot in base_slots:
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        wanted = None
+        for prefix, material_name in BASE_SLOT_PLAN.items():
+            if slot_name.startswith(prefix):
+                wanted = material_name
+        if wanted is None:
+            continue
+        material = slot.get_editor_property("material_interface")
+        current = material.get_name() if material else "none"
+        if current != wanted:
+            failures.append("creation base slot %s -> %s (expected %s)" % (slot_name, current, wanted))
+        else:
+            base_slots_ok += 1
+    expected_count = sum(1 for slot in base_slots if any(
+        str(slot.get_editor_property("material_slot_name")).startswith(prefix) for prefix in BASE_SLOT_PLAN))
+    if expected_count == 0:
+        failures.append("creation base has no 23250_/27250_ material slots")
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 world_settings = world.get_world_settings() if world else None
@@ -329,11 +360,11 @@ for model in plan["models"]:
         skeletal_mesh_ok += 1
 
 print("level=%s actors=%d arch=%d/%d props=%d/%d prop_ok=%d anim=%d/%d static=%d/%d "
-      "mesh_ok=%d/%d skel_mesh_ok=%d/%d preview=%s mode=%s" % (
+      "mesh_ok=%d/%d skel_mesh_ok=%d/%d base_slots=%d preview=%s mode=%s" % (
           LEVEL, len(actors), sum(1 for label in arch_labels if label in by_label), len(arch_labels),
           len(actual_prop_labels), len(expected_prop_labels), prop_ok, anim_ok, anim_plan["animated"],
           static_ok, anim_plan["static"], mesh_ok, static_mesh_total, skeletal_mesh_ok,
-          skeletal_mesh_total, preview is not None, mode_name))
+          skeletal_mesh_total, base_slots_ok, preview is not None, mode_name))
 print("CHARMAKE_SCENE: %s failures=%d" % ("PASS" if not failures else "FAIL", len(failures)))
 for failure in failures[:40]:
     print("FAIL", failure)
