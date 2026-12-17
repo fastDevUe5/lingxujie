@@ -17,7 +17,7 @@
 | hair02 选择 | 保留的 `HairList_M.bin.txt:3` = `M_Hair02.MOD`，UI 2「晴空长发」；⚠️ 当前 raw `HairList_M.bin` 尚未重新解码 |
 | hair02 MOD | `Character.pak` #3740；唯一净载荷 76,632 bytes；96 骨 / 228 点 / 232 三角 / 1 组；tail=0 |
 | 权重与法线 | 228 点均为单骨权重 1；raw normal zero=0、non-unit=0；不套 hair03 镜像例外 |
-| 固定姿态 | 当前 V1 的 `stand_default` 来自 `Titan.pak` #196；52 tracks / 2.033333 s；不是六种武器姿态的全覆盖 |
+| 固定姿态 | 当前 V1 的 `stand_default` 来自 `Titan.pak` #196；52 tracks / 2.033333 s；不是六种武器姿态的全覆盖。**LXJ-515**：这是放大版泰坦模型的动作族，其布条辅助骨（`Bone01..Bone27`）键与 96 骨绑定差 mean 136–141°/max 180°，穿着 23000 长袍时会翻折成黑三角；角色自己的动作表在 `man.chx`/`woman.chx`（`Character.pak` `m###`/`w###.anm`：第 1 槽站姿、4..9 槽 `eMotion_Battle_Gum_Standard + 0..5`、10..15 walk、16..21 run），创建预览 base 已改用后者（`Tools/creation_motions_check.py` 门禁） |
 | 材质 | `m_hair02.tga` 逻辑名；flags=`0x101`（双面），`fShineStrength=0` |
 | 贴图 | TIF 与 DDS 均 256×256；TIF Alpha 8..255、非 255 像素 3,801；DDS Alpha 全 255，不能替代剪裁 Alpha |
 | 蒙皮公式证据 | 当前包 `SS3DGFunc.dll` 与此前反汇编审计副本 SHA-256 完全相同：`2da3028a…540a` |

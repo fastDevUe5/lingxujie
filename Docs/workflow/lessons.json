@@ -1300,5 +1300,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L094",
+    "date": "2026-12-17",
+    "area": "character",
+    "title": "换角色动作源前先量布条辅助骨对绑定的角差：Titan.pak 的 stand_* 与 96 骨骨架布条骨差 136–141°（max 180°），会把 23000 长袍翻折成黑三角",
+    "evidence": "LXJ-515：旧 creation_base.gltf 的 7 段 stand_* 布条骨旋转键（Bone01..Bone27）vs 节点绑定旋转 175.7–180.0°（creation_motions_check FAIL 14 条）；man.chx/woman.chx 第 1、4..9 槽（m/w001+004..009，Character.pak #2813..#2821、#4847..#4855）同口径 max 26.0°（男）/43.8°（女）；重导后 glTF PASS 并 PIE 截图为完整长袍",
+    "rule": "新增/更换骨骼动画源（尤其含布条/裙摆辅助骨 BoneNN 的服装）前，先把动作轨旋转键与 .mod 绑定局部旋转（node_tm: -axis·sin(a/2), cos(a/2)）逐键比角；与绑定差上百度的动作族属于别的骨架比例模型，不能因为文件名叫 stand_gum 就直接用；导出后跑这道的 CLI 门禁",
+    "check": "py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS sources=14 slots=14 cloth_bones=22/21 male_cloth_max=26.0 female_cloth_max=43.8 gltf_clips=14 gltf_cloth_max=43.8（旧 Titan 导出同检查 FAIL 14 条 175.7–180.0°）",
+    "repro": "py Tools/creation_motions_check.py（在 11dd9f2 的 creation_base(_w).gltf 上 FAIL 14；换源重导后 PASS）；py Tools/extract_character_sources.py --check -> RESULT: store complete",
+    "second_check": "浮窗 PIE 截图 Saved/Screenshots/LXJ515_pie_male_sword.png / LXJ515_pie_female_sword.png 长袍完整无黑三角，bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-515（character · 创建预览站姿动作换回角色自己的动作表；修男性角色长袍塌成黑三角）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`11dd9f2`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -131,4 +131,8 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- （待填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 557 节；验收：PASS（`CREATION_MOTIONS: PASS sources=14 slots=14 cloth_bones=22/21 male_cloth_max=26.0 female_cloth_max=43.8 gltf_clips=14 gltf_cloth_max=43.8`；两性 base 重导 `CREATION_PARTS_BUILD: PASS (1/1)`；`build_creation_scene` PASS；`CHARMAKE_SCENE: PASS failures=0`；`CREATION_PARTS_LIBRARIES: PASS`；浮窗 PIE `CHARMAKE_PANEL: PASS failures=0`、`CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；`log_scan RESULT 0`、`preflight ready`）。
+- 根因：旧 `stand_default/stand_gum` 来自 `Titan.pak`（放大泰坦模型），对 96 骨布条辅助骨（`Bone01..Bone27`）与 `.bind` 差 mean 136–141°/max 180° → 23000 长袍垂带骨链翻折成黑三角（旧 glTF 门禁 FAIL 14 条 175.7–180.0°）；改用 `man.chx/woman.chx` 第 1、4..9 槽（`m/w001` + `m/w004..009`，`Character.pak` #2813..2821 / #4847..4855）→ 源与导出 glTF PASS 26.0/43.8°。
+- 偏差：重导后编辑器 stand-in 需重跑 `build_creation_scene.py`（feet -96.87 → actor z 96.87，新站姿根骨平移不同）；PIE 日志男 bounds feet -97/head 52 由 C++ 着地定时器按新包围盒落地（截图为证）；`extract_character_sources.py` 全量跑仍带 2 个既有 `w_face07/08.mod` conflict（非本卡，`--check` 为 `RESULT: store complete`）。
+- 盲区：`eMotion_Battle_Gum_Standard` 枚举数值未从客户端源码取得（4..9 槽 = 六种持械站姿、顺序 剑/拳/刀/枪/弓/暗器 由 `man.chx` 排法 + 姿态语义 + 布条骨一致性推出，无原作创建界面截图对照）；世界玩家 `SK_Character_Stand` 的旧 Titan `stand_default` 未动；未跑 `run_tests.sh`（无 C++ 改动）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 557 节 / `Docs/CREATION-SCENE-RESEARCH.md` 第 16 节 / `Saved/Screenshots/LXJ515_pie_male_sword.png`、`LXJ515_pie_male_{kwon,do,chang,gung,amki}.png`、`LXJ515_pie_female_sword.png`、`LXJ515_editor_view.png`

@@ -1463,10 +1463,29 @@ def main():
         rest = rest[:index] + rest[index + 2:]
     extra_paths = rest
 
+    # LXJ-515: a clip's glTF animation name defaults to the .anm basename. The creation base takes its
+    # stance clips from the character's own motion list (m001/m004..m009), whose file names are slot
+    # numbers; --clip-names maps them back to the logical names (stand_default, stand_gum, ...) that
+    # the engine assets and C++ already use (SK_CreationBasestand_gum etc.).
+    clip_names = None
+    if "--clip-names" in rest:
+        index = rest.index("--clip-names")
+        if index + 1 >= len(rest):
+            print("--clip-names needs a comma-separated list")
+            return
+        clip_names = [entry for entry in rest[index + 1].split(",") if entry]
+        rest = rest[:index] + rest[index + 2:]
+        extra_paths = rest
+
     animations = []
-    for path in [entry for entry in anm_path.split(",") if entry]:
+    anm_paths = [entry for entry in anm_path.split(",") if entry]
+    if clip_names is not None and len(clip_names) != len(anm_paths):
+        print("--clip-names has %d names for %d .anm files; abort" % (len(clip_names), len(anm_paths)))
+        return
+    for position, path in enumerate(anm_paths):
         clip_tracks = parse_anm(path)
-        animations.append((os.path.splitext(os.path.basename(path))[0], clip_tracks))
+        clip_name = clip_names[position] if clip_names is not None else os.path.splitext(os.path.basename(path))[0]
+        animations.append((clip_name, clip_tracks))
         print("anm %-18s %4d tracks" % (animations[-1][0], len(clip_tracks)))
     if not animations:
         print("no .anm given; abort")

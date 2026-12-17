@@ -208,6 +208,22 @@ weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5`；�
 `LXJ514_pie_helper_speech.png`、`LXJ514_pie_helper_closed.png`。盲区：**气泡文字为空**（`Helper_Msg.bin` base 15042016
 未知密钥 blocked，不编造）；锚/尾/关闭按钮位置与 `5000`/respect 语义为数值推断，无原作截图对照。证据见第 556 节。
 
+**创建预览站姿动作换回角色动作表（LXJ-515，2026-12-17 实测）**：owner 反馈「太离谱了，男性角色有弄好么」——根因是创建
+预览一直播放 `Titan.pak` 的 `stand_*.anm`（放大版泰坦模型动作），其对 96 骨骨架布条辅助骨 `Bone01..Bone27`（23000 长袍
+22 根、w23000 21 根）的旋转键与 `.mod` 绑定局部旋转差 mean 136–141°/max 180°，长袍垂带骨链被翻折成黑色三角。
+`Tools/extract_character_sources.py` 从 `Character.pak` 提取 14 个角色动作源（`m001/m004..m009`、`w001/w004..w009`），
+`Tools/export_creation_parts.py` 把 base 的 7 段 clip 改为 `man.chx`/`woman.chx` 第 1 槽（`stand_default`）与第 4..9 槽
+（`eMotion_Battle_Gum_Standard + 0..5` = 剑/拳/刀/枪/弓/暗器：`stand_gum/kwon/do/chang/gung/amki`），
+`Tools/export_mod_anim_gltf.py` 新增 `--clip-names` 保持 `SK_CreationBase<stand_*>` 资产名；两性 base 重导 + GUI 重导
+（几何/骨架/IBM/材质未变，仅动画变）；`Tools/creation_motions_check.py` 门禁（14 源 sha、man.chx/woman.chx 槽位、布条骨
+全键角差 ≤60°：旧导出 FAIL 14 条 175.7–180°，新导出 PASS 26.0/43.8°）。`CHARMAKE_SCENE: PASS failures=0`
+（重跑 `build_creation_scene.py` 后 stand-in feet -96.87→actor z 96.87——新站姿根骨偏移不同，按新包围盒落地）、
+`CHARMAKE_PANEL: PASS failures=0`、`CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`；浮窗 PIE 截图
+`LXJ515_pie_male_sword.png`（男性长袍垂到膝、无黑三角，剑姿 m004）、`LXJ515_pie_male_{kwon,do,chang,gung,amki}.png`
+（拳抱拳架、刀垂臂、枪扛肩、弓、暗器掷姿）、`LXJ515_pie_female_sword.png`、编辑器 `LXJ515_editor_view.png`。
+盲区：`eMotion_Battle_Gum_Standard` 的枚举数值未从客户端源码取得（4..9 槽由 man.chx 排法 + 姿态语义 + 布条骨一致性推出，
+无原作创建界面截图对照）；世界角色 `SK_Character_Stand` 的旧 Titan `stand_default` 未动。证据见第 557 节。
+
 ### CREATE-004：男女外观与武器动作
 
 - 开工前在研究区收齐女性身体、8 发型、8 脸型及 6 类武器动作的资料表，未核实的条目标 `⚠️`。

@@ -35,12 +35,20 @@ from extract_pak_entry import mod_walk  # noqa: E402
 PACK_HEADER = 92
 ENTRY_HEADER = 32
 
+# LXJ-515: the creation preview's stance clips come from the character's own motion list
+# (man.chx / woman.chx slot 1 = stand_default, slots 4..9 = eMotion_Battle_Gum_Standard + 0..5 =
+# 剑/拳/刀/枪/弓/暗器). They live in Character.pak as m001/m004..m009 and w001/w004..w009.
+CHARACTER_MOTION_ANMS = [
+    "m001.anm", "m004.anm", "m005.anm", "m006.anm", "m007.anm", "m008.anm", "m009.anm",
+    "w001.anm", "w004.anm", "w005.anm", "w006.anm", "w007.anm", "w008.anm", "w009.anm",
+]
+
 PACK_PATTERNS = [
     "m_body0*.mod", "m_hand*.mod", "m_shoes*.mod",
     "m_hair*.mod", "w_hair*.mod", "m_face*.mod", "w_face*.mod",
     "23250*.mod", "27250*.mod",
     "stand_default.anm", "stand_gum.anm",
-]
+] + CHARACTER_MOTION_ANMS
 
 TEXTURE_EXTENSIONS = ("dds", "tif", "tga", "bmp", "png")
 

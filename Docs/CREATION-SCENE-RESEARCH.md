@@ -728,3 +728,82 @@ bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE
 `#HELPERINFO` 末尾 `5000` 的含义、`ShowRespect(1, FALSE)` 的 respect 语义、文字颜色（脚本无 `#FGCOLOR`）均未验证；气泡
 逐页翻页/自动关闭（`#AUTOCLOSE 0`）未做；`dwHelperData` 常量表来自 `char_make_options.tsv` 未改 DataTable 结构；
 未跑 `run_tests.sh`。
+
+## 16. LXJ-515：创建预览站姿动作换回角色自己的动作表——修男性长袍塌成黑三角（2026-12-17 实测）
+
+**背景**：owner「太离谱了，男性角色有弄好么」。此前 PIE 截图里男性创建预览是短蓝上衣 + 白色大裤腿 + 胸口黑色三角，
+`Docs/reference/charmake_front.png` 的长蓝袍（前襟垂到膝、青绿腰带垂带、白侧摆）不见。
+
+**根因（测量）**：
+- 创建预览一直播放 `Titan.pak` 的 `stand_default.anm` / `stand_gum.anm` 等 `stand_*` 家族（`creation_motion_sources/`）。
+  该家族属于放大版泰坦模型，对 96 骨骨架的**布条辅助骨**（`Bone01..Bone27` 等，23000 长袍权重引用 22 根、w23000 21 根）
+  其恒定旋转键与 `.mod` 绑定局部旋转（`node_tm` `-axis·sin(a/2), cos(a/2)`）差 **mean 136–141° / max 180°**
+  （`Saved/scratch/lxj515_diag_pose.py` 测得 `Bone01/03/05/06/...` 骨链翻折 → 前襟变三角）。
+- 角色自己的动作表在 `man.chx` / `woman.chx`（466 槽；第 N 槽 = `Character.pak` 的 `m###.anm` / `w###.anm`，
+  `m001`=#2813…`m009`=#2821、`w001`=#4847…`w009`=#4855，顺序与槽位一致）。槽位排法（实测）：
+  第 1 槽站姿（`ChangeMotion(1)` 默认，与参考图同姿）、第 4..9 槽 = 六种持械站姿（`eMotion_Battle_Gum_Standard + 0..5`，
+  武器行顺序 剑/拳/刀/枪/弓/暗器：m005 抱拳架、m009 掷姿）、第 10..15 槽 = 六种 walk、第 16..21 槽 = 六种 run
+  （`m010..15` 步态交替、`m016..21` 抬腿跑循环；`m016..m021` 同为 81 tracks/0.77 s 一组）、第 282..305 槽 =
+  `m_gum_01..04`/`m_kwon_01..04`/…（6 武器 × 4）。
+- 这些角色动作对布条骨的偏差 **mean 7.8–15.9° / max 26.0°（男）43.8°（女）**（全键，`Tools/creation_motions_check.py`）。
+
+**修改**：
+- `Tools/extract_character_sources.py`：`CHARACTER_MOTION_ANMS` 加 14 个动作源（m001/m004..009、w001/w004..009）进
+  `PACK_PATTERNS`；`py Tools/extract_character_sources.py` 写入 `Assets/Moxiang/client_sources/anm/`（不进 git；
+  旧的 `stand_default.anm`/`stand_gum.anm` 保留不动，其它工具仍用）。
+- `Tools/export_mod_anim_gltf.py`：新增 `--clip-names a,b,c`（按 .anm 顺序覆盖输出动画名；不传时仍取 basename）。
+- `Tools/export_creation_parts.py`：`STANCE_MOTION_SOURCES` 把 base 的 7 个逻辑 clip 名映射到槽位文件
+  （男 m001/m004..m009、女 w001/w004..w009），调导出器时带 `--clip-names stand_default,stand_gum,…`；
+  glTF 内动画名不变 → UE 资产名 `SK_CreationBase<stand_*>` / `SK_CreationBaseW<stand_*>` 与 C++ 全不动。
+  hair/face 单件任务的 `stand_default` 单片段保持原路径。
+- 重导两性 base（`py Tools/export_creation_parts.py --library all --only creation_base,creation_base_w`）：与旧 glTF 对比
+  `nodes/meshes/skins/materials/scenes` 全同、mesh 视图与 IBM 定义全同，**只有 animations 变化**（通道数 44–50 → 88–106）。
+- GUI 重导：`bash Tools/uepy.sh Tools/import_creation_base.py`、`bash Tools/uepy.sh Saved/scratch/import_creation_base_w.py`
+  → 各 `CREATION_PARTS_BUILD: PASS (1/1)`（男 8 动画/8 槽含旧 `SK_CreationBase_Anim`；女 7 动画/3 槽）。
+- `Tools/creation_motions_check.py`（新，纯 stdlib）：14 源 sha256 + `man.chx`/`woman.chx` 第 1、4..9 槽指向 +
+  源动作布条骨全键角差 + 导出 glTF 7 段 clip 的布条骨通道 vs 节点绑定旋转，阈值 60°。
+  重导前旧 glTF 实测 FAIL 14 条（175.7–180.0°，说明门禁拦得住）；重导后 PASS。
+- 场景重建 `bash Tools/uepy.sh Tools/build_creation_scene.py`：`preview stand-in bounds feet -96.87 -> actor z 96.87`
+  （新站姿根骨平移不同，按新包围盒落地；旧 Titan 时是 feet 48.85 → actor z -48.85）；`CHARMAKE_SCENE: PASS failures=0`。
+- 浮窗 PIE（校验：`CHARMAKE_PANEL: PASS failures=0 … INFO helper …`；`CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`）
+  与截图：男性默认剑姿 `Saved/Screenshots/LXJ515_pie_male_sword.png`——长袍前襟垂到膝、青绿腰带 + 垂带、白侧摆、
+  绑腿布鞋，无黑三角；六行 `LXJ515_pie_male_{kwon,do,chang,gung,amki}.png`（拳=抱拳架 + 红拳套、刀=垂臂持刀、
+  枪=扛肩红枪、弓、暗器=掷姿）；女 `LXJ515_pie_female_sword.png`（绿袍完整）；编辑器 `LXJ515_editor_view.png`。
+  `log_scan RESULT: 0`。
+
+**复现与期望**：
+
+```bash
+py Tools/extract_character_sources.py
+# 期望：written {'mod': 0, 'anm': 14, ...}；Assets/Moxiang/client_sources/anm/ 出现 m001/m004..m009、w001/w004..w009
+py Tools/extract_character_sources.py --check
+# 期望：RESULT: store complete
+py Tools/creation_motions_check.py
+# 期望：CREATION_MOTIONS: PASS sources=14 slots=14 cloth_bones=22/21 male_cloth_max=26.0 female_cloth_max=43.8 gltf_clips=14 gltf_cloth_max=43.8
+py Tools/export_creation_parts.py --library all --only creation_base,creation_base_w
+# 期望：2 of 2 exported；clips=stand_default,stand_gum,stand_kwon,stand_do,stand_chang,stand_gung,stand_amki
+py Tools/export_creation_parts.py --library all --check
+# 期望：34 part glTF(s) present；creation_base / creation_base_w clips 7 支
+bash Tools/uepy.sh Tools/import_creation_base.py
+# 期望：CREATION_PARTS_BUILD: PASS (1/1)（8 animation(s)、8 slot(s)）
+bash Tools/uepy.sh Saved/scratch/import_creation_base_w.py
+# 期望：CREATION_PARTS_BUILD: PASS (1/1)（7 animation(s)、3 slot(s)）
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py
+# 期望：CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE
+# 期望：CHARMAKE_PANEL: PASS failures=0 | … | INFO helper: … pages=5/5
+bash Tools/uepy.sh Tools/creation_weapons_check.py         # 浮窗 PIE
+# 期望：CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
+```
+
+**盲区（不得声称）**：**`eMotion_Battle_Gum_Standard` 的枚举数值未从固定客户端源码/二进制取得**——「第 4..9 槽 = 六种
+持械站姿、顺序 剑/拳/刀/枪/弓/暗器」由 `man.chx` 槽位排法（10..15 walk 六种、16..21 run 六种、命名 `m_gum_01..04`/
+`m_kwon_01..04` 位于 282 起）+ 姿态语义（m005 抱拳、m009 掷姿、枪 m007 扛肩）+ 布条骨一致性推出；**没有原作创建界面
+截图逐帧对照**；`stand_default`（m001/w001）只用于编辑器 stand-in；同一动作在不同身高/体格缩放下的衣摆穿插未逐件目检；
+世界玩家 `SK_Character_Stand` 的旧 Titan `stand_default` 未改（不在本卡范围）。重导后男 base 的包围盒在 PIE 日志为
+feet -97/head 52（旧 49/197）——由 C++ 着地定时器按 `PreviewBaseBounds` 实时落地，截图站立正常；编辑器 stand-in
+的 actor z 随重建改为 96.87。
