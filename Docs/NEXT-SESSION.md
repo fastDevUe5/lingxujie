@@ -14371,3 +14371,54 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. **助手「香香」UI**：Image/2D/helper.tif、InterfaceScript/Helper.bin（decoded）、HelperSpeech_List.bin（decoded）、Helper_Msg.bin（blocked）；HELPERMGR->Init/ShowRespect(1) + 武器 dwHelperData 2/4/3/5/6/7。
 4. 字体（#FONTIDX 2）：需 owner 提供原作截图或授权动态/受保护模块研究。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
+
+## 554. LXJ-512 完成：创建部件库左右手性根因修正——导出统一 X 镜像 + 原始 UV（2026-12-17）
+
+### 结论
+
+- **LXJ-512 完成**：从底层修正了创建预览「整组左右与参考图相反」的根因。`.mod` 源坐标是**左手系**（D3D8：x 右、y 上、z 进屏；角色朝 −z），`Bip01 L Hand` 在源 +x（角色左），`Bone38`（腰带垂带骨）在源 +x=+19.3 cm；参考图正面垂带在观察者右侧 = 角色左 ✓ 正常视角。但 `export_mod_anim_gltf.py::cp()` 直接把源 x 写进 glTF x（右手系），Interchange 再按 glTF（右手）→ UE（左手）转换 → **UE 里所有部件都显示为源数据的镜像**（镜像前 PIE 探针 `Bone38` 世界 y=-1896.6；相机朝 +X，屏幕右 = +Y，即垂带骨在屏幕左）。旧 `--u-islands` 只镜像 UV 岛内贴图（修了字），几何侧（斜襟/垂带/发型/五官）一直是反的。离线原始 UV 渲染 `Saved/scratch/lxj511/combo_replace_front.png` 与参考同向、离线 `stand_gum` 姿态渲染 `texpose_gum.png` 与镜像前 PIE 截图同姿态同贴图 —— 证 UE 渲染 = 源数据镜像而非贴图/姿态错。
+- **修改**：① `Tools/export_mod_anim_gltf.py` 新增 `mirror_gltf_x(gltf, blob)` 与 CLI `--mirror-x`：在 glTF 空间对整份数据做 S=diag(-1,1,1) 反射——POSITION/NORMAL x 取反（min/max 同步）、TANGENT x 取反且 w 取反、三角形交换 2/3 顶点反向绕序、所有节点 translation x 取反 + 四元数 (x,y,z,w)→(x,−y,−z,w)、动画 translation/rotation 轨道同规则、IBM 共轭 S·IBM·S（列主序 16 浮点：行列恰有一个为 0 的项取反）；按 accessor 去重。新增 `--no-part-mirror` 停用 hair03 专用内部镜像链（`mirror_joint_of_bone` 块与 `mirror_head_group`，只服务合并预览路径）。② `Tools/export_creation_parts.py` 创建部件导出去掉 `--u-islands`（全部部件作者原始 UV），改传 `--mirror-x --no-part-mirror`。③ 34 个部件 glTF 重导出（两性 17+17）。④ 新增 `Tools/import_creation_male.py`（男性全库 commandlet 入口，与 `import_creation_female.py` 同构），`Tools/import_creation_libraries.sh` 改为 female + male 全库各一次 `UnrealEditor-Cmd.exe -run=pythonscript`（GUI 编辑器关闭时）。⑤ `Tools/build_creation_parts.py` 新增 `clear_physics_asset()`：导入/材质后把 mesh 的 `physics_asset` 置空并保存（见下）。
+- **执行中两处实测回归与修法**：1) **m_hair03 骨架合并不上**：旧资产 112 骨（15 个 `__hair03_mirror` 节点）与新 96 骨 glTF 让男性 commandlet exit 1（`LogInterchangeEngine: Error ... 无法将骨骼树与现有骨架合并`）；备份旧资产到 `Saved/backup_lxj512/m_hair03_old` 并删除 `Content/Moxiang/Skeletal/CreationParts/m_hair03` 后单独 commandlet 重导（`Saved/scratch/lxj512_import_m_hair03.py`）→ PASS，再跑整库导入两性均 PASS（幂等）。2) **女性 base 包围盒暴涨黑屏**：`SK_CreationBaseW` 网格 bounds 149 cm，但 Interchange 生成的 `SK_CreationBaseW_PhysicsAsset` 让 `USkeletalMeshComponent::CalcBounds`（`USkinnedMeshComponent::CalcMeshBound` 用 `PhysicsAsset->CalcAABB`）报 **feet -16 / head 237 / h 253**，PIE 取景相机按 253 cm 后退到墙后 → 黑屏；清除后 bounds = 网格 bounds（女性 149 cm、日志 `camera target … (feet 0, head 149, height 149)`；男性 `feet 49, head 197, height 148`）；导入日志两性各 17 条 `cleared physics asset … (preview bounds)`。⑥ 编辑器关闭/重开窗口顺带 `bash Tools/build_all.sh --skip-level`（Result: Succeeded，module 17:27:12）：把 LXJ-508/509/510 等只走 Live Coding 的 C++ 改动落盘（此前磁盘 module 是 12:33，重开后曾丢失 CreationWeapon/固定机位，只能再 `live_compile.ps1` 一次）。⑦ `Docs/CREATION-SCENE-RESEARCH.md` 第 13 节、`Docs/CHARACTER-ASSETS.md`、`Docs/CREATION-PLAN.md` 同步。
+
+### 官方机制三问
+
+1. **官方机制**：仍走官方 Interchange glTF 导入（`AssetImportTask` / `export_creation_parts.py` → `build_creation_parts.py`，批量导入用官方 `UnrealEditor-Cmd.exe -run=pythonscript` commandlet、GUI 关闭）；部件仍是分部件 `SkeletalMesh` + `SetLeaderPoseComponent` 跟随 base；本次没有新增非官方资产管线——镜像发生在我们的源数据导出器（`.mod` → glTF）里，使写出的数据符合 glTF 右手系约定，之后的右手→左手转换由引擎按官方语义完成。
+2. **官方名字**：`Interchange` glTF import（`AssetImportTask`/`AssetTools.import_asset_tasks`）、`unreal.SkeletalMesh.get_editor_property("physics_asset")` / `set_editor_property("physics_asset", None)`、`USkeletalMeshComponent::CalcBounds` → `USkinnedMeshComponent::CalcMeshBound`（`Engine/Source/Runtime/Engine/Private/Components/SkinnedMeshComponent.cpp`，PhysicsAsset 存在时用 `PhysicsAsset->CalcAABB`）、`USkinnedMeshComponent::SetLeaderPoseComponent`、`unreal.EditorAssetLibrary.save_loaded_asset`、`UnrealEditor-Cmd.exe <uproject> -run=pythonscript -script=...`。
+3. **与官方差**：源 `.mod` 是左手系 D3D8 数据，不是 glTF 官方右手系——我们的导出器负责转换，此前直接沿用源 x（缺一次手性换算），本次在导出器里做 S=diag(-1,1,1) 反射补上；跨骨镜像共轭 IBM 是我们自己的换算（glTF 规范未定义带负行列式节点的蒙皮行为，所以选择在数据里整体反射并同步绕序/四元数/IBM 而不是用负缩放 actor——负缩放实测 inside-out 且破坏 follower）。预览部件不做物理，因此导入后清 `physics_asset` 引用属于官方属性设置而非绕路。客户端 `cCharMakeManager::CreateNewCharacter` 用 `ChangeMotion(eMotion_Battle_Gum_Standard + weapon idx)` → 剑姿 `stand_gum` 是客户端行为，本次不动站姿。
+
+### 验证
+
+```bash
+py Tools/export_creation_parts.py --library all --check
+# 期望：34 part glTF(s) present；creation_base / creation_base_w clips 7 支
+bash Tools/import_creation_libraries.sh
+# 期望：FEMALE_LIBRARY_IMPORT: PASS（17/17）；MALE_LIBRARY_IMPORT: PASS（17/17）；日志各 17 条 "cleared physics asset …"
+bash Tools/uepy.sh Tools/build_creation_scene.py
+# 期望：preview stand-in bounds feet 48.85 -> actor z -48.85；followers leader pose set；
+#       CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0（actors=65 base_slots=7 preview=True）
+bash Tools/uepy.sh Saved/scratch/check_creation_parts_libraries.py
+# 期望：CREATION_PARTS_LIBRARIES: PASS female_parts=17 female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=22 failures=0
+# 浮窗 PIE：
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 期望：CHARMAKE_PANEL: PASS failures=0
+bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py    # 期望：LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0
+```
+
+- 离线镜像数学（`Saved/scratch/lxj512/creation_base_old.gltf` 备份对比新 glTF）：POSITION/NORMAL = S·旧（max err 0）、绕序全部交换、节点 translation/rotation 全部共轭（0 mismatches）、IBM 绑定姿态恒等 max err 7.7e-7、`stand_gum`/`stand_default` 多时刻蒙皮结果 = S·旧（max err 0.0）；身体 parts `m_hair03/w_face01/m_hair01` 绑定恒等 1.4e-6 内，`m_hair03` 由 112 骨（15 个 `__hair03_mirror` 节点）恢复为 96 骨。
+- 导入日志：`Saved/Logs/creation_female_import.log` / `creation_male_import.log` 各 `17 of 17 part(s) imported`、`CREATION_PARTS_BUILD: PASS (17/17)`、17 条 `cleared physics asset`；独立重导 `m_hair03` commandlet PASS。
+- PIE 探针：`Bone38` 世界 y=-1863.4（相机右向 +Y 侧 = 屏幕右，镜像前 -1896.6）；PIE 日志女性 `camera target SkeletalMeshActor31 (feet 0, head 149, height 149)`、男性 `(feet 49, head 197, height 148)`（镜像前女性 253）。
+- 截图：浮窗 PIE SlateInspector `Screenshot` → `Saved/Screenshots/LXJ512_charmake_pie.png`（男：斜襟/青绿垂带回到观察者右侧同参考，剑在右手）与经性别箭头切女后 `LXJ512_charmake_pie_female.png`（侠女 w23000 绿袍 + 白袜 + 青鞋、正常取景），再点回；编辑器 `CaptureViewport` → `LXJ512_editor_view.png`、`LXJ512_editor_zoom.png`；对比图 `Saved/scratch/lxj512/ref_vs_pie512.png`。`StopPIE` 后编辑器留 `L_CharMake` 创建视角 `2624,-1853,156`、`windows: none`。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK`（88 lessons，新增 L086 手性根因、L087 Interchange 骨架/物理资产回归、L088 Live Coding 仅内存）。
+
+### 覆盖与盲区
+
+- **覆盖**：镜像后 glTF 的 POSITION/NORMAL/绕序/节点/动画/IBM 一致性与绑定姿态自洽（离线逐值核对 + `check_creation_parts_libraries` 槽/动画读回）；两性 34 部件 commandlet 导入 PASS 及 PhysicsAsset 清除日志；编辑器视角 + PIE 男/女截图与参考同向（斜襟/垂带/发型）；既有面板/武器/缩放回归断言；日志/工作流/数据/教训门禁；C++ 已 UBT 落盘。
+- **盲区**：无女性官方参考图（女部件按同规则镜像，只验证自洽与取景）；参考图为站姿/游戏内截图，PIE 姿态仍是客户端剑姿 `stand_gum`（不动）；场景光照/颜色差异未改；材质/贴图未改（只改 UV 方向与几何镜像）；未逐像素对照；未跑 `run_tests.sh`（无 C++ 源码改动）；编辑器关闭时曾出现一次 teardown 期 `EXCEPTION_ACCESS_VIOLATION`（ChaosVD 注销后，非导入导致，已由 EditorGuard 清掉 Crash Reporter）。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **武器行 1–5 模型接入**：拳 13210/w13210（96 骨蒙皮件，k01.tga）、刀 15210/w15210（do2.tga）、枪 17250/w_17250（17250.tga）、弓 19210/w19210（19210.tga，挂 Bone_L）、暗器 21210+_r/_l / w21210（jukwhachim.tga/21210.tga，挂 Bip01 R/L Forearm）；映射见 CHARACTER-WEAPON §7；资产可能 >12 → pilot + commandlet。
+2. **助手「香香」UI**：Image/2D/helper.tif、InterfaceScript/Helper.bin（decoded）、HelperSpeech_List.bin（decoded）、Helper_Msg.bin（blocked）；HELPERMGR->Init/ShowRespect(1) + 武器 dwHelperData 2/4/3/5/6/7。
+3. 字体（#FONTIDX 2）：需 owner 提供原作截图或授权动态/受保护模块研究。
+4. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
