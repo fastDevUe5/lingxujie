@@ -2,32 +2,28 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建界面复刻修正：LXJ-508 预览移入 103 A 聚落客栈大厅（长桌长凳/酒坛/木柱灯笼/红格墙/楼梯）+ 默认服装/靴子贴图换回参考装（sm_dress02 / m_foots）。下一步建议：手持武器网格 → 裤子 UV / 女性 base → 助手「香香」UI → 字体（需 owner）。",
+  "status": "done",
+  "phase": "创建界面复刻修正：LXJ-508 客栈室内机位+参考服装贴图；LXJ-509 创建预览默认剑挂右手（CreationWeapon→Bone_R）并随性别/武器行显隐。下一步建议：武器行 1–5 模型接入 → 裤子 UV/女性 base → 助手「香香」UI → 字体（需 owner）。",
   "last_completed": {
-    "id": "LXJ-508",
-    "file": "Docs/tasks/LXJ-508-charmake-fidelity-scene-outfit.md",
-    "commit": "6fc7bef",
-    "summary": "LXJ-508：CHAR_SPOT (2000,-2750,0)→(3160,-1880,0) 客栈大厅过道，CAMERA_EYE/CAMERA_TARGET 同步；ALXJCharMakePawn::SetCharacterYaw(float) + StartPlay OrbitYaw=0、CharacterYaw=-90；build_creation_parts.assign_materials 接入 TEXTURE_OVERRIDES，SK_CreationBase 23250→M_Char_sm_dress02_push、27250→M_Char_m_foots_push；charmake_scene_check.py 更新 SPOT 并新增 base 材质槽断言 base_slots=6。",
-    "verified": "build_creation_scene.py（GUI）-> preview stand-in (3160,-1880,0), editor camera 2624,-1853,156 yaw0.3 pitch-6.4, CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；live_compile.ps1 -> Live coding succeeded；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（base_slots=6 preview=True）；浮窗 PIE charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（reset character 270.00 base -90.0）；Screenshot LXJ508_charmake_pie.png；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82）。编辑器留 L_CharMake 新创建视角 2624,-1853,156 yaw0 pitch-6.4，PIE 已停，windows none。"
-  },
-  "next_task": {
     "id": "LXJ-509",
     "file": "Docs/tasks/LXJ-509-charmake-preview-sword.md",
-    "objective": "创建预览默认武器「剑」（SM_PlayerSword）挂到两性 base 的 Bone_R，随性别/武器行（Weapon==0）显隐；武器 1-5 模型本卡未导入"
+    "commit": "3e0cba0",
+    "summary": "LXJ-509：LXJFrontEndModes.cpp 在每性创建 base 上建 CreationWeapon 静态网格组件（SM_PlayerSword）AttachToComponent(BasePose, KeepRelativeTransform, Bone_R)，ApplyAppearance 调 SetPreviewWeaponVisible(Sex, Weapon==0)；CharMakePanelCheck 加 4 处武器断言 + INFO weapon 行；六种武器 ItemList col32→ModList 映射与客户端挂点记入 CHARACTER-WEAPON §7。",
+    "verified": "live_compile.ps1 -> Live coding succeeded；浮窗 PIE charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0（INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0）；lxj509_probe_weapon.py -> LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0；Screenshot LXJ509_charmake_sword.png（右手持剑）；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK（82）。编辑器留 L_CharMake 创建视角 2624,-1853,156 yaw0 pitch-6.4，PIE 已停，windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "创建预览手持武器网格（影响最大）：客户端 CreateNewCharacter 带 WearedItemIdx weapon（默认 12050 剑 → 11210.mod；六件 12050/14050/16050/18050/20050/22050 见 Docs/CHARACTER-WEAPON.md）；预览现在空手剑姿（stand_gum），玩家角色已有 PlayerSword/Bone_R 先例（LXJ-487）；挂武器组件并随武器行切换。"
+      "reason": "武器行 1–5 模型接入（影响最大）：拳 13210/w13210（96 骨蒙皮件，k01.tga）、刀 15210/w15210（do2.tga）、枪 17250/w_17250（17250.tga）、弓 19210/w19210（19210.tga，挂 Bone_L）、暗器 21210 + _r/_l / w21210（jukwhachim.tga/21210.tga，挂 Bip01 R/L Forearm）；映射与挂点已在 CHARACTER-WEAPON §7；资产可能 >12 → pilot + commandlet。"
     },
     {
       "scope": "character",
-      "reason": "衣服裤子 UV/贴图：sm_dress02 下裤腿偏白（旧记录白内衬/UV 岛），按 Docs/reference/charmake_front.png 逐块核对；女性 base map10.tga/w_kirin_s.tif 是否有参考证据。"
+      "reason": "衣服裤子 UV/贴图：sm_dress02 下裤腿偏白（白内衬/UV 岛），按 Docs/reference/charmake_front.png 核对；女性 base map10.tga/w_kirin_s.tif 是否有参考证据。"
     },
     {
       "scope": "character",
-      "reason": "助手「香香」UI：固定客户端 Image/2D/helper.tif、InterfaceScript/Helper.bin（decoded）、HelperSpeech_List.bin（decoded）、Helper_Msg.bin（blocked）；HELPERMGR->Init/ShowRespect(1) + 武器 dwHelperData 2/4/3/5/6/7 提示。"
+      "reason": "助手「香香」UI：Image/2D/helper.tif、InterfaceScript/Helper.bin（decoded）、HelperSpeech_List.bin（decoded）、Helper_Msg.bin（blocked）；HELPERMGR->Init/ShowRespect(1) + 武器 dwHelperData 2/4/3/5/6/7。"
     },
     {
       "scope": "character",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：继续 → LXJ-509（按 current.json next_candidates 第 1 项：创建预览手持武器网格，先剑）"
+  "owner_instruction": "owner 2026-12-17：继续 → LXJ-509（创建预览默认武器剑挂右手）；后续按 next_candidates 排序继续。"
 }

@@ -14256,3 +14256,41 @@ py Tools/harvest_skill.py --check   # class register is up to date
 3. **助手「香香」UI**：固定客户端 `Image/2D/helper.tif`、`Image/InterfaceScript/Helper.bin`（decoded）、`Image/HelperSpeech_List.bin`（decoded）、`Image/Helper_Msg.bin`（blocked 15042016）；`HELPERMGR->Init(); ShowRespect(1)` + 武器 `dwHelperData` 2/4/3/5/6/7 触发提示。
 4. 字体（#FONTIDX 2）：需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 551. LXJ-509 完成：创建预览默认武器「剑」挂右手（CreationWeapon，随性别/武器行显隐）（2026-12-17）
+
+## 551. LXJ-509 完成：创建预览默认武器「剑」挂右手（`CreationWeapon`，随性别/武器行显隐）（2026-12-17）
+
+### 结论
+
+- **LXJ-509 完成**：创建预览默认剑姿不再空手。按固定客户端 `AppearanceManager::ShowWeapon`（`WEAPON_ATTACH_BONENAME_R="Bone_R"`、无额外偏移）与玩家 LXJ-487 已验证做法，`LXJFrontEndModes.cpp` 在每性创建 base（`SK_CreationBase` 95 骨 / `SK_CreationBaseW` 96 骨，PIE 探针确认都有 `Bone_R`/`Bone_L`）上 `NewObject<UStaticMeshComponent>(Base, "CreationWeapon")` → `SetStaticMesh(SM_PlayerSword)`（`/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword`，`M_Char_gum2`/`_nospec`；`EditorAssetLibrary.does_asset_exist` 对它是 False，`LoadObject`/`load_object` 正常）→ `AddInstanceComponent` + `RegisterComponent` + `AttachToComponent(BasePose, KeepRelativeTransform, "Bone_R")`；`ApplyAppearance` 调 `SetPreviewWeaponVisible(World, Sex, Weapon)`（`Side == 当前性别 && Weapon == 0` 才可见——武器行 1–5 的模型本卡未导入，选它们时隐藏剑，不显示占位几何）。组件是 base SkeletalMeshComponent 子组件，随姿态/缩放/位移一起动；无新增成员（Live Coding）。
+- **研究副产品**：用 `Tools/creation_part_lists.py` 的 `read_item_col32`/`read_modlist` 从固定客户端 `ItemList.bin` col32 → `ModList_M/W.bin` 解出六种武器映射：剑 12050→`11210`/`w11210`、拳 14050→`13210`/`w13210`（**96 骨** 2 mesh 各 262v、physique 权重、`k01.tga`）、刀 16050→`15210`/`w15210`、枪 18050→`17250`/`w_17250`、弓 20050→`19210`/`w19210`、暗器 22050→`21210`（另有 `21210_r/l.mod`）/`w21210`（含 R/L 两 mesh）；客户端挂点：剑/刀/枪 `Bone_R`、弓 `Bone_L`、拳 `Bone_R`+`_L`→`Bone_L`、暗器 `_r/_l`→`Bip01 R Forearm`/`Bip01 L Forearm`；记入 `Docs/CHARACTER-WEAPON.md` 第 7 节。
+- **验证**：`Tools/live_compile.ps1` → `result: Live coding succeeded`；浮窗 PIE `charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: … reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0`（新增断言：默认男可见挂 `Bone_R`/`SM_PlayerSword`、性别右切→女可见男隐藏、武器右切到 3→都隐藏、Cancel→男可见）；独立探针 `lxj509_probe_weapon.py` → `LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0`；SlateInspector Screenshot → `Saved/Screenshots/LXJ509_charmake_sword.png`（+`_crop.png`：右手持剑、剑身横过身前，客栈大厅背景 + 青绿腰带蓝衣 + 深色靴，面板/登录条不变）；`StopPIE`，编辑器留 `L_CharMake` 创建视角 `2624,-1853,156 yaw 0 pitch -6.4`、`windows: none`；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro check OK`（82 lessons）。
+- 未做/盲区：武器行 1–5（拳/刀/枪/弓/暗器）模型未导入——选这些行时剑隐藏、空手（来源与挂点已备好，见 CHARACTER-WEAPON §7；13210 是 96 骨蒙皮件）；剑在 `Bone_R` 上的朝向/缩放沿用玩家同骨架同挂点实测，未与固定客户端同机位像素对照；Python 探针读不到 `attach_parent`/`attach_socket_name`（由 C++ `GetAttachParent/GetAttachSocketName` 断言覆盖）；C++ 只走 Live Coding（磁盘模块仍 12:33 构建）；未跑 `run_tests.sh`。
+
+### 官方机制三问
+
+1. **官方机制**：武器是挂在骨骼网格组件上的独立静态网格——官方 `USceneComponent::AttachToComponent`（`SceneComponent.h:752`）按骨名 `"Bone_R"` 附加，`UStaticMeshComponent::SetStaticMesh` 设网格；`USkinnedMeshComponent` 骨骼变换驱动子组件；组件可见性 `USceneComponent::SetVisibility`；玩家角色 LXJ-487 已用同一路径验证（`LXJCharacter.cpp:229-246`）。
+2. **官方名字**：`UStaticMeshComponent`、`AActor::AddInstanceComponent`、`USceneComponent::RegisterComponent`、`USceneComponent::AttachToComponent(FAttachmentTransformRules::KeepRelativeTransform, SocketName)`、`USceneComponent::SetVisibility(bool, bool)`、`USceneComponent::GetAttachParent/GetAttachSocketName/IsVisible`、`UStaticMesh`（`SM_PlayerSword`）。
+3. **与官方差**：没有绕路——客户端 `AttachWeapon`（`GXOAttach` 到 `Bone_R`、无偏移）在 UE 的对应就是相对单位附加；只是把武器挂在创建 base 而不是玩家网格上；单机预览没有客户端 `ShowWeapon` 的 +10 强化特效/宫本专属模型分支；武器 1–5 未实现故隐藏。
+
+### 验证
+
+- `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `result: Live coding succeeded`（module mtime 未变，patch 在内存）。
+- 浮窗 PIE：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: target yaw 240.0, sex-0 parts 17, parts off yaw 0, reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_PlayerSword, cancel male=1 female=0 |`。
+- `bash Tools/uepy.sh Saved/scratch/lxj509_probe_weapon.py` → `sex 0 base=SkeletalMeshActor1 weapon mesh=SM_PlayerSword … visible=True`、`sex 1 base=SkeletalMeshActor29 weapon mesh=SM_PlayerSword … visible=False`、`LXJ509_PIE: PASS bases=2 weapons=2 male_visible=True female_visible=False problems=0`。
+- SlateInspector Windows list（index 2 = `LingXuJie 预览 [NetMode: Standalone 0]`）→ select → Screenshot → `Saved/Screenshots/LXJ509_charmake_sword.png`（1228350 bytes）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → `RESULT: OK`（82 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：六种武器 ItemList col32→ModList 映射（host Python 走固定客户端解码器，CRC 校验）；两性 base `Bone_R/Bone_L` 存在（PIE 探针）；`CreationWeapon` 组件创建/附加/网格/显隐状态机经 C++ 面板检查（默认、性别、武器行 3、Cancel 四处）与独立 uepy 探针读回；PIE 截图目视右手持剑；日志/数据/工作流/教训门禁。
+- **盲区**：武器 1–5 模型未导入（映射/挂点已备）；剑朝向/缩放未与固定客户端同机位像素对照；+10 武器特效与专属模型未做；只测 1286×760 浮窗；C++ 仅 Live Coding（磁盘 12:33）；未跑 `run_tests.sh`。
+
+### 下一步候选（等 owner 选，按对「复刻程度」影响排序）
+
+1. **武器行 1–5 模型接入**：拳 13210（96 骨蒙皮件，需骨骼网格/跟随姿态或按部件导出）、刀 15210（`do2.tga`）、枪 17250（`17250.tga`）、弓 19210（`19210.tga`，56% inward normals，挂 `Bone_L`）、暗器 21210（`jukwhachim.tga`，`_r/_l` 双持挂 `Bip01 R/L Forearm`；女 `w21210` 自带 R/L 两 mesh）；资产数 5 模型 + 贴图/材质可能 >12 → 先 GUI pilot（≤12）再官方 commandlet（关 GUI）；材质走 opaque 主材质 + 贴图（`build_player_weapon.py` 先例）。
+2. **衣服裤子 UV/贴图**：`sm_dress02` 下裤腿偏白（白内衬/UV 岛），按 `Docs/reference/charmake_front.png` 核对；女性 base（`map10.tga`/`w_kirin_s.tif`）核对。
+3. **助手「香香」UI**：固定客户端 `Image/2D/helper.tif`、`Image/InterfaceScript/Helper.bin`（decoded）、`Image/HelperSpeech_List.bin`（decoded）、`Image/Helper_Msg.bin`（blocked）；`HELPERMGR->Init/ShowRespect(1)` + 武器 `dwHelperData` 2/4/3/5/6/7。
+4. 字体（#FONTIDX 2）：需 owner 提供原作截图或授权动态/受保护模块研究。
+5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
