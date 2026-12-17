@@ -14002,3 +14002,43 @@ py Tools/harvest_skill.py --check   # class register is up to date
 4. 103 场景细化（36 个 login 道具/地面/登录条）。
 5. 界面行为：取消（ResetSelection）、检测按钮 disabled（无服务）、武器网格/6 姿态。
 6. 世界外观继续暂停。
+
+## 544. LXJ-503 完成：创建界面选项中文按固定客户端 CharMake_SelectOption.bin 核实（发/脸标签带 1 基尾号）（2026-12-17）
+
+### 结论
+
+- **固定客户端选项表已解码（measured）**：只读调用研究区 `Tools/mhfile_codec.decode_record` 解码 `client/Resource/Client/CharMake_SelectOption.bin` → `status=decoded`、`version=20151167 type=42 payload_size=712 base=20150413 mode=aes-256-ecb`、sha256 `9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf`；payload 是 **GBK** 文本表：8 行，每行 `<count>\t<CMID_*>` + `<count>` 组 `<label>\t<dwData>\t<dwHelperData>`，共 42 项（性别 2、男女发型各 8、男女脸型各 8、轻罗衣 24250、土布鞋 28250、武器 6 种 12050/14050/16050/18050/20050/22050）。
+- **标签核实结果**：性别 `侠士/侠女`、衣 `轻罗衣`、鞋 `土布鞋`、武器 `剑/拳/刀/枪/弓/暗器` 与旧表一致；**发型/脸型 32 项在固定客户端自带 1 基尾号**（`啡色短发1`…`黄色饿狼8`、`双办甜甜1`…`蓝色火焰8`、`鹰眼1`…`奇特8`、`可爱1`…`高贵8`），旧研究表把尾号当 index 去掉了。客户端源码 `cCharMakeManager::LoadUserSelectOption` 逐字段 `GetString→strName / GetDword→dwData / GetDword→dwHelperData`，`SetUserSelections` 把 `strName` 原样 `SetStaticText`（TW 源码副本 `Saved/scratch/research/CharMakeManager.cpp:183-231,279-301`；固定 CN2025 可执行受保护，显示语义未反汇编确认）。`dwHelperData`：武器依次 2/4/3/5/6/7（助手提示 id），其余 0；工程的 `FCharMakeOptionRow` 未存该列，只留在 TSV。
+- **落地**：新增 `Tools/prepare_char_make_options.py`（sha256/头部/组数/项数自检）→ `Assets/UI/char_make/char_make_options.tsv`。`Tools/creation_data.py` 选项来源改为该 TSV（旧 `moxiang-study/tables/char_make_options.csv` 随研究区重建 2026-12-10 消失），`MODS` 指向 `extracted/Character`（`--check` 恢复可用）；重新生成 `char_make_options.json` 与 `CharMakeOptions.csv`（`character_creation.json` 无变化）。编辑器内 `bash Tools/uepy.sh Tools/build_charmake_table.py` → `/Game/UI/DT_CharMakeOptions` 重导入 42 行；`LXJCreationStateTests.cpp` 断言 `双办甜甜` → `双办甜甜1`；`LXJCharacterDef.h`/`LXJFlowSubsystem.cpp` 仅注释更新（widget 未改）。
+- **验证**：`py Tools/prepare_char_make_options.py` → `status=decoded ...`、`8 groups, 42 options`；`py Tools/creation_data.py --check` → `data matches the models (5 part categories, 8 named option groups)`；`py Tools/build_charmake_table.py --check` → 42 rows/8 groups；`check_charmake_table.py` → 42 行标签（`啡色短发1`/`鹰眼1`/`双办甜甜1`）；浮窗 PIE + `SlateInspector` Snapshot：`名称/检测/发型/脸型/体型` + 值 `侠士 / 啡色短发1 / 鹰眼1 / 剑`；`Click` 发型右箭头 → `晴空长发2`；截图 `Saved/Screenshots/LXJ503_charmake_option_labels.png`（1286×760）；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`；`bash Tools/run_tests.sh` → `completed=23 failed=0`、`ALL TESTS PASSED`（含 `LingXuJie.Creation.OptionTable`）；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`。
+- **编辑器与流程事实**：会话开始编辑器未运行（磁盘模块仍是 22:22 旧构建）→ `EditorGuard -Action restart` + `SetupLayout.ps1` → 加载 `L_CharMake` → 首次浮窗 PIE 看到旧文字（磁盘旧 DLL）→ `StopPIE` + `live_compile.ps1`（`Live coding succeeded`）后重跑 PIE 才对；为跑自动化测试经 `editor_restart.py --action close` 关闭编辑器 → `build_all.sh --skip-level` 落盘 → `run_tests.sh` → 再 `EditorGuard -Action restart` + `SetupLayout` + `load_charmake.py`；收尾编辑器留在 `L_CharMake`、PIE 已停、`windows: none`；已加教训 L079（observed/documented）。
+- 未做/盲区：字体未查明（未改）；widget 代码未改；`character_options.py` 仍 `SOURCE_UNAVAILABLE`（HairList/FaceList/ANM 解码文本不在当前研究区包内，未改未跑）；未反汇编固定 CN2025 可执行；只测 1286×760 浮窗；`dwHelperData` 未入表；世界外观/103 场景/WBP 未动（暂停）。
+
+### 官方机制三问
+
+1. **官方机制**：选项数据来自客户端资源表，工程侧用 `UDataTable` + `FTableRowBase`（`Engine/Classes/Engine/DataTable.h`）经官方 CSV 导入 `/Game/UI/DT_CharMakeOptions`；界面用 `UTextBlock::SetText` 显示行标签；数据校验/UI 验收用官方 `SlateInspectorToolset` 与 `AutomationTest`（`RunTests.ps1`）；文本表解码只读复用研究区 `Tools/mhfile_codec.py`（CMHFile）。
+2. **官方名字**：`Tools/prepare_char_make_options.py`（调 `mhfile_codec.decode_record`）、`Assets/UI/char_make/char_make_options.tsv`、`Tools/creation_data.py`、`Tools/build_charmake_table.py`（`DataTableFunctionLibrary.fill_data_table_from_csv_file`）、`DT_CharMakeOptions`、`UTextBlock::SetText`、`SlateInspectorToolset.Snapshot/Click/Screenshot`、`LingXuJie.Creation.OptionTable`。
+3. **与官方差**：标签尾号按固定客户端原样保留（旧数据缺尾号）；`dwHelperData` 未进 UDataTable（表结构需类布局变更，本块不做）；其余沿用既有 C++ WidgetTree。
+
+### 验证
+
+- `py Tools/prepare_char_make_options.py` → `status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb`；8 组 42 项；`wrote Assets\UI\char_make\char_make_options.tsv`。
+- `py Tools/creation_data.py --check` → `data matches the models (5 part categories, 8 named option groups)`；`py Tools/build_charmake_table.py --check` → `table matches the JSON source: 42 row(s) in 8 group(s) (...)`。
+- `bash Tools/uepy.sh Tools/build_charmake_table.py` → `import /Game/UI/DT_CharMakeOptions: ok`；`bash Tools/uepy.sh Saved/scratch/check_charmake_table.py` → `table: /Game/UI/DT_CharMakeOptions rows=42 struct=CharMakeOptionRow`，`man_hair_00 label=啡色短发1`、`man_face_00 label=鹰眼1`、`woman_hair_00 label=双办甜甜1`、`weapon_00 label=剑`。
+- 浮窗 PIE：`StartPIE PlayMode_InEditorFloating`；Snapshot 解码见 `Saved/scratch/lxj503_tree.txt` / `lxj503_tree2.txt`：文本 `名称/检测/发型/脸型/体型`，值 `侠士/啡色短发1/鹰眼1/剑`；`Click(b66)=true` 后 `晴空长发2`；`Screenshot(w7)` → `Saved/Screenshots/LXJ503_charmake_option_labels.png`。
+- `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO rotation: ...`。
+- `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`；`bash Tools/run_tests.sh` → `completed=23 failed=0`、`ALL TESTS PASSED`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → OK（79 lessons）。
+
+### 覆盖与盲区
+
+- **覆盖**：固定客户端 `CharMake_SelectOption.bin` 解码与 sha256；8 组 42 项标签/数值/helper 与客户端一致；项目 TSV/JSON/CSV/DataTable 同步且可重复生成；数据层与 UI 层（SlateSnapshot/点击/截图）验证；面板状态检查；UBT 编译 + 23 条自动化测试；日志/工作流/工具/数据/教训门禁。
+- **盲区**：固定 CN2025 可执行受保护未反汇编（显示语义取自 TW 源码副本）；`dwHelperData` 未入表；字体仍未查明；`character_options.py` 的 HairList/FaceList/ANM 源缺失（未改）；只测 1286×760 浮窗；103 场景/世界外观/WBP 未动。
+
+### 下一步候选（等 owner 选）
+
+1. 字体：等 owner 给原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。
+2. Widget Blueprint 面板 pilot（可选，布局编辑提速；项目现有记录倾向 C++ 树，需 owner 决定）。
+3. 103 场景细化（36 个 login 道具/地面/登录条）；`L_CharMake` 仍只有 8 组建筑 + 平地形。
+4. 界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对；如要进界面，`dwHelperData` 加进表需类布局变化。
+5. 世界外观继续暂停（等 owner 确认）。

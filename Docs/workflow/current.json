@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-17",
-  "status": "in_progress",
-  "phase": "创建界面收尾：文字+图集+数值条已完成（LXJ-500/501/502）；LXJ-503 选项中文按固定客户端 CharMake_SelectOption.bin 核实。",
+  "status": "done",
+  "phase": "创建界面收尾：文字+图集+数值条+选项中文均按固定客户端核实（LXJ-500/501/502/503）。下一步建议字体（需 owner 截图/授权）→ Widget Blueprint pilot（可选）→ 103 场景；世界外观暂停。",
   "last_completed": {
-    "id": "LXJ-502",
-    "file": "Docs/tasks/LXJ-502-charmake-gauge-skin.md",
-    "commit": "b704764",
-    "summary": "LXJ-502：身高/体型两个 USlider 的 FSliderStyle 换成固定客户端创建界面图集：轨道 (706,327)-(813,342)（拉宽到 157）、手柄 (816,330)-(828,342)（12x12，实测是带红点的四向箭头图标），SetBarThickness(12)，去掉旧的白色/金色颜色样式；范围/步长/委托/名字未改。Live Coding succeeded；浮窗 PIE 截图 LXJ502_charmake_gauges.png；CHARMAKE_PANEL: PASS failures=0。静态 107x15 轨道 (85,271)/(85,301) 未单独绘制，其与 157x12 数值条的关系未核实。",
-    "verified": "工作提交 b704764；powershell -ExecutionPolicy Bypass -File Tools\\live_compile.ps1 -> result: Live coding succeeded；浮窗 PIE（PlayMode_InEditorFloating）SlateInspector Snapshot 两个 slider 仍在（Saved/scratch/pie_tree.txt），Screenshot -> Saved/Screenshots/LXJ502_charmake_gauges.png（1286x760，裁切 _crop.png）；bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0；log_scan RESULT 0、preflight ready、audit_tooling clean。PIE 已停，编辑器留 L_CharMake；只 Live Coding，磁盘模块仍 22:22；未跑 UBT/自动化测试。"
-  },
-  "next_task": {
     "id": "LXJ-503",
     "file": "Docs/tasks/LXJ-503-charmake-option-labels.md",
-    "objective": "用固定客户端 CharMake_SelectOption.bin 核实创建界面 8 组 42 项标签与数值，改正不一致的标签并同步 JSON/CSV/DT_CharMakeOptions，浮窗 PIE 核对显示。"
+    "commit": "a8531d8",
+    "summary": "LXJ-503：解码固定客户端 CharMake_SelectOption.bin（CMHFile 20151167/42/712 base 20150413，sha256 9e81996a…，GBK，8 行 42 项）；新增 Tools/prepare_char_make_options.py → Assets/UI/char_make/char_make_options.tsv；Tools/creation_data.py 改读该 TSV（旧研究表随研究区重建消失），MODS 指向 extracted/Character；重生成 char_make_options.json / CharMakeOptions.csv 并重导入 /Game/UI/DT_CharMakeOptions（42 行）。发型/脸型 32 项标签按固定客户端保留 1 基尾号（啡色短发1…黄色饿狼8、双办甜甜1…蓝色火焰8、鹰眼1…奇特8、可爱1…高贵8）；性别/衣/鞋/武器不变；dwHelperData（武器 2/4/3/5/6/7）只记 TSV。测试断言与文档同步。",
+    "verified": "py Tools/prepare_char_make_options.py → status=decoded version=20151167 type=42 payload=712 base=20150413 aes-256-ecb，8 groups, 42 options；py Tools/creation_data.py --check → matches；py Tools/build_charmake_table.py --check → 42 rows；bash Tools/uepy.sh Tools/build_charmake_table.py → import ok；check_charmake_table.py → 42 行 label=啡色短发1/鹰眼1/双办甜甜1 等；浮窗 PIE SlateInspector Snapshot：名称/检测/发型/脸型/体型 + 侠士/啡色短发1/鹰眼1/剑，Click 发型右箭头 → 晴空长发2，Screenshot → Saved/Screenshots/LXJ503_charmake_option_labels.png；charmake_panel_check.py → CHARMAKE_PANEL: PASS failures=0；UBT build_all.sh --skip-level Result: Succeeded；run_tests.sh completed=23 failed=0 ALL TESTS PASSED；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、retro check OK。编辑器收尾留 L_CharMake、PIE 已停、windows none。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "（建议先）选项中文核实：固定客户端 CharMake_SelectOption.bin / HairList_M/W / FaceList_M/W / ItemList / ModList 等；确认 侠士/啡色短发/鹰眼/剑 等标签（当前来自旧研究表，未按固定客户端重核）；可能需要研究区开卡。"
-    },
-    {
-      "scope": "character",
-      "reason": "字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体；游戏内字体名未找到；需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。"
+      "reason": "（建议先）字体（#FONTIDX 2）：固定客户端无字体文件、MHCN.ini 不透明、散装 exe/dll 只查到启动器 Arial/宋体；游戏内字体名未找到；需 owner 提供原作创建界面截图或允许受保护模块/动态研究；未证实前不换字体。"
     },
     {
       "scope": "character",
@@ -35,7 +27,7 @@
     },
     {
       "scope": "character",
-      "reason": "界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对。"
+      "reason": "界面行为：取消按钮（现在 ResetSelection）、检测按钮 disabled（无服务，需单列）、武器网格/6 姿态核对；若要在界面用助手提示需把 dwHelperData 加入 FCharMakeOptionRow（类布局变化）。"
     },
     {
       "scope": "character",
@@ -43,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-16：ok, 继续（按之前建议的顺序做创建界面收尾；世界外观暂停直到确认）。本轮完成数值条贴图。"
+  "owner_instruction": "owner 2026-12-17：继续完成创建角色这块功能（按之前建议顺序做创建界面收尾）。本轮完成选项中文核实。"
 }
