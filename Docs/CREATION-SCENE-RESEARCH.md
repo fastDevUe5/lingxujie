@@ -1992,3 +1992,43 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   （27 行道具含 `login_flower03` 等）当前 actor 仍旧 yaw，`replica_map_objects.py` 编辑器 `verify`/`charmake_scene_check.py`/
   `select_scene_check.py` 在重摆前会与 plan 不一致（预期，未运行、不冒充）；未做新 yaw 的 PIE/视觉对照；未读固定客户端外部“应朝向”参照
   （复用 L114 同一证明 + 固定源码矩阵/导出导入约定）；其它地图未动。
+
+## 45. LXJ-545：重摆 103 关卡 `L_CharMake`/`L_CharSelect` 应用 LXJ-544 新 yaw plan（2026-12-18 实测）
+
+- 目标：把 LXJ-544 的 `Saved/CharMakeProps/plan.json`（36 行中 27 行非零角新 yaw）落到 `L_CharMake`（65 actors）与 `L_CharSelect`（62 actors）。
+- 过程（发现并处理的工具坑，L125）：
+  - 首次按卡直跑 `bash Tools/uepy.sh Tools/build_creation_scene.py` 实际跑了 `--select`（`loaded L_CharSelect`、`cleared 62`、
+    `SELECT_SCENE_BUILD`）：LXJ-540 的 `Tools/build_select_scene.py` 把编辑器进程全局 `sys.argv` 设为 `[..., "--select"]` 后未还原。
+    已改 `Tools/build_select_scene.py`：保存/`try/finally` 还原 argv，并在 exec 前 `importlib.reload` `sys.modules` 中已加载的
+    `prepare_103_props` / `prepare_103_prop_anim`。
+  - 第二次用干净 argv 重建 `L_CharMake`（`cleared 65`），但读回 `horse=-1.2372`（旧值）且 `plan.json` sha 变回旧 `1fd423b0…`：
+    编辑器 `sys.modules` 缓存的 `prepare_103_props` 仍是 LXJ-544 修改前版本（旧 +180），`build_props()` 调它重写了 plan。
+    `Saved/scratch/lxj545_build_charmake.py` 先 reload 数据模块、显式 `sys.argv=[PATH]` 再 exec，重建成功。
+  - 注：第一次意外重建把 `L_CharSelect` 用旧 plan 重存了一遍；之后两步正确重建覆盖。本轮每次关卡保存多 1 条 `LogNavigation` 警告
+    （allowlist `count` 8→11，语义=会话重建次数，非缺陷）。
+- **验证**：
+  - `py Tools/prepare_103_props.py --verify` → `PROPS_PLAN: PASS models=8 materials=7 placements=36`；plan sha `fb909ac2a60d3247…`。
+  - `bash Tools/uepy.sh Saved/scratch/lxj545_build_charmake.py` → `cleared 65 actor(s)`、`arch: 20 of 20`、`props: 36 of 36 placed
+    (anim=11/11 static=25/25 ... 0 problems)`、`saved /Game/Maps/L_CharMake (saved=True)`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20
+    props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`。
+  - `bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=65 ... props=36/36 prop_ok=36 ...
+    preview=True mode=LXJCharMakeGameMode` + `CHARMAKE_SCENE: PASS failures=0`。
+  - `bash Tools/uepy.sh Saved/scratch/lxj545_readback.py`（L_CharMake）→ `LXJ545_READBACK: PASS level=/Game/Maps/L_CharMake.L_CharMake
+    changed=27/27 horse=1.2372 flower37=269.3814 flower01_20=229.2744 failures=0`。
+  - `bash Tools/uepy.sh Tools/build_select_scene.py`（修后包装器）→ `cleared 62 actor(s)`、`select camera SelectSceneCamera at
+    (2624, -1853, 156) yaw 0.3 pitch -6.4 fov 50 auto_activate=True`、`saved /Game/Maps/L_CharSelect (saved=True)`、
+    `SELECT_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`。
+  - `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode
+    arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`；读回 `LXJ545_READBACK: PASS
+    level=/Game/Maps/L_CharSelect.L_CharSelect changed=27/27 horse=1.2372 flower37=269.3814 flower01_20=229.2744 failures=0`。
+  - 截图（SlateInspector Screenshot `{"ref":"w1"}` 编辑器窗口）：`Saved/Screenshots/LXJ545_charmake_rebuild.png`（989,980 B，
+    L_CharMake 65 actors，编辑器视口创建机位视角）、`LXJ545_charselect_rebuild.png`（976,780 B，L_CharSelect 62 actors）；
+    `Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none；`bash Tools/log_scan.sh` →
+    `RESULT: 0 problem(s) worth reading`。
+- 官方机制三问：① 机制 = 既有数据驱动关卡重建脚本（`build_creation_scene.py` + `--select` 包装）用官方
+  `EditorActorSubsystem`/`LevelEditorSubsystem.save_current_level` 重建 actor，数据来自 `prepare_103_props.py` plan；② 名字 =
+  `build_creation_scene.py`/`build_select_scene.py`/`prepare_103_props.py::build_plan`、`charmake_scene_check.py`/`select_scene_check.py`、
+  `EditorActorSubsystem`、`LevelEditorSubsystem`；③ 差 = 无新绕路；额外修 `build_select_scene.py` 的 argv 泄漏 + reload 数据模块（L125）。
+- 覆盖与盲区：覆盖 = 两关重建/保存、36 道具计划对照（位置/旋转/缩放/材质/anim）、27 行非零角 actor yaw 直接读回、相机/日光/预览/模式、
+  编辑器截图、log_scan/门禁；盲区 = 未做 PIE/逐像素视觉对照（仅编辑器视口截图）；map17 `L_ReplicaMap17` 摆件未重摆（另卡）；
+  `Content/Maps/*.umap` 不入库；未打包/cook。

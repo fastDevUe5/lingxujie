@@ -46,7 +46,8 @@
 > 在 UE `(x,z,y)` 导入后差 180°。**2026-12-18 LXJ-544/L114 再修正**：固定 Executive 是行向量 `S*R*T` →
 > 正确 actor yaw = `(180 − deg(angle)) % 360`（旧 `client angle + 180` 只在 angle=0 时相同）：119 行仍 180°、两行草
 > 127.8608/123.2772°（旧 232.1392/236.7228° 错）；`py Tools/verify_prop_yaw_maps.py` 行向量↔UE actor 顶点误差 proof；
-> 同公式用于 map103 36 道具（27 行非零角：如 20_horse_01 358.7628→1.2372）。数据侧已改，UE 关卡旧 actor 重摆另卡。
+> 同公式用于 map103 36 道具（27 行非零角：如 20_horse_01 358.7628→1.2372）。数据侧已改；103 的 L_CharMake/L_CharSelect 已于
+> LXJ-545 重摆，L_ReplicaMap17 旧 actor 重摆另卡。
 > **2026-12-16 更新（LXJ-479 其它层审计）**：STM/terrain/scatter 都是 Z 取反；12 条 CHR/FX、4 条 scatter 的
 > `rotation_4` 全恒等；17 条灯光无朝向；高于 HFL 的 greenbush 12/12、redbush 9/9 落在 STM 岩石 bbox 上（非悬空）。
 > 试把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、无 LOD，但草渲染可见改变

@@ -120,8 +120,8 @@ UE `(x,z,y)` 导入后局部 `(-clientX, clientZ, clientY)` → 解 `cos(yaw)=-c
 **LXJ-479 实试**把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、10 mesh 都只有 1 LOD，
 但草渲染可见改变（rightgrass +6.1 红），已回退；当前仍 X 取反 + 新 yaw 公式，不要再凭数学等价直接切 exporter。
 **map103 道具（`Tools/prepare_103_props.py`）同一公式**：36 行中 27 行非零角由 `deg+180` 改为 `(180−deg)%360`（如
-20_horse_01 358.7628→1.2372，login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180；数据侧已改，**UE 关卡
-L_ReplicaMap17/L_CharMake/L_CharSelect 的旧 actor 待另卡重摆**。
+20_horse_01 358.7628→1.2372，login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180；数据侧已改，
+**103 的 L_CharMake/L_CharSelect 已在 LXJ-545 重摆（场景检查 PASS + 27/27 读回）；L_ReplicaMap17 的旧 actor 待另卡重摆**。
 **z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
 竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
 不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：

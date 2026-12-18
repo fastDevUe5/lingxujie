@@ -1,7 +1,7 @@
 # 任务卡：LXJ-545（map_rebuild · 重摆 103 关卡 `L_CharMake`/`L_CharSelect` 应用 LXJ-544 新 yaw plan）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`bfc38c3`（LXJ-544 完成，NEXT-SESSION §586）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -100,4 +100,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成：`L_CharMake`（`cleared 65`、36 props、preview、`CHARMAKE_SCENE_BUILD: PASS`）与 `L_CharSelect`（`cleared 62`、`SelectSceneCamera`、`SELECT_SCENE_BUILD: PASS ... camera=1 saved=True`）按新 plan（sha `fb909ac2…`，27 行非零角新 yaw）重建保存；`charmake_scene_check` `CHARMAKE_SCENE: PASS failures=0`、`select_scene_check` `SELECT_SCENE: PASS failures=0 ... actors=62`；两关只读读回 `LXJ545_READBACK: PASS ... changed=27/27 horse=1.2372 flower37=269.3814 flower01_20=229.2744 failures=0`。
+- 截图 `LXJ545_charmake_rebuild.png`（989,980 B）/`LXJ545_charselect_rebuild.png`（976,780 B）；`Status.ps1` L_CharSelect 62 actors、camera 2624,-1853,156、windows none；`log_scan RESULT 0`；门禁 `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`（125 lessons，L125）。
+- 偏差/发现：首跑 `bash Tools/uepy.sh Tools/build_creation_scene.py` 因 `build_select_scene.py` 泄漏 `sys.argv --select` 实际重建了 L_CharSelect；随后干净 argv 重建又因编辑器 sys.modules 缓存旧 `prepare_103_props` 把 plan 覆盖回旧 yaw（sha 1fd423b0、horse=-1.2372）→ 修 `Tools/build_select_scene.py`（try/finally 还原 argv + importlib.reload 数据模块）并用 `Saved/scratch/lxj545_build_charmake.py` 重建、核对 plan sha/读回；另每次保存多 1 条 LogNavigation 警告，allowlist count 8→11（会话重建计数）；记录 L125。
+- 上述改动（`Tools/build_select_scene.py`、`Assets/Map/log_allowlist.json`）超出本卡原允许文件，均为修复本次真实工具缺陷/会话计数并已记录。
+- 盲区：未做 PIE/逐像素视觉对照（仅编辑器视口截图）；map17 `L_ReplicaMap17` 未重摆（另卡）；`Content/Maps/*.umap` 不入库；未打包/cook。证据：`Docs/NEXT-SESSION.md` §587。

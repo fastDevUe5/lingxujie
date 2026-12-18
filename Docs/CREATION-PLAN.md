@@ -668,3 +668,13 @@ zero_angle_rows_180=119+9 samples=792`；重生成 Saved plan：map17 `PLAN_SHA2
 `RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`，103 `PROPS_PLAN: PASS models=8 materials=7 placements=36`；文档 MAP-OBJECTS-17 §3/§8/§10、
 SKILL-MAP-RECON、DATA-MAP 同步；`audit_data matches FIXED_PAYLOAD_17`、`log_scan RESULT 0`、`preflight ready`。**未改 UE 关卡/资产**：
 L_ReplicaMap17/L_CharMake/L_CharSelect 旧 actor 仍旧 yaw，重摆另卡；未跑 scene check。证据见第 586 节。
+
+**LXJ-545 重摆 103 关卡应用新 yaw plan（2026-12-18 实测）**：按 LXJ-544 `Saved/CharMakeProps/plan.json`（sha `fb909ac2…`）在编辑器重建
+`L_CharMake`（`cleared 65 actor(s)`、36 props、preview、`CHARMAKE_SCENE_BUILD: PASS`）与 `L_CharSelect`（`cleared 62 actor(s)`、
+`SelectSceneCamera`、`SELECT_SCENE_BUILD: PASS ... camera=1 saved=True`）；`charmake_scene_check.py` `CHARMAKE_SCENE: PASS failures=0`、
+`select_scene_check.py` `SELECT_SCENE: PASS failures=0 ... actors=62`；只读探针 27 行非零角读回 `LXJ545_READBACK: PASS ... changed=27/27
+horse=1.2372 flower37=269.3814 flower01_20=229.2744 failures=0`（两关各一次）；截图 `LXJ545_charmake_rebuild.png`、
+`LXJ545_charselect_rebuild.png`；Status L_CharSelect 62 actors camera 2624,-1853,156 windows none；`log_scan RESULT 0`。
+过程偏差：`build_select_scene.py` 包装器曾泄漏 `sys.argv --select` 导致直跑 `build_creation_scene.py` 重建错关卡，且编辑器 sys.modules 缓存旧
+`prepare_103_props` 把 plan 覆盖回旧 yaw → 修包装器（try/finally 还原 argv + importlib.reload 数据模块）+ 用 `Saved/scratch/lxj545_build_charmake.py`
+重建并核对 plan sha/读回；`LogNavigation` allowlist 计数 8→11（会话重建次数）；L125。map17 未重摆另卡；未做 PIE 视觉对照。证据见第 587 节。

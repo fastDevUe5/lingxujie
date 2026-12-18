@@ -79,8 +79,7 @@
   新公式。`verify-inputs` 打印 `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) /
   YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`。
   （历史：LXJ-477 四元数 95.40/90.58 错；LXJ-478 `+180` 对零角巧合正确、非零角错；LXJ-544 数据侧修正。**L_ReplicaMap17 关卡 actor
-  尚未按新 plan 重摆**——数据侧已改，重摆另卡。）
-  **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
+  尚未按新 plan 重摆**——数据侧已改，重摆另卡；103 的 `L_CharMake`/`L_CharSelect` 已在 LXJ-545 按新 plan 重摆并通过场景检查/27 行读回。）  **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
   `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
   `DisablePick`/`SetZOrder(9)` 未实现（见 §8）。
@@ -237,8 +236,9 @@ py Tools\harvest_skill.py --check   # class register is up to date
     MOD 导出 X 取反 + UE `(x,z,y)` 导入 → 正确 `actor yaw = (180 − deg(angle)) % 360`（LXJ-544 数据侧；旧 `+180` 仅零角巧合正确）。
     **LXJ-479 实试**把 MOD exporter 统一为 Z 取反：位置/UV 读回一致、无 LOD，但草渲染可见改变（rightgrass +6.1 红），已回退；
     **不要再凭数学等价直接切 exporter**，需先定位 normals/winding/importer 属性差异并做同机位画面基线。当前仍 X 取反 + 新 yaw 公式；
-    **L_ReplicaMap17/L_CharMake/L_CharSelect 的 actor 尚未按新 plan 重摆**（数据侧先改，重摆另卡；重摆前 `objects verify`/
-    `charmake_scene_check`/`select_scene_check` 与 plan 不一致是预期）；旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
+    **L_ReplicaMap17 的 actor 尚未按新 plan 重摆**（数据侧先改，重摆另卡；重摆前 `objects verify` 与 plan 不一致是预期）；
+    103 的 `L_CharMake`/`L_CharSelect` 已在 LXJ-545 重摆（`charmake_scene_check`/`select_scene_check` PASS + 27 行新 yaw 读回）；
+    旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，

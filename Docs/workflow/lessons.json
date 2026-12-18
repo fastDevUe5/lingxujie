@@ -1734,5 +1734,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L125",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "uepy run_python 的 sys.argv 与 sys.modules 跨调用保留：改 Tools 数据模块后先 importlib.reload；包装器改 sys.argv 必须 try/finally 还原",
+    "evidence": "2026-12-18 LXJ-545：bash Tools/uepy.sh Tools/build_creation_scene.py 实际跑了 —select 模式（loaded L_CharSelect → cleared 62 actor(s) → SELECT_SCENE_BUILD，而不是 L_CharMake），因为 LXJ-540 的 Tools/build_select_scene.py 包装器把全局 sys.argv 改成 [..,'--select'] 后没有还原；打印得到 sys.argv before: ['..build_creation_scene.py', '--select']。更隐蔽：即使改用干净的 argv 重建 L_CharMake，编辑器 sys.modules 里缓存的 prepare_103_props 仍是 LXJ-544 修改前的旧模块，把 Saved/CharMakeProps/plan.json 重新覆盖成旧 yaw（sha 1fd423b0…，horse 358.7628）；importlib.reload(sys.modules['prepare_103_props']) + argv 显式重置后重建 → cleared 65 actor(s)，plan sha 回到 fb909ac2…，horse yaw 1.2372，读回 27/27 新 yaw。另每次关卡保存多 1 条 LogNavigation 警告（allowlist 8→11，属会话重建计数）。",
+    "rule": "在编辑器内用 uepy 跑会 import Tools 数据脚本的构建器前，先在 sys.modules 里 importlib.reload 被改过的数据模块（prepare_103_props 等）；任何修改 sys.argv 的包装器必须保存原值并在 try/finally 还原；重建数据驱动关卡后除场景检查（会拿被覆盖的 plan 自证）外，必须核对 plan sha 与样本 actor yaw 读回；card 里写的直接 bash Tools/uepy.sh Tools/build_creation_scene.py 命令在包装器污染后不可盲信。",
+    "check": "py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36 + bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（plan 与 actor 都用新公式）",
+    "repro": "grep -n 'importlib.reload\\|previous_argv\\|sys.argv = previous_argv' Tools/build_select_scene.py -> 包装器 reload 数据模块并在 finally 还原 argv",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj545_readback.py -> LXJ545_READBACK: PASS level=/Game/Maps/L_CharMake.L_CharMake changed=27/27 horse=1.2372 flower37=269.3814 flower01_20=229.2744 failures=0（直接读 actor yaw 对照 plan，不依赖场景检查）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
