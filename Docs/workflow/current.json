@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "选角场景 97 复刻修正：LXJ-534 数据侧完成（rotation_4 非零角 yaw=(180−deg(angle))%360 + 97.stm/97.vcl 18 组带 COLOR_0 glTF；发现 UE OBJ 导入丢三角形）→ 下一卡 LXJ-535 重建 L_CharSelect。",
+  "status": "in_progress",
+  "phase": "选角场景 97 复刻修正：LXJ-535 UE 侧重建 L_CharSelect（带 COLOR_0 的 18 arch glTF + 烘焙光母材质 M_LZ_97_ARCH_Baked + 披风新 yaw + 机位）。",
   "last_completed": {
     "id": "LXJ-534",
     "file": "Docs/tasks/LXJ-534-select-scene97-data-yaw-vcl.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-534（97 选角场景数据修正）：① rotation_4 yaw 按固定 Executive 0x6500fb80/0x6500f630 行向量 S*R*T 改为 (180−degrees(angle))%360；prepare_select_scene97_objects.py 改公式/注记并重生成 97_objects_layout.json（sha ba48436f…，28,124 B）：line 13 97_titan_mang 235.5769→124.4231、line 30 star_001 69.9922→290.0078、其余 17 行 180；独立探针 lxj534_verify_yaw.py → SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231 forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)（披风回到静态 Titan 背后，旧 +180 在前方 +376.3 cm/107.5 cm；actor 变换与行向量公式误差 0.00011 cm）。② prepare_select_scene97_anim.py 撤销 LXJ-532 的 transpose_inverse_bind_matrices（与 LXJ-533 修正的共享导出叠加成双重转置，重跑被自检拦下 skin bind is not identity 71.48），重生成 97_anim_layout.json（7,464 B，static sha ba48436f…）；star_001_anim.gltf 字节不变（74,260 B，sha 0d5f006d…），97_titan_mang_anim.gltf 34,791 B（sha f5c2026b…，仅 38 个 IBM float 差 ≤6e-8）。③ 新增 Tools/prepare_select_scene97_arch.py（纯 stdlib，冻结 97.stm f77b6ce8…/97.vcl cbec0890…）：97.stm 全量到 EOF（440,506 B，32 对象/10611v/11059tri/18 材质，4 哨兵顶点丢弃→10607v）+ 97.vcl（42,444 B=10611×4，alpha 全 0xFF，0xAARRGGBB；实测距 fire≤300cm 顶点 RGB 均 230.1,129.8,121.8、2–5m 84.9,90.1,86.5；距 star 300–600cm 134.1,145.2,137.5、2–5m 61.4,61.5,61.4 → 烘焙场景光）→ 18 个 glTF Assets/Moxiang/ue_import/select_scene97_arch/<slug>.gltf（合计 788,801 B；glTF=(clientX,clientY,−clientZ)*0.01；uv=(u,1−v)；COLOR_0=(R/255,G/255,B/255,1) 原始字节按线性光强；三角形 (i0,i2,i1) 反转 CCW，cross·normal 同意 11046/11059，13 异常记录）+ Assets/Map/scene97/97_arch_colors.json（16,875 B）。实测旧 arch OBJ 经 UE 5.8 OBJ 导入丢三角形（SM_LZ_97_ARCH_*：l181 2523/3051、wall_1 888/1052、dragon 1078/1228、stair_01 334/592、titana_v3_a 993/1190、wall_2 264/354；临时新导入 97_arch_titana_v3_a.obj 仍 verts 759 tris 993；探针资产已删）；glTF Interchange 对象网格计数精确（fire 2/2、star 10/10、wood_lamp01 62/62、97_titan_mang 208/208）→ LXJ-535 arch 改走官方 glTF 导入。",
     "verified": "py Tools/prepare_select_scene97_objects.py --check -> SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)；py Tools/prepare_select_scene97_anim.py --check -> SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements; bind geometry == static)；py Saved/scratch/lxj534_verify_yaw.py -> SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231 forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)；py Tools/prepare_select_scene97_arch.py --check -> SELECT_SCENE97_ARCH_COLORS_PREPARE: PASS (18 groups 10607v 11059tri; vcl 10611 records; gltfs 18; matches 97_arch.json)；py Saved/scratch/lxj534_verify_arch_colors.py -> SELECT_SCENE97_ARCH_COLORS_VERIFY: PASS (18 gltfs 10607v 11059tri; colors==97.vcl 10607/10607; pos+uv==old OBJ 10607/10607; winding anomalies 13)；py Saved/scratch/lxj532_verify_anim_skin.py -> SELECT_SCENE97_ANIM_SKIN_VERIFY: PASS (star_001 bind_err=2.3e-07 t0_bbox_err=0.001 max_move=9.04m; 97_titan_mang bind_err=9e-08 t0_bbox_err=0.01 max_move=0.86m)；py Tools/prepare_select_scene97.py --check -> SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；py Tools/preflight.py -> PREFLIGHT: ready；py Tools/retro.py check -> RESULT: OK (114 lessons, L113/L114 enforced measured)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-535",
+    "file": "Docs/tasks/LXJ-535-select-scene97-rebuild-colored.md",
+    "objective": "UE 侧重建 L_CharSelect：18 arch 改官方 Interchange glTF 导入（COLOR_0，三角数 11059 核对）+ 新母材质 M_LZ_97_ARCH_Baked（Unlit two-sided BaseTex×VertexColor×Gain 2.0）+ 18 MIC 换父 + 重导 2 动画模型 + 新机位；commandlet 重建 + check/PIE 截图验证。"
+  },
   "next_candidates": [
     {
       "scope": "character",
