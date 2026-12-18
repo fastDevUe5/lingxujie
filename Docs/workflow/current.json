@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "创建界面「检测」按钮/名称校验：LXJ-542 完成（blocked 裁决）——只读固定 CN2025：CharMakeNewDlg 有 CMID_OverlapCheck/CM_OverlapCheckBtnFunc/#BTNTEXT 33，名字编辑框仅 #EDITSIZE 100 16 无长度字段；image_msg 33=检测、13-17 为名称可用/不可用/创建成功/失败/角色已满提示；220 InterfaceScript 155 解码 65 未解码、仅 CharMakeNewDlg 含该钩子；主客户端可执行体不在安装包内 → 无实现/协议/名字规则。裁决 blocked：不做本地假检测，按钮保持 disabled；新增 Tools/char_make_name_evidence.py 证据工具；未改 C++/资产/关卡。",
+  "status": "in_progress",
+  "phase": "前端按钮点击音效按固定 #BTNCLICKSOUND 接入：LXJ-543 进行中——固定脚本：创建面板 8 个选项箭头 #BTNCLICKSOUND 55→SoundList 55 interface/IN_Ch_up.wav；登录面板 登录 53→IN_button_OK.wav、取消 54→IN_button_Cancel.wav；创建/取消/检测与选角面板无该字段不接。用官方 FButtonStyle::SetClickedSound(FSlateSound) 绑定已导入 /Game/Replica/Audio/Loose/interface SoundWave，面板检查读回 + PIE 回归。",
   "last_completed": {
     "id": "LXJ-542",
     "file": "Docs/tasks/LXJ-542-name-check-evidence.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-542（创建界面「检测」按钮/名称校验固定 CN2025 证据调研 → blocked 裁决）：未改 C++/UMG/关卡/资产/配置。只读核对：Assets/UI/char_make/CharMakeNewDlg.decoded.txt（来自固定 client/Image/InterfaceScript/CharMakeNewDlg.bin）$BTN @중복체크 块含 #ID CMID_OverlapCheck、#FUNC CM_OverlapCheckBtnFunc、#BTNTEXT 33；$EDITBOX @이름에디트 块含 #ID CMID_IDEDITBOX、#EDITSIZE 100 16，无 #LIMITBYTES/#MAXLEN/长度上限字段。固定 client/Image/image_msg.bin 经研究区 Tools/mhfile_codec.py 只读解码（1422 条）：33=检测；13=可以使用的角色名称。14=不可使用的角色名称。15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。全部 220 个固定 InterfaceScript 155 解码/65 未解码（codec partial），仅 CharMakeNewDlg.bin 出现 CM_OverlapCheckBtnFunc/CMID_OverlapCheck， #LIMITBYTES 只见于聊天输入框。研究区 Docs/capability-report.md:405 主客户端可执行体不在安装包内（MHClient-Connect.exe 无网络导入，另受 Themida 保护）→ CM_OverlapCheckBtnFunc 实现/请求协议、名字长度/字符集/保留字/重名规则与本地规则表均不可得。裁决 blocked：不编造本地检测，不启用按钮，不新增 OnOverlapCheck handler；Source/LingXuJie/LXJCreationWidget.cpp:889-892 确认 Button_OverlapCheck 仍 SetIsEnabled(false)。新增只读证据工具 Tools/char_make_name_evidence.py（解码/核对上述证据、缺任一 exit 1）。文档：CREATION-SCENE-RESEARCH §42、CREATION-UI-ORIGINAL §8、CREATION-PLAN；无 lesson（无新错误/返工）。未运行 UE/PIE/构建。",
     "verified": "py -m py_compile Tools/char_make_name_evidence.py -> OK；py Tools/char_make_name_evidence.py -> NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。 edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked / INFO scripts=155/220 decoded overlap_scripts=1 edit_size=present（exit 0；Saved/scratch/lxj542_evidence.txt）；grep -n \"Overlap->SetIsEnabled(false)\" Source/LingXuJie/LXJCreationWidget.cpp -> 891: Overlap->SetIsEnabled(false);（仅 1 行，无 OnOverlapCheck handler）；git diff 仅 Docs + 新工具（无 C++/资产/关卡改动）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（122 lessons）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-543",
+    "file": "Docs/tasks/LXJ-543-frontend-button-sounds.md",
+    "objective": "按固定 #BTNCLICKSOUND 接按钮点击音效：创建 8 箭头=in_ch_up、登录 OK=in_button_ok/Cancel=in_button_cancel，无字段按钮不接；官方 FButtonStyle::SetClickedSound；证据工具 Tools/frontend_button_sound_evidence.py + 面板检查读回 + PIE 真实点击回归 + 截图/恢复视口/门禁。"
+  },
   "next_candidates": [
     {
       "scope": "character",
