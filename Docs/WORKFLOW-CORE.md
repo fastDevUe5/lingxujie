@@ -99,6 +99,12 @@
 | L052 | measured | 固定 CN2025 客户端 TIF alpha flag 0x10000000 启用 alpha test+blend；91 个 .tga 槽走 DDS 直读 raw；旧参考源码 alpha 分支与固定 DLL 不一致 | 固定客户端为真源：TIF alpha flag 0x10000000 走 alpha test+blend；不能按旧参考源码“该 flag 关 alpha test”实现。新 masked 与客户端 test 方向一致但 blend 未复刻，alpha ref 200 未从固定代码定位；91 个 .tga 槽当前走 DDS 直读 raw，不需像 TIF 那样翻 V。 | 固定 DLL SHA=75d65e76…；Ghidra/capstone 地址 0x64009fa8（test 0x10000000）/0x6400ad2d（ALPHATESTENABLE+blend）/0x6400ac40（helper）；materials_plan：tga 槽 91 个全部 ext=dds。 + 独立数据路径：材质 plan 91 个 .tga 全部 DDS；固定 DLL DDS loader FUN_64010fc0 直接复制行；旧参考源码与固定 DLL 矛盾，说明以固定 DLL 为准。 | documented |
 | L053 | measured | TIF alpha 判据是固定客户端材质/纹理 flag，不是贴图 alpha 直方图 | 别再拿贴图 alpha 直方图近似客户端 alpha 判据；先按固定客户端 TIF/材质 flag 判定，改可见资产前由 owner 拍板并做回归。 | — | documented |
 
+### map_rebuild
+
+| ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| L124 | measured | map17/103 的 MOD 摆件非零角 yaw 同为 (180−deg(angle))%360：旧 +180 只对零角巧合正确；L047/rotation_convention_proof 的 +180 结论已被 L114 取代 | MOD X 镜像 glTF 的摆放 yaw 一律 (180 − deg(angle)) % 360（angle=rotation_4[3]），不要对非零角用 deg+180；所有用到该约定的地图（17/97/103…）改公式后跑 Tools/verify_prop_yaw_maps.py + replica_map_objects.py --verify-inputs / prepare_103_props.py --verify；Saved/scratch/rotation_convention_proof.py 只比较两套自导出，不再作 yaw 证明，旧教训 L047 的 +180 规则（documented）仅零角历史有效。 | py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792 + py Tools/replica_map_objects.py --verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS + py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36 | enforced |
+
 ### workflow
 
 | ID | 证据 | 教训 | 规则 | 检查 / 独立验证 | 状态 |

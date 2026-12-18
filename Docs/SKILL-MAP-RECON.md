@@ -110,12 +110,18 @@ py Tools\replica_map_lighting.py --plan             # LIGHTING_PLAN: PASS
 **Map 域 MOD 摆件（LXJ-470，2026-12-16）**：`Tools/replica_map_objects.py`。137 条 `GX_OBJECT` = 121 摆件（10 模型）+
 4 个 `Map_17_*`（translation 0 0 0，不摆）+ 12 CHR 特效（10 fire + 2 smoke，LXJ-471）。固定输入 14 个（10 MOD + `17.map` +
 `17.hfl` + `map_objects.jsonl` + `Saved/ReplicaTexture/assets.jsonl`）；121 行 scale=`scale_3`；
-**yaw（LXJ-478 真相）**：客户端 actor 旋转是 axis+angle（`GXObject.cpp:586` cos/sin；`(0,1,0,0)`=恒等），不是四元数；
-但 MOD 导出 **X 取反**（`glTF=(-x,y,z)`）而 STM/terrain/scatter 用 **Z 取反**（`glTF=(x,y,-z)`），UE 导入 `(x,z,y)` 后
-差 180° yaw → **actor yaw = client angle + 180**：119 行 180°，两行草 232.1392/236.7228°；`research_yaw_deg`=client angle；
-数值证明 `Saved/scratch/rotation_convention_proof.py`。旧四元数解释作废（119 行只是巧合正确，旧两行草值是错的）。
+**yaw（LXJ-544/L114 行向量公式；旧 LXJ-478 `+180` 仅零角正确）**：客户端 actor 旋转是 axis+angle（`GXObject.cpp:586` cos/sin；
+`(0,1,0,0)`=恒等），固定 Executive 按**行向量 `S*R*T`** 施加 Rodrigues 矩阵；本管线 MOD 导出 **X 取反**（`glTF=(-x,y,z)`），
+UE `(x,z,y)` 导入后局部 `(-clientX, clientZ, clientY)` → 解 `cos(yaw)=-cos(angle), sin(yaw)=sin(angle)` →
+**actor yaw = `(180 − deg(angle)) % 360`**：119 行 angle=0 仍 180°，两行草 127.8608/123.2772°（旧 +180 的 232.1392/236.7228° 错）；
+`research_yaw_deg`=client angle、`yaw_formula: "180 - deg(angle)"`；独立证据 `py Tools/verify_prop_yaw_maps.py` →
+`PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 ...`
+（固定 MOD 顶点行向量 ↔ UE actor 变换；旧 `rotation_convention_proof.py` 不再作 yaw 证明）。旧四元数解释作废。
 **LXJ-479 实试**把 MOD exporter 改 Z 取反（actor yaw=client angle）：网格位置/UV 读回一致、10 mesh 都只有 1 LOD，
-但草渲染可见改变（rightgrass +6.1 红），已回退；当前仍 X 取反 + yaw+180，不要再凭数学等价直接切 exporter。
+但草渲染可见改变（rightgrass +6.1 红），已回退；当前仍 X 取反 + 新 yaw 公式，不要再凭数学等价直接切 exporter。
+**map103 道具（`Tools/prepare_103_props.py`）同一公式**：36 行中 27 行非零角由 `deg+180` 改为 `(180−deg)%360`（如
+20_horse_01 358.7628→1.2372，login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180；数据侧已改，**UE 关卡
+L_ReplicaMap17/L_CharMake/L_CharSelect 的旧 actor 待另卡重摆**。
 **z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
 竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
 不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：
@@ -152,7 +158,7 @@ TGA 槽保持 base。blend 仍未复刻。**
 旧参考源码“该 flag 关 alpha test”与固定 DLL 不一致，以固定 DLL 为准。详见 `MAP-TEXTURE-V-TRUTH-17.md` §6/§7/§8。
 
 ```powershell
-py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
+py Tools\replica_map_objects.py --verify-inputs    # INPUTS: PASS / PLACED: 121 / MODELS: 10 / MATERIALS: 21 / APPLY_HFIELD_ROWS: 112 / TABLE_Y_ROWS: 9 / Z_RULE: HFL - CONTACT_OFFSET - SINK / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 / BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121 / SHADOW_OFF_ROWS: 116 / SHADOW_ON_ROWS: 5
 py Tools\replica_map_objects.py --convert          # CONVERT: PASS（10 glTF）
 py Tools\replica_map_objects.py --verify           # RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 # 约定/几何改变时：'{"mode":"reimport"}' 同路径 replace_existing 重导 10 mesh 并重绑槽；
@@ -410,8 +416,8 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 - [ ] 动了 17 号图材质/贴图：`bash Tools/uepy.sh Tools/replica_map_materials.py` → `MATERIAL_BIND: PASS`（`WORLDGRID: 0`、`SLOTS_OK: 105/105`、`ASSETS: expected=104 registry=104 extra=0`）
 - [ ] 动了 17 号图灯光：`replica_map_lighting.py` `build`/`verify` → `LIGHTING_BUILD: PASS` / `LIGHTING_VERIFY: PASS`（17 灯、6 氛围、`LIGHTING_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCAFFOLD_ACTORS: 23`
 - [ ] 动了 17 号图摆件：`replica_map_objects.py` `verify` → `PROP_ACTORS: 121 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / OBJECTS_VERIFY: PASS`（10 mesh、21 MIC、重跑 `OBJECTS_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_PROPS: 121 / LEVEL_PLAYERSTART: 1`（最终 287）
-- [ ] 动了摆件 z/朝向：`replica_map_objects.py --verify-inputs` → `Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / MIRROR_COMPENSATION_ROWS: 121`；改动 `CONTACT_OFFSET_CM` 或 yaw 规则要更新 `MAP-OBJECTS-17.md` §3/§8
-- [ ] 动了坐标约定/导出器：先跑 `py Saved\scratch\audit_other_layers.py`（期望 `OTHER_LAYERS_AUDIT: PASS`）与 `rotation_convention_proof.py`；STM/terrain/scatter 已是 Z 取反，MOD 是 X 取反；**不要只凭数学等价切 exporter**（LXJ-479 改了 Z 取反，草渲染改变已回退）
+- [ ] 动了摆件 z/朝向：`replica_map_objects.py --verify-inputs` → `Z_RULE: HFL - CONTACT_OFFSET - SINK / TRUNK_CONTACT_CHECK: PASS / ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`；`py Tools/verify_prop_yaw_maps.py` → `PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 ...`；改动 `CONTACT_OFFSET_CM` 或 yaw 规则要更新 `MAP-OBJECTS-17.md` §3/§8（103 道具见 `prepare_103_props.py --verify`）
+- [ ] 动了坐标约定/导出器：先跑 `py Saved\scratch\audit_other_layers.py`（期望 `OTHER_LAYERS_AUDIT: PASS`）与 `Tools/verify_prop_yaw_maps.py`（`rotation_convention_proof.py` 仅历史，不作 yaw 证明）；STM/terrain/scatter 已是 Z 取反，MOD 是 X 取反；**不要只凭数学等价切 exporter**（LXJ-479 改了 Z 取反，草渲染改变已回退）
 - [ ] 动了 17 号图 FX：`replica_map_fx.py` `build`/`verify` → `FX_ACTORS: 32 / LEVEL_TOTAL_ACTORS: 287 / FX_VERIFY: PASS`（2 材质、3 MIC、2 卡片、重跑 `FX_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_FX: 32 / LEVEL_PLAYERSTART: 1`（最终 287）
 - [ ] 动了 17 号图 `Map_17_*` 散布：`replica_map_scatter.py` `build`/`verify` → `SCATTER_ACTORS: 4 / SCATTER_SHADOW_OFF: 4 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / SCATTER_VERIFY: PASS`（4 mesh、9 MIC；重跑 `SCATTER_RERUN_CHANGED: 0`）；`replica_map_verify.py --level` → `LEVEL_SCATTER: 4 / LEVEL_PLAYERSTART: 1`（最终 287）
 - [ ] 动了 17 号图碰撞/PlayerStart：`replica_map_collision.py --verify-inputs/--verify` → `COLLISION_OBJECTS: 1563 / COLLISION_BLOB: bounding_volumes_only / INPUTS: PASS / COLLISION_VERIFY: PASS`；UE `{"mode":"build"/"verify"}` → `COLLISION_ASSETS: 107 / COLLISION_TRACE_BAD: 0 / PLAYERSTART_COUNT: 1 / COLLISION_VERIFY: PASS`；StartPIE 后 `{"mode":"pie-check"}` → `PIE_CHECK: PASS`（IsFalling False / MOVE_WALKING / capsule 90）；`{"mode":"pie-walk"}` 后位移 >0.05 cm；`replica_map_verify.py --level` → `LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0`（287）

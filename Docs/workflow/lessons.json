@@ -1720,5 +1720,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L124",
+    "date": "2026-12-18",
+    "area": "map_rebuild",
+    "title": "map17/103 的 MOD 摆件非零角 yaw 同为 (180−deg(angle))%360：旧 +180 只对零角巧合正确；L047/rotation_convention_proof 的 +180 结论已被 L114 取代",
+    "evidence": "2026-12-18 LXJ-544：固定 Executive 行向量 S*R*T（0x6500fb80/0x6500f630）+ MOD X 镜像 glTF (-x,y,z) + UE Interchange (x,z,y) 导入 → 解 cos(yaw)=-cos(angle), sin(yaw)=sin(angle) 得 actor yaw=(180−deg(angle))%360（L114 已在 97 验证）。map17 121 摆件中 2 行 Basic_Grass_02 line30/31（θ=0.91/0.99 rad，client 52.1392/56.7228°）旧 232.1392/236.7228° → 127.8608/123.2772°，119 行 angle=0 仍 180°；map103 36 道具中 27 行非零角（login_flower03 22 行 + login_flower01 3 行 + 20_horse_01/02 各 1 行）旧 deg+180 → 新公式（20_horse_01 358.7628→1.2372、20_horse_02 357.6169→2.3831、login_flower01 line20 130.7256→229.2744、login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180°。Tools/verify_prop_yaw_maps.py 固定 MOD 顶点：新 yaw 行向量↔UE actor 最大误差 0.0060 cm，旧 +180 最大误差 575.910 cm。",
+    "rule": "MOD X 镜像 glTF 的摆放 yaw 一律 (180 − deg(angle)) % 360（angle=rotation_4[3]），不要对非零角用 deg+180；所有用到该约定的地图（17/97/103…）改公式后跑 Tools/verify_prop_yaw_maps.py + replica_map_objects.py --verify-inputs / prepare_103_props.py --verify；Saved/scratch/rotation_convention_proof.py 只比较两套自导出，不再作 yaw 证明，旧教训 L047 的 +180 规则（documented）仅零角历史有效。",
+    "check": "py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792",
+    "repro": "py Tools/replica_map_objects.py --verify-inputs -> ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121 / INPUTS: PASS",
+    "second_check": "py Tools/replica_map_objects.py --verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS + py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

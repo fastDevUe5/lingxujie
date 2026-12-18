@@ -15,8 +15,11 @@ Pure Python (no unreal):
     py Tools/prepare_103_props.py --verify   # recompute and compare with what is on disk
 
 Conventions (from Docs/MAP-OBJECTS-17.md, measured on map 17):
-  * MOD exporter mirrors X (glTF = (-clientX, clientHeight, clientZ)); after UE's glTF import the
-    local model is yaw-180 of the map convention, so actor yaw = client axis+angle (deg) + 180.
+  * MOD exporter mirrors X (glTF = (-clientX, clientHeight, clientZ)); after UE's glTF import
+    (x,y,z) -> UE (x,z,y) the local model is (-clientX, clientZ, clientY).  The fixed Executive
+    applies the client axis+angle rotation as row-vector S*R*T (standard Rodrigues matrix rows),
+    so solving cos(yaw) = -cos(angle), sin(yaw) = sin(angle) gives actor yaw =
+    (180 - deg(angle)) % 360 (LXJ-534 / L114; the old deg(angle) + 180 only matched at angle 0).
   * `rotation_4` is axis + angle in radians, axis is (0, 1, 0) for all 36 rows.
   * Client coordinates are (X, Y up, Z).  UE location = (x, -z, y); UE local axes after the MOD
     import are (x=-clientX, y=clientZ, z=clientY), so the non-uniform client scale (sx, sy_up, sz)
@@ -57,7 +60,7 @@ MASTER_MASKED = "/Game/Moxiang/M_Moxiang_Building_Masked"
 PROP_MESH_PREFIX = "SM_LZ_103_PROP_"
 PROP_MIC_PREFIX = "M_LZ_103_PROP_"
 PROP_LABEL_PREFIX = "MX_LZ_103_PROP_"
-MIRROR_COMPENSATION_DEG = 180.0
+PROP_YAW_BASE_DEG = 180.0
 
 INPUT_SHA256 = {
     "103.map": "dd71cb72fc44b202ad341f7565cc09fb4cd06ce7690b6c8ccb49a7de856aa4ab",
@@ -332,7 +335,7 @@ def build_plan():
         x, height, z = row["translation_3"]
         sx, sy, sz = row["scale_3"]
         client_yaw = math.degrees(angle)
-        actor_yaw = (client_yaw + MIRROR_COMPENSATION_DEG) % 360.0
+        actor_yaw = (PROP_YAW_BASE_DEG - client_yaw) % 360.0
         flags = row["flags"]
         apply_hfield = bool(flags & 0x4)
         placements.append({
@@ -347,13 +350,13 @@ def build_plan():
             "client_scale": row["scale_3"],
             "client_rotation": row["rotation_4"],
             "research_yaw_deg": round(client_yaw, 4),
-            "mirror_compensation_deg": MIRROR_COMPENSATION_DEG,
+            "yaw_formula": "180 - deg(angle)",
             "flags": flags,
             "apply_hfield": apply_hfield,
             "hfl_cm": 0.0,
             "cast_shadow": not bool(flags & 0x2),
             "mesh_asset": "%s/%s%s" % (ASSET_DIR, PROP_MESH_PREFIX, stem.upper()),
-            "rotation_rule": "client axis+angle + 180 (MOD X mirror)",
+            "rotation_rule": "actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)",
         })
     for stem, expected in EXPECTED_PLACEMENTS.items():
         if counts[stem] != expected:

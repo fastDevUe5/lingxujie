@@ -1,7 +1,7 @@
 # 任务卡：LXJ-544（map_rebuild · map17/103 MOD 摆件非零角 yaw 数据侧修正为 `180−deg(angle)`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`d09bd48`（LXJ-543 完成，NEXT-SESSION §585）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -60,19 +60,19 @@
 
 ```bash
 py Tools/verify_prop_yaw_maps.py
-# 期望：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=<=0.05 old_max_error_cm=>1.0 zero_angle_rows_180=119+9
+# 期望：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792
 py Tools/replica_map_objects.py --verify-inputs
 # 期望：ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)
 # 期望：YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121
 # 期望：INPUTS: PASS
 py Tools/replica_map_objects.py --convert
-# 期望：PLAN_SHA256: <sha> / CONVERT: PASS
+# 期望：PLAN_SHA256: 885f3a9305c217c8de057ea5ce3360ed7652ccea6b1571f86e0df9f0ee0aad94 / CONVERT: PASS
 py Tools/replica_map_objects.py --verify
 # 期望：RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS
 py Tools/prepare_103_props.py
-# 期望：PROPS_PLAN: WROTE plan_sha256=<sha> gltfs=8
+# 期望：PROPS_PLAN: WROTE plan_sha256=fb909ac2a60d32479ca65fa8b6dd9baaaad903fbb9ff14b538a43563ee323ff1 gltfs=8
 py Tools/prepare_103_props.py --verify
-# 期望：PROPS_PLAN: PASS models=8 materials=.. placements=36
+# 期望：PROPS_PLAN: PASS models=8 materials=7 placements=36
 py Tools/audit_data.py
 # 期望：skill doc       : matches FIXED_PAYLOAD_17
 bash Tools/log_scan.sh
@@ -101,4 +101,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 数据侧完成（未改 UE 关卡/资产/actor）：`Tools/replica_map_objects.py`（map17 121 行中 2 行 `Basic_Grass_02` line30/31 232.1392/236.7228→127.8608/123.2772，119 行 angle=0 仍 180）、`Tools/prepare_103_props.py`（103 36 行中 27 行非零角变化，如 20_horse_01 358.7628→1.2372、login_flower03 θ=-1.56 90.6186→269.3814，9 行零角仍 180）；`Tools/export_mod_gltf.py` 仅更新过时注释。
+- 新增 `Tools/verify_prop_yaw_maps.py` → `PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792`；`--verify-inputs` → `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)`、`YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`、`INPUTS: PASS`；`--convert` `PLAN_SHA256: 885f3a93…` / `CONVERT: PASS`；`--verify` `RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`；`prepare_103_props.py --verify` `PROPS_PLAN: PASS models=8 materials=7 placements=36`。
+- 文档同步 MAP-OBJECTS-17 §3/§8/§10、SKILL-MAP-RECON、DATA-MAP、CREATION-SCENE-RESEARCH §44、CREATION-PLAN；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`（L124）。
+- 偏差：① 改动包含 `Tools/export_mod_gltf.py` 的过时注释同步（非卡列文件、无代码/行为变化）；② 未运行 UE `replica_map_objects verify`/`charmake_scene_check`/`select_scene_check`——新 plan 与旧关卡 actor 不一致是预期，重摆另卡。
+- 盲区：`L_ReplicaMap17`（2 行草）、`L_CharMake`/`L_CharSelect`（27 行道具）actor 仍旧 yaw 未重摆；未做新 yaw PIE/视觉对照；固定客户端外部朝向参照未另找（复用 L114 证明）。证据：`Docs/NEXT-SESSION.md` §586。

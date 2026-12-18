@@ -64,19 +64,22 @@
   LXJ-476 有意覆盖这 9 行的 flags z：plan 仍记录 `flags/apply_hfield/table_y/client_rule_z_cm/z_delta_vs_client_cm` 作为研究字段，
   但摆件统一用旧验收 z；`verify-inputs` 打印 `Z_RULE / FLAGS_Z_OVERRIDDEN_ROWS: 9 / CONTACT_OFFSET_ROWS: 94 /
   BAMBOO_SINK_ROWS: 68 / GRASS_SINK_ROWS: 27 / TRUNK_CONTACT_CHECK: PASS`。若以后要严格按客户端，可把这 9 行切回 flags 规则。
-  `scale = scale_3`；**朝向（LXJ-478 真相）**：客户端 actor 旋转是 **axis+angle**（`GXObject.cpp:586 SetDirection` 用
-  `cos/sin(rotation_4[3])`；`(0,1,0,0)` = 恒等），**不是四元数**。但本管线的 **MOD 导出 X 取反**
-  （`glTF=(-clientX, clientY, clientZ)`，`export_mod_gltf.convert_position`）而 **STM/terrain/scatter Z 取反**
-  （`glTF=(clientX, clientY, -clientZ)`）；UE 导入 `(x,y,z)→(x,z,y)` 后 MOD 局部 `(-X,Z,Y)` = yaw180 的 `(X,-Z,Y)` →
-  正确换算 **actor yaw = client axis+angle + 180°**。119 个 `(0,1,0,0)` → 180°；两行 `Basic_Grass_02`（line 30/31）→
-  **232.1392° / 236.7228°**（client 52.1392°/56.7228°）。旧 `place_objects` 把 `(0,1,0,0)` 当四元数归一化得 180，
-  对 119 行**巧合正确**；两行草的旧值 95.40°/90.58° 是错误口径（LXJ-477 曾沿用，LXJ-478 修正）。数值证明
-  `Saved/scratch/rotation_convention_proof.py`（48,594 顶点 × θ=0/0.91/0.99，max error 1.1e-13 cm）。plan 保留
-  `research_yaw_deg`（client angle）/`mirror_compensation_deg: 180`。**LXJ-479 已实际试过**把 MOD exporter 统一为
-  Z 取反（actor yaw=client angle）：位置/UV 读回一致、10 个 mesh 都只有 1 个 LOD，但草的**渲染**可见改变
-  （rightgrass 均值 +6.1 红），已回退；详见 §9。当前仍是 X 取反 + yaw+180。`verify-inputs` 打印
-  `ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 /
-  MIRROR_COMPENSATION_ROWS: 121`。
+  `scale = scale_3`；**朝向（LXJ-544/L114 行向量修正）**：客户端 actor 旋转是 **axis+angle**（`GXObject.cpp:586 SetDirection` 用
+  `cos/sin(rotation_4[3])`；`(0,1,0,0)` = 恒等），**不是四元数**；固定 Executive 按**行向量 `S*R*T`** 施加标准 Rodrigues 矩阵
+  （`Reports/ghidra-scene-semantics.json` `0x6500fb80`/`0x6500f630`）。本管线 **MOD 导出 X 取反**
+  （`glTF=(-clientX, clientY, clientZ)`，`export_mod_gltf.convert_position`），UE `(x,y,z)→(x,z,y)` 导入后局部
+  `(-clientX, clientZ, clientY)` → 解 `cos(yaw)=-cos(angle), sin(yaw)=sin(angle)` 得
+  **actor yaw = `(180 − deg(angle)) % 360`**（旧 `deg(angle)+180` 只在 angle=0 时相同，非零角符号错）。
+  119 个 angle=0 行仍 **180°**；两行 `Basic_Grass_02`（line 30/31，θ=0.91/0.99 rad，client 52.1392°/56.7228°）由旧
+  232.1392°/236.7228° 改为 **127.8608° / 123.2772°**。旧 `rotation_convention_proof.py` 只比较两套自导出（未对客户端 R 矩阵），
+  **不再作 yaw 证明**；现用 `py Tools/verify_prop_yaw_maps.py` → `PROP_YAW_MAPS: PASS ... new_max_error_cm=0.0060
+  old_max_error_cm=575.910 ...`（固定 MOD 顶点：行向量↔UE actor 变换误差）。plan 保留 `research_yaw_deg`（client angle）/
+  `yaw_formula: "180 - deg(angle)"`。**LXJ-479 已实际试过**把 MOD exporter 统一为 Z 取反（actor yaw=client angle）：位置/UV
+  读回一致、10 个 mesh 都只有 1 个 LOD，但草的**渲染**可见改变（rightgrass 均值 +6.1 红），已回退；详见 §9。当前仍是 X 取反 +
+  新公式。`verify-inputs` 打印 `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) /
+  YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`。
+  （历史：LXJ-477 四元数 95.40/90.58 错；LXJ-478 `+180` 对零角巧合正确、非零角错；LXJ-544 数据侧修正。**L_ReplicaMap17 关卡 actor
+  尚未按新 plan 重摆**——数据侧已改，重摆另卡。）
   **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
   `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
@@ -225,16 +228,17 @@ py Tools\harvest_skill.py --check   # class register is up to date
   10 个 MOD→glTF 的计数/哈希/重跑确定性；10 网格（顶点/三角/槽名/材质绑定）、21 MIC（父材质/BaseTex）、
   121 actor（标签/位置/旋转/缩放/网格）；关卡 106+23+121=250；bamboo 4 个模型 glTF 与旧已验收导出逐项相等（顶点/三角索引/
   primitive/法线/UV/材质名/包围盒）；112 行 APPLY_HFIELD、9 行表格 y 与 HFL 记录；z 规则 HFL−CONTACT_OFFSET−SINK 的
-  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；yaw=client axis+angle+180（119 行 180°、
-  两行草 232.1392/236.7228°），`rotation_convention_proof.py` 数值证明 PASS（max error 1.1e-13 cm）；
+  trunk-contact 校验 PASS（94 行有 offset、竹 68 / 草 27 有 sink）；yaw=`(180 − deg(angle)) % 360`（119 行 180°、
+  两行草 127.8608/123.2772°；LXJ-544 数据侧修正 + `Tools/verify_prop_yaw_maps.py` 行向量↔UE actor 误差证明）；
   116 行 cast_shadow=false / 5 行 true；
   重复 build/verify 与 commandlet 资产构建幂等；几何/材质/灯光 verify 回归；截图与现场恢复。
 - **盲区**：
-  - **朝向真相（LXJ-478）**：客户端 actor 旋转是 axis+angle（不是四元数）；180° 来自 **MOD 导出 X 取反** vs
-    **STM/terrain/scatter Z 取反** 的坐标系约定差。**LXJ-479 实试**把 MOD exporter 统一为 Z 取反：
-    位置/UV 读回一致、无 LOD，但草渲染可见改变（rightgrass +6.1 红），已回退；**不要再凭数学等价直接切 exporter**，
-    需先定位 normals/winding/importer 属性差异并做同机位画面基线。当前仍 X 取反 + actor yaw+180；plan 保留
-    `research_yaw_deg`。旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
+  - **朝向真相（LXJ-478 + LXJ-544/L114）**：客户端 actor 旋转是 axis+angle（不是四元数），固定 Executive 行向量 `S*R*T`；
+    MOD 导出 X 取反 + UE `(x,z,y)` 导入 → 正确 `actor yaw = (180 − deg(angle)) % 360`（LXJ-544 数据侧；旧 `+180` 仅零角巧合正确）。
+    **LXJ-479 实试**把 MOD exporter 统一为 Z 取反：位置/UV 读回一致、无 LOD，但草渲染可见改变（rightgrass +6.1 红），已回退；
+    **不要再凭数学等价直接切 exporter**，需先定位 normals/winding/importer 属性差异并做同机位画面基线。当前仍 X 取反 + 新 yaw 公式；
+    **L_ReplicaMap17/L_CharMake/L_CharSelect 的 actor 尚未按新 plan 重摆**（数据侧先改，重摆另卡；重摆前 `objects verify`/
+    `charmake_scene_check`/`select_scene_check` 与 plan 不一致是预期）；旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
     旧管线已验收但这是**数据层**规则，不是 UE 官方 MOD 导入（引擎没有）；
   - 贴图颜色来源按客户端源码（只用 diffuse；opacity 槽 6 无引用）+ alpha 逐像素统计（0/16384 或 0/65536，差>8）+ 截图判断，
@@ -317,5 +321,6 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `LXJ-476` 已恢复旧验收接地规则（HFL − CONTACT_OFFSET − 竹15/草20，全部 121 行）；flags 的 z 规则只保留作研究字段；
   `LXJ-477` 曾按旧四元数恢复 180°，`LXJ-478` 已把真相改为 client axis+angle + 180（MOD X 取反 vs STM/scatter Z 取反；
   119 行不变、两行草修正；旧四元数解释作废）；`LXJ-479` 审计其它层无同类问题，Z 取反对齐试验因草渲染改变回退，
-  保留 X 取反 + yaw+180 与 mesh bounds 守卫/reimport；
+  保留 X 取反 + mesh bounds 守卫/reimport；`LXJ-544` 数据侧按 L114 把非零角 yaw 改为 `(180 − deg(angle)) % 360`
+  （旧 +180 仅零角正确；`verify-inputs` 新串 + `Tools/verify_prop_yaw_maps.py`；UE 关卡重摆待另卡）；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

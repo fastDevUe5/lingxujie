@@ -658,3 +658,13 @@ login_ok=53->interface\IN_button_OK.wav login_cancel=54->interface\IN_button_Can
 恢复视口 (2624,-1853,156)、场景检查 PASS、`log_scan RESULT 0`。偏差：本会话 Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台派发串到
 CharMake lambda（未取得 LOGIN_PANEL PASS，登录音效由构造读回日志+真实点击验证，断言待下次启动复核）；调试 `help` 误触 371 条
 LogConsoleManager 警告已逐条精确 allowlist(count 1)；L123。未改资产/关卡。证据见第 585 节。
+
+**LXJ-544 map17/103 MOD 摆件非零角 yaw 数据侧修正（2026-12-18 实测）**：按 L114 行向量 `S*R*T` 公式把两图 MOD 摆件 yaw 由
+`(deg(angle)+180)%360` 改为 `(180−deg(angle))%360`；`Tools/replica_map_objects.py`（map17 121 行中 2 行 `Basic_Grass_02`
+line30/31 232.1392/236.7228→127.8608/123.2772，119 行 angle=0 仍 180）、`Tools/prepare_103_props.py`（36 行中 27 行非零角变化，
+如 20_horse_01 358.7628→1.2372、login_flower03 θ=-1.56 90.6186→269.3814，9 行零角仍 180）；新增 `Tools/verify_prop_yaw_maps.py`
+→ `PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910
+zero_angle_rows_180=119+9 samples=792`；重生成 Saved plan：map17 `PLAN_SHA256: 885f3a93…` / `CONVERT: PASS` / `--verify`
+`RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`，103 `PROPS_PLAN: PASS models=8 materials=7 placements=36`；文档 MAP-OBJECTS-17 §3/§8/§10、
+SKILL-MAP-RECON、DATA-MAP 同步；`audit_data matches FIXED_PAYLOAD_17`、`log_scan RESULT 0`、`preflight ready`。**未改 UE 关卡/资产**：
+L_ReplicaMap17/L_CharMake/L_CharSelect 旧 actor 仍旧 yaw，重摆另卡；未跑 scene check。证据见第 586 节。

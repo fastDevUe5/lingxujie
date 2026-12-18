@@ -329,10 +329,12 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True):
         # (left-handed) vertices directly.  STM/terrain/scatter negate Z
         # (glTF=(clientX, clientHeight, -clientZ)); this MOD exporter has always negated X
         # (glTF=(-clientX, clientHeight, clientZ)).  After UE's (x,z,y) import the MOD local
-        # geometry is yaw-180 of the map convention, so MAP-OBJECTS compensates with
-        # actor yaw = client axis+angle + 180.  LXJ-479 tried aligning this exporter to Z
-        # negation; mesh positions/UVs matched but the rendered grass changed (no LODs), so the
-        # change was reverted to preserve the accepted look.  Do not change this sign casually.
+        # geometry is (-clientX, clientZ, clientY); the fixed Executive applies the client
+        # axis+angle rotation as row-vector S*R*T, so MAP-OBJECTS actor yaw is
+        # (180 - deg(angle)) % 360 (LXJ-544 / L114; the old +180 only matched angle = 0).
+        # LXJ-479 tried aligning this exporter to Z negation; mesh positions/UVs matched but the
+        # rendered grass changed (no LODs), so the change was reverted to preserve the accepted
+        # look.  Do not change this sign casually.
         return (-p[0] * 0.01, p[1] * 0.01 - base_up, p[2] * 0.01)
 
     def convert_normal(n):

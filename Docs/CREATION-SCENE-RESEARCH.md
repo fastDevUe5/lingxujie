@@ -1955,3 +1955,40 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   CharMakePanelCheck 断言）；真实 Slate 点击回归（注销→登录→创建、发型箭头）；截图/场景检查/视口恢复/门禁。盲区 = 未做听觉/音频设备
   播放测量（源码只证明 Slate 会调 PlaySound）；按下 vs 释放时机、重复点击截断、音量/循环/空间参数（SoundList 列名来自辅助引擎源码，
   固定值语义未证实）、其它界面是否也用 53/54/55 未查；`LOGIN_PANEL` C++ check 本会话因派发串线未能执行；打包音频 cook 未验证。
+
+## 44. LXJ-544：map17/103 MOD 摆件非零角 yaw 数据侧修正（`(180−deg(angle))%360`，2026-12-18 实测）
+
+- 背景：LXJ-534/L114 在 97 场景证实固定 Executive 行向量 `S*R*T` + MOD X 镜像 glTF + Interchange `(x,z,y)` 下
+  actor yaw 应为 `(180 − deg(angle)) % 360`；旧 `+180` 只对 angle=0 正确。map17 与 103 摆件用同一导出/导入约定，本卡数据侧修正。
+- 受影响（实测）：
+  - **map17**：121 摆件中 2 行 `Basic_Grass_02`（line 30 θ=0.91 rad / 52.1392°、line 31 θ=0.99 rad / 56.7228°）由旧
+    `232.1392°/236.7228°` 改为 **127.8608°/123.2772°**；119 行 angle=0 仍 180°。
+  - **103**：36 道具中 27 行非零角改为 `(180 − research_yaw) % 360`（例：`20_horse_01` 358.7628→1.2372、`20_horse_02`
+    357.6169→2.3831、`login_flower01` line20 130.7256→229.2744、`login_flower03` θ=-1.56 90.6186→269.3814）；9 行 angle=0 仍 180°。
+- 改动：`Tools/replica_map_objects.py`（公式 `(PROP_MIRROR_YAW_DEG - client_yaw) % 360`、契约字段 `yaw_formula` /
+  `YAW_FORMULA_ROWS`、`rotation_contract`、verify-inputs 串）；`Tools/prepare_103_props.py`（同公式、docstring、`yaw_formula` /
+  `rotation_rule`）；`Tools/export_mod_gltf.py` 仅更新过时注释；新增 `Tools/verify_prop_yaw_maps.py`（纯 Python 只读固定 MOD +
+  落地 plan：逐行公式/轴检查、改变行计数、零角行、样本顶点行向量↔UE actor 误差 old/new）。重生成
+  `Saved/ReplicaMapObjects/17/{objects_plan.json,ledger.json,conversion.json,gltf/*}` 与
+  `Saved/CharMakeProps/{plan.json,ledger.json,gltf/*}`（Saved 不入库）。
+- 验证：
+  - `py Tools/verify_prop_yaw_maps.py` → `PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060
+    old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792`；INFO map17 changed lines: `30 232.1392->127.8608,
+    31 236.7228->123.2772`；map103 changed examples: `20_horse_01 13 178.7628->1.2372, 20_horse_02 14 177.6169->2.3831,
+    login_flower01 20 -49.2744->229.2744`。
+  - `py Tools/replica_map_objects.py --verify-inputs` → `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror,
+    row-vector S*R*T)`、`YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`、`INPUTS: PASS`（Z/contact/shadow 串不变）。
+  - `--convert` → `PLAN_SHA256: 885f3a9305c217c8de057ea5ce3360ed7652ccea6b1571f86e0df9f0ee0aad94` / `CONVERT: PASS`；
+    `--verify` → `RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`。
+  - `py Tools/prepare_103_props.py` → `PROPS_PLAN: WROTE plan_sha256=fb909ac2a60d32479ca65fa8b6dd9baaaad903fbb9ff14b538a43563ee323ff1 gltfs=8`；
+    `--verify` → `PROPS_PLAN: PASS models=8 materials=7 placements=36`。
+  - 文档同步：MAP-OBJECTS-17 §3/§8/§10、SKILL-MAP-RECON、DATA-MAP；门禁 `log_scan RESULT 0`、`preflight ready`、
+    `audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`（L124）。
+- 官方机制三问：① 机制 = 固定 Executive 行向量 `S*R*T` + Rodrigues（`0x6500fb80`/`0x6500f630`）+ MOD X 镜像 glTF 经官方
+  Interchange 导入映射 `(x,z,y)` → 解得 `(180 − deg(angle)) % 360`；② 名字 = `replica_map_objects.py::build_plan`、
+  `prepare_103_props.py::build_plan`、`verify_prop_yaw_maps.py`、`rotation_contract`/`rotation_rule`/`yaw_formula`、
+  `YAW_FORMULA_ROWS`；③ 差 = 旧 `+180` 只对 angle=0 正确，非零角符号错；本卡只改数据侧，UE 关卡 actor 未重摆。
+- 覆盖与盲区：覆盖 = 上述两个 plan/工具/证据/门禁；盲区 = **UE 关卡未重摆**：`L_ReplicaMap17`（2 行草）、`L_CharMake`/`L_CharSelect`
+  （27 行道具含 `login_flower03` 等）当前 actor 仍旧 yaw，`replica_map_objects.py` 编辑器 `verify`/`charmake_scene_check.py`/
+  `select_scene_check.py` 在重摆前会与 plan 不一致（预期，未运行、不冒充）；未做新 yaw 的 PIE/视觉对照；未读固定客户端外部“应朝向”参照
+  （复用 L114 同一证明 + 固定源码矩阵/导出导入约定）；其它地图未动。

@@ -81,11 +81,13 @@ CONTACT_OFFSET_CM = {
 }
 CATEGORY_SINK_CM = {"grass": 20.0, "baboo": 15.0}
 
-# LXJ-478 truth: the client's actor rotation is axis+angle (CoGXObject::SetDirection cos/sin),
-# not a quaternion.  This MOD export negates X while STM/terrain/scatter negate Z; after UE's
-# (x,z,y) import the MOD local geometry is yaw-180 of the map convention, so actor yaw must be
-# client angle + 180.  LXJ-479 tried changing the exporter to Z negation; positions/UVs matched
-# but the rendered grass changed, so the exporter was reverted and this compensation stays.
+# LXJ-544 / L114: the client actor rotation is axis+angle (CoGXObject::SetDirection cos/sin,
+# axis (0,1,0) for every map row), applied as the fixed Executive row-vector S*R*T.  This MOD
+# export negates X (glTF = (-clientX, clientHeight, clientZ)) and UE's Interchange glTF import
+# maps (x,y,z) -> UE (x,z,y), so the actor yaw solving cos(yaw) = -cos(angle), sin(yaw) = sin(angle)
+# is (180 - deg(angle)) % 360, not deg(angle) + 180 (they only coincide for angle = 0).  LXJ-479
+# tried changing the exporter to Z negation; positions/UVs matched but the rendered grass changed,
+# so the exporter stays X-negated and the formula is fixed on the actor yaw instead.
 PROP_MIRROR_YAW_DEG = 180.0
 
 INPUTS = {
@@ -344,7 +346,7 @@ def parse_placements(terrain):
         # LXJ-476: restore the old accepted ground rule for every row (not the client flags z).
         placed_z = ground - contact_offset - category_sink
         client_yaw = math.degrees(angle)
-        actor_yaw = (client_yaw + PROP_MIRROR_YAW_DEG) % 360.0
+        actor_yaw = (PROP_MIRROR_YAW_DEG - client_yaw) % 360.0
         placed.append({
             "row_index": index,
             "source_line": row.get("line"),
@@ -353,8 +355,8 @@ def parse_placements(terrain):
             "label": "%s%s_%03d" % (PROP_LABEL_PREFIX, stem, index),
             "location": [round(x, 4), round(-z, 4), round(placed_z, 4)],
             "rotation": [0.0, 0.0, round(actor_yaw, 4)],
-            "rotation_rule": "client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation)",
-            "mirror_compensation_deg": PROP_MIRROR_YAW_DEG,
+            "rotation_rule": "actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)",
+            "yaw_formula": "180 - deg(angle)",
             "research_yaw_deg": round(client_yaw, 4),
             "scale": [round(sx, 4), round(sy, 4), round(sz, 4)],
             "rotation_4": row["rotation_4"],
@@ -423,8 +425,9 @@ def build_plan():
     yaw_180_rows = [row for row in placed
                     if abs((row["rotation"][2] % 360.0) - 180.0) < 0.01]
     yaw_other_rows = [row for row in placed if row not in yaw_180_rows]
-    mirror_compensation_rows = [row for row in placed
-                                if abs(row.get("mirror_compensation_deg", 0.0) - 180.0) < 0.01]
+    yaw_formula_rows = [row for row in placed
+                        if abs(row["rotation"][2]
+                               - round((180.0 - math.degrees(row["rotation_4"][3])) % 360.0, 4)) < 1e-4]
     plan = {
         "schema_version": 1,
         "map": MAP_ID,
@@ -435,29 +438,34 @@ def build_plan():
                                "This intentionally overrides the client flags APPLY_HFIELD z "
                                "(GXObject.cpp:390) for the 9 non-HFL rows; flags are still recorded "
                                "and used for cast_shadow (0x2).",
-        "rotation_contract": "TRUE RULE (LXJ-478): the client actor rotation is axis+angle, "
-                             "CoGXObject::SetDirection (GXObject.cpp:586) uses cos/sin of the fourth "
-                             "float; (0,1,0,0) is identity.  But this MOD exporter writes glTF "
-                             "(-x, y, z) (X negated) while STM/terrain/scatter write (x, y, -z) "
-                             "(Z negated); after the UE importer's glTF (x,y,z) -> UE (x,z,y) the MOD "
-                             "local geometry is yaw-180 of the map convention.  Actor yaw = client "
-                             "angle + 180: 119 rows 180 (old quaternion 180 coincided), two grass "
-                             "rows 232.1392/236.7228 (old quaternion 95.40/90.58 was wrong).  "
-                             "Proof: Saved/scratch/rotation_convention_proof.py.  LXJ-479 did test "
-                             "changing the MOD exporter to Z negation; positions/UVs matched but the "
-                             "rendered grass changed, so the exporter stayed X-negated and this "
-                             "workaround remains the accepted convention.",
+        "rotation_contract": "TRUE RULE (LXJ-478 axis+angle; LXJ-534/L114 row-vector fix): the "
+                             "client actor rotation is axis+angle, CoGXObject::SetDirection "
+                             "(GXObject.cpp:586) uses cos/sin of the fourth float; (0,1,0,0) is "
+                             "identity.  The fixed Executive applies it as row-vector S*R*T with "
+                             "the standard Rodrigues matrix (Reports/ghidra-scene-semantics.json "
+                             "0x6500fb80/0x6500f630).  This MOD exporter writes glTF (-x, y, z) "
+                             "(X negated); after UE's glTF (x,y,z) -> UE (x,z,y) import the MOD "
+                             "local geometry is (-clientX, clientZ, clientY).  Solving "
+                             "cos(yaw) = -cos(angle), sin(yaw) = sin(angle) gives actor yaw = "
+                             "(180 - deg(angle)) % 360: the 119 zero-angle rows stay 180, the two "
+                             "Basic_Grass_02 rows change from 232.1392/236.7228 (old +180) to "
+                             "127.8608/123.2772.  LXJ-479 tested changing the exporter to Z "
+                             "negation; positions/UVs matched but the rendered grass changed, so "
+                             "the exporter stays X-negated.  No longer use "
+                             "Saved/scratch/rotation_convention_proof.py (it compared two exports "
+                             "without the client matrix).",
         "models": models,
         "material_assets": [material_assets[key] for key in sorted(material_assets)],
         "placements": placed,
         "skipped": {"map17_scatter": skipped_scatter, "chr_fx": skipped_fx},
         "placement_research": {
             "z_rule": "HFL - CONTACT_OFFSET_CM - category sink (all rows, old accepted)",
-            "rotation_rule": "client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation)",
+            "rotation_rule": "actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)",
+            "yaw_formula": "180 - deg(angle)",
             "yaw_180_rows": len(yaw_180_rows),
             "yaw_other_rows": len(yaw_other_rows),
-            "mirror_compensation_deg": PROP_MIRROR_YAW_DEG,
-            "mirror_compensation_rows": len(mirror_compensation_rows),
+            "yaw_formula_deg": PROP_MIRROR_YAW_DEG,
+            "yaw_formula_rows": len(yaw_formula_rows),
             "contact_offset_cm": CONTACT_OFFSET_CM,
             "category_sink_cm": CATEGORY_SINK_CM,
             "flags_z_overridden_rows": len(table_rows),
@@ -491,7 +499,7 @@ def build_plan():
             "grass_sink_rows": sum(1 for row in placed if row["category_sink_cm"] == 20.0),
             "yaw_180_rows": len(yaw_180_rows),
             "yaw_other_rows": len(yaw_other_rows),
-            "mirror_compensation_rows": len(mirror_compensation_rows),
+            "yaw_formula_rows": len(yaw_formula_rows),
             "by_model": {stem: sum(1 for row in placed if row["model"] == stem)
                          for stem in MODELS},
         },
@@ -607,10 +615,10 @@ def mode_verify_inputs():
     log("BAMBOO_SINK_ROWS: %d / GRASS_SINK_ROWS: %d"
         % (counts["bamboo_sink_rows"], counts["grass_sink_rows"]))
     log("TRUNK_CONTACT_CHECK: PASS")
-    log("ROTATION_RULE: client axis+angle + 180 (MOD X mirror vs STM/scatter Z negation)")
-    log("YAW_180_ROWS: %d / YAW_OTHER_ROWS: %d / MIRROR_COMPENSATION_ROWS: %d"
+    log("ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)")
+    log("YAW_180_ROWS: %d / YAW_OTHER_ROWS: %d / YAW_FORMULA_ROWS: %d"
         % (counts["yaw_180_rows"], counts["yaw_other_rows"],
-           counts["mirror_compensation_rows"]))
+           counts["yaw_formula_rows"]))
     log("SHADOW_OFF_ROWS: %d" % counts["cast_shadow_off_rows"])
     log("SHADOW_ON_ROWS: %d" % counts["cast_shadow_on_rows"])
     log("TEXTURES_MISSING: 0")
