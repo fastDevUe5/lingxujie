@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-526 完成——选角场景 97 固定客户端数据落盘（17 源哈希；97.map 19 objects 无 HFL/0 灯；97.stm 18 材质；97_bg.mod 32 mesh 10611v/11059tri 含 4 哨兵；97_arch 18 组 10607v/11059tri 18 贴图存在）；prepare_select_scene97 + --check；无 C++/关卡/编辑器改动。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-527 选角场景 97 静态建筑重建（18 组 97_arch 贴图/网格/MIC 导入 + L_CharSelect 18 arch actors + 4 灯 + CameraActor PLAYER0 + 场景检查/PIE 截图；commandlet 批量资产）。",
   "last_completed": {
     "id": "LXJ-526",
     "file": "Docs/tasks/LXJ-526-select-scene97-data.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-526（选角场景 97 第一小步：数据落盘/资料表，场景搭建留下一卡）：固定客户端 CN2025 只读 `moxiang-study/extracted/Map/` 17 源文件 sha256 冻结（97.lm 0B、97.map `028f38f3…`、97.stm `f77b6ce8…`、97.vcl 42444B、97_bg.mod `063292a7…`、97_titan_mang/fire/star_001/wood_lamp01 各 `.chr/.mod/.anm`）。`Tools/prepare_select_scene97.py`（只读 import 研究区 `legacy_maps.parse_map`、`legacy_scene.parse_stm` 与项目 `prepare_103_props.parse_mod_objects/material_metadata`）解析：`97.map` STATIC_MODEL 97.stm、HEIGHT_FIELD NA、BOX_MIN (0.0,-71.048218,0.0)/BOX_MAX (18574.962891,3802.316895,17298.152344)、19 条 GX_OBJECT（star_001.chr×9、fire.chr×8、97_titan_mang.chr×1、wood_lamp01.chr×1）、GX_LIGHT/TRIGGER/ZONE 全 0；`97.stm` version 1、18 材质槽；`97_bg.mod` 32 mesh、10611 顶点（4 个哨兵 -431602080.0，有效 10607v / 11059tri）、18 材质（与 stm 同集合）、有效范围 `(6533.400879,-55.584656,6661.942383)-(18574.962891,3802.316895,17298.152344)`；核对项目 `Assets/Moxiang/ue_import/97_arch.json` 18 组 / 10607 顶点 / 11059 三角、`Assets/Moxiang/textures_png/<texture>.png` 18/18 存在。输出 `Assets/Map/scene97/97.map.decoded.txt`（CP949→UTF-8 LF）与 `97_scene_layout.json`（哈希+全部事实），`--check` 逐字节复算。",
     "verified": "py Tools/prepare_select_scene97.py -> 生成 Assets/Map/scene97/97.map.decoded.txt（2900 bytes）与 97_scene_layout.json（19475 bytes）；py Tools/prepare_select_scene97.py --check -> SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)；py Saved/scratch/lxj526_probe97.py -> objects 19 lights 0 zones 0；stm materials 18；bg mod objects 32 meshes 32 verts 10611 tris 11059；arch groups 18 verts 10607 tris 11059；arch textures present 18 missing []；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (105 lessons)；py Tools/preflight.py -> PREFLIGHT: ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-527",
+    "file": "Docs/tasks/LXJ-527-select-scene97-arch.md",
+    "objective": "新增 Tools/build_select_scene97.py/.sh（官方 commandlet，编辑器关闭）与 Tools/select_scene97_check.py：按 97_arch.json 18 组导入 T_LZ_97_ARCH_* 贴图/ SM_LZ_97_ARCH_* 网格/ M_LZ_97_ARCH_* MIC，在 L_CharSelect 摆 18 个 MX_LZ_97_ARCH_* StaticMeshActor + 4 灯（daylight 基线）+ SelectScene97Camera（AutoActivateForPlayer PLAYER0）；场景检查 PASS、浮窗 PIE 选角面板检查 + 截图；文档与门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-526 完成（选角场景 97 资料表与可复算数据落盘：17 源哈希、97.map 19 对象、97.stm 18 材质、97_bg.mod 32 mesh/10611v/4 哨兵、97_arch 18 组/18 贴图）。下一步：选角场景 97 搭建卡（先导入/摆放 arch 与贴图，再对象与灯光检查）。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-526 完成（选角场景 97 数据落盘）。开工 LXJ-527：选角场景 97 静态建筑（18 组 arch 导入/材质/摆放 + daylight/机位基线 + 场景检查与 PIE 截图）。"
 }
