@@ -1468,5 +1468,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L106",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "bm.place 给组件覆写材质而非资产默认槽；检查演员材质要读 StaticMeshComponent.get_material(0)，平面地板 bounds Z 可为 0",
+    "evidence": "2026-12-18 LXJ-527：L_CharSelect 构建 PASS 后 select_scene97_check.py 首跑 38 FAIL（18 条 material=WorldGridMaterial + 18 条 not MIC + 2 条 bounds empty，75_bottom_01/03 为水平地板 z extent=0）；原因是 bm.place 用 component.set_material(0, material) 设组件覆盖，而检查读 mesh.static_materials[0].material_interface 资产默认槽；改读 comp.get_material(0) 且 bounds 用 max(extents)>0 后 SELECT_SCENE97: PASS failures=0。",
+    "rule": "检查由 bm.place/spawn 的 StaticMeshActor 材质时读 StaticMeshComponent.get_material(0)（组件 overrides），不要读 StaticMesh 资产默认 static_materials；水平面网格的 bounds box_extent 某轴可为 0，空白判定用 max(extents)>0 且 min(extents)>=0。",
+    "check": "bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=23",
+    "repro": "grep -n 'get_material(0)' Tools/select_scene97_check.py -> 1 处组件材质读取；grep -n 'set_material(0' Tools/build_moxiang_map.py -> bm.place 设置组件覆写",
+    "second_check": "bash Tools/uepy.sh Tools/select_panel_check.py（浮窗 PIE L_CharSelect）-> SELECT_PANEL: PASS failures=0；截图 Saved/Screenshots/LXJ527_select_scene97.png 场景可见",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

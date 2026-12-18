@@ -1,7 +1,7 @@
 # 任务卡：LXJ-527（character · 选角场景 97 静态建筑：18 组 `97_arch` 导入/材质/`L_CharSelect` 场景/灯光/机位基线）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`5563a5e`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -85,7 +85,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 569 节；验收：待填。
-- 修改：新增 `Tools/build_select_scene97.py/.sh`、`Tools/select_scene97_check.py`；L_CharSelect 18 arch actors + 4 lights + camera；文档。
-- 盲区：灯光/机位为推断；19 个 97.map 对象未做；无原作截图对照；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 569 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 569 节；验收：PASS（`Tools/build_select_scene97.sh` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 lights=4 camera=1 mode=True actors=23 saved=True)`（15:47:12）；`Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=23`；浮窗 PIE `SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ527_select_scene97.png`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Tools/build_select_scene97.py/.sh`、`Tools/select_scene97_check.py`；L_CharSelect 18 arch actors + 4 灯 + `SelectScene97Camera`（PLAYER0）；文档 `CREATION-SCENE-RESEARCH` §27、`CREATION-PLAN`、`SCENE-ARCHITECTURE`、lessons L106 + WORKFLOW-CORE。
+- 偏差/过程：首跑 `select_scene97_check.py` 38 FAIL 因检查误读 `mesh.static_materials` 资产默认槽（`bm.place` 设的是组件 override）+ 平面地板 z extent=0，改读 `component.get_material(0)` / `max(extents)>0` 后 PASS（L106 enforced measured）；首次截图偏暗 → SkyLight intensity 1.25→2.5、`cast_shadows=False` 后编辑器内重摆（资产缓存命中、无新导入）保存；最终灯光值未再跑 commandlet（commandlet 首跑为 1.25 版本）。
+- 盲区：灯光/机位为推断（97.map 无 GX_LIGHT/无 HFL/无相机；无原作截图对照）；19 个 97.map 对象（star/fire/titan/wood_lamp）未放置；贴图色彩/朝向与 masked 未逐像素/逐 alpha 证；未碰撞/打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 569 节 / `Docs/CREATION-SCENE-RESEARCH.md` §27 / `Saved/Screenshots/LXJ527_select_scene97.png`。

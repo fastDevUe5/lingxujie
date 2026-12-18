@@ -449,3 +449,12 @@ fire×8、titan×1、wood_lamp×1；无 HFL、0 灯、0 触发、0 区，BOX `(0
 （`SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)`）；
 核对项目已有 `97_arch.json` 18 组/10607v/11059tri 与 18/18 贴图存在。盲区：无运行时/灯光/相机验证；`rotation_4`/vcl/STM 节点语义
 未证；场景搭建与放置模型未做；无原作截图对照。证据见第 568 节。
+
+**选角场景 97 静态建筑（LXJ-527，2026-12-18 实测）**：`Tools/build_select_scene97.py/.sh`（官方 commandlet）按 `97_arch.json` 18 组导入
+`T_LZ_97_ARCH_*` 贴图 / `SM_LZ_97_ARCH_*` 网格 / `M_LZ_97_ARCH_*` MIC，并在 `L_CharSelect` 摆 18 个 `MX_LZ_97_ARCH_*` StaticMeshActor +
+`Sun/SkyLight/SkyAtmosphere/HeightFog` + `SelectScene97Camera`（AutoActivateForPlayer PLAYER0）；`L_CharSelect` 保持 `LXJSelectGameMode`、23 actor。
+命令 `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 lights=4 camera=1 mode=True actors=23 saved=True)`（15:47:12）；
+面板检查 `SELECT_PANEL: PASS failures=0`；`Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0`（组件材质 override 读回 L106）；
+浮窗 PIE 截图 `Saved/Screenshots/LXJ527_select_scene97.png`（洞穴苔壁/Titan 双像/王座/地板，偏暗后 SkyLight 2.5+无阴影重摆）；`log_scan RESULT 0`、
+`preflight ready`。盲区：灯光/机位为推断（97.map 无灯无 HFL/无相机）；19 个 97.map 对象未放置；贴图色彩/朝向与 masked 未逐像素/逐 alpha 证；
+未碰撞/打包。证据见第 569 节。

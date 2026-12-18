@@ -41,7 +41,7 @@ UE 不存在一个 `SceneManager` 类。官方的做法是把"场景"拆成 **�
 | --- | --- | --- | --- |
 | `L_Login` | 登录/选服背景（原作 94 庭院） | `ALXJLoginGameMode` | 无 Pawn；`ALXJFrontEndPC`；`ULXJLoginWidget`（UMG `$DLG MT_LOGINDLG` 面板，LXJ-523；旧 `ALXJLoginHUD` 保留未用） |
 | `L_CharMake` | 103 全 20 组 arch（A 聚落 8 + B 外景 12）+ 36 个 login 道具 + 103.hfl 瓦片地面（`M_LZ_103_GroundTile`）；角色 stand-in 在 wall01 前 `(2000,−2750,0)` | `ALXJCharMakeGameMode` | `ALXJCharMakePawn`（固定机位，右键横拖转角色）；`ULXJCreationWidget`（UMG `$CHARMAKEDLG` 面板） |
-| `L_CharSelect` | 选角色（原作 97） | `ALXJSelectGameMode` | 同上（只读列表） |
+| `L_CharSelect` | 选角（原作 97；LXJ-527 静态 18 组 `97_arch` 场景 + 4 灯 + 机位；97.map 19 对象待放） | `ALXJSelectGameMode` | 无 Pawn；`ULXJSelectWidget`（UMG `CharSelectDlg` 面板）；`SelectScene97Camera`（AutoActivateForPlayer Player0） |
 | `LingXuJie` | 现有兰州世界 | `ALXJGameMode`（不动） | `ALXJCharacter` / `ALXJHUD`（不动） |
 
 ### 3.2 跨场景唯一的数据契约

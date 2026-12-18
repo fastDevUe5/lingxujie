@@ -1086,3 +1086,34 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   顶点事实）；4 组放置模型（titan/fire/star/wood_lamp）的导入/动画/材质/特效未做；无原作选角背景截图逐像素对照；未做打包/cook。
 - 下一步（另卡）：选角场景 97 搭建——导入/复用 `97_arch` 18 组与贴图、放置 18 个 `SM_LZ_97_ARCH*`（按 97 导出坐标）、按 97.map 放置 19 个
   对象（9 star/8 fire/1 titan/1 wood_lamp）、选灯光/天空（客户无 GX_LIGHT 数据，需按画面目标配置）、`L_CharSelect` 场景检查与截图。
+
+## 27. LXJ-527：选角场景 97 静态建筑（18 组 `97_arch` + 灯光/机位基线，2026-12-18 实测）
+
+- 新增 `Tools/build_select_scene97.py`（官方 commandlet 构建器，`Tools/build_select_scene97.sh` 包装）与 `Tools/select_scene97_check.py`。
+  构建器按 `Assets/Moxiang/ue_import/97_arch.json` 18 组：贴图 `Assets/Moxiang/textures_png/<texture>.png` → `/Game/Moxiang/T_LZ_97_ARCH_<SLUG>`
+  （强制 sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）、网格 `SM_LZ_97_ARCH_<SLUG>`（`bm.import_obj`，OBJ 经 UE 导入 Y 翻转到 UE (x,-clientZ,height)）、
+  MIC `M_LZ_97_ARCH_<SLUG>`（`bm.make_texture_instance` + `M_Moxiang_Building`，18 组 `masked` 全 False）→ 18 个 StaticMeshActor
+  `MX_LZ_97_ARCH_<SLUG>`（`bm.place`）+ 4 灯（`Sun`/`SkyLight`/`SkyAtmosphere`/`HeightFog`）+ `SelectScene97Camera`
+  （`auto_activate_for_player=PLAYER0`；位置 `(11500,-8400,1400)` 目标 `(9200,-12400,900)`，yaw -119.9 pitch -6.2，内景推断）。`L_CharSelect`
+  仍为 `LXJSelectGameMode`；actor 总数 23。
+- 15:46:52 sanctioned close（commandlet 理由，>12 资产：18 贴图 + 18 网格 + 18 MIC）→ `bash Tools/build_select_scene97.sh`：
+  `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 lights=4 camera=1 mode=True actors=23 saved=True)`（15:47:12）；
+  `EditorGuard -Action restart` + `SetupLayout.ps1`（15:47:15 起，MCP 15:47:31 ready）。首次截图场景可认（Titan 双像/王座/苔壁/地板纹），偏暗 →
+  把 `SkyLight` intensity 1.25→2.5、`cast_shadows=False`（其余 daylight 同项目基线；灯光仍是推断，客户端 97.map 无 GX_LIGHT），
+  `bash Tools/uepy.sh Tools/build_select_scene97.py` 编辑器内重摆（资产缓存命中、无新导入，15:48:42 `SELECT_SCENE97_BUILD: PASS`），
+  编辑器视口机位同步到 `11500,-8400,1400 yaw -120 pitch -6.2`。
+- 验证：`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode
+  arch=18/18 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=23`（读 `component.get_material(0)` 验证
+  MIC/BaseTex `T_LZ_97_ARCH_*`，L106；平面地板 bounds Z extent=0 允许）；浮窗 PIE L_CharSelect：`select_panel_check.py` →
+  `SELECT_PANEL: PASS failures=0`；SlateInspector Screenshot `w7` → `Saved/Screenshots/LXJ527_select_scene97.png`（1,205,069 bytes：
+  洞穴苔壁、Titan 双像、王座、圆形地板、面板在右）；`StopPIE` → `Status.ps1`：editor pid 10812、level L_CharSelect 23 actors、camera
+  11500,-8400,1400 yaw -120 pitch -6.2、windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches
+  FIXED_PAYLOAD_17`、`retro check OK`。
+- 过程/偏差：① 首跑 `select_scene97_check.py` 38 FAIL：`bm.place` 设置的是组件材质 override（`component.set_material(0, MIC)`），检查误读
+  `mesh.static_materials` 资产默认槽 WorldGridMaterial；改读 `component.get_material(0)` 并允许平面地板 `box_extent` 某轴为 0（L106 enforced
+  measured），复跑 PASS；② 灯光调亮一次（SkyLight 2.5 / cast_shadows=false）后用编辑器内重摆执行最终脚本（commandlet 首次运行用的是
+  intensity 1.25 版本；资产与摆放逻辑相同，最终灯光值由编辑器内重摆保存）。
+- 盲区：**灯光是项目 daylight + SkyLight 调亮基线推断**（97.map 无 `GX_LIGHT`、无 HFL；是否原作用内景/天光/火光未证）；**机位是内景推断**
+  （无客户端相机数据/无原作选角背景截图对照）；97_arch 贴图色彩/朝向沿用旧 OBJ+PNG 约定（未逐像素对照）；`masked` 全按 97_arch.json False
+  （RGBA 贴图是否需 alpha cutout 未证实）；**97.map 19 个对象（9 star/8 fire/1 titan/1 wood_lamp）未放置/未导入**（下一卡）；`97_bg.mod`
+  未单独导入（与 97_arch 同几何）；未做碰撞/可行走验证/打包/cook。
