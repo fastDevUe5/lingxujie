@@ -40,7 +40,7 @@ UE 不存在一个 `SceneManager` 类。官方的做法是把"场景"拆成 **�
 | 地图 | 内容 | GameMode | Pawn / PC / HUD |
 | --- | --- | --- | --- |
 | `L_Login` | 登录/选服背景（原作 94 庭院） | `ALXJLoginGameMode` | 无 Pawn；`ALXJFrontEndPC`；`ULXJLoginWidget`（UMG `$DLG MT_LOGINDLG` 面板，LXJ-523；旧 `ALXJLoginHUD` 保留未用） |
-| `L_CharMake` | 103 全 20 组 arch（A 聚落 8 + B 外景 12）+ 36 个 login 道具 + 103.hfl 瓦片地面（`M_LZ_103_GroundTile`）；角色 stand-in 在 wall01 前 `(2000,−2750,0)` | `ALXJCharMakeGameMode` | `ALXJCharMakePawn`（固定机位，右键横拖转角色）；`ULXJCreationWidget`（UMG `$CHARMAKEDLG` 面板） |
+| `L_CharMake` | 103 全 20 组 arch（A 聚落 8 + B 外景 12）+ 36 个 login 道具 + 103.hfl 瓦片地面（`M_LZ_103_GroundTile`）；角色 stand-in 在 wall01 前 `(2000,−2750,0)`（LXJ-533：7 个动画道具 flower00/01/02、tree00、light00、horse01/02 的骨骼资产已由修正列主序 IBM 的 glTF 重导，11 个 SkeletalMeshActor 单节点循环） | `ALXJCharMakeGameMode` | `ALXJCharMakePawn`（固定机位，右键横拖转角色）；`ULXJCreationWidget`（UMG `$CHARMAKEDLG` 面板） |
 | `L_CharSelect` | 选角（原作 97；LXJ-527 静态 18 组 `97_arch` 场景 + 4 灯 + 机位；LXJ-529 已摆 97.map 19 个对象 actor：8 fire/9 star_001/1 titan_mang/1 wood_lamp01，42 actor；LXJ-530 fire 模型改用 `M_LZ_97_OBJ_FIRE` ← `M_LZ_97_OBJ_FireCard`：原 UV 子区→0..1、4×2@30fps SubUV、emissive 1.6、底边淡出 6%、additive unlit two-sided、`disable_depth_test`；star/wood_lamp01 火槽仍 `M_LZ_97_OBJ_Additive` 静态；LXJ-532 10 个 animated actor 换 `SkeletalMeshActor`：star_001×9 + 97_titan_mang×1 播 `/Game/Moxiang/Skeletal/SelectScene97/<stem>_anim/.../SK_LZ_97_OBJ_<GLTF>_ANIM{,_Anim}` 单节点循环（IBM 修正为标准列主序），fire×8 + wood_lamp01×1 仍静态） | `ALXJSelectGameMode` | 无 Pawn；`ULXJSelectWidget`（UMG `CharSelectDlg` 面板）；`SelectScene97Camera`（AutoActivateForPlayer Player0） |
 | `LingXuJie` | 现有兰州世界 | `ALXJGameMode`（不动） | `ALXJCharacter` / `ALXJHUD`（不动） |
 

@@ -1552,5 +1552,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L112",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "glTF IBM 应从导出的节点 TRS 层级求逆并按列主序写入；校验 world*IBM==I 与绑定姿态 LBS==原始顶点",
+    "evidence": "2026-12-18 LXJ-533：LXJ-507 的 prepare_103_prop_anim.build_model 直接求逆 MOD joint world 且按 row-vector 转置写入，7 个 103 道具旧 glTF 标准列主序 world_bind*IBM 误差 1.92–424（horse 2.49；flower00 4.56；flower01 20.1；flower02 1.92；light00 39.8；tree00 424）；此外花朵关节 MOD world 与分解出的 node TRS 残差 0.054–0.159。改为由 glTF 节点 TRS 层级（node_trs_matrix/bind_world_matrices）求逆并按列主序写 IBM 后：导出器自检 world*IBM=I 误差<=8.9e-7、独立探针绑定姿态 LBS bbox 与原始顶点误差<=1e-6 m（旧误差 1.92–424）；commandlet 重导 L_CharMake 7 模型 38 文件后 CHARMAKE_SCENE PASS、PIE PROP_ANIM_PIE 11/11、外景稳定两帧 diff 2.00% 且对照旧 LXJ507_exterior_t2.png 树/花不再散成云雾、灯笼归位。",
+    "rule": "glTF 的 inverseBindMatrices 只对导出的节点 TRS 骨架负责：必须用导出后的节点层级世界矩阵求逆并按列主序（translation 在12–14 项）写入，不能用原始 MOD node_matrix 直接求逆；必须同时校验 world_bind(TRS)*IBM==I（<=1e-3）与绑定姿态 LBS 顶点==原始顶点；修共享导出器后必须重导 UE 骨骼资产（>12 走官方 commandlet）并 PIE/外景截图复核。",
+    "check": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25（build_model 内置 skin_bind_max_error<=1e-3）",
+    "repro": "py Saved/scratch/lxj533_verify_prop_anim_skin.py -> PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07; bind_bbox_err<=1e-06 m; old_bind_err 1.92..424)",
+    "second_check": "bash Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0；浮窗 PIE lxj507_pie_anim_check.py -> PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0；外景 LXJ533_exterior_a/b.png lxj507_png_diff.py changed=13923 (2.00%) 集中树/花/灯，对比旧 LXJ507_exterior_t2.png 形态合理",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

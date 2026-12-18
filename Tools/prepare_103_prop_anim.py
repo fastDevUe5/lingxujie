@@ -28,6 +28,10 @@ Conventions (all measured on the 7 fixed files; see NEXT-SESSION 549):
   * Joints: one identity "Root" joint, the MOD bones, and (flower models) the mesh objects the
     ANM drives by name. Rigid pieces weight 1.0 to their parent joint; the horse body mesh uses
     the MOD physique records.
+  * Inverse bind matrices: glTF 2.0 stores MAT4 column-major. LXJ-533: the original writer put the
+    row-vector inverse row-major (its transpose), which deformed Unreal skinning (found on the 97
+    scene in LXJ-532); the fix writes inv[r*4+c] at column c / row r and build_model checks
+    world_bind(node TRS) * IBM == identity (skin_bind_max_error <= 1e-3).
   * A joint whose bind scale is not 1 and whose track has no scale keys gets a constant scale
     channel at the bind scale (the flower petals are scaled ~0.6 in their MOD node matrix).
 
@@ -251,6 +255,87 @@ def model_materials(mod_path):
     return records, materials, remap
 
 
+def node_trs_matrix(node):
+    """Standard glTF column-vector TRS matrix."""
+    tx, ty, tz = [float(v) for v in node.get("translation", [0.0, 0.0, 0.0])]
+    x, y, z, w = [float(v) for v in node.get("rotation", [0.0, 0.0, 0.0, 1.0])]
+    sx, sy, sz = [float(v) for v in node.get("scale", [1.0, 1.0, 1.0])]
+    r = [[1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+         [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+         [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)]]
+    matrix = [[r[row][0] * sx, r[row][1] * sy, r[row][2] * sz, (tx, ty, tz)[row]]
+              for row in range(3)]
+    matrix.append([0.0, 0.0, 0.0, 1.0])
+    return matrix
+
+
+def bind_world_matrices(nodes):
+    """World matrix of every glTF node from its bind TRS (standard column-vector composition)."""
+    parent = {}
+    for index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent[child] = index
+    cache = {}
+
+    def world(index):
+        if index in cache:
+            return cache[index]
+        matrix = node_trs_matrix(nodes[index])
+        if index in parent:
+            p = world(parent[index])
+            matrix = [[sum(p[r][k] * matrix[k][c] for k in range(4)) for c in range(4)]
+                      for r in range(4)]
+        cache[index] = matrix
+        return matrix
+
+    return [world(index) for index in range(len(nodes))]
+
+
+def skin_bind_max_error(gltf):
+    """Standard glTF column-vector check: world_bind(joint) * inverseBindMatrix == identity."""
+    blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
+    nodes = gltf["nodes"]
+    parent = {}
+    for index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent[child] = index
+    cache = {}
+
+    def world(index):
+        if index in cache:
+            return cache[index]
+        node = nodes[index]
+        tx, ty, tz = [float(v) for v in node.get("translation", [0.0, 0.0, 0.0])]
+        x, y, z, w = [float(v) for v in node.get("rotation", [0.0, 0.0, 0.0, 1.0])]
+        sx, sy, sz = [float(v) for v in node.get("scale", [1.0, 1.0, 1.0])]
+        r = [[1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+             [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+             [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)]]
+        matrix = [[r[row][0] * sx, r[row][1] * sy, r[row][2] * sz, (tx, ty, tz)[row]]
+                  for row in range(3)]
+        matrix.append([0.0, 0.0, 0.0, 1.0])
+        if index in parent:
+            p = world(parent[index])
+            matrix = [[sum(p[r][k] * matrix[k][c] for k in range(4)) for c in range(4)]
+                      for r in range(4)]
+        cache[index] = matrix
+        return matrix
+
+    skin = gltf["skins"][0]
+    accessor = gltf["accessors"][skin["inverseBindMatrices"]]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    worst = 0.0
+    for position, node_index in enumerate(skin["joints"]):
+        values = struct.unpack_from("<16f", blob, start + position * 64)
+        ibm = [[values[col * 4 + row] for col in range(4)] for row in range(4)]
+        w = world(node_index)
+        product = [[sum(w[r][k] * ibm[k][c] for k in range(4)) for c in range(4)] for r in range(4)]
+        worst = max(worst, max(abs(product[r][c] - (1.0 if r == c else 0.0))
+                               for r in range(4) for c in range(4)))
+    return worst
+
+
 def build_model(stem, anm_stem):
     mod_path = os.path.join(MAP_DIR, stem + ".mod")
     anm_path = os.path.join(MAP_DIR, anm_stem + ".anm")
@@ -421,16 +506,21 @@ def build_model(stem, anm_stem):
         vertex_total += count
 
     # Inverse bind matrices: IBM = inverse((gltf_matrix(world))^T), column-major.
+    # Inverse bind matrices from the reconstructed glTF node TRS hierarchy (LXJ-533): glTF 2.0 stores
+    # MAT4 column-major and skinning needs world_bind * IBM == identity. The original code inverted
+    # the MOD joint world directly and wrote it transposed; flowers also had up to 0.16 residual
+    # between the MOD world and the decomposed node TRS, which using the node hierarchy removes.
+    bind_worlds = bind_world_matrices(nodes)
     ibm_start = len(binary)
     while len(binary) % 4:
         binary.append(0)
     ibm_start = len(binary)
     binary.extend(b"\x00" * (64 * len(joints)))
     for position, joint in enumerate(joints):
-        g_row = gltf_matrix(joint["world"])
-        m_col = [g_row[c * 4 + r] for r in range(4) for c in range(4)]  # transpose to column-vector
-        inv = mat_inverse(m_col)
-        column_major = [inv[c * 4 + r] for c in range(4) for r in range(4)]
+        world = bind_worlds[position]
+        flat = [world[r][c] for r in range(4) for c in range(4)]
+        inv = mat_inverse(flat)
+        column_major = [inv[r * 4 + c] for c in range(4) for r in range(4)]
         binary[ibm_start + position * 64:ibm_start + position * 64 + 64] = \
             struct.pack("<16f", *column_major)
     ibm_view = {"buffer": 0, "byteOffset": ibm_start, "byteLength": 64 * len(joints)}
@@ -533,6 +623,9 @@ def build_model(stem, anm_stem):
     gltf["buffers"][0]["byteLength"] = len(binary)
     gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," \
         + base64.b64encode(bytes(binary)).decode("ascii")
+    skin_error = skin_bind_max_error(gltf)
+    if skin_error > 1e-3:
+        raise ValueError("%s: skin bind is not identity: %.4g" % (stem, skin_error))
 
     stats = {
         "name": stem,
@@ -552,6 +645,7 @@ def build_model(stem, anm_stem):
         "fps": frame_speed,
         "duration_s": round(duration, 6),
         "frame0_max_error": round(frame0_error, 4),
+        "skin_bind_max_error": round(skin_error, 9),
         "materials": [m["name"] for m in materials],
     }
     return gltf, stats, objects

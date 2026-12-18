@@ -1390,3 +1390,63 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：未与固定客户端实际播放画面逐帧对照（时间/四元数约定沿用 LXJ-507）；`star_001` 19.93 s 循环内相对首帧最大位移 9.04 m（LBS 全帧
   实测）、titan 0.86 m，属数据原样；titan 循环闭合差 6.23° 可能有轻微跳变；`star_001` 的 9 个 actor 共享同一动画资产与同一相位（同步漂浮）；
   `wood_lamp01` 火槽仍静态全 UV additive 且在画外；导入占位 Materials 未删；灯光/机位仍推断；未打包/cook。
+
+- **LXJ-533 更正**：本节 7 个 glTF 的 `inverseBindMatrices` 原为 row-vector 转置存储（标准列主序 `world*IBM≠I`：horse 2.49 /
+  flower00 4.56 / flower01 20.1 / flower02 1.92 / light00 39.8 / tree00 424），UE 蒙皮变形；LXJ-533 已改为按 glTF 节点 TRS 层级
+  求逆的列主序 IBM 并重生成 7 glTF（`skin_bind_max_error<=8.9e-7`、绑定姿态 LBS bbox 误差 <=1e-6 m）+ 用 commandlet 重导 `L_CharMake`
+  7 模型骨骼资产，详见 §33 与第 575 节。
+
+
+## 33. LXJ-533：修正 LXJ-507 103 动画道具 glTF IBM 转置并重导 `L_CharMake` 7 个动画模型（2026-12-18 实测）
+
+- 背景（LXJ-532 发现）：`Tools/prepare_103_prop_anim.py::build_model` 输出的 7 个 skinned glTF 的 `inverseBindMatrices` 相对
+  glTF 2.0 列主序是转置的（旧文件标准列主序 `world_bind*IBM` 误差：`20_horse_01/02` 2.49、`login_flower00` 4.56、
+  `login_flower01` 20.1、`login_flower02` 1.92、`login_light00` 39.8、`login_tree00` 424；旧 7 glTF 备份在
+  `Saved/scratch/lxj533_old_gltf/`），且花朵关节的 MOD `joint["world"]` 与分解出的 node TRS 还有 0.054–0.159 残差。
+- 修正（`Tools/prepare_103_prop_anim.py`）：IBM 改为由**重建后的 glTF 节点 TRS 层级**（标准列向量 `translation/rotation/scale`
+  + children）合成世界矩阵后求逆、按列主序写 16 float（新增 `node_trs_matrix` / `bind_world_matrices`）；新增
+  `skin_bind_max_error(gltf)`（`world_bind*IBM==I`）在 `build_model` 内校验 ≤1e-3 并把 `skin_bind_max_error` 写进 stats（随
+  plan/ledger 落 `Saved/CharMakePropAnim/`，不入库）；docstring 记录。几何/通道/时间约定不变。
+- 重新生成：`py Tools/prepare_103_prop_anim.py` → 7 模型统计（flower00 15 joints/42 ch/150f 4.9667 s/778v/984tri；flower01
+  19/53/150；flower02 6/15/150；tree00 32/16/300 9.9667 s/1086v/648tri；light00 25/20/120 3.9667 s/1744v/1752tri；horse01
+  30/25/35/100 3.3 s/562v/618tri；horse02 30/23/32/534v/596tri）+ `PROP_ANIM: WROTE plan_sha256=316901f07de589cf0c354351f553fd6ab0db195d1c6bad1178a9a937bf099891 gltfs=7`；
+  `py Tools/prepare_103_prop_anim.py --verify` → `PROP_ANIM: PASS models=7 animated=11 static=25`；独立探针
+  `py Saved/scratch/lxj533_verify_prop_anim_skin.py` → `PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07;
+  bind_bbox_err<=1e-06 m; old_bind_err 1.92..424)`（明细：horse01/02 bind_err 6e-8 bbox 7e-8 old 2.49；flower00 6.3e-8/4e-8/4.56；
+  flower01 1.2e-7/8e-8/20.1；flower02 3.4e-8/6e-8/1.92；light00 2.3e-7/3e-7/39.8；tree00 8.9e-7/1e-6/424）。
+- 重导 `L_CharMake`（7 模型 35 资产 + `Materials/` 占位共 38 文件，>12 → 官方 commandlet，GUI 关闭）：sanctioned close
+  `editor_restart.py --action close --reason "pythonscript commandlet: rebuild L_CharMake 7 animated prop skeletal assets after IBM
+  fix (LXJ-533)"`（被「保存内容」模态框挡住——仍列 18 个 `SM_LZ_97_ARCH_*` dirty 项；置顶后第一次点击只激活窗口、第二次「不保存」
+  生效退出；未保存那 18 个 arch 内存改动）→ 删除 `Content/Moxiang/Skeletal/CharMakeProps` 下 7 模型目录（files_before=38 →
+  files_after=0；不删旧静态 `SM_LZ_103_PROP_*`/`M_LZ_103_PROP_*`）→ `bash Tools/build_charmake_scene.sh`（16:52:59）→
+  `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`（日志
+  `Saved/Logs/charmake_scene.log` 无 Error/Warning 行；7 个 animated mesh 全部 `imported animated mesh`、槽绑定 changed、
+  `7 created anims`；28 个 SkeletalMeshes uasset 重建）→ `EditorGuard -Action restart` + `SetupLayout.ps1`（16:53:17 MCP ready）。
+- 验证：`bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=65 arch=20/20 props=36/36
+  prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 base_slots=7 preview=True mode=LXJCharMakeGameMode` /
+  `CHARMAKE_SCENE: PASS failures=0`；浮窗 PIE（`StartPIE` floating warmup 3）：`Saved/scratch/lxj507_pie_anim_check.py` 两次
+  （间隔 1.5 s，dt=1.870 s）→ `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0`
+  （flower02 dloc 21.203 cm/drot 60.05°、light00 Bone16 16.118 cm/30.09°、tree00 Bone17 21.831 cm/0°）；`charmake_panel_check.py` →
+  `CHARMAKE_PANEL: PASS failures=0`；`EditorToolset.EditorAppToolset.CaptureViewport`（`Saved/scratch/lxj507_exterior_args.json`，PIE
+  内，`Tools/mcp_capture.py` 解 PNG）→ `Saved/Screenshots/LXJ533_exterior_a.png`（1,241,803 B）与 `LXJ533_exterior_b.png`
+  （1,243,221 B；sha256 `91af81a1…` vs `27887f29…`；`lxj507_png_diff.py` → `changed=13923 (2.00%) mean_abs=1.55`，变化集中在
+  树/花/灯区；首次抓的两张中第一张是 PIE 光照预热帧，差异 26.85% 不作动画证据，已用稳定帧覆盖）；目视对比旧
+  `Saved/Screenshots/LXJ507_exterior_t2.png`（错误 IBM 导入）：旧图树冠/花瓣离散成大团白色云雾、灯笼离位，新图门楼两侧树/花紧凑、
+  灯笼挂在檐下、右侧花树与墙边清晰，两帧花瓣/枝叶/灯笼位置不同；`StopPIE` → `Saved/scratch/lxj533_restore_select_view.py`
+  载回 `L_CharSelect` 并设场景机位 `(11500,-8400,1400)` 目标 `(9200,-12400,900)` → `Status.ps1`：editor pid 11740、level
+  L_CharSelect 42 actors、camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none；`bash Tools/log_scan.sh` `RESULT: 0`、
+  `py Tools/preflight.py` `PREFLIGHT: ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check
+  up to date`、`retro check OK (112 lessons, L112 enforced measured)`。
+- 官方机制三问：
+  1. 官方机制：glTF 2.0 `skins.inverseBindMatrices` 为列主序 MAT4，绑定姿态蒙皮 `jointWorld(TRS)*IBM=I`；IBM 从导出的节点
+     TRS 层级按标准列向量矩阵合成世界矩阵后求逆写入；官方 `UnrealEditor-Cmd.exe -run=pythonscript`（`Tools/build_charmake_scene.sh`）
+     经 Interchange `AssetImportTask` 重导 7 个 `SkeletalMesh/Skeleton/PhysicsAsset/AnimSequence`；`build_creation_scene` 的
+     `import_anim_prop`/`bind_anim_slots`/`place_animated_prop` 路径未改。
+  2. 官方名字：glTF 2.0 `skins/inverseBindMatrices`、`prepare_103_prop_anim.build_model`/`skin_bind_max_error`/`bind_world_matrices`、
+     `UnrealEditor-Cmd.exe -run=pythonscript`、`USkeletalMesh`/`UAnimSequence`/`ASkeletalMeshActor`、`EditorAppToolset.CaptureViewport`、
+     `Tools/mcp_capture.py`。
+  3. 与官方差：无绕路；外景对比只对旧同机位截图做定性目视（无原作同机位截图逐像素对照）；动画相位/速度仍为 ANM 30 fps 推导；
+     占位 `Materials/` 资产仍生成未删；ANM 第四轨 morph/UV 未做。
+- 盲区：外景目视仅定性（对照旧图确认形态明显更合理：花卉/树不再散成云团、灯笼归位）；新老图 PIE 光照预热帧不同，动画证据只用
+  稳定后的两帧 diff（2.00%）；未与固定客户端播放逐帧对照；flower 模型 ANM 首帧与绑定姿态偏差（f0_err 0.086/0.293/0.068 rad）
+  属数据原样；占位 `Materials/` 未删；未跑 `run_tests`（本卡无 C++ 改动）；未打包/cook。

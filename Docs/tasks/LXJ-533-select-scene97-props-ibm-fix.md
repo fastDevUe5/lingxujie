@@ -1,7 +1,7 @@
 # 任务卡：LXJ-533（character · 修正 LXJ-507 103 动画道具 glTF IBM 转置并重导 `L_CharMake` 7 个动画模型）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`5f6ddac`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -91,7 +91,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 575 节；验收：待填。
-- 修改：`Tools/prepare_103_prop_anim.py`（IBM 列主序 + 自检）、`Saved/CharMakePropAnim/*`（重生成）、7 模型骨骼资产重导（`L_CharMake`）、探针/文档。
-- 盲区：外景仅定性目视对比；相位/速度沿用 ANM 推导；占位 Materials 未删；morph/UV 未做；未打包。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 575 节；验收：`PROP_ANIM: PASS models=7 animated=11 static=25`、`PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07; bind_bbox_err<=1e-06 m; old_bind_err 1.92..424)`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`、`CHARMAKE_SCENE: PASS failures=0`、`PROP_ANIM_PIE: PASS animated=11 … moved=11 problems=0`、`CHARMAKE_PANEL: PASS failures=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/prepare_103_prop_anim.py`（IBM 按 glTF 节点 TRS 层级求逆 + 列主序 + `skin_bind_max_error` 自检/stats）、`Saved/CharMakePropAnim/*`（重生成 7 glTF）、删并重导 `Content/Moxiang/Skeletal/CharMakeProps` 7 模型 38 文件（`L_CharMake` 重建 65 actors）；探针 `lxj533_verify_prop_anim_skin.py`、恢复脚本、截图 `LXJ533_exterior_a/b.png`；文档 §33 + §8 更正。
+- 盲区：外景仅定性对比旧图（新图树/花/灯笼归位合理）；相位/速度沿用 ANM 推导；占位 Materials 未删；morph/UV 未做；未打包。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 575 节。

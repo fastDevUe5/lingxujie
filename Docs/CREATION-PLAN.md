@@ -524,3 +524,17 @@ advancing=10 moved=10 problems=0`（dt=1.896 s；star max_dloc 234.4cm；titan 2
 `LXJ532_select_scene97_anim.png`（1,217,849 B）与 `_b.png`（1,222,507 B，sha 不同，蓝刃/星点两帧不同、外观正常）；`log_scan RESULT 0`（allowlist +1
 count 4 自删重导警告）、`preflight ready`。盲区：未逐帧对照原作；star 全 actor 同步相位；占位 Materials 未删；fire/wood morph/UV 未做；未打包。
 证据见第 574 节。
+
+
+**LXJ-507 103 动画道具 IBM 转置修正与重导（LXJ-533，2026-12-18 实测）**：`Tools/prepare_103_prop_anim.py` 的
+`inverseBindMatrices` 改为由重建后的 glTF 节点 TRS 层级求逆并按标准列主序写入（原为转置、且花瓣关节 MOD world 与分解 TRS 残差
+0.054–0.159），新增 `skin_bind_max_error` 自检（≤1e-3）写入 stats；重新生成 7 个 glTF（`Saved/CharMakePropAnim/`，备份旧文件在
+`Saved/scratch/lxj533_old_gltf/`），`--verify` → `PROP_ANIM: PASS models=7 animated=11 static=25`；独立探针
+`Saved/scratch/lxj533_verify_prop_anim_skin.py` → `PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07; bind_bbox_err<=1e-06 m;
+old_bind_err 1.92..424)`。sanctioned close（账本 2 条）→ 删 `Content/Moxiang/Skeletal/CharMakeProps` 7 模型 38 文件 → `bash
+Tools/build_charmake_scene.sh` → `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True
+problems=0)` → `EditorGuard -Action restart` + `SetupLayout.ps1`；`CHARMAKE_SCENE: PASS failures=0`（65 actors、skel_mesh_ok=7/7）；
+PIE `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0`；`CHARMAKE_PANEL: PASS failures=0`；外景两帧
+`LXJ533_exterior_a.png`/`_b.png`（稳定帧 diff 2.00% 集中在树/花/灯；目视对比旧 `LXJ507_exterior_t2.png` 树/花不再散成云雾、灯笼归位）；
+恢复 `L_CharSelect` 场景机位（42 actors）；`log_scan RESULT 0`、`preflight ready`。盲区：外景目视定性；相位/速度沿用 ANM 推导；占位
+Materials 未删；morph/UV 未做；未打包。证据见第 575 节。
