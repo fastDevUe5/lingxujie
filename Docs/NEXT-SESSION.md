@@ -14805,3 +14805,62 @@ py Tools/preflight.py
 3. **世界玩家外观/持械动作**：世界玩家仍 23250/27250 + 默认 4 clip；如 owner 要继续，可对齐创建默认服装（23000/27000）与持械 walk/run 槽位（man.chx 10..21）——世界外观暂停中，等 owner 决定。
 4. **女性创建 row 0 剑**：w11210 未导出；如需继续女性线，可导 w11210 为 `SM_CreationWeaponSwordW`（同 LXJ-517 骨局部镜像规则）。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 562. LXJ-520 完成：创建预览女性剑 w11210 骨局部镜像导入 SM_CreationWeaponSwordW（2026-12-18）
+
+### 结论
+
+- **LXJ-520 完成（owner「ok, 继续完善角色创建功能」→ 候选第 4 项：创建预览女性剑）**：① 创建武器行 0（剑）女件从共享男性 `SM_PlayerSword` 换成女性源 `w11210.mod` 自己的骨局部镜像网格 `SM_CreationWeaponSwordW`。`w11210.mod` 实测：0 骨、190 顶点 / 310 三角、2 个 `gum2.tga` 材质块（`flag=0x1`、`shine 0.8/0.0` → 复用 `M_Char_gum2` / `M_Char_gum2_nospec`），与 `11210` 同拓扑但长度不同（导出骨局部 UE bounds extent `(15.19,65.89,2.85)` cm vs 男 `(13.45,78.97,4.21)`）。
+- ② `Tools/export_creation_weapons.py` `WEAPONS` 加 `w11210 → SM_CreationWeaponSwordW`（共 14 件），走与 LXJ-517 男剑同一条规则 `replica_model_gltf.build_model(..., bone_local=True)`（`raw × inv(node_matrix)`）+ `mirror_gltf_x`；新增 `Assets/Moxiang/ue_import/batch/creation_weapons/w11210.gltf`（其它 13 件重导后字节不变）。**实测发现**：`w11210.node_matrix`（t `(-16.96,88.60,22.74)`）**不等于**女性 96 骨 rig（`w_hair01`/`w_body01`/`w23000`/`w_hand01`/`w27000`/`w_shoes01`）的 `Bone_R`/`Bip01 R Hand` 绑定矩阵（t `(-41.76,95.36,3.19)`，max diff 24.80）；女性静态件里只有 `w_17250` 与 `w21210_r/l` 精确等于骨绑定（diff 0），`w15210`/`w19210` 近似（diff 4.17）。按客户端公式对存储 `node_matrix` 原样应用 `inv(node_matrix)`，不替换为骨绑定（记 L100）。
+- ③ `Source/LingXuJie/LXJFrontEndModes.cpp` `PREVIEW_WEAPON_COMPONENTS` row 0 女路径 → `/Game/Moxiang/Skeletal/CharMakeWeapons/w11210/SM_CreationWeaponSwordW.SM_CreationWeaponSwordW`；`LXJCreationWidget.cpp` `WeaponExpect` row 0 女名 → `SM_CreationWeaponSwordW`；`Tools/creation_weapons_check.py` `MESHES` 加 `w11210`（`meshes=14`，材质仍 7）、`STATIC_ROWS` 女 row 0 → `SM_CreationWeaponSwordW`；`build_creation_weapons.py` / `import_creation_weapons.sh` 计数注释更新为 14。
+- ④ 导入/构建：`editor_restart.py --action close`（reason 无 compile）→ `bash Tools/import_creation_weapons.sh` → `CREATION_WEAPONS_BUILD: PASS (14/14)` / `CREATION_WEAPONS_IMPORT: PASS`；第二次同命令仍 `PASS (14/14)`（幂等复跑，日志 `Saved/scratch/lxj520/creation_weapons_import_run1.log`）；`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（模块 13:44:50）→ `EditorGuard -Action restart` → `SetupLayout.ps1` → 打开 `L_CharMake`。
+
+### 官方机制三问
+
+1. **官方机制**：静态武器按客户端刚体挂接公式 `vertex_world = raw × inv(node_matrix) × 骨 result`（LXJ-517）在 UE 以骨局部网格 + `AttachToComponent(..., "Bone_R")` 相对单位复现；静态网格经官方 `InterchangeGenericAssetsPipeline` + `AssetImportTask` 批量导入（关闭 GUI 编辑器走 `UnrealEditor-Cmd -run=pythonscript`，>12 资产规则）；`w11210` 的存储 `node_matrix` 原样求逆（不假设等于当前 rig 骨绑定）。
+2. **官方名字**：`replica_model_gltf.build_model(bone_local=True)`、`export_mod_anim_gltf.mirror_gltf_x`、`InterchangeGenericAssetsPipeline`、`AssetImportTask`、`UMaterialEditingLibrary`（材质读回）、`UStaticMesh` `SM_CreationWeaponSwordW`、`UnrealEditor-Cmd -run=pythonscript`（`Tools/import_creation_weapons.sh`）。
+3. **与官方差**：无绕路；未改材质公式/贴图/站姿逻辑/其它武器；`w11210.node_matrix` 与女性骨绑定不一致已实测记录（未用骨绑定替代），握持观感只做 PIE 截图人工确认。
+
+### 验证
+
+```bash
+py Tools/export_creation_weapons.py
+# 实测：w11210 static SM_CreationWeaponSwordW 1 prim(s) w11210_mat0, w11210_mat1；CREATION_WEAPONS_EXPORT: PASS (14/14 models written to C:\Users\tk\Desktop\lingxujie\Assets\Moxiang\ue_import\batch\creation_weapons)
+py Tools/export_creation_weapons.py --check
+# 实测：w11210 static SM_CreationWeaponSwordW err_pos=0.00e+00 err_nrm=0.00e+00 bone_local=2.69e-08 OK；CREATION_WEAPONS_EXPORT: PASS (14/14 models)
+py Tools/build_creation_weapons.py --verify-inputs
+# 实测：w11210 2 block(s): gum2.tga flag=0x1 shine=0.8 -> M_Char_gum2; gum2.tga flag=0x1 shine=0.0 -> M_Char_gum2_nospec；weapon mod sources: 14 models, 18 material blocks checked, 7 materials in plan；CREATION_WEAPONS_INPUTS: PASS
+bash Tools/import_creation_weapons.sh
+# 实测：CREATION_WEAPONS_BUILD: PASS (14/14)；CREATION_WEAPONS_IMPORT: PASS（log Saved/Logs/creation_weapons_import.log）；第二遍仍 PASS (14/14)
+bash Tools/uepy.sh Tools/creation_weapons_check.py
+# 实测：BOUNDS SM_CreationWeaponSwordM ue=(13.45,78.97,4.21) gltf_bone_local=(13.45,78.97,4.21)；BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85)；…；CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0
+bash Tools/uepy.sh Tools/creation_weapons_check.py   # 浮窗 PIE
+# 实测：STATIC sex 0 CreationWeapon row 0 mesh=SM_CreationWeaponSwordM；STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW；CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE
+# 实测：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation: target yaw 240.0, sex-0 parts 18, parts off yaw 0, reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0 | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 mesh_ok=1/1 base_slots=7 preview=True）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 离线/导出：`gltf` 仅新增 `w11210.gltf`（`w11210_mat0/1`，POSITION min `[-0.3094,0.0062,-0.9781]` max `[-0.0055,0.0632,0.3397]` → UE extent `(15.19,65.89,2.85)` cm）；`w11210.mat` 2 块 `gum2`；`--check` 全 14 件 err_pos/err_nrm 0、静态件 bone_local 1.4e-8..1.16e-7 m（w11210 `2.69e-08`）。
+- 导入/读回：`bash Tools/import_creation_weapons.sh` 两遍均 `CREATION_WEAPONS_BUILD: PASS (14/14)`；重启后编辑器 `creation_weapons_check.py` → `BOUNDS` 12 行 `ue == gltf_bone_local`（`SM_CreationWeaponSwordW ue=(15.19,65.89,2.85)`）、`CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0`；浮窗 PIE `charmake_panel_check.py` PASS（`static=12/12`，男默认 `SM_CreationWeaponSwordM`）、`creation_weapons_check.py` `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`（`STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW`）。
+- 截图：浮窗 PIE 发 `LingXuJie.CharMakeWeapon 1 0` 后 HighResShot → `Saved/Screenshots/LXJ520_charmake_female_sword.png`（1,363,527 bytes；侠女绿袍在客栈大厅，右手握 `w11210` 剑、剑柄在手、剑身斜向下，无错位拉伸）。
+- 恢复/状态：`StopPIE` → `lxj516_set_creation_camera.py` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`；`Status.ps1`：editor pid 23108、level L_CharMake 65 actors、windows none、guard healthy。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling RESULT: clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (100 lessons, L100 enforced measured)`。
+
+### 覆盖与盲区
+
+- **覆盖**：`w11210.mod` 素材与材质块；导出 glTF 骨局部独立断言（`raw×inv(node_matrix)` 再镜像 ≤1e-4 m）与 14 件 `--check`；官方 commandlet 14/14 两遍幂等；编辑器读回 14 网格/7 材质/槽/材质名/骨局部 bounds（`SM_CreationWeaponSwordW`）；浮窗 PIE 两性 6 行可见性/网格名/挂点 + 面板/助手/旋转断言；女性默认剑截图；场景/机位回归；门禁。
+- **盲区**：无原作女性创建界面截图可逐像素对照（仅按客户端公式导出 + PIE 截图人工确认握持观感）；`w11210.node_matrix` 与女性 96 骨 rig 的 `Bip01 R Hand` 绑定矩阵不等（见上），握持姿态/位置未与客户端实际渲染对照；女性 row 0 仍挂 `Bone_R` 无额外偏移（客户端 `ShowWeapon` 语义）；其余武器既有现象（`w15210` 较小、拳/弓站姿根骨抬高、shine 只做 0/非 0、`w_face07` 缺源）未改；未跑 `run_tests.sh`（无玩法逻辑/反射改动，仅 C++ 静态字符串路径与检查期望）；未做打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **创建界面剩余可做项（气泡文字/字体仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 字体需 owner 提供原作截图/授权研究。无阻塞的小项：`helper` 气泡逐页/自动关闭（`#AUTOCLOSE 0`）、重名检查服务（无服务端/持久化依据，不能本地假成功）。
+2. **选角/登录 UI 原生化（CREATE-005 后续）**：`L_CharSelect` 仍是裸背景 + UMG 占位提示，`L_Login` 仍为 Canvas 占位 HUD；取消仍 ResetSelection、世界→登录/换角色槽/重名持久化未做。
+3. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip（`m001/m002/m003/m_gum_01`）；可对齐创建默认服装 23000/27000（LXJ-511）与 man.chx 10..21 持械 walk/run 槽位——LXJ-519 已统一镜像/手性，LXJ-495/496 的跨骨架外观路线仍不可交付。
+4. **拳/弓站姿取景与武器朝向对照**：固定机位下拳/弓站姿根骨抬高约 11 cm（源 clip），若要逐像素对照需 owner 提供原作创建界面截图。
+5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
