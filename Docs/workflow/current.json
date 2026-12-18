@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-529 完成——选角场景 97 放置对象导入与摆放（4 glTF → SM_LZ_97_OBJ_*，6 纹理/6 MIC 绑定槽，19 objects actors，L_CharSelect 42 actors；fire/star 黑底方块实测改用新增 additive unlit 母材质 M_LZ_97_OBJ_Additive；check 脚本扩展 + PIE 截图 + allowlist 1 条 + L108/L109）。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-530 97 fire 卡材质细化（新建 M_LZ_97_OBJ_FireCard：4×2@30fps SubUV + 从 fire.gltf 实测 UV 子区重映射 + 底边淡出 6% + emissive 1.6 + Phase；M_LZ_97_OBJ_FIRE 仅绑 fire 模型槽；其它对象不变；check 扩展；两帧 PIE 截图证动画）。",
   "last_completed": {
     "id": "LXJ-529",
     "file": "Docs/tasks/LXJ-529-select-scene97-objects-place.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-529（选角场景 97 第四小步：19 个放置对象导入与摆放）：扩展 Tools/build_select_scene97.py 与 Tools/select_scene97_check.py。官方 commandlet（>12 资产编辑器关闭）同一次重建 L_CharSelect：18 arch + 19 objects + 4 灯 + SelectScene97Camera = 42 actors。按 Assets/Map/scene97/97_objects_layout.json：官方 Interchange（AssetImportTask + InterchangeGenericAssetsPipeline，无材质/无 Nanite/无碰撞/固定名）导入 4 静态 glTF → SM_LZ_97_OBJ_FIRE/STAR_001/WOOD_LAMP01/97_TITAN_MANG（槽名实测 ['skull_flame01']/['star_001']/['dg_lamp04','skull_flame01','lamp_wood2','lamp_wood']/['titana_v3_c']）；6 PNG → T_LZ_97_OBJ_<TEXTURE>（sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）与 6 个 M_LZ_97_OBJ_<TEXTURE> MIC 绑定网格槽并保存；按 19 条 proposed 摆 MX_LZ_97_OBJ_<MODEL>_L<line>（97_TITAN_MANG_L13、FIRE_L14..L21、STAR_001_L22..L30、WOOD_LAMP01_L31；location/scale/yaw 直接 set，cast_shadow 按 proposed：fire L18–21、star L30 True，其余 False）。实测修正：首轮用不透明受光 M_Moxiang_Building 后 PIE 截图里 fire/star 是暗色矩形黑块（RGBA 黑底精灵 skull_flame01 256×256 4×2 火焰图集、star_001 64×64 星芒）；MOD 材质块 flag 实测 skull_flame01=0x104（fire.mod、wood_lamp01）、star_001=0x10000104，对比灯件 dg_lamp04/lamp_wood/lamp_wood2=0x1、97_titan_mang=0x101；项目已验收 map17 火（MAP-FX-17 M_Map17_Fire）为 Additive/Unlit/TwoSided。新增母材质 /Game/Moxiang/M_LZ_97_OBJ_Additive（TextureSampleParameter2D(BaseTex).RGB → Emissive、BLEND_ADDITIVE、MSM_UNLIT、two_sided=True，11,753 B），M_LZ_97_OBJ_SKULL_FLAME01/STAR_001 改父它为 additive（DG_LAMP04/LAMP_WOOD/LAMP_WOOD2 仍 opaque，TITANA_V3_C 仍 masked），编辑器内 uepy 重摆（缓存命中；新建 1 母材质 + 重建 2 MIC + 3 网格重新绑槽保存，≤12 资产在编辑器内）后火苗发亮/星点可见/黑块消失；原 MOD UV 不改（fire UV 即图集单帧），静态 bind pose 不导出 .anm。关闭编辑器被「保存内容」模态框挡住（18 个 SM_LZ_97_ARCH_* 脏项来自 LXJ-527 编辑器重摆 bm.place 改 body_setup 未保存），首次点击因对话框被另一前台窗口遮挡无效，SetWindowPos(HWND_TOPMOST) 置顶后按 rect 点「不保存」退出（未保存那 18 个脏改动；未动人窗口；L109 documented measured）；首轮 SlateInspector 工具集短名调用报 Toolset 'SlateInspectorToolset' not found x1，正确名 SlateInspectorToolset.SlateInspectorToolset，log_allowlist +1（count 1，客户端探针失误）。select_scene97_check 新增 additive 母材质/blend/shading/two_sided、6 MIC BaseTex/父级类型、4 网格槽材质、19 actor 槽材质/location/scale/yaw/cast_shadow 对账。",
     "verified": "bash Tools/build_select_scene97.sh -> SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)（16:06:31；Saved/Logs/select_scene97.log 无 Error/Warning 行）；bash Tools/uepy.sh Tools/build_select_scene97.py（16:10:02 additive 修正后重摆）-> 同 PASS；bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42；浮窗 PIE L_CharSelect：bash Tools/uepy.sh Tools/select_panel_check.py -> SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)；SlateInspector Snapshot（PIE ref w11）+ Screenshot -> Saved/Screenshots/LXJ529_select_scene97_objects.png（1,218,215 B，1286×760：苔绿洞壁、Titan 双像含 97_titan_mang 蓝色巨像叠加、王座、圆形地板、选角面板；西壁 fire 橙黄火苗、白蓝星点、无黑块）；StopPIE -> Status.ps1：editor pid 1080、level L_CharSelect 42 actors、camera 11500,-8400,1400 yaw -120 pitch -6.2、windows none（default view: NO，同 LXJ-527 场景机位）；落盘文件：M_LZ_97_OBJ_Additive.uasset 11,753 B 16:10:02、M_LZ_97_OBJ_SKULL_FLAME01/STAR_001 16:10:02、SM_LZ_97_OBJ_FIRE/STAR_001/WOOD_LAMP01 16:10:03、L_CharSelect.umap 79,344 B 16:10:03；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (109 lessons, L108 enforced measured, L109 documented measured)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-530",
+    "file": "Docs/tasks/LXJ-530-select-scene97-fire-material.md",
+    "objective": "扩展 Tools/build_select_scene97.py + Tools/select_scene97_check.py：新建 M_LZ_97_OBJ_FireCard（Additive/Unlit/TwoSided/disable_depth_test、BaseTex 参数 + Phase、UV 子区重映射常量读 fire.gltf、4×2@30fps SubUV、emissive 1.6、底边 6% 淡出）与 M_LZ_97_OBJ_FIRE（父 FireCard、BaseTex=T_LZ_97_OBJ_SKULL_FLAME01），只绑 fire 模型槽；wood_lamp01 火槽仍 M_LZ_97_OBJ_SKULL_FLAME01；编辑器内 uepy 重建（≤12 资产）→ check PASS；浮窗 PIE 两帧截图证 SubUV 在动；文档/门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-529 完成（97 放置对象导入与摆放：4 glTF/6 纹理/6 MIC + 19 objects actors，L_CharSelect 42 actors；fire/star 实测改 additive unlit 母材质）。下一步等 owner 选：动画/序列帧细化、97 机位灯光细化、Titan 叠加核对或 blocked 项。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-529 完成。开工 LXJ-530：97 fire 卡材质细化（4×2@30fps SubUV + 原 UV 子区重映射 + 底边淡出 + emissive 1.6 + Phase；M_LZ_97_OBJ_FIRE 仅绑 fire；两帧截图证动画）。"
 }
