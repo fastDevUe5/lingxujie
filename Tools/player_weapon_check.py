@@ -1,4 +1,4 @@
-"""LXJ-487 PIE readback: is the default sword on the player's right-hand Bone_R?
+"""LXJ-487 / LXJ-519 PIE readback: is the default sword on the player's right-hand Bone_R?
 
 Run while PIE is active in L_ReplicaMap17 (MCP StartPIE with options {}), inside the editor:
 
@@ -11,19 +11,27 @@ It only reads; it never spawns or moves anything.  Expected tail:
 Checks:
   * the PIE player has one StaticMeshComponent named PlayerSword;
   * its attach parent is the player's CharacterMesh and the attach socket is Bone_R;
-  * its StaticMesh is the duplicated SM_PlayerSword;
+  * its StaticMesh is SM_PlayerSword;
   * both material slots are UMaterial (not WorldGridMaterial / MIC) and sample gum2__dds;
   * the component's world transform equals the Bone_R world transform (relative identity), and
-    the sword's world bounds are reported next to the hand for the record.
+    the sword's world bounds are reported next to the hand for the record;
+  * LXJ-519: the sword mesh's local bounds equal the bone-local mirrored glTF 11210
+    (Assets/Moxiang/ue_import/batch/creation_weapons/11210.gltf, raw * inv(node_matrix));
+  * LXJ-519: Bone_R sits on the actor's right side (mirrored world player, same handedness as
+    the creation rig) - the projection of (Bone_R - actor) on ActorRightVector is positive.
 """
 
+import json
 import math
+import os
 
 import unreal
 
 TEXTURE_NAME = "gum2__dds"
 MESH_NAME = "SM_PlayerSword"
 MATERIALS = ("M_Char_gum2", "M_Char_gum2_nospec")
+SWORD_GLTF = os.path.join(unreal.Paths.project_dir(), "Assets", "Moxiang", "ue_import", "batch",
+                          "creation_weapons", "11210.gltf")
 
 
 def log(text):
@@ -33,6 +41,25 @@ def log(text):
 
 def vec(v):
     return (v.x, v.y, v.z)
+
+
+def gltf_expected_bounds():
+    """(origin, extent) in UE cm of the bone-local glTF: Interchange maps axes (x, z, y)."""
+    if not os.path.isfile(SWORD_GLTF):
+        return None
+    with open(SWORD_GLTF, encoding="utf-8") as handle:
+        gltf = json.load(handle)
+    mins = [1e9, 1e9, 1e9]
+    maxs = [-1e9, -1e9, -1e9]
+    for mesh in gltf.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            acc = gltf["accessors"][prim["attributes"]["POSITION"]]
+            for i in range(3):
+                mins[i] = min(mins[i], acc["min"][i])
+                maxs[i] = max(maxs[i], acc["max"][i])
+    center = [(mins[i] + maxs[i]) * 50.0 for i in range(3)]
+    extent = [(maxs[i] - mins[i]) * 50.0 for i in range(3)]
+    return (center[0], center[2], center[1]), (extent[0], extent[2], extent[1])
 
 
 def main():
@@ -127,10 +154,40 @@ def main():
         if distance > 0.01:
             problems.append("weapon component origin is %.3f cm from Bone_R (expected 0: relative identity)"
                             % distance)
+        # LXJ-519: after the world player was mirrored like the creation rig, the right-hand bone must
+        # sit on the actor's right side.  Before the fix (unmirrored export) this projection was negative.
+        actor_location = player.get_actor_location()
+        right = player.get_actor_right_vector()
+        side = ((bone_translation.x - actor_location.x) * right.x +
+                (bone_translation.y - actor_location.y) * right.y +
+                (bone_translation.z - actor_location.z) * right.z)
+        log("BONE_R_RIGHT_SIDE_DOT: %.3f (offset %s, actor right %s)"
+            % (side, ("(%.1f,%.1f,%.1f)" % (bone_translation.x - actor_location.x,
+                                             bone_translation.y - actor_location.y,
+                                             bone_translation.z - actor_location.z)),
+               vec(right)))
+        if side <= 0.0:
+            problems.append("Bone_R is not on the actor's right side (dot %.3f <= 0): world player "
+                            "handedness is not mirrored" % side)
 
     if mesh_asset is not None:
         bounds = mesh_asset.get_bounds()
         local_origin, local_extent = bounds.origin, bounds.box_extent
+        expected = gltf_expected_bounds()
+        got_local = (local_origin.x, local_origin.y, local_origin.z,
+                     local_extent.x, local_extent.y, local_extent.z)
+        if expected is None:
+            problems.append("missing bone-local glTF %s" % SWORD_GLTF)
+            log("SWORD_LOCAL_BOUNDS: gltf missing")
+        else:
+            want_local = expected[0] + expected[1]
+            log("SWORD_LOCAL_BOUNDS: origin=(%.2f,%.2f,%.2f) extent=(%.2f,%.2f,%.2f) "
+                "gltf_bone_local=(%.2f,%.2f,%.2f)/(%.2f,%.2f,%.2f)"
+                % (got_local + want_local))
+            if any(abs(a - b) > 0.6 for a, b in zip(got_local, want_local)):
+                problems.append("sword local bounds %.2f,%.2f,%.2f / %.2f,%.2f,%.2f != bone-local glTF "
+                                "(mesh is not the bone-local export)"
+                                % got_local)
         mins = [1e18] * 3
         maxs = [-1e18] * 3
         for mask in range(8):

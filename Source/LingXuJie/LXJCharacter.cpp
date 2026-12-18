@@ -23,6 +23,14 @@
 
 static constexpr float CharacterHeightCm = 161.0f;
 
+// LXJ-519: the imported player mesh asset is Y-up with +X anatomical right and -Z forward
+// (measured in PIE: asset +X -> world -X at yaw 180; asset -Z -> world +Y).  Roll 90 stands it
+// up; yaw 90 puts forward (asset -Z) on the capsule's forward axis (+X) and anatomical right
+// (asset +X) on the actor's right (+Y).  The previous yaw 180 was measured on the 2026-11-29
+// pre-rebuild export (different root orientation) and left the rebuilt world player facing +Y
+// sideways since LXJ-487.  The creation base uses roll-only with its own UI yaw.
+static const FRotator PlayerBodyRotation(0.f, 90.f, 90.f);
+
 // Default sword (LXJ-487). The model is duplicated from the fixed client's 11210.mod by
 // Tools/build_player_weapon.py; the constructor finder below is the hard reference that keeps it
 // in a packaged build (a path-only LoadObject is invisible to the cooker).
@@ -92,16 +100,16 @@ ALXJCharacter::ALXJCharacter()
 	// then the default garment 23250 and the default shoes 27250) by Tools/build_character.py; see
 	// Docs/NEXT-SESSION.md 277-279.
 	//
-	// The imported rig lies on its own Y axis facing -X, so the mesh needs a roll of 90 to stand up
-	// and a yaw of 180 to put the face on the capsule's forward axis. Both were measured by
-	// photographing two instances with different yaw from one camera, not by eye on a single frame.
+	// The imported rig lies on its own Y axis, so the mesh needs a roll of 90 to stand up; the
+	// yaw in PlayerBodyRotation puts the face on the capsule's forward axis (LXJ-519: 90 on the
+	// rebuilt mesh; the earlier 180 was measured on the pre-rebuild export).
 	USkeletalMeshComponent* Body = GetMesh();
 	if (Body)
 	{
 		Body->SetupAttachment(GetCapsuleComponent());
 		Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Body->SetCanEverAffectNavigation(false);
-		Body->SetRelativeRotation(FRotator(0.f, 180.f, 90.f));
+		Body->SetRelativeRotation(PlayerBodyRotation);
 		// The mesh's own pivot sits about 80 cm above its lowest point, while the capsule's floor is
 		// 90 below its centre, so the mesh drops another 10 cm to put the feet on the ground.
 		// The mesh origin is the model origin, which is at the soles, so the mesh hangs from the capsule
@@ -164,6 +172,9 @@ void ALXJCharacter::BeginPlay()
 				Body->SetSkeletalMesh(LoadedMesh);
 			}
 		}
+		// LXJ-519: Live Coding patches functions but does not re-run the constructor on the
+		// existing class default object, so the stand rotation is applied here as well.
+		Body->SetRelativeRotation(PlayerBodyRotation);
 	}
 
 	// Resolve the four clips once. The constructor's FObjectFinders keep them alive for the cook; these loads

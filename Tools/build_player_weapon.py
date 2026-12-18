@@ -1,18 +1,27 @@
-"""LXJ-487: bind the fixed client's default sword (11210 + gum2) to the player character.
+"""LXJ-487 / LXJ-519: bind the fixed client's default sword (11210 + gum2) to the player character.
 
 The fixed client's creation table (Assets/UI/char_make_options.json, CMID_WeaponType) starts with
 12050 "sword", which the project's item-to-model table resolves to 11210.mod.  The sword is an
 independent rigid model; the client attaches the object to the character's right-hand bone
-"Bone_R" (WEAPON_ATTACH_BONENAME_R, AppearanceManager.cpp:2082 etc.) with no extra offset, so the
-model's own NODE_TM is its whole local placement.
+"Bone_R" (WEAPON_ATTACH_BONENAME_R, AppearanceManager.cpp:2082 etc.) with no extra offset, and
+draws it as raw * inv(node_matrix) * bone result (LXJ-517).
+
+LXJ-519: the world player is now exported X-mirrored like the creation parts, so SM_PlayerSword is
+imported through the official Interchange path from the same bone-local mirrored export as the
+creation male sword, batch/creation_weapons/11210.gltf (raw * inv(node_matrix), then mirror-x).
+The old duplicate of /Game/Replica/Characters/Character/11210 was the model-space centred mesh
+(mean-centred, wrong rotation/offset on Bone_R).  The source texture and material plan are
+unchanged: slots 11210_mat0/1 -> M_Char_gum2 / M_Char_gum2_nospec (gum2__dds, opaque, single-sided,
+StaticMesh + Nanite usage).
 
 Inputs (read-only, fixed CN2025 extraction):
   C:\\Users\\tk\\Desktop\\moxiang-study\\extracted\\Character\\11210.mod   (no bones, 190 verts)
   C:\\Users\\tk\\Desktop\\moxiang-study\\extracted\\Character\\gum2.dds   (both material blocks)
+  Assets/Moxiang/ue_import/batch/creation_weapons/11210.gltf  (py Tools/export_creation_weapons.py)
 
 Modes:
   py Tools/build_player_weapon.py --verify-inputs   # no editor needed: hashes + material flags
-  bash Tools/uepy.sh Tools/build_player_weapon.py   # editor: duplicate 11210, build gum2 materials
+  bash Tools/uepy.sh Tools/build_player_weapon.py   # editor: import bone-local 11210, build gum2 materials
   bash Tools/uepy.sh Tools/build_player_weapon.py   # run again -> RERUN_CHANGED: 0
 
 The materials are created in the player's existing material folder so the sword shares the
@@ -51,8 +60,13 @@ EXPECTED_DDS_SHA = "a0138d4387706243dfad93d5164cb34f053a210efc3d5d33dfbae0041f76
 
 SRC_MESH_ASSET = "/Game/Replica/Characters/Character/11210"
 SWORD_TEXTURE = "/Game/Replica/Textures/Character/gum2__dds"
-DEST_MESH_PATH = "/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword"
+DEST_MESH_DIR = "/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes"
+DEST_MESH_NAME = "SM_PlayerSword"
+DEST_MESH_PATH = DEST_MESH_DIR + "/" + DEST_MESH_NAME
 DEST_MATERIAL_DIR = "/Game/Moxiang/Skeletal/Characters/m_character_stand/Materials"
+# LXJ-519: same bone-local mirrored export as the creation male sword (SM_CreationWeaponSwordM).
+SWORD_GLTF = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "batch", "creation_weapons",
+                          "11210.gltf")
 MATERIAL_SPECS = (
     # slot name in the source mesh, new material name, source fShineStrength, UE Specular input
     ("11210_mat0", "M_Char_gum2", 0.8, None),      # specular enabled in source; keep UE default
@@ -74,6 +88,38 @@ def sha256_file(path):
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def gltf_expected_bounds():
+    """(origin, extent) in UE cm of the bone-local glTF: Interchange maps axes (x, z, y)."""
+    if not os.path.isfile(SWORD_GLTF):
+        return None
+    with open(SWORD_GLTF, encoding="utf-8") as handle:
+        gltf = json.load(handle)
+    mins = [1e9, 1e9, 1e9]
+    maxs = [-1e9, -1e9, -1e9]
+    for mesh in gltf.get("meshes", []):
+        for prim in mesh.get("primitives", []):
+            acc = gltf["accessors"][prim["attributes"]["POSITION"]]
+            for i in range(3):
+                mins[i] = min(mins[i], acc["min"][i])
+                maxs[i] = max(maxs[i], acc["max"][i])
+    center = [(mins[i] + maxs[i]) * 50.0 for i in range(3)]
+    extent = [(maxs[i] - mins[i]) * 50.0 for i in range(3)]
+    # glTF (x, y, z) -> UE (x, z, y)
+    return (center[0], center[2], center[1]), (extent[0], extent[2], extent[1])
+
+
+def bounds_match(mesh, tolerance=0.6):
+    expected = gltf_expected_bounds()
+    if expected is None or mesh is None:
+        return False
+    expected_origin, expected_extent = expected
+    bounds = mesh.get_bounds()
+    got_origin = (bounds.origin.x, bounds.origin.y, bounds.origin.z)
+    got_extent = (bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z)
+    return (all(abs(a - b) <= tolerance for a, b in zip(got_origin, expected_origin)) and
+            all(abs(a - b) <= tolerance for a, b in zip(got_extent, expected_extent)))
 
 
 def parse_material_blocks(path):
@@ -107,6 +153,8 @@ def verify_inputs():
         problems.append("missing %s" % SOURCE_MOD)
     if not os.path.isfile(SOURCE_DDS):
         problems.append("missing %s" % SOURCE_DDS)
+    if not os.path.isfile(SWORD_GLTF):
+        problems.append("missing %s (run py Tools/export_creation_weapons.py)" % SWORD_GLTF)
     if problems:
         for item in problems:
             log("  INPUT_PROBLEM: %s" % item)
@@ -137,6 +185,10 @@ def verify_inputs():
             problems.append("block %d flag 0x%x has MATERIAL_TYPE_2SIDE; update the material plan"
                             % (index, block["flag"]))
     log("SWORD_INPUTS: mod_sha256=%s dds_sha256=%s blocks=%d" % (mod_sha, dds_sha, len(blocks)))
+    expected = gltf_expected_bounds()
+    if expected is not None:
+        log("SWORD_GLTF: bone_local origin=(%.2f, %.2f, %.2f) extent=(%.2f, %.2f, %.2f)"
+            % (expected[0] + expected[1]))
     if problems:
         for item in problems:
             log("  INPUT_PROBLEM: %s" % item)
@@ -156,7 +208,7 @@ def same_asset(a, b):
     return a is not None and b is not None and a.get_path_name() == b.get_path_name()
 
 
-def material_state(material, texture, specular):
+def material_state(material, texture, specular, check_flags=True):
     """Return (ok, description) without mutating anything."""
     problems = []
     if not isinstance(material, unreal.Material):
@@ -181,6 +233,10 @@ def material_state(material, texture, specular):
     if not unreal.MaterialEditingLibrary.has_material_usage(
             material, unreal.MaterialUsage.MATUSAGE_STATIC_MESH):
         problems.append("missing MATUSAGE_STATIC_MESH")
+    if check_flags and not bool(material.get_editor_property("used_with_nanite")):
+        # LXJ-519: the Interchange import of the bone-local glTF creates a Nanite static mesh (same
+        # as LXJ-513's weapon import); without this usage flag PIE logs "missing usage flag Nanite".
+        problems.append("missing used_with_nanite")
     return (not problems), "; ".join(problems) if problems else "ok"
 
 
@@ -189,11 +245,17 @@ def ensure_material(name, texture, specular):
     path = "%s/%s" % (DEST_MATERIAL_DIR, name)
     existing = load_asset(path)
     if existing is not None:
-        ok, why = material_state(existing, texture, specular)
+        ok, why = material_state(existing, texture, specular, check_flags=False)
         log("material %s exists: %s" % (name, why))
-        if ok:
-            return existing, False
-        return None, False
+        if not ok:
+            return None, False
+        if not bool(existing.get_editor_property("used_with_nanite")):
+            existing.set_editor_property("used_with_nanite", True)
+            unreal.MaterialEditingLibrary.recompile_material(existing)
+            unreal.EditorAssetLibrary.save_loaded_asset(existing)
+            log("material %s: enabled used_with_nanite" % name)
+            return existing, True
+        return existing, False
 
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
         name, DEST_MATERIAL_DIR, unreal.Material, unreal.MaterialFactoryNew())
@@ -221,6 +283,7 @@ def ensure_material(name, texture, specular):
     usage = unreal.MaterialUsage.MATUSAGE_STATIC_MESH
     if not library.has_material_usage(material, usage):
         library.set_material_usage(material, usage)
+    material.set_editor_property("used_with_nanite", True)
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     log("material %s <- %s (specular=%s)" % (name, texture.get_name(),
@@ -228,28 +291,60 @@ def ensure_material(name, texture, specular):
     return material, True
 
 
-def build_sword_mesh(materials):
-    source = load_asset(SRC_MESH_ASSET)
-    if source is None or not isinstance(source, unreal.StaticMesh):
-        log("source %s is missing or not a StaticMesh" % SRC_MESH_ASSET)
-        return None, False
-    source_slots = list(source.get_editor_property("static_materials"))
-    source_names = [str(entry.get_editor_property("material_slot_name")) for entry in source_slots]
-    expected_names = [spec[0] for spec in MATERIAL_SPECS]
-    if source_names != expected_names:
-        log("source slot names %s != expected %s" % (source_names, expected_names))
-        return None, False
+def import_sword_mesh():
+    """Official Interchange import of the bone-local mirrored 11210 glTF as SM_PlayerSword."""
+    if not os.path.isfile(SWORD_GLTF):
+        log("missing %s (run py Tools/export_creation_weapons.py)" % SWORD_GLTF)
+        return None
+    pipeline = unreal.InterchangeGenericAssetsPipeline()
+    pipeline.set_editor_property("pipeline_display_name", "LXJ519 player sword import")
+    pipeline.set_editor_property("use_source_name_for_asset", False)
+    pipeline.set_editor_property("asset_name", DEST_MESH_NAME)
+    pipeline.set_editor_property("scene_name_sub_folder", False)
+    pipeline.set_editor_property("asset_type_sub_folders", False)
+    material_pipeline = pipeline.get_editor_property("material_pipeline")
+    material_pipeline.set_editor_property("import_materials", False)
+    common = pipeline.get_editor_property("common_meshes_properties")
+    common.set_editor_property("recompute_normals", False)
+    override = unreal.InterchangePipelineStackOverride()
+    override.add_pipeline(pipeline)
+    task = unreal.AssetImportTask()
+    task.filename = SWORD_GLTF
+    task.destination_path = DEST_MESH_DIR
+    task.destination_name = DEST_MESH_NAME
+    task.automated = True
+    task.save = True
+    task.replace_existing = True
+    task.set_editor_property("options", override)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    paths = list(task.imported_object_paths or [])
+    log("imported %d path(s): %s" % (len(paths), ", ".join(
+        str(path).rsplit("/", 1)[-1] for path in paths)))
+    try:
+        unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous([DEST_MESH_DIR], True, False)
+    except Exception as error:  # noqa: BLE001
+        log("registry rescan failed: %s" % error)
+    mesh = load_asset(DEST_MESH_PATH)
+    return mesh if isinstance(mesh, unreal.StaticMesh) else None
 
+
+def build_sword_mesh(materials):
+    expected_names = [spec[0] for spec in MATERIAL_SPECS]
     changed = False
     dest = load_asset(DEST_MESH_PATH)
-    if dest is None:
-        dest = unreal.EditorAssetLibrary.duplicate_asset(SRC_MESH_ASSET, DEST_MESH_PATH)
+    if not isinstance(dest, unreal.StaticMesh) or not bounds_match(dest):
+        # LXJ-519: the old asset was the model-space duplicate of /Game/Replica/.../11210; replace
+        # it with the bone-local mirrored glTF.  When the bounds already match the glTF, keep it
+        # (second run stays idempotent: RERUN_CHANGED: 0).
+        dest = import_sword_mesh()
         if dest is None:
-            log("duplicate_asset failed: %s -> %s" % (SRC_MESH_ASSET, DEST_MESH_PATH))
+            log("Interchange import of %s failed" % SWORD_GLTF)
             return None, False
         changed = True
-    if not isinstance(dest, unreal.StaticMesh):
-        log("%s exists but is not a StaticMesh" % DEST_MESH_PATH)
+    source_slots = list(dest.get_editor_property("static_materials"))
+    source_names = [str(entry.get_editor_property("material_slot_name")) for entry in source_slots]
+    if source_names != expected_names:
+        log("imported slot names %s != expected %s" % (source_names, expected_names))
         return None, False
 
     current = list(dest.get_editor_property("static_materials"))
@@ -295,6 +390,17 @@ def check_mesh(mesh, texture):
             ok, why = material_state(material, texture, specular)
             if not ok:
                 problems.append("slot %d %s: %s" % (index, expected_mat, why))
+    expected = gltf_expected_bounds()
+    bounds = mesh.get_bounds()
+    got = (bounds.origin.x, bounds.origin.y, bounds.origin.z,
+           bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z)
+    if expected is None:
+        problems.append("missing bone-local glTF %s" % SWORD_GLTF)
+    else:
+        want = expected[0] + expected[1]
+        if any(abs(a - b) > 0.6 for a, b in zip(got, want)):
+            problems.append("bounds origin/extent (%.2f,%.2f,%.2f)/(%.2f,%.2f,%.2f) != bone-local glTF "
+                            "(%.2f,%.2f,%.2f)/(%.2f,%.2f,%.2f)" % (got + want))
     return problems
 
 
@@ -328,10 +434,14 @@ def editor_main():
         log("PLAYER_WEAPON: FAIL")
         return 1
     bounds = mesh.get_bounds()
-    log("SWORD_MESH: %s slots=%d bounds_origin=(%.3f,%.3f,%.3f) bounds_extent=(%.3f,%.3f,%.3f)"
+    expected = gltf_expected_bounds()
+    log("SWORD_MESH: %s slots=%d bounds_origin=(%.3f,%.3f,%.3f) bounds_extent=(%.3f,%.3f,%.3f) "
+        "gltf_expected=%s"
         % (mesh.get_path_name(), len(mesh.get_editor_property("static_materials")),
            bounds.origin.x, bounds.origin.y, bounds.origin.z,
-           bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z))
+           bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z,
+           ("(%.2f,%.2f,%.2f)/(%.2f,%.2f,%.2f)" % (expected[0] + expected[1]))
+           if expected else "missing"))
     log("RERUN_CHANGED: %d" % changed)
     log("PLAYER_WEAPON: PASS")
     return 0

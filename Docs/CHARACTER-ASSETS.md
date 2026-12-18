@@ -390,3 +390,12 @@ sampled 120, readable internal name 120 (100%)
   （“头发没对 / 眼睛没有”）。现由 `build_character.texture_variant(stem, ext)` 选变体（缓存 `<stem>__<variant>[_flip].png` +
   导入戳 `Saved/converted_textures/imported_textures.json`，源变即 `replace_existing` 重导），`Tools/creation_textures_check.py` 门禁；
   `w_face07` 的 `w_face_new_01.tif` 早年未提取（既有缺口，skip）。
+
+## 世界玩家导出（LXJ-519，2026-12-18 实测）
+
+- `Assets/Moxiang/ue_import/character_current/m_character_stand.gltf`（7 部件 `m_body01/m_hair01/m_face01/m_hand01/m_shoes01/23250/27250`
+  + 4 clip `m001/m002/m003/m_gum_01`）自 LXJ-519 起按创建部件同规则导出：去 `--u-islands`、加 `--mirror-x --no-part-mirror`（X 镜像 + 作者
+  原始 UV）；`py Tools/export_player_character.py --check` 对未镜像 raw 构建断言 POSITION/NORMAL/绕序/节点/动画/IBM = S·raw 且
+  `TEXCOORD_0` 不变。镜像后骨架 `Bone_R` x `+0.257`（旧 `-0.257`；创建 `creation_base` `+0.266`）。
+- `SM_PlayerSword`（`Tools/build_player_weapon.py`）改为 Interchange 导入同源骨局部镜像 `batch/creation_weapons/11210.gltf`，
+  bounds origin `(-10.12,-40.14,3.66)` extent `(13.45,78.97,4.21)` cm；详细验证见 [CHARACTER-WEAPON.md](CHARACTER-WEAPON.md) §10。

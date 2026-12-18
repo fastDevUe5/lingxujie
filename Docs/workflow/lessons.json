@@ -1356,5 +1356,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L098",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "重导玩家骨架网格后必须重测 C++ 站立旋转：按资产轴映射与 Bone_R 侧向读回实测朝向/手性，不沿用旧导出测的 yaw",
+    "evidence": "LXJ-519 实测：character_current 重导 + mirror-x 后，PIE 轴探针 mesh 世界旋转 FRotator(0,180,90) 把 asset -Z(脸朝前) 映到世界 +Y；before_probe Bone_R right_dot=-22.364；改 PlayerBodyRotation=(0,90,90) 后 asset -Z→+X(胶囊前方)、asset +X(右)→+Y，player_weapon_check BONE_R_RIGHT_SIDE_DOT=+17.333，截图角色背对镜头面向大门。旧 180 是对 2026-11-29 旧 batch glTF（根骨旋转不同）测得，LXJ-487 重建后一直侧向 90°。",
+    "rule": "玩家骨架/网格重导后（尤其改 mirror-x 导出）必须用 PIE 探针重测 Body 相对旋转与右手侧：mesh world transform 下 asset -Z=前方、+X=右方；角色面向 +X 需 FRotator(0,90,90)（创建预览 roll 90 yaw 0 朝 -Y）；player_weapon_check 断言 Bone_R 在 actor right 投影 >0 并保持屏截图背视。",
+    "check": "bash Tools/uepy.sh Tools/player_weapon_check.py（L_ReplicaMap17 PIE）-> PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword，BONE_R_RIGHT_SIDE_DOT > 0",
+    "repro": "py Tools/export_player_character.py --check -> PLAYER_CHARACTER_CHECK: PASS (mirror == S*raw, authored UVs)",
+    "second_check": "bash Tools/uepy.sh Tools/build_player_weapon.py -> SWORD_MESH SM_PlayerSword bounds_extent=(13.45,78.97,4.21) gltf_expected=(-10.12,-40.14,3.66)/(13.45,78.97,4.21); PLAYER_WEAPON: PASS",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L099",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "Live Coding patch 后静态表里的匿名命名空间指针变量读成 null——静态表条目直接内联 TEXT 字面量",
+    "evidence": "2026-12-18 LXJ-519：只改 LXJCharacter.cpp 后 live_compile.ps1 -> Live coding succeeded；随后浮窗 PIE L_CharMake 日志两条 Warning [LingXuJie] CHARMAKE: weapon mesh missing ((null))，charmake_panel_check FAIL failures=15、creation_weapons_check static=10/12（两性都缺 CreationWeapon row 0；其它行用内联字面量正常）；该路径来自 LXJFrontEndModes.cpp 匿名命名空间 const TCHAR* CREATION_SWORD_PATH_M/W，该 .cpp 本块并未改动。把两路径直接内联进 PREVIEW_WEAPON_COMPONENTS row 0 的 TEXT 字面量 + editor_restart close + build_all.sh --skip-level (Result: Succeeded, 模块 13:33:02) + EditorGuard restart + SetupLayout 后：CHARMAKE_PANEL PASS static=12/12、CREATION_WEAPONS_PIE PASS rows=12 sexes=2 problems=0、新日志无 (null) 警告。根因未完全证明（Live Coding 对匿名命名空间全局指针 data section 的处理）。",
+    "rule": "静态常量数组/表条目不要引用匿名命名空间的非 constexpr 指针变量（Live Coding patch 后可能读成 null）；在表内直接写 TEXT 字面量或用 constexpr 常量。改 C++ 静态表数据后 Live Coding 不保证生效：editor_restart.py --action close（reason 不写 compile）+ build_all.sh --skip-level + EditorGuard restart + SetupLayout 后验证。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py（浮窗 PIE）-> CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12",
+    "repro": "bash Tools/uepy.sh Tools/creation_weapons_check.py（浮窗 PIE）-> CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0",
+    "second_check": "重启后浮窗 PIE 期间日志无 'weapon mesh missing ((null))'（Saved/Logs/LingXuJie.log grep 0 条）",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

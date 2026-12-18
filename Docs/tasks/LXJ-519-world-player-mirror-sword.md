@@ -1,7 +1,7 @@
 # 任务卡：LXJ-519（character · 世界玩家镜像统一手性 + 骨局部 `SM_PlayerSword`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`27939dc`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -126,5 +126,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 561 节；验收：<PASS/FAIL 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 561 节 / `Saved/scratch/lxj519/`、`Saved/Screenshots/LXJ519_*.png`
+- 提交：见 `Docs/NEXT-SESSION.md` 第 561 节；验收：PASS（`PLAYER_CHARACTER_EXPORT: PASS`、`PLAYER_CHARACTER_CHECK: PASS (mirror == S*raw, authored UVs)`（err 0 / UV unchanged）、`PLAYER_CHARACTER_BUILD: PASS`（15 槽/95 骨/`Bone_R=True`）、`PLAYER_WEAPON: PASS`（bounds `(-10.12,-40.14,3.66)/(13.45,78.97,4.21)`，二次 `RERUN_CHANGED: 0`）、`PLAYER_SWORD: PASS`（`BONE_R_RIGHT_SIDE_DOT 17.333`、`WEAPON_TO_BONE_R_DISTANCE_CM 0`、骨局部 bounds 同 glTF）、`CHARMAKE_SCENE: PASS`、`CHARMAKE_PANEL: PASS`（static=12/12）、`CREATION_WEAPONS: PASS`/`CREATION_WEAPONS_PIE: PASS`、`log_scan RESULT 0`、`preflight ready`）。
+- 修改：`export_player_character.py`（去 `--u-islands`，加 `--mirror-x --no-part-mirror` + `--check`）、重导 `character_current/m_character_stand.gltf`、`build_player_weapon.py`（Interchange 导入骨局部镜像 `creation_weapons/11210.gltf`、bounds/幂等/Nanite flag）、`player_weapon_check.py`（骨局部 bounds + `Bone_R` 右手侧）。
+- 偏差（额外修正，card 的 C++ 条件允许）：`LXJCharacter.cpp` 站立旋转 `(0,180,90)→PlayerBodyRotation(0,90,90)`（实测 LXJ-487 重建后世界玩家一直面朝 +Y 侧向 90°）；`LXJFrontEndModes.cpp` row 0 剑路径改内联 `TEXT`（Live Coding patch 后命名空间指针在静态表读成 null）→ UBT `build_all.sh --skip-level`（13:33:02）+ 重开编辑器（`editor_restart` 记录 close 1 次）。
+- 盲区：无客户端同机位像素对照；女性创建 row 0 共享 `SM_PlayerSword` 换新骨局部网格只过名称/面板读回（w11210 未导出，女性线暂停）；世界玩家服装 23250/27250 与 4 clip（`m001/m002/m003/m_gum_01`）未改；旧 `m_character_stand/SK_Man` 未重建；未跑 `run_tests.sh`（无玩法逻辑改动）；未做打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 561 节 / `Docs/CHARACTER-WEAPON.md` §10 / `Docs/CHARACTER-PLAYER-REBUILD.md` §7 / `Saved/scratch/lxj519/`、`Saved/Screenshots/LXJ519_player_{stand,run,sword}.png`

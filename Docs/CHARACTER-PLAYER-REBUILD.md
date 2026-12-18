@@ -140,3 +140,32 @@ PIE 实测（`L_ReplicaMap17`、`StartPIE` `{"options":{}}`）：
 播放速率）；世界外观（性别/发型/脸型）仍未应用；`m001` 的 `Bone_R` 武器挂点位（肩后横剑）是否与原客户端画面
 完全一致未做像素对照。
 
+## 7. LXJ-519：世界玩家导出镜像 + 骨局部 `SM_PlayerSword` + 站立朝向（2026-12-18 实测）
+
+- `Tools/export_player_character.py` 改用 `--mirror-x --no-part-mirror`、去掉 `--u-islands`（与创建部件 LXJ-512 同规则：X 镜像 + 作者
+  原始 UV）；新增 `--check`（对未镜像 raw 构建逐值断言镜像等式 + `TEXCOORD_0` 未变）。重导 `character_current/m_character_stand.gltf`
+  （7 部件 + 4 clip 不变）；离线对旧 glTF：POSITION/NORMAL = S·旧 err 0、绕序/节点/IBM/动画 0 错，UV 1264/1500 顶点变化（u-islands 去掉），
+  骨架 `Bone_R` x −0.257 → +0.257（`creation_base` +0.266）。
+- `SM_PlayerSword`（`Tools/build_player_weapon.py`）不再复制 `/Game/Replica/.../11210`（旧模型空间居中），改为官方 Interchange 导入同源
+  骨局部镜像 `batch/creation_weapons/11210.gltf`（bounds origin `(-10.12,-40.14,3.66)` extent `(13.45,78.97,4.21)` cm）；材质槽不变
+  （`11210_mat0/1 → M_Char_gum2/M_Char_gum2_nospec`）、`used_with_nanite` 检查、幂等 `RERUN_CHANGED: 0`。
+- 额外修正：`LXJCharacter.cpp` 的 `Body` 站立旋转从 `(0,180,90)` 改为 `PlayerBodyRotation=(0,90,90)`（构造 + BeginPlay），修 LXJ-487 换
+  当前导出后世界玩家一直面朝 +Y 侧向 90° 的问题（旧 180 是对 2026-11-29 旧 batch glTF 测的；PIE 轴探针：asset −Z(脸)→世界 +Y）；
+  `LXJFrontEndModes.cpp` row 0 剑路径从匿名命名空间指针改为内联 `TEXT` 字面量（Live Coding patch 后指针读成 null 的坑，见 §10/CHARACTER-WEAPON）。
+- 验证：`py Tools/export_player_character.py --check` → `PLAYER_CHARACTER_CHECK: PASS (mirror == S*raw, authored UVs)`；
+  `bash Tools/uepy.sh Tools/build_player_character.py` → `PLAYER_CHARACTER_BUILD: PASS (slots=15 bad_material=0 bones=95 Bone_R=True)`；
+  `bash Tools/uepy.sh Tools/build_player_weapon.py` → `PLAYER_WEAPON: PASS`（bounds_extent `(13.45,78.97,4.21)`，再跑 `RERUN_CHANGED: 0`）；
+  `L_ReplicaMap17` PIE `player_weapon_check.py` → `PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword`
+  （`WEAPON_TO_BONE_R_DISTANCE_CM: 0.000000`、`BONE_R_RIGHT_SIDE_DOT: 17.333`、`SWORD_LOCAL_BOUNDS` 与 glTF 相同、`ANIM_STATE: Stand`）；
+  日志 `FEET: bind 168.88 cm, scale 0.953, sole -79.10, rel Z -14.59`、`FEET ONCE: soles 3701.4 capsule 3722.9 delta +21.4`、
+  `CLIPS: stand=ok walk=ok run=ok sword=2.03s`、AutoDrive `CLIP -> Run/Walk/Stand/Run` → `AUTODRIVE: swing at 2.5s` → `CLIP -> Sword`
+  → `CLIP -> Stand`；截图 `LXJ519_player_stand.png`（背视面向大门、剑斜背）、`LXJ519_player_run.png`、`LXJ519_player_sword.png`
+  （`m_gum_01` 挥剑，`anim_state=Sword`）；`L_CharMake` 回归见 CHARACTER-WEAPON §10；`log_scan RESULT 0`、`preflight ready`、
+  `audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK (99 lessons, L098/L099)`。
+- 过程：修改 `LXJCharacter.cpp` 后 `live_compile.ps1` 成功；`LXJFrontEndModes.cpp` 静态表路径变量在 Live Coding 后读成 null
+  （`weapon mesh missing ((null))`）→ 改内联字面量 → `editor_restart.py --action close`（reason 不含 compile）→ `build_all.sh --skip-level`
+  （`Result: Succeeded`，模块 13:33:02）→ `EditorGuard -Action restart` → `SetupLayout.ps1`。
+- 盲区：无客户端同机位像素对照；女性创建 row 0 共享 `SM_PlayerSword` 未做观感验证（w11210 未导出，女性线暂停）；世界玩家服装仍为
+  23250/27250（未换创建默认 23000/27000）；4 clip 未改持械 walk/run；旧 `m_character_stand/SK_Man` 未重建；未跑 `run_tests.sh`；
+  未做打包/cook。
+

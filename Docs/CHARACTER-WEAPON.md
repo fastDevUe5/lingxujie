@@ -241,3 +241,75 @@ Bone_R … mesh SM_CreationWeaponSwordM, cancel male=1 female=0`；截图 `Saved
 手性相反）仍是旧模型空间网格、未修（另案）；女性 row 0 仍 `SM_PlayerSword`（w11210 未导出）；默认站姿 `m004` 与
 `m_hair01` 刘海遮眼属客户端源码动作/原部件数据，未改；`eMotion_Battle_Gum_Standard` 数值仍是推断（4）；无原作创建界面截图
 可逐像素对照。
+
+## 10. 世界玩家镜像统一手性 + 骨局部 `SM_PlayerSword` + 站立朝向修正（LXJ-519，2026-12-18）
+
+**背景**：LXJ-517 遗留：世界玩家 `ALXJCharacter` 的网格 `character_current/m_character_stand.gltf` 以 `--u-islands`
+导出、未镜像（骨架 `Bone_R` x=`-0.257`，创建基镜像后 `+0.266`，与创建骨架手性相反），`SM_PlayerSword` 是旧
+`/Game/Replica/Characters/Character/11210` 复制件（模型空间居中，origin `(-1.38,0.02,-11.15)` extent `(9.68,12.93,78.57)` cm），
+不是客户端公式的骨局部网格。
+
+**改动**：
+- `Tools/export_player_character.py`：去 `--u-islands`，加 `--mirror-x --no-part-mirror`（与创建部件 LXJ-512 同规则：X 镜像 + 作者原始 UV；
+  7 部件与 4 条 `man.chx` clip 不变）；新增 `--check`：对同一输入做未镜像 raw 构建，逐值断言导出的 POSITION/NORMAL/绕序/节点 TRS/动画/IBM
+  = S·raw（复用 `export_creation_weapons.mirror_problems`）且 TEXCOORD_0 未变（= 作者原始 UV）。重导
+  `Assets/Moxiang/ue_import/character_current/m_character_stand.gltf`；与旧 glTF 离线比对 POSITION/NORMAL err 0、绕序 0、节点 0、
+  IBM 0/96、动画 378 轨 0；UV 1264/1500 顶点变化（旧 u-islands 被去掉）；骨架 `Bone_R` x −0.257 → **+0.257**（`creation_base` +0.266）。
+- `Tools/build_player_weapon.py`：`SM_PlayerSword` 改为官方 Interchange 路径（`InterchangeGenericAssetsPipeline` + `AssetImportTask`
+  `replace_existing=True`，`asset_name=SM_PlayerSword`、`import_materials=False`、`recompute_normals=False`）导入与创建男剑同源的
+  `batch/creation_weapons/11210.gltf`（骨局部 `raw × inv(node_matrix)` + mirror-x）；已有资产 bounds 已符合 glTF 时跳过导入（幂等
+  `RERUN_CHANGED: 0`）；`material_state`/`ensure_material` 增加 `used_with_nanite` 检查；`check_mesh` 增加骨局部 bounds 断言
+  （glTF accessor → UE 轴 `(x,z,y)`：origin `(-10.12,-40.14,3.66)` extent `(13.45,78.97,4.21)` cm）。
+- `Tools/player_weapon_check.py`：新增 `SWORD_LOCAL_BOUNDS`（骨局部 glTF 逐值 ±0.6 cm）与 `BONE_R_RIGHT_SIDE_DOT`
+  （`Bone_R` 世界位置在 actor right 上的投影必须 >0）。
+- `Source/LingXuJie/LXJCharacter.cpp`（**额外修正**，card 允许「如真需要才 Live Coding 并注明」）：`PlayerBodyRotation = FRotator(0,90,90)`
+  （构造与 `BeginPlay` 都设，后者让 Live Coding 在本进程立即生效）；原 `(0,180,90)` 是对 2026-11-29 旧 batch glTF（根骨旋转不同）测的，
+  LXJ-487 换当前导出后世界玩家一直面朝 **+Y 侧向 90°**（轴探针：`FRotator(0,180,90)` 下 asset −Z(脸) → +Y；before probe `Bone_R`
+  right_dot `-22.36`）；改后 asset −Z→+X（胶囊前方）、asset +X(解剖右)→+Y，`Bone_R` right_dot `+17.333`，截图背对镜头面向大门。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：`PREVIEW_WEAPON_COMPONENTS` row 0 的两个路径从匿名命名空间指针变量改为内联 `TEXT` 字面量
+  （Live Coding 只 patch 了 LXJCharacter.cpp 后，那两个指针在静态表里读成 null → `weapon mesh missing ((null))`、两性缺
+  `CreationWeapon`；改内联字面量 + `build_all.sh --skip-level` + 重开编辑器后正常）。
+
+**验证（2026-12-18 实测）**：
+
+```bash
+py Tools/export_player_character.py
+# 期望/实测：mirror-x: reflected the whole model across X ...；PLAYER_CHARACTER_EXPORT: PASS (…/character_current/m_character_stand.gltf)
+py Tools/export_player_character.py --check
+# 实测：mirror: err_pos=0.00e+00 err_nrm=0.00e+00 uvs_identical=True；PLAYER_CHARACTER_CHECK: PASS (mirror == S*raw, authored UVs)
+py Tools/build_player_weapon.py --verify-inputs
+# 实测：SWORD_GLTF: bone_local origin=(-10.12, -40.14, 3.66) extent=(13.45, 78.97, 4.21)；INPUTS: PASS
+bash Tools/uepy.sh Tools/build_player_character.py
+# 实测：PLAYER_CHARACTER_BUILD: PASS（slots=15 bad_material=0 bones=95 Bone_R=True）
+bash Tools/uepy.sh Tools/build_player_weapon.py
+# 实测：SWORD_MESH: …/SM_PlayerSword slots=2 bounds_origin=(-10.116,-40.135,3.657) bounds_extent=(13.446,78.966,4.213) gltf_expected=(-10.12,-40.14,3.66)/(13.45,78.97,4.21)；PLAYER_WEAPON: PASS；再跑 RERUN_CHANGED: 0
+bash Tools/uepy.sh Tools/player_weapon_check.py   # L_ReplicaMap17 PIE
+# 实测：WEAPON_TO_BONE_R_DISTANCE_CM: 0.000000；BONE_R_RIGHT_SIDE_DOT: 17.333；SWORD_LOCAL_BOUNDS: origin=(-10.12,-40.14,3.66) extent=(13.45,78.97,4.21) gltf_bone_local=(…)/(…)；PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 世界 PIE（`L_ReplicaMap17`，`StartPIE {"options":{}}`，UBT 模块 + 重开编辑器后）：`player_weapon_check.py` PASS（上述值）；
+  日志 `CLIPS: stand=ok walk=ok run=ok sword=2.03s`、`FEET: bind 168.88 cm, scale 0.953, sole -79.10, rel Z -14.59`、
+  `SWORD: SM_PlayerSword attached to CharacterMesh0 / Bone_R`、`FEET ONCE: soles 3701.4 capsule 3722.9 delta +21.4`；
+  AutoDrive 日志 `CLIP -> Run` → `CLIP -> Walk` → `CLIP -> Stand` → `CLIP -> Run` → `AUTODRIVE: swing at 2.5s` → `CLIP -> Sword` → `CLIP -> Stand`；
+  HighResShot 截图 `Saved/Screenshots/LXJ519_player_stand.png`（背视：面向大门，剑斜背在背上）、`LXJ519_player_run.png`（奔跑背视）、
+  `LXJ519_player_sword.png`（`m_gum_01` 挥剑，`anim_state=Sword`）；改前 `LXJ516_player_stand.png` 为侧向 90° 站姿。
+- 创建预览回归（`L_CharMake`）：`charmake_scene_check.py` PASS（actors=65）；浮窗 PIE `charmake_panel_check.py` PASS
+  （`INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes`、`INFO weapon: male … mesh SM_CreationWeaponSwordM, cancel male=1 female=0`）；
+  `creation_weapons_check.py` 编辑器 `CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0`（BOUNDS 11 行 ue == gltf_bone_local），
+  浮窗 PIE `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`（`STATIC sex 1 CreationWeapon row 0 mesh=SM_PlayerSword`）；
+  `StopPIE` → 创建机位 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0` → `Status.ps1`：level L_CharMake
+  65 actors、windows none。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、
+  `harvest_skill --check up to date`、`retro check OK (99 lessons, L098/L099)`。
+
+**盲区**：无与原客户端同姿态同机位像素对照（截图仅与离线镜像等式/旧图对照）；4 条 clip 仍是 `m001/m002/m003 + m_gum_01`（未改持械
+walk/run 动作）；女性创建 row 0 共享 `SM_PlayerSword` 路径会换用同一骨局部镜像网格，只过名称/面板读回（`CREATION_WEAPONS_PIE`），
+未做女性持剑位置观感验证（w11210 未导出，女性线暂停；11210 的 `node_matrix` 是男 `Bip01 R Hand` 绑定矩阵）；世界玩家服装仍为
+23250/27250（不换创建默认 23000/27000，世界外观继续暂停）；旧 `m_character_stand/SK_Man` 资产保留未重建；未跑 `run_tests.sh`
+（无玩法逻辑改动，仅 C++ 旋转常量与静态路径表）；未做打包/cook。
