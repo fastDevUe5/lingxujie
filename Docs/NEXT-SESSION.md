@@ -16546,3 +16546,84 @@ py Tools/preflight.py
 3. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
 4. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 保留旧主图 17_arch 分支实测（map_rebuild，小项）。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 591. LXJ-549 完成：创建面板「取消」语义与再进创建预填固定 CN2025 证据调研 → blocked 裁决（2026-12-18）
+
+### 结论
+
+- **LXJ-549 完成（blocked 裁决，不改行为）**：只读核对固定 CN2025 数据裁决创建面板两个流程细节——①「取消」按钮语义
+  （现状 `ULXJCreationWidget::OnCancelClicked → ResetSelection()` 恢复默认）；② 已有已提交角色 def 时再次进入创建面板
+  是否应预填旧角色（现状默认空态，LXJ-541 PIE 实测记录）。固定数据均无实现/协议证据，保持现状并记 **blocked**。
+- **固定证据**（`py Tools/char_cancel_prefill_evidence.py`，只读）：
+  - `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`：`$BTN @취소 버튼` = `#ID CMID_CharCancel`、`#FUNC CM_CharCancelBtnFunc`、
+    `#BTNTEXT 224`（取消）；`$BTN @만들기 버튼` = `#ID CMID_CharMake`、`#FUNC CM_CharMakeBtnFunc`、`#BTNTEXT 50`（创建）；
+    `$EDITBOX @이름에디트`（`CMID_IDEDITBOX`）有 `#EDITSIZE 100 16`、无默认文本字段；`CMID_SexType` 值 static 无初始 `#TEXT`；
+    `CMID_ManHairType` `#ACTIVE 1` / `CMID_WomanHairType` `#ACTIVE 0`；`CMID_Height`/`CMID_Width` GUAGEBAR
+    `#GUAGEMINVALUE 0`/`#GUAGEMAXVALUE 100`/`#GUAGECURVALUE 50`（固定默认初值，不是已提交角色数据）。
+  - `image_msg.bin`（1422 条）：224=取消、50=创建、12=确定要删除该角色吗？（选角删除确认）；无任何消息同时含「取消」与
+    「创建/角色/名字/名称」→ 无创建取消确认文案；215=放弃、220=返回 是通用按钮/导航文字，未与创建面板绑定。
+  - 全部 220 个固定 `InterfaceScript/*.bin`：155 解码/65 未解码（研究区 codec partial）；仅 `CharMakeNewDlg.bin` 出现
+    `CM_CharCancelBtnFunc`/`CMID_CharCancel` 与 `CM_CharMakeBtnFunc`/`CMID_CharMake`。
+  - 研究区 `Docs/capability-report.md:405`：主客户端可执行体不在安装包内（`MHClient-Connect.exe` 无网络导入，另受 Themida 保护）。
+  - 工程只读核对：`LXJCreationWidget.cpp:1054` `Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked);`；
+    `:679-682` `OnCancelClicked()` 函数体仅 `ResetSelection();`；`ResetSelection()`（`:417`）重置 `SelectedRow=0`、
+    `Sex = Hair = Face = Weapon = 0`、`Height = Build = 0.5f`、`Name.Empty()`；全文件无 `GetCharacterDef`/`HasCharacterDef`
+    → 无预填入口；`LXJFlowSubsystem.h:47,50` 只存一份已提交 `FLXJCharacterDef` 供选角/世界读取。
+- **裁决（blocked，不改工程）**：固定数据只有取消钩子名/按钮文字/面板固定初始值，没有 `CM_CharCancelBtnFunc` 实现或协议
+  → 无法证明取消是关闭面板/返回选角/回登录/仅重置/发请求，保持现状 `ResetSelection()`；无账号/服务器/持久化证据
+  → 无法证明再进创建是否应预填已提交 def，保持现状默认空态；不据无证据宣称「客户端取消=重置」或「客户端不预填」。
+- **证据工具**：新增 `Tools/char_cancel_prefill_evidence.py`（缺任一证据 exit 1）→ `CANCEL_PREFILL_EVIDENCE: PASS
+  cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消 make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建
+  delete_confirm12=确定要删除该角色吗？ cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155
+  defaults=height50+width50+man_hair_active1 main_exe=absent project_cancel=ResetSelection project_prefill=none verdict=blocked`；
+  INFO `scripts=155/220 decoded cancel_scripts=1 make_scripts=1 edit_size=present sex_default_text=0
+  woman_hair_active0=yes gauge_max=100`。
+- **官方机制三问**：① 机制 = 只读研究区固定数据 + 工程侧保持现状（无代码/资产改动）；② 名字 = `CMID_CharCancel`、
+  `CM_CharCancelBtnFunc`、`CMID_CharMake`、`CM_CharMakeBtnFunc`、`CMID_IDEDITBOX`、`CMID_Height`/`CMID_Width`、`image_msg.bin`
+  id 224/50/12、`OnCancelClicked`/`ResetSelection`、`ULXJFlowSubsystem::GetCharacterDef/HasCharacterDef`；③ 差 = 缺主客户端
+  可执行体/账号持久化协议，仅 UI 钩子与固定初始值不足以判定流程语义。
+- **收尾**：未做任何编辑器操作（没有改关卡/相机/窗口；`Status.ps1` 仍 `L_CharSelect` 62 actors、camera `2624,-1853,156`、
+  windows none）；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/preflight.py` →
+  `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `matches FIXED_PAYLOAD_17`；
+  `py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（125 lessons；
+  无新错误，未加 lesson）。
+- **文档同步**：`Docs/CREATION-SCENE-RESEARCH.md` §46、`Docs/CREATION-UI-ORIGINAL.md` §9、`Docs/CREATION-PLAN.md` LXJ-549 条。
+
+### 验证（可复制）
+
+```bash
+py Tools/char_cancel_prefill_evidence.py
+# 实测：CANCEL_PREFILL_EVIDENCE: PASS cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消
+#       make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建 delete_confirm12=确定要删除该角色吗？
+#       cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155
+#       defaults=height50+width50+man_hair_active1 main_exe=absent
+#       project_cancel=ResetSelection project_prefill=none verdict=blocked
+#       INFO scripts=155/220 decoded cancel_scripts=1 make_scripts=1 edit_size=present
+#            sex_default_text=0 woman_hair_active0=yes gauge_max=100
+grep -n "Cancel->OnClicked.AddDynamic\|OnCancelClicked" -A3 Source/LingXuJie/LXJCreationWidget.cpp
+# 实测：1054 Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked);
+#       679:void ULXJCreationWidget::OnCancelClicked() { 681: ResetSelection(); }
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 26240；level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 UI 脚本取消/创建按钮块字段与文字 id；编辑框/value 字段无默认文本、高度/体格 `#GUAGECURVALUE 50`、
+  男性发型 `#ACTIVE 1` 固定初始态；固定消息表取消确认文案（仅删除角色确认 12，无创建取消确认）；全部 InterfaceScript
+  取消/创建钩子唯一引用（1/155）；主 exe 缺失依据；工程取消→`ResetSelection` 默认值/无预填入口只读断言；可复制工具；
+  文档裁决与门禁。
+- **盲区**：主客户端可执行体缺失 → `CM_CharCancelBtnFunc` 真实行为（关闭创建面板/返回上级/回登录/仅重置/发请求）未知；
+  65/220 InterfaceScript 未解码；无账号/持久化服务证据 → 再次进入创建是否预填已提交 def 不可判定（当前实现默认空态，
+  仅记录）；未据此改语义，也不宣称「客户端取消=重置」或「客户端不预填」；本卡无代码/资产改动，未运行 UE/PIE。
+
+### 下一步候选（按可靠性排序）
+
+1. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+2. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
+3. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 保留旧主图 17_arch 分支实测（map_rebuild，小项）。
+4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、创建面板取消语义/再进创建预填（LXJ-549：主 exe/账号持久化证据缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
