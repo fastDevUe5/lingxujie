@@ -1,7 +1,7 @@
 # 任务卡：LXJ-541（character · 选角→创建→选角往返闭环 PIE 实测（真实 Slate 按钮/输入））
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`2d09e31`（LXJ-540 完成，NEXT-SESSION §582）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -120,4 +120,8 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成（未改 C++/关卡/面板）：真实 `SlateInspectorToolset` Click/Type 两段往返 PASS——`L_CharSelect`「创建角色」→`L_CharMake`（无 def）输入 `往返校验`+侠女+拳→「创建」→`L_CharSelect` `SELECT_PANEL: PASS ... slot0=往返校验`、`SELECT_CHAR: PASS actors=4 ... feet=0.00 yaw=267.1 materials=7/7`。
+- 已有 def 再「创建角色」→`L_CharMake (has character = yes)` 面板为新建默认态（空名字、默认选项，不预填；仅记录不改语义）→ 输入 `二次建角`+长发2+刀→「创建」→ `slot0=二次建角`、`SELECT_CHAR: PASS actors=3 ... feet=-0.72 yaw=267.1 materials=11/11`（旧角色不残留）；日志切片 `Saved/scratch/lxj541_log_slice.txt`。
+- 截图 `LXJ541_create_fresh.png`/`_filled.png`/`_with_existing_def.png`/`_second_filled.png`、`LXJ541_select_after_create.png`/`_second.png`；StopPIE 恢复视口 `(2624,-1853,156)`，`L_CharSelect` 62 actors、windows none；`CHARMAKE_SCENE`/`SELECT_SCENE` PASS；`log_scan RESULT 0`。
+- 偏差：复用旧截图参数 `w103` 触发 1 条 `SlateInspectorToolset: Could not resolve ref 'w103'`（返回空图，改激活窗口 `{"ref":""}` 后成功）→ 按 w3/w4 先例在 `Assets/Map/log_allowlist.json` 加 1 条（count 1，探针失误）——违反本卡「不改 allowlist」的显式偏差，已记录。
+- 盲区：无固定证据证明客户端已有角色再进创建是否预填/取消是否返回选角；重名检查/多槽持久化/世界外观/打包未做。证据：`Docs/NEXT-SESSION.md` §583。

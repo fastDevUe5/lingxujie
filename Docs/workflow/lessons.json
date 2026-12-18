@@ -1692,5 +1692,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L122",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "PIE/编辑器重启后 Slate 窗口 ref 会变：每次用 SlateInspector 前先 Snapshot 根列表取当前 ref，别复用旧 args 文件（w3/w4/w103 三次探针失误）",
+    "evidence": "2026-12-17 LXJ-514 截图探针预设 w3（实际 w5/w9）；2026-12-18 LXJ-525 复用旧 w4（实际 w5）；2026-12-18 LXJ-541 首次创建面板截图复用 Saved/scratch/lxj540_shot_args.json 里的 w103（本会话 PIE 窗口为 w104）→ 日志各出现 1 条 `LogSlateInspectorToolset: SlateInspectorToolset: Could not resolve ref 'wNN'` 并返回空图，不得不各加 1 条 allowlist（count 1）。另外 LXJ-541 travel 后 Screenshot w104 也返回空对象（mimeType/data 为空），改用 {\"ref\":\"\"}（激活窗口）成功出图。",
+    "rule": "调用 SlateInspector 前先 `Snapshot {\"ref\":\"\"}` 列出 window ... [ref=wNN] 再写当次 args 文件；不要把上一次会话/上一个块的 args 文件当默认值复用；PIE travel 后窗口 ref 可能变化，截图优先用激活窗口 {\"ref\":\"\"}（若空图再回退到新 snapshot 的窗口 ref）；出现 `Could not resolve ref` 只能按查清的探针失误记 allowlist（count 1）并在块记录里写明偏差。",
+    "check": "py Tools/mcp.py --toolset \"SlateInspectorToolset.SlateInspectorToolset\" --tool Snapshot --args-file Saved/scratch/lxj540_snap_args.json --out-file Saved/scratch/lxj541_snap_root.json -> 输出 window ... [ref=wNN]，后续 args 文件用该 ref",
+    "repro": "grep -c \"Could not resolve ref\" Saved/Logs/LingXuJie.log -> 历史 3 条（w3/w4/w103，各 1 次，探针失误）",
+    "second_check": "py Tools/mcp.py --toolset \"SlateInspectorToolset.SlateInspectorToolset\" --tool Screenshot --args-file Saved/scratch/lxj541_shot_active.json --out-file Saved/scratch/lxj541_shot_out.json -> image saved（非空 png）",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

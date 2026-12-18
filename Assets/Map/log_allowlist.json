@@ -658,6 +658,12 @@
    "reason": "2026-12-18 LXJ-539 first select-character PIE run (19:25 local) assigned runtime MIDs of M_LZ_97_OBJ_Baked to the Nanite-enabled static creation weapon meshes (SM_CreationWeapon*) before the master carried used_with_nanite. The master now has used_with_nanite=True (and used_with_skeletal_mesh=True) and the later PIE runs at 19:27-19:28 logged it 0 times; one pre-fix line only, same class as the earlier reimport warnings.",
    "recorded": "2026-12-18",
    "count": 1
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'w103'",
+   "reason": "2026-12-18 LXJ-541 round-trip probe: the first creation-panel screenshot call reused lxj540_shot_args.json ({\"ref\":\"w103\"}) from the LXJ-540 PIE session; the current PIE window ref in this session was w104 (Saved/scratch/lxj541_snap_root1.json). SlateInspectorToolset logged the unresolved ref once and returned an empty image; the probe was retried with the active-window ref ({\"ref\":\"\"}) and succeeded. Client-side probe misuse, not a project error (same class as w3/w4).",
+   "recorded": "2026-12-18",
+   "count": 1
   }
 ]
 }

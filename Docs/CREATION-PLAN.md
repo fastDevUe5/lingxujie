@@ -624,3 +624,14 @@ camera=SelectSceneCamera(PLAYER0) actors=62`；`charmake_scene_check.py` PASS；
 materials=7/7`；截图 `LXJ540_select_scene_nodef.png`、`LXJ540_select_scene_pie.png`、`LXJ540_select_scene_female.png`（103 客栈 + 受光角色 + 面板）；
 恢复视口 (2624,-1853,156)、Status 62 actors/windows none；`log_scan RESULT 0`、`preflight ready`。盲区：固定 CN 主 exe 缺失，选角用 103 客栈及精确
 站位/相机为 owner 原作截图 + 固定 103 数据的推断，无逐像素对照。证据见第 582 节。
+
+**LXJ-541 选角→创建→选角往返闭环 PIE 实测（2026-12-18 实测）**：浮窗 PIE 用真实 `SlateInspectorToolset` Click/Type（未直接调 Flow）：
+`L_CharSelect`（无 def）点「创建角色」→ `FLOW: travel -> L_CharMake (has character = no)`；创建面板默认态输入名字 `往返校验`、点性别›
+（侠女）、武器›（拳）→ 点「创建」→ `INPUT: confirm name=往返校验 sex=1 hair=0 face=0 weapon=1 ...` → `FLOW: travel -> L_CharSelect (has character = yes)`
+→ `SELECT: char spawn ... at (3160,-1880,0)`；`select_panel_check` `slot0=往返校验`；`select_char_check: PASS actors=4 ... feet=0.00 yaw=267.1
+materials=7/7`。已有 def 再点「创建角色」→ `FLOW: travel -> L_CharMake (has character = yes)`，面板为默认空名字/默认选项（不预填 def；固定
+主 exe 缺失无预填证据，不改语义）；输入 `二次建角`、发型›（晴空长发2）、武器››（刀）→ 创建 → `slot0=二次建角`、`SELECT_CHAR: PASS actors=3
+name=二次建角 sex=0 hair=1 face=0 weapon=2 feet=-0.72 yaw=267.1 materials=11/11`（旧角色不残留）；截图 `LXJ541_create_fresh.png`、
+`LXJ541_create_filled.png`、`LXJ541_create_with_existing_def.png`、`LXJ541_create_second_filled.png`、`LXJ541_select_after_create.png`、
+`LXJ541_select_second.png`；StopPIE 恢复视口 (2624,-1853,156)、场景检查 PASS、`log_scan RESULT 0`（探针复用旧 w103 的 1 条警告已 allowlist）；
+未改 C++/关卡/面板。证据见第 583 节（§41）。
