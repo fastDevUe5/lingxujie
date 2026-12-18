@@ -15311,3 +15311,49 @@ py Tools/preflight.py
 2. **97 场景机位/灯光视觉细化（等 owner 看截图后定）**：现机位（11500,-8400,1400 → 9200,-12400,900）看不到 wood_lamp01 与东壁 4 个 fire；可调整机位/加洞内火光/点光（97.map 无 GX_LIGHT/无相机数据，属推断，要 owner 认可）。
 3. **97 叠加关系核对（可选，数据侧）**：`97_bg.mod` 的静态 Titan 与 `97_titan_mang.chr` 对象同时渲染；若原作只显示其一或背景需缩放/偏移，需要研究区再证 97_bg/97.map 语义（当前按数据原样）。
 4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**；打包/cook。
+
+## 572. LXJ-530 完成：选角场景 97 fire 卡材质细化（SubUV + 原 UV 子区重映射 + 底边淡出 + emissive 1.6，2026-12-18）
+
+### 结论
+
+- **LXJ-530 完成（选角场景 97 fire 卡材质细化：4×2@30fps SubUV + 原 UV 子区重映射 + 底边淡出 6% + emissive 1.6 + Phase）**：扩展 `Tools/build_select_scene97.py` 与 `Tools/select_scene97_check.py`，在运行的编辑器内 `bash Tools/uepy.sh Tools/build_select_scene97.py` 重建（新建 2 个资产 ≤12，无需关编辑器/commandlet）。实测事实：`fire.gltf` 的 `skull_flame01` 1 primitive `TEXCOORD_0` 只覆盖 4×2 火焰图集一格（u 0.004037..0.243977、v 0.003439..0.494544；glTF y=2.094 顶→v 0.0034，y=-0.177 底→v 0.4945，即 v 小=顶 / v 大=底，与 map17 卡片“底 V=0”相反）；`wood_lamp01` 的 `skull_flame01` 锥体（20v/48 idx）UV 跨整张图集 0..1，不能与 fire 共用重映射/SubUV 材质。
+- **改动**：新建母材质 `/Game/Moxiang/M_LZ_97_OBJ_FireCard`（未改已有被引用材质）：`BLEND_ADDITIVE`、`MSM_UNLIT`、`two_sided=True`、`disable_depth_test=True`；`ScalarParameter Phase`（默认 0）+ `TextureSampleParameter2D` 参数 `BaseTex`；`TextureCoordinate → (uv - raw_min) / span`，raw_min/span 由 builder 从 `fire.gltf` 实测读取并打印（min `(0.004037,0.003439)`、span `(0.239940,0.491105)`）；SubUV `floor((Time+Phase)*30)` → 列 `mod 4 / 4`、行 `floor(counter/4) mod 2 / 2`，`uv'*(1/4,1/2)+(col,row)` → BaseTex UVs；`tex.RGB × 1.6`；底边淡出 `saturate((1-v')*(1/0.06))` → `MP_EMISSIVE_COLOR`。数值沿用项目已验收 map17 火焰（`Tools/replica_map_fx.py` `VISUAL["fire"]` / `M_Map17_Fire`：4×2@30fps、emissive 1.6、底边 6%、`disable_depth_test`、`Phase`）。新建 MIC `/Game/Moxiang/M_LZ_97_OBJ_FIRE`（父 `M_LZ_97_OBJ_FireCard`，BaseTex=`T_LZ_97_OBJ_SKULL_FLAME01`）只绑 `fire` 模型槽 `skull_flame01`（`SM_LZ_97_OBJ_FIRE` 槽重绑 changed=1 保存）；`wood_lamp01` 火槽继续 `M_LZ_97_OBJ_SKULL_FLAME01`（changed=0）；`star_001`/`titan`/灯木 3 张/`M_LZ_97_OBJ_Additive` 与 19 actor 变换/cast_shadow/42 actors 不变。`select_scene97_check.py` 新增：`M_LZ_97_OBJ_FireCard` blend/unlit/two_sided/`disable_depth_test`、表达式数 ≥20、含 `ScalarParameter Phase`、含独立从 `fire.gltf` 重算的 UV 常量 `(min_u,min_v)`/`(span_u,span_v)`（容差 1e-4）；`M_LZ_97_OBJ_FIRE` 存在、BaseTex、父级；`expected_slot_mic(stem,...)` 对 `fire` 模型槽预期 `M_LZ_97_OBJ_FIRE`（网格资产槽 + 组件 `get_material(i)` 读回）；其余预期与摘要格式不变（`objects=19/19 actors=42`）。
+- **验证**：`bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（16:22:38；日志含 `created fire card master M_LZ_97_OBJ_FireCard (raw uv u 0.004037..0.243977 v 0.003439..0.494544 -> 0..1, 4x2 @ 30 fps, emissive x1.60, bottom fade 6%, disables depth test)`、`obj fire mesh=SM_LZ_97_OBJ_FIRE slots=['skull_flame01'] changed=1 problems=0`）；`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`；浮窗 PIE（`StartPIE` warmup 3）Snapshot 本次 PIE 窗 ref `w18` → 两次 `SlateInspectorToolset.Screenshot` 间隔约 1 s → `Saved/Screenshots/LXJ530_select_scene97_fire.png`（1,218,118 B，同 `LXJ530_fire_a.png`）、`LXJ530_fire_b.png`（1,219,709 B）；整图 sha256 `4068bc…` vs `ab26fa…` 不同，裁剪西壁 fire 区域 `Saved/scratch/lxj530_crop_a.png` / `lxj530_crop_b.png` sha256 `7188f7…` vs `741df6…` 不同，目视两帧火苗形状不同（30fps 图集换帧在动）、底边不硬切、无黑块；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)`；`StopPIE` → `Status.ps1`：editor pid 1080、level L_CharSelect 42 actors、camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none（`default view: NO`，场景机位同前）；落盘：`Content/Moxiang/M_LZ_97_OBJ_FireCard.uasset`（25,709 B，16:22:38）、`M_LZ_97_OBJ_FIRE.uasset`（8,316 B，16:22:38）、`SM_LZ_97_OBJ_FIRE.uasset`（31,370 B，16:22:39）、`Content/Maps/L_CharSelect.umap`（79,334 B，16:22:39）；`bash Tools/log_scan.sh` `RESULT: 0`、`py Tools/preflight.py` `PREFLIGHT: ready`、`bash Tools/audit_tooling.sh` `RESULT: clean`、`py Tools/audit_data.py` matches FIXED_PAYLOAD_17、`py Tools/harvest_skill.py --check` up to date、`py Tools/retro.py check` OK（109 lessons；本块一次通过无新错误/返工，未加教训）。
+- **过程/偏差**：本块一次通过，无返工；未新增 allowlist/教训/重启（编辑器未关闭，重启账本未增加）。
+
+### 官方机制三问
+
+1. **官方机制**：新材质 `AssetTools.create_asset(Material, MaterialFactoryNew)`；图节点 `MaterialEditingLibrary.create_material_expression` / `connect_material_expressions` / `connect_material_property(MP_EMISSIVE_COLOR)` / `layout_material_expressions` / `recompile_material`（与 `replica_map_fx.ensure_material`、`build_fx.py`、`build_moxiang_map.make_building_master` 同路径）；材质实例走 `bm.make_texture_instance`（`MaterialInstanceConstantFactoryNew` + `set_material_instance_parent` + `set_material_instance_texture_parameter_value`）；网格槽 `UStaticMesh.set_material` + `EditorAssetLibrary.save_loaded_asset`；关卡 `LevelEditorSubsystem.save_current_level`；检查读回 `MEL.get_material_expressions` / `MaterialInstanceConstant.parent` / `StaticMesh.static_materials` / `StaticMeshComponent.get_material`；PIE 截图 `SlateInspectorToolset.SlateInspectorToolset`。
+2. **官方名字**：`MaterialExpressionScalarParameter`、`MaterialExpressionTime`、`MaterialExpressionAdd`/`Multiply`/`Divide`/`Subtract`/`Fmod`/`Floor`、`MaterialExpressionConstant`、`MaterialExpressionConstant2Vector`、`MaterialExpressionAppendVector`、`MaterialExpressionTextureCoordinate`、`MaterialExpressionComponentMask`、`MaterialExpressionSaturate`、`MaterialExpressionTextureSampleParameter2D`、`BlendMode.BLEND_ADDITIVE`、`MaterialShadingModel.MSM_UNLIT`、`MaterialProperty.MP_EMISSIVE_COLOR`、`MaterialEditingLibrary`、`EditorAssetLibrary.save_loaded_asset`。
+3. **与官方差**：无绕路；SubUV 参数（4×2@30fps、emissive 1.6、底边 6%、`disable_depth_test`、`Phase`）沿用项目 map17 已验收视觉值，**不是解码 `fire.anm`**（LXJ-528 实测 fire ANM 0 tracks）；`wood_lamp01` 火槽仍静态全 UV additive；未导出 star_001 5 条 position tracks / 97_titan_mang 6 条 rotation tracks；灯光/机位仍 LXJ-527 推断；未见原作选角截图对照；未打包/cook。
+
+### 验证
+
+```bash
+bash Tools/uepy.sh Tools/build_select_scene97.py
+# 实测（16:22:38）：SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测（浮窗 PIE L_CharSelect）：SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 材质读回细节：`M_LZ_97_OBJ_FireCard` blend Additive / Unlit / TwoSided / `disable_depth_test=True`；`MEL.get_material_expressions` 数量 ≥20；含 `ScalarParameter` 名称 `Phase`；`Constant2Vector` 集合含 `(0.004037, 0.003439)`（raw min）与 `(0.239940, 0.491105)`（span），由 check 脚本独立读取 `fire.gltf` TEXCOORD_0 重算后比对（容差 1e-4）。
+- 截图/裁剪证据：`Saved/Screenshots/LXJ530_select_scene97_fire.png`（1,218,118 B，SlateInspector `Screenshot ref=w18`，1286×760）= `LXJ530_fire_a.png`；`LXJ530_fire_b.png`（1,219,709 B）；裁剪区域 `(300,350,320,180)` 3× → `Saved/scratch/lxj530_crop_a.png` / `lxj530_crop_b.png` 哈希不同、目视四簇火苗形状/亮度不同（西壁 L14–L17 在画面左中可见）；其余画面（Titan 双像、王座、圆形地板、星点、选角面板）与 LXJ-529 一致。
+- 门禁：`log_scan 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (109 lessons)`。
+
+### 覆盖与盲区
+
+- **覆盖**：`M_LZ_97_OBJ_FireCard` 属性/Phase/UV 常量/表达式数读回；`M_LZ_97_OBJ_FIRE` 父级与 BaseTex；`fire` 网格资产槽与 8 个 fire actor 组件 `get_material(i)` 读回均为 `M_LZ_97_OBJ_FIRE`；`wood_lamp01`/`star_001`/`titan`/灯木/arch/灯/相机/42 actors 回归检查；浮窗 PIE 面板检查 PASS + 主图 + 两帧间隔截图裁剪哈希不同（SubUV 在动）；`Status`/`log_scan`/`preflight`/`audit_tooling`/`audit_data`/`harvest_skill`/`retro`。
+- **盲区**：SubUV（4×2@30fps）、emissive 1.6、底边 6%、`disable_depth_test` 为沿用 map17 已验收视觉值，**未解码 `fire.anm`**（fire ANM 0 tracks）；8 个 fire actor 共享同一 MIC（`Phase=0`，同步跳动，无逐 actor 相位）；`wood_lamp01` 火槽仍静态全 UV additive（画外未目视）；`star_001`/`97_titan_mang` 仍静态无 `.anm`；两帧截图只证明在动，未逐格校验 8 格顺序/帧率；fire 仍是 1 面 2 三角单卡（非 map17 3 张十字卡）；`ensure_fire_material` 对已存在资产直接复用（若 `fire.gltf` UV 将来变化，check 会 FAIL 但需手工删 `M_LZ_97_OBJ_FireCard` 重建）；灯光/机位仍推断；无原作截图对照；未碰撞/可行走验证/打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **97 模型动画/序列帧续（可选后续）**：`star_001` 5 条 position tracks / `97_titan_mang` 6 条 rotation tracks 的 `.anm` → glTF 动画导出/UE 播放（需先确认原作表现与骨骼/动画资产类型）；fire 逐 actor Phase（8 个相位 MIC 或 dynamic material instance 打散同步）；`wood_lamp01` 火槽在画外/面板后，可另找机位核对。
+2. **97 场景机位/灯光视觉细化（等 owner 看截图后定）**：现机位 `(11500,-8400,1400)→(9200,-12400,900)` 看不到 `wood_lamp01` 与东壁 4 个 fire；97.map 无 GX_LIGHT/无相机数据，调整属推断，需 owner 认可。
+3. **97 叠加关系核对（可选，数据侧）**：`97_bg.mod` 静态 Titan 与 `97_titan_mang.chr` 对象同时渲染；若原作只显示其一或背景需缩放/偏移，需研究区再证 97_bg/97.map 语义（当前按数据原样）。
+4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**；打包/cook。
