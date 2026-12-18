@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-520 完成——创建预览女性剑 w11210 骨局部镜像导出 SM_CreationWeaponSwordW（14 件），commandlet 导入 14/14 两遍幂等，C++ row 0 女路径/面板检查/creation_weapons_check 同步（meshes=14），浮窗 PIE 与女性默认剑截图 PASS，创建机位恢复。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-521 L_CharSelect 原版选角面板 UMG（CharSelectDlg.bin 布局/文本/按钮；prepare 工具解码校验；Flow 动作 创建/连接/注销；删除禁用、槽 0 显示已提交角色名；SelectPanelCheck + PIE 截图）。",
   "last_completed": {
     "id": "LXJ-520",
     "file": "Docs/tasks/LXJ-520-creation-female-sword.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-520：owner「ok, 继续完善角色创建功能」→ 候选第 4 项（当前唯一无阻塞的创建界面缺口）：创建武器行 0 女件从共享男剑 SM_PlayerSword 换女性源 w11210.mod 自己的骨局部镜像网格 SM_CreationWeaponSwordW。实测 w11210：0 骨 190v/310tri、2 个 gum2.tga 块 flag=0x1 shine 0.8/0.0 → M_Char_gum2/M_Char_gum2_nospec；同拓扑但长度不同（导出骨局部 UE extent (15.19,65.89,2.85) cm vs 男 (13.45,78.97,4.21)）。改：export_creation_weapons.py WEAPONS 加 w11210（14 件，bone_local=True raw×inv(node_matrix)+mirror-x）；新增 Assets/Moxiang/ue_import/batch/creation_weapons/w11210.gltf（其它 13 件字节不变）；LXJFrontEndModes.cpp PREVIEW_WEAPON_COMPONENTS row 0 女路径 → .../w11210/SM_CreationWeaponSwordW；LXJCreationWidget.cpp WeaponExpect row 0 女名；creation_weapons_check.py MESHES+STATIC_ROWS（meshes=14、PIE 女 row0 SM_CreationWeaponSwordW）；build_creation_weapons.py/import_creation_weapons.sh 计数注释 14。实测发现：w11210.node_matrix t=(-16.96,88.60,22.74) 与女性 96 骨 rig（w_hair01/w_body01/w23000/w_hand01/w27000/w_shoes01）Bone_R/Bip01 R Hand 绑定矩阵 t=(-41.76,95.36,3.19) max diff 24.80（女性静态件只有 w_17250/w21210_r/l 精确等于骨绑定），按客户端公式原样用存储矩阵（L100 enforced measured）。流程：editor_restart close ×2（commandlet 14 件 + 幂等复跑）→ import_creation_weapons.sh PASS 14/14 两遍 → build_all.sh --skip-level Result: Succeeded（模块 13:44:50）→ EditorGuard restart → SetupLayout → L_CharMake；浮窗 PIE 检查 + LingXuJie.CharMakeWeapon 1 0 HighResShot → LXJ520_charmake_female_sword.png（侠女绿袍右手持 w11210）；StopPIE → 创建机位 2624,-1853,156 yaw 0.3 pitch -6.4。文档：CHARACTER-WEAPON §11、CREATION-SCENE-RESEARCH §20、CREATION-PLAN、CHARACTER-PLAYER-REBUILD §7 盲区更新、lessons L100 + WORKFLOW-CORE。",
     "verified": "py Tools/export_creation_weapons.py -> w11210 static SM_CreationWeaponSwordW 1 prim(s) w11210_mat0, w11210_mat1；CREATION_WEAPONS_EXPORT: PASS (14/14 models written to .../creation_weapons)；py Tools/export_creation_weapons.py --check -> w11210 static SM_CreationWeaponSwordW err_pos=0.00e+00 err_nrm=0.00e+00 bone_local=2.69e-08 OK；CREATION_WEAPONS_EXPORT: PASS (14/14 models)（14 件全部 OK，静态件 bone_local 1.4e-8..1.16e-7）；py Tools/build_creation_weapons.py --verify-inputs -> w11210 2 block(s): gum2.tga flag=0x1 shine=0.8 -> M_Char_gum2; gum2.tga flag=0x1 shine=0.0 -> M_Char_gum2_nospec；weapon mod sources: 14 models, 18 material blocks checked, 7 materials in plan；CREATION_WEAPONS_INPUTS: PASS；bash Tools/import_creation_weapons.sh -> CREATION_WEAPONS_BUILD: PASS (14/14) / CREATION_WEAPONS_IMPORT: PASS；二次运行同 PASS (14/14)（幂等）；bash Tools/build_all.sh --skip-level -> Result: Succeeded，模块 13:44:50；编辑器 bash Tools/uepy.sh Tools/creation_weapons_check.py -> BOUNDS SM_CreationWeaponSwordM ue=(13.45,78.97,4.21) gltf_bone_local=(13.45,78.97,4.21)；BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85)；…（12 行 ue==gltf_bone_local）；CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0；浮窗 PIE（StartPIE options bSimulate false playMode PlayMode_InEditorFloating warmupSeconds 3）charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation: target yaw 240.0, sex-0 parts 18, parts off yaw 0, reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0 | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5；creation_weapons_check.py -> STATIC sex 0 CreationWeapon row 0 mesh=SM_CreationWeaponSwordM；STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW；CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；截图 LXJ520_charmake_female_sword.png（1,363,527 bytes；侠女绿袍右手握 w11210 剑）；StopPIE → lxj516_set_creation_camera.py -> LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4 → charmake_scene_check.py CHARMAKE_SCENE: PASS failures=0（actors=65）；Status.ps1 editor pid 23108、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy；gate：log_scan RESULT 0 (hard 0, new errors 0, new warnings 0)、preflight ready、audit_tooling RESULT: clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill --check up to date、retro check OK (100 lessons, L100)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-521",
+    "file": "Docs/tasks/LXJ-521-charselect-original-panel.md",
+    "objective": "prepare_char_select_ui.py 解码 CharSelectDlg.bin/image_msg ids 171/27/26/28/29/30 + --check；LXJSelectWidget 重写为原版 197x345 右下锚面板（atlas 图/标题/标签/5 槽/创建/删除/连接/注销；Flow 回调；删除禁用、槽1-4禁用、槽0=def.Name）；LingXuJie.SelectPanelCheck + Tools/select_panel_check.py；UBT + run_tests + PIE（有/无 def）Slate 截图与按钮验证；恢复 L_CharMake 机位"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续完善角色创建功能」→ LXJ-520 完成：创建预览女性剑 w11210 骨局部镜像导出/接入 SM_CreationWeaponSwordW（commandlet 14/14 两遍幂等、UBT 模块 13:44:50、editor/PIE 均 PASS、截图 LXJ520_charmake_female_sword.png、创建机位已恢复）。气泡文字/字体仍 blocked；下一步等 owner 选（候选：气泡 blocked 项、选角/登录 UI 原生化、世界玩家外观/持械动作、Widget BP pilot）。"
+  "owner_instruction": "owner 2026-12-18：「继续」（承「继续完善角色创建功能」）→ 开工 LXJ-521：L_CharSelect 占位提示换成 CharSelectDlg.bin 解码的原版选角面板 UMG（197×345 右下面板 + 5 槽 + 创建/删除/连接/注销按钮，接现有 Flow；删除与槽 1–4 禁用不假成功）；decode 工具 + SelectPanelCheck + 浮窗 PIE 有/无 def 验证与截图；97 场景另案。"
 }
