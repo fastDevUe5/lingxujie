@@ -15563,3 +15563,47 @@ py Tools/preflight.py
 2. `map17/103` 非零角 `+180` 约定复核（数据侧，另卡）：两行草/其它摆放是否也符号反了。
 3. 97 视觉细化：fire 逐 actor Phase（8 MIC 打散同步）、wood_lamp01 机位核对、天窗天空/雾/动态对象（披风/灯木）受光与 Gain 标定。
 4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、登录图 94 场景资料、世界玩家外观/持械动作、打包/cook。
+
+## 577. LXJ-535 完成：L_CharSelect 重建（18 arch 带 COLOR_0 glTF + 烘焙光母材质 + 披风新 yaw + 机位，2026-12-18）
+
+### 结论
+
+- **LXJ-535 完成（`L_CharSelect` 重建：18 arch 带 `COLOR_0` glTF + 烘焙光母材质 + 披风新 yaw + 机位）**：`Tools/build_select_scene97.py` 的 `build_arch` 改读 `97_arch_colors.json`；18 个 arch 网格改由官方 Interchange glTF 管线导入 `SM_LZ_97_ARCH_*`（no materials / `recompute_normals=False` / `build_nanite=False` / `collision=False` / `use_source_name_for_asset`；复用已存在网格，commandlet 前在磁盘删旧资产重建）；新母材质 `M_LZ_97_ARCH_Baked`（Opaque、`MSM_UNLIT`、`two_sided`，`TextureSampleParameter2D(BaseTex).RGB × ComponentMask(VertexColor.RGB) × ScalarParameter(Gain=1.0)` → Emissive）；18 个 `M_LZ_97_ARCH_<SLUG>` MIC 改父为该母材质（BaseTex 不变）并写入网格默认槽 + 保存；相机改构图机位 `(14100,-9600,620) → (10400,-12800,800)`（`yaw -139.1 pitch 2.1`）。对象/动画摆放 yaw 用 LXJ-534 布局（Titan 披风 line 13 = `124.4231`，star L30 = `290.0078`）；4 灯基线不变（推断）。
+- **Gain 标定（两轮内）**：按 2.0 首建后编辑器视口抓图 `Saved/scratch/lxj534/lxj535_view_a.png` 前景星光地板过曝（像素 `(209,198,158)`）；改 `Gain=1.0`（`lxj535_set_gain.py`）→ `lxj535_view_g1.png` 前景 `(167,152,106)`、中心盘 `(82,106,61)`、墙 `(19,32,26)` 无裁切；builder 常量定 `BAKED_GAIN = 1.0`（VCL byte/255 作线性光强乘数，255=贴图原亮度，推断参数）并在复用已有母材质时同步 Gain 默认值。机位对比：旧 A `(14800,-9700,700)` 右缘把 L181 金甲切半、Titan 偏小；候选 B `(14100,-9600,620)→(10400,-12800,800)` Titan 更大居中、右缘无裁切、洞顶开口更小 → 采用 B；改常量后在编辑器内 `bash Tools/uepy.sh Tools/build_select_scene97.py`（资产复用、仅重摆 42 actor + 更新相机）→ `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（日志 `master=M_LZ_97_ARCH_Baked gain=1.00`、`camera … yaw -139.1 pitch 2.1`）。
+- **官方 commandlet 重建（>12 资产）**：sanctioned close（`editor_restart.py --action close --reason "pythonscript commandlet: rebuild L_CharSelect with coloured arch glTF, baked-light master and corrected yaw (LXJ-535)"`；本次无「保存内容」模态框；账本 2 条 ≤3）→ 删 46 个旧生成文件（`SM_LZ_97_ARCH_*.uasset` 18、`M_LZ_97_ARCH_*.uasset` 18、`Content/Moxiang/Skeletal/SelectScene97` 2 动画模型 10 文件，因 `97_titan_mang_anim.gltf` IBM float 更新）→ `bash Tools/build_select_scene97.sh`（17:27:47）：`SELECT_SCENE97_BUILD: PASS (… actors=42 saved=True)`；`Saved/Logs/select_scene97.log` 0 Error/Warning；18 arch 读回三角数全等（`l181 3051/3051`、`wall_1 1052/1052`、`dragon 1228/1228`、`stair_01 592/592`、`titana_v3_a 1190/1190` 等，合计 11059），2 动画模型重导（`97_titan_mang` 2.8000 s、`star_001` 19.9333 s，槽绑定 changed=1）→ `EditorGuard -Action restart`（17:27:52→17:28:08 MCP ready）+ `SetupLayout.ps1`（pid 26240）。
+- **验证**：`Tools/select_scene97_check.py` 扩展并读回：manifest 18 组/slug/texture/vertices/triangles/源 glTF sha256、母材质属性/表达式（`BaseTex`/`VertexColor`/`Gain=1.0`/`Multiply>=2`）、18 arch 网格 `get_num_triangles(0)==manifest`（合计 11059）与 `has_vertex_colors=True`、18 MIC 父=`M_LZ_97_ARCH_Baked`/BaseTex 正确、相机 location/rotation 对照常量（±1 cm/±0.5°）→ `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`；独立探针 `Saved/scratch/lxj534/probe_meshcounts.py` 18/18 三角数==json。浮窗 PIE（`StartPIE` floating warmup 3）：`lxj532_pie_anim_check.py` 两次（dt=2.359 s）→ `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`（titan max_dloc 319.627 cm/max_drot 34.06°，star 278.843 cm）；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；`SlateInspector.Snapshot` 新 PIE 窗 ref `w14`(1286×760) → `Screenshot` → `Saved/Screenshots/LXJ535_select_scene97_pie.png`（1,542,684 B）；编辑器 `CaptureViewport`（相机 B）→ `Saved/Screenshots/LXJ535_select_scene97_view.png`（1,182,574 B）。目视：内盘（75_bottom_01 贴图暖色但 VCL 均 (36,89,92)）渲染暗绿、外圈 75_bottom_03 浅褐（直接证明顶点色生效）、正面 Titan（蓝披风在身后腿间可见，无蓝色巨翼）、西侧神龛/蓝幡/绿符文壁/洞顶缺口天空正常；`StopPIE` → `lxj535_restore_view.py` 载回 L_CharSelect 设机位 `(14100,-9600,620)` → `Status.ps1`：editor pid 26240、level L_CharSelect 42 actors、camera `14100,-9600,620 yaw -139 pitch 2.1`、windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (115 lessons, L115 enforced measured)`。
+
+### 官方机制三问
+
+1. **官方机制**：glTF 2.0 `COLOR_0`（线性 RGBA）经官方 Interchange glTF 导入 → StaticMesh 顶点色（`GLTFMeshFactory.cpp` 对 `COLOR_0` 做 `SRGBToLinear` 抵消引擎顶点色 sRGB 存储；`EditorStaticMeshLibrary.has_vertex_colors` 读回 True）；材质 `TextureSampleParameter2D(BaseTex).RGB × ComponentMask(VertexColor.RGB) × ScalarParameter(Gain)` → Unlit Emissive 复现静态烘焙光；18 arch 网格走 `AssetImportTask` + `InterchangeGenericAssetsPipeline`。
+2. **官方名字**：`InterchangeGenericAssetsPipeline`、`MaterialExpressionVertexColor`、`MaterialExpressionComponentMask`、`MaterialExpressionScalarParameter`、`EditorStaticMeshLibrary.HasVertexColors`、`EditorToolset.EditorAppToolset.CaptureViewport/StartPIE/StopPIE`、`SlateInspectorToolset.Snapshot/Screenshot`、`UnrealEditor-Cmd.exe -run=pythonscript`。
+3. **与官方差**：无绕路；`Gain=1.0`、相机机位、4 灯/雾均为推断（97.map 无相机/灯光；VCL 组合公式未从固定渲染器代码证明）；无原作选角背景截图逐像素对照。
+
+### 验证
+
+```bash
+bash Tools/build_select_scene97.sh
+# 实测（17:27:47）：SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 隔 ~2 s 第 2 次
+# 实测（第 2 次）：SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：18 arch glTF 经官方 Interchange 导入（日志/检查/独立探针三角数 18/18 相等合计 11059，`has_vertex_colors=True`）；新母材质属性/表达式与 18 MIC 父材质/BaseTex 读回；相机 location/rotation 对照常量；42 actor/对象/动画/灯/面板回归；浮窗 PIE 10/10 播放/循环/推进/位移；PIE 窗截图 + 编辑器视口截图目视（内盘暗绿 vs 外圈浅褐证明顶点色生效、披风在背后、无 OBJ 丢面导致的结构破损）；门禁。
+- **盲区**：无原作选角背景截图逐像素对照（机位/Gain/灯光为数据+目视拟合）；VCL 组合公式与色彩空间未从渲染器代码证明；顶点色经 Interchange 的 8-bit 量化未逐顶点读回（以 `has_vertex_colors`、材质连线与内外盘颜色差佐证）；`star_L30` yaw 方向不可几何验证；8 个 fire 卡片在当前机位很小/融入神龛亮区，fire 逐相位/亮度未细化；`97_titan_mang` 循环闭合 6.23°/首帧偏差属原数据；未改 C++ 未跑 run_tests；未打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **请 owner 看新截图**（`Saved/Screenshots/LXJ535_select_scene97_pie.png` / `LXJ535_select_scene97_view.png`）确认 97 选角场景观感（机位/Gain/披风/地板颜色）；如需继续可做 97 视觉细化：fire 逐 actor Phase（8 相位 MIC 打散同步）、fire 亮度/大小近机位核对、wood_lamp01 火槽核对、天窗天空/雾/动态对象（披风、灯木）受光与 Gain 精调。
+2. `map17/103` 非零角摆放 yaw 复核（数据侧另卡）：旧 `+180` 对非零角应为 `180−deg(angle)`；确认 17 草/其它行。
+3. 仍 blocked：气泡文字/字体（`Helper_Msg.bin` AES、`#FONTIDX 2`）、登录图 94 场景资料未导入、世界玩家外观/持械动作、打包/cook。
