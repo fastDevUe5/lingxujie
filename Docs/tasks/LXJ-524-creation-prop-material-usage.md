@@ -1,7 +1,7 @@
 # 任务卡：LXJ-524（character · `L_CharMake` 动画道具 7 个 `M_LZ_103_PROP_*` MIC 补 `used_with_skeletal_mesh` + `prop_material_for` 置位 + 删 LXJ-523 allowlist）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`a077c9c`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -73,7 +73,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 566 节；验收：待填。
-- 修改：`Tools/build_creation_scene.py`；新增 `Tools/fix_creation_prop_material_usage.py/.sh`；`Assets/Map/log_allowlist.json` 删 15 条；文档。
-- 盲区：新建立即置位分支未整场景实跑；无逐像素对照；无 C++/测试/打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 566 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 566 节；验收：PASS（commandlet `CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=7 changed=7 problems=0`（15:01:15）；编辑器 `bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py` → `PASS assets=7 missing_before=0 changed=0 problems=0`；新日志 PIE `L_Login→L_CharMake` 后 `missing usage flag` 行数 0；删 15 条 allowlist 后 `log_scan RESULT 0`；`CHARMAKE_SCENE: PASS failures=0`；`Status.ps1` L_CharMake 65 actors、camera 2624,-1853,156、windows none；`preflight ready`）。
+- 修改：`Tools/build_creation_scene.py` 加 `ensure_skeletal_usage` 并在 `prop_material_for` 已存在/新建分支调用；新增 `Tools/fix_creation_prop_material_usage.py/.sh`（官方 `SetMaterialUsageOverride` MIC override API）；`Assets/Map/log_allowlist.json` 删 LXJ-523 的 15 条；文档 `CREATION-SCENE-RESEARCH` §24、`CREATION-PLAN`、`CHARACTER-ASSETS`、lessons L104 + WORKFLOW-CORE。
+- 偏差/过程：首跑 commandlet（14:57:59）对 MIC 用 `set_editor_property("used_with_skeletal_mesh")` 抛 `Failed to find property`；查引擎 `MaterialEditingLibrary.h/.cpp` 改用 `SetMaterialUsageOverride(mic, MATUSAGE_SKELETAL_MESH, true, true)` + `save_loaded_asset`，读回 `HasMaterialUsage` + `HasMaterialUsageOverride`（L104 enforced measured）。
+- 盲区：`prop_material_for` 新建分支未通过整场景重建实跑（避免 `empty_level()` 毁 actor）；无道具外观逐像素对照；未跑 `run_tests.sh`（无 C++ 改动）；未做打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 566 节 / `Saved/Logs/charmake_prop_material_usage.log` / `Docs/CREATION-SCENE-RESEARCH.md` §24。

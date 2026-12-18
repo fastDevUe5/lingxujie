@@ -422,3 +422,11 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 → `FLOW: travel -> L_CharMake`、`SelectEnterKey` Enter 路径同、截图 `LXJ523_login_panel.png`、`CHARMAKE_SCENE: PASS`、机位恢复。顺带修正
 `LXJSelectWidget.cpp` unity 辅助名冲突（L103）与 `L_CharMake` 预存在动画道具 MIC usage 警告 allowlist（清理待办）。盲区：居中锚为数值推断；
 无真实账号认证/服务器/退出流程；`#MOVEABLE`/`#EDITSIZE`/音效未做；无原作截图对照；未打包。证据见第 565 节。
+
+**L_CharMake 动画道具 MIC usage 清理（LXJ-524，2026-12-18 实测）**：7 个 `M_LZ_103_PROP_*` 是 `MaterialInstanceConstant`，用官方
+`UMaterialEditingLibrary.SetMaterialUsageOverride(MIC, MATUSAGE_SKELETAL_MESH, true, true)` + `save_loaded_asset` 补 SkeletalMesh usage
+（不是 `set_editor_property("used_with_skeletal_mesh")`——MIC 无此属性，L104）；新增 `Tools/fix_creation_prop_material_usage.py/.sh`
+（commandlet `PASS assets=7 missing_before=7 changed=7 problems=0`，编辑器二跑 `0/0`）；`Tools/build_creation_scene.py::ensure_skeletal_usage`
+在 `prop_material_for` 已存在/新建分支置位；新日志会话 PIE `L_Login→L_CharMake` 无 usage/recompile 警告；删除 LXJ-523 的 15 条 allowlist
+后 `log_scan RESULT 0`；`CHARMAKE_SCENE: PASS`、机位恢复 2624,-1853,156。盲区：`prop_material_for` 新建分支未整场景实跑；无道具外观
+逐像素对照；未跑测试/打包。证据见第 566 节。

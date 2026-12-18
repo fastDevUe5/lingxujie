@@ -357,6 +357,27 @@ def ensure_nanite_usage(material, name):
         log("material %s: could not set Nanite usage: %s" % (name, error))
 
 
+def ensure_skeletal_usage(material, name):
+    """LXJ-524: the animated login props are SkeletalMeshActors; their MICs need the SkeletalMesh flag.
+
+    A commandlet-created MIC does not get the editor's lazy usage flag (same gap as L065); without it
+    the engine logs "missing usage flag SkeletalMesh! Default Material will be used in game" and the
+    animated prop renders with the default material. Usage flags on a MaterialInstanceConstant are
+    overrides (BasePropertyOverrides, UMaterialEditingLibrary::SetMaterialUsageOverride)."""
+    if material is None:
+        return
+    try:
+        library = unreal.MaterialEditingLibrary
+        usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
+        if library.has_material_usage(material, usage):
+            return
+        library.set_material_usage_override(material, usage, True, True)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        log("material %s: enabled SkeletalMesh usage" % name)
+    except Exception as error:  # noqa: BLE001
+        log("material %s: could not set SkeletalMesh usage: %s" % (name, error))
+
+
 def build_arch():
     groups = [group for group in bm.load_city_manifest(os.path.join(IMPORT_DIR, "%s_arch.json" % MAP))
               if group.get("slug") in ARCH_CLUSTER]
@@ -429,6 +450,7 @@ def prop_material_for(asset_entry, masters):
     name = asset_entry["name"]
     material = load_existing(name, unreal.MaterialInstanceConstant)
     if material is not None:
+        ensure_skeletal_usage(material, name)
         return material, False
     if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
         log("%-30s exists but is not a MaterialInstanceConstant; leaving it alone" % name)
@@ -442,6 +464,7 @@ def prop_material_for(asset_entry, masters):
         return None, False
     material = bm.make_texture_instance(name, master, texture)
     if material is not None:
+        ensure_skeletal_usage(material, name)
         log("%-30s created MIC <- %s%s" % (name, asset_entry["texture_asset"],
                                           " (masked)" if asset_entry.get("masked") else ""))
     return material, True

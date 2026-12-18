@@ -1440,5 +1440,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L104",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "MaterialInstanceConstant 的 usage flag 是 BasePropertyOverrides override：用 SetMaterialUsageOverride，不能 set_editor_property(used_with_skeletal_mesh)",
+    "evidence": "2026-12-18 LXJ-524：commandlet 首跑 fix_creation_prop_material_usage.py 14:57:59 失败 Exception: MaterialInstanceConstant: Failed to find property used_with_skeletal_mesh；查引擎 MaterialEditingLibrary.h:205-223 / .cpp:848-900 后改用 unreal.MaterialEditingLibrary.set_material_usage_override(mic, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True, True) + save_loaded_asset；15:01:15 PASS assets=7 missing_before=7 changed=7 problems=0；编辑器二跑 missing_before=0 changed=0；新日志 PIE L_Login→L_CharMake 后 missing usage flag 行数 0；删 15 条 allowlist 后 log_scan RESULT 0。",
+    "rule": "材质是 UMaterial 时用 used_with_skeletal_mesh / SetBaseMaterialUsage；材质是 MaterialInstanceConstant 时 usage flag 在 BasePropertyOverrides，必须用 SetMaterialUsageOverride(MIC, usage, true, true) 并保存，读回用 HasMaterialUsage + HasMaterialUsageOverride；不要对 MIC 调 set_editor_property(used_with_skeletal_mesh)。",
+    "check": "bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py -> CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=0 changed=0 problems=0",
+    "repro": "grep -n 'set_material_usage_override' Tools/fix_creation_prop_material_usage.py Tools/build_creation_scene.py -> 两处均用 SetMaterialUsageOverride，MIC 路径无 set_editor_property(used_with_skeletal_mesh)",
+    "second_check": "bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；grep -a -c 'missing usage flag' Saved/Logs/LingXuJie.log -> 0（新日志会话 PIE 旅行后）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
