@@ -1594,5 +1594,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L115",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "UE 5.8 OBJ 导入会静默丢三角形：重建网格用 Interchange glTF 并读回三角数核对",
+    "evidence": "2026-12-18 LXJ-534/535：旧 SM_LZ_97_ARCH_* 由 OBJ 导入后计数 vs 97_arch.json 少面（l181 2523/3051、wall_1 888/1052、dragon 1078/1228、stair_01 334/592、titana_v3_a 993/1190、wall_2 264/354、sujung 671/765）；在编辑器临时重新导入 97_arch_titana_v3_a.obj 仍得 verts 759/tris 993（同丢 197 面，探针资产已删）。改从 LXJ-534 的 18 个带 COLOR_0 的 glTF 经官方 Interchange 导入后，Saved/Logs/select_scene97.log 逐组 tris==manifest（l181 3051/3051、wall_1 1052/1052 等，合计 11059），独立探针 probe_meshcounts.py 18/18 三角数相等，select_scene97_check.py 增加 mesh.get_num_triangles(0)==manifest 与 has_vertex_colors 断言后 PASS。",
+    "rule": "UE 5.8 重建静态网格不要用 OBJ 导入（会静默丢面）；改用官方 Interchange glTF（含 COLOR_0 时同路径）并在检查脚本里逐资产读回 get_num_triangles(0) 对照源清单/强制断言，不能只看“导入成功”。",
+    "check": "bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 | level=L_CharSelect ... arch=18/18 objects=19/19 ... actors=42（含 18 arch 三角数==manifest 合计 11059、has_vertex_colors=True）",
+    "repro": "py Tools/prepare_select_scene97_arch.py --check -> SELECT_SCENE97_ARCH_COLORS_PREPARE: PASS (18 groups 10607v 11059tri; vcl 10611 records; gltfs 18; matches 97_arch.json)",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj534/probe_meshcounts.py -> 18/18 json triangles == ue triangles（l181 3051==3051、wall_1 1052==1052 等，DONE）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

@@ -1,4 +1,4 @@
-"""LXJ-527 / LXJ-529 / LXJ-530: verify the L_CharSelect map-97 scene (editor-side readback).
+"""LXJ-527 / LXJ-529 / LXJ-530 / LXJ-535: verify the L_CharSelect map-97 scene (editor-side readback).
 
 Run in the editor (loads L_CharSelect if needed):
     bash Tools/uepy.sh Tools/select_scene97_check.py
@@ -8,7 +8,9 @@ Expected: SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGam
 """
 
 import base64
+import hashlib
 import json
+import math
 import os
 import struct
 
@@ -16,6 +18,11 @@ import unreal
 
 ROOT = "C:/Users/tk/Desktop/lingxujie"
 ARCH_JSON = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "97_arch.json")
+ARCH_COLORS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_arch_colors.json")
+ARCH_MASTER = "M_LZ_97_ARCH_Baked"
+ARCH_GAIN = 1.0
+CAMERA_LOCATION = (14100.0, -9600.0, 620.0)
+CAMERA_TARGET = (10400.0, -12800.0, 800.0)
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
 ANIM_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_anim_layout.json")
 FIRE_GLTF = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "select_scene97", "fire.gltf")
@@ -35,6 +42,7 @@ EXPECTED_LIGHTS = ("Sun", "SkyLight", "SkyAtmosphere", "HeightFog")
 
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
+ESM = unreal.EditorStaticMeshLibrary
 
 
 def norm(value):
@@ -61,6 +69,62 @@ groups = json.load(open(ARCH_JSON, encoding="utf-8")).get("groups", [])
 check(loaded, "could not load %s" % LEVEL)
 check(len(groups) == 18, "97_arch.json groups=%d != 18" % len(groups))
 
+# LXJ-535: coloured arch manifest + baked-light master material.
+arch_colors = json.load(open(ARCH_COLORS_JSON, encoding="utf-8")) if \
+    os.path.isfile(ARCH_COLORS_JSON) else {}
+color_groups = {g["slug"]: g for g in arch_colors.get("groups", [])}
+check(len(color_groups) == 18, "97_arch_colors.json groups=%d != 18" % len(color_groups))
+check(arch_colors.get("totals", {}).get("vertices") == 10607,
+      "97_arch_colors totals vertices=%s != 10607" % arch_colors.get("totals", {}).get("vertices"))
+check(arch_colors.get("totals", {}).get("triangles") == 11059,
+      "97_arch_colors totals triangles=%s != 11059"
+      % arch_colors.get("totals", {}).get("triangles"))
+for entry in groups:
+    manifest_group = color_groups.get(entry["slug"])
+    check(manifest_group is not None, "97_arch_colors.json missing group %s" % entry["slug"])
+    if manifest_group is None:
+        continue
+    check(manifest_group["texture"] == entry["texture"],
+          "group %s manifest texture=%s != %s"
+          % (entry["slug"], manifest_group["texture"], entry["texture"]))
+    check(manifest_group["vertices"] == entry["vertices"]
+          and manifest_group["triangles"] == entry["triangles"],
+          "group %s manifest counts %s/%s != %s/%s"
+          % (entry["slug"], manifest_group["vertices"], manifest_group["triangles"],
+             entry["vertices"], entry["triangles"]))
+    gltf_path = os.path.join(ROOT, manifest_group["gltf"])
+    check(os.path.isfile(gltf_path), "group %s glTF missing: %s" % (entry["slug"], gltf_path))
+    if os.path.isfile(gltf_path):
+        digest = hashlib.sha256(open(gltf_path, "rb").read()).hexdigest()
+        check(digest == manifest_group["gltf_sha256"],
+              "group %s glTF sha256 differs from manifest" % entry["slug"])
+
+arch_master = EAL.load_asset("/Game/Moxiang/" + ARCH_MASTER)
+check(isinstance(arch_master, unreal.Material), "arch master %s missing" % ARCH_MASTER)
+if isinstance(arch_master, unreal.Material):
+    check(arch_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
+          "arch master shading_model != MSM_UNLIT")
+    check(arch_master.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_OPAQUE,
+          "arch master blend_mode != BLEND_OPAQUE")
+    check(bool(arch_master.get_editor_property("two_sided")), "arch master not two_sided")
+    expressions = MEL.get_material_expressions(arch_master)
+    classes = [e.get_class().get_name() for e in expressions]
+    has_base = any(c == "MaterialExpressionTextureSampleParameter2D"
+                   and str(e.get_editor_property("parameter_name")) == "BaseTex"
+                   for c, e in zip(classes, expressions))
+    has_vertex_color = any(c == "MaterialExpressionVertexColor" for c in classes)
+    has_gain = False
+    for c, e in zip(classes, expressions):
+        if c == "MaterialExpressionScalarParameter" and \
+                str(e.get_editor_property("parameter_name")) == "Gain":
+            if abs(float(e.get_editor_property("default_value")) - ARCH_GAIN) <= 1e-4:
+                has_gain = True
+    check(has_base, "arch master missing BaseTex TextureSampleParameter2D")
+    check(has_vertex_color, "arch master missing VertexColor expression")
+    check(has_gain, "arch master missing ScalarParameter Gain=%.2f" % ARCH_GAIN)
+    check(classes.count("MaterialExpressionMultiply") >= 2,
+          "arch master needs two Multiply expressions (BaseTex*VertexColor*Gain)")
+
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 settings = world.get_world_settings() if world else None
 mode = settings.get_editor_property("default_game_mode") if settings else None
@@ -81,8 +145,25 @@ if camera is not None:
     auto = camera.get_editor_property("auto_activate_for_player")
     check(auto == unreal.AutoReceiveInput.PLAYER0,
           "camera auto_activate_for_player=%s != PLAYER0" % auto)
+    eye = camera.get_actor_location()
+    check(abs(eye.x - CAMERA_LOCATION[0]) <= 1.0 and abs(eye.y - CAMERA_LOCATION[1]) <= 1.0
+          and abs(eye.z - CAMERA_LOCATION[2]) <= 1.0,
+          "camera location=(%.1f,%.1f,%.1f) != %s"
+          % (eye.x, eye.y, eye.z, CAMERA_LOCATION))
+    dx = CAMERA_TARGET[0] - CAMERA_LOCATION[0]
+    dy = CAMERA_TARGET[1] - CAMERA_LOCATION[1]
+    dz = CAMERA_TARGET[2] - CAMERA_LOCATION[2]
+    horizontal = (dx * dx + dy * dy) ** 0.5
+    want_yaw = math.degrees(math.atan2(dy, dx))
+    want_pitch = math.degrees(math.atan2(dz, horizontal))
+    cam_rot = camera.get_actor_rotation()
+    yaw_delta = (cam_rot.yaw - want_yaw + 180.0) % 360.0 - 180.0
+    check(abs(yaw_delta) <= 0.5 and abs(cam_rot.pitch - want_pitch) <= 0.5,
+          "camera rotation yaw=%.2f pitch=%.2f != %.2f/%.2f"
+          % (cam_rot.yaw, cam_rot.pitch, want_yaw, want_pitch))
 
 arch_ok = 0
+arch_tris_total = 0
 detail = []
 for entry in groups:
     slug = entry["slug"]
@@ -103,6 +184,20 @@ for entry in groups:
     bounds = mesh.get_bounds()
     extents = (bounds.box_extent.x, bounds.box_extent.y, bounds.box_extent.z)
     check(max(extents) > 0 and min(extents) >= 0, "%s mesh bounds empty" % label)
+    try:
+        tris = int(mesh.get_num_triangles(0))
+        verts = int(mesh.get_num_vertices(0))
+    except Exception:  # noqa: BLE001
+        tris = verts = -1
+    check(tris == int(entry["triangles"]),
+          "%s mesh triangles=%d != %d" % (label, tris, entry["triangles"]))
+    check(verts > 0, "%s mesh has no vertices" % label)
+    try:
+        has_colors = bool(ESM.has_vertex_colors(mesh))
+    except Exception:  # noqa: BLE001
+        has_colors = False
+    check(has_colors, "%s mesh has no vertex colours (COLOR_0)" % label)
+    arch_tris_total += max(tris, 0)
     slots = mesh.get_editor_property("static_materials")
     check(len(slots) >= 1, "%s has no material slots" % label)
     # bm.place assigns the MIC as the component's material slot override, not the asset default.
@@ -115,6 +210,10 @@ for entry in groups:
         base_path = norm(base.get_path_name()) if base else "none"
         check(base_path == "/Game/Moxiang/" + TEX_PREFIX + upper,
               "%s BaseTex=%s != %s%s" % (label, base_path, "/Game/Moxiang/", TEX_PREFIX + upper))
+        parent = material.get_editor_property("parent")
+        parent_path = norm(parent.get_path_name()) if parent else "none"
+        check(parent_path == "/Game/Moxiang/" + ARCH_MASTER,
+              "%s MIC parent=%s != /Game/Moxiang/%s" % (label, parent_path, ARCH_MASTER))
     else:
         check(False, "%s material is not a MaterialInstanceConstant" % label)
     tex = EAL.load_asset("/Game/Moxiang/" + TEX_PREFIX + upper)
@@ -122,6 +221,7 @@ for entry in groups:
     if isinstance(tex, unreal.Texture2D):
         check(bool(tex.get_editor_property("srgb")), "%s texture not sRGB" % (TEX_PREFIX + upper))
     arch_ok += 1
+check(arch_tris_total == 11059, "arch mesh triangles total=%d != 11059" % arch_tris_total)
 
 # LXJ-529: 4 object meshes + 6 textures/MICs + 19 placed objects (static bind pose).
 layout = json.load(open(OBJECTS_JSON, encoding="utf-8"))

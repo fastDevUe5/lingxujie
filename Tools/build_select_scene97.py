@@ -1,18 +1,35 @@
-"""Build L_CharSelect from the fixed client's map 97 static architecture (LXJ-527) and its 19 placed
-objects (LXJ-529).
+"""Build L_CharSelect from the fixed client's map 97 static architecture and its 19 placed objects.
 
-Inputs (read-only, landed by LXJ-526 / LXJ-528):
-  * Assets/Moxiang/ue_import/97_arch.json     18 texture groups (LXJ-526 verifies 10607v / 11059tri)
-  * Assets/Moxiang/ue_import/97_arch_*.obj    world-space OBJ per texture group (OBJ axes x, client z, height;
-                                              Unreal's OBJ import negates Y -> UE (x, -clientZ, height))
+Inputs (read-only, landed by LXJ-526 / LXJ-528 / LXJ-534):
+  * Assets/Map/scene97/97_arch_colors.json    18 texture groups: slug/texture/gltf/vertices/triangles
+                                              (LXJ-534; 10607v / 11059tri, 97.stm + 97.vcl)
+  * Assets/Moxiang/ue_import/select_scene97_arch/<slug>.gltf  coloured arch glTF 2.0
+                                              (POSITION/NORMAL/TEXCOORD_0/COLOR_0; 97.vcl baked light)
   * Assets/Moxiang/textures_png/<texture>.png 18 texture PNGs (LXJ-526 verifies all present)
   * Assets/Map/scene97/97_objects_layout.json 4 static glTF models + 6 texture PNGs + 19 placements
-  * Assets/Moxiang/ue_import/select_scene97/<stem>.gltf  static bind-pose glTF (LXJ-528)
+  * Assets/Map/scene97/97_anim_layout.json    animated placements (star_001, 97_titan_mang)
+  * Assets/Moxiang/ue_import/select_scene97/<stem>.gltf  object glTF (LXJ-528 / LXJ-531)
+
+LXJ-535 changes:
+  * the 18 arch meshes are imported from the coloured glTF through the official Interchange glTF
+    pipeline (same no-materials / no-recompute-normals / no-Nanite / no-collision override as the
+    object meshes) instead of the old OBJ files. The UE 5.8 OBJ importer silently dropped triangles
+    (e.g. l181 2523/3051, wall_1 888/1052); Interchange keeps all 11059. Existing
+    SM_LZ_97_ARCH_<SLUG> assets are removed and rebuilt.
+  * new arch master material M_LZ_97_ARCH_Baked: Unlit two-sided, Emissive =
+    BaseTex.RGB * VertexColor.RGB * Gain (ScalarParameter Gain default 2.0; the VCL byte/255 is
+    exported in COLOR_0 and read as a linear light intensity - an inferred fit, see LXJ-534/535).
+    The 18 M_LZ_97_ARCH_<SLUG> MICs are recreated with this master (BaseTex unchanged).
+  * camera re-framed to show the circular floor, the front of the Titan and the west wall
+    (CAMERA_LOCATION/CAMERA_TARGET; inferred - 97.map has no camera or lights).
+  * all object/animation placement transforms come from the LXJ-534 layouts (row-vector S*R*T yaw:
+    Titan mantle line 13 = 124.4231, star line 30 = 290.0078).
 
 Outputs (Content/ is not committed):
   * /Game/Moxiang/T_LZ_97_ARCH_<SLUG>         18 textures (forced sRGB / TC_DEFAULT / TEXTUREGROUP_WORLD)
-  * /Game/Moxiang/SM_LZ_97_ARCH_<SLUG>        18 static meshes (bm.import_obj)
-  * /Game/Moxiang/M_LZ_97_ARCH_<SLUG>         18 material instances (M_Moxiang_Building + BaseTex)
+  * /Game/Moxiang/SM_LZ_97_ARCH_<SLUG>        18 static meshes (Interchange glTF, with vertex colours)
+  * /Game/Moxiang/M_LZ_97_ARCH_Baked          arch baked-light master material
+  * /Game/Moxiang/M_LZ_97_ARCH_<SLUG>         18 material instances (M_LZ_97_ARCH_Baked + BaseTex)
   * /Game/Moxiang/T_LZ_97_OBJ_<TEXTURE>        6 object textures (same colour settings)
   * /Game/Moxiang/M_LZ_97_OBJ_Additive         new unlit additive two-sided master
                                               (BaseTex RGB -> Emissive) for the RGBA sprite cards
@@ -31,9 +48,8 @@ Outputs (Content/ is not committed):
                                               + Sun/SkyLight/SkyAtmosphere/HeightFog
                                               + camera SelectScene97Camera (42 actors)
 
-Scope: static bind-pose objects only (no .anm animation); placement transforms are the LXJ-528
-proposed UE values (map17/103 convention), 97.map has no GX_LIGHT and no HFL, so daylight and the
-camera are inferred placeholders, not verified client values.
+97.map has no GX_LIGHT and no HFL, so daylight, the camera and the baked-light Gain are inferred
+placeholders, not verified client values.
 
 Official commandlet (GUI editor closed; 18 textures + 18 meshes + 18 MICs + 4 glTF + 6 textures +
 6 MICs > 12 assets):
@@ -64,12 +80,20 @@ TEX_PREFIX = "T_LZ_97_ARCH_"
 MAT_PREFIX = "M_LZ_97_ARCH_"
 LABEL_PREFIX = "MX_LZ_97_ARCH_"
 CAMERA_LABEL = "SelectScene97Camera"
-# Inferred interior viewpoint (LXJ-527): the map has no camera/lights in 97.map. Eyes inside the
-# cave looking toward the throne/Titan cluster; rerun placement-only to adjust.
-CAMERA_LOCATION = (11500.0, -8400.0, 1400.0)
-CAMERA_TARGET = (9200.0, -12400.0, 900.0)
+# Inferred interior viewpoint (LXJ-527; re-framed in LXJ-535): the map has no camera/lights in
+# 97.map. Standing on the SE side of the circular floor looking NW at the Titan + west wall
+# (LXJ-535 candidate B: Titan larger, no L181 clipped at the right edge, roof opening smaller).
+CAMERA_LOCATION = (14100.0, -9600.0, 620.0)
+CAMERA_TARGET = (10400.0, -12800.0, 800.0)
 MASTER_OPAQUE = "M_Moxiang_Building"
 MASTER_MASKED = "M_Moxiang_Building_Masked"
+ARCH_COLORS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_arch_colors.json")
+ARCH_GLTF_DIR = os.path.join(IMPORT_DIR, "select_scene97_arch")
+OBJ_ARCH_BAKED_MASTER = "M_LZ_97_ARCH_Baked"
+# LXJ-535: measured candidate gains (editor viewport A/B at 2.0 vs 1.0, Saved/scratch/lxj534/
+# lxj535_view_a.png / lxj535_view_g1.png): 2.0 clipped the star-lit floor highlights, 1.0 reads as
+# VCL byte/255 = light multiplier (255 = full texture brightness). Inferred parameter.
+BAKED_GAIN = 1.0
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
 OBJ_IMPORT_DIR = os.path.join(IMPORT_DIR, "select_scene97")
 OBJ_MESH_PREFIX = "SM_LZ_97_OBJ_"
@@ -193,17 +217,123 @@ def ensure_color_texture(texture, slug):
     return texture
 
 
+def ensure_baked_arch_material():
+    """New arch master: Unlit two-sided Emissive = BaseTex.RGB * VertexColor.RGB * Gain.
+
+    LXJ-535: the arch glTF carries the fixed client's 97.vcl bytes in COLOR_0 (and UE's glTF
+    importer round-trips them into the mesh vertex colours); the client's exact render equation is
+    unproven, so this multiplies the sRGB texture by the VCL byte/255 as a linear light intensity
+    with an inferred ScalarParameter Gain (default 2.0). Created once and reused on reruns.
+    """
+    path = "/Game/Moxiang/" + OBJ_ARCH_BAKED_MASTER
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(existing, unreal.Material):
+            # Keep the saved Gain in step with this constant on reruns.
+            changed = False
+            mel = unreal.MaterialEditingLibrary
+            for expression in mel.get_material_expressions(existing):
+                if expression.get_class().get_name() == "MaterialExpressionScalarParameter" and \
+                        str(expression.get_editor_property("parameter_name")) == "Gain":
+                    if abs(float(expression.get_editor_property("default_value")) - BAKED_GAIN) > 1e-4:
+                        expression.set_editor_property("default_value", float(BAKED_GAIN))
+                        changed = True
+            if changed:
+                mel.recompile_material(existing)
+                unreal.EditorAssetLibrary.save_loaded_asset(existing)
+                log("%s: Gain default updated to %.2f" % (OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
+            return existing
+        log("%s exists but is not a Material; leaving it alone" % OBJ_ARCH_BAKED_MASTER)
+        return None
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(OBJ_ARCH_BAKED_MASTER, "/Game/Moxiang", unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        log("could not create %s" % OBJ_ARCH_BAKED_MASTER)
+        return None
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    mel = unreal.MaterialEditingLibrary
+    sample = mel.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    vertex_color = mel.create_material_expression(
+        material, unreal.MaterialExpressionVertexColor, -700, 220)
+    color_mask = mel.create_material_expression(
+        material, unreal.MaterialExpressionComponentMask, -520, 220)
+    color_mask.set_editor_property("r", True)
+    color_mask.set_editor_property("g", True)
+    color_mask.set_editor_property("b", True)
+    color_mask.set_editor_property("a", False)
+    gain = mel.create_material_expression(
+        material, unreal.MaterialExpressionScalarParameter, -700, 420)
+    gain.set_editor_property("parameter_name", "Gain")
+    gain.set_editor_property("default_value", float(BAKED_GAIN))
+    tex_mul = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -350, 100)
+    gain_mul = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -150, 250)
+    connect(mel, sample, "RGB", tex_mul, "A", "BaseTex RGB")
+    connect(mel, vertex_color, "", color_mask, "", "VertexColor RGB")
+    connect(mel, color_mask, "", tex_mul, "B", "VertexColor mask")
+    connect(mel, tex_mul, "", gain_mul, "A", "BaseTex*VertexColor")
+    connect(mel, gain, "", gain_mul, "B", "Gain")
+    mel.connect_material_property(gain_mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("created arch baked-light master %s (Unlit two-sided, BaseTex * VertexColor * Gain %.2f)" % (
+        OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
+    return material
+
+
+def import_arch_mesh(slug):
+    """Import one coloured arch glTF through the official Interchange glTF static-mesh pipeline."""
+    name = MESH_PREFIX + slug.upper()
+    asset_path = "/Game/Moxiang/" + name
+    existing = load_existing(name, unreal.StaticMesh)
+    if existing is not None:
+        return existing
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        log("%-24s exists but is not a StaticMesh; leaving it alone" % name)
+        return None
+    source = os.path.join(ARCH_GLTF_DIR, "%s.gltf" % slug)
+    if not os.path.exists(source):
+        log("%-24s MISSING arch glTF %s (run py Tools/prepare_select_scene97_arch.py)" % (
+            name, source))
+        return None
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "/Game/Moxiang"
+    task.destination_name = name
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    task.set_editor_property("options", make_gltf_override())
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s arch glTF import failed: %s: %s" % (name, type(error).__name__, error))
+        return None
+    mesh = unreal.EditorAssetLibrary.load_asset(asset_path)
+    if mesh is None or not isinstance(mesh, unreal.StaticMesh):
+        log("%-24s arch glTF import produced no StaticMesh" % name)
+        return None
+    log("%-24s imported arch glTF <- %s" % (name, source))
+    return mesh
+
+
 def build_arch(bm):
-    groups = json.load(open(ARCH_JSON, encoding="utf-8")).get("groups", [])
+    manifest = json.load(open(ARCH_COLORS_JSON, encoding="utf-8"))
+    groups = manifest.get("groups", [])
     if len(groups) != 18:
-        log("97_arch.json has %d groups, expected 18" % len(groups))
+        log("97_arch_colors.json has %d groups, expected 18" % len(groups))
         return 0, 0, 0
-    masters = {
-        False: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_OPAQUE),
-        True: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_MASKED),
-    }
-    if masters[False] is None:
-        log("missing master %s" % MASTER_OPAQUE)
+    master = ensure_baked_arch_material()
+    if master is None:
+        log("missing arch master %s" % OBJ_ARCH_BAKED_MASTER)
         return 0, 0, 0
     placed = 0
     textures_ok = 0
@@ -219,28 +349,34 @@ def build_arch(bm):
         else:
             log("%-14s MISSING texture source %s" % (slug, source_texture))
 
-        source_obj = os.path.join(IMPORT_DIR, entry["obj"])
-        mesh = bm.import_obj(source_obj, MESH_PREFIX + upper)
+        mesh = import_arch_mesh(slug)
         if mesh is None:
-            log("%-14s MISSING/failed mesh import %s" % (slug, source_obj))
+            log("%-14s MISSING/failed arch mesh import (glTF %s)" % (slug, entry["gltf"]))
             continue
 
         material = None
         if texture is not None:
-            masked = bool(entry.get("masked")) and masters[True] is not None
-            material = bm.make_texture_instance(MAT_PREFIX + upper,
-                                                masters[masked], texture)
+            material = bm.make_texture_instance(MAT_PREFIX + upper, master, texture)
             if material is not None:
                 materials_ok += 1
+                try:
+                    mesh.set_material(0, material)
+                    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+                except Exception as error:  # noqa: BLE001
+                    log("%-14s could not bind the mesh default material: %s" % (slug, error))
         actor = bm.place(mesh, material, LABEL_PREFIX + upper, quiet=True)
         if actor is not None:
             placed += 1
-        log("%-14s placed=%s mesh=%s material=%s texture=%s" % (
-            slug, actor is not None, MESH_PREFIX + upper,
+        try:
+            tris = int(mesh.get_num_triangles(0))
+        except Exception:  # noqa: BLE001
+            tris = -1
+        log("%-14s placed=%s mesh=%s tris=%s/%s material=%s texture=%s" % (
+            slug, actor is not None, MESH_PREFIX + upper, tris, entry["triangles"],
             material.get_name() if material is not None else "none",
             texture.get_name() if texture is not None else "none"))
-    log("arch: %d of %d group(s) placed (%d textured, %d materials)" % (
-        placed, len(groups), textures_ok, materials_ok))
+    log("arch: %d of %d group(s) placed (%d textured, %d materials, master=%s gain=%.2f)" % (
+        placed, len(groups), textures_ok, materials_ok, OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
     return placed, textures_ok, materials_ok
 
 

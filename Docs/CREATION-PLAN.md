@@ -549,3 +549,15 @@ Materials 未删；morph/UV 未做；未打包。证据见第 575 节。
 （接 LXJ-533 修正后的共享列主序导出）。门禁：arch `--check` PASS、独立探针 `colors==97.vcl 10607/10607` 与
 `pos+uv==old OBJ 10607/10607`、yaw 探针 PASS、`log_scan RESULT 0`、`preflight ready`。下一卡 LXJ-535：UE 侧改 glTF 导入 +
 烘焙光 unlit 母材质 + 披风 yaw + 机位重建 `L_CharSelect`。证据见第 576 节。
+
+
+**LXJ-535 `L_CharSelect` 重建（2026-12-18 实测）**：`Tools/build_select_scene97.py` 改从 LXJ-534 的 18 个带 `COLOR_0` glTF
+经官方 Interchange 导入 `SM_LZ_97_ARCH_*`（`Saved/Logs/select_scene97.log` 逐组三角数全等、合计 11059，修旧 OBJ 导入丢面），
+新母材质 `M_LZ_97_ARCH_Baked`（Opaque Unlit two-sided `BaseTex×VertexColor×Gain 1.0`，18 MIC 换父）；`Gain` 试 2.0 过曝后
+定 1.0，机位定 `(14100,-9600,620)→(10400,-12800,800)`（候选 `Saved/scratch/lxj534/lxj535_view_g1.png` / `lxj535_view_B.png`）。
+sanctioned close + 删 46 个旧生成资产（18 SM + 18 MIC + 10 骨骼）→ `bash Tools/build_select_scene97.sh` → `SELECT_SCENE97_BUILD:
+PASS (… actors=42 saved=True)`（0 Error/Warning）→ restart + SetupLayout。`select_scene97_check.py` 扩展母材质/网格三角数
+11059/`has_vertex_colors`/MIC 父/相机断言 → `SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`；
+PIE `SELECT_SCENE97_ANIM_PIE: PASS`（10/10）、`SELECT_PANEL: PASS`；截图 `LXJ535_select_scene97_view.png`（1,182,574 B）、
+`LXJ535_select_scene97_pie.png`（1,542,684 B）：内盘 VCL 暗绿/外圈浅褐、披风在 Titan 背后、神龛/符文壁/圆地板正常；恢复
+L_CharSelect 机位；`log_scan RESULT 0`、`preflight ready`。盲区：无原作截图逐像素对照；VCL 公式/Gain 推断；未打包。证据见第 577 节。

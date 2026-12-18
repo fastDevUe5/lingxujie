@@ -1,7 +1,7 @@
 # 任务卡：LXJ-535（character · `L_CharSelect` 重建：带 `COLOR_0` 的 18 arch glTF + 烘焙光母材质 + 披风新 yaw + 机位）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`c570643`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -89,4 +89,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 577 节；验收：`SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`、`SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`、`SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`、`SELECT_PANEL: PASS failures=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/build_select_scene97.py`（18 arch 改官方 Interchange glTF 导入、`M_LZ_97_ARCH_Baked` 母材质 `BaseTex×VertexColor×Gain 1.0`、18 MIC 换父、机位 `(14100,-9600,620)→(10400,-12800,800)`、复用已存在资产并同步 Gain）、`Tools/select_scene97_check.py`（manifest/源 glTF sha256、母材质表达式、网格三角数==manifest 11059、`has_vertex_colors`、MIC 父材质、相机常量断言）；`Content/` 重导 46 资产（不入库）：删 18 SM+18 MIC+SelectScene97 10 文件 → commandlet 重建 `L_CharSelect` 42 actors + `M_LZ_97_ARCH_Baked`。
+- 关键实测：`Saved/Logs/select_scene97.log` 18/18 arch 三角数全等（l181 3051/3051、wall_1 1052/1052 等）0 Error/Warning；独立探针 `probe_meshcounts.py` 18/18 相等；Gain 2.0 过曝→1.0（视口对比 `Saved/scratch/lxj534/lxj535_view_a.png`/`lxj535_view_g1.png`）；截图 `Saved/Screenshots/LXJ535_select_scene97_view.png`（1,182,574 B）/ `LXJ535_select_scene97_pie.png`（1,542,684 B）：内盘暗绿 vs 外圈浅褐证明 VCL 生效、Titan 披风在背后。
+- 偏差与风险：无原作截图逐像素对照；VCL 组合公式/Gain/机位/4 灯为推断；`star_L30` yaw 方向未证；fire 卡片在机位下很小/融入神龛亮区（后续视觉细化）；未改 C++/未打包。
