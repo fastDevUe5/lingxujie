@@ -16384,3 +16384,85 @@ py Tools/preflight.py
 3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
 4. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 589. LXJ-547 完成：修 Tools/audit_scene.py 研究区路径漂移并在 L_ReplicaMap17 回归（2026-12-18）
+
+### 结论
+
+- **LXJ-547 完成（修 `Tools/audit_scene.py` 研究区路径漂移并在 `L_ReplicaMap17` 回归）**：研究区 2026-12-10 重建后
+  `moxiang-study/tables/map_objects.csv` 与 `terrain/17.hfl.csv` 已不存在，`audit_scene.py` 无法运行/地面高度静默为 0。
+  - 修复（仅 `Tools/audit_scene.py`，不改检查项/阈值/其它工具）：
+    - `_props_expected()` 改读项目内冻结账本 `Saved/ReplicaMap/17/map_objects.jsonl`（`replica_map_objects.py` 输入，sha256
+      `ceb0d997…`；同样按 `enumerate` 行号、`source_name`、`EXCLUDED`、`.chr` 过滤），已核对产出的 121 个标签与
+      `Saved/ReplicaMapObjects/17/objects_plan.json` 完全相等；移除 `import csv`。
+    - `_ground_at(x, y, z)` 改用 `replica_map_objects.load_heights()`（缓存）+ `terrain_height(terrain, x, -y)` 读固定
+      `moxiang-study/extracted/Map/17.hfl`（原链 `place_objects.surface_height → moxiang_coords → build_moxiang_map` 读已不存在的
+      `terrain/17.hfl.csv` 会静默返回 0.0）；`main()` 移除 `import place_objects`。
+- **回归**（`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py`：记录当前关卡/相机 → `load_level(L_ReplicaMap17)` → 以
+  `__name__="audit_scene"` exec 并调 `main()` → 恢复原关卡/相机）：
+  `actors: 287`、`MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、
+  `WorldGrid/empty material slots: 0 []`、`hidden actors: 0 []`、`masked-needed-but-opaque buckets: 0 []`、
+  `NO_V_FLIP buckets on the verified texture: 0 wrong []`、`props below ground: 0 []`、`RESULT: PASS`、
+  `LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes`。
+- **收尾**：`bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera
+  2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、
+  windows none；截图（SlateInspector `{"ref":"w1"}`）`Saved/Screenshots/LXJ547_after_audit.png`（978,115 B）；
+  `py Tools/verify_prop_yaw_maps.py` → 仍 `PROP_YAW_MAPS: PASS ...`（数据侧回归）；`bash Tools/log_scan.sh` → `RESULT: 0
+  problem(s) worth reading`；门禁 `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、
+  `harvest up to date`、`retro OK`（125 lessons；本卡无新错误，未加 lesson）。
+- **官方机制三问**：① 机制 = 编辑器只读审计（`EditorActorSubsystem.get_all_actor...` / `get_all_level_actors`）读当前关卡；
+  数据期望来自项目冻结 ledger（`Saved/ReplicaMap/17/map_objects.jsonl`）与固定 `17.hfl`（经既有 `replica_map_objects` 采样）；
+  ② 名字 = `Tools/audit_scene.py::{_props_expected,_ground_at,main}`、`replica_map_objects.{load_heights,terrain_height}`、
+  `LXJ547_AUDIT_WRAP`；③ 差 = 无新绕路；只替换两份已消失的研究区输入为项目内冻结/固定来源。
+- **文档同步**：`Docs/SKILL-MAP-RECON.md` 自检清单 audit_scene 项改为实际契约（`actors: 287` / `MX_OBJ_ 121` / `props vs table ...
+  missing 0 extra 0` / 空槽 0 / 隐藏 0 / 被埋 0；新数据源；`masked`/`NO_V_FLIP` 空转注记）；`Docs/DATA-MAP.md` §7 期望输出与工具表
+  audit_scene 行的读取来源同步。
+
+### 验证（可复制）
+
+```bash
+bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py
+# 实测：LXJ547_AUDIT_WRAP: loaded L_ReplicaMap17=True previous=/Game/Maps/L_CharSelect
+#       actors: 287
+#         MX_LZ_ 0 | MX_OBJ_ 121
+#       props vs table: expected 121 actual 121 missing 0 extra 0
+#       WorldGrid/empty material slots: 0 []
+#       hidden actors: 0 []
+#       masked-needed-but-opaque buckets: 0 []
+#       NO_V_FLIP buckets on the verified texture: 0 wrong []
+#       props below ground: 0 []
+#       RESULT: PASS
+#       LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+py Tools/verify_prop_yaw_maps.py
+# 实测：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：`audit_scene.py` 在 `L_ReplicaMap17` 仅用当前项目内可用固定数据完整运行并 PASS（props 121 对冻结 ledger、空槽/WorldGrid 0、
+  隐藏 0、被埋 0 使用真实 HFL 高度而非 0.0、masked/NO_V_FLIP 输出无失败）；包装器自动切换关卡并恢复 `L_CharSelect` 关卡与相机
+  （`CAMERA_RESTORED=yes`）；截图、Status、数据侧回归与门禁；SKILL/DATA-MAP 同步。
+- **盲区**：
+  1. 输出 `MX_LZ_ 0`：`L_ReplicaMap17` 的 105 个 STM 桶标签是 `stm_material_000..104`（另有 terrain），`MX_LZ_*` 是旧主图标签；
+     因此 audit_scene 的 `masked-needed-but-opaque buckets` 与 `NO_V_FLIP buckets` 两项仍按旧 `17_arch.json`（96 个 `MX_LZ_*` label）
+     匹配，在本关卡 0 匹配 → 输出 0 **为空转动**，不能证明桶材质 masked / TIF 绑定正确；真实桶材质由 `replica_map_materials.py verify`
+     覆盖（本卡未跑）。修正这两项（改用 `Saved/ReplicaMapImport/17/import_plan.json` 的 stm material_names `.tif/.TIF`→14 masked 桶 +
+     `stm_material_035/043` 的 BaseTex 路径）列为下一步候选。
+  2. 被埋阈值仍是既有 `(origin.z+extent.z)-ground<=0`；audit_scene 只读 actor/材质，不验证 yaw 朝向数值/贴图像素/光照；研究区旧
+     CSV/HFL CSV 不可恢复（只换项目内冻结/固定来源）；未做 PIE/打包。
+
+### 下一步候选（按可靠性排序）
+
+1. `Tools/audit_scene.py` masked/NO_V_FLIP 两项改为 `L_ReplicaMap17` 口径（map_rebuild）：用 `Saved/ReplicaMapImport/17/import_plan.json`（stm `material_names` 后缀 `.tif/.TIF` → 14 个 masked 桶 `stm_material_*`）检查桶槽根材质 `BLEND_MASKED`，并核对 `jp_light00`/`n_grass_002` 桶的 BaseTex 指向对应 `__tif` 资产；跑 `lxj547_audit_map17.py` 期望 masked 检查 14 桶真实通过（非空转），再决定是否保留旧 17_arch 主图路径。
+2. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+4. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
