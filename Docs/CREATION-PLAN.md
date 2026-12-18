@@ -493,3 +493,16 @@ TEXCOORD_0 实测 min)/span` 把原 MOD UV 子区 u 0.004037..0.243977 v 0.00343
 actors=42`；浮窗 PIE 两次截图 `LXJ530_select_scene97_fire.png`/`LXJ530_fire_a.png`/`LXJ530_fire_b.png`（裁剪火区哈希不同、火苗形状不同，
 SubUV 在动）；`SELECT_PANEL: PASS failures=0`；`log_scan RESULT 0`、`preflight ready`。盲区：非解码 fire.anm；8 个 fire 共享同一 MIC
 同步跳动（无逐 actor Phase）；wood_lamp01 火槽静态；star/titan 动画未做；无原作截图对照；未打包。证据见第 572 节。
+
+
+**选角场景 97 动画数据落盘（LXJ-531，2026-12-18 实测）**：新增 `Tools/prepare_select_scene97_anim.py`（纯 stdlib，复用
+`Tools/prepare_103_prop_anim.py::build_model/verify_bind_geometry`，LXJ-507 管线），冻结固定客户端 4 源哈希（与 `97_objects_layout.json`
+一致）导出 2 个 skinned glTF 2.0 到 `Assets/Moxiang/ue_import/select_scene97/`：`star_001_anim.gltf`（Root+5 网格对象 joint，
+5 条 translation ×599 keys，599f/30fps/19.9333s，20v/10tri/5prim，闭合 0.0006–0.0028 m，最大位移 3.96–9.04 m）、
+`97_titan_mang_anim.gltf`（Root+10 骨，1 蒙皮 mesh 158v/208tri/2prim，6 条 rotation ×85 keys，85f/30fps/2.8s，闭合 0.32–6.23°，
+最大摆幅 1.39–29.16°）；写 `Assets/Map/scene97/97_anim_layout.json`（stats/通道闭合与位移/10 animated placements + 9 static）。
+绑定姿态与静态导出器及 LXJ-528 落盘静态 glTF 逐顶点误差 0.0。`--check` → `SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: …;
+10 animated placements; bind geometry == static)`；独立探针 `Saved/scratch/lxj531_verify_anim.py` → `SELECT_SCENE97_ANIM_VERIFY:
+PASS (2 glTF: star_001 5ch/599f/19.9333s, 97_titan_mang 6ch/85f/2.8s; bind geometry == static; 10 animated placements)`；`log_scan
+RESULT 0`、`preflight ready`。盲区：未导入/播放（下一卡）；未逐帧对照原作；titan 循环闭合最大 6.23°；fire/wood_lamp morph/UV 轨未做；
+未打包。证据见第 573 节。

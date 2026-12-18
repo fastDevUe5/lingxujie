@@ -1,7 +1,7 @@
 # 任务卡：LXJ-531（character · 97 动画数据落盘：star_001 + 97_titan_mang 的 `.mod/.anm` → 带单段循环动画的 skinned glTF + 动画布局 JSON）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`a83e54d`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -74,7 +74,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 573 节；验收：待填。
-- 修改：新增 `Tools/prepare_select_scene97_anim.py`、2 个 `*_anim.gltf`、`97_anim_layout.json`、独立探针；文档。
-- 盲区：未导入/播放；未逐帧对照原作；titan 循环闭合最大 6.2°；morph/UV 轨未做；未打包。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 573 节；验收：`SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements; bind geometry == static)`、独立探针 `SELECT_SCENE97_ANIM_VERIFY: PASS`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：新增 `Tools/prepare_select_scene97_anim.py`、`Assets/Moxiang/ue_import/select_scene97/{star_001_anim,97_titan_mang_anim}.gltf`（74,260 B / 34,791 B）、`Assets/Map/scene97/97_anim_layout.json`（7,061 B）、独立探针；文档 §31/PLAN。
+- 盲区：未导入/播放；未逐帧对照原作；titan 循环闭合最大 6.23°；star 位移 3.96–9.04 m；fire/wood_lamp morph/UV 轨未做；未打包。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 573 节。

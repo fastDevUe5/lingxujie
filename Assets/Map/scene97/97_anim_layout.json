@@ -1,0 +1,319 @@
+{
+ "animated_placements": [
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/97_titan_mang_anim.gltf",
+   "label": "MX_LZ_97_OBJ_97_TITAN_MANG_L13",
+   "line": 13,
+   "model": "97_titan_mang"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L22",
+   "line": 22,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L23",
+   "line": 23,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L24",
+   "line": 24,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L25",
+   "line": 25,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L26",
+   "line": 26,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L27",
+   "line": 27,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L28",
+   "line": 28,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L29",
+   "line": 29,
+   "model": "star_001"
+  },
+  {
+   "anim": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "label": "MX_LZ_97_OBJ_STAR_001_L30",
+   "line": 30,
+   "model": "star_001"
+  }
+ ],
+ "models": {
+  "97_titan_mang": {
+   "anm": "97_titan_mang.anm",
+   "bind_vs_landed_static": {
+    "NORMAL": 0.0,
+    "POSITION": 0.0,
+    "TEXCOORD_0": 0.0
+   },
+   "bind_vs_static_exporter": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "channels": [
+    {
+     "closure": 1.2625,
+     "keys": 85,
+     "max_from_first": 4.7234,
+     "node": "Bone23",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    },
+    {
+     "closure": 1.7359,
+     "keys": 85,
+     "max_from_first": 14.3577,
+     "node": "Bone24",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    },
+    {
+     "closure": 4.1047,
+     "keys": 85,
+     "max_from_first": 29.1642,
+     "node": "Bone25",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    },
+    {
+     "closure": 0.3166,
+     "keys": 85,
+     "max_from_first": 1.3912,
+     "node": "Bone18",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    },
+    {
+     "closure": 0.8462,
+     "keys": 85,
+     "max_from_first": 13.3503,
+     "node": "Bone20",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    },
+    {
+     "closure": 6.2291,
+     "keys": 85,
+     "max_from_first": 26.4879,
+     "node": "Bone21",
+     "path": "rotation",
+     "t_end": 2.8,
+     "t_start": 0.0,
+     "unit": "deg"
+    }
+   ],
+   "gltf": "Assets/Moxiang/ue_import/select_scene97/97_titan_mang_anim.gltf",
+   "gltf_bytes": 34791,
+   "gltf_sha256": "af273fce40792e22bb1d7555b6bd9488f054c8dc3bf249c8a2d55367c0b9c2d7",
+   "stats": {
+    "animated_joints": 6,
+    "bones": 10,
+    "channels": 6,
+    "duration_s": 2.8,
+    "fps": 30,
+    "frame0_max_error": 0.0117,
+    "frames": 85,
+    "joints": 11,
+    "materials": [
+     "titanA_v3_c.tif"
+    ],
+    "object_joints": 0,
+    "primitives": 2,
+    "rigid_pieces": 0,
+    "skinned_pieces": 1,
+    "triangles": 208,
+    "vertices": 158
+   }
+  },
+  "star_001": {
+   "anm": "star_001.anm",
+   "bind_vs_landed_static": {
+    "NORMAL": 0.0,
+    "POSITION": 0.0,
+    "TEXCOORD_0": 0.0
+   },
+   "bind_vs_static_exporter": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "channels": [
+    {
+     "closure": 0.00278,
+     "keys": 599,
+     "max_from_first": 7.109984,
+     "node": "mindle01",
+     "path": "translation",
+     "t_end": 19.933332,
+     "t_start": 0.0,
+     "unit": "m"
+    },
+    {
+     "closure": 0.001562,
+     "keys": 599,
+     "max_from_first": 9.040684,
+     "node": "mindle02",
+     "path": "translation",
+     "t_end": 19.933332,
+     "t_start": 0.0,
+     "unit": "m"
+    },
+    {
+     "closure": 0.002529,
+     "keys": 599,
+     "max_from_first": 6.652979,
+     "node": "mindle03",
+     "path": "translation",
+     "t_end": 19.933332,
+     "t_start": 0.0,
+     "unit": "m"
+    },
+    {
+     "closure": 0.000581,
+     "keys": 599,
+     "max_from_first": 3.958928,
+     "node": "mindle04",
+     "path": "translation",
+     "t_end": 19.933332,
+     "t_start": 0.0,
+     "unit": "m"
+    },
+    {
+     "closure": 0.001181,
+     "keys": 599,
+     "max_from_first": 4.023072,
+     "node": "mindle05",
+     "path": "translation",
+     "t_end": 19.933332,
+     "t_start": 0.0,
+     "unit": "m"
+    }
+   ],
+   "gltf": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
+   "gltf_bytes": 74260,
+   "gltf_sha256": "e6c9d43b61bcb9c3f0e756748ca96075528d9d538d2f5e21ba47c8c7b4470079",
+   "stats": {
+    "animated_joints": 5,
+    "bones": 0,
+    "channels": 5,
+    "duration_s": 19.933333,
+    "fps": 30,
+    "frame0_max_error": 0.0018,
+    "frames": 599,
+    "joints": 6,
+    "materials": [
+     "star_001.tga"
+    ],
+    "object_joints": 5,
+    "primitives": 5,
+    "rigid_pieces": 5,
+    "skinned_pieces": 0,
+    "triangles": 10,
+    "vertices": 20
+   }
+  }
+ },
+ "note": "generated by Tools/prepare_select_scene97_anim.py from fixed client .mod/.anm (prepare_103_prop_anim.build_model, LXJ-507 pipeline); do not hand edit",
+ "placement_counts": {
+  "97_titan_mang": 1,
+  "animated": 10,
+  "fire": 8,
+  "star_001": 9,
+  "static": 9,
+  "wood_lamp01": 1
+ },
+ "schema": 1,
+ "source": {
+  "sha256": {
+   "97_titan_mang.anm": "399e3a7b56862066a8e554f4095d82a32874c1c12f6114323e1a97fb1064b1c5",
+   "97_titan_mang.mod": "6d02f8b03d64cbf2cde5d7f2ad78ea1b3c80e57f02fbfcf739bf8b99341061bd",
+   "star_001.anm": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3",
+   "star_001.mod": "9a0220b0c64885126a0cc24613945e1d72c32a8773b85170b19e6242fb1f162c"
+  }
+ },
+ "static_layout": {
+  "file": "Assets/Map/scene97/97_objects_layout.json",
+  "sha256": "764c12c712c347e9c4a3915c1208a239a8de785c5f1a235ffde47e5044604769"
+ },
+ "static_placements": [
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L14",
+   "line": 14,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L15",
+   "line": 15,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L16",
+   "line": 16,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L17",
+   "line": 17,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L18",
+   "line": 18,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L19",
+   "line": 19,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L20",
+   "line": 20,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_FIRE_L21",
+   "line": 21,
+   "model": "fire"
+  },
+  {
+   "label": "MX_LZ_97_OBJ_WOOD_LAMP01_L31",
+   "line": 31,
+   "model": "wood_lamp01"
+  }
+ ]
+}

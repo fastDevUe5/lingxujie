@@ -1281,3 +1281,46 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   map17 推断；两帧截图只证明在动，未逐格校验 8 格顺序/速率；fire 仍为 1 面 2 三角单卡（非 map17 3 张十字卡）；`ensure_fire_material`
   对已存在资产直接复用，若 `fire.gltf` UV 将来变化，check 会报 UV 常量不匹配，但需手工删 `M_LZ_97_OBJ_FireCard` 再建；无原作截图对照；
   未做碰撞/可行走验证/打包/cook。
+
+
+## 31. LXJ-531：选角场景 97 动画数据落盘（star_001 + 97_titan_mang → skinned glTF 单段动画，2026-12-18 实测）
+
+- 固定客户端（CN2025 只读）4 源 SHA-256 冻结（与 `97_objects_layout.json` `source.sha256` 一致）：`star_001.mod` `9a0220b0…`、
+  `star_001.anm` `a1ef5d15…`、`97_titan_mang.mod` `6d02f8b0…`、`97_titan_mang.anm` `399e3a7b…`；layout 记录
+  `static_layout.sha256`（`97_objects_layout.json` 文件哈希）。
+- 新增 `Tools/prepare_select_scene97_anim.py`（纯 stdlib；复用 LXJ-507 已验收的 `Tools/prepare_103_prop_anim.py::build_model/
+  verify_bind_geometry`，只把 `asset.generator` 标为 `LingXuJie 97 object anim exporter`）导出 2 个 skinned glTF 2.0（内嵌 base64 buffer、
+  单段 animation、`canonical` JSON）到 `Assets/Moxiang/ue_import/select_scene97/`：
+  - `star_001_anim.gltf`（74,260 B）：5 个 mesh 对象 `mindle01..05` 直接作 joint（Root + 5 object joints，0 骨骼），5 条 translation 通道
+    ×599 keys，599 帧 / 30 fps / 19.933333 s，20v/10tri/5 prim，material `star_001.tga`，frame0_max_error 0.0018，首尾闭合
+    0.0006–0.0028 m，相对首帧最大位移 3.96–9.04 m（漂浮星芒轨迹）；通道顺序 `mindle01..05`。
+  - `97_titan_mang_anim.gltf`（34,791 B）：Root + 10 骨（`Bone27,Bone28,Bone23,Bone24,Bone25,Bone26,Bone18,Bone20,Bone21,Bone22`），
+    1 个 physique 蒙皮 mesh `c`（158v/208tri/2 prim，material `titanA_v3_c.tif`），6 条 rotation 通道（`Bone23/Bone24/Bone25/Bone18/
+    Bone20/Bone21`）×85 keys，85 帧 / 30 fps / 2.8 s，frame0_max_error 0.0117，首尾闭合 0.32–6.23°（`Bone21` 最大 6.23°），
+    相对首帧最大摆幅 1.39–29.16°。
+  - 绑定姿态几何：`verify_bind_geometry` 与静态导出器误差 0.0；与 LXJ-528 落盘静态 glTF（`select_scene97/star_001.gltf` /
+    `97_titan_mang.gltf`）按属性组比较 POSITION/NORMAL/TEXCOORD_0 误差 0.0（星 5 组/每组 4v，泰坦 1 组/158v）。
+- 落盘 `Assets/Map/scene97/97_anim_layout.json`（7,061 B）：schema、source sha256（4 项）、static_layout sha256、models（gltf/bytes/sha256/
+  stats/channels（node/path/keys/t_start/t_end/closure/unit/max_from_first）/bind 误差）、`animated_placements` 10 条（titan L13 +
+  star L22–L30，含 label `MX_LZ_97_OBJ_<MODEL>_L<line>` 与 anim 路径）、`static_placements` 9 条（fire 8 + wood_lamp01 1）、
+  `placement_counts`。
+- 验证：`py Tools/prepare_select_scene97_anim.py` → `SELECT_SCENE97_ANIM_PREPARE: WROTE (2 models: star_001 20v/10tri 5ch 599f
+  19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements)`；`py Tools/prepare_select_scene97_anim.py --check` →
+  `SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s;
+  10 animated placements; bind geometry == static)`；独立探针 `py Saved/scratch/lxj531_verify_anim.py`（不导入导出器，直接解析 glTF/
+  buffer/layout/源哈希）→ `SELECT_SCENE97_ANIM_VERIFY: PASS (2 glTF: star_001 5ch/599f/19.9333s, 97_titan_mang 6ch/85f/2.8s; bind
+  geometry == static; 10 animated placements)`（探针初版把唯一属性组数当 primitives 数、把单组顶点当总顶点，修探针后 PASS；导出物与
+  layout 未改）。门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、
+  `harvest_skill --check up to date`、`retro check OK`（109 lessons；本块纯数据，无编辑器/重启/新教训）。
+- 官方机制三问：
+  1. 官方机制：沿用项目已验收 LXJ-507 动画管线 `prepare_103_prop_anim.build_model`（glTF 2.0 `skins` + `inverseBindMatrices` +
+     `animations` LINEAR 采样 + 内嵌 base64 buffer；ANM 局部关键帧时间 `(ticks-160)/4800` 30 fps、四元数 `(-qx,qy,qz,qw)`、Root joint +
+     骨骼/网格对象 joint、刚性件权重 1.0、physique 顶点映射）与 `verify_bind_geometry` 静态绑定姿态校验；本卡纯数据，未走 UE 导入。
+  2. 官方名字：`prepare_103_prop_anim.build_model` / `verify_bind_geometry`、`export_mod_anim_gltf.parse_mod` / `parse_anm`、
+     `prepare_103_props.parse_mod_objects`、glTF 2.0 `skins` / `inverseBindMatrices` / `animations` / `samplers` / `channels`。
+  3. 与官方差：未解码 ANM 第四轨（morph/UV：`fire.anm` 16 mesh keys、`wood_lamp01.anm` 30 mesh keys/UV 动画未导出）；未导入 UE/未播放
+     （下一卡）；未与固定客户端实际播放逐帧对照（时间/四元数约定沿用 LXJ-507 推导）；`star_001` 19.93 s、`97_titan_mang` 2.8 s 按原始
+     末帧循环，titan `Bone21` 循环闭合差 6.23° 属数据原样；骨骼名沿用 GBK 解码（两侧一致）。
+- 盲区：**未导入 UE、未播放**（下一卡：Interchange → SkeletalMesh + AnimSequence + SkeletalMeshActor 单节点循环）；无原作选角截图
+  逐帧对照；titan 循环闭合 0.32–6.23° 可能有轻微跳变（数据原样）；star 5 条位置轨 19.93 s 内相对首帧最大位移 3.96–9.04 m（原数据，
+  是否会飞进/飞出当前机位需导入播放后目视）；`fire.anm`/`wood_lamp01.anm` 的 morph/UV 轨未做；未打包/cook。
