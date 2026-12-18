@@ -11,22 +11,23 @@ What it does, once per run (idempotent):
     Specular constant 0 when the MOD material block's fShineStrength is 0 (M_Char_*_nospec) and the
     UE default when it is not (21210 shine 7.0, gum2 block 0 shine 0.8), two_sided from dwFlag bit
     0x100 (MATERIAL_TYPE_2SIDE), opaque, StaticMesh usage (k01 also SkeletalMesh);
-  * 13 models imported through the official Interchange glTF path with a pipeline override
+  * 14 models imported through the official Interchange glTF path with a pipeline override
     (import_materials off, flat destination, asset name from the table) into
     /Game/Moxiang/Skeletal/CharMakeWeapons/<stem>/<asset>;
   * every material slot points at the matching M_Char_* asset (static_materials /
     SkeletalMaterial array), the skinned 拳 pair gets its Importer PhysicsAsset reference cleared
     (preview parts do not simulate physics; LXJ-512 measured how an Interchange PhysicsAsset
     inflates the component bounds).
-  * LXJ-517: male sword 11210 -> SM_CreationWeaponSwordM (bone-local mirrored mesh); its two gum2
-    blocks pick M_Char_gum2 (shine 0.8) / M_Char_gum2_nospec (shine 0) by the block's shine.
+  * LXJ-517: male sword 11210 -> SM_CreationWeaponSwordM (bone-local mirrored mesh); LXJ-520: female
+    sword w11210 -> SM_CreationWeaponSwordW (same bone-local mirrored rule); their two gum2 blocks
+    pick M_Char_gum2 (shine 0.8) / M_Char_gum2_nospec (shine 0) by the block's shine.
 
         py Tools/build_creation_weapons.py --verify-inputs       # no editor: source blocks vs table
         bash Tools/uepy.sh Tools/build_creation_weapons.py --check
         bash Tools/uepy.sh Tools/build_creation_weapons.py --only 15210,19210   # pilot
-        Tools/import_creation_weapons.sh                         # commandlet, GUI closed (13 models)
+        Tools/import_creation_weapons.sh                         # commandlet, GUI closed (14 models)
 
-Expected last line: CREATION_WEAPONS_BUILD: PASS (13/13).
+Expected last line: CREATION_WEAPONS_BUILD: PASS (14/14).
 """
 
 import os

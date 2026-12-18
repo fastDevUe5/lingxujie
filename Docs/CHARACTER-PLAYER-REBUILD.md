@@ -165,7 +165,7 @@ PIE 实测（`L_ReplicaMap17`、`StartPIE` `{"options":{}}`）：
 - 过程：修改 `LXJCharacter.cpp` 后 `live_compile.ps1` 成功；`LXJFrontEndModes.cpp` 静态表路径变量在 Live Coding 后读成 null
   （`weapon mesh missing ((null))`）→ 改内联字面量 → `editor_restart.py --action close`（reason 不含 compile）→ `build_all.sh --skip-level`
   （`Result: Succeeded`，模块 13:33:02）→ `EditorGuard -Action restart` → `SetupLayout.ps1`。
-- 盲区：无客户端同机位像素对照；女性创建 row 0 共享 `SM_PlayerSword` 未做观感验证（w11210 未导出，女性线暂停）；世界玩家服装仍为
+- 盲区：无客户端同机位像素对照；女性创建 row 0 已由 LXJ-520 换为 `SM_CreationWeaponSwordW`（见 CHARACTER-WEAPON §11）；世界玩家服装仍为
   23250/27250（未换创建默认 23000/27000）；4 clip 未改持械 walk/run；旧 `m_character_stand/SK_Man` 未重建；未跑 `run_tests.sh`；
   未做打包/cook。
 

@@ -4,12 +4,12 @@ Run inside the editor through the uepy bridge:
 
     bash Tools/uepy.sh Tools/creation_weapons_check.py
 
-* Editor world (no PIE): verifies the 13 weapon assets and the 7 materials under
+* Editor world (no PIE): verifies the 14 weapon assets and the 7 materials under
   /Game/Moxiang/Skeletal/CharMakeWeapons - classes, material slots, two_sided, Specular constant,
-  texture sample, usage flag, bone counts, PhysicsAsset cleared, and (LXJ-517) that every static
-  mesh's bounds equal its bone-local glTF (the mesh was exported as raw * inv(node_matrix)):
+  texture sample, usage flag, bone counts, PhysicsAsset cleared, and (LXJ-517/LXJ-520) that every
+  static mesh's bounds equal its bone-local glTF (the mesh was exported as raw * inv(node_matrix)):
 
-      CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0
+      CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0
 
 * Floating PIE on L_CharMake: drives LingXuJie.CharMakeWeapon <sex> <row> (the same ApplyAppearance
   the panel's ApplyToPreview calls, hair/face 0) through 6 rows x 2 sexes and reads back which
@@ -45,6 +45,8 @@ MATERIAL_BY_TEXTURE = {row[1]: row for row in MATERIALS}
 MESHES = (
     ("11210", "SM_CreationWeaponSwordM", "static",
      {"11210_mat0": "M_Char_gum2", "11210_mat1": "M_Char_gum2_nospec"}, 0),
+    ("w11210", "SM_CreationWeaponSwordW", "static",
+     {"w11210_mat0": "M_Char_gum2", "w11210_mat1": "M_Char_gum2_nospec"}, 0),
     ("13210", "SK_CreationWeaponKwonM", "skeletal",
      {"13210_mat0": "M_Char_k01_2s_nospec", "13210_mat1": "M_Char_k01_2s_nospec"}, 95),
     ("w13210", "SK_CreationWeaponKwonW", "skeletal",
@@ -63,7 +65,7 @@ MESHES = (
 
 # PIE: component name, row, attach bone, male mesh, female mesh
 STATIC_ROWS = (
-    ("CreationWeapon", 0, "Bone_R", "SM_CreationWeaponSwordM", "SM_PlayerSword"),
+    ("CreationWeapon", 0, "Bone_R", "SM_CreationWeaponSwordM", "SM_CreationWeaponSwordW"),
     ("CreationWeaponDo", 2, "Bone_R", "SM_CreationWeaponDoM", "SM_CreationWeaponDoW"),
     ("CreationWeaponChang", 3, "Bone_R", "SM_CreationWeaponChangM", "SM_CreationWeaponChangW"),
     ("CreationWeaponGung", 4, "Bone_L", "SM_CreationWeaponGungM", "SM_CreationWeaponGungW"),

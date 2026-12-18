@@ -391,3 +391,10 @@ meshes=13 materials=7 problems=0`、`CREATION_WEAPONS_PIE: PASS`、截图 `LXJ51
 无眼。`build_character.texture_variant/ensure_texture(ext)` + 导入戳重导 + `build_creation_parts --materials-only` + commandlet
 `import_creation_textures.sh`（34/34，幂等）+ `creation_textures_check.py`（PASS faces=15 hair=16 skipped=1）；PIE 截图
 `LXJ518_charmake_male.png` 眼睛可见、发丝正确。证据见第 560 节。
+
+**创建预览女性剑 `w11210` 骨局部镜像导入（LXJ-520，2026-12-18 实测）**：创建武器行 0 女件由共享男剑 `SM_PlayerSword` 换成女性源
+`w11210` 的骨局部镜像网格 `SM_CreationWeaponSwordW`（`export_creation_weapons.py` 14 件，`LXJFrontEndModes.cpp` row 0 女路径、
+`LXJCreationWidget.cpp` 期望、`creation_weapons_check.py` 14 网格/PIE 女 row0）；commandlet `CREATION_WEAPONS_BUILD: PASS (14/14)`
+两遍 + UBT 模块 13:44:50；编辑器 `CREATION_WEAPONS: PASS meshes=14 materials=7`、浮窗 PIE `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2`、
+`CHARMAKE_PANEL: PASS failures=0`；截图 `LXJ520_charmake_female_sword.png`（侠女绿袍右手持 w11210）。盲区：无原作女性创建界面截图；
+w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握持只做 PIE 人工确认）。证据见第 562 节。

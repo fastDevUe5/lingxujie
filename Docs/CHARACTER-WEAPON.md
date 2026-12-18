@@ -309,7 +309,63 @@ py Tools/preflight.py
   `harvest_skill --check up to date`、`retro check OK (99 lessons, L098/L099)`。
 
 **盲区**：无与原客户端同姿态同机位像素对照（截图仅与离线镜像等式/旧图对照）；4 条 clip 仍是 `m001/m002/m003 + m_gum_01`（未改持械
-walk/run 动作）；女性创建 row 0 共享 `SM_PlayerSword` 路径会换用同一骨局部镜像网格，只过名称/面板读回（`CREATION_WEAPONS_PIE`），
-未做女性持剑位置观感验证（w11210 未导出，女性线暂停；11210 的 `node_matrix` 是男 `Bip01 R Hand` 绑定矩阵）；世界玩家服装仍为
+walk/run 动作）；女性创建 row 0 已由 LXJ-520 换为 `SM_CreationWeaponSwordW`（w11210 骨局部镜像，见 §11）；世界玩家服装仍为
 23250/27250（不换创建默认 23000/27000，世界外观继续暂停）；旧 `m_character_stand/SK_Man` 资产保留未重建；未跑 `run_tests.sh`
 （无玩法逻辑改动，仅 C++ 旋转常量与静态路径表）；未做打包/cook。
+
+## 11. 创建预览女性剑 `w11210` 骨局部镜像导入 `SM_CreationWeaponSwordW`（LXJ-520，2026-12-18）
+
+**背景**：LXJ-517/519 遗留——创建武器行 0（剑）的女件仍用共享男件 `SM_PlayerSword`（LXJ-519 后为男 11210 的骨局部镜像网格；
+女性源是 `w11210.mod`：0 骨 190v/310tri、2 个 `gum2.tga` 块 `flag=0x1` shine 0.8/0.0、与 11210 同拓扑但长度不同（导出骨局部
+UE extent `(15.19,65.89,2.85)` cm vs 男 `(13.45,78.97,4.21)`））。
+
+**改动**：
+- `Tools/export_creation_weapons.py`：`WEAPONS` 加 `w11210 → SM_CreationWeaponSwordW`（row 0 female static；共 14 件）；
+  `replica_model_gltf.build_model(..., bone_local=True)` + `mirror_gltf_x`（与男剑同规则：`raw × inv(node_matrix)` 再镜像）。
+  注意 `w11210` 的 `node_matrix` **不等于**女性 rig（`w_hair01`/`w_body01`/`w23000`/`w_hand01` 等 96 骨 mod）的
+  `Bip01 R Hand` 绑定矩阵（max diff 24.8；女性静态件里只有 `w_17250`/`w21210_r/l` 精确等于骨绑定矩阵），按客户端公式对存储矩阵原样
+  应用 `inv(node_matrix)`，不替换为骨绑定。
+- 重导 `Assets/Moxiang/ue_import/batch/creation_weapons/w11210.gltf`（文本；其它 13 件字节不变）。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：`PREVIEW_WEAPON_COMPONENTS` row 0 女路径 →
+  `/Game/Moxiang/Skeletal/CharMakeWeapons/w11210/SM_CreationWeaponSwordW.SM_CreationWeaponSwordW`；
+  `Source/LingXuJie/LXJCreationWidget.cpp`：`WeaponExpect` row 0 女名 → `SM_CreationWeaponSwordW`。
+- `Tools/creation_weapons_check.py`：`MESHES` 加 `w11210`（14 网格/7 材质）；`STATIC_ROWS` 女 row 0 → `SM_CreationWeaponSwordW`。
+- 官方 commandlet 导入（关 GUI 编辑器）：`bash Tools/import_creation_weapons.sh` → `CREATION_WEAPONS_BUILD: PASS (14/14)`，
+  二次跑仍 PASS 14/14（幂等）；UBT `bash Tools/build_all.sh --skip-level`（`Result: Succeeded`，模块 13:44:50）→ 重开编辑器。
+
+**验证（2026-12-18 实测）**：
+
+```bash
+py Tools/export_creation_weapons.py
+# 实测：w11210 static SM_CreationWeaponSwordW 1 prim(s) w11210_mat0, w11210_mat1；CREATION_WEAPONS_EXPORT: PASS (14/14 models written to …)
+py Tools/export_creation_weapons.py --check
+# 实测：w11210 static SM_CreationWeaponSwordW err_pos=0.00e+00 err_nrm=0.00e+00 bone_local=2.69e-08 OK；CREATION_WEAPONS_EXPORT: PASS (14/14 models)
+py Tools/build_creation_weapons.py --verify-inputs
+# 实测：w11210 2 block(s): gum2.tga flag=0x1 shine=0.8 -> M_Char_gum2; gum2.tga flag=0x1 shine=0.0 -> M_Char_gum2_nospec；weapon mod sources: 14 models, 18 material blocks checked, 7 materials in plan；CREATION_WEAPONS_INPUTS: PASS
+bash Tools/import_creation_weapons.sh
+# 实测：CREATION_WEAPONS_BUILD: PASS (14/14)；CREATION_WEAPONS_IMPORT: PASS（Saved/Logs/creation_weapons_import.log）；第二遍仍 PASS (14/14)
+bash Tools/uepy.sh Tools/creation_weapons_check.py
+# 实测：BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85)；CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0（BOUNDS 12 行）
+bash Tools/uepy.sh Tools/creation_weapons_check.py   # 浮窗 PIE
+# 实测：STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW；CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py   # 浮窗 PIE
+# 实测：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO weapon: male … mesh SM_CreationWeaponSwordM, cancel male=1 female=0
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 截图：浮窗 PIE 发 `LingXuJie.CharMakeWeapon 1 0` 后 HighResShot → `Saved/Screenshots/LXJ520_charmake_female_sword.png`
+  （侠女绿袍在客栈大厅，右手握 `w11210` 剑、剑柄在手、剑身斜向下，无错位拉伸）。
+- 回归：`StopPIE` → 创建机位 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0` → `Status.ps1`：
+  level L_CharMake 65 actors、windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、
+  `harvest_skill --check up to date`、`retro check OK (100 lessons, L100)`。过程：`editor_restart.py --action close` ×2（commandlet 14 件 +
+  幂等复跑）→ `import_creation_weapons.sh` → `build_all.sh --skip-level` → `EditorGuard restart` → `SetupLayout`。
+
+**盲区**：无原作女性创建界面截图逐像素对照（仅按客户端公式导出 + PIE 截图人工确认握持观感）；`w11210.node_matrix` 与女性 96 骨 rig
+的 `Bip01 R Hand` 绑定矩阵不相等（见上），握持姿态/位置未与客户端实际渲染对照；女性 row 0 仍挂 `Bone_R` 无额外偏移（客户端
+`ShowWeapon` 语义）；其余武器行既有现象（w15210 较小、拳/弓站姿根骨抬高、shine 只做 0/非 0、`w_face07` 缺源）未改；未跑 `run_tests.sh`
+（无玩法逻辑/反射改动，仅 C++ 静态字符串路径与检查期望）；未做打包/cook。

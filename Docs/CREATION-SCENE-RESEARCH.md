@@ -932,3 +932,21 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 未与真实客户端创建界面截图逐像素对照（仅对齐参考裁切 `Docs/reference/charmake_front.png` 的可见特征）；`M_Char_m_face01`
 仍是不透明面材质（未接 TIF alpha 的透明眼睑路径，LXJ-410 只在旧 replica 角色上做过）；女性其它发型/脸型仅过规则读回未逐项目检；
 未跑 `run_tests.sh`（无 C++ 改动）。
+
+## 20. LXJ-520：创建预览女性剑 `w11210` 骨局部镜像导入（2026-12-18 实测）
+
+- 创建武器行 0 女件换女性源 `w11210.mod`：0 骨 190v/310tri、2 个 `gum2.tga` 块（`flag=0x1` shine 0.8/0.0 → `M_Char_gum2`/`M_Char_gum2_nospec`），
+  与 `11210` 同拓扑但长度不同（导出骨局部 UE extent `(15.19,65.89,2.85)` cm vs 男 `(13.45,78.97,4.21)`）。
+- `Tools/export_creation_weapons.py` 加 `w11210 → SM_CreationWeaponSwordW`（14 件），同 LXJ-517 规则 `raw × inv(node_matrix)` + mirror-x；
+  `w11210` 的 `node_matrix` 不等于女性 rig（w_hair01/w_body01 等）的 `Bip01 R Hand` 绑定矩阵（max diff 24.8；只有 w_17250/w21210_r/l 精确相等），
+  按客户端公式原样用存储矩阵。`LXJFrontEndModes.cpp` row 0 女路径 → `.../CharMakeWeapons/w11210/SM_CreationWeaponSwordW`；
+  `LXJCreationWidget.cpp` `WeaponExpect` 同步；`creation_weapons_check.py` `meshes=14`、PIE 女 row0 `SM_CreationWeaponSwordW`。
+- 验证：`py Tools/export_creation_weapons.py --check` → `CREATION_WEAPONS_EXPORT: PASS (14/14 models)`（w11210 `bone_local=2.69e-08`）；
+  `py Tools/build_creation_weapons.py --verify-inputs` → 14 models / 18 blocks / 7 materials PASS；commandlet `bash Tools/import_creation_weapons.sh`
+  → `CREATION_WEAPONS_BUILD: PASS (14/14)` 两遍（幂等）；UBT `build_all.sh --skip-level` `Result: Succeeded`（模块 13:44:50）+ 重开编辑器；
+  `creation_weapons_check.py` 编辑器 `CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0`（`BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85)`），
+  浮窗 PIE `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`（`STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW`）；
+  `charmake_panel_check.py` `CHARMAKE_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ520_charmake_female_sword.png`
+  （侠女绿袍右手持 w11210）；`charmake_scene_check.py` PASS、创建机位恢复 `2624,-1853,156 yaw 0.3 pitch -6.4`、`log_scan RESULT 0`、`preflight ready`。
+- 盲区：无原作女性创建界面截图可逐像素对照；w11210 `node_matrix` 与女性骨绑定不等（握持观感只做 PIE 截图人工确认）；女性 row 0 挂
+  `Bone_R` 无额外偏移；其余武器既有现象未改；未跑 `run_tests.sh`（无玩法逻辑/反射改动）；未做打包/cook。证据见第 562 节。

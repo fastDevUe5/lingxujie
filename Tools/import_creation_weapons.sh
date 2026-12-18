@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# LXJ-513: import the 12 creation-preview weapon models + 5 materials through the official
+# LXJ-513/LXJ-520: import the 14 creation-preview weapon models + 7 materials through the official
 # pythonscript commandlet. The GUI editor must be closed (batch import rule for >12 assets).
 #
 #   bash Tools/import_creation_weapons.sh
 # Expects the mirrored glTFs: py Tools/export_creation_weapons.py
-# Prints CREATION_WEAPONS_BUILD: PASS (12/12) and CREATION_WEAPONS_IMPORT: PASS.
+# Prints CREATION_WEAPONS_BUILD: PASS (14/14) and CREATION_WEAPONS_IMPORT: PASS.
 # Keep this file ASCII-only.
 
 set -euo pipefail

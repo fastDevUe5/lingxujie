@@ -1,7 +1,7 @@
 # 任务卡：LXJ-520（character · 创建预览女性剑 `w11210` 骨局部镜像导入）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`d947bcc`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -114,5 +114,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 562 节；验收：<PASS/FAIL 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 562 节 / `Docs/CHARACTER-WEAPON.md` §11 / `Saved/Screenshots/LXJ520_*.png`
+- 提交：见 `Docs/NEXT-SESSION.md` 第 562 节；验收：PASS（`CREATION_WEAPONS_EXPORT: PASS (14/14 models)`（w11210 `bone_local=2.69e-08`）；`CREATION_WEAPONS_INPUTS: PASS`（14 models / 18 blocks / 7 materials）；`CREATION_WEAPONS_BUILD: PASS (14/14)` ×2（幂等）；`CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0`（`BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85)`）；浮窗 PIE `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`（`STATIC sex 1 CreationWeapon row 0 mesh=SM_CreationWeaponSwordW`）；`CHARMAKE_PANEL: PASS failures=0`（`static=12/12`）；`CHARMAKE_SCENE: PASS failures=0`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：`Tools/export_creation_weapons.py`（`WEAPONS` 加 `w11210 → SM_CreationWeaponSwordW`）、新增 `Assets/Moxiang/ue_import/batch/creation_weapons/w11210.gltf`、`Tools/creation_weapons_check.py`（MESHES/STATIC_ROWS `meshes=14`）、`Tools/build_creation_weapons.py`/`import_creation_weapons.sh` 注释计数、`Source/LingXuJie/LXJFrontEndModes.cpp` row 0 女路径、`Source/LingXuJie/LXJCreationWidget.cpp` `WeaponExpect` row 0 女名。
+- 偏差/过程：`w11210.node_matrix` 与女性 96 骨 rig 的 `Bip01 R Hand` 绑定矩阵不等（max diff 24.8），按客户端公式对存储矩阵原样 `inv`，不替换骨绑定（记 L100）；commandlet 导入后 UBT `build_all.sh --skip-level`（`Result: Succeeded`，模块 13:44:50）+ 重开编辑器（`editor_restart` 记录 close ×2：首导 + 幂等复跑）。
+- 盲区：无原作女性创建界面截图逐像素对照（握持只做 PIE 截图人工确认）；女性 row 0 仍挂 `Bone_R` 无额外偏移；其余武器既有现象未改；未跑 `run_tests.sh`（无玩法逻辑/反射改动）；未做打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 562 节 / `Docs/CHARACTER-WEAPON.md` §11 / `Docs/CREATION-SCENE-RESEARCH.md` §20 / `Saved/Screenshots/LXJ520_charmake_female_sword.png`

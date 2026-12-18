@@ -4,7 +4,7 @@ The creation screen's six weapon rows come from the fixed client's ItemList col3
 (the same rule Tools/creation_part_lists.py uses) and AppearanceManager::ShowWeapon (Part3DType 1
 takes the `PartType != -1 && PartType != 3` branch):
 
-    row 0 剑   gum    M 11210    W w11210    static, Bone_R (LXJ-517: male exported as SM_CreationWeaponSwordM)
+    row 0 剑   gum    M 11210    W w11210    static, Bone_R (LXJ-517 male SM_CreationWeaponSwordM; LXJ-520 female SM_CreationWeaponSwordW)
     row 1 拳   kwon   M 13210    W w13210    skinned (96 bones), Bone_R (+ missing _L variant)
     row 2 刀   do     M 15210    W w15210    static, Bone_R
     row 3 枪   chang  M 17250    W w_17250   static, Bone_R
@@ -14,11 +14,12 @@ takes the `PartType != -1 && PartType != 3` branch):
 LXJ-517: the static weapons are exported in the attach bone's LOCAL space (raw * inverse(node_matrix),
 origin at the bone, no vertex-mean centring). The client draws an attached object as
 raw * inverse(node_matrix) * attach-bone result matrix (CBaseObject::SetFrame +
-CMeshObject::ResetTransform/CommitDevice; GXObject::PostAttach stores the bone result matrix), and
-every static weapon .mod stores node_matrix = the bind matrix of the hand/forearm bone it hangs
-from (measured: 11210/15210/17250 = Bip01 R Hand, 19210 = Bip01 L Hand, 21210_r/l = Bip01 R/L
-Forearm). A model-space (mean-centred) mesh attached to the UE bone at identity came out rotated
-~90 deg and 30 cm off the grip. Female row 0 stays on the old SM_PlayerSword (female line paused).
+CMeshObject::ResetTransform/CommitDevice; GXObject::PostAttach stores the bone result matrix). A
+model-space (mean-centred) mesh attached to the UE bone at identity came out rotated ~90 deg and
+30 cm off the grip. LXJ-520: the female sword w11210 (190 verts, 310 tris, gum2 x2, z length 115 cm
+vs 11210's 157 cm) uses the same bone-local rule as its own source; its node_matrix is NOT equal
+to the female rig's Bip01 R Hand bind (unlike w_17250/w21210_r/l), so the client formula is applied
+to the stored matrix verbatim rather than substituting a bone bind.
 
 Every model is reflected across X (export_mod_anim_gltf.mirror_gltf_x, LXJ-512): the .mod sources
 are left-handed and Interchange's right-to-left-handed conversion would otherwise show the model as
@@ -28,7 +29,7 @@ the mirror image of the client. Static models go through replica_model_gltf.buil
 parts and Leader Pose can match bones by name.
 
     py Tools/export_creation_weapons.py
-    py Tools/export_creation_weapons.py --check   # verify 13 glTFs + mirror + bone-local math
+    py Tools/export_creation_weapons.py --check   # verify 14 glTFs + mirror + bone-local math
 
 Output: Assets/Moxiang/ue_import/batch/creation_weapons/<stem>.gltf + .bin
 Tools/build_creation_weapons.py imports them through the official Interchange path.
@@ -57,6 +58,7 @@ CLIP = "stand_default"
 # stem, row, sex, kind, asset name (the UE asset Tools/build_creation_weapons.py imports)
 WEAPONS = (
     {"stem": "11210", "row": 0, "sex": "male", "kind": "static", "asset": "SM_CreationWeaponSwordM"},
+    {"stem": "w11210", "row": 0, "sex": "female", "kind": "static", "asset": "SM_CreationWeaponSwordW"},
     {"stem": "13210", "row": 1, "sex": "male", "kind": "skeletal", "asset": "SK_CreationWeaponKwonM"},
     {"stem": "w13210", "row": 1, "sex": "female", "kind": "skeletal", "asset": "SK_CreationWeaponKwonW"},
     {"stem": "15210", "row": 2, "sex": "male", "kind": "static", "asset": "SM_CreationWeaponDoM"},

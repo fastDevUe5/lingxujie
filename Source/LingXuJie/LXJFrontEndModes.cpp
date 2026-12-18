@@ -64,8 +64,9 @@ namespace
 	// result matrix (CBaseObject::SetFrame + CMeshObject::ResetTransform/CommitDevice; GXObject::
 	// PostAttach), and 11210's node_matrix is the Bip01 R Hand bind matrix. The creation base rig is
 	// the X-mirrored export, so the male sword is the bone-local mirrored mesh SM_CreationWeaponSwordM
-	// (Tools/export_creation_weapons.py, bone_local=True). Female row 0 stays on the old SM_PlayerSword
-	// (female line paused; LXJ-519 rebuilt that asset as the same bone-local mirrored mesh).
+	// (Tools/export_creation_weapons.py, bone_local=True). LXJ-520: female row 0 is its own female
+	// source w11210 (190v/310tri, gum2 x2, z 115 cm vs 11210's 157 cm) exported by the same rule as
+	// SM_CreationWeaponSwordW (its node_matrix is applied verbatim, not replaced by a bone bind).
 	// Its component is named CreationWeapon (row 0 of PREVIEW_WEAPON_COMPONENTS below).
 	// LXJ-519: the two paths are inline literals in row 0 (like rows 1-5).  They used to be namespace
 	// pointer variables; after a Live Coding patch those pointers read null inside the static table
@@ -157,7 +158,7 @@ namespace
 	const FPreviewWeaponComponent PREVIEW_WEAPON_COMPONENTS[] = {
 		{TEXT("CreationWeapon"), 0, TEXT("Bone_R"),
 			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/11210/SM_CreationWeaponSwordM.SM_CreationWeaponSwordM"),
-			 TEXT("/Game/Moxiang/Skeletal/Characters/m_character_stand/Meshes/SM_PlayerSword.SM_PlayerSword")}},
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w11210/SM_CreationWeaponSwordW.SM_CreationWeaponSwordW")}},
 		{TEXT("CreationWeaponDo"), 2, TEXT("Bone_R"),
 			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/15210/SM_CreationWeaponDoM.SM_CreationWeaponDoM"),
 			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w15210/SM_CreationWeaponDoW.SM_CreationWeaponDoW")}},

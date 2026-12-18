@@ -1384,5 +1384,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L100",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "静态武器骨局部导出必须原样用存储的 node_matrix：w11210 的 node_matrix 不等于女性 rig 的 Bip01 R Hand 绑定矩阵",
+    "evidence": "LXJ-520 实测：w11210.mod（0 骨 190v/310tri、gum2 x2）node_matrix t=(-16.96,88.60,22.74) 与 w_hair01/w_body01/w23000/w_hand01/w27000/w_shoes01（女性 96 骨 rig）的 Bone_R/Bip01 R Hand 绑定矩阵 t=(-41.76,95.36,3.19) 最大元素差 24.80；女性静态件里只有 w_17250 与 w21210_r/l 精确等于骨绑定（diff 0），w15210/w19210 也只近似（diff 4.17）；按客户端公式 raw×inv(node_matrix) 原样导出后 --check bone_local=2.69e-08、UE bounds (15.19,65.89,2.85) == glTF、PIE 侠女右手握剑正常。",
+    "rule": "静态武器骨局部导出一律用 .mod 存储的 node_matrix 做 raw×inv(node_matrix) 再 mirror-x（客户端 CBaseObject::SetFrame + CMeshObject::ResetTransform）；不得用『node_matrix == 挂点骨绑定矩阵』作通用前提/断言，也不得把 node_matrix 替换成骨绑定矩阵。新增/改导出后用 --check 的独立 bone_local 断言 + UE bounds 读回 + PIE 截图确认。",
+    "check": "py Tools/export_creation_weapons.py --check -> w11210 static SM_CreationWeaponSwordW err_pos=0.00e+00 bone_local=2.69e-08 OK; CREATION_WEAPONS_EXPORT: PASS (14/14 models)",
+    "repro": "py Tools/build_creation_weapons.py --verify-inputs -> weapon mod sources: 14 models, 18 material blocks checked, 7 materials in plan; CREATION_WEAPONS_INPUTS: PASS",
+    "second_check": "bash Tools/uepy.sh Tools/creation_weapons_check.py -> BOUNDS SM_CreationWeaponSwordW ue=(15.19,65.89,2.85) gltf_bone_local=(15.19,65.89,2.85); CREATION_WEAPONS: PASS meshes=14 materials=7 problems=0",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
