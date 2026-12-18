@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-528 完成——97.map 19 个放置对象数据落盘（4 组 MOD→静态 glTF：fire 4v/2tri、star_001 20v/10tri、wood_lamp01 697v/62tri 4 材质、97_titan_mang 316v/208tri；纹理/ANM track 元数据；19 条 placement raw+建议 UE 变换）；prepare_select_scene97_objects + --check + 独立探针；无 C++/关卡/Content/编辑器改动。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-529 97 放置对象导入与摆放（build_select_scene97 导入 4 glTF/6 纹理/6 MIC + 按 97_objects_layout 摆 19 objects actors；L_CharSelect 42 actors；select_scene97_check 扩展；PIE 截图目视核对；commandlet 资产）。",
   "last_completed": {
     "id": "LXJ-528",
     "file": "Docs/tasks/LXJ-528-select-scene97-objects-data.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-528（选角场景 97 第三小步：放置对象数据，只落盘/导出）：新增 `Tools/prepare_select_scene97_objects.py`，冻结 `97.map` + 4 组 `.chr/.mod/.anm` 13 源 sha256（同 LXJ-526），复用 `prepare_103_props.parse_mod_objects/material_metadata` + `export_mod_gltf.build_gltf(..., bake_base=False)`（embedded base64 buffer、材质按 texture stem 去重、fallback-safe parser）导出 4 个静态 bind-pose glTF 到 `Assets/Moxiang/ue_import/select_scene97/`：`fire.gltf`（1 prim 4v 2tri，1 材质 `skull_flame01`，0 ANM tracks）、`star_001.gltf`（5 prim 20v 10tri，1 材质 `star_001`，5 position tracks）、`wood_lamp01.gltf`（22 prim 697v 62tri，22 材质记录去重 4：`dg_lamp04/skull_flame01/lamp_wood2/lamp_wood`，0 tracks）、`97_titan_mang.gltf`（2 prim 316v 208tri，1 材质 `titana_v3_c`，6 rotation tracks）；写 `Assets/Map/scene97/97_objects_layout.json`（source 哈希 + models stats/材质/primitive 材质顺序/ANM track 摘要 + 6 PNG `dg_lamp04/lamp_wood/lamp_wood2/skull_flame01/star_001/titanA_v3_c` 存在性 + 19 条 placements：9 star/8 fire/1 titan/1 wood_lamp，raw `scale_3/translation_3/rotation_4/flags` + 建议 UE 变换 `ue_location=[x,-z,y]`、`ue_scale=[sx,sz,sy]`、`ue_yaw_deg=(deg(angle)+180)%360`、`cast_shadow=!(flags&0x2)`，带 not-scene-validated note）。独立探针 `Saved/scratch/lxj528_verify_objects.py` 发现首版 EXPECTED_TEXTURES 大小写与 metadata 小写 texture_stem 不一致（`titanA_v3_c` vs `titana_v3_c`），改 lowercase key + `os.listdir` 映射真实 PNG 名后两脚本 PASS（L107 enforced measured）。未导出 .anm 动画、未导入 UE/未摆入 L_CharSelect。",
     "verified": "py Tools/prepare_select_scene97_objects.py --check -> SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)；py Saved/scratch/lxj528_verify_objects.py -> SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)；文件大小：fire.gltf 1,299 B / star_001.gltf 4,862 B / wood_lamp01.gltf 14,772 B / 97_titan_mang.gltf 11,960 B / 97_objects_layout.json 27,344 B；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (107 lessons, L107 enforced measured)；py Tools/preflight.py -> PREFLIGHT: ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-529",
+    "file": "Docs/tasks/LXJ-529-select-scene97-objects-place.md",
+    "objective": "扩展 Tools/build_select_scene97.py/.sh commandlet 与 Tools/select_scene97_check.py：导入 SM_LZ_97_OBJ_* 4 网格 / T_LZ_97_OBJ_* 6 纹理 / M_LZ_97_OBJ_* 6 MIC，按 97_objects_layout.json 19 条 placements 摆 MX_LZ_97_OBJ_*_L<line> StaticMeshActor（cast_shadow/transform 对账），L_CharSelect 共 42 actors；浮窗 PIE select_panel_check + 截图核对对象可见/朝向并修正映射；文档与门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-528 完成（97.map 19 个放置对象数据落盘：4 静态 glTF + 6 纹理检查 + 19 条摆放计划 + --check/独立探针）。下一步：97 放置对象导入与摆放（commandlet 导入 4 glTF + 6 纹理/MIC + 摆 19 actors + 检查/截图）。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-528 完成（97.map 19 个放置对象数据落盘）。开工 LXJ-529：97 放置对象导入与摆放（4 glTF/6 纹理/6 MIC + L_CharSelect 19 actors + 检查/PIE 截图）。"
 }
