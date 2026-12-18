@@ -15459,3 +15459,57 @@ py Tools/preflight.py
 2. **97 视觉细化（可选）**：fire 逐 actor Phase（8 个相位 MIC 打散同步）；`wood_lamp01` 火槽在画外可另找机位核对；97 机位/灯光细化（等 owner 看截图）。
 3. **97 叠加关系核对（可选，数据侧）**：`97_bg.mod` 静态 Titan 与 `97_titan_mang.chr` 同时渲染（现 titan 动画摆幅 0.86 m 正常叠在 arch 静态像上）。
 4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**；打包/cook。
+
+## 575. LXJ-533 完成：修正 LXJ-507 103 动画道具 glTF IBM 转置并重导 L_CharMake（7 模型，2026-12-18）
+
+### 结论
+
+- **LXJ-533 完成（修正 LXJ-507 103 动画道具 glTF IBM 转置并重导 `L_CharMake` 7 个动画模型）**：`Tools/prepare_103_prop_anim.py` 的 `build_model` 不再直接求逆 MOD `joint["world"]` 并写转置，而是由**重建后的 glTF 节点 TRS 层级**（`node_trs_matrix`/`bind_world_matrices`，标准列向量）合成世界矩阵后求逆、按 glTF 2.0 列主序写入 16 float；新增 `skin_bind_max_error(gltf)`（`world_bind*IBM==I`）自检 ≤1e-3 并写入 stats（随 plan/ledger 落 `Saved/CharMakePropAnim/`，不入库）；docstring 记录 LXJ-532 发现与修正。几何/通道/时间约定不变。旧 7 glTF 备份在 `Saved/scratch/lxj533_old_gltf/`。
+- **证据（修正前后）**：旧文件标准列主序 `world_bind*IBM` 误差 `20_horse_01/02` 2.49、`login_flower00` 4.56、`login_flower01` 20.1、`login_flower02` 1.92、`login_light00` 39.8、`login_tree00` 424（且花瓣关节 MOD world 与分解 TRS 残差 0.054–0.159）；修正后导出器自检与独立探针：`py Tools/prepare_103_prop_anim.py` → `PROP_ANIM: WROTE plan_sha256=316901f07de589cf0c354351f553fd6ab0db195d1c6bad1178a9a937bf099891 gltfs=7`、`--verify` → `PROP_ANIM: PASS models=7 animated=11 static=25`；`py Saved/scratch/lxj533_verify_prop_anim_skin.py` → `PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07; bind_bbox_err<=1e-06 m; old_bind_err 1.92..424)`（明细：horse01/02 bind_err 6e-8/bbox 7e-8/old 2.49；flower00 6.3e-8/4e-8/4.56；flower01 1.2e-7/8e-8/20.1；flower02 3.4e-8/6e-8/1.92；light00 2.3e-7/3e-7/39.8；tree00 8.9e-7/1e-6/424）。
+- **重导（官方 commandlet，GUI 关闭）**：sanctioned close `editor_restart.py --action close --reason "pythonscript commandlet: rebuild L_CharMake 7 animated prop skeletal assets after IBM fix (LXJ-533)"`（被「保存内容」模态框挡住——仍列 18 个 `SM_LZ_97_ARCH_*` 内存脏项；置顶对话框后第一次点击仅激活窗口、第二次「不保存」生效退出；未保存那 18 个 arch 内存改动；账本 1→2 条）→ 删除 `Content/Moxiang/Skeletal/CharMakeProps` 下 7 模型目录（`files_before=38 → files_after=0`；不删旧静态 `SM_LZ_103_PROP_*`/`M_LZ_103_PROP_*`）→ `bash Tools/build_charmake_scene.sh`（16:52:59）→ `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`（`Saved/Logs/charmake_scene.log` 无 Error/Warning 行；7 个 animated mesh 全部 `imported animated mesh`、槽绑定 changed、`7 created anims`；28 个 SkeletalMeshes uasset 重建）→ `EditorGuard -Action restart` + `SetupLayout.ps1`（16:53:17 MCP ready）。
+- **验证**：`bash Tools/uepy.sh Tools/charmake_scene_check.py` → `level=/Game/Maps/L_CharMake actors=65 arch=20/20 props=36/36 prop_ok=36 anim=11/11 static=25/25 mesh_ok=1/1 skel_mesh_ok=7/7 base_slots=7 preview=True mode=LXJCharMakeGameMode` / `CHARMAKE_SCENE: PASS failures=0`；浮窗 PIE：`Saved/scratch/lxj507_pie_anim_check.py` 两次（间隔 1.5 s，dt=1.870 s）→ `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0`（flower02 dloc 21.203 cm/drot 60.05°、light00 Bone16 16.118 cm/30.09°、tree00 Bone17 21.831 cm/0°）；`charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes …`；`CaptureViewport` 外景（`Saved/scratch/lxj507_exterior_args.json`，PIE 内）两稳定帧 `Saved/Screenshots/LXJ533_exterior_a.png`（1,241,803 B）与 `LXJ533_exterior_b.png`（1,243,221 B；sha256 `91af81a1…` vs `27887f29…`；`py Saved/scratch/lxj507_png_diff.py` → `changed=13923 (2.00%) mean_abs=1.55`，变化集中在树/花/灯区；首次抓的预热帧差 26.85% 不作动画证据，已覆盖）；目视对比旧 `Saved/Screenshots/LXJ507_exterior_t2.png`：旧图树冠/花瓣散成大团白色云雾、灯笼离位，新图门楼两侧树/花紧凑、灯笼挂在檐下、右侧花树清晰；`StopPIE` → `Saved/scratch/lxj533_restore_select_view.py` 载回 `L_CharSelect` 并设场景机位 `(11500,-8400,1400)` 目标 `(9200,-12400,900)` → `Status.ps1`：editor pid 11740、level L_CharSelect 42 actors、camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none；`bash Tools/log_scan.sh` `RESULT: 0`、`py Tools/preflight.py` `PREFLIGHT: ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (112 lessons, L112 enforced measured)`。
+- **过程/偏差**：① 新增 `skin_bind_max_error` 初版误用模块的 flat `mat_mul` 传入嵌套矩阵（TypeError）→ 改为函数内嵌套矩阵乘；② 首版只把旧 IBM 转置，暴露花朵关节 MOD world 与分解 TRS 残差 0.054–0.159（`--verify` 生产前被自检拦下）→ 改为从 glTF 节点 TRS 层级求逆；③ 独立探针初版用「动画 t=0 蒙皮 bbox vs 原始顶点」判 IBM，误把 `login_light00` 的 ANM frame0 姿态漂移（多骨 2–16°）当失败 → 改为绑定姿态（无动画通道）LBS 对原始顶点 ≤1e-4 m；④ 关闭编辑器再次被「保存内容」模态框挡住，第一次点击只激活对话框，第二次点击「不保存」才退出（未动人窗口）；无 allowlist 新增（新日志会话干净）。
+
+### 官方机制三问
+
+1. **官方机制**：glTF 2.0 `skins.inverseBindMatrices` 为列主序 MAT4，绑定姿态蒙皮满足 `jointWorld(TRS) * IBM = I`；IBM 由导出的节点 TRS 层级按标准列向量矩阵合成世界矩阵后求逆写入；重导走官方 `UnrealEditor-Cmd.exe -run=pythonscript`（`Tools/build_charmake_scene.sh`）经 Interchange `AssetImportTask` 导入 `SkeletalMesh/Skeleton/PhysicsAsset/AnimSequence`；`build_creation_scene.py` 的 `import_anim_prop`/`bind_anim_slots`/`place_animated_prop` 路径未改。
+2. **官方名字**：glTF 2.0 `skins` / `inverseBindMatrices`、`prepare_103_prop_anim.build_model` / `node_trs_matrix` / `bind_world_matrices` / `skin_bind_max_error`、`UnrealEditor-Cmd.exe -run=pythonscript`、`USkeletalMesh` / `UAnimSequence` / `ASkeletalMeshActor`、`EditorToolset.EditorAppToolset.CaptureViewport`、`Tools/mcp_capture.py`。
+3. **与官方差**：无绕路；外景对比只对旧同机位截图（`LXJ507_exterior_t2.png`）做定性目视，无原作同机位截图逐像素对照；动画相位/速度仍为 ANM 30 fps 推导；占位 `Materials/` 仍生成未删；ANM 第四轨 morph/UV 未做。
+
+### 验证
+
+```bash
+py Tools/prepare_103_prop_anim.py --verify
+# 实测：PROP_ANIM: PASS models=7 animated=11 static=25
+py Saved/scratch/lxj533_verify_prop_anim_skin.py
+# 实测：PROP_ANIM_SKIN_VERIFY: PASS (7 models: bind_err<=8.9e-07; bind_bbox_err<=1e-06 m; old_bind_err 1.92..424)
+bash Tools/build_charmake_scene.sh
+# 实测（16:52:59）：CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（level=L_CharMake actors=65 … anim=11/11 static=25/25 … skel_mesh_ok=7/7）
+bash Tools/uepy.sh Saved/scratch/lxj507_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj507_pie_anim_check.py   # 隔 ~1.5 s 第 2 次
+# 实测（第 2 次）：PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11 problems=0
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py
+# 实测：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | …
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 外景截图：`Saved/Screenshots/LXJ533_exterior_a.png`（1,241,803 B）与 `LXJ533_exterior_b.png`（1,243,221 B），`lxj507_png_diff.py` → `1013x688 changed=13923 (2.00%) mean_abs=1.55`；变化格集中在树/花/灯区域。
+- 落盘（Content 不入库）：`Content/Moxiang/Skeletal/CharMakeProps/` 7 模型目录重建（28 个 `SkeletalMeshes/*.uasset` + 7 个 `Materials/*_tga|tif.uasset`；旧 38 文件删除重导）；`Content/Maps/L_CharMake.umap` 由 commandlet 重建（65 actors）；`Content/Maps/L_CharSelect.umap` 未改（42 actors）。
+- 门禁：`log_scan 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (112 lessons, L112 enforced measured)`。
+
+### 覆盖与盲区
+
+- **覆盖**：7 个 103 动画道具 glTF 重新生成（导出器自检 `world_bind*IBM==I` + stats 落盘）；独立探针（7 模型 bind_err ≤8.9e-7、绑定姿态 LBS bbox 对原始顶点 ≤1e-6 m、plan placements 11/25）；38 个旧骨骼资产删除 + 官方 commandlet 重导（`CHARMAKE_SCENE_BUILD PASS`、无 Error/Warning 行）；重启后 `CHARMAKE_SCENE PASS`（65 actors、anim=11/11、static=25/25、skel_mesh_ok=7/7）；浮窗 PIE 11/11 播放/循环/推进/骨骼位移；创建面板检查；外景稳定两帧 diff 2.00% + 与旧错误版截图目视对比；恢复 `L_CharSelect` 场景机位；全部门禁。
+- **盲区**：外景对比只是定性目视（无原作同机位截图逐像素对照）；新老图 PIE 光照预热帧不同，只以稳定后两帧作动画证据；动画相位/速度沿用 ANM 30 fps 推导（未与固定客户端逐帧对照）；花朵模型 ANM 首帧与绑定姿态偏差（f0_err 0.086/0.293/0.068 rad）属数据原样；花瓣循环首尾不闭合；占位 `Materials/` 未删；`L_CharMake` 内 36 props 的 25 个静态 actor 未变；灯光/机位未变；无 C++ 改动故未跑 `run_tests`；未打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **97 视觉细化（可选）**：fire 逐 actor Phase（8 个相位 MIC 打散同步）；`wood_lamp01` 火槽在画外可另找机位核对；97 机位/灯光细化（等 owner 看截图后定）。
+2. **97 叠加关系核对（可选，数据侧）**：`97_bg.mod` 静态 Titan 与 `97_titan_mang.chr` 同时渲染（现 titan 动画 0.86 m 摆幅正常叠在 arch 静态像上）；若原作只显示其一或背景需缩放/偏移需研究区再证。
+3. **动画循环/首帧偏差（可选，数据）**：`star_001`/`97_titan_mang`/103 花朵的 ANM 首尾闭合与 frame0 偏差属原数据，可评估是否在导出时对齐绑定姿态（需确认原作表现）。
+4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**；打包/cook。
