@@ -15122,3 +15122,48 @@ py Tools/preflight.py
 2. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
 3. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip。
 4. **Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；登录图 94 场景重建（资料未导入）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。**
+
+## 568. LXJ-526 完成：选角场景 97 资料表与可复算数据落盘（97.map/97.stm/97_bg.mod/97_arch，2026-12-18）
+
+### 结论
+
+- **LXJ-526 完成（选角场景 97 资料表与可复算数据落盘）**：固定客户端 CN2025 只读 `moxiang-study/extracted/Map/` 的 17 个源文件 sha256 冻结在 `Tools/prepare_select_scene97.py`；解析落盘 `Assets/Map/scene97/97.map.decoded.txt`（CP949→UTF-8 LF）与 `Assets/Map/scene97/97_scene_layout.json`（源哈希 + map/stm/bg_mod/arch_export/placement_models 事实）。本卡只做数据，不改 C++/关卡/Content/编辑器。
+- 事实：`97.map`（sha `028f38f3…`，2938 B）`STATIC_MODEL 97.stm`、`HEIGHT_FIELD NA`（**无 .hfl**）、`BOX_MIN (0.0,-71.048218,0.0)` / `BOX_MAX (18574.962891,3802.316895,17298.152344)`；19 条 `GX_OBJECT`：`star_001.chr`×9、`fire.chr`×8、`97_titan_mang.chr`×1、`wood_lamp01.chr`×1；`GX_LIGHT` 0、`GX_TRIGGER` 0、`GX_ZONE` 0。`97.stm`（sha `f77b6ce8…`）version 1，18 个材质槽；节点流 research 标 partial。`97_bg.mod`（sha `063292a7…`）32 mesh、10611 顶点（**4 个哨兵顶点 -431602080.0**，有效 10607v / 11059tri）、18 材质（与 `97.stm` 同集合）及有效范围 `(6533.400879,-55.584656,6661.942383)-(18574.962891,3802.316895,17298.152344)`。4 组放置模型 `97_titan_mang/fire/star_001/wood_lamp01` 的 `.chr/.mod/.anm` 均存在并冻结哈希；`97.lm` 0 B、`97.vcl` 42444 B（只记哈希）。
+- 项目已有导出核对：`Assets/Moxiang/ue_import/97_arch.json` 18 组 / 10607 顶点 / 11059 三角（与 `97_bg.mod` 有效顶点数一致；4 哨兵顶点不在导出内）；`Assets/Moxiang/textures_png/<texture>.png` 18 张同名贴图全部存在（18/18）。
+- 验证：`py Tools/prepare_select_scene97.py` 生成两份输出；`py Tools/prepare_select_scene97.py --check` → `SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)`；独立探针 `py Saved/scratch/lxj526_probe97.py` 复核 17 源哈希（97.map `028f38f3…` / 97.stm `f77b6ce8…` / 97_bg.mod `063292a7…` / …）、objects 19、lights 0、zones 0、stm materials 18、bg mod objects 32 meshes 32 verts 10611 tris 11059、arch groups 18 verts 10607 tris 11059、arch textures present 18 missing []。
+- 门禁：`bash Tools/log_scan.sh` `RESULT: 0`、`py Tools/preflight.py` `PREFLIGHT: ready`、`bash Tools/audit_tooling.sh` `RESULT: clean`、`py Tools/audit_data.py` matches FIXED_PAYLOAD_17、`py Tools/harvest_skill.py --check` up to date、`py Tools/retro.py check` OK (105 lessons)。无 C++/编辑器/资产改动，无需关编辑器/重启。
+
+### 官方机制三问
+
+1. **官方机制**：数据层只读复用研究区固定客户端格式解析器（`Tools/legacy_maps.py::parse_map`、`Tools/legacy_scene.py::parse_stm`）与项目已有纯 Python 模型解析（`Tools/prepare_103_props.py::parse_mod_objects/material_metadata`）；以 `hashlib.sha256` 冻结 17 个源文件，`json`/UTF-8 文本落盘，`--check` 重新计算逐字节比对；与 `prepare_login_ui.py`/`prepare_char_select_ui.py` 同一数据落盘模式，无引擎 API/资产导入。
+2. **官方名字**：`legacy_maps.parse_map`、`legacy_scene.parse_stm`、`prepare_103_props.parse_mod_objects`/`material_metadata`、`hashlib.sha256`、`json.dumps(ensure_ascii=False, indent=2)`。
+3. **与官方差**：无绕路；不把 TW 源码当依据；`rotation_4`（研究区 axis-angle 分类）、`97.vcl` 顶点色语义、`97.stm` 节点流完整布局、`97_bg.mod` 32 对象与 `97_arch` 18 组逐对象对应均保持原值/未证，不写成已验证；场景灯光/相机/运行时渲染留给下一张场景搭建卡。
+
+### 验证
+
+```bash
+py Tools/prepare_select_scene97.py --check
+# 实测：SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)
+py Saved/scratch/lxj526_probe97.py
+# 实测：objects 19 lights 0 zones 0；stm materials 18；bg mod objects 32 meshes 32 verts 10611 tris 11059；arch groups 18 verts 10607 tris 11059；arch textures present 18 missing []
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 落盘文件：`Assets/Map/scene97/97.map.decoded.txt`（2900 bytes UTF-8 LF）、`Assets/Map/scene97/97_scene_layout.json`（19475 bytes）；`--check` 两文件逐字节复算一致。
+- 独立探针 `Saved/scratch/lxj526_probe97.py` 冻结/打印源哈希：`97.lm` 0 B、`97.map` 028f38f3…、`97.stm` f77b6ce8…、`97.vcl` cbec0890…、`97_bg.mod` 063292a7…、`97_titan_mang.chr` c488b140… / `.mod` 6d02f8b0… / `.anm` 399e3a7b…、`fire.chr` fb371102… / `.mod` 1f49b172… / `.anm` ba02223b…、`star_001.chr` 55550a00… / `.mod` 9a0220b0… / `.anm` a1ef5d15…、`wood_lamp01.chr` b9d6a4ff… / `.mod` 326af045… / `.anm` 0529a3f6…。
+- `97_bg.mod` 的 4 个哨兵顶点：`min` 坐标为 -431602080.0，JSON 记 `sentinel_vertices=4`、`valid_vertices=10607`、`bounds_valid`；`97_arch.json` 18 组 10607v 11059tri 与有效几何计数一致。
+- 门禁：`log_scan 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (105 lessons)`。
+
+### 覆盖与盲区
+
+- **覆盖**：17 个固定客户端 97 源文件 sha256 校验；`97.map` 边界/19 对象/声明计数/无 HFL/无灯区；`97.stm` 18 材质槽；`97_bg.mod` 32 mesh/10611v/11059tri/18 材质/4 哨兵/有效范围；`97_arch` 18 组/10607v/11059tri/18 贴图存在；4 组放置模型 `.chr/.mod/.anm` 哈希与引用计数；两份落盘输出 `--check` 逐字节复算。
+- **盲区**：不验证客户端运行时布局/相机/光照/渲染（`97.map` 无 HFL、0 灯；灯光与机位配置留给下一张场景搭建卡）；`rotation_4` 语义、`97.vcl` 顶点色语义、`97.stm` 节点流完整布局未证；`97_bg.mod` 32 对象与 `97_arch` 18 组的逐对象对应未验证（只记录计数与 4 哨兵顶点事实）；4 组放置模型（titan/fire/star/wood_lamp）的导入/动画/材质/特效未做；无原作选角背景截图逐像素对照；未做打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **选角场景 97 搭建（下一卡，大块）**：用本卡数据在 `L_CharSelect` 搭场景——导入/复用 `97_arch` 18 组 + 18 张贴图（>12 资产，需官方 commandlet），按导出坐标放置 18 组 arch；按 `97.map` 放置 19 个对象（9 star / 8 fire / 1 titan / 1 wood_lamp，需单独转化/导入 `.chr/.mod/.anm` 模型）；选灯光/天空（客户端无 `GX_LIGHT`，按目标画面配置并记录推断）；新增 97 场景检查 + 浮窗 PIE 截图对照。
+2. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
+3. **登录图 94 场景重建（资料未导入）**；**世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。
