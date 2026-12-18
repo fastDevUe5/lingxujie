@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-17",
-  "status": "done",
-  "phase": "角色修正：LXJ-518 完成——创建预览发型/脸型贴图按 mod 材质块扩展名选变体（.tif→tif+V 翻转、.tga→dds），修 T_m_face01 无眼（旧缓存来自 dds）与 T_m_hair01 平涂（取了 tif 变体）；tif_to_png 兼容恢复、texture_variant/ensure_texture ext 规则+导入戳、--materials-only + commandlet 34/34 重导、creation_textures_check 门禁；PIE 截图眼睛可见/发丝正确。",
+  "updated": "2026-12-18",
+  "status": "in_progress",
+  "phase": "角色修正：LXJ-519 世界玩家镜像统一手性 + 骨局部 SM_PlayerSword——export_player_character 改 --mirror-x（去 --u-islands，作者原始 UV），SM_PlayerSword 改用同源骨局部镜像 11210.gltf（Interchange 导入），重导 PlayerCharacter/SK_ManImport 与剑，L_ReplicaMap17 PIE 验证落地/持剑并恢复 L_CharMake 机位。",
   "last_completed": {
     "id": "LXJ-518",
     "file": "Docs/tasks/LXJ-518-creation-hair-face-textures.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-518：owner「武器好像正常了。眼睛好像没有，还有头发好像没对。」→ 实测同 stem 的 tif/dds 是两张不同图，mod 材质块扩展名权威：.tif 图（m_face01.tif 有眼正常脸；m_hair01.tif 平涂）需 V 翻转；.dds 图（m_hair01.dds 细致深色发；m_face01.dds 无眼贴图集）不翻转、对应 .tga 材质。材质块表：脸 .tif；hair01/02/04/05/_11..13（11↔12 交叉名）、w_hair02/04/05/_11..13、m_hands 为 .tga；hair03/w_hair01/w_hair03/w_hair_13(=w_hair_12.tif) 为 .tif。错因：texture_source 不看扩展名（lxj_sources 优先 tif）+ 旧缓存 converted_textures/m_face01.png（dds 解码）→ T_m_hair01 平涂、T_m_face01 无眼；ensure_texture 资产存在不重导。改：tif_to_png.py 保留 read_rgba/convert 接口并支持 RGB/RGBA 8-bit；build_character.py texture_variant(stem, ext)/texture_source/ensure_texture(stem, ext=None) + 变体缓存 <stem>__<variant>[_flip].png + 源 sha1 导入戳 imported_textures.json；build_creation_parts.py assign_materials 传 ext + --materials-only；build_creation_previews.py 传 ext；新增 import_creation_textures.py/.sh（commandlet）与 creation_textures_check.py；文档 CHARACTER-ASSETS 贴图变体规则、CREATION-SCENE-RESEARCH §19、CREATION-PLAN、lessons L097。",
     "verified": "py Tools/tif_to_png.py m_face01.tif --flip 与 PIL 解码+翻转逐像素 max diff 0（m_face01/m_hair03/w_hair01/face_a）；read_rgba alpha non255=2428 zero=276；pilot m_face01,m_hair01（编辑器内）→ 日志 converted/reimport 行 + CREATION_PARTS_BUILD: PASS (2/2)，UE 导出 T_m_face01==tif+flip、T_m_hair01==dds（mean 0.00 max 0）；bash Tools/import_creation_textures.sh → CREATION_PARTS_BUILD: PASS (34/34)（29 张重导；二次跑 reimport 0 行幂等）；bash Tools/uepy.sh Tools/creation_textures_check.py → SKIP w_face07:w_face_new_01.tif；CREATION_TEXTURES: PASS faces=15 hair=16 skipped=1 problems=0；charmake_scene_check CHARMAKE_SCENE: PASS failures=0；creation_weapons_check CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0；浮窗 PIE：charmake_panel_check CHARMAKE_PANEL: PASS failures=0（male weapon SM_CreationWeaponSwordM）、creation_weapons_check CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0；HighResShot Saved/Screenshots/LXJ518_charmake_male.png（眼睛可见、棕色短发发丝正确）+ 编辑器近景 Saved/scratch/lxj518/editor_head3_face5x.png；StopPIE → 机位 2624,-1853,156 yaw 0.3 pitch -6.4 → CHARMAKE_SCENE PASS、Status 65 actors windows none；creation_motions_check PASS；log_scan RESULT 0、preflight ready、audit_tooling clean、audit_data matches FIXED_PAYLOAD_17、harvest_skill up to date、retro check OK (97 lessons, L097)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-519",
+    "file": "Docs/tasks/LXJ-519-world-player-mirror-sword.md",
+    "objective": "世界玩家 export_player_character 去 --u-islands 加 --mirror-x --no-part-mirror 并加 --check（镜像等式+原始 UV）；SM_PlayerSword 改 Interchange 导入骨局部镜像 11210.gltf（bounds/M_char_gum2/nospec/used_with_nanite/幂等）；重导 character_current + SK_ManImport + SM_PlayerSword；player_weapon_check 加骨局部 bounds 与 Bone_R 右手侧；L_ReplicaMap17 PIE 落地/持剑截图 + L_CharMake 回归与机位恢复"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-17：「武器好像正常了。眼睛好像没有，还有头发好像没对。」→ LXJ-518 完成：按 mod 材质块扩展名选贴图变体（.tif=tif+V 翻转、.tga=dds），T_m_face01/T_m_hair01 等 31 张重导；PIE/编辑器截图眼睛可见、发丝正确。女性线继续暂停。下一步等 owner 选（候选第 1 项：世界玩家剑挂点/手性）。"
+  "owner_instruction": "owner 2026-12-18：「继续」→ 按候选第 1 项开工 LXJ-519：世界玩家导出 --mirror-x 统一手性 + 骨局部 SM_PlayerSword（与创建剑同源镜像导出），重导 character_current、L_ReplicaMap17 PIE 验证落地/持剑并恢复 L_CharMake 机位。女性线继续暂停。"
 }
