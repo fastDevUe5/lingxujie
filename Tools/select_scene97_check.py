@@ -1,4 +1,4 @@
-"""LXJ-527 / LXJ-529: verify the L_CharSelect map-97 scene (editor-side readback).
+"""LXJ-527 / LXJ-529 / LXJ-530: verify the L_CharSelect map-97 scene (editor-side readback).
 
 Run in the editor (loads L_CharSelect if needed):
     bash Tools/uepy.sh Tools/select_scene97_check.py
@@ -7,14 +7,17 @@ Expected: SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGam
   actors=42
 """
 
+import base64
 import json
 import os
+import struct
 
 import unreal
 
 ROOT = "C:/Users/tk/Desktop/lingxujie"
 ARCH_JSON = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "97_arch.json")
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
+FIRE_GLTF = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "select_scene97", "fire.gltf")
 LEVEL = "/Game/Maps/L_CharSelect"
 MESH_PREFIX = "SM_LZ_97_ARCH_"
 TEX_PREFIX = "T_LZ_97_ARCH_"
@@ -130,6 +133,38 @@ ADDITIVE_STEMS = ("skull_flame01", "star_001")
 MASTER_OPAQUE = "M_Moxiang_Building"
 MASTER_MASKED = "M_Moxiang_Building_Masked"
 OBJ_ADDITIVE_MASTER = "M_LZ_97_OBJ_Additive"
+OBJ_FIRE_MASTER = "M_LZ_97_OBJ_FireCard"
+OBJ_FIRE_MIC = "M_LZ_97_OBJ_FIRE"
+
+
+def fire_uv_bounds():
+    """Independent read of fire.gltf TEXCOORD_0 min/max for the skull_flame01 primitive."""
+    data = json.load(open(FIRE_GLTF, encoding="utf-8"))
+    blob = base64.b64decode(data["buffers"][0]["uri"].split(",", 1)[1])
+    us = []
+    vs = []
+    for mesh in data.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            mat_index = primitive.get("material")
+            mat_name = data["materials"][mat_index]["name"] if mat_index is not None else ""
+            if mat_name.lower() != "skull_flame01":
+                continue
+            accessor_index = primitive.get("attributes", {}).get("TEXCOORD_0")
+            if accessor_index is None:
+                continue
+            accessor = data["accessors"][accessor_index]
+            view = data["bufferViews"][accessor["bufferView"]]
+            offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            stride = view.get("byteStride", 8)
+            for item in range(accessor["count"]):
+                u, v = struct.unpack_from("<2f", blob, offset + item * stride)
+                us.append(u)
+                vs.append(v)
+    if not us:
+        raise RuntimeError("no skull_flame01 UVs in %s" % FIRE_GLTF)
+    return min(us), min(vs), max(us), max(vs)
+
+
 masked_by_stem = {}
 for model in models.values():
     for entry in model.get("materials", []):
@@ -143,6 +178,35 @@ if isinstance(additive_master, unreal.Material):
     check(additive_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
           "additive master shading_model != MSM_UNLIT")
     check(bool(additive_master.get_editor_property("two_sided")), "additive master not two_sided")
+
+fire_master = EAL.load_asset("/Game/Moxiang/" + OBJ_FIRE_MASTER)
+check(isinstance(fire_master, unreal.Material), "fire master %s missing" % OBJ_FIRE_MASTER)
+if isinstance(fire_master, unreal.Material):
+    check(fire_master.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_ADDITIVE,
+          "fire master blend_mode != BLEND_ADDITIVE")
+    check(fire_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
+          "fire master shading_model != MSM_UNLIT")
+    check(bool(fire_master.get_editor_property("two_sided")), "fire master not two_sided")
+    check(bool(fire_master.get_editor_property("disable_depth_test")), "fire master disable_depth_test is False")
+    expressions = MEL.get_material_expressions(fire_master)
+    check(len(expressions) >= 20, "fire master expressions=%d < 20" % len(expressions))
+    has_phase = False
+    const2 = []
+    for expression in expressions:
+        class_name = expression.get_class().get_name()
+        if class_name == "MaterialExpressionScalarParameter":
+            if str(expression.get_editor_property("parameter_name")) == "Phase":
+                has_phase = True
+        if class_name == "MaterialExpressionConstant2Vector":
+            const2.append((float(expression.get_editor_property("r")),
+                           float(expression.get_editor_property("g"))))
+    check(has_phase, "fire master missing ScalarParameter Phase")
+    uv_min_u, uv_min_v, uv_max_u, uv_max_v = fire_uv_bounds()
+    wanted_consts = ((uv_min_u, uv_min_v), (uv_max_u - uv_min_u, uv_max_v - uv_min_v))
+    for wanted_u, wanted_v in wanted_consts:
+        found = any(abs(a - wanted_u) <= 1e-4 and abs(b - wanted_v) <= 1e-4 for a, b in const2)
+        check(found, "fire master missing UV constant (%.6f, %.6f) in %s" % (wanted_u, wanted_v, const2))
+
 for entry in layout.get("textures", []):
     upper = entry["name"].upper()
     stem = entry["name"].lower()
@@ -169,13 +233,29 @@ for entry in layout.get("textures", []):
             wanted_parent = "/Game/Moxiang/" + MASTER_OPAQUE
         check(parent_path == wanted_parent,
               "object MIC %s parent=%s != %s" % (mic_name, parent_path, wanted_parent))
+    if stem == "skull_flame01":
+        fire_mic = EAL.load_asset("/Game/Moxiang/" + OBJ_FIRE_MIC)
+        check(isinstance(fire_mic, unreal.MaterialInstanceConstant), "fire MIC %s missing" % OBJ_FIRE_MIC)
+        if isinstance(fire_mic, unreal.MaterialInstanceConstant):
+            base = MEL.get_material_instance_texture_parameter_value(fire_mic, "BaseTex")
+            base_path = norm(base.get_path_name()) if base else "none"
+            check(base_path == "/Game/Moxiang/" + tex_name,
+                  "fire MIC BaseTex=%s != %s" % (base_path, tex_name))
+            parent = fire_mic.get_editor_property("parent")
+            parent_path = norm(parent.get_path_name()) if parent else "none"
+            check(parent_path == "/Game/Moxiang/" + OBJ_FIRE_MASTER,
+                  "fire MIC parent=%s != /Game/Moxiang/%s" % (parent_path, OBJ_FIRE_MASTER))
     obj_tex_ok += 1
 
 
-def expected_slot_mic(model, slot_name, index, slot_count):
+def expected_slot_mic(stem, model, slot_name, index, slot_count):
     materials = model["materials"]
-    ordered = ["/Game/Moxiang/" + OBJ_MAT_PREFIX + entry["texture_stem"].upper()
-               for entry in materials]
+    ordered = []
+    for entry in materials:
+        if stem == "fire" and entry["texture_stem"].lower() == "skull_flame01":
+            ordered.append("/Game/Moxiang/" + OBJ_FIRE_MIC)
+        else:
+            ordered.append("/Game/Moxiang/" + OBJ_MAT_PREFIX + entry["texture_stem"].upper())
     by_name = {entry["texture_stem"].lower(): ordered[position]
                for position, entry in enumerate(materials)}
     expected = by_name.get(slot_name.lower())
@@ -204,7 +284,7 @@ for stem in sorted(models):
         slot_name = str(slot.get_editor_property("material_slot_name"))
         material = slot.get_editor_property("material_interface")
         mat_path = norm(material.get_path_name()) if material else "none"
-        expected, _ = expected_slot_mic(model, slot_name, index, len(slots))
+        expected, _ = expected_slot_mic(stem, model, slot_name, index, len(slots))
         check(expected is not None and mat_path == expected,
               "%s slot %d %r material=%s != %s" % (mesh_name, index, slot_name, mat_path, expected))
     obj_mesh_ok += 1
@@ -233,7 +313,7 @@ for row in placements:
         slot_name = str(slots[index].get_editor_property("material_slot_name"))
         material = comp.get_material(index) if comp else None
         mat_path = norm(material.get_path_name()) if material else "none"
-        expected, _ = expected_slot_mic(model, slot_name, index, len(slots))
+        expected, _ = expected_slot_mic(stem, model, slot_name, index, len(slots))
         check(expected is not None and mat_path == expected,
               "%s slot %d %r material=%s != %s" % (label, index, slot_name, mat_path, expected))
     location = actor.get_actor_location()

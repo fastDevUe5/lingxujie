@@ -1,7 +1,7 @@
 # 任务卡：LXJ-530（character · 97 fire 卡材质细化：4×2@30fps SubUV + 原 UV 子区重映射 + 底边淡出 + emissive 1.6）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`597e31c`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -78,7 +78,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 572 节；验收：待填。
-- 修改：`Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`；新建 `M_LZ_97_OBJ_FireCard` + `M_LZ_97_OBJ_FIRE`，fire 槽绑定；文档。
-- 盲区：静态其余对象；SubUV 值同 map17 推断；Phase 全 fire 同步；无原作截图对照；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 572 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 572 节；验收：`SELECT_SCENE97_BUILD: PASS (… objects=19/19 obj_textures=6/6 obj_materials=6/6 … actors=42 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`、`SELECT_PANEL: PASS failures=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/build_select_scene97.py`（`M_LZ_97_OBJ_FireCard` 母材质 + `M_LZ_97_OBJ_FIRE` 仅绑 fire 模型槽）、`Tools/select_scene97_check.py`（属性/Phase/UV 常量独立校验 + fire 槽预期）；文档。
+- 盲区：SubUV/emissive/淡出沿用 map17 视觉值非解码 fire.anm；8 个 fire 共享 MIC 同步跳动（Phase=0）；wood_lamp01 火槽静态；star/titan 无动画；无原作截图对照；未打包。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 572 节；截图 `Saved/Screenshots/LXJ530_select_scene97_fire.png`、`LXJ530_fire_a.png`/`LXJ530_fire_b.png`。

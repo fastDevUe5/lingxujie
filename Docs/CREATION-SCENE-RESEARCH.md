@@ -1224,3 +1224,60 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   depth fade / SubUV / 底边淡出 / emissive 倍率参数**（map17 `M_Map17_Fire` 有 1.6 与 6% 底边淡出）；wood_lamp01（位于 `(14927,-15269)`
   画外/面板后）与东壁 4 个 fire 在现行机位画外，未在截图里逐个目视；`97_titan_mang` 与 `97_arch` 中静态 Titan 叠放的关系未证（两者都在
   数据坐标）；`rotation_4` 轴角/负 scale 语义仅按 103 约定 + 截图目视；无原作截图对照；未做碰撞/可行走验证/打包/cook。
+
+
+## 30. LXJ-530：选角场景 97 fire 卡材质细化（4×2@30fps SubUV + 原 UV 子区重映射 + 底边淡出 + emissive 1.6，2026-12-18 实测）
+
+- 背景/实测事实：LXJ-529 的 fire 模型（`fire.chr`×8）与 `wood_lamp01` 火槽共用极简静态 additive MIC `M_LZ_97_OBJ_SKULL_FLAME01`。
+  `fire.gltf` 的 `skull_flame01` 1 个 primitive 的 `TEXCOORD_0` 实测只覆盖 4×2 火焰图集一格：u 0.004037..0.243977、v 0.003439..0.494544
+  （glTF 顶点 y=2.094（顶）→ v=0.0034，y=-0.177（底）→ v=0.4945；即 v 小=顶、v 大=底，与 map17 卡片“底 V=0、顶 V=1”相反）；
+  `wood_lamp01` 的 `skull_flame01` 锥体（20v/48 index）UV 跨整张图集 0..1，不能与 fire 卡共用 UV 重映射/SubUV 材质。
+- 改动（`Tools/build_select_scene97.py` + `Tools/select_scene97_check.py`；编辑器内 `bash Tools/uepy.sh Tools/build_select_scene97.py` 重建，
+  新建 2 个资产 ≤12，无需 commandlet）：
+  - 新建母材质 `/Game/Moxiang/M_LZ_97_OBJ_FireCard`（未改任何已有被引用材质）：`BLEND_ADDITIVE`、`MSM_UNLIT`、`two_sided=True`、
+    `disable_depth_test=True`；`ScalarParameter Phase`（默认 0）+ `TextureSampleParameter2D` 参数 `BaseTex`；
+    `TextureCoordinate → (uv - raw_min) / span`（raw_min/span 由 builder 从 `fire.gltf` 的 `TEXCOORD_0` 实测计算：min
+    `(0.004037, 0.003439)`、span `(0.239940, 0.491105)`）；SubUV `floor((Time+Phase)*30)` → 列 `mod 4 / 4`、行
+    `floor(counter/4) mod 2 / 2`，`uv' * (1/4, 1/2) + (col, row)` → BaseTex UVs；`tex.RGB × 1.6`；底边淡出
+    `saturate((1 - v') * (1/0.06))`（v'=0 顶 / 1 底）→ `MP_EMISSIVE_COLOR`。数值沿用项目已验收 map17 火焰
+    （`Tools/replica_map_fx.py` 的 `VISUAL["fire"]` / `M_Map17_Fire`：4×2@30fps、emissive 1.6、底边 6%、`disable_depth_test`、`Phase`）。
+  - 新建 MIC `/Game/Moxiang/M_LZ_97_OBJ_FIRE`（父 `M_LZ_97_OBJ_FireCard`，BaseTex=`T_LZ_97_OBJ_SKULL_FLAME01`），只绑 `fire` 模型槽
+    `skull_flame01`（`SM_LZ_97_OBJ_FIRE` 槽重绑，changed=1 保存）；`wood_lamp01` 火槽继续 `M_LZ_97_OBJ_SKULL_FLAME01`（changed=0），
+    `star_001`/`titan`/灯木 3 张/`M_LZ_97_OBJ_Additive` 与 19 actor 变换/cast_shadow/42 actors 均不变。
+  - `select_scene97_check.py`：`M_LZ_97_OBJ_FireCard` blend/unlit/two_sided/`disable_depth_test`、表达式数 ≥20、含 `ScalarParameter
+    Phase`、含独立从 `fire.gltf` 重新算出的 UV 常量 `(min_u,min_v)` 与 `(span_u,span_v)`（容差 1e-4）；`M_LZ_97_OBJ_FIRE` 存在、
+    BaseTex、父级；`expected_slot_mic(stem,...)` 对 `fire` 模型槽预期 `M_LZ_97_OBJ_FIRE`（网格资产槽 + 组件 `get_material(i)` 读回）；
+    其余预期不变，摘要行 `objects=19/19 actors=42` 不变。
+- 验证：`bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18
+  objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（16:22:38；日志含 `created fire
+  card master M_LZ_97_OBJ_FireCard (raw uv u 0.004037..0.243977 v 0.003439..0.494544 -> 0..1, 4x2 @ 30 fps, emissive x1.60, bottom
+  fade 6%, disables depth test)`、`obj fire mesh=SM_LZ_97_OBJ_FIRE slots=['skull_flame01'] changed=1 problems=0`）；`bash Tools/uepy.sh
+  Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19
+  lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`；浮窗 PIE（`StartPIE` warmup 3）Snapshot 本次
+  PIE 窗 ref `w18` → 两次 `SlateInspectorToolset.Screenshot` 间隔约 1 s → `Saved/Screenshots/LXJ530_select_scene97_fire.png`
+  （1,218,118 B，同 `LXJ530_fire_a.png`）与 `LXJ530_fire_b.png`（1,219,709 B）；两图 sha256 不同（`4068bc…` vs `ab26fa…`），西壁 fire 裁剪
+  `Saved/scratch/lxj530_crop_a.png` / `lxj530_crop_b.png` sha256 不同（`7188f7…` vs `741df6…`），目视两帧火苗形状不同（30fps 图集换帧在动）；
+  `select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；`StopPIE` → `Status.ps1`：editor pid 1080、level L_CharSelect 42 actors、
+  camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none（场景机位同前）；落盘：`Content/Moxiang/M_LZ_97_OBJ_FireCard.uasset`
+  （25,709 B，16:22:38）、`M_LZ_97_OBJ_FIRE.uasset`（8,316 B，16:22:38）、`SM_LZ_97_OBJ_FIRE.uasset`（31,370 B，16:22:39）、
+  `L_CharSelect.umap`（79,334 B，16:22:39）；`log_scan RESULT 0`、`preflight ready`。
+- 官方机制三问：
+  1. 官方机制：新材质 `AssetTools.create_asset(Material, MaterialFactoryNew)`；图节点 `MaterialEditingLibrary.create_material_expression`
+     / `connect_material_expressions` / `connect_material_property(MP_EMISSIVE_COLOR)` / `layout_material_expressions` / `recompile_material`
+     （与 `replica_map_fx.ensure_material`、`build_fx.py`、`build_moxiang_map.make_building_master` 同路径）；材质实例
+     `bm.make_texture_instance`（`MaterialInstanceConstantFactoryNew` + `set_material_instance_parent` +
+     `set_material_instance_texture_parameter_value`）；网格槽 `UStaticMesh.set_material` + `save_loaded_asset`；关卡
+     `LevelEditorSubsystem.save_current_level`；检查读回 `MEL.get_material_expressions` / `MaterialInstanceConstant.parent` /
+     `StaticMesh.static_materials` / `StaticMeshComponent.get_material`；PIE 截图 `SlateInspectorToolset.SlateInspectorToolset`。
+  2. 官方名字：`MaterialExpressionScalarParameter`、`MaterialExpressionTime`、`MaterialExpressionAdd`/`Multiply`/`Divide`/`Subtract`/`Fmod`/
+     `Floor`、`MaterialExpressionConstant`、`MaterialExpressionConstant2Vector`、`MaterialExpressionAppendVector`、
+     `MaterialExpressionTextureCoordinate`、`MaterialExpressionComponentMask`、`MaterialExpressionSaturate`、
+     `MaterialExpressionTextureSampleParameter2D`、`BlendMode.BLEND_ADDITIVE`、`MaterialShadingModel.MSM_UNLIT`、
+     `MaterialProperty.MP_EMISSIVE_COLOR`、`MaterialEditingLibrary`、`EditorAssetLibrary.save_loaded_asset`。
+  3. 与官方差：无绕路；SubUV 参数（4×2@30fps、emissive 1.6、底边 6%、`disable_depth_test`、`Phase`）沿用项目 map17 已验收视觉值，
+     **不是解码 `fire.anm`**（LXJ-528 实测 fire ANM 0 tracks）；`wood_lamp01` 火槽仍静态全 UV additive；未导出 star_001 5 条 position
+     tracks / 97_titan_mang 6 条 rotation tracks；灯光/机位仍 LXJ-527 推断；未见原作选角截图对照；未打包/cook。
+- 盲区：所有 fire actor 共享同一 MIC（`Phase=0`，8 个火苗同步跳动，未做逐 actor 相位）；`FIRE_FPS=30` / emissive 1.6 / 6% 底边淡出为
+  map17 推断；两帧截图只证明在动，未逐格校验 8 格顺序/速率；fire 仍为 1 面 2 三角单卡（非 map17 3 张十字卡）；`ensure_fire_material`
+  对已存在资产直接复用，若 `fire.gltf` UV 将来变化，check 会报 UV 常量不匹配，但需手工删 `M_LZ_97_OBJ_FireCard` 再建；无原作截图对照；
+  未做碰撞/可行走验证/打包/cook。

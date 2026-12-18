@@ -480,3 +480,16 @@ map17 已验收火焰，新增 `M_LZ_97_OBJ_Additive`（Unlit+Additive+TwoSided�
 saved=True)`；`Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`；浮窗 PIE
 `SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ529_select_scene97_objects.png`（1,218,215 B）。盲区：静态 bind pose、fire
 单帧无序列帧、wood_lamp01/东侧 fire 画外、additive 母材质无 SubUV/底边淡出/倍率参数、灯光机位仍推断、无原作截图对照、未打包。证据见第 571 节。
+
+
+**选角场景 97 fire 卡材质细化（LXJ-530，2026-12-18 实测）**：`Tools/build_select_scene97.py` 新建母材质 `M_LZ_97_OBJ_FireCard`
+（Additive/Unlit/TwoSided/`disable_depth_test`、`ScalarParameter Phase`、`BaseTex` 参数化采样；`TextureCoordinate → (uv - fire.gltf
+TEXCOORD_0 实测 min)/span` 把原 MOD UV 子区 u 0.004037..0.243977 v 0.003439..0.494544 重映射到 0..1；4×2@30fps SubUV；RGB×1.6；
+底边 6% 淡出 `saturate((1-v')/0.06)`；数值同 map17 已验收 `M_Map17_Fire`/`replica_map_fx.VISUAL["fire"]`），新建 MIC
+`M_LZ_97_OBJ_FIRE`（BaseTex=`T_LZ_97_OBJ_SKULL_FLAME01`）仅绑 `fire` 模型槽；`wood_lamp01` 火槽保持 `M_LZ_97_OBJ_SKULL_FLAME01`
+（全 0..1 UV 锥体，不能共用子区重映射）；其它对象/arch/灯/相机/42 actors 不变；`Tools/select_scene97_check.py` 增 `M_LZ_97_OBJ_FireCard`
+属性/Phase/UV 常量（独立从 fire.gltf 计算）/`M_LZ_97_OBJ_FIRE` 父级与 BaseTex/`fire` 槽预期 `M_LZ_97_OBJ_FIRE`。命令
+`SELECT_SCENE97_BUILD: PASS (… objects=19/19 … actors=42 saved=True)`；`SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 …
+actors=42`；浮窗 PIE 两次截图 `LXJ530_select_scene97_fire.png`/`LXJ530_fire_a.png`/`LXJ530_fire_b.png`（裁剪火区哈希不同、火苗形状不同，
+SubUV 在动）；`SELECT_PANEL: PASS failures=0`；`log_scan RESULT 0`、`preflight ready`。盲区：非解码 fire.anm；8 个 fire 共享同一 MIC
+同步跳动（无逐 actor Phase）；wood_lamp01 火槽静态；star/titan 动画未做；无原作截图对照；未打包。证据见第 572 节。

@@ -18,6 +18,11 @@ Outputs (Content/ is not committed):
                                               (BaseTex RGB -> Emissive) for the RGBA sprite cards
   * /Game/Moxiang/M_LZ_97_OBJ_<TEXTURE>        6 object material instances (skull_flame01/star_001
                                               additive; titana_v3_c masked; others opaque)
+  * /Game/Moxiang/M_LZ_97_OBJ_FireCard         new fire card master (LXJ-530): map-17 fire graph
+                                              (4x2@30fps SubUV, emissive 1.6, bottom fade 6%,
+                                              Phase, disable_depth_test, additive unlit two-sided)
+                                              + raw fire.gltf UV sub-range remap to 0..1
+  * /Game/Moxiang/M_LZ_97_OBJ_FIRE             fire model's own MIC (BaseTex T_LZ_97_OBJ_SKULL_FLAME01)
   * /Game/Moxiang/SM_LZ_97_OBJ_<MODEL>         4 static meshes (official Interchange glTF pipeline,
                                               no materials / no Nanite / no collision; slots bound to
                                               the MICs and saved on the mesh asset)
@@ -39,9 +44,11 @@ Placement-only rerun in the open editor (assets exist and are cached):
     bash Tools/uepy.sh Tools/build_select_scene97.py
 """
 
+import base64
 import json
 import math
 import os
+import struct
 
 import unreal
 
@@ -76,10 +83,24 @@ SLOT_INVALID = "\"' ,/.:|&!~\n\r\t@#(){}[]=;^%$`"
 # star_001, against 0x1 for the lamp wood textures and 0x101 for titan; the project's accepted map-17
 # fire uses an additive unlit two-sided material (Docs/MAP-FX-17.md). Those two textures therefore get
 # a new additive unlit master (M_LZ_97_OBJ_Additive: BaseTex RGB -> Emissive, TwoSided) instead of the
-# opaque master. The raw MOD UVs stay untouched: fire's UV already covers one atlas frame, so the card
-# is the static single frame (no .anm/animation in this card).
+# opaque master.
+# LXJ-530: the fire card (model "fire") gets its own master M_LZ_97_OBJ_FireCard with the accepted
+# map-17 fire behaviour (replica_map_fx.VISUAL["fire"] / ensure_material): 4x2 sheet at 30 fps SubUV,
+# emissive x1.6, bottom fade 6%, disable_depth_test, additive unlit two-sided, Phase parameter. Its
+# raw MOD UVs cover a single atlas cell, so the graph first remaps the glTF TEXCOORD_0 range read from
+# fire.gltf to 0..1, then applies the sheet cell; the canvas v axis there is 0 at the flame top and 1
+# at the bottom, so the bottom fade uses (1 - v). wood_lamp01's skull_flame01 cone keeps its full 0..1
+# UV and the plain M_LZ_97_OBJ_SKULL_FLAME01 additive MIC (unchanged in this card).
 OBJ_ADDITIVE_MASTER = "M_LZ_97_OBJ_Additive"
 ADDITIVE_TEXTURES = ("skull_flame01", "star_001")
+OBJ_FIRE_MASTER = "M_LZ_97_OBJ_FireCard"
+OBJ_FIRE_MIC = "M_LZ_97_OBJ_FIRE"
+FIRE_GLTF = os.path.join(OBJ_IMPORT_DIR, "fire.gltf")
+FIRE_SHEET_COLS = 4
+FIRE_SHEET_ROWS = 2
+FIRE_FPS = 30.0
+FIRE_EMISSIVE = 1.6
+FIRE_BOTTOM_FADE = 0.06
 
 
 def log(text):
@@ -296,9 +317,185 @@ def import_object_mesh(stem):
     return mesh
 
 
-def bind_object_slots(stem, model, mesh, mats):
+def fire_uv_bounds():
+    """Measured TEXCOORD_0 min/max of the skull_flame01 primitive(s) in fire.gltf (read-only)."""
+    data = json.load(open(FIRE_GLTF, encoding="utf-8"))
+    blob = base64.b64decode(data["buffers"][0]["uri"].split(",", 1)[1])
+    us = []
+    vs = []
+    for mesh in data.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            mat_index = primitive.get("material")
+            mat_name = data["materials"][mat_index]["name"] if mat_index is not None else ""
+            if mat_name.lower() != "skull_flame01":
+                continue
+            accessor_index = primitive.get("attributes", {}).get("TEXCOORD_0")
+            if accessor_index is None:
+                continue
+            accessor = data["accessors"][accessor_index]
+            view = data["bufferViews"][accessor["bufferView"]]
+            offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+            stride = view.get("byteStride", 8)
+            for item in range(accessor["count"]):
+                u, v = struct.unpack_from("<2f", blob, offset + item * stride)
+                us.append(u)
+                vs.append(v)
+    if not us:
+        raise RuntimeError("no skull_flame01 TEXCOORD_0 in %s" % FIRE_GLTF)
+    return (min(us), min(vs), max(us), max(vs))
+
+
+def connect(mel, source, source_out, target, target_in, note=""):
+    if not mel.connect_material_expressions(source, source_out or "", target, target_in or ""):
+        raise RuntimeError("connect failed: %s.%s -> %s.%s %s" % (
+            source.get_name(), source_out or "(default)",
+            target.get_name(), target_in or "(default)", note))
+    return True
+
+
+def ensure_fire_material():
+    """New fire card master (map-17 accepted graph + raw fire.gltf UV sub-range remap to 0..1)."""
+    path = "/Game/Moxiang/" + OBJ_FIRE_MASTER
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(existing, unreal.Material):
+            return existing
+        log("%s exists but is not a Material; leaving it alone" % OBJ_FIRE_MASTER)
+        return None
+    min_u, min_v, max_u, max_v = fire_uv_bounds()
+    span_u = max_u - min_u
+    span_v = max_v - min_v
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(OBJ_FIRE_MASTER, "/Game/Moxiang", unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        log("could not create %s" % OBJ_FIRE_MASTER)
+        return None
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    mel = unreal.MaterialEditingLibrary
+
+    # SubUV clock: frame = floor((Time + Phase) * fps); col = frame mod 4 / 4; row = floor(frame / 4) mod 2 / 2
+    phase = mel.create_material_expression(material, unreal.MaterialExpressionScalarParameter, -2300, 0)
+    phase.set_editor_property("parameter_name", "Phase")
+    phase.set_editor_property("default_value", 0.0)
+    time = mel.create_material_expression(material, unreal.MaterialExpressionTime, -2300, 140)
+    shifted = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -2100, 120)
+    connect(mel, time, "", shifted, "A")
+    connect(mel, phase, "", shifted, "B")
+    rate = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -2100, 260)
+    rate.set_editor_property("r", float(FIRE_FPS))
+    ticks = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -1900, 130)
+    counter = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -1750, 130)
+    frames = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1750, 270)
+    frames.set_editor_property("r", float(FIRE_SHEET_COLS))
+    col_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -1550, 130)
+    col = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1400, 130)
+    row_frames = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1550, 350)
+    row_floor = mel.create_material_expression(material, unreal.MaterialExpressionFloor, -1400, 350)
+    rows_rule = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1550, 470)
+    rows_rule.set_editor_property("r", float(FIRE_SHEET_ROWS))
+    row_fmod = mel.create_material_expression(material, unreal.MaterialExpressionFmod, -1200, 350)
+    row = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1050, 350)
+    connect(mel, shifted, "", ticks, "A")
+    connect(mel, rate, "", ticks, "B")
+    connect(mel, ticks, "", counter, "")
+    connect(mel, counter, "", col_fmod, "A")
+    connect(mel, frames, "", col_fmod, "B")
+    connect(mel, col_fmod, "", col, "A")
+    connect(mel, frames, "", col, "B")
+    connect(mel, counter, "", row_frames, "A")
+    connect(mel, frames, "", row_frames, "B")
+    connect(mel, row_frames, "", row_floor, "")
+    connect(mel, row_floor, "", row_fmod, "A")
+    connect(mel, rows_rule, "", row_fmod, "B")
+    connect(mel, row_fmod, "", row, "A")
+    connect(mel, rows_rule, "", row, "B")
+
+    # Raw MOD UV sub-range -> 0..1 (v=0 at the flame top, v=1 at the flame bottom).
+    uv = mel.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate, -2300, 620)
+    uv_min = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector, -2300, 760)
+    uv_min.set_editor_property("r", float(min_u))
+    uv_min.set_editor_property("g", float(min_v))
+    uv_sub = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -2100, 660)
+    uv_span = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector, -2300, 900)
+    uv_span.set_editor_property("r", float(span_u))
+    uv_span.set_editor_property("g", float(span_v))
+    uv_remap = mel.create_material_expression(material, unreal.MaterialExpressionDivide, -1900, 720)
+    connect(mel, uv, "", uv_sub, "A")
+    connect(mel, uv_min, "", uv_sub, "B")
+    connect(mel, uv_sub, "", uv_remap, "A")
+    connect(mel, uv_span, "", uv_remap, "B")
+
+    # Cell UV = remapped_uv * (1/cols, 1/rows) + (col, row)
+    uv_scale = mel.create_material_expression(material, unreal.MaterialExpressionConstant2Vector, -1900, 980)
+    uv_scale.set_editor_property("r", 1.0 / FIRE_SHEET_COLS)
+    uv_scale.set_editor_property("g", 1.0 / FIRE_SHEET_ROWS)
+    uv_mul = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -1550, 780)
+    cell = mel.create_material_expression(material, unreal.MaterialExpressionAppendVector, -850, 120)
+    offset = mel.create_material_expression(material, unreal.MaterialExpressionAdd, -1200, 760)
+    connect(mel, uv_remap, "", uv_mul, "A")
+    connect(mel, uv_scale, "", uv_mul, "B")
+    connect(mel, col, "", cell, "A")
+    connect(mel, row, "", cell, "B")
+    connect(mel, uv_mul, "", offset, "A")
+    connect(mel, cell, "", offset, "B")
+    sample = mel.create_material_expression(material, unreal.MaterialExpressionTextureSampleParameter2D, -600, 400)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    connect(mel, offset, "", sample, "UVs")
+
+    # Emissive = tex.RGB * 1.6 * saturate((1 - v) / 0.06)
+    gain = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -250, 500)
+    level = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -450, 650)
+    level.set_editor_property("r", float(FIRE_EMISSIVE))
+    connect(mel, sample, "RGB", gain, "A")
+    connect(mel, level, "", gain, "B")
+    mask_v = mel.create_material_expression(material, unreal.MaterialExpressionComponentMask, -1900, 1120)
+    mask_v.set_editor_property("r", False)
+    mask_v.set_editor_property("g", True)
+    mask_v.set_editor_property("b", False)
+    mask_v.set_editor_property("a", False)
+    one = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1900, 1260)
+    one.set_editor_property("r", 1.0)
+    inv = mel.create_material_expression(material, unreal.MaterialExpressionSubtract, -1700, 1120)
+    fade_inv = mel.create_material_expression(material, unreal.MaterialExpressionConstant, -1700, 1260)
+    fade_inv.set_editor_property("r", 1.0 / FIRE_BOTTOM_FADE)
+    fade_scaled = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -1500, 1140)
+    fade = mel.create_material_expression(material, unreal.MaterialExpressionSaturate, -1350, 1140)
+    faded = mel.create_material_expression(material, unreal.MaterialExpressionMultiply, -80, 650)
+    connect(mel, uv_remap, "", mask_v, "")
+    connect(mel, one, "", inv, "A")
+    connect(mel, mask_v, "", inv, "B")
+    connect(mel, inv, "", fade_scaled, "A")
+    connect(mel, fade_inv, "", fade_scaled, "B")
+    connect(mel, fade_scaled, "", fade, "")
+    connect(mel, gain, "", faded, "A")
+    connect(mel, fade, "", faded, "B")
+    mel.connect_material_property(faded, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    try:
+        material.set_editor_property("disable_depth_test", True)
+    except Exception as error:  # noqa: BLE001
+        log("fire master disable_depth_test not set: %s" % error)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("created fire card master %s (raw uv u %.6f..%.6f v %.6f..%.6f -> 0..1, %dx%d @ %.0f fps, "
+        "emissive x%.2f, bottom fade %.0f%%, disables depth test)" % (
+            OBJ_FIRE_MASTER, min_u, max_u, min_v, max_v, FIRE_SHEET_COLS, FIRE_SHEET_ROWS,
+            FIRE_FPS, FIRE_EMISSIVE, FIRE_BOTTOM_FADE * 100.0))
+    return material
+
+
+def bind_object_slots(stem, model, mesh, mats, overrides=None):
     """Bind the imported mesh's material slots to M_LZ_97_OBJ_* MICs (saved on the mesh asset)."""
-    ordered = [mats.get(entry["texture_stem"].lower()) for entry in model["materials"]]
+    def planned(texture_stem):
+        key = texture_stem.lower()
+        if overrides and key in overrides:
+            return overrides[key]
+        return mats.get(key)
+
+    ordered = [planned(entry["texture_stem"]) for entry in model["materials"]]
     by_name = {entry["texture_stem"].lower(): ordered[index]
                for index, entry in enumerate(model["materials"])}
     changed = 0
@@ -413,15 +610,32 @@ def build_objects(bm):
         log("obj %-18s texture=%s material=%s kind=%s" % (
             stem, texture.get_name(), material.get_name() if material is not None else "none", kind))
 
-    meshes = {}
     slot_problems = []
+    fire_master = ensure_fire_material()
+    fire_mic = None
+    if fire_master is None:
+        slot_problems.append("missing fire master %s" % OBJ_FIRE_MASTER)
+    else:
+        skull_texture = unreal.EditorAssetLibrary.load_asset(
+            "/Game/Moxiang/" + OBJ_TEX_PREFIX + "SKULL_FLAME01")
+        if isinstance(skull_texture, unreal.Texture2D):
+            fire_mic = bm.make_texture_instance(OBJ_FIRE_MIC, fire_master, skull_texture)
+        if fire_mic is None:
+            slot_problems.append("missing fire MIC %s (texture %s)" % (
+                OBJ_FIRE_MIC, OBJ_TEX_PREFIX + "SKULL_FLAME01"))
+        else:
+            log("obj fire             card material=%s mic=%s texture=%s" % (
+                OBJ_FIRE_MASTER, OBJ_FIRE_MIC, skull_texture.get_name()))
+
+    meshes = {}
     for stem in sorted(layout["models"]):
         model = layout["models"][stem]
         mesh = import_object_mesh(stem)
         if mesh is None:
             slot_problems.append("%s mesh missing" % stem)
             continue
-        changed, slot_names, problems = bind_object_slots(stem, model, mesh, mats)
+        overrides = {"skull_flame01": fire_mic} if stem == "fire" else None
+        changed, slot_names, problems = bind_object_slots(stem, model, mesh, mats, overrides)
         slot_problems.extend(problems)
         meshes[stem] = mesh
         log("obj %-18s mesh=%s slots=%s changed=%d problems=%d" % (
