@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-531 完成——97 动画数据落盘（新增 Tools/prepare_select_scene97_anim.py 复用 prepare_103_prop_anim.build_model 导出 star_001 + 97_titan_mang 的 skinned glTF 单段动画 + 97_anim_layout.json + --check + 独立探针；纯数据，无 UE/关卡/C++/编辑器改动）。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-532 97 动画导入与播放（build_select_scene97 导入 2 个 *_anim.gltf → SkeletalMesh/AnimSequence，MIC 补 SkeletalMesh usage，10 个 SkeletalMeshActor 循环 + 9 静态；check 扩展；PIE 两阶段播放读回/截图）。",
   "last_completed": {
     "id": "LXJ-531",
     "file": "Docs/tasks/LXJ-531-select-scene97-anim-data.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-531（选角场景 97 动画数据落盘）：新增 Tools/prepare_select_scene97_anim.py（纯 stdlib；复用 LXJ-507 已验收管线 prepare_103_prop_anim.build_model/verify_bind_geometry，只把 asset.generator 标为 LingXuJie 97 object anim exporter）。冻结固定客户端 4 源哈希（与 97_objects_layout.json source.sha256 一致）：star_001.mod 9a0220b0…、star_001.anm a1ef5d15…、97_titan_mang.mod 6d02f8b0…、97_titan_mang.anm 399e3a7b…。输出 Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf（74,260 B：Root + 5 mesh-object joints mindle01..05、0 骨、5 条 translation 通道 ×599 keys、599 帧/30fps/19.933333 s、20v/10tri/5 prim、material star_001.tga、frame0_max_error 0.0018、首尾闭合 0.0006–0.0028 m、最大位移 3.96–9.04 m）与 97_titan_mang_anim.gltf（34,791 B：Root + 10 骨、1 蒙皮 mesh c 158v/208tri/2 prim、material titanA_v3_c.tif、6 条 rotation 通道 Bone23/24/25/18/20/21 ×85 keys、85 帧/30fps/2.8 s、frame0_max_error 0.0117、首尾闭合 0.32–6.23°、最大摆幅 1.39–29.16°），以及 Assets/Map/scene97/97_anim_layout.json（7,061 B：source sha256、static_layout sha256、models gltf/bytes/sha256/stats/channels/bind 误差、animated_placements 10 条（titan L13 + star L22–L30，label MX_LZ_97_OBJ_<MODEL>_L<line>）、static_placements 9 条（fire 8 + wood_lamp01 1）、counts）。绑定姿态几何与静态导出器及 LXJ-528 落盘静态 glTF 逐顶点误差 0.0。--check 重算 2 glTF + JSON 逐字节比较；独立探针 Saved/scratch/lxj531_verify_anim.py 直接解析 glTF/buffer/layout/源哈希（初版统计 bug 修正后 PASS，导出物未改）。未导入 UE/未播放；未解码 fire/wood_lamp morph/UV 轨；无编辑器/重启/新教训/allowlist。",
     "verified": "py Tools/prepare_select_scene97_anim.py -> SELECT_SCENE97_ANIM_PREPARE: WROTE (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements)；py Tools/prepare_select_scene97_anim.py --check -> SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements; bind geometry == static)；py Saved/scratch/lxj531_verify_anim.py -> SELECT_SCENE97_ANIM_VERIFY: PASS (2 glTF: star_001 5ch/599f/19.9333s, 97_titan_mang 6ch/85f/2.8s; bind geometry == static; 10 animated placements)；落盘文件：star_001_anim.gltf 74,260 B / 97_titan_mang_anim.gltf 34,791 B / 97_anim_layout.json 7,061 B；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (109 lessons)。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-532",
+    "file": "Docs/tasks/LXJ-532-select-scene97-anim-play.md",
+    "objective": "扩展 Tools/build_select_scene97.py + Tools/select_scene97_check.py + Saved/scratch/lxj532_pie_anim_check.py：Interchange 导入 star_001_anim/97_titan_mang_anim → /Game/Moxiang/Skeletal/SelectScene97/<stem>_anim/<stem>_anim/SkeletalMeshes/SK_LZ_97_OBJ_<GLTF>_ANIM*；骨骼槽绑 M_LZ_97_OBJ_STAR_001/M_LZ_97_OBJ_TITANA_V3_C 并给两 MIC 设 MATUSAGE_SKELETAL_MESH override；10 个 animated placements 用 SkeletalMeshActor（SingleNode + AnimationData looping/playing + SetAnimation/Play(true)，同变换/cast_shadow），9 个静态不变；编辑器内 uepy 重建（≈10 新资产 ≤12）→ check PASS → 浮窗 PIE 两阶段读回 PASS + 截图；文档与门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-531 完成（97 动画数据落盘：star_001 5 条 position / 97_titan_mang 6 条 rotation → 2 个 skinned glTF 单段动画 + 97_anim_layout.json，--check/独立探针 PASS）。下一步等 owner 选：97 动画导入播放（下一卡）、机位灯光细化、Titan 叠加核对或 blocked 项。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续」→ LXJ-531 完成。开工 LXJ-532：97 动画导入与播放（2 个 *_anim.gltf → SkeletalMesh/AnimSequence，MIC 补 skeletal usage，10 个 SkeletalMeshActor 循环 + 9 静态；PIE 两阶段读回证播放）。"
 }
