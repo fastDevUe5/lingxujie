@@ -1,7 +1,7 @@
 # 任务卡：LXJ-539（character · 选角角色出场：L_CharSelect 97 圆台中央生成已提交角色 + 固定 VL 环境因子材质）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`e3bd0ff`（LXJ-538 完成）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -30,6 +30,8 @@ ambient/diffuse 0xffffff、非 EFFECT → ambient×全局环境光 0x202020 = 32
 
 - `Source/LingXuJie/LXJFrontEndModes.cpp`（只加匿名命名空间 helper + `ALXJSelectGameMode::Tick` 首帧调用 + `LingXuJie.SelectCharCheck`
   调试命令；**不改任何 `.h`**，不加 UPROPERTY/UFUNCTION/UCLASS → 只走 Live Coding）。
+- `Source/LingXuJie/LXJLoginWidget.cpp`（仅 `RunPanelCheck` 局部变量 `Back` 改名 `BackImage`：Live Coding 重编 unity
+  `Module.LingXuJie.cpp` 暴露其遮蔽 `LXJHUD.cpp` 匿名命名空间 `Back` 的 C4459，与 L103 同类；无行为变化）。
 - `Tools/select_char_check.py`（新增）、`Saved/scratch/lxj539_*`（数据探针、PIE 提交 def 脚本、截图）、`Saved/Screenshots/LXJ539_*.png`。
 - `Tools/build_select_scene97.py`（仅 `ensure_baked_obj_material` 确保母材质 `used_with_skeletal_mesh=True`）、
   `Tools/select_scene97_check.py`（仅加该 usage flag 断言）。
@@ -105,4 +107,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 581 节；验收：`SELECT_CHAR_DATA: PASS (stage centre 12575.63,-11980.05 floor 0.29; camera facing yaw 189.61 ...; 97.map lights=0; 52 MODs VL ... factor 0.12549; assets 51/51)`、`Live coding succeeded`、`SELECT_SCENE97: PASS failures=0 | ... actors=38`、`SELECT_CHAR: PASS no_def actors=0`、`SELECT_CHAR: PASS actors=3 name=选角校验 sex=0 hair=2 face=1 weapon=0 clip=stand_default feet=-0.33 yaw=189.6 scale=(1.040,0.970,1.040) materials=12/12`、`SELECT_CHAR: PASS actors=4 name=选角侠女 sex=1 hair=4 face=3 weapon=1 clip=stand_default feet=0.29 yaw=189.6 scale=(0.940,1.060,0.940) materials=7/7`、`SELECT_CHAR: PASS actors=3 name=选角暗器 sex=0 hair=7 face=7 weapon=5 ... feet=-0.36 yaw=189.6 scale=(1.000,1.000,1.000) materials=12/12`、`SELECT_PANEL: PASS failures=0`、`SELECT_SCENE97_ANIM_PIE: PASS animated=10 ... problems=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Source/LingXuJie/LXJFrontEndModes.cpp`（`SpawnSelectCharacter`/`ApplySelectBakedMaterials`/`LingXuJie.SelectCharCheck` + Tick 首帧调用）、`Source/LingXuJie/LXJLoginWidget.cpp`（局部 `Back`→`BackImage`，修 unity C4459）、`Tools/select_char_check.py`（新）、`Tools/build_select_scene97.py`/`Tools/select_scene97_check.py`（母材质 skeletal+nanite usage）、`Assets/Map/log_allowlist.json`（+1 条修复前旧日志行）、文档 §39/PLAN/ARCHITECTURE；截图 `Saved/Screenshots/LXJ539_select_char_{pie,close,female_pie,female_close}.png`。
+- 偏差与风险：角色亮度仅按固定渲染器默认全局环境光 0x202020（Factor 0.1255，画面很暗，主 exe 缺失无法证实客户端是否另开方向光）；`stand_default`/圆台中心/面向相机为固定数据+机制推断；只做 UI 槽 0，多角色/持久化/近景机位/世界外观未做；无原作选角截图逐像素对照。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 581 节 / `Docs/CREATION-SCENE-RESEARCH.md` §39。

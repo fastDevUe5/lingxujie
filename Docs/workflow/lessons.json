@@ -1650,5 +1650,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L119",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "Live Coding 会把未改动的其余源文件组成 unity 重编：widget 源文件避免用匿名命名空间通用短名（Back 等），失败先看 Live Coding 控制台原文",
+    "evidence": "2026-12-18 LXJ-539 首次 live_compile.ps1 失败：UBT 输出 `[1/2] Compile LXJFrontEndModes.cpp` + `[2/2] Compile Module.LingXuJie.cpp`；Module.LingXuJie.cpp 重编时 LXJLoginWidget.cpp(335) 局部 `UImage* Back` 与同 unity 的 LXJHUD.cpp(23) 匿名命名空间 `const FLinearColor Back` 冲突 → C4459 warning-as-error（Tools/live_coding_console.ps1 PrintWindow 截图读到编译器原文）。改名 BackImage 后 Live coding succeeded，PID 不变。同类 L103（LXJ-525 unity 分组暴露匿名命名空间辅助名冲突）。",
+    "rule": "改任何 C++ 后走 Tools/live_compile.ps1 并确认 `Live coding succeeded`；失败时不要重启编辑器，先跑 Tools/live_coding_console.ps1 读隐藏 Live Coding 控制台的编译器原文；UCLASS/UMG 源文件里避免用 Back/Front/Label 等已被其它匿名命名空间占用的短名作局部变量，统一加文件前缀（如 BackImage/LoginWidgetBack）。",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded（exit 0，PID 不变）",
+    "repro": "grep -n '\\bBack\\b' Source/LingXuJie/LXJLoginWidget.cpp -> 无局部 Back（仅 BackImage/LoginWidgetBack）",
+    "second_check": "bash Tools/uepy.sh Tools/select_char_check.py（PIE L_CharSelect）-> SELECT_CHAR: PASS ...（新代码确实经 live patch 生效）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L120",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "固定管线 baked 母材质给选角角色运行时 MID 用：需同置 used_with_skeletal_mesh 与 used_with_nanite；角色 VL 无 EFFECT 时因子只有 material ambient × 全局环境光",
+    "evidence": "2026-12-18 LXJ-539：M_LZ_97_OBJ_Baked 原只有 static 用途 → 给选角角色挂 MID 需先置 used_with_skeletal_mesh=True；Interchange 导入的静态创建武器 SM_CreationWeapon* 的 nanite_settings.enabled=True，未置 used_with_nanite 时 PIE 日志 `LogMaterial: Material /Game/Moxiang/M_LZ_97_OBJ_Baked.M_LZ_97_OBJ_Baked missing usage flag Nanite! Default Material will be used in game` ×1（修复前一次），补 flag 后两次 PIE 0 次。角色部件/武器 52 个源 MOD 的 mesh_flag shade=0/transform=0|0x10/rigid=0 → VL；材质 diffuse=ambient=0xffffff、无 SELF_ILLUNUM → 固定渲染器默认 ambient 0xff202020 给出 gamma 空间 texture×0.12549 → MID Factor 0.1255。",
+    "rule": "把固定管线 baked 母材质用到新对象类别时，先查目标网格资产的 Nanite/Skeletal 设置并给母材质置 used_with_skeletal_mesh / used_with_nanite（build_*.py 与 check 同步），再跑 PIE 确认无 `missing usage flag` 警告；角色是普通 VL（非 EFFECT、材质无 SELF_ILLUMIN）时因子按 material ambient × 全局环境光 32/255=0.1255，不要加自造灯光。",
+    "check": "bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0（断言 M_LZ_97_OBJ_Baked used_with_skeletal_mesh + used_with_nanite）+ bash Tools/log_scan.sh -> RESULT: 0",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj539_probe_nanite.py -> SM_CreationWeaponSwordM nanite enabled=True; M_LZ_97_OBJ_Baked used_with_skeletal_mesh=True used_with_nanite=True",
+    "second_check": "bash Tools/uepy.sh Tools/select_char_check.py（PIE）-> SELECT_CHAR: PASS ... materials=12/12（每槽 MID 父 M_LZ_97_OBJ_Baked、BaseTex/Factor 读回）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

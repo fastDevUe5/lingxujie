@@ -351,6 +351,10 @@ if isinstance(baked_obj_master, unreal.Material):
           "baked object master blend_mode != BLEND_OPAQUE")
     check(bool(baked_obj_master.get_editor_property("two_sided")),
           "baked object master not two_sided")
+    check(bool(baked_obj_master.get_editor_property("used_with_skeletal_mesh")),
+          "baked object master missing used_with_skeletal_mesh (LXJ-539 select character)")
+    check(bool(baked_obj_master.get_editor_property("used_with_nanite")),
+          "baked object master missing used_with_nanite (LXJ-539 Nanite weapon meshes)")
     expressions = MEL.get_material_expressions(baked_obj_master)
     classes = [e.get_class().get_name() for e in expressions]
     has_base = any(c == "MaterialExpressionTextureSampleParameter2D"

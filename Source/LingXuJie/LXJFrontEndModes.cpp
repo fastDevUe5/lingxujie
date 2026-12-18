@@ -3,15 +3,21 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Blueprint/UserWidget.h"
+#include "Camera/CameraActor.h"
 #include "Components/WidgetComponent.h"
 #include "LXJCreationWidget.h"
+#include "Components/MeshComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
 #include "Animation/SkeletalMeshActor.h"
@@ -27,6 +33,7 @@
 #include "LXJSelectWidget.h"
 #include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 namespace
@@ -531,6 +538,336 @@ namespace
 		}
 		return Actor;
 	}
+
+	// ---- LXJ-539: character select (L_CharSelect, map 97) ------------------------------------------
+	// The select dialog has five character slots; only slot 0 holds the committed FLXJCharacterDef
+	// (there is no persistence yet, slots 1-4 stay disabled). When a definition exists the created
+	// character stands on the round stage of map 97; without one the stage stays empty.
+	//
+	// Placement comes from fixed data: 97.map has GX_LIGHT 0, GX_TRIGGER 0 and no camera or
+	// player-start field, but its floor discs 75_bottom_01/02/03 (97.stm + 97.vcl) are concentric
+	// at glTF (125.7563, 0.0029, -119.8005) m -> UE (clientX, -clientZ, clientY) =
+	// (12575.63, -11980.05, 0.29) cm (editor readback of the imported arch meshes agrees). The
+	// character faces the select camera; the camera actor in the world decides the yaw, with the
+	// LXJ-536 camera (11800,-7400,900) as fallback (facing yaw 189.6 deg, see the data probe).
+	// The fixed renderer treats the character as VL (MOD mesh flags 0/0x10: shade 0, not
+	// ALIGN_VIEW, not rigid) with MOD material diffuse/ambient 0xffffff and no SELF_ILLUMIN: with
+	// no map lights the VL path outputs texture * material ambient * global ambient (0xff202020) =
+	// texture * 0.12549 in gamma space (the same baked model as the 97 VL objects, L117/L118), so
+	// every slot becomes a runtime MID of /Game/Moxiang/M_LZ_97_OBJ_Baked with BaseTex = the
+	// texture its own material samples and Factor = 0.1255.
+	const TCHAR* SELECT_CHAR_TAG = TEXT("SelectChar");
+	const TCHAR* SELECT_CHAR_BASE_TAG = TEXT("SelectCharBase");
+	const TCHAR* SELECT_CHAR_HAIR_TAG = TEXT("SelectCharHair");
+	const TCHAR* SELECT_CHAR_FACE_TAG = TEXT("SelectCharFace");
+	const TCHAR* SELECT_CHAR_WEAPON_TAG = TEXT("SelectCharWeapon");
+	const TCHAR* SELECT_BAKED_MASTER_PATH =
+		TEXT("/Game/Moxiang/M_LZ_97_OBJ_Baked.M_LZ_97_OBJ_Baked");
+	constexpr float SELECT_CHAR_BAKED_FACTOR = 0.1255f;
+	// Idle clip of the character's own motion list (man.chx / woman.chx slot 1, m001/w001). The
+	// creation screen's weapon stances are specific to CCharMake (LXJ-515) and not used here.
+	const TCHAR* PART_BASE_DEFAULT_CLIPS[SEX_COUNT] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBasestand_default.SK_CreationBasestand_default"),
+		TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_default.SK_CreationBaseWstand_default"),
+	};
+
+	FVector SelectStageCenter()
+	{
+		return FVector(12575.63f, -11980.05f, 0.29f);
+	}
+
+	bool IsSelectCharActor(const AActor* Actor)
+	{
+		return Actor && Actor->ActorHasTag(FName(SELECT_CHAR_TAG));
+	}
+
+	ASkeletalMeshActor* FindSelectCharBase(UWorld* World)
+	{
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(SELECT_CHAR_BASE_TAG)))
+			{
+				return *It;
+			}
+		}
+		return nullptr;
+	}
+
+	/** The select scene's camera actor (SelectScene97Camera), or false when none is placed. */
+	bool FindSelectCameraLocation(UWorld* World, FVector& OutLocation)
+	{
+		if (!World)
+		{
+			return false;
+		}
+		for (TActorIterator<ACameraActor> It(World); It; ++It)
+		{
+			OutLocation = It->GetActorLocation();
+			return true;
+		}
+		return false;
+	}
+
+	/** Facing yaw for the character model: at actor yaw 0 it faces local -Y (the creation preview
+	 *  faces its camera on -X at yaw -90, LXJ-508), so facing direction D needs
+	 *  sin(yaw) = D.x, -cos(yaw) = D.y. */
+	float FacingYawToward(const FVector& From, const FVector& Target)
+	{
+		const FVector Direction(Target.X - From.X, Target.Y - From.Y, 0.f);
+		if (Direction.IsNearlyZero(1.f))
+		{
+			return 180.f;
+		}
+		return FMath::RadiansToDegrees(FMath::Atan2(Direction.X, -Direction.Y));
+	}
+
+	/** LXJ-539: replace every material slot of a mesh component with a runtime instance of the 97
+	 *  baked master: BaseTex = the texture the slot's own material samples (GetUsedTextures),
+	 *  Factor = the fixed VL ambient factor 0.1255. */
+	void ApplySelectBakedMaterials(UMeshComponent* Component, UMaterialInterface* Master,
+		int32& OutApplied, int32& OutTotal, int32& OutMissingTexture)
+	{
+		if (!Component || !Master)
+		{
+			return;
+		}
+		const int32 SlotCount = Component->GetNumMaterials();
+		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+		{
+			UMaterialInterface* Current = Component->GetMaterial(Slot);
+			if (!Current)
+			{
+				continue;
+			}
+			++OutTotal;
+			TArray<UTexture*> Textures;
+			Current->GetUsedTextures(Textures);
+			UTexture* BaseTex = nullptr;
+			for (UTexture* Texture : Textures)
+			{
+				if (Texture)
+				{
+					BaseTex = Texture;
+					break;
+				}
+			}
+			if (!BaseTex)
+			{
+				++OutMissingTexture;
+				UE_LOG(LogTemp, Warning,
+					TEXT("[LingXuJie] SELECT: no base texture in slot %d material %s (%s)"),
+					Slot, *Current->GetName(), *Component->GetName());
+				continue;
+			}
+			UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(Master, Component);
+			if (!Instance)
+			{
+				continue;
+			}
+			Instance->SetTextureParameterValue(FName(TEXT("BaseTex")), BaseTex);
+			Instance->SetScalarParameterValue(FName(TEXT("Factor")), SELECT_CHAR_BAKED_FACTOR);
+			Component->SetMaterial(Slot, Instance);
+			++OutApplied;
+		}
+	}
+
+	/** LXJ-539: spawn the committed character (select dialog slot 0) on the 97 round stage. Called
+	 *  once per select world, on the tick that creates the select panel. */
+	void SpawnSelectCharacter(UWorld* World)
+	{
+		if (!World || FindSelectCharBase(World))
+		{
+			return;
+		}
+		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
+		if (!Flow || !Flow->HasCharacterDef())
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: stage empty (no committed character)"));
+			return;
+		}
+		const FLXJCharacterDef& Definition = Flow->GetCharacterDef();
+		const int32 Sex = static_cast<int32>(Definition.Sex) == 1 ? SEX_FEMALE : SEX_MALE;
+		const int32 Hair = FMath::Clamp<int32>(Definition.Hair, 0, HAIR_STYLE_COUNT - 1);
+		const int32 Face = FMath::Clamp<int32>(Definition.Face, 0, FACE_STYLE_COUNT - 1);
+		const int32 Weapon = FMath::Clamp<int32>(Definition.Weapon, 0, 5);
+		const FVector Stage = SelectStageCenter();
+
+		FVector CameraLocation = FVector::ZeroVector;
+		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
+		const float FacingYaw = bCameraFound ? FacingYawToward(Stage, CameraLocation) : 189.6f;
+		const FRotator SpawnRotation(0.f, FacingYaw, MODEL_ROLL);
+
+		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Stage, SpawnRotation,
+			nullptr, PART_BASE_DEFAULT_CLIPS[Sex]);
+		if (!Base || !Base->GetSkeletalMeshComponent())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: base body missing (%s)"),
+				PART_BASE_MESHES[Sex]);
+			return;
+		}
+		Base->Tags.Add(FName(SELECT_CHAR_TAG));
+		Base->Tags.Add(FName(SELECT_CHAR_BASE_TAG));
+		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
+
+		ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair], Stage,
+			SpawnRotation, BasePose, nullptr);
+		if (HairActor)
+		{
+			HairActor->Tags.Add(FName(SELECT_CHAR_TAG));
+			HairActor->Tags.Add(FName(SELECT_CHAR_HAIR_TAG));
+		}
+		ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Sex][Face], Stage,
+			SpawnRotation, BasePose, nullptr);
+		if (FaceActor)
+		{
+			FaceActor->Tags.Add(FName(SELECT_CHAR_TAG));
+			FaceActor->Tags.Add(FName(SELECT_CHAR_FACE_TAG));
+		}
+
+		// Weapon: static rows attach to the client's ShowWeapon bone with identity relative transform
+		// (same table and rule as the creation preview, LXJ-509/LXJ-513); 拳 (row 1) is a Leader
+		// Pose follower weighted to the forearms.
+		int32 StaticWeapons = 0;
+		for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
+		{
+			if (Entry.Row != Weapon)
+			{
+				continue;
+			}
+			UStaticMesh* WeaponMesh = LoadObject<UStaticMesh>(nullptr, Entry.Mesh[Sex]);
+			if (!WeaponMesh)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: weapon mesh missing (%s)"),
+					Entry.Mesh[Sex]);
+				continue;
+			}
+			UStaticMeshComponent* WeaponComponent = NewObject<UStaticMeshComponent>(Base, FName(Entry.Name));
+			WeaponComponent->SetStaticMesh(WeaponMesh);
+			WeaponComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			WeaponComponent->SetGenerateOverlapEvents(false);
+			WeaponComponent->SetCanEverAffectNavigation(false);
+			Base->AddInstanceComponent(WeaponComponent);
+			WeaponComponent->RegisterComponent();
+			WeaponComponent->AttachToComponent(BasePose, FAttachmentTransformRules::KeepRelativeTransform, Entry.Bone);
+			++StaticWeapons;
+		}
+		ASkeletalMeshActor* KwonActor = nullptr;
+		if (Weapon == PREVIEW_WEAPON_KWON_ROW)
+		{
+			KwonActor = SpawnPart(World, PREVIEW_WEAPON_KWON_MESHES[Sex], Stage, SpawnRotation, BasePose, nullptr);
+			if (KwonActor)
+			{
+				KwonActor->Tags.Add(FName(SELECT_CHAR_TAG));
+				KwonActor->Tags.Add(FName(SELECT_CHAR_WEAPON_TAG));
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: weapon mesh missing (%s)"),
+					PREVIEW_WEAPON_KWON_MESHES[Sex]);
+			}
+		}
+
+		// Height/build: local Y = height, local X/Z = build (same axes as the creation preview).
+		const float HeightScale = Definition.HeightScale();
+		const float BuildScale = Definition.BuildScale();
+		const FVector PartScale(BuildScale, HeightScale, BuildScale);
+		BasePose->SetRelativeScale3D(PartScale);
+		if (HairActor && HairActor->GetSkeletalMeshComponent())
+		{
+			HairActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+		}
+		if (FaceActor && FaceActor->GetSkeletalMeshComponent())
+		{
+			FaceActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+		}
+		if (KwonActor && KwonActor->GetSkeletalMeshComponent())
+		{
+			KwonActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+		}
+
+		// Fixed-renderer VL ambient model (see the block comment above): baked master MIDs.
+		UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, SELECT_BAKED_MASTER_PATH);
+		int32 MaterialSlots = 0;
+		int32 MaterialApplied = 0;
+		int32 MaterialMissing = 0;
+		if (!Master)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: baked master missing (%s)"),
+				SELECT_BAKED_MASTER_PATH);
+		}
+		else
+		{
+			ApplySelectBakedMaterials(BasePose, Master, MaterialApplied, MaterialSlots, MaterialMissing);
+			if (HairActor && HairActor->GetSkeletalMeshComponent())
+			{
+				ApplySelectBakedMaterials(HairActor->GetSkeletalMeshComponent(), Master,
+					MaterialApplied, MaterialSlots, MaterialMissing);
+			}
+			if (FaceActor && FaceActor->GetSkeletalMeshComponent())
+			{
+				ApplySelectBakedMaterials(FaceActor->GetSkeletalMeshComponent(), Master,
+					MaterialApplied, MaterialSlots, MaterialMissing);
+			}
+			if (KwonActor && KwonActor->GetSkeletalMeshComponent())
+			{
+				ApplySelectBakedMaterials(KwonActor->GetSkeletalMeshComponent(), Master,
+					MaterialApplied, MaterialSlots, MaterialMissing);
+			}
+			TArray<UStaticMeshComponent*> StaticComponents;
+			Base->GetComponents<UStaticMeshComponent>(StaticComponents);
+			for (UStaticMeshComponent* Component : StaticComponents)
+			{
+				ApplySelectBakedMaterials(Component, Master, MaterialApplied, MaterialSlots, MaterialMissing);
+			}
+		}
+
+		UE_LOG(LogTemp, Log,
+			TEXT("[LingXuJie] SELECT: char spawn name=%s sex=%d hair=%d face=%d weapon=%d at (%.2f,%.2f,%.2f) yaw=%.1f camera=%s scale=(%.3f,%.3f,%.3f) weapons=%d follower=%d materials=%d/%d"),
+			*Definition.Name, Sex, Hair, Face, Weapon, Stage.X, Stage.Y, Stage.Z, FacingYaw,
+			bCameraFound ? TEXT("facing") : TEXT("fallback"), BuildScale, HeightScale, BuildScale,
+			StaticWeapons, KwonActor ? 1 : 0, MaterialApplied, MaterialSlots);
+
+		// Feet on the stage floor: skeletal bounds are only valid after the first pose tick, so lift
+		// the whole assembly on a 0.3 s timer (the same mechanism as the creation preview).
+		TWeakObjectPtr<UWorld> WeakWorld(World);
+		const float FloorZ = Stage.Z;
+		FTimerHandle LiftHandle;
+		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda(
+			[WeakWorld, FloorZ]()
+			{
+				UWorld* LiveWorld = WeakWorld.Get();
+				if (!LiveWorld)
+				{
+					return;
+				}
+				ASkeletalMeshActor* BaseBody = FindSelectCharBase(LiveWorld);
+				if (!BaseBody)
+				{
+					return;
+				}
+				FVector Origin, Extent;
+				PreviewBaseBounds(BaseBody, Origin, Extent);
+				const float FeetZ = Origin.Z - Extent.Z;
+				const float Lift = FloorZ - FeetZ;
+				if (FMath::Abs(Lift) > 0.1f)
+				{
+					for (TActorIterator<AActor> It(LiveWorld); It; ++It)
+					{
+						if (IsSelectCharActor(*It))
+						{
+							It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
+								ETeleportType::TeleportPhysics);
+						}
+					}
+				}
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: char feet z=%.2f lift=%+.2f"),
+					FeetZ + Lift, Lift);
+			}), 0.3f, false);
+	}
 }
 
 // A scene with no player pawn. bStartPlayersAsSpectators is protected, so each derived constructor sets
@@ -950,6 +1287,9 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		{
 			SelectPrompt->AddToPlayerScreen(10);
 		}
+		// LXJ-539: show the committed character (dialog slot 0) on the 97 stage on the same first
+		// tick the panel is created; with no committed character the stage stays empty.
+		SpawnSelectCharacter(World);
 	}
 
 	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
@@ -991,4 +1331,334 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		}
 	}
 	GSelectEscapeHeld = bEscapeDown;
+}
+
+// LXJ-539: PIE readback for the selected character standing on the 97 stage. Writes
+// Saved/scratch/select_char_check.txt (Tools/select_char_check.py executes it and prints the file).
+namespace
+{
+	int32 RunSelectCharCheck(UWorld* World, FString& OutSummary, FString& OutReport)
+	{
+		int32 Failures = 0;
+		auto Check = [&OutReport, &Failures](bool bCondition, const FString& Message)
+		{
+			if (!bCondition)
+			{
+				++Failures;
+				OutReport += FString::Printf(TEXT("FAIL %s\n"), *Message);
+			}
+		};
+
+		ULXJFlowSubsystem* Flow = World ? ULXJFlowSubsystem::Get(World) : nullptr;
+		const bool bHasDef = Flow && Flow->HasCharacterDef();
+
+		TArray<ASkeletalMeshActor*> SelectActors;
+		ASkeletalMeshActor* Base = nullptr;
+		ASkeletalMeshActor* HairActor = nullptr;
+		ASkeletalMeshActor* FaceActor = nullptr;
+		ASkeletalMeshActor* KwonActor = nullptr;
+		if (World)
+		{
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+			{
+				if (!IsSelectCharActor(*It))
+				{
+					continue;
+				}
+				SelectActors.Add(*It);
+				if (It->ActorHasTag(FName(SELECT_CHAR_BASE_TAG)))
+				{
+					Base = *It;
+				}
+				else if (It->ActorHasTag(FName(SELECT_CHAR_HAIR_TAG)))
+				{
+					HairActor = *It;
+				}
+				else if (It->ActorHasTag(FName(SELECT_CHAR_FACE_TAG)))
+				{
+					FaceActor = *It;
+				}
+				else if (It->ActorHasTag(FName(SELECT_CHAR_WEAPON_TAG)))
+				{
+					KwonActor = *It;
+				}
+			}
+		}
+
+		if (!bHasDef)
+		{
+			Check(SelectActors.Num() == 0,
+				FString::Printf(TEXT("no def but %d SelectChar actor(s) exist"), SelectActors.Num()));
+			OutSummary = Failures == 0
+				? FString::Printf(TEXT("PASS no_def actors=%d"), SelectActors.Num())
+				: FString::Printf(TEXT("FAIL failures=%d"), Failures);
+			if (Failures == 0)
+			{
+				OutReport += TEXT("INFO no committed character; stage empty\n");
+			}
+			return Failures;
+		}
+
+		const FLXJCharacterDef& Def = Flow->GetCharacterDef();
+		const int32 Sex = static_cast<int32>(Def.Sex) == 1 ? SEX_FEMALE : SEX_MALE;
+		const int32 Hair = FMath::Clamp<int32>(Def.Hair, 0, HAIR_STYLE_COUNT - 1);
+		const int32 Face = FMath::Clamp<int32>(Def.Face, 0, FACE_STYLE_COUNT - 1);
+		const int32 Weapon = FMath::Clamp<int32>(Def.Weapon, 0, 5);
+		const FVector Stage = SelectStageCenter();
+		const float HeightScale = Def.HeightScale();
+		const float BuildScale = Def.BuildScale();
+		const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
+		const int32 ExpectedActors = 3 + (Weapon == PREVIEW_WEAPON_KWON_ROW ? 1 : 0);
+		Check(SelectActors.Num() == ExpectedActors,
+			FString::Printf(TEXT("select actors %d != %d"), SelectActors.Num(), ExpectedActors));
+		Check(Base != nullptr, TEXT("select base actor missing"));
+
+		float FeetZ = 0.f;
+		float Yaw = 0.f;
+		int32 MaterialSlots = 0;
+		int32 MaterialOk = 0;
+		USkeletalMeshComponent* BasePose = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+
+		auto CheckScale = [&Check, &ExpectedScale](const TCHAR* Label, const USkeletalMeshComponent* Component)
+		{
+			if (!Component)
+			{
+				return;
+			}
+			const FVector Scale = Component->GetRelativeScale3D();
+			Check(Scale.Equals(ExpectedScale, 1e-3f),
+				FString::Printf(TEXT("%s scale %s != %s"), Label, *Scale.ToString(),
+					*ExpectedScale.ToString()));
+		};
+
+		if (BasePose)
+		{
+			USkeletalMesh* ExpectedBase = LoadObject<USkeletalMesh>(nullptr, PART_BASE_MESHES[Sex]);
+			Check(BasePose->GetSkeletalMeshAsset() == ExpectedBase,
+				FString::Printf(TEXT("base mesh %s != %s"), *GetNameSafe(BasePose->GetSkeletalMeshAsset()),
+					*GetNameSafe(ExpectedBase)));
+			UAnimSequence* ExpectedClip = LoadObject<UAnimSequence>(nullptr, PART_BASE_DEFAULT_CLIPS[Sex]);
+			UAnimSingleNodeInstance* Node = BasePose->GetSingleNodeInstance();
+			UAnimationAsset* Playing = Node ? Node->GetAnimationAsset() : nullptr;
+			Check(ExpectedClip != nullptr && Playing == ExpectedClip,
+				FString::Printf(TEXT("base clip %s != %s"), *GetNameSafe(Playing),
+					*GetNameSafe(ExpectedClip)));
+			Check(BasePose->IsPlaying(), TEXT("base clip is not playing"));
+			CheckScale(TEXT("base"), BasePose);
+			const FVector Location = Base->GetActorLocation();
+			Yaw = FMath::Fmod(Base->GetActorRotation().Yaw + 360.f, 360.f);
+			Check(FMath::Abs(Location.X - Stage.X) <= 0.5f && FMath::Abs(Location.Y - Stage.Y) <= 0.5f,
+				FString::Printf(TEXT("base location (%.2f,%.2f) != stage (%.2f,%.2f)"),
+					Location.X, Location.Y, Stage.X, Stage.Y));
+			FVector Origin, Extent;
+			PreviewBaseBounds(Base, Origin, Extent);
+			FeetZ = Origin.Z - Extent.Z;
+			// The 0.3 s lift lands the feet on the floor (log "SELECT: char feet z=0.29"); the idle
+			// clip's pose bounds sway about +/-0.9 cm afterwards (measured -0.57..+0.32 over two
+			// seconds), so the live readback allows 1.5 cm.
+			Check(FMath::Abs(FeetZ - Stage.Z) <= 1.5f,
+				FString::Printf(TEXT("base feet z %.2f != stage floor %.2f (tol 1.5)"), FeetZ, Stage.Z));
+			FVector CameraLocation = FVector::ZeroVector;
+			if (FindSelectCameraLocation(World, CameraLocation))
+			{
+				const FVector ToCamera(CameraLocation.X - Location.X, CameraLocation.Y - Location.Y, 0.f);
+				const float YawRad = FMath::DegreesToRadians(Yaw);
+				const FVector VisualForward(FMath::Sin(YawRad), -FMath::Cos(YawRad), 0.f);
+				const float Dot = ToCamera.IsNearlyZero(1.f)
+					? 0.f : FVector::DotProduct(VisualForward, ToCamera.GetSafeNormal());
+				Check(Dot > 0.99f,
+					FString::Printf(TEXT("base facing dot %.4f <= 0.99 (yaw %.1f)"), Dot, Yaw));
+			}
+			else
+			{
+				Check(false, TEXT("select camera actor not found for the facing check"));
+			}
+		}
+
+		if (HairActor && HairActor->GetSkeletalMeshComponent() && BasePose)
+		{
+			USkeletalMeshComponent* Component = HairActor->GetSkeletalMeshComponent();
+			USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PART_HAIR_MESHES[Sex][Hair]);
+			Check(Component->GetSkeletalMeshAsset() == Expected,
+				FString::Printf(TEXT("hair mesh %s != %s"), *GetNameSafe(Component->GetSkeletalMeshAsset()),
+					*GetNameSafe(Expected)));
+			Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("hair leader pose != base"));
+			CheckScale(TEXT("hair"), Component);
+			Check(!HairActor->IsHidden(), TEXT("hair actor hidden"));
+		}
+		else
+		{
+			Check(false, TEXT("hair follower actor missing"));
+		}
+
+		if (FaceActor && FaceActor->GetSkeletalMeshComponent() && BasePose)
+		{
+			USkeletalMeshComponent* Component = FaceActor->GetSkeletalMeshComponent();
+			USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PART_FACE_MESHES[Sex][Face]);
+			Check(Component->GetSkeletalMeshAsset() == Expected,
+				FString::Printf(TEXT("face mesh %s != %s"), *GetNameSafe(Component->GetSkeletalMeshAsset()),
+					*GetNameSafe(Expected)));
+			Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("face leader pose != base"));
+			CheckScale(TEXT("face"), Component);
+			Check(!FaceActor->IsHidden(), TEXT("face actor hidden"));
+		}
+		else
+		{
+			Check(false, TEXT("face follower actor missing"));
+		}
+
+		if (Weapon == PREVIEW_WEAPON_KWON_ROW)
+		{
+			if (KwonActor && KwonActor->GetSkeletalMeshComponent() && BasePose)
+			{
+				USkeletalMeshComponent* Component = KwonActor->GetSkeletalMeshComponent();
+				USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PREVIEW_WEAPON_KWON_MESHES[Sex]);
+				Check(Component->GetSkeletalMeshAsset() == Expected,
+					FString::Printf(TEXT("kwon mesh %s != %s"),
+						*GetNameSafe(Component->GetSkeletalMeshAsset()), *GetNameSafe(Expected)));
+				Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("kwon leader pose != base"));
+				CheckScale(TEXT("kwon"), Component);
+				Check(!KwonActor->IsHidden(), TEXT("kwon actor hidden"));
+			}
+			else
+			{
+				Check(false, TEXT("kwon follower actor missing"));
+			}
+		}
+		else
+		{
+			Check(KwonActor == nullptr, TEXT("kwon follower exists for a non-kwon weapon row"));
+		}
+
+		// Static weapon components on the base: exactly the entries of the selected row.
+		int32 ExpectedStatic = 0;
+		TArray<UStaticMeshComponent*> StaticComponents;
+		if (Base)
+		{
+			Base->GetComponents<UStaticMeshComponent>(StaticComponents);
+		}
+		for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
+		{
+			if (Entry.Row != Weapon)
+			{
+				continue;
+			}
+			++ExpectedStatic;
+			UStaticMeshComponent* Match = nullptr;
+			for (UStaticMeshComponent* Component : StaticComponents)
+			{
+				if (Component && Component->GetFName() == FName(Entry.Name))
+				{
+					Match = Component;
+					break;
+				}
+			}
+			if (!Match)
+			{
+				Check(false, FString::Printf(TEXT("weapon component %s missing"), Entry.Name));
+				continue;
+			}
+			UStaticMesh* ExpectedMesh = LoadObject<UStaticMesh>(nullptr, Entry.Mesh[Sex]);
+			Check(Match->GetStaticMesh() == ExpectedMesh,
+				FString::Printf(TEXT("weapon %s mesh %s != %s"), Entry.Name,
+					*GetNameSafe(Match->GetStaticMesh()), *GetNameSafe(ExpectedMesh)));
+			Check(Match->IsVisible(), FString::Printf(TEXT("weapon component %s not visible"), Entry.Name));
+			Check(Match->GetAttachParent() == BasePose && Match->GetAttachSocketName() == FName(Entry.Bone),
+				FString::Printf(TEXT("weapon component %s not attached to base %s"), Entry.Name, Entry.Bone));
+		}
+		Check(StaticComponents.Num() == ExpectedStatic,
+			FString::Printf(TEXT("static weapon components %d != %d"), StaticComponents.Num(), ExpectedStatic));
+
+		// Fixed-renderer VL baked materials: every slot a dynamic instance of M_LZ_97_OBJ_Baked with
+		// BaseTex set and Factor 0.1255.
+		UMaterial* Master = LoadObject<UMaterial>(nullptr, SELECT_BAKED_MASTER_PATH);
+		Check(Master != nullptr, TEXT("baked master M_LZ_97_OBJ_Baked missing"));
+		auto CheckBakedMaterials = [&Check, &MaterialSlots, &MaterialOk, Master](
+			UMeshComponent* Component, const TCHAR* Label)
+		{
+			if (!Component)
+			{
+				Check(false, FString::Printf(TEXT("%s component missing for material check"), Label));
+				return;
+			}
+			const int32 Slots = Component->GetNumMaterials();
+			for (int32 Slot = 0; Slot < Slots; ++Slot)
+			{
+				++MaterialSlots;
+				UMaterialInstanceDynamic* Instance =
+					Cast<UMaterialInstanceDynamic>(Component->GetMaterial(Slot));
+				if (!Instance)
+				{
+					Check(false, FString::Printf(TEXT("%s slot %d is not a dynamic instance"), Label, Slot));
+					continue;
+				}
+				Check(Instance->GetBaseMaterial() == Master,
+					FString::Printf(TEXT("%s slot %d base %s != M_LZ_97_OBJ_Baked"), Label, Slot,
+						*GetNameSafe(Instance->GetBaseMaterial())));
+				float Factor = -1.f;
+				const FHashedMaterialParameterInfo FactorInfo(TEXT("Factor"));
+				const bool bHasFactor = Instance->GetScalarParameterValue(FactorInfo, Factor);
+				Check(bHasFactor && FMath::Abs(Factor - SELECT_CHAR_BAKED_FACTOR) <= 1e-3f,
+					FString::Printf(TEXT("%s slot %d Factor %.5f != %.4f"), Label, Slot, Factor,
+						SELECT_CHAR_BAKED_FACTOR));
+				UTexture* BaseTex = nullptr;
+				const FHashedMaterialParameterInfo TexInfo(TEXT("BaseTex"));
+				const bool bHasTex = Instance->GetTextureParameterValue(TexInfo, BaseTex);
+				Check(bHasTex && BaseTex != nullptr,
+					FString::Printf(TEXT("%s slot %d BaseTex missing"), Label, Slot));
+				if (bHasFactor && bHasTex && BaseTex != nullptr)
+				{
+					++MaterialOk;
+				}
+			}
+		};
+		CheckBakedMaterials(BasePose, TEXT("base"));
+		if (HairActor && HairActor->GetSkeletalMeshComponent())
+		{
+			CheckBakedMaterials(HairActor->GetSkeletalMeshComponent(), TEXT("hair"));
+		}
+		if (FaceActor && FaceActor->GetSkeletalMeshComponent())
+		{
+			CheckBakedMaterials(FaceActor->GetSkeletalMeshComponent(), TEXT("face"));
+		}
+		if (KwonActor && KwonActor->GetSkeletalMeshComponent())
+		{
+			CheckBakedMaterials(KwonActor->GetSkeletalMeshComponent(), TEXT("kwon"));
+		}
+		for (UStaticMeshComponent* Component : StaticComponents)
+		{
+			CheckBakedMaterials(Component, *FString::Printf(TEXT("weapon %s"), *Component->GetName()));
+		}
+
+		OutSummary = Failures == 0
+			? FString::Printf(
+				TEXT("PASS actors=%d name=%s sex=%d hair=%d face=%d weapon=%d clip=stand_default feet=%.2f yaw=%.1f scale=(%.3f,%.3f,%.3f) materials=%d/%d"),
+				SelectActors.Num(), *Def.Name, Sex, Hair, Face, Weapon, FeetZ, Yaw,
+				BuildScale, HeightScale, BuildScale, MaterialOk, MaterialSlots)
+			: FString::Printf(TEXT("FAIL failures=%d actors=%d"), Failures, SelectActors.Num());
+		if (Failures == 0)
+		{
+			OutReport += FString::Printf(
+				TEXT("INFO def %s; stage (12575.63,-11980.05,0.29); %d select actor(s); base/hair/face/weapon meshes, LeaderPose, clip, scale, feet, facing, %d/%d baked material slot(s)\n"),
+				*Def.ToLogString(), SelectActors.Num(), MaterialOk, MaterialSlots);
+		}
+		return Failures;
+	}
+
+	static FAutoConsoleCommandWithWorld GSelectCharCheckCommand(
+		TEXT("LingXuJie.SelectCharCheck"),
+		TEXT("Verify the selected character on the L_CharSelect 97 stage in PIE (debug check)."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			FString Summary;
+			FString Report;
+			const int32 Failures = RunSelectCharCheck(World, Summary, Report);
+			const FString Text = FString::Printf(TEXT("SELECT_CHAR: %s\n%s"), *Summary, *Report);
+			const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/select_char_check.txt");
+			FFileHelper::SaveStringToFile(Text, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			FString Flat = Text;
+			Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+			(void)Failures;
+		}));
 }

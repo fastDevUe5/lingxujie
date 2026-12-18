@@ -442,6 +442,18 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 机位 `2624,-1853,156` 恢复、`CHARMAKE_SCENE: PASS`。盲区：仅标题 19px 起拖与视口夹取为 `#CAPTIONRECT`/`#MOVEABLE 1` 推断；
 无位置持久化/指针样式/音效/原作截图对照；未打包。证据见第 567 节。
 
+**选角角色出场（LXJ-539，2026-12-18 实测）**：`L_CharSelect` PIE 时，`ALXJSelectGameMode::Tick` 首帧按 `ULXJFlowSubsystem` 已提交的
+`FLXJCharacterDef`（选角面板槽 0）在 97 圆台中心 `(12575.63,-11980.05,0.29)` 生成创建角色（`SK_CreationBase[W]` + 所选发型/脸型
+Leader Pose follower + 所选武器行静态件/拳 follower、`stand_default` clip、身高/体格缩放、0.3 s 落地、面向场景相机）；无 def 空舞台。
+角色材质按固定渲染器 VL 环境因子（L117/L118）用运行时 MID（父 `M_LZ_97_OBJ_Baked`、`BaseTex`=原槽材质贴图、`Factor` 0.1255）；
+`M_LZ_97_OBJ_Baked` 补 `used_with_skeletal_mesh` + `used_with_nanite`。读回 `LingXuJie.SelectCharCheck` + `Tools/select_char_check.py`：
+无 def PASS、男剑/女拳（含拳 follower）/男暗器（两静态件）三套 def 全 PASS（`SELECT_CHAR: PASS actors=3|4 … feet≈0.29 yaw=189.6
+materials=…`），面板与 97 动画回归 PASS，截图 `LXJ539_select_char_pie.png` / `_close.png` / 女版两张；编辑器关卡仍 38 actor 无灯。
+过程：Live Coding 首次失败于 unity 重编暴露 `LXJLoginWidget.cpp` 局部 `Back` 遮蔽 `LXJHUD.cpp` 匿名命名空间 `Back`（C4459）→ 改名
+`BackImage`；修复前一次 PIE 产生 1 条 Nanite usage 警告已补 flag（1 条 allowlist 记录旧行）。盲区：无主 exe → 角色亮度仅固定渲染器
+默认环境光（未证实客户端是否另开方向光，画面很暗）；站位/朝向/`stand_default`/武器显示为固定数据+机制推断；只做槽 0，多角色/持久化/
+近景机位/世界外观未做。证据见第 581 节。
+
 **选角场景 97 资料落盘（LXJ-526，2026-12-18 实测）**：固定客户端 `extracted/Map/97.map`（sha `028f38f3…`，19 对象：star_001×9、
 fire×8、titan×1、wood_lamp×1；无 HFL、0 灯、0 触发、0 区，BOX `(0,-71.05,0)-(18574.96,3802.32,17298.15)`）、`97.stm`（18 材质槽）、
 `97_bg.mod`（32 mesh、10611 顶点含 4 个 -431602080 哨兵、有效 10607v / 11059tri、18 材质）、4 组放置模型 `.chr/.mod/.anm` 17 源文件哈希

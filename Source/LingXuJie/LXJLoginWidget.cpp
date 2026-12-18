@@ -332,8 +332,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		}
 	}
 
-	UImage* Back = Cast<UImage>(Find(TEXT("LoginDialogBack")));
-	Check(Back != nullptr && Back->GetBrush().GetResourceObject() != nullptr, TEXT("LoginDialogBack/atlas missing"));
+	// LXJ-539: was `Back`, which shadowed LXJHUD.cpp's anonymous-namespace `Back` once unity rebuilt
+	// this file together with LXJHUD.cpp (C4459) - same unity-collision rule as L103.
+	UImage* BackImage = Cast<UImage>(Find(TEXT("LoginDialogBack")));
+	Check(BackImage != nullptr && BackImage->GetBrush().GetResourceObject() != nullptr, TEXT("LoginDialogBack/atlas missing"));
 	Check(TextOf(TEXT("LoginTitle")) == TEXT("连接"), TEXT("title text != 连接"));
 	Check(TextOf(TEXT("LoginIdLabel")) == TEXT("账号"), TEXT("id label text != 账号"));
 	Check(TextOf(TEXT("LoginPasswordLabel")) == TEXT("密码"), TEXT("password label text != 密码"));

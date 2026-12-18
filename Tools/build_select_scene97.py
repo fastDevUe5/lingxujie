@@ -383,6 +383,24 @@ def ensure_baked_arch_material():
     return material
 
 
+def ensure_master_skeletal_usage(material, mel):
+    """LXJ-539: the select character renders through runtime MIDs of this master: on skeletal meshes
+    (base/hair/face/拳) and on the Nanite-enabled static weapon meshes (SM_CreationWeapon*), so the
+    master needs both usages; without Nanite the engine logs "missing usage flag Nanite!"."""
+    changed = False
+    try:
+        for prop in ("used_with_skeletal_mesh", "used_with_nanite"):
+            if not bool(material.get_editor_property(prop)):
+                material.set_editor_property(prop, True)
+                changed = True
+        if changed:
+            mel.recompile_material(material)
+            unreal.EditorAssetLibrary.save_loaded_asset(material)
+            log("%s: enabled SkeletalMesh/Nanite usage" % OBJ_BAKED_MASTER)
+    except Exception as error:  # noqa: BLE001
+        log("%s: could not set material usage flags: %s" % (OBJ_BAKED_MASTER, error))
+
+
 def ensure_baked_obj_material():
     """Baked object master: Unlit two-sided gamma-space BaseTex * Factor (LXJ-537)."""
     path = "/Game/Moxiang/" + OBJ_BAKED_MASTER
@@ -392,6 +410,7 @@ def ensure_baked_obj_material():
         if not isinstance(existing, unreal.Material):
             log("%s exists but is not a Material; leaving it alone" % OBJ_BAKED_MASTER)
             return None
+        ensure_master_skeletal_usage(existing, mel)
         if is_gamma_emissive_graph(existing, mel):
             if sync_scalar_default(existing, mel, "Factor", float(OBJ_BAKED_FACTOR)):
                 log("%s: Factor default updated to %.2f" % (OBJ_BAKED_MASTER, OBJ_BAKED_FACTOR))
@@ -413,6 +432,7 @@ def ensure_baked_obj_material():
     configure_gamma_baked_material(material, mel, "Factor", float(OBJ_BAKED_FACTOR), False)
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
+    ensure_master_skeletal_usage(material, mel)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     log("created baked object master %s (Unlit two-sided, gamma-space BaseTex^(1/2.2) * Factor "
         "%.2f -> saturate -> ^2.2)" % (OBJ_BAKED_MASTER, OBJ_BAKED_FACTOR))

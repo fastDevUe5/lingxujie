@@ -652,6 +652,12 @@
    "reason": "2026-12-18 LXJ-532 self-inflicted repair in the open editor: the first Interchange import of star_001_anim/97_titan_mang_anim used the pre-IBM-fix glTFs, so the 10 new /Game/Moxiang/Skeletal/SelectScene97 assets were deleted with EditorAssetLibrary.delete_directory and reimported at the same paths from the corrected glTFs. LogStreaming logged 4 references to previously missing packages (2 SkeletalMesh + 2 AnimSequence) at 16:42:14 while the reimport resolved them; the check script passes and the assets exist; not a project runtime error.",
    "recorded": "2026-12-18",
    "count": 4
+  },
+  {
+   "pattern": "M_LZ_97_OBJ_Baked.M_LZ_97_OBJ_Baked missing usage flag Nanite!",
+   "reason": "2026-12-18 LXJ-539 first select-character PIE run (19:25 local) assigned runtime MIDs of M_LZ_97_OBJ_Baked to the Nanite-enabled static creation weapon meshes (SM_CreationWeapon*) before the master carried used_with_nanite. The master now has used_with_nanite=True (and used_with_skeletal_mesh=True) and the later PIE runs at 19:27-19:28 logged it 0 times; one pre-fix line only, same class as the earlier reimport warnings.",
+   "recorded": "2026-12-18",
+   "count": 1
   }
 ]
 }
