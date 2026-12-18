@@ -15513,3 +15513,53 @@ py Tools/preflight.py
 2. **97 叠加关系核对（可选，数据侧）**：`97_bg.mod` 静态 Titan 与 `97_titan_mang.chr` 同时渲染（现 titan 动画 0.86 m 摆幅正常叠在 arch 静态像上）；若原作只显示其一或背景需缩放/偏移需研究区再证。
 3. **动画循环/首帧偏差（可选，数据）**：`star_001`/`97_titan_mang`/103 花朵的 ANM 首尾闭合与 frame0 偏差属原数据，可评估是否在导出时对齐绑定姿态（需确认原作表现）。
 4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**；打包/cook。
+
+## 576. LXJ-534 完成：97 选角场景数据修正（rotation_4 非零角 yaw + 97.vcl 带顶点色 arch glTF，2026-12-18）
+
+### 结论
+
+- **LXJ-534 完成（97 选角场景数据修正：`rotation_4` 非零角 yaw 约定 + `97.stm`/`97.vcl` 18 组带 `COLOR_0` glTF）**：owner 指出 `L_CharSelect` 画面问题大后逐项复查固定客户端数据，数据侧修三处：① 固定 Executive `0x6500fb80` 写标准 Rodrigues 旋转矩阵行、`0x6500f630` 行向量 `S*R*T`，配 MOD X 镜像 glTF + Interchange `(x,z,y)` 导入 → **actor yaw = `(180 − degrees(angle)) % 360`**；`Tools/prepare_select_scene97_objects.py` 改公式/注记并重生成 `97_objects_layout.json`（sha256 `ba48436f…`，28,124 B）：line 13 `97_titan_mang`（θ=0.97）`235.5769 → 124.4231`、line 30 `star_001`（θ=−1.92）`69.9922 → 290.0078`、其余 17 行 θ=0 仍 180。② 新增 `Tools/prepare_select_scene97_arch.py`（纯 stdlib，冻结 `97.stm` `f77b6ce8…` / `97.vcl` `cbec0890…` 哈希）：解析 97.stm 全量（440,506 B 到 EOF，32 对象/10611v/11059tri/18 材质，4 个未引用哨兵顶点丢弃 → 10607v）并按对象顺序对齐 `97.vcl`（42,444 B = 10611×4，alpha 全 0xFF，4 字节小端 `0xAARRGGBB` → R/G/B），导出 18 个 glTF `Assets/Moxiang/ue_import/select_scene97_arch/<slug>.gltf`（合计 788,801 B；`(clientX, clientY, −clientZ)*0.01`，uv `(u,1−v)`，`COLOR_0=(R/255,G/255,B/255,1)` 原始字节按线性光强，三角形 `(i0,i2,i1)` 反转为 glTF CCW）+ 清单 `Assets/Map/scene97/97_arch_colors.json`（16,875 B）。③ `prepare_select_scene97_anim.py` 删掉 LXJ-532 的 `transpose_inverse_bind_matrices`（与 LXJ-533 已修正的共享 `prepare_103_prop_anim.build_model` 叠加成双重转置，重跑自检 `skin bind is not identity 71.48` 拦下），直接用共享列主序 IBM 并保留 `world_bind*IBM==I`；重生成 `97_anim_layout.json`（7,464 B，static sha `ba48436f…`）、`97_titan_mang_anim.gltf`（34,791 B，sha `f5c2026b…`；仅 38 个 IBM float 差 ≤6e-8）、`star_001_anim.gltf` 字节不变（74,260 B，sha `0d5f006d…`）。
+- **实测证据（yaw）**：`py Saved/scratch/lxj534_verify_yaw.py` → `SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231 forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)`——按固定行向量公式放置 `97_titan_mang`（Titan 披风）重心落在静态 arch Titan（`97_bg.mod` head03/face03/leg03/arm03/body03）背后：沿 face03−head03 朝向 −210.1 cm、到 Titan 顶点中位距离 59.4 cm；旧 +180 值在身前 +376.3 cm / 107.5 cm；proposed UE actor 变换与行向量公式逐点最大误差 0.00011 cm。旧 `Saved/scratch/rotation_convention_proof.py` 是两套导出互比，没对客户端 R 矩阵，非零角符号错。
+- **实测证据（VCL=烘焙场景光）**：`97.vcl` 按 `0xAARRGGBB` 取 R=(w>>16)/G=(w>>8)/B=w：距 8 个 `fire.chr` 行 ≤300 cm 顶点均 RGB (230.1,129.8,121.8)，2–5 m (84.9,90.1,86.5)；距 9 个 `star_001.chr` 行 300–600 cm (134,145,138)，2–5 m (61.4,61.5,61.4)（火近暖/亮、随距离衰减）。**旧 `97_arch_*.obj` 经 UE OBJ 导入器静默丢三角形**：现网 `SM_LZ_97_ARCH_*` 计数 vs `97_arch.json`：l181 2523/3051、wall_1 888/1052、dragon 1078/1228、stair_01 334/592、titana_v3_a 993/1190、wall_2 264/354 等；新建临时资产重新导入 `97_arch_titana_v3_a.obj` 仍 `FRESH StaticMesh verts 759 tris 993`（探针资产已删）；glTF Interchange 导入的对象网格计数精确（fire 2/2、star 10/10、wood_lamp01 62/62、97_titan_mang 208/208）→ 下一卡 arch 改走官方 glTF 导入。新 arch glTF 全量检查：`py Tools/prepare_select_scene97_arch.py --check` → `SELECT_SCENE97_ARCH_COLORS_PREPARE: PASS (18 groups 10607v 11059tri; vcl 10611 records; gltfs 18; matches 97_arch.json)`；独立探针 `py Saved/scratch/lxj534_verify_arch_colors.py` → `SELECT_SCENE97_ARCH_COLORS_VERIFY: PASS (18 gltfs 10607v 11059tri; colors==97.vcl 10607/10607; pos+uv==old OBJ 10607/10607; winding anomalies 13)`（13 个 cross·normal 异常面为原 STM 法线异常，已记录）。
+- **门禁**：`py Tools/prepare_select_scene97_objects.py --check` PASS、`py Tools/prepare_select_scene97_anim.py --check` PASS、`py Tools/prepare_select_scene97.py --check` → `SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)`、`py Tools/audit_data.py` → `skill doc matches FIXED_PAYLOAD_17`、`bash Tools/log_scan.sh` → `RESULT: 0`、`py Tools/preflight.py` → `PREFLIGHT: ready`。无 UE/Content/关卡改动（编辑器未动，仍 L_CharSelect 42 actors）。
+
+### 官方机制三问
+
+1. **官方机制**：固定客户端 Executive 变换语义来自 `Reports/ghidra-scene-semantics.json`（`0x6500fb80` 写标准 Rodrigues R 行、`0x6500f630` 行向量 `S*R*T`）；glTF 2.0 标准属性 `POSITION/NORMAL/TEXCOORD_0/COLOR_0`（COLOR_0 按规范为线性 RGBA）与 `UNSIGNED_SHORT` 索引；UE Interchange glTF 导入对 `COLOR_0` 的转换见 `Engine/Plugins/Interchange/.../GLTFMeshFactory.cpp`（`SRGBToLinear(Color)` 抵消引擎顶点色 sRGB 存储）→ 导出写原始 VCL 字节/255 时 shader `VertexColor` 收到同值；UE glTF 导入 `(x,z,y)` 经 wood_lamp01 本地 bounds 实测确认。
+2. **官方名字**：`0x6500fb80`/`0x6500f630`（固定 Executive）、glTF 2.0 `COLOR_0`、Interchange `FPrimitive::GetColors`/`SRGBToLinear`、`prepare_select_scene97_objects.py`/`prepare_select_scene97_arch.py`/`prepare_select_scene97_anim.py`。
+3. **与官方差**：无绕路；VCL 的渲染组合公式未由固定渲染器代码证明（`0xAARRGGBB` 通道序 + 烘焙光含义由空间相关实测支持；UE 侧 `BaseTex × VertexColor × Gain` 为 LXJ-535 的推断拟合）；`star_L30` 对称星点无法从几何验证 yaw 方向；map17/103 旧 `+180` 非零角行未修。
+
+### 验证
+
+```bash
+py Tools/prepare_select_scene97_objects.py --check
+# 实测：SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)
+py Tools/prepare_select_scene97_anim.py --check
+# 实测：SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements; bind geometry == static)
+py Saved/scratch/lxj534_verify_yaw.py
+# 实测：SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231 forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)
+py Tools/prepare_select_scene97_arch.py --check
+# 实测：SELECT_SCENE97_ARCH_COLORS_PREPARE: PASS (18 groups 10607v 11059tri; vcl 10611 records; gltfs 18; matches 97_arch.json)
+py Saved/scratch/lxj534_verify_arch_colors.py
+# 实测：SELECT_SCENE97_ARCH_COLORS_VERIFY: PASS (18 gltfs 10607v 11059tri; colors==97.vcl 10607/10607; pos+uv==old OBJ 10607/10607; winding anomalies 13)
+py Tools/prepare_select_scene97.py --check
+# 实测：SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)
+py Tools/audit_data.py
+# 实测：skill doc       : matches FIXED_PAYLOAD_17
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：`rotation_4` 行向量 `S*R*T` 公式与 19 行 proposed 读回（独立探针 + 误差 0.00011 cm）；披风 vs 静态 Titan 几何方向/贴面距离；`97.stm` 到 EOF 解析（440,506 B、trailer 0、32 对象/10611v/11059tri/18 材质）；`97.vcl` 逐对象计数/alpha/通道序与火/星空间相关实测；18 个带 `COLOR_0` glTF 落盘与 `--check` 逐字节复算；独立探针全量核对 10,607 顶点色 == 97.vcl、10,607 顶点位置+UV == 旧 OBJ、11,059 面绕序 13 异常；与旧 `97_arch.json` 18 组计数一致；旧 `SM_LZ_97_ARCH_*`/fresh OBJ 导入三角形丢失测量（临时探针资产已删）；`97_titan_mang_anim.gltf` 16 进制级 float 差核对；全部数据门禁。
+- **盲区**：VCL 组合公式/Gain 是推断（旧客户端渲染器代码未反编译；LXJ-535 以 UE 材质 `BaseTex×VertexColor×Gain` 拟合并目视复核）；VCL 颜色空间（按线性光强解释）未证；`star_L30` 方向未从几何验证；UE 侧尚未重建（36+ 资产需下一卡 commandlet）——当前 `L_CharSelect` 关卡仍显示旧 arch（丢三角形、无顶点色、披风 yaw 235.58）与旧布局；map17/103 非零角摆放未在本卡修；未做相机/灯光/打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **LXJ-535（下一卡，建议立即做）**：UE 侧重建 `L_CharSelect`——builder 改从 18 个新 arch glTF 经官方 Interchange 导入 `SM_LZ_97_ARCH_*`（删旧 18 OBJ 网格；新母材质 `M_LZ_97_ARCH_Baked` Unlit two-sided `BaseTex.RGB × VertexColor.RGB × Gain(2.0 推断)`，18 个 `M_LZ_97_ARCH_*` MIC 换母材质）+ 重导 2 个动画模型（10 资产，因 `97_titan_mang_anim.gltf` IBM float 微变）+ 按新 yaw 重摆 42 actor（>12 资产 → sanctioned close + 官方 commandlet `bash Tools/build_select_scene97.sh` + restart/SetupLayout）+ `select_scene97_check.py` 加新母材质/网格三角形数 11059/披风 yaw 核对 + 选一个基于场景布局的机位（候选截图 `Saved/scratch/lxj534/candA.png`：UE (14800,-9700,700) 朝 -144.2°/pitch 0.7° 已看到完整圆形地板/正面 Titan/西墙火与龙/洞顶天窗）+ PIE 截图对照 + 文档/lesson。
+2. `map17/103` 非零角 `+180` 约定复核（数据侧，另卡）：两行草/其它摆放是否也符号反了。
+3. 97 视觉细化：fire 逐 actor Phase（8 MIC 打散同步）、wood_lamp01 机位核对、天窗天空/雾/动态对象（披风/灯木）受光与 Gain 标定。
+4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、登录图 94 场景资料、世界玩家外观/持械动作、打包/cook。
