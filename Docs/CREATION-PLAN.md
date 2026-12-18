@@ -441,3 +441,11 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 `(-15,-90)→(-15,0)`（夹取），Snapshot 位置对应移动；截图 `LXJ525_login_dragged.png`、`LXJ525_charmake_dragged.png`；`L_CharMake`
 机位 `2624,-1853,156` 恢复、`CHARMAKE_SCENE: PASS`。盲区：仅标题 19px 起拖与视口夹取为 `#CAPTIONRECT`/`#MOVEABLE 1` 推断；
 无位置持久化/指针样式/音效/原作截图对照；未打包。证据见第 567 节。
+
+**选角场景 97 资料落盘（LXJ-526，2026-12-18 实测）**：固定客户端 `extracted/Map/97.map`（sha `028f38f3…`，19 对象：star_001×9、
+fire×8、titan×1、wood_lamp×1；无 HFL、0 灯、0 触发、0 区，BOX `(0,-71.05,0)-(18574.96,3802.32,17298.15)`）、`97.stm`（18 材质槽）、
+`97_bg.mod`（32 mesh、10611 顶点含 4 个 -431602080 哨兵、有效 10607v / 11059tri、18 材质）、4 组放置模型 `.chr/.mod/.anm` 17 源文件哈希
+冻结 → `Tools/prepare_select_scene97.py` 写 `Assets/Map/scene97/97.map.decoded.txt` + `97_scene_layout.json`，`--check` 复算 PASS
+（`SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)`）；
+核对项目已有 `97_arch.json` 18 组/10607v/11059tri 与 18/18 贴图存在。盲区：无运行时/灯光/相机验证；`rotation_4`/vcl/STM 节点语义
+未证；场景搭建与放置模型未做；无原作截图对照。证据见第 568 节。

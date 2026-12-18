@@ -1,7 +1,7 @@
 # 任务卡：LXJ-526（character · 选角场景 97 资料表与可复算数据落盘：`97.map` / `97.stm` / `97_bg.mod` / `97_arch`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`a0f377e`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -100,7 +100,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 568 节；验收：待填。
-- 修改：新增 `Tools/prepare_select_scene97.py`、`Assets/Map/scene97/97.map.decoded.txt`、`97_scene_layout.json`；文档。
-- 盲区：无运行时/灯光/相机验证；`rotation_4`/vcl/node 语义未证；放置模型与场景搭建未做；无原作截图对照。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 568 节 / `Docs/CREATION-SCENE-RESEARCH.md` §26。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 568 节；验收：PASS（`py Tools/prepare_select_scene97.py --check` → `SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)`；`py Saved/scratch/lxj526_probe97.py` 核对 17 源哈希/19 对象/18 材质/32 mesh/10611v/11059tri/18 arch/18 贴图存在；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Tools/prepare_select_scene97.py`、`Assets/Map/scene97/97.map.decoded.txt`、`97_scene_layout.json`；文档 `CREATION-SCENE-RESEARCH` §26、`CREATION-PLAN`。
+- 偏差：无（一次通过；`97_bg.mod` 4 哨兵顶点 -431602080.0 已记录为 `sentinel_vertices=4`、`bounds_valid` 10607 顶点）。
+- 盲区：无运行时/灯光/相机验证（97.map 无 HFL、0 灯）；`rotation_4`/vcl/STM 节点语义未证；`97_bg.mod` 32 对象与 `97_arch` 18 组逐对象对应未验证；放置模型与场景搭建未做；无原作截图对照。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 568 节 / `Docs/CREATION-SCENE-RESEARCH.md` §26 / `Assets/Map/scene97/97_scene_layout.json`。

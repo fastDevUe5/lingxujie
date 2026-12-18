@@ -1056,3 +1056,33 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：拖动用 `UUserWidget` NativeOnMouse* + `CaptureMouse`（官方 UMG 事件路径，非 Slate 窗口类）；仅标题 19px 起拖 + 夹在视口内是按
   `#CAPTIONRECT`/`#MOVEABLE 1` 的实现推断（客户端是否夹取/可越界/记住位置未证实）；未做指针样式/音效/跨场景位置持久化（每次进场景回默认位）；
   无原作拖动截图对照；未做打包/cook；选角 97 场景/登录 94 场景/气泡文字字体仍待做。
+
+## 26. LXJ-526：选角场景 97 资料表与可复算数据落盘（2026-12-18 实测）
+
+- 固定客户端（CN2025 只读）`extracted/Map/`，17 个源文件 sha256 冻结在 `Tools/prepare_select_scene97.py`：
+  - `97.map`（sha `028f38f3…`，2938 bytes，CP949 文本）：`STATIC_MODEL 97.stm`、`HEIGHT_FIELD NA`（**无 .hfl/无地形高度场**）、
+    `BOX_MIN (0.0,-71.048218,0.0)`、`BOX_MAX (18574.962891,3802.316895,17298.152344)`；`GX_OBJECT` 19 条：
+    `star_001.chr`×9、`fire.chr`×8、`97_titan_mang.chr`×1、`wood_lamp01.chr`×1（原始 `scale_3/translation_3/rotation_4/flags`）；
+    `GX_LIGHT` 0、`GX_TRIGGER` 0、`GX_ZONE` 0。
+  - `97.stm`（sha `f77b6ce8…`，440506 bytes）：version 1，18 个材质槽（`titanA_v3_h.tif`、`T_Wa_v2.tga`、`titanA_v3_l.tif`、`titanA_v3_a.tga`、
+    `titanA_v3_b.tga`、`L181.tif`、`banner.tif`、`sujung.tif`、`stair_01.tga`、`stalagmite_1.tga`、`wall_2.tga`、`75_bottom_01.tga`、
+    `75_bottom_02.tga`、`75_bottom_03.tga`、`wall_1.tga`、`dragon.tga`、`stalactite_1.tga`、`throne_1.tif`）；research parser 标节点流 partial。
+  - `97_bg.mod`（sha `063292a7…`，459390 bytes）：32 个 mesh 对象、10611 顶点 / 11059 三角、18 个材质（与 `97.stm` 同集合）；其中
+    **4 个顶点为哨兵坐标 -431602080.0**（`bounds_raw` 无效），有效顶点 10607、有效范围 `(6533.400879,-55.584656,6661.942383)-(18574.962891,3802.316895,17298.152344)`。
+  - 放置模型源：`97_titan_mang.chr/.mod/.anm`、`fire.chr/.mod/.anm`、`star_001.chr/.mod/.anm`、`wood_lamp01.chr/.mod/.anm`
+    （各自 sha256 见 JSON）；`97.lm` 0 bytes、`97.vcl` 42444 bytes（只记哈希，顶点色语义未知）。
+- 项目已有导出（只读核对）：`Assets/Moxiang/ue_import/97_arch.json` 18 组 / 10607 顶点 / 11059 三角（与 `97_bg.mod` 有效顶点数一致，
+  4 哨兵顶点不在导出内）；18 张同名贴图在 `Assets/Moxiang/textures_png/<texture>.png` 全部存在（18/18）。
+- 落盘（`Tools/prepare_select_scene97.py`，`--check` 逐字节复算）：`Assets/Map/scene97/97.map.decoded.txt`（CP949→UTF-8 LF）与
+  `Assets/Map/scene97/97_scene_layout.json`（17 源哈希 + map/stm/bg_mod/arch_export/placement_models 事实）。
+  ```bash
+  py Tools/prepare_select_scene97.py --check
+  # 实测：SELECT_SCENE97_PREPARE: PASS (97.map 19 objects, 97.stm 18 materials, 97_bg.mod 32 meshes 10611v 11059tri, 18 arch groups 10607v 11059tri, no height_field)
+  py Saved/scratch/lxj526_probe97.py
+  # 实测：objects 19 lights 0 zones 0；stm materials 18；bg mod objects 32 meshes 32 verts 10611 tris 11059；arch groups 18 verts 10607 tris 11059；arch textures present 18 missing []
+  ```
+- 盲区：不验证客户端运行时布局/相机/光照/渲染（`97.map` 无灯、无 HFL；场景灯光/机位配置留给场景搭建卡）；`rotation_4` 语义、`97.vcl`
+  顶点色语义、`97.stm` 节点流完整布局未证；`97_bg.mod` 32 对象与 `97_arch` 18 组的逐对象对应未验证（只记录总数与 10611→10607 的 4 哨兵
+  顶点事实）；4 组放置模型（titan/fire/star/wood_lamp）的导入/动画/材质/特效未做；无原作选角背景截图逐像素对照；未做打包/cook。
+- 下一步（另卡）：选角场景 97 搭建——导入/复用 `97_arch` 18 组与贴图、放置 18 个 `SM_LZ_97_ARCH*`（按 97 导出坐标）、按 97.map 放置 19 个
+  对象（9 star/8 fire/1 titan/1 wood_lamp）、选灯光/天空（客户无 GX_LIGHT 数据，需按画面目标配置）、`L_CharSelect` 场景检查与截图。

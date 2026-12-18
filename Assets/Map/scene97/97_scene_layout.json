@@ -1,0 +1,868 @@
+{
+  "schema": "lingxujie.scene97.v1",
+  "source": {
+    "map_dir": "moxiang-study/extracted/Map",
+    "sha256": {
+      "97.lm": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "97.map": "028f38f3db83232fe9116dc7881f83e71441f86fc7e158287d50926c850d4c3d",
+      "97.stm": "f77b6ce8331f210620123f6d6b06608cb12021126a4fdff8defcd3815b7d24ad",
+      "97.vcl": "cbec0890e87b4391fa33bbcaff88d8e0af2c95c9d9be4a4ad408d31dbdf7309d",
+      "97_bg.mod": "063292a744cd2b2610307dd49d5bafbcf2d3cb16ec556d2a5d20aed9e8bf7435",
+      "97_titan_mang.chr": "c488b1401eb438d590482c8abc6dd7adb2f79c8a74f9e8cc2f8fd05de5e0cd02",
+      "97_titan_mang.mod": "6d02f8b03d64cbf2cde5d7f2ad78ea1b3c80e57f02fbfcf739bf8b99341061bd",
+      "97_titan_mang.anm": "399e3a7b56862066a8e554f4095d82a32874c1c12f6114323e1a97fb1064b1c5",
+      "fire.chr": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+      "fire.mod": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+      "fire.anm": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c",
+      "star_001.chr": "55550a009caca5534840955358159ba3bb37e828208435bfb33eb3290ec9193e",
+      "star_001.mod": "9a0220b0c64885126a0cc24613945e1d72c32a8773b85170b19e6242fb1f162c",
+      "star_001.anm": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3",
+      "wood_lamp01.chr": "b9d6a4ff128810ad8e0b826771cd4bd5c0329dcc46d53b54cd2223438283b88c",
+      "wood_lamp01.mod": "326af045c47ceb251824015d3bb076b5321bf1578750b7755807eec65a83cf3b",
+      "wood_lamp01.anm": "0529a3f6d6e4f70814b7150a30e79c05357705fa9a0d416a9acd8d09f25c3eea"
+    }
+  },
+  "map": {
+    "sha256": "028f38f3db83232fe9116dc7881f83e71441f86fc7e158287d50926c850d4c3d",
+    "box_min": [
+      0.0,
+      -71.048218,
+      0.0
+    ],
+    "box_max": [
+      18574.962891,
+      3802.316895,
+      17298.152344
+    ],
+    "static_model": "97.stm",
+    "height_field": null,
+    "height_field_source": "NA",
+    "declared": {
+      "objects": 19,
+      "lights": 0,
+      "triggers": 0,
+      "zones": null
+    },
+    "object_counts": {
+      "97_titan_mang.chr": 1,
+      "fire.chr": 8,
+      "star_001.chr": 9,
+      "wood_lamp01.chr": 1
+    },
+    "objects": [
+      {
+        "source_name": "97_titan_mang.chr",
+        "expected_extension": ".chr",
+        "line": 13,
+        "id": 4294967280,
+        "scale_3": [
+          2.751315,
+          2.921185,
+          4.451424
+        ],
+        "translation_3": [
+          10308.799805,
+          68.275597,
+          12841.299805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.97
+        ],
+        "flags": 1000002
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 14,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7857.609863,
+          568.278015,
+          11019.799805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 15,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7854.75,
+          563.513,
+          11186.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 16,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7860.089844,
+          555.429016,
+          12740.599609
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 17,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7860.029785,
+          558.489014,
+          12907.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 18,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17286.599609,
+          558.278015,
+          12908.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 19,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17298.900391,
+          556.098999,
+          12740.599609
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 20,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17285.199219,
+          555.585022,
+          11189.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "fire.chr",
+        "expected_extension": ".chr",
+        "line": 21,
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17275.291016,
+          560.30127,
+          11028.489258
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 22,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          9842.240234,
+          0.000717,
+          10823.5
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 23,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          9350.730469,
+          0.000717,
+          13445.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 24,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          12631.299805,
+          0.000717,
+          14608.900391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 25,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          15868.700195,
+          0.000717,
+          13211.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 26,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          15378.700195,
+          0.000717,
+          10114.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 27,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          13632.799805,
+          0.000717,
+          8564.259766
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 28,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          17502.699219,
+          0.000717,
+          11908.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 29,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          7444.310059,
+          0.000717,
+          12162.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      {
+        "source_name": "star_001.chr",
+        "expected_extension": ".chr",
+        "line": 30,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          11520.754883,
+          0.29464,
+          12261.170898
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          -1.919999
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "wood_lamp01.chr",
+        "expected_extension": ".chr",
+        "line": 31,
+        "id": 4294967280,
+        "scale_3": [
+          2.334443,
+          1.435958,
+          3.304822
+        ],
+        "translation_3": [
+          14927.299805,
+          0.29464,
+          15268.799805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      }
+    ],
+    "lights": [],
+    "triggers": [],
+    "zones": [],
+    "issues": [],
+    "transform_note": "rotation_4 recorded raw (axis-angle classification in research; runtime semantics unproven)"
+  },
+  "stm": {
+    "sha256": "f77b6ce8331f210620123f6d6b06608cb12021126a4fdff8defcd3815b7d24ad",
+    "version": 1,
+    "material_count": 18,
+    "materials": [
+      {
+        "slot": 0,
+        "name": "titanA_v3_h.tif"
+      },
+      {
+        "slot": 1,
+        "name": "T_Wa_v2.tga"
+      },
+      {
+        "slot": 2,
+        "name": "titanA_v3_l.tif"
+      },
+      {
+        "slot": 3,
+        "name": "titanA_v3_a.tga"
+      },
+      {
+        "slot": 4,
+        "name": "titanA_v3_b.tga"
+      },
+      {
+        "slot": 5,
+        "name": "L181.tif"
+      },
+      {
+        "slot": 6,
+        "name": "banner.tif"
+      },
+      {
+        "slot": 7,
+        "name": "sujung.tif"
+      },
+      {
+        "slot": 8,
+        "name": "stair_01.tga"
+      },
+      {
+        "slot": 9,
+        "name": "stalagmite_1.tga"
+      },
+      {
+        "slot": 10,
+        "name": "wall_2.tga"
+      },
+      {
+        "slot": 11,
+        "name": "75_bottom_01.tga"
+      },
+      {
+        "slot": 12,
+        "name": "75_bottom_02.tga"
+      },
+      {
+        "slot": 13,
+        "name": "75_bottom_03.tga"
+      },
+      {
+        "slot": 14,
+        "name": "wall_1.tga"
+      },
+      {
+        "slot": 15,
+        "name": "dragon.tga"
+      },
+      {
+        "slot": 16,
+        "name": "stalactite_1.tga"
+      },
+      {
+        "slot": 17,
+        "name": "throne_1.tif"
+      }
+    ],
+    "structure_state": "partial",
+    "semantic_state": "partial",
+    "note": "research parser: fixed header/material table decoded; node stream partial"
+  },
+  "bg_mod": {
+    "sha256": "063292a744cd2b2610307dd49d5bafbcf2d3cb16ec556d2a5d20aed9e8bf7435",
+    "objects": 32,
+    "meshes": 32,
+    "vertices": 10611,
+    "triangles": 11059,
+    "sentinel_vertices": 4,
+    "valid_vertices": 10607,
+    "sentinel_min_coordinate": -431602080.0,
+    "bounds_raw": {
+      "min": [
+        -431602080.0,
+        -431602080.0,
+        -431602080.0
+      ],
+      "max": [
+        18574.962890625,
+        3802.31689453125,
+        17298.15234375
+      ]
+    },
+    "bounds_valid": {
+      "min": [
+        6533.40087890625,
+        -55.58465576171875,
+        6661.9423828125
+      ],
+      "max": [
+        18574.962890625,
+        3802.31689453125,
+        17298.15234375
+      ]
+    },
+    "material_count": 18,
+    "materials": [
+      "titanA_v3_h.tif",
+      "T_Wa_v2.tga",
+      "titanA_v3_l.tif",
+      "titanA_v3_a.tga",
+      "titanA_v3_b.tga",
+      "L181.tif",
+      "banner.tif",
+      "sujung.tif",
+      "stalagmite_1.tga",
+      "wall_2.tga",
+      "75_bottom_01.tga",
+      "75_bottom_02.tga",
+      "75_bottom_03.tga",
+      "dragon.tga",
+      "stair_01.tga",
+      "stalactite_1.tga",
+      "wall_1.tga",
+      "throne_1.tif"
+    ],
+    "mesh_names": [
+      "head03",
+      "face03",
+      "Object06",
+      "leg03",
+      "arm03",
+      "body03",
+      "objdefault",
+      "banner",
+      "sujungm",
+      "buddha",
+      "Object10",
+      "lion01",
+      "Object04",
+      "Object03",
+      "Object05",
+      "Object02",
+      "Object01",
+      "wall_2",
+      "stalagmite_2",
+      "bottom_1",
+      "bottom_2",
+      "bottom_3",
+      "wall_1",
+      "dragon",
+      "column",
+      "lion",
+      "roof",
+      "stair",
+      "stalactite_1",
+      "throne_1",
+      "throne_1",
+      "throne_2"
+    ],
+    "note": "4 sentinel vertices at -431602080.0 make bounds_raw invalid; valid bounds exclude them"
+  },
+  "arch_export": {
+    "json": "Assets/Moxiang/ue_import/97_arch.json",
+    "groups": 18,
+    "vertices": 10607,
+    "triangles": 11059,
+    "textures_present": 18,
+    "missing_textures": [],
+    "texture_dir": "Assets/Moxiang/textures_png",
+    "groups_detail": [
+      {
+        "slug": "75_bottom_01",
+        "texture": "75_bottom_01",
+        "vertices": 17,
+        "triangles": 16,
+        "texture_png_present": true
+      },
+      {
+        "slug": "75_bottom_02",
+        "texture": "75_bottom_02",
+        "vertices": 190,
+        "triangles": 64,
+        "texture_png_present": true
+      },
+      {
+        "slug": "75_bottom_03",
+        "texture": "75_bottom_03",
+        "vertices": 60,
+        "triangles": 32,
+        "texture_png_present": true
+      },
+      {
+        "slug": "banner",
+        "texture": "banner",
+        "vertices": 190,
+        "triangles": 176,
+        "texture_png_present": true
+      },
+      {
+        "slug": "dragon",
+        "texture": "dragon",
+        "vertices": 1570,
+        "triangles": 1228,
+        "texture_png_present": true
+      },
+      {
+        "slug": "l181",
+        "texture": "L181",
+        "vertices": 2077,
+        "triangles": 3051,
+        "texture_png_present": true
+      },
+      {
+        "slug": "stair_01",
+        "texture": "stair_01",
+        "vertices": 618,
+        "triangles": 592,
+        "texture_png_present": true
+      },
+      {
+        "slug": "stalactite_1",
+        "texture": "stalactite_1",
+        "vertices": 278,
+        "triangles": 283,
+        "texture_png_present": true
+      },
+      {
+        "slug": "stalagmite_1",
+        "texture": "stalagmite_1",
+        "vertices": 322,
+        "triangles": 368,
+        "texture_png_present": true
+      },
+      {
+        "slug": "sujung",
+        "texture": "sujung",
+        "vertices": 1235,
+        "triangles": 765,
+        "texture_png_present": true
+      },
+      {
+        "slug": "t_wa_v2",
+        "texture": "T_Wa_v2",
+        "vertices": 199,
+        "triangles": 212,
+        "texture_png_present": true
+      },
+      {
+        "slug": "throne_1",
+        "texture": "throne_1",
+        "vertices": 137,
+        "triangles": 84,
+        "texture_png_present": true
+      },
+      {
+        "slug": "titana_v3_a",
+        "texture": "titanA_v3_a",
+        "vertices": 882,
+        "triangles": 1190,
+        "texture_png_present": true
+      },
+      {
+        "slug": "titana_v3_b",
+        "texture": "titanA_v3_b",
+        "vertices": 334,
+        "triangles": 426,
+        "texture_png_present": true
+      },
+      {
+        "slug": "titana_v3_h",
+        "texture": "titanA_v3_h",
+        "vertices": 167,
+        "triangles": 244,
+        "texture_png_present": true
+      },
+      {
+        "slug": "titana_v3_l",
+        "texture": "titanA_v3_l",
+        "vertices": 820,
+        "triangles": 922,
+        "texture_png_present": true
+      },
+      {
+        "slug": "wall_1",
+        "texture": "wall_1",
+        "vertices": 1149,
+        "triangles": 1052,
+        "texture_png_present": true
+      },
+      {
+        "slug": "wall_2",
+        "texture": "wall_2",
+        "vertices": 362,
+        "triangles": 354,
+        "texture_png_present": true
+      }
+    ]
+  },
+  "placement_models": {
+    "97_titan_mang": {
+      "chr": {
+        "sha256": "c488b1401eb438d590482c8abc6dd7adb2f79c8a74f9e8cc2f8fd05de5e0cd02",
+        "bytes": 69
+      },
+      "mod": {
+        "sha256": "6d02f8b03d64cbf2cde5d7f2ad78ea1b3c80e57f02fbfcf739bf8b99341061bd",
+        "bytes": 24062
+      },
+      "anm": {
+        "sha256": "399e3a7b56862066a8e554f4095d82a32874c1c12f6114323e1a97fb1064b1c5",
+        "bytes": 14640
+      }
+    },
+    "fire": {
+      "chr": {
+        "sha256": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+        "bytes": 67
+      },
+      "mod": {
+        "sha256": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+        "bytes": 1992
+      },
+      "anm": {
+        "sha256": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c",
+        "bytes": 1216
+      }
+    },
+    "star_001": {
+      "chr": {
+        "sha256": "55550a009caca5534840955358159ba3bb37e828208435bfb33eb3290ec9193e",
+        "bytes": 75
+      },
+      "mod": {
+        "sha256": "9a0220b0c64885126a0cc24613945e1d72c32a8773b85170b19e6242fb1f162c",
+        "bytes": 9848
+      },
+      "anm": {
+        "sha256": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3",
+        "bytes": 60860
+      }
+    },
+    "wood_lamp01": {
+      "chr": {
+        "sha256": "b9d6a4ff128810ad8e0b826771cd4bd5c0329dcc46d53b54cd2223438283b88c",
+        "bytes": 65
+      },
+      "mod": {
+        "sha256": "326af045c47ceb251824015d3bb076b5321bf1578750b7755807eec65a83cf3b",
+        "bytes": 40012
+      },
+      "anm": {
+        "sha256": "0529a3f6d6e4f70814b7150a30e79c05357705fa9a0d416a9acd8d09f25c3eea",
+        "bytes": 2784
+      }
+    }
+  },
+  "placement_notes": [
+    "fire.chr/star_001.chr/wood_lamp01.chr/97_titan_mang.chr are .chr wrappers referencing .mod + .anm",
+    "no lights, triggers or zones in 97.map; lighting/camera remain for the scene-build card"
+  ]
+}
