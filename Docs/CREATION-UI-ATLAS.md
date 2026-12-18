@@ -167,6 +167,58 @@ ref 'w3'` 一次，探针误用）。
 `#HELPERINFO` 末尾 `5000` 的含义、`ShowRespect(1, FALSE)` 的 respect 语义（表情/动作）、文字颜色（脚本无 #FGCOLOR）
 均未验证；气泡逐页翻页/自动关闭（`#AUTOCLOSE 0`）未做；无原始截图可逐像素对照。
 
+## 3f. 选角面板：`Image/InterfaceScript/CharSelectDlg.bin`（LXJ-521，2026-12-18）
+
+- 来源（固定客户端只读）：`CharSelectDlg.bin` CMHFile `version=20153514 type=42`（cp949）sha256 `a54ce8af…`，
+  decoded sha256 `980c0db10d5471ee69fed019265f8e425723b842dfc40554a1c7946f0de15640`；文本 id 取自 `Image/image_msg.bin`
+  （decoded sha `185524df…`）：171 选择角色、27 选择角色、26 创建角色、28 删除角色、29 连接、30 注销。
+  解码文本的**外层 `$DLG` 缺最后一个 `}`**（14 个 `{` / 13 个 `}`），客户端脚本解析器容忍；`prepare_char_select_ui.py`
+  的块解析对外层允许 EOF 闭合，内层仍必须配平。解码文本 `Assets/UI/char_select/CharSelectDlg.decoded.txt`，
+  布局常量 `Assets/UI/char_select/char_select_layout.json`（`py Tools/prepare_char_select_ui.py --check` →
+  `CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)`）。
+- 复用 `/Game/UI/CharMake/T_CharMakeAtlas`（`Image/2D/1.tif` page 0，已导入；无新贴图导入）。
+
+| 元件 | 脚本值 | 图集/文本 |
+| --- | --- | --- |
+| 对话框 | `#POINT 827 0 197 345`、`#SCREENBASE 3 #WINDOWBASE 3 #OFFSET -15 90`、`#CAPTIONRECT 0 0 197 19`、`#MOVEABLE 1` | 底图 `(505,0)-(701,345)` |
+| 标题 | `$STATIC (15,3)`、`#FONTIDX 2`、`#SHADOW 1 (1,1)` | `#TEXT 171` = 选择角色 |
+| 标签 | `$STATIC (67,107) 61×11` | `#TEXT 27` = 选择角色 |
+| 左/右静态图 | `(14,103) 46×19`、`(136,103) 46×19` | `(928,88)-(974,107)`、`(943,128)-(989,147)` |
+| 创建角色 | `$BTN (24,37) 146×19`、`#TEXTXY 37 4`、白色 225,225,225 | 文本 26；三态 `(702,267)-(848,286)/(702,286)-(848,305)/(702,305)-(848,324)` |
+| 删除角色 | `$BTN (24,62) 146×19`、`#TEXTXY 43 4` | 文本 28（**禁用**：无持久化/服务端，不假删除） |
+| 5 个角色槽 | `$PUSHUPBTN (24,130/155/180/205/230) 146×19`、`#TEXTXY 6 4`、`CS_BtnFuncFirst..FifthChar` | 无文本 id（运行时填角色名）；槽 0 = 已提交 `FLXJCharacterDef.Name`，槽 1–4 禁用 |
+| 连接 | `$BTN (24,270) 146×19`、`#TEXTXY 63 4`、黄色 225,225,0 | 文本 29；有 def → `EnterWorld()`，无 def 记 `SELECT: connect ignored (no committed character)` |
+| 注销 | `$BTN (24,295) 146×19`、`#TEXTXY 58 4` | 文本 30；`BeginLogin()` |
+
+- 实现：`Source/LingXuJie/LXJSelectWidget.*`（UMG C++ 树；`ULXJPanelButton` 三态图集按钮；`RefreshFromFlow` 更新槽 0 并保留
+  `SELECT_PROMPT: has_def=.. name=..` 日志；创建/连接/注销/槽 0 回调记 `SELECT: ...` 日志并调 `ULXJFlowSubsystem`）。
+  `LingXuJie.SelectPanelCheck`（控制台，写 `Saved/scratch/select_panel_check.txt`）+ `Tools/select_panel_check.py` 读回
+  197×345/锚点 (-15,-90)/back 图/标题标签/按钮文本与禁用态/槽 0 文本。
+- 验证（浮窗 PIE `L_CharSelect`）：
+
+```bash
+py Tools/prepare_char_select_ui.py --check
+# 期望：CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)
+bash Tools/uepy.sh Tools/select_panel_check.py        # 无 def PIE
+# 实测：SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)
+bash Tools/uepy.sh Tools/select_panel_check.py        # 有 def（flow commit 选角校验）PIE
+# 实测：SELECT_PANEL: PASS failures=0 | … slots 5 slot0=选角校验
+```
+
+- 实测：浮窗 PIE 无 def：`SELECT_PROMPT: has_def=0 name=-`、`SelectEnterKey` → `SELECT: enter ignored (no committed character)`、
+  `SelectEscapeKey` → `SELECT: escape -> login` / `FLOW: travel -> /Game/Maps/L_Login (has character = no)`、Click 连接 →
+  `SELECT: connect ignored (no committed character)`；截图 `Saved/Screenshots/LXJ521_select_nodef.png`。有 def（PIE 内 Python
+  `LXJFlowSubsystem.commit_character(name=选角校验 sex=0 hair=2 face=1 height=0.35 build=0.70)`）→ `SELECT_PROMPT: has_def=1
+  name=选角校验`；SlateInspector Snapshot：`window … [ref=w4]` 下 `image size=197,345`、`text 选择角色`×2、`button 创建角色`、
+  `button 删除角色 [disabled]`、槽 0 `button 选角校验` + 4 个 disabled 槽、`button 连接`、`button 注销`；截图
+  `Saved/Screenshots/LXJ521_select_panel.png`。真实 Slate Click：槽 0 → `SELECT: slot 0 clicked name=选角校验`；连接 →
+  `SELECT: connect -> world` / `FLOW: enter world with committed character`；注销 → `SELECT: logout -> login` / `FLOW: travel
+  -> /Game/Maps/L_Login`；创建角色 → `SELECT: button create -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake`。
+  `bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`（module 13:57:51）。
+- 盲区：`L_CharSelect` 背景仍是空图 + 日光（97 号洞窟/泰坦王座地图未建，另案）；没有 5 个真实角色槽、删除、持久化/服务端
+  （槽 1–4 禁用、删除禁用、连接无 def 拒绝）；右/左静态图与标签 27「选择角色」的客户端运行时语义（槽位名/翻页？）未从源码
+  核实，只按脚本原值摆放；`#MOVEABLE 1` 拖动未做；`#BTNCLICKSOUND` 未做；无原作截图逐像素对照。
+
 ## 4. 还没解决
 
 - **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），`MHCN.ini` 是不透明字节流；扫描散装 exe/dll 只查到启动器的字体名（`MHExecuter.exe` 的 Arial、`MHAutoPatch.exe` 的 宋体/MS Shell Dlg），**没有找到游戏内字体名**。很可能是 Windows 系统字体（**假设**，未证实）。现在用引擎默认字体。

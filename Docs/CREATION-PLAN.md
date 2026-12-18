@@ -398,3 +398,11 @@ meshes=13 materials=7 problems=0`、`CREATION_WEAPONS_PIE: PASS`、截图 `LXJ51
 两遍 + UBT 模块 13:44:50；编辑器 `CREATION_WEAPONS: PASS meshes=14 materials=7`、浮窗 PIE `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2`、
 `CHARMAKE_PANEL: PASS failures=0`；截图 `LXJ520_charmake_female_sword.png`（侠女绿袍右手持 w11210）。盲区：无原作女性创建界面截图；
 w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握持只做 PIE 人工确认）。证据见第 562 节。
+
+**选角面板原版 UMG（LXJ-521，2026-12-18 实测）**：`L_CharSelect` 占位提示换成 `CharSelectDlg.bin` 解码的原版面板（197×345 右下锚、
+底图/按钮三态 atlas `T_CharMakeAtlas`、标题/标签 选择角色、5 角色槽、创建角色/删除角色/连接/注销；文本 id 171/27/26/28/29/30）；
+`Tools/prepare_char_select_ui.py` 解码校验；`LXJSelectWidget` 接现有 Flow（创建→StartCharMake、连接→EnterWorld（仅在有 def 时）、
+注销→BeginLogin；删除与槽 1–4 禁用不假成功；槽 0 = 已提交角色名）；`LingXuJie.SelectPanelCheck` +
+`Tools/select_panel_check.py`；`run_tests.sh` 23/0；浮窗 PIE 有/无 def 检查 + SlateInspector 真实点击四种按钮日志 + 截图
+`LXJ521_select_panel.png`/`LXJ521_select_nodef.png`。盲区：选角场景 97 背景未建（仍空图+日光）、无多角色/删除/持久化、静态图与
+标签语义未核实、`#MOVEABLE 1` 拖动/按钮音效未做。证据见第 563 节。

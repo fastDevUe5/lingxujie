@@ -950,3 +950,23 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   （侠女绿袍右手持 w11210）；`charmake_scene_check.py` PASS、创建机位恢复 `2624,-1853,156 yaw 0.3 pitch -6.4`、`log_scan RESULT 0`、`preflight ready`。
 - 盲区：无原作女性创建界面截图可逐像素对照；w11210 `node_matrix` 与女性骨绑定不等（握持观感只做 PIE 截图人工确认）；女性 row 0 挂
   `Bone_R` 无额外偏移；其余武器既有现象未改；未跑 `run_tests.sh`（无玩法逻辑/反射改动）；未做打包/cook。证据见第 562 节。
+
+## 21. LXJ-521：L_CharSelect 原版选角面板 UMG（`CharSelectDlg.bin`，2026-12-18 实测）
+
+- 固定客户端 `Image/InterfaceScript/CharSelectDlg.bin` 解码（sha `a54ce8af…`、decoded sha `980c0db1…`、version 20153514 type 42
+  cp949；**payload 外层 `$DLG` 缺最后 `}`**：14 `{` / 13 `}`，解析器允许顶层 EOF 闭合）+ `image_msg.bin` 文本 id 171/27/26/28/29/30。
+  `Tools/prepare_char_select_ui.py` 写 `Assets/UI/char_select/CharSelectDlg.decoded.txt` 与 `char_select_layout.json`；`--check` PASS。
+- `LXJSelectWidget` 从占位提示改为原版面板：197×345 右下锚 (-15,-90)、atlas `T_CharMakeAtlas` 底图 `(505,0)-(701,345)`、标题/标签
+  `选择角色`、左右静态图 `(928,88)-(974,107)`/`(943,128)-(989,147)`、按钮三态 `(702,267..848,324)`：创建角色 (24,37)、删除角色
+  (24,62，禁用——无持久化/服务端)、5 个槽 `$PUSHUPBTN` (24,130..230；槽 0 = 已提交 `FLXJCharacterDef.Name`，1–4 禁用)、连接 (24,270，
+  黄色，有 def → `EnterWorld()`，无 def 记 `SELECT: connect ignored (no committed character)`)、注销 (24,295 → `BeginLogin()`)。保留
+  Enter/Esc 键盘路径与 `SELECT_PROMPT: has_def=.. name=..` 日志。`LingXuJie.SelectPanelCheck` + `Tools/select_panel_check.py` 读回。
+- 验证：`py Tools/prepare_char_select_ui.py --check` → `CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)`；
+  `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（module 13:57:51）；`bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED`；
+  浮窗 PIE 无 def：`select_panel_check.py` `SELECT_PANEL: PASS failures=0 | … slots 5 slot0=(empty)`、Enter → `SELECT: enter ignored
+  (no committed character)`、Esc → `SELECT: escape -> login` / `FLOW: travel -> L_Login`、连接 → `SELECT: connect ignored (no committed character)`；有 def（flow commit `选角校验`）：
+  `select_panel_check.py` `SELECT_PANEL: PASS failures=0 | … slot0=选角校验`；SlateInspector Snapshot/截图 `LXJ521_select_panel.png`；
+  真实 Slate Click：槽 0 → `SELECT: slot 0 clicked name=选角校验`、连接 → `SELECT: connect -> world`、注销 → `SELECT: logout -> login`、
+  创建角色 → `SELECT: button create -> character creation`（`FLOW: travel` 对应地图）；截图 `LXJ521_select_nodef.png`。
+- 盲区：背景仍是空图 + 日光（97 号地图未建）；无 5 真实角色槽/删除/持久化/服务端（删除与槽 1–4 禁用）；静态图与标签语义未从源码
+  核实；`#MOVEABLE 1` 拖动、按钮音效未做；无原作截图逐像素对照。证据见第 563 节。

@@ -1398,5 +1398,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L101",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "固定客户端 InterfaceScript 解码文本外层块可能缺最后一个 `}`（CharSelectDlg 14 开 13 闭）：解析要允许顶层 EOF 闭合，不要当解码损坏",
+    "evidence": "LXJ-521 实测：CharSelectDlg.bin（sha a54ce8af…、decoded sha 980c0db1…、decoded_size 3059）解码 cp949 后 14 个 '{'、13 个 '}'，末尾止于最后一个 $BTN 的 '\\t}'；同样式的 NewCharSelect.bin 也是 12 开 11 闭。按旧脚本块扫描报 unbalanced braces；给外层 $DLG 允许 EOF 闭合（内层仍须配平）后解析出 197×345/5 槽/4 按钮/文本 171/27/26/28/29/30，prepare --check PASS，UMG 读回与 Slate 截图全部匹配脚本坐标。",
+    "rule": "解析研究区 mhfile_codec 解出的 InterfaceScript UI 脚本时，外层 $DLG 允许在 EOF 处闭合（客户端解析器如此）；内层 $STATIC/$BTN/$PUSHUPBTN 仍要配平并逐项断言数值；不要把缺最后一个外层 '}' 当作解码失败或手改解码文本。",
+    "check": "py Tools/prepare_char_select_ui.py --check -> CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)",
+    "repro": "py Tools/prepare_char_select_ui.py -> CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)",
+    "second_check": "bash Tools/uepy.sh Tools/select_panel_check.py（浮窗 PIE L_CharSelect）-> SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=选角校验",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L102",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "同一小时内多个块各关一次编辑器（commandlet/类布局/跑测试）会累计 editor_restart 账本超 3 条，preflight 被 audit_workflow 拦截；先合并关闭窗口",
+    "evidence": "LXJ-521 实测：13:32–14:01 的 60 分钟内 editor_restarts.json 有 5 条 close（LXJ-519 静态表、LXJ-520 commandlet 两次、LXJ-521 类布局 close --force、LXJ-521 跑 run_tests 前 close --force），audit_workflow 报 '5 editor restarts in the last hour (limit 3)'、preflight blocked；原因全部是正常操作（commandlet 导入/类布局 UBT/测试 commandlet），不是崩溃重启。run_tests.sh 在编辑器开着时只警告；两次 commandlet 第二次是幂等复跑；这些都可合并到一次关闭窗口或改为不关做。",
+    "rule": "计划 commandlet 批量导入、类布局 UBT、run_tests 时先合并成同一次关闭会话（能 Live Coding 的函数体改动不关）；非必要不单独为幂等复跑/测试再关一次编辑器；若账本条数被正常操作堆到 >3，只能如实等待条目老化（60 分钟）或请 owner 决定，不改 Saved/editor_restarts.json、不改 audit_workflow 阈值。",
+    "check": "py Tools/preflight.py -> PREFLIGHT: ready（audit_workflow 账本 <=3 条/小时）",
+    "repro": "py Tools/audit_workflow.py -> RESULT: 0 workflow problem(s)",
+    "second_check": "py Tools/editor_restart.py --status -> restarts in the last 60 minutes: <=3",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

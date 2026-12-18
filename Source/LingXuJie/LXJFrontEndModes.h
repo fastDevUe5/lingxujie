@@ -67,6 +67,9 @@ public:
 	 */
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** LXJ-521: the panel created on the first tick (LingXuJie.SelectPanelCheck reads it). */
+	ULXJSelectWidget* GetSelectPrompt() const { return SelectPrompt; }
+
 private:
 	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
 	UPROPERTY(Transient)

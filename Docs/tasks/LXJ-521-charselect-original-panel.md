@@ -1,7 +1,7 @@
 # 任务卡：LXJ-521（character · L_CharSelect 原版选角面板 UMG（`CharSelectDlg.bin` 布局/文本 + 现有 flow 动作））
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`939282c`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -116,5 +116,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 563 节；验收：<PASS/FAIL 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 563 节 / `Docs/CREATION-UI-ATLAS.md` 新节 / `Saved/Screenshots/LXJ521_*.png`
+- 提交：见 `Docs/NEXT-SESSION.md` 第 563 节；验收：PASS（`CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)`；`Tools/build_all.sh --skip-level` `Result: Succeeded`（module 13:57:51）；`bash Tools/run_tests.sh` `completed=23 failed=0 / ALL TESTS PASSED`；浮窗 PIE `SELECT_PANEL: PASS failures=0`（无 def 槽 0 空 / 有 def 槽 0 `选角校验`）；真实 Slate Click：槽 0 / 连接 / 注销 / 创建角色 全部触发对应 `SELECT:` 日志与 `FLOW: travel`；截图 `LXJ521_select_nodef.png`、`LXJ521_select_panel.png`；`CHARMAKE_SCENE: PASS`、`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Tools/prepare_char_select_ui.py`、`Tools/select_panel_check.py`、`Assets/UI/char_select/CharSelectDlg.decoded.txt`、`char_select_layout.json`；重写 `Source/LingXuJie/LXJSelectWidget.h/.cpp`（原版 197×345 面板 + Flow 回调 + `LingXuJie.SelectPanelCheck`）；`LXJFrontEndModes.h` 加 `GetSelectPrompt()`。
+- 偏差/过程：解码文本外层 `$DLG` 缺最后 `}`（14 开 13 闭，解析允许顶层 EOF 闭合，L101）；不创建 97 背景、删除角色与槽 1–4 禁用（无持久化/多角色）、槽 0 = 提交角色名；同一小时 5 次 sanctioned close（LXJ-519 静态表 / LXJ-520 commandlet×2 / LXJ-521 类布局与测试前关闭，后两次 `--force` 并写明原因）使 `audit_workflow` 报 `5 editor restarts in the last hour`、`preflight blocked`，按规则不改账本/阈值，如实等条目老化后再收尾（L102 documented）。
+- 盲区：`L_CharSelect` 背景仍是空图 + 日光（97 号地图未建）；无 5 个真实角色槽/删除/持久化/服务端；静态左右图与标签 27「选择角色」的运行时语义未从源码核实；`#MOVEABLE 1` 拖动与 `#BTNCLICKSOUND` 未做；无原作选角界面截图逐像素对照；未做打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 563 节 / `Docs/CREATION-UI-ATLAS.md` §3f / `Docs/CREATION-SCENE-RESEARCH.md` §21 / `Saved/Screenshots/LXJ521_select_panel.png`、`LXJ521_select_nodef.png`

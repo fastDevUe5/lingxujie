@@ -1,0 +1,718 @@
+{
+  "source": {
+    "script": "Image/InterfaceScript/CharSelectDlg.bin",
+    "script_sha256": "a54ce8afaeaf767a0c72301fd9a3b3f4b626a4b65b17cc7b0183ac626df6cfe8",
+    "decoded_sha256": "980c0db10d5471ee69fed019265f8e425723b842dfc40554a1c7946f0de15640",
+    "message_table": "Image/image_msg.bin",
+    "message_decoded_sha256": "185524df0360608fb353cc85c7ca72cd8d5db5e71b50e86da551c634f57028a0",
+    "message_sha256": "bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8"
+  },
+  "dialog": {
+    "point": [
+      827,
+      0,
+      197,
+      345
+    ],
+    "screen_base": 3,
+    "window_base": 3,
+    "offset": [
+      -15,
+      90
+    ],
+    "plate": {
+      "page": 0,
+      "rect": [
+        505,
+        0,
+        701,
+        345
+      ]
+    },
+    "caption_rect": [
+      0,
+      0,
+      197,
+      19
+    ],
+    "moveable": 1
+  },
+  "texts": {
+    "171": "选择角色",
+    "27": "选择角色",
+    "26": "创建角色",
+    "28": "删除角色",
+    "29": "连接",
+    "30": "注销"
+  },
+  "title": {
+    "point": [
+      15,
+      3,
+      0,
+      0
+    ],
+    "text_id": 171,
+    "image": null
+  },
+  "header_label": {
+    "point": [
+      67,
+      107,
+      61,
+      11
+    ],
+    "text_id": 27,
+    "image": null
+  },
+  "header_images": [
+    {
+      "point": [
+        14,
+        103,
+        46,
+        19
+      ],
+      "text_id": null,
+      "image": [
+        0,
+        928,
+        88,
+        974,
+        107
+      ]
+    },
+    {
+      "point": [
+        136,
+        103,
+        46,
+        19
+      ],
+      "text_id": null,
+      "image": [
+        0,
+        943,
+        128,
+        989,
+        147
+      ]
+    }
+  ],
+  "buttons": [
+    {
+      "func": "CS_BtnFuncCreateChar",
+      "point": [
+        24,
+        37,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        37,
+        4
+      ],
+      "text_id": 26,
+      "text_color": [
+        225,
+        225,
+        225,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "text": "创建角色"
+    },
+    {
+      "func": "CS_BtnFuncDeleteChar",
+      "point": [
+        24,
+        62,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        43,
+        4
+      ],
+      "text_id": 28,
+      "text_color": [
+        225,
+        225,
+        225,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "text": "删除角色"
+    },
+    {
+      "func": "CS_BtnFuncFirstChar",
+      "point": [
+        24,
+        130,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncSecondChar",
+      "point": [
+        24,
+        155,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncThirdChar",
+      "point": [
+        24,
+        180,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncFourthchar",
+      "point": [
+        24,
+        205,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncFifthchar",
+      "point": [
+        24,
+        230,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncEnter",
+      "point": [
+        24,
+        270,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        63,
+        4
+      ],
+      "text_id": 29,
+      "text_color": [
+        225,
+        225,
+        0,
+        255,
+        255,
+        0,
+        255,
+        255,
+        0
+      ],
+      "text": "连接"
+    },
+    {
+      "func": "CS_BtnFuncLogOut",
+      "point": [
+        24,
+        295,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        58,
+        4
+      ],
+      "text_id": 30,
+      "text_color": [
+        225,
+        225,
+        225,
+        255,
+        255,
+        255,
+        255,
+        255,
+        255
+      ],
+      "text": "注销"
+    }
+  ],
+  "slots": [
+    {
+      "func": "CS_BtnFuncFirstChar",
+      "point": [
+        24,
+        130,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncSecondChar",
+      "point": [
+        24,
+        155,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncThirdChar",
+      "point": [
+        24,
+        180,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncFourthchar",
+      "point": [
+        24,
+        205,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    },
+    {
+      "func": "CS_BtnFuncFifthchar",
+      "point": [
+        24,
+        230,
+        146,
+        19
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          702,
+          267,
+          848,
+          286
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          702,
+          286,
+          848,
+          305
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          702,
+          305,
+          848,
+          324
+        ]
+      },
+      "text_xy": [
+        6,
+        4
+      ]
+    }
+  ]
+}
