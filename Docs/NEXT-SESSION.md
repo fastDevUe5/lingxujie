@@ -14747,3 +14747,61 @@ py Tools/preflight.py
 2. **气泡文字（助手对话 150 条）**：需研究区取回 CMHFile base **15042016** 的 AES 密钥（145 个 blocked 记录）；拿到后把文本灌入 `HelperSpeechText`（当前留空）并逐页验证。
 3. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
 4. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界外观继续暂停（等 owner 确认）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 561. LXJ-519 完成：世界玩家镜像统一手性 + 骨局部 SM_PlayerSword + 站立朝向 yaw 90 修正（2026-12-18）
+
+### 结论
+
+- **LXJ-519 完成（owner「继续」→ 候选第 1 项世界玩家剑挂点/手性）**：① 世界玩家 `character_current/m_character_stand.gltf` 改按创建部件同规则导出：去 `--u-islands`，加 `--mirror-x --no-part-mirror`（X 镜像 + 作者原始 UV；7 部件 `m_body01/m_hair01/m_face01/m_hand01/m_shoes01/23250/27250` + 4 条 `man.chx` clip `m001/m002/m003/m_gum_01` 不变）。`export_player_character.py --check`：导出 vs 未镜像 raw → `err_pos=0.00e+00 err_nrm=0.00e+00 uvs_identical=True`；离线对照旧 glTF：POSITION/NORMAL = S·旧 err 0、绕序 0 错、节点 0 错、IBM 0/96、动画 378 轨 0 错；UV 1264/1500 顶点变化（旧 u-islands 去掉）；骨架 `Bone_R` x `-0.257` → **`+0.257`**（`creation_base` `+0.266`）。
+- ② `SM_PlayerSword` 从「`/Game/Replica/Characters/Character/11210` 模型空间复制件」（旧 bounds origin `(-1.38,0.02,-11.15)` extent `(9.68,12.93,78.57)` cm）改为官方 Interchange 导入同源骨局部镜像 `batch/creation_weapons/11210.gltf`：bounds origin `(-10.12,-40.14,3.66)` extent `(13.45,78.97,4.21)` cm（= LXJ-517 客户端公式 `raw×inv(node_matrix)` + mirror-x），材质槽 `11210_mat0/1 → M_Char_gum2/M_Char_gum2_nospec` 不变，二次运行 `RERUN_CHANGED: 0`。`player_weapon_check.py` 新增骨局部 bounds（±0.6 cm）与 `BONE_R_RIGHT_SIDE_DOT`（`Bone_R` 世界位置在 actor right 投影 >0）。
+- ③ 额外修正（card C++ 条件「如真需要才 Live Coding 并注明」）：PIE 轴探针发现旧 `Body` 旋转 `FRotator(0,180,90)` 把 asset −Z(脸朝向) 映到世界 +Y——世界玩家自 LXJ-487 重建后一直面朝 **+Y 侧向 90°**（旧 180 是对 2026-11-29 旧 batch glTF 根骨朝向不同测得）；`LXJCharacter.cpp` 改 `PlayerBodyRotation = FRotator(0,90,90)`（构造 + `BeginPlay`，Live Coding 生效），改后 asset −Z→+X(胶囊前方)、asset +X(解剖右)→+Y，`before_probe.json` 旧 `right_dot -22.364` → `+17.333`，截图背对镜头面向大门。
+- ④ 过程坑：只改 `LXJCharacter.cpp` 的 Live Coding 成功后，浮窗 PIE `L_CharMake` 报两条 `CHARMAKE: weapon mesh missing ((null))`，`charmake_panel_check FAIL failures=15`、`creation_weapons_check static=10/12`（两性都缺 row 0 `CreationWeapon`）——来源是 `LXJFrontEndModes.cpp` 匿名命名空间指针 `CREATION_SWORD_PATH_M/W`（该文件未改）在静态表里读成 null。把两路径内联进 `PREVIEW_WEAPON_COMPONENTS` row 0 的 `TEXT` 字面量；`editor_restart.py --action close`（reason 不含 compile）→ `bash Tools/build_all.sh --skip-level`（`Result: Succeeded`，模块 13:33:02）→ `EditorGuard -Action restart` → `SetupLayout.ps1`。重开后全部 PASS（`static=12/12`、`CREATION_WEAPONS_PIE PASS`）。根因未完全证明（Live Coding 对匿名命名空间全局指针 data section 的处理），记 L099 documented/observed。
+
+### 官方机制三问
+
+1. **官方机制**：客户端刚体挂接公式 `vertex_world = raw × inv(node_matrix) × 骨 result`（LXJ-517）；glTF 导出用整份反射 `mirror_gltf_x` 抵消左手法源→右手 glTF→UE 左手转换的显示镜像（LXJ-512）；静态网格经官方 `InterchangeGenericAssetsPipeline` + `AssetImportTask(replace_existing=True)` 导入（与创建武器同路径）；`USkeletalMeshComponent` 相对旋转由资产轴实测确定（创建预览 `roll 90 yaw 0` 朝 −Y → 世界玩家面向 +X 用 `FRotator(0,90,90)`）；挂接 `UStaticMeshComponent::AttachToComponent(... "Bone_R")` 相对单位。
+2. **官方名字**：`export_mod_anim_gltf.mirror_gltf_x`、`export_creation_weapons.mirror_problems`、`InterchangeGenericAssetsPipeline`、`AssetImportTask`、`EditorAssetLibrary.load_asset`、`UnrealEditorSubsystem.set_level_viewport_camera_info`（`lxj516_set_creation_camera.py`）、`ALXJCharacter::BeginPlay` 的 `SetRelativeRotation`、`L_ReplicaMap17` PIE `StartPIE`/`StopPIE`。
+3. **与官方差**：无绕路；修复了 LXJ-517 遗留的两处（世界玩家未镜像 + 剑为模型空间复制件），并发现/修正了 LXJ-487 起的站立朝向 90° 与 Live Coding 静态表指针 null 的脆弱写法（内联字面量）。未改材质公式/动画源/世界服装。
+
+### 验证
+
+```bash
+py Tools/export_player_character.py
+# 实测：mirror-x: reflected the whole model across X ...；PLAYER_CHARACTER_EXPORT: PASS (…/character_current/m_character_stand.gltf)
+py Tools/export_player_character.py --check
+# 实测：mirror: err_pos=0.00e+00 err_nrm=0.00e+00 uvs_identical=True；PLAYER_CHARACTER_CHECK: PASS (mirror == S*raw, authored UVs)
+py Tools/build_player_weapon.py --verify-inputs
+# 实测：SWORD_INPUTS: mod_sha256=3f9c6402… blocks=2；SWORD_GLTF: bone_local origin=(-10.12, -40.14, 3.66) extent=(13.45, 78.97, 4.21)；INPUTS: PASS
+bash Tools/uepy.sh Tools/build_player_character.py
+# 实测：import produced 22 asset(s)；materials: 15 slot(s) rebound … 15 importer instance(s) removed；PLAYER_CHARACTER_BUILD: PASS（slots=15 bad_material=0 bones=95 Bone_R=True）
+bash Tools/uepy.sh Tools/build_player_weapon.py
+# 实测：material M_Char_gum2 exists: ok / M_Char_gum2_nospec exists: ok；imported 1 path(s): SM_PlayerSword.SM_PlayerSword；SWORD_MESH: …/SM_PlayerSword slots=2 bounds_origin=(-10.116,-40.135,3.657) bounds_extent=(13.446,78.966,4.213) gltf_expected=(-10.12,-40.14,3.66)/(13.45,78.97,4.21)；RERUN_CHANGED: 1；PLAYER_WEAPON: PASS；第二次 RERUN_CHANGED: 0
+bash Tools/uepy.sh Tools/player_weapon_check.py   # L_ReplicaMap17 PIE
+# 实测：ATTACH: parent=CharacterMesh0 socket=Bone_R relative_translation=(0.0,0.0,0.0)；SWORD_MESH: …/SM_PlayerSword；SLOT 0 M_Char_gum2 / SLOT 1 M_Char_gum2_nospec textures=['gum2__dds']；WEAPON_TO_BONE_R_DISTANCE_CM: 0.000000；BONE_R_RIGHT_SIDE_DOT: 17.333；SWORD_LOCAL_BOUNDS: origin=(-10.12,-40.14,3.66) extent=(13.45,78.97,4.21) gltf_bone_local=(-10.12,-40.14,3.66)/(13.45,78.97,4.21)；PLAYER_SWORD: PASS materials=2 socket=Bone_R mesh=SM_PlayerSword
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 mesh_ok=1/1 base_slots=7 preview=True）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 导出/离线：`py Tools/export_player_character.py` 输出 `gltf_sha256: 154dadea27ad25979f6198a63aa993bd4bf2e72beb490ef9480eaf08893fa2a5`、`bin_sha256: bac0b3737c1486eec3b1f5d7c02ddd2d2187e6a5ef2bad2239d60266a076b075`；`--check` PASS；离线对比 `Saved/scratch/lxj519/m_character_stand_old_unmirrored.gltf`（旧备份）见上结论；新/旧骨架 `Bone_R`/`Bone_L` 世界位置：旧 `Bone_R (-0.257,0.273,-0.047)` / `Bone_L (0.204,-0.222,-0.067)` → 新 `Bone_R (0.257,0.273,-0.047)` / `Bone_L (-0.204,-0.222,-0.067)`；`creation_base` `Bone_R (0.266,0.225,0.054)`。
+- 改前探测（旧资产，`Saved/scratch/lxj519/before_probe.json`）：`OLD_SWORD_BOUNDS: origin=(-1.379,0.018,-11.151) extent=(9.680,12.930,78.566)`；`OLD_SWORD_SLOTS: 11210_mat0→M_Char_gum2 / 11210_mat1→M_Char_gum2_nospec`（`used_with_nanite=True`）；旧 PIE `Bone_R right_dot=-22.364`（`offset (17.3,-22.4,68.0)`，actor right `(0,1,0)`）；轴探针旧旋转 `asset -Z → world (0,+1,0)`（`asset +X → (-1,0,0)`）。
+- 编辑器：`build_player_weapon.py` 首次 import 覆盖旧 `SM_PlayerSword`（Interchange `imported 1 path(s)`）→ `RERUN_CHANGED: 1`，第二次 `0`；`player_weapon_check.py`（PIE，UBT 模块 13:33:02 + 重开编辑器）上述全过；PIE 日志 `CLIPS: stand=ok walk=ok run=ok sword=2.03s`、`FEET: bind 168.88 cm, scale 0.953, sole -79.10, rel Z -14.59`、`SWORD: SM_PlayerSword attached to CharacterMesh0 / Bone_R`、`Player ready at V(X=8950.00, Y=-6200.00, Z=3875.00)`、`FEET ONCE: soles 3701.4 capsule 3722.9 delta +21.4`；AutoDrive `CLIP -> Run (speed 34)` → `CLIP -> Walk (speed 538)` → `CLIP -> Stand` → `CLIP -> Run` → `AUTODRIVE: swing at 2.5s` → `CLIP -> Sword (speed 427)` → `CLIP -> Stand (speed 0)`；HighResShot `Saved/Screenshots/LXJ519_player_stand.png`（背视面向大门、剑斜背，1,430,875 bytes）、`LXJ519_player_run.png`（奔跑背视，1,412,425 bytes）、`LXJ519_player_sword.png`（`m_gum_01` 挥剑，`anim_state=Sword`，1,419,300 bytes）；改前 `Saved/Screenshots/LXJ516_player_stand.png` 为侧向 90° 站姿。
+- 创建预览回归：`L_CharMake` 打开 → `charmake_scene_check.py` PASS（actors=65）；浮窗 PIE `StartPIE {"options":{"bSimulate":false,"playMode":"PlayMode_InEditorFloating","warmupSeconds":3}}` → `charmake_panel_check.py` `CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0`；`creation_weapons_check.py` `CREATION_WEAPONS_PIE: PASS rows=12 sexes=2 problems=0`（`STATIC sex 0 CreationWeapon row 0 mesh=SM_CreationWeaponSwordM`、`STATIC sex 1 CreationWeapon row 0 mesh=SM_PlayerSword`）；`StopPIE` → 编辑器 `creation_weapons_check.py` `CREATION_WEAPONS: PASS meshes=13 materials=7 problems=0`（BOUNDS 11 行 ue == gltf_bone_local）；`lxj516_set_creation_camera.py` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`；`Status.ps1`：level L_CharMake 65 actors、camera 2624,-1853,156、windows none、editor pid 23628、guard healthy。
+- 过程：`live_compile.ps1` `result: Live coding succeeded`（改 LXJCharacter.cpp）；浮窗 PIE 出现 `CHARMAKE: weapon mesh missing ((null))` ×2 → 查为 `LXJFrontEndModes.cpp` 匿名命名空间指针在 Live Coding 后读成 null → 内联 `TEXT` 字面量 + `editor_restart.py --action close`（reason: "static table change: inline the creation sword paths; the Live Coding patch left those namespace pointer globals null in PIE (LXJ-519)"）→ `build_all.sh --skip-level`（`Result: Succeeded`，module 13:33:02）→ `EditorGuard -Action restart` → `SetupLayout.ps1`。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling RESULT: clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (99 lessons, L098 enforced measured / L099 documented observed)`。
+
+### 覆盖与盲区
+
+- **覆盖**：世界玩家 glTF 对未镜像 raw 的镜像等式（POSITION/NORMAL/绕序/节点/TRS/动画/IBM err 0）与原始 UV；与旧 glTF 离线比对；`SM_PlayerSword` Interchange 导入读回（bounds == 骨局部 glTF origin/extent、槽/材质/`used_with_nanite`、幂等）；PIE `player_weapon_check`（父组件/socket/网格/两槽材质与 `gum2__dds`/相对单位/骨局部 bounds/`Bone_R` 右手侧/世界 bounds）；PIE 日志 `CLIPS/FEET/FEET ONCE/CLIP ->` 与 HighResShot 三张截图（背视朝向大门、奔跑、挥剑）；创建预览回归（场景/面板/武器 13 件/浮窗 PIE 12 行两性可见性/恢复创建机位）；门禁。
+- **盲区**：无与原客户端同姿态同机位像素对照；4 条 clip 未改为持械 walk/run（`m001/m002/m003 + m_gum_01` 原样）；女性创建 row 0 共享 `SM_PlayerSword` 换用新骨局部镜像网格，只过名称/面板读回，未做女性持剑观感验证（w11210 未导出，女性线暂停；11210 的 `node_matrix` 是男 `Bip01 R Hand` 绑定矩阵）；世界玩家服装仍 23250/27250（未换创建默认 23000/27000，世界外观继续暂停）；旧 `m_character_stand/SK_Man` 保留未重建；未跑 `run_tests.sh`（无玩法逻辑改动，仅 C++ 旋转常量与静态路径表）；未做打包/cook；Live Coding 指针 null 根因未完全证明（L099）。
+
+### 下一步候选（等 owner 选）
+
+1. **气泡文字（助手对话 150 条）**：需研究区取回 CMHFile base 15042016 的 AES 密钥（145 个 blocked 记录）；拿到后把文本灌入 `HelperSpeechText` 并逐页验证。
+2. **字体（#FONTIDX 2）**：需 owner 提供原作截图或授权动态/受保护模块研究；未证实前不换字体。
+3. **世界玩家外观/持械动作**：世界玩家仍 23250/27250 + 默认 4 clip；如 owner 要继续，可对齐创建默认服装（23000/27000）与持械 walk/run 槽位（man.chx 10..21）——世界外观暂停中，等 owner 决定。
+4. **女性创建 row 0 剑**：w11210 未导出；如需继续女性线，可导 w11210 为 `SM_CreationWeaponSwordW`（同 LXJ-517 骨局部镜像规则）。
+5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
