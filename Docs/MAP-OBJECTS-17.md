@@ -79,7 +79,9 @@
   新公式。`verify-inputs` 打印 `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) /
   YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`。
   （历史：LXJ-477 四元数 95.40/90.58 错；LXJ-478 `+180` 对零角巧合正确、非零角错；LXJ-544 数据侧修正。**L_ReplicaMap17 关卡 actor
-  尚未按新 plan 重摆**——数据侧已改，重摆另卡；103 的 `L_CharMake`/`L_CharSelect` 已在 LXJ-545 按新 plan 重摆并通过场景检查/27 行读回。）  **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
+  已在 LXJ-546 按新 plan 重摆**：`replica_map_objects` build ×2/verify ×2 幂等 PASS、121 actor 读回（grass 127.8608/123.2772）、
+  `replica_map_verify --level` `LEVEL_REOPEN: PASS`；103 的 `L_CharMake`/`L_CharSelect` 已在 LXJ-545 重摆并通过场景检查/27 行读回。）
+  **EFFECT(0x2)**（LXJ-475 已实现可见的投影部分）：116/121 摆件带 0x2（112×`1000006` + 4×`1000002`）→ 客户端 `EnableAsEffect`；
   `DisableSendShadow` 已实现为 `StaticMeshComponent.cast_shadow=false`（仍保留 receive shadow）；5 行 flags=0（line 23/55/105/106/125）保留投影。
   `EnableSelfIllumin` 只改 `d3dmtl.Emissive`，主渲染路径 `PLMeshObject.cpp:384` 的 `SetMaterial` 是注释掉的，没有可验证的画面效果，未改；
   `DisablePick`/`SetZOrder(9)` 未实现（见 §8）。
@@ -236,7 +238,8 @@ py Tools\harvest_skill.py --check   # class register is up to date
     MOD 导出 X 取反 + UE `(x,z,y)` 导入 → 正确 `actor yaw = (180 − deg(angle)) % 360`（LXJ-544 数据侧；旧 `+180` 仅零角巧合正确）。
     **LXJ-479 实试**把 MOD exporter 统一为 Z 取反：位置/UV 读回一致、无 LOD，但草渲染可见改变（rightgrass +6.1 红），已回退；
     **不要再凭数学等价直接切 exporter**，需先定位 normals/winding/importer 属性差异并做同机位画面基线。当前仍 X 取反 + 新 yaw 公式；
-    **L_ReplicaMap17 的 actor 尚未按新 plan 重摆**（数据侧先改，重摆另卡；重摆前 `objects verify` 与 plan 不一致是预期）；
+    **L_ReplicaMap17 已在 LXJ-546 按新 plan 重摆**（build ×2/verify ×2 幂等 PASS、121 actor 读回、`replica_map_verify --level`
+    `LEVEL_REOPEN: PASS`；`objects_verify`/读回与 plan 一致）；
     103 的 `L_CharMake`/`L_CharSelect` 已在 LXJ-545 重摆（`charmake_scene_check`/`select_scene_check` PASS + 27 行新 yaw 读回）；
     旧“客户端用四元数”/“客户端补偿镜像”结论均作废；
   - 数据转换沿用旧已验证 MOD 导出器（`parse`/`build_gltf`）的 chunk transform/镜像 X/反绕序/UV `1-v`/pivot 基数规则；未对新卡做逐顶点独立对照；
@@ -322,5 +325,8 @@ py Tools\harvest_skill.py --check   # class register is up to date
   `LXJ-477` 曾按旧四元数恢复 180°，`LXJ-478` 已把真相改为 client axis+angle + 180（MOD X 取反 vs STM/scatter Z 取反；
   119 行不变、两行草修正；旧四元数解释作废）；`LXJ-479` 审计其它层无同类问题，Z 取反对齐试验因草渲染改变回退，
   保留 X 取反 + mesh bounds 守卫/reimport；`LXJ-544` 数据侧按 L114 把非零角 yaw 改为 `(180 − deg(angle)) % 360`
-  （旧 +180 仅零角正确；`verify-inputs` 新串 + `Tools/verify_prop_yaw_maps.py`；UE 关卡重摆待另卡）；
+  （旧 +180 仅零角正确；`verify-inputs` 新串 + `Tools/verify_prop_yaw_maps.py`）；`LXJ-545` 重摆 103 两关（L_CharMake/L_CharSelect）；
+  `LXJ-546` 重摆 `L_ReplicaMap17` 121 摆件（build/verify ×2 幂等 PASS；grass line30/31 actor yaw 读回 127.8608/123.2772；
+  `replica_map_verify --level` `LEVEL_REOPEN: PASS`、LEVEL_PROPS 121/LEVEL_ACTORS 106/LEVEL_FX 32/LEVEL_SCATTER 4/LEVEL_PLAYERSTART 1；
+  见 NEXT-SESSION §588）；
 - 或 STM collision blob / PlayerStart / 可走性 / PIE；其余 71 张图 / 19 号图按固定载荷管线铺开。

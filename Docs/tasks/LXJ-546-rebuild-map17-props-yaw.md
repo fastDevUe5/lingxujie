@@ -1,7 +1,7 @@
 # 任务卡：LXJ-546（map_rebuild · 重摆 `L_ReplicaMap17` 121 摆件应用 LXJ-544 新 yaw plan）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`ac15833`（LXJ-545 完成，NEXT-SESSION §587）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -111,4 +111,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成：`L_ReplicaMap17` 按新 plan（sha `885f3a93…`）重摆 121 `MX_OBJ_*`：build ×2（首次 `OBJECTS_RERUN_CHANGED: 1` 因旧 ledger manifest→新 yaw；二次 `OBJECTS_REMOVED: 121 / OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / OBJECTS_RERUN_CHANGED: 0 / LEVEL_SAVED: True / OBJECTS_BUILD: PASS`）；verify ×2（二次 `MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 287 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS`）。
+- 读回：`LXJ546_READBACK17: PASS level=/Game/Maps/L_ReplicaMap17.L_ReplicaMap17 actors=121 matched=121 grass17=127.8608 grass18=123.2772 non180=2 failures=0`。
+- `replica_map_verify --level`（scratch reload 包装器）：`LEVEL_ACTORS: 106   LEVEL_PROPS: 121   LEVEL_FX: 32   LEVEL_SCATTER: 4   LEVEL_SCAFFOLD_ACTORS: 23   LEVEL_MESH_MISMATCH: 0`、`LEVEL_PLAYERSTART: 1`、`LEVEL_EXTRA_ACTORS: 0`、`RESTORED_LEVEL: /Game/Maps/L_CharSelect   CAMERA_RESTORED: yes`、`LEVEL_REOPEN: PASS`。
+- 收尾：截图 `Saved/Screenshots/LXJ546_map17_rebuild.png`（974,607 B，恢复后的 L_CharSelect 视口）；`Status.ps1` L_CharSelect 62 actors、camera 2624,-1853,156、windows none；`log_scan RESULT 0`（本轮未新增 LogNavigation，allowlist 未改）；门禁 `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`。
+- 偏差/盲区：首次 build/verify `RERUN_CHANGED: 1` 属 manifest 从旧 yaw 变新（二次 0）；`audit_scene.py` 依赖已不存在的 `moxiang-study/tables/map_objects.csv`（研究区路径漂移，未跑未修，其检查由 replica_map_objects verify + 读回替代）；未做 PIE/逐像素视觉对照；`Content/Maps/L_ReplicaMap17.umap` 不入库。证据：`Docs/NEXT-SESSION.md` §588。
