@@ -1450,3 +1450,49 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：外景目视仅定性（对照旧图确认形态明显更合理：花卉/树不再散成云团、灯笼归位）；新老图 PIE 光照预热帧不同，动画证据只用
   稳定后的两帧 diff（2.00%）；未与固定客户端播放逐帧对照；flower 模型 ANM 首帧与绑定姿态偏差（f0_err 0.086/0.293/0.068 rad）
   属数据原样；占位 `Materials/` 未删；未跑 `run_tests`（本卡无 C++ 改动）；未打包/cook。
+
+
+## 34. LXJ-534：97 选角场景数据修正——`rotation_4` 非零角 yaw + `97.stm`/`97.vcl` 18 组带顶点色 glTF（2026-12-18 实测）
+
+- 背景：owner 指出 `L_CharSelect`（97）画面问题大。数据侧复查发现三处缺陷：① 非零角摆放 yaw 用了旧 `+180`；② `97.vcl`
+  烘焙顶点光未导出/未使用；③ 旧 `97_arch_*.obj` 经 UE OBJ 导入会静默丢三角形（实测现网 `SM_LZ_97_ARCH_*` 计数 vs
+  `97_arch.json`：l181 2523/3051、wall_1 888/1052、dragon 1078/1228、stair_01 334/592、titana_v3_a 993/1190、wall_2 264/354、
+  sujung 671/765 等；在编辑器临时新建资产重新导入 `97_arch_titana_v3_a.obj` 仍得 `verts 759 tris 993`，探针资产已删；
+  glTF Interchange 导入的对象网格计数精确：fire 2/2、star 10/10、wood_lamp01 62/62、97_titan_mang 208/208）。
+- yaw 推导（固定 Executive 源码 `Reports/ghidra-scene-semantics.json` `0x6500fb80`/`0x6500f630`）：方向 setter 把标准 Rodrigues
+  矩阵按行走廊写入（axis Y：`[[c,0,s],[0,1,0],[-s,0,c]]`），transform update 按行向量 `S*R*T` 组合并把位置写进平移行；客户端
+  世界 `(X, Y上, Z)` → UE `(X, -Z, Y)`；MOD glTF 为 `(-clientX, clientY, clientZ)`，Interchange glTF 导入映射 `(x,z,y)`
+  （实测 wood_lamp01 UE 本地 bounds = glTF `(x,z,y)*100`）→ 解 `cos(yaw)=-cos(angle), sin(yaw)=sin(angle)` →
+  **actor yaw = `(180 - degrees(angle)) % 360`**（angle=0 与旧 +180 相同）。旧 `Saved/scratch/rotation_convention_proof.py`
+  只是两套导出互比，未对客户端 R 矩阵，非零角符号错。
+- 改动：`Tools/prepare_select_scene97_objects.py` yaw 公式/注记；重生成 `97_objects_layout.json`（sha256 `ba48436f…`，28,124 B）：
+  line 13 `97_titan_mang`（θ=0.97 rad）`235.5769 → 124.4231`、line 30 `star_001`（θ=-1.92 rad）`69.9922 → 290.0078`、其余 17 行
+  θ=0 仍 180。独立探针 `py Saved/scratch/lxj534_verify_yaw.py` → `SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231
+  forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)`：行向量公式下披风重心在静态 arch Titan
+  背后（沿 face03−head03 朝向 −210.1 cm、贴面中位 59.4 cm），旧 +180 在身前（+376.3 cm / 107.5 cm）；actor 变换与行向量公式
+  逐点最大误差 0.00011 cm。
+- 连锁修正：LXJ-533 修好共享 `prepare_103_prop_anim.build_model` 后，`prepare_select_scene97_anim.py` 的 LXJ-532
+  `transpose_inverse_bind_matrices` 变成双重转置（重跑 `skin bind is not identity 71.48` 被自检拦下）→ 删该转置/调用，直接用
+  共享列主序 IBM + 保留 `world_bind*IBM==I` 自检。重生成 `--check` PASS：`star_001_anim.gltf` 字节不变（74,260 B，
+  sha `0d5f006d…`），`97_titan_mang_anim.gltf` 34,791 B、仅 38 个 IBM float 差 ≤6e-8（sha `f5c2026b…`），`97_anim_layout.json`
+  7,464 B（static layout sha `ba48436f…`）。
+- `97.vcl` 顶点色：42,444 B = 10611×4，与 97.stm 32 对象（flag 全 0x0，均需颜色）逐对象顶点数对齐，alpha 全 0xFF；4 字节小端按
+  固定 SS3DGFunc `0xAARRGGBB` 取 R=(w>>16)/G=(w>>8)/B=w。空间相关实测：距 8 个 `fire.chr` 行 ≤300 cm 顶点均 RGB
+  (230.1,129.8,121.8)、2–5 m (84.9,90.1,86.5)；距 9 个 `star_001.chr` 行 300–600 cm (134.1,145.2,137.5)、2–5 m (61.4,61.5,61.4)
+  → 静态模型的烘焙场景光（火/星/灯位照度）；组合公式未从渲染器代码证明（推断，LXJ-535 目视复核）。
+- 新脚本 `Tools/prepare_select_scene97_arch.py`（纯 stdlib，冻结 `97.stm` `f77b6ce8…`/`97.vcl` `cbec0890…`）：解析 97.stm 到 EOF
+  （440,506 B，trailer `00000000`，32 对象/10611v/11059tri/18 材质；丢 4 个未引用哨兵顶点 → 10607v）；输出
+  `Assets/Moxiang/ue_import/select_scene97_arch/<slug>.gltf` ×18（总 788,801 B；`(clientX, clientY, -clientZ)*0.01`，uv
+  `(u, 1-v)`，`COLOR_0=(R/255,G/255,B/255,1)` 原始字节按线性光强，三角形 `(i0,i2,i1)` 反转为 glTF CCW，`cross·normal`
+  同意 11046/11059，13 个原 STM 法线异常记录在案）+ `Assets/Map/scene97/97_arch_colors.json`（16,875 B）。验证：
+  `py Tools/prepare_select_scene97_arch.py --check` → `SELECT_SCENE97_ARCH_COLORS_PREPARE: PASS (18 groups 10607v 11059tri;
+  vcl 10611 records; gltfs 18; matches 97_arch.json)`；独立探针 `py Saved/scratch/lxj534_verify_arch_colors.py` →
+  `SELECT_SCENE97_ARCH_COLORS_VERIFY: PASS (18 gltfs 10607v 11059tri; colors==97.vcl 10607/10607; pos+uv==old OBJ 10607/10607;
+  winding anomalies 13)`。
+- 官方机制三问：① 机制 = 固定 Executive 行向量 `S*R*T` + glTF 2.0 `COLOR_0`（线性 RGBA）+ UE Interchange glTF 导入
+  （`GLTFMeshFactory.cpp` 对 `COLOR_0` 做 `SRGBToLinear` 抵消引擎顶点色 sRGB 存储，导出写原始 VCL/255 时 shader `VertexColor`
+  收到同值）；② 名字 = `0x6500fb80`/`0x6500f630`、glTF `COLOR_0`、Interchange `FPrimitive::GetColors`、`prepare_select_scene97_arch.py`；
+  ③ 差 = 无绕路；VCL 组合公式/Gain 推断。
+- 盲区：VCL 组合公式/Gain 未证（线性光强 × BaseTex × Gain，LXJ-535 拟合与目视）；`star_L30` 对称星点无法从几何验证方向；
+  旧 `+180` 在 map17/103 非零角行的潜在偏差未扩散修（另卡候选）；本卡未改 UE/关卡/相机/灯光。门禁：`prepare_select_scene97.py
+  --check` PASS、`audit_data matches FIXED_PAYLOAD_17`、`log_scan RESULT 0`、`preflight ready`。

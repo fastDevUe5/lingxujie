@@ -17,9 +17,14 @@ Outputs (text, tracked):
 The glTF export reuses the project's verified static MOD exporter (export_mod_gltf.build_gltf with
 bake_base=False) and the fallback-safe parser (prepare_103_props.parse_mod_objects). Animations are
 NOT exported in this card: .anm files are only summarised (track count/names/key counts). Proposed
-placement transforms follow the measured map17/103 convention (UE location (x,-z,y), scale
-(sx,sz,sy), actor yaw = degrees(rotation angle) + 180 because the MOD glTF mirrors X); rotation_4 /
-negative scale / flags are recorded raw and are not claimed as scene-validated.
+placement transforms follow the measured map17/103 convention for location/scale (UE location
+(x,-z,y), scale (sx,sz,sy)); LXJ-534 corrects the non-zero rotation yaw to 180 - degrees(angle):
+the fixed Executive rotation setter 0x6500fb80 writes the standard Rodrigues matrix and
+0x6500f630 composes row-vector S*R*T; with the X-negated MOD glTF and UE's (x,z,y) glTF import
+this gives cos(yaw) = -cos(angle), sin(yaw) = sin(angle), so actor yaw = (180 - degrees(angle)) % 360
+(identical to the old +180 for angle 0; line 13 titan_mang 0.97 rad -> 124.4161 puts the animated
+mantle behind the static arch Titan, line 30 star_001 -1.92 rad -> 290.0078). rotation_4 / negative
+scale / flags are recorded raw.
 
     py Tools/prepare_select_scene97_objects.py
     py Tools/prepare_select_scene97_objects.py --check
@@ -212,7 +217,12 @@ def build():
         tx, ty, tz = item["translation_3"]
         sx, sy, sz = item["scale_3"]
         flags = item["flags"]
-        yaw = (math.degrees(angle) + 180.0) % 360.0
+        # LXJ-534: fixed Executive 0x6500fb80 writes the standard Rodrigues matrix (axis Y:
+        # [[c,0,s],[0,1,0],[-s,0,c]]) and 0x6500f630 composes row-vector S*R*T.  Client world
+        # (X, Y up, Z) -> UE (X, -Z, Y); with the X-negated MOD glTF and UE's glTF (x,z,y) import
+        # the local UE offset is (-x, z, y), so actor yaw must satisfy cos = -cos(angle),
+        # sin = sin(angle) -> yaw = 180 - degrees(angle) (old "+180" was wrong for non-zero rows).
+        yaw = (180.0 - math.degrees(angle)) % 360.0
         placements.append({
             "line": item["line"],
             "source_name": source_name,
@@ -229,8 +239,9 @@ def build():
                 "ue_scale": [sx, sz, sy],
                 "ue_yaw_deg": round(yaw, 4),
                 "cast_shadow": not bool(flags & 0x2),
-                "note": "derived from the map17/103 MOD-placement convention "
-                        "(glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated",
+                "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive "
+                        "0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); "
+                        "angle 0 rows unchanged at 180",
             },
         })
         counts[source_name] += 1

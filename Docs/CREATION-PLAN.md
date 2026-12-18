@@ -538,3 +538,14 @@ PIE `PROP_ANIM_PIE: PASS animated=11 playing=11 looping=11 advancing=11 moved=11
 `LXJ533_exterior_a.png`/`_b.png`（稳定帧 diff 2.00% 集中在树/花/灯；目视对比旧 `LXJ507_exterior_t2.png` 树/花不再散成云雾、灯笼归位）；
 恢复 `L_CharSelect` 场景机位（42 actors）；`log_scan RESULT 0`、`preflight ready`。盲区：外景目视定性；相位/速度沿用 ANM 推导；占位
 Materials 未删；morph/UV 未做；未打包。证据见第 575 节。
+
+
+**LXJ-534 97 选角场景数据修正（2026-12-18 实测）**：`rotation_4` 按固定 Executive 行向量 `S*R*T` 改为 `actor yaw =
+(180 − degrees(angle)) % 360`（line 13 Titan 披风 `124.4231`、line 30 星 `290.0078`；其余 17 行 180 不变）并重生成
+`97_objects_layout.json`；独立几何探针证实披风由身前（旧 +180，+376.3 cm）回到静态 Titan 背后（−210.1 cm、贴面中位 59.4 cm）。
+新增 `Tools/prepare_select_scene97_arch.py` 从 `97.stm`+`97.vcl` 直接导出 18 组带 `COLOR_0`（烘焙顶点光，0xAARRGGBB）
+的 glTF（`select_scene97_arch/`，共 788,801 B，10607v/11059tri）与清单 `97_arch_colors.json`；实测 UE 5.8 OBJ 导入会静默丢
+三角形（l181 2523/3051、wall_1 888/1052 等），glTF 导入计数精确。`prepare_select_scene97_anim.py` 撤销 LXJ-532 的 IBM 转置
+（接 LXJ-533 修正后的共享列主序导出）。门禁：arch `--check` PASS、独立探针 `colors==97.vcl 10607/10607` 与
+`pos+uv==old OBJ 10607/10607`、yaw 探针 PASS、`log_scan RESULT 0`、`preflight ready`。下一卡 LXJ-535：UE 侧改 glTF 导入 +
+烘焙光 unlit 母材质 + 披风 yaw + 机位重建 `L_CharSelect`。证据见第 576 节。

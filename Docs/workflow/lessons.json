@@ -1566,5 +1566,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L113",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "共享导出器修好后必须同步撤销下游临时 workaround 并重跑 --check",
+    "evidence": "2026-12-18 LXJ-534：LXJ-533 已把 Tools/prepare_103_prop_anim.py build_model 的 IBM 改为标准列主序并内置 world_bind*IBM==I 自检；重跑 Tools/prepare_select_scene97_anim.py 时，LXJ-532 为绕过旧缺陷加的 transpose_inverse_bind_matrices 变成双重转置，立即被 skin_bind_max_error 拦下：ValueError: star_001: skin bind is not identity after IBM transpose: 71.48。删除该转置/LXJ-532 调用后 --check PASS，star_001_anim.gltf 字节不变（74,260 B），97_titan_mang_anim.gltf 同 34,791 B、仅 38 个 IBM float 差 <=6e-8（节点 TRS 层级求逆精度），独立探针 lxj532_verify_anim_skin.py 仍 PASS。",
+    "rule": "修共享导出器后，同一提交/同一块内必须搜索并撤销所有下游脚本里的临时补偿（转置/偏移/缩放 workaround），并重跑每个下游工具的 --check 与独立探针；不得只修共享层就认为下游仍正确。",
+    "check": "py Tools/prepare_select_scene97_anim.py --check -> SELECT_SCENE97_ANIM_PREPARE: PASS (2 models ...; 10 animated placements; bind geometry == static)",
+    "repro": "py Tools/prepare_select_scene97_anim.py -> SELECT_SCENE97_ANIM_PREPARE: WROTE (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements)",
+    "second_check": "py Saved/scratch/lxj532_verify_anim_skin.py -> SELECT_SCENE97_ANIM_SKIN_VERIFY: PASS (star_001 bind_err=2.3e-07 t0_bbox_err=0.001 max_move=9.04m; 97_titan_mang bind_err=9e-08 t0_bbox_err=0.01 max_move=0.86m)",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L114",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "MOD X 镜像 glTF 的行向量 S*R*T 摆放 yaw = (180 - deg(angle)) % 360，非零角不能用 +180",
+    "evidence": "2026-12-18 LXJ-534：固定 Executive 0x6500fb80 写标准 Rodrigues 矩阵行、0x6500f630 组合行向量 S*R*T；配 MOD X 镜像 glTF 与 Interchange glTF (x,z,y) 导入（wood_lamp01 本地 bounds = gltf (x,z,y)*100 实测）解得 cos(yaw)=-cos(angle), sin(yaw)=sin(angle) -> yaw=(180-deg(angle))%360。97.map 受影响 2 行：line 13 97_titan_mang (0.97 rad) 235.5769->124.4231，line 30 star_001 (-1.92 rad) 69.9922->290.0078；其余 17 行 angle=0 仍 180。独立几何探针：行向量公式下 Titan 披风重心在静态 arch Titan 背后（沿 face03-head03 朝向 -210.1 cm、到 Titan 顶点中位距离 59.4 cm），旧 +180 在身前 +376.3 cm / 107.5 cm；proposed actor 变换与行向量公式逐点最大误差 0.00011 cm。",
+    "rule": "推导摆放 yaw 必须对照固定客户端旋转矩阵源码与 UE 实际导入轴序（必要时用测试点/几何拟合复核），不能用只比较两套自导出自洽的“证明”脚本；非零角一律按 (180 - degrees(angle)) % 360 写入并跑独立几何探针。",
+    "check": "py Saved/scratch/lxj534_verify_yaw.py -> SELECT_SCENE97_YAW_VERIFY: PASS (titan_mang yaw=124.4231 forward_cm=-210.1 median_cm=59.4; star_L30 yaw=290.0078; zero_angle_rows=17 yaw=180)",
+    "repro": "py Tools/prepare_select_scene97_objects.py --check -> SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: ...; 19 placements; 6 textures present)",
+    "second_check": "py Saved/scratch/lxj534/probe_titan_fit.py -> 固定客户端顶点独立几何（不读 layout）：行向量 forward=-210.1 cm / median 61.3 cm（Titan 背后） vs 列向量(+180) forward=+376.3 cm / median 107.5 cm（身前）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

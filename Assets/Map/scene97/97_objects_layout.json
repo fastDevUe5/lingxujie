@@ -383,9 +383,9 @@
           4.451424,
           2.921185
         ],
-        "ue_yaw_deg": 235.5769,
+        "ue_yaw_deg": 124.4231,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -425,7 +425,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -465,7 +465,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -505,7 +505,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -545,7 +545,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -585,7 +585,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": true,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -625,7 +625,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": true,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -665,7 +665,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": true,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -705,7 +705,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": true,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -745,7 +745,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -785,7 +785,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -825,7 +825,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -865,7 +865,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -905,7 +905,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -945,7 +945,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -985,7 +985,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -1025,7 +1025,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -1063,9 +1063,9 @@
           1.0,
           1.0
         ],
-        "ue_yaw_deg": 69.9922,
+        "ue_yaw_deg": 290.0078,
         "cast_shadow": true,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     },
     {
@@ -1105,7 +1105,7 @@
         ],
         "ue_yaw_deg": 180.0,
         "cast_shadow": false,
-        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+        "note": "LXJ-534 row-vector S*R*T yaw = (180 - deg(angle)) % 360 (fixed Executive 0x6500fb80/0x6500f630) with UE location (x,-z,y), scale (sx,sz,sy); angle 0 rows unchanged at 180"
       }
     }
   ],

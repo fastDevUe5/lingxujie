@@ -138,8 +138,8 @@
    ],
    "gltf": "Assets/Moxiang/ue_import/select_scene97/97_titan_mang_anim.gltf",
    "gltf_bytes": 34791,
-   "gltf_sha256": "a95ab5e1772c4cadff7905c87c8d015c511979b11c7dd3f750338fc4de0267ec",
-   "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
+   "gltf_sha256": "f5c2026b363b74ce5c6cdd583c2783999284ad8f882a7a79f8d98bed8db40e32",
+   "inverse_bind_matrices": "glTF 2.0 column-major from prepare_103_prop_anim.build_model (LXJ-533 fixed); LXJ-532 transpose removed, world_bind*IBM==I checked here",
    "skin_bind_max_error": 9e-08,
    "stats": {
     "animated_joints": 6,
@@ -228,7 +228,7 @@
    "gltf": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
    "gltf_bytes": 74260,
    "gltf_sha256": "0d5f006de53b7611b284819e627014ec3c520de8ade4ebaa51c21fa740411706",
-   "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
+   "inverse_bind_matrices": "glTF 2.0 column-major from prepare_103_prop_anim.build_model (LXJ-533 fixed); LXJ-532 transpose removed, world_bind*IBM==I checked here",
    "skin_bind_max_error": 2.29e-07,
    "stats": {
     "animated_joints": 5,
@@ -271,7 +271,7 @@
  },
  "static_layout": {
   "file": "Assets/Map/scene97/97_objects_layout.json",
-  "sha256": "764c12c712c347e9c4a3915c1208a239a8de785c5f1a235ffde47e5044604769"
+  "sha256": "ba48436f37cf932e5cacc17c5aae7e959e0c6400b1e96b5e9e27504d515efe0b"
  },
  "static_placements": [
   {

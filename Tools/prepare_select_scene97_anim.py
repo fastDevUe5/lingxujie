@@ -13,13 +13,12 @@ Outputs (text, tracked):
 The glTF export reuses the accepted LXJ-507 animated prop pipeline
 (Tools/prepare_103_prop_anim.py: build_model / verify_bind_geometry: Root joint + bones / driven mesh
 objects as joints, rigid pieces weighted 1.0, ANM local keys at 30 fps, q_gltf = (-qx,qy,qz,qw),
-single animation), relabels asset.generator, and corrects one measured defect of that shared
-exporter (LXJ-532): build_model writes each inverseBindMatrices entry as the row-vector inverse
-flattened row-major, which is the transpose of the glTF 2.0 column-major matrix, so Unreal's
-Interchange skinning multiplied vertices by a wrong matrix (titan pieces stretched into a huge blue
-wing, stars misplaced). Since the glTF node transforms are standard, transposing every 4x4 IBM back
-gives world_bind(joint) * IBM = identity (checked here: skin_bind_max_error <= 1e-3); the shared
-exporter is left untouched. vertex/normal/uv of the bind pose must equal both the static exporter
+single animation) and relabels asset.generator. LXJ-532 originally had to transpose every 4x4
+inverseBindMatrix here because the shared exporter wrote the row-vector inverse row-major (the
+transpose of glTF's column-major IBM); LXJ-533 fixed the shared exporter itself (IBM = inverse of
+the exported node TRS hierarchy, column-major, with its own skin_bind_max_error check), so the
+transpose is gone and this script's `world_bind(joint) * IBM = identity` check (<=1e-3) now guards
+the shared output directly. vertex/normal/uv of the bind pose must equal both the static exporter
 and the landed LXJ-528 static glTFs (checked here, tolerance 1e-5). Animations are NOT imported into
 Unreal in this script; fire.anm / wood_lamp01.anm mesh/UV tracks are out of scope.
 
@@ -208,22 +207,6 @@ def channel_rows(gltf):
     return rows
 
 
-def transpose_inverse_bind_matrices(gltf):
-    """Fix build_model's row-vector IBM storage: transpose every 4x4 back to glTF column-major."""
-    blob = bytearray(base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1]))
-    skin = gltf["skins"][0]
-    accessor = gltf["accessors"][skin["inverseBindMatrices"]]
-    view = gltf["bufferViews"][accessor["bufferView"]]
-    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-    for index in range(accessor["count"]):
-        values = struct.unpack_from("<16f", blob, start + index * 64)
-        fixed = [values[(k % 4) * 4 + (k // 4)] for k in range(16)]
-        struct.pack_into("<16f", blob, start + index * 64, *fixed)
-    gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," \
-        + base64.b64encode(bytes(blob)).decode("ascii")
-    gltf["buffers"][0]["byteLength"] = len(blob)
-
-
 def mat_mul(a, b):
     return [[sum(a[r][k] * b[k][c] for k in range(4)) for c in range(4)] for r in range(4)]
 
@@ -284,10 +267,12 @@ def build():
     for stem in MODELS:
         gltf, stats, objects = base.build_model(stem, stem)
         gltf["asset"]["generator"] = GENERATOR
-        transpose_inverse_bind_matrices(gltf)
+        # LXJ-533: prepare_103_prop_anim.build_model now writes the standard column-major IBM
+        # itself (inverse of the exported node TRS hierarchy); LXJ-532's transpose is removed so
+        # the shared output is used as-is and checked here against the node TRS.
         skin_error = skin_bind_max_error(gltf)
         if skin_error > 1e-3:
-            raise ValueError("%s: skin bind is not identity after IBM transpose: %.4g"
+            raise ValueError("%s: skin bind is not identity: %.4g"
                              % (stem, skin_error))
         bind_exporter = base.verify_bind_geometry(stem, gltf, objects)
         if max(bind_exporter) > TOLERANCE:
@@ -313,7 +298,7 @@ def build():
             "bind_vs_static_exporter": [round(value, 9) for value in bind_exporter],
             "bind_vs_landed_static": bind_landed,
             "skin_bind_max_error": round(skin_error, 9),
-            "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
+            "inverse_bind_matrices": "glTF 2.0 column-major from prepare_103_prop_anim.build_model (LXJ-533 fixed); LXJ-532 transpose removed, world_bind*IBM==I checked here",
         }
     layout = {
         "schema": 1,
