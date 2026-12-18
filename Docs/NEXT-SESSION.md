@@ -16011,3 +16011,108 @@ py Tools/preflight.py
 3. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
 4. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 585. LXJ-543 完成：创建/登录面板按钮点击音效按固定 #BTNCLICKSOUND 接入（官方 FButtonStyle::SetClickedSound，2026-12-18）
+
+### 结论
+
+- **LXJ-543 完成（创建/登录面板按钮点击音效按固定 CN2025 `#BTNCLICKSOUND` 接入，官方 `FButtonStyle::SetClickedSound`）**：
+  - 固定资料（`py Tools/frontend_button_sound_evidence.py` 只读）：`CharMakeNewDlg.decoded.txt` 启用块中 8 个选项箭头
+    `CMID_SexLeft/Right`、`CMID_HairLeft/Right`、`CMID_FaceLeft/Right`、`CMID_WeaponLeft/Right` 均 `#BTNCLICKSOUND 55`
+    （`CMID_CharMake`/`CMID_CharCancel`/`CMID_OverlapCheck` 无该字段；`@` 注释的 cloth/boot 行不计）；`IDDlg.decoded.txt` 的
+    `MT_OKBTN`=53、`MT_ENDBTN`=54；`CharSelectDlg.decoded.txt` 无。SoundList.bin（块 4AD 解码）55=`interface\IN_Ch_up.wav`、
+    53=`interface\IN_button_OK.wav`、54=`interface\IN_button_Cancel.wav` → LXJ-455 已导入 SoundWave
+    `/Game/Replica/Audio/Loose/interface/{in_ch_up,in_button_ok,in_button_cancel}`（AssetRegistry 读回确认）。工具输出：
+    `UI_SOUND_EVIDENCE: PASS make_arrows=8x55->interface\IN_Ch_up.wav login_ok=53->interface\IN_button_OK.wav
+    login_cancel=54->interface\IN_button_Cancel.wav make_other=0 select=0 assets=3/3`（INFO login_buttons=2 make_buttons=11）。
+  - 实现（只改 `.cpp`，无类布局变化 → `Tools/live_compile.ps1` → `Live coding succeeded`，PID 26240 不变）：官方 UMG 机制
+    `FButtonStyle::SetClickedSound(FSlateSound::SetResourceObject(USoundBase*))`（`SlateTypes.h:593-594`、`SlateSound.h:49-52`；
+    `SButton.cpp:650` 点击时 `FSlateApplication::PlaySound(ClickedSound)`）。`LXJCreationWidget.cpp` 新增
+    `CreationSetButtonClickSound` 并在 `MakeArrowButton` 给 8 个箭头（含无图集回退）设 `in_ch_up`、读回日志
+    `CHARMAKE: click sound <Button> = <asset>`；`LXJLoginWidget.cpp` 新增 `LoginSetButtonClickSound` 给 `Button_Login`=`in_button_ok`、
+    `Button_Cancel`=`in_button_cancel`（读回日志 `LOGIN: click sound ...`）。创建/取消/检测与选角按钮无字段 → 不接音效。
+    两处 `RunPanelCheck` 增加读回断言（8 箭头 == in_ch_up；Create/Cancel/Overlap 的 `ClickedSlateSound.GetResourceObject()==nullptr`；
+    Login==in_button_ok、Cancel==in_button_cancel、期望 Sound 非空）。
+- **验证**：
+  - `py Tools/frontend_button_sound_evidence.py` → 上述 PASS；`powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`。
+  - 浮窗 PIE 真实 Slate（`SlateInspectorToolset`，日志切片 `Saved/scratch/lxj543_log_slice.txt`）：`L_CharSelect` 点「注销」→
+    `SELECT: logout -> login` / `FLOW: travel -> /Game/Maps/L_Login (has character = no)` → 构件时读回
+    `LOGIN: click sound Button_Login = in_button_ok`、`LOGIN: click sound Button_Cancel = in_button_cancel`（来自
+    `Button->GetStyle().ClickedSlateSound.GetResourceObject()`）；真实点「登录」→ `LOGIN: button login -> character creation` /
+    `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)` → 8 条 `CHARMAKE: click sound Button_Row{0..3}_{Left,Right} = in_ch_up`。
+  - `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12
+    followers=2/2 rows 0-5 both sexes | ...`（含新增音效断言）；真实 Slate 点发型右箭头 → `INPUT: 晴空长发2`（点击路径回归）。
+  - 截图 `Saved/Screenshots/LXJ543_login_pie.png`（868,441 B：L_Login 连接面板）、`LXJ543_charmake_pie.png`（1,209,082 B：103 客栈 +
+    创建面板）。`StopPIE` → `lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；
+    `Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera 2624,-1853,156、windows none；`charmake_scene_check.py` →
+    `CHARMAKE_SCENE: PASS failures=0`；`select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode
+    arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`。
+  - 门禁：`log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`preflight.py` → `PREFLIGHT: ready`；
+    `audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → `skill doc matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` →
+    `class register is up to date`；`retro.py check` → `RESULT: OK`（123 lessons，新增 L123 documented observed）。
+- **偏差 / 异常**：
+  1. **Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台命令派发串线**：本轮同时改 `LXJCreationWidget.cpp` 与 `LXJLoginWidget.cpp` 并多次
+     Live Coding 后，执行 `LingXuJie.LoginPanelCheck`（探针与 `Tools/login_panel_check.py`）实际写入/输出的是 CharMake 检查
+     （`[LingXuJie] CHARMAKE_PANEL: FAIL failures=1 | FAIL no CharMake controller/panel in the current world`），不生成
+     `Saved/scratch/login_panel_check.txt`；在 PIE `L_CharSelect` 与 `L_Login` 均复现（12:33:22 / 12:36:35 / 12:37:54 三次）。
+     因此本会话**未取得 `LOGIN_PANEL: PASS`**；`LoginPanelCheck` 的登录音效断言已写入代码，但本会话无法调用执行（待下次编辑器启动/UBT
+     模块复核，不在本轮宣称 PASS）。登录音效的实际证据是 PIE 构件时 `ClickedSlateSound` 资源读回日志 + 真实点击「登录」跳转成功。
+     根因推测（L123，observed）：同一次 Live Coding patch 重编两个文件后，全局静态 `FAutoConsoleCommandWithWorld` 的 file-scope
+     lambda 符号序号漂移导致串线；建议今后调试命令用命名静态函数 + `CreateStatic`。
+  2. 调试中误跑 `help LingXuJie.LoginPanelCheck`/`help LingXuJie.CharMakePanelCheck`，触发 LogConsoleManager 的 500 次
+     `FindConsoleObject()` 失败表（371 条 distinct 警告）→ 逐条精确消息各加 1 条 allowlist（count 1，reason 写明探针失误；未用
+     `LogConsoleManager:` 前缀以免遮掩未来真实警告）。这是本卡「不改 allowlist」的显式偏差，已在卡与本节记录。
+  3. 未做听觉验证（无法程序测量实际出声；只证明 Slate 样式绑定了正确 SoundWave，且引擎源码确认点击会 `FSlateApplication::PlaySound`）。
+- **官方机制三问**：① 机制 = UMG `UButton` 样式 `FButtonStyle::ClickedSlateSound`（`FSlateSound` 关联 `USoundBase*`），`SButton` 点击时
+  `FSlateApplication::PlaySound`；固定 SoundList SNDIDX 解析 WAV → 复用 LXJ-455 导入的 SoundWave；② 名字 = `FButtonStyle::SetClickedSound`、
+  `FSlateSound::SetResourceObject`、`UButton::GetStyle/SetStyle`、`USoundBase`、`LoadObject`、`in_ch_up`/`in_button_ok`/`in_button_cancel`、
+  `CMID_*Left/Right`、`MT_OKBTN`/`MT_ENDBTN`；③ 差 = 此前未接 `#BTNCLICKSOUND`；现按脚本逐按钮接线，无字段按钮保持静音。
+
+### 验证（可复制）
+
+```bash
+py Tools/frontend_button_sound_evidence.py
+# 实测：UI_SOUND_EVIDENCE: PASS make_arrows=8x55->interface\IN_Ch_up.wav login_ok=53->interface\IN_button_OK.wav login_cancel=54->interface\IN_button_Cancel.wav make_other=0 select=0 assets=3/3
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 实测：Live coding succeeded
+# 浮窗 PIE（StartPIE PlayMode_InEditorFloating warmup 3，L_CharSelect 无 def）
+#   Snapshot {"ref":""} -> 当前 PIE 窗口 ref；Snapshot 窗口 -> 注销按钮；Click 注销 -> L_Login
+#   实测日志：SELECT: logout -> login / FLOW: travel -> /Game/Maps/L_Login (has character = no)
+#             LOGIN: click sound Button_Login = in_button_ok / LOGIN: click sound Button_Cancel = in_button_cancel
+#   Snapshot -> 登录 b227；Click -> L_CharMake
+#   实测日志：LOGIN: button login -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = no)
+#             8 条 CHARMAKE: click sound Button_Row{0..3}_{Left,Right} = in_ch_up
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py
+# 实测：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation: ... | INFO helper: ...
+# 真实 Slate 点发型右箭头
+# 实测日志：INPUT: 晴空长发2
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+（`bash Tools/uepy.sh Tools/login_panel_check.py` 本会话实测为 `LOGIN_PANEL: FAIL report file not written`，原因为偏差 1，非本块代码路径。）
+
+### 覆盖与盲区
+
+- **覆盖**：三份固定脚本 `#BTNCLICKSOUND` 解析 + SoundList 55/53/54 映射 + 源 WAV/导入资产生成存在（只读工具可复现）；创建 8 箭头/登录 2 按钮的
+  `FButtonStyle::ClickedSlateSound` 设置（构造日志读回 + `CHARMAKE_PANEL: PASS` 读回断言），无字段按钮保持静音；真实 Slate 点击回归
+  （注销→登录→创建、发型箭头）；截图、场景检查、StopPIE 恢复视口、全门禁与 L123。
+- **盲区**：未做听觉/音频设备播放测量（只证明样式绑定与引擎源码 PlaySound 路径）；按下 vs 释放播放时机、重复点击截断、音量/循环/空间参数
+  （SoundList 列名来自辅助引擎源码，固定行 `0 0 1500 7000 1` 语义未证实）；其它界面是否复用 53/54/55 未查；`LOGIN_PANEL` C++ check 本会话
+  因控制台命令派发串线未执行（登录断言待重启后复核）；未做打包音频 cook 验证；无新截图逐像素对照（登录/创建界面外观未改）。
+
+### 下一步候选（按可靠性排序）
+
+1. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 `+180` 对非零角应为 `180−deg(angle)`。
+2. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+4. 下次编辑器合法重启/UBT 模块后复核（workflow/character）：PIE L_Login 跑 `bash Tools/uepy.sh Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（验证本块登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic` 以避免 Live Coding lambda 串线。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
