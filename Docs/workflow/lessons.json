@@ -1608,5 +1608,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L116",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "选角/场景机位先查固定数据的朝向证据（billboard 平面+rotation_4、墙体/屋顶方位覆盖、圆盘中心），再定视线",
+    "evidence": "2026-12-18 LXJ-536：LXJ-535 的 L_CharSelect 机位 (14100,-9600,620)→(10400,-12800,800) 是看截图挑的。复查固定客户端：fire.mod 4 顶点在 client X-Y 平面（x span 79.69/y span 227.17/z span 0.0，法线 ±Z）；97.map 8/8 fire.chr rotation_4=(0,1,0,0)；star_001.mod 5 卡同为 X-Y 平面。南→北视线 |dot| = 1.000，旧对角机位 0.654、近东西向 0.120（火焰近侧立）。97.stm 绕圆台中心 (12575.6,11980.0) 方位统计：wall_1/wall_2/roof 均只覆盖 0..270°，SE 280..350° 无墙无顶（剖面缺口），bottom_1/2/3 同心。据此改机位 (11800,-7400,900)→(11277,-12373,900) (yaw -96.0 pitch 0.0)：独立探针 lxj536_verify_camera_evidence.py PASS；编辑器读回 8/8 fire 卡法线与相机前向 min |dot|=0.9945；截图 LXJ536_select_scene97_pie.png 中神龛火焰正面可见、圆台舞台居中、Titan 左中、蓝水晶法坛右、圆顶圆孔同框。",
+    "rule": "给选角/过场场景定机位前，先用固定数据查方向性证据：billboard 卡片平面与 MAP rotation_4（决定相机的轴向）、墙体/屋顶方位覆盖缺口（剖面布景朝向）、圆形舞台/主物件中心；不要只看几张视口截图挑构图。",
+    "check": "py Saved/scratch/lxj536_verify_camera_evidence.py -> SELECT_SCENE97_CAMERA_EVIDENCE: PASS (fire 8/8 angle=0 normal=+/-Z; star cards 5/5 plane XY; walls/roof az 0..270 with SE gap 280..350 empty; south->north |dot|=1.0)",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj536_verify_fire_facing.py -> SELECT_SCENE97_FIRE_FACING: PASS (8 fire cards normal=local Y, min |dot| with camera forward=0.9945)",
+    "second_check": "bash Tools/uepy.sh Tools/build_select_scene97.py -> SELECT_SCENE97_BUILD: PASS (... camera=1 ...); bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 | ... camera=SelectScene97Camera(PLAYER0) actors=42；截图 Saved/Screenshots/LXJ536_select_scene97_pie.png 火焰正面可见",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

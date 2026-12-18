@@ -20,8 +20,10 @@ LXJ-535 changes:
     BaseTex.RGB * VertexColor.RGB * Gain (ScalarParameter Gain default 2.0; the VCL byte/255 is
     exported in COLOR_0 and read as a linear light intensity - an inferred fit, see LXJ-534/535).
     The 18 M_LZ_97_ARCH_<SLUG> MICs are recreated with this master (BaseTex unchanged).
-  * camera re-framed to show the circular floor, the front of the Titan and the west wall
-    (CAMERA_LOCATION/CAMERA_TARGET; inferred - 97.map has no camera or lights).
+  * camera on the south side looking north (+Z; LXJ-536, derived from the fire/star card planes and
+    the diorama's SE wall/roof cutaway): circular stage centred, shrine + west fires left, Titan
+    left of centre, L181 blue crystal shrine right (CAMERA_LOCATION/CAMERA_TARGET; 97.map has no
+    camera or lights).
   * all object/animation placement transforms come from the LXJ-534 layouts (row-vector S*R*T yaw:
     Titan mantle line 13 = 124.4231, star line 30 = 290.0078).
 
@@ -80,11 +82,18 @@ TEX_PREFIX = "T_LZ_97_ARCH_"
 MAT_PREFIX = "M_LZ_97_ARCH_"
 LABEL_PREFIX = "MX_LZ_97_ARCH_"
 CAMERA_LABEL = "SelectScene97Camera"
-# Inferred interior viewpoint (LXJ-527; re-framed in LXJ-535): the map has no camera/lights in
-# 97.map. Standing on the SE side of the circular floor looking NW at the Titan + west wall
-# (LXJ-535 candidate B: Titan larger, no L181 clipped at the right edge, roof opening smaller).
-CAMERA_LOCATION = (14100.0, -9600.0, 620.0)
-CAMERA_TARGET = (10400.0, -12800.0, 800.0)
+# Inferred interior viewpoint (LXJ-527; re-framed in LXJ-535; corrected in LXJ-536 to the fixed-data
+# direction): 97.map has no camera field. Fixed client data fixes the look direction: fire.mod cards
+# lie in the client X-Y plane (normal +/-client Z) and all 8 fire.chr rows in 97.map have
+# rotation_4 = (0,1,0,0), and star_001.mod's 5 mindle cards are X-Y planes too, so the select camera
+# views along +/-Z (a diagonal camera sees the flame cards foreshortened/edge-on). Around the
+# platform centre (12575.6, 11980.0) wall_1 / wall_2 / roof only cover azimuth 0..270 deg (SE
+# quadrant 280..350 is the stage cutaway), so the camera stands on the south side (az ~260 deg,
+# inside the walled sweep near the cut edge) looking north (+Z): shrine + west fires on the left,
+# Titan left of centre, circular medallion stage centred, L181 blue crystal shrine on the right,
+# roof oculus above, and the SE cutaway behind/out of frame.
+CAMERA_LOCATION = (11800.0, -7400.0, 900.0)
+CAMERA_TARGET = (11277.0, -12373.0, 900.0)
 MASTER_OPAQUE = "M_Moxiang_Building"
 MASTER_MASKED = "M_Moxiang_Building_Masked"
 ARCH_COLORS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_arch_colors.json")

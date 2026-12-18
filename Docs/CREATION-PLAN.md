@@ -561,3 +561,15 @@ PASS (… actors=42 saved=True)`（0 Error/Warning）→ restart + SetupLayout�
 PIE `SELECT_SCENE97_ANIM_PIE: PASS`（10/10）、`SELECT_PANEL: PASS`；截图 `LXJ535_select_scene97_view.png`（1,182,574 B）、
 `LXJ535_select_scene97_pie.png`（1,542,684 B）：内盘 VCL 暗绿/外圈浅褐、披风在 Titan 背后、神龛/符文壁/圆地板正常；恢复
 L_CharSelect 机位；`log_scan RESULT 0`、`preflight ready`。盲区：无原作截图逐像素对照；VCL 公式/Gain 推断；未打包。证据见第 577 节。
+
+
+**LXJ-536 97 选角场景机位按固定数据修正（2026-12-18 实测）**：复查固定客户端发现 `fire.mod` 卡片在 client X-Y 平面
+（法线 ±Z）、`97.map` 8/8 fire 行 `rotation_4=(0,1,0,0)`、`star_001.mod` 5 卡同为 X-Y 平面 → 选角相机须沿 Z 轴；
+`97.stm` 墙体/屋顶只覆盖绕圆台中心 0..270°（SE 象限 280..350° 为剖面缺口），圆台 `bottom_01/02/03` 同心 →
+相机改南侧看北：`(11800,-7400,900)→(11277,-12373,900)`（yaw -96.0 pitch 0.0）。`build_select_scene97.py`/
+`select_scene97_check.py` 常量同步，编辑器重摆 PASS、check PASS；独立探针
+`lxj536_verify_camera_evidence.py` PASS（|dot| 南→北=1.000 vs 旧对角 0.654）、编辑器读回
+`lxj536_verify_fire_facing.py` PASS（8/8 fire 法线与相机前向 min |dot|=0.9945）；PIE 动画 10/10 + 面板 PASS；
+截图 `LXJ536_select_scene97_view.png` / `_pie.png`：神龛火焰、圆台舞台居中、Titan 左中、蓝水晶法坛右、洞顶圆孔同框；
+恢复 L_CharSelect 新机位；`log_scan RESULT 0`、`preflight ready`。盲区：精确机位/FOV 仍推断；无原作截图对照；未打包。
+证据见第 578 节。

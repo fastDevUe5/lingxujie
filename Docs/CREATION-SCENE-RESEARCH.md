@@ -1555,3 +1555,44 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   UE 顶点色经 Interchange 的 8-bit 量化未逐顶点读回（以 `has_vertex_colors` + 材质连线 + 内盘暗绿/外圈浅褐对比佐证）；
   `star_L30` yaw 方向未证；8 个 fire 卡片在机位下很小/融入神龛亮区，fire 逐相位/亮度未细化（下一卡候选）；`97_titan_mang`
   循环闭合 6.23°/首帧偏差属原数据；未改 C++；未打包/cook。
+
+
+## 36. LXJ-536：`L_CharSelect` 机位按固定数据修正（火焰 billboard ±Z + SE 剖面 + 舞台圆心，2026-12-18 实测）
+
+- 背景：LXJ-535 的机位 `(14100,-9600,620)→(10400,-12800,800)` 是看视口截图挑的，没利用固定客户端里的方向性
+  证据。owner 再次反馈问题很大后复查 `fire.mod`/`star_001.mod`/`97.map`/`97.stm` 发现三条硬约束：
+  1. **火焰卡片法线 = ±client Z**：`fire.mod` 4 顶点在 client X-Y 平面（x span 79.69、y span 227.17、z span 0.0，
+     法线 ±Z）；`97.map` 8 条 `fire.chr` 的 `rotation_4` 均为 `(0,1,0,0)`（angle 0，绕 Y 不变法线）；
+     `star_001.mod` 5 张 mindle 卡片同样在 X-Y 平面。相机必须沿 ±Z 看（否则火焰侧立）：
+     南→北视线与法线 |dot|=1.000；LXJ-535 对角机位只有 0.654（近水平向东更只有 0.120）。
+  2. **布景是 0..270° 剖面**：绕圆台中心 `(12575.6, 11980.0)`（`bottom_1/2/3` 包围盒中心一致）统计 `97.stm`
+     顶点方位：`wall_1`/`wall_2` 只覆盖 0..270°（bin 0..260），`roof` 覆盖 0..270°；SE 象限 280..350° 无墙无顶
+     （舞台剖面缺口；顶还有半径 ~23.5 m 中央圆孔）。南侧相机（az≈260°）朝北看时缺口在镜头后/画外；对角机位会把
+     剖面边缘/空洞带进画面。
+  3. **圆台居中**：南→北构图下，`bottom_01` 龙纹圆盘/`bottom_02` 花砖环/`bottom_03` 外圈石台居中（角色站位舞台），
+     左：西墙神龛 + `throne_1`/`banner`/`dragon` + 4 张 west fire；左中：静态 Titan（面向东偏南）；右：`L181`
+     蓝水晶金框法坛 + 红岩座；上方：洞顶圆孔。
+- 机位定稿（推断但由上述数据约束）：`CAMERA_LOCATION=(11800,-7400,900)`、`CAMERA_TARGET=(11277,-12373,900)`
+  （UE；`yaw -96.0° pitch 0.0°`，FOV 仍 90）。候选抓图 `Saved/scratch/lxj534/lxj536_C1.png`、`D1.png`、`D3.png`
+  对比后取 C1（神龛完整在左、蓝水晶法坛在右且不被面板遮挡、圆台居中、Titan 左中、圆孔占顶中）。
+- 改动与验证：`Tools/build_select_scene97.py`/`Tools/select_scene97_check.py` 相机常量同步；编辑器内重摆
+  `bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18
+  materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`
+  （日志 `camera SelectScene97Camera at (11800,-7400,900) yaw -96.0 pitch 0.0 auto_activate=True`）；
+  `select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | … actors=42`。独立数据探针
+  `py Saved/scratch/lxj536_verify_camera_evidence.py` → `SELECT_SCENE97_CAMERA_EVIDENCE: PASS (fire 8/8 angle=0
+  normal=+/-Z; star cards 5/5 plane XY; walls/roof az 0..270 with SE gap 280..350 empty; south->north |dot|=1.0)`；
+  编辑器读回 `bash Tools/uepy.sh Saved/scratch/lxj536_verify_fire_facing.py` → `SELECT_SCENE97_FIRE_FACING: PASS
+  (8 fire cards normal=local Y, min |dot| with camera forward=0.9945)`。浮窗 PIE 两阶段
+  `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`、
+  `SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ536_select_scene97_view.png`（1,180,705 B）与
+  `LXJ536_select_scene97_pie.png`（1,573,181 B）：可见神龛/火焰灯笼正面、圆形舞台居中、Titan 左中（披风在后）、
+  蓝水晶法坛右侧、洞顶圆孔与绿符文洞壁；`StopPIE` → `lxj536_restore_view.py` 恢复机位 → `Status.ps1`：editor
+  42 actors、camera `11800,-7400,900 yaw -96 pitch 0`、windows none；`log_scan RESULT 0`、`preflight ready`。
+- 官方机制三问：① 机制 = 固定客户端 `.mod` 卡片平面 + `97.map` 行向量 `rotation_4` 决定 billboard 朝向；`97.stm`
+  世界顶点/`bottom` 圆盘中心决定布景方向与舞台中心；UE 侧仍用官方 `CameraActor`（`auto_activate_for_player=PLAYER0`）
+  + `set_level_viewport_camera_info` 摆位；② 名字 = `fire.mod`/`star_001.mod`/`97.map`/`97.stm`、
+  `EditorToolset.EditorAppToolset.CaptureViewport`、`SlateInspectorToolset.Snapshot/Screenshot`；③ 差 = 无绕路；
+  97.map 无相机字段、主客户端 exe 不在固定包内 → 精确机位/FOV 仍是推断（约束内的合理机位）。
+- 盲区：无原作选角截图逐像素对照；精确位置/高度/FOV 未证；选角角色尚未在场景中出生（本轮只改机位）；VCL 公式/
+  Gain 1.0/灯光/天空仍为推断未改；未改 C++/未打包。

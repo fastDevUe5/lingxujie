@@ -1,7 +1,7 @@
 # 任务卡：LXJ-536（character · `L_CharSelect` 机位按固定数据修正：火焰 billboard 朝 ±Z → 南侧看北 + 舞台居中）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`ffcf8a9`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -83,4 +83,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填）
+- 提交：见 `Docs/NEXT-SESSION.md` 第 578 节；验收：`SELECT_SCENE97_CAMERA_EVIDENCE: PASS (fire 8/8 angle=0 normal=+/-Z; star cards 5/5 plane XY; walls/roof az 0..270 with SE gap 280..350 empty; south->north |dot|=1.0)`、`SELECT_SCENE97_FIRE_FACING: PASS (8 fire cards normal=local Y, min |dot| with camera forward=0.9945)`、`SELECT_SCENE97_BUILD: PASS (… camera=1 … actors=42 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … camera=SelectScene97Camera(PLAYER0) actors=42`、`SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`、`SELECT_PANEL: PASS failures=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/build_select_scene97.py`/`Tools/select_scene97_check.py` 相机常量改 `(11800,-7400,900)→(11277,-12373,900)`（yaw -96.0 pitch 0.0）并注释证据；编辑器内重摆 `L_CharSelect`（资产复用、42 actors）；新增探针 `lxj536_verify_camera_evidence.py`（数据侧）与 `lxj536_verify_fire_facing.py`（编辑器读回）；截图 `Saved/Screenshots/LXJ536_select_scene97_view.png`（1,180,705 B）/`LXJ536_select_scene97_pie.png`（1,573,181 B）。
+- 关键发现：fire.mod 4 顶点 X-Y 平面法线 ±Z、97.map 8/8 fire rotation angle 0（旧对角机位让火焰近侧立，|dot| 0.654/0.120；新机位 1.000/读回 0.9945）；97.stm 墙/顶只覆盖圆台中心 0..270°，SE 280..350° 为剖面缺口；圆台 `bottom_01/02/03` 同心 → 南侧看北机位把神龛火焰/圆台舞台/Titan/蓝水晶法坛/洞顶圆孔同框。
+- 偏差与风险：97.map 无相机字段、主客户端 exe 缺失，精确机位/高度/FOV 仍为约束内推断；无原作截图逐像素对照；选角角色尚未在场景出生；VCL 公式/Gain/灯光未改（仍推断）；未改 C++/未打包。
