@@ -1023,3 +1023,36 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 验证：14:57:45 sanctioned close（`pythonscript commandlet: repair 7 L_CharMake animated prop MIC usage flags (LXJ-524)`）→ `bash Tools/fix_creation_prop_material_usage.sh` → `CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=7 changed=7 problems=0`（commandlet 日志 `Saved/Logs/charmake_prop_material_usage.log`，15:01:15）→ `EditorGuard -Action restart` + `SetupLayout.ps1`；编辑器内 `bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py` → `PASS assets=7 missing_before=0 changed=0 problems=0`；新日志会话（15:01 启动）加载 `L_Login` 浮窗 PIE `SelectEnterKey` 旅行 `L_CharMake`（`LOGIN: enter -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake` / `CHARMAKE: screen-space panel added`）后 `grep -a -c "missing usage flag\|material instance will recompile every editor launch" Saved/Logs/LingXuJie.log` = `0`；用 `git checkout 085e476 -- Assets/Map/log_allowlist.json` 删除 LXJ-523 的 15 条 allowlist → `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`StopPIE` → 加载 `L_CharMake` → 机位 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`（actors=65）→ `Status.ps1`：editor pid 6024、level L_CharMake 65 actors、camera 2624,-1853,156、windows none。
 - 过程：首跑 commandlet（14:57:59）因对 MIC 用了 `set_editor_property("used_with_skeletal_mesh")` 报 `Exception: MaterialInstanceConstant: Failed to find property ...`；查引擎 `MaterialEditingLibrary.h/.cpp` 后改用 `SetMaterialUsageOverride`（L104 enforced measured）。
 - 盲区：`prop_material_for` 新建 MIC 的 `ensure_skeletal_usage` 分支未通过整场景重建实跑（避免 `empty_level()` 毁 actor，只做语法/代码核对）；未做道具外观逐像素对照（只验证不再回退默认材质）；未跑 `run_tests.sh`（无 C++ 改动）；未做打包/cook；`#MOVEABLE 1` 拖动/97 场景仍待做。
+
+## 25. LXJ-525：三面板 `#MOVEABLE 1` 标题栏拖动（创建/选角/登录，2026-12-18 实测）
+
+- 三个固定客户端 `$DLG` 的 `#MOVEABLE 1` + `#CAPTIONRECT 0 0 W 19` 落地为 UMG 标题拖动：新增 `Source/LingXuJie/LXJDialogDrag.h`（inline：
+  `DialogSlot` 按大小盒名取 `UCanvasPanelSlot`、`MouseLocal` 用 `FGeometry::AbsoluteToLocal`、`ClampPosition` 保持锚点/对齐映射夹在视口内、
+  `IsUnderHandle` 确认按下位置在标题热区内）；`ULXJCreationWidget`/`ULXJSelectWidget`/`ULXJLoginWidget` 各在 `BuildTree` 底图后加透明可见
+  `UImage` 热区（`CreationDialogDrag`/`SelectDialogDrag`/`LoginDialogDrag`，`(0,0,W,19)`、透明 `FSlateColorBrush`），并各覆盖
+  `NativeOnMouseButtonDown/NativeOnMouseMove/NativeOnMouseButtonUp`（左键标题热区 → `CaptureMouse(TakeWidget())` → 移动时
+  `CanvasPanelSlot::SetPosition(起始 slot 位置 + 本地位移)` 并 `ClampPosition` → 松开 `ReleaseMouseCapture()`；日志
+  `CHARMAKE/SELECT/LOGIN: panel drag start/end pos=(x,y)`）。
+- 验证：15:19:32 sanctioned close（`class layout change: LXJ-525 dialog drag on creation/select/login widgets`）→ 首次
+  `build_all.sh --skip-level` 失败（`LXJDialogDrag.h(29): C2039 "GetWidgetFromName" 不是 UWidget 成员`；helper 改收 `UUserWidget*` +
+  含 `Blueprint/UserWidget.h`，L105）→ `Result: Succeeded`（module 15:20:00）→ `run_tests.sh` `completed=23 failed=0 / ALL TESTS
+  PASSED` → `EditorGuard -Action restart` + `SetupLayout.ps1`（pid 25288，MCP 15:20:45 ready）。
+- 浮窗 PIE + 官方 `SlateInspectorToolset.Drag` 三面板实测（拖动前既有 PanelCheck 全 PASS）：
+  - `L_Login`：`login_panel_check.py` → `LOGIN_PANEL: PASS failures=0`；Snapshot `i47` 底图 (1190,633 197×150)、`i48` 热区
+    (1190,633 197×19)；Drag `i48→i47` 返回 true → 日志 `LOGIN: panel drag start pos=(0.0,-30.0)` / `end pos=(0.0,35.5)`；Snapshot 后
+    `i47/i48` 在 (1190,695)（本地 Δ65.5 × UI scale≈0.9466 = 62 px）；截图 `Saved/Screenshots/LXJ525_login_dragged.png`。
+  - `L_CharSelect`：`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；Snapshot `i58` (1724,684 197×345)、`i59` 热区
+    (1724,684 197×19)；Drag `i59→i58` 返回 true → `SELECT: panel drag start pos=(-15.0,-90.0)` / `end pos=(-15.0,0.0)`（夹在视口底边）；
+    Snapshot 后 `i58/i59` 在 (1724,769)。（截图调用误用旧窗口 ref `w4` → 返回错误并留 1 条 `Could not resolve ref 'w4'` 警告；真实 ref
+    是 `w5`；已按既有 w3 先例加 allowlist 1 条，未补截图。）
+  - `L_CharMake`：`Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`；Snapshot `i71` (1673,643 251×389)、
+    `i72` 热区 (1673,643 251×19)；Drag `i72→i71` 返回 true → `CHARMAKE: panel drag start pos=(-15.0,-90.0)` / `end pos=(-15.0,0.0)`
+    （夹取）；Snapshot 后 `i71/i72` 在 (1673,727)；截图 `Saved/Screenshots/LXJ525_charmake_dragged.png`。
+  - 恢复：`StopPIE` → 加载 `L_CharMake` → 机位 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`
+    （actors=65）→ `Status.ps1`：editor pid 25288、level L_CharMake 65 actors、camera 2624,-1853,156、windows none。
+- 过程/偏差：① 首编 15:19:49 因 `LXJDialogDrag.h` 用 `UWidget*` 调 `GetWidgetFromName`（该函数在 `UUserWidget`）报 C2039，改
+  `UUserWidget*` 后 15:20:00 成功（L105 enforced measured）；② 选角面板截图探针误用旧 ref `w4`（真实 `w5`）→ `Assets/Map/log_allowlist.json`
+  新增 1 条 `SlateInspectorToolset: Could not resolve ref 'w4'`（count 1，同 w3 先例，客户端探针失误非项目错误）。
+- 盲区：拖动用 `UUserWidget` NativeOnMouse* + `CaptureMouse`（官方 UMG 事件路径，非 Slate 窗口类）；仅标题 19px 起拖 + 夹在视口内是按
+  `#CAPTIONRECT`/`#MOVEABLE 1` 的实现推断（客户端是否夹取/可越界/记住位置未证实）；未做指针样式/音效/跨场景位置持久化（每次进场景回默认位）；
+  无原作拖动截图对照；未做打包/cook；选角 97 场景/登录 94 场景/气泡文字字体仍待做。

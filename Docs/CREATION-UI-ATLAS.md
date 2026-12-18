@@ -262,6 +262,25 @@ bash Tools/uepy.sh Tools/select_panel_check.py        # 有 def（flow commit �
   构建时发现 UBT unity 把 `LXJSelectWidget.cpp` 与 `LXJCreationWidget.cpp` 合并导致匿名命名空间辅助名冲突，select 侧已全部改 `Select*`
   前缀（L103）。
 
+## 3h. 对话框标题栏拖动（`#MOVEABLE 1`，LXJ-525，2026-12-18）
+
+- 固定客户端三个 `$DLG` 都标 `#MOVEABLE 1` + `#CAPTIONRECT 0 0 W 19`（`CharMakeNewDlg.bin` 251×389、`CharSelectDlg.bin`
+  197×345、`IDDlg.bin` 197×150）；原实现三个面板都固定。共享头 `Source/LingXuJie/LXJDialogDrag.h`（inline：按大小盒名取
+  `UCanvasPanelSlot`、`FGeometry::AbsoluteToLocal` 转本地鼠标、`ClampPosition` 夹在视口内、`IsUnderHandle` 限制只在标题热区起拖）。
+  三个面板 `BuildTree` 在底图之后加透明可命中 `UImage`（`LoginDialogDrag`/`SelectDialogDrag`/`CreationDialogDrag`，`(0,0,W,19)`、
+  `ESlateVisibility::Visible`）；三个 `UUserWidget` 覆盖 `NativeOnMouseButtonDown/NativeOnMouseMove/NativeOnMouseButtonUp`：
+  左键按标题热区 → `CaptureMouse(TakeWidget())` → 移动 `CanvasPanelSlot::SetPosition` 并夹视口 → 松开 `ReleaseMouseCapture()`；
+  日志 `LOGIN/SELECT/CHARMAKE: panel drag start/end pos=(x,y)`。
+- 验证（浮窗 PIE + 官方 `SlateInspectorToolset.Drag`）：`L_Login` `LOGIN_PANEL: PASS failures=0`（拖动前默认位）；Snapshot `i48`
+  （1190,633 197×19 热区）→ Drag `i48→i47` 返回 true → 日志 `start pos=(0.0,-30.0)` / `end pos=(0.0,35.5)`；Snapshot 后 `i47/i48` 移到
+  (1190,695)（本地 slot Δ65.5 × UI scale≈0.9466 = 62 px）；截图 `LXJ525_login_dragged.png`。`L_CharSelect` `SELECT_PANEL: PASS
+  failures=0`；Drag `i59→i58` → `start (-15.0,-90.0)` / `end (-15.0,0.0)`（夹在视口底边）；Snapshot `i58/i59` (1724,684→769)。
+  `L_CharMake` `CHARMAKE_PANEL: PASS failures=0`；Drag `i72→i71` → `start (-15.0,-90.0)` / `end (-15.0,0.0)`（夹取）；Snapshot
+  `i71/i72` (1673,643→727)；截图 `LXJ525_charmake_dragged.png`。`CHARMAKE_SCENE: PASS failures=0`、机位 `2624,-1853,156` 恢复。
+- 盲区：拖动用 `UUserWidget` NativeOnMouse* + `CaptureMouse`（官方 UMG 事件路径，非 Slate 窗口类）；"仅标题 19px 起拖 + 夹在视口内"
+  是按 `#CAPTIONRECT`/`#MOVEABLE 1` 的实现推断（客户端是否夹取/可越界/记住位置未证实）；未做拖动中/松手指针样式与音效；无跨场景位置
+  持久化（每次进场景回默认位）；无原作拖动截图对照；未做打包/cook。
+
 ## 4. 还没解决
 
 - **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），`MHCN.ini` 是不透明字节流；扫描散装 exe/dll 只查到启动器的字体名（`MHExecuter.exe` 的 Arial、`MHAutoPatch.exe` 的 宋体/MS Shell Dlg），**没有找到游戏内字体名**。很可能是 Windows 系统字体（**假设**，未证实）。现在用引擎默认字体。

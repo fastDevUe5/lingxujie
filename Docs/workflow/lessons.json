@@ -1454,5 +1454,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L105",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "UUserWidget::GetWidgetFromName 不是 UWidget 成员：共享 widget helper 的 Owner 参数要用 UUserWidget*",
+    "evidence": "2026-12-18 LXJ-525：新增 LXJDialogDrag.h 时 DialogSlot/IsUnderHandle 接收 UWidget* 并调用 Owner->GetWidgetFromName；首次 build_all.sh --skip-level 15:19:49 失败 C2039（GetWidgetFromName 不是 UWidget 的成员，三处 widget cpp 都报）；改为 UUserWidget* 并 include Blueprint/UserWidget.h 后 15:20:00 Result: Succeeded，run_tests 23/0。",
+    "rule": "共享 UMG helper 若调用 GetWidgetFromName 之类 UUserWidget API，参数类型必须是 UUserWidget*（不要用 UWidget*）；头文件包含 Blueprint/UserWidget.h；调用方传 this（widget 子类）。",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 15:20:00）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED",
+    "repro": "grep -n 'UUserWidget\\* Owner' Source/LingXuJie/LXJDialogDrag.h -> DialogSlot/IsUnderHandle 两个签名均为 UUserWidget*",
+    "second_check": "grep -n 'GetWidgetFromName' Source/LingXuJie/LXJDialogDrag.h -> 仅在 UUserWidget* Owner 上调用；bash Tools/uepy.sh Tools/login_panel_check.py -> LOGIN_PANEL: PASS failures=0",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

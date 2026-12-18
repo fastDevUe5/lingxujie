@@ -33,6 +33,7 @@
 #include "LXJCharMakeController.h"
 #include "LXJCharMakePawn.h"
 #include "LXJCharMakeTable.h"
+#include "LXJDialogDrag.h"
 #include "LXJCharacter.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJFrontEndModes.h"
@@ -837,6 +838,16 @@ void ULXJCreationWidget::BuildTree()
 		FallbackBack->SetPadding(FMargin(0.f));
 		FallbackBack->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Place(Canvas, FallbackBack, 0.f, 0.f, 251.f, 389.f);
+	}
+
+	// LXJ-525: #CAPTIONRECT 0 0 251 19 + #MOVEABLE 1: transparent visible hit target over the caption;
+	// the UUserWidget NativeOnMouse* handlers (end of this file) move the dialog slot while it is dragged.
+	{
+		UImage* DragHandle = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),
+			FName(TEXT("CreationDialogDrag")));
+		DragHandle->SetBrush(FSlateColorBrush(FLinearColor::Transparent));
+		DragHandle->SetVisibility(ESlateVisibility::Visible);
+		Place(Canvas, DragHandle, 0.f, 0.f, 251.f, 19.f);
 	}
 
 	// Caption: the client's $STATIC at (15,3), #FONTIDX 2, white with a (1,1) black shadow.
@@ -2350,3 +2361,52 @@ static FAutoConsoleCommandWithWorldAndArgs GWorldAppearanceSpikeBaseCommand(
 			TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh=%s base=ok followers=1 leaderScale=(%.3f,%.3f,%.3f) hidden=1"),
 			*MeshPath, Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z);
 	}));
+
+FReply ULXJCreationWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (!bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton &&
+		LXJDialogDrag::IsUnderHandle(this, TEXT("CreationDialogDrag"), InMouseEvent))
+	{
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("CreationDialogSize")))
+		{
+			bDialogDragging = true;
+			DialogDragStartMouse = LXJDialogDrag::MouseLocal(InGeometry, InMouseEvent);
+			DialogDragStartPosition = DialogSlot->GetPosition();
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: panel drag start pos=(%.1f,%.1f)"),
+				DialogDragStartPosition.X, DialogDragStartPosition.Y);
+			return FReply::Handled().CaptureMouse(TakeWidget());
+		}
+	}
+	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+FReply ULXJCreationWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (bDialogDragging)
+	{
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("CreationDialogSize")))
+		{
+			const FVector2D Local = LXJDialogDrag::MouseLocal(InGeometry, InMouseEvent);
+			const FVector2D Desired = DialogDragStartPosition + (Local - DialogDragStartMouse);
+			DialogSlot->SetPosition(LXJDialogDrag::ClampPosition(InGeometry, DialogSlot, Desired));
+		}
+		return FReply::Handled();
+	}
+	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+}
+
+FReply ULXJCreationWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		bDialogDragging = false;
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("CreationDialogSize")))
+		{
+			const FVector2D Position = DialogSlot->GetPosition();
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: panel drag end pos=(%.1f,%.1f)"),
+				Position.X, Position.Y);
+		}
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+	return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
+}

@@ -12,6 +12,7 @@
 #include "Components/TextBlock.h"
 #include "HAL/IConsoleManager.h"
 #include "LXJCreationWidget.h"
+#include "LXJDialogDrag.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJFrontEndModes.h"
 #include "Misc/FileHelper.h"
@@ -204,6 +205,16 @@ void ULXJLoginWidget::BuildTree()
 		Fallback->SetPadding(FMargin(0.f));
 		Fallback->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		LoginWidgetPlace(Canvas, Fallback, 0.f, 0.f, 197.f, 150.f);
+	}
+
+	// LXJ-525: #CAPTIONRECT 0 0 197 19 + #MOVEABLE 1: transparent visible hit target over the caption;
+	// the UUserWidget NativeOnMouse* handlers (below) move the dialog slot while it is dragged.
+	{
+		UImage* DragHandle = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass(),
+			FName(TEXT("LoginDialogDrag")));
+		DragHandle->SetBrush(FSlateColorBrush(FLinearColor::Transparent));
+		DragHandle->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, DragHandle, 0.f, 0.f, 197.f, 19.f);
 	}
 
 	// Title $STATIC (15,3) #TEXT 170 = 连接, #FONTIDX 2, white with a (1,1) shadow.
@@ -407,3 +418,52 @@ static FAutoConsoleCommandWithWorld GLoginPanelCheckCommand(
 		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
 	}));
+
+FReply ULXJLoginWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (!bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton &&
+		LXJDialogDrag::IsUnderHandle(this, TEXT("LoginDialogDrag"), InMouseEvent))
+	{
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("LoginDialogSize")))
+		{
+			bDialogDragging = true;
+			DialogDragStartMouse = LXJDialogDrag::MouseLocal(InGeometry, InMouseEvent);
+			DialogDragStartPosition = DialogSlot->GetPosition();
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: panel drag start pos=(%.1f,%.1f)"),
+				DialogDragStartPosition.X, DialogDragStartPosition.Y);
+			return FReply::Handled().CaptureMouse(TakeWidget());
+		}
+	}
+	return Super::NativeOnMouseButtonDown(InGeometry, InMouseEvent);
+}
+
+FReply ULXJLoginWidget::NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (bDialogDragging)
+	{
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("LoginDialogSize")))
+		{
+			const FVector2D Local = LXJDialogDrag::MouseLocal(InGeometry, InMouseEvent);
+			const FVector2D Desired = DialogDragStartPosition + (Local - DialogDragStartMouse);
+			DialogSlot->SetPosition(LXJDialogDrag::ClampPosition(InGeometry, DialogSlot, Desired));
+		}
+		return FReply::Handled();
+	}
+	return Super::NativeOnMouseMove(InGeometry, InMouseEvent);
+}
+
+FReply ULXJLoginWidget::NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		bDialogDragging = false;
+		if (UCanvasPanelSlot* DialogSlot = LXJDialogDrag::DialogSlot(this, TEXT("LoginDialogSize")))
+		{
+			const FVector2D Position = DialogSlot->GetPosition();
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: panel drag end pos=(%.1f,%.1f)"),
+				Position.X, Position.Y);
+		}
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+	return Super::NativeOnMouseButtonUp(InGeometry, InMouseEvent);
+}

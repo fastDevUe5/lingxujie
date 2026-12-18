@@ -430,3 +430,14 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 在 `prop_material_for` 已存在/新建分支置位；新日志会话 PIE `L_Login→L_CharMake` 无 usage/recompile 警告；删除 LXJ-523 的 15 条 allowlist
 后 `log_scan RESULT 0`；`CHARMAKE_SCENE: PASS`、机位恢复 2624,-1853,156。盲区：`prop_material_for` 新建分支未整场景实跑；无道具外观
 逐像素对照；未跑测试/打包。证据见第 566 节。
+
+**三面板标题栏拖动（LXJ-525，2026-12-18 实测）**：三个 `$DLG` 的 `#MOVEABLE 1` + `#CAPTIONRECT 0 0 W 19` 落地：新增
+`Source/LingXuJie/LXJDialogDrag.h` 共享 helper；`ULXJCreationWidget`/`ULXJSelectWidget`/`ULXJLoginWidget` 各在标题区加透明
+`UImage` 热区（`CreationDialogDrag`/`SelectDialogDrag`/`LoginDialogDrag`，`(0,0,W,19)`）并覆盖 `NativeOnMouseButtonDown/Move/Up`
+（`CaptureMouse(TakeWidget())`、`CanvasPanelSlot::SetPosition` 夹在视口内、`ReleaseMouseCapture()`，日志 `panel drag start/end pos`）。
+一次 sanctioned close → `build_all.sh --skip-level` 首次 C2039（`GetWidgetFromName` 在 UUserWidget，L105）→ 修正 `Result: Succeeded`
+（module 15:20:00）、`run_tests.sh` 23/0、重启后浮窗 PIE：三面板拖动前 `LOGIN_PANEL/SELECT_PANEL/CHARMAKE_PANEL` 全 PASS；官方
+`SlateInspectorToolset.Drag` 拖标题热区：Login `(0,-30)→(0,35.5)`、Select `(-15,-90)→(-15,0)`（夹取）、Creation
+`(-15,-90)→(-15,0)`（夹取），Snapshot 位置对应移动；截图 `LXJ525_login_dragged.png`、`LXJ525_charmake_dragged.png`；`L_CharMake`
+机位 `2624,-1853,156` 恢复、`CHARMAKE_SCENE: PASS`。盲区：仅标题 19px 起拖与视口夹取为 `#CAPTIONRECT`/`#MOVEABLE 1` 推断；
+无位置持久化/指针样式/音效/原作截图对照；未打包。证据见第 567 节。

@@ -96,6 +96,9 @@ protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseMove(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 
 private:
 	void BuildTree();
@@ -133,6 +136,11 @@ private:
 
 	/** Set only while RefreshRows pushes state into the sliders, so their OnValueChanged is ignored. */
 	bool bSyncingControls = false;
+
+	/** LXJ-525: title-bar drag state (#MOVEABLE 1). */
+	bool bDialogDragging = false;
+	FVector2D DialogDragStartMouse = FVector2D::ZeroVector;
+	FVector2D DialogDragStartPosition = FVector2D::ZeroVector;
 
 	int32 SelectedRow = 0;
 	uint8 Sex = 0;

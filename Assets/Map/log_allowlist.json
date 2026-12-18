@@ -634,6 +634,12 @@
    "reason": "2026-12-17 LXJ-514 screenshot probe: a Snapshot call guessed the PIE window ref as w3 before listing windows (the real refs were w5/w9). SlateInspectorToolset logs the unresolved ref and returns an error string; client-side misuse of the probe, not a project error.",
    "recorded": "2026-12-17",
    "count": 1
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'w4'",
+   "reason": "2026-12-18 LXJ-525 select-panel drag probe reused the stale PIE window ref w4 for a Screenshot call after the editor restart; the real select PIE window ref in that snapshot was w5 (listed in Saved/scratch/lxj525_select_snapshot2.txt). SlateInspectorToolset logged the unresolved ref and returned an error string; client-side probe misuse, not a project error.",
+   "recorded": "2026-12-18",
+   "count": 1
   }
 ]
 }

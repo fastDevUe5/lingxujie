@@ -1,7 +1,7 @@
 # 任务卡：LXJ-525（character · 三面板 `#MOVEABLE 1` 标题栏拖动：创建/选角/登录）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`1fbb3ce`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -41,7 +41,7 @@
 3. 浮窗 PIE 验证三面板（每面板先跑既有 PanelCheck PASS，再 SlateInspector Snapshot 找拖动热区 ref、`Drag` 拖动、日志 `panel drag start/end pos=...` 与 Snapshot 新位置确认；拖动后位置被夹在视口内）：
    - `L_Login`：`Tools/login_panel_check.py` PASS；Snapshot 找 `LoginDialogDrag`（`i*` 197×19 热区）；Drag 到另一控件中心；日志 `LOGIN: panel drag start/end pos=...`；截图 `Saved/Screenshots/LXJ525_login_dragged.png`（可选）。
    - `L_CharSelect`：`select_panel_check.py` PASS；Drag `SelectDialogDrag`；日志 `SELECT: panel drag start/end pos=...`。
-   - `L_CharMake`：`charmake_panel_check.py` PASS；Drag `CreationDialogDrag`；日志 `CHARMAKE: panel drag start/end pos=...`；确认不破坏创建机位/面板检查（重构前默认位）。
+   - `L_CharMake`：`Saved/scratch/charmake_panel_check.py` PASS；Drag `CreationDialogDrag`；日志 `CHARMAKE: panel drag start/end pos=...`；确认不破坏创建机位/面板检查（重构前默认位）。
 4. `StopPIE` → 加载 `L_CharMake` → `lxj516_set_creation_camera.py` → `charmake_scene_check.py` PASS → `Status.ps1`（65 actors、camera 2624,-1853,156、windows none）。
 5. 文档 + 教训（如出现返工；measured，check/repro/second_check）+ 门禁（`log_scan` 0、`preflight` ready、`audit_tooling` clean、`audit_data` matches FIXED_PAYLOAD_17、`harvest_skill --check` up to date、`retro check` OK）→ commit → `handoff.py`。
 
@@ -56,7 +56,7 @@ bash Tools/uepy.sh Tools/login_panel_check.py
 # 期望：LOGIN_PANEL: PASS failures=0（拖动前默认位）
 bash Tools/uepy.sh Tools/select_panel_check.py
 # 期望：SELECT_PANEL: PASS failures=0（拖动前默认位；需 PIE L_CharSelect）
-bash Tools/uepy.sh Tools/charmake_panel_check.py
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py
 # 期望：CHARMAKE_PANEL: PASS failures=0（拖动前默认位；需 PIE L_CharMake）
 bash Tools/uepy.sh Tools/charmake_scene_check.py
 # 期望：CHARMAKE_SCENE: PASS failures=0
@@ -82,7 +82,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 567 节；验收：待填。
-- 修改：新增 `LXJDialogDrag.h`；三个 widget 头/cpp 加拖动热区 + NativeOnMouse*；文档。
-- 盲区：夹取/仅标题区/不持久化/无音效；无原作对照；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 567 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 567 节；验收：PASS（`build_all.sh --skip-level` 首次 C2039 后修正 `Result: Succeeded` module 15:20:00；`run_tests.sh` `completed=23 failed=0 / ALL TESTS PASSED`；浮窗 PIE 三面板拖动前 `LOGIN_PANEL`/`SELECT_PANEL`/`CHARMAKE_PANEL` 全 PASS；官方 `SlateInspectorToolset.Drag` 拖标题热区：Login `(0,-30)→(0,35.5)`、Select `(-15,-90)→(-15,0)`（夹取）、Creation `(-15,-90)→(-15,0)`（夹取），Snapshot 位置对应移动，日志 `panel drag start/end pos`；截图 `LXJ525_login_dragged.png`、`LXJ525_charmake_dragged.png`；`CHARMAKE_SCENE: PASS`、机位 2624,-1853,156；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Source/LingXuJie/LXJDialogDrag.h`；三个 widget 头/cpp 加标题区透明热区 + `NativeOnMouseButtonDown/Move/Up`；`Assets/Map/log_allowlist.json` 加 1 条 w4 探针 ref 失误（同 w3 先例）；文档 `CREATION-UI-ATLAS` §3h、`CREATION-SCENE-RESEARCH` §25、`CREATION-PLAN`、lessons L105 + WORKFLOW-CORE。
+- 偏差/过程：首编 15:19:49 `LXJDialogDrag.h` 用 `UWidget*` 调 `GetWidgetFromName` 报 C2039，改 `UUserWidget*`（L105 enforced measured）；选角面板截图探针误用旧 ref `w4`（真实 `w5`）留 1 条警告，allowlist 1 条（未补截图）。
+- 盲区：仅标题 19px 起拖 + 视口夹取为 `#CAPTIONRECT`/`#MOVEABLE 1` 实现推断；未做指针样式/音效/跨场景位置持久化；无原作拖动截图对照；未打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 567 节 / `Docs/CREATION-UI-ATLAS.md` §3h / `Saved/Screenshots/LXJ525_login_dragged.png`、`LXJ525_charmake_dragged.png`。
