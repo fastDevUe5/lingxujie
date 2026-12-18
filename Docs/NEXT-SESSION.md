@@ -15020,3 +15020,51 @@ py Tools/preflight.py
 3. **选角场景 97**：`L_CharSelect` 背景空图 + 日光；固定客户端 97 地图（`extracted/Map/97.*` + `97_arch` 19 件）重建（大块、另卡）。
 4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
 5. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；登录图 94 场景重建（资料未导入）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 566. LXJ-524 完成：L_CharMake 7 个动画道具 MIC 补 SkeletalMesh usage（SetMaterialUsageOverride + prop_material_for，2026-12-18）
+
+### 结论
+
+- **LXJ-524 完成（`L_CharMake` 动画道具 7 个 `M_LZ_103_PROP_*` MIC 补 SkeletalMesh usage）**：7 个 `MaterialInstanceConstant`（`M_LZ_103_PROP_103_DACO00`、`M_LZ_103_PROP_103_TREE00`、`M_LZ_103_PROP_103_TREE01`、`M_LZ_103_PROP_20_CAMEL_01_ADD`、`M_LZ_103_PROP_B_HORSE01`、`M_LZ_103_PROP_B_HORSE02`、`M_LZ_103_PROP_FLOWER00`）是 7 个动画 103 登录道具（`SkeletalMeshActor`：login_flower00/01/02、login_tree00、login_light00、20_horse_01/02）的材质。LXJ-523 暴露它们缺 SkeletalMesh usage（PIE 加载 `L_CharMake` 回退默认材质并报 15+7 条警告）。
+- 修复：新增 `Tools/fix_creation_prop_material_usage.py`（按 `prepare_103_props.build_plan()` 的 7 个 `material_assets`）与官方 commandlet 包装 `Tools/fix_creation_prop_material_usage.sh`；使用官方 `UMaterialEditingLibrary.SetMaterialUsageOverride(MIC, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, true, true)` + `EditorAssetLibrary.save_loaded_asset`（**MIC 没有 `used_with_skeletal_mesh` 属性**，首跑 `set_editor_property` 抛 `Failed to find property`；L104）；读回 `HasMaterialUsage` + `HasMaterialUsageOverride`。`Tools/build_creation_scene.py` 新增 `ensure_skeletal_usage(material, name)` 并在 `prop_material_for` 的已存在与新建 MIC 两个分支调用，后续重建不再丢。
+- 验证：14:57:45 sanctioned close（`pythonscript commandlet: repair 7 L_CharMake animated prop MIC usage flags (LXJ-524)`）→ 首跑 commandlet 失败（14:57:59 属性异常）→ 改官方 override API → `bash Tools/fix_creation_prop_material_usage.sh` → `CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=7 changed=7 problems=0`（15:01:15，日志 `Saved/Logs/charmake_prop_material_usage.log`）→ `EditorGuard -Action restart` + `SetupLayout.ps1`（pid 6024，MCP 8000 ready）→ 编辑器内 `bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py` → `PASS assets=7 missing_before=0 changed=0 problems=0`（幂等/读回）。
+- 新日志会话（15:01 编辑启动）加载 `L_Login` → 浮窗 PIE → `Saved/scratch/login_enter_check.py`（`SelectEnterKey`）→ `LOGIN: HUD up`、`LOGIN: enter -> character creation`、`FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`、`CHARMAKE: screen-space panel added to the viewport`；`grep -a -c "missing usage flag\|material instance will recompile every editor launch" Saved/Logs/LingXuJie.log` = **0**。用 `git checkout 085e476 -- Assets/Map/log_allowlist.json` 删除 LXJ-523 的 15 条 allowlist → `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（`warnings: 3 distinct, 3 total (nothing that is not already known)` 为既有 allowlist）。
+- 恢复：`StopPIE` → 加载 `L_CharMake` → `lxj516_set_creation_camera.py` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 preview=True）→ `Status.ps1`：editor pid 6024、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy。
+
+### 官方机制三问
+
+1. **官方机制**：材质 usage 是引擎材质资产的 Usage 功能位。`UMaterial` 上的位用 `SetBaseMaterialUsage` / `used_with_skeletal_mesh`（LXJ-491 的 `M_Char_*` 是 UMaterial）；**`UMaterialInstanceConstant` 的 usage 存在 `BasePropertyOverrides`**，官方 API 是 `UMaterialEditingLibrary::SetMaterialUsageOverride(MIC, EMaterialUsage, bOverride, bValue)`（`MaterialEditingLibrary.h:205-223`、`.cpp:848-900` 核实），读回 `HasMaterialUsage`（`UMaterialInterface::GetUsageByFlag`，MIC 走 override）与 `HasMaterialUsageOverride`（`BasePropertyOverrides.bOverride_UsageFlags`）。资产保存用官方 `UnrealEditor-Cmd.exe -run=pythonscript` commandlet（编辑器关闭），重建工具在 `prop_material_for` 里对已存在/新建 MIC 调 `ensure_skeletal_usage`。
+2. **官方名字**：`UMaterialEditingLibrary::SetMaterialUsageOverride` / `HasMaterialUsage` / `HasMaterialUsageOverride`、`unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH`、`EditorAssetLibrary.save_loaded_asset`、`UnrealEditor-Cmd.exe -run=pythonscript`（`Tools/fix_creation_prop_material_usage.sh`）、`Tools/uepy.sh`、`LogInit`/`log_scan.sh`。
+3. **与官方差**：无绕路；只改 7 个 MIC 的 `BasePropertyOverrides` usage override，不改父材质/图/BaseTex；`prop_material_for` 新建分支未整场景实跑（避免 `empty_level()` 毁 actor，仅语法/代码核对）；未做道具外观逐像素对照；未跑 C++ 测试/打包。
+
+### 验证
+
+```bash
+bash Tools/fix_creation_prop_material_usage.sh
+# 实测（15:01:15）：CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=7 changed=7 problems=0
+bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py
+# 实测（15:02:15，重启后的编辑器内）：CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=0 changed=0 problems=0
+grep -a -c "missing usage flag\|material instance will recompile every editor launch" Saved/Logs/LingXuJie.log
+# 实测（新日志会话 PIE L_Login→L_CharMake 后，15:02:26）：0
+bash Tools/log_scan.sh
+# 实测（删 15 条 allowlist 后）：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 preview=True）
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 过程：14:57:45 关编辑器（commandlet 理由，ledger 14:01:38 在 15:01:38 前仍处 60 分钟窗内时已有 2 条 → 关前 status 显示 2，成功；14:01:38 之后老化不影响）→ 首跑 commandlet 14:57:59 `Exception: MaterialInstanceConstant: Failed to find property 'used_with_skeletal_mesh' for attribute ...`（exit 1，日志 `Saved/Logs/charmake_prop_material_usage.log` 被下一次运行覆盖）→ 查引擎头后改为 `SetMaterialUsageOverride`（L104 enforced measured）→ 再跑 commandlet `missing_before=7 changed=7 problems=0`（15:01:15）→ `EditorGuard -Action restart` + `SetupLayout.ps1`（15:01:18 启动、15:01:33 MCP ready）→ 编辑器二跑 `missing_before=0 changed=0 problems=0` → `open_login.py` 加载 `L_Login` → 浮窗 PIE → `login_enter_check.py` 旅行 `L_CharMake` → 新日志警告 0 → `git checkout 085e476 -- Assets/Map/log_allowlist.json`（删 LXJ-523 15 条）→ `log_scan RESULT 0` → 恢复 `L_CharMake`/机位/场景检查/状态。
+- 门禁：`log_scan RESULT 0`、`preflight ready`、`audit_tooling RESULT: clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (104 lessons, L104 enforced measured)`。
+
+### 覆盖与盲区
+
+- **覆盖**：7 个 `M_LZ_103_PROP_*` MIC 置 SkeletalMesh usage override、保存、读回（commandlet + 编辑器幂等）；`prop_material_for` 已存在/新建分支均调 `ensure_skeletal_usage`（代码/语法核对）；新日志会话 PIE 旅行 `L_Login→L_CharMake` 无 usage/recompile 警告；删除 15 条 allowlist 后 `log_scan RESULT 0`；`L_CharMake` 场景/机位回归；`preflight`/`audit_tooling`/`audit_data`/`harvest_skill`/`retro`。
+- **盲区**：`prop_material_for` 新建分支未整场景重建实跑（避免 `empty_level()`）；未做道具外观逐像素对照（只验证不再回退默认材质）；未跑 `run_tests.sh`（无 C++ 改动）；未做打包/cook；`#MOVEABLE 1` 拖动、选角场景 97、登录图 94 场景等仍待做。
+
+### 下一步候选（等 owner 选）
+
+1. **对话框拖动 `#MOVEABLE 1`（创建/选角/登录三面板统一）**：三个 `$DLG` 脚本都标 `#MOVEABLE 1`，目前三面板都没有标题栏拖动（小、可靠，可做一块）。
+2. **选角场景 97**：`L_CharSelect` 背景空图 + 日光；固定客户端 97 地图（`moxiang-study/extracted/Map/97.*` + 项目 `Assets/Moxiang/ue_import/97_arch*` 19 件）重建（大块，先按 MAP-RECONSTRUCTION-SOP 调研地形/灯光）。
+3. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
+4. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；登录图 94 场景重建（资料未导入）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
