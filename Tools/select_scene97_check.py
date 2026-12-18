@@ -17,7 +17,10 @@ import unreal
 ROOT = "C:/Users/tk/Desktop/lingxujie"
 ARCH_JSON = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "97_arch.json")
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
+ANIM_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_anim_layout.json")
 FIRE_GLTF = os.path.join(ROOT, "Assets", "Moxiang", "ue_import", "select_scene97", "fire.gltf")
+ANIM_ROOT = "/Game/Moxiang/Skeletal/SelectScene97"
+ANIM_MESH_PREFIX = "SK_LZ_97_OBJ_"
 LEVEL = "/Game/Maps/L_CharSelect"
 MESH_PREFIX = "SM_LZ_97_ARCH_"
 TEX_PREFIX = "T_LZ_97_ARCH_"
@@ -127,6 +130,27 @@ placements = layout.get("placements", [])
 check(len(models) == 4, "97_objects_layout models=%d != 4" % len(models))
 check(len(placements) == 19, "97_objects_layout placements=%d != 19" % len(placements))
 check(len(layout.get("textures", [])) == 6, "97_objects_layout textures=%d != 6" % len(layout.get("textures", [])))
+anim_layout = json.load(open(ANIM_JSON, encoding="utf-8"))
+anim_models = anim_layout.get("models", {})
+anim_rows = anim_layout.get("animated_placements", [])
+anim_lines = {row["line"] for row in anim_rows}
+static_by_line = {row["line"]: row for row in placements}
+check(len(anim_models) == 2, "97_anim_layout models=%d != 2" % len(anim_models))
+check(len(anim_rows) == 10, "97_anim_layout animated placements=%d != 10" % len(anim_rows))
+check(len(anim_layout.get("static_placements", [])) == 9,
+      "97_anim_layout static placements=%d != 9" % len(anim_layout.get("static_placements", [])))
+check(set(anim_models) == {"star_001", "97_titan_mang"}, "97_anim_layout models=%s" % sorted(anim_models))
+
+
+def anim_asset_paths(stem):
+    gltf_stem = stem + "_anim"
+    name = ANIM_MESH_PREFIX + gltf_stem.upper()
+    folder = "%s/%s/%s/SkeletalMeshes" % (ANIM_ROOT, gltf_stem, gltf_stem)
+    return ("%s/%s" % (folder, name), "%s/%s_Anim" % (folder, name))
+
+
+def slot_key(text):
+    return "".join(ch if ch.isalnum() else "_" for ch in str(text).lower())
 
 obj_tex_ok = 0
 ADDITIVE_STEMS = ("skull_flame01", "star_001")
@@ -247,6 +271,14 @@ for entry in layout.get("textures", []):
                   "fire MIC parent=%s != /Game/Moxiang/%s" % (parent_path, OBJ_FIRE_MASTER))
     obj_tex_ok += 1
 
+for stem in ("star_001", "titana_v3_c"):
+    mic_name = OBJ_MAT_PREFIX + stem.upper()
+    mic = EAL.load_asset("/Game/Moxiang/" + mic_name)
+    usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
+    check(isinstance(mic, unreal.MaterialInstanceConstant) and MEL.has_material_usage(mic, usage)
+          and MEL.has_material_usage_override(mic, usage),
+          "object MIC %s missing SkeletalMesh usage override" % mic_name)
+
 
 def expected_slot_mic(stem, model, slot_name, index, slot_count):
     materials = model["materials"]
@@ -258,7 +290,13 @@ def expected_slot_mic(stem, model, slot_name, index, slot_count):
             ordered.append("/Game/Moxiang/" + OBJ_MAT_PREFIX + entry["texture_stem"].upper())
     by_name = {entry["texture_stem"].lower(): ordered[position]
                for position, entry in enumerate(materials)}
-    expected = by_name.get(slot_name.lower())
+    key = slot_key(slot_name)
+    expected = by_name.get(key)
+    if expected is None:
+        for name_key, candidate in by_name.items():
+            if slot_key(name_key) in key:
+                expected = candidate
+                break
     if expected is None and len(ordered) == slot_count:
         expected = ordered[index]
     if expected is None and len(ordered) == 1:
@@ -289,8 +327,39 @@ for stem in sorted(models):
               "%s slot %d %r material=%s != %s" % (mesh_name, index, slot_name, mat_path, expected))
     obj_mesh_ok += 1
 
+anim_model_ok = 0
+for stem in sorted(anim_models):
+    model = models.get(stem, {})
+    mesh_path, anim_path = anim_asset_paths(stem)
+    mesh = EAL.load_asset(mesh_path)
+    anim = EAL.load_asset(anim_path)
+    check(isinstance(mesh, unreal.SkeletalMesh), "animated skeletal mesh missing: %s" % mesh_path)
+    check(isinstance(anim, unreal.AnimSequence), "animated AnimSequence missing: %s" % anim_path)
+    if isinstance(mesh, unreal.SkeletalMesh):
+        skeleton = mesh.get_editor_property("skeleton")
+        check(skeleton is not None, "%s animated skeletal mesh has no skeleton" % stem)
+        slots = mesh.get_editor_property("materials")
+        check(len(slots) >= 1, "%s animated skeletal mesh has no material slots" % stem)
+        for index, slot in enumerate(slots):
+            slot_name = str(slot.get_editor_property("material_slot_name"))
+            material = slot.get_editor_property("material_interface")
+            mat_path = norm(material.get_path_name()) if material else "none"
+            expected, _ = expected_slot_mic(stem, model, slot_name, index, len(slots))
+            check(expected is not None and mat_path == expected,
+                  "%s animated slot %d %r material=%s != %s" % (
+                      stem, index, slot_name, mat_path, expected))
+    if isinstance(anim, unreal.AnimSequence):
+        length = float(anim.get_editor_property("sequence_length"))
+        wanted = float(anim_layout["models"][stem]["stats"]["duration_s"])
+        check(abs(length - wanted) <= 0.01,
+              "%s anim length %.4f != %.4f" % (stem, length, wanted))
+    anim_model_ok += 1
+check(anim_model_ok == 2, "animated model assets checked=%d != 2" % anim_model_ok)
+
 obj_ok = 0
 for row in placements:
+    if row["line"] in anim_lines:
+        continue
     stem = row["model"]
     upper = stem.upper()
     proposed = row["proposed"]
@@ -330,6 +399,72 @@ for row in placements:
     yaw_delta = (rotation.yaw - float(proposed["ue_yaw_deg"]) + 180.0) % 360.0 - 180.0
     check(abs(yaw_delta) <= 0.1, "%s yaw=%.3f != %.3f" % (label, rotation.yaw, proposed["ue_yaw_deg"]))
     cast_shadow = bool(comp.get_editor_property("cast_shadow")) if comp else None
+    check(cast_shadow == bool(proposed["cast_shadow"]),
+          "%s cast_shadow=%s != %s" % (label, cast_shadow, proposed["cast_shadow"]))
+    obj_ok += 1
+
+for row in anim_rows:
+    line = row["line"]
+    stem = row["model"]
+    label = row["label"]
+    static_row = static_by_line.get(line)
+    check(static_row is not None, "animated placement line %d missing from 97_objects_layout" % line)
+    if static_row is None:
+        continue
+    proposed = static_row["proposed"]
+    actor = by_label.get(label)
+    if actor is None or actor.get_class().get_name() != "SkeletalMeshActor":
+        check(False, "%s actor missing/not SkeletalMeshActor" % label)
+        continue
+    comp = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    if comp is None:
+        check(False, "%s has no SkeletalMeshComponent" % label)
+        continue
+    mesh_asset = comp.get_skeletal_mesh_asset()
+    mesh_path = norm(mesh_asset.get_path_name()) if mesh_asset else "none"
+    expected_mesh, expected_anim = anim_asset_paths(stem)
+    check(mesh_path == expected_mesh, "%s skeletal mesh=%s != %s" % (label, mesh_path, expected_mesh))
+    check(comp.get_editor_property("animation_mode") == unreal.AnimationMode.ANIMATION_SINGLE_NODE,
+          "%s animation_mode=%s != ANIMATION_SINGLE_NODE" % (
+              label, comp.get_editor_property("animation_mode")))
+    data = comp.get_editor_property("animation_data")
+    anim = data.get_editor_property("anim_to_play")
+    anim_path = norm(anim.get_path_name()) if anim else "none"
+    check(anim_path == expected_anim, "%s anim_to_play=%s != %s" % (label, anim_path, expected_anim))
+    check(bool(data.get_editor_property("saved_looping")), "%s animation_data.saved_looping is False" % label)
+    check(bool(data.get_editor_property("saved_playing")), "%s animation_data.saved_playing is False" % label)
+    check(abs(float(data.get_editor_property("saved_play_rate")) - 1.0) <= 1e-4,
+          "%s saved_play_rate=%s != 1.0" % (label, data.get_editor_property("saved_play_rate")))
+    check(abs(float(data.get_editor_property("saved_position"))) <= 1e-4,
+          "%s saved_position=%s != 0.0" % (label, data.get_editor_property("saved_position")))
+    if isinstance(anim, unreal.AnimSequence):
+        length = float(anim.get_editor_property("sequence_length"))
+        wanted = float(anim_layout["models"][stem]["stats"]["duration_s"])
+        check(abs(length - wanted) <= 0.01, "%s anim length %.4f != %.4f" % (label, length, wanted))
+    model = models.get(stem, {})
+    slots = mesh_asset.get_editor_property("materials") if isinstance(mesh_asset, unreal.SkeletalMesh) else []
+    check(len(slots) >= 1, "%s skeletal mesh has no material slots" % label)
+    for index in range(len(slots)):
+        slot_name = str(slots[index].get_editor_property("material_slot_name"))
+        material = slots[index].get_editor_property("material_interface")
+        mat_path = norm(material.get_path_name()) if material else "none"
+        expected, _ = expected_slot_mic(stem, model, slot_name, index, len(slots))
+        check(expected is not None and mat_path == expected,
+              "%s slot %d %r material=%s != %s" % (label, index, slot_name, mat_path, expected))
+    location = actor.get_actor_location()
+    wanted = proposed["ue_location"]
+    check(abs(location.x - wanted[0]) <= 0.01 and abs(location.y - wanted[1]) <= 0.01
+          and abs(location.z - wanted[2]) <= 0.01,
+          "%s location=(%.4f,%.4f,%.4f) != %s" % (label, location.x, location.y, location.z, wanted))
+    scale = actor.get_actor_scale3d()
+    wanted_scale = proposed["ue_scale"]
+    check(abs(scale.x - wanted_scale[0]) <= 0.001 and abs(scale.y - wanted_scale[1]) <= 0.001
+          and abs(scale.z - wanted_scale[2]) <= 0.001,
+          "%s scale=(%.5f,%.5f,%.5f) != %s" % (label, scale.x, scale.y, scale.z, wanted_scale))
+    rotation = actor.get_actor_rotation()
+    yaw_delta = (rotation.yaw - float(proposed["ue_yaw_deg"]) + 180.0) % 360.0 - 180.0
+    check(abs(yaw_delta) <= 0.1, "%s yaw=%.3f != %.3f" % (label, rotation.yaw, proposed["ue_yaw_deg"]))
+    cast_shadow = bool(comp.get_editor_property("cast_shadow"))
     check(cast_shadow == bool(proposed["cast_shadow"]),
           "%s cast_shadow=%s != %s" % (label, cast_shadow, proposed["cast_shadow"]))
     obj_ok += 1

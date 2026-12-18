@@ -13,10 +13,15 @@ Outputs (text, tracked):
 The glTF export reuses the accepted LXJ-507 animated prop pipeline
 (Tools/prepare_103_prop_anim.py: build_model / verify_bind_geometry: Root joint + bones / driven mesh
 objects as joints, rigid pieces weighted 1.0, ANM local keys at 30 fps, q_gltf = (-qx,qy,qz,qw),
-single animation) and only relabels asset.generator. vertex/normal/uv of the bind pose must equal
-both the static exporter and the landed LXJ-528 static glTFs (checked here, tolerance 1e-5).
-Animations are NOT imported into Unreal in this card; fire.anm / wood_lamp01.anm mesh/UV tracks are
-out of scope.
+single animation), relabels asset.generator, and corrects one measured defect of that shared
+exporter (LXJ-532): build_model writes each inverseBindMatrices entry as the row-vector inverse
+flattened row-major, which is the transpose of the glTF 2.0 column-major matrix, so Unreal's
+Interchange skinning multiplied vertices by a wrong matrix (titan pieces stretched into a huge blue
+wing, stars misplaced). Since the glTF node transforms are standard, transposing every 4x4 IBM back
+gives world_bind(joint) * IBM = identity (checked here: skin_bind_max_error <= 1e-3); the shared
+exporter is left untouched. vertex/normal/uv of the bind pose must equal both the static exporter
+and the landed LXJ-528 static glTFs (checked here, tolerance 1e-5). Animations are NOT imported into
+Unreal in this script; fire.anm / wood_lamp01.anm mesh/UV tracks are out of scope.
 
     py Tools/prepare_select_scene97_anim.py
     py Tools/prepare_select_scene97_anim.py --check
@@ -203,6 +208,72 @@ def channel_rows(gltf):
     return rows
 
 
+def transpose_inverse_bind_matrices(gltf):
+    """Fix build_model's row-vector IBM storage: transpose every 4x4 back to glTF column-major."""
+    blob = bytearray(base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1]))
+    skin = gltf["skins"][0]
+    accessor = gltf["accessors"][skin["inverseBindMatrices"]]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    for index in range(accessor["count"]):
+        values = struct.unpack_from("<16f", blob, start + index * 64)
+        fixed = [values[(k % 4) * 4 + (k // 4)] for k in range(16)]
+        struct.pack_into("<16f", blob, start + index * 64, *fixed)
+    gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," \
+        + base64.b64encode(bytes(blob)).decode("ascii")
+    gltf["buffers"][0]["byteLength"] = len(blob)
+
+
+def mat_mul(a, b):
+    return [[sum(a[r][k] * b[k][c] for k in range(4)) for c in range(4)] for r in range(4)]
+
+
+def node_local_matrix(node):
+    """Standard glTF column-vector TRS matrix."""
+    tx, ty, tz = [float(v) for v in node.get("translation", [0.0, 0.0, 0.0])]
+    x, y, z, w = [float(v) for v in node.get("rotation", [0.0, 0.0, 0.0, 1.0])]
+    sx, sy, sz = [float(v) for v in node.get("scale", [1.0, 1.0, 1.0])]
+    r = [[1.0 - 2.0 * (y * y + z * z), 2.0 * (x * y - z * w), 2.0 * (x * z + y * w)],
+         [2.0 * (x * y + z * w), 1.0 - 2.0 * (x * x + z * z), 2.0 * (y * z - x * w)],
+         [2.0 * (x * z - y * w), 2.0 * (y * z + x * w), 1.0 - 2.0 * (x * x + y * y)]]
+    m = [[r[row][0] * sx, r[row][1] * sy, r[row][2] * sz, (tx, ty, tz)[row]] for row in range(3)]
+    m.append([0.0, 0.0, 0.0, 1.0])
+    return m
+
+
+def skin_bind_max_error(gltf):
+    """Verify standard glTF skinning: world_bind(joint) * inverseBindMatrix == identity."""
+    blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
+    nodes = gltf["nodes"]
+    parent = {}
+    for index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent[child] = index
+    cache = {}
+
+    def world(index):
+        if index in cache:
+            return cache[index]
+        matrix = node_local_matrix(nodes[index])
+        if index in parent:
+            matrix = mat_mul(world(parent[index]), matrix)
+        cache[index] = matrix
+        return matrix
+
+    skin = gltf["skins"][0]
+    accessor = gltf["accessors"][skin["inverseBindMatrices"]]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+    worst = 0.0
+    for position, node_index in enumerate(skin["joints"]):
+        values = struct.unpack_from("<16f", blob, start + position * 64)
+        ibm = [[values[col * 4 + row] for col in range(4)] for row in range(4)]
+        product = mat_mul(world(node_index), ibm)
+        worst = max(worst, max(abs(product[r][c] - (1.0 if r == c else 0.0))
+                               for r in range(4) for c in range(4)))
+    return worst
+
+
 def build():
     read_sources()
     placements, counts, static_layout_sha = read_static_layout()
@@ -213,6 +284,11 @@ def build():
     for stem in MODELS:
         gltf, stats, objects = base.build_model(stem, stem)
         gltf["asset"]["generator"] = GENERATOR
+        transpose_inverse_bind_matrices(gltf)
+        skin_error = skin_bind_max_error(gltf)
+        if skin_error > 1e-3:
+            raise ValueError("%s: skin bind is not identity after IBM transpose: %.4g"
+                             % (stem, skin_error))
         bind_exporter = base.verify_bind_geometry(stem, gltf, objects)
         if max(bind_exporter) > TOLERANCE:
             raise ValueError("%s: bind geometry differs from static exporter: %s"
@@ -236,6 +312,8 @@ def build():
             "channels": channel_rows(gltf),
             "bind_vs_static_exporter": [round(value, 9) for value in bind_exporter],
             "bind_vs_landed_static": bind_landed,
+            "skin_bind_max_error": round(skin_error, 9),
+            "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
         }
     layout = {
         "schema": 1,

@@ -646,6 +646,12 @@
    "reason": "2026-12-18 LXJ-529 first SlateInspector MCP probe passed the unregistered short toolset name 'SlateInspectorToolset'; the registered name is 'SlateInspectorToolset.SlateInspectorToolset' (mcp.py --top list_toolsets). LogToolsetRegistry logged the lookup error and the probe was retried with the full name; client-side probe misuse, not a project error.",
    "recorded": "2026-12-18",
    "count": 1
+  },
+  {
+   "pattern": "FGlobalImportStore:AddPackageRef: Found reference to previously missing package /Game/Moxiang/Skeletal/SelectScene97/",
+   "reason": "2026-12-18 LXJ-532 self-inflicted repair in the open editor: the first Interchange import of star_001_anim/97_titan_mang_anim used the pre-IBM-fix glTFs, so the 10 new /Game/Moxiang/Skeletal/SelectScene97 assets were deleted with EditorAssetLibrary.delete_directory and reimported at the same paths from the corrected glTFs. LogStreaming logged 4 references to previously missing packages (2 SkeletalMesh + 2 AnimSequence) at 16:42:14 while the reimport resolved them; the check script passes and the assets exist; not a project runtime error.",
+   "recorded": "2026-12-18",
+   "count": 4
   }
 ]
 }

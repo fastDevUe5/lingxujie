@@ -1524,5 +1524,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L110",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "glTF inverseBindMatrices 必须是列主序：prepare_103_prop_anim.build_model 写成 row-vector 转置，UE 蒙皮被拉伸变形",
+    "evidence": "2026-12-18 LXJ-532：首轮导入 2 个 *_anim.gltf 后 PIE 截图显示 97_titan_mang 蓝色部件被拉成覆盖画面中央的巨大翼/刃、星点错位；解析落盘 glTF：以标准列主序读 IBM 时 world_bind(node TRS) * IBM != I（titan 4.53–11.2、star 16–71.5，Root 0），转置后误差 6.7e-8–2.3e-7；标准列主序 LBS 全帧复算 t=0 bbox 与 LXJ-528 静态 bounds 相符（star 0.001 m、titan 0.01 m 为 ANM frame0 自身偏差）、最大位移 star 9.04 m/titan 0.86 m；在 prepare_select_scene97_anim.py 导出后转置回列主序并加 W*IBM==I 自检（skin_bind_max_error 2.3e-7/9e-8），重新导入后 PIE 截图恢复正常。同一缺陷存在于共享 prepare_103_prop_anim.py 输出：LXJ-507 落盘 Saved/CharMakePropAnim/gltf/login_flower00.gltf 实测 W*Mcol 误差 4.56 vs 转置 0.054（未修，下一卡）。",
+    "rule": "glTF skinned 导出后必须验证标准列主序 skinning：world_bind(node TRS) * IBM == I（误差 <=1e-3）且 t=0 LBS 蒙皮 bbox == 静态 bounds，并在 PIE 截图目视蒙皮外形；raw 顶点相等或 SkeletalMesh.get_bounds() 相等不能证明蒙皮正确（后者是导出的 LOD bounds）。IBM 存储是列主序（translation 在第 12–14 项），不要原样写入 row-vector 逆矩阵。",
+    "check": "py Tools/prepare_select_scene97_anim.py --check -> SELECT_SCENE97_ANIM_PREPARE: PASS (2 models: star_001 20v/10tri 5ch 599f 19.9333s, 97_titan_mang 158v/208tri 6ch 85f 2.8000s; 10 animated placements; bind geometry == static)",
+    "repro": "py Saved/scratch/lxj532_verify_anim_skin.py -> SELECT_SCENE97_ANIM_SKIN_VERIFY: PASS (star_001 bind_err=2.3e-07 t0_bbox_err=0.001 max_move=9.04m; 97_titan_mang bind_err=9e-08 t0_bbox_err=0.01 max_move=0.86m)",
+    "second_check": "bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 ... actors=42；浮窗 PIE SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0；截图 Saved/Screenshots/LXJ532_select_scene97_anim.png 目视 Titan 蓝刃正常（无巨翼）、两帧蓝刃/星点位置不同",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L111",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "编辑器内删除并同路径重导刚生成的错误资产会产生 FGlobalImportStore previously-missing-package 警告，需要精确 allowlist 计数",
+    "evidence": "2026-12-18 LXJ-532：首轮错误导入的 10 个 /Game/Moxiang/Skeletal/SelectScene97 资产在编辑器内先销毁 42 个 actor 再 EditorAssetLibrary.delete_directory 删除（assets before=10 remaining=0），随后 builder 重导修正版 glTF；16:42:14 LogStreaming 对 2 个 SkeletalMesh + 2 个 AnimSequence 旧路径打 4 条 FGlobalImportStore:AddPackageRef: Found reference to previously missing package /Game/Moxiang/Skeletal/SelectScene97/... 警告；重导后 check PASS、资产存在；log_allowlist.json 加 1 条 pattern 覆盖该前缀 count=4 后 log_scan RESULT 0。",
+    "rule": "自己刚生成、尚未投入使用的资产需修正重导时，可以直接删除同路径重导，但预期 LogStreaming 会为旧包引用打警告；allowlist 只按精确路径前缀加 1 条并写明删除/重导原因与 count（=实际条数），不要为省事放宽到全局模式。",
+    "check": "bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)",
+    "repro": "grep -a 'FGlobalImportStore:AddPackageRef' Saved/Logs/LingXuJie.log | tail -4（4 条 SelectScene97 路径，时间 16:42:14）",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

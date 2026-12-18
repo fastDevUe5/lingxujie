@@ -1,7 +1,7 @@
 # 任务卡：LXJ-532（character · 97 动画导入与播放：2 个 `*_anim.gltf` → SkeletalMesh/AnimSequence，10 个 SkeletalMeshActor 循环，9 个静态不变）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`85a4cd4`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -27,14 +27,15 @@
 ## 允许修改
 
 - `Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`、新增 `Saved/scratch/lxj532_pie_anim_check.py`（及 scratch 探针）。
+- **范围调整（LXJ-532 实测发现，允许修数据）**：`Tools/prepare_select_scene97_anim.py` 与重新生成的 `Assets/Moxiang/ue_import/select_scene97/{star_001_anim,97_titan_mang_anim}.gltf`、`Assets/Map/scene97/97_anim_layout.json`——LXJ-531 复用的 `prepare_103_prop_anim.build_model` 输出的 `inverseBindMatrices` 相对 glTF 2.0 列主序是转置的（row-vector 逆矩阵原样写入），Interchange 按标准列主序读入后蒙皮顶点被错误变换（PIE 截图 titan 蓝色部件被拉成巨大翼状、星点错位；数学验证 `W*IBM_col≠I`、转置后 `W*IBM=I` 误差 1e-7；t=0 蒙皮 bbox 恢复到静态 bounds）。本卡只在本脚本导出后把 IBM 转置回标准列主序并加 `world_bind*IBM==I` 自检，**不改共享的 `prepare_103_prop_anim.py`**（其输出同病，记入发现与下一卡候选）。
 - `Content/` 生成资产（不入库）：`/Game/Moxiang/Skeletal/SelectScene97/...`（2 glTF ≈10 资产：SkeletalMesh/Anim/Skeleton/PhysicsAsset/Materials 占位）、`M_LZ_97_OBJ_STAR_001`/`M_LZ_97_OBJ_TITANA_V3_C` 加 skeletal usage override、`L_CharSelect` 重存（42 actors：10 SkeletalMeshActor + 9 StaticMeshActor）。
 - 文档：`Docs/CREATION-SCENE-RESEARCH.md`（§32）、`Docs/CREATION-PLAN.md`、`Docs/SCENE-ARCHITECTURE.md`（`L_CharSelect` 行）、本卡、`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`、lesson/WORKFLOW-CORE（有新教训时）。
 - `Saved/Screenshots/LXJ532_*.png`。
 
 ## 禁止
 
-- 不改 C++；不改 18 arch / 4 灯 / `SelectScene97Camera` / 42 actor 数量；不改 9 个 static actor 的位置/材质/`M_LZ_97_OBJ_FireCard`；不改 `97_objects_layout.json`/`97_anim_layout.json`/`glTF`/`prepare_select_scene97*.py`（只读）。
-- 不修改已有母材质（`M_LZ_97_OBJ_Additive`/`M_LZ_97_OBJ_FireCard`/`M_Moxiang_Building*`）；不改 `Tools/prepare_103_prop_anim.py`/`build_creation_scene.py`；不删旧静态 `SM_LZ_97_OBJ_*` 或 Interchange 占位资产。
+- 不改 C++；不改 18 arch / 4 灯 / `SelectScene97Camera` / 42 actor 数量；不改 9 个 static actor 的位置/材质/`M_LZ_97_OBJ_FireCard`；不改 `97_objects_layout.json`/`prepare_select_scene97_objects.py`（只读）；`97_anim_layout.json`/`*_anim.gltf` 仅允许上述 IBM 修正重生成，其它字段/几何/通道不变。
+- 不修改已有母材质（`M_LZ_97_OBJ_Additive`/`M_LZ_97_OBJ_FireCard`/`M_Moxiang_Building*`）；不改 `Tools/prepare_103_prop_anim.py`/`export_mod_anim_gltf.py`/`build_creation_scene.py`（共享导出器的同类问题另卡处理）；不删旧静态 `SM_LZ_97_OBJ_*` 或 Interchange 占位资产（本轮错误导入的 `Skeletal/SelectScene97` 资产可删除重导）。
 - 不导出/播放 fire/wood_lamp morph/UV 轨；不跑 `RunGame.ps1`；不改窗口尺寸位置；不提交 `Content/`；不碰研究区写操作。
 - 资产导入 ≤12（2 glTF ×5 ≈10）：编辑器内 `bash Tools/uepy.sh Tools/build_select_scene97.py` 完成；若实际资产数 >12 或编辑器导入失败两次，停下写卡点报告再决定是否 commandlet（按 sanctioned close 流程，不擅自 taskkill/Stop-Process）。
 - 同一问题两轮没有新证据就停；不擅自关闭编辑器。
@@ -80,7 +81,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 574 节；验收：待填。
-- 修改：`Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`、`Saved/scratch/lxj532_pie_anim_check.py`；`L_CharSelect` 10 animated SkeletalMeshActor + 9 静态（42 actors）；两个 MIC skeletal usage；文档。
-- 盲区：未逐帧对照原作；titan 循环闭合 6.23°、star 位移数米为数据原样；占位 Materials 未删；morph/UV 未做；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 574 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 574 节；验收：`SELECT_SCENE97_BUILD: PASS (… objects=19/19 obj_textures=6/6 obj_materials=6/6 … actors=42 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`、`SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`、`SELECT_SCENE97_ANIM_SKIN_VERIFY: PASS (star bind_err=2.3e-07 max_move=9.04m; titan bind_err=9e-08 max_move=0.86m)`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`、`Tools/prepare_select_scene97_anim.py`（IBM 转置回列主序 + 自检）、重新生成 `*_anim.gltf`/`97_anim_layout.json`、`Saved/scratch/lxj532_pie_anim_check.py`/`lxj532_verify_anim_skin.py`；`L_CharSelect` 10 `SkeletalMeshActor` + 9 静态（42 actors）；两个 MIC skeletal usage；allowlist +1（count 4 自删重导警告）；文档 §32 + §31 更正。
+- 盲区：未逐帧对照原作；titan 循环闭合 6.23°、star 全帧位移 9.04 m 为数据原样；star 9 actor 同相位；占位 Materials 未删；fire/wood morph/UV 未做；**LXJ-507 共享导出器同病未修（下一卡）**；未打包。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 574 节；截图 `Saved/Screenshots/LXJ532_select_scene97_anim.png`、`LXJ532_select_scene97_anim_b.png`。

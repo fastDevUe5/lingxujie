@@ -101,6 +101,15 @@ FIRE_SHEET_ROWS = 2
 FIRE_FPS = 30.0
 FIRE_EMISSIVE = 1.6
 FIRE_BOTTOM_FADE = 0.06
+# LXJ-532: star_001 (9 placements) and 97_titan_mang (1 placement) are animated (LXJ-531 glTFs), so
+# their glTF models are imported through the accepted LXJ-507 Interchange path as SkeletalMesh +
+# AnimSequence and placed as looping SkeletalMeshActors. The two MICs used by those skeletal meshes
+# need the SkeletalMesh usage override (LXJ-524 / L104). The 9 other placements (fire, wood_lamp01)
+# stay StaticMeshActors; the old static SM_LZ_97_OBJ_STAR_001 / 97_TITAN_MANG assets are kept.
+ANIM_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_anim_layout.json")
+ANIM_ROOT = "/Game/Moxiang/Skeletal/SelectScene97"
+ANIM_MESH_PREFIX = "SK_LZ_97_OBJ_"
+SKELETAL_USAGE_TEXTURES = ("star_001", "titana_v3_c")
 
 
 def log(text):
@@ -566,6 +575,194 @@ def ensure_additive_material():
     return material
 
 
+def slot_key(text):
+    return "".join(ch if ch.isalnum() else "_" for ch in str(text).lower())
+
+
+def planned_slot_mic(model, ordered, by_name, slot_name, index, slot_count):
+    key = slot_key(slot_name)
+    mic = by_name.get(key)
+    if mic is None:
+        for name_key, candidate in by_name.items():
+            if slot_key(name_key) in key:
+                mic = candidate
+                break
+    if mic is None and len(ordered) == slot_count:
+        mic = ordered[index]
+    if mic is None and len(ordered) == 1:
+        mic = ordered[0]
+    return mic
+
+
+def ensure_skeletal_usage(material, name):
+    """LXJ-524 / L104: a MIC used by a SkeletalMesh needs the SkeletalMesh usage override."""
+    if material is None:
+        return
+    try:
+        library = unreal.MaterialEditingLibrary
+        usage = unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH
+        if library.has_material_usage(material, usage):
+            return
+        library.set_material_usage_override(material, usage, True, True)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        log("material %s: enabled SkeletalMesh usage" % name)
+    except Exception as error:  # noqa: BLE001
+        log("material %s: could not set SkeletalMesh usage: %s" % (name, error))
+
+
+def anim_asset_paths(gltf_stem):
+    """Interchange glTF layout measured by the LXJ-507 pilot: <root>/<stem>/<stem>/SkeletalMeshes/."""
+    name = ANIM_MESH_PREFIX + gltf_stem.upper()
+    folder = "%s/%s/%s/SkeletalMeshes" % (ANIM_ROOT, gltf_stem, gltf_stem)
+    return ("%s/%s.%s" % (folder, name, name), "%s/%s_Anim.%s_Anim" % (folder, name, name))
+
+
+def anim_assets_in_folder(gltf_stem):
+    folder = "%s/%s" % (ANIM_ROOT, gltf_stem)
+    mesh = anim_asset = None
+    for path in unreal.EditorAssetLibrary.list_assets(folder, recursive=True, include_folder=False):
+        asset = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(asset, unreal.SkeletalMesh) and mesh is None:
+            mesh = asset
+        elif isinstance(asset, unreal.AnimSequence) and anim_asset is None:
+            anim_asset = asset
+    return mesh, anim_asset
+
+
+def import_object_anim(stem):
+    """Import select_scene97/<stem>_anim.gltf through Interchange (LXJ-507 animated prop path).
+
+    Existing SkeletalMesh + AnimSequence are reused, never rebuilt. Returns (mesh, anim, imported).
+    """
+    gltf_stem = stem + "_anim"
+    mesh_path, anim_path = anim_asset_paths(gltf_stem)
+    mesh = unreal.EditorAssetLibrary.load_asset(mesh_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(mesh_path) else None
+    anim_asset = unreal.EditorAssetLibrary.load_asset(anim_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(anim_path) else None
+    if isinstance(mesh, unreal.SkeletalMesh) and isinstance(anim_asset, unreal.AnimSequence):
+        return mesh, anim_asset, False
+    if unreal.EditorAssetLibrary.does_asset_exist(mesh_path) and not isinstance(mesh, unreal.SkeletalMesh):
+        log("%-24s %s exists but is not a SkeletalMesh; leaving it alone" % (stem, mesh_path))
+        return None, None, False
+    source = os.path.join(OBJ_IMPORT_DIR, "%s.gltf" % gltf_stem)
+    if not os.path.exists(source):
+        log("%-24s MISSING animated glTF %s (run py Tools/prepare_select_scene97_anim.py)" % (
+            stem, source))
+        return None, None, False
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "%s/%s" % (ANIM_ROOT, gltf_stem)
+    task.destination_name = ANIM_MESH_PREFIX + gltf_stem.upper()
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s animated glTF import failed: %s: %s" % (stem, type(error).__name__, error))
+        return None, None, False
+    try:
+        unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(
+            ["%s/%s" % (ANIM_ROOT, gltf_stem)], True, False)
+    except Exception:  # noqa: BLE001 - the scan is a convenience
+        pass
+    mesh = unreal.EditorAssetLibrary.load_asset(mesh_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(mesh_path) else None
+    anim_asset = unreal.EditorAssetLibrary.load_asset(anim_path) if \
+        unreal.EditorAssetLibrary.does_asset_exist(anim_path) else None
+    if not isinstance(mesh, unreal.SkeletalMesh) or not isinstance(anim_asset, unreal.AnimSequence):
+        mesh, anim_asset = anim_assets_in_folder(gltf_stem)
+    if not isinstance(mesh, unreal.SkeletalMesh) or not isinstance(anim_asset, unreal.AnimSequence):
+        log("%-24s animated glTF import produced mesh=%s anim=%s" % (stem, mesh, anim_asset))
+        return None, None, False
+    log("%-24s imported animated mesh=%s anim=%s <- %s" % (
+        stem, mesh.get_name(), anim_asset.get_name(), source))
+    return mesh, anim_asset, True
+
+
+def bind_object_anim_slots(stem, model, mesh, mats, overrides=None):
+    """Point the skeletal mesh's material slots at the object MICs (saved on the mesh asset)."""
+    def planned(texture_stem):
+        key = texture_stem.lower()
+        if overrides and key in overrides:
+            return overrides[key]
+        return mats.get(key)
+
+    ordered = [planned(entry["texture_stem"]) for entry in model["materials"]]
+    by_name = {entry["texture_stem"].lower(): ordered[index]
+               for index, entry in enumerate(model["materials"])}
+    slots = mesh.get_editor_property("materials")
+    rebuilt = []
+    changed = 0
+    for index, slot in enumerate(slots):
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        current = slot.get_editor_property("material_interface")
+        current_path = norm_path(current.get_path_name()) if current is not None else None
+        mic = planned_slot_mic(model, ordered, by_name, slot_name, index, len(slots))
+        item = unreal.SkeletalMaterial()
+        item.set_editor_property("material_slot_name", slot_name)
+        if mic is not None and current_path != norm_path(mic.get_path_name()):
+            item.set_editor_property("material_interface", mic)
+            changed += 1
+        else:
+            item.set_editor_property("material_interface", current)
+        rebuilt.append(item)
+    if changed:
+        mesh.set_editor_property("materials", rebuilt)
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    problems = []
+    slots = mesh.get_editor_property("materials")
+    if not slots:
+        problems.append("%s animated mesh has no material slots" % stem)
+    for index, slot in enumerate(slots):
+        slot_name = str(slot.get_editor_property("material_slot_name"))
+        current = slot.get_editor_property("material_interface")
+        current_path = norm_path(current.get_path_name()) if current is not None else "none"
+        mic = planned_slot_mic(model, ordered, by_name, slot_name, index, len(slots))
+        planned_path = norm_path(mic.get_path_name()) if mic is not None else "none"
+        if mic is None or current_path != planned_path:
+            problems.append("%s animated slot %d %r -> %s planned=%s" % (
+                stem, index, slot_name, current_path, planned_path))
+    return changed, [str(slot.get_editor_property("material_slot_name")) for slot in slots], problems
+
+
+def place_animated_object(row, mesh, anim_asset):
+    """One animated 97 object: SkeletalMeshActor looping its AnimSequence (same as LXJ-507 props)."""
+    proposed = row["proposed"]
+    label = "%s%s_L%d" % (OBJ_LABEL_PREFIX, row["model"].upper(), row["line"])
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor = subsystem.spawn_actor_from_class(
+        unreal.SkeletalMeshActor,
+        unreal.Vector(*proposed["ue_location"]),
+        unreal.Rotator(pitch=0.0, yaw=float(proposed["ue_yaw_deg"]), roll=0.0))
+    if actor is None:
+        log("animated placement %s spawn failed" % label)
+        return None
+    actor.set_actor_label(label)
+    component = actor.get_component_by_class(unreal.SkeletalMeshComponent)
+    if component is None:
+        log("animated placement %s has no SkeletalMeshComponent" % label)
+        return None
+    component.set_skeletal_mesh_asset(mesh)
+    component.set_editor_property("cast_shadow", bool(proposed["cast_shadow"]))
+    component.set_animation_mode(unreal.AnimationMode.ANIMATION_SINGLE_NODE)
+    # FSingleAnimationPlayData is what serializes with the actor (LXJ-507): transient Play state is
+    # lost on load, AnimationData is applied by Initialize().
+    data = component.get_editor_property("animation_data")
+    data.set_editor_property("anim_to_play", anim_asset)
+    data.set_editor_property("saved_looping", True)
+    data.set_editor_property("saved_playing", True)
+    data.set_editor_property("saved_position", 0.0)
+    data.set_editor_property("saved_play_rate", 1.0)
+    component.set_editor_property("animation_data", data)
+    component.set_animation(anim_asset)
+    component.play(True)
+    actor.set_actor_scale3d(unreal.Vector(*proposed["ue_scale"]))
+    return actor
+
+
 def build_objects(bm):
     layout = json.load(open(OBJECTS_JSON, encoding="utf-8"))
     masters = {
@@ -607,6 +804,8 @@ def build_objects(bm):
         if material is not None:
             materials_ok += 1
             mats[stem] = material
+            if stem in SKELETAL_USAGE_TEXTURES:
+                ensure_skeletal_usage(material, OBJ_MAT_PREFIX + upper)
         log("obj %-18s texture=%s material=%s kind=%s" % (
             stem, texture.get_name(), material.get_name() if material is not None else "none", kind))
 
@@ -641,15 +840,52 @@ def build_objects(bm):
         log("obj %-18s mesh=%s slots=%s changed=%d problems=%d" % (
             stem, mesh.get_name(), slot_names, changed, len(problems)))
 
+    anim_layout = json.load(open(ANIM_JSON, encoding="utf-8"))
+    anim_rows = {row["line"]: row for row in anim_layout.get("animated_placements", [])}
+    anim_meshes = {}
+    for stem in sorted(anim_layout.get("models", {})):
+        model = layout["models"].get(stem)
+        if model is None:
+            slot_problems.append("%s animated model missing from 97_objects_layout.json" % stem)
+            continue
+        mesh, anim_asset, imported = import_object_anim(stem)
+        if mesh is None or anim_asset is None:
+            slot_problems.append("%s animated mesh/anim missing" % stem)
+            continue
+        changed, slot_names, problems = bind_object_anim_slots(stem, model, mesh, mats)
+        slot_problems.extend(problems)
+        anim_meshes[stem] = (mesh, anim_asset)
+        log("obj %-18s animated mesh=%s anim=%s length=%.4fs slots=%s changed=%d problems=%d imported=%s" % (
+            stem, mesh.get_name(), anim_asset.get_name(),
+            float(anim_asset.get_editor_property("sequence_length")), slot_names, changed,
+            len(problems), imported))
+
     placed = 0
+    animated_placed = 0
+    static_placed = 0
     for row in layout["placements"]:
         stem = row["model"]
+        proposed = row["proposed"]
+        label = "%s%s_L%d" % (OBJ_LABEL_PREFIX, stem.upper(), row["line"])
+        if row["line"] in anim_rows:
+            pair = anim_meshes.get(stem)
+            if pair is None:
+                log("animated placement %s has no mesh/anim" % label)
+                continue
+            actor = place_animated_object(row, pair[0], pair[1])
+            if actor is None:
+                continue
+            placed += 1
+            animated_placed += 1
+            log("placement %s (animated %s) loc=(%.2f,%.2f,%.2f) yaw=%.2f scale=(%.4f,%.4f,%.4f) shadow=%s" % (
+                label, pair[1].get_name(), proposed["ue_location"][0], proposed["ue_location"][1],
+                proposed["ue_location"][2], proposed["ue_yaw_deg"], proposed["ue_scale"][0],
+                proposed["ue_scale"][1], proposed["ue_scale"][2], proposed["cast_shadow"]))
+            continue
         mesh = meshes.get(stem)
         if mesh is None:
             log("placement line %d %s has no mesh" % (row["line"], stem))
             continue
-        proposed = row["proposed"]
-        label = "%s%s_L%d" % (OBJ_LABEL_PREFIX, stem.upper(), row["line"])
         actor = bm.place(mesh, None, label, quiet=True)
         if actor is None:
             log("placement %s spawn failed" % label)
@@ -662,12 +898,15 @@ def build_objects(bm):
         if component is not None:
             component.set_editor_property("cast_shadow", bool(proposed["cast_shadow"]))
         placed += 1
+        static_placed += 1
         log("placement %s loc=(%.2f,%.2f,%.2f) yaw=%.2f scale=(%.4f,%.4f,%.4f) shadow=%s" % (
             label, proposed["ue_location"][0], proposed["ue_location"][1],
             proposed["ue_location"][2], proposed["ue_yaw_deg"], proposed["ue_scale"][0],
             proposed["ue_scale"][1], proposed["ue_scale"][2], proposed["cast_shadow"]))
-    log("objects: %d of %d placed (%d textures, %d materials, %d slot problems)" % (
-        placed, len(layout["placements"]), textures_ok, materials_ok, len(slot_problems)))
+    log("objects: %d of %d placed (animated=%d/%d skeletal, static=%d; %d textures, %d materials, "
+        "%d slot problems)" % (
+            placed, len(layout["placements"]), animated_placed, len(anim_rows), static_placed,
+            textures_ok, materials_ok, len(slot_problems)))
     for item in slot_problems[:16]:
         log("  OBJ_PROBLEM: %s" % item)
     return placed, textures_ok, materials_ok, slot_problems

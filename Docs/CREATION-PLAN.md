@@ -506,3 +506,21 @@ SubUV 在动）；`SELECT_PANEL: PASS failures=0`；`log_scan RESULT 0`、`prefl
 PASS (2 glTF: star_001 5ch/599f/19.9333s, 97_titan_mang 6ch/85f/2.8s; bind geometry == static; 10 animated placements)`；`log_scan
 RESULT 0`、`preflight ready`。盲区：未导入/播放（下一卡）；未逐帧对照原作；titan 循环闭合最大 6.23°；fire/wood_lamp morph/UV 轨未做；
 未打包。证据见第 573 节。
+
+
+**选角场景 97 动画导入与播放（LXJ-532，2026-12-18 实测）**：`Tools/build_select_scene97.py` 经 Interchange 导入 2 个 `*_anim.gltf` →
+`/Game/Moxiang/Skeletal/SelectScene97/<stem>_anim/<stem>_anim/SkeletalMeshes/SK_LZ_97_OBJ_{STAR_001,97_TITAN_MANG}_ANIM{,_Anim,_Skeleton,
+_PhysicsAsset}`（10 资产），骨骼槽绑 `M_LZ_97_OBJ_STAR_001`/`M_LZ_97_OBJ_TITANA_V3_C`，两 MIC 补 `MATUSAGE_SKELETAL_MESH` override；
+10 个 animated placements（titan L13、star L22–L30）用 `SkeletalMeshActor`（`ANIMATION_SINGLE_NODE` + `AnimationData` looping/playing +
+`SetAnimation`/`Play(true)`，同 label/变换/cast_shadow），9 个 static 不变，42 actors。**实测发现并修正 IBM 转置缺陷**：
+`prepare_103_prop_anim.build_model` 的 `inverseBindMatrices` 是 row-vector 转置（标准列主序下 `W*IBM≠I`，titan 4.5–11.2/star 16–71.5），
+首轮导入后 PIE 截图 titan 蓝色部件被拉成巨翼、星点错位；`Tools/prepare_select_scene97_anim.py` 导出后转置回列主序并加 `W*IBM==I` 自检
+（误差 star 2.3e-7/titan 9e-8），重生成 2 glTF（74,260/34,791 B）与 `97_anim_layout.json`（7,408 B，加 `skin_bind_max_error`）；
+`Saved/scratch/lxj532_verify_anim_skin.py` 独立 LBS → `SELECT_SCENE97_ANIM_SKIN_VERIFY: PASS (star_001 bind_err=2.3e-07 t0_bbox_err=0.001
+max_move=9.04m; 97_titan_mang bind_err=9e-08 t0_bbox_err=0.01 max_move=0.86m)`；**LXJ-507 的 `login_flower00.gltf` 同病（err_std 4.56）
+未修，列下一卡**。清掉首轮 10 个错误资产重导后：`SELECT_SCENE97_BUILD: PASS (… objects=19/19 … actors=42 saved=True)`；`SELECT_SCENE97:
+PASS failures=0 | arch=18/18 objects=19/19 … actors=42`；PIE 两阶段 `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10
+advancing=10 moved=10 problems=0`（dt=1.896 s；star max_dloc 234.4cm；titan 231.6cm/35.87°）；`SELECT_PANEL: PASS`；截图
+`LXJ532_select_scene97_anim.png`（1,217,849 B）与 `_b.png`（1,222,507 B，sha 不同，蓝刃/星点两帧不同、外观正常）；`log_scan RESULT 0`（allowlist +1
+count 4 自删重导警告）、`preflight ready`。盲区：未逐帧对照原作；star 全 actor 同步相位；占位 Materials 未删；fire/wood morph/UV 未做；未打包。
+证据见第 574 节。

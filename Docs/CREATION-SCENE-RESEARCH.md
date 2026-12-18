@@ -1324,3 +1324,69 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：**未导入 UE、未播放**（下一卡：Interchange → SkeletalMesh + AnimSequence + SkeletalMeshActor 单节点循环）；无原作选角截图
   逐帧对照；titan 循环闭合 0.32–6.23° 可能有轻微跳变（数据原样）；star 5 条位置轨 19.93 s 内相对首帧最大位移 3.96–9.04 m（原数据，
   是否会飞进/飞出当前机位需导入播放后目视）；`fire.anm`/`wood_lamp01.anm` 的 morph/UV 轨未做；未打包/cook。
+
+- **LXJ-532 更正**：上面 `star_001_anim.gltf` / `97_titan_mang_anim.gltf` 的 `inverseBindMatrices` 原为转置存储（glTF 需列主序），
+  UE 蒙皮会变形；LXJ-532 已在 `prepare_select_scene97_anim.py` 导出后转置修正并重新生成（两文件字节数不变 74,260 / 34,791 B，
+  sha256 与 `97_anim_layout.json`（7,408 B，新增 `skin_bind_max_error`/`inverse_bind_matrices`）随内容更新），详见 §32 与第 574 节。
+
+
+## 32. LXJ-532：选角场景 97 动画导入与播放（10 个 SkeletalMeshActor 循环；发现并修正 IBM 转置缺陷，2026-12-18 实测）
+
+- 改动（`Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`、`Saved/scratch/lxj532_pie_anim_check.py`）：按 `97_anim_layout.json`
+  导入 2 个动画 glTF（`AssetImportTask`，同 `build_creation_scene.import_anim_prop`）→ `/Game/Moxiang/Skeletal/SelectScene97/<stem>_anim/
+  <stem>_anim/SkeletalMeshes/SK_LZ_97_OBJ_<GLTF_STEM>_ANIM` + `_Anim`/`_Skeleton`/`_PhysicsAsset` + `Materials/` 占位（2 glTF = 10 资产）：
+  `SK_LZ_97_OBJ_STAR_001_ANIM`（Anim 19.9333 s）、`SK_LZ_97_OBJ_97_TITAN_MANG_ANIM`（Anim 2.8 s）；骨骼网格材质槽用 `USkeletalMesh.materials`
+  （`unreal.SkeletalMaterial`）绑到 `M_LZ_97_OBJ_STAR_001`（槽 `star_001_tga`）/ `M_LZ_97_OBJ_TITANA_V3_C`（槽 `titana_v3_c_tif`）并保存网格；
+  `M_LZ_97_OBJ_STAR_001`/`M_LZ_97_OBJ_TITANA_V3_C` 补 `MATUSAGE_SKELETAL_MESH` override（`MEL.has_material_usage`/
+  `set_material_usage_override(mic, usage, True, True)` + 保存，L104）。10 个 animated placements（line 13 `97_titan_mang`、line 22–30 `star_001`）
+  用 `SkeletalMeshActor`（同 label/变换/cast_shadow、`ANIMATION_SINGLE_NODE`、`AnimationData` anim_to_play + saved_looping/playing=True +
+  saved_position=0 + saved_play_rate=1、`SetAnimation`+`Play(true)`）；9 个 static（fire 8 + wood_lamp01 1）保持 `StaticMeshActor`；旧静态
+  `SM_LZ_97_OBJ_STAR_001`/`SM_LZ_97_OBJ_97_TITAN_MANG` 保留未删；`L_CharSelect` 42 actors。
+- **发现并修正 IBM 转置（实测）**：首轮导入后 PIE 截图里 `97_titan_mang` 的蓝色部件被拉成覆盖画面中央的巨大翼/刃、星点错位。根因：
+  LXJ-531 复用的 `prepare_103_prop_anim.build_model` 把 `inverseBindMatrices` 写成 row-vector 逆矩阵（转置）而不是 glTF 2.0 的列主序；
+  标准列向量数学检查 `world_bind(node TRS) * IBM_col_major` 离单位阵很大（titan 4.53–11.2、star 16–71.5，Root 0），转置后误差
+  6.7e-8–2.3e-7；**LXJ-507 落盘 `Saved/CharMakePropAnim/gltf/login_flower00.gltf` 同病**（err_std 4.56 vs 转置 0.054）。修正只在本脚本：
+  `Tools/prepare_select_scene97_anim.py` 新增 `transpose_inverse_bind_matrices`（每个 4×4 转置回列主序）+ `skin_bind_max_error` 自检
+  （≤1e-3；实测 star 2.3e-7、titan 9e-8），layout 增加 `skin_bind_max_error` 与 `inverse_bind_matrices` 说明；重新生成
+  `star_001_anim.gltf`（74,260 B）、`97_titan_mang_anim.gltf`（34,791 B）、`97_anim_layout.json`（7,408 B，哈希随内容更新；几何/通道未变）。
+  `--check` PASS；新独立探针 `Saved/scratch/lxj532_verify_anim_skin.py` 用标准列主序 LBS 全帧复算 → `SELECT_SCENE97_ANIM_SKIN_VERIFY:
+  PASS (star_001 bind_err=2.3e-07 t0_bbox_err=0.001 max_move=9.04m; 97_titan_mang bind_err=9e-08 t0_bbox_err=0.01 max_move=0.86m)`
+  （t=0 蒙皮 bbox 对静态 bounds；titan 0.01 m/star 0.001 m 为 ANM frame0 自身偏差；共享 `prepare_103_prop_anim.py` 未改）。
+  在编辑器内清掉首轮错误导入的 10 个资产（先销毁 42 actor，`EditorAssetLibrary.delete_directory("/Game/Moxiang/Skeletal/SelectScene97")`
+  → assets before=10, remaining=0）后重跑 builder 重导修正版（16:42:13–14 落盘 10 资产），`select_scene97_check.py` 首跑即 PASS。
+- **验证**：`bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18
+  objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（日志 `animated=10/10 skeletal,
+  static=9`、`length=2.8000s`/`19.9333s`、`enabled SkeletalMesh usage` ×2、slots bound changed=1）；`bash Tools/uepy.sh
+  Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19
+  lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`（新增：2 骨骼网格/Anim 资产+时长±0.01+skeleton
+  +槽材质、2 MIC skeletal usage+override、10 个 SkeletalMeshActor 的 mesh/anim/单节点/AnimationData 四项/时长/槽材质/变换/cast_shadow、9 个
+  静态 actor 回归）；浮窗 PIE 两阶段 `bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py` → `SELECT_SCENE97_ANIM_PIE: PASS
+  animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`（phase2 dt=1.896 s；9 个 star max_dloc=234.438 cm/drot 0；
+  titan max_dloc=231.562 cm/max_drot=35.87°）；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；SlateInspector Snapshot（PIE ref
+  `w30`）→ `Screenshot` → `Saved/Screenshots/LXJ532_select_scene97_anim.png`（1,217,849 B）与 `…_anim_b.png`（1,222,507 B，间隔约 2 s，
+  sha256 `c4e710f0…` vs `17cc59c6…` 不同）：Titan 正常（蓝刃在右肩、无巨翼变形）、两帧蓝刃姿态与星点位置不同；`StopPIE` → `Status.ps1`：
+  editor pid 1080、level L_CharSelect 42 actors、camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none（场景机位）；落盘
+  `SK_LZ_97_OBJ_97_TITAN_MANG_ANIM` 120,697 B / `_Anim` 122,676 B / `_Skeleton` 4,477 B / `_PhysicsAsset` 14,124 B / `Materials/titanA_v3_c_tif`
+  67,480 B（16:42:13）；`SK_LZ_97_OBJ_STAR_001_ANIM` 83,787 B / `_Anim` 377,559 B / `_Skeleton` 7,279 B / `_PhysicsAsset` 14,459 B /
+  `Materials/star_001_tga` 67,696 B（16:42:14）；`L_CharSelect.umap` 81,897 B（16:42:14）；`bash Tools/log_scan.sh` → `RESULT: 0`
+  （加 1 条 allowlist：`FGlobalImportStore:AddPackageRef: Found reference to previously missing package /Game/Moxiang/Skeletal/SelectScene97/`
+  count 4——删除并同路径重导首轮资产时 LogStreaming 对 2 mesh + 2 anim 旧引用的警告，资源已重建、check PASS）；`py Tools/preflight.py`
+  `PREFLIGHT: ready`；`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK`。
+- 官方机制三问：
+  1. 官方机制：沿用 LXJ-507 官方动画路径——glTF 2.0 `skins`（标准列主序 `inverseBindMatrices`）+ `animations` LINEAR → Interchange
+     `AssetImportTask` 导入 `SkeletalMesh`/`Skeleton`/`PhysicsAsset`/`AnimSequence`；`USkeletalMesh.materials`（`FSkeletalMaterial`）绑定 MIC；
+     MIC 用 `MaterialEditingLibrary.set_material_usage_override(..., MATUSAGE_SKELETAL_MESH, True, True)`（L104）；场景 `ASkeletalMeshActor` +
+     `USkeletalMeshComponent::SetAnimationMode(EAnimationMode::AnimationSingleNode)` + `SetAnimation` / `Play(true)` + `FSingleAnimationPlayData`
+     （`AnimationData` 保存 looping/playing/rate/position，加载时 `Initialize()` 应用）；检查读回 `SkeletalMesh.skeleton`/`materials`、
+     `AnimSequence.sequence_length`、`AnimationData`、`Component.get_bone_transform`。
+  2. 官方名字：`InterchangeGenericAssetsPipeline` / `AssetImportTask`、`USkeletalMesh` / `USkeleton` / `UAnimSequence` / `UPhysicsAsset`、
+     `unreal.SkeletalMaterial`、`USkeletalMeshComponent.set_skeletal_mesh_asset` / `set_animation_mode` / `set_animation` / `play` /
+     `is_playing` / `get_position` / `get_num_bones` / `get_bone_name` / `get_bone_transform`、`EAnimationMode::AnimationSingleNode`、
+     `FSingleAnimationPlayData`、`UStaticMesh`/`USkeletalMesh` 材质槽、`MaterialEditingLibrary.has_material_usage` /
+     `set_material_usage_override`、`EditorAssetLibrary.delete_directory`、`SlateInspectorToolset`。
+  3. 与官方差：无绕路；但 **LXJ-507 共享导出器 `prepare_103_prop_anim.build_model` 的 IBM 转置缺陷**只在 97 脚本里事后修正（共享文件未改），
+     LXJ-507 的 7 个动画道具（L_CharMake 11 个 SkeletalMeshActor）同样使用该输出，存在同风险，已列下一卡修正/验证；占位 `Materials/`
+     资产未删；PIE 相位读回对 PIE 实例瞬态设 `ALWAYS_TICK_POSE_AND_REFRESH_BONES`（同 LXJ-507 L082）；`fire.anm`/`wood_lamp01.anm` morph/UV 轨未做。
+- 盲区：未与固定客户端实际播放画面逐帧对照（时间/四元数约定沿用 LXJ-507）；`star_001` 19.93 s 循环内相对首帧最大位移 9.04 m（LBS 全帧
+  实测）、titan 0.86 m，属数据原样；titan 循环闭合差 6.23° 可能有轻微跳变；`star_001` 的 9 个 actor 共享同一动画资产与同一相位（同步漂浮）；
+  `wood_lamp01` 火槽仍静态全 UV additive 且在画外；导入占位 Materials 未删；灯光/机位仍推断；未打包/cook。

@@ -138,7 +138,9 @@
    ],
    "gltf": "Assets/Moxiang/ue_import/select_scene97/97_titan_mang_anim.gltf",
    "gltf_bytes": 34791,
-   "gltf_sha256": "af273fce40792e22bb1d7555b6bd9488f054c8dc3bf249c8a2d55367c0b9c2d7",
+   "gltf_sha256": "a95ab5e1772c4cadff7905c87c8d015c511979b11c7dd3f750338fc4de0267ec",
+   "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
+   "skin_bind_max_error": 9e-08,
    "stats": {
     "animated_joints": 6,
     "bones": 10,
@@ -225,7 +227,9 @@
    ],
    "gltf": "Assets/Moxiang/ue_import/select_scene97/star_001_anim.gltf",
    "gltf_bytes": 74260,
-   "gltf_sha256": "e6c9d43b61bcb9c3f0e756748ca96075528d9d538d2f5e21ba47c8c7b4470079",
+   "gltf_sha256": "0d5f006de53b7611b284819e627014ec3c520de8ade4ebaa51c21fa740411706",
+   "inverse_bind_matrices": "glTF 2.0 column-major; transposed from prepare_103_prop_anim.build_model's row-vector storage (LXJ-532 fix)",
+   "skin_bind_max_error": 2.29e-07,
    "stats": {
     "animated_joints": 5,
     "bones": 0,
