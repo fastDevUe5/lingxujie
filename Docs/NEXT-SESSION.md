@@ -16466,3 +16466,83 @@ py Tools/preflight.py
 3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
 4. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 590. LXJ-548 完成：audit_scene masked/NO_V_FLIP 改为 L_ReplicaMap17 口径（13 masked 桶 + 2 NO_V_FLIP 桶真实检查，2026-12-18）
+
+### 结论
+
+- **LXJ-548 完成（`audit_scene.py` masked / NO_V_FLIP 两项改为 `L_ReplicaMap17` 口径，不再空转）**：LXJ-547 时这两项仍按旧主图
+  `17_arch.json`（96 个 `MX_LZ_*` 标签）匹配，`L_ReplicaMap17` 桶标签是 `stm_material_###`（105）+ terrain → 0 匹配空转。修复仅改
+  `Tools/audit_scene.py`：
+  - **masked 回退**（17_arch 标签与关卡 actor 0 匹配时）：读 `Saved/ReplicaMapMaterials/17/materials_plan.json` 的 `stm.rows`
+    `masked: true` 的桶（LXJ-485/486：源材质 `.tif/.TIF` 且贴图解析成功 → masked master，共 **13** 桶）逐桶查槽 0 根材质
+    `blend_mode == BLEND_MASKED` 并检查桶 actor 存在。过程发现：若按 `import_plan.json` 的 `material_names` 后缀 `.tif/.TIF` 直接
+    取会得 14 桶，其中 `stm_material_096`=`test4.TIF` 源贴图缺失 → `master: flat`/`MI_unresolved`（非 masked），会误报 FAIL；
+    改按 materials_plan 的 13 桶为正确口径。
+  - **NO_V_FLIP 回退**：读 `Saved/ReplicaMapImport/17/import_plan.json` 的 stm `material_names` 基名识别 `jp_light00`/`n_grass_002`
+    两桶（`stm_material_043`/`stm_material_035`），要求槽 0 `BaseTex` 指向 `/Game/Replica/Textures/Map/<stem>__tif`
+    （新增 `_base_tex()`：优先 `MaterialEditingLibrary.get_material_instance_texture_parameter_value`，回退
+    `texture_parameter_values` 属性链）。旧主图 17_arch 分支保留。
+  - 输出行追加 `(masked_expected=N source=...)` / `(checked=N source=...)`，不再把 0 匹配当通过。
+- **回归**（`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py`：加载 `L_ReplicaMap17` → 只读审计 → 恢复 `L_CharSelect`/相机）：
+  `actors: 287`、`MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、
+  `WorldGrid/empty material slots: 0 []`、`hidden actors: 0 []`、
+  `masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan)`、
+  `NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan)`、
+  `props below ground: 0 []`、`RESULT: PASS`、`LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes`。
+- **收尾**：`bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera
+  2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、
+  windows none；截图（SlateInspector `{"ref":"w1"}`）`Saved/Screenshots/LXJ548_after_audit.png`（970,978 B）；
+  `py Tools/verify_prop_yaw_maps.py` 仍 PASS；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；门禁
+  `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`（125 lessons；
+  本卡无新错误，未加 lesson）。
+- **官方机制三问**：① 机制 = 编辑器只读审计读当前关卡 actor 材质 + 冻结计划账本（`materials_plan.json`/`import_plan.json`）做期望；
+  `MaterialEditingLibrary.get_material_instance_texture_parameter_value` 取 MIC 参数（官方 UMG/材质编辑 API）；② 名字 =
+  `Tools/audit_scene.py::{_base_tex, masked/NO_V_FLIP blocks}`、`MATERIALS_PLAN`、`IMPORT_PLAN`、`MaterialEditingLibrary`；
+  ③ 差 = 无新绕路；仅把 17_arch 旧标签口径在 0 匹配时切到 `L_ReplicaMap17` 的冻结计划口径。
+- **文档同步**：`Docs/SKILL-MAP-RECON.md` 自检清单 audit_scene 项改为实际 13 masked / 2 NO_V_FLIP 检查与来源；
+  `Docs/DATA-MAP.md` §7 期望输出与工具表 audit_scene 行同步。
+
+### 验证（可复制）
+
+```bash
+bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py
+# 实测：LXJ547_AUDIT_WRAP: loaded L_ReplicaMap17=True previous=/Game/Maps/L_CharSelect
+#       actors: 287
+#         MX_LZ_ 0 | MX_OBJ_ 121
+#       props vs table: expected 121 actual 121 missing 0 extra 0
+#       WorldGrid/empty material slots: 0 []
+#       hidden actors: 0 []
+#       masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan)
+#       NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan)
+#       props below ground: 0 []
+#       RESULT: PASS
+#       LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+py Tools/verify_prop_yaw_maps.py
+# 实测：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：`audit_scene.py` 在 `L_ReplicaMap17` 上 masked 13 桶根材质真实断言 `BLEND_MASKED`（含缺失桶检测）、NO_V_FLIP 2 桶
+  `BaseTex` 真实断言指向 `__tif` 资产（`checked=2`）；其余检查（props 121 对冻结 ledger、空槽 0、隐藏 0、被埋 0 用真实 HFL）与旧主图
+  17_arch 分支保留；包装器恢复 `L_CharSelect`/相机、截图、Status、数据侧回归、门禁；SKILL/DATA-MAP 同步。
+- **盲区**：`test4.TIF` 桶（`stm_material_096`，源贴图缺失 → flat/`MI_unresolved`）未纳入 masked 断言（按 materials_plan
+  `masked=false` 不检查，也未断言其 flat 材质）；masked/NO_V_FLIP 新口径依赖 Saved 本地派生账本 `materials_plan.json`/
+  `import_plan.json`（缺失会报 failure/0 检查）；旧主图 17_arch 分支未在旧关卡重测；未做 PIE/打包。
+
+### 下一步候选（按可靠性排序）
+
+1. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+2. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+3. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
+4. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 保留旧主图 17_arch 分支实测（map_rebuild，小项）。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
