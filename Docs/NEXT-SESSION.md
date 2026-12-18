@@ -15217,3 +15217,48 @@ py Tools/preflight.py
 2. **97 灯光/机位视觉细化（可选，等 owner 看截图后定）**：可加洞内火光/点光或调整天光强度/机位构图；目前为项目 daylight 基线推断。
 3. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
 4. **登录图 94 场景重建（资料未导入）**；**世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）。
+
+## 570. LXJ-528 完成：选角场景 97 放置对象数据落盘（4 静态 glTF + 19 条摆放计划，2026-12-18）
+
+### 结论
+
+- **LXJ-528 完成（选角场景 97 放置对象数据落盘：4 组 MOD → 静态 glTF + 纹理/动画元数据 + 19 条摆放计划）**：新增 `Tools/prepare_select_scene97_objects.py`，冻结 `97.map` + 4 组 `.chr/.mod/.anm` 共 13 个源 SHA-256（沿用 LXJ-526 冻结值），复用 `prepare_103_props.parse_mod_objects/material_metadata` + `export_mod_gltf.build_gltf(..., bake_base=False)` 导出 4 个静态 glTF 到 `Assets/Moxiang/ue_import/select_scene97/`：`fire.gltf`（1 prim/4v/2tri、1 材质 `skull_flame01`）、`star_001.gltf`（5 prim/20v/10tri、1 材质 `star_001`、5 条 position tracks）、`wood_lamp01.gltf`（22 prim/697v/62tri、22 材质记录去重 4：`dg_lamp04/skull_flame01/lamp_wood2/lamp_wood`）、`97_titan_mang.gltf`（2 prim/316v/208tri、1 材质 `titana_v3_c`、6 条 rotation tracks）；写 `Assets/Map/scene97/97_objects_layout.json`（source 哈希 + models stats/材质/primitive 材质顺序/ANM track 摘要 + 6 张贴图存在性 + 19 条 placement raw/建议 UE 变换）。本卡不改 C++/关卡/Content/编辑器。
+- 数据事实：4 组模型 `objects/meshes/bones`：fire 1/1/0、star_001 5/5/0、wood_lamp01 6/6/0、97_titan_mang 11/1/10；bounds (m)：fire `(-0.401,-0.177,0.001)-(0.396,2.094,0.001)`、star_001 `(-8.625,2.149,-4.0)-(7.542,4.591,3.446)`、wood_lamp01 `(-0.523,-0.069,-0.439)-(0.44,3.178,0.464)`、97_titan_mang `(-1.852,0.338,0.227)-(1.199,3.941,2.79)`；6 张 PNG 在 `Assets/Moxiang/textures_png/` 全存在（`dg_lamp04/lamp_wood/lamp_wood2/skull_flame01/star_001/titanA_v3_c.png`）；`97.map` 19 条对象：`star_001.chr`×9、`fire.chr`×8、`97_titan_mang.chr`×1、`wood_lamp01.chr`×1；建议 UE 变换按 103/map17 约定（`ue_location=[x,-z,y]`、`ue_scale=[sx,sz,sy]`、`ue_yaw_deg=(deg(angle)+180)%360`、`cast_shadow=!(flags&0x2)`；每行带 `not scene-validated` note；如 titan `(10308.80,-12841.30,68.28)` scale `(2.751,4.451,2.921)` yaw `235.5769`；fire scale 含负 `sz=-1.39331`）。
+- 验证：`py Tools/prepare_select_scene97_objects.py --check` → `SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)`；独立探针 `py Saved/scratch/lxj528_verify_objects.py` → `SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)`；`git status` 仅 1 个工具 + 4 glTF + 1 JSON + Docs。
+- 过程/偏差：独立探针首跑报 `PROBLEM: missing textures ['titanA_v3_c']`——`prepare_103_props.material_metadata` 的 `texture_stem` 统一小写为 `titana_v3_c`，而 `EXPECTED_TEXTURES` 用了真实 PNG 名 `titanA_v3_c`；把期望表改小写 key、PNG 真实文件名用 `os.listdir` 大小写不敏感映射记录到 `texture_png` 后重生成，两脚本 PASS（L107 enforced measured；`--check` 修复前漏报，说明独立探针必要）。
+- 门禁：`bash Tools/log_scan.sh` `RESULT: 0`、`py Tools/preflight.py` `PREFLIGHT: ready`、`bash Tools/audit_tooling.sh` `RESULT: clean`、`py Tools/audit_data.py` matches FIXED_PAYLOAD_17、`py Tools/harvest_skill.py --check` up to date、`py Tools/retro.py check` OK (107 lessons, L107 enforced measured)。无编辑器/重启。
+
+### 官方机制三问
+
+1. **官方机制**：数据层只读复用研究区 `legacy_maps.parse_map`、`export_mod_anim_gltf.parse_anm` 与项目既有纯 Python 导出器 `prepare_103_props.parse_mod_objects/material_metadata`、`export_mod_gltf.build_gltf(..., bake_base=False)`（同 103 道具导出路径；glTF 2.0 文本 + embedded base64 buffer，材质按 texture stem 去重）；`hashlib.sha256` 冻结 13 源；`--check` 重算与落盘 glTF/JSON 逐字节比较。
+2. **官方名字**：`legacy_maps.parse_map`、`export_mod_anim_gltf.parse_anm`、`prepare_103_props.parse_mod_objects`/`material_metadata`、`export_mod_gltf.build_gltf`、`hashlib.sha256`、`json.dumps`。
+3. **与官方差**：无绕路；不把 TW 源码当依据；4 组模型都以**静态 bind pose** 导出，**不导出 `.anm` 动画**（仅记录 track 计数/名字/关键帧数）；建议 UE 变换按项目 103/map17 实测约定推导，旋转/负 scale/flags 未在 `L_CharSelect` 场景验证，不写成事实；材质 `masked/透明/发光` 语义未证（`titana_v3_c` metadata masked True 仅记录）。
+
+### 验证
+
+```bash
+py Tools/prepare_select_scene97_objects.py --check
+# 实测：SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)
+py Saved/scratch/lxj528_verify_objects.py
+# 实测：SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 落盘文件：`Assets/Moxiang/ue_import/select_scene97/fire.gltf`（1,299 B）、`star_001.gltf`（4,862 B）、`wood_lamp01.gltf`（14,772 B）、`97_titan_mang.gltf`（11,960 B）；`Assets/Map/scene97/97_objects_layout.json`（27,344 B）。
+- 独立探针检查：4 个 glTF JSON 可解析、primitive/顶点/三角/材质计数与 layout 一致、buffer 为 `data:application/octet-stream;base64,`、glTF sha256 与 layout 一致、每 primitive 均有 POSITION min/max、19 条 placement 计数 `{star_001.chr:9, fire.chr:8, 97_titan_mang.chr:1, wood_lamp01.chr:1}`、6 张纹理 present 且 `texture_png` 文件存在、source 哈希 13 项存在。
+- 门禁：`log_scan 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (107 lessons, L107 enforced measured)`。
+
+### 覆盖与盲区
+
+- **覆盖**：13 个固定客户端源哈希校验；4 个静态 glTF 生成（顶点/三角/primitive/去重材质/bounds/哈希/embedded buffer）；6 张纹理存在与大小写匹配；19 条 placement 计数与 raw/建议 UE 值；`--check` 逐字节复算 + 独立探针交叉验证。
+- **盲区**：**不导出 `.anm` 动画**（glTF 全是静态 bind pose；fire/wood 0 tracks，star 5 position，titan 6 rotation；运行时动画/特效另卡）；**4 个模型未导入 UE、未摆入 `L_CharSelect`**（下一卡）；建议 UE 变换（location/scale/yaw、负 scale、`rotation_4` 轴角语义、flags 0x2/0x4）未在场景验证；`masked/透明/发光/双面` 语义未证；无原作截图对照；未做打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **97 放置对象导入与摆放（下一卡）**：官方 commandlet 导入 4 个 glTF（`SM_LZ_97_OBJ_*`）与 6 张 PNG（`T_LZ_97_OBJ_*`）→ 6 个 `M_LZ_97_OBJ_*` MIC（`titana_v3_c` masked 可参考 97.stm / `masked` True）；按 `97_objects_layout.json` 的 19 条 placements 摆 actors（translation/scale/yaw 先用 proposed 值；按 PIE 截图核对朝向/负 scale/尺寸并校正，更新 builder 常量与 97 场景检查）；`select_scene97_check.py` 扩展 + PIE 截图 + 文档。
+2. **97 模型动画/特效（可选，后续）**：star_001 5 条 position tracks / 97_titan_mang 6 条 bone rotation tracks 可评估导出 glTF 动画并在 UE 播放（fire/wood ANM 0 tracks）；需先确认原作表现。
+3. **97 灯光/机位视觉细化（等 owner 看截图后定）**：当前为 daylight+SkyLight 2.5 推断基线；可加洞内火光/点光。
+4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究；**登录图 94 场景资料未导入**；**世界玩家外观/持械动作（等 owner 决定）**。
