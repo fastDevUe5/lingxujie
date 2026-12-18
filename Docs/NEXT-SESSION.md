@@ -15705,3 +15705,50 @@ py Tools/preflight.py
 - 卡片初稿把 `97_titan_mang.mod` material[1] ambient `0x0a0a0a` 误读为 `0xa0a0a0` 且漏乘全局环境光 `0xff202020`，给出 0.5257/1.0；执行中用独立探针按固定文件原始字节复算并修正为 0.0425/0.1255，卡片目标/检查/文档已同步改，教训写入 L117。
 - `MaterialEditingLibrary.set_material_instance_scalar_parameter_value` 在本绑定成功时也返回 False（实测读回 0.5257 已生效），builder 改为写入后读回比较；未用返回值判失败。
 - `log_scan` 报 `LogHttp: Retry 1 on https://api.openai.com/v1/chat/completions` x128 超旧上限 100；日志实测为本编辑器会话 MCP/automation 调用触发离线 OpenAI chat 重试（当前 54 min 128 条，SemanticSearch 报告两个 API key 缺失），非工程错误；更新 `Assets/Map/log_allowlist.json` 该条 reason/date/count（100→300 会话上限）后 `log_scan RESULT 0`。
+
+## 580. LXJ-538 完成：固定 CN 渲染器 VL/VLS/BillBoard 反汇编复核 + 97 EFFECT 自发光/ billboard 材质修正（2026-12-18）
+
+### 结论
+
+- **LXJ-538 完成（固定 CN `SS3DRendererForMuk.dll` VL/VLS/BillBoard 渲染路径复核 + 97 对象 EFFECT 自发光与 billboard 材质修正）**：用 Ghidra 反汇编固定 CN 渲染器（sha `75d65e76…`）：网格类工厂 `0x6400ecf0`（`flags&0xF==3`→CLM alloc 0x94/ctor `0x64001ba0`；`flags&0xF0==0x30`→CBillBoardObject alloc 0x68/ctor `0x6400a0e0`/vtable `0x6403f80c`；rigid `0x100`→CVLS alloc 0xb8/ctor `0x64004f80`/vtable `0x6403f628`；否则 CVL alloc 0x5c/ctor `0x64003cf0`/vtable `0x6403f5fc`），三张 vtable slot6(+0x18)=Render：`0x64004450`（VL）、`0x64005300`（VLS）、`0x6400a2a0`（BillBoard）。① VL Render：`D3DRS_LIGHTING TRUE`（`0x6400480c`）、`NORMALIZENORMALS TRUE`、按面组从材质 +0x24 拷贝 17 dword `D3DMATERIAL8`；无 `SELF_ILLUMIN` 属性(0x2) 时若渲染标志 `RENDER_TYPE_SELF_ILLUMIN`(0x80) 置位 → Emissive=Diffuse（`0x640048e5` `f6 40 68 02` / `0x640048eb` `8a 84 24 a0 01 00 00 84 c0`），否则 Emissive=renderer+0x400（ctor 清零 `param_1[0x100..0x102]`=0）；`SetMaterial`（dev vtable +0xa8）、`BeginAlphaMeshObject(2)`、stage0/1 `COLOROP=MODULATE(4)`（`0x640049f4`/`0x64004a0b`），结束 lighting FALSE。② VLS Render：`ALPHABLEND FALSE`、stage0 MODULATE（`0x64005368`）、stage1 DISABLE（`0x640053ae`）、无 LIGHTING TRUE。③ BillBoard Render：stage0 MODULATE（`0x6400a33b`）、stage1 DISABLE（`0x6400a348` 一带）、无 LIGHTING TRUE（init `0x6400d3ad` SetRenderState(0x89,0)）；VB 由 `FUN_6400a5b0`→`FUN_640067b0(stride 0x14, usage 8, FVF 0x102 [XYZ|TEX1 无 diffuse], pool 1)` 创建 → D3DTA_DIFFUSE 默认白；additive flag `0x104` 走 `BeginAlphaMeshObject(1)` 的 `SRCALPHA/ONE`；无 SubUV/emissive 倍率/底边淡出；meshFlag<0 才关 ZWRITEENABLE（star/wood pf00 是，fire 0x30 否）。
+- **EFFECT(0x2) 自发光改正**：固定 `97.map` 19 行 flags 实测 **14/19** 带 0x2（titan `1000002`、west 4 fire `1000002`、star×8 `1000006`、wood `1000002`；east 4 fire=0、star L30=0）→ `GXObject.cpp:107,112-115,214-225` `EFFECT→EnableAsEffect→EnableSelfIllumin`（渲染标志 0x80）→ VL `Emissive=Diffuse`：`titana_v3_c` mat0 `0x171717` + ambient `0x7a7a7a`×`0x20/255` = `0.150235`（142 面）、mat1 `0x171717` + `0x0a0a0a`×`0x20/255` = `0.095117`（66 面）→ 面加权 `0.132745` → **Factor 0.1327**（前值 0.0425 作废）；`dg_lamp04/lamp_wood/lamp_wood2` diffuse=ambient=`0xffffff` → `1+32/255` clamp **1.0**（前值 0.1255 作废）。**billboard 材质修正**：`M_LZ_97_OBJ_Additive` 原位重建为伽马α图 `Emissive(linear)=pow(saturate(pow(BaseTex.RGB,1/2.2) × BaseTex.A), 2.2)`（additive unlit two-sided，不设 disable_depth_test；旧图清空重建）；`fire` 模型槽去掉 FireCard override 直绑 `M_LZ_97_OBJ_SKULL_FLAME01`（静态原始 UV 子区单帧 × α additive，无 4×2@30fps SubUV/底边 6%/emissive 1.6/关深度测试）；`M_LZ_97_OBJ_FireCard`/`M_LZ_97_OBJ_FIRE` 旧资产保留但不再使用。
+- **验证**：`py Saved/scratch/lxj537_verify_fixed_pipeline.py` → `SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 d3d8 4DyuchiGXRenderer; classes VL=64004450 VLS=64005300 BillBoard=6400a2a0; 97.map lights=0 effects=14/19; titana_v3_c factor=0.13275 (0x17+0x7a*0x20/255 x142, 0x17+0x0a*0x20/255 x66); lamps factor=1.0 (clamped diffuse+ambient*0x20/255); billboard raw static texture*alpha additive)`（探针校验 DLL hash/PE/imports、工厂/vtable/关键机器码字节、VB stride/FVF、MOD 数据）；`bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)`（日志 `rebuilt additive unlit master M_LZ_97_OBJ_Additive with gamma-alpha graph`、`obj titana_v3_c baked Factor -> 0.1327`、`dg_lamp04/lamp_wood/lamp_wood2 baked Factor -> 1.0000`、`obj fire mesh=SM_LZ_97_OBJ_FIRE slots=['skull_flame01'] changed=1`）；`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38`；浮窗 PIE `lxj532_pie_anim_check.py` ×2 → `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`、`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ538_select_scene97_view.png`（542,718 B）/`LXJ538_select_scene97_pie.png`（796,902 B，PIE 窗 w89）；`StopPIE` → `lxj536_restore_view.py` 恢复机位 → `Status.ps1`：editor 38 actors、camera `11800,-7400,900 yaw -96 pitch 0.0`、windows none；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK`（118 lessons，L117 更新 + L118 新增 enforced measured）。
+- **过程与偏差**：探针初稿按卡片写 effects=15/19 实际固定 97.map 为 14/19（east 4 fire 与 star L30 flags=0），已改证据/卡片/文档；探针字节签名初版漏了指令间 `8b 55 00` 等偏移，按 DLL 字节实测修正。
+
+### 官方机制三问
+
+1. **固定/官方机制**：固定 CN 渲染器 D3D8 固定管线：VL（lighting TRUE + D3DMATERIAL8 + EFFECT self-illum Emissive=Diffuse）、VLS（lighting FALSE + stage0 MODULATE + 顶点色）、BillBoard（lighting off + 无 diffuse FVF 0x102 + stage0 MODULATE + 原始静态贴图×α additive）；UE 侧官方 `UMaterial` Unlit 图 + `UMaterialInstanceConstant` 标量参数近似。
+2. **官方名字**：`SS3DRendererForMuk.dll`（`4DyuchiGXRenderer.dll`）、`D3DRS_LIGHTING`/`D3DRS_AMBIENT`、`D3DMATERIAL8`、`FVF 0x102`、`M_LZ_97_OBJ_Additive`、`M_LZ_97_OBJ_Baked`、`MaterialEditingLibrary`、`EditorToolset.EditorAppToolset.CaptureViewport`、`SlateInspectorToolset.Snapshot/Screenshot`。
+3. **与旧做法差**：LXJ-537 漏掉 map EFFECT→EnableSelfIllumin（VL Emissive=Diffuse）与 BillBoard 固定状态（α、无 SubUV/倍率/fade），本卡按固定 CN 反汇编改正。
+
+### 验证
+
+```bash
+py Saved/scratch/lxj537_verify_fixed_pipeline.py
+# 实测：SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 d3d8 4DyuchiGXRenderer; classes VL=64004450 VLS=64005300 BillBoard=6400a2a0; 97.map lights=0 effects=14/19; titana_v3_c factor=0.13275 (0x17+0x7a*0x20/255 x142, 0x17+0x0a*0x20/255 x66); lamps factor=1.0 (clamped diffuse+ambient*0x20/255); billboard raw static texture*alpha additive)
+bash Tools/uepy.sh Tools/build_select_scene97.py
+# 实测：SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 隔 ~1 s 第 2 次
+# 实测（第 2 次）：SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 CN DLL hash/PE/imports/内部名、工厂与三 vtable slot6、VL/VLS/BillBoard Render 关键机器码字节（LIGHTING/stage COLOROP/self-illum 分支/meshFlag z-write/FVF 0x102 stride 0x14）、97.map lights=0/EFFECT 14/19、MOD 材质颜色与面组重算因子（titan 0.132745、lamp 1.0）；builder/check 读回 additive 伽马α图（Power 两指数/Saturate/Multiply/BaseTex/非 disable_depth_test）、4 MIC Factor、fire 槽直绑 additive MIC；PIE 动画 10/10 + 面板 PASS；两张新截图；恢复视口；门禁与 L117/L118。
+- **盲区**：`SS3DExecutiveForMuk.dll`/主客户端 exe 未反编译，EFFECT→EnableSelfIllumin 调用链用台服机制副本 + 固定 map flags；VL 顶点色 D3D8 浮点→8-bit 舍入未逐值模拟（连续公式）；`titana_v3_c` 两原始面组共用单 MIC 面加权近似；`wood_lamp01` Cone01 等 VL 加性火槽共享 billboard additive MIC（0.1255 环境因子未拆槽）；fire 在 UE additive 无 z 写入 vs 固定 fire 写 z 未拆；清屏黑/无灯为既定推断；无原作选角截图逐像素对照；未改 C++/未打包。
+
+### 下一步候选（按可靠性排序）
+
+1. 选角角色出场（character）：按 UI 5 槽在圆台舞台中央生成角色（创建角色 assets/FLXJCharacterDef 已有；数据/近景机位另卡；先查固定客户端选角角色摆放/镜头约束）。
+2. 97 残留近似（character）：wood_lamp01 Cone01 VL 加性槽拆 MIC/因子 0.1255；fire billboard UE 深度写入 vs 固定写 z；titan 双材质槽拆分（需重导 glTF，>12 资产走 commandlet/关编辑器）——按需另卡。
+3. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 +180 对非零角应为 180−deg(angle)。
+4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、登录图 94 场景资料未导入、世界玩家外观/持械动作、打包/cook。
