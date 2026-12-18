@@ -610,3 +610,17 @@ star×8、wood）→ VL 材质 Emissive=Diffuse：`titana_v3_c` Factor 修正 0.
 fire 槽直绑 additive MIC（静态原始 UV×α additive，不再用 LXJ-530 FireCard SubUV/1.6/fade，旧资产保留不用）。探针/构建/
 读回 PASS（`SELECT_SCENE97_FIXED_PIPELINE: PASS (... effects=14/19 ... titana_v3_c factor=0.13275 ... lamps factor=1.0 ... billboard raw static texture*alpha additive)`、`SELECT_SCENE97_BUILD: PASS (… actors=38 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … lights=none … actors=38`）；PIE 动画 10/10 + 面板 PASS；截图 `LXJ538_select_scene97_view.png`（542,718 B）/`LXJ538_select_scene97_pie.png`（796,902 B）；恢复机位；`log_scan RESULT 0`、`preflight ready`。盲区：EFFECT self-illum 调用链用机制副本+固定 flags；VL 8-bit 舍入未模拟；
 titan 单 MIC 加权近似；wood cone VL 加性槽与 fire UE 无 z-write 未拆；无原作截图对照；未改 C++/未打包。证据见第 580 节。
+
+**LXJ-540 选角场景改用固定 CN2025 103 客栈室内（2026-12-18 实测）**：自查 owner「预览区场景不像要复刻的客户端场景」→ 旧 `L_CharSelect` 97
+洞窟只来自台服源码 `CharSelect.cpp`（不可作依据），固定 CN2025 数据无 97→选角 证据；owner 2026-11-29 原作截图 ④创建、⑤选角均为室内（木地板/
+长桌长凳/酒坛/柱子/灯笼/楼梯 = 固定 103 A 聚落客栈大厅，L_CharMake 已建好）。`Tools/build_creation_scene.py` 加 `--select` 模式（L_CharSelect +
+`LXJSelectGameMode` + 103 场景 + `SelectSceneCamera` 位置 (2624,-1853,156)→(3160,-1850,96) FOV50 PLAYER0、无 preview stand-in）+ 新包装
+`Tools/build_select_scene.py` + 新检查 `Tools/select_scene_check.py`；删退役 97 工具三件。`LXJFrontEndModes.cpp` 选角出生点改客栈
+`SelectCharSpot()=(3160,-1880,0)`、面向相机、删 97 baked MID 覆盖（角色保留受光 `M_Char_*`）、check 改 lit 材质槽读回；Live Coding succeeded。
+验证：`build_select_scene.py` → `SELECT_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`；
+`select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4
+camera=SelectSceneCamera(PLAYER0) actors=62`；`charmake_scene_check.py` PASS；PIE 无 def `SELECT_CHAR: PASS no_def actors=0` + `SELECT_PANEL: PASS`；
+男剑 `SELECT_CHAR: PASS actors=3 … feet=-0.45 yaw=267.1 scale=(1.040,0.970,1.040) materials=12/12`；女拳 `actors=4 feet=-0.00 yaw=267.1
+materials=7/7`；截图 `LXJ540_select_scene_nodef.png`、`LXJ540_select_scene_pie.png`、`LXJ540_select_scene_female.png`（103 客栈 + 受光角色 + 面板）；
+恢复视口 (2624,-1853,156)、Status 62 actors/windows none；`log_scan RESULT 0`、`preflight ready`。盲区：固定 CN 主 exe 缺失，选角用 103 客栈及精确
+站位/相机为 owner 原作截图 + 固定 103 数据的推断，无逐像素对照。证据见第 582 节。

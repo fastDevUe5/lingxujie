@@ -1678,5 +1678,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L121",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "界面用哪张地图只能以固定 CN2025 数据 + owner 原作截图为准；台服源码推断出的场景映射先当 hypothesis，回头对证据",
+    "evidence": "2026-12-18 owner 反馈「预览区场景不像是要复刻的客户端场景」：L_CharSelect 旧 97 洞窟场景（LXJ-527..539）的唯一依据是台服源码 CharSelect.cpp 的 97 引用；固定 CN2025 数据无 97→选角 证据（97.map GX_LIGHT 0/GX_TRIGGER 0/无相机出生点；97.vcl 均值 ~100 暗洞 vs 103.vcl ~208），而 owner 2026-11-29 原作截图（NEXT-SESSION §333）④创建⑤选角均为室内客栈（木地板/长桌长凳/酒坛/柱子/灯笼/楼梯）= 固定 103 A 聚落客栈大厅（L_CharMake 已建好）。LXJ-540 把 L_CharSelect 重建为 103 客栈 + SelectSceneCamera，角色出生点改客栈 (3160,-1880,0)，PIE 截图与 LXJ533_charmake_creation.png 背景/机位一致。",
+    "rule": "给某个界面/状态选场景地图时，先列证据来源：只有固定 CN2025 数据（.map/.stm/.vcl/贴图/资产）与 owner 原作截图能作依据，台服源码只作线索；若某场景映射只有台服源码依据，标记为 hypothesis，动手前对照 owner 原作截图与固定数据（亮度/布局/同图）核实，不符就按固定证据重建并退役旧场景。",
+    "check": "bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62（断言 103 arch/props + 禁止 MX_LZ_97_* 标签）",
+    "repro": "grep -n 'SelectScene97Camera\\|ApplySelectBakedMaterials' Tools/build_creation_scene.py Tools/select_scene_check.py Source/LingXuJie/LXJFrontEndModes.cpp -> 无匹配（L_CharSelect 不再引用 97 场景或 baked MID）",
+    "second_check": "bash Tools/uepy.sh Tools/select_char_check.py（PIE）-> SELECT_CHAR: PASS actors=3|4 ... inn spot (3160,-1880,0) ... lit material slot(s)（角色在客栈出生、保留受光 M_Char_* 材质，不再用 97 baked MID）",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -12,11 +12,8 @@
 #include "Engine/DataTable.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/Texture.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Materials/Material.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/HUD.h"
@@ -539,31 +536,26 @@ namespace
 		return Actor;
 	}
 
-	// ---- LXJ-539: character select (L_CharSelect, map 97) ------------------------------------------
+	// ---- LXJ-539 / LXJ-540: character select (L_CharSelect, fixed map 103 inn scene) -------------
 	// The select dialog has five character slots; only slot 0 holds the committed FLXJCharacterDef
 	// (there is no persistence yet, slots 1-4 stay disabled). When a definition exists the created
-	// character stands on the round stage of map 97; without one the stage stays empty.
+	// character stands in the map-103 inn hall at the creation spot (3160, -1880, 0) facing the
+	// select camera; without one the inn stays empty.
 	//
-	// Placement comes from fixed data: 97.map has GX_LIGHT 0, GX_TRIGGER 0 and no camera or
-	// player-start field, but its floor discs 75_bottom_01/02/03 (97.stm + 97.vcl) are concentric
-	// at glTF (125.7563, 0.0029, -119.8005) m -> UE (clientX, -clientZ, clientY) =
-	// (12575.63, -11980.05, 0.29) cm (editor readback of the imported arch meshes agrees). The
-	// character faces the select camera; the camera actor in the world decides the yaw, with the
-	// LXJ-536 camera (11800,-7400,900) as fallback (facing yaw 189.6 deg, see the data probe).
-	// The fixed renderer treats the character as VL (MOD mesh flags 0/0x10: shade 0, not
-	// ALIGN_VIEW, not rigid) with MOD material diffuse/ambient 0xffffff and no SELF_ILLUMIN: with
-	// no map lights the VL path outputs texture * material ambient * global ambient (0xff202020) =
-	// texture * 0.12549 in gamma space (the same baked model as the 97 VL objects, L117/L118), so
-	// every slot becomes a runtime MID of /Game/Moxiang/M_LZ_97_OBJ_Baked with BaseTex = the
-	// texture its own material samples and Factor = 0.1255.
+	// LXJ-540: L_CharSelect is the fixed CN2025 map-103 indoor inn scene (the same scene as
+	// L_CharMake), not the 97 Titan cave used since LXJ-527. The owner's original client screenshots
+	// 4 (creation) and 5 (selection) are both the indoor inn (wood floor, long tables/stools, wine
+	// jars, pillars, lanterns, stairs = the 103 A-cluster hall); "select = 97" came only from the
+	// TW-source CharSelect.cpp, which the owner ruled out as evidence, and fixed CN2025 data does
+	// not link map 97 to character select. Spot and framing come from Tools/build_creation_scene.py
+	// (CHAR_SPOT / CAMERA_EYE / CAMERA_TARGET / SelectSceneCamera FOV 50). The character keeps its
+	// normal lit M_Char_* materials because this scene carries the project daylight like L_CharMake
+	// (the 97-scene baked ambient MID override is retired with the 97 scene).
 	const TCHAR* SELECT_CHAR_TAG = TEXT("SelectChar");
 	const TCHAR* SELECT_CHAR_BASE_TAG = TEXT("SelectCharBase");
 	const TCHAR* SELECT_CHAR_HAIR_TAG = TEXT("SelectCharHair");
 	const TCHAR* SELECT_CHAR_FACE_TAG = TEXT("SelectCharFace");
 	const TCHAR* SELECT_CHAR_WEAPON_TAG = TEXT("SelectCharWeapon");
-	const TCHAR* SELECT_BAKED_MASTER_PATH =
-		TEXT("/Game/Moxiang/M_LZ_97_OBJ_Baked.M_LZ_97_OBJ_Baked");
-	constexpr float SELECT_CHAR_BAKED_FACTOR = 0.1255f;
 	// Idle clip of the character's own motion list (man.chx / woman.chx slot 1, m001/w001). The
 	// creation screen's weapon stances are specific to CCharMake (LXJ-515) and not used here.
 	const TCHAR* PART_BASE_DEFAULT_CLIPS[SEX_COUNT] = {
@@ -571,9 +563,11 @@ namespace
 		TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseWstand_default.SK_CreationBaseWstand_default"),
 	};
 
-	FVector SelectStageCenter()
+	/** The creation-scene character spot (Tools/build_creation_scene.py CHAR_SPOT): inside the 103
+	 *  A-cluster inn hall, flat ground z=0. */
+	FVector SelectCharSpot()
 	{
-		return FVector(12575.63f, -11980.05f, 0.29f);
+		return FVector(3160.f, -1880.f, 0.f);
 	}
 
 	bool IsSelectCharActor(const AActor* Actor)
@@ -597,7 +591,7 @@ namespace
 		return nullptr;
 	}
 
-	/** The select scene's camera actor (SelectScene97Camera), or false when none is placed. */
+	/** The select scene's camera actor (SelectSceneCamera), or false when none is placed. */
 	bool FindSelectCameraLocation(UWorld* World, FVector& OutLocation)
 	{
 		if (!World)
@@ -625,58 +619,8 @@ namespace
 		return FMath::RadiansToDegrees(FMath::Atan2(Direction.X, -Direction.Y));
 	}
 
-	/** LXJ-539: replace every material slot of a mesh component with a runtime instance of the 97
-	 *  baked master: BaseTex = the texture the slot's own material samples (GetUsedTextures),
-	 *  Factor = the fixed VL ambient factor 0.1255. */
-	void ApplySelectBakedMaterials(UMeshComponent* Component, UMaterialInterface* Master,
-		int32& OutApplied, int32& OutTotal, int32& OutMissingTexture)
-	{
-		if (!Component || !Master)
-		{
-			return;
-		}
-		const int32 SlotCount = Component->GetNumMaterials();
-		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
-		{
-			UMaterialInterface* Current = Component->GetMaterial(Slot);
-			if (!Current)
-			{
-				continue;
-			}
-			++OutTotal;
-			TArray<UTexture*> Textures;
-			Current->GetUsedTextures(Textures);
-			UTexture* BaseTex = nullptr;
-			for (UTexture* Texture : Textures)
-			{
-				if (Texture)
-				{
-					BaseTex = Texture;
-					break;
-				}
-			}
-			if (!BaseTex)
-			{
-				++OutMissingTexture;
-				UE_LOG(LogTemp, Warning,
-					TEXT("[LingXuJie] SELECT: no base texture in slot %d material %s (%s)"),
-					Slot, *Current->GetName(), *Component->GetName());
-				continue;
-			}
-			UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(Master, Component);
-			if (!Instance)
-			{
-				continue;
-			}
-			Instance->SetTextureParameterValue(FName(TEXT("BaseTex")), BaseTex);
-			Instance->SetScalarParameterValue(FName(TEXT("Factor")), SELECT_CHAR_BAKED_FACTOR);
-			Component->SetMaterial(Slot, Instance);
-			++OutApplied;
-		}
-	}
-
-	/** LXJ-539: spawn the committed character (select dialog slot 0) on the 97 round stage. Called
-	 *  once per select world, on the tick that creates the select panel. */
+	/** LXJ-539 / LXJ-540: spawn the committed character (select dialog slot 0) at the 103 inn spot.
+	 *  Called once per select world, on the tick that creates the select panel. */
 	void SpawnSelectCharacter(UWorld* World)
 	{
 		if (!World || FindSelectCharBase(World))
@@ -694,14 +638,16 @@ namespace
 		const int32 Hair = FMath::Clamp<int32>(Definition.Hair, 0, HAIR_STYLE_COUNT - 1);
 		const int32 Face = FMath::Clamp<int32>(Definition.Face, 0, FACE_STYLE_COUNT - 1);
 		const int32 Weapon = FMath::Clamp<int32>(Definition.Weapon, 0, 5);
-		const FVector Stage = SelectStageCenter();
+		const FVector Spot = SelectCharSpot();
 
 		FVector CameraLocation = FVector::ZeroVector;
 		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
-		const float FacingYaw = bCameraFound ? FacingYawToward(Stage, CameraLocation) : 189.6f;
+		const float FacingYaw = bCameraFound
+			? FacingYawToward(Spot, CameraLocation)
+			: FacingYawToward(Spot, FVector(2624.f, -1853.f, 156.f));
 		const FRotator SpawnRotation(0.f, FacingYaw, MODEL_ROLL);
 
-		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Stage, SpawnRotation,
+		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Spot, SpawnRotation,
 			nullptr, PART_BASE_DEFAULT_CLIPS[Sex]);
 		if (!Base || !Base->GetSkeletalMeshComponent())
 		{
@@ -713,14 +659,14 @@ namespace
 		Base->Tags.Add(FName(SELECT_CHAR_BASE_TAG));
 		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
 
-		ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair], Stage,
+		ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair], Spot,
 			SpawnRotation, BasePose, nullptr);
 		if (HairActor)
 		{
 			HairActor->Tags.Add(FName(SELECT_CHAR_TAG));
 			HairActor->Tags.Add(FName(SELECT_CHAR_HAIR_TAG));
 		}
-		ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Sex][Face], Stage,
+		ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Sex][Face], Spot,
 			SpawnRotation, BasePose, nullptr);
 		if (FaceActor)
 		{
@@ -758,7 +704,7 @@ namespace
 		ASkeletalMeshActor* KwonActor = nullptr;
 		if (Weapon == PREVIEW_WEAPON_KWON_ROW)
 		{
-			KwonActor = SpawnPart(World, PREVIEW_WEAPON_KWON_MESHES[Sex], Stage, SpawnRotation, BasePose, nullptr);
+			KwonActor = SpawnPart(World, PREVIEW_WEAPON_KWON_MESHES[Sex], Spot, SpawnRotation, BasePose, nullptr);
 			if (KwonActor)
 			{
 				KwonActor->Tags.Add(FName(SELECT_CHAR_TAG));
@@ -789,52 +735,16 @@ namespace
 			KwonActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
 		}
 
-		// Fixed-renderer VL ambient model (see the block comment above): baked master MIDs.
-		UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, SELECT_BAKED_MASTER_PATH);
-		int32 MaterialSlots = 0;
-		int32 MaterialApplied = 0;
-		int32 MaterialMissing = 0;
-		if (!Master)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: baked master missing (%s)"),
-				SELECT_BAKED_MASTER_PATH);
-		}
-		else
-		{
-			ApplySelectBakedMaterials(BasePose, Master, MaterialApplied, MaterialSlots, MaterialMissing);
-			if (HairActor && HairActor->GetSkeletalMeshComponent())
-			{
-				ApplySelectBakedMaterials(HairActor->GetSkeletalMeshComponent(), Master,
-					MaterialApplied, MaterialSlots, MaterialMissing);
-			}
-			if (FaceActor && FaceActor->GetSkeletalMeshComponent())
-			{
-				ApplySelectBakedMaterials(FaceActor->GetSkeletalMeshComponent(), Master,
-					MaterialApplied, MaterialSlots, MaterialMissing);
-			}
-			if (KwonActor && KwonActor->GetSkeletalMeshComponent())
-			{
-				ApplySelectBakedMaterials(KwonActor->GetSkeletalMeshComponent(), Master,
-					MaterialApplied, MaterialSlots, MaterialMissing);
-			}
-			TArray<UStaticMeshComponent*> StaticComponents;
-			Base->GetComponents<UStaticMeshComponent>(StaticComponents);
-			for (UStaticMeshComponent* Component : StaticComponents)
-			{
-				ApplySelectBakedMaterials(Component, Master, MaterialApplied, MaterialSlots, MaterialMissing);
-			}
-		}
-
 		UE_LOG(LogTemp, Log,
-			TEXT("[LingXuJie] SELECT: char spawn name=%s sex=%d hair=%d face=%d weapon=%d at (%.2f,%.2f,%.2f) yaw=%.1f camera=%s scale=(%.3f,%.3f,%.3f) weapons=%d follower=%d materials=%d/%d"),
-			*Definition.Name, Sex, Hair, Face, Weapon, Stage.X, Stage.Y, Stage.Z, FacingYaw,
+			TEXT("[LingXuJie] SELECT: char spawn name=%s sex=%d hair=%d face=%d weapon=%d at (%.2f,%.2f,%.2f) yaw=%.1f camera=%s scale=(%.3f,%.3f,%.3f) weapons=%d follower=%d"),
+			*Definition.Name, Sex, Hair, Face, Weapon, Spot.X, Spot.Y, Spot.Z, FacingYaw,
 			bCameraFound ? TEXT("facing") : TEXT("fallback"), BuildScale, HeightScale, BuildScale,
-			StaticWeapons, KwonActor ? 1 : 0, MaterialApplied, MaterialSlots);
+			StaticWeapons, KwonActor ? 1 : 0);
 
-		// Feet on the stage floor: skeletal bounds are only valid after the first pose tick, so lift
+		// Feet on the floor: skeletal bounds are only valid after the first pose tick, so lift
 		// the whole assembly on a 0.3 s timer (the same mechanism as the creation preview).
 		TWeakObjectPtr<UWorld> WeakWorld(World);
-		const float FloorZ = Stage.Z;
+		const float FloorZ = Spot.Z;
 		FTimerHandle LiftHandle;
 		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda(
 			[WeakWorld, FloorZ]()
@@ -1333,8 +1243,9 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 	GSelectEscapeHeld = bEscapeDown;
 }
 
-// LXJ-539: PIE readback for the selected character standing on the 97 stage. Writes
-// Saved/scratch/select_char_check.txt (Tools/select_char_check.py executes it and prints the file).
+// LXJ-539: PIE readback for the selected character standing on the L_CharSelect 103 inn floor
+// (LXJ-540 moved the spot/camera to the inn). Writes Saved/scratch/select_char_check.txt
+// (Tools/select_char_check.py executes it and prints the file).
 namespace
 {
 	int32 RunSelectCharCheck(UWorld* World, FString& OutSummary, FString& OutReport)
@@ -1404,7 +1315,7 @@ namespace
 		const int32 Hair = FMath::Clamp<int32>(Def.Hair, 0, HAIR_STYLE_COUNT - 1);
 		const int32 Face = FMath::Clamp<int32>(Def.Face, 0, FACE_STYLE_COUNT - 1);
 		const int32 Weapon = FMath::Clamp<int32>(Def.Weapon, 0, 5);
-		const FVector Stage = SelectStageCenter();
+		const FVector Spot = SelectCharSpot();
 		const float HeightScale = Def.HeightScale();
 		const float BuildScale = Def.BuildScale();
 		const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
@@ -1447,17 +1358,17 @@ namespace
 			CheckScale(TEXT("base"), BasePose);
 			const FVector Location = Base->GetActorLocation();
 			Yaw = FMath::Fmod(Base->GetActorRotation().Yaw + 360.f, 360.f);
-			Check(FMath::Abs(Location.X - Stage.X) <= 0.5f && FMath::Abs(Location.Y - Stage.Y) <= 0.5f,
-				FString::Printf(TEXT("base location (%.2f,%.2f) != stage (%.2f,%.2f)"),
-					Location.X, Location.Y, Stage.X, Stage.Y));
+			Check(FMath::Abs(Location.X - Spot.X) <= 0.5f && FMath::Abs(Location.Y - Spot.Y) <= 0.5f,
+				FString::Printf(TEXT("base location (%.2f,%.2f) != inn spot (%.2f,%.2f)"),
+					Location.X, Location.Y, Spot.X, Spot.Y));
 			FVector Origin, Extent;
 			PreviewBaseBounds(Base, Origin, Extent);
 			FeetZ = Origin.Z - Extent.Z;
-			// The 0.3 s lift lands the feet on the floor (log "SELECT: char feet z=0.29"); the idle
+			// The 0.3 s lift lands the feet on the floor (log "SELECT: char feet z=0.00"); the idle
 			// clip's pose bounds sway about +/-0.9 cm afterwards (measured -0.57..+0.32 over two
 			// seconds), so the live readback allows 1.5 cm.
-			Check(FMath::Abs(FeetZ - Stage.Z) <= 1.5f,
-				FString::Printf(TEXT("base feet z %.2f != stage floor %.2f (tol 1.5)"), FeetZ, Stage.Z));
+			Check(FMath::Abs(FeetZ - Spot.Z) <= 1.5f,
+				FString::Printf(TEXT("base feet z %.2f != inn floor %.2f (tol 1.5)"), FeetZ, Spot.Z));
 			FVector CameraLocation = FVector::ZeroVector;
 			if (FindSelectCameraLocation(World, CameraLocation))
 			{
@@ -1569,11 +1480,10 @@ namespace
 		Check(StaticComponents.Num() == ExpectedStatic,
 			FString::Printf(TEXT("static weapon components %d != %d"), StaticComponents.Num(), ExpectedStatic));
 
-		// Fixed-renderer VL baked materials: every slot a dynamic instance of M_LZ_97_OBJ_Baked with
-		// BaseTex set and Factor 0.1255.
-		UMaterial* Master = LoadObject<UMaterial>(nullptr, SELECT_BAKED_MASTER_PATH);
-		Check(Master != nullptr, TEXT("baked master M_LZ_97_OBJ_Baked missing"));
-		auto CheckBakedMaterials = [&Check, &MaterialSlots, &MaterialOk, Master](
+		// LXJ-540: the fixed map-103 inn is lit by the project daylight, so the character keeps its
+		// normal lit M_Char_* materials (the LXJ-539 97-scene baked MID override is retired). Every
+		// slot must resolve to a real material and none may be the retired 97 baked master.
+		auto CheckLitMaterials = [&Check, &MaterialSlots, &MaterialOk](
 			UMeshComponent* Component, const TCHAR* Label)
 		{
 			if (!Component)
@@ -1585,49 +1495,33 @@ namespace
 			for (int32 Slot = 0; Slot < Slots; ++Slot)
 			{
 				++MaterialSlots;
-				UMaterialInstanceDynamic* Instance =
-					Cast<UMaterialInstanceDynamic>(Component->GetMaterial(Slot));
-				if (!Instance)
+				UMaterialInterface* Material = Component->GetMaterial(Slot);
+				if (!Material)
 				{
-					Check(false, FString::Printf(TEXT("%s slot %d is not a dynamic instance"), Label, Slot));
+					Check(false, FString::Printf(TEXT("%s slot %d has no material"), Label, Slot));
 					continue;
 				}
-				Check(Instance->GetBaseMaterial() == Master,
-					FString::Printf(TEXT("%s slot %d base %s != M_LZ_97_OBJ_Baked"), Label, Slot,
-						*GetNameSafe(Instance->GetBaseMaterial())));
-				float Factor = -1.f;
-				const FHashedMaterialParameterInfo FactorInfo(TEXT("Factor"));
-				const bool bHasFactor = Instance->GetScalarParameterValue(FactorInfo, Factor);
-				Check(bHasFactor && FMath::Abs(Factor - SELECT_CHAR_BAKED_FACTOR) <= 1e-3f,
-					FString::Printf(TEXT("%s slot %d Factor %.5f != %.4f"), Label, Slot, Factor,
-						SELECT_CHAR_BAKED_FACTOR));
-				UTexture* BaseTex = nullptr;
-				const FHashedMaterialParameterInfo TexInfo(TEXT("BaseTex"));
-				const bool bHasTex = Instance->GetTextureParameterValue(TexInfo, BaseTex);
-				Check(bHasTex && BaseTex != nullptr,
-					FString::Printf(TEXT("%s slot %d BaseTex missing"), Label, Slot));
-				if (bHasFactor && bHasTex && BaseTex != nullptr)
-				{
-					++MaterialOk;
-				}
+				Check(!Material->GetPathName().Contains(TEXT("M_LZ_97_OBJ_Baked")),
+					FString::Printf(TEXT("%s slot %d still uses the retired 97 baked master"), Label, Slot));
+				++MaterialOk;
 			}
 		};
-		CheckBakedMaterials(BasePose, TEXT("base"));
+		CheckLitMaterials(BasePose, TEXT("base"));
 		if (HairActor && HairActor->GetSkeletalMeshComponent())
 		{
-			CheckBakedMaterials(HairActor->GetSkeletalMeshComponent(), TEXT("hair"));
+			CheckLitMaterials(HairActor->GetSkeletalMeshComponent(), TEXT("hair"));
 		}
 		if (FaceActor && FaceActor->GetSkeletalMeshComponent())
 		{
-			CheckBakedMaterials(FaceActor->GetSkeletalMeshComponent(), TEXT("face"));
+			CheckLitMaterials(FaceActor->GetSkeletalMeshComponent(), TEXT("face"));
 		}
 		if (KwonActor && KwonActor->GetSkeletalMeshComponent())
 		{
-			CheckBakedMaterials(KwonActor->GetSkeletalMeshComponent(), TEXT("kwon"));
+			CheckLitMaterials(KwonActor->GetSkeletalMeshComponent(), TEXT("kwon"));
 		}
 		for (UStaticMeshComponent* Component : StaticComponents)
 		{
-			CheckBakedMaterials(Component, *FString::Printf(TEXT("weapon %s"), *Component->GetName()));
+			CheckLitMaterials(Component, *FString::Printf(TEXT("weapon %s"), *Component->GetName()));
 		}
 
 		OutSummary = Failures == 0
@@ -1639,7 +1533,7 @@ namespace
 		if (Failures == 0)
 		{
 			OutReport += FString::Printf(
-				TEXT("INFO def %s; stage (12575.63,-11980.05,0.29); %d select actor(s); base/hair/face/weapon meshes, LeaderPose, clip, scale, feet, facing, %d/%d baked material slot(s)\n"),
+				TEXT("INFO def %s; inn spot (3160,-1880,0); %d select actor(s); base/hair/face/weapon meshes, LeaderPose, clip, scale, feet, facing, %d/%d lit material slot(s)\n"),
 				*Def.ToLogString(), SelectActors.Num(), MaterialOk, MaterialSlots);
 		}
 		return Failures;
@@ -1647,7 +1541,7 @@ namespace
 
 	static FAutoConsoleCommandWithWorld GSelectCharCheckCommand(
 		TEXT("LingXuJie.SelectCharCheck"),
-		TEXT("Verify the selected character on the L_CharSelect 97 stage in PIE (debug check)."),
+		TEXT("Verify the selected character on the L_CharSelect 103 inn floor in PIE (debug check)."),
 		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 		{
 			FString Summary;

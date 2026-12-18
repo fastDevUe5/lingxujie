@@ -1,7 +1,7 @@
 # 任务卡：LXJ-540（character · 选角场景改用固定客户端 103 客栈室内（与创建同图）+ 选角角色/机位改到客栈）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`8394a8d`（LXJ-539 完成）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -96,4 +96,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 已完成：`L_CharSelect` 重建为固定 103 客栈室内（20 arch + 36 props + terrain + 4 日光 + `SelectSceneCamera` FOV50 PLAYER0，62 actor），删退役 97 三工具；C++ 选角出生点 `SelectCharSpot()=(3160,-1880,0)`、删除 97 baked MID 覆盖（保留受光 `M_Char_*`）、check 改 lit 材质槽；Live Coding succeeded。
+- 验证：`build_select_scene.py` → `SELECT_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`；`select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`；`charmake_scene_check.py` PASS。
+- PIE：无 def `SELECT_CHAR: PASS no_def actors=0` + `SELECT_PANEL: PASS`；男剑 `SELECT_CHAR: PASS actors=3 … feet=-0.45 yaw=267.1 scale=(1.040,0.970,1.040) materials=12/12`；女拳 `actors=4 feet=-0.00 yaw=267.1 materials=7/7`；截图 `LXJ540_select_scene_nodef.png`/`LXJ540_select_scene_pie.png`/`LXJ540_select_scene_female.png`。
+- 收尾：StopPIE → 恢复视口 (2624,-1853,156)、Status 62 actors/windows none；`log_scan RESULT 0`；门禁 full 记录见 NEXT-SESSION §582。
+- 盲区：固定 CN2025 主 exe 缺失，选角用 103 客栈及精确站位/相机为 owner 原作截图 ④⑤ + 固定 103 数据的推断，无逐像素对照；97 资产/数据留档未删；多角色 5 槽/持久化/世界外观/打包未做。证据：`Docs/NEXT-SESSION.md` §582。

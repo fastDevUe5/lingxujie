@@ -1775,3 +1775,62 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：固定 CN 主 exe 缺失 → 选角状态是否有运行时方向光/动态光未知，角色亮度按固定渲染器默认全局环境光 0x202020（非 EFFECT、材质
   ambient=0xffffff）→ 画面很暗（近景可见轮廓/贴图）；角色精确站位/朝向/待机动作（`stand_default` 推断）/选角场景是否显示武器未由客户端行为
   证实；只做 UI 槽 0（槽 1–4 与持久化未做）；近景机位另卡；世界外观/打包未做；无原作选角截图逐像素对照。
+
+## 40. LXJ-540：自查「预览区场景不像要复刻的客户端场景」→ L_CharSelect 改用固定 CN2025 103 客栈室内（与 L_CharMake 同图，2026-12-18 实测）
+
+- 起因（owner 2026-12-18）：「目前我看预览区场景不像是要复刻的客户端场景呢，怎么回事」→ 自查问题，不再反问。
+- 诊断（证据顺序）：
+  - 旧做法：`L_CharSelect` 的 97 泰坦洞窟场景（LXJ-527..LJ539 系列，旧工具 `build_select_scene97.*`/`select_scene97_check.py`）来自**台服源码**
+    `CharSelect.cpp` 的 97 引用；owner 已明确台服源码不能作依据（NEXT-SESSION §333 记忆规则：以固定 CN2025 底层数据为准）。
+  - 固定 CN2025 数据里没有「97 → 选角」的代码/配置证据（主 exe 缺失；`97.map` 是静态地图数据，GX_LIGHT 0 / GX_TRIGGER 0 / 无相机与出生点）；
+    固定数据中 94、96、103 等图也均无选角链接。97.vcl 亮度实测均值 ~100（暗洞窟火光），103.vcl ~208（明亮）；97 场景是暗光洞窟，与 owner 的室内描述不符。
+  - owner 2026-11-29 给的 5 张原作截图记录（NEXT-SESSION §333）：④ 创建、⑤ 选角**都是室内**——木地板、长桌长凳、酒坛、柱子、灯笼、楼梯。按固定
+    数据核对，这就是固定 CN2025 map 103 的 A 聚落客栈大厅（`L_CharMake` 已按 103 全 20 组 arch + 36 道具 + 103.hfl 瓦片地面建好且
+    `charmake_scene_check.py` PASS）。→ 结论：选角场景与创建场景用同一张 103 客栈图 + 同机位构图；97 场景从 `L_CharSelect` 退役（Content 资产与
+    `Assets/Map/scene97/*` 数据保留作历史，不删）。
+- 实现：
+  - `Tools/build_creation_scene.py` 加 `--select` 模式：`LEVEL=/Game/Maps/L_CharSelect`、`GAME_MODE_PATH=/Script/LingXuJie.LXJSelectGameMode`、`MAP="103"`；
+    复用 103 资产建 arch/props/terrain/日光，不建 preview stand-in；`build_select_camera()` 生成 `SelectSceneCamera`（`ACameraActor`，位置
+    `CAMERA_EYE (2624,-1853,156)`、朝向 `look_at(CAMERA_EYE, CAMERA_TARGET=(3160,-1850,96))`、CameraComponent `field_of_view=50`、
+    `auto_activate_for_player=PLAYER0`），保存关卡 + `set_camera()` + 打印 `SELECT_SCENE_BUILD: PASS (...)`；L_CharMake 默认路径不变。
+  - 新增包装 `Tools/build_select_scene.py`（uepy 无 argv → `sys.argv=[..., "--select"]` 后 exec）；新增 `Tools/select_scene_check.py`（从
+    `charmake_scene_check.py` 派生：20 arch 标签 + terrain/GroundTile/4 贴图 + 4 灯 + `SelectSceneCamera` 位置/朝向/FOV/PLAYER0 + `LXJSelectGameMode` +
+    36 道具摆位/姿态/动画/MIC + 禁止旧 `MX_LZ_97_*` 与 preview stand-in 标签 + actor 数 62）；删除退役工具 `Tools/build_select_scene97.py`、
+    `Tools/build_select_scene97.sh`、`Tools/select_scene97_check.py`。
+  - `Source/LingXuJie/LXJFrontEndModes.cpp`（只改 cpp，无类布局变化 → Live Coding，PID 26240 不变）：`SelectStageCenter()` →
+    `SelectCharSpot() = (3160,-1880,0)`（客栈 `CHAR_SPOT`，地面 z=0）；`SpawnSelectCharacter` 全装配（base/hair/face/kwon/静态武器）出生在 `Spot`、
+    面向 `SelectSceneCamera`（兜底 `(2624,-1853,156)`）；删除 LXJ-539 的 97 场景 VL baked MID 覆盖（`ApplySelectBakedMaterials`、
+    `SELECT_BAKED_MASTER_PATH`、`SELECT_CHAR_BAKED_FACTOR` 及不再用的 include）→ 角色保留原 `M_Char_*` 受光材质（103 有项目日光 4 件套）；
+    落地定时器基准 `FloorZ = Spot.Z`；`RunSelectCharCheck` 改用 `SelectCharSpot()`，材质检查从「MID 父+BaseTex+Factor」改为「每槽非空且不是退役的
+    `M_LZ_97_OBJ_Baked`」，INFO 文本 `inn spot (3160,-1880,0)`；`Tools/select_char_check.py` docstring 同步；未改 `.h`、未改选角面板/部件/武器逻辑。
+- **验证**（全部实测）：
+  - `py -m py_compile Tools/build_creation_scene.py Tools/build_select_scene.py Tools/select_scene_check.py Tools/select_char_check.py` → OK。
+  - `powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（PID 26240 不变）。
+  - `bash Tools/uepy.sh Tools/build_select_scene.py` → `cleared 38 actor(s)` → `arch: 20 of 20 103 group(s) placed (20 textured)` →
+    `props: 36 of 36 placed (anim=11/11 static=25/25 ... 0 problems)` → `daylight: sun + sky atmosphere + sky light + fog` →
+    `select camera SelectSceneCamera at (2624, -1853, 156) yaw 0.3 pitch -6.4 fov 50 auto_activate=True` → `saved /Game/Maps/L_CharSelect (saved=True)` →
+    `SELECT_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`。
+  - `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36
+    lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`（L_CharMake 65 actors 未动）。
+  - 浮窗 PIE 无 def：`select_panel_check.py` → `SELECT_PANEL: PASS failures=0 ... slot0=(empty)`；`select_char_check.py` → `SELECT_CHAR: PASS no_def actors=0 |
+    INFO no committed character; stage empty`。
+  - commit def（`Saved/scratch/select_commit_def.py` 男剑 选角校验 sex=0 hair=2 face=1 weapon=0 h=0.35 b=0.70）：`SELECT_CHAR: PASS actors=3
+    name=选角校验 sex=0 hair=2 face=1 weapon=0 clip=stand_default feet=-0.45 yaw=267.1 scale=(1.040,0.970,1.040) materials=12/12 | INFO ... inn spot
+    (3160,-1880,0); ... 12/12 lit material slot(s)`；`select_panel_check.py` PASS（slot0=选角校验）；日志 `SELECT: char spawn ... at
+    (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing ...`（归一化 267.1）、`SELECT: char feet z=0.00 lift=+107.88`。
+  - commit 女拳（`lxj539_commit_female_kwon.py` 选角侠女 sex=1 hair=4 face=3 weapon=1 h=0.80 b=0.20）：`SELECT_CHAR: PASS actors=4 name=选角侠女
+    sex=1 hair=4 face=3 weapon=1 clip=stand_default feet=-0.00 yaw=267.1 scale=(0.940,1.060,0.940) materials=7/7`。
+  - 截图（`SlateInspectorToolset` Screenshot PIE 窗口 w103）：`Saved/Screenshots/LXJ540_select_scene_nodef.png`（103 客栈大厅 + 选角面板空槽）、
+    `LXJ540_select_scene_pie.png`（同场景 + 男剑角色 + 面板 slot0=选角校验）、`LXJ540_select_scene_female.png`（女拳角色）；背景/机位与
+    `LXJ533_charmake_creation.png` 一致，角色正常受日光（不再是 97 暗洞）。
+  - `StopPIE` → `Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；
+    `Tools/status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera 2624,-1853,156、windows none（编辑器窗口截图
+    `Saved/scratch/lxj540_editor_view.png` 确认视口为 103 客栈）。
+  - 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；其余门禁见本块 NEXT-SESSION 节。
+- 官方机制三问：① 机制 = 同一数据驱动关卡重建（`build_creation_scene.py` 复用 103 资产）+ 官方 `ACameraActor`（`auto_activate_for_player=PLAYER0`）作固定机位；
+  角色装配仍是官方 `ASkeletalMeshActor` + `SetLeaderPoseComponent` + `AttachToComponent`，材质直接沿用正常受光 `M_Char_*`（不再运行时 MID 覆盖）；② 名字 =
+  `unreal.CameraActor`、`CameraComponent.field_of_view`、`AutoReceiveInput.PLAYER0`、`ASkeletalMeshActor`、`SetLeaderPoseComponent`、`SelectSceneCamera`、
+  `LXJSelectGameMode`；③ 差 = 旧 `L_CharSelect` 用的是从台服源码推断的 97 场景 + 自造暗光烘焙，与固定数据/owner 原作截图不符；现在与创建同图同机位、正常受光。
+- 覆盖与盲区：覆盖 = 场景架构/相机/模式/灯/道具/arch/terrain 读回；角色出生点/面向/脚底/缩放/材质 PIE 读回；无 def 空舞台；面板与 L_CharMake 回归；
+  截图与视口恢复；门禁。盲区 = 固定 CN2025 主 exe 缺失，选角界面是否真的使用 103 客栈及精确角色站位/朝向/相机视角仍是从 owner 原作截图 ④⑤「室内客栈」
+  + 固定 103 数据推断（与创建同图同机位构图），无逐像素对照；97 资产/数据保留未删；多角色 5 槽/持久化/删除、世界外观、打包未做。

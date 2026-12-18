@@ -4,7 +4,7 @@ Run inside the editor while PIE is active on L_CharSelect:
     bash Tools/uepy.sh Tools/select_char_check.py
 Expected without a committed character: SELECT_CHAR: PASS no_def actors=0
 Expected with a committed character:    SELECT_CHAR: PASS actors=3|4 name=.. sex=.. hair=.. face=..
-    weapon=.. clip=stand_default feet=0.29 yaw=189.6 scale=(..) materials=../..
+    weapon=.. clip=stand_default feet=0.0 yaw=267.1 scale=(..) materials=../..  (inn spot 3160,-1880,0)
 """
 
 import os

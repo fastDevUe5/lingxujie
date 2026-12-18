@@ -38,6 +38,18 @@ TEXTURE_DIRS = (
     os.path.join(ROOT, "Assets", "Moxiang", "textures_png"),
 )
 LEVEL = "/Game/Maps/L_CharMake"
+# LXJ-540: the same fixed map-103 inn scene is also built into L_CharSelect. Owner's original
+# client screenshots 4 (creation) and 5 (selection) are both the indoor inn (wood floor, long
+# tables/stools, wine jars, pillars, lanterns, stairs = the 103 A-cluster hall). The 97 Titan
+# cave that L_CharSelect used before was inferred from the TW source CharSelect.cpp, which the
+# owner ruled out as evidence; fixed CN2025 data does not link map 97 to character select.
+SELECT_MODE = "--select" in sys.argv[1:]
+if SELECT_MODE:
+    LEVEL = "/Game/Maps/L_CharSelect"
+GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
+                  else "/Script/LingXuJie.LXJCharMakeGameMode")
+SELECT_CAMERA_LABEL = "SelectSceneCamera"
+SELECT_CAMERA_FOV = 50.0
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -167,9 +179,9 @@ def empty_level():
 
 
 def ensure_game_mode():
-    mode = unreal.load_class(None, "/Script/LingXuJie.LXJCharMakeGameMode")
+    mode = unreal.load_class(None, GAME_MODE_PATH)
     if mode is None:
-        log("missing class /Script/LingXuJie.LXJCharMakeGameMode")
+        log("missing class %s" % GAME_MODE_PATH)
         return
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     if world is None:
@@ -977,6 +989,33 @@ def set_camera():
         log("editor camera not set: %s" % error)
 
 
+def build_select_camera():
+    """L_CharSelect PIE camera (LXJ-540): the creation-shot composition, because the select dialog
+    docks bottom-right like the creation dialog and the client keeps the character in the inn hall.
+    The select scene has no pawn; a CameraActor auto-activated for PLAYER0 is the view (the same
+    mechanism the previous select scene used)."""
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    existing = find_actor(SELECT_CAMERA_LABEL)
+    if existing is not None:
+        subsystem.destroy_actor(existing)
+    eye = unreal.Vector(*CAMERA_EYE)
+    target = unreal.Vector(*CAMERA_TARGET)
+    rotation = look_at(eye, target)
+    actor = subsystem.spawn_actor_from_class(unreal.CameraActor, eye, rotation)
+    if actor is None:
+        log("select camera spawn failed")
+        return None
+    actor.set_actor_label(SELECT_CAMERA_LABEL)
+    component = actor.get_component_by_class(unreal.CameraComponent)
+    if component is not None:
+        component.set_editor_property("field_of_view", SELECT_CAMERA_FOV)
+    ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
+    log("select camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
+        SELECT_CAMERA_LABEL, eye.x, eye.y, eye.z, rotation.yaw, rotation.pitch, SELECT_CAMERA_FOV,
+        ok))
+    return actor if ok else None
+
+
 def main(argv):
     levels = ensure_level()
     if "--check" in argv:
@@ -989,6 +1028,25 @@ def main(argv):
     placed_arch = build_arch()
     placed_props, total_props, prop_problems, anim_placed, static_placed = build_props()
     build_daylight()
+    if SELECT_MODE:
+        camera = build_select_camera()
+        saved = levels.save_current_level()
+        log("saved %s (saved=%s)" % (LEVEL, saved))
+        try:
+            bm.flush_cache()
+        except Exception as error:  # noqa: BLE001
+            log("import cache not saved: %s" % error)
+        set_camera()
+        ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props
+              and prop_problems == 0 and anim_placed == prop_anim.EXPECTED_ANIMATED
+              and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
+              and camera is not None and saved)
+        log("SELECT_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
+            "camera=%d saved=%s problems=%d)" % (
+                "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
+                anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
+                placed_terrain is not None, 1 if camera is not None else 0, saved, prop_problems))
+        return
     preview = build_preview_standin()
     saved = levels.save_current_level()
     log("saved %s (saved=%s)" % (LEVEL, saved))
