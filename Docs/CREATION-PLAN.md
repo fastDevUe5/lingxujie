@@ -573,3 +573,17 @@ L_CharSelect 机位；`log_scan RESULT 0`、`preflight ready`。盲区：无原�
 截图 `LXJ536_select_scene97_view.png` / `_pie.png`：神龛火焰、圆台舞台居中、Titan 左中、蓝水晶法坛右、洞顶圆孔同框；
 恢复 L_CharSelect 新机位；`log_scan RESULT 0`、`preflight ready`。盲区：精确机位/FOV 仍推断；无原作截图对照；未打包。
 证据见第 578 节。
+
+**LXJ-537 97 选角场景按固定 D3D8 固定管线重做材质光照（2026-12-18 实测）**：固定 CN 渲染器 `SS3DRendererForMuk.dll`
+（PE32，imports `d3d8.dll`，4DyuchiGXRenderer，init `SetAmbientColor(0xff202020)`）→ arch 母材质 `M_LZ_97_ARCH_Baked`
+改伽马空间 `pow(saturate(pow(BaseTex,1/2.2)×VertexColor.RGB×Gain 1.0),2.2)`（VLS lighting FALSE、stage0 MODULATE、stage1
+DISABLE）→ 暗洞窟 + 火/水晶局部亮、符文不振眼；移除 LXJ-527 自造日光 4 件套（97.map GX_LIGHT 0）→ 38 actor、lights=0；
+新增 `M_LZ_97_OBJ_Baked`（同伽马图 + Factor）并把 4 个非加法对象 MIC 从自造日光受光材质改过来：`titana_v3_c` 0.0425
+（`97_titan_mang.mod` 材质 ambient 0x7a 142 面 + 0x0a 66 面，倒序映射面加权 `0.339065×32/255`）、`dg_lamp04/lamp_wood/
+lamp_wood2` 0.1255（ambient 0xffffff×32/255）；fire/star/wood pf00 是 ALIGN_VIEW billboard 保持既有 additive/FireCard。
+builder/check 同步改并读回伽马节点/MIC Factor；独立探针 `lxj537_verify_fixed_pipeline.py` PASS；编辑器内重摆 PASS、
+check PASS（actors=38 lights=none）；PIE 动画 10/10 + 面板 PASS；截图 `LXJ537_select_scene97_view.png`（541,194 B）/
+`LXJ537_select_scene97_pie.png`（794,335 B）；恢复机位；`log_scan RESULT 0`（`LogHttp:` 上限 100→300：实测本编辑器会话
+MCP 调用触发离线 OpenAI chat 重试，54 min 128 条）、`preflight ready`。盲区：未反编译 CN 渲染器 VL/billboard render、
+场景运行期是否覆盖 ambient/emissive/方向光未知（主 exe 缺失）；titan 两原始材质共用单 MIC 加权近似；无原作截图对照；
+未改 C++/未打包。证据见第 579 节。

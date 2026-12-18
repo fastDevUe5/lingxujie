@@ -16,10 +16,13 @@ LXJ-535 changes:
     object meshes) instead of the old OBJ files. The UE 5.8 OBJ importer silently dropped triangles
     (e.g. l181 2523/3051, wall_1 888/1052); Interchange keeps all 11059. Existing
     SM_LZ_97_ARCH_<SLUG> assets are removed and rebuilt.
-  * new arch master material M_LZ_97_ARCH_Baked: Unlit two-sided, Emissive =
-    BaseTex.RGB * VertexColor.RGB * Gain (ScalarParameter Gain default 2.0; the VCL byte/255 is
-    exported in COLOR_0 and read as a linear light intensity - an inferred fit, see LXJ-534/535).
-    The 18 M_LZ_97_ARCH_<SLUG> MICs are recreated with this master (BaseTex unchanged).
+  * new arch master material M_LZ_97_ARCH_Baked (LXJ-535, graph corrected in LXJ-537): Unlit
+    two-sided; Emissive(linear) = pow(saturate(pow(BaseTex, 1/2.2) * VertexColor.RGB * Gain),
+    2.2). The fixed renderer SS3DRendererForMuk.dll (4DyuchiGXRenderer, Eya 2007) imports
+    d3d8.dll and multiplies the raw 8-bit texture bytes by the raw 8-bit VCL vertex colour in
+    gamma space (D3D8 fixed-function D3DTOP_MODULATE 1x), so the graph converts the sRGB sample
+    back to byte space, multiplies by VCL byte/255, saturates and converts to linear emissive.
+    ScalarParameter Gain default 1.0. The 18 M_LZ_97_ARCH_<SLUG> MICs use this master.
   * camera on the south side looking north (+Z; LXJ-536, derived from the fire/star card planes and
     the diorama's SE wall/roof cutaway): circular stage centred, shrine + west fires left, Titan
     left of centre, L181 blue crystal shrine right (CAMERA_LOCATION/CAMERA_TARGET; 97.map has no
@@ -35,8 +38,13 @@ Outputs (Content/ is not committed):
   * /Game/Moxiang/T_LZ_97_OBJ_<TEXTURE>        6 object textures (same colour settings)
   * /Game/Moxiang/M_LZ_97_OBJ_Additive         new unlit additive two-sided master
                                               (BaseTex RGB -> Emissive) for the RGBA sprite cards
+  * /Game/Moxiang/M_LZ_97_OBJ_Baked            LXJ-537: unlit two-sided gamma-space object master
+                                              pow(saturate(pow(BaseTex, 1/2.2) * Factor), 2.2)
   * /Game/Moxiang/M_LZ_97_OBJ_<TEXTURE>        6 object material instances (skull_flame01/star_001
-                                              additive; titana_v3_c masked; others opaque)
+                                              additive; dg_lamp04/lamp_wood/lamp_wood2/titana_v3_c
+                                              baked master with Factor from the fixed .mod
+                                              material ambient * renderer global ambient
+                                              0xff202020: titana_v3_c 0.0425, lamps 0.1255)
   * /Game/Moxiang/M_LZ_97_OBJ_FireCard         new fire card master (LXJ-530): map-17 fire graph
                                               (4x2@30fps SubUV, emissive 1.6, bottom fade 6%,
                                               Phase, disable_depth_test, additive unlit two-sided)
@@ -47,17 +55,18 @@ Outputs (Content/ is not committed):
                                               the MICs and saved on the mesh asset)
   * /Game/Maps/L_CharSelect                   18 arch actors MX_LZ_97_ARCH_<SLUG>
                                               + 19 object actors MX_LZ_97_OBJ_<MODEL>_L<line>
-                                              + Sun/SkyLight/SkyAtmosphere/HeightFog
-                                              + camera SelectScene97Camera (42 actors)
+                                              + camera SelectScene97Camera (38 actors)
 
-97.map has no GX_LIGHT and no HFL, so daylight, the camera and the baked-light Gain are inferred
-placeholders, not verified client values.
+LXJ-537: 97.map has GX_LIGHT 0 and no sky/fog fields, so the LXJ-527 placeholder daylight
+(Sun/SkyLight/SkyAtmosphere/HeightFog) is removed; the background is the engine default clear
+(black, D3D8 default clear colour inferred). The camera remains a constrained inference and the
+Gain / Factor scalars are inferred from the fixed renderer metadata and .mod material ambient.
 
 Official commandlet (GUI editor closed; 18 textures + 18 meshes + 18 MICs + 4 glTF + 6 textures +
 6 MICs > 12 assets):
     bash Tools/build_select_scene97.sh
 Expected: SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19
-  obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)
+  obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)
 Placement-only rerun in the open editor (assets exist and are cached):
     bash Tools/uepy.sh Tools/build_select_scene97.py
 """
@@ -94,15 +103,32 @@ CAMERA_LABEL = "SelectScene97Camera"
 # roof oculus above, and the SE cutaway behind/out of frame.
 CAMERA_LOCATION = (11800.0, -7400.0, 900.0)
 CAMERA_TARGET = (11277.0, -12373.0, 900.0)
-MASTER_OPAQUE = "M_Moxiang_Building"
-MASTER_MASKED = "M_Moxiang_Building_Masked"
 ARCH_COLORS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_arch_colors.json")
 ARCH_GLTF_DIR = os.path.join(IMPORT_DIR, "select_scene97_arch")
 OBJ_ARCH_BAKED_MASTER = "M_LZ_97_ARCH_Baked"
-# LXJ-535: measured candidate gains (editor viewport A/B at 2.0 vs 1.0, Saved/scratch/lxj534/
-# lxj535_view_a.png / lxj535_view_g1.png): 2.0 clipped the star-lit floor highlights, 1.0 reads as
-# VCL byte/255 = light multiplier (255 = full texture brightness). Inferred parameter.
+# LXJ-537: Gain 1.0 = D3D8 fixed-function D3DTOP_MODULATE default (1x) in gamma space; the fixed
+# renderer SS3DRendererForMuk.dll (4DyuchiGXRenderer.dll, Eya 2007) imports d3d8.dll.
 BAKED_GAIN = 1.0
+OBJ_BAKED_MASTER = "M_LZ_97_OBJ_Baked"
+OBJ_BAKED_FACTOR = 1.0
+# LXJ-537: D3D8 fixed-function lighting on the non-billboard dynamic MOD meshes (97_titan_mang
+# mesh "c" mesh_flag 0x10 NOT_SOLID -> VLMeshObject; wood_lamp01 Mesh01/Cone01/WDG* flag 0 ->
+# VLMeshObject): D3DRS_LIGHTING TRUE, D3D material Ambient = MOD dwAmbient, global ambient =
+# 0xff202020 (fixed SS3DRendererForMuk.dll init calls SetAmbientColor(0xff202020), ghidra
+# FUN_6400d3a0; typedef.h:61 DEFAULT_AMBIENT_COLOR). With 97.map GX_LIGHT 0 (no lights) D3D8
+# vertex diffuse = material ambient * global ambient = ambient_byte * 32 / (255*255).
+#   97_titan_mang.mod material table (reversed g_mtl mapping, export_mod_gltf.py): group 0 g_mtl=1
+#   142 faces -> material[0] ambient 0x7a7a7a (122); group 1 g_mtl=0 66 faces -> material[1]
+#   ambient 0x0a0a0a (10); face-weighted ((142*122 + 66*10)/(208*255)) * (32/255) = 0.04255.
+#   The two face groups share one UE MIC (glTF collapsed the duplicate texture), so the weighted
+#   factor is an inferred single-slot approximation of the two original D3D materials.
+#   wood_lamp01.mod materials dg_lamp04/lamp_wood/lamp_wood2 ambient 0xffffff -> 32/255 = 0.12549.
+OBJ_BAKED_FACTORS = {
+    "dg_lamp04": 0.1255,
+    "lamp_wood": 0.1255,
+    "lamp_wood2": 0.1255,
+    "titana_v3_c": 0.0425,
+}
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
 OBJ_IMPORT_DIR = os.path.join(IMPORT_DIR, "select_scene97")
 OBJ_MESH_PREFIX = "SM_LZ_97_OBJ_"
@@ -226,74 +252,165 @@ def ensure_color_texture(texture, slug):
     return texture
 
 
-def ensure_baked_arch_material():
-    """New arch master: Unlit two-sided Emissive = BaseTex.RGB * VertexColor.RGB * Gain.
+GAMMA_BYTE_EXPONENT = 1.0 / 2.2
+LINEAR_DISPLAY_EXPONENT = 2.2
 
-    LXJ-535: the arch glTF carries the fixed client's 97.vcl bytes in COLOR_0 (and UE's glTF
-    importer round-trips them into the mesh vertex colours); the client's exact render equation is
-    unproven, so this multiplies the sRGB texture by the VCL byte/255 as a linear light intensity
-    with an inferred ScalarParameter Gain (default 2.0). Created once and reused on reruns.
+
+def clear_material_expressions(material, mel):
+    """Remove every expression (delete_all alone left stale expressions behind in LXJ-537)."""
+    mel.delete_all_material_expressions(material)
+    for expression in list(mel.get_material_expressions(material)):
+        mel.delete_material_expression(material, expression)
+
+
+def is_gamma_emissive_graph(material, mel):
+    classes = [e.get_class().get_name() for e in mel.get_material_expressions(material)]
+    return (classes.count("MaterialExpressionPower") >= 2
+            and "MaterialExpressionSaturate" in classes
+            and "MaterialExpressionMultiply" in classes)
+
+
+def sync_scalar_default(material, mel, param_name, value):
+    """Keep a saved ScalarParameter default in step with the builder constant on reruns."""
+    changed = False
+    for expression in mel.get_material_expressions(material):
+        if expression.get_class().get_name() == "MaterialExpressionScalarParameter" and \
+                str(expression.get_editor_property("parameter_name")) == param_name:
+            if abs(float(expression.get_editor_property("default_value")) - value) > 1e-4:
+                expression.set_editor_property("default_value", float(value))
+                changed = True
+    if changed:
+        mel.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return changed
+
+
+def configure_gamma_baked_material(material, mel, scalar_name, scalar_value, with_vertex_color):
+    """D3D8 fixed-function gamma-space modulate, expressed inside UE's linear shader graph:
+
+        display = saturate( pow(BaseTex, 1/2.2) * [VertexColor.RGB] * scalar )
+        Emissive(linear) = pow(display, 2.2)
+
+    UE samples an sRGB texture as linear (pow(byte, 2.2)); pow(..., 1/2.2) recovers the raw byte
+    value, the multiply happens in gamma space like D3D8 D3DTOP_MODULATE, and pow(..., 2.2)
+    converts the modulated display value back to the linear emissive UE expects.
     """
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    sample = mel.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -1200, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    to_gamma = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -950, 0)
+    to_gamma.set_editor_property("const_exponent", float(GAMMA_BYTE_EXPONENT))
+    connect(mel, sample, "RGB", to_gamma, "Base", "BaseTex RGB")
+    current = to_gamma
+    if with_vertex_color:
+        vertex_color = mel.create_material_expression(
+            material, unreal.MaterialExpressionVertexColor, -1200, 220)
+        color_mask = mel.create_material_expression(
+            material, unreal.MaterialExpressionComponentMask, -1000, 220)
+        color_mask.set_editor_property("r", True)
+        color_mask.set_editor_property("g", True)
+        color_mask.set_editor_property("b", True)
+        color_mask.set_editor_property("a", False)
+        connect(mel, vertex_color, "", color_mask, "", "VertexColor RGB")
+        tex_mul = mel.create_material_expression(
+            material, unreal.MaterialExpressionMultiply, -700, 100)
+        connect(mel, to_gamma, "", tex_mul, "A", "BaseTex^(1/2.2)")
+        connect(mel, color_mask, "", tex_mul, "B", "VertexColor mask")
+        current = tex_mul
+    scalar = mel.create_material_expression(
+        material, unreal.MaterialExpressionScalarParameter, -700, 360)
+    scalar.set_editor_property("parameter_name", scalar_name)
+    scalar.set_editor_property("default_value", float(scalar_value))
+    scaled = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -500, 220)
+    connect(mel, current, "", scaled, "A", "%s multiply" % scalar_name)
+    connect(mel, scalar, "", scaled, "B", scalar_name)
+    saturated = mel.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, -350, 220)
+    connect(mel, scaled, "", saturated, "", "saturate")
+    to_linear = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -200, 220)
+    to_linear.set_editor_property("const_exponent", float(LINEAR_DISPLAY_EXPONENT))
+    connect(mel, saturated, "", to_linear, "Base", "saturate^2.2")
+    if not mel.connect_material_property(
+            to_linear, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("connect failed: gamma emissive -> MP_EMISSIVE_COLOR")
+
+
+def ensure_baked_arch_material():
+    """Arch master: Unlit two-sided gamma-space BaseTex * VertexColor * Gain (LXJ-537)."""
     path = "/Game/Moxiang/" + OBJ_ARCH_BAKED_MASTER
+    mel = unreal.MaterialEditingLibrary
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         existing = unreal.EditorAssetLibrary.load_asset(path)
-        if isinstance(existing, unreal.Material):
-            # Keep the saved Gain in step with this constant on reruns.
-            changed = False
-            mel = unreal.MaterialEditingLibrary
-            for expression in mel.get_material_expressions(existing):
-                if expression.get_class().get_name() == "MaterialExpressionScalarParameter" and \
-                        str(expression.get_editor_property("parameter_name")) == "Gain":
-                    if abs(float(expression.get_editor_property("default_value")) - BAKED_GAIN) > 1e-4:
-                        expression.set_editor_property("default_value", float(BAKED_GAIN))
-                        changed = True
-            if changed:
-                mel.recompile_material(existing)
-                unreal.EditorAssetLibrary.save_loaded_asset(existing)
+        if not isinstance(existing, unreal.Material):
+            log("%s exists but is not a Material; leaving it alone" % OBJ_ARCH_BAKED_MASTER)
+            return None
+        if is_gamma_emissive_graph(existing, mel):
+            if sync_scalar_default(existing, mel, "Gain", float(BAKED_GAIN)):
                 log("%s: Gain default updated to %.2f" % (OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
             return existing
-        log("%s exists but is not a Material; leaving it alone" % OBJ_ARCH_BAKED_MASTER)
-        return None
+        clear_material_expressions(existing, mel)
+        configure_gamma_baked_material(existing, mel, "Gain", float(BAKED_GAIN), True)
+        mel.layout_material_expressions(existing)
+        mel.recompile_material(existing)
+        unreal.EditorAssetLibrary.save_loaded_asset(existing)
+        log("rebuilt arch baked-light master %s with gamma-space graph (BaseTex^(1/2.2) * "
+            "VertexColor.RGB * Gain %.2f, saturate, ^2.2)" % (
+                OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
+        return existing
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     material = tools.create_asset(OBJ_ARCH_BAKED_MASTER, "/Game/Moxiang", unreal.Material,
                                   unreal.MaterialFactoryNew())
     if material is None:
         log("could not create %s" % OBJ_ARCH_BAKED_MASTER)
         return None
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
-    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    material.set_editor_property("two_sided", True)
-    mel = unreal.MaterialEditingLibrary
-    sample = mel.create_material_expression(
-        material, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0)
-    sample.set_editor_property("parameter_name", "BaseTex")
-    vertex_color = mel.create_material_expression(
-        material, unreal.MaterialExpressionVertexColor, -700, 220)
-    color_mask = mel.create_material_expression(
-        material, unreal.MaterialExpressionComponentMask, -520, 220)
-    color_mask.set_editor_property("r", True)
-    color_mask.set_editor_property("g", True)
-    color_mask.set_editor_property("b", True)
-    color_mask.set_editor_property("a", False)
-    gain = mel.create_material_expression(
-        material, unreal.MaterialExpressionScalarParameter, -700, 420)
-    gain.set_editor_property("parameter_name", "Gain")
-    gain.set_editor_property("default_value", float(BAKED_GAIN))
-    tex_mul = mel.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, -350, 100)
-    gain_mul = mel.create_material_expression(
-        material, unreal.MaterialExpressionMultiply, -150, 250)
-    connect(mel, sample, "RGB", tex_mul, "A", "BaseTex RGB")
-    connect(mel, vertex_color, "", color_mask, "", "VertexColor RGB")
-    connect(mel, color_mask, "", tex_mul, "B", "VertexColor mask")
-    connect(mel, tex_mul, "", gain_mul, "A", "BaseTex*VertexColor")
-    connect(mel, gain, "", gain_mul, "B", "Gain")
-    mel.connect_material_property(gain_mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    configure_gamma_baked_material(material, mel, "Gain", float(BAKED_GAIN), True)
     mel.layout_material_expressions(material)
     mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("created arch baked-light master %s (Unlit two-sided, BaseTex * VertexColor * Gain %.2f)" % (
-        OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
+    log("created arch baked-light master %s (Unlit two-sided, gamma-space BaseTex^(1/2.2) * "
+        "VertexColor.RGB * Gain %.2f -> saturate -> ^2.2)" % (OBJ_ARCH_BAKED_MASTER, BAKED_GAIN))
+    return material
+
+
+def ensure_baked_obj_material():
+    """Baked object master: Unlit two-sided gamma-space BaseTex * Factor (LXJ-537)."""
+    path = "/Game/Moxiang/" + OBJ_BAKED_MASTER
+    mel = unreal.MaterialEditingLibrary
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if not isinstance(existing, unreal.Material):
+            log("%s exists but is not a Material; leaving it alone" % OBJ_BAKED_MASTER)
+            return None
+        if is_gamma_emissive_graph(existing, mel):
+            if sync_scalar_default(existing, mel, "Factor", float(OBJ_BAKED_FACTOR)):
+                log("%s: Factor default updated to %.2f" % (OBJ_BAKED_MASTER, OBJ_BAKED_FACTOR))
+            return existing
+        clear_material_expressions(existing, mel)
+        configure_gamma_baked_material(existing, mel, "Factor", float(OBJ_BAKED_FACTOR), False)
+        mel.layout_material_expressions(existing)
+        mel.recompile_material(existing)
+        unreal.EditorAssetLibrary.save_loaded_asset(existing)
+        log("rebuilt baked object master %s with gamma-space graph (BaseTex^(1/2.2) * Factor %.2f, "
+            "saturate, ^2.2)" % (OBJ_BAKED_MASTER, OBJ_BAKED_FACTOR))
+        return existing
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(OBJ_BAKED_MASTER, "/Game/Moxiang", unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        log("could not create %s" % OBJ_BAKED_MASTER)
+        return None
+    configure_gamma_baked_material(material, mel, "Factor", float(OBJ_BAKED_FACTOR), False)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("created baked object master %s (Unlit two-sided, gamma-space BaseTex^(1/2.2) * Factor "
+        "%.2f -> saturate -> ^2.2)" % (OBJ_BAKED_MASTER, OBJ_BAKED_FACTOR))
     return material
 
 
@@ -910,21 +1027,12 @@ def place_animated_object(row, mesh, anim_asset):
 
 def build_objects(bm):
     layout = json.load(open(OBJECTS_JSON, encoding="utf-8"))
-    masters = {
-        False: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_OPAQUE),
-        True: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_MASKED),
-    }
-    if masters[False] is None:
-        log("missing master %s" % MASTER_OPAQUE)
-        return 0, 0, 0, ["missing master %s" % MASTER_OPAQUE]
     additive = ensure_additive_material()
     if additive is None:
         return 0, 0, 0, ["missing additive master %s" % OBJ_ADDITIVE_MASTER]
-    masked_by_stem = {}
-    for model in layout["models"].values():
-        for entry in model["materials"]:
-            key = entry["texture_stem"].lower()
-            masked_by_stem[key] = masked_by_stem.get(key, False) or bool(entry.get("masked"))
+    baked_obj = ensure_baked_obj_material()
+    if baked_obj is None:
+        return 0, 0, 0, ["missing baked object master %s" % OBJ_BAKED_MASTER]
     textures_ok = 0
     materials_ok = 0
     mats = {}
@@ -942,11 +1050,26 @@ def build_objects(bm):
             master = additive
             kind = "additive"
         else:
-            masked = bool(masked_by_stem.get(stem, False)) and masters[True] is not None
-            master = masters[masked]
-            kind = "masked" if masked else "opaque"
+            master = baked_obj
+            kind = "baked"
         material = bm.make_texture_instance(OBJ_MAT_PREFIX + upper, master, texture)
         if material is not None:
+            if stem not in ADDITIVE_TEXTURES:
+                factor = float(OBJ_BAKED_FACTORS.get(stem, OBJ_BAKED_FACTOR))
+                mel = unreal.MaterialEditingLibrary
+                current = float(mel.get_material_instance_scalar_parameter_value(material, "Factor"))
+                if abs(current - factor) > 1e-4:
+                    # set_material_instance_scalar_parameter_value returns False even on success
+                    # in this binding (LXJ-537 measured); verify by reading the value back.
+                    mel.set_material_instance_scalar_parameter_value(material, "Factor", factor)
+                    unreal.EditorAssetLibrary.save_loaded_asset(material)
+                    readback = float(
+                        mel.get_material_instance_scalar_parameter_value(material, "Factor"))
+                    if abs(readback - factor) > 1e-4:
+                        log("obj %-18s FAILED to set baked Factor %.4f (readback %.4f)" % (
+                            stem, factor, readback))
+                        continue
+                    log("obj %-18s baked Factor -> %.4f" % (stem, factor))
             materials_ok += 1
             mats[stem] = material
             if stem in SKELETAL_USAGE_TEXTURES:
@@ -1058,36 +1181,11 @@ def build_objects(bm):
 
 
 def build_daylight():
-    """Project daylight baseline (same numbers as build_creation_scene.py). Inferred for map 97."""
-    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=35.0, label="Sun")
-    if sun is not None:
-        component = sun.get_component_by_class(unreal.DirectionalLightComponent)
-        component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(component, "intensity", 7.5)
-        safe_set(component, "light_color", unreal.Color(r=255, g=243, b=230, a=255))
-        safe_set(component, "atmosphere_sun_light", True)
-        safe_set(component, "light_source_angle", 1.4)
-        safe_set(component, "cast_shadows", True)
-
-    sky = spawn(unreal.SkyLight, (0.0, 0.0, 400.0), label="SkyLight")
-    if sky is not None:
-        component = sky.get_component_by_class(unreal.SkyLightComponent)
-        component.set_mobility(unreal.ComponentMobility.MOVABLE)
-        safe_set(component, "real_time_capture", True)
-        safe_set(component, "intensity", 2.5)
-        safe_set(component, "cast_shadows", False)
-        safe_set(component, "light_color", unreal.Color(r=165, g=190, b=235, a=255))
-
-    spawn(unreal.SkyAtmosphere, (0.0, 0.0, 0.0), label="SkyAtmosphere")
-
-    fog = spawn(unreal.ExponentialHeightFog, (0.0, 0.0, 0.0), label="HeightFog")
-    if fog is not None:
-        component = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
-        safe_set(component, "fog_density", 0.004)
-        safe_set(component, "fog_height_falloff", 0.05)
-        safe_set(component, "fog_inscattering_luminance", unreal.LinearColor(0.55, 0.66, 0.85, 1.0))
-    log("daylight: sun + sky atmosphere + sky light + fog")
-    return 4
+    """LXJ-537: no lights for map 97. The fixed 97.map has GX_LIGHT 0 and no sky/fog fields; the
+    LXJ-527 placeholder daylight (Sun/SkyLight/SkyAtmosphere/HeightFog) was invented and has been
+    removed. The scene relies on the baked VCL vertex colours + gamma-space unlit materials."""
+    log("lights: none (97.map GX_LIGHT 0; placeholder daylight removed in LXJ-537)")
+    return 0
 
 
 def build_camera():
@@ -1136,8 +1234,8 @@ def main():
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
     ok = (placed == 18 and textures_ok == 18 and materials_ok == 18
           and objects_placed == 19 and obj_textures_ok == 6 and obj_materials_ok == 6
-          and not slot_problems and lights == 4 and camera == 1 and mode_ok
-          and len(actors) == 42 and saved)
+          and not slot_problems and lights == 0 and camera == 1 and mode_ok
+          and len(actors) == 38 and saved)
     log("SELECT_SCENE97_BUILD: %s (arch=%d/18 textures=%d/18 materials=%d/18 objects=%d/19 "
         "obj_textures=%d/6 obj_materials=%d/6 lights=%d camera=%d mode=%s actors=%d saved=%s)" % (
             "PASS" if ok else "FAIL", placed, textures_ok, materials_ok, objects_placed,

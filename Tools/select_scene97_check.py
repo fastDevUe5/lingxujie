@@ -1,10 +1,9 @@
-"""LXJ-527 / LXJ-529 / LXJ-530 / LXJ-535: verify the L_CharSelect map-97 scene (editor-side readback).
+"""LXJ-527 / LXJ-529 / LXJ-530 / LXJ-535 / LXJ-537: verify the L_CharSelect map-97 scene (editor-side readback).
 
 Run in the editor (loads L_CharSelect if needed):
     bash Tools/uepy.sh Tools/select_scene97_check.py
 Expected: SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18
-  objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0)
-  actors=42
+  objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38
 """
 
 import base64
@@ -38,7 +37,19 @@ OBJ_TEX_PREFIX = "T_LZ_97_OBJ_"
 OBJ_MAT_PREFIX = "M_LZ_97_OBJ_"
 OBJ_LABEL_PREFIX = "MX_LZ_97_OBJ_"
 CAMERA_LABEL = "SelectScene97Camera"
-EXPECTED_LIGHTS = ("Sun", "SkyLight", "SkyAtmosphere", "HeightFog")
+INVENTED_DAYLIGHT_LABELS = ("Sun", "SkyLight", "SkyAtmosphere", "HeightFog")
+INVENTED_DAYLIGHT_CLASSES = ("DirectionalLight", "SkyLight", "SkyAtmosphere", "ExponentialHeightFog")
+GAMMA_BYTE_EXPONENT = 1.0 / 2.2
+LINEAR_DISPLAY_EXPONENT = 2.2
+OBJ_BAKED_MASTER = "M_LZ_97_OBJ_Baked"
+OBJ_BAKED_FACTOR = 1.0
+OBJ_BAKED_FACTORS = {
+    "dg_lamp04": 0.1255,
+    "lamp_wood": 0.1255,
+    "lamp_wood2": 0.1255,
+    "titana_v3_c": 0.0425,
+}
+OBJ_BAKED_FACTOR_TOL = {"titana_v3_c": 1e-4}
 
 EAL = unreal.EditorAssetLibrary
 MEL = unreal.MaterialEditingLibrary
@@ -124,6 +135,16 @@ if isinstance(arch_master, unreal.Material):
     check(has_gain, "arch master missing ScalarParameter Gain=%.2f" % ARCH_GAIN)
     check(classes.count("MaterialExpressionMultiply") >= 2,
           "arch master needs two Multiply expressions (BaseTex*VertexColor*Gain)")
+    check(classes.count("MaterialExpressionPower") >= 2,
+          "arch master missing gamma-space Power nodes (LXJ-537)")
+    check(classes.count("MaterialExpressionSaturate") >= 1,
+          "arch master missing Saturate (LXJ-537)")
+    exponents = [float(e.get_editor_property("const_exponent"))
+                 for c, e in zip(classes, expressions) if c == "MaterialExpressionPower"]
+    check(any(abs(x - GAMMA_BYTE_EXPONENT) <= 1e-3 for x in exponents),
+          "arch master missing pow(1/2.2) node in %s" % exponents)
+    check(any(abs(x - LINEAR_DISPLAY_EXPONENT) <= 1e-3 for x in exponents),
+          "arch master missing pow(2.2) node in %s" % exponents)
 
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 settings = world.get_world_settings() if world else None
@@ -134,10 +155,14 @@ check(mode is not None and "/Script/LingXuJie.LXJSelectGameMode" in mode.get_pat
 sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 actors = list(sub.get_all_level_actors())
 by_label = {actor.get_actor_label(): actor for actor in actors}
-check(len(actors) == 42, "actors=%d != 42" % len(actors))
+check(len(actors) == 38, "actors=%d != 38" % len(actors))
 
-for label in EXPECTED_LIGHTS:
-    check(label in by_label, "light actor missing: %s" % label)
+for label in INVENTED_DAYLIGHT_LABELS:
+    check(label not in by_label, "invented daylight actor present: %s" % label)
+for actor in actors:
+    class_name = actor.get_class().get_name()
+    check(class_name not in INVENTED_DAYLIGHT_CLASSES,
+          "light/sky/fog actor present: %s (%s)" % (actor.get_actor_label(), class_name))
 camera = by_label.get(CAMERA_LABEL)
 check(camera is not None and camera.get_class().get_name() == "CameraActor",
       "camera actor %s missing/not CameraActor" % CAMERA_LABEL)
@@ -254,8 +279,6 @@ def slot_key(text):
 
 obj_tex_ok = 0
 ADDITIVE_STEMS = ("skull_flame01", "star_001")
-MASTER_OPAQUE = "M_Moxiang_Building"
-MASTER_MASKED = "M_Moxiang_Building_Masked"
 OBJ_ADDITIVE_MASTER = "M_LZ_97_OBJ_Additive"
 OBJ_FIRE_MASTER = "M_LZ_97_OBJ_FireCard"
 OBJ_FIRE_MIC = "M_LZ_97_OBJ_FIRE"
@@ -289,11 +312,6 @@ def fire_uv_bounds():
     return min(us), min(vs), max(us), max(vs)
 
 
-masked_by_stem = {}
-for model in models.values():
-    for entry in model.get("materials", []):
-        key = entry["texture_stem"].lower()
-        masked_by_stem[key] = masked_by_stem.get(key, False) or bool(entry.get("masked"))
 additive_master = EAL.load_asset("/Game/Moxiang/" + OBJ_ADDITIVE_MASTER)
 check(isinstance(additive_master, unreal.Material), "additive master %s missing" % OBJ_ADDITIVE_MASTER)
 if isinstance(additive_master, unreal.Material):
@@ -302,6 +320,40 @@ if isinstance(additive_master, unreal.Material):
     check(additive_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
           "additive master shading_model != MSM_UNLIT")
     check(bool(additive_master.get_editor_property("two_sided")), "additive master not two_sided")
+
+# LXJ-537: gamma-space baked object master (non-additive object textures; no scene lights).
+baked_obj_master = EAL.load_asset("/Game/Moxiang/" + OBJ_BAKED_MASTER)
+check(isinstance(baked_obj_master, unreal.Material), "baked object master %s missing" % OBJ_BAKED_MASTER)
+if isinstance(baked_obj_master, unreal.Material):
+    check(baked_obj_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
+          "baked object master shading_model != MSM_UNLIT")
+    check(baked_obj_master.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_OPAQUE,
+          "baked object master blend_mode != BLEND_OPAQUE")
+    check(bool(baked_obj_master.get_editor_property("two_sided")),
+          "baked object master not two_sided")
+    expressions = MEL.get_material_expressions(baked_obj_master)
+    classes = [e.get_class().get_name() for e in expressions]
+    has_base = any(c == "MaterialExpressionTextureSampleParameter2D"
+                   and str(e.get_editor_property("parameter_name")) == "BaseTex"
+                   for c, e in zip(classes, expressions))
+    has_factor = any(c == "MaterialExpressionScalarParameter"
+                     and str(e.get_editor_property("parameter_name")) == "Factor"
+                     and abs(float(e.get_editor_property("default_value")) - OBJ_BAKED_FACTOR) <= 1e-4
+                     for c, e in zip(classes, expressions))
+    check(has_base, "baked object master missing BaseTex TextureSampleParameter2D")
+    check(has_factor, "baked object master missing ScalarParameter Factor=%.2f" % OBJ_BAKED_FACTOR)
+    check(classes.count("MaterialExpressionPower") >= 2,
+          "baked object master missing gamma-space Power nodes")
+    check(classes.count("MaterialExpressionSaturate") >= 1,
+          "baked object master missing Saturate")
+    check(classes.count("MaterialExpressionMultiply") >= 1,
+          "baked object master missing Multiply")
+    exponents = [float(e.get_editor_property("const_exponent"))
+                 for c, e in zip(classes, expressions) if c == "MaterialExpressionPower"]
+    check(any(abs(x - GAMMA_BYTE_EXPONENT) <= 1e-3 for x in exponents),
+          "baked object master missing pow(1/2.2) node in %s" % exponents)
+    check(any(abs(x - LINEAR_DISPLAY_EXPONENT) <= 1e-3 for x in exponents),
+          "baked object master missing pow(2.2) node in %s" % exponents)
 
 fire_master = EAL.load_asset("/Game/Moxiang/" + OBJ_FIRE_MASTER)
 check(isinstance(fire_master, unreal.Material), "fire master %s missing" % OBJ_FIRE_MASTER)
@@ -351,10 +403,13 @@ for entry in layout.get("textures", []):
         parent_path = norm(parent.get_path_name()) if parent else "none"
         if stem in ADDITIVE_STEMS:
             wanted_parent = "/Game/Moxiang/" + OBJ_ADDITIVE_MASTER
-        elif masked_by_stem.get(stem):
-            wanted_parent = "/Game/Moxiang/" + MASTER_MASKED
         else:
-            wanted_parent = "/Game/Moxiang/" + MASTER_OPAQUE
+            wanted_parent = "/Game/Moxiang/" + OBJ_BAKED_MASTER
+            expected_factor = float(OBJ_BAKED_FACTORS.get(stem, OBJ_BAKED_FACTOR))
+            tolerance = OBJ_BAKED_FACTOR_TOL.get(stem, 1e-4)
+            factor = float(MEL.get_material_instance_scalar_parameter_value(mic, "Factor"))
+            check(abs(factor - expected_factor) <= tolerance,
+                  "object MIC %s Factor=%.5f != %.5f" % (mic_name, factor, expected_factor))
         check(parent_path == wanted_parent,
               "object MIC %s parent=%s != %s" % (mic_name, parent_path, wanted_parent))
     if stem == "skull_flame01":
@@ -575,7 +630,7 @@ for label in by_label:
 
 if failures == 0:
     print("SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode "
-          "arch=%d/18 objects=%d/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=%s(PLAYER0) "
+          "arch=%d/18 objects=%d/19 lights=none camera=%s(PLAYER0) "
           "actors=%d" % (arch_ok, obj_ok, CAMERA_LABEL, len(actors)))
 else:
     print("SELECT_SCENE97: FAIL failures=%d | %s" % (failures, " | ".join(notes[:20])))

@@ -199,9 +199,9 @@
   },
   {
    "pattern": "LogHttp:",
-   "reason": "The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. The older narrower entry only matched the timeout wording. Affects nothing in the project. The retry loop runs for the whole editor session and emits a 'Retry N' line plus an 'HttpRetry: Resetting log verbosity' line per attempt, so the count grows with uptime (12 on 2026-12-01, 15 after ~45 minutes on 2026-12-08). Raised to 100 as a session ceiling: a burst of hundreds would mean the probe is restarting continuously, which is still reported.",
-   "recorded": "2026-12-01",
-   "count": 100
+   "reason": "Offline-machine editor HTTP retries, not a project defect. (a) The engine's connectivity probe (https://www.google.com/generate_204) cannot resolve DNS on this machine, so it logs libcurl error 6 / DNS cache / retry lines in several variants. (b) Measured 2026-12-18 in this editor session: editor-side MCP/automation calls (LogModelContextProtocol) trigger a background POST https://api.openai.com/v1/chat/completions that times out on this offline machine and logs libcurl cache lines plus 'POST ... completed with reason ConnectionError' and 'Retry 1 on https://api.openai.com/v1/chat/completions' lines (128 Retry 1 lines in ~54 min of editor uptime; SemanticSearch OpenAIEmbeddingProvider reports both API keys missing). Affects nothing in the project; the count grows with editor uptime and MCP tool-call volume. Raised to 300 as a session ceiling (~2 hours of continuous retries): a larger burst is still reported.",
+   "recorded": "2026-12-18",
+   "count": 300
   },
   {
    "pattern": "M_Char_23250_kinrin_push_m",

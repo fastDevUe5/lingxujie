@@ -1596,3 +1596,66 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   97.map 无相机字段、主客户端 exe 不在固定包内 → 精确机位/FOV 仍是推断（约束内的合理机位）。
 - 盲区：无原作选角截图逐像素对照；精确位置/高度/FOV 未证；选角角色尚未在场景中出生（本轮只改机位）；VCL 公式/
   Gain 1.0/灯光/天空仍为推断未改；未改 C++/未打包。
+
+## 37. LXJ-537：`L_CharSelect` 按固定客户端 D3D8 固定管线重做材质光照（伽马空间调制 + 去自造日光 + VL 环境因子，2026-12-18 实测）
+
+- 背景：owner 反馈“感觉很乱，复刻 20 年前作品应严谨准确”。复查固定客户端渲染器与固定数据：
+  - `client/SS3DRendererForMuk.dll`（sha `75d65e76…`，PE32，内部名 `4DyuchiGXRenderer.dll`，imports `d3d8.dll`）→ 固定管线
+    D3D8；固定 CN 反编译 `Saved/scratch/ghidra_alphainit.utf8.txt`（`FUN_6400d3a0`）：初始化调用
+    `SetAmbientColor(0xff202020)`，纹理 stage0 COLOROP=4(MODULATE) TEXTURE×DIFFUSE、stage1 COLOROP=5(MODULATE2X)，
+    之后由各网格类按材质覆盖（机制见 `Saved/scratch/original_render_audit/` 副本：`VLSMeshObject.cpp:154-210`
+    lighting FALSE、stage0 MODULATE、stage1 DISABLE；`VLMeshObject.cpp:199,249,266-356` lighting TRUE、`SetMaterial`
+    用 MOD 材质字段、两 stage MODULATE；`MaterialManager.cpp:211-256` 写 `D3DMATERIAL8`、`SELF_ILLUNUM=0x10000000`
+    才置 Emissive=白；`CoD3DDevice.cpp:1632-1649` 按 mesh_flag：ALIGN_VIEW→CBillBoardObject、RIGID→VLS、否则 VL）。
+  - 旧 arch 材质是 UE 线性空间 `BaseTex_lin × VCL_raw × Gain`：相对固定管线，低 VCL 墙面/地板/披风被提亮
+    `x^(1-1/2.2)`、对比被压平 → 亮绿纸片感。改为在 UE 线性着色图里重现 D3D8 8-bit 伽马调制：
+    `Emissive(linear) = pow( saturate( pow(BaseTex, 1/2.2) × VertexColor.RGB × Gain 1.0 ), 2.2 )`（`M_LZ_97_ARCH_Baked`；
+    若已有母材质仍是旧图则原位清空重建，`delete_all_material_expressions` 后逐个删残留）。效果：暗洞窟、火池/蓝水晶
+    局部亮、绿符文 subtle、背景黑。
+  - 自造日光：97.map `GX_LIGHT 0`、无天空/雾字段 → `build_daylight()` 不再生成 Sun/SkyLight/SkyAtmosphere/HeightFog
+    （LXJ-527 占位），场景 `actors 42→38`（18 arch + 19 objects + 1 camera）、`lights=0`，背景为引擎默认清屏黑。
+  - 动态 VL 对象：`97_titan_mang` mesh `c` mesh_flag 0x10（NOT_SOLID）、`wood_lamp01` Mesh01/Cone01/WDG* flag 0（VL 网格）；
+    无灯时 D3D8 顶点色 = 材质 ambient × 全局环境光 0x202020 = `ambient_byte × 32 / 65025`。新母材质 `M_LZ_97_OBJ_Baked`
+    （Opaque、Unlit、two-sided；`BaseTex^(1/2.2) × Factor → saturate → ^2.2`，参数 `BaseTex`/`Factor=1.0`）；
+    4 个非加法对象 MIC 改父到它并设 Factor：
+    - `titana_v3_c`：`97_titan_mang.mod` 材质两条（面组倒序映射：g_mtl=1 142 面 → material[0] ambient `0x7a7a7a`(122)；
+      g_mtl=0 66 面 → material[1] ambient `0x0a0a0a`(10)）→ `((142×122+66×10)/(208×255))×(32/255)=0.04255` → **0.0425**
+      （glTF 合并同贴图材质后两原始面组共用一个 UE MIC，单槽面加权近似）。
+    - `dg_lamp04`/`lamp_wood`/`lamp_wood2`：ambient `0xffffff` → `32/255=0.12549` → **0.1255**。
+    - 原卡初稿误读 `0x0a0a0a` 为 `0xa0a0a0` 且漏乘全局环境光（曾取 0.5257/1.0），执行中以固定数据探针结果修正。
+  - billboard 例外：`fire.mod` `pf00` flag 0x30、`star_001.mod` `mindle01..05` flag 0x9e000030、`wood_lamp01` `pf00`
+    flag 0xbc000030 均为 ALIGN_VIEW → `CBillBoardObject`（审计副本与固定反编译未覆盖其 render）；`star_001.mod` 材质
+    flag `0x10000104` 含 `SELF_ILLUNUM` 与 raw texture additive 一致；`fire`/`skull_flame01` 保持既有
+    `M_LZ_97_OBJ_FireCard`/`M_LZ_97_OBJ_Additive` 不改（scope 明示）。
+- 验证（全部实测）：
+  - 独立数据探针 `py Saved/scratch/lxj537_verify_fixed_pipeline.py` →
+    `SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 imports d3d8.dll 4DyuchiGXRenderer init ambient 0xff202020; 97.map lights=0; titana_v3_c factor=0.04255 (142x0x7a+66x0x0a); lamp factor=0.12549; fire/star/wood pf00 billboards)`。
+  - 编辑器内重摆 `bash Tools/uepy.sh Tools/build_select_scene97.py` →
+    `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)`
+    （日志 `created baked object master M_LZ_97_OBJ_Baked … gamma-space`、`lights: none (97.map GX_LIGHT 0…)`、
+    `obj titana_v3_c baked Factor -> 0.0425`、`obj dg_lamp04/lamp_wood/lamp_wood2 baked Factor -> 0.1255`；
+    过程偏差：`set_material_instance_scalar_parameter_value` 本绑定成功也返回 False，改为读回校验）。
+  - 读回 `bash Tools/uepy.sh Tools/select_scene97_check.py` →
+    `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38`
+    （新增：无灯/无灯类 actor、38 actor、arch 母材质 Power≥2（含 1/2.2 与 2.2 指数）+Saturate、对象母材质 Unlit/Opaque/
+    two_sided/BaseTex/Factor=1.0/Power/Saturate/Multiply、4 MIC 父与 Factor）。
+  - 浮窗 PIE：`lxj532_pie_anim_check.py` 两次 → `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`；
+    `select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；截图（新 PIE 窗 w75）`Saved/Screenshots/LXJ537_select_scene97_pie.png`
+    （794,335 B），编辑器视口 `CaptureViewport`（相机 C1）`Saved/Screenshots/LXJ537_select_scene97_view.png`（541,194 B）：
+    暗洞窟、左神龛火池/火灯笼、右蓝水晶 L181 法坛、绿符文洞壁、圆台龙纹居中、Titan 静态像居中偏左；
+    动态披风（VL ambient 因子 0.0425）几乎融入暗部。`StopPIE` → `lxj536_restore_view.py` 恢复机位 → `Status.ps1`：
+    editor 38 actors、camera `11800,-7400,900 yaw -96 pitch 0.0`、windows none。
+  - 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；
+    `py Tools/preflight.py` → `PREFLIGHT: ready`（期间 `LogHttp:` 超过旧上限 100：实测本编辑器会话 MCP 调用触发离线
+    POST `api.openai.com/v1/chat/completions` 重试，54 min 128 条 `Retry 1`；已把允许上限 100→300 并在 allowlist
+    reason 写明实测来源，非工程缺陷）。
+- 官方机制三问：① 固定机制 = D3D8 固定管线（VLS 顶点色/烘焙光伽马调制；VL 材质光照用 `D3DRS_AMBIENT` 全局环境光 +
+  材质 ambient）；UE 侧官方机制 = 一个 `UMaterial`（Unlit，Emissive 输出线性）+ `UMaterialInstanceConstant` 标量参数，
+  仍用官方 Python 资产/关卡重建与 `SlateInspector`/`CaptureViewport` 验证。② 名字：`SS3DRendererForMuk.dll`
+  (`4DyuchiGXRenderer.dll`)、`D3DRS_AMBIENT`/`SetAmbientColor(0xff202020)`、`MaterialEditingLibrary`、
+  `M_LZ_97_ARCH_Baked`、`M_LZ_97_OBJ_Baked`。③ 差：旧材质用 UE 线性乘、旧场景有自造日光、旧对象材质仍受 UE 光照；
+  按固定管线改正。
+- 盲区：未反编译固定 CN 渲染器的 VL render 与 billboard render 函数（机制引用台服源码副本，仅作调用链解释，数值全取固定
+  CN 数据）；未证明 97 场景运行期没有覆盖 ambient/emissive 或启用全局方向光（主客户端 exe 不在固定包内）；`titana_v3_c`
+  两原始材质面组共用单 UE MIC，Factor 0.0425 为面加权近似；fire/star/wood pf00 billboard 亮度沿用既有 map17 fire
+  设置，未按 billboard 源码逐项验证；Gain 1.0 为 1× modulate；清屏黑为默认推断；无原作选角截图逐像素对照；未改 C++/未打包。
