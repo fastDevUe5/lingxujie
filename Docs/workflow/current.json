@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "audit_scene masked/NO_V_FLIP 改为 L_ReplicaMap17 口径：LXJ-548 完成——17_arch 标签 0 匹配时 masked 读 Saved/ReplicaMapMaterials/17/materials_plan.json stm.rows masked=true 的 13 桶（test4.TIF 未解析 flat 不计）检查 BLEND_MASKED；NO_V_FLIP 读 Saved/ReplicaMapImport/17/import_plan.json 的 jp_light00/n_grass_002 两桶查 BaseTex 为 __tif；L_ReplicaMap17 回归 RESULT PASS（13 masked / 2 NO_V_FLIP 真实检查）、自动恢复 L_CharSelect 62 actors camera 2624,-1853,156 windows none；log_scan 0；SKILL/DATA-MAP 同步。",
+  "status": "in_progress",
+  "phase": "创建面板「取消」语义与已有 def 再进创建预填：LXJ-549 进行中——只读核对固定 CN2025 脚本（CharMakeNewDlg 取消/创建按钮块、编辑框/值字段无默认文本、初始态）、image_msg 取消确认文案（仅删除角色确认）、全部 InterfaceScript 取消钩子引用、主 exe 缺失与工程 OnCancelClicked→ResetSelection/无预填入口；无固定证据则保持现状并记 blocked，产出只读证据工具 Tools/char_cancel_prefill_evidence.py。",
   "last_completed": {
     "id": "LXJ-548",
     "file": "Docs/tasks/LXJ-548-audit-scene-masked-novflip.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-548（audit_scene.py masked/NO_V_FLIP 改为 L_ReplicaMap17 口径）：LXJ-547 遗留两项按旧主图 17_arch.json 的 MX_LZ_* 标签匹配，在 L_ReplicaMap17（桶标签 stm_material_### ×105 + terrain）上 0 匹配空转。改 Tools/audit_scene.py：17_arch 标签与关卡 actor 0 匹配时 masked 期望改读 Saved/ReplicaMapMaterials/17/materials_plan.json stm.rows masked=true 的 13 个 mesh_asset 末段（LXJ-485/486：.tif/.TIF 解析成功→masked master；test4.TIF 未解析为 flat/MI_unresolved 不计）逐桶查槽 0 根材质 BLEND_MASKED 并检查缺失桶；NO_V_FLIP 期望读 Saved/ReplicaMapImport/17/import_plan.json stm material_names 基名 jp_light00/n_grass_002 的两桶（stm_material_043/stm_material_035），要求 BaseTex 含 /Game/Replica/Textures/Map/<stem>__tif；新增 _base_tex(material)（MaterialEditingLibrary.get_material_instance_texture_parameter_value 优先，回退 texture_parameter_values/parent 链）；输出行追加 (masked_expected=N source=...) / (checked=N source=...)；旧 17_arch 主图分支保留。过程：先用 import_plan 规则得 14 桶，stm_material_096 test4.TIF 未解析 flat 致 FAIL；改按 materials_plan 13 桶为正确口径。回归（Saved/scratch/lxj547_audit_map17.py）：actors: 287 / MX_LZ_ 0 | MX_OBJ_ 121 / props vs table expected 121 actual 121 missing 0 extra 0 / WorldGrid/empty material slots 0 [] / hidden actors 0 [] / masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan) / NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan) / props below ground: 0 [] / RESULT: PASS / LXJ547_AUDIT_WRAP failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes。恢复视口 lxj540_restore_view.py -> L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；Status L_CharSelect 62 actors camera 2624,-1853,156 windows none；截图 Saved/Screenshots/LXJ548_after_audit.png 970,978 B；verify_prop_yaw_maps PASS。文档 SKILL-MAP-RECON 自检项与 DATA-MAP §7/工具表同步。未改关卡/资产/其它工具/allowlist。",
     "verified": "py -m py_compile Tools/audit_scene.py -> OK；bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py -> actors: 287 / props vs table: expected 121 actual 121 missing 0 extra 0 / WorldGrid/empty material slots: 0 [] / hidden actors: 0 [] / masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan) / NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan) / props below ground: 0 [] / RESULT: PASS / LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes；bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py -> L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；Status.ps1 level /Game/Maps/L_CharSelect 62 actors camera 2624,-1853,156 windows none；截图 Saved/Screenshots/LXJ548_after_audit.png 970,978 B；py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（125 lessons）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-549",
+    "file": "Docs/tasks/LXJ-549-cancel-prefill-evidence.md",
+    "objective": "固定 CN2025 证据裁决「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否预填；无证据保持现状记 blocked，产出 Tools/char_cancel_prefill_evidence.py 得 CANCEL_PREFILL_EVIDENCE: PASS ... verdict=blocked 并同步文档/门禁。"
+  },
   "next_candidates": [
     {
       "scope": "character",
