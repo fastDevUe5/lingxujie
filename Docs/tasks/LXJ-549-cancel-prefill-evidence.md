@@ -1,7 +1,7 @@
 # 任务卡：LXJ-549（character · 创建面板「取消」语义与已有 def 再进创建预填：固定 CN2025 证据调研 → blocked 裁决）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`1436d68`（LXJ-548 完成，NEXT-SESSION §590）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -86,4 +86,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成：只读证据工具 `Tools/char_cancel_prefill_evidence.py` → `CANCEL_PREFILL_EVIDENCE: PASS cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消 make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建 delete_confirm12=确定要删除该角色吗？ cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155 defaults=height50+width50+man_hair_active1 main_exe=absent project_cancel=ResetSelection project_prefill=none verdict=blocked`（INFO `scripts=155/220 decoded ... edit_size=present sex_default_text=0 woman_hair_active0=yes gauge_max=100`）。
+- 裁决 blocked，不改行为：固定脚本只有取消钩子名/按钮文案/固定初始值（编辑框无默认文本、`CMID_SexType` 无初始 `#TEXT`、男发 `#ACTIVE 1`/女发 `#ACTIVE 0`、高度/体格 `#GUAGECURVALUE 50`），`image_msg` 无创建取消确认文案（12=`确定要删除该角色吗？` 为删除确认），220 脚本仅 `CharMakeNewDlg.bin` 含取消/创建钩子（155 解码），主 exe 缺失；工程 `LXJCreationWidget.cpp:1054` Cancel→`OnCancelClicked`→仅 `ResetSelection()`，无 `GetCharacterDef`/`HasCharacterDef` 预填入口。
+- 验收：`grep -n "Cancel->OnClicked.AddDynamic\|OnCancelClicked" -A3 Source/LingXuJie/LXJCreationWidget.cpp` → `:1054` 绑定 + `:679-682` 仅 `ResetSelection();`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；文档 `CREATION-SCENE-RESEARCH.md` §46 / `CREATION-UI-ORIGINAL.md` §9 / `CREATION-PLAN.md` 同步；未改 C++/关卡/资产/allowlist。
+- 盲区：主 exe 缺失 → `CM_CharCancelBtnFunc` 真实行为（关闭/返回/仅重置/发请求）未知；65/220 InterfaceScript 未解码；无账号/持久化服务证据 → 再进创建是否预填已提交 def 不可判定（保持默认空态，LXJ-541 实测）；未跑 UE/PIE。证据：`Docs/NEXT-SESSION.md` §591。

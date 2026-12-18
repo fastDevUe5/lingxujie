@@ -200,3 +200,17 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
   出现该钩子（155/220 解码）。
 - 裁决：**blocked，不做本地假检测**；工程 `Button_OverlapCheck` 保持 `SetIsEnabled(false)`。复现：`py Tools/char_make_name_evidence.py`
   → `NAME_CHECK_EVIDENCE: PASS ... edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`。
+
+## 9. 「取消」按钮与再进创建预填固定证据（LXJ-549，2026-12-18，blocked）
+
+- 固定 `CharMakeNewDlg.decoded.txt`：`$BTN @취소 버튼` = `#ID CMID_CharCancel`、`#FUNC CM_CharCancelBtnFunc`、`#BTNTEXT 224`（取消）；
+  `$BTN @만들기 버튼` = `#ID CMID_CharMake`、`#FUNC CM_CharMakeBtnFunc`、`#BTNTEXT 50`（创建）；`CMID_IDEDITBOX` `#EDITSIZE 100 16`
+  无默认文本字段；`CMID_SexType` 无初始 `#TEXT`；`CMID_ManHairType` `#ACTIVE 1`、`CMID_WomanHairType` `#ACTIVE 0`；
+  `CMID_Height`/`CMID_Width` `#GUAGECURVALUE 50`（固定默认值，非已提交角色数据）。
+- 固定 `image_msg.bin`：224=取消、50=创建、12=确定要删除该角色吗？（删除角色确认）；无「取消」+「创建/角色/名字/名称」的取消确认文案；
+  全部 220 个 InterfaceScript 仅 `CharMakeNewDlg.bin` 含取消/创建钩子（155 解码）；主客户端可执行体缺失（`capability-report.md:405`）。
+- 工程现状：`LXJCreationWidget.cpp:1054` Cancel 绑定 `OnCancelClicked`，`:679-682` 仅调 `ResetSelection()`（`:417` 重置为默认
+  `Sex=Hair=Face=Weapon=0`、`Height=Build=0.5f`、`Name.Empty()`）；全文件无 `GetCharacterDef`/`HasCharacterDef` 预填入口。
+- 裁决：**blocked，不改行为**——取消真实语义与再进创建是否预填已提交 def 均无固定实现/持久化证据，保持现状（取消=重置、
+  再进创建=默认空态，LXJ-541 实测）。复现：`py Tools/char_cancel_prefill_evidence.py` →
+  `CANCEL_PREFILL_EVIDENCE: PASS ... verdict=blocked`。

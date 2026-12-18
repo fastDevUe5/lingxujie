@@ -2032,3 +2032,44 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 覆盖与盲区：覆盖 = 两关重建/保存、36 道具计划对照（位置/旋转/缩放/材质/anim）、27 行非零角 actor yaw 直接读回、相机/日光/预览/模式、
   编辑器截图、log_scan/门禁；盲区 = 未做 PIE/逐像素视觉对照（仅编辑器视口截图）；map17 `L_ReplicaMap17` 摆件未重摆（另卡）；
   `Content/Maps/*.umap` 不入库；未打包/cook。
+
+## 46. LXJ-549：创建面板「取消」语义与已有 def 再进创建预填固定 CN2025 证据调研 → blocked 裁决（2026-12-18 实测）
+
+- 目标：裁决两个创建流程细节：① 创建面板「取消」按钮（现状工程 `ULXJCreationWidget::OnCancelClicked → ResetSelection()`
+  恢复默认，不返回上级/不跳转）；② 已有已提交角色 def 时再次进入创建面板是否应预填旧角色（现状工程=新面板默认空名字/默认选项，
+  不预填；LXJ-541 PIE 往返实测记录）。
+- **固定证据**（`py Tools/char_cancel_prefill_evidence.py`，只读）：
+  - UI 脚本 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`（来自固定 `client/Image/InterfaceScript/CharMakeNewDlg.bin`）：
+    `$BTN @취소 버튼` 块含 `#ID CMID_CharCancel`、`#FUNC CM_CharCancelBtnFunc`、`#BTNTEXT 224`；
+    `$BTN @만들기 버튼` 块含 `#ID CMID_CharMake`、`#FUNC CM_CharMakeBtnFunc`、`#BTNTEXT 50`；
+    `$EDITBOX @이름에디트`（`CMID_IDEDITBOX`）含 `#EDITSIZE 100 16`，无默认文本字段；`CMID_SexType` 值 static 无初始 `#TEXT`；
+    `CMID_ManHairType` `#ACTIVE 1` / `CMID_WomanHairType` `#ACTIVE 0`；`CMID_Height`/`CMID_Width` GUAGEBAR
+    `#GUAGEMINVALUE 0`/`#GUAGEMAXVALUE 100`/`#GUAGECURVALUE 50`（初始态为固定默认值，不是已提交角色数据）。
+  - `client/Image/image_msg.bin`（CMHFile 只读解码，1422 条）：224=取消、50=创建、12=确定要删除该角色吗？（选角删除确认文案）；
+    无任何消息同时含「取消」与「创建/角色/名字/名称」→ 无创建取消确认文案；215=放弃、220=返回 是通用按钮/导航文字，
+    未与创建面板绑定。
+  - 全部 220 个固定 `InterfaceScript/*.bin`：155 解码/65 未解码（研究区 codec partial）；只有 `CharMakeNewDlg.bin` 出现
+    `CM_CharCancelBtnFunc`/`CMID_CharCancel` 与 `CM_CharMakeBtnFunc`/`CMID_CharMake`。
+  - 研究区 `Docs/capability-report.md:405`：主客户端可执行体不在安装包内（`MHClient-Connect.exe` 无网络导入，另受 Themida 保护）。
+  - 工程 `Source/LingXuJie/LXJCreationWidget.cpp`：`:1054` `Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked);`；
+    `:679-682` `OnCancelClicked()` 函数体仅 `ResetSelection();`；`ResetSelection()`（`:417`）重置 `SelectedRow=0`、
+    `Sex = Hair = Face = Weapon = 0`、`Height = Build = 0.5f`、`Name.Empty()`；整个文件无 `GetCharacterDef`/`HasCharacterDef`
+    → 无已提交 def 预填入口；`ULXJFlowSubsystem`（`.h:47,50`）只存一份已提交 `FLXJCharacterDef` 供选角/世界读取。
+- **裁决（blocked，不改工程）**：固定数据只给出取消钩子名/按钮文字/面板固定初始值，没有 `CM_CharCancelBtnFunc` 的实现或协议
+  → 无法证明取消是关闭创建面板/返回选角/回登录/仅重置/发服务端请求，保持现状 `ResetSelection()`；没有账号/服务器/持久化证据
+  → 无法证明再次进入创建是否应预填已提交角色，保持现状默认空态（LXJ-541 实测），不据无证据宣称「客户端取消=重置」或
+  「客户端不预填」。若将来获得主客户端可执行体/协议证据再定。
+- **证据工具**：`Tools/char_cancel_prefill_evidence.py` → `CANCEL_PREFILL_EVIDENCE: PASS
+  cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消 make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建
+  delete_confirm12=确定要删除该角色吗？ cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155
+  defaults=height50+width50+man_hair_active1 main_exe=absent project_cancel=ResetSelection project_prefill=none verdict=blocked`
+  （INFO `scripts=155/220 decoded cancel_scripts=1 make_scripts=1 edit_size=present sex_default_text=0
+  woman_hair_active0=yes gauge_max=100`）。
+- 官方机制三问：① 官方机制 = 只读研究区固定数据 + 工程侧保持现状（无代码/资产改动）；② 名字 = `CMID_CharCancel`、
+  `CM_CharCancelBtnFunc`、`CMID_CharMake`、`CM_CharMakeBtnFunc`、`CMID_IDEDITBOX`、`CMID_Height`/`CMID_Width`、`image_msg.bin`
+  id 224/50/12、`OnCancelClicked`/`ResetSelection`、`ULXJFlowSubsystem::GetCharacterDef/HasCharacterDef`；③ 差 = 缺主客户端
+  可执行体/账号持久化协议，仅 UI 钩子与固定默认值不足以判定流程语义。
+- 覆盖与盲区：覆盖 = 脚本取消/创建按钮块字段与文字 id、编辑框/值字段无默认文本、身高/体格 GUAGECURVALUE 50、男性发型 `#ACTIVE 1`
+  固定初始态、固定消息表取消确认文案（仅删除角色确认 12）、全 InterfaceScript 取消/创建钩子唯一引用、主 exe 缺失依据、
+  工程取消→ResetSelection/无预填入口只读断言与可复制工具；盲区 = 65/220 InterfaceScript 未解码，主 exe 缺失使
+  `CM_CharCancelBtnFunc` 真实行为未知，无账号/持久化服务证据使再进创建是否预填不可判定；未运行 UE/PIE（无代码/资产改动）。
