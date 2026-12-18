@@ -16116,3 +16116,94 @@ py Tools/preflight.py
 3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
 4. 下次编辑器合法重启/UBT 模块后复核（workflow/character）：PIE L_Login 跑 `bash Tools/uepy.sh Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（验证本块登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic` 以避免 Live Coding lambda 串线。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 586. LXJ-544 完成：map17/103 MOD 摆件非零角 yaw 数据侧修正为 (180−deg(angle))%360（2026-12-18）
+
+### 结论
+
+- **LXJ-544 完成（map17/103 MOD 摆件非零角 yaw 数据侧修正为 `(180−deg(angle))%360`）**：按 L114 已证实的固定 Executive
+  行向量 `S*R*T` + MOD X 镜像 glTF（`(-x,y,z)`）+ UE Interchange `(x,z,y)` 导入约定，修改 `Tools/replica_map_objects.py`
+  （map17）与 `Tools/prepare_103_props.py`（103）的 yaw 公式与契约字段；未改 UE 关卡/资产/actor。
+  - **map17**：121 摆件中 2 行 `Basic_Grass_02`（line 30 θ=0.91 rad/52.1392°、line 31 θ=0.99 rad/56.7228°）由旧
+    `232.1392°/236.7228°` 改为 **127.8608°/123.2772°**；119 行 angle=0 仍 180°。
+  - **103**：36 道具中 27 行非零角改为 `(180 − research_yaw) % 360`（例：`20_horse_01` 358.7628→1.2372、`20_horse_02`
+    357.6169→2.3831、`login_flower01` line20 130.7256→229.2744、`login_flower03` θ=-1.56 90.6186→269.3814）；9 行 angle=0 仍 180°。
+  - 改动：`replica_map_objects.py`（`actor_yaw = (PROP_MIRROR_YAW_DEG - client_yaw) % 360.0`、`rotation_rule` 新串、
+    `yaw_formula: "180 - deg(angle)"`、`YAW_FORMULA_ROWS` 取代 `MIRROR_COMPENSATION_ROWS`、`rotation_contract` 重写）；
+    `prepare_103_props.py`（`PROP_YAW_BASE_DEG`、`actor_yaw = (PROP_YAW_BASE_DEG - client_yaw) % 360.0`、docstring/plan 字段）；
+    `export_mod_gltf.py` 仅更新过时注释；新增纯 Python 只读证据工具 `Tools/verify_prop_yaw_maps.py`（固定 MOD 顶点 +
+    落地 plan 逐行公式/轴/改变行/零角行/行向量↔UE actor 误差 old/new）。重生成 `Saved/ReplicaMapObjects/17/{objects_plan.json,
+    ledger.json,conversion.json,gltf/*}` 与 `Saved/CharMakeProps/{plan.json,ledger.json,gltf/*}`（Saved 不入库）。
+- **验证**：
+  - `py Tools/verify_prop_yaw_maps.py` → `PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36
+    new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792`；INFO `map17 changed lines:
+    30 232.1392->127.8608, 31 236.7228->123.2772`；`map103 changed examples: 20_horse_01 13 178.7628->1.2372,
+    20_horse_02 14 177.6169->2.3831, login_flower01 20 -49.2744->229.2744`。
+  - `py Tools/replica_map_objects.py --verify-inputs` → `ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror,
+    row-vector S*R*T)`、`YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121`、`INPUTS: PASS`（Z/contact/shadow 串不变）；
+    `--convert` → `PLAN_SHA256: 885f3a9305c217c8de057ea5ce3360ed7652ccea6b1571f86e0df9f0ee0aad94` / `CONVERT: PASS`；
+    `--verify` → `RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS`。
+  - `py Tools/prepare_103_props.py` → `PROPS_PLAN: WROTE plan_sha256=fb909ac2a60d32479ca65fa8b6dd9baaaad903fbb9ff14b538a43563ee323ff1 gltfs=8`；
+    `--verify` → `PROPS_PLAN: PASS models=8 materials=7 placements=36`。
+  - 文档同步：`Docs/MAP-OBJECTS-17.md` §3/§8/§10、`Docs/SKILL-MAP-RECON.md` yaw 段与自检清单、`Docs/DATA-MAP.md`（LXJ-544 更新）、
+    `Docs/CREATION-SCENE-RESEARCH.md` §44、`Docs/CREATION-PLAN.md`；新增 lesson L124（map_rebuild，measured/enforced；
+    注明 L047 的 +180 规则与 `rotation_convention_proof.py` 已被 L114/L124 取代）。
+  - 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；
+    `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` →
+    `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；
+    `py Tools/retro.py check` → `RESULT: OK`（124 lessons）。
+- **偏差**：① 改动包含 `Tools/export_mod_gltf.py` 的过时注释同步（卡未列该文件；纯注释、无代码/行为变化，已在此记录）。
+  ② 本卡未运行 `replica_map_objects.py`（编辑器内 `verify`/`build`）、`charmake_scene_check.py`、`select_scene_check.py`：
+  新 plan 与旧关卡 actor 必然不一致是预期（数据侧先改），未冒充回归；未启动 PIE/未改编辑器。
+- **官方机制三问**：① 机制 = 固定 Executive 行向量 `S*R*T` + Rodrigues（`Reports/ghidra-scene-semantics.json`
+  `0x6500fb80`/`0x6500f630`）+ MOD X 镜像 glTF 经官方 Interchange 导入映射 `(x,z,y)` → 解 `cos(yaw)=-cos(angle),
+  sin(yaw)=sin(angle)` 得 `(180 − deg(angle)) % 360`；② 名字 = `replica_map_objects.py::build_plan`、`prepare_103_props.py::build_plan`、
+  `Tools/verify_prop_yaw_maps.py`、`rotation_contract` / `rotation_rule` / `yaw_formula` / `YAW_FORMULA_ROWS`；
+  ③ 差 = 旧 `(deg(angle)+180)%360` 只对 angle=0 巧合正确，非零角 yaw 错；本卡修数据侧，UE 关卡 actor 重摆另卡。
+
+### 验证（可复制）
+
+```bash
+py Tools/verify_prop_yaw_maps.py
+# 实测：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792
+py Tools/replica_map_objects.py --verify-inputs
+# 实测：ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T)
+# 实测：YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121
+# 实测：INPUTS: PASS
+py Tools/replica_map_objects.py --convert
+# 实测：PLAN_SHA256: 885f3a9305c217c8de057ea5ce3360ed7652ccea6b1571f86e0df9f0ee0aad94
+# 实测：CONVERT: PASS
+py Tools/replica_map_objects.py --verify
+# 实测：RERUN_CHANGED: 0
+# 实测：OBJECTS_PLAN_VERIFY: PASS
+py Tools/prepare_103_props.py
+# 实测：PROPS_PLAN: WROTE plan_sha256=fb909ac2a60d32479ca65fa8b6dd9baaaad903fbb9ff14b538a43563ee323ff1 gltfs=8
+py Tools/prepare_103_props.py --verify
+# 实测：PROPS_PLAN: PASS models=8 materials=7 placements=36
+py Tools/audit_data.py
+# 实测：skill doc       : matches FIXED_PAYLOAD_17
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：两工具 yaw 公式与契约字段/plan 重生成；`verify_prop_yaw_maps.py` 固定 MOD 顶点行向量↔UE actor 最大误差
+  （新公式 0.0060 cm ≤0.05，旧 +180 575.910 cm）；受影响行数（map17 2/121、103 27/36）与零角行不变（119+9 = 180）；
+  `--verify-inputs`/`--convert`/`--verify`、`prepare_103_props --verify`；SKILL-MAP-RECON/MAP-OBJECTS-17/DATA-MAP 同步与门禁。
+- **盲区**：**UE 关卡未重摆**——`L_ReplicaMap17`（2 行草）、`L_CharMake`/`L_CharSelect`（27 行道具含 `login_flower03` 等）当前
+  actor 仍是旧 yaw，`replica_map_objects.py` 编辑器 `verify`/`charmake_scene_check.py`/`select_scene_check.py` 重摆前会与 plan
+  不一致（预期，未运行）；未做新 yaw 的 PIE/视觉对照；未另找固定客户端外部“应朝向”参照（复用 L114 同一证明 + 固定源码矩阵/导出导入约定）；
+  其它地图未动；`export_mod_gltf.py` 注释已同步但未重导 mesh（几何未变）。
+
+### 下一步候选（按可靠性排序）
+
+1. 重摆 UE 关卡应用新 yaw（map_rebuild）：按新 plan 重建 `L_ReplicaMap17` 摆件（`replica_map_objects.py` `build`/`verify`，121 actor）与
+   `L_CharMake`/`L_CharSelect` 的 103 道具（`build_creation_scene.py`/`build_select_scene.py`），回归 `replica_map_verify.py --level`、
+   `charmake_scene_check.py`、`select_scene_check.py`、`audit_scene.py` 并截图/恢复视口（建议拆 17 与 103 两卡以免一次动两个域）。
+2. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+4. 下次编辑器合法重启/UBT 模块后复核（workflow/character）：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（验证 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
