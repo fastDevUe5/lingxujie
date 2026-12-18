@@ -1706,5 +1706,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L123",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "同一次 Live Coding 重编多个含 file-scope lambda 控制台命令的 cpp 后，命令可能串线（LoginPanelCheck 跑了 CharMakePanelCheck 的 lambda）；调试探针别用 help <未知命令>（触发 500 条 FindConsoleObject 警告表）",
+    "evidence": "2026-12-18 LXJ-543：改 LXJCreationWidget.cpp 与 LXJLoginWidget.cpp 并 Live Coding 后，在 PIE 里执行 `LingXuJie.LoginPanelCheck`（期望写 Saved/scratch/login_panel_check.txt、日志 LOGIN_PANEL）实际记录的是 `[LingXuJie] CHARMAKE_PANEL: FAIL failures=1 | FAIL no CharMake controller/panel in the current world` 且不写 login_panel_check.txt；PIE 在 L_CharSelect 与 L_Login 都复现（三次，12:31:39/12:32:43/12:33:22/12:36:35/12:37:54）。两个命令都是 `static FAutoConsoleCommandWithWorld ... CreateLambda([](UWorld* World){...})`（全局静态、同 unity 模块）。另：为查此问题跑 `help LingXuJie.LoginPanelCheck`/`help LingXuJie.CharMakePanelCheck` 触发 LogConsoleManager 的 `Performance warning: Many (500) failed FindConsoleObject() across all CVars` 及 370 行每名字计数（371 条 distinct 警告，已按精确消息 allowlist count 1）。",
+    "rule": "FAutoConsoleCommandWithWorld 等全局调试命令用命名静态函数 + CreateStatic 绑定，不用 file-scope lambda（Live Coding patch 按符号匹配，多个同形 lambda 序号会漂移）；同一次 Live Coding 改了多个含控制台命令的文件后，先在一个 PIE 里核对每个命令的输出标记/报告文件是不是自己的再依赖它；控制台调试查询不要跑 `help <未知命令>`（会 dump 500 条 FindConsoleObject 警告污染日志），查命令是否存在用 execute_console_command 执行一次并看自己的日志行。",
+    "check": "PIE L_Login 中 bash Tools/uepy.sh Tools/login_panel_check.py -> LOGIN_PANEL: PASS failures=0（目前本编辑器会话未通过：派发串线；下次重启/UBT 后复核）+ bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading",
+    "repro": "grep -a 'CHARMAKE_PANEL: FAIL' Saved/Logs/LingXuJie.log | tail -3 -> 12:33:22/12:36:35/12:37:54 三次 LoginPanelCheck 探针留下的 CharMake 检查输出（不在 CharMake 世界）",
+    "second_check": "bash Tools/uepy.sh Tools/login_panel_check.py 返回 LOGIN_PANEL: FAIL report file not written，且 Saved/scratch/login_panel_check.txt 不存在",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -287,3 +287,12 @@ bash Tools/uepy.sh Tools/select_panel_check.py        # 有 def（flow commit �
 - **数值条（GUAGEBAR，2026-12-16 LXJ-502 已换图集）**：`USlider` 的 `FSliderStyle` 使用图集轨道 `(706,327)-(813,342)`（拉宽到控件 157 宽）和 12×12 手柄 `(816,330)-(828,342)`；实测这张 12×12 手柄是一个带红点的四向箭头图标（不是圆钮），图集轨道两端各有圆头。脚本里另有一个静态轨道 `(85,271)/(85,301)` 107×15 未单独绘制——它与 157×12 数值条的关系未核实。
 - 标题栏/按钮的文字阴影、hover 颜色按脚本数值做了近似（`#BTNTEXT` 的 225/255 颜色语义未完全核实）；名字框的提示文字已去掉（原作用空框）。
 - 本块只测了 1286×760 的浮窗 PIE。
+
+## 5. 按钮点击音效（LXJ-543，2026-12-18）
+
+- 固定 `#BTNCLICKSOUND` 引用：`CharMakeNewDlg.decoded.txt` 启用块 8 个选项箭头（Sex/Hair/Face/Weapon × Left/Right）= 55；
+  `IDDlg.decoded.txt` `MT_OKBTN`=53、`MT_ENDBTN`=54；`CharSelectDlg.decoded.txt` 无；创建/取消/检测无字段。
+- SoundList.bin（块 4AD 解码）映射：55=`interface\IN_Ch_up.wav`、53=`interface\IN_button_OK.wav`、54=`interface\IN_button_Cancel.wav`
+  → 已导入 SoundWave `/Game/Replica/Audio/Loose/interface/{in_ch_up,in_button_ok,in_button_cancel}`。
+- 工程已用官方 UMG `FButtonStyle::SetClickedSound(FSlateSound)` 接入（创建 8 箭头 + 登录 2 按钮；无字段按钮保持静音）。
+  复现：`py Tools/frontend_button_sound_evidence.py` → `UI_SOUND_EVIDENCE: PASS ...`。证据见 `Docs/CREATION-SCENE-RESEARCH.md` §43。

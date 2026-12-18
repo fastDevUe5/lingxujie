@@ -644,3 +644,17 @@ name=二次建角 sex=0 hair=1 face=0 weapon=2 feet=-0.72 yaw=267.1 materials=11
 不改工程、不造假检测，`Button_OverlapCheck` 保持 `SetIsEnabled(false)`；新增只读证据工具 `Tools/char_make_name_evidence.py` →
 `NAME_CHECK_EVIDENCE: PASS ... edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`；文档 §42 与
 CREATION-UI-ORIGINAL §8。未改 C++/资产/关卡。证据见第 584 节。
+
+**LXJ-543 创建/登录面板按钮点击音效按固定 #BTNCLICKSOUND 接入（2026-12-18 实测）**：固定脚本 `CharMakeNewDlg.decoded.txt` 启用块
+8 个选项箭头 `#BTNCLICKSOUND 55`（创建/取消/检测无字段）、`IDDlg.decoded.txt` OKBTN=53 / ENDBTN=54、`CharSelectDlg.decoded.txt` 无；
+SoundList 55=interface\IN_Ch_up.wav、53=IN_button_OK.wav、54=IN_button_Cancel.wav → 已导入 `/Game/Replica/Audio/Loose/interface/`
+SoundWave。新增只读证据工具 `Tools/frontend_button_sound_evidence.py` → `UI_SOUND_EVIDENCE: PASS make_arrows=8x55->interface\IN_Ch_up.wav
+login_ok=53->interface\IN_button_OK.wav login_cancel=54->interface\IN_button_Cancel.wav make_other=0 select=0 assets=3/3`。实现只改
+`.cpp`（Live Coding succeeded）：官方 `FButtonStyle::SetClickedSound(FSlateSound)`（`FSlateSound::SetResourceObject(USoundBase*)`，
+`SButton.cpp:650` `FSlateApplication::PlaySound`）设置创建箭头 8 按钮=in_ch_up、登录/取消=in_button_ok/in_button_cancel，并在
+`RunPanelCheck` 加读回断言；无音效按钮不改。PIE 真实 Slate：注销→L_Login（`LOGIN: click sound Button_Login = in_button_ok` /
+`Button_Cancel = in_button_cancel`）→ 点登录 → L_CharMake（8 条 `CHARMAKE: click sound Button_Row* = in_ch_up`）→
+`CHARMAKE_PANEL: PASS failures=0` → 点发型箭头 `INPUT: 晴空长发2`；截图 `LXJ543_login_pie.png`/`LXJ543_charmake_pie.png`；StopPIE
+恢复视口 (2624,-1853,156)、场景检查 PASS、`log_scan RESULT 0`。偏差：本会话 Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台派发串到
+CharMake lambda（未取得 LOGIN_PANEL PASS，登录音效由构造读回日志+真实点击验证，断言待下次启动复核）；调试 `help` 误触 371 条
+LogConsoleManager 警告已逐条精确 allowlist(count 1)；L123。未改资产/关卡。证据见第 585 节。

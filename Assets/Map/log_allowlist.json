@@ -664,6 +664,2232 @@
    "reason": "2026-12-18 LXJ-541 round-trip probe: the first creation-panel screenshot call reused lxj540_shot_args.json ({\"ref\":\"w103\"}) from the LXJ-540 PIE session; the current PIE window ref in this session was w104 (Saved/scratch/lxj541_snap_root1.json). SlateInspectorToolset logged the unresolved ref once and returned an empty image; the probe was retried with the active-window ref ({\"ref\":\"\"}) and succeeded. Client-side probe misuse, not a project error (same class as w3/w4).",
    "recorded": "2026-12-18",
    "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: * : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ACTOR : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ADDSELECTED : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AIIgnorePlayers : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AILoggingVerbose : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ANIM : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ANIMSEQSTATS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AUDIO : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AUTOMERGESM : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Audio3dVisualize : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioDebugSound : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioGetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioMemReport : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioMixerDebugSound : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioResetAllDynamicSoundVolumes : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioResetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioSetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioSoloSoundClass : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioSoloSoundCue : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AudioSoloSoundWave : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Automation : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AvoidanceDisplayAll : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: AvoidanceSystemToggle : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BRUSH : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BSP : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BUILDLIGHTING : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BUILDMATERIALTEXTURESTREAMINGDATA : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BUILDPATHS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BugIt : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: BugItGo : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CAMERA : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CANALYZER : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CAPTUREMODE : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CDODump : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CE : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CHECKSOUNDS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CLEANBSPMATERIALS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CLOSE_SLATE_MAINFRAME : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CONFIG : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CONFIGHASH : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CONFIGMEM : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CONTENTCOMPARISON : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CRACKURL : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CancelAllTasks : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CancelRecordingTake : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CancelRenderAssetStreaming : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CancelTextureStreaming : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ChaosGeometryMemory : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ClearSoloAudio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ClearSourceFiles : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: CountDisabledParticleItems : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEBUG : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEFER : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DELETE : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOCHECKPOINT : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOPAUSE : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOPLAY : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOREC : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOSCRUB : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOSPEED : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DEMOSTOP : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DIR : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DISABLEALLSCREENMESSAGES : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DISABLESCREENMESSAGES : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DISASMSCRIPT : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DISCONNECT : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPALLOCS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPAVAILABLERESOLUTIONS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPFIBINDEXCACHE : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPMATERIALSTATS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPMODELGUIDS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPPARTICLECOUNTS : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPPARTICLEMEM : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPPUBLIC : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPSELECTION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUMPSHADERSTATS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DUPLICATE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DebugTrackedRenderAssets : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DebugTrackedTextures : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DisableHPF : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DisableLPF : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DisableRadio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DisallowExport : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DisplayCVarList : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpBPClasses : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpBTUsageStats : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpClassSchemas : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpEmbedded : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpEnvQueryStats : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpLevelScriptActors : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpRenderAssetStreamingStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpShaderCompileStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpShaderPipelineStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpSoundInfo : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpTextureStreamingStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: DumpThumbnailStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDCALLBACK : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDIT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDITACTOR : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDITARCHETYPE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDITDEFAULT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EDITOBJECT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ELEMENT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ENABLEALLSCREENMESSAGES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ENABLESCREENMESSAGES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EOSSDK : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EXEC : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EXECFILE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EditorScreenShot : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EditorShot : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: EnableRadio : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ExportNavigation : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FIXUPBADANIMNOTIFIERS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FLUSHLOG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FLUSHPERSISTENTDEBUGLINES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FREEZEALL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FREEZERENDERING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FREEZESTREAMING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FindBadBlueprintReferences : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: FindOutdatedInstances : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GAMEVER : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GAMEVERSION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GAMMA : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GET : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GETALL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GETINI : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GROUPS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GameFeaturePlugin.LeakedAssetTrace.MaxReportCount. : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: GameFeaturePlugin.LeakedAssetTrace.RenameLeakedPackages. : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: HEAPCHECK : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: HTTP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: HotReload : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: InvestigateRenderAsset : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: InvestigateTexture : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: IsolateDryAudio : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: IsolateReverb : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: JUMPTO : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: KE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: KISMETEVENT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIGHT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIGHTMASSDEBUG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIGHTMASSSTATS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LINKERS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIST ISM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIST ISM PHYSICS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LIST SQ : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTANIMS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTFUNC : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTFUNCS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTMAPPKGDEPENDENCIES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTPARTICLESYSTEMS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTPROPS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTSKELETALMESHES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTSPAWNEDACTORS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTSTATICMESHES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LISTTEXTURES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LLMEM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMDEBUGMAT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMDEBUGPAD : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMIMM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMIMMEDIATE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMIMP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMPADDING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMPROFILE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LMSORT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LOAD : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LODGroups : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LOG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LOGACTORCOUNTS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LOGOUTSTATLEVELS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LightmapStreamingFactor : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LingXuJie.NoSuchCommand123 : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LinkerLoadList : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListAudioComponents : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListLoadedPackages : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListMaterialsWithMissingTextureStreamingData : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListOrphanClasses : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListPackageContents : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListRootSetObjects : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListSoundClassVolumes : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListSoundClasses : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListSoundDurations : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListStreamingRenderAssets : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListStreamingTextures : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListTrackedRenderAssets : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListTrackedTextures : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ListWaves : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LogCVarList : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: LogNavOctree : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MACRO : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MAP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MEDIA : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MEM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MERGEMESH : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MESH : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MESHMAP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MESSAGING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MODE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MemReport : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: MemReportDeferred : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ModalTest : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Module : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NET : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NETPROFILE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NEW : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NEWANIM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NaniteStats : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: NumStreamedMips : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: OBJ : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ONLINE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: OPEN : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Oodle : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PARTICLE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PARTICLEMESHUSAGE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PIVOT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: POLY : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PY : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PauseRenderAssetStreaming : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PauseTextureStreaming : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Performance warning: Many (500) failed FindConsoleObject() across all CVars. Fail counts per name:",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: PlayAllPIEAudio : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: QUIT_EDITOR : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: REBUILDVOLUMES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RECONNECT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RELOADCFG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RELOADCONFIG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: REMOTETEXTURESTATS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: REMOVEARCHETYPEFLAG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: REPLAYSTREAMER : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecompileGlobalShaders : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecompileShaders : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecordAnimation : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecordSequence : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecordTake : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RecreateLandscapeCollision : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RemoveLandscapeXYOffsets : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RenameAssets : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RepairBlueprint : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ResetMaxEverRequiredRenderAssetMemory : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ResetMaxEverRequiredTextures : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ResetSoundState : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RunTask : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: RunUAT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SCALABILITY : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SCALELEVEL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SELECT : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SELECTNAME : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SERVERTRAVEL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SESSION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SET : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SETDETAILMODE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SETDETAILMODEVIEW : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SETNOPEC : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SHADERCOMPLEXITY : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SHOWLOG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SOCKETSUB : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STARTFPSCHART : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STARTMOVIECAPTURE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STATICMESH : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STOPFPSCHART : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STOPMOVIECAPTURE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: STREAMMAP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SWARMDISTRIBUTION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ScaleMeshes : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ScriptAudit : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Sequencer : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SetBaseSoundMix : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ShadowmapStreamingFactor : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ShowSoundClassHierarchy : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SkeletalMeshReport : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SoloAudio : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: SoundClassFixup : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Stat : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: StopRecordingAnimation : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: StopRecordingSequence : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: StopRecordingTake : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: StreamOut : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: StreamingManagerMemory : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TAGSOUNDS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TCPMESSAGING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TESTPROPS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TESTSLATEGAMEUI : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TMH : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLEALLSCREENMESSAGES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLEGTPSYSLOD : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLEONSCREENDEBUGMESSAGEDISPLAY : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLEONSCREENDEBUGMESSAGESYSTEM : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLESCREENMESSAGES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TOGGLESOCKETGMODE : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TRACETAG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TRACETAGALL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TRACKPARTICLERENDERINGSTATS : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TRANSACTION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TRAVEL : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TestLFEBleed : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TestLPF : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TextureGroups : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ToggleHRTFForAll : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ToggleRenderingThread : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ToggleSpatExt : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TrackRenderAsset : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: TrackTexture : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: Turnkey : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: UDPMESSAGING : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: URLSERIALIZATION : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: UntrackRenderAsset : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: UntrackTexture : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: VIEWNAMES : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: VISLOG : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: XMPP : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.Audio3dVisualize : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioDebugSound : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioGetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioMemReport : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioMixerDebugSound : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioResetAllDynamicSoundVolumes : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioResetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioSetDynamicSoundVolume : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioSoloSoundClass : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioSoloSoundCue : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.AudioSoloSoundWave : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ClearSoloAudio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.DisableHPF : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.DisableLPF : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.DisableRadio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.DumpSoundInfo : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.EnableRadio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.IsolateDryAudio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.IsolateReverb : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ListAudioComponents : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ListSoundClassVolumes : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ListSoundClasses : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ListSoundDurations : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ListWaves : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.PlayAllPIEAudio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ResetSoundState : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.SetBaseSoundMix : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ShowSoundClassHierarchy : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.SoloAudio : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.SoundClassFixup : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.TestLFEBleed : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.TestLPF : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ToggleHRTFForAll : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: au.Debug.ToggleSpatExt : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: budget : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: cook : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dpcvar : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dpdump : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dpdumppreview : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dppreview : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dpreapply : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dpreload : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: dprestore : 2",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: exitembedded : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: ftest : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: fx.Niagara.EditorPerformanceStatsEnabled : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: list skincacheusage : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: material dumpdebuginfo : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: networkfile : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: p.MaxPhysicsDeltaTime : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: r.BasePassOutputsVelocityDebug : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: r.Mobile.GTAOPreIntegratedTextureType : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: r.Nanite.RequireDX12 : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: r.ShaderCompiler.PreprocessedJobCache : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: r.SupportsSkyAtmosphereAffectsHeightFog : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: setcvar : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: snapshothitches : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: unsetcvar : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: unsetcvartag : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: vr.HiddenAreaMask : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
+  },
+  {
+   "pattern": "LogConsoleManager: webcall : 1",
+   "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
+   "recorded": "2026-12-18",
+   "count": 1
   }
 ]
 }

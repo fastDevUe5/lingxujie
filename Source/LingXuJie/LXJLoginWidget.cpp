@@ -18,6 +18,8 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Styling/SlateTypes.h"
+#include "Sound/SlateSound.h"
+#include "Sound/SoundBase.h"
 
 namespace
 {
@@ -121,6 +123,25 @@ namespace
 			*OutText = Label;
 		}
 		return Button;
+	}
+
+	// LXJ-543: fixed IDDlg #BTNCLICKSOUND 53/54 resolve through SoundList.bin to
+	// /Game/Replica/Audio/Loose/interface/in_button_ok and in_button_cancel. Official UMG path:
+	// the button style's ClickedSlateSound (SButton plays it via FSlateApplication::PlaySound).
+	void LoginSetButtonClickSound(UButton* Button, const TCHAR* SoundPath)
+	{
+		if (!Button)
+		{
+			return;
+		}
+		USoundBase* Sound = LoadObject<USoundBase>(nullptr, SoundPath);
+		FButtonStyle Style = Button->GetStyle();
+		FSlateSound ClickedSound;
+		ClickedSound.SetResourceObject(Sound);
+		Style.SetClickedSound(ClickedSound);
+		Button->SetStyle(Style);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: click sound %s = %s"), *Button->GetName(),
+			*GetNameSafe(Button->GetStyle().ClickedSlateSound.GetResourceObject()));
 	}
 
 	UEditableTextBox* LoginWidgetMakeEditBox(UWidgetTree* Tree, FName WidgetName, bool bSecret)
@@ -252,12 +273,16 @@ void ULXJLoginWidget::BuildTree()
 	LoginButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("登录"), 11, LoginWidgetScriptInk,
 		FName(TEXT("Button_Login")), FName(TEXT("LoginButtonText")), &LoginText);
 	LoginButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnLoginClicked);
+	// Fixed IDDlg: MT_OKBTN #BTNCLICKSOUND 53 = interface\IN_button_OK.wav.
+	LoginSetButtonClickSound(LoginButton, TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
 	LoginWidgetPlace(Canvas, LoginButton, 37.f, 114.f, 56.f, 19.f);
 
 	UTextBlock* CancelText = nullptr;
 	UButton* Cancel = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("取消"), 11, LoginWidgetScriptInk,
 		FName(TEXT("Button_Cancel")), FName(TEXT("CancelButtonText")), &CancelText);
 	Cancel->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnCancelClicked);
+	// Fixed IDDlg: MT_ENDBTN #BTNCLICKSOUND 54 = interface\IN_button_Cancel.wav.
+	LoginSetButtonClickSound(Cancel, TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
 	// The client's cancel closes the login screen / exits the game; the project has no exit flow, so
 	// the button is disabled rather than closing the editor or game.
 	Cancel->SetIsEnabled(false);
@@ -378,6 +403,16 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		TEXT("login button missing/disabled/text"));
 	Check(Cancel && !Cancel->GetIsEnabled() && TextOf(TEXT("CancelButtonText")) == TEXT("取消"),
 		TEXT("cancel button should be disabled with text 取消"));
+	// LXJ-543: fixed #BTNCLICKSOUND 53/54 -> SoundList interface\IN_button_OK / IN_button_Cancel.
+	USoundBase* OkSound = LoadObject<USoundBase>(nullptr,
+		TEXT("/Game/Replica/Audio/Loose/interface/in_button_ok.in_button_ok"));
+	USoundBase* CancelSound = LoadObject<USoundBase>(nullptr,
+		TEXT("/Game/Replica/Audio/Loose/interface/in_button_cancel.in_button_cancel"));
+	Check(OkSound != nullptr && CancelSound != nullptr, TEXT("login click sound assets missing"));
+	Check(Login && OkSound && Login->GetStyle().ClickedSlateSound.GetResourceObject() == OkSound,
+		TEXT("login button clicked sound != in_button_ok"));
+	Check(Cancel && CancelSound && Cancel->GetStyle().ClickedSlateSound.GetResourceObject() == CancelSound,
+		TEXT("cancel button clicked sound != in_button_cancel"));
 	CheckPlacement(TEXT("Button_Login"), 37.f, 114.f, 56.f, 19.f);
 	CheckPlacement(TEXT("Button_Cancel"), 107.f, 114.f, 56.f, 19.f);
 

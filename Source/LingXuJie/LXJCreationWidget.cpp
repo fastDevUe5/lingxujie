@@ -13,6 +13,9 @@
 #include "Components/SizeBox.h"
 #include "Engine/Texture2D.h"
 #include "Styling/SlateBrush.h"
+#include "Styling/SlateTypes.h"
+#include "Sound/SlateSound.h"
+#include "Sound/SoundBase.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -217,19 +220,46 @@ namespace
 		return Button;
 	}
 
+	// LXJ-543: fixed CharMakeNewDlg #BTNCLICKSOUND ids resolve through SoundList.bin:
+	// 55 -> interface\IN_Ch_up.wav -> /Game/Replica/Audio/Loose/interface/in_ch_up.
+	// The official UMG path is the button style's ClickedSlateSound (SButton plays it via
+	// FSlateApplication::PlaySound on click; SlateTypes.h SetClickedSound / SlateSound.h).
+	void CreationSetButtonClickSound(UButton* Button, const TCHAR* SoundPath)
+	{
+		if (!Button)
+		{
+			return;
+		}
+		USoundBase* Sound = LoadObject<USoundBase>(nullptr, SoundPath);
+		FButtonStyle Style = Button->GetStyle();
+		FSlateSound ClickedSound;
+		ClickedSound.SetResourceObject(Sound);
+		Style.SetClickedSound(ClickedSound);
+		Button->SetStyle(Style);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: click sound %s = %s"), *Button->GetName(),
+			*GetNameSafe(Button->GetStyle().ClickedSlateSound.GetResourceObject()));
+	}
+
 	/** The client's 22x19 leaf arrow images, left (604..626) or right (627..649), three states each. */
 	UButton* MakeArrowButton(UWidgetTree* Tree, UTexture2D* Atlas, bool bRight, FName WidgetName)
 	{
+		UButton* Button = nullptr;
 		if (!Atlas)
 		{
-			return MakePanelButton(Tree, Atlas, bRight ? TEXT("›") : TEXT("‹"), 10, WidgetName);
+			Button = MakePanelButton(Tree, Atlas, bRight ? TEXT("›") : TEXT("‹"), 10, WidgetName);
 		}
-		UButton* Button = Tree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(), WidgetName);
-		const float X1 = bRight ? 627.f : 604.f;
-		Button->SetStyle(MakeAtlasButtonStyle(Atlas,
-			FBox2D(FVector2D(X1, 612.f), FVector2D(X1 + 22.f, 631.f)),
-			FBox2D(FVector2D(X1, 631.f), FVector2D(X1 + 22.f, 650.f)),
-			FBox2D(FVector2D(X1, 650.f), FVector2D(X1 + 22.f, 669.f))));
+		else
+		{
+			Button = Tree->ConstructWidget<ULXJPanelButton>(ULXJPanelButton::StaticClass(), WidgetName);
+			const float X1 = bRight ? 627.f : 604.f;
+			Button->SetStyle(MakeAtlasButtonStyle(Atlas,
+				FBox2D(FVector2D(X1, 612.f), FVector2D(X1 + 22.f, 631.f)),
+				FBox2D(FVector2D(X1, 631.f), FVector2D(X1 + 22.f, 650.f)),
+				FBox2D(FVector2D(X1, 650.f), FVector2D(X1 + 22.f, 669.f))));
+		}
+		// Fixed script: the 8 active option arrows all carry #BTNCLICKSOUND 55 (the commented
+		// cloth/boot rows are not built here, and Create/Cancel/OverlapCheck have no sound field).
+		CreationSetButtonClickSound(Button, TEXT("/Game/Replica/Audio/Loose/interface/in_ch_up.in_ch_up"));
 		return Button;
 	}
 }
@@ -1146,6 +1176,33 @@ static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
 			UButton* Overlap = FindButton(TEXT("Button_OverlapCheck"));
 			Check(Overlap != nullptr && !Overlap->GetIsEnabled(),
 				TEXT("overlap check must stay a disabled placeholder"));
+
+			// LXJ-543: fixed #BTNCLICKSOUND 55 on the 8 active arrows; the other three buttons carry no
+			// sound field in CharMakeNewDlg and must stay silent.
+			USoundBase* ArrowSound = LoadObject<USoundBase>(nullptr,
+				TEXT("/Game/Replica/Audio/Loose/interface/in_ch_up.in_ch_up"));
+			Check(ArrowSound != nullptr, TEXT("arrow click sound asset in_ch_up missing"));
+			const TCHAR* ArrowButtons[] = {
+				TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
+				TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
+				TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
+				TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right")
+			};
+			for (const TCHAR* WidgetName : ArrowButtons)
+			{
+				UButton* Arrow = FindButton(WidgetName);
+				Check(Arrow != nullptr && Arrow->GetStyle().ClickedSlateSound.GetResourceObject() == ArrowSound,
+					FString::Printf(TEXT("%s clicked sound != in_ch_up"), WidgetName));
+			}
+			const TCHAR* SilentButtons[] = {
+				TEXT("Button_Create"), TEXT("Button_Cancel"), TEXT("Button_OverlapCheck")
+			};
+			for (const TCHAR* WidgetName : SilentButtons)
+			{
+				UButton* Silent = FindButton(WidgetName);
+				Check(Silent != nullptr && Silent->GetStyle().ClickedSlateSound.GetResourceObject() == nullptr,
+					FString::Printf(TEXT("%s should have no click sound"), WidgetName));
+			}
 
 			USlider* HeightSlider = Cast<USlider>(Find(TEXT("HeightSlider")));
 			USlider* BuildSlider = Cast<USlider>(Find(TEXT("BuildSlider")));

@@ -1908,3 +1908,50 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   无法实现真实检测；只有 UI 钩子与提示文本不足以构成规则。
 - 覆盖与盲区：覆盖 = 上述脚本块/消息表/全脚本扫描/可执行体依据/工程按钮禁用只读断言与可复制工具；盲区 = 65/220 InterfaceScript
   未解码，不能排除其它脚本含规则；主 exe 缺失，`CM_OverlapCheckBtnFunc` 行为、消息 13/14 是本地还是服务端返回无法区分；不宣称原作没有重名检查。
+
+## 43. LXJ-543：创建/登录面板按钮点击音效按固定 `#BTNCLICKSOUND` 接入（官方 `FButtonStyle::SetClickedSound`，2026-12-18 实测）
+
+- **固定资料**（`py Tools/frontend_button_sound_evidence.py` 只读核对）：`CharMakeNewDlg.decoded.txt` 启用块中 8 个选项箭头
+  `CMID_SexLeft/Right`、`CMID_HairLeft/Right`、`CMID_FaceLeft/Right`、`CMID_WeaponLeft/Right` 均 `#BTNCLICKSOUND 55`；
+  `CMID_CharMake`/`CMID_CharCancel`/`CMID_OverlapCheck` 无该字段（`@` 注释掉的 cloth/boot 行不计）；`IDDlg.decoded.txt` 的 `MT_OKBTN`=53、
+  `MT_ENDBTN`=54；`CharSelectDlg.decoded.txt` 无 `#BTNCLICKSOUND`。SoundList.bin（研究区 4AD 解码）55=`interface\IN_Ch_up.wav`、
+  53=`interface\IN_button_OK.wav`、54=`interface\IN_button_Cancel.wav`；源 WAV 存在，LXJ-455 已导入
+  `/Game/Replica/Audio/Loose/interface/{in_ch_up,in_button_ok,in_button_cancel}`（SoundWave，AssetRegistry 读回）。
+  工具输出：`UI_SOUND_EVIDENCE: PASS make_arrows=8x55->interface\IN_Ch_up.wav login_ok=53->interface\IN_button_OK.wav
+  login_cancel=54->interface\IN_button_Cancel.wav make_other=0 select=0 assets=3/3`（INFO login_buttons=2 make_buttons=11）。
+- **实现（官方 UMG 机制）**：`FButtonStyle::SetClickedSound(FSlateSound)`（`SlateTypes.h:593-594`；`FSlateSound::SetResourceObject`，
+  `SlateSound.h:49-52`），`SButton` 点击时 `FSlateApplication::PlaySound(ClickedSound)`（`SButton.cpp:650`）。
+  `LXJCreationWidget.cpp::CreationSetButtonClickSound` 在 `MakeArrowButton` 中给 8 个箭头（含无图集回退路径）设置
+  `/Game/Replica/Audio/Loose/interface/in_ch_up.in_ch_up` 并读回日志 `CHARMAKE: click sound <Button> = <asset>`；
+  `LXJLoginWidget.cpp::LoginSetButtonClickSound` 给 `Button_Login`=`in_button_ok`、`Button_Cancel`=`in_button_cancel` 并日志
+  `LOGIN: click sound ...`。创建/取消/检测与选角按钮不设音效（脚本无字段，不发明）。`RunPanelCheck` 增加读回断言（创建 8 箭头 ==
+  in_ch_up、Create/Cancel/Overlap 的 ClickedSlateSound 为 null；登录 Login==in_button_ok、Cancel==in_button_cancel；期望 Sound 非空）。
+  只改 `.cpp`，Live Coding succeeded（PID 26240 不变）。
+- **验证**：`py Tools/frontend_button_sound_evidence.py` PASS；`live_compile.ps1` succeeded；浮窗 PIE 真实 Slate：注销 → L_Login，
+  日志 `LOGIN: click sound Button_Login = in_button_ok`、`Button_Cancel = in_button_cancel`（构件时从
+  `GetStyle().ClickedSlateSound.GetResourceObject()` 读回）；真实点「登录」→ `LOGIN: button login -> character creation` /
+  `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)` → 日志 8 条 `CHARMAKE: click sound Button_Row{0..3}_{Left,Right} = in_ch_up`；
+  `charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0`（含新增音效断言）；真实点发型右箭头 → `INPUT: 晴空长发2`（点击路径回归）；
+  截图 `LXJ543_login_pie.png`（868,441 B）、`LXJ543_charmake_pie.png`（1,209,082 B）；StopPIE → `lxj540_restore_view.py` →
+  `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；Status 62 actors/windows none；
+  `charmake_scene_check`/`select_scene_check` PASS；`log_scan RESULT 0`（见偏差）；门禁见 NEXT-SESSION §585。日志切片
+  `Saved/scratch/lxj543_log_slice.txt`。
+- **偏差/异常**：① **Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台命令派发串线**——本轮同时改 `LXJCreationWidget.cpp` 与
+  `LXJLoginWidget.cpp` 经多次 Live Coding 后，执行 `LingXuJie.LoginPanelCheck` 实际记录的是 `CHARMAKE_PANEL` 的结果
+  （`[LingXuJie] CHARMAKE_PANEL: FAIL failures=1 | FAIL no CharMake controller/panel in the current world`），
+  `login_panel_check.txt` 不生成；在 PIE L_Login 仍如此。故本会话**未取得 `LOGIN_PANEL: PASS`**；登录按钮音效由构件时
+  `ClickedSlateSound.GetResourceObject()` 读回日志 + 真实点击跳转验证；`RunPanelCheck` 的登录音效断言已加入代码、待下次编辑器启动/UBT
+  模块执行（不宣称 PASS）。② 调试中误跑 `help LingXuJie.LoginPanelCheck`/`help LingXuJie.CharMakePanelCheck` 触发 LogConsoleManager
+  的 500 次 FindConsoleObject 失败表（371 条 distinct 警告）→ 按「探针失误非项目错误」对 371 条精确消息各加 1 条 allowlist
+  （count 1，写清原因；精确匹配，不扩大成 `LogConsoleManager:` 前缀），属卡「不改 allowlist」的显式偏差。③ 串线根因推测为 Live
+  Coding patch 对 unity TU 中多个同形 file-scope lambda 的符号匹配（两份文件同一 patch 重编使 `<lambda_N>` 序号漂移）→ 记录 L123
+  （observed/documented）；本轮不改命令实现。
+- **官方机制三问**：① 机制 = UMG 按钮样式 `FButtonStyle::ClickedSlateSound`（`FSlateSound` 关联 `USoundBase*`），Slate `SButton`
+  点击时调用 `FSlateApplication::PlaySound`；固定数据来源 SoundList.bin SNDIDX → 复用 LXJ-455 已导入 SoundWave；② 名字 =
+  `FButtonStyle::SetClickedSound`、`FSlateSound::SetResourceObject`、`UButton::GetStyle/SetStyle`、`USoundBase`、`LoadObject`、
+  `in_ch_up`/`in_button_ok`/`in_button_cancel`、`CMID_*Left/Right`、`MT_OKBTN`/`MT_ENDBTN`；③ 差 = 此前未接 `#BTNCLICKSOUND`；按脚本逐按钮
+  接线，无字段的不接。
+- **覆盖与盲区**：覆盖 = 三脚本 `#BTNCLICKSOUND` 解析 + SoundList 映射 + 源/导入资产存在；两面板样式设置与读回（构造日志 +
+  CharMakePanelCheck 断言）；真实 Slate 点击回归（注销→登录→创建、发型箭头）；截图/场景检查/视口恢复/门禁。盲区 = 未做听觉/音频设备
+  播放测量（源码只证明 Slate 会调 PlaySound）；按下 vs 释放时机、重复点击截断、音量/循环/空间参数（SoundList 列名来自辅助引擎源码，
+  固定值语义未证实）、其它界面是否也用 53/54/55 未查；`LOGIN_PANEL` C++ check 本会话因派发串线未能执行；打包音频 cook 未验证。

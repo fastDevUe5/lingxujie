@@ -1,7 +1,7 @@
 # 任务卡：LXJ-543（character · 创建/登录面板按钮点击音效按固定 CN2025 `#BTNCLICKSOUND` → SoundList 接入）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`0999159`（LXJ-542 完成，NEXT-SESSION §584）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -110,4 +110,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成：`Tools/frontend_button_sound_evidence.py` → `UI_SOUND_EVIDENCE: PASS make_arrows=8x55->interface\IN_Ch_up.wav login_ok=53->interface\IN_button_OK.wav login_cancel=54->interface\IN_button_Cancel.wav make_other=0 select=0 assets=3/3`；只改 `LXJCreationWidget.cpp`/`LXJLoginWidget.cpp`（Live Coding succeeded）：官方 `FButtonStyle::SetClickedSound(FSlateSound)` 给创建 8 箭头=`in_ch_up`、登录=`in_button_ok`、取消=`in_button_cancel`，无字段按钮不接；两处 `RunPanelCheck` 加读回断言。
+- PIE 真实 Slate：注销→L_Login 日志 `LOGIN: click sound Button_Login = in_button_ok` / `Button_Cancel = in_button_cancel`（构造时 `GetStyle().ClickedSlateSound.GetResourceObject()` 读回）；点登录→L_CharMake 日志 8 条 `CHARMAKE: click sound Button_Row* = in_ch_up`；`CHARMAKE_PANEL: PASS failures=0`（含音效断言）；点发型右箭头 → `INPUT: 晴空长发2`；截图 `LXJ543_login_pie.png`/`LXJ543_charmake_pie.png`；StopPIE 恢复视口 `(2624,-1853,156)`、62 actors、windows none；`charmake_scene_check`/`select_scene_check` PASS；`log_scan RESULT 0`。
+- 偏差：① 本会话 Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台派发串到 `CharMakePanelCheck` lambda（PIE L_Login 仍写 `CHARMAKE_PANEL FAIL`、不生成 `login_panel_check.txt`）→ **未取得 `LOGIN_PANEL: PASS`**；登录音效由构造时读回日志 + 真实点击跳转验证，断言已加入代码、待下次编辑器启动复核（不宣称 PASS）；根因推测见 L123。② 调试 `help <未知命令>` 误触 371 条 LogConsoleManager 警告 → 逐条精确 allowlist count 1（显式违反本卡「不改 allowlist」，已记录）。③ 未做听觉播放验证（源码只证明 Slate 调 PlaySound）。
+- 盲区：SoundList 列语义（音量/循环/空间）、按下/释放时机、重复点击截断、其它界面是否复用 53/54/55、打包音频 cook 未验证。证据：`Docs/NEXT-SESSION.md` §585、`Docs/CREATION-SCENE-RESEARCH.md` §43。
