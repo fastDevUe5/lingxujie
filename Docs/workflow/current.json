@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-524 完成——L_CharMake 7 个动画道具 M_LZ_103_PROP_* MIC 用官方 SetMaterialUsageOverride 补 SkeletalMesh usage（commandlet changed=7 + 编辑器幂等 0/0）；build_creation_scene.py prop_material_for 置位；新日志 PIE L_Login→L_CharMake 无 usage/recompile 警告；删 LXJ-523 15 条 allowlist 后 log_scan RESULT 0；L_CharMake 机位恢复。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-525 三面板 #MOVEABLE 1 标题栏拖动（创建/选角/登录）：LXJDialogDrag.h 共享 helper + 三个 widget 标题区透明拖动热区 + NativeOnMouseButtonDown/Move/Up CaptureMouse/SetPosition/视口夹取；一次关闭窗口 UBT + run_tests；浮窗 PIE SlateInspector Drag 三面板验证 + 日志/位置读回；恢复 L_CharMake 机位。",
   "last_completed": {
     "id": "LXJ-524",
     "file": "Docs/tasks/LXJ-524-creation-prop-material-usage.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-524（清掉 LXJ-523 暴露的预存在资产缺口）：`L_CharMake` 7 个动画 103 登录道具（login_flower00/01/02、login_tree00、login_light00、20_horse_01/02）的 `M_LZ_103_PROP_*` MIC（103_DACO00/103_TREE00/103_TREE01/20_CAMEL_01_ADD/B_HORSE01/B_HORSE02/FLOWER00）是 `MaterialInstanceConstant`，缺 SkeletalMesh usage → PIE 首次加载回退默认材质并报 15 条 `LogSkeletalMesh/LogMaterial missing usage flag` + 7 条 `material instance will recompile every editor launch until resaved.`。修复：新增 `Tools/fix_creation_prop_material_usage.py`（读 `prepare_103_props.build_plan()` 7 个 `material_assets`）与官方 commandlet 包装 `Tools/fix_creation_prop_material_usage.sh`，用官方 `UMaterialEditingLibrary.set_material_usage_override(mic, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True, True)` + `save_loaded_asset`（MIC 无 `used_with_skeletal_mesh` 属性，首跑 14:57:59 commandlet `set_editor_property` 抛 `Failed to find property` 失败；查 `MaterialEditingLibrary.h:205-223/.cpp:848-900` 改 override API，L104），读回 `has_material_usage` + `has_material_usage_override`；`Tools/build_creation_scene.py` 新增 `ensure_skeletal_usage(material, name)` 并在 `prop_material_for` 已存在与新建分支调用。14:57:45 sanctioned close（commandlet 理由）→ commandlet 15:01:15 `PASS assets=7 missing_before=7 changed=7 problems=0` → `EditorGuard restart` + `SetupLayout` → 编辑器二跑 `missing_before=0 changed=0 problems=0`；新日志会话 PIE `L_Login→L_CharMake` 后警告计数 0；`git checkout 085e476 -- Assets/Map/log_allowlist.json` 删除 LXJ-523 的 15 条后 `log_scan RESULT 0`。",
     "verified": "bash Tools/fix_creation_prop_material_usage.sh -> CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=7 changed=7 problems=0（15:01:15，commandlet 日志 Saved/Logs/charmake_prop_material_usage.log）；bash Tools/uepy.sh Tools/fix_creation_prop_material_usage.py -> CHARMAKE_PROP_MATERIAL_USAGE: PASS assets=7 missing_before=0 changed=0 problems=0（15:02:15，重启后的编辑器，读回 HasMaterialUsage + HasMaterialUsageOverride）；新日志会话（15:01 启动）load L_Login -> True → 浮窗 PIE → login_enter_check.py（LingXuJie.SelectEnterKey）→ 日志 LOGIN: HUD up / LOGIN: enter -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = no) / CHARMAKE: screen-space panel added to the viewport；grep -a -c 'missing usage flag\\|material instance will recompile every editor launch' Saved/Logs/LingXuJie.log -> 0；git checkout 085e476 -- Assets/Map/log_allowlist.json（删 15 条）后 bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；StopPIE → load L_CharMake -> True → lxj516_set_creation_camera.py -> LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4 → charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 preview=True）；Status.ps1 -> editor pid 6024、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (104 lessons, L104 enforced measured)；py Tools/preflight.py -> PREFLIGHT: ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-525",
+    "file": "Docs/tasks/LXJ-525-dialog-drag-moveable.md",
+    "objective": "新增 LXJDialogDrag.h；ULXJCreationWidget/ULXJSelectWidget/ULXJLoginWidget 各加标题区 19px 透明拖动热区 + NativeOnMouseButtonDown/Move/Up（CaptureMouse(TakeWidget)、CanvasPanelSlot::SetPosition 夹视口、ReleaseMouseCapture、日志 panel drag start/end）；UBT + run_tests（一次关闭窗口）；浮窗 PIE SlateInspector Drag 三面板验证（拖动前 RunPanelCheck PASS、日志与 Snapshot 位置读回）；恢复 L_CharMake 机位；文档与门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-524 完成（L_CharMake 动画道具 MIC SkeletalMesh usage 清理 + 删 15 条 allowlist）。继续按小卡推进：候选 1 对话框拖动 #MOVEABLE 1（创建/选角/登录三面板统一）。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-524 完成（L_CharMake 动画道具 MIC SkeletalMesh usage 清理 + 删 15 条 allowlist）。开工 LXJ-525：三面板 #MOVEABLE 1 标题栏拖动（创建/选角/登录统一）。"
 }
