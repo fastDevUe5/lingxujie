@@ -14921,3 +14921,48 @@ py Tools/preflight.py
 4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
 5. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip；LXJ-519 已统一镜像/手性，可评估对齐创建默认服装 23000/27000 与 man.chx 10..21 持械 walk/run 槽位。
 6. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 564. LXJ-522 完成：登录面板数据落盘（IDDlg.bin 197×150 + image_msg -> Assets/UI/char_login，2026-12-18）
+
+### 结论
+
+- **LXJ-522 完成（登录面板数据落盘，owner「ok, 继续完成角色相关功能」→ 先数据后 UI 的拆分第一块）**：固定客户端 `Image/InterfaceScript/IDDlg.bin`（sha256 `4e6cbd94…`、decoded sha256 `e5531d5d…`，CMHFile version 20152059 type 42 cp949，1604 bytes / 1598 chars）与 `Image/image_msg.bin`（sha256 `bf81d0d0…`、decoded sha256 `185524df…`）解码落盘为 `Assets/UI/char_login/IDDlg.decoded.txt`（UTF-8 LF）与 `Assets/UI/char_login/char_login_layout.json`（源哈希 + 原始常量 + 解析文本；`Tools/prepare_login_ui.py`）。
+- 数据：`$DLG MT_LOGINDLG` `#POINT 412 279 197 150`、`#SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30`、`#BASICIMAGE (0 702 0 899 150)`、`#CAPTIONRECT 0 0 197 19`、`#MOVEABLE 1`、`#ACTIVE 0`；3 `$STATIC`：标题 `(15,3,0,0)` 文本 170「连接」（FONTIDX 2、白 255、阴影 10,10,10）、标签 `(20,42,30,18)` 文本 23「账号」、`(20,74,30,18)` 文本 24「密码」（`#TEXTALIGN 1`）；2 `$EDITBOX`：`MT_IDEDITBOX` `(58,41,120,21)` `#EDITSIZE 300 200`、`MT_PWDEDITBOX` `(58,73,120,21)` `#EDITSIZE 100 16` `#SECRET 1`（底图 `(852,195)-(972,216)`、文本 255,255,255、`MT_EditReturnFunc`）；2 `$BTN`：`MT_OKBTN`/`MT_LogInOkBtnFunc` 文本 25「登录」`(37,114,56,19)` `#TEXTXY 11 4`、`MT_ENDBTN`/`MT_ExitBtnFunc` 文本 224「取消」`(107,114,56,19)` `#TEXTXY 16 4`，三态 `(791,152)-(847,171)/(791,171)-(847,190)/(791,191)-(847,209)`、文字色 225,225,225；图集 page 0 复用 `/Game/UI/CharMake/T_CharMakeAtlas`。
+- 本卡只做数据落盘：不改 C++/UMG/资产/关卡/编辑器；`#SCREENBASE 5` 居中锚只是由 `#POINT 412 279` 与 1024×768 的算术推断（`(1024-197)/2 = 413.5`、`(768-150)/2 - 30 = 279`），未从客户端源码证实；`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/`#MOVEABLE 1`/`#BTNCLICKSOUND` 运行时语义未验证；登录面板 UI（`ULXJLoginWidget`）留给 LXJ-523。
+
+### 官方机制三问
+
+1. **官方机制**：只读复用研究区 `Tools/mhfile_codec.py::decode_record` 解码固定客户端 CMHFile（`version/type/decoded_text_kind`），以 `hashlib.sha256` 校验源文件与解码字节，`json`/UTF-8 文本落盘；`--check` 重新解码逐字节比对。无引擎 API 调用、无资产导入。
+2. **官方名字**：`decode_record`（研究区 CMHFile codec，只读）、`hashlib.sha256`、`json.dumps(ensure_ascii=False, indent=2)`、`open(..., newline="\n")`。
+3. **与官方差**：无绕路；不把 TW 源码当依据；数据全部来自固定 CN2025 客户端文件，脚本原值未改动；锚点语义仅作推断记录（不写入 UI 事实），由 LXJ-523 在 UMG 中按推断实现并在盲区标注。
+
+### 验证
+
+```bash
+py Tools/prepare_login_ui.py
+# 实测：dialog point=[412, 279, 197, 150] offset=[0, -30] plate=[702, 0, 899, 150] editboxes=['MT_IDEDITBOX', 'MT_PWDEDITBOX'] buttons=[('MT_OKBTN', 'MT_LogInOkBtnFunc'), ('MT_ENDBTN', 'MT_ExitBtnFunc')]
+# 实测：CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)
+py Tools/prepare_login_ui.py --check
+# 实测：CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)
+sha256sum /c/Users/tk/Desktop/moxiang-study/client/Image/InterfaceScript/IDDlg.bin /c/Users/tk/Desktop/moxiang-study/client/Image/image_msg.bin
+# 实测：4e6cbd94006bb1d5e0160dd64ad5f24ca7c8bd91dca78e087d978eaa7295c418  IDDlg.bin
+# 实测：bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8  image_msg.bin
+py Saved/scratch/lxj522_verify.py
+# 实测：LOGIN_UI_VERIFY: PASS (IDDlg 197x150, texts 170/23/24/25/224, 3 statics, 2 editboxes, 2 buttons)
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- `Assets/UI/char_login/IDDlg.decoded.txt` 与固定客户端解码文本逐字节一致（cp949→UTF-8 文本规范化 LF）；`char_login_layout.json` 逐项断言源哈希、`$DLG` 常量、3 静态项、2 输入框（`secret` false/true、`edit_size`）、2 按钮（文本/图集三态/文字色）与文本表 `{170:连接, 23:账号, 24:密码, 25:登录, 224:取消}`。
+- 独立探针 `Saved/scratch/lxj522_verify.py` 不 import `Tools/prepare_login_ui.py`，自行读固定客户端源、校验哈希/解码 sha、逐行断言关键脚本行并与落盘文本/JSON 对照；预演（scratch 输出副本）与最终落盘均 PASS。
+
+### 覆盖与盲区
+
+- **覆盖**：固定客户端源哈希与 decoded sha 校验；`$DLG` 常量、3 `$STATIC`、2 `$EDITBOX`、2 `$BTN`、文本 id 170/23/24/25/224、图集矩形逐项断言；`IDDlg.decoded.txt` + `char_login_layout.json` 可 `--check` 逐字节复算；独立探针交叉验证。
+- **盲区**：不验证客户端运行时布局（`#SCREENBASE 5` 居中锚为 `#POINT` 算术推断；`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/`#MOVEABLE 1`/`#BTNCLICKSOUND` 语义未证实）；不实现登录面板 UI（LXJ-523）；无账号认证/服务器/退出流程；无原作登录界面截图逐像素对照；未跑打包/cook。
+
+### 下一步
+
+- LXJ-523：`L_Login` 原版登录面板 UMG（`ULXJLoginWidget`，消费 `Assets/UI/char_login/char_login_layout.json`；登录按钮接现有 `StartCharMake()`，取消禁用；`LingXuJie.LoginPanelCheck` + 浮窗 PIE 验证）。

@@ -2,42 +2,38 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "in_progress",
-  "phase": "角色创建完善：LXJ-522 登录面板数据落盘（固定客户端 IDDlg.bin + image_msg 解码 → Assets/UI/char_login，prepare_login_ui + --check + 独立探针；无 C++/编辑器改动）。",
+  "status": "done",
+  "phase": "角色创建完善：LXJ-522 完成——固定客户端登录面板 IDDlg.bin + image_msg 解码落盘 Assets/UI/char_login（197×150、MT_LOGINDLG、标题 连接/标签 账号·密码、2 输入框含 #SECRET 1、按钮 登录/取消、三态图集矩形），prepare_login_ui + --check + 独立探针双 PASS；无 C++/编辑器改动。",
   "last_completed": {
-    "id": "LXJ-521",
-    "file": "Docs/tasks/LXJ-521-charselect-original-panel.md",
-    "commit": "29bf32e",
-    "summary": "LXJ-521：owner「继续」→ 候选第 2 项（选角/登录 UI 原生化）第一块：L_CharSelect 占位提示换成固定客户端 Image/InterfaceScript/CharSelectDlg.bin 解码的原版 $DLG 选角面板（UMG，C++ 树）：197×345 右下锚 (1,1) 位置 (-15,-90)、图集 /Game/UI/CharMake/T_CharMakeAtlas 底图 (505,0)-(701,345)、标题 (15,3) 与标签 (67,107,61,11) 均「选择角色」（文本 171/27）、左右静态图 (14,103)/(136,103) 46×19 atlas (928,88)-(974,107)/(943,128)-(989,147)、三态按钮 atlas (702,267)-(848,286)/(702,286)-(848,305)/(702,305)-(848,324)：创建角色 (24,37,146,19, 文本 26)、删除角色 (24,62, 文本 28, 禁用)、5 个槽 (24,130/155/180/205/230, 146×19；槽 0 = 已提交 Name，1–4 禁用)、连接 (24,270, 文本 29, 黄色 225,225,0)、注销 (24,295, 文本 30)。行为接现有 ULXJFlowSubsystem：创建→StartCharMake()；连接→有 def 时 EnterWorld()、无 def 记 SELECT: connect ignored (no committed character)；注销→BeginLogin()；槽 0 点击记 SELECT: slot 0 clicked name=...；Enter/Esc 与 SELECT_PROMPT 保留。Tools/prepare_char_select_ui.py 解码校验源码 sha a54ce8af…/decoded sha 980c0db1…/image_msg ids 171-30，写 Assets/UI/char_select/{CharSelectDlg.decoded.txt,char_select_layout.json}；ULXJSelectWidget::RunPanelCheck + LingXuJie.SelectPanelCheck + Tools/select_panel_check.py；ALXJSelectGameMode::GetSelectPrompt()。解析发现外层 $DLG 缺最后 }（14 开 13 闭，允许顶层 EOF 闭合，L101 enforced measured）。流程：类布局变化 close×2（--force 写明 class layout / tests+ledger）→ build_all.sh --skip-level Result: Succeeded（module 13:57:51）→ live_compile.ps1 Live coding succeeded（报告编码 ForceUTF8WithoutBOM）→ run_tests.sh 23/0；因 60 分钟内 5 条 sanctioned close 使 audit_workflow 报限额，按 owner 选择不改账本、等 13:44:23 条目老化到 ≤3 后提交（L102 documented measured）。",
-    "verified": "py Tools/prepare_char_select_ui.py --check -> CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)；bash Tools/build_all.sh --skip-level -> Result: Succeeded，module 13:57:51；bash Tools/run_tests.sh -> completed=23 failed=0 log=…/Saved/Logs/tests.log；ALL TESTS PASSED；浮窗 PIE L_CharSelect 无 def：SELECT_PROMPT: has_def=0 name=-；bash Tools/uepy.sh Tools/select_panel_check.py -> SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)；SelectEnterKey -> SELECT: enter ignored (no committed character)；SelectEscapeKey -> SELECT: escape -> login / FLOW: travel -> /Game/Maps/L_Login (has character = no)；真实 SlateInspector Click 连接 -> SELECT: connect ignored (no committed character)；截图 Saved/Screenshots/LXJ521_select_nodef.png（864,325 bytes）；有 def（生产 flow API commit_character name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70）：SELECT_PROMPT: has_def=1 name=选角校验；select_panel_check.py -> SELECT_PANEL: PASS failures=0 | INFO … slots 5 slot0=选角校验；SlateInspector Snapshot：title 选择角色×2、button 创建角色/连接/注销 enabled、button 删除角色 disabled、槽 0 button 选角校验 enabled、槽 1–4 disabled；真实 Slate Click 槽 0 -> SELECT: slot 0 clicked name=选角校验；连接 -> SELECT: connect -> world / FLOW: enter world with committed character: name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70；注销 -> SELECT: logout -> login / FLOW: travel -> /Game/Maps/L_Login (has character = yes)；创建角色 -> SELECT: button create -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)；截图 Saved/Screenshots/LXJ521_select_panel.png（866,791 bytes）；StopPIE → 加载 L_CharMake → lxj516_set_creation_camera.py -> LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=65）；Status.ps1 -> editor pid 10812、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (102 lessons)；py Tools/preflight.py -> PREFLIGHT: ready（重启账本条目 13:44:23 老化后）。"
-  },
-  "next_task": {
     "id": "LXJ-522",
     "file": "Docs/tasks/LXJ-522-login-dialog-data.md",
-    "objective": "Tools/prepare_login_ui.py 解码固定客户端 IDDlg.bin/image_msg ids 170/23/24/25/224 并校验源/解码哈希，写 Assets/UI/char_login/IDDlg.decoded.txt + char_login_layout.json；--check 逐字节复算 + 独立探针 lxj522_verify.py；文档 §3g/§22/CREATION-PLAN；门禁与 handoff。不改 C++/UMG/资产/编辑器。"
+    "commit": "a23e23b",
+    "summary": "LXJ-522（角色相关功能拆分第一块：数据先落盘）：固定客户端 CN2025 只读 `Image/InterfaceScript/IDDlg.bin`（sha256 4e6cbd94…、decoded sha256 e5531d5d…、CMHFile version 20152059 type 42 cp949、1604 bytes/1598 chars）+ `Image/image_msg.bin`（sha bf81d0d0…、decoded 185524df…）→ `Tools/prepare_login_ui.py`（复用研究区 mhfile_codec.decode_record 只读）写 `Assets/UI/char_login/IDDlg.decoded.txt`（UTF-8 LF）与 `char_login_layout.json`（源哈希 + 原始常量 + 解析文本）：`$DLG MT_LOGINDLG` `#POINT 412 279 197 150`、`#SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30`、`#BASICIMAGE (0 702 0 899 150)`、`#CAPTIONRECT 0 0 197 19`、`#MOVEABLE 1`、`#ACTIVE 0`；3 `$STATIC`（标题 (15,3) 170 连接；标签 (20,42,30,18) 23 账号、(20,74,30,18) 24 密码，TEXTALIGN 1）；2 `$EDITBOX`（MT_IDEDITBOX (58,41,120,21) EDITSIZE 300 200；MT_PWDEDITBOX (58,73,120,21) EDITSIZE 100 16 SECRET 1；底图 (852,195)-(972,216)、文字 255,255,255）；2 `$BTN`（MT_OKBTN/MT_LogInOkBtnFunc 25 登录 (37,114,56,19) TEXTXY 11 4；MT_ENDBTN/MT_ExitBtnFunc 224 取消 (107,114,56,19) TEXTXY 16 4；三态 (791,152)-(847,171)/(791,171)-(847,190)/(791,191)-(847,209)、文字 225,225,225）。`--check` 逐字节复算；独立探针 `Saved/scratch/lxj522_verify.py` 不 import prepare 工具、直接读固定客户端并对照落盘文件。未改 C++/UMG/资产/关卡/编辑器；锚点 `#SCREENBASE 5`=居中锚仅由 `#POINT 412 279` 与 1024×768 的算术推断（(1024-197)/2≈412、(768-150)/2-30=279），其余布局语义未验证，登录 UI 留给 LXJ-523。",
+    "verified": "py Tools/prepare_login_ui.py -> dialog point=[412, 279, 197, 150] offset=[0, -30] plate=[702, 0, 899, 150] editboxes=['MT_IDEDITBOX', 'MT_PWDEDITBOX'] buttons=[('MT_OKBTN', 'MT_LogInOkBtnFunc'), ('MT_ENDBTN', 'MT_ExitBtnFunc')]；CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)；py Tools/prepare_login_ui.py --check -> CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)；sha256sum IDDlg.bin=4e6cbd94006bb1d5e0160dd64ad5f24ca7c8bd91dca78e087d978eaa7295c418，image_msg.bin=bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8；py Saved/scratch/lxj522_verify.py -> LOGIN_UI_VERIFY: PASS (IDDlg 197x150, texts 170/23/24/25/224, 3 statics, 2 editboxes, 2 buttons)；git diff --stat 仅 Assets/UI/char_login 两文件 + Tools/prepare_login_ui.py + Docs；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "登录界面原生化（CREATE-005 后续，owner 已点「继续完成角色相关功能」）：先 LXJ-522 数据落盘（固定客户端 Image/InterfaceScript/IDDlg.bin 解码 → Assets/UI/char_login + --check），再 LXJ-523 L_Login 原版登录面板 UMG（ULXJLoginWidget 197×150 居中锚、账号/密码输入框、登录按钮接现有 StartCharMake、取消禁用，LingXuJie.LoginPanelCheck）。"
+      "reason": "LXJ-523：L_Login 原版登录面板 UMG（ULXJLoginWidget 消费 Assets/UI/char_login/char_login_layout.json：197×150 居中锚、T_CharMakeAtlas 底图/标题 连接/标签 账号·密码、2 个 UEditableTextBox（密码 SetIsPassword）、按钮 登录→现有 StartCharMake、取消禁用；ALXJLoginGameMode Tick + 保留 LOGIN: HUD up / Enter 路径；LingXuJie.LoginPanelCheck + 浮窗 PIE 点击/截图）。"
     },
     {
       "scope": "character",
-      "reason": "选角场景 97：L_CharSelect 背景仍是空图 + 日光，原作 CharSelect.cpp 用地图 97（Assets/Moxiang/ue_import/97_arch* 存在 19 件；地形/灯光待查），需像 103 场景那样重建 97 arch/terrain/灯光（大块、另卡）。"
+      "reason": "选角场景 97：L_CharSelect 背景空图 + 日光；固定客户端 97 地图（extracted/Map/97.* + 97_arch 19 件）待建（大块、另卡）。"
     },
     {
       "scope": "character",
-      "reason": "对话框拖动 #MOVEABLE 1：创建/选角/登录脚本都标 #MOVEABLE 1，目前三个面板都无标题栏拖动（小项；统一机制）。"
+      "reason": "对话框拖动 #MOVEABLE 1（创建/选角/登录三面板统一）与按钮音效 #BTNCLICKSOUND；小项。"
     },
     {
       "scope": "character",
-      "reason": "气泡文字/字体（仍 blocked）：Helper_Msg.bin（CMHFile base 15042016）AES 密钥研究区仍 blocked；#FONTIDX 2 需 owner 提供原作截图/授权研究。"
+      "reason": "气泡文字/字体（blocked）：Helper_Msg.bin AES 密钥研究区 blocked；#FONTIDX 2 需 owner 提供截图/授权。"
     },
     {
       "scope": "character",
-      "reason": "世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）：世界玩家仍 23250/27250 + 默认 4 clip；LXJ-519 已统一镜像/手性，可评估对齐创建默认服装 23000/27000 与 man.chx 10..21 持械 walk/run 槽位；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
+      "reason": "世界玩家外观/持械动作（等 owner 决定）；Widget Blueprint pilot；小清理；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-521 完成（选角面板原版 UMG）。开工 LXJ-522：固定客户端 IDDlg.bin/image_msg 登录面板数据落盘（--check + 独立探针）；随后 LXJ-523 L_Login 原版登录面板 UMG。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-522 完成（登录面板数据落盘）。继续 LXJ-523：L_Login 原版登录面板 UMG（一次关闭窗口跑 UBT + run_tests，浮窗 PIE 检查/真实点击/截图，恢复 L_CharMake 机位）。"
 }
