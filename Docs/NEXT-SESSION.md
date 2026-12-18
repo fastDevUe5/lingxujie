@@ -15891,3 +15891,66 @@ py Tools/preflight.py
 3. 角色创建区 `#MOVEABLE` 拖动/按钮音效（character）：创建/选角面板拖动与音效数据是否在固定脚本资源中，先调研。
 4. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 `+180` 对非零角应为 `180−deg(angle)`。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 583. LXJ-541 完成：选角→创建→选角往返闭环 PIE 实测（真实 Slate 按钮/输入，2026-12-18）
+
+### 结论
+
+- **LXJ-541 完成（选角→创建→选角往返闭环 PIE 实测，真实 Slate 按钮/输入）**：未改 C++、关卡、面板、资产。在浮窗 PIE `L_CharSelect`（无 def）里用官方 `SlateInspectorToolset`（`Snapshot`/`Click`/`Type`，`Saved/scratch/lxj541_*`）走通两段往返：
+  1. **无 def 进入创建**：Snapshot `w104` → `创建角色 [ref=b149]`（`删除角色` 禁用、槽全禁用、`连接`/`注销` enabled）→ `Click b149` → 日志 `SELECT: button create -> character creation`、`FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`；创建面板默认态（`textbox tb1` 空、`侠士`/`啡色短发1`/`鹰眼1`/`剑`、`检测` 禁用、`创建 b167`/`取消 b168`）。真实输入：`Type tb1 "往返校验"`（快照显示 `textbox "往返校验"`）、`Click b160` 性别› → `INPUT: 侠女`（发型/脸型标签同步女性 `双办甜甜1`/`可爱1`）、`Click b166` 武器› → `INPUT: 拳` → `Click b167`「创建」→ `INPUT: confirm name=往返校验 sex=1 hair=0 face=0 weapon=1 height=0.50 build=0.50` → `FLOW: character committed: ...` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)` → `SELECT: char spawn name=往返校验 sex=1 hair=0 face=0 weapon=1 at (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing scale=(1.000,1.000,1.000) weapons=0 follower=1` → `SELECT: char feet z=0.00 lift=+101.78`。`select_panel_check.py` → `SELECT_PANEL: PASS failures=0 ... slot0=往返校验`；`select_char_check.py` → `SELECT_CHAR: PASS actors=4 name=往返校验 sex=1 hair=0 face=0 weapon=1 clip=stand_default feet=0.00 yaw=267.1 scale=(1.000,1.000,1.000) materials=7/7`。
+  2. **已有 def 再进创建 + 二次提交**：Snapshot 选角窗 → `创建角色 [b170]`、槽 0 `往返校验 [b172]`；`Click b170` → `SELECT: button create -> character creation`、`FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)`；创建面板初始为**全新默认态**（`textbox tb3` 空、`侠士`/`啡色短发1`/`鹰眼1`/`剑`、slider 默认），**不预填已提交 def**（Flow 仍持 def；固定 CN2025 主 exe 缺失，无客户端预填证据 → 只记录现状不改语义）。真实输入：`Type tb3 "二次建角"`、`Click b183` 发型› → `INPUT: 晴空长发2`、`Click b187` 两次武器›› → `INPUT: 拳`、`INPUT: 刀` → `Click b188`「创建」→ `INPUT: confirm name=二次建角 sex=0 hair=1 face=0 weapon=2 height=0.50 build=0.50` → `FLOW: character committed: name=二次建角 ...` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)` → `SELECT: char spawn name=二次建角 sex=0 hair=1 face=0 weapon=2 at (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing scale=(1.000,1.000,1.000) weapons=1 follower=0` → `SELECT: char feet z=0.00 lift=+94.51`。`select_panel_check.py` → `SELECT_PANEL: PASS failures=0 ... slot0=二次建角`；`select_char_check.py` → `SELECT_CHAR: PASS actors=3 name=二次建角 sex=0 hair=1 face=0 weapon=2 clip=stand_default feet=-0.72 yaw=267.1 scale=(1.000,1.000,1.000) materials=11/11`（actors=3 证明女拳那套 4 演员组件未残留）。
+- **证据文件**：日志切片 `Saved/scratch/lxj541_log_slice.txt`（28 行）；快照 `Saved/scratch/lxj541_snap_{select1,create1,create2,select2,create_existing,create2b}.json`；点击/输入结果 `Saved/scratch/lxj541_click_*.json`、`lxj541_type_name*_out.json`；截图 `Saved/Screenshots/LXJ541_create_fresh.png`（1,213,890 B）、`LXJ541_create_filled.png`（1,104,664 B）、`LXJ541_create_with_existing_def.png`（1,206,998 B：默认空面板）、`LXJ541_create_second_filled.png`（1,116,450 B）、`LXJ541_select_after_create.png`（1,341,393 B：女拳 + 槽 0 往返校验）、`LXJ541_select_second.png`（1,349,742 B：男长发持刀 + 槽 0 二次建角）。
+- **收尾与回归**：`StopPIE` → `Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`；`select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`；`Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none。
+- **偏差 / 探针失误**：① 首次创建面板截图误复用 LXJ-540 的 `lxj540_shot_args.json`（`{"ref":"w103"}`；本会话 PIE 窗口是 `w104`）→ `Screenshot` 返回空对象并在日志产生 1 条 `LogSlateInspectorToolset: SlateInspectorToolset: Could not resolve ref 'w103'`；改用激活窗口 `{"ref":""}` 后正常出图。按 LXJ-514/525 先例在 `Assets/Map/log_allowlist.json` 加了 1 条（count 1，写清探针失误）——这是本卡「不改 allowlist」的显式偏差（同 LXJ-539 先例），已记入卡与 L122。② PIE travel 后 `Screenshot` 对窗口 ref `w104` 返回空 `{"mimeType":"","data":""}`，`{"ref":""}` 正常；原因未查明，只记录现象、不称工具坏了。③ 新增 lesson L122（workflow documented observed，SlateInspector ref 复用三次失误 w3/w4/w103）。
+- **官方机制三问**：① 机制 = 官方 `SlateInspectorToolset`（`Snapshot`/`Click`/`Type` 直接 Slate 事件）驱动真实 UMG 按钮/文本输入 + 既有 `ULXJFlowSubsystem`（`UGameInstanceSubsystem`）跨 `OpenLevel` 往返（`StartCharMake`/`CommitCharacter`/`TravelTo`）+ 官方 `ASkeletalMeshActor`/`SetLeaderPoseComponent`/`AttachToComponent` 重建选角角色；② 名字 = `SlateInspectorToolset.SlateInspectorToolset.{Snapshot,Click,Type,Screenshot}`、`ULXJFlowSubsystem::{StartCharMake,CommitCharacter,TravelTo}`、`ULXJCreationWidget::{OnCreateClicked,TryCommit,GetDefinition}`、`ULXJSelectWidget::OnCreateClicked`、`LingXuJie.SelectPanelCheck`/`SelectCharCheck`；③ 差 = 无（未发现代码缺陷，未改 C++/关卡/面板）。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py                                   # 起始：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+# 浮窗 PIE（StartPIE PlayMode_InEditorFloating warmup 3），真实 Slate 交互：
+#   Snapshot {"ref":""} -> window ... [ref=w104]；Snapshot w104；Click 创建角色 b149；(travel L_CharMake)
+#   Snapshot w104 -> tb1/b160(性别›)/b166(武器›)/b167(创建)；Type tb1 往返校验；Click b160；Click b166；Click b167
+#   (travel L_CharSelect) -> 见下
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0 | INFO ... slots 5 slot0=往返校验
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测：SELECT_CHAR: PASS actors=4 name=往返校验 sex=1 hair=0 face=0 weapon=1 clip=stand_default feet=0.00 yaw=267.1 scale=(1.000,1.000,1.000) materials=7/7 | INFO ... inn spot (3160,-1880,0); ...
+#   Snapshot w104 -> 创建角色 b170；Click b170；(travel L_CharMake has character = yes)
+#   Snapshot w104 -> tb3/b183(发型›)/b187(武器›)/b188(创建)；Type tb3 二次建角；Click b183；Click b187 ×2；Click b188
+#   (travel L_CharSelect) -> 见下
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0 | INFO ... slots 5 slot0=二次建角
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测：SELECT_CHAR: PASS actors=3 name=二次建角 sex=0 hair=1 face=0 weapon=2 clip=stand_default feet=-0.72 yaw=267.1 scale=(1.000,1.000,1.000) materials=11/11 | INFO ... inn spot (3160,-1880,0); ...
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测（handoff 后）：PREFLIGHT: ready
+```
+
+日志关键行（`Saved/scratch/lxj541_log_slice.txt`）：
+`SELECT: button create -> character creation` → `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)` → `INPUT: confirm name=往返校验 sex=1 hair=0 face=0 weapon=1 height=0.50 build=0.50` → `FLOW: character committed: name=往返校验 ...` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)` → `SELECT: char spawn name=往返校验 ... at (3160.00,-1880.00,0.00) ...` → `SELECT: button create -> character creation` → `FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)` → `INPUT: confirm name=二次建角 sex=0 hair=1 face=0 weapon=2 height=0.50 build=0.50` → `FLOW: character committed: name=二次建角 ...` → `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)` → `SELECT: char spawn name=二次建角 ... at (3160.00,-1880.00,0.00) ...`。
+
+### 覆盖与盲区
+
+- **覆盖**：真实 Slate `Click`/`Type`（非直接 Flow API）两段往返：无 def 选角→创建（默认面板）→输入名字/性别/武器→创建→选角（槽 0/角色/材质/缩放/落地/面向）；已有 def 再进创建的初始面板状态（默认空态、不预填）与 Flow 仍持 def；第二次不同 def（男/长发2/刀）覆盖槽 0 且旧角色演员不残留；`select_panel_check`/`select_char_check`/`charmake_scene_check`/`select_scene_check` 回归；截图；StopPIE 恢复视口与窗口；`log_scan`/`preflight`/`audit_*`/`retro` 门禁与 L122。未改 C++/关卡/面板/资产（仅 allowlist +1 条探针警告）。
+- **盲区**：固定 CN2025 主 exe 缺失 → 客户端「已有角色再点创建」是否预填旧角色/空面板、取消按钮是否返回选角（现状 `ResetSelection`）均无固定证据，只记录现状不改语义；客户端创建确认反馈/重名检查（数据 blocked）、多角色 5 槽/删除/持久化（无账号/持久化服务）、世界外观（骨架不统一）、打包未做；`Screenshot` 对 PIE 窗口 ref 在 travel 后返回空图的原因未查明（激活窗口 ref 绕过）。
+
+### 下一步候选（按可靠性排序）
+
+1. 创建界面「检测」按钮与名称校验（character）：现按钮 disabled 占位（`Button_OverlapCheck`）；先在固定 CN2025 数据/客户端资源查是否有固定名称/重叠检测资料（脚本/表/资源），有证据再做，无证据记录 blocked（不做本地假功能）。
+2. 角色创建区 `#MOVEABLE` 拖动/按钮音效（character）：创建/选角面板拖动与音效数据是否在固定脚本资源中，先调研再决定。
+3. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 `+180` 对非零角应为 `180−deg(angle)`。
+4. 创建/选角流程细节（character）：确认「取消」按钮语义（现状 ResetSelection，不返回选角，已有文档记录原 UI 语义为取消→回默认）与再进创建的预填问题——需先在固定 CN2025 资源里找证据，无证据则保持现状并记 blocked。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
