@@ -1496,5 +1496,33 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L108",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "RGBA 黑底精灵卡片（fire/star）套不透明受光母材质会渲染成黑方块：按 MOD 材质 flag + PNG RGBA 改用 additive unlit 母材质",
+    "evidence": "2026-12-18 LXJ-529：官方 commandlet 首次导入 4 glTF/6 纹理/6 MIC（全用 M_Moxiang_Building/Masked）后浮窗 PIE 截图 LXJ529_select_scene97_objects.png 显示 fire/star 卡片为暗色矩形黑块（只有少量橙色火点）；MOD 材质块 flag 实测 skull_flame01=0x104（fire.mod、wood_lamp01），star_001=0x10000104（star_001.mod 5 材质同），对比灯件 dg_lamp04/lamp_wood/lamp_wood2=0x1、97_titan_mang=0x101（带 opacity 槽）；PNG skull_flame01（256x256 4x2 火焰图集）、star_001（64x64 星芒）均为 RGBA 黑底，且项目已验收 map17 火（Docs/MAP-FX-17.md M_Map17_Fire）为 Additive/Unlit/TwoSided。新增母材质 M_LZ_97_OBJ_Additive（BaseTex RGB->Emissive、BLEND_ADDITIVE、MSM_UNLIT、two_sided=True）并把 M_LZ_97_OBJ_SKULL_FLAME01/STAR_001 换父后在编辑器重摆，复拍截图火苗发亮、星点可见、黑块消失；select_scene97_check 增设父级/blend/shading/two_sided 校验后 PASS。",
+    "rule": "绑定卡片/精灵贴图（RGBA 黑底）前先查 MOD 材质块 flag 与项目同类已验收材质（MAP-FX-17）：透明/发光卡片用 additive unlit two-sided 母材质，不要套用不透明受光母材质；绑定后必须在 PIE 截图确认没有黑底方块。",
+    "check": "bash Tools/uepy.sh Tools/select_scene97_check.py -> SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42",
+    "repro": "bash Tools/build_select_scene97.sh -> SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)（或编辑器 bash Tools/uepy.sh Tools/build_select_scene97.py 同 PASS）",
+    "second_check": "py 解析固定客户端 MOD 材质块（model_animation_semantics.parse_mod 同布局）：fire/star/wood_lamp01 的 skull_flame01、star_001 flag 0x104/0x10000104 vs 灯木/灯罩 0x1、titan 0x101；PIE 截图 Saved/Screenshots/LXJ529_select_scene97_objects.png 火苗/星点可见",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L109",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "关编辑器被「保存内容」挡住且坐标点击无效时，先查是否被其他窗口遮挡，SetWindowPos 置顶对话框后再点「不保存」",
+    "evidence": "2026-12-18 LXJ-529：editor_restart.py --action close 对 pid 10812 发 WM_CLOSE 后 90s 仍在运行；Saved/scratch/list_windows.py 按 pid 枚举出可见窗口 title='保存内容'（列出 18 个 SM_LZ_97_ARCH_*，是 LXJ-527 编辑器内重摆 bm.place 改 body_setup 未保存的脏项）；首次按对话框 rect 计算真实点击 (1489,935) 无效——全屏截图显示对话框被另一个前台窗口（非本项目窗口）遮挡；Saved/scratch/raise_dialog.py SetWindowPos(HWND_TOPMOST) 置顶后截图确认可见，再点 rect 内 (1475,931)「不保存」，编辑器退出（tasklist 无 UnrealEditor、pid 窗口 0 行）。",
+    "rule": "关闭被「保存内容」模态框挡住且坐标点击无效时，先全屏截图确认是否被其他前台窗口遮挡；按 pid 枚举窗口标题+rect，把该对话框 SetWindowPos(HWND_TOPMOST) 置顶、截图确认后再按其 rect 相对坐标真实点击「不保存」或「保存选中项」；不要反复重发 WM_CLOSE、不要动遮挡的其他窗口、也不要用未到期的 editor_restart 再试。",
+    "check": "py Saved/scratch/list_windows.py <editor pid> -> Saved/scratch/windows_utf8.txt lists 保存内容/内容浏览器/主窗口（UTF-8 标题）",
+    "repro": "powershell -ExecutionPolicy Bypass -File Tools/ui.ps1 -Action shot -Out Saved/scratch/lxj529_screen2.png；py Saved/scratch/raise_dialog.py <dialog hwnd> -> SetWindowPos topmost ok=1；点击后 tasklist 无 UnrealEditor 进程",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

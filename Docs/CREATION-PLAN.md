@@ -467,3 +467,16 @@ fire×8、titan×1、wood_lamp×1；无 HFL、0 灯、0 触发、0 区，BOX `(0
 wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)`；独立探针 `Saved/scratch/lxj528_verify_objects.py` PASS
 （发现并修正 texture_stem 小写/PNG 大小写匹配，L107）。盲区：无 `.anm` 动画导出（仅元数据）；未导入/摆入 `L_CharSelect`；负 scale/旋转语义与
 建议变换未场景验证；无原作截图对照；未打包。证据见第 570 节。
+
+
+**选角场景 97 放置对象导入与摆放（LXJ-529，2026-12-18 实测）**：`Tools/build_select_scene97.py` + `Tools/select_scene97_check.py`
+扩展：官方 commandlet 经 Interchange 导入 4 个静态 glTF（`SM_LZ_97_OBJ_FIRE/STAR_001/WOOD_LAMP01/97_TITAN_MANG`）、6 张纹理
+`T_LZ_97_OBJ_*` 与 6 个 `M_LZ_97_OBJ_*` MIC（槽名 `skull_flame01/star_001/dg_lamp04/lamp_wood2/lamp_wood/titana_v3_c`），按
+`97_objects_layout.json` 19 条 `proposed` 摆 `MX_LZ_97_OBJ_<MODEL>_L<line>`（location/scale/yaw/cast_shadow 对账），`L_CharSelect`
+42 actors（18 arch + 19 obj + 4 灯 + 相机）。首轮截图发现 fire/star 为黑底方块：按 MOD 材质 flag 0x104（火/星）与 PNG RGBA 黑底 +
+map17 已验收火焰，新增 `M_LZ_97_OBJ_Additive`（Unlit+Additive+TwoSided，`BaseTex RGB→Emissive`）并把两个 MIC 换父；`SKULL_FLAME01`/
+`STAR_001` additive，`TITANA_V3_C` masked，灯木 3 张 opaque；编辑器内重摆后火苗/星点可见、黑块消失。命令 `SELECT_SCENE97_BUILD: PASS
+(arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42
+saved=True)`；`Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`；浮窗 PIE
+`SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ529_select_scene97_objects.png`（1,218,215 B）。盲区：静态 bind pose、fire
+单帧无序列帧、wood_lamp01/东侧 fire 画外、additive 母材质无 SubUV/底边淡出/倍率参数、灯光机位仍推断、无原作截图对照、未打包。证据见第 571 节。

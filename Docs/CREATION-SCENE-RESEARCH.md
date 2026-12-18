@@ -1147,3 +1147,80 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 盲区：**不导出 `.anm` 动画**（仅元数据；glTF 全是静态 bind pose；fire/wood 0 tracks，star 5 position，titan 6 rotation）；4 组模型未导入 UE /
   未摆入 `L_CharSelect`（下一卡）；建议 UE 变换（含负 scale、yaw +180、旋转轴/角度语义）未在场景验证；材质 `masked/透明/发光/双面` 语义未证
   （`material_metadata` 对 titan `titana_v3_c` 标 masked True）；无原作截图对照；未做打包/cook。
+
+
+## 29. LXJ-529：选角场景 97 放置对象导入与摆放（4 glTF + 6 纹理/6 MIC + 19 actors，2026-12-18 实测）
+
+- 扩展 `Tools/build_select_scene97.py`（官方 commandlet，同一次重建 `L_CharSelect`；`empty_level()` 全量重造）与
+  `Tools/select_scene97_check.py`：读 `Assets/Map/scene97/97_objects_layout.json` 的 4 模型 / 6 纹理 / 19 placements。
+  - 网格：`Assets/Moxiang/ue_import/select_scene97/<stem>.gltf` 经官方 Interchange（`AssetImportTask` +
+    `InterchangeGenericAssetsPipeline`，无材质/无 Nanite/无碰撞/固定名，同 `build_creation_scene.make_gltf_override`）导入 4 个
+    `SM_LZ_97_OBJ_<STEM>`：`FIRE`、`STAR_001`、`WOOD_LAMP01`、`97_TITAN_MANG`；材质槽名实测 `['skull_flame01']`、`['star_001']`、
+    `['dg_lamp04','skull_flame01','lamp_wood2','lamp_wood']`、`['titana_v3_c']`（与 layout `texture_stem` 一一对应）。
+  - 纹理/MIC：6 张 PNG → `T_LZ_97_OBJ_<TEXTURE>`（`ensure_color_texture` 强制 sRGB / TC_DEFAULT / TEXTUREGROUP_WORLD，6/6）；6 个
+    `M_LZ_97_OBJ_<TEXTURE>` MIC 绑定到对应网格槽并 `save_loaded_asset` 保存在网格资产上（`wood_lamp01` 4 槽、其它 1 槽）。
+  - 19 个 actor：label `MX_LZ_97_OBJ_<MODEL>_L<line>`（`97_TITAN_MANG_L13`、`FIRE_L14..L21`、`STAR_001_L22..L30`、
+    `WOOD_LAMP01_L31`）；位置/朝向/缩放取 layout `proposed`（`ue_location=[x,-z,y]`、`ue_yaw_deg`、`ue_scale=[sx,sz,sy]`，按
+    `bm.place` 摆放后 `set_actor_location/set_actor_rotation/set_actor_scale3d`）；`cast_shadow` 按 `proposed.cast_shadow`
+    （fire L18–L21、star L30 True，其余 False）；默认槽材质来自网格资产绑定。
+- 关键修正（LXJ-529 实测）：首轮 commandlet 用不透明受光 `M_Moxiang_Building` 绑定全部对象后，浮窗 PIE 截图
+  `Saved/Screenshots/LXJ529_select_scene97_objects.png` 里 fire/star 卡片渲染为暗色矩形黑块（只有少量橙色火点，星点几乎是黑方块）。
+  依据：`skull_flame01`/`star_001` PNG 均为 RGBA 黑底精灵（`skull_flame01` 256×256 为 4×2 八格火焰图集、`star_001` 64×64 星芒），
+  MOD 材质块 flag：`skull_flame01`=0x104（`fire.mod`、`wood_lamp01.mod` 的骷髅火槽）、`star_001`=0x10000104（`star_001.mod` 5 个材质
+  全同），对比灯件 `dg_lamp04/lamp_wood/lamp_wood2`=0x1、`97_titan_mang`=0x101（带 opacity 槽）；项目既有已验收的 map17 火焰
+  （`Docs/MAP-FX-17.md`：`M_Map17_Fire`）为 Additive / Unlit / TwoSided。据此新增母材质 `/Game/Moxiang/M_LZ_97_OBJ_Additive`
+  （`TextureSampleParameter2D(BaseTex).RGB → Emissive`、`BLEND_ADDITIVE`、`MSM_UNLIT`、`two_sided=True`，11,753 B），
+  `M_LZ_97_OBJ_SKULL_FLAME01` / `M_LZ_97_OBJ_STAR_001` 改父它为 additive（其余 `DG_LAMP04`/`LAMP_WOOD`/`LAMP_WOOD2` 仍
+  `M_Moxiang_Building`，`TITANA_V3_C` 仍 `M_Moxiang_Building_Masked`）；编辑器内 `bash Tools/uepy.sh Tools/build_select_scene97.py`
+  重摆（网格/纹理全部缓存命中，仅新建 1 个母材质 + 重建 2 个 MIC + 3 个网格重新绑槽保存，≤12 资产在编辑器内完成），复拍截图
+  fire 呈橙黄火苗（西壁 4 个 fire 在画面左中 x≈350–545 可见，东壁 4 个在身后/右侧画外）、star 为散布的白蓝星点（黑块消失）。
+  原始 MOD UV 未改：fire 的原 UV 本身就覆盖图集单帧（u 0.004–0.244 / v 0.505–0.997），静态单帧；未做 4×2 序列帧动画。
+- 验证：`bash Tools/build_select_scene97.sh` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19
+  obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（16:06:31；commandlet 日志
+  `Saved/Logs/select_scene97.log` 无 Error/Warning 行）；`bash Tools/uepy.sh Tools/build_select_scene97.py`（16:10:02 加 additive 后
+  重摆）→ 同一 PASS；`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 |
+  level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog
+  camera=SelectScene97Camera(PLAYER0) actors=42`（检查新增：4 网格 bounds/槽材质、6 纹理 sRGB/MIC BaseTex/父级（additive/masked/opaque）、
+  19 actor label/mesh/槽材质（组件读回）/location/scale/yaw/cast_shadow 对账 layout `proposed`）；浮窗 PIE
+  `select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；SlateInspector Screenshot ref `w11` →
+  `Saved/Screenshots/LXJ529_select_scene97_objects.png`（1,218,215 B，1286×760：苔绿洞壁+Titan 双像（arch 静态像 + 97_titan_mang
+  蓝色巨像叠加）+王座+圆形地板+选角面板；西壁火苗、地面/空中星点可见）；`StopPIE` → `Status.ps1`：editor pid 1080、level
+  L_CharSelect 42 actors、camera `11500,-8400,1400 yaw -120 pitch -6.2`、windows none（`default view: NO`：场景机位，同 LXJ-527）。
+  落盘文件：`Content/Moxiang/M_LZ_97_OBJ_Additive.uasset` 16:10:02、`M_LZ_97_OBJ_SKULL_FLAME01/STAR_001` 16:10:02、
+  `SM_LZ_97_OBJ_FIRE/STAR_001/WOOD_LAMP01` 16:10:03、`Content/Maps/L_CharSelect.umap` 79,344 B 16:10:03。
+- 官方机制三问：
+  1. 官方机制：资产批处理走官方 `UnrealEditor-Cmd.exe -run=pythonscript`（>12 资产编辑器关闭，`Tools/build_select_scene97.sh`）；
+     glTF 静态网格走官方 Interchange（`AssetImportTask` + `InterchangeGenericAssetsPipeline` 的 `material_pipeline.import_materials=False`、
+     `mesh_pipeline.build_nanite/collision=False`、`use_source_name_for_asset=True`，同 `build_creation_scene.make_gltf_override`）；
+     纹理/材质走 `bm.import_texture` / `bm.make_texture_instance`（`MaterialInstanceConstantFactoryNew` + `MEL.set_material_instance_parent`/
+     `set_material_instance_texture_parameter_value`）；新母材质走 `AssetTools.create_asset(Material, MaterialFactoryNew)` +
+     `MaterialEditingLibrary.create_material_expression`/`connect_material_property`（`MP_EMISSIVE_COLOR`）+ `recompile_material`（同
+     `build_fx.py`/`build_moxiang_map.py` 的官方材质构建路径）；网格槽绑定走 `UStaticMesh.set_material(index, material)`；
+     actor 摆放走 `EditorActorSubsystem.spawn_actor_from_class(StaticMeshActor)` + `AActor.set_actor_location/set_actor_rotation/
+     set_actor_scale3d`；保存走 `LevelEditorSubsystem.save_current_level` / `EditorAssetLibrary.save_loaded_asset`；读回检查走
+     `StaticMesh.get_editor_property("static_materials")`/`StaticMeshComponent.get_material(i)`/`MaterialInstanceConstant.get_editor_property("parent")`。
+  2. 官方名字：`UnrealEditor-Cmd.exe -run=pythonscript`、`InterchangeGenericAssetsPipeline`、`InterchangePipelineStackOverride`、
+     `unreal.AssetImportTask`、`MaterialInstanceConstantFactoryNew`、`MaterialEditingLibrary`、`MaterialProperty.MP_EMISSIVE_COLOR`、
+     `unreal.BlendMode.BLEND_ADDITIVE`、`unreal.MaterialShadingModel.MSM_UNLIT`、`UStaticMesh::set_material`、`AActor::set_actor_location/
+     set_actor_rotation/set_actor_scale3d`、`StaticMeshComponent.set_editor_property("cast_shadow", ...)`、`SlateInspectorToolset.
+     SlateInspectorToolset`（`Windows/Snapshot/Screenshot`）。
+  3. 与官方差：无绕路；**静态 bind pose**，未导出/播放 `.anm`（fire 单帧），未做 4×2 序列帧/自发光闪烁/粒子；additive 母材质是
+     依据 MOD 材质 flag（0x104）+ PNG RGBA 黑底 + 项目 map17 已验收火焰做的**实测修正**（未解码 flag 语义的每一个 bit，不声称
+     0x104 的完整含义，只记录该组合下黑底精灵的表现正确）；灯光/机位仍为 LXJ-527 推断基线；未见原作选角截图对照；未打包/cook。
+- 过程/偏差：
+  1. 关闭编辑器时 `EditorGuard close` 90s 后编辑器仍在：`Saved/scratch/list_windows.py` 按 pid 枚举出可见窗口「保存内容」
+     （18 个 `SM_LZ_97_ARCH_*` 脏项，来自 LXJ-527 编辑器内重摆 `bm.place` 改 body_setup 未保存）；首次按 rect 点「不保存」无效
+     —— 全屏截图显示对话框被另一个前台窗口遮挡；`SetWindowPos(HWND_TOPMOST)` 置顶 + 重新截图确认后按其 rect 点「不保存」
+     退出（未保存那 18 个脏改动；随后 LXJ-529 commandlet 重建关卡并重新放置）。**注意：没有动人的其他窗口**。
+  2. 首轮 `SlateInspectorToolset` 调用用了未注册短名 → `LogToolsetRegistry: Toolset 'SlateInspectorToolset' not found` x1，正确名
+     为 `SlateInspectorToolset.SlateInspectorToolset`（`mcp.py --top list_toolsets`）；`Assets/Map/log_allowlist.json` 加 1 条
+     （count 1，客户端探针失误，同 w3/w4 先例）。
+  3. 首轮 PIE 截图发现 fire/star 黑块 → additive 修正（见上）；`select_scene97_check.py` 首轮检查 PASS（42 actor）；修正后新增
+     父级/blend/shading/two_sided 校验并复跑 PASS。
+- 门禁：`bash Tools/log_scan.sh` `RESULT: 0`（加 allowlist 条目后）、`py Tools/preflight.py` `PREFLIGHT: ready`、
+  `bash Tools/audit_tooling.sh` `RESULT: clean`、`py Tools/audit_data.py` matches FIXED_PAYLOAD_17、`py Tools/harvest_skill.py --check`
+  up to date、`py Tools/retro.py check` OK（109 lessons，L108/L109）。
+- 盲区：**静态 bind pose**（无 `.anm`；fire 单帧无 4×2 序列帧动画；star 的 5 条 position tracks 未播放）；**additive 母材质无
+  depth fade / SubUV / 底边淡出 / emissive 倍率参数**（map17 `M_Map17_Fire` 有 1.6 与 6% 底边淡出）；wood_lamp01（位于 `(14927,-15269)`
+  画外/面板后）与东壁 4 个 fire 在现行机位画外，未在截图里逐个目视；`97_titan_mang` 与 `97_arch` 中静态 Titan 叠放的关系未证（两者都在
+  数据坐标）；`rotation_4` 轴角/负 scale 语义仅按 103 约定 + 截图目视；无原作截图对照；未做碰撞/可行走验证/打包/cook。

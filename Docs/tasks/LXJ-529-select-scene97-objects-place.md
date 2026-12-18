@@ -1,7 +1,7 @@
 # 任务卡：LXJ-529（character · 97.map 19 个放置对象导入与摆放：4 glTF + 6 纹理/MIC + `L_CharSelect` 19 actors）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`8ca89af`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -80,7 +80,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 571 节；验收：待填。
-- 修改：`Tools/build_select_scene97.py`、`Tools/select_scene97_check.py`；`L_CharSelect` 加 4 网格/6 纹理/6 MIC + 19 objects actors（42 actors）；文档。
-- 盲区：静态 bind pose 无动画；材质透明/发光未证；proposed 变换仅 PIE 目视；无原作截图对照；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 571 节。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 571 节；验收：`SELECT_SCENE97_BUILD: PASS (… objects=19/19 obj_textures=6/6 obj_materials=6/6 … actors=42 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … arch=18/18 objects=19/19 … actors=42`、`SELECT_PANEL: PASS failures=0`、`log_scan RESULT 0`、`preflight ready`。
+- 修改：`Tools/build_select_scene97.py`（4 glTF/6 纹理/6 MIC + 19 actors + `M_LZ_97_OBJ_Additive` additive 母材质修正 fire/star 黑块）、`Tools/select_scene97_check.py`；`L_CharSelect` 42 actors；文档/allowlist 1 条。
+- 盲区：静态 bind pose 无 `.anm`（fire 单帧无序列帧）；additive 母材质无 SubUV/底边淡出/倍率；wood_lamp01/东侧 fire 画外；无原作截图对照；未打包。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 571 节；截图 `Saved/Screenshots/LXJ529_select_scene97_objects.png`。

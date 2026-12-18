@@ -640,6 +640,12 @@
    "reason": "2026-12-18 LXJ-525 select-panel drag probe reused the stale PIE window ref w4 for a Screenshot call after the editor restart; the real select PIE window ref in that snapshot was w5 (listed in Saved/scratch/lxj525_select_snapshot2.txt). SlateInspectorToolset logged the unresolved ref and returned an error string; client-side probe misuse, not a project error.",
    "recorded": "2026-12-18",
    "count": 1
+  },
+  {
+   "pattern": "Toolset 'SlateInspectorToolset' not found",
+   "reason": "2026-12-18 LXJ-529 first SlateInspector MCP probe passed the unregistered short toolset name 'SlateInspectorToolset'; the registered name is 'SlateInspectorToolset.SlateInspectorToolset' (mcp.py --top list_toolsets). LogToolsetRegistry logged the lookup error and the probe was retried with the full name; client-side probe misuse, not a project error.",
+   "recorded": "2026-12-18",
+   "count": 1
   }
 ]
 }

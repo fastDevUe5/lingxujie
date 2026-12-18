@@ -1,25 +1,40 @@
-"""Build L_CharSelect from the fixed client's map 97 static architecture (LXJ-527).
+"""Build L_CharSelect from the fixed client's map 97 static architecture (LXJ-527) and its 19 placed
+objects (LXJ-529).
 
-Inputs (read-only, landed by LXJ-526):
+Inputs (read-only, landed by LXJ-526 / LXJ-528):
   * Assets/Moxiang/ue_import/97_arch.json     18 texture groups (LXJ-526 verifies 10607v / 11059tri)
   * Assets/Moxiang/ue_import/97_arch_*.obj    world-space OBJ per texture group (OBJ axes x, client z, height;
                                               Unreal's OBJ import negates Y -> UE (x, -clientZ, height))
   * Assets/Moxiang/textures_png/<texture>.png 18 texture PNGs (LXJ-526 verifies all present)
+  * Assets/Map/scene97/97_objects_layout.json 4 static glTF models + 6 texture PNGs + 19 placements
+  * Assets/Moxiang/ue_import/select_scene97/<stem>.gltf  static bind-pose glTF (LXJ-528)
 
 Outputs (Content/ is not committed):
   * /Game/Moxiang/T_LZ_97_ARCH_<SLUG>         18 textures (forced sRGB / TC_DEFAULT / TEXTUREGROUP_WORLD)
   * /Game/Moxiang/SM_LZ_97_ARCH_<SLUG>        18 static meshes (bm.import_obj)
   * /Game/Moxiang/M_LZ_97_ARCH_<SLUG>         18 material instances (M_Moxiang_Building + BaseTex)
-  * /Game/Maps/L_CharSelect                   18 StaticMeshActors MX_LZ_97_ARCH_<SLUG> + Sun/SkyLight/
-                                              SkyAtmosphere/HeightFog + camera SelectScene97Camera
+  * /Game/Moxiang/T_LZ_97_OBJ_<TEXTURE>        6 object textures (same colour settings)
+  * /Game/Moxiang/M_LZ_97_OBJ_Additive         new unlit additive two-sided master
+                                              (BaseTex RGB -> Emissive) for the RGBA sprite cards
+  * /Game/Moxiang/M_LZ_97_OBJ_<TEXTURE>        6 object material instances (skull_flame01/star_001
+                                              additive; titana_v3_c masked; others opaque)
+  * /Game/Moxiang/SM_LZ_97_OBJ_<MODEL>         4 static meshes (official Interchange glTF pipeline,
+                                              no materials / no Nanite / no collision; slots bound to
+                                              the MICs and saved on the mesh asset)
+  * /Game/Maps/L_CharSelect                   18 arch actors MX_LZ_97_ARCH_<SLUG>
+                                              + 19 object actors MX_LZ_97_OBJ_<MODEL>_L<line>
+                                              + Sun/SkyLight/SkyAtmosphere/HeightFog
+                                              + camera SelectScene97Camera (42 actors)
 
-Scope: static architecture + a visible lighting/camera baseline only. The 19 objects from 97.map
-(9 star_001, 8 fire, 1 97_titan_mang, 1 wood_lamp01) are a separate card; 97.map has no GX_LIGHT and
-no HFL, so daylight and the camera are inferred placeholders, not verified client values.
+Scope: static bind-pose objects only (no .anm animation); placement transforms are the LXJ-528
+proposed UE values (map17/103 convention), 97.map has no GX_LIGHT and no HFL, so daylight and the
+camera are inferred placeholders, not verified client values.
 
-Official commandlet (GUI editor closed; 18 textures + 18 meshes + 18 MICs > 12 assets):
+Official commandlet (GUI editor closed; 18 textures + 18 meshes + 18 MICs + 4 glTF + 6 textures +
+6 MICs > 12 assets):
     bash Tools/build_select_scene97.sh
-Expected: SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 lights=4 camera=1 actors=23)
+Expected: SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19
+  obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)
 Placement-only rerun in the open editor (assets exist and are cached):
     bash Tools/uepy.sh Tools/build_select_scene97.py
 """
@@ -48,6 +63,23 @@ CAMERA_LOCATION = (11500.0, -8400.0, 1400.0)
 CAMERA_TARGET = (9200.0, -12400.0, 900.0)
 MASTER_OPAQUE = "M_Moxiang_Building"
 MASTER_MASKED = "M_Moxiang_Building_Masked"
+OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
+OBJ_IMPORT_DIR = os.path.join(IMPORT_DIR, "select_scene97")
+OBJ_MESH_PREFIX = "SM_LZ_97_OBJ_"
+OBJ_TEX_PREFIX = "T_LZ_97_OBJ_"
+OBJ_MAT_PREFIX = "M_LZ_97_OBJ_"
+OBJ_LABEL_PREFIX = "MX_LZ_97_OBJ_"
+SLOT_INVALID = "\"' ,/.:|&!~\n\r\t@#(){}[]=;^%$`"
+# LXJ-529 measured: with the opaque lit M_Moxiang_Building the fire/star cards showed as black quads
+# (RGBA sprites: skull_flame01 is the 4x2 flame atlas, star_001 a 64x64 starburst on black). The MOD
+# material blocks record flag 0x104 for skull_flame01 (fire, wood_lamp01) and 0x10000104 for
+# star_001, against 0x1 for the lamp wood textures and 0x101 for titan; the project's accepted map-17
+# fire uses an additive unlit two-sided material (Docs/MAP-FX-17.md). Those two textures therefore get
+# a new additive unlit master (M_LZ_97_OBJ_Additive: BaseTex RGB -> Emissive, TwoSided) instead of the
+# opaque master. The raw MOD UVs stay untouched: fire's UV already covers one atlas frame, so the card
+# is the static single frame (no .anm/animation in this card).
+OBJ_ADDITIVE_MASTER = "M_LZ_97_OBJ_Additive"
+ADDITIVE_TEXTURES = ("skull_flame01", "star_001")
 
 
 def log(text):
@@ -182,6 +214,251 @@ def build_arch(bm):
     return placed, textures_ok, materials_ok
 
 
+def norm_path(value):
+    text = str(value)
+    if "." in text.rsplit("/", 1)[-1]:
+        return text.rsplit(".", 1)[0]
+    return text
+
+
+def sanitize_slot(name):
+    return "".join("_" if ch in SLOT_INVALID else ch for ch in str(name)) or "Null"
+
+
+def load_existing(name, kind):
+    path = "/Game/Moxiang/" + name
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        return None
+    asset = unreal.EditorAssetLibrary.load_asset(path)
+    if asset is not None and isinstance(asset, kind):
+        return asset
+    log("%-24s %s exists but is not a %s; leaving it alone" % (name, path, kind.__name__))
+    return None
+
+
+def make_gltf_override():
+    """Official Interchange glTF static-mesh pipeline (same as build_creation_scene.make_gltf_override)."""
+    pipeline = unreal.InterchangeGenericAssetsPipeline()
+    pipeline.set_editor_property("pipeline_display_name", "LingXuJie 97 object static mesh no materials")
+    pipeline.set_editor_property("use_source_name_for_asset", True)
+    pipeline.set_editor_property("asset_name", "")
+    pipeline.set_editor_property("scene_name_sub_folder", False)
+    pipeline.set_editor_property("asset_type_sub_folders", False)
+    material_pipeline = pipeline.get_editor_property("material_pipeline")
+    material_pipeline.set_editor_property("import_materials", False)
+    common = pipeline.get_editor_property("common_meshes_properties")
+    common.set_editor_property("recompute_normals", False)
+    mesh_pipeline = pipeline.get_editor_property("mesh_pipeline")
+    mesh_pipeline.set_editor_property("build_nanite", False)
+    mesh_pipeline.set_editor_property("collision", False)
+    override = unreal.InterchangePipelineStackOverride()
+    override.add_pipeline(pipeline)
+    return override
+
+
+def mesh_slots(mesh):
+    return [(str(slot.get_editor_property("material_slot_name")),
+             slot.get_editor_property("material_interface"))
+            for slot in mesh.get_editor_property("static_materials")]
+
+
+def import_object_mesh(stem):
+    name = OBJ_MESH_PREFIX + stem.upper()
+    asset_path = "/Game/Moxiang/" + name
+    existing = load_existing(name, unreal.StaticMesh)
+    if existing is not None:
+        return existing
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        return None
+    source = os.path.join(OBJ_IMPORT_DIR, "%s.gltf" % stem)
+    if not os.path.exists(source):
+        log("%-24s MISSING glTF %s (run py Tools/prepare_select_scene97_objects.py)" % (name, source))
+        return None
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "/Game/Moxiang"
+    task.destination_name = name
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    task.set_editor_property("options", make_gltf_override())
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s glTF import failed: %s: %s" % (name, type(error).__name__, error))
+        return None
+    mesh = unreal.EditorAssetLibrary.load_asset(asset_path)
+    if mesh is None or not isinstance(mesh, unreal.StaticMesh):
+        log("%-24s glTF import produced no StaticMesh" % name)
+        return None
+    log("%-24s imported mesh <- %s" % (name, source))
+    return mesh
+
+
+def bind_object_slots(stem, model, mesh, mats):
+    """Bind the imported mesh's material slots to M_LZ_97_OBJ_* MICs (saved on the mesh asset)."""
+    ordered = [mats.get(entry["texture_stem"].lower()) for entry in model["materials"]]
+    by_name = {entry["texture_stem"].lower(): ordered[index]
+               for index, entry in enumerate(model["materials"])}
+    changed = 0
+    for index, (slot_name, current) in enumerate(mesh_slots(mesh)):
+        mic = by_name.get(slot_name.lower()) or by_name.get(sanitize_slot(slot_name).lower())
+        if mic is None:
+            for key, candidate in by_name.items():
+                if sanitize_slot(key).lower() == sanitize_slot(slot_name).lower():
+                    mic = candidate
+                    break
+        if mic is None and len(ordered) == len(mesh_slots(mesh)):
+            mic = ordered[index]
+        if mic is None and len(ordered) == 1:
+            mic = ordered[0]
+        if mic is None:
+            log("%-24s slot %d %r has no matching MIC" % (stem, index, slot_name))
+            continue
+        current_path = norm_path(current.get_path_name()) if current is not None else ""
+        if current_path != norm_path(mic.get_path_name()):
+            mesh.set_material(index, mic)
+            changed += 1
+    if changed:
+        unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    problems = []
+    slots = mesh_slots(mesh)
+    if not slots:
+        problems.append("%s has no material slots" % stem)
+    for index, (slot_name, current) in enumerate(slots):
+        mic = by_name.get(slot_name.lower()) or by_name.get(sanitize_slot(slot_name).lower())
+        if mic is None and len(ordered) == len(slots):
+            mic = ordered[index]
+        if mic is None and len(ordered) == 1:
+            mic = ordered[0]
+        current_path = norm_path(current.get_path_name()) if current is not None else "none"
+        if mic is None or current_path != norm_path(mic.get_path_name()):
+            problems.append("%s slot %d %r -> %s planned=%s" % (
+                stem, index, slot_name, current_path,
+                norm_path(mic.get_path_name()) if mic is not None else "none"))
+    return changed, [name for name, _ in slots], problems
+
+
+def ensure_additive_material():
+    """New unlit additive two-sided master: TextureSampleParameter2D(BaseTex).RGB -> Emissive."""
+    path = "/Game/Moxiang/" + OBJ_ADDITIVE_MASTER
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if isinstance(existing, unreal.Material):
+            return existing
+        log("%s exists but is not a Material; leaving it alone" % OBJ_ADDITIVE_MASTER)
+        return None
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    material = tools.create_asset(OBJ_ADDITIVE_MASTER, "/Game/Moxiang", unreal.Material,
+                                  unreal.MaterialFactoryNew())
+    if material is None:
+        log("could not create %s" % OBJ_ADDITIVE_MASTER)
+        return None
+    library = unreal.MaterialEditingLibrary
+    sample = library.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -400, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("created additive unlit master %s (BaseTex RGB -> Emissive, TwoSided)" % OBJ_ADDITIVE_MASTER)
+    return material
+
+
+def build_objects(bm):
+    layout = json.load(open(OBJECTS_JSON, encoding="utf-8"))
+    masters = {
+        False: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_OPAQUE),
+        True: unreal.EditorAssetLibrary.load_asset("/Game/Moxiang/" + MASTER_MASKED),
+    }
+    if masters[False] is None:
+        log("missing master %s" % MASTER_OPAQUE)
+        return 0, 0, 0, ["missing master %s" % MASTER_OPAQUE]
+    additive = ensure_additive_material()
+    if additive is None:
+        return 0, 0, 0, ["missing additive master %s" % OBJ_ADDITIVE_MASTER]
+    masked_by_stem = {}
+    for model in layout["models"].values():
+        for entry in model["materials"]:
+            key = entry["texture_stem"].lower()
+            masked_by_stem[key] = masked_by_stem.get(key, False) or bool(entry.get("masked"))
+    textures_ok = 0
+    materials_ok = 0
+    mats = {}
+    for entry in layout["textures"]:
+        stem = entry["name"].lower()
+        upper = stem.upper()
+        source_texture = os.path.join(ROOT, entry["texture_png"])
+        texture = bm.import_texture(OBJ_TEX_PREFIX + upper, source_texture)
+        if texture is None:
+            log("obj %-18s MISSING texture %s" % (stem, source_texture))
+            continue
+        ensure_color_texture(texture, "obj:" + stem)
+        textures_ok += 1
+        if stem in ADDITIVE_TEXTURES:
+            master = additive
+            kind = "additive"
+        else:
+            masked = bool(masked_by_stem.get(stem, False)) and masters[True] is not None
+            master = masters[masked]
+            kind = "masked" if masked else "opaque"
+        material = bm.make_texture_instance(OBJ_MAT_PREFIX + upper, master, texture)
+        if material is not None:
+            materials_ok += 1
+            mats[stem] = material
+        log("obj %-18s texture=%s material=%s kind=%s" % (
+            stem, texture.get_name(), material.get_name() if material is not None else "none", kind))
+
+    meshes = {}
+    slot_problems = []
+    for stem in sorted(layout["models"]):
+        model = layout["models"][stem]
+        mesh = import_object_mesh(stem)
+        if mesh is None:
+            slot_problems.append("%s mesh missing" % stem)
+            continue
+        changed, slot_names, problems = bind_object_slots(stem, model, mesh, mats)
+        slot_problems.extend(problems)
+        meshes[stem] = mesh
+        log("obj %-18s mesh=%s slots=%s changed=%d problems=%d" % (
+            stem, mesh.get_name(), slot_names, changed, len(problems)))
+
+    placed = 0
+    for row in layout["placements"]:
+        stem = row["model"]
+        mesh = meshes.get(stem)
+        if mesh is None:
+            log("placement line %d %s has no mesh" % (row["line"], stem))
+            continue
+        proposed = row["proposed"]
+        label = "%s%s_L%d" % (OBJ_LABEL_PREFIX, stem.upper(), row["line"])
+        actor = bm.place(mesh, None, label, quiet=True)
+        if actor is None:
+            log("placement %s spawn failed" % label)
+            continue
+        actor.set_actor_location(unreal.Vector(*proposed["ue_location"]), False, False)
+        actor.set_actor_rotation(
+            unreal.Rotator(pitch=0.0, yaw=float(proposed["ue_yaw_deg"]), roll=0.0), False)
+        actor.set_actor_scale3d(unreal.Vector(*proposed["ue_scale"]))
+        component = actor.get_component_by_class(unreal.StaticMeshComponent)
+        if component is not None:
+            component.set_editor_property("cast_shadow", bool(proposed["cast_shadow"]))
+        placed += 1
+        log("placement %s loc=(%.2f,%.2f,%.2f) yaw=%.2f scale=(%.4f,%.4f,%.4f) shadow=%s" % (
+            label, proposed["ue_location"][0], proposed["ue_location"][1],
+            proposed["ue_location"][2], proposed["ue_yaw_deg"], proposed["ue_scale"][0],
+            proposed["ue_scale"][1], proposed["ue_scale"][2], proposed["cast_shadow"]))
+    log("objects: %d of %d placed (%d textures, %d materials, %d slot problems)" % (
+        placed, len(layout["placements"]), textures_ok, materials_ok, len(slot_problems)))
+    for item in slot_problems[:16]:
+        log("  OBJ_PROBLEM: %s" % item)
+    return placed, textures_ok, materials_ok, slot_problems
+
+
 def build_daylight():
     """Project daylight baseline (same numbers as build_creation_scene.py). Inferred for map 97."""
     sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=35.0, label="Sun")
@@ -253,17 +530,20 @@ def main():
     empty_level()
     mode_ok = ensure_game_mode()
     placed, textures_ok, materials_ok = build_arch(bm)
+    objects_placed, obj_textures_ok, obj_materials_ok, slot_problems = build_objects(bm)
     lights = build_daylight()
     camera = build_camera()
     saved = levels.save_current_level()
     bm.flush_cache()
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
-    ok = (placed == 18 and textures_ok == 18 and materials_ok == 18 and lights == 4
-          and camera == 1 and mode_ok and len(actors) == 23 and saved)
-    log("SELECT_SCENE97_BUILD: %s (arch=%d/18 textures=%d/18 materials=%d/18 lights=%d camera=%d "
-        "mode=%s actors=%d saved=%s)" % (
-            "PASS" if ok else "FAIL", placed, textures_ok, materials_ok, lights, camera,
-            mode_ok, len(actors), saved))
+    ok = (placed == 18 and textures_ok == 18 and materials_ok == 18
+          and objects_placed == 19 and obj_textures_ok == 6 and obj_materials_ok == 6
+          and not slot_problems and lights == 4 and camera == 1 and mode_ok
+          and len(actors) == 42 and saved)
+    log("SELECT_SCENE97_BUILD: %s (arch=%d/18 textures=%d/18 materials=%d/18 objects=%d/19 "
+        "obj_textures=%d/6 obj_materials=%d/6 lights=%d camera=%d mode=%s actors=%d saved=%s)" % (
+            "PASS" if ok else "FAIL", placed, textures_ok, materials_ok, objects_placed,
+            obj_textures_ok, obj_materials_ok, lights, camera, mode_ok, len(actors), saved))
     if not ok:
         raise SystemExit(1)
 
