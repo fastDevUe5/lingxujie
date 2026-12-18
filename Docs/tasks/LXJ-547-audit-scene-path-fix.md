@@ -1,7 +1,7 @@
 # 任务卡：LXJ-547（map_rebuild · 修 `Tools/audit_scene.py` 研究区路径漂移并在 `L_ReplicaMap17` 回归）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`43bd9aa`（LXJ-546 完成，NEXT-SESSION §588）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -102,4 +102,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 修复：`Tools/audit_scene.py` `_props_expected()` 改读 `Saved/ReplicaMap/17/map_objects.jsonl`（`source_name` + 同 enumerate/EXCLUDED/.chr 规则，产出 121 标签与 `objects_plan.json` 完全一致）；`_ground_at()` 改用 `replica_map_objects.load_heights()`/`terrain_height(17.hfl)`（UE y=-client z）；移除 `import csv` 与 `place_objects` 依赖。
+- 回归：`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py` → `actors: 287`、`MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、`WorldGrid/empty material slots: 0 []`、`hidden actors: 0 []`、`masked-needed-but-opaque buckets: 0 []`、`NO_V_FLIP buckets on the verified texture: 0 wrong []`、`props below ground: 0 []`、`RESULT: PASS`、`LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes`。
+- 收尾：`lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；Status 62 actors/camera 2624,-1853,156/windows none；截图 `Saved/Screenshots/LXJ547_after_audit.png`（978,115 B）；`verify_prop_yaw_maps.py` 仍 PASS；`log_scan RESULT 0`；门禁 `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`。
+- 文档：SKILL-MAP-RECON 自检清单 audit_scene 项与 DATA-MAP §7/工具表同步（期望 `actors: 287`、数据源改为冻结 jsonl + 固定 17.hfl）；未改关卡/资产/其它工具/allowlist。
+- 盲区：`MX_LZ_ 0` 因 `L_ReplicaMap17` 桶标签为 `stm_material_###`（105）+ terrain（1）而非旧主图 `MX_LZ_*`；`masked-needed-but-opaque` 与 `NO_V_FLIP` 两项仍按旧 `17_arch.json` 标签匹配（本关卡 0 匹配 → 输出 0 为空转动/不能证明桶材质，未在本卡修，真实桶材质由 `replica_map_materials.py verify` 覆盖）；研究区旧 CSV/HFL CSV 不可恢复；未做 PIE。证据：`Docs/NEXT-SESSION.md` §589。

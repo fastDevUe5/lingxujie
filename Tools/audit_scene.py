@@ -3,7 +3,7 @@
 Runs inside the editor (MCP `run_python`), prints a compact PASS/FAIL report and returns the number
 of failed checks. It covers the traps that cost time this session:
 
-    - props missing or duplicated against map_objects.csv
+    - props missing or duplicated against the frozen map_objects ledger
     - material slots that are empty / WorldGridMaterial (buckets and props)
     - buckets whose manifest says `masked` but whose material is not MASKED
     - actors hidden in the editor or in game
@@ -12,7 +12,6 @@ of failed checks. It covers the traps that cost time this session:
     exec(open(r"C:/Users/tk/Desktop/lingxujie/Tools/audit_scene.py", encoding="utf-8").read())
 """
 
-import csv
 import json
 import os
 import sys
@@ -21,19 +20,25 @@ import unreal
 
 TOOLS = r"C:/Users/tk/Desktop/lingxujie/Tools"
 ARCH = r"C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/17_arch.json"
-TABLE = r"C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv"
+# LXJ-547: the research area was rebuilt (2026-12-10) and no longer ships tables/map_objects.csv
+# or terrain/17.hfl.csv.  Use the project's frozen map_objects ledger (same row order and
+# source_name, sha256 ceb0d997... checked by replica_map_objects.py --verify-inputs) and sample
+# the fixed 17.hfl through replica_map_objects (same bilinear height the placer uses).
+PROPS = r"C:/Users/tk/Desktop/lingxujie/Saved/ReplicaMap/17/map_objects.jsonl"
 EXCLUDED = {"map_17_greenbush", "map_17_greentree", "map_17_redbush", "map_17_redtree"}
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
+_HEIGHTFIELD = None
+
 
 def _props_expected():
     labels = set()
-    with open(TABLE, encoding="utf-8-sig") as handle:
-        rows = [r for r in csv.DictReader(handle) if r.get("map_id") == "17"]
+    with open(PROPS, encoding="utf-8") as handle:
+        rows = [json.loads(line) for line in handle if line.strip()]
     for index, row in enumerate(rows):
-        model = row["model"]
+        model = row["source_name"]
         stem = os.path.splitext(model)[0].lower()
         if stem in EXCLUDED or model.lower().endswith(".chr"):
             continue
@@ -46,13 +51,16 @@ def _ground_at(x, y, z):
 
     The field (513x513) is the surface the Nanite terrain actually renders, while the collision
     mesh is a coarse fallback - tracing it reports the ground 30-90 cm off (NEXT-SESSION 270).
+    UE y = -client z, so the HFL depth is -y.
     """
-    import place_objects as po
-    return po.surface_height(x, -y)
+    global _HEIGHTFIELD
+    import replica_map_objects as rmo
+    if _HEIGHTFIELD is None:
+        _HEIGHTFIELD = rmo.load_heights()
+    return rmo.terrain_height(_HEIGHTFIELD, x, -y)
 
 
 def main():
-    import place_objects  # noqa: F401 - makes sure the module loads inside the editor
     subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     actors = list(subsystem.get_all_level_actors())
     labels = [a.get_actor_label() for a in actors]

@@ -214,7 +214,11 @@ py Tools/audit_data.py        # 数据侧固定载荷门禁；期望最后一行
 # 用 __name__ = "__mcp__" 执行，所以「直接 exec 源码」一行都不打印（gotcha #145）。
 # 包装脚本 Saved/scratch/run_audit_scene.py 就是干这个的：
 python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程根用 powershell -ExecutionPolicy Bypass -File
-# 期望 RESULT: PASS（actors: 288 + 1 个临时 MX_CHAR_LOOK = 289 / 96 桶 / 121 摆件 / 0 空槽 / 0 隐藏 / 0 被埋）
+# 期望（L_ReplicaMap17）RESULT: PASS（actors: 287 / MX_OBJ_ 121 / props vs table expected 121 actual 121 missing 0 extra 0 /
+#   0 空槽 / 0 隐藏 / 0 被埋；跑完恢复原关卡与相机）
+# LXJ-547：audit_scene.py 的 props 期望改读 Saved/ReplicaMap/17/map_objects.jsonl（研究区 tables/map_objects.csv 已不存在），
+# 地面高度改走 replica_map_objects.load_heights()/terrain_height(17.hfl)（原 place_objects→build_moxiang_map 读
+# terrain/17.hfl.csv 也随研究区重建消失）；masked/NO_V_FLIP 两项仍是旧 17_arch.json 标签口径（对 L_ReplicaMap17 空转）
 ```
 
 ---
@@ -240,4 +244,4 @@ python Tools/run_python.ps1 -Path Saved/scratch/run_audit_scene.py   # 在工程
 | `replica_map_fx.py` | 研究区 `extracted/Map/{fire,titan_smoke}.{chr,mod,anm}`、`map_17_*.mod`、`17.hfl`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapFx/17/{fx_plan.json,conversion.json,mesh_imports.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/FX/*`（2 材质 + 3 MIC + 2 卡片）、`L_ReplicaMap17` 的 32 个 `MX_FLAME_*`/`MX_SMOKE_*`（Content 不入库） |
 | `replica_map_scatter.py` | 研究区 `extracted/Map/map_17_{greenbush,greentree,redbush,redtree}.mod`、`17.hfl`、`17.map`；`Saved/ReplicaMap/17/map_objects.jsonl`、`Saved/ReplicaTexture/assets.jsonl` | `Saved/ReplicaMapScatter/17/{scatter_plan.json,conversion.json,ledger.json,build.json,verify.json,gltf/*.gltf}`、`/Game/Replica/Map/17_Objects/Scatter/Meshes/*`（4 mesh，复用已有 5 MIC）、`L_ReplicaMap17` 的 4 个原点 `MX_SCATTER_*`（Content 不入库） |
 | `replica_map_materials.py` | `Saved/ReplicaMap/17/{materials.json,hfl.json,vch.bin}`、`Saved/ReplicaTexture/assets.jsonl`、研究区 census/tile 载荷 | `Saved/ReplicaMapMaterials/17/{materials_plan.json,ground_plan.json,ground/*.png,**ledger}`、`/Game/Replica/Map/17_Materials/**`（104 资产，Content 不入库）、105 个 STM 桶槽 0 + terrain 槽 0 的材质引用 |
-| `audit_scene.py` | 关卡 | 只读 |
+| `audit_scene.py` | 当前关卡 actor/材质 + `Saved/ReplicaMap/17/map_objects.jsonl` + 固定 `17.hfl`（经 `replica_map_objects`）+ `17_arch.json`（旧桶 masked/NO_V_FLIP 口径） | 只读 |
