@@ -2,42 +2,38 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "in_progress",
-  "phase": "创建界面「检测」按钮/名称校验：LXJ-542 进行中——只读核对固定 CN2025 数据（CharMakeNewDlg 的 CMID_OverlapCheck/CM_OverlapCheckBtnFunc/BTNTEXT 33；image_msg 13-17 提示；编辑框无长度规则字段；主客户端可执行体不在安装包内）→ 裁决 blocked、保持按钮 disabled 不造假检测，产出证据工具 Tools/char_make_name_evidence.py。",
+  "status": "done",
+  "phase": "创建界面「检测」按钮/名称校验：LXJ-542 完成（blocked 裁决）——只读固定 CN2025：CharMakeNewDlg 有 CMID_OverlapCheck/CM_OverlapCheckBtnFunc/#BTNTEXT 33，名字编辑框仅 #EDITSIZE 100 16 无长度字段；image_msg 33=检测、13-17 为名称可用/不可用/创建成功/失败/角色已满提示；220 InterfaceScript 155 解码 65 未解码、仅 CharMakeNewDlg 含该钩子；主客户端可执行体不在安装包内 → 无实现/协议/名字规则。裁决 blocked：不做本地假检测，按钮保持 disabled；新增 Tools/char_make_name_evidence.py 证据工具；未改 C++/资产/关卡。",
   "last_completed": {
-    "id": "LXJ-541",
-    "file": "Docs/tasks/LXJ-541-select-create-roundtrip.md",
-    "commit": "97fb682",
-    "summary": "LXJ-541（选角→创建→选角往返闭环 PIE 实测，真实 Slate 按钮/输入）：未改 C++/关卡/面板/资产。浮窗 PIE SlateInspectorToolset（Snapshot/Click/Type，Saved/scratch/lxj541_*）：无 def L_CharSelect 窗口 w104 按钮 创建角色 b149 → Click → 日志 SELECT: button create -> character creation + FLOW: travel -> /Game/Maps/L_CharMake (has character = no)；创建面板默认态 textbox tb1 空、侠士/啡色短发1/鹰眼1/剑、检测禁用、创建 b167/取消 b168（截图 LXJ541_create_fresh.png）；Type tb1 往返校验、Click b160 性别› → INPUT: 侠女、Click b166 武器› → INPUT: 拳（截图 LXJ541_create_filled.png）；Click b167 → INPUT: confirm name=往返校验 sex=1 hair=0 face=0 weapon=1 height=0.50 build=0.50 → FLOW: character committed → FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes) → SELECT: char spawn ... at (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing scale=(1,1,1) weapons=0 follower=1 → SELECT: char feet z=0.00 lift=+101.78；select_panel_check SELECT_PANEL: PASS failures=0 slot0=往返校验；select_char_check SELECT_CHAR: PASS actors=4 name=往返校验 sex=1 hair=0 face=0 weapon=1 clip=stand_default feet=0.00 yaw=267.1 scale=(1.000,1.000,1.000) materials=7/7（截图 LXJ541_select_after_create.png）。已有 def 再进创建：Snapshot 选角窗 创建角色 b170/槽0 往返校验 b172 → Click b170 → SELECT: button create -> character creation + FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)；Snapshot 创建面板 textbox tb3 空、侠士/啡色短发1/鹰眼1/剑（默认空态，不预填已提交 def；Flow 仍持 def；固定 CN 主 exe 缺失无预填证据，只记录现状不改语义；截图 LXJ541_create_with_existing_def.png）；Type tb3 二次建角、Click b183 发型› → INPUT: 晴空长发2、Click b187 ×2 武器›› → INPUT: 拳、刀（截图 LXJ541_create_second_filled.png）；Click b188 → INPUT: confirm name=二次建角 sex=0 hair=1 face=0 weapon=2 height=0.50 build=0.50 → FLOW: character committed: name=二次建角 ... → FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes) → SELECT: char spawn name=二次建角 ... at (3160,-1880,0) weapons=1 follower=0 → SELECT: char feet z=0.00 lift=+94.51；SELECT_PANEL: PASS slot0=二次建角；SELECT_CHAR: PASS actors=3 name=二次建角 sex=0 hair=1 face=0 weapon=2 clip=stand_default feet=-0.72 yaw=267.1 scale=(1.000,1.000,1.000) materials=11/11（actors=3 旧角色不残留；截图 LXJ541_select_second.png）。日志切片 Saved/scratch/lxj541_log_slice.txt。StopPIE → lxj540_restore_view.py → L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；charmake_scene_check CHARMAKE_SCENE: PASS failures=0；select_scene_check SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62；Status.ps1 level /Game/Maps/L_CharSelect 62 actors、camera 2624,-1853,156、windows none。偏差：首次创建面板截图复用 lxj540_shot_args.json(w103)（本会话 w104）→ 空图 + 日志 1 条 LogSlateInspectorToolset: SlateInspectorToolset: Could not resolve ref 'w103' → 改激活窗口 {\"ref\":\"\"} 正常；按 LXJ-514/525 先例 allowlist +1 条（count 1）；PIE travel 后 Screenshot w104 返回空，原因未查明只记现象；新增 L122（workflow documented observed）。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready（起始与收尾）；浮窗 PIE 真实 Slate 日志序列（Saved/scratch/lxj541_log_slice.txt）：SELECT: button create -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = no) / INPUT: 侠女 / INPUT: 拳 / INPUT: confirm name=往返校验 sex=1 hair=0 face=0 weapon=1 height=0.50 build=0.50 / FLOW: character committed: name=往返校验 ... / FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes) / SELECT: char spawn name=往返校验 ... at (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing scale=(1.000,1.000,1.000) weapons=0 follower=1 / SELECT: char feet z=0.00 lift=+101.78；select_panel_check.py -> SELECT_PANEL: PASS failures=0 | INFO ... slot0=往返校验；select_char_check.py -> SELECT_CHAR: PASS actors=4 name=往返校验 sex=1 hair=0 face=0 weapon=1 clip=stand_default feet=0.00 yaw=267.1 scale=(1.000,1.000,1.000) materials=7/7 | INFO ... inn spot (3160,-1880,0); 4 select actor(s); ... 7/7 lit material slot(s)；SELECT: button create -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = yes) / INPUT: 晴空长发2 / INPUT: 拳 / INPUT: 刀 / INPUT: confirm name=二次建角 sex=0 hair=1 face=0 weapon=2 height=0.50 build=0.50 / FLOW: character committed: name=二次建角 ... / FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes) / SELECT: char spawn name=二次建角 ... at (3160.00,-1880.00,0.00) yaw=-92.9 camera=facing scale=(1.000,1.000,1.000) weapons=1 follower=0 / SELECT: char feet z=0.00 lift=+94.51；SELECT_PANEL: PASS failures=0 | INFO ... slot0=二次建角；SELECT_CHAR: PASS actors=3 name=二次建角 sex=0 hair=1 face=0 weapon=2 clip=stand_default feet=-0.72 yaw=267.1 scale=(1.000,1.000,1.000) materials=11/11 | INFO ... inn spot (3160,-1880,0); 3 select actor(s); ... 11/11 lit material slot(s)；快照 lxj541_snap_create_existing.json 面板默认空态（textbox tb3 空、侠士/啡色短发1/鹰眼1/剑）；截图 LXJ541_create_fresh.png 1,213,890 B、LXJ541_create_filled.png 1,104,664 B、LXJ541_create_with_existing_def.png 1,206,998 B、LXJ541_create_second_filled.png 1,116,450 B、LXJ541_select_after_create.png 1,341,393 B、LXJ541_select_second.png 1,349,742 B；StopPIE -> lxj540_restore_view.py -> L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0；select_scene_check.py -> SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62；Status.ps1 level /Game/Maps/L_CharSelect 62 actors、camera 2624,-1853,156、windows none；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（122 lessons，L122 documented observed）；py Tools/preflight.py -> PREFLIGHT: ready。"
-  },
-  "next_task": {
     "id": "LXJ-542",
     "file": "Docs/tasks/LXJ-542-name-check-evidence.md",
-    "objective": "固定 CN2025 证据调研并裁决「检测」/名称校验：CharMakeNewDlg 的 CM_OverlapCheck/CM_OverlapCheckBtnFunc/文字33 + image_msg 13-17 + 编辑框无规则字段 + 主 exe 缺失 → blocked，按钮保持 disabled 不造假逻辑；新增 Tools/char_make_name_evidence.py 证据工具；文档 §42/UI-ORIGINAL/PLAN + 门禁。"
+    "commit": "c984c2d",
+    "summary": "LXJ-542（创建界面「检测」按钮/名称校验固定 CN2025 证据调研 → blocked 裁决）：未改 C++/UMG/关卡/资产/配置。只读核对：Assets/UI/char_make/CharMakeNewDlg.decoded.txt（来自固定 client/Image/InterfaceScript/CharMakeNewDlg.bin）$BTN @중복체크 块含 #ID CMID_OverlapCheck、#FUNC CM_OverlapCheckBtnFunc、#BTNTEXT 33；$EDITBOX @이름에디트 块含 #ID CMID_IDEDITBOX、#EDITSIZE 100 16，无 #LIMITBYTES/#MAXLEN/长度上限字段。固定 client/Image/image_msg.bin 经研究区 Tools/mhfile_codec.py 只读解码（1422 条）：33=检测；13=可以使用的角色名称。14=不可使用的角色名称。15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。全部 220 个固定 InterfaceScript 155 解码/65 未解码（codec partial），仅 CharMakeNewDlg.bin 出现 CM_OverlapCheckBtnFunc/CMID_OverlapCheck， #LIMITBYTES 只见于聊天输入框。研究区 Docs/capability-report.md:405 主客户端可执行体不在安装包内（MHClient-Connect.exe 无网络导入，另受 Themida 保护）→ CM_OverlapCheckBtnFunc 实现/请求协议、名字长度/字符集/保留字/重名规则与本地规则表均不可得。裁决 blocked：不编造本地检测，不启用按钮，不新增 OnOverlapCheck handler；Source/LingXuJie/LXJCreationWidget.cpp:889-892 确认 Button_OverlapCheck 仍 SetIsEnabled(false)。新增只读证据工具 Tools/char_make_name_evidence.py（解码/核对上述证据、缺任一 exit 1）。文档：CREATION-SCENE-RESEARCH §42、CREATION-UI-ORIGINAL §8、CREATION-PLAN；无 lesson（无新错误/返工）。未运行 UE/PIE/构建。",
+    "verified": "py -m py_compile Tools/char_make_name_evidence.py -> OK；py Tools/char_make_name_evidence.py -> NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。 edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked / INFO scripts=155/220 decoded overlap_scripts=1 edit_size=present（exit 0；Saved/scratch/lxj542_evidence.txt）；grep -n \"Overlap->SetIsEnabled(false)\" Source/LingXuJie/LXJCreationWidget.cpp -> 891: Overlap->SetIsEnabled(false);（仅 1 行，无 OnOverlapCheck handler）；git diff 仅 Docs + 新工具（无 C++/资产/关卡改动）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（122 lessons）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "创建界面「检测」按钮与名称校验：现按钮 disabled 占位（Button_OverlapCheck）；先在固定 CN2025 数据/客户端资源查是否有固定名称/重叠检测资料（脚本/表/资源），有证据再做，无证据记录 blocked（不做本地假功能）。"
-    },
-    {
-      "scope": "character",
-      "reason": "角色创建区 #MOVEABLE 拖动/按钮音效：创建/选角面板拖动与音效数据是否在固定脚本资源中，先调研再决定。"
+      "reason": "面板按钮音效：固定 CharMakeNewDlg.decoded.txt 的选项箭头按钮带 #BTNCLICKSOUND 55 等引用（检测/创建/取消字段需复核）；先查固定音效资源/编号映射（SoundList/BEFF/BEFL 是否可解码），有证据再接 USoundBase/UAudioComponent，无证据记 blocked。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "map17/103 非零角摆放 yaw 复核（数据侧另卡）：旧 +180 对非零角应为 180−deg(angle)。"
+      "reason": "map17/103 非零角摆放 yaw 复核：旧 +180 对非零角应为 180−deg(angle)。"
     },
     {
       "scope": "character",
-      "reason": "创建/选角流程细节：确认「取消」按钮语义（现状 ResetSelection，不返回选角）与已有 def 再进创建是否应预填——需先在固定 CN2025 资源里找证据，无证据则保持现状并记 blocked。"
+      "reason": "创建/选角流程细节证据：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。"
     },
     {
       "scope": "character",
-      "reason": "仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。"
+      "reason": "选角/创建入口登录图 94 场景资料：登录图 94 场景资料未导入（需研究区资料包）。"
+    },
+    {
+      "scope": "character",
+      "reason": "仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18 要求继续复刻角色创建功能。LXJ-541 用真实 Slate Click/Type 验证选角「创建角色」→ 创建面板输入/选项 →「创建」→ 回选角更新槽 0 与角色（女拳 往返校验 → 男刀 二次建角），并记录已有 def 再进创建为默认空面板（不预填）；未改代码/关卡/面板；截图 LXJ541_*.png。下一步候选首选创建界面「检测」按钮与固定数据名称校验调研。"
+  "owner_instruction": "owner 2026-12-18 要求继续复刻角色创建功能。LXJ-542 只读核对固定 CN2025：有「检测」按钮钩子 CM_OverlapCheckBtnFunc 与 image_msg 13–17 提示原文，但名字编辑框无规则字段、主客户端可执行体不在安装包内（无实现/协议/规则表）→ 裁决 blocked，不造假检测，按钮保持 disabled，产出证据工具 Tools/char_make_name_evidence.py。下一步候选首选创建/选角面板按钮音效的固定音效资源调研。"
 }

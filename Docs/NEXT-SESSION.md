@@ -15954,3 +15954,60 @@ py Tools/preflight.py
 3. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 `+180` 对非零角应为 `180−deg(angle)`。
 4. 创建/选角流程细节（character）：确认「取消」按钮语义（现状 ResetSelection，不返回选角，已有文档记录原 UI 语义为取消→回默认）与再进创建的预填问题——需先在固定 CN2025 资源里找证据，无证据则保持现状并记 blocked。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 584. LXJ-542 完成：创建界面「检测」按钮/名称校验固定 CN2025 证据调研 → blocked 裁决（2026-12-18）
+
+### 结论
+
+- **LXJ-542 完成（创建界面「检测」按钮/名称校验固定 CN2025 证据调研 → blocked 裁决）**：未改 C++/UMG/关卡/资产/配置。目标：裁决
+  `Button_OverlapCheck`（「检测」，现 `Overlap->SetIsEnabled(false)` 占位）能否依据固定 CN2025 数据实现。只读核对结果：
+  - **UI 脚本**（`Assets/UI/char_make/CharMakeNewDlg.decoded.txt`，来自固定 `client/Image/InterfaceScript/CharMakeNewDlg.bin`）：
+    `$BTN @중복체크` 块 = `#ID CMID_OverlapCheck`、`#FUNC CM_OverlapCheckBtnFunc`、`#BTNTEXT 33`；`$EDITBOX @이름에디트` 块 =
+    `#ID CMID_IDEDITBOX`、`#EDITSIZE 100 16`，**无 `#LIMITBYTES`/`#MAXLEN`/长度上限字段**。
+  - **固定消息表** `client/Image/image_msg.bin`（研究区 `Tools/mhfile_codec.py` 只读解码，1422 条）：33=检测；13=可以使用的角色名称。
+    14=不可使用的角色名称。15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。
+  - **全部 220 个固定 InterfaceScript**：155 解码 / 65 未解码（研究区 codec partial）；只有 `CharMakeNewDlg.bin` 出现
+    `CM_OverlapCheckBtnFunc`/`CMID_OverlapCheck`；`#LIMITBYTES` 仅见于聊天类输入框。
+  - **可执行体**：研究区 `Docs/capability-report.md:405`「主客户端可执行体不在安装包内；`MHClient-Connect.exe` 无网络导入」→
+    `CM_OverlapCheckBtnFunc` 的实现/请求协议、名字长度/字符集/保留字/重名规则与本地规则表均不可得。
+- **裁决**：**blocked，不改工程、不做本地假检测**——不编造长度/字符集/保留字/重名规则，不新增 `OnOverlapCheck` handler，
+  `Button_OverlapCheck` 保持 `SetIsEnabled(false)`（`Source/LingXuJie/LXJCreationWidget.cpp:889-892` 只读确认）。固定数据只证明原作有「检测」
+  按钮与 5 条结果提示（13–17）；待将来拿到主客户端可执行体/协议证据再实现检测与创建结果提示。
+- **新增只读证据工具** `Tools/char_make_name_evidence.py`（缺任一证据 exit 1；可复制）：
+  `NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。 edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`
+  （INFO `scripts=155/220 decoded overlap_scripts=1 edit_size=present`）；输出存 `Saved/scratch/lxj542_evidence.txt`。
+- **门禁**：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` →
+  `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc matches FIXED_PAYLOAD_17`；
+  `py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（122 lessons）。
+- **偏差/说明**：无错误/返工，未加 lesson（无新失误）；本块为调研裁决卡，未运行 UE/PIE/构建（未改 C++/资产/关卡），编辑器仍为 LXJ-541 收尾状态：
+  pid 26240、`L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none（未触碰）。
+
+### 验证（可复制）
+
+```bash
+py Tools/char_make_name_evidence.py
+# 实测：NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。 edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked
+# 实测 INFO：scripts=155/220 decoded overlap_scripts=1 edit_size=present
+grep -n "Overlap->SetIsEnabled(false)" Source/LingXuJie/LXJCreationWidget.cpp
+# 实测：891:		Overlap->SetIsEnabled(false);
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 `CharMakeNewDlg` 脚本的检测按钮钩子/文字 id/名字编辑框属性；固定 `image_msg.bin` 13–17 与 33 原文；全部
+  InterfaceScript 的 `Overlap`/长度字段扫描；主客户端可执行体缺失的研究区依据；工程按钮保持 disabled 且无 handler 的只读断言；可复制工具与门禁。
+- **盲区**：65/220 InterfaceScript 载荷未解码（研究区 codec partial）→ 不能证明其它脚本无名称规则；主客户端可执行体缺失 →
+  `CM_OverlapCheckBtnFunc` 真实行为（是否发请求、返回码、本地长度/字符集/保留字校验、重名规则）未知；消息 13/14 是客户端本地校验还是服务端返回无法区分；
+  不据此实现，也不宣称「原作没有重名检查」；未运行 UE/PIE（无代码/资产改动）。
+
+### 下一步候选（按可靠性排序）
+
+1. 面板按钮音效（character）：固定 `CharMakeNewDlg.decoded.txt` 的选项箭头按钮带 `#BTNCLICKSOUND 55` 等引用（检测/创建/取消按钮字段需复核）；先查固定音效资源/编号映射（SoundList/BEFF/BEFL 是否可解码），有证据再接 `USoundBase`/`UAudioComponent`，无证据记 blocked。
+2. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 `+180` 对非零角应为 `180−deg(angle)`。
+3. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+4. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
