@@ -15607,3 +15607,49 @@ py Tools/preflight.py
 1. **请 owner 看新截图**（`Saved/Screenshots/LXJ535_select_scene97_pie.png` / `LXJ535_select_scene97_view.png`）确认 97 选角场景观感（机位/Gain/披风/地板颜色）；如需继续可做 97 视觉细化：fire 逐 actor Phase（8 相位 MIC 打散同步）、fire 亮度/大小近机位核对、wood_lamp01 火槽核对、天窗天空/雾/动态对象（披风、灯木）受光与 Gain 精调。
 2. `map17/103` 非零角摆放 yaw 复核（数据侧另卡）：旧 `+180` 对非零角应为 `180−deg(angle)`；确认 17 草/其它行。
 3. 仍 blocked：气泡文字/字体（`Helper_Msg.bin` AES、`#FONTIDX 2`）、登录图 94 场景资料未导入、世界玩家外观/持械动作、打包/cook。
+
+## 578. LXJ-536 完成：L_CharSelect 机位按固定数据修正（火焰 billboard ±Z + 剖面 + 舞台中心 → 南侧看北，2026-12-18）
+
+### 结论
+
+- **LXJ-536 完成（`L_CharSelect` 机位按固定数据修正：火焰 billboard ±Z → 南侧看北 + 舞台居中）**：owner 再次反馈问题很大后复查固定客户端，找到 LXJ-535 对角机位（`(14100,-9600,620)→(10400,-12800,800)`）忽略的三条硬约束：① `fire.mod` 4 顶点在 client X-Y 平面（x span 79.69 / y span 227.17 / z span 0.0 → 法线 ±Z），`97.map` 8/8 条 `fire.chr` 的 `rotation_4=(0,1,0,0)`，`star_001.mod` 5 张 mindle 卡片同在 X-Y 平面 → 选角相机必须沿 ±Z 看（南→北 |dot|=1.000；旧对角 0.654、近东西向 0.120，火焰近侧立）；② `97.stm` 绕圆台中心 `(12575.6,11980.0)` 的方位统计：`wall_1`/`wall_2`/`roof` 只覆盖 0..260/270°（SE 280..350° 无墙无顶 = 舞台剖面缺口；屋顶另有半径 ~23.5 m 中央圆孔）→ 相机应站南侧（az≈260°，有墙扇区内贴近剖面边）朝北看，缺口在镜头后/画外；③ `bottom_01/02/03` 同心为舞台圆台。改 `Tools/build_select_scene97.py`/`Tools/select_scene97_check.py` 相机常量为 `(11800,-7400,900)→(11277,-12373,900)`（UE `yaw -96.0 pitch 0.0`，FOV 90 不变），编辑器内重摆 `L_CharSelect`。
+- **验证**：数据侧独立探针 `py Saved/scratch/lxj536_verify_camera_evidence.py` → `SELECT_SCENE97_CAMERA_EVIDENCE: PASS (fire 8/8 angle=0 normal=+/-Z; star cards 5/5 plane XY; walls/roof az 0..270 with SE gap 280..350 empty; south->north |dot|=1.0)`；编辑器读回 `bash Tools/uepy.sh Saved/scratch/lxj536_verify_fire_facing.py` → `SELECT_SCENE97_FIRE_FACING: PASS (8 fire cards normal=local Y, min |dot| with camera forward=0.9945)`；`bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)`（日志 `camera SelectScene97Camera at (11800,-7400,900) yaw -96.0 pitch 0.0 auto_activate=True`，资产全部复用；`master=M_LZ_97_ARCH_Baked gain=1.00`）；`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42`。浮窗 PIE（`StartPIE` floating warmup 3）：`lxj532_pie_anim_check.py` 两阶段 → `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；`SlateInspector.Snapshot` 新 PIE 窗 ref `w27`(1286×760) → `Screenshot` → `Saved/Screenshots/LXJ536_select_scene97_pie.png`（1,573,181 B）；编辑器 `CaptureViewport`（相机 C1）→ `Saved/Screenshots/LXJ536_select_scene97_view.png`（1,180,705 B）。目视：神龛/柱旁火焰灯笼正面可见、圆形龙纹舞台居中、Titan 左中（蓝披风在身后）、蓝水晶金框法坛（L181）在右且不被面板遮挡、洞顶圆孔与绿符文洞壁；旧对角机位看不到火焰正面且切掉法坛。`StopPIE` → `lxj536_restore_view.py` 恢复机位 `(11800,-7400,900)` → `Status.ps1`：editor 42 actors、camera `11800,-7400,900 yaw -96 pitch 0`、windows none；`log_scan RESULT 0`、`preflight ready`。
+
+### 官方机制三问
+
+1. **官方机制**：固定客户端 `.mod` 卡片平面（fire.mod X-Y，法线 ±client Z）+ `97.map` 行向量 `rotation_4` 决定 billboard 世界朝向；`97.stm` 世界顶点与 `bottom` 圆盘中心决定布景方位缺口与舞台中心；UE 侧仍是官方 `CameraActor`（`auto_activate_for_player=PLAYER0`）+ `set_level_viewport_camera_info` 摆位，`CaptureViewport`/`SlateInspector` 截图。
+2. **官方名字**：`fire.mod`/`star_001.mod`/`97.map`/`97.stm`；`Tools/build_select_scene97.py` 的 `CAMERA_LOCATION/CAMERA_TARGET`；`EditorToolset.EditorAppToolset.CaptureViewport`、`SlateInspectorToolset.Snapshot/Screenshot`。
+3. **与官方差**：无绕路；`97.map` 无相机字段、主客户端 exe 不在固定包内 → 精确机位/高度/FOV 仍是约束内推断；未改 VCL 公式/Gain 1.0/灯光/天空。
+
+### 验证
+
+```bash
+py Saved/scratch/lxj536_verify_camera_evidence.py
+# 实测：SELECT_SCENE97_CAMERA_EVIDENCE: PASS (fire 8/8 angle=0 normal=+/-Z; star cards 5/5 plane XY; walls/roof az 0..270 with SE gap 280..350 empty; south->north |dot|=1.0)
+bash Tools/uepy.sh Saved/scratch/lxj536_verify_fire_facing.py
+# 实测：SELECT_SCENE97_FIRE_FACING: PASS (8 fire cards normal=local Y, min |dot| with camera forward=0.9945)
+bash Tools/uepy.sh Tools/build_select_scene97.py
+# 实测：SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=4 camera=1 mode=True actors=42 saved=True)
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=Sun,SkyLight,SkyAtmosphere,HeightFog camera=SelectScene97Camera(PLAYER0) actors=42
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 隔 ~2 s 第 2 次
+# 实测（第 2 次）：SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：fire.mod/star_001.mod 平面法线、97.map 8/8 fire rotation angle=0、97.stm 墙/顶方位覆盖 0..270° 与 SE 缺口 280..350°、圆台 `bottom_01/02/03` 同心；builder/check 相机常量一致性与读回；编辑器重摆 PASS + 42 actor 回归；编辑器读回 8/8 fire 卡片法线与相机前向 |dot| min 0.9945；PIE 动画 10/10 + 面板 PASS；新 PIE 窗截图 + 编辑器视口截图目视（火焰正面/舞台居中/Titan/法坛/圆孔同框）；恢复视口；门禁。
+- **盲区**：无原作选角截图逐像素对照；精确机位/高度/FOV 仍为约束内推断（97.map 无相机字段、主客户端 exe 缺失）；选角角色尚未在场景出生（本轮只改机位）；VCL 组合公式/Gain=1.0/灯光/天空仍为推断未改；未改 C++/未打包。
+
+### 下一步候选（等 owner 选）
+
+1. 请 owner 看新截图 `Saved/Screenshots/LXJ536_select_scene97_pie.png` / `LXJ536_select_scene97_view.png` 确认南向北机位观感；如还不对，请指出具体是（色调/亮度/物件/UI 面板位置/角色/其他）。
+2. 选角角色出场（若需要）：按 UI 5 槽在圆台舞台中央生成角色（数据/机位另卡）；fire 逐 actor Phase / fire 大小亮度核对；wood_lamp01 机位核对；VCL Gain/天空/雾细化。
+3. `map17/103` 非零角 yaw 复核；仍 blocked：气泡文字/字体、登录 94 场景、世界玩家外观、打包。
