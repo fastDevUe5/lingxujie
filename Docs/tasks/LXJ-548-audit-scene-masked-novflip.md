@@ -1,7 +1,7 @@
 # 任务卡：LXJ-548（map_rebuild · `audit_scene.py` masked / NO_V_FLIP 两项改为 `L_ReplicaMap17` 口径）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`203fd56`（LXJ-547 完成，NEXT-SESSION §589）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -97,4 +97,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 完成：`Tools/audit_scene.py` 在 `17_arch` 标签 0 匹配时走 `L_ReplicaMap17` 口径——masked 读 `Saved/ReplicaMapMaterials/17/materials_plan.json` 的 `stm.rows` masked=true 的 **13** 个 `stm_material_*` 桶（`test4.TIF` 贴图缺失为 flat/`MI_unresolved`，不计；import_plan 规则会误算 14 桶使 `stm_material_096` FAIL，已改按 materials_plan），逐桶查槽 0 根材质 `BLEND_MASKED` + 缺失桶；NO_V_FLIP 读 `Saved/ReplicaMapImport/17/import_plan.json` 的 `jp_light00`/`n_grass_002` 两桶（`stm_material_043`/`035`），`BaseTex` 必须含 `/Game/Replica/Textures/Map/<stem>__tif`（`_base_tex()` 优先 `MaterialEditingLibrary`、回退属性链）；旧 17_arch 分支保留。
+- 回归：`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py` → `actors: 287`、`MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、`WorldGrid/empty material slots: 0 []`、`hidden actors: 0 []`、`masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan)`、`NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan)`、`props below ground: 0 []`、`RESULT: PASS`、`RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes`。
+- 收尾：`lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；Status 62 actors/camera 2624,-1853,156/windows none；截图 `Saved/Screenshots/LXJ548_after_audit.png`（970,978 B）；`verify_prop_yaw_maps.py` 仍 PASS；`log_scan RESULT 0`；门禁 `preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`。
+- 文档：SKILL-MAP-RECON 自检清单与 DATA-MAP §7/工具表同步（13 masked / 2 NO_V_FLIP 实际检查数、读取来源）；未改关卡/资产/其它工具/allowlist。
+- 盲区：`test4.TIF` 桶（`stm_material_096`，源贴图缺失 → flat/`MI_unresolved`）未纳入 masked 断言；`materials_plan.json`/`import_plan.json` 为 Saved 本地派生账本（缺失会报 failure/0 检查）；旧主图 17_arch 路径未重测；未做 PIE/打包。证据：`Docs/NEXT-SESSION.md` §590。

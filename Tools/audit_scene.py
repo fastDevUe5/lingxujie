@@ -25,12 +25,38 @@ ARCH = r"C:/Users/tk/Desktop/lingxujie/Assets/Moxiang/ue_import/17_arch.json"
 # source_name, sha256 ceb0d997... checked by replica_map_objects.py --verify-inputs) and sample
 # the fixed 17.hfl through replica_map_objects (same bilinear height the placer uses).
 PROPS = r"C:/Users/tk/Desktop/lingxujie/Saved/ReplicaMap/17/map_objects.jsonl"
+IMPORT_PLAN = r"C:/Users/tk/Desktop/lingxujie/Saved/ReplicaMapImport/17/import_plan.json"
+MATERIALS_PLAN = r"C:/Users/tk/Desktop/lingxujie/Saved/ReplicaMapMaterials/17/materials_plan.json"
 EXCLUDED = {"map_17_greenbush", "map_17_greentree", "map_17_redbush", "map_17_redtree"}
 
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
 _HEIGHTFIELD = None
+
+
+def _base_tex(material):
+    """BaseTex asset path of a bucket material (MIC chain; inherited parameter or property list)."""
+    if material is None:
+        return None
+    try:
+        texture = unreal.MaterialEditingLibrary.get_material_instance_texture_parameter_value(
+            material, "BaseTex")
+        if texture is not None:
+            return texture.get_path_name()
+    except Exception:  # noqa: BLE001 - fall through to the property walk
+        pass
+    guard = 0
+    while isinstance(material, unreal.MaterialInstance) and guard < 8:
+        try:
+            for value in material.get_editor_property("texture_parameter_values"):
+                if str(value.parameter_info.name) == "BaseTex" and value.parameter_value:
+                    return value.parameter_value.get_path_name()
+        except Exception:  # noqa: BLE001
+            pass
+        material = material.get_editor_property("parent")
+        guard += 1
+    return None
 
 
 def _props_expected():
@@ -106,16 +132,42 @@ def main():
         failures.append("hidden actors")
 
     masked_needed = []
+    masked_expected = []
+    masked_source = "17_arch"
+    manifest = None
     if os.path.exists(ARCH):
         with open(ARCH, encoding="utf-8") as handle:
             manifest = json.load(handle)
         flags = {g["label"]: bool(g.get("masked")) for g in manifest.get("groups", [])}
+        if any(actor.get_actor_label() in flags for actor in actors):
+            masked_expected = [label for label, masked in flags.items() if masked]
+        else:
+            # LXJ-548: L_ReplicaMap17 buckets are labeled stm_material_### (the 17_arch labels are
+            # the legacy main-map buckets, MX_LZ_*).  Derive the masked buckets from the frozen
+            # materials plan: LXJ-485/486 says an STM source material named .tif/.TIF uses the
+            # masked master when its texture resolves (13 buckets); test4.TIF is unresolved and
+            # stays flat (MI_unresolved), not masked.
+            masked_source = "materials_plan"
+            if os.path.exists(MATERIALS_PLAN):
+                with open(MATERIALS_PLAN, encoding="utf-8") as handle:
+                    plan = json.load(handle)
+                for row in plan.get("stm", {}).get("rows", []):
+                    if row.get("masked"):
+                        masked_expected.append(str(row.get("mesh_asset", "")).rsplit("/", 1)[-1])
+            else:
+                failures.append("materials_plan missing")
+        expected_masked = set(masked_expected)
+        masked_present = {actor.get_actor_label() for actor in actors}
+        missing_masked = sorted(expected_masked - masked_present)
+        for label in missing_masked[:5]:
+            masked_needed.append("missing:" + label)
         for actor in actors:
             label = actor.get_actor_label()
-            if label not in flags or not flags[label]:
+            if label not in expected_masked:
                 continue
             component = actor.get_component_by_class(unreal.StaticMeshComponent)
             if component is None or component.get_num_materials() == 0:
+                masked_needed.append(label + ":no-slot")
                 continue
             material = component.get_material(0)
             # Bucket slots can hold a MaterialInstanceConstant, and an instance has no blend_mode
@@ -135,7 +187,8 @@ def main():
             is_masked = blend_mode == unreal.BlendMode.BLEND_MASKED
             if not is_masked:
                 masked_needed.append(label)
-    print("masked-needed-but-opaque buckets: %d %s" % (len(masked_needed), masked_needed[:5]))
+    print("masked-needed-but-opaque buckets: %d %s (masked_expected=%d source=%s)"
+          % (len(masked_needed), masked_needed[:5], len(masked_expected), masked_source))
     if masked_needed:
         failures.append("masked buckets")
 
@@ -146,37 +199,48 @@ def main():
     no_v_flip = {"jp_light00", "n_grass_002"}
     expected_dir = "/Game/Moxiang/Props/Textures"
     wrong_texture = []
-    if os.path.exists(ARCH):
+    novflip_targets = []
+    novflip_source = "17_arch"
+    if manifest is not None and any(
+            actor.get_actor_label() in {g.get("label") for g in manifest.get("groups", [])}
+            for actor in actors):
         for group in manifest.get("groups", []):
             slug = str(group.get("slug", "")).lower()
-            if slug not in no_v_flip:
+            if slug in no_v_flip:
+                novflip_targets.append((group.get("label"), "%s/%s" % (expected_dir, slug)))
+    else:
+        # LXJ-548: L_ReplicaMap17 bucket labels; the TIF-derived texture asset is
+        # /Game/Replica/Textures/Map/<stem>__tif (jp_light00__tif / n_grass_002__tif).
+        novflip_source = "import_plan"
+        if os.path.exists(IMPORT_PLAN):
+            with open(IMPORT_PLAN, encoding="utf-8") as handle:
+                plan = json.load(handle)
+            for asset in plan.get("assets", []):
+                if asset.get("kind") != "stm":
+                    continue
+                names = [str(name) for name in asset.get("material_names", [])]
+                if not names:
+                    continue
+                stem = os.path.splitext(os.path.basename(names[0].replace("\\", "/")))[0].lower()
+                if stem in no_v_flip:
+                    novflip_targets.append(
+                        (asset.get("name"), "/Game/Replica/Textures/Map/%s__tif" % stem))
+    novflip_checked = 0
+    for label, expected_fragment in novflip_targets:
+        for actor in actors:
+            if actor.get_actor_label() != label:
                 continue
-            label = group.get("label")
-            for actor in actors:
-                if actor.get_actor_label() != label:
-                    continue
-                component = actor.get_component_by_class(unreal.StaticMeshComponent)
-                if component is None or component.get_num_materials() == 0:
-                    continue
-                material = component.get_material(0)
-                bound = None
-                guard = 0
-                while isinstance(material, unreal.MaterialInstance) and guard < 8:
-                    try:
-                        for value in material.get_editor_property("texture_parameter_values"):
-                            if str(value.parameter_info.name) == "BaseTex" and value.parameter_value:
-                                bound = value.parameter_value.get_path_name()
-                    except Exception:  # noqa: BLE001
-                        pass
-                    if bound:
-                        break
-                    material = material.get_editor_property("parent")
-                    guard += 1
-                if bound and ("%s/%s" % (expected_dir, slug)) not in bound:
-                    wrong_texture.append("%s -> %s" % (label, bound))
-                break
-    print("NO_V_FLIP buckets on the verified texture: %d wrong %s"
-          % (len(wrong_texture), wrong_texture[:3]))
+            novflip_checked += 1
+            component = actor.get_component_by_class(unreal.StaticMeshComponent)
+            if component is not None and component.get_num_materials() > 0:
+                bound = _base_tex(component.get_material(0))
+                if not bound or expected_fragment not in bound:
+                    wrong_texture.append("%s -> %s (want %s)" % (label, bound, expected_fragment))
+            else:
+                wrong_texture.append("%s -> no material slot" % label)
+            break
+    print("NO_V_FLIP buckets on the verified texture: %d wrong %s (checked=%d source=%s)"
+          % (len(wrong_texture), wrong_texture[:3], novflip_checked, novflip_source))
     if wrong_texture:
         failures.append("NO_V_FLIP texture")
 
