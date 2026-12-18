@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "map17/103 MOD 摆件非零角 yaw 数据侧修正：LXJ-544 完成——按 L114 行向量 S*R*T 公式把旧 (deg(angle)+180)%360 改为 (180−deg(angle))%360；map17 2/121 行（Basic_Grass_02 232.1392/236.7228→127.8608/123.2772）、103 27/36 行（如 20_horse_01 358.7628→1.2372、login_flower03 θ=-1.56 90.6186→269.3814），零角行 119+9 仍 180；新增 Tools/verify_prop_yaw_maps.py（新公式误差 0.0060 cm vs 旧 575.910 cm）；plan 重生成；文档/SKILL/DATA-MAP/L124 同步；未改 UE 关卡/资产（重摆另卡）。",
+  "status": "in_progress",
+  "phase": "重摆 103 关卡应用新 yaw plan：LXJ-545 进行中——按 LXJ-544 的 Saved/CharMakeProps/plan.json 在编辑器重建 L_CharMake（20 arch+36 props+terrain+日光+preview）与 L_CharSelect（+SelectSceneCamera），读回 27 行非零角 yaw 与 plan 一致（如 20_horse_01=1.2372、login_flower03_37=269.3814），charmake_scene_check/select_scene_check PASS；map17 另卡。",
   "last_completed": {
     "id": "LXJ-544",
     "file": "Docs/tasks/LXJ-544-map17-103-prop-yaw.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-544（map17/103 MOD 摆件非零角 yaw 数据侧修正）：固定 Executive 行向量 S*R*T（Reports/ghidra-scene-semantics.json 0x6500fb80/0x6500f630）+ MOD X 镜像 glTF (-x,y,z) + UE Interchange (x,z,y) -> 解 cos(yaw)=-cos(angle), sin(yaw)=sin(angle) 得 actor yaw=(180−deg(angle))%360（L114 已在 97 验证；旧 +180 只对 angle=0 正确）。改 Tools/replica_map_objects.py：actor_yaw=(PROP_MIRROR_YAW_DEG - client_yaw)%360，rotation_rule/yaw_formula 字段、YAW_FORMULA_ROWS、rotation_contract 与 verify-inputs 串更新；map17 121 行中 2 行 Basic_Grass_02（line 30 θ=0.91 rad 52.1392°、line 31 θ=0.99 rad 56.7228°）232.1392/236.7228→127.8608/123.2772，119 行 angle=0 仍 180。改 Tools/prepare_103_props.py：PROP_YAW_BASE_DEG=180、actor_yaw=(PROP_YAW_BASE_DEG - client_yaw)%360、docstring/plan yaw_formula/rotation_rule；103 36 行中 27 行非零角变化（20_horse_01 358.7628→1.2372、20_horse_02 357.6169→2.3831、login_flower01 line20 130.7256→229.2744、login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180。Tools/export_mod_gltf.py 仅更新过时注释。新增只读证据工具 Tools/verify_prop_yaw_maps.py（固定 MOD 顶点 + 落地 plan 逐行公式/轴/改变行/零角行/行向量↔UE actor 误差 old/new）。重生成 Saved/ReplicaMapObjects/17/{objects_plan.json,ledger.json,conversion.json,gltf/*}（PLAN_SHA256 885f3a93…）与 Saved/CharMakeProps/{plan.json,ledger.json,gltf/*}（plan_sha256 fb909ac2…，Saved 不入库）。文档：MAP-OBJECTS-17 §3/§8/§10、SKILL-MAP-RECON yaw 段与自检清单、DATA-MAP LXJ-544 更新、CREATION-SCENE-RESEARCH §44、CREATION-PLAN；L124（map_rebuild enforced measured，注明 L047/rotation_convention_proof 已被取代）。未改 UE 关卡/资产/actor。",
     "verified": "py -m py_compile Tools/replica_map_objects.py Tools/prepare_103_props.py -> OK；py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792；INFO map17 changed lines: 30 232.1392->127.8608, 31 236.7228->123.2772；INFO map103 changed examples: 20_horse_01 13 178.7628->1.2372, 20_horse_02 14 177.6169->2.3831, login_flower01 20 -49.2744->229.2744；py Tools/replica_map_objects.py --verify-inputs -> ROTATION_RULE: actor yaw = (180 - deg(angle)) % 360 (MOD X mirror, row-vector S*R*T) / YAW_180_ROWS: 119 / YAW_OTHER_ROWS: 2 / YAW_FORMULA_ROWS: 121 / INPUTS: PASS；py Tools/replica_map_objects.py --convert -> PLAN_SHA256: 885f3a9305c217c8de057ea5ce3360ed7652ccea6b1571f86e0df9f0ee0aad94 / CONVERT: PASS；py Tools/replica_map_objects.py --verify -> RERUN_CHANGED: 0 / OBJECTS_PLAN_VERIFY: PASS；py Tools/prepare_103_props.py -> PROPS_PLAN: WROTE plan_sha256=fb909ac2a60d32479ca65fa8b6dd9baaaad903fbb9ff14b538a43563ee323ff1 gltfs=8；py Tools/prepare_103_props.py --verify -> PROPS_PLAN: PASS models=8 materials=7 placements=36；py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（124 lessons）。未运行 UE replica_map_objects verify/charmake_scene_check/select_scene_check：新 plan 与旧关卡 actor 不一致为预期（数据侧先改，未冒充回归）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-545",
+    "file": "Docs/tasks/LXJ-545-rebuild-103-yaw.md",
+    "objective": "编辑器内重建 L_CharMake/L_CharSelect 应用 LXJ-544 新 yaw plan（36 道具中 27 非零角 yaw），char make/select 场景检查 PASS + 27/27 读回 + 截图 + 恢复视口 + 门禁；只做 103 两关，map17 另卡。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
