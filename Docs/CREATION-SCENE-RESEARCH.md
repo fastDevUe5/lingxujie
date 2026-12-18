@@ -984,3 +984,34 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 本卡不改 C++/UMG；登录面板 UMG（`ULXJLoginWidget`、`L_Login`、登录按钮走现有 `StartCharMake`、取消禁用）是下一张 LXJ-523。
 - 盲区：`#SCREENBASE 5` 居中锚只是由 `#POINT 412 279` 与 1024×768 的算术推断，未从客户端源码证实；`#TEXTALIGN 1`/`#TEXTXY`/
   `#EDITSIZE`/`#MOVEABLE 1`/`#BTNCLICKSOUND` 未验证；无原作登录界面截图逐像素对照；未做账号认证/服务器/打包。
+
+## 23. LXJ-523：L_Login 原版登录面板 UMG（`IDDlg.bin` 197×150，2026-12-18 实测）
+
+- 新增 `Source/LingXuJie/LXJLoginWidget.h/.cpp`：消费 `Assets/UI/char_login/char_login_layout.json` 原值建 UMG——197×150 居中锚
+  `(0.5,0.5)` position `(0,-30)`、`T_CharMakeAtlas` 底图 `(702,0)-(899,150)`、标题 `连接` `(15,3)`、标签 `账号` `(20,42,30,18)` / `密码`
+  `(20,74,30,18)`、2 个透明 `UEditableTextBox`（底图 `(852,195)-(972,216)`，位置 `(58,41)/(58,73)` 120×21，密码 `SetIsPassword(true)`）、
+  按钮 `登录` `(37,114,56,19)` / `取消` `(107,114,56,19)`（三态 `(791,152)-(847,209)`，取消禁用——无退出流程）。
+- `ALXJLoginGameMode`：`PrimaryActorTick.bCanEverTick = true`、`HUDClass = AHUD::StaticClass()`（旧 `ALXJLoginHUD` 保留未实例化）；
+  Tick 首次 `CreateWidget<ULXJLoginWidget>` + `AddToPlayerScreen(10)`；登录按钮 → `LOGIN: button login -> character creation` +
+  `Flow->StartCharMake()`（无账号认证，不校验/发送输入）；`NativeConstruct` 保留 `LOGIN: HUD up (create-character entry points at the
+  creation scene)`；Tick 的 Enter 边沿（`GLoginEnterHeld`）保留 `LOGIN: enter -> character creation` + `StartCharMake()`。
+  `RunPanelCheck` + `LingXuJie.LoginPanelCheck` + `Tools/login_panel_check.py`。
+- 验证：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（module 14:47:15）；`bash Tools/run_tests.sh` → `completed=23
+  failed=0 / ALL TESTS PASSED`；浮窗 PIE L_Login `bash Tools/uepy.sh Tools/login_panel_check.py` → `LOGIN_PANEL: PASS failures=0 | INFO
+  dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled,
+  cancel disabled`；SlateInspector Snapshot `w4`（1286×760）：text 连接/账号/密码、textbox `tb1/tb3` `(1245,672)/(1245,702)` 120×21、
+  button 登录 enabled `b50` / 取消 disabled `b51`；真实 Click `b50` → `LOGIN: button login -> character creation` / `FLOW: travel ->
+  /Game/Maps/L_CharMake (has character = no)` / `CHARMAKE: screen-space panel added`；截图 `Saved/Screenshots/LXJ523_login_panel.png`；
+  第二轮 PIE `login_enter_check.py`（`LingXuJie.SelectEnterKey`）→ `LOGIN: enter -> character creation` / `FLOW: travel ->
+  /Game/Maps/L_CharMake`；`StopPIE` → 加载 `L_CharMake` → 机位 `2624,-1853,156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`
+  （actors=65）→ `Status.ps1`：editor pid 7976、level L_CharMake 65 actors、camera 2624,-1853,156、windows none；`log_scan RESULT 0`。
+- 过程/偏差：① 新增 `LXJLoginWidget.cpp` 后 UBT unity 分组变化暴露 `LXJSelectWidget.cpp` 与 `LXJCreationWidget.cpp` 匿名命名空间
+  辅助名冲突（`AtlasSize`/`MakeAtlasBrush`/`MakeAtlasImage`/`Place`），select 侧全部改 `Select*` 前缀并修 `Back` 遮蔽（L103 enforced
+  measured），重新 `build_all.sh --skip-level` 成功；② 登录→创建 PIE 旅行首次加载 `L_CharMake` 的 7 个 `M_LZ_103_PROP_*` 动画道具 MIC
+  缺 `used_with_skeletal_mesh`，引擎报 15 条 `LogSkeletalMesh/LogMaterial missing usage flag` + 7 条 `will recompile` 警告（预存在
+  创建场景资产缺口，`Tools/build_creation_scene.py::prop_material_for` 未置位）；按规则查清后给 `Assets/Map/log_allowlist.json` 加 15 条
+  带计数上限条目（注明清理方案），`log_scan` 回到 `RESULT 0`；真实修复留作下一张清理卡（给 7 个 MIC 置位保存 + `prop_material_for`）。
+- 盲区：`#SCREENBASE 5` 居中锚与 `(0,-30)` 由 `#POINT 412 279` 算术反推未从客户端源码证实；`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/
+  `#MOVEABLE 1`/`#BTNCLICKSOUND`/`#CAPTIONRECT` 拖动未实现；**无真实账号认证/服务器/密码校验/账号持久化**，登录按钮直接走现有
+  `StartCharMake()` 本地流程；`取消` 禁用（无退出流程）；旧 `LXJLoginHUD` 保留未用；L_CharMake 动画道具 MIC 缺 usage flag 仍会让引擎
+  在 PIE 使用默认材质（已 allowlist，待清理）；无原作登录界面截图逐像素对照；未做打包/cook。

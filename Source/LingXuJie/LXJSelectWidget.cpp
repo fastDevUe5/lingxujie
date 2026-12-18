@@ -26,7 +26,7 @@ namespace
 	// LXJ-521: the fixed client's select dialog, Image/InterfaceScript/CharSelectDlg.bin, decoded by
 	// Tools/prepare_char_select_ui.py into Assets/UI/char_select/char_select_layout.json. Page 0 of the
 	// atlas is /Game/UI/CharMake/T_CharMakeAtlas (Image/2D/1.tif, 1024x1024, alpha in the 4th channel).
-	constexpr float AtlasSize = 1024.f;
+	constexpr float SelectAtlasSize = 1024.f;
 	const FBox2D DialogPlateRect(FVector2D(505.f, 0.f), FVector2D(701.f, 345.f));
 	const FBox2D HeaderLeftRect(FVector2D(928.f, 88.f), FVector2D(974.f, 107.f));
 	const FBox2D HeaderRightRect(FVector2D(943.f, 128.f), FVector2D(989.f, 147.f));
@@ -37,21 +37,21 @@ namespace
 	const FLinearColor ScriptInk(225.f / 255.f, 225.f / 255.f, 225.f / 255.f, 1.f);
 	const FLinearColor ScriptYellow(225.f / 255.f, 225.f / 255.f, 0.f, 1.f);
 
-	FSlateBrush MakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect)
+	FSlateBrush SelectMakeAtlasBrush(UTexture2D* Atlas, const FBox2D& Rect)
 	{
 		FSlateBrush Brush;
 		Brush.SetResourceObject(Atlas);
 		Brush.DrawAs = ESlateBrushDrawType::Image;
 		Brush.ImageSize = FVector2D(Rect.GetSize());
-		Brush.SetUVRegion(FBox2D(FVector2D(Rect.Min.X / AtlasSize, Rect.Min.Y / AtlasSize),
-			FVector2D(Rect.Max.X / AtlasSize, Rect.Max.Y / AtlasSize)));
+		Brush.SetUVRegion(FBox2D(FVector2D(Rect.Min.X / SelectAtlasSize, Rect.Min.Y / SelectAtlasSize),
+			FVector2D(Rect.Max.X / SelectAtlasSize, Rect.Max.Y / SelectAtlasSize)));
 		return Brush;
 	}
 
-	UImage* MakeAtlasImage(UWidgetTree* Tree, UTexture2D* Atlas, const FBox2D& Rect, FName WidgetName)
+	UImage* SelectMakeAtlasImage(UWidgetTree* Tree, UTexture2D* Atlas, const FBox2D& Rect, FName WidgetName)
 	{
 		UImage* Image = Tree->ConstructWidget<UImage>(UImage::StaticClass(), WidgetName);
-		Image->SetBrush(MakeAtlasBrush(Atlas, Rect));
+		Image->SetBrush(SelectMakeAtlasBrush(Atlas, Rect));
 		Image->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		return Image;
 	}
@@ -71,7 +71,7 @@ namespace
 		return Block;
 	}
 
-	void Place(UCanvasPanel* Canvas, UWidget* Child, float X, float Y, float Width, float Height)
+	void SelectPlace(UCanvasPanel* Canvas, UWidget* Child, float X, float Y, float Width, float Height)
 	{
 		if (!Canvas || !Child)
 		{
@@ -92,10 +92,10 @@ namespace
 		FButtonStyle Style = FButtonStyle::GetDefault();
 		if (Atlas)
 		{
-			Style.SetNormal(MakeAtlasBrush(Atlas, SelectButtonNormal));
-			Style.SetHovered(MakeAtlasBrush(Atlas, SelectButtonOver));
-			Style.SetPressed(MakeAtlasBrush(Atlas, SelectButtonPress));
-			Style.SetDisabled(MakeAtlasBrush(Atlas, SelectButtonNormal));
+			Style.SetNormal(SelectMakeAtlasBrush(Atlas, SelectButtonNormal));
+			Style.SetHovered(SelectMakeAtlasBrush(Atlas, SelectButtonOver));
+			Style.SetPressed(SelectMakeAtlasBrush(Atlas, SelectButtonPress));
+			Style.SetDisabled(SelectMakeAtlasBrush(Atlas, SelectButtonNormal));
 		}
 		else
 		{
@@ -182,7 +182,7 @@ void ULXJSelectWidget::BuildTree()
 	// #BASICIMAGE (0 505 0 701 345) = atlas rect (505,0)-(701,345).
 	if (Atlas)
 	{
-		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, DialogPlateRect, FName(TEXT("SelectDialogBack"))),
+		SelectPlace(Canvas, SelectMakeAtlasImage(WidgetTree, Atlas, DialogPlateRect, FName(TEXT("SelectDialogBack"))),
 			0.f, 0.f, 197.f, 345.f);
 	}
 	else
@@ -191,24 +191,24 @@ void ULXJSelectWidget::BuildTree()
 		Fallback->SetBrushColor(SelectPanelBack);
 		Fallback->SetPadding(FMargin(0.f));
 		Fallback->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-		Place(Canvas, Fallback, 0.f, 0.f, 197.f, 345.f);
+		SelectPlace(Canvas, Fallback, 0.f, 0.f, 197.f, 345.f);
 	}
 
 	// Title $STATIC (15,3) #TEXT 171 = 选择角色, #FONTIDX 2, white with a (1,1) shadow.
 	UTextBlock* Title = MakeSelectText(WidgetTree, TEXT("选择角色"), ScriptInk, 13, FName(TEXT("SelectTitle")));
 	Title->SetJustification(ETextJustify::Left);
-	Place(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
+	SelectPlace(Canvas, Title, 15.f, 3.f, 180.f, 16.f);
 
 	// Header label $STATIC (67,107,61,11) #TEXT 27 = 选择角色, flanked by two static images.
 	UTextBlock* HeaderLabel = MakeSelectText(WidgetTree, TEXT("选择角色"), ScriptInk, 11,
 		FName(TEXT("SelectHeaderLabel")));
 	HeaderLabel->SetJustification(ETextJustify::Center);
-	Place(Canvas, HeaderLabel, 67.f, 107.f, 61.f, 11.f);
+	SelectPlace(Canvas, HeaderLabel, 67.f, 107.f, 61.f, 11.f);
 	if (Atlas)
 	{
-		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, HeaderLeftRect, FName(TEXT("SelectHeaderLeft"))),
+		SelectPlace(Canvas, SelectMakeAtlasImage(WidgetTree, Atlas, HeaderLeftRect, FName(TEXT("SelectHeaderLeft"))),
 			14.f, 103.f, 46.f, 19.f);
-		Place(Canvas, MakeAtlasImage(WidgetTree, Atlas, HeaderRightRect, FName(TEXT("SelectHeaderRight"))),
+		SelectPlace(Canvas, SelectMakeAtlasImage(WidgetTree, Atlas, HeaderRightRect, FName(TEXT("SelectHeaderRight"))),
 			136.f, 103.f, 46.f, 19.f);
 	}
 
@@ -218,7 +218,7 @@ void ULXJSelectWidget::BuildTree()
 	UButton* Create = MakeSelectButton(WidgetTree, Atlas, TEXT("创建角色"), 11, ScriptInk,
 		FName(TEXT("Button_Create")), FName(TEXT("CreateText")), &CreateText);
 	Create->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnCreateClicked);
-	Place(Canvas, Create, 24.f, 37.f, 146.f, 19.f);
+	SelectPlace(Canvas, Create, 24.f, 37.f, 146.f, 19.f);
 
 	UTextBlock* DeleteText = nullptr;
 	UButton* Delete = MakeSelectButton(WidgetTree, Atlas, TEXT("删除角色"), 11, SelectPanelDim,
@@ -226,7 +226,7 @@ void ULXJSelectWidget::BuildTree()
 	// Deleting a character needs the account/persistence service the project does not have; disabled
 	// rather than a local fake delete.
 	Delete->SetIsEnabled(false);
-	Place(Canvas, Delete, 24.f, 62.f, 146.f, 19.f);
+	SelectPlace(Canvas, Delete, 24.f, 62.f, 146.f, 19.f);
 
 	// Five $PUSHUPBTN character-slot buttons at (24, 130/155/180/205/230), 146x19. The client fills
 	// their captions from the account's character list; this flow carries one committed character,
@@ -249,20 +249,20 @@ void ULXJSelectWidget::BuildTree()
 		{
 			SlotButton->SetIsEnabled(false);
 		}
-		Place(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);
+		SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);
 	}
 
 	UTextBlock* ConnectText = nullptr;
 	UButton* Connect = MakeSelectButton(WidgetTree, Atlas, TEXT("连接"), 11, ScriptYellow,
 		FName(TEXT("Button_Connect")), FName(TEXT("ConnectText")), &ConnectText);
 	Connect->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnConnectClicked);
-	Place(Canvas, Connect, 24.f, 270.f, 146.f, 19.f);
+	SelectPlace(Canvas, Connect, 24.f, 270.f, 146.f, 19.f);
 
 	UTextBlock* LogoutText = nullptr;
 	UButton* Logout = MakeSelectButton(WidgetTree, Atlas, TEXT("注销"), 11, ScriptInk,
 		FName(TEXT("Button_Logout")), FName(TEXT("LogoutText")), &LogoutText);
 	Logout->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnLogoutClicked);
-	Place(Canvas, Logout, 24.f, 295.f, 146.f, 19.f);
+	SelectPlace(Canvas, Logout, 24.f, 295.f, 146.f, 19.f);
 }
 
 void ULXJSelectWidget::RefreshFromFlow()
@@ -374,8 +374,8 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 		}
 	}
 
-	UImage* Back = Cast<UImage>(Find(TEXT("SelectDialogBack")));
-	Check(Back != nullptr && Back->GetBrush().GetResourceObject() != nullptr, TEXT("SelectDialogBack/atlas missing"));
+	UImage* BackImage = Cast<UImage>(Find(TEXT("SelectDialogBack")));
+	Check(BackImage != nullptr && BackImage->GetBrush().GetResourceObject() != nullptr, TEXT("SelectDialogBack/atlas missing"));
 	Check(Cast<UImage>(Find(TEXT("SelectHeaderLeft"))) != nullptr &&
 		Cast<UImage>(Find(TEXT("SelectHeaderRight"))) != nullptr, TEXT("header images missing"));
 	Check(TextOf(TEXT("SelectTitle")) == TEXT("选择角色"), TEXT("title text != 选择角色"));

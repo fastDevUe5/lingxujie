@@ -249,6 +249,18 @@ bash Tools/uepy.sh Tools/select_panel_check.py        # 有 def（flow commit �
 - **锚点推断（未从客户端源码证实）**：`#SCREENBASE 5` 记为居中锚：`(1024-197)/2 ≈ 412`、`(768-150)/2 - 30 = 279` 与 `#POINT`
   吻合；LXJ-523 将按 anchors/alignment `(0.5,0.5)`、position `(0,-30)` 摆放。`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/`#MOVEABLE 1`/
   `#BTNCLICKSOUND` 的运行时语义未验证；本卡只做数据落盘，不建 UI（LXJ-523）。
+- **实现（LXJ-523，2026-12-18 实测）**：`ULXJLoginWidget`（`Source/LingXuJie/LXJLoginWidget.h/.cpp`）按上述原值建 UMG：`LoginDialogSize`
+  197×150 anchors/alignment `(0.5,0.5)` position `(0,-30)`、`LoginDialogBack` 图集 rect `(702,0)-(899,150)`、`LoginTitle` 连接、
+  `LoginIdLabel`/`LoginPasswordLabel` 账号/密码、`LoginIdBox`/`LoginPasswordBox`（`UEditableTextBox`，底图 `(852,195)-(972,216)`，密码
+  `SetIsPassword(true)`，位置 `(58,41)/(58,73)` 120×21）、`Button_Login` 登录 `(37,114,56,19)`、`Button_Cancel` 取消 `(107,114,56,19)`
+  禁用；登录按钮回调 `StartCharMake()`；`ALXJLoginGameMode` Tick 创建 widget（`AddToPlayerScreen(10)`）、保留 `LOGIN: HUD up`（`NativeConstruct`）
+  与 Enter 边沿 `LOGIN: enter -> character creation`。`LingXuJie.LoginPanelCheck` + `Tools/login_panel_check.py` 读回。浮窗 PIE
+  `LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled`；
+  SlateInspector Snapshot `w4`：text 连接/账号/密码、textbox `tb1/tb3` `(1245,672)/(1245,702)` 120×21、button 登录 enabled（`b50`）/取消
+  disabled（`b51`）；真实 Click `b50` → `LOGIN: button login -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake`；第二轮
+  `SelectEnterKey` → `LOGIN: enter -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake`；截图 `Saved/Screenshots/LXJ523_login_panel.png`。
+  构建时发现 UBT unity 把 `LXJSelectWidget.cpp` 与 `LXJCreationWidget.cpp` 合并导致匿名命名空间辅助名冲突，select 侧已全部改 `Select*`
+  前缀（L103）。
 
 ## 4. 还没解决
 

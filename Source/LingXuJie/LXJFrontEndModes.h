@@ -14,9 +14,10 @@
 #include "LXJFrontEndModes.generated.h"
 
 struct FLXJCharacterDef;
+class ULXJLoginWidget;
 class ULXJSelectWidget;
 
-/** Title / login scene: the front screen (its HUD owns the create-character entry). */
+/** Title / login scene: the front screen (LXJ-523: original IDDlg login panel as UMG). */
 UCLASS()
 class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
 {
@@ -24,6 +25,15 @@ class LINGXUJIE_API ALXJLoginGameMode : public AGameModeBase
 
 public:
 	ALXJLoginGameMode();
+
+	/** LXJ-523: the panel created on the first Tick (LingXuJie.LoginPanelCheck reads it). */
+	virtual void Tick(float DeltaSeconds) override;
+
+	ULXJLoginWidget* GetLoginPrompt() const { return LoginPrompt; }
+
+private:
+	UPROPERTY(Transient)
+	TObjectPtr<ULXJLoginWidget> LoginPrompt;
 };
 
 /** Character creation: the camera pawn, the $CHARMAKEDLG panel, and the character it spawns. */

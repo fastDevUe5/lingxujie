@@ -1426,5 +1426,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L103",
+    "date": "2026-12-18",
+    "area": "workflow",
+    "title": "UBT unity build 合并 UMG widget .cpp：匿名命名空间辅助名必须带文件前缀",
+    "evidence": "2026-12-18 LXJ-523: 新增 LXJLoginWidget.cpp 后 UBT unity 分组把 LXJSelectWidget.cpp 与 LXJCreationWidget.cpp 合到同一 TU；build_all.sh --skip-level 14:46:51 失败（C2374/C2086/C2084/C4459：AtlasSize/MakeAtlasBrush/MakeAtlasImage/Place 与 creation widget 重定义、Back 遮蔽全局）。select 侧全部改 Select* 前缀并把 Back 改 BackImage 后重建 14:47:15 Result: Succeeded。",
+    "rule": "UMG widget .cpp 的匿名命名空间常量/函数一律带文件唯一前缀（Select*、LoginWidget*），禁止通用 AtlasSize/MakeAtlasBrush/MakeAtlasImage/Place/MakeText；局部变量不要遮蔽引擎全局名（Back -> BackImage）。",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 14:47:15），Saved/Logs/build.log 无 C2374/C2084/C2086/C4459",
+    "repro": "grep -n 'constexpr float AtlasSize|FSlateBrush MakeAtlasBrush|void Place(' Source/LingXuJie/LXJCreationWidget.cpp Source/LingXuJie/LXJSelectWidget.cpp -> creation 用裸名，select 用 SelectAtlasSize/SelectMakeAtlasBrush/SelectPlace",
+    "second_check": "grep -n 'UImage\\* Back =' Source/LingXuJie/LXJSelectWidget.cpp -> 无匹配（BackImage）；bash Tools/run_tests.sh -> completed=23 failed=0 / ALL TESTS PASSED",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

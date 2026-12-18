@@ -413,3 +413,12 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 `LOGIN_UI_VERIFY: PASS`；含 `$DLG MT_LOGINDLG 197×150`、标题 连接、标签 账号/密码、2 输入框（密码 `#SECRET 1`）、按钮 登录/取消
 及三态 atlas 矩形。盲区：`#SCREENBASE 5` 居中锚为数值推断；不含 UI（LXJ-523 做 `ULXJLoginWidget`）；无真实账号认证/服务器/退出流程。
 证据见第 564 节。
+
+**登录面板原版 UMG（LXJ-523，2026-12-18 实测）**：`L_Login` 的 Canvas 占位 HUD 换成 `IDDlg.bin` 解码的原版登录面板 `ULXJLoginWidget`
+（197×150 居中锚 `(0.5,0.5)` pos `(0,-30)`、`T_CharMakeAtlas` 底图 `(702,0)-(899,150)`、标题 连接、标签 账号/密码、2 个 `UEditableTextBox`
+（密码 `SetIsPassword(true)`）、按钮 登录 `(37,114,56,19)` → 现有 `StartCharMake()`、取消禁用）；`ALXJLoginGameMode` Tick 创建 widget、
+保留 `LOGIN: HUD up` 与 Enter 路径；`LingXuJie.LoginPanelCheck` + `Tools/login_panel_check.py`；`build_all.sh --skip-level` `Result: Succeeded`
+（module 14:47:15）、`run_tests.sh` 23/0、浮窗 PIE `LOGIN_PANEL: PASS failures=0`、SlateInspector Snapshot 文本/输入框/按钮、真实 Click 登录
+→ `FLOW: travel -> L_CharMake`、`SelectEnterKey` Enter 路径同、截图 `LXJ523_login_panel.png`、`CHARMAKE_SCENE: PASS`、机位恢复。顺带修正
+`LXJSelectWidget.cpp` unity 辅助名冲突（L103）与 `L_CharMake` 预存在动画道具 MIC usage 警告 allowlist（清理待办）。盲区：居中锚为数值推断；
+无真实账号认证/服务器/退出流程；`#MOVEABLE`/`#EDITSIZE`/音效未做；无原作截图对照；未打包。证据见第 565 节。

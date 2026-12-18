@@ -23,6 +23,7 @@
 #include "LXJCharacterDef.h"
 #include "LXJFlowSubsystem.h"
 #include "LXJLoginHUD.h"
+#include "LXJLoginWidget.h"
 #include "LXJSelectWidget.h"
 #include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
@@ -34,6 +35,8 @@ namespace
 	// UCLASS is a class-layout change, which needs a full rebuild instead of Live Coding.
 	bool GSelectEnterHeld = false;
 	bool GSelectEscapeHeld = false;
+	// Edge detection for the login scene's Enter (LXJ-523; preserves the old HUD's keyboard route).
+	bool GLoginEnterHeld = false;
 
 	// Part-based creation character (LXJ-452): one base mesh plays the stand clip; every hair/face
 	// follower reuses its evaluated pose through SetLeaderPoseComponent. Switching a row is visibility,
@@ -536,7 +539,43 @@ ALXJLoginGameMode::ALXJLoginGameMode()
 {
 	DefaultPawnClass = nullptr;
 	bStartPlayersAsSpectators = true;
-	HUDClass = ALXJLoginHUD::StaticClass();
+	PrimaryActorTick.bCanEverTick = true;
+	// LXJ-523: the original login panel is UMG (ULXJLoginWidget), not the old Canvas HUD. Keep the
+	// engine's empty AHUD rather than nullptr (see ALXJCharMakeGameMode for the spawn warning).
+	HUDClass = AHUD::StaticClass();
+}
+
+void ALXJLoginGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+
+	if (!LoginPrompt)
+	{
+		LoginPrompt = CreateWidget<ULXJLoginWidget>(PC, ULXJLoginWidget::StaticClass());
+		if (LoginPrompt)
+		{
+			LoginPrompt->AddToPlayerScreen(10);
+		}
+	}
+
+	// Preserve the old HUD's Enter route (LXJ-494/497): Enter on the login screen opens character creation.
+	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);
+	if (bDown && !GLoginEnterHeld)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: enter -> character creation"));
+		if (ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World))
+		{
+			Flow->StartCharMake();
+		}
+	}
+	GLoginEnterHeld = bDown;
 }
 
 ALXJCharMakeGameMode::ALXJCharMakeGameMode()

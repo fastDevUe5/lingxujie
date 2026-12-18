@@ -1,7 +1,7 @@
 # 任务卡：LXJ-523（character · `L_Login` 原版登录面板 UMG（`IDDlg.bin` 197×150 居中锚 + 账号/密码框 + 登录/取消））
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`085e476`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -113,7 +113,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 565 节；验收：待填。
-- 修改：新增 `Source/LingXuJie/LXJLoginWidget.h/.cpp`、`Tools/login_panel_check.py`；`LXJFrontEndModes.h/.cpp` 登录模式改 UMG；文档。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 565 节；验收：PASS（`Tools/build_all.sh --skip-level` `Result: Succeeded`（module 14:47:15）；`bash Tools/run_tests.sh` `completed=23 failed=0 / ALL TESTS PASSED`；浮窗 PIE `LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled`；SlateInspector Snapshot `w4`：text 连接/账号/密码、textbox 120×21×2、button 登录 enabled `b50` / 取消 disabled `b51`；真实 Click `b50` → `LOGIN: button login -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake`；第二轮 `SelectEnterKey` → `LOGIN: enter -> character creation` / `FLOW: travel -> L_CharMake`；截图 `LXJ523_login_panel.png`；`CHARMAKE_SCENE: PASS failures=0`；机位 2624,-1853,156；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Source/LingXuJie/LXJLoginWidget.h/.cpp`、`Tools/login_panel_check.py`；`LXJFrontEndModes.h/.cpp` 登录模式改 UMG；文档 `CREATION-UI-ATLAS` §3g、`CREATION-SCENE-RESEARCH` §23、`CREATION-PLAN`、`SCENE-ARCHITECTURE`、lessons L103 + WORKFLOW-CORE。
+- 偏差/过程：新增 widget 后 UBT unity 合并暴露 `LXJSelectWidget.cpp` 与 `LXJCreationWidget.cpp` 匿名命名空间辅助名冲突，顺带把 select 侧改 `Select*` 前缀并修 `BackImage`（L103）；登录→创建 PIE 旅行触发 `L_CharMake` 7 个预存在动画道具 MIC 缺 `used_with_skeletal_mesh` 警告，查清后加 `Assets/Map/log_allowlist.json` 15 条带计数上限条目，真实修复留待清理卡。
 - 盲区：居中锚为数值推断；无真实认证/服务器/退出流程；`#MOVEABLE`/音效/EDIT-SIZE 未做；无原作截图对照；未打包。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 565 节 / `Docs/CREATION-UI-ATLAS.md` §3g。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 565 节 / `Docs/CREATION-UI-ATLAS.md` §3g / `Saved/Screenshots/LXJ523_login_panel.png`。
