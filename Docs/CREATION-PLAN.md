@@ -635,3 +635,12 @@ name=二次建角 sex=0 hair=1 face=0 weapon=2 feet=-0.72 yaw=267.1 materials=11
 `LXJ541_create_filled.png`、`LXJ541_create_with_existing_def.png`、`LXJ541_create_second_filled.png`、`LXJ541_select_after_create.png`、
 `LXJ541_select_second.png`；StopPIE 恢复视口 (2624,-1853,156)、场景检查 PASS、`log_scan RESULT 0`（探针复用旧 w103 的 1 条警告已 allowlist）；
 未改 C++/关卡/面板。证据见第 583 节（§41）。
+
+**LXJ-542 创建界面「检测」按钮/名称校验固定证据调研 → blocked（2026-12-18 实测）**：只读核对固定 CN2025：`CharMakeNewDlg.decoded.txt`
+的 `$BTN @중복체크` 有 `CMID_OverlapCheck`/`#FUNC CM_OverlapCheckBtnFunc`/`#BTNTEXT 33`，名字编辑框 `CMID_IDEDITBOX` 只有
+`#EDITSIZE 100 16` 无长度字段；`image_msg.bin`（研究区 codec 只读解码）33=检测、13=可以使用的角色名称。14=不可使用的角色名称。
+15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。；220 个 InterfaceScript 155 解码/65 未解码，仅 `CharMakeNewDlg.bin`
+含该钩子；研究区 capability-report 指出主客户端可执行体不在安装包内 → 无 `CM_OverlapCheckBtnFunc` 实现/协议与名字规则。裁决 blocked：
+不改工程、不造假检测，`Button_OverlapCheck` 保持 `SetIsEnabled(false)`；新增只读证据工具 `Tools/char_make_name_evidence.py` →
+`NAME_CHECK_EVIDENCE: PASS ... edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`；文档 §42 与
+CREATION-UI-ORIGINAL §8。未改 C++/资产/关卡。证据见第 584 节。

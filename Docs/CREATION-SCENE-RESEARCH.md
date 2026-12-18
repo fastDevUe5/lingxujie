@@ -1881,3 +1881,30 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   盲区 = 固定 CN2025 主 exe 缺失，客户端「已有角色再点创建」是否预填旧角色/空面板无固定证据（仅记录现状，不改语义）；取消按钮（ResetSelection）
   是否返回选角不在本卡；客户端重名检查/精确确认反馈、多角色 5 槽/删除/持久化、世界外观/打包未做；`Screenshot` 对 PIE 窗口 ref 返回空图的原因未查明
   （用激活窗口 ref 绕过，只记录现象，不称工具坏了）。
+
+## 42. LXJ-542：创建界面「检测」按钮/名称校验固定 CN2025 证据调研 → blocked 裁决（2026-12-18 实测）
+
+- 目标：裁决 `Button_OverlapCheck`（「检测」，现 disabled 占位）能否依据固定 CN2025 数据实现。
+- **固定证据**（`py Tools/char_make_name_evidence.py`，只读）：
+  - UI 脚本 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`（来自固定 `client/Image/InterfaceScript/CharMakeNewDlg.bin`）：
+    `$BTN @중복체크` 块含 `#ID CMID_OverlapCheck`、`#FUNC CM_OverlapCheckBtnFunc`、`#BTNTEXT 33`；`$EDITBOX @이름에디트`
+    块含 `#ID CMID_IDEDITBOX`、`#EDITSIZE 100 16`，无 `#LIMITBYTES`/`#MAXLEN`/长度上限字段。
+  - `client/Image/image_msg.bin`（CMHFile 只读解码，研究区 `Tools/mhfile_codec.py`，1422 条）：33=检测；
+    13=可以使用的角色名称。14=不可使用的角色名称。15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。
+  - 全部 220 个固定 `InterfaceScript/*.bin`：155 解码/65 未解码（研究区 codec partial）；只有 `CharMakeNewDlg.bin` 出现
+    `CM_OverlapCheckBtnFunc`/`CMID_OverlapCheck`；`#LIMITBYTES` 只出现在聊天类输入框。
+  - 研究区 `Docs/capability-report.md:405`：主客户端可执行体不在安装包内（`MHClient-Connect.exe` 无网络导入，另受 Themida 保护）。
+  - 工程 `Source/LingXuJie/LXJCreationWidget.cpp:889-892`：`Button_OverlapCheck` 生成后 `Overlap->SetIsEnabled(false)`，无
+    `OnOverlapCheck`/`OnClicked` handler。
+- **裁决（blocked，不改工程）**：固定数据能证明原作有「检测」按钮与名称可用/不可用/创建成功/失败/角色已满 5 条提示，但没有
+  `CM_OverlapCheckBtnFunc` 的实现/请求协议、名字长度/字符集/保留字/重名规则，也没有本地规则表；不编造本地检测逻辑，不启用按钮。
+  若将来获得主客户端可执行体/协议证据，再实现「检测」与创建结果提示（消息 13–17）。
+- **证据工具**：`Tools/char_make_name_evidence.py` → `NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc
+  text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。
+  edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`（INFO `scripts=155/220 decoded
+  overlap_scripts=1 edit_size=present`）。
+- 官方机制三问：① 官方机制 = 只读研究区固定数据 + 工程侧保持现状（无代码改动）；② 名字 = `CMID_OverlapCheck`、
+  `CM_OverlapCheckBtnFunc`、`CMID_IDEDITBOX`、`image_msg.bin` id 13/14/15/16/17/33、`Button_OverlapCheck`；③ 差 = 缺主客户端可执行体/协议，
+  无法实现真实检测；只有 UI 钩子与提示文本不足以构成规则。
+- 覆盖与盲区：覆盖 = 上述脚本块/消息表/全脚本扫描/可执行体依据/工程按钮禁用只读断言与可复制工具；盲区 = 65/220 InterfaceScript
+  未解码，不能排除其它脚本含规则；主 exe 缺失，`CM_OverlapCheckBtnFunc` 行为、消息 13/14 是本地还是服务端返回无法区分；不宣称原作没有重名检查。

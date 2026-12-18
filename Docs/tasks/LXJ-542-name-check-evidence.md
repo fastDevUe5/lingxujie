@@ -1,7 +1,7 @@
 # 任务卡：LXJ-542（character · 创建界面「检测」按钮/名称校验：固定 CN2025 证据调研与 blocked 裁决）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`e0f5c60`（LXJ-541 完成，NEXT-SESSION §583）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -86,4 +86,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （完成后填写）
+- 裁决 blocked（未改 C++/面板/资产）：固定 `CharMakeNewDlg.decoded.txt` 有 `CMID_OverlapCheck`/`#FUNC CM_OverlapCheckBtnFunc`/`#BTNTEXT 33`，名字编辑框 `CMID_IDEDITBOX` 仅 `#EDITSIZE 100 16` 无长度/限制字段；固定 `image_msg.bin` 33=检测、13=可以使用的角色名称。14=不可使用的角色名称。15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。
+- 全部 220 个 InterfaceScript 155 解码/65 未解码，仅 `CharMakeNewDlg.bin` 含该钩子；研究区 `capability-report.md:405` 主客户端可执行体不在安装包内 → 无 `CM_OverlapCheckBtnFunc` 实现/协议与名字规则表；不做本地假检测，`Button_OverlapCheck` 保持 `SetIsEnabled(false)`、无 handler。
+- 新增只读证据工具 `Tools/char_make_name_evidence.py` → `NAME_CHECK_EVIDENCE: PASS button=CMID_OverlapCheck func=CM_OverlapCheckBtnFunc text33=检测 msg13=可以使用的角色名称。 msg14=不可使用的角色名称。 msg15=角色创建成功。 msg16=角色创建失败。 msg17=角色已满，不可再创建。 edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`（INFO scripts=155/220 decoded overlap_scripts=1 edit_size=present）。
+- 文档：CREATION-SCENE-RESEARCH §42、CREATION-UI-ORIGINAL §8、CREATION-PLAN；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches`、`harvest up to date`、`retro OK`。
+- 盲区：65/220 InterfaceScript 未解码不能排除其它脚本规则；主 exe 缺失，钩子真实行为与消息 13/14 是本地还是服务端返回未知；不宣称原作无重名检查。证据：`Docs/NEXT-SESSION.md` §584。

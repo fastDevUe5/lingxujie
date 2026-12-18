@@ -188,3 +188,15 @@ grep '^103,' "C:/Users/tk/Desktop/moxiang-study/tables/map_objects.csv" | awk -F
    厂牌版底条未用。⚠️
 4. **侠女、6 种武器模型**在工程里完全缺失，是否本期做要人拍板。
 5. `CCharMakeCamera` 的缩放上下限还没读（`CharMakeCamera.cpp` 476 行，下一步读）。
+
+## 8. 名称「检测」按钮固定证据（LXJ-542，2026-12-18，blocked）
+
+- 固定 `CharMakeNewDlg.decoded.txt`：`$BTN @중복체크` 块 = `#ID CMID_OverlapCheck`、`#FUNC CM_OverlapCheckBtnFunc`、`#BTNTEXT 33`；
+  `$EDITBOX @이름에디트`（`CMID_IDEDITBOX`）= `#EDITSIZE 100 16`，无长度/字符限制字段。
+- 固定 `image_msg.bin`（研究区 `mhfile_codec` 只读解码）：33=检测；13=可以使用的角色名称。14=不可使用的角色名称。
+  15=角色创建成功。16=角色创建失败。17=角色已满，不可再创建。
+- 研究区 `Docs/capability-report.md:405`：主客户端可执行体不在安装包内（`MHClient-Connect.exe` 无网络导入，另受 Themida 保护）。
+  因此 `CM_OverlapCheckBtnFunc` 的实现/协议、名字长度/字符集/保留字/重名规则均不可得，全部 InterfaceScript 仅 `CharMakeNewDlg.bin`
+  出现该钩子（155/220 解码）。
+- 裁决：**blocked，不做本地假检测**；工程 `Button_OverlapCheck` 保持 `SetIsEnabled(false)`。复现：`py Tools/char_make_name_evidence.py`
+  → `NAME_CHECK_EVIDENCE: PASS ... edit_limit=none rules=none main_exe=absent project_button=disabled verdict=blocked`。
