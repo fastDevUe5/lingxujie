@@ -15068,3 +15068,57 @@ py Tools/preflight.py
 2. **选角场景 97**：`L_CharSelect` 背景空图 + 日光；固定客户端 97 地图（`moxiang-study/extracted/Map/97.*` + 项目 `Assets/Moxiang/ue_import/97_arch*` 19 件）重建（大块，先按 MAP-RECONSTRUCTION-SOP 调研地形/灯光）。
 3. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
 4. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**；Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；登录图 94 场景重建（资料未导入）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 567. LXJ-525 完成：三面板 #MOVEABLE 1 标题栏拖动（创建/选角/登录，2026-12-18）
+
+### 结论
+
+- **LXJ-525 完成（三面板 `#MOVEABLE 1` 标题栏拖动：创建/选角/登录）**：新增 `Source/LingXuJie/LXJDialogDrag.h`（inline：`DialogSlot` 按大小盒名取 `UCanvasPanelSlot`、`MouseLocal` 用 `FGeometry::AbsoluteToLocal`、`ClampPosition` 保持锚点/对齐映射夹在视口内、`IsUnderHandle` 确认按下在标题热区内）；`ULXJCreationWidget`/`ULXJSelectWidget`/`ULXJLoginWidget` 各在对话框底图后加透明可见 `UImage` 热区（`CreationDialogDrag`/`SelectDialogDrag`/`LoginDialogDrag`，`(0,0,W,19)`、`ESlateVisibility::Visible`、透明 `FSlateColorBrush`），并各覆盖 `NativeOnMouseButtonDown/NativeOnMouseMove/NativeOnMouseButtonUp`：标题热区左键 → `CaptureMouse(TakeWidget())` → 移动 `CanvasPanelSlot::SetPosition(起始位置 + 本地位移)` 并夹视口 → 松开 `ReleaseMouseCapture()`；日志 `CHARMAKE/SELECT/LOGIN: panel drag start/end pos=(x,y)`。拖动只在标题 19px 区域起效（`IsUnderHandle`），不挡按钮/输入框/创建相机拖拽；默认位置/尺寸/锚点与已有 `RunPanelCheck` 不变。
+- 验证：15:19:32 sanctioned close（`class layout change: LXJ-525 dialog drag on creation/select/login widgets`）→ 首次 `build_all.sh --skip-level` 失败（`LXJDialogDrag.h(29): C2039 "GetWidgetFromName" 不是 UWidget 的成员`；helper 改收 `UUserWidget*` + include `Blueprint/UserWidget.h`，L105）→ `Result: Succeeded`（module 15:20:00）→ `bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED` → `EditorGuard -Action restart` + `SetupLayout.ps1`（pid 25288，MCP 15:20:45 ready）。
+- 浮窗 PIE + 官方 `SlateInspectorToolset.Drag` 三面板：
+  - **登录**（`L_Login`）：`bash Tools/uepy.sh Tools/login_panel_check.py` → `LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); …`；Snapshot `i47` 底图 (1190,633 197×150)、`i48` 热区 (1190,633 197×19)；`Drag i48→i47` → `true`，日志 `LOGIN: panel drag start pos=(0.0,-30.0)` / `end pos=(0.0,35.5)`；Snapshot 后 `i47/i48` 在 (1190,695)（本地 Δ65.5 × UI scale≈0.9466 = 62 px）；截图 `Saved/Screenshots/LXJ525_login_dragged.png`（868,650 bytes）。
+  - **选角**（`L_CharSelect`）：`select_panel_check.py` → `SELECT_PANEL: PASS failures=0 | … pos (-15,-90); …`；Snapshot `i58` (1724,684 197×345)、`i59` 热区 (1724,684 197×19)；`Drag i59→i58` → `true`，日志 `SELECT: panel drag start pos=(-15.0,-90.0)` / `end pos=(-15.0,0.0)`（夹在视口底边）；Snapshot 后 `i58/i59` 在 (1724,769)。截图调用误用旧窗口 ref `w4`（真实 `w5`）返回错误，未补截图。
+  - **创建**（`L_CharMake`）：`bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → `CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | …`；Snapshot `i71` (1673,643 251×389)、`i72` 热区 (1673,643 251×19)；`Drag i72→i71` → `true`，日志 `CHARMAKE: panel drag start pos=(-15.0,-90.0)` / `end pos=(-15.0,0.0)`（夹取）；Snapshot 后 `i71/i72` 在 (1673,727)；截图 `Saved/Screenshots/LXJ525_charmake_dragged.png`（1,232,965 bytes）。
+- 恢复：`StopPIE` → 加载 `L_CharMake` → `lxj516_set_creation_camera.py` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`（actors=65）→ `Status.ps1`：editor pid 25288、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy。
+- 过程/偏差：① 首编 15:19:49 因 `LXJDialogDrag.h` 用 `UWidget*` 调 `GetWidgetFromName`（UUserWidget API）报 C2039，改 `UUserWidget*` 后 15:20:00 成功（L105 enforced measured）；② 选角面板截图探针误用旧 ref `w4`（真实 `w5`）→ `Assets/Map/log_allowlist.json` 加 1 条 `SlateInspectorToolset: Could not resolve ref 'w4'`（count 1，同 w3 先例，客户端探针失误非项目错误）；`log_scan RESULT 0`。
+
+### 官方机制三问
+
+1. **官方机制**：UMG 事件路由 = `UUserWidget::NativeOnMouseButtonDown/NativeOnMouseMove/NativeOnMouseButtonUp`（`UMG/Public/Blueprint/UserWidget.h:1612-1615`；`SObjectWidget.cpp:279-315` 把 Slate 事件转给 UUserWidget），鼠标捕获用官方 `FReply::Handled().CaptureMouse(TakeWidget())` / `ReleaseMouseCapture()`（`SlateCore/Public/Input/Reply.h`）；面板位置 = `UCanvasPanelSlot::SetPosition`（保持原 anchors/alignment）；鼠标本地坐标 = `FGeometry::AbsoluteToLocal`；子控件查找 = `UUserWidget::GetWidgetFromName`；鼠标坐标核验 = `FGeometry::IsUnderLocation`。
+2. **官方名字**：`UUserWidget::NativeOnMouseButtonDown/NativeOnMouseMove/NativeOnMouseButtonUp`、`FReply::Handled().CaptureMouse`、`FReply::ReleaseMouseCapture`、`UCanvasPanelSlot::SetPosition/GetPosition/GetAnchors/GetAlignment`、`FGeometry::AbsoluteToLocal/GetLocalSize/IsUnderLocation`、`UImage` 透明热区、`SlateInspectorToolset.Drag/Snapshot/Screenshot`、`Tools/build_all.sh --skip-level`、`Tools/run_tests.sh`。
+3. **与官方差**：无绕路；没有 Slate 顶层窗口/`SWindow`，是游戏内 UMG 面板；"仅标题 19px 起拖 + 视口内夹取"是按 `#CAPTIONRECT 0 0 W 19` / `#MOVEABLE 1` 的实现推断（客户端是否夹取/可越界/记住位置未证实）；不实现跨场景位置持久化/指针样式/音效；未改按钮、输入框、创建相机右键拖拽。
+
+### 验证
+
+```bash
+bash Tools/build_all.sh --skip-level
+# 实测：Result: Succeeded；module: 15:20:00（首编 C2039 修正 UUserWidget* 后）
+bash Tools/run_tests.sh
+# 实测：completed=23 failed=0 log=…/Saved/Logs/tests.log；ALL TESTS PASSED
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测：LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); …（拖动前）
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); …（拖动前）
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py
+# 实测：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | …（拖动前）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 拖动实测（SlateInspector `Drag` 返回 `true`）：Login `i48→i47` 日志 `start pos=(0.0,-30.0)` / `end pos=(0.0,35.5)`、Snapshot `i47/i48` (1190,633)→(1190,695)；Select `i59→i58` `start (-15.0,-90.0)` / `end (-15.0,0.0)`、Snapshot `i58/i59` (1724,684)→(1724,769)；Creation `i72→i71` `start (-15.0,-90.0)` / `end (-15.0,0.0)`、Snapshot `i71/i72` (1673,643)→(1673,727)。Select/Creation 的终点被 `ClampPosition` 夹在视口内。
+- 恢复/状态：`StopPIE` → `load L_CharMake -> True` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0`（actors=65 arch=20/20 props=36/36 anim=11/11 static=25/25 preview=True）→ `Status.ps1` editor pid 25288、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy。
+- 门禁：`log_scan RESULT 0`（新增 allowlist 1 条 w4 探针失误）、`preflight ready`、`audit_tooling RESULT: clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (105 lessons, L105 enforced measured)`。
+
+### 覆盖与盲区
+
+- **覆盖**：三个面板标题热区真实鼠标 `Drag`（SLATE 事件路径）、日志与 Snapshot 位置读回；拖动前三个既有 PanelCheck 全 PASS；视口夹取实际值；`L_CharMake` 场景/机位回归；`run_tests.sh` 23/0；`log_scan`/`preflight`/`audit_tooling`/`audit_data`/`harvest_skill`/`retro`；截图 `LXJ525_login_dragged.png`、`LXJ525_charmake_dragged.png`。
+- **盲区**：拖动用 `UUserWidget` NativeOnMouse* + `CaptureMouse`（官方 UMG 事件路径，非 Slate 窗口类）；仅标题 19px 起拖 + 视口内夹取为 `#CAPTIONRECT`/`#MOVEABLE 1` 的实现推断（客户端是否夹取/越界/记位未证实）；未做拖动中/松手时的指针样式/音效；无跨场景位置持久化（每次进场景回默认位）；选角面板截图未补（探针误用旧 ref w4 已 allowlist 1 条）；无原作拖动截图对照；未做打包/cook。
+
+### 下一步候选（等 owner 选）
+
+1. **选角场景 97（下一大块，建议拆小）**：`L_CharSelect` 背景仍是空图 + 日光；固定客户端 97 地图（`moxiang-study/extracted/Map/97.*` + 项目 `Assets/Moxiang/ue_import/97_arch*` 19 件，地形/灯光资料待按 `MAP-RECONSTRUCTION-SOP` 调研落盘）。建议先做「97 场景资料表 + 可复算数据落盘」小卡，再单独做场景搭建。
+2. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
+3. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip。
+4. **Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；登录图 94 场景重建（资料未导入）；世界图 LingXuJie vs L_ReplicaMap17 待 owner 决定。**
