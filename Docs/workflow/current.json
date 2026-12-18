@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-18",
-  "status": "done",
-  "phase": "角色创建完善：LXJ-523 完成——L_Login 原版登录面板 UMG（IDDlg 197×150 居中锚、标题 连接/标签 账号·密码、2 输入框（密码 secret）、按钮 登录/取消；登录→StartCharMake、取消禁用；ALXJLoginGameMode Tick/HUDClass=AHUD、保留 LOGIN: HUD up 与 Enter 路径；LoginPanelCheck + 浮窗 PIE 真实点击/截图 + L_CharMake 机位恢复）。",
+  "status": "in_progress",
+  "phase": "角色创建完善：LXJ-524 L_CharMake 动画道具 7 个 M_LZ_103_PROP_* MIC 补 used_with_skeletal_mesh（commandlet 修复 + prop_material_for 置位 + 新日志验证无 usage 警告 + 删 LXJ-523 的 15 条 allowlist + L_CharMake 机位恢复）。",
   "last_completed": {
     "id": "LXJ-523",
     "file": "Docs/tasks/LXJ-523-login-original-panel.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-523（角色相关功能拆分第二块：登录面板 UMG）：新增 `Source/LingXuJie/LXJLoginWidget.h/.cpp`，消费 LXJ-522 落盘的 `Assets/UI/char_login/char_login_layout.json`：197×150 居中锚 (0.5,0.5) position (0,-30)、图集 `/Game/UI/CharMake/T_CharMakeAtlas` 底图 (702,0)-(899,150)、标题 连接 (15,3)、标签 账号 (20,42,30,18)/密码 (20,74,30,18)、2 个透明 `UEditableTextBox`（底图 (852,195)-(972,216)，位置 (58,41)/(58,73) 120×21，密码 `SetIsPassword(true)`）、按钮 `登录` (37,114,56,19) 与 `取消` (107,114,56,19)（三态 (791,152)-(847,209)、文字 225,225,225，取消禁用）。`OnLoginClicked` 记 `LOGIN: button login -> character creation` 并 `ULXJFlowSubsystem::StartCharMake()`；`NativeConstruct` 保留 `LOGIN: HUD up (create-character entry points at the creation scene)`。`ALXJLoginGameMode`：`PrimaryActorTick.bCanEverTick=true`、`HUDClass = AHUD::StaticClass()`（旧 `ALXJLoginHUD` 保留未实例化）、新增 `Tick` 首次 `CreateWidget<ULXJLoginWidget>` + `AddToPlayerScreen(10)`、`GetLoginPrompt()`、Enter 边沿静态 `GLoginEnterHeld` 保留 `LOGIN: enter -> character creation` → `StartCharMake()`；`ULXJLoginWidget::RunPanelCheck` + `LingXuJie.LoginPanelCheck` + `Tools/login_panel_check.py`。过程：新增 widget cpp 后 UBT unity 分组变化暴露 `LXJSelectWidget.cpp` 与 `LXJCreationWidget.cpp` 匿名命名空间辅助名冲突（AtlasSize/MakeAtlasBrush/MakeAtlasImage/Place）与 Back 遮蔽，select 侧全部改 `Select*` 前缀与 `BackImage`（L103）；一次 sanctioned close（14:46:38 class layout）→ `build_all.sh --skip-level` 首次失败后修正 → `Result: Succeeded`（module 14:47:15）→ `run_tests.sh` 23/0 → `EditorGuard restart` + `SetupLayout.ps1`；登录→创建 PIE 旅行首次加载 L_CharMake 触发 7 个预存在 `M_LZ_103_PROP_*` 动画道具 MIC 缺 `used_with_skeletal_mesh` 的 15 条警告，查清后加 15 条带计数上限 allowlist（真实修复留作清理卡）。",
     "verified": "bash Tools/build_all.sh --skip-level -> Result: Succeeded（module 14:47:15，修 unity 命名后）；bash Tools/run_tests.sh -> completed=23 failed=0 log=…/Saved/Logs/tests.log / ALL TESTS PASSED；浮窗 PIE L_Login（StartPIE PlayMode_InEditorFloating warmup 3）：bash Tools/uepy.sh Tools/login_panel_check.py -> LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled；日志 LOGIN: HUD up (create-character entry points at the creation scene)；SlateInspector Windows=3（PIE 窗 index 2）→ Snapshot w4 1286×760：text 连接 (1205,636)/账号 (1209,673)/密码 (1209,703)、textbox tb1 (1245,672) 120×21 / tb3 (1245,702) 120×21（内层 tb2/tb4 110×18）、button 登录 (1225,740) 56×19 b50 enabled、button 取消 [disabled] (1291,740) 56×19 b51；Screenshot w4 -> Saved/Screenshots/LXJ523_login_panel.png（870,627 bytes）；真实 SlateInspector Click b50 -> true → 日志 LOGIN: button login -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = no) / CHARMAKE: screen-space panel added to the viewport；StopPIE → load L_Login -> True → 第二轮浮窗 PIE → login_enter_check.py（LingXuJie.SelectEnterKey）→ LOGIN: enter -> character creation / FLOW: travel -> /Game/Maps/L_CharMake (has character = no) / CHARMAKE: screen-space panel added；StopPIE → load L_CharMake -> True → lxj516_set_creation_camera.py -> LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4 → charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0（actors=65）；Status.ps1 -> editor pid 7976、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0，新增 15 条 allowlist）；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (103 lessons, L103 enforced measured)；py Tools/preflight.py -> PREFLIGHT: ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-524",
+    "file": "Docs/tasks/LXJ-524-creation-prop-material-usage.md",
+    "objective": "build_creation_scene.py prop_material_for 加 ensure_skeletal_usage；新增 fix_creation_prop_material_usage.py/.sh（commandlet 修复 7 个 M_LZ_103_PROP_* MIC used_with_skeletal_mesh，首跑 missing_before=7 changed=7，编辑器内二跑 0/0）；新日志会话 PIE 旅行 L_Login→L_CharMake 无 usage/recompile 警告；删 log_allowlist 15 条后 log_scan RESULT 0；恢复 L_CharMake 机位；文档与门禁 handoff。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-523 完成（L_Login 原版登录面板 UMG）。继续按小卡推进：候选 1 L_CharMake 动画道具 MIC usage flag 清理（修 7 个 MIC + prop_material_for、删 LXJ-523 allowlist、PIE 复验），随后对话框拖动 #MOVEABLE 1。"
+  "owner_instruction": "owner 2026-12-18：「ok, 继续完成角色相关功能」→ LXJ-523 完成（L_Login 原版登录面板 UMG）。开工 LXJ-524：L_CharMake 动画道具 7 个 M_LZ_103_PROP_* MIC 补 used_with_skeletal_mesh + prop_material_for 置位 + 删 LXJ-523 allowlist + 新日志 PIE 复验。"
 }
