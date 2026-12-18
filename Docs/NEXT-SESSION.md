@@ -14864,3 +14864,60 @@ py Tools/preflight.py
 3. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip（`m001/m002/m003/m_gum_01`）；可对齐创建默认服装 23000/27000（LXJ-511）与 man.chx 10..21 持械 walk/run 槽位——LXJ-519 已统一镜像/手性，LXJ-495/496 的跨骨架外观路线仍不可交付。
 4. **拳/弓站姿取景与武器朝向对照**：固定机位下拳/弓站姿根骨抬高约 11 cm（源 clip），若要逐像素对照需 owner 提供原作创建界面截图。
 5. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
+
+## 563. LXJ-521 完成：L_CharSelect 原版选角面板 UMG（CharSelectDlg.bin 197×345 + Flow 动作，2026-12-18）
+
+### 结论
+
+- **LXJ-521 完成（owner「继续」→ 候选第 2 项选角/登录 UI 原生化第一块）**：`L_CharSelect` 的居中占位提示换成固定客户端 `Image/InterfaceScript/CharSelectDlg.bin` 解码的原版 `$DLG` 选角面板（UMG，C++ 树）：197×345 右下锚 `(1,1)` 位置 `(-15,-90)`、图集 `T_CharMakeAtlas` 底图 `(505,0)-(701,345)`、标题 `(15,3)` 与标签 `(67,107,61,11)` 均「选择角色」（文本 id 171/27）、左右静态图 `(14,103) 46×19 (928,88)-(974,107)` / `(136,103) 46×19 (943,128)-(989,147)`、三态图集按钮 `(702,267)-(848,286)/(702,286)-(848,305)/(702,305)-(848,324)`：创建角色 (24,37,146,19, 文本 26)、删除角色 (24,62，文本 28，**禁用**)、5 个 `$PUSHUPBTN` 槽 (24,130/155/180/205/230，146×19；槽 0 = 已提交 `FLXJCharacterDef.Name`，槽 1–4 禁用)、连接 (24,270，文本 29，黄色 225,225,0)、注销 (24,295，文本 30)。
+- 行为接现有 `ULXJFlowSubsystem`（无新流程）：创建角色 → `StartCharMake()`；连接 → 有 def 时 `EnterWorld()`、无 def 记 `SELECT: connect ignored (no committed character)`；注销 → `BeginLogin()`；槽 0 点击记 `SELECT: slot 0 clicked name=...`；Enter/Esc 键盘路径与 `SELECT_PROMPT: has_def=.. name=..` 日志保留。`Tools/prepare_char_select_ui.py`（解码校验源码 sha/decoded sha + `image_msg.bin` ids，写 `Assets/UI/char_select/CharSelectDlg.decoded.txt` 与 `char_select_layout.json`）；`ULXJSelectWidget::RunPanelCheck` + `LingXuJie.SelectPanelCheck` + `Tools/select_panel_check.py`。
+- 解析发现：`CharSelectDlg.bin` 解码文本**外层 `$DLG` 缺最后一个 `}`**（14 `{` / 13 `}`；`NewCharSelect.bin` 同为 12/11），客户端解析器容忍；`prepare_char_select_ui.py` 外层允许 EOF 闭合、内层仍要求配平（L101 enforced measured）。
+- 过程：类布局变化（LXJSelectWidget 新增 UPROPERTY/UFUNCTION/getter）→ `editor_restart.py --action close --force`（5 次 sanctioned close 中的第 4 次；另有 LXJ-520 commandlet×2 与 LXJ-519 静态表）→ `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（module 13:57:51）→ `EditorGuard -Action restart` + `SetupLayout.ps1`。改 `FFileHelper::SaveStringToFile` 编码为 `ForceUTF8WithoutBOM` 后 `live_compile.ps1` → `Live coding succeeded`（报告含中文）。跑测试前再 close（第 5 次，`--force`）→ `bash Tools/run_tests.sh` → `completed=23 failed=0 / ALL TESTS PASSED` → 重开编辑器。`audit_workflow` 因 60 分钟内 5 条 ledger（全为正常操作）报 `5 editor restarts in the last hour (limit 3)`、`preflight blocked`；按规则不改账本/阈值，等 13:46 条目老化到 ≤3 后收尾（L102 documented measured）。
+
+### 官方机制三问
+
+1. **官方机制**：界面为 UMG `UUserWidget`（`RebuildWidget` 里 `WidgetTree` 构造），`UCanvasPanel` + `USizeBox` + `UImage`（`FSlateBrush` 图集 UV 区域）+ `UTextBlock`（`SetShadowOffset/ColorAndOpacity`）+ `ULXJPanelButton`（`UButton`，`InitIsFocusable(false)` 鼠标按钮）+ `UButtonSlot::SetPadding`（槽按钮左对齐）；按钮回调走 `OnClicked` 动态委托并调用现有 `ULXJFlowSubsystem` 的 `StartCharMake/EnterWorld/BeginLogin`；读回走 `GetWidgetFromName` 与 `UCanvasPanelSlot::GetAnchors/Alignment/Position/Size`；源数据只读复用研究区 `Tools/mhfile_codec.py::decode_record`（CMHFile）。
+2. **官方名字**：`UUserWidget::RebuildWidget/NativeConstruct`、`UCanvasPanelSlot`、`USizeBox`、`UImage`、`UTextBlock`、`ULXJPanelButton`、`UButtonSlot::SetPadding`、`UButton::OnClicked`、`ULXJFlowSubsystem::StartCharMake/EnterWorld/BeginLogin`、`FFileHelper::SaveStringToFile(..., EEncodingOptions::ForceUTF8WithoutBOM)`、`FAutoConsoleCommandWithWorld`、`UnrealEditor-Cmd` 自动化测试（`Tools/run_tests.sh`）、`SlateInspectorToolset`（`Snapshot`/`Click`/`Screenshot`）。
+3. **与官方差**：无绕路；未修改 97 场景/`ULXJCreationWidget`/世界；槽位/删除无服务端依据，按规则禁用而非假成功；静态图与标签 27 运行时语义未从源码证实，只按脚本原值摆放。
+
+### 验证
+
+```bash
+py Tools/prepare_char_select_ui.py --check
+# 实测：CHAR_SELECT_UI_PREPARE: PASS (CharSelectDlg 197x345, 5 slots, 4 buttons, texts 171/27/26/28/29/30)
+bash Tools/build_all.sh --skip-level
+# 实测：Result: Succeeded；module: 13:57:51
+bash Tools/run_tests.sh
+# 实测：completed=23 failed=0 log=…/Saved/Logs/tests.log；ALL TESTS PASSED
+bash Tools/uepy.sh Tools/select_panel_check.py   # 浮窗 PIE L_CharSelect（无 def）
+# 实测：SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header 选择角色; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=(empty)
+bash Tools/uepy.sh Tools/select_panel_check.py   # 浮窗 PIE L_CharSelect（有 def：选角校验）
+# 实测：SELECT_PANEL: PASS failures=0 | INFO … slots 5 slot0=选角校验
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready（账本老化后）
+```
+
+- 解码：`CharSelectDlg.bin` sha `a54ce8af…`、decoded sha `980c0db1…`、version 20153514 type 42 cp949，3053 chars，`{`×14/`}`×13；`prepare_char_select_ui.py` 输出 197×345、offset `[-15,90]`、plate `[505,0,701,345]`、5 槽 funcs `CS_BtnFuncFirst/Second/Third/Fourthchar/Fifthchar`、4 按钮 `CreateChar/DeleteChar/Enter/LogOut`，文本 171/27 选择角色、26 创建角色、28 删除角色、29 连接、30 注销；`--check` PASS。
+- 构建/测试：两次 close `--force`（reason 写明 class layout / tests+ledger）、`build_all.sh --skip-level` `Result: Succeeded`（module 13:57:51）、`live_compile.ps1` `Live coding succeeded`（ForceUTF8 报告编码）、`run_tests.sh` `completed=23 failed=0 / ALL TESTS PASSED`。
+- 浮窗 PIE 无 def（`L_CharSelect`）：`SELECT_PROMPT: has_def=0 name=-`；`select_panel_check.py` PASS（slot0=(empty)）；SlateInspector Snapshot（PIE 窗 ref w4）：`image size=197,345`、`text 选择角色`×2、`button 创建角色`、`button 删除角色 [disabled]`、5 槽（全 disabled）、`button 连接`、`button 注销`；`SelectEnterKey` → `SELECT: enter ignored (no committed character)`；`SelectEscapeKey` → `SELECT: escape -> login` / `FLOW: travel -> /Game/Maps/L_Login (has character = no)` / `LOGIN: HUD up`；真实 SlateInspector Click 连接 → `SELECT: connect ignored (no committed character)`；截图 `Saved/Screenshots/LXJ521_select_nodef.png`。
+- 浮窗 PIE 有 def（PIE 内 Python `LXJFlowSubsystem.get(world).commit_character(name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70)` → `FLOW: character committed` / `FLOW: travel -> /Game/Maps/L_CharSelect (has character = yes)` → `SELECT_PROMPT: has_def=1 name=选角校验`）：`select_panel_check.py` PASS（slot0=选角校验）；SlateInspector Snapshot（w6/w7）：槽 0 `button 选角校验` enabled、槽 1–4 disabled；截图 `Saved/Screenshots/LXJ521_select_panel.png`；真实 Click：槽 0 → `SELECT: slot 0 clicked name=选角校验`；连接 → `SELECT: connect -> world` / `FLOW: enter world with committed character: name=选角校验 sex=0 hair=2 face=1 weapon=0 height=0.35 build=0.70` / Browse `LingXuJie`；注销 → `SELECT: logout -> login` / `FLOW: travel -> /Game/Maps/L_Login (has character = yes)`；创建角色 → `SELECT: button create -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake (has character = yes)`。
+- 恢复：`StopPIE` → 加载 `L_CharMake` → `lxj516_set_creation_camera.py` → `LXJ516_CAMERA: now at 2624, -1853, 156 yaw 0.3 pitch -6.4` → `CHARMAKE_SCENE: PASS failures=0` → `Status.ps1`：editor pid 10812、level L_CharMake 65 actors、camera 2624,-1853,156、windows none、guard healthy。
+- 门禁：`log_scan RESULT 0`、`preflight ready`（13:46 ledger 条目老化后）、`audit_tooling RESULT: clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill --check up to date`、`retro check OK (102 lessons, L101 enforced / L102 documented)`。
+
+### 覆盖与盲区
+
+- **覆盖**：`CharSelectDlg.bin`/`image_msg.bin` 源哈希与解码文本复算；面板布局/图集矩形/文本 id/按钮功能名逐项对照脚本；UMG 读回（197×345/锚点/text/禁用态/槽名）；无 def 与有 def 两态；真实 Slate Click 创建角色/连接/注销/槽 0 的日志与 `FLOW: travel`；无 def 时 Enter/连接被拒、Esc 回登录；Slate 截图；`run_tests.sh` 23/0；L_CharMake 场景/机位回归；门禁。
+- **盲区**：`L_CharSelect` 背景仍是空图 + 日光（97 号洞窟/泰坦王座地图未建，另案）；没有 5 个真实角色槽/删除/持久化/服务端（槽 1–4 禁用、删除禁用、连接无 def 拒绝）；左右静态图与标签 27「选择角色」的客户端运行时语义未从源码核实（只按脚本原值摆放）；`#MOVEABLE 1` 面板拖动未做（与创建面板一致未做）；`#BTNCLICKSOUND` 未做；无原作选角界面截图逐像素对照；未做打包/cook；编辑器 60 分钟内 5 次 sanctioned close 触发 `audit_workflow` 限额（L102）。
+
+### 下一步候选（等 owner 选）
+
+1. **选角场景 97**：`L_CharSelect` 背景空图 + 日光，原作 `CharSelect.cpp` 用地图 97（`Assets/Moxiang/ue_import/97_arch*` 存在）；需像 103 场景那样重建 97 arch/terrain/灯光（大块、另卡）。
+2. **创建面板拖动 `#MOVEABLE 1`**：创建/选角/登录对话框脚本都标 `#MOVEABLE 1`，目前无标题栏拖动（小项；与选角面板同机制）。
+3. **登录界面 `IDDlg`（MT_LOGINDLG）**：`Image/InterfaceScript/IDDlg.bin` 已解码（`#BASICIMAGE (0 702 0 899 150)`、文本 170/23/24/25 等）；但无真实登录认证/服务端，需 owner 定是否做本地流程占位。
+4. **气泡文字/字体（仍 blocked）**：`Helper_Msg.bin`（CMHFile base 15042016）AES 密钥研究区仍 blocked；`#FONTIDX 2` 需 owner 提供原作截图/授权研究。
+5. **世界玩家外观/持械动作（等 owner 决定，世界外观暂停中）**：世界玩家仍 23250/27250 + 默认 4 clip；LXJ-519 已统一镜像/手性，可评估对齐创建默认服装 23000/27000 与 man.chx 10..21 持械 walk/run 槽位。
+6. Widget Blueprint 面板 pilot（可选）；小清理（cp949 骨骼名、导入占位 MIC）；世界图 `LingXuJie` vs `L_ReplicaMap17` 待 owner 决定。
