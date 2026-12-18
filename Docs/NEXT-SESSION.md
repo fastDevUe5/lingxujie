@@ -15752,3 +15752,66 @@ py Tools/preflight.py
 2. 97 残留近似（character）：wood_lamp01 Cone01 VL 加性槽拆 MIC/因子 0.1255；fire billboard UE 深度写入 vs 固定写 z；titan 双材质槽拆分（需重导 glTF，>12 资产走 commandlet/关编辑器）——按需另卡。
 3. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 +180 对非零角应为 180−deg(angle)。
 4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、登录图 94 场景资料未导入、世界玩家外观/持械动作、打包/cook。
+
+## 581. LXJ-539 完成：选角角色出场（L_CharSelect 97 圆台中央生成已提交角色 + 固定 VL 环境因子材质，2026-12-18）
+
+### 结论
+
+- **LXJ-539 完成（选角角色出场：L_CharSelect 97 圆台中央生成已提交角色 + 固定 VL 环境因子材质）**：`ALXJSelectGameMode::Tick` 首次创建选角面板的同一帧调用 `SpawnSelectCharacter`：若 `ULXJFlowSubsystem` 有已提交 `FLXJCharacterDef`（选角面板 5 槽中只有槽 0 有值），就在 97 圆台中心 UE `(12575.63, -11980.05)`、地面 `z=0.29` 生成该角色——只生成所选性别/发型/脸型/武器行：base `SK_CreationBase[W]` 播 `stand_default`（`man.chx`/`woman.chx` 第 1 槽 m001/w001；创建界面的持械站姿是 CCharMake 专用，LXJ-515），发型/脸型 `SetLeaderPoseComponent` follower，武器复用创建表 `PREVIEW_WEAPON_COMPONENTS`（row 0/2/3/4 单静态件挂 `Bone_R`/`Bone_L`、row 5 暗器两静态件挂 `Bip01-R/L-Forearm`、row 1 拳为 Leader Pose follower）；身高/体格缩放 `(Build, Height, Build)`；0.3 s 定时器按 base 包围盒落地（日志 `SELECT: char feet z=0.29 lift=+91.66`）；面向场景中的 `ACameraActor`（PIE 的 SelectScene97Camera，面向 yaw 189.6°，兜底同值）；无 def 只记 `SELECT: stage empty (no committed character)` 不生成。材质按固定渲染器 VL 路径（L117/L118）：每个槽取原 `M_Char_*` 材质 `GetUsedTextures` 的贴图，建运行时 `UMaterialInstanceDynamic`（父 `/Game/Moxiang/M_LZ_97_OBJ_Baked`、`BaseTex`=该贴图、`Factor`=0.1255）并 `SetMaterial`；`M_LZ_97_OBJ_Baked` 补 `used_with_skeletal_mesh=True` + `used_with_nanite=True`（`Tools/build_select_scene97.py::ensure_master_skeletal_usage` 与 `select_scene97_check.py` 同步断言；Interchange 导入的 `SM_CreationWeapon*` Nanite 默认开）。编辑器关卡不变（38 actor、无灯、`L_CharSelect.umap` 未改）。
+- **固定数据调研**（`py Saved/scratch/lxj539_verify_char_data.py`）：`SELECT_CHAR_DATA: PASS (stage centre 12575.63,-11980.05 floor 0.29; camera facing yaw 189.61 (camera->stage off-axis 15.6 deg, 4645 cm, ~3.4% screen height); 97.map lights=0; 52 MODs VL (55 mesh objects, 61 materials, factor 0.12549); assets 51/51)`——`75_bottom_01/02/03` 同心中心/地面来自 `97_arch_colors.json` glTF bounds（UE = `(x,z,y)*100`），相机来自 builder 的 LXJ-536 常量；97.map `GX_LIGHT 0`/`GX_TRIGGER 0`/19 对象/无相机与出生点；52 个创建部件/武器 MOD mesh_flag shade=0/transform=0|0x10/rigid=0 → VL，材质 diffuse=ambient=0xffffff、无 SELF_ILLUMIN → `texture × 32/255 = 0.12549` → Factor 0.1255；C++ 表引用的 51 个资产均存在。
+- **读回**：`LingXuJie.SelectCharCheck` + `Tools/select_char_check.py`（写 `Saved/scratch/select_char_check.txt`）校验演员数、base/hair/face/weapon 网格、LeaderPose、`stand_default` clip 与播放、缩放、位置、脚底（±1.5 cm；待机 clip 包围盒实测摆动 -0.57..+0.32 cm）、面向点积 >0.99（yaw 归一化 0..360）、静态/拳武器挂点与可见性、每槽 MID 父 `M_LZ_97_OBJ_Baked` + `BaseTex` + `Factor`。
+- **验证**：`py Saved/scratch/lxj539_verify_char_data.py` → PASS；`powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1` → `Live coding succeeded`（未重启）；`bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | … actors=38`；浮窗 PIE 无 def：`SELECT_PANEL: PASS failures=0`（slot0=(empty)）、`SELECT_CHAR: PASS no_def actors=0`；PIE 内 `flow.commit_character` 三套 def：男剑 `SELECT_CHAR: PASS actors=3 name=选角校验 sex=0 hair=2 face=1 weapon=0 clip=stand_default feet=-0.33 yaw=189.6 scale=(1.040,0.970,1.040) materials=12/12`、女拳 `SELECT_CHAR: PASS actors=4 name=选角侠女 sex=1 hair=4 face=3 weapon=1 clip=stand_default feet=0.29 yaw=189.6 scale=(0.940,1.060,0.940) materials=7/7`、男暗器 `SELECT_CHAR: PASS actors=3 name=选角暗器 sex=0 hair=7 face=7 weapon=5 clip=stand_default feet=-0.36 yaw=189.6 scale=(1.000,1.000,1.000) materials=12/12`；同 PIE `SELECT_PANEL: PASS failures=0`（slot0=选角暗器）、`SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`；截图 `Saved/Screenshots/LXJ539_select_char_pie.png`（固定机位，圆台中央可见角色）、`LXJ539_select_char_close.png`（探针临时近景相机 5.2 m、FOV 40：男、长袍垂带、右手剑、待机站姿）、`LXJ539_select_char_female_pie.png` / `LXJ539_select_char_female_close.png`（女、双拳套 follower）；`StopPIE` → `lxj536_restore_view.py` → `Status.ps1`：editor 38 actors、camera `11800,-7400,900 yaw -96 pitch 0.0`、windows none；门禁 `log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK`（120 lessons，L119 documented + L120 enforced）。
+- **过程与偏差**：① 首次 Live Coding 失败：unity `Module.LingXuJie.cpp` 重编时 `LXJLoginWidget.cpp(335)` 局部 `UImage* Back` 遮蔽 `LXJHUD.cpp(23)` 匿名命名空间 `const FLinearColor Back` → C4459（用 `Tools/live_coding_console.ps1` 的 PrintWindow 截图读到编译器原文）；改名 `BackImage` 后 `Live coding succeeded`（PID 26240 不变；L119）。② 首次 PIE 后日志出现 `M_LZ_97_OBJ_Baked missing usage flag Nanite!` ×1（修复前那一次，静态武器 mesh Nanite 默认开）→ 母材质补 `used_with_nanite=True`，后续两次 PIE 0 次；旧行按 allowlist 加 1 条（count 1，原因写明修复于本块；L120）。③ 初版脚底容差 0.5 cm 在待机动画摆动下假失败（实测 -0.57..+0.32 cm）→ 容差改 1.5 cm 并记录实测摆动；yaw 归一化到 0..360。④ 近景截图用 PIE 内临时移动场景相机副本（`lxj539_close_view.py`/`lxj539_close_restore.py`，记录并恢复原 transform），不改关卡。
+
+### 官方机制三问
+
+1. **官方机制 / 固定机制**：创建部件库分部件装配——`ASkeletalMeshActor` base + `USkinnedMeshComponent::SetLeaderPoseComponent` follower（发型/脸型/拳）+ 武器 `UStaticMeshComponent::AttachToComponent` 到客户端挂点骨；运行时材质 `UMaterialInstanceDynamic::Create` + `GetUsedTextures` 取原贴图 + `SetTextureParameterValue("BaseTex")`/`SetScalarParameterValue("Factor")`；站位/面向取固定 97.stm 圆盘中心与场景 `ACameraActor`；角色渲染按固定 CN D3D8 固定管线 VL 路径（网格类工厂 shade/transform/rigid → VL，lighting TRUE，material ambient×全局环境光 0xff202020；L117/L118）。
+2. **官方名字**：`ULXJFlowSubsystem::GetCharacterDef`、`SetLeaderPoseComponent`、`UMaterialInstanceDynamic::Create`、`UMaterialInterface::GetUsedTextures`、`UMaterialInstanceDynamic::SetTextureParameterValue/SetScalarParameterValue`、`USkeletalMeshComponent::SetRelativeScale3D/Play/GetSingleNodeInstance`、`ACameraActor`、`FAutoConsoleCommandWithWorld`、`M_LZ_97_OBJ_Baked`、`SK_CreationBase[W]`/`SK_CreationBase[W]stand_default`、`SlateInspectorToolset.SlateInspectorToolset.Screenshot`。
+3. **与旧做法差**：创建预览有 8+8 部件可见性切换与持械站姿（CCharMake 专用）；选角只按已提交 def 生成一套部件 + `stand_default` 待机站姿，材质用运行时 MID 而非受光 `M_Char_*`（97 场景无灯）。
+
+### 验证
+
+```bash
+py Saved/scratch/lxj539_verify_char_data.py
+# 实测：SELECT_CHAR_DATA: PASS (stage centre 12575.63,-11980.05 floor 0.29; camera facing yaw 189.61 (camera->stage off-axis 15.6 deg, 4645 cm, ~3.4% screen height); 97.map lights=0; 52 MODs VL (55 mesh objects, 61 materials, factor 0.12549); assets 51/51)
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 实测：Live coding succeeded（未重启编辑器；首次因 unity C4459 失败 → LXJLoginWidget.cpp Back→BackImage 后成功）
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38
+# 浮窗 PIE（StartPIE PlayMode_InEditorFloating warmup 3）
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测（无 def）：SELECT_PANEL: PASS failures=0 | INFO … slots 5 slot0=(empty)
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测（无 def）：SELECT_CHAR: PASS no_def actors=0 | INFO no committed character; stage empty
+bash Tools/uepy.sh Saved/scratch/select_commit_def.py       # 男 剑 选角校验 sex=0 hair=2 face=1 weapon=0 h=0.35 b=0.70 → travel L_CharSelect
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测：SELECT_CHAR: PASS actors=3 name=选角校验 sex=0 hair=2 face=1 weapon=0 clip=stand_default feet=-0.33 yaw=189.6 scale=(1.040,0.970,1.040) materials=12/12
+bash Tools/uepy.sh Saved/scratch/lxj539_commit_female_kwon.py   # 女 拳 选角侠女 sex=1 hair=4 face=3 weapon=1 h=0.80 b=0.20
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测：SELECT_CHAR: PASS actors=4 name=选角侠女 sex=1 hair=4 face=3 weapon=1 clip=stand_default feet=0.29 yaw=189.6 scale=(0.940,1.060,0.940) materials=7/7
+bash Tools/uepy.sh Saved/scratch/lxj539_commit_male_amki.py     # 男 暗器 选角暗器 sex=0 hair=7 face=7 weapon=5 h=0.5 b=0.5
+bash Tools/uepy.sh Tools/select_char_check.py
+# 实测：SELECT_CHAR: PASS actors=3 name=选角暗器 sex=0 hair=7 face=7 weapon=5 clip=stand_default feet=-0.36 yaw=189.6 scale=(1.000,1.000,1.000) materials=12/12
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测（有 def）：SELECT_PANEL: PASS failures=0 | INFO … slots 5 slot0=选角暗器
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 隔 ~1.5 s 第 2 次
+# 实测（第 2 次）：SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 97.stm/glTF bounds 的圆台中心/地面与相机面向 yaw 复算（52 个部件/武器 MOD 的 VL 分类、diffuse/ambient/无 SELF_ILLUMIN、Factor 0.12549、51 个资产路径）；builder/check 的母材质 skeletal+nanite usage 断言；Live Coding 成功与 PID 不变；PIE 无 def（空舞台）+ 三套 def（男剑 0 / 女拳 1 follower / 男暗器 5 两静态件、不同发型/脸型选项、不同身高体格缩放）的演员/网格/LeaderPose/clip/缩放/位置/脚底/面向/武器/12 或 7 个 MID 槽读回；面板与 97 动画回归；固定机位与近景截图；恢复编辑器机位与窗口状态；门禁与 L119/L120。
+- **盲区**：固定 CN 主 exe 缺失 → 选角状态是否有运行时方向光/动态光未知，角色亮度只按固定渲染器默认全局环境光 0x202020（非 EFFECT、material ambient=0xffffff）→ Factor 0.1255，画面很暗（近景才看得清轮廓/贴图）；客户端选角角色的精确站位/朝向/待机动作（`stand_default` 推断：`man.chx`/`woman.chx` 第 1 槽）/是否显示武器未由客户端行为证实；选角相机 46.45 m 下角色约 3.4% 屏高（近景机位另卡）；只做 UI 槽 0，多角色 5 槽/删除/持久化没做；世界外观/打包未做；无原作选角截图逐像素对照。
+
+### 下一步候选（按可靠性排序）
+
+1. 选角近景机位（character）：固定机位下角色只有约 3.4% 屏高；按 billboard 正向/剖面/圆台/面板让位的既有约束把选角相机收近到圆台角色，并同步 builder/check/截图。
+2. 选角角色亮度证据（character）：在固定 CN `SS3DExecutiveForMuk.dll`/状态代码查是否启用方向光/动态光或角色自发光（Ghidra），有固定证据再改 Factor/材质；当前只按渲染器默认 ambient。
+3. 97 残留近似补齐（character）：wood_lamp01 Cone01 VL 加性火槽拆 MIC/Factor 0.1255；fire billboard UE 深度写入 vs 固定写 z；titan 双原始材质槽拆分（需重导 glTF，>12 资产走 commandlet/关编辑器）。
+4. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 +180 对非零角应为 180−deg(angle)。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、登录图 94 场景资料未导入、世界玩家外观/持械动作、多角色 5 槽/持久化、打包/cook。
