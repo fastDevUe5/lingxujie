@@ -15653,3 +15653,55 @@ py Tools/preflight.py
 1. 请 owner 看新截图 `Saved/Screenshots/LXJ536_select_scene97_pie.png` / `LXJ536_select_scene97_view.png` 确认南向北机位观感；如还不对，请指出具体是（色调/亮度/物件/UI 面板位置/角色/其他）。
 2. 选角角色出场（若需要）：按 UI 5 槽在圆台舞台中央生成角色（数据/机位另卡）；fire 逐 actor Phase / fire 大小亮度核对；wood_lamp01 机位核对；VCL Gain/天空/雾细化。
 3. `map17/103` 非零角 yaw 复核；仍 blocked：气泡文字/字体、登录 94 场景、世界玩家外观、打包。
+
+## 579. LXJ-537 完成：L_CharSelect 按固定 D3D8 固定管线重做材质光照（伽马空间调制 + 去自造日光 + VL 环境因子，2026-12-18）
+
+### 结论
+
+- **LXJ-537 完成（`L_CharSelect` 按固定客户端 D3D8 固定管线重做材质光照）**：复查固定 CN 渲染器 `/client/SS3DRendererForMuk.dll`（sha `75d65e76…`，PE32，内部名 `4DyuchiGXRenderer.dll`，imports `d3d8.dll`）：ghidra `FUN_6400d3a0` 初始化调用 `SetAmbientColor(0xff202020)`；机制副本 `VLSMeshObject.cpp:154-210`（static VLS：lighting FALSE、stage0 MODULATE texture×vertexcolor、stage1 DISABLE）、`VLMeshObject.cpp:199,249,266-356`（VL：lighting TRUE、`SetMaterial` 用 MOD 材质字段、两 stage MODULATE）、`MaterialManager.cpp:211-256`（MOD diffuse/ambient/specular→`D3DMATERIAL8`、`SELF_ILLUNUM=0x10000000` 才置 Emissive=白）、`CoD3DDevice.cpp:1632-1649`（mesh_flag ALIGN_VIEW→billboard、RIGID→VLS、否则 VL）。
+- **改动**：① arch 母材质 `M_LZ_97_ARCH_Baked` 改伽马空间 `Emissive(linear)=pow(saturate(pow(BaseTex,1/2.2)×VertexColor.RGB×Gain 1.0),2.2)`（旧图时原位清空重建；旧 UE 线性 `BaseTex_lin×VCL` 把低 VCL 区域相对提亮 `x^(1-1/2.2)` 且压平对比 → 亮绿纸片“乱”）。② 移除 LXJ-527 自造日光 4 件套（Sun/SkyLight/SkyAtmosphere/HeightFog；固定 `97.map` `GX_LIGHT 0`、无天空/雾）→ actor 42→38、lights=0、背景引擎默认清屏黑。③ 新母材质 `M_LZ_97_OBJ_Baked`（Opaque、Unlit、two-sided；`BaseTex^(1/2.2)×Factor→saturate→^2.2`，`BaseTex`/`Factor=1.0`），4 个非加法对象 MIC 改父到它：`titana_v3_c` Factor **0.0425**（`97_titan_mang.mod` mesh c flag 0x10 VL；材质两条倒序映射：142 面→ambient `0x7a7a7a`(122)，66 面→`0x0a0a0a`(10)；面加权 `((142×122+66×10)/(208×255))×(32/255)=0.04255`，glTF 合并同贴图材质后单 MIC 面加权近似）、`dg_lamp04/lamp_wood/lamp_wood2` **0.1255**（`wood_lamp01.mod` VL 网格 material ambient `0xffffff` → `32/255=0.12549`）。fire（`fire.mod pf00` flag 0x30）、star_001（`mindle01..05` flag 0x9e000030）、wood_lamp01 `pf00` flag 0xbc000030 均为 ALIGN_VIEW billboard（`CBillBoardObject` 未反编译）；`star_001.mod` 材质 flag `0x10000104` 含 `SELF_ILLUNUM` 与 raw additive 一致；fire/star 保持既有 `M_LZ_97_OBJ_FireCard`/`M_LZ_97_OBJ_Additive` 不改。④ `select_scene97_check.py` 增加无灯/无灯类 actor、38 actors、arch/obj 伽马图（Power≥2 含 1/2.2 与 2.2、Saturate、Multiply、参数）、4 MIC 父与 Factor 读回。⑤ 执行中修正卡片初稿误读：`0x0a0a0a` 曾被当成 `0xa0a0a0` 且漏乘全局环境光（初取 0.5257/1.0），由固定数据探针纠正为 0.0425/0.1255。
+- **验证**：独立数据探针 `py Saved/scratch/lxj537_verify_fixed_pipeline.py` → `SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 imports d3d8.dll 4DyuchiGXRenderer init ambient 0xff202020; 97.map lights=0; titana_v3_c factor=0.04255 (142x0x7a+66x0x0a); lamp factor=0.12549; fire/star/wood pf00 billboards)`；编辑器内重摆 `bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)`（日志 `created baked object master M_LZ_97_OBJ_Baked … gamma-space`、`obj titana_v3_c baked Factor -> 0.0425`、`lamp_* baked Factor -> 0.1255`、`lights: none (97.map GX_LIGHT 0…)`；过程偏差：`set_material_instance_scalar_parameter_value` 本绑定成功也返回 False，改读回校验）；读回 `bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38`。浮窗 PIE：`lxj532_pie_anim_check.py` 两次 → `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0`；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；新 PIE 窗 w75 截图 `Saved/Screenshots/LXJ537_select_scene97_pie.png`（794,335 B），编辑器视口 `CaptureViewport`（相机 C1）`Saved/Screenshots/LXJ537_select_scene97_view.png`（541,194 B）：暗洞窟、左神龛火池/火灯笼、右蓝水晶 L181 法坛、绿符文洞壁、圆台龙纹居中、静态 Titan 居中偏左；动态披风（VL ambient 因子 0.0425）几乎融入暗部。`StopPIE` → `lxj536_restore_view.py` 恢复机位 → `Status.ps1`：editor 38 actors、camera `11800,-7400,900 yaw -96 pitch 0.0`、windows none。门禁：`log_scan RESULT 0`（`LogHttp:` 旧上限 100 被超：实测本编辑器会话 MCP 调用触发离线 POST `api.openai.com/v1/chat/completions` 重试，54 min 128 条 `Retry 1`，已在 allowlist reason 写明并把上限 100→300，非工程缺陷）、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK`（117 lessons，L117 enforced measured）。
+
+### 官方机制三问
+
+1. **固定/官方机制**：固定客户端 = D3D8 固定管线（VLS 静态顶点色/烘焙光 8-bit 伽马调制；VL 动态网格 `D3DRS_LIGHTING TRUE` + `D3DRS_AMBIENT` 全局环境光 × 材质 ambient；无灯时无方向光项）；UE 侧官方机制 = 一个 `UMaterial`（Unlit，Emissive 输出线性）+ `UMaterialInstanceConstant` 标量参数，仍用官方 Python 资产/关卡重建、PIE `SlateInspector` 与 `CaptureViewport` 验证。
+2. **官方名字**：`SS3DRendererForMuk.dll`（内部 `4DyuchiGXRenderer.dll`）、`D3DRS_AMBIENT`/`SetAmbientColor(0xff202020)`、`MaterialEditingLibrary`、`M_LZ_97_ARCH_Baked`、`M_LZ_97_OBJ_Baked`、`EditorToolset.EditorAppToolset.CaptureViewport`、`SlateInspectorToolset.Snapshot/Screenshot`。
+3. **与原做法差**：旧材质用 UE 线性空间乘（未还原 8-bit 伽马）、旧场景有自造日光 4 件套、旧对象材质仍是 UE 受光材质；已按固定管线改为伽马图/无灯/VL 环境因子。
+
+### 验证
+
+```bash
+py Saved/scratch/lxj537_verify_fixed_pipeline.py
+# 实测：SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 imports d3d8.dll 4DyuchiGXRenderer init ambient 0xff202020; 97.map lights=0; titana_v3_c factor=0.04255 (142x0x7a+66x0x0a); lamp factor=0.12549; fire/star/wood pf00 billboards)
+bash Tools/uepy.sh Tools/build_select_scene97.py
+# 实测：SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18 materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)
+bash Tools/uepy.sh Tools/select_scene97_check.py
+# 实测：SELECT_SCENE97: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 浮窗 PIE 第 1 次
+bash Tools/uepy.sh Saved/scratch/lxj532_pie_anim_check.py   # 隔 ~1 s 第 2 次
+# 实测（第 2 次）：SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10 problems=0
+bash Tools/uepy.sh Tools/select_panel_check.py
+# 实测：SELECT_PANEL: PASS failures=0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 CN 渲染器 PE/hash/imports、ghidra 初始化 `SetAmbientColor(0xff202020)`、97.map lights=0、4 个 MOD 的 mesh_flag/材质 ambient/flag/面组数、billboard 与 VL 分类；独立数据探针复算 Factor；builder/check 读回（arch 母材质伽马节点与指数、对象母材质 Unlit/Opaque/two_sided/BaseTex/Factor=1.0/Power/Saturate/Multiply、4 MIC 父+Factor、无灯 actor/类、38 actors、18 arch 三角数=11059/顶点色/MIC/相机、19 对象/2 动画/10 SkeletalMeshActor）；PIE 动画 10/10 + 面板 PASS；两张最终截图目视；恢复视口；门禁全绿与 L117。
+- **盲区**：未反编译固定 CN `SS3DRendererForMuk.dll` 的 VL render 与 billboard render 函数（机制来自台服源码审计副本，仅解释调用链，数值全取固定 CN 数据）；未证明 97 场景运行期没有覆盖 ambient/emissive 或启用全局方向光（主客户端 exe 不在固定包内）；`titana_v3_c` 两原始材质面组共用单 UE MIC，Factor 0.0425 为面加权近似（动态披风在暗场几乎不可见）；fire/star/wood `pf00` billboard 亮度沿用既有 map17 fire 设置（emissive 1.6）与 raw additive，未按 billboard 源码逐项验证；Gain 1.0 为 1× modulate；清屏黑为默认推断；无原作选角截图逐像素对照；未改 C++/未打包。
+
+### 下一步候选（按可靠性排序，无需 owner 分类）
+
+1. 精确固定管线补齐（character）：反编译固定 CN 渲染器 `SS3DRendererForMuk.dll` 的 VL render / billboard render 与材质状态设置（或从其他固定客户端文件找场景 ambient/emissive/方向光覆盖），核实 titan 0.0425 近黑是否原作实际、是否需把 titan 两原始面组拆成两个 MIC/材质槽（需重导 glTF，按 >12 资产走 commandlet）、fire/star billboard 亮度与 fire 原始 SubUV/alpha。
+2. 选角角色出场（character）：按 UI 5 槽在圆台舞台中央生成角色（数据/近景机位另卡）；fire 逐 actor Phase/亮度；wood_lamp01 机位与外观核对。
+3. `map17/103` 非零角摆放 yaw 复核（map_rebuild）：旧 +180 对非零角应为 180−deg(angle)。
+4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、登录图 94 场景资料未导入、世界玩家外观/持械动作、打包/cook。
+
+### 过程与偏差
+
+- 卡片初稿把 `97_titan_mang.mod` material[1] ambient `0x0a0a0a` 误读为 `0xa0a0a0` 且漏乘全局环境光 `0xff202020`，给出 0.5257/1.0；执行中用独立探针按固定文件原始字节复算并修正为 0.0425/0.1255，卡片目标/检查/文档已同步改，教训写入 L117。
+- `MaterialEditingLibrary.set_material_instance_scalar_parameter_value` 在本绑定成功时也返回 False（实测读回 0.5257 已生效），builder 改为写入后读回比较；未用返回值判失败。
+- `log_scan` 报 `LogHttp: Retry 1 on https://api.openai.com/v1/chat/completions` x128 超旧上限 100；日志实测为本编辑器会话 MCP/automation 调用触发离线 OpenAI chat 重试（当前 54 min 128 条，SemanticSearch 报告两个 API key 缺失），非工程错误；更新 `Assets/Map/log_allowlist.json` 该条 reason/date/count（100→300 会话上限）后 `log_scan RESULT 0`。
