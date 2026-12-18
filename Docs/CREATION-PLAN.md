@@ -406,3 +406,10 @@ w11210 `node_matrix` 与女性骨绑定不等（按客户端公式原样，握�
 `Tools/select_panel_check.py`；`run_tests.sh` 23/0；浮窗 PIE 有/无 def 检查 + SlateInspector 真实点击四种按钮日志 + 截图
 `LXJ521_select_panel.png`/`LXJ521_select_nodef.png`。盲区：选角场景 97 背景未建（仍空图+日光）、无多角色/删除/持久化、静态图与
 标签语义未核实、`#MOVEABLE 1` 拖动/按钮音效未做。证据见第 563 节。
+
+**登录面板数据落盘（LXJ-522，2026-12-18 实测）**：固定客户端 `Image/InterfaceScript/IDDlg.bin`（sha `4e6cbd94…`、decoded sha
+`e5531d5d…`）与 `Image/image_msg.bin` 解码落盘为 `Assets/UI/char_login/IDDlg.decoded.txt` + `char_login_layout.json`
+（`Tools/prepare_login_ui.py`，`--check` 可复算；`CHAR_LOGIN_UI_PREPARE: PASS`），独立探针 `Saved/scratch/lxj522_verify.py`
+`LOGIN_UI_VERIFY: PASS`；含 `$DLG MT_LOGINDLG 197×150`、标题 连接、标签 账号/密码、2 输入框（密码 `#SECRET 1`）、按钮 登录/取消
+及三态 atlas 矩形。盲区：`#SCREENBASE 5` 居中锚为数值推断；不含 UI（LXJ-523 做 `ULXJLoginWidget`）；无真实账号认证/服务器/退出流程。
+证据见第 564 节。

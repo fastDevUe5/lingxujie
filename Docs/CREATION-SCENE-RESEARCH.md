@@ -970,3 +970,17 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   创建角色 → `SELECT: button create -> character creation`（`FLOW: travel` 对应地图）；截图 `LXJ521_select_nodef.png`。
 - 盲区：背景仍是空图 + 日光（97 号地图未建）；无 5 真实角色槽/删除/持久化/服务端（删除与槽 1–4 禁用）；静态图与标签语义未从源码
   核实；`#MOVEABLE 1` 拖动、按钮音效未做；无原作截图逐像素对照。证据见第 563 节。
+
+## 22. LXJ-522：登录面板数据落盘（`IDDlg.bin` + `image_msg.bin`，2026-12-18 实测）
+
+- 固定客户端只读解码：`Image/InterfaceScript/IDDlg.bin`（sha `4e6cbd94…`，decoded sha `e5531d5d…`，CMHFile version 20152059
+  type 42 cp949）+ `Image/image_msg.bin`（sha `bf81d0d0…`，decoded sha `185524df…`）：文本 170 连接 / 23 账号 / 24 密码 / 25 登录 /
+  224 取消；`$DLG MT_LOGINDLG` `197×150`、`#POINT 412 279 197 150`、`#SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30`、
+  `#BASICIMAGE (0 702 0 899 150)`、3 `$STATIC`、2 `$EDITBOX`（`MT_IDEDITBOX` / `MT_PWDEDITBOX` `#SECRET 1`）、2 `$BTN`
+  （`MT_OKBTN` 登录 / `MT_ENDBTN` 取消，三态 `(791,152)-(847,209)`）；图集 page 0 已在用 `/Game/UI/CharMake/T_CharMakeAtlas`。
+- `Tools/prepare_login_ui.py` 写 `Assets/UI/char_login/IDDlg.decoded.txt` + `char_login_layout.json`，`--check` 逐字节复算：
+  `CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)`；独立探针
+  `py Saved/scratch/lxj522_verify.py` → `LOGIN_UI_VERIFY: PASS (IDDlg 197x150, texts 170/23/24/25/224, 3 statics, 2 editboxes, 2 buttons)`。
+- 本卡不改 C++/UMG；登录面板 UMG（`ULXJLoginWidget`、`L_Login`、登录按钮走现有 `StartCharMake`、取消禁用）是下一张 LXJ-523。
+- 盲区：`#SCREENBASE 5` 居中锚只是由 `#POINT 412 279` 与 1024×768 的算术推断，未从客户端源码证实；`#TEXTALIGN 1`/`#TEXTXY`/
+  `#EDITSIZE`/`#MOVEABLE 1`/`#BTNCLICKSOUND` 未验证；无原作登录界面截图逐像素对照；未做账号认证/服务器/打包。

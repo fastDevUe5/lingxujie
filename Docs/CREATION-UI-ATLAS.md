@@ -219,6 +219,37 @@ bash Tools/uepy.sh Tools/select_panel_check.py        # 有 def（flow commit �
   （槽 1–4 禁用、删除禁用、连接无 def 拒绝）；右/左静态图与标签 27「选择角色」的客户端运行时语义（槽位名/翻页？）未从源码
   核实，只按脚本原值摆放；`#MOVEABLE 1` 拖动未做；`#BTNCLICKSOUND` 未做；无原作截图逐像素对照。
 
+## 3g. 登录面板：`Image/InterfaceScript/IDDlg.bin`（LXJ-522，2026-12-18）
+
+- 来源（固定客户端只读）：`Image/InterfaceScript/IDDlg.bin` CMHFile `version=20152059 type=42`（cp949）sha256
+  `4e6cbd94006bb1d5e0160dd64ad5f24ca7c8bd91dca78e087d978eaa7295c418`，decoded sha256
+  `e5531d5dfb084226af6049efd0c21309f6ce6bb15f2ba87c44a9641cc0324a91`（1604 bytes / 1598 chars）；
+  文本 id 取自 `Image/image_msg.bin`（sha256 `bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8`，
+  decoded sha256 `185524df0360608fb353cc85c7ca72cd8d5db5e71b50e86da551c634f57028a0`）：
+  170 连接、23 账号、24 密码、25 登录、224 取消。
+- 落盘（`Tools/prepare_login_ui.py`，`--check` 可复算）：`Assets/UI/char_login/IDDlg.decoded.txt`（解码文本，UTF-8 LF）与
+  `Assets/UI/char_login/char_login_layout.json`（源哈希 + 原始常量 + 解析文本）。
+  ```bash
+  py Tools/prepare_login_ui.py --check
+  # 实测：CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)
+  py Saved/scratch/lxj522_verify.py
+  # 实测：LOGIN_UI_VERIFY: PASS (IDDlg 197x150, texts 170/23/24/25/224, 3 statics, 2 editboxes, 2 buttons)
+  ```
+- 脚本原值（`$DLG MT_LOGINDLG`）：
+  - `#POINT 412 279 197 150`、`#SCREENBASE 5 #WINDOWBASE 5 #OFFSET 0 -30`、`#CAPTIONRECT 0 0 197 19`、
+    `#BASICIMAGE (0 702 0 899 150)`、`#MOVEABLE 1`、`#ACTIVE 0`；
+  - `$STATIC`：标题 `(15,3,0,0)` `#TEXT 170`（连接，`#FGCOLOR 255 255 255`、`#FONTIDX 2`、`#SHADOW 1`、`#SHADOWCOLOR 10 10 10`、
+    `#SHADOWTEXTXY 1 1`）；标签 `(20,42,30,18)` `#TEXT 23`（账号，`#TEXTALIGN 1`）；标签 `(20,74,30,18)` `#TEXT 24`（密码，`#TEXTALIGN 1`）；
+  - `$EDITBOX`：`MT_IDEDITBOX` `(58,41,120,21)` `#EDITSIZE 300 200` `#TEXTCOLOR 255 255 255 255 255 255` `#FUNC MT_EditReturnFunc`；
+    `MT_PWDEDITBOX` `(58,73,120,21)` `#EDITSIZE 100 16` `#SECRET 1` `#TEXTCOLOR 255 255 255 255 255 255` `#FUNC MT_EditReturnFunc`；
+    两者 `#BASICIMAGE (0 852 195 972 216)`（120×21）；
+  - `$BTN`：`MT_OKBTN`/`MT_LogInOkBtnFunc` `(37,114,56,19)` `#BTNTEXT 25 225 225 225 …` `#TEXTXY 11 4` `#TEXTALIGN 2`；
+    `MT_ENDBTN`/`MT_ExitBtnFunc` `(107,114,56,19)` `#BTNTEXT 224 225 225 225 …` `#TEXTXY 16 4` `#TEXTALIGN 2`；三态图
+    `(791,152)-(847,171)` / `(791,171)-(847,190)` / `(791,191)-(847,209)`。
+- **锚点推断（未从客户端源码证实）**：`#SCREENBASE 5` 记为居中锚：`(1024-197)/2 ≈ 412`、`(768-150)/2 - 30 = 279` 与 `#POINT`
+  吻合；LXJ-523 将按 anchors/alignment `(0.5,0.5)`、position `(0,-30)` 摆放。`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/`#MOVEABLE 1`/
+  `#BTNCLICKSOUND` 的运行时语义未验证；本卡只做数据落盘，不建 UI（LXJ-523）。
+
 ## 4. 还没解决
 
 - **字体**：`#FONTIDX 2` 对应的字体/字号没有从固定客户端解出；固定客户端没有 `.ttf/.otf/.fnt`（研究区清单结论），`MHCN.ini` 是不透明字节流；扫描散装 exe/dll 只查到启动器的字体名（`MHExecuter.exe` 的 Arial、`MHAutoPatch.exe` 的 宋体/MS Shell Dlg），**没有找到游戏内字体名**。很可能是 Windows 系统字体（**假设**，未证实）。现在用引擎默认字体。

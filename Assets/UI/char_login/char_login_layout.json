@@ -1,0 +1,241 @@
+{
+  "source": {
+    "script": "Image/InterfaceScript/IDDlg.bin",
+    "script_sha256": "4e6cbd94006bb1d5e0160dd64ad5f24ca7c8bd91dca78e087d978eaa7295c418",
+    "decoded_sha256": "e5531d5dfb084226af6049efd0c21309f6ce6bb15f2ba87c44a9641cc0324a91",
+    "message_table": "Image/image_msg.bin",
+    "message_decoded_sha256": "185524df0360608fb353cc85c7ca72cd8d5db5e71b50e86da551c634f57028a0",
+    "message_sha256": "bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8"
+  },
+  "dialog": {
+    "id": "MT_LOGINDLG",
+    "point": [
+      412,
+      279,
+      197,
+      150
+    ],
+    "screen_base": 5,
+    "window_base": 5,
+    "offset": [
+      0,
+      -30
+    ],
+    "plate": {
+      "page": 0,
+      "rect": [
+        702,
+        0,
+        899,
+        150
+      ]
+    },
+    "caption_rect": [
+      0,
+      0,
+      197,
+      19
+    ],
+    "moveable": 1,
+    "active": 0
+  },
+  "texts": {
+    "170": "连接",
+    "23": "账号",
+    "24": "密码",
+    "25": "登录",
+    "224": "取消"
+  },
+  "title": {
+    "point": [
+      15,
+      3,
+      0,
+      0
+    ],
+    "text_id": 170,
+    "align": null
+  },
+  "labels": [
+    {
+      "point": [
+        20,
+        42,
+        30,
+        18
+      ],
+      "text_id": 23,
+      "align": 1
+    },
+    {
+      "point": [
+        20,
+        74,
+        30,
+        18
+      ],
+      "text_id": 24,
+      "align": 1
+    }
+  ],
+  "editboxes": [
+    {
+      "id": "MT_IDEDITBOX",
+      "func": "MT_EditReturnFunc",
+      "point": [
+        58,
+        41,
+        120,
+        21
+      ],
+      "image": {
+        "page": 0,
+        "rect": [
+          852,
+          195,
+          972,
+          216
+        ]
+      },
+      "edit_size": [
+        300,
+        200
+      ],
+      "text_color": [
+        255,
+        255,
+        255
+      ],
+      "secret": false
+    },
+    {
+      "id": "MT_PWDEDITBOX",
+      "func": "MT_EditReturnFunc",
+      "point": [
+        58,
+        73,
+        120,
+        21
+      ],
+      "image": {
+        "page": 0,
+        "rect": [
+          852,
+          195,
+          972,
+          216
+        ]
+      },
+      "edit_size": [
+        100,
+        16
+      ],
+      "text_color": [
+        255,
+        255,
+        255
+      ],
+      "secret": true
+    }
+  ],
+  "buttons": [
+    {
+      "id": "MT_OKBTN",
+      "func": "MT_LogInOkBtnFunc",
+      "point": [
+        37,
+        114,
+        56,
+        19
+      ],
+      "text_id": 25,
+      "text_xy": [
+        11,
+        4
+      ],
+      "text_align": 2,
+      "text_color": [
+        225,
+        225,
+        225
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          791,
+          152,
+          847,
+          171
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          791,
+          171,
+          847,
+          190
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          791,
+          191,
+          847,
+          209
+        ]
+      },
+      "text": "登录"
+    },
+    {
+      "id": "MT_ENDBTN",
+      "func": "MT_ExitBtnFunc",
+      "point": [
+        107,
+        114,
+        56,
+        19
+      ],
+      "text_id": 224,
+      "text_xy": [
+        16,
+        4
+      ],
+      "text_align": 2,
+      "text_color": [
+        225,
+        225,
+        225
+      ],
+      "normal": {
+        "page": 0,
+        "rect": [
+          791,
+          152,
+          847,
+          171
+        ]
+      },
+      "over": {
+        "page": 0,
+        "rect": [
+          791,
+          171,
+          847,
+          190
+        ]
+      },
+      "press": {
+        "page": 0,
+        "rect": [
+          791,
+          191,
+          847,
+          209
+        ]
+      },
+      "text": "取消"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-522（character · 登录面板数据落盘：`IDDlg.bin` + `image_msg.bin` → `Assets/UI/char_login` + `--check`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`4b70a98`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -100,7 +100,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：待收尾；验收：待填。
-- 修改：新增 `Tools/prepare_login_ui.py`、`Assets/UI/char_login/IDDlg.decoded.txt`、`char_login_layout.json`；文档更新。
-- 盲区：居中锚为数值推断；布局语义未验证；UI 在 LXJ-523。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 564 节 / `Docs/CREATION-UI-ATLAS.md` §3g。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 564 节；验收：PASS（`CHAR_LOGIN_UI_PREPARE: PASS (IDDlg 197x150, 2 editboxes, 2 buttons, texts 170/23/24/25/224)`；`LOGIN_UI_VERIFY: PASS (IDDlg 197x150, texts 170/23/24/25/224, 3 statics, 2 editboxes, 2 buttons)`；源 sha 4e6cbd94…/bf81d0d0…；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Tools/prepare_login_ui.py`、`Assets/UI/char_login/IDDlg.decoded.txt`、`char_login_layout.json`；文档 `CREATION-UI-ATLAS` §3g、`CREATION-SCENE-RESEARCH` §22、`CREATION-PLAN`。
+- 盲区：`#SCREENBASE 5` 居中锚为 `#POINT` 算术推断；`#TEXTALIGN 1`/`#TEXTXY`/`#EDITSIZE`/`#MOVEABLE 1`/`#BTNCLICKSOUND` 语义未验证；UI 在 LXJ-523；无原作截图/认证/服务器。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 564 节 / `Docs/CREATION-UI-ATLAS.md` §3g / `Saved/scratch/lxj522_verify.py`。
