@@ -587,3 +587,14 @@ check PASS（actors=38 lights=none）；PIE 动画 10/10 + 面板 PASS；截图 
 MCP 调用触发离线 OpenAI chat 重试，54 min 128 条）、`preflight ready`。盲区：未反编译 CN 渲染器 VL/billboard render、
 场景运行期是否覆盖 ambient/emissive/方向光未知（主 exe 缺失）；titan 两原始材质共用单 MIC 加权近似；无原作截图对照；
 未改 C++/未打包。证据见第 579 节。
+
+**LXJ-538 97 选角场景固定 CN 渲染器复核与 billboard 修正（2026-12-18 实测）**：反汇编固定 CN `SS3DRendererForMuk.dll` 核实
+网格工厂（0x6400ecf0：shade3→CLM/ALIGN_VIEW 0x30→BillBoard vtable 0x6403f80c/rigid 0x100→VLS 0x6403f628/else VL 0x6403f5fc）、
+三 Render（slot6：VL 0x64004450 lighting TRUE + D3DMATERIAL8 + SELF_ILLUMIN(0x80)→Emissive=Diffuse + stage0/1 MODULATE；
+VLS 0x64005300 lighting FALSE + stage0 MODULATE/stage1 DISABLE；BillBoard 0x6400a2a0 lighting 不开 + stage0 MODULATE/
+stage1 DISABLE + FVF 0x102 无 diffuse 白 + 原始贴图×α additive 静态）；`97.map` EFFECT(0x2) 实测 14/19 行（titan、west 4 fire、
+star×8、wood）→ VL 材质 Emissive=Diffuse：`titana_v3_c` Factor 修正 0.1327（0x171717 + ambient 0x7a/0x0a × 0x20/255 面加权
+0.132745）、lamps Factor 修正 1.0；`M_LZ_97_OBJ_Additive` 改伽马α图 `pow(saturate(pow(BaseTex,1/2.2)×BaseTex.A),2.2)`；
+fire 槽直绑 additive MIC（静态原始 UV×α additive，不再用 LXJ-530 FireCard SubUV/1.6/fade，旧资产保留不用）。探针/构建/
+读回 PASS（`SELECT_SCENE97_FIXED_PIPELINE: PASS (... effects=14/19 ... titana_v3_c factor=0.13275 ... lamps factor=1.0 ... billboard raw static texture*alpha additive)`、`SELECT_SCENE97_BUILD: PASS (… actors=38 saved=True)`、`SELECT_SCENE97: PASS failures=0 | … lights=none … actors=38`）；PIE 动画 10/10 + 面板 PASS；截图 `LXJ538_select_scene97_view.png`（542,718 B）/`LXJ538_select_scene97_pie.png`（796,902 B）；恢复机位；`log_scan RESULT 0`、`preflight ready`。盲区：EFFECT self-illum 调用链用机制副本+固定 flags；VL 8-bit 舍入未模拟；
+titan 单 MIC 加权近似；wood cone VL 加性槽与 fire UE 无 z-write 未拆；无原作截图对照；未改 C++/未打包。证据见第 580 节。

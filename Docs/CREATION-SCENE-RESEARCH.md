@@ -1659,3 +1659,66 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   CN 数据）；未证明 97 场景运行期没有覆盖 ambient/emissive 或启用全局方向光（主客户端 exe 不在固定包内）；`titana_v3_c`
   两原始材质面组共用单 UE MIC，Factor 0.0425 为面加权近似；fire/star/wood pf00 billboard 亮度沿用既有 map17 fire
   设置，未按 billboard 源码逐项验证；Gain 1.0 为 1× modulate；清屏黑为默认推断；无原作选角截图逐像素对照；未改 C++/未打包。
+
+## 38. LXJ-538：固定 CN `SS3DRendererForMuk.dll` VL/VLS/BillBoard 渲染路径复核 + 97 对象 EFFECT 自发光与 billboard 材质修正（2026-12-18 实测）
+
+- 背景：LXJ-537 用台服源码机制副本推断渲染路径并把 titan/lamp 环境因子取 0.0425/0.1255、fire 沿用 map17 FireCard。本卡用固定 CN
+  `SS3DRendererForMuk.dll`（sha `75d65e76…`）反汇编（Ghidra 项目 `Saved/scratch/ghidra_renderer2/Renderer2`，JDK
+  `C:\Tools\jdk25\jdk-25.0.5.1+2`；证据 `Saved/scratch/lxj538_decomp*.txt`、`lxj538_ranges.txt`、`lxj538_scanpush.txt`、
+  `lxj538_vtablecalls.txt`、`lxj538_createmesh.txt`、`lxj538_ctors.txt`、`lxj538_funcs*.txt`）核实：
+  - **网格对象工厂 `0x6400ecf0`**：`(flags&0xF)==3` → alloc 0x94/ctor `0x64001ba0`（CLM）；`(flags&0xF0)==0x30` → alloc 0x68/ctor
+    `0x6400a0e0`（CBillBoardObject，vtable `0x6403f80c`，写入字节 `c7 06 0c f8 03 64`）；rigid `0x100` → alloc 0xb8/ctor
+    `0x64004f80`（CVLSMeshObject，vtable `0x6403f628`）；否则 alloc 0x5c/ctor `0x64003cf0`（CVLMeshObject，vtable `0x6403f5fc`）。
+    三张 vtable slot6(+0x18)=Render：`0x64004450`（VL）、`0x64005300`（VLS）、`0x6400a2a0`（BillBoard）。
+  - **VL Render `0x64004450`**：`D3DRS_LIGHTING TRUE`（`0x6400480c` 字节 `6a 01 68 89 00 00 00 55 ff 92 c8 00 00 00`）；
+    `D3DRS_NORMALIZENORMALS TRUE`；按面组从材质结构 +0x24 拷贝 17 dword `D3DMATERIAL8`；无 `SELF_ILLUMIN` 属性(bit 0x2) 时，
+    若渲染标志 `RENDER_TYPE_SELF_ILLUMIN`(0x80) 置位 → Emissive=Diffuse（`0x640048e5` `f6 40 68 02` + `0x640048eb`
+    `8a 84 24 a0 01 00 00 84 c0`），否则 Emissive=renderer+0x400（ctor `FUN_6400fe00` 清零 `param_1[0x100..0x102]`=0）；
+    `SetMaterial`（dev vtable +0xa8）、`BeginAlphaMeshObject(2,dwAlpha)`、stage0/1 `COLOROP=MODULATE(4)`（`0x640049f4`/`0x64004a0b`）；
+    结束 `D3DRS_LIGHTING FALSE`（`0x64004c22`）。
+  - **VLS Render `0x64005300`**：`ALPHABLEND FALSE`、stage0 `COLOROP=MODULATE(4)`（`0x64005368`）、stage1 `COLOROP=DISABLE(1)`
+    （`0x640053ae`）；无 LIGHTING TRUE（函数体无 `6a 89`）；仅 SELF_ILLUMIN 属性才 SetMaterial；结束 LIGHTING FALSE。证实 arch
+    伽马 1× 顶点色调制。
+  - **BillBoard Render `0x6400a2a0`**：stage0 `COLOROP=MODULATE(4)`（`0x6400a33b`）、stage1 `COLOROP=DISABLE(1)`
+    （`0x6400a348` 一带）；函数体无 LIGHTING TRUE（init `0x6400d3ad` 已 `SetRenderState(0x89,0)`）；VB 由 `FUN_6400a5b0` 调
+    `FUN_640067b0(stride 0x14, usage 8, FVF 0x102, pool 1)` 创建（FVF=XYZ|TEX1，无 diffuse → `D3DTA_DIFFUSE` 默认白），
+    SetMaterial 在 lighting off 下不影响颜色；输出 = 原始贴图 RGB × 贴图 α，additive 材质 flag `0x104` 走 `BeginAlphaMeshObject(1)`
+    的 `SRCALPHA/ONE`；**无 UV 动画/SubUV、无 emissive 倍率、无底边淡出**；meshFlag<0 时 `ZWRITEENABLE FALSE`
+    （star/wood pf00 `0x9e000030`/`0xbc000030`，fire `0x30` 否）。
+- **EFFECT(0x2) 自发光改正**：固定 `97.map` 19 行 flags 实测 **14/19 行带 `0x2`**（titan `1000002`、west 4 fire `1000002`、
+  star×8 `1000006`、wood `1000002`；east 4 fire flags=0、star L30 flags=0）。客户端机制 `GXObject.cpp:107,112-115,214-225`：
+  `GXOBJECT_CREATE_TYPE_EFFECT → EnableAsEffect() → EnableSelfIllumin()`（渲染标志 |= `RENDER_TYPE_SELF_ILLUMIN` 0x80）；VL Render
+  因此对非 SELF_ILLUMIN 材质置 Emissive=Diffuse：
+  - `titana_v3_c` 两条材质（倒序 g_mtl 映射）：mat0 diffuse 0x171717(23)+ambient 0x7a7a7a × 0x20/255 → `0.150235`（142 面）；
+    mat1 diffuse 0x171717 + ambient 0x0a0a0a × 0x20/255 → `0.095117`（66 面）；面加权 `0.132745` → **Factor 0.1327**
+    （替换 LXJ-537 的 0.0425）。
+  - `dg_lamp04`/`lamp_wood`/`lamp_wood2` diffuse=ambient=0xffffff → `1 + 32/255 = 1.1255` clamp 1.0 → **Factor 1.0**（替换 0.1255）。
+- **billboard 材质修正**：`M_LZ_97_OBJ_Additive` 改为伽马空间 α 调制 `Emissive(linear)=pow(saturate(pow(BaseTex.RGB,1/2.2) ×
+  BaseTex.A),2.2)`（additive unlit two-sided，不设 disable_depth_test；旧图原位清空重建）；`fire` 槽去掉 FireCard override，
+  直接绑 `M_LZ_97_OBJ_SKULL_FLAME01`（`M_LZ_97_OBJ_Additive` + `T_LZ_97_OBJ_SKULL_FLAME01`）——原始静态 UV 子区单帧 × α
+  additive，无 4×2@30fps SubUV/底边 6%/emissive 1.6/关深度测试；`M_LZ_97_OBJ_FireCard`/`M_LZ_97_OBJ_FIRE` 旧资产保留但不再使用。
+- 验证（实测）：`py Saved/scratch/lxj537_verify_fixed_pipeline.py` →
+  `SELECT_SCENE97_FIXED_PIPELINE: PASS (renderer PE32 d3d8 4DyuchiGXRenderer; classes VL=64004450 VLS=64005300
+  BillBoard=6400a2a0; 97.map lights=0 effects=14/19; titana_v3_c factor=0.13275 (0x17+0x7a*0x20/255 x142,
+  0x17+0x0a*0x20/255 x66); lamps factor=1.0 (clamped diffuse+ambient*0x20/255); billboard raw static texture*alpha additive)`
+  （探针同时校验固定 DLL hash/PE/imports、工厂与三 vtable slot6、VL/VLS/BillBoard 关键机器码字节、VB stride/FVF、MOD 材质/面组）；
+  编辑器重摆 `bash Tools/uepy.sh Tools/build_select_scene97.py` → `SELECT_SCENE97_BUILD: PASS (arch=18/18 textures=18/18
+  materials=18/18 objects=19/19 obj_textures=6/6 obj_materials=6/6 lights=0 camera=1 mode=True actors=38 saved=True)`
+  （日志 `rebuilt additive unlit master M_LZ_97_OBJ_Additive with gamma-alpha graph …`、`obj titana_v3_c baked Factor -> 0.1327`、
+  `dg_lamp04/lamp_wood/lamp_wood2 baked Factor -> 1.0000`、`obj fire mesh=SM_LZ_97_OBJ_FIRE slots=['skull_flame01'] changed=1`）；
+  读回 `bash Tools/uepy.sh Tools/select_scene97_check.py` → `SELECT_SCENE97: PASS failures=0 | level=L_CharSelect
+  mode=LXJSelectGameMode arch=18/18 objects=19/19 lights=none camera=SelectScene97Camera(PLAYER0) actors=38`；浮窗 PIE
+  `lxj532_pie_anim_check.py` ×2 → `SELECT_SCENE97_ANIM_PIE: PASS animated=10 playing=10 looping=10 advancing=10 moved=10
+  problems=0`；`select_panel_check.py` → `SELECT_PANEL: PASS failures=0`；截图 `Saved/Screenshots/LXJ538_select_scene97_view.png`
+  （542,718 B）与 `LXJ538_select_scene97_pie.png`（796,902 B，PIE 窗 w89）：暗洞窟、神龛火焰静态单帧、Titan 静态/动态披风
+  比例正常；`StopPIE` → `lxj536_restore_view.py` 恢复机位 → `Status.ps1`：editor 38 actors、camera `11800,-7400,900 yaw -96
+  pitch 0.0`、windows none。
+- 官方机制三问：① 机制 = 固定 CN D3D8 固定管线渲染状态（VL lighting TRUE + D3DMATERIAL8 + EFFECT self-illum Emissive=Diffuse；
+  VLS/BillBoard lighting FALSE + stage0 MODULATE + 顶点色/无 diffuse 白 + 贴图 α blend）→ UE 官方 `UMaterial` Unlit 图 +
+  `UMaterialInstanceConstant` 参数近似；② 名字 = `SS3DRendererForMuk.dll`、`D3DRS_LIGHTING`/`D3DRS_AMBIENT`、`D3DMATERIAL8`、
+  `FVF 0x102`、`M_LZ_97_OBJ_Additive`/`M_LZ_97_OBJ_Baked`；③ 差 = LXJ-537 漏掉 EFFECT self-illum 与 billboard α/静态 UV，
+  本卡已按固定反汇编改。
+- 盲区：`SS3DExecutiveForMuk.dll`/主客户端 exe 未反编译，EFFECT→EnableSelfIllumin 用机制副本 + 固定 map flags；VL 顶点色
+  D3D8 浮点→8-bit 舍入未逐值模拟（用连续公式）；titan 两原始面组共用单 MIC 面加权近似；wood_lamp01 Cone01 等 VL 加性火槽
+  共享 billboard additive MIC（0.1255 环境因子未拆槽）；fire 在 UE additive 无深度写入 vs 固定 fire 写 z 未拆；清屏黑/无灯
+  为既定推断；无原作截图逐像素对照；未改 C++/未打包。

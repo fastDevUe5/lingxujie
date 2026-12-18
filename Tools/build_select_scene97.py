@@ -36,20 +36,21 @@ Outputs (Content/ is not committed):
   * /Game/Moxiang/M_LZ_97_ARCH_Baked          arch baked-light master material
   * /Game/Moxiang/M_LZ_97_ARCH_<SLUG>         18 material instances (M_LZ_97_ARCH_Baked + BaseTex)
   * /Game/Moxiang/T_LZ_97_OBJ_<TEXTURE>        6 object textures (same colour settings)
-  * /Game/Moxiang/M_LZ_97_OBJ_Additive         new unlit additive two-sided master
-                                              (BaseTex RGB -> Emissive) for the RGBA sprite cards
-  * /Game/Moxiang/M_LZ_97_OBJ_Baked            LXJ-537: unlit two-sided gamma-space object master
+  * /Game/Moxiang/M_LZ_97_OBJ_Additive         LXJ-538: unlit additive two-sided master with the
+                                              fixed-CN BillBoard path (0x6400a2a0: lighting off,
+                                              FVF 0x102 no diffuse, stage0 MODULATE, additive
+                                              SRCALPHA/ONE): Emissive = pow(saturate(
+                                              pow(BaseTex.RGB,1/2.2) * BaseTex.A), 2.2).
+                                              The LXJ-530 M_LZ_97_OBJ_FireCard / M_LZ_97_OBJ_FIRE
+                                              assets are legacy/unused for map 97 (no SubUV, no
+                                              1.6 gain, no bottom fade in the fixed billboard path).
+  * /Game/Moxiang/M_LZ_97_OBJ_Baked            LXJ-537/538: unlit two-sided gamma-space object master
                                               pow(saturate(pow(BaseTex, 1/2.2) * Factor), 2.2)
   * /Game/Moxiang/M_LZ_97_OBJ_<TEXTURE>        6 object material instances (skull_flame01/star_001
                                               additive; dg_lamp04/lamp_wood/lamp_wood2/titana_v3_c
-                                              baked master with Factor from the fixed .mod
-                                              material ambient * renderer global ambient
-                                              0xff202020: titana_v3_c 0.0425, lamps 0.1255)
-  * /Game/Moxiang/M_LZ_97_OBJ_FireCard         new fire card master (LXJ-530): map-17 fire graph
-                                              (4x2@30fps SubUV, emissive 1.6, bottom fade 6%,
-                                              Phase, disable_depth_test, additive unlit two-sided)
-                                              + raw fire.gltf UV sub-range remap to 0..1
-  * /Game/Moxiang/M_LZ_97_OBJ_FIRE             fire model's own MIC (BaseTex T_LZ_97_OBJ_SKULL_FLAME01)
+                                              baked master with Factor from EFFECT self-illum
+                                              Emissive=Diffuse + material ambient * global ambient
+                                              0xff202020: titana_v3_c 0.1327, lamps 1.0)
   * /Game/Moxiang/SM_LZ_97_OBJ_<MODEL>         4 static meshes (official Interchange glTF pipeline,
                                               no materials / no Nanite / no collision; slots bound to
                                               the MICs and saved on the mesh asset)
@@ -111,23 +112,27 @@ OBJ_ARCH_BAKED_MASTER = "M_LZ_97_ARCH_Baked"
 BAKED_GAIN = 1.0
 OBJ_BAKED_MASTER = "M_LZ_97_OBJ_Baked"
 OBJ_BAKED_FACTOR = 1.0
-# LXJ-537: D3D8 fixed-function lighting on the non-billboard dynamic MOD meshes (97_titan_mang
-# mesh "c" mesh_flag 0x10 NOT_SOLID -> VLMeshObject; wood_lamp01 Mesh01/Cone01/WDG* flag 0 ->
-# VLMeshObject): D3DRS_LIGHTING TRUE, D3D material Ambient = MOD dwAmbient, global ambient =
-# 0xff202020 (fixed SS3DRendererForMuk.dll init calls SetAmbientColor(0xff202020), ghidra
-# FUN_6400d3a0; typedef.h:61 DEFAULT_AMBIENT_COLOR). With 97.map GX_LIGHT 0 (no lights) D3D8
-# vertex diffuse = material ambient * global ambient = ambient_byte * 32 / (255*255).
-#   97_titan_mang.mod material table (reversed g_mtl mapping, export_mod_gltf.py): group 0 g_mtl=1
-#   142 faces -> material[0] ambient 0x7a7a7a (122); group 1 g_mtl=0 66 faces -> material[1]
-#   ambient 0x0a0a0a (10); face-weighted ((142*122 + 66*10)/(208*255)) * (32/255) = 0.04255.
-#   The two face groups share one UE MIC (glTF collapsed the duplicate texture), so the weighted
-#   factor is an inferred single-slot approximation of the two original D3D materials.
-#   wood_lamp01.mod materials dg_lamp04/lamp_wood/lamp_wood2 ambient 0xffffff -> 32/255 = 0.12549.
+# LXJ-538: fixed-CN SS3DRendererForMuk.dll VLMesh Render (0x64004450) copies the 17-dword
+# D3DMATERIAL8 from the MOD material (diffuse/ambient/specular/emissive/power), enables
+# D3DRS_LIGHTING (0x6400480c) with no map lights (97.map GX_LIGHT 0, D3DRS_AMBIENT =
+# 0xff202020 set at init 0x6400d3a0), and when the material has no SELF_ILLUMIN property it
+# replaces Emissive with Diffuse if the render flag has RENDER_TYPE_SELF_ILLUMIN (0x80) or with
+# the renderer default emissive (renderer+0x400 = 0). All 97.map rows with GXOBJECT_CREATE_TYPE_EFFECT
+# (flags & 0x2: titan, west 4 fire, star x9, wood_lamp01 = 15/19 rows) go through EnableAsEffect ->
+# EnableSelfIllumin. So VL output = Diffuse + Ambient * 0x202020 + Emissive default 0:
+#   97_titan_mang.mod material table (reversed g_mtl mapping, export_mod_gltf.py): g_mtl=1 -> 142
+#   faces -> material[0] diffuse 0x171717 (23), ambient 0x7a7a7a (122); g_mtl=0 -> 66 faces ->
+#   material[1] diffuse 0x171717 (23), ambient 0x0a0a0a (10). Per-channel vertex value
+#   (23 + ambient*32/255)/255 -> mat0 0.150242, mat1 0.095117; face-weighted
+#   (142*0.150242 + 66*0.095117)/208 = 0.132746 -> 0.1327. Single UE MIC weighted approximation
+#   (glTF collapsed the duplicate texture).
+#   wood_lamp01.mod VL materials dg_lamp04/lamp_wood/lamp_wood2 diffuse=ambient=0xffffff:
+#   1 + 32/255 = 1.1255, clamped to 1.0 -> Factor 1.0.
 OBJ_BAKED_FACTORS = {
-    "dg_lamp04": 0.1255,
-    "lamp_wood": 0.1255,
-    "lamp_wood2": 0.1255,
-    "titana_v3_c": 0.0425,
+    "dg_lamp04": 1.0,
+    "lamp_wood": 1.0,
+    "lamp_wood2": 1.0,
+    "titana_v3_c": 0.1327,
 }
 OBJECTS_JSON = os.path.join(ROOT, "Assets", "Map", "scene97", "97_objects_layout.json")
 OBJ_IMPORT_DIR = os.path.join(IMPORT_DIR, "select_scene97")
@@ -808,32 +813,79 @@ def bind_object_slots(stem, model, mesh, mats, overrides=None):
     return changed, [name for name, _ in slots], problems
 
 
+def additive_gamma_graph_ready(material, mel):
+    classes = [e.get_class().get_name() for e in mel.get_material_expressions(material)]
+    return (classes.count("MaterialExpressionPower") >= 2
+            and "MaterialExpressionSaturate" in classes
+            and "MaterialExpressionMultiply" in classes
+            and "MaterialExpressionTextureSampleParameter2D" in classes)
+
+
+def configure_additive_gamma_material(material, mel):
+    """Fixed-CN BillBoard path (0x6400a2a0): lighting off, FVF 0x102 no diffuse, stage0 MODULATE,
+    additive SRCALPHA/ONE -> display = texture RGB * texture alpha (gamma space)."""
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    try:
+        material.set_editor_property("disable_depth_test", False)
+    except Exception as error:  # noqa: BLE001
+        log("additive master disable_depth_test not cleared: %s" % error)
+    sample = mel.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -1000, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    to_gamma = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -760, 0)
+    to_gamma.set_editor_property("const_exponent", float(GAMMA_BYTE_EXPONENT))
+    connect(mel, sample, "RGB", to_gamma, "Base", "BaseTex RGB")
+    scaled = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -520, 80)
+    connect(mel, to_gamma, "", scaled, "A", "BaseTex^(1/2.2)")
+    connect(mel, sample, "A", scaled, "B", "BaseTex alpha")
+    saturated = mel.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, -340, 80)
+    connect(mel, scaled, "", saturated, "", "saturate")
+    to_linear = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -160, 80)
+    to_linear.set_editor_property("const_exponent", float(LINEAR_DISPLAY_EXPONENT))
+    connect(mel, saturated, "", to_linear, "Base", "saturate^2.2")
+    if not mel.connect_material_property(
+            to_linear, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("connect failed: additive gamma emissive -> MP_EMISSIVE_COLOR")
+
+
 def ensure_additive_material():
-    """New unlit additive two-sided master: TextureSampleParameter2D(BaseTex).RGB -> Emissive."""
+    """Unlit additive two-sided master: fixed BillBoard gamma-space RGB * alpha (LXJ-538)."""
     path = "/Game/Moxiang/" + OBJ_ADDITIVE_MASTER
+    mel = unreal.MaterialEditingLibrary
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         existing = unreal.EditorAssetLibrary.load_asset(path)
-        if isinstance(existing, unreal.Material):
+        if not isinstance(existing, unreal.Material):
+            log("%s exists but is not a Material; leaving it alone" % OBJ_ADDITIVE_MASTER)
+            return None
+        if additive_gamma_graph_ready(existing, mel):
             return existing
-        log("%s exists but is not a Material; leaving it alone" % OBJ_ADDITIVE_MASTER)
-        return None
+        clear_material_expressions(existing, mel)
+        configure_additive_gamma_material(existing, mel)
+        mel.layout_material_expressions(existing)
+        mel.recompile_material(existing)
+        unreal.EditorAssetLibrary.save_loaded_asset(existing)
+        log("rebuilt additive unlit master %s with gamma-alpha graph "
+            "(pow(saturate(pow(BaseTex,1/2.2) * BaseTex.A), 2.2), additive SRCALPHA/ONE)" % (
+                OBJ_ADDITIVE_MASTER))
+        return existing
     tools = unreal.AssetToolsHelpers.get_asset_tools()
     material = tools.create_asset(OBJ_ADDITIVE_MASTER, "/Game/Moxiang", unreal.Material,
                                   unreal.MaterialFactoryNew())
     if material is None:
         log("could not create %s" % OBJ_ADDITIVE_MASTER)
         return None
-    library = unreal.MaterialEditingLibrary
-    sample = library.create_material_expression(
-        material, unreal.MaterialExpressionTextureSampleParameter2D, -400, 0)
-    sample.set_editor_property("parameter_name", "BaseTex")
-    library.connect_material_property(sample, "RGB", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
-    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    material.set_editor_property("two_sided", True)
-    library.recompile_material(material)
+    configure_additive_gamma_material(material, mel)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
-    log("created additive unlit master %s (BaseTex RGB -> Emissive, TwoSided)" % OBJ_ADDITIVE_MASTER)
+    log("created additive unlit master %s (gamma-alpha BaseTex^(1/2.2) * BaseTex.A -> "
+        "saturate -> ^2.2, additive, two-sided)" % OBJ_ADDITIVE_MASTER)
     return material
 
 
@@ -1078,22 +1130,9 @@ def build_objects(bm):
             stem, texture.get_name(), material.get_name() if material is not None else "none", kind))
 
     slot_problems = []
-    fire_master = ensure_fire_material()
-    fire_mic = None
-    if fire_master is None:
-        slot_problems.append("missing fire master %s" % OBJ_FIRE_MASTER)
-    else:
-        skull_texture = unreal.EditorAssetLibrary.load_asset(
-            "/Game/Moxiang/" + OBJ_TEX_PREFIX + "SKULL_FLAME01")
-        if isinstance(skull_texture, unreal.Texture2D):
-            fire_mic = bm.make_texture_instance(OBJ_FIRE_MIC, fire_master, skull_texture)
-        if fire_mic is None:
-            slot_problems.append("missing fire MIC %s (texture %s)" % (
-                OBJ_FIRE_MIC, OBJ_TEX_PREFIX + "SKULL_FLAME01"))
-        else:
-            log("obj fire             card material=%s mic=%s texture=%s" % (
-                OBJ_FIRE_MASTER, OBJ_FIRE_MIC, skull_texture.get_name()))
-
+    # LXJ-538: fixed CN CBillBoardObject (fire/star/wood pf00) uses raw static texture * alpha
+    # additive; the fire mesh binds the same M_LZ_97_OBJ_Additive MIC as the other sprite cards
+    # (no FireCard SubUV / 1.6 gain / bottom fade / depth-test disable).
     meshes = {}
     for stem in sorted(layout["models"]):
         model = layout["models"][stem]
@@ -1101,8 +1140,7 @@ def build_objects(bm):
         if mesh is None:
             slot_problems.append("%s mesh missing" % stem)
             continue
-        overrides = {"skull_flame01": fire_mic} if stem == "fire" else None
-        changed, slot_names, problems = bind_object_slots(stem, model, mesh, mats, overrides)
+        changed, slot_names, problems = bind_object_slots(stem, model, mesh, mats)
         slot_problems.extend(problems)
         meshes[stem] = mesh
         log("obj %-18s mesh=%s slots=%s changed=%d problems=%d" % (

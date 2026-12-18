@@ -44,10 +44,10 @@ LINEAR_DISPLAY_EXPONENT = 2.2
 OBJ_BAKED_MASTER = "M_LZ_97_OBJ_Baked"
 OBJ_BAKED_FACTOR = 1.0
 OBJ_BAKED_FACTORS = {
-    "dg_lamp04": 0.1255,
-    "lamp_wood": 0.1255,
-    "lamp_wood2": 0.1255,
-    "titana_v3_c": 0.0425,
+    "dg_lamp04": 1.0,
+    "lamp_wood": 1.0,
+    "lamp_wood2": 1.0,
+    "titana_v3_c": 0.1327,
 }
 OBJ_BAKED_FACTOR_TOL = {"titana_v3_c": 1e-4}
 
@@ -320,6 +320,26 @@ if isinstance(additive_master, unreal.Material):
     check(additive_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
           "additive master shading_model != MSM_UNLIT")
     check(bool(additive_master.get_editor_property("two_sided")), "additive master not two_sided")
+    check(not bool(additive_master.get_editor_property("disable_depth_test")),
+          "additive master disable_depth_test is True (fixed billboard keeps depth test)")
+    expressions = MEL.get_material_expressions(additive_master)
+    classes = [e.get_class().get_name() for e in expressions]
+    has_base = any(c == "MaterialExpressionTextureSampleParameter2D"
+                   and str(e.get_editor_property("parameter_name")) == "BaseTex"
+                   for c, e in zip(classes, expressions))
+    check(has_base, "additive master missing BaseTex TextureSampleParameter2D")
+    check(classes.count("MaterialExpressionPower") >= 2,
+          "additive master missing gamma-space Power nodes (LXJ-538)")
+    check(classes.count("MaterialExpressionSaturate") >= 1,
+          "additive master missing Saturate (LXJ-538)")
+    check(classes.count("MaterialExpressionMultiply") >= 1,
+          "additive master missing Multiply (LXJ-538)")
+    exponents = [float(e.get_editor_property("const_exponent"))
+                 for c, e in zip(classes, expressions) if c == "MaterialExpressionPower"]
+    check(any(abs(x - GAMMA_BYTE_EXPONENT) <= 1e-3 for x in exponents),
+          "additive master missing pow(1/2.2) node in %s" % exponents)
+    check(any(abs(x - LINEAR_DISPLAY_EXPONENT) <= 1e-3 for x in exponents),
+          "additive master missing pow(2.2) node in %s" % exponents)
 
 # LXJ-537: gamma-space baked object master (non-additive object textures; no scene lights).
 baked_obj_master = EAL.load_asset("/Game/Moxiang/" + OBJ_BAKED_MASTER)
@@ -355,34 +375,6 @@ if isinstance(baked_obj_master, unreal.Material):
     check(any(abs(x - LINEAR_DISPLAY_EXPONENT) <= 1e-3 for x in exponents),
           "baked object master missing pow(2.2) node in %s" % exponents)
 
-fire_master = EAL.load_asset("/Game/Moxiang/" + OBJ_FIRE_MASTER)
-check(isinstance(fire_master, unreal.Material), "fire master %s missing" % OBJ_FIRE_MASTER)
-if isinstance(fire_master, unreal.Material):
-    check(fire_master.get_editor_property("blend_mode") == unreal.BlendMode.BLEND_ADDITIVE,
-          "fire master blend_mode != BLEND_ADDITIVE")
-    check(fire_master.get_editor_property("shading_model") == unreal.MaterialShadingModel.MSM_UNLIT,
-          "fire master shading_model != MSM_UNLIT")
-    check(bool(fire_master.get_editor_property("two_sided")), "fire master not two_sided")
-    check(bool(fire_master.get_editor_property("disable_depth_test")), "fire master disable_depth_test is False")
-    expressions = MEL.get_material_expressions(fire_master)
-    check(len(expressions) >= 20, "fire master expressions=%d < 20" % len(expressions))
-    has_phase = False
-    const2 = []
-    for expression in expressions:
-        class_name = expression.get_class().get_name()
-        if class_name == "MaterialExpressionScalarParameter":
-            if str(expression.get_editor_property("parameter_name")) == "Phase":
-                has_phase = True
-        if class_name == "MaterialExpressionConstant2Vector":
-            const2.append((float(expression.get_editor_property("r")),
-                           float(expression.get_editor_property("g"))))
-    check(has_phase, "fire master missing ScalarParameter Phase")
-    uv_min_u, uv_min_v, uv_max_u, uv_max_v = fire_uv_bounds()
-    wanted_consts = ((uv_min_u, uv_min_v), (uv_max_u - uv_min_u, uv_max_v - uv_min_v))
-    for wanted_u, wanted_v in wanted_consts:
-        found = any(abs(a - wanted_u) <= 1e-4 and abs(b - wanted_v) <= 1e-4 for a, b in const2)
-        check(found, "fire master missing UV constant (%.6f, %.6f) in %s" % (wanted_u, wanted_v, const2))
-
 for entry in layout.get("textures", []):
     upper = entry["name"].upper()
     stem = entry["name"].lower()
@@ -412,18 +404,6 @@ for entry in layout.get("textures", []):
                   "object MIC %s Factor=%.5f != %.5f" % (mic_name, factor, expected_factor))
         check(parent_path == wanted_parent,
               "object MIC %s parent=%s != %s" % (mic_name, parent_path, wanted_parent))
-    if stem == "skull_flame01":
-        fire_mic = EAL.load_asset("/Game/Moxiang/" + OBJ_FIRE_MIC)
-        check(isinstance(fire_mic, unreal.MaterialInstanceConstant), "fire MIC %s missing" % OBJ_FIRE_MIC)
-        if isinstance(fire_mic, unreal.MaterialInstanceConstant):
-            base = MEL.get_material_instance_texture_parameter_value(fire_mic, "BaseTex")
-            base_path = norm(base.get_path_name()) if base else "none"
-            check(base_path == "/Game/Moxiang/" + tex_name,
-                  "fire MIC BaseTex=%s != %s" % (base_path, tex_name))
-            parent = fire_mic.get_editor_property("parent")
-            parent_path = norm(parent.get_path_name()) if parent else "none"
-            check(parent_path == "/Game/Moxiang/" + OBJ_FIRE_MASTER,
-                  "fire MIC parent=%s != /Game/Moxiang/%s" % (parent_path, OBJ_FIRE_MASTER))
     obj_tex_ok += 1
 
 for stem in ("star_001", "titana_v3_c"):
@@ -439,10 +419,7 @@ def expected_slot_mic(stem, model, slot_name, index, slot_count):
     materials = model["materials"]
     ordered = []
     for entry in materials:
-        if stem == "fire" and entry["texture_stem"].lower() == "skull_flame01":
-            ordered.append("/Game/Moxiang/" + OBJ_FIRE_MIC)
-        else:
-            ordered.append("/Game/Moxiang/" + OBJ_MAT_PREFIX + entry["texture_stem"].upper())
+        ordered.append("/Game/Moxiang/" + OBJ_MAT_PREFIX + entry["texture_stem"].upper())
     by_name = {entry["texture_stem"].lower(): ordered[position]
                for position, entry in enumerate(materials)}
     key = slot_key(slot_name)
