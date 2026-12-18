@@ -16297,3 +16297,90 @@ py Tools/preflight.py
 3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
 4. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
 5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 588. LXJ-546 完成：重摆 L_ReplicaMap17 121 摆件应用 LXJ-544 新 yaw plan（2026-12-18）
+
+### 结论
+
+- **LXJ-546 完成（重摆 `L_ReplicaMap17` 121 摆件应用 LXJ-544 新 yaw plan）**：按 `Saved/ReplicaMapObjects/17/objects_plan.json`
+  （canonical sha `885f3a93…`；2/121 行 `Basic_Grass_02` line 30/31 = 127.8608°/123.2772°，119 行 angle=0 仍 180°）在编辑器内用
+  `Tools/replica_map_objects.py` 重摆并保存 `L_ReplicaMap17`：
+  - `mode=build` 第 1 次：`OBJECTS_REMOVED: 121 / OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 /
+    LEVEL_TOTAL_ACTORS: 287 / OBJECTS_RERUN_CHANGED: 1 / OBJECTS_LEDGER_SHA256: bcc973fb… / LEVEL_SAVED: True / OBJECTS_BUILD: FAIL`
+    （旧 `build.json` manifest 是旧 yaw，manifest 变了所以 CHANGED=1，属预期）。
+  - `mode=build` 第 2 次：同上去掉变化 → `OBJECTS_RERUN_CHANGED: 0   OBJECTS_LEDGER_SHA256: bcc973fba2b0aeba4fdcc6eeafaf3e4f5617f5119076a58d5b7b67de3cf30aa1 / LEVEL_SAVED: True / OBJECTS_BUILD: PASS`（exit 0）。
+  - `mode=verify` 第 1 次：`MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 /
+    ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 287 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 1 / RESTORED_LEVEL: /Game/Maps/L_ReplicaMap17
+    CAMERA_RESTORED: yes / OBJECTS_VERIFY: FAIL`（旧 `verify.json` manifest，预期）。
+  - `mode=verify` 第 2 次：`RERUN_CHANGED: 0   OBJECTS_LEDGER_SHA256: 04c4ec39a294815ff02b00df383862f6edbc6179899404cc618190e6fcb7598d /
+    RESTORED_LEVEL: /Game/Maps/L_ReplicaMap17   CAMERA_RESTORED: yes / OBJECTS_VERIFY: PASS`（exit 0）。
+- **验证**：
+  - 只读读回（当前关卡 `L_ReplicaMap17`，121 个 `MX_OBJ_*` 对照 plan 121 行，roll/pitch 0、yaw 0.01°）：
+    `LXJ546_READBACK17: PASS level=/Game/Maps/L_ReplicaMap17.L_ReplicaMap17 actors=121 matched=121 grass17=127.8608 grass18=123.2772
+    non180=2 failures=0`。
+  - 恢复 `L_CharSelect`：`bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera
+    2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；随后 `Tools/replica_map_verify.py`（`Saved/ReplicaMapImport/17/command.json`
+    `{"mode":"level"}`，scratch reload 包装器 `Saved/scratch/lxj546_run_verify_level.py`）→ `INPUT_HASH_MISMATCH: 0 /
+    OUTPUT_HASH_MISMATCH: 0`、`PLAN_ASSETS: 106 (STM_BUCKETS=105 TERRAIN=1)`、`INPUTS: PASS`、`LEVEL_ACTORS: 106   LEVEL_PROPS: 121
+    LEVEL_FX: 32   LEVEL_SCATTER: 4   LEVEL_SCAFFOLD_ACTORS: 23   LEVEL_MESH_MISMATCH: 0`、`LEVEL_PLAYERSTART: 1`、`LEVEL_EXTRA_ACTORS: 0
+    LEVEL_MANIFEST_SHA256: 322821dd208f8315431e3ce1f5d0bd608ffd3666880b89db880d61cca95b0ce7`、`RESTORED_LEVEL: /Game/Maps/L_CharSelect
+    CAMERA_RESTORED: yes`、`LEVEL_REOPEN: PASS`。
+  - 截图（SlateInspector Screenshot `{"ref":"w1"}` 编辑器窗口）：`Saved/Screenshots/LXJ546_map17_rebuild.png`（974,607 B：恢复后
+    `L_CharSelect` 62 actors 视口）；`Status.ps1`：level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none。
+  - 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（本轮保存未新增
+    LogNavigation，`Assets/Map/log_allowlist.json` 未改）；`preflight ready`、`audit_tooling clean`、`audit_data matches
+    FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK`（125 lessons）。
+- **官方机制三问**：① 机制 = 既有数据驱动摆件构建器 `Tools/replica_map_objects.py`（官方 `EditorActorSubsystem.spawn_actor_from_class`/
+  `destroy_actor`、`LevelEditorSubsystem.load_level/save_current_level`）按 LXJ-544 plan 重建 `MX_OBJ_*` actor；`replica_map_verify.py`
+  重开关卡统计 actor 并恢复原关卡/相机；② 名字 = `replica_map_objects.py::{mode_build,mode_verify_ue}`、
+  `replica_map_verify.py::mode_level`、`LXJ546_READBACK17`、`LevelEditorSubsystem`、`EditorActorSubsystem`；③ 差 = 无新绕路；用
+  scratch 包装器保持 argv 干净并 reload 已缓存模块（L125 约定）。
+- **偏差 / 说明**：① 首次 build/verify 的 `RERUN_CHANGED: 1` 是旧 ledger manifest（旧 yaw）与本次新 manifest 不同所致，第二次
+  幂等 `0` 且 `PASS`，非缺陷；② `Tools/audit_scene.py` 依赖研究区旧路径 `moxiang-study/tables/map_objects.csv`（该文件已不存在，研究区
+  重建后路径漂移）→ 本卡未运行/未修改该工具，其覆盖由 `replica_map_objects verify`（121 actor 对 plan 全字段）+ 读回 + `replica_map_verify
+  --level` 替代；③ `Content/Maps/L_ReplicaMap17.umap` 在 .gitignore，只保存磁盘不入库；未做 PIE/逐像素视觉对照。
+
+### 验证（可复制）
+
+```bash
+py Tools/verify_prop_yaw_maps.py
+# 实测：PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792
+bash Tools/uepy.sh Saved/scratch/lxj546_run_map17_objects.py   # command.json {"mode":"build"}，跑两次
+# 实测第 2 次：OBJECTS_REMOVED: 121 / OBJECTS_SPAWNED: 121 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / LEVEL_TOTAL_ACTORS: 287 / OBJECTS_RERUN_CHANGED: 0 / LEVEL_SAVED: True / OBJECTS_BUILD: PASS
+bash Tools/uepy.sh Saved/scratch/lxj546_readback17.py
+# 实测：LXJ546_READBACK17: PASS level=/Game/Maps/L_ReplicaMap17.L_ReplicaMap17 actors=121 matched=121 grass17=127.8608 grass18=123.2772 non180=2 failures=0
+bash Tools/uepy.sh Saved/scratch/lxj546_run_map17_objects.py   # command.json {"mode":"verify"}，跑两次
+# 实测第 2 次：MESH_ASSETS: 10/10 / MIC_ASSETS: 21/21 / PROP_ACTORS: 121 / OBJECT_MISMATCH: 0 / SHADOW_MISMATCH: 0 / ASSET_PROBLEM: 0 / LEVEL_TOTAL_ACTORS: 287 / CLASS_MISMATCH: 0 / RERUN_CHANGED: 0 / OBJECTS_VERIFY: PASS
+bash Tools/uepy.sh Saved/scratch/lxj546_run_verify_level.py   # command.json {"mode":"level"}
+# 实测：LEVEL_ACTORS: 106   LEVEL_PROPS: 121   LEVEL_FX: 32   LEVEL_SCATTER: 4   LEVEL_SCAFFOLD_ACTORS: 23   LEVEL_MESH_MISMATCH: 0
+#       LEVEL_PLAYERSTART: 1 / LEVEL_EXTRA_ACTORS: 0 / RESTORED_LEVEL: /Game/Maps/L_CharSelect   CAMERA_RESTORED: yes / LEVEL_REOPEN: PASS
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：level /Game/Maps/L_CharSelect | actors 62；camera 2624, -1853, 156；windows none
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+（注：`lxj546_run_map17_objects.py` / `lxj546_run_verify_level.py` / `lxj546_readback17.py` 为 `Saved/scratch` 非入库只读/包装脚本；
+`Saved/ReplicaMapObjects/17/command.json` 与 `Saved/ReplicaMapImport/17/command.json` 决定对应工具模式。）
+
+### 覆盖与盲区
+
+- **覆盖**：`L_ReplicaMap17` 121 个 `MX_OBJ_*` 按新 plan 重建与保存（build ×2 幂等：121 removed/121 spawned/PROP_ACTORS 121/
+  OBJECT_MISMATCH 0/SHADOW_MISMATCH 0/LEVEL_TOTAL_ACTORS 287/LEVEL_SAVED True；verify ×2 幂等：MESH 10/10、MIC 21/21、
+  CLASS_MISMATCH 0/SHADOW 0）；2 行非零角 `Basic_Grass_02` actor yaw 直接读回 127.8608/123.2772 且 non180=2；`replica_map_verify.py`
+  `level` 模式 106 mesh + 121 props + 32 FX + 4 scatter + 23 scaffold + 1 PlayerStart、`LEVEL_EXTRA_ACTORS: 0`、`LEVEL_REOPEN: PASS`；
+  恢复 L_CharSelect 62 actors/camera `2624,-1853,156`/windows none；截图；log_scan/门禁。
+- **盲区**：**未做 PIE 运行时/逐像素视觉对照**（仅 actor 读回 + 编辑器视口截图；yaw 变化只涉及 2 行 `Basic_Grass_02`，视觉差异未看图确认）；
+  `audit_scene.py` 因研究区旧表路径缺失未运行/未修（预存在漂移，另可作后续候选）；`Content/Maps/L_ReplicaMap17.umap` 不入库；未打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `Tools/audit_scene.py` 研究区路径漂移修复（map_rebuild）：把 `TABLE` 改为固定数据可用来源（研究区现路径或 `Saved/ReplicaMap/17/map_objects.jsonl`，先查证），跑 `L_ReplicaMap17` 回归期望 `RESULT: PASS`（288 actors / 121 摆件 / 空槽 0 / 隐藏 0 / 埋没 0）；同步 SKILL-MAP-RECON 自检清单。
+2. 创建/选角流程细节证据（character）：确认「取消」按钮语义（现状 ResetSelection）与已有 def 再进创建是否应预填——先在固定 CN2025 资源/脚本里找证据，无证据则保持现状并记 blocked。
+3. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+4. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
+5. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
