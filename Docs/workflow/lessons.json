@@ -1482,5 +1482,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L107",
+    "date": "2026-12-18",
+    "area": "character",
+    "title": "纹理 stem 小写化后匹配 PNG 文件名要大小写不敏感（titanA_v3_c.png vs titana_v3_c）",
+    "evidence": "2026-12-18 LXJ-528：prepare_select_scene97_objects.py 首版 --check PASS 但独立探针 lxj528_verify_objects.py 报 missing textures [titanA_v3_c]；因 prepare_103_props.material_metadata 的 texture_stem 统一 lower() 成 titana_v3_c，而 EXPECTED_TEXTURES 用了真实 PNG 名 titanA_v3_c；改 EXPECTED_TEXTURES 为 lowercase key 并重生成后两脚本均 PASS。",
+    "rule": "从 metadata texture_stem（小写）做存在性/缺失判断时，期望表也用小写 key；真实 PNG 文件名用 os.listdir 的大小写不敏感映射查找并记录到 texture_png 字段。",
+    "check": "py Tools/prepare_select_scene97_objects.py --check -> SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)",
+    "repro": "py Saved/scratch/lxj528_verify_objects.py -> SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)",
+    "second_check": "grep -n 'EXPECTED_TEXTURES' Tools/prepare_select_scene97_objects.py -> lowercase titana_v3_c; JSON missing_textures=[] 且 textures 6 项 present=true",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

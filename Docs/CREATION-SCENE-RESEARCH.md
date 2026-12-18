@@ -1117,3 +1117,33 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   （无客户端相机数据/无原作选角背景截图对照）；97_arch 贴图色彩/朝向沿用旧 OBJ+PNG 约定（未逐像素对照）；`masked` 全按 97_arch.json False
   （RGBA 贴图是否需 alpha cutout 未证实）；**97.map 19 个对象（9 star/8 fire/1 titan/1 wood_lamp）未放置/未导入**（下一卡）；`97_bg.mod`
   未单独导入（与 97_arch 同几何）；未做碰撞/可行走验证/打包/cook。
+
+## 28. LXJ-528：选角场景 97 放置对象数据落盘（4 组 MOD→静态 glTF + 摆放计划，2026-12-18 实测）
+
+- 固定客户端（CN2025 只读）4 组模型（`.chr/.mod/.anm` + `97.map` 共 13 源哈希冻结在 `Tools/prepare_select_scene97_objects.py`；沿用
+  LXJ-526 值）与项目 6 张 PNG（`Assets/Moxiang/textures_png/{dg_lamp04,lamp_wood,lamp_wood2,skull_flame01,star_001,titanA_v3_c}.png`）均存在：
+  - `fire`：1 mesh `pf00`，1 primitive / 4v / 2tri，去重 1 材质 `skull_flame01`，bounds (m) `(-0.401,-0.177,0.001)-(0.396,2.094,0.001)`，
+    `.anm` 0 tracks；
+  - `star_001`：5 mesh `mindle01..05`，5 primitives / 20v / 10tri，去重 1 材质 `star_001`，bounds `(-8.625,2.149,-4.0)-(7.542,4.591,3.446)`，
+    `.anm` 5 条 position tracks；
+  - `wood_lamp01`：6 mesh，22 primitives / 697v / 62tri，22 材质记录去重 4（`dg_lamp04`、`skull_flame01`、`lamp_wood2`、`lamp_wood`），bounds
+    `(-0.523,-0.069,-0.439)-(0.44,3.178,0.464)`，`.anm` 0 tracks；
+  - `97_titan_mang`：1 mesh `c` + 10 bones，2 primitives / 316v / 208tri，去重 1 材质 `titana_v3_c`（`titanA_v3_c.png`），bounds
+    `(-1.852,0.338,0.227)-(1.199,3.941,2.79)`，`.anm` 6 条 rotation tracks。
+- 落盘（`Tools/prepare_select_scene97_objects.py`，`--check` 逐字节复算）：`Assets/Moxiang/ue_import/select_scene97/{fire,star_001,wood_lamp01,97_titan_mang}.gltf`
+  （静态 bind-pose glTF，embedded base64 buffer，材质按 texture stem 去重，复用 `export_mod_gltf.build_gltf(..., bake_base=False)` +
+  fallback-safe `prepare_103_props.parse_mod_objects`）与 `Assets/Map/scene97/97_objects_layout.json`（source 哈希 + models stats/材质/primitive
+  材质顺序/ANM track 摘要 + textures 6 + 19 条 placement raw/建议 UE 变换）。
+- 19 条 `97.map` 摆放计划（raw 全保留）：`star_001.chr`×9、`fire.chr`×8、`97_titan_mang.chr`×1、`wood_lamp01.chr`×1；建议 UE 值按 103/map17
+  约定推导：`ue_location=[x,-z,y]`、`ue_scale=[sx,sz,sy]`、`ue_yaw_deg=(deg(angle)+180)%360`、`cast_shadow=!(flags&0x2)`（如 titan
+  location `(10308.80,-12841.30,68.28)` scale `(2.751,4.451,2.921)` yaw `235.5769`；fire scale 含负 `sz=-1.39331` → `ue_scale` y 负；每行带
+  `not-validated` note）。
+- 验证：`py Tools/prepare_select_scene97_objects.py --check` → `SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001
+  20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)`；独立探针
+  `py Saved/scratch/lxj528_verify_objects.py` → `SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)`。
+- 过程/偏差：独立探针首跑报 `missing textures ['titanA_v3_c']`——`prepare_103_props.material_metadata` 的 `texture_stem` 统一小写为
+  `titana_v3_c`，而 `EXPECTED_TEXTURES` 用了真实 PNG 名 `titanA_v3_c`；改期望表为小写 key（PNG 实际文件名用 `os.listdir` 大小写不敏感映射记录到
+  `texture_png`）后两脚本 PASS（L107 enforced measured）；`--check` 在修复前未发现，说明独立探针必要。
+- 盲区：**不导出 `.anm` 动画**（仅元数据；glTF 全是静态 bind pose；fire/wood 0 tracks，star 5 position，titan 6 rotation）；4 组模型未导入 UE /
+  未摆入 `L_CharSelect`（下一卡）；建议 UE 变换（含负 scale、yaw +180、旋转轴/角度语义）未在场景验证；材质 `masked/透明/发光/双面` 语义未证
+  （`material_metadata` 对 titan `titana_v3_c` 标 masked True）；无原作截图对照；未做打包/cook。

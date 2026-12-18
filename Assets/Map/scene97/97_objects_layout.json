@@ -1,0 +1,1119 @@
+{
+  "schema": "lingxujie.scene97.objects.v1",
+  "source": {
+    "map_sha256": "028f38f3db83232fe9116dc7881f83e71441f86fc7e158287d50926c850d4c3d",
+    "sha256": {
+      "97.map": "028f38f3db83232fe9116dc7881f83e71441f86fc7e158287d50926c850d4c3d",
+      "fire.chr": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+      "fire.mod": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+      "fire.anm": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c",
+      "star_001.chr": "55550a009caca5534840955358159ba3bb37e828208435bfb33eb3290ec9193e",
+      "star_001.mod": "9a0220b0c64885126a0cc24613945e1d72c32a8773b85170b19e6242fb1f162c",
+      "star_001.anm": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3",
+      "wood_lamp01.chr": "b9d6a4ff128810ad8e0b826771cd4bd5c0329dcc46d53b54cd2223438283b88c",
+      "wood_lamp01.mod": "326af045c47ceb251824015d3bb076b5321bf1578750b7755807eec65a83cf3b",
+      "wood_lamp01.anm": "0529a3f6d6e4f70814b7150a30e79c05357705fa9a0d416a9acd8d09f25c3eea",
+      "97_titan_mang.chr": "c488b1401eb438d590482c8abc6dd7adb2f79c8a74f9e8cc2f8fd05de5e0cd02",
+      "97_titan_mang.mod": "6d02f8b03d64cbf2cde5d7f2ad78ea1b3c80e57f02fbfcf739bf8b99341061bd",
+      "97_titan_mang.anm": "399e3a7b56862066a8e554f4095d82a32874c1c12f6114323e1a97fb1064b1c5"
+    }
+  },
+  "models": {
+    "fire": {
+      "source": {
+        "chr_sha256": "fb371102d009a6d585b34f6705e61b9669ef915977c82a1b6b50e6664635f3fd",
+        "mod_sha256": "1f49b1726f2c6f7e48fa651f502814698c240993b3f32b006ca4a80bbc973063",
+        "anm_sha256": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c"
+      },
+      "gltf": "Assets/Moxiang/ue_import/select_scene97/fire.gltf",
+      "gltf_sha256": "23b31da076cdad134e16c84222f0e4e289318476e96d03551b552fd9d6ac4dc5",
+      "gltf_bytes": 1299,
+      "objects": 1,
+      "meshes": 1,
+      "bones": 0,
+      "vertices": 4,
+      "triangles": 2,
+      "primitives": 1,
+      "unique_materials": 1,
+      "materials": [
+        {
+          "texture_stem": "skull_flame01",
+          "source_texture": "skull_flame01.tga",
+          "texture_png": "Assets/Moxiang/textures_png/skull_flame01.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_SKULL_FLAME01"
+        }
+      ],
+      "primitive_materials": [
+        "skull_flame01"
+      ],
+      "bounds_min_m": [
+        -0.40063,
+        -0.177265,
+        0.000581
+      ],
+      "bounds_max_m": [
+        0.396295,
+        2.094454,
+        0.000581
+      ],
+      "anm_track_count": 0,
+      "anm_tracks": [],
+      "animation_exported": false,
+      "note": "static bind-pose glTF; .anm tracks are summarised only in this card"
+    },
+    "star_001": {
+      "source": {
+        "chr_sha256": "55550a009caca5534840955358159ba3bb37e828208435bfb33eb3290ec9193e",
+        "mod_sha256": "9a0220b0c64885126a0cc24613945e1d72c32a8773b85170b19e6242fb1f162c",
+        "anm_sha256": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3"
+      },
+      "gltf": "Assets/Moxiang/ue_import/select_scene97/star_001.gltf",
+      "gltf_sha256": "52b6b3e8b83de08084f2f2f6673e1c98bdb6b364c54ff978604908b65099d045",
+      "gltf_bytes": 4862,
+      "objects": 5,
+      "meshes": 5,
+      "bones": 0,
+      "vertices": 20,
+      "triangles": 10,
+      "primitives": 5,
+      "unique_materials": 1,
+      "materials": [
+        {
+          "texture_stem": "star_001",
+          "source_texture": "star_001.tga",
+          "texture_png": "Assets/Moxiang/textures_png/star_001.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_STAR_001"
+        }
+      ],
+      "primitive_materials": [
+        "star_001",
+        "star_001",
+        "star_001",
+        "star_001",
+        "star_001"
+      ],
+      "bounds_min_m": [
+        -8.624725,
+        2.148606,
+        -4.000234
+      ],
+      "bounds_max_m": [
+        7.541959,
+        4.591411,
+        3.445712
+      ],
+      "anm_track_count": 5,
+      "anm_tracks": [
+        {
+          "name": "mindle01",
+          "positions": 599,
+          "rotations": 0,
+          "scales": 0
+        },
+        {
+          "name": "mindle02",
+          "positions": 599,
+          "rotations": 0,
+          "scales": 0
+        },
+        {
+          "name": "mindle03",
+          "positions": 599,
+          "rotations": 0,
+          "scales": 0
+        },
+        {
+          "name": "mindle04",
+          "positions": 599,
+          "rotations": 0,
+          "scales": 0
+        },
+        {
+          "name": "mindle05",
+          "positions": 599,
+          "rotations": 0,
+          "scales": 0
+        }
+      ],
+      "animation_exported": false,
+      "note": "static bind-pose glTF; .anm tracks are summarised only in this card"
+    },
+    "wood_lamp01": {
+      "source": {
+        "chr_sha256": "b9d6a4ff128810ad8e0b826771cd4bd5c0329dcc46d53b54cd2223438283b88c",
+        "mod_sha256": "326af045c47ceb251824015d3bb076b5321bf1578750b7755807eec65a83cf3b",
+        "anm_sha256": "0529a3f6d6e4f70814b7150a30e79c05357705fa9a0d416a9acd8d09f25c3eea"
+      },
+      "gltf": "Assets/Moxiang/ue_import/select_scene97/wood_lamp01.gltf",
+      "gltf_sha256": "beeaa7208370e4a5f67a30ee0d329961613440e99118fe96de39e665b1b6c9b8",
+      "gltf_bytes": 14772,
+      "objects": 6,
+      "meshes": 6,
+      "bones": 0,
+      "vertices": 697,
+      "triangles": 62,
+      "primitives": 22,
+      "unique_materials": 4,
+      "materials": [
+        {
+          "texture_stem": "dg_lamp04",
+          "source_texture": "dg_lamp04.tga",
+          "texture_png": "Assets/Moxiang/textures_png/dg_lamp04.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_DG_LAMP04"
+        },
+        {
+          "texture_stem": "skull_flame01",
+          "source_texture": "skull_flame01.tga",
+          "texture_png": "Assets/Moxiang/textures_png/skull_flame01.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_SKULL_FLAME01"
+        },
+        {
+          "texture_stem": "lamp_wood2",
+          "source_texture": "lamp_wood2.tga",
+          "texture_png": "Assets/Moxiang/textures_png/lamp_wood2.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_LAMP_WOOD2"
+        },
+        {
+          "texture_stem": "lamp_wood",
+          "source_texture": "lamp_wood.tga",
+          "texture_png": "Assets/Moxiang/textures_png/lamp_wood.png",
+          "present": true,
+          "masked": false,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_LAMP_WOOD"
+        }
+      ],
+      "primitive_materials": [
+        "dg_lamp04",
+        "dg_lamp04",
+        "skull_flame01",
+        "lamp_wood2",
+        "lamp_wood2",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood",
+        "lamp_wood"
+      ],
+      "bounds_min_m": [
+        -0.52272,
+        -0.069315,
+        -0.438645
+      ],
+      "bounds_max_m": [
+        0.440086,
+        3.177893,
+        0.463663
+      ],
+      "anm_track_count": 0,
+      "anm_tracks": [],
+      "animation_exported": false,
+      "note": "static bind-pose glTF; .anm tracks are summarised only in this card"
+    },
+    "97_titan_mang": {
+      "source": {
+        "chr_sha256": "c488b1401eb438d590482c8abc6dd7adb2f79c8a74f9e8cc2f8fd05de5e0cd02",
+        "mod_sha256": "6d02f8b03d64cbf2cde5d7f2ad78ea1b3c80e57f02fbfcf739bf8b99341061bd",
+        "anm_sha256": "399e3a7b56862066a8e554f4095d82a32874c1c12f6114323e1a97fb1064b1c5"
+      },
+      "gltf": "Assets/Moxiang/ue_import/select_scene97/97_titan_mang.gltf",
+      "gltf_sha256": "715cd2d5219726be4ff54b5404123621f1c4fa01fc4bf2421fe60a4a44c3bd9e",
+      "gltf_bytes": 11960,
+      "objects": 11,
+      "meshes": 1,
+      "bones": 10,
+      "vertices": 316,
+      "triangles": 208,
+      "primitives": 2,
+      "unique_materials": 1,
+      "materials": [
+        {
+          "texture_stem": "titana_v3_c",
+          "source_texture": "titanA_v3_c.tif",
+          "texture_png": "Assets/Moxiang/textures_png/titanA_v3_c.png",
+          "present": true,
+          "masked": true,
+          "asset_hint": "/Game/Moxiang/T_LZ_97_OBJ_TITANA_V3_C"
+        }
+      ],
+      "primitive_materials": [
+        "titana_v3_c",
+        "titana_v3_c"
+      ],
+      "bounds_min_m": [
+        -1.852474,
+        0.337741,
+        0.226834
+      ],
+      "bounds_max_m": [
+        1.199016,
+        3.941194,
+        2.789531
+      ],
+      "anm_track_count": 6,
+      "anm_tracks": [
+        {
+          "name": "Bone18",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        },
+        {
+          "name": "Bone20",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        },
+        {
+          "name": "Bone21",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        },
+        {
+          "name": "Bone23",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        },
+        {
+          "name": "Bone24",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        },
+        {
+          "name": "Bone25",
+          "positions": 0,
+          "rotations": 85,
+          "scales": 0
+        }
+      ],
+      "animation_exported": false,
+      "note": "static bind-pose glTF; .anm tracks are summarised only in this card"
+    }
+  },
+  "textures": [
+    {
+      "name": "dg_lamp04",
+      "texture_png": "Assets/Moxiang/textures_png/dg_lamp04.png",
+      "present": true
+    },
+    {
+      "name": "lamp_wood",
+      "texture_png": "Assets/Moxiang/textures_png/lamp_wood.png",
+      "present": true
+    },
+    {
+      "name": "lamp_wood2",
+      "texture_png": "Assets/Moxiang/textures_png/lamp_wood2.png",
+      "present": true
+    },
+    {
+      "name": "skull_flame01",
+      "texture_png": "Assets/Moxiang/textures_png/skull_flame01.png",
+      "present": true
+    },
+    {
+      "name": "star_001",
+      "texture_png": "Assets/Moxiang/textures_png/star_001.png",
+      "present": true
+    },
+    {
+      "name": "titana_v3_c",
+      "texture_png": "Assets/Moxiang/textures_png/titanA_v3_c.png",
+      "present": true
+    }
+  ],
+  "missing_textures": [],
+  "placements": [
+    {
+      "line": 13,
+      "source_name": "97_titan_mang.chr",
+      "model": "97_titan_mang",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          2.751315,
+          2.921185,
+          4.451424
+        ],
+        "translation_3": [
+          10308.799805,
+          68.275597,
+          12841.299805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.97
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          10308.799805,
+          -12841.299805,
+          68.275597
+        ],
+        "ue_scale": [
+          2.751315,
+          4.451424,
+          2.921185
+        ],
+        "ue_yaw_deg": 235.5769,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 14,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7857.609863,
+          568.278015,
+          11019.799805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          7857.609863,
+          -11019.799805,
+          568.278015
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 15,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7854.75,
+          563.513,
+          11186.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          7854.75,
+          -11186.700195,
+          563.513
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 16,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7860.089844,
+          555.429016,
+          12740.599609
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          7860.089844,
+          -12740.599609,
+          555.429016
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 17,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          7860.029785,
+          558.489014,
+          12907.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          7860.029785,
+          -12907.400391,
+          558.489014
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 18,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17286.599609,
+          558.278015,
+          12908.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      "proposed": {
+        "ue_location": [
+          17286.599609,
+          -12908.700195,
+          558.278015
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": true,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 19,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17298.900391,
+          556.098999,
+          12740.599609
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      "proposed": {
+        "ue_location": [
+          17298.900391,
+          -12740.599609,
+          556.098999
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": true,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 20,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17285.199219,
+          555.585022,
+          11189.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      "proposed": {
+        "ue_location": [
+          17285.199219,
+          -11189.700195,
+          555.585022
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": true,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 21,
+      "source_name": "fire.chr",
+      "model": "fire",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.646165,
+          1.115877,
+          -1.39331
+        ],
+        "translation_3": [
+          17275.291016,
+          560.30127,
+          11028.489258
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      "proposed": {
+        "ue_location": [
+          17275.291016,
+          -11028.489258,
+          560.30127
+        ],
+        "ue_scale": [
+          1.646165,
+          -1.39331,
+          1.115877
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": true,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 22,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          9842.240234,
+          0.000717,
+          10823.5
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          9842.240234,
+          -10823.5,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 23,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          9350.730469,
+          0.000717,
+          13445.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          9350.730469,
+          -13445.400391,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 24,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          12631.299805,
+          0.000717,
+          14608.900391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          12631.299805,
+          -14608.900391,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 25,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          15868.700195,
+          0.000717,
+          13211.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          15868.700195,
+          -13211.0,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 26,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          15378.700195,
+          0.000717,
+          10114.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          15378.700195,
+          -10114.400391,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 27,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          13632.799805,
+          0.000717,
+          8564.259766
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          13632.799805,
+          -8564.259766,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 28,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          17502.699219,
+          0.000717,
+          11908.700195
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          17502.699219,
+          -11908.700195,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 29,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          7444.310059,
+          0.000717,
+          12162.400391
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000006
+      },
+      "proposed": {
+        "ue_location": [
+          7444.310059,
+          -12162.400391,
+          0.000717
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 30,
+      "source_name": "star_001.chr",
+      "model": "star_001",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          11520.754883,
+          0.29464,
+          12261.170898
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          -1.919999
+        ],
+        "flags": 0
+      },
+      "proposed": {
+        "ue_location": [
+          11520.754883,
+          -12261.170898,
+          0.29464
+        ],
+        "ue_scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "ue_yaw_deg": 69.9922,
+        "cast_shadow": true,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    },
+    {
+      "line": 31,
+      "source_name": "wood_lamp01.chr",
+      "model": "wood_lamp01",
+      "raw": {
+        "id": 4294967280,
+        "scale_3": [
+          2.334443,
+          1.435958,
+          3.304822
+        ],
+        "translation_3": [
+          14927.299805,
+          0.29464,
+          15268.799805
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 1000002
+      },
+      "proposed": {
+        "ue_location": [
+          14927.299805,
+          -15268.799805,
+          0.29464
+        ],
+        "ue_scale": [
+          2.334443,
+          3.304822,
+          1.435958
+        ],
+        "ue_yaw_deg": 180.0,
+        "cast_shadow": false,
+        "note": "derived from the map17/103 MOD-placement convention (glTF mirrors X -> actor yaw +180; UE location (x,-z,y)); not scene-validated"
+      }
+    }
+  ],
+  "placement_counts": {
+    "97_titan_mang.chr": 1,
+    "fire.chr": 8,
+    "star_001.chr": 9,
+    "wood_lamp01.chr": 1
+  },
+  "placement_total": 19
+}

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-528（character · 选角场景 97 放置对象数据落盘：4 组 MOD→静态 glTF + 纹理/动画元数据 + 19 条摆放计划）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`9d777b0`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -79,7 +79,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：见 `Docs/NEXT-SESSION.md` 第 570 节；验收：待填。
-- 修改：新增 `Tools/prepare_select_scene97_objects.py`、4 个 glTF、`97_objects_layout.json`；文档。
-- 盲区：静态 bind pose（无 .anm 动画）；建议变换/负 scale 未在场景验证；未导入/摆放；无原作截图对照。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 570 节 / `Docs/CREATION-SCENE-RESEARCH.md` §28。
+- 提交：见 `Docs/NEXT-SESSION.md` 第 570 节；验收：PASS（`py Tools/prepare_select_scene97_objects.py --check` → `SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri, wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)`；独立探针 `py Saved/scratch/lxj528_verify_objects.py` → `SELECT_SCENE97_OBJECTS_VERIFY: PASS (4 glTF counts/bounds/sha OK; 19 placements; 6 textures present)`；`log_scan RESULT 0`、`preflight ready`）。
+- 修改：新增 `Tools/prepare_select_scene97_objects.py`、`Assets/Moxiang/ue_import/select_scene97/{fire,star_001,wood_lamp01,97_titan_mang}.gltf`、`Assets/Map/scene97/97_objects_layout.json`；文档 `CREATION-SCENE-RESEARCH` §28、`CREATION-PLAN`、lessons L107 + WORKFLOW-CORE。
+- 偏差/过程：独立探针首跑报 `missing textures ['titanA_v3_c']`（metadata `texture_stem` 小写 `titana_v3_c` vs EXPECTED_TEXTURES 用了真实 PNG 大小写）；改 lowercase key 后用 `os.listdir` 映射真实 PNG 文件名，重生成后两脚本 PASS（L107 enforced measured）。
+- 盲区：静态 bind pose（不导出 `.anm` 动画，仅 track 元数据）；建议 UE 变换/负 scale/旋转语义未在场景验证；未导入/摆放；`masked/透明/发光` 语义未证；无原作截图对照；未打包/cook。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 570 节 / `Docs/CREATION-SCENE-RESEARCH.md` §28 / `Assets/Map/scene97/97_objects_layout.json`。

@@ -458,3 +458,12 @@ fire×8、titan×1、wood_lamp×1；无 HFL、0 灯、0 触发、0 区，BOX `(0
 浮窗 PIE 截图 `Saved/Screenshots/LXJ527_select_scene97.png`（洞穴苔壁/Titan 双像/王座/地板，偏暗后 SkyLight 2.5+无阴影重摆）；`log_scan RESULT 0`、
 `preflight ready`。盲区：灯光/机位为推断（97.map 无灯无 HFL/无相机）；19 个 97.map 对象未放置；贴图色彩/朝向与 masked 未逐像素/逐 alpha 证；
 未碰撞/打包。证据见第 569 节。
+
+**选角场景 97 放置对象数据落盘（LXJ-528，2026-12-18 实测）**：`Tools/prepare_select_scene97_objects.py` 冻结 `97.map` + 4 组
+`.chr/.mod/.anm` 13 源哈希，复用项目 `export_mod_gltf.build_gltf`/`prepare_103_props.parse_mod_objects` 导出 4 个静态 glTF 到
+`Assets/Moxiang/ue_import/select_scene97/`：`fire` 4v/2tri（1 材质）、`star_001` 20v/10tri（1）、`wood_lamp01` 697v/62tri（22 prim / 4 材质）、
+`97_titan_mang` 316v/208tri（2 prim / 1 材质）；写 `Assets/Map/scene97/97_objects_layout.json`（模型 stats/材质/6 PNG 存在/ANM track 元数据/
+19 条 placement raw + 建议 UE 变换）。`--check` → `SELECT_SCENE97_OBJECTS_PREPARE: PASS (4 models: fire 4v/2tri, star_001 20v/10tri,
+wood_lamp01 697v/62tri, 97_titan_mang 316v/208tri; 19 placements; 6 textures present)`；独立探针 `Saved/scratch/lxj528_verify_objects.py` PASS
+（发现并修正 texture_stem 小写/PNG 大小写匹配，L107）。盲区：无 `.anm` 动画导出（仅元数据）；未导入/摆入 `L_CharSelect`；负 scale/旋转语义与
+建议变换未场景验证；无原作截图对照；未打包。证据见第 570 节。
