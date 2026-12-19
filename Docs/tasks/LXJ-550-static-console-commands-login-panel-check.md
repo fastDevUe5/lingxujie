@@ -1,14 +1,14 @@
 # 任务卡：LXJ-550（character · UBT 复编后 PIE 复核 `LOGIN_PANEL: PASS` + 按 L123 把全局调试控制台命令改为命名静态函数 `CreateStatic`）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`cd7a441`（LXJ-549 完成，NEXT-SESSION §591）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
 ## 唯一目标
 
 1. 按 L123：把 `Source/LingXuJie` 里全部 **file-scope lambda** 方式的全局调试控制台命令改为**命名静态函数 + `CreateStatic`** 绑定
-   （同文件同位置、同命令名/帮助文本/行为；只改 `.cpp`，无 `.h`/类布局变化）。清单（13 条）：
+   （同文件同位置、同命令名/帮助文本/行为；只改 `.cpp`，无 `.h`/类布局变化）。清单（14 条）：
    - `LXJCreationWidget.cpp` 7 条：`CharMakePanelCheck`、`CharMakeRotate`、`SelectEnterKey`、`SelectEscapeKey`、`WorldAppearanceSpike`、`WorldAppearanceReset`、`WorldAppearanceSpikeBase`；
    - `LXJLoginWidget.cpp` 1 条：`LoginPanelCheck`；
    - `LXJSelectWidget.cpp` 1 条：`SelectPanelCheck`；
@@ -46,7 +46,7 @@
 ## 执行步骤
 
 1. `py Tools/preflight.py` → `PREFLIGHT: ready`；`Tools/Status.ps1` 记录起始（编辑器未运行、`L_CharSelect` 待恢复）。
-2. 改写 5 个 `.cpp` 的 13 条控制台命令为命名静态函数 + `F...Delegate::CreateStatic(&Func)`；`git diff` 逐条核对只动绑定；
+2. 改写 5 个 `.cpp` 的 14 条控制台命令为命名静态函数 + `F...Delegate::CreateStatic(&Func)`；`git diff` 逐条核对只动绑定；
    `grep -rnE "FConsoleCommand[A-Za-z]*Delegate::CreateLambda" Source/LingXuJie --include=*.cpp` 应无输出。
 3. `bash Tools/build_all.sh --skip-level` → 编译成功（退出码 0，记录日志判据）；核对 DLL 时间戳更新。
 4. `powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action restart` 启动编辑器 → `Tools/SetupLayout.ps1` →
@@ -67,7 +67,7 @@
 py Tools/preflight.py
 # 期望：PREFLIGHT: ready
 grep -rnE "FConsoleCommand[A-Za-z]*Delegate::CreateLambda" Source/LingXuJie --include=*.cpp
-# 期望：无输出（退出码 1；13 条控制台命令全部 CreateStatic）
+# 期望：无输出（退出码 1；14 条控制台命令全部 CreateStatic）
 bash Tools/build_all.sh --skip-level
 # 期望：UBT 编译成功，退出码 0（记录 Result: Succeeded / 退出码）
 bash Tools/uepy.sh Tools/login_panel_check.py
@@ -86,7 +86,7 @@ bash Tools/log_scan.sh
 
 ## 覆盖范围与盲区
 
-- 覆盖：13 条调试控制台命令改为命名静态函数 + `CreateStatic` 的源码事实（grep 可复现）；磁盘 DLL 由 UBT 重新编译（编辑器关闭）；
+- 覆盖：14 条调试控制台命令改为命名静态函数 + `CreateStatic` 的源码事实（grep 可复现）；磁盘 DLL 由 UBT 重新编译（编辑器关闭）；
   新编辑器进程下浮窗 PIE 真实 Slate 路径 注销→登录→创建；`LOGIN_PANEL: PASS`（含 LXJ-543 登录按钮音效读回断言）与
   `CHARMAKE_PANEL: PASS` 来自各自报告文件（不再串线）；视口恢复与场景检查、日志门禁。
 - 盲区：仍无听觉播放测量（只证明 `FButtonStyle::ClickedSlateSound` 绑定 = SoundWave）；`SelectPanelCheck`/`SelectCharCheck`/
@@ -107,5 +107,7 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- 提交：待填；验收：待填；偏差与风险：待填
-- 完整证据：`Docs/NEXT-SESSION.md` 第 ___ 节 / 本卡验收命令实测输出
+- 完成：Source/LingXuJie 全部 14 条 `FAutoConsoleCommand*` file-scope lambda 改命名静态函数 + `CreateStatic`（CreationWidget 7 / Login 1 / Select 1 / FrontEndModes 4 / UpperBodySkinningDiagnostic 1），命令名/帮助/行为不变；编辑器关闭 `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（DLL 11:17:19 含 LXJ-543 改动）。
+- 验收：`EditorGuard -Action restart` 启动（pid 8800）+ `SetupLayout` + `lxj540_restore_view.py` → 浮窗 PIE 真实 Slate 注销→L_Login：`LOGIN_PANEL: PASS failures=0`；登录→L_CharMake：`CHARMAKE_PANEL: PASS failures=0`（两份报告各自落盘、不再串线）；StopPIE 恢复 `L_CharSelect` 62 actors camera 2624,-1853,156；`charmake_scene_check`/`select_scene_check` PASS；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`retro OK`。
+- 偏差与风险：其余 12 条命令未逐条 PIE 执行（仅源码改写 + 编译通过）；无听觉验证；L123 更新为 reproduced/documented（无机器门禁）；未改关卡/资产/allowlist/`.h`。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 592 节 / `Docs/CREATION-SCENE-RESEARCH.md` §47。

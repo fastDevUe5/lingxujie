@@ -474,16 +474,18 @@ public:
 	bool Run() { return RunTest(TEXT("")); }
 };
 
+static void UpperBodyRunDumpSkinning()
+{
+	FLXJUpperBodySkinningDirect Diagnostic;
+	if (!Diagnostic.Run())
+	{
+		UE_LOG(LogTemp, Error, TEXT("[LingXuJie] Direct UpperBodySkinning acquisition failed"));
+	}
+}
+
 static FAutoConsoleCommand GLXJDumpUpperBodySkinning(
 	TEXT("LingXuJie.DumpUpperBodySkinning"),
 	TEXT("Write Replica112 LOD0 reference and frame-0 CPU skinning JSON; read-only, no assets saved."),
-	FConsoleCommandDelegate::CreateLambda([]()
-	{
-		FLXJUpperBodySkinningDirect Diagnostic;
-		if (!Diagnostic.Run())
-		{
-			UE_LOG(LogTemp, Error, TEXT("[LingXuJie] Direct UpperBodySkinning acquisition failed"));
-		}
-	}));
+	FConsoleCommandDelegate::CreateStatic(&UpperBodyRunDumpSkinning));
 
 #endif // WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR

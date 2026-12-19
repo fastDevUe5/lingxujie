@@ -2073,3 +2073,27 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   固定初始态、固定消息表取消确认文案（仅删除角色确认 12）、全 InterfaceScript 取消/创建钩子唯一引用、主 exe 缺失依据、
   工程取消→ResetSelection/无预填入口只读断言与可复制工具；盲区 = 65/220 InterfaceScript 未解码，主 exe 缺失使
   `CM_CharCancelBtnFunc` 真实行为未知，无账号/持久化服务证据使再进创建是否预填不可判定；未运行 UE/PIE（无代码/资产改动）。
+
+## 47. LXJ-550：L123 全部 14 条全局调试控制台命令改命名静态函数 + CreateStatic；UBT 复编后 PIE 复核 `LOGIN_PANEL: PASS` / `CHARMAKE_PANEL: PASS`（2026-12-19 实测）
+
+- 背景：LXJ-543（§43）Live Coding 后 `LingXuJie.LoginPanelCheck` 串到 `CharMakePanelCheck` lambda（L123），当轮未取得
+  `LOGIN_PANEL: PASS`；且磁盘 DLL（12-18 15:20）早于 LXJ-543（Live Coding 只 patch 内存），新编辑器进程需要 UBT 重编才能包含登录音效断言。
+- 改动（只 `.cpp`）：Source/LingXuJie 全部 14 条 `FAutoConsoleCommand*` lambda 改命名静态函数 + `CreateStatic`
+  （`LXJCreationWidget.cpp` 7：`CreationRunCharMakePanelCheck`/`CharMakeRotate`/`SelectEnterKey`/`SelectEscapeKey`/`WorldAppearanceSpike`/`WorldAppearanceReset`/`WorldAppearanceSpikeBase`；
+  `LXJLoginWidget.cpp` 1：`LoginRunPanelCheck`；`LXJSelectWidget.cpp` 1：`SelectRunPanelCheck`；`LXJFrontEndModes.cpp` 4：
+  `FrontEndRunCharMakeHair`/`Face`/`Weapon`/`SelectCharCheck`；`LXJUpperBodySkinningDiagnostic.cpp` 1：`UpperBodyRunDumpSkinning`）；
+  命令名/帮助文本/行为/报告文件路径不变，Timer 局部 lambda 不动。官方机制 = `FConsoleCommandWithWorldDelegate::CreateStatic`
+  （`IConsoleManager.h:254` `DECLARE_DELEGATE_OneParam`、`:257` TwoParams；`FAutoConsoleCommandWithWorld` 收该 delegate）。
+- 编译：编辑器关闭下 `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`、exit 0、DLL 11:17:19；`EditorGuard -Action restart`
+  启动（pid 8800）→ `SetupLayout` → `lxj540_restore_view.py` 载入 `L_CharSelect`（62 actors、camera 2624,-1853,156）。
+- PIE 复核（浮窗 `PlayMode_InEditorFloating` warmup 3，真实 Slate）：点「注销」(b58) → `SELECT: logout -> login` / `FLOW: travel -> /Game/Maps/L_Login`、
+  构建日志 `LOGIN: click sound Button_Login = in_button_ok` / `Button_Cancel = in_button_cancel`（LXJ-543 代码首次在新进程生效）；
+  `login_panel_check.py` → **`LOGIN_PANEL: PASS failures=0`**；点「登录」(b59) → `FLOW: travel -> /Game/Maps/L_CharMake`；
+  `charmake_panel_check.py` → **`CHARMAKE_PANEL: PASS failures=0`**；两份报告 `Saved/scratch/login_panel_check.txt` /
+  `charmake_panel_check.txt` 各自落盘（不再串线）。截图 `Saved/Screenshots/LXJ550_login_pie.png`（858,758 B）、
+  `LXJ550_charmake_pie.png`（1,212,015 B）。StopPIE → `lxj540_restore_view.py` → `L_CharSelect` 62 actors camera 2624,-1853,156 →
+  `charmake_scene_check.py` `CHARMAKE_SCENE: PASS failures=0`、`select_scene_check.py` `SELECT_SCENE: PASS failures=0 ... actors=62`；
+  `log_scan.sh` `RESULT: 0`；Status windows none。
+- 覆盖/盲区：覆盖 = 源码 grep（无 `FConsoleCommand*Delegate::CreateLambda`）、UBT 编译、新进程 DLL 含 LXJ-543、两条检查各写自己的报告文件 PASS；
+  盲区 = 其余 12 条命令未逐条 PIE 执行（仅源码改写 + 编译通过）；无听觉验证；不宣称 Live Coding 符号匹配问题已修（仅按 L123 消除 file-scope lambda）；
+  L123 升为 `reproduced`（仍 `documented`，无机器门禁）。

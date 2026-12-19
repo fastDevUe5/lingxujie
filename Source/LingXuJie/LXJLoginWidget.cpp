@@ -424,37 +424,39 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	return Failures;
 }
 
+static void LoginRunPanelCheck(UWorld* World)
+{
+	FString Report;
+	int32 Failures = 1;
+	ULXJLoginWidget* Panel = nullptr;
+	if (World)
+	{
+		if (ALXJLoginGameMode* GameMode = Cast<ALXJLoginGameMode>(World->GetAuthGameMode()))
+		{
+			Panel = GameMode->GetLoginPrompt();
+		}
+	}
+	if (!Panel)
+	{
+		Report = TEXT("FAIL no login widget in the current world (start PIE on L_Login)\n");
+	}
+	else
+	{
+		Failures = Panel->RunPanelCheck(Report);
+	}
+	const FString Summary = FString::Printf(TEXT("LOGIN_PANEL: %s failures=%d\n%s"),
+		Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/login_panel_check.txt");
+	FFileHelper::SaveStringToFile(Summary, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FString Flat = Summary;
+	Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+}
+
 static FAutoConsoleCommandWithWorld GLoginPanelCheckCommand(
 	TEXT("LingXuJie.LoginPanelCheck"),
 	TEXT("Verify the login UMG panel on L_Login in PIE (debug check)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		FString Report;
-		int32 Failures = 1;
-		ULXJLoginWidget* Panel = nullptr;
-		if (World)
-		{
-			if (ALXJLoginGameMode* GameMode = Cast<ALXJLoginGameMode>(World->GetAuthGameMode()))
-			{
-				Panel = GameMode->GetLoginPrompt();
-			}
-		}
-		if (!Panel)
-		{
-			Report = TEXT("FAIL no login widget in the current world (start PIE on L_Login)\n");
-		}
-		else
-		{
-			Failures = Panel->RunPanelCheck(Report);
-		}
-		const FString Summary = FString::Printf(TEXT("LOGIN_PANEL: %s failures=%d\n%s"),
-			Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
-		const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/login_panel_check.txt");
-		FFileHelper::SaveStringToFile(Summary, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-		FString Flat = Summary;
-		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
-	}));
+	FConsoleCommandWithWorldDelegate::CreateStatic(&LoginRunPanelCheck));
 
 FReply ULXJLoginWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {

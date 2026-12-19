@@ -438,37 +438,39 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 	return Failures;
 }
 
+static void SelectRunPanelCheck(UWorld* World)
+{
+	FString Report;
+	int32 Failures = 1;
+	ULXJSelectWidget* Panel = nullptr;
+	if (World)
+	{
+		if (ALXJSelectGameMode* GameMode = Cast<ALXJSelectGameMode>(World->GetAuthGameMode()))
+		{
+			Panel = GameMode->GetSelectPrompt();
+		}
+	}
+	if (!Panel)
+	{
+		Report = TEXT("FAIL no select widget in the current world (start PIE on L_CharSelect)\n");
+	}
+	else
+	{
+		Failures = Panel->RunPanelCheck(Report);
+	}
+	const FString Summary = FString::Printf(TEXT("SELECT_PANEL: %s failures=%d\n%s"),
+		Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/select_panel_check.txt");
+	FFileHelper::SaveStringToFile(Summary, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FString Flat = Summary;
+	Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+}
+
 static FAutoConsoleCommandWithWorld GSelectPanelCheckCommand(
 	TEXT("LingXuJie.SelectPanelCheck"),
 	TEXT("Verify the character-select UMG panel on L_CharSelect in PIE (debug check)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		FString Report;
-		int32 Failures = 1;
-		ULXJSelectWidget* Panel = nullptr;
-		if (World)
-		{
-			if (ALXJSelectGameMode* GameMode = Cast<ALXJSelectGameMode>(World->GetAuthGameMode()))
-			{
-				Panel = GameMode->GetSelectPrompt();
-			}
-		}
-		if (!Panel)
-		{
-			Report = TEXT("FAIL no select widget in the current world (start PIE on L_CharSelect)\n");
-		}
-		else
-		{
-			Failures = Panel->RunPanelCheck(Report);
-		}
-		const FString Summary = FString::Printf(TEXT("SELECT_PANEL: %s failures=%d\n%s"),
-			Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
-		const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/select_panel_check.txt");
-		FFileHelper::SaveStringToFile(Summary, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-		FString Flat = Summary;
-		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
-	}));
+	FConsoleCommandWithWorldDelegate::CreateStatic(&SelectRunPanelCheck));
 
 FReply ULXJSelectWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {

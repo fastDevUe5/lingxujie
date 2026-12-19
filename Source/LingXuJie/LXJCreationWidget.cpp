@@ -1106,1079 +1106,1087 @@ void ULXJCreationWidget::RefreshRows()
 // Machine check (PIE): drives the real UMG controls' delegates and writes the result for the python wrapper.
 // Kept out of the player path; it only reads/changes the creation panel state and resets it at the end.
 // ---------------------------------------------------------------------------------------------------------
-static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
-	TEXT("LingXuJie.CharMakePanelCheck"),
-	TEXT("Verify the character-creation UMG panel controls and state wiring in PIE (debug check)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+static void CreationRunCharMakePanelCheck(UWorld* World)
+{
+	FString Report;
+	int32 Failures = 0;
+	auto Check = [&Report, &Failures](bool bCondition, const FString& Message)
 	{
-		FString Report;
-		int32 Failures = 0;
-		auto Check = [&Report, &Failures](bool bCondition, const FString& Message)
+		if (!bCondition)
 		{
-			if (!bCondition)
-			{
-				++Failures;
-				Report += FString::Printf(TEXT("FAIL %s\n"), *Message);
-			}
+			++Failures;
+			Report += FString::Printf(TEXT("FAIL %s\n"), *Message);
+		}
+	};
+
+	ULXJCreationWidget* Panel = nullptr;
+	if (World)
+	{
+		if (ALXJCharMakeController* Controller = Cast<ALXJCharMakeController>(World->GetFirstPlayerController()))
+		{
+			Panel = Controller->GetPanel();
+		}
+	}
+
+	if (!Panel)
+	{
+		Check(false, TEXT("no CharMake controller/panel in the current world"));
+	}
+	else
+	{
+		auto Find = [Panel](const TCHAR* WidgetName) -> UWidget*
+		{
+			return Panel->GetWidgetFromName(FName(WidgetName));
+		};
+		auto FindButton = [&Find](const TCHAR* WidgetName) -> UButton*
+		{
+			return Cast<UButton>(Find(WidgetName));
 		};
 
-		ULXJCreationWidget* Panel = nullptr;
-		if (World)
+		const TCHAR* Required[] = {
+			TEXT("NameBox"), TEXT("HeightSlider"), TEXT("BuildSlider"), TEXT("StatusText"),
+			TEXT("LoginBarTop"), TEXT("LoginBarBottom"),
+			TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
+			TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
+			TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
+			TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right"),
+			TEXT("Button_Create"), TEXT("Button_Cancel"), TEXT("Button_OverlapCheck")
+		};
+		for (const TCHAR* WidgetName : Required)
 		{
-			if (ALXJCharMakeController* Controller = Cast<ALXJCharMakeController>(World->GetFirstPlayerController()))
-			{
-				Panel = Controller->GetPanel();
-			}
+			Check(Find(WidgetName) != nullptr, FString::Printf(TEXT("missing control %s"), WidgetName));
 		}
 
-		if (!Panel)
+		const TCHAR* BoundButtons[] = {
+			TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
+			TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
+			TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
+			TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right"),
+			TEXT("Button_Create"), TEXT("Button_Cancel")
+		};
+		for (const TCHAR* WidgetName : BoundButtons)
 		{
-			Check(false, TEXT("no CharMake controller/panel in the current world"));
+			UButton* Button = FindButton(WidgetName);
+			Check(Button != nullptr && Button->OnClicked.IsBound(),
+				FString::Printf(TEXT("%s has no click binding"), WidgetName));
 		}
-		else
+		UButton* Overlap = FindButton(TEXT("Button_OverlapCheck"));
+		Check(Overlap != nullptr && !Overlap->GetIsEnabled(),
+			TEXT("overlap check must stay a disabled placeholder"));
+
+		// LXJ-543: fixed #BTNCLICKSOUND 55 on the 8 active arrows; the other three buttons carry no
+		// sound field in CharMakeNewDlg and must stay silent.
+		USoundBase* ArrowSound = LoadObject<USoundBase>(nullptr,
+			TEXT("/Game/Replica/Audio/Loose/interface/in_ch_up.in_ch_up"));
+		Check(ArrowSound != nullptr, TEXT("arrow click sound asset in_ch_up missing"));
+		const TCHAR* ArrowButtons[] = {
+			TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
+			TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
+			TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
+			TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right")
+		};
+		for (const TCHAR* WidgetName : ArrowButtons)
 		{
-			auto Find = [Panel](const TCHAR* WidgetName) -> UWidget*
-			{
-				return Panel->GetWidgetFromName(FName(WidgetName));
-			};
-			auto FindButton = [&Find](const TCHAR* WidgetName) -> UButton*
-			{
-				return Cast<UButton>(Find(WidgetName));
-			};
+			UButton* Arrow = FindButton(WidgetName);
+			Check(Arrow != nullptr && Arrow->GetStyle().ClickedSlateSound.GetResourceObject() == ArrowSound,
+				FString::Printf(TEXT("%s clicked sound != in_ch_up"), WidgetName));
+		}
+		const TCHAR* SilentButtons[] = {
+			TEXT("Button_Create"), TEXT("Button_Cancel"), TEXT("Button_OverlapCheck")
+		};
+		for (const TCHAR* WidgetName : SilentButtons)
+		{
+			UButton* Silent = FindButton(WidgetName);
+			Check(Silent != nullptr && Silent->GetStyle().ClickedSlateSound.GetResourceObject() == nullptr,
+				FString::Printf(TEXT("%s should have no click sound"), WidgetName));
+		}
 
-			const TCHAR* Required[] = {
-				TEXT("NameBox"), TEXT("HeightSlider"), TEXT("BuildSlider"), TEXT("StatusText"),
-				TEXT("LoginBarTop"), TEXT("LoginBarBottom"),
-				TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
-				TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
-				TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
-				TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right"),
-				TEXT("Button_Create"), TEXT("Button_Cancel"), TEXT("Button_OverlapCheck")
-			};
-			for (const TCHAR* WidgetName : Required)
+		USlider* HeightSlider = Cast<USlider>(Find(TEXT("HeightSlider")));
+		USlider* BuildSlider = Cast<USlider>(Find(TEXT("BuildSlider")));
+		UEditableTextBox* NameBox = Cast<UEditableTextBox>(Find(TEXT("NameBox")));
+		Check(HeightSlider && HeightSlider->OnValueChanged.IsBound(), TEXT("height slider has no value binding"));
+		Check(BuildSlider && BuildSlider->OnValueChanged.IsBound(), TEXT("build slider has no value binding"));
+		Check(NameBox && NameBox->OnTextChanged.IsBound(), TEXT("name box has no text binding"));
+
+		const FName SexTags[2] = {
+			FName(TEXT("CreationPreviewSexM")), FName(TEXT("CreationPreviewSexW"))
+		};
+		auto FindBaseActor = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
+		{
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
-				Check(Find(WidgetName) != nullptr, FString::Printf(TEXT("missing control %s"), WidgetName));
+				if (It->ActorHasTag(FName(TEXT("CreationPreviewBody"))) && It->ActorHasTag(SexTags[Sex]))
+				{
+					return *It;
+				}
 			}
-
-			const TCHAR* BoundButtons[] = {
-				TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
-				TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
-				TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
-				TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right"),
-				TEXT("Button_Create"), TEXT("Button_Cancel")
-			};
-			for (const TCHAR* WidgetName : BoundButtons)
+			return nullptr;
+		};
+		auto FindBaseComponent = [&FindBaseActor](int32 Sex) -> USkeletalMeshComponent*
+		{
+			ASkeletalMeshActor* Base = FindBaseActor(Sex);
+			return Base ? Base->GetSkeletalMeshComponent() : nullptr;
+		};
+		auto StanceName = [&FindBaseComponent](int32 Sex) -> FString
+		{
+			USkeletalMeshComponent* Base = FindBaseComponent(Sex);
+			if (UAnimSingleNodeInstance* Node = Base ? Base->GetSingleNodeInstance() : nullptr)
 			{
-				UButton* Button = FindButton(WidgetName);
-				Check(Button != nullptr && Button->OnClicked.IsBound(),
-					FString::Printf(TEXT("%s has no click binding"), WidgetName));
+				if (UAnimationAsset* Asset = Node->GetAnimationAsset())
+				{
+					return Asset->GetName();
+				}
 			}
-			UButton* Overlap = FindButton(TEXT("Button_OverlapCheck"));
-			Check(Overlap != nullptr && !Overlap->GetIsEnabled(),
-				TEXT("overlap check must stay a disabled placeholder"));
-
-			// LXJ-543: fixed #BTNCLICKSOUND 55 on the 8 active arrows; the other three buttons carry no
-			// sound field in CharMakeNewDlg and must stay silent.
-			USoundBase* ArrowSound = LoadObject<USoundBase>(nullptr,
-				TEXT("/Game/Replica/Audio/Loose/interface/in_ch_up.in_ch_up"));
-			Check(ArrowSound != nullptr, TEXT("arrow click sound asset in_ch_up missing"));
-			const TCHAR* ArrowButtons[] = {
-				TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),
-				TEXT("Button_Row1_Left"), TEXT("Button_Row1_Right"),
-				TEXT("Button_Row2_Left"), TEXT("Button_Row2_Right"),
-				TEXT("Button_Row3_Left"), TEXT("Button_Row3_Right")
-			};
-			for (const TCHAR* WidgetName : ArrowButtons)
+			return FString(TEXT("none"));
+		};
+		auto BaseFeetZ = [&FindBaseActor](int32 Sex) -> float
+		{
+			ASkeletalMeshActor* Base = FindBaseActor(Sex);
+			USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+			if (!Component)
 			{
-				UButton* Arrow = FindButton(WidgetName);
-				Check(Arrow != nullptr && Arrow->GetStyle().ClickedSlateSound.GetResourceObject() == ArrowSound,
-					FString::Printf(TEXT("%s clicked sound != in_ch_up"), WidgetName));
+				return 0.f;
 			}
-			const TCHAR* SilentButtons[] = {
-				TEXT("Button_Create"), TEXT("Button_Cancel"), TEXT("Button_OverlapCheck")
-			};
-			for (const TCHAR* WidgetName : SilentButtons)
-			{
-				UButton* Silent = FindButton(WidgetName);
-				Check(Silent != nullptr && Silent->GetStyle().ClickedSlateSound.GetResourceObject() == nullptr,
-					FString::Printf(TEXT("%s should have no click sound"), WidgetName));
-			}
-
-			USlider* HeightSlider = Cast<USlider>(Find(TEXT("HeightSlider")));
-			USlider* BuildSlider = Cast<USlider>(Find(TEXT("BuildSlider")));
-			UEditableTextBox* NameBox = Cast<UEditableTextBox>(Find(TEXT("NameBox")));
-			Check(HeightSlider && HeightSlider->OnValueChanged.IsBound(), TEXT("height slider has no value binding"));
-			Check(BuildSlider && BuildSlider->OnValueChanged.IsBound(), TEXT("build slider has no value binding"));
-			Check(NameBox && NameBox->OnTextChanged.IsBound(), TEXT("name box has no text binding"));
-
-			const FName SexTags[2] = {
-				FName(TEXT("CreationPreviewSexM")), FName(TEXT("CreationPreviewSexW"))
-			};
-			auto FindBaseActor = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
-			{
-				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-				{
-					if (It->ActorHasTag(FName(TEXT("CreationPreviewBody"))) && It->ActorHasTag(SexTags[Sex]))
-					{
-						return *It;
-					}
-				}
-				return nullptr;
-			};
-			auto FindBaseComponent = [&FindBaseActor](int32 Sex) -> USkeletalMeshComponent*
-			{
-				ASkeletalMeshActor* Base = FindBaseActor(Sex);
-				return Base ? Base->GetSkeletalMeshComponent() : nullptr;
-			};
-			auto StanceName = [&FindBaseComponent](int32 Sex) -> FString
-			{
-				USkeletalMeshComponent* Base = FindBaseComponent(Sex);
-				if (UAnimSingleNodeInstance* Node = Base ? Base->GetSingleNodeInstance() : nullptr)
-				{
-					if (UAnimationAsset* Asset = Node->GetAnimationAsset())
-					{
-						return Asset->GetName();
-					}
-				}
-				return FString(TEXT("none"));
-			};
-			auto BaseFeetZ = [&FindBaseActor](int32 Sex) -> float
-			{
-				ASkeletalMeshActor* Base = FindBaseActor(Sex);
-				USkeletalMeshComponent* Component = Base ? Base->GetSkeletalMeshComponent() : nullptr;
-				if (!Component)
-				{
-					return 0.f;
-				}
-				// LXJ-513: body bounds only (the base actor also owns the static weapon components).
-				const FBoxSphereBounds Bounds = Component->CalcBounds(Component->GetComponentTransform());
-				return Bounds.Origin.Z - Bounds.BoxExtent.Z;
-			};
-			// Visible hair/face actor of the active sex: count, option index and mesh asset name.
-			auto VisiblePart = [World](const TCHAR* Prefix, int32 Sex, int32& OutCount, int32& OutIndex,
-				FString& OutMesh)
-			{
-				OutCount = 0;
-				OutIndex = INDEX_NONE;
-				OutMesh = TEXT("none");
-				const FName SexTag(Sex == 0 ? TEXT("CreationPreviewSexM") : TEXT("CreationPreviewSexW"));
-				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-				{
-					int32 Index = INDEX_NONE;
-					for (const FName& Tag : It->Tags)
-					{
-						const FString Text = Tag.ToString();
-						if (Text.StartsWith(Prefix))
-						{
-							Index = FCString::Atoi(*Text.Mid(FCString::Strlen(Prefix)));
-						}
-					}
-					if (Index == INDEX_NONE || It->IsHidden())
-					{
-						continue;
-					}
-					++OutCount;
-					OutIndex = Index;
-					if (!It->ActorHasTag(SexTag))
-					{
-						OutMesh = TEXT("wrong-sex");
-					}
-					else if (USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent())
-					{
-						if (USkeletalMesh* Mesh = Component->GetSkeletalMeshAsset())
-						{
-							OutMesh = Mesh->GetName();
-						}
-					}
-				}
-			};
-
-			// Defaults after reset.
-			Panel->ResetSelection();
-			const FLXJCharacterDef Defaults = Panel->GetDefinition();
-			Check(Defaults.Name.IsEmpty() && Defaults.Sex == 0 && Defaults.Hair == 0 && Defaults.Face == 0 &&
-				Defaults.Weapon == 0 && FMath::IsNearlyEqual(Defaults.Height, 0.5f) &&
-				FMath::IsNearlyEqual(Defaults.Build, 0.5f), TEXT("reset did not restore the defaults"));
-
-			// LXJ-491: both sexes are spawned; only the selected sex's 17 parts are visible, and each sex
-			// keeps its own stance, scale and feet.
-			ASkeletalMeshActor* BaseActorM = FindBaseActor(0);
-			ASkeletalMeshActor* BaseActorW = FindBaseActor(1);
-			USkeletalMeshComponent* BaseComponentM = FindBaseComponent(0);
-			USkeletalMeshComponent* BaseComponentW = FindBaseComponent(1);
-			Check(BaseActorM != nullptr && BaseActorW != nullptr && BaseComponentM != nullptr &&
-				BaseComponentW != nullptr, TEXT("both sex preview bases must be spawned"));
-			if (BaseActorM && BaseActorW && BaseComponentM && BaseComponentW)
-			{
-				// LXJ-509/LXJ-513: weapon rows 0-5. Static rows are named static mesh components on each
-				// sex base attached to the client's ShowWeapon bone; 拳 (row 1) is a Leader Pose follower
-				// actor tagged CreationPreviewWeapon1. Only the active sex's selected row is visible.
-				struct FWeaponExpect
-				{
-					const TCHAR* Name;
-					const TCHAR* Mesh[2];
-					const TCHAR* Bone;
-					int32 Row;
-				};
-				static const FWeaponExpect WeaponExpect[] = {
-					// LXJ-517: male sword is the bone-local mirrored SM_CreationWeaponSwordM; LXJ-520: female
-					// sword is its own w11210 bone-local mirrored SM_CreationWeaponSwordW.
-					{TEXT("CreationWeapon"), {TEXT("SM_CreationWeaponSwordM"), TEXT("SM_CreationWeaponSwordW")}, TEXT("Bone_R"), 0},
-					{TEXT("CreationWeaponDo"), {TEXT("SM_CreationWeaponDoM"), TEXT("SM_CreationWeaponDoW")}, TEXT("Bone_R"), 2},
-					{TEXT("CreationWeaponChang"), {TEXT("SM_CreationWeaponChangM"), TEXT("SM_CreationWeaponChangW")}, TEXT("Bone_R"), 3},
-					{TEXT("CreationWeaponGung"), {TEXT("SM_CreationWeaponGungM"), TEXT("SM_CreationWeaponGungW")}, TEXT("Bone_L"), 4},
-					{TEXT("CreationWeaponAmkiR"), {TEXT("SM_CreationWeaponAmkiRM"), TEXT("SM_CreationWeaponAmkiRW")}, TEXT("Bip01-R-Forearm"), 5},
-					{TEXT("CreationWeaponAmkiL"), {TEXT("SM_CreationWeaponAmkiLM"), TEXT("SM_CreationWeaponAmkiLW")}, TEXT("Bip01-L-Forearm"), 5},
-				};
-				auto WeaponComp = [](ASkeletalMeshActor* Base, const TCHAR* Name) -> UStaticMeshComponent*
-				{
-					if (!Base)
-					{
-						return nullptr;
-					}
-					TArray<UStaticMeshComponent*> Components;
-					Base->GetComponents<UStaticMeshComponent>(Components);
-					for (UStaticMeshComponent* Component : Components)
-					{
-						if (Component && Component->GetFName() == FName(Name))
-						{
-							return Component;
-						}
-					}
-					return nullptr;
-				};
-				auto KwonFollower = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
-				{
-					for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-					{
-						if (It->ActorHasTag(FName(TEXT("CreationPreviewWeapon1"))) &&
-							It->ActorHasTag(SexTags[Sex]))
-						{
-							return *It;
-						}
-					}
-					return nullptr;
-				};
-				UStaticMeshComponent* SwordM = WeaponComp(BaseActorM, TEXT("CreationWeapon"));
-				UStaticMeshComponent* SwordW = WeaponComp(BaseActorW, TEXT("CreationWeapon"));
-				const bool bSwordsPresent = SwordM != nullptr && SwordW != nullptr;
-				Check(bSwordsPresent, TEXT("creation weapon component missing on a base actor"));
-				int32 WeaponsAttached = 0;
-				for (const FWeaponExpect& Exp : WeaponExpect)
-				{
-					for (int32 Side = 0; Side < 2; ++Side)
-					{
-						ASkeletalMeshActor* Base = Side == 0 ? BaseActorM : BaseActorW;
-						USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
-						UStaticMeshComponent* Comp = WeaponComp(Base, Exp.Name);
-						if (!Comp)
-						{
-							Check(false, FString::Printf(TEXT("weapon component %s missing on sex %d base"), Exp.Name, Side));
-							continue;
-						}
-						UStaticMesh* Mesh = Comp->GetStaticMesh();
-						Check(Mesh != nullptr && Mesh->GetName() == Exp.Mesh[Side],
-							FString::Printf(TEXT("weapon %s sex %d mesh %s, expected %s"), Exp.Name, Side,
-								Mesh ? *Mesh->GetName() : TEXT("none"), Exp.Mesh[Side]));
-						Check(Comp->GetAttachParent() == BaseComp && Comp->GetAttachSocketName() == FName(Exp.Bone),
-							FString::Printf(TEXT("weapon %s sex %d attach %s/%s, expected base/%s"), Exp.Name, Side,
-								Comp->GetAttachParent() ? *Comp->GetAttachParent()->GetName() : TEXT("none"),
-								*Comp->GetAttachSocketName().ToString(), Exp.Bone));
-						++WeaponsAttached;
-					}
-				}
-				ASkeletalMeshActor* KwonM = KwonFollower(0);
-				ASkeletalMeshActor* KwonW = KwonFollower(1);
-				Check(KwonM != nullptr && KwonW != nullptr, TEXT("kwon leader pose follower missing for a sex"));
-				for (int32 Side = 0; Side < 2; ++Side)
-				{
-					ASkeletalMeshActor* Follower = Side == 0 ? KwonM : KwonW;
-					USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
-					if (!Follower || !Follower->GetSkeletalMeshComponent())
-					{
-						continue;
-					}
-					USkeletalMeshComponent* Comp = Follower->GetSkeletalMeshComponent();
-					USkeletalMesh* Mesh = Comp->GetSkeletalMeshAsset();
-					const TCHAR* Expected = Side == 0 ? TEXT("SK_CreationWeaponKwonM") : TEXT("SK_CreationWeaponKwonW");
-					Check(Mesh != nullptr && Mesh->GetName() == Expected,
-						FString::Printf(TEXT("kwon follower sex %d mesh %s, expected %s"), Side,
-							Mesh ? *Mesh->GetName() : TEXT("none"), Expected));
-					Check(Comp->GetBaseComponent() == BaseComp,
-						FString::Printf(TEXT("kwon follower sex %d leader pose is not the base"), Side));
-				}
-				auto WeaponRowVisible = [&](int32 ActiveSex, int32 ActiveWeapon, FString& OutWhy) -> bool
-				{
-					bool bOk = true;
-					for (const FWeaponExpect& Exp : WeaponExpect)
-					{
-						UStaticMeshComponent* Comps[2] = {WeaponComp(BaseActorM, Exp.Name), WeaponComp(BaseActorW, Exp.Name)};
-						for (int32 Side = 0; Side < 2; ++Side)
-						{
-							const bool bShould = Side == ActiveSex && Exp.Row == ActiveWeapon;
-							const bool bIs = Comps[Side] && Comps[Side]->IsVisible();
-							if (!Comps[Side] || bIs != bShould)
-							{
-								bOk = false;
-								OutWhy += FString::Printf(TEXT("%s sex%d=%s(want %d); "), Exp.Name, Side,
-									Comps[Side] ? (bIs ? TEXT("1") : TEXT("0")) : TEXT("missing"), bShould ? 1 : 0);
-							}
-						}
-					}
-					ASkeletalMeshActor* Followers[2] = {KwonM, KwonW};
-					for (int32 Side = 0; Side < 2; ++Side)
-					{
-						const bool bShould = Side == ActiveSex && ActiveWeapon == 1;
-						const bool bHidden = !Followers[Side] || Followers[Side]->IsHidden();
-						if (!Followers[Side] || bHidden == bShould)
-						{
-							bOk = false;
-							OutWhy += FString::Printf(TEXT("Kwon sex%d visible=%d(want %d); "), Side,
-								bHidden ? 0 : 1, bShould ? 1 : 0);
-						}
-					}
-					return bOk;
-				};
-				if (bSwordsPresent)
-				{
-					FString WeaponWhy;
-					Check(WeaponRowVisible(0, 0, WeaponWhy),
-						FString::Printf(TEXT("default weapon visibility: %s"), *WeaponWhy));
-				}
-				int32 PartCount = 0;
-				int32 PartPosition = INDEX_NONE;
-				FString PartMesh;
-				Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
-					TEXT("default sex 0 must show the male base and hide the female base"));
-				Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
-					StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
-					FString::Printf(TEXT("default stances are male %s / female %s"),
-						*StanceName(0), *StanceName(1)));
-				Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
-					BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
-					TEXT("both sex bases must start at scale 1"));
-				VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
-				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMHair01"),
-					FString::Printf(TEXT("default male hair: count=%d index=%d mesh=%s"),
-						PartCount, PartPosition, *PartMesh));
-				VisiblePart(TEXT("CreationPreviewFace"), 0, PartCount, PartPosition, PartMesh);
-				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMFace01"),
-					FString::Printf(TEXT("default male face: count=%d index=%d mesh=%s"),
-						PartCount, PartPosition, *PartMesh));
-
-				// LXJ-513: every weapon row 0-5 on both sexes shows exactly one weapon (the right sex's
-				// mesh on the right bone); SetSelection drives the same ApplyAppearance the buttons do.
-				for (int32 Row = 0; Row < 6; ++Row)
-				{
-					Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
-					FString WeaponWhy;
-					Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(0, Row, WeaponWhy),
-						FString::Printf(TEXT("male weapon row %d visibility: %s"), Row, *WeaponWhy));
-				}
-				for (int32 Row = 0; Row < 6; ++Row)
-				{
-					Panel->SetSelection(1, 0, 0, static_cast<uint8>(Row));
-					FString WeaponWhy;
-					Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(1, Row, WeaponWhy),
-						FString::Printf(TEXT("female weapon row %d visibility: %s"), Row, *WeaponWhy));
-				}
-				Panel->SetSelection(0, 0, 0, 0);
-				Report += FString::Printf(TEXT("INFO weapons: static=%d/12 followers=%d/2 rows 0-5 both sexes\n"),
-					WeaponsAttached, (KwonM ? 1 : 0) + (KwonW ? 1 : 0));
-
-				// LXJ-493: horizontal rotation must turn the whole active-sex assembly, not only the base.
-				if (APlayerController* RotationPC = World->GetFirstPlayerController())
-				{
-					if (ALXJCharMakePawn* RotationPawn = Cast<ALXJCharMakePawn>(RotationPC->GetPawn()))
-					{
-						// ResetSelection above makes the male base the visible one; tick the pawn once so
-						// PreviewTarget is that base even if a previous PIE run left the other sex visible.
-						RotationPawn->Tick(0.f);
-						const float StartYaw = RotationPawn->GetCharacterYaw();
-						RotationPawn->AddOrbitInput(FVector2D(40.f, 0.f));
-						const float RotatedYaw = RotationPawn->GetCharacterYaw();
-						int32 RotatedParts = 0;
-						int32 OffYaw = 0;
-						for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-						{
-							if (!It->ActorHasTag(SexTags[0]))
-							{
-								continue;
-							}
-							++RotatedParts;
-							if (FMath::Abs(FMath::FindDeltaAngleDegrees(It->GetActorRotation().Yaw, RotatedYaw)) > 0.5f)
-							{
-								++OffYaw;
-							}
-						}
-						Check(RotatedParts == 18 && OffYaw == 0,
-							FString::Printf(TEXT("rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d (expected 18: base + 8 hair + 8 face + kwon follower)"),
-								RotatedYaw, RotatedParts, OffYaw));
-						Check(FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, RotatedYaw)) <= 0.5f,
-							FString::Printf(TEXT("male base yaw %.1f, expected %.1f"),
-								BaseActorM->GetActorRotation().Yaw, RotatedYaw));
-						RotationPawn->AddOrbitInput(FVector2D(-40.f, 0.f));
-						Check(FMath::Abs(FMath::FindDeltaAngleDegrees(RotationPawn->GetCharacterYaw(), StartYaw)) <= 0.01f &&
-							FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, StartYaw)) <= 0.5f,
-							FString::Printf(TEXT("rotation reset: character %.2f -> %.2f base %.2f (start %.2f)"),
-								StartYaw, RotationPawn->GetCharacterYaw(), BaseActorM->GetActorRotation().Yaw, StartYaw));
-						UE_LOG(LogTemp, Log,
-							TEXT("[LingXuJie] CHARMAKE: rotation whole assembly yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f"),
-							RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
-							BaseActorM->GetActorRotation().Yaw);
-						Report += FString::Printf(
-							TEXT("INFO rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f\n"),
-							RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
-							BaseActorM->GetActorRotation().Yaw);
-					}
-					else
-					{
-						Check(false, TEXT("rotation check could not find ALXJCharMakePawn"));
-					}
-				}
-				else
-				{
-					Check(false, TEXT("rotation check has no player controller"));
-				}
-
-				// Male hair options 6-8 now point at the HairList_M files m_hair_11/12/13 (LXJ-490).
-				const TCHAR* MaleTailHairMeshes[3] = {
-					TEXT("SK_CreationMHair11"), TEXT("SK_CreationMHair12"), TEXT("SK_CreationMHair13")
-				};
-				for (int32 Step = 0; Step < 5; ++Step)
-				{
-					if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
-					{
-						HairRight->OnClicked.Broadcast();
-					}
-				}
-				for (int32 Index = 5; Index < 8; ++Index)
-				{
-					VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
-					Check(Panel->GetDefinition().Hair == Index && PartCount == 1 &&
-						PartPosition == Index && PartMesh == MaleTailHairMeshes[Index - 5],
-						FString::Printf(TEXT("male hair %d: def=%d count=%d index=%d mesh=%s expected %s"),
-							Index, static_cast<int32>(Panel->GetDefinition().Hair), PartCount,
-							PartPosition, *PartMesh, MaleTailHairMeshes[Index - 5]));
-					if (Index < 7)
-					{
-						if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
-						{
-							HairRight->OnClicked.Broadcast();
-						}
-					}
-				}
-
-				// Real UMG sex row: 0 -> 1 resets hair/face and swaps the visible library.
-				if (UButton* SexRight = FindButton(TEXT("Button_Row0_Right")))
-				{
-					SexRight->OnClicked.Broadcast();
-				}
-				const FLXJCharacterDef FemaleDef = Panel->GetDefinition();
-				Check(FemaleDef.Sex == 1 && FemaleDef.Hair == 0 && FemaleDef.Face == 0,
-					FString::Printf(TEXT("sex right -> sex=%d hair=%d face=%d, expected 1/0/0"),
-						static_cast<int32>(FemaleDef.Sex), static_cast<int32>(FemaleDef.Hair),
-						static_cast<int32>(FemaleDef.Face)));
-				Check(BaseActorM->IsHidden() && !BaseActorW->IsHidden(),
-					TEXT("sex 1 must hide the male base and show the female base"));
-				if (bSwordsPresent)
-				{
-					FString WeaponWhy;
-					Check(WeaponRowVisible(1, 0, WeaponWhy),
-						FString::Printf(TEXT("sex 1 weapon visibility: %s"), *WeaponWhy));
-				}
-				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
-					FString::Printf(TEXT("female default stance is %s"), *StanceName(1)));
-				VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
-				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWHair01"),
-					FString::Printf(TEXT("female default hair: count=%d index=%d mesh=%s"),
-						PartCount, PartPosition, *PartMesh));
-				VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
-				Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWFace01"),
-					FString::Printf(TEXT("female default face: count=%d index=%d mesh=%s"),
-						PartCount, PartPosition, *PartMesh));
-
-				if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
-				{
-					HairRight->OnClicked.Broadcast();
-				}
-				VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
-				Check(Panel->GetDefinition().Hair == 1 && PartCount == 1 && PartPosition == 1 &&
-					PartMesh == TEXT("SK_CreationWHair02"),
-					FString::Printf(TEXT("female hair 1: def=%d count=%d index=%d mesh=%s"),
-						static_cast<int32>(Panel->GetDefinition().Hair), PartCount, PartPosition, *PartMesh));
-				if (UButton* FaceRight = FindButton(TEXT("Button_Row2_Right")))
-				{
-					FaceRight->OnClicked.Broadcast();
-				}
-				VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
-				Check(Panel->GetDefinition().Face == 1 && PartCount == 1 && PartPosition == 1 &&
-					PartMesh == TEXT("SK_CreationWFace02"),
-					FString::Printf(TEXT("female face 1: def=%d count=%d index=%d mesh=%s"),
-						static_cast<int32>(Panel->GetDefinition().Face), PartCount, PartPosition, *PartMesh));
-
-				for (int32 Step = 0; Step < 3; ++Step)
-				{
-					if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
-					{
-						WeaponRight->OnClicked.Broadcast();
-					}
-				}
-				Check(Panel->GetDefinition().Weapon == 3,
-					FString::Printf(TEXT("female weapon right x3 -> weapon %d, expected 3"),
-						static_cast<int32>(Panel->GetDefinition().Weapon)));
-				if (bSwordsPresent)
-				{
-					FString WeaponWhy;
-					Check(WeaponRowVisible(1, 3, WeaponWhy),
-						FString::Printf(TEXT("weapon 3 visibility: %s"), *WeaponWhy));
-				}
-				Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_chang")) &&
-					StanceName(0).Equals(TEXT("SK_CreationBasestand_chang")),
-					FString::Printf(TEXT("weapon 3 stances are male %s / female %s"),
-						*StanceName(0), *StanceName(1)));
-
-				const float MaleFeetBefore = BaseFeetZ(0);
-				const float FemaleFeetBefore = BaseFeetZ(1);
-				if (HeightSlider)
-				{
-					HeightSlider->SetValue(0.25f);
-				}
-				if (BuildSlider)
-				{
-					BuildSlider->SetValue(0.75f);
-				}
-				const FVector FemaleScaled = BaseComponentW->GetRelativeScale3D();
-				const FVector MaleScaled = BaseComponentM->GetRelativeScale3D();
-				Check(FemaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f) &&
-					MaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f),
-					FString::Printf(TEXT("both sex scales are male %s / female %s"),
-						*MaleScaled.ToString(), *FemaleScaled.ToString()));
-				Check(FMath::Abs(BaseFeetZ(0) - MaleFeetBefore) <= 0.5f &&
-					FMath::Abs(BaseFeetZ(1) - FemaleFeetBefore) <= 0.5f,
-					FString::Printf(TEXT("feet moved: male %.2f female %.2f (expected <= 0.5)"),
-						BaseFeetZ(0) - MaleFeetBefore, BaseFeetZ(1) - FemaleFeetBefore));
-				int32 ScaledParts = 0;
-				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-				{
-					bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
-					for (const FName& Tag : It->Tags)
-					{
-						const FString Text = Tag.ToString();
-						if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
-							Text.StartsWith(TEXT("CreationPreviewFace")) ||
-							Text.StartsWith(TEXT("CreationPreviewWeapon")))
-						{
-							bPart = true;
-						}
-					}
-					if (bPart && It->GetSkeletalMeshComponent() &&
-						FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
-					{
-						++ScaledParts;
-					}
-				}
-				Check(ScaledParts == 36,
-					FString::Printf(TEXT("scaled part count=%d, expected 36 (2 bases + 16 hair + 16 face + 2 kwon followers)"),
-						ScaledParts));
-
-				if (UButton* CancelSex = FindButton(TEXT("Button_Cancel")))
-				{
-					CancelSex->OnClicked.Broadcast();
-				}
-				const FLXJCharacterDef AfterSexCancel = Panel->GetDefinition();
-				Check(AfterSexCancel.Sex == 0 && AfterSexCancel.Hair == 0 && AfterSexCancel.Face == 0 &&
-					AfterSexCancel.Weapon == 0 && FMath::IsNearlyEqual(AfterSexCancel.Height, 0.5f) &&
-					FMath::IsNearlyEqual(AfterSexCancel.Build, 0.5f),
-					TEXT("sex cancel did not restore defaults"));
-				Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
-					TEXT("sex cancel must show the male base and hide the female base"));
-				if (bSwordsPresent)
-				{
-					FString WeaponWhy;
-					Check(WeaponRowVisible(0, 0, WeaponWhy),
-						FString::Printf(TEXT("cancel weapon visibility: %s"), *WeaponWhy));
-					Report += FString::Printf(
-						TEXT("INFO weapon: male socket %s parent %s mesh %s, cancel male=%d female=%d\n"),
-						*SwordM->GetAttachSocketName().ToString(),
-						SwordM->GetAttachParent() ? *SwordM->GetAttachParent()->GetName() : TEXT("none"),
-						SwordM->GetStaticMesh() ? *SwordM->GetStaticMesh()->GetName() : TEXT("none"),
-						SwordM->IsVisible(), SwordW->IsVisible());
-				}
-				Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
-					StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
-					FString::Printf(TEXT("sex cancel stances are male %s / female %s"),
-						*StanceName(0), *StanceName(1)));
-				Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
-					BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
-					TEXT("sex cancel did not restore both scales to 1"));
-			}
-
-			// Whitespace-only name must not commit (TryCommit returns false and does not travel).
-			Panel->SetName(TEXT("   "));
-			Check(!Panel->TryCommit(), TEXT("blank name was committed"));
-
-			// Typing through the text box: surrounding whitespace is trimmed into the definition.
-			if (NameBox)
-			{
-				NameBox->SetText(FText::FromString(TEXT("  少侠  ")));
-			}
-			const FLXJCharacterDef Named = Panel->GetDefinition();
-			Check(Named.Name == TEXT("少侠") && Named.HasValidName(), TEXT("name box text did not round-trip trimmed"));
-
-			// Real UGUI delegate: the hair row's right button moves the state and the preview visibility.
-			if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
-			{
-				HairRight->OnClicked.Broadcast();
-			}
-			const int32 AfterHair = Panel->GetDefinition().Hair;
-			Check(AfterHair == 1, FString::Printf(TEXT("hair right button produced hair %d, expected 1"), AfterHair));
-			int32 VisibleHairCount = 0;
-			int32 VisibleHairIndex = INDEX_NONE;
+			// LXJ-513: body bounds only (the base actor also owns the static weapon components).
+			const FBoxSphereBounds Bounds = Component->CalcBounds(Component->GetComponentTransform());
+			return Bounds.Origin.Z - Bounds.BoxExtent.Z;
+		};
+		// Visible hair/face actor of the active sex: count, option index and mesh asset name.
+		auto VisiblePart = [World](const TCHAR* Prefix, int32 Sex, int32& OutCount, int32& OutIndex,
+			FString& OutMesh)
+		{
+			OutCount = 0;
+			OutIndex = INDEX_NONE;
+			OutMesh = TEXT("none");
+			const FName SexTag(Sex == 0 ? TEXT("CreationPreviewSexM") : TEXT("CreationPreviewSexW"));
 			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
 				int32 Index = INDEX_NONE;
 				for (const FName& Tag : It->Tags)
 				{
 					const FString Text = Tag.ToString();
-					if (Text.StartsWith(TEXT("CreationPreviewHair")))
+					if (Text.StartsWith(Prefix))
 					{
-						Index = FCString::Atoi(*Text.Mid(FCString::Strlen(TEXT("CreationPreviewHair"))));
+						Index = FCString::Atoi(*Text.Mid(FCString::Strlen(Prefix)));
 					}
 				}
-				if (Index != INDEX_NONE && !It->IsHidden())
+				if (Index == INDEX_NONE || It->IsHidden())
 				{
-					++VisibleHairCount;
-					VisibleHairIndex = Index;
+					continue;
+				}
+				++OutCount;
+				OutIndex = Index;
+				if (!It->ActorHasTag(SexTag))
+				{
+					OutMesh = TEXT("wrong-sex");
+				}
+				else if (USkeletalMeshComponent* Component = It->GetSkeletalMeshComponent())
+				{
+					if (USkeletalMesh* Mesh = Component->GetSkeletalMeshAsset())
+					{
+						OutMesh = Mesh->GetName();
+					}
 				}
 			}
-			Check(VisibleHairCount == 1 && VisibleHairIndex == AfterHair,
-				FString::Printf(TEXT("preview visible hair count=%d index=%d, expected 1 x %d"),
-					VisibleHairCount, VisibleHairIndex, AfterHair));
+		};
 
-			// Face left from 0 wraps to 7 through the same delegate/state path.
-			if (UButton* FaceLeft = FindButton(TEXT("Button_Row2_Left")))
+		// Defaults after reset.
+		Panel->ResetSelection();
+		const FLXJCharacterDef Defaults = Panel->GetDefinition();
+		Check(Defaults.Name.IsEmpty() && Defaults.Sex == 0 && Defaults.Hair == 0 && Defaults.Face == 0 &&
+			Defaults.Weapon == 0 && FMath::IsNearlyEqual(Defaults.Height, 0.5f) &&
+			FMath::IsNearlyEqual(Defaults.Build, 0.5f), TEXT("reset did not restore the defaults"));
+
+		// LXJ-491: both sexes are spawned; only the selected sex's 17 parts are visible, and each sex
+		// keeps its own stance, scale and feet.
+		ASkeletalMeshActor* BaseActorM = FindBaseActor(0);
+		ASkeletalMeshActor* BaseActorW = FindBaseActor(1);
+		USkeletalMeshComponent* BaseComponentM = FindBaseComponent(0);
+		USkeletalMeshComponent* BaseComponentW = FindBaseComponent(1);
+		Check(BaseActorM != nullptr && BaseActorW != nullptr && BaseComponentM != nullptr &&
+			BaseComponentW != nullptr, TEXT("both sex preview bases must be spawned"));
+		if (BaseActorM && BaseActorW && BaseComponentM && BaseComponentW)
+		{
+			// LXJ-509/LXJ-513: weapon rows 0-5. Static rows are named static mesh components on each
+			// sex base attached to the client's ShowWeapon bone; 拳 (row 1) is a Leader Pose follower
+			// actor tagged CreationPreviewWeapon1. Only the active sex's selected row is visible.
+			struct FWeaponExpect
 			{
-				FaceLeft->OnClicked.Broadcast();
+				const TCHAR* Name;
+				const TCHAR* Mesh[2];
+				const TCHAR* Bone;
+				int32 Row;
+			};
+			static const FWeaponExpect WeaponExpect[] = {
+				// LXJ-517: male sword is the bone-local mirrored SM_CreationWeaponSwordM; LXJ-520: female
+				// sword is its own w11210 bone-local mirrored SM_CreationWeaponSwordW.
+				{TEXT("CreationWeapon"), {TEXT("SM_CreationWeaponSwordM"), TEXT("SM_CreationWeaponSwordW")}, TEXT("Bone_R"), 0},
+				{TEXT("CreationWeaponDo"), {TEXT("SM_CreationWeaponDoM"), TEXT("SM_CreationWeaponDoW")}, TEXT("Bone_R"), 2},
+				{TEXT("CreationWeaponChang"), {TEXT("SM_CreationWeaponChangM"), TEXT("SM_CreationWeaponChangW")}, TEXT("Bone_R"), 3},
+				{TEXT("CreationWeaponGung"), {TEXT("SM_CreationWeaponGungM"), TEXT("SM_CreationWeaponGungW")}, TEXT("Bone_L"), 4},
+				{TEXT("CreationWeaponAmkiR"), {TEXT("SM_CreationWeaponAmkiRM"), TEXT("SM_CreationWeaponAmkiRW")}, TEXT("Bip01-R-Forearm"), 5},
+				{TEXT("CreationWeaponAmkiL"), {TEXT("SM_CreationWeaponAmkiLM"), TEXT("SM_CreationWeaponAmkiLW")}, TEXT("Bip01-L-Forearm"), 5},
+			};
+			auto WeaponComp = [](ASkeletalMeshActor* Base, const TCHAR* Name) -> UStaticMeshComponent*
+			{
+				if (!Base)
+				{
+					return nullptr;
+				}
+				TArray<UStaticMeshComponent*> Components;
+				Base->GetComponents<UStaticMeshComponent>(Components);
+				for (UStaticMeshComponent* Component : Components)
+				{
+					if (Component && Component->GetFName() == FName(Name))
+					{
+						return Component;
+					}
+				}
+				return nullptr;
+			};
+			auto KwonFollower = [World, &SexTags](int32 Sex) -> ASkeletalMeshActor*
+			{
+				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+				{
+					if (It->ActorHasTag(FName(TEXT("CreationPreviewWeapon1"))) &&
+						It->ActorHasTag(SexTags[Sex]))
+					{
+						return *It;
+					}
+				}
+				return nullptr;
+			};
+			UStaticMeshComponent* SwordM = WeaponComp(BaseActorM, TEXT("CreationWeapon"));
+			UStaticMeshComponent* SwordW = WeaponComp(BaseActorW, TEXT("CreationWeapon"));
+			const bool bSwordsPresent = SwordM != nullptr && SwordW != nullptr;
+			Check(bSwordsPresent, TEXT("creation weapon component missing on a base actor"));
+			int32 WeaponsAttached = 0;
+			for (const FWeaponExpect& Exp : WeaponExpect)
+			{
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					ASkeletalMeshActor* Base = Side == 0 ? BaseActorM : BaseActorW;
+					USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
+					UStaticMeshComponent* Comp = WeaponComp(Base, Exp.Name);
+					if (!Comp)
+					{
+						Check(false, FString::Printf(TEXT("weapon component %s missing on sex %d base"), Exp.Name, Side));
+						continue;
+					}
+					UStaticMesh* Mesh = Comp->GetStaticMesh();
+					Check(Mesh != nullptr && Mesh->GetName() == Exp.Mesh[Side],
+						FString::Printf(TEXT("weapon %s sex %d mesh %s, expected %s"), Exp.Name, Side,
+							Mesh ? *Mesh->GetName() : TEXT("none"), Exp.Mesh[Side]));
+					Check(Comp->GetAttachParent() == BaseComp && Comp->GetAttachSocketName() == FName(Exp.Bone),
+						FString::Printf(TEXT("weapon %s sex %d attach %s/%s, expected base/%s"), Exp.Name, Side,
+							Comp->GetAttachParent() ? *Comp->GetAttachParent()->GetName() : TEXT("none"),
+							*Comp->GetAttachSocketName().ToString(), Exp.Bone));
+					++WeaponsAttached;
+				}
 			}
-			Check(Panel->GetDefinition().Face == 7, TEXT("face left button did not wrap 0 -> 7"));
+			ASkeletalMeshActor* KwonM = KwonFollower(0);
+			ASkeletalMeshActor* KwonW = KwonFollower(1);
+			Check(KwonM != nullptr && KwonW != nullptr, TEXT("kwon leader pose follower missing for a sex"));
+			for (int32 Side = 0; Side < 2; ++Side)
+			{
+				ASkeletalMeshActor* Follower = Side == 0 ? KwonM : KwonW;
+				USkeletalMeshComponent* BaseComp = Side == 0 ? BaseComponentM : BaseComponentW;
+				if (!Follower || !Follower->GetSkeletalMeshComponent())
+				{
+					continue;
+				}
+				USkeletalMeshComponent* Comp = Follower->GetSkeletalMeshComponent();
+				USkeletalMesh* Mesh = Comp->GetSkeletalMeshAsset();
+				const TCHAR* Expected = Side == 0 ? TEXT("SK_CreationWeaponKwonM") : TEXT("SK_CreationWeaponKwonW");
+				Check(Mesh != nullptr && Mesh->GetName() == Expected,
+					FString::Printf(TEXT("kwon follower sex %d mesh %s, expected %s"), Side,
+						Mesh ? *Mesh->GetName() : TEXT("none"), Expected));
+				Check(Comp->GetBaseComponent() == BaseComp,
+					FString::Printf(TEXT("kwon follower sex %d leader pose is not the base"), Side));
+			}
+			auto WeaponRowVisible = [&](int32 ActiveSex, int32 ActiveWeapon, FString& OutWhy) -> bool
+			{
+				bool bOk = true;
+				for (const FWeaponExpect& Exp : WeaponExpect)
+				{
+					UStaticMeshComponent* Comps[2] = {WeaponComp(BaseActorM, Exp.Name), WeaponComp(BaseActorW, Exp.Name)};
+					for (int32 Side = 0; Side < 2; ++Side)
+					{
+						const bool bShould = Side == ActiveSex && Exp.Row == ActiveWeapon;
+						const bool bIs = Comps[Side] && Comps[Side]->IsVisible();
+						if (!Comps[Side] || bIs != bShould)
+						{
+							bOk = false;
+							OutWhy += FString::Printf(TEXT("%s sex%d=%s(want %d); "), Exp.Name, Side,
+								Comps[Side] ? (bIs ? TEXT("1") : TEXT("0")) : TEXT("missing"), bShould ? 1 : 0);
+						}
+					}
+				}
+				ASkeletalMeshActor* Followers[2] = {KwonM, KwonW};
+				for (int32 Side = 0; Side < 2; ++Side)
+				{
+					const bool bShould = Side == ActiveSex && ActiveWeapon == 1;
+					const bool bHidden = !Followers[Side] || Followers[Side]->IsHidden();
+					if (!Followers[Side] || bHidden == bShould)
+					{
+						bOk = false;
+						OutWhy += FString::Printf(TEXT("Kwon sex%d visible=%d(want %d); "), Side,
+							bHidden ? 0 : 1, bShould ? 1 : 0);
+					}
+				}
+				return bOk;
+			};
+			if (bSwordsPresent)
+			{
+				FString WeaponWhy;
+				Check(WeaponRowVisible(0, 0, WeaponWhy),
+					FString::Printf(TEXT("default weapon visibility: %s"), *WeaponWhy));
+			}
+			int32 PartCount = 0;
+			int32 PartPosition = INDEX_NONE;
+			FString PartMesh;
+			Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
+				TEXT("default sex 0 must show the male base and hide the female base"));
+			Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
+				StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+				FString::Printf(TEXT("default stances are male %s / female %s"),
+					*StanceName(0), *StanceName(1)));
+			Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
+				BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+				TEXT("both sex bases must start at scale 1"));
+			VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
+			Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMHair01"),
+				FString::Printf(TEXT("default male hair: count=%d index=%d mesh=%s"),
+					PartCount, PartPosition, *PartMesh));
+			VisiblePart(TEXT("CreationPreviewFace"), 0, PartCount, PartPosition, PartMesh);
+			Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationMFace01"),
+				FString::Printf(TEXT("default male face: count=%d index=%d mesh=%s"),
+					PartCount, PartPosition, *PartMesh));
 
-			// Sliders drive the same state.
+			// LXJ-513: every weapon row 0-5 on both sexes shows exactly one weapon (the right sex's
+			// mesh on the right bone); SetSelection drives the same ApplyAppearance the buttons do.
+			for (int32 Row = 0; Row < 6; ++Row)
+			{
+				Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
+				FString WeaponWhy;
+				Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(0, Row, WeaponWhy),
+					FString::Printf(TEXT("male weapon row %d visibility: %s"), Row, *WeaponWhy));
+			}
+			for (int32 Row = 0; Row < 6; ++Row)
+			{
+				Panel->SetSelection(1, 0, 0, static_cast<uint8>(Row));
+				FString WeaponWhy;
+				Check(Panel->GetDefinition().Weapon == Row && WeaponRowVisible(1, Row, WeaponWhy),
+					FString::Printf(TEXT("female weapon row %d visibility: %s"), Row, *WeaponWhy));
+			}
+			Panel->SetSelection(0, 0, 0, 0);
+			Report += FString::Printf(TEXT("INFO weapons: static=%d/12 followers=%d/2 rows 0-5 both sexes\n"),
+				WeaponsAttached, (KwonM ? 1 : 0) + (KwonW ? 1 : 0));
+
+			// LXJ-493: horizontal rotation must turn the whole active-sex assembly, not only the base.
+			if (APlayerController* RotationPC = World->GetFirstPlayerController())
+			{
+				if (ALXJCharMakePawn* RotationPawn = Cast<ALXJCharMakePawn>(RotationPC->GetPawn()))
+				{
+					// ResetSelection above makes the male base the visible one; tick the pawn once so
+					// PreviewTarget is that base even if a previous PIE run left the other sex visible.
+					RotationPawn->Tick(0.f);
+					const float StartYaw = RotationPawn->GetCharacterYaw();
+					RotationPawn->AddOrbitInput(FVector2D(40.f, 0.f));
+					const float RotatedYaw = RotationPawn->GetCharacterYaw();
+					int32 RotatedParts = 0;
+					int32 OffYaw = 0;
+					for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+					{
+						if (!It->ActorHasTag(SexTags[0]))
+						{
+							continue;
+						}
+						++RotatedParts;
+						if (FMath::Abs(FMath::FindDeltaAngleDegrees(It->GetActorRotation().Yaw, RotatedYaw)) > 0.5f)
+						{
+							++OffYaw;
+						}
+					}
+					Check(RotatedParts == 18 && OffYaw == 0,
+						FString::Printf(TEXT("rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d (expected 18: base + 8 hair + 8 face + kwon follower)"),
+							RotatedYaw, RotatedParts, OffYaw));
+					Check(FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, RotatedYaw)) <= 0.5f,
+						FString::Printf(TEXT("male base yaw %.1f, expected %.1f"),
+							BaseActorM->GetActorRotation().Yaw, RotatedYaw));
+					RotationPawn->AddOrbitInput(FVector2D(-40.f, 0.f));
+					Check(FMath::Abs(FMath::FindDeltaAngleDegrees(RotationPawn->GetCharacterYaw(), StartYaw)) <= 0.01f &&
+						FMath::Abs(FMath::FindDeltaAngleDegrees(BaseActorM->GetActorRotation().Yaw, StartYaw)) <= 0.5f,
+						FString::Printf(TEXT("rotation reset: character %.2f -> %.2f base %.2f (start %.2f)"),
+							StartYaw, RotationPawn->GetCharacterYaw(), BaseActorM->GetActorRotation().Yaw, StartYaw));
+					UE_LOG(LogTemp, Log,
+						TEXT("[LingXuJie] CHARMAKE: rotation whole assembly yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f"),
+						RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
+						BaseActorM->GetActorRotation().Yaw);
+					Report += FString::Printf(
+						TEXT("INFO rotation: target yaw %.1f, sex-0 parts %d, parts off yaw %d, reset character %.2f base %.1f\n"),
+						RotatedYaw, RotatedParts, OffYaw, RotationPawn->GetCharacterYaw(),
+						BaseActorM->GetActorRotation().Yaw);
+				}
+				else
+				{
+					Check(false, TEXT("rotation check could not find ALXJCharMakePawn"));
+				}
+			}
+			else
+			{
+				Check(false, TEXT("rotation check has no player controller"));
+			}
+
+			// Male hair options 6-8 now point at the HairList_M files m_hair_11/12/13 (LXJ-490).
+			const TCHAR* MaleTailHairMeshes[3] = {
+				TEXT("SK_CreationMHair11"), TEXT("SK_CreationMHair12"), TEXT("SK_CreationMHair13")
+			};
+			for (int32 Step = 0; Step < 5; ++Step)
+			{
+				if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+				{
+					HairRight->OnClicked.Broadcast();
+				}
+			}
+			for (int32 Index = 5; Index < 8; ++Index)
+			{
+				VisiblePart(TEXT("CreationPreviewHair"), 0, PartCount, PartPosition, PartMesh);
+				Check(Panel->GetDefinition().Hair == Index && PartCount == 1 &&
+					PartPosition == Index && PartMesh == MaleTailHairMeshes[Index - 5],
+					FString::Printf(TEXT("male hair %d: def=%d count=%d index=%d mesh=%s expected %s"),
+						Index, static_cast<int32>(Panel->GetDefinition().Hair), PartCount,
+						PartPosition, *PartMesh, MaleTailHairMeshes[Index - 5]));
+				if (Index < 7)
+				{
+					if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+					{
+						HairRight->OnClicked.Broadcast();
+					}
+				}
+			}
+
+			// Real UMG sex row: 0 -> 1 resets hair/face and swaps the visible library.
+			if (UButton* SexRight = FindButton(TEXT("Button_Row0_Right")))
+			{
+				SexRight->OnClicked.Broadcast();
+			}
+			const FLXJCharacterDef FemaleDef = Panel->GetDefinition();
+			Check(FemaleDef.Sex == 1 && FemaleDef.Hair == 0 && FemaleDef.Face == 0,
+				FString::Printf(TEXT("sex right -> sex=%d hair=%d face=%d, expected 1/0/0"),
+					static_cast<int32>(FemaleDef.Sex), static_cast<int32>(FemaleDef.Hair),
+					static_cast<int32>(FemaleDef.Face)));
+			Check(BaseActorM->IsHidden() && !BaseActorW->IsHidden(),
+				TEXT("sex 1 must hide the male base and show the female base"));
+			if (bSwordsPresent)
+			{
+				FString WeaponWhy;
+				Check(WeaponRowVisible(1, 0, WeaponWhy),
+					FString::Printf(TEXT("sex 1 weapon visibility: %s"), *WeaponWhy));
+			}
+			Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+				FString::Printf(TEXT("female default stance is %s"), *StanceName(1)));
+			VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
+			Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWHair01"),
+				FString::Printf(TEXT("female default hair: count=%d index=%d mesh=%s"),
+					PartCount, PartPosition, *PartMesh));
+			VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
+			Check(PartCount == 1 && PartPosition == 0 && PartMesh == TEXT("SK_CreationWFace01"),
+				FString::Printf(TEXT("female default face: count=%d index=%d mesh=%s"),
+					PartCount, PartPosition, *PartMesh));
+
+			if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+			{
+				HairRight->OnClicked.Broadcast();
+			}
+			VisiblePart(TEXT("CreationPreviewHair"), 1, PartCount, PartPosition, PartMesh);
+			Check(Panel->GetDefinition().Hair == 1 && PartCount == 1 && PartPosition == 1 &&
+				PartMesh == TEXT("SK_CreationWHair02"),
+				FString::Printf(TEXT("female hair 1: def=%d count=%d index=%d mesh=%s"),
+					static_cast<int32>(Panel->GetDefinition().Hair), PartCount, PartPosition, *PartMesh));
+			if (UButton* FaceRight = FindButton(TEXT("Button_Row2_Right")))
+			{
+				FaceRight->OnClicked.Broadcast();
+			}
+			VisiblePart(TEXT("CreationPreviewFace"), 1, PartCount, PartPosition, PartMesh);
+			Check(Panel->GetDefinition().Face == 1 && PartCount == 1 && PartPosition == 1 &&
+				PartMesh == TEXT("SK_CreationWFace02"),
+				FString::Printf(TEXT("female face 1: def=%d count=%d index=%d mesh=%s"),
+					static_cast<int32>(Panel->GetDefinition().Face), PartCount, PartPosition, *PartMesh));
+
+			for (int32 Step = 0; Step < 3; ++Step)
+			{
+				if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
+				{
+					WeaponRight->OnClicked.Broadcast();
+				}
+			}
+			Check(Panel->GetDefinition().Weapon == 3,
+				FString::Printf(TEXT("female weapon right x3 -> weapon %d, expected 3"),
+					static_cast<int32>(Panel->GetDefinition().Weapon)));
+			if (bSwordsPresent)
+			{
+				FString WeaponWhy;
+				Check(WeaponRowVisible(1, 3, WeaponWhy),
+					FString::Printf(TEXT("weapon 3 visibility: %s"), *WeaponWhy));
+			}
+			Check(StanceName(1).Equals(TEXT("SK_CreationBaseWstand_chang")) &&
+				StanceName(0).Equals(TEXT("SK_CreationBasestand_chang")),
+				FString::Printf(TEXT("weapon 3 stances are male %s / female %s"),
+					*StanceName(0), *StanceName(1)));
+
+			const float MaleFeetBefore = BaseFeetZ(0);
+			const float FemaleFeetBefore = BaseFeetZ(1);
 			if (HeightSlider)
 			{
 				HeightSlider->SetValue(0.25f);
 			}
-			Check(FMath::IsNearlyEqual(Panel->GetDefinition().Height, 0.25f), TEXT("height slider did not update state"));
 			if (BuildSlider)
 			{
 				BuildSlider->SetValue(0.75f);
 			}
-			Check(FMath::IsNearlyEqual(Panel->GetDefinition().Build, 0.75f), TEXT("build slider did not update state"));
-
-			// Cancel through its button restores the defaults.
-			if (UButton* Cancel = FindButton(TEXT("Button_Cancel")))
+			const FVector FemaleScaled = BaseComponentW->GetRelativeScale3D();
+			const FVector MaleScaled = BaseComponentM->GetRelativeScale3D();
+			Check(FemaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f) &&
+				MaleScaled.Equals(FVector(1.05f, 0.95f, 1.05f), 0.001f),
+				FString::Printf(TEXT("both sex scales are male %s / female %s"),
+					*MaleScaled.ToString(), *FemaleScaled.ToString()));
+			Check(FMath::Abs(BaseFeetZ(0) - MaleFeetBefore) <= 0.5f &&
+				FMath::Abs(BaseFeetZ(1) - FemaleFeetBefore) <= 0.5f,
+				FString::Printf(TEXT("feet moved: male %.2f female %.2f (expected <= 0.5)"),
+					BaseFeetZ(0) - MaleFeetBefore, BaseFeetZ(1) - FemaleFeetBefore));
+			int32 ScaledParts = 0;
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
-				Cancel->OnClicked.Broadcast();
-			}
-			const FLXJCharacterDef AfterCancel = Panel->GetDefinition();
-			Check(AfterCancel.Name.IsEmpty() && AfterCancel.Sex == 0 && AfterCancel.Hair == 0 &&
-				AfterCancel.Face == 0 && AfterCancel.Weapon == 0 &&
-				FMath::IsNearlyEqual(AfterCancel.Height, 0.5f) &&
-				FMath::IsNearlyEqual(AfterCancel.Build, 0.5f), TEXT("cancel button did not restore the defaults"));
-
-			// LXJ-489: the weapon row switches the base's stance; the two sliders scale every part and
-			// keep the base's feet where they were.
-			USkeletalMeshComponent* BaseComponent = FindBaseComponent(0);
-			Check(BaseComponent != nullptr, TEXT("preview base body component missing"));
-			if (BaseComponent)
-			{
-				Check(StanceName(0).EndsWith(TEXT("stand_gum")),
-					FString::Printf(TEXT("default stance is %s, expected stand_gum"), *StanceName(0)));
-				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
-					FString::Printf(TEXT("default preview scale is %s, expected 1"),
-						*BaseComponent->GetRelativeScale3D().ToString()));
-
-				// Weapon right three times: 0 -> 3 (spear) and the base animation must switch to stand_chang.
-				for (int32 Step = 0; Step < 3; ++Step)
+				bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
+				for (const FName& Tag : It->Tags)
 				{
-					if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
+					const FString Text = Tag.ToString();
+					if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
+						Text.StartsWith(TEXT("CreationPreviewFace")) ||
+						Text.StartsWith(TEXT("CreationPreviewWeapon")))
 					{
-						WeaponRight->OnClicked.Broadcast();
+						bPart = true;
 					}
 				}
-				Check(Panel->GetDefinition().Weapon == 3,
-					FString::Printf(TEXT("weapon right x3 -> weapon %d, expected 3"),
-						Panel->GetDefinition().Weapon));
-				Check(StanceName(0).EndsWith(TEXT("stand_chang")),
-					FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName(0)));
-
-				// Cancel back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
-				if (UButton* Cancel2 = FindButton(TEXT("Button_Cancel")))
+				if (bPart && It->GetSkeletalMeshComponent() &&
+					FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
 				{
-					Cancel2->OnClicked.Broadcast();
-				}
-				const float FeetBeforeScale = BaseFeetZ(0);
-				if (HeightSlider)
-				{
-					HeightSlider->SetValue(0.25f);
-				}
-				if (BuildSlider)
-				{
-					BuildSlider->SetValue(0.75f);
-				}
-				const FVector Scaled = BaseComponent->GetRelativeScale3D();
-				Check(FMath::IsNearlyEqual(Scaled.X, 1.05f, 0.001f) &&
-					FMath::IsNearlyEqual(Scaled.Y, 0.95f, 0.001f) &&
-					FMath::IsNearlyEqual(Scaled.Z, 1.05f, 0.001f),
-					FString::Printf(TEXT("preview scale at height .25/build .75 is %s, expected (1.050,0.950,1.050)"),
-						*Scaled.ToString()));
-				const float FeetAfterScale = BaseFeetZ(0);
-				Check(FMath::Abs(FeetAfterScale - FeetBeforeScale) <= 0.5f,
-					FString::Printf(TEXT("feet moved %.2f cm after scaling (expected <= 0.5)"),
-						FeetAfterScale - FeetBeforeScale));
-				int32 ScaledParts = 0;
-				for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-				{
-					bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
-					for (const FName& Tag : It->Tags)
-					{
-						const FString Text = Tag.ToString();
-						if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
-							Text.StartsWith(TEXT("CreationPreviewFace")))
-						{
-							bPart = true;
-						}
-					}
-					if (bPart && It->GetSkeletalMeshComponent() &&
-						FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
-					{
-						++ScaledParts;
-					}
-				}
-				Check(ScaledParts == 34,
-					FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"), ScaledParts));
-
-				if (UButton* Cancel3 = FindButton(TEXT("Button_Cancel")))
-				{
-					Cancel3->OnClicked.Broadcast();
-				}
-				Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
-					FString::Printf(TEXT("cancel did not restore scale (%s)"),
-						*BaseComponent->GetRelativeScale3D().ToString()));
-				Check(StanceName(0).EndsWith(TEXT("stand_gum")),
-					FString::Printf(TEXT("cancel did not restore stance (%s)"), *StanceName(0)));
-			}
-
-			// Enhanced Input still receives keys in the GameAndUI mode. Send a Right key through
-			// APlayerController::InputKey (the hardware-key entry point) and run the controller+pawn input
-			// stack explicitly: this PIE runs while the owner's game window owns the OS foreground, so the
-			// player tick was not a reliable place to observe the key (measured: IsInputKeyDown was false
-			// 0.4 s later). Reset first: a Right on row 0 switches sex 0 -> 1, and the real Enhanced Input
-			// mapping (key, modifiers, IA_Move -> OnMove -> StepChoice) must be what did it.
-			Panel->ResetSelection();
-			if (APlayerController* PC = World->GetFirstPlayerController())
-			{
-				if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport && PC->PlayerInput)
-				{
-					FSlateApplication::Get().SetAllUserFocusToGameViewport();
-					// The keyboard is the primary input device (internal id 0); CreateFromInternalId is inline
-					// and avoids adding the ApplicationCore module just for the mapper lookup.
-					const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
-					TArray<UInputComponent*> Stack;
-					if (PC->InputComponent)
-					{
-						Stack.Add(PC->InputComponent);
-					}
-					if (APawn* Pawn = PC->GetPawn())
-					{
-						if (Pawn->InputComponent)
-						{
-							Stack.Add(Pawn->InputComponent);
-						}
-					}
-					PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Right, IE_Pressed, 0));
-					PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-					const FLXJCharacterDef AfterKey = Panel->GetDefinition();
-					Check(AfterKey.Sex == 1,
-						FString::Printf(TEXT("keyboard Right did not switch sex (sex=%d)"), AfterKey.Sex));
-					Panel->ResetSelection();
-					PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Right, IE_Released, 1));
-					PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-				}
-				else
-				{
-					Check(false, TEXT("no game viewport/player input available for the keyboard check"));
+					++ScaledParts;
 				}
 			}
+			Check(ScaledParts == 36,
+				FString::Printf(TEXT("scaled part count=%d, expected 36 (2 bases + 16 hair + 16 face + 2 kwon followers)"),
+					ScaledParts));
 
-			// LXJ-514: the left-side helper (香香) and its weapon speech balloon.
-			Panel->ResetSelection();
+			if (UButton* CancelSex = FindButton(TEXT("Button_Cancel")))
 			{
-				UImage* HelperSpriteWidget = Cast<UImage>(Find(TEXT("HelperSprite")));
-				UWidget* HelperSpeechWidget = Find(TEXT("HelperSpeech"));
-				UButton* HelperClose = FindButton(TEXT("HelperSpeechClose"));
-				UTextBlock* HelperNote = Cast<UTextBlock>(Find(TEXT("HelperSpeechText")));
-				const bool bSpritePresent = HelperSpriteWidget != nullptr;
-				Check(bSpritePresent, TEXT("helper sprite widget missing"));
-				Check(HelperSpeechWidget != nullptr, TEXT("helper speech widget missing"));
-				Check(HelperClose != nullptr && HelperClose->OnClicked.IsBound(),
-					TEXT("helper speech close button missing or unbound"));
-				Check(HelperNote != nullptr, TEXT("helper speech text widget missing"));
-				if (bSpritePresent && HelperSpeechWidget)
-				{
-					UTexture2D* HelperTexture = Cast<UTexture2D>(HelperSpriteWidget->GetBrush().GetResourceObject());
-					Check(HelperTexture != nullptr && HelperTexture->GetName() == TEXT("T_HelperSprite"),
-						FString::Printf(TEXT("helper sprite texture is %s, expected T_HelperSprite"),
-							HelperTexture ? *HelperTexture->GetName() : TEXT("none")));
-					if (UCanvasPanelSlot* SpriteSlot = Cast<UCanvasPanelSlot>(HelperSpriteWidget->Slot))
-					{
-						Check(SpriteSlot->GetSize().Equals(FVector2D(60.f, 80.f), 0.01f) &&
-							SpriteSlot->GetPosition().Equals(FVector2D(10.f, 116.f), 0.01f) &&
-							SpriteSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
-							FString::Printf(TEXT("helper sprite slot pos %s size %s anchor %s (expected 10,116 / 60x80 / anchor 0,0.5)"),
-								*SpriteSlot->GetPosition().ToString(), *SpriteSlot->GetSize().ToString(),
-								*SpriteSlot->GetAnchors().Minimum.ToString()));
-					}
-					if (UCanvasPanelSlot* SpeechSlot = Cast<UCanvasPanelSlot>(HelperSpeechWidget->Slot))
-					{
-						Check(SpeechSlot->GetSize().Equals(FVector2D(225.f, 391.f), 0.01f) &&
-							SpeechSlot->GetPosition().Equals(FVector2D(10.f, -50.f), 0.01f) &&
-							SpeechSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
-							FString::Printf(TEXT("helper speech slot pos %s size %s anchor %s (expected 10,-50 / 225x391 / anchor 0,0.5)"),
-								*SpeechSlot->GetPosition().ToString(), *SpeechSlot->GetSize().ToString(),
-								*SpeechSlot->GetAnchors().Minimum.ToString()));
-					}
-					const bool bInitialHidden = Panel->GetHelperSpeechPage() == 0 &&
-						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
-					Check(bInitialHidden, FString::Printf(TEXT("helper speech must start hidden (page=%d vis=%d)"),
-						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+				CancelSex->OnClicked.Broadcast();
+			}
+			const FLXJCharacterDef AfterSexCancel = Panel->GetDefinition();
+			Check(AfterSexCancel.Sex == 0 && AfterSexCancel.Hair == 0 && AfterSexCancel.Face == 0 &&
+				AfterSexCancel.Weapon == 0 && FMath::IsNearlyEqual(AfterSexCancel.Height, 0.5f) &&
+				FMath::IsNearlyEqual(AfterSexCancel.Build, 0.5f),
+				TEXT("sex cancel did not restore defaults"));
+			Check(!BaseActorM->IsHidden() && BaseActorW->IsHidden(),
+				TEXT("sex cancel must show the male base and hide the female base"));
+			if (bSwordsPresent)
+			{
+				FString WeaponWhy;
+				Check(WeaponRowVisible(0, 0, WeaponWhy),
+					FString::Printf(TEXT("cancel weapon visibility: %s"), *WeaponWhy));
+				Report += FString::Printf(
+					TEXT("INFO weapon: male socket %s parent %s mesh %s, cancel male=%d female=%d\n"),
+					*SwordM->GetAttachSocketName().ToString(),
+					SwordM->GetAttachParent() ? *SwordM->GetAttachParent()->GetName() : TEXT("none"),
+					SwordM->GetStaticMesh() ? *SwordM->GetStaticMesh()->GetName() : TEXT("none"),
+					SwordM->IsVisible(), SwordW->IsVisible());
+			}
+			Check(StanceName(0).Equals(TEXT("SK_CreationBasestand_gum")) &&
+				StanceName(1).Equals(TEXT("SK_CreationBaseWstand_gum")),
+				FString::Printf(TEXT("sex cancel stances are male %s / female %s"),
+					*StanceName(0), *StanceName(1)));
+			Check(BaseComponentM->GetRelativeScale3D().Equals(FVector(1.f), 0.001f) &&
+				BaseComponentW->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+				TEXT("sex cancel did not restore both scales to 1"));
+		}
 
-					// Weapon 0 -> 1 (拳, helper data 4): the speech opens on page 4.
-					UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right"));
-					if (WeaponRight)
-					{
-						WeaponRight->OnClicked.Broadcast();
-					}
-					const int32 PageWeapon1 = Panel->GetHelperSpeechPage();
-					Check(Panel->GetDefinition().Weapon == 1 && PageWeapon1 == 4 &&
-						HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed,
-						FString::Printf(TEXT("helper weapon 1 (拳): weapon=%d page=%d vis=%d, expected page 4 open"),
-							Panel->GetDefinition().Weapon, PageWeapon1, static_cast<int32>(HelperSpeechWidget->GetVisibility())));
-					// Further weapon changes while the list is not empty keep the open page (client IsListEmpty).
-					if (WeaponRight)
-					{
-						WeaponRight->OnClicked.Broadcast();
-						WeaponRight->OnClicked.Broadcast();
-					}
-					const int32 PageSticky = Panel->GetHelperSpeechPage();
-					Check(Panel->GetDefinition().Weapon == 3 && PageSticky == 4,
-						FString::Printf(TEXT("helper sticky page: weapon=%d page=%d, expected 3 / page 4 kept"),
-							Panel->GetDefinition().Weapon, PageSticky));
-					// Close button (HSI_EXITBTN) hides the balloon and empties the list.
-					if (HelperClose)
-					{
-						HelperClose->OnClicked.Broadcast();
-					}
-					const bool bClosed = Panel->GetHelperSpeechPage() == 0 &&
-						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
-					Check(bClosed, FString::Printf(TEXT("helper close button: page=%d vis=%d"),
-						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
-					// After closing, the next weapon change (3 -> 4 弓, helper data 6) opens page 6.
-					if (WeaponRight)
-					{
-						WeaponRight->OnClicked.Broadcast();
-					}
-					const int32 PageAfterClose = Panel->GetHelperSpeechPage();
-					Check(Panel->GetDefinition().Weapon == 4 && PageAfterClose == 6,
-						FString::Printf(TEXT("helper weapon 4 (弓) after close: weapon=%d page=%d, expected page 6"),
-							Panel->GetDefinition().Weapon, PageAfterClose));
-					// Cancel / reset closes the balloon too.
-					Panel->ResetSelection();
-					const bool bResetClosed = Panel->GetHelperSpeechPage() == 0 &&
-						HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
-					Check(bResetClosed, FString::Printf(TEXT("helper reset: page=%d vis=%d"),
-						Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
-					// Every weapon row 1..5 opens its own helper data page when the list is empty.
-					int32 PagesOk = 0;
-					for (int32 Row = 1; Row < 6; ++Row)
-					{
-						Panel->ResetSelection();
-						Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
-						if (Panel->GetHelperSpeechPage() == WeaponHelperData[Row] &&
-							HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed)
-						{
-							++PagesOk;
-						}
-						else
-						{
-							Check(false, FString::Printf(TEXT("helper weapon %d: page=%d expected %d"),
-								Row, Panel->GetHelperSpeechPage(), WeaponHelperData[Row]));
-						}
-					}
-					Check(HelperNote && HelperNote->GetText().IsEmpty(),
-						TEXT("helper speech text must stay empty (Helper_Msg.bin blocked)"));
-					Panel->ResetSelection();
-					Report += FString::Printf(
-						TEXT("INFO helper: sprite=%d initial_hidden=%d weapon1_page=%d sticky_page=%d closed=%d after_close_page=%d reset=%d pages=%d/5\n"),
-						bSpritePresent ? 1 : 0, bInitialHidden ? 1 : 0, PageWeapon1, PageSticky,
-						bClosed ? 1 : 0, PageAfterClose, bResetClosed ? 1 : 0, PagesOk);
+		// Whitespace-only name must not commit (TryCommit returns false and does not travel).
+		Panel->SetName(TEXT("   "));
+		Check(!Panel->TryCommit(), TEXT("blank name was committed"));
+
+		// Typing through the text box: surrounding whitespace is trimmed into the definition.
+		if (NameBox)
+		{
+			NameBox->SetText(FText::FromString(TEXT("  少侠  ")));
+		}
+		const FLXJCharacterDef Named = Panel->GetDefinition();
+		Check(Named.Name == TEXT("少侠") && Named.HasValidName(), TEXT("name box text did not round-trip trimmed"));
+
+		// Real UGUI delegate: the hair row's right button moves the state and the preview visibility.
+		if (UButton* HairRight = FindButton(TEXT("Button_Row1_Right")))
+		{
+			HairRight->OnClicked.Broadcast();
+		}
+		const int32 AfterHair = Panel->GetDefinition().Hair;
+		Check(AfterHair == 1, FString::Printf(TEXT("hair right button produced hair %d, expected 1"), AfterHair));
+		int32 VisibleHairCount = 0;
+		int32 VisibleHairIndex = INDEX_NONE;
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			int32 Index = INDEX_NONE;
+			for (const FName& Tag : It->Tags)
+			{
+				const FString Text = Tag.ToString();
+				if (Text.StartsWith(TEXT("CreationPreviewHair")))
+				{
+					Index = FCString::Atoi(*Text.Mid(FCString::Strlen(TEXT("CreationPreviewHair"))));
 				}
+			}
+			if (Index != INDEX_NONE && !It->IsHidden())
+			{
+				++VisibleHairCount;
+				VisibleHairIndex = Index;
+			}
+		}
+		Check(VisibleHairCount == 1 && VisibleHairIndex == AfterHair,
+			FString::Printf(TEXT("preview visible hair count=%d index=%d, expected 1 x %d"),
+				VisibleHairCount, VisibleHairIndex, AfterHair));
+
+		// Face left from 0 wraps to 7 through the same delegate/state path.
+		if (UButton* FaceLeft = FindButton(TEXT("Button_Row2_Left")))
+		{
+			FaceLeft->OnClicked.Broadcast();
+		}
+		Check(Panel->GetDefinition().Face == 7, TEXT("face left button did not wrap 0 -> 7"));
+
+		// Sliders drive the same state.
+		if (HeightSlider)
+		{
+			HeightSlider->SetValue(0.25f);
+		}
+		Check(FMath::IsNearlyEqual(Panel->GetDefinition().Height, 0.25f), TEXT("height slider did not update state"));
+		if (BuildSlider)
+		{
+			BuildSlider->SetValue(0.75f);
+		}
+		Check(FMath::IsNearlyEqual(Panel->GetDefinition().Build, 0.75f), TEXT("build slider did not update state"));
+
+		// Cancel through its button restores the defaults.
+		if (UButton* Cancel = FindButton(TEXT("Button_Cancel")))
+		{
+			Cancel->OnClicked.Broadcast();
+		}
+		const FLXJCharacterDef AfterCancel = Panel->GetDefinition();
+		Check(AfterCancel.Name.IsEmpty() && AfterCancel.Sex == 0 && AfterCancel.Hair == 0 &&
+			AfterCancel.Face == 0 && AfterCancel.Weapon == 0 &&
+			FMath::IsNearlyEqual(AfterCancel.Height, 0.5f) &&
+			FMath::IsNearlyEqual(AfterCancel.Build, 0.5f), TEXT("cancel button did not restore the defaults"));
+
+		// LXJ-489: the weapon row switches the base's stance; the two sliders scale every part and
+		// keep the base's feet where they were.
+		USkeletalMeshComponent* BaseComponent = FindBaseComponent(0);
+		Check(BaseComponent != nullptr, TEXT("preview base body component missing"));
+		if (BaseComponent)
+		{
+			Check(StanceName(0).EndsWith(TEXT("stand_gum")),
+				FString::Printf(TEXT("default stance is %s, expected stand_gum"), *StanceName(0)));
+			Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+				FString::Printf(TEXT("default preview scale is %s, expected 1"),
+					*BaseComponent->GetRelativeScale3D().ToString()));
+
+			// Weapon right three times: 0 -> 3 (spear) and the base animation must switch to stand_chang.
+			for (int32 Step = 0; Step < 3; ++Step)
+			{
+				if (UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right")))
+				{
+					WeaponRight->OnClicked.Broadcast();
+				}
+			}
+			Check(Panel->GetDefinition().Weapon == 3,
+				FString::Printf(TEXT("weapon right x3 -> weapon %d, expected 3"),
+					Panel->GetDefinition().Weapon));
+			Check(StanceName(0).EndsWith(TEXT("stand_chang")),
+				FString::Printf(TEXT("weapon 3 stance is %s, expected stand_chang"), *StanceName(0)));
+
+			// Cancel back to defaults, then drive both sliders: (Build, Height, Build) = (1.05, 0.95, 1.05).
+			if (UButton* Cancel2 = FindButton(TEXT("Button_Cancel")))
+			{
+				Cancel2->OnClicked.Broadcast();
+			}
+			const float FeetBeforeScale = BaseFeetZ(0);
+			if (HeightSlider)
+			{
+				HeightSlider->SetValue(0.25f);
+			}
+			if (BuildSlider)
+			{
+				BuildSlider->SetValue(0.75f);
+			}
+			const FVector Scaled = BaseComponent->GetRelativeScale3D();
+			Check(FMath::IsNearlyEqual(Scaled.X, 1.05f, 0.001f) &&
+				FMath::IsNearlyEqual(Scaled.Y, 0.95f, 0.001f) &&
+				FMath::IsNearlyEqual(Scaled.Z, 1.05f, 0.001f),
+				FString::Printf(TEXT("preview scale at height .25/build .75 is %s, expected (1.050,0.950,1.050)"),
+					*Scaled.ToString()));
+			const float FeetAfterScale = BaseFeetZ(0);
+			Check(FMath::Abs(FeetAfterScale - FeetBeforeScale) <= 0.5f,
+				FString::Printf(TEXT("feet moved %.2f cm after scaling (expected <= 0.5)"),
+					FeetAfterScale - FeetBeforeScale));
+			int32 ScaledParts = 0;
+			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+			{
+				bool bPart = It->ActorHasTag(FName(TEXT("CreationPreviewBody")));
+				for (const FName& Tag : It->Tags)
+				{
+					const FString Text = Tag.ToString();
+					if (Text.StartsWith(TEXT("CreationPreviewHair")) ||
+						Text.StartsWith(TEXT("CreationPreviewFace")))
+					{
+						bPart = true;
+					}
+				}
+				if (bPart && It->GetSkeletalMeshComponent() &&
+					FMath::IsNearlyEqual(It->GetSkeletalMeshComponent()->GetRelativeScale3D().Y, 0.95f, 0.001f))
+				{
+					++ScaledParts;
+				}
+			}
+			Check(ScaledParts == 34,
+				FString::Printf(TEXT("scaled part count=%d, expected 34 (2 bases + 16 hair + 16 face)"), ScaledParts));
+
+			if (UButton* Cancel3 = FindButton(TEXT("Button_Cancel")))
+			{
+				Cancel3->OnClicked.Broadcast();
+			}
+			Check(BaseComponent->GetRelativeScale3D().Equals(FVector(1.f), 0.001f),
+				FString::Printf(TEXT("cancel did not restore scale (%s)"),
+					*BaseComponent->GetRelativeScale3D().ToString()));
+			Check(StanceName(0).EndsWith(TEXT("stand_gum")),
+				FString::Printf(TEXT("cancel did not restore stance (%s)"), *StanceName(0)));
+		}
+
+		// Enhanced Input still receives keys in the GameAndUI mode. Send a Right key through
+		// APlayerController::InputKey (the hardware-key entry point) and run the controller+pawn input
+		// stack explicitly: this PIE runs while the owner's game window owns the OS foreground, so the
+		// player tick was not a reliable place to observe the key (measured: IsInputKeyDown was false
+		// 0.4 s later). Reset first: a Right on row 0 switches sex 0 -> 1, and the real Enhanced Input
+		// mapping (key, modifiers, IA_Move -> OnMove -> StepChoice) must be what did it.
+		Panel->ResetSelection();
+		if (APlayerController* PC = World->GetFirstPlayerController())
+		{
+			if (GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport && PC->PlayerInput)
+			{
+				FSlateApplication::Get().SetAllUserFocusToGameViewport();
+				// The keyboard is the primary input device (internal id 0); CreateFromInternalId is inline
+				// and avoids adding the ApplicationCore module just for the mapper lookup.
+				const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+				TArray<UInputComponent*> Stack;
+				if (PC->InputComponent)
+				{
+					Stack.Add(PC->InputComponent);
+				}
+				if (APawn* Pawn = PC->GetPawn())
+				{
+					if (Pawn->InputComponent)
+					{
+						Stack.Add(Pawn->InputComponent);
+					}
+				}
+				PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Right, IE_Pressed, 0));
+				PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
+				const FLXJCharacterDef AfterKey = Panel->GetDefinition();
+				Check(AfterKey.Sex == 1,
+					FString::Printf(TEXT("keyboard Right did not switch sex (sex=%d)"), AfterKey.Sex));
+				Panel->ResetSelection();
+				PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Right, IE_Released, 1));
+				PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
+			}
+			else
+			{
+				Check(false, TEXT("no game viewport/player input available for the keyboard check"));
 			}
 		}
 
-		const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/charmake_panel_check.txt");
-		const FString Summary = FString::Printf(TEXT("CHARMAKE_PANEL: %s failures=%d\n%s"),
-			Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
-		FFileHelper::SaveStringToFile(Summary, *Path);
-		FString Flat = Summary;
-		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
-	}));
+		// LXJ-514: the left-side helper (香香) and its weapon speech balloon.
+		Panel->ResetSelection();
+		{
+			UImage* HelperSpriteWidget = Cast<UImage>(Find(TEXT("HelperSprite")));
+			UWidget* HelperSpeechWidget = Find(TEXT("HelperSpeech"));
+			UButton* HelperClose = FindButton(TEXT("HelperSpeechClose"));
+			UTextBlock* HelperNote = Cast<UTextBlock>(Find(TEXT("HelperSpeechText")));
+			const bool bSpritePresent = HelperSpriteWidget != nullptr;
+			Check(bSpritePresent, TEXT("helper sprite widget missing"));
+			Check(HelperSpeechWidget != nullptr, TEXT("helper speech widget missing"));
+			Check(HelperClose != nullptr && HelperClose->OnClicked.IsBound(),
+				TEXT("helper speech close button missing or unbound"));
+			Check(HelperNote != nullptr, TEXT("helper speech text widget missing"));
+			if (bSpritePresent && HelperSpeechWidget)
+			{
+				UTexture2D* HelperTexture = Cast<UTexture2D>(HelperSpriteWidget->GetBrush().GetResourceObject());
+				Check(HelperTexture != nullptr && HelperTexture->GetName() == TEXT("T_HelperSprite"),
+					FString::Printf(TEXT("helper sprite texture is %s, expected T_HelperSprite"),
+						HelperTexture ? *HelperTexture->GetName() : TEXT("none")));
+				if (UCanvasPanelSlot* SpriteSlot = Cast<UCanvasPanelSlot>(HelperSpriteWidget->Slot))
+				{
+					Check(SpriteSlot->GetSize().Equals(FVector2D(60.f, 80.f), 0.01f) &&
+						SpriteSlot->GetPosition().Equals(FVector2D(10.f, 116.f), 0.01f) &&
+						SpriteSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
+						FString::Printf(TEXT("helper sprite slot pos %s size %s anchor %s (expected 10,116 / 60x80 / anchor 0,0.5)"),
+							*SpriteSlot->GetPosition().ToString(), *SpriteSlot->GetSize().ToString(),
+							*SpriteSlot->GetAnchors().Minimum.ToString()));
+				}
+				if (UCanvasPanelSlot* SpeechSlot = Cast<UCanvasPanelSlot>(HelperSpeechWidget->Slot))
+				{
+					Check(SpeechSlot->GetSize().Equals(FVector2D(225.f, 391.f), 0.01f) &&
+						SpeechSlot->GetPosition().Equals(FVector2D(10.f, -50.f), 0.01f) &&
+						SpeechSlot->GetAnchors().Minimum.Equals(FVector2D(0.f, 0.5f), 0.001f),
+						FString::Printf(TEXT("helper speech slot pos %s size %s anchor %s (expected 10,-50 / 225x391 / anchor 0,0.5)"),
+							*SpeechSlot->GetPosition().ToString(), *SpeechSlot->GetSize().ToString(),
+							*SpeechSlot->GetAnchors().Minimum.ToString()));
+				}
+				const bool bInitialHidden = Panel->GetHelperSpeechPage() == 0 &&
+					HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+				Check(bInitialHidden, FString::Printf(TEXT("helper speech must start hidden (page=%d vis=%d)"),
+					Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+
+				// Weapon 0 -> 1 (拳, helper data 4): the speech opens on page 4.
+				UButton* WeaponRight = FindButton(TEXT("Button_Row3_Right"));
+				if (WeaponRight)
+				{
+					WeaponRight->OnClicked.Broadcast();
+				}
+				const int32 PageWeapon1 = Panel->GetHelperSpeechPage();
+				Check(Panel->GetDefinition().Weapon == 1 && PageWeapon1 == 4 &&
+					HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed,
+					FString::Printf(TEXT("helper weapon 1 (拳): weapon=%d page=%d vis=%d, expected page 4 open"),
+						Panel->GetDefinition().Weapon, PageWeapon1, static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+				// Further weapon changes while the list is not empty keep the open page (client IsListEmpty).
+				if (WeaponRight)
+				{
+					WeaponRight->OnClicked.Broadcast();
+					WeaponRight->OnClicked.Broadcast();
+				}
+				const int32 PageSticky = Panel->GetHelperSpeechPage();
+				Check(Panel->GetDefinition().Weapon == 3 && PageSticky == 4,
+					FString::Printf(TEXT("helper sticky page: weapon=%d page=%d, expected 3 / page 4 kept"),
+						Panel->GetDefinition().Weapon, PageSticky));
+				// Close button (HSI_EXITBTN) hides the balloon and empties the list.
+				if (HelperClose)
+				{
+					HelperClose->OnClicked.Broadcast();
+				}
+				const bool bClosed = Panel->GetHelperSpeechPage() == 0 &&
+					HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+				Check(bClosed, FString::Printf(TEXT("helper close button: page=%d vis=%d"),
+					Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+				// After closing, the next weapon change (3 -> 4 弓, helper data 6) opens page 6.
+				if (WeaponRight)
+				{
+					WeaponRight->OnClicked.Broadcast();
+				}
+				const int32 PageAfterClose = Panel->GetHelperSpeechPage();
+				Check(Panel->GetDefinition().Weapon == 4 && PageAfterClose == 6,
+					FString::Printf(TEXT("helper weapon 4 (弓) after close: weapon=%d page=%d, expected page 6"),
+						Panel->GetDefinition().Weapon, PageAfterClose));
+				// Cancel / reset closes the balloon too.
+				Panel->ResetSelection();
+				const bool bResetClosed = Panel->GetHelperSpeechPage() == 0 &&
+					HelperSpeechWidget->GetVisibility() == ESlateVisibility::Collapsed;
+				Check(bResetClosed, FString::Printf(TEXT("helper reset: page=%d vis=%d"),
+					Panel->GetHelperSpeechPage(), static_cast<int32>(HelperSpeechWidget->GetVisibility())));
+				// Every weapon row 1..5 opens its own helper data page when the list is empty.
+				int32 PagesOk = 0;
+				for (int32 Row = 1; Row < 6; ++Row)
+				{
+					Panel->ResetSelection();
+					Panel->SetSelection(0, 0, 0, static_cast<uint8>(Row));
+					if (Panel->GetHelperSpeechPage() == WeaponHelperData[Row] &&
+						HelperSpeechWidget->GetVisibility() != ESlateVisibility::Collapsed)
+					{
+						++PagesOk;
+					}
+					else
+					{
+						Check(false, FString::Printf(TEXT("helper weapon %d: page=%d expected %d"),
+							Row, Panel->GetHelperSpeechPage(), WeaponHelperData[Row]));
+					}
+				}
+				Check(HelperNote && HelperNote->GetText().IsEmpty(),
+					TEXT("helper speech text must stay empty (Helper_Msg.bin blocked)"));
+				Panel->ResetSelection();
+				Report += FString::Printf(
+					TEXT("INFO helper: sprite=%d initial_hidden=%d weapon1_page=%d sticky_page=%d closed=%d after_close_page=%d reset=%d pages=%d/5\n"),
+					bSpritePresent ? 1 : 0, bInitialHidden ? 1 : 0, PageWeapon1, PageSticky,
+					bClosed ? 1 : 0, PageAfterClose, bResetClosed ? 1 : 0, PagesOk);
+			}
+		}
+	}
+
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/charmake_panel_check.txt");
+	const FString Summary = FString::Printf(TEXT("CHARMAKE_PANEL: %s failures=%d\n%s"),
+		Failures == 0 ? TEXT("PASS") : TEXT("FAIL"), Failures, *Report);
+	FFileHelper::SaveStringToFile(Summary, *Path);
+	FString Flat = Summary;
+	Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+}
+
+static FAutoConsoleCommandWithWorld GCharMakePanelCheckCommand(
+	TEXT("LingXuJie.CharMakePanelCheck"),
+	TEXT("Verify the character-creation UMG panel controls and state wiring in PIE (debug check)."),
+	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunCharMakePanelCheck));
 
 // LXJ-493: machine-check/screenshot helper for the same rotation entry the mouse drag calls.
+static void CreationRunCharMakeRotate(const TArray<FString>& Args, UWorld* World)
+{
+	if (!World || Args.Num() < 1)
+	{
+		return;
+	}
+	const float DeltaX = FCString::Atof(*Args[0]);
+	if (APlayerController* PC = World->GetFirstPlayerController())
+	{
+		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
+		{
+			Pawn->AddOrbitInput(FVector2D(DeltaX, 0.f));
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: debug rotate drag %.1f -> yaw %.1f"),
+				DeltaX, Pawn->GetCharacterYaw());
+		}
+	}
+}
+
 static FAutoConsoleCommandWithWorldAndArgs GCharMakeRotateCommand(
 	TEXT("LingXuJie.CharMakeRotate"),
 	TEXT("Rotate the whole character-creation preview assembly by a horizontal drag delta (debug)."),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
-	{
-		if (!World || Args.Num() < 1)
-		{
-			return;
-		}
-		const float DeltaX = FCString::Atof(*Args[0]);
-		if (APlayerController* PC = World->GetFirstPlayerController())
-		{
-			if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
-			{
-				Pawn->AddOrbitInput(FVector2D(DeltaX, 0.f));
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: debug rotate drag %.1f -> yaw %.1f"),
-					DeltaX, Pawn->GetCharacterYaw());
-			}
-		}
-	}));
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CreationRunCharMakeRotate));
 
 // LXJ-494: debug-only Enter injection for the select-screen flow check. It goes through
 // APlayerController::InputKey (the hardware-key entry point) and the select Tick's IsInputKeyDown,
 // not a direct EnterWorld call. Released after 0.5 s so a rejected Enter does not stick.
+static void CreationRunSelectEnterKey(UWorld* World)
+{
+	if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
+		return;
+	}
+	APlayerController* PC = World->GetFirstPlayerController();
+	if (!PC || !PC->PlayerInput)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
+		return;
+	}
+	FSlateApplication::Get().SetAllUserFocusToGameViewport();
+	const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+	TArray<UInputComponent*> Stack;
+	if (PC->InputComponent)
+	{
+		Stack.Add(PC->InputComponent);
+	}
+	if (APawn* Pawn = PC->GetPawn())
+	{
+		if (Pawn->InputComponent)
+		{
+			Stack.Add(Pawn->InputComponent);
+		}
+	}
+	PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Pressed, 0));
+	PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
+	TWeakObjectPtr<APlayerController> WeakPC = PC;
+	FTimerHandle ReleaseHandle;
+	World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
+	{
+		APlayerController* LivePC = WeakPC.Get();
+		if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+		{
+			return;
+		}
+		TArray<UInputComponent*> ReleaseStack;
+		if (LivePC->InputComponent)
+		{
+			ReleaseStack.Add(LivePC->InputComponent);
+		}
+		if (APawn* LivePawn = LivePC->GetPawn())
+		{
+			if (LivePawn->InputComponent)
+			{
+				ReleaseStack.Add(LivePawn->InputComponent);
+			}
+		}
+		LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Released, 1));
+		LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
+	}), 0.5f, false);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Enter key-down injected (0.5 s)"));
+}
+
 static FAutoConsoleCommandWithWorld GSelectEnterKeyCommand(
 	TEXT("LingXuJie.SelectEnterKey"),
 	TEXT("Inject a 0.5 s Enter key-down through the player controller for the select flow check (debug)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
-			return;
-		}
-		APlayerController* PC = World->GetFirstPlayerController();
-		if (!PC || !PC->PlayerInput)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Enter injection unavailable"));
-			return;
-		}
-		FSlateApplication::Get().SetAllUserFocusToGameViewport();
-		const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
-		TArray<UInputComponent*> Stack;
-		if (PC->InputComponent)
-		{
-			Stack.Add(PC->InputComponent);
-		}
-		if (APawn* Pawn = PC->GetPawn())
-		{
-			if (Pawn->InputComponent)
-			{
-				Stack.Add(Pawn->InputComponent);
-			}
-		}
-		PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Pressed, 0));
-		PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-		TWeakObjectPtr<APlayerController> WeakPC = PC;
-		FTimerHandle ReleaseHandle;
-		World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
-		{
-			APlayerController* LivePC = WeakPC.Get();
-			if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-			{
-				return;
-			}
-			TArray<UInputComponent*> ReleaseStack;
-			if (LivePC->InputComponent)
-			{
-				ReleaseStack.Add(LivePC->InputComponent);
-			}
-			if (APawn* LivePawn = LivePC->GetPawn())
-			{
-				if (LivePawn->InputComponent)
-				{
-					ReleaseStack.Add(LivePawn->InputComponent);
-				}
-			}
-			LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Enter, IE_Released, 1));
-			LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
-		}), 0.5f, false);
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Enter key-down injected (0.5 s)"));
-	}));
+	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunSelectEnterKey));
 
 // LXJ-497: same hardware-key injection for Escape, so the select prompt's back-to-login path is
 // checked through the GameMode's real IsInputKeyDown edge, not by calling BeginLogin from a test.
+static void CreationRunSelectEscapeKey(UWorld* World)
+{
+	if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
+		return;
+	}
+	APlayerController* PC = World->GetFirstPlayerController();
+	if (!PC || !PC->PlayerInput)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
+		return;
+	}
+	FSlateApplication::Get().SetAllUserFocusToGameViewport();
+	const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
+	TArray<UInputComponent*> Stack;
+	if (PC->InputComponent)
+	{
+		Stack.Add(PC->InputComponent);
+	}
+	if (APawn* Pawn = PC->GetPawn())
+	{
+		if (Pawn->InputComponent)
+		{
+			Stack.Add(Pawn->InputComponent);
+		}
+	}
+	PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Pressed, 0));
+	PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
+	TWeakObjectPtr<APlayerController> WeakPC = PC;
+	FTimerHandle ReleaseHandle;
+	World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
+	{
+		APlayerController* LivePC = WeakPC.Get();
+		if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
+		{
+			return;
+		}
+		TArray<UInputComponent*> ReleaseStack;
+		if (LivePC->InputComponent)
+		{
+			ReleaseStack.Add(LivePC->InputComponent);
+		}
+		if (APawn* LivePawn = LivePC->GetPawn())
+		{
+			if (LivePawn->InputComponent)
+			{
+				ReleaseStack.Add(LivePawn->InputComponent);
+			}
+		}
+		LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Released, 1));
+		LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
+	}), 0.5f, false);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Escape key-down injected (0.5 s)"));
+}
+
 static FAutoConsoleCommandWithWorld GSelectEscapeKeyCommand(
 	TEXT("LingXuJie.SelectEscapeKey"),
 	TEXT("Inject a 0.5 s Escape key-down through the player controller for the select back check (debug)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		if (!World || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
-			return;
-		}
-		APlayerController* PC = World->GetFirstPlayerController();
-		if (!PC || !PC->PlayerInput)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] FLOW: select Escape injection unavailable"));
-			return;
-		}
-		FSlateApplication::Get().SetAllUserFocusToGameViewport();
-		const FInputDeviceId Device = FInputDeviceId::CreateFromInternalId(0);
-		TArray<UInputComponent*> Stack;
-		if (PC->InputComponent)
-		{
-			Stack.Add(PC->InputComponent);
-		}
-		if (APawn* Pawn = PC->GetPawn())
-		{
-			if (Pawn->InputComponent)
-			{
-				Stack.Add(Pawn->InputComponent);
-			}
-		}
-		PC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Pressed, 0));
-		PC->PlayerInput->ProcessInputStack(Stack, 0.016f, false);
-		TWeakObjectPtr<APlayerController> WeakPC = PC;
-		FTimerHandle ReleaseHandle;
-		World->GetTimerManager().SetTimer(ReleaseHandle, FTimerDelegate::CreateLambda([WeakPC, Device]()
-		{
-			APlayerController* LivePC = WeakPC.Get();
-			if (!LivePC || !LivePC->PlayerInput || !GEngine || !GEngine->GameViewport || !GEngine->GameViewport->Viewport)
-			{
-				return;
-			}
-			TArray<UInputComponent*> ReleaseStack;
-			if (LivePC->InputComponent)
-			{
-				ReleaseStack.Add(LivePC->InputComponent);
-			}
-			if (APawn* LivePawn = LivePC->GetPawn())
-			{
-				if (LivePawn->InputComponent)
-				{
-					ReleaseStack.Add(LivePawn->InputComponent);
-				}
-			}
-			LivePC->InputKey(FInputKeyEventArgs(GEngine->GameViewport->Viewport, Device, EKeys::Escape, IE_Released, 1));
-			LivePC->PlayerInput->ProcessInputStack(ReleaseStack, 0.016f, false);
-		}), 0.5f, false);
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: select Escape key-down injected (0.5 s)"));
-	}));
+	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunSelectEscapeKey));
 
 // LXJ-495 spike: can the world player show a creation-part assembly while the original SK_Man stays the
 // pose leader? Debug-only; do not wire this into ApplyCreationDef until the PIE evidence is in.
@@ -2284,140 +2292,146 @@ namespace
 	}
 }
 
+static void CreationRunWorldAppearanceSpike(const TArray<FString>& Args, UWorld* World)
+{
+	if (!World)
+	{
+		return;
+	}
+	int32 Sex = 1;
+	int32 Hair = 0;
+	int32 Face = 0;
+	if (Args.Num() >= 3)
+	{
+		Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, 1);
+		Hair = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 7);
+		Face = FMath::Clamp(FCString::Atoi(*Args[2]), 0, 7);
+	}
+	APlayerController* PC = World->GetFirstPlayerController();
+	ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
+	USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
+	if (!Leader)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: no player character/mesh"));
+		return;
+	}
+	if (GWorldSpikeActive)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
+		return;
+	}
+	if (!Leader->IsVisible())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
+		return;
+	}
+	ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeBasePath(Sex), TEXT("WorldAppearanceSpikeBase"));
+	ASkeletalMeshActor* HairFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeHairPath(Sex, Hair), TEXT("WorldAppearanceSpikeHair"));
+	ASkeletalMeshActor* FaceFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeFacePath(Sex, Face), TEXT("WorldAppearanceSpikeFace"));
+	if (!BaseFollower)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base follower missing; aborting without hiding the player"));
+		DestroyWorldSpikeFollowers(World);
+		return;
+	}
+	GWorldSpikeLeader = Leader;
+	GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
+	GWorldSpikeLeaderWasVisible = Leader->IsVisible();
+	GWorldSpikeLeaderCastShadow = Leader->CastShadow;
+	Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Leader->SetCastShadow(false);
+	Leader->SetVisibility(false, false);
+	GWorldSpikeActive = true;
+	UE_LOG(LogTemp, Log,
+		TEXT("[LingXuJie] WORLD-APPEARANCE: spike sex=%d hair=%d face=%d base=%s hair=%s face=%s followers=%d leaderScale=(%.3f,%.3f,%.3f) hidden=%d"),
+		Sex, Hair, Face, BaseFollower ? TEXT("ok") : TEXT("missing"),
+		HairFollower ? TEXT("ok") : TEXT("missing"), FaceFollower ? TEXT("ok") : TEXT("missing"),
+		(BaseFollower ? 1 : 0) + (HairFollower ? 1 : 0) + (FaceFollower ? 1 : 0),
+		Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z,
+		Leader->IsVisible() ? 0 : 1);
+}
+
 static FAutoConsoleCommandWithWorldAndArgs GWorldAppearanceSpikeCommand(
 	TEXT("LingXuJie.WorldAppearanceSpike"),
 	TEXT("Spike: hide the player mesh and show creation base/hair/face followers through leader pose (debug)."),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CreationRunWorldAppearanceSpike));
+
+static void CreationRunWorldAppearanceReset(UWorld* World)
+{
+	if (!World)
 	{
-		if (!World)
-		{
-			return;
-		}
-		int32 Sex = 1;
-		int32 Hair = 0;
-		int32 Face = 0;
-		if (Args.Num() >= 3)
-		{
-			Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, 1);
-			Hair = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 7);
-			Face = FMath::Clamp(FCString::Atoi(*Args[2]), 0, 7);
-		}
-		APlayerController* PC = World->GetFirstPlayerController();
-		ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
-		USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
-		if (!Leader)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: no player character/mesh"));
-			return;
-		}
-		if (GWorldSpikeActive)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
-			return;
-		}
-		if (!Leader->IsVisible())
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
-			return;
-		}
-		ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeBasePath(Sex), TEXT("WorldAppearanceSpikeBase"));
-		ASkeletalMeshActor* HairFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeHairPath(Sex, Hair), TEXT("WorldAppearanceSpikeHair"));
-		ASkeletalMeshActor* FaceFollower = SpawnWorldSpikeFollower(World, Leader, WorldSpikeFacePath(Sex, Face), TEXT("WorldAppearanceSpikeFace"));
-		if (!BaseFollower)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base follower missing; aborting without hiding the player"));
-			DestroyWorldSpikeFollowers(World);
-			return;
-		}
-		GWorldSpikeLeader = Leader;
-		GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
-		GWorldSpikeLeaderWasVisible = Leader->IsVisible();
-		GWorldSpikeLeaderCastShadow = Leader->CastShadow;
-		Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-		Leader->SetCastShadow(false);
-		Leader->SetVisibility(false, false);
-		GWorldSpikeActive = true;
-		UE_LOG(LogTemp, Log,
-			TEXT("[LingXuJie] WORLD-APPEARANCE: spike sex=%d hair=%d face=%d base=%s hair=%s face=%s followers=%d leaderScale=(%.3f,%.3f,%.3f) hidden=%d"),
-			Sex, Hair, Face, BaseFollower ? TEXT("ok") : TEXT("missing"),
-			HairFollower ? TEXT("ok") : TEXT("missing"), FaceFollower ? TEXT("ok") : TEXT("missing"),
-			(BaseFollower ? 1 : 0) + (HairFollower ? 1 : 0) + (FaceFollower ? 1 : 0),
-			Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z,
-			Leader->IsVisible() ? 0 : 1);
-	}));
+		return;
+	}
+	DestroyWorldSpikeFollowers(World);
+	USkeletalMeshComponent* Leader = GWorldSpikeLeader.Get();
+	if (Leader)
+	{
+		Leader->SetVisibility(GWorldSpikeLeaderWasVisible, false);
+		Leader->SetCastShadow(GWorldSpikeLeaderCastShadow);
+		Leader->VisibilityBasedAnimTickOption = GWorldSpikeOriginalTickOption;
+	}
+	GWorldSpikeLeader.Reset();
+	GWorldSpikeActive = false;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: reset (leader restored=%d)"), Leader != nullptr);
+}
 
 static FAutoConsoleCommandWithWorld GWorldAppearanceResetCommand(
 	TEXT("LingXuJie.WorldAppearanceReset"),
 	TEXT("Reset the world appearance spike: show the original player mesh and destroy the spike followers (debug)."),
-	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-	{
-		if (!World)
-		{
-			return;
-		}
-		DestroyWorldSpikeFollowers(World);
-		USkeletalMeshComponent* Leader = GWorldSpikeLeader.Get();
-		if (Leader)
-		{
-			Leader->SetVisibility(GWorldSpikeLeaderWasVisible, false);
-			Leader->SetCastShadow(GWorldSpikeLeaderCastShadow);
-			Leader->VisibilityBasedAnimTickOption = GWorldSpikeOriginalTickOption;
-		}
-		GWorldSpikeLeader.Reset();
-		GWorldSpikeActive = false;
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: reset (leader restored=%d)"), Leader != nullptr);
-	}));
+	FConsoleCommandWithWorldDelegate::CreateStatic(&CreationRunWorldAppearanceReset));
 
 // LXJ-496 pilot: spawn one custom base follower (for a re-indexed female base on the player rig) so the
 // leader-pose deformation can be compared with the standard female library. Debug-only.
+static void CreationRunWorldAppearanceSpikeBase(const TArray<FString>& Args, UWorld* World)
+{
+	if (!World || Args.Num() < 1)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike needs a mesh path"));
+		return;
+	}
+	APlayerController* PC = World->GetFirstPlayerController();
+	ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
+	USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
+	if (!Leader)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike has no player character/mesh"));
+		return;
+	}
+	if (GWorldSpikeActive)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
+		return;
+	}
+	if (!Leader->IsVisible())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
+		return;
+	}
+	const FString MeshPath = Args[0];
+	ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, MeshPath, TEXT("WorldAppearanceSpikeBase"));
+	if (!BaseFollower)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh failed (%s)"), *MeshPath);
+		DestroyWorldSpikeFollowers(World);
+		return;
+	}
+	GWorldSpikeLeader = Leader;
+	GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
+	GWorldSpikeLeaderWasVisible = Leader->IsVisible();
+	GWorldSpikeLeaderCastShadow = Leader->CastShadow;
+	Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+	Leader->SetCastShadow(false);
+	Leader->SetVisibility(false, false);
+	GWorldSpikeActive = true;
+	UE_LOG(LogTemp, Log,
+		TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh=%s base=ok followers=1 leaderScale=(%.3f,%.3f,%.3f) hidden=1"),
+		*MeshPath, Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z);
+}
+
 static FAutoConsoleCommandWithWorldAndArgs GWorldAppearanceSpikeBaseCommand(
 	TEXT("LingXuJie.WorldAppearanceSpikeBase"),
 	TEXT("Spike: hide the player mesh and show one custom creation base follower through leader pose (debug)."),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
-	{
-		if (!World || Args.Num() < 1)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike needs a mesh path"));
-			return;
-		}
-		APlayerController* PC = World->GetFirstPlayerController();
-		ALXJCharacter* Character = PC ? Cast<ALXJCharacter>(PC->GetPawn()) : nullptr;
-		USkeletalMeshComponent* Leader = Character ? Character->GetMesh() : nullptr;
-		if (!Leader)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike has no player character/mesh"));
-			return;
-		}
-		if (GWorldSpikeActive)
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] WORLD-APPEARANCE: spike already active; run WorldAppearanceReset first"));
-			return;
-		}
-		if (!Leader->IsVisible())
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: player mesh is already hidden; not stacking a spike"));
-			return;
-		}
-		const FString MeshPath = Args[0];
-		ASkeletalMeshActor* BaseFollower = SpawnWorldSpikeFollower(World, Leader, MeshPath, TEXT("WorldAppearanceSpikeBase"));
-		if (!BaseFollower)
-		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh failed (%s)"), *MeshPath);
-			DestroyWorldSpikeFollowers(World);
-			return;
-		}
-		GWorldSpikeLeader = Leader;
-		GWorldSpikeOriginalTickOption = Leader->VisibilityBasedAnimTickOption;
-		GWorldSpikeLeaderWasVisible = Leader->IsVisible();
-		GWorldSpikeLeaderCastShadow = Leader->CastShadow;
-		Leader->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
-		Leader->SetCastShadow(false);
-		Leader->SetVisibility(false, false);
-		GWorldSpikeActive = true;
-		UE_LOG(LogTemp, Log,
-			TEXT("[LingXuJie] WORLD-APPEARANCE: base spike mesh=%s base=ok followers=1 leaderScale=(%.3f,%.3f,%.3f) hidden=1"),
-			*MeshPath, Leader->GetComponentScale().X, Leader->GetComponentScale().Y, Leader->GetComponentScale().Z);
-	}));
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CreationRunWorldAppearanceSpikeBase));
 
 FReply ULXJCreationWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {

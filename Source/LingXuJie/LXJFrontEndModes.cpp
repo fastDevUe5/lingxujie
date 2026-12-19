@@ -1116,61 +1116,64 @@ void ALXJCharMakeGameMode::ApplyAppearance(const FLXJCharacterDef& Definition)
 
 // Debug switches for the machine checks: show one hair/face option without driving Enhanced Input from
 // an editor script. They only flip their own row, so a hair check never resets the face.
+static void FrontEndRunCharMakeHair(const TArray<FString>& Args, UWorld* World)
+{
+	if (!World || Args.Num() < 1)
+	{
+		return;
+	}
+	const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, HAIR_STYLE_COUNT - 1);
+	SetHairVisible(World, VisiblePreviewSex(World), Index);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hair %d requested"), Index);
+}
+
 static FAutoConsoleCommandWithWorldAndArgs GCharMakeHairCommand(
 	TEXT("LingXuJie.CharMakeHair"),
 	TEXT("Show the character-creation hair option 0..7 (debug)."),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
-		[](const TArray<FString>& Args, UWorld* World)
-		{
-			if (!World || Args.Num() < 1)
-			{
-				return;
-			}
-			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, HAIR_STYLE_COUNT - 1);
-			SetHairVisible(World, VisiblePreviewSex(World), Index);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: hair %d requested"), Index);
-		}));
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&FrontEndRunCharMakeHair));
+
+static void FrontEndRunCharMakeFace(const TArray<FString>& Args, UWorld* World)
+{
+	if (!World || Args.Num() < 1)
+	{
+		return;
+	}
+	const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, FACE_STYLE_COUNT - 1);
+	SetFaceVisible(World, VisiblePreviewSex(World), Index);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: face %d requested"), Index);
+}
 
 static FAutoConsoleCommandWithWorldAndArgs GCharMakeFaceCommand(
 	TEXT("LingXuJie.CharMakeFace"),
 	TEXT("Show the character-creation face option 0..7 (debug)."),
-	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
-		[](const TArray<FString>& Args, UWorld* World)
-		{
-			if (!World || Args.Num() < 1)
-			{
-				return;
-			}
-			const int32 Index = FMath::Clamp(FCString::Atoi(*Args[0]), 0, FACE_STYLE_COUNT - 1);
-			SetFaceVisible(World, VisiblePreviewSex(World), Index);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: face %d requested"), Index);
-		}));
+	FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&FrontEndRunCharMakeFace));
 
 	// LXJ-513: debug switch for the PIE weapon readback and screenshots (hair/face 0): selects a sex
 	// and a weapon row through the same ApplyAppearance the panel calls, without driving UMG buttons.
+	static void FrontEndRunCharMakeWeapon(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 2)
+		{
+			return;
+		}
+		ALXJCharMakeGameMode* GameMode = Cast<ALXJCharMakeGameMode>(World->GetAuthGameMode());
+		if (!GameMode)
+		{
+			return;
+		}
+		const int32 Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, SEX_COUNT - 1);
+		const int32 Row = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 5);
+		FLXJCharacterDef Def;
+		Def.SetSex(static_cast<uint8>(Sex));
+		Def.Weapon = static_cast<uint8>(Row);
+		GameMode->ApplyAppearance(Def);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon debug -> sex %d row %d"), Sex, Row);
+	}
+
 	static FAutoConsoleCommandWithWorldAndArgs GCharMakeWeaponCommand(
 		TEXT("LingXuJie.CharMakeWeapon"),
 		TEXT("Show the character-creation preview for sex 0/1 with weapon row 0..5 (debug)."),
-		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda(
-			[](const TArray<FString>& Args, UWorld* World)
-			{
-				if (!World || Args.Num() < 2)
-				{
-					return;
-				}
-				ALXJCharMakeGameMode* GameMode = Cast<ALXJCharMakeGameMode>(World->GetAuthGameMode());
-				if (!GameMode)
-				{
-					return;
-				}
-				const int32 Sex = FMath::Clamp(FCString::Atoi(*Args[0]), 0, SEX_COUNT - 1);
-				const int32 Row = FMath::Clamp(FCString::Atoi(*Args[1]), 0, 5);
-				FLXJCharacterDef Def;
-				Def.SetSex(static_cast<uint8>(Sex));
-				Def.Weapon = static_cast<uint8>(Row);
-				GameMode->ApplyAppearance(Def);
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHARMAKE: weapon debug -> sex %d row %d"), Sex, Row);
-			}));
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&FrontEndRunCharMakeWeapon));
 
 ALXJSelectGameMode::ALXJSelectGameMode()
 {
@@ -1539,20 +1542,22 @@ namespace
 		return Failures;
 	}
 
+	static void FrontEndRunSelectCharCheck(UWorld* World)
+	{
+		FString Summary;
+		FString Report;
+		const int32 Failures = RunSelectCharCheck(World, Summary, Report);
+		const FString Text = FString::Printf(TEXT("SELECT_CHAR: %s\n%s"), *Summary, *Report);
+		const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/select_char_check.txt");
+		FFileHelper::SaveStringToFile(Text, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+		FString Flat = Text;
+		Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
+		(void)Failures;
+	}
+
 	static FAutoConsoleCommandWithWorld GSelectCharCheckCommand(
 		TEXT("LingXuJie.SelectCharCheck"),
 		TEXT("Verify the selected character on the L_CharSelect 103 inn floor in PIE (debug check)."),
-		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
-		{
-			FString Summary;
-			FString Report;
-			const int32 Failures = RunSelectCharCheck(World, Summary, Report);
-			const FString Text = FString::Printf(TEXT("SELECT_CHAR: %s\n%s"), *Summary, *Report);
-			const FString Path = FPaths::ProjectSavedDir() / TEXT("scratch/select_char_check.txt");
-			FFileHelper::SaveStringToFile(Text, *Path, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
-			FString Flat = Text;
-			Flat.ReplaceInline(TEXT("\n"), TEXT(" | "));
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s"), *Flat);
-			(void)Failures;
-		}));
+		FConsoleCommandWithWorldDelegate::CreateStatic(&FrontEndRunSelectCharCheck));
 }
