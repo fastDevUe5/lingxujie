@@ -16790,3 +16790,87 @@ bash Tools/audit_tooling.sh
 2. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 旧主图 17_arch 分支实测（map_rebuild，小项）。
 3. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、
    选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 594. LXJ-552 完成：登录场景 94 搭建（L_Login = 2 贴图平面 + login_mang 动画披风 + LoginSceneCamera，2026-12-19）
+
+### 结论
+
+- **LXJ-552 完成（登录场景 94 搭建：`L_Login` = 2 贴图平面 + `login_mang` 动画披风 + `LoginSceneCamera`）**：
+  - 资产准备（新增 `Tools/prepare_login_scene94_assets.py`，纯 Python，`--check` 逐字节复算）→ `Saved/LoginScene94/`：
+    `textures/login_bg.png`（固定 `login_bg.dds` DXT1 纯 Python 解码 RGBA 1024²）、`textures/login_ch.png`（固定 `login_ch.tif` RGBA8→PNG，
+    **alpha 保留** 零 805664 / 半 127183 / 满 115729）、`textures/login_mang.png`（固定 `login_mang.tif` RGBA8→PNG，alpha 保留 零 4897 / 满 60639）；
+    `login_bg.obj` / `login_ch.obj`（4v/4vt/2f，取自 `login_bgall.mod` Plane02/Plane01 原始值，OBJ `v=(x,z,y)` → UE `(x,-z,y)`，面反转，
+    **vt 写原始 v**）；`gltf/login_mang.gltf`（10 骨 + mesh `c` 158v/208tri + 79 帧@30fps 6 轨旋转动画，2.6s，`skin_bind_err 7.2e-8`、
+    `frame0_err 0.0235`，材质 `login_mang.tif`）；`plan.json`。
+  - UE 构建（新增 `Tools/build_login_scene94.py` + `Tools/build_login_scene94.sh`，官方 `UnrealEditor-Cmd.exe -run=pythonscript` commandlet；
+    3 贴图 + 3 主材质 + 3 MIC + 2 静态网格 + skeletal/skeleton/physics/anim >12 条资产 → 先 `py Tools/editor_restart.py --action close
+    --reason "pythonscript commandlet: build login scene 94 assets ..."` 合法关闭 GUI 编辑器再跑）：
+    `L_Login` 重建为 4 actor：`MX_LZ_94_BG`（原点恒等，SM_LZ_94_BG + M_LZ_94_BG）、`MX_LZ_94_CH`（原点恒等，SM_LZ_94_CH + M_LZ_94_CH masked）、
+    `MX_LZ_94_MANG`（SkeletalMeshActor：`SK_LZ_94_LOGIN_MANG` + `SK_LZ_94_LOGIN_MANG_Anim`（2.6000s）单节点循环 AnimationData；
+    loc `(-497.1844,-2000.5155,-222.1217)`、yaw `118.1206`、scale `(0.6595,1.0,1.0541)`、cast_shadow=false；只摆 94.map 行 18 那 1 个）、
+    `LoginSceneCamera`（eye `(-8.9345,-11.7283,0.0)` ← `login_bgall.mod` Camera01 NODE_TM 平移；target Plane02 中心 `(4.3088,-817.2046,171.275)`；
+    yaw -89.0581 / pitch 12.0029；FOV 56.62（背景 4 角落入 1286×760 16:9 视框，|ndc|max 0.995）；PLAYER0 自动激活）。主材质
+    `M_LZ_94_Unlit`（OPAQUE）/`M_LZ_94_Unlit_Masked`（MASKED）/`M_LZ_94_Unlit_Front`（TRANSLUCENT + `disable_depth_test=True`），全 unlit two-sided；
+    MIC `M_LZ_94_BG/CH/MANG`；贴图 `T_LZ_94_BG/CH/MANG`（sRGB/TC_DEFAULT/TEXTUREGROUP_WORLD）；旧 `build_frontend_maps.py` 占位日光 4 件套由
+    `empty_level()` 清掉；GameMode=`LXJLoginGameMode`。
+  - **V 翻转实测与修正**：初版平面 OBJ 沿用 103 arch 的 `vt=(u, 1-v)`，PIE 截图里 `login_ch` 雕像倒挂 / 背景上下颠倒（截图行亮度与固定贴图
+    翻转相关 0.859 vs 正常 0.496），原因是 UE 的 OBJ 导入器把 vt 的 V 再翻一次，而 MOD 平面 UV 本身自下而上（v=0 在底边）；改为
+    `vt=(u, v)` 原始 v 后编辑器内重跑 builder（重导 2 个 OBJ）→ 雕像正立站在浮空岩上、金色浮空岛在上/云海+太阳在下、蓝金披风左下置顶绘制。
+    记 L126（measured/documented）。
+  - **读回检查**（新增 `Tools/login_scene_check.py`）：`LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode planes=2/2 mang=1/1
+    camera=LoginSceneCamera(PLAYER0) actors=4`；`INFO textures=3/3 masters=3/3 mics=3/3 projection_max_abs_ndc=0.9951 mang_anim=2.600s`。
+  - **PIE 复核**：浮窗 PIE（`PlayMode_InEditorFloating` warmup 3，PIE 窗 w9）→ `LOGIN_PANEL: PASS failures=0`；SlateInspector Snapshot：`text 连接`、
+    `textbox` ×4、`button 登录`、`button 取消 [disabled]`；Screenshot `Saved/Screenshots/LXJ552_login_scene_pie.png`（586,469 B，1286×760）；
+    `StopPIE` → `Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；
+    `Status.ps1` editor pid 4808、`/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none；`log_scan.sh` → `RESULT: 0`。
+  - 编辑器操作：`editor_restart.py --action close`（commandlet 理由，ledger 记 1 次）→ `bash Tools/build_login_scene94.sh` →
+    `EditorGuard.ps1 -Action restart` 启动（`editor_restart.py` 在编辑器未运行时不启动，只打印 nothing to restart）→ `Tools/SetupLayout.ps1`。
+- **官方机制三问**：① 机制 = 固定数据 → 纯 Python 资产准备（PNG/OBJ/glTF/plan）→ 官方 pythonscript commandlet（>12 资产，编辑器关闭）建关卡；
+  官方 UMG `UButton` 面板（LXJ-523）叠加；CameraActor `auto_activate_for_player=PLAYER0`（`AutoReceiveInput::Player0`）；unlit 材质
+  `MSM_UNLIT` + `BLEND_MASKED`/`BLEND_TRANSLUCENT` + `disable_depth_test`；`SkeletalMeshActor` 单节点循环 `FAnimationSingleNode` 数据；
+  ② 名字 = `prepare_login_scene94_assets.py`、`build_login_scene94.py/.sh`、`login_scene_check.py`、`T_LZ_94_*`、`M_LZ_94_Unlit{,_Masked,_Front}`、
+  `M_LZ_94_{BG,CH,MANG}`、`SM_LZ_94_{BG,CH}`、`SK_LZ_94_LOGIN_MANG(_Anim)`、`MX_LZ_94_{BG,CH,MANG}`、`LoginSceneCamera`；③ 差 = 之前 `L_Login`
+  只有 4 个占位日光 actor（裸蓝天空背景），现在是固定 map 94 的 2 平面 + 动画披风 + 登录相机。
+- **文档同步**：`Docs/CREATION-SCENE-RESEARCH.md` §49、`Docs/CREATION-PLAN.md` LXJ-552 条、`Docs/SCENE-ARCHITECTURE.md` 3.1 表 `L_Login` 行、
+  任务卡 `LXJ-552` 结果与状态 `done`、`Docs/WORKFLOW-CORE.md`（L126）。
+
+### 验证（可复制）
+
+```bash
+py Tools/prepare_login_scene94_assets.py
+# 实测：LOGIN_SCENE94_ASSETS: PASS (textures 3 (1024x1024x2 + 256x256 RGBA), planes 2 (4v/2tri each), login_mang 158v 208tri 10 bones 6 channels 2.6s, camera eye [-8.9345, -11.7283, 0.0] fov 56.62 max|ndc|=0.9950)
+py Tools/prepare_login_scene94_assets.py --check
+# 实测：同上 PASS 行（逐字节复算 textures/obj/gltf/plan）
+bash Tools/build_login_scene94.sh
+# 期望（GUI 编辑器关闭时运行）：LOGIN_SCENE94_BUILD: PASS (planes=2/2 mang=1/1 camera=1 saved=True mode=True textures=3/3 masters=3/3 mics=3/3 problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode planes=2/2 mang=1/1 camera=LoginSceneCamera(PLAYER0) actors=4
+#       INFO textures=3/3 masters=3/3 mics=3/3 projection_max_abs_ndc=0.9951 mang_anim=2.600s
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测（PIE L_Login）：LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled |
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+### 覆盖与盲区
+
+- **覆盖**：资产准备 3 贴图（固定 alpha 保留）/2 平面 OBJ/login_mang 动画 glTF/plan 可复算；commandlet 构建 `LOGIN_SCENE94_BUILD: PASS`；
+  `login_scene_check.py` 读回 4 actor/网格 bounds/材质槽/MIC 父级与 BaseTex/主材质 unlit+blend+two_sided+disable_depth_test/贴图尺寸+sRGB/
+  动画 2.6s/相机/背景 4 角投影 |ndc|≤1.0005/无旧日光残留；浮窗 PIE `LOGIN_PANEL: PASS` + 连接面板 Slate 树 + 场景截图；恢复 `L_CharSelect`
+  62 actors camera `2624,-1853,156`；全门禁。
+- **盲区**：客户端登录相机的 FOV/朝向未在固定数据中给出（eye 取 `login_bgall.mod` Camera01 NODE_TM 平移，target/FOV 为几何推断——
+  16:9 PIE 视口下画面四周有黑底边，原作 1024×768 4:3 构图未逐像素对照，需 owner 原作登录截图）；5 行零变换 `login_mang` 未摆（运行时含义
+  未证）；`M_LZ_94_Unlit_Front` 的 `disable_depth_test` 置顶行为来自 flags 0x2（EFFECT）线索与研究副本 `GXObject.cpp` 提示，非固定数据直接证明；
+  94.map 无 GX_LIGHT → 全部未受光；`login_mang` 披风 UV/朝向沿用 103 动画道具约定未单独对照；未做打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 旧主图 17_arch 分支实测（map_rebuild，小项）。
+2. 登录场景 94 对照复核（character，需 owner 提供原作登录截图②）：核对 4:3 设计分辨率下的构图/FOV/黑边与 `login_mang` 披风位置；
+   5 行零变换 `login_mang` 的运行时含义需主客户端实现证据（blocked）。
+3. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、
+   选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
