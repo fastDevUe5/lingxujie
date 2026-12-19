@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-18",
-  "status": "done",
-  "phase": "创建面板「取消」语义与已有 def 再进创建预填固定证据调研：LXJ-549 完成（blocked 裁决，不改行为）——固定 CharMakeNewDlg 取消块 CMID_CharCancel/CM_CharCancelBtnFunc/#BTNTEXT 224=取消、创建块 CMID_CharMake/CM_CharMakeBtnFunc/#BTNTEXT 50=创建、编辑框/值字段无默认文本、男发 #ACTIVE 1/女发 0、高度/体格 #GUAGECURVALUE 50；image_msg 224/50/12=删除确认且无创建取消确认文案；220 InterfaceScript 仅 CharMakeNewDlg 含钩子（155 解码）；主 exe 缺失；工程 Cancel→OnCancelClicked→仅 ResetSelection、无 GetCharacterDef/HasCharacterDef 预填入口。新增只读工具 Tools/char_cancel_prefill_evidence.py → CANCEL_PREFILL_EVIDENCE: PASS ... verdict=blocked；未改 C++/关卡/资产/allowlist；log_scan 0；preflight ready。",
+  "updated": "2026-12-19",
+  "status": "in_progress",
+  "phase": "LXJ-550 进行中：UBT 复编（编辑器关闭）后启动编辑器 + 浮窗 PIE 复核 LOGIN_PANEL: PASS（落地 LXJ-543 登录音效断言）与 CHARMAKE_PANEL: PASS；按 L123 把 Source/LingXuJie 全部 13 条 file-scope lambda 全局调试控制台命令改为命名静态函数 + CreateStatic。",
   "last_completed": {
     "id": "LXJ-549",
     "file": "Docs/tasks/LXJ-549-cancel-prefill-evidence.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-549（创建面板「取消」语义与已有 def 再进创建预填：固定 CN2025 证据调研 → blocked 裁决）：为裁决两个流程细节（取消按钮真实行为；已提交角色 def 后再进创建是否预填，现状 ResetSelection 与默认空态（LXJ-541 实测）），只读核对固定数据：CharMakeNewDlg.decoded.txt 的取消块 CMID_CharCancel/CM_CharCancelBtnFunc/#BTNTEXT 224（取消）、创建块 CMID_CharMake/CM_CharMakeBtnFunc/#BTNTEXT 50（创建）、编辑框 CMID_IDEDITBOX #EDITSIZE 100 16 无默认文本、CMID_SexType 无初始 #TEXT、CMID_ManHairType #ACTIVE 1/CMID_WomanHairType #ACTIVE 0、CMID_Height/CMID_Width GUAGEBAR min0/max100/cur50；image_msg.bin 1422 条：224=取消、50=创建、12=确定要删除该角色吗？为删除角色确认，无同时含取消+创建/角色/名字/名称的消息（无创建取消确认），215=放弃/220=返回为通用文字；全部 220 个 InterfaceScript 155 解码/65 未解码，只有 CharMakeNewDlg.bin 出现取消/创建钩子；研究区 capability-report.md:405 主客户端可执行体不在安装包内（MHClient-Connect.exe 无网络导入，Themida）。工程只读核对：LXJCreationWidget.cpp:1054 Cancel->OnClicked.AddDynamic(...OnCancelClicked)；:679-682 OnCancelClicked 函数体仅 ResetSelection()；:417 ResetSelection 重置 SelectedRow=0/Sex=Hair=Face=Weapon=0/Height=Build=0.5f/Name.Empty()；全文件无 GetCharacterDef/HasCharacterDef（无预填入口）；LXJFlowSubsystem.h:47,50 只存一份已提交 FLXJCharacterDef。裁决 blocked、不改工程：缺 CM_CharCancelBtnFunc 实现/协议与账号持久化证据，保持现状且不宣称客户端语义。新增 Tools/char_cancel_prefill_evidence.py（缺任一证据 exit 1）。文档：CREATION-SCENE-RESEARCH §46、CREATION-UI-ORIGINAL §9、CREATION-PLAN LXJ-549 条。未改 C++/关卡/资产/其他工具/allowlist；未做编辑器操作（Status 仍 L_CharSelect 62 actors camera 2624,-1853,156 windows none）。",
     "verified": "py -m py_compile Tools/char_cancel_prefill_evidence.py -> compile_ok；py Tools/char_cancel_prefill_evidence.py -> CANCEL_PREFILL_EVIDENCE: PASS cancel=CMID_CharCancel/CM_CharCancelBtnFunc/text224=取消 make=CMID_CharMake/CM_CharMakeBtnFunc/text50=创建 delete_confirm12=确定要删除该角色吗？ cancel_confirm_msgs=0 editbox_default_text=0 cancel_scripts=1/155 defaults=height50+width50+man_hair_active1 main_exe=absent project_cancel=ResetSelection project_prefill=none verdict=blocked / INFO scripts=155/220 decoded cancel_scripts=1 make_scripts=1 edit_size=present sex_default_text=0 woman_hair_active0=yes gauge_max=100 (exit 0)；grep -n 'Cancel->OnClicked.AddDynamic|OnCancelClicked' -A3 Source/LingXuJie/LXJCreationWidget.cpp -> 1054 Cancel->OnClicked.AddDynamic(this, &ULXJCreationWidget::OnCancelClicked); 679 OnCancelClicked { 681 ResetSelection(); }；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（125 lessons）；Status.ps1 -> editor pid 26240 / level /Game/Maps/L_CharSelect actors 62 / camera 2624,-1853,156 / windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-550",
+    "file": "Docs/tasks/LXJ-550-static-console-commands-login-panel-check.md",
+    "objective": "按 L123 把 Source/LingXuJie 全部 13 条 file-scope lambda 全局调试控制台命令改为命名静态函数 + CreateStatic；编辑器关闭下 UBT 复编（落盘 LXJ-543 与本次改动）；启动编辑器 + 浮窗 PIE 真实 Slate 注销→登录→创建，取得 LOGIN_PANEL: PASS failures=0 与 CHARMAKE_PANEL: PASS failures=0，恢复视口与场景检查。"
+  },
   "next_candidates": [
     {
       "scope": "character",
