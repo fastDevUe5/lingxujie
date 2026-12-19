@@ -2097,3 +2097,46 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - 覆盖/盲区：覆盖 = 源码 grep（无 `FConsoleCommand*Delegate::CreateLambda`）、UBT 编译、新进程 DLL 含 LXJ-543、两条检查各写自己的报告文件 PASS；
   盲区 = 其余 12 条命令未逐条 PIE 执行（仅源码改写 + 编译通过）；无听觉验证；不宣称 Live Coding 符号匹配问题已修（仅按 L123 消除 file-scope lambda）；
   L123 升为 `reproduced`（仍 `documented`，无机器门禁）。
+
+## 48. LXJ-551：登录图 94 场景资料表与可复算数据落盘（固定 CN2025 map 94，2026-12-19 实测）
+
+- 固定客户端（CN2025 只读）`extracted/Map/`，11 个源文件 sha256 冻结在 `Tools/prepare_login_scene94.py`：
+  - `94.map`（sha `02b6e8e3…`，1045 B，CP949 文本）：`BOX_MIN (-1052.609253,-820.451294,0.0)`、`BOX_MAX (1061.227173,1170.055664,2509.71875)`、
+    `STATIC_MODEL 94.stm`、`HEIGHT_FIELD NA`（无 HFL）；`GX_OBJECT 6` 行全为 `login_mang.chr`：行 13–17 零变换（scale 1/trans 0/rot (0,1,0) 角 0/flags 0），
+    行 18 摆放：scale `(0.659533,1.05413,1.0)`、trans `(-497.184357,-222.121735,2000.515503)`、rot 轴 (0,1,0) 角 1.079999、flags 1000002 (`0xf4242`)；
+    `GX_LIGHT 0`、`GX_TRIGGER 0`、`GX_ZONE 0`。
+  - `94.stm`（sha `030f3c1f…`，1872 B）：version 1、2 材质槽 slot0 `login_bg.tga` / slot1 `login_ch.tif`；2 个 node 候选 `Plane02`（offset 380）/`Plane01`（932），
+    各 4 pos/4 uv/4 partition_a/0 partition_b/4 normal、word_152=1（research parser 标 node stream partial）。
+  - `94.lm` 0 字节；`94.vcl` 32 字节全 `0xff`（只记哈希 `af961376…`）。
+  - `login_bgall.mod`（sha `f32b8194…`，4724 B，version 2，4 对象）：camera_target `0xf3000000` index 3 与 camera `0xf2000000` index 2 同名 `Camera01`，
+    两者原始 NODE_TM 相同：角 1.5708 rad、轴 (-1,0,0)、平移 (-8.9345, 0, 11.7283)、scale (1,1,1)，tail 4 B；2 mesh：
+    `Plane02` 4v/2tri，bounds raw x[-260.6112,269.2288] y[-78.1885,420.7386] z=817.2046，uv 0..1，法线全 (0,0,-1)，面组 dwMtlIndex 1；
+    `Plane01` 4v/2tri，bounds raw x[-182.6952,191.3128] y[-8.8433,346.6741] z=658.4678，uv 0..1，法线全 (0,0,-1)，面组 dwMtlIndex 0。
+    材质表 2 条：「01 - Default」diffuse `login_bg.tga` opacity 空；「03 - Default」diffuse+opacity `login_ch.tif`。按工程 MOD 导出器
+    「dwMtlIndex 从表尾计数」口径（index = count−1−dwMtlIndex）解析：`Plane02→login_bg.tga`（opaque，背景平面）、`Plane01→login_ch.tif`（masked，前景角色平面）。
+  - `login_mang.chr`（`*MOD_FILE_NAME login_mang.MOD` / `*MOTION_NUM 1` / `login_mang.ANM`）；`login_mang.mod`（version 2，11 对象 = 10 骨
+    `Bone18,20,21,22,23,24,25,26,27,28` + mesh `c`，158 顶点/208 三角/2 面组 142+66，physique 158 顶点/171 骨，1 材质
+    「11 - Default」diffuse+opacity `login_mang.tif`（masked），mesh bounds raw x[-81.8505,223.2102] y[82.7119,394.4702] z[2.7661,316.581]）；
+    `login_mang.anm`（version 1，帧 1..79 @30 fps，ticks_per_frame 160，key_frame_step 1，11 块：6 骨 `Bone18/20/21/23/24/25` 各 79 旋转键、
+    其余 4 骨 + `c` 0 键，总旋转键 474，无位移/缩放/动画网格键）。
+  - 贴图（从固定源字节解析）：`login_bg.dds` DXT1 1024×1024 mips 9（699,176 B）；`login_ch.tif` 1024×1024 RGBA8（uncompressed，alpha 零 805,664 /
+    半 127,183 / 满 115,729，193 个不同值）；`login_mang.tif` 256×256 RGBA8（alpha 只有 0/255：零 4,897 / 满 60,639）。
+  - 工程既有 `Assets/Moxiang/textures_png/`：`login_bg.png` 1024×1024 RGBA（color type 6）、`login_ch.png` 1024×1024 **RGB（color type 2）**、
+    `login_mang.png` 256×256 **RGB（color type 2）** —— 后两张转换时丢了固定 TIFF 的 alpha（建场景卡需用 TIFF alpha 或重导 RGBA PNG）。
+- 落盘（`Tools/prepare_login_scene94.py`，`--check` 逐字节复算）：`Assets/Map/scene94/94.map.decoded.txt`（CP949→UTF-8 LF）与
+  `Assets/Map/scene94/94_scene_layout.json`（11 源哈希 + map/stm/sidecars/bg_mod/placement_model/textures/project_textures + `open_questions`）。
+  ```bash
+  py Tools/prepare_login_scene94.py
+  # 实测：LOGIN_SCENE94_PREPARE: PASS (94.map 6 objects (1 placed + 5 zero-transform), 94.stm 2 materials / 2 plane nodes, login_bgall.mod 2 meshes 8v 4tri + camera/camera_target, login_mang.mod 158v 208tri 10 bones / anm 79 frames @30fps, no height_field)
+  py Tools/prepare_login_scene94.py --check
+  # 实测：同上 PASS 行
+  ```
+- 未证事项（记在 JSON `open_questions`，不宣称）：camera/camera_target NODE_TM 是否被登录场景运行时使用（94.map 无相机字段）；5 行零变换
+  `login_mang` 的运行时含义；材质反转口径在本图未实测渲染；`rotation_4`/scale 轴向换算沿用 map17/103 约定未在 94 复测；无灯/无地面数据；
+  `login_bg.tga` 名对应提取物 `login_bg.dds`（固定客户端 .tga 先找 DDS，LXJ-482/483 先例）。
+- 工程现状（只读查询，随后已恢复 `L_CharSelect`）：`L_Login` 关卡当前只有 `build_frontend_maps.py` 的 4 个 actor
+  （DirectionalLight Sun (0,0,1200)、SkyLight SkyLight (0,0,400)、SkyAtmosphere、ExponentialHeightFog）+ `LXJLoginGameMode`，背景是裸占位；
+  相机 `(-600,0,250) yaw 0 pitch -6`（`set_scene_views.py` 的 L_Login 机位）。
+- 下一步（另卡）：登录场景 94 搭建——保留 TIFF alpha 导入 3 贴图（或重导 RGBA PNG）、建 2 平面（login_bg opaque / login_ch masked）与
+  `login_mang`（10 骨 + 79 帧动画）、按 94.map 放摆放的 1 个 `login_mang`（5 行零变换行如何处理由建场景卡按证据决定）、机位/光照（94.map 无灯，
+  相机原始值见 `bg_mod.cameras`）、`L_Login` 场景检查 + PIE 截图。

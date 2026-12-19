@@ -1,7 +1,7 @@
 # 任务卡：LXJ-551（character · 登录图 94 场景资料表与可复算数据落盘（固定 CN2025 map 94））
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`22a9741`（LXJ-550 交接指针，NEXT-SESSION §592）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -9,7 +9,7 @@
 
 把固定 CN2025 的「标题/登录图 94」场景资料落盘为可复算的文本数据 + 只读工具（与 LXJ-526 场景 97 资料卡同一范式）：
 新增 `Tools/prepare_login_scene94.py`（`--check` 逐字节复算），产出 `Assets/Map/scene94/94.map.decoded.txt`（CP949→UTF-8 LF）
-与 `Assets/Map/scene94/94_scene_layout.json`（12 个源文件 sha256 冻结 + 事实）：
+与 `Assets/Map/scene94/94_scene_layout.json`（11 个源文件 sha256 冻结 + 事实）：
 1. `94.map`：BOX_MIN/MAX、`STATIC_MODEL 94.stm`、`HEIGHT_FIELD NA`、6 行 `GX_OBJECT` 全为 `login_mang.chr`
    （5 行零变换 flags 0；1 行 trans `(-497.184357,-222.121735,2000.515503)` scale `(0.659533,1.05413,1.0)` rot 轴 (0,1,0) 角 1.08
    flags 1000002=`0xf4242`）、0 灯/0 触发/0 区。
@@ -51,7 +51,7 @@
 ## 执行步骤
 
 1. `py Tools/preflight.py` → `PREFLIGHT: ready`；`Tools/Status.ps1` 记录起始（编辑器/关卡状态原样，不改动）。
-2. 写 `Tools/prepare_login_scene94.py`（冻结 12 源哈希，任一不符 exit 1；产出 decoded map 文本 + layout JSON + `--check` 复算）；
+2. 写 `Tools/prepare_login_scene94.py`（冻结 11 源哈希，任一不符 exit 1；产出 decoded map 文本 + layout JSON + `--check` 复算）；
    `py Tools/prepare_login_scene94.py` 生成数据，再 `--check` 复核逐字节一致。
 3. 独立只读探针（`Saved/scratch/lxj551_probe94.py` 已用）对读：地图对象/材质槽/mesh bounds/alpha 计数/PNG IHDR 颜色类型，
    与 JSON 行一一核对。
@@ -75,7 +75,7 @@ py Tools/audit_data.py
 
 ## 覆盖范围与盲区
 
-- 覆盖：12 个固定 CN2025 源文件哈希冻结；94.map 全部字段/6 行对象；94.stm 材质表/2 node 候选；login_bgall.mod 对象/材质/面组/bounds/
+- 覆盖：11 个固定 CN2025 源文件哈希冻结；94.map 全部字段/6 行对象；94.stm 材质表/2 node 候选；login_bgall.mod 对象/材质/面组/bounds/
   camera 原始 NODE_TM；login_mang chr/mod/anm 计数与键；三贴图容器/尺寸/alpha 统计；工程 PNG 尺寸/颜色类型（alpha 丢失事实）；
   可复算 `--check`；文档与门禁。
 - 盲区：相机/camera_target NODE_TM 的真实朝向与客户端是否采用（无运行时代码证据）；5 行零变换 `login_mang` 的运行时行为；
@@ -94,5 +94,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填
-- 完整证据：`Docs/NEXT-SESSION.md` 第 ___ 节
+- 完成：新增 `Tools/prepare_login_scene94.py`（11 源哈希冻结 + `--check`）→ `LOGIN_SCENE94_PREPARE: PASS (94.map 6 objects (1 placed + 5 zero-transform), 94.stm 2 materials / 2 plane nodes, login_bgall.mod 2 meshes 8v 4tri + camera/camera_target, login_mang.mod 158v 208tri 10 bones / anm 79 frames @30fps, no height_field)`；产出 `Assets/Map/scene94/94.map.decoded.txt`（1020 B）与 `94_scene_layout.json`（18.2 KB）。
+- 事实：94.map 6 行 `login_mang.chr` = 5 零变换(flags 0) + 1 摆放(trans `-497.184357,-222.121735,2000.515503` scale `0.659533,1.05413,1.0` rot 轴 (0,1,0) 1.079999 flags 1000002)，0 灯/触发/区、HEIGHT_FIELD NA；94.stm v1 2 材质 `login_bg.tga`/`login_ch.tif` + 2 node Plane02/Plane01；login_bgall.mod camera+camera_target 同名 Camera01 + 2 mesh（Plane02→login_bg opaque、Plane01→login_ch masked，反转 dwMtlIndex 口径）；login_mang.mod 10 骨 + mesh `c` 158v/208tri、anm 79 帧@30fps 6 骨 79 旋转键；贴图 login_ch.tif alpha 零 805664/半 127183/满 115729、login_mang.tif 零 4897/满 60639、login_bg.dds DXT1 1024² mips 9；工程 login_ch.png/login_mang.png 为 RGB 丢 alpha。
+- 验收：`--check` 逐字节 PASS；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`；未改 C++/关卡/资产/allowlist，未跑 PIE、未保存关卡；偏差：为只读查看 `L_Login` 现状用 uepy 载入过 `L_Login`（只读列 actors 4：Sun/SkyLight/SkyAtmosphere/HeightFog），已用 `lxj540_restore_view.py` 恢复 `L_CharSelect` 62 actors camera `2624,-1853,156`。
+- 盲区：相机 NODE_TM 运行时用法、5 行零变换含义、反转 dwMtlIndex 未在本图渲染实测、轴向换算未在 94 复测；建场景另卡。证据：`Docs/NEXT-SESSION.md` §593 / `Docs/CREATION-SCENE-RESEARCH.md` §48。

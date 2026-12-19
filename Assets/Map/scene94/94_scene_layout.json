@@ -1,0 +1,773 @@
+{
+  "schema": "lingxujie.scene94.v1",
+  "source": {
+    "map_dir": "moxiang-study/extracted/Map",
+    "sha256": {
+      "94.lm": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "94.map": "02b6e8e32d1b55697a55aa8bf31eb418073b285f4bc187a31e7371428368b91c",
+      "94.stm": "030f3c1f4bf6b3e0f08a5b4b6fd0fd8a238394aed6f5585885887c92fda9899e",
+      "94.vcl": "af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+      "login_bg.dds": "403101f87d52ded482e6c2119650d1218ab0e4e14fbf9f73b43e746ff5729a5d",
+      "login_bgall.mod": "f32b81941e5c0c756cf7bdec55acd430df798ec17b70a79bf93e46f9293f7166",
+      "login_ch.tif": "74e591cd39768946e99813ba68c681f8e4a0316fca9cb5d709cae7b68c24205e",
+      "login_mang.anm": "14e8d29091e8342a28f87f5781deef40d5ac12eb0686f933b55911c7d5dbe998",
+      "login_mang.chr": "e4b2c659f213fa61b7050e9136b0401f04527b127c3dbf1942552ff36ed052c2",
+      "login_mang.mod": "63f330e27fa868bae37c5d303478743a782763b10d7fc8eb06ed3372b89db46b",
+      "login_mang.tif": "48d7f58675fc2cfa468e9501bde7dec37e265072a997c41caa63835c3a2a8ffd"
+    }
+  },
+  "map": {
+    "sha256": "02b6e8e32d1b55697a55aa8bf31eb418073b285f4bc187a31e7371428368b91c",
+    "box_min": [
+      -1052.609253,
+      -820.451294,
+      0.0
+    ],
+    "box_max": [
+      1061.227173,
+      1170.055664,
+      2509.71875
+    ],
+    "static_model": "94.stm",
+    "height_field": null,
+    "height_field_source": "NA",
+    "declared": {
+      "objects": 6,
+      "lights": 0,
+      "triggers": 0,
+      "zones": null
+    },
+    "object_counts": {
+      "login_mang.chr": 6
+    },
+    "objects": [
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 13,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 14,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 15,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 16,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 17,
+        "id": 4294967280,
+        "scale_3": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_3": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "flags": 0
+      },
+      {
+        "source_name": "login_mang.chr",
+        "expected_extension": ".chr",
+        "line": 18,
+        "id": 4294967280,
+        "scale_3": [
+          0.659533,
+          1.05413,
+          1.0
+        ],
+        "translation_3": [
+          -497.184357,
+          -222.121735,
+          2000.515503
+        ],
+        "rotation_4": [
+          0.0,
+          1.0,
+          0.0,
+          1.079999
+        ],
+        "flags": 1000002
+      }
+    ],
+    "object_rows_split": {
+      "zero_transform": 5,
+      "placed": 1
+    },
+    "placed_object": {
+      "source_name": "login_mang.chr",
+      "expected_extension": ".chr",
+      "line": 18,
+      "id": 4294967280,
+      "scale_3": [
+        0.659533,
+        1.05413,
+        1.0
+      ],
+      "translation_3": [
+        -497.184357,
+        -222.121735,
+        2000.515503
+      ],
+      "rotation_4": [
+        0.0,
+        1.0,
+        0.0,
+        1.079999
+      ],
+      "flags": 1000002
+    },
+    "lights": [],
+    "triggers": [],
+    "zones": [],
+    "issues": [],
+    "transform_note": "rotation_4 recorded raw (axis-angle); runtime semantics unproven"
+  },
+  "stm": {
+    "sha256": "030f3c1f4bf6b3e0f08a5b4b6fd0fd8a238394aed6f5585885887c92fda9899e",
+    "version": 1,
+    "material_count": 2,
+    "materials": [
+      {
+        "slot": 0,
+        "name": "login_bg.tga"
+      },
+      {
+        "slot": 1,
+        "name": "login_ch.tif"
+      }
+    ],
+    "structure_state": "partial",
+    "semantic_state": "partial",
+    "node_candidates": [
+      {
+        "name": "Plane02",
+        "node_offset": 380,
+        "position_count": 4,
+        "uv_count": 4,
+        "partition_a": 4,
+        "partition_b": 0,
+        "normal_count": 4,
+        "word_152": 1
+      },
+      {
+        "name": "Plane01",
+        "node_offset": 932,
+        "position_count": 4,
+        "uv_count": 4,
+        "partition_a": 4,
+        "partition_b": 0,
+        "normal_count": 4,
+        "word_152": 1
+      }
+    ],
+    "note": "research parser: fixed header/material table decoded; node stream partial"
+  },
+  "sidecars": {
+    "lm": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "vcl": {
+      "sha256": "af9613760f72635fbdb44a5a0a63c39f12af30f950a6ee5c971be188e89c4051",
+      "bytes": 32,
+      "all_ff": true
+    }
+  },
+  "bg_mod": {
+    "sha256": "f32b81941e5c0c756cf7bdec55acd430df798ec17b70a79bf93e46f9293f7166",
+    "version": 2,
+    "objects": 4,
+    "meshes": 2,
+    "vertices": 8,
+    "triangles": 4,
+    "material_count": 2,
+    "materials": [
+      {
+        "name": "01 - Default",
+        "diffuse": "login_bg.tga",
+        "opacity": "",
+        "masked": false
+      },
+      {
+        "name": "03 - Default",
+        "diffuse": "login_ch.tif",
+        "opacity": "login_ch.tif",
+        "masked": true
+      }
+    ],
+    "meshes_detail": [
+      {
+        "name": "Plane02",
+        "vertices": 4,
+        "triangles": 2,
+        "bounds_raw": {
+          "min": [
+            -260.6112,
+            -78.1885,
+            817.2046
+          ],
+          "max": [
+            269.2288,
+            420.7386,
+            817.2046
+          ]
+        },
+        "uv_bounds": {
+          "min": [
+            0.0,
+            0.0
+          ],
+          "max": [
+            1.0,
+            1.0
+          ]
+        },
+        "constant_axis": "z",
+        "normals": [
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        ],
+        "groups": [
+          {
+            "dwMtlIndex_raw": 1,
+            "tri_start": 0,
+            "triangles": 2,
+            "resolved_index": 0,
+            "material_name": "01 - Default",
+            "diffuse": "login_bg.tga",
+            "opacity": "",
+            "masked": false
+          }
+        ],
+        "node_tm": [
+          1.5708,
+          4.3088,
+          171.275,
+          817.2046,
+          -1.0,
+          -0.0,
+          -0.0,
+          1.5631,
+          1.9225,
+          2.5356,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "name": "Plane01",
+        "vertices": 4,
+        "triangles": 2,
+        "bounds_raw": {
+          "min": [
+            -182.6952,
+            -8.8433,
+            658.4678
+          ],
+          "max": [
+            191.3128,
+            346.6741,
+            658.4678
+          ]
+        },
+        "uv_bounds": {
+          "min": [
+            0.0,
+            0.0
+          ],
+          "max": [
+            1.0,
+            1.0
+          ]
+        },
+        "constant_axis": "z",
+        "normals": [
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0
+          ]
+        ],
+        "groups": [
+          {
+            "dwMtlIndex_raw": 0,
+            "tri_start": 0,
+            "triangles": 2,
+            "resolved_index": 1,
+            "material_name": "03 - Default",
+            "diffuse": "login_ch.tif",
+            "opacity": "login_ch.tif",
+            "masked": true
+          }
+        ],
+        "node_tm": [
+          1.5708,
+          4.3088,
+          168.9154,
+          658.4678,
+          -1.0,
+          -0.0,
+          -0.0,
+          1.1034,
+          0.3022,
+          1.8068,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "cameras": [
+      {
+        "kind": "camera_target",
+        "marker": "0xf3000000",
+        "index": 3,
+        "name": "Camera01",
+        "parent_index": 4294967295,
+        "tail_bytes": 4,
+        "node_tm": [
+          1.5708,
+          -8.9345,
+          0.0,
+          11.7283,
+          -1.0,
+          -0.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "kind": "camera",
+        "marker": "0xf2000000",
+        "index": 2,
+        "name": "Camera01",
+        "parent_index": 4294967295,
+        "tail_bytes": 4,
+        "node_tm": [
+          1.5708,
+          -8.9345,
+          0.0,
+          11.7283,
+          -1.0,
+          -0.0,
+          -0.0,
+          1.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "note": "dwMtlIndex resolved with the project MOD exporter's reversed-index rule (index = material_count - 1 - dwMtlIndex); raw values recorded"
+  },
+  "placement_model": {
+    "chr": {
+      "sha256": "e4b2c659f213fa61b7050e9136b0401f04527b127c3dbf1942552ff36ed052c2",
+      "lines": [
+        "*MOD_FILE_NAME login_mang.MOD",
+        "*MOTION_NUM 1",
+        "login_mang.ANM"
+      ]
+    },
+    "mod": {
+      "sha256": "63f330e27fa868bae37c5d303478743a782763b10d7fc8eb06ed3372b89db46b",
+      "version": 2,
+      "objects": 11,
+      "bones": 10,
+      "bone_names": [
+        "Bone18",
+        "Bone20",
+        "Bone21",
+        "Bone22",
+        "Bone23",
+        "Bone24",
+        "Bone25",
+        "Bone26",
+        "Bone27",
+        "Bone28"
+      ],
+      "mesh": {
+        "name": "c",
+        "vertices": 158,
+        "triangles": 208,
+        "groups": [
+          {
+            "dwMtlIndex_raw": 0,
+            "tri_start": 0,
+            "triangles": 142
+          },
+          {
+            "dwMtlIndex_raw": 0,
+            "tri_start": 142,
+            "triangles": 66
+          }
+        ],
+        "bounds_raw": {
+          "min": [
+            -81.8505,
+            82.7119,
+            2.7661
+          ],
+          "max": [
+            223.2102,
+            394.4702,
+            316.581
+          ]
+        },
+        "node_tm": [
+          0.0,
+          0.0,
+          -15.545,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          1.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "physique_vertices": 158,
+      "physique_bones": 171,
+      "materials": [
+        {
+          "name": "11 - Default",
+          "diffuse": "login_mang.tif",
+          "opacity": "login_mang.tif",
+          "masked": true
+        }
+      ]
+    },
+    "anm": {
+      "sha256": "14e8d29091e8342a28f87f5781deef40d5ac12eb0686f933b55911c7d5dbe998",
+      "version": 1,
+      "first_frame": 1,
+      "last_frame": 79,
+      "frame_speed": 30,
+      "ticks_per_frame": 160,
+      "key_frame_step": 1,
+      "object_num": 11,
+      "blocks": [
+        {
+          "name": "Bone22",
+          "rotation_keys": 0,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone21",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone20",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone18",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone26",
+          "rotation_keys": 0,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone25",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone24",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone23",
+          "rotation_keys": 79,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone28",
+          "rotation_keys": 0,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "Bone27",
+          "rotation_keys": 0,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        },
+        {
+          "name": "c",
+          "rotation_keys": 0,
+          "position_keys": 0,
+          "scale_keys": 0,
+          "animated_mesh_keys": 0
+        }
+      ],
+      "animated_bones": [
+        "Bone18",
+        "Bone20",
+        "Bone21",
+        "Bone23",
+        "Bone24",
+        "Bone25"
+      ],
+      "total_rotation_keys": 474
+    }
+  },
+  "textures": {
+    "login_bg.dds": {
+      "sha256": "403101f87d52ded482e6c2119650d1218ab0e4e14fbf9f73b43e746ff5729a5d",
+      "magic": "DDS ",
+      "width": 1024,
+      "height": 1024,
+      "mip_count": 9,
+      "fourcc": "DXT1",
+      "size": 699176
+    },
+    "login_ch.tif": {
+      "sha256": "74e591cd39768946e99813ba68c681f8e4a0316fca9cb5d709cae7b68c24205e",
+      "width": 1024,
+      "height": 1024,
+      "samples": 4,
+      "bits_per_sample": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "compression": 1,
+      "orientation": 1,
+      "pixel_offset": 9994,
+      "pixel_bytes": 4194304,
+      "alpha": {
+        "zero": 805664,
+        "full": 115729,
+        "semi": 127183,
+        "distinct_values": 193
+      }
+    },
+    "login_mang.tif": {
+      "sha256": "48d7f58675fc2cfa468e9501bde7dec37e265072a997c41caa63835c3a2a8ffd",
+      "width": 256,
+      "height": 256,
+      "samples": 4,
+      "bits_per_sample": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "compression": 1,
+      "orientation": 1,
+      "pixel_offset": 12554,
+      "pixel_bytes": 262144,
+      "alpha": {
+        "zero": 4897,
+        "full": 60639,
+        "semi": 0,
+        "distinct_values": 2
+      }
+    },
+    "note": "alpha stats are derived from the raw RGBA8 pixels of the fixed TIFFs"
+  },
+  "project_textures": {
+    "dir": "Assets/Moxiang/textures_png",
+    "files": {
+      "login_bg.png": {
+        "present": true,
+        "width": 1024,
+        "height": 1024,
+        "bit_depth": 8,
+        "color_type": 6,
+        "channels": 4,
+        "has_alpha_channel": true
+      },
+      "login_ch.png": {
+        "present": true,
+        "width": 1024,
+        "height": 1024,
+        "bit_depth": 8,
+        "color_type": 2,
+        "channels": 3,
+        "has_alpha_channel": false
+      },
+      "login_mang.png": {
+        "present": true,
+        "width": 256,
+        "height": 256,
+        "bit_depth": 8,
+        "color_type": 2,
+        "channels": 3,
+        "has_alpha_channel": false
+      }
+    },
+    "note": "login_ch.png and login_mang.png are RGB (color type 2): the conversion dropped the fixed TIFF alpha; login_bg.png is RGBA (color type 6) while login_bg.dds is DXT1"
+  },
+  "open_questions": [
+    "camera: login_bgall.mod stores camera (0xf2000000 index 2) and camera_target (0xf3000000 index 3), both named Camera01, with identical raw NODE_TM (angle 1.5708 rad about axis (-1,0,0), translation (-8.9345, 0, 11.7283), scale 1); 94.map has no camera field and whether the client login scene uses this camera is not established by fixed data",
+    "login_mang rows: rows 0-4 of 94.map are zero-transform/flags 0 and row 5 is placed (translation_3 [-497.184357,-222.121735,2000.515503], scale_3 [0.659533,1.05413,1.0], rotation_4 axis (0,1,0) angle 1.08, flags 1000002 = 0xf4242); the runtime meaning of the five zero-transform rows is unknown",
+    "material binding: Plane02->login_bg.tga (opaque) and Plane01->login_ch.tif (opacity=login_ch.tif) come from the reversed dwMtlIndex rule; not rendered/tested on this map yet",
+    "transform semantics: rotation_4 axis-angle and scale_3 ordering follow the map-17/103 export convention (LXJ-544 / L114); not re-tested on map 94",
+    "geometry only: 94.map has no GX_LIGHT, GX_TRIGGER or GX_ZONE and no height field (HEIGHT_FIELD NA, 94.lm 0 bytes); lighting/camera/ground are not in the fixed data",
+    "textures: login_ch.tif and login_mang.tif carry real alpha in the fixed data (login_ch 127183 semi-transparent px; login_mang 1-bit mask); the scene-build card must preserve it (direct .tif import or re-export RGBA PNG)",
+    "login_bg material names login_bg.tga while the extracted payload is login_bg.dds (fixed client texture manager checks DDS before TGA for .tga names; project precedent LXJ-482/483)"
+  ]
+}
