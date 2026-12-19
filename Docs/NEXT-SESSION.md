@@ -16627,3 +16627,91 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 2. 下次编辑器合法重启/UBT 后复核：PIE L_Login 跑 `Tools/login_panel_check.py` 期望 `LOGIN_PANEL: PASS failures=0`（落地 LXJ-543 登录音效断言）；按 L123 把控制台调试命令改为命名静态函数 + `CreateStatic`。
 3. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 保留旧主图 17_arch 分支实测（map_rebuild，小项）。
 4. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、#FONTIDX 2）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、创建面板取消语义/再进创建预填（LXJ-549：主 exe/账号持久化证据缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 592. LXJ-550 完成：L123 全部 14 条全局调试控制台命令改命名静态函数 + CreateStatic；UBT 复编后 PIE 复核 LOGIN_PANEL PASS / CHARMAKE_PANEL PASS（2026-12-19）
+
+### 结论
+
+- **LXJ-550 完成（L123 全部 14 条全局调试控制台命令改命名静态函数 + `CreateStatic`；UBT 复编后 PIE 复核 `LOGIN_PANEL: PASS` / `CHARMAKE_PANEL: PASS`）**：
+  - 背景：LXJ-543（§585）Live Coding 后 `LingXuJie.LoginPanelCheck` 控制台命令串到 `CharMakePanelCheck` lambda（L123，observed），当轮未取得
+    `LOGIN_PANEL: PASS`；且磁盘 DLL 时间 12-18 15:20 早于 LXJ-543（Live Coding 只 patch 内存不写 DLL），新编辑器进程需一次 UBT 重编才能包含登录音效断言。
+  - 源码（只 `.cpp`，无 `.h`/类布局变化）：`Source/LingXuJie` 全部 14 条 `FAutoConsoleCommand*` file-scope lambda 改为**命名静态函数**（文件前缀避免
+    unity 短名冲突）+ 对应 delegate `CreateStatic(&Func)`，同文件同位置，命令名/帮助文本/行为/报告文件路径不变，Timer 局部 lambda 不动：
+    `LXJCreationWidget.cpp` 7 条（`CreationRunCharMakePanelCheck`、`CreationRunCharMakeRotate`、`CreationRunSelectEnterKey`、`CreationRunSelectEscapeKey`、
+    `CreationRunWorldAppearanceSpike`、`CreationRunWorldAppearanceReset`、`CreationRunWorldAppearanceSpikeBase`）；`LXJLoginWidget.cpp` 1 条
+    （`LoginRunPanelCheck`）；`LXJSelectWidget.cpp` 1 条（`SelectRunPanelCheck`）；`LXJFrontEndModes.cpp` 4 条（`FrontEndRunCharMakeHair`、
+    `FrontEndRunCharMakeFace`、`FrontEndRunCharMakeWeapon`、`FrontEndRunSelectCharCheck`）；`Private/Tests/LXJUpperBodySkinningDiagnostic.cpp` 1 条
+    （`UpperBodyRunDumpSkinning`，`FConsoleCommandDelegate`）。`grep -rnE "FConsoleCommand[A-Za-z]*Delegate::CreateLambda" Source/LingXuJie --include=*.cpp`
+    无输出（exit 1）。
+  - 编译/启动：编辑器未运行 → `bash Tools/build_all.sh --skip-level` → `1/2 building LingXuJieEditor` / `Result: Succeeded` / `build exit code: 0` /
+    `2/2 skipped (--skip-level): the level is untouched` / `Done`，DLL 时间 2026-12-19 11:17:19；`Tools/EditorGuard.ps1 -Action restart` 启动编辑器
+    （pid 8800，MCP 8000 就绪）→ `Tools/SetupLayout.ps1`（editor `0,0 1494x864`、content `0,870 1494x516`；fab/chat not found skipped）→
+    `lxj540_restore_view.py` 载入 `L_CharSelect`（62 actors、camera `2624,-1853,156`、windows none）。
+  - PIE 复核（`StartPIE` `PlayMode_InEditorFloating` warmup 3；`SlateInspectorToolset.Windows`/`Snapshot` 取当次 ref：PIE 窗 `w4`）：真实 Slate 点「注销」
+    （`b58`）→ 日志 `[LingXuJie] SELECT: logout -> login` / `FLOW: travel -> /Game/Maps/L_Login (has character = no)`，构件日志
+    `LOGIN: click sound Button_Login = in_button_ok` / `LOGIN: click sound Button_Cancel = in_button_cancel`（LXJ-543 代码首次在新进程执行）→
+    `bash Tools/uepy.sh Tools/login_panel_check.py` → **`LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接;
+    labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled |`**；真实 Slate 点「登录」（`b59`）→
+    `LOGIN: button login -> character creation` / `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)` →
+    `bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py` → **`CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5
+    both sexes | INFO rotation: target yaw 240.0, sex-0 parts 18, parts off yaw 0, reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R
+    parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0 | INFO helper: ...`**；两份报告
+    `Saved/scratch/login_panel_check.txt` / `Saved/scratch/charmake_panel_check.txt` 各自落盘（不再串线）。截图 `Saved/Screenshots/LXJ550_login_pie.png`
+    （858,758 B）、`Saved/Screenshots/LXJ550_charmake_pie.png`（1,212,015 B）。
+  - 收尾：`StopPIE` → `lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`Status.ps1`：
+    editor pid 8800、level `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS
+    failures=0`；`select_scene_check.py` → `SELECT_SCENE: PASS failures=0 ... actors=62`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading
+    (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；
+    `py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；
+    `py Tools/retro.py check` → `RESULT: OK`（125 lessons）。
+  - L123 更新（`Docs/workflow/lessons.json` + `py Tools/retro.py report` 重生成 `Docs/WORKFLOW-CORE.md`）：`evidence_level` observed → **reproduced**，
+    `status` 仍 `documented`（无机器门禁），`repeats` 1 → 2，check/repro/second_check 改为本次已复核的命令；evidence 追加 2026-12-19 复核记录。
+- **官方机制三问**：① 机制 = 引擎控制台命令绑定 `FConsoleCommandWithWorldDelegate`（`IConsoleManager.h:254` `DECLARE_DELEGATE_OneParam(FConsoleCommandWithWorldDelegate,
+  UWorld*)`、`:257` TwoParams）/ `FConsoleCommandWithWorld`、`FAutoConsoleCommandWithWorld` 取该 delegate（`:2339/:2375/:2392`），用 `CreateStatic` 绑定
+  命名静态函数；② 名字 = `FConsoleCommandWithWorldDelegate::CreateStatic`、`FConsoleCommandWithWorldAndArgsDelegate::CreateStatic`、
+  `FConsoleCommandDelegate::CreateStatic`、`FAutoConsoleCommandWithWorld`/`WithWorldAndArgs`/`FAutoConsoleCommand`；③ 差 = 之前 14 条命令用 file-scope
+  lambda `CreateLambda`（Live Coding 按符号匹配，多个同形 lambda 序号会漂移导致串线，L123），现全部改为命名静态函数 + `CreateStatic`。
+- **文档同步**：`Docs/CREATION-SCENE-RESEARCH.md` §47、`Docs/CREATION-PLAN.md` LXJ-550 条、任务卡 `LXJ-550` 结果与状态 `done`、`Docs/WORKFLOW-CORE.md`（L123 行）。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+grep -rnE "FConsoleCommand[A-Za-z]*Delegate::CreateLambda" Source/LingXuJie --include=*.cpp
+# 实测：无输出（exit 1；14 条控制台命令全部 CreateStatic）
+bash Tools/build_all.sh --skip-level
+# 实测：1/2 building LingXuJieEditor / Result: Succeeded / build exit code: 0 / 2/2 skipped (--skip-level): the level is untouched / Done
+#       Binaries/Win64/UnrealEditor-LingXuJie.dll -> 2026-12-19 11:17:19
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测（PIE L_Login，真实 Slate 注销进入）：LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled |
+bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py
+# 实测（PIE L_CharMake，真实 Slate 登录进入）：CHARMAKE_PANEL: PASS failures=0 | INFO weapons: static=12/12 followers=2/2 rows 0-5 both sexes | INFO rotation: target yaw 240.0, sex-0 parts 18, parts off yaw 0, reset character 270.00 base -90.0 | INFO weapon: male socket Bone_R parent SkeletalMeshComponent0 mesh SM_CreationWeaponSwordM, cancel male=1 female=0 | INFO helper: sprite=1 initial_hidden=1 weapon1_page=4 sticky_page=4 closed=1 after_close_page=6 reset=1 pages=5/5 |
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+### 覆盖与盲区
+
+- **覆盖**：14 条调试控制台命令全部改为命名静态函数 + `CreateStatic` 的源码事实（grep 无 `FConsoleCommand*Delegate::CreateLambda`，exit 1）；编辑器关闭下
+  UBT 编译成功且 DLL 更新（11:17:19，含 LXJ-543 改动）；新编辑器进程（pid 8800）浮窗 PIE 真实 Slate 路径 注销→登录→创建；`LOGIN_PANEL: PASS failures=0`
+  （含 LXJ-543 登录按钮 `ClickedSlateSound` 读回断言）与 `CHARMAKE_PANEL: PASS failures=0` 来自各自报告文件（不再串线）；截图两张；`StopPIE` 后恢复
+  `L_CharSelect` 62 actors / camera `2624,-1853,156`；`charmake_scene_check`/`select_scene_check` PASS；`log_scan RESULT 0`；全门禁与 L123 更新。
+- **盲区**：`SelectPanelCheck`/`SelectCharCheck`/`WorldAppearance*`/`CharMakeHair/Face/Weapon`/`CharMakeRotate`/`SelectEnterKey`/`SelectEscapeKey` 等其余 12 条命令
+  只验证「源码改写 + 编译通过」，未逐条在 PIE 执行；未做听觉播放测量（只证明 `FButtonStyle::ClickedSlateSound` 绑定 = SoundWave 且源码 `SButton` 点击
+  `FSlateApplication::PlaySound`）；不宣称 Live Coding 符号匹配问题已被引擎修好（仅按 L123 消除 file-scope lambda 降低风险）；其余角色创建 blocked 项
+  （名称检测、取消语义、多角色槽、气泡字体、进入世界玩家外观、打包/cook）本卡不涉及。
+
+### 下一步候选（按可靠性排序）
+
+1. 选角/创建入口登录图 94 场景资料（character）：登录图 94 场景资料未导入（需研究区资料包）。
+2. `audit_scene.py` 补 `stm_material_096`（test4.TIF 未解析 flat）显式断言 + 旧主图 17_arch 分支实测（map_rebuild，小项）。
+3. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542：主 exe/协议与规则缺失）、创建面板取消语义/再进创建预填
+   （LXJ-549：主 exe/账号持久化证据缺失）、选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、
+   打包/cook。
