@@ -1,7 +1,7 @@
 # 任务卡：LXJ-552（character · 登录场景 94 搭建：`L_Login` = 2 平面贴图 + `login_mang` 动画披风 + 登录相机）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`7302ffc`（LXJ-551 交接指针，NEXT-SESSION §593）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -12,7 +12,8 @@
    - `textures/login_bg.png`（固定 `login_bg.dds` DXT1 mip0 解码为 RGBA 1024²）、`textures/login_ch.png`（固定 `login_ch.tif` RGBA8→PNG，
      **保留 alpha**）、`textures/login_mang.png`（固定 `login_mang.tif` RGBA8→PNG，保留 alpha）；
    - `login_bg.obj` / `login_ch.obj`（各 4v/4vt/2f，顶点/UV/绕序取自 `login_bgall.mod` Plane02/Plane01 原始值，按 103 arch 约定：
-     OBJ `v=(clientX, clientZ, clientHeight)` → UE `(x,-z,y)`；`vt=(u, 1-v)`；面索引反转）；
+     OBJ `v=(clientX, clientZ, clientHeight)` → UE `(x,-z,y)`；`vt=(u, v)` 写**原始 v**（UE OBJ 导入器会再翻一次 V，LXJ-552 实测：
+     初版沿用 103 arch 的 `1-v` 导致两平面上下颠倒，改原始 v 后正立）；面索引反转）；
    - `gltf/login_mang.gltf`（`login_mang.mod`+`login_mang.anm`：10 骨 + mesh `c` 158v/208tri + 79 帧@30fps 旋转动画 6 轨，沿用 103 动画道具
      导出约定：gltf=(-clientX/100, H/100, Z/100)、UV `1-v`、rotation `q=(-qx,qy,qz,qw)`、首帧 0、时长 2.6s、skin bind identity ≤1e-3）；
    - `plan.json`（资产名/路径/哈希、贴图规格、MIC 规格、摆放与相机；`--check` 复算）。
@@ -120,5 +121,7 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- 待填
-- 完整证据：`Docs/NEXT-SESSION.md` 第 ___ 节
+- 完成：`Tools/prepare_login_scene94_assets.py`（`--check` 复算）→ `LOGIN_SCENE94_ASSETS: PASS (textures 3 (1024x1024x2 + 256x256 RGBA), planes 2 (4v/2tri each), login_mang 158v 208tri 10 bones 6 channels 2.6s, camera eye [-8.9345, -11.7283, 0.0] fov 56.62 max|ndc|=0.9950)`；`Tools/build_login_scene94.py/+.sh`（commandlet，`editor_restart.py --action close` 合法关闭后，`EditorGuard -Action restart` 重开）→ `LOGIN_SCENE94_BUILD: PASS (planes=2/2 mang=1/1 camera=1 saved=True mode=True textures=3/3 masters=3/3 mics=3/3 problems=0)`。
+- 读回/PIE：`Tools/login_scene_check.py` → `LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode planes=2/2 mang=1/1 camera=LoginSceneCamera(PLAYER0) actors=4`（INFO textures/masters/mics 3/3、max|ndc|=0.9951、mang_anim 2.600s）；浮窗 PIE `LOGIN_PANEL: PASS failures=0` + Slate 面板（连接/账号/密码/登录/取消 disabled）；截图 `Saved/Screenshots/LXJ552_login_scene_pie.png`（586,469 B：金色浮空岛在上、云海太阳在下、披甲雕像正立左下、蓝金披风左下置顶、连接面板居中）；`stopPIE` → `lxj540_restore_view.py` → `L_CharSelect` 62 actors camera 2624,-1853,156、Status windows none、`log_scan RESULT 0`。
+- 偏差/风险：初版平面 OBJ 沿用 103 arch `vt=1-v` → UE OBJ 导入再翻 V 导致两平面上下颠倒（截图目视 + 行亮度相关），改原始 v 重建后正立（已写入脚本注释与 §49）；相机 aim/FOV 为几何推断（eye 取 `login_bgall.mod` Camera01 原始平移）；5 行零变换 `login_mang` 未摆；`M_LZ_94_Unlit_Front` 的 `disable_depth_test` 置顶来自 flags 0x2 线索；无灯；16:9 视口周边黑底；未改 C++/旧资产/allowlist。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 594 节 / `Docs/CREATION-SCENE-RESEARCH.md` §49。

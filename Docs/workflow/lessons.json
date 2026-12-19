@@ -1748,5 +1748,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L126",
+    "date": "2026-12-19",
+    "area": "character",
+    "title": "UE OBJ 导入器会把 vt 的 V 再翻一次：固定 MOD 平面 UV 自下而上，写 OBJ 用原始 v；glTF 路径才用 1-v",
+    "evidence": "2026-12-19 LXJ-552：固定 login_bgall.mod 的 Plane02/Plane01 原始 UV（0.0005,0.0005 在底边顶点，v 自下而上）；初版平面 OBJ 沿用 103 arch 导出器的 vt=(u,1-v) 规则，PIE 截图里 login_ch 雕像倒挂、login_bg 上下颠倒（截图行亮度与固定贴图相关 flipped 0.859 vs normal 0.496）；改为 vt=(u,v) 重建后雕像正立、背景与固定贴图同向（Saved/Screenshots/LXJ552_login_scene_pie.png）。同一工程里 glTF 导出器（export_mod_gltf/prepare_103_prop_anim）写 1-v 是对的（UE glTF 导入不翻 V，103 道具已验收）。",
+    "rule": "从 MOD 原始 UV 生成 OBJ 给 UE 导入时写原始 v（UE OBJ 导入器会再翻一次 V：v_ue = 1 - v_obj）；MOD 原始 UV 是自下而上（v=0 底边）。glTF 导入不翻 V，所以 glTF 导出器才写 1-v。换数据源（arch 的 OBJ vs MOD 的 UV）时先核对数据的 V 方向，不要照搬别的导出器的 V 规则。",
+    "check": "py Tools/prepare_login_scene94_assets.py --check -> LOGIN_SCENE94_ASSETS: PASS；bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0",
+    "repro": "grep -n 'vt 0.000500 0.000500' Saved/LoginScene94/login_bg.obj -> 底边顶点写原始 v（0.0005）；初版 1-v 写法为 0.999500",
+    "second_check": "Saved/Screenshots/LXJ552_login_scene_pie.png 目视：披甲雕像正立站在浮空岩上（初版倒挂）",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
