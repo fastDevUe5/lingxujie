@@ -18168,3 +18168,37 @@ powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 fai
 ### 附：本轮 research 过程
 
 - 先做只读：`lxj568_vcl_probe.py`（47,355=47,355）、`lxj568_vcl_stats.py`（逐材质 VCL 均值）、`lxj568_check_vcl_assets.py`（has_vertex_colors False + 2 节点）、读 103.map GX_LIGHT 行（0）→ 定位根因；再用 97 LXJ-537 的成熟机制；期间发现 103 特有：18 个零法线（2 被引用、在零面积退化三角）、8 组全白、8 winding anomaly；逐项有记录不掩盖。
+
+## 611. LXJ-569 完成：「灯笼倒了」根因是 103_house00 的 V 翻转错→屋顶采到橙木块；house00 raw 其余19组 1−v，重导20 SM三图重建（2026-12-26）
+
+### 结论
+
+- **LXJ-569 完成（character；owner 对 LXJ-568：「还是不对，请继续改进。灯笼好像倒了，错得很离谱」）——根因不是 VCL/几何/机位：`103_house00` 的 V 翻转是错的，屋顶瓦件采样到橙木块，看着像「橙色倒灯笼」。已修 house00 raw UV，其余 19 组保留 97 的 `(u,1−v)`。**
+  - **定位证据**：VCL 前 `LXJ564_launcher_click_server_list.png` 同处也有橙球 → 不是 VCL 引入。PIE 载 L_Login（viewport 1280×722）→ `deproject_screen_position_to_world` → ray（loc≈18970.5,−2079.6,413.6，dir≈−0.0449,−0.9359,0.3494）→ 全 28,803 STM 三角形 Möller–Trumbore（**world=(x,−z,y)**；STM 的 y=高度、z=深度）→ 命中 `Object2204/Object2218 @ 103_house00`。该点 STM UV (0.771,0.858) 在固定 `103_house00.dds`/工程 PNG = **灰瓦 (172,159,156)**；当前 glTF 的 TEXCOORD `(u,1−v)=(0.771,0.142)` = **橙木 (132,65,16)**（103_house00 贴图上方有橙木梁面板）→ 瓦件采到橙木区。工程 PNG 与固定 DDS 平均差 0.24/255、旧/新 mesh world bounds 逐位一致（不是轴/几何/贴图来源错）。
+  - **试错（记录防重犯）**：① 单组 house00 raw → 灰瓦回来、橙球消失（`LXJ569_login_uvfix_house00.png`）；② 全 20 组 raw → 灰瓦仍对，但 `flag_03@103_daco00` 白「酒」旗变绿（flag UV v 0.652..0.973：raw 落右下绿叶块，1−v 才到顶部白旗）；③ TIF 4 组 flip、16 TGA/DDS raw 的「格式规则」→ 灰瓦+白旗都对但顶部又出现橙灯串（`LXJ569_login_final2.png`）→ 不是 TIF/TGA 规则；④ 最终 **97 的 `(u,1−v)` 对 19 组有效，唯独 `103_house00` 要 raw**（`RAW_UV_SLUGS={"103_house00"}`）。
+  - **修复**：`Tools/prepare_creation_scene103_arch.py` 改 `uvs.append([u, v] if slug in RAW_UV_SLUGS else [u, 1.0 - v])` + manifest uv 文案；重生成后与 LXJ-568 相比**只有 `103_house00.gltf` 变了**（`103_arch_colors.json` 的 uv 文案/哈希同步）。`Tools/build_creation_scene.py` 增 `--reimport-arch <slug>` 分支（删旧 `SM_LZ_103C_<SLUG>` → Interchange 重导；单组 pilot 用）。scratch commandlet wrapper（删 20 SM → 默认 builder 重建 L_CharMake）→ `LXJ569_UV_COMMANDLET: PASS`；重启（MCP 19:31:14）→ build_select_scene / build_login_scene → 三 scene check PASS（含 LXJ-568 的 arch 断言）。
+  - **插曲（已解决）**：改 manifest 文案漏逗号导致 `prepare` 静默 SyntaxError（exit1 未检查就继续了一轮 reimport，后来补逗号 compile=0/PASS）；uepy 的 `sys.argv` 跨脚本保留（`--reimport-arch sky_creation00` 让默认 builder 又去 reimport）→ 用 scratch wrapper 置干净 argv 重建；「保存内容」20 SM dirty 弹窗（`editor_restart close` 90s 超时）→ CUA 读窗→Tab→「不保存」才关；`log_allowlist.json` 新增 3 条自产探针噪音理由（LogNavigation 11→13、`SM_LZ_103_103_` 3 次错名 lookup、stale ref 'w7'），已在认领提交 8081818。
+  - **验证**：`py Tools/prepare_creation_scene103_arch.py --check` → `CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)`；commandlet `LXJ569_DELETE_DONE 20` → `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`；三 scene check PASS；`RunTests.ps1` 23/23 19:32:50；log_scan 0；preflight ready。最终截图 **`Saved/Screenshots/LXJ569_login_final3.png`（1,682,273 B）**：灰瓦 + 白「酒」旗 + 正常灯笼。中间假态截图 `LXJ569_login.png`（全 raw）、`LXJ569_login_final2.png`（TIF 规则）**不要当交付图**。
+  - **盲区**：只有 house00（raw 对）和 daco00（1−v 对）做了像素级验证；其余 18 组保留 97 约定，未逐组对照原作。V 翻转与光照/VL 是不同问题（LXJ-568 的 daylight 仍留，只照角色/道具，arch 仍 Unlit VCL）；未逐像素、未打 Shipping。新增 retro **L132**（character，documented，measured）。
+- **官方机制三问**：① 原作 = D3D8 固定管线纹理 UV 采样（顶点色 VCL 同上卡）；UE = glTF `TEXCOORD_0` 经 Interchange glTF 导入（`GLTFMeshFactory`），同一 StaticMesh 只换 UV 顶点数据；② 名字 = `TEXCOORD_0`、`SM_LZ_103C_103_HOUSE00`、`--reimport-arch`（scratch 用，不是正式流程）；③ 差 = LXJ-568 把 97 的全组 `(u,1−v)` 照搬到 103，实际只有 house00 是反例 → 重导单组。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                         # PREFLIGHT: ready
+py Tools/prepare_creation_scene103_arch.py --check            # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py   # SELECT_SCENE: PASS ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py    # LOGIN_SCENE: PASS ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 failed=0; ALL TESTS PASSED
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+```
+
+- 最终态：editor 已恢复 L_CharSelect（62 actors，camera 2624,-1853,156 yaw0.3 pitch−6.4；新 pid 见 Status）。
+- 证据/scratch：`lxj569_rays_scan.py`（deproject→tri 命中）、`lxj569_deproject_grid.py`/`_topgrid.py`、`lxj569_hit_uv.py`（采样灰/橙）、`lxj569_uv_compare.py`/`lxj569_uv_state.py`、`lxj569_materials_probe.py`、`lxj569_png_dds_orientation.py`/`lxj569_tif_orientation.py`、`lxj569_commandlet_reimport.py`、`lxj569_uv_commandlet.sh`、`lxj569_reimport_house00.py`、`lxj569_reimport_tif4.py`、`lxj569_build_charmake_default.py`、`lxj569_list_windows.ps1`/`lxj569_dialog_tree2.ps1`；输出 `Saved/scratch/lxj569_*`。
+- 截图：`LXJ569_login_final3.png`（最终）；`LXJ569_login_uvfix_house00.png`（阶段）；`LXJ569_charmake.png`/`LXJ569_select.png` 为中间 UV 态（不是最终镜头）；以 final3 为准。
+
+### 覆盖与盲区
+
+- **覆盖**：deproject 像素→射线→三角命中→UV→原贴图采样（灰/橙）；单组 raw 前后；全 raw 与 TIF 规则的反证（酒旗/橙灯串）；最终仅 house00 例外；`--check`、三 check、23 tests、门禁。
+- **盲区**：无逐组验证其余 18 个 UV；VCL 的 VL 光照（角色/道具）未变；未逐像素、未打 Shipping、未 `--check` 已提交已确认是 LXJ-568 基线+house00 diff。
