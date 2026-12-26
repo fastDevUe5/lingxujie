@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-576 完成：wall00 也是 V 倒（绿带=wall00 Object2362 顶草带；hide-test+ray 证）→ RAW_UV_SLUGS += 103_wall00 → 重导、三图重建、重烤 Shipping 01:39:26、真启动白墙无绿带；并建 20 组 UV 方向全量表 + audit_arch_uv 门禁 + AGENTS 0e。",
+  "status": "in_progress",
+  "phase": "LXJ-577 开工（owner：门左右两边贴图放倒、最上下两块纹理没对齐）：103_pillar01 仍 default_unverified 的 1−v，柱头雕饰倒；raw 后柱头符纹回上方、上下对位 → 加 RAW_UV_SLUGS，重导/三图/重烤/真启动。",
   "last_completed": {
     "id": "LXJ-576",
     "file": "Docs/tasks/LXJ-576-wall00-uv-raw-and-uv-registry.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-576 完成（character + workflow；owner：「还是有些地方没对，你是不是只改了部分，没改全……以前的经验并没有起到作用」）。承认前四轮是一组一组补：house00(569)→door00/01(571)→bukkung_01(575)→wall00(576)，其余一直叫 1−v 默认没验过。本轮：bukkung raw 后仍见的绿色竖带 = 103_wall00 Object2362 顶部草带（t4 ray v_stm 0.007..0.05）；hide-test 移走 tree 仍在（t5_notree.png）、移走 wall00 随墙消失（t5_nowall.png）；raw 样本 (33,52,16)/(41,56,16) ≈ shot (49,79,30)，flip 深棕不对。RAW_UV_SLUGS += 103_wall00 → 重导 → t5_wall_raw/LXJ576_login_clean 白墙无绿带。新增全量登记表 Assets/Map/scene103/103_arch_uv_orientation.json（20/20 组 transform+status+evidence；raw=5: house00,door00,door01,bukkung_01,wall00；verified=7 +daco00/sky；default_unverified=13 明列）+ Tools/audit_arch_uv.py（raw 集必须等于 prepare.RAW_UV_SLUGS；--strict 未验即 exit1）+ AGENTS 0e 同类全量表硬规则。重建 build_login/select/charmake PASS、三 check PASS、log_scan 0；recook Shipping 01:39:26 (Success - 0 error(s), 0 warning(s))；EditorGuard restart → MCP 01:39:49 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping pid 17896 @01:40:29 窗 1442x932 → Saved/Screenshots/LXJ576_shipping_login_fixed.png (1,918,538B) 白墙无绿带 → WM_CLOSE → restore L_CharSelect。preflight ready、PACKAGE FRESH by 3.3 min、audit_data matches、audit_tooling clean。仍未做：13 个 default_unverified 组 UV 方向未逐组证（103_daco01,103_floor00,103_floor01,103_light00,103_pillar00,103_pillar01,103_pillar02,103_wall01,103_wall02,54_nanju_water00,58_event_wall01,store_02,wall_inn_04）；材质/光照/树花量/相机/其它地图/逐像素。",
     "verified": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=5; verified=7; default_unverified=13); --strict -> exit 1 with 13 default_unverified; prepare --check PASS (20 groups 47339v 28803tri); reimport 103_wall00 PASS; LOGIN/SELECT/CHARMAKE builds PASS; 3 scene checks PASS failures=0 (arch=20/20 props=36/36 anim=11/11 static=25/25 actors=62); log_scan RESULT 0; Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas mtime 2026-12-27 01:39:26; PACKAGE FRESH by 3.3 min; real Shipping launch pid 17896 @01:40:29 window 1442x932 -> Saved/Screenshots/LXJ576_shipping_login_fixed.png 1,918,538 B (white plaster walls, no green band); WM_CLOSE closed; preflight ready; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-577",
+    "file": "Docs/tasks/LXJ-577-pillar01-uv-raw.md",
+    "objective": "RAW_UV_SLUGS += 103_pillar01（raw）→ prepare --check、audit_arch_uv PASS raw=6 verified=8 default_unverified=12；重导 pillar01、三图重建、三 check、重烤 Shipping、真启动截图。"
+  },
   "next_candidates": [
     {
       "scope": "character",
