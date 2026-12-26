@@ -627,6 +627,14 @@ def build_arch():
         actor = bm.place(mesh, material, entry["label"], quiet=True)
         if actor is not None:
             placed += 1
+        if actor is not None and slug == "sky_creation00":
+            # LXJ-574: the sky backdrop is one world-space quad (mesh x 15549..22395, y=-7847,
+            # centre 18972, half-width 3423). The login camera (y=-2070, FOV 70) sees
+            # x 14926..23016 at that depth -> ~620 cm short on both sides -> two grey
+            # atmospheric bands at the screen edges. Stretch only X by 1.25 about the quad
+            # centre: offset = 18972*(1-1.25) = -4743 -> x 14864..23080, full blue sky.
+            actor.set_actor_scale3d(unreal.Vector(1.25, 1.0, 1.0))
+            actor.set_actor_location(unreal.Vector(-4743.0, 0.0, 0.0), False, False)
         try:
             tris = int(mesh.get_num_triangles(0))
         except Exception:  # noqa: BLE001
