@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-568 完成（根因）：103.map GX_LIGHT=0，103.vcl 47355 条顶点烘焙光没进 UE（旧 OBJ 无 COLOR_0，母材质 2 节点，自造 daylight）→ 20 组带 COLOR_0 glTF + SM_LZ_103C_* + Unlit M_LZ_103C_ARCH_Baked + 20 MIC，三图重建 PASS；editor pid 2756，L_CharSelect 62 actors camera 2624,-1853,156。",
+  "status": "in_progress",
+  "phase": "LXJ-569 开工（owner：灯笼好像倒了）：103 arch UV 不该翻 V——屋顶瓦件采样到橙木区成橙球；改 TEXCOORD_0=(u,v) 原样，重导 20 SM_LZ_103C_*，三图重建验证。",
   "last_completed": {
     "id": "LXJ-568",
     "file": "Docs/tasks/LXJ-568-arch103-vcl-baked-lighting.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-568（character；owner 对 LXJ-567：「肯定没有找到根因，请仔细研究好原作，弄明白底层原因，再进行复刻」）：根因不是机位。固定数据：103.map GX_LIGHT=0（无实时灯）；103.vcl 189,420 B = 47,355 条 x4B，parse_vcl 恰好吃完 103.stm 361 objects / 47,355 顶点；均值 RGB 208.4,198.3,182.6（wall01 153.7,135,107；wall02 166.7,149.2,121.8；light00 191,177,155.2；pillar02 192.8,179.8,159.3；floor00 181.8,167.9,141.8；daco01 196.4,183.3,162.3）。原 20 组 103_arch_*.obj 来自 stm_exact 纯几何；6 代表 mesh has_vertex_colors=False；M_Moxiang_Building 只有 2 节点 TextureSampleParameter2D+Constant；build_daylight 自选 Sun7.5/SkyLight1.25/SkyAtmosphere/HeightFog —— 103.vcl 从未进 UE，自造日光代替了烘焙光。修复：新增 Tools/prepare_creation_scene103_arch.py（97 管线改 103；冻结 103.stm sha 44206aa0…/103.vcl 3549ce54…）→ 20 组带 COLOR_0 glTF（Assets/Moxiang/ue_import/creation_scene103_arch/，3,284,072 B）+ Assets/Map/scene103/103_arch_colors.json（47339v/28803tri/47355 vcl_records；16 哨兵丢；2 被引用零法线 Object2248 v209/v210 只在零面积退化三角里，用同位置合法 v106/v110 法线补齐；8 winding 原样；8 组 VCL 全白被 importer 优化掉 has_vertex_colors=False，其余 12 组 True）。builder 新 ARCH_BAKED_* 常量、import_baked_arch_mesh（官方 Interchange glTF）→20 SM_LZ_103C_<SLUG>，ensure_baked_arch_material→M_LZ_103C_ARCH_Baked（Unlit two-sided 9 节点 BaseTex^1/2.2×VertexColor.RGB×Gain→Saturate→^2.2→Emissive，同 97 LXJ-537）+20 MIC M_LZ_103C_<SLUG>；actor label 仍 MX_LZ_103_<SLUG>；旧 SM_LZ_103_*/M_LZ_103_* 保留。--pilot 先建 2 组 5 资产 → editor_restart close 18:34（ledger 3/60min）→ commandlet bash Tools/build_charmake_scene.sh → CHARMAKE_SCENE_BUILD PASS → EditorGuard restart MCP 18:34:48 新 pid 2756 → SetupLayout → lxj540_restore_view → build_select_scene.py SELECT_SCENE_BUILD PASS → build_login_scene.py LOGIN_SCENE_BUILD PASS。三个 scene check 加根因断言（SM_LZ_103C_* / M_LZ_103C_ARCH_Baked / 非白组 has_vertex_colors）后全 PASS。LXJ568_COLORED_ARCH PASS colored=12 whitedropped=8 parents=20/20。PIE：LXJ568_charmake_baked.png 1,126,675 B、LXJ568_login_baked.png 1,607,480 B（樱花/暖色回来、酒旗缺图绿→酒白旗）、LXJ568_select_baked.png 1,253,406 B。prepare --check PASS、RunTests 23/23 18:37:48、log_scan 0、preflight ready、audit clean、data matches、harvest up to date、retro OK；retro L131。盲区：daylight 4 件暂留（arch Unlit 不受影响，角色/36 道具靠它；VL ambient 语义无固定证据，不宣称解决）；未逐像素、未打 Shipping（仍 LXJ-565 旧）。",
     "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；lxj568_vcl_probe.py -> VCL_RECORDS=47355 = STM vertices 47355；lxj568_check_vcl_assets.py -> 6 mesh has_vertex_colors=False, M_Moxiang_Building expressions=2；pilot -> PILOT 103_wall01 mesh=SM_LZ_103C_103_WALL01 has_vertex_colors=True tris=10 / 103_light00 has_vertex_colors=True tris=12990；commandlet -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；select/login build -> SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；after checker patch -> SELECT_SCENE: PASS failures=0 actors=62；LOGIN_SCENE: PASS failures=0 actors=62；CHARMAKE_SCENE: PASS failures=0；lxj568_colored_assets_check -> LXJ568_COLORED_ARCH: PASS colored=12 whitedropped=8 parents=20/20 problems=0（master 9 expressions 含 2 Power/Saturate/VertexColor, MSM_UNLIT）；PIE screenshots LXJ568_charmake_baked.png 1126675 B / LXJ568_login_baked.png 1607480 B / LXJ568_select_baked.png 1253406 B；RunTests.ps1 completed=23 failed=0 ALL TESTS PASSED 18:37:48；log_scan RESULT 0；preflight PREFLIGHT ready；audit_tooling RESULT clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check RESULT OK；final editor pid 2756 L_CharSelect 62 actors camera 2624,-1853,156 windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-569",
+    "file": "Docs/tasks/LXJ-569-arch103-uv-vflip.md",
+    "objective": "修 103 arch UV：ray→103_house00 命中点 STM (u,v) 是灰瓦、glTF (u,1−v) 是橙木 → TEXCOORD_0 改 raw (u,v)；重导 20 SM_LZ_103C_*；三图重建+check+PIE 截图（灯笼倒/橙球消失、灰瓦回来）。"
+  },
   "next_candidates": [
     {
       "scope": "character",

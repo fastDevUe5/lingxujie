@@ -91,9 +91,9 @@
   },
   {
    "pattern": "Exporting collision geometry with too many triangles",
-   "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321. Raised to 8 on 2026-11-29: the creation scene's merged meshes add one line per rebuild, so this counts rebuilds in the session rather than defects. Raised to 11 on 2026-12-18 (LXJ-545): L_CharMake/L_CharSelect were rebuilt 4 times in this session (1 accidental --select from leaked sys.argv + 1 stale cached-module run + 2 corrected rebuilds), each save adds one line; still counts rebuilds, not defects (recorded 11 = current session total).",
+   "reason": "Engine advice at editor startup about StaticMeshActor_0, the merged map mesh (524k triangles). The map is authored as a few merged buckets per texture, so 'add simple collision' has no meaningful target; the level has no NavMeshBoundsVolume (level_snapshot grep = 0), so no navigation is built from it. Real fix would be per-bucket collision, tracked in NEXT-SESSION 321. Raised to 8 on 2026-11-29: the creation scene's merged meshes add one line per rebuild, so this counts rebuilds in the session rather than defects. Raised to 11 on 2026-12-18 (LXJ-545): L_CharMake/L_CharSelect were rebuilt 4 times in this session (1 accidental --select from leaked sys.argv + 1 stale cached-module run + 2 corrected rebuilds), each save adds one line; still counts rebuilds, not defects (recorded 11 = current session total). Raised to 13 on 2026-12-26 (LXJ-569): after the 103 arch UV root-cause pilot the L_Login map was rebuilt/saved for the house00 reimport and the lighting/uv checks (2 more editor saves); each save still adds one engine advice line and counts rebuilds, not defects. The merged-bucket collision advice itself is unchanged.",
    "recorded": "2026-11-29",
-   "count": 11
+   "count": 13
   },
   {
    "pattern": "Detected inconsistencies between reference gathering algorithms",
@@ -510,16 +510,16 @@
    "count": 2
   },
   {
-    "pattern": "DeleteDirectory: Not all assets were deleted.",
-    "reason": "2026-12-16 LXJ-467 diagnostic probe: the first delete_directory of /Game/Replica/Map/17_Materials/_Probe failed with the same ForceDeleteObjects ensure above because the scratch material was still loaded; after collect_garbage() + delete_asset the directory was removed and does_asset_exist returned False. Scratch-only, left the project assets clean; a repeat means a real asset was left loaded during deletion.",
-    "recorded": "2026-12-16",
-    "count": 1
+   "pattern": "DeleteDirectory: Not all assets were deleted.",
+   "reason": "2026-12-16 LXJ-467 diagnostic probe: the first delete_directory of /Game/Replica/Map/17_Materials/_Probe failed with the same ForceDeleteObjects ensure above because the scratch material was still loaded; after collect_garbage() + delete_asset the directory was removed and does_asset_exist returned False. Scratch-only, left the project assets clean; a repeat means a real asset was left loaded during deletion.",
+   "recorded": "2026-12-16",
+   "count": 1
   },
   {
-    "pattern": "Object /Game/Moxiang/ue_import/objects/basic_grass_02",
-    "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
-    "recorded": "2026-12-16",
-    "count": 1
+   "pattern": "Object /Game/Moxiang/ue_import/objects/basic_grass_02",
+   "reason": "2026-12-16 LXJ-479 diagnostic: Saved/scratch/inspect_meshdesc_normals.py first run used the old /Game/Moxiang/ue_import/objects path and the engine logged one unresolved-object warning; corrected to /Game/Replica/Map/17_Objects/Meshes in the same session. Scratch only; a new occurrence means a tool still loads the old path.",
+   "recorded": "2026-12-16",
+   "count": 1
   },
   {
    "pattern": "Object /Game/Moxiang/ue_import/objects/baboo_01",
@@ -2871,7 +2871,25 @@
    "pattern": "LogConsoleManager: webcall : 1",
    "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
    "recorded": "2026-12-18",
-   "count": 1  },
-  {"pattern": "SlateInspectorToolset: Could not resolve ref ''", "reason": "2026-12-26 LXJ-561 login-behaviour probe: a SlateInspector Click was sent with an empty ref because the shell variable holding the parsed connect-button ref was blank on that attempt (args file {\"ref\":\"\"}); the toolset logged the unresolved ref once and returned false. Re-parsed the ref from Saved/scratch/lxj561_peek_14b.txt and retried with b176, which worked. Client-side probe misuse, not a project error (same class as w3/w4/w103).", "recorded": "2026-12-26", "count": 1}
-]
+   "count": 1
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref ''",
+   "reason": "2026-12-26 LXJ-561 login-behaviour probe: a SlateInspector Click was sent with an empty ref because the shell variable holding the parsed connect-button ref was blank on that attempt (args file {\"ref\":\"\"}); the toolset logged the unresolved ref once and returned false. Re-parsed the ref from Saved/scratch/lxj561_peek_14b.txt and retried with b176, which worked. Client-side probe misuse, not a project error (same class as w3/w4/w103).",
+   "recorded": "2026-12-26",
+   "count": 1
+  },
+  {
+   "pattern": "SM_LZ_103_103_",
+   "reason": "2026-12-26 LXJ-569 read-only bounds probe first tried the wrong old asset names SM_LZ_103_103_{LIGHT00,DACO00,WALL01} (the real old names are SM_LZ_103_LIGHT00 etc). unreal.load_asset logged 3 '找不到Object' warnings; the probe then used the manifest names and compared bounds (identical). Client-side probe mistake, not a project asset defect.",
+   "recorded": "2026-12-26",
+   "count": 3
+  },
+  {
+   "pattern": "SlateInspectorToolset: Could not resolve ref 'w7'",
+   "reason": "2026-12-26 LXJ-569 UV pilot: after reimporting house00 a Screenshot was called with the previous session's args file Saved/scratch/lxj568_shot_args_login.json (ref w7); the current PIE window was w13 (Saved/scratch/lxj569_shot_args_uvfix.json). SlateInspectorToolset logged the unresolved ref and returned an error string; retried with w13 and captured LXJ569_login_uvfix_house00.png. Client-side stale ref, not a project defect.",
+   "recorded": "2026-12-26",
+   "count": 1
+  }
+ ]
 }
