@@ -18432,3 +18432,37 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH ...
 
 - **覆盖**：绿带 hide-test 归属（tree 移走仍在 / wall 移走消失）；ray→wall00→UV→固定图样取样；raw vs flip 改后截图；20/20 登记表 + audit 门禁（raw 集一致）；重烤 0/0 + 真启动截图。
 - **盲区**：13 组 default_unverified 未逐组证（主要在 L_Login 看不到）；材质/亮度/树/相机；未逐像素；无 C++。
+
+## 619. LXJ-577 完成：门两侧贴图倒 = 103_pillar01 还是 default_unverified 的 1−v（柱头雕饰倒）；改 raw、重导+重烤 Shipping 02:06:03 真启动确认；raw=6 verified=8 default_unverified=12
+
+### 结论
+
+- **LXJ-577 完成（character；owner：「门的左右两边明显贴图放倒了……还有最上下两块的纹理没对齐……老问题了」）——又是同一个 V 翻转漏网：`103_pillar01` 仍留在 `default_unverified` 的 `1−v`。** pillar01 正是门两侧的抱柱/雀替/柱头雕饰那组（t4 ray 114 个命中：屏幕 x 880..920、1040..1100 一带）。1−v 时柱头雕饰是倒的（`t7_before_p01.png` 柱头金色元宝状纹），`RAW_UV_SLUGS` 加 `103_pillar01` 后柱头符纹回到上方、上下装饰/收边对位，与参考 01 的柱头暗纹一致（`t7_after_p01.png` 对照 `t7_before_p01.png`）。**raw=6、verified=8、default_unverified=12。**
+  - 证据：`t4_scan.json` 在门侧命中 `103_pillar01`（before 截图 t7_before_p01）；改 raw 后 `t7_pillar01_raw.png`、`t7_after_p01.png`；对照参考 `t7_orig_doorleft.png`（原作柱头暗纹在上）。改前 `t7_clean_door_zoom.png` 的柱头是倒纹。
+  - 改：`Tools/prepare_creation_scene103_arch.py`：`RAW_UV_SLUGS += 103_pillar01`（注释/docstring/manifest 同步；14 组 1−v、6 组 raw）；`prepare` 后只有 `103_pillar01.gltf` + `103_arch_colors.json` 变；`--check` PASS；`--reimport-arch 103_pillar01` PASS → `build_login` PASS → `build_select` PASS → charmake PASS → 三 check PASS。登记表 `103_arch_uv_orientation.json`：pillar01 → raw/verified（default_unverified 13→12）。
+  - `py Tools/audit_arch_uv.py` → `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=8; default_unverified=12)`；`--strict` 仍 exit 1（12 个未验）。`log_scan RESULT: 0`。
+  - **重烤/验收**：0d：editor_restart close（保存框 Tab 一次 → 「不保存」橙色焦点 → Enter）→ `Package.ps1 -Config Shipping` exit0（见 `Saved/Logs/lxj577_package_stdout.log`、`package_cook.log`）→ EditorGuard restart → SetupLayout → L_CharSelect → 三 check → 真启动 Shipping 截图 `LXJ577_shipping_login_fixed.png` → WM_CLOSE → restore。
+  - **仍没做**：default_unverified 12 组仍未逐组证（103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar00, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04）；上一轮查到的落花不显示（flower00-02 在相机背后 + 不渲染、flower00 材质 opaque 黑底无 alpha）、地面纹理、整体偏亮仍未动。
+  - **对上一轮检查的更正**：`103_pillar01` 的 t4_scan2 数值差异是 tie（54.5 vs 54.2），当时判「inconclusive」就没再管；真正的证据是柱头 ornament 的显观朝向（这次）。这正说明默认 1−v 的组不能靠「数值不显著」就放行。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=8; default_unverified=12)
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; ...)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 证据/scratch：`t7_before_p01.png`、`t7_after_p01.png`、`t7_pillar01_raw.png`、`t7_reimport_pillar01_out.json`、`lxj577_build_*_out.json`、`lxj577_*_scene_check_out.json`、`t7_orig_doorleft.png`、`t7_clean_door_zoom.png`。
+- 截图：`LXJ577_shipping_login_fixed.png`（Shipping 真启动）、`LXJ577_login_clean.png`（`t7_pillar01_raw.png` 复制）。
+- 最终态：editor L_CharSelect 62 actors cam 2624,-1853,156；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：pillar01 1−v vs raw 的柱头雕饰显观对照（before/after 同机位）；三图 check；重烤 0/0；真启动截图；登记表与门禁一致（raw=6，verified=8）。
+- **盲区**：12 组 default_unverified 未逐组证；owner 说的「最上下两块没对齐」我判为同一 pillar01 组（柱头/收边），未另行逐块点名；落花/地面/色调未动；只验 L_Login 首屏。
