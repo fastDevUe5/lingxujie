@@ -1,0 +1,47 @@
+{
+  "id": "server_list",
+  "source": {
+    "kind": "owner screenshot 01 pixel measurement; ServerListDlg.bin is blocked (unknown_aes_key_version_15042016, sha256 44707b1e...) in CN2025 and live 2026",
+    "screenshot": "Docs/reference/login_flow/01_server_list.png",
+    "screenshot_sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
+    "screenshot_size": [1441, 921],
+    "window_title_bar_px": 24,
+    "measured_dialog_image_px": [596, 229, 846, 616],
+    "note": "server names are the owner screenshot sample; there is no server-list service/network in this project"
+  },
+  "dialog": {
+    "width": 251,
+    "height": 388,
+    "anchor": [0.5, 0.5],
+    "alignment": [0.5, 0.5],
+    "offset": [0, -27],
+    "title": {"text": "服务器列表", "point": [14, 3, 180, 26], "font_size": 15},
+    "plate_source": {
+      "atlas": "/Game/UI/CharMake/T_CharMakeAtlas",
+      "title_strip": [702, 0, 898, 20],
+      "body": [702, 20, 898, 150],
+      "title_strip_local": [0, 0, 251, 29],
+      "body_local": [0, 29, 251, 359],
+      "note": "stretched 196x150 dialog plate in two pieces; the server-list original plate is blocked/unknown"
+    },
+    "header": {"rect": [30, 30, 200, 20], "text": "服务器名称", "font_size": 13, "background_rgb_sampled": [14, 23, 33]},
+    "rows": [
+      {"index": 1, "number": "1", "name": "剑啸苍穹(新服)", "selected": true},
+      {"index": 2, "number": "2", "name": "群雄逐鹿", "selected": false},
+      {"index": 3, "number": "3", "name": "金戈铁马", "selected": false},
+      {"index": 4, "number": "4", "name": "卧虎藏龙", "selected": false}
+    ],
+    "row_line_height": 25,
+    "row_first_top": 82,
+    "row_number_rect": [24, 0, 26, 22],
+    "row_number_x": 24,
+    "row_name_x": 98,
+    "row_text_size": 13,
+    "selected_color": [1.0, 0.93, 0.17, 1.0],
+    "normal_color": [1.0, 1.0, 1.0, 1.0],
+    "buttons": [
+      {"id": "Button_ServerConnect", "text": "连接", "rect": [41, 349, 74, 19], "text_color": [1.0, 0.93, 0.52, 1.0]},
+      {"id": "Button_ServerExit", "text": "退出", "rect": [139, 349, 74, 19], "text_color": [1.0, 1.0, 1.0, 1.0]}
+    ]
+  }
+}

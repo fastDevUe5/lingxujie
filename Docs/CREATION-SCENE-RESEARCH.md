@@ -2272,3 +2272,34 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - **盲区**：IDDlg_N3 是新版官方 live 参照（非 CN2025 固定）；1698 只在 live 2026 message；16+ 徽标来自 owner 截图裁片；新按钮 MT_BtnCNFunc
   的 URL 未解、保存账号 MT_CheckBoxIDSaveFunc 的持久化未解（只切状态 / 日志）；Cancel 仍 disabled；服务器列表 / 二级密码 / 启动器不在本卡；
   未逐像素对整屏。
+
+## 52. LXJ-556：服务器列表对话框（owner 截图 01 测量，L_Login 的初始界面）（2026-12-26 实测）
+
+- 起因：owner「按建议继续」→ 做**服务器列表**。`ServerListDlg.bin` 仍 blocked（CN2025 与 live 2026 同 sha `44707b1e…`、
+  `unknown_aes_key_version_15042016`）。
+- **数据** `Assets/UI/login_ui/server_list_layout.json` —— owner 01 截图（1441×921，窗口标题条 24）像素测量：对话框 **251×388**
+  @ image (596,229)-(846,616)、中心锚 (0.5,0.5) alignment (0.5,0.5) **offset (0,−27)**；标题「服务器列表」(14,3) font 15；
+  header 200×20 @ (30,30) 采样色 (14,23,33)，文字「服务器名称」；4 行 top **82/107/132/157**（25 px 间距）编号 x24 26×22、
+  名字 x98 148×22，样本 `1 剑啸苍穹(新服)` 黄 / `2 群雄逐鹿` / `3 金戈铁马` / `4 卧虎藏龙`；按钮 `连接` (41,349,74,19) 文字黄
+  (1,.93,.52) / `退出` (139,349,74,19) 白。服务器名是 owner 截图样本（没有服务器列表服务 / 网络）。
+- **实现**：`ULXJLoginWidget` 新增 `BuildServerList(Root)`（层 `ServerListSize` 251×388 中心 (0,−27)；`T_CharMakeAtlas` 旧 196×150 对话框
+  plate 分两截拉伸：title strip (702,0)-(898,20)→251×29、body (702,20)-(898,150)→251×359 —— 服务器列表原底图 blocked，这是同风格近似；
+  表头深色 `UBorder`；4 行 text + 透明 `UButton` `ServerRow0..3Button` → `OnServerRow0..3Clicked` → `SelectServer(i)` 改选中行黄色 +
+  日志 `LOGIN: server row N selected`；`Button_ServerConnect`(连接) → `OnServerConnectClicked` 隐藏服务器列表、显示 `LoginDialogSize` +
+  日志 `LOGIN: server connect -> login dialog`；`Button_ServerExit`(退出) → 只日志；`Box->SetVisibility(Collapsed)` 初始；
+  `SelectedServerIndex` 默认 0）。`RunPanelCheck` 扩成状态感知：服务器列表 251×388 / 中心锚 / 4 行文本·位置 / 行按钮绑定 /
+  选中色（任一 0..3 选中黄，其余白）/ 连接·退出按钮·绑定·位置 / server-list 与 login dialog 可见性互补；INFO 前加 `state server-list|connect-dialog`。
+  改完 UCLASS 布局变 → `editor_restart.py --action close` → UBT `Result: Succeeded`（12:28:32）→ `EditorGuard -Action restart`（pid 3664）→
+  `SetupLayout`；`RunPanelCheck` 的状态修正（不再固定要求 row0）走 **Live Coding** `Live coding succeeded`（12:30:21，PID 不变）后复测。
+- **验证**：`login_panel_check` 初始 → `LOGIN_PANEL: PASS failures=0 | INFO state server-list; … server list 251x388 centre (0,-27): title 服务器列表;
+  header 服务器名称; rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19 |`。
+  PIE 浮窗 Snapshot（w4/w6）：text 服务器列表 / 服务器名称 / 1..4 / 4 个名字；button 连接 / 退出（还有 4 个 210×26 行按钮 b50-b53 / b63-b66）。
+  `LXJ556_server_list_pie.png` 初始截图（1,628,082 B，1286×760）。真实 Slate Click 行 2 → 日志 `LOGIN: server row 2 selected` →
+  `LXJ556_server_list_row2_pie.png`（第 2 行变黄）。Click 连接 → 日志 `LOGIN: server connect -> login dialog` → snapshot 出现连接面板
+  （连接 / 账号 / 密码 / 登录 / 取消 / 游戏官网 / 账号注册 / 保存账号 checkbox）→ 再 `login_panel_check` → `LOGIN_PANEL: PASS failures=0 |
+  INFO state connect-dialog …` → `LXJ556_after_connect_pie.png`。`StopPIE` → `lxj540_restore_view.py` → L_CharSelect 62 actors camera
+  2624,-1853,156；`SELECT_SCENE: PASS failures=0`；`log_scan RESULT 0`；Status editor pid 3664 / L_CharSelect 62 / camera / windows none。
+- **盲区**：`ServerListDlg.bin` blocked；几何 / 文案全部 owner 01 截图测量；服务器名 / 行数是截图样本，无网络 / 无服务器列表服务；
+  底图是旧 plate 拉伸的近似、不是原服务器列表底图；表头颜色为采样近似；点连接只切 UI 状态（不连服务器 / 不登录）；退出只日志；
+  未做二级密码 / 启动器；未逐像素整屏；未打包 / cook。
+- **下一步候选**：二级密码（owner 04，`NumberPad.bin` blocked）→ 启动器（owner 03）或 `mp3_playback` / `audio_event_mapping`。

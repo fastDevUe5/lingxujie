@@ -12,6 +12,12 @@
 // The earlier fixed-CN2025 IDDlg.bin layout (197x150, labels y42/74) stays in
 // Assets/UI/char_login/char_login_layout.json as history.
 //
+// LXJ-556: owner screenshot 01 is the first login screen: a 251x388 server list (标题 服务器列表,
+// header 服务器名称, 4 sample rows 剑啸苍穹(新服)/群雄逐鹿/金戈铁马/卧虎藏龙, 连接/退出 74x19).
+// ServerListDlg.bin is blocked, so the layer is built from the screenshot measurement in
+// Assets/UI/login_ui/server_list_layout.json.  It is shown first; the connection dialog above is
+// Collapsed until 连接 is clicked.  The rows are a screenshot sample, not a server-list service.
+//
 // There is no account service or exit flow in the project, so the login button keeps the only
 // working front-end route (StartCharMake, same as the old HUD's create-character entry) and 取消 is
 // disabled rather than closing the editor/game; the credentials are not validated or sent.
@@ -45,6 +51,8 @@ protected:
 
 private:
 	void BuildTree();
+	void BuildServerList(class UCanvasPanel* Root);
+	void SelectServer(int32 Index);
 
 	UFUNCTION() void OnLoginClicked();
 	UFUNCTION() void OnCancelClicked();
@@ -52,6 +60,13 @@ private:
 	UFUNCTION() void OnSiteClicked();
 	UFUNCTION() void OnRegisterClicked();
 	UFUNCTION() void OnSaveAccountChanged(bool bIsChecked);
+	// LXJ-556: server list layer (owner screenshot 01 measurement).
+	UFUNCTION() void OnServerRow0Clicked();
+	UFUNCTION() void OnServerRow1Clicked();
+	UFUNCTION() void OnServerRow2Clicked();
+	UFUNCTION() void OnServerRow3Clicked();
+	UFUNCTION() void OnServerConnectClicked();
+	UFUNCTION() void OnServerExitClicked();
 
 	UPROPERTY(Transient)
 	TObjectPtr<UEditableTextBox> IdBox;
@@ -64,6 +79,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UCheckBox> SaveAccountCheck;
+
+	/** LXJ-556: selected server row (0-based; default row 0 = 剑啸苍穹(新服), yellow). */
+	int32 SelectedServerIndex = 0;
 
 	/** LXJ-525: title-bar drag state (#MOVEABLE 1). */
 	bool bDialogDragging = false;

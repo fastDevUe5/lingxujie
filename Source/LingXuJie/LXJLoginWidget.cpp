@@ -426,6 +426,171 @@ void ULXJLoginWidget::BuildTree()
 	// the button is disabled rather than closing the editor or game.
 	Cancel->SetIsEnabled(false);
 	LoginWidgetPlace(Canvas, Cancel, 107.f, 114.f, 56.f, 19.f);
+
+	// LXJ-556: the first login screen is the server list (owner screenshot 01); the connection dialog
+	// above stays Collapsed until the server list's 连接 button is clicked.
+	Box->SetVisibility(ESlateVisibility::Collapsed);
+	BuildServerList(Root);
+}
+
+void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
+{
+	if (!Root || GetWidgetFromName(TEXT("ServerListSize")))
+	{
+		return;
+	}
+
+	// LXJ-556: 251x388 server list dialog, centre anchored with offset (0,-27) - the owner
+	// screenshot 01 pixel measurement (Assets/UI/login_ui/server_list_layout.json).
+	// ServerListDlg.bin is blocked (unknown key), so this layer is screenshot-derived: the four
+	// server names/numbers are the screenshot sample, not a server-list service.
+	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("ServerListSize")));
+	Size->SetWidthOverride(251.f);
+	Size->SetHeightOverride(388.f);
+	Size->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	if (UCanvasPanelSlot* LayerSlot = Root->AddChildToCanvas(Size))
+	{
+		LayerSlot->SetAnchors(FAnchors(0.5f, 0.5f));
+		LayerSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		LayerSlot->SetPosition(FVector2D(0.f, -27.f));
+		LayerSlot->SetSize(FVector2D(251.f, 388.f));
+		LayerSlot->SetAutoSize(false);
+	}
+
+	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(),
+		FName(TEXT("ServerListCanvas")));
+	Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	Size->AddChild(Canvas);
+
+	UTexture2D* Atlas = LoadObject<UTexture2D>(nullptr,
+		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
+	if (Atlas)
+	{
+		// The old 196x150 dialog plate split in two: title strip (scaled 1.28x to 251x29) and body
+		// (scaled to 251x359).  The server-list dialog's own plate is not in the decoded data.
+		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
+			FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("ServerListTitleBar"))),
+			0.f, 0.f, 251.f, 29.f);
+		LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(WidgetTree, Atlas,
+			FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("ServerListBody"))),
+			0.f, 29.f, 251.f, 359.f);
+	}
+
+	UTextBlock* Title = LoginWidgetMakeText(WidgetTree, TEXT("服务器列表"), LoginWidgetScriptWhite, 15,
+		FName(TEXT("ServerListTitleText")));
+	Title->SetJustification(ETextJustify::Left);
+	LoginWidgetPlace(Canvas, Title, 14.f, 3.f, 180.f, 26.f);
+
+	// Header strip sampled at (14,23,33) in the owner screenshot.
+	UBorder* Header = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), FName(TEXT("ServerListHeaderBar")));
+	Header->SetBrushColor(FLinearColor(0.018f, 0.028f, 0.040f, 0.94f));
+	Header->SetPadding(FMargin(0.f));
+	Header->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	LoginWidgetPlace(Canvas, Header, 30.f, 30.f, 200.f, 20.f);
+
+	UTextBlock* HeaderText = LoginWidgetMakeText(WidgetTree, TEXT("服务器名称"), LoginWidgetScriptWhite, 13,
+		FName(TEXT("ServerListHeaderText")));
+	HeaderText->SetJustification(ETextJustify::Center);
+	LoginWidgetPlace(Canvas, HeaderText, 30.f, 30.f, 200.f, 20.f);
+
+	const TCHAR* Numbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
+	const TCHAR* Names[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
+	for (int32 Row = 0; Row < 4; ++Row)
+	{
+		const float Top = 82.f + 25.f * Row;
+		const FLinearColor RowColor = (Row == SelectedServerIndex) ? FLinearColor(1.f, 0.93f, 0.17f, 1.f)
+			: FLinearColor(1.f, 1.f, 1.f, 1.f);
+		UTextBlock* NumberText = LoginWidgetMakeText(WidgetTree, Numbers[Row], RowColor, 13,
+			FName(*FString::Printf(TEXT("ServerRow%dNumber"), Row)));
+		NumberText->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, NumberText, 24.f, Top, 26.f, 22.f);
+
+		UTextBlock* NameText = LoginWidgetMakeText(WidgetTree, Names[Row], RowColor, 13,
+			FName(*FString::Printf(TEXT("ServerRow%dName"), Row)));
+		NameText->SetJustification(ETextJustify::Left);
+		LoginWidgetPlace(Canvas, NameText, 98.f, Top, 148.f, 22.f);
+
+		// Transparent row hit target on top of the number/name texts (they are SelfHitTestInvisible).
+		UButton* RowButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(),
+			FName(*FString::Printf(TEXT("ServerRow%dButton"), Row)));
+		FButtonStyle RowStyle = FButtonStyle::GetDefault();
+		RowStyle.SetNormal(FSlateColorBrush(FLinearColor::Transparent));
+		RowStyle.SetHovered(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.08f)));
+		RowStyle.SetPressed(FSlateColorBrush(FLinearColor(1.f, 1.f, 1.f, 0.16f)));
+		RowStyle.SetDisabled(FSlateColorBrush(FLinearColor::Transparent));
+		RowButton->SetStyle(RowStyle);
+		RowButton->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, RowButton, 20.f, Top - 2.f, 210.f, 26.f);
+		switch (Row)
+		{
+		case 0: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow0Clicked); break;
+		case 1: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow1Clicked); break;
+		case 2: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow2Clicked); break;
+		default: RowButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerRow3Clicked); break;
+		}
+	}
+
+	UTextBlock* ConnectText = nullptr;
+	UButton* ConnectButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("连接"), 12,
+		FLinearColor(1.f, 0.93f, 0.52f, 1.f), FName(TEXT("Button_ServerConnect")),
+		FName(TEXT("ServerConnectText")), &ConnectText);
+	ConnectButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerConnectClicked);
+	LoginWidgetPlace(Canvas, ConnectButton, 41.f, 349.f, 74.f, 19.f);
+
+	UTextBlock* ExitText = nullptr;
+	UButton* ExitButton = LoginWidgetMakeButton(WidgetTree, Atlas, TEXT("退出"), 12,
+		FLinearColor(1.f, 1.f, 1.f, 1.f), FName(TEXT("Button_ServerExit")),
+		FName(TEXT("ServerExitText")), &ExitText);
+	ExitButton->OnClicked.AddDynamic(this, &ULXJLoginWidget::OnServerExitClicked);
+	LoginWidgetPlace(Canvas, ExitButton, 139.f, 349.f, 74.f, 19.f);
+}
+
+void ULXJLoginWidget::SelectServer(int32 Index)
+{
+	if (Index < 0 || Index > 3)
+	{
+		return;
+	}
+	SelectedServerIndex = Index;
+	for (int32 Row = 0; Row < 4; ++Row)
+	{
+		const FLinearColor RowColor = (Row == Index) ? FLinearColor(1.f, 0.93f, 0.17f, 1.f)
+			: FLinearColor(1.f, 1.f, 1.f, 1.f);
+		if (UTextBlock* NumberText = Cast<UTextBlock>(GetWidgetFromName(
+			FName(*FString::Printf(TEXT("ServerRow%dNumber"), Row)))))
+		{
+			NumberText->SetColorAndOpacity(FSlateColor(RowColor));
+		}
+		if (UTextBlock* NameText = Cast<UTextBlock>(GetWidgetFromName(
+			FName(*FString::Printf(TEXT("ServerRow%dName"), Row)))))
+		{
+			NameText->SetColorAndOpacity(FSlateColor(RowColor));
+		}
+	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server row %d selected"), Index + 1);
+}
+
+void ULXJLoginWidget::OnServerRow0Clicked() { SelectServer(0); }
+void ULXJLoginWidget::OnServerRow1Clicked() { SelectServer(1); }
+void ULXJLoginWidget::OnServerRow2Clicked() { SelectServer(2); }
+void ULXJLoginWidget::OnServerRow3Clicked() { SelectServer(3); }
+
+void ULXJLoginWidget::OnServerConnectClicked()
+{
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server connect -> login dialog"));
+	if (UWidget* Layer = GetWidgetFromName(TEXT("ServerListSize")))
+	{
+		Layer->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (UWidget* Dialog = GetWidgetFromName(TEXT("LoginDialogSize")))
+	{
+		Dialog->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+}
+
+void ULXJLoginWidget::OnServerExitClicked()
+{
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server list exit clicked (no exit flow)"));
 }
 
 void ULXJLoginWidget::OnLoginClicked()
@@ -636,12 +801,96 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	}
 	CheckPlacement(TEXT("LoginAgeBadge"), -28.f, 23.f, 94.f, 119.f);
 
+	// ---- LXJ-556: server list layer (owner screenshot 01 measurement) --------------------------
+	USizeBox* ServerListSize = Cast<USizeBox>(Find(TEXT("ServerListSize")));
+	Check(ServerListSize != nullptr, TEXT("ServerListSize missing"));
+	if (ServerListSize)
+	{
+		Check(FMath::IsNearlyEqual(ServerListSize->GetWidthOverride(), 251.f, 0.01f) &&
+			FMath::IsNearlyEqual(ServerListSize->GetHeightOverride(), 388.f, 0.01f),
+			FString::Printf(TEXT("server list size %.0fx%.0f != 251x388"),
+				ServerListSize->GetWidthOverride(), ServerListSize->GetHeightOverride()));
+		if (UCanvasPanelSlot* LayerSlot = Cast<UCanvasPanelSlot>(ServerListSize->Slot))
+		{
+			const FAnchors LayerAnchors = LayerSlot->GetAnchors();
+			Check(FMath::IsNearlyEqual(LayerAnchors.Minimum.X, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(LayerAnchors.Minimum.Y, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(LayerAnchors.Maximum.X, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(LayerAnchors.Maximum.Y, 0.5f, 0.001f),
+				TEXT("server list not anchored centre"));
+			Check(LayerSlot->GetAlignment().Equals(FVector2D(0.5f, 0.5f), 0.01f),
+				TEXT("server list alignment != (0.5,0.5)"));
+			Check(LayerSlot->GetPosition().Equals(FVector2D(0.f, -27.f), 0.01f),
+				FString::Printf(TEXT("server list position %s != (0,-27)"), *LayerSlot->GetPosition().ToString()));
+			Check(LayerSlot->GetSize().Equals(FVector2D(251.f, 388.f), 0.01f),
+				FString::Printf(TEXT("server list slot size %s != (251,388)"), *LayerSlot->GetSize().ToString()));
+		}
+		else
+		{
+			Check(false, TEXT("server list slot is not a canvas slot"));
+		}
+	}
+	Check(TextOf(TEXT("ServerListTitleText")) == TEXT("服务器列表"), TEXT("server list title text != 服务器列表"));
+	Check(TextOf(TEXT("ServerListHeaderText")) == TEXT("服务器名称"), TEXT("server list header text != 服务器名称"));
+	const TCHAR* ExpectedServerNames[4] = {TEXT("剑啸苍穹(新服)"), TEXT("群雄逐鹿"), TEXT("金戈铁马"), TEXT("卧虎藏龙")};
+	const TCHAR* ExpectedServerNumbers[4] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4")};
+	for (int32 Row = 0; Row < 4; ++Row)
+	{
+		const FString RowPrefix = FString::Printf(TEXT("ServerRow%d"), Row);
+		Check(TextOf(*(RowPrefix + TEXT("Name"))) == ExpectedServerNames[Row],
+			FString::Printf(TEXT("server row %d name != %s"), Row, ExpectedServerNames[Row]));
+		Check(TextOf(*(RowPrefix + TEXT("Number"))) == ExpectedServerNumbers[Row],
+			FString::Printf(TEXT("server row %d number != %s"), Row, ExpectedServerNumbers[Row]));
+		CheckPlacement(*(RowPrefix + TEXT("Number")), 24.f, 82.f + 25.f * Row, 26.f, 22.f);
+		CheckPlacement(*(RowPrefix + TEXT("Name")), 98.f, 82.f + 25.f * Row, 148.f, 22.f);
+		UButton* RowButton = Cast<UButton>(Find(*(RowPrefix + TEXT("Button"))));
+		Check(RowButton != nullptr && RowButton->OnClicked.IsBound(),
+			FString::Printf(TEXT("server row %d button missing/no click binding"), Row));
+	}
+	// State-aware: after a real Slate click any row 0..3 may be the selected (yellow) one.
+	Check(SelectedServerIndex >= 0 && SelectedServerIndex <= 3, TEXT("selected server index out of range"));
+	for (int32 Row = 0; Row < 4; ++Row)
+	{
+		UTextBlock* RowName = Cast<UTextBlock>(Find(*FString::Printf(TEXT("ServerRow%dName"), Row)));
+		if (RowName)
+		{
+			const float Blue = RowName->GetColorAndOpacity().GetSpecifiedColor().B;
+			if (Row == SelectedServerIndex)
+			{
+				Check(Blue < 0.5f, FString::Printf(TEXT("selected server row %d name is not yellow"), Row));
+			}
+			else
+			{
+				Check(Blue > 0.99f, FString::Printf(TEXT("unselected server row %d name is not white"), Row));
+			}
+		}
+	}
+
+	UButton* ServerConnect = Cast<UButton>(Find(TEXT("Button_ServerConnect")));
+	UButton* ServerExit = Cast<UButton>(Find(TEXT("Button_ServerExit")));
+	Check(ServerConnect && ServerConnect->GetIsEnabled() && ServerConnect->OnClicked.IsBound() &&
+		TextOf(TEXT("ServerConnectText")) == TEXT("连接"), TEXT("server connect button missing/disabled/text"));
+	Check(ServerExit && ServerExit->GetIsEnabled() && ServerExit->OnClicked.IsBound() &&
+		TextOf(TEXT("ServerExitText")) == TEXT("退出"), TEXT("server exit button missing/disabled/text"));
+	CheckPlacement(TEXT("Button_ServerConnect"), 41.f, 349.f, 74.f, 19.f);
+	CheckPlacement(TEXT("Button_ServerExit"), 139.f, 349.f, 74.f, 19.f);
+
+	const bool bServerListVisible = ServerListSize &&
+		ServerListSize->GetVisibility() != ESlateVisibility::Collapsed;
+	const bool bDialogVisible = Box &&
+		Box->GetVisibility() != ESlateVisibility::Collapsed;
+	Check(bServerListVisible != bDialogVisible,
+		TEXT("server list and connection dialog visibility should be complementary"));
+
 	if (Failures == 0)
 	{
-		OutReport += TEXT("INFO dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60; ")
-			TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ")
+		OutReport += FString::Printf(TEXT("INFO state %s; dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60; "),
+			bServerListVisible ? TEXT("server-list") : TEXT("connect-dialog"));
+		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ")
 			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox unchecked (16x16 @24,86); LoginBarTop/Bottom; ")
-			TEXT("LoginAgeBadge 94x119 @top-right (-28,23)\n");
+			TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
+			TEXT("server list 251x388 centre (0,-27): title 服务器列表; header 服务器名称; ")
+			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19\n");
 	}
 	return Failures;
 }
