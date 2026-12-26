@@ -1902,5 +1902,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L137",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "L_Login 天幕左右灰带：sky_creation00 单面 quad x15549..22395 盖不住 FOV70 在 y=-7847 可见的 x14926..23016；证伪靠移走天空→全屏大气；X 拉宽 1.25 绕中心 18972",
+    "evidence": "LXJ-573 Shipping 截图顶部左右各一条灰蓝矩形带。t3_arch_bounds_out.json：sky origin (18972,-7847,2110) ext (3423,0,2309) → x15549..22395；登录相机 y=-2070 FOV70 在该深度可见 x14926..23016（各差~620）。把 sky actor 移走 → 整屏浅蓝大气 (t3_sky_hidden.png) 证带=缺天幕；临时 scale (1.25,1,1)+loc(-4743,0,0) → t3_sky_widened.png 全幅蓝天无带；写进 build_creation_scene.build_arch 的 sky_creation00 分支，重三图 PASS、三 check PASS、重烤 Shipping 00:24:38 0/0、真启动 LXJ574_shipping_login_fixed.png 全幅蓝天。",
+    "rule": "天幕/背景有直边灰带 → 先算天空 quad 的 bounds 在相机 FOV 深度下的可见范围；移走天幕对照（剩大气=缺天幕）、再调 quad 尺寸。复刻相机 FOV 与资产覆盖范围要对账；修后写回 builder（真源）再重烤 Shipping + 真启动截图。",
+    "check": "py Tools/check_package_freshness.py -> PACKAGE FRESH (by 3.0 min); 真启动 Shipping 截图 Saved/Screenshots/LXJ574_shipping_login_fixed.png 无灰带",
+    "repro": "t3_arch_bounds_out.json sky ext x=3423 origin x=18972 → x 15549..22395; camera y=-2070 FOV70 at y=-7847 sees x 14926..23016; t3_sky_hidden.png 全屏浅蓝大气",
+    "second_check": "build_login_scene PASS + 三 check PASS; LXJ574_shipping_login_fixed.png (1442x932 1,903,581B) 全幅蓝天；LXJ573_shipping_login_fixed.png 同位置有灰带",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

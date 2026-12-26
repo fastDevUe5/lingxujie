@@ -1,7 +1,7 @@
 # 任务卡：LXJ-574（character · L_Login 天幕左右两条灰带：sky_creation00 的 quad 盖不住 FOV70 的视野）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`93650c1`（owner 2026-12-27：「其它很多地方还不对」；LXJ-573 后对照参考 01 仍见）。
 
 ## 唯一目标
@@ -62,4 +62,8 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`e05d014`；验收：`PACKAGE FRESH`、三 check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`（等 4 次计数窗口过，00:45:44 后）。
+- 根因：sky_creation00 quad x15549..22395 盖不住 FOV70 可见 x14926..23016（各差~620）→ 左右灰带。修：build_arch sky 分支 scale (1.25,1,1)+loc(−4743,0,0) → x14864..23080，全幅蓝天。
+- 验证：重三图 PASS、重烤 Shipping 00:24:38 (0/0)、真启动 `LXJ574_shipping_login_fixed.png`（1442×932，1,903,581B）无灰带。
+- 偏差：本小时 4 次 close（第 4 次 --force 打包）触发 audit_workflow 计数，等窗口过期后 preflight ready；旧材质/光照/16 组 UV 未做。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 616 节 / `Saved/Screenshots/LXJ574_*`。
