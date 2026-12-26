@@ -637,8 +637,36 @@ namespace
 		return FMath::RadiansToDegrees(FMath::Atan2(Direction.X, -Direction.Y));
 	}
 
-	/** LXJ-539 / LXJ-540: spawn the committed character (select dialog slot 0) at the 103 inn spot.
-	 *  Called once per select world, on the tick that creates the select panel. */
+	/** LXJ-566: remove the currently shown selected character before re-spawning another slot. */
+	void DestroySelectCharacter(UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		TArray<AActor*> Stale;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (IsSelectCharActor(*It))
+			{
+				Stale.Add(*It);
+			}
+		}
+		for (AActor* Actor : Stale)
+		{
+			if (IsValid(Actor))
+			{
+				Actor->Destroy();
+			}
+		}
+		if (Stale.Num() > 0)
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: cleared %d select character actor(s)"), Stale.Num());
+		}
+	}
+
+	/** LXJ-539 / LXJ-540: spawn the selected character at the 103 inn spot.
+	 *  LXJ-566: called whenever the roster revision changes (first tick, slot switch, delete). */
 	void SpawnSelectCharacter(UWorld* World)
 	{
 		if (!World || FindSelectCharBase(World))
@@ -1222,9 +1250,18 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 		{
 			SelectPrompt->AddToPlayerScreen(10);
 		}
-		// LXJ-539: show the committed character (dialog slot 0) on the 97 stage on the same first
-		// tick the panel is created; with no committed character the stage stays empty.
+	}
+
+	// LXJ-566: keep the stage on the selected roster slot. RosterRevision changes on every roster
+	// command (select / delete / commit / load); the initial -1 also forces the first spawn. With an
+	// empty roster SpawnSelectCharacter leaves the stage empty, exactly as before.
+	ULXJFlowSubsystem* RosterFlow = ULXJFlowSubsystem::Get(World);
+	const int32 RosterRevision = RosterFlow ? RosterFlow->GetRosterRevision() : 0;
+	if (RosterRevision != ShownRosterRevision)
+	{
+		DestroySelectCharacter(World);
 		SpawnSelectCharacter(World);
+		ShownRosterRevision = RosterRevision;
 	}
 
 	const bool bDown = PC->IsInputKeyDown(EKeys::Enter);

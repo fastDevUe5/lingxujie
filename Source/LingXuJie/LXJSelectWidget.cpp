@@ -229,19 +229,21 @@ void ULXJSelectWidget::BuildTree()
 	UButton* Create = MakeSelectButton(WidgetTree, Atlas, TEXT("创建角色"), 11, ScriptInk,
 		FName(TEXT("Button_Create")), FName(TEXT("CreateText")), &CreateText);
 	Create->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnCreateClicked);
+	CreateButton = Create;
 	SelectPlace(Canvas, Create, 24.f, 37.f, 146.f, 19.f);
 
 	UTextBlock* DeleteText = nullptr;
-	UButton* Delete = MakeSelectButton(WidgetTree, Atlas, TEXT("删除角色"), 11, SelectPanelDim,
+	UButton* Delete = MakeSelectButton(WidgetTree, Atlas, TEXT("删除角色"), 11, ScriptInk,
 		FName(TEXT("Button_Delete")), FName(TEXT("DeleteText")), &DeleteText);
-	// Deleting a character needs the account/persistence service the project does not have; disabled
-	// rather than a local fake delete.
-	Delete->SetIsEnabled(false);
+	// LXJ-566: enabled while a slot is selected. The first click asks with the fixed message 12
+	// (确定要删除该角色吗？) and the second click deletes; RefreshFromFlow owns the enabled state.
+	Delete->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnDeleteClicked);
+	DeleteButton = Delete;
+	DeleteLabel = DeleteText;
 	SelectPlace(Canvas, Delete, 24.f, 62.f, 146.f, 19.f);
 
-	// Five $PUSHUPBTN character-slot buttons at (24, 130/155/180/205/230), 146x19. The client fills
-	// their captions from the account's character list; this flow carries one committed character,
-	// so slot 0 shows its name and slots 1-4 stay empty and disabled.
+	// Five $PUSHUPBTN character-slot buttons at (24, 130/155/180/205/230), 146x19. Their captions
+	// are the local roster names (LXJ-566); empty slots stay disabled. RefreshFromFlow owns state.
 	const float SlotY[5] = { 130.f, 155.f, 180.f, 205.f, 230.f };
 	for (int32 Index = 0; Index < 5; ++Index)
 	{
@@ -252,14 +254,25 @@ void ULXJSelectWidget::BuildTree()
 		if (Index == 0)
 		{
 			SlotButton->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnSlot0Clicked);
-			SlotButton->SetIsEnabled(false);
-			Slot0Button = SlotButton;
-			Slot0Text = SlotText;
+		}
+		else if (Index == 1)
+		{
+			SlotButton->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnSlot1Clicked);
+		}
+		else if (Index == 2)
+		{
+			SlotButton->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnSlot2Clicked);
+		}
+		else if (Index == 3)
+		{
+			SlotButton->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnSlot3Clicked);
 		}
 		else
 		{
-			SlotButton->SetIsEnabled(false);
+			SlotButton->OnClicked.AddDynamic(this, &ULXJSelectWidget::OnSlot4Clicked);
 		}
+		SlotButtons.Add(SlotButton);
+		SlotTexts.Add(SlotText);
 		SelectPlace(Canvas, SlotButton, 24.f, SlotY[Index], 146.f, 19.f);
 	}
 
@@ -279,19 +292,45 @@ void ULXJSelectWidget::BuildTree()
 void ULXJSelectWidget::RefreshFromFlow()
 {
 	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	const bool bHasDefinition = Flow && Flow->HasCharacterDef();
-	const FString CharacterName = bHasDefinition ? Flow->GetCharacterDef().Name : FString(TEXT("-"));
-	if (Slot0Text)
+	const int32 Count = Flow ? Flow->GetCharacterCount() : 0;
+	const int32 SelectedIndex = Flow ? Flow->GetSelectedCharacterIndex() : INDEX_NONE;
+	if (PendingDeleteIndex != INDEX_NONE && PendingDeleteIndex != SelectedIndex)
 	{
-		Slot0Text->SetText(FText::FromString(bHasDefinition ? CharacterName : FString()));
+		PendingDeleteIndex = INDEX_NONE;
 	}
-	if (Slot0Button)
+	for (int32 Index = 0; Index < SlotButtons.Num(); ++Index)
 	{
-		Slot0Button->SetIsEnabled(bHasDefinition);
+		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+		if (SlotButtons[Index])
+		{
+			SlotButtons[Index]->SetIsEnabled(Definition != nullptr);
+		}
+		if (SlotTexts.IsValidIndex(Index) && SlotTexts[Index])
+		{
+			SlotTexts[Index]->SetText(FText::FromString(Definition ? Definition->Name : FString()));
+			// Local selected-slot affordance: the selected name uses the connect button's yellow.
+			SlotTexts[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedIndex ? ScriptYellow : ScriptInk));
+		}
+	}
+	if (CreateButton)
+	{
+		CreateButton->SetIsEnabled(Count < ULXJFlowSubsystem::MaxCharacterSlots);
+	}
+	if (DeleteButton)
+	{
+		DeleteButton->SetIsEnabled(SelectedIndex != INDEX_NONE);
+	}
+	if (DeleteLabel)
+	{
+		const bool bConfirm = PendingDeleteIndex != INDEX_NONE && PendingDeleteIndex == SelectedIndex;
+		DeleteLabel->SetText(FText::FromString(bConfirm ? TEXT("确定要删除该角色吗？") : TEXT("删除角色")));
+		DeleteLabel->SetColorAndOpacity(FSlateColor(SelectedIndex != INDEX_NONE ? ScriptInk : SelectPanelDim));
 	}
 	// Keep the existing readback line (LXJ-497): tests/log checks look for has_def= and name=.
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT_PROMPT: has_def=%d name=%s"),
-		bHasDefinition ? 1 : 0, *CharacterName);
+	const bool bHasDefinition = Flow && Flow->HasCharacterDef();
+	const FString CharacterName = bHasDefinition ? Flow->GetCharacterDef().Name : FString(TEXT("-"));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT_PROMPT: has_def=%d name=%s count=%d selected=%d"),
+		bHasDefinition ? 1 : 0, *CharacterName, Count, SelectedIndex);
 }
 
 void ULXJSelectWidget::OnCreateClicked()
@@ -302,6 +341,13 @@ void ULXJSelectWidget::OnCreateClicked()
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button create ignored (no flow subsystem)"));
 		return;
 	}
+	if (Flow->GetCharacterCount() >= ULXJFlowSubsystem::MaxCharacterSlots)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: create ignored (roster full %d/%d)"),
+			Flow->GetCharacterCount(), ULXJFlowSubsystem::MaxCharacterSlots);
+		return;
+	}
+	PendingDeleteIndex = INDEX_NONE;
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button create -> character creation"));
 	Flow->StartCharMake();
 }
@@ -326,15 +372,54 @@ void ULXJSelectWidget::OnLogoutClicked()
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: button logout ignored (no flow subsystem)"));
 		return;
 	}
+	PendingDeleteIndex = INDEX_NONE;
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: logout -> login"));
 	Flow->BeginLogin();
 }
 
-void ULXJSelectWidget::OnSlot0Clicked()
+void ULXJSelectWidget::SelectSlot(int32 Index)
 {
 	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	const FString CharacterName = (Flow && Flow->HasCharacterDef()) ? Flow->GetCharacterDef().Name : FString(TEXT("-"));
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot 0 clicked name=%s"), *CharacterName);
+	const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+	if (!Flow || !Definition)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked ignored (empty slot)"), Index);
+		return;
+	}
+	PendingDeleteIndex = INDEX_NONE;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: slot %d clicked name=%s"), Index, *Definition->Name);
+	Flow->SelectCharacter(Index);
+	RefreshFromFlow();
+}
+
+void ULXJSelectWidget::OnSlot0Clicked() { SelectSlot(0); }
+void ULXJSelectWidget::OnSlot1Clicked() { SelectSlot(1); }
+void ULXJSelectWidget::OnSlot2Clicked() { SelectSlot(2); }
+void ULXJSelectWidget::OnSlot3Clicked() { SelectSlot(3); }
+void ULXJSelectWidget::OnSlot4Clicked() { SelectSlot(4); }
+
+void ULXJSelectWidget::OnDeleteClicked()
+{
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	if (!Flow || !Flow->HasCharacterDef())
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete ignored (no selected character)"));
+		return;
+	}
+	const int32 Index = Flow->GetSelectedCharacterIndex();
+	const FString CharacterName = Flow->GetCharacterDef().Name;
+	if (PendingDeleteIndex != Index)
+	{
+		PendingDeleteIndex = Index;
+		RefreshFromFlow();
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete confirm requested slot=%d name=%s"),
+			Index, *CharacterName);
+		return;
+	}
+	PendingDeleteIndex = INDEX_NONE;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: delete confirmed slot=%d name=%s"), Index, *CharacterName);
+	Flow->DeleteSelectedCharacter();
+	RefreshFromFlow();
 }
 
 int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
@@ -396,18 +481,20 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 	UButton* Delete = Cast<UButton>(Find(TEXT("Button_Delete")));
 	UButton* Connect = Cast<UButton>(Find(TEXT("Button_Connect")));
 	UButton* Logout = Cast<UButton>(Find(TEXT("Button_Logout")));
-	Check(Create && Create->GetIsEnabled() && TextOf(TEXT("CreateText")) == TEXT("创建角色"),
-		TEXT("create button missing/disabled/text"));
-	Check(Delete && !Delete->GetIsEnabled() && TextOf(TEXT("DeleteText")) == TEXT("删除角色"),
-		TEXT("delete button should be disabled with text 删除角色"));
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	const int32 CharacterCount = Flow ? Flow->GetCharacterCount() : 0;
+	const int32 SelectedIndex = Flow ? Flow->GetSelectedCharacterIndex() : INDEX_NONE;
+	const bool bRosterFull = CharacterCount >= ULXJFlowSubsystem::MaxCharacterSlots;
+	Check(Create && Create->GetIsEnabled() == !bRosterFull && TextOf(TEXT("CreateText")) == TEXT("创建角色"),
+		TEXT("create button enabled state/text does not match the roster"));
+	Check(Delete && Delete->GetIsEnabled() == (SelectedIndex != INDEX_NONE) &&
+		TextOf(TEXT("DeleteText")) == TEXT("删除角色"),
+		TEXT("delete button enabled state/text does not match the selected slot"));
 	Check(Connect && Connect->GetIsEnabled() && TextOf(TEXT("ConnectText")) == TEXT("连接"),
 		TEXT("connect button missing/disabled/text"));
 	Check(Logout && Logout->GetIsEnabled() && TextOf(TEXT("LogoutText")) == TEXT("注销"),
 		TEXT("logout button missing/disabled/text"));
 
-	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	const bool bHasDefinition = Flow && Flow->HasCharacterDef();
-	const FString ExpectedName = bHasDefinition ? Flow->GetCharacterDef().Name : FString();
 	for (int32 Index = 0; Index < 5; ++Index)
 	{
 		UButton* SlotButton = Cast<UButton>(Find(*FString::Printf(TEXT("Button_Slot%d"), Index)));
@@ -416,24 +503,21 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 		{
 			continue;
 		}
-		if (Index == 0)
-		{
-			Check(SlotButton->GetIsEnabled() == bHasDefinition,
-				TEXT("slot 0 enabled state does not match HasCharacterDef"));
-			Check(TextOf(TEXT("SlotText0")) == ExpectedName,
-				FString::Printf(TEXT("slot 0 text %s != %s"), *TextOf(TEXT("SlotText0")), *ExpectedName));
-		}
-		else
-		{
-			Check(!SlotButton->GetIsEnabled(), FString::Printf(TEXT("slot %d should be disabled"), Index));
-		}
+		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+		const FString ExpectedName = Definition ? Definition->Name : FString();
+		const FString ActualName = TextOf(*FString::Printf(TEXT("SlotText%d"), Index));
+		Check(SlotButton->GetIsEnabled() == (Definition != nullptr),
+			FString::Printf(TEXT("slot %d enabled state does not match the roster"), Index));
+		Check(ActualName == ExpectedName,
+			FString::Printf(TEXT("slot %d text %s != %s"), Index, *ActualName, *ExpectedName));
 	}
 
 	if (Failures == 0)
 	{
 		OutReport += FString::Printf(
-			TEXT("INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header %s; buttons create/connect/logout enabled, delete disabled; slots 5 slot0=%s\n"),
-			TEXT("选择角色"), bHasDefinition ? *ExpectedName : TEXT("(empty)"));
+			TEXT("INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header %s; create enabled=%d; delete enabled=%d; slots 5 count=%d selected=%d\n"),
+			TEXT("选择角色"), Create->GetIsEnabled() ? 1 : 0, Delete->GetIsEnabled() ? 1 : 0,
+			CharacterCount, SelectedIndex);
 	}
 	return Failures;
 }

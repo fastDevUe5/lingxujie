@@ -6,10 +6,10 @@
 // header label (选择角色), two header images, five character-slot buttons, and the create /
 // delete / connect / logout buttons.
 //
-// The flow stays the existing ULXJFlowSubsystem: create -> StartCharMake, connect -> EnterWorld
-// (only with a committed definition), logout -> BeginLogin. Delete needs a persistence service we
-// do not have, so it is disabled (no fake success), and only slot 0 (the committed character) is
-// populated; slots 1-4 are disabled.
+// LXJ-566: the flow carries a local five-slot character roster (saved with a USaveGame). Every
+// occupied slot button is enabled and selects that character; the delete button asks once
+// (message 12, 确定要删除该角色吗？) before deleting the selected slot. This is a local replica
+// save, not the original client's account/server protocol.
 
 #pragma once
 
@@ -27,7 +27,7 @@ class LINGXUJIE_API ULXJSelectWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	/** Reads the committed definition from the flow subsystem and updates the slot text. */
+	/** Reads the local roster from the flow subsystem and updates all slot buttons / texts. */
 	void RefreshFromFlow();
 
 	/** PIE readback for LingXuJie.SelectPanelCheck: returns failures and appends a report. */
@@ -47,12 +47,32 @@ private:
 	UFUNCTION() void OnConnectClicked();
 	UFUNCTION() void OnLogoutClicked();
 	UFUNCTION() void OnSlot0Clicked();
+	UFUNCTION() void OnSlot1Clicked();
+	UFUNCTION() void OnSlot2Clicked();
+	UFUNCTION() void OnSlot3Clicked();
+	UFUNCTION() void OnSlot4Clicked();
+	UFUNCTION() void OnDeleteClicked();
+
+	/** Shared slot-click path: clear a pending delete, select the slot, refresh the panel. */
+	void SelectSlot(int32 Index);
 
 	UPROPERTY(Transient)
-	TObjectPtr<UTextBlock> Slot0Text;
+	TArray<TObjectPtr<UTextBlock>> SlotTexts;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UButton> Slot0Button;
+	TArray<TObjectPtr<UButton>> SlotButtons;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> CreateButton;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UButton> DeleteButton;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> DeleteLabel;
+
+	/** Slot whose delete is waiting for the second click, or INDEX_NONE. */
+	int32 PendingDeleteIndex = INDEX_NONE;
 
 	/** LXJ-525: title-bar drag state (#MOVEABLE 1). */
 	bool bDialogDragging = false;

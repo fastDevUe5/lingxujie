@@ -895,10 +895,16 @@ void ULXJLoginWidget::OnSecondPasswordConfirmClicked()
 	}
 	const int32 Length = SecondPasswordCode().Len();
 	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm -> character creation (len=%d)"), Length);
 	if (Flow)
 	{
-		Flow->StartCharMake();
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm -> %s (len=%d roster=%d)"),
+			Flow->GetCharacterCount() > 0 ? TEXT("character select") : TEXT("character creation"),
+			Length, Flow->GetCharacterCount());
+		Flow->ContinueAfterLogin();
+	}
+	else
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm blocked (no flow subsystem)"));
 	}
 }
 

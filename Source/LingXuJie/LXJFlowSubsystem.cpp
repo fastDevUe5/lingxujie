@@ -4,11 +4,19 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "LXJSaveGame.h"
 
 // LogTemp matches the rest of the project's [LingXuJie] lines, which log_scan reads. A macro rather than a
 // helper: FString::Printf takes varargs, not a va_list, so a forwarding function would not compile.
 #define FLOW_LOG(Format, ...) \
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] FLOW: " Format), ##__VA_ARGS__)
+
+namespace
+{
+	// LXJ-566: local replica roster save (Saved/SaveGames/LXJCharacters.sav). Not a client protocol.
+	const TCHAR* const LXJFlowRosterSlot = TEXT("LXJCharacters");
+	constexpr int32 LXJFlowRosterUserIndex = 0;
+}
 
 ULXJFlowSubsystem* ULXJFlowSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -24,14 +32,133 @@ void ULXJFlowSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	// The default is what the client's CharMake_SelectOption table calls the first option: 侠士 / 啡色短发1 / 鹰眼1 / 剑.
-	CharacterDef = FLXJCharacterDef();
-	FLOW_LOG(TEXT("subsystem ready (defaults: %s)"), *CharacterDef.ToLogString());
+	const FLXJCharacterDef Defaults;
+	FLOW_LOG(TEXT("subsystem ready (defaults: %s)"), *Defaults.ToLogString());
+	Characters.Reset();
+	SelectedCharacterIndex = INDEX_NONE;
+	RosterRevision = 0;
+	LoadRoster();
 }
 
 void ULXJFlowSubsystem::Deinitialize()
 {
 	FLOW_LOG(TEXT("subsystem released"));
 	Super::Deinitialize();
+}
+
+void ULXJFlowSubsystem::LoadRoster()
+{
+	if (!UGameplayStatics::DoesSaveGameExist(LXJFlowRosterSlot, LXJFlowRosterUserIndex))
+	{
+		FLOW_LOG(TEXT("roster empty (no save slot %s)"), LXJFlowRosterSlot);
+		return;
+	}
+	ULXJSaveGame* Save = Cast<ULXJSaveGame>(
+		UGameplayStatics::LoadGameFromSlot(LXJFlowRosterSlot, LXJFlowRosterUserIndex));
+	if (!Save)
+	{
+		FLOW_LOG(TEXT("roster load failed: save slot %s could not be read"), LXJFlowRosterSlot);
+		return;
+	}
+	Characters = Save->Characters;
+	if (Characters.Num() > MaxCharacterSlots)
+	{
+		FLOW_LOG(TEXT("roster loaded %d entries; clamped to %d"), Characters.Num(), MaxCharacterSlots);
+		Characters.SetNum(MaxCharacterSlots);
+	}
+	SelectedCharacterIndex = Characters.IsValidIndex(Save->SelectedIndex)
+		? Save->SelectedIndex
+		: (Characters.Num() > 0 ? 0 : INDEX_NONE);
+	if (Characters.Num() > 0)
+	{
+		++RosterRevision;
+	}
+	FLOW_LOG(TEXT("roster loaded: count=%d selected=%d"), Characters.Num(), SelectedCharacterIndex);
+}
+
+bool ULXJFlowSubsystem::SaveRoster()
+{
+	ULXJSaveGame* Save = Cast<ULXJSaveGame>(
+		UGameplayStatics::CreateSaveGameObject(ULXJSaveGame::StaticClass()));
+	if (!Save)
+	{
+		FLOW_LOG(TEXT("roster save FAILED: could not create the save object"));
+		return false;
+	}
+	Save->Characters = Characters;
+	Save->SelectedIndex = SelectedCharacterIndex;
+	const bool bSaved = UGameplayStatics::SaveGameToSlot(Save, LXJFlowRosterSlot, LXJFlowRosterUserIndex);
+	if (bSaved)
+	{
+		FLOW_LOG(TEXT("roster save ok: count=%d selected=%d slot=%s"),
+			Characters.Num(), SelectedCharacterIndex, LXJFlowRosterSlot);
+	}
+	else
+	{
+		FLOW_LOG(TEXT("roster save FAILED: count=%d selected=%d slot=%s"),
+			Characters.Num(), SelectedCharacterIndex, LXJFlowRosterSlot);
+	}
+	return bSaved;
+}
+
+const FLXJCharacterDef& ULXJFlowSubsystem::GetCharacterDef() const
+{
+	static const FLXJCharacterDef EmptyDefinition;
+	return Characters.IsValidIndex(SelectedCharacterIndex) ? Characters[SelectedCharacterIndex] : EmptyDefinition;
+}
+
+bool ULXJFlowSubsystem::HasCharacterDef() const
+{
+	return Characters.IsValidIndex(SelectedCharacterIndex);
+}
+
+const FLXJCharacterDef* ULXJFlowSubsystem::GetCharacterAt(int32 Index) const
+{
+	return Characters.IsValidIndex(Index) ? &Characters[Index] : nullptr;
+}
+
+bool ULXJFlowSubsystem::SelectCharacter(int32 Index)
+{
+	if (!Characters.IsValidIndex(Index))
+	{
+		FLOW_LOG(TEXT("character select ignored: slot %d is empty"), Index);
+		return false;
+	}
+	if (SelectedCharacterIndex == Index)
+	{
+		FLOW_LOG(TEXT("character select unchanged: slot %d name=%s"), Index, *Characters[Index].Name);
+		return true;
+	}
+	SelectedCharacterIndex = Index;
+	++RosterRevision;
+	FLOW_LOG(TEXT("character selected: slot=%d name=%s"), Index, *Characters[Index].Name);
+	SaveRoster();
+	return true;
+}
+
+bool ULXJFlowSubsystem::DeleteSelectedCharacter()
+{
+	if (!Characters.IsValidIndex(SelectedCharacterIndex))
+	{
+		FLOW_LOG(TEXT("character delete ignored: no selected character"));
+		return false;
+	}
+	const int32 RemovedIndex = SelectedCharacterIndex;
+	const FString RemovedName = Characters[RemovedIndex].Name;
+	Characters.RemoveAt(RemovedIndex);
+	if (Characters.Num() == 0)
+	{
+		SelectedCharacterIndex = INDEX_NONE;
+	}
+	else if (SelectedCharacterIndex >= Characters.Num())
+	{
+		SelectedCharacterIndex = Characters.Num() - 1;
+	}
+	++RosterRevision;
+	FLOW_LOG(TEXT("character deleted: slot=%d name=%s remaining=%d selected=%d"),
+		RemovedIndex, *RemovedName, Characters.Num(), SelectedCharacterIndex);
+	SaveRoster();
+	return true;
 }
 
 void ULXJFlowSubsystem::TravelTo(FName MapName)
@@ -43,7 +170,7 @@ void ULXJFlowSubsystem::TravelTo(FName MapName)
 		return;
 	}
 	FLOW_LOG(TEXT("travel -> %s (has character = %s)"), *MapName.ToString(),
-		bHasCharacterDef ? TEXT("yes") : TEXT("no"));
+		HasCharacterDef() ? TEXT("yes") : TEXT("no"));
 	UGameplayStatics::OpenLevel(World, MapName);
 }
 
@@ -57,12 +184,37 @@ void ULXJFlowSubsystem::StartCharMake()
 	TravelTo(CharMakeMap());
 }
 
-void ULXJFlowSubsystem::CommitCharacter(const FLXJCharacterDef& Definition)
+void ULXJFlowSubsystem::ContinueAfterLogin()
 {
-	CharacterDef = Definition;
-	bHasCharacterDef = true;
-	FLOW_LOG(TEXT("character committed: %s"), *CharacterDef.ToLogString());
+	if (Characters.Num() > 0)
+	{
+		if (!Characters.IsValidIndex(SelectedCharacterIndex))
+		{
+			SelectedCharacterIndex = 0;
+		}
+		FLOW_LOG(TEXT("post-login: %d roster character(s) -> character select"), Characters.Num());
+		TravelTo(SelectMap());
+		return;
+	}
+	FLOW_LOG(TEXT("post-login: empty roster -> character creation"));
+	TravelTo(CharMakeMap());
+}
+
+bool ULXJFlowSubsystem::CommitCharacter(const FLXJCharacterDef& Definition)
+{
+	if (Characters.Num() >= MaxCharacterSlots)
+	{
+		FLOW_LOG(TEXT("character commit rejected: roster full (%d/%d)"), Characters.Num(), MaxCharacterSlots);
+		return false;
+	}
+	Characters.Add(Definition);
+	SelectedCharacterIndex = Characters.Num() - 1;
+	++RosterRevision;
+	FLOW_LOG(TEXT("character committed: %s (slot=%d count=%d)"),
+		*Definition.ToLogString(), SelectedCharacterIndex, Characters.Num());
+	SaveRoster();
 	TravelTo(SelectMap());
+	return true;
 }
 
 bool ULXJFlowSubsystem::EnterWorld()
@@ -74,8 +226,8 @@ bool ULXJFlowSubsystem::EnterWorld()
 		return false;
 	}
 	FLOW_LOG(TEXT("enter world with %s: %s"),
-		bHasCharacterDef ? TEXT("committed character") : TEXT("defaults (nothing was committed)"),
-		*CharacterDef.ToLogString());
+		HasCharacterDef() ? TEXT("selected character") : TEXT("defaults (no selected character)"),
+		*GetCharacterDef().ToLogString());
 	UGameplayStatics::OpenLevel(World, WorldMap());
 	return true;
 }

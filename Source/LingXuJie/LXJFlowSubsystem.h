@@ -5,6 +5,10 @@
 // alive across OpenLevel - its subsystems are the official place for session-scoped state
 // (UGameInstance::GetSubsystem, Engine/Classes/Engine/GameInstance.h:440). So the flow lives here and the
 // scenes stay ignorant of each other.
+//
+// LXJ-566: the flow now carries a local roster of up to five character definitions (the five
+// $PUSHUPBTN slots of CharSelectDlg.bin) and persists it with a USaveGame object. This is a local
+// replica save, not the original client's account/server protocol (which is not available).
 
 #pragma once
 
@@ -19,6 +23,9 @@ class LINGXUJIE_API ULXJFlowSubsystem : public UGameInstanceSubsystem
 	GENERATED_BODY()
 
 public:
+	/** The five character-slot buttons of CharSelectDlg.bin. */
+	static constexpr int32 MaxCharacterSlots = 5;
+
 	/** Convenience: the subsystem of the game instance that owns this object, or null. */
 	UFUNCTION(BlueprintPure, Category = "LingXuJie|Flow", meta = (WorldContext = "WorldContextObject"))
 	static ULXJFlowSubsystem* Get(const UObject* WorldContextObject);
@@ -34,20 +41,37 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
 	void StartCharMake();
 
-	/** Creation scene: store the choice and open the character-select scene. */
+	/** Creation scene: store the choice and open the character-select scene. false = roster is full. */
 	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
-	void CommitCharacter(const FLXJCharacterDef& Definition);
+	bool CommitCharacter(const FLXJCharacterDef& Definition);
 
-	/** Select scene: enter the world with the committed character (or the default one). */
+	/** Login confirm: an existing roster goes to the select scene, an empty one to creation. */
+	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
+	void ContinueAfterLogin();
+
+	/** Select scene: enter the world with the selected character. */
 	UFUNCTION(BlueprintCallable, Category = "LingXuJie|Flow")
 	bool EnterWorld();
 
-	/** The world's GameMode reads this when it spawns the player. */
+	/** The world's GameMode reads the selected definition when it spawns the player. */
 	UFUNCTION(BlueprintPure, Category = "LingXuJie|Flow")
-	const FLXJCharacterDef& GetCharacterDef() const { return CharacterDef; }
+	const FLXJCharacterDef& GetCharacterDef() const;
 
 	UFUNCTION(BlueprintPure, Category = "LingXuJie|Flow")
-	bool HasCharacterDef() const { return bHasCharacterDef; }
+	bool HasCharacterDef() const;
+
+	/** LXJ-566 local roster: five slots, slot order = CharSelectDlg button order. */
+	int32 GetCharacterCount() const { return Characters.Num(); }
+	int32 GetSelectedCharacterIndex() const { return SelectedCharacterIndex; }
+	/** Changes whenever the roster or its selection changes, so the select stage can follow it. */
+	int32 GetRosterRevision() const { return RosterRevision; }
+	const FLXJCharacterDef* GetCharacterAt(int32 Index) const;
+
+	/** Select scene: click a slot. false = the slot is empty. */
+	bool SelectCharacter(int32 Index);
+
+	/** Select scene: delete the selected character after the panel's confirmation. */
+	bool DeleteSelectedCharacter();
 
 	/** Map names in one place, so no scene hard-codes another scene's path. */
 	static FName LoginMap() { return FName(TEXT("/Game/Maps/L_Login")); }
@@ -57,7 +81,15 @@ public:
 
 private:
 	void TravelTo(FName MapName);
+	void LoadRoster();
+	bool SaveRoster();
 
-	FLXJCharacterDef CharacterDef;
-	bool bHasCharacterDef = false;
+	UPROPERTY(Transient)
+	TArray<FLXJCharacterDef> Characters;
+
+	UPROPERTY(Transient)
+	int32 SelectedCharacterIndex = INDEX_NONE;
+
+	/** Plain runtime counter: not part of the save file. */
+	int32 RosterRevision = 0;
 };

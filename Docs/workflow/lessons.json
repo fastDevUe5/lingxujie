@@ -1804,5 +1804,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L130",
+    "date": "2026-12-26",
+    "area": "workflow",
+    "title": "SlateInspector 旧按钮 ref 跨 PIE 重启不能复用：Click 仍返回 True 却触发上个世界的控件",
+    "evidence": "LXJ-566 2026-12-26：after_f 快照 连接=b201 / 注销=b202；Stop/StartPIE 后新窗 w7 的 注销=b214。沿用旧 b201 当注销点击 → Click 返回 True，但日志是 SELECT: connect -> world + CHAR: applied name=己测试（应点注销）；重新 Snapshot w7 取 b214 后才回 L_Login。旧 ref 不是报错而是静默命中旧控件。",
+    "rule": "每次 SlateInspector 操作前都用当前 Snapshot 的 label+ref 现取；Stop/StartPIE、OpenLevel 之后不得复用旧按钮 ref（即使 Click 返回 True）。",
+    "check": "Select-String -Path Saved/scratch/lxj566_auto_after_f.txt,Saved/scratch/lxj566_snap_select_reload.txt -Pattern 注销 -> 分别 b202 / b214（ref 不同）",
+    "repro": "grep -n 'SELECT: connect -> world' Saved/scratch/lxj566_log_slice.txt -> 10.10.41 旧 b201 点击后进了世界",
+    "second_check": "Saved/scratch/lxj566_log_slice.txt 66-70：17:11 时点 b214 注销后 travel L_Login，二级密码确认后回 L_CharSelect",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -84,4 +84,7 @@ private:
 	/** Minimal UMG prompt (name + Enter/Esc hints); created on the first Tick that has a player controller. */
 	UPROPERTY(Transient)
 	TObjectPtr<ULXJSelectWidget> SelectPrompt;
+
+	/** LXJ-566: roster revision currently shown on the stage (-1 = nothing spawned yet). */
+	int32 ShownRosterRevision = -1;
 };

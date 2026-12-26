@@ -2451,3 +2451,10 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 
 - **下一步候选**：`audio_event_mapping`（研究区 dispatch ready，尚无卡）或继续登录/选角余项；仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、
   创建面板取消语义（LXJ-549）、进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。`mp3_playback`（LXJ-462，`798959a`）已完成不是 ready。
+
+## 56. LXJ-566：选角 5 槽本地名册（USaveGame）+ 点选/舞台刷新 + 删除确认 + 满槽拒绝 + 登录路由（2026-12-26 实测）
+
+- `CharSelectDlg.decoded.txt` 已有 5 个 `$PUSHUPBTN` 槽与 `CS_BtnFuncDeleteChar`/`CS_BtnFuncEnter` 等钩子；固定消息 12=`确定要删除该角色吗？`、17=`角色已满，不可再创建。`
+- 实现：`ULXJSaveGame : USaveGame` 存 `TArray<FLXJCharacterDef> Characters`+`SelectedIndex`（slot `LXJCharacters` → `Saved/SaveGames/LXJCharacters.sav`）；`ULXJFlowSubsystem` 改名册 + `RosterRevision`，`CommitCharacter` 返回 bool，新增 `SelectCharacter/DeleteSelectedCharacter/ContinueAfterLogin`；`LXJSelectWidget` 5 槽绑定、删除二次确认、满 5 创建禁用（`RunPanelCheck` 数据驱动）；`ALXJSelectGameMode::Tick` 按 revision 清掉 `SelectChar` tag 角色并重生；登录确认走 `ContinueAfterLogin()`（有档→L_CharSelect，空→L_CharMake）。
+- 验证：浮窗 PIE 空→1→2→5 槽，`SELECT_PANEL PASS`/`SELECT_CHAR PASS`；建 5 个角色（甲/乙/丙/丁/戊/己测试）、切槽清旧重生、删除第 1 次文案变「确定要删除该角色吗？」第 2 次才删、满 5 进 L_CharMake 点创建 Snapshot 显示「角色已满，不可再创建。」且停留；Stop/Start PIE 后 `roster loaded: count=1/5`；login 非空→L_CharSelect / 空→L_CharMake。`RunTests.ps1` 23/23、门禁全过；截图 `LXJ566_roster5.png` 等。
+- 盲区：本地存档/选中黄字/二次点击确认是自选设计，非原客户端账号服务端协议证据；`CS_BtnFuncDeleteChar` 真实行为仍未知；未测多账号/损坏存档/世界外观；测试存档已删回开工前（无档）状态。完整证据见 NEXT-SESSION §608。

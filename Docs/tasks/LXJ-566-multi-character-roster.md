@@ -1,7 +1,7 @@
 # 任务卡：LXJ-566（character · 选角 5 槽本地名册 + 点选切换 + 删除 + 本地持久化）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`9120f6a`（LXJ-565 完成，NEXT-SESSION §607）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -97,4 +97,7 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- 待填。
+- 完成：`ULXJFlowSubsystem` 5 槽本地名册（`Characters`/`SelectedCharacterIndex`/`RosterRevision`）+ 新 `ULXJSaveGame : USaveGame`（`Saved/SaveGames/LXJCharacters.sav`，slot `LXJCharacters`）；`CommitCharacter` 返回 bool，新增 `SelectCharacter/DeleteSelectedCharacter/ContinueAfterLogin`；`LXJSelectWidget` 5 槽 handler、删除二次确认（固定消息 12）、满 5 拒绝（固定消息 17）、`SelectGameMode::Tick` 按 revision 清旧后重生。
+- 验收：空/1/2/5 槽 `SELECT_PANEL PASS` + `SELECT_CHAR PASS`；真实 Slate 建 5 角、切槽 `cleared 3 select character actor(s)`、删除第 1 次仅显示「确定要删除该角色吗？」第 2 次才删；Stop→Start PIE `roster loaded: count=1/5` 加载；满 5 进 L_CharMake 点创建 Snapshot 显示「角色已满，不可再创建。」并停留；登录有名册→L_CharSelect、空→L_CharMake；`RunTests.ps1` `completed=23 failed=0`，场景回归/门禁全绿。
+- 证据：`Docs/NEXT-SESSION.md` §608、`Saved/scratch/lxj566_log_slice.txt`（90 行）、`lxj566_selpanel_*.txt`、`lxj566_selchar_*.txt`、`Saved/Screenshots/LXJ566_roster5.png` / `LXJ566_delete_confirm.png` / `LXJ566_after_delete.png`。
+- 偏差/盲区：UCLASS 布局变走合法 UBT 重启（close 18:06:09，ledger 2/60min，`Result: Succeeded` 18:06:24，editor pid 9284）；测试存档已删回开工前状态；本地存档/黄字选中/二次点击确认是自选设计（非原客户端协议证据），未测多账号/损坏存档/世界外观。

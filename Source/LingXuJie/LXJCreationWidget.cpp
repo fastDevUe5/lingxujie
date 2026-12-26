@@ -608,7 +608,15 @@ bool ULXJCreationWidget::TryCommit()
 	}
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: confirm %s"), *Definition.ToLogString());
-	Flow->CommitCharacter(Definition);
+	if (!Flow->CommitCharacter(Definition))
+	{
+		if (NameBox)
+		{
+			NameBox->SetError(FText::FromString(TEXT("角色已满，不可再创建。")));
+		}
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: create blocked - character roster is full"));
+		return false;
+	}
 	return true;
 }
 
