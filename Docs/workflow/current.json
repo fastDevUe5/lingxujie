@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-567 完成：L_CharMake 创建背景构图改室内满屏格窗机位 —— CHAR_SPOT (3423,-2273,0)、OrbitYaw -10、CharacterYaw -100（相机约 2900,-2150,156），不动 select 相机/灯光/材质/几何；live_compile + builder + PIE 截图 + 23 tests 全过。",
+  "status": "in_progress",
+  "phase": "LXJ-568 开工（根因）：103 arch 漏了 103.vcl 顶点烘焙光（47,355 条；103.map GX_LIGHT=0）——生成 20 组带 COLOR_0 的 glTF + Unlit Gamma-space BaseTex×VertexColor 材质，三场景重建读回。",
   "last_completed": {
     "id": "LXJ-567",
     "file": "Docs/tasks/LXJ-567-charmake-background-composition.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-567（character；owner「服务器列表和创建角色相关背景好像复刻得不像原作，继续」→ 本卡只做创建角色 L_CharMake 背景构图）：旧机位 OrbitYaw 0 / CHAR_SPOT (3160,-1880) 朝东，右半露天+天空；改为 CHAR_SPOT (3423,-2273,0)（floor01 木地板）+ OrbitYaw -10 + CharacterYaw -100（OrbitPitch -6 / Distance 260 / TargetHeight 88 不变）→ 相机约 (2900,-2150,156) 朝 -10°，背景为两面红格窗墙 + 桌凳 + 木柱灯笼 + 木地板。只读调研 lxj567_bbox.py / lxj567_walls.py：A 聚落 wall01/wall02 是两面格窗墙、floor01 是木地板、36 props 全在 B 外景；CaptureViewport(captureTransform) 试拍 views1..7（lxj567_try_cam.py / lxj567_crop.py → lxj567_cam/*_crop.png）：东向最空、正西/正北背光黑、负 yaw -10..-30 最像；best near_wall3 / final_orbit_p6。改动：Tools/build_creation_scene.py CHAR_SPOT (3160,-1880)→(3423,-2273,0)、STANDIN_YAW -90→-100、新增 CHARMAKE_CAMERA_EYE=(2900,-2150,156)/CHARMAKE_CAMERA_TARGET=(3879.4,-2322.7,51.5)，set_camera(eye=None,target=None) 默认用新 CharMake 对，--select 分支显式传旧 2624 对（build_select_camera 不变）；Tools/charmake_scene_check.py SPOT 同步；Source/LingXuJie/LXJFrontEndModes.cpp StartPlay：OrbitYaw -10.f、SetCharacterYaw(-100.f)。验证：live_compile.ps1 Live coding succeeded 18:23:35（pid 9284 不变，无类布局变化）→ build_creation_scene.py cleared 65 actor(s)、preview stand-in at (3423,-2273,0)、CHARMAKE_SCENE_BUILD PASS、editor camera (2900,-2150,156) yaw -10 pitch -6 → charmake_scene_check CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True → PIE log CHARMAKE: fixed shot yaw -10 pitch -6 distance 260 target-z 88 character-yaw 260 → 截图 Saved/Screenshots/LXJ567_charmake_new.png（1,105,029 B，1286×760）→ StopPIE → lxj540_restore_view L_CharSelect 62 actors camera 2624,-1853,156 → select_scene_check PASS（select 相机未变）→ RunTests 23/23 18:24:43 → log_scan 0/preflight ready/audit_tooling clean/audit_data matches/harvest up to date/retro OK。盲区：机位是截图构图匹配（103 无相机字段）；103 arch 无屋顶，右上仍透天空；灯光/材质/几何/UI 未动；owner 同句的「服务器列表」L_Login 背景本卡未动，列下一候选；未重打 Shipping（仍 LXJ-565 旧代码）。",
     "verified": "live_compile.ps1 -> Live coding succeeded 18:23:35 (pid 9284 unchanged)；uepy build_creation_scene.py -> cleared 65 actor(s), preview stand-in at (3423.000000, -2273.000000, 0.000000), CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0), editor camera (2900,-2150,156) yaw -10 pitch -6；charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 ... actors=65 ... preview=True mode=LXJCharMakeGameMode；Status after build before PIE: camera 2900,-2150,156 yaw -10 pitch -6.0；PIE log CHARMAKE: fixed shot yaw -10 pitch -6 distance 260 target-z 88 character-yaw 260；Screenshot LXJ567_charmake_new.png 1,105,029 B 1286×760（两面红格窗墙+桌凳+木柱灯笼+木地板）；StopPIE -> lxj540_restore_view -> L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；select_scene_check -> SELECT_SCENE: PASS failures=0 ... actors=62；RunTests.ps1 -> completed=23 failed=0 ALL TESTS PASSED 18:24:43；log_scan RESULT 0；preflight PREFLIGHT ready；audit_tooling RESULT clean；audit_data matches FIXED_PAYLOAD_17；harvest_skill --check up to date；retro check RESULT OK；final Status: pid 9284 / L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-568",
+    "file": "Docs/tasks/LXJ-568-arch103-vcl-baked-lighting.md",
+    "objective": "修 103 三场景 arch 光照根因：103.stm 47355v ↔ 103.vcl 47355 条对齐（GX_LIGHT 0）；生成 20 组带 COLOR_0 glTF → 新 SM_LZ_103C_* + Unlit M_LZ_103C_ARCH_Baked (BaseTex^(1/2.2)*VertexColor*Gain → saturate → ^2.2) + 20 MIC；L_CharMake/L_CharSelect/L_Login 重建、检查、PIE 截图对照。"
+  },
   "next_candidates": [
     {
       "scope": "character",
