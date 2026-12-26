@@ -1916,5 +1916,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L138",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "左右剪拼感 = bukkung_01 瓦片图集 V 倒：1−v 采到底部绿/粉砖带；ray→命中组→STM UV→固定图集取样 一眼看出，逐贴图方向还有第 4 个 RAW",
+    "evidence": "t4_rays→t4_scan：816 条网格 ray 命中 103_wall00 346/103_house00 139/103_pillar01 114/bukkung_01 111/103_pillar00 60/103_daco00 15/sky 13/door00 10；屏幕 sy=620「绿檐」行 26 条全是 bukkung_01 Object2165，u−0.55..2.47 v_stm 0.066..0.11（256x512 图集顶部灰瓦+圆瓦当），当前 v'=1−v=0.89..0.93 → 贴图底部绿粉砖带。t4_scan2 计入 103.vcl：sy620 平均误差 flip 52.9 vs raw 33.5。改 RAW_UV_SLUGS += bukkung_01 → 只 bukkung_01.gltf 变 → 重导 SM、三图 PASS、重烤 Shipping 01:22:06 0/0、真启动 LXJ575_shipping_login_fixed.png：檐口灰瓦+圆瓦当，剪拼感消失。",
+    "rule": "「剪拼感/贴图不对」先 PIE deproject→103.stm 全三角 ray 求交拿命中 object+slug+插值 STM UV，再在固定贴图上看 1−v vs raw 分别采到什么（并计入 VCL 预测像素比）。UV V 方向逐贴图不同，不是 TIF/DDS 规则、也不能从一个组外推：已实测 RAW={house00,door00,door01,bukkung_01}，1−v={daco00,wall00,pillar00,sky…}。改后重导+三图+重烤+真启动截图。",
+    "check": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri); 真启动 LXJ575_shipping_login_fixed.png 檐口灰瓦",
+    "repro": "py Saved/scratch/t4_scan.py -> sy620 hits all bukkung_01 Object2165 u0.5293 v_stm0.0707 → 1−v 0.9293 samples bottom green brick band; raw 0.0707 grey tile cap",
+    "second_check": "t4_scan2 VCL-aware: sy620 mean err flip 52.9 vs raw 33.5; 重导后 LXJ575_login_clean.png 檐口灰瓦+圆瓦当，LXJ574 shipping 有绿/金条带",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
