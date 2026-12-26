@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-565 完成：删掉 3 个无引用实验材质 + 3 条 allowlist → Shipping cook Success - 0 error(s), 0 warning(s)；恢复 L_CharSelect 62 actors camera 2624,-1853,156。",
+  "status": "in_progress",
+  "phase": "LXJ-566 开工：选角 5 槽本地名册（USaveGame 本地存档）+ 槽位点选/舞台刷新 + 删除二次确认 + 满 5 拒绝 + 登录路由。",
   "last_completed": {
     "id": "LXJ-565",
     "file": "Docs/tasks/LXJ-565-orphan-material-cleanup.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-565（character，owner「继续」后接 §606 候选 3）：删掉 3 个 2026-11-30 遗留的无引用实验材质 /Game/Moxiang/Skeletal/Characters/m_character_stand/Materials/{M_Char_m_moomyung_dds,M_LowSet_Armor_rot90,M_LowSet_Armor_uvswap}（LXJ-491 已判实验残留无引用，来源 Saved/scratch/{moomyung_dds,rot90_test,uvswap_test}.py）。只读探针 AssetRegistry.get_referencers(pkg, AssetRegistryDependencyOptions(True,True)) 全 0；deps 只指 T_m_moomyung 或 0；/Game 21865 资产无同名。备份 Saved/scratch/lxj565_backup/ → uepy 调官方 unreal.EditorAssetLibrary.delete_asset 3 次 first=True、exists_after=False、TEX_KEPT True（磁盘文件消失）。Assets/Map/log_allowlist.json 删 3 条 Failed to compile Material allowlist（-18 行，JSON 合法）。17:56:05 editor_restart.py --action close（ledger 1/60min）→ Package.ps1 -Config Shipping exit 0（exe 172,993,024 B）→ package_cook.log 17:57:08：Failed to compile Material 0、Warning: 0、材质名 0 提及、Success - 0 error(s), 0 warning(s)（原 6 warnings）、cook 总包 1776→1773、manifest 4 umap 仍在 → EditorGuard restart（MCP 17:57:30，新 editor pid 12372）→ SetupLayout → lxj540_restore_view.py：L_CharSelect loaded=True actors=62 camera 2624,-1853,156 → select_scene_check PASS → postcheck exists=False ×3、TEX True、/Game 21862 assets、name hits 0。教训 L129：package_cook.log 是 UTF-16LE BOM，bash grep -a 假阴性须 iconv，卡验收已改。未改 C++/关卡/配置/其它资产；唯一入库改动是 allowlist + 卡 + lessons/WORKFLOW-CORE。完整证据 NEXT-SESSION §607。",
     "verified": "lxj565_probe_out.txt: PROBE M_Char_m_moomyung_dds refs=0 deps=0; M_LowSet_Armor_rot90 refs=0 deps=1; M_LowSet_Armor_uvswap refs=0 deps=1; TOTAL_ASSETS /Game 21865；lxj565_delete_out.txt: 3x DELETE first=True + STATE exists_after=False + TEX_KEPT True；lxj565_postcheck_out.txt: POST_ASSET_EXISTS ×3 False, POST_TEX_EXISTS True, POST_TOTAL_ASSETS /Game 21862, POST_NAME_HITS 0；allowlist JSON py -m json.tool exit 0，3 pattern grep 0（-18 行）；Package.ps1 -Config Shipping exit 0，exe 172,993,024 bytes；Saved/Logs/package_cook.log 17:57:08 Success - 0 error(s), 0 warning(s)，iconv 后 failed=0 warn=0 names=0（lxj565_cookcheck.sh），总包 1773；editor pid 12372，MCP 17:57:30；lxj540_restore_view: L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4；select_scene_check: SELECT_SCENE: PASS failures=0 actors=62；log_scan: RESULT: 0；preflight: PREFLIGHT: ready；audit_tooling: RESULT: clean；audit_data: skill doc matches FIXED_PAYLOAD_17；harvest_skill --check: class register is up to date；retro check: RESULT: OK；editor_restart status: 1/60min（17:56:05 close）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-566",
+    "file": "Docs/tasks/LXJ-566-multi-character-roster.md",
+    "objective": "选角 5 槽本地名册（ULXJFlowSubsystem + USaveGame 本地存档 Saved/SaveGames/LXJCharacters.sav）；槽位点选切换 + 舞台角色刷新；删除二次确认（固定消息 12）；满 5 拒绝（固定消息 17）；登录后有名册进 L_CharSelect 否则 L_CharMake；PIE 实测并还原存档。"
+  },
   "next_candidates": [
     {
       "scope": "character",
