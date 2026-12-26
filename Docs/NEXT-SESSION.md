@@ -17587,3 +17587,105 @@ bash Tools/log_scan.sh
 2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 603. LXJ-561 完成：登录前 UI 空行为收尾——官网/账号注册 URL、保存账号持久化、服务器列表退出（2026-12-26）
+
+### 结论
+
+- **LXJ-561 完成（登录前 UI 空行为收尾）**：owner 2026-12-26「ok, 继续」→ 接 `next_candidates` 第 1 条。**只改
+  `Source/LingXuJie/LXJLoginWidget.cpp`**（2 个头 include + 匿名空间 `LoginSavedAccountFilePath()` + `NativeConstruct` 恢复 +
+  `OnSiteClicked`/`OnRegisterClicked`/`OnSaveAccountChanged`/`OnLoginClicked`/`OnServerExitClicked`/`RunPanelCheck` 的函数体；
+  **没改 .h、没加 UPROPERTY/UFUNCTION/成员 → 无 UCLASS 布局变 → 只 Live Coding**：`Live coding succeeded` 13:41:12、13:43:18、13:44:17，
+  pid 3664 不变）。
+  - **游戏官网** → `UKismetSystemLibrary::LaunchURL(TEXT("https://mx.moyoi.cn/index.html"))`；**账号注册** →
+    `LaunchURL(TEXT("http://passport.moyoi.com/reg.ftl"))`（引擎源码 `Runtime/Engine/Classes/Kismet/KismetSystemLibrary.h:1811`）。
+    URL 取自**官方公开启动器页 launcher1** 的「进入官网」「注册账号」链接（镜像 `Docs/launcher_preview/board/index.html`，2026-12-26 抓取）；
+    日志 `LOGIN: button site clicked -> <url>` / `LOGIN: button register clicked -> <url>`。
+  - **保存账号** ↔ `Saved/LXJLoginAccount.txt`（UTF-8 无 BOM，**只存账号名，无密码/二级密码**）：`OnSaveAccountChanged` checked+非空 →
+    `FFileHelper::SaveStringToFile(..., ForceUTF8WithoutBOM)` + 日志 `save account checkbox = 1 (persisted=1, len=N)`；checked 但空 →
+    `(empty account, not written)`；unchecked → `IFileManager::Get().Delete` + `(saved account deleted=0/1)`。`OnLoginClicked` 若 checked
+    且非空 → 再存 + 日志 `LOGIN: saved account on login = 1 (len=N)`，然后照旧 → 二级密码。`NativeConstruct` 读到文件非空 →
+    `IdBox->SetText(...)`、`SaveAccountCheck->SetIsChecked(true)` + 日志 `LOGIN: saved account restored (len=N)`（只写长度）。
+    文件不存在时默认仍 unchecked / 空账号（原 `#SETCHECK 0`）。
+  - **服务器列表 退出** → 日志 `LOGIN: server list exit clicked -> QuitGame` + `UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(),
+    EQuitPreference::Quit, false)`（`KismetSystemLibrary.h:649`）；PIE 里只停 PIE，编辑器 pid 3664 仍 running。
+  - **RunPanelCheck 两次实测 FAIL → 状态化修正**：原断言 `!SaveCheck->IsChecked()` 与 `Id->GetText().IsEmpty()` 只在默认态成立
+    （恢复态 `LOGIN_PANEL: FAIL failures=1 | FAIL id edit box missing/secret/not empty`；unchecked 后仍保有输入文本时又
+    `FAIL id edit box non-empty without a matching saved account file`）。最终：SaveCheck 必须存在；若 checked 且 Saved 文件存在非空 →
+    文件文本 == `LoginIdBox` 文本（否则 `save-account checked: saved account file does not match LoginIdBox`）；id 编辑框只查存在 + 非 secret；
+    INFO `保存账号 checkbox unchecked` → 动态 `unchecked` / `checked (saved account restored)`。
+  - **实测（L_Login 浮窗 PIE + SlateInspector）**：`login_scene_check` → `LOGIN_SCENE: PASS`（62 actor）；初始 `login_panel_check` →
+    `LOGIN_PANEL: PASS failures=0 | INFO state server-list … 保存账号 checkbox unchecked`。Snapshot → 连接 `b106` → Click → 登录面板
+    textbox `tb17`(1245,662 120×21) / 密码 tb19 / checkbox `cb5` / 游戏官网 b108 / 账号注册 b109 / 登录 b110 / 取消 b111 disabled。
+    `Type {"ref":"tb17","text":"lxjtester","submit":false}` → Snapshot `textbox "lxjtester" [focused]` → Click cb5 →
+    `LOGIN: save account checkbox = 1 (persisted=1, len=9)`、文件 `[lxjtester]` 9 B、Snapshot `checkbox [focused, checked]`。
+    Click b108 → 日志 `button site clicked -> https://mx.moyoi.cn/index.html`（同时刻新起 msedge 进程 → 浏览器被调起，观察）；Click b109 第一次无日志
+    （URL 打开后 PIE 失焦）→ `Saved/scratch/lxj561_focus_pie.py`（BringWindowToTop）→ 再 Click → `button register clicked ->
+    http://passport.moyoi.com/reg.ftl`。StopPIE → StartPIE → `saved account restored (len=9)`（05:42:55 / 05:43:19）→ Snapshot（PIE 窗 ref 变
+    `w15`）`textbox "lxjtester"`、`checkbox [checked]`（cb6）→ `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state server-list;
+    … 保存账号 checkbox checked (saved account restored)`。点 登录 b132 → `saved account on login = 1 (len=9)` + `button login -> second password`；
+    `login_panel_check` → `INFO state second-password` PASS。Stop/Start → 连接 → 点 checkbox 取消 → `saved account deleted=1`、文件消失、
+    `login_panel_check` PASS（`state connect-dialog; … checkbox unchecked`；文本仍 lxjtester 属正常）。再 Stop/Start → Snapshot 连接后 →
+    账号框空、checkbox unchecked（tb29/cb8）→ 默认态 PASS；重新 Type+check → 截图 `Saved/Screenshots/LXJ561_login_saved_account.png`
+    （1,655,071 B，1286×760：连接面板 账号 lxjtester、保存账号已勾选）。
+  - **退出实测**：StartPIE → server list → Click `退出`（b168）→ `LOGIN: server list exit clicked -> QuitGame`（05:44:41）→
+    `login_panel_check` → `LOGIN_PANEL: FAIL no PIE world (start PIE on L_Login first)`（预期=PIE 真停）→ Status `editor running (pid 3664)`、
+    level `L_Login`。随后 `lxj540_restore_view.py` → L_CharSelect loaded=True actors=62 camera 2624,-1853,156；`select_scene_check` →
+    `SELECT_SCENE: PASS failures=0`；`Saved/LXJLoginAccount.txt` 已删除（测试 dummy `lxjtester`，无真实凭据）；`log_scan RESULT 0`。
+  - **自己探针失误 1 条**：shell 里解析的 连接 ref 为空，Click args 写成 `{"ref":""}` → 返回 false + 日志 warning
+    `SlateInspectorToolset: Could not resolve ref ''`；重解析 b176 后正常。`Assets/Map/log_allowlist.json` 追加该 pattern（count 1，
+    recorded 2026-12-26，同类 w3/w4/w103），改后 `log_scan RESULT 0`（保留原 CRLF，diff 2 行）。
+  - 文档：`Docs/CREATION-SCENE-RESEARCH.md` §54、`Docs/CREATION-PLAN.md` LXJ-561 条、本卡 done、本 §603。**未改 UE 关卡/资产/其他源码**。
+- **官方机制三问**：① 机制 = `UKismetSystemLibrary::LaunchURL(const FString&)`（打开默认浏览器）、`FFileHelper::SaveStringToFile/LoadFileToString`
+  （`ForceUTF8WithoutBOM`）+ `IFileManager::Get().Delete`（`Saved/LXJLoginAccount.txt`）、`UKismetSystemLibrary::QuitGame(WorldContext,
+  SpecificPlayer, EQuitPreference::Quit, false)`；SlateInspector 的 `Snapshot/Click/Type/Screenshot` 做验证；
+  ② 名字 = `LaunchURL`、`QuitGame`、`EQuitPreference::Quit`、`FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM`、`LoginSavedAccountFilePath`、
+  `Saved/LXJLoginAccount.txt`；③ 差 = LXJ-555 时 site/register/save 只日志、exit 只日志；现在官网/注册真的调官方站点链接、保存账号真的有文件
+  读写并在新 PIE 恢复、退出真的 QuitGame。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 实测：Live coding succeeded 13:41:12（之后 13:43:18 / 13:44:17 也 succeeded；pid 3664 不变）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_panel_check.py
+# 默认：LOGIN_PANEL: PASS failures=0 | INFO state server-list; … 保存账号 checkbox unchecked …
+# 恢复态：LOGIN_PANEL: PASS failures=0 | INFO state server-list; … 保存账号 checkbox checked (saved account restored) …
+# 取消勾选后：LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; … 保存账号 checkbox unchecked …
+# Slate：Snapshot {"ref":""} → Click 连接 → Snapshot → Type {"ref":"tb17","text":"lxjtester","submit":false} → Click checkbox
+#   日志 LOGIN: save account checkbox = 1 (persisted=1, len=9)；Saved/LXJLoginAccount.txt == lxjtester
+#   Click 游戏官网/账号注册 → 日志带 URL；StopPIE→StartPIE → 日志 LOGIN: saved account restored (len=9)
+#   → Snapshot checkbox [checked]、textbox "lxjtester"；Click 登录 → LOGIN: saved account on login = 1 (len=9)
+#   → 取消勾选 → LOGIN: save account checkbox = 0 (saved account deleted=1)；退出 → LOGIN: server list exit clicked -> QuitGame
+#   → login_panel_check → LOGIN_PANEL: FAIL no PIE world (start PIE on L_Login first)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect … actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+### 覆盖与盲区
+
+- **覆盖**：官网/注册按钮真的调用官方官网链接与注册链接（日志）；保存账号文件写/读/删、勾/取消、登录时再写、新 PIE 自动恢复 IdBox + checkbox；
+  默认态（无文件）仍空账号 unchecked；退出按钮真的 QuitGame → PIE 停而 editor 仍活；`RunPanelCheck` 默认态 / 恢复态 / 取消态都 PASS；
+  截图 1 张；恢复 `L_CharSelect`；`log_scan 0`（自己的空 ref 探针 warning 加 allowlist）；preflight ready；pid 3664 不变。
+- **盲区**：URL 来源是官方公开启动器页链接，**不是恢复出的 `MT_BtnCNFunc` 原函数**（可能参数/落地页差）；没验证跳转后页面内容；
+  保存账号位置/格式是工程自选（原 `MT_CheckBoxIDSaveFunc` 的实际写盘未知）；只存账号名（无密码/二级密码）；
+  没有网络登录/账号校验/二级密码校验（仍 blocked）；`取消` 仍 disabled（owner 02 截图 & 原断言）；
+  `QuitGame` 在 PIE 只停 PIE（不关编辑器）；浏览器是否真开只以「新 msedge 进程同一秒出现」观察（`LaunchURL` 无返回值，未再看窗口标题/URL）。
+  `lxjtester` 是 dummy，测试后 `Saved/LXJLoginAccount.txt` 已删。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：把二级密码键盘从 UImage 命中升成 `UButton.OnClicked`（现在重启窗已过；需一次 UCLASS 布局变 → `editor_restart.py` 合法流程）或继续
+   其他登录边界行为（如保存账号恢复后的清空/账号编辑框文字等已经验证）。
+2. `audio_event_mapping`（研究区 dispatch ready、尚无卡：SoundList SNDIDX→文件映射 + BEFF #SOUNDNUM；需先写资料表与任务卡）。
+3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义（LXJ-549）、选角「连接」进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。
+
+> 更正：`mp3_playback`（LXJ-462）已于 2026-12-12 完成（`798959a`，12 条 canonical WAV → USoundWave，官方导出逐字节 PASS）；前面几个候选表把它写成「ready 未开工」是旧信息；`video_playback` LXJ-463 探针完成、owner 12-15 搁置。不再列为 ready。
