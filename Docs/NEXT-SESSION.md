@@ -17077,3 +17077,103 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 3. `mp3_playback`：`Docs/tasks/LXJ-462-mp3-pcm-import.md` 已 ready 未开工；`audio_event_mapping`：研究区 ready、尚无卡。
 4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的
    玩家外观、多角色 5 槽/删除/持久化、打包/cook。
+
+## 597. LXJ-555 完成：登录前 UI 补齐——登录条 + 16+ 徽标 + 连接面板 IDDlg_N3（2026-12-26）
+
+### 结论
+
+- **LXJ-555 完成（登录前 UI 补齐：登录条 + 16+ CADPA 徽标 + 连接面板 `IDDlg_N3` 的 保存账号 / 游戏官网 / 账号注册）**：
+  - owner 2026-12-26 同意按建议继续，并授权用桌面官方《新墨香》安装（`C:\MoyoI\新墨香`）做参照（账号凭据只用于将来的真机对照，未写进任何文件/日志）。
+  - **新版官方参照可解**：live 2026 `Image/InterfaceScript/IDDlg_N3.bin`（sha `9f399962…`，decoded 2438 B）→ `Assets/UI/login_ui/IDDlg_N3.decoded.txt`
+    + `login_ui_layout.json`：196×150 `MT_LOGINDLG`（`#POINT 412 279 196 150`、OFFSET 0 −30、plate 702,0–898,150、caption 0,0,196,20）；
+    标签 账号 @ (20,32,30,18) / 密码 @ (20,60,30,18)；editbox (58,31,120,21)/(58,59,120,21)；登录/取消 (37,114)/(107,114) 56×19；
+    **上置按钮** `MT_BTN_SITE` (25,−30,70,21) / `MT_BTN_REGIST` (102,−30,70,21)，atlas normal/over (700,692)-(770,713)、press (700,734)-(770,755)，
+    文本 1198 游戏官网 / 1199 账号注册（CN2025 image_msg 已有）；**`MT_CB_IDSAVE` checkbox (24,86,16,16)**，`#CHECKIMAGE` page 201
+    (751,18)-(769,36) 选中 / `#CHECKBOXIMAGE` (751,0)-(769,18) 未选 / `#SETCHECK 0`；文本 1698 保存账号（只在 live 2026 image_msg，
+    CN2025 image_msg 无）；#FUNC MT_BtnCNFunc / MT_CheckBoxIDSaveFunc。`image_path` 第 201 行 = `./image/2D/6.tif`
+    → 固定 CN2025 `Image/2D/6.tif`（sha `47d0bd0f…`）裁 18×36 条 `T_LoginCheckbox.png`（上=未选，下=选中）。
+    与 owner 02 截图像素测量（dialog 196×150、checkbox 16×16 @24,86、顶按钮 70×21 @y−30）逐项一致；旧 `IDDlg.bin`（197×150，标签 y42/74）对不上。
+  - **16+ CADPA 徽标**：owner 01 截图 (1319,47)-(1413,166) 裁 94×119 RGBA → `T_AgeBadge.png`（圆角 r8 几何 alpha 遮罩；无固定原图/alpha，记盲区）；
+    位置来自截图：内容坐标 top 23 / right margin 28 → 右上锚 (−28,23)、94×119。
+  - **实现**：
+    - `Tools/prepare_login_ui_n3.py`（`--check` 复算）→ 4 个文件，打印 `LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 labels y32/60 edit y31/59
+      top-buttons 2 … checkbox 16x16 @(24,86) text 1698 保存账号; T_LoginCheckbox 18x36; T_AgeBadge 94x119)`。
+    - `Tools/build_login_ui.py`（编辑器 AssetImportTask+TextureFactory，同 build_helper_ui.py）→ `/Game/UI/Login/T_LoginCheckbox`（18×36）、
+      `/Game/UI/Login/T_AgeBadge`（94×119），TEXTUREGROUP_UI / TMGS_NO_MIPMAPS / TC_EDITOR_ICON / sRGB → `LOGIN_UI_TEXTURES: PASS (2/2 textures, problems=0)`。
+    - `Source/LingXuJie/LXJLoginWidget.{h,cpp}`（UCLASS 布局变：新增 UPROPERTY `SaveAccountCheck` + UFUNCTION `OnSiteClicked/OnRegisterClicked/
+      OnSaveAccountChanged` → `editor_restart.py --action close --reason "UBT full build: ... LXJ-555"` → `bash Tools/build_all.sh --skip-level`
+      → `Result: Succeeded`（module 12:20:40）→ `EditorGuard.ps1 -Action restart` → pid 14840 → `SetupLayout`）：对话框 196×150；标签 y32/60；
+      editbox y31/59；新增 `LoginBarTop`/`LoginBarBottom`（T_LoginBarTop/Bottom，同 LXJ-506 的拉伸锚/偏移）；`LoginAgeBadge`（右上锚、alignment
+      (1,0)、(−28,23)、94×119）；`Button_Site`/`Button_Register`（游戏官网 / 账号注册，新 atlas rect，Clicked → 只 UE_LOG，不联网不开浏览器）；
+      `LoginSaveAccount`（`UCheckBox`，style 用 T_LoginCheckbox 未选/选中两区，16×16，默认未选）+ `LoginSaveAccountText` 保存账号 @ (43,84)；
+      `OnSaveAccountChanged` 只写日志（无账号持久化）。`RunPanelCheck` 改 196 几何 + 新断言（两个上置按钮 text/placement/binding、`LoginSaveAccount`
+      默认未选 + 16×16 + 贴图 brush、保存账号文本、登录条 brush/锚、`LoginAgeBadge` 贴图/锚/位置）与新 INFO 行。
+  - **验证**：`login_panel_check.py` → `LOGIN_PANEL: PASS failures=0 | INFO dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码
+    @y32/60; editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; top buttons 游戏官网/账号注册; 保存账号 checkbox
+    unchecked (16x16 @24,86); LoginBarTop/Bottom; LoginAgeBadge 94x119 @top-right (-28,23) |`。PIE 真实 Slate（Snapshot w4）：`checkbox [unchecked]`
+    → Click → `checkbox [focused, checked]` → 日志 `LOGIN: save account checkbox = 1 (widget state only, not persisted)`；Click site b50 →
+    `LOGIN: button site clicked (official URL not resolved; no browser)`；再 Click 回 unchecked（默认）。截图 `LXJ555_login_pie.png`
+    （1,654,413 B，1286×760：登录条 + 16+ 徽标 + 游戏官网/账号注册 + 196×150 新面板 + 保存账号）；`LXJ555_login_checked.png`
+    （1,659,817 B，保存账号已勾选，✓ 可见）。`LOGIN_SCENE: PASS failures=0 … actors=62`；`SELECT_SCENE: PASS failures=0 … actors=62`；
+    `StopPIE` → `lxj540_restore_view.py` → L_CharSelect 62 actors camera 2624,-1853,156；`Status.ps1` pid 14840 / L_CharSelect 62 / camera
+    2624,-1853,156 / windows none；`log_scan RESULT 0`。
+  - 文档：`Docs/CREATION-SCENE-RESEARCH.md` §51、`Docs/CREATION-PLAN.md` LXJ-555 条、`Docs/SCENE-ARCHITECTURE.md` 3.1 `L_Login` HUD 列、
+    任务卡 done。无新 lesson。
+- **官方机制三问**：① 机制 = 官方 `UUserWidget` WidgetTree 的 `UCheckBox` + `FCheckBoxStyle`（`T_LoginCheckbox` 未选/选中两区）、`UButton` +
+  atlas `FSlateBrush`/`ButtonStyle`、`UImage` 整图贴图（登录条 / 徽标）、`AssetImportTask+TextureFactory` 导入 UI 贴图
+  （`TEXTUREGROUP_UI`/`TMGS_NO_MIPMAPS`/`TC_EDITOR_ICON`）、UCLASS 布局变走 UBT 全编；② 名字 = `IDDlg_N3`、`EslateCheckBoxType::CheckBox`、
+  `FCheckBoxStyle::SetUncheckedImage/SetCheckedImage`、`UCheckBox::SetWidgetStyle/SetIsChecked/OnCheckStateChanged`、`LoginSaveAccount`、
+  `Button_Site/Button_Register`、`LoginAgeBadge`、`LoginBarTop/Bottom`；③ 差 = LXJ-523 的旧 IDDlg（197×150、标签 y42/74、无三件套）→ 新 N3 几何
+  + 上置两按钮 + 保存账号 + 登录条 + 16+ 徽标。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+py Tools/prepare_login_ui_n3.py --check
+# 实测：LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 labels y32/60 edit y31/59 top-buttons 2 (游戏官网/账号注册) checkbox 16x16 @(24,86)
+#       text 1698 保存账号; T_LoginCheckbox 18x36; T_AgeBadge 94x119)
+bash Tools/uepy.sh Tools/build_login_ui.py
+# 实测：LOGIN_UI_TEXTURES: PASS (2/2 textures, problems=0)（T_LoginCheckbox 18x36 / T_AgeBadge 94x119；lod_group UI / no mip / TC_EDITOR_ICON / sRGB）
+# UCLASS 布局变：py Tools/editor_restart.py --action close --reason "UBT full build: LXJLoginWidget UCLASS layout ... LXJ-555"
+#   → bash Tools/build_all.sh --skip-level → Result: Succeeded（module 12:20:40）
+#   → powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action restart（pid 14840）→ Tools/SetupLayout.ps1
+bash Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+# PIE：StartPIE {options:{playMode:PlayMode_InEditorFloating,warmupSeconds:3}} → 窗口 w4
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测：LOGIN_PANEL: PASS failures=0 | INFO dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60;
+#       editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; top buttons 游戏官网/账号注册;
+#       保存账号 checkbox unchecked (16x16 @24,86); LoginBarTop/Bottom; LoginAgeBadge 94x119 @top-right (-28,23) |
+# SlateInspector Snapshot → checkbox [unchecked] → Click cb1 → Snapshot → checkbox [focused, checked]
+#   日志：LOGIN: save account checkbox = 1 (widget state only, not persisted)；Click b50 → LOGIN: button site clicked (official URL not resolved; no browser)
+# Screenshot → Saved/Screenshots/LXJ555_login_pie.png（1,654,413 B）/ LXJ555_login_checked.png（1,659,817 B）
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 14840 / /Game/Maps/L_CharSelect 62 actors / camera 2624,-1853,156 / windows none
+```
+
+### 覆盖与盲区
+
+- **覆盖**：IDDlg_N3 解码 + 布局 JSON + 文本（live 2026 参照）；checkbox 图集裁片（CN2025 page 201=6.tif 18×36）+ 16+ 徽标裁片；两张贴图导入与
+  属性读回；登录面板 196×150/标签/编辑框/上置两按钮/保存账号 checkbox/登录条/徽标读回；保存账号真实 Slate 切换与日志；site 点击日志；
+  PIE 截图（unchecked/checked）；`LOGIN_SCENE` 回归；`SELECT_SCENE` 回归；恢复 L_CharSelect；`log_scan RESULT 0`。
+- **盲区**：IDDlg_N3、live `image_msg` 1698 是 owner 授权的新版官方 live 参照，不是 CN2025 固定载荷（CN2025 无 IDDlg_N3、无 1698）；
+  16+ 徽标由 owner 截图裁出，圆角 alpha 为几何遮罩近似，无固定原图/alpha；MT_BtnCNFunc 真实 URL/打开浏览器行为未解（点击只记日志）；
+  MT_CheckBoxIDSaveFunc 的账号保存/回填/持久化未解（只切状态 + 日志，不写盘）；Cancel 仍 disabled；服务器列表 / 二级密码 / 启动器不在本卡；
+  未逐像素对照整屏；未做打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：服务器列表对话框（owner 01：标题 服务器列表 / 表头 服务器名称 / 4 行 / 连接·退出；`ServerListDlg.bin` blocked，只能按截图）；
+   二级密码数字键盘（owner 04；`NumberPad.bin` blocked）；启动器（owner 03，`skin.txt` 8 控件 + htmlview，独立程序，未做）。
+2. `character`：Cancel 语义（`MT_ExitBtnFunc`）；保存账号持久化 / 新按钮真实 URL（需更多固定/live 证据）。
+3. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
