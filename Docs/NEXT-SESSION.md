@@ -18008,3 +18008,47 @@ py Tools/retro.py check
   LXJ-549、选角进世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook 完整回归），新建卡后再做；
   2) `audio` 运行时规则仍 blocked（LXJ-563 只落数据表）；3) 可考虑小卡：修 `/Game/Moxiang/Skeletal/Characters/m_character_stand`
   的 3 个 SM6 材质 warning（如属旧资产，先确认是否原包已有）。
+
+## 607. LXJ-565 完成：删掉 3 个无引用实验材质 → Shipping cook 6 warnings → 0（2026-12-26）
+
+### 结论
+
+- **LXJ-565 完成（character，owner「继续」后接 §606 候选 3）：删掉 3 个无引用实验材质，Shipping cook 从 `Success - 0 error(s), 6 warning(s)` 变为 `Success - 0 error(s), 0 warning(s)`。**
+  - 只读基线（`Saved/scratch/lxj565_probe.py` → `lxj565_probe_out.txt`）：3 个 Material 都存在；`AssetRegistry.get_referencers(pkg, AssetRegistryDependencyOptions(True, True))` 全 0；`M_LowSet_Armor_rot90/uvswap` 只依赖 `T_m_moomyung`（deps=1），`M_Char_m_moomyung_dds` deps=0；`/Game` 21865 资产里没有别的同名。来源是 2026-11-30 的 `Saved/scratch/{moomyung_dds,rot90_test,uvswap_test}.py`（LXJ-491 已判实验残留、无引用）。
+  - 删除（官方路径）：备份 3 个 uasset 到 `Saved/scratch/lxj565_backup/` → `bash Tools/uepy.sh Saved/scratch/lxj565_delete.py` → `unreal.EditorAssetLibrary.delete_asset`：3 次都 `first=True`、`exists_after=False`、`TEX_KEPT True`；磁盘文件实测 `Test-Path=False`。官方机制：`UEditorAssetSubsystem::DeleteAsset`（`Engine/Source/Editor/UnrealEd/Private/Subsystems/EditorAssetSubsystem.cpp:795-814` → `ObjectTools::ForceDeleteObjects`），`UEditorAssetLibrary::DeleteAsset` 转发（`Engine/Plugins/Editor/EditorScriptingUtilities/Source/EditorScriptingUtilities/Private/EditorAssetLibrary.cpp:339`）。没有触发 `collect_garbage` 重试。
+  - allowlist：`Assets/Map/log_allowlist.json` 删 3 条（`M_Char_m_moomyung_dds.uasset: Failed to compile Material` / `M_LowSet_Armor_rot90...` / `M_LowSet_Armor_uvswap...`，-18 行）；`py -m json.tool` exit 0；再 grep 0 条。
+  - 重打验证：17:56:05 `py Tools/editor_restart.py --action close --reason "LXJ-565 packaging: ..."`（ledger 1/60min）→ `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping` exit 0（Shipping exe 172,993,024 B、165.0 MB）→ `Saved/Logs/package_cook.log`（17:57:08，811 行）`Failed to compile Material` 0、`Warning:` 0、材质名 0 提及、summary `Success - 0 error(s), 0 warning(s)`，cook 总包数 1776→1773，manifest 四张 umap 仍在 → `EditorGuard.ps1 -Action restart`（MCP 17:57:30）→ 新 editor pid **12372** → `SetupLayout.ps1` → `uepy.sh Saved/scratch/lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4` → `select_scene_check.py` → `SELECT_SCENE: PASS failures=0 ... actors=62`。
+  - 重启后 `uepy.sh Saved/scratch/lxj565_postcheck.py` → `POST_ASSET_EXISTS ...=False ×3`、`POST_TEX_EXISTS True`、`POST_TOTAL_ASSETS /Game: 21862`（21865-3）、`POST_NAME_HITS 0`。唯一入库改动 `Assets/Map/log_allowlist.json`（+ 本卡/文档）；未改 C++/关卡/配置/其它资产。
+  - **过程中的假阴性**：`package_cook.log` 是 **UTF-16LE BOM**（FF FE）；最初写的 bash `grep -a` 返回 0 是编码不匹配的假阴性。改用 `iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep ...` 后：`failed=0 / warn=0 / success=1 / names=0`（`Saved/scratch/lxj565_cookcheck.sh`），与 .NET `ReadAllLines` 的结果一致。卡里的验收命令已改成 iconv 版。已加 retro **L129**（workflow，documented，measured），`WORKFLOW-CORE.md` 129 lessons。
+- **官方机制三问**：① 官方删除编辑器资产 = `UEditorAssetSubsystem::DeleteAsset` → `ObjectTools::ForceDeleteObjects`；引用查询 = `IAssetRegistry::GetReferencers`；② 名为 `UEditorAssetSubsystem::DeleteAsset` / `UEditorAssetLibrary::DeleteAsset` / `ObjectTools::ForceDeleteObjects` / `IAssetRegistry::GetReferencers`（Python：`unreal.EditorAssetLibrary.delete_asset`、`get_referencers`）；③ 上一轮只是把这 3 个警告加进 allowlist、坏资产还留着；本块真删掉资产并移除 allowlist，让 cook 不再编译坏图（`M_LowSet_Armor_*` AppendVector input A 缺失、`M_Char_m_moomyung_dds` TextureSample 缺贴图）。
+
+### 验证（可复制）
+
+```bash
+# Git Bash，cwd = 仓库根（C:\Users\tk\Desktop\lingxujie）
+for n in M_Char_m_moomyung_dds M_LowSet_Armor_rot90 M_LowSet_Armor_uvswap; do
+  test ! -e "Content/Moxiang/Skeletal/Characters/m_character_stand/Materials/$n.uasset" && echo "GONE $n"; done
+# 实测 3 行：GONE M_Char_m_moomyung_dds / GONE M_LowSet_Armor_rot90 / GONE M_LowSet_Armor_uvswap
+test -e Content/Moxiang/Skeletal/Characters/m_character_stand/Textures/T_m_moomyung.uasset && echo TEXTURE_KEPT
+# 实测：TEXTURE_KEPT
+grep -c 'M_Char_m_moomyung_dds.uasset: Failed to compile Material' Assets/Map/log_allowlist.json
+# 实测：0（grep 无匹配 exit 1；M_LowSet_Armor_rot90/uvswap 同样 0）
+iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep -c 'Failed to compile Material'
+# 实测：0（必须 iconv，UTF-16LE BOM；直接 grep -a 会假阴性）
+iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep 'Success - 0 error(s), 0 warning(s)'
+# 实测：LogInit: Display: Success - 0 error(s), 0 warning(s)
+iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep -c 'Warning:'
+# 实测：0
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+```
+
+- 本轮原始输出：`Saved/scratch/lxj565_probe_out.txt`（`refs=0`）、`lxj565_delete_out.txt`、`lxj565_postcheck_out.txt`、`lxj565_select_check.txt`、`lxj565_cook_utf8.txt`（iconv 转码后的 cook 日志）、`Saved/Logs/package_cook.log`（17:57:08）。
+- 其它门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/editor_restart.py --status` → `restarts in the last 60 minutes: 1 (limit 3)`（17:56:05 close）。
+
+### 覆盖与盲区
+
+- **覆盖**：3 个材质 AssetRegistry hard+soft 引用为 0（含 `/Game` 21865 资产的同名路径扫描）；删除后 uasset 磁盘文件不存在、贴图保留、重启后编辑器内 exists=False、资产数 21865→21862、名称命中 0；allowlist 3 条移除且 JSON 合法；Shipping cook `0 error(s), 0 warning(s)`（warnings 0、失败编译 0、名字提及 0、总包数 1776→1773）；重启后 L_CharSelect 62 actors、camera 2624,-1853,156、select_scene_check PASS；log_scan/preflight/audit_tooling/audit_data/harvest_skill/retro 门禁。
+- **盲区**：`get_referencers` 只覆盖 AssetRegistry 能解析的引用；已 `git grep` Source/Config/Tools/文档无其它引用（`Saved/scratch` 旧实验脚本只是来源记录，不入库），但非注册表式的同名 `load_asset` 字符串不能完全证明不存在；只验证 Shipping SM6 cook，未验证其它平台/配置；未重跑打包客户端 UI 链路（LXJ-564 已验，本轮未改 C++/关卡/配置）；未逐项查看 Shipping 运行画面。这 3 个材质确由旧 scratch 脚本生成（非原始包资产）。
