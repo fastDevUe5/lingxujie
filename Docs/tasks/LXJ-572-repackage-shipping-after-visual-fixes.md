@@ -60,7 +60,7 @@ Get-Item Saved/Package/Shipping/Windows/LingXuJie/Content/Paks/LingXuJie-Windows
 
 ## 结果（≤5 行）
 
-- 提交：`<见 git log>`；验收：`PACKAGE FRESH`、三 check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`。
+- 提交：`139b178`；验收：`PACKAGE FRESH`、三 check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`。
 - 根因：启动器拉起的是 17:57 旧 Shipping pak（早于 103 全部视觉修复）；用当前 Content 重烤 23:51:31（0 err 0 warn）；真启动 Shipping 截图 `LXJ572_shipping_login_fixed.png`：灯笼左右柱+顶角、酒旗白、匾「天安樓」/门「酒店」正向。
 - 防再犯：新增 `Tools/check_package_freshness.py` 门禁 + `AGENTS.md` 0d（启动器验收前必须 FRESH，最后真启动截图）。
 - 盲区：只验 L_Login 首屏；未重走登录链；mtime 门禁不证字节（这次用真启动图补）。
