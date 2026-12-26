@@ -18242,3 +18242,35 @@ py Tools/audit_data.py                                                          
 
 - **覆盖**：固定 STM UV + 固定 DDS 像素（四向对照）+ ue_import PNG 同向 + UE StaticMeshDescription 读回 TEXCOORD + 渲染截屏 G 通道相关；改后干净视口逐字读「酒/店/天安樓」；三 scene check / log_scan / preflight。
 - **盲区**：其余 16 组按 97 默认未逐组对照；未逐像素；未打 Shipping；未跑 RunTests（无 C++）。灯笼簇遮挡右「店」属 LXJ-570，另题。
+
+## 613. LXJ-570 完成：灯笼簇根因 = 已在模型空间的 rigid piece 又乘一次 mesh-local NODE_TM（18 件全中，只 light00）；重导 SK+Anim、三图重建，灯笼归位「酒店」不再被挡
+
+### 结论
+
+- **LXJ-570 完成（character；续 LXJ-571 后）——「灯笼簇在右下、盖住『店』」的根因是 `login_light00` 的 18 个 rigid piece 顶点已经在模型空间（raw 质心 ≈ anim `node_matrix` 世界平移，≤34cm；灯笼挂在各自 Bone 下约 65cm），但 `export_mod_gltf.needs_chunk_transform()` 只看 `|center|<1000cm` 误判成 chunk-local，`prepare_103_prop_anim.py` 把 mesh-local `node_tm` 又乘了一次 → 灯笼被甩成顶中/右下两簇。** 现在 raw 质心与 anim node_matrix 平移差 <50cm 的 rigid piece 跳过 NODE_TM（只命中 light00 的 18 件）。修后 `LXJ570_login_clean.png`：左柱 4、右柱 4、两个顶角各 1 盏，门「酒」「店」完整可见、字仍正向。
+  - **定位证据**：`Saved/scratch/lxj571_chunk_transform_probe.py`：light00 18 件 rawC↔worldT dmax 0.0–34.0（多数 0–1.4）；`login_tree00` 的 needTM=True 件 54.2–1736；`20_horse_01/02` add 71.0/62.3 → 阈值 50cm 只改 light00。glTF FK（`lxj570_gltf_fk.py`）+ PIE 骨骼探针：Bone13/01 顶角屏幕 (379,190)/(900,189)，Bone21/31 中柱 (488,354)/(791,354)，Bone12/25 底 (489,511)/(839,503) —— 骨骼就是参考 01 的左右柱+顶角排布。改前渲染 p14 中心 gltf(3.27,8.91,2.32) → 屏幕 (527,65) 等正是顶中/右下簇（等于 raw 被误变换后的位置）。改前干净截图 `Saved/Screenshots/LXJ571_login_clean.png`，改后 `LXJ570_login_clean.png`。
+  - **修复**：`Tools/prepare_103_prop_anim.py` `build_model`：在 `not mesh['bone_records'] and static.needs_chunk_transform(mesh)` 内取 `anim_objects[mesh['index']]['node_matrix'][12..14]` 与 raw 质心 max-abs 差 <50.0 → 跳过 `transform_points/transform_normals(node_tm)`，计 `already_world_skipped_chunk_transform`（light00=18，其余 6 个模型=0）；`verify_bind_geometry` 对 light00 用 `__NO_TM__` 前缀让 static 参照也跳过它（static 参照与原 static 导出共用同一个误判 heuristic）。`py Tools/prepare_103_prop_anim.py` 后只有 `login_light00.gltf` 数据变（sha 0fd86f2b1af2…，246074B），其余 6 个 gltf sha 不变；`--verify` PASS。
+  - **重导/验证**：编辑器内删旧 `login_light00` 的 5 个 skeletal assets（SK/Anim/Skeleton/PhysicsAsset/自动材质）→ `build_login_scene.py` 从新 gltf 重导 SK+Anim（created anims=1，slot changed=1 → M_LZ_103_PROP_103_DACO00）→ `build_select_scene.py` → 默认 L_CharMake builder → 三 check PASS（anim=11/11 static=25/25）。PIE 截图 **`Saved/Screenshots/LXJ570_login_lantern_and_text_fixed.png`**（1286×760，1,686,247B）。动效还在：PIE 相隔 1.2s 两帧（`lxj571_animshot1/2.png`）左柱/右柱/顶左/顶右区域 3184/4206/3660/2623 px 变化，门/匾区域 0 px → 灯笼在动、字不动。最终 editor = L_CharSelect（62 actors，cam 2624,-1853,156 yaw0.3 pitch−6.4）。
+  - **插曲（allowlist 均已查清）**：删旧 skeletal assets 时旧 actor 还引用被删的 AnimSequence/Skeleton → `LogAnimation: Invalid animation skeleton` ×1；随后首次载入 L_CharSelect 解析同路径重建资产 → `previously missing package …login_light00` ×2（各一次，之后 3 check + PIE 不再出现）；collision advice 16→24（本轮 3 图重建/检查/恢复加载的保存）。
+  - **盲区**：材质/贴图本轮未改（仍 `M_Moxiang_Building_Masked` + `/Game/Replica/Texture/Map/103_daco00__tif`，has_vertex_colors=False）——材质是否 100% 还原未改也未证，本轮只证「位置簇」根因；`export_mod_gltf.needs_chunk_transform` 的旧 heuristic 没改，static `Saved/CharMakeProps/gltf/login_light00.gltf` / 旧 `SM_LZ_103_PROP_LOGIN_LIGHT00` 仍是错位（场景不用它，animated 走 SK），以后若用 static 导出会再踩；未跑 RunTests（无 C++）；未逐像素、未打 Shipping。LXJ-571 的 16 组 arch UV 盲区不变。
+- **官方机制三问**：① 原作 = MOD `NODE_TM` 对 chunk 局部顶点做一次 scale→rotate→translate（挂在 bone 下）；UE = 每个 rigid piece weight 1 到父 joint 的 SkeletalMesh（Interchange glTF→SK+AnimSequence），skin 绑定时 `world_bind * IBM == identity`；② 名 = `export_mod_gltf.needs_chunk_transform` / `transform_points` / `transform_normals`、`anim.parse_mod` 的 `node_matrix`、`INTERCHANGE` glTF SkeletalMesh；③ 差 = 用「|center|<1000 就当 chunk-local」的启发式对 bone-parented、顶点已在模型空间的 light00 是假阳性 → 改为「raw 质心 ≈ anim node_matrix 世界平移（<50cm）则不乘 NODE_TM」。
+
+### 验证（可复制）
+
+```powershell
+py Tools/prepare_103_prop_anim.py --verify                                # PROP_ANIM: PASS models=7 animated=11 static=25
+py Tools/preflight.py                                                     # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py    # LOGIN_SCENE: PASS ... anim=11/11 static=25/25
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py   # SELECT_SCENE: PASS ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                           # RESULT: 0 problem(s) worth reading
+py Tools/audit_data.py                                                            # skill doc : matches FIXED_PAYLOAD_17
+```
+
+- 证据/scratch：`lxj571_chunk_transform_probe.py`（rawC↔worldT 全表）、`lxj571_light_probe1.py`、`lxj570_gltf_fk.py`（骨骼 rest/frame0）、`lxj570_skin_probe.py`（28 primitives→18 个 use 到的 joint）、`lxj571_delete_light00_assets.py`（删旧 5 资产）、`lxj571_animshot1/2.png` + `lxj571_animdiff_mask.png`（动效两帧差）；输出 `Saved/scratch/lxj571_*`。
+- 截图：`Saved/Screenshots/LXJ571_login_before.png`（原倒字）→ `LXJ571_login_clean.png`（字正向，灯笼仍成簇）→ `LXJ570_login_clean.png`（最终干净视口，字正+灯笼各归位）；`LXJ570_login_lantern_and_text_fixed.png`（最终 PIE 1286×760）。
+
+### 覆盖与盲区
+
+- **覆盖**：raw 质心↔node_matrix 世界平移全表（阈值只命中 light00）+ 骨骼 FK/屏幕位置 + 改前渲染簇位置 + 改后干净/Clean 视口与参考 01 灯位/字位 + 两帧动画差 + 三 check + log_scan + preflight。
+- **盲区**：灯笼材质/贴图未动（旧受光管线），未证 100%；static 导出 heuristic 未改（场景不用）；未跑 RunTests（无 C++）；未逐像素、未 Shipping；其余 16 组 arch UV 仍按 97 默认未逐组对照。
