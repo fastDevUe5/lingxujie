@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-574 完成：L_Login 天幕左右灰带 = sky_creation00 quad x15549..22395 盖不住 FOV70 可见 x14926..23016；build_arch 里把 sky 绕中心 18972 沿 X 拉宽 1.25（scale (1.25,1,1)+loc(-4743,0,0)）→ 全幅蓝天；重三图+三 check PASS、重烤 Shipping 00:24:38、真启动截图无灰带。",
+  "status": "in_progress",
+  "phase": "LXJ-575 开工（owner：左右两边有剪拼感，贴图可能用得不对）：ray→103.stm 命中 bukkung_01 Object2165，v_stm 0.066..0.11（贴图顶部灰瓦圆瓦当）却被导出 1−v 采到底部绿粉砖带 → 檐口发绿；bukkung_01 改 RAW，重导重烤验证。",
   "last_completed": {
     "id": "LXJ-574",
     "file": "Docs/tasks/LXJ-574-login-sky-backdrop-width.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-574 完成（character；LXJ-573 之后还看到的最明显的非 NODE_TM 差异）：L_Login 天幕左右两条灰蓝带 = MX_LZ_SKY_CREATION00 是一张世界坐标单面 quad，mesh x 15549..22395（中心 18972 半宽 3423）、y=-7847；登录相机 y=-2070 FOV70 在该深度可见 x 14926..23016 → 各差~620 → 露出大气底色。证据：t3_arch_bounds_out.json、把 sky actor 临时移走 → 整屏浅蓝大气 t3_sky_hidden.png（带=缺天幕）、临时 scale 1.25+loc(-4743,0,0) → t3_sky_widened.png 无带。修：build_creation_scene.build_arch 的 sky_creation00 分支 set_actor_scale3d(1.25,1,1)+set_actor_location(-4743,0,0)（绕中心 18972，x→14864..23080）。重跑 build_login_scene / build_select_scene / charmake 默认 builder 全 PASS → 三 check PASS → editor_restart close（--force：本小时第 4 次 close，都是合法打包；保存内容框 Tab→不保存→Enter）→ Package.ps1 -Config Shipping exit0 Success - 0 error(s), 0 warning(s) → ucas 00:24:38 → EditorGuard restart → MCP 00:25:01 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping pid 5768 @00:25:41 窗 1442x932 → Saved/Screenshots/LXJ574_shipping_login_fixed.png（1,903,581B）全幅蓝天无灰带 → WM_CLOSE → restore L_CharSelect(62 actors cam 2624,-1853,156)。门禁：4 restarts in last hour → preflight blocked；等 23:45:44 那条过期（00:45:44 后）重跑 preflight → ready（未改 ledger）；log_scan 0；freshness FRESH by 3.0 min；audit_data matches；audit_tooling clean。仍没做：旧受光材质/整体偏亮、树花量略少、其余 16 组 arch UV 未逐组对照、VL 光照、相机拟合。只验 L_Login 首屏；未逐像素；无 C++。",
     "verified": "preflight ready (after 60-min restart window expired at 00:45:44); check_package_freshness PACKAGE FRESH by 3.0 min; LOGIN_SCENE_BUILD PASS, SELECT_SCENE_BUILD PASS, CHARMAKE_SCENE_BUILD PASS; LOGIN_SCENE PASS failures=0 actors=62; SELECT_SCENE PASS; CHARMAKE_SCENE PASS; log_scan RESULT 0; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling clean; package_cook.log Success - 0 error(s), 0 warning(s) + BUILD SUCCESSFUL; ucas mtime 2026-12-27 00:24:38; real Shipping launch pid 5768 @00:25:41 window 1442x932 -> Saved/Screenshots/LXJ574_shipping_login_fixed.png 1,903,581 B full blue sky (compare LXJ573_shipping_login_fixed.png grey bands); WM_CLOSE closed; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4; PIE off."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-575",
+    "file": "Docs/tasks/LXJ-575-bukkung01-uv-raw.md",
+    "objective": "prepare_creation_scene103_arch RAW_UV_SLUGS += bukkung_01；重生成 → --check PASS → 重导 SM → 三图+三 check → 重烤 Shipping → 真启动截图：檐口恢复灰瓦+圆瓦当、左右剪拼感消失。"
+  },
   "next_candidates": [
     {
       "scope": "character",
