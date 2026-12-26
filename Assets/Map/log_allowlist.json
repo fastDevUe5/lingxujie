@@ -2890,6 +2890,12 @@
    "reason": "2026-12-26 LXJ-569 UV pilot: after reimporting house00 a Screenshot was called with the previous session's args file Saved/scratch/lxj568_shot_args_login.json (ref w7); the current PIE window was w13 (Saved/scratch/lxj569_shot_args_uvfix.json). SlateInspectorToolset logged the unresolved ref and returned an error string; retried with w13 and captured LXJ569_login_uvfix_house00.png. Client-side stale ref, not a project defect.",
    "recorded": "2026-12-26",
    "count": 1
+  },
+  {
+   "pattern": "GetPolygonVertexInstances: PolygonID -1 doesn't exist",
+   "reason": "2026-12-26 LXJ-571 read-only UV readback probe: a default unreal.PolygonID() is -1; the first call to StaticMeshDescription.get_polygon_vertex_instances(PID(-1)) logged this one engine warning. The probe then constructed PolygonID(id_value=0) and read the real TEXCOORD_0 values (u,1-v) from the 2 door meshes. Client-side probe API usage error, not an asset defect.",
+   "recorded": "2026-12-26",
+   "count": 1
   }
  ]
 }

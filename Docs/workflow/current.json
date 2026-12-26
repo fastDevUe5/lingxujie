@@ -3,7 +3,7 @@
   "project": "LingXuJie",
   "updated": "2026-12-26",
   "status": "in_progress",
-  "phase": "LXJ-570 开工（owner：继续）：灯笼是 animated MOD prop login_light00（旧受光 M_Moxiang_Building_Masked，Replica 贴图，无 VCL），不是 arch。查 MOD 材质/flags/SELF_ILLUMIN/动画/贴图方向，按固定数据复刻。",
+  "phase": "LXJ-571 开工（owner：招牌和门上的字明显不对）：103 的 door00「酒店」、door01「天安樓」贴图按解码原样上下颠倒；当前 (u,1−v) 导出显示倒字 → 这两组改 raw STM (u,v)，重导 + 三图重建验证。",
   "last_completed": {
     "id": "LXJ-569",
     "file": "Docs/tasks/LXJ-569-arch103-uv-vflip.md",
@@ -12,9 +12,9 @@
     "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；ray-triangle hit -> py=165 obj=Object2204 slug=103_house00；texture sample -> raw=172,159,156 (grey tile) vs 1−v=132,65,16 (orange timber)；single house00 raw pilot -> LXJ569_login_uvfix_house00.png；commandlet -> LXJ569_UV_COMMANDLET: PASS + CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；restart MCP 19:31:14；SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；SELECT_SCENE PASS failures=0 actors=62；LOGIN_SCENE PASS failures=0 actors=62；CHARMAKE_SCENE PASS failures=0；RunTests.ps1 completed=23 failed=0 ALL TESTS PASSED 19:32:50；log_scan 0；preflight ready；pretest git diff = only 103_house00.gltf + 103_arch_colors.json + 2 tools + docs/lessons（其他19 gltf 回到 LXJ568 状态）；final screenshot LXJ569_login_final3.png 1682273 B；final editor L_CharSelect 62 actors camera 2624,-1853,156 yaw0.3 pitch−6.4。"
   },
   "next_task": {
-    "id": "LXJ-570",
-    "file": "Docs/tasks/LXJ-570-login-light00-prop-material.md",
-    "objective": "修 login 灯笼 prop login_light00：旧受光材质 M_Moxiang_Building_Masked + /Game/Replica/.../103_daco00__tif，has_vertex_colors=False；animated MOD (24 bones/20 channels/120f)。按固定 .mod 材质字段 + 97 VL 机制查清正确用法后改。"
+    "id": "LXJ-571",
+    "file": "Docs/tasks/LXJ-571-arch103-door-sign-uv.md",
+    "objective": "修 103 门帖（103_door00「酒店」）与匾额（103_door01「天安樓」）倒字：固定 DDS 为上下颠倒存储，逐组 UV 改 raw (u,v)（同 house00），重导这两组 SM、三图重建、PIE/editor 对照参考 01。"
   },
   "next_candidates": [
     {
