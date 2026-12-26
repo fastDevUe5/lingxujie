@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-573 完成（同类漏网）：login_tree00 6 片枝/花 + 两匹马 cargo add 仍被 needs_chunk_transform 误乘 NODE_TM → animated prop rigid piece 一律不乘（raw 本来就在模型空间，共 26）；重导 3 SK+Anim、三图重建、重烤 Shipping 00:17:15、真启动截图：马背影+cargo 完整、树回位。",
+  "status": "in_progress",
+  "phase": "LXJ-574 开工（owner：其它很多地方还不对）：L_Login 天幕左右灰带 = sky_creation00 单面 quad x15549..22395 盖不住 FOV70 可见 x14926..23016（各差~620）；天空 X 方向 1.25 倍绕中心 18972 拉宽 → 全幅蓝天。",
   "last_completed": {
     "id": "LXJ-573",
     "file": "Docs/tasks/LXJ-573-animated-props-node-tm-sweep.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-573 完成（character；owner「嗯，灯笼好像正常了，但其它很多地方还不对，看是否是类似的问题」）：是同一类。LXJ-570 的「raw 质心≈node_matrix <50cm」只是灯笼巧合；prepare_103_prop_anim 仍给 8 个 animated-prop rigid piece 多乘一次 mesh-local NODE_TM：login_tree00 6 片枝/花（Object16/tree04/Object18/tree01/Mesh01/tree07）+ 20_horse_01/02 2 个 cargo add。证据：t3_tree_piece_geo.py 5 片 raw bbox 中心离 bone 0–4cm、afterTM 269–1407cm；Object16 raw bbox 落地 y5..1165，afterTM 悬空 749..1910；horse add rawC (12,113,10)/(9,113,10) 在马背 → afterTM (82,116,74)/(79,115,67) 跑偏。修：animated prop 的 rigid piece 一律不乘 chunk NODE_TM（skipped 26=18+6+2，只 tree00/horse01/horse02 的 gltf sha 变）；verify 的 static 参照对 7 个动画模型都 __NO_TM__；删旧 3 stem skeletal assets（18 个）→ build_login 重导 3 SK+Anim → select/charmake 重建 PASS → 三 check PASS → editor_restart close（保存内容框 Tab→不保存→Enter；第一次误按 Tab 到取消已重来）→ Package.ps1 -Config Shipping exit0 cook Success - 0 error(s), 0 warning(s) → pak ucas 00:17:15 → EditorGuard restart → MCP 00:17:38 → SetupLayout → L_CharSelect → 三 check 再 PASS → 真启动 Shipping（Popen DETACHED pid 17944 @00:18:23 窗 1442x932）→ Saved/Screenshots/LXJ573_shipping_login_fixed.png（1,901,181B）：两匹马背影+两侧白 cargo 完整、樱树 6 片回位、灯笼/字仍对 → WM_CLOSE；恢复 L_CharSelect(62 actors cam 2624,-1853,156)。allowlist：Invalid animation skeleton 1→3 + 3 stems previously missing package ×2；log_scan 0、preflight ready、freshness FRESH。仍看到但未做：天幕左右灰带（sky_creation00 quad x15549..22395 盖不住 FOV70 在 y=-7847 的可见 x14926..23016）、旧受光材质/整体偏亮、其余16组 arch UV 未逐组对照、树花量略少（raw 已由 bbox≈bone 证明对；可能材质/光照/相机）。盲区：只验 L_Login 首屏；未逐像素；无 C++ 未跑 RunTests。",
     "verified": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25; plan skipped: login_tree00 6, 20_horse_01 1, 20_horse_02 1, login_light00 18, flowers 0; gltf sha changed only tree00/horse01/horse02; delete reimport: 3 created anims slots changed=2 each; LOGIN_SCENE_BUILD PASS; SELECT/CHARMAKE build PASS; 3 scene checks PASS failures=0 (arch=20/20 props=36/36 anim=11/11 static=25/25 actors=62); Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas mtime 2026-12-27 00:17:15; check_package_freshness PACKAGE FRESH by 6.4 min; real Shipping launch pid 17944 -> Saved/Screenshots/LXJ573_shipping_login_fixed.png 1442x932 1,901,181 B (horses rear view with cargo, tree pieces back, lanterns/text stay fixed); WM_CLOSE closed; log_scan RESULT 0; preflight ready; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; editor final L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4 after checks."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-574",
+    "file": "Docs/tasks/LXJ-574-login-sky-backdrop-width.md",
+    "objective": "build_creation_scene build_arch 对 sky_creation00 actor 加 scale (1.25,1,1)+loc(-4743,0,0)；重三图、三 check、重烤 Shipping、真启动截图：天幕灰带消失、全幅蓝天。"
+  },
   "next_candidates": [
     {
       "scope": "character",
