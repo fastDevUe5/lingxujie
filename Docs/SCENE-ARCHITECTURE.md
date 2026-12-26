@@ -75,6 +75,11 @@ GetCharacterDef() const;                    // 世界 GameMode 建角时取
 - 世界侧唯一的改动：`ALXJGameMode` 生成 Pawn 后，从 subsystem 取 `FLXJCharacterDef` 应用
   （外观/身高/名字）。**没有 def 时用现有默认**，所以现有流程完全不受影响；
 - 建角场景销毁即释放（`OpenLevel` 换图自动回收 World 级对象），不需要手动清理艺术资源。
+- **入口图（LXJ-564，2026-12-26）**：`Config/DefaultEngine.ini` 的 `GameDefaultMap=/Game/Maps/L_Login.L_Login`。
+  Shipping 的 `appGetStartupMap` 会清空命令行（`Engine/Source/Runtime/Engine/Private/UnrealEngine.cpp:14041-14045`），
+  命令行地图不能作为发行入口，所以入口由工程设置给出；`EditorStartupMap` 仍是 `L_Character`。
+  客户端从服务器列表起步 → `ULXJFlowSubsystem` 的 `StartCharMake / CommitCharacter / EnterWorld` 逐张 `OpenLevel`；
+  `Tools/audit_scene_isolation.py` 已按新入口断言。
 
 ## 4. 隔离规则（硬约束，写进 review）
 

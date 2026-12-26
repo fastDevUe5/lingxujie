@@ -1,7 +1,7 @@
 # 任务卡：LXJ-564（launcher → client · 启动器「进入游戏」真正拉起打包客户端并落在 L_Login 服务器列表）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`launcher_chain`（owner 2026-12-26 直接指令）；基线提交：`e2626e6`（LXJ-563 交接指针，NEXT-SESSION §605）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。背景：`Docs/LAUNCHER.md` 目前写明「进入游戏 → toast，不启动游戏客户端」。
 
@@ -126,4 +126,8 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- 待填（完成后 ≤5 行 + NEXT-SESSION 节号）。
+- 完成：`Launcher/LXJLauncher.cpp` 的「进入游戏」/Enter 现在 `CreateProcessW` 启动 `Saved\Package\Shipping\Windows\LingXuJie.exe`，传 `-windowed|-fullscreen -ResX -ResY -ForceRes -NoSplash`，写 `Saved\Logs\launcher.log`，已有客户端不重复拉起；`GameDefaultMap=L_Login`，`MapsToCook` 4 图 + `DirectoriesToAlwaysCook` 前端 LoadObject 目录；`audit_scene_isolation` 断言同步。
+- 修断点：首轮打包后登录/选角默认 `APlayerController` 无鼠标光标（GetCursorInfo flags=0，点「连接」无反应）；`LXJFrontEndModes.cpp` 的 `EnsureFrontEndUiInput(PC)`（FInputModeGameAndUI + SetShowMouseCursor(true)，同 CharMakeController）经 Live Coding 14:58:59 成功 → 重打 Shipping（15:01:16）。cook 0 error / 6 warning（3 个旧材质 SM6，见盲区）。
+- 实测（打包 Shipping 1440×900）：launcher 15:02:15 `launch ok pid=6292` → 客户端 pid 6664 → 服务器列表截图 → 连接 → 登录 → 二级密码 1/2/3/4 → `****` → 确认 → L_CharMake → 名字 `tester` → 创建 → L_CharSelect（槽 tester）→ 连接 → LingXuJie 世界；截图 `Saved/Screenshots/LXJ564_*.png`。恢复 L_CharSelect 62 actors camera 2624,-1853,156；log_scan 0；preflight ready。
+- 盲区：仍本地复刻，不联网；未逐一测其它分辨率/全屏；旧材质 3 个 cook warning→Default Material 未修；选角进世界后的玩家外观仍 blocked；Shipping 无 UE 日志，验证靠截图+launcher.log+光标探测。
+- 完整证据：NEXT-SESSION §606 / Docs/LAUNCHER.md「LXJ-564」节。

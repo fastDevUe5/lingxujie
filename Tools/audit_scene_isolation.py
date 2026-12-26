@@ -4,7 +4,8 @@ Checks, all machine-verifiable:
   1. each front-end map carries its own GameMode override, and the world map keeps using the project's
      default (`GlobalDefaultGameMode` in Config/DefaultEngine.ini), which is what it used before this work;
   2. the world level holds no actor created by this feature;
-  3. the project's default map is still the world, so launching the game is unchanged.
+  3. the project default map is the server-list login map (LXJ-564: the packaged client enters at
+     L_Login; the flow then OpenLevel()s L_CharMake -> L_CharSelect -> LingXuJie).
 
     bash Tools/uepy.sh Tools/audit_scene_isolation.py
 
@@ -67,8 +68,11 @@ report(bool(default_mode) and default_mode[0].endswith("." + WORLD_MODE),
 
 default_map = [line.split("=", 1)[1].strip() for line in ini.splitlines()
                if line.startswith("GameDefaultMap=")]
-report(bool(default_map) and WORLD in default_map[0],
-       "GameDefaultMap: %s" % (default_map[0] if default_map else "<missing>"))
+# LXJ-564 (owner: clicking 进入游戏 must enter the client): the client entry is the server-list
+# screen. The old expectation (default map = the world) was the pre-front-end contract.
+report(bool(default_map) and default_map[0] == "/Game/Maps/L_Login.L_Login",
+       "GameDefaultMap: %s (expected /Game/Maps/L_Login.L_Login, LXJ-564 client entry)"
+       % (default_map[0] if default_map else "<missing>"))
 
 print("")
 print("== 2. the world level has no actor from this feature ==")

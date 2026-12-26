@@ -1,4 +1,4 @@
-# 启动器（LXJ-559 原生 Win32 可执行 + LXJ-560 透明窗口；LXJ-558 HTML 已退役为作图对照）
+# 启动器（LXJ-559 原生 Win32 可执行 + LXJ-560 透明窗口 + LXJ-564 真实启动客户端；LXJ-558 HTML 已退役为作图对照）
 
 ## 在哪看 / 怎么开
 
@@ -29,8 +29,9 @@
 - 固定 skin 坐标与三态：`start` (887,495,195×68；GameStart 三段 0/195/390)、`close` (1112,155)/`minimize` (1082,155)（16×16，三段 0/16/32）、
   `bar` (507,445,565×14 满条)、`Resolution.png` 闭合 (517,539,152×20) + 列表 (517,559,152×100)、`Choice.png` (681,539,20×20)；`bg.png` 1149×667 在 0,0；
   `board.png` 456,178,678×204。
-- 真交互（`WM_LBUTTONDOWN/UP`、hover、pressed、`SetCapture`）：`进入游戏` → toast 2.6s（**不启动游戏**）；`关闭` → 真退出 exe；`最小化` → 真
-  `ShowWindow(SW_MINIMIZE)`；`窗口模式` checkbox 真切换（默认勾选）；分辨率下拉 6 项**示意**可选；Esc 关下拉/关窗，Enter 同进入游戏。
+- 真交互（`WM_LBUTTONDOWN/UP`、hover、pressed、`SetCapture`）：`进入游戏` → `CreateProcessW` 启动打包客户端（LXJ-564，见下节）；
+  `关闭` → 真退出 exe；`最小化` → 真 `ShowWindow(SW_MINIMIZE)`；`窗口模式` checkbox 真切换（默认勾选）；分辨率下拉 6 项可选；
+  Esc 关下拉/关窗，Enter 同进入游戏。`窗口模式` + 分辨率决定启动参数（`-windowed` / `-fullscreen`、`-ResX= -ResY= -ForceRes`）。
 - 文案：`更新完成` / `CMK26122301` / `1440 X 900` 按 owner 03；`窗口模式` 与「打击私服 抵制外挂 畅游江湖 共建墨香」已在 bg.tga 里，没重复画。
 
 ## 复算与验证
@@ -53,17 +54,61 @@ powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
 
 `Saved/scratch/lxj558b_drive.py` 用 `subprocess.Popen` 启动 exe、按 PID EnumWindows 找窗、`PrintWindow(PW_RENDERFULLCONTENT)` 截客户区、
 `PostMessageW(WM_LBUTTONDOWN/UP)` 到控件坐标（不用系统鼠标）：checkbox (691,548) 勾→未勾→勾；分辨率 (570,548) 开列表→选第 2 项；
-进入游戏 (980,530) → toast；最小化 (1090,163) → `IsIconic=True` → `SW_RESTORE`；关闭 (1120,163) → 进程 `exit 0`。
+进入游戏 (980,530) → toast（LXJ-564 起改为启动客户端，见下节）；最小化 (1090,163) → `IsIconic=True` → `SW_RESTORE`；关闭 (1120,163) → 进程 `exit 0`。
 （透明后 `PrintWindow` 图的透明区是黑色；真实桌面效果见 `LXJ560_launcher_desktop_crop.png`。）
 
 ## 盲区
 
-- **本地复刻预览，不是官方启动器**：不联网/不下载更新/不做版本校验/不启动游戏客户端/无自动更新逻辑。
+- **本地复刻启动器，不是官方启动器**：不联网/不下载更新/不做版本校验/无自动更新逻辑；`进入游戏` 只启动本机已打包的本地复刻客户端（不检查更新/版本/账号）。
 - 透明是 `bg.tga` 原始的 binary colour key（alpha 0/255，没有半透明/抗锯齿渐变）；键色区鼠标穿透；`#0063B1` 不再出现于窗口绘制。
 - 资讯区是 `board_snapshot.png` 静态图（官方公开页 2026-12-26 本地镜像的 Edge 截图）；**没有** IE htmlview 的悬停/点击/换幻灯片；横幅是
   抓取当天的“春季…”（owner 10 月截图是“策马踏新程”；新闻还是那批 10 月内容）。
-- 分辨率 6 项是示意（固定 skin 未给列表）；没有做 `scrollbar.tga` 自定义滚动；`MHCN.ini` 不透明未解。
+- 分辨率 6 项的列表仍是示意（固定 skin 未给列表）；选中的值会传给客户端 `-ResX/-ResY -ForceRes`，未逐个分辨率目测；
+  没有做 `scrollbar.tga` 自定义滚动；`MHCN.ini` 不透明未解。
 - 窗口无标题栏/边框（WS_POPUP，拖背景移动）；无托盘/单实例/图标/32 位；未对 owner 附件（聊天端归一化 1142×658）做逐像素对比（原生
   按 `bg.tga` 的 1149×667 设计）。HTML 旧版只留作图对照。
 - 桌面截图里出现的其它窗口是测试机屏幕上当时的内容（与启动器无关、不是我们画的）；截图只把本窗口临时 topmost（`SWP_NOACTIVATE`），
   随后正常 `WM_CLOSE` 退出。
+
+## LXJ-564：进入游戏 → 打包客户端 → L_Login → 世界（2026-12-26 实测）
+
+- `Launcher/LXJLauncher.cpp`：`进入游戏` 点击 / Enter → `CreateProcessW` 启动本地打包客户端
+  （优先 `..\Saved\Package\Shipping\Windows\LingXuJie.exe`，其次 Development；`LXJ_CLIENT_EXE` 可覆盖）；
+  参数 `-windowed`/`-fullscreen` + `-ResX= -ResY= -ForceRes`（按界面当前选项）+ `-NoSplash`；已有 `LingXuJie*.exe`
+  进程时 toast「客户端已在运行」不重复拉起；每次尝试追加 `Saved\Logs\launcher.log`（`launch ok pid=<pid> exe=... args=...`）；
+  找不到 exe 时 toast + MessageBox。`LXJ_CLIENT_EXTRA_ARGS` 仅供测试附加参数。
+- `Config/DefaultEngine.ini`：`GameDefaultMap=/Game/Maps/L_Login.L_Login`（`EditorStartupMap` 仍 `L_Character`）。
+  Shipping 的 `appGetStartupMap` 会清空命令行（`UnrealEngine.cpp:14041-14045`），所以入口图必须走默认地图设置。
+  `Config/DefaultGame.ini`：`+MapsToCook` 加 `L_Login/L_CharMake/L_CharSelect/LingXuJie`；`+DirectoriesToAlwaysCook` 加前端
+  `LoadObject` 路径目录（`/Game/UI`、`/Game/Input`、`/Game/Replica/Audio/Loose/interface`、`/Game/Replica/AudioEvent`、
+  `/Game/Moxiang/Skeletal/CreationParts{,W}`、`CharMakeWeapons`、`Characters`、`/Game/Characters/Replica`）。
+  `Tools/audit_scene_isolation.py` 的默认图断言改为 L_Login。
+- **断点（实测）**：首轮打包后，登录/选角界面用默认 `APlayerController` 没开 UI 输入模式 → `GetCursorInfo flags=0`
+  （无鼠标光标），系统鼠标点「连接」/第 2 行都没有反应；`Enter` 倒是能切 L_CharMake（LoginGameMode 的轮询键路径）。
+  修复：`LXJFrontEndModes.cpp` 匿名空间 `EnsureFrontEndUiInput(PC)` 在 Login/Select 的 Tick 给 PC 设
+  `FInputModeGameAndUI`（`DoNotLock`、`SetHideCursorDuringCapture(false)`）+ `SetShowMouseCursor(true)`（与
+  `LXJCharMakeController` 同一套官方设置）；Live Coding 14:58:59 `Live coding succeeded` → 重打 Shipping。
+- **实测（第二轮 Shipping，2026-12-26 15:02–15:04）**：launcher 点击 → `Saved/Logs/launcher.log`
+  `launch ok pid=6292 ... args="...\LingXuJie.exe" -windowed -ResX=1440 -ResY=900 -ForceRes -NoSplash` →
+  客户端 `UnrealWindow` pid 6664，client 1440×900 → 截图 `LXJ564_launcher_click_server_list.png`（103 天安楼 + 服务器列表 4 行）；
+  `GetCursorInfo flags=1` → 点 连接 → 登录对话框（`LXJ564_click_connect_dialog.png`）→ 点 登录 → 二级密码
+  （`LXJ564_click_login_second_password.png`）→ 点 1 2 3 4 → 显示 `****`（`LXJ564_second_password_1234.png`）→ 确认 →
+  L_CharMake（`LXJ564_confirm_to_charmake.png`）→ 名称框输入 `tester`（`LXJ564_charmake_typed_name.png`）→ 点 创建 →
+  L_CharSelect 槽 tester（`LXJ564_charmake_commit_to_select.png`）→ 点 连接 → LingXuJie 世界（`LXJ564_enter_world.png`，
+  HUD/角色可见）。全部在**打包 Shipping 客户端**里，不是编辑器 PIE。
+- 重打：`Tools/Package.ps1 -Config Shipping` 退出 0；`Manifest_UFSFiles_Win64.txt` 含四张地图；cook
+  `Success - 0 error(s), 6 warning(s)`（3 个 `/Game/Moxiang/Skeletal/Characters/m_character_stand/Materials` 旧材质 SM6
+  编译失败 → Default Material，列入盲区）。
+- 复现（`Saved/scratch/lxj564_drive.py` → `lxj564_client_click.py` → `lxj564_type.py` 是测试脚本，不入库）：
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
+  # BUILD_OK ... LXJLauncher.exe (1023488 bytes)
+  py Saved/scratch/lxj564_check_config.py
+  # LXJ564_CONFIG: PASS
+  & 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj564_drive.py --no-extra-log
+  # launcher click → launcher.log launch ok → UnrealWindow → Saved/Screenshots/LXJ564_launcher_click_server_list.png
+  ```
+- 盲区：本次只测 1440×900 窗口 + `-ForceRes`；其它分辨率/全屏未目测；客户端仍是本地复刻，不联网/不验证账号；
+  `选角连接进入世界后的玩家外观` 仍是既有 blocked 项（世界截图可见角色/HUD，但未与原始逐像素对照）；
+  cook 的 3 个旧材质告警未修（Default Material）；没有 Shipping 可用的 UE 日志（Shipping 无日志，验证靠截图 +
+  launcher.log + 窗口/光标探测）；未测试退出流程/重连/多角色。

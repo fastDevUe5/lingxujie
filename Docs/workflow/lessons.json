@@ -1762,5 +1762,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L127",
+    "date": "2026-12-26",
+    "area": "character",
+    "title": "打包客户端里 Login/Select 的 UMG 按钮没有鼠标：默认 APlayerController 要 FInputModeGameAndUI + SetShowMouseCursor(true)",
+    "evidence": "LXJ-564 round-1 Shipping L_Login: GetCursorInfo flags=0 hCursor=None; SendInput click 连接/row2 no change; Enter still switched to L_CharMake; after EnsureFrontEndUiInput in the Login/Select Tick: flags=1 and system-mouse chain connect->login->second password->charmake->select->world screenshots LXJ564_*.png",
+    "rule": "用默认 APlayerController 的前端 GameMode 在 Tick 里设 FInputModeGameAndUI（DoNotLock、HideCursorDuringCapture(false)）+ SetShowMouseCursor(true)（同 LXJCharMakeController）；UMG 可点必须在打包窗口用真实 OS 鼠标验证，SlateInspector PIE 直点不算",
+    "check": "Saved/scratch/lxj564_input_probe.py -> cursor visible(show flag)=True flags=1（修复前 flags=0）",
+    "repro": "Saved/scratch/lxj564_drive.py --no-extra-log + lxj564_client_click.py 665 611 -> LXJ564_click_connect_dialog.png",
+    "second_check": "截图对比 LXJ564_launcher_click_server_list.png（修前点连接无变化） vs LXJ564_click_connect_dialog.png（修后登录框打开）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L128",
+    "date": "2026-12-26",
+    "area": "workflow",
+    "title": "editor_restart close 的 --reason 含 compile 会被拒；被拒后不要接着跑 Package.ps1",
+    "evidence": "14:59:39 LXJ-564 close --reason ... after live compile -> refused: use Tools/live_compile.ps1 for C++ changes; the chained Package.ps1 still ran because exit code was not checked and failed Editor target build failed (6) because the editor stayed open",
+    "rule": "packaging 的 close 理由只写 packaging/重建目的、不写 compile；多步命令每一步要判 exit code（close 非 0 就停）",
+    "check": "py Tools/editor_restart.py --status -> restarts in the last 60 minutes: N（列出 close 记录）",
+    "repro": "py Tools/editor_restart.py --action close --reason ...compile... -> refused（工具输出：use Tools/live_compile.ps1 for C++ changes）",
+    "second_check": "py Tools/editor_restart.py --action close --reason LXJ-564 packaging round 2 ... -> closed + recorded close",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

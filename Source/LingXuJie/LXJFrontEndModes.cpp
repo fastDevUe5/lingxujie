@@ -42,6 +42,24 @@ namespace
 	// Edge detection for the login scene's Enter (LXJ-523; preserves the old HUD's keyboard route).
 	bool GLoginEnterHeld = false;
 
+	// LXJ-564: the login and select screens are UMG panels too. Their game modes use the engine's default
+	// APlayerController (the creation scene has ALXJCharMakeController); without this the cursor is hidden
+	// and the mouse never reaches the buttons in a packaged client (PIE Slate tests bypassed that).
+	// Same official setup the creation controller uses: FInputModeGameAndUI + SetShowMouseCursor(true).
+	void EnsureFrontEndUiInput(APlayerController* PC)
+	{
+		if (!PC || PC->bShowMouseCursor)
+		{
+			return;
+		}
+		FInputModeGameAndUI InputMode;
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		InputMode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(InputMode);
+		PC->SetShowMouseCursor(true);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] INPUT: front-end GameAndUI input mode, mouse cursor shown"));
+	}
+
 	// Part-based creation character (LXJ-452): one base mesh plays the stand clip; every hair/face
 	// follower reuses its evaluated pose through SetLeaderPoseComponent. Switching a row is visibility,
 	// not a re-import, an independent clip, or a merged whole-body mesh.
@@ -803,6 +821,8 @@ void ALXJLoginGameMode::Tick(float DeltaSeconds)
 		return;
 	}
 
+	EnsureFrontEndUiInput(PC);
+
 	if (!LoginPrompt)
 	{
 		LoginPrompt = CreateWidget<ULXJLoginWidget>(PC, ULXJLoginWidget::StaticClass());
@@ -1192,6 +1212,8 @@ void ALXJSelectGameMode::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+
+	EnsureFrontEndUiInput(PC);
 
 	if (!SelectPrompt)
 	{

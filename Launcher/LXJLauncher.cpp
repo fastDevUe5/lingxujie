@@ -7,8 +7,9 @@
 // minimize (1082,155,16x16), progressbar (507,445,565x14), combobox (517,539,152x100),
 // checkbox (681,539,20x20), htmlview (456,178,678x204).
 //
-// It is a local recreation preview: no network / auto-update / game launch.  The 进入游戏 button
-// shows a status message; the window controls / checkbox / resolution list are real.
+// It is a local recreation preview: no network / auto-update.  Since LXJ-564 the 进入游戏 button
+// really starts the locally packaged client (CreateProcessW; see StartGameClient below); the
+// window controls / checkbox / resolution list pick the launch arguments.
 //
 // LXJ-560: the window is WS_EX_LAYERED with LWA_COLORKEY(RGB(255,0,0)).  The red-keyed area of
 // bg.tga is NOT painted: the owner's blue in screenshot 03 is their pure-colour desktop showing
@@ -24,7 +25,13 @@
 #include <objbase.h>
 #include <objidl.h>
 #include <gdiplus.h>
+#include <tlhelp32.h>
 #include <string>
+#include <vector>
+#include <fstream>
+#include <filesystem>
+#include <cstdio>
+#include <cstring>
 #include <cstdint>
 
 #pragma comment(lib, "gdiplus.lib")
@@ -56,6 +63,9 @@ namespace
 	const wchar_t* const kResolutions[] = {
 		L"1024 X 768", L"1280 X 720", L"1280 X 800",
 		L"1440 X 900", L"1600 X 900", L"1920 X 1080"
+	};
+	const int kResolutionSizes[][2] = {
+		{1024, 768}, {1280, 720}, {1280, 800}, {1440, 900}, {1600, 900}, {1920, 1080}
 	};
 	const int kResolutionCount = 6;
 	int gResolutionIndex = 3;       // 1440 X 900 = owner screenshot 03
@@ -339,6 +349,159 @@ namespace
 		gHoverStart = gHoverClose = gHoverMinimize = gHoverCheckbox = gHoverResolution = false;
 	}
 
+	// --- LXJ-564: start the packaged client ----------------------------------------------------
+	std::wstring ExecutableDir()
+	{
+		wchar_t buffer[4096] = {0};
+		DWORD length = GetModuleFileNameW(nullptr, buffer, 4096);
+		std::wstring path(buffer, length);
+		size_t slash = path.find_last_of(L"\\/");
+		return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
+	}
+
+	bool FileExistsW(const std::wstring& path)
+	{
+		DWORD attributes = GetFileAttributesW(path.c_str());
+		return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
+	}
+
+	std::wstring FullPath(const std::wstring& relative)
+	{
+		std::wstring combined = ExecutableDir() + L"\\" + relative;
+		wchar_t buffer[4096] = {0};
+		DWORD length = GetFullPathNameW(combined.c_str(), 4096, buffer, nullptr);
+		return (length > 0 && length < 4096) ? std::wstring(buffer, length) : combined;
+	}
+
+	std::string ToUtf8(const std::wstring& text)
+	{
+		if (text.empty()) return std::string();
+		int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0, nullptr, nullptr);
+		std::string out(size > 0 ? size : 0, '\0');
+		if (size > 0) WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size(), &out[0], size, nullptr, nullptr);
+		return out;
+	}
+
+	void AppendLauncherLog(const std::wstring& line)
+	{
+		std::error_code error;
+		std::filesystem::path dir = std::filesystem::path(ExecutableDir()) / L".." / L"Saved" / L"Logs";
+		std::filesystem::create_directories(dir, error);
+		SYSTEMTIME now{};
+		GetLocalTime(&now);
+		char stamp[40];
+		sprintf_s(stamp, "%04d-%02d-%02d %02d:%02d:%02d ", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+		std::ofstream out((dir / L"launcher.log").c_str(), std::ios::binary | std::ios::app);
+		if (!out) return;
+		out << stamp << ToUtf8(line) << "\n";
+	}
+
+	std::wstring FindClientExe()
+	{
+		wchar_t overridePath[4096] = {0};
+		DWORD overrideLength = GetEnvironmentVariableW(L"LXJ_CLIENT_EXE", overridePath, 4096);
+		if (overrideLength > 0 && overrideLength < 4096)
+		{
+			return std::wstring(overridePath, overrideLength);
+		}
+		const wchar_t* const candidates[] = {
+			L"..\\Saved\\Package\\Shipping\\Windows\\LingXuJie.exe",
+			L"..\\Saved\\Package\\Development\\Windows\\LingXuJie.exe",
+			L"..\\Windows\\LingXuJie.exe",
+			L"LingXuJie.exe",
+		};
+		for (const wchar_t* candidate : candidates)
+		{
+			std::wstring full = FullPath(candidate);
+			if (FileExistsW(full))
+			{
+				return full;
+			}
+		}
+		return std::wstring();
+	}
+
+	bool ClientAlreadyRunning()
+	{
+		HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+		if (snapshot == INVALID_HANDLE_VALUE)
+		{
+			return false;
+		}
+		PROCESSENTRY32W entry{};
+		entry.dwSize = sizeof(entry);
+		bool running = false;
+		if (Process32FirstW(snapshot, &entry))
+		{
+			do
+			{
+				if (_wcsicmp(entry.szExeFile, L"LingXuJie.exe") == 0
+					|| _wcsicmp(entry.szExeFile, L"LingXuJie-Win64-Shipping.exe") == 0
+					|| _wcsicmp(entry.szExeFile, L"LingXuJie-Win64-Development.exe") == 0)
+				{
+					running = true;
+					break;
+				}
+			} while (Process32NextW(snapshot, &entry));
+		}
+		CloseHandle(snapshot);
+		return running;
+	}
+
+	void StartGameClient(HWND hwnd)
+	{
+		if (ClientAlreadyRunning())
+		{
+			AppendLauncherLog(L"launch skipped: client already running");
+			ShowToast(hwnd, L"游戏客户端已在运行");
+			InvalidateRect(hwnd, nullptr, FALSE);
+			return;
+		}
+		std::wstring exe = FindClientExe();
+		if (exe.empty())
+		{
+			AppendLauncherLog(L"launch failed: client exe not found");
+			ShowToast(hwnd, L"未找到游戏客户端（先运行 Tools\\Package.ps1 -Config Shipping）");
+			MessageBoxW(hwnd, L"未找到游戏客户端。\n\n请先运行 Tools\\Package.ps1 -Config Shipping，\n或设置环境变量 LXJ_CLIENT_EXE 指向 LingXuJie.exe。",
+				L"新墨香 启动器", MB_ICONERROR | MB_OK);
+			return;
+		}
+		int width = kResolutionSizes[gResolutionIndex][0];
+		int height = kResolutionSizes[gResolutionIndex][1];
+		std::wstring args = L"\"" + exe + L"\"";
+		args += gWindowed ? L" -windowed" : L" -fullscreen";
+		wchar_t resolution[96];
+		swprintf_s(resolution, L" -ResX=%d -ResY=%d -ForceRes -NoSplash", width, height);
+		args += resolution;
+		wchar_t extra[2048] = {0};
+		DWORD extraLength = GetEnvironmentVariableW(L"LXJ_CLIENT_EXTRA_ARGS", extra, 2048);
+		if (extraLength > 0 && extraLength < 2048)
+		{
+			args += L" ";
+			args += extra;
+		}
+		std::wstring workDir = exe;
+		size_t slash = workDir.find_last_of(L"\\/");
+		workDir = slash == std::wstring::npos ? std::wstring(L".") : workDir.substr(0, slash);
+		std::vector<wchar_t> command(args.begin(), args.end());
+		command.push_back(L'\0');
+		STARTUPINFOW startup{};
+		startup.cb = sizeof(startup);
+		PROCESS_INFORMATION process{};
+		if (!CreateProcessW(exe.c_str(), command.data(), nullptr, nullptr, FALSE, 0, nullptr, workDir.c_str(), &startup, &process))
+		{
+			DWORD error = GetLastError();
+			AppendLauncherLog(L"launch failed: CreateProcessW error=" + std::to_wstring(error) + L" exe=" + exe + L" args=" + args);
+			ShowToast(hwnd, L"启动游戏客户端失败（错误 " + std::to_wstring(error) + L"）");
+			return;
+		}
+		AppendLauncherLog(L"launch ok pid=" + std::to_wstring(process.dwProcessId) + L" exe=" + exe + L" args=" + args);
+		CloseHandle(process.hThread);
+		CloseHandle(process.hProcess);
+		ShowToast(hwnd, L"正在启动游戏客户端…");
+		InvalidateRect(hwnd, nullptr, FALSE);
+	}
+
 	void OnMouseDown(HWND hwnd, POINT p)
 	{
 		if (gResolutionOpen)
@@ -348,7 +511,7 @@ namespace
 			{
 				gResolutionIndex = item;
 				gResolutionOpen = false;
-				ShowToast(hwnd, std::wstring(L"分辨率已切到 ") + kResolutions[item] + L"（本地复刻预览，不改游戏设置）");
+				ShowToast(hwnd, std::wstring(L"分辨率已切到 ") + kResolutions[item] + L"（下次进入游戏生效）");
 			}
 			else
 			{
@@ -375,7 +538,7 @@ namespace
 		else if (OverCheckbox(p))
 		{
 			gWindowed = !gWindowed;
-			ShowToast(hwnd, gWindowed ? L"窗口模式：已勾选（本地复刻预览）" : L"窗口模式：已取消（本地复刻预览）");
+			ShowToast(hwnd, gWindowed ? L"窗口模式：已勾选（下次进入游戏生效）" : L"窗口模式：已取消（下次进入游戏生效）");
 		}
 		else if (OverResolution(p))
 		{
@@ -394,7 +557,7 @@ namespace
 		}
 		if (down == MD_START && OverStart(p))
 		{
-			ShowToast(hwnd, L"进入游戏（本地复刻预览：不启动游戏客户端）");
+			StartGameClient(hwnd);
 		}
 		else if (down == MD_CLOSE && OverClose(p))
 		{
@@ -478,8 +641,7 @@ namespace
 			}
 			if (wp == VK_RETURN)
 			{
-				ShowToast(hwnd, L"进入游戏（本地复刻预览：不启动游戏客户端）");
-				InvalidateRect(hwnd, nullptr, FALSE);
+				StartGameClient(hwnd);
 				return 0;
 			}
 			break;

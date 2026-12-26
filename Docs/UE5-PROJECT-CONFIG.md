@@ -1,5 +1,7 @@
 # 灵虚界项目配置全表（实测）
 
+> **状态：现行（配置快照）｜2026-12-26 复核（LXJ-564 只改 GameDefaultMap=L_Login、EditorStartupMap=L_Character 两格）**：其余配置键未改。
+
 > **这个工程的所有关键配置，一个文件一张表。**
 > **为什么单独做这份：我已经有**两次**判断错了，都是因为凭印象而不读配置。**
 >
@@ -74,8 +76,8 @@ r.Lumen.HardwareRayTracing=True
 
 | 项 | 键 | 值 |
 | --- | --- | --- |
-| 默认地图 | `GameDefaultMap` | `/Game/Maps/LingXuJie.LingXuJie` |
-| 编辑器起始图 | `EditorStartupMap` | `/Game/Maps/LingXuJie.LingXuJie` |
+| 默认地图 | `GameDefaultMap` | `/Game/Maps/L_Login.L_Login`（LXJ-564：客户端入口=服务器列表） |
+| 编辑器起始图 | `EditorStartupMap` | `/Game/Maps/L_Character.L_Character` |
 | 默认 GameMode | `GlobalDefaultGameMode` | `/Script/LingXujie.LXJGameMode` |
 
 ---
