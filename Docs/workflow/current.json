@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "in_progress",
-  "phase": "LXJ-571 开工（owner：招牌和门上的字明显不对）：103 的 door00「酒店」、door01「天安樓」贴图按解码原样上下颠倒；当前 (u,1−v) 导出显示倒字 → 这两组改 raw STM (u,v)，重导 + 三图重建验证。",
+  "status": "done",
+  "phase": "LXJ-571 完成（owner：「招牌和门上的字明显就不对」）：103_door00「酒店」/103_door01「天安樓」的固定 DDS 上下颠倒存储；把这两组和 house00 一样改 raw STM (u,v)，编辑器内重导 2 个 SM、重建 select/login，字全部正向；三 check PASS、log_scan 0、preflight ready。",
   "last_completed": {
-    "id": "LXJ-569",
-    "file": "Docs/tasks/LXJ-569-arch103-uv-vflip.md",
-    "commit": "f0f933d",
-    "summary": "LXJ-569（character；owner 对 LXJ-568：「还是不对，请继续改进。灯笼好像倒了，错得很离谱」）：根因是 103_house00 的 V 翻转错，不是 VCL/几何/机位。VCL 前 LXJ564 同处也有橙球 → 非 VCL。PIE deproject (viewport 1280x722) → ray → 全 28,803 STM 三角形求交（world=(x,−z,y)，STM y=高度/z=深度）→ 命中 Object2204/2218 @103_house00；该点 STM UV (0.771,0.858) 在固定 DDS/PNG 是灰瓦(172,159,156)，glTF 的 (u,1−v)=(0.771,0.142) 是橙木(132,65,16) → 瓦件采到橙木块看着像橙球/倒灯。试错：单组 house00 raw → 灰瓦回来；全 20 raw → daco00 flag_03「酒」旗白→绿（raw 落绿叶块，1−v 白旗）；TIF 4 组 flip+16 TGA raw 的格式规则 → 灰瓦+白旗对但顶部又出现橙灯串；最终：97 的 (u,1−v) 对 19 组有效，唯 house00 例外 raw。修复：Tools/prepare_creation_scene103_arch.py 设 RAW_UV_SLUGS={'103_house00'}，uvs.append([u,v] if slug in RAW_UV_SLUGS else [u,1−v])；重生成后与 LXJ-568 相比只有 103_house00.gltf 变（103_arch_colors.json uv 文案/哈希同步）。Tools/build_creation_scene.py 增 --reimport-arch <slug> 分支。流程：单组 pilot 重导→…→scratch commandlet wrapper 删 20 SM 后默认 builder 重建 L_CharMake（LXJ569_DELETE_DONE 20，CHARMAKE_SCENE_BUILD PASS）→ EditorGuard restart MCP 19:31:14 → build_select_scene PASS → build_login_scene PASS → 三 check PASS。插曲：prepare 文案漏逗号 SyntaxError 静默失败（exit1 未检查）浪费一轮、uepy sys.argv 跨脚本保留需 wrapper 清 argv、保存内容弹窗用 CUA Tab→不保存关闭；log_allowlist 新增 3 条自产探针噪音理由（claim 8081818）。验证：prepare --check PASS；三 check PASS；RunTests 23/23 19:32:50；log_scan 0；preflight ready。最终截图 LXJ569_login_final3.png (1,682,273 B) 灰瓦+白「酒」旗+正常灯笼；中间假态 LXJ569_login.png(全raw)/LXJ569_login_final2.png(TIF规则)/uvfix_house00 等保留但勿当交付图。盲区：仅 house00(raw对)/daco00(1−v对)像素级验证；其余18组沿用97约定未逐组对照；VL 光照/daylight 盲区同568；未逐像素、未打 Shipping。L132 已加。",
-    "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；ray-triangle hit -> py=165 obj=Object2204 slug=103_house00；texture sample -> raw=172,159,156 (grey tile) vs 1−v=132,65,16 (orange timber)；single house00 raw pilot -> LXJ569_login_uvfix_house00.png；commandlet -> LXJ569_UV_COMMANDLET: PASS + CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；restart MCP 19:31:14；SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；SELECT_SCENE PASS failures=0 actors=62；LOGIN_SCENE PASS failures=0 actors=62；CHARMAKE_SCENE PASS failures=0；RunTests.ps1 completed=23 failed=0 ALL TESTS PASSED 19:32:50；log_scan 0；preflight ready；pretest git diff = only 103_house00.gltf + 103_arch_colors.json + 2 tools + docs/lessons（其他19 gltf 回到 LXJ568 状态）；final screenshot LXJ569_login_final3.png 1682273 B；final editor L_CharSelect 62 actors camera 2624,-1853,156 yaw0.3 pitch−6.4。"
-  },
-  "next_task": {
     "id": "LXJ-571",
     "file": "Docs/tasks/LXJ-571-arch103-door-sign-uv.md",
-    "objective": "修 103 门帖（103_door00「酒店」）与匾额（103_door01「天安樓」）倒字：固定 DDS 为上下颠倒存储，逐组 UV 改 raw (u,v)（同 house00），重导这两组 SM、三图重建、PIE/editor 对照参考 01。"
+    "commit": "ffd557a",
+    "summary": "LXJ-571（character；owner：「招牌和门上的字明显就不对，怎么还没找到根因，改对问题」）：根因 = 103 的 103_door00（门帖「酒店」）与 103_door01（匾额「天安樓」）两张固定 DDS 贴图按解码原样是上下颠倒存储（原样左钻像「湿」/倒字；flipV 后是清晰「酒」「店」「天安樓」）。旧导出 TEXCOORD_0=(u,1−v) 让门顶采到贴图顶(第0行) → 倒字原样显示。证据：固定 STM Object05(4v/2tri, u[.008,.992] v[−.004,1.008])、간판(20v/10tri, u[0,1] v[.117,.992])，v 随高度增；StaticMeshDescription 读回导入的 TEXCOORD 就是 (u,1−v)；改前干净 editor 视口截屏两枚钻石 G 通道与四朝向模板相关：左 raw .595/flipV .226/flipU .500/rot180 .215，右 raw .786/flipV .351/flipU .569/rot180 .271 → 渲染的就是原样倒图。修复：Tools/prepare_creation_scene103_arch.py 的 RAW_UV_SLUGS={'103_house00','103_door00','103_door01'}（docstring/manifest uv 文案同步），prepare 后 diff 仅两份 door gltf + manifest。在编辑器内用已有 --reimport-arch 删旧+Interchange 重导 2 个 SM（≤12 pilot，无需关编辑器），再 build_select_scene/build_login_scene PASS；charmake_scene_check 读新资产 PASS（未重建 L_CharMake）。验证：prepare --check PASS、三 check PASS、log_scan RESULT 0（allowlist：自产 PolygonID=-1 probe 警告 1 条 + LogNavigation collision 13→16 本轮保存）、preflight ready、audit_data matches、audit_tooling clean。截图：LXJ571_login_clean.png（改后干净视口，匾「天安樓」+门「酒」正向）、LXJ571_plaque_zoom.png、LXJ571_door_zoom.png、LXJ571_login_fixed.png（PIE 1286×760 1,680,288B，UI 面板遮挡部分）、LXJ571_login_before.png（改前倒字）。盲区：只验证有字的 door00/door01（加之前 house00/daco00），其余 16 组沿用 97 (u,1−v) 未逐组对照；未跑 RunTests（无 C++）；未逐像素、未打 Shipping。右「店」下半被 login_light00 灯笼簇遮挡（改前也有）→ LXJ-570 灯笼骨骼/绑定题，仍在 next_candidates。新增 retro L133。",
+    "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；reimport 2 assets -> LXJ569_REIMPORT_ARCH 103_door00 PASS + 103_door01 PASS；UV readback -> door00 bottom (0.008,−0.004) top (0.992,1.008), door01 top (0.945,0.871) raw STM；SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；三 check PASS（LOGIN_SCENE actors=62 arch=20/20 props=36/36 lights=4；SELECT_SCENE failures=0；CHARMAKE_SCENE failures=0）；log_scan RESULT 0；preflight ready；audit_data skill doc matches FIXED_PAYLOAD_17；audit_tooling RESULT clean；glyph correlation before-fix raw .595/.786 vs flipV .226/.351；after clean capture LXJ571_login_clean.png shows 天安樓 / 酒 / 店 upright；allowlist probe warning + collision 13->16 documented；git work commit ffd557a (+ docs commit 0a64a04)."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "接下来：其余 18 组 arch 的 UV 未逐组对照（本轮只证实 house00 raw / daco00 1−v）；可做一张 UV 采样对照表/其它可见物（顶灯串已随 house00 修复消失）。另仍未解决：103 的 VL 动态对象（角色/36 login 道具）光照语义未证、daylight 暂留只照它们；L_Login 相机是截图拟合非固定；未打 Shipping（仍旧代码）。"
+      "reason": "LXJ-570 仍未完成：login_light00（animated prop, 24 bones/20 channels/120f，旧 M_Moxiang_Building_Masked + /Game/Replica/.../103_daco00__tif，无 VCL）的骨骼位置（Bone21/31/06...左柱、Bone01/23/16...右柱）看着对，但渲染出的灯笼聚在右下并盖住右门「店」、屋顶上也有一串 → 怀疑 skin weights/绑定/动画姿态而非灯位；需按固定 MOD/ANM 查 skin/weights/动画。另：其余 16 组 arch UV 未逐组对照；VL 光照盲区；L_Login 相机是拟合非固定；未打 Shipping。"
     },
     {
       "scope": "audio",
@@ -27,5 +23,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-26（对 LXJ-568）：「还是不对，请继续改进。灯笼好像倒了，错得很离谱」→ LXJ-569：103_house00 V 翻转错（灰瓦采样成橙木），改 house00 raw、其余19组 1−v，重导20 SM并三图重建 PASS；screenshot LXJ569_login_final3.png；RunTests 23/23、log_scan0、preflight ready；L_CharSelect 复位。"
+  "owner_instruction": "owner 2026-12-26（对 LXJ-569）：「招牌和门上的字明显就不对，怎么还没找到根因，改对问题」→ LXJ-571：103_door00/door01 固定 DDS 上下颠倒，改 raw STM (u,v)（同 house00），重导 2 SM + 重建 select/login；匾「天安樓」、门「酒」「店」正向；三 check PASS、log_scan 0、preflight ready。"
 }

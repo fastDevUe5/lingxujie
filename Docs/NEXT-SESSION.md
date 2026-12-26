@@ -18209,3 +18209,36 @@ powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 fai
 - **真正「灯笼」= `Saved/CharMakeProps/plan.json` 的 `login_light00`（1 个）**：label `MX_LZ_103_PROP_LOGIN_LIGHT00_15`，mesh `SM_LZ_103_PROP_LOGIN_LIGHT00`（3424v / 1752tri / 28 primitive），location (18970.3008, −4332.2598, 750.0)，rotation yaw 180，scale 1；model materials `103_daco00.TIF` → MIC **`M_LZ_103_PROP_103_DACO00`** → parent **`M_Moxiang_Building_Masked`**（老的受光母材质，只有 BaseTex 参数，无 scalar/vector 参数），BaseTex `/Game/Replica/Textures/Map/103_daco00__tif`；mesh readback **`has_vertex_colors=False`** → **它完全还走旧道具管线（受光、无 VCL、旧 Replica 贴图），LXJ-568/569 的改动从没碰过它**。
 - 因此 `LXJ-569` 的 house00 raw 只解释了屋顶灰瓦；**「灯笼不对」「左右两边部分贴图」仍未解决**；`LXJ569_login_final3.png` 只是中间态，不能当最终交付（上一节把它写成「正常灯笼」有误）。
 - 下一步（未执行）：按固定数据研究 `login_light00` 等 login props 的正确渲染（MOD material flags / SELF_ILLUMIN? ambient? 贴图 V 方向? `/Game/Replica/Textures/Map/103_daco00__tif` 与固定 `103_daco00.tif` 是否同图?），以及其余可见 props（login_flower00–03, login_tree00, 20_horse_01/02）；不要再把 arch 的 V 翻转/house00 结论套到 prop 上。
+
+## 612. LXJ-571 完成：103 门帖「酒店」/匾额「天安樓」倒字——固定 DDS 上下颠倒，door00/door01 改 raw STM UV（同 house00），重导 2 SM、重建 select/login
+
+### 结论
+
+- **LXJ-571 完成（character；owner：「招牌和门上的字明显就不对，怎么还没找到根因，改对问题」）——根因是 103 的 `103_door00`（门帖「酒店」）与 `103_door01`（匾额「天安樓」）两张固定 DDS 贴图按解码原样是上下颠倒存储的；旧导出 `TEXCOORD_0=(u,1−v)` 让门顶采到贴图顶，正好把倒字原样显示。把这两组和 house00 一样改 raw STM `(u,v)` 后，字全部正向：酒 / 店 / 天安樓。**
+  - **定位证据（读字判向）**：固定 `103_door00.dds` 原样（Pillow / 工程 Replica PNG / `/Game/Moxiang/103_door00` 的导入源 `Assets/Moxiang/ue_import/textures/103_door00.png`，平均差 0.25–0.3/255，同向）左钻是上下翻转的「酒」（看上去像「湿」）；`flipV` 后是清晰「酒」(左)、「店」(右)。`103_door01.dds` 原样倒字，`flipV` 后是「天安樓」。`daco00` 的 1−v 白「酒」旗（正向）与 LXJ-569 的 `house00` raw 灰瓦证明这是**逐张贴图的存储方向**，不是全局 (u,1−v) 能覆盖的。
+  - **UV 数值证据**：固定 STM `Object05`（4v/2tri，材质 `103_door00.TGA`）u[0.008,0.992]、v[−0.004,1.008]，v 随高度增；`간판`（20v/10tri，材质 `103_door01.TGA`）u[0,1]、v[0.117,0.992]。当前导出 (u,1−v) 下，门顶/匾顶拿到 v≈−0.008（贴图第 0 行 = 倒置图的顶）→ 倒字。`StaticMeshDescription.get_vertex_instance_uv` 读回确认导入的静态网格就是 (u,1−v)。改成 raw 后读回：door00 底 (0.008,−0.004) 顶 (0.992,1.008)，door01 顶 (0.945,0.871) 等，与 STM 原值一致。
+  - **渲染量化证据**：改前干净 editor 视口截屏 `Saved/scratch/lxj571_clean.png` 的两枚钻石 G 通道与 4 个贴图朝向做相关（`lxj571_match_glyph3.py`）：左钻 raw 0.595 / flipV 0.226 / flipU 0.500 / rot180 0.215；右钻 raw 0.786 / flipV 0.351 / flipU 0.569 / rot180 0.271 → 渲染当时就是「原样倒图」；与推导一致。改前截屏与参考 01 对照：门字是倒的「酒/店」、匾额是倒的「天安樓」。
+  - **修复**：`Tools/prepare_creation_scene103_arch.py`：`RAW_UV_SLUGS = {"103_house00","103_door00","103_door01"}`（同一条 `uvs.append([u,v] if slug in RAW_UV_SLUGS else [u,1−v])`；docstring + manifest uv 文案同步）。`prepare` 后 diff 只有 `103_door00.gltf`、`103_door01.gltf`、`103_arch_colors.json` 变。用 LXJ-569 已有的 `build_creation_scene.py --reimport-arch <slug>` 在编辑器内做 **2 个资产（≤12 pilot）** 删旧+Interchange 重导（无需关编辑器/commandlet）；再 `build_select_scene.py`、`build_login_scene.py`（均 PASS，saved=True）让三图 actor 引用新网格。`charmake_scene_check` 直接读到新资产 PASS（L_CharMake 未重建；引用按路径解析）。未改贴图像素/Replica 贴图/旧资产。
+  - **验证**：`prepare --check` PASS；三 scene check PASS（含 arch=20/20、actors=62）；`log_scan` RESULT 0；`preflight` ready。最终干净截屏 `Saved/Screenshots/LXJ571_login_clean.png`（709×481，editor CaptureViewport 按登录相机 FOV70 裁切）：匾「天安樓」正向，门左钻「酒」正向；`LXJ571_plaque_zoom.png` / `LXJ571_door_zoom.png` 放大可读。PIE 屏 `Saved/Screenshots/LXJ571_login_fixed.png` (1286×760, 1,680,288 B；UI 面板盖住部分匾/门字，用干净图作验收)。
+  - **盲区**：只逐组验证了出现文字的 door00/door01（加此前 house00/daco00）；其余 16 组仍沿用 97 的 (u,1−v)，无机读字形不能逐字判向、未逐组对照。未跑 RunTests（本轮无 C++/玩法改动）；未逐像素、未打 Shipping。**右「店」字下半被 login_light00 的灯笼簇遮住 → 是 LXJ-570 的灯笼骨骼/绑定题，未在本卡修**（改前也有，不是本轮引入；另见 next_candidates）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                                        # PREFLIGHT: ready
+py Tools/prepare_creation_scene103_arch.py --check                          # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; gltf matches)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py    # LOGIN_SCENE: PASS failures=0 | arch=20/20 props=36/36 ...
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py   # SELECT_SCENE: PASS failures=0 ...
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                           # RESULT: 0 problem(s) worth reading
+py Tools/audit_data.py                                                            # skill doc : matches FIXED_PAYLOAD_17
+```
+
+- 证据/scratch：`lxj571_tex_orient.py`（Replica PNG 与固定 DDS/TIF 四向差：all same=0.0）、`lxj571_door_uv_probe.py` / `lxj571_flag_probe.py`（STM UV 数值与高度方向）、`lxj571_uv_readback*.py`（UE 导入后 TEXCOORD 读回）、`lxj571_match_glyph3.py`（渲染→贴图朝向相关）、`lxj571_door00_variants.png` / `lxj571_door01_variants.png`（四向对照）、`lxj571_texsrc_compare.py`（ue_import PNG 与 Replica 同向）、`lxj571_capture.py`（干净视口 FOV70 裁切）、`lxj571_reimport_doors.py`（2 资产重导）。
+- 截图：`Saved/Screenshots/LXJ571_login_before.png`（改前，倒字）、`LXJ571_login_clean.png`（改后 clean）、`LXJ571_plaque_zoom.png`、`LXJ571_door_zoom.png`、`LXJ571_login_fixed.png`（PIE）。改前/改后同机位同裁切可直接并排。
+- allowlist：本轮自产 1 条 probe 警告（默认 `unreal.PolygonID()` = −1 调 `get_polygon_vertex_instances`，已改用 `PolygonID(id_value=0)` 读出真值）与 LogNavigation「collision geometry too many triangles」13→16（本轮 2 次图重建保存 + 资产 import 保存），都按历史口径补 reasons。
+
+### 覆盖与盲区
+
+- **覆盖**：固定 STM UV + 固定 DDS 像素（四向对照）+ ue_import PNG 同向 + UE StaticMeshDescription 读回 TEXCOORD + 渲染截屏 G 通道相关；改后干净视口逐字读「酒/店/天安樓」；三 scene check / log_scan / preflight。
+- **盲区**：其余 16 组按 97 默认未逐组对照；未逐像素；未打 Shipping；未跑 RunTests（无 C++）。灯笼簇遮挡右「店」属 LXJ-570，另题。
