@@ -2899,15 +2899,33 @@
   },
   {
    "pattern": "LogAnimation: Invalid animation skeleton",
-   "reason": "2026-12-26 LXJ-570: when the old login_light00 AnimSequence/Skeleton assets were deleted for re-import, the still-loaded old SkeletalMeshActor referenced the deleted animation for one update (1 warning at 20:13:46 local). After the rebuild (login/select/charmake + 3 checks + PIE) the warning does not repeat; the rebuilt animation asset is valid (anim=11/11, PIE screenshot shows lanterns on both columns). Transient self-inflicted delete-step warning.",
+   "reason": "2026-12-26 LXJ-570: when the old login_light00 AnimSequence/Skeleton assets were deleted for re-import, the still-loaded old SkeletalMeshActor referenced the deleted animation for one update (1 warning at 20:13:46 local). After the rebuild (login/select/charmake + 3 checks + PIE) the warning does not repeat; the rebuilt animation asset is valid (anim=11/11, PIE screenshot shows lanterns on both columns). Transient self-inflicted delete-step warning. Raised 1 -> 3 on 2026-12-27 (LXJ-573): deleting the old login_tree00 / 20_horse_01 / 20_horse_02 AnimSequence+Skeleton for re-import produced one transient warning each while old actors still referenced them; after rebuild+3 checks no repeat.",
    "recorded": "2026-12-26",
-   "count": 1
+   "count": 3
   },
   {
    "pattern": "Found reference to previously missing package /Game/Moxiang/Skeletal/CharMakeProps/login_light00",
    "reason": "2026-12-26 LXJ-570: after the delete+reimport of the light00 skeletal assets, loading the not-yet-rebuilt L_CharSelect once resolved the old actors' references to the recreated SK_LZ_103_PROP_LOGIN_LIGHT00 / _Anim packages (2 warnings at 20:14:03 local). The map was rebuilt right after (SELECT_SCENE_BUILD PASS) and the 3 checks after it show no repeat. Transient self-inflicted delete-step warning.",
    "recorded": "2026-12-26",
    "count": 1
+  },
+  {
+   "pattern": "Found reference to previously missing package /Game/Moxiang/Skeletal/CharMakeProps/login_tree00",
+   "reason": "2026-12-27 LXJ-573: after deleting+re-importing the login_tree00 skeletal assets (SK + _Anim), the first not-yet-rebuilt L_CharSelect check load resolved the old actors' references to the recreated packages (2 warnings: SK and SK_Anim). The maps were rebuilt right after (select/login/charmake PASS) and the later checks show no repeat. Transient self-inflicted delete-step warning.",
+   "recorded": "2026-12-27",
+   "count": 2
+  },
+  {
+   "pattern": "Found reference to previously missing package /Game/Moxiang/Skeletal/CharMakeProps/20_horse_01",
+   "reason": "2026-12-27 LXJ-573: after deleting+re-importing the 20_horse_01 skeletal assets (SK + _Anim), the first not-yet-rebuilt L_CharSelect check load resolved the old actors' references to the recreated packages (2 warnings: SK and SK_Anim). The maps were rebuilt right after (select/login/charmake PASS) and the later checks show no repeat. Transient self-inflicted delete-step warning.",
+   "recorded": "2026-12-27",
+   "count": 2
+  },
+  {
+   "pattern": "Found reference to previously missing package /Game/Moxiang/Skeletal/CharMakeProps/20_horse_02",
+   "reason": "2026-12-27 LXJ-573: after deleting+re-importing the 20_horse_02 skeletal assets (SK + _Anim), the first not-yet-rebuilt L_CharSelect check load resolved the old actors' references to the recreated packages (2 warnings: SK and SK_Anim). The maps were rebuilt right after (select/login/charmake PASS) and the later checks show no repeat. Transient self-inflicted delete-step warning.",
+   "recorded": "2026-12-27",
+   "count": 2
   }
  ]
 }

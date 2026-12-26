@@ -34,13 +34,14 @@ Conventions (all measured on the 7 fixed files; see NEXT-SESSION 549):
     world_bind(node TRS) * IBM == identity (skin_bind_max_error <= 1e-3).
   * A joint whose bind scale is not 1 and whose track has no scale keys gets a constant scale
     channel at the bind scale (the flower petals are scaled ~0.6 in their MOD node matrix).
-  * LXJ-570: login_light00's 18 rigid lantern/tassel pieces are ALREADY in model space (raw
-    centroid == anim node_matrix world translation within 34 cm; they hang below their bone).
+  * LXJ-570 + LXJ-573: EVERY animated prop rigid piece is ALREADY in model space (raw positions
+    are the model-space bind pose; anim node_matrix carries the bone/chunk world pivot).
     export_mod_gltf.needs_chunk_transform only tested |center| < 1000 cm and wrongly applied the
-    mesh-local NODE_TM a second time, throwing the lanterns into top-centre / bottom-right
-    clusters while the bones stayed on the left/right columns. A rigid piece whose raw centroid
-    is within 50 cm of its anim node_matrix translation now skips the NODE_TM (only light00
-    matches: tree needTM pieces >=54 cm, horse add-on 71 cm).
+    mesh-local NODE_TM a second time to 26 pieces: light00 18 lanterns (LXJ-570), login_tree00
+    6 branch/blossom pieces and the 2 horse cargo add meshes (LXJ-573). That threw lanterns into
+    clusters, tore branches off the cherry tree and exploded the horse cargo. The animated
+    exporter now never applies chunk NODE_TM to these model-space pieces (LXJ-570's centroid<50cm
+    gate only happened to match the lanterns); the static exporter keeps its own heuristic.
 
 Pure Python (no unreal):
     py Tools/prepare_103_prop_anim.py            # write gltf + plan + ledger
@@ -440,28 +441,23 @@ def build_model(stem, anm_stem):
         positions = mesh["positions"]
         normals = mesh["normals"]
         if not mesh.get("bone_records") and static.needs_chunk_transform(mesh):
-            # LXJ-570 root cause: a rigid piece's raw vertices can already be in model space.
-            # needs_chunk_transform only looks at |center| < 1000 cm, so login_light00's 18
-            # bone-parented pieces (centres x/z ~400-620 cm) were wrongly treated as chunk-local
-            # and got their mesh-local NODE_TM (translation ~3,41,0 + rotation) applied a second
-            # time: the lanterns were thrown into the top-centre / bottom-right clusters while
-            # the skeleton bones stayed at the correct left/right columns.  Measured: raw
-            # centroid == anim node_matrix world translation within 34 cm for all 18 light00
-            # pieces (a lantern hangs ~0.65 m below its bone); tree needTM pieces differ >=54 cm,
-            # the horse add-on 71 cm, so a 50 cm gate only changes login_light00.
-            world_matrix = anim_objects.get(mesh["index"], {}).get("node_matrix") or []
-            delta = None
-            if len(world_matrix) == 16 and positions:
-                cx = sum(p[0] for p in positions) / len(positions)
-                cy = sum(p[1] for p in positions) / len(positions)
-                cz = sum(p[2] for p in positions) / len(positions)
-                delta = max(abs(cx - world_matrix[12]), abs(cy - world_matrix[13]),
-                            abs(cz - world_matrix[14]))
-            if delta is not None and delta < 50.0:
-                already_world_skipped += 1
-            else:
-                positions = static.transform_points(positions, mesh.get("node_tm"))
-                normals = static.transform_normals(normals, mesh.get("node_tm"))
+            # LXJ-570 + LXJ-573 root cause: ALL animated prop rigid pieces are authored in model
+            # space (their raw positions are the model-space bind pose; the anim node_matrix
+            # carries the bone/chunk world pivot).  The static needs_chunk_transform heuristic
+            # only tests |center| < 1000 cm, so it wrongly flagged 26 animated-prop pieces:
+            #   * login_light00: 18 lantern/tassel pieces (LXJ-570; centroid ~= node_matrix
+            #     translation within 34 cm because a lantern hangs just ~0.65 m below its bone);
+            #   * login_tree00: 6 branch / blossom pieces (centres 550-770 cm, raw already in the
+            #     model-space tree; their centroid is up to 1736 cm from the node pivot);
+            #   * 20_horse_01/02: the 2 cargo add meshes (centroid 71/62 cm from the bone pivot,
+            #     just the saddle sitting on the horses back).
+            # Applying the mesh-local NODE_TM to those raw positions a second time scattered the
+            # lanterns into clusters, tore branches off the cherry tree and exploded the horse
+            # cargo.  For animated props the raw positions are already the bind pose, so the
+            # chunk NODE_TM is never applied here (the centroid<50cm gate of LXJ-570 was a
+            # property of the lantern only and missed tree/horse).  The static exporter keeps
+            # its own needs_chunk_transform heuristic.
+            already_world_skipped += 1
         converted = [convert_position(p) for p in positions]
         raw_positions = b"".join(struct.pack("<3f", *p) for p in converted)
         pos_view = add_view(raw_positions, 34962)
@@ -683,16 +679,16 @@ def build_model(stem, anm_stem):
 def verify_bind_geometry(stem, gltf, objects):
     """Our positions/normals/uvs must equal the static prop glTF's, vertex for vertex."""
     records_full = static.parse_materials(os.path.join(MAP_DIR, stem + ".mod"))
-    if stem == "login_light00":
-        # LXJ-570: the static reference is built by the same needs_chunk_transform heuristic that
-        # wrongly re-applied the mesh-local NODE_TM to these 18 model-space pieces. It is not a
-        # valid reference after the fix; build it with the chunk transform skipped (the
-        # __NO_TM__ name prefix is the static exporter's documented "already world" opt-out).
-        import copy as _copy
-        objects = _copy.deepcopy(objects)
-        for item in objects:
-            if item.get("positions") and not item.get("bone_records"):
-                item["name"] = "__NO_TM__" + str(item.get("name", ""))
+    # LXJ-570 + LXJ-573: the static reference is built by the same needs_chunk_transform
+    # heuristic that wrongly re-applies the mesh-local NODE_TM to the animated props' model-space
+    # pieces (18 light00 + 6 tree + 2 horse-cargo = 26). It is not a valid reference after the
+    # fix; build it with the chunk transform skipped (the __NO_TM__ name prefix is the static
+    # exporter's documented "already world" opt-out).
+    import copy as _copy
+    objects = _copy.deepcopy(objects)
+    for item in objects:
+        if item.get("positions") and not item.get("bone_records"):
+            item["name"] = "__NO_TM__" + str(item.get("name", ""))
     static_gltf, static_blob = static.build_gltf(objects, stem, records_full, bake_base=False)
     our_blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
 
