@@ -1,25 +1,21 @@
 {
   "schema_version": 1,
   "project": "LingXuJie",
-  "updated": "2026-12-26",
-  "status": "in_progress",
-  "phase": "LXJ-573 开工（owner：灯笼正常了，但其它很多地方还不对，看是否同类问题）：login_tree00 6 个 piece + 两匹马 cargo add 仍被 needs_chunk_transform 误乘 NODE_TM → 全面去掉 animated prop 的 chunk 变换并重导/重烤。",
+  "updated": "2026-12-27",
+  "status": "done",
+  "phase": "LXJ-573 完成（同类漏网）：login_tree00 6 片枝/花 + 两匹马 cargo add 仍被 needs_chunk_transform 误乘 NODE_TM → animated prop rigid piece 一律不乘（raw 本来就在模型空间，共 26）；重导 3 SK+Anim、三图重建、重烤 Shipping 00:17:15、真启动截图：马背影+cargo 完整、树回位。",
   "last_completed": {
-    "id": "LXJ-572",
-    "file": "Docs/tasks/LXJ-572-repackage-shipping-after-visual-fixes.md",
-    "commit": "139b178",
-    "summary": "LXJ-572 完成（character；owner 23:42「怎么我启动后，灯笼还是乱的」）：根因 = 启动器拉起的是 Saved/Package/Shipping （pak ucas mtime 17:57:07），早于 LXJ-568(18:39)/569(19:33)/571(20:09)/570(20:16) 的全部 103 修复——Content 里已对但没重烤。证据：launcher.log 23:41:09/21/46 launch ok → Shipping exe；用户截图 lxj572_user_launched.png（灯笼顶中+右下簇、酒旗绿）。流程：claim → editor_restart.py --action close --reason ...（90s 后仍运行；枚举窗口得「保存内容」模态框 20 个 SM_LZ_103C_* 脏标记 → CUA 取窗截图 → Tab/Shift+Tab 聚焦【不保存】→ Enter → 编辑器退出）→ Package.ps1 -Config Shipping exit 0（cook Success - 0 error(s), 0 warning(s)，BUILD SUCCESSFUL，exe 165.0MB，bundled MSVC runtime）→ pak mtime 23:51:28~31 → EditorGuard -Action restart → MCP 23:52:02 → SetupLayout → L_CharSelect + 相机 2624,-1853,156 yaw0.3 pitch-6.4 → select_scene_check PASS（重启后又跑 login / charmake check PASS）→ 真启动 LingXuJie-Win64-Shipping.exe -windowed -ResX=1440 -ResY=900 -ForceRes -NoSplash（PowerShell Start-Process 卡住 5min 没起进程，job 取消；改 bundled Python Popen DETACHED/DEVNULL → pid 18384 @23:57:46）→ CUA 用窗口 1442x932 截 Saved/Screenshots/LXJ572_shipping_login_fixed.png（1,931,603B）：左右柱各 4 盏+两个顶角各 1 盏、酒旗白「酒」、半透明面板后「天安樓」正向、门左「酒」右「店」正向（zoom 图 lxj572_shipping_plaque_zoom_bright.png / lxj572_shipping_door_zoom.png）→ PostMessage WM_CLOSE 关掉自己起的客户端。防再犯：新增 Tools/check_package_freshness.py（扫 Content/Config/Source/Plugins/uproject mtime vs Paks → PACKAGE FRESH / STALE exit1；重打前 STALE、现在 FRESH 217.4min）；AGENTS.md 0d 打包新鲜度门禁（启动器验收前先跑；STALE 先重烤；最后必须真启动打包客户端截图）；retro L135。盲区：只验 Shipping L_Login 首屏，未重走登录链；未改 C++；mtime 门禁不证 cooked 字节（这次用真启动截图补）；未逐像素。",
-    "verified": "Package.ps1 -Config Shipping exit 0; package_cook.log 'Success - 0 error(s), 0 warning(s)' + BUILD SUCCESSFUL; LingXuJie-Windows.ucas mtime 23:51:31 (was 17:57:07); check_package_freshness.py -> PACKAGE FRESH (paks newer by 217.4 min); editor restart MCP 23:52:02, SetupLayout applied; SELECT_SCENE PASS failures=0 actors=62; LOGIN_SCENE PASS failures=0; CHARMAKE_SCENE PASS failures=0; log_scan RESULT 0; preflight ready; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; real Shipping launch pid 18384 23:57:46 window 1442x932 -> Saved/Screenshots/LXJ572_shipping_login_fixed.png (1,931,603 B) shows left/right lantern columns + 2 top-corner lanterns + white 酒 flag; zoom reads 天安樓 / 酒 / 店 upright; WM_CLOSE closed it; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4; PIE off."
-  },
-  "next_task": {
     "id": "LXJ-573",
     "file": "Docs/tasks/LXJ-573-animated-props-node-tm-sweep.md",
-    "objective": "同 LXJ-570 一类：prepare_103_prop_anim 对 animated prop 的 rigid piece 一律跳过 chunk NODE_TM（raw 已在模型空间）；重生成 tree/horse gltf、重导 3 个 SK+Anim、三图重建、重烤 Shipping、真启动截图对照参考 01。"
+    "commit": "e7009a0",
+    "summary": "LXJ-573 完成（character；owner「嗯，灯笼好像正常了，但其它很多地方还不对，看是否是类似的问题」）：是同一类。LXJ-570 的「raw 质心≈node_matrix <50cm」只是灯笼巧合；prepare_103_prop_anim 仍给 8 个 animated-prop rigid piece 多乘一次 mesh-local NODE_TM：login_tree00 6 片枝/花（Object16/tree04/Object18/tree01/Mesh01/tree07）+ 20_horse_01/02 2 个 cargo add。证据：t3_tree_piece_geo.py 5 片 raw bbox 中心离 bone 0–4cm、afterTM 269–1407cm；Object16 raw bbox 落地 y5..1165，afterTM 悬空 749..1910；horse add rawC (12,113,10)/(9,113,10) 在马背 → afterTM (82,116,74)/(79,115,67) 跑偏。修：animated prop 的 rigid piece 一律不乘 chunk NODE_TM（skipped 26=18+6+2，只 tree00/horse01/horse02 的 gltf sha 变）；verify 的 static 参照对 7 个动画模型都 __NO_TM__；删旧 3 stem skeletal assets（18 个）→ build_login 重导 3 SK+Anim → select/charmake 重建 PASS → 三 check PASS → editor_restart close（保存内容框 Tab→不保存→Enter；第一次误按 Tab 到取消已重来）→ Package.ps1 -Config Shipping exit0 cook Success - 0 error(s), 0 warning(s) → pak ucas 00:17:15 → EditorGuard restart → MCP 00:17:38 → SetupLayout → L_CharSelect → 三 check 再 PASS → 真启动 Shipping（Popen DETACHED pid 17944 @00:18:23 窗 1442x932）→ Saved/Screenshots/LXJ573_shipping_login_fixed.png（1,901,181B）：两匹马背影+两侧白 cargo 完整、樱树 6 片回位、灯笼/字仍对 → WM_CLOSE；恢复 L_CharSelect(62 actors cam 2624,-1853,156)。allowlist：Invalid animation skeleton 1→3 + 3 stems previously missing package ×2；log_scan 0、preflight ready、freshness FRESH。仍看到但未做：天幕左右灰带（sky_creation00 quad x15549..22395 盖不住 FOV70 在 y=-7847 的可见 x14926..23016）、旧受光材质/整体偏亮、其余16组 arch UV 未逐组对照、树花量略少（raw 已由 bbox≈bone 证明对；可能材质/光照/相机）。盲区：只验 L_Login 首屏；未逐像素；无 C++ 未跑 RunTests。",
+    "verified": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25; plan skipped: login_tree00 6, 20_horse_01 1, 20_horse_02 1, login_light00 18, flowers 0; gltf sha changed only tree00/horse01/horse02; delete reimport: 3 created anims slots changed=2 each; LOGIN_SCENE_BUILD PASS; SELECT/CHARMAKE build PASS; 3 scene checks PASS failures=0 (arch=20/20 props=36/36 anim=11/11 static=25/25 actors=62); Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas mtime 2026-12-27 00:17:15; check_package_freshness PACKAGE FRESH by 6.4 min; real Shipping launch pid 17944 -> Saved/Screenshots/LXJ573_shipping_login_fixed.png 1442x932 1,901,181 B (horses rear view with cargo, tree pieces back, lanterns/text stay fixed); WM_CLOSE closed; log_scan RESULT 0; preflight ready; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; editor final L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4 after checks."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "LXJ-570 材质支线未做：login_light00 仍走旧受光 M_Moxiang_Building_Masked + /Game/Replica/Textures/Map/103_daco00__tif（has_vertex_colors=False），本轮只证位置根因，材质未改未证 100%；export_mod_gltf.needs_chunk_transform 旧 heuristic 未改，static 导出 login_light00.gltf / 旧 SM_LZ_103_PROP_LOGIN_LIGHT00 仍错位（场景不用）；其余 16 组 arch UV 未逐组对照；VL 光照语义、L_Login 相机拟合、Shipping 其它图/整条登录链未验、未逐像素。"
+      "reason": "L_Login 还看的差异（不是 NODE_TM 类）：① sky_creation00 天幕单面 quad x15549..22395 盖不住我们 FOV70 在 y=-7847 处可见 x14926..23016 → 左右灰带（相机拟合/FOV 或天空覆盖）；② 灯笼仍走旧受光材质 M_Moxiang_Building_Masked + /Game/Replica/Textures/Map/103_daco00__tif（无 VCL），整体偏亮、树花量略少于参考（raw 已由 bbox≈bone 证明对）；③ 其余 16 组 arch UV 未逐组对照；④ VL 光照、L_Login 相机拟合、Shipping 其它图/整条登录链未验、未逐像素。"
     },
     {
       "scope": "audio",
@@ -27,5 +23,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-26 23:42：「怎么我启动后，灯笼还是乱的」+ 启动器拉起截图 → LXJ-572：启动器读的是 17:57 旧 Shipping 包，重打 Shipping 23:51、真启动客户端截图确认 灯笼左右柱+顶角 / 酒旗白 / 天安樓·酒店正向；加打包新鲜度门禁。"
+  "owner_instruction": "owner 2026-12-27 00:06：「嗯，灯笼好像正常了，但其它很多地方还不对，看是否是类似的问题」→ LXJ-573：同类 NODE_TM 误判还中 login_tree00 6 片 + 两匹马 cargo add；全类清除（26 件）、重导 3 SK+Anim、三图重建、重烤 Shipping 00:17、真启动截图确认马/树回位。"
 }

@@ -18304,3 +18304,36 @@ Get-Item Saved\Package\Shipping\Windows\LingXuJie\Content\Paks\LingXuJie-Windows
 
 - **覆盖**：launcher.log+pak mtime 证明旧包；Package.ps1 exit0/cook 0 error 0 warn；新 pak mtime 23:51；真启动 Shipping 截屏逐项读灯位/酒旗/字；freshness 门禁 FRESH；重启后三 check PASS；log_scan 0；preflight ready。
 - **盲区**：只验 L_Login 首屏；mtime 门禁不证字节（真启动截屏补了这次）；未逐像素；未重走登录链（无 C++ 改动）。
+
+## 615. LXJ-573 完成：同类漏网——login_tree00 6 片枝/花 + 两匹马 cargo add 仍被 needs_chunk_transform 误乘 NODE_TM；animated prop 全类 26 件一律不乘，重导+重烤+真启动确认
+
+### 结论
+
+- **LXJ-573 完成（character；owner：「嗯，灯笼好像正常了，但其它很多地方还不对，看是否是类似的问题」）——是同一类。** LXJ-570 的「raw 质心≈node_matrix 世界平移 <50cm」只是灯笼恰好的巧合；`prepare_103_prop_anim.py` 仍在给 8 个 animated-prop piece 多乘一次 mesh-local NODE_TM：**`login_tree00` 6 个枝/花片（Object16、tree04、Object18、tree01、Mesh01、tree07）**、**`20_horse_01/02` 的 2 个 cargo add mesh**。现在 animated prop 的 rigid piece **一律不乘** chunk NODE_TM（顶点本来就在模型空间）；重导 tree+2 马、重建三图、重烤 Shipping 00:17:15（0 error 0 warning）、真启动截图：**两匹马恢复「背影 + 两侧白货担」不再散架，樱桃树 6 片枝条回位**。
+  - **证据（为何 raw 才是对的）**：`t3_tree_piece_geo.py`：tree04/Object18/tree01/Mesh01/tree07 的 raw bbox 中心离各自 bone 0–4cm（node_matrix 世界平移），afterTM 后离 bone 269–1407cm；Object16 raw bbox 落到地面 y=5..1165，afterTM 悬空 y=749..1910；`t3_transform_audit.py`：horse add rawC=(12.4,113.3,9.5)/(9.0,112.6,10.4) 在马背上，afterTM=(82,116,74)/(79,115,67) 跑偏（before 截图 `LXJ573_horse_before_zoom.png` 白货片飞散；after `LXJ573_horse_after_zoom.png` 两匹马背影+cargo 完整，对照参考 01 相同）。
+  - **修复**：`prepare_103_prop_anim.build_model`：`not bone_records and static.needs_chunk_transform(mesh)` 时不再 `transform_points/transform_normals(node_tm)`，只计 `already_world_skipped_chunk_transform`（light00 18 → 现在 tree 6、horse_01 1、horse_02 1，总 26；flower00–02 needTM=False 本来就不变）。`verify_bind_geometry` 的 static 参照对 7 个动画模型都用 `__NO_TM__` 前缀跳过同一个 heuristic（读回顶点与 static 无否修正参照一致）。重生成：只 `login_tree00.gltf` (295e2793→fec7c0a7)、`20_horse_01.gltf` (71b61959→18f6668c)、`20_horse_02.gltf` (5c085e1b→6d68d1d7) 变；flower/light 的 sha 不变；`--verify` PASS。
+  - **重导/重建**：编辑器内删旧 3 stem 的 skeletal assets（各 6 个：2 个自动材质 + SK + Anim + Physics + Skeleton，共 18；≤12 资产的 pilot 分了 3 stem）→ `build_login_scene.py` 重导（3 created anims，slots changed=2 each，PASS）→ `build_select_scene.py` PASS → L_CharMake 默认 builder PASS（char 输出 prev 同前）→ 三 check PASS（anim=11/11 static=25/25）。重烤前按 0d：editor_restart close（「保存内容」框：CUA 截图→Tab 一次焦点在「不保存」→ Enter；第一次误按 Tab 到取消已重来）→ `Package.ps1 -Config Shipping` exit0 `Success - 0 error(s), 0 warning(s)`/BUILD SUCCESSFUL → pak ucas mtime **00:17:15** → EditorGuard restart → MCP 00:17:38 → SetupLayout → L_CharSelect (62 actors, cam 2624,-1853,156) → 三 check 再 PASS → 真启动 Shipping（Popen DETACHED，pid 17944 @00:18:23，窗口 1442×932）→ **`Saved/Screenshots/LXJ573_shipping_login_fixed.png`**（1,901,181B）→ WM_CLOSE；恢复 L_CharSelect。
+  - **allowlist（均为查清的瞬时自产）**：`LogAnimation: Invalid animation skeleton` 1→3（3 stem 各一）、`previously missing package …/{login_tree00,20_horse_01,20_horse_02}` 各 ×2（SK + Anim；重建后不再现）。`log_scan RESULT: 0`；`preflight ready`；`check_package_freshness PACKAGE FRESH (by 6.4 min)`。
+  - **仍未做/还看到的（不是这条 NODE_TM 类）**：① 天幕左右两条灰带 = `sky_creation00` 单面天空 quad 的 x 15549..22395 盖不住我们 FOV70 在 y=-7847 处可见的 x 14926..23016（差 ~620/边）→ 相机拟合/FOV 或天空覆盖问题；② 整体偏亮、灯笼仍用旧受光材质（LXJ-570 盲区）；③ 其余 16 组 arch UV 未逐组对照；④ 树花量略少于参考（raw 已由 5 片 bbox≈bone 判为正确，差异可能来自未修的材质/光照或相机构图）。未做 Shipping 之外的回归（未重走登录链）。
+  - **盲区**：只对照 L_Login 首屏；未逐像素；未跑 RunTests（无 C++）；mtime 门禁不证字节（真启动截图补）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/prepare_103_prop_anim.py --verify                   # PROP_ANIM: PASS models=7 animated=11 static=25
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/check_package_freshness.py                          # PACKAGE FRESH: ... (by 6.4 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 证据/scratch：`t3_transform_audit.py`、`t3_tree_piece_geo.py`、`lxj573_delete_anim_assets_out.json`、`lxj573_build_login_out.json`、`lxj573_*_scene_check_out.json`、`Saved/Logs/lxj573_client_launch.txt`（pid 17944）。
+- 截图：`LXJ573_shipping_login_fixed.png`（Shipping 真启动 1442×932）、`LXJ573_login_clean.png`（709×481 clean）、`LXJ573_horse_before_zoom.png`/`LXJ573_horse_after_zoom.png`、`LXJ573_trees_before_zoom.png`/`LXJ573_trees_after_zoom.png`。
+- 最终态：editor 在 L_CharSelect，62 actors，cam 2624,-1853,156；Shipping 客户端已关。
+
+### 覆盖与盲区
+
+- **覆盖**：26 个 needs_chunk_transform 误判件全表（tree 6 / horse 2 / light 18）；raw bbox 中心=bone 的证据；三 gltf sha diff；三 check；cook 0/0；真启动 Shipping 截屏（马+树）对照参考 01。
+- **盲区**：只验 L_Login 首屏；天幕灰带/材质/亮度/其余 UV 未修；未逐像素；无 C++ 改动未跑 RunTests。
