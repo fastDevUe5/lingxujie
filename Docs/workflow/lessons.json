@@ -1846,5 +1846,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L133",
+    "date": "2026-12-26",
+    "area": "character",
+    "title": "103 的门帖「酒店」/匾额「天安樓」是倒字：固定 DDS 上下颠倒存储，door00/door01 也要 raw STM (u,v)，读字判向才是根因证据",
+    "evidence": "改前干净视口：门钻是倒的「酒/店」、匾额倒「天安樓」。固定 103_door00.DDS 原样左钻 = 上下翻转的「酒」，flipV 后清晰「酒」「店」；103_door01.DDS flipV 后「天安樓」。Replica PNG 与固定 DDS 四向差 all same=0.0，ue_import PNG 同向(0.25-0.3/255)。STM Object05/간판 的 v 随高度增；导出 (u,1−v) 让顶拿到 v≈−0.008→贴图第0行→倒字。渲染截屏 G 通道与四向模板相关：左钻 raw .595 vs flipV .226；右钻 raw .786 vs flipV .351 → 当时就是原样倒图。改 RAW_UV_SLUGS 加 103_door00/103_door01 后，两 glTF 是唯一数据 diff，重导 2 SM 重建 select/login：匾正向「天安樓」、门「酒」「店」正向。",
+    "rule": "有文字的贴图：先看固定 DDS/PNG 的字是否本来倒置（flipV/rot180 四向对照读字），再用 STM uv 的 v 随高度方向和导出公式推导；V 方向是逐贴图资产属性，不能外推于格式(TIF/DDS)或组名。改后要读回 StaticMeshDescription 的 TEXCOORD + 截屏读字两路验证。",
+    "check": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri)",
+    "repro": "py Saved/scratch/lxj571_match_glyph3.py -> before-fix shot: diamond0 raw .595 vs flipV .226; diamond1 raw .786 vs flipV .351",
+    "second_check": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS; Saved/Screenshots/LXJ571_plaque_zoom.png / LXJ571_door_zoom.png 读字天安樓、酒、店正向",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

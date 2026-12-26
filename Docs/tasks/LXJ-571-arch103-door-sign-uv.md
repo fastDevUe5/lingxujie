@@ -1,7 +1,7 @@
 # 任务卡：LXJ-571（character · 103 门帖「酒店」与匾额「天安樓」上下颠倒 —— 按固定数据修 UV 并三图重建）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`3ac8191`（LXJ-570 认领；owner 2026-12-26：「招牌和门上的字明显就不对，怎么还没找到根因，改对问题」）。
 
 ## 唯一目标
@@ -73,4 +73,7 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`ffd557a`；验收：`CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS`、三 scene check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`。
+- 根因：固定 `103_door00/01.DDS` 是上下颠倒存储（flipV 后「酒店」「天安樓」正向）；(u,1−v) 让倒字原样显示 → 两组改 raw STM (u,v)（同 house00），重导 2 个 SM、重建 select/login。
+- 偏差与风险：其余 16 组未逐组对照；右「店」被灯笼簇遮挡是 LXJ-570，另题。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 612 节 / `Saved/Screenshots/LXJ571_*` / `Saved/scratch/lxj571_*`。
