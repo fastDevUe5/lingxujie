@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "note": "LXJ-576: full 20-group 103 arch UV-V orientation table. transform is what prepare_creation_scene103_arch.py exports to glTF TEXCOORD_0: raw = [u, v]; flip_v = [u, 1 - v]. The set of raw slugs here MUST equal RAW_UV_SLUGS in Tools/prepare_creation_scene103_arch.py (Tools/audit_arch_uv.py enforces it). 'verified' means measured against the fixed texture and the rendered/reference look; 'default_unverified' means it still carries the inherited 97 (u,1-v) default and has NOT been confirmed per group - never silently call those verified.",
+  "source": "Tools/prepare_creation_scene103_arch.py; Tools/audit_arch_uv.py",
+  "groups": [
+    {"slug": "103_daco00", "transform": "flip_v", "status": "verified", "evidence": "LXJ-569: 1-v shows the white 酒 flag; raw sampled the green leaf block. LXJ569_login dialog/flag screenshots."},
+    {"slug": "103_daco01", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not visible in the L_Login first-screen ray grid (t4_scan) - not checked per group."},
+    {"slug": "103_door00", "transform": "raw", "status": "verified", "evidence": "LXJ-571: fixed 103_door00.DDS is V-inverted; raw gives upright 酒/店, 1-v upside-down glyphs. LXJ571_door_zoom.png."},
+    {"slug": "103_door01", "transform": "raw", "status": "verified", "evidence": "LXJ-571: raw gives upright 天安樓, 1-v upside-down glyphs. LXJ571_plaque_zoom.png."},
+    {"slug": "103_floor00", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid (t4_scan) - not checked per group."},
+    {"slug": "103_floor01", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid (t4_scan) - not checked per group."},
+    {"slug": "103_house00", "transform": "raw", "status": "verified", "evidence": "LXJ-569: raw v samples the grey roof tile; 1-v sampled orange timber (LXJ569_login_final3.png vs earlier)."},
+    {"slug": "103_light00", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; the 103_light00 arch group is at x~3000 (not visible in L_Login view; ray grid no hits) - not checked per group."},
+    {"slug": "103_pillar00", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; weak numeric probe (t4_scan2 flip err 51 vs raw 60, lighting-dependent) - not enough to call verified."},
+    {"slug": "103_pillar01", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; t4_scan2 flip err 54.5 vs raw 54.2 = tie, inconclusive."},
+    {"slug": "103_pillar02", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "103_wall00", "transform": "raw", "status": "verified", "evidence": "LXJ-576: green vertical band after bukkung fix hits wall00 Object2362 v_stm 0.007..0.05; 1-v sampled dark bottom; raw sample (33,52,16) ~ shot (49,79,30); hide-test t5_notree (still there) vs t5_nowall (gone); t5_wall_raw.png white walls."},
+    {"slug": "103_wall01", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "103_wall02", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "54_nanju_water00", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "58_event_wall01", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "bukkung_01", "transform": "raw", "status": "verified", "evidence": "LXJ-575: roof-tile atlas has grey tiles + round eave caps at TOP; 1-v sampled the bottom green/pink brick band. t4_scan sy620 all bukkung_01 Object2165; t4_scan2 flip err 52.9 vs raw 33.5; LXJ575_shipping_login_fixed.png grey eaves."},
+    {"slug": "sky_creation00", "transform": "flip_v", "status": "verified", "evidence": "LXJ-574/575: sky looks upright (deep blue top, pale horizon, clouds) and matches reference 01 after widening; 1-v kept. (t4_scan2 color expectation is noisy for the lit sky, not used as proof.)"},
+    {"slug": "store_02", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."},
+    {"slug": "wall_inn_04", "transform": "flip_v", "status": "default_unverified", "evidence": "inherited 97 default; not in the L_Login first-screen ray grid - not checked per group."}
+  ]
+}

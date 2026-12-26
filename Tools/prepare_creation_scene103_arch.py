@@ -10,8 +10,9 @@ Outputs (text, tracked):
   * Assets/Moxiang/ue_import/creation_scene103_arch/<slug>.gltf  20 single-primitive glTF 2.0 files
         attributes POSITION / NORMAL / TEXCOORD_0 / COLOR_0 (float RGBA), indices UNSIGNED_SHORT
         glTF axes (clientX, clientY height, -clientZ) * 0.01 -> after UE glTF import (x,z,y) the same
-        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 16 groups and raw
-        STM (u, v) for the measured RAW_UV_SLUGS (103_house00, 103_door00, 103_door01, bukkung_01);
+        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 15 groups and raw
+        STM (u, v) for the measured RAW_UV_SLUGS (103_house00, 103_door00, 103_door01, bukkung_01,
+        103_wall00);
         COLOR_0 = R/255,G/255,B/255.
         Triangles emitted (i0, i2, i1) reversed as in the 97 exporter.
   * Assets/Map/scene103/103_arch_colors.json  hashes, per-group stats and the color model notes
@@ -41,8 +42,8 @@ OUT_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "creation_scen
 MANIFEST_OUT = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 ARCH_JSON = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 GENERATOR = "LingXuJie 103 arch color exporter"
-# LXJ-569/571/575: the 97 (u, 1-v) convention is right for 16 of the 20 arch groups (daco00
-# measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Four groups store
+# LXJ-569/571/575/576: the 97 (u, 1-v) convention is right for 15 of the 20 arch groups (daco00
+# measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Five groups store
 # their fixed atlas vertically flipped relative to the upright reading, so they must use raw
 # STM (u, v):
 #   * 103_house00 (LXJ-569): raw v samples the grey roof tile, 1-v the orange timber block;
@@ -54,10 +55,18 @@ GENERATOR = "LingXuJie 103 arch color exporter"
 #     "green eave" rows are Object2165 of bukkung_01 (v_stm 0.066..0.11, u tiled -0.55..2.47);
 #     1-v sampled v 0.89..0.93 = the bottom band (green/gold "cut-and-paste" look); raw samples
 #     the grey tile rows + 瓦当 like reference 01.  (t4_scan.py / t4_scan2.py)
+#   * 103_wall00 (LXJ-576): the wall atlas has a green grass band at its top rows.  After bukkung
+#     was fixed the remaining green vertical band was hit by rays as wall00 Object2362 with
+#     v_stm 0.007..0.05; 1-v sampled v 0.95..0.99 (dark brown bottom) and the screenshot was
+#     green (raw sample (33,52,16) ~ shot (49,79,30)); hide-test: moving MX_LZ_103_WALL00 away
+#     removed the band while moving the tree away did not (t5_notree / t5_nowall).  raw -> the
+#     white plaster wall as in reference 01.  (t5_wall_raw.png)
+# The orientation registry + audit gate is Assets/Map/scene103/103_arch_uv_orientation.json and
+# Tools/audit_arch_uv.py (all 20 groups; raw set here must equal the registry).
 # Measured by sampling the fixed DDS/PNG and by the rendered editor-viewport glyph correlation
 # (Saved/scratch/lxj571_match_glyph3.py).  Trying raw for all others brought back an orange
 # lantern row and turned the 酒 flag green, so this is per-texture, not a TIF/TGA format rule.
-RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01"}
+RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",
@@ -400,12 +409,14 @@ def build():
         "axes": {
             "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity "
                     "actor -> UE (clientX, -clientZ, clientY) cm",
-            "uv": "LXJ-569/571/575: 97 convention (u,1-v) for 16 slugs; 103_house00, 103_door00, "
-                   "103_door01 and bukkung_01 are RAW (u,v) - the measured per-texture exceptions "
-                   "(house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> "
-                   "upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> "
-                   "upside-down; bukkung_01 raw -> grey roof tiles + round eave caps, 1-v -> bottom "
-                   "green/pink brick band; daco00 1-v -> white 酒 flag, raw -> green leaf block).",
+            "uv": "LXJ-569/571/575/576: 97 convention (u,1-v) for 15 slugs; 103_house00, 103_door00, "
+                   "103_door01, bukkung_01 and 103_wall00 are RAW (u,v) - the measured per-texture "
+                   "exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 "
+                   "raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, "
+                   "1-v -> upside-down; bukkung_01 raw -> grey roof tiles + round eave caps, 1-v -> "
+                   "bottom green/pink brick band; wall00 raw -> white plaster wall, 1-v -> green "
+                   "grass band/dark bottom; daco00 1-v -> white 酒 flag, raw -> green leaf block). "
+                   "Full 20-group table: Assets/Map/scene103/103_arch_uv_orientation.json",
             "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals",
         },
         "colors": {
