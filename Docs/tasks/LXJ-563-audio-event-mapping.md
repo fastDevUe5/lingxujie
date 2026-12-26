@@ -1,7 +1,7 @@
 # 任务卡：LXJ-563（audio_event_mapping · SoundList SNDIDX→USoundWave 与 BEFF `#SOUNDNUM` → 官方 UDataTable）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`audio_event_mapping`；基线提交：`6528b85`（LXJ-562 交接指针，NEXT-SESSION §604）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行 + NEXT-SESSION 新节号。先读 `Docs/AUDIO-EVENT-MAP.md`（资料表）。
 
@@ -109,4 +109,7 @@ bash Tools/log_scan.sh
 
 ## 结果（≤5 行）
 
-- 待填（完成后 ≤5 行 + NEXT-SESSION 节号）。
+- 完成：新增 `LXJSoundTable.h`（`FLXJSoundListRow`/`FLXJSoundEventRow`）、`build_audio_event_tables.py`、`audio_event_table_check.py`、两份 CSV 与 `/Game/Replica/AudioEvent/DT_SoundList`（1,675）/ `DT_SoundEvents`（5,763，原序含 76 重复）。488 条 AssetPath 连已导入 `USoundWave`；191/403 excluded 空路径；267 missing/918 null 原样。
+- 验收：`AUDIO_EVENT_TABLES: PASS soundlist=1675 events=5763 refs=5763 unique_sndidx=399 assets=488 excluded=2 missing=267 null=918`（读回逐列；两次幂等）；合法 UBT 重启 14:08:07（ledger 2/60min）→ 新 pid 9696；恢复 L_CharSelect 62 actors camera 2624,-1853,156；log_scan 0。
+- 盲区：列名来自辅助引擎源码，不声明 loop/volume/spatial/事件时机/播放；35 未知密钥 BEFF 与 145 unknown-key packed 文件仍在 codec 外；720/730 basename 解析未证明客户端同法。
+- 完整证据：`Docs/NEXT-SESSION.md` §605 / `Docs/AUDIO-EVENT-MAP.md`。

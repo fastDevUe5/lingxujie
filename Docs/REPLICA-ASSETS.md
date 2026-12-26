@@ -99,8 +99,9 @@ powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shippin
 
 - 贴图：**没有**材质/贴图绑定（MTL/STM/HFL 直接引用仍 partial）；没有平台压缩（BC1/BC3/BC7）
   与 mip 链核对；sRGB/TextureGroup/LODGroup 未设置也未证明。
-- 音频：**没有**事件映射（`SoundList.bin`/BIN/BEFF 无 `.wav` 引用证据）；没有循环/音量/
-  空间化/SoundClass；**播放只做过 `volume=0` 的 ActiveSound 冒烟（LXJ-457）**，不声明可听、
+- 音频：LXJ-563 已把 SoundList.bin 1,675 行的 SNDIDX→文件/资产映射与 BEFF `#SOUNDNUM` 5,763 条引用落成
+  `UDataTable`（`/Game/Replica/AudioEvent/DT_SoundList` / `DT_SoundEvents`，见 §8）；**没有**循环/音量/空间化/
+  SoundClass 的运行时语义，**未**接入播放；**播放只做过 `volume=0` 的 ActiveSound 冒烟（LXJ-457）**，不声明可听、
   不声明事件；编辑器压缩（BINKAA）与 cook 后数据未核对；
   8-bit 的 16→8 映射是本项目声明的约定，不是原客户端行为。
 - 两者都：`Content/` 不入库（重下/重跑可重建）；未接入关卡、角色、UI。
@@ -136,10 +137,34 @@ bash Tools/uepy.sh Tools/replica_texture_import.py
 | Shipping 打包管线 | **已核实（2026-12-12）** | `Tools\Package.ps1 -Config Shipping` exit 0；`UnrealPak -List` → 2,262 条 IoStore、复刻树 0 条；`VerifyPackage.ps1` 截图正常 |
 | Development 游戏 target | **编不过（待修）** | `LXJUpperBodySkinningDiagnostic.cpp:359/370` 的 `Printf` 报 C7595；Shipping 不含 automation tests 所以能过 |
 | 平台压缩 / cook 后像素数据 | **待核** | cook 已跑（1,018 包），但未逐张核对压缩/像素；~~`M_Sky_HDRI` cook 时 SM6 shadermap 编译失败~~ → **2026-12-12 已删**（该材质 0 引用、必然编译失败，见 NEXT-SESSION 484） |
-| 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`（`audio_event_mapping`、`character_model_animation` 等） |
+| 运行时绑定（材质/音频事件/关卡接入） | **未建立** | 研究区 `dispatch.blocked`；`audio_event_mapping` 已在 LXJ-563 落成数据表（只是数据，不是播放绑定） |
 | 引擎内加载（反序列化） | **已核实** | `replica_load_smoke.py` → `LOAD_TEXTURES: 7135/7135 LOAD_SOUNDS: 467/467 LOAD_FAILED: 0` |
 | PIE 播放（静音 ActiveSound） | **已核实（冒烟）** | `replica_play_smoke.py` → `PLAY_STATE_PLAYING: 467 AFTER_STOP_STOPPED: 467`；`volume=0`，**不听感、不声明可听** |
 | 可听/音量/空间化/事件 | **未做** | `volume=0` 冒烟不覆盖听感与语义；见 §5 |
 
 > 规矩（AGENTS.md 第 0 条）：每条都要有“命令 + 期望输出”。上表“已核实”的每一项都能用 §4 的命令重跑；
 > “待核/未建立/未做”**不许**在别处写成已完成（gotcha #156：没报错 ≠ 验证过）。
+
+## 8. 音频事件映射表（LXJ-563，2026-12-26）
+
+资料表：[`Docs/AUDIO-EVENT-MAP.md`](AUDIO-EVENT-MAP.md)（研究区 4AD 的 SoundList / BEFF 数字 + 复核）。
+两张 **`UDataTable`**（`/Game/Replica/AudioEvent/`，**不在** `/Game/Replica/Audio` 的 SoundWave 根里）：
+
+| 资产 | 行数 | 行结构（`Source/LingXuJie/LXJSoundTable.h`） | 文本真源 |
+| --- | ---: | --- | --- |
+| `/Game/Replica/AudioEvent/DT_SoundList` | 1,675 | `FLXJSoundListRow`（SndIdx, File, Loop, Streaming, MinDistance, MaxDistance, Volume, Resolution, SourceIdentity, AssetPath, AssetState） | `Assets/Audio/SoundList.csv` |
+| `/Game/Replica/AudioEvent/DT_SoundEvents` | 5,763 | `FLXJSoundEventRow`（Seq, Beff, SndIdx；`EV0000`..`EV5762`） | `Assets/Audio/SoundEvents.csv` |
+
+```powershell
+py Tools/build_audio_event_tables.py --check
+# PASS soundlist=1675 refs=5763 unique_sndidx=399 | asset=488 source_excluded=2 missing_source=267 null_placeholder=918
+bash Tools/uepy.sh Tools/build_audio_event_tables.py
+# AUDIO_EVENT_TABLE_IMPORT: PASS soundlist=1675 events=5763 tables=2
+bash Tools/uepy.sh Tools/audio_event_table_check.py
+# AUDIO_EVENT_TABLES: PASS soundlist=1675 events=5763 refs=5763 unique_sndidx=399 assets=488 excluded=2 missing=267 null=918
+```
+
+- 488 条 `resolved*` 的 `AssetPath` 指向已导入的 `USoundWave`（474 Loose wav + 14 Mp3，distinct 448 个）；
+  2 条（sndidx 191、403）是 LXJ-455 源异常排除项 → `source_excluded` 空路径；267 missing / 918 null 原样保留。
+- 5,763 条 BEFF `#SOUNDNUM` 按 ledger 原序（含 76 条重复，`Seq` 0..5762，2,471 个 BEFF、399 个 SNDIDX），
+  `SndIdx` 全部在 `DT_SoundList` 中；**不声明** loop/volume/spatial 运行时语义、事件触发时机或实际播放。

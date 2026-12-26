@@ -208,6 +208,7 @@
 | **`.mod` 网格/蒙皮格式** | **`Docs/MOD-FORMAT-SOLVED.md`** | **已完全解开**；四文件逐字节验证（tail=0）|
 | **逆向格式从哪开始** | **gotcha #81** | **先读研究区的客户端 C++ 源码** |
 | **音频导入与播放** | **`Docs/UE5-AUDIO.md`** | **实测通过**：wav→SoundWave→播放；rotation 必需 |
+| **音频事件映射（SoundList/BEFF）** | **`Docs/AUDIO-EVENT-MAP.md`** | **1,675 SNDIDX 行 + 5,763 条 `#SOUNDNUM` → `DT_SoundList`/`DT_SoundEvents`**；只存原值，不声明运行时 |
 | **UI / UMG / 为什么 Python 做不了** | **`Docs/UE5-UI.md`** | **实测边界**：类型有、连接没有 |
 | **网络 / 复制 / 和墨香服务端的区别** | **`Docs/UE5-NETWORKING.md`** | 三行声明 + **UE 复制 ≠ 墨香协议** |
 | **玩家从出生到能操作的 14 步** | **\Docs/UE5-GAMEPLAY-FLOW.md\** | 顺序 + 每类可重写的钩子 |
