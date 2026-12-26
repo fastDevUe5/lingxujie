@@ -1930,5 +1930,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L139",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "同一类修了四轮才补完（house00→door00/01→bukkung_01→wall00）：只改被点名的组、把其余叫 1−v 默认；未验证项必须 default_unverified + 全类登记表 + 机器门禁，不能当已验证",
+    "evidence": "owner 2026-12-27：「你是不是只改了部分，没改全……以前的经验并没有起到作用」。此前每轮只测用户点名的那一组：569 house00 raw / 571 door00+door01 raw / 575 bukkung_01 raw / 576 wall00 raw；三轮 retro 都写了「per-texture」，但没有 20 组全表、没有门禁，默认 1−v 的组从未逐组证。LXJ-576：hide-test（移树 green band 仍在 t5_notree；移墙消失 t5_nowall）+ ray 命中 wall00 Object2362 v_stm 0.007..0.05 → raw 33,52,16 ≈ shot 49,79,30；RAW += wall00 → t5_wall_raw 白墙无绿带。新增 103_arch_uv_orientation.json（20/20，raw=5 verified=7 default_unverified=13）、Tools/audit_arch_uv.py（raw 集≠登记表即 FAIL；--strict 有未验即 exit1）、AGENTS 0e 同类全量表硬规则。",
+    "rule": "同类问题先拉全类清单（登记表逐成员：规则+verified/default_unverified+证据），再逐项用证据收口；「默认沿用」的成员一律标 default_unverified 并在汇报写「已验 N / 未验 M（名单）」，不许说已验证。规则集必须和登记表一致并由机器门禁守着（audit_arch_uv.py）；只写 retro 文字不算，教训必须变成清单+门禁。",
+    "check": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=5; verified=7; default_unverified=13); --strict exits 1 while 13 unverified remain",
+    "repro": "py Tools/audit_arch_uv.py --list -> 20 slugs with transform/status/evidence; raw set == prepare_creation_scene103_arch.RAW_UV_SLUGS; missing/mismatch => FAIL exit 1",
+    "second_check": "Saved/scratch/t4_scan.json (ray→wall00 hits) + t5_notree.png/t5_nowall.png hide-test + LXJ576_shipping_login_fixed.png white walls; registry verified=7 matches only the 7 measured groups",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

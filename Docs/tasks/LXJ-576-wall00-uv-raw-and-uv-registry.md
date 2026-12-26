@@ -1,7 +1,7 @@
 # 任务卡：LXJ-576（character · `103_wall00` 也是 V 倒 + 建「20 组 UV 方向全量表」与门禁，杜绝按组漏修）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`360f27e`（owner 2026-12-27：「还是有些地方没对，你是不是只改了部分，没改全……以前踩过的坑我总结的经验并没有起到作用」）。
 
 ## 唯一目标
@@ -59,4 +59,8 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`e015e86`；验收：`audit_arch_uv PASS (20/20; raw=5; verified=7; default_unverified=13)`、prepare --check PASS、三 check PASS、`log_scan 0`、`PREFLIGHT: ready`、`PACKAGE FRESH`。
+- wall00 也是 V 倒：绿带=wall00 Object2362 顶部草带（hide-test：移树仍在、移墙消失）；`RAW_UV_SLUGS += 103_wall00`，重导+三图+重烤 01:39:26，真启动 `LXJ576_shipping_login_fixed.png` 白墙无绿带。
+- 全量登记表 `Assets/Map/scene103/103_arch_uv_orientation.json`（20 组逐组状态/证据）+ `Tools/audit_arch_uv.py` 门禁（raw 集必须与 prepare 一致，--strict 未验即 exit 1）+ AGENTS 0e 同类全量表硬规则。
+- 仍未做：13 组 `default_unverified`（主要在 L_Login 看不到）未逐组证；材质/光照/树/相机同前。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 618 节 / `Saved/Screenshots/LXJ576_*` / `Saved/scratch/t5_*`。
