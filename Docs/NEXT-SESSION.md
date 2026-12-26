@@ -17263,3 +17263,96 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 3. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 599. LXJ-557 完成：二级密码（乱序数字键盘 + 提示 + 确认流程，owner 截图 04，2026-12-26）
+
+### 结论
+
+- **LXJ-557 完成（二级密码：乱序数字键盘 + 提示 + 确认流程，owner 截图 04）**：
+  - 数据：`Assets/UI/login_ui/second_password_layout.json`（owner 04 截图像素测量；`NumberPad.bin` 仍 blocked，CN2025/live 2026 同 sha
+    `2c7f0323…`）：对话框 **195×210**（image 621,340–815,549）、中心锚 (0.5,0.5) alignment (0.5,0.5) **offset (1,−26)**；
+    标题「二级密码」(15,2) font16；`X` (170,1,22,22)；输入框 atlas editbox 背景 (37,33,124,23)；**乱序键盘** rows
+    `4 2 3 / 5 8 1 / 9 7 6`，列 x 30/80/130、行 y 64/89/114、键 38×20；`0` 宽键 (30,139,88,20)；`删除` (130,139,38,20)；
+    `确认` (100,172,68,22) 黄字；黄字「请输入二级密码。」(-102.5,222,400,24,15)、绿字「二级密码仅用于游戏内，」(1266) y249、
+    「官方不会以任何形式要求玩家在“任何网页”中输入二级密码！」(1267) y276。1020/1266/1267 来自 CN2025 `image_msg`；
+    「请输入二级密码。」不在 message 表（只截图）。
+  - **实现（只改 `Source/LingXuJie/LXJLoginWidget.cpp`；不新增 UPROPERTY/UFUNCTION/成员 → 无 UCLASS 布局变 → 只 Live Coding，
+    不关编辑器）**：匿名命名空间自由函数 `BuildSecondPasswordLayer(Tree, Root, Atlas)`（BuildTree 末调用）→ `SecondPasswordSize`
+    195×210 中心 (1,−26) 初始 Collapsed；标题条/正文 = 旧 196×150 plate 两截（(702,0)-(898,20)→195×20、(702,20)-(898,150)→195×190）；
+    `SecondPasswordBoxBack`（editbox atlas rect）+ `SecondPasswordDisplay`（掩码 `*` 居中）；`SecondPasswordKeyClose` 透明命中 +
+    `SecondPasswordCloseText` X；数字键 = `UImage`（atlas 登录按钮 56×19 拉伸，**Visibility Visible 命中**）+ `SecondPasswordDigit<N>Text`；
+    `SecondPasswordKey0` 88×20、`SecondPasswordKeyDelete` + `SecondPasswordDeleteText` 删除、`SecondPasswordKeyConfirm` +
+    `SecondPasswordConfirmText` 确认；`SecondPasswordPromptText`/`SecondPasswordWarning1Text`/`SecondPasswordWarning2Text`。
+    输入：cpp 级 `static FString SecondPasswordCode()` + `NativeOnMouseButtonDown` 里先判 `IsSecondPasswordOpen(this)` → 对 10 数字/
+    删除/确认/关闭 `LXJDialogDrag::IsUnderHandle(this, 命中名, InMouseEvent)` 分派（**不用 UButton.OnClicked**：UButton 会吞掉按下，
+    而新 UFUNCTION 需 UCLASS 布局重编 → 避免重启；滚动小时窗内已有 3 次合法 UBT 重启）。显示 = `FString::ChrN(Code.Len(), '*')`；
+    `NativeConstruct` 清码。流程：`OnLoginClicked` → 日志 `LOGIN: button login -> second password`、清码、隐藏 `LoginDialogSize`、
+    显示 `SecondPasswordSize`；数字 append（len<16）日志 `LOGIN: second password digit appended (len=N)`（**不写具体码**）；
+    `删除` → `second password delete (len=N)`；空确认 → `second password confirm blocked (empty)`（不切场景）；非空确认 →
+    `second password confirm -> character creation (len=N)` + `Flow->StartCharMake()`；`X` → `second password close -> login dialog` +
+    回连接面板 + 清码。`RunPanelCheck`：三层恰好一个可见（state 加 `second-password`）；二级密码 195×210/中心 (1,−26)/标题/提示 3 段/
+    输入框/10 数字+0+删除+确认+X 的文本与命中 widget（Visible）/键盘位置（按 layout）/显示长度 == Code.Len()。
+  - **验证**：`Tools/live_compile.ps1` → `Live coding succeeded`（12:37:00，PID 3664 不变）。初始 PIE `login_panel_check` →
+    `LOGIN_PANEL: PASS failures=0 | INFO state server-list …`；真实 Slate：服务器列表 连接 → 登录 → Snapshot 出现 二级密码/4/2/3/5/8/1/
+    9/7/6/0/删除/确认/X/三段提示（x55-x72）→ `LOGIN_PANEL: PASS failures=0 | INFO state second-password …`；截图
+    `LXJ557_second_password_pie.png`（1,662,235 B，1286×760：195×210 二级密码框居中、乱序键盘、黄/绿提示、同一 103 背景+登录条+16+ 徽标）。
+    空确认 → 日志 `second password confirm blocked (empty)` 不 travel。点 1/2/3/4（image refs i103/i99/i100/i98）→ Snapshot
+    `text "****"` + 4 条 `digit appended (len=1..4)` → 截图 `LXJ557_second_password_typed_pie.png`（1,663,414 B）。点 删除 → `text "***"` +
+    `second password delete (len=3)`；点 4 → `****`；点 确认 → `second password confirm -> character creation (len=4)` +
+    `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`。第二轮 PIE：服务器列表 → 连接 → 登录 → X（i131）→
+    `second password close -> login dialog` → `LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog …`。`StopPIE` →
+    `lxj540_restore_view.py` → L_CharSelect 62 actors camera 2624,-1853,156；`SELECT_SCENE: PASS failures=0`；`log_scan RESULT 0`；
+    Status pid 3664 / L_CharSelect 62 / camera 2624,-1853,156 / windows none。
+  - 文档：`Docs/CREATION-SCENE-RESEARCH.md` §53、`Docs/CREATION-PLAN.md` LXJ-557 条、`Docs/SCENE-ARCHITECTURE.md` 3.1 `L_Login`
+    HUD 列、任务卡 done。无新 lesson。
+- **官方机制三问**：① 机制 = 官方 UMG `UUserWidget`（WidgetTree 的 USizeBox/UCanvasPanel/UImage/UTextBlock）+ 既有 `NativeOnMouseButtonDown`
+  （UUserWidget 的官方输入回调，与对话框拖动同用）+ `LXJDialogDrag::IsUnderHandle` 命中测试 + cpp 级 static 输入缓冲；纯函数体改
+  走 Live Coding；② 名字 = `SecondPasswordSize`、`SecondPasswordKey0..9`、`SecondPasswordKeyDelete/Confirm/Close`、
+  `SecondPasswordDisplay`、`SecondPasswordCode()`、`IsSecondPasswordOpen`、`SecondPasswordRefreshDisplay`、
+  `BuildSecondPasswordLayer`；③ 差 = 之前 登录 → 直接 `StartCharMake`；现在 登录 → 二级密码层；非空确认才去 `StartCharMake`。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1
+# 实测：Live coding succeeded（12:37:00，PID 3664 不变）
+bash Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+# PIE（StartPIE PlayMode_InEditorFloating warmup 3）→ 窗 w8
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 初始：LOGIN_PANEL: PASS failures=0 | INFO state server-list; …
+# 点 服务器列表 连接(b80) → 点 登录(b84) → LOGIN_PANEL: PASS failures=0 | INFO state second-password; …
+# Slate Snapshot：text 二级密码 x55；4/2/3/5/8/1/9/7/6 x58-x66；0 x67；删除 x68；确认 x69；提示 x70-x72
+# Screenshot w8 → Saved/Screenshots/LXJ557_second_password_pie.png（1,662,235 B）
+# 空确认（i109）→ 日志 LOGIN: second password confirm blocked (empty)
+# 点 1(i103) 2(i99) 3(i100) 4(i98) → Snapshot text "****" → 日志 digit appended (len=1..4) → Screenshot → LXJ557_second_password_typed_pie.png（1,663,414 B）
+# 点 删除(i108) → text "***" + delete (len=3)；点 4(i98) → "****"；点 确认(i109) → confirm -> character creation (len=4) + FLOW: travel -> /Game/Maps/L_CharMake (has character = no)
+# 第二轮 PIE：连接→登录→X(i131) → second password close -> login dialog → LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; …
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 3664 / /Game/Maps/L_CharSelect 62 actors / camera 2624,-1853,156 / windows none
+```
+
+### 覆盖与盲区
+
+- **覆盖**：owner 04 测量落盘；二级密码层 195×210/标题/3 段提示/输入框/乱序键盘/0/删除/确认/关闭 的读回与命中；三层恰好一个可见；
+  真实 Slate 全链路（连接→登录→二级密码→空确认拦截→数字→删除→确认→StartCharMake travel→L_CharMake）+ X 回连接面板；截图两张；回归；
+  恢复 L_CharSelect；`log_scan RESULT 0`。
+- **盲区**：`NumberPad.bin` blocked → 几何/文案全由 owner 04 截图测量（「请输入二级密码。」不在 message 表）；底图旧 plate 拉伸近似；
+  二级密码无真实校验/无服务端/无错误次数/无锁定；输入显示 `*` 是自定表现（截图输入框空，未见原掩码字符）；键盘按钮是 UImage 命中 +
+  `NativeOnMouseButtonDown`（不是 UButton.OnClicked；为避开 UCLASS 布局变）→ 无 hover/pressed 视觉态；X/删除/确认语义是合理推断；
+  测试码 1234 不是 owner 真码、日志不写码；未做启动器；未逐像素整屏；未打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：启动器（owner 03，`skin.txt` 8 控件 + htmlview，独立程序，未做）；登录行为收尾（Cancel/退出、账号持久化、官网/注册 URL）。
+2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
