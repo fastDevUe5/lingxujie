@@ -1,7 +1,7 @@
 # 任务卡：LXJ-570（character · login 灯笼 prop `login_light00` 仍走旧受光材质/旧贴图/动画 —— 按固定数据查清并复刻）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`7fe6ae7`（LXJ-569 更正后；owner 2026-12-26：「继续」）。
 
 ## 唯一目标
@@ -86,4 +86,7 @@ powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1  # completed=23 fail
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`de63c7e`；验收：`PROP_ANIM: PASS`、三 scene check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`。
+- 根因：light00 的 18 个 rigid piece 已在模型空间（raw 质心≈anim node_matrix 世界平移 ≤34cm），`needs_chunk_transform` 误判再乘一次 mesh-local NODE_TM → 灯笼成顶中/右下簇。改 `<50cm` 跳过 NODE_TM（只命中 light00）；重生成 gltf→重导 SK+Anim→三图重建；灯笼回左右柱+顶角，「酒店」不再被挡、动效仍在。
+- 偏差：材质/贴图未改（旧受光管线，未证 100%）；static 导出 heuristic 未改（场景不用）；未跑 RunTests（无 C++）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 613 节 / `Saved/Screenshots/LXJ570_*` / `Saved/scratch/lxj571_*`。

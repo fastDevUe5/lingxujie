@@ -1860,5 +1860,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L134",
+    "date": "2026-12-26",
+    "area": "character",
+    "title": "灯笼成簇不是材质/灯位：bone-parented rigid piece 顶点已在模型空间，却被 needs_chunk_transform 的 |center|<1000 启发式再乘一次 mesh-local NODE_TM",
+    "evidence": "改前 login_light00 18 盏灯笼聚在顶中+右下、盖住右门「店」，骨骼却已在参考 01 的左右柱/顶角。lxj571_chunk_transform_probe.py：18 件 raw 质心 ↔ anim node_matrix 世界平移 dmax 0.0–34.0cm（多数 0–1.4，灯笼挂 bone 下 ~65cm）；tree 的 needTM=True 件 54.2–1736，horse add 71/62 → 50cm 阈值只命中 light00。改 prepare_103_prop_anim.py：raw 质心≈node_matrix 平移(<50cm) 的 rigid piece 不再 transform_points(node_tm)（already_world_skipped=18，其余 6 模型=0），verify 的 static 参照用 __NO_TM__ 跳过同一误判 heuristic；只 login_light00.gltf 变(sha 0fd86f2b…)，--verify PASS；重导 SK+Anim + 三图重建后左柱4/右柱4/顶角各1，门「酒店」完整，PIE 两帧差左柱3184px、门/匾 0px（动画仍在）。",
+    "rule": "对 bone-parented rigid piece：先比 raw 质心与 anim node_matrix 的世界平移；接近(挂在 bone 下 ~65cm)说明顶点已在模型空间，不能再用 |center|<1000 判定为 chunk-local 再乘 NODE_TM（会二次变换甩飞）。修 NODE_TM 后要重导 SK+Anim、重建三图、对照参考排布，并用相隔两帧的像素差确认动画仍在。",
+    "check": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25",
+    "repro": "py Saved/scratch/lxj571_chunk_transform_probe.py -> light00 18 件 dmax 0.0–34.0 needTM=True; tree needTM>=54; horse 71",
+    "second_check": "bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE PASS; Saved/Screenshots/LXJ570_login_clean.png 左柱4/右柱4/顶角各1 酒店完整; 两帧差左柱3184px vs 门0px",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
