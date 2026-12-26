@@ -18053,3 +18053,44 @@ py Tools/preflight.py
 
 - **覆盖**：3 个材质 AssetRegistry hard+soft 引用为 0（含 `/Game` 21865 资产的同名路径扫描）；删除后 uasset 磁盘文件不存在、贴图保留、重启后编辑器内 exists=False、资产数 21865→21862、名称命中 0；allowlist 3 条移除且 JSON 合法；Shipping cook `0 error(s), 0 warning(s)`（warnings 0、失败编译 0、名字提及 0、总包数 1776→1773）；重启后 L_CharSelect 62 actors、camera 2624,-1853,156、select_scene_check PASS；log_scan/preflight/audit_tooling/audit_data/harvest_skill/retro 门禁。
 - **盲区**：`get_referencers` 只覆盖 AssetRegistry 能解析的引用；已 `git grep` Source/Config/Tools/文档无其它引用（`Saved/scratch` 旧实验脚本只是来源记录，不入库），但非注册表式的同名 `load_asset` 字符串不能完全证明不存在；只验证 Shipping SM6 cook，未验证其它平台/配置；未重跑打包客户端 UI 链路（LXJ-564 已验，本轮未改 C++/关卡/配置）；未逐项查看 Shipping 运行画面。这 3 个材质确由旧 scratch 脚本生成（非原始包资产）。
+
+## 608. LXJ-566 完成：选角 5 槽本地名册（USaveGame）+ 点选/舞台刷新 + 删除确认 + 满槽拒绝 + 登录路由（2026-12-26）
+
+### 结论
+
+- **LXJ-566 完成（character，接 §607 候选 character 余项）：选角 5 槽由本地角色名册驱动，可点选切换 / 二次确认删除 / 最多 5 个；名册用官方 `USaveGame` 存在 `Saved/SaveGames/LXJCharacters.sav`，重启 PIE 后加载；登录确认后有名册进 `L_CharSelect`、空名册仍进 `L_CharMake`。** 本地复刻存档，不是原客户端账号/服务端协议。
+  - **官方机制**：新增 `Source/LingXuJie/LXJSaveGame.h` 的 `ULXJSaveGame : USaveGame`（`SaveGame.h:23`）持 `TArray<FLXJCharacterDef> Characters` + `SelectedIndex`；存取走 `UGameplayStatics::CreateSaveGameObject / SaveGameToSlot / DoesSaveGameExist / LoadGameFromSlot`（`GameplayStatics.h:1124/1167/1175/1211`）；槽位按钮用既有 `UButton.OnClicked` + `UFUNCTION`（`OnSlot0..4Clicked` + `OnDeleteClicked`）。
+  - **`LXJFlowSubsystem.{h,cpp}`**：`TArray<FLXJCharacterDef> Characters`（最多 `MaxCharacterSlots=5`）+ `SelectedCharacterIndex` + `RosterRevision`；`Initialize` → `LoadRoster`（无档 `roster empty (no save slot LXJCharacters)`）；`CommitCharacter` 改返回 bool（满了不改名册、不 travel，`character commit rejected: roster full (5/5)`）；新增 `GetCharacterCount/GetSelectedCharacterIndex/GetCharacterAt/GetRosterRevision/SelectCharacter/DeleteSelectedCharacter/ContinueAfterLogin`；`SelectCharacter` 改选中并存档；`DeleteSelectedCharacter` 移除选中并回选（空 → -1）。`GetCharacterDef/HasCharacterDef` 仍保留（读选中项）。
+  - **`LXJSelectWidget.{h,cpp}`**：5 个槽按钮分别绑 `OnSlot0..4Clicked` → `SelectSlot`；`RefreshFromFlow` 按名册填名字/启用态，选中槽文字黄色（本地 affordance）；删除按钮有选中才可用，第 1 次点击改文本为固定消息 12「确定要删除该角色吗？」（pending，不删），第 2 次才 `DeleteSelectedCharacter` 并刷新；满 5 后「创建角色」disabled；`RunPanelCheck` 改数据驱动断言（保留 `SELECT_PANEL: PASS`）。
+  - **`LXJFrontEndModes.{h,cpp}`**：`ALXJSelectGameMode::Tick` 比较 `RosterRevision` 与 `ShownRosterRevision`（初值 −1）→ `DestroySelectCharacter`（只毁 `SelectChar` tag actor；日志 `SELECT: cleared 3 select character actor(s)`）→ `SpawnSelectCharacter`（用当前选中 def）；旧首个 tick 的 spawn 调用移入该机制。
+  - **`LXJCreationWidget.cpp`**：`CommitCharacter` 返回 false → `NameBox->SetError("角色已满，不可再创建。")`（固定消息 17）+ 日志 `INPUT: create blocked - character roster is full`，不离开创建场景。**`LXJLoginWidget.cpp`** 二级密码确认 → `ContinueAfterLogin()`：非空写 `post-login: 5 roster character(s) -> character select` → L_CharSelect；空写 `post-login: empty roster -> character creation` → L_CharMake。
+  - **PIE 实测（浮窗，SlateInspector 真实 Click/Type，日志切片 `Saved/scratch/lxj566_log_slice.txt`）**：空档 `SELECT_PANEL PASS create enabled=1 delete enabled=0 count=0 selected=-1`、`SELECT_CHAR PASS no_def actors=0` → 建 甲测试/乙测试（`character committed ... slot=0 count=1` / `slot=1 count=2`，存档 2453→2736 B）→ 点槽0 `SELECT_CHAR PASS name=甲测试`（`cleared 3`）→ 点槽1 `name=乙测试` → 删除第 1 次 Snapshot 文本 = `确定要删除该角色吗？`（两槽仍在）、第 2 次 `character deleted: slot=1 name=乙测试 remaining=1 selected=0`、`SELECT_CHAR PASS name=甲测试` → StopPIE→StartPIE：`roster loaded: count=1 selected=0`，只剩甲测试 → 连接 `CHAR: applied name=甲测试 ...` → 用 UI 自动 helper 建 丙/丁/戊/己测试 到 5（`slot=1..4 count=2..5`），`SELECT_PANEL PASS create enabled=0 selected=4 count=5`、`SELECT_CHAR PASS name=己测试` → 注销→服务器列表→连接→登录→二级密码 1234→确认：`LOGIN: second password confirm -> character select (len=4 roster=5)` → `post-login: 5 roster character(s) -> character select` 回 5 槽 → 另载 L_CharMake 满 5 PIE 输入 超员测试 点创建：Snapshot `generic "角色已满，不可再创建。"`，日志 `character commit rejected: roster full (5/5)` / `INPUT: create blocked - character roster is full`，仍在 L_CharMake → 5 槽档挪 `Saved/scratch/lxj566_save_full5.sav` 后空档重启：注销→同一登录链→`second password confirm -> character creation (len=4 roster=0)` → `post-login: empty roster -> character creation` → L_CharMake。
+  - **收尾**：测试存档已删（`Saved/SaveGames/LXJCharacters.sav` 不存在，= 开工前状态）；`lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`select_scene_check.py` PASS、`charmake_scene_check.py` PASS；editor pid **9284**；截图 `Saved/Screenshots/LXJ566_roster5.png` / `LXJ566_delete_confirm.png` / `LXJ566_after_delete.png`（1286×760；1,350,410 / 1,349,073 / 1,347,614 B；满 5 黄字选中 / 确认文案 / 删除后 4 槽）。
+  - **编译与测试**：UCLASS 布局变（新 UCLASS + UPROPERTY + UFUNCTION）→ 18:06:09 `editor_restart.py --action close --reason "LXJ-566 class layout change: roster in ULXJFlowSubsystem + slot/delete handlers in ULXJSelectWidget"`（ledger 2/60min）→ `build_all.sh --skip-level` `Result: Succeeded` 18:06:24（module 18:06:23）→ `EditorGuard.ps1 -Action restart` MCP 18:06:43 → pid 9284 → `SetupLayout` → restore view → scene check PASS → `RunTests.ps1` `completed=23 failed=0 ALL TESTS PASSED` 18:12:40 → log_scan 0 / preflight ready / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill --check up to date / retro check OK。
+  - **过程偏差**：一次把 b201（连接）当注销点、误进世界 → Stop/StartPIE 后按 Snapshot 查到的 b214 正确点「注销」；RunTests 后编辑器停在 L_CharMake（自动化测试所致）→ 截图前重载 L_CharSelect。均不影响代码/结果。已加 retro **L130**（workflow，documented，measured：旧 Slate 按钮 ref 跨 PIE 重启不能复用），`WORKFLOW-CORE.md` 130 lessons。
+- **官方机制三问**：① 官方本地存档 = `USaveGame` + `UGameplayStatics::{CreateSaveGameObject,SaveGameToSlot,DoesSaveGameExist,LoadGameFromSlot}`；状态/刷新 = `UGameInstanceSubsystem` + `UButton.OnClicked` + UFUNCTION；② 名字 = `ULXJSaveGame`、`USaveGame`、`UGameplayStatics::SaveGameToSlot`、`DoesSaveGameExist`、`LoadGameFromSlot`、`UButton::OnClicked`；③ 差 = 之前 `ULXJFlowSubsystem` 只持 1 个 def、槽 1–4 与删除禁用；本块改成 5 槽名册 + 官方本地存档，删除/满槽用固定消息 12/17（原客户端账号/服务端协议无证据，不声称恢复）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                       # PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 failed=0 / ALL TESTS PASSED
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+test ! -e Saved/SaveGames/LXJCharacters.sav && echo SAVE_ABSENT   # SAVE_ABSENT（收尾测试存档已删）
+py Tools/editor_restart.py --status          # restarts in the last 60 minutes: 2 (limit 3)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh  # RESULT: clean
+py Tools/audit_data.py                       # skill doc: matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check            # class register is up to date
+py Tools/retro.py check                      # RESULT: OK
+```
+
+- 本轮 PIE 证据：`Saved/scratch/lxj566_selpanel_{baseline,one,two,after_delete,full,restart}.txt`（SELECT_PANEL PASS 各状态）、`lxj566_selchar_*.txt`（SELECT_CHAR PASS）、`lxj566_log_slice.txt`（90 行中文正常）、`lxj566_snap_*.txt/json`（Slate 快照：5 槽/确认文案/角色已满消息）、`lxj566_auto_*.txt/json`（4 次 UI 建角）。
+- 截图：`Saved/Screenshots/LXJ566_roster5.png`、`LXJ566_delete_confirm.png`、`LXJ566_after_delete.png`。
+- 复现 PIE 主路径的 scratch helper：`lxj566_slate.py`（SlateInspector Snapshot/Click/Type/Screenshot）、`lxj566_autocreate.py`（真实 UI 建 1 个角色）、`lxj566_loggrep.py`、`lxj566_logslice.py`；5 槽测试存档 `Saved/scratch/lxj566_save_full5.sav`（3585 B，仅 scratch）。
+
+### 覆盖与盲区
+
+- **覆盖**：空/1/2/5 槽的 `SELECT_PANEL PASS` 与 `SELECT_CHAR PASS`；真实 Slate 建 5 个不同名的角色、点槽切换（槽0↔1→stage `cleared 3` + 角色名变化）、删除二次确认（第一次不改名册、第二次剩 1 且选中回槽0）、满 5 创建按钮 disabled、满 5 强行进 L_CharMake 点创建显示消息 17 且停留、登录有/无名册分别到 L_CharSelect/L_CharMake、StopPIE→StartPIE 从 `Saved/SaveGames/LXJCharacters.sav` 加载 `count=1/5`；C++ 23 tests 全绿；场景回归/Gates。
+- **盲区**：这是**本地复刻存档**（`Saved/SaveGames/LXJCharacters.sav`；USaveGame），不是原客户端账号/服务端协议；槽位选中黄字、删除使用「再点同一删除按钮」的二次确认是本地自选 UI，不是从固定脚本证明的客户端行为；`CS_BtnFuncDeleteChar` 真实实现/服务端规则未知仍 blocked；未测多账号/多实例隔离、磁盘写满/存档损坏的恢复、取消确认/切换正在确认的槽等边界；未改世界外观（骨架问题另卡）；只测 1286×760 PIE 浮窗；测试存档已删，所以正常启动（无档）与开工前一致。**未重打 Shipping**：本轮只走 Editor UBT（`build_all.sh --skip-level`）/RunTests/PIE；`Saved/Package/Shipping` 仍是 LXJ-565 的旧代码，不含 LXJ-566（打包回归列下一候选）。
