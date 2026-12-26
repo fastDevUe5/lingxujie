@@ -1,7 +1,7 @@
 # 任务卡：LXJ-565（character · 清掉 3 个无引用实验材质 → 6 条 Shipping cook warning 归零）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`5009a6e`（LXJ-564 完成，NEXT-SESSION §606）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -65,9 +65,9 @@ for n in M_Char_m_moomyung_dds M_LowSet_Armor_rot90 M_LowSet_Armor_uvswap; do
 # 期望 3 行 GONE M_Char_m_moomyung_dds / GONE M_LowSet_Armor_rot90 / GONE M_LowSet_Armor_uvswap
 grep -c 'M_Char_m_moomyung_dds.uasset: Failed to compile Material' Assets/Map/log_allowlist.json
 # 期望 0（grep 无匹配 exit 1 属正常）；M_LowSet_Armor_rot90/uvswap 同理
-grep -ac 'Failed to compile Material' Saved/Logs/package_cook.log
-# 期望 0
-grep -a 'Success - 0 error(s), 0 warning(s)' Saved/Logs/package_cook.log
+iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep -c 'Failed to compile Material'
+# 期望 0（package_cook.log 是 UTF-16LE BOM；直接 grep -a 会假阴性）
+iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep 'Success - 0 error(s), 0 warning(s)'
 # 期望 1 行：LogInit: Display: Success - 0 error(s), 0 warning(s)
 test -e Content/Moxiang/Skeletal/Characters/m_character_stand/Textures/T_m_moomyung.uasset && echo TEXTURE_KEPT
 # 期望 1 行 TEXTURE_KEPT
@@ -101,4 +101,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 完成：用官方 `unreal.EditorAssetLibrary.delete_asset` 删掉 3 个无引用实验材质（`Saved/scratch/lxj565_delete.py`：3 次 first=True / exists_after=False，`TEX_KEPT True`），`/Game` 资产 21865→21862；`Assets/Map/log_allowlist.json` 删对应 3 条（-18 行，JSON 合法）。
+- 验收：Shipping `Package.ps1 -Config Shipping` exit 0；`Saved/Logs/package_cook.log` `Success - 0 error(s), 0 warning(s)`（原 6 warnings、0 errors），`Failed to compile Material` 0（原 3 个材质 × 2 行）；重启后 editor pid 12372，L_CharSelect 62 actors camera 2624,-1853,156，`select_scene_check` PASS，`log_scan` 0，`preflight` ready。
+- 证据：`Saved/scratch/lxj565_probe_out.txt`（refs=0）、`lxj565_delete_out.txt`、`lxj565_postcheck_out.txt`（重启后 exists=False、TEX True、资产数 21862）、`Saved/Logs/package_cook.log`。
+- 偏差与风险：无（未改 C++/关卡/配置/其它资产；唯一入库改动是 allowlist 3 条）。盲区：AssetRegistry 引用为 0 只覆盖可解析引用；未验证其它平台/配置，未重跑打包客户端 UI 链路。
+- 完整证据：`Docs/NEXT-SESSION.md` §607。

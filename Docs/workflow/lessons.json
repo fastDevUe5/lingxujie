@@ -1790,5 +1790,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L129",
+    "date": "2026-12-26",
+    "area": "workflow",
+    "title": "package_cook.log 是 UTF-16LE BOM：bash grep -a 直接读会假阴性",
+    "evidence": "LXJ-565 2026-12-26: Saved/Logs/package_cook.log 前两字节 FF FE、含 NUL 71647；bash grep -a 'Success - 0 error(s), 0 warning(s)' 无输出 exit 1；iconv -f UTF-16 -t UTF-8 后 grep=1；.NET ReadAllLines 同样读到 summary；iconv 后 failed=0 warn=0 names=0。卡里原写 grep -a 会假 0，提交前改成 iconv。",
+    "rule": "用 bash 校验 package_cook.log 时先 iconv -f UTF-16 -t UTF-8 再 grep（或 PowerShell/.NET 按编码读）；不得用 grep -a 直接判 0。",
+    "check": "iconv -f UTF-16 -t UTF-8 Saved/Logs/package_cook.log | grep -c 'Success - 0 error(s), 0 warning(s)' -> 1",
+    "repro": "head -c 2 Saved/Logs/package_cook.log | xxd -> fffe; grep -ac 'Success - 0 error(s), 0 warning(s)' Saved/Logs/package_cook.log -> 0 (false)",
+    "second_check": "powershell [IO.File]::ReadAllLines(Saved/Logs/package_cook.log) | Select-String 'Success - 0 error' -> 1 line",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
