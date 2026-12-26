@@ -17356,3 +17356,77 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 600. LXJ-558 完成：启动器本地复刻预览（Docs/launcher_preview/index.html，2026-12-26）
+
+### 结论
+
+- **LXJ-558 完成（启动器本地复刻预览 · owner：「启动器，做好后并告诉我位置」）**：
+  - **在哪看**：双击 **`Docs/launcher_preview/index.html`**（或 `Docs/launcher_preview/open_preview.cmd` 用默认浏览器打开）。原生
+    **1149×667**（`bg.tga` 尺寸；owner 附件 `03_launcher.png` 被聊天端归一化为 1142×658 同一布局）。目录共 40 文件 959,366 B；
+    说明 `Docs/launcher_preview/README.md` + `Docs/LAUNCHER.md`；预览截图 `Saved/Screenshots/LXJ558_launcher_preview.png`（524,505 B，1149×667）。
+    **本地复刻预览，不是官方程序**，不需要联网/编辑器。
+  - **数据/素材（固定 CN2025 `moxiang-study/client/Image/Autopatch/CN/`）**：`skin.txt`（GBK 850 B）→ `Docs/launcher_preview/skin.decoded.txt`
+    + `launcher_layout.json`：dialog main、fontface 宋体 12；`start` (887,495,195×68, GameStart.tga)、`close` (1112,155,16×16)、
+    `minimize` (1082,155,16×16)、`probar` (507,445,565×14, bar.tga)、`resolution` (517,539,152×100, Resolution.tga 左/中/右 +
+    scrollbar.tga)、`full` (681,539,20×20, Choice.tga style1)、htmlview `board` (456,178,678×204, url `http://mx.moyoi.cn/launcher1/index.html`)。
+    8 张 TGA → `Docs/launcher_preview/assets/*.png`（bg 1149×667、GameStart 585×68=3×195×68、Close/Minimization 48×16=3×16×16、
+    bar 565×14、Resolution 153×20、Choice 40×20 两态、scrollbar 117×39）：**`bg.tga` 的纯红 (255,0,0) 是窗口色键 → alpha 0（251,777 px）**，
+    窗体底色 `#0063B1`（owner 03 截图 (5,5) 采样 (0,99,177)）。
+  - **owner 03 文案**（固定 skin 不含）：`更新完成` @ (507,419) 白灰 13px、`CMK26122301` 右侧 (930..1055,419)、`1440 X 900` 写在下拉标签里；
+    **`打击私服 抵制外挂 畅游江湖 共建墨香` 与 `窗口模式` 本来就在 bg.tga 里 → HTML 不重复画**（首次渲染重复→删掉 `.slogan` 和
+    `.window-mode-text`，二次截图无重复）；进度用 `bar.png` 覆盖背景空槽 → “更新完成”满条；Choice.tga 默认 checked=截图态。
+  - **资讯区**：官方公开页 `http://mx.moyoi.cn/launcher1/index.html` 本地镜像 `Docs/launcher_preview/board/`（2026-12-26 抓取：
+    25 文件 381,342 B；index/css/3 js/banter 图/hover 图/img.moyoi.cn 4 张幻灯片图，绝对图片 URL 已改写为 board/imgmoyoi/ 本地路径）。
+    iframe 放 (456,178) 678×204。**横幅是抓取当天官网（“春季…”与 owner 10 月截图里的“策马踏新程”不同；新闻还是那批 10 月内容）**；
+    日期列在 Edge 字体下换行与 IE 略不同；外链仍指向官网。
+  - **实现**：新增 `Tools/prepare_launcher_preview.py`（纯 Python stdlib struct/zlib：读固定 TGA→RGBA PNG、bg 色键、skin 解码、
+    layout json；`--check` 逐字节复算）→ `LAUNCHER_PREVIEW_PREPARE: PASS (8 TGAs -> docs/launcher_preview/assets PNG; bg keyed 251777 px;
+    skin 7 controls; window 1149x667)`；`Docs/launcher_preview/{index.html,launcher.css,launcher.js,README.md,open_preview.cmd}` +
+    `assets/` + `board/`。点击交互（纯浏览器本地，不启动游戏/不更新）：`进入游戏` hover/pressed 三态图（GameStart 3 段）+ toast
+    「本地复刻预览：不启动游戏客户端」；`关闭`/`最小化` 三态 + toast（不真关/不真最小化浏览器）；分辨率下拉展开/选择（6 个选项**示意**，
+    固定 skin 未给列表）+ 只改显示；`窗口模式` checkbox 可勾/取消（只改勾选态）；资讯区可看/悬停，外链开官网。页面下方（窗口外）有非官方说明。
+  - **验证**：Edge headless `--headless=new --window-size=1149,667 --force-device-scale-factor=1 --virtual-time-budget=5000 --screenshot`
+    → `Saved/Screenshots/LXJ558_launcher_preview.png`（1149×667，524,505 B）：蓝色底 + 立绘 + 黑面板 + 资讯区 + 满红条 + 窗口模式 +
+    进入游戏按钮，目视通过（第一版见过重复标语，删后重截）。`--dump-dom` 见 `resolutionLabel` / `windowed checked` / `startButton` /
+    `toast` / `launcher.js`；index 5 个本地引用 0 缺失；board 无残留外链资源（img.moyoi.cn 已本地化）；`git status` 仅本卡新增/文档/工具；
+    `py Tools/preflight.py` → PREFLIGHT: ready；`log_scan RESULT 0`；`audit_tooling clean`。**未改 UE 工程、未关/重启编辑器**
+    （pid 3664，L_CharSelect 62 actors camera 2624,-1853,156，windows none）。
+  - **文档**：新增 `Docs/LAUNCHER.md`、`Docs/launcher_preview/README.md`、本卡；`Docs/CREATION-PLAN.md` LXJ-558 条；NEXT-SESSION §600。
+- **官方机制三问（预览页实现）**：① HTML/CSS/JS 用固定 skin 的坐标/尺寸与 TGA 原素材直接排版（preview 是浏览器文档，不是 UE）；
+  `skin.txt` 的 block 语法由 `Tools/prepare_launcher_preview.py` 解码、`--check` 逐字节复算；② 名字 = `dialog "main"`、`button "start"`、
+  `progressbar "probar"`、`combobox "resolution"`、`button "full"`、`htmlview "board"`、`bg.tga`/`GameStart.tga`/`Choice.tga`、
+  `Docs/launcher_preview/index.html`、`LAUNCHER_PREVIEW_PREPARE`；③ 差 = 之前只有研究区里的启动器素材/报告（块 4M），工程里没有可看的启动器；
+  现在有双击就能看、用真实固定素材排出的本地预览（非可执行、非自动更新器）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+py Tools/prepare_launcher_preview.py --check
+# 实测：LAUNCHER_PREVIEW_PREPARE: PASS (8 TGAs -> docs/launcher_preview/assets PNG; bg keyed 251777 px; skin 7 controls; window 1149x667)
+& 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=1149,667 --virtual-time-budget=5000 --screenshot="C:\Users\tk\Desktop\lingxujie\Saved\Screenshots\LXJ558_launcher_preview.png" "file:///C:/Users/tk/Desktop/lingxujie/Docs/launcher_preview/index.html"
+# 实测：image 524,505 B → Saved/Screenshots/LXJ558_launcher_preview.png 1149×667（目视：蓝底+立绘+资讯镜像+满红条+完整按钮，无重复标语）
+# --dump-dom：<span id="resolutionLabel">1440 X 900</span> / <input id="windowed" type="checkbox" checked> / startButton / toast / launcher.js
+# 资源检查：index 5 个本地引用 missing []；board 无 http 图片/css/js 残留；Docs/launcher_preview 40 文件 959,366 B
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+```
+
+### 覆盖与盲区
+
+- **覆盖**：固定 CN2025 skin 解码 + 7 控件常量 + 8 TGA（含 bg 色键）纯 Python 可复算；owner 03 文案位置；官方公开 launcher1 页
+  25 文件本地镜像；HTML/CSS/JS 布局、三态按钮/toast、分辨率下拉、窗口模式 checkbox；Edge headless 1149×667 截图；资源存在/无外链
+  残留；DOM 元素；门禁。**未改 UE 工程/编辑器**。
+- **盲区**：这是 HTML 预览，不是 Win32 可执行启动器：不启动游戏、不下载更新、不做版本校验/进程检测/真最小化/真关闭；分辨率下拉
+  6 个选项为示意（固定 skin 未给列表）；`board/` 为 2026-12-26 官网（横幅与 owner 10 月截图不同、日期列换行与 IE 略不同）；`scrollbar.tga`
+  只转存素材未做自定义滚动条；`MHCN.ini` 不透明未解；owner 附件被归一化 1142×658 vs 原生 1149×667，未逐像素对照；没有登录官方客户端。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：登录行为收尾（Cancel/退出只日志、保存账号持久化、官网/注册 URL、二级密码真实校验需服务端证据）；把二级密码键盘
+   从 UImage 命中升成 UButton.OnClicked（需等重启窗空出后一次 UCLASS 布局变）。
+2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
