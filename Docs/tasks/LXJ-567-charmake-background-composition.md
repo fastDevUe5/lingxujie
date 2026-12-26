@@ -1,7 +1,7 @@
 # 任务卡：LXJ-567（character · L_CharMake 创建背景构图：站到满铺格窗 + 木地板的室内机位）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`90c700a`（LXJ-566 完成，NEXT-SESSION §608）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -95,4 +95,7 @@ bash Tools/uepy.sh Tools/select_scene_check.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 完成：`Tools/build_creation_scene.py` 的 `CHAR_SPOT` (3160,-1880)→**(3423,-2273,0)**（floor01 木地板）、`STANDIN_YAW` −90→−100、`set_camera()` 改独立 `CHARMAKE_CAMERA_EYE=(2900,-2150,156)`/`TARGET=(3879.4,-2322.7,51.5)`；`LXJFrontEndModes.cpp` `StartPlay` `OrbitYaw` 0→**−10**、`SetCharacterYaw` −90→**−100**（pitch −6 / distance 260 / target-z 88 不变）；`charmake_scene_check.py` `SPOT` 同步。
+- 验收：`live_compile.ps1` → `Live coding succeeded` 18:23:35（pid 9284 不变）；`build_creation_scene.py` cleared 65 → `CHARMAKE_SCENE_BUILD: PASS`；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0`（preview 新 SPOT）；PIE → `CHARMAKE: fixed shot yaw -10 pitch -6 distance 260 target-z 88 character-yaw 260` + 截图 `Saved/Screenshots/LXJ567_charmake_new.png`（1,105,029 B，1286×760：两面红格窗墙 + 桌凳 + 木柱灯笼 + 木地板）；`select_scene_check.py` → `SELECT_SCENE: PASS`（相机仍 2624,-1853,156）；`RunTests.ps1` 23/23；log_scan 0 / preflight ready / audit_tooling clean / audit_data matches / harvest up to date / retro OK。
+- 偏差与风险：无（只改 CharMake 机位/站位/朝向；L_CharSelect、L_Login、灯光/材质/几何/UI 未动）。盲区：机位是 owner 07 截图构图的 CaptureViewport 匹配（103 无相机数据）；103 arch 本身无屋顶 → 画面右上仍透出天空；未解决登录背景，也未逐像素一致。
+- 完整证据：`Docs/NEXT-SESSION.md` §609、`Saved/scratch/lxj567_cam/final_orbit_p6_crop.png`、`Saved/scratch/lxj567_logtail.txt`。

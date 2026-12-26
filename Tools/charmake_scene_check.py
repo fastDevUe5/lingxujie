@@ -6,7 +6,7 @@ Expected: CHARMAKE_SCENE: PASS failures=0
 
 Checks:
   * all 20 arch actors from Assets/Moxiang/ue_import/103_arch.json exist;
-  * terrain actor, preview stand-in at (3160,-1880,0) with the CreationPreview tag, no stale
+  * terrain actor, preview stand-in at (3423,-2273,0) with the CreationPreview tag, no stale
     MX_CREATION_CHARACTER, default game mode LXJCharMakeGameMode;
   * the 36 placements from Saved/CharMakeProps/plan.json (Tools/prepare_103_props.py) match their
     StaticMeshActor label, mesh asset, location (0.01), rotation (0.01 deg), scale (0.0001) and
@@ -27,7 +27,7 @@ ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
 ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
-SPOT = (3160.0, -1880.0, 0.0)
+SPOT = (3423.0, -2273.0, 0.0)
 # LXJ-511: the creation preview base wears the reference default outfit (Docs/reference/charmake_front.png):
 # item 23000 轻罗衣 (23000.mod, texture M_MooMyung) and 27000 土布鞋 (27000.mod, M_MooMyung_s). The old
 # 23250 short jacket / 27250 gold boots parts are wrapped as a stale-slot failure.

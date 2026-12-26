@@ -6,8 +6,8 @@ texture groups: the A inn/shop cluster of 8 and the exterior Tiananlou B cluster
 (36 GX_OBJECT rows -> 8 MOD models converted to glTF by Tools/prepare_103_props.py).
 
 The preview is one SkeletalMeshActor tagged CreationPreview inside the A-cluster inn hall at
-(3160, -1880, 0) (LXJ-508; the earlier (2000, -2750, 0) spot stood outside wall01 facing its
-back; the (2650, -1800) center only looked into the open sky/dark wall in PIE). ALXJCharMakeGameMode
+(3423, -2273, 0) (LXJ-567: the wooden-floor interior shot facing the lattice walls; the earlier
+(3160,-1880) LXJ-508 shot looked east at open sky; (2000,-2750) and (2650,-1800) were rejected). ALXJCharMakeGameMode
 reads that actor's location, hides it and spawns the two sex libraries there at PIE time; the panel,
 stance and scale logic stay in C++. The actor's SK_Man mesh is only for editor visibility.
 
@@ -86,20 +86,24 @@ ARCH_CLUSTER = A_CLUSTER + B_CLUSTER
 # scene with different geometry/bounds; they are left untouched and the 103 OBJ is imported under a
 # fresh SM_LZ_103_* name instead.
 STALE_MESH_SLUGS = ("54_nanju_water00", "store_02")
-# LXJ-508: the creation preview stands inside the 103 A-cluster inn hall (owner's client screenshot 4:
-# wooden floor, long tables/benches, wine jars, pillars with lanterns, stairs behind the character).
-# The old (2000, -2750, 0) spot stood outside wall01 looking at the back of the red lattice wall; the
-# inn floor starts around x=3140 and x=3160, y=-1880 is inside the clear aisle before the tables
-# (geometry clearance grid, Saved/scratch/lxj508_probe_views.py). PIE reads this location from the
-# tagged stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
-CHAR_SPOT = (3160.0, -1880.0, 0.0)
+# LXJ-567: the owner said the creation background still does not look like the original (an interior
+# whose whole backdrop is red lattice windows, tables/stools, wooden floor and pillar lanterns).  The
+# old (3160,-1880) spot looked east across open floor and sky; (3423,-2273) is on the floor01 wooden
+# floor and OrbitYaw -10 puts the camera at about (2900,-2150,156) facing the two lattice-wall sides
+# (candidates: Saved/scratch/lxj567_cam/, final_orbit_p6).  PIE reads this location from the tagged
+# stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
+CHAR_SPOT = (3423.0, -2273.0, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
-# Editor viewport = the PIE fixed shot: camera west of the character looking east (yaw ~0), the
-# character faces the camera. PIE authors the same shot in ALXJCharMakeGameMode::StartPlay.
+# Editor viewport = the PIE fixed shot (OrbitYaw -10, pitch -6, CharacterYaw -100). PIE authors the
+# same shot in ALXJCharMakeGameMode::StartPlay; the select camera keeps the separate CAMERA_EYE pair.
+# CHARMAKE_CAMERA_TARGET is 1000 units along that yaw/pitch from the eye.
+CHARMAKE_CAMERA_EYE = (2900.0, -2150.0, 156.0)
+CHARMAKE_CAMERA_TARGET = (3879.4, -2322.7, 51.5)
+STANDIN_YAW = -100.0
+# L_CharSelect camera (LXJ-540; unchanged by LXJ-567).
 CAMERA_EYE = (2624.0, -1853.0, 156.0)
 CAMERA_TARGET = (3160.0, -1850.0, 96.0)
-STANDIN_YAW = -90.0
 # LXJ-510: the editor-world stand-in is the real default creation base (same mesh/materials as
 # PIE), standing in the default sword stance with the sword on Bone_R, feet on the floor. The old
 # SK_Man (scale 1.743) was buried up to the chest at the inn spot when viewed in the editor.
@@ -993,11 +997,14 @@ def look_at(eye, target):
     return unreal.Rotator(pitch=pitch, yaw=yaw, roll=0.0)
 
 
-def set_camera():
-    """Editor viewport only: a creation-shot-like camera; PIE uses the pawn's authored fixed shot."""
+def set_camera(camera_eye=None, camera_target=None):
+    """Editor viewport only: a creation-shot-like camera; PIE uses the pawn's authored fixed shot.
+
+    Default = the LXJ-567 CharMake shot; the --select builder passes the unchanged select pair.
+    """
     subsystem = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
-    eye = unreal.Vector(*CAMERA_EYE)
-    target = unreal.Vector(*CAMERA_TARGET)
+    eye = unreal.Vector(*(camera_eye or CHARMAKE_CAMERA_EYE))
+    target = unreal.Vector(*(camera_target or CHARMAKE_CAMERA_TARGET))
     rotation = look_at(eye, target)
     try:
         subsystem.set_level_viewport_camera_info(eye, rotation)
@@ -1083,7 +1090,7 @@ def main(argv):
             bm.flush_cache()
         except Exception as error:  # noqa: BLE001
             log("import cache not saved: %s" % error)
-        set_camera()
+        set_camera(CAMERA_EYE, CAMERA_TARGET)
         ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props
               and prop_problems == 0 and anim_placed == prop_anim.EXPECTED_ANIMATED
               and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
