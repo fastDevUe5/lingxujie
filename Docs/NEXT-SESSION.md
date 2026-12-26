@@ -18503,3 +18503,40 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH ...
 
 - **覆盖**：12 组 default_unverified 的可见性用全屏 ray 的 slug 命中表定案；pillar00 raw vs 1−v 显观对照；登记表/门禁；重烤+真启动截图。
 - **盲区**：11 组 default_unverified 仍未逐组证（登录视角不可见或只在未重建完的 CharSelect 区）；落花/地面/色调未动；只验 L_Login 首屏。
+
+## 621. LXJ-579 完成：pillar00 判反改回 raw —— 两处门栏白帽+门楣黑洞消失；PIE trace 归属 MX_LZ_103_PILLAR00；raw=7 verified=9 default_unverified=11
+
+### 结论
+
+- **LXJ-579 完成（character；owner 2026-12-27：「这两处地方还是不对，你是不是还没改完」+ 左右门栏 Shipping 截图）——`103_pillar00` 被 LXJ-578 判反：它是 `flip_v` 才是浅米白帽+黑洞，`raw` 才是木色柱头+连续门楣。**
+  - **归属实测（PIE 1280×722 真实 line trace，先忽略把全屏挡住的 `login_tree00` 碰撞）**：左门栏白帽/白菱形像素（PIE 372.6,562.9 / 365.7,574.5 / 395.2,584.1 / 418.5,583.9 / 444.3,571.9 …）全部命中 **`MX_LZ_103_PILLAR00`**（不是 pillar01；世界点约 18213,-4708,227）。`hide MX_LZ_103_PILLAR00` 后两段栏杆、门楣/雀替和门前木架一起消失（`trace_pie_caps.py` / `trace_pie_targets.py` / `hide_actor.py` / `pie_hide_pillar00_client.png`）→ 这一组覆盖了 owner 指的两处 + 门楣。
+  - **重看 LXJ-578 自己的图**：`Saved/scratch/t8_pillar00_raw.png`（raw）栏杆柱头/档端是**木色**、匾额两侧与门楣是连续木面（参考 01 同）；`t8_pillar00_back.png`（回滚后 flip_v，也就是 LXJ-578 之后的状态）才是**浅米/白帽 + 门口两侧黑洞**。上一轮把这两张图的文字描述说反了，才写成 `pillar00 → flip_v / verified`。
+  - **旁因（写进 L142）**：`t8_eval.py` 把 1442×932 的 Shipping 截图像素按 1440×900 线性映射到 1280×722 PIE 视口，两者纵横比不同（1.6 vs 1.77），垂直错约 20px，所以“命中点取色”取到别处：store_02 的 12 个点在 PIE 像素(1054,632) 是青绿 (96,149,123)，却被拿到 Shipping (1188,802) 读成暗灰 (33..43)。**射线方向/slug 命中表本身仍是 PIE 真值；取色比对必须用同纵横比的 PIE 截图**。因此上一轮“store_02 不翻”的数值理由不成立，本轮不猜改它，仍 default_unverified；`pie_client.png` 是 PIE 自己的 1280×722 截图。
+  - **修复**：`RAW_UV_SLUGS += 103_pillar00`（只 `103_pillar00.gltf` 的 TEXCOORD_0 变 + manifest uv 文案）；`--check` PASS；重导 `SM_LZ_103C_103_PILLAR00` → `build_login` / `build_creation_scene` / `build_select` 三图重建 PASS；登记表 `103_pillar00 → raw / verified`，`audit_arch_uv PASS (20/20 recorded; raw=7; verified=9; default_unverified=11)`。
+  - **验收**：三 check PASS（actors 62）；`log_scan RESULT 0`；`PREFLIGHT: ready`；等窗口过限后 `editor_restart.py --action close`（保存框「不保存」）→ `Package.ps1 -Config Shipping`（`Success - 0 error(s), 0 warning(s)` / BUILD SUCCESSFUL / UnrealPak ExitCode 0；ucas mtime **02:54:10**）→ EditorGuard restart → SetupLayout → 三 check → 真启动 Shipping **pid 8812 @ 02:55:33**，窗 **1442×932** → **`LXJ579_shipping_login_fixed.png`（1,914,138 B；CUA window screenshot，未被别的窗口遮）** → WM_CLOSE → 回 L_CharSelect。`PACKAGE FRESH`（by 5.1 min）。同像素前后：`(420,706) (244,210,150) → (226,147,51)`；`(446,727) (245,213,156) → (214,128,47)`；对回 raw clean `LXJ579_pillar00_raw_clean.png`（709×481）木色柱头+连续木面。
+  - **过程更正**：第一次 `ImageGrab` 抓 Shipping 时前景 DSH 窗口盖住右侧（同文件曾短暂带遮挡），已用 CUA `window.getScreenshot()` 重抓同路径干净 1442×932 覆盖；最终文件 1,914,138 B。旧教训 **L141 作废并按 LXJ-579 重写**，新增 **L142**（flip 结论逐图核对 + 不同纵横比不可线性取色 + 用 PIE trace/hide-test 定归属）。
+  - **仍未做**：还有 11 个 default_unverified UV 组未逐组证（`103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04`）；另发现 **两匹马仍是侧身对镜头（参考 01 是背影）**，属道具 yaw/模型前向的另一问题（LXJ-544 的 yaw 公式只按固定矩阵验过，未做视觉对照），本卡没改，列为下一候选；落花/地面/整体偏亮等仍旧。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=7; verified=9; default_unverified=11)
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri ...)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH (by 5.1 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+py Tools/audit_data.py                                       # skill doc : matches FIXED_PAYLOAD_17 / RESULT: clean
+py Tools/retro.py check                                      # lessons: 142 ... RESULT: OK
+```
+
+- 证据/scratch：`Saved/scratch/lxj579/trace_pie_caps.py`（PIE 真实 trace 白帽 → `MX_LZ_103_PILLAR00`）、`trace_pie_targets.py`、`hide_actor.py`、`pie_client.png`、`pie_hide_pillar00_client.png`、`eval_store02_pie.py`（改用 PIE 像素后可见 store_02 是青绿箱体，非暗灰；仍有预测不匹配，故不翻）、`LXJ579_*`。
+- 截图：`Saved/Screenshots/LXJ579_pillar00_raw_clean.png`（改 raw 后 clean）、`Saved/Screenshots/LXJ579_shipping_login_fixed.png`（真启动，1442×932）。
+- 最终态：editor = L_CharSelect，62 actors，view 2624,-1853,156 yaw 0 pitch -6（`get_view`）；Shipping 已关；无残留 PIE。
+
+### 覆盖与盲区
+
+- **覆盖**：owner 两处（左/右门栏白帽，及附带的门楣黑洞）用 PIE 真实 trace + hide-test 定到 `MX_LZ_103_PILLAR00`，raw vs flip_v 图对重读，改 raw 后 clean/三图/真启动像素对照；门禁与教训。
+- **盲区**：只改了 pillar00；其余 11 个 default_unverified 未验（store_02 旧结论已证明不可靠，但仍无可靠方向证据）；马匹朝向的独立问题未处理；落花/地面/整体偏亮/相机等仍旧；未做逐像素全图。
