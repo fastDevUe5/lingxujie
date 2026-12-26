@@ -135,6 +135,7 @@ def main():
     masked_expected = []
     masked_source = "17_arch"
     manifest = None
+    materials_plan = None
     if os.path.exists(ARCH):
         with open(ARCH, encoding="utf-8") as handle:
             manifest = json.load(handle)
@@ -150,8 +151,8 @@ def main():
             masked_source = "materials_plan"
             if os.path.exists(MATERIALS_PLAN):
                 with open(MATERIALS_PLAN, encoding="utf-8") as handle:
-                    plan = json.load(handle)
-                for row in plan.get("stm", {}).get("rows", []):
+                    materials_plan = json.load(handle)
+                for row in materials_plan.get("stm", {}).get("rows", []):
                     if row.get("masked"):
                         masked_expected.append(str(row.get("mesh_asset", "")).rsplit("/", 1)[-1])
             else:
@@ -191,6 +192,67 @@ def main():
           % (len(masked_needed), masked_needed[:5], len(masked_expected), masked_source))
     if masked_needed:
         failures.append("masked buckets")
+
+    # LXJ-553: the one unresolved STM bucket (test4.TIF, slot 96) has no texture in the fixed
+    # payload: materials_plan marks it master=flat / problem=missing_texture / material_asset=
+    # .../MI_unresolved.  LXJ-548 only read the masked rows, so this bucket sat outside every
+    # bucket check (masked_expected=13).  Assert the deliberate flat fallback explicitly: the
+    # actor must exist, slot 0 must be the plan's unresolved MIC, its root Material must be the
+    # plan's flat master with BLEND_OPAQUE, and it must not expose a BaseTex texture parameter.
+    flat_bad = []
+    flat_expected = []
+    if masked_source == "materials_plan" and materials_plan is not None:
+        flat_rows = [row for row in materials_plan.get("stm", {}).get("rows", [])
+                     if row.get("master") == "flat" and not row.get("masked")]
+        flat_master = str(materials_plan.get("materials", {}).get("masters", {}).get("flat", ""))
+        for row in flat_rows:
+            label = str(row.get("mesh_asset", "")).rsplit("/", 1)[-1]
+            flat_expected.append(label)
+            actor = next((item for item in actors if item.get_actor_label() == label), None)
+            if actor is None:
+                flat_bad.append(label + ":missing")
+                continue
+            component = actor.get_component_by_class(unreal.StaticMeshComponent)
+            if component is None or component.get_num_materials() == 0:
+                flat_bad.append(label + ":no-slot")
+                continue
+            material = component.get_material(0)
+            if material is None:
+                flat_bad.append(label + ":empty-slot")
+                continue
+            asset_path = material.get_path_name().split(".", 1)[0]
+            if asset_path != str(row.get("material_asset", "")):
+                flat_bad.append("%s:%s (want %s)" % (label, asset_path, row.get("material_asset")))
+                continue
+            root = material
+            guard = 0
+            while (isinstance(root, unreal.MaterialInstance)
+                   and root.get_editor_property("parent") is not None and guard < 8):
+                root = root.get_editor_property("parent")
+                guard += 1
+            if not isinstance(root, unreal.Material):
+                flat_bad.append("%s:no-root (%s)" % (label, root.get_class().get_name()))
+                continue
+            root_path = root.get_path_name().split(".", 1)[0]
+            if flat_master and root_path != flat_master:
+                flat_bad.append("%s:master=%s (want %s)" % (label, root_path, flat_master))
+                continue
+            try:
+                if root.get_editor_property("blend_mode") != unreal.BlendMode.BLEND_OPAQUE:
+                    flat_bad.append("%s:not-opaque" % label)
+                    continue
+            except Exception:  # noqa: BLE001 - unreadable blend mode must not count as a pass
+                flat_bad.append("%s:blend-mode-unreadable" % label)
+                continue
+            bound = _base_tex(material)
+            if bound is not None:
+                flat_bad.append("%s:unexpected-base-tex=%s" % (label, bound))
+        if not flat_rows:
+            flat_bad.append("materials_plan has no master=flat row")
+        print("unresolved flat buckets: %d bad %s (flat_expected=%d [%s] source=materials_plan)"
+              % (len(flat_bad), flat_bad[:5], len(flat_expected), ", ".join(flat_expected)))
+        if flat_bad:
+            failures.append("unresolved flat bucket")
 
     # Textures whose UVs keep the client's V (NO_V_FLIP in Tools/build_map_obj.py) must be bound to
     # the asset imported from the research TIF. Binding the DDS-derived PNG instead flips the sprite:

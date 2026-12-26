@@ -1,7 +1,7 @@
 # 任务卡：LXJ-553（map_rebuild · `audit_scene.py` 补 `stm_material_096` 未解析 flat 显式断言 + 实测旧主图 17_arch 分支）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`9821f02`（LXJ-552 交接指针，NEXT-SESSION §594）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -67,7 +67,7 @@ bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py
 # 期望：actors: 287 / masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan) /
 #       NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan) /
 #       unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan) / RESULT: PASS /
-#       RESTORED_LEVEL=/Game/Maps/L_CharSelect CAMERA_RESTORED=yes
+#       RESTORED_LEVEL=<进入前关卡，本会话=L_Character> CAMERA_RESTORED=yes（收尾另跑 lxj540_restore_view.py 到 L_CharSelect）
 py -m py_compile Tools/audit_scene.py
 # 期望：退出码 0
 bash Tools/uepy.sh Saved/scratch/lxj553_audit_legacy.py
@@ -104,4 +104,8 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- ⚠️ 进行中（尚未完成）。
+- 完成：`Tools/audit_scene.py` 在 `L_ReplicaMap17`（`materials_plan`）口径新增 unresolved flat 断言——取 `stm.rows master=flat`（`stm_material_096`，`test4.TIF` 缺图 → `MI_unresolved`）：actor 存在 + 槽 0 资产路径 == plan `material_asset` + 根材质 == `materials.masters.flat`（`M_Map17_Flat`）且 `BLEND_OPAQUE` + `_base_tex()` 为 None；新输出 `unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan)`，失败并入 `RESULT: FAIL unresolved flat bucket`（负向：只改坏 plan 副本该行 → `1 bad ['stm_material_096:…MI_unresolved (want …MI_LXJ553_SENTINEL)']`、`RESULT: FAIL unresolved flat bucket`，仅此一项）。
+- 回归：`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py` → `actors: 287`、`MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、`masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan)`、`NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan)`、`unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan)`、`RESULT: PASS`、`RESTORED_LEVEL=/Game/Maps/L_Character CAMERA_RESTORED=yes`（进入前=启动后的 `L_Character`；之后另跑 `lxj540_restore_view.py` 到 `L_CharSelect`）。
+- 旧主图：`bash Tools/uepy.sh Saved/scratch/lxj553_audit_legacy.py` → `actors: 307`、`MX_LZ_ 96 | MX_OBJ_ 121`、`masked-needed-but-opaque buckets: 0 [] (masked_expected=2 source=17_arch)`、`NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=17_arch)`、`RESULT: PASS`，恢复 `L_Character`/相机 yes；旧 17_arch 分支不再未测。
+- 收尾：`lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`Status.ps1` editor pid 14896、`/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none；截图 `Saved/Screenshots/LXJ553_after_audit.png`（1,031,324 B）；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest up to date`、`retro OK (126 lessons)`。
+- 文档：`Docs/SKILL-MAP-RECON.md` 自检清单 + `Docs/DATA-MAP.md` §7/工具表同步新行与来源；未改关卡/资产/其它工具/allowlist；盲区：`test4.TIF` 仍无固定载荷（`MI_unresolved` 是回退非原貌）、旧主图分支仅一次实测、未做 PIE/打包。完整证据：`Docs/NEXT-SESSION.md` §595。
