@@ -1,0 +1,73 @@
+
+dialog "main"
+{
+	image "bg.tga"
+	fontface "宋体"
+	fontsize 12
+
+
+
+	button "start"
+	{
+		image "GameStart.tga"
+		pos 887 495
+		size 195 68
+	}
+	
+
+	button "close"
+	{
+		image "Close.tga"
+		pos 1112 155
+		size 16 16
+	}
+	
+
+	button "minimize"
+	{
+		image "Minimization.tga"
+		pos 1082 155
+		size 16 16
+	}
+
+
+	progressbar "probar"
+	{
+		image "bar.tga"
+		pos 507 445
+		size 565 14
+		color 0 0 0
+		backcolor 0 0 0
+	}
+
+
+	combobox "resolution"
+	{
+		image "Resolution.tga"
+		left	0 0 3 23
+		center	4 0 130 23
+		right	133 0 19 23
+
+		imageScroll "scrollbar.tga"
+
+		pos 517 539
+		size 152 100
+	}
+
+	button "full"
+	{
+		image "Choice.tga"
+		style 1
+		pos 681 539
+		size 20 20
+	}
+
+
+	htmlview "board"
+	{
+		url "http://mx.moyoi.cn/launcher1/index.html"
+		urlMirror ""
+		pos 456 178
+		size 678 204
+	}
+}

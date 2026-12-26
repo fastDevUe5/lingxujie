@@ -1,0 +1,73 @@
+/* LXJ-558 local launcher preview — coordinates from fixed CN2025 Image/Autopatch/CN/skin.txt
+   (native 1149x667 window = bg.tga natural size; the owner attachment was normalised to 1142x658). */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: #1b1b1b; font-family: "SimSun", "宋体", serif; }
+
+.launcher {
+  position: relative;
+  width: 1149px;
+  height: 667px;
+  overflow: hidden;
+  background: #0063B1; /* owner shot 03 (5,5) = 0,99,177: colours bg.tga's pure-red key */
+  user-select: none;
+}
+.launcher .bg { position: absolute; left: 0; top: 0; width: 1149px; height: 667px; pointer-events: none; }
+.board { position: absolute; left: 456px; top: 178px; width: 678px; height: 204px; border: 0; background: #000; }
+
+/* status texts beside the progress bar (owner shot 03) */
+.update-label { position: absolute; left: 507px; top: 419px; color: #d8d8d8; font-size: 13px; line-height: 18px; white-space: nowrap; }
+.version-label { position: absolute; left: 930px; top: 419px; width: 125px; text-align: right; color: #d8d8d8; font-size: 13px; line-height: 18px; white-space: nowrap; }
+.progress { position: absolute; left: 507px; top: 445px; width: 565px; height: 14px; }
+/* the bg.tga already paints the slogan 打击私服… and the 窗口模式 caption; don't draw them twice. */
+
+/* combobox "resolution": Resolution.tga (153x20) + a small illustrative list */
+.resolution {
+  position: absolute; left: 517px; top: 539px; width: 152px; height: 20px;
+  display: flex; align-items: center; padding-left: 9px;
+  background: url(assets/Resolution.png) 0 0 / 152px 20px no-repeat;
+  color: #d6d6d6; font-size: 12px; cursor: pointer; outline: none;
+}
+.resolution:focus-visible { filter: brightness(1.2); }
+.resolution-list {
+  position: absolute; left: 517px; top: 559px; width: 152px; z-index: 40;
+  margin: 0; padding: 2px 0; list-style: none; background: #0a0a0a;
+  border: 1px solid #5a5a5a; color: #d7d7d7; font-size: 12px;
+}
+.resolution-list li { padding: 2px 9px; cursor: pointer; white-space: nowrap; }
+.resolution-list li:hover { background: #333; color: #fff; }
+
+/* button "full" (Choice.tga 40x20 = unchecked 20x20 + checked 20x20), label 窗口模式 */
+.window-mode { position: absolute; left: 681px; top: 539px; height: 20px; display: flex; align-items: center; cursor: pointer; }
+.window-mode input { position: absolute; opacity: 0; width: 20px; height: 20px; margin: 0; cursor: pointer; }
+.choice-box { display: inline-block; width: 20px; height: 20px; background: url(assets/Choice.png) 0 0 / 40px 20px no-repeat; }
+.window-mode input:checked + .choice-box { background-position: -20px 0; }
+.window-mode input:focus-visible + .choice-box { outline: 1px dotted #ffe08a; }
+
+/* button "start": GameStart.tga 585x68 = normal / hover / pressed 195x68 */
+.start {
+  position: absolute; left: 887px; top: 495px; width: 195px; height: 68px;
+  border: 0; padding: 0; background: url(assets/GameStart.png) 0 0 / 585px 68px no-repeat; cursor: pointer;
+}
+.start:hover { background-position: -195px 0; }
+.start:active { background-position: -390px 0; }
+.start:focus-visible { outline: 1px dotted #ffe08a; outline-offset: -3px; }
+
+/* buttons "minimize" / "close": 48x16 = 3 x 16x16 states */
+.win-btn { position: absolute; top: 155px; width: 16px; height: 16px; border: 0; padding: 0; background-repeat: no-repeat; background-size: 48px 16px; cursor: pointer; }
+.close { left: 1112px; background-image: url(assets/Close.png); background-position: 0 0; }
+.close:hover { background-position: -16px 0; }
+.close:active { background-position: -32px 0; }
+.minimize { left: 1082px; background-image: url(assets/Minimization.png); background-position: 0 0; }
+.minimize:hover { background-position: -16px 0; }
+.minimize:active { background-position: -32px 0; }
+
+.toast {
+  position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 60;
+  padding: 6px 16px; border: 1px solid #b38b45; background: rgba(0, 0, 0, 0.86);
+  color: #ffe7a0; font: 13px/1.5 "Microsoft YaHei", "微软雅黑", sans-serif; white-space: nowrap;
+}
+.page-note {
+  width: 1149px; padding: 10px 12px 16px; color: #9a9a9a;
+  font: 12px/1.6 "Microsoft YaHei", "微软雅黑", sans-serif; background: #1b1b1b;
+}

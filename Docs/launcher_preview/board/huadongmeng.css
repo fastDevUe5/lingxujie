@@ -1,0 +1,192 @@
+﻿@charset "utf-8";
+/* CSS Document */
+
+body{
+	margin:0px;
+	padding:0px;
+	font-size:12px;
+	background-color:#020204;
+	line-height:20px;
+}
+img{border:0px}
+p{margin:0;padding:0;}
+
+
+
+
+.bodyer{width:678px; height:204px; padding:0 0 0 0px;}
+.la_banter {width:678px; height:39px; 	margin:0px;
+	padding:0px;}
+
+.t_rt{text-align:right;}
+h1,h2,h3,h4,h5,h6{font-weight:bold;margin:0px;padding:0px;font-size:12px;}
+ul,li{
+	text-align: center;
+	margin:0px;
+	padding:0px;
+	font-weight: bold;
+	text-shadow:2px 2px 2px  #333;
+	color: #Fdd;
+}
+li{list-style-type:none;}
+h1{margin:10px;padding-right:10px;padding-bottom:5px;border-bottom:1px dotted #ccc;}
+.preview{overflow:hidden; width:318px; background-image:url(images/bg1.jpg); }
+.cont{padding:0px;}
+.cls{clear:both;}
+.hidden{display:none;}
+#sourse{border:1px dotted #ccc;width:318px;height:100px;margin:0px auto;}
+.textDiv{margin:10px 40px 10px;text-align:center;}
+h2{margin:0px; width:318px; height:47px;}
+.example{background:#FFF;border:1px dotted #ccc;}
+.scrolldoorFrame{ float:left; width:318px;margin:0px auto;overflow:hidden;}
+.scrollUl{ background-image:url(images/bg.jpg); height:33px;border-bottom:0px solid #CCC;overflow:hidden;}
+.scrollUl li{float:left;}
+.bor03{ padding:2px 5px 2px 5px; height:132px; border-top-width:0px;}
+.sd01{cursor:pointer; width:58px; height:33px;background-image:url(images/banter1_bg.jpg); padding-top:6px;}
+.sd02{cursor:pointer;width:58px; height:33px;padding-top:6px;}
+
+.dx1 { text-align:center;width:16px; height:16px; color:#CCC; line-height:16px;
+      float:left;
+	  margin:10px 0 0 5px;
+	  text-shadow:1px 1px 1px #000;
+	  background-image:url(images/bg2.jpg);
+	  background-repeat:no-repeat;
+}
+
+
+.dx2 a{width:210px; height:16px; color:#CCC; line-height:16px;
+      float:left;
+	  margin:10px 0 0 6px;
+	  text-shadow:1px 1px 1px #000;
+	  text-decoration:none;
+	  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.dx2 a:hover{width:210px; height:16px; color: #F1BC74; line-height:16px;
+      float:left;
+	  margin:10px 0 0 6px;
+	  text-decoration:none;
+	  text-shadow:1px 1px 1px #000;
+	  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
+.dx3 a{
+	width:210px;
+	height:14px;
+	color:#F1BC74;
+	line-height:16px;
+	float:left;
+	margin:10px 0 0 6px;
+	text-shadow:1px 1px 1px #000;
+	text-decoration:none;
+	overflow:hidden;
+	text-overflow:ellipsis;
+	white-space:nowrap;
+}
+.dx3 a:hover{width:210px; height:14px; color:#FC0; line-height:16px; 
+      float:left;
+	  margin:10px 0 0 6px;
+	  text-decoration:none;
+	  text-shadow:1px 1px 1px #000;
+	  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
+.time {width:60px; height:16px; color:#F1BC74;line-height:16px;
+      float:left;
+	  margin:10px 0 0 5px;
+	  text-decoration:none;
+	  text-shadow:1px 1px 1px #000;
+}
+
+
+
+
+
+
+
+.im {width:318px;
+}
+
+
+/*--Main Container--*/
+.main_view {
+	float: left;
+	position: relative;
+}
+/*--Window/Masking Styles--*/
+.window {
+	height:165px;	width: 318px;
+	overflow: hidden; /*--Hides anything outside of the set width/height--*/
+	position: relative;
+}
+.image_reel {
+	position: absolute;
+	top: 0; left: 0;
+}
+.image_reel img {float: left;}
+.container {
+	width: 318px;
+	padding: 0;
+	margin: 0 auto;
+}
+.folio_block {
+	position: absolute;
+}
+
+
+
+
+
+/*--切换广告--*/
+.content_right{float:left;}
+.content_right .ad { float:left;
+	width:360px; 
+	height:165px; 
+	overflow:hidden;
+	position:relative;
+}
+.content_right .slider,.content_right .num , .content_right .close{
+	position:absolute;
+}
+.content_right .slider li{ 
+	list-style:none;
+	display:inline;
+}
+.content_right .slider img{ 
+	width:360px; 
+	height:165px;
+	display:block;
+}
+
+
+
+.content_right .num{ 
+	right:5px; 
+	bottom:1px;
+	
+}
+.content_right .num li{
+	float: left;
+	color: #F30;
+	text-align: center;
+	line-height: 14px;
+	width: 14px;
+	height: 14px;
+	font-family: Arial;
+	font-size: 12px;
+	cursor: pointer;
+	overflow: hidden;
+	margin: 2px 1px;
+	border: 1px solid  #900;
+	background-color: #000;
+}
+.content_right .num li.on{
+	color: #FCC;
+	line-height: 14px;
+	width: 14px;
+	height: 14px;
+	font-size: 12px;
+	margin: 2px 1px;
+	border: 1px solid  #903;
+	background-color: #930;
+	font-weight: bold;
+}

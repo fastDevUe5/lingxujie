@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1149, initial-scale=1">
+<title>新墨香 启动器（本地复刻预览）</title>
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+<main class="launcher" id="launcher">
+  <img class="bg" src="assets/bg.png" alt="" draggable="false">
+  <iframe class="board" src="board/index.html" title="官方启动器资讯页（本地镜像）" frameborder="0" scrolling="no"></iframe>
+
+  <div class="update-label">更新完成</div>
+  <div class="version-label">CMK26122301</div>
+  <img class="progress" src="assets/bar.png" alt="" draggable="false">
+
+  <div class="resolution" id="resolution" role="combobox" aria-expanded="false" aria-controls="resolutionList" aria-label="分辨率" tabindex="0">
+    <span id="resolutionLabel">1440 X 900</span>
+  </div>
+  <ul class="resolution-list" id="resolutionList" role="listbox" hidden>
+    <li role="option" data-value="1024 X 768">1024 X 768</li>
+    <li role="option" data-value="1280 X 720">1280 X 720</li>
+    <li role="option" data-value="1280 X 800">1280 X 800</li>
+    <li role="option" data-value="1440 X 900">1440 X 900</li>
+    <li role="option" data-value="1600 X 900">1600 X 900</li>
+    <li role="option" data-value="1920 X 1080">1920 X 1080</li>
+  </ul>
+
+  <label class="window-mode" for="windowed">
+    <input id="windowed" type="checkbox" checked aria-label="窗口模式">
+    <span class="choice-box" aria-hidden="true"></span>
+  </label>
+
+  <button class="start" id="startButton" type="button" aria-label="进入游戏" title="进入游戏"></button>
+  <button class="win-btn close" id="closeButton" type="button" aria-label="关闭" title="关闭"></button>
+  <button class="win-btn minimize" id="minimizeButton" type="button" aria-label="最小化" title="最小化"></button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</main>
+
+<footer class="page-note">
+  本地复刻预览（非官方程序）— 布局/美术来自固定 CN2025 启动器 skin.txt + TGA 与 owner 截图 03；资讯区是官方公开启动器页 launcher1 的本地镜像（抓取 2026-12-26）。
+  按钮只演示界面：不会启动游戏、不会下载更新，也不会真的最小化/关闭浏览器窗口。
+</footer>
+<script src="launcher.js"></script>
+</body>
+</html>

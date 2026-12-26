@@ -1,0 +1,234 @@
+{
+  "source": {
+    "skin": "moxiang-study/client/Image/Autopatch/CN/skin.txt",
+    "skin_sha256": "d24736d5b44ad21bedfa10e2f5d3244d9e962077cde1c69333abb9ec76f56f3d",
+    "tgab_dir": "moxiang-study/client/Image/Autopatch/CN/",
+    "tgab": {
+      "bg": {
+        "tga_sha256": "7efefe19e4697f693034f98f20fa6bc4cf590476f4b00e772836a697df2fb154",
+        "size": [
+          1149,
+          667
+        ],
+        "bytes": 3065576,
+        "keyed_pixels": 251777
+      },
+      "GameStart": {
+        "tga_sha256": "6e619b30bbabdc9bacda24df6233b6d796dcfaf07dec0697f9ab7582937a8a3c",
+        "size": [
+          585,
+          68
+        ],
+        "bytes": 159164
+      },
+      "Close": {
+        "tga_sha256": "9d57f943c027b583010d1be8b4f778445e8f451fcca4939961f5d9214ca1dfcb",
+        "size": [
+          48,
+          16
+        ],
+        "bytes": 3116
+      },
+      "Minimization": {
+        "tga_sha256": "70361975b162bb6ce7dcfeaf13e456cb69858eaf4cb363bd9e5ae001645cc465",
+        "size": [
+          48,
+          16
+        ],
+        "bytes": 2348
+      },
+      "bar": {
+        "tga_sha256": "5d502e5460f6e4f0c01a9edf0afe23875ac100f8525c611139c6e51cbf498db6",
+        "size": [
+          565,
+          14
+        ],
+        "bytes": 31684
+      },
+      "Resolution": {
+        "tga_sha256": "93b38f72c0008c813054181ef05b180bc57f495bdf8b5993bb8c74f0c148905e",
+        "size": [
+          153,
+          20
+        ],
+        "bytes": 12284
+      },
+      "scrollbar": {
+        "tga_sha256": "da9b89bfd1001151e3bf943a4fcfa89729f41096b384d96eb3f5f1eb1374d7ab",
+        "size": [
+          117,
+          39
+        ],
+        "bytes": 13733
+      },
+      "Choice": {
+        "tga_sha256": "fefd376331f510961dcf8c411a3ff707e306b43239b86bbc501dee81116d46bf",
+        "size": [
+          40,
+          20
+        ],
+        "bytes": 3244
+      }
+    },
+    "owner_shot": "Docs/reference/login_flow/03_launcher.png",
+    "owner_shot_sha256": "3b40f33847a2db35001aa651583ee52f1c6ff45a841ecbf06a321a913b7a7bde",
+    "window": [
+      1149,
+      667
+    ],
+    "bg_color": [
+      0,
+      99,
+      177
+    ],
+    "bg_note": "bg.tga pure-red (255,0,0) is colour-keyed to transparent; body uses #0063B1 sampled from owner shot"
+  },
+  "skin": {
+    "dialog": "main",
+    "image": "bg.tga",
+    "fontface": "宋体",
+    "fontsize": 12,
+    "controls": [
+      {
+        "kind": "button",
+        "name": "start",
+        "image": "GameStart.tga",
+        "pos": [
+          887,
+          495
+        ],
+        "size": [
+          195,
+          68
+        ],
+        "states": 3
+      },
+      {
+        "kind": "button",
+        "name": "close",
+        "image": "Close.tga",
+        "pos": [
+          1112,
+          155
+        ],
+        "size": [
+          16,
+          16
+        ],
+        "states": 3
+      },
+      {
+        "kind": "button",
+        "name": "minimize",
+        "image": "Minimization.tga",
+        "pos": [
+          1082,
+          155
+        ],
+        "size": [
+          16,
+          16
+        ],
+        "states": 3
+      },
+      {
+        "kind": "progressbar",
+        "name": "probar",
+        "image": "bar.tga",
+        "pos": [
+          507,
+          445
+        ],
+        "size": [
+          565,
+          14
+        ],
+        "color": [
+          0,
+          0,
+          0
+        ],
+        "backcolor": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "kind": "combobox",
+        "name": "resolution",
+        "image": "Resolution.tga",
+        "pos": [
+          517,
+          539
+        ],
+        "size": [
+          152,
+          100
+        ],
+        "left": [
+          0,
+          0,
+          3,
+          23
+        ],
+        "center": [
+          4,
+          0,
+          130,
+          23
+        ],
+        "right": [
+          133,
+          0,
+          19,
+          23
+        ],
+        "scroll": "scrollbar.tga"
+      },
+      {
+        "kind": "button",
+        "name": "full",
+        "image": "Choice.tga",
+        "style": 1,
+        "pos": [
+          681,
+          539
+        ],
+        "size": [
+          20,
+          20
+        ],
+        "states": 2
+      },
+      {
+        "kind": "htmlview",
+        "name": "board",
+        "url": "http://mx.moyoi.cn/launcher1/index.html",
+        "urlMirror": "",
+        "pos": [
+          456,
+          178
+        ],
+        "size": [
+          678,
+          204
+        ]
+      }
+    ]
+  },
+  "owner_shot_texts": {
+    "update": "更新完成",
+    "version": "CMK26122301",
+    "slogan": "打击私服　抵制外挂　畅游江湖　共建墨香",
+    "resolution_text": "1440 X 900",
+    "window_mode": "窗口模式",
+    "note": "texts drawn by the launcher around the skin controls; from owner screenshot 03"
+  },
+  "board_mirror": {
+    "url": "http://mx.moyoi.cn/launcher1/index.html",
+    "local": "Docs/launcher_preview/board/index.html",
+    "fetched": "2026-12-26",
+    "note": "official public launcher webpage mirrored for an offline preview (html/css/js/images); content may differ from the Oct-2026 owner screenshot (live page banner)"
+  }
+}
