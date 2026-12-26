@@ -9,7 +9,7 @@
   },
   "axes": {
     "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY) cm",
-    "uv": "LXJ-569: 97 convention (u,1-v) for 19 slugs; 103_house00 is RAW (u,v) - the measured exception (house00 raw -> grey roof tile; 1-v -> orange timber block; daco00 1-v -> white 酒 flag, raw -> green leaf block; raw for the other 19 brought back an orange lantern row).",
+    "uv": "LXJ-569/571: 97 convention (u,1-v) for 17 slugs; 103_house00, 103_door00 and 103_door01 are RAW (u,v) - the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> upside-down; daco00 1-v -> white 酒 flag, raw -> green leaf block; raw for the other groups brought back an orange lantern row).",
     "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals"
   },
   "colors": {
@@ -1036,7 +1036,7 @@
       "slug": "103_door00",
       "texture": "103_door00",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_door00.gltf",
-      "gltf_sha256": "cbe4d45af799c4ba9e9607af3f43144df2c1d0a01348e98888b9e00fdc466c79",
+      "gltf_sha256": "70ec3cd68553560130f8ba53a5f22e6f368f9bc57f64e5a3669ac0c76f7b2879",
       "gltf_bytes": 1434,
       "objects": [
         "Object05"
@@ -1078,7 +1078,7 @@
       "slug": "103_door01",
       "texture": "103_door01",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_door01.gltf",
-      "gltf_sha256": "547314de6a7c7bc6c6583eeb84055d47d8503481c7f68a38eac2db10d90d241e",
+      "gltf_sha256": "99a78136eef19f89e82fde981a845f0ab6b26599e2dced2b6b148a926d5a0cfb",
       "gltf_bytes": 2532,
       "objects": [
         "간판"
