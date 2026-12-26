@@ -18397,3 +18397,38 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH ...
 
 - **覆盖**：PIE deproject→103.stm 全 28,803 三角的 ray 命中→ slug/UV 数值→固定贴图取样；同时把 VCL 计入的预测像素比（raw vs flip）；三图重建+三 check；重烤 0/0；真启动截图对照参考 01 檐口。
 - **盲区**：只验了本视角可见组（未见组未逐组对照）；材质/光照/树/相机同前；未逐像素；无 C++。
+
+## 618. LXJ-576 完成：承认按组打补丁漏了四轮→ wall00 也是 V 倒（绿墙带）改 raw、重烤真启动白墙；新增 20 组 UV 全量表 + audit_arch_uv 门禁 + AGENTS 0e（verified 7 / default_unverified 13 明列）
+
+### 结论
+
+- **LXJ-576 完成（character + workflow；owner：「还是有些地方没对，你是不是只改了部分，没改全……以前的经验并没有起到作用」）。** 承认：前四轮是「用户指出哪组、就改哪组」——house00（569）→door00/01（571）→bukkung_01（575）→**wall00（576）**，每轮都把剩下叫「1−v 默认」，其实只有极少数组被真正验过。这轮补上 **wall00**，并把「只改一部分」变成机器门禁治不住的做法。
+  - **wall00 也是 V 倒**：bukkung_01 改 raw 后左右白墙顶上仍有一条**绿色竖带**。hide-test：移走 `MX_LZ_103_PROP_LOGIN_TREE00_16` 仍在（`LXJ576_hidetest_tree_removed.png`）；移走 `MX_LZ_103_WALL00` 后随墙消失（`LXJ576_hidetest_wall_removed.png`）。t4 ray：该绿带 = `103_wall00 Object2362`，`v_stm 0.007..0.05`；当时 `(u,1−v)` → 采 v 0.95..0.99 深棕底，而截图 (49,79,30) 绿；raw 样本 (33,52,16)/(41,56,16) 对得上。**加进 `RAW_UV_SLUGS` → 重导 → `t5_wall_raw.png`/`LXJ576_login_clean.png`：绿带消失，白抹灰墙如参考** → send。
+  - **不再按组漏修（机器门禁，不只是教训）**：
+    - 新 `Assets/Map/scene103/103_arch_uv_orientation.json`：**20/20 组逐组一行** `transform`(raw|flip_v) + `status` + `evidence`。当前：raw=5（house00, door00, door01, bukkung_01, wall00）；verified=7（+ daco00 旗字、sky 外观）；**default_unverified=13**（103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar00, 103_pillar01, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04）——这 13 组尚未逐组证实，不能再说「已验证」。
+    - 新 `Tools/audit_arch_uv.py`：登记表须 20/20 无重无缺、raw 集必须等于 `prepare_creation_scene103_arch.py:RAW_UV_SLUGS`、每条须有 evidence；未验组明列。`py Tools/audit_arch_uv.py` → `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=5; verified=7; default_unverified=13)`；`--strict` 仍有 13 个未验 → exit 1（不装绿）。
+    - `AGENTS.md` 新增硬规则 **0e 同类问题全量表**：先拉全类清单→逐项证据→机器门禁；未验必须写 `default_unverified`；「同类只修一半 ≠ 修好」。
+  - **重烤/验收**：prepare --check PASS（20 groups 47339v 28803tri）；reimport wall00 PASS；build_login/select/charmake PASS；三 check PASS（arch 20/20 props 36/36 anim 11/11 static 25/25 actors 62）；log_scan 0。0d：close（保存框焦点先在 checkbox→Tab 到「取消」→Shift+Tab 到「不保存」→Enter）→ Package.ps1 -Config Shipping exit0 `Success - 0 error(s), 0 warning(s)` → ucas **01:39:26** → EditorGuard restart → MCP 01:39:49 → SetupLayout → L_CharSelect（62 actors cam 2624,-1853,156）→ 三 check PASS → 真启动 Shipping（pid 17896 @01:40:29，窗 1442×932）→ **`Saved/Screenshots/LXJ576_shipping_login_fixed.png`**（1,918,538B）白墙无绿带 → WM_CLOSE → restore L_CharSelect。`preflight ready`、`PACKAGE FRESH by 3.3 min`。
+  - **仍未做**：上面 13 个 default_unverified 组的 UV 方向未逐组证；材质/光照/树花量/相机/其它地图/未逐像素，同前。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=5; verified=7; default_unverified=13)
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; ...)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH ... (by 3.3 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 证据/scratch：`t5_notree.png`、`t5_nowall.png`、`t5_wall_raw.png`、`t5_reimport_wall00_out.json`、`t5_build_login_out.json`、`lxj576_build_*_out.json`、`lxj576_*_scene_check_out.json`、`t4_scan.json`（wall00 hits）。
+- 截图：`LXJ576_shipping_login_fixed.png`（Shipping 真启动）、`LXJ575_shipping_login_fixed.png`（改前仍有绿带）、`LXJ576_login_clean.png`。
+- 最终态：editor L_CharSelect 62 actors cam 2624,-1853,156；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：绿带 hide-test 归属（tree 移走仍在 / wall 移走消失）；ray→wall00→UV→固定图样取样；raw vs flip 改后截图；20/20 登记表 + audit 门禁（raw 集一致）；重烤 0/0 + 真启动截图。
+- **盲区**：13 组 default_unverified 未逐组证（主要在 L_Login 看不到）；材质/亮度/树/相机；未逐像素；无 C++。
