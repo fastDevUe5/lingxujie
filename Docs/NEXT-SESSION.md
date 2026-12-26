@@ -18094,3 +18094,36 @@ py Tools/retro.py check                      # RESULT: OK
 
 - **覆盖**：空/1/2/5 槽的 `SELECT_PANEL PASS` 与 `SELECT_CHAR PASS`；真实 Slate 建 5 个不同名的角色、点槽切换（槽0↔1→stage `cleared 3` + 角色名变化）、删除二次确认（第一次不改名册、第二次剩 1 且选中回槽0）、满 5 创建按钮 disabled、满 5 强行进 L_CharMake 点创建显示消息 17 且停留、登录有/无名册分别到 L_CharSelect/L_CharMake、StopPIE→StartPIE 从 `Saved/SaveGames/LXJCharacters.sav` 加载 `count=1/5`；C++ 23 tests 全绿；场景回归/Gates。
 - **盲区**：这是**本地复刻存档**（`Saved/SaveGames/LXJCharacters.sav`；USaveGame），不是原客户端账号/服务端协议；槽位选中黄字、删除使用「再点同一删除按钮」的二次确认是本地自选 UI，不是从固定脚本证明的客户端行为；`CS_BtnFuncDeleteChar` 真实实现/服务端规则未知仍 blocked；未测多账号/多实例隔离、磁盘写满/存档损坏的恢复、取消确认/切换正在确认的槽等边界；未改世界外观（骨架问题另卡）；只测 1286×760 PIE 浮窗；测试存档已删，所以正常启动（无档）与开工前一致。**未重打 Shipping**：本轮只走 Editor UBT（`build_all.sh --skip-level`）/RunTests/PIE；`Saved/Package/Shipping` 仍是 LXJ-565 的旧代码，不含 LXJ-566（打包回归列下一候选）。
+
+## 609. LXJ-567 完成：L_CharMake 创建背景改室内格窗墙机位（CHAR_SPOT 3423,-2273 / OrbitYaw -10 / CharYaw -100）（2026-12-26）
+
+### 结论
+
+- **LXJ-567 完成（character；owner 2026-12-26「服务器列表和创建角色相关背景好像复刻得不像原作，继续」→ 本卡只动创建角色 `L_CharMake` 的固定机位/站位/朝向）**：旧机位 OrbitYaw 0、CHAR_SPOT (3160,-1880) 朝东看，画面右半是露天与天空；改为 **CHAR_SPOT (3423,-2273,0)（floor01 木地板）+ OrbitYaw −10 + CharacterYaw −100**（OrbitPitch −6 / Distance 260 / TargetHeight 88 不变）→ 相机落在约 (2900,-2150,156) 朝 −10°，背景变成**两面红格窗墙 + 桌凳 + 木柱灯笼 + 木地板**的室内满屏构图（更接近 owner `07_charmake_male.png`）。灯光/材质/几何/UI 未动；**L_CharSelect 相机 2624,-1853,156 与 L_Login 未动**。
+  - **只读调研**：`Saved/scratch/lxj567_bbox.py`（20 arch 包围盒）→ A 聚落 `wall01`（y −2545..−2606，x1516..4344）/`wall02`（x2530 三段 + x4295）是两面格窗墙、`floor01`（x3332..4295,y −2606..−1641）是木地板；36 个 login props 全在 B 外景，A 厅内桌椅/吊灯来自 arch 自带几何（`lxj567_walls.py` 打出壁面）。旧截图 `LXJ564_charmake_typed_name.png` 右半天空为露天边角。
+  - **试拍（只读，编辑器相机不动）**：`Saved/scratch/lxj567_try_cam.py` 用 `CaptureViewport(captureTransform)`（90° 源中心裁到 50°：`lxj567_crop.py`，Pillow 用 DSH python），`views1..7.json` → `Saved/scratch/lxj567_cam/*_crop.png`。正西/正北看墙背光近黑（west_a/b、y0_*）；**负 yaw（−10..−30）** 看到被照亮的两面格窗墙；最佳 `near_wall3`（2900,-2150,156,yaw−10,pitch−4）与 `final_orbit_p6`（同位置 yaw−10,pitch−6）。由 `ALXJCharMakePawn::ApplyCamera` 的 orbit 公式（FramingDistance≈536、LookAt=Target+ScreenRight·30）反推 CHAR_SPOT=(3423,-2273,0)。
+  - **改动**：`Tools/build_creation_scene.py` `CHAR_SPOT` (3160,-1880)→**(3423,-2273,0)**、`STANDIN_YAW` −90→−100；新增独立 `CHARMAKE_CAMERA_EYE=(2900,-2150,156)`/`CHARMAKE_CAMERA_TARGET=(3879.4,-2322.7,51.5)`（= eye 沿 yaw −10/pitch −6 前 1000），`set_camera(camera_eye=None,camera_target=None)` 默认用新 CharMake 对，`--select` 分支显式传旧 `CAMERA_EYE/CAMERA_TARGET`（2624,-1853,156 / 3160,-1850,96）→ `build_select_camera()` 结果不变。`Tools/charmake_scene_check.py` `SPOT`→(3423,-2273,0)。`Source/LingXuJie/LXJFrontEndModes.cpp` `ALXJCharMakeGameMode::StartPlay`：`OrbitYaw=-10.f`、`SetCharacterYaw(-100.f)`（其余不变）。只改常量/注释，无 UCLASS 布局变化。
+  - **验证**：`live_compile.ps1` → **Live coding succeeded 18:23:35**（editor pid 9284 不变）；`bash Tools/uepy.sh Tools/build_creation_scene.py` → cleared 65 actor(s)、`preview stand-in at (3423.000000, -2273.000000, 0.000000)`、`CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)`、editor camera (2900,-2150,156) yaw −10 pitch −6；`charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0 ... actors=65 ... preview=True mode=LXJCharMakeGameMode`；浮窗 PIE → 日志 `CHARMAKE: fixed shot yaw -10 pitch -6 distance 260 target-z 88 character-yaw 260`（260 = −100 归一化）→ 截图 `Saved/Screenshots/LXJ567_charmake_new.png`（1,105,029 B，1286×760）：满屏两面红格窗墙 + 桌凳 + 木柱灯笼 + 木地板；StopPIE → `lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4` → `select_scene_check.py` → `SELECT_SCENE: PASS failures=0 ... actors=62`（select camera 未变）→ `RunTests.ps1` → `completed=23 failed=0 ALL TESTS PASSED` 18:24:43；`log_scan` 0、`preflight` ready、`audit_tooling` clean、`audit_data` matches FIXED_PAYLOAD_17、`harvest_skill --check` up to date、`retro check` OK。收尾后又 `lxj540_restore_view.py` 一次，Status：pid 9284 / L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。
+- **官方机制三问**：① 官方现有机制 = `ALXJCharMakePawn::ApplyCamera`（`Source/LingXuJie/LXJCharMakePawn.cpp:124-233`）：按 `Target=FeetZ+BodyHeight*0.55` 与 `OrbitPitch/OrbitYaw` 设 `Camera->SetWorldLocation/Rotation`；编辑器 `CaptureViewport(captureTransform)`、`ACameraActor`（选中图）分别作对照/固定机位；② 名字 = `ALXJCharMakeGameMode::StartPlay` 的 `OrbitYaw/OrbitPitch/Distance/TargetHeight/SetCharacterYaw`、`ALXJCharMakePawn::ApplyCamera`、`CaptureViewport`、`SelectSceneCamera`（未改）；③ 差 = 旧值朝东看露天，改成朝格窗墙的室内视角（机位/站位数值来自 owner 截图构图 + CaptureViewport 候选，103 无相机字段）。
+- **盲区**：机位/站位是截图构图匹配，不是客户端原相机数值（103.map 无相机字段、主 exe 缺口）；**103 arch 本身无屋顶**（LXJ-508 已知）→ 新截图右上仍透出天空缝；灯光/材质/几何/UI 未动，不能逐像素一致；**owner 同句提到的「服务器列表」背景（L_Login）本卡未动**，下一块做（现相机 18971,-2070,410 yaw −90 pitch 8.4 FOV 70，需对照 01_server_list.png 重调/查树密度）；未重打 Shipping（Saved/Package/Shipping 仍 LXJ-565 旧代码）。工作提交后无残留测试存档（LXJ-566 已删）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                       # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py  # CHARMAKE_SCENE: PASS failures=0 ... actors=65 ... preview=True
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py    # SELECT_SCENE: PASS failures=0 ... actors=62 (2624,-1853,156）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                           # RESULT: 0 problem(s) worth reading
+powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1 # completed=23 failed=0 / ALL TESTS PASSED
+py Tools/retro.py check                      # RESULT: OK
+```
+
+- 证据：`Saved/Screenshots/LXJ567_charmake_new.png`（新机位 PIE）、`Saved/scratch/lxj567_cam/final_orbit_p6_crop.png`（候选裁切）、
+  `Saved/scratch/lxj567_build_charmake_out.txt`、`lxj567_charmake_scene_check.txt`、`lxj567_logtail.txt`、`lxj567_select_scene_check.txt`、
+  `lxj567_restore_view.txt`。
+- 试拍证据全部在 `Saved/scratch/lxj567_cam/`（views1..7，`*_crop.png` 为模拟 50° 的中心裁切）；编辑器原始相机已恢复 L_CharSelect（未留临时机位）。
+
+### 覆盖与盲区
+
+- **覆盖**：新 CHAR_SPOT/朝向/OrbitYaw 的 builder PASS + 场景 checker PASS；PIE 日志 `fixed shot yaw -10 ... character-yaw 260` 与 1286×760 截图；L_CharSelect 回归（camera 2624 未变）；编辑器视角恢复；C++ 23 tests、门禁。
+- **盲区**：同「结论」盲区；另 L_Login 登录前背景的复刻差异仍在（本轮未改），应作为下一张卡。
