@@ -17177,3 +17177,89 @@ powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
 3. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 598. LXJ-556 完成：服务器列表对话框按 owner 截图 01 重建（L_Login 初始界面，2026-12-26）
+
+### 结论
+
+- **LXJ-556 完成（服务器列表对话框按 owner 截图 01 重建 → L_Login 的初始界面）**：
+  - owner「按建议继续」→ 做服务器列表。`ServerListDlg.bin` 仍 blocked（CN2025 与 live 2026 同 sha `44707b1e…`、
+    `unknown_aes_key_version_15042016`）→ 全部几何/文案来自 owner 01 截图像素测量，落 `Assets/UI/login_ui/server_list_layout.json`：
+    对话框 **251×388**（image 596,229–846,616）、中心锚 (0.5,0.5) alignment (0.5,0.5) **offset (0,−27)**；标题「服务器列表」(14,3) font 15；
+    header 200×20 @ (30,30) 采样色 (14,23,33) 文字「服务器名称」；4 行 top **82/107/132/157**（25 px 间距）编号 x24 26×22、名字 x98 148×22，
+    样本 `1 剑啸苍穹(新服)` 黄 / `2 群雄逐鹿` / `3 金戈铁马` / `4 卧虎藏龙`；按钮 `连接` (41,349,74,19) 文字黄 (1,.93,.52) /
+    `退出` (139,349,74,19) 白。服务器名是 owner 截图样本（无服务器列表服务/网络）。
+  - **实现**：`ULXJLoginWidget` 新增 `BuildServerList(Root)`：层 `ServerListSize` 251×388 中心 (0,−27)；`T_CharMakeAtlas` 旧 196×150 对话框
+    plate 分两截拉伸（title strip (702,0)-(898,20)→251×29、body (702,20)-(898,150)→251×359；服务器列表原底图 blocked，同风格近似）；
+    表头深色 `UBorder`；4 行 text + 透明 `UButton` `ServerRow0..3Button` → `OnServerRow0..3Clicked` → `SelectServer(i)` 改选中行黄色 +
+    日志 `LOGIN: server row N selected`；`Button_ServerConnect`(连接) → `OnServerConnectClicked` 隐藏服务器列表、显示 `LoginDialogSize` +
+    日志 `LOGIN: server connect -> login dialog`；`Button_ServerExit`(退出) → 只日志；`Box->SetVisibility(Collapsed)` 初始；
+    `SelectedServerIndex` 默认 0。`RunPanelCheck` 扩成状态感知：服务器列表 251×388/中心锚/4 行文本·位置/行按钮绑定/选中色（任一 0..3
+    选中黄、其余白）/ 连接·退出按钮·绑定·位置 / server-list 与 login dialog 可见性互补；INFO 加 `state server-list|connect-dialog`。
+    UCLASS 布局变 → `editor_restart.py --action close` → `build_all.sh --skip-level` → `Result: Succeeded`（12:28:32）→
+    `EditorGuard -Action restart`（pid 3664）→ `SetupLayout`；`RunPanelCheck` 的状态修正（不再固定要求 row0 选中）走 **Live Coding**
+    `Live coding succeeded`（12:30:21，PID 不变）后复测。
+  - **验证**：`login_panel_check` 初始 → `LOGIN_PANEL: PASS failures=0 | INFO state server-list; … server list 251x388 centre (0,-27):
+    title 服务器列表; header 服务器名称; rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出
+    139,349 74x19 |`。PIE 浮窗 Snapshot（w4/w6）：text 服务器列表/服务器名称/1..4/4 个名字；button 连接/退出（另有 4 个 210×26 行按钮
+    b50-b53 / b63-b66）。截图 `LXJ556_server_list_pie.png`（1,628,082 B，1286×760）。真实 Slate Click 行 2 → 日志
+    `LOGIN: server row 2 selected` → `LXJ556_server_list_row2_pie.png`（1,630,900 B，第 2 行变黄）。Click 连接 → 日志
+    `LOGIN: server connect -> login dialog` → snapshot 出现连接面板（连接/账号/密码/登录/取消/游戏官网/账号注册/保存账号 checkbox）→
+    再 `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog …` → `LXJ556_after_connect_pie.png`（1,655,790 B）。
+    `StopPIE` → `lxj540_restore_view.py` → L_CharSelect 62 actors camera 2624,-1853,156；`SELECT_SCENE: PASS failures=0`；
+    `log_scan RESULT 0`；Status editor pid 3664 / L_CharSelect 62 / camera 2624,-1853,156 / windows none。
+  - 文档：`Docs/CREATION-SCENE-RESEARCH.md` §52、`Docs/CREATION-PLAN.md` LXJ-556 条、`Docs/SCENE-ARCHITECTURE.md` 3.1 `L_Login` HUD 列、
+    任务卡 done；无新 lesson。
+- **官方机制三问**：① 机制 = 官方 UMG `UUserWidget` WidgetTree 的 `USizeBox`+`UCanvasPanel` 布局、`UImage` atlas 子区、`UBorder`、`UTextBlock`、
+  `UButton`（透明 ButtonStyle + `OnClicked.AddDynamic`）、`FSlateColorBrush`；UCLASS 布局变 UBT 全编 / 只改函数体 Live Coding；② 名字 =
+  `ServerListSize`、`ServerListCanvas`、`ServerListTitleBar`/`Body`、`ServerListHeaderBar`/`Text`、`ServerRow0..3Number/Name/Button`、
+  `Button_ServerConnect`/`Button_ServerExit`、`SelectServer`、`SelectedServerIndex`、`RunPanelCheck`；③ 差 = 之前 L_Login 一启动就是连接面板，
+  现在启动先显示 251×388 服务器列表（owner 截图 01 的布局），点连接才显示原连接面板。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+# UCLASS 布局变：py Tools/editor_restart.py --action close --reason "UBT full build: LXJLoginWidget UCLASS layout change (LXJ-556 ...)"
+#   → bash Tools/build_all.sh --skip-level → Result: Succeeded（module 12:28:32）→ EditorGuard -Action restart（pid 3664）→ SetupLayout
+bash Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+# PIE：StartPIE PlayMode_InEditorFloating warmup 3 → PIE 窗 w4/w6
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测（初始）：LOGIN_PANEL: PASS failures=0 | INFO state server-list; … server list 251x388 centre (0,-27): title 服务器列表; header 服务器名称;
+#       rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19 |
+# SlateInspector Snapshot w4 → text 服务器列表/服务器名称/1..4/4 名字/button 连接(b54)/退出(b55)/行按钮 b50-b53 → Screenshot →
+#       Saved/Screenshots/LXJ556_server_list_pie.png（1,628,082 B）
+# 真实 Slate Click b51（行 2）→ 日志 LOGIN: server row 2 selected → Screenshot → LXJ556_server_list_row2_pie.png（第 2 行黄）
+# 真实 Slate Click b54（连接）→ 日志 LOGIN: server connect -> login dialog → Snapshot 出现 连接/账号/密码/登录/取消/游戏官网/账号注册/保存账号 checkbox
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测（连接态）：LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; dialog 196x150 … |；
+#       （首版 RunPanelCheck 固定要求 row0 选中 → 连接态 FAIL 2 项 → Live Coding 修成 0..3 任一选中黄/其余白后复测 PASS）
+# Screenshot w6 → Saved/Screenshots/LXJ556_after_connect_pie.png（1,655,790 B）
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 3664 / /Game/Maps/L_CharSelect 62 actors / camera 2624,-1853,156 / windows none
+```
+
+### 覆盖与盲区
+
+- **覆盖**：owner 01 测量落盘；服务器列表 UMG（251×388、标题、表头、4 行、选中色、连接/退出）读回；初始可见/连接面板 Collapsed；
+  点行 2 真实 Slate 选择 + 日志；点连接切到连接面板 + 日志 + 截图；`login_panel_check` 两种状态 PASS；`LOGIN_SCENE`、`SELECT_SCENE` 回归；
+  恢复 L_CharSelect；`log_scan RESULT 0`。
+- **盲区**：`ServerListDlg.bin` blocked；几何/文案全来自 owner 01 截图测量；服务器名/行数是截图样本，无网络/无服务器列表服务；
+  底图是旧 196×150 plate 两截拉伸的近似、不是服务器列表原底图；表头颜色为采样近似；点连接只切 UI 状态（不连服务器/不登录）；
+  退出只日志；未做二级密码/启动器；未逐像素整屏；未打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：二级密码（owner 04：标题 二级密码 + 乱序数字键盘 1-9/0/删除/确认 + 黄字提示/绿字安全提示；`NumberPad.bin` blocked）。
+2. `character`：启动器（owner 03，`skin.txt` 8 控件 + htmlview，独立程序，未做）；登录行为收尾（Cancel/退出/账号持久化/URL）。
+3. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
