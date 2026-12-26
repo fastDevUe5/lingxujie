@@ -22,10 +22,23 @@
    贴图 `/Game/Replica/Textures/Map/103_daco00__tif` 与固定 `103_daco00.tif`/工程 PNG 是否同图同向（可能需改回 T_ 103 贴图）。
 3. 研究结论写进文档后再改 → 改完重建三图 / 检查 / PIE 截图 / 测试 / 门禁。
 
+## 2026-12-26 20:20 新证据（LXJ-571 文字修好后续查；替换上面的猜测方向）
+
+- 根因在 **`Tools/prepare_103_prop_anim.py` 的 rigid piece 变换**：`login_light00` 的 18 个 rigid piece
+  原顶点**已在模型空间**（raw 质心 ≈ `anim.parse_mod` 的 `node_matrix` 世界平移，`dmax` ≤ 34cm；
+  即挂在各自 Bone 下方），但 `export_mod_gltf.needs_chunk_transform()` 只看 `|center|<1000` 且
+  `node_tm` 平移≈center（这里 node_tm 平移只有 ~3,41,0 → 误判）→ 又乘一次 mesh-local NODE_TM
+  → 灯笼被甩到顶中/右下簇（`p14 center(3.27,8.91,2.32)` → 屏幕 527,65 等）。骨骼位置是对的
+  （Bone13 379,190 / Bone01 900,189 / Bone21 488,354 / Bone25 839,503 左/右柱+顶角）。
+- 判据：rawC vs node_matrix 世界平移 dmax：light00 全部 ≤34；tree 的 needTM=True 者 ≥54；horse add 71
+  → 阈值 50cm 只命中 light00。修复：这样的 rigid piece 不再 `transform_points(node_tm)`；
+  重生成 `Saved/CharMakePropAnim/gltf/login_light00.gltf` → 重导 SK_LZ_103_PROP_LOGIN_LIGHT00 + Anim
+  → 重建三图 → 截图核对 灯笼回到左/右柱 + 两个顶角（参考 01：左柱 4、右柱 4、顶角各 1）。
+
 ## 允许修改
 
 - `Tools/build_creation_scene.py`（prop 材质/贴图/动画绑定部分，新建 prop 专用材质而非改共享母材质）；
-  prop 导出/导入工具（若证实用法错）。
+  prop 导出/导入工具（若证实用法错）。`Tools/prepare_103_prop_anim.py`（UV/几何变换部分，本轮）。
 - `Docs/CREATION-SCENE-RESEARCH.md`、`Docs/NEXT-SESSION.md`、`Docs/workflow/current.json`、本卡、lessons。
 - `Saved/scratch/lxj570_*`、截图 `Saved/Screenshots/LXJ570_*`。
 

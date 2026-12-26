@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-571 完成（owner：「招牌和门上的字明显就不对」）：103_door00「酒店」/103_door01「天安樓」的固定 DDS 上下颠倒存储；把这两组和 house00 一样改 raw STM (u,v)，编辑器内重导 2 个 SM、重建 select/login，字全部正向；三 check PASS、log_scan 0、preflight ready。",
+  "status": "in_progress",
+  "phase": "LXJ-570 续（LXJ-571 文字已修）：login_light00 灯笼簇/盖住「店」的根因是 prepare_103_prop_anim 把已在模型空间的 rigid piece 又乘了一次 mesh-local NODE_TM；修 exporter 后重导 SK/login 验证。",
   "last_completed": {
     "id": "LXJ-571",
     "file": "Docs/tasks/LXJ-571-arch103-door-sign-uv.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-571（character；owner：「招牌和门上的字明显就不对，怎么还没找到根因，改对问题」）：根因 = 103 的 103_door00（门帖「酒店」）与 103_door01（匾额「天安樓」）两张固定 DDS 贴图按解码原样是上下颠倒存储（原样左钻像「湿」/倒字；flipV 后是清晰「酒」「店」「天安樓」）。旧导出 TEXCOORD_0=(u,1−v) 让门顶采到贴图顶(第0行) → 倒字原样显示。证据：固定 STM Object05(4v/2tri, u[.008,.992] v[−.004,1.008])、간판(20v/10tri, u[0,1] v[.117,.992])，v 随高度增；StaticMeshDescription 读回导入的 TEXCOORD 就是 (u,1−v)；改前干净 editor 视口截屏两枚钻石 G 通道与四朝向模板相关：左 raw .595/flipV .226/flipU .500/rot180 .215，右 raw .786/flipV .351/flipU .569/rot180 .271 → 渲染的就是原样倒图。修复：Tools/prepare_creation_scene103_arch.py 的 RAW_UV_SLUGS={'103_house00','103_door00','103_door01'}（docstring/manifest uv 文案同步），prepare 后 diff 仅两份 door gltf + manifest。在编辑器内用已有 --reimport-arch 删旧+Interchange 重导 2 个 SM（≤12 pilot，无需关编辑器），再 build_select_scene/build_login_scene PASS；charmake_scene_check 读新资产 PASS（未重建 L_CharMake）。验证：prepare --check PASS、三 check PASS、log_scan RESULT 0（allowlist：自产 PolygonID=-1 probe 警告 1 条 + LogNavigation collision 13→16 本轮保存）、preflight ready、audit_data matches、audit_tooling clean。截图：LXJ571_login_clean.png（改后干净视口，匾「天安樓」+门「酒」正向）、LXJ571_plaque_zoom.png、LXJ571_door_zoom.png、LXJ571_login_fixed.png（PIE 1286×760 1,680,288B，UI 面板遮挡部分）、LXJ571_login_before.png（改前倒字）。盲区：只验证有字的 door00/door01（加之前 house00/daco00），其余 16 组沿用 97 (u,1−v) 未逐组对照；未跑 RunTests（无 C++）；未逐像素、未打 Shipping。右「店」下半被 login_light00 灯笼簇遮挡（改前也有）→ LXJ-570 灯笼骨骼/绑定题，仍在 next_candidates。新增 retro L133。",
     "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；reimport 2 assets -> LXJ569_REIMPORT_ARCH 103_door00 PASS + 103_door01 PASS；UV readback -> door00 bottom (0.008,−0.004) top (0.992,1.008), door01 top (0.945,0.871) raw STM；SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；三 check PASS（LOGIN_SCENE actors=62 arch=20/20 props=36/36 lights=4；SELECT_SCENE failures=0；CHARMAKE_SCENE failures=0）；log_scan RESULT 0；preflight ready；audit_data skill doc matches FIXED_PAYLOAD_17；audit_tooling RESULT clean；glyph correlation before-fix raw .595/.786 vs flipV .226/.351；after clean capture LXJ571_login_clean.png shows 天安樓 / 酒 / 店 upright；allowlist probe warning + collision 13->16 documented；git work commit ffd557a (+ docs commit 0a64a04)."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-570",
+    "file": "Docs/tasks/LXJ-570-login-light00-prop-material.md",
+    "objective": "修 login_light00 灯笼位置：rigid piece raw 质心≈node_matrix 世界平移（<=34cm）却被 needs_chunk_transform 误判，再次乘 node_tm 甩到顶中/右下；raw≈world(<50cm) 的 rigid piece 跳过 node_tm，重生成 gltf、重导 SK+Anim、重建三图验证（灯笼回左右柱/顶角，不再挡「店」）。"
+  },
   "next_candidates": [
     {
       "scope": "character",
