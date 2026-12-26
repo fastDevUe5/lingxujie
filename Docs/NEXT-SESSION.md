@@ -18274,3 +18274,33 @@ py Tools/audit_data.py                                                          
 
 - **覆盖**：raw 质心↔node_matrix 世界平移全表（阈值只命中 light00）+ 骨骼 FK/屏幕位置 + 改前渲染簇位置 + 改后干净/Clean 视口与参考 01 灯位/字位 + 两帧动画差 + 三 check + log_scan + preflight。
 - **盲区**：灯笼材质/贴图未动（旧受光管线），未证 100%；static 导出 heuristic 未改（场景不用）；未跑 RunTests（无 C++）；未逐像素、未 Shipping；其余 16 组 arch UV 仍按 97 默认未逐组对照。
+
+## 614. LXJ-572 完成：启动器拉起的是 17:57 旧 Shipping 包（只改 Content 没重烤）→ 重打 23:51、真启动截图：灯笼左右柱+顶角、酒旗白、天安樓/酒店正向；新增打包新鲜度门禁
+
+### 结论
+
+- **LXJ-572 完成（character；owner：「怎么我启动后，灯笼还是乱的」）——编辑器/PIE 里 103 已经对，但启动器「进入游戏」拉起的是 `Saved/Package/Shipping`（pak mtime 17:57:07），早于 LXJ-568(18:39)/LXJ-569(19:33)/LXJ-571(20:09)/LXJ-570(20:16)。旧烤包里还是老 103：灯笼顶中+右下两簇、酒旗绿、字倒。重打 Shipping（23:51:31）并真启动打包客户端截图，画面已对：灯笼左右柱+两顶角、酒旗白、匾「天安樓」/门「酒店」正向。**
+  - **定位证据（一眼）**：`Saved/Logs/launcher.log` 23:41:09/23:41:21/23:41:46 三次 `launch ok ... Saved\Package\Shipping\Windows\LingXuJie.exe`；新旧 pak：`Saved/Package/Shipping/.../Content/Paks/LingXuJie-Windows.ucas` mtime **17:57:07** → 重打后 **23:51:31**；用户附件截图落 `Saved/scratch/lxj572_user_launched.png`（1099×681）：顶中/右下灯笼簇 + 左下酒旗是绿叶块（raw 采样态）= 修复前的画面。`Content` 里的 SM_LZ_103C_* / SK_LZ_103_PROP_LOGIN_LIGHT00 是 19:33–20:16 才重导的，从未进过旧 pak。
+  - **重打流程**：`py Tools/editor_restart.py --action close --reason "LXJ-572 packaging: ..."` → 90s 后仍运行，枚举窗口发现「保存内容」模态框（20 个 `SM_LZ_103C_*` 标脏，旧脏标记）→ CUA 取该窗截图（`lxj572_save_dialog.png`）→ Tab/Shift+Tab 把焦点移到「不保存」→ Enter → 编辑器退出 → `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping` **exit 0**：Build editor+game → cook/stage/pak/archive；`package_cook.log` 末尾 `Success - 0 error(s), 0 warning(s)` / `BUILD SUCCESSFUL`；`Executable size: 165.0 MB`，MSVC runtime bundled。→ `EditorGuard.ps1 -Action restart`（editor_restart.py 在编辑器未运行时说 nothing to restart；启动后）→ MCP 23:52:02 → `SetupLayout.ps1` → 载 L_CharSelect + 相机 (2624,-1853,156) yaw0.3 pitch−6.4（`lxj572_restore_charselect_out.json`：62 actors）→ `select_scene_check` PASS；重启后再跑 `login_scene_check` PASS + `charmake_scene_check` PASS + 再回 L_CharSelect。
+  - **真启动（验收）**：第一次用 PowerShell `Start-Process` 卡住 5 分钟没起进程（job 取消；原因未深究，不影响），改用 bundled Python `Popen(..., creationflags=DETACHED_PROCESS|CREATE_NEW_PROCESS_GROUP, stdin/stdout/stderr=DEVNULL)` 启动 `Saved\Package\Shipping\Windows\LingXuJie\Binaries\Win64\LingXuJie-Win64-Shipping.exe -windowed -ResX=1440 -ResY=900 -ForceRes -NoSplash`（`lxj572_launch_client.py`，`Saved/Logs/lxj572_client_launch.txt`：pid 18384 @23:57:46）。CUA 找到窗口 title「LingXuJie  」bounds 559,215,1442,932 → 截 **`Saved/Screenshots/LXJ572_shipping_login_fixed.png`**（1442×932，1,931,603B）。图上：左右两列各 4 盏 + 两个顶角各 1 盏、酒旗白「酒」；server-list 半透明面板后面可读「天安樓」（`Saved/scratch/lxj572_shipping_plaque_zoom_bright.png`）、门左「酒」右「店」正向（`lxj572_shipping_door_zoom.png`）。随后 PostMessage WM_CLOSE，进程退出。
+  - **防再犯**：新增 `Tools/check_package_freshness.py`：扫 Content/Config/Source/Plugins/uproject 的 mtime，对比 `Saved/Package/<Config>/.../Content/Paks` 最新 mtime → `PACKAGE FRESH` / `PACKAGE STALE ... run Tools/Package.ps1 -Config Shipping`（exit 1）。重打前会 STALE，现 `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 217.4 min)`。`AGENTS.md` 增 `0d 打包新鲜度门禁`：启动器验收前先跑它；STALE 先重烤；最后必须真启动打包客户端截图。已跑到 `audit_tooling RESULT: clean` / `audit_data matches FIXED_PAYLOAD_17`。
+  - **盲区**：只验 Shipping 的 L_Login 首屏（没重走整条登录链；未改 C++）；freshness 只是 mtime 比较、不证明 cooked 字节等于源（这次以真启动截图为准）；未逐像素；“Start-Process 卡住”未深究。上轮盲区不变（灯笼材质旧受光管线、其余 16 组 arch UV、VL 光照、Shipping 其它图）。**教训**：以后改 Content 资产/关卡/配置/源码后，编辑器/PIE 对了 ≠ 启动器对了 → 必须重烤 + `check_package_freshness` + 真启动截图。
+
+### 验证（可复制）
+
+```powershell
+py Tools/check_package_freshness.py                              # PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 217.4 min)
+py Tools/preflight.py                                            # PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py   # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                           # RESULT: 0 problem(s) worth reading
+Get-Item Saved\Package\Shipping\Windows\LingXuJie\Content\Paks\LingXuJie-Windows.ucas | Select-Object LastWriteTime   # 23:51:31
+```
+
+- 证据：`Saved/Screenshots/LXJ572_shipping_login_fixed.png`（Shipping 真启动）、`Saved/scratch/lxj572_user_launched.png`（用户附件：旧包错画面）、`lxj572_save_dialog.png`（保存内容）、`lxj572_shipping_plaque_zoom_bright.png`、`lxj572_shipping_door_zoom.png`、`lxj572_windows.txt`、`lxj572_launch_client.py`、`lxj572_client_launch.txt`、`Saved/Logs/package_cook.log`（Success 0/0）、`Saved/Logs/package_build_editor.log`/`package_build_game.log`。
+- 任务卡：`Docs/tasks/LXJ-572-repackage-shipping-after-visual-fixes.md`；新增工具 `Tools/check_package_freshness.py`（入库）；`AGENTS.md` 0d。
+- 最终态：editor 重启后（pid 见 Status）在 L_CharSelect，62 actors，cam 2624,-1853,156 yaw0.3 pitch−6.4；PIE off；Shipping 客户端已关。
+
+### 覆盖与盲区
+
+- **覆盖**：launcher.log+pak mtime 证明旧包；Package.ps1 exit0/cook 0 error 0 warn；新 pak mtime 23:51；真启动 Shipping 截屏逐项读灯位/酒旗/字；freshness 门禁 FRESH；重启后三 check PASS；log_scan 0；preflight ready。
+- **盲区**：只验 L_Login 首屏；mtime 门禁不证字节（真启动截屏补了这次）；未逐像素；未重走登录链（无 C++ 改动）。
