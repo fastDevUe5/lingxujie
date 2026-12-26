@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-571 + LXJ-570 完成：103 门帖「酒店」/匾「天安樓」改 raw STM UV（DDS 上下颠倒）已正向；灯笼簇根因 = rigid piece 已在模型空间却再乘一次 mesh-local NODE_TM → 修 prepare_103_prop_anim（<50cm 跳过），重导 SK+Anim、三图重建；灯笼回左右柱+顶角、字不再被挡，动效仍在。",
+  "status": "in_progress",
+  "phase": "LXJ-572 开工（owner：启动后灯笼还是乱的）：启动器拉起的是 Saved/Package/Shipping，pak 17:57 烤的，早于 LXJ-568/569/571/570 的 103 修复 → 重打 Shipping 并实际启动截图验证。",
   "last_completed": {
     "id": "LXJ-570",
     "file": "Docs/tasks/LXJ-570-login-light00-prop-material.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-570 完成（character；owner 连问灯笼/招牌后，先 LXJ-571 修 103 门帖「酒店」与匾「天安樓」倒字，再继查灯笼）：灯笼簇在顶中/右下并盖住「店」的根因 = login_light00 的 18 个 rigid piece 顶点已在模型空间（raw 质心≈anim node_matrix 世界平移 dmax 0.0–34.0cm，灯笼挂 bone 下~65cm），但 export_mod_gltf.needs_chunk_transform 只看 |center|<1000 误判成 chunk-local，prepare_103_prop_anim.build_model 又乘了一次 mesh-local NODE_TM → 被甩飞。修：raw 质心与 anim node_matrix 平移 <50cm 的 rigid piece 跳过 NODE_TM（already_world_skipped=18 只命中 light00；tree needTM 件≥54.2，horse add 71/62.3）；verify_bind_geometry 对 light00 用 __NO_TM__ 前缀让 static 参照也跳过同一误判。重生成只 login_light00.gltf 变(sha 0fd86f2b…)，--verify PASS；编辑器内删旧 5 个 skeletal assets → build_login_scene 重导 SK+Anim → build_select_scene → L_CharMake builder → 三 check PASS；PIE 两帧 1.2s 差：左/右柱+顶角 3184/4206/3660/2623 px 变化、门/匾 0 → 动画仍在。截屏 LXJ570_login_clean.png（左柱4/右柱4/顶角各1、门「酒店」完整可读）、LXJ570_login_lantern_and_text_fixed.png（PIE 1286×760 1,686,247B）。allowlist：collision 16→24，Invalid animation skeleton ×1 + previously missing package ×2（删/换资产瞬时，之后不再现，已写理由）。收尾 L_CharSelect 62 actors cam 2624,-1853,156。盲区：灯笼材质/贴图仍走旧 M_Moxiang_Building_Masked + Replica 103_daco00__tif，本轮未改未证 100%；static 导出 heuristic 未改（旧 SM_LZ_103_PROP_LOGIN_LIGHT00/static gltf 仍错位，场景不用它）；未跑 RunTests（无 C++）。",
     "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS; py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25; plan skipped: login_light00 already_world_skipped_chunk_transform=18 others=0; lxj571_chunk_transform_probe: light00 dmax 0.0-34.0 needTM=True vs tree needTM>=54.2, horse 71/62.3; reimport SK+Anim (created anims=1, slots changed=1); LOGIN_SCENE PASS failures=0 arch=20/20 props=36/36 anim=11/11 static=25/25 actors=62; SELECT_SCENE PASS; CHARMAKE_SCENE PASS; log_scan RESULT 0; preflight ready; audit_data matches FIXED_PAYLOAD_17; audit_tooling clean; PIE two frames 1.2s apart: leftcol 3184 rightcol 4206 topleft 3660 topright 2623 changed px, door/plaque 0; screenshots LXJ570_login_clean.png (709x481) + LXJ570_login_lantern_and_text_fixed.png (1286x760 1,686,247B); editor restored L_CharSelect actors 62 cam 2624,-1853,156 yaw0.3 pitch-6.4."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-572",
+    "file": "Docs/tasks/LXJ-572-repackage-shipping-after-visual-fixes.md",
+    "objective": "用当前 Content 重打 Shipping（Tools/Package.ps1 -Config Shipping），真启动打包客户端截图验证 L_Login 灯笼/匾/门字/酒旗已对，编辑器恢复 L_CharSelect；加打包新鲜度门禁。"
+  },
   "next_candidates": [
     {
       "scope": "character",
