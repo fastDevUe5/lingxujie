@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-563 完成：SoundList 1,675 行 SNDIDX→文件/资产映射 + BEFF #SOUNDNUM 5,763 条引用 → 官方 UDataTable（新 FLXJSoundListRow / FLXJSoundEventRow USTRUCT；DT_SoundList 1,675 行 + DT_SoundEvents 5,763 行，/Game/Replica/AudioEvent/）；488 条 AssetPath 连已导入 USoundWave，2 条 excluded（191/403）空路径，267 missing / 918 null 原样；一次合法 UBT 重启（新 pid 9696，ledger 2/60min）→ 恢复 L_CharSelect 62 actors camera 2624,-1853,156；读回逐列 PASS + 幂等 + log_scan 0。",
+  "status": "in_progress",
+  "phase": "LXJ-564 开工（owner 直接指令）：启动器「进入游戏」从 toast 改成真启动打包客户端（CreateProcessW + -windowed/-ResX/-ResY/-ForceRes），GameDefaultMap 改 L_Login（Shipping 禁命令行图覆盖），MapsToCook 4 图 + DirectoriesToAlwaysCook 前端 LoadObject 目录；重打 Shipping 并驱动 launcher→L_Login 服务器列表→登录链→L_CharSelect→世界。",
   "last_completed": {
     "id": "LXJ-563",
     "file": "Docs/tasks/LXJ-563-audio-event-mapping.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-563（audio_event_mapping，owner「继续」）：把研究区 4AD 的 SoundList 1,675 行 SNDIDX→文件映射与 BEFF #SOUNDNUM 5,763 条引用落成两个官方 UDataTable（Source/LingXuJie/LXJSoundTable.h 的 FLXJSoundListRow / FLXJSoundEventRow : FTableRowBase；Assets/Audio/SoundList.csv + SoundEvents.csv 文本真源；Tools/build_audio_event_tables.py 生成/--check/uepy DataTableFactory+FillDataTableFromCSVFile 导入；Tools/audio_event_table_check.py UE 读回逐列验收）。DT_SoundList 1,675 行（行名 0..1674；resolution=resolved_path 488 / resolved_basename 2 / missing 267 / null_placeholder 918；原值列 loop/streaming/min_distance/max_distance/volume 全存不解释）；DT_SoundEvents 5,763 行（EV0000..EV5762；Seq 0..5762 原序含 76 条重复；unique sndidx 399 / 2,471 BEFF / distinct pairs 5,687）。488 条 resolved 连已导入 USoundWave object_path（474 Loose wav + 14 Mp3）；2 条 LXJ-455 排除源（sndidx 191 M170_Hit.wav、403 eff_max2.wav）source_excluded 空路径；missing_source 267 / null_placeholder 918 原样。合法一次 UBT 重启（USTRUCT 布局变）：14:08:07 editor_restart close → build_all --skip-level Result Succeeded 14:08:24 → EditorGuard restart → SetupLayout → 新 pid 9696（起始 L_Character 4 actors）→ 恢复 L_CharSelect 62 actors camera 2624,-1853,156。实测 import PASS、读回 PASS（逐列全等 + 488 load_asset SoundWave + outside=0）、两次幂等同 PASS、log_scan 0。表放 /Game/Replica/AudioEvent（不放进 /Game/Replica/Audio 的 SoundWave 根）。docs：AUDIO-EVENT-MAP.md 资料表、REPLICA-ASSETS §8、LEARNING-INDEX 指针、任务卡 done。盲区：列名来自辅助引擎源码，不声明运行时 loop/volume/spatial/事件时机/播放；35 未知密钥 BEFF + 145 unknown-key packed 文件仍在 codec 外；720/730 basename 解析未证明客户端同法。完整证据 NEXT-SESSION §605。",
     "verified": "py Tools/preflight.py -> PREFLIGHT: ready；py Tools/build_audio_event_tables.py --check -> AUDIO_EVENT_TABLE_SOURCE: PASS soundlist=1675 refs=5763 unique_sndidx=399（SOUNDLIST rows=1675 sndidx=0..1674 resolved_path=488 resolved_basename=2 missing=267 null_placeholder=918；ASSETS asset=488 source_excluded=2 missing_source=267 null_placeholder=918 ledger_rows=479；SOUND_EVENTS refs=5763 beff=2471 unique_sndidx=399 distinct_pairs=5687）；bash Tools/uepy.sh Tools/build_audio_event_tables.py -> AUDIO_EVENT_TABLE_IMPORT: PASS soundlist=1675 events=5763 tables=2（两次）；bash Tools/uepy.sh Tools/audio_event_table_check.py -> TABLE /Game/Replica/AudioEvent/DT_SoundList rows=1675 struct=LXJSoundListRow；TABLE /Game/Replica/AudioEvent/DT_SoundEvents rows=5763 struct=LXJSoundEventRow；ASSETS loaded_SoundWave=488 asset_rows=488 state_counts=asset=488,source_excluded=2,missing_source=267,null_placeholder=918；REFERENCES rows=5763 unique_sndidx=399 outside_soundlist=0；AUDIO_EVENT_TABLES: PASS soundlist=1675 events=5763 refs=5763 unique_sndidx=399 assets=488 excluded=2 missing=267 null=918（两次）；py Tools/editor_restart.py --status -> restarts in the last 60 minutes: 2 (limit 3)（14:08:07 LXJ-563）；EditorGuard check -> CHECK: healthy pid 9696；lxj540_restore_view.py -> L_CharSelect loaded=True actors=62 camera 2624,-1853,156 yaw 0.3 pitch -6.4；select_scene_check -> SELECT_SCENE: PASS failures=0 ... actors=62；log_scan -> RESULT: 0；audit_tooling -> RESULT: clean；audit_data -> skill doc: matches FIXED_PAYLOAD_17；harvest_skill --check -> class register is up to date；retro check -> RESULT: OK。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-564",
+    "file": "Docs/tasks/LXJ-564-launcher-client-chain.md",
+    "objective": "把启动器「进入游戏」（+Enter）经 CreateProcessW 真正拉起打包客户端；客户端默认入口 L_Login 服务器列表；补 MapsToCook / DirectoriesToAlwaysCook；重打 Shipping；实测 launcher 点击 → 客户端窗口 → 服务器列表截图 → 登录链路 → 恢复 L_CharSelect；log_scan 0 + docs/handoff。"
+  },
   "next_candidates": [
     {
       "scope": "audio",
