@@ -17430,3 +17430,79 @@ bash Tools/log_scan.sh
 2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 601. LXJ-559 完成：启动器返工为原生 Win32 可执行 Launcher\LXJLauncher.exe（owner 指正网页不是客户端，2026-12-26）
+
+### 结论
+
+- **LXJ-559 返工完成（启动器改为原生 Win32 可执行，取代 LXJ-558 的 HTML 交付）**：
+  - owner 2026-12-26 指正「不是叫你复刻客户端吗？怎么搞成了网页的形式」→ 承认 LXJ-558 的 HTML 走偏（图省事绕过真正窗口程序）；
+    `Docs/launcher_preview/index.html` 降级为**作图对照**（README/index 标「已退役」；LXJ-558 卡顶注「已退役」）。**新交付**：
+    **双击 `C:\Users\tk\Desktop\lingxujie\Launcher\LXJLauncher.exe`**（64 位 Win32+GDI+，无控制台，855,040 B；客户区
+    **1149×667**，窗口标题「新墨香 启动器（本地复刻）」，WS_POPUP 无边框 + WS_EX_APPWINDOW，居中；SetProcessDPIAware；
+    GDI+ 内存位图 + BitBlt；可拖背景移动、Esc 关下拉/关窗、Enter 同进入游戏）。
+  - **源码/构建**（新增 `Launcher/`）：`LXJLauncher.cpp`（16.3 KB：wWinMain + WndProc；WM_PAINT 画、WM_MOUSEMOVE hover、WM_LBUTTONDOWN/UP
+    按 skin 坐标命中、SetCapture、WM_TIMER toast、WM_NCHITTEST HTCAPTION/HTCLIENT、WM_SETCURSOR 手型）；`resource.h` + `launcher.rc`：
+    **9 个内嵌 RCDATA** = 8 张 `Docs/launcher_preview/assets/*.png` + `Docs/launcher_preview/board_snapshot.png`（`FindResource` →
+    `CreateStreamOnHGlobal` → `Gdiplus::Bitmap::FromStream`，不依赖工作目录）；`build.ps1`（ASCII；call VS2026 `vcvars64.bat` → `rc` →
+    `cl /utf-8 /EHsc /std:c++17 /O2 /DUNICODE /D_UNICODE LXJLauncher.cpp launcher.res /Fe:LXJLauncher.exe /link /SUBSYSTEM:WINDOWS`）
+    → `BUILD_OK: C:\Users\tk\Desktop\lingxujie\Launcher\LXJLauncher.exe (855040 bytes)`；`README.md`。`.gitignore` 加
+    `Launcher/*.exe|*.obj|*.res|*.pdb|*.ilk`（源码/rc/ps1 入库，二进制不入库）。
+  - **画面**：固定 skin 坐标（1149×667 原生；bg 0,0→1149×667；board 456,178,678×204；bar 507,445,565×14；`更新完成` (507,417)/`CMK26122301`
+    （右对齐 1055,417）13px 灰白 → start 三态 (887,495,195×68，GameStart 源 x 0/195/390) → close/minimize 三态 (1112,155 / 1082,155，16×16，
+    源 x 0/16/32) → Resolution (517,539,152×20)+文本 → Choice (681,539,20×20，勾选=右半格) → 下拉（517,559,152×100，6 项示意，当前项深灰底）
+    → toast（Microsoft YaHei 13，深底金边，2.6s 后 WM_TIMER 清掉）。`窗口模式` 与「打击私服…」`bg.png` 已有，不重复画；
+    board_snapshot.png 为 `Docs/launcher_preview/board/index.html`（官方公开 launcher1 页 2026-12-26 本地镜像）的 Edge 678×204 截图。
+  - **真交互**：`进入游戏` hover/pressed 三态 + 点击 toast「进入游戏（本地复刻预览：不启动游戏客户端）」（不启动游戏）；`关闭` →
+    `PostMessage(WM_CLOSE)` **真退出 exe**；`最小化` → `ShowWindow(SW_MINIMIZE)` **真最小化**；`窗口模式` checkbox 真切换 + toast（默认勾选）；
+    分辨率下拉打开/选 6 项示意（只改显示 + toast）；hover 手型/三态。
+  - **验证**（`Saved/scratch/lxj558b_drive.py`，bundled Python+PIL）：`subprocess.Popen(LXJLauncher.exe)` → 按 PID EnumWindows 找窗（标题
+    「新墨香 启动器（本地复刻）」）→ `PrintWindow(PW_RENDERFULLCONTENT)` 截客户区 **1149×667** → 主图 `LXJ558_native_launcher.png`（518,582 B，
+    目视：蓝底+立绘+board+满红条+完整按钮，与 HTML 版本同观感）；真实 `PostMessageW(WM_LBUTTONDOWN/UP)` 到控件坐标（不用系统鼠标）：
+    checkbox (691,548) → `LXJ558_native_checkbox_off.png`（516,151 B）→ 再点回勾选；分辨率 (570,548) → `LXJ558_native_resolution_list.png`
+    （515,427 B）→ 选第 2 项 1280 X 720 → `LXJ558_native_resolution_1280.png`（517,198 B）；进入游戏 (980,530) → `LXJ558_native_start_toast.png`
+    （516,638 B）；最小化 (1090,163) → `MINIMIZED True` → `ShowWindow(SW_RESTORE)`；关闭 (1120,163) → **`CLOSED exit 0`**。
+    `py Tools/prepare_launcher_preview.py --check` → `LAUNCHER_PREVIEW_PREPARE: PASS (... window 1149x667)`；`py Tools/preflight.py` →
+    PREFLIGHT: ready；`log_scan RESULT 0`；audit_tooling clean。**未改 UE 工程/编辑器**（pid 3664，L_CharSelect 62 actors camera
+    2624,-1853,156，windows none）。
+  - **文档**：`Docs/LAUNCHER.md` 重写为原生版（HTML 标已退役）、`Launcher/README.md`、`Docs/LAUNCHER.md`+`Docs/launcher_preview/README.md`、
+    `Docs/launcher_preview/index.html` 页脚、`Docs/tasks/LXJ-558-launcher-preview.md` 顶注、`Docs/CREATION-PLAN.md` LXJ-558 条后的 LXJ-559 条、
+    本卡 done、NEXT-SESSION §601。
+- **官方机制三问**：① 机制 = 官方 Win32 `CreateWindowExW`/`RegisterClassExW` + `WM_PAINT` GDI+（`Gdiplus::Graphics` 画 `Bitmap`）+ GDI
+  `BitBlt` + 资源 `FindResource`/`LoadResource`/`CreateStreamOnHGlobal` 加载 RCDATA；MSVC `cl.exe` + `rc.exe`；② 名字 = `wWinMain`、
+  `CreateWindowExW`、`WndProc`、`WM_LBUTTONDOWN`/`WM_LBUTTONUP`/`WM_MOUSEMOVE`/`WM_MOUSELEAVE`/`WM_TIMER`、`WM_NCHITTEST`、
+  `PrintWindow(PW_RENDERFULLCONTENT)`、`Gdiplus::Bitmap::FromStream`、`Launcher\build.ps1`、`LXJLauncher.exe`；③ 差 = LXJ-558 是浏览器
+  HTML（不是客户端）；现在是真的 Windows 可执行窗口程序，自己建窗、绘制、响应鼠标/键盘并真实最小化/退出。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
+# 实测：BUILD_OK: C:\Users\tk\Desktop\lingxujie\Launcher\LXJLauncher.exe (855040 bytes)
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj558b_drive.py
+# 实测：WINDOW 新墨香 启动器（本地复刻） hwnd 6554588 pid 17208 → SHOT 1149×667 ×5（PrintWindow 1 rows 667）→ MINIMIZED True → CLOSED exit 0
+py Tools/prepare_launcher_preview.py --check
+# 实测：LAUNCHER_PREVIEW_PREPARE: PASS (8 TGAs -> docs/launcher_preview/assets PNG; bg keyed 251777 px; skin 7 controls; window 1149x667)
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+```
+
+### 覆盖与盲区
+
+- **覆盖**：原生 Win32 窗口 exe 真实创建/显示/退出（exit 0）；1149×667 客户区；9 份内嵌 RCDATA；skin 全控件坐标/三态；checkbox 真切换；
+  分辨率下拉选项/选 1280 X 720；进入游戏 toast；最小化 IsIconic=True；关闭 exit 0（PostMessage 真消息驱动 + PrintWindow 截图）；build.ps1
+  可重复编译；`.gitignore` 挡构建产物；门禁；UE 状态未变。
+- **盲区**：**仍是本地复刻预览，不是官方启动器**：不联网/不下载更新/不版本校验/不启动游戏客户端/无自动更新逻辑；资讯区为 `board_snapshot.png`
+  静态图（不能像 IE htmlview 那样悬停/点击/换幻灯片；横幅是抓取当天“春季…”与 owner 10 月截图“策马踏新程”不同，新闻还是 10 月那批）；
+  分辨率 6 项是示意；没做 `scrollbar.tga` 自定义滚动；`MHCN.ini` 未解；窗口无标题栏/边框（WS_POPUP，拖背景移动）；无托盘/单实例/图标/32 位；
+  未对 owner 附件（归一化 1142×658）逐像素比对；HTML 旧版只留作图对照。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：登录行为收尾（Cancel/退出只日志、保存账号持久化、官网/注册 URL、二级密码真实校验需服务端证据）；把二级密码键盘
+   从 UImage 命中升成 UButton.OnClicked（需等重启窗空出后一次 UCLASS 布局变）。
+2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
