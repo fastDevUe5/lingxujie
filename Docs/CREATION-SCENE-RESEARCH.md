@@ -2190,3 +2190,46 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   未摆（含义未证）；`M_LZ_94_Unlit_Front` 的 `disable_depth_test` 置顶来自 flags 0x2 线索而非固定数据直接证明；无灯（94.map GX_LIGHT 0，
   3 平面/披风均未受光，旧占位日光已清）；16:9 PIE 视口里画面左右与上下有黑底边（原作 1024×768 4:3 的构图未逐像素对照）；
   未做打包/cook。
+
+## 50. LXJ-554：owner 登录前 8 张截图对照 → L_Login 改按固定 103 室外重建（2026-12-26 实测）
+
+- **起因（owner 2026-12-26）**：owner 贴了 8 张「登录前」原作截图（服务器列表 / 连接 / 启动器 / 二级密码 / 选角×2 / 创建×2；
+  原附件的 sha256 = `14c8feeb…` / `8b2f12c2…` / `3b40f338…` / `a3b0420f…` / `fe2b8dfb…` / `14b6aea3…` / `0ec0dd72…` / `f566d44e…`）。
+  已 LFS 入库 `Docs/reference/login_flow/01..08_*.png`，逐张 sha256/bytes/观察文案落 `Assets/UI/login_flow/screenshots.json`。
+- **对照结论**：01/02/04 三张带登录 UI 的背景都是**固定 103 的天安楼室外**（樱花、酒旗、木车、两匹马、天安楼匾），不是 LXJ-552 用
+  94 图搭的金色浮岛。LXJ-552 的 94 依据是台服源码 `MainTitle.cpp` 的 `InitMap(94)`；LXJ-540 已定「owner 截图优先、台服源码不作依据」，
+  所以本卡按 103 室外重建 `L_Login`；94 的资产/数据/工具全部留档（`Assets/Map/scene94/*`、`Saved/LoginScene94/*`、
+  `prepare_login_scene94*.py`、`build_login_scene94.*`）。
+- **实现**：
+  - `Tools/build_creation_scene.py` 加 `--login`：`LEVEL=/Game/Maps/L_Login`、`GAME_MODE_PATH=/Script/LingXuJie.LXJLoginGameMode`，
+    复用 103 的 20 arch + 36 login 道具 + `M_LZ_103_GroundTile` 地形 + 4 件日光；不建 preview stand-in；`build_daylight(sun_yaw)`
+    在 login 模式传 `LOGIN_SUN_YAW=-55`（pitch -42 / 强度 / 颜色不变；yaw 35 时门楼背光，LXJ-504 盲区）；
+    `build_login_camera()` → `LoginSceneCamera`（CameraActor，eye `(18971,-2070,410)`、yaw -90、pitch 8.4、FOV 70、PLAYER0 自动激活）。
+  - 机位来自 owner 截图的像素对位（1440×900：屋顶 ~y96、门槛/地面 ~y758、门宽 ~280 px、酒旗左 / 马右）→ 用
+    `Saved/scratch/lxj554_try_cam.py` 的 `CaptureViewport(captureTransform)` 候选（a_p8 → b_p10 → d_back2070）迭代；候选用
+    90° 视口截图中心裁切模拟 70° 后对比，再把数值写进 CameraActor。
+  - 新增 `Tools/build_login_scene.py` 包装（同 `build_select_scene.py`：argv 恢复 + 重载 prop plan 模块）。
+  - `Tools/login_scene_check.py` 改为 103 口径（从 `select_scene_check.py` 派生）：level L_Login / mode LXJLoginGameMode / 62 actor /
+    20 arch / 36 道具姿态动画 / 地面材质 4 贴图 / 4 灯 / `LoginSceneCamera` eye→target 的 yaw·pitch / FOV 70 / PLAYER0 /
+    禁 `MX_LZ_94_*` 与 preview 残留；`LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36
+    lights=4 camera=LoginSceneCamera(PLAYER0) actors=62` + `INFO anim=11/11 static=25/25 prop_ok=36 mesh_ok=1/1 skel_mesh_ok=7/7`。
+- **验证**：
+  - `bash Tools/uepy.sh Tools/build_login_scene.py` → `cleared 4 actor(s)` → `arch: 20 of 20 …` → `props: 36 of 36 placed (anim=11/11
+    static=25/25 …)` → `daylight: sun (yaw -55.0 pitch -42) …` → `login camera LoginSceneCamera at (18971, -2070, 410) yaw -90.0 pitch 8.4
+    fov 70 auto_activate=True` → `saved /Game/Maps/L_Login (saved=True)` → `LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11
+    static=25/25 terrain=True camera=1 saved=True problems=0)`。
+  - 浮窗 PIE（StartPIE `PlayMode_InEditorFloating` warmup 3）→ `bash Tools/uepy.sh Tools/login_panel_check.py` → `LOGIN_PANEL: PASS failures=0
+    | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码; editboxes id(visible)/pwd(secret); buttons login enabled,
+    cancel disabled |` → SlateInspector Snapshot PIE 窗 `w5` → Screenshot → `Saved/Screenshots/LXJ554_login_pie.png`（1,835,476 B，1286×760：
+    天安楼门楼居中正对、樱花树、酒旗 / 木车左、马右、暖光正面；连接面板居中叠在门上，与 owner 01 构图一致）。
+  - `StopPIE` → `Saved/scratch/lxj540_restore_view.py` → L_CharSelect 62 actors camera 2624,-1853,156；`Tools/select_scene_check.py` PASS
+    （62 actor）；`Tools/charmake_scene_check.py` PASS（65 actor）；`Tools/Status.ps1` windows none；`bash Tools/log_scan.sh` RESULT 0。
+- **覆盖/盲区**：覆盖 = 8 张 owner 截图哈希落盘 + 逐张观察文案；L_Login 103 室外 62 actor 读回（arch / 道具 / 动画 / 地面 / 灯 / 相机 /
+  GameMode）；PIE 面板 PASS + 场景截图；两个邻场景检查回归；视口恢复；门禁。盲区 = 机位 / FOV / 日光 yaw 是截图构图测量 + 候选试拍
+  （`103.map` 无相机字段），未逐像素对齐；owner 截图上的 UI 本卡未做（**登录条 / 16+ CADPA 徽标未加**；连接面板仍是 `IDDlg.bin` 的旧版：
+  无「保存账号」勾选、无「游戏官网 / 账号注册」、取消禁用；**服务器列表、二级密码、启动器均未做**；`ServerListDlg.bin` /
+  `NumberPad.bin` / `IDDlg_N.bin` / `CodeDlg.bin` 的固定脚本是 `unknown_aes_key_version_15042016` blocked，只能截图观察）；
+  天安楼正面亮光 yaw -55 是取自截图观感的推断；94 的旧相机 / 5 行零变换讨论保留在 §48 / §49；未做打包 / cook。
+- **下一步候选**：① 登录条 + 16+ 徽标（复用 T_LoginBarTop/Bottom；16+ 需找固定图源）；② 新连接面板控件（保存账号 / 官网 / 注册，
+  `IDDlg_N.bin` blocked，只能截图量）；③ 服务器列表对话框（`ServerListDlg.bin` blocked；截图 01 可见 4 项 + 连接 / 退出）；
+  ④ 二级密码键盘（`NumberPad.bin` blocked）；⑤ 启动器（`skin.txt` 8 控件 + htmlview，独立程序，未做）。

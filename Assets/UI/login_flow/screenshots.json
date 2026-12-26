@@ -1,0 +1,103 @@
+{
+  "source": "owner 2026-12-26 attachments (normalized 1440x900-ish PNG, identical sha256 to the attachments)",
+  "flow": [
+    "03_launcher",
+    "01_server_list",
+    "02_login_dialog",
+    "04_second_password",
+    "05_char_select",
+    "06_char_select_selected",
+    "07_charmake_male",
+    "08_charmake_female"
+  ],
+  "screenshots": [
+    {
+      "name": "01_server_list.png",
+      "path": "Docs/reference/login_flow/01_server_list.png",
+      "sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
+      "bytes": 2033239,
+      "size": [
+        1441,
+        921
+      ],
+      "observed": "服务器列表：标题「服务器列表」、表头「服务器名称」、4 行（1 剑啸苍穹(新服) 选中黄字、2 群雄逐鹿、3 金戈铁马、4 卧虎藏龙）、按钮 连接/退出；背景=103 天安楼室外（樱花、酒旗、马）。"
+    },
+    {
+      "name": "02_login_dialog.png",
+      "path": "Docs/reference/login_flow/02_login_dialog.png",
+      "sha256": "8b2f12c2a1244d07bde1bd796685f3aa5fd910c58e4449e06bf09562e5127310",
+      "bytes": 2080091,
+      "size": [
+        1439,
+        921
+      ],
+      "observed": "连接：标题「连接」、账号(s1)/密码、勾选「保存账号」、按钮 登录/取消；对话框上方 游戏官网/账号注册 两按钮；背景同上。"
+    },
+    {
+      "name": "03_launcher.png",
+      "path": "Docs/reference/login_flow/03_launcher.png",
+      "sha256": "3b40f33847a2db35001aa651583ee52f1c6ff45a841ecbf06a321a913b7a7bde",
+      "bytes": 607722,
+      "size": [
+        1142,
+        658
+      ],
+      "observed": "启动器：左侧战士立绘；顶部标签 进入官网/注册账号/游戏充值/新手指南/客服中心/玩家论坛；资讯标签 综合/公告/新闻/活动；「更新完成」红色进度条满、CMK26122301；分辨率 1440x900、窗口勾选；进入游戏按钮；底 墨游/JOYZ/天纵/许可证。"
+    },
+    {
+      "name": "04_second_password.png",
+      "path": "Docs/reference/login_flow/04_second_password.png",
+      "sha256": "a3b0420fb7deeef352d751d7fe9f75645c190a7743a6344412f958651996144c",
+      "bytes": 2066126,
+      "size": [
+        1434,
+        917
+      ],
+      "observed": "二级密码：标题「二级密码」+ X 关闭；数字键盘 1-9/0/删除/确认（乱序布局 4 2 3 / 5 8 1 / 9 7 6 / 0 删除）；下方黄字「请输入二级密码。」+ 绿字安全提示两行；背景同上。"
+    },
+    {
+      "name": "05_char_select.png",
+      "path": "Docs/reference/login_flow/05_char_select.png",
+      "sha256": "fe2b8dfb43c894ba50ae40211c7e84d55f756279f755997a03dfcf8780053f77",
+      "bytes": 1634759,
+      "size": [
+        1438,
+        922
+      ],
+      "observed": "选角：标题「选择角色」、创建角色/删除角色、5 个槽位（[Lv54] 令狐冲#1、[Lv45] 射雕英雄传#1、[Lv26] 独孤剑#1、空槽、[Lv 5] 出棋不意）、连接(黄)/注销；背景=103 客栈室内。"
+    },
+    {
+      "name": "06_char_select_selected.png",
+      "path": "Docs/reference/login_flow/06_char_select_selected.png",
+      "sha256": "14b6aea38f71314a0d296afbf6eed2b37648f0033305e30154d938c8cb2b3260",
+      "bytes": 1638058,
+      "size": [
+        1437,
+        922
+      ],
+      "observed": "选角（选中槽 5）：[Lv 5] 出棋不意 变蓝底黄字；场景中间角色换为该选角模型；其余同 05。"
+    },
+    {
+      "name": "07_charmake_male.png",
+      "path": "Docs/reference/login_flow/07_charmake_male.png",
+      "sha256": "0ec0dd72c10080fe16350dd84710fe08831966c1b6617e8745204e0a9091e318",
+      "bytes": 1419538,
+      "size": [
+        1438,
+        918
+      ],
+      "observed": "创建角色（侠士）：名称+检测、性别 侠士、发型 啡色短发1、脸型 鹰眼1、武器 剑、身高/体型滑条、创建/取消；背景右侧 103 客栈室内；左侧助手气泡「各位少侠~…香香」。"
+    },
+    {
+      "name": "08_charmake_female.png",
+      "path": "Docs/reference/login_flow/08_charmake_female.png",
+      "sha256": "f566d44e3ab93be68935b6e4351c7c78d74b747f36c759d3f4683b96b088aa99",
+      "bytes": 1407444,
+      "size": [
+        1442,
+        924
+      ],
+      "observed": "创建角色（侠女）：性别 侠女、发型 双办相曲1、脸型 可爱1、武器 剑；其余同 07。"
+    }
+  ]
+}

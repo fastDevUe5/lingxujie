@@ -44,12 +44,31 @@ LEVEL = "/Game/Maps/L_CharMake"
 # cave that L_CharSelect used before was inferred from the TW source CharSelect.cpp, which the
 # owner ruled out as evidence; fixed CN2025 data does not link map 97 to character select.
 SELECT_MODE = "--select" in sys.argv[1:]
+# LXJ-554: owner 2026-12-26 login-pre screenshots show the live client's login/server/connect/
+# second-password background is map 103's Tiananlou EXTERIOR (blossom trees, wine flags, horses),
+# not the 94 golden-island picture LXJ-552 built from the TW-source MainTitle hint.  Same precedent
+# as LXJ-540 (owner screenshot wins over the TW source): rebuild L_Login from the fixed 103 scene
+# with the exterior login camera + a front-lit sun.  The 94 data/assets stay on disk as history.
+LOGIN_MODE = "--login" in sys.argv[1:]
 if SELECT_MODE:
     LEVEL = "/Game/Maps/L_CharSelect"
+elif LOGIN_MODE:
+    LEVEL = "/Game/Maps/L_Login"
 GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
+                  else "/Script/LingXuJie.LXJLoginGameMode" if LOGIN_MODE
                   else "/Script/LingXuJie.LXJCharMakeGameMode")
 SELECT_CAMERA_LABEL = "SelectSceneCamera"
 SELECT_CAMERA_FOV = 50.0
+LOGIN_CAMERA_LABEL = "LoginSceneCamera"
+# Owner screenshot 01/02/04 composition fit by CaptureViewport(captureTransform) candidates
+# (Saved/scratch/lxj554_try_cam.py): roof apex, gate, flags, cart and horses line up at 1440x900.
+LOGIN_CAMERA_EYE = (18971.0, -2070.0, 410.0)
+LOGIN_CAMERA_YAW = -90.0
+LOGIN_CAMERA_PITCH = 8.4
+LOGIN_CAMERA_FOV = 70.0
+# LXJ-504/505 blind spot: sun yaw 35 leaves the Tiananlou facade in its own shadow; the owner
+# login screenshots show a warm lit front.  yaw -55 keeps pitch -42/intensity/colour unchanged.
+LOGIN_SUN_YAW = -55.0
 MAP = "103"
 
 # All 20 texture groups of map 103: the A inn/shop cluster (8) plus the Tiananlou exterior B cluster
@@ -804,9 +823,9 @@ def build_terrain():
     return placed
 
 
-def build_daylight():
-    """The project's daylight, the same numbers as build_frontend_maps.py / build_level.py."""
-    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=35.0, label="Sun")
+def build_daylight(sun_yaw=35.0):
+    """The project's daylight (yaw 35 for the creation/select shots; LXJ-554 login uses -55)."""
+    sun = spawn(unreal.DirectionalLight, (0.0, 0.0, 1200.0), pitch=-42.0, yaw=sun_yaw, label="Sun")
     if sun is not None:
         component = sun.get_component_by_class(unreal.DirectionalLightComponent)
         component.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -832,7 +851,7 @@ def build_daylight():
         safe_set(component, "fog_density", 0.004)
         safe_set(component, "fog_height_falloff", 0.05)
         safe_set(component, "fog_inscattering_luminance", unreal.LinearColor(0.55, 0.66, 0.85, 1.0))
-    log("daylight: sun + sky atmosphere + sky light + fog")
+    log("daylight: sun (yaw %.1f pitch -42) + sky atmosphere + sky light + fog" % sun_yaw)
 
 
 def find_actor(label):
@@ -1016,6 +1035,34 @@ def build_select_camera():
     return actor if ok else None
 
 
+def build_login_camera():
+    """L_Login PIE camera (LXJ-554): 103 Tiananlou exterior as in the owner's login screenshots.
+
+    eye/yaw/pitch/FOV come from comparing the owner 1440x900 screenshot composition with
+    CaptureViewport(captureTransform) candidate shots (not from fixed client data: 103.map has no
+    camera field).  CameraActor auto-activated for PLAYER0 is the same mechanism as SelectSceneCamera.
+    """
+    subsystem = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    existing = find_actor(LOGIN_CAMERA_LABEL)
+    if existing is not None:
+        subsystem.destroy_actor(existing)
+    eye = unreal.Vector(*LOGIN_CAMERA_EYE)
+    rotation = unreal.Rotator(pitch=LOGIN_CAMERA_PITCH, yaw=LOGIN_CAMERA_YAW, roll=0.0)
+    actor = subsystem.spawn_actor_from_class(unreal.CameraActor, eye, rotation)
+    if actor is None:
+        log("login camera spawn failed")
+        return None
+    actor.set_actor_label(LOGIN_CAMERA_LABEL)
+    component = actor.get_component_by_class(unreal.CameraComponent)
+    if component is not None:
+        component.set_editor_property("field_of_view", LOGIN_CAMERA_FOV)
+    ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
+    log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
+        LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,
+        LOGIN_CAMERA_FOV, ok))
+    return actor if ok else None
+
+
 def main(argv):
     levels = ensure_level()
     if "--check" in argv:
@@ -1027,7 +1074,7 @@ def main(argv):
     placed_terrain = build_terrain()
     placed_arch = build_arch()
     placed_props, total_props, prop_problems, anim_placed, static_placed = build_props()
-    build_daylight()
+    build_daylight(LOGIN_SUN_YAW if LOGIN_MODE else 35.0)
     if SELECT_MODE:
         camera = build_select_camera()
         saved = levels.save_current_level()
@@ -1042,6 +1089,34 @@ def main(argv):
               and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
               and camera is not None and saved)
         log("SELECT_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
+            "camera=%d saved=%s problems=%d)" % (
+                "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
+                anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
+                placed_terrain is not None, 1 if camera is not None else 0, saved, prop_problems))
+        return
+    if LOGIN_MODE:
+        camera = build_login_camera()
+        saved = levels.save_current_level()
+        log("saved %s (saved=%s)" % (LEVEL, saved))
+        try:
+            bm.flush_cache()
+        except Exception as error:  # noqa: BLE001
+            log("import cache not saved: %s" % error)
+        try:
+            subsystem = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+            subsystem.set_level_viewport_camera_info(
+                unreal.Vector(*LOGIN_CAMERA_EYE),
+                unreal.Rotator(pitch=LOGIN_CAMERA_PITCH, yaw=LOGIN_CAMERA_YAW, roll=0.0))
+            location, current = subsystem.get_level_viewport_camera_info()
+            log("editor camera at %.0f, %.0f, %.0f yaw %.1f pitch %.1f" % (
+                location.x, location.y, location.z, current.yaw, current.pitch))
+        except Exception as error:  # noqa: BLE001 - a commandlet has no viewport; not a build failure
+            log("editor camera not set: %s" % error)
+        ok = (placed_arch == len(ARCH_CLUSTER) and placed_props == total_props
+              and prop_problems == 0 and anim_placed == prop_anim.EXPECTED_ANIMATED
+              and static_placed == prop_anim.EXPECTED_STATIC and placed_terrain is not None
+              and camera is not None and saved)
+        log("LOGIN_SCENE_BUILD: %s (arch=%d/%d props=%d/%d anim=%d/%d static=%d/%d terrain=%s "
             "camera=%d saved=%s problems=%d)" % (
                 "PASS" if ok else "FAIL", placed_arch, len(ARCH_CLUSTER), placed_props, total_props,
                 anim_placed, prop_anim.EXPECTED_ANIMATED, static_placed, prop_anim.EXPECTED_STATIC,
