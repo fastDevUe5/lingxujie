@@ -18047,6 +18047,7 @@ py Tools/preflight.py
 
 - 本轮原始输出：`Saved/scratch/lxj565_probe_out.txt`（`refs=0`）、`lxj565_delete_out.txt`、`lxj565_postcheck_out.txt`、`lxj565_select_check.txt`、`lxj565_cook_utf8.txt`（iconv 转码后的 cook 日志）、`Saved/Logs/package_cook.log`（17:57:08）。
 - 其它门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/editor_restart.py --status` → `restarts in the last 60 minutes: 1 (limit 3)`（17:56:05 close）。
+- 收尾现场截图：`SlateInspectorToolset.Snapshot`（window `w1`）→ `Screenshot` → `Tools/mcp_capture.py` → `Saved/Screenshots/LXJ565_after_cleanup.png`（1494×864，1,032,336 B）：编辑器 L_CharSelect、大纲 62 Actor、视口正常；截图后 `log_scan` 仍 `RESULT: 0`，`Status.ps1`：editor pid 12372 / MCP listening / L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。
 
 ### 覆盖与盲区
 
