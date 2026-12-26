@@ -1,0 +1,354 @@
+{
+  "source": {
+    "kind": "owner-authorized 2026 official install reference (not the CN2025 fixed payload)",
+    "live_install": "C:\\\\MoyoI\\\\新墨香",
+    "script": "Image/InterfaceScript/IDDlg_N3.bin",
+    "script_sha256": "9f39996244b873ebc4c0a8cd9cf0e8d075e4965da233313a552a0e797ed5bb62",
+    "decoded_sha256": "11398b29e699a13db271ec67305c0ec01978ab09758334ad229e297aaae5a045",
+    "live_message_table": "Image/image_msg.bin",
+    "live_message_sha256": "4ff1aab0ff2b848913526fc7515c96270c67971658a5ece907bc7b12af24fe3c",
+    "live_message_decoded_sha256": "9c609db935dfb2df2d4437e9c0790c593ce745f213a84b6415af8e37b64ef931",
+    "cn2025_message_table": "Image/image_msg.bin",
+    "cn2025_message_sha256": "bf81d0d098c7255231dd1969cbc91e6934059752c1a32cc24c62ca7b424a9af8",
+    "cn2025_message_decoded_sha256": "185524df0360608fb353cc85c7ca72cd8d5db5e71b50e86da551c634f57028a0",
+    "cn2025_image_path_sha256": "a1209a94a9600dd55956b46969ddd6201a6af4c7edfb9053366f397333fd9d7c",
+    "cn2025_tif": "Image/2D/6.tif",
+    "cn2025_tif_sha256": "47d0bd0f81214e5b1cd9a7557e89bb968a9dc02f917495b066225a509901ae6a",
+    "owner_shot": "Docs/reference/login_flow/01_server_list.png",
+    "owner_shot_sha256": "14c8feebb08cb084b93e7897629d33512e1c70525d80804e1ce7666c4e902c8b",
+    "text_1698_source": "live 2026 image_msg only (CN2025 image_msg has no id 1698)"
+  },
+  "dialog": {
+    "id": "MT_LOGINDLG",
+    "width": 196,
+    "height": 150,
+    "screen_base": 5,
+    "window_base": 5,
+    "offset": [
+      0,
+      -30
+    ],
+    "plate_rect": [
+      702,
+      0,
+      898,
+      150
+    ],
+    "caption_rect": [
+      0,
+      0,
+      196,
+      20
+    ],
+    "moveable": 1,
+    "active": 0
+  },
+  "texts": {
+    "170": "连接",
+    "23": "账号",
+    "24": "密码",
+    "25": "登录",
+    "224": "取消",
+    "1198": "游戏官网",
+    "1199": "账号注册",
+    "1698": "保存账号"
+  },
+  "title": {
+    "point": [
+      15,
+      3,
+      0,
+      0
+    ],
+    "text_id": 170,
+    "font": 2
+  },
+  "labels": [
+    {
+      "point": [
+        20,
+        32,
+        30,
+        18
+      ],
+      "text_id": 23
+    },
+    {
+      "point": [
+        20,
+        60,
+        30,
+        18
+      ],
+      "text_id": 24
+    }
+  ],
+  "editboxes": [
+    {
+      "id": "MT_IDEDITBOX",
+      "point": [
+        58,
+        31,
+        120,
+        21
+      ],
+      "rect": [
+        852,
+        195,
+        972,
+        216
+      ]
+    },
+    {
+      "id": "MT_PWDEDITBOX",
+      "point": [
+        58,
+        59,
+        120,
+        21
+      ],
+      "rect": [
+        852,
+        195,
+        972,
+        216
+      ],
+      "secret": true
+    }
+  ],
+  "bottom_buttons": [
+    {
+      "id": "MT_OKBTN",
+      "point": [
+        37,
+        114,
+        56,
+        19
+      ],
+      "text_id": 25,
+      "click_sound": 53,
+      "normal": [
+        791,
+        152,
+        847,
+        171
+      ],
+      "over": [
+        791,
+        171,
+        847,
+        190
+      ],
+      "press": [
+        791,
+        191,
+        847,
+        209
+      ]
+    },
+    {
+      "id": "MT_ENDBTN",
+      "point": [
+        107,
+        114,
+        56,
+        19
+      ],
+      "text_id": 224,
+      "click_sound": 54,
+      "normal": [
+        791,
+        152,
+        847,
+        171
+      ],
+      "over": [
+        791,
+        171,
+        847,
+        190
+      ],
+      "press": [
+        791,
+        191,
+        847,
+        209
+      ]
+    }
+  ],
+  "top_buttons": [
+    {
+      "id": "MT_BTN_SITE",
+      "func": "MT_BtnCNFunc",
+      "point": [
+        25,
+        -30,
+        70,
+        21
+      ],
+      "text_id": 1198,
+      "normal": [
+        700,
+        692,
+        770,
+        713
+      ],
+      "over": [
+        700,
+        692,
+        770,
+        713
+      ],
+      "press": [
+        700,
+        734,
+        770,
+        755
+      ],
+      "text_xy": [
+        0,
+        4
+      ],
+      "text_color": [
+        225,
+        225,
+        225
+      ]
+    },
+    {
+      "id": "MT_BTN_REGIST",
+      "func": "MT_BtnCNFunc",
+      "point": [
+        102,
+        -30,
+        70,
+        21
+      ],
+      "text_id": 1199,
+      "normal": [
+        700,
+        692,
+        770,
+        713
+      ],
+      "over": [
+        700,
+        692,
+        770,
+        713
+      ],
+      "press": [
+        700,
+        734,
+        770,
+        755
+      ],
+      "text_xy": [
+        0,
+        4
+      ],
+      "text_color": [
+        225,
+        225,
+        225
+      ]
+    }
+  ],
+  "checkbox": {
+    "id": "MT_CB_IDSAVE",
+    "func": "MT_CheckBoxIDSaveFunc",
+    "point": [
+      24,
+      86,
+      16,
+      16
+    ],
+    "check_image": [
+      201,
+      751,
+      18,
+      769,
+      36
+    ],
+    "checkbox_image": [
+      201,
+      751,
+      0,
+      769,
+      18
+    ],
+    "setcheck": 0,
+    "text_id": 1698,
+    "text_point": [
+      43,
+      84,
+      0,
+      0
+    ],
+    "page_201_file": "./image/2D/6.tif",
+    "strip_size": [
+      18,
+      36
+    ],
+    "strip_checkbox_top": [
+      0,
+      0,
+      18,
+      18
+    ],
+    "strip_check_bottom": [
+      0,
+      18,
+      18,
+      36
+    ]
+  },
+  "owner_shot_measurement": {
+    "dialog_rect_image_px": [
+      622,
+      370,
+      818,
+      519
+    ],
+    "checkbox_image_px": [
+      647,
+      457,
+      663,
+      473
+    ],
+    "top_button_1_image_px": [
+      647,
+      340,
+      716,
+      360
+    ],
+    "top_button_2_image_px": [
+      724,
+      340,
+      793,
+      360
+    ],
+    "notes": "pixel scan of 02_login_dialog.png (1439x921, 24px window title bar): dialog 196x150, checkbox 16x16 at dialog (24,86), top buttons 70x21 at y -30; matches IDDlg_N3."
+  },
+  "files": {
+    "IDDlg_N3.decoded.txt": "0280af697a2ab077aa98230f2528e122d76bf2a2deb4b8fbc6f18ab88bd2364c",
+    "T_LoginCheckbox.png": "3cf6b69d6afd14156e0a6a1ae8d0cdcd4fb5123b2b9d7991bab0f3458d74a0fa",
+    "T_AgeBadge.png": "8ef330d1e35428bdecebd22c490c23c5e5fbf4c9f8f7d6e0a2ea7b61db0fa5b7"
+  },
+  "badge": {
+    "source_rect_image_px": [
+      1319,
+      47,
+      1413,
+      166
+    ],
+    "size": [
+      94,
+      119
+    ],
+    "corner_radius": 8,
+    "content_top": 23,
+    "right_margin": 28,
+    "note": "owner shot crop; rounded alpha mask geometric (no fixed art/alpha source)"
+  }
+}

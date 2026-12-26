@@ -2233,3 +2233,42 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - **下一步候选**：① 登录条 + 16+ 徽标（复用 T_LoginBarTop/Bottom；16+ 需找固定图源）；② 新连接面板控件（保存账号 / 官网 / 注册，
   `IDDlg_N.bin` blocked，只能截图量）；③ 服务器列表对话框（`ServerListDlg.bin` blocked；截图 01 可见 4 项 + 连接 / 退出）；
   ④ 二级密码键盘（`NumberPad.bin` blocked）；⑤ 启动器（`skin.txt` 8 控件 + htmlview，独立程序，未做）。
+
+## 51. LXJ-555：登录前 UI 补齐——登录条 + 16+ 徽标 + 连接面板 `IDDlg_N3`（2026-12-26 实测）
+
+- **触发**：owner 同意按建议补 登录条 + 16+ 徽标 + 连接面板新控件，并授权官方《新墨香》安装（`C:\MoyoI\新墨香`）作参照（凭据未写盘）。
+- **新版官方参照（owner 授权；不是 CN2025 固定载荷）**：
+  - live `Image/InterfaceScript/IDDlg_N3.bin`（sha `9f399962…`、decoded 2438 B 可解）→ `Assets/UI/login_ui/IDDlg_N3.decoded.txt` +
+    `login_ui_layout.json`：196×150 `MT_LOGINDLG`（`#POINT 412 279 196 150`、SCREENBASE/WINDOWBASE 5、OFFSET 0 −30、plate 702,0–898,150、
+    caption 0,0,196,20）；标签 23 账号 @ (20,32,30,18)、24 密码 @ (20,60,30,18)；editbox 58,31,120,21 / 58,59,120,21；
+    登录/取消 37,114 / 107,114 56×19（原图集 rect，53/54 音效仍有效）；**上置按钮** `MT_BTN_SITE` (25,−30,70,21) / `MT_BTN_REGIST`
+    (102,−30,70,21)，normal/over (700,692)-(770,713)、press (700,734)-(770,755)，text 1198 游戏官网 / 1199 账号注册（CN2025 image_msg 已有）；
+    **checkbox** `MT_CB_IDSAVE` (24,86,16,16)，`#CHECKIMAGE` page 201 (751,18)-(769,36) 选中 / `#CHECKBOXIMAGE` page 201 (751,0)-(769,18) 未选 /
+    `#SETCHECK 0`；文本 1698 保存账号（CN2025 image_msg 无、live 2026 有）；上置按钮文字 225,225,225；#FUNC MT_BtnCNFunc / MT_CheckBoxIDSaveFunc。
+  - `image_path` 第 201 行 = `./image/2D/6.tif` → 固定 CN2025 `Image/2D/6.tif`（sha `47d0bd0f…`）decode → 裁 18×36 条（上未选 / 下选中）
+    `T_LoginCheckbox.png`。
+  - owner 02 截图实测（1439×921，24 px 窗口标题条）：dialog 196×150 @ (622,370)-(818,519)；checkbox (647..663, 457..473)=16×16 →
+    dialog (24,86)；上置按钮 (647..716, 340..360) / (724..793, 340..360) → (25,−30) / (102,−30) 70×21。**与 IDDlg_N3 逐项一致**
+    （旧 IDDlg 标签 y42/74 对不上截图）。
+  - 16+ CADPA 徽标：owner 01 截图 (1319,47)-(1413,166) 裁 94×119 RGBA（圆角 r8 几何 alpha）→ `T_AgeBadge.png`；内容坐标 top 23 /
+    right margin 28 → 锚右上 (−28,23)、94×119。无固定原图 / alpha，来源为 owner 截图裁剪（盲区）。
+- **实现**：
+  - `Tools/prepare_login_ui_n3.py`（`--check` 复算）→ 上述四文件 → `LOGIN_UI_N3_PREPARE: PASS (IDDlg_N3 196x150 … T_AgeBadge 94x119)`。
+  - `Tools/build_login_ui.py`（编辑器 AssetImportTask + TextureFactory，同 `build_helper_ui.py`）：导入 `/Game/UI/Login/T_LoginCheckbox`（18×36）、
+    `/Game/UI/Login/T_AgeBadge`（94×119），TEXTUREGROUP_UI / TMGS_NO_MIPMAPS / TC_EDITOR_ICON / sRGB → `LOGIN_UI_TEXTURES: PASS (2/2 …)`。
+  - `Source/LingXuJie/LXJLoginWidget.{h,cpp}`（UCLASS 布局变 → `editor_restart.py --action close` + `build_all.sh --skip-level` `Result: Succeeded`
+    + `EditorGuard -Action restart` + `SetupLayout`）：196×150；标签 y32/60；editbox y31/59；新增 `LoginBarTop`/`LoginBarBottom`
+    （T_LoginBarTop/Bottom，同 LXJ-506 拉伸锚）；`LoginAgeBadge`（右上锚、alignment (1,0)、(−28,23)、94×119）；`Button_Site`/`Button_Register`
+    （游戏官网 / 账号注册，新 atlas rect，`OnSiteClicked`/`OnRegisterClicked` 只 log，不开浏览器）；`LoginSaveAccount`（UCheckBox，style 用
+    T_LoginCheckbox 未选/选中两区，16×16，默认未选）+ `LoginSaveAccountText` 保存账号（43,84）；`OnSaveAccountChanged` 只写日志（不持久化）。
+    `RunPanelCheck` 改 196 几何 + 新断言（顶按钮 / 保存账号 / 复选框贴图 / 登录条锚 / 徽标锚与位置）→ 新 INFO 行。
+- **验证**：`login_panel_check.py` → `LOGIN_PANEL: PASS failures=0 | INFO dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码
+  @y32/60; editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; top buttons 游戏官网/账号注册; 保存账号 checkbox
+  unchecked (16x16 @24,86); LoginBarTop/Bottom; LoginAgeBadge 94x119 @top-right (-28,23) |`。PIE 真实 Slate：Snapshot `checkbox [unchecked]` →
+  Click → `checkbox [focused, checked]` → 日志 `LOGIN: save account checkbox = 1 (widget state only, not persisted)`；Click site →
+  `LOGIN: button site clicked (official URL not resolved; no browser)`；再点回 unchecked（恢复默认）。截图 `LXJ555_login_pie.png`
+  （unchecked，1,654,413 B）/ `LXJ555_login_checked.png`（checked）。`LOGIN_SCENE` PASS（L_Login 103 仍 62 actor）；`SELECT_SCENE` PASS；
+  `log_scan RESULT 0`；恢复 `L_CharSelect` 62 actors camera 2624,-1853,156 / windows none。
+- **盲区**：IDDlg_N3 是新版官方 live 参照（非 CN2025 固定）；1698 只在 live 2026 message；16+ 徽标来自 owner 截图裁片；新按钮 MT_BtnCNFunc
+  的 URL 未解、保存账号 MT_CheckBoxIDSaveFunc 的持久化未解（只切状态 / 日志）；Cancel 仍 disabled；服务器列表 / 二级密码 / 启动器不在本卡；
+  未逐像素对整屏。
