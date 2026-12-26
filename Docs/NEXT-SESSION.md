@@ -18366,3 +18366,34 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH (by
 
 - **覆盖**：sky bounds/FOV 几何计算；移走 sky 的对照；临时 scale 试验；写进 builder 后重建 3 图+三 check；重烤 0/0；真启动 Shipping 截图对照。
 - **盲区**：只验 L_Login 首屏；未逐像素；其它差异（材质/光照/16 UV）未做；重启计数门禁靠等窗口过期。
+
+## 617. LXJ-575 完成：左右剪拼感 = bukkung_01 瓦片图集 V 倒（1−v 采到底部绿/粉砖带）；ray→命中组→UV→图集取样定位，RAW_UV_SLUGS += bukkung_01，重导+重烤+真启动确认
+
+### 结论
+
+- **LXJ-575 完成（character；owner：「左右两边有剪拼感，明显贴图可能相关使用得不对」）——根因：`bukkung_01` 屋顶瓦片图集也是 V 上下颠倒存储，我们仍对它用 `(u,1−v)`，把檐口采成贴图底部的绿/粉砖装饰带。** PIE deproject→103.stm ray 命中：屏幕上那条「绿檐」整带 = `bukkung_01` 的 `Object2165`，STM UV 是 `u −0.55..2.47`（瓦片平铺）、`v_stm 0.066..0.11`（256×512 图集**顶部**的灰瓦+圆瓦当一排）；当前导出的 `v'=1−v=0.89..0.93` → 贴图**底部**的绿粉砖带 → 发绿/发花/剪拼感。`RAW_UV_SLUGS` 加 `bukkung_01`（raw STM (u,v)）→ 檐口回到灰瓦 + 圆瓦当（参考 01 同样）。
+  - **证据**：`t4_rays.py`→`t4_scan.py`：816 条网格 ray 的命中统计 `103_wall00 346 / 103_house00 139 / 103_pillar01 114 / bukkung_01 111 / 103_pillar00 60 / 103_daco00 15 / sky 13 / 103_door00 10`；屏幕 sy=620（绿带那行）全部 26 条命中都是 `bukkung_01 Object2165`，例：sx140 → u 0.5293 v_stm 0.0707（1−v 0.9293）；左下/右下两侧同。`t4_scan2.py`（把 103.vcl 顶点色也算进预测像素）：sy620 行平均误差 flip 52.9 vs raw 33.5 → raw 更符；`bukkung_01__dds.png` 256×512 顶部灰瓦圆瓦当、底部金瓦和绿粉砖带（肉眼）；参考 01 墙檐 = 灰瓦+瓦当。改前对 `t4_pair_left.png` ours 绿/金条带；改后 `LXJ575_login_clean.png` 灰瓦檐。
+  - **修复**：`Tools/prepare_creation_scene103_arch.py`：`RAW_UV_SLUGS = {103_house00,103_door00,103_door01, bukkung_01}`（注释、docstring、manifest uv 文案同步）；`prepare` 后 diff 只有 `bukkung_01.gltf` + `103_arch_colors.json`；`--check` PASS。编辑器内 `--reimport-arch bukkung_01`（1 个 SM，删旧→Interchange 重导）→ `build_login_scene` PASS → 干净截图 `lxj575_after_clean.png`：左右墙檐灰瓦、圆瓦当，剪拼感消失 → `build_select_scene` PASS → L_CharMake builder PASS → 三 check PASS。
+  - **重烤/验收**：0d：editor_restart close → 保存内容框 Tab→「不保存」→Enter → Package.ps1 -Config Shipping exit0 `Success - 0 error(s), 0 warning(s)`/BUILD SUCCESSFUL → ucas **01:22:06** → EditorGuard restart → MCP 01:22:29 → SetupLayout → L_CharSelect（62 actors, cam 2624,-1853,156）→ 三 check PASS → 真启动 Shipping（Popen DETACHED pid 3052 @01:23:09，窗 1442×932）→ **`Saved/Screenshots/LXJ575_shipping_login_fixed.png`**（1,920,095B）→ WM_CLOSE → restore L_CharSelect。`log_scan RESULT: 0`、`preflight ready`、`PACKAGE FRESH by 2.8 min`。
+  - **仍没做/看不到的**：其他未见组（wall01/02、store_02、wall_inn_04、58_event_wall01、daco01、floor00/01、light00 等）未逐组对照；旧受光材质/整体偏亮（灯笼）；树花量略少；VL 光照；相机拟合；只验 L_Login 首屏。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH ... (by 2.8 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 证据/scratch：`t4_rays.py`/`t4_rays.json`、`t4_scan.py`/`t4_scan.json`、`t4_scan2.py`/`t4_scan2.json`、`t4_pair_left.png`/`t4_pair_right.png`（改前 OURS vs REF）、`t4_after_pair_left.png`/`t4_after_pair_right.png`（改后 vs REF）、`lxj575_reimport_out.json`、`lxj575_build_*_out.json`、`lxj575_*_scene_check_out.json`。
+- 截图：`LXJ575_shipping_login_fixed.png`（Shipping 真启动）、`LXJ574_shipping_login_fixed.png`（改前有绿/金条带）、`LXJ575_login_clean.png`（clean 709×481）。
+- 最终态：editor L_CharSelect 62 actors cam 2624,-1853,156；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：PIE deproject→103.stm 全 28,803 三角的 ray 命中→ slug/UV 数值→固定贴图取样；同时把 VCL 计入的预测像素比（raw vs flip）；三图重建+三 check；重烤 0/0；真启动截图对照参考 01 檐口。
+- **盲区**：只验了本视角可见组（未见组未逐组对照）；材质/光照/树/相机同前；未逐像素；无 C++。

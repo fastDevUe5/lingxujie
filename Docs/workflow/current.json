@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-575 开工（owner：左右两边有剪拼感，贴图可能用得不对）：ray→103.stm 命中 bukkung_01 Object2165，v_stm 0.066..0.11（贴图顶部灰瓦圆瓦当）却被导出 1−v 采到底部绿粉砖带 → 檐口发绿；bukkung_01 改 RAW，重导重烤验证。",
+  "status": "done",
+  "phase": "LXJ-575 完成：左右剪拼感根因 = bukkung_01 瓦片图集 V 倒（当前 1−v 采到底部绿/粉砖带）；RAW_UV_SLUGS += bukkung_01，重导 SM、三图重建、重烤 Shipping 01:22:06、真启动截图檐口灰瓦+圆瓦当。",
   "last_completed": {
-    "id": "LXJ-574",
-    "file": "Docs/tasks/LXJ-574-login-sky-backdrop-width.md",
-    "commit": "e05d014",
-    "summary": "LXJ-574 完成（character；LXJ-573 之后还看到的最明显的非 NODE_TM 差异）：L_Login 天幕左右两条灰蓝带 = MX_LZ_SKY_CREATION00 是一张世界坐标单面 quad，mesh x 15549..22395（中心 18972 半宽 3423）、y=-7847；登录相机 y=-2070 FOV70 在该深度可见 x 14926..23016 → 各差~620 → 露出大气底色。证据：t3_arch_bounds_out.json、把 sky actor 临时移走 → 整屏浅蓝大气 t3_sky_hidden.png（带=缺天幕）、临时 scale 1.25+loc(-4743,0,0) → t3_sky_widened.png 无带。修：build_creation_scene.build_arch 的 sky_creation00 分支 set_actor_scale3d(1.25,1,1)+set_actor_location(-4743,0,0)（绕中心 18972，x→14864..23080）。重跑 build_login_scene / build_select_scene / charmake 默认 builder 全 PASS → 三 check PASS → editor_restart close（--force：本小时第 4 次 close，都是合法打包；保存内容框 Tab→不保存→Enter）→ Package.ps1 -Config Shipping exit0 Success - 0 error(s), 0 warning(s) → ucas 00:24:38 → EditorGuard restart → MCP 00:25:01 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping pid 5768 @00:25:41 窗 1442x932 → Saved/Screenshots/LXJ574_shipping_login_fixed.png（1,903,581B）全幅蓝天无灰带 → WM_CLOSE → restore L_CharSelect(62 actors cam 2624,-1853,156)。门禁：4 restarts in last hour → preflight blocked；等 23:45:44 那条过期（00:45:44 后）重跑 preflight → ready（未改 ledger）；log_scan 0；freshness FRESH by 3.0 min；audit_data matches；audit_tooling clean。仍没做：旧受光材质/整体偏亮、树花量略少、其余 16 组 arch UV 未逐组对照、VL 光照、相机拟合。只验 L_Login 首屏；未逐像素；无 C++。",
-    "verified": "preflight ready (after 60-min restart window expired at 00:45:44); check_package_freshness PACKAGE FRESH by 3.0 min; LOGIN_SCENE_BUILD PASS, SELECT_SCENE_BUILD PASS, CHARMAKE_SCENE_BUILD PASS; LOGIN_SCENE PASS failures=0 actors=62; SELECT_SCENE PASS; CHARMAKE_SCENE PASS; log_scan RESULT 0; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling clean; package_cook.log Success - 0 error(s), 0 warning(s) + BUILD SUCCESSFUL; ucas mtime 2026-12-27 00:24:38; real Shipping launch pid 5768 @00:25:41 window 1442x932 -> Saved/Screenshots/LXJ574_shipping_login_fixed.png 1,903,581 B full blue sky (compare LXJ573_shipping_login_fixed.png grey bands); WM_CLOSE closed; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4; PIE off."
-  },
-  "next_task": {
     "id": "LXJ-575",
     "file": "Docs/tasks/LXJ-575-bukkung01-uv-raw.md",
-    "objective": "prepare_creation_scene103_arch RAW_UV_SLUGS += bukkung_01；重生成 → --check PASS → 重导 SM → 三图+三 check → 重烤 Shipping → 真启动截图：檐口恢复灰瓦+圆瓦当、左右剪拼感消失。"
+    "commit": "ca82cb2",
+    "summary": "LXJ-575 完成（character；owner「左右两边有剪拼感，明显贴图可能相关使用得不对」）：根因 = bukkung_01 屋顶瓦片图集也是 V 上下颠倒：PIE deproject→103.stm 全 28,803 三角 ray 命中统计（816 rays）显示屏幕 sy=620 那条「绿檐」26 条全是 bukkung_01 Object2165，STM UV u −0.55..2.47（瓦片平铺）、v_stm 0.066..0.11（256×512 图集顶部灰瓦+圆瓦当）；当前 (u,1−v) 采到 v 0.89..0.93 = 贴图底部绿/粉砖带 → 发绿/发花/剪拼感。证据：t4_scan.py、t4_scan2.py（计入 103.vcl 后 sy620 平均误差 flip52.9 vs raw33.5）、bukkung_01__dds.png（顶部灰瓦圆瓦当/底部绿粉砖带）、t4_pair_left/right.png（改前 vs 参考）。修：prepare_creation_scene103_arch RAW_UV_SLUGS += bukkung_01（注释/docstring/manifest 同步；16 组 1−v、4 组 raw）；--check PASS，diff 只有 bukkung_01.gltf + manifest；编辑器内 --reimport-arch bukkung_01 → build_login PASS → clean 截图 lxj575_after_clean：左右墙檐灰瓦+圆瓦当，剪拼感消失 → build_select/charmake PASS → 三 check PASS。0d：close（保存框 Tab→不保存→Enter）→ Package.ps1 -Config Shipping exit0 Success - 0 error(s), 0 warning(s) → ucas 01:22:06 → EditorGuard restart → MCP 01:22:29 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping pid 3052 @01:23:09 窗 1442x932 → Saved/Screenshots/LXJ575_shipping_login_fixed.png(1,920,095B) 灰瓦檐 → WM_CLOSE → restore L_CharSelect。log_scan 0、preflight ready、freshness FRESH by 2.8min。仍没做：其余未见组（wall01/02、daco01、floor00/01、light00、pillar02、54_nanju_water00、58_event_wall01、store_02、wall_inn_04）UV 方向未逐组对照；旧受光材质/亮度、树花量、VL、相机拟合。",
+    "verified": "py Tools/prepare_creation_scene103_arch.py --check -> PASS (20 groups 47339v 28803tri; vcl 47355; gltfs 20; matches); t4_scan: 816 rays; sy620 row all bukkung_01 Object2165 u0.5293 v_stm0.0707 (1-v 0.9293 = bottom green/pink band); t4_scan2 VCL-aware sy620 mean err flip 52.9 vs raw 33.5; reimport bukkung_01 PASS; LOGIN/SELECT/CHARMAKE builds PASS; 3 scene checks PASS failures=0; Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas mtime 2026-12-27 01:22:06; check_package_freshness PACKAGE FRESH by 2.8 min; real Shipping launch pid 3052 @01:23:09 window 1442x932 -> Saved/Screenshots/LXJ575_shipping_login_fixed.png 1,920,095 B (grey tiled eaves + round caps, no green band); WM_CLOSE closed; log_scan RESULT 0; preflight ready; audit_data skill doc matches FIXED_PAYLOAD_17; audit_tooling clean; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "L_Login 还看到的差异（未做）：① 灯笼仍走旧受光材质 M_Moxiang_Building_Masked + /Game/Replica/Textures/Map/103_daco00__tif（无 VCL），整体偏亮；② 树花量略少于参考（raw 已由 bbox≈bone 证明对，可能材质/光照）；③ 其余 16 组 arch UV 未逐组对照；④ VL 光照语义、L_Login 相机拟合（FOV70 是拟合值，sky 已按它补宽）、Shipping 其它图/整条登录链未验、未逐像素。"
+      "reason": "其余未见组的 arch UV 方向未逐组对照：103_wall01/02、103_daco01、103_floor00/01、103_light00、103_pillar02、54_nanju_water00、58_event_wall01、store_02、wall_inn_04（本视角 ray 没命中；可继续用 ray→命中组→UV→固定图集取样法）；旧受光材质/整体偏亮（灯笼 M_Moxiang_Building_Masked + Replica 103_daco00__tif、无 VCL）、树花量略少（raw 已证对）、VL 光照、相机拟合、Shipping 其它图/整条登录链未验、未逐像素。"
     },
     {
       "scope": "audio",
@@ -27,5 +23,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「其它很多地方还不对，看是否是类似的问题」→ LXJ-573 同类 NODE_TM（树6片+2马cargo）已修；LXJ-574 天幕灰带（sky quad 盖不住 FOV70）拉宽 1.25；重烤 Shipping 00:24:38 真启动截图全幅蓝天。"
+  "owner_instruction": "owner 2026-12-27 01:14：「左右两边有剪拼感，明显贴图可能相关使用得不对，你还没发现问题」→ LXJ-575：ray 命中 bukkung_01 Object2165（v_stm 0.066..0.11 灰瓦圆瓦当）被 1−v 采到底部绿粉砖带；RAW_UV_SLUGS += bukkung_01；重导、三图重建、重烤 Shipping 01:22:06、真启动截图灰瓦檐。"
 }
