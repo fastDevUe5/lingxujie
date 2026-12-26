@@ -17689,3 +17689,94 @@ bash Tools/log_scan.sh
 3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义（LXJ-549）、选角「连接」进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。
 
 > 更正：`mp3_playback`（LXJ-462）已于 2026-12-12 完成（`798959a`，12 条 canonical WAV → USoundWave，官方导出逐字节 PASS）；前面几个候选表把它写成「ready 未开工」是旧信息；`video_playback` LXJ-463 探针完成、owner 12-15 搁置。不再列为 ready。
+
+## 604. LXJ-562 完成：二级密码键盘升级 UButton.OnClicked（13 UFUNCTION + 1 次合法 UBT 重启，2026-12-26）
+
+### 结论
+
+- **LXJ-562 完成（二级密码键盘升级 `UButton.OnClicked`，owner「ok, 继续」）**：接上一节候选 1，把 LXJ-557 的「UImage 命中 +
+  `NativeOnMouseButtonDown` 的 `LXJDialogDrag::IsUnderHandle` 分派」升成 UMG 官方 `UButton.OnClicked`；rect/文案/颜色/流程不变。
+  - **`LXJLoginWidget.h`（UCLASS 布局变）**：`public:` 段（`RunPanelCheck` 后）加 13 个 `UFUNCTION()` no-arg handler：`OnSecondPasswordDigit0Clicked`
+    … `OnSecondPasswordDigit9Clicked`、`OnSecondPasswordDeleteClicked`、`OnSecondPasswordConfirmClicked`、`OnSecondPasswordCloseClicked`
+    （`FOnButtonClickedEvent` 无参动态多播，一按钮一函数）；未加 UPROPERTY/数据成员。
+  - **`LXJLoginWidget.cpp`**：`BuildSecondPasswordLayer(Tree, Root, Atlas, Owner)` 加 Owner（BuildTree 传 `this`）；13 个键从 `UImage + 独立
+    UTextBlock` 改 `LoginWidgetMakeButton(...)` → `ULXJPanelButton`（`UButton`，`InitIsFocusable(false)`；normal/over/pressed 用 atlas
+    `LoginWidgetButtonNormal/Over/Press`），同名 `SecondPasswordKey0..9/Delete/Confirm/Close`，同文本名 `SecondPasswordDigit<N>Text/DeleteText/
+    ConfirmText/CloseText`，同 rect：列 x 30/80/130、行 y 64/89/114、键 38×20；0 30,139,88×20；删除 130,139,38×20；确认 100,172,68×22（黄字 12）；
+    X 170,1,22×22（15 白字）+ `FButtonStyle` 四态透明（只显 X，无底板）。每键 `->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPassword…Clicked)`。
+    新增匿名空间 `SecondPasswordAppendDigit(Owner, Digit)`（≤16 位、掩码刷新、只日志长度）；10 个数字 handler 调它；删除 / 确认（空 blocked；非空
+    `Flow->StartCharMake()`）/ X（回 LoginDialog）用原 LXJ-557 逻辑搬进 handler。**删掉** `NativeOnMouseButtonDown` 里整段 `IsSecondPasswordOpen`
+    + UImage/IsUnderHandle 分派，只保留登录对话框拖动。
+  - **`RunPanelCheck`**：数字键 `Cast<UImage>` → `Cast<UButton>`，断言 `GetIsEnabled() && Visible && OnClicked.IsBound()`；额外键循环加入
+    `SecondPasswordKey0`，同样断言；INFO `keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X`。
+  - **合法重启（UCLASS 布局变，唯一一次）**：`editor_restart.py --status` → 0/60min → `--action close --reason "LXJ-562 class layout change:
+    13 new UFUNCTION handlers for the second-password UButton.OnClicked keypad"`（13:52:44 close，pid 3664；理由不含 compile）→
+    `bash Tools/build_all.sh --skip-level` → **`Result: Succeeded`**（13:53:03，module 13:53:02）→ `EditorGuard.ps1 -Action restart`
+    （13:53:07 起，MCP 13:53:38）→ `SetupLayout.ps1` → Status **pid 15380**（起始 `/Game/Maps/L_Character` 4 actors，默认 camera）→
+    `login_scene_check` 载入 L_Login → `LOGIN_SCENE: PASS failures=0 | … actors=62`。ledger：`restarts in the last 60 minutes: 1 (limit 3)`。
+  - **实测**（L_Login 浮窗 PIE + SlateInspector）：初始 `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state server-list …` →
+    Snapshot → Click 连接 b54 → Click 登录 b58 → Snapshot（PIE 窗 w4）：**`button "X"` b60 (1352,610 22×22) / `button "4"` b61 / 2 b62 / 3 b63 /
+    5 b64 / 8 b65 / 1 b66 / 9 b67 / 7 b68 / 6 b69（38×20）/ `button "0"` b70 (1220,740 88×20) / `button "删除"` b71 / `button "确认"` b72** →
+    `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state second-password; … keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=0`
+    → Screenshot `Saved/Screenshots/LXJ562_second_password_ubutton.png`（1,664,906 B，1286×760：同 195×210 二级密码层，键帽无位置/文案漂移）。
+    空确认 b72 → `LOGIN: second password confirm blocked (empty)`（05:54:40）→ 点 1 b66、2 b62、3 b63、4 b61 → 4 条 `digit appended (len=1..4)`
+    （05:54:43–44）→ Snapshot `text "****"`（x26 1230,640 118×23）→ 删除 b71 → `second password delete (len=3)`（05:54:48）→ Snapshot `text "***"`
+    → 4 b61 → Snapshot `text "****"` → 确认 b72 → `second password confirm -> character creation (len=4)` +
+    `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`（05:54:50）。
+    第二轮：StopPIE→StartPIE → 连接 b80 → 登录 b84 → Snapshot `button "X"` b86 → Click → 日志 `second password close -> login dialog`
+    （05:55:12）→ `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; …`。
+    StopPIE → `lxj540_restore_view.py` → L_CharSelect loaded=True actors=62 camera 2624,-1853,156 → `select_scene_check` →
+    `SELECT_SCENE: PASS failures=0` → `log_scan 0`。Status：editor pid **15380** / L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。
+  - 文档：CREATION-SCENE-RESEARCH §55、CREATION-PLAN LXJ-562 条、task card done、LXJ-557 卡顶注（UImage 已升级）、本 §604。
+- **官方机制三问**：① 机制 = 官方 UMG `UButton`（这里是项目既有的 `ULXJPanelButton` 子类，构造时 `InitIsFocusable(false)`）的
+  `FOnButtonClickedEvent OnClicked` 动态多播 delegate + `AddDynamic(this, &UFUNCTION)`；`ULXJLoginWidget` 的 `UFUNCTION()` 反射表因新增 13 个
+  handler 变化 → UCLASS 布局变 → 合法 `editor_restart.py --action close` + UBT `build_all.sh --skip-level` + `EditorGuard -Action restart`；
+  ② 名字 = `UButton::OnClicked` / `FOnButtonClickedEvent` / `AddDynamic` / `ULXJPanelButton` / `LoginWidgetMakeButton` / `OnSecondPasswordDigitNClicked` /
+  `OnSecondPasswordDeleteClicked` / `OnSecondPasswordConfirmClicked` / `OnSecondPasswordCloseClicked` / `SecondPasswordAppendDigit`；
+  ③ 差 = LXJ-557 是 UImage 可见命中矩形 + `NativeOnMouseButtonDown`（`LXJDialogDrag::IsUnderHandle`）手工分派，不属于 UButton；现在是 13 个真实
+  `UButton.OnClicked`。（`UButton` 也会自然消费按下并阻止 `NativeOnMouseButtonDown` 的分派 → 那段删除。）
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+py Tools/editor_restart.py --status
+# 实测：restarts in the last 60 minutes: 1 (limit 3) → 2026-12-26T13:52:44 close LXJ-562 class layout change: 13 new UFUNCTION handlers ...
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：CHECK: healthy（pid 15380）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_panel_check.py
+# 初始：LOGIN_PANEL: PASS failures=0 | INFO state server-list; …
+# 登录后：LOGIN_PANEL: PASS failures=0 | INFO state second-password; … keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=0
+# SlateInspector Snapshot {"ref":""} / Click {"ref":"b54"} 连接 / Click {"ref":"b58"} 登录 / Snapshot → button X b60, 4 b61 … 0 b70, 删除 b71, 确认 b72
+# 空确认：LOGIN: second password confirm blocked (empty)
+# 1→2→3→4：digit appended (len=1)..(len=4) + Snapshot text "****"；删除→ delete (len=3) + text "***"；4→ text "****"；
+# 确认 → confirm -> character creation (len=4) + FLOW: travel -> /Game/Maps/L_CharMake (has character = no)
+# 第二轮 PIE：连接 b80 → 登录 b84 → X b86 → second password close -> login dialog → LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; …
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect … actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+### 覆盖与盲区
+
+- **覆盖**：13 个真实 `UButton.OnClicked` 绑定（10 数字 + 删除 + 确认 + X）；旧 UImage 命中 + NativeOnMouseButtonDown 分派已删；同名/同 rect/同文本/
+  同流程；`RunPanelCheck` 断言 UButton enabled + Visible + OnClicked bound（数字 0/1..9、删除、确认、X）；空确认拦截、1234→****、删除→***、
+  确认→L_CharMake、X→connect-dialog 全实测；legit 1 次 UBT 重启（ledger 1/60min）；恢复 L_CharSelect；log_scan 0；Status pid 15380。
+- **盲区**：hover/pressed 现在用 atlas `LoginWidgetButtonOver`/`Press`（LXJ-557 的 UImage 仅 normal）→ 悬停有可见差异，是 UButton 自然结果，未与
+  owner 04 逐像素对照；其余几何/文案/流程未变。仍需一次 UCLASS 布局变/重启（已做）；重启后 world 回到启动图 L_Character，需要 login_scene_check
+  重新 load L_Login，然后恢复 L_CharSelect。无网络/二级密码校验；无新增音效；仍本地复刻。
+
+### 下一步候选（按可靠性排序）
+
+1. `audio_event_mapping`（研究区 dispatch ready、尚无卡：SoundList SNDIDX→文件映射 + BEFF #SOUNDNUM；需先写资料表与任务卡）。
+2. 继续登录/选角余项（例如新建卡后再看）。仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义（LXJ-549）、选角「连接」
+   进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。
+3. 更正：`mp3_playback`（LXJ-462，`798959a`）2026-12-12 已完成；`video_playback` LXJ-463 探针完成但 owner 2026-12-15 搁置 —— 都不再是 ready 候选。
+
+> 备注：本轮是 UCLASS 布局变，因此按硬规则走「合法关编辑器 → UBT → EditorGuard 重启 → SetupLayout」，不是 Live Coding；新的 editor pid 是 15380。
