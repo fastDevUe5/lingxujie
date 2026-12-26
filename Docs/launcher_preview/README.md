@@ -3,6 +3,9 @@
 > **已退役**：owner 2026-12-26 指正「不是叫你复刻客户端吗？怎么搞成了网页的形式」→ 交付改为原生 Win32 可执行
 > **`Launcher\LXJLauncher.exe`**（LXJ-559，见 [`Docs/LAUNCHER.md`](../LAUNCHER.md) / [`Launcher/README.md`](../../Launcher/README.md)）。
 > 本目录的 HTML 只保留作作图/量测对照，不再是交付物；下面的内容仅记录当时的 HTML 版。
+>
+> **LXJ-560 追加**：owner 又指出 03 截图里的蓝是她的纯色**桌面透出来**的，不是窗口底色。原生 exe 已改 `WS_EX_LAYERED` + `LWA_COLORKEY`
+> 真透明、不填蓝；**本目录 HTML 的 `#0063B1` 填充只是已退役对照件的桌面替身，不代表窗口底色**（别照抄）。
 
 **怎么看**：双击本目录的 [`index.html`](index.html)（或 `open_preview.cmd`）用浏览器打开。它显示原生 1149×667 的启动器（= `bg.tga` 尺寸；你给的附件被聊天端归一化成 1142×658，同一套布局）。
 不需要联网，也不需要启动 UE 编辑器。**这是本地复刻预览，不是官方程序。**
@@ -12,7 +15,7 @@
 | 部分 | 来源 | 说明 |
 | --- | --- | --- |
 | 窗口 1149×667、7 个控件坐标/尺寸 | 固定 CN2025 `moxiang-study/client/Image/Autopatch/CN/skin.txt`（GBK，850 B） | 1 dialog / 4 button / 1 progressbar / 1 combobox / 1 htmlview；解码副本 [skin.decoded.txt](skin.decoded.txt)，常量 [launcher_layout.json](launcher_layout.json) |
-| 背景立绘/黑面板/底部厂牌 | `bg.tga` 1149×667 → `assets/bg.png` | `bg.tga` 的纯红 (255,0,0) 是窗口色键 → 透明；窗体底色 `#0063B1`（owner 截图 03 (5,5) 采样 (0,99,177)） |
+| 背景立绘/黑面板/底部厂牌 | `bg.tga` 1149×667 → `assets/bg.png` | `bg.tga` 的纯红 (255,0,0) 是窗口色键 → 透明；HTML 对照件曾用 `#0063B1`（owner 03 截图 (5,5) 采样）当桌面替身填底——**LXJ-560：那是她的桌面，不是窗口底色**；原生 exe 不填蓝、改 `WS_EX_LAYERED` 色键透明 |
 | 进入游戏按钮 | `GameStart.tga` 585×68 = 3×195×68 三态 | 位置 (887,495) 195×68（skin `start`）；hover/active 用第二/第三态 |
 | 关闭/最小化 | `Close.tga` / `Minimization.tga` 48×16 = 3×16×16 三态 | (1112,155) / (1082,155) |
 | 进度条 | `bar.tga` 565×14 | (507,445)；截图里是“更新完成”的满条 |

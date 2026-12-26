@@ -10,6 +10,10 @@
 // It is a local recreation preview: no network / auto-update / game launch.  The 进入游戏 button
 // shows a status message; the window controls / checkbox / resolution list are real.
 //
+// LXJ-560: the window is WS_EX_LAYERED with LWA_COLORKEY(RGB(255,0,0)).  The red-keyed area of
+// bg.tga is NOT painted: the owner's blue in screenshot 03 is their pure-colour desktop showing
+// through.  Do not fill a window background colour.
+//
 // Build: powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
 
 #define _WIN32_WINNT 0x0A00
@@ -229,8 +233,11 @@ namespace
 		g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
 		g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
 
-		Gdiplus::SolidBrush back(Gdiplus::Color(255, 0, 99, 177)); // #0063B1 = owner shot 03 (5,5)
-		g.FillRectangle(&back, 0, 0, kWidth, kHeight);
+		// LXJ-560: the old blue fill was WRONG - the blue in owner shot 03 is the owner's pure-colour
+		// desktop showing through a colour-keyed window.  Fill the colour key (pure red, the same
+		// key bg.tga uses) and let WS_EX_LAYERED + LWA_COLORKEY make those pixels transparent.
+		Gdiplus::SolidBrush keyFill(Gdiplus::Color(255, 255, 0, 0));
+		g.FillRectangle(&keyFill, 0, 0, kWidth, kHeight);
 
 		if (gBg)
 		{
@@ -493,6 +500,15 @@ namespace
 			{
 				POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
 				ScreenToClient(hwnd, &p);
+				// LXJ-560: the colour-keyed background pixels are transparent AND click-through.
+				if (gBg && p.x >= 0 && p.y >= 0 && p.x < kWidth && p.y < kHeight)
+				{
+					Gdiplus::Color bgPixel;
+					if (gBg->GetPixel(p.x, p.y, &bgPixel) == Gdiplus::Ok && bgPixel.GetA() == 0)
+					{
+						return HTTRANSPARENT;
+					}
+				}
 				if (gResolutionOpen || IsInteractive(p))
 				{
 					return HTCLIENT;
@@ -538,7 +554,9 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 	if (x < work.left) x = work.left;
 	if (y < work.top) y = work.top;
 
-	gWnd = CreateWindowExW(WS_EX_APPWINDOW, wc.lpszClassName, L"新墨香 启动器（本地复刻）",
+	// LXJ-560: WS_EX_LAYERED + LWA_COLORKEY(pure red) -> the red-keyed background area is really
+	// transparent (the desktop / whatever is behind shows through and the mouse passes through it).
+	gWnd = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, wc.lpszClassName, L"新墨香 启动器（本地复刻）",
 		WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
 		x, y, kWidth, kHeight, nullptr, nullptr, instance, nullptr);
 	if (!gWnd)
@@ -548,6 +566,7 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 		Gdiplus::GdiplusShutdown(gGdiToken);
 		return 1;
 	}
+	SetLayeredWindowAttributes(gWnd, RGB(255, 0, 0), 0, LWA_COLORKEY);
 	ShowWindow(gWnd, show);
 	UpdateWindow(gWnd);
 

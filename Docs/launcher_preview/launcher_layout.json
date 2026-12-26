@@ -81,7 +81,8 @@
       99,
       177
     ],
-    "bg_note": "bg.tga pure-red (255,0,0) is colour-keyed to transparent; body uses #0063B1 sampled from owner shot"
+    "bg_color_meaning": "owner shot 03 (5,5) sample = the owner's pure-colour DESKTOP seen through the colour key, NOT a window fill (LXJ-560); kept only for the retired HTML reference",
+    "bg_note": "bg.tga pure-red (255,0,0) is colour-keyed to transparent; native Launcher: WS_EX_LAYERED + LWA_COLORKEY(RGB(255,0,0)), no fill (LXJ-560)"
   },
   "skin": {
     "dialog": "main",

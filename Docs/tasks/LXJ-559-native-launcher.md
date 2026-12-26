@@ -4,6 +4,8 @@
 > 状态：`done`。
 > scope：`character`；基线提交：`db84768`（LXJ-558 交接指针，NEXT-SESSION §600）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
+> **后续（LXJ-560）**：owner 指出 03 截图的蓝是她的纯色桌面透出，不是窗口底 → 本卡里的蓝色填充作废；`Launcher/LXJLauncher.cpp` 已改
+> 纯红 colour key + `WS_EX_LAYERED` + `LWA_COLORKEY` + 键色区 `HTTRANSPARENT`（无底色），exe 855,552 B。见 `Docs/tasks/LXJ-560-transparent-launcher.md`。
 
 ## 唯一目标
 

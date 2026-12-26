@@ -5,8 +5,11 @@ Read-only inputs (moxiang-study/client/Image/Autopatch/CN/):
   * bg.tga (1149x667 RGBA, 32bpp top-left), GameStart.tga (585x68 = 3 x 195x68 states),
     Close.tga / Minimization.tga (48x16 = 3 x 16x16 states), bar.tga (565x14), Resolution.tga
     (153x20), scrollbar.tga (117x39), Choice.tga (40x20 = unchecked 20x20 + checked 20x20).
-  bg.tga's pure-red pixels are the launcher's colour key -> replaced by the sampled window
-  background #0063B1 (owner screenshot 03 at (5,5) = 0,99,177), the rest stays as painted.
+  bg.tga's pure-red pixels are the launcher's colour key -> alpha 0 here.
+  LXJ-560: the #0063B1 sampled at owner screenshot 03 (5,5) is the owner's pure-colour DESKTOP
+  showing through that key, NOT a window fill.  The native Launcher draws pure red as the key and
+  uses WS_EX_LAYERED + LWA_COLORKEY; it never fills blue.  (The retired HTML reference still
+  paints #0063B1 as a stand-in for the desktop; don't copy that into the native exe.)
 
 Outputs (Docs/launcher_preview/):
   * assets/*.png       RGBA PNG of the eight TGA files (bg keyed to alpha)
@@ -33,7 +36,7 @@ OUT = os.path.join(PROJECT, "Docs", "launcher_preview")
 ASSETS = os.path.join(OUT, "assets")
 OWNER_SHOT = os.path.join(PROJECT, "Docs", "reference", "login_flow", "03_launcher.png")
 WINDOW = (1149, 667)  # native bg.tga / skin size; the owner attachment was normalised to 1142x658 by the chat client
-BG_COLOR = (0, 99, 177)
+BG_COLOR = (0, 99, 177)  # owner desktop sample, retired-HTML stand-in only (LXJ-560: NOT a window fill)
 TGAS = ("bg", "GameStart", "Close", "Minimization", "bar", "Resolution", "scrollbar", "Choice")
 OWNER_SHOT_SHA = "3b40f33847a2db35001aa651583ee52f1c6ff45a841ecbf06a321a913b7a7bde"
 
@@ -117,7 +120,8 @@ def build():
             "tgab_dir": "moxiang-study/client/Image/Autopatch/CN/", "tgab": facts,
             "owner_shot": "Docs/reference/login_flow/03_launcher.png", "owner_shot_sha256": OWNER_SHOT_SHA,
             "window": list(WINDOW), "bg_color": list(BG_COLOR),
-            "bg_note": "bg.tga pure-red (255,0,0) is colour-keyed to transparent; body uses #0063B1 sampled from owner shot",
+            "bg_color_meaning": "owner shot 03 (5,5) sample = the owner's pure-colour DESKTOP seen through the colour key, NOT a window fill (LXJ-560); kept only for the retired HTML reference",
+            "bg_note": "bg.tga pure-red (255,0,0) is colour-keyed to transparent; native Launcher: WS_EX_LAYERED + LWA_COLORKEY(RGB(255,0,0)), no fill (LXJ-560)",
         },
         "skin": {
             "dialog": "main", "image": "bg.tga", "fontface": "宋体", "fontsize": 12,
