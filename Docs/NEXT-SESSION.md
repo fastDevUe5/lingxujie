@@ -17506,3 +17506,84 @@ bash Tools/log_scan.sh
 2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
 3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
    多角色 5 槽/删除/持久化、打包/cook。
+
+## 602. LXJ-560 完成：启动器去蓝底 → WS_EX_LAYERED + LWA_COLORKEY 真透明（owner 说蓝是她的桌面，2026-12-26）
+
+### 结论
+
+- **LXJ-560 完成（启动器窗口去掉蓝底，改真透明）**：
+  - owner 2026-12-26：「怎么还有蓝色背景，这个启动窗口应该是无背景的，我之前截图是因为我的桌面是纯色背景」→ 直接认：LXJ-559 把
+    owner 03 截图 (5,5) 采样的 `#0063B1` 当成窗体底色填了，其实那是她的纯色**桌面从 colour-key 透明处透出来**的颜色。那个蓝不是窗口的一部分。
+  - **改 `Launcher/LXJLauncher.cpp`**：
+    ① `DrawScene` 的 `FillRectangle(Color(255,0,99,177))` → `FillRectangle(Color(255,255,0,0))` 纯红 colour key 底；`bg.png` 的 alpha=0 处保留红
+    → 由 `LWA_COLORKEY(RGB(255,0,0))` 变透明；
+    ② `CreateWindowExW` 扩展样式 `WS_EX_APPWINDOW` → `WS_EX_APPWINDOW | WS_EX_LAYERED`，Create 后
+    `SetLayeredWindowAttributes(gWnd, RGB(255,0,0), 0, LWA_COLORKEY);`；
+    ③ `WM_NCHITTEST` 开头：`gBg->GetPixel(p)` 的 alpha==0 → `return HTTRANSPARENT;`（键色区点击穿透）；控件仍 `HTCLIENT`，立绘/黑面板仍
+    `HTCAPTION`（拖窗）；④ 头注释改口：蓝是 owner 桌面透出，不是窗口底、不要再填蓝。
+  - 重建：`powershell -ExecutionPolicy Bypass -File Launcher\build.ps1` → **`BUILD_OK: ...\Launcher\LXJLauncher.exe (855552 bytes)`**（旧 855,040；仍是
+    `Launcher\LXJLauncher.exe` 同一位置，双击即可）。
+  - **真透明验证**（`Saved/scratch/lxj560_transparent_check.py`）：`subprocess.Popen(exe)` → 按 PID EnumWindows 找窗（hwnd 7407008 等）→
+    `SetWindowPos(hwnd, HWND_TOPMOST, SWP_NOSIZE|SWP_NOMOVE|SWP_NOACTIVATE)`（测试机桌面上另有窗口，把本窗临时置顶才能拍干净；不激活）→
+    `PIL.ImageGrab.grab()` 真实桌面截图 → `Saved/Screenshots/LXJ560_desktop_with_launcher.png`（2560×1440，1,600,681 B）、按窗矩形裁
+    **`LXJ560_launcher_desktop_crop.png`（1149×667，635,755 B）**：键色区（立绘左/上/右下外）能看到背后的其它窗口（一个游戏场景、浏览器/编辑器等），
+    **没有任何蓝色填充**；黑面板/立绘/按钮照旧。→ `ShowWindow(hwnd, SW_HIDE)` 截同背景 `without`，与 `with` 对比：rel (5,5) with (217,226,232)
+    / without (217,226,231)，rel (100,200) with (200,184,157) / without (199,183,155)（±1–2 是桌面取整/动态）；不透明立绘 rel (400,600) with
+    (86,107,128) / without (36,36,36) 不同（立绘照画）→ `WM_CLOSE` → `CLOSED exit 0`。RECT 705,362–1854,1029 = 1149×667。
+  - **点击穿透**（`Saved/scratch/lxj560_hittest_check.py`，`SendMessageW(hwnd, WM_NCHITTEST, 0, screenLParam)`）：keyed (5,5) → **-1 HTTRANSPARENT**；
+    keyed (100,200) → -1；不透明立绘 (400,600) → 2 HTCAPTION；黑面板 (700,500) → 2；进入游戏 (980,530) → 1 HTCLIENT；checkbox (691,548) → 1；
+    分辨率 (570,548) → 1；CLOSED exit 0。
+  - **回归**（透明改动后再跑 `lxj558b_drive.py`）：`PrintWindow(PW_RENDERFULLCONTENT)` 5 张 1149×667（透明区现在是黑——PrintWindow 没有桌面，
+    属预期；真实桌面图看 `LXJ560_launcher_desktop_crop.png`；重跑后大小 `LXJ558_native_launcher.png` 517,518 B、`checkbox_off` 515,070 B、
+    `resolution_list` 514,354 B、`resolution_1280` 516,107 B、`start_toast` 515,546 B）→ checkbox 切换、下拉选第 2 项 1280 X 720、start toast、
+    `MINIMIZED True`、`CLOSED exit 0` 全通过。
+  - **文档改口**：`Launcher/README.md` 与 `Docs/LAUNCHER.md` 重写透明段（「窗口没有底色；#0063B1 是 owner 桌面采样，旧 HTML 对照件才把它当底」）；
+    `Docs/launcher_preview/README.md` 顶部追加 LXJ-560 注 + 第 15 行改口；`Docs/tasks/LXJ-559-native-launcher.md` 顶注；`Docs/CREATION-PLAN.md`
+    LXJ-560 条；`Tools/prepare_launcher_preview.py` 的 `bg_color` 说明改口并新增 `bg_color_meaning`（「desktop, NOT a window fill」）→ 重算
+    `launcher_layout.json` → `--check` PASS；本卡 done；NEXT-SESSION §602。未改 UE 工程/编辑器（pid 3664，L_CharSelect 62 actors camera
+    2624,-1853,156）。
+- **官方机制三问**：① 机制 = Win32 分层窗口 `WS_EX_LAYERED` + `SetLayeredWindowAttributes(hwnd, colorKey, 0, LWA_COLORKEY)`（微软官方 layered
+  window 的 colour-key 透明；命中测试按窗形/透明：色键区让鼠标穿过，另在 `WM_NCHITTEST` 里显式 `HTTRANSPARENT`）；绘画面仍 GDI+ 内存位图 + BitBlt；
+  ② 名字 = `WS_EX_LAYERED`、`SetLayeredWindowAttributes`、`LWA_COLORKEY`、`RGB(255,0,0)`、`WM_NCHITTEST`、`HTTRANSPARENT`、`HTCLIENT`、`HTCAPTION`；
+  ③ 差 = LXJ-559 填了 `#0063B1` 不透明底色；现在不填底，用与 `bg.tga` 相同的纯红 colour key 让桌面/背后窗口直接可见、键色区穿透。
+  （`gBg->GetPixel` 用于逐像素判断 alpha；只在 WM_NCHITTEST 调用，不参与绘制。）
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
+# 实测：BUILD_OK: C:\Users\tk\Desktop\lingxujie\Launcher\LXJLauncher.exe (855552 bytes)
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj560_transparent_check.py
+# 实测：WINDOW … hwnd 7407008 pid 4564 → RECT 705 362 1854 1029 1149 667
+#       BGCHECK rel 5 5 with (217,226,232) without (217,226,231) / rel 100 200 with (200,184,157) without (199,183,155)
+#       rel 400 600 with (86,107,128) without (36,36,36) / rel 600 300 with (253,244,227) without (36,36,36)（board 不透明）→ CLOSED exit 0
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj560_hittest_check.py
+# 实测：NCHITTEST keyed 5,5 -> -1 / keyed 100,200 -> -1 / opaque art 400,600 -> 2 / panel 700,500 -> 2 /
+#       start 980,530 -> 1 / checkbox 691,548 -> 1 / resolution 570,548 -> 1 → CLOSED exit 0
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj558b_drive.py
+# 实测：5 SHOT 1149 667 PrintWindow 1 rows 667 → MINIMIZED True → CLOSED exit 0
+py Tools/prepare_launcher_preview.py --check
+# 实测：LAUNCHER_PREVIEW_PREPARE: PASS (8 TGAs -> docs/launcher_preview/assets PNG; bg keyed 251777 px; skin 7 controls; window 1149x667)
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+```
+
+### 覆盖与盲区
+
+- **覆盖**：去蓝底后的窗口在真实桌面上截的图（ImageGrab，非 PrintWindow）确认键色区看到背后其它窗口/桌面；with/without 同点差分（键色近似一致、不透明区
+  差异明显）；WM_NCHITTEST 对键色 -1、控件 1、立绘/面板 2；重建后全部控件回归（checkbox/下拉/1280 X 720/start toast/MINIMIZED/CLOSED）；`prepare --check` PASS；
+  门禁；未改 UE。
+- **盲区**：**仍是本地复刻预览**（不联网/不更新/不启动游戏；board_snapshot 静态图；分辨率选项示意；无 32 位/托盘等）。透明是 `bg.tga` 原始的 binary
+  colour key（0/255，无半透明/抗锯齿渐变）；`PrintWindow` 图的透明区是黑（没有桌面）→ 别拿它当透明证据；桌面截图里的其它窗口是测试机当时屏幕上的
+  内容（与我们无关，不是我们画的）；截图时只把本窗临时 topmost（`SWP_NOACTIVATE`，不激活），随后正常 `WM_CLOSE` 退出；`#0063B1` 只在已退役 HTML
+  对照件里留作桌面替身，原生 exe 已不画。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：登录行为收尾（Cancel/退出只日志、保存账号持久化、官网/注册 URL、二级密码真实校验需服务端证据）；把二级密码键盘从 UImage 命中升成
+   UButton.OnClicked（需等重启窗空出后一次 UCLASS 布局变）。
+2. `mp3_playback`（LXJ-462 ready 未开工）/ `audio_event_mapping`（研究区 ready，需写卡）。
+3. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的玩家外观、
+   多角色 5 槽/删除/持久化、打包/cook。
