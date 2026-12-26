@@ -238,6 +238,18 @@ namespace
 		}
 	}
 
+	// LXJ-562: shared body for the ten UButton digit handlers (max 16, masked display, length-only log).
+	void SecondPasswordAppendDigit(ULXJLoginWidget* Owner, int32 Digit)
+	{
+		FString& Code = SecondPasswordCode();
+		if (Code.Len() < 16)
+		{
+			Code.AppendChar(static_cast<TCHAR>(TCHAR('0') + Digit));
+		}
+		SecondPasswordRefreshDisplay(Owner);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password digit appended (len=%d)"), Code.Len());
+	}
+
 	bool IsSecondPasswordOpen(ULXJLoginWidget* Owner)
 	{
 		UWidget* Layer = Owner->GetWidgetFromName(TEXT("SecondPasswordSize"));
@@ -253,10 +265,10 @@ namespace
 
 	// LXJ-557: the second-password dialog, measured from owner screenshot 04
 	// (Assets/UI/login_ui/second_password_layout.json).  195x210, centre anchor offset (1,-26).
-	// The key caps are UImage hit regions (visible) + text; NativeOnMouseButtonDown dispatches them
-	// through LXJDialogDrag::IsUnderHandle (a UButton would swallow the press with no new UFUNCTION
-	// available without a UCLASS layout rebuild).
-	void BuildSecondPasswordLayer(UWidgetTree* Tree, UCanvasPanel* Root, UTexture2D* Atlas)
+	// LXJ-562: the key caps are real UMG UButton.OnClicked buttons now (ULXJPanelButton through
+	// LoginWidgetMakeButton; same widget names/rects).  The former UImage hit regions dispatched from
+	// NativeOnMouseButtonDown are gone.  One Owner parameter is needed to AddDynamic the handlers.
+	void BuildSecondPasswordLayer(UWidgetTree* Tree, UCanvasPanel* Root, UTexture2D* Atlas, ULXJLoginWidget* Owner)
 	{
 		USizeBox* Size = Tree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("SecondPasswordSize")));
 		Size->SetWidthOverride(195.f);
@@ -296,15 +308,21 @@ namespace
 		Display->SetJustification(ETextJustify::Center);
 		LoginWidgetPlace(Canvas, Display, 40.f, 33.f, 118.f, 23.f);
 
-		// Close X (top-right): a transparent hit image + the glyph.
-		UImage* CloseHit = Tree->ConstructWidget<UImage>(UImage::StaticClass(), FName(TEXT("SecondPasswordKeyClose")));
-		CloseHit->SetBrush(FSlateColorBrush(FLinearColor::Transparent));
-		CloseHit->SetVisibility(ESlateVisibility::Visible);
-		LoginWidgetPlace(Canvas, CloseHit, 170.f, 1.f, 22.f, 22.f);
-		UTextBlock* CloseText = LoginWidgetMakeText(Tree, TEXT("X"), LoginWidgetScriptWhite, 15,
-			FName(TEXT("SecondPasswordCloseText")));
-		CloseText->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, CloseText, 170.f, 1.f, 22.f, 22.f);
+		// Close X (top-right): a UButton whose style is fully transparent (only the glyph is visible).
+		UButton* CloseKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("X"), 15, LoginWidgetScriptWhite,
+			FName(TEXT("SecondPasswordKeyClose")), FName(TEXT("SecondPasswordCloseText")), nullptr);
+		{
+			FButtonStyle CloseStyle = FButtonStyle::GetDefault();
+			const FSlateBrush CloseClear = FSlateColorBrush(FLinearColor::Transparent);
+			CloseStyle.SetNormal(CloseClear);
+			CloseStyle.SetHovered(CloseClear);
+			CloseStyle.SetPressed(CloseClear);
+			CloseStyle.SetDisabled(CloseClear);
+			CloseKey->SetStyle(CloseStyle);
+		}
+		CloseKey->SetVisibility(ESlateVisibility::Visible);
+		CloseKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordCloseClicked);
+		LoginWidgetPlace(Canvas, CloseKey, 170.f, 1.f, 22.f, 22.f);
 
 		// Scrambled keypad: rows 4 2 3 / 5 8 1 / 9 7 6 (owner screenshot 04), col x 30/80/130,
 		// row y 64/89/114, key 38x20; 0 wide key 30,139,88x20; 删除 130,139,38x20; 确认 100,172,68x22.
@@ -314,43 +332,44 @@ namespace
 			for (int32 Col = 0; Col < 3; ++Col)
 			{
 				const int32 Digit = KeyDigits[Row][Col];
-				UImage* Key = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
-					FName(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)));
+				UButton* Key = LoginWidgetMakeButton(Tree, Atlas, FString::FromInt(Digit), 11, LoginWidgetScriptWhite,
+					FName(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)),
+					FName(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)), nullptr);
 				Key->SetVisibility(ESlateVisibility::Visible);
+				switch (Digit)
+				{
+				case 1: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit1Clicked); break;
+				case 2: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit2Clicked); break;
+				case 3: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit3Clicked); break;
+				case 4: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit4Clicked); break;
+				case 5: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit5Clicked); break;
+				case 6: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit6Clicked); break;
+				case 7: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit7Clicked); break;
+				case 8: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit8Clicked); break;
+				case 9: Key->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit9Clicked); break;
+				default: break;
+				}
 				LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
-				UTextBlock* KeyText = LoginWidgetMakeText(Tree, FString::FromInt(Digit), LoginWidgetScriptWhite, 11,
-					FName(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)));
-				KeyText->SetJustification(ETextJustify::Center);
-				LoginWidgetPlace(Canvas, KeyText, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
 			}
 		}
 
-		UImage* ZeroKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
-			FName(TEXT("SecondPasswordKey0")));
+		UButton* ZeroKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("0"), 11, LoginWidgetScriptWhite,
+			FName(TEXT("SecondPasswordKey0")), FName(TEXT("SecondPasswordDigit0Text")), nullptr);
 		ZeroKey->SetVisibility(ESlateVisibility::Visible);
+		ZeroKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDigit0Clicked);
 		LoginWidgetPlace(Canvas, ZeroKey, 30.f, 139.f, 88.f, 20.f);
-		UTextBlock* ZeroText = LoginWidgetMakeText(Tree, TEXT("0"), LoginWidgetScriptWhite, 11,
-			FName(TEXT("SecondPasswordDigit0Text")));
-		ZeroText->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, ZeroText, 30.f, 139.f, 88.f, 20.f);
 
-		UImage* DeleteKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
-			FName(TEXT("SecondPasswordKeyDelete")));
+		UButton* DeleteKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("删除"), 11, LoginWidgetScriptWhite,
+			FName(TEXT("SecondPasswordKeyDelete")), FName(TEXT("SecondPasswordDeleteText")), nullptr);
 		DeleteKey->SetVisibility(ESlateVisibility::Visible);
+		DeleteKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordDeleteClicked);
 		LoginWidgetPlace(Canvas, DeleteKey, 130.f, 139.f, 38.f, 20.f);
-		UTextBlock* DeleteText = LoginWidgetMakeText(Tree, TEXT("删除"), LoginWidgetScriptWhite, 11,
-			FName(TEXT("SecondPasswordDeleteText")));
-		DeleteText->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, DeleteText, 130.f, 139.f, 38.f, 20.f);
 
-		UImage* ConfirmKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
-			FName(TEXT("SecondPasswordKeyConfirm")));
+		UButton* ConfirmKey = LoginWidgetMakeButton(Tree, Atlas, TEXT("确认"), 12, FLinearColor(1.f, 0.93f, 0.52f, 1.f),
+			FName(TEXT("SecondPasswordKeyConfirm")), FName(TEXT("SecondPasswordConfirmText")), nullptr);
 		ConfirmKey->SetVisibility(ESlateVisibility::Visible);
+		ConfirmKey->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPasswordConfirmClicked);
 		LoginWidgetPlace(Canvas, ConfirmKey, 100.f, 172.f, 68.f, 22.f);
-		UTextBlock* ConfirmText = LoginWidgetMakeText(Tree, TEXT("确认"), FLinearColor(1.f, 0.93f, 0.52f, 1.f), 12,
-			FName(TEXT("SecondPasswordConfirmText")));
-		ConfirmText->SetJustification(ETextJustify::Center);
-		LoginWidgetPlace(Canvas, ConfirmText, 100.f, 172.f, 68.f, 22.f);
 
 		// Texts under the dialog (owner screenshot 04): ids 1266/1267 are in CN2025 image_msg; the
 		// prompt is not in the message table and comes from the screenshot only.
@@ -596,7 +615,7 @@ void ULXJLoginWidget::BuildTree()
 	// above stays Collapsed until the server list's 连接 button is clicked.
 	Box->SetVisibility(ESlateVisibility::Collapsed);
 	BuildServerList(Root);
-	BuildSecondPasswordLayer(WidgetTree, Root, Atlas);
+	BuildSecondPasswordLayer(WidgetTree, Root, Atlas, this);
 }
 
 void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
@@ -841,6 +860,61 @@ void ULXJLoginWidget::OnSaveAccountChanged(bool bIsChecked)
 		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 0 (saved account deleted=%d)"),
 			bDeleted ? 1 : 0);
 	}
+}
+
+// LXJ-562: second-password keypad handlers.  They are bound with UButton::OnClicked.AddDynamic and
+// replace the former UImage hit regions in NativeOnMouseButtonDown (LXJ-557).
+void ULXJLoginWidget::OnSecondPasswordDigit0Clicked() { SecondPasswordAppendDigit(this, 0); }
+void ULXJLoginWidget::OnSecondPasswordDigit1Clicked() { SecondPasswordAppendDigit(this, 1); }
+void ULXJLoginWidget::OnSecondPasswordDigit2Clicked() { SecondPasswordAppendDigit(this, 2); }
+void ULXJLoginWidget::OnSecondPasswordDigit3Clicked() { SecondPasswordAppendDigit(this, 3); }
+void ULXJLoginWidget::OnSecondPasswordDigit4Clicked() { SecondPasswordAppendDigit(this, 4); }
+void ULXJLoginWidget::OnSecondPasswordDigit5Clicked() { SecondPasswordAppendDigit(this, 5); }
+void ULXJLoginWidget::OnSecondPasswordDigit6Clicked() { SecondPasswordAppendDigit(this, 6); }
+void ULXJLoginWidget::OnSecondPasswordDigit7Clicked() { SecondPasswordAppendDigit(this, 7); }
+void ULXJLoginWidget::OnSecondPasswordDigit8Clicked() { SecondPasswordAppendDigit(this, 8); }
+void ULXJLoginWidget::OnSecondPasswordDigit9Clicked() { SecondPasswordAppendDigit(this, 9); }
+
+void ULXJLoginWidget::OnSecondPasswordDeleteClicked()
+{
+	FString& Code = SecondPasswordCode();
+	if (Code.Len() > 0)
+	{
+		Code.LeftChopInline(1);
+	}
+	SecondPasswordRefreshDisplay(this);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password delete (len=%d)"), Code.Len());
+}
+
+void ULXJLoginWidget::OnSecondPasswordConfirmClicked()
+{
+	if (SecondPasswordCode().IsEmpty())
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm blocked (empty)"));
+		return;
+	}
+	const int32 Length = SecondPasswordCode().Len();
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm -> character creation (len=%d)"), Length);
+	if (Flow)
+	{
+		Flow->StartCharMake();
+	}
+}
+
+void ULXJLoginWidget::OnSecondPasswordCloseClicked()
+{
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password close -> login dialog"));
+	SecondPasswordCode().Reset();
+	if (UWidget* Second = GetWidgetFromName(TEXT("SecondPasswordSize")))
+	{
+		Second->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (UWidget* Login = GetWidgetFromName(TEXT("LoginDialogSize")))
+	{
+		Login->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+	SecondPasswordRefreshDisplay(this);
 }
 
 int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
@@ -1140,9 +1214,11 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 		for (int32 Col = 0; Col < 3; ++Col)
 		{
 			const int32 Digit = SecondPasswordKeyRows[Row][Col];
-			UImage* KeyImage = Cast<UImage>(Find(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)));
-			Check(KeyImage != nullptr && KeyImage->GetVisibility() == ESlateVisibility::Visible,
-				FString::Printf(TEXT("second password key %d hit image missing/not Visible"), Digit));
+			UButton* KeyButton = Cast<UButton>(Find(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)));
+			Check(KeyButton != nullptr && KeyButton->GetIsEnabled() && KeyButton->GetVisibility() == ESlateVisibility::Visible,
+				FString::Printf(TEXT("second password key %d button missing/disabled/not Visible"), Digit));
+			Check(KeyButton && KeyButton->OnClicked.IsBound(),
+				FString::Printf(TEXT("second password key %d OnClicked not bound"), Digit));
 			Check(TextOf(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)) == FString::FromInt(Digit),
 				FString::Printf(TEXT("second password digit %d text mismatch"), Digit));
 			CheckPlacement(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit),
@@ -1157,11 +1233,12 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	Check(TextOf(TEXT("SecondPasswordDeleteText")) == TEXT("删除"), TEXT("second password delete text != 删除"));
 	Check(TextOf(TEXT("SecondPasswordConfirmText")) == TEXT("确认"), TEXT("second password confirm text != 确认"));
 	Check(TextOf(TEXT("SecondPasswordCloseText")) == TEXT("X"), TEXT("second password close text != X"));
-	for (const TCHAR* HitName : {TEXT("SecondPasswordKeyDelete"), TEXT("SecondPasswordKeyConfirm"), TEXT("SecondPasswordKeyClose")})
+	for (const TCHAR* HitName : {TEXT("SecondPasswordKey0"), TEXT("SecondPasswordKeyDelete"), TEXT("SecondPasswordKeyConfirm"), TEXT("SecondPasswordKeyClose")})
 	{
-		UImage* HitImage = Cast<UImage>(Find(HitName));
-		Check(HitImage != nullptr && HitImage->GetVisibility() == ESlateVisibility::Visible,
-			FString::Printf(TEXT("%s hit image missing/not Visible"), HitName));
+		UButton* HitButton = Cast<UButton>(Find(HitName));
+		Check(HitButton != nullptr && HitButton->GetIsEnabled() && HitButton->GetVisibility() == ESlateVisibility::Visible &&
+			HitButton->OnClicked.IsBound(),
+			FString::Printf(TEXT("%s button missing/disabled/not Visible/OnClicked not bound"), HitName));
 	}
 	UTextBlock* SecondDisplay = Cast<UTextBlock>(Find(TEXT("SecondPasswordDisplay")));
 	Check(SecondDisplay != nullptr && SecondDisplay->GetText().ToString().Len() == SecondPasswordCode().Len(),
@@ -1193,7 +1270,7 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19; ");
 		OutReport += FString::Printf(TEXT("second password 195x210 centre (1,-26): title 二级密码; prompt 请输入二级密码。; ")
 			TEXT("warnings 二级密码仅用于游戏内， / 官方不会以任何形式要求玩家在“任何网页”中输入二级密码！; ")
-			TEXT("keypad 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=%d\n"),
+			TEXT("keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=%d\n"),
 			SecondPasswordCode().Len());
 	}
 	return Failures;
@@ -1235,70 +1312,8 @@ static FAutoConsoleCommandWithWorld GLoginPanelCheckCommand(
 
 FReply ULXJLoginWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
-	// LXJ-557: second-password keypad / 删除 / 确认 / X.  The key caps are visible UImage hit regions
-	// (not UButton: a button would consume the press and OnClicked needs a new UFUNCTION -> UCLASS
-	// layout rebuild, which this block deliberately avoids).  The click is dispatched through the
-	// same UUserWidget native mouse hook the dialog drag already uses.
-	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && IsSecondPasswordOpen(this))
-	{
-		for (int32 Digit = 0; Digit <= 9; ++Digit)
-		{
-			const FString HitName = FString::Printf(TEXT("SecondPasswordKey%d"), Digit);
-			if (LXJDialogDrag::IsUnderHandle(this, *HitName, InMouseEvent))
-			{
-				FString& Code = SecondPasswordCode();
-				if (Code.Len() < 16)
-				{
-					Code.AppendChar(static_cast<TCHAR>(TCHAR('0') + Digit));
-				}
-				SecondPasswordRefreshDisplay(this);
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password digit appended (len=%d)"), Code.Len());
-				return FReply::Handled();
-			}
-		}
-		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyDelete"), InMouseEvent))
-		{
-			FString& Code = SecondPasswordCode();
-			if (Code.Len() > 0)
-			{
-				Code.LeftChopInline(1);
-			}
-			SecondPasswordRefreshDisplay(this);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password delete (len=%d)"), Code.Len());
-			return FReply::Handled();
-		}
-		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyConfirm"), InMouseEvent))
-		{
-			if (SecondPasswordCode().IsEmpty())
-			{
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm blocked (empty)"));
-				return FReply::Handled();
-			}
-			const int32 Length = SecondPasswordCode().Len();
-			ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm -> character creation (len=%d)"), Length);
-			if (Flow)
-			{
-				Flow->StartCharMake();
-			}
-			return FReply::Handled();
-		}
-		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyClose"), InMouseEvent))
-		{
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password close -> login dialog"));
-			SecondPasswordCode().Reset();
-			if (UWidget* Second = GetWidgetFromName(TEXT("SecondPasswordSize")))
-			{
-				Second->SetVisibility(ESlateVisibility::Collapsed);
-			}
-			if (UWidget* Login = GetWidgetFromName(TEXT("LoginDialogSize")))
-			{
-				Login->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-			}
-			SecondPasswordRefreshDisplay(this);
-			return FReply::Handled();
-		}
-	}
+	// LXJ-562: the second-password keypad is now UButton.OnClicked (the buttons consume their own
+	// press and call the OnSecondPassword* handlers), so this native hook only handles the dialog drag.
 	if (!bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton &&
 		LXJDialogDrag::IsUnderHandle(this, TEXT("LoginDialogDrag"), InMouseEvent))
 	{

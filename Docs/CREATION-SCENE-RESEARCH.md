@@ -2407,3 +2407,47 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
 - **下一步候选**：把二级密码键盘从 UImage 命中升成 `UButton.OnClicked`（需一次 UCLASS 布局变 / 合法重启，等窗口空出）或继续其他登录/启动
   行为；`audio_event_mapping`（研究区 ready，尚无卡）。`mp3_playback` 的 LXJ-462 已在 2026-12-12 完成（`798959a`）——之前候选表里「未开工」是旧信息，已更正。
   仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义（LXJ-549）、进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。
+
+## 55. LXJ-562：二级密码键盘升级 `UButton.OnClicked`（13 个 UFUNCTION + 一次合法 UBT 重启，2026-12-26 实测）
+
+- **触发**：owner「ok, 继续」→ 接了上一节候选 1：把 LXJ-557 的「UImage 命中 + `NativeOnMouseButtonDown` 里 `LXJDialogDrag::IsUnderHandle`」升级成
+  官方推荐的 UMG `UButton.OnClicked`。UI rect/文案/颜色/流程不变。
+- **改 `LXJLoginWidget.h`（UCLASS 布局变）**：`public:` 段（`RunPanelCheck` 后）加 13 个 `UFUNCTION()` no-arg handler：
+  `OnSecondPasswordDigit0Clicked` … `OnSecondPasswordDigit9Clicked`、`OnSecondPasswordDeleteClicked`、`OnSecondPasswordConfirmClicked`、
+  `OnSecondPasswordCloseClicked`（`FOnButtonClickedEvent` 无参，一个按钮一个函数）；**未加 UPROPERTY/数据成员**。
+- **改 `LXJLoginWidget.cpp`**：
+  - `BuildSecondPasswordLayer(Tree, Root, Atlas, Owner)` 加 `ULXJLoginWidget* Owner`（BuildTree 传 `this`）；13 个键从 `UImage + 独立 UTextBlock`
+    改 `LoginWidgetMakeButton(...)` → `ULXJPanelButton`（`UButton`；继承 `InitIsFocusable(false)`），正常/悬停/按下用 atlas `LoginWidgetButtonNormal/Over/Press`，
+    同名 `SecondPasswordKey0..9/Delete/Confirm/Close`，同文本名 `SecondPasswordDigit<N>Text/DeleteText/ConfirmText/CloseText`，同 rect：
+    列 x 30/80/130、行 y 64/89/114、键 38×20；0 在 30,139,88×20；删除 130,139,38×20；确认 100,172,68×22（黄字 12）；X 170,1,22×22（15，白字）。
+    X 键 `FButtonStyle` 四态透明（只显 X 字形，无底板）。每键 `->OnClicked.AddDynamic(Owner, &ULXJLoginWidget::OnSecondPassword…Clicked)`。
+  - 新增匿名空间 `SecondPasswordAppendDigit(Owner, Digit)`（≤16 位、`SecondPasswordRefreshDisplay` 掩码、只日志长度）；10 个数字 handler 调它；
+    删除/确认（空 → blocked；非空 → `Flow->StartCharMake()`）/X（→ LoginDialog）用原 LXJ-557 逻辑搬进 handler。
+  - **删掉** `NativeOnMouseButtonDown` 里整段 `IsSecondPasswordOpen` + UImage/IsUnderHandle 分派；只留登录对话框拖动。
+  - `RunPanelCheck`：数字键 `Cast<UImage>` → `Cast<UButton>`，断言 `GetIsEnabled() && Visible && OnClicked.IsBound()`；额外键循环加入
+    `SecondPasswordKey0`，同样断言；INFO `keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X`。
+- **合法重启流程**（UCLASS 布局变）：`py Tools/editor_restart.py --status` → 0/60min → `--action close --reason "LXJ-562 class layout change:
+  13 new UFUNCTION handlers for the second-password UButton.OnClicked keypad"`（13:52:44，pid 3664 close；理由不含 compile）→
+  `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（13:53:03；module 13:53:02）→ `EditorGuard.ps1 -Action restart`（13:53:07 起，
+  MCP 13:53:38）→ `SetupLayout.ps1` → Status **pid 15380**、level 起初 `/Game/Maps/L_Character` 4 actors → `login_scene_check` 载入 L_Login
+  `LOGIN_SCENE: PASS failures=0 | … actors=62`。ledger：`restarts in the last 60 minutes: 1 (limit 3)`。
+- **验证**（L_Login 浮窗 PIE，SlateInspector）：`login_panel_check` 初始 `LOGIN_PANEL: PASS failures=0 | INFO state server-list …` →
+  Snapshot → Click 连接 b54 → Click 登录 b58 → Snapshot（PIE 窗 w4）：**`button "X"` b60 (1352,610 22×22) / `button "4"` b61 / 2 b62 / 3 b63 /
+  5 b64 / 8 b65 / 1 b66 / 9 b67 / 7 b68 / 6 b69（38×20）/ `button "0"` b70 (1220,740 88×20) / `button "删除"` b71 / `button "确认"` b72** →
+  `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state second-password; … keypad UButton.OnClicked 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=0`
+  （所有 UButton 断言通过）→ Screenshot `Saved/Screenshots/LXJ562_second_password_ubutton.png`（1,664,906 B，1286×760：同一 195×210 二级密码层，
+  键帽仍是原三态图外观，无位置/文案漂移）。
+  - 空确认 b72 → 日志 `LOGIN: second password confirm blocked (empty)`（05:54:40）→ 点 1 b66、2 b62、3 b63、4 b61 → 4 条
+    `digit appended (len=1..4)`（05:54:43–44）→ Snapshot `text "****"`（x26 1230,640 118×23）→ 删除 b71 → `second password delete (len=3)`
+    （05:54:48）→ Snapshot `text "***"` → 4 b61 → Snapshot `text "****"` → 确认 b72 → `second password confirm -> character creation (len=4)` +
+    `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`（05:54:50）。
+  - 第二轮：StopPIE→StartPIE → Snapshot 连接 b80 → Click → 登录 b84 → Click → Snapshot `button "X"` b86 → Click → 日志
+    `second password close -> login dialog`（05:55:12）→ `login_panel_check` → `LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog; …`。
+  - StopPIE → `lxj540_restore_view.py` → L_CharSelect loaded=True actors=62 camera 2624,-1853,156 → `select_scene_check` →
+    `SELECT_SCENE: PASS failures=0` → `log_scan RESULT 0`。Status：editor pid 15380 / L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。
+- **盲区**：悬停/按下态现在会用 atlas `LoginWidgetButtonOver` / `LoginWidgetButtonPress`（LXJ-557 的 UImage 只有 normal）→ 鼠标悬停时可见差异，
+  属官方 UButton 的自然结果，未与 owner 04 逐像素对照；其余几何/流程不变。仍需一次 UCLASS 布局变/重启（已完成，ledger 1）；重启后原编辑器
+  world 回到启动图，需要 login_scene_check 重新 load L_Login、之后恢复 L_CharSelect。没有网络/二级密码校验；不新增音效。仍本地复刻。
+
+- **下一步候选**：`audio_event_mapping`（研究区 dispatch ready，尚无卡）或继续登录/选角余项；仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、
+  创建面板取消语义（LXJ-549）、进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。`mp3_playback`（LXJ-462，`798959a`）已完成不是 ready。

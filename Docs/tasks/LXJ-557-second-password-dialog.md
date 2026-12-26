@@ -4,6 +4,8 @@
 > 状态：`done`。
 > scope：`character`；基线提交：`7734227`（LXJ-556 交接指针，NEXT-SESSION §598）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
+> **后续（LXJ-562，2026-12-26）**：二级密码键盘的 UImage 命中 + NativeOnMouseButtonDown 分派已升级为 13 个 `UButton.OnClicked`
+> （13 个 UFUNCTION + 一次合法 UBT 重启，pid 15380）；见 `Docs/tasks/LXJ-562-second-password-ubutton.md`。
 
 ## 唯一目标
 

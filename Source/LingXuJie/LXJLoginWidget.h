@@ -42,6 +42,23 @@ public:
 	/** PIE readback for LingXuJie.LoginPanelCheck: returns failures and appends a report. */
 	int32 RunPanelCheck(FString& OutReport);
 
+	// LXJ-562: the second-password keypad is now real UMG UButton.OnClicked buttons (formerly UImage
+	// hit regions dispatched from NativeOnMouseButtonDown).  One no-arg UFUNCTION per button because
+	// FOnButtonClickedEvent is a dynamic multicast delegate with no parameters.
+	UFUNCTION() void OnSecondPasswordDigit0Clicked();
+	UFUNCTION() void OnSecondPasswordDigit1Clicked();
+	UFUNCTION() void OnSecondPasswordDigit2Clicked();
+	UFUNCTION() void OnSecondPasswordDigit3Clicked();
+	UFUNCTION() void OnSecondPasswordDigit4Clicked();
+	UFUNCTION() void OnSecondPasswordDigit5Clicked();
+	UFUNCTION() void OnSecondPasswordDigit6Clicked();
+	UFUNCTION() void OnSecondPasswordDigit7Clicked();
+	UFUNCTION() void OnSecondPasswordDigit8Clicked();
+	UFUNCTION() void OnSecondPasswordDigit9Clicked();
+	UFUNCTION() void OnSecondPasswordDeleteClicked();
+	UFUNCTION() void OnSecondPasswordConfirmClicked();
+	UFUNCTION() void OnSecondPasswordCloseClicked();
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
