@@ -86,6 +86,18 @@ ARCH_CLUSTER = A_CLUSTER + B_CLUSTER
 # scene with different geometry/bounds; they are left untouched and the 103 OBJ is imported under a
 # fresh SM_LZ_103_* name instead.
 STALE_MESH_SLUGS = ("54_nanju_water00", "store_02")
+# LXJ-568 root cause: 103.map has GX_LIGHT 0 and 103.vcl has 47,355 baked vertex-colour records;
+# the old OBJ arch import dropped them and the scenes used a made-up daylight. Use the fixed 103.vcl
+# colours (coloured glTF by Tools/prepare_creation_scene103_arch.py) and the 97-proven gamma-space
+# unlit graph for the 20 arch groups.  Old SM_LZ_103_* / M_LZ_103_* assets are left untouched.
+ARCH_COLORS_JSON = os.path.join(ROOT, "Assets", "Map", "scene103", "103_arch_colors.json")
+ARCH_GLTF_DIR = os.path.join(IMPORT_DIR, "creation_scene103_arch")
+ARCH_BAKED_MESH_PREFIX = "SM_LZ_103C_"
+ARCH_BAKED_MAT_PREFIX = "M_LZ_103C_"
+ARCH_BAKED_MASTER = "M_LZ_103C_ARCH_Baked"
+ARCH_BAKED_GAIN = 1.0
+GAMMA_BYTE_EXPONENT = 1.0 / 2.2
+LINEAR_DISPLAY_EXPONENT = 2.2
 # LXJ-567: the owner said the creation background still does not look like the original (an interior
 # whose whole backdrop is red lattice windows, tables/stools, wooden floor and pillar lanterns).  The
 # old (3160,-1880) spot looked east across open floor and sky; (3423,-2273) is on the floor01 wooden
@@ -413,36 +425,219 @@ def ensure_skeletal_usage(material, name):
         log("material %s: could not set SkeletalMesh usage: %s" % (name, error))
 
 
+def clear_material_expressions(material, mel):
+    """Remove every expression (delete_all alone left stale expressions behind in LXJ-537)."""
+    mel.delete_all_material_expressions(material)
+    for expression in list(mel.get_material_expressions(material)):
+        mel.delete_material_expression(material, expression)
+
+
+def is_gamma_emissive_graph(material, mel):
+    classes = [e.get_class().get_name() for e in mel.get_material_expressions(material)]
+    return (classes.count("MaterialExpressionPower") >= 2
+            and "MaterialExpressionSaturate" in classes
+            and "MaterialExpressionMultiply" in classes)
+
+
+def sync_arch_gain(material, mel):
+    changed = False
+    for expression in mel.get_material_expressions(material):
+        if expression.get_class().get_name() == "MaterialExpressionScalarParameter" and \
+                str(expression.get_editor_property("parameter_name")) == "Gain":
+            if abs(float(expression.get_editor_property("default_value")) - ARCH_BAKED_GAIN) > 1e-4:
+                expression.set_editor_property("default_value", float(ARCH_BAKED_GAIN))
+                changed = True
+    if changed:
+        mel.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return changed
+
+
+def connect_arch_node(mel, source, source_out, target, target_in):
+    if not mel.connect_material_expressions(source, source_out or "", target, target_in or ""):
+        raise RuntimeError("arch baked graph connect failed: %s.%s -> %s.%s" % (
+            source.get_name(), source_out or "(default)", target.get_name(), target_in or "(default)"))
+
+
+def configure_baked_arch_material(material, mel):
+    """D3D8 fixed-function gamma-space modulate, as UE linear shader graph (LXJ-537/97 proven):
+
+        display = saturate( pow(BaseTex, 1/2.2) * VertexColor.RGB * Gain )
+        Emissive(linear) = pow(display, 2.2)
+    """
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    sample = mel.create_material_expression(
+        material, unreal.MaterialExpressionTextureSampleParameter2D, -1200, 0)
+    sample.set_editor_property("parameter_name", "BaseTex")
+    to_gamma = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -950, 0)
+    to_gamma.set_editor_property("const_exponent", float(GAMMA_BYTE_EXPONENT))
+    connect_arch_node(mel, sample, "RGB", to_gamma, "Base")
+    vertex_color = mel.create_material_expression(
+        material, unreal.MaterialExpressionVertexColor, -1200, 220)
+    color_mask = mel.create_material_expression(
+        material, unreal.MaterialExpressionComponentMask, -1000, 220)
+    color_mask.set_editor_property("r", True)
+    color_mask.set_editor_property("g", True)
+    color_mask.set_editor_property("b", True)
+    color_mask.set_editor_property("a", False)
+    connect_arch_node(mel, vertex_color, "", color_mask, "")
+    tex_mul = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -700, 100)
+    connect_arch_node(mel, to_gamma, "", tex_mul, "A")
+    connect_arch_node(mel, color_mask, "", tex_mul, "B")
+    scalar = mel.create_material_expression(
+        material, unreal.MaterialExpressionScalarParameter, -700, 360)
+    scalar.set_editor_property("parameter_name", "Gain")
+    scalar.set_editor_property("default_value", float(ARCH_BAKED_GAIN))
+    scaled = mel.create_material_expression(
+        material, unreal.MaterialExpressionMultiply, -500, 220)
+    connect_arch_node(mel, tex_mul, "", scaled, "A")
+    connect_arch_node(mel, scalar, "", scaled, "B")
+    saturated = mel.create_material_expression(
+        material, unreal.MaterialExpressionSaturate, -350, 220)
+    connect_arch_node(mel, scaled, "", saturated, "")
+    to_linear = mel.create_material_expression(
+        material, unreal.MaterialExpressionPower, -200, 220)
+    to_linear.set_editor_property("const_exponent", float(LINEAR_DISPLAY_EXPONENT))
+    connect_arch_node(mel, saturated, "", to_linear, "Base")
+    if not mel.connect_material_property(
+            to_linear, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("connect failed: gamma emissive -> MP_EMISSIVE_COLOR")
+
+
+def ensure_baked_arch_material():
+    """103 arch master (LXJ-568): Unlit two-sided gamma-space BaseTex * VertexColor * Gain."""
+    mel = unreal.MaterialEditingLibrary
+    path = asset_path(ARCH_BAKED_MASTER)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        existing = unreal.EditorAssetLibrary.load_asset(path)
+        if not isinstance(existing, unreal.Material):
+            log("%s exists but is not a Material; leaving it alone" % ARCH_BAKED_MASTER)
+            return None
+        if is_gamma_emissive_graph(existing, mel):
+            if sync_arch_gain(existing, mel):
+                log("%s: Gain default updated to %.2f" % (ARCH_BAKED_MASTER, ARCH_BAKED_GAIN))
+            return existing
+        clear_material_expressions(existing, mel)
+        configure_baked_arch_material(existing, mel)
+        mel.layout_material_expressions(existing)
+        mel.recompile_material(existing)
+        unreal.EditorAssetLibrary.save_loaded_asset(existing)
+        log("rebuilt baked arch master %s with gamma-space graph" % ARCH_BAKED_MASTER)
+        return existing
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+        ARCH_BAKED_MASTER, "/Game/Moxiang", unreal.Material, unreal.MaterialFactoryNew())
+    if material is None:
+        log("could not create %s" % ARCH_BAKED_MASTER)
+        return None
+    configure_baked_arch_material(material, mel)
+    mel.layout_material_expressions(material)
+    mel.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    log("created baked arch master %s (Unlit two-sided, gamma-space BaseTex^(1/2.2) * "
+        "VertexColor.RGB * Gain %.2f -> saturate -> ^2.2)" % (ARCH_BAKED_MASTER, ARCH_BAKED_GAIN))
+    return material
+
+
+def import_baked_arch_mesh(slug):
+    """Import one 103.vcl-coloured arch glTF through the official Interchange glTF pipeline."""
+    name = ARCH_BAKED_MESH_PREFIX + slug.upper()
+    existing = load_existing(name, unreal.StaticMesh)
+    if existing is not None:
+        return existing
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-24s exists but is not a StaticMesh; leaving it alone" % name)
+        return None
+    source = os.path.join(ARCH_GLTF_DIR, "%s.gltf" % slug)
+    if not os.path.exists(source):
+        log("%-24s MISSING coloured arch glTF %s (run py Tools/prepare_creation_scene103_arch.py)"
+            % (name, source))
+        return None
+    task = unreal.AssetImportTask()
+    task.filename = source
+    task.destination_path = "/Game/Moxiang"
+    task.destination_name = name
+    task.automated = True
+    task.save = True
+    task.replace_existing = False
+    task.replace_existing_settings = False
+    task.set_editor_property("options", make_gltf_override())
+    try:
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    except Exception as error:  # noqa: BLE001
+        log("%-24s arch glTF import failed: %s: %s" % (name, type(error).__name__, error))
+        return None
+    mesh = unreal.EditorAssetLibrary.load_asset(asset_path(name))
+    if mesh is None or not isinstance(mesh, unreal.StaticMesh):
+        log("%-24s arch glTF import produced no StaticMesh" % name)
+        return None
+    log("%-24s imported coloured arch glTF <- %s" % (name, source))
+    return mesh
+
+
+def baked_arch_material_for(entry, texture, master):
+    name = ARCH_BAKED_MAT_PREFIX + entry["slug"].upper()
+    material = load_existing(name, unreal.MaterialInstanceConstant)
+    if material is not None:
+        return material
+    if unreal.EditorAssetLibrary.does_asset_exist(asset_path(name)):
+        log("%-24s exists but is not a MaterialInstanceConstant; leaving it alone" % name)
+        return None
+    if master is None or texture is None:
+        return None
+    material = bm.make_texture_instance(name, master, texture)
+    if material is not None:
+        log("%-14s created baked MIC %s <- %s" % (entry["slug"], name, texture.get_name()))
+    return material
+
+
 def build_arch():
     groups = [group for group in bm.load_city_manifest(os.path.join(IMPORT_DIR, "%s_arch.json" % MAP))
               if group.get("slug") in ARCH_CLUSTER]
     if len(groups) != len(ARCH_CLUSTER):
         log("manifest has %d of the %d 103 arch groups" % (len(groups), len(ARCH_CLUSTER)))
-    masters = {
-        "opaque": master_material("M_Moxiang_Building", False),
-        "masked": master_material("M_Moxiang_Building_Masked", True),
-    }
-    plain = plain_material()
+    if not os.path.exists(ARCH_COLORS_JSON):
+        log("MISSING %s (run py Tools/prepare_creation_scene103_arch.py)" % ARCH_COLORS_JSON)
+        return 0
+    colors = json.load(open(ARCH_COLORS_JSON, encoding="utf-8"))
+    colored_by_slug = {g["slug"]: g for g in colors.get("groups", [])}
+    if len(colored_by_slug) != len(ARCH_CLUSTER):
+        log("103_arch_colors.json has %d groups, expected %d" % (
+            len(colored_by_slug), len(ARCH_CLUSTER)))
+        return 0
+    master = ensure_baked_arch_material()
+    if master is None:
+        log("missing baked arch master %s" % ARCH_BAKED_MASTER)
+        return 0
     placed = 0
     textured = 0
     for entry in groups:
-        mesh = mesh_for(entry)
+        slug = entry["slug"]
+        mesh = import_baked_arch_mesh(slug)
         if mesh is None:
+            log("%-14s missing/failed coloured arch mesh" % slug)
             continue
-        texture = texture_for_slug(entry["slug"])
-        material = material_for(entry, texture, masters) if texture is not None else None
+        texture = texture_for_slug(slug)
+        material = baked_arch_material_for(entry, texture, master)
         if material is not None:
             textured += 1
-        else:
-            material = plain
         actor = bm.place(mesh, material, entry["label"], quiet=True)
         if actor is not None:
             placed += 1
-        log("%-14s placed=%s mesh=%s material=%s texture=%s" % (
-            entry["slug"], actor is not None, entry["mesh"],
+        try:
+            tris = int(mesh.get_num_triangles(0))
+        except Exception:  # noqa: BLE001
+            tris = -1
+        log("%-14s placed=%s mesh=%s tris=%s/%s material=%s texture=%s" % (
+            slug, actor is not None, ARCH_BAKED_MESH_PREFIX + slug.upper(), tris,
+            colored_by_slug[slug]["triangles"],
             material.get_name() if material is not None else "none",
             texture.get_name() if texture is not None else "none"))
-    log("arch: %d of %d 103 group(s) placed (%d textured)" % (placed, len(groups), textured))
+    log("arch: %d of %d 103 group(s) placed (%d textured; %s, VCL colour)" % (
+        placed, len(groups), textured, ARCH_BAKED_MASTER))
     return placed
 
 
@@ -1070,7 +1265,31 @@ def build_login_camera():
     return actor if ok else None
 
 
+def pilot_colored_arch():
+    """LXJ-568 pilot (<=12 assets, no level change) before the GUI-closed commandlet import."""
+    master = ensure_baked_arch_material()
+    log("PILOT master=%s" % (master.get_name() if master is not None else "none"))
+    for slug in ("103_wall01", "103_light00"):
+        mesh = import_baked_arch_mesh(slug)
+        texture = texture_for_slug(slug)
+        material = baked_arch_material_for({"slug": slug}, texture, master)
+        if mesh is None:
+            log("PILOT FAIL %s mesh none" % slug)
+            continue
+        try:
+            has = bool(unreal.EditorStaticMeshLibrary.has_vertex_colors(mesh))
+        except Exception as error:  # noqa: BLE001
+            has = "ERR %r" % error
+        log("PILOT %s mesh=%s has_vertex_colors=%s tris=%s material=%s" % (
+            slug, mesh.get_name(), has, mesh.get_num_triangles(0),
+            material.get_name() if material is not None else "none"))
+    log("LXJ568_PILOT: DONE")
+
+
 def main(argv):
+    if "--pilot" in argv:
+        pilot_colored_arch()
+        return
     levels = ensure_level()
     if "--check" in argv:
         actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()

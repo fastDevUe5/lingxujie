@@ -1818,5 +1818,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L131",
+    "date": "2026-12-26",
+    "area": "character",
+    "title": "背景不像≠机位问题：先查固定数据里的光照输入（103.vcl / GX_LIGHT 0），再动机位",
+    "evidence": "LXJ-567 先按截图改机位（CHAR_SPOT 3423,-2273 / OrbitYaw -10）被 owner 指没找到根因。LXJ-568 实测：103.map GX_LIGHT=0；103.stm 47355v ↔ 103.vcl 47355 条；原 20 组 103_arch_*.obj 的 UE mesh has_vertex_colors=False，M_Moxiang_Building 只有 BaseTex+Constant 2 节点；build_daylight 自造 4 灯。改 20 组 COLOR_0 glTF + M_LZ_103C_ARCH_Baked Unlit 后 PIE 截图色彩/明暗大变（酒旗由缺图绿→酒字）。",
+    "rule": "owner 说背景不像时，先核对固定数据原作用了哪些渲染输入（VCL 顶点色、GX_LIGHT 条数、材质图、贴图来源）并读回当前 UE 资产；不能用调机位/灯光配方冒充根因。",
+    "check": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (47355 records)",
+    "repro": "py Saved/scratch/lxj568_vcl_probe.py -> VCL_RECORDS=47355 = STM vertices; lxj568_check_vcl_assets.py -> has_vertex_colors=False",
+    "second_check": "bash Tools/uepy.sh Tools/select_scene_check.py -> PASS with new arch assertions (SM_LZ_103C_* / M_LZ_103C_ARCH_Baked / has_vertex_colors)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-568（character · 根因：103 arch 丢了 VCL 顶点烘焙光，却用自造日光 → 接回 103.vcl 的 baked 材质）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`bbc7e26`（LXJ-567 后；owner：「肯定没有找到根因，请仔细研究好原作，弄明白底层原因，再进行复刻」）。
 > **本卡是合同**：结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
 
@@ -97,4 +97,7 @@ py Tools/preflight.py                                # PREFLIGHT: ready
 
 ## 结果（≤5 行）
 
-- 待填。
+- 根因：`103.map` `GX_LIGHT 0`；`103.vcl` 47,355 条与 `103.stm` 47,355 顶点逐条对齐（均值 208,198,183；wall01 154,135,107 / wall02 167,149,122 / light00 191,177,155）→ 原作无实时灯、靠 VCL 烘焙。旧 20 组 OBJ 来自 `stm_exact` 纯几何：6 代表 mesh `has_vertex_colors=False`，`M_Moxiang_Building` 只有 BaseTex+Constant 2 节点，反而用自造 Sun/Sky/Atmosphere/Fog 4 件 → 两个背景不像的底层。
+- 修复：新 `Tools/prepare_creation_scene103_arch.py` → 20 组带 `COLOR_0` glTF（47,339v/28,803tri；丢 16 哨兵；2 零法线用同位置合法法线；8 winding 异常原样）+ `Assets/Map/scene103/103_arch_colors.json`；builder 用 Interchange 导 `SM_LZ_103C_<SLUG>` 20 个、新建 `M_LZ_103C_ARCH_Baked`（Unlit two-sided，`BaseTex^(1/2.2) × VertexColor.RGB × Gain → saturate → ^2.2`，9 节点）+ 20 MIC；actor label 不变，旧 `SM_LZ_103_*`/`M_LZ_103_*` 保留。
+- 验证：`--check` PASS；pilot 2 组 `has_vertex_colors=True`；commandlet `CHARMAKE_SCENE_BUILD: PASS`；三图重摆 PASS；三 scene check 加「`SM_LZ_103C_*` + `M_LZ_103C_ARCH_Baked` + 非白组 has_vertex_colors」断言后仍 PASS；`LXJ568_COLORED_ARCH: PASS colored=12 whitedropped=8 parents=20/20`；PIE 截图 `LXJ568_charmake_baked.png` / `LXJ568_login_baked.png` / `LXJ568_select_baked.png`；`RunTests` 23/23、log_scan 0、preflight ready。
+- 偏差/盲区：daylight 4 件暂留（arch 已 Unlit 不受它影响；角色/36 道具只能由它照亮，VL 的 ambient 语义无固定证据，不宣称解决）；8 组 VCL 全白被 UE importer 优化掉 `has_vertex_colors=False`（乘白无异）；未逐像素对照、未打 Shipping。证据：`Docs/NEXT-SESSION.md` §610。

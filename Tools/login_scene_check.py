@@ -129,6 +129,39 @@ for label in arch_labels:
     if label not in by_label:
         failures.append("missing arch actor %s" % label)
 
+# LXJ-568 root cause regression: the arch actors must use the 103.vcl-coloured glTF mesh
+# (SM_LZ_103C_*) and the gamma-space Unlit material whose parent is M_LZ_103C_ARCH_Baked.
+_arch_colors_path = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
+_arch_colors = json.load(open(_arch_colors_path, encoding="utf-8")) if os.path.exists(_arch_colors_path) else {"groups": []}
+_color_by_slug = {g["slug"]: g for g in _arch_colors.get("groups", [])}
+if len(_color_by_slug) != 20:
+    failures.append("103_arch_colors.json groups %d != 20" % len(_color_by_slug))
+for _group in manifest["groups"]:
+    _label = _group["label"]
+    _actor = by_label.get(_label)
+    if _actor is None:
+        continue
+    _component = _actor.get_component_by_class(unreal.StaticMeshComponent)
+    _mesh = _component.get_editor_property("static_mesh") if _component else None
+    _mesh_name = _mesh.get_name() if _mesh else "none"
+    if not _mesh_name.startswith("SM_LZ_103C_"):
+        failures.append("arch %s mesh %s != SM_LZ_103C_*" % (_label, _mesh_name))
+    _material = _component.get_material(0) if _component else None
+    _parent = None
+    if _material is not None:
+        try:
+            _parent = _material.get_editor_property("parent")
+        except Exception:  # noqa: BLE001
+            _parent = None
+    _parent_name = _parent.get_name() if _parent else "none"
+    if _parent_name != "M_LZ_103C_ARCH_Baked":
+        failures.append("arch %s material parent %s != M_LZ_103C_ARCH_Baked" % (_label, _parent_name))
+    _colour = _color_by_slug.get(_group["slug"])
+    _white = bool(_colour) and _colour.get("color_min") == [255, 255, 255] and _colour.get("color_max") == [255, 255, 255]
+    if _colour is not None and not _white and _mesh is not None:
+        if not bool(unreal.EditorStaticMeshLibrary.has_vertex_colors(_mesh)):
+            failures.append("arch %s has no vertex colour (VCL is not all-white)" % _label)
+
 if TERRAIN not in by_label:
     failures.append("missing terrain actor %s" % TERRAIN)
 else:
