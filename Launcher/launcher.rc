@@ -1,0 +1,11 @@
+#include "resource.h"
+
+IDR_BG         RCDATA "..\\Docs\\launcher_preview\\assets\\bg.png"
+IDR_GAMESTART  RCDATA "..\\Docs\\launcher_preview\\assets\\GameStart.png"
+IDR_CLOSE      RCDATA "..\\Docs\\launcher_preview\\assets\\Close.png"
+IDR_MINIMIZE   RCDATA "..\\Docs\\launcher_preview\\assets\\Minimization.png"
+IDR_BAR        RCDATA "..\\Docs\\launcher_preview\\assets\\bar.png"
+IDR_RESOLUTION RCDATA "..\\Docs\\launcher_preview\\assets\\Resolution.png"
+IDR_SCROLLBAR  RCDATA "..\\Docs\\launcher_preview\\assets\\scrollbar.png"
+IDR_CHOICE     RCDATA "..\\Docs\\launcher_preview\\assets\\Choice.png"
+IDR_BOARD      RCDATA "..\\Docs\\launcher_preview\\board_snapshot.png"

@@ -83,3 +83,10 @@ Content/Maps/*
 
 # Cortex 工具包（cortex-toolkit）：每台机器的本地覆盖不入库
 .cortex/config.local.yaml
+
+# LXJ-559 native launcher build outputs (source is Launcher\; run Launcher\build.ps1 to rebuild)
+Launcher/*.exe
+Launcher/*.obj
+Launcher/*.res
+Launcher/*.pdb
+Launcher/*.ilk

@@ -4,6 +4,8 @@
 > 状态：`done`。
 > scope：`character`；基线提交：`069a08b`（LXJ-557 交接指针，NEXT-SESSION §599）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损；结果 ≤5 行，完整证据写 `Docs/NEXT-SESSION.md` 新节。
+> **已退役（2026-12-26）**：owner 指正「不是叫你复刻客户端吗？怎么搞成了网页的形式」——HTML 不是客户端。本卡的网页版本只留作图对照；
+> 交付改为原生 Win32 可执行 `Launcher\LXJLauncher.exe`，见 LXJ-559（`Docs/tasks/LXJ-559-native-launcher.md`）。
 
 ## 唯一目标
 
