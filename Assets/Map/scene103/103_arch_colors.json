@@ -9,7 +9,7 @@
   },
   "axes": {
     "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY) cm",
-    "uv": "LXJ-569/571: 97 convention (u,1-v) for 17 slugs; 103_house00, 103_door00 and 103_door01 are RAW (u,v) - the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> upside-down; daco00 1-v -> white 酒 flag, raw -> green leaf block; raw for the other groups brought back an orange lantern row).",
+    "uv": "LXJ-569/571/575: 97 convention (u,1-v) for 16 slugs; 103_house00, 103_door00, 103_door01 and bukkung_01 are RAW (u,v) - the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> upside-down; bukkung_01 raw -> grey roof tiles + round eave caps, 1-v -> bottom green/pink brick band; daco00 1-v -> white 酒 flag, raw -> green leaf block).",
     "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals"
   },
   "colors": {
@@ -253,7 +253,7 @@
       "slug": "bukkung_01",
       "texture": "bukkung_01",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/bukkung_01.gltf",
-      "gltf_sha256": "f14c080162dcb15314a6d10cf161d85203d272867b7c24623e1a6b771dce7693",
+      "gltf_sha256": "ec494f56b6ef7cf6046d3087220f93e91d85c858c40d9e2349c67fb6ada4ba92",
       "gltf_bytes": 23227,
       "objects": [
         "Object24",
