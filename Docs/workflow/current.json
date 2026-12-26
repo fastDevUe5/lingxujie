@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-578 完成：余下 default_unverified 12 组逐组实测：pillar00 raw 试验反向 → flip_v verified；其余 11 组登录视角不可见/被挡 → 仍 default_unverified 明列；重烤 Shipping 02:24:07 + 真启动截图；registry raw=6 verified=9 default_unverified=11。",
+  "status": "in_progress",
+  "phase": "LXJ-579 开工：owner 指出两处仍不对（左/右门栏白帽 + 门楣黑洞）→ PIE 真实 trace 命中 MX_LZ_103_PILLAR00；重看 raw/back 图，raw 才是木色柱头、flip_v 才是浅米/白帽，LXJ-578 判反了 → pillar00 改回 raw/verified，重导重建重烤。",
   "last_completed": {
     "id": "LXJ-578",
     "file": "Docs/tasks/LXJ-578-remaining-uv-sweep.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-578 完成（character；owner：「以此类推，我估计这块相关的还有地方也会有类似问题，请全面改正」）：把 LXJ-577 后仍 default_unverified 的 12 组逐组实测收口。pillar00 实测 flip_v 正确：加 RAW 试验 → 重导 → t8_pillar00_raw.png 门柱从棕色木柱变浅米/灰膏状（不像参考 01）；回滚 RAW、prepare、重导、rebuild → t8_pillar00_back.png 棕色木柱恢复 → 登记表 pillar00 → flip_v/verified（raw=6 verified=9 default_unverified=11）。全屏 PIE deproject（4410 rays, step32→2205）→103.stm AABB 扫描 t8_scan.json 命中：sky 420/house00 409/wall00 356/pillar00 183/pillar01 167/door00 127/bukkung 95/daco00 36/door01 21/store_02 12；54_nanju_water00=0、58_event_wall01=0 命中（登录看不到）；store_02 12 命中像素暗灰(33..43)被挡/阴影，VCL 预测 flip err31 vs raw10 均不匹配 → 不翻；其余8组在 L_CharSelect 区（lxj578_select_before.png 472x320 FOV50；该画面相对参考05还远未重建完）→ 不硬翻。因此 11 组仍 default_unverified 明列（103_daco01, floor00, floor01, light00, pillar02, wall01, wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04）。因 pillar00 重导 mtime 变新 PACKAGE STALE → 等 ledger 过窗后 normal close → Package.ps1 Shipping exit0 Success 0/0 → ucas 02:24:07 → EditorGuard restart → MCP 02:24:29 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping pid 20016 @02:25:08 窗1442x932 → LXJ578_shipping_login_fixed.png (1,918,612B) → WM_CLOSE → restore L_CharSelect。preflight ready、log_scan 0、audit_arch_uv PASS、audit_data matches、audit_tooling clean、FRESH 12.2min。仍未做：11 组 default_unverified；落花（flower00-02 相机背后+不渲染、flower00 材质 opaque 黑底无 alpha）、地面纹理、整体偏亮。",
     "verified": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=9; default_unverified=11); prepare --check PASS; t8_scan.json counts pillar00 183 hits, 54_nanju_water00 0, 58_event_wall01 0, store_02 12; t8_pillar00_raw.png (raw -> pale columns, wrong) vs t8_pillar00_back.png (1-v -> brown columns like reference 01); 3 scene checks PASS failures=0 (arch 20/20 props 36/36 anim 11/11 static 25/25 actors 62); log_scan RESULT 0; Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas 2026-12-27 02:24:07; PACKAGE FRESH by 12.2 min; real Shipping launch pid 20016 @02:25:08 window 1442x932 -> LXJ578_shipping_login_fixed.png 1,918,612 B; WM_CLOSE closed; preflight ready; audit_data matches FIXED_PAYLOAD_17; audit_tooling clean; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-579",
+    "file": "Docs/tasks/LXJ-579-pillar00-raw-fence-caps.md",
+    "objective": "纠正 pillar00 误判：103_pillar00 -> raw/verified（木色栏杆柱头、门楣无黑洞）；重导/三图/重烤/真启动截图；audit raw=7 verified=9 default_unverified=11。"
+  },
   "next_candidates": [
     {
       "scope": "character",

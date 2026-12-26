@@ -2926,6 +2926,18 @@
    "reason": "2026-12-27 LXJ-573: after deleting+re-importing the 20_horse_02 skeletal assets (SK + _Anim), the first not-yet-rebuilt L_CharSelect check load resolved the old actors' references to the recreated packages (2 warnings: SK and SK_Anim). The maps were rebuilt right after (select/login/charmake PASS) and the later checks show no repeat. Transient self-inflicted delete-step warning.",
    "recorded": "2026-12-27",
    "count": 2
+  },
+  {
+   "pattern": "ue_export_103_pillar01.png",
+   "reason": "2026-12-27 LXJ-579 read-only texture probe: AssetExportTask wrote the already-imported 103_pillar01 texture to Saved/scratch/lxj579/ue_export_103_pillar01.png so its pixels could be compared with the PNG on disk; the export round-trip logged one LogStreaming 'Failed to read file ... error' warning (the exported file itself was then decoded and matched the source PNG). Self-produced probe noise, no asset changed.",
+   "recorded": "2026-12-27",
+   "count": 1
+  },
+  {
+   "pattern": "T_LZ_103_STORE_02",
+   "reason": "2026-12-27 LXJ-579 read-only texture probe tried the fresh-name texture path /Game/Moxiang/T_LZ_103_STORE_02 before reading the MIC; it does not exist because store_02 uses /Game/Moxiang/store_02 (512px). One LogUObjectGlobals not-found warning from the probe; the next call read the MIC and the real texture.",
+   "recorded": "2026-12-27",
+   "count": 1
   }
  ]
 }
