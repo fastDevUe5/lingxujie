@@ -16874,3 +16874,106 @@ py Tools/preflight.py
    5 行零变换 `login_mang` 的运行时含义需主客户端实现证据（blocked）。
 3. 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、
    选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+
+## 595. LXJ-553 完成：audit_scene 补 stm_material_096 unresolved flat 断言 + 旧主图 17_arch 分支实测（2026-12-26）
+
+### 结论
+
+- **LXJ-553 完成（`audit_scene.py` 补 `stm_material_096` unresolved flat 显式断言 + 旧主图 17_arch 分支实测）**：
+  - `Tools/audit_scene.py` 在 `L_ReplicaMap17`（`materials_plan`）口径新增 unresolved flat 断言（LXJ-548 盲区：slot 96 不在 masked 13 桶，
+    之前没有任何断言）：读 `Saved/ReplicaMapMaterials/17/materials_plan.json` 的 `stm.rows` 中 `master == "flat"` 且非 masked 的行
+    （1 条：`stm_material_096`，`material_name=test4.TIF`、`problem=missing_texture`、`material_asset=/Game/Replica/Map/17_Materials/Instances/MI_unresolved`），
+    逐条断言：actor 存在 → 槽 0 材质的资产路径 == `material_asset` → 沿父链根 Material 路径 == `materials.masters.flat`（`M_Map17_Flat`）→
+    根 `blend_mode == BLEND_OPAQUE`（读取异常也不当作通过）→ `_base_tex(material) is None`（flat 是常量色、不是贴图）。
+    `materials_plan` 没有 `master=flat` 行也记 failure（不静默通过）。新输出行：
+    `unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan)`；有 bad → `RESULT: FAIL unresolved flat bucket`。
+    其它检查（masked 13 / NO_V_FLIP 2 / props 121 / 空槽 / 隐藏 / 被埋）与阈值未动。
+  - 修改前的只读探针（`Saved/scratch/lxj553_inspect_096.py`）直接读到该 actor 的材质链：
+    `material=/Game/Replica/Map/17_Materials/Instances/MI_unresolved.MI_unresolved`（MaterialInstanceConstant）、`BaseTex=None`、
+    `texture_parameter_values=[]`、`parent=/Game/Replica/Map/17_Materials/M_Map17_Flat.M_Map17_Flat`（Material）、`root blend_mode=BLEND_OPAQUE`、`two_sided=True`。
+  - **回归**（`bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py`，从 `L_Character` 载入 `L_ReplicaMap17`、审计后恢复）：`actors: 287`、
+    `MX_LZ_ 0 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、`WorldGrid/empty material slots: 0 []`、
+    `hidden actors: 0 []`、`masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan)`、
+    `unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan)`、
+    `NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan)`、`props below ground: 0 []`、`RESULT: PASS`、
+    `LXJ547_AUDIT_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_Character CAMERA_RESTORED=yes`。
+  - **负向验证**（不改资产，只把 plan 副本 `Saved/scratch/lxj553_bad_flat_plan.json` 的 flat 行 `material_asset` 改成 sentinel）：
+    `bash Tools/uepy.sh Saved/scratch/lxj553_negative_flat.py` →
+    `unresolved flat buckets: 1 bad ['stm_material_096:/Game/Replica/Map/17_Materials/Instances/MI_unresolved (want /Game/Replica/Map/17_Materials/Instances/MI_LXJ553_SENTINEL)'] (flat_expected=1 [stm_material_096] source=materials_plan)`
+    → `RESULT: FAIL unresolved flat bucket`、`LXJ553_NEG_WRAP: failures=1 (expect 1 = the mutated flat row only) ... CAMERA_RESTORED=yes`
+    （其余检查仍通过）→ 证明新断言会咬，不是空转。
+  - **旧主图 17_arch 分支实测**（新增 `Saved/scratch/lxj553_audit_legacy.py`：记录进入前关卡/相机 → `load_level("/Game/Maps/LingXuJie")` →
+    exec `audit_scene.py` 调 `main()` → 恢复）：`LXJ553_LEGACY_WRAP: loaded LingXuJie=True previous=/Game/Maps/L_Character`、`actors: 307`、
+    `MX_LZ_ 96 | MX_OBJ_ 121`、`props vs table: expected 121 actual 121 missing 0 extra 0`、`WorldGrid/empty material slots: 0 []`、`hidden actors: 0 []`、
+    `masked-needed-but-opaque buckets: 0 [] (masked_expected=2 source=17_arch)`（`MX_LZ_N_GRASS_002`、`MX_LZ_STORE_11`）、
+    `NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=17_arch)`（`jp_light00`/`n_grass_002` 槽 0 `BaseTex` 指旧
+    `Props/Textures` 资产）、`props below ground: 0 []`、`RESULT: PASS`、`LXJ553_LEGACY_WRAP: failures=0 RESTORED_LEVEL=/Game/Maps/L_Character
+    CAMERA_RESTORED=yes`。旧 `17_arch` 分支在旧关卡上非空转通过（masked 2 / NO_V_FLIP 2）。
+  - **编辑器**：开工时编辑器未运行 → `powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart` 启动
+    （pid 14896，MCP 8000 listening）→ `Tools\SetupLayout.ps1`（编辑器 1494×864 / 内容浏览器 1494×516 / 聊天 1040×740）；启动后默认停在
+    `/Game/Maps/L_Character`（4 actors、camera 8950,-6200,3900 yaw 0 pitch -2）。收尾 `bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py` →
+    `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；`Status.ps1`：editor pid 14896、
+    `/Game/Maps/L_CharSelect` 62 actors、camera `2624,-1853,156`、windows none。截图（SlateInspector `Snapshot {"ref":""}` → window w1
+    `LingXuJie - 虚幻编辑器` 1494×864 → `Screenshot {"ref":"w1"}` → mcp.py `--out-file Saved/scratch/lxj553_shot_raw.json` →
+    `py Tools/mcp_capture.py` 解 PNG）→ `Saved/Screenshots/LXJ553_after_audit.png`（1,031,324 B；L_CharSelect 客栈场景 62 actors、相机视角正常）。
+  - **文档同步**：`Docs/SKILL-MAP-RECON.md` 自检清单 audit_scene 项新增 unresolved flat 行与旧主图实测；`Docs/DATA-MAP.md` §7 期望/注释与工具表
+    `audit_scene.py` 行（materials_plan masked 13 + unresolved flat 1；旧主图实测 2/2）；任务卡 `LXJ-553` 状态 `done` + 结果。
+- **官方机制三问**：① 机制 = 编辑器内只读审计当前关卡 actor 的 `UStaticMeshComponent.get_material(0)` + `MaterialInstanceConstant.parent` 父链
+  + `Material.get_editor_property("blend_mode")` + `MaterialEditingLibrary.get_material_instance_texture_parameter_value`；期望来自冻结的
+  `materials_plan.json`（`master=flat` / `material_asset` / `materials.masters.flat`）；② 名字 = `Tools/audit_scene.py`（`main` 内 unresolved flat 块）、
+  `materials_plan["stm"]["rows"]`、`MI_unresolved`、`M_Map17_Flat`、`unreal.BlendMode.BLEND_OPAQUE`、`_base_tex`；③ 差 = LXJ-548 只读 masked 行（13）
+  → 现在 flat 回退桶（1）也有显式读回断言；旧 `17_arch` 分支由「保留未测」变为实测 PASS。
+- 本卡无新错误/返工，未加 lesson（`retro.py check` → `RESULT: OK`，lessons 126）。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+py -m py_compile Tools/audit_scene.py
+# 实测：退出码 0
+bash Tools/uepy.sh Saved/scratch/lxj547_audit_map17.py
+# 实测：actors: 287 / masked-needed-but-opaque buckets: 0 [] (masked_expected=13 source=materials_plan) /
+#       unresolved flat buckets: 0 bad [] (flat_expected=1 [stm_material_096] source=materials_plan) /
+#       NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=import_plan) /
+#       RESULT: PASS / RESTORED_LEVEL=/Game/Maps/L_Character CAMERA_RESTORED=yes（进入前=启动后的 L_Character）
+bash Tools/uepy.sh Saved/scratch/lxj553_audit_legacy.py
+# 实测：loaded LingXuJie=True / actors: 307 / MX_LZ_ 96 | MX_OBJ_ 121 /
+#       masked-needed-but-opaque buckets: 0 [] (masked_expected=2 source=17_arch) /
+#       NO_V_FLIP buckets on the verified texture: 0 wrong [] (checked=2 source=17_arch) / RESULT: PASS /
+#       failures=0 RESTORED_LEVEL=/Game/Maps/L_Character CAMERA_RESTORED=yes
+py Saved/scratch/lxj553_make_bad_plan.py && bash Tools/uepy.sh Saved/scratch/lxj553_negative_flat.py
+# 实测：unresolved flat buckets: 1 bad ['stm_material_096:... (want ...MI_LXJ553_SENTINEL)'] / RESULT: FAIL unresolved flat bucket /
+#       failures=1 ... CAMERA_RESTORED=yes（只这一项失败；plan 副本在 Saved/scratch，原 plan 未动）
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 14896 / level /Game/Maps/L_CharSelect 62 actors / camera 2624,-1853,156 / windows none
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh   # 实测：RESULT: clean
+py Tools/audit_data.py        # 实测：skill doc: matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check  # 实测：class register is up to date
+py Tools/retro.py check       # 实测：RESULT: OK（lessons: 126）
+```
+
+### 覆盖与盲区
+
+- **覆盖**：`L_ReplicaMap17` 上 unresolved flat 桶（`stm_material_096`）actor 存在 + 槽 0 = `MI_unresolved` + 根材质 = `M_Map17_Flat` 且
+  `BLEND_OPAQUE` + 无 `BaseTex` 的真实读回（修改前只读探针 + 审计新行）；负向 plan 副本证明断言会 FAIL；保留并实测旧主图 `LingXuJie`
+  的 `17_arch` 分支（masked 2 / NO_V_FLIP 2 / props 121 / 空槽 0 / 隐藏 0 / 被埋 0 → PASS）；关卡/相机恢复、截图、全门禁、文档同步。
+- **盲区**：`test4.TIF` 仍无固定载荷，`MI_unresolved` 是明确回退不是原貌；只读关卡 actor/材质，不验证贴图像素/光照质量；
+  `materials_plan.json`/`import_plan.json` 是 Saved 本地派生账本（缺失会报 failure/0 检查）；旧主图分支仅记录一次实测，不覆盖其后续重建回归；
+  负向验证只改了 plan 副本一个字段（未改真实资产/关卡）；未做 PIE/打包。
+
+### 下一步候选（按可靠性排序）
+
+1. `mp3_playback`：`Docs/tasks/LXJ-462-mp3-pcm-import.md` 已存在（状态 `ready`，未开工）——12 条 canonical 16-bit PCM WAV → `USoundWave` +
+   `USoundExporterWAV` 逐字节核对（研究区 ready）。
+2. `audio_event_mapping`：研究区 dispatch ready、尚无任务卡——SoundList `SNDIDX`→文件映射（1,675 行 / 490 解析 / 267 缺失）+ BEFF `#SOUNDNUM`
+   引用（5,763 全命中）；需先写资料表与任务卡。
+3. `character`：登录场景 94 对照复核（需 owner 提供原作登录截图②）：核对 1024×768 4:3 设计分辨率下的构图/FOV/黑边与 `login_mang` 披风位置；
+   5 行零变换 `login_mang` 运行时含义需主客户端实现证据（blocked）。
+4. `character` 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549：主 exe/账号持久化证据缺失）、
+   选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
+   （`video_playback` 仍按 owner 12-15 决定搁置，不列候选。）
