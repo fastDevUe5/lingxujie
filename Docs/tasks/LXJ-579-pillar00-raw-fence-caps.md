@@ -1,7 +1,7 @@
 # 任务卡：LXJ-579（character · 两处白帽/黑缺口：103_pillar00 被误判 flip_v，raw 才正确）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`915d7b6`（owner 2026-12-27：「这两处地方还是不对，你是不是还没改完」+ 两张 Shipping 截图）。
 
 ## 唯一目标
@@ -78,4 +78,8 @@ py Tools/check_package_freshness.py                           # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- （完成后写）
+- 提交：`<work>`；根因：`103_pillar00` 被 LXJ-578 判反 —— PIE 白帽 trace 命中 `MX_LZ_103_PILLAR00`（hide-test 同消失），重看 `t8_pillar00_raw.png` 木色柱头+连续木面才对，`t8_pillar00_back.png`（flip_v）才是浅米白帽+黑洞。
+- 修复：`RAW_UV_SLUGS += 103_pillar00`；只 `103_pillar00.gltf` 变；重导 SM → 三图重建 PASS → `audit PASS (raw=7 verified=9 default_unverified=11)`、`prepare --check PASS`。
+- 验收：三 check PASS；`log_scan RESULT 0`；`PREFLIGHT: ready`；重烤 Shipping 02:54:10（0 error/0 warning）；`PACKAGE FRESH`；真启动 1442×932 `LXJ579_shipping_login_fixed.png`：(420,706) (244,210,150)→(226,147,51)，(446,727) (245,213,156)→(214,128,47)。
+- 登记表 `103_pillar00 → raw/verified`；撤销旧 L141 的错误结论并记 L142（含跨纵横比截图取色错 ~20px、store_02 结论不可靠）；下一步候选：道具马朝向/其余 default_unverified（另卡）。
+- 完整证据：`Docs/NEXT-SESSION.md` §621 / `Saved/Screenshots/LXJ579_*` / `Saved/scratch/lxj579/*`。

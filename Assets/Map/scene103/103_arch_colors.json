@@ -9,7 +9,7 @@
   },
   "axes": {
     "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY) cm",
-    "uv": "LXJ-569/571/575/576/577: 97 convention (u,1-v) for 14 slugs; 103_house00, 103_door00, 103_door01, bukkung_01, 103_wall00 and 103_pillar01 are RAW (u,v) - the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> upside-down; bukkung_01 raw -> grey roof tiles + round eave caps, 1-v -> bottom green/pink brick band; wall00 raw -> white plaster wall, 1-v -> green grass band/dark bottom; pillar01 raw -> post-head ornament at the top, 1-v upside down; daco00 1-v -> white 酒 flag, raw -> green leaf block). Full 20-group table: Assets/Map/scene103/103_arch_uv_orientation.json",
+    "uv": "LXJ-569/571/575/576/577/579: 97 convention (u,1-v) for 13 slugs; 103_house00, 103_door00, 103_door01, bukkung_01, 103_wall00, 103_pillar01 and 103_pillar00 are RAW (u,v) - the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; door01 raw -> upright 天安樓, 1-v -> upside-down; bukkung_01 raw -> grey roof tiles + round eave caps, 1-v -> bottom green/pink brick band; wall00 raw -> white plaster wall, 1-v -> green grass band/dark bottom; pillar01 raw -> post-head ornament at the top, 1-v upside down; pillar00 raw -> wooden rail caps and timber lintel, 1-v -> pale caps + black holes; daco00 1-v -> white 酒 flag, raw -> green leaf block). Full 20-group table: Assets/Map/scene103/103_arch_uv_orientation.json",
     "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals"
   },
   "colors": {
@@ -861,7 +861,7 @@
       "slug": "103_pillar00",
       "texture": "103_pillar00",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_pillar00.gltf",
-      "gltf_sha256": "b46d169548ed46e0511085b64884d7ee751defbc85f9608d301bd4f05bb59e63",
+      "gltf_sha256": "804f8f01a4a62572ff4e06851f595bbec96c83effc9362ee514383cb4b56c1ff",
       "gltf_bytes": 88875,
       "objects": [
         "Object11",

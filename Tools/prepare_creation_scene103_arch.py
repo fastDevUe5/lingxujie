@@ -10,9 +10,9 @@ Outputs (text, tracked):
   * Assets/Moxiang/ue_import/creation_scene103_arch/<slug>.gltf  20 single-primitive glTF 2.0 files
         attributes POSITION / NORMAL / TEXCOORD_0 / COLOR_0 (float RGBA), indices UNSIGNED_SHORT
         glTF axes (clientX, clientY height, -clientZ) * 0.01 -> after UE glTF import (x,z,y) the same
-        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 14 groups and raw
+        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 13 groups and raw
         STM (u, v) for the measured RAW_UV_SLUGS (103_house00, 103_door00, 103_door01, bukkung_01,
-        103_wall00, 103_pillar01);
+        103_wall00, 103_pillar01, 103_pillar00);
         COLOR_0 = R/255,G/255,B/255.
         Triangles emitted (i0, i2, i1) reversed as in the 97 exporter.
   * Assets/Map/scene103/103_arch_colors.json  hashes, per-group stats and the color model notes
@@ -42,8 +42,8 @@ OUT_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "creation_scen
 MANIFEST_OUT = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 ARCH_JSON = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 GENERATOR = "LingXuJie 103 arch color exporter"
-# LXJ-569/571/575/576/577: the 97 (u, 1-v) convention is right for 14 of the 20 arch groups (daco00
-# measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Six groups store
+# LXJ-569/571/575/576/577/579: the 97 (u, 1-v) convention is right for 13 of the 20 arch groups (daco00
+# measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Seven groups store
 # their fixed atlas vertically flipped relative to the upright reading, so they must use raw
 # STM (u, v):
 #   * 103_house00 (LXJ-569): raw v samples the grey roof tile, 1-v the orange timber block;
@@ -65,13 +65,23 @@ GENERATOR = "LingXuJie 103 arch color exporter"
 #     With 1-v the column-head carved ornament was upside down (t7_before_p01.png); raw puts the
 #     ornament mark back at the top of the post and the top/bottom trim lines up as in reference
 #     01 (t7_after_p01.png).  The owner reported "门的左右两边明显贴图放倒了，还有最上下两块
-#     的纹理没对齐" (2026-12-27).  Not pillar00 - that is a different group (still unverified).
+#     的纹理没对齐" (2026-12-27).
+#   * 103_pillar00 (LXJ-579): owner's two Shipping crops showed the left/right gate rails' post
+#     caps and rail ends as pale cream/white, plus black holes either side of the 天安樓 plaque.
+#     PIE line trace of the cap pixels (after ignoring the login_tree00 collision) lands on
+#     MX_LZ_103_PILLAR00; hiding that actor removes both rails and the timber lintel together.
+#     Re-reading LXJ-578's own t8_pillar00_raw.png: RAW has wooden rail caps and a continuous
+#     timber lintel, while the flip_v "back" shot is the pale-cap + black-hole one.  LXJ-578 had
+#     described the two screenshots the wrong way round and marked pillar00 flip_v/verified;
+#     raw is the correct orientation.  (t8_pillar00_raw.png vs t8_pillar00_back.png; PIE
+#     line-trace Saved/scratch/lxj579/trace_pie_caps.py + hide test)
 # The orientation registry + audit gate is Assets/Map/scene103/103_arch_uv_orientation.json and
 # Tools/audit_arch_uv.py (all 20 groups; raw set here must equal the registry).
 # Measured by sampling the fixed DDS/PNG and by the rendered editor-viewport glyph correlation
 # (Saved/scratch/lxj571_match_glyph3.py).  Trying raw for all others brought back an orange
 # lantern row and turned the 酒 flag green, so this is per-texture, not a TIF/TGA format rule.
-RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00", "103_pillar01"}
+RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00", "103_pillar01",
+                "103_pillar00"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",
@@ -414,14 +424,15 @@ def build():
         "axes": {
             "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity "
                     "actor -> UE (clientX, -clientZ, clientY) cm",
-            "uv": "LXJ-569/571/575/576/577: 97 convention (u,1-v) for 14 slugs; 103_house00, "
-                   "103_door00, 103_door01, bukkung_01, 103_wall00 and 103_pillar01 are RAW (u,v) - "
+            "uv": "LXJ-569/571/575/576/577/579: 97 convention (u,1-v) for 13 slugs; 103_house00, "
+                   "103_door00, 103_door01, bukkung_01, 103_wall00, 103_pillar01 and 103_pillar00 are RAW (u,v) - "
                    "the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> "
                    "orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; "
                    "door01 raw -> upright 天安樓, 1-v -> upside-down; bukkung_01 raw -> grey roof "
                    "tiles + round eave caps, 1-v -> bottom green/pink brick band; wall00 raw -> "
                    "white plaster wall, 1-v -> green grass band/dark bottom; pillar01 raw -> post-head "
-                   "ornament at the top, 1-v upside down; daco00 1-v -> white 酒 flag, raw -> green "
+                   "ornament at the top, 1-v upside down; pillar00 raw -> wooden rail caps and timber "
+                   "lintel, 1-v -> pale caps + black holes; daco00 1-v -> white 酒 flag, raw -> green "
                    "leaf block). Full 20-group table: Assets/Map/scene103/103_arch_uv_orientation.json",
             "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals",
         },
