@@ -9,7 +9,7 @@
   },
   "axes": {
     "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity actor -> UE (clientX, -clientZ, clientY) cm",
-    "uv": "TEXCOORD_0 = (u, 1 - v) (same as old arch OBJ and MOD glTF export)",
+    "uv": "LXJ-569: 97 convention (u,1-v) for 19 slugs; 103_house00 is RAW (u,v) - the measured exception (house00 raw -> grey roof tile; 1-v -> orange timber block; daco00 1-v -> white 酒 flag, raw -> green leaf block; raw for the other 19 brought back an orange lantern row).",
     "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals"
   },
   "colors": {
@@ -296,7 +296,7 @@
       "slug": "103_house00",
       "texture": "103_house00",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_house00.gltf",
-      "gltf_sha256": "2f87ece89ee34641d0192e1bd5fc0d84297d51bd79f67a002542935c51724e53",
+      "gltf_sha256": "2592d4dfdbff915e1c6154936e328326f1a1d092e76485dea074238bcf82d29d",
       "gltf_bytes": 295799,
       "objects": [
         "Object2213",

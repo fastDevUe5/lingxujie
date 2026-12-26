@@ -1290,6 +1290,20 @@ def main(argv):
     if "--pilot" in argv:
         pilot_colored_arch()
         return
+    if "--reimport-arch" in argv:
+        # LXJ-569 one-group pilot: replace only the SM_LZ_103C_<SLUG> asset (<=12 assets, in editor).
+        index = argv.index("--reimport-arch")
+        slug = argv[index + 1] if index + 1 < len(argv) else ""
+        name = ARCH_BAKED_MESH_PREFIX + slug.upper()
+        path = asset_path(name)
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            log("%s: deleting old asset before re-import" % name)
+            unreal.EditorAssetLibrary.delete_asset(path)
+        mesh = import_baked_arch_mesh(slug)
+        log("LXJ569_REIMPORT_ARCH: %s %s mesh=%s" % (
+            slug, "PASS" if mesh is not None else "FAIL",
+            mesh.get_name() if mesh is not None else "none"))
+        return
     levels = ensure_level()
     if "--check" in argv:
         actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-569（character · 103 arch 的 V 翻转是错的：顶部「橙球灯笼倒」实为屋顶瓦件采样到橙木区）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`0cb137f`（LXJ-568 后；owner：「还是不对，请继续改进。灯笼好像倒了，错得很离谱」）。
 
 ## 唯一目标
@@ -72,4 +72,7 @@ bash Tools/log_scan.sh                                                       # R
 
 ## 结果（≤5 行）
 
-- 待填。
+- 根因：`103_house00` 的 V 翻错。PIE 采样屋顶橙球像素→deproject→ray-tri → `Object2204/2218@103_house00`；该点 STM `(u,v)=(0.77,0.86)` 在固定 DDS/工程 PNG 是**灰瓦 (172,159,156)**，而 97 的 `(u,1−v)` 采样到**橙木 (132,65,16)**。→「灯笼倒了」= 屋顶瓦件采到橙木块的错位，不是灯倒。
+- 修复：`Tools/prepare_creation_scene103_arch.py` 增 `RAW_UV_SLUGS={"103_house00"}`（仅该组用 raw `(u,v)`，其余 19 组保留 97 的 `(u,1−v)`，因为 raw 全组试过：daco00 的酒旗从白「酒」变绿叶、顶上也多出橙灯串）；重生成后 diff 只有 `103_house00.gltf` + `103_arch_colors.json` 的 uv 文案；builder 增 `--reimport-arch <slug>`；commandlet 删 20 SM 重导 + 重建三图 PASS。
+- 验证：`prepare --check` PASS；单组 raw house00 pilot 截图灰瓦回来；最终 `LXJ569_login_final3.png`（灰瓦+白「酒」+正常灯）；三 scene check PASS（含 568 的 baked/vertexcolor 断言）；`RunTests` 23/23，log_scan 0，preflight ready。
+- 盲区：只对 house00（raw 对）与 daco00（1−v 对）做了像素级验证；其余 18 组保留 97 约定（未逐组对照）。daylight/VL 光照盲区同 568；未打 Shipping。证据 `Docs/NEXT-SESSION.md` §611。

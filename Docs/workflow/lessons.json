@@ -1832,5 +1832,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L132",
+    "date": "2026-12-26",
+    "area": "character",
+    "title": "「灯笼倒了」是 103_house00 的 V 翻转错：用 deproject→ray→命中 object→UV→原贴图取样 定位，别把 97 的 UV 约定照搬到 103",
+    "evidence": "LXJ-568 全组 (u,1-v)：login 屋顶一排橙球。deproject PIE 像素→ray 全 28,803 三角形→命中 Object2204/2218 103_house00；STM UV (0.771,0.858) 在固定 DDS/PNG 是灰瓦(172,159,156)，glTF 的 (u,1-v)=(0.771,0.142) 是橙木(132,65,16)。单组 house00 raw → 灰瓦回来；全 20 raw → daco00 flag_03「酒」旗白→绿 (raw 落绿叶块，1-v 白旗)；TIF 4 组 flip 规则 → 招牌对了但橙灯串又出现。最终只 103_house00 例外 raw，其余 19 组保留 (u,1-v)。",
+    "rule": "改 UV/V 方向前先 deproject→ray→命中 object→插值 UV→在原始 DDS/PNG 取色；(u,v) vs (u,1-v) 可一眼分辨。不能从一组外推整组/格式：(全 raw→酒旗绿，TIF 分族→橙灯串)，逐材质实测后再提交。",
+    "check": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (47355 vcl records)",
+    "repro": "py Saved/scratch/lxj569_rays_scan.py -> py=165 obj=Object2204 slug=103_house00 (lantern pixel ray)",
+    "second_check": "bash Tools/uepy.sh Tools/login_scene_check.py -> PASS after final rebuild; screenshot LXJ569_login_final3.png",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

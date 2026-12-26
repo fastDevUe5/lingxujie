@@ -39,6 +39,12 @@ OUT_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "creation_scen
 MANIFEST_OUT = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 ARCH_JSON = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 GENERATOR = "LingXuJie 103 arch color exporter"
+# LXJ-569: the 97 (u, 1-v) convention is right for 19 of the 20 arch groups (daco00 measured:
+# 1-v shows the white 酒 flag; raw sampled the green leaf block).  Only 103_house00 is the
+# exception: raw (u, v) gives the grey roof tiles, while 1-v sampled the orange timber block and
+# the "upside-down lantern" look.  (Trying raw for the other 19 brought back an orange
+# lantern row, so this is a per-material exception, not a TIF/TGA rule.)
+RAW_UV_SLUGS = {"103_house00"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",
@@ -241,7 +247,9 @@ def build():
                             u, v = obj["uvs"][vi]
                             if not (math.isfinite(u) and math.isfinite(v) and abs(u) < 100 and abs(v) < 100):
                                 raise SystemExit("%s vertex %d: bad uv %r" % (obj["name"], vi, (u, v)))
-                            uvs.append([u, 1.0 - v])
+                            # LXJ-569: 97 convention (u, 1-v) for all but the measured house00
+                            # exception, which needs raw STM (u, v) - see RAW_UV_SLUGS.
+                            uvs.append([u, v] if slug in RAW_UV_SLUGS else [u, 1.0 - v])
                             r, g, b = color_channels(obj["colors"][vi])
                             colors.append([r / 255.0, g / 255.0, b / 255.0, 1.0])
                         out.append(mapped)
@@ -379,7 +387,10 @@ def build():
         "axes": {
             "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity "
                     "actor -> UE (clientX, -clientZ, clientY) cm",
-            "uv": "TEXCOORD_0 = (u, 1 - v) (same as old arch OBJ and MOD glTF export)",
+            "uv": "LXJ-569: 97 convention (u,1-v) for 19 slugs; 103_house00 is RAW (u,v) - the "
+                   "measured exception (house00 raw -> grey roof tile; 1-v -> orange timber block; "
+                   "daco00 1-v -> white 酒 flag, raw -> green leaf block; raw for the other 19 brought "
+                   "back an orange lantern row).",
             "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals",
         },
         "colors": {
