@@ -18127,3 +18127,44 @@ py Tools/retro.py check                      # RESULT: OK
 
 - **覆盖**：新 CHAR_SPOT/朝向/OrbitYaw 的 builder PASS + 场景 checker PASS；PIE 日志 `fixed shot yaw -10 ... character-yaw 260` 与 1286×760 截图；L_CharSelect 回归（camera 2624 未变）；编辑器视角恢复；C++ 23 tests、门禁。
 - **盲区**：同「结论」盲区；另 L_Login 登录前背景的复刻差异仍在（本轮未改），应作为下一张卡。
+
+## 610. LXJ-568 完成：根因——103 arch 丢了 103.vcl 顶点烘焙光 → 20 组彩色 glTF + M_LZ_103C_ARCH_Baked Unlit 三图重建（2026-12-26）
+
+### 结论
+
+- **LXJ-568 完成（character；owner 对 LXJ-567：「肯定没有找到根因，请仔细研究好原作，弄明白底层原因，再进行复刻」）——根因不是机位：103 arch 丢了 `103.vcl` 的顶点烘焙光，反而用自造 daylight。已接回并三场景重建。**
+  - **固定数据证据**：`103.map` **GX_LIGHT = 0**（无实时灯）；`103.vcl` 189,420 B = **47,355 条** ×4B，`parse_vcl` 恰好吃完 103.stm 361 对象 / 47,355 顶点（alpha 全 0xFF；`Saved/scratch/lxj568_vcl_probe.py` → `VCL_RECORDS=47355`）。VCL 不是全白：全局均值 RGB (208.4,198.3,182.6)；按材质 wall01 (153.7,135.0,107.0)、wall02 (166.7,149.2,121.8)、light00 (191.0,177.0,155.2)、pillar02 (192.8,179.8,159.3)、floor00 (181.8,167.9,141.8)、daco01 (196.4,183.3,162.3)。→ 原作的明暗/暖色在顶点色里。
+  - **原状（根因）**：旧 20 组 `103_arch_*.obj` 来自 `stm_exact` 纯几何；`lxj568_check_vcl_assets.py`：wall01/wall02/light00/pillar02/floor00/daco01 全 `has_vertex_colors=False`；`M_Moxiang_Building` 只有 2 节点（TextureSampleParameter2D + Constant）；builder `build_daylight` 却自选 Sun 7.5 / SkyLight 1.25 / SkyAtmosphere / HeightFog 4 件（非固定数据）→ 103.vcl 从未进 UE、用自造日光代替烘焙光。
+  - **修复**：新增 `Tools/prepare_creation_scene103_arch.py`（改自 `prepare_select_scene97_arch.py`、冻结 `103.stm` sha `44206aa0…` / `103.vcl` sha `3549ce54…`）→ 20 组单 primitive 带 `COLOR_0` glTF `Assets/Moxiang/ue_import/creation_scene103_arch/*.gltf`（20 个 3,284,072 B）+ `Assets/Map/scene103/103_arch_colors.json`；totals **47339v / 28803tri / 47355 vcl_records**；16 哨兵丢；2 个被引用的零法线（Object2248 v209/v210，只在零面积退化三角里）用同位置合法顶点 v106/v110 的法线补齐（`zero_normals_filled_from_coincident_vertex=2`）；8 winding anomaly 原样。8 组 VCL 全白（min=max=255）→ UE importer 优化掉 `has_vertex_colors=False`（乘白=不变）；其余 12 组 True。
+  - **builder**：`Tools/build_creation_scene.py` 新 `ARCH_BAKED_*` 常量；`import_baked_arch_mesh`（官方 Interchange glTF + `make_gltf_override`，无材质/无重算法线/无 Nanite）→ 20 `SM_LZ_103C_<SLUG>`；`ensure_baked_arch_material` → `M_LZ_103C_ARCH_Baked`（Unlit two-sided，9 节点：BaseTex^1/2.2 → ×VertexColor.RGB(Mask) → ×Gain(1.0) → Saturate → ^2.2 → Emissive；同 97 LXJ-537）；20 MIC `M_LZ_103C_<SLUG>`；`build_arch` 改用新 mesh/MIC，actor label 仍 `MX_LZ_103_<SLUG>`；旧 `SM_LZ_103_*`/`M_LZ_103_*` 原样保留。`--pilot` 分支只建 2 组（master+2 mesh+2 MIC=5 资产）做 pilot。
+  - **批处理 / 重启**：pilot（wall01 10tri、light00 12990tri，`has_vertex_colors=True`）→ `editor_restart.py --action close --reason "LXJ-568 commandlet: import 20 coloured 103 arch glTFs + baked materials (batch >12 assets)"`（18:34，ledger 3/60min）→ `bash Tools/build_charmake_scene.sh`（官方 pythonscript commandlet）→ `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)` → `EditorGuard -Action restart`（MCP 18:34:48，**新 editor pid 2756**）→ `SetupLayout` → `lxj540_restore_view` → `build_select_scene.py` → `SELECT_SCENE_BUILD: PASS` → `build_login_scene.py` → `LOGIN_SCENE_BUILD: PASS`。
+  - **checkers**：三个 scene check 加入根因回归断言（arch mesh 必须 `SM_LZ_103C_*`、material parent 必须 `M_LZ_103C_ARCH_Baked`、VCL 非全白组必须 `has_vertex_colors=True`）；三张图仍 PASS（select/login lights=4 未变，daylight 暂留）。`LXJ568_COLORED_ARCH: PASS colored=12 whitedropped=8 parents=20/20 problems=0`（母材质 9 节点/Unlit）。
+  - **PIE 观感**：`Saved/Screenshots/LXJ568_charmake_baked.png`（1,126,675 B，1286×760，暖棕烘焙室内，比 LXJ-567 的日光/洗白版更接近 07 原作）、`LXJ568_login_baked.png`（1,607,480 B，服务器列表：樱花/暖色回来了，酒旗由缺图绿→「酒」白旗）、`LXJ568_select_baked.png`（1,253,406 B）。这是数据根因修正后的可见变化，不是逐像素结论。
+  - **门禁**：`py Tools/prepare_creation_scene103_arch.py --check` → `CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)`；三个 scene check PASS；`RunTests.ps1` 23/23 18:37:48；log_scan 0 / preflight ready / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill --check up to date / retro check OK；收尾恢复 L_CharSelect 62 actors camera 2624,-1853,156（pid 2756）。新增 retro **L131**（character，documented，measured：背景不像先查固定数据的光照输入再动机位）。
+- **官方机制三问**：① 原作机制 = D3D8 固定管线 `D3DTOP_MODULATE`（纹理字节 × 顶点色字节，97 LXJ-537 已用固定渲染器证据）；UE 官方机制 = 带 `COLOR_0` 的 glTF 经官方 Interchange glTF 导入（`GLTFMeshFactory` 写 StaticMesh 顶点色）、`UMaterial` Unlit + Emissive + `VertexColor` 节点；② 名字 = `SM_LZ_103C_<SLUG>`、`M_LZ_103C_ARCH_Baked`、`M_LZ_103C_<SLUG>`、`unreal.MaterialExpressionVertexColor`、`M_Moxiang_Building`（旧，不改）；③ 差 = 旧 OBJ 没顶点色 + 受光母材质 + 自造 4 灯；改成 VCL 彩色 glTF + 烘焙 Unlit（arch 不再受日光影响）。
+- **盲区**：`GX_LIGHT 0` 只证明 103 无实时灯数据；原作 **VL 动态对象（角色、36 login 道具）** 的 ambient 语义（固定渲染器 init 0xFF202020 但 103 角色截图很亮是否另设未知）无固定证据 → 本卡保留 daylight 4 件只给角色/道具（arch 已 Unlit 不受它影响），**不宣称 VL 光照/角色亮度已解决**；8 组 VCL 全白的 has_vertex_colors=False 是 importer 优化（语义乘白）；未逐像素对照 owner 01/07；未重打 Shipping（仍 LXJ-565 旧代码）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                         # PREFLIGHT: ready
+py Tools/prepare_creation_scene103_arch.py --check            # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py   # SELECT_SCENE: PASS ... actors=62（含 SM_LZ_103C_*/M_LZ_103C_ARCH_Baked/vcol 断言）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py    # LOGIN_SCENE: PASS ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj568_colored_assets_check.py  # LXJ568_COLORED_ARCH: PASS colored=12 whitedropped=8 parents=20/20 problems=0
+powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 failed=0 / ALL TESTS PASSED
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+```
+
+- 证据：`Assets/Map/scene103/103_arch_colors.json`（20 组，vcl/color_min/max/mean、零法线/哨兵计数）；`Saved/scratch/lxj568_vcl_probe.py`、`lxj568_vcl_stats.py`、`lxj568_check_vcl_assets.py`、`lxj568_colored_assets_check.py`（探针均只读）；`Saved/scratch/lxj568_{build_select,build_login}_out.txt`、`lxj568_select_scene_check_out2.txt`、`lxj568_login_scene_check_out2.txt`、`lxj568_charmake_scene_check_out2.txt`；`Saved/Logs/charmake_scene.log`（commandlet PASS）；`Saved/Screenshots/LXJ568_*_baked.png`。
+- 本轮 explorer：`lxj568_pilot.py`（`--pilot`）、`lxj568_load_login.py`（只 load level）、截图 raw 在 `Saved/scratch/lxj568_*_raw.json`。
+
+### 覆盖与盲区
+
+- **覆盖**：103.stm↔103.vcl 一一对应、逐材质均值；旧资产读回（无色/2 节点）→ 新 20 组 glTF 含 COLOR_0、20 SM_LZ_103C_*、20 MIC→M_LZ_103C_ARCH_Baked、12 非白组 has_vertex_colors=True、8 全白组可解释；三图重建 PASS + 读回断言；PIE 三张截图；23 tests + 全门禁。
+- **盲区**：同「结论」盲区：daylight 仍留（VL 角色/道具光照未证明），未逐像素，未打 Shipping。LXJ-567 的机位（3423,-2273 / OrbitYaw −10 / CharYaw −100）保留未回滚，本卡只改渲染数据与材质。
+
+### 附：本轮 research 过程
+
+- 先做只读：`lxj568_vcl_probe.py`（47,355=47,355）、`lxj568_vcl_stats.py`（逐材质 VCL 均值）、`lxj568_check_vcl_assets.py`（has_vertex_colors False + 2 节点）、读 103.map GX_LIGHT 行（0）→ 定位根因；再用 97 LXJ-537 的成熟机制；期间发现 103 特有：18 个零法线（2 被引用、在零面积退化三角）、8 组全白、8 winding anomaly；逐项有记录不掩盖。
