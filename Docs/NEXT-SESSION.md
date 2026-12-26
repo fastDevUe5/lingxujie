@@ -17892,3 +17892,119 @@ bash Tools/log_scan.sh
    仍 blocked（研究区）。
 
 > 备注：本轮新增 USTRUCT，走「合法关编辑器 → UBT → EditorGuard 重启 → SetupLayout」；新 editor pid **9696**。
+
+## 606. LXJ-564 完成：启动器「进入游戏」→ 打包客户端 → L_Login → 登录 → 建角 → 选角 → 世界（2026-12-26）
+
+### 结论
+
+- **LXJ-564 完成（启动器「进入游戏」→ 打包客户端 → L_Login → 世界，owner 2026-12-26：「我现在在登陆窗口点进入游戏还不能进入客户端，请把链路环节打通。然后继续」）**：
+  接 §605。整条链在**打包 Shipping 客户端**里用真实 OS 鼠标/键盘走通（不是编辑器 PIE）：
+  launcher → L_Login 服务器列表 → 连接 → 登录 → 二级密码 → 确认 → L_CharMake → 创建 → L_CharSelect → 连接 → LingXuJie 世界。
+  - **`Launcher/LXJLauncher.cpp`**：`进入游戏` 点击 / Enter → `StartGameClient` → `CreateProcessW` 启动
+    `..\Saved\Package\Shipping\Windows\LingXuJie.exe`（其次 Development；`LXJ_CLIENT_EXE` 可覆盖）；参数
+    `-windowed|-fullscreen -ResX=w -ResY=h -ForceRes -NoSplash` 由界面选项给（`GameEngine.cpp:291/296/326-327/414`）；
+    已有 `LingXuJie*.exe` 进程时不重复拉起；每次尝试追加 `Saved\Logs\launcher.log`（`launch ok pid=… exe=… args=…`）；
+    找不到 exe → toast + MessageBox；`LXJ_CLIENT_EXTRA_ARGS` 测试用附加参数。`Launcher\build.ps1` → **BUILD_OK 1,023,488 B**。
+  - **入口**：`Config/DefaultEngine.ini` `GameDefaultMap=/Game/Maps/L_Login.L_Login`（`EditorStartupMap` 仍 `L_Character`）。
+    Shipping 的 `appGetStartupMap` 清空命令行（`UnrealEngine.cpp:14041-14045`），所以入口必须走默认地图；
+    `Config/DefaultGame.ini` `+MapsToCook` 加 `L_Login/L_CharMake/L_CharSelect/LingXuJie`（重打后
+    `Manifest_UFSFiles_Win64.txt` 四条全在），`+DirectoriesToAlwaysCook` 加前端 `LoadObject` 看不到的目录：
+    `/Game/UI`、`/Game/Input`、`/Game/Replica/Audio/Loose/interface`、`/Game/Replica/AudioEvent`、
+    `/Game/Moxiang/Skeletal/CreationParts{,W}`、`CharMakeWeapons`、`Characters`、`/Game/Characters/Replica`。
+    `Tools/audit_scene_isolation.py` 断言改为 L_Login → `RESULT: 0 problem(s)`。文档 `SCENE-ARCHITECTURE.md`、
+    `UE5-PROJECT-CONFIG.md`（补状态行）、`LAUNCHER.md`、`Launcher/README.md` 同步。
+  - **实测断点（必须记）**：首轮重打后 `launcher` 点击成功、客户端落在服务器列表，但**真实窗口里点「连接」/第 2 行都没反应**：
+    `GetCursorInfo flags=0 hCursor=None`（默认 `APlayerController` 在 Login/Select 没有鼠标光标/UI 输入模式；之前 PIE 的
+    SlateInspector 直点绕过）。`Enter` 能切 L_CharMake（LoginGameMode 轮询键路径）→ 证明是鼠标输入层。修复：
+    `Source/LingXuJie/LXJFrontEndModes.cpp` 匿名空间 `EnsureFrontEndUiInput(APlayerController*)`（`FInputModeGameAndUI` +
+    `SetLockMouseToViewportBehavior(DoNotLock)` + `SetHideCursorDuringCapture(false)` + `SetShowMouseCursor(true)`，与
+    `LXJCharMakeController` 同一套），在 `ALXJLoginGameMode::Tick` 与 `ALXJSelectGameMode::Tick` 拿到 PC 后调用。
+    **只改 .cpp** → `live_compile.ps1` 14:58:42 请求 / **14:58:59 Live coding succeeded** / 14:59:00 result，无 UCLASS 布局变。
+  - **合法重启/重打（2 次 close）**：`editor_restart.py --status` 14:53 时 1/60min（13:52 已过期）→
+    14:53:20 `--action close --reason "LXJ-564 packaging: rebuild Shipping client with L_Login entry map + front-end cook list"`
+    → `Package.ps1 -Config Shipping` 14:54:58 exit 0（cook `Success - 0 error(s), 6 warning(s)`）→ `EditorGuard -Action restart`
+    14:55:18 → MCP 14:55:33 → `SetupLayout` + 恢复 L_CharSelect（pid 12496）。修输入模式后：
+    14:59:51 再 close（`packaging round 2: ... input mode (cursor)`）→ 15:01:16 exit 0 → restart 15:01:20 → MCP 15:01:35 →
+    **新 pid 11988** → SetupLayout → 恢复 L_CharSelect 62 actors camera 2624,-1853,156 → select_scene_check PASS。
+    最终 `--status`：`restarts in the last 60 minutes: 3 (limit 3)`（14:08 LXJ-563、14:53:20/14:59:51 LXJ-564）。
+  - **实测（第二轮 Shipping，15:02–15:04）**：`lxj564_drive.py --no-extra-log` → launcher click (client 980,530) →
+    `Saved/Logs/launcher.log`: `2026-12-26 15:02:15 launch ok pid=6292 exe=...\Saved\Package\Shipping\Windows\LingXuJie.exe
+    args="...\LingXuJie.exe" -windowed -ResX=1440 -ResY=900 -ForceRes -NoSplash` → `UnrealWindow` pid 6664、client 1440×900 →
+    截图 `Saved/Screenshots/LXJ564_launcher_click_server_list.png`（103 天安楼 + 服务器列表 4 行，不是兰州世界）→
+    `GetCursorInfo flags=1` → 系统 SendInput 鼠标点 连接 → 登录对话框（`LXJ564_click_connect_dialog.png`）→ 点 登录 →
+    二级密码（`LXJ564_click_login_second_password.png`）→ 点 1/2/3/4 → 输入框 `****`（`LXJ564_second_password_1234.png`）→
+    确认 → L_CharMake（`LXJ564_confirm_to_charmake.png`）→ 名称框 SendInput Unicode `tester`
+    （`LXJ564_charmake_typed_name.png`）→ 创建 → L_CharSelect 槽 `tester`（`LXJ564_charmake_commit_to_select.png`）→
+    连接 → LingXuJie 世界（`LXJ564_enter_world.png`，HUD/角色可见）。
+  - **规模/产物**：Shipping exe 第二轮 172,993,024 B（一轮 172,992,512 B）；四张 umap 在 cook manifest；
+    cook 6 warnings = 3 个 `/Game/Moxiang/Skeletal/Characters/m_character_stand/Materials/` 旧材质
+    （`M_LowSet_Armor_uvswap`、`M_LowSet_Armor_rot90`、`M_Char_m_moomyung_dds`）SM6 编译失败→Default Material，
+    未修（列入盲区）。`launcher.log` 三次 `launch ok`：14:17:15（旧包预检 pid=14948）、14:56:15（一轮 pid=20016）、
+    15:02:15（二轮 pid=6292）。
+  - **过程偏差**：14:59:39 有一次 `editor_restart.py --action close --reason "...after live compile"` 被拒（reason 里含
+    compile 字样，工具提示用 live_compile），当时链式命令没查 exit code 又跑了 Package.ps1 → 编辑器还开着，build 阶段
+    `Editor target build failed (6)`（Package.ps1 已先删旧 Shipping 目录）；随后用不含 compile 的 packaging 理由
+    重新 close → 重打成功。已加 retro L128（workflow，documented）；输入模式根因加 L127（character，enforced）。
+  - 文档：`Docs/LAUNCHER.md` 新「LXJ-564」节、`Launcher/README.md`、`Docs/SCENE-ARCHITECTURE.md` 入口图段、
+    `Docs/UE5-PROJECT-CONFIG.md` 两行+状态行、`Docs/LEARNING-INDEX.md` 一行、本 §606；`Docs/WORKFLOW-CORE.md`/`lessons.json`
+    经 `retro.py report` 重生成。
+- **官方机制三问**：① 机制 = `CreateProcessW`（Win32 启动子进程）；UE 窗口参数走 `FParse`：`-windowed/-fullscreen`
+  （`GameEngine.cpp:291/296`）、`-ResX/-ResY`（`:326-327`）、`-ForceRes`（`:414`）；客户端入口由 `GameDefaultMap`
+  （`UGameMapsSettings`；`appGetStartupMap`，`UnrealEngine.cpp:14033-14058`）决定；cook 清单是
+  `UProjectPackagingSettings` 的 `MapsToCook` / `DirectoriesToAlwaysCook`；前端 UI 输入是
+  `APlayerController::SetInputMode(FInputModeGameAndUI)` + `SetShowMouseCursor(true)`（同 LXJCharMakeController）。
+  ② 名字 = `StartGameClient` / `CreateProcessW` / `GameDefaultMap` / `MapsToCook` / `DirectoriesToAlwaysCook` /
+  `EnsureFrontEndUiInput` / `FInputModeGameAndUI` / `SetShowMouseCursor`；③ 差 = LXJ-559/560 的进入游戏只是 toast，
+  且原默认图=世界、原 Login/Select 无 UI 输入模式；本块三处都改了（并重打 Shipping）。
+
+### 验证（可复制）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
+# 实测：BUILD_OK: C:\Users\tk\Desktop\lingxujie\Launcher\LXJLauncher.exe (1023488 bytes)
+py Saved/scratch/lxj564_check_config.py
+# 实测：LXJ564_CONFIG: PASS（GameDefaultMap=L_Login.L_Login EditorStartupMap=L_Character.L_Character MapsToCook=4 DirectoriesToAlwaysCook=10）
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+& 'C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe' Saved/scratch/lxj564_drive.py --no-extra-log
+# 实测：POST click 1 1 → launcher.log launch ok pid=6292 → GAME_WINDOW hwnd 526126 pid 6664 → SHOT 1440x900
+#       Saved/Screenshots/LXJ564_launcher_click_server_list.png（服务器列表）
+# 然后（打包客户端窗口 client 坐标，SendInput 系统鼠标/键盘）：
+#   lxj564_client_click.py 665 611 → LXJ564_click_connect_dialog.png
+#   lxj564_client_click.py 681 472 → LXJ564_click_login_second_password.png
+#   lxj564_client_click.py 781 412 723 383 781 383 664 383 → LXJ564_second_password_1234.png（****）
+#   lxj564_client_click.py 764 511 → LXJ564_confirm_to_charmake.png（L_CharMake）
+#   （点 1268,411）lxj564_type.py tester → LXJ564_crop_name_typed.png（tester）
+#   lxj564_client_click.py 1226 762 → LXJ564_charmake_commit_to_select.png（L_CharSelect，槽 tester）
+#   lxj564_client_click.py 1306 675 → LXJ564_enter_world.png（LingXuJie 世界，HUD/角色可见）
+#   GetCursorInfo：修前 flags=0 → 修后 flags=1（Saved/scratch/lxj564_input_probe.py）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/audit_scene_isolation.py
+# 实测：OK ... GameDefaultMap: /Game/Maps/L_Login.L_Login (expected ...) ... RESULT: 0 problem(s)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect ... actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading
+py Tools/retro.py check
+# RESULT: OK（lessons 128）
+```
+
+### 覆盖与盲区
+
+- **覆盖**：启动器真正的鼠标点击 → CreateProcessW 启动 Shipping 客户端（launcher.log pid/args、新 UnrealWindow）；
+  GameDefaultMap=L_Login + 4 张 MapsToCook 进了 cook manifest；DirectoriesToAlwaysCook 覆盖前端 LoadObject 资源；
+  修复 Login/Select 的真实客户端鼠标输入后，整条链（服务器列表→登录→二级密码→建角→选角→世界）在**打包客户端**
+  用 OS 级鼠标/键盘逐个点击截图验证；L_CharSelect/login scene check PASS；log_scan 0；preflight/audit_tooling/audit_data/
+  harvest_skill/retro check 均过。
+- **盲区**：仍本地复刻（不联网/不验证账号/不下载更新）；只在 1440×900 -windowed -ForceRes 测；其它分辨率/全屏未目测；
+  cook 6 个 warning：3 个旧 `m_character_stand` 材质 SM6 编译失败→Default Material 未修（未确认原包是否已有）；
+  「选角连接进入世界后的玩家外观」仍是既有 blocked（截图可见角色/HUD，但未与原始逐像素对照）；输入名称用 ASCII `tester`，
+  IME/中文输入未测；`LAUNCHER` 的透明度/控件回归未在本轮逐张重跑（未改绘制代码）；Shipping 不开 UE 日志，
+  证据靠截图 + launcher.log + GetCursorInfo + 窗口探测。
+- **下一步候选（按可靠性排序）**：1) `character` 继续余项（仍 blocked：气泡文字/字体、名称检测/重名 LXJ-542、创建面板取消语义
+  LXJ-549、选角进世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook 完整回归），新建卡后再做；
+  2) `audio` 运行时规则仍 blocked（LXJ-563 只落数据表）；3) 可考虑小卡：修 `/Game/Moxiang/Skeletal/Characters/m_character_stand`
+  的 3 个 SM6 材质 warning（如属旧资产，先确认是否原包已有）。
