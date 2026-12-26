@@ -16977,3 +16977,103 @@ py Tools/retro.py check       # 实测：RESULT: OK（lessons: 126）
 4. `character` 仍 blocked：气泡文字/字体（Helper_Msg.bin AES、`#FONTIDX 2`）、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549：主 exe/账号持久化证据缺失）、
    选角「连接」进入世界后的玩家外观（创建骨架与玩家骨架不统一）、多角色 5 槽/删除/持久化（无账号/持久化服务）、打包/cook。
    （`video_playback` 仍按 owner 12-15 决定搁置，不列候选。）
+
+## 596. LXJ-554 完成：owner 登录前 8 张截图对照 → L_Login 改按固定 103 室外重建（2026-12-26）
+
+### 结论
+
+- **LXJ-554 完成（owner 登录前 8 张截图对照 → `L_Login` 改按固定 103 室外重建）**：
+  - owner 2026-12-26 给 8 张「登录前」原作截图（启动器、服务器列表、连接、二级密码、选角×2、创建×2）。原附件 sha256：
+    `14c8feeb…`（服务器列表）/ `8b2f12c2…`（连接）/ `3b40f338…`（启动器）/ `a3b0420f…`（二级密码）/ `fe2b8dfb…` / `14b6aea3…`
+    / `0ec0dd72…` / `f566d44e…`。已 LFS 入库 `Docs/reference/login_flow/01_server_list.png` … `08_charmake_female.png`，
+    逐张 sha256/bytes/尺寸/观察文案 → `Assets/UI/login_flow/screenshots.json`；对照全文 → `Docs/CREATION-SCENE-RESEARCH.md` §50。
+  - **对照裁决**：01 服务器列表 / 02 连接 / 04 二级密码的背景都是**固定 103 天安楼室外**（樱花树、酒旗、木车、两匹马、天安楼匾），
+    不是 LXJ-552 用 94 图搭的金色浮岛。94 的依据是台服源码 `MainTitle.cpp InitMap(94)`；LXJ-540 已定「owner 截图优先、台服源码不作
+    依据」。→ 按 103 室外重建 `L_Login`；94 的资产/数据/工具留档不动（`Assets/Map/scene94/*`、`Saved/LoginScene94/*`、
+    `prepare_login_scene94*.py`、`build_login_scene94.*`）。
+  - **截图里的其余 UI 差异（本卡没做，记候选/blocked）**：owner 登录界面有顶部/底部登录条 + 右上 16+ CADPA 徽标（未加）；连接面板
+    是新版：对话框上方「游戏官网 / 账号注册」、框内「保存账号」勾选、取消可用（现行 `ULXJLoginWidget` = `IDDlg.bin` 旧版：无这些、
+    取消 disabled）；**服务器列表**（标题/服务器名称/4 行/连接退出）未做；**二级密码**数字键盘未做；**启动器**（1142×658）未做。
+    固定脚本 `IDDlg_N.bin` / `ServerListDlg.bin` / `NumberPad.bin` / `CodeDlg.bin` 均为 `unknown_aes_key_version_15042016`（blocked），
+    只能按 owner 截图观察（`IDDlg.bin` 可解的是旧版，`NewCharSelect.bin` 可解=4 槽；本次 owner 选角截图显示 5 槽 → 现行
+    `CharSelectDlg.bin` 5 槽对得上）。
+  - **实现**：
+    - `Tools/build_creation_scene.py` 加 `LOGIN_MODE = "--login"`：`LEVEL=/Game/Maps/L_Login`、
+      `GAME_MODE_PATH=/Script/LingXuJie.LXJLoginGameMode`、复用 103 的 20 arch + 36 login 道具 + `M_LZ_103_GroundTile` 地形 +
+      4 件日光、不建 preview stand-in；`build_daylight(sun_yaw=35.0)` 参数化，login 传 `LOGIN_SUN_YAW=-55`（pitch -42 / 强度 /
+      颜色不变；原 yaw 35 让门楼正处在背光面＝LXJ-504 盲区，owner 截图里门楼正面暖光）；
+      `build_login_camera()` → `LoginSceneCamera`（CameraActor）：eye `(18971,-2070,410)`、yaw -90、pitch 8.4、FOV 70、
+      `auto_activate_for_player=PLAYER0`；保存后设编辑器视口到 login 机位并打印
+      `LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True camera=1 saved=True problems=0)`。
+    - 机位来源：owner 截图 1440×900 像素对位（屋顶 ~y96、门槛 ~y758、门宽 ~280px、酒旗左/马右）→
+      `Saved/scratch/lxj554_try_cam.py` 用 `CaptureViewport(captureTransform)` 试拍候选（a_p8 → b_p10 → d_back2070），
+      用 90° 的视口截图中心裁切模拟 70° 再对比；最终写入 CameraActor 的数值。**不是固定数据相机**（`103.map` 无相机字段）。
+    - 新增 `Tools/build_login_scene.py` 包装（同 `build_select_scene.py`：设 `sys.argv=[..., "--login"]`、恢复 argv、重载 prop plan 模块）。
+    - `Tools/login_scene_check.py` 改为 103 口径（从 `select_scene_check.py` 派生）：level L_Login / mode `LXJLoginGameMode` /
+      62 actor（20 arch + 36 props + terrain + 4 lights + camera）/ 20 arch 标签 / 36 道具摆位·姿态·动画·MIC / 地面材质 4 贴图 /
+      4 灯 / `LoginSceneCamera` eye→target 的 yaw/pitch、FOV 70、PLAYER0 / 禁 `MX_LZ_94_*` 与 preview 残留。
+      `LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4 camera=LoginSceneCamera(PLAYER0) actors=62`
+      + `INFO anim=11/11 static=25/25 prop_ok=36 mesh_ok=1/1 skel_mesh_ok=7/7`。
+    - 文档：`Docs/CREATION-SCENE-RESEARCH.md` §50、`Docs/CREATION-PLAN.md` LXJ-554 条、`Docs/SCENE-ARCHITECTURE.md` 3.1
+      `L_Login` 行、任务卡 done；新 `Docs/reference/login_flow/*.png` + `Assets/UI/login_flow/screenshots.json`。无新 lesson。
+- **官方机制三问**：① 机制 = 同一 `build_creation_scene.py` 数据驱动重建 + 官方 `ACameraActor`（`auto_activate_for_player=PLAYER0`）
+  固定机位 + `DirectionalLight` 参数化 + `ULevelEditorSubsystem.save_current_level`；② 名字 = `LOGIN_MODE`、`build_login_camera`、
+  `LoginSceneCamera`、`LOGIN_SUN_YAW`、`unreal.CameraActor`、`CameraComponent.field_of_view`、`AutoReceiveInput.PLAYER0`、
+  `LOGIN_SCENE_BUILD`、`LOGIN_SCENE`；③ 差 = LXJ-552 的 L_Login 是 94 金色浮岛（4 actor、unlit、无灯），现在 = 103 室外 62 actor
+  （20 arch + 36 login 道具 + 瓦片地面 + 4 日光），与 `L_CharSelect`/`L_CharMake` 同一套 103 资产。
+
+### 验证（可复制）
+
+```bash
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+bash Tools/uepy.sh Tools/build_login_scene.py
+# 实测：cleared 4 actor(s) → arch: 20 of 20 103 group(s) placed (20 textured) → props: 36 of 36 placed (anim=11/11 static=25/25;
+#       1 static meshes, 7 animated meshes, 7 MICs, 0 created meshes, 0 created MICs, 0 created anims, 0 problems) →
+#       daylight: sun (yaw -55.0 pitch -42) + sky atmosphere + sky light + fog →
+#       login camera LoginSceneCamera at (18971, -2070, 410) yaw -90.0 pitch 8.4 fov 70 auto_activate=True →
+#       saved /Game/Maps/L_Login (saved=True) → LOGIN_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25
+#       terrain=True camera=1 saved=True problems=0)
+bash Tools/uepy.sh Tools/login_scene_check.py
+# 实测：LOGIN_SCENE: PASS failures=0 | level=L_Login mode=LXJLoginGameMode arch=20/20 props=36/36 lights=4
+#       camera=LoginSceneCamera(PLAYER0) actors=62
+#       INFO anim=11/11 static=25/25 prop_ok=36 mesh_ok=1/1 skel_mesh_ok=7/7
+# PIE：StartPIE {"options":{"bSimulate":false,"playMode":"PlayMode_InEditorFloating","warmupSeconds":3}}
+bash Tools/uepy.sh Tools/login_panel_check.py
+# 实测：LOGIN_PANEL: PASS failures=0 | INFO dialog 197x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码;
+#       editboxes id(visible)/pwd(secret); buttons login enabled, cancel disabled |
+# SlateInspector Snapshot {"ref":""} → PIE 窗 w5 → Screenshot {"ref":"w5"} → Saved/Screenshots/LXJ554_login_pie.png
+#       （1,835,476 B，1286×760：天安楼门楼居中、樱花树、酒旗/木车左、马右、暖光正面；连接面板居中）
+bash Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+bash Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4
+#       camera=SelectSceneCamera(PLAYER0) actors=62
+bash Tools/uepy.sh Tools/charmake_scene_check.py
+# 实测：CHARMAKE_SCENE: PASS failures=0（actors=65 preview=True）
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+powershell -ExecutionPolicy Bypass -File Tools/Status.ps1
+# 实测：editor pid 14896 / /Game/Maps/L_CharSelect 62 actors / camera 2624,-1853,156 / windows none
+```
+
+### 覆盖与盲区
+
+- **覆盖**：8 张 owner 截图 LFS 入库 + sha256/bytes/观察清单；`L_Login` 103 室外 62 actor 读回（arch 20 / 道具 36 姿态动画 /
+  地面材质 4 贴图 / 4 灯 / 相机 eye·yaw·pitch·FOV·PLAYER0 / `LXJLoginGameMode` / 无 94 残留）；浮窗 PIE `LOGIN_PANEL: PASS` +
+  `LXJ554_login_pie.png` 截图（构图与 owner 01 一致）；`select_scene_check` / `charmake_scene_check` 回归 PASS；恢复 `L_CharSelect`
+  62 actors camera 2624,-1853,156；`log_scan RESULT 0`；`preflight ready`。
+- **盲区**：登录机位/FOV/日光 yaw 是 owner 截图构图测量 + 候选试拍（`103.map` 无相机字段），**未逐像素对齐**；owner 截图 UI 本卡未做
+  （登录条 / 16+ 徽标 / 保存账号 / 游戏官网 / 账号注册 / 服务器列表 / 二级密码 / 启动器）；`IDDlg_N.bin` / `ServerListDlg.bin` /
+  `NumberPad.bin` / `CodeDlg.bin` 固定脚本 blocked（未知 AES key 15042016），只能靠 owner 截图观察；94 的旧相机/5 行零变换讨论
+  保留在 §48/§49；未做打包/cook。
+
+### 下一步候选（按可靠性排序）
+
+1. `character`：登录条 + 16+ CADPA 徽标（复用 `T_LoginBarTop/Bottom`；16+ 图源需在固定 `Image` 里找）；登录新控件
+   （保存账号 / 游戏官网 / 账号注册；`IDDlg_N.bin` blocked，只能截图量）。
+2. `character`：服务器列表对话框（owner 01：标题「服务器列表」、表头「服务器名称」、4 行服务器、连接/退出；`ServerListDlg.bin` blocked）；
+   二级密码数字键盘（owner 04；`NumberPad.bin` blocked）；启动器（owner 03，`skin.txt` 8 控件 + htmlview，独立程序）。
+3. `mp3_playback`：`Docs/tasks/LXJ-462-mp3-pcm-import.md` 已 ready 未开工；`audio_event_mapping`：研究区 ready、尚无卡。
+4. 仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义/再进创建预填（LXJ-549）、选角「连接」进入世界后的
+   玩家外观、多角色 5 槽/删除/持久化、打包/cook。
