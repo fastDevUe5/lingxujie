@@ -17780,3 +17780,115 @@ bash Tools/log_scan.sh
 3. 更正：`mp3_playback`（LXJ-462，`798959a`）2026-12-12 已完成；`video_playback` LXJ-463 探针完成但 owner 2026-12-15 搁置 —— 都不再是 ready 候选。
 
 > 备注：本轮是 UCLASS 布局变，因此按硬规则走「合法关编辑器 → UBT → EditorGuard 重启 → SetupLayout」，不是 Live Coding；新的 editor pid 是 15380。
+
+## 605. LXJ-563 完成：SoundList SNDIDX + BEFF #SOUNDNUM 落成官方 UDataTable（1,675 + 5,763 行，2026-12-26）
+
+### 结论
+
+- **LXJ-563 完成（audio_event_mapping，owner「继续」）**：接 §604 候选 1，把研究区 4AD 已解码的 **SoundList 1,675 行
+  SNDIDX→文件映射** 与 **3,229 份已知密钥 BEFF 的 5,763 条 `#SOUNDNUM` 引用** 落成 UE 官方 `UDataTable`（新
+  `FTableRowBase` 行结构 + `DataTableFactory` + `FillDataTableFromCSVFile`），不接播放、不声明运行语义。
+  - **`Source/LingXuJie/LXJSoundTable.h`（新，USTRUCT 布局变）**：`FLXJSoundListRow`（`SndIdx, File, Loop, Streaming,
+    MinDistance, MaxDistance, Volume, Resolution, SourceIdentity, AssetPath, AssetState`）与 `FLXJSoundEventRow`
+    （`Seq, Beff, SndIdx`），均 `USTRUCT(BlueprintType) : public FTableRowBase`；**无 UFUNCTION / 无逻辑**。
+  - **`Assets/Audio/SoundList.csv`（1,675 行，160,646 B，sha256 `66b39fed…5e0d20`）/ `SoundEvents.csv`（5,763 行，
+    307,063 B，sha256 `697f70e3…48c3829`）**：文本真源，入库。
+  - **`Tools/build_audio_event_tables.py`（新）**：复核 4 个研究输入 sha256（两份 ledger `b9c74b43…`/`d070ef06…`，
+    report `07438a59…`，validation `a9254c17…`）→ 从 ledger 生成 CSV → `--check` 逐字段比对 → uepy 内
+    `DataTableFactory`（`factory.set_editor_property("struct", unreal.LXJSoundListRow.static_struct())`）+ `create_asset`
+    → `DataTableFunctionLibrary.fill_data_table_from_csv_file(table, csv, struct)` → `save_loaded_asset`。已存在就 load 再回填。
+    `AssetPath` 由 `resolved_identity` 按 LXJ-455/462 的命名规则导出（Loose 474 wav + Mp3 14 mp3 = 488 条有资产），
+    并与 `Saved/ReplicaAudio{,-*}/assets.jsonl` 的 479 条 `identity→object_path` 对账一致；2 条 excluded 留空。
+  - **新资产**：`/Game/Replica/AudioEvent/DT_SoundList`（1,675 行，行名 `0`..`1674`，701,180 B）、
+    `/Game/Replica/AudioEvent/DT_SoundEvents`（5,763 行，行名 `EV0000`..`EV5762`，900,574 B）；`FTableRowBase` 行结构
+    读回 `LXJSoundListRow`/`LXJSoundEventRow`。**放在 `/Game/Replica/AudioEvent`，不放进 `/Game/Replica/Audio`**
+    （那里是 LXJ-455/462 的 SoundWave 根，既有按根/计数的审计）。
+  - **`Tools/audio_event_table_check.py`（新，只读）**：UE 内 `get_data_table_column_as_string` 逐列与 ledger 派生行
+    全相比（DT_SoundList 11 列 × 1,675 行；DT_SoundEvents 3 列 × 5,763 行；含行名、顺序/重复），`SndIdx`==行名、事件
+    `SndIdx` 全在 DT_SoundList（outside=0）；488 条 `AssetPath` 逐个 `unreal.load_asset` 且 `isinstance(..., SoundWave)`
+    且 object_path 相等；state 分布 asset=488 / source_excluded=2 / missing_source=267 / null_placeholder=918。
+  - **计数**：SoundList resolution = resolved_path 488 / resolved_basename 2 / missing 267 / null_placeholder 918；
+    原值分布 loop 0:1657 1:18、streaming 0:1658 1:17、min_distance 1500:1658 0:17、max_distance 7000:1650 8000:8 0:17、
+    volume 0:937 1:738。引用的目标：resolved 5,578（其中 **57 条指向 excluded 191/403**）、missing 79、null 106；
+    引用 distinct `(beff,sndidx)` 5,687（68 对 ×2、4 对 ×3 = 76 条重复，**按原序保留 5,763 行不去重**）；unique sndidx 399、
+    unique BEFF 2,471。
+  - **合法 UBT 重启（一次，USTRUCT 布局变）**：`editor_restart.py --status` 1/60min → 14:08:07
+    `--action close --reason "LXJ-563 class layout change: new FLXJSoundListRow/FLXJSoundEventRow USTRUCTs for the SoundList event DataTables"`
+    → `bash Tools/build_all.sh --skip-level` → **`Result: Succeeded`**（14:08:24，module 14:08:23）→
+    `EditorGuard.ps1 -Action restart`（14:08:26 起，MCP 14:08:42）→ `SetupLayout.ps1` → 新 **pid 9696**，起始
+    `/Game/Maps/L_Character` 4 actors / camera 8950,-6200,3900 yaw0 pitch-2（default view yes）；ledger
+    `restarts in the last 60 minutes: 2 (limit 3)`。
+  - **实测**：14:09:22 首次 `uepy.sh Tools/build_audio_event_tables.py` → `AUDIO_EVENT_TABLE_IMPORT: PASS soundlist=1675
+    events=5763 tables=2`；`tools/audio_event_table_check.py` → `TABLE: ... rows=1675 struct=LXJSoundListRow` /
+    `TABLE: ... rows=5763 struct=LXJSoundEventRow` / `ASSETS: loaded_SoundWave=488 asset_rows=488
+    state_counts=asset=488,source_excluded=2,missing_source=267,null_placeholder=918` / `REFERENCES: rows=5763
+    unique_sndidx=399 outside_soundlist=0` / **`AUDIO_EVENT_TABLES: PASS soundlist=1675 events=5763 refs=5763
+    unique_sndidx=399 assets=488 excluded=2 missing=267 null=918`**。**幂等重跑**同两命令 → 同 PASS（14:09:28–29），
+    uasset 仍是 DT_SoundList 701,180 B / DT_SoundEvents 900,574 B（无新增），表仍 1,675/5,763 行。`log_scan` →
+    `RESULT: 0 problem(s) worth reading`。
+  - 恢复：`lxj540_restore_view.py` → `L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4`；
+    `select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | ... actors=62`；`Status.ps1` → editor pid 9696 /
+    L_CharSelect 62 actors / camera 2624,-1853,156 / windows none。
+  - 文档：新 `Docs/AUDIO-EVENT-MAP.md`（资料表）、`Docs/tasks/LXJ-563-audio-event-mapping.md`（done）、
+    `Docs/REPLICA-ASSETS.md` §5 改写 + 新 §8、`Docs/LEARNING-INDEX.md` 加一行指针、本 §605。
+- **官方机制三问**：① 机制 = `UDataTable` + `FTableRowBase`（`Engine/Classes/Engine/DataTable.h:33/:76`）、
+  `UDataTableFactory::Struct`（`Editor/UnrealEd/Classes/Factories/DataTableFactory.h:13/:18`）、
+  `UDataTableFunctionLibrary::FillDataTableFromCSVFile`（`Engine/Classes/Kismet/DataTableFunctionLibrary.h:183`）——
+  与既有 `/Game/UI/DT_CharMakeOptions` 同一条官方路；② 名字 = `FLXJSoundListRow` / `FLXJSoundEventRow` /
+  `DT_SoundList` / `DT_SoundEvents` / `UDataTableFactory` / `FillDataTableFromCSVFile` /
+  `GetDataTableColumnAsString`；③ 差 = 此前工程只有 479 个 `USoundWave` 资产，**没有** SoundList 表、也没有
+  BEFF→sndidx 关系表；本卡新增两份官方 DataTable（新 USTRUCT → 合法 UBT），没有用 C++ 数组头。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py
+# 实测：PREFLIGHT: ready
+py Tools/build_audio_event_tables.py --check
+# 实测：SOUNDLIST: rows=1675 sndidx=0..1674 resolved_path=488 resolved_basename=2 missing=267 null_placeholder=918
+#       ASSETS: asset=488 source_excluded=2 missing_source=267 null_placeholder=918 ledger_rows=479
+#       SOUND_EVENTS: refs=5763 beff=2471 unique_sndidx=399 distinct_pairs=5687
+#       CSV: PASS Assets/Audio/SoundList.csv (1675 rows) Assets/Audio/SoundEvents.csv (5763 rows)
+#       AUDIO_EVENT_TABLE_SOURCE: PASS soundlist=1675 refs=5763 unique_sndidx=399
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/build_audio_event_tables.py
+# 实测（两次）：AUDIO_EVENT_TABLE_IMPORT: PASS soundlist=1675 events=5763 tables=2
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/audio_event_table_check.py
+# 实测（两次）：TABLE ... rows=1675 struct=LXJSoundListRow / TABLE ... rows=5763 struct=LXJSoundEventRow
+#   ASSETS: loaded_SoundWave=488 asset_rows=488 state_counts=asset=488,source_excluded=2,missing_source=267,null_placeholder=918
+#   REFERENCES: rows=5763 unique_sndidx=399 outside_soundlist=0
+#   AUDIO_EVENT_TABLES: PASS soundlist=1675 events=5763 refs=5763 unique_sndidx=399 assets=488 excluded=2 missing=267 null=918
+powershell -Command "py Tools/editor_restart.py --status"
+# 实测：restarts in the last 60 minutes: 2 (limit 3)（13:52:44 LXJ-562 / 14:08:07 LXJ-563）
+powershell -ExecutionPolicy Bypass -File Tools/EditorGuard.ps1 -Action check
+# 实测：CHECK: healthy（pid 9696）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj540_restore_view.py
+# 实测：L_CharSelect loaded=True actors=62 camera 2624.0,-1853.0,156.0 yaw 0.3 pitch -6.4
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py
+# 实测：SELECT_SCENE: PASS failures=0 | level=L_CharSelect ... actors=62
+bash Tools/log_scan.sh
+# 实测：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+```
+
+### 覆盖与盲区
+
+- **覆盖**：SoundList 1,675 行全量（含 918 null / 267 missing）；resolution 4 态 + 5 个原值列 + 490 `resolved_identity`
+  + 488 `AssetPath`；5,763 条 BEFF 引用全量保序（含 76 条重复），unique 399 / 2,471 BEFF，`SndIdx` 引用闭合；
+  UE DataTable 读回逐列与 ledger 派生 CSV 全相等；488 条 `AssetPath` 实际加载为 `SoundWave` 且路径相等；幂等重跑；
+  合法 1 次 UBT 重启（ledger 2/60min）；恢复 L_CharSelect 62 actors camera 2624,-1853,156；log_scan 0。
+- **盲区**：SoundList 的列名/语义来自辅助引擎源码（`column_semantics_status = auxiliary_engine_reference_not_independently_named`）
+  → **不声明** loop/streaming/volume/min_distance/max_distance 的运行时行为；未播放、未验证事件触发时机 / 效果时间轴 /
+  3D 空间化 / SoundClass / 多语言；267 missing 与 2 excluded 保持缺失（未修、未按相似名补）；35 个未知密钥 BEFF 与
+  145 个 unknown-key packed 文件仍在 codec 外；720/730 的 basename 解析按研究区 unique-basename 规则（未证明客户端真的
+  这样回退）；`DT_SoundEvents` 只存 BEFF→SNDIDX 的引用关系，不存 trigger/时间/播放方式。
+
+### 下一步候选（按可靠性排序）
+
+1. `audio_runtime_rules`（仍 blocked）：LXJ-563 只有数据表；循环/音量/空间/事件触发时机/实际播放均未解，需先补研究。
+   可先做的小卡（需 owner 定）：只读读回 API/示例（按 SNDIDX 取 `USoundWave`）不涉播放语义。
+2. `character`：继续登录/选角余项（新建卡后再做）。仍 blocked：气泡文字/字体、名称检测/重名（LXJ-542）、创建面板取消语义
+   （LXJ-549）、选角「连接」进入世界后的玩家外观、多角色 5 槽/删除/持久化、打包/cook。
+3. 其余 dispatch ready scope 的卡均已 done（texture_import/wav_pcm_import/mp3_playback/video_playback/
+   character_model_animation/map_rebuild）；`effect_content` / `ui_layout_events` / `data_tables` / `network_protocol`
+   仍 blocked（研究区）。
+
+> 备注：本轮新增 USTRUCT，走「合法关编辑器 → UBT → EditorGuard 重启 → SetupLayout」；新 editor pid **9696**。
