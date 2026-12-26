@@ -18202,3 +18202,10 @@ powershell -ExecutionPolicy Bypass -File Tools/RunTests.ps1   # completed=23 fai
 
 - **覆盖**：deproject 像素→射线→三角命中→UV→原贴图采样（灰/橙）；单组 raw 前后；全 raw 与 TIF 规则的反证（酒旗/橙灯串）；最终仅 house00 例外；`--check`、三 check、23 tests、门禁。
 - **盲区**：无逐组验证其余 18 个 UV；VCL 的 VL 光照（角色/道具）未变；未逐像素、未打 Shipping、未 `--check` 已提交已确认是 LXJ-568 基线+house00 diff。
+
+### 611 更正（2026-12-26，owner 再反馈「灯笼明显不对啊，还有左右两边的部分贴图，是不是相关的使用方法没对」后重查）——上一节把灯笼判成 arch 的结论是错的
+
+- 原因：我们的 ray-triangle **只扫了 103.stm 的 20 组 arch，没有扫 36 个 login props** → 灯笼像素的射线穿到后面的屋顶，误命中 `103_house00 Object2204/2211/2218`（其贴图 raw 灰瓦、VCL 全 255，和截图橙 (255,186,116) 根本对不上，这就是矛盾来源）。同会话新截新挑选新 deproject 仍得同样误命中（`Saved/scratch/lxj569_probe_fresh.png`）。
+- **真正「灯笼」= `Saved/CharMakeProps/plan.json` 的 `login_light00`（1 个）**：label `MX_LZ_103_PROP_LOGIN_LIGHT00_15`，mesh `SM_LZ_103_PROP_LOGIN_LIGHT00`（3424v / 1752tri / 28 primitive），location (18970.3008, −4332.2598, 750.0)，rotation yaw 180，scale 1；model materials `103_daco00.TIF` → MIC **`M_LZ_103_PROP_103_DACO00`** → parent **`M_Moxiang_Building_Masked`**（老的受光母材质，只有 BaseTex 参数，无 scalar/vector 参数），BaseTex `/Game/Replica/Textures/Map/103_daco00__tif`；mesh readback **`has_vertex_colors=False`** → **它完全还走旧道具管线（受光、无 VCL、旧 Replica 贴图），LXJ-568/569 的改动从没碰过它**。
+- 因此 `LXJ-569` 的 house00 raw 只解释了屋顶灰瓦；**「灯笼不对」「左右两边部分贴图」仍未解决**；`LXJ569_login_final3.png` 只是中间态，不能当最终交付（上一节把它写成「正常灯笼」有误）。
+- 下一步（未执行）：按固定数据研究 `login_light00` 等 login props 的正确渲染（MOD material flags / SELF_ILLUMIN? ambient? 贴图 V 方向? `/Game/Replica/Textures/Map/103_daco00__tif` 与固定 `103_daco00.tif` 是否同图?），以及其余可见 props（login_flower00–03, login_tree00, 20_horse_01/02）；不要再把 arch 的 V 翻转/house00 结论套到 prop 上。
