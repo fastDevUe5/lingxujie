@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-26",
-  "status": "done",
-  "phase": "LXJ-569 完成（owner：灯笼好像倒了）：103_house00 的 V 翻转是错的——屋顶瓦件采样橙木块成「橙球」；改 house00 raw (u,v)，其余 19 组保留 97 (u,1−v)；全量重导 20 + 三图重建 PASS；editor pid 新（19:31:14 ready），L_CharSelect 62 actors camera 2624,-1853,156。",
+  "status": "in_progress",
+  "phase": "LXJ-570 开工（owner：继续）：灯笼是 animated MOD prop login_light00（旧受光 M_Moxiang_Building_Masked，Replica 贴图，无 VCL），不是 arch。查 MOD 材质/flags/SELF_ILLUMIN/动画/贴图方向，按固定数据复刻。",
   "last_completed": {
     "id": "LXJ-569",
     "file": "Docs/tasks/LXJ-569-arch103-uv-vflip.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-569（character；owner 对 LXJ-568：「还是不对，请继续改进。灯笼好像倒了，错得很离谱」）：根因是 103_house00 的 V 翻转错，不是 VCL/几何/机位。VCL 前 LXJ564 同处也有橙球 → 非 VCL。PIE deproject (viewport 1280x722) → ray → 全 28,803 STM 三角形求交（world=(x,−z,y)，STM y=高度/z=深度）→ 命中 Object2204/2218 @103_house00；该点 STM UV (0.771,0.858) 在固定 DDS/PNG 是灰瓦(172,159,156)，glTF 的 (u,1−v)=(0.771,0.142) 是橙木(132,65,16) → 瓦件采到橙木块看着像橙球/倒灯。试错：单组 house00 raw → 灰瓦回来；全 20 raw → daco00 flag_03「酒」旗白→绿（raw 落绿叶块，1−v 白旗）；TIF 4 组 flip+16 TGA raw 的格式规则 → 灰瓦+白旗对但顶部又出现橙灯串；最终：97 的 (u,1−v) 对 19 组有效，唯 house00 例外 raw。修复：Tools/prepare_creation_scene103_arch.py 设 RAW_UV_SLUGS={'103_house00'}，uvs.append([u,v] if slug in RAW_UV_SLUGS else [u,1−v])；重生成后与 LXJ-568 相比只有 103_house00.gltf 变（103_arch_colors.json uv 文案/哈希同步）。Tools/build_creation_scene.py 增 --reimport-arch <slug> 分支。流程：单组 pilot 重导→…→scratch commandlet wrapper 删 20 SM 后默认 builder 重建 L_CharMake（LXJ569_DELETE_DONE 20，CHARMAKE_SCENE_BUILD PASS）→ EditorGuard restart MCP 19:31:14 → build_select_scene PASS → build_login_scene PASS → 三 check PASS。插曲：prepare 文案漏逗号 SyntaxError 静默失败（exit1 未检查）浪费一轮、uepy sys.argv 跨脚本保留需 wrapper 清 argv、保存内容弹窗用 CUA Tab→不保存关闭；log_allowlist 新增 3 条自产探针噪音理由（claim 8081818）。验证：prepare --check PASS；三 check PASS；RunTests 23/23 19:32:50；log_scan 0；preflight ready。最终截图 LXJ569_login_final3.png (1,682,273 B) 灰瓦+白「酒」旗+正常灯笼；中间假态 LXJ569_login.png(全raw)/LXJ569_login_final2.png(TIF规则)/uvfix_house00 等保留但勿当交付图。盲区：仅 house00(raw对)/daco00(1−v对)像素级验证；其余18组沿用97约定未逐组对照；VL 光照/daylight 盲区同568；未逐像素、未打 Shipping。L132 已加。",
     "verified": "py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri; vcl 47355 records; gltfs 20; matches 103_arch.json)；ray-triangle hit -> py=165 obj=Object2204 slug=103_house00；texture sample -> raw=172,159,156 (grey tile) vs 1−v=132,65,16 (orange timber)；single house00 raw pilot -> LXJ569_login_uvfix_house00.png；commandlet -> LXJ569_UV_COMMANDLET: PASS + CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)；restart MCP 19:31:14；SELECT_SCENE_BUILD PASS / LOGIN_SCENE_BUILD PASS；SELECT_SCENE PASS failures=0 actors=62；LOGIN_SCENE PASS failures=0 actors=62；CHARMAKE_SCENE PASS failures=0；RunTests.ps1 completed=23 failed=0 ALL TESTS PASSED 19:32:50；log_scan 0；preflight ready；pretest git diff = only 103_house00.gltf + 103_arch_colors.json + 2 tools + docs/lessons（其他19 gltf 回到 LXJ568 状态）；final screenshot LXJ569_login_final3.png 1682273 B；final editor L_CharSelect 62 actors camera 2624,-1853,156 yaw0.3 pitch−6.4。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-570",
+    "file": "Docs/tasks/LXJ-570-login-light00-prop-material.md",
+    "objective": "修 login 灯笼 prop login_light00：旧受光材质 M_Moxiang_Building_Masked + /Game/Replica/.../103_daco00__tif，has_vertex_colors=False；animated MOD (24 bones/20 channels/120f)。按固定 .mod 材质字段 + 97 VL 机制查清正确用法后改。"
+  },
   "next_candidates": [
     {
       "scope": "character",
