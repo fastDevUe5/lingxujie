@@ -18466,3 +18466,40 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 
 - **覆盖**：pillar01 1−v vs raw 的柱头雕饰显观对照（before/after 同机位）；三图 check；重烤 0/0；真启动截图；登记表与门禁一致（raw=6，verified=8）。
 - **盲区**：12 组 default_unverified 未逐组证；owner 说的「最上下两块没对齐」我判为同一 pillar01 组（柱头/收边），未另行逐块点名；落花/地面/色调未动；只验 L_Login 首屏。
+
+## 620. LXJ-578 完成：余下 default_unverified 12 组逐组实测 —— pillar00 是 flip_v（raw 试验变浅膏，回滚棕木）；其余 11 组登录视角无命中/被挡仍 default_unverified；raw=6 verified=9 default_unverified=11
+
+### 结论
+
+- **LXJ-578 完成（character；owner：「以此类推，我估计这块相关的还有地方也会有类似问题，请全面改正」）——把 LXJ-577 后仍 `default_unverified` 的 12 组逐组实测收口，不为「同类」硬猜。**
+  - **pillar00（门前的棕色大立柱/木构）实测是 `flip_v` 正确的**：把 `103_pillar00` 加进 RAW（raw）→ 重导 → `t8_pillar00_raw.png`：门柱从棕色木柱变成浅米/灰膏状（不像参考 01）；回滚 RAW、prepare、重导、rebuild → `t8_pillar00_back.png` 恢复棕色木柱。→ 登记表 `103_pillar00` → **flip_v / verified**（证据：raw 试验反向）。`raw=6 verified=9 default_unverified=11`。
+  - **全屏 ray 收口（PIE deproject 4410 条，步 32 取 2205）→ 103.stm AABB 扫描（`t8_scan.json`）**：登录视角命中的 slug 只有
+    `sky_creation00 420 / 103_house00 409 / 103_wall00 356 / 103_pillar00 183 / 103_pillar01 167 / 103_door00 127 / bukkung_01 95 / 103_daco00 36 / 103_door01 21 / store_02 12`。
+    **`54_nanju_water00`、`58_event_wall01` 0 命中**（登录相机看不到）；`store_02` 只有 12 个命中，像素在 LXJ577 截图是暗灰 (33..43)（被挡/阴影），VCL 预测 flip err 31 vs raw 10 都不匹配 → 不能凭这个翻它。
+    其余 8 组 `103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, wall_inn_04` 是 L_CharSelect 区（`lxj578_select_before.png` 472×320，FOV50 捕获）——该画面本身相对参考 05 的室内还远未重建完，不硬翻。
+  - 因此 12 组里：**1 组证实 flip_v（pillar00），11 组仍 `default_unverified` 明列**（`103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04`）——不装绿。
+  - 试验的回滚是完整的：`RAW_UV_SLUGS` 回到 6 个（house00, door00, door01, bukkung_01, wall00, pillar01），`prepare --check` PASS；pillar00 重导回 1−v、`build_login` 重建；`t8_pillar00_back.png` 与 LXJ577 画面一致。
+  - **重烤/验收**（因为 pillar00 两次重导导致 mtime 变新、`PACKAGE STALE`，必须重烤）：等 01:20 的 restart 记录过 60 分钟（02:21 ledger=2）→ editor_restart close（保存框 Tab→「不保存」→Enter）→ `Package.ps1 -Config Shipping` exit0 `Success - 0 error(s), 0 warning(s)` → ucas **02:24:07** → EditorGuard restart → MCP 02:24:29 → SetupLayout → L_CharSelect → 三 check PASS → 真启动 Shipping（pid 20016 @02:25:08，窗 1442×932）→ **`LXJ578_shipping_login_fixed.png`**（1,918,612B；pillar01 仍 raw 修复、pillar00 回 1−v 棕色柱）→ WM_CLOSE → restore L_CharSelect。`log_scan 0`、`preflight ready`、`PACKAGE FRESH by 12.2 min`。
+  - **仍未做**：上面 11 组 default_unverified；落花不显示（flower00-02 在相机背后+不渲染、flower00 材质 opaque 黑底无 alpha）、地面纹理（偏白粉砖 vs 原作灰石板）、整体偏亮/旧受光材质、VL、相机、未逐像素。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=9; default_unverified=11)
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (...)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH ... (by 12.2 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 证据/scratch：`t8_scan.json`（counts + target hits）、`t8_rays.json`、`t8_eval.py`（store_02 预测不匹配）、`t8_pillar00_raw.png`、`t8_pillar00_back.png`、`lxj578_select_before.png`、`lxj578_*_scene_check_afterrestart_out.json`。
+- 截图：`LXJ578_shipping_login_fixed.png`（Shipping 真启动）。
+- 最终态：editor L_CharSelect 62 actors cam 2624,-1853,156；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：12 组 default_unverified 的可见性用全屏 ray 的 slug 命中表定案；pillar00 raw vs 1−v 显观对照；登记表/门禁；重烤+真启动截图。
+- **盲区**：11 组 default_unverified 仍未逐组证（登录视角不可见或只在未重建完的 CharSelect 区）；落花/地面/色调未动；只验 L_Login 首屏。
