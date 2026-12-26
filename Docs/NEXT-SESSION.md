@@ -18337,3 +18337,32 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH: ..
 
 - **覆盖**：26 个 needs_chunk_transform 误判件全表（tree 6 / horse 2 / light 18）；raw bbox 中心=bone 的证据；三 gltf sha diff；三 check；cook 0/0；真启动 Shipping 截屏（马+树）对照参考 01。
 - **盲区**：只验 L_Login 首屏；天幕灰带/材质/亮度/其余 UV 未修；未逐像素；无 C++ 改动未跑 RunTests。
+
+## 616. LXJ-574 完成：L_Login 天幕左右灰带 = sky_creation00 quad x15549..22395 盖不住 FOV70 可见 x14926..23016；绕中心 X 拉宽 1.25 → 全幅蓝天（重三图+重烤+真启动）
+
+### 结论
+
+- **LXJ-574 完成（character；LXJ-573 之后对照参考 01 还看到的最明显差异）——天幕左右两条灰蓝带不是 NODE_TM：`MX_LZ_SKY_CREATION00` 是一张世界坐标单面 quad，mesh x 15549..22395（中 18972，半宽 3423）、y=−7847；登录相机 (y=−2070, FOV70) 在该深度可见 x 14926..23016 → 左右各差 ~620cm，露出天光大气底色。把天空 quad 只沿 X 绕中心拉宽 1.25（actor scale (1.25,1,1) + loc (−4743,0,0) → x 14864..23080），灰色带消失、全幅蓝天；写进 `build_creation_scene.py`（build_arch 的 sky_creation00 分支，唯一改动），重三图、三 check PASS、重烤 Shipping 00:24:38（0 err 0 warn）、真启动 Shipping 截图 `LXJ574_shipping_login_fixed.png` 全幅蓝天。**
+  - **证据**：改前 `LXJ573_shipping_login_fixed.png` 顶部左右各一条灰蓝矩形带；`t3_arch_bounds_out.json` sky bounds origin (18972,−7847,2110) ext (3423,0,2309)；把 sky actor 临时移走 → 整屏浅蓝大气（`t3_sky_hidden.png`）＝ 带就是缺天幕；临时 scale 1.25 + loc −4743 → `t3_sky_widened.png` 与写进源后的干净截图 `lxj574_after_clean.png`（709×481）天幕满幅、无带。
+  - **改**：`Tools/build_creation_scene.py` build_arch：`actor is not None and slug == "sky_creation00"` → `set_actor_scale3d(1.25,1,1)` + `set_actor_location(−4743,0,0)`（offset=18972*(1−1.25)）。重跑 build_login_scene → `LOGIN_SCENE_BUILD: PASS`（arch=20/20 props=36/36 anim=11/11 static=25/25）→ build_select_scene PASS → L_CharMake 默认 builder PASS → 三 check PASS。按 0d：close（保存内容框 Tab→不保存→Enter）→ Package.ps1 -Config Shipping exit0 `Success - 0 error(s), 0 warning(s)`/BUILD SUCCESSFUL → ucas mtime **00:24:38** → EditorGuard restart → MCP 00:25:01 → SetupLayout → L_CharSelect（62 actors, cam 2624,-1853,156）→ 三 check PASS → 真启动 Shipping（Popen DETACHED pid 5768 @00:25:41 窗 1442×932）→ **`Saved/Screenshots/LXJ574_shipping_login_fixed.png`**（1,903,581B）→ PostMessage WM_CLOSE → 恢复 L_CharSelect。
+  - **门禁备注**：这一小时里 editor_restart ledger 有 4 次 close（23:45 LXJ-572 打包、00:13 LXJ-573 打包、00:15 保存框误按取消后的重试、00:23 LXJ-574 打包 —— 第 4 次带 `--force`，理由写明同一块内的再次打包）；`audit_workflow` 的「4 restarts in the last hour (limit 3)」在 60 分钟窗口内会 blocked（不是新缺陷，是计数）。等 23:45 那条过期（00:45:44 后）后重跑 `preflight` → ready，再提交本块。
+  - **盲区/仍没做**：旧受光材质/整体偏亮（灯笼等）、树花量略少（raw 已由 bbox≈bone 证对）、其余 16 组 arch UV 未逐组对照、VL 光照、相机拟合。只验 L_Login 首屏；未逐像素；无 C++（没跑 RunTests）。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready（在 00:45:44 后）
+py Tools/check_package_freshness.py                          # PACKAGE FRESH (by 3.0 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh                          # RESULT: 0 problem(s) worth reading
+```
+
+- 截图：`LXJ573_shipping_login_fixed.png`（有灰带）vs `LXJ574_shipping_login_fixed.png`（无灰带）；`t3_sky_hidden.png`（移走 sky=大气）、`t3_sky_widened.png`、`lxj574_after_clean.png`；`Saved/Logs/lxj574_package_stdout.log`。
+- 最终态：editor L_CharSelect 62 actors cam 2624,-1853,156；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：sky bounds/FOV 几何计算；移走 sky 的对照；临时 scale 试验；写进 builder 后重建 3 图+三 check；重烤 0/0；真启动 Shipping 截图对照。
+- **盲区**：只验 L_Login 首屏；未逐像素；其它差异（材质/光照/16 UV）未做；重启计数门禁靠等窗口过期。
