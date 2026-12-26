@@ -1888,5 +1888,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L136",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "同类漏网：needs_chunk_transform 对整个 animated prop 都是误判（树6片+2马cargo）；LXJ-570 的「质心≈node 原点<50cm」只是灯笼的巧合，不能当通判据",
+    "evidence": "owner「其它很多地方还不对，看是否类似」。t3_tree_piece_geo.py：tree04/Object18/tree01/Mesh01/tree07 的 raw bbox 中心离各自 bone 0–4cm、afterTM 离 269–1407cm；Object16 raw bbox 落地 y5..1165、afterTM 悬空 749..1910；t3_transform_audit.py horse add rawC=(12,113,10)/(9,113,10) 在马背 → afterTM=(82,116,74)/(79,115,67) 跑偏；before 截图白货飞散（LXJ573_horse_before_zoom.png）/after 两匹马背影+cargo 完整（LXJ573_horse_after_zoom.png）。修 prepare_103_prop_anim：animated prop rigid piece 一律不乘 chunk NODE_TM；skipped 18→26（+tree6+horse2），只 tree00/horse01/horse02 的 gltf sha 变，--verify PASS；重导 3 SK+Anim、三图重建、重烤 Shipping 00:17:15 0/0、真启动 LXJ573_shipping_login_fixed.png 确认。",
+    "rule": "修一个模型的变换误判后，必须按同一判据扫全类：animated prop 的 rigid 顶点 raw 已在模型空间 → 一律不乘 chunk NODE_TM。不要用「质心≈node 原点」这种只对小/对称件成立的阈值；判据用 raw bbox 中心==所属 bone / bbox 落地（树）等结构证据。重导 SK+Anim 后要重烤 Shipping + 真启动截图（0d）。",
+    "check": "py Tools/prepare_103_prop_anim.py --verify -> PROP_ANIM: PASS models=7 animated=11 static=25 (skipped 26: light18 tree6 horse2)",
+    "repro": "py Saved/scratch/t3_tree_piece_geo.py -> tree04/18/01/Mesh01/07 raw bbox centre == bone (0-4cm), afterTM 269-1407cm; Object16 raw y5..1165 vs after 749..1910",
+    "second_check": "真启动 Shipping pid17944 -> Saved/Screenshots/LXJ573_shipping_login_fixed.png 两匹马背影+cargo 完整；Saved/scratch/t3_transform_audit.py horse add raw(12,113,10) vs afterTM(82,116,74)；三 scene check PASS",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -1,7 +1,7 @@
 # 任务卡：LXJ-573（character · 同类漏网：login_tree00 6 个枝条 piece + 2 匹马的马货物料 add 仍被 needs_chunk_transform 误乘 NODE_TM）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`36b8789`（owner 2026-12-27 00:06：「嗯，灯笼好像正常了，但其它很多地方还不对，看是否是类似的问题」）。
 
 ## 唯一目标
@@ -66,4 +66,8 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`e7009a0`；验收：`prepare --verify PASS`、三 check PASS、`log_scan RESULT: 0`、`PREFLIGHT: ready`、`PACKAGE FRESH`。
+- 同类漏网：login_tree00 6 片枝/花 + 两匹马 cargo add 仍被 needs_chunk_transform 误乘 NODE_TM；改 animated prop 的 rigid piece 一律不乘（raw 本来就在模型空间）→ 重导 3 SK+Anim、三图重建、重烤 Shipping 00:17:15。
+- 真启动 Shipping 截图 `LXJ573_shipping_login_fixed.png`：两匹马背影+cargo 完整、树 6 片回位；灯笼/字保持正向。
+- 仍未做：天幕左右灰带（sky quad 盖不住 FOV70）、旧受光材质/偏亮、其余 16 组 arch UV 未逐组对照。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 615 节 / `Saved/Screenshots/LXJ573_*`。
