@@ -217,6 +217,149 @@ namespace
 	}
 }
 
+namespace
+{
+	// LXJ-557: the second-password digit buffer lives at file scope (one login widget in the project).
+	// Keeping it out of the UCLASS avoids a new UPROPERTY/member -> no UCLASS layout change -> Live
+	// Coding only (the rolling hour already had 3 sanctioned UBT restarts for LXJ-555/556).
+	FString& SecondPasswordCode()
+	{
+		static FString Code;
+		return Code;
+	}
+
+	void SecondPasswordRefreshDisplay(ULXJLoginWidget* Owner)
+	{
+		if (UTextBlock* Display = Cast<UTextBlock>(Owner->GetWidgetFromName(TEXT("SecondPasswordDisplay"))))
+		{
+			Display->SetText(FText::FromString(FString::ChrN(SecondPasswordCode().Len(), TEXT('*'))));
+		}
+	}
+
+	bool IsSecondPasswordOpen(ULXJLoginWidget* Owner)
+	{
+		UWidget* Layer = Owner->GetWidgetFromName(TEXT("SecondPasswordSize"));
+		return Layer && Layer->GetVisibility() != ESlateVisibility::Collapsed;
+	}
+
+	// LXJ-557: the second-password dialog, measured from owner screenshot 04
+	// (Assets/UI/login_ui/second_password_layout.json).  195x210, centre anchor offset (1,-26).
+	// The key caps are UImage hit regions (visible) + text; NativeOnMouseButtonDown dispatches them
+	// through LXJDialogDrag::IsUnderHandle (a UButton would swallow the press with no new UFUNCTION
+	// available without a UCLASS layout rebuild).
+	void BuildSecondPasswordLayer(UWidgetTree* Tree, UCanvasPanel* Root, UTexture2D* Atlas)
+	{
+		USizeBox* Size = Tree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("SecondPasswordSize")));
+		Size->SetWidthOverride(195.f);
+		Size->SetHeightOverride(210.f);
+		Size->SetVisibility(ESlateVisibility::Collapsed);
+		if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(Size))
+		{
+			Slot->SetAnchors(FAnchors(0.5f, 0.5f));
+			Slot->SetAlignment(FVector2D(0.5f, 0.5f));
+			Slot->SetPosition(FVector2D(1.f, -26.f));
+			Slot->SetSize(FVector2D(195.f, 210.f));
+			Slot->SetAutoSize(false);
+		}
+		UCanvasPanel* Canvas = Tree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), FName(TEXT("SecondPasswordCanvas")));
+		Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+		Size->AddChild(Canvas);
+
+		if (Atlas)
+		{
+			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
+				FBox2D(FVector2D(702.f, 0.f), FVector2D(898.f, 20.f)), FName(TEXT("SecondPasswordTitleBar"))),
+				0.f, 0.f, 195.f, 20.f);
+			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas,
+				FBox2D(FVector2D(702.f, 20.f), FVector2D(898.f, 150.f)), FName(TEXT("SecondPasswordBody"))),
+				0.f, 20.f, 195.f, 190.f);
+			LoginWidgetPlace(Canvas, LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetEditBoxRect,
+				FName(TEXT("SecondPasswordBoxBack"))), 37.f, 33.f, 124.f, 23.f);
+		}
+
+		UTextBlock* Title = LoginWidgetMakeText(Tree, TEXT("二级密码"), LoginWidgetScriptWhite, 16,
+			FName(TEXT("SecondPasswordTitleText")));
+		Title->SetJustification(ETextJustify::Left);
+		LoginWidgetPlace(Canvas, Title, 15.f, 2.f, 120.f, 22.f);
+
+		UTextBlock* Display = LoginWidgetMakeText(Tree, TEXT(""), LoginWidgetScriptWhite, 12,
+			FName(TEXT("SecondPasswordDisplay")));
+		Display->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, Display, 40.f, 33.f, 118.f, 23.f);
+
+		// Close X (top-right): a transparent hit image + the glyph.
+		UImage* CloseHit = Tree->ConstructWidget<UImage>(UImage::StaticClass(), FName(TEXT("SecondPasswordKeyClose")));
+		CloseHit->SetBrush(FSlateColorBrush(FLinearColor::Transparent));
+		CloseHit->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, CloseHit, 170.f, 1.f, 22.f, 22.f);
+		UTextBlock* CloseText = LoginWidgetMakeText(Tree, TEXT("X"), LoginWidgetScriptWhite, 15,
+			FName(TEXT("SecondPasswordCloseText")));
+		CloseText->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, CloseText, 170.f, 1.f, 22.f, 22.f);
+
+		// Scrambled keypad: rows 4 2 3 / 5 8 1 / 9 7 6 (owner screenshot 04), col x 30/80/130,
+		// row y 64/89/114, key 38x20; 0 wide key 30,139,88x20; 删除 130,139,38x20; 确认 100,172,68x22.
+		const int32 KeyDigits[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};
+		for (int32 Row = 0; Row < 3; ++Row)
+		{
+			for (int32 Col = 0; Col < 3; ++Col)
+			{
+				const int32 Digit = KeyDigits[Row][Col];
+				UImage* Key = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
+					FName(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)));
+				Key->SetVisibility(ESlateVisibility::Visible);
+				LoginWidgetPlace(Canvas, Key, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
+				UTextBlock* KeyText = LoginWidgetMakeText(Tree, FString::FromInt(Digit), LoginWidgetScriptWhite, 11,
+					FName(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)));
+				KeyText->SetJustification(ETextJustify::Center);
+				LoginWidgetPlace(Canvas, KeyText, 30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
+			}
+		}
+
+		UImage* ZeroKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
+			FName(TEXT("SecondPasswordKey0")));
+		ZeroKey->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, ZeroKey, 30.f, 139.f, 88.f, 20.f);
+		UTextBlock* ZeroText = LoginWidgetMakeText(Tree, TEXT("0"), LoginWidgetScriptWhite, 11,
+			FName(TEXT("SecondPasswordDigit0Text")));
+		ZeroText->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, ZeroText, 30.f, 139.f, 88.f, 20.f);
+
+		UImage* DeleteKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
+			FName(TEXT("SecondPasswordKeyDelete")));
+		DeleteKey->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, DeleteKey, 130.f, 139.f, 38.f, 20.f);
+		UTextBlock* DeleteText = LoginWidgetMakeText(Tree, TEXT("删除"), LoginWidgetScriptWhite, 11,
+			FName(TEXT("SecondPasswordDeleteText")));
+		DeleteText->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, DeleteText, 130.f, 139.f, 38.f, 20.f);
+
+		UImage* ConfirmKey = LoginWidgetMakeAtlasImage(Tree, Atlas, LoginWidgetButtonNormal,
+			FName(TEXT("SecondPasswordKeyConfirm")));
+		ConfirmKey->SetVisibility(ESlateVisibility::Visible);
+		LoginWidgetPlace(Canvas, ConfirmKey, 100.f, 172.f, 68.f, 22.f);
+		UTextBlock* ConfirmText = LoginWidgetMakeText(Tree, TEXT("确认"), FLinearColor(1.f, 0.93f, 0.52f, 1.f), 12,
+			FName(TEXT("SecondPasswordConfirmText")));
+		ConfirmText->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, ConfirmText, 100.f, 172.f, 68.f, 22.f);
+
+		// Texts under the dialog (owner screenshot 04): ids 1266/1267 are in CN2025 image_msg; the
+		// prompt is not in the message table and comes from the screenshot only.
+		UTextBlock* Prompt = LoginWidgetMakeText(Tree, TEXT("请输入二级密码。"), FLinearColor(1.f, 0.95f, 0.1f, 1.f), 15,
+			FName(TEXT("SecondPasswordPromptText")));
+		Prompt->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, Prompt, -102.5f, 222.f, 400.f, 24.f);
+		UTextBlock* Warning1 = LoginWidgetMakeText(Tree, TEXT("二级密码仅用于游戏内，"), FLinearColor(0.1f, 0.95f, 0.2f, 1.f), 13,
+			FName(TEXT("SecondPasswordWarning1Text")));
+		Warning1->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, Warning1, -102.5f, 249.f, 400.f, 22.f);
+		UTextBlock* Warning2 = LoginWidgetMakeText(Tree, TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
+			FLinearColor(0.1f, 0.95f, 0.2f, 1.f), 13, FName(TEXT("SecondPasswordWarning2Text")));
+		Warning2->SetJustification(ETextJustify::Center);
+		LoginWidgetPlace(Canvas, Warning2, -102.5f, 276.f, 400.f, 22.f);
+	}
+}
+
 TSharedRef<SWidget> ULXJLoginWidget::RebuildWidget()
 {
 	BuildTree();
@@ -226,6 +369,8 @@ TSharedRef<SWidget> ULXJLoginWidget::RebuildWidget()
 void ULXJLoginWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
+	// LXJ-557: a fresh PIE world starts with an empty second-password buffer.
+	SecondPasswordCode().Reset();
 	// Keep the existing readback line (LXJ-497): checks/log scans look for LOGIN: HUD up.
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: HUD up (create-character entry points at the creation scene)"));
 }
@@ -431,6 +576,7 @@ void ULXJLoginWidget::BuildTree()
 	// above stays Collapsed until the server list's 连接 button is clicked.
 	Box->SetVisibility(ESlateVisibility::Collapsed);
 	BuildServerList(Root);
+	BuildSecondPasswordLayer(WidgetTree, Root, Atlas);
 }
 
 void ULXJLoginWidget::BuildServerList(UCanvasPanel* Root)
@@ -595,16 +741,20 @@ void ULXJLoginWidget::OnServerExitClicked()
 
 void ULXJLoginWidget::OnLoginClicked()
 {
-	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
-	if (!Flow)
+	// LXJ-557: the login button now opens the second-password dialog (owner screenshot 04).  The
+	// StartCharMake route moved to the second password's 确认 with a non-empty code; credentials are
+	// still not validated or sent (no account/second-password service in the project).
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button login -> second password"));
+	SecondPasswordCode().Reset();
+	if (UWidget* Login = GetWidgetFromName(TEXT("LoginDialogSize")))
 	{
-		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button login ignored (no flow subsystem)"));
-		return;
+		Login->SetVisibility(ESlateVisibility::Collapsed);
 	}
-	// No account service exists in the project: the login button keeps the front-end's working route
-	// (the old HUD's create-character entry) and does not validate or send the credentials.
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button login -> character creation"));
-	Flow->StartCharMake();
+	if (UWidget* Second = GetWidgetFromName(TEXT("SecondPasswordSize")))
+	{
+		Second->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
+	SecondPasswordRefreshDisplay(this);
 }
 
 void ULXJLoginWidget::OnCancelClicked()
@@ -875,22 +1025,98 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckPlacement(TEXT("Button_ServerConnect"), 41.f, 349.f, 74.f, 19.f);
 	CheckPlacement(TEXT("Button_ServerExit"), 139.f, 349.f, 74.f, 19.f);
 
+	// ---- LXJ-557: second-password layer (owner screenshot 04 measurement) ------------------------
+	USizeBox* SecondSize = Cast<USizeBox>(Find(TEXT("SecondPasswordSize")));
+	Check(SecondSize != nullptr, TEXT("SecondPasswordSize missing"));
+	if (SecondSize)
+	{
+		Check(FMath::IsNearlyEqual(SecondSize->GetWidthOverride(), 195.f, 0.01f) &&
+			FMath::IsNearlyEqual(SecondSize->GetHeightOverride(), 210.f, 0.01f),
+			FString::Printf(TEXT("second password size %.0fx%.0f != 195x210"),
+				SecondSize->GetWidthOverride(), SecondSize->GetHeightOverride()));
+		if (UCanvasPanelSlot* SecondSlot = Cast<UCanvasPanelSlot>(SecondSize->Slot))
+		{
+			const FAnchors SecondAnchors = SecondSlot->GetAnchors();
+			Check(FMath::IsNearlyEqual(SecondAnchors.Minimum.X, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(SecondAnchors.Minimum.Y, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(SecondAnchors.Maximum.X, 0.5f, 0.001f) &&
+				FMath::IsNearlyEqual(SecondAnchors.Maximum.Y, 0.5f, 0.001f),
+				TEXT("second password not anchored centre"));
+			Check(SecondSlot->GetAlignment().Equals(FVector2D(0.5f, 0.5f), 0.01f),
+				TEXT("second password alignment != (0.5,0.5)"));
+			Check(SecondSlot->GetPosition().Equals(FVector2D(1.f, -26.f), 0.01f),
+				FString::Printf(TEXT("second password position %s != (1,-26)"), *SecondSlot->GetPosition().ToString()));
+			Check(SecondSlot->GetSize().Equals(FVector2D(195.f, 210.f), 0.01f),
+				FString::Printf(TEXT("second password slot size %s != (195,210)"), *SecondSlot->GetSize().ToString()));
+		}
+		else
+		{
+			Check(false, TEXT("second password slot is not a canvas slot"));
+		}
+	}
+	Check(TextOf(TEXT("SecondPasswordTitleText")) == TEXT("二级密码"), TEXT("second password title text != 二级密码"));
+	Check(TextOf(TEXT("SecondPasswordPromptText")) == TEXT("请输入二级密码。"), TEXT("second password prompt text != 请输入二级密码。"));
+	Check(TextOf(TEXT("SecondPasswordWarning1Text")) == TEXT("二级密码仅用于游戏内，"), TEXT("second password warning 1 text mismatch"));
+	Check(TextOf(TEXT("SecondPasswordWarning2Text")) == TEXT("官方不会以任何形式要求玩家在“任何网页”中输入二级密码！"),
+		TEXT("second password warning 2 text mismatch"));
+	CheckPlacement(TEXT("SecondPasswordBoxBack"), 37.f, 33.f, 124.f, 23.f);
+	const int32 SecondPasswordKeyRows[3][3] = {{4, 2, 3}, {5, 8, 1}, {9, 7, 6}};
+	for (int32 Row = 0; Row < 3; ++Row)
+	{
+		for (int32 Col = 0; Col < 3; ++Col)
+		{
+			const int32 Digit = SecondPasswordKeyRows[Row][Col];
+			UImage* KeyImage = Cast<UImage>(Find(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit)));
+			Check(KeyImage != nullptr && KeyImage->GetVisibility() == ESlateVisibility::Visible,
+				FString::Printf(TEXT("second password key %d hit image missing/not Visible"), Digit));
+			Check(TextOf(*FString::Printf(TEXT("SecondPasswordDigit%dText"), Digit)) == FString::FromInt(Digit),
+				FString::Printf(TEXT("second password digit %d text mismatch"), Digit));
+			CheckPlacement(*FString::Printf(TEXT("SecondPasswordKey%d"), Digit),
+				30.f + 50.f * Col, 64.f + 25.f * Row, 38.f, 20.f);
+		}
+	}
+	CheckPlacement(TEXT("SecondPasswordKey0"), 30.f, 139.f, 88.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordKeyDelete"), 130.f, 139.f, 38.f, 20.f);
+	CheckPlacement(TEXT("SecondPasswordKeyConfirm"), 100.f, 172.f, 68.f, 22.f);
+	CheckPlacement(TEXT("SecondPasswordKeyClose"), 170.f, 1.f, 22.f, 22.f);
+	Check(TextOf(TEXT("SecondPasswordDigit0Text")) == TEXT("0"), TEXT("second password zero text != 0"));
+	Check(TextOf(TEXT("SecondPasswordDeleteText")) == TEXT("删除"), TEXT("second password delete text != 删除"));
+	Check(TextOf(TEXT("SecondPasswordConfirmText")) == TEXT("确认"), TEXT("second password confirm text != 确认"));
+	Check(TextOf(TEXT("SecondPasswordCloseText")) == TEXT("X"), TEXT("second password close text != X"));
+	for (const TCHAR* HitName : {TEXT("SecondPasswordKeyDelete"), TEXT("SecondPasswordKeyConfirm"), TEXT("SecondPasswordKeyClose")})
+	{
+		UImage* HitImage = Cast<UImage>(Find(HitName));
+		Check(HitImage != nullptr && HitImage->GetVisibility() == ESlateVisibility::Visible,
+			FString::Printf(TEXT("%s hit image missing/not Visible"), HitName));
+	}
+	UTextBlock* SecondDisplay = Cast<UTextBlock>(Find(TEXT("SecondPasswordDisplay")));
+	Check(SecondDisplay != nullptr && SecondDisplay->GetText().ToString().Len() == SecondPasswordCode().Len(),
+		TEXT("second password masked display length != code length"));
+
 	const bool bServerListVisible = ServerListSize &&
 		ServerListSize->GetVisibility() != ESlateVisibility::Collapsed;
 	const bool bDialogVisible = Box &&
 		Box->GetVisibility() != ESlateVisibility::Collapsed;
-	Check(bServerListVisible != bDialogVisible,
-		TEXT("server list and connection dialog visibility should be complementary"));
+	const bool bSecondPasswordVisible = SecondSize &&
+		SecondSize->GetVisibility() != ESlateVisibility::Collapsed;
+	Check((bServerListVisible ? 1 : 0) + (bDialogVisible ? 1 : 0) + (bSecondPasswordVisible ? 1 : 0) == 1,
+		TEXT("exactly one of server list / connection dialog / second password should be visible"));
 
 	if (Failures == 0)
 	{
+		const TCHAR* StateName = bServerListVisible ? TEXT("server-list")
+			: (bDialogVisible ? TEXT("connect-dialog") : (bSecondPasswordVisible ? TEXT("second-password") : TEXT("none")));
 		OutReport += FString::Printf(TEXT("INFO state %s; dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60; "),
-			bServerListVisible ? TEXT("server-list") : TEXT("connect-dialog"));
+			StateName);
 		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ")
 			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox unchecked (16x16 @24,86); LoginBarTop/Bottom; ")
 			TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
 			TEXT("server list 251x388 centre (0,-27): title 服务器列表; header 服务器名称; ")
-			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19\n");
+			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19; ");
+		OutReport += FString::Printf(TEXT("second password 195x210 centre (1,-26): title 二级密码; prompt 请输入二级密码。; ")
+			TEXT("warnings 二级密码仅用于游戏内， / 官方不会以任何形式要求玩家在“任何网页”中输入二级密码！; ")
+			TEXT("keypad 4 2 3 / 5 8 1 / 9 7 6 + 0(wide)/删除/确认/close X; masked display len=%d\n"),
+			SecondPasswordCode().Len());
 	}
 	return Failures;
 }
@@ -931,6 +1157,70 @@ static FAutoConsoleCommandWithWorld GLoginPanelCheckCommand(
 
 FReply ULXJLoginWidget::NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent)
 {
+	// LXJ-557: second-password keypad / 删除 / 确认 / X.  The key caps are visible UImage hit regions
+	// (not UButton: a button would consume the press and OnClicked needs a new UFUNCTION -> UCLASS
+	// layout rebuild, which this block deliberately avoids).  The click is dispatched through the
+	// same UUserWidget native mouse hook the dialog drag already uses.
+	if (InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && IsSecondPasswordOpen(this))
+	{
+		for (int32 Digit = 0; Digit <= 9; ++Digit)
+		{
+			const FString HitName = FString::Printf(TEXT("SecondPasswordKey%d"), Digit);
+			if (LXJDialogDrag::IsUnderHandle(this, *HitName, InMouseEvent))
+			{
+				FString& Code = SecondPasswordCode();
+				if (Code.Len() < 16)
+				{
+					Code.AppendChar(static_cast<TCHAR>(TCHAR('0') + Digit));
+				}
+				SecondPasswordRefreshDisplay(this);
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password digit appended (len=%d)"), Code.Len());
+				return FReply::Handled();
+			}
+		}
+		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyDelete"), InMouseEvent))
+		{
+			FString& Code = SecondPasswordCode();
+			if (Code.Len() > 0)
+			{
+				Code.LeftChopInline(1);
+			}
+			SecondPasswordRefreshDisplay(this);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password delete (len=%d)"), Code.Len());
+			return FReply::Handled();
+		}
+		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyConfirm"), InMouseEvent))
+		{
+			if (SecondPasswordCode().IsEmpty())
+			{
+				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm blocked (empty)"));
+				return FReply::Handled();
+			}
+			const int32 Length = SecondPasswordCode().Len();
+			ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(GetOwningPlayer());
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password confirm -> character creation (len=%d)"), Length);
+			if (Flow)
+			{
+				Flow->StartCharMake();
+			}
+			return FReply::Handled();
+		}
+		if (LXJDialogDrag::IsUnderHandle(this, TEXT("SecondPasswordKeyClose"), InMouseEvent))
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: second password close -> login dialog"));
+			SecondPasswordCode().Reset();
+			if (UWidget* Second = GetWidgetFromName(TEXT("SecondPasswordSize")))
+			{
+				Second->SetVisibility(ESlateVisibility::Collapsed);
+			}
+			if (UWidget* Login = GetWidgetFromName(TEXT("LoginDialogSize")))
+			{
+				Login->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+			}
+			SecondPasswordRefreshDisplay(this);
+			return FReply::Handled();
+		}
+	}
 	if (!bDialogDragging && InMouseEvent.GetEffectingButton() == EKeys::LeftMouseButton &&
 		LXJDialogDrag::IsUnderHandle(this, TEXT("LoginDialogDrag"), InMouseEvent))
 	{

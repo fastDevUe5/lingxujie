@@ -2303,3 +2303,51 @@ windows none；`log_scan RESULT 0`、`preflight ready`、`audit_tooling clean`�
   底图是旧 plate 拉伸的近似、不是原服务器列表底图；表头颜色为采样近似；点连接只切 UI 状态（不连服务器 / 不登录）；退出只日志；
   未做二级密码 / 启动器；未逐像素整屏；未打包 / cook。
 - **下一步候选**：二级密码（owner 04，`NumberPad.bin` blocked）→ 启动器（owner 03）或 `mp3_playback` / `audio_event_mapping`。
+
+## 53. LXJ-557：二级密码（owner 04 测量，乱序数字键盘 + 提示 + 确认流程）（2026-12-26 实测）
+
+- 数据：`Assets/UI/login_ui/second_password_layout.json` —— owner 04 截图测量：对话框 **195×210**（image 621,340–815,549）、
+  中心锚 (0.5,0.5) alignment (0.5,0.5) offset **(1,−26)**；标题「二级密码」@ (15,2) font 16；`X` @ (170,1,22,22)；
+  输入框 atlas editbox 背景 @ (37,33,124,23)；**乱序键盘** rows `4 2 3 / 5 8 1 / 9 7 6`：列 x 30/80/130、行 y 64/89/114、
+  键 38×20；`0` 宽键 (30,139,88,20)；`删除` (130,139,38,20)；`确认` (100,172,68,22，黄字)；提示：黄字「请输入二级密码。」
+  (-102.5,222,400,24,font 15)、绿字「二级密码仅用于游戏内，」(1266) y249、「官方不会以任何形式要求玩家在“任何网页”中输入二级密码！」
+  (1267) y276。`NumberPad.bin` 仍 blocked（`2c7f0323…`，CN2025/live 2026 同 sha）；1020/1266/1267 来自固定 CN2025 image_msg；
+  「请输入二级密码。」不在 message 表（只截图）。
+- 实现（**只改 `Source/LingXuJie/LXJLoginWidget.cpp`：不新增 UPROPERTY/UFUNCTION/成员 → 无 UCLASS 布局变 → 只 Live Coding，
+  不关编辑器**：滚动小时窗内已有 3 次合法 UBT 重启）：
+  - `BuildSecondPasswordLayer(Tree, Root, Atlas)`（匿名命名空间自由函数，由 BuildTree 末调用）：`SecondPasswordSize` 195×210
+    中心 (1,−26)、初始 Collapsed；标题条/正文用 `T_CharMakeAtlas` 旧 196×150 plate 两截（(702,0)-(898,20)→195×20，
+    (702,20)-(898,150)→195×190）；`SecondPasswordBoxBack` 用 editbox atlas rect；`SecondPasswordDisplay` 掩码 `*`（居中）；
+    `SecondPasswordKeyClose` 透明命中 + `SecondPasswordCloseText` X；数字键=`UImage`（atlas 登录按钮 56×19 拉伸，**Visible 命中**）+
+    `SecondPasswordDigit<N>Text`；`SecondPasswordKey0` 88×20、`SecondPasswordKeyDelete` + `SecondPasswordDeleteText` 删除、
+    `SecondPasswordKeyConfirm` + `SecondPasswordConfirmText` 确认；`SecondPasswordPromptText`/`SecondPasswordWarning1Text`/
+    `SecondPasswordWarning2Text`。
+  - 输入：`static FString SecondPasswordCode()`（cpp 级，单实例）+ `NativeOnMouseButtonDown` 里先判
+    `IsSecondPasswordOpen(this)`，对 10 个数字/删除/确认/关闭用 `LXJDialogDrag::IsUnderHandle(this, 命中名, InMouseEvent)`
+    分派（**不用 UButton.OnClicked**：UButton 会吞掉按下，而新 UFUNCTION 需要 UCLASS 布局重编 → 避免重启）。显示刷新
+    `FString::ChrN(Code.Len(), '*')`；`NativeConstruct` 清码。
+  - 流程：`OnLoginClicked`（连接面板 登录）→ 日志 `LOGIN: button login -> second password`；清码、隐藏 `LoginDialogSize`、
+    显示 `SecondPasswordSize`。数字 append（len<16），日志 `LOGIN: second password digit appended (len=N)`（**不记码**）；
+    `删除` → `second password delete (len=N)`；空 `确认` → `LOGIN: second password confirm blocked (empty)`（不切场景）；
+    非空 `确认` → `LOGIN: second password confirm -> character creation (len=N)` + `ULXJFlowSubsystem::StartCharMake()`（登录
+    按钮原路线）；`X` → `LOGIN: second password close -> login dialog` + 隐藏二级密码、恢复 `LoginDialogSize`、清码。
+  - `RunPanelCheck`：三层（服务器列表 / 连接面板 / 二级密码）恰好一个可见（state 加 `second-password`）；二级密码 195×210 /
+    中心 (1,−26) / 标题 / 三段提示文案 / 输入框背景 / 10 数字 + 0 + 删除 + 确认 + X 的文本与命中 widget（Visibility Visible）/
+    键盘位置（4 2 3 / 5 8 1 / 9 7 6 按 layout）/ 掩码显示长度 == Code.Len()。
+- **验证**（均实测）：`Tools/live_compile.ps1` → `Live coding succeeded`（12:37:00，PID 3664 不变）。初始 PIE：`LOGIN_PANEL: PASS failures=0 |
+  INFO state server-list …`。真实 Slate：点服务器列表 连接 → 点 登录 → Snapshot 出现 `二级密码` + 4/2/3/5/8/1/9/7/6/0/删除/确认/X +
+  三段提示（x55-x72）；`LOGIN_PANEL: PASS failures=0 | INFO state second-password …`；截图 `LXJ557_second_password_pie.png`
+  （1,662,235 B，1286×760：195×210 二级密码框居中、乱序键盘、黄/绿提示、同一 103 背景+登录条+16+ 徽标）。空确认 → 日志
+  `second password confirm blocked (empty)`（不 travel）。点 1/2/3/4（`SecondPasswordKey1/2/3/4` 的 UImage ref i103/i99/i100/i98）
+  → Snapshot `text "****"` + 4 条 `digit appended (len=1..4)` → 截图 `LXJ557_second_password_typed_pie.png`（1,663,414 B）。
+  点 删除 → `text "***"` + `second password delete (len=3)`；点 4 → `****`；点 确认 → `second password confirm -> character creation (len=4)`
+  + `FLOW: travel -> /Game/Maps/L_CharMake (has character = no)`。第二轮 PIE：服务器列表 → 连接 → 登录 → X（i131）→
+  `second password close -> login dialog` → `LOGIN_PANEL: PASS failures=0 | INFO state connect-dialog …`（回到连接面板）。
+  `StopPIE` → `lxj540_restore_view.py` → L_CharSelect 62 actors camera 2624,-1853,156；`SELECT_SCENE: PASS failures=0`；
+  `log_scan RESULT 0`；Status pid 3664 / L_CharSelect 62 / camera 2624,-1853,156 / windows none。
+- **盲区**：`NumberPad.bin` blocked → 几何/文案全由 owner 04 截图测量；提示 1 行不在 message 表（只截图）；底图旧 plate 拉伸近似；
+  二级密码无真实校验/无服务端/无错误次数/无锁定；输入 `*` 是自定表现（截图输入框空，未见原掩码字符）；键盘/按钮是 UImage 命中 +
+  `NativeOnMouseButtonDown`（不是 UButton.OnClicked；为避开 UCLASS 布局变）→ 无 hover/pressed 视觉态；X/删除/确认语义合理推断；
+  测试码 1234 不是 owner 真码、日志不写码；未做启动器；未逐像素整屏；未打包/cook。
+- **下一步候选**：启动器（owner 03，`skin.txt` 8 控件 + htmlview，独立程序）；登录行为收尾（Cancel/退出/账号持久化/URL）；
+  `mp3_playback` / `audio_event_mapping`；仍 blocked 的那些项。
