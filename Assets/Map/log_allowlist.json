@@ -2889,7 +2889,7 @@
    "pattern": "LogConsoleManager: webcall : 1",
    "reason": "2026-12-18 LXJ-543 debug probe ran the editor console lookup `help LingXuJie.LoginPanelCheck` / `help LingXuJie.CharMakePanelCheck` while chasing a console-command dispatch anomaly; the console manager dumped its failed FindConsoleObject() name table (500-call performance warning + per-name counts). Client-side probe misuse, not a project error; one dump only (371 distinct lines).",
    "recorded": "2026-12-18",
-   "count": 1
-  }
+   "count": 1  },
+  {"pattern": "SlateInspectorToolset: Could not resolve ref ''", "reason": "2026-12-26 LXJ-561 login-behaviour probe: a SlateInspector Click was sent with an empty ref because the shell variable holding the parsed connect-button ref was blank on that attempt (args file {\"ref\":\"\"}); the toolset logged the unresolved ref once and returned false. Re-parsed the ref from Saved/scratch/lxj561_peek_14b.txt and retried with b176, which worked. Client-side probe misuse, not a project error (same class as w3/w4/w103).", "recorded": "2026-12-26", "count": 1}
 ]
 }

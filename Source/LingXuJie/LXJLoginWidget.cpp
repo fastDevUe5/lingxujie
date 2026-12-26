@@ -11,7 +11,9 @@
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/KismetSystemLibrary.h"
 #include "LXJCreationWidget.h"
 #include "LXJDialogDrag.h"
 #include "LXJFlowSubsystem.h"
@@ -242,6 +244,13 @@ namespace
 		return Layer && Layer->GetVisibility() != ESlateVisibility::Collapsed;
 	}
 
+	// LXJ-561: the 保存账号 checkbox remembers only the ACCOUNT NAME in a small local text file
+	// under Saved/ (ignored by git).  It never stores the password or the second-password code.
+	FString LoginSavedAccountFilePath()
+	{
+		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("LXJLoginAccount.txt"));
+	}
+
 	// LXJ-557: the second-password dialog, measured from owner screenshot 04
 	// (Assets/UI/login_ui/second_password_layout.json).  195x210, centre anchor offset (1,-26).
 	// The key caps are UImage hit regions (visible) + text; NativeOnMouseButtonDown dispatches them
@@ -371,6 +380,17 @@ void ULXJLoginWidget::NativeConstruct()
 	Super::NativeConstruct();
 	// LXJ-557: a fresh PIE world starts with an empty second-password buffer.
 	SecondPasswordCode().Reset();
+	// LXJ-561: restore a remembered account name (never a password) into the login dialog.
+	if (IdBox && SaveAccountCheck)
+	{
+		FString SavedAccount;
+		if (FFileHelper::LoadFileToString(SavedAccount, *LoginSavedAccountFilePath()) && !SavedAccount.IsEmpty())
+		{
+			IdBox->SetText(FText::FromString(SavedAccount));
+			SaveAccountCheck->SetIsChecked(true);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: saved account restored (len=%d)"), SavedAccount.Len());
+		}
+	}
 	// Keep the existing readback line (LXJ-497): checks/log scans look for LOGIN: HUD up.
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: HUD up (create-character entry points at the creation scene)"));
 }
@@ -736,11 +756,26 @@ void ULXJLoginWidget::OnServerConnectClicked()
 
 void ULXJLoginWidget::OnServerExitClicked()
 {
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server list exit clicked (no exit flow)"));
+	// LXJ-561: the server-list 退出 button really ends the game session (official QuitGame; in PIE
+	// this stops the PIE world only, the editor stays open).
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: server list exit clicked -> QuitGame"));
+	UKismetSystemLibrary::QuitGame(this, GetOwningPlayer(), EQuitPreference::Quit, false);
 }
 
 void ULXJLoginWidget::OnLoginClicked()
 {
+	// LXJ-561: on login remember the account NAME if 保存账号 is checked.  (No password is stored.)
+	if (SaveAccountCheck && SaveAccountCheck->IsChecked())
+	{
+		const FString Account = IdBox ? IdBox->GetText().ToString() : FString();
+		if (!Account.IsEmpty())
+		{
+			const bool bSaved = FFileHelper::SaveStringToFile(Account, *LoginSavedAccountFilePath(),
+				FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: saved account on login = %d (len=%d)"),
+				bSaved ? 1 : 0, Account.Len());
+		}
+	}
 	// LXJ-557: the login button now opens the second-password dialog (owner screenshot 04).  The
 	// StartCharMake route moved to the second password's 确认 with a non-empty code; credentials are
 	// still not validated or sent (no account/second-password service in the project).
@@ -763,22 +798,49 @@ void ULXJLoginWidget::OnCancelClicked()
 }
 
 // LXJ-555: IDDlg_N3 adds MT_BTN_SITE 游戏官网 / MT_BTN_REGIST 账号注册 (both #FUNC MT_BtnCNFunc) and
-// MT_CB_IDSAVE 保存账号 (#FUNC MT_CheckBoxIDSaveFunc).  The client function bodies / URLs are not
-// recovered, so these handlers only log the click / state and never open a browser or write disk.
+// MT_CB_IDSAVE 保存账号 (#FUNC MT_CheckBoxIDSaveFunc).  LXJ-561: the two URLs below are the links
+// of the official public launcher page (launcher1 nav, mirrored at Docs/launcher_preview/board/
+// index.html, fetched 2026-12-26) - 进入官网 and 注册账号.  The original client function body is
+// still not recovered; these are the official site's own targets.
 void ULXJLoginWidget::OnSiteClicked()
 {
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button site clicked (official URL not resolved; no browser)"));
+	const FString Url(TEXT("https://mx.moyoi.cn/index.html"));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button site clicked -> %s"), *Url);
+	UKismetSystemLibrary::LaunchURL(Url);
 }
 
 void ULXJLoginWidget::OnRegisterClicked()
 {
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button register clicked (official URL not resolved; no browser)"));
+	const FString Url(TEXT("http://passport.moyoi.com/reg.ftl"));
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: button register clicked -> %s"), *Url);
+	UKismetSystemLibrary::LaunchURL(Url);
 }
 
 void ULXJLoginWidget::OnSaveAccountChanged(bool bIsChecked)
 {
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = %d (widget state only, not persisted)"),
-		bIsChecked ? 1 : 0);
+	// LXJ-561: persist / clear the remembered account NAME under Saved/ (account only, no password).
+	const FString Path = LoginSavedAccountFilePath();
+	if (bIsChecked)
+	{
+		const FString Account = IdBox ? IdBox->GetText().ToString() : FString();
+		if (!Account.IsEmpty())
+		{
+			const bool bSaved = FFileHelper::SaveStringToFile(Account, *Path,
+				FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 1 (persisted=%d, len=%d)"),
+				bSaved ? 1 : 0, Account.Len());
+		}
+		else
+		{
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 1 (empty account, not written)"));
+		}
+	}
+	else
+	{
+		const bool bDeleted = IFileManager::Get().Delete(*Path, false, true, true);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] LOGIN: save account checkbox = 0 (saved account deleted=%d)"),
+			bDeleted ? 1 : 0);
+	}
 }
 
 int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
@@ -861,8 +923,10 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 
 	UEditableTextBox* Id = Cast<UEditableTextBox>(Find(TEXT("LoginIdBox")));
 	UEditableTextBox* Password = Cast<UEditableTextBox>(Find(TEXT("LoginPasswordBox")));
-	Check(Id != nullptr && !Id->GetIsPassword() && Id->GetText().IsEmpty(),
-		TEXT("id edit box missing/secret/not empty"));
+	// LXJ-561: the id box may legitimately hold text after typing / a restored saved account, so
+	// only the structural facts are asserted here (the saved-file <-> id equality is checked in
+	// the 保存账号 block below when the checkbox is checked and a saved file exists).
+	Check(Id != nullptr && !Id->GetIsPassword(), TEXT("id edit box missing/secret"));
 	Check(Password != nullptr && Password->GetIsPassword() && Password->GetText().IsEmpty(),
 		TEXT("password edit box missing/not secret/not empty"));
 	CheckPlacement(TEXT("LoginIdLabel"), 20.f, 32.f, 30.f, 18.f);
@@ -903,7 +967,17 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 	CheckPlacement(TEXT("Button_Register"), 102.f, -30.f, 70.f, 21.f);
 
 	UCheckBox* SaveCheck = Cast<UCheckBox>(Find(TEXT("LoginSaveAccount")));
-	Check(SaveCheck != nullptr && !SaveCheck->IsChecked(), TEXT("save-account check box missing or not SETCHECK 0"));
+	Check(SaveCheck != nullptr, TEXT("save-account check box missing"));
+	// LXJ-561: checked is legal when a remembered account was restored from Saved/LXJLoginAccount.txt.
+	if (SaveCheck && SaveCheck->IsChecked())
+	{
+		FString SavedAccount;
+		const bool bHasSavedFile = FFileHelper::LoadFileToString(SavedAccount, *LoginSavedAccountFilePath()) &&
+			!SavedAccount.IsEmpty();
+		UEditableTextBox* SavedIdBox = Cast<UEditableTextBox>(Find(TEXT("LoginIdBox")));
+		Check(!bHasSavedFile || (SavedIdBox && SavedIdBox->GetText().ToString() == SavedAccount),
+			TEXT("save-account checked: saved account file does not match LoginIdBox"));
+	}
 	Check(TextOf(TEXT("LoginSaveAccountText")) == TEXT("保存账号"), TEXT("save-account label text != 保存账号"));
 	CheckPlacement(TEXT("LoginSaveAccount"), 24.f, 86.f, 16.f, 16.f);
 	if (SaveCheck)
@@ -1108,9 +1182,13 @@ int32 ULXJLoginWidget::RunPanelCheck(FString& OutReport)
 			: (bDialogVisible ? TEXT("connect-dialog") : (bSecondPasswordVisible ? TEXT("second-password") : TEXT("none")));
 		OutReport += FString::Printf(TEXT("INFO state %s; dialog 196x150 anchor (0.5,0.5) pos (0,-30); title 连接; labels 账号/密码 @y32/60; "),
 			StateName);
-		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ")
-			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox unchecked (16x16 @24,86); LoginBarTop/Bottom; ")
-			TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
+		const TCHAR* SaveCheckboxState = (SaveCheck && SaveCheck->IsChecked())
+			? TEXT("checked (saved account restored)") : TEXT("unchecked");
+		OutReport += TEXT("editboxes id(visible)/pwd(secret) @y31/59; buttons login enabled, cancel disabled; ");
+		OutReport += FString::Printf(
+			TEXT("top buttons 游戏官网/账号注册; 保存账号 checkbox %s (16x16 @24,86); LoginBarTop/Bottom; "),
+			SaveCheckboxState);
+		OutReport += TEXT("LoginAgeBadge 94x119 @top-right (-28,23); ")
 			TEXT("server list 251x388 centre (0,-27): title 服务器列表; header 服务器名称; ")
 			TEXT("rows 1 剑啸苍穹(新服) [yellow] / 2 群雄逐鹿 / 3 金戈铁马 / 4 卧虎藏龙; buttons 连接 41,349 74x19 / 退出 139,349 74x19; ");
 		OutReport += FString::Printf(TEXT("second password 195x210 centre (1,-26): title 二级密码; prompt 请输入二级密码。; ")
