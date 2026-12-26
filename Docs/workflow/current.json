@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-577 完成：103_pillar01（门两侧抱柱/雀替/柱头雕饰）仍 default_unverified 1−v → 柱头雕饰倒；RAW_UV_SLUGS += 103_pillar01 → 重导、三图 PASS、重烤 Shipping 02:06:03、真启动截图；registry raw=6 verified=8 default_unverified=12。",
+  "status": "in_progress",
+  "phase": "LXJ-578 开工（owner：以此类推，请全面改正）：把 LXJ-577 后仍 default_unverified 的 12 组逐组收口。pillar00 raw 试验 → 门柱变浅膏状（错）→ 回滚 1−v → 棕色对 → pillar00 记 verified/flip_v；全屏 ray：54_nanju_water00、58_event_wall01 登录视角 0 命中，store_02 12 命中但被挡；剩余 8 组在 CharSelect 区。",
   "last_completed": {
     "id": "LXJ-577",
     "file": "Docs/tasks/LXJ-577-pillar01-uv-raw.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-577 完成（character；owner：「门的左右两边明显贴图放倒了……最上下两块纹理没对齐……老问题了」）：又是 default_unverified 漏网——103_pillar01（门两侧抱柱/雀替/柱头雕饰，t4 ray 114 命中）1−v 时柱头金色元宝状雕饰倒（t7_before_p01.png）；RAW_UV_SLUGS += 103_pillar01 → 柱头符纹回上方、上下收边对位（t7_after_p01.png / t7_pillar01_raw.png），与参考 01 的柱头暗纹一致。prepare --check PASS（只有 103_pillar01.gltf+manifest 变），--reimport-arch pillar01 PASS，build_login/select/charmake PASS，三 check PASS，log_scan 0；registry pillar01→raw/verified，audit_arch_uv PASS (20/20; raw=6; verified=8; default_unverified=12)，--strict 仍 exit1。0d recook Shipping 02:06:03 (0/0)，EditorGuard restart→MCP 02:06:25→SetupLayout→L_CharSelect→三 check→真启动 Shipping pid 9796 @02:07:05 窗 1442x932→Saved/Screenshots/LXJ577_shipping_login_fixed.png (1,916,975B)→WM_CLOSE→restore L_CharSelect。仍没做：12 组 default_unverified（103_daco01,103_floor00,103_floor01,103_light00,103_pillar00,103_pillar02,103_wall01,103_wall02,54_nanju_water00,58_event_wall01,store_02,wall_inn_04）；落花不显示（flower00-02 在相机背后+不渲染、flower00 材质 opaque 黑底无 alpha）、地面纹理、整体偏亮、VL、相机。对「最上下两块没对齐」我判为同 pillar01 组，未另行逐块点名。",
     "verified": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=8; default_unverified=12); --strict -> exit 1 with 12 unverified; prepare --check PASS; only 103_pillar01.gltf changed; reimport 103_pillar01 PASS; build_login/select/charmake PASS; 3 scene checks PASS failures=0 (arch=20/20 props=36/36 anim=11/11 static=25/25 actors=62); log_scan RESULT 0; Package.ps1 Shipping exit0; cook Success - 0 error(s), 0 warning(s) BUILD SUCCESSFUL; ucas mtime 2026-12-27 02:06:03; PACKAGE FRESH; real Shipping launch pid 9796 @02:07:05 window 1442x932 -> Saved/Screenshots/LXJ577_shipping_login_fixed.png 1,916,975 B; WM_CLOSE closed; preflight ready; audit_data matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-578",
+    "file": "Docs/tasks/LXJ-578-remaining-uv-sweep.md",
+    "objective": "余下 default_unverified 12 组逐组实测：pillar00 → flip_v verified（raw 试验反向）；其余 11 组登录视角不可见（0 命中/被挡）仍 default_unverified 明列；audit PASS raw=6 verified=9 default_unverified=11；重烤 Shipping + 真启动截图。"
+  },
   "next_candidates": [
     {
       "scope": "character",
