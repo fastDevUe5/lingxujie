@@ -1,7 +1,7 @@
 # 任务卡：LXJ-578（character · 「以此类推……请全面改正」：余下 default_unverified 的 103 arch UV 逐组收口）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`69c69ba`（owner 2026-12-27：「以此类推，我估计这块相关的还有地方也会有类似问题，请全面改正」）。
 
 ## 唯一目标
@@ -62,4 +62,8 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`489f418`（pillar00 → flip_v verified）；验收：`audit_arch_uv PASS (20/20; raw=6; verified=9; default_unverified=11)`、prepare --check PASS、三 check PASS、`log_scan 0`、`PREFLIGHT: ready`、`PACKAGE FRESH`。
+- pillar00 实测：raw 会把门柱变浅膏（错，t8_pillar00_raw）→ 回滚 1−v 恢复棕色木柱（t8_pillar00_back）→ verified/flip_v。
+- 全屏 ray：登录视角无 54_nanju_water00 / 58_event_wall01 命中；store_02 12 命中被挡/暗；其余 8 组在未重建完的 CharSelect 区 → 不硬翻，11 组仍 default_unverified 明列。
+- 重烤 Shipping 02:24:07 (0/0) + 真启动 `LXJ578_shipping_login_fixed.png`；仍未做：11 组未验、落花、地面、色调。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 620 节 / `Saved/Screenshots/LXJ578_*` / `Saved/scratch/t8_*`。
