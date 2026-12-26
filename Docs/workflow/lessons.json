@@ -1874,5 +1874,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L135",
+    "date": "2026-12-26",
+    "area": "workflow",
+    "title": "编辑器/PIE 对了不代表启动器对了：启动器拉起的是烤过的 Saved/Package/Shipping（旧 pak 17:57），改 Content 后必须重烤并真启动截图",
+    "evidence": "owner 23:41 从启动器进入游戏后截图：灯笼顶中+右下簇、酒旗绿（旧画态）。launcher.log 23:41:09/21/46 launch ok → Saved\\Package\\Shipping\\Windows\\LingXuJie.exe；pak LingXuJie-Windows.ucas mtime 17:57:07，早于 LXJ-568(18:39)/569(19:33)/571(20:09)/570(20:16)。重烤 Package.ps1 -Config Shipping exit0，cook Success - 0 error(s), 0 warning(s)，pak 23:51:31；真启动 LingXuJie-Win64-Shipping.exe -windowed 1440x900（Popen DETACHED pid 18384）→ CUA 窗口截图 LXJ572_shipping_login_fixed.png（1442x932）：左右柱各4+顶角各1灯笼、酒旗白、门「酒店」/匾「天安樓」正向。新增 Tools/check_package_freshness.py：重打前 STALE、重打后 PACKAGE FRESH(217.4min)；AGENTS.md 0d 门禁。",
+    "rule": "启动器/Shipping 验收前先跑 py Tools/check_package_freshness.py；STALE 就按 editor_restart close → Tools/Package.ps1 -Config Shipping → EditorGuard restart → SetupLayout → L_CharSelect 复位 → 真启动打包客户端截图。改了 Content/Config/Source 后编辑器/PIE 的结果不等于启动器（旧烤包副本）；引 '保存内容' 模态框时 CUA 截图 → Tab 聚焦不保存 → Enter。不能用 PowerShell Start-Process 起 GUI 客户端（会卡住）；用 bundled Python Popen DEVNULL + DETACHED。",
+    "check": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 217.4 min)",
+    "repro": "Get-Item Saved/Package/Shipping/Windows/LingXuJie/Content/Paks/LingXuJie-Windows.ucas | Select-Object LastWriteTime -> 23:51:31 (was 17:57:07)",
+    "second_check": "真启动 Shipping（pid 18384, window 1442x932）→ Saved/Screenshots/LXJ572_shipping_login_fixed.png：灯笼左右柱+顶角、酒旗白；lxj572_shipping_door_zoom.png 读「酒」「店」；plaque zoom 读「天安樓」",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

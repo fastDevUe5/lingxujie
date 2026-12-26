@@ -226,6 +226,16 @@
      用绕路掩盖不算解决；查不清就写“未查明”，不得写成“不好使”。
    - `pre-commit` 钩子同样会跑它；想知道现在阻在哪：`py Tools/preflight.py`（不加参数会列出问题）。
 
+0d. **打包新鲜度门禁（硬约束，2026-12-26 LXJ-572 人反馈「启动后灯笼还是乱的」新增）**
+   启动器 `进入游戏` 拉起的是 `Saved/Package/Shipping/Windows/...`（**烤过的旧副本**），不是编辑器里的
+   `Content/*.uasset`。改了 Content 资产/关卡/配置/源码之后，**编辑器/PIE 对了不等于启动器对了**：
+   **任何启动器/Shipping 验证之前先跑 `py Tools/check_package_freshness.py`**（期望 `PACKAGE FRESH`）；
+   若是 `PACKAGE STALE` 就先关编辑器重烤：`py Tools/editor_restart.py --action close --reason "..."`
+   → `powershell -ExecutionPolicy Bypass -File Tools/Package.ps1 -Config Shipping` → 重启编辑器
+   （`EditorGuard.ps1 -Action restart` → `Tools\SetupLayout.ps1`）→ 重新载 L_CharSelect 复位相机。
+   有「保存内容」模态框时用 CUA 读窗截图 → Tab 聚焦「不保存」→ Enter（不保存旧的脏标记）。
+   最后必须**真启动打包客户端截图**才算验完（编辑器里看到的和启动器看到的不是同一份）。
+
 ## 开工流程（新会话第一件事，读文件前不要动任何东西）
 
 0. **`Docs/LEARNING-INDEX.md` —— 唯一入口。** 按"你要做什么"查到该读哪一篇。
