@@ -1,7 +1,7 @@
 # 任务卡：LXJ-577（character · 门的左右两边贴图放倒 + 最上下两块没对齐 = `103_pillar01` 仍 V 倒）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`0ad09ce`（owner 2026-12-27 03:00 前：「门的左右两边明显贴图放倒了，这非常明显，还有最上下两块的纹理没对齐……老问题了」）。
 
 ## 唯一目标
@@ -57,4 +57,8 @@ py Tools/check_package_freshness.py  # PACKAGE FRESH
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：`b587e02`；验收：`audit_arch_uv PASS (20/20; raw=6; verified=8; default_unverified=12)`、prepare --check PASS、三 check PASS、`log_scan 0`、`PREFLIGHT: ready`、`PACKAGE FRESH`。
+- 根因：`103_pillar01` 仍 unverified 的 1−v → 门两侧抱柱/雀替/柱头雕饰倒；`RAW_UV_SLUGS += 103_pillar01` → 柱头符纹回上方、上下对位（t7_before_p01 vs t7_after_p01）。
+- 重导 + 三图重建 + 重烤 Shipping 02:06:03 (0/0) + 真启动 `LXJ577_shipping_login_fixed.png`；登记表 raw=6 / verified=8 / default_unverified=12。
+- 仍未做：12 组 default_unverified（103_daco01, floor00/01, light00, pillar00, pillar02, wall01/02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04）；落花、地面、整体色调。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 619 节 / `Saved/Screenshots/LXJ577_*` / `Saved/scratch/t7_*`。

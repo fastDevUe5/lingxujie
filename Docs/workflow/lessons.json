@@ -1944,5 +1944,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L140",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "第 5 次同类：103_pillar01 仍 default_unverified 1−v → 门两侧柱头雕饰倒；t4_scan2 数值 tie 不能当放行理由，显观朝向才是证据",
+    "evidence": "owner：「门的左右两边明显贴图放倒了……最上下两块纹理没对齐……老问题了」。pillar01 = 门侧抱柱/雀替/柱头雕饰 (t4 ray 114 命中 x880..920/1040..1100 一带)。1−v 柱头金色元宝状雕饰倒 (t7_before_p01.png)；RAW_UV_SLUGS += 103_pillar01 → 柱头符纹回上方、上下收边对位 (t7_after_p01.png / t7_pillar01_raw.png)，与参考 01 的柱头暗纹一致；重导+三图 PASS+重烤 Shipping 02:06:03 0/0+真启动 LXJ577_shipping_login_fixed.png。登记表 raw=6 verified=8 default_unverified=12；audit_arch_uv PASS。",
+    "rule": "default_unverified 的组每次汇报都要点名当风险；数值比对 inconclusive 不是放行理由——能在画面里看到就该用显观特征（字、纹饰、朝向）定 U/V 方向。收尾必须写「已验 N / 未验 M（名单）」；未验组随时可能被 owner 一眼指出。",
+    "check": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=6; verified=8; default_unverified=12); --strict exit 1 (12 unverified)",
+    "repro": "Saved/scratch/t7_before_p01.png vs t7_after_p01.png (same camera crop): column-head ornament upside-down before raw, upright after",
+    "second_check": "Saved/Screenshots/LXJ577_shipping_login_fixed.png (real Shipping launch after recook 02:06:03) vs Saved/scratch/t6_original.png; registry 103_pillar01 -> raw/verified",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
