@@ -18615,3 +18615,44 @@ py Saved/scratch/lxj581/horse_heading.py                     # skinned Head gltf
 
 - **覆盖**：固定数据 row-vector 前向；蒙皮静止姿态头/尾骨；UE 世界骨骼实测；当前 yaw 与 ±90/180 的 client-transform 误差；anim frame0 vs bind 旋转差（0.06°）；login_scene_check 回归；docs/lessons。
 - **盲区**：登录相机不是固定数据（LXJ-554 注明是截图构图测量+试拍，未逐像素）；参考 01 的「看不到头」还受相机近似、动画相位与画面大小影响，本轮没有改相机；未改任何资产、未重烤。
+
+## 624. LXJ-582 完成：马头「货担纹」= MOD 面组→材质索引差一（不是 UV 倒）—— 按 dwIndex 查表，马头回 b_horse01/02；重烤 Shipping 13:06:09 + 真启动
+
+### 结论
+
+- **LXJ-582 完成（character；owner 2026-12-27「马好像还是有问题，看是不是老毛病uv没有正确」）——不是 UV 倒。真因：MOD 面组→材质索引差一，106 面马头被分到 `20_camel_01 add`（货担图集）；改成按材质记录的 `FILE_MATERIAL_HEADER.dwIndex` 直接查表 → 马头回到 `b_horse01/02`。**
+  - **先排 UV**：PIE 近距（19800,−3600,250 → 20240,−4420,120）HighResShot → deproject 15525 rays → 打蒙皮静止姿态三角形（6150 hits）→ 取 TEXCOORD_0 采固定贴图 vs 截图：`b_horse01` raw (u,v) 灰度相关 **0.762** / flip_v −0.259；`b_horse02` 0.581 / −0.076；8 种 UV 二面体变换里都是 (u,v) 最好；camel raw 0.248 > flip 0.008。→ **UV 没错**（`horse_uv_eval.py` / `uv_transforms_test.py`）。
+  - **按 primitive 归属**：`20_horse_01.gltf` prim2 = **106 三角、z −1.30..−0.91 = 整个马头**，材质却是 `20_camel_01 add.tga`；把它的 UV 裁到两张图：camel → 螺旋卷垫+木箱纹，b_horse01 → 白鬃毛/橙皮（`horse_head_uv_crops.py`）。其余 5 块身体/腿/尾是 b_horse01 ✓。
+  - **根因（MOD 数据 + 引擎源码）**：MOD 8 条材质记录 `dwIndex`（`FILE_MATERIAL_HEADER` payload+1436）= **[8,7,6,5,4,3,2,1]**；record0,1=camel（dwIndex 8,7），record2..7=b_horse0x（6..1）。引擎 `CMeshObject::Initialize` → `pMtlList->GetMaterial(m_pFaceGroup[i].GetMtlIndex())` **直接查**；`CoModel::ReadFile` → `m_MaterialList.SetMaterial(&mtl, mtl.GetIndex())` 按 dwIndex 存表。旧公式 `len(records)-1-group_mtl` 是 0-based 倒数，把 group 6 算成 record 1 = camel。**正确 = 找 `record["index"] == group_mtl` 的记录**。
+  - **全类扫描**（AGENTS 0e）：全 265 个 MOD，dwIndex 形态 **89 个 n..1（1-based）**、**176 个 n−1..0（0-based）**（后者旧公式恰好等价）。按 dwIndex 查表全库 **347 个面组**的归属会变；103 的 8 个 MOD 里改后**贴图名**变的是：`20_horse_01` 1 组（马头）、`20_horse_02` 1 组（马头）、`login_tree00` 6 组（103_tree00↔103_tree01，另 29 组只换同名索引）；`login_light00/flower*` 只换同贴图索引（gltf sha 不变）。
+  - **修**：`Tools/export_mod_gltf.py`：`parse_materials` 加读 `index`（payload+1436）+ 新 `record_index_for_group(model_materials, group_mtl)`（按 dwIndex 查、查不到才回退旧式）→ `build_gltf` 的材质索引与 `write_sidecar` 都用它；`Tools/prepare_103_prop_anim.py:524` 同改。重生成：`prepare_103_props.py`、`prepare_103_prop_anim.py` → 静态/动画 gltf 的马头 `prim2` 材质 = `b_horse01/02`；anim `login_tree00` = 30×103_tree00 + 6×103_tree01。其他 gltf sha 没变（flower00 同前）。
+  - **重导**：`import_anim_prop` 对已有 SK 是复用的 → 先 `delete_directory` 删掉 3 个旧 SK 文件夹（20_horse_01 / 20_horse_02 / login_tree00，各 6 资产：SK/Anim/Physics/Skeleton+2 自动 MIC）→ `build_login_scene.py` PASS（**3 created anims**）→ `build_select_scene.py` PASS → `build_creation_scene.py` PASS；三 check PASS（actors=62）；`log_scan RESULT 0`。
+  - **观感**：同机位 PIE 改前/改后 `horse_before_after_close.png`：左（改前）头是深棕货担布纹尖耳；右（改后）**白耳尖+棕色马头**（`horse_head_fixed_4x.png`）。→ 重烤 Shipping ucas **13:06:09**、`PACKAGE FRESH`（4.7 min）→ EditorGuard restart→SetupLayout→L_CharSelect→三 check→真启动 **pid 18104 @13:07:13 窗 1456×939** → `Saved/Screenshots/LXJ582_shipping_login_fixed.png`（2,379,350 B，PrintWindow）→ 关客户端 → editor L_CharSelect 62 actors cam 2624,−1853,156 yaw 0.3 pitch −6.4。
+  - 新增教训 **L146**（材质索引不是 UV；按 dwIndex 直接查表）。仍未做：落花/地面纹理/整体偏亮/VL/相机未逐像素；audio blocked；97 组未做。`login_tree00` 6 组贴图互换未做参考逐像素。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0)
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS
+py Tools/verify_prop_yaw_maps.py                             # PROP_YAW_MAPS: PASS ... new_max_error_cm=0.0060 ...
+py Tools/audit_data.py                                       # skill doc : matches FIXED_PAYLOAD_17
+py Tools/check_package_freshness.py                          # PACKAGE FRESH (by 4.7 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+py Saved/scratch/lxj582/verify_dwindex_fix.py                # 20_horse_01/02 prim2 mat b_horse01/02.tga; login_tree00 anim 30 tree00 + 6 tree01
+py Saved/scratch/lxj582/mod_dwindex_read.py                  # dwIndex [8,7,...,1]
+py Saved/scratch/lxj582/horse_uv_eval.py                     # b_horse01 raw corr .762 vs flip -.259 (UV 不是倒)
+```
+
+- 证据/scratch：`Saved/scratch/lxj582/` — `horse_uv_eval.py`+npy（6150 hits）、`uv_transforms_test.py`、`horse_head_uv_crops.py`+`head_uvcrop_*.png`、`mod_dwindex_read.py`、`mod_mtl_audit_all.py`、`scan_mod_mtl_ranges.py`、`dwindex_mismatch_all.py`、`verify_dwindex_fix.py`、`delete_old_sk.py`、`horse_close.png`/`horse_close_fixed.png`、`horse_before_after_close.png`、`horse_head_fixed_4x.png`、`build_*_out.json`、`check_*_scene_check.json`、`package_out.txt`。
+- 截图：`Saved/Screenshots/LXJ582_shipping_login_fixed.png`（1456×939）。
+- 最终态：editor L_CharSelect 62 actors，view 2624,−1853,156 yaw 0.3 pitch −6.4；无 PIE；Shipping 已关。
+
+### 覆盖与盲区
+
+- **覆盖**：蒙皮 UV 像素检验（raw vs flip vs 8 变换）；primitive 覆盖 + UV 裁图定归属；MOD `dwIndex` 实读；引擎源码 `GetMaterial(dwMtlIndex)` 直接查表的用法；全 265 MOD dwIndex 分布与 347 个受影响面组；修后 gltf 材质复核；3 SK 重导、三图重建 PASS、三 check、log_scan、重烤+真启动像素/观感。
+- **盲区**：没做固定客户端原图逐像素；`login_tree00` 6 组 tree00↔tree01 贴图互换的观感未与参考逐像素比；其他 1-based MOD（未建资产，如 fish/sky/flag 等）只做了规则与计数审计、没重建验证；共享导出器改了公式（对其他 map 的构建脚本会按新规则输出；本轮没有重建 17/97/94）。
