@@ -2,28 +2,28 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-584 开工（owner 2026-12-27：「看看其它地方是否还有类似问题」）：全量审计 MOD 道具消费者；17 图 baboo_01..04 是 TIF 叶卡+TGA 树皮混合材质，当前整模型 flip 把 TGA 树皮多翻一次；97 旧对象 fire/star_001/wood_lamp01 的 TGA 模型也是全局 flip 且材质表 1-based。要把静态导出改成按面组材质选 V，修 17 竹子并重导，同步旧 97 数据；新 audit_mod_uv_orientation 门禁。",
+  "status": "done",
+  "phase": "LXJ-584 完成：MOD 道具 UV V 全量审计（36 glTFs/354 prims PASS）；17 竹子混合 TIF 叶卡+TGA 树皮用按面组材质 V 修好（TIF flip/TGA raw），10 mesh 重导+121 摆放验证；旧 97 TGA 对象/动画按同规则+dwIndex 重生成；新增 audit_mod_uv_orientation；103/17 回归 PASS；Shipping 因 1h restart 限流暂未重烤（PACKAGE STALE，需 14:04 后）。lessons=148 (L148)。",
   "last_completed": {
-    "id": "LXJ-583",
-    "file": "Docs/tasks/LXJ-583-prop-uv-v-flip.md",
-    "commit": "799ecb0",
-    "summary": "LXJ-583 完成（character；owner 2026-12-27「还是不对，请继续修正，不要猜」）。证据：MOD 原始 UV（export_mod_anim_gltf.parse_mod）显示 20_horse_01/02 horse-01 组6 马头 u 0.0005..0.2298 / v 0.5635..0.9995；旧动画 glTF prim2 TEXCOORD_0 u 同 / v 0.0005..0.4365（534 个 UV 与 (u,1-v) 最近距离 mean/max=0.000000，对 raw 距离 mean 0.052567）。b_horse01/02 贴图 raw 区域是带笼头/眼睛的栗棕马脸，flip 区域是白色腿毛；参考 01 耳尖栗棕。LXJ-582 的 raw corr 0.848 实际是导出翻转后 UV 与截图的自洽，不能证明方向。格式规则：build_character.py:214 的 TIF bottom-up 先例 + DDS/TGA raw；103 马/花 TGA(DDS) raw，tree/light TIF flip。一刀切 raw 时 Shipping 树冠出现大块深色长条/花稀疏，恢复 tree/light flip 后树恢复，马/货担保持 raw；raw 才出现参考的货担螺旋纹。代码：export_mod_gltf.build_gltf 增加 flip_v 参数（旧调用默认不变）；prepare_103_props.needs_tif_v_flip 按贴图扩展名判定（混合则报错）；prepare_103_props.convert_model 与 prepare_103_prop_anim.build_model/静态子 glTF 共用。新增 Tools/audit_prop_uv_orientation.py。重生成 8 static+7 anim glTF；删/重导 7 个 SK 与 login_flower03 SM（7 个动画模型旧静态 SM 未使用）；raw 全量后按 TIF 恢复 tree/light 再重导。三图 PASS，最后一次 login 2 created anims；三场景 check 全 PASS；Shipping ucas 13:22:57、PACKAGE FRESH；真启动 pid 16344 @13:24:02 窗 1456x939 -> LXJ583_shipping_login_final.png 2,377,553 B；关；编辑器 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_prop_uv_orientation.py -> PASS (15/15 glTFs; raw=11 flip=4; problems=0); py Tools/audit_arch_uv.py -> PASS (20/20; raw=8; verified=20; default_unverified=0); py Tools/prepare_creation_scene103_arch.py --check -> PASS; py Tools/verify_prop_yaw_maps.py -> PASS new 0.0060 old 575.910; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; py Tools/prepare_103_props.py --verify -> PASS; py Tools/prepare_103_prop_anim.py --verify -> PASS; three scene checks PASS failures=0 actors=62; bash Tools/log_scan.sh -> 0 problem(s) worth reading; py Tools/check_package_freshness.py -> PACKAGE FRESH (Shipping 13:22:57 vs newest input 13:20:11); Shipping pid 16344 @13:24:02 window 1456x939 -> Saved/Screenshots/LXJ583_shipping_login_final.png 2,377,553 B; final EditorGuard healthy, no shipping, L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; retro lessons 147."
-  },
-  "next_task": {
     "id": "LXJ-584",
     "file": "Docs/tasks/LXJ-584-mod-mixed-texture-v-orientation.md",
-    "objective": "为 MOD 静态导出增加按面组材质的 V 方向；修 17 图 baboo_01..04（TIF 叶卡 flip、TGA 树皮 raw）并重导，旧 97 对象按同一规则+dwIndex 重生成；新全量审计门禁覆盖 103/17/97/94 MOD 道具。"
+    "commit": "c367d8b",
+    "summary": "LXJ-584 完成（map_rebuild；owner 2026-12-27「嗯，这次是怎么做对了的呢？看看其它地方是否还有类似问题」）。怎么对的：MOD 原始 UV 对旧 glTF 的 1-v 目标距离 0.000000（raw 0.052567）；纹理裁剪定位 raw=栗棕带笼头马脸、flip=白腿毛，参考 01 耳尖栗棕；不把导出/渲染自洽当正确性；全类清单+证据+机器门禁+真启动。扩展到所有 MOD 道具消费者：103 props 15/15 PASS；17 scatter 4 个全 TIF、94 login_mang TIF flip 正确；17 objects 的 baboo_01..04 混用 TIF 叶卡+TGA 树皮，旧全局 flip 让树皮错（其它 6 个全 TIF 正确）；旧 97 fire/star_001/wood_lamp01 是 TGA 全局 flip 且 1-based 材质表在 LXJ-582 后未重导。修：export_mod_gltf.build_gltf(flip_v=None) 按面组 dwIndex→材质记录→diffuse/name 扩展名选 raw/1-v（TIF 1-v，DDS/TGA raw），primitive 独立 TEXCOORD accessor；replica_map_objects 17 objects 传 None；prepare_select_scene97_objects 同改，97 静态/动画重生成。新增 audit_mod_uv_orientation.py：103/17 objects/17 scatter/97 old static+anim/94 login_mang = 36 glTF/354 prim 全 PASS（raw=156 flip=198）。17 --convert：baboo_01..04 prims/raw/flip 6/3/3、6/3/3、4/1/3、12/9/3；编辑器 --reimport PASS 10/10 mesh、MIC 21/21；--verify PASS 121 placements、287 actors、0 mismatch。同机位(8956.5,-37000,4500 yaw-90 pitch-5 FOV90) CaptureViewport before/after：Saved/Screenshots/LXJ584_bamboo_before_after.png（竹叶/竹竿无可见回退）。旧 97 两项 --check PASS。103 三 check PASS、audit_arch_uv 20/20、prepare checks、audit_data、yaw、log_scan 0、preflight ready。Shipping 未重烤：Content 13:38 更新后 PACKAGE STALE（包 13:22:57）；本轮 1h 内已 3 次 close，editor_restart 被限流拒绝，按规则未 --force。编辑器最终 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4，无 PIE。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_mod_uv_orientation.py -> MOD_UV_ORIENTATION: PASS (36/36 glTFs; primitives=354 raw=156 flip=198; problems=0); py Tools/audit_prop_uv_orientation.py -> PASS (15/15; raw=11 flip=4); py Tools/audit_arch_uv.py -> PASS (20/20; raw=8; verified=20; default_unverified=0); py Tools/prepare_creation_scene103_arch.py --check -> PASS; py Tools/prepare_103_props.py --verify -> PASS; py Tools/prepare_103_prop_anim.py --verify -> PASS; py Tools/verify_prop_yaw_maps.py -> PASS new 0.0060; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; py Tools/prepare_select_scene97_objects.py --check -> PASS; py Tools/prepare_select_scene97_anim.py --check -> PASS; py Tools/replica_map_objects.py --verify -> OBJECTS_PLAN_VERIFY: PASS; 17 --reimport in editor -> REIMPORT: PASS (10/10 mesh, 21/21 MIC); 17 --verify in editor -> OBJECTS_VERIFY: PASS (121 placements, 287 actors, 0 mismatch); three 103 scene checks PASS; bash Tools/log_scan.sh -> 0; retro lessons 148; final editor L_CharSelect 62 actors; Shipping check_package_freshness -> PACKAGE STALE (needs recook after restart cooldown; no Shipping launch after this change)."
   },
+  "next_task": null,
   "next_candidates": [
+    {
+      "scope": "map_rebuild",
+      "reason": "最高优先收口：LXJ-584 Content 更新后 Shipping = PACKAGE STALE（包 13:22:57，输入 13:38:28）；本轮 1h 内 3 次 close 被限流，需 14:04 后 close→Package.ps1 -Config Shipping→restart→SetupLayout→L_CharSelect→三 check→PACKAGE FRESH→真启动并确认 17 map 打包内容。"
+    },
     {
       "scope": "character",
       "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
     },
     {
-      "scope": "character",
-      "reason": "LXJ-583 的 per-format UV 规则目前只接到 103 道具；17/97/94 等仍调用 export_mod_gltf 默认 flip_v=True，未重建验证。若重摆这些图，先跑按贴图格式（TIF flip / DDS·TGA raw）的 audit 再决定是否重建；103 的 7 个动画模型旧静态 SM 仍未重导/未使用。"
+      "scope": "map_rebuild",
+      "reason": "旧 97 arch STM 18 组仍全局 1-v、当前关卡不用、未做视觉/格式审计；17 STM 105 桶的 TGA 槽未逐槽视觉复验；103 arch 20/20 是另一条 STM 链路证据（其中多张 TGA 登记为 flip_v），不要把 MOD 的扩展名规则套过去。"
     },
     {
       "scope": "audio",
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「看看其它地方是否还有类似问题」→ LXJ-584：审计所有 MOD 道具消费者，发现 17 竹子混合 TIF+TGA 被全局 flip、旧 97 TGA 对象同类；静态导出改按面组材质选 V，修 17 并重导，97 数据同步，新全量审计门禁。"
+  "owner_instruction": "owner 2026-12-27：「嗯，这次是怎么做对了的呢？看看其它地方是否还有类似问题」→ LXJ-584：解释并用固定数据+独立锚点审计全部 MOD 消费者；修 17 竹子混合 TIF/TGA 的按面组 V、重导验证；旧 97 TGA 对象/动画同步重生成；新增全量审计门禁 36/36 PASS；Shipping 重烤因 restart 限流待 14:04 后。"
 }
