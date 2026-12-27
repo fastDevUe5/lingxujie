@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-581 开工（owner 2026-12-27「继续」）：复核 L_Login 两匹马「侧身」—— 固定数据 row-vector 前向 + UE 骨骼世界坐标 + ±90° 误差反证，确认是不是 yaw bug。",
+  "status": "done",
+  "phase": "LXJ-581 完成：两匹马「侧身」复核 = 2D 透视误读，不是 yaw bug —— 固定数据 row-vector 前向 (0.0216,−0.9998)=−Y，UE Bip01-Head 在 actor −Y 163.5cm；当前 yaw 误差 0.006/0.007cm，±90 候选 243.5/269.2cm；无资产改动；lessons=145 (L145)。",
   "last_completed": {
-    "id": "LXJ-580",
-    "file": "Docs/tasks/LXJ-580-remaining-uv-11.md",
-    "commit": "b1a3fd1",
-    "summary": "LXJ-580 完成（character；owner 2026-12-27「继续」）。L_CharSelect 主视角 PIE deproject 14400 rays → 103.stm 28803 三角 numpy MT → 5555 hits：light00 1995 / floor01 1423 / wall02 977 / pillar02 665 / sky 248 / daco01 94 / daco00 79 / 58_event_wall01 35 / wall01 29 / house00 10。预测统一固定贴图公式 out=saturate((tex/255)^(1/2.2)*VCL/255)^2.2*255，raw(u,v) 与 flip_v(u,1-v) 双算，sep=|pr-pf| 分层、剔 UMG 面板像素：主视角六组高判别子集 flip_v 全胜（light00 sep>=50 raw-closer 6%；floor01 sep>=25 1%；wall02 0/23；pillar02 13%；daco01 0/17；wall01 9/11 flip）→ 维持 flip_v verified。运行时临时机位（只改 PIE SelectSceneCamera、资产未动、测完还原）：view A 仰视天花(1770,-1785,100) floor00 13053 非UI hits raw 6.1/flip 3.5，sep>=5 raw-closer 0/3623 ⇒ flip_v；view B 楼梯(2450,-2000,150→1970,-2176,150) wall_inn_04 4453(17.9/14.7;sep>=50 6/132)、pillar02 1242(59.8/25.0;27/476)、wall01 1258(18.4/15.8;41/351)、light00 3328(40.7/16.7) ⇒ flip_v；view D 俯视(20273,-4750,300) water00 4230(raw 138.9/flip 41.0, raw-closer 0/4230)、store_02 1800(61.3/30.8; sep>=25 63/1246) ⇒ flip_v；同机位已验证 raw 的 pillar00 对照 raw 19.7 vs flip 26.3 sep>=10 raw-closer 796/851 ✓。58_event_wall01 是屏幕 y=219..220 的 1–2px 地平线 (world x~18736.7, Object4440, 35 hits)；hide MX_LZ_58_EVENT_WALL01 线消失（hide_58_crop.png）定归属。改前未混色预测 raw 29.8 vs flip 96.7 先改 raw，随后发现 1–2px 线被 AA 混色污染（hide 背景 229,214,208；改前像素 218,202,193 ≈ 5% flip 色 + 95% bg，raw 只是被亮背景拉近 —— L143）；改 raw 后近距 view E 侧面 5120 hits raw 58.5 vs flip 104.0 raw-closer 4682/5120(91%)，view F 俯视 7520 hits raw 45.2 vs flip 81.4 raw-closer 6720/7520(89%)，UV 只 v 0.002..0.055（图集最上 12–14 行高光石线脚带）。修：RAW_UV_SLUGS += 58_event_wall01（只该 gltf+manifest 文案变）→ prepare --check PASS → reimport SM_LZ_103C_58_EVENT_WALL01 PASS → build_login/build_select/build_creation_scene 三图 PASS → registry 11 组证据（全部 verified）→ audit PASS 20/20 raw=8 verified=20 default_unverified=0 strict exit0 → 三 check PASS 62 actors → log_scan 0 → close（保存框「不保存」）→ Package Shipping ucas 11:43:41 → EditorGuard restart→SetupLayout→L_CharSelect→三 check→PACKAGE FRESH 18.8min→真启动 Shipping pid 8568 @11:44:51 窗 1456×939→LXJ580_shipping_login_fixed.png(2,388,426B, PrintWindow)→关→回 L_CharSelect。过程：一次 editor_restart 参数被 PowerShell→bash 引号拆掉误记 restart（L144），后无空格 reason 重发 close；「保存内容」模态框 UIA 无子节点、MCP 超时 → PrintWindow + TOPMOST 坐标点「不保存」。仍未做：两匹马朝向；落花不显示、地面纹理偏白粉砖、整体偏亮、VL、相机。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); --strict exit 0; py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri); 三 scene check PASS failures=0 actors=62; log_scan RESULT 0; audit_data matches FIXED_PAYLOAD_17; retro check RESULT OK lessons=144; Package.ps1 -Config Shipping exit 0; ucas 2026-12-27 11:43:41; PACKAGE FRESH by 18.8 min; real Shipping pid 8568 @11:44:51 window 1456x939 -> Saved/Screenshots/LXJ580_shipping_login_fixed.png 2,388,426 B; closed; final editor L_CharSelect 62 actors view 2624,-1853,156 yaw 0.3 pitch -6.4."
-  },
-  "next_task": {
     "id": "LXJ-581",
     "file": "Docs/tasks/LXJ-581-horse-facing-verified.md",
-    "objective": "L_Login 两匹马「侧身」复核：固定数据 + UE 骨骼定论朝向（当前 yaw 1.2372/2.3831 是否对）；若不是 bug 则不改资产、写证据关闭候选。"
+    "commit": "2130d73",
+    "summary": "LXJ-581 完成（character；owner 2026-12-27「继续」，next_candidates 第一项「L_Login 两匹马仍侧身对镜头，参考 01 是背影」）：复核结论不是 yaw bug，不改任何资产。固定数据 103.map：20_horse_01 rotation_4 [0,1,0,3.12]→research_yaw 178.7628→actor yaw 1.2372（scale 1.8445/1.7296/1.7351）；20_horse_02 [0,1,0,3.09999]→177.6169→2.3831；location (20117.7,-4413.23,0)/(20363.8,-4426.41,0)。对 Saved/CharMakePropAnim/gltf/20_horse_01.gltf 做蒙皮静止姿态：Bip01 Head gltf z −0.946 / y 1.423，Bip01 Tail z +0.711 / Tail2 +0.890 ⇒ 本地朝 glTF −Z。用 verify_prop_yaw_maps.rodrigues row-vector 把 (0,0,−1) 过 rotation_4 → 客户端 (0.0216,0,0.9998) → client→UE (x,−z,y) = (0.0216,−0.9998) ≈ −Y（yaw −88.76°），本来就背对 yaw −90 的登录相机。UE 实测 load_level(L_Login)：两马 actor yaw=1.237/2.383 与 plan 一致；get_bone_transform 世界: Bip01-Head = actor+(8.9,−163.5,247.0)cm（−Y）、Bip01-Tail +Y 123..154cm、Pelvis +Y 99.1；anim frame0 vs bind 旋转差 0.06°（动画不转根）。反证 max_transform_error（每马 400 MOD 顶点）：当前 yaw 0.006/0.007cm；+90° 243.5/269.2cm；−90° 243.5/269.2cm；+180° 450.0/490.1cm → ±90 违背固定数据。解释: 相机 (18971,−2070,410) yaw −90，相机→马射线 yaw −63.9°（偏 26.1° 离轴），头在 −Y 纵深位移投影朝画面中心收（头 x~1204 vs actor 1243），所以「头在左边」是透视不是侧身；参考 01 的纯背视没露头受 LXJ-554 明示的相机近似（截图测量+试拍，不是固定数据）与动画相位/大小影响。新增 L145。没改 plan/glTF/关卡/相机/灯光，没重摆没重烤；login_scene_check PASS failures=0 actors=62；恢复 editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch −6.4；verify_prop_yaw_maps PASS new 0.0060 old 575.910；audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)；audit_data matches FIXED_PAYLOAD_17；PREFLIGHT ready；lessons=145。仍未做: 落花、地面纹理、整体偏亮、VL、相机未逐像素；audio blocked；97 组未做。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17; Tools/login_scene_check -> LOGIN_SCENE PASS failures=0 actors=62; Saved/scratch/lxj581/horse_yaw_error.py -> yaw 1.2372 err 0.006cm, +90 243.498, -90 243.504, +180 450.014; yaw 2.3831 err 0.007cm, +90 269.213, -90 269.218, +180 490.051; UE bones Head offset (8.9,-163.5,247.0) Tail +123.1..153.6 Y; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; lessons 145."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "新发现（未修）：L_Login 两匹马仍侧身对镜头（可见头/耳、身体横向），参考 01 是背影+两侧货担。LXJ-544 的 yaw 公式只按固定行向量矩阵验过、未做视觉对照；怀疑道具 yaw 或模型前向差 90°。需另卡用固定数据+视觉对照确认。"
+      "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
     },
     {
       "scope": "character",
-      "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
+      "reason": "登录相机/构图是 LXJ-554 的截图拟合近似（不是固定数据，未逐像素）；两匹马在 26.1° 离轴视角下能看到头、参考 01 看不到 —— 已确认不是 yaw（固定数据 0.006cm 吻合），若要更贴参考应另卡调相机/FOV，不动 yaw。"
     },
     {
       "scope": "audio",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-581：接 next_candidates 第一项（L_Login 两匹马侧身），用固定数据 + UE 骨骼复核朝向。"
+  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-581：接 next_candidates 第一项（两匹马侧身）；固定数据 + UE 骨骼复核 = 非 yaw bug，不改资产，关闭候选并记 L145。"
 }

@@ -18580,3 +18580,38 @@ py Tools/retro.py check                                      # lessons: 144 ... 
 
 - **覆盖**：11 组逐组 PIE deproject→103.stm 命中→固定贴图预测 vs PIE 截图（含高判别子集）；4 次临时机位实际证了 floor00/water00/store_02/pillar02/wall_inn_04/wall01/light00（仅在运行时改相机、资产不动、测完还原）；hide-test 定 58 归属；三图重建 + 三 check + log_scan + preflight + audit_data + retro。
 - **盲区**：这是「贴图朝向 → 现行固定贴图/渲染预测的一致性」证据，不是与参考图逐像素对照（参考 05 是室内完整构图，看不到 horizon 上的 58；登录 01 也看不到它）；58 的改前主视角数字被 1–2px 混色污染，已用近距 view E/F 重取，但预测误差仍 ~45（模型近似/混色/采样），不宣称逐像素；未动几何、材质、灯光、机位资产；未做 97 组。
+
+## 623. LXJ-581 完成：两匹马「侧身」= 2D 透视误读，不是 yaw bug —— 固定数据 + UE 骨骼都朝 −Y；当前误差 0.006cm，±90 候选 243cm；无资产改动 + L145
+
+### 结论
+
+- **LXJ-581 完成（character；owner 2026-12-27「继续」）——next_candidates 第一项「L_Login 两匹马仍侧身对镜头（参考 01 是背影）」复核：不是 yaw bug，不改任何资产。**
+  - **固定数据（103.map）**：`20_horse_01` `rotation_4=[0,1,0,3.12]` → research_yaw_deg 178.7628 → actor yaw **1.2372**（scale 1.8445/1.7296/1.7351）；`20_horse_02` `[0,1,0,3.09999]` → 177.6169 → **2.3831**；location (20117.7,−4413.23,0) / (20363.8,−4426.41,0)。
+  - **本地前向**：对 `Saved/CharMakePropAnim/gltf/20_horse_01.gltf` 做蒙皮静止姿态 → `Bip01 Head`（gltf z −0.946, y 1.423）vs `Bip01 Tail`（z +0.711）/`Tail2`（z +0.890）⇒ 模型本地朝 **glTF −Z**。
+  - **row-vector 推朝向**：`verify_prop_yaw_maps.rodrigues(0,1,0,3.12)` 作用于 (0,0,−1) → 客户端 (0.0216, 0, 0.9998) → `client→UE (x,−z,y)` = **(0.0216, −0.9998) ≈ −Y**（yaw −88.76°）→ 本来就**背对 yaw −90 的登录相机**。
+  - **UE 实测**：`load_level(L_Login)` 后两马 actor yaw = 1.237 / 2.383（与 plan 一致）；`get_bone_transform` 世界坐标：`Bip01-Head` = actor + (8.9, −163.5, 247.0) cm（−Y）、`Bip01-Tail` +Y 123…154 cm；`Pelvis` +Y 99.1。与固定数据一致（头和尾的轴向）。
+  - **反证（`max_transform_error`，每马 400 个 MOD 顶点）**：当前 yaw 误差 **0.006 / 0.007 cm**；+90° → 243.5 / 269.2 cm；−90° → 243.5 / 269.2 cm；+180° → 450.0 / 490.1 cm → 任何 ±90 改动都违背固定客户端数据。
+  - **为什么截图看着「侧身」**：登录相机 (18971,−2070,410) yaw −90；相机→马射线 yaw ≈ **−63.9°**，**偏 26.1° 离轴**；沿 −Y 的纵深位移（头 −Y 163 cm）投影会朝画面中心收（头 x≈1204 vs actor 1243 px → 在左边）→ 「头在左边」是透视，不是 yaw 错。参考 01（背面、看不到头）是同一朝向的背视；它没露头还与相机近似（LXJ-554 卡：登录机位/FOV 是截图构图测量+试拍，不是固定数据）和动画相位/大小有关 —— 不能反过来改 yaw。**新增 L145：3D 朝向别只凭 2D 截图判，先用骨骼/顶点世界坐标 + 固定数据向量。**
+  - **没改** plan / glTF / 关卡 / 相机 / 灯光；没重摆、没重烤。`login_scene_check` 仍 PASS failures=0 actors=62；editor 已恢复 `L_CharSelect` 62 actors cam 2624,−1853,156 yaw 0.3 pitch −6.4。`verify_prop_yaw_maps PASS`（new 0.0060 / old 575.910）；`audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)`；`audit_data` matches FIXED_PAYLOAD_17；`PREFLIGHT: ready`；lessons=145。
+  - **仍未做**：落花不显示（flower00-02 相机背后/不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素（下一候选）；audio 运行时 blocked；未做 97 组。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/verify_prop_yaw_maps.py                             # PROP_YAW_MAPS: PASS ... new_max_error_cm=0.0060 old_max_error_cm=575.910
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0)
+py Tools/audit_data.py                                       # skill doc : matches FIXED_PAYLOAD_17
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py  # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Saved/scratch/lxj581/ue_horse_bones_list.py  # Head 在 actor −Y 163.5 cm；Tail +Y 123..154 cm
+py Saved/scratch/lxj581/horse_yaw_error.py                   # current 0.006/0.007 cm; ±90 243.5/269.2; +180 450.0/490.1
+py Saved/scratch/lxj581/horse_heading.py                     # skinned Head gltf z -0.946, Tail z +0.711..0.890 -> faces glTF -Z
+```
+
+- 证据/scratch：`Saved/scratch/lxj581/` — `horse_heading.py`（蒙皮静止姿态头/尾骨）、`horse_anim_rotation.py`（anim frame0 与 bind 差 0.06° → 动画不转根）、`horse_yaw_error.py`（当前/±90/180 误差）、`ue_horse_bones_list.py` + `ue_horse_bones_list_out.json`（UE 世界骨骼）、`ue_login_horse_actors.py`（actor yaw/scale/mesh）、`ue_horse_bounds2.py`（SK 包围盒 Y 长轴 ±114 cm）、`ship_horses_crop_4x.png` / `ref_horses_crop_4x.png`、`login_scene_check_out.json`、`restore_charselect_out.json`。
+- 最终态：editor `L_CharSelect` 62 actors，cam 2624,−1853,156 yaw 0.3 pitch −6.4；无 PIE。
+
+### 覆盖与盲区
+
+- **覆盖**：固定数据 row-vector 前向；蒙皮静止姿态头/尾骨；UE 世界骨骼实测；当前 yaw 与 ±90/180 的 client-transform 误差；anim frame0 vs bind 旋转差（0.06°）；login_scene_check 回归；docs/lessons。
+- **盲区**：登录相机不是固定数据（LXJ-554 注明是截图构图测量+试拍，未逐像素）；参考 01 的「看不到头」还受相机近似、动画相位与画面大小影响，本轮没有改相机；未改任何资产、未重烤。
