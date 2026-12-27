@@ -1,7 +1,7 @@
 # 任务卡：LXJ-584（map_rebuild · 同类问题全量审计：MOD 混合 TIF/TGA 不能整模型翻 V —— 17 竹子按材质翻、旧 97 对象同步修正）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`c3246d9`（owner 2026-12-27：「嗯，这次是怎么做对了的呢？看看其它地方是否还有类似问题」）。
 
 ## 唯一目标
@@ -59,7 +59,7 @@
   `ledger.json`；`Assets/Moxiang/ue_import/select_scene97/*.gltf`（6）与
   `Assets/Map/scene97/97_objects_layout.json`、`97_anim_layout.json`。
 - 删除/重导 17 objects 的静态网格资产（现有 10 个 SM，`--reimport` 原地替换），不删材质/贴图。
-- 新增 `Tools/audit_mod_uv_orientation.py`；文档/教训/截图/scratch。
+- 新增 `Tools/audit_mod_uv_orientation.py`；`Docs/SKILL-MAP-RECON.md`、文档/教训/截图/scratch。
 - 如需要，重建 `L_ReplicaMap17` 验收机位；不改 17 的摆放/yaw/材质/贴图像素，不改 103 场景。
 
 ## 禁止
@@ -126,4 +126,8 @@ bash Tools/log_scan.sh                                        # RESULT: 0 proble
 
 ## 结果（≤5 行）
 
-- （完成后填）
+- 审计：所有 MOD 道具消费者 **36/36 glTFs、354 primitives PASS（raw=156 flip=198）**；103 道具 15/15、17 scatter 4/4 全 TIF、17 STM 本就有按 TIF 槽翻、94 `login_mang` TIF flip 正确；**17 `baboo_01..04` 是混合 TIF 叶卡+TGA 树皮**（旧全局 flip 让树皮错），旧 97 `fire`/`star_001`/`wood_lamp01` 是 TGA 全局 flip 且 1-based 材质未重导。
+- 修：`export_mod_gltf.build_gltf(..., flip_v=None)` 按面组材质/primitive 选 TEXCOORD（TIF→`1−v`，DDS/TGA→raw），`replica_map_objects.py` 使用；17 的 4 个 bamboo 分别为 prims/raw/flip = 01:6/3/3、02:6/3/3、03:4/1/3、04:12/9/3。新增 `audit_mod_uv_orientation.py` 逐 primitive 实际索引顶点→材质→格式审计。
+- 验证：17 objects `--convert`、编辑器 `--reimport`（10/10 mesh、MIC 21/21）、`--verify`（121 placements、287 actors、OBJECTS_VERIFY PASS）；同机位实拍 `LXJ584_bamboo_after_per_material.png` 与基线一致；旧 97 静态/动画重新生成且 `--check` PASS；preflight ready、audit_data matches FIXED_PAYLOAD_17、103 三 check PASS、log_scan 0、lessons=148 (L148)；编辑器最终 L_CharSelect。
+- 提交 `c367d8b`；**Shipping 包未重烤**：Content 17 mesh 更新后 `PACKAGE STALE`（包 13:22:57，输入 13:38:28）；本轮 1h 内已 3 次 close，`editor_restart.py --action close` 被限流拒绝，故未强关编辑器。下一次启动器验证前先在 14:04 后按 0d 重烤并重跑真启动；15.5min 的 stale 是唯一未收口项。
+- 盲区：旧 97 arch STM 18 组未做视觉/格式审计（当前关卡不用）；17 STM 105 桶只复用既有按 TIF 槽规则，未重验全部；无原版客户端 17 同机位参考帧；17 实拍为同相机基线对照+格式/数据证明。
