@@ -18656,3 +18656,22 @@ py Saved/scratch/lxj582/horse_uv_eval.py                     # b_horse01 raw cor
 
 - **覆盖**：蒙皮 UV 像素检验（raw vs flip vs 8 变换）；primitive 覆盖 + UV 裁图定归属；MOD `dwIndex` 实读；引擎源码 `GetMaterial(dwMtlIndex)` 直接查表的用法；全 265 MOD dwIndex 分布与 347 个受影响面组；修后 gltf 材质复核；3 SK 重导、三图重建 PASS、三 check、log_scan、重烤+真启动像素/观感。
 - **盲区**：没做固定客户端原图逐像素；`login_tree00` 6 组 tree00↔tree01 贴图互换的观感未与参考逐像素比；其他 1-based MOD（未建资产，如 fish/sky/flag 等）只做了规则与计数审计、没重建验证；共享导出器改了公式（对其他 map 的构建脚本会按新规则输出；本轮没有重建 17/97/94）。
+
+## 625. LXJ-583 完成：马头白耳尖 = 103 道具导出多翻一次 V；按贴图格式（DDS/TGA raw、TIF flip）修正，树/货担恢复参考；audit 15/15 PASS，Shipping 13:22:57 真启动
+
+### 结论
+
+- **LXJ-583 完成（character；owner 2026-12-27「还是不对，请继续修正，不要猜」）——马头白耳尖的真因是 103 道具导出多做了一次 UV V 翻转；并且 V 方向必须按贴图格式判定：DDS/TGA 用 raw，TIF 用 flip。** 不是材质索引再改，也不是相机/yaw。
+  - **MOD 原始 UV vs 旧 glTF（`Saved/scratch/lxj583/verify_mod_uv_mapping.py`）**：`20_horse_01/02` 的 `horse-01` 组 6（马头，106 面 / 78 顶点）MOD 原始 **u 0.0005–0.2298 / v 0.5635–0.9995**；旧动画 glTF prim2 的 TEXCOORD_0 是 **u 同 / v 0.0005–0.4365**。全部 534 个 UV 与 MOD 的 `(u, 1−v)` 最近距离 mean/max = **0.000000**，与 raw 距离 mean **0.052567**。→ 导出器确实多翻了 V。
+  - **贴图/参考锚定**：`b_horse01/02` 的 (u 0..0.23, v 0.56..1.0) 是带笼头、眼睛的**栗棕色马脸**；翻后的 (u 0..0.23, v 0..0.44) 是**白色腿毛**。参考 01 耳尖放大也是栗棕色。`Saved/scratch/lxj583/head_uv_raw_vs_exported_b_horse01.png` 左 raw=脸、右 flip=白毛；`ref_ears_8x.png`。**LXJ-582 的 `horse_uv_eval` 所谓 raw 相关 0.848 是「已翻转后的 glTF UV」与截图相关，只证明渲染与导出自洽，不能证明相对 MOD 原始 UV 正确**——这是上一轮误判点。
+  - **格式先例与全类**：`build_character.py:214` 写明 `.tif ... is stored bottom-up relative to the mod UVs, so rows flip`（用 `tif_to_png.convert(..., flip=True)`）。103 的 **马/花 = TGA（实际 DDS）→ raw；树/灯 = TIF → flip**。一刀切 raw 后 Shipping 的树冠出现大块深色长条、花变稀疏（`LXJ583_shipping_login_fixed.png` + `Saved/scratch/lxj583/tree_flip_raw_final.png` 右上），按格式恢复 tree/light 的 flip 后树恢复（`LXJ583_shipping_login_final.png` 与参考 01 一致）。货担也在马模型内：raw 才显示参考 01 货担顶部的**螺旋纹**，flip 是错的木纹。
+  - **修法**：`export_mod_gltf.build_gltf(..., flip_v=True)` 增加显式方向参数（默认不改旧调用）；`prepare_103_props.needs_tif_v_flip(records)` 按材质贴图扩展名判定（混合 TIF 与 DDS/TGA 会报错）；`prepare_103_props.convert_model` 与 `prepare_103_prop_anim.build_model`（含它的静态子 glTF）都用该规则。新增 `Tools/audit_prop_uv_orientation.py`。
+  - **机器门禁**：`py Tools/audit_prop_uv_orientation.py` → `PROP_UV_ORIENTATION: PASS (15/15 glTFs; raw=11 flip=4; problems=0)`；逐模型：两马/四个花 raw、tree/light flip；Horse 马头材质仍 `b_horse01/02`（不退 LXJ-582）。`verify_per_format_uv.py`（numpy 最近距离）独立验证 raw 模型 0.00000、TIF 模型对 flip 0.00000。
+  - **重建/验收**：重生成 `Saved/CharMakeProps/gltf/*.gltf`（8）与 `Saved/CharMakePropAnim/gltf/*.gltf`（7）；删旧 7 个 SK 文件夹 + 实际使用的静态 SM `login_flower03`（7 个动画模型旧静态 SM 未使用）；raw 全量重建后再删 tree/light SK 重导 flip 版。`build_login_scene`/`build_select_scene`/`build_creation_scene` 三图 PASS（最后一次 login 重导 `2 created anims`）；三场景 check 全 PASS；Shipping ucas **2026-12-27 13:22:57**、`PACKAGE FRESH`；真启动 pid **16344** @13:24:02，窗口 1456×939 → `Saved/Screenshots/LXJ583_shipping_login_final.png`（2,377,553 B）→ 关。
+  - **最终状态**：`PREFLIGHT: ready`、`audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)`、`prepare_creation_scene103_arch --check PASS`、`verify_prop_yaw_maps PASS new 0.0060`、`audit_data matches FIXED_PAYLOAD_17`、`prepare_103_props --verify PASS`、`prepare_103_prop_anim --verify PASS`；`log_scan` 最后检查 0；lessons=147 (L147)；`EditorGuard -Action check` → healthy；**编辑器已在 L_CharSelect，62 actors，cam 2624,-1853,156 yaw 0.3 pitch −6.4，无 PIE；Shipping 已关**。工作提交 `799ecb0`，卡结果 `7a060a8`，handoff 指针提交见本节自动提交。
+  - **证据**：`Saved/scratch/lxj583/`（`verify_mod_uv_mapping.py`、`verify_per_format_uv.py`、`horse_before_after_rawv.png`、`new_horse_cargo_2x.png`、`ref_horses_cargo_4x.png`、`tree_flip_raw_final.png`、`final_horses_4x.png`、`shipping_diff_582_583.png`）；最终 Screenshot 见上。
+
+### 覆盖与盲区
+
+- **覆盖**：MOD 原始 UV 与旧/新 glTF 逐点对照；贴图裁剪与参考 01 栗棕耳/脸/货担螺旋纹；TIF bottom-up 先例；103 全 8 静态 + 7 动画 glTF 的 per-format 机器审计；7 SK + 1 静态 SM 重导、tree/light flip 恢复、三图/三 check/Shipping 真启动。
+- **盲区**：其他地图（97/17/94）仍用 `export_mod_gltf` 默认 `flip_v=True`（未重建验证，按格式审计列为下一候选）；103 的树/花/灯/货担未逐 primitive 与固定客户端做像素锚定，只做全图参考和格式依据；7 个动画模型的旧静态 SM 资产仍留在 `/Game/Moxiang/`（场景不用、未重导）；未做 97 组、地面/落花/亮度/VL/相机逐像素；音频仍 blocked。

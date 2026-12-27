@@ -2,20 +2,16 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-583 开工（owner 2026-12-27：「还是不对，请继续修正，不要猜」）：马头仍是白耳尖 —— 根因是 103 MOD 道具导出多做了一次 UV V 翻转；MOD 头部原始 v 0.563–1.0 正对贴图左下栗棕马脸，导出 v'=1−v 落到白色腿毛区。改 103 静态/动画导出为原始 (u,v) 并全量重导验证。",
+  "status": "done",
+  "phase": "LXJ-583 完成：马头白耳尖 = 103 道具导出多翻一次 V（MOD 头部 raw v 0.563–1.000 = 贴图左下栗棕马脸；旧 glTF v 0.000–0.437 = 白色腿毛）；按贴图格式 DDS/TGA raw、TIF flip，保留 LXJ-582 的 dwIndex 材质修复；新增 audit_prop_uv_orientation 15/15 PASS；重导 7 SK + 1 SM、三图/三 check、重烤 Shipping 13:22:57 + 真启动；树/货担与参考一致；lessons=147 (L147)。",
   "last_completed": {
-    "id": "LXJ-582",
-    "file": "Docs/tasks/LXJ-582-horse-head-material-index.md",
-    "commit": "c339db5",
-    "summary": "LXJ-582 完成（character；owner 2026-12-27：「马好像还是有问题，看是不是老毛病uv没有正确」）。先排 UV：PIE 近距(19800,-3600,250→20240,-4420,120) HighResShot → 15525 rays deproject → glTF 蒙皮静止姿态三角形 1214 tris → 6150 hits；固定贴图采样+截图灰度相关：b_horse01 raw (u,v) 0.762 vs flip_v -0.259；b_horse02 0.581 vs -0.076；8 种 UV 二面体变换 (u,v) 最好；camel raw 0.248 vs flip 0.008 → UV 没错。按 primitive：20_horse_01 的 prim2（106 tris，z -1.30..-0.91 = 整个马头）材质却是 20_camel_01 add；其 UV 裁 camel = 螺旋卷垫+木箱纹，裁 b_horse01 = 白鬃毛/橙皮。根因：MOD 8 条材质记录 FILE_MATERIAL_HEADER.dwIndex (payload+1436) = [8,7,6,5,4,3,2,1]（record0,1 camel；2..7 b_horse0x）；引擎 CMeshObject::Initialize → pMtlList->GetMaterial(m_pFaceGroup[i].GetMtlIndex()) 直接查，CoModel::ReadFile → m_MaterialList.SetMaterial(&mtl, mtl.GetIndex()) 按 dwIndex 存表；旧 len(records)-1-group_mtl 把 group6 算成 record1=camel。全 265 MOD dwIndex 形态：89 个 n..1（1-based）、176 个 n-1..0（0-based，旧公式恰好等价）；按 dwIndex 查表全库 347 个面组归属变；103 里贴图名变的：horse01 1 组、horse02 1 组、login_tree00 6 组（tree00↔tree01；另29组只换同名索引）；light00/flower* 只换同贴图索引（gltf sha 不变）。修：export_mod_gltf.parse_materials 读 index + 新 record_index_for_group(model_materials, group_mtl) → build_gltf 与 write_sidecar 都用（查不到回退旧式）；prepare_103_prop_anim.py:524 同改。重生成 prepare_103_props.py / prepare_103_prop_anim.py → 两马 static+anim prim2 mat b_horse01/02；anim login_tree00 30×tree00+6×tree01；其他 gltf 未变。import_anim_prop 对已有 SK 复用 → delete_directory 删 3 旧 SK 文件夹（各6资产）→ build_login PASS（3 created anims）→ build_select PASS → build_creation_scene PASS；三 check PASS actors=62；log_scan 0；PIE 同机位 before/after：改前深棕货担纹尖耳 → 改后白耳尖+棕色马头。重烤 Shipping ucas 13:06:09、PACKAGE FRESH 4.7min、EditorGuard restart→SetupLayout→L_CharSelect→三 check→真启动 pid 18104 @13:07:13 窗 1456×939 → LXJ582_shipping_login_fixed.png 2,379,350 B → 关 → editor L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4。新增 L146。仍未做：落花/地面纹理/整体偏亮/VL/相机未逐像素；audio blocked；97 组未做；login_tree00 6 组贴图互换未参考逐像素；其他 1-based MOD 未重建验证。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_arch_uv.py -> PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); prepare_creation_scene103_arch --check PASS; verify_prop_yaw_maps PASS new 0.0060; audit_data matches FIXED_PAYLOAD_17; 三 scene check PASS failures=0 actors=62; log_scan RESULT 0; verify_dwindex_fix.py -> 20_horse_01/02 prim2 mat b_horse01/02.tga; mod_dwindex_read [8..1]; horse_uv_eval raw corr .762 vs flip -.259; build_login PASS 3 created anims; Package.ps1 Shipping exit0 ucas 2026-12-27 13:06:09; PACKAGE FRESH by 4.7 min; real Shipping pid 18104 @13:07:13 window 1456x939 -> Saved/Screenshots/LXJ582_shipping_login_fixed.png 2,379,350 B; closed; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; retro lessons 146."
-  },
-  "next_task": {
     "id": "LXJ-583",
     "file": "Docs/tasks/LXJ-583-prop-uv-v-flip.md",
-    "objective": "修 103 MOD 道具导出多翻一次 V：export_mod_gltf 增加显式 uv 方向、103 静态/动画导出改原始 (u,v)；重生成 8 static + 7 anim glTF，全量重导 103 道具，三图重建/三 check/重烤 Shipping 真启动。"
+    "commit": "799ecb0",
+    "summary": "LXJ-583 完成（character；owner 2026-12-27「还是不对，请继续修正，不要猜」）。证据：MOD 原始 UV（export_mod_anim_gltf.parse_mod）显示 20_horse_01/02 horse-01 组6 马头 u 0.0005..0.2298 / v 0.5635..0.9995；旧动画 glTF prim2 TEXCOORD_0 u 同 / v 0.0005..0.4365（534 个 UV 与 (u,1-v) 最近距离 mean/max=0.000000，对 raw 距离 mean 0.052567）。b_horse01/02 贴图 raw 区域是带笼头/眼睛的栗棕马脸，flip 区域是白色腿毛；参考 01 耳尖栗棕。LXJ-582 的 raw corr 0.848 实际是导出翻转后 UV 与截图的自洽，不能证明方向。格式规则：build_character.py:214 的 TIF bottom-up 先例 + DDS/TGA raw；103 马/花 TGA(DDS) raw，tree/light TIF flip。一刀切 raw 时 Shipping 树冠出现大块深色长条/花稀疏，恢复 tree/light flip 后树恢复，马/货担保持 raw；raw 才出现参考的货担螺旋纹。代码：export_mod_gltf.build_gltf 增加 flip_v 参数（旧调用默认不变）；prepare_103_props.needs_tif_v_flip 按贴图扩展名判定（混合则报错）；prepare_103_props.convert_model 与 prepare_103_prop_anim.build_model/静态子 glTF 共用。新增 Tools/audit_prop_uv_orientation.py。重生成 8 static+7 anim glTF；删/重导 7 个 SK 与 login_flower03 SM（7 个动画模型旧静态 SM 未使用）；raw 全量后按 TIF 恢复 tree/light 再重导。三图 PASS，最后一次 login 2 created anims；三场景 check 全 PASS；Shipping ucas 13:22:57、PACKAGE FRESH；真启动 pid 16344 @13:24:02 窗 1456x939 -> LXJ583_shipping_login_final.png 2,377,553 B；关；编辑器 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_prop_uv_orientation.py -> PASS (15/15 glTFs; raw=11 flip=4; problems=0); py Tools/audit_arch_uv.py -> PASS (20/20; raw=8; verified=20; default_unverified=0); py Tools/prepare_creation_scene103_arch.py --check -> PASS; py Tools/verify_prop_yaw_maps.py -> PASS new 0.0060 old 575.910; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; py Tools/prepare_103_props.py --verify -> PASS; py Tools/prepare_103_prop_anim.py --verify -> PASS; three scene checks PASS failures=0 actors=62; bash Tools/log_scan.sh -> 0 problem(s) worth reading; py Tools/check_package_freshness.py -> PACKAGE FRESH (Shipping 13:22:57 vs newest input 13:20:11); Shipping pid 16344 @13:24:02 window 1456x939 -> Saved/Screenshots/LXJ583_shipping_login_final.png 2,377,553 B; final EditorGuard healthy, no shipping, L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; retro lessons 147."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
@@ -23,7 +19,7 @@
     },
     {
       "scope": "character",
-      "reason": "共享导出器 dwIndex 修复的同类：login_tree00 6 组贴图 tree00↔tree01 互换（本轮已随重导生效，未与参考逐像素比）；其他 1-based MOD（fish/sky/flag 等约 89 个）未重建验证；17/97/94 的 MOD props 构建脚本会按新规则输出 —— 若重摆这些 map 另卡确认。"
+      "reason": "LXJ-583 的 per-format UV 规则目前只接到 103 道具；17/97/94 等仍调用 export_mod_gltf 默认 flip_v=True，未重建验证。若重摆这些图，先跑按贴图格式（TIF flip / DDS·TGA raw）的 audit 再决定是否重建；103 的 7 个动画模型旧静态 SM 仍未重导/未使用。"
     },
     {
       "scope": "audio",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「还是不对，请继续修正，不要猜」→ LXJ-583：继续查马头 —— MOD 原始 UV 与导出 UV 对照证明 V 被多翻一次（头部采到白色腿毛区，不是左下栗棕马脸）；改 103 道具静态/动画导出为 raw (u,v) 并全量重导/三图/三 check/重烤/真启动。"
+  "owner_instruction": "owner 2026-12-27：「还是不对，请继续修正，不要猜」→ LXJ-583：MOD 原始 UV 证明 103 道具导出多翻一次 V；按 DDS/TGA raw、TIF flip 全类修正并重导/三图/三 check/重烤/真启动；L147。"
 }
