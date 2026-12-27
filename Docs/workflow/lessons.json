@@ -2252,5 +2252,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L162",
+    "date": "2026-12-28",
+    "area": "character",
+    "title": "坐姿 clip 须用离线侧/正视渲染或 PIE 实拍确认，不能只看骨架指标",
+    "evidence": "LXJ-602 实测：m290/m294/w290/w294 骨架指标像坐姿但渲染是直立张臂/深前倾垂手；只有 m298/w298 是坐凳靠桌姿态，m037/w037 是盘腿坐地。prepare_seated_anims PASS 9 clip；SEATED_IMPORT: PASS expected=9 missing=[] wrong_skeleton=[]；PIE SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40（男/女中央各一次）；真实 Shipping LXJ602_ship_2_later.png 五个默认男角色全部就座",
+    "rule": "选角坐姿：四张凳位用 SeatedMalem298/SeatedFemalew298(+180)，中央地席用 SeatedMalem037/SeatedFemalew037(offset 0, ActorZ 男105/女107×HeightScale)；新增 clip 同步 Tools/prepare_seated_anims.py、Tools/build_seated_anims.py(EXPECTED)、SELECT_SEAT_SPECS、Docs/SKILL-MAP-RECON.md，并重烤 Shipping 后在启动器实测",
+    "check": "bash Tools/uepy.sh Tools/select_char_check.py -> SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40；py Tools/check_package_freshness.py -> PACKAGE FRESH + INTEGRITY ok",
+    "repro": "py Tools/prepare_seated_anims.py -> SEATED_ANIMS: PASS；离线渲染 Saved/scratch/lxj515/seatcheck 与 floorcheck 的 side/front 与 Saved/Screenshots/LXJ602_*.png 对照",
+    "second_check": "真实 Shipping 启动器登录后截图 Saved/Screenshots/LXJ602_ship_2_later.png：用户 5 个角色（testq..test5）分别就座于左桌/前桌/中央地席/右桌/右后桌",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

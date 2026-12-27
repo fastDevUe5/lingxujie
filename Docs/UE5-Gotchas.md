@@ -2789,3 +2789,15 @@ are not Low (ok)`。
 “写了没保存 / 读不到用户目录”先看 exe 标签与进程完整性（`icacls` + token），不要只看代码；
 Shipping 里看不到 `[LingXuJie]` 日志，排查看文件副作用。Low 标签会让整个游戏连 `%LOCALAPPDATA%`
 都写不了，不只影响名册存档。
+
+## 169. 坐姿不能只看骨架指标/单帧：m290/m294 不是坐凳姿态，中央地席用 m037/w037
+
+**实例（2026-12-28 LXJ-602）**：LXJ-596/597 以骨架指标（torso upright、thigh horizontal、pelvis 约 42cm above feet）
+和 legacy 导出渲染选出的 m290/m294，实际是「直立张臂」「深前倾垂手」等非坐凳动作；owner 指出选角五席只有右下角
+（m298 那一席）正确。用新 tracked 导出（`--rig m_body01.mod` / `w_hair01.mod`）离线渲染 `base_m290/m294/m298/w290/w294/w298`
+正视+侧视，再和 PIE/真机画面互证：只有 m298/w298 是坐凳靠桌姿态（+180°）；中央地席无凳，m298 像坐在空气上，改用盘腿
+坐地 `m037/w037`（offset 0、ActorZ = 男 105 / 女 107 ×HeightScale）。改 `SELECT_SEAT_SPECS` static const 表后按 #167
+磁盘重建，重烤 Shipping 后才在启动器实测；`m298` 是循环动画，低头/俯身相位从正面看像趴在桌上，要连拍/换相位再判断。
+**教训**：坐/站/动作类 clip 用带性别与多帧的离线侧/正视图或 PIE 画面确认，不要只用关节角度/高度指标；无凳地席不能
+套用坐凳 clip；新增 clip 同步 `Tools/prepare_seated_anims.py`、`Tools/build_seated_anims.py`（EXPECTED）、
+`SELECT_SEAT_SPECS`、`Docs/SKILL-MAP-RECON.md`，并重烤 Shipping（用户看的是启动器包）。

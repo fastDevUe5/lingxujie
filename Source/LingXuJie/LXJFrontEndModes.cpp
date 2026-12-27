@@ -637,43 +637,49 @@ namespace
 	// tables, and Box66684/66686 stay empty in the four-character view. Roster entries (compactly
 	// indexed) map to those four reference places first; a fifth entry uses the back-right stool
 	// Box66676 (2391,-1912).
-	// Clips are the CN2025 player motion list exported on the creation rig. Their posed body
-	// forward is NOT the standing forward: measuring the shoulder line on the live skeleton
-	// gives locals -X for m290/w290, +Y for m298, and a 30-degree torso twist for m294/w294.
-	// The per-clip yaw offsets below turn FacingYawToward's standing-forward formula into the
-	// direction each posed body actually faces; they were verified in PIE, not inferred from
-	// the standing creation pose.
-	//   m290/w290 +90  = upright seated, one arm reaching toward the table
-	//   m294/w294 +30  = forward-leaning floor seat, both hands on knees
-	//   m298     +180  = upright leaning back, one arm behind (right table male)
+	// LXJ-602: only m298/w298 are real stool-at-table animations. Offline side renders and
+	// the live PIE screenshots showed m290/w290 = upright torso with both arms thrown sideways,
+	// m294/w294 = deep forward lean with hands hanging down, m136 = one leg raised / arms up;
+	// those looked "seated" by skeleton metrics but are NOT chair poses (owner screenshot:
+	// only the bottom-right seat using m298 looked correct). The four stool seats use m298/w298.
+	// The centre aisle seat is on the floor (no stool/table in front), so m298 sat on nothing;
+	// it now uses m037/w037, the cross-legged floor sit (offline render: butt on floor, hands
+	// resting on knees, whole clip amplitude < 2 deg). Its posed forward is local -Y, so the
+	// offset is 0; actor Z puts the bottom of the posed mesh (glTF z max 1.05 m male /
+	// 1.07 m female) on the floor: 105 cm / 107 cm * HeightScale.
+	// Posed forward is NOT the standing forward: the posed hip/toe line of both m298 and w298
+	// is R->L = +16.1 deg in the exported glTF plane, i.e. the same forward as m298, whose yaw
+	// offset was measured on the live skeleton (+Y local) and verified in PIE; hence +180 for
+	// both sexes. FacingYawToward still supplies the standing-forward base yaw.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
 		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 180.f, 90.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
 		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
 	};
 
-	/** LXJ-597: the CN2025 seated clips keep the pelvis about 34.2 cm below the actor root and the
-	 *  feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about 8 cm above the
-	 *  cushion; the centre pose (no stool in reference) is fit at 73.2 cm so its feet stay on the
-	 *  floor. Height scaling is limited to 0.9..1.1, so in all cases the stool pose keeps the pelvis
-	 *  above the cushion and the feet above the floor instead of sinking the body into the seat. */
-	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale)
+	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
+	 *  root and the feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about
+	 *  8 cm above the cushion. The centre floor pose (m037/w037) is a cross-legged sit: its
+	 *  mesh bottom is 1.05 m (male) / 1.07 m (female) below the actor root, so that distance
+	 *  times HeightScale puts the seated body on the floor. Height scaling is limited to
+	 *  0.9..1.1. */
+	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale, int32 Sex)
 	{
 		if (Spec.SeatTopZ <= 1.f)
 		{
-			return 73.2f * HeightScale;
+			return (Sex == SEX_FEMALE ? 107.f : 105.f) * HeightScale;
 		}
 		return Spec.SeatTopZ + 8.f + 34.2f * HeightScale;
 	}
@@ -776,7 +782,7 @@ namespace
 			const float Yaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
 			const FRotator SpawnRotation(0.f, Yaw, MODEL_ROLL);
 			const FVector Location(Spec.Seat.X, Spec.Seat.Y,
-				SelectSeatActorZ(Spec, HeightScale));
+				SelectSeatActorZ(Spec, HeightScale, Sex));
 			ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Location,
 				SpawnRotation, nullptr, ClipPath);
 			if (!Base || !Base->GetSkeletalMeshComponent())
@@ -1371,7 +1377,7 @@ namespace
 			const float BuildScale = Def->BuildScale();
 			const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
 			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
-			const float ExpectedZ = SelectSeatActorZ(Spec, HeightScale);
+			const float ExpectedZ = SelectSeatActorZ(Spec, HeightScale, Sex);
 			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
 			const float ExpectedYaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
