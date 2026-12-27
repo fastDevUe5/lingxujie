@@ -18866,3 +18866,64 @@ py Tools/preflight.py
 - 只测了 PIE 画面（编辑器浮动 PIE）与 Shipping 登录首屏；Shipping 内选角/创建未直接目视，不宣称 Shipping 内已目视验证。
 - `103_light00` 之外的 9 组旧结论已降级但没有逐组重新实测；`103_pillar02` 等仍可能存在朝向问题，需要独立真源（原作/固定客户端数据）逐组补证，不能拿当前 PIE 颜色反推。
 - 只改了 `103_light00`，未改相机/UI/光照/角色网格/材质图/测试阈值。
+
+## 633. LXJ-591 完成：创建角色 07 构图单变量修正 —— CharacterScreenOffset 30→0，角色回中线、粗柱入画（2026-12-27）
+
+**日期**：2026-12-27 17:30（Asia/Shanghai）
+
+## 结论
+
+- **改动（单变量）**：`Source/LingXuJie/LXJCharMakePawn.cpp:223-228` 的 `CharacterScreenOffset` 由 `30.f` 改为 `0.f`。其余取景算法、`OrbitYaw=-62.5`、`OrbitPitch=-6`、`FOV=50`、`TargetHeight=88`、角色默认外观、UV/材质/光照均未动；本轮只改 C++，未重建关卡、未改任何内容资产。
+- **对照原作 07**：`Docs/reference/login_flow/07_charmake_male.png` 中角色位于画面中线附近（约 48% 宽处）、粗木柱在左中完整入画。改动前 `Saved/Screenshots/LXJ591_pie_charmake_now.png`（= LXJ-590 后）角色中心约 43% 宽、左柱紧贴左缘（约 x 0..178 / 1286）；改动后 `Saved/Screenshots/LXJ591_pie_charmake_offset0.png` 角色回到约 50% 宽、左柱移到约 x 95..335 / 1286，左中完整入画，桌凳/地板/格窗布局不变。
+- **PIE 实测依据**：改前 PIE 读回相机 `(3468.12,-1560.56,131.7)`，yaw `-62.5`、pitch `-6`、FOV `50`；角色预览 bounds 中心 z≈81.68（脚 0.28、头约 148）。`Saved/AgentScratch/lxj591_project.py` 预测 offset 0 时相机移到 `(3441.51,-1574.41,131.7)`、角色脚下投影由 x≈557.5 移到 x≈642.8（1280 宽视口），后由 PIE 截图确认水平构图变化。
+- **编译/验收**：`Tools\live_compile.ps1` → `Live coding succeeded`（17:22:34）；StopPIE 后 `Tools/charmake_scene_check.py` → `CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True`。
+- **Shipping**：因为改了 C++，`py Tools/editor_restart.py --action close --reason 'package Shipping after LXJ-591 CharMake camera offset fix'` 关闭编辑器 → `Tools\Package.ps1 -Config Shipping` exit 0（exe 165.0 MB）→ `EditorGuard.ps1 -Action restart` + `SetupLayout.ps1`。`check_package_freshness.py` → `PACKAGE FRESH`（paks 17:28:00 比最新输入 17:22:08 新 5.9 min；仅 mtime 判据）。Shipping 内创建角色画面**未直接目视**（沿用 LXJ-590 的盲区：CUA 窗口点击被游戏忽略、系统输入审批超时，未再重试），不宣称 Shipping 内已目视验证。
+- **未修（明确列出）**：07 前景粗木栏杆、顶部更多灯笼、助手气泡文字/图标。原参考红金甲与当前蓝袍不同：蓝袍 `23000` 轻罗衣是 LXJ-511 已核对的默认，参考红金甲是另一套装备，不改默认。
+
+## 前景栏杆排查（只测量，未改）
+
+- 几何存在：`103_light00` glTF/UE 网格里有 `fence`（近相机区域 UE x3400..3800、y-1700..-1600、z-10..130 共 215 顶点，bbox `(3412.88,-1694.35,-0.51)-(3795.69,-1639.31,113.12)`）；`103_pillar02` 另有 Fence27/28/29。glTF 24042 顶点 / 12990 三角，UE `SM_LZ_103C_103_LIGHT00` 读回 23809 顶点 / 12990 三角 / 1 section；MIC 父材质 `M_LZ_103C_ARCH_Baked` `two_sided=True`、`BLEND_OPAQUE`、`MSM_UNLIT`。不是导出缺失，也不是背面剔除。
+- 看不见的原因：当前机位投影把栏杆推出画面底部/左外侧——世界点 `(3512,-1645,113)` → 视口 `(639.1,483.8)`，同点 z=93 → `(639.1,758.6)`，z=50 → `(639.1,1311.7)`（PIE 视口 1280×722）；`(3465.9,-1694.3,70.7)` → `(-71.1,900.5)`。即当前构图下栏杆仅在屏底有少量顶边露头/大多在屏外，不是 UV 问题。要做成原作右下前景粗栏杆属于独立构图或前景道具功能，另卡处理。
+
+## 改动文件
+
+- `Source/LingXuJie/LXJCharMakePawn.cpp`：`CharacterScreenOffset` 30→0 及注释。
+- `Docs/tasks/LXJ-591-charmake-camera-composition.md`：新任务卡与结果。
+- `Docs/workflow/current.json`、`Docs/NEXT-SESSION.md`：交接指针（handoff 提交）。
+- 内容资产无改动；Shipping 包已重烤（`Saved/Package/Shipping/...`，不入库）。
+
+## 可复制验证与期望
+
+```bash
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1
+# 期望：Live coding succeeded（改 C++ 当时执行，17:22:34）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0 ... actors=65 preview=True
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh
+# 期望：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 期望：PREFLIGHT: ready
+& 'C:\Program Files\Git\bin\bash.exe' -c "source Tools/env.sh && py Tools/check_package_freshness.py"
+# 期望：PACKAGE FRESH（mtime only）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/audit_tooling.sh
+# 期望：RESULT: clean
+```
+
+- 收尾状态：编辑器 pid 19588（EditorGuard check healthy），已载回 `L_ReplicaMap17`，视口实测 `VIEW_NOW loc=(8950,-6200,3900) yaw=0.0 pitch=-2.0`；布局由 `SetupLayout.ps1` 重排（editor 0,0 1494×864；content 0,870 1494×516；chat 1500,646 1040×740）。
+- 关键临时脚本（都在 `Saved/AgentScratch/`，不入库）：`lxj591_project.py`、`lxj591_pie_probe.py`、`lxj591_pie_trace_fence.py`、`lxj591_project_probe.py`、`lxj591_mesh_vertex_probe3.py`、`lxj591_mat_parent_probe.py`、`lxj591_pie_tint_light.py`。前后截图：`Saved/Screenshots/LXJ591_pie_charmake_now.png`、`Saved/Screenshots/LXJ591_pie_charmake_offset0.png`。无新增 gotcha/retro（本轮为构图单变量调整，无新错误或返工）。
+
+## 下一步候选
+
+1. **character**：07 创建场景前景木栏杆（几何已在 `103_light00`/`103_pillar02`，当前机位在屏外；需独立构图或前景道具方案）+ 顶部灯笼数量/位置细节（参考两盏明亮吊灯，当前较暗/少）。
+2. **character**：`L_CharSelect` 运行时只有 1 名站立角色，原作 05 是 4 名就座；登录外景 01 缺底部石沿/满铺落花（需 103/97 源证据）。
+3. **character**：助手气泡文字/图标（LXJ-588 余留：Helper_Msg blocked、检测禁用、取消/预填等）。
+4. **character**：Shipping 内走完 登录→选角→创建 仍未直接目视，需人手点一遍或接可用的游戏内自动化；本轮 Shipping 只验了重烤成功 + `PACKAGE FRESH`，未真启动。
+5. **character**：LXJ-590 降级的 9 组 `default_unverified`（`103_daco01`, `103_floor00`, `103_floor01`, `103_pillar02`, `103_wall01`, `103_wall02`, `54_nanju_water00`, `store_02`, `wall_inn_04`）仍需按固定客户端源 + 原作截图逐组补证，不能拿当前 PIE 自证。
+6. **map_rebuild**：97 arch STM 18 组仍全局 1-v、37 STM 105 档 TGA 未逐档视觉复验；17 图 Shipping 只验到进世界首屏。
+7. **audio**：audio 运行时尚 blocked；LXJ-563 只落数据表。
+
+## 盲区
+
+- 只验 PIE 固定机位画面与镜头水平构图；未在 Shipping 内目视创建角色（只确认重新打包 exit 0 且 mtime 判据 FRESH）。
+- 只估计了角色/柱子的屏幕位置（由截图观察），未做像素级自动回归阈值。
+- 未修前景栏杆/灯笼/助手气泡/默认服装（默认蓝袍已验正确）；未动 UV 与 LXJ-590 已修 `103_light00` raw。

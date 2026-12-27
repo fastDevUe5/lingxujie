@@ -2,36 +2,36 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-591：创建角色 07 构图，ApplyCamera 取景偏移 30→0 单变量修改，PIE 对照后收尾/打包。",
+  "status": "done",
+  "phase": "LXJ-591 完成：创建角色 07 构图，ApplyCamera 取景偏移 30→0，角色回中线、左粗柱移到左中；Live Coding/PIE/场景检查 PASS；Shipping 重烤 exit 0 且 PACKAGE FRESH（包内未目视）；前景栏杆/灯笼/助手气泡未修。",
   "last_completed": {
-    "id": "LXJ-590",
-    "file": "Docs/tasks/LXJ-590-frontend-103-uv-v-recheck.md",
-    "commit": "cb9c6e4",
-    "summary": "LXJ-590：owner 报告角色场景 UV 老毛病又犯。根因是 LXJ-580 用同一份 flip_v 资产渲染的 PIE 截图做对色（循环验证）。按固定客户端 103.stm 射影 + 固定贴图 + 原作 05/07 对照确认 103_light00 应为 raw（橙木大柱/暗木桌凳），已加入 RAW_UV_SLUGS、更新登记表并重导出 glTF；其余 9 组继承 flip_v 不加证据地翻转，降为 default_unverified（audit raw=9 verified=11 default_unverified=9）。编辑器单资产重导 SM_LZ_103C_103_LIGHT00，重建 L_CharMake/L_CharSelect/L_Login 全 PASS；PIE 截图确认创建/选角配色与原作一致，登录无回归。Shipping 重烤 exit 0、PACKAGE FRESH、真启动截到登录；因 CUA 窗口点击被游戏忽略、系统输入审批超时，Shipping 内选角/创建未直接目视。补 gotcha #162、retro L152、skill 文档同步；audit_data/retro/harvest/log_scan/EditorGuard 全绿，编辑器已回 L_ReplicaMap17 默认视角。",
-    "verified": "py Tools/audit_data.py -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17 RESULT OK; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9); py Tools/retro.py check -> 0 problems; py Tools/harvest_skill.py --check -> up to date; charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65; select_scene_check -> SELECT_SCENE: PASS failures=0 actors=62; login_scene_check -> LOGIN_SCENE: PASS failures=0 actors=62; PIE 截图 Saved/Screenshots/LXJ590_pie_charmake_raw.png / LXJ590_pie_select_raw.png / LXJ590_pie_login.png; Tools\\Package.ps1 -Config Shipping -> exit 0; check_package_freshness.py -> PACKAGE FRESH (3.6 min, mtime only); Shipping 真启动截图 LXJ590_shipping_login.png; bash Tools/log_scan.sh -> RESULT: 0; Tools\\EditorGuard.ps1 -Action check -> healthy; 编辑器相机实测 (8950,-6200,3900) yaw 0 pitch -2。盲区：Shipping 内选角/创建未走完；9 组 default_unverified 未逐组重测。"
-  },
-  "next_task": {
     "id": "LXJ-591",
     "file": "Docs/tasks/LXJ-591-charmake-camera-composition.md",
-    "objective": "按原作 07 校正 L_CharMake 固定镜头水平构图：角色回中线、左粗柱不再贴左缘（只改 CharacterScreenOffset），验证并交接。"
+    "commit": "54aa241",
+    "summary": "LXJ-591：owner 要求按原作 07 继续修复创建角色场景。本轮先收口最明显的水平构图偏差：LXJ-508 起遗留的 CharacterScreenOffset=30cm 把角色推到约 43% 宽、粗柱紧贴左缘；原作角色在中线附近、粗柱在左中完整入画。将 Source/LingXuJie/LXJCharMakePawn.cpp 的 CharacterScreenOffset 由 30.f 改为 0.f，Live Coding 成功，PIE 截图显示角色回约 50% 宽、左柱约 x95..335/1286；未动 UV/材质/光照/默认蓝袍/关卡。另排查前景栏杆：几何确在 103_light00/103_pillar02 的 glTF 与 UE 网格中，是当前机位投影到视口下方/外侧，不是 UV 或导出缺失，列为独立后续。因改 C++ 重烤 Shipping（exit 0，PACKAGE FRESH），重启编辑器后已回 L_ReplicaMap17 默认视角。",
+    "verified": "Tools\\live_compile.ps1 -> Live coding succeeded (17:22:34); PIE 改前相机 (3468.12,-1560.56,131.7) yaw -62.5 pitch -6 FOV50，改后截图 LXJ591_pie_charmake_offset0.png 对照 LXJ591_pie_charmake_now.png 与原作 07; charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True; Tools\\Package.ps1 -Config Shipping -> exit 0, exe 165.0 MB; check_package_freshness.py -> PACKAGE FRESH (paks 17:28:00 vs newest input 17:22:08, mtime only); EditorGuard check -> healthy (pid 19588); VIEW_NOW (8950,-6200,3900) yaw 0 pitch -2; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; audit_tooling.sh -> RESULT: clean。盲区：Shipping 内创建角色未直接目视；前景栏杆/灯笼/助手气泡未修。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "登录外景 01 仍缺原作底部石沿/满铺落花、地面贴图偏白粉（LXJ-589 只校曝光）；需 103/97 源证据再动。"
+      "reason": "07 创建场景前景粗木栏杆：几何已在 103_light00 `fence` 与 103_pillar02 Fence27/28/29 内，但当前机位投影在视口底部/外侧（世界点 (3512,-1645,93) 投影 y=758.6 > 722），不是 UV/导出问题；需独立构图或前景道具方案，另加顶部更多灯笼细节。"
     },
     {
       "scope": "character",
-      "reason": "L_CharSelect 运行时只有 1 名站立角色，原作 05 是 4 名就座；07 缺前景木栏杆与更多灯笼细节（独立功能）。"
+      "reason": "LXJ-590 降级的 9 组 default_unverified（103_daco01, 103_floor00, 103_floor01, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, store_02, wall_inn_04）仍需按固定客户端源 + 原作截图逐组补证，不能拿当前 PIE 自证。"
     },
     {
       "scope": "character",
-      "reason": "LXJ-588 余留：助手气泡文字（Helper_Msg blocked）、检测禁用（LXJ-542）、取消/预填（LXJ-549）、账号/二级密码/更新器未做。"
+      "reason": "L_CharSelect 运行时只有 1 名站立角色，原作 05 是 4 名就座；登录外景 01 仍缺原作底部石沿/满铺落花、地面贴图偏白粉（需 103/97 源证据再动）。"
     },
     {
       "scope": "character",
-      "reason": "LXJ-590 新 Shipping 包已重烤且 PACKAGE FRESH、真启动截到登录；选角/创建两屏在 Shipping 内未直接目视（CUA 窗口点击被忽略、系统输入审批超时），如需请人手动点一遍或后续接游戏内自动化。"
+      "reason": "LXJ-588 余留：助手气泡文字/图标（Helper_Msg blocked）、检测禁用、取消/预填、账号/二级密码/更新器未做。"
+    },
+    {
+      "scope": "character",
+      "reason": "Shipping 内 登录→选角→创建 仍未直接目视（CUA 窗口点击被游戏忽略、系统输入审批超时）；本轮只确认重烤 exit 0 与 PACKAGE FRESH，未真启动。"
     },
     {
       "scope": "map_rebuild",
@@ -43,5 +43,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「继续修复角色 场景，有些地方好像UV的问题老毛病又犯了」。本轮按固定客户端源+原作截图修复 103_light00，并把 LXJ-580 的循环验证教训写进门禁/文档；不宣称其余未验组已修，也不宣称 Shipping 内选角/创建已直接目视。"
+  "owner_instruction": "owner 2026-12-27：「你看原作这个创建角色 的场景图，请继续修复」。本轮只做创建镜头水平构图的单变量修正（CharacterScreenOffset 30→0），已验 PIE 构图与场景检查；前景栏杆/灯笼/助手气泡未修并列为后续，默认蓝袍按 LXJ-511 保留，不改 UV/材质/光照。"
 }
