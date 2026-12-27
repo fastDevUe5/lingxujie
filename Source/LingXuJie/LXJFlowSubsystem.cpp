@@ -61,6 +61,21 @@ void ULXJFlowSubsystem::LoadRoster()
 		return;
 	}
 	Characters = Save->Characters;
+	int32 NormalizedLevels = 0;
+	for (FLXJCharacterDef& Definition : Characters)
+	{
+		const int32 SafeLevel = Definition.ClampedLevel();
+		if (SafeLevel != Definition.Level)
+		{
+			Definition.Level = SafeLevel;
+			++NormalizedLevels;
+		}
+	}
+	if (NormalizedLevels > 0)
+	{
+		FLOW_LOG(TEXT("roster levels normalized to 1..%d: count=%d"),
+			FLXJCharacterDef::MaxLevel, NormalizedLevels);
+	}
 	if (Characters.Num() > MaxCharacterSlots)
 	{
 		FLOW_LOG(TEXT("roster loaded %d entries; clamped to %d"), Characters.Num(), MaxCharacterSlots);
@@ -161,6 +176,27 @@ bool ULXJFlowSubsystem::DeleteSelectedCharacter()
 	return true;
 }
 
+bool ULXJFlowSubsystem::SetSelectedCharacterLevel(int32 NewLevel)
+{
+	if (!Characters.IsValidIndex(SelectedCharacterIndex))
+	{
+		FLOW_LOG(TEXT("character level sync ignored: no selected character (requested level=%d)"), NewLevel);
+		return false;
+	}
+	FLXJCharacterDef& Definition = Characters[SelectedCharacterIndex];
+	const int32 TargetLevel = FMath::Clamp(NewLevel, 1, FLXJCharacterDef::MaxLevel);
+	if (Definition.Level == TargetLevel)
+	{
+		return true;
+	}
+	const int32 OldLevel = Definition.Level;
+	Definition.Level = TargetLevel;
+	++RosterRevision;
+	FLOW_LOG(TEXT("character level synced: slot=%d name=%s level=%d old=%d"),
+		SelectedCharacterIndex, *Definition.Name, TargetLevel, OldLevel);
+	return SaveRoster();
+}
+
 void ULXJFlowSubsystem::TravelTo(FName MapName)
 {
 	UWorld* World = GetWorld();
@@ -207,11 +243,13 @@ bool ULXJFlowSubsystem::CommitCharacter(const FLXJCharacterDef& Definition)
 		FLOW_LOG(TEXT("character commit rejected: roster full (%d/%d)"), Characters.Num(), MaxCharacterSlots);
 		return false;
 	}
-	Characters.Add(Definition);
+	FLXJCharacterDef StoredDefinition = Definition;
+	StoredDefinition.Level = StoredDefinition.ClampedLevel();
+	Characters.Add(StoredDefinition);
 	SelectedCharacterIndex = Characters.Num() - 1;
 	++RosterRevision;
 	FLOW_LOG(TEXT("character committed: %s (slot=%d count=%d)"),
-		*Definition.ToLogString(), SelectedCharacterIndex, Characters.Num());
+		*StoredDefinition.ToLogString(), SelectedCharacterIndex, Characters.Num());
 	SaveRoster();
 	TravelTo(SelectMap());
 	return true;

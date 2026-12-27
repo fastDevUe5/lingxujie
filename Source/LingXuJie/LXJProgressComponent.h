@@ -25,6 +25,14 @@ public:
 	/** Adds experience and rolls any level ups it earns. Returns the number of levels gained. */
 	int32 AddExperience(float Amount);
 
+	/**
+	 * LXJ-600: entry from the selected roster character. Sets the starting level (clamped to
+	 * 1..LevelCap), clears banked experience and grants the stat rewards of the levels gained so
+	 * far. It does not broadcast OnLevelUp or flash the banner: nothing "just happened" in play.
+	 * Calling it again with the same level is a no-op on stats.
+	 */
+	void InitializeLevel(int32 InLevel);
+
 	/** Gives kill experience to the actor that landed the killing blow. */
 	static void GrantKillReward(AActor* Killer, float Amount);
 
@@ -71,6 +79,9 @@ public:
 
 private:
 	/** Applies one level's stat rewards to the bound (or owner-found) health/combat components. */
+	void ApplyStatReward();
+
+	/** Stat reward + flash + log + OnLevelUp broadcast for a level gained during play. */
 	void ApplyLevelUp(int32 NewLevel);
 
 	UPROPERTY()

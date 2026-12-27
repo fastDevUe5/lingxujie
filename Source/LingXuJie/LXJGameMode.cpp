@@ -3,8 +3,11 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "LXJCharacter.h"
+#include "LXJCombatComponent.h"
 #include "LXJFlowSubsystem.h"
+#include "LXJHealthComponent.h"
 #include "LXJHUD.h"
+#include "LXJProgressComponent.h"
 
 ALXJGameMode::ALXJGameMode()
 {
@@ -42,5 +45,39 @@ void ALXJGameMode::ApplyCreationDefToPlayer()
 		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: committed character exists but no pawn to apply it to"));
 		return;
 	}
-	Character->ApplyCreationDef(Flow->GetCharacterDef());
+	const FLXJCharacterDef& Definition = Flow->GetCharacterDef();
+	Character->ApplyCreationDef(Definition);
+
+	ULXJProgressComponent* Progress = Character->GetProgressComponent();
+	if (!Progress)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SYNC: character has no progress component; roster level not applied"));
+		return;
+	}
+	// LXJ-600: the roster level is the source of truth across scenes. Initialize the run progress
+	// from it before any experience is earned, then mirror play level ups back into the roster.
+	Progress->InitializeLevel(Definition.Level);
+	Progress->OnLevelUp.AddUObject(this, &ALXJGameMode::HandlePlayerLevelUp);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SYNC: entry name=%s roster_level=%d progress_level=%d exp=%.1f"),
+		*Definition.Name, Definition.Level, Progress->GetLevel(), Progress->GetExperience());
+	if (const ULXJHealthComponent* Health = Character->GetHealthComponent())
+	{
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SYNC: entry stats max_health=%.1f health=%.1f attack=%.2f"),
+			Health->GetMaxHealth(), Health->GetHealth(),
+			Character->GetCombatComponent() ? Character->GetCombatComponent()->GetAttackPercent() : 0.f);
+	}
+}
+
+void ALXJGameMode::HandlePlayerLevelUp(int32 NewLevel, AActor* LeveledActor)
+{
+	ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(this);
+	if (!Flow)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SYNC: level up had no flow subsystem; roster not updated"));
+		return;
+	}
+	const bool bSaved = Flow->SetSelectedCharacterLevel(NewLevel);
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SYNC: level up %s level=%d -> roster slot=%d roster_level=%d save=%s"),
+		*GetNameSafe(LeveledActor), NewLevel, Flow->GetSelectedCharacterIndex(),
+		Flow->GetCharacterDef().Level, bSaved ? TEXT("ok") : TEXT("FAILED"));
 }

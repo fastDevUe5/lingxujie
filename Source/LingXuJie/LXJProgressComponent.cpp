@@ -1,6 +1,10 @@
 #include "LXJProgressComponent.h"
 
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
 #include "LXJCombatComponent.h"
 #include "LXJHealthComponent.h"
 
@@ -55,6 +59,25 @@ int32 ULXJProgressComponent::AddExperience(float Amount)
 	return LevelsGained;
 }
 
+void ULXJProgressComponent::InitializeLevel(int32 InLevel)
+{
+	const int32 Target = FMath::Clamp(InLevel, 1, LevelCap);
+	if (Target < Level)
+	{
+		// A one-way entry initializer: never take away stats already earned in play.
+		return;
+	}
+	const int32 LevelsToGrant = Target - Level;
+	Level = Target;
+	Experience = 0.f;
+	// Grant the per-level stats the roster level already represents, without firing level-up
+	// feedback: nothing just happened, the character simply entered the world at this level.
+	for (int32 LevelIndex = 0; LevelIndex < LevelsToGrant; ++LevelIndex)
+	{
+		ApplyStatReward();
+	}
+}
+
 void ULXJProgressComponent::GrantKillReward(AActor* Killer, float Amount)
 {
 	if (!Killer || Amount <= 0.f)
@@ -76,7 +99,7 @@ void ULXJProgressComponent::SetStatTargets(ULXJHealthComponent* InHealth, ULXJCo
 	CombatTarget = InCombat;
 }
 
-void ULXJProgressComponent::ApplyLevelUp(int32 NewLevel)
+void ULXJProgressComponent::ApplyStatReward()
 {
 	AActor* Owner = GetOwner();
 
@@ -96,6 +119,12 @@ void ULXJProgressComponent::ApplyLevelUp(int32 NewLevel)
 	{
 		Combat->AddAttackPercent(AttackPercentPerLevel);
 	}
+}
+
+void ULXJProgressComponent::ApplyLevelUp(int32 NewLevel)
+{
+	AActor* Owner = GetOwner();
+	ApplyStatReward();
 
 	LevelUpFlash = LevelUpFlashDuration;
 	PrimaryComponentTick.SetTickFunctionEnable(true);
@@ -123,4 +152,34 @@ void ULXJProgressComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	AdvanceLevelUpFlash(DeltaTime);
+}
+
+namespace
+{
+	// Verification hook for the LXJ-600 level sync check (and later PIE probes): grants experience
+	// to the PIE player through the same AddExperience path kills use.
+	void LXJGrantExperience(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		APlayerController* PC = World->GetFirstPlayerController();
+		APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+		ULXJProgressComponent* Progress = Pawn ? Pawn->FindComponentByClass<ULXJProgressComponent>() : nullptr;
+		if (!Progress)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] PROGRESS: GrantExp found no player progress component"));
+			return;
+		}
+		const float Amount = Args.Num() > 0 ? FCString::Atof(*Args[0]) : 0.f;
+		const int32 Gained = Progress->AddExperience(Amount);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] PROGRESS: GrantExp %.1f -> gained=%d level=%d exp=%.1f"),
+			Amount, Gained, Progress->GetLevel(), Progress->GetExperience());
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GLXJGrantExperienceCommand(
+		TEXT("LingXuJie.GrantExp"),
+		TEXT("LXJ-600 verification: LingXuJie.GrantExp <amount> grants experience to the PIE player."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LXJGrantExperience));
 }

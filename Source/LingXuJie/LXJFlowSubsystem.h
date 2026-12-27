@@ -73,6 +73,12 @@ public:
 	/** Select scene: delete the selected character after the panel's confirmation. */
 	bool DeleteSelectedCharacter();
 
+	/**
+	 * LXJ-600: world level ups write the new level back to the selected roster character and save.
+	 * Clamps to 1..FLXJCharacterDef::MaxLevel. false = no selected character or save failed.
+	 */
+	bool SetSelectedCharacterLevel(int32 NewLevel);
+
 	/** Map names in one place, so no scene hard-codes another scene's path. */
 	static FName LoginMap() { return FName(TEXT("/Game/Maps/L_Login")); }
 	static FName CharMakeMap() { return FName(TEXT("/Game/Maps/L_CharMake")); }

@@ -26,4 +26,5 @@ public:
 
 private:
 	void ApplyCreationDefToPlayer();
+	void HandlePlayerLevelUp(int32 NewLevel, AActor* LeveledActor);
 };

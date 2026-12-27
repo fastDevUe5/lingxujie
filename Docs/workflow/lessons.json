@@ -2224,5 +2224,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L160",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "等级初始化按差额补发属性奖励并锁幂等",
+    "evidence": "LXJ-600 首版 InitializeLevel 每次调用都从头发奖励，重复初始化测试失败；改为按 TargetLevel-CurrentLevel 差额补发后 LingXuJie.Progress.InitializeLevel 通过，最终 24 tests 全绿。",
+    "rule": "状态初始化/读档恢复类函数按目标值与当前值的差额补发可累加奖励，并写重复调用的幂等断言。",
+    "check": "bash Tools/run_tests.sh -> completed=24 failed=0，LingXuJie.Progress.InitializeLevel Success",
+    "repro": "bash Tools/run_tests.sh",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -174,4 +174,60 @@ bool FLXJProgressStatRewardTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// LXJ-600: entering the world from a roster level initializes progress and stats without level-up feedback.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJProgressInitializeLevelTest, "LingXuJie.Progress.InitializeLevel",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FLXJProgressInitializeLevelTest::RunTest(const FString& Parameters)
+{
+	ULXJHealthComponent* Health = NewObject<ULXJHealthComponent>(GetTransientPackage());
+	ULXJCombatComponent* Combat = NewObject<ULXJCombatComponent>(GetTransientPackage());
+	ULXJProgressComponent* Progress = NewObject<ULXJProgressComponent>(GetTransientPackage());
+	Progress->SetStatTargets(Health, Combat);
+	Health->MaxHealth = 300.f;
+	Health->ResetHealth();
+
+	int32 LevelUpEvents = 0;
+	Progress->OnLevelUp.AddLambda([&LevelUpEvents](int32 /*NewLevel*/, AActor* /*Owner*/)
+	{
+		++LevelUpEvents;
+	});
+
+	// Level 4 = 3 gained levels worth of stats (300 + 3*18 max health, 3*4% attack).
+	Progress->InitializeLevel(4);
+	TestEqual(TEXT("initialized level"), Progress->GetLevel(), 4);
+	TestEqual(TEXT("entering clears banked experience"), Progress->GetExperience(), 0.f);
+	TestEqual(TEXT("stats granted for the 3 levels gained"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel * 3.f);
+	TestEqual(TEXT("current health grew with the bar"), Health->GetHealth(), 300.f + Progress->MaxHealthPerLevel * 3.f);
+	TestEqual(TEXT("attack bonus granted for the 3 levels gained"), Combat->GetAttackPercent(), Progress->AttackPercentPerLevel * 3.f);
+	TestEqual(TEXT("initialization does not broadcast OnLevelUp"), LevelUpEvents, 0);
+	TestEqual(TEXT("initialization does not flash the banner"), Progress->GetLevelUpFlashPercent(), 0.f);
+
+	// Re-entering the same level must not stack the stats again.
+	Progress->InitializeLevel(4);
+	TestEqual(TEXT("repeated initialization keeps level"), Progress->GetLevel(), 4);
+	TestEqual(TEXT("repeated initialization does not stack health"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel * 3.f);
+	TestEqual(TEXT("repeated initialization does not stack attack"), Combat->GetAttackPercent(), Progress->AttackPercentPerLevel * 3.f);
+	TestEqual(TEXT("repeated initialization does not broadcast"), LevelUpEvents, 0);
+
+	// Normal progression continues from there: level 4 -> 5 costs 250 exp.
+	TestEqual(TEXT("level 4 -> 5 costs 250 exp"), Progress->AddExperience(250.f), 1);
+	TestEqual(TEXT("now level 5"), Progress->GetLevel(), 5);
+	TestEqual(TEXT("one live level-up event"), LevelUpEvents, 1);
+	TestEqual(TEXT("live level up grows health"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel * 4.f);
+	TestEqual(TEXT("live level up grows attack"), Combat->GetAttackPercent(), Progress->AttackPercentPerLevel * 4.f);
+
+	// Out-of-range saved levels clamp instead of reading garbage; a lower request never respecs down.
+	ULXJProgressComponent* Low = MakeProgress();
+	Low->InitializeLevel(0);
+	TestEqual(TEXT("saved level 0 clamps to 1"), Low->GetLevel(), 1);
+	ULXJProgressComponent* High = MakeProgress();
+	High->InitializeLevel(999);
+	TestEqual(TEXT("saved level 999 clamps to the cap"), High->GetLevel(), ULXJProgressComponent::LevelCap);
+	TestTrue(TEXT("clamped high level reports max"), High->IsMaxLevel());
+	Progress->InitializeLevel(2);
+	TestEqual(TEXT("entry initializer never respecs downward"), Progress->GetLevel(), 5);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

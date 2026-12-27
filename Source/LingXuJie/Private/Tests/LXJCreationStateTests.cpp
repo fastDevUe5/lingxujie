@@ -141,8 +141,12 @@ bool FLXJCreationDefinitionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("single-digit level is right-aligned with a space"), Def.SelectSlotLabel(), FString(TEXT("[Lv 5] 少侠")));
 	Def.Level = 0;
 	TestEqual(TEXT("level below 1 clamps to 1"), Def.SelectSlotLabel(), FString(TEXT("[Lv 1] 少侠")));
+	TestEqual(TEXT("ClampedLevel returns 1 for 0"), Def.ClampedLevel(), 1);
 	Def.Level = 99;
 	TestEqual(TEXT("level above the cap clamps to 60"), Def.SelectSlotLabel(), FString(TEXT("[Lv60] 少侠")));
+	TestEqual(TEXT("ClampedLevel returns 60 for 99"), Def.ClampedLevel(), 60);
+	Def.Level = 26;
+	TestEqual(TEXT("ClampedLevel preserves an in-range value"), Def.ClampedLevel(), 26);
 	return true;
 }
 

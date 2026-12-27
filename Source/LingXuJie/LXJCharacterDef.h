@@ -51,6 +51,9 @@ struct LINGXUJIE_API FLXJCharacterDef
 	int32 Level = 1;
 	static constexpr int32 MaxLevel = 60;
 
+	/** LXJ-600: roster/progress invariant - any stored level is read back inside 1..MaxLevel. */
+	int32 ClampedLevel() const { return FMath::Clamp(Level, 1, MaxLevel); }
+
 	/** Store the canonical display name; surrounding whitespace is not part of it. */
 	void SetName(const FString& InName)
 	{
@@ -88,7 +91,7 @@ struct LINGXUJIE_API FLXJCharacterDef
 	 */
 	FString SelectSlotLabel() const
 	{
-		return FString::Printf(TEXT("[Lv%2d] %s"), FMath::Clamp(Level, 1, MaxLevel), *Name);
+		return FString::Printf(TEXT("[Lv%2d] %s"), ClampedLevel(), *Name);
 	}
 
 	/** One line for the log, so a handoff can be checked by grep. */

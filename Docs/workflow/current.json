@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-599 已完成：FLXJCharacterDef 增加 Level 字段，选角槽位按参考格式显示 [LvNN] 名字；等待 owner 选择下一张任务卡。",
+  "status": "in_progress",
+  "phase": "LXJ-600 进行中：世界等级与选角名册存档同步（进入世界初始化、升级写回、旧档等级归一化）。",
   "last_completed": {
     "id": "LXJ-599",
     "file": "Docs/tasks/LXJ-599-select-level-field-and-display.md",
@@ -11,7 +11,11 @@
     "summary": "为 FLXJCharacterDef 新增 Level（默认 1、Clamp 1..60，随 ULXJSaveGame 名册存档）与 SelectSlotLabel()（[Lv%2d] 名字）；选角右面板槽位、RunPanelCheck 期望与 SELECT_PROMPT 日志同源。磁盘编译成功，单元测试 23 通过 / 0 失败；PIE 真实名册 54/5/26/45 显示 [Lv54]/[Lv 5]/[Lv26]/[Lv45]，重载存档与空名册均 PASS，截图已保存。",
     "verified": "build_all.sh --skip-level Succeeded; run_tests.sh 23 passed / 0 failed; PIE select_panel_check.py SELECT_PANEL: PASS failures=0 labels=[Lv54] 云娘,[Lv 5] 甲士,[Lv26] 青衫客,[Lv45] 陈掌柜; select_char_check.py SELECT_CHAR: PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35; StopPIE->StartPIE reload PASS; empty roster PASS slots 5 count=0 selected=-1; screenshot Saved/Screenshots/LXJ599_select_levels_pie.png; log_scan RESULT 0; preflight PREFLIGHT ready; audit_tooling clean; audit_data skill doc matches FIXED_PAYLOAD_17; harvest_skill up to date; final level L_ReplicaMap17 default camera 8950,-6200,3900 yaw0 pitch-2, no PIE/windows; test save backed up and restored."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-600",
+    "file": "Docs/tasks/LXJ-600-world-level-sync.md",
+    "objective": "从选角进入世界按名册 Level 初始化玩家等级与已累积属性；世界升级写回选中角色并保存；异常/旧档等级夹取 1..60。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -20,12 +24,8 @@
     {
       "scope": "verification",
       "reason": "Shipping 打包版从登录窗口点「连接」进入选角的真实流程未直接目视复核；需人从登录窗口手动操作后截图对照。"
-    },
-    {
-      "scope": "character",
-      "reason": "Level 目前只在名册/选角显示；世界经验升级写回名册、旧版无 Level 存档默认值迁移待后续角色成长任务设计并验证。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27 说「很好，继续」；本轮按 next_candidates 完成 LXJ-599。owner 早前要求避免频繁重启编辑器、不必要不重打包，仍生效。"
+  "owner_instruction": "owner 2026-12-27 说「继续」；本轮按 next_candidates 第 3 条建立 LXJ-600：世界等级与名册同步。owner 早前要求避免频繁重启编辑器、不必要不重打包，仍生效。"
 }
