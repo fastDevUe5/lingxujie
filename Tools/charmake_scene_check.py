@@ -27,7 +27,9 @@ ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
 ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
-SPOT = (3423.0, -2273.0, 0.0)
+# LXJ-589: right inn room, on the aisle between the table rows; orbit yaw -62.5 frames the lattice
+# wall + lantern pillar (owner screenshot 07).
+SPOT = (3660.0, -1992.0, 0.0)
 # LXJ-511: the creation preview base wears the reference default outfit (Docs/reference/charmake_front.png):
 # item 23000 轻罗衣 (23000.mod, texture M_MooMyung) and 27000 土布鞋 (27000.mod, M_MooMyung_s). The old
 # 23250 short jacket / 27250 gold boots parts are wrapped as a stale-slot failure.

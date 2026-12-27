@@ -60,12 +60,15 @@ GAME_MODE_PATH = ("/Script/LingXuJie.LXJSelectGameMode" if SELECT_MODE
 SELECT_CAMERA_LABEL = "SelectSceneCamera"
 SELECT_CAMERA_FOV = 50.0
 LOGIN_CAMERA_LABEL = "LoginSceneCamera"
-# Owner screenshot 01/02/04 composition fit by CaptureViewport(captureTransform) candidates
-# (Saved/scratch/lxj554_try_cam.py): roof apex, gate, flags, cart and horses line up at 1440x900.
-LOGIN_CAMERA_EYE = (18971.0, -2070.0, 410.0)
-LOGIN_CAMERA_YAW = -90.0
-LOGIN_CAMERA_PITCH = 8.4
-LOGIN_CAMERA_FOV = 70.0
+# LXJ-589: owner screenshot 01 fits a telephoto shot from much further back than LXJ-554's wide
+# close-up.  The 6-point projective fit of the 103 geometry to the original (door diamonds 酒/店 +
+# the four corners of the 酒 cloth quad in 103_daco00) gives eye/yaw/pitch/FOV below:
+# Saved/scratch/lxj589_fit_login2.py -> cost 94.3, residual <= 4 px.  The old wide close-up made
+# the 酒 sign too large/low and exposed a big bright band of ground that the original does not show.
+LOGIN_CAMERA_EYE = (19621.267, -896.823, 419.001)
+LOGIN_CAMERA_YAW = -98.946
+LOGIN_CAMERA_PITCH = 5.916
+LOGIN_CAMERA_FOV = 50.648
 # LXJ-504/505 blind spot: sun yaw 35 leaves the Tiananlou facade in its own shadow; the owner
 # login screenshots show a warm lit front.  yaw -55 keeps pitch -42/intensity/colour unchanged.
 LOGIN_SUN_YAW = -55.0
@@ -98,24 +101,26 @@ ARCH_BAKED_MASTER = "M_LZ_103C_ARCH_Baked"
 ARCH_BAKED_GAIN = 1.0
 GAMMA_BYTE_EXPONENT = 1.0 / 2.2
 LINEAR_DISPLAY_EXPONENT = 2.2
-# LXJ-567: the owner said the creation background still does not look like the original (an interior
-# whose whole backdrop is red lattice windows, tables/stools, wooden floor and pillar lanterns).  The
-# old (3160,-1880) spot looked east across open floor and sky; (3423,-2273) is on the floor01 wooden
-# floor and OrbitYaw -10 puts the camera at about (2900,-2150,156) facing the two lattice-wall sides
-# (candidates: Saved/scratch/lxj567_cam/, final_orbit_p6).  PIE reads this location from the tagged
-# stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
-CHAR_SPOT = (3423.0, -2273.0, 0.0)
+# LXJ-589: owner screenshot 07 is the RIGHT inn room (floor01, x3332..4295, y-2606..-1641): a full
+# lattice-window wall with one big orange pillar left of centre, two hanging lanterns and tables.
+# LXJ-567 had guessed the wrong room/camera.  With OrbitYaw -62.5 (character faces camera via
+# CharacterYaw -152.5) the auto-framed orbit camera lands at about (3440,-1600,150), looking
+# south-west across the lantern pillar and the two lattice walls (Saved/scratch/lxj589_cam/ V2/V8).
+# PIE reads this location from the tagged stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
+CHAR_SPOT = (3660.0, -1992.0, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
-# Editor viewport = the PIE fixed shot (OrbitYaw -10, pitch -6, CharacterYaw -100). PIE authors the
+# Editor viewport = the PIE fixed shot (OrbitYaw -62.5, pitch -6, CharacterYaw -152.5). PIE authors the
 # same shot in ALXJCharMakeGameMode::StartPlay; the select camera keeps the separate CAMERA_EYE pair.
 # CHARMAKE_CAMERA_TARGET is 1000 units along that yaw/pitch from the eye.
-CHARMAKE_CAMERA_EYE = (2900.0, -2150.0, 156.0)
-CHARMAKE_CAMERA_TARGET = (3879.4, -2322.7, 51.5)
-STANDIN_YAW = -100.0
-# L_CharSelect camera (LXJ-540; unchanged by LXJ-567).
-CAMERA_EYE = (2624.0, -1853.0, 156.0)
-CAMERA_TARGET = (3160.0, -1850.0, 96.0)
+CHARMAKE_CAMERA_EYE = (3440.0, -1600.0, 150.0)
+CHARMAKE_CAMERA_TARGET = (3899.2, -2482.1, 45.5)
+STANDIN_YAW = -152.5
+# L_CharSelect camera (LXJ-589): owner screenshot 05 is the LEFT inn room (floor00) seen from a
+# high oblique angle: staircase upper-left, red wine-jar rack centre, tall wooden shelf centre-right,
+# big pillar + lantern right, tables in front.  W1 fit (Saved/scratch/lxj589_cam/W1_*_vis.png).
+CAMERA_EYE = (1920.0, -1013.0, 420.0)
+CAMERA_TARGET = (2237.4, -1894.9, 71.4)
 # LXJ-510: the editor-world stand-in is the real default creation base (same mesh/materials as
 # PIE), standing in the default sword stance with the sword on Bone_R, feet on the floor. The old
 # SK_Man (scale 1.743) was buried up to the chest at the inn spot when viewed in the editor.
@@ -1277,6 +1282,19 @@ def build_login_camera():
         # 1440x900 login screen is letterboxed to 1440x810 (45 px black bars) and its UMG root
         # is shifted down by 45 px.  Disable only the aspect constraint; camera stays fixed.
         component.set_editor_property("constrain_aspect_ratio", False)
+        # LXJ-589: the fixed ACameraActor default auto_exposure_bias was +1.0 EV, which washed the
+        # 103 exterior out (ground median 230,215,202 vs owner 01's 174,153,143; plaster wall
+        # 220,214,198 vs 195,174,136).  A warmer white balance (-0.65 EV, 7600 K, saturation 1.15)
+        # brings the render back to the owner screenshot's warm, saturated look
+        # (Saved/Screenshots/LXJ589_pie_login_pp.png).
+        pp = component.get_editor_property("post_process_settings")
+        pp.set_editor_property("override_auto_exposure_bias", True)
+        pp.set_editor_property("auto_exposure_bias", -0.65)
+        pp.set_editor_property("override_white_temp", True)
+        pp.set_editor_property("white_temp", 7600.0)
+        pp.set_editor_property("override_color_saturation", True)
+        pp.set_editor_property("color_saturation", unreal.Vector4(1.15, 1.15, 1.15, 1.0))
+        component.set_editor_property("post_process_settings", pp)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
         LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,

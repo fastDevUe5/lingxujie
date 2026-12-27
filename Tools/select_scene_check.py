@@ -37,8 +37,10 @@ GROUND_TEXTURES = {
     "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
 }
 CAMERA_LABEL = "SelectSceneCamera"
-CAMERA_EYE = (2624.0, -1853.0, 156.0)
-CAMERA_TARGET = (3160.0, -1850.0, 96.0)
+# LXJ-589: high oblique shot of the left inn room (floor00), fit to owner screenshot 05
+# (Saved/scratch/lxj589_cam/W1_x1920_y1013_z420_yawm70p2_pm20p4_vis.png).
+CAMERA_EYE = (1920.0, -1013.0, 420.0)
+CAMERA_TARGET = (2237.4, -1894.9, 71.4)
 CAMERA_FOV = 50.0
 EXPECTED_LIGHTS = {
     "Sun": "DirectionalLight",

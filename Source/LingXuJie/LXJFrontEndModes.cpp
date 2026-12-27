@@ -557,7 +557,7 @@ namespace
 	// ---- LXJ-539 / LXJ-540: character select (L_CharSelect, fixed map 103 inn scene) -------------
 	// The select dialog has five character slots; only slot 0 holds the committed FLXJCharacterDef
 	// (there is no persistence yet, slots 1-4 stay disabled). When a definition exists the created
-	// character stands in the map-103 inn hall at the creation spot (3160, -1880, 0) facing the
+	// character stands in the map-103 inn hall at the select spot (2200, -1950, 0) facing the
 	// select camera; without one the inn stays empty.
 	//
 	// LXJ-540: L_CharSelect is the fixed CN2025 map-103 indoor inn scene (the same scene as
@@ -585,7 +585,7 @@ namespace
 	 *  A-cluster inn hall, flat ground z=0. */
 	FVector SelectCharSpot()
 	{
-		return FVector(3160.f, -1880.f, 0.f);
+		return FVector(2200.f, -1950.f, 0.f);
 	}
 
 	bool IsSelectCharActor(const AActor* Actor)
@@ -690,7 +690,7 @@ namespace
 		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
 		const float FacingYaw = bCameraFound
 			? FacingYawToward(Spot, CameraLocation)
-			: FacingYawToward(Spot, FVector(2624.f, -1853.f, 156.f));
+			: FacingYawToward(Spot, FVector(1920.f, -1013.f, 420.f));
 		const FRotator SpawnRotation(0.f, FacingYaw, MODEL_ROLL);
 
 		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Spot, SpawnRotation,
@@ -892,20 +892,19 @@ void ALXJCharMakeGameMode::StartPlay()
 	// Fixed shot (owner, 2026-12-01). The camera does not orbit; only the character turns. Distance and the
 	// look-at height are authored here rather than in the pawn defaults so the composition of the scene can
 	// be tuned in one place without touching the class layout.
-	// LXJ-567: the preview stands on the floor01 wooden floor (CHAR_SPOT (3423,-2273,0) in
-	// Tools/build_creation_scene.py). OrbitYaw -10 puts the camera at about (2900,-2150,156) facing
-	// the two red lattice-wall sides, tables/stools and pillar lanterns (owner: the old east-facing
-	// shot showed open sky and did not look like the original interior). CharacterYaw -100 keeps the
-	// character facing the camera.
+	// LXJ-589: the preview stands on the floor01 wooden floor in the RIGHT inn room (CHAR_SPOT
+	// (3660,-1992,0) in Tools/build_creation_scene.py). OrbitYaw -62.5 puts the auto-framed camera at
+	// about (3440,-1600,150) facing the full lattice-window wall, the big lantern pillar on the left
+	// and the tables (owner screenshot 07). CharacterYaw -152.5 keeps the character facing the camera.
 	if (APlayerController* PC = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr)
 	{
 		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
 		{
-			Pawn->OrbitYaw = -10.f;
+			Pawn->OrbitYaw = -62.5f;
 			Pawn->OrbitPitch = -6.f;
 			Pawn->Distance = 260.f;
 			Pawn->TargetHeight = 88.f;
-			Pawn->SetCharacterYaw(-100.f);
+			Pawn->SetCharacterYaw(-152.5f);
 			UE_LOG(LogTemp, Log,
 				TEXT("[LingXuJie] CHARMAKE: fixed shot yaw %.0f pitch %.0f distance %.0f target-z %.0f character-yaw %.0f"),
 				Pawn->OrbitYaw, Pawn->OrbitPitch, Pawn->Distance, Pawn->TargetHeight, Pawn->GetCharacterYaw());

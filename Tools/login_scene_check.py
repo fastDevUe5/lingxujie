@@ -37,11 +37,13 @@ GROUND_TEXTURES = {
     "shade": "/Game/Moxiang/T_LZ_103_GroundShade",
 }
 CAMERA_LABEL = "LoginSceneCamera"
-# LXJ-554: owner screenshot composition fit (Saved/scratch/lxj554_try_cam.py candidates).
+# LXJ-589: 6-point projective fit to owner screenshot 01 (door diamonds 酒/店 + 酒 cloth quad,
+# Saved/scratch/lxj589_fit_login2.py).  103.map has no camera field, so this is the best geometric
+# fit of the fixed-client geometry rendered by the UE scene.
 # Target = eye + 1000 * (cos(pitch)cos(yaw), cos(pitch)sin(yaw), sin(pitch)).
-CAMERA_EYE = (18971.0, -2070.0, 410.0)
-CAMERA_TARGET = (18971.0, -3059.271, 556.055)
-CAMERA_FOV = 70.0
+CAMERA_EYE = (19621.267, -896.823, 419.001)
+CAMERA_TARGET = (19466.592, -1879.397, 522.071)
+CAMERA_FOV = 50.648
 EXPECTED_LIGHTS = {
     "Sun": "DirectionalLight",
     "SkyLight": "SkyLight",
@@ -225,6 +227,19 @@ else:
     if camera_component is None or bool(
             camera_component.get_editor_property("constrain_aspect_ratio")):
         failures.append("camera constrain_aspect_ratio must be False (letterboxes 16:9 and shifts UMG)")
+    # LXJ-589: default CameraActor exposure bias +1.0 EV washed out the 103 exterior; the login
+    # camera carries the warm calibration fitted to owner screenshot 01.
+    if camera_component is not None:
+        pp = camera_component.get_editor_property("post_process_settings")
+        bias = float(pp.get_editor_property("auto_exposure_bias"))
+        temp = float(pp.get_editor_property("white_temp"))
+        saturation = pp.get_editor_property("color_saturation").x
+        if (not pp.get_editor_property("override_auto_exposure_bias") or abs(bias + 0.65) > 0.02
+                or not pp.get_editor_property("override_white_temp") or abs(temp - 7600.0) > 1.0
+                or not pp.get_editor_property("override_color_saturation")
+                or abs(saturation - 1.15) > 0.02):
+            failures.append("camera post process bias %.2f temp %.0f sat %.2f != -0.65/7600/1.15"
+                            % (bias, temp, saturation))
     auto_receive = camera_actor.get_editor_property("auto_activate_for_player")
     auto_name = str(auto_receive).split(".")[-1].split(":")[0]
     if auto_receive != unreal.AutoReceiveInput.PLAYER0:
