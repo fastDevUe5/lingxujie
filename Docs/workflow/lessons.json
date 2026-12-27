@@ -2014,5 +2014,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L145",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-581：3D 朝向别只凭 2D 截图 —— 透视把 -Y 纵深投成「头在左边」；先用骨骼世界坐标 + 固定数据向量定朝向",
+    "evidence": "L_Login 两匹马在 1456x939 Shipping 截图里看着像侧身（头在左）→ next_candidate 记成「侧身、需查 yaw/模型前向差 90 度」。实测 UE get_bone_transform: Bip01-Head 世界 (20126.6,-4576.7,247.0) = actor(20117.7,-4413.2,0) + (8.9,-163.5,247.0) → -Y；Bip01-Tail 在 +Y 123..154cm；固定数据 rotation_4 (0,1,0,3.12) 的 row-vector 作用于本地前向 glTF -Z → 客户端 (0.0216,0,0.9998) → UE (0.0216,-0.9998) = -Y；当前 yaw 1.2372/2.3831 的 client-transform 误差 0.006/0.007 cm，±90 候选 243.5/269.2 cm，+180 450/490 cm。登录相机 yaw -90、相机→马射线 yaw -63.9°（偏 26.1° 离轴）→ 沿 -Y 的纵深位移投影成向画面中心偏左 = 不是侧身。",
+    "rule": "判断 3D 朝向/镜像类问题：先用固定数据算出期望朝向向量（row-vector rotation + 轴向映射），再读 UE 世界骨骼/顶点坐标比对；2D 截图上的左右/斜向会受透视影响，不能单凭截图判 yaw 错。改 yaw 前必须给出候选的 client-transform 误差（当前应 ≤0.05cm；±90/180 候选应显著变大），不可违背 103.map 的 rotation_4。",
+    "check": "Saved/scratch/lxj581/horse_yaw_error.py -> current 0.006/0.007 cm; +90 243.5/269.2 cm; +180 450/490 cm; horse_heading.py Head gltf z -0.946 Tail +0.89",
+    "repro": "py Saved/scratch/lxj581/horse_yaw_error.py; bash Tools/uepy.sh Saved/scratch/lxj581/ue_horse_bones_list.py",
+    "second_check": "UE: Bip01-Head world (20126.6,-4576.7,247.0) - actor (20117.7,-4413.2,0) = (8.9,-163.5,247.0) -> -Y; Bip01-Tail +Y 123..154 cm",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
