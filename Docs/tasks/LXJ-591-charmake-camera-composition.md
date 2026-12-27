@@ -68,5 +68,5 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：`__COMMIT__`；验收：`Live coding succeeded`、`CHARMAKE_SCENE: PASS failures=0`；偏差与风险：仅调 `CharacterScreenOffset` 30→0，动画/UV/材质/服装未动；前景栏杆/灯笼/助手气泡未修。
+- 提交：`e691059`；验收：`Live coding succeeded`、`CHARMAKE_SCENE: PASS failures=0`；偏差与风险：仅调 `CharacterScreenOffset` 30→0，动画/UV/材质/服装未动；前景栏杆/灯笼/助手气泡未修。
 - 完整证据：`Docs/NEXT-SESSION.md` 新节 / `Saved/Screenshots/LXJ591_pie_charmake_offset0.png`
