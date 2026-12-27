@@ -2,34 +2,34 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-596 进行中：为 L_CharSelect 加入 4 名就座客人；已用 CN2025 创建骨架导出/导入坐姿动画并在 PIE 看到正常四人画面，正在做全量编译后的最终验证、清理与打包。",
-  "next_task": {
+  "status": "done",
+  "phase": "LXJ-596 完成：L_CharSelect 默认场景常驻 4 名就座客人（左桌女、前桌男、右桌男、右后桌男），用 CN2025 创建骨架 rig 导出的实测玩家坐姿 m290/m294/m298/w290，独立 SelectGuest tag，不影响 5 槽选择逻辑；PIE 直接目视正常坐姿，Shipping 已重烤 PACKAGE FRESH（未在真实 Shipping 内直接目视，已记录盲区）。",
+  "last_completed": {
     "id": "LXJ-596",
     "file": "Docs/tasks/LXJ-596-select-seated-patrons.md",
-    "objective": "在 L_CharSelect 中常驻 4 名就座客人（实测玩家坐姿、CN2025 创建骨架、默认创建装），保留选择角色逻辑，PIE 直接目视并完成打包/文档/提交。"
+    "commit": "b05acd7",
+    "summary": "为原作 05 选角场景新增 4 名就座客人。调研确认固定 CN2025 Character.pak 中 m290/m294/m298/w290/m136/w294 是实测坐姿；首版用 legacy 23000,m_hand01,27000 骨架导出后绑到 SK_CreationBase 四肢炸开，改为按 CN2025 profile --rig m_body01/w_hair01 导出并导入现有 SK_CreationBase/W Skeleton 后正常。新增 Tools/prepare_seated_anims.py、Tools/build_seated_anims.py 与 AnimCN 6 条动画资产；LXJFrontEndModes.cpp 新增 SELECT_GUEST_SPECS/SpawnSelectGuests，4 名客人常驻于 L_CharSelect（默认蓝袍+不同发型/脸/性别/座位/朝向），不进入 SelectChar 清理与槽位计数；DefaultGame.ini AlwaysCook Seated。Live Coding 对静态 ClipPath 表不刷新，最终以完整链接重启后的编辑器 PIE 验证，日志四条 guest spawn 均为 AnimCN 路径。补 Docs/SKILL-MAP-RECON、gotchas #164/#165、lessons L156/L157；选角场景检查、preflight、log_scan、audit_tooling、data/skill 审计均过；Shipping exit0 + PACKAGE FRESH；编辑器恢复 L_ReplicaMap17 默认视角。",
+    "verified": "prepare_seated_anims.py -> SEATED_ANIMS: PASS (6 clips from fixed Character.pak, walked=7102); build_seated_anims.py -> SEATED_IMPORT: PASS expected=6 missing=[] wrong_skeleton=[]; select_scene_check.py -> SELECT_SCENE: PASS failures=0 actors=62; PIE LXJ596_pie_select_guests_final.png shows 4 seated guests, log 4 SELECT: guest spawn AnimCN/...; audit_data inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; retro check RESULT: OK (157 lessons); harvest_skill --check up to date; log_scan RESULT: 0; audit_tooling RESULT: clean; preflight PREFLIGHT: ready; Package Shipping exit 0; check_package_freshness -> PACKAGE FRESH (paks 19:52:41 vs newest input 19:49:53 by 2.8 min); EditorGuard healthy pid19556, L_ReplicaMap17 287 actors, camera 8950,-6200,3900 yaw0 pitch-2 default view."
   },
-  "last_completed": {
-    "id": "LXJ-595",
-    "file": "Docs/tasks/LXJ-595-charmake-character-spot-and-railing.md",
-    "commit": "39ac6ef",
-    "summary": "LXJ-595：修复 owner 点名的创建角色核心问题。旧机位每帧自动取景且角色 (3632,-1954) 与前景凳子穿插；重新用 UE 16:10 垂直 FOV 公式标定后按 1440×900 参考地标拟合，固定相机写死 (3432.67,-1376.95,188.33) yaw -69.04 pitch -8.724 FOV 44.39，角色移到清空过道 (3625,-1895)。103_pillar02 从继承 flip_v 改 raw（07 前景栏杆由暗棕错纹变连续金色木纹；05 楼梯栏杆同步正确），登记表 raw=10 verified=12 default_unverified=8，重生成 glTF、单资产重导 SM_LZ_103C_103_PILLAR02，重建 L_CharMake/L_CharSelect/L_Login 全 PASS。补 gotcha #163（16:10 FOV 公式）+ retro L155，文档同步；Shipping 重烤 exit0、PACKAGE FRESH；1440×900 -game 与 PIE 直接目视。真实 Shipping 登录后因 Windows 前台拒绝/输入不可用未直接目视创建界面，不宣称已验。",
-    "verified": "char/sel/login_scene_check -> PASS failures=0; audit_arch_uv -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=10; verified=12; default_unverified=8); audit_data -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; retro check RESULT: OK (155 lessons); harvest_skill --check up to date; log_scan RESULT: 0; audit_tooling RESULT: clean; preflight PREFLIGHT: ready; check_package_freshness -> PACKAGE FRESH; PIE 1440×900 screenshot LXJ595_pie_pillar02_raw.png and -game 1440×900 screenshot LXJ595_game_1440x900_after.png show aisle character + golden foreground rail; EditorGuard healthy, editor L_ReplicaMap17 default view restored."
-  },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "character",
-      "reason": "逐项重验剩余 8 组 103 arch UV（103_daco01/103_floor00/103_floor01/103_wall01/103_wall02/54_nanju_water00/store_02/wall_inn_04）为 default_unverified；要验证就按参考+固定源逐项收口，不为像不像硬调。"
-    },
-    {
       "scope": "verification",
-      "reason": "真实 Shipping 内创建/选角流程未直接目视：登录需人工点连接或解决输入通道；验证时对照 LXJ595_pie_pillar02_raw.png。当前 Shipping 仍停在登录（测试实例已关）。"
+      "reason": "真实 Shipping 内选角界面仍未直接目视：Shipping 默认进登录且 CUA 对登录点击/前台激活不可用；请人从登录窗口手动点「连接」进入选角后对照 Saved/Screenshots/LXJ596_pie_select_guests_final.png 复核。"
     },
     {
       "scope": "character",
-      "reason": "按 D28/D29 原型优先：推进 17/19 图、战斗/掉落/升级/商店 UI 等可玩垂直切片；优先功能和可替换资产，不把像素级还原当验收。"
+      "reason": "选角 4 人目前均为默认蓝袍，原作黄衣/金甲/橘裤是不同装备 MOD 外观；若要更接近可导出对应衣甲 MOD 并登记来源（D28/D29：原型素材隔离、不把像素级还原当验收）。"
+    },
+    {
+      "scope": "character",
+      "reason": "4 客人使用的是高可信坐姿 m290/m294/m298/w290，可后续按需要更多坐姿/朝向变化；改 SELECT_GUEST_SPECS 的 ClipPath 后需完整链接/重启，不要只依赖 Live Coding。"
+    },
+    {
+      "scope": "workflow",
+      "reason": "按 D28/D29 推进原型可玩内容（战斗/掉落/升级/商店 UI 等）和可替换资产结构，优先功能与开发效率，不为画面像不像返工。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：先解决核心问题，人物位置不正确两轮没改进，栏杆贴图也不对；20 年前老游戏，请认真复刻。本轮按证据修相机/人物落点/栏杆 UV，并完成重建与 Shipping 重烤；不宣称未目视的 Shipping 内界面，不扩大范围。"
+  "owner_instruction": "owner 2026-12-27 发来原作选择角色截图并说：这次做得相当好，人物再加几个看，这是原作的选择角色场景截图，分析后复刻看看。本轮聚焦在 L_CharSelect 加入多名就座客人，不改旧创建场景/UV 基线，不宣称未目视的 Shipping 内画面。"
 }

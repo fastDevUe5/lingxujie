@@ -19133,3 +19133,41 @@ owner 2026-12-27 指出：人物位置两轮未改对、前景栏杆贴图也不
 1. 如需在真实 Shipping 内目视创建界面：由人在登录窗口手动点「连接」进入；进入后对照 `Saved/Screenshots/LXJ595_pie_pillar02_raw.png` 复核。
 2. 逐项重验剩余 8 组 `default_unverified`（先拉全类清单 + 每项证据/门禁），优先 `103_floor00/01`、`103_wall01/02`、`wall_inn_04`（在创建/选角房间可见）。
 3. 按 D28/D29 推进可玩垂直切片：17/19 图、战斗/掉落/升级/商店 UI；或做数据驱动资产替换管线。不要再为“像不像”加像素级工时。
+
+## 638. LXJ-596 完成：L_CharSelect 加入 4 名就座客人（CN2025 骨架实测坐姿，默认蓝袍外观）（2026-12-27）
+
+### 一、本轮目标
+
+owner 发来原作「选择角色」截图（05_char_select）：103 客栈左房有 4 名已创建角色围桌就座，要求本轮分析并复刻选角场景中“再多加几个人”。本轮只做选角场景的核心新增内容：在 `L_CharSelect` 常驻 4 名就座客人；不动 LXJ-595 的创建角色相机/站位和 103 UV 基线。
+
+### 二、分析与实现
+
+- **原作对照**：`Docs/reference/login_flow/05_char_select.png` 是 103 左房固定机位（现 `SelectSceneCamera`）；房间内 4 名就座角色（左桌、前桌、右桌、右后桌），右侧 5 槽选择面板、中间留一个空位。当前 `L_CharSelect` 地图静态场景本来就有 6 个蓝布凳（`Box66676/77/80/84/85/86`，座面 z≈51），但运行时只有 Flow 有角色定义时才生成 1 个站立 `SelectChar`，因此默认画面是空房。
+- **坐姿来源**：固定 CN2025 `Character.pak` 中实测玩家动作 `m290/m294/m298`（男）与 `w290`（女），离线骨架指标：torso upright、thigh horizontal、pelvis 约 42cm above feet。用新 tracked 工具导出/导入，不猜姿态。
+- **关键根因（骨架不匹配）**：第一次用 legacy `23000,m_hand01,27000`（无 `--rig`）导出 `m290` 等，glTF 离线坐姿看似正常，但绑到 `SK_CreationBase`（CN2025 rig）后 PIE 中四肢炸开。改为按 profile 用 `--rig m_body01.mod`（女 `w_hair01.mod`）+ 对应 centre 重新导出；离线 `Saved/scratch/lxj515/cn/m290_side.png` 显示正确屈膝坐姿，再导入到现有 `SK_CreationBase_Skeleton`/`SK_CreationBaseW_Skeleton`。
+- **Live Coding 陷阱**：改 `SELECT_GUEST_SPECS[]` 的动画路径后 Live Coding 成功，但 PIE 日志仍打印旧 `/Seated/Anim/SK_Seat_*` 路径，原因是静态初始化表未随热补刷新。最终用完整链接（打包）后的编辑器验证，日志四条 guest spawn 均为 `/Game/Moxiang/Skeletal/Seated/AnimCN/...`。
+- **代码**：`Source/LingXuJie/LXJFrontEndModes.cpp` 新增 `SELECT_GUEST_TAG/BASE_TAG`、`FSelectGuestSpec`、`SELECT_GUEST_SPECS[4]`、`SpawnSelectGuests`；席位为左桌女 (1956,-1859) → w290、前桌男 (2079,-1707) → m290、右桌男 (2274,-1699) → m298、右后桌男 (2391,-1912) → m294；各自面朝所属桌心，`ActorZ` 73.2~80.3 让臀部落在凳面、`HeightScale` 0.97~1.02；均带独立 `SelectGuest*` tag，不进入 `SelectChar` 的清理/计数/槽位逻辑。在 `SpawnSelectCharacter` 开头调用，所以无 committed character 时也显示 4 位客人。
+- **资产与工具**：新增 `Tools/prepare_seated_anims.py`（从固定 Character.pak 抽取 6 条 ANM，按 CN2025 profile rig/centre 导出 glTF）与 `Tools/build_seated_anims.py`（Interchange `import_only_animations=True` 导入现有 Skeleton）；`Config/DefaultGame.ini` 增加 `+DirectoriesToAlwaysCook=(Path="/Game/Moxiang/Skeletal/Seated")`。产物 `/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290/m294/m298/m136、SeatedFemalew290/w294`。错误测试资产（`SeatedTest`、legacy 全模型/旧动画）已删除。
+
+### 三、验证与证据
+
+- `py Tools/prepare_seated_anims.py` → `SEATED_ANIMS extracted 6 clip(s) ... (walked=7102)`、`SEATED_ANIMS: PASS`。
+- `bash Tools/uepy.sh Tools/build_seated_anims.py` → `SEATED_IMPORT: PASS expected=6 missing=[] wrong_skeleton=[]`；6 条都在正确骨架，长度 5.03/5.03/5.03/1.13/4.97/5.03s。
+- `bash Tools/uepy.sh Tools/select_scene_check.py` → `SELECT_SCENE: PASS failures=0 | level=L_CharSelect mode=LXJSelectGameMode arch=20/20 props=36/36 lights=4 camera=SelectSceneCamera(PLAYER0) actors=62`。
+- PIE（默认 `L_CharSelect`，1442×932 窗口）实际运行日志 4 条 `SELECT: guest spawn ... clip=/Game/Moxiang/Skeletal/Seated/AnimCN/...`；最终截图 `Saved/Screenshots/LXJ596_pie_select_guests_final.png`（4 名正常就座角色：左桌女、左前桌男、右前桌背向男、右后桌面对镜头男；默认蓝袍/发型/脸型区分）。中间验证截图 `Saved/Screenshots/LXJ596_pie_select_guests.png`。
+- 质量门禁：`py Tools/audit_data.py` → inputs 11/11、outputs 115/115、`skill doc : matches FIXED_PAYLOAD_17`；`py Tools/retro.py check` → 157 lessons、`RESULT: OK`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- Shipping：`Tools\Package.ps1 -Config Shipping` exit 0（两次，第二次因重导 AnimCN 后 mtime 新于包，重烤）；`py Tools/check_package_freshness.py` → `PACKAGE FRESH`（paks 19:52:41，newest input 19:49:53，by 2.8 min）。
+- 编辑器已恢复：`L_ReplicaMap17`（287 actors）、相机 `(8950,-6200,3900) yaw 0 pitch -2` 默认视角；EditorGuard healthy，pid 19556。
+
+### 四、偏差与盲区（如实写明）
+
+- **服装差异**：当前 4 人全部用现有 creation base 默认蓝袍/布鞋，仅通过性别、发型、脸型区分；原作 05 的黄衣、金甲、橘裤是不同装备外观，当前项目尚未导入那些衣甲，未在本轮谎称已复刻。
+- **姿态/位置差异**：使用实测玩家坐姿 `m290/m294/m298/w290`（同一组高可信坐姿），不是原作 4 人各自不同的精确姿态；位置落在 103 左房 4 个真实蓝布凳上，但与原作 4 人围桌的像素级位置/朝向仍有差异。按 D28/D29，本轮目标是功能与原型完整性，不宣称像素级还原。
+- **Shipping 内选角界面未直接目视**：Shipping 默认进登录，CUA 对登录窗口的点击/前台激活在本环境不可用；本轮以 PIE 默认 `L_CharSelect` 实拍（同一工程编译的最终代码）+ `select_scene_check` 为直接证据，Shipping 只验证重烤成功与新鲜度，未声称已在 Shipping 内看到客人。下一步可请人在登录窗口点「连接」后复核。
+- 右侧 5 槽面板仍沿用现有空槽 UI（当前无已提交存档时 4 位客人是场景环境角色，不是 4 条存档记录）；持久化多角色/选择读取为后续功能。
+
+### 五、下一步建议
+
+1. 若要更贴近原作 05：后续按需导出黄衣/金甲/橘裤等装备 MOD 外观并登记来源；本轮不把服装相似度当验收。
+2. 真实 Shipping 内由人手动从登录进入选角，确认 4 位客人画面与 PIE 一致。
+3. 回归检查：以后改 `SELECT_GUEST_SPECS` 的 ClipPath 需完整链接/重启（不要只信 Live Coding succeeded），并继续以 `AnimCN` 正确骨架为准。
