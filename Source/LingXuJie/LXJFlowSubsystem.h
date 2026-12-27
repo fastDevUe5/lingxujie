@@ -77,7 +77,7 @@ public:
 	static FName LoginMap() { return FName(TEXT("/Game/Maps/L_Login")); }
 	static FName CharMakeMap() { return FName(TEXT("/Game/Maps/L_CharMake")); }
 	static FName SelectMap() { return FName(TEXT("/Game/Maps/L_CharSelect")); }
-	static FName WorldMap() { return FName(TEXT("/Game/Maps/LingXuJie")); }
+	static FName WorldMap() { return FName(TEXT("/Game/Maps/L_ReplicaMap17")); }
 
 private:
 	void TravelTo(FName MapName);

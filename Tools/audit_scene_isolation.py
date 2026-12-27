@@ -5,7 +5,7 @@ Checks, all machine-verifiable:
      default (`GlobalDefaultGameMode` in Config/DefaultEngine.ini), which is what it used before this work;
   2. the world level holds no actor created by this feature;
   3. the project default map is the server-list login map (LXJ-564: the packaged client enters at
-     L_Login; the flow then OpenLevel()s L_CharMake -> L_CharSelect -> LingXuJie).
+     L_Login; the flow then OpenLevel()s L_CharMake -> L_CharSelect -> L_ReplicaMap17, LXJ-586).
 
     bash Tools/uepy.sh Tools/audit_scene_isolation.py
 
@@ -27,7 +27,7 @@ FRONT = (
     ("L_CharMake", "LXJCharMakeGameMode"),
     ("L_CharSelect", "LXJSelectGameMode"),
 )
-WORLD = "LingXuJie"
+WORLD = "L_ReplicaMap17"
 WORLD_MODE = "LXJGameMode"
 MAP_DIR = "/Game/Maps"
 INI = r"C:/Users/tk/Desktop/lingxujie/Config/DefaultEngine.ini"
