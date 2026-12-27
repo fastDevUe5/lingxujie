@@ -130,7 +130,6 @@ void ALXJCharMakePawn::ApplyCamera()
 	// angles. Setting the camera's world transform directly avoids the spring arm's relative-transform
 	// conventions, which is where the earlier framing attempts kept going wrong.
 	FVector Target = GetActorLocation() + FVector(0.f, 0.f, TargetHeight);
-	float FramingDistance = Distance;
 	if (PreviewTarget.IsValid())
 	{
 		// Frame the body, not its bounding-box centre (owner, 2026-12-08): the imported meshes put the
@@ -146,20 +145,6 @@ void ALXJCharMakePawn::ApplyCamera()
 		// near tables/stools out of the foreground. Original 07's bottom-right orange rail is a
 		// 2D foreground overlay, not the 3D boundary fence; still a separate gap.
 		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.674f);
-
-		if (Camera)
-		{
-			// LXJ-593: derive the vertical half-angle from the fixed 16:10 reference aspect, not
-			// from the current viewport. The old actual-viewport path changed the framing distance
-			// between PIE (1280x722) and Shipping (1440x900); the solved shot is defined in 16:10.
-			constexpr float ReferenceAspect = 1440.f / 900.f;
-			const float TanHalfVertical = FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView * 0.5f)) / ReferenceAspect;
-			const float HalfFovVertical = FMath::Atan(TanHalfVertical);
-			// 0.5605 gives the solved 525 cm eye-to-target distance at FOV 44.39 in 16:10.
-			constexpr float ScreenHeightFraction = 0.5605f;
-			FramingDistance = (BodyHeight * 0.5f) / FMath::Tan(ScreenHeightFraction * HalfFovVertical);
-			FramingDistance = FMath::Clamp(FramingDistance, MinDistance, MaxDistance);
-		}
 
 		// Keep the authored roll for a map-placed SkeletalMeshActor: the model is Y-up and the actor carries
 		// roll 90 to stand it up. Replacing the whole rotation with yaw 0 lays the character on its side
@@ -209,18 +194,14 @@ void ALXJCharMakePawn::ApplyCamera()
 	}
 	if (Camera)
 	{
-		// Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0). LXJ-593: reference
-		// 07 has the mesh-bounds centre 24.9 px left of the 1437-px frame centre at ~536 cm depth,
-		// i.e. 7.7 cm along screen-right. This replaces both the old 30 cm offset and LXJ-592's 0.
-		const float CharacterScreenOffset = 7.7f;
-		const FVector ScreenRight(-FMath::Sin(FMath::DegreesToRadians(OrbitYaw)),
-		                          FMath::Cos(FMath::DegreesToRadians(OrbitYaw)), 0.f);
-		const FVector LookAt = Target + ScreenRight * CharacterScreenOffset;
-
-		const FRotator Orbit(OrbitPitch, OrbitYaw, 0.f);
-		const FVector Offset = Orbit.Vector() * FramingDistance;  // where the camera sits relative to the target
-		Camera->SetWorldLocation(LookAt - Offset);
-		Camera->SetWorldRotation((LookAt - Camera->GetComponentLocation()).Rotation());
+		// LXJ-595: reference 07's camera is a fixed shot. Deriving it every tick from the preview
+		// bounds (the old auto-framing path) moved the eye by +16 cm X / -35 cm Y at 1440x900 and
+		// pushed the character down onto the foreground stool and the rail below the HUD. The shot
+		// below was solved from fixed geometry landmarks at 1440x900 and is used verbatim in both
+		// PIE and Shipping, so character height/build changes cannot move the camera.
+		Camera->SetWorldLocation(FVector(3432.67f, -1376.95f, 188.33f));
+		Camera->SetWorldRotation(FRotator(-8.724f, -69.04f, 0.f));
+		Camera->SetFieldOfView(44.39f);
 	}
 }
 

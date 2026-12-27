@@ -679,7 +679,7 @@
       "slug": "103_pillar02",
       "texture": "103_pillar02",
       "gltf": "Assets/Moxiang/ue_import/creation_scene103_arch/103_pillar02.gltf",
-      "gltf_sha256": "b8173357bf57599cdc6b4538358c5c3bd8ce32f8880cc7facc08a02dbdacde6d",
+      "gltf_sha256": "06659bc7ed28433d4d58728e5f1f603ea3f88ded0a893bcc78c49ee13de34c61",
       "gltf_bytes": 430668,
       "objects": [
         "Fence29",

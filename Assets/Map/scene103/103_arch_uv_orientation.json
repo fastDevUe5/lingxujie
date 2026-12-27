@@ -65,9 +65,9 @@
     },
     {
       "slug": "103_pillar02",
-      "transform": "flip_v",
-      "status": "default_unverified",
-      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE main view: 665 hits, 433 after excluding the UMG panel pixels (x>=1060, 280<=y<=660): raw 67.5 vs flip 51.2. View B (staircase, runtime camera at 2450,-2000,150): 1242 hits raw 59.8 vs flip 25.0; sep>=50 n=476 -> raw closer 27/476 (6%). Keeps flip_v."
+      "transform": "raw",
+      "status": "verified",
+      "evidence": "LXJ-595: owner reported the foreground creation-scene railing texture wrong. The full foreground rail is 103_pillar02 Fence27 (not the 103_light00 fence, which only has two short end segments). Rotating 103_pillar02 from the inherited flip_v to raw makes the rail sample the warm wood texels instead of the dark inverted set and the rail now reads as a lit wooden railing in the 1440x900 CharMake PIE view (LXJ595_pie_pillar02_raw.png vs LXJ595_pie_fit2_spot3625.png). LXJ-590 had downgraded this group's flip_v match as circular; this is the reference-based re-check."
     },
     {
       "slug": "103_wall00",

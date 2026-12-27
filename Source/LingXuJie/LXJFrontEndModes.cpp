@@ -892,7 +892,9 @@ void ALXJCharMakeGameMode::StartPlay()
 	// Fixed shot (owner, 2026-12-01). The camera does not orbit; only the character turns. Distance and the
 	// look-at height are authored here rather than in the pawn defaults so the composition of the scene can
 	// be tuned in one place without touching the class layout.
-	// LXJ-593: the preview stands at (3632,-1954,0) in the RIGHT inn room (floor01). The shot was
+	// LXJ-595: the preview stands at (3625,-1895,0) in the open aisle of the RIGHT inn room (floor01),
+	// clear of the stool/table cluster, and the camera pitch was deepened to bring the foreground
+	// Fence27 railing up into the bottom of the frame. The shot was
 	// solved in the 16:10 projection of reference 07 from five scene landmarks: pillar base seam
 	// (3518.9,-2025.3,40)->(275,560), table21 barrel base->(1012,372), table20 teapot base->
 	// (1338,530), table21 far/near-left top corners->(856,377)/(1016,427), RMS 9.24 px. The solved
@@ -902,8 +904,8 @@ void ALXJCharMakeGameMode::StartPlay()
 	{
 		if (ALXJCharMakePawn* Pawn = Cast<ALXJCharMakePawn>(PC->GetPawn()))
 		{
-			Pawn->OrbitYaw = -66.37f;
-			Pawn->OrbitPitch = -7.34f;
+			Pawn->OrbitYaw = -69.04f;
+			Pawn->OrbitPitch = -8.724f;
 			Pawn->Distance = 260.f;
 			Pawn->TargetHeight = 88.f;
 			Pawn->SetCharacterYaw(-156.35f);

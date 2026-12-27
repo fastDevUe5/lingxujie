@@ -97,7 +97,7 @@ GENERATOR = "LingXuJie 103 arch color exporter"
 # (Saved/scratch/lxj571_match_glyph3.py).  Trying raw for all others brought back an orange
 # lantern row and turned the 酒 flag green, so this is per-texture, not a TIF/TGA format rule.
 RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00", "103_pillar01",
-                "103_pillar00", "58_event_wall01", "103_light00"}
+                "103_pillar00", "58_event_wall01", "103_light00", "103_pillar02"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",

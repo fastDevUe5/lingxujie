@@ -111,7 +111,7 @@ LINEAR_DISPLAY_EXPONENT = 2.2
 # scene landmarks (pillar base seam, table21 barrel base, table20 teapot base, table21 far/near-left
 # top corners) fit at RMS 9.24 px. The floor point under the reference character's root pixel
 # (content 695,700 of 1437x750) is (3631.8,-1954.4,0); use (3632,-1954,0).
-CHAR_SPOT = (3632.0, -1954.0, 0.0)
+CHAR_SPOT = (3625.0, -1895.0, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
 # Editor viewport = the PIE fixed shot (OrbitYaw -66.37, pitch -7.34, CharacterYaw -156.35). PIE
@@ -119,8 +119,8 @@ HEAD_HEIGHT = 160.0
 # CAMERA_EYE pair. LXJ-593 solved camera (16:10, FOV 44.39) is (3429.81,-1474.86,167.02); target is
 # 1000 units along yaw -66.37 / pitch -7.34 from it. The pawn aims at 0.674 of body height with a
 # 7.7 cm screen-right offset and a 0.5605 height-fraction framing distance (~525 cm).
-CHARMAKE_CAMERA_EYE = (3429.8, -1474.9, 167.0)
-CHARMAKE_CAMERA_TARGET = (3827.2, -2383.5, 39.2)
+CHARMAKE_CAMERA_EYE = (3432.7, -1376.9, 188.3)
+CHARMAKE_CAMERA_TARGET = (3786.3, -2299.9, 36.6)
 STANDIN_YAW = -156.35
 # L_CharSelect camera (LXJ-589): owner screenshot 05 is the LEFT inn room (floor00) seen from a
 # high oblique angle: staircase upper-left, red wine-jar rack centre, tall wooden shelf centre-right,

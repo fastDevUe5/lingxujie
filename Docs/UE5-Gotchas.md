@@ -2695,5 +2695,19 @@ Live Coding 编译时自己会跑 UBT，所以那时才会撞；编辑器空闲�
 **教训**：UV 朝向/调色/贴图槽这类“画面本身是待验证对象”的改动，不能只用当前渲染自洽来验证；
 必须拿独立真源（固定客户端数据 + 原作截图/可见语义）。没有独立真源就写 `default_unverified`，不许写 verified。
 
-**机器门禁**：`py Tools/audit_arch_uv.py` 期望 `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9)`
-（只保证登记表/RAW 集合/glTF 一致，不替代逐组参考证据）。
+**机器门禁**：`py Tools/audit_arch_uv.py` 期望 `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`
+（只保证登记表/RAW 集合/glTF 一致，不替代逐组参考证据）。LXJ-595 又按 07 前景木栏杆/05 楼梯栏杆把
+`103_pillar02` 从 flip_v 改 raw，栏杆恢复为连续金色木纹。
+
+## 163. 16:10 视口下 UE 的 FOV 仍按 16:9 约束求垂直 FOV
+
+**实例（2026-12-27 LXJ-595）**：离线按 1440×900 拟合创建角色相机，反复算不准人物落点与栏杆线；
+PIE 实测相机 `(3429.81,-1474.86,167.02)` yaw -66.37 pitch -10.3 FOV 44.39 时，UE
+`project_world_to_screen` 给脚底 `(696,833.3)`、头顶 `(694.6,182.6)`，而离线预测是 `(652,816)`/`(211)`。
+
+**机制**：UE 以 16:9 为 FOV 基准确认水平 FOV，并在任意宽高比保持 16:9 下的垂直 FOV；
+因此 1440×900 时 `fy = H / (2*tan(fov/2)*9/16)`（≈1960 px），不是 `H/(2*tan(fov/2))`（≈1765 px）。
+差 1.111 倍，人物屏幕高度因此系统性偏大 11%。
+
+**教训**：离线射影/拟合前必须用引擎实际 `project_world_to_screen` 或上述 `fy` 校准一次；不要凭常见
+“FOV 是水平”公式直接投影非 16:9 视口。`Saved/AgentScratch/lxj595_explore_cam.py` 已按此修正。

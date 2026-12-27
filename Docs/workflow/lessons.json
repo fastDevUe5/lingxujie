@@ -2154,5 +2154,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L155",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "非16:9视口的离线射影必须按UE垂直FOV换算",
+    "evidence": "LXJ-595: 1440x900 PIE FOV44.39 实测脚底(696,833) 而旧公式预测(652,816)；改用 fy=H/(2*tan(fov/2)*9/16) 后吻合",
+    "rule": "离线拟合相机/落点前用引擎 project_world_to_screen 或 16:9 垂直FOV公式校准；不要默认FOV是当前视口水平FOV",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
