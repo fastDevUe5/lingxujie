@@ -19293,3 +19293,43 @@ owner 反馈上一版选角画面“好像不对”，要求检查是否没有�
 - 测试数据：Shipping 测试名册 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 已删除（该文件是本次测试新建；测试前该目录无存档）；`Saved/SaveGames/LXJCharacters.sav` 已从 `Saved/AgentScratch/lxj601_LXJCharacters.sav.bak` 还原（sha256 `1EE285D5F9CA3D5DCB425393A9800F5FD38F61AC5361195EF76FA1D93493510F`）；`%LOCALAPPDATA%\LingXuJie\Saved\Config\CrashReportClient` 下测试残留已清；游戏/启动器进程已关；编辑器留在 `L_ReplicaMap17` 默认相机、无 PIE。
 - 盲区/风险：未改游戏流程 C++ —— 若以后存档再失败，Shipping 仍静默（建议后续给 `CommitCharacter`/`TryCommit` 加保存失败可见提示）；Shipping 编译掉日志，结论基于截图 + 存档文件；未验证 5 角色满员、删除角色与切换不同性别/发型进世界的 UI 组合。
 - 下一步候选：①（character）装备 MOD 外观（原作黄衣/金甲/橙裤）仍未导入，先做来源登记与可替换结构；②（verification）在 Shipping 里验满 5 角色/删除角色/切换角色进世界；③（workflow）若 DSH 沙箱再次给工作区写 Low 标签，`check_package_freshness.py` 会以 `PACKAGE UNUSABLE`（exit 2）拦下，用 icacls 命令修复。
+
+## 644. LXJ-602 完成：选角五席坐姿修正（凳位 m298/w298、中央地席 m037/w037）+ 重烤 Shipping（2026-12-28）
+
+### 做到哪
+
+- owner 2026-12-28 00:07 发选角截图（名册 5 个默认蓝袍男）：只有右下角（seat3）坐姿正确，其余四席姿态明显不对。已完成 LXJ-602：四张凳位统一实测正确的 `SeatedMalem298`/`SeatedFemalew298`；中央过道地席改用盘腿坐地的 `SeatedMalem037`/`SeatedFemalew037`；重烤 Shipping，真实启动器里用户已有 5 个角色（`testq/test2/test3/test4/test5`）全部就座。
+- 根因（实测）：LXJ-596/597 用骨架指标（torso upright、thigh horizontal、pelvis 42cm above feet）与 legacy 导出渲染选了三段 clip，实际只有 `m298/w298` 是「坐凳靠桌」姿态；`m290/w290` 是直立双臂横张、`m294/w294` 是大前倾垂手、`m136` 抬腿举臂。新 tracked 导出（`--rig m_body01.mod`/`w_hair01.mod`）离线侧/正视图：`Saved/scratch/lxj515/seatcheck/base_w298_side.png`、`Saved/scratch/lxj515/cn/m298_side.png`、`floorcheck/m037_side.png`、`floorcheck/w037_side.png`；PIE 复现 5 席后确认中央地席没有凳桌、`m298` 会「坐在空气上」，须用 `m037/w037`（盘腿、静态幅度 <2°）。
+
+### 改了什么
+
+- 资产/工具：`Tools/prepare_seated_anims.py` `MALE_CLIPS` 增 `m037`、`FEMALE_CLIPS` 增 `w037`；`Tools/build_seated_anims.py` `EXPECTED` 增至 9 条；`py Tools/prepare_seated_anims.py` → `SEATED_ANIMS: PASS`；`bash Tools/uepy.sh Tools/build_seated_anims.py` → `SEATED_IMPORT: PASS expected=9 missing=[] wrong_skeleton=[]`（导入 `/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037`、`SeatedFemalew037`）。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：`SELECT_SEAT_SPECS` seat0/1/3/4 用 `SeatedMalem298`/`SeatedFemalew298`（`MaleYawOffset/FemaleYawOffset` 180/180）；seat2 用 `SeatedMalem037`/`SeatedFemalew037`（offset 0/0）；`SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale, int32 Sex)`：`if (Spec.SeatTopZ <= 1.f) return (Sex == SEX_FEMALE ? 107.f : 105.f) * HeightScale; return Spec.SeatTopZ + 8.f + 34.2f * HeightScale;`（spawn 与 `RunSelectCharCheck` 两处调用传入 `Sex`）。
+- 文档：`Docs/SKILL-MAP-RECON.md` 名册驱动就座段改为 LXJ-602 规则；`Docs/UE5-Gotchas.md` #169；`py Tools/retro.py add` L162 `enforced measured` 并 `retro.py report` 重写 `Docs/WORKFLOW-CORE.md`（162 lessons）；本卡 `Docs/tasks/LXJ-602-select-seat-poses.md`。
+- 构建：改 static const 表后关闭编辑器 → `bash Tools/build_all.sh --skip-level`（00:25 `Result: Succeeded`，`module: 00:25:40`）→ `Tools/EditorGuard.ps1 -Action restart`（MCP ready 00:26:02）→ `SetupLayout.ps1`。PIE 验证（`Saved/AgentScratch/lxj602_seed.py`，5 人：女甲 Lv12/男乙 Lv5/男丙 Lv26/男丁 Lv45/女戊 Lv33）：日志 seat0/1/3/4 `SeatedMalem298`/`SeatedFemalew298`、seat2 `SeatedMalem037` at `(2200,-1930,105.42)` yaw -163.0，截图 `Saved/Screenshots/LXJ601_lxj602_seats5_v2.png`（男中央盘腿正对相机、五席全部正确）；女性中央覆盖 `Saved/AgentScratch/lxj602_seed_femcenter.py`（女丙 sex=1 height 1.08）：seat2 `SeatedFemalew037` Z=117.70 scale 1.10，截图 `Saved/Screenshots/LXJ601_lxj602_seats5_femcenter.png` + 裁剪 `LXJ602_femcenter_zoom_s2.png` 正确；`bash Tools/uepy.sh Tools/select_char_check.py` → `SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,女丙?,男丁,女戊 materials=40/40`（当次名册为 femcenter 种子，工具打印 15 actors/40 materials）。测试存档已还原为 `Saved/AgentScratch/lxj602_LXJCharacters.sav.bak`（3454B，sha256 1EE285D5…）。
+
+### 重烤与真实 Shipping
+
+- 当时 60 分钟限流 3 次已满（23:49:33、00:18:42、00:25:31 三次合法 close），以 `py Tools/editor_restart.py --action close --force --reason LXJ-602-repackage-Shipping-...` 记录第 4 次（同块磁盘重建/打包串，非无故重启）；`Tools\Package.ps1 -Config Shipping` 成功（bootstrap exe 00:29:15、内层 exe 00:28:53 165.0MB、paks 00:29:48）；`py Tools/check_package_freshness.py` → `PACKAGE FRESH`（+4.5min）+ `INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`；`Tools\RunTests.ps1` → `completed=24 failed=0 / ALL TESTS PASSED`（00:30:24）；`EditorGuard -Action restart`（MCP ready 00:30:46）+ `SetupLayout.ps1` + 载入 L_CharSelect。
+- 真实启动器：`lxj564_drive.py` 点击进入游戏（LXJLauncher 21300 → LingXuJie.exe 1056 + inner 8620，client 1440×900），坐标点击登录（连接→登录→二级密码→确认）→ 选角。解码 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav`（3710B，`Saved/AgentScratch/lxj602_decode_save.py`）：5 个角色 `testq,test2,test3,test4,test5` 均 `Sex=0 Hair=0 Face=0 Weapon=0 Height=0.5 Build=0.5 Level=1`（用户自己创建，未动其存档）。截图 `Saved/Screenshots/LXJ602_ship_1_select2.png`（第一帧：中央盘腿正确、seat3 正确；seat0/seat4 因 m298 动画低头相位+正面视角像趴桌）→ 约 10 分钟后 `Saved/Screenshots/LXJ602_ship_2_later.png`：五席全部正常就座（seat0 手搭桌、seat1 背对坐凳、seat2 盘腿、seat3 坐凳、seat4 手伸向桌面），裁剪 `LXJ602_later_s0.png`/`LXJ602_later_s4.png` 确认 m298 是循环动画（低头/俯身相位与抬头相位交替）。
+
+### 验证命令与结果
+
+```bash
+py Tools/prepare_seated_anims.py                       # SEATED_ANIMS: PASS（9 clip）
+bash Tools/uepy.sh Tools/build_seated_anims.py          # SEATED_IMPORT: PASS expected=9 missing=[] wrong_skeleton=[]
+bash Tools/uepy.sh Tools/select_char_check.py           # SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40
+py Tools/check_package_freshness.py                     # PACKAGE FRESH + INTEGRITY ok
+powershell -ExecutionPolicy Bypass -File Tools\RunTests.ps1   # completed=24 failed=0 ALL TESTS PASSED
+bash Tools/log_scan.sh                                  # RESULT: 0
+py Tools/retro.py check                                 # RESULT: OK (162 lessons, enforced=49)
+bash Tools/audit_tooling.sh                             # RESULT: clean（等 00:49:33 旧 close 出 60 分钟窗口后）
+py Tools/audit_data.py                                  # skill doc: matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check                       # class register is up to date
+```
+
+### 下一步 / 备注
+
+- 编辑器现停在 `L_CharSelect`（Layout 已重排）；测试用 Shipping 进程（21300/1056/8620）已关闭；用户存档 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 保留不动。
+- 覆盖：5 槽映射（凳位 m298/w298 + 地席 m037/w037）、PIE 男女中央与混合名册、真机已有 5 个默认男角色。盲区：真实 Shipping 未新建女角色验 w298 凳位；未验删除/重排/满员边界；身高缩放只测 1.0 与女中央 1.1.1；m298 循环相位观感只抽查两张截图。
+- 后续候选：角色装备 MOD 外观（按 D28/D29 先做来源登记/可替换结构）；在真实 Shipping 补验女角色与删除/满员；若工作区再被写入 Low 标签先跑 `check_package_freshness.py` 按提示 `icacls ... /setintegritylevel (OI)(CI)M`。
