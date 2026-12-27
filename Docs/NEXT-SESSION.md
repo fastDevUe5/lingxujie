@@ -19254,3 +19254,42 @@ owner 反馈上一版选角画面“好像不对”，要求检查是否没有�
 - **门禁**：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 160 (enforced=47, documented=113, debt=0) RESULT: OK`。
 - **偏差与盲区**：PIE 端到端使用现有名册选中角色 陈掌柜（45→46），未新种 5 级角色；未实测旧版二进制 `.sav` 缺少 `Level` tag 的反序列化迁移（理论默认 1 + `LoadRoster` 夹取，⚠️ 未验证）；当前经验值 `Experience` 不随名册保存（只保存等级），世界内未升级经验在重开后会从 0 开始；未重打包/未目视 Shipping；测试存档已还原、无残留 PIE。工作提交 `0c59786`。
 - **下一步候选**：① 角色装备 MOD 外观（黄衣/金甲/橙裤）仍未导入，按 D28/D29 先做来源登记与可替换结构；② Shipping 真实登录→选角→进世界流程未直接目视；③ 名册只保存等级不保存当前经验，若需要跨重开保留经验条进度，需设计经验持久化/升级一致性。
+
+## 643. LXJ-601 完成：Shipping 创建多个角色名册不落盘（Low Integrity 标签）+ 重烤 Shipping（2026-12-27）
+
+**LXJ-601 完成（2026-12-27）** —— 真实 Shipping 启动器中「创建多个角色」名册不落盘：根因是工作区目录带 Low Mandatory Label，修复 + 机器门禁 + 重烤 Shipping + 真实端到端验证。
+
+### 问题与根因（measured）
+
+- owner 反馈：在启动器（`进入游戏`）里创建多个角色，选角能看到，但退出重启后名册为空。且 20:25 之后的 LXJ-598/599/600 都只改了源码/PIE，没有重烤进 Shipping 包，所以启动器里看不到这几轮效果。
+- `icacls "C:\Users\tk\Desktop\lingxujie"` 显示工作区根目录带 `Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`（DSH 沙箱遗留的子目录 ACL，连同 `S-1-4-28496167-878283505:(OI)(CI)(W,D,DC)` 与 `Everyone:(CI)(DENY)(DC)`）。桌面/Temp/Public/`moxiang-study` 都没有 Low 标签。
+- 位置对照（同一 Medium python 启动同一份 cmd.exe）：放工作区内 → 进程 `Low(0x1000)`；放桌面/Temp/Public → `Medium(0x2000)`；对副本 `icacls /setintegritylevel M` 后 → Medium。说明是 exe 派生了目录的 Low Mandatory Label，Windows 于是以 Low Integrity 启动它。
+- 启动器 `Launcher\LXJLauncher.exe`、Shipping 包 `bootstrap LingXuJie.exe`、内层 `LingXuJie-Win64-Shipping.exe` 都位于工作区内并继承 Low；实测游戏进程 token 为 `Low(0x1000)`（sid `S-1-16-4096`）。
+- Low Integrity 写不了 `%LOCALAPPDATA%`（no-write-up）：临时探针放进 `FLingXuJieModule::StartupModule`（固定路径写文件）实测 `C:/Users/tk/AppData/Local/LingXuJie/Saved/raw_probe.txt -> ok=0 err=5 (ACCESS_DENIED)`、`SaveGames/raw_probe.txt -> ok=0 err=3`、`CreateDirectoryTree(SaveGames)=0`、`SaveStringToFile(savedDir)=0`；而固定路径 `Saved/AgentScratch` 可写。→ `UGameplayStatics::SaveGameToSlot` 失败（错误被忽略）；Shipping 编译掉了 UE_LOG，所以完全静默。
+- 修复：`icacls "C:\Users\tk\Desktop\lingxujie" /setintegritylevel "(OI)(CI)M"`（只改完整性标签，保留既有 ACL）。
+
+### 改动（工作提交 `a5de339`）
+
+- `Tools/check_package_freshness.py`：新增 `low_integrity_paths()`，用 `icacls` 检查工作区根、`Launcher\LXJLauncher.exe`、Shipping 包 bootstrap 与内层 exe 的 Mandatory Label；Low 时打印 `LOW INTEGRITY: <path> [...]` + `PACKAGE UNUSABLE: ... icacls "<ROOT>" /setintegritylevel "(OI)(CI)M"` 并 **exit 2**；正常时打印 `INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`。
+- `Docs/UE5-Gotchas.md` #168（根因、对照实验、修复、门禁、教训）；retro `L161`（workflow / enforced / measured，含 check、repro、second_check），`Docs/WORKFLOW-CORE.md` 已重新生成（161 lessons）。
+- 任务卡 `Docs/tasks/LXJ-601-shipping-roster-save.md`。
+- 诊断期间临时改过的 `Source/LingXuJie/LingXuJie.cpp`、`LXJFlowSubsystem.cpp`、`LXJFrontEndModes.cpp` 已全部 `git checkout --` 还原：本块**没有游戏流程逻辑改动**。
+- 重烤 Shipping：`py Tools/editor_restart.py --action close --reason ...`（`CloseEditor.ps1` 用 `Get-Process MainWindowHandle` 第一次 90s 未命中；直接 `PostMessage(WM_CLOSE)` 到编辑器主窗口 hwnd 16123774 后 6s 退出）→ `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping`（23:50:20–23:52:48，约 2.5 分钟：Editor+Shipping 编译 ~1 分钟、Cook/Stage/Pak ~1.5 分钟）→ `Tools\EditorGuard.ps1 -Action restart`（新 pid 20920）+ `Tools\SetupLayout.ps1` + `Saved/AgentScratch/lxj601_restore_editor.py`（编辑器从 L_Character 重新载入 `/Game/Maps/L_ReplicaMap17`，相机 8950,-6200,3900 yaw 0 pitch -2）。包内：bootstrap exe 23:51:20、内层 exe 23:50:58（173,007,360B）、paks 23:51:59；exe 中已无 `Lxj601Probe`/`raw_probe.txt` 等探针字符串。
+
+### 真实 Shipping 端到端（经 `Launcher\LXJLauncher.exe` → 进入游戏；截图 `Saved/Screenshots/LXJ601_e2e_*.png`）
+
+驱动方式同 LXJ-564：`Saved/scratch/lxj564_drive.py --wait 150 --shot <name>` 启动启动器并点「进入游戏」，`lxj564_client_click.py`（SendInput 坐标点击，客户端 1440×900）与 `lxj564_type.py`（Unicode 输入）操作；登录路径：服务器列表「连接」(673,588) → 登录面板「登录」(692,469) → 二级密码 1/2/3/4 → 「确认」(755,501)。
+
+1. 清掉 `%LOCALAPPDATA%\LingXuJie\Saved` 下此前探针残留文件后启动；登录 → `创建角色` → 输入 测试甲 → `创建`：`%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 生成（2432B，23:54:53），选角显示 `[Lv 1] 测试甲`（新包带 LXJ-600 的等级标签）。
+2. 选角「创建角色」(1320,136) → 输入 测试乙 → 创建：存档 2754B（23:55:13），选角显示 `[Lv 1] 测试甲`、`[Lv 1] 测试乙`，两人同屏（LXJ-598 坐姿朝向已生效）。
+3. 退出客户端（`CloseMainWindow` 关内层 exe；bootstrap 残留手动结束）→ 重新经启动器进入 → 登录：直接进入选角，名册仍为 `[Lv 1] 测试甲` / `[Lv 1] 测试乙` 两人同屏（`LXJ601_e2e_8_after_relogin.png`）。
+4. 选中 测试乙 → 「连接」(1320,369)：进入世界成功（`LXJ601_e2e_9_world.png`，玩家可控）。
+5. 修复后探针复测（23:46 诊断包）：bootstrap/inner 进程 token 均 Medium(0x2000)；`raw_probe.txt ok=1 err=0`、`SaveStringToFile(savedDir)=1`。
+
+### 门禁与收尾状态
+
+- `py Tools/check_package_freshness.py` → `PACKAGE FRESH (by 4.7 min)` + `INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`，exit 0。
+- `bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（161 lessons, enforced=48）。
+- 测试数据：Shipping 测试名册 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 已删除（该文件是本次测试新建；测试前该目录无存档）；`Saved/SaveGames/LXJCharacters.sav` 已从 `Saved/AgentScratch/lxj601_LXJCharacters.sav.bak` 还原（sha256 `1EE285D5F9CA3D5DCB425393A9800F5FD38F61AC5361195EF76FA1D93493510F`）；`%LOCALAPPDATA%\LingXuJie\Saved\Config\CrashReportClient` 下测试残留已清；游戏/启动器进程已关；编辑器留在 `L_ReplicaMap17` 默认相机、无 PIE。
+- 盲区/风险：未改游戏流程 C++ —— 若以后存档再失败，Shipping 仍静默（建议后续给 `CommitCharacter`/`TryCommit` 加保存失败可见提示）；Shipping 编译掉日志，结论基于截图 + 存档文件；未验证 5 角色满员、删除角色与切换不同性别/发型进世界的 UI 组合。
+- 下一步候选：①（character）装备 MOD 外观（原作黄衣/金甲/橙裤）仍未导入，先做来源登记与可替换结构；②（verification）在 Shipping 里验满 5 角色/删除角色/切换角色进世界；③（workflow）若 DSH 沙箱再次给工作区写 Low 标签，`check_package_freshness.py` 会以 `PACKAGE UNUSABLE`（exit 2）拦下，用 icacls 命令修复。

@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-600 已完成：名册等级进入世界初始化玩家进度与属性，世界升级写回当前选中角色并存档；测试存档已还原，编辑器留在主图默认相机。",
+  "status": "done",
+  "phase": "LXJ-601 已完成：真实 Shipping 创建多个角色名册不落盘的根因是工作区 Low Mandatory Label 让游戏以 Low Integrity 运行、无法写 %LOCALAPPDATA%；已修复标签、加完整性门禁、重烤 Shipping，并在启动器端到端验证创建 2 个角色后退出重启仍在选角名册。",
   "last_completed": {
-    "id": "LXJ-600",
-    "file": "Docs/tasks/LXJ-600-world-level-sync.md",
-    "commit": "0c59786",
-    "summary": "新增 FLXJCharacterDef::ClampedLevel 归一化；ULXJProgressComponent::InitializeLevel 按目标与当前等级差额补发属性奖励且不广播升级；ULXJFlowSubsystem::SetSelectedCharacterLevel 写回选中角色并 SaveRoster，LoadRoster/CommitCharacter 夹取 1..60；ALXJGameMode 进世界绑定 OnLevelUp→名册写回，并新增 LingXuJie.GrantExp 控制台验证命令。",
-    "verified": "bash Tools/build_all.sh --skip-level Result: Succeeded; bash Tools/run_tests.sh completed=24 failed=0 ALL TESTS PASSED; PIE L_CharSelect->L_ReplicaMap17: LXJ600_PROGRESS: PASS roster_name=陈掌柜 roster_level=45 progress_level=45 exp=0.0 max_health=1092.0 attack=1.760 flash=0.0000 failures=0; GrantExp 2300 -> level=46 roster_level=46 label=[Lv46] 陈掌柜 max_health=1110.0 attack=1.800; reload StartPIE select_panel_check SELECT_PANEL: PASS failures=0 labels=[Lv54] 云娘,[Lv 5] 甲士,[Lv26] 青衫客,[Lv46] 陈掌柜; re-enter world LXJ600_PROGRESS: PASS roster_level=46 progress_level=46 max_health=1110.0 attack=1.800; backup save restored SHA256 1EE285D5F9CA3D5DCB425393A9800F5FD38F61AC5361195EF76FA1D93493510F; log_scan RESULT: 0; preflight PREFLIGHT: ready; audit_tooling clean; audit_data matches FIXED_PAYLOAD_17; harvest_skill up to date; retro check OK (160 lessons). 编辑器 pid 20324 在 L_ReplicaMap17 默认相机，无 PIE。"
-  },
-  "next_task": {
     "id": "LXJ-601",
     "file": "Docs/tasks/LXJ-601-shipping-roster-save.md",
-    "objective": "修复创建多个角色在真实 Shipping 中不落盘：工作区 Low 完整性标签导致游戏以 Low Integrity 启动无法写 %LOCALAPPDATA%，修复标签、加门禁、重烤 Shipping 并端到端验证多角色创建后重启仍在名册。"
+    "commit": "a5de339",
+    "summary": "根因实测：工作区根目录带 Mandatory Label\\Low Mandatory Level，启动器/包内 exe 继承 Low，游戏进程 token Low(0x1000)，写 %LOCALAPPDATA% 被拒 ACCESS_DENIED(err=5)，SaveGameToSlot 失败且 Shipping 无日志静默 → 名册不落盘。用 icacls 把工程根目录 /setintegritylevel (OI)(CI)M（只改标签、保留既有 ACL）后进程 Medium、探针 ok=1；Tools/check_package_freshness.py 新增 low_integrity_paths() 门禁（Low 时 PACKAGE UNUSABLE exit 2，正常输出 INTEGRITY ok）；Docs/UE5-Gotchas.md #168；retro L161 enforced measured。重烤 Shipping（23:51，含 LXJ-598/599/600，exe 无探针）；真实启动器登录创建 测试甲/测试乙 后 %LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav 2432→2754B，退出重启重新登录选角仍显示 [Lv 1] 测试甲 / [Lv 1] 测试乙 两人同屏并进世界成功。",
+    "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH (by 4.7 min) + INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok) exit 0; icacls 根目录/Launcher\\LXJLauncher.exe/包内 bootstrap 与内层 exe 均 Mandatory Label\\Medium Mandatory Level; 诊断包探针 Low 时 raw_probe.txt err=5 -> 修标签后 ok=1 err=0 SaveStringToFile=1，进程 token Low(0x1000)->Medium(0x2000); 真实 Shipping E2E（LXJ601_e2e_1..9.png）: 登录->创建 测试甲->创建 测试乙->sav 2432->2754B->退出重启经启动器进入->登录直达选角仍显示两名角色->选中测试乙连接进入世界; bash Tools/log_scan.sh RESULT: 0; py Tools/preflight.py PREFLIGHT: ready; bash Tools/audit_tooling.sh RESULT: clean; py Tools/audit_data.py skill doc matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check up to date; py Tools/retro.py check RESULT: OK (161 lessons)."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）仍未导入；按 D28/D29 先完成来源登记、可替换结构与原型区隔离，不把像素级还原当验收。"
+      "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）仍未导入；按 D28/D29 先完成来源登记、可替换结构与原型区隔离。"
     },
     {
       "scope": "verification",
-      "reason": "Shipping 打包版从登录窗口点「连接」进入选角、再进世界的真实流程未直接目视复核；需人从登录窗口手动操作后截图对照。"
+      "reason": "在真实 Shipping 里补验满 5 个角色、删除角色、以及不同性别/发型角色切换后进世界的完整 UI 组合（本次只验了 2 个默认男角色创建、重启保留与进世界）。"
     },
     {
-      "scope": "character",
-      "reason": "名册目前只保存等级，不保存当前 Experience；世界内未升级前的经验在重开/换图后会从 0 开始，若需要保留经验条进度需设计经验持久化与升级一致性。"
+      "scope": "workflow",
+      "reason": "若 DSH 沙箱再次给工作区写入 Low Mandatory Label，先跑 py Tools/check_package_freshness.py 会用 PACKAGE UNUSABLE(exit 2) 拦下；按提示 icacls 工程根目录 /setintegritylevel (OI)(CI)M 修复后再做 Shipping 验证。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27 说「很好，继续」；按 current.json next_candidates 选择并完成 LXJ-600（世界等级与名册存档同步）。owner 早前要求避免频繁重启编辑器、不必要不重打包，仍生效。"
+  "owner_instruction": "owner 2026-12-27 22:55 说「请继续修复好创建多个角色的情况，不要猜，上轮对话很长时间没有进展效果，希望能尽快修复好」；已用实测定位并修复根因、重烤 Shipping、端到端验证并提交。owner 早前要求避免频繁重启编辑器、不必要不重打包仍生效（本次仅因修复打包陈旧与 commandlet 合法关闭编辑器一次，已记录在 editor_restarts.json）。"
 }
