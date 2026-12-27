@@ -2,21 +2,21 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-585 完成：重烤 Shipping 收口 LXJ-584 的 PACKAGE STALE —— FULL COOK 1776 包 0 error/0 warning、BUILD SUCCESSFUL、paks 14:05:23、PACKAGE FRESH by 26.9min、真启动 pid 7856（窗口 1442x932）→ LXJ585_shipping_login.png 无回归；三场景 check PASS，编辑器 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4；核实 L_ReplicaMap17/17_Objects 不在 MapsToCook/cook ReferencedSet（不在 Shipping 包内，要进包需另开卡）。",
+  "status": "in_progress",
+  "phase": "LXJ-586 进行中：owner 指出启动后的服务器列表选择窗口偏大/偏近 —— 实测参考 01 对话框 249–251×387–389 px，我们 Shipping 292×452 px（UIScaleRule=ScaleToFit + DesignScreenSize 1024x768 在 1440x900 给 scale 1.171875）；改 DesignScreenSize=(1440,900) 让 1440x900 下 1:1。同一次重烤：MapsToCook += L_ReplicaMap17，WorldMap() → L_ReplicaMap17（Shipping 忽略命令行地图），真启动链路走到 17 图，编辑器最终停 L_ReplicaMap17 默认观察位 8950,-6200,3900 yaw0 pitch-2。",
   "last_completed": {
     "id": "LXJ-585",
     "file": "Docs/tasks/LXJ-585-shipping-recook-lxj584.md",
     "commit": "6f4cb1e",
-    "summary": "LXJ-585 完成（map_rebuild；owner 2026-12-27「继续」）。LXJ-584 留下的 PACKAGE STALE 收口：① 14:04 冷却到期后 editor_restart --action close --reason \"LXJ-585 packaging: recook Shipping after LXJ-584 17 bamboo Content update; close for cook\"（window=2<3）→ 编辑器干净直接退出（无保存框）；② powershell Tools\\Package.ps1 -Config Shipping exit 0：package_cook.log FULL COOK、Cooked packages 1776 / Remain 0、Success - 0 error(s), 0 warning(s)（line 522）、BUILD SUCCESSFUL（line 809）；paks LingXuJie-Windows.utoc/ucas 2026-12-27 14:05:23；check_package_freshness PACKAGE FRESH by 26.9 min（newest input 仍是 13:38:28 的 17_Objects basic_tree_04）。③ EditorGuard -Action restart → MCP listening 14:05:48 → SetupLayout → uepy load_charselect.py → L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4；SELECT_SCENE/LOGIN_SCENE/CHARMAKE_SCENE 三 check PASS（各 arch20/20 props36/36 anim11/11 static25/25）；三 check 会切图，再 load L_CharSelect 复位；EditorGuard check healthy（pid 16728）。④ 真启动 Shipping：bundled Python Popen DETACHED（-windowed -ResX=1440 -ResY=900 -ForceRes -NoSplash）pid 7856 @14:06:33，CUA 窗口 5375404 bounds 1442x932 → Saved/Screenshots/LXJ585_shipping_login.png（1,908,792 B）：L_Login 首屏服务器列表+红牌坊/酒旗/灯笼/花树/竹马货担/蓝天，与 LXJ583_shipping_login_final.png 目视一致无回归；PostMessage WM_CLOSE → client exited，无 LingXuJie 进程残留。Shipping 未带 -log，无打包日志。⑤ 17 打包范围：Config/DefaultGame.ini MapsToCook 只列 L_Login/L_CharMake/L_CharSelect/LingXuJie；新 cook 的 Saved/Cooked/Windows/LingXuJie/Metadata/ReferencedSet.txt（14:04:43）只有 /game/maps/l_charmake/l_charselect/l_login/lingxujie（+ /engine/maps/entry），L_ReplicaMap17=0、17_Objects=0、/game/replica/map=0；/game/moxiang/props/baboo_01..04 4 条是旧 Moxiang props。→ LXJ-584 修的 /Game/Replica/Map/17_Objects/Meshes/baboo_* 不在 Shipping 包内，本次 STALE 的 newest input 即未被 cook 的资产；按 0d 仍重烤使门禁 FRESH，但 17 无 Shipping 验证；要进包需 owner 拍板另开卡改 MapsToCook 再重烤+真启动。收尾：preflight ready、log_scan RESULT 0、audit_data matches FIXED_PAYLOAD_17、audit_tooling clean、FRESH；最终编辑器 L_CharSelect 无 PIE，Shipping 已关；无新增教训。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; powershell Tools\\Package.ps1 -Config Shipping -> exit 0; Saved/Logs/package_cook.log -> FULL COOK, Cooked packages 1776 Remain 0, Success - 0 error(s), 0 warning(s), BUILD SUCCESSFUL; Saved/Package/Shipping/Windows/LingXuJie/Content/Paks/LingXuJie-Windows.utoc -> 2026-12-27 14:05:23; py Tools/check_package_freshness.py -> PACKAGE FRESH (by 26.9 min); bash Tools/uepy.sh Saved/scratch/lxj585/load_charselect.py -> LXJ585 STATE world=L_CharSelect actors=62 cam 2624,-1853,156 yaw 0.3 pitch -6.4; bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0 actors=62; Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0; Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0; Real Shipping launch pid 7856 @14:06:33, window 5375404 bounds 1442x932 -> CUA screenshot Saved/Screenshots/LXJ585_shipping_login.png (1,908,792 B) L_Login server list, PostMessage WM_CLOSE -> client exited; Saved/Cooked/Windows/LingXuJie/Metadata/ReferencedSet.txt (14:04:43) maps = l_charmake/l_charselect/l_login/lingxujie only, L_ReplicaMap17 count 0, 17_Objects count 0; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading; py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17; bash Tools/audit_tooling.sh -> RESULT: clean; EditorGuard check -> healthy (pid 16728, mcp=True); final editor L_CharSelect 62 actors, no PIE, Shipping closed."
+    "summary": "LXJ-585 完成：重烤 Shipping 收口 LXJ-584 的 PACKAGE STALE —— FULL COOK 1776 包 0 error/0 warning、BUILD SUCCESSFUL、paks 14:05:23、PACKAGE FRESH by 26.9min、真启动 pid 7856（窗口 1442x932）→ LXJ585_shipping_login.png 无回归；三场景 check PASS，编辑器 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4；核实 L_ReplicaMap17/17_Objects 不在 MapsToCook/cook ReferencedSet（不在 Shipping 包内，要进包需另开卡）。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; powershell Tools\\Package.ps1 -Config Shipping -> exit 0; Saved/Logs/package_cook.log -> FULL COOK, Cooked packages 1776 Remain 0, Success - 0 error(s), 0 warning(s), BUILD SUCCESSFUL; utoc -> 2026-12-27 14:05:23; py Tools/check_package_freshness.py -> PACKAGE FRESH (by 26.9 min); bash Tools/uepy.sh Saved/scratch/lxj585/load_charselect.py -> world=L_CharSelect actors=62 cam 2624,-1853,156 yaw 0.3 pitch -6.4; select/logins/charmake scene checks PASS; real Shipping launch pid 7856 @14:06:33 window 1442x932 -> Saved/Screenshots/LXJ585_shipping_login.png, WM_CLOSE -> client exited; ReferencedSet.txt maps = l_charmake/l_charselect/l_login/lingxujie only, L_ReplicaMap17 count 0, 17_Objects count 0; bash Tools/log_scan.sh -> RESULT: 0; audit_data -> matches FIXED_PAYLOAD_17; audit_tooling -> RESULT: clean; EditorGuard healthy; final editor L_CharSelect 62 actors no PIE, Shipping closed."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-586",
+    "file": "Docs/tasks/LXJ-586-login-ui-scale-and-17-in-shipping.md",
+    "objective": "把登录后的服务器列表窗口缩放修到参考 1:1（DesignScreenSize=(1440,900)，1440x900 下 scale=1.0；实测参考 249–251×387–389 vs Shipping 292×452 px）；同一次 Shipping 重烤把 L_ReplicaMap17 加进 MapsToCook、WorldMap() 改到 L_ReplicaMap17，启动器链路真走到 17 图并截图；编辑器最终停 L_ReplicaMap17 默认观察位 8950,-6200,3900 yaw0 pitch-2。"
+  },
   "next_candidates": [
-    {
-      "scope": "map_rebuild",
-      "reason": "17 图是否要进 Shipping/启动器：L_ReplicaMap17/17_Objects 不在 MapsToCook、也不在新 cook 的 ReferencedSet.txt 里（已核实）；LXJ-584 修的 17 bamboo UV 只在编辑器/PIE 验过。若要放进来，需 owner 拍板 → MapsToCook += /Game/Maps/L_ReplicaMap17（及依赖目录）→ Package.ps1 -Config Shipping → 真启动到 17 图验收（不要只重烤 L_Login）。"
-    },
     {
       "scope": "character",
       "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27「继续」→ 接续 current.json 最高优先候选 LXJ-585 完成：Shipping 重烤 FRESH + 真启动 L_Login 无回归；核实 L_ReplicaMap17/17_Objects 不在 Shipping 包内（要进包需 owner 拍板另开卡）。"
+  "owner_instruction": "owner 2026-12-27「要，视口是否有点近，继续」→「我是说启动后那个服务器列表选择窗口」→ LXJ-586：服务器列表窗口偏大/偏近（UI 被 ScaleToFit 1024x768 放大 1.17×）修到参考 1:1；并把 L_ReplicaMap17 加进 Shipping + 世界图流程并真启动到 17 图验收。"
 }
