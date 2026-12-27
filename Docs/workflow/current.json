@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-589 完成：登录/选角/创建三场景按 103 源几何+原作截图反推机位回到正确房间（登录 6 点射影拟合+暖调 PP；选角左房间高斜俯视；创建右房间格子墙/大柱/灯笼），三 scene check PASS、PIE 截图三张；登录石沿/落花、选角多角色就座、创建前景栏杆仍未复刻",
+  "status": "in_progress",
+  "phase": "LXJ-590：角色场景 103 arch UV-V 复核（owner 报告有些地方 UV 老毛病又犯了；LXJ-580 的 PIE 自证循环需按原作截图复核；先以 103_light00 为 pilot）",
   "last_completed": {
     "id": "LXJ-589",
     "file": "Docs/tasks/LXJ-589-frontend-103-rooms-camera.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-589：用户指出 01 地面/酒幌/视角不像原作、05/07 背景完全不对。本轮不造布景、只用 103 源几何+原作截图反推机位与站位。① L_Login：6 点射影拟合（酒布幌四角+店/酒菱形质心，残差≤4px）得 (19621.267,-896.823,419.001) yaw -98.946 pitch 5.916 fov 50.648，替换旧 FOV70 近景；发现 CameraActor PP 默认 +1.0EV 洗白外景，加 bias -0.65/7600K/sat 1.15（checker 断言），PIE 回到暖橙+深蓝+粉花观感。② L_CharSelect：05 是 103 左房间(floor00)高斜俯视，相机 (1920,-1013,420)->(2237.4,-1894.9,71.4) FOV50，角色站位 (2200,-1950,0)。③ L_CharMake：07 是右房间(floor01)，CHAR_SPOT (3660,-1992,0)、OrbitYaw -62.5/pitch -6/CharacterYaw -152.5，相机约 (3440,-1600,150)。live_compile succeeded；三图重建 PASS；三 scene check PASS；log_scan 0；preflight ready；audit_tooling clean；Shipping 已重烤（FULL COOK 0 error/0 warning、BUILD SUCCESSFUL、PACKAGE FRESH）。盲区：登录缺石沿/落花与地面材质偏白粉未改、选角运行时仅 1 名站立角色非原作 4 人就座、07 缺前景栏杆；未跑 RunTests、未真启动新包。",
     "verified": "Tools/live_compile.ps1 -> Live coding succeeded; build_login_scene/build_select_scene/build_creation_scene(L_CharMake) -> PASS, saved; login_scene_check -> LOGIN_SCENE: PASS failures=0 actors=62 camera=LoginSceneCamera(PLAYER0)（含 PP -0.65/7600/1.15 断言）; select_scene_check -> SELECT_SCENE: PASS failures=0 actors=62; charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True; PIE screenshots Saved/Screenshots/LXJ589_pie_login_pp.png / LXJ589_pie_select.png / LXJ589_pie_charmake.png; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; Tools/Package.ps1 -Config Shipping -> exit 0, FULL COOK, Success - 0 error(s), 0 warning(s), BUILD SUCCESSFUL; py Tools/check_package_freshness.py -> PACKAGE FRESH (7.5 min). 未跑 RunTests，未真启动新 Shipping 包。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-590",
+    "file": "Docs/tasks/LXJ-590-frontend-103-uv-v-recheck.md",
+    "objective": "复核并修正角色/选角/创建场景 103 arch 各材质组 UV-V 方向（先 103_light00 pilot），按原作截图与固定源证据重建、验证并更新门禁。"
+  },
   "next_candidates": [
     {
       "scope": "character",

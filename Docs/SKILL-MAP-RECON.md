@@ -155,8 +155,12 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
 机器门禁 `py Tools/audit_mod_uv_orientation.py` 按 primitive 的实际索引顶点→材质→贴图格式审计 103(15)+17 objects(10)+
 17 scatter(4)+97 old(6)+94 login_mang(1) = **36 glTFs / 354 prims PASS（raw=156 flip=198）**；
 17 实拍相机 `(8956.5,-37000,4500) yaw -90 pitch -5 FOV 90`，同前图 `Saved/scratch/lxj584/bamboo_after.png`。
-**不要把扩展名规则外推到 STM/103 arch**：103 arch 20/20 视觉登记里 `103_door00` 等 TGA 是 raw，但 `103_light00`、
-`103_floor00/01`、`103_wall01/02`、`store_02` 等 TGA 登记为 flip_v——各链路的贴图存储/UV 约定有自己的证据。
+**不要把扩展名规则外推到 STM/103 arch**：103 arch 20/20 视觉登记里 `103_door00` 等 TGA 是 raw；
+`103_light00` 在 LXJ-590 已由固定客户端参考 05_char_select/07_charmake_male 证明为 raw（橙木大柱 + 深木桌凳；
+LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。当前 `103_arch_uv_orientation.json`：
+raw=9、verified=11、其余 9 组（`103_daco01`、`103_floor00/01`、`103_pillar02`、`103_wall01/02`、
+`54_nanju_water00`、`store_02`、`wall_inn_04`）降级 `default_unverified`，需按固定源/原作参考重验。
+门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=9; verified=11; default_unverified=9)`。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；
@@ -397,6 +401,7 @@ loc, rot = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_level_v
 | 角色 | 结论**：角色能在广场里站直（160 cm）、8 个槽接对 4 张贴图、待机动画在播；缺的是脸 | NEXT-SESSION.md 第 277 节 |
 | 角色外观 | 结论**：玩家默认外观 = `man.chx` 的 5 个基础部件 **+ 装备模型**；装备模型由 | NEXT-SESSION.md 第 279 节 |
 | 角色换装 | 结论**：`ALXJCharacter` 现在用客户端原作的骨骼网格（袍 + 鞋 + 脸齐全），**PIE 里能正常出生、站住**。 | NEXT-SESSION.md 第 280 节 |
+| frontend_camera | (待补一句话结论) | NEXT-SESSION.md 第 631 节 |
 | 图集类贴图（n_grass_002） | 判据见 241 节的对照表（左列=默认翻 V，右列=豁免翻 V，看哪列是"该有的东西"）。 | NEXT-SESSION-217-253.md 第 232 节 |
 <!-- CLASS-REGISTER:END -->
 

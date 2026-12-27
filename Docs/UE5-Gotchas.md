@@ -2684,5 +2684,16 @@ Live Coding 编译时自己会跑 UBT，所以那时才会撞；编辑器空闲�
 
 **盲区**：只测了一次 Development game target；没有测“Live Coding 正在编译时并发构建”的行为。
 
+## 162. UV-V 方向不能拿“当前 PIE 截图”自证（循环验证）
 
+**实例（2026-12-27 LXJ-590）**：LXJ-580 把余下 11 个 103 arch 材质组的 flip_v/raw 拿去和 PIE 截图对色，
+得出 flip_v 更接近、全部 verified。但 PIE 渲染的就是同一份 flip_v 资产——资产错时它会“证明”自己没错。
+结果角色创建/选角场景里 103_light00 的大柱采到图集暗部发黑、桌凳却采到橙木发亮；
+固定客户端原作 05_char_select/07_charmake_male 正好相反：橙木大柱、深色木桌凳。
+按 103.stm 射影 + 固定贴图，raw 让大柱采到橙色区域、桌凳采到暗木，与参考一致。
 
+**教训**：UV 朝向/调色/贴图槽这类“画面本身是待验证对象”的改动，不能只用当前渲染自洽来验证；
+必须拿独立真源（固定客户端数据 + 原作截图/可见语义）。没有独立真源就写 `default_unverified`，不许写 verified。
+
+**机器门禁**：`py Tools/audit_arch_uv.py` 期望 `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9)`
+（只保证登记表/RAW 集合/glTF 一致，不替代逐组参考证据）。

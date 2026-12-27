@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "LXJ-576: full 20-group 103 arch UV-V orientation table. transform is what prepare_creation_scene103_arch.py exports to glTF TEXCOORD_0: raw = [u, v]; flip_v = [u, 1 - v]. The set of raw slugs here MUST equal RAW_UV_SLUGS in Tools/prepare_creation_scene103_arch.py (Tools/audit_arch_uv.py enforces it). 'verified' means measured against the fixed texture and the rendered/reference look; 'default_unverified' means it still carries the inherited 97 (u,1-v) default and has NOT been confirmed per group - never silently call those verified. LXJ-580: the last 11 default_unverified groups measured by L_CharSelect PIE deproject -> 103.stm ray hits -> fixed-texture prediction vs PIE screenshot (five views: main CharSelect camera, runtime camera A/B/D, plus hide-test); 58_event_wall01 corrected to raw, the other 10 confirmed flip_v; all 20 verified.",
+  "note": "LXJ-576: full 20-group 103 arch UV-V orientation table. transform is what prepare_creation_scene103_arch.py exports to glTF TEXCOORD_0: raw = [u, v]; flip_v = [u, 1 - v]. The set of raw slugs here MUST equal RAW_UV_SLUGS in Tools/prepare_creation_scene103_arch.py (Tools/audit_arch_uv.py enforces it). 'verified' means measured against the fixed texture and the rendered/reference look; 'default_unverified' means it still carries the inherited 97 (u,1-v) default and has NOT been confirmed per group - never silently call those verified. LXJ-590: LXJ-580's remaining flip_v groups were confirmed only against PIE screenshots rendered by the same flip_v assets (circular); owner reported the old UV problem again in the character scenes. 103_light00 is now corrected to raw by fixed client reference 05/07 + 103.stm ray predictions; the other inherited flip_v groups are downgraded to default_unverified pending reference-based re-check.",
   "source": "Tools/prepare_creation_scene103_arch.py; Tools/audit_arch_uv.py",
   "groups": [
     {
@@ -12,8 +12,8 @@
     {
       "slug": "103_daco01",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE deproject (14400 rays, 1280x722) -> 103.stm: 94 hits (Box66688/66689, Cylinder128..154). Fixed-texture prediction vs PIE screenshot: raw err 61.8 vs flip 47.1; high-discrimination subset sep>=50 n=17 -> flip closer 17/17; sep>=25 n=29 -> raw closer 3/29. Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE deproject (14400 rays, 1280x722) -> 103.stm: 94 hits (Box66688/66689, Cylinder128..154). Fixed-texture prediction vs PIE screenshot: raw err 61.8 vs flip 47.1; high-discrimination subset sep>=50 n=17 -> flip closer 17/17; sep>=25 n=29 -> raw closer 3/29. Keeps flip_v."
     },
     {
       "slug": "103_door00",
@@ -30,14 +30,14 @@
     {
       "slug": "103_floor00",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE, runtime camera moved below the z=480 ceiling quad at (1770,-1785,100) looking up (view A; asset untouched): 13053 non-UI hits. Fixed-texture prediction vs PIE HighResShot: raw 6.1 vs flip 3.5; sep>=5 n=3623 -> raw closer 0/3623. Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE, runtime camera moved below the z=480 ceiling quad at (1770,-1785,100) looking up (view A; asset untouched): 13053 non-UI hits. Fixed-texture prediction vs PIE HighResShot: raw 6.1 vs flip 3.5; sep>=5 n=3623 -> raw closer 0/3623. Keeps flip_v."
     },
     {
       "slug": "103_floor01",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE main view: 1423 hits (Plane04). raw err 17.4 vs flip 7.0; sep>=25 n=505 -> raw closer 7/505 (1%). Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE main view: 1423 hits (Plane04). raw err 17.4 vs flip 7.0; sep>=25 n=505 -> raw closer 7/505 (1%). Keeps flip_v."
     },
     {
       "slug": "103_house00",
@@ -47,9 +47,9 @@
     },
     {
       "slug": "103_light00",
-      "transform": "flip_v",
+      "transform": "raw",
       "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE main view: 1995 hits (Object4429/4412/4413/18, table22/23, fence...). raw err 47.8 vs flip 28.6; sep>=50 n=300 -> raw closer 18/300 (6%). View B (staircase): 3328 non-UI hits raw 40.7 vs flip 16.7. Keeps flip_v."
+      "evidence": "LXJ-590: owner report + fixed client reference 05_char_select/07_charmake_male (orange big pillar, dark wooden tables). Shipping L_CharMake auto-framed camera (3489.1,-1598.8,126.4 yaw -62.5 pitch -6) ray at sx80..140,sy300..500 hits Object4429 (pillar): flip predicts dark atlas bottom-right (41,34,21 vs shot 51,38,22), raw predicts orange top-right column (99,32,0); table21 at (900,500) flip predicts orange (148,73,24 vs shot 218,137,43), raw predicts dark (13,8,0). Reference 07/05 shows orange pillar + dark tables -> raw. LXJ-580's flip_v match was circular (compared to PIE rendering same flip_v)."
     },
     {
       "slug": "103_pillar00",
@@ -66,8 +66,8 @@
     {
       "slug": "103_pillar02",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE main view: 665 hits, 433 after excluding the UMG panel pixels (x>=1060, 280<=y<=660): raw 67.5 vs flip 51.2. View B (staircase, runtime camera at 2450,-2000,150): 1242 hits raw 59.8 vs flip 25.0; sep>=50 n=476 -> raw closer 27/476 (6%). Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE main view: 665 hits, 433 after excluding the UMG panel pixels (x>=1060, 280<=y<=660): raw 67.5 vs flip 51.2. View B (staircase, runtime camera at 2450,-2000,150): 1242 hits raw 59.8 vs flip 25.0; sep>=50 n=476 -> raw closer 27/476 (6%). Keeps flip_v."
     },
     {
       "slug": "103_wall00",
@@ -78,20 +78,20 @@
     {
       "slug": "103_wall01",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE main view: 29 hits (left screen edge, wall17): raw 34.9 vs flip 21.2. View B: 1258 hits raw 18.4 vs flip 15.8; sep>=10 n=351 -> raw closer 41/351 (12%). Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE main view: 29 hits (left screen edge, wall17): raw 34.9 vs flip 21.2. View B: 1258 hits raw 18.4 vs flip 15.8; sep>=10 n=351 -> raw closer 41/351 (12%). Keeps flip_v."
     },
     {
       "slug": "103_wall02",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE main view: 977 hits (wall16). raw err 13.1 vs flip 9.6; sep>=25 n=23 -> raw closer 0/23; sep>=10 n=239 -> raw closer 22/239 (9%). Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE main view: 977 hits (wall16). raw err 13.1 vs flip 9.6; sep>=25 n=23 -> raw closer 0/23; sep>=10 n=239 -> raw closer 22/239 (9%). Keeps flip_v."
     },
     {
       "slug": "54_nanju_water00",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE, runtime camera above the water quad (20273,-4750,300) looking down (view D; asset untouched): 4230 hits. raw err 138.9 vs flip 41.0; raw closer 0/4230. Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE, runtime camera above the water quad (20273,-4750,300) looking down (view D; asset untouched): 4230 hits. raw err 138.9 vs flip 41.0; raw closer 0/4230. Keeps flip_v."
     },
     {
       "slug": "58_event_wall01",
@@ -114,14 +114,14 @@
     {
       "slug": "store_02",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE, runtime camera above (20273,-4750,300) looking down (view D): 1800 hits. raw err 61.3 vs flip 30.8; sep>=25 n=1246 -> raw closer 63/1246 (5%); sep>=80 n=68 -> raw closer 1/68. (The old LXJ-578 store_02 mismatch was the cross-aspect pixel error.) Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE, runtime camera above (20273,-4750,300) looking down (view D): 1800 hits. raw err 61.3 vs flip 30.8; sep>=25 n=1246 -> raw closer 63/1246 (5%); sep>=80 n=68 -> raw closer 1/68. (The old LXJ-578 store_02 mismatch was the cross-aspect pixel error.) Keeps flip_v."
     },
     {
       "slug": "wall_inn_04",
       "transform": "flip_v",
-      "status": "verified",
-      "evidence": "LXJ-580: L_CharSelect PIE, runtime camera in the staircase view (2450,-2000,150 looking at 1970,-2176,150, view B): 4453 hits. raw err 17.9 vs flip 14.7; sep>=50 n=132 -> raw closer 6/132 (5%). Keeps flip_v."
+      "status": "default_unverified",
+      "evidence": "LXJ-590 DOWNGRADED to default_unverified: LXJ-580's flip_v match was measured against PIE screenshots rendered by the same flip_v asset (circular); pending reference-based re-check. Historical LXJ-580 note: LXJ-580: L_CharSelect PIE, runtime camera in the staircase view (2450,-2000,150 looking at 1970,-2176,150, view B): 4453 hits. raw err 17.9 vs flip 14.7; sep>=50 n=132 -> raw closer 6/132 (5%). Keeps flip_v."
     }
   ]
 }

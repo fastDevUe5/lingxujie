@@ -2112,5 +2112,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L152",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "UV-V 方向验收不能拿当前 PIE 渲染自证",
+    "evidence": "LXJ-590: 103_light00 flip_v 让 PIE 创建/选角场景大柱发黑、桌凳橙木；原作 05_char_select/07_charmake_male 是橙木大柱、深色桌凳；固定 103.stm 射影+固定贴图 raw 预测橙木大柱/暗木桌凳与参考一致",
+    "rule": "UV 朝向这类以画面为待验证对象的改动，必须用独立真源（固定客户端数据 + 原作截图/可见语义）验证；不能拿同一份资产渲染的 PIE 截图自证；没有独立证据写 default_unverified",
+    "check": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9)",
+    "repro": "bash Tools/uepy.sh Saved/scratch/lxj589_load_select.py -> LXJ589_LOAD_SELECT; PIE 截图 Saved/Screenshots/LXJ590_pie_select_raw.png 与原作 05 对照",
+    "second_check": "cua 截图 Saved/Screenshots/LXJ590_pie_charmake_raw.png 与原作 07 对照；同时固定源射线预测 raw 大柱橙木/桌凳暗木",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

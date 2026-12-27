@@ -10,9 +10,9 @@ Outputs (text, tracked):
   * Assets/Moxiang/ue_import/creation_scene103_arch/<slug>.gltf  20 single-primitive glTF 2.0 files
         attributes POSITION / NORMAL / TEXCOORD_0 / COLOR_0 (float RGBA), indices UNSIGNED_SHORT
         glTF axes (clientX, clientY height, -clientZ) * 0.01 -> after UE glTF import (x,z,y) the same
-        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 12 groups and raw
+        world placement the old OBJ export produced; TEXCOORD_0 = (u, 1 - v) for 11 groups and raw
         STM (u, v) for the measured RAW_UV_SLUGS (103_house00, 103_door00, 103_door01, bukkung_01,
-        103_wall00, 103_pillar01, 103_pillar00, 58_event_wall01);
+        103_wall00, 103_pillar01, 103_pillar00, 58_event_wall01, 103_light00);
         COLOR_0 = R/255,G/255,B/255.
         Triangles emitted (i0, i2, i1) reversed as in the 97 exporter.
   * Assets/Map/scene103/103_arch_colors.json  hashes, per-group stats and the color model notes
@@ -42,7 +42,7 @@ OUT_DIR = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "creation_scen
 MANIFEST_OUT = os.path.join(PROJECT, "Assets", "Map", "scene103", "103_arch_colors.json")
 ARCH_JSON = os.path.join(PROJECT, "Assets", "Moxiang", "ue_import", "103_arch.json")
 GENERATOR = "LingXuJie 103 arch color exporter"
-# LXJ-569/571/575/576/577/579/580: the 97 (u, 1-v) convention is right for 12 of the 20 arch groups
+# LXJ-569/571/575/576/577/579/580/590: the 97 (u, 1-v) convention is right for 11 of the 20 arch groups
 # (daco00 measured: 1-v shows the white 酒 flag; raw sampled the green leaf block).  Eight groups
 # store their fixed atlas vertically flipped relative to the upright reading, so they must use raw
 # STM (u, v):
@@ -81,13 +81,23 @@ GENERATOR = "LingXuJie 103 arch color exporter"
 #     on the high-discrimination subset (sep>=25) raw closer 30/30.  Raw samples the light wall rows
 #     the screenshot actually shows; flip_v samples the dark atlas rows.  Hide-test: hiding
 #     MX_LZ_58_EVENT_WALL01 removes the line (Saved/scratch/lxj580/hide_58_crop.png).
+#   * 103_light00 (LXJ-590): owner reported the old UV problem again in the character scenes.
+#     Shipping L_CharMake auto-framed camera (~3489.1,-1598.8,126.4 yaw -62.5 pitch -6) ray at
+#     sx80..140,sy300..500 hits Object4429 (the big foreground pillar).  With flip_v the pillar
+#     samples the dark bottom-right atlas columns (pred 41,34,21 vs shot 51,38,22) while tables
+#     sample the orange top-right columns (pred 148,73,24 vs shot 218,137,43).  Fixed client
+#     reference 07_charmake_male / 05_char_select shows the opposite: orange wooden pillar and
+#     dark wooden tables.  raw STM samples the orange column texels for the pillar (pred 99,32,0)
+#     and the dark texels for table21 (pred 13,8,0).  LXJ-580's "flip_v closer to PIE" was
+#     circular: PIE was rendering the same flip_v asset.  All other flip_v groups need the same
+#     reference-based re-check (registry downgraded to default_unverified).
 # The orientation registry + audit gate is Assets/Map/scene103/103_arch_uv_orientation.json and
 # Tools/audit_arch_uv.py (all 20 groups; raw set here must equal the registry).
 # Measured by sampling the fixed DDS/PNG and by the rendered editor-viewport glyph correlation
 # (Saved/scratch/lxj571_match_glyph3.py).  Trying raw for all others brought back an orange
 # lantern row and turned the 酒 flag green, so this is per-texture, not a TIF/TGA format rule.
 RAW_UV_SLUGS = {"103_house00", "103_door00", "103_door01", "bukkung_01", "103_wall00", "103_pillar01",
-                "103_pillar00", "58_event_wall01"}
+                "103_pillar00", "58_event_wall01", "103_light00"}
 SENTINEL_LIMIT = 1.0e6
 SOURCE_HASHES = {
     "103.stm": "44206aa07b1887058344a6cc481348eb3087a53225606c33393e08ef572bd074",
@@ -430,9 +440,9 @@ def build():
         "axes": {
             "gltf": "(clientX, clientY height, -clientZ) * 0.01; UE glTF import (x,z,y) with identity "
                     "actor -> UE (clientX, -clientZ, clientY) cm",
-            "uv": "LXJ-569/571/575/576/577/579/580: 97 convention (u,1-v) for 12 slugs; 103_house00, "
+            "uv": "LXJ-569/571/575/576/577/579/580/590: 97 convention (u,1-v) for 11 slugs; 103_house00, "
                    "103_door00, 103_door01, bukkung_01, 103_wall00, 103_pillar01, 103_pillar00 and "
-                   "58_event_wall01 are RAW (u,v) - "
+                   "58_event_wall01 and 103_light00 are RAW (u,v) - "
                    "the measured per-texture exceptions (house00 raw -> grey roof tile, 1-v -> "
                    "orange timber block; door00 raw -> upright 酒/店, 1-v -> upside-down glyphs; "
                    "door01 raw -> upright 天安樓, 1-v -> upside-down; bukkung_01 raw -> grey roof "
@@ -441,7 +451,9 @@ def build():
                    "ornament at the top, 1-v upside down; pillar00 raw -> wooden rail caps and timber "
                    "lintel, 1-v -> pale caps + black holes; 58_event_wall01 raw -> light wall rows "
                    "at the horizon line, 1-v -> dark atlas rows; daco00 1-v -> white 酒 flag, raw -> green "
-                   "leaf block). Full 20-group table: Assets/Map/scene103/103_arch_uv_orientation.json",
+                   "leaf block; 103_light00 raw -> orange wooden pillar/dark table texels matching "
+                   "reference 05/07, 1-v swapped the atlas halves). Full 20-group table: "
+                   "Assets/Map/scene103/103_arch_uv_orientation.json",
             "winding": "triangles emitted (i0, i2, i1) -> CCW in glTF / agrees with exported normals",
         },
         "colors": {
