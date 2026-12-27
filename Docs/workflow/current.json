@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-593 进行中：按参考 07 五地标与角色脚底反投影求解创建角色相机/落点，改 L_CharMake 固定机位与 16:10 取景，重建/检查/PIE 读回/Shipping 重烤已完成，收尾文档与默认视角。",
+  "status": "done",
+  "phase": "LXJ-593 完成：以参考 07 五地标与脚底像素反解创建角色相机/落点，改 L_CharMake 固定机位与 16:10 取景；Live Coding/重建/场景检查/PIE 读回/Shipping 重烤与默认视角恢复完成。",
   "last_completed": {
-    "id": "LXJ-592",
-    "file": "Docs/tasks/LXJ-592-charmake-framing-and-clear-spot.md",
-    "commit": "ce68667",
-    "summary": "LXJ-592：owner 反馈 LXJ-591 后角色仍站在凳子后面、景不全。查明 CHAR_SPOT=(3660,-1992) 落在 103_light00 Object19 凳占地 (x3643..3699,y-2007..-1959)；试近移 (3600,-1885)/(3590,-1992) 会逼近 y=-1650 边界栏杆且相机仅 131cm 高导致栏杆挡腿，均放弃。最终只改 CHAR_SPOT x→3625（与凳留 18cm，仍 y=-1992 在过道），ApplyCamera 目标高度 0.55→0.65 身高，实测相机 (3406.51,-1574.41,146.55) yaw -62.5 pitch -6 FOV50。同步 builder CHARMAKE_CAMERA_* 与 charmake_scene_check SPOT。PIE 截图 LXJ592_pie_spot3625_aim065.png：角色约 50% 宽居中全身入画，左中橙柱、顶部两灯笼、左右桌凳可见，凳在脚后方不再遮腿。放大原作 07 确认右下角橙栏杆覆盖底部条带，是 2D 前景层，不是 3D fence，列为独立后续。补 retro L153。未重烤/未真启动 Shipping；默认蓝袍保留。",
-    "verified": "Tools\\live_compile.ps1 -> Live coding succeeded (17:39:21); charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65 arch=20/20 props=36/36 anim=11/11 preview=True; rebuild L_CharMake -> CHARMAKE_SCENE_BUILD: PASS (preview=True problems=0), saved=True; PIE screenshot LXJ592_pie_spot3625_aim065.png (1286x760) vs Docs/reference/login_flow/07_charmake_male.png; editor loaded L_ReplicaMap17, VIEW_NOW loc=(8950,-6200,3900) yaw=0.0 pitch=-2.0; EditorGuard check healthy pid 19588; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/retro.py check -> lessons: 153 (enforced=46, documented=107, debt=0); py Tools/audit_data.py -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17. 盲区：Shipping 未重烤/未真启动；2D 前景栏杆未实现；顶部更多灯笼与助手气泡未修。"
-  },
-  "next_task": {
     "id": "LXJ-593",
     "file": "Docs/tasks/LXJ-593-charmake-camera-solve.md",
-    "objective": "按参考 07 与固定 103 房间地标求解 L_CharMake 相机与角色落点，验证 PIE 构图对齐并重烤 Shipping。"
+    "commit": "5da6ac8",
+    "summary": "LXJ-593：owner 要求不要猜并质疑先复刻还是边设计。核实台服旧源码相机不适用于国服 CN2025 103 室内（相机高30.6cm低于桌面）；改为用固定 103.stm 五组世界地标与原作 07 像素坐标 Nelder-Mead 拟合相机 (3429.81,-1474.86,167.02) yaw -66.37 pitch -7.34 FOV 44.39，加权 RMS 9.24px；参考角色根像素(695,700)沿地面 z=0 反投影得落点(3632,-1954)，替换 LXJ-592 的猜测站位。改 ApplyCamera 为固定 16:10 设计取景（目标0.674身高、FOV44.39、屏幕偏移7.7cm、ScreenHeightFraction0.5605），StartPlay/builder/checker 同步。Live Coding成功、重建 L_CharMake PASS、charmake_scene_check PASS failures=0、PIE读回相机(3430.48,-1476.65,166.52)与解差<2cm、截图 LXJ593_pie_charmake.png 对照参考07构图接近；log_scan RESULT0；Shipping重烤 exit0 PACKAGE FRESH（未真启动目视）；编辑器恢复 L_ReplicaMap17 默认视角。新增 L154 教训；不改 UV/材质/灯光/默认蓝袍。",
+    "verified": "Tools\\live_compile.ps1 -> Live coding succeeded (18:10:28); lxj590_rebuild_charmake.py -> CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0); Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True; PIE probe camera=(3430.48,-1476.65,166.52) yaw=-66.37 pitch=-7.34 FOV=44.39; Saved/Screenshots/LXJ593_pie_charmake.png vs Docs/reference/login_flow/07_charmake_male.png; bash Tools/log_scan.sh -> RESULT: 0; Tools\\Package.ps1 -Config Shipping exit0 (165.0 MB); py Tools/check_package_freshness.py -> PACKAGE FRESH (paks18:15:28 vs newest18:13:14); EditorGuard check healthy pid5560; Status.ps1 camera 8950,-6200,3900 yaw0 pitch-2 default view yes windows none; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/retro.py check OK; py Tools/audit_data.py -> inputs11/11 outputs115/115 skill doc matches FIXED_PAYLOAD_17. 盲区：Shipping内创建/选角未真启动目视；2D前景栏杆/更多灯笼/助手气泡未做；默认蓝袍保留（参考红金甲为另一装备）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "原作 07 右下角前景粗木栏杆经放大确认是覆盖底部条带的 2D 前景层（3D 房间几何在底部条带处被裁切），应按 UMG/UMG Image 或前景贴图实现；当前未做。顶部更多灯笼细节/助手气泡仍缺。"
-    },
-    {
-      "scope": "character",
-      "reason": "LXJ-590 降级的 9 组 default_unverified（103_daco01, 103_floor00, 103_floor01, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, store_02, wall_inn_04）仍需按固定客户端源 + 原作截图逐组补证，不能拿当前 PIE 自证。"
+      "reason": "原作 07 右下角前景粗木栏杆经放大确认是覆盖底部条带的 2D 前景层，应按 UMG/UMG Image 或前景贴图实现；顶部更多灯笼细节/助手气泡仍缺。"
     },
     {
       "scope": "character",
@@ -31,11 +23,15 @@
     },
     {
       "scope": "character",
-      "reason": "LXJ-588 余留：助手气泡文字/图标（Helper_Msg blocked）、检测禁用、取消/预填、账号/二级密码/更新器未做。"
+      "reason": "Shipping 内 登录→选角→创建 仍未直接目视（CUA 窗口点击被游戏忽略、系统输入审批超时）；LXJ-593 已重烤并验 freshness，但未宣称 Shipping 内创建画面目视。"
     },
     {
       "scope": "character",
-      "reason": "Shipping 内 登录→选角→创建 仍未直接目视（CUA 窗口点击被游戏忽略、系统输入审批超时）；LXJ-592 未重烤未真启动，只验 PIE + 场景检查。"
+      "reason": "LXJ-590 降级的 9 组 default_unverified（103_daco01, 103_floor00, 103_floor01, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, store_02, wall_inn_04）仍需按固定客户端源 + 原作截图逐组补证，不能拿当前 PIE 自证。"
+    },
+    {
+      "scope": "character",
+      "reason": "LXJ-588 余留：助手气泡文字/图标（Helper_Msg blocked）、检测禁用、取消/预填、账号/二级密码/更新器未做。"
     },
     {
       "scope": "map_rebuild",
@@ -47,5 +43,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「还是不正确啊，人的位置站到凳子后面去了，有些景不全，是不是镜头太近了？」。本轮按实测把 CHAR_SPOT 移出 Object19 凳占地 (x 3660→3625)、取景目标高度 0.55→0.65（相机高约 147cm），PIE 构图明显更接近原作 07；确认原作右下前景栏杆为 2D 覆盖层（未实现），默认蓝袍/UV/材质/灯光不改，不宣称 Shipping 已目视。"
+  "owner_instruction": "owner 2026-12-27：「位置还是不对啊，你不要自己瞎猜，之前不是有原版的资源……为什么到目前为止还是弄不好 是不是应该先停下来讨论一下……先复刻完我们在修改作品 还是现在边设计边开发？」。本轮不再用亮度打分/旧版源码猜，而按固定客户端 103.stm 场景地标与参考 07 像素求解相机，并用参考脚底像素反投影得角色落点；仅改机位/取景/站位和同步检查器，不改 UV/材质/灯光/默认蓝袍；不宣称 Shipping 内创建画面已目视，不把未验组写成已修。"
 }

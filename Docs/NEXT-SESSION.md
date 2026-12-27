@@ -18992,3 +18992,51 @@ powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1
 - 只验 PIE 固定机位画面与场景检查；未重烤 Shipping、未在 Shipping 内目视创建角色。
 - 站位间隙与构图评价基于静态几何 bounds + PIE 截图目视，没有像素级自动回归阈值；角色动画姿态若改变身高 bounds，`ApplyCamera` 会自动重新取景（按 0.65/0.60 公式）。
 - 未修改 UV/材质/灯光；LXJ-590 已修 `103_light00` raw 保持不动；默认蓝袍保留（已验正确）。
+
+## 635. LXJ-593 完成：创建角色 07 构图按参考地标求解相机与角色落点 —— 五地标 RMS 9.24px、PIE 读回 <2cm，Shipping 重烤（2026-12-27）
+
+**日期**：2026-12-27 18:20（Asia/Shanghai）
+
+## 结论
+
+- **owner 反馈**：LXJ-592 后仍「位置还是不对」，要求不要瞎猜、用原版资源；并问应否先停下来讨论、先复刻完再改作品还是边设计边开发。本轮承认此前用亮度/倒角评分选镜头和试 `CHAR_SPOT` 都是猜测，改为**固定场景几何 + 原作参考像素求解**。没有改 UV、贴图、材质、默认服装或房间几何。
+- **原版数据核查**：研究区 `extracted/Map/103.map`、`103.stm` 没有相机字段；台服旧源码 `CharMake.cpp` 的 `g_v3CreatePos(16021.42,0,12884.08)`、eye `(16307.26,30.64,12567.24)` 在当前国服 2025 的 103 室内没有对应几何，且相机高度 30.6cm 低于桌面 z≈71cm，不可能得到参考 07 的可见桌面，故**不硬套旧版常量**。现有 `103.stm` 室内 A 区实测边界 x 17..43m、y -26..-15m。
+- **相机求解**：参考 07 内容区（裁掉上下/左右黑边后 1437×750，对应设计 1440×900 的 16:10）量出 5 个固定世界地标的像素：柱基接缝 `(3518.9,-2025.3,40)`→(275,560)、table21 桶座 `(3827,-2084,71)`→(1012,372)、table20 茶壶座 `(3745,-1809,71)`→(1338,530)、table21 左后/左前桌面角 `(3786,-2144,71)`→(856,377)、`(3786,-2009,71)`→(1016,427)。`Saved/AgentScratch/lxj593_fit_landmarks.py` 用 Nelder-Mead 拟合出 **相机 (3429.81,-1474.86,167.02)，yaw -66.37°，pitch -7.34°，水平 FOV 44.39°**，加权 RMS **9.24px**；离线渲染 `Saved/scratch/lxj593_obj/B1_vs_ref.png` 与参考并排目视确认（柱/桌椅/灯笼/格窗位置接近）。
+- **角色落点**：参考角色根像素约内容区 `(695,700)`（左靴底约 (639,734)、右靴底约 (750,668) 的中点），沿求解相机射线与地面 z=0 求交得 **`(3631.8,-1954.4,0)`**，取 `(3632,-1954,0)`。离线渲染 `B1_char_vs_ref.png` 角色脚底/中线与参考对齐。默认蓝袍（23000 轻罗衣，LXJ-511 已核对）保留；参考红金甲是另一套装备，不据此改默认外观。
+- **为什么之前不对**：亮度/倒角评分会产生假最优（如 T1/opt_best 亮度分数好但目视偏离）；旧版台服源码的房间布局/相机不能直接套用当前 CN2025 103 几何。**先有固定源几何与参考像素对应关系，再调参**，不能先改常量碰运气。
+
+## 改动文件
+
+- `Source/LingXuJie/LXJCharMakePawn.cpp`：FOV 50→**44.39**；`ApplyCamera` 目标高度系数 0.65→**0.674**（148cm 身体 z≈100cm，相机升至约 167cm）；取景距离改按**固定 16:10 设计比例**（`TanHalfVertical = tan(FOV/2) / (1440/900)`，`ScreenHeightFraction=0.5605` → 设计距离约 525cm），不再用 PIE 实际 1280×722 视口，故 PIE 与 16:10 Shipping 构图一致；屏幕偏移 0→**7.7cm**（参考 mesh bounds 中心在 1437px 宽画面中线左 24.9px、深约 536cm）。
+- `Source/LingXuJie/LXJFrontEndModes.cpp`：`ALXJCharMakeGameMode::StartPlay` 的 `OrbitYaw=-62.5→-66.37`、`OrbitPitch=-6→-7.34`；`SetCharacterYaw(-152.5→-156.35)`（保持相对镜头同一朝向）；`Distance=260`、`TargetHeight=88` 不变。
+- `Tools/build_creation_scene.py`：`CHAR_SPOT=(3632,-1954,0)`、`STANDIN_YAW=-156.35`、`CHARMAKE_CAMERA_EYE=(3429.8,-1474.9,167.0)`、`CHARMAKE_CAMERA_TARGET=(3827.2,-2383.5,39.2)`（沿 yaw/pitch 前 1000cm）；注释与旧值清理。
+- `Tools/charmake_scene_check.py`：`SPOT=(3632,-1954,0)` 同步（首次未改时 Checker 报 `FAIL preview at 3632.0,-1954.0 expected 3625.0,-1992.0`，改后 PASS）。
+- `Docs/tasks/LXJ-593-charmake-camera-solve.md`：本卡；`Docs/workflow/lessons.json`：L154（measured/documented，记录机位/站位必须由地标与地面反投影求解，不能用亮度打分或旧版源码硬套）；`Docs/workflow/current.json`、`Docs/NEXT-SESSION.md`：交接。
+- 重建保存的 `Content/Maps/L_CharMake.umap` 及 Shipping 产物不入库；未改 UV/材质/灯光/其他关卡，未改角色默认装。
+
+## 可复制验证与期望
+
+```bash
+powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1
+# 期望：Live coding succeeded（本轮 18:10:28 已执行）
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py
+# 期望：CHARMAKE_SCENE: PASS failures=0 ... actors=65 ... preview=True
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh
+# 期望：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+& 'C:\Program Files\Git\bin\bash.exe' -lc "cd /c/Users/tk/Desktop/lingxujie && source Tools/env.sh && py Tools/check_package_freshness.py"
+# 期望：PACKAGE FRESH
+```
+
+- **PIE 读回**（`Saved/AgentScratch/lxj593_pie_cam.py`）：Pawn loc `(3632.97,-1958.66,99.18)`；相机 `(3430.48,-1476.65,166.52)`，yaw `-66.37`、pitch `-7.34`、FOV `44.39`；与拟合解差约 `(0.67,-1.79,-0.50)cm`，朝角/FOV一致。
+- **画面**：`Saved/Screenshots/LXJ593_pie_charmake.png`（1286×760，含 31px 标题栏）。对照 `Docs/reference/login_flow/07_charmake_male.png`：左中橙木大柱、顶部两灯笼、右侧桶桌/茶壶桌与红格窗墙、人物约画面中线全身入画；`B1_char_vs_ref.png` 为求解阶段离线并排证据。
+- **构建/打包**：`lxj590_rebuild_charmake.py` → `CHARMAKE_SCENE_BUILD: PASS (arch=20/20 props=36/36 anim=11/11 static=25/25 terrain=True preview=True problems=0)` saved=True；Live Coding 后编辑器重建保存了 L_CharMake（保存内容对话框中20个 SM_LZ_103C_* 资产误标脏已按默认保存退出，内容为既有LXJ-590/LXJ-593状态）；`Tools\Package.ps1 -Config Shipping` exit 0，exe 165.0 MB；`check_package_freshness.py` → `PACKAGE FRESH`（paks 18:15:28 vs newest input 18:13:14）。
+- **收尾状态**：编辑器 pid 5560 healthy，已载回 `L_ReplicaMap17`（287 actors），`Status.ps1` 显示 camera `8950,-6200,3900 yaw 0 pitch -2.0`、`default view: yes`、windows none；PIE 已停止。此前 `editor_restart.py --action close` 的保存对话框由 CUA 确认后退出；曾由 `cua.getApp` 误起一个无工程空白 UE 进程 pid10508（已 CloseMainWindow/Stop-Process 关闭，未动工程内容），随后用 `EditorGuard -Action restart` 从关闭状态启动并 `SetupLayout.ps1` 恢复布局。
+- **盲区**：Shipping 只重烤并验 freshness，**未真启动进入创建/选角画面目视**（CUA 游戏点击被忽略/系统输入审批超时的历史限制）；默认蓝袍与参考红金甲不同属正常装备差异；2D 前景栏杆、更多灯笼/助手气泡仍缺。拟合的地标像素为人工局部测量（约 ±5–10px），不是官方相机原始常量。
+
+## 下一步候选
+
+1. **character**：原作 07 右下角橙色粗木栏杆是覆盖底部条带的 2D 前景层（LXJ-592 已放大确认），应按 UMG/UMG Image 或前景贴图实现；顶部更多灯笼细节/助手气泡仍缺。
+2. **character**：`L_CharSelect` 运行时只有 1 名站立角色，原作 05 是 4 名就座；登录外景 01 底部石沿/满铺落花仍缺（需 103/97 源证据）。
+3. **character**：Shipping 内 登录→选角→创建 仍未直接目视；后续可用真启动截图/人工点击完成这一项，不在本卡内宣称。
+4. **character**：LXJ-590 降级的 9 组 `default_unverified`（`103_daco01`, `103_floor00`, `103_floor01`, `103_pillar02`, `103_wall01`, `103_wall02`, `54_nanju_water00`, `store_02`, `wall_inn_04`）仍需按固定客户端源 + 原作截图逐组补证，不能拿当前 PIE 自证。
+5. **workflow/product**：建议**先冻结当前垂直切片的复刻验收基线（本卡之后先修已知可见缺口并真机验收），再进入新资产/玩法重设计**；设计与复刻混跑会让每项改动失去可对照的参考标准。若要转向设计，应先停下复刻微调并明确新的验收标准。
