@@ -18808,3 +18808,61 @@ PIE 截图：`Saved/Screenshots/LXJ589_pie_login_pp.png`、`LXJ589_pie_select.pn
 
 **下一步**：先决定要不要继续做 01 底部石沿/落花与地面材质（需研究区/源资产证据，不能猜）；选角多角色就座
 是独立玩法/姿势任务；最终编辑器已恢复 `L_ReplicaMap17` 默认观察位（8950,-6200,3900 yaw 0 pitch -2）。
+
+## 632. LXJ-590 完成：角色场景 103 arch UV-V 复核 —— 103_light00 判反改 raw，9 组继承 flip_v 降级 default_unverified（2026-12-27）
+
+**日期**：2026-12-27 17:10（Asia/Shanghai）
+
+## 结论
+
+- **根因**：LXJ-580 把余下 11 个 103 arch 材质组的 raw/flip_v 对色，验收用的却是同一份 flip_v 资产的 PIE 截图——资产错时会自证没错（循环验证）。角色创建/选角里 `103_light00` 的 flip_v 让大柱采到贴图暗部发黑、桌凳采到橙木；固定客户端原作 05/07 是橙木大柱 + 深色木桌凳。
+- **修复**：`103_light00` 改 raw。`Tools/prepare_creation_scene103_arch.py` 的 `RAW_UV_SLUGS` 加 `103_light00`（现 9 个）；`Assets/Map/scene103/103_arch_uv_orientation.json` 该组 transform=raw、status=verified，证据来自原作 05/07 + 固定 103.stm 射影/固定贴图预测；其余 9 个继承 flip_v 降级 `default_unverified`（`103_daco01`, `103_floor00`, `103_floor01`, `103_pillar02`, `103_wall01`, `103_wall02`, `54_nanju_water00`, `store_02`, `wall_inn_04`）。未做无依据翻转，也没有把未验组说成已验证。
+- **重导/重建**：编辑器内单资产 pilot `--reimport-arch 103_light00` 替换 `SM_LZ_103C_103_LIGHT00`；之后重建 `L_CharMake` / `L_CharSelect` / `L_Login`。
+- **画面验收**：PIE 修复后 `LXJ590_pie_charmake_raw.png` 为橙木大柱 + 深色桌凳，`LXJ590_pie_select_raw.png` 为深色桌凳 + 橙木柱/灯 + 金木楼梯；与 `Docs/reference/login_flow/05_char_select.png`、`07_charmake_male.png` 对照。`LXJ590_pie_login.png` 登录外景无回归。
+- **Shipping**：改后重烤（`Tools\Package.ps1 -Config Shipping` exit 0；FULL COOK 0 error/0 warning，exe 165.0 MB），`check_package_freshness.py` → `PACKAGE FRESH`（17:02:18 对 16:58:40）。真启动 Shipping 截到登录界面 `Saved/Screenshots/LXJ590_shipping_login.png`。
+- **未走完的一步**：Shipping 内从登录点进角色创建未完成——CUA 窗口点击被游戏忽略，键盘 Tab 只动列表，系统鼠标审批超时（未再重试）。所以 Shipping 包内的选角/创建画面是**未直接目视**；已验的是 PIE 画面 + 包内资产已按新源重烤 + 启动器链路正常启动到登录。
+
+## 改动文件
+
+- `Tools/prepare_creation_scene103_arch.py`：`RAW_UV_SLUGS` += `103_light00`，导出说明更新。
+- `Assets/Map/scene103/103_arch_uv_orientation.json`：light00 raw/verified；9 组降 `default_unverified`（保留 LXJ-580 历史注记并标明循环证据）。
+- `Assets/Moxiang/ue_import/creation_scene103_arch/103_light00.gltf`、`Assets/Map/scene103/103_arch_colors.json`：导出器重生。
+- `Docs/SKILL-MAP-RECON.md`：103 arch UV 段同步本轮口径与门禁期望。
+- `Docs/UE5-Gotchas.md`：新增 **#162**「UV-V 方向不能拿“当前 PIE 截图”自证（循环验证）」。
+- `Docs/workflow/lessons.json`：新增 L152（`UV-V 方向验收不能拿当前 PIE 渲染自证`，area=character，evidence-level=measured，status=documented）。
+- `Docs/tasks/LXJ-590-frontend-103-uv-v-recheck.md`：完成卡与结果。
+- 内容资产：编辑器里保存了 20 个 `SM_LZ_103C_*`（重建/重导后的脏标记保存）；三张关卡 `.umap` 由重建脚本保存；Shipping 包重烤。
+
+## 可复制验证与期望
+
+```bash
+# 固定数据审计 + 门禁 + 教训
+& 'C:\Program Files\Git\bin\bash.exe' -c "source Tools/env.sh && py Tools/audit_data.py && py Tools/retro.py check && py Tools/harvest_skill.py --check"
+# 期望：inputs 11/11 match；outputs 115/115 hashes match；skill doc matches FIXED_PAYLOAD_17；lessons ... ；class register is up to date
+py Tools/audit_arch_uv.py
+# 期望：ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9)
+py Tools/check_package_freshness.py
+# 期望：PACKAGE FRESH
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh
+# 期望：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+py Tools/preflight.py
+# 期望：PREFLIGHT: ready
+```
+
+- 编辑器：2026-12-27 16:59 用 `py Tools/editor_restart.py --action close --reason "...LXJ-590..."` 关闭（`保存内容` 对话框默认「保存选中项」保存了 20 个 SM_LZ_103C_*）；17:06 `Tools\EditorGuard.ps1 -Action restart` 重新拉起 + `Tools\SetupLayout.ps1`；当前 pid 11784，MCP=True，EditorGuard check healthy。当前关卡已回 `L_ReplicaMap17`，视口相机 = (8950,-6200,3900) yaw 0 pitch -2（`Saved/AgentScratch/lxj590_check_view.py` 实测）。
+- 关键临时脚本（都在 `Saved/AgentScratch/`，不入库）：`lxj590_downgrade_registry.py`、`lxj590_reimport_light00.py`、`lxj590_rebuild_charmake.py`、`lxj590_rebuild_select.py`、`lxj590_rebuild_login.py`、`lxj590_check_view.py`；PIE/Shipping 验收截图见 `Saved/Screenshots/LXJ590_*.png`。
+
+## 下一步候选（按 current.json）
+
+1. **character**：登录外景 01 仍缺原作底部石沿/满铺落花，地面贴图偏白粉（LXJ-589 只校曝光未改材质），需 103/97 源证据再动。
+2. **character**：`L_CharSelect` 运行时就 1 名站立角色，原作是 4 名就座；07 缺前景木栏杆与更多灯笼细节（独立功能）。
+3. **character**：LXJ-588 余留助手气泡文字、检测禁用、取消/预填、账号/二级密码/更新器。
+4. **character**：如需 Shipping 内完整走 登录→选角→创建 三屏，请人手动点一遍或后续接可用的游戏内自动化（本轮系统鼠标审批超时，未重试）。
+5. **map_rebuild**：97 arch STM 18 组和 37 STM 105 档 TGA 仍未逐档视觉复验；17 图只验到首屏。
+6. **audio**：audio 运行时尚 blocked（LXJ-563 只落数据表）。
+
+## 盲区
+
+- 只测了 PIE 画面（编辑器浮动 PIE）与 Shipping 登录首屏；Shipping 内选角/创建未直接目视，不宣称 Shipping 内已目视验证。
+- `103_light00` 之外的 9 组旧结论已降级但没有逐组重新实测；`103_pillar02` 等仍可能存在朝向问题，需要独立真源（原作/固定客户端数据）逐组补证，不能拿当前 PIE 颜色反推。
+- 只改了 `103_light00`，未改相机/UI/光照/角色网格/材质图/测试阈值。
