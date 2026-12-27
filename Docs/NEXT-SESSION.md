@@ -19089,3 +19089,47 @@ git diff --check
 4. **verification**：Shipping 真启动人工流程验收（当前 CUA 游戏点击限制导致未直接目视）。
 5. **audio**：继续解除 audio runtime blocked（已有数据表）。
 6. 参考相似度类差异（2D 前景栏杆、更多灯笼、4 名就座、写实还原参考）降级为非功能项，除非影响可玩性或原型完整性。
+
+## 637. LXJ-595 完成：创建角色固定相机重解、人物落清空过道、103_pillar02 栏杆翻回 raw（2026-12-27）
+
+### 一、本轮目标与根因
+
+owner 2026-12-27 指出：人物位置两轮未改对、前景栏杆贴图也不对，要求认真复刻。复盘有两处根因：
+
+1. **人物落点错误**：`CHAR_SPOT=(3660,-1992,0)` 与一张前景凳子（`table18` 腿/座）几乎重叠；`LXJ-593` 只把相机写死、将角色移到 `(3632,-1954)`，结果屏幕人物偏左且与凳子穿插。
+2. **相机求解错了比例公式**：旧拟合把 `FOV` 当 1440×900 当前视口水平 FOV；实测 UE 5.8 在 16:10 视口仍按 16:9 基准保持**垂直 FOV**（`fy = H/(2*tan(fov/2)*9/16)`）。用 `pc.project_world_to_screen` 实测脚底 `(696,833.3)`、头顶 `(694.6,182.6)` 对照后证实旧离线预测整体偏大约 11%。修正后重解相机并与 PIE 1440×900 截图核对。
+3. **栏杆贴图**：`103_pillar02` 仍为继承 `flip_v`（LXJ-580 循环验证遗留，状态 `default_unverified`）。创建角色前景粗木栏杆 `103_pillar02/Fence27` 取 raw 时是连续亮金色木纹，flip_v 时呈暗棕、竖向纹理错乱；`L_CharSelect` 楼梯栏杆/木架也在 raw 下变为与参考 05 一致的暖金色。
+
+### 二、改动（已提交 `39ac6ef`）
+
+- `Source/LingXuJie/LXJCharMakePawn.cpp::ApplyCamera`：不再每帧按 bounds 自动取景，写死求解相机：`FixedCameraLocation=(3432.67,-1376.95,188.33)`、`FixedCameraPitch=-8.724°`、`FixedCameraYaw=-69.04°`、FOV `44.39°`；保留预览 bounds 日志。
+- `Source/LingXuJie/LXJFrontEndModes.cpp::StartPlay`：同步 `OrbitYaw=-69.04f`、`OrbitPitch=-8.724f`。
+- `Tools/build_creation_scene.py`：`CHAR_SPOT` 改 `(3625,-1895,0)`（清空过道，距最近桌凳 >60cm，16:10 投影脚底/头顶约 `(654,835)`/`(667,255)`）；同步编辑器相机 eye/target 与 `charmake_scene_check.py::SPOT`、文档字符串。
+- `103_pillar02` 加入 `Tools/prepare_creation_scene103_arch.py` 的 `RAW_UV_SLUGS`；`Assets/Map/scene103/103_arch_uv_orientation.json` 记 `103_pillar02` raw/verified + 证据；重生成 `Assets/Moxiang/ue_import/creation_scene103_arch/103_pillar02.gltf`、`103_arch_colors.json`。
+- 单资产重导 `SM_LZ_103C_103_PILLAR02`（pilot 规模，编辑器内）；重建 `L_CharMake`、`L_CharSelect`、`L_Login` 全 PASS。
+- 文档：`Docs/SKILL-MAP-RECON.md`（103 arch 段 raw=10/verified=12/unverified=8，并记栏杆证据）、`Docs/UE5-Gotchas.md` #162 期望更新 + 新增 #163（16:10 FOV 公式）、`Docs/workflow/lessons.json` L155（实测教训，documented）。
+
+### 三、验证与证据
+
+- 1440×900 对照：参考客户区（从 `Docs/reference/login_flow/07_charmake_male.png` 对齐出的 `Saved/AgentScratch/lxj595_ref_client_grid.png`）与当前 PIE（`Saved/Screenshots/LXJ595_pie_pillar02_raw.png`，1442×932 窗口，客户区 1440×900），以及直接 1440×900 `-game` 实拍 `Saved/Screenshots/LXJ595_game_1440x900_after.png`（同一 `L_CharMake`、同一 1440×900 客户区）：
+  - 人物：从原先压在凳子上/偏左 → 现在站清空过道，双脚无凳腿穿插；头/脚比例与原作接近（蓝袍默认模型身高略矮于原作红金甲模型，是已验证的默认外观差异，不换模型）。
+  - 栏杆：前景 `Fence27` 从完全在画面下外 → 现在从底边斜穿右下，呈连续亮金色木纹；与参考 07 的右下粗木栏杆构图一致（参考为原游戏 2D 前景层与 3D 混合，我们的是 3D 几何入画，位置/色相相符，不声称像素级完全重合）。
+  - 相机：`CAMERA_AFTER=(3432.67,-1376.95,188.33)` 匹配 PIE 实测；立柱/桶/桌/栏杆等 8 个地标重投影残差中位约 5px（柱基/桶顶 13–22px，来自手工像素量测与 UV/贴图差异，非求解发散）。
+- 构建检查：`bash Tools/uepy.sh Tools/charmake_scene_check.py` -> `CHARMAKE_SCENE: PASS failures=0 actors=65`；`select_scene_check.py` -> `SELECT_SCENE: PASS failures=0`；`login_scene_check.py` -> `LOGIN_SCENE: PASS failures=0`。
+- 门禁：`py Tools/audit_arch_uv.py` -> `ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`；`py Tools/audit_data.py` -> inputs 11/11, outputs 115/115, skill doc matches FIXED_PAYLOAD_17；`py Tools/retro.py check` -> lessons 155, RESULT OK；`py Tools/harvest_skill.py --check` -> up to date；`bash Tools/log_scan.sh` -> RESULT: 0；`bash Tools/audit_tooling.sh` -> RESULT: clean；`py Tools/preflight.py` -> PREFLIGHT: ready。
+- Shipping：`Tools\Package.ps1 -Config Shipping` exit 0；`py Tools/check_package_freshness.py` -> `PACKAGE FRESH`（paks 18:57:48，newest input 18:55:21）。
+- 视觉证据：`Saved/Screenshots/LXJ595_pie_pillar02_raw.png`、`Saved/Screenshots/LXJ595_pie_select_pillar02_raw.png`、`Saved/Screenshots/LXJ595_game_1440x900_before.png`（修复前）、`Saved/Screenshots/LXJ595_pie_fit2_spot3625.png`（栏杆改前位置已改）、`Saved/AgentScratch/LXJ595_raw_vs_ref.png`（上下对照）。
+
+### 四、偏差与风险（盲区如实写明）
+
+- **真实 Shipping 内创建角色界面未直接目视**：Shipping 默认进登录；带地图 URL/`-log` 启动仍停在登录界面；CUA `app.activate()` 报 `FOREGROUND_DENIED`，普通窗口点击游戏不响应，系统输入审批通道不可用。已改用同工程编译的 `UnrealEditor.exe ... -game /Game/Maps/L_CharMake -windowed -ResX=1440 -ResY=900` 直接目视并截图 1440×900 创建角色（`Saved/Screenshots/LXJ595_game_1440x900_after.png`），且已确认 Shipping cook 新鲜；但不把 Shipping 内创建/选角界面写成已直接目视。
+- 材质/UV：仅改 `103_pillar02`；其余 8 组仍 `default_unverified`（`103_daco01`、`103_floor00`、`103_floor01`、`103_wall01`、`103_wall02`、`54_nanju_water00`、`store_02`、`wall_inn_04`），不在本轮宣称已修。
+- 角色默认蓝袍轻罗衣 23000（LXJ-511 已验证默认）；参考红金甲是另一套装扮，不改。
+- 画面是原型复刻参考；按 owner 新方向（D28/D29），后续优先功能/流程/可替换资产，不再以像素级还原为验收。
+- `103_pillar02` raw 依据是 07 栏杆 + 05 楼梯栏杆的视觉/结构证据；flip_v 只以 PIE 自证不再采信。编辑器已恢复默认 `L_ReplicaMap17` 与 `(8950,-6200,3900) yaw 0 pitch -2`。
+
+### 五、下一步建议
+
+1. 如需在真实 Shipping 内目视创建界面：由人在登录窗口手动点「连接」进入；进入后对照 `Saved/Screenshots/LXJ595_pie_pillar02_raw.png` 复核。
+2. 逐项重验剩余 8 组 `default_unverified`（先拉全类清单 + 每项证据/门禁），优先 `103_floor00/01`、`103_wall01/02`、`wall_inn_04`（在创建/选角房间可见）。
+3. 按 D28/D29 推进可玩垂直切片：17/19 图、战斗/掉落/升级/商店 UI；或做数据驱动资产替换管线。不要再为“像不像”加像素级工时。

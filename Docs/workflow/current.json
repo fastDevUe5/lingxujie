@@ -2,46 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-595 进行中：创建角色固定相机按 07 地标重解、人物落到清空过道 (3625,-1895)、103_pillar02/Fence27 flip_v→raw；三场景已重建，待 Shipping 重烤和最终门禁。",
+  "status": "done",
+  "phase": "LXJ-595 完成：创建角色相机按 1440×900 实测地标重解并写死，人物移到清空过道 (3625,-1895)，103_pillar02/Fence27 改 raw（连续金色栏杆）；三场景重建、PIE 与 -game 1440×900 目视、Shipping 重烤 PACKAGE FRESH；真实 Shipping 内创建界面未直接目视（已如实记录盲区）。",
   "last_completed": {
-    "id": "LXJ-594",
-    "file": "Docs/tasks/LXJ-594-prototype-oriented-principles.md",
-    "commit": "bf68555",
-    "summary": "LXJ-594：owner 2026-12-27 明确「像不像原作其实并不重要，目的是低成本高效开发并且无版权风险」并同意写入 DECISIONS、工作流规则和当前计划。已完成：DECISIONS D18/D20 修订并新增 D28（原型导向验收：功能/性能/成本/可复用可替换/来源风险，不看像不像；默认停止像素级画面/镜头还原）与 D29（原型素材隔离、来源/授权/替换登记、发行包禁用原作/未授权素材，明确不保证法律零风险）；AGENTS 新增「产品目标与原型边界」工作规则；PLAN 改为原型开发计划 v5 并调整六段/完成定义/当前状态指针。未改代码/资产/关卡。已在 NEXT-SESSION 记录能力边界：对可控工程里程碑有较高把握，但不能保证单独完成整款商业级3D游戏，需 owner 决策、真人试玩/QA、专业美术与法律审核。",
-    "verified": "git diff --check clean; py Tools/preflight.py -> PREFLIGHT: ready; docs checked: Docs/DECISIONS.md contains D28/D29 and revised D18/D20; AGENTS.md contains section 产品目标与原型边界; Docs/PLAN.md title 原型开发计划 v5 and updated acceptance/DoD; no code/content changes in this block; editor left on L_ReplicaMap17 default view from LXJ-593. 盲区：素材来源/授权/替换的机器化台账与发布门禁尚未建立；未做法律意见/零风险保证。"
-  },
-  "next_task": {
     "id": "LXJ-595",
     "file": "Docs/tasks/LXJ-595-charmake-character-spot-and-railing.md",
-    "objective": "修复创建角色人物压在凳子上与前景木栏杆贴图方向：固定相机按原作 07 地标求解，人物移到清空过道，103_pillar02 改 raw；三前端场景重建、PIE 对照并重烤 Shipping 验证。"
+    "commit": "39ac6ef",
+    "summary": "LXJ-595：修复 owner 点名的创建角色核心问题。旧机位每帧自动取景且角色 (3632,-1954) 与前景凳子穿插；重新用 UE 16:10 垂直 FOV 公式标定后按 1440×900 参考地标拟合，固定相机写死 (3432.67,-1376.95,188.33) yaw -69.04 pitch -8.724 FOV 44.39，角色移到清空过道 (3625,-1895)。103_pillar02 从继承 flip_v 改 raw（07 前景栏杆由暗棕错纹变连续金色木纹；05 楼梯栏杆同步正确），登记表 raw=10 verified=12 default_unverified=8，重生成 glTF、单资产重导 SM_LZ_103C_103_PILLAR02，重建 L_CharMake/L_CharSelect/L_Login 全 PASS。补 gotcha #163（16:10 FOV 公式）+ retro L155，文档同步；Shipping 重烤 exit0、PACKAGE FRESH；1440×900 -game 与 PIE 直接目视。真实 Shipping 登录后因 Windows 前台拒绝/输入不可用未直接目视创建界面，不宣称已验。",
+    "verified": "char/sel/login_scene_check -> PASS failures=0; audit_arch_uv -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=10; verified=12; default_unverified=8); audit_data -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; retro check RESULT: OK (155 lessons); harvest_skill --check up to date; log_scan RESULT: 0; audit_tooling RESULT: clean; preflight PREFLIGHT: ready; check_package_freshness -> PACKAGE FRESH; PIE 1440×900 screenshot LXJ595_pie_pillar02_raw.png and -game 1440×900 screenshot LXJ595_game_1440x900_after.png show aisle character + golden foreground rail; EditorGuard healthy, editor L_ReplicaMap17 default view restored."
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "workflow",
-      "reason": "建立原型素材来源/授权/可替换状态清单与发布前门禁（DECISIONS D29）；目前只有原则，尚无机器化台账。"
-    },
-    {
       "scope": "character",
-      "reason": "按原型导向完成可玩垂直切片闭环：17/19 图、战斗/掉落/拾取/升级/6 块 UI，按功能/性能/可替换验收，不以像不像原作为标准。"
-    },
-    {
-      "scope": "engineering",
-      "reason": "数据驱动配置与资产批量替换管线，优先降低换皮/新内容开发成本（owner 的低成本高效目标）。"
+      "reason": "逐项重验剩余 8 组 103 arch UV（103_daco01/103_floor00/103_floor01/103_wall01/103_wall02/54_nanju_water00/store_02/wall_inn_04）为 default_unverified；要验证就按参考+固定源逐项收口，不为像不像硬调。"
     },
     {
       "scope": "verification",
-      "reason": "Shipping 真启动人工流程验收；当前 CUA 游戏点击被忽略/系统输入审批超时，Shipping 内创建与选角未直接目视。"
-    },
-    {
-      "scope": "audio",
-      "reason": "audio 运行时尚 blocked；LXJ-563 只落数据表。"
+      "reason": "真实 Shipping 内创建/选角流程未直接目视：登录需人工点连接或解决输入通道；验证时对照 LXJ595_pie_pillar02_raw.png。当前 Shipping 仍停在登录（测试实例已关）。"
     },
     {
       "scope": "character",
-      "reason": "参考相似度类差异（2D 前景栏杆、更多灯笼、4 名就座、写实还原）降级为非功能参考项，仅当影响可玩性或原型完整性时处理。"
+      "reason": "按 D28/D29 原型优先：推进 17/19 图、战斗/掉落/升级/商店 UI 等可玩垂直切片；优先功能和可替换资产，不把像素级还原当验收。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：先解决核心问题，人物位置不正确两轮没改进，栏杆贴图也不对；20 年前的老游戏，请认真复刻。本轮只做有证据的核心修复：相机按地标重解、人物移到清空过道、栏杆 103_pillar02 flip_v→raw；不改未验证组，不把蓝袍默认换成红金甲；最终须真实客户端验证并如实说明盲区。"
+  "owner_instruction": "owner 2026-12-27：先解决核心问题，人物位置不正确两轮没改进，栏杆贴图也不对；20 年前老游戏，请认真复刻。本轮按证据修相机/人物落点/栏杆 UV，并完成重建与 Shipping 重烤；不宣称未目视的 Shipping 内界面，不扩大范围。"
 }
