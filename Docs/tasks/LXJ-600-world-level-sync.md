@@ -83,6 +83,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交 `<工作提交短号>`；验收：`build_all --skip-level Succeeded`、`run_tests.sh completed=24 failed=0 ALL TESTS PASSED`、PIE 45→46 写回/存档/重载/标签/再入世界全部 `LXJ600_PROGRESS: PASS`；`log_scan RESULT: 0`、`preflight PREFLIGHT: ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK`。
+- 提交：工作提交 `0c59786`；验收：`build_all --skip-level Succeeded`、`run_tests.sh completed=24 failed=0 ALL TESTS PASSED`、PIE 45→46 写回/存档/重载/标签/再入世界全部 `LXJ600_PROGRESS: PASS`；`log_scan RESULT: 0`、`preflight PREFLIGHT: ready`、`audit_tooling clean`、`audit_data matches FIXED_PAYLOAD_17`、`harvest_skill up to date`、`retro check OK`。
 - 偏差与风险：PIE 用现有选中角色 陈掌柜（45→46）而非新种 5 级角色；未实测旧版缺 `Level` tag 二进制 `.sav` 迁移；未重打包/未目视 Shipping；测试存档已还原，编辑器留在 `L_ReplicaMap17` 默认相机。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 642 节 / `Saved/AgentScratch/lxj600_*`、`Saved/scratch/lxj600_*`
