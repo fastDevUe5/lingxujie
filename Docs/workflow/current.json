@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-596 完成：L_CharSelect 默认场景常驻 4 名就座客人（左桌女、前桌男、右桌男、右后桌男），用 CN2025 创建骨架 rig 导出的实测玩家坐姿 m290/m294/m298/w290，独立 SelectGuest tag，不影响 5 槽选择逻辑；PIE 直接目视正常坐姿，Shipping 已重烤 PACKAGE FRESH（未在真实 Shipping 内直接目视，已记录盲区）。",
+  "status": "in_progress",
+  "phase": "LXJ-597 进行中：选角改为真实名册驱动；已清理硬编码 4 名环境客人并修正蓝袍男中央席/凳面高度；正在补验收、文档与收尾。",
   "last_completed": {
     "id": "LXJ-596",
     "file": "Docs/tasks/LXJ-596-select-seated-patrons.md",
@@ -11,7 +11,11 @@
     "summary": "为原作 05 选角场景新增 4 名就座客人。调研确认固定 CN2025 Character.pak 中 m290/m294/m298/w290/m136/w294 是实测坐姿；首版用 legacy 23000,m_hand01,27000 骨架导出后绑到 SK_CreationBase 四肢炸开，改为按 CN2025 profile --rig m_body01/w_hair01 导出并导入现有 SK_CreationBase/W Skeleton 后正常。新增 Tools/prepare_seated_anims.py、Tools/build_seated_anims.py 与 AnimCN 6 条动画资产；LXJFrontEndModes.cpp 新增 SELECT_GUEST_SPECS/SpawnSelectGuests，4 名客人常驻于 L_CharSelect（默认蓝袍+不同发型/脸/性别/座位/朝向），不进入 SelectChar 清理与槽位计数；DefaultGame.ini AlwaysCook Seated。Live Coding 对静态 ClipPath 表不刷新，最终以完整链接重启后的编辑器 PIE 验证，日志四条 guest spawn 均为 AnimCN 路径。补 Docs/SKILL-MAP-RECON、gotchas #164/#165、lessons L156/L157；选角场景检查、preflight、log_scan、audit_tooling、data/skill 审计均过；Shipping exit0 + PACKAGE FRESH；编辑器恢复 L_ReplicaMap17 默认视角。",
     "verified": "prepare_seated_anims.py -> SEATED_ANIMS: PASS (6 clips from fixed Character.pak, walked=7102); build_seated_anims.py -> SEATED_IMPORT: PASS expected=6 missing=[] wrong_skeleton=[]; select_scene_check.py -> SELECT_SCENE: PASS failures=0 actors=62; PIE LXJ596_pie_select_guests_final.png shows 4 seated guests, log 4 SELECT: guest spawn AnimCN/...; audit_data inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; retro check RESULT: OK (157 lessons); harvest_skill --check up to date; log_scan RESULT: 0; audit_tooling RESULT: clean; preflight PREFLIGHT: ready; Package Shipping exit 0; check_package_freshness -> PACKAGE FRESH (paks 19:52:41 vs newest input 19:49:53 by 2.8 min); EditorGuard healthy pid19556, L_ReplicaMap17 287 actors, camera 8950,-6200,3900 yaw0 pitch-2 default view."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-597",
+    "file": "Docs/tasks/LXJ-597-select-roster-seated-characters.md",
+    "objective": "把 L_CharSelect 的就座角色改为真实 5 槽名册驱动，修正中央蓝袍男位置、凳面高度/朝向与旧选角逻辑矛盾，并验证空名册/4 名角色/PIE 检查。"
+  },
   "next_candidates": [
     {
       "scope": "verification",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27 发来原作选择角色截图并说：这次做得相当好，人物再加几个看，这是原作的选择角色场景截图，分析后复刻看看。本轮聚焦在 L_CharSelect 加入多名就座客人，不改旧创建场景/UV 基线，不宣称未目视的 Shipping 内画面。"
+  "owner_instruction": "owner 2026-12-27 反馈上一版选角画面看起来不对，要求检查是否没有复刻正确、忽略了逻辑或旧毛病没处理。本轮据此审查：上一版硬编码 4 名环境客人绕过了真实 5 槽名册、空名册也出人，且中央蓝袍男位置/坐姿与参考不符；本轮改为真实名册驱动并修复相关逻辑。"
 }

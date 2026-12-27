@@ -2735,3 +2735,17 @@ PIE 实测相机 `(3429.81,-1474.86,167.02)` yaw -66.37 pitch -10.3 FOV 44.39 �
 （Interchange `import_only_animations=True`、指定现有 `SK_CreationBase_Skeleton` /
 `SK_CreationBaseW_Skeleton`、`try_auto_select_skeleton=False`），产物在
 `/Game/Moxiang/Skeletal/Seated/AnimCN` 且 `AlwaysCook`。不要新建独立 legacy 骨架。
+
+## 166. 有状态选角界面不能另造“环境客人”绕过真实名册
+
+**实例（2026-12-27 LXJ-596 → LXJ-597）**：LXJ-596 为了让画面“看起来有 4 人”，在 `L_CharSelect` 里
+硬编码 `SpawnSelectGuests` 生成 4 个 `SelectGuest`，与 `ULXJFlowSubsystem` 的 5 槽名册无关：
+空名册时右面板 5 槽为空却仍有 4 人就座，名册角色数/性别/外观变化也不影响这些人；还另造了一个
+站立 `SelectChar` 占位角色，与名册角色重复。owner 反馈“好像不对，是否忽略了逻辑”。
+**正确做法**：就座演员数量与外观必须来自 `Flow->GetCharacterCount()` / `GetCharacterAt(i)`；
+空名册为空场；每个名册 entry 一组 base+hair+face；座位表只决定第 i 个槽坐哪里，不能独立决定人数；
+删掉旧占位角色的生成/检查。运行时检查要覆盖 `seats=0 roster=0 actors=0` 与 4 人名册
+`seats=4 roster=4 actors=12` 两态。真实名册测试可通过 PIE Python 调
+`unreal.LXJFlowSubsystem.get(world).commit_character(def)`；测试存档（`Saved/SaveGames/LXJCharacters.sav`）
+验证后必须删除，不能留给用户。`SelectCharacter`/`GetCharacterCount` 是普通 C++ 成员，Python 不可见；
+不要据此写成 C++ 缺失。

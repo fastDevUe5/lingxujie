@@ -574,11 +574,14 @@ namespace
 	const TCHAR* SELECT_CHAR_HAIR_TAG = TEXT("SelectCharHair");
 	const TCHAR* SELECT_CHAR_FACE_TAG = TEXT("SelectCharFace");
 	const TCHAR* SELECT_CHAR_WEAPON_TAG = TEXT("SelectCharWeapon");
-	// LXJ-596: the inn's seated patrons are ambient scene actors, independent of the five roster
-	// slots. They carry their own tag so the slot-switch cleanup and the roster check (which own the
-	// SelectChar* tags) do not treat them as the selected player character.
-	const TCHAR* SELECT_GUEST_TAG = TEXT("SelectGuest");
-	const TCHAR* SELECT_GUEST_BASE_TAG = TEXT("SelectGuestBase");
+	// LXJ-597: the seated people in the hall are the committed roster itself, one actor assembly per
+	// occupied character slot. The five seats below are fixed stage furniture positions; they no
+	// longer carry fake character definitions, hair/face ids or clips. An empty roster leaves the
+	// seats empty. The old single standing SelectChar actor was the pre-LXJ-596 placeholder and is
+	// now only cleaned up, never spawned.
+	const TCHAR* SELECT_GUEST_TAG = TEXT("SelectGuest");          // any seated character actor
+	const TCHAR* SELECT_GUEST_BASE_TAG = TEXT("SelectGuestBase"); // only the body of a seated character
+	const TCHAR* SELECT_SEAT_CLIP_PREFIX = TEXT("SelectSeat");
 	// Idle clip of the character's own motion list (man.chx / woman.chx slot 1, m001/w001). The
 	// creation screen's weapon stances are specific to CCharMake (LXJ-515) and not used here.
 	const TCHAR* PART_BASE_DEFAULT_CLIPS[SEX_COUNT] = {
@@ -595,7 +598,8 @@ namespace
 
 	bool IsSelectCharActor(const AActor* Actor)
 	{
-		return Actor && Actor->ActorHasTag(FName(SELECT_CHAR_TAG));
+		return Actor && (Actor->ActorHasTag(FName(SELECT_CHAR_TAG))
+			|| Actor->ActorHasTag(FName(SELECT_GUEST_TAG)));
 	}
 
 	ASkeletalMeshActor* FindSelectCharBase(UWorld* World)
@@ -616,100 +620,60 @@ namespace
 
 	float FacingYawToward(const FVector& From, const FVector& Target);
 
-	struct FSelectGuestSpec
+	struct FSelectSeatSpec
 	{
-		FVector Seat;        // top-centre of the stool cushion in the 103 left inn room
-		FVector LookAt;      // table centre the guest sits at
-		int32 Sex;
-		int32 Hair;
-		int32 Face;
-		float ActorZ;        // roots the seated pose with the pelvis on the 39-51 cm stool
-		float HeightScale;
-		const TCHAR* ClipPath;
+		FVector Seat;       // fixed stage position in the 103 inn hall (floor x/y)
+		FVector LookAt;     // table centre, ignored when bFaceCamera is true
+		float SeatTopZ;     // 50.85 for the blue-cloth stools; 0 for the centre floor seat
+		bool bFaceCamera;   // centre blue-clad guest faces the selection camera
+		const TCHAR* MaleClip;
+		const TCHAR* FemaleClip;
 	};
 
-	// LXJ-596: the 103.stm left room contains six blue-cloth stools (Box66676/77/80/84/85/86,
-	// top z=51). Four of them are used here; the front-left Box66684 stays empty as in reference 05.
-	// Each guest faces the centre of its own table (table24 / table00), so their backs/fronts follow
-	// the room instead of all facing the camera. Clips are the measured seated motions from the
-	// player's man.chx/woman.chx set (m290/m294/m298/w290): torso upright, thighs horizontal,
-	// pelvis about 42 cm above the feet. They were exported on the CN2025 creation rig (m_body01 /
-	// w_hair01, 96 joints) and imported onto SK_CreationBase_Skeleton / SK_CreationBaseW_Skeleton.
-	// The directory /Game/Moxiang/Skeletal/Seated/AnimCN is always cooked (DefaultGame.ini).
-	const FSelectGuestSpec SELECT_GUEST_SPECS[] = {
-		// 左桌：女性，面向桌心（参考05 左桌黄衣女）
-		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), SEX_FEMALE, 1, 0, 80.f, 0.97f,
+	// LXJ-597: the 103.stm left room contains six blue-cloth stools. Box66685/66680/66677 are the
+	// three occupied stools in reference 05, the blue robed man sits in the aisle between the
+	// tables, and Box66684/66686 stay empty in the four-character view. Roster entries (compactly
+	// indexed) map to those four reference places first; a fifth entry uses the back-right stool
+	// Box66676 (2391,-1912).
+	// Clips are the CN2025 player motion list exported on the creation rig:
+	//   m290/w290 = upright seated, hands on knees, knees apart (centre man and front seats)
+	//   m294/w294 = forward-leaning seated, hands on knees (left table / fifth seat)
+	//   m298      = upright leaning back, one arm behind (right table)
+	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
+		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
+		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290") },
-		// 前桌：男性，面向桌心（参考05 前桌男）
-		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), SEX_MALE, 1, 2, 73.2f, 1.00f,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290") },
-		// 右桌：男性，背向镜头坐在桌边（参考05 右桌男）
-		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), SEX_MALE, 2, 4, 73.2f, 1.02f,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298") },
-		// 右后桌：男性，面向镜头一侧（参考05 中后蓝袍男）
-		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), SEX_MALE, 0, 0, 80.3f, 0.99f,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294") },
+		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290") },
+		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
+		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
 	};
 
-	/** LXJ-596: ambient seated patrons in the inn's left room. Always present, with or without a
-	 *  committed roster slot, because the original select screen shows the four created characters
-	 *  sitting in the room behind the five-slot dialog. */
-	void SpawnSelectGuests(UWorld* World)
+	/** LXJ-597: the CN2025 seated clips keep the pelvis about 34.2 cm below the actor root and the
+	 *  feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about 8 cm above the
+	 *  cushion; the centre pose (no stool in reference) is fit at 73.2 cm so its feet stay on the
+	 *  floor. Height scaling is limited to 0.9..1.1, so in all cases the stool pose keeps the pelvis
+	 *  above the cushion and the feet above the floor instead of sinking the body into the seat. */
+	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale)
 	{
-		if (!World)
+		if (Spec.SeatTopZ <= 1.f)
 		{
-			return;
+			return 73.2f * HeightScale;
 		}
-		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
-		{
-			if (It->ActorHasTag(FName(SELECT_GUEST_TAG)))
-			{
-				return;
-			}
-		}
-		for (const FSelectGuestSpec& Spec : SELECT_GUEST_SPECS)
-		{
-			const float Yaw = FacingYawToward(Spec.Seat, Spec.LookAt);
-			const FRotator SpawnRotation(0.f, Yaw, MODEL_ROLL);
-			const FVector Location(Spec.Seat.X, Spec.Seat.Y, Spec.ActorZ);
-			ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Spec.Sex], Location,
-				SpawnRotation, nullptr, Spec.ClipPath);
-			if (!Base || !Base->GetSkeletalMeshComponent())
-			{
-				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: guest base missing (sex=%d clip=%s)"),
-					Spec.Sex, Spec.ClipPath);
-				continue;
-			}
-			Base->Tags.Add(FName(SELECT_GUEST_TAG));
-			Base->Tags.Add(FName(SELECT_GUEST_BASE_TAG));
-			USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
-			const FVector PartScale(1.f, Spec.HeightScale, 1.f);
-			BasePose->SetRelativeScale3D(PartScale);
+		return Spec.SeatTopZ + 8.f + 34.2f * HeightScale;
+	}
 
-			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Spec.Sex][Spec.Hair],
-				Location, SpawnRotation, BasePose, nullptr);
-			if (HairActor)
-			{
-				HairActor->Tags.Add(FName(SELECT_GUEST_TAG));
-				if (HairActor->GetSkeletalMeshComponent())
-				{
-					HairActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
-				}
-			}
-			ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Spec.Sex][Spec.Face],
-				Location, SpawnRotation, BasePose, nullptr);
-			if (FaceActor)
-			{
-				FaceActor->Tags.Add(FName(SELECT_GUEST_TAG));
-				if (FaceActor->GetSkeletalMeshComponent())
-				{
-					FaceActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
-				}
-			}
-			UE_LOG(LogTemp, Log,
-				TEXT("[LingXuJie] SELECT: guest spawn sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f clip=%s"),
-				Spec.Sex, Spec.Hair, Spec.Face, Location.X, Location.Y, Location.Z, Yaw, Spec.ClipPath);
-		}
+	FName SelectSeatTag(int32 SeatIndex, const TCHAR* Part)
+	{
+		return FName(*FString::Printf(TEXT("%s_%d_%s"), SELECT_SEAT_CLIP_PREFIX, SeatIndex, Part));
 	}
 
 	/** The select scene's camera actor (SelectSceneCamera), or false when none is placed. */
@@ -768,171 +732,87 @@ namespace
 		}
 	}
 
-	/** LXJ-539 / LXJ-540: spawn the selected character at the 103 inn spot.
-	 *  LXJ-566: called whenever the roster revision changes (first tick, slot switch, delete). */
+	/** LXJ-597: spawn every occupied roster slot as a seated person in the 103 inn hall.
+	 *  Called whenever the roster revision changes (first tick, create, slot switch, delete). */
 	void SpawnSelectCharacter(UWorld* World)
 	{
 		if (!World)
 		{
 			return;
 		}
-		// LXJ-596: the inn's four seated patrons are ambient and exist even when the roster is empty;
-		// the selected slot's standing character is an additional, independent actor.
-		SpawnSelectGuests(World);
-		if (FindSelectCharBase(World))
-		{
-			return;
-		}
 		ULXJFlowSubsystem* Flow = ULXJFlowSubsystem::Get(World);
-		if (!Flow || !Flow->HasCharacterDef())
+		if (!Flow || Flow->GetCharacterCount() <= 0)
 		{
 			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: stage empty (no committed character)"));
 			return;
 		}
-		const FLXJCharacterDef& Definition = Flow->GetCharacterDef();
-		const int32 Sex = static_cast<int32>(Definition.Sex) == 1 ? SEX_FEMALE : SEX_MALE;
-		const int32 Hair = FMath::Clamp<int32>(Definition.Hair, 0, HAIR_STYLE_COUNT - 1);
-		const int32 Face = FMath::Clamp<int32>(Definition.Face, 0, FACE_STYLE_COUNT - 1);
-		const int32 Weapon = FMath::Clamp<int32>(Definition.Weapon, 0, 5);
-		const FVector Spot = SelectCharSpot();
-
 		FVector CameraLocation = FVector::ZeroVector;
 		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
-		const float FacingYaw = bCameraFound
-			? FacingYawToward(Spot, CameraLocation)
-			: FacingYawToward(Spot, FVector(1920.f, -1013.f, 420.f));
-		const FRotator SpawnRotation(0.f, FacingYaw, MODEL_ROLL);
-
-		ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Spot, SpawnRotation,
-			nullptr, PART_BASE_DEFAULT_CLIPS[Sex]);
-		if (!Base || !Base->GetSkeletalMeshComponent())
+		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
+		const int32 CharacterCount = FMath::Min(Flow->GetCharacterCount(), SeatCount);
+		for (int32 Index = 0; Index < CharacterCount; ++Index)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: base body missing (%s)"),
-				PART_BASE_MESHES[Sex]);
-			return;
-		}
-		Base->Tags.Add(FName(SELECT_CHAR_TAG));
-		Base->Tags.Add(FName(SELECT_CHAR_BASE_TAG));
-		USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
-
-		ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair], Spot,
-			SpawnRotation, BasePose, nullptr);
-		if (HairActor)
-		{
-			HairActor->Tags.Add(FName(SELECT_CHAR_TAG));
-			HairActor->Tags.Add(FName(SELECT_CHAR_HAIR_TAG));
-		}
-		ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Sex][Face], Spot,
-			SpawnRotation, BasePose, nullptr);
-		if (FaceActor)
-		{
-			FaceActor->Tags.Add(FName(SELECT_CHAR_TAG));
-			FaceActor->Tags.Add(FName(SELECT_CHAR_FACE_TAG));
-		}
-
-		// Weapon: static rows attach to the client's ShowWeapon bone with identity relative transform
-		// (same table and rule as the creation preview, LXJ-509/LXJ-513); 拳 (row 1) is a Leader
-		// Pose follower weighted to the forearms.
-		int32 StaticWeapons = 0;
-		for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
-		{
-			if (Entry.Row != Weapon)
+			const FLXJCharacterDef* Definition = Flow->GetCharacterAt(Index);
+			if (!Definition)
 			{
 				continue;
 			}
-			UStaticMesh* WeaponMesh = LoadObject<UStaticMesh>(nullptr, Entry.Mesh[Sex]);
-			if (!WeaponMesh)
+			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
+			const int32 Sex = static_cast<int32>(Definition->Sex) == 1 ? SEX_FEMALE : SEX_MALE;
+			const int32 Hair = FMath::Clamp<int32>(Definition->Hair, 0, HAIR_STYLE_COUNT - 1);
+			const int32 Face = FMath::Clamp<int32>(Definition->Face, 0, FACE_STYLE_COUNT - 1);
+			const float HeightScale = Definition->HeightScale();
+			const float BuildScale = Definition->BuildScale();
+			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
+			const float Yaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
+				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
+			const FRotator SpawnRotation(0.f, Yaw, MODEL_ROLL);
+			const FVector Location(Spec.Seat.X, Spec.Seat.Y,
+				SelectSeatActorZ(Spec, HeightScale));
+			ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Sex], Location,
+				SpawnRotation, nullptr, ClipPath);
+			if (!Base || !Base->GetSkeletalMeshComponent())
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: weapon mesh missing (%s)"),
-					Entry.Mesh[Sex]);
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: seat %d base missing (sex=%d clip=%s)"),
+					Index, Sex, ClipPath);
 				continue;
 			}
-			UStaticMeshComponent* WeaponComponent = NewObject<UStaticMeshComponent>(Base, FName(Entry.Name));
-			WeaponComponent->SetStaticMesh(WeaponMesh);
-			WeaponComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			WeaponComponent->SetGenerateOverlapEvents(false);
-			WeaponComponent->SetCanEverAffectNavigation(false);
-			Base->AddInstanceComponent(WeaponComponent);
-			WeaponComponent->RegisterComponent();
-			WeaponComponent->AttachToComponent(BasePose, FAttachmentTransformRules::KeepRelativeTransform, Entry.Bone);
-			++StaticWeapons;
-		}
-		ASkeletalMeshActor* KwonActor = nullptr;
-		if (Weapon == PREVIEW_WEAPON_KWON_ROW)
-		{
-			KwonActor = SpawnPart(World, PREVIEW_WEAPON_KWON_MESHES[Sex], Spot, SpawnRotation, BasePose, nullptr);
-			if (KwonActor)
+			Base->Tags.Add(FName(SELECT_GUEST_TAG));
+			Base->Tags.Add(FName(SELECT_GUEST_BASE_TAG));
+			Base->Tags.Add(SelectSeatTag(Index, TEXT("Base")));
+			USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
+			const FVector PartScale(BuildScale, HeightScale, BuildScale);
+			BasePose->SetRelativeScale3D(PartScale);
+
+			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Sex][Hair],
+				Location, SpawnRotation, BasePose, nullptr);
+			if (HairActor)
 			{
-				KwonActor->Tags.Add(FName(SELECT_CHAR_TAG));
-				KwonActor->Tags.Add(FName(SELECT_CHAR_WEAPON_TAG));
+				HairActor->Tags.Add(FName(SELECT_GUEST_TAG));
+				HairActor->Tags.Add(SelectSeatTag(Index, TEXT("Hair")));
+				if (HairActor->GetSkeletalMeshComponent())
+				{
+					HairActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+				}
 			}
-			else
+			ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Sex][Face],
+				Location, SpawnRotation, BasePose, nullptr);
+			if (FaceActor)
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: weapon mesh missing (%s)"),
-					PREVIEW_WEAPON_KWON_MESHES[Sex]);
+				FaceActor->Tags.Add(FName(SELECT_GUEST_TAG));
+				FaceActor->Tags.Add(SelectSeatTag(Index, TEXT("Face")));
+				if (FaceActor->GetSkeletalMeshComponent())
+				{
+					FaceActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+				}
 			}
+			UE_LOG(LogTemp, Log,
+				TEXT("[LingXuJie] SELECT: seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f scale=(%.3f,%.3f,%.3f) clip=%s"),
+				Index, *Definition->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
+				Yaw, BuildScale, HeightScale, BuildScale, ClipPath);
 		}
-
-		// Height/build: local Y = height, local X/Z = build (same axes as the creation preview).
-		const float HeightScale = Definition.HeightScale();
-		const float BuildScale = Definition.BuildScale();
-		const FVector PartScale(BuildScale, HeightScale, BuildScale);
-		BasePose->SetRelativeScale3D(PartScale);
-		if (HairActor && HairActor->GetSkeletalMeshComponent())
-		{
-			HairActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
-		}
-		if (FaceActor && FaceActor->GetSkeletalMeshComponent())
-		{
-			FaceActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
-		}
-		if (KwonActor && KwonActor->GetSkeletalMeshComponent())
-		{
-			KwonActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
-		}
-
-		UE_LOG(LogTemp, Log,
-			TEXT("[LingXuJie] SELECT: char spawn name=%s sex=%d hair=%d face=%d weapon=%d at (%.2f,%.2f,%.2f) yaw=%.1f camera=%s scale=(%.3f,%.3f,%.3f) weapons=%d follower=%d"),
-			*Definition.Name, Sex, Hair, Face, Weapon, Spot.X, Spot.Y, Spot.Z, FacingYaw,
-			bCameraFound ? TEXT("facing") : TEXT("fallback"), BuildScale, HeightScale, BuildScale,
-			StaticWeapons, KwonActor ? 1 : 0);
-
-		// Feet on the floor: skeletal bounds are only valid after the first pose tick, so lift
-		// the whole assembly on a 0.3 s timer (the same mechanism as the creation preview).
-		TWeakObjectPtr<UWorld> WeakWorld(World);
-		const float FloorZ = Spot.Z;
-		FTimerHandle LiftHandle;
-		World->GetTimerManager().SetTimer(LiftHandle, FTimerDelegate::CreateLambda(
-			[WeakWorld, FloorZ]()
-			{
-				UWorld* LiveWorld = WeakWorld.Get();
-				if (!LiveWorld)
-				{
-					return;
-				}
-				ASkeletalMeshActor* BaseBody = FindSelectCharBase(LiveWorld);
-				if (!BaseBody)
-				{
-					return;
-				}
-				FVector Origin, Extent;
-				PreviewBaseBounds(BaseBody, Origin, Extent);
-				const float FeetZ = Origin.Z - Extent.Z;
-				const float Lift = FloorZ - FeetZ;
-				if (FMath::Abs(Lift) > 0.1f)
-				{
-					for (TActorIterator<AActor> It(LiveWorld); It; ++It)
-					{
-						if (IsSelectCharActor(*It))
-						{
-							It->AddActorWorldOffset(FVector(0.f, 0.f, Lift), false, nullptr,
-								ETeleportType::TeleportPhysics);
-						}
-					}
-				}
-				UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: char feet z=%.2f lift=%+.2f"),
-					FeetZ + Lift, Lift);
-			}), 0.3f, false);
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT: roster seats=%d characters=%d camera=%s"),
+			SeatCount, CharacterCount, bCameraFound ? TEXT("facing") : TEXT("fallback"));
 	}
 }
 
@@ -1438,280 +1318,170 @@ namespace
 		};
 
 		ULXJFlowSubsystem* Flow = World ? ULXJFlowSubsystem::Get(World) : nullptr;
-		const bool bHasDef = Flow && Flow->HasCharacterDef();
-
-		TArray<ASkeletalMeshActor*> SelectActors;
-		ASkeletalMeshActor* Base = nullptr;
-		ASkeletalMeshActor* HairActor = nullptr;
-		ASkeletalMeshActor* FaceActor = nullptr;
-		ASkeletalMeshActor* KwonActor = nullptr;
+		const int32 RosterCount = Flow ? Flow->GetCharacterCount() : 0;
+		const int32 SeatCount = UE_ARRAY_COUNT(SELECT_SEAT_SPECS);
+		const int32 Expected = FMath::Min(RosterCount, SeatCount);
+		TArray<ASkeletalMeshActor*> GuestActors;
+		int32 LegacyActors = 0;
 		if (World)
 		{
 			for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
 			{
-				if (!IsSelectCharActor(*It))
+				if (It->ActorHasTag(FName(SELECT_CHAR_TAG)))
 				{
-					continue;
+					++LegacyActors;
 				}
-				SelectActors.Add(*It);
-				if (It->ActorHasTag(FName(SELECT_CHAR_BASE_TAG)))
+				if (It->ActorHasTag(FName(SELECT_GUEST_TAG)))
 				{
-					Base = *It;
-				}
-				else if (It->ActorHasTag(FName(SELECT_CHAR_HAIR_TAG)))
-				{
-					HairActor = *It;
-				}
-				else if (It->ActorHasTag(FName(SELECT_CHAR_FACE_TAG)))
-				{
-					FaceActor = *It;
-				}
-				else if (It->ActorHasTag(FName(SELECT_CHAR_WEAPON_TAG)))
-				{
-					KwonActor = *It;
+					GuestActors.Add(*It);
 				}
 			}
 		}
+		Check(LegacyActors == 0,
+			FString::Printf(TEXT("legacy standing SelectChar actors present: %d"), LegacyActors));
+		Check(RosterCount <= SeatCount,
+			FString::Printf(TEXT("roster has %d entries but only %d seats"), RosterCount, SeatCount));
 
-		if (!bHasDef)
-		{
-			Check(SelectActors.Num() == 0,
-				FString::Printf(TEXT("no def but %d SelectChar actor(s) exist"), SelectActors.Num()));
-			OutSummary = Failures == 0
-				? FString::Printf(TEXT("PASS no_def actors=%d"), SelectActors.Num())
-				: FString::Printf(TEXT("FAIL failures=%d"), Failures);
-			if (Failures == 0)
-			{
-				OutReport += TEXT("INFO no committed character; stage empty\n");
-			}
-			return Failures;
-		}
-
-		const FLXJCharacterDef& Def = Flow->GetCharacterDef();
-		const int32 Sex = static_cast<int32>(Def.Sex) == 1 ? SEX_FEMALE : SEX_MALE;
-		const int32 Hair = FMath::Clamp<int32>(Def.Hair, 0, HAIR_STYLE_COUNT - 1);
-		const int32 Face = FMath::Clamp<int32>(Def.Face, 0, FACE_STYLE_COUNT - 1);
-		const int32 Weapon = FMath::Clamp<int32>(Def.Weapon, 0, 5);
-		const FVector Spot = SelectCharSpot();
-		const float HeightScale = Def.HeightScale();
-		const float BuildScale = Def.BuildScale();
-		const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
-		const int32 ExpectedActors = 3 + (Weapon == PREVIEW_WEAPON_KWON_ROW ? 1 : 0);
-		Check(SelectActors.Num() == ExpectedActors,
-			FString::Printf(TEXT("select actors %d != %d"), SelectActors.Num(), ExpectedActors));
-		Check(Base != nullptr, TEXT("select base actor missing"));
-
-		float FeetZ = 0.f;
-		float Yaw = 0.f;
+		FVector CameraLocation = FVector::ZeroVector;
+		const bool bCameraFound = FindSelectCameraLocation(World, CameraLocation);
 		int32 MaterialSlots = 0;
 		int32 MaterialOk = 0;
-		USkeletalMeshComponent* BasePose = Base ? Base->GetSkeletalMeshComponent() : nullptr;
-
-		auto CheckScale = [&Check, &ExpectedScale](const TCHAR* Label, const USkeletalMeshComponent* Component)
+		FString Names;
+		for (int32 Index = 0; Index < Expected; ++Index)
 		{
-			if (!Component)
+			const FLXJCharacterDef* Def = Flow ? Flow->GetCharacterAt(Index) : nullptr;
+			if (!Def)
 			{
-				return;
-			}
-			const FVector Scale = Component->GetRelativeScale3D();
-			Check(Scale.Equals(ExpectedScale, 1e-3f),
-				FString::Printf(TEXT("%s scale %s != %s"), Label, *Scale.ToString(),
-					*ExpectedScale.ToString()));
-		};
-
-		if (BasePose)
-		{
-			USkeletalMesh* ExpectedBase = LoadObject<USkeletalMesh>(nullptr, PART_BASE_MESHES[Sex]);
-			Check(BasePose->GetSkeletalMeshAsset() == ExpectedBase,
-				FString::Printf(TEXT("base mesh %s != %s"), *GetNameSafe(BasePose->GetSkeletalMeshAsset()),
-					*GetNameSafe(ExpectedBase)));
-			UAnimSequence* ExpectedClip = LoadObject<UAnimSequence>(nullptr, PART_BASE_DEFAULT_CLIPS[Sex]);
-			UAnimSingleNodeInstance* Node = BasePose->GetSingleNodeInstance();
-			UAnimationAsset* Playing = Node ? Node->GetAnimationAsset() : nullptr;
-			Check(ExpectedClip != nullptr && Playing == ExpectedClip,
-				FString::Printf(TEXT("base clip %s != %s"), *GetNameSafe(Playing),
-					*GetNameSafe(ExpectedClip)));
-			Check(BasePose->IsPlaying(), TEXT("base clip is not playing"));
-			CheckScale(TEXT("base"), BasePose);
-			const FVector Location = Base->GetActorLocation();
-			Yaw = FMath::Fmod(Base->GetActorRotation().Yaw + 360.f, 360.f);
-			Check(FMath::Abs(Location.X - Spot.X) <= 0.5f && FMath::Abs(Location.Y - Spot.Y) <= 0.5f,
-				FString::Printf(TEXT("base location (%.2f,%.2f) != inn spot (%.2f,%.2f)"),
-					Location.X, Location.Y, Spot.X, Spot.Y));
-			FVector Origin, Extent;
-			PreviewBaseBounds(Base, Origin, Extent);
-			FeetZ = Origin.Z - Extent.Z;
-			// The 0.3 s lift lands the feet on the floor (log "SELECT: char feet z=0.00"); the idle
-			// clip's pose bounds sway about +/-0.9 cm afterwards (measured -0.57..+0.32 over two
-			// seconds), so the live readback allows 1.5 cm.
-			Check(FMath::Abs(FeetZ - Spot.Z) <= 1.5f,
-				FString::Printf(TEXT("base feet z %.2f != inn floor %.2f (tol 1.5)"), FeetZ, Spot.Z));
-			FVector CameraLocation = FVector::ZeroVector;
-			if (FindSelectCameraLocation(World, CameraLocation))
-			{
-				const FVector ToCamera(CameraLocation.X - Location.X, CameraLocation.Y - Location.Y, 0.f);
-				const float YawRad = FMath::DegreesToRadians(Yaw);
-				const FVector VisualForward(FMath::Sin(YawRad), -FMath::Cos(YawRad), 0.f);
-				const float Dot = ToCamera.IsNearlyZero(1.f)
-					? 0.f : FVector::DotProduct(VisualForward, ToCamera.GetSafeNormal());
-				Check(Dot > 0.99f,
-					FString::Printf(TEXT("base facing dot %.4f <= 0.99 (yaw %.1f)"), Dot, Yaw));
-			}
-			else
-			{
-				Check(false, TEXT("select camera actor not found for the facing check"));
-			}
-		}
-
-		if (HairActor && HairActor->GetSkeletalMeshComponent() && BasePose)
-		{
-			USkeletalMeshComponent* Component = HairActor->GetSkeletalMeshComponent();
-			USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PART_HAIR_MESHES[Sex][Hair]);
-			Check(Component->GetSkeletalMeshAsset() == Expected,
-				FString::Printf(TEXT("hair mesh %s != %s"), *GetNameSafe(Component->GetSkeletalMeshAsset()),
-					*GetNameSafe(Expected)));
-			Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("hair leader pose != base"));
-			CheckScale(TEXT("hair"), Component);
-			Check(!HairActor->IsHidden(), TEXT("hair actor hidden"));
-		}
-		else
-		{
-			Check(false, TEXT("hair follower actor missing"));
-		}
-
-		if (FaceActor && FaceActor->GetSkeletalMeshComponent() && BasePose)
-		{
-			USkeletalMeshComponent* Component = FaceActor->GetSkeletalMeshComponent();
-			USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PART_FACE_MESHES[Sex][Face]);
-			Check(Component->GetSkeletalMeshAsset() == Expected,
-				FString::Printf(TEXT("face mesh %s != %s"), *GetNameSafe(Component->GetSkeletalMeshAsset()),
-					*GetNameSafe(Expected)));
-			Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("face leader pose != base"));
-			CheckScale(TEXT("face"), Component);
-			Check(!FaceActor->IsHidden(), TEXT("face actor hidden"));
-		}
-		else
-		{
-			Check(false, TEXT("face follower actor missing"));
-		}
-
-		if (Weapon == PREVIEW_WEAPON_KWON_ROW)
-		{
-			if (KwonActor && KwonActor->GetSkeletalMeshComponent() && BasePose)
-			{
-				USkeletalMeshComponent* Component = KwonActor->GetSkeletalMeshComponent();
-				USkeletalMesh* Expected = LoadObject<USkeletalMesh>(nullptr, PREVIEW_WEAPON_KWON_MESHES[Sex]);
-				Check(Component->GetSkeletalMeshAsset() == Expected,
-					FString::Printf(TEXT("kwon mesh %s != %s"),
-						*GetNameSafe(Component->GetSkeletalMeshAsset()), *GetNameSafe(Expected)));
-				Check(Component->LeaderPoseComponent.Get() == BasePose, TEXT("kwon leader pose != base"));
-				CheckScale(TEXT("kwon"), Component);
-				Check(!KwonActor->IsHidden(), TEXT("kwon actor hidden"));
-			}
-			else
-			{
-				Check(false, TEXT("kwon follower actor missing"));
-			}
-		}
-		else
-		{
-			Check(KwonActor == nullptr, TEXT("kwon follower exists for a non-kwon weapon row"));
-		}
-
-		// Static weapon components on the base: exactly the entries of the selected row.
-		int32 ExpectedStatic = 0;
-		TArray<UStaticMeshComponent*> StaticComponents;
-		if (Base)
-		{
-			Base->GetComponents<UStaticMeshComponent>(StaticComponents);
-		}
-		for (const FPreviewWeaponComponent& Entry : PREVIEW_WEAPON_COMPONENTS)
-		{
-			if (Entry.Row != Weapon)
-			{
+				Check(false, FString::Printf(TEXT("seat %d roster def missing"), Index));
 				continue;
 			}
-			++ExpectedStatic;
-			UStaticMeshComponent* Match = nullptr;
-			for (UStaticMeshComponent* Component : StaticComponents)
+			const FSelectSeatSpec& Spec = SELECT_SEAT_SPECS[Index];
+			const int32 Sex = static_cast<int32>(Def->Sex) == 1 ? SEX_FEMALE : SEX_MALE;
+			const int32 Hair = FMath::Clamp<int32>(Def->Hair, 0, HAIR_STYLE_COUNT - 1);
+			const int32 Face = FMath::Clamp<int32>(Def->Face, 0, FACE_STYLE_COUNT - 1);
+			const float HeightScale = Def->HeightScale();
+			const float BuildScale = Def->BuildScale();
+			const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
+			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
+			const float ExpectedZ = SelectSeatActorZ(Spec, HeightScale);
+			const float ExpectedYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
+				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
+			if (Index > 0)
 			{
-				if (Component && Component->GetFName() == FName(Entry.Name))
+				Names += TEXT(",");
+			}
+			Names += Def->Name;
+
+			ASkeletalMeshActor* Base = nullptr;
+			ASkeletalMeshActor* HairActor = nullptr;
+			ASkeletalMeshActor* FaceActor = nullptr;
+			for (ASkeletalMeshActor* Actor : GuestActors)
+			{
+				if (Actor->ActorHasTag(SelectSeatTag(Index, TEXT("Base"))))
 				{
-					Match = Component;
-					break;
+					Base = Actor;
+				}
+				if (Actor->ActorHasTag(SelectSeatTag(Index, TEXT("Hair"))))
+				{
+					HairActor = Actor;
+				}
+				if (Actor->ActorHasTag(SelectSeatTag(Index, TEXT("Face"))))
+				{
+					FaceActor = Actor;
 				}
 			}
-			if (!Match)
+			Check(Base != nullptr, FString::Printf(TEXT("seat %d base actor missing"), Index));
+			Check(HairActor != nullptr, FString::Printf(TEXT("seat %d hair actor missing"), Index));
+			Check(FaceActor != nullptr, FString::Printf(TEXT("seat %d face actor missing"), Index));
+			USkeletalMeshComponent* BasePose = Base ? Base->GetSkeletalMeshComponent() : nullptr;
+			auto CheckScale = [&Check, &ExpectedScale, Index](const TCHAR* Label, const USkeletalMeshComponent* Component)
 			{
-				Check(false, FString::Printf(TEXT("weapon component %s missing"), Entry.Name));
-				continue;
-			}
-			UStaticMesh* ExpectedMesh = LoadObject<UStaticMesh>(nullptr, Entry.Mesh[Sex]);
-			Check(Match->GetStaticMesh() == ExpectedMesh,
-				FString::Printf(TEXT("weapon %s mesh %s != %s"), Entry.Name,
-					*GetNameSafe(Match->GetStaticMesh()), *GetNameSafe(ExpectedMesh)));
-			Check(Match->IsVisible(), FString::Printf(TEXT("weapon component %s not visible"), Entry.Name));
-			Check(Match->GetAttachParent() == BasePose && Match->GetAttachSocketName() == FName(Entry.Bone),
-				FString::Printf(TEXT("weapon component %s not attached to base %s"), Entry.Name, Entry.Bone));
-		}
-		Check(StaticComponents.Num() == ExpectedStatic,
-			FString::Printf(TEXT("static weapon components %d != %d"), StaticComponents.Num(), ExpectedStatic));
-
-		// LXJ-540: the fixed map-103 inn is lit by the project daylight, so the character keeps its
-		// normal lit M_Char_* materials (the LXJ-539 97-scene baked MID override is retired). Every
-		// slot must resolve to a real material and none may be the retired 97 baked master.
-		auto CheckLitMaterials = [&Check, &MaterialSlots, &MaterialOk](
-			UMeshComponent* Component, const TCHAR* Label)
-		{
-			if (!Component)
-			{
-				Check(false, FString::Printf(TEXT("%s component missing for material check"), Label));
-				return;
-			}
-			const int32 Slots = Component->GetNumMaterials();
-			for (int32 Slot = 0; Slot < Slots; ++Slot)
-			{
-				++MaterialSlots;
-				UMaterialInterface* Material = Component->GetMaterial(Slot);
-				if (!Material)
+				if (Component)
 				{
-					Check(false, FString::Printf(TEXT("%s slot %d has no material"), Label, Slot));
-					continue;
+					Check(Component->GetRelativeScale3D().Equals(ExpectedScale, 1e-3f),
+						FString::Printf(TEXT("seat %d %s scale %s != %s"), Index, Label,
+							*Component->GetRelativeScale3D().ToString(), *ExpectedScale.ToString()));
 				}
-				Check(!Material->GetPathName().Contains(TEXT("M_LZ_97_OBJ_Baked")),
-					FString::Printf(TEXT("%s slot %d still uses the retired 97 baked master"), Label, Slot));
-				++MaterialOk;
+			};
+			auto CheckMaterials = [&Check, &MaterialSlots, &MaterialOk, Index](UMeshComponent* Component, const TCHAR* Label)
+			{
+				if (!Component)
+				{
+					return;
+				}
+				for (int32 Slot = 0; Slot < Component->GetNumMaterials(); ++Slot)
+				{
+					++MaterialSlots;
+					UMaterialInterface* Material = Component->GetMaterial(Slot);
+					Check(Material != nullptr, FString::Printf(TEXT("seat %d %s slot %d has no material"), Index, Label, Slot));
+					if (Material)
+					{
+						Check(!Material->GetPathName().Contains(TEXT("M_LZ_97_OBJ_Baked")),
+							FString::Printf(TEXT("seat %d %s slot %d uses retired 97 baked master"), Index, Label, Slot));
+						++MaterialOk;
+					}
+				}
+			};
+			if (Base && BasePose)
+			{
+				const FVector Location = Base->GetActorLocation();
+				Check(FMath::Abs(Location.X - Spec.Seat.X) <= 0.5f && FMath::Abs(Location.Y - Spec.Seat.Y) <= 0.5f,
+					FString::Printf(TEXT("seat %d base location (%.2f,%.2f) != seat (%.2f,%.2f)"),
+						Index, Location.X, Location.Y, Spec.Seat.X, Spec.Seat.Y));
+				Check(FMath::Abs(Location.Z - ExpectedZ) <= 0.5f,
+					FString::Printf(TEXT("seat %d base z %.2f != %.2f"), Index, Location.Z, ExpectedZ));
+				const float YawDiff = FMath::Abs(FMath::FindDeltaAngleDegrees(Base->GetActorRotation().Yaw, ExpectedYaw));
+				Check(YawDiff <= 0.5f, FString::Printf(TEXT("seat %d base yaw %.2f != %.2f"), Index, Base->GetActorRotation().Yaw, ExpectedYaw));
+				USkeletalMesh* ExpectedBase = LoadObject<USkeletalMesh>(nullptr, PART_BASE_MESHES[Sex]);
+				Check(BasePose->GetSkeletalMeshAsset() == ExpectedBase,
+					FString::Printf(TEXT("seat %d base mesh %s != %s"), Index,
+						*GetNameSafe(BasePose->GetSkeletalMeshAsset()), *GetNameSafe(ExpectedBase)));
+				UAnimSequence* ExpectedClip = LoadObject<UAnimSequence>(nullptr, ClipPath);
+				UAnimSingleNodeInstance* Node = BasePose->GetSingleNodeInstance();
+				UAnimationAsset* Playing = Node ? Node->GetAnimationAsset() : nullptr;
+				Check(ExpectedClip != nullptr && Playing == ExpectedClip,
+					FString::Printf(TEXT("seat %d clip %s != %s"), Index,
+						*GetNameSafe(Playing), *GetNameSafe(ExpectedClip)));
+				Check(BasePose->IsPlaying(), FString::Printf(TEXT("seat %d clip is not playing"), Index));
+				Check(!Base->IsHidden(), FString::Printf(TEXT("seat %d base actor hidden"), Index));
+				CheckScale(TEXT("base"), BasePose);
+				CheckMaterials(BasePose, TEXT("base"));
+				if (HairActor && HairActor->GetSkeletalMeshComponent())
+				{
+					USkeletalMeshComponent* Component = HairActor->GetSkeletalMeshComponent();
+					Check(Component->GetSkeletalMeshAsset() == LoadObject<USkeletalMesh>(nullptr, PART_HAIR_MESHES[Sex][Hair]),
+						FString::Printf(TEXT("seat %d hair mesh mismatch"), Index));
+					Check(Component->LeaderPoseComponent.Get() == BasePose,
+						FString::Printf(TEXT("seat %d hair leader pose != base"), Index));
+					CheckScale(TEXT("hair"), Component);
+					Check(!HairActor->IsHidden(), FString::Printf(TEXT("seat %d hair actor hidden"), Index));
+					CheckMaterials(Component, TEXT("hair"));
+				}
+				if (FaceActor && FaceActor->GetSkeletalMeshComponent())
+				{
+					USkeletalMeshComponent* Component = FaceActor->GetSkeletalMeshComponent();
+					Check(Component->GetSkeletalMeshAsset() == LoadObject<USkeletalMesh>(nullptr, PART_FACE_MESHES[Sex][Face]),
+						FString::Printf(TEXT("seat %d face mesh mismatch"), Index));
+					Check(Component->LeaderPoseComponent.Get() == BasePose,
+						FString::Printf(TEXT("seat %d face leader pose != base"), Index));
+					CheckScale(TEXT("face"), Component);
+					Check(!FaceActor->IsHidden(), FString::Printf(TEXT("seat %d face actor hidden"), Index));
+					CheckMaterials(Component, TEXT("face"));
+				}
+				OutReport += FString::Printf(TEXT("INFO seat %d name=%s sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f clip=%s\n"),
+					Index, *Def->Name, Sex, Hair, Face, Location.X, Location.Y, Location.Z,
+					Base->GetActorRotation().Yaw, ClipPath);
 			}
-		};
-		CheckLitMaterials(BasePose, TEXT("base"));
-		if (HairActor && HairActor->GetSkeletalMeshComponent())
-		{
-			CheckLitMaterials(HairActor->GetSkeletalMeshComponent(), TEXT("hair"));
 		}
-		if (FaceActor && FaceActor->GetSkeletalMeshComponent())
-		{
-			CheckLitMaterials(FaceActor->GetSkeletalMeshComponent(), TEXT("face"));
-		}
-		if (KwonActor && KwonActor->GetSkeletalMeshComponent())
-		{
-			CheckLitMaterials(KwonActor->GetSkeletalMeshComponent(), TEXT("kwon"));
-		}
-		for (UStaticMeshComponent* Component : StaticComponents)
-		{
-			CheckLitMaterials(Component, *FString::Printf(TEXT("weapon %s"), *Component->GetName()));
-		}
-
+		Check(GuestActors.Num() == Expected * 3,
+			FString::Printf(TEXT("seated guest actor count %d != %d (seats=%d)"), GuestActors.Num(), Expected * 3, Expected));
 		OutSummary = Failures == 0
-			? FString::Printf(
-				TEXT("PASS actors=%d name=%s sex=%d hair=%d face=%d weapon=%d clip=stand_default feet=%.2f yaw=%.1f scale=(%.3f,%.3f,%.3f) materials=%d/%d"),
-				SelectActors.Num(), *Def.Name, Sex, Hair, Face, Weapon, FeetZ, Yaw,
-				BuildScale, HeightScale, BuildScale, MaterialOk, MaterialSlots)
-			: FString::Printf(TEXT("FAIL failures=%d actors=%d"), Failures, SelectActors.Num());
+			? FString::Printf(TEXT("PASS seats=%d roster=%d actors=%d names=%s materials=%d/%d"),
+				Expected, RosterCount, GuestActors.Num(), *Names, MaterialOk, MaterialSlots)
+			: FString::Printf(TEXT("FAIL failures=%d seats=%d actors=%d"), Failures, Expected, GuestActors.Num());
 		if (Failures == 0)
 		{
-			OutReport += FString::Printf(
-				TEXT("INFO def %s; inn spot (3160,-1880,0); %d select actor(s); base/hair/face/weapon meshes, LeaderPose, clip, scale, feet, facing, %d/%d lit material slot(s)\n"),
-				*Def.ToLogString(), SelectActors.Num(), MaterialOk, MaterialSlots);
+			OutReport += TEXT("INFO roster-driven seated stage; no ambient fake guests, no standing duplicate\n");
 		}
 		return Failures;
 	}

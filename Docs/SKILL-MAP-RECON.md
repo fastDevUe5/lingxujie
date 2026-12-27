@@ -163,13 +163,16 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 当前 `103_arch_uv_orientation.json`：raw=10、verified=12、其余 8 组（`103_daco01`、`103_floor00/01`、
 `103_wall01/02`、`54_nanju_water00`、`store_02`、`wall_inn_04`）仍为 `default_unverified`，需按固定源/原作参考重验。
 门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
-**L_CharSelect 就座客人（LXJ-596）**：`LXJFrontEndModes.cpp` 的 `SELECT_GUEST_SPECS[]` 在 103 左房四个蓝布凳
-（Box66676/77/80/85，座面 z≈51）常驻 4 名 `SelectGuest` 角色（独立于 `SelectChar` 槽位，任何存档下都生成）；
-面朝各自桌心，使用实测玩家坐姿 `m290/m294/m298/w290`。动画必须用
-`py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出，再由
-`bash Tools/uepy.sh Tools/build_seated_anims.py` 导入 `/Game/Moxiang/Skeletal/Seated/AnimCN`
-（`AlwaysCook`）。legacy `23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；
-直接目视证据 `Saved/Screenshots/LXJ596_pie_select_guests.png`（默认蓝袍、发型/脸型/性别有区分，非原作服装）。
+**L_CharSelect 名册驱动就座（LXJ-597，取代 LXJ-596 的硬编码 4 名环境客人）**：`LXJFrontEndModes.cpp` 的
+`SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
+座位 0/1/3/4 为蓝布凳 Box66685/66680/66677/66676（座面 z≈50.85，ActorZ≈93.05），面向各自桌心；
+座位 2 是中央过道地席（约 2200,-1930，ActorZ≈73.2，面向相机），对应参考 05 的蓝袍男；座位 4 位于右后桌旁。
+使用实测玩家坐姿 `m290/m294/m298/w290`；动画必须用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架
+`m_body01`/`w_hair01`）导出，再由 `bash Tools/uepy.sh Tools/build_seated_anims.py` 导入
+`/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`）。legacy `23000,m_hand01,27000` 导出的同名坐姿
+绑定到 `SK_CreationBase` 会扭曲。验收 `bash Tools/uepy.sh Tools/select_char_check.py`：空名册
+`PASS seats=0 roster=0 actors=0`，4 名册 `PASS seats=4 roster=4 actors=12 materials=35/35`；
+证据 `Saved/Screenshots/LXJ597_pie_select_roster4.png`（仍为默认蓝袍，服装/等级未复刻）。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；

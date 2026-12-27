@@ -1,10 +1,11 @@
-"""LXJ-539: run the C++ select-character check in the live L_CharSelect PIE world and print its report.
+"""LXJ-597: run the C++ roster-driven select-seat check in the live L_CharSelect PIE world.
 
 Run inside the editor while PIE is active on L_CharSelect:
     bash Tools/uepy.sh Tools/select_char_check.py
-Expected without a committed character: SELECT_CHAR: PASS no_def actors=0
-Expected with a committed character:    SELECT_CHAR: PASS actors=3|4 name=.. sex=.. hair=.. face=..
-    weapon=.. clip=stand_default feet=0.0 yaw=267.1 scale=(..) materials=../..  (inn spot 3160,-1880,0)
+Expected without characters: SELECT_CHAR: PASS seats=0 roster=0 actors=0 names= materials=0/0
+Expected with N characters:  SELECT_CHAR: PASS seats=N roster=N actors=3N names=.. materials=../..
+Each roster entry gets exactly one base+hair+face trio on its seat (some sit on blue-cloth stools,
+seat 2 sits on the floor mat in the centre aisle); no ambient guests and no standing duplicate.
 """
 
 import os

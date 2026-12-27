@@ -2196,5 +2196,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L158",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "有状态选角界面不能硬编码环境客人绕过真实名册",
+    "evidence": "LXJ-596 空名册时右面板5槽为空但SpawnSelectGuests仍生成4名SelectGuest并另有1名站立SelectChar占位；LXJ-597改用Flow->GetCharacterCount/GetCharacterAt驱动后空名册检查PASS seats=0 roster=0 actors=0，真实CommitCharacter种入4名后PASS seats=4 roster=4 actors=12 materials=35/35",
+    "rule": "角色/槽位等有状态界面的人数与外观必须来自真实名册/状态，不能另造独立占位演员；运行时检查必须覆盖0人与N人两态，并删除测试存档",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
