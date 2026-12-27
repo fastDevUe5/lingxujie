@@ -3,29 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-27",
   "status": "done",
-  "phase": "LXJ-598 完成：按 PIE 活体骨架肩线实测修正各坐姿 clip 的朝向偏移（m290/w290 +90、m294/w294 +30、m298 +180），中央蓝袍男改用 m294 面向相机；同时固化“改 static 表/结构布局不可在 PIE 中热编译”的规则。",
+  "phase": "LXJ-599 已完成：FLXJCharacterDef 增加 Level 字段，选角槽位按参考格式显示 [LvNN] 名字；等待 owner 选择下一张任务卡。",
   "last_completed": {
-    "id": "LXJ-598",
-    "file": "Docs/tasks/LXJ-598-seated-pose-yaw-and-safe-rebuild.md",
-    "commit": "d0e8e6c",
-    "summary": "owner 指出就座角色朝向不对。实测 posed forward：站姿 yaw 公式不能直接套用于坐姿 clip。为 FSelectSeatSpec 增加男/女 yaw offset 并按肩线测量修正 5 席 clip/朝向；spawn 与 RunSelectCharCheck 共用 BaseYaw+offset。真实名册 4 人 PIE 检查通过，截图保存，测试存档清除并恢复默认编辑器视角；未重复打包。",
-    "verified": "PIE real commit_character roster: SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35; screenshot Saved/Screenshots/LXJ598_pie_select_oriented.png; disk rebuild Tools/build_all.sh --skip-level Succeeded after Live Coding crash (gotcha #167, retro L159); log_scan RESULT 0; preflight PREFLIGHT ready; audit_data inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; audit_tooling clean; harvest_skill up to date; editor L_ReplicaMap17 default view 8950,-6200,3900 yaw0 pitch-2, no PIE/windows, test save removed."
+    "id": "LXJ-599",
+    "file": "Docs/tasks/LXJ-599-select-level-field-and-display.md",
+    "commit": "0742205",
+    "summary": "为 FLXJCharacterDef 新增 Level（默认 1、Clamp 1..60，随 ULXJSaveGame 名册存档）与 SelectSlotLabel()（[Lv%2d] 名字）；选角右面板槽位、RunPanelCheck 期望与 SELECT_PROMPT 日志同源。磁盘编译成功，单元测试 23 通过 / 0 失败；PIE 真实名册 54/5/26/45 显示 [Lv54]/[Lv 5]/[Lv26]/[Lv45]，重载存档与空名册均 PASS，截图已保存。",
+    "verified": "build_all.sh --skip-level Succeeded; run_tests.sh 23 passed / 0 failed; PIE select_panel_check.py SELECT_PANEL: PASS failures=0 labels=[Lv54] 云娘,[Lv 5] 甲士,[Lv26] 青衫客,[Lv45] 陈掌柜; select_char_check.py SELECT_CHAR: PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35; StopPIE->StartPIE reload PASS; empty roster PASS slots 5 count=0 selected=-1; screenshot Saved/Screenshots/LXJ599_select_levels_pie.png; log_scan RESULT 0; preflight PREFLIGHT ready; audit_tooling clean; audit_data skill doc matches FIXED_PAYLOAD_17; harvest_skill up to date; final level L_ReplicaMap17 default camera 8950,-6200,3900 yaw0 pitch-2, no PIE/windows; test save backed up and restored."
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "角色外观仍只有默认蓝袍+发型/脸型/性别/身高胖瘦；原作黄衣/金甲/橙裤是不同装备 MOD，需按来源登记导入后再决定是否做（D28/D29 不把像素级还原当验收）。"
-    },
-    {
-      "scope": "character",
-      "reason": "FLXJCharacterDef 无等级字段，选角右面板只显示真实 CharacterDef.Name，未显示原作 [Lv] 数值；若继续复刻角色列表信息需扩字段/存档与 UI。"
+      "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）仍未导入；按 D28/D29 先完成来源登记、可替换结构与原型区隔离，不把像素级还原当验收。"
     },
     {
       "scope": "verification",
-      "reason": "真实 Shipping 选角未直接目视：Shipping 默认进登录且 CUA 登录点击/前台激活不可用；需从登录窗口手动点连接进入选角后对照截图复核。本轮未重打包。"
+      "reason": "Shipping 打包版从登录窗口点「连接」进入选角的真实流程未直接目视复核；需人从登录窗口手动操作后截图对照。"
+    },
+    {
+      "scope": "character",
+      "reason": "Level 目前只在名册/选角显示；世界经验升级写回名册、旧版无 Level 存档默认值迁移待后续角色成长任务设计并验证。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27 指出 LXJ-597 角色朝向不对、怀疑老毛病弄反，并要求停止频繁重启编辑器和不必要重打包；本轮已按活体骨架实测修正并固化热编译规则。"
+  "owner_instruction": "owner 2026-12-27 说「很好，继续」；本轮按 next_candidates 完成 LXJ-599。owner 早前要求避免频繁重启编辑器、不必要不重打包，仍生效。"
 }
