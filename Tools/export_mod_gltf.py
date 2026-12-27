@@ -312,7 +312,16 @@ def transform_normals(normals, node_tm):
     return out
 
 
-def build_gltf(objects, source_name, model_materials=None, bake_base=True):
+def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_v=True):
+    """Build a glTF 2.0 document.
+
+    ``flip_v`` defaults to the historical ``1 - v`` output for callers that were calibrated
+    against it. LXJ-583 makes the 103 callers choose per texture format: DDS/TGA textures use the
+    top-left origin shared by .mod/glTF/Unreal (same rule as export_mod_anim_gltf.py) and export
+    raw (u, v) - the extra flip had put the horse head on white leg feathering instead of the
+    chestnut face at the bottom-left of b_horse01/02. TIF textures are bottom-up relative to the
+    MOD UVs, so those models keep the flip (see prepare_103_props.needs_tif_v_flip).
+    """
     bones = [o for o in objects if o["marker"] == BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MESH_MARKER]
     if not meshes:
@@ -426,12 +435,12 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True):
         norm_view = add_view(raw_normals, 34962)
         norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
 
-        # UVs. The client's V runs the other way, so it is flipped; without it the grass cards
-        # sampled a different band of the texture and came out brown instead of green.
-        # No V flip: the client's cards run the same way glTF and Unreal do. Flipping them swapped
-        # the light and dark bands of every leaf card, which reads as "the colours inside/outside
-        # are reversed".
-        raw_uvs = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in mesh["uvs"][:vertex_num])
+        # LXJ-583: V orientation is explicit. Legacy callers keep the historical flip; 103 MOD
+        # props pass the per-texture rule (DDS/TGA raw, TIF flip) from prepare_103_props. The
+        # client's raw horse-head v 0.56..1.00 lands on the chestnut face; 1-v landed on white
+        # leg feathering. TIF textures are stored bottom-up relative to the MOD UVs.
+        raw_uvs = b"".join(struct.pack("<2f", u, (1.0 - v) if flip_v else v)
+                           for u, v in mesh["uvs"][:vertex_num])
         while len(raw_uvs) < vertex_num * 8:
             raw_uvs += struct.pack("<2f", 0.0, 0.0)
         uv_view = add_view(raw_uvs, 34962)

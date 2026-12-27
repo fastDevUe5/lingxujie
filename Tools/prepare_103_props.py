@@ -256,11 +256,39 @@ def unique_materials(entries):
     return ordered
 
 
+def needs_tif_v_flip(records):
+    """Whether this MOD's textures need the V flip that the TIF row order requires.
+
+    LXJ-583: client .dds/.tga textures use the top-left origin shared by glTF/Unreal, so their
+    MOD UVs must be exported as-is. TIF textures are stored bottom-up relative to those UVs
+    (build_character.py converts them with tif_to_png.convert(..., flip=True)), so a model that
+    samples TIF textures keeps the historical v' = 1 - v. The 103 set has both kinds: horses and
+    flowers use DDS/TGA (raw), tree and light use TIF (flip). Mixed material sets would need a
+    per-texture path and are rejected instead of silently sampling one of them upside down.
+    """
+    kinds = set()
+    tif = (".tif", ".tiff")
+    flat = (".dds", ".tga", ".bmp", ".jpg", ".jpeg", ".png")
+    for record in records or []:
+        for field in ("diffuse", "name"):
+            ext = os.path.splitext(str(record.get(field) or ""))[1].lower()
+            if ext in tif:
+                kinds.add("flip")
+            elif ext in flat:
+                kinds.add("raw")
+    if len(kinds) > 1:
+        raise ValueError("mixed TIF and DDS/TGA textures in one MOD; per-material V handling unsupported")
+    return "flip" in kinds
+
+
 def convert_model(stem, records, entries):
     E = _exporter()
     source = os.path.join(MAP_DIR, stem + ".mod")
     objects = parse_mod_objects(source)
-    gltf, blob = E.build_gltf(objects, stem, records, bake_base=False)
+    # LXJ-583: DDS/TGA .mod UVs are already top-left-origin and must not be flipped; TIF rows
+    # are bottom-up relative to the MOD UVs, so those models keep the V flip.
+    gltf, blob = E.build_gltf(objects, stem, records, bake_base=False,
+                              flip_v=needs_tif_v_flip(records))
     # Collapse duplicate material slots (MOD tables repeat the same texture once per chunk).
     name_to_key = {entry["gltf_material_name"]: entry["texture_stem"] for entry in entries}
     old_materials = gltf.get("materials", [])

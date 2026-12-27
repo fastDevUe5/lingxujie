@@ -358,6 +358,9 @@ def build_model(stem, anm_stem):
     duration = last_frame / float(frame_speed)
 
     records, materials, remap = model_materials(mod_path)
+    # LXJ-583: DDS/TGA models (horses, flowers) keep raw MOD UVs; TIF models (tree, light) need
+    # the V flip because the TIF rows are stored bottom-up relative to the MOD UVs.
+    flip_v = props.needs_tif_v_flip(records)
     bones = [o for o in objects if o["marker"] == static.BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == static.MESH_MARKER]
     bone_index = {b["index"] for b in bones}
@@ -468,7 +471,9 @@ def build_model(stem, anm_stem):
         raw_normals = b"".join(struct.pack("<3f", *convert_normal(n)) for n in normals)
         norm_acc = add_accessor(add_view(raw_normals, 34962), 5126, count, "VEC3")
         uvs = mesh["uvs"][:count]
-        raw_uv = b"".join(struct.pack("<2f", u, 1.0 - v) for u, v in uvs)
+        # LXJ-583: DDS/TGA use the raw top-left UVs (horse head v 0.56..1.00 = chestnut face);
+        # TIF textures are bottom-up relative to the MOD UVs and keep 1-v (tree/light).
+        raw_uv = b"".join(struct.pack("<2f", u, (1.0 - v) if flip_v else v) for u, v in uvs)
         raw_uv += struct.pack("<2f", 0.0, 0.0) * (count - len(uvs))
         uv_acc = add_accessor(add_view(raw_uv, 34962), 5126, count, "VEC2")
 
@@ -698,7 +703,8 @@ def verify_bind_geometry(stem, gltf, objects):
     for item in objects:
         if item.get("positions") and not item.get("bone_records"):
             item["name"] = "__NO_TM__" + str(item.get("name", ""))
-    static_gltf, static_blob = static.build_gltf(objects, stem, records_full, bake_base=False)
+    static_gltf, static_blob = static.build_gltf(objects, stem, records_full, bake_base=False,
+                                                 flip_v=props.needs_tif_v_flip(records_full))
     our_blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
 
     def read(doc, blob, accessor_index, comps, fmt):

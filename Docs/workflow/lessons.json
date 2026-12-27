@@ -2042,5 +2042,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L147",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-583：马头白耳尖 = 103 道具导出多翻一次 V；.mod UV 的 V 方向按贴图格式（TIF flip / DDS·TGA raw），自洽不等于正确",
+    "evidence": "MOD 原始数据: 20_horse_01/02 obj30 horse-01 组6(马头 106 面) u[0.0005..0.2298] v[0.5635..0.9995]; 旧导出 glTF 同一 primitive 的 TEXCOORD_0 = u 同 / v[0.0005..0.4365], 534 个 UV 与 MOD 的 (u, 1-v) 最近距离 mean/max = 0.000000; 与 raw 距离 mean 0.052567 -> 证明导出多翻了一次。b_horse01/02 贴图的 (0..0.23, 0.56..1.0) 是带笼头/眼睛的栗棕马脸, 翻后的 (0..0.44) 是白色腿毛; 参考 01 耳尖也是栗棕。格式依据: build_character.py:214 写明 .tif 相对 MOD UV 是 bottom-up, 用 tif_to_png.convert(..., flip=True); DDS/TGA 沿用左上原点。103 的树/灯用 103_tree00/1.TIF、103_daco00.TIF -> 需要 flip; 马/花用 b_horse0x.tga->dds、flower00.TGA->dds -> raw。先一刀切 raw 时 Shipping 树冠出现大块深色长条/花变稀疏; 按格式恢复 tree/light flip 后树恢复, 马/货担保持正确(raw 才出现参考里的螺旋货担)。机器审计 audit_prop_uv_orientation.py: 8 static + 7 anim = 15/15 PASS (raw=11 flip=4); 三 check PASS, log_scan 0, Shipping ucas 13:22:57, 真启动 LXJ583_shipping_login_final.png。",
+    "rule": "MOD 道具导出的 UV V 方向必须按实际贴图格式判定: TIF/TIFF 相对 .mod UV 是 bottom-up -> v'=1-v; DDS/TGA 是左上原点 -> 保持 raw (u,v)。不能用一个全局开关套整个道具集, 也不能用『渲染与导出的 UV 自洽/corr 高』证明方向正确 —— 那只能证明资产内部一致。先读 MOD 原始 UV 与引擎用法, 再与源贴图/参考断言; 修完后对全类 glTF 跑 audit_prop_uv_orientation.py 并看真实启动图。",
+    "check": "py Tools/audit_prop_uv_orientation.py -> PROP_UV_ORIENTATION: PASS (15/15 glTFs; raw=11 flip=4; problems=0)",
+    "repro": "py Tools/prepare_103_props.py; py Tools/prepare_103_prop_anim.py; py Tools/audit_prop_uv_orientation.py",
+    "second_check": "Saved/scratch/lxj583/verify_per_format_uv.py (numpy nearest-distance: raw models 0.00000, TIF models 0.00000 to flip); PIE horse_before_after_rawv.png (brown bridled face vs white ears) + Shipping LXJ583_shipping_login_final.png vs reference 01",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
