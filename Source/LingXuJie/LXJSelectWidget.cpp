@@ -309,7 +309,7 @@ void ULXJSelectWidget::RefreshFromFlow()
 		}
 		if (SlotTexts.IsValidIndex(Index) && SlotTexts[Index])
 		{
-			SlotTexts[Index]->SetText(FText::FromString(Definition ? Definition->Name : FString()));
+			SlotTexts[Index]->SetText(FText::FromString(Definition ? Definition->SelectSlotLabel() : FString()));
 			// Local selected-slot affordance: the selected name uses the connect button's yellow.
 			SlotTexts[Index]->SetColorAndOpacity(FSlateColor(Index == SelectedIndex ? ScriptYellow : ScriptInk));
 		}
@@ -331,8 +331,9 @@ void ULXJSelectWidget::RefreshFromFlow()
 	// Keep the existing readback line (LXJ-497): tests/log checks look for has_def= and name=.
 	const bool bHasDefinition = Flow && Flow->HasCharacterDef();
 	const FString CharacterName = bHasDefinition ? Flow->GetCharacterDef().Name : FString(TEXT("-"));
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT_PROMPT: has_def=%d name=%s count=%d selected=%d"),
-		bHasDefinition ? 1 : 0, *CharacterName, Count, SelectedIndex);
+	const int32 CharacterLevel = bHasDefinition ? Flow->GetCharacterDef().Level : 0;
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] SELECT_PROMPT: has_def=%d name=%s count=%d selected=%d level=%d"),
+		bHasDefinition ? 1 : 0, *CharacterName, Count, SelectedIndex, CharacterLevel);
 }
 
 void ULXJSelectWidget::OnCreateClicked()
@@ -497,6 +498,7 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 	Check(Logout && Logout->GetIsEnabled() && TextOf(TEXT("LogoutText")) == TEXT("注销"),
 		TEXT("logout button missing/disabled/text"));
 
+	TArray<FString> SlotLabels;
 	for (int32 Index = 0; Index < 5; ++Index)
 	{
 		UButton* SlotButton = Cast<UButton>(Find(*FString::Printf(TEXT("Button_Slot%d"), Index)));
@@ -506,8 +508,12 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 			continue;
 		}
 		const FLXJCharacterDef* Definition = Flow ? Flow->GetCharacterAt(Index) : nullptr;
-		const FString ExpectedName = Definition ? Definition->Name : FString();
+		const FString ExpectedName = Definition ? Definition->SelectSlotLabel() : FString();
 		const FString ActualName = TextOf(*FString::Printf(TEXT("SlotText%d"), Index));
+		if (!ActualName.IsEmpty())
+		{
+			SlotLabels.Add(ActualName);
+		}
 		Check(SlotButton->GetIsEnabled() == (Definition != nullptr),
 			FString::Printf(TEXT("slot %d enabled state does not match the roster"), Index));
 		Check(ActualName == ExpectedName,
@@ -517,9 +523,9 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 	if (Failures == 0)
 	{
 		OutReport += FString::Printf(
-			TEXT("INFO dialog 197x345 anchor (1,0) pos (-15,90); title/header %s; create enabled=%d; delete enabled=%d; slots 5 count=%d selected=%d\n"),
+			TEXT("INFO dialog 197x345 anchor (1,0) pos (-15,90); title/header %s; create enabled=%d; delete enabled=%d; slots 5 count=%d selected=%d; labels=%s\n"),
 			TEXT("选择角色"), Create->GetIsEnabled() ? 1 : 0, Delete->GetIsEnabled() ? 1 : 0,
-			CharacterCount, SelectedIndex);
+			CharacterCount, SelectedIndex, *FString::Join(SlotLabels, TEXT(",")));
 	}
 	return Failures;
 }

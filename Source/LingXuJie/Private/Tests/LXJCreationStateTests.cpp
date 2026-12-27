@@ -6,6 +6,7 @@
 #include "LXJCharMakeTable.h"
 #include "LXJCharacterDef.h"
 #include "LXJCreationWidget.h"
+#include "LXJProgressComponent.h"
 
 // The imported table is the contract between the panel, preview and new-character handoff.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJCreationOptionTableTest, "LingXuJie.Creation.OptionTable",
@@ -128,6 +129,20 @@ bool FLXJCreationDefinitionTest::RunTest(const FString& Parameters)
 	Def.Build = 2.f;
 	TestTrue(TEXT("height clamps to client minimum"), FMath::IsNearlyEqual(Def.HeightScale(), 0.9f));
 	TestTrue(TEXT("build clamps to client maximum"), FMath::IsNearlyEqual(Def.BuildScale(), 1.1f));
+
+	// LXJ-599: roster level defaults to the world progress start level and formats like the reference list.
+	static_assert(FLXJCharacterDef::MaxLevel == ULXJProgressComponent::LevelCap, "roster level cap must mirror the progress component");
+	TestEqual(TEXT("new roster character starts at level 1"), Def.Level, 1);
+	TestEqual(TEXT("default slot label uses level 1"), Def.SelectSlotLabel(), FString(TEXT("[Lv 1] 少侠")));
+	Def.Level = 54;
+	TestEqual(TEXT("two-digit level has no padding"), Def.SelectSlotLabel(), FString(TEXT("[Lv54] 少侠")));
+	TestTrue(TEXT("log string carries the level"), Def.ToLogString().Contains(TEXT("level=54")));
+	Def.Level = 5;
+	TestEqual(TEXT("single-digit level is right-aligned with a space"), Def.SelectSlotLabel(), FString(TEXT("[Lv 5] 少侠")));
+	Def.Level = 0;
+	TestEqual(TEXT("level below 1 clamps to 1"), Def.SelectSlotLabel(), FString(TEXT("[Lv 1] 少侠")));
+	Def.Level = 99;
+	TestEqual(TEXT("level above the cap clamps to 60"), Def.SelectSlotLabel(), FString(TEXT("[Lv60] 少侠")));
 	return true;
 }
 

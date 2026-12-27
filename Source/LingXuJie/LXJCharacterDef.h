@@ -43,6 +43,14 @@ struct LINGXUJIE_API FLXJCharacterDef
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
 	float Build = 0.5f;
 
+	/**
+	 * LXJ-599: local roster character level. New characters start at the same level as the world
+	 * progress component (1); the cap matches ULXJProgressComponent::LevelCap (60).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character", meta = (ClampMin = "1", ClampMax = "60"))
+	int32 Level = 1;
+	static constexpr int32 MaxLevel = 60;
+
 	/** Store the canonical display name; surrounding whitespace is not part of it. */
 	void SetName(const FString& InName)
 	{
@@ -74,10 +82,19 @@ struct LINGXUJIE_API FLXJCharacterDef
 	FORCEINLINE float HeightScale() const { return 0.9f + FMath::Clamp(Height, 0.f, 1.f) * 0.2f; }
 	FORCEINLINE float BuildScale() const { return 0.9f + FMath::Clamp(Build, 0.f, 1.f) * 0.2f; }
 
+	/**
+	 * LXJ-599: character-select slot label, following the reference list's "[Lv54] name" /
+	 * "[Lv 5] name" layout (two-digit right-aligned level, one space before the name).
+	 */
+	FString SelectSlotLabel() const
+	{
+		return FString::Printf(TEXT("[Lv%2d] %s"), FMath::Clamp(Level, 1, MaxLevel), *Name);
+	}
+
 	/** One line for the log, so a handoff can be checked by grep. */
 	FString ToLogString() const
 	{
-		return FString::Printf(TEXT("name=%s sex=%d hair=%d face=%d weapon=%d height=%.2f build=%.2f"),
-			*Name, Sex, Hair, Face, Weapon, Height, Build);
+		return FString::Printf(TEXT("name=%s sex=%d hair=%d face=%d weapon=%d height=%.2f build=%.2f level=%d"),
+			*Name, Sex, Hair, Face, Weapon, Height, Build, Level);
 	}
 };
