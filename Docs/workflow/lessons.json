@@ -2210,5 +2210,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L159",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "Changing static const layout tables and hot-reloading during PIE crashes the editor",
+    "evidence": "LXJ-598: after adding yaw offset fields to FSelectSeatSpec and running live_compile.ps1 during PIE, log showed shifted SELECT_SEAT_SPECS data and editor crashed with EXCEPTION_ACCESS_VIOLATION reading 0xffffffffffffffff",
+    "rule": "For C++ changes to static const tables or struct layout, close the editor, run disk build_all.sh --skip-level, restart once, then verify in PIE. Do not hot-reload while PIE is running.",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

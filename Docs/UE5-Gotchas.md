@@ -2749,3 +2749,16 @@ PIE 实测相机 `(3429.81,-1474.86,167.02)` yaw -66.37 pitch -10.3 FOV 44.39 �
 `unreal.LXJFlowSubsystem.get(world).commit_character(def)`；测试存档（`Saved/SaveGames/LXJCharacters.sav`）
 验证后必须删除，不能留给用户。`SelectCharacter`/`GetCharacterCount` 是普通 C++ 成员，Python 不可见；
 不要据此写成 C++ 缺失。
+
+## 167. 坐姿 clip 的朝向要按 posed skeleton 实测，且改 static 表后别在 PIE 中热编译
+
+**实例（2026-12-27 LXJ-598）**：`FacingYawToward` 按站姿 local -Y 计算 yaw，但 `m290/w290` 的 posed forward
+约 local -X，`m298` 约 +Y，`m294/w294` 前倾并偏约 30°，导致 LXJ-597 的角色面向错误方向。
+在 PIE 用 `Bip01-L-Clavicle - Bip01-R-Clavicle` 肩线实测并在 `FSelectSeatSpec` 加 `MaleYawOffset/FemaleYawOffset`
+修正后，PIE 画面与实际朝向一致。另在 PIE 运行中，改了 `FSelectSeatSpec` 结构布局并做 `live_compile.ps1`
+（报告 `Live coding succeeded`）后，旧静态表数据与新代码字段错位，编辑器随即
+`EXCEPTION_ACCESS_VIOLATION reading address 0xffffffffffffffff` 崩溃。
+**教训**：任何只改变静态初始化表、结构体/类布局的 C++ 改动，都不要依赖 Live Coding 热补，也不要在 PIE
+运行中热编译；关闭编辑器后用 `Tools/build_all.sh --skip-level` 做磁盘重建，重启一次再做 PIE 验收。
+只改函数体才考虑 Live Coding；不要为打包/小修频繁重启编辑器，长操作放后台任务。
+

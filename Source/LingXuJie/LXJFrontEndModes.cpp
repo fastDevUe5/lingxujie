@@ -628,6 +628,8 @@ namespace
 		bool bFaceCamera;   // centre blue-clad guest faces the selection camera
 		const TCHAR* MaleClip;
 		const TCHAR* FemaleClip;
+		float MaleYawOffset;   // per-clip forward correction measured on the posed skeleton
+		float FemaleYawOffset;
 	};
 
 	// LXJ-597: the 103.stm left room contains six blue-cloth stools. Box66685/66680/66677 are the
@@ -635,26 +637,31 @@ namespace
 	// tables, and Box66684/66686 stay empty in the four-character view. Roster entries (compactly
 	// indexed) map to those four reference places first; a fifth entry uses the back-right stool
 	// Box66676 (2391,-1912).
-	// Clips are the CN2025 player motion list exported on the creation rig:
-	//   m290/w290 = upright seated, hands on knees, knees apart (centre man and front seats)
-	//   m294/w294 = forward-leaning seated, hands on knees (left table / fifth seat)
-	//   m298      = upright leaning back, one arm behind (right table)
+	// Clips are the CN2025 player motion list exported on the creation rig. Their posed body
+	// forward is NOT the standing forward: measuring the shoulder line on the live skeleton
+	// gives locals -X for m290/w290, +Y for m298, and a 30-degree torso twist for m294/w294.
+	// The per-clip yaw offsets below turn FacingYawToward's standing-forward formula into the
+	// direction each posed body actually faces; they were verified in PIE, not inferred from
+	// the standing creation pose.
+	//   m290/w290 +90  = upright seated, one arm reaching toward the table
+	//   m294/w294 +30  = forward-leaning floor seat, both hands on knees
+	//   m298     +180  = upright leaning back, one arm behind (right table male)
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
 		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290") },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290") },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 180.f, 90.f },
 		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294") },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
 	};
 
 	/** LXJ-597: the CN2025 seated clips keep the pelvis about 34.2 cm below the actor root and the
@@ -764,8 +771,9 @@ namespace
 			const float HeightScale = Definition->HeightScale();
 			const float BuildScale = Definition->BuildScale();
 			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
-			const float Yaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
+			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
+			const float Yaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
 			const FRotator SpawnRotation(0.f, Yaw, MODEL_ROLL);
 			const FVector Location(Spec.Seat.X, Spec.Seat.Y,
 				SelectSeatActorZ(Spec, HeightScale));
@@ -1364,8 +1372,9 @@ namespace
 			const FVector ExpectedScale(BuildScale, HeightScale, BuildScale);
 			const TCHAR* ClipPath = Sex == SEX_FEMALE ? Spec.FemaleClip : Spec.MaleClip;
 			const float ExpectedZ = SelectSeatActorZ(Spec, HeightScale);
-			const float ExpectedYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
+			const float BaseYaw = Spec.bFaceCamera ? FacingYawToward(Spec.Seat,
 				bCameraFound ? CameraLocation : Spec.LookAt) : FacingYawToward(Spec.Seat, Spec.LookAt);
+			const float ExpectedYaw = BaseYaw + (Sex == SEX_FEMALE ? Spec.FemaleYawOffset : Spec.MaleYawOffset);
 			if (Index > 0)
 			{
 				Names += TEXT(",");

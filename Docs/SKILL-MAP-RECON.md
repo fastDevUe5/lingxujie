@@ -167,6 +167,13 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
 座位 0/1/3/4 为蓝布凳 Box66685/66680/66677/66676（座面 z≈50.85，ActorZ≈93.05），面向各自桌心；
 座位 2 是中央过道地席（约 2200,-1930，ActorZ≈73.2，面向相机），对应参考 05 的蓝袍男；座位 4 位于右后桌旁。
+**LXJ-598**：坐姿 clip 的 posed forward 不等于站姿 forward（`FacingYawToward` 按站姿 local -Y 计算）。
+在 PIE 活体骨架上取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 的肩线实测：m290/w290 本地正面约 -X（+90°）、
+m294/w294 约 -Y 但躯干前倾（+30°）、m298 约 +Y（+180°）。每席 `MaleYawOffset/FemaleYawOffset` 由
+`FSelectSeatSpec` 提供，spawn 与 `RunSelectCharCheck` 都使用 `BaseYaw + offset`；当前映射：
+seat0 左桌 m290/w290 +90、seat1 前桌 m290/w290 +90、seat2 中央地席 m294/w294 +30（面向相机）、
+seat3 右桌 m298/w290 +180/+90、seat4 右后桌 m294/w294 +30。**改 static const 表/结构布局后不要靠
+Live Coding 热补，也不要在 PIE 运行中热编译；关闭编辑器走磁盘 `build_all.sh --skip-level`，重启一次再验。**
 使用实测玩家坐姿 `m290/m294/m298/w290`；动画必须用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架
 `m_body01`/`w_hair01`）导出，再由 `bash Tools/uepy.sh Tools/build_seated_anims.py` 导入
 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`）。legacy `23000,m_hand01,27000` 导出的同名坐姿
