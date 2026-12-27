@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-584 完成：MOD 道具 UV V 全量审计（36 glTFs/354 prims PASS）；17 竹子混合 TIF 叶卡+TGA 树皮用按面组材质 V 修好（TIF flip/TGA raw），10 mesh 重导+121 摆放验证；旧 97 TGA 对象/动画按同规则+dwIndex 重生成；新增 audit_mod_uv_orientation；103/17 回归 PASS；Shipping 因 1h restart 限流暂未重烤（PACKAGE STALE，需 14:04 后）。lessons=148 (L148)。",
+  "status": "in_progress",
+  "phase": "LXJ-585 进行中：重烤 Shipping 收口 LXJ-584 的 PACKAGE STALE（Content 13:38 更新、包 13:22:57；1h restart 限流需 14:04 后）；真启动打包客户端 + 查清 L_ReplicaMap17 是否进包（MapsToCook 只列 4 张图）；编辑器回 L_CharSelect。",
   "last_completed": {
     "id": "LXJ-584",
     "file": "Docs/tasks/LXJ-584-mod-mixed-texture-v-orientation.md",
@@ -11,12 +11,12 @@
     "summary": "LXJ-584 完成（map_rebuild；owner 2026-12-27「嗯，这次是怎么做对了的呢？看看其它地方是否还有类似问题」）。怎么对的：MOD 原始 UV 对旧 glTF 的 1-v 目标距离 0.000000（raw 0.052567）；纹理裁剪定位 raw=栗棕带笼头马脸、flip=白腿毛，参考 01 耳尖栗棕；不把导出/渲染自洽当正确性；全类清单+证据+机器门禁+真启动。扩展到所有 MOD 道具消费者：103 props 15/15 PASS；17 scatter 4 个全 TIF、94 login_mang TIF flip 正确；17 objects 的 baboo_01..04 混用 TIF 叶卡+TGA 树皮，旧全局 flip 让树皮错（其它 6 个全 TIF 正确）；旧 97 fire/star_001/wood_lamp01 是 TGA 全局 flip 且 1-based 材质表在 LXJ-582 后未重导。修：export_mod_gltf.build_gltf(flip_v=None) 按面组 dwIndex→材质记录→diffuse/name 扩展名选 raw/1-v（TIF 1-v，DDS/TGA raw），primitive 独立 TEXCOORD accessor；replica_map_objects 17 objects 传 None；prepare_select_scene97_objects 同改，97 静态/动画重生成。新增 audit_mod_uv_orientation.py：103/17 objects/17 scatter/97 old static+anim/94 login_mang = 36 glTF/354 prim 全 PASS（raw=156 flip=198）。17 --convert：baboo_01..04 prims/raw/flip 6/3/3、6/3/3、4/1/3、12/9/3；编辑器 --reimport PASS 10/10 mesh、MIC 21/21；--verify PASS 121 placements、287 actors、0 mismatch。同机位(8956.5,-37000,4500 yaw-90 pitch-5 FOV90) CaptureViewport before/after：Saved/Screenshots/LXJ584_bamboo_before_after.png（竹叶/竹竿无可见回退）。旧 97 两项 --check PASS。103 三 check PASS、audit_arch_uv 20/20、prepare checks、audit_data、yaw、log_scan 0、preflight ready。Shipping 未重烤：Content 13:38 更新后 PACKAGE STALE（包 13:22:57）；本轮 1h 内已 3 次 close，editor_restart 被限流拒绝，按规则未 --force。编辑器最终 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4，无 PIE。",
     "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_mod_uv_orientation.py -> MOD_UV_ORIENTATION: PASS (36/36 glTFs; primitives=354 raw=156 flip=198; problems=0); py Tools/audit_prop_uv_orientation.py -> PASS (15/15; raw=11 flip=4); py Tools/audit_arch_uv.py -> PASS (20/20; raw=8; verified=20; default_unverified=0); py Tools/prepare_creation_scene103_arch.py --check -> PASS; py Tools/prepare_103_props.py --verify -> PASS; py Tools/prepare_103_prop_anim.py --verify -> PASS; py Tools/verify_prop_yaw_maps.py -> PASS new 0.0060; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; py Tools/prepare_select_scene97_objects.py --check -> PASS; py Tools/prepare_select_scene97_anim.py --check -> PASS; py Tools/replica_map_objects.py --verify -> OBJECTS_PLAN_VERIFY: PASS; 17 --reimport in editor -> REIMPORT: PASS (10/10 mesh, 21/21 MIC); 17 --verify in editor -> OBJECTS_VERIFY: PASS (121 placements, 287 actors, 0 mismatch); three 103 scene checks PASS; bash Tools/log_scan.sh -> 0; retro lessons 148; final editor L_CharSelect 62 actors; Shipping check_package_freshness -> PACKAGE STALE (needs recook after restart cooldown; no Shipping launch after this change)."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-585",
+    "file": "Docs/tasks/LXJ-585-shipping-recook-lxj584.md",
+    "objective": "14:04 冷却后按 0d 重烤 Shipping（Package.ps1 -Config Shipping，0 error/0 warning）→ PACKAGE FRESH → 真启动打包客户端截图确认 L_Login 首屏无回归 → 查清记录 L_ReplicaMap17 是否在 MapsToCook/包内 → 编辑器回 L_CharSelect 并复位相机；不改 Content/Config。"
+  },
   "next_candidates": [
-    {
-      "scope": "map_rebuild",
-      "reason": "最高优先收口：LXJ-584 Content 更新后 Shipping = PACKAGE STALE（包 13:22:57，输入 13:38:28）；本轮 1h 内 3 次 close 被限流，需 14:04 后 close→Package.ps1 -Config Shipping→restart→SetupLayout→L_CharSelect→三 check→PACKAGE FRESH→真启动并确认 17 map 打包内容。"
-    },
     {
       "scope": "character",
       "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「嗯，这次是怎么做对了的呢？看看其它地方是否还有类似问题」→ LXJ-584：解释并用固定数据+独立锚点审计全部 MOD 消费者；修 17 竹子混合 TIF/TGA 的按面组 V、重导验证；旧 97 TGA 对象/动画同步重生成；新增全量审计门禁 36/36 PASS；Shipping 重烤因 restart 限流待 14:04 后。"
+  "owner_instruction": "owner 2026-12-27「继续」→ 接续 current.json 最高优先候选 LXJ-585：重烤 Shipping 收口 LXJ-584 的 PACKAGE STALE + 真启动 + 17 打包范围核实。"
 }
