@@ -754,18 +754,20 @@ void ULXJCreationWidget::BuildTree()
 		}
 	}
 
-	// The client dialog: 251x389, anchored bottom-right with offset (-15, -90) (CREATION-UI-ORIGINAL.md 2).
-	// Filling the viewport with the canvas lets the dialog keep that anchor; the whole root is non-hit-testable
-	// so the 3D viewport still receives the camera drag/wheel outside the controls.
+	// LXJ-588: CharMakeNewDlg #POINT 772 0 251 389 starts at y=0 and #OFFSET -15 90, so it is anchored
+	// top-right with content-space offset (-15, +90): top y=90, right margin 15 at 1440x900 (reference 07's
+	// window top is ~112 including the Windows title bar).  The old bottom-right (1,1)/(-15,-90) reading was
+	// inferred without source evidence and put the panel at y~421.  The root stays non-hit-testable so the
+	// 3D viewport still receives camera drag/wheel outside the controls.
 	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("CreationDialogSize")));
 	Box->SetWidthOverride(251.f);
 	Box->SetHeightOverride(389.f);
 	Box->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	if (UCanvasPanelSlot* DialogSlot = Root->AddChildToCanvas(Box))
 	{
-		DialogSlot->SetAnchors(FAnchors(1.f, 1.f));
-		DialogSlot->SetAlignment(FVector2D(1.f, 1.f));
-		DialogSlot->SetPosition(FVector2D(-15.f, -90.f));
+		DialogSlot->SetAnchors(FAnchors(1.f, 0.f));
+		DialogSlot->SetAlignment(FVector2D(1.f, 0.f));
+		DialogSlot->SetPosition(FVector2D(-15.f, 90.f));
 		DialogSlot->SetSize(FVector2D(251.f, 389.f));
 		DialogSlot->SetAutoSize(false);
 	}
@@ -1164,6 +1166,41 @@ static void CreationRunCharMakePanelCheck(UWorld* World)
 		{
 			Check(Find(WidgetName) != nullptr, FString::Printf(TEXT("missing control %s"), WidgetName));
 		}
+
+		// LXJ-588: CharMakeNewDlg #POINT y=0 + #OFFSET -15 90 + reference 07 place this 251x389 dialog at
+		// the top-right (content top 90, right margin 15); lock the slot so a future refactor cannot return
+		// to the old bottom-right guess (1,1)/(-15,-90).
+		USizeBox* DialogBox = Cast<USizeBox>(Find(TEXT("CreationDialogSize")));
+		Check(DialogBox != nullptr, TEXT("CreationDialogSize missing"));
+		if (DialogBox)
+		{
+			Check(FMath::IsNearlyEqual(DialogBox->GetWidthOverride(), 251.f, 0.01f) &&
+				FMath::IsNearlyEqual(DialogBox->GetHeightOverride(), 389.f, 0.01f),
+				FString::Printf(TEXT("dialog size %.0fx%.0f != 251x389"),
+					DialogBox->GetWidthOverride(), DialogBox->GetHeightOverride()));
+			if (UCanvasPanelSlot* DialogSlot = Cast<UCanvasPanelSlot>(DialogBox->Slot))
+			{
+				const FAnchors DialogAnchors = DialogSlot->GetAnchors();
+				Check(FMath::IsNearlyEqual(DialogAnchors.Minimum.X, 1.f, 0.001f) &&
+					FMath::IsNearlyEqual(DialogAnchors.Minimum.Y, 0.f, 0.001f) &&
+					FMath::IsNearlyEqual(DialogAnchors.Maximum.X, 1.f, 0.001f) &&
+					FMath::IsNearlyEqual(DialogAnchors.Maximum.Y, 0.f, 0.001f),
+					TEXT("dialog not anchored top-right"));
+				Check(DialogSlot->GetAlignment().Equals(FVector2D(1.f, 0.f), 0.01f),
+					TEXT("dialog alignment != (1,0)"));
+				Check(DialogSlot->GetPosition().Equals(FVector2D(-15.f, 90.f), 0.01f),
+					FString::Printf(TEXT("dialog position %s != (-15,90)"),
+						*DialogSlot->GetPosition().ToString()));
+				Check(DialogSlot->GetSize().Equals(FVector2D(251.f, 389.f), 0.01f),
+					FString::Printf(TEXT("dialog slot size %s != (251,389)"),
+						*DialogSlot->GetSize().ToString()));
+			}
+			else
+			{
+				Check(false, TEXT("dialog slot is not a canvas slot"));
+			}
+		}
+		Report += TEXT("INFO dialog 251x389 anchor (1,0) pos (-15,90); ");
 
 		const TCHAR* BoundButtons[] = {
 			TEXT("Button_Row0_Left"), TEXT("Button_Row0_Right"),

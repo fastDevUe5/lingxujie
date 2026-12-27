@@ -160,17 +160,19 @@ void ULXJSelectWidget::BuildTree()
 	UTexture2D* Atlas = LoadObject<UTexture2D>(nullptr,
 		TEXT("/Game/UI/CharMake/T_CharMakeAtlas.T_CharMakeAtlas"));
 
-	// CharSelectDlg.bin: #POINT 827 0 197 345, #SCREENBASE 3 #WINDOWBASE 3 #OFFSET -15 90 ->
-	// 197x345 anchored bottom-right at (-15, -90), same anchor convention as the creation dialog.
+	// LXJ-588: CharSelectDlg.bin #POINT 827 0 197 345 starts at y=0 and #OFFSET -15 90 -> the 197x345
+	// dialog is anchored top-right at (-15, +90) in content space, same as the creation dialog.  Reference
+	// 05 shows the panel at the top-right (window top ~116); the old bottom-right (1,1)/(-15,-90) reading
+	// was an unproven inference that put it at y~465.
 	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), FName(TEXT("SelectDialogSize")));
 	Box->SetWidthOverride(197.f);
 	Box->SetHeightOverride(345.f);
 	Box->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	if (UCanvasPanelSlot* DialogSlot = Root->AddChildToCanvas(Box))
 	{
-		DialogSlot->SetAnchors(FAnchors(1.f, 1.f));
-		DialogSlot->SetAlignment(FVector2D(1.f, 1.f));
-		DialogSlot->SetPosition(FVector2D(-15.f, -90.f));
+		DialogSlot->SetAnchors(FAnchors(1.f, 0.f));
+		DialogSlot->SetAlignment(FVector2D(1.f, 0.f));
+		DialogSlot->SetPosition(FVector2D(-15.f, 90.f));
 		DialogSlot->SetSize(FVector2D(197.f, 345.f));
 		DialogSlot->SetAutoSize(false);
 	}
@@ -455,12 +457,12 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 		{
 			const FAnchors Anchors = DialogSlot->GetAnchors();
 			Check(FMath::IsNearlyEqual(Anchors.Minimum.X, 1.f, 0.001f) &&
-				FMath::IsNearlyEqual(Anchors.Minimum.Y, 1.f, 0.001f) &&
+				FMath::IsNearlyEqual(Anchors.Minimum.Y, 0.f, 0.001f) &&
 				FMath::IsNearlyEqual(Anchors.Maximum.X, 1.f, 0.001f) &&
-				FMath::IsNearlyEqual(Anchors.Maximum.Y, 1.f, 0.001f), TEXT("dialog not anchored bottom-right"));
-			Check(DialogSlot->GetAlignment().Equals(FVector2D(1.f, 1.f), 0.01f), TEXT("dialog alignment != (1,1)"));
-			Check(DialogSlot->GetPosition().Equals(FVector2D(-15.f, -90.f), 0.01f),
-				FString::Printf(TEXT("dialog position %s != (-15,-90)"), *DialogSlot->GetPosition().ToString()));
+				FMath::IsNearlyEqual(Anchors.Maximum.Y, 0.f, 0.001f), TEXT("dialog not anchored top-right"));
+			Check(DialogSlot->GetAlignment().Equals(FVector2D(1.f, 0.f), 0.01f), TEXT("dialog alignment != (1,0)"));
+			Check(DialogSlot->GetPosition().Equals(FVector2D(-15.f, 90.f), 0.01f),
+				FString::Printf(TEXT("dialog position %s != (-15,90)"), *DialogSlot->GetPosition().ToString()));
 			Check(DialogSlot->GetSize().Equals(FVector2D(197.f, 345.f), 0.01f),
 				FString::Printf(TEXT("dialog slot size %s != (197,345)"), *DialogSlot->GetSize().ToString()));
 		}
@@ -515,7 +517,7 @@ int32 ULXJSelectWidget::RunPanelCheck(FString& OutReport)
 	if (Failures == 0)
 	{
 		OutReport += FString::Printf(
-			TEXT("INFO dialog 197x345 anchor (1,1) pos (-15,-90); title/header %s; create enabled=%d; delete enabled=%d; slots 5 count=%d selected=%d\n"),
+			TEXT("INFO dialog 197x345 anchor (1,0) pos (-15,90); title/header %s; create enabled=%d; delete enabled=%d; slots 5 count=%d selected=%d\n"),
 			TEXT("选择角色"), Create->GetIsEnabled() ? 1 : 0, Delete->GetIsEnabled() ? 1 : 0,
 			CharacterCount, SelectedIndex);
 	}

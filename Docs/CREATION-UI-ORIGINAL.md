@@ -5,7 +5,7 @@
 > 人指出原作创建界面是**独立场景、人物可预览**，查源码证实了这一点（见第 1 节）。
 > 那个 Canvas 占位界面（`LXJCreation.*`）保留为**纯函数/测试骨架**，不再是目标形态。
 
-## 1. 结论：原作是"独立 GameState + 登录图场景 + 右下角面板"
+## 1. 结论：原作是"独立 GameState + 登录图场景 + 右上角面板"
 
 `CCharMake` 继承 `CGameState`（**一个独立游戏状态，不是主城里的弹窗**），做三件事：
 
@@ -45,7 +45,7 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 | 项 | 值 |
 | --- | --- |
 | 窗口 | `$CHARMAKEDLG`，`#POINT 772 0 251 389`（**右侧竖条，251×389**） |
-| 锚定 | `#SCREENBASE 3` / `#WINDOWBASE 3` + `#OFFSET -15 90` → **右下角，右 15px、底 90px** |
+| 锚定 | `#SCREENBASE 3` / `#WINDOWBASE 3` + `#OFFSET -15 90` → **LXJ-588 更正：右上角，右 15px、顶 90px**。依据：`#POINT 772 0 251 389` 的 y 从 0 起，`#OFFSET` 的 +90 落到顶边；参考 `07_charmake_male.png` 面板顶边约 112（含 Windows 标题栏约 22，内容区约 90）。旧「右下、底 90」只是没有源码证据时的推断，实测把面板放到了 y≈421。 |
 | 底图 | `#BASICIMAGE (0, 253, 0, 504, 389)` = 图集页 0（`Image/2D/1.tif`）矩形 `(253,0)-(504,389)`，251×389；详细矩形表见 `Docs/CREATION-UI-ATLAS.md` |
 | 标题栏 | `#CAPTIONRECT 0 0 251 19`，标题 `#TEXT 173`，`#FONTIDX 2` |
 | 可拖动 | `#MOVEABLE 1` |

@@ -15,7 +15,7 @@
   #       chars 8557 -> Saved/scratch/CharMakeNewDlg.decoded.txt
   ```
   （脚本在 `Saved/scratch/`，只做一次解码；研究区工具本身是 `Tools/mhfile_codec.py`。）
-- 脚本关键值：`#POINT 772 0 251 389`、`#SCREENBASE 3`、`#WINDOWBASE 3`、`#OFFSET -15 90`、`#CAPTIONRECT 0 0 251 19`、`#MOVEABLE 1`。标题 `$STATIC` 在 `(15,3)`，`#FONTIDX 2`，`#FGCOLOR 255 255 255`，`#SHADOW 1`、`#SHADOWCOLOR 10 10 10`、`#SHADOWTEXTXY 1 1`。
+- 脚本关键值：`#POINT 772 0 251 389`、`#SCREENBASE 3`、`#WINDOWBASE 3`、`#OFFSET -15 90`、`#CAPTIONRECT 0 0 251 19`、`#MOVEABLE 1`。标题 `$STATIC` 在 `(15,3)`，`#FONTIDX 2`，`#FGCOLOR 255 255 255`，`#SHADOW 1`、`#SHADOWCOLOR 10 10 10`、`#SHADOWTEXTXY 1 1`。**LXJ-588 锚定更正**：`#POINT` 的 y=0 与参考 07 的右上位置表明 `#OFFSET -15 90` 是内容区右上锚（top=90、右 15），不是旧文档推断的右下；CharSelect 的 `#POINT 827 0 197 345` / `#OFFSET -15 90` 同理。
 
 ## 2. 图集：`Image/2D/1.tif` = page 0
 
