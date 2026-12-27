@@ -219,6 +219,12 @@ else:
     fov = float(camera_component.get_editor_property("field_of_view")) if camera_component else -1.0
     if abs(fov - CAMERA_FOV) > 0.01:
         failures.append("camera fov %.2f != %.1f" % (fov, CAMERA_FOV))
+    # LXJ-588: ACameraActor defaults constrain_aspect_ratio=True (16:9).  At 1440x900 this makes
+    # 45 px black bars and puts AddToPlayerScreen UMG in 1440x810.  The fixed client fills the
+    # window, so the login camera must not constrain the aspect ratio.
+    if camera_component is None or bool(
+            camera_component.get_editor_property("constrain_aspect_ratio")):
+        failures.append("camera constrain_aspect_ratio must be False (letterboxes 16:9 and shifts UMG)")
     auto_receive = camera_actor.get_editor_property("auto_activate_for_player")
     auto_name = str(auto_receive).split(".")[-1].split(":")[0]
     if auto_receive != unreal.AutoReceiveInput.PLAYER0:

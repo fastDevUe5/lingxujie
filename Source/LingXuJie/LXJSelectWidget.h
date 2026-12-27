@@ -2,7 +2,8 @@
 //
 // Layout and texts come from the fixed client's decoded Image/InterfaceScript/CharSelectDlg.bin
 // (Tools/prepare_char_select_ui.py -> Assets/UI/char_select/char_select_layout.json): a 197x345
-// dialog anchored bottom-right at (-15, -90), atlas /Game/UI/CharMake/T_CharMakeAtlas, title and
+// dialog anchored top-right at (-15, +90) (LXJ-588; old bottom-right reading was wrong),
+// atlas /Game/UI/CharMake/T_CharMakeAtlas, title and
 // header label (选择角色), two header images, five character-slot buttons, and the create /
 // delete / connect / logout buttons.
 //

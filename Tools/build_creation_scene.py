@@ -1238,6 +1238,13 @@ def build_select_camera():
     component = actor.get_component_by_class(unreal.CameraComponent)
     if component is not None:
         component.set_editor_property("field_of_view", SELECT_CAMERA_FOV)
+        # LXJ-588: ACameraActor's constructor defaults bConstrainAspectRatio=true (16:9;
+        # Engine/Source/Runtime/Engine/Private/Camera/CameraActor.cpp:27-28).  At 1440x900 that
+        # letterboxes the view to 1440x810 (45 px top/bottom), and AddToPlayerScreen then lays the
+        # UMG root out in that 810-high rectangle: the top-anchored dialog lands at y=45+90=135
+        # instead of 90, and L_Login/L_CharSelect show black bars.  The fixed client fills the
+        # client area; disable the constraint without changing eye/yaw/pitch/FOV.
+        component.set_editor_property("constrain_aspect_ratio", False)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("select camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
         SELECT_CAMERA_LABEL, eye.x, eye.y, eye.z, rotation.yaw, rotation.pitch, SELECT_CAMERA_FOV,
@@ -1266,6 +1273,10 @@ def build_login_camera():
     component = actor.get_component_by_class(unreal.CameraComponent)
     if component is not None:
         component.set_editor_property("field_of_view", LOGIN_CAMERA_FOV)
+        # LXJ-588: same ACameraActor 16:9 constraint as SelectSceneCamera; without this the
+        # 1440x900 login screen is letterboxed to 1440x810 (45 px black bars) and its UMG root
+        # is shifted down by 45 px.  Disable only the aspect constraint; camera stays fixed.
+        component.set_editor_property("constrain_aspect_ratio", False)
     ok = safe_set(actor, "auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
     log("login camera %s at (%.0f, %.0f, %.0f) yaw %.1f pitch %.1f fov %.0f auto_activate=%s" % (
         LOGIN_CAMERA_LABEL, eye.x, eye.y, eye.z, LOGIN_CAMERA_YAW, LOGIN_CAMERA_PITCH,

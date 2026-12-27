@@ -3,7 +3,7 @@
   "project": "LingXuJie",
   "updated": "2026-12-27",
   "status": "in_progress",
-  "phase": "LXJ-588 进行中：owner 2026-12-27「进入世界前的启动、登录、角色创建等是否问题已经修复完，我看有些地方还是乱的」→ 先修 CharMake/CharSelect 面板锚定：固定脚本 #POINT y=0 + #OFFSET -15 90 与参考 05/07 都指向内容区右上（top=90、右距 15），代码误作右下 (1,1)/(-15,-90) 导致面板掉到 y≈421/465；PIE + Shipping 实拍验收，背景露天另卡。",
+  "phase": "LXJ-588 进行中：CharMake/CharSelect 面板锚定已改右上（PIE PASS）+ Shipping 重烤后 CharMake top=90 正确；Shipping 实测 Select top=134 且 Login/Select 上下 45px 黑边 → 根因 SelectSceneCamera/LoginSceneCamera 是 ACameraActor 默认 constrain_aspect_ratio=true（CameraActor.cpp:27），1440x900 字母箱 16:9 成 810 高、UMG 顶锚被下推 45px；同一根因回合内改两台相机 constrain=false、加 checker 断言并二次重烤真启动。",
   "last_completed": {
     "id": "LXJ-587",
     "file": "Docs/tasks/LXJ-587-world-player-created-appearance.md",
@@ -14,7 +14,7 @@
   "next_task": {
     "id": "LXJ-588",
     "file": "Docs/tasks/LXJ-588-frontend-panels-top-right.md",
-    "objective": "把 L_CharMake 251x389 与 L_CharSelect 197x345 的 UMG 面板从右下 (1,1)/(-15,-90) 改为右上 (1,0)/(-15,+90)，用 PIE check 与 1440x900 Shipping 真启动截图证明 top≈90/right≈15；不修背景场景（另卡）。"
+    "objective": "把 L_CharMake 251x389 与 L_CharSelect 197x345 的 UMG 面板从右下 (1,1)/(-15,-90) 改为右上 (1,0)/(-15,+90)，并关闭 Select/Login CameraActor 默认的 constrain_aspect_ratio 黑边/UMG 坐标偏移；用 PIE check 与 1440x900 Shipping 真启动截图证明 top≈90/right≈15；不修背景场景（另卡）。"
   },
   "next_candidates": [
     {

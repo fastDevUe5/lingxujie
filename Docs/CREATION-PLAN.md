@@ -60,7 +60,7 @@
 - 按原作布局与文案复刻，继续使用 UMG 控件，不恢复 Canvas 绘制。
 - 验收：PIE 实际输入姓名、切换性别和选项、拖动两项滑块、取消返回；空白姓名不能创建。保存操作日志与截图。
 
-**结果（LXJ-488，2026-12-16 实测）**：`ULXJCreationWidget` 已按 `$CHARMAKEDLG` 251×389、锚右下 `(-15,-90)` 的坐标重建为可操作 UMG：名字 `UEditableTextBox`、性别/头发/脸/武器四行 `‹ ›` `UButton`、身高/体格 `USlider`、创建/取消 `UButton`；`ALXJCharMakeController` 以 `FInputModeGameAndUI` 显示鼠标，按钮/滑块/文本框 delegate 与 Enhanced Input 调同一份状态，选项变化即时驱动预览。PIE 实测：真实 Slate 点击/拖拽/输入、键盘 `InputKey`→Enhanced Input、空白名被拦、点 `创建` 后 `FLOW: travel -> L_CharSelect`。证据见 `Docs/NEXT-SESSION.md` 第 529 节。**仍为盲区**：重名检查服务（按钮禁用占位）、取消返回登录（CREATE-005）、身高/体格与武器应用到预览（CREATE-004）、UI 图集/毛笔字体（仍是代码样式）。
+**结果（LXJ-488，2026-12-16 实测）**：`ULXJCreationWidget` 已按 `$CHARMAKEDLG` 251×389 的坐标重建为可操作 UMG：名字 `UEditableTextBox`、性别/头发/脸/武器四行 `‹ ›` `UButton`、身高/体格 `USlider`、创建/取消 `UButton`；`ALXJCharMakeController` 以 `FInputModeGameAndUI` 显示鼠标，按钮/滑块/文本框 delegate 与 Enhanced Input 调同一份状态，选项变化即时驱动预览。PIE 实测：真实 Slate 点击/拖拽/输入、键盘 `InputKey`→Enhanced Input、空白名被拦、点 `创建` 后 `FLOW: travel -> L_CharSelect`。证据见 `Docs/NEXT-SESSION.md` 第 529 节。**锚定更正（LXJ-588）**：原实现误把 `#SCREENBASE 3` 当右下、用 `(-15,-90)`；按 `#POINT` y=0、`#OFFSET -15 90` 与参考 07 实拍改为右上 `(1,0)` / `(-15,+90)`，C++ check 断言 `CHARMAKE_PANEL: PASS ... anchor (1,0) pos (-15,90)`。**仍为盲区**：重名检查服务（按钮禁用占位）、取消返回登录（CREATE-005）、身高/体格与武器应用到预览（CREATE-004）、UI 图集/毛笔字体（仍是代码样式）。
 
 ### CREATE-003：103 号场景与预览交互
 
