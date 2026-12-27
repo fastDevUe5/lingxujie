@@ -43,6 +43,172 @@ static const TCHAR* const PlayerSwordPath =
 static const TCHAR* const PlayerCharacterMeshPath =
 	TEXT("/Game/Moxiang/Skeletal/Characters/PlayerCharacter/SK_ManImport/m_character_stand/SkeletalMeshes/SK_Man.SK_Man");
 
+// LXJ-587: the world player shows the character that was created, not the fixed merged SK_Man.
+// The creation assembly is the base (dress + hand + shoes) plus the chosen hair / face followers
+// (SetLeaderPoseComponent) and the chosen weapon components on its bones — the same pieces
+// L_CharMake and L_CharSelect show. The base carries the world player's stand/walk/run/sword clips
+// on its own skeleton (Tools/export_creation_parts.py WORLD_CLIPS, LXJ-587).
+namespace
+{
+	const TCHAR* const CreationBaseMeshPaths[2] = {
+		TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase.SK_CreationBase"),
+		TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseW.SK_CreationBaseW")
+	};
+
+	FString CreationBaseClipPath(int32 Sex, const TCHAR* Clip)
+	{
+		return Sex == 0
+			? FString::Printf(TEXT("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_base/SkeletalMeshes/SK_CreationBase%s.SK_CreationBase%s"), Clip, Clip)
+			: FString::Printf(TEXT("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/SkeletalMeshes/SK_CreationBaseW%s.SK_CreationBaseW%s"), Clip, Clip);
+	}
+
+	FString CreationHairPath(int32 Sex, int32 Index)
+	{
+		const TCHAR* Root = Sex == 0 ? TEXT("/Game/Moxiang/Skeletal/CreationParts") : TEXT("/Game/Moxiang/Skeletal/CreationPartsW");
+		const TCHAR* Prefix = Sex == 0 ? TEXT("m_hair") : TEXT("w_hair");
+		const TCHAR* MeshPrefix = Sex == 0 ? TEXT("SK_CreationMHair") : TEXT("SK_CreationWHair");
+		const int32 Number = Index < 5 ? Index + 1 : Index + 6;
+		const FString Folder = Index < 5
+			? FString::Printf(TEXT("%s%02d"), Prefix, Number)
+			: FString::Printf(TEXT("%s_%02d"), Prefix, Number);
+		return FString::Printf(TEXT("%s/%s/%s/SkeletalMeshes/%s%02d.%s%02d"),
+			Root, *Folder, *Folder, MeshPrefix, Number, MeshPrefix, Number);
+	}
+
+	FString CreationFacePath(int32 Sex, int32 Index)
+	{
+		const TCHAR* Root = Sex == 0 ? TEXT("/Game/Moxiang/Skeletal/CreationParts") : TEXT("/Game/Moxiang/Skeletal/CreationPartsW");
+		const TCHAR* Prefix = Sex == 0 ? TEXT("m_face") : TEXT("w_face");
+		const TCHAR* MeshPrefix = Sex == 0 ? TEXT("SK_CreationMFace") : TEXT("SK_CreationWFace");
+		const int32 Number = Index + 1;
+		const FString Folder = FString::Printf(TEXT("%s%02d"), Prefix, Number);
+		return FString::Printf(TEXT("%s/%s/%s/SkeletalMeshes/%s%02d.%s%02d"),
+			Root, *Folder, *Folder, MeshPrefix, Number, MeshPrefix, Number);
+	}
+
+	// LXJ-513 table, repeated here for the world player: rows 0/2/3/4/5 are rigid static meshes on a
+	// bone; row 1 (拳) is a skinned pair and rides the base as a leader-pose follower.
+	struct FCreationWeaponRow
+	{
+		const TCHAR* Name;
+		int32 Row;
+		const TCHAR* Bone;
+		const TCHAR* Mesh[2];
+	};
+	const FCreationWeaponRow CreationWeaponRows[] = {
+		{TEXT("CreationWeaponSword"), 0, TEXT("Bone_R"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/11210/SM_CreationWeaponSwordM.SM_CreationWeaponSwordM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w11210/SM_CreationWeaponSwordW.SM_CreationWeaponSwordW")}},
+		{TEXT("CreationWeaponDo"), 2, TEXT("Bone_R"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/15210/SM_CreationWeaponDoM.SM_CreationWeaponDoM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w15210/SM_CreationWeaponDoW.SM_CreationWeaponDoW")}},
+		{TEXT("CreationWeaponChang"), 3, TEXT("Bone_R"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/17250/SM_CreationWeaponChangM.SM_CreationWeaponChangM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w_17250/SM_CreationWeaponChangW.SM_CreationWeaponChangW")}},
+		{TEXT("CreationWeaponGung"), 4, TEXT("Bone_L"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/19210/SM_CreationWeaponGungM.SM_CreationWeaponGungM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w19210/SM_CreationWeaponGungW.SM_CreationWeaponGungW")}},
+		{TEXT("CreationWeaponAmkiR"), 5, TEXT("Bip01-R-Forearm"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/21210_r/SM_CreationWeaponAmkiRM.SM_CreationWeaponAmkiRM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w21210_r/SM_CreationWeaponAmkiRW.SM_CreationWeaponAmkiRW")}},
+		{TEXT("CreationWeaponAmkiL"), 5, TEXT("Bip01-L-Forearm"),
+			{TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/21210_l/SM_CreationWeaponAmkiLM.SM_CreationWeaponAmkiLM"),
+			 TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w21210_l/SM_CreationWeaponAmkiLW.SM_CreationWeaponAmkiLW")}},
+	};
+	const TCHAR* CreationKwonMeshes[2] = {
+		TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/13210/SK_CreationWeaponKwonM.SK_CreationWeaponKwonM"),
+		TEXT("/Game/Moxiang/Skeletal/CharMakeWeapons/w13210/SK_CreationWeaponKwonW.SK_CreationWeaponKwonW")
+	};
+
+	USkeletalMeshComponent* FindSkeletalComponent(AActor* Owner, FName Name)
+	{
+		TArray<USkeletalMeshComponent*> Components;
+		Owner->GetComponents<USkeletalMeshComponent>(Components);
+		for (USkeletalMeshComponent* Component : Components)
+		{
+			if (Component && Component->GetFName() == Name)
+			{
+				return Component;
+			}
+		}
+		return nullptr;
+	}
+
+	UStaticMeshComponent* FindStaticMeshComponent(AActor* Owner, FName Name)
+	{
+		TArray<UStaticMeshComponent*> Components;
+		Owner->GetComponents<UStaticMeshComponent>(Components);
+		for (UStaticMeshComponent* Component : Components)
+		{
+			if (Component && Component->GetFName() == Name)
+			{
+				return Component;
+			}
+		}
+		return nullptr;
+	}
+
+	UStaticMeshComponent* EnsureStaticMeshComponent(AActor* Owner, FName Name)
+	{
+		if (UStaticMeshComponent* Existing = FindStaticMeshComponent(Owner, Name))
+		{
+			return Existing;
+		}
+		UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(Owner, Name);
+		if (!Component)
+		{
+			return nullptr;
+		}
+		Owner->AddInstanceComponent(Component);
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Component->SetGenerateOverlapEvents(false);
+		Component->SetCanEverAffectNavigation(false);
+		Component->RegisterComponent();
+		return Component;
+	}
+
+	/** A hair / face / 拳 follower: an extra SkeletalMeshComponent on the player that borrows the
+	 *  body's pose through the engine's SetLeaderPoseComponent (the creation preview's own scheme). */
+	USkeletalMeshComponent* EnsureLeaderPoseFollower(AActor* Owner, USkeletalMeshComponent* Body, FName Name)
+	{
+		if (USkeletalMeshComponent* Existing = FindSkeletalComponent(Owner, Name))
+		{
+			Existing->SetLeaderPoseComponent(Body, true);
+			return Existing;
+		}
+		USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(Owner, Name);
+		if (!Follower)
+		{
+			return nullptr;
+		}
+		Owner->AddInstanceComponent(Follower);
+		Follower->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Follower->SetGenerateOverlapEvents(false);
+		Follower->SetCanEverAffectNavigation(false);
+		Follower->RegisterComponent();
+		Follower->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform);
+		Follower->SetLeaderPoseComponent(Body, true);
+		return Follower;
+	}
+
+	void ApplyFollowerMesh(USkeletalMeshComponent* Follower, const FString& MeshPath, const TCHAR* Label)
+	{
+		if (!Follower)
+		{
+			return;
+		}
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *MeshPath);
+		if (!Mesh)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: appearance %s mesh missing (%s)"), Label, *MeshPath);
+			Follower->SetVisibility(false);
+			return;
+		}
+		Follower->SetSkeletalMeshAsset(Mesh);
+		Follower->SetVisibility(true);
+	}
+}
+
 ALXJCharacter::ALXJCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -355,25 +521,134 @@ FString ALXJCharacter::GetAnimStateName() const
 void ALXJCharacter::ApplyCreationDef(const FLXJCharacterDef& Definition)
 {
 	USkeletalMeshComponent* Body = GetMesh();
-	if (!Body || !Body->GetSkeletalMeshAsset())
+	if (!Body)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: no mesh to apply the creation definition to"));
 		return;
 	}
 
-	// Same base scale BeginPlay derives, recomputed from the asset so this works whenever it is called.
-	const FBoxSphereBounds BindBounds = Body->GetSkeletalMeshAsset()->GetBounds();
-	const float BindHeight = 2.0f * BindBounds.BoxExtent.Y;
-	const float BaseScale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
+	// LXJ-587: the world player shows the character that was created instead of the fixed merged
+	// SK_Man. Body becomes the creation base of the chosen sex (23000/hand/27000 or
+	// w23000/w_hand01/w27000), the chosen hair and face ride it as SetLeaderPoseComponent followers
+	// and the chosen weapon is attached to its bones — the same pieces L_CharMake/L_CharSelect show.
+	const int32 Sex = (static_cast<int32>(Definition.Sex) != 0) ? 1 : 0;
+	const int32 Hair = FMath::Clamp(static_cast<int32>(Definition.Hair), 0, 7);
+	const int32 Face = FMath::Clamp(static_cast<int32>(Definition.Face), 0, 7);
+	const int32 Weapon = FMath::Clamp(static_cast<int32>(Definition.Weapon), 0, 5);
 
+	USkeletalMesh* BaseMesh = LoadObject<USkeletalMesh>(nullptr, CreationBaseMeshPaths[Sex]);
+	if (BaseMesh)
+	{
+		if (Body->GetSkeletalMeshAsset() != BaseMesh)
+		{
+			Body->SetSkeletalMesh(BaseMesh);
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: appearance base mesh missing (%s)"), CreationBaseMeshPaths[Sex]);
+	}
+
+	// The base carries the world player's four clips on its own skeleton (LXJ-587 export).
+	StandAnimAsset = LoadObject<UAnimSequence>(nullptr, *CreationBaseClipPath(Sex, TEXT("stand_default")));
+	WalkAnimAsset = LoadObject<UAnimSequence>(nullptr, *CreationBaseClipPath(Sex, TEXT("walk_default")));
+	RunAnimAsset = LoadObject<UAnimSequence>(nullptr, *CreationBaseClipPath(Sex, TEXT("run_default")));
+	SwordAnimAsset = LoadObject<UAnimSequence>(nullptr, *CreationBaseClipPath(Sex, TEXT("m_gum_01")));
+	SwordLength = SwordAnimAsset ? FMath::Max(0.3f, SwordAnimAsset->GetPlayLength()) : 1.0f;
+	CurrentAnimAsset = nullptr; // UpdateAnimation starts the right clip on the next tick
+	Body->SetRelativeRotation(PlayerBodyRotation);
+	Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	if (StandAnimAsset)
+	{
+		Body->SetAnimation(StandAnimAsset);
+	}
+	if (Body->GetAnimInstance() == nullptr)
+	{
+		Body->Play(true);
+	}
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CLIPS: stand=%s walk=%s run=%s sword=%.2fs (creation base sex=%d)"),
+		StandAnimAsset ? TEXT("ok") : TEXT("MISSING"), WalkAnimAsset ? TEXT("ok") : TEXT("MISSING"),
+		RunAnimAsset ? TEXT("ok") : TEXT("MISSING"), SwordLength, Sex);
+
+	// Same base scale BeginPlay derives, recomputed from the asset so this works whenever it is called.
 	// The .mod model is Y-up and the mesh is rolled 90 degrees, so the model's Y axis is world up: the
 	// height slider therefore scales local Y and the build slider scales local X/Z.
-	const float HeightScale = BaseScale * Definition.HeightScale();
-	const float BuildScale = BaseScale * Definition.BuildScale();
-	Body->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
+	if (USkeletalMesh* AppliedMesh = Body->GetSkeletalMeshAsset())
+	{
+		const FBoxSphereBounds BindBounds = AppliedMesh->GetBounds();
+		const float BindHeight = 2.0f * BindBounds.BoxExtent.Y;
+		const float SoleOffset = BindBounds.Origin.Y - BindBounds.BoxExtent.Y;
+		const float BaseScale = (BindHeight > 1.0f) ? (CharacterHeightCm / BindHeight) : 1.0f;
+		const float HeightScale = BaseScale * Definition.HeightScale();
+		const float BuildScale = BaseScale * Definition.BuildScale();
+		Body->SetRelativeScale3D(FVector(BuildScale, HeightScale, BuildScale));
+		Body->SetRelativeLocation(FVector(0.f, 0.f,
+			-GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() - SoleOffset * HeightScale));
+		bFeetAdjusted = false; // let the one-shot feet correction re-check the new mesh too
+		UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHAR: applied %s -> mesh scale (%.3f, %.3f, %.3f)"),
+			*Definition.ToLogString(), BuildScale, HeightScale, BuildScale);
+	}
 
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHAR: applied %s -> mesh scale (%.3f, %.3f, %.3f)"),
-		*Definition.ToLogString(), BuildScale, HeightScale, BuildScale);
+	// Hair and face: the creation library's own parts, riding the base through the engine's
+	// leader-pose mechanism (SetLeaderPoseComponent), exactly like the creation preview.
+	USkeletalMeshComponent* HairComp = EnsureLeaderPoseFollower(this, Body, FName(TEXT("LXJCreationHair")));
+	ApplyFollowerMesh(HairComp, CreationHairPath(Sex, Hair), TEXT("hair"));
+	USkeletalMeshComponent* FaceComp = EnsureLeaderPoseFollower(this, Body, FName(TEXT("LXJCreationFace")));
+	ApplyFollowerMesh(FaceComp, CreationFacePath(Sex, Face), TEXT("face"));
+
+	// Weapon: the six creation rows (剑/拳/刀/枪/弓/暗器). Rows 0/2/3/4/5 are rigid static meshes on
+	// the base's bones; row 1 (拳) is the skinned pair riding the base as a leader-pose follower.
+	if (UStaticMeshComponent* OldSword = FindStaticMeshComponent(this, FName(TEXT("PlayerSword"))))
+	{
+		OldSword->SetVisibility(false);
+	}
+	int32 StaticWeaponIndex = 0;
+	for (const FCreationWeaponRow& Row : CreationWeaponRows)
+	{
+		if (Row.Row != Weapon)
+		{
+			continue;
+		}
+		UStaticMeshComponent* Component = EnsureStaticMeshComponent(this,
+			FName(*FString::Printf(TEXT("LXJWeapon%d"), StaticWeaponIndex)));
+		++StaticWeaponIndex;
+		if (!Component)
+		{
+			continue;
+		}
+		if (UStaticMesh* WeaponMesh = LoadObject<UStaticMesh>(nullptr, Row.Mesh[Sex]))
+		{
+			Component->SetStaticMesh(WeaponMesh);
+			Component->AttachToComponent(Body, FAttachmentTransformRules::KeepRelativeTransform, Row.Bone);
+			Component->SetVisibility(true);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] CHAR: appearance weapon mesh missing (%s)"), Row.Mesh[Sex]);
+			Component->SetVisibility(false);
+		}
+	}
+	for (int32 Index = StaticWeaponIndex; Index < 2; ++Index)
+	{
+		if (UStaticMeshComponent* Unused = FindStaticMeshComponent(this,
+			FName(*FString::Printf(TEXT("LXJWeapon%d"), Index))))
+		{
+			Unused->SetVisibility(false);
+		}
+	}
+	USkeletalMeshComponent* KwonComp = EnsureLeaderPoseFollower(this, Body, FName(TEXT("LXJCreationKwon")));
+	if (Weapon == 1)
+	{
+		ApplyFollowerMesh(KwonComp, CreationKwonMeshes[Sex], TEXT("weapon"));
+	}
+	else if (KwonComp)
+	{
+		KwonComp->SetVisibility(false);
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] CHAR: appearance %s sex=%d hair=%d face=%d weapon=%d hairComp=%d faceComp=%d"),
+		*GetNameSafe(Body->GetSkeletalMeshAsset()), Sex, Hair, Face, Weapon,
+		HairComp ? 1 : 0, FaceComp ? 1 : 0);
 }
 
 void ALXJCharacter::Tick(float DeltaSeconds)

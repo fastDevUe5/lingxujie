@@ -10,7 +10,10 @@ part manifest that Tools/creation_part_lists.py derives from the fixed client:
 
 The creation base carries the 7 stance clips (stand_default + the six weapon stances) taken from the
 character's own motion list (LXJ-515: man.chx/woman.chx slots 1 and 4..9, exported as m001/m004..009
-and w001/w004..009 and renamed back with --clip-names). The female
+and w001/w004..009 and renamed back with --clip-names). LXJ-587 adds the world player's other three
+clips to the same base: walk_default/run_default (slots 2/3: m002/w002, m003/w003) and the sword swing
+m_gum_01 (slot 282: m_gum_01/w_gum_01), so the world player can show the creation base without a
+second skeleton. The female
 body mod declares its 96-bone rig twice (192 bone entries, weights reference the second chain), so
 the female base is exported onto the 96-bone female rig with the exporter's --rig re-index. Faces
 declare no skeleton and use --bones <rig>; hair files carry the 96-bone rig and must match it.
@@ -43,6 +46,9 @@ EXPORTER = os.path.join(PROJECT, "Tools", "export_mod_anim_gltf.py")
 # 剑/拳/刀/枪/弓/暗器; the clips' own names give the matching stance.
 STANCE_CLIPS = ("stand_default", "stand_gum", "stand_kwon", "stand_do", "stand_chang",
                 "stand_gung", "stand_amki")
+# LXJ-587: the world player's walk/run/sword clips, exported onto the same creation-base skeleton.
+WORLD_CLIPS = ("walk_default", "run_default", "m_gum_01")
+BASE_CLIPS = STANCE_CLIPS + WORLD_CLIPS
 PART_CLIPS = ("stand_default",)
 
 # LXJ-515: the base's clips are the character's own motion-list entries, NOT the stand_*.anm files
@@ -57,9 +63,11 @@ PART_CLIPS = ("stand_default",)
 # gates the sources and the exported glTF on that compatibility.
 STANCE_MOTION_SOURCES = {
     "male": {"stand_default": "m001", "stand_gum": "m004", "stand_kwon": "m005", "stand_do": "m006",
-             "stand_chang": "m007", "stand_gung": "m008", "stand_amki": "m009"},
+             "stand_chang": "m007", "stand_gung": "m008", "stand_amki": "m009",
+             "walk_default": "m002", "run_default": "m003", "m_gum_01": "m_gum_01"},
     "female": {"stand_default": "w001", "stand_gum": "w004", "stand_kwon": "w005", "stand_do": "w006",
-               "stand_chang": "w007", "stand_gung": "w008", "stand_amki": "w009"},
+               "stand_chang": "w007", "stand_gung": "w008", "stand_amki": "w009",
+               "walk_default": "w002", "run_default": "w003", "m_gum_01": "w_gum_01"},
 }
 
 import export_mod_anim_gltf as exporter  # noqa: E402
@@ -77,7 +85,7 @@ def library_jobs(profile):
     base_rig = profile.get("base_rig") or None
     sex = "female" if profile["base_stem"] == "creation_base_w" else "male"
     jobs = [{"stem": profile["base_stem"], "parts": tuple(profile["base_parts"]),
-             "clips": STANCE_CLIPS, "bones": None, "rig": base_rig,
+             "clips": BASE_CLIPS, "bones": None, "rig": base_rig,
              "motions": STANCE_MOTION_SOURCES[sex]}]
     for part in profile["hair"]:
         jobs.append({"stem": part, "parts": (part,), "clips": PART_CLIPS, "bones": None, "rig": None})
@@ -147,8 +155,9 @@ def export(job, centre):
     if missing:
         print("  %-14s MISSING %s" % (stem, ", ".join(part + ".mod" for part in missing)))
         return False
-    # LXJ-515: base jobs take their stance clips from the character's own motion list (slot stems in
-    # STANCE_MOTION_SOURCES) and keep the logical clip names with --clip-names; part jobs keep the
+    # LXJ-515: base jobs take their stance clips (and LXJ-587 the world walk/run/sword clips) from the
+    # character's own motion list (slot stems in STANCE_MOTION_SOURCES) and keep the logical clip names
+    # with --clip-names; part jobs keep the
     # single stand_default clip as before.
     motions = job.get("motions")
     if motions:

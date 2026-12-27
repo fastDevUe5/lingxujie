@@ -5,14 +5,16 @@ Titan model, and their keys for the 96-bone skeleton's cloth-helper bones (Bone0
 twelve hanging chains) sit 136-141 deg (max 180) away from the bind rotation stored in the .mod, so
 the 23000 robe folded into a spike. The character's own motion list (man.chx / woman.chx, 466 slots)
 holds compatible clips: slot 1 = stand_default, slots 4..9 = eMotion_Battle_Gum_Standard + 0..5.
+LXJ-587 adds the world player's three other clips on the same skeleton: slots 2/3 are walk_default/
+run_default and slot 282 is the sword swing (m_gum_01/w_gum_01).
 
 This tool checks, with no third-party packages:
-  1. the 14 motion files resolve through Tools/lxj_sources.py and match their fixed sha256;
-  2. man.chx / woman.chx list slots 1 and 4..9 point at exactly those files;
+  1. the 20 motion files resolve through Tools/lxj_sources.py and match their fixed sha256;
+  2. man.chx / woman.chx list slots 1, 2, 3, 4..9 and 282 point at exactly those files;
   3. every motion's keyframes keep the cloth bones used by the base mesh within CLOTH_LIMIT degrees
      of the .mod bind rotation (measured: male max 26.0, female max 43.8; the old Titan clips are
      136-141 mean / 180 max);
-  4. the exported creation_base.gltf / creation_base_w.gltf carry the 7 expected clip names and the
+  4. the exported creation_base.gltf / creation_base_w.gltf carry the 10 expected clip names and the
      same cloth-bone bound in the glTF's own rotation channels.
 
     py Tools/creation_motions_check.py
@@ -36,16 +38,26 @@ import export_mod_anim_gltf as exporter  # noqa: E402
 CLOTH_LIMIT_DEG = 60.0
 STANCE_CLIPS = ("stand_default", "stand_gum", "stand_kwon", "stand_do", "stand_chang",
                 "stand_gung", "stand_amki")
+WORLD_CLIPS = ("walk_default", "run_default", "m_gum_01")
+BASE_CLIPS = STANCE_CLIPS + WORLD_CLIPS
 BASE_MODS = {"male": "23000", "female": "w23000", "male_gltf": "creation_base", "female_gltf": "creation_base_w"}
 SOURCES = {
     "male": {"stand_default": "m001", "stand_gum": "m004", "stand_kwon": "m005", "stand_do": "m006",
-             "stand_chang": "m007", "stand_gung": "m008", "stand_amki": "m009"},
+             "stand_chang": "m007", "stand_gung": "m008", "stand_amki": "m009",
+             "walk_default": "m002", "run_default": "m003", "m_gum_01": "m_gum_01"},
     "female": {"stand_default": "w001", "stand_gum": "w004", "stand_kwon": "w005", "stand_do": "w006",
-               "stand_chang": "w007", "stand_gung": "w008", "stand_amki": "w009"},
+               "stand_chang": "w007", "stand_gung": "w008", "stand_amki": "w009",
+               "walk_default": "w002", "run_default": "w003", "m_gum_01": "w_gum_01"},
 }
 SLOTS = {"stand_default": 1, "stand_gum": 4, "stand_kwon": 5, "stand_do": 6, "stand_chang": 7,
-         "stand_gung": 8, "stand_amki": 9}
+         "stand_gung": 8, "stand_amki": 9, "walk_default": 2, "run_default": 3, "m_gum_01": 282}
 SHA256 = {
+    "m002": "0a3dec67495f7e621496e493e0250275762976f207299a82e80171daa0536fcb",
+    "m003": "2cf59d071de0fd56d632025827b00032fff0d4ff4b3a2a151705246575690f93",
+    "m_gum_01": "48877edea71601c4af90e29ca7efc624b26d6aa2b097d82db1e96f5b4c1aa82e",
+    "w002": "88202220cfde23bf0cdb0aa5e427132bf896069f6c4eb12435eb8f0e5078c68e",
+    "w003": "8d42628f9cb4a74c702d9a941d3af09105896307c31363d4400ed319699fdfd1",
+    "w_gum_01": "d4e045212c19ea666bc0efb570eb10b6b78ae73727cb4c5991460fb3f4e0e248",
     "m001": "b89829a4bb35131625c0652bbc71fe98453bda6f6fd91fc63dd1e2440770a236",
     "m004": "c947861a31216aa8ac056e7e8a5449406833468517433918fbec31f71b63aff8",
     "m005": "9ea2e626bfa029b1c499a09595b93bdafd93dce6135036a72a9d879d2c86f366",
@@ -176,8 +188,8 @@ def check_gltf(gltf_stem, cloth_names, problems):
     gltf = json.load(open(path, encoding="utf-8"))
     blob = open(os.path.join(GLTF_DIR, gltf_stem + ".bin"), "rb").read()
     names = [a.get("name") for a in gltf.get("animations", [])]
-    if names != list(STANCE_CLIPS):
-        problems.append("%s clips %s != %s" % (gltf_stem, names, list(STANCE_CLIPS)))
+    if names != list(BASE_CLIPS):
+        problems.append("%s clips %s != %s" % (gltf_stem, names, list(BASE_CLIPS)))
     nodes = gltf["nodes"]
     # Only the cloth chains the base mesh actually weights (w23000's 21 vs the w_hair01 rig's
     # wider Bone* set, which also carries hair bones with their own rest).
