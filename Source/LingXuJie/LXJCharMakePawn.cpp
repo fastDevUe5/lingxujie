@@ -138,7 +138,11 @@ void ALXJCharMakePawn::ApplyCamera()
 		PreviewBodyBounds(PreviewTarget.Get(), Origin, Extent);
 		const float BodyHeight = FMath::Max(Extent.Z * 2.f, 50.f);
 		const float FeetZ = Origin.Z - Extent.Z;
-		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.55f);
+		// LXJ-592: aim above mid-height so the camera eye rises to about 147 cm and the preview sits
+		// lower in the frame; this leaves headroom for the hanging lanterns and clears the near
+		// boundary fence that otherwise crosses the character's legs. (Original 07's bottom-right
+		// orange rail is a 2D foreground overlay, not this 3D fence; still a separate gap.)
+		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.65f);
 
 		if (Camera)
 		{
@@ -218,10 +222,9 @@ void ALXJCharMakePawn::ApplyCamera()
 	}
 	if (Camera)
 	{
-		// The creation panel is pinned to the right edge of the screen, so the character is composed
-		// slightly left of centre. Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0).
-		// LXJ-591: the original reference centres the character and puts the pillar left of centre;
-		// the old 30 cm offset pushed both too far left.
+		// Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0). LXJ-591 measured that
+		// the original reference centres the character with the pillar left of centre; the old 30 cm
+		// offset pushed both too far left, so the offset is 0.
 		const float CharacterScreenOffset = 0.f;
 		const FVector ScreenRight(-FMath::Sin(FMath::DegreesToRadians(OrbitYaw)),
 		                          FMath::Cos(FMath::DegreesToRadians(OrbitYaw)), 0.f);

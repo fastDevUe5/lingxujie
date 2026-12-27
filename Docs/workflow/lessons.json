@@ -2126,5 +2126,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L153",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "创建角色取景先查站位占地与相机高度，别只调水平偏移或盲移近",
+    "evidence": "LXJ-592 实测: CHAR_SPOT=(3660,-1992) 在 103_light00 Object19 凳占地 (x3643..3699,y-2007..-1959) 内；试 (3600,-1885)/(3590,-1992) 相机逼近 y=-1650 栏杆且高仅131cm，栏杆顶113cm 投影在画面中部遮挡腿部；最终 x=3625、目标高度 0.55→0.65 身高使相机升至146.6cm，PIE 截图角色全身居中、两灯笼入画。",
+    "rule": "角色展示机位改动前先列出角色周围道具占地与相机到前景遮挡物的深度/高度关系；先做站位占用检查，再单变量调取景中心高度，不能只挪相机或角色朝向遮挡物。",
+    "check": "",
+    "repro": "uepy Tools/charmake_scene_check.py; PIE probe lxj592_probe2.py",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
