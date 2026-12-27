@@ -112,3 +112,31 @@ powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
   `选角连接进入世界后的玩家外观` 仍是既有 blocked 项（世界截图可见角色/HUD，但未与原始逐像素对照）；
   cook 的 3 个旧材质告警未修（Default Material）；没有 Shipping 可用的 UE 日志（Shipping 无日志，验证靠截图 +
   launcher.log + 窗口/光标探测）；未测试退出流程/重连/多角色。
+
+## LXJ-586：世界图改为 `L_ReplicaMap17` + 前端 UI 缩放 1:1（2026-12-27 实测）
+
+- **世界图**：`Source/LingXuJie/LXJFlowSubsystem.h` 的 `WorldMap()` 从 `/Game/Maps/LingXuJie`
+  （P0 combat test）改为 `/Game/Maps/L_ReplicaMap17`。`Config/DefaultGame.ini` 的 `+MapsToCook` 追加
+  `L_ReplicaMap17`（并保留旧的 `LingXuJie`）。Shipping 的 `appGetStartupMap` 在 `UE_BUILD_SHIPPING`
+  清空命令行（`UnrealEngine.cpp:14042-14045`），所以命令行指定地图无效，只能走默认入口地图 + 流程换图。
+  `Tools/audit_scene_isolation.py` 的 `WORLD` 同步为 `L_ReplicaMap17`（无 GameMode override，287 actors）。
+- **重烤/实测**：`Tools\Package.ps1 -Config Shipping` exit 0，`package_cook.log` `FULL COOK`、
+  `Cooked packages 2147 / Remain 0`（LXJ-585 是 1776）、`Success - 0 error(s), 0 warning(s)`、`BUILD SUCCESSFUL`；
+  paks `LingXuJie-Windows.utoc` 14:19:22，`PACKAGE FRESH by 3.1 min`；`Saved/Cooked/.../ReferencedSet.txt`
+  含 `/game/maps/l_replicamap17`（1）与 `/game/replica/map/17_objects`（42）。
+  启动器真实点击「进入游戏」→ Shipping（launcher.log `14:20:31 launch ok pid=15392 ... -log`，窗口 pid 14872）
+  → 服务器列表「连接」→ 登录「登录」→ 二级密码 1234「确认」→ `L_CharMake` 输入 `tester`「创建」→ `L_CharSelect`
+  「连接」→ **`L_ReplicaMap17`**（截图 `Saved/Screenshots/LXJ586_shipping_17_world.png`：兰州广场/红牌坊/竹丛/角色/HUD）。
+  本轮测试没有找到生成的 `LXJCharacters.sav`（`%LOCALAPPDATA%\LingXuJie\Saved`、项目 `Saved` 均无），基线保持无存档；
+  客户端 `-log` 也没有产出可读的 Shipping 日志（`%LOCALAPPDATA%\LingXuJie\Saved\Logs` 无新文件），证据是窗口截图 + launcher.log。
+- **服务器列表窗口偏大（owner：「视口是否有点近」→「启动后那个服务器列表选择窗口」）**：参考
+  `Docs/reference/login_flow/01_server_list.png` 里对话框是 **249–251 × 387–389 px**；修复前 Shipping
+  `LXJ585_shipping_login.png` 是 **292 × 452 px**（=1.17×）。根因 `Config/DefaultEngine.ini`
+  `[/Script/Engine.UserInterfaceSettings] UIScaleRule=ScaleToFit` + `DesignScreenSize=(1024,768)`，在 1440×900
+  客户区给 scale=min(1440/1024, 900/768)=1.171875。改为 `DesignScreenSize=(X=1440,Y=900)`（1440×900 下 scale=1.0）。
+  重烤后 Shipping 真实截图：服务器列表 **249×386**、16+ 徽标与上下边条同步回到参考比例；CharMake 面板
+  **249×388**（设计 251×389）、CharSelect 面板 **194×343**（设计 197×345）。对照图
+  `Saved/Screenshots/LXJ586_login_serverlist_before_after.png`（参考 / 修复前 / 修复后）。
+- **盲区**：只在 1440×900 `-windowed -ForceRes` 测；其它分辨率按 ScaleToFit 比例缩放未目测；只验到进入 17 世界首屏，
+  没跑移动/战斗/性能/逐像素；17 图仍是既有复刻质量；参考 05/07 的 CharMake/CharSelect 面板在右上，代码仍按
+  `#OFFSET -15 90` 锚右下（LXJ-586 前就如此，本轮只改缩放，未改锚定）。

@@ -16,7 +16,7 @@
 2. **CREATE-002：可操作的 UMG 原作面板**——已完成（LXJ-488）。
 3. **CREATE-003：103 号场景与预览交互**——场景第一块已完成（LXJ-492：A 聚落 8 组 + 平地形 + 固定机位）；LXJ-504 补齐 103 全 20 组 arch + 36 个 login 道具；LXJ-505 换上 103.hfl 瓦片地面 `M_LZ_103_GroundTile`；LXJ-506 补上顶/底登录条 UI；道具动画待做。
 4. **CREATE-004：男女外观与武器动作**——站姿/缩放/女性库/运行时性别切换已完成（LXJ-489/490/491），武器网格待做。
-5. **CREATE-005：完整创建闭环**——创建→选角→当前世界图的数值闭环第一块已完成（LXJ-494）；选角占位 UMG 提示 + Esc 返回登录已完成（LXJ-497，选角→登录→建角 loop 通过）；世界图（LingXuJie vs L_ReplicaMap17）、世界外观、原作选角/登录 UI、世界→登录/返回路径、重名服务待决。
+5. **CREATE-005：完整创建闭环**——创建→选角→世界图的数值闭环第一块已完成（LXJ-494）；选角占位 UMG 提示 + Esc 返回登录已完成（LXJ-497，选角→登录→建角 loop 通过）；世界图已定为 `L_ReplicaMap17`（LXJ-586，`WorldMap()` 与 Shipping `MapsToCook` 已改，启动器链路真启动到 17 图）；世界外观、原作选角/登录 UI、世界→登录/返回路径、重名服务待决。
 
 一次只收一块；每块先做资料核对，再做单一改动、验证、记录和提交。
 
@@ -289,7 +289,7 @@ female_base_anims=7 hair=8 face=8 male_hair=3 slots_ok=27 failures=0`。证据�
 `SELECT: enter ignored (no committed character)`，不进入世界（`ALXJSelectGameMode::Tick` 先查 `HasCharacterDef`）。
 最终 `build_all.sh --skip-level` → `Result: Succeeded`（module 21:53:48）、`run_tests.sh` → 23/0、面板检查
 `CHARMAKE_PANEL: PASS failures=0`。截图 `Saved/Screenshots/LXJ494_pre_create.png`、`LXJ494_world.png`。
-**边界**：世界当前是 `LingXuJie`（P0 combat test HUD），不是默认工作图 `L_ReplicaMap17`；`WorldMap()` 未改，需 owner 决定。
+**边界**：世界当前是 `LingXuJie`（P0 combat test HUD），不是默认工作图 `L_ReplicaMap17`；`WorldMap()` 未改，需 owner 决定。（LXJ-586 已结：`WorldMap()` → `L_ReplicaMap17`，Shipping 已重烤并真启动到 17 图。）
 世界玩家仍是合并 `SK_Man`，只有身高/体格缩放应用，性别/发型/脸型/武器没有跨场景应用（创建部件与玩家骨架不同）。
 选角/登录仍是裸图/占位 HUD；取消按 `CREATION-UI-ORIGINAL.md` 仍是 ResetSelection，不返回登录；重名检查/持久化/服务端规则、
 返回再进完整闭环仍未做。进入世界暴露玩家剑材质 `M_Char_gum2`/`_nospec` 缺 Nanite usage flag，已置位保存并

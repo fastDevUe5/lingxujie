@@ -1,7 +1,7 @@
 # 任务卡：LXJ-586（map_rebuild · 登录/服务器列表 UI 按参考 1:1 显示 + 17 图进 Shipping 并成为世界图）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`c808331`（owner 2026-12-27：「要，视口是否有点近，继续」→「我是说启动后那个服务器列表选择窗口」）。
 
 ## 唯一目标
@@ -90,4 +90,8 @@ py Tools/audit_data.py                                              # skill doc 
 
 ## 结果（≤5 行）
 
-- 待收尾填写。
+- 提交：源码/配置工作提交 `11c6da3`（`DefaultEngine.ini` `DesignScreenSize=(1440,900)`、`DefaultGame.ini` `MapsToCook += L_ReplicaMap17`、`LXJFlowSubsystem.h` `WorldMap()`→`L_ReplicaMap17`、`audit_scene_isolation.py` WORLD）；卡结果/文档提交与指针见 handoff。
+- 服务器列表窗口（owner「视口有点近」）：Shipping 实测 **249×386 px**（参考 01 249×388；修复前 292×452 = 1.17×），CharMake **249×388**、CharSelect **194×343**；对照图 `Saved/Screenshots/LXJ586_login_serverlist_before_after.png`。
+- 17 图进 Shipping：重烤 `FULL COOK` **2147** 包、`Success - 0 error(s), 0 warning(s)`、`BUILD SUCCESSFUL`、paks **14:19:22**、`PACKAGE FRESH by 3.1 min`；`ReferencedSet` 含 `/game/maps/l_replicamap17` 与 42 条 `/game/replica/map/17_objects`。
+- 真启动（启动器→Shipping pid 14872，1440×900）：服务器列表→连接→登录→二级密码 1234→建角 `tester`→选角→连接 → **L_ReplicaMap17** 世界截图 `Saved/Screenshots/LXJ586_shipping_17_world.png`（兰州广场/红牌坊/竹丛/角色/HUD，不是 P0 `LingXuJie`）；无测试存档生成、客户端与启动器已关。
+- 验收/盲区：`audit_scene_isolation RESULT: 0`（WORLD=L_ReplicaMap17、287 actors），三 scene check PASS，`PREFLIGHT: ready`、`log_scan RESULT: 0`、`audit_data matches FIXED_PAYLOAD_17`、`audit_tooling clean`、lessons=149 (L149)；最终编辑器 L_ReplicaMap17 默认观察位 `8950,-6200,3900 yaw 0 pitch -2`；只验 1440×900 windowed 到 17 首屏；CharMake/CharSelect 面板锚定位置仍是既有差异（参考右上 vs 代码右下），本轮只改缩放。完整证据 `Docs/NEXT-SESSION.md` §628。

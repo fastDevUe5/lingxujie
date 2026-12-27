@@ -2070,5 +2070,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L149",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-586：前端 UMG 面板按参考截图 1:1 像素定缩放 —— 1024x768“设计格”的 ScaleToFit 把服务器列表放大 1.17 倍（292x452 vs 参考 249x388）",
+    "evidence": "owner「视口是否有点近」→「我是说启动后那个服务器列表选择窗口」；测量：Docs/reference/login_flow/01_server_list.png 对话框 249–251 x 387–389 px；修复前 Shipping 真启动截图 LXJ585_shipping_login.png 是 292 x 452 px（= min(1440/1024, 900/768) = 1.171875 倍）；Config/DefaultEngine.ini 的 UIScaleRule=ScaleToFit + DesignScreenSize=(1024,768)；改成 DesignScreenSize=(1440,900)（1440x900 客户区 scale=1.0）并重烤 Shipping 后：服务器列表 249 x 386（参考 249 x 388），CharMake 面板 249 x 388（设计 251 x 389），CharSelect 面板 194 x 343（设计 197 x 345）；前后对照 Saved/Screenshots/LXJ586_login_serverlist_before_after.png；同次 cook 0 error 0 warning、三 scene check PASS、启动器链路真启动到 L_ReplicaMap17。",
+    "rule": "前端 UMG 的尺寸/缩放以参考截图在同一个客户区分辨率下量出的像素为准；客户端脚本里的 1024x768 坐标格只是源坐标，不能直接当成 DPI 缩放目标。UIScaleRule/DesignScreenSize 是全局设置：登录/建角/选角三个面板一起变，改之前先量参考 01/05/07 与现有 Shipping 截图，用引擎官方 ScaleToFit 公式 min(X/DesignX, Y/DesignY) 核对；owner 说某窗口“偏大/偏近”时先量像素再改，不要猜成相机/位置。",
+    "check": "Saved/scratch/lxj585/measure_lxj586.py（临时测量脚本，未入 Tools）-> LXJ586_shipping_server_list.png 249x386 vs reference 01 249x388；无仓库常驻门禁",
+    "repro": "改 Config/DefaultEngine.ini DesignScreenSize=(1440,900) -> Package.ps1 -Config Shipping -> 启动器真实启动 -> 服务器列表截图 -> 量 249x386",
+    "second_check": "真启动链路的 LXJ586_confirm_to_charmake.png（CharMake 249x388）与 LXJ586_charmake_commit_to_select.png（CharSelect 194x343）独立面板 + select/login/charmake 三 scene check PASS",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

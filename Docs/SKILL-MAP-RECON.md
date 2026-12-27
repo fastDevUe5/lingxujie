@@ -122,6 +122,8 @@ UE `(x,z,y)` 导入后局部 `(-clientX, clientZ, clientY)` → 解 `cos(yaw)=-c
 **map103 道具（`Tools/prepare_103_props.py`）同一公式**：36 行中 27 行非零角由 `deg+180` 改为 `(180−deg)%360`（如
 20_horse_01 358.7628→1.2372，login_flower03 θ=-1.56 90.6186→269.3814），9 行零角仍 180；数据侧已改，
 **103 的 L_CharMake/L_CharSelect 已在 LXJ-545 重摆（场景检查 PASS + 27/27 读回）；L_ReplicaMap17 已在 LXJ-546 重摆（build/verify ×2 幂等 PASS、121 actor 读回 grass 127.8608/123.2772、`replica_map_verify --level` LEVEL_REOPEN PASS）**。
+**LXJ-586（Shipping 入口/世界图/前端 UI 缩放）**：`Config/DefaultGame.ini` `MapsToCook` 追加 `/Game/Maps/L_ReplicaMap17`；
+`ULXJFlowSubsystem::WorldMap()` 从 `/Game/Maps/LingXuJie` 改为 `/Game/Maps/L_ReplicaMap17`（Shipping 的 `appGetStartupMap` 在 `UE_BUILD_SHIPPING` 清空命令行，`UnrealEngine.cpp:14042-14045`，命令行换图无效；17 图无 GameMode override → 项目默认 `LXJGameMode`，`MX_PLAYERSTART` (8950,-6200,3875)）；`Tools/audit_scene_isolation.py` 的 `WORLD` 同步为 `L_ReplicaMap17`；cook 1776→2147 包、ReferencedSet 含 `/game/maps/l_replicamap17` 与 42 条 `/game/replica/map/17_objects`，启动器链路真启动到 17 图（`Saved/Screenshots/LXJ586_shipping_17_world.png`）。前端 UMG 缩放 `UIScaleRule=ScaleToFit` + `DesignScreenSize=(1440,900)`（1440×900 客户区 scale=1.0）；`(1024,768)` 会把 251×388 服务器列表放大成 292×452（参考 01=249×388）；CharMake 251×389、CharSelect 197×345 同受影响。
 **z（LXJ-476 恢复旧验收规则）**= `HFL(x, client_z) − CONTACT_OFFSET_CM[stem] − category_sink`（全部 121 行）；
 竹 `baboo_01/02/03/04` offset 15/35/50/20、灌木 85、树 70/80，竹再 −15、草再 −20；模型原点是最低叶尖，竹竿/树干在其上，
 不减 offset 会悬空（第 195/265/270 节；旧 `place_objects.py`）。`flags & 0x4 (APPLY_HFIELD)`（112/9 行）只保留作研究字段：

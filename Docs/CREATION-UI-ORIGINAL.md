@@ -35,6 +35,11 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 
 ## 2. 界面：`$CHARMAKEDLG`（逐元素坐标，设计分辨率 1024×768）
 
+> **LXJ-586 更正**：参考 1440×900 截图里三个前端面板是按设计像素 **1:1** 显示的（服务器列表参考 01 实测
+> 249–251×387–389 px；CharMake 251×389、CharSelect 197×345）。上面的「1024×768 设计分辨率」只是原脚本坐标格，
+> 不是要放大到 1440×900 的 DPI 目标——`DesignScreenSize=(1024,768)` 曾让 Shipping 的服务器列表变成 292×452
+> （1.17×），现已改 `DesignScreenSize=(1440,900)`（1440×900 客户区 scale=1.0）。
+
 脚本：2026-12-16 已从固定客户端 `Image/InterfaceScript/CharMakeNewDlg.bin` 解码（CMHFile，sha256 `291c0e67…`），435 行存于 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`；图集矩形与文本 id 的核实见 `Docs/CREATION-UI-ATLAS.md`。
 
 | 项 | 值 |
