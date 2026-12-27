@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-581 完成：两匹马「侧身」复核 = 2D 透视误读，不是 yaw bug —— 固定数据 row-vector 前向 (0.0216,−0.9998)=−Y，UE Bip01-Head 在 actor −Y 163.5cm；当前 yaw 误差 0.006/0.007cm，±90 候选 243.5/269.2cm；无资产改动；lessons=145 (L145)。",
+  "status": "in_progress",
+  "phase": "LXJ-582 开工（owner 2026-12-27：马好像还是有问题，看是不是老毛病 uv 没有正确）：已证 UV (u,v) 正确；真正根因是 MOD 面组→材质索引差一 —— 106 面马头被分到 20_camel_01 add 货担图集材质；应按材质记录 dwIndex 查表（1-based）→ 马头回 b_horse0x。",
   "last_completed": {
     "id": "LXJ-581",
     "file": "Docs/tasks/LXJ-581-horse-facing-verified.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-581 完成（character；owner 2026-12-27「继续」，next_candidates 第一项「L_Login 两匹马仍侧身对镜头，参考 01 是背影」）：复核结论不是 yaw bug，不改任何资产。固定数据 103.map：20_horse_01 rotation_4 [0,1,0,3.12]→research_yaw 178.7628→actor yaw 1.2372（scale 1.8445/1.7296/1.7351）；20_horse_02 [0,1,0,3.09999]→177.6169→2.3831；location (20117.7,-4413.23,0)/(20363.8,-4426.41,0)。对 Saved/CharMakePropAnim/gltf/20_horse_01.gltf 做蒙皮静止姿态：Bip01 Head gltf z −0.946 / y 1.423，Bip01 Tail z +0.711 / Tail2 +0.890 ⇒ 本地朝 glTF −Z。用 verify_prop_yaw_maps.rodrigues row-vector 把 (0,0,−1) 过 rotation_4 → 客户端 (0.0216,0,0.9998) → client→UE (x,−z,y) = (0.0216,−0.9998) ≈ −Y（yaw −88.76°），本来就背对 yaw −90 的登录相机。UE 实测 load_level(L_Login)：两马 actor yaw=1.237/2.383 与 plan 一致；get_bone_transform 世界: Bip01-Head = actor+(8.9,−163.5,247.0)cm（−Y）、Bip01-Tail +Y 123..154cm、Pelvis +Y 99.1；anim frame0 vs bind 旋转差 0.06°（动画不转根）。反证 max_transform_error（每马 400 MOD 顶点）：当前 yaw 0.006/0.007cm；+90° 243.5/269.2cm；−90° 243.5/269.2cm；+180° 450.0/490.1cm → ±90 违背固定数据。解释: 相机 (18971,−2070,410) yaw −90，相机→马射线 yaw −63.9°（偏 26.1° 离轴），头在 −Y 纵深位移投影朝画面中心收（头 x~1204 vs actor 1243），所以「头在左边」是透视不是侧身；参考 01 的纯背视没露头受 LXJ-554 明示的相机近似（截图测量+试拍，不是固定数据）与动画相位/大小影响。新增 L145。没改 plan/glTF/关卡/相机/灯光，没重摆没重烤；login_scene_check PASS failures=0 actors=62；恢复 editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch −6.4；verify_prop_yaw_maps PASS new 0.0060 old 575.910；audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)；audit_data matches FIXED_PAYLOAD_17；PREFLIGHT ready；lessons=145。仍未做: 落花、地面纹理、整体偏亮、VL、相机未逐像素；audio blocked；97 组未做。",
     "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/verify_prop_yaw_maps.py -> PROP_YAW_MAPS: PASS map17_changed=2/121 map103_changed=27/36 new_max_error_cm=0.0060 old_max_error_cm=575.910 zero_angle_rows_180=119+9 samples=792; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); py Tools/audit_data.py -> skill doc matches FIXED_PAYLOAD_17; Tools/login_scene_check -> LOGIN_SCENE PASS failures=0 actors=62; Saved/scratch/lxj581/horse_yaw_error.py -> yaw 1.2372 err 0.006cm, +90 243.498, -90 243.504, +180 450.014; yaw 2.3831 err 0.007cm, +90 269.213, -90 269.218, +180 490.051; UE bones Head offset (8.9,-163.5,247.0) Tail +123.1..153.6 Y; final editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; lessons 145."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-582",
+    "file": "Docs/tasks/LXJ-582-horse-head-material-index.md",
+    "objective": "修马头材质索引差一：MOD 面组→材质按记录 dwIndex 查表（export_mod_gltf + prepare_103_prop_anim），马头回 b_horse0x；重导 SK/三图重建/三 check/重烤 Shipping 真启动截图。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-581：接 next_candidates 第一项（两匹马侧身）；固定数据 + UE 骨骼复核 = 非 yaw bug，不改资产，关闭候选并记 L145。"
+  "owner_instruction": "owner 2026-12-27：「马好像还是有问题，看是不是老毛病uv没有正确」→ LXJ-582：查马 UV/材质 —— UV raw 正确；根因是 MOD 材质索引差一（马头 106 面用了货担图集）→ 按 dwIndex 查表修正并重导/重建/重烤。"
 }
