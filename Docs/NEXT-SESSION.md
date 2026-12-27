@@ -19206,3 +19206,14 @@ owner 反馈上一版选角画面“好像不对”，要求检查是否没有�
 1. 如果继续贴近原作 05：为黄衣/金甲/橙裤等导入对应装备 MOD 外观（登记来源与替换状态），或为 `FLXJCharacterDef` 增加等级字段并让右面板显示 `[Lv]`。
 2. 真实 Shipping 由人从登录窗口点「连接」进入选角，复核与 `Saved/Screenshots/LXJ597_pie_select_roster4.png` 一致。
 3. 若要做全 5 槽，当前座位表已覆盖第 5 槽右后凳 Box66676；可继续做名册第 5 人验证与 UI 滚动/最小宽度检查。
+
+## 640. LXJ-598 完成：选角坐姿朝向按肩线实测修正，固化 static 表改动走磁盘重建
+
+## LXJ-598 选角坐姿朝向修正与热编译安全规则（2026-12-27 完成）
+
+- **owner 反馈**：LXJ-597 的“不同姿势朝向好像不对，估计是老毛病弄反；为什么经常反复重启编辑器、重新打包也没必要，完全可以后台执行”。
+- **根因（实测，不猜）**：`FacingYawToward` 按站姿 local -Y 计算 yaw，但坐姿 clip 的 posed forward 与站姿不同。PIE 活体骨架取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 测得：`m290/w290` 正面约 local -X（需 +90°）、`m294/w294` 约 -Y 但躯干前倾约 30°（+30°）、`m298` 约 +Y（+180°）。肩线向量与 PIE 截图互证，未凭感觉调角度。
+- **修改**：`Source/LingXuJie/LXJFrontEndModes.cpp` 的 `FSelectSeatSpec` 增加 `MaleYawOffset/FemaleYawOffset`；`SELECT_SEAT_SPECS` 改为 seat0 左桌 m290/w290 +90、seat1 前桌 m290/w290 +90、seat2 中央地席 m294/w294 +30 且面向相机、seat3 右桌 m298/w290 +180/+90、seat4 右后桌 m294/w294 +30。spawn 与 `RunSelectCharCheck` 都用 `BaseYaw + offset`。
+- **验收**：真实 `LXJFlowSubsystem.commit_character` 种 4 名（云娘/甲士/青衫客/陈掌柜），PIE 日志与截图确认左女朝右桌、前男朝左前、蓝男正面双手膝、右男背对朝右桌；`bash Tools/uepy.sh Tools/select_char_check.py` → `SELECT_CHAR: PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35`。正式证据 `Saved/Screenshots/LXJ598_pie_select_oriented.png`。测试存档删除，恢复 `L_ReplicaMap17` 默认视角 `(8950,-6200,3900) yaw0 pitch-2`，无 PIE、无窗口。
+- **过程故障与教训**：在 PIE 运行中对改了 static const 表/结构布局的模块跑 `live_compile.ps1`，虽报 `Live coding succeeded`，随后编辑器崩溃 `EXCEPTION_ACCESS_VIOLATION reading address 0xffffffffffffffff`，日志显示 `SELECT_SEAT_SPECS` 字段错位。已 `EditorGuard dismiss`、`Tools/build_all.sh --skip-level` 磁盘重建（Succeeded）、`EditorGuard restart` 一次、`SetupLayout` 恢复；未再反复重启，未为本轮重新打包。固化 gotcha #167、retro L159；`Docs/SKILL-MAP-RECON.md` 已同步。
+- **门禁**：`log_scan RESULT 0`；`preflight ready`；`audit_data inputs 11/11 outputs 115/115 matches FIXED_PAYLOAD_17`；`audit_tooling clean`；`harvest_skill up to date`。未重烤 Shipping（owner 明确不必要）；仍存缺口：默认蓝袍/黄衣/金甲/橙裤未复刻、`FLXJCharacterDef` 无等级字段、未在 Shipping 登录流程内直接目视选角。

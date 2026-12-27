@@ -3,13 +3,13 @@
   "project": "LingXuJie",
   "updated": "2026-12-27",
   "status": "done",
-  "phase": "LXJ-597 完成：审计并修正 LXJ-596 的选角逻辑错误——删除与名册无关的硬编码 4 名环境客人和旧单人站立占位，改为真实 5 槽名册驱动（空名册空场、N 个角色 N 组 base+hair+face 就座）；蓝袍男移回中央过道地席；空名册/4 名册运行时检查 PASS，Shipping 已重烤 fresh（未在 Shipping 内直接目视选角）。",
+  "phase": "LXJ-598 完成：按 PIE 活体骨架肩线实测修正各坐姿 clip 的朝向偏移（m290/w290 +90、m294/w294 +30、m298 +180），中央蓝袍男改用 m294 面向相机；同时固化“改 static 表/结构布局不可在 PIE 中热编译”的规则。",
   "last_completed": {
-    "id": "LXJ-597",
-    "file": "Docs/tasks/LXJ-597-select-roster-seated-characters.md",
-    "commit": "92d523a",
-    "summary": "owner 反馈上一版选角画面不对后重新审计：旧版 SpawnSelectGuests 硬编码 4 名 SelectGuest，空名册仍出人、名册变化不影响场景，且另有站立 SelectChar 占位；中央蓝袍男错放右后凳。已改为读取 ULXJFlowSubsystem 的真实名册，每个已创建角色生成 base+hair+face 三件套，固定 5 席台位（0/1/3/4 蓝布凳 Box66685/66680/66677/66676，2 为中央过道地席 2200,-1930 actorZ 73.2），按性别播放 CN2025 SeatedAnimCN 的 m290/m294/m298/w290，按 Def 缩放；空名册为空场，无站立重复角色。同步重写 C++ LingXuJie.SelectCharCheck 与 Tools/select_char_check.py 说明。真实 CommitCharacter 种入 4 名（云娘/甲士/青衫客/陈掌柜）验证 PIE 画面/日志，测试存档已删除；更新 SKILL-MAP-RECON、gotchas #166、lessons L158、任务卡与文档；Shipping 重烤并恢复默认编辑器视角。",
-    "verified": "live_compile -> Live coding succeeded 20:18:02; PIE on L_CharSelect with real commit_character roster: SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35, screenshot Saved/Screenshots/LXJ597_pie_select_roster4.png; empty roster after deleting test save: SELECT_CHAR PASS seats=0 roster=0 actors=0 names= materials=0/0; log_scan RESULT 0; preflight PREFLIGHT ready; audit_data inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; audit_tooling RESULT clean; harvest_skill --check class register is up to date; Package Shipping exit 0; check_package_freshness PACKAGE FRESH (paks 20:25:26 vs newest input 20:23:08 by 2.3 min, mtime only); EditorGuard healthy pid 11572, level L_ReplicaMap17 287 actors, camera 8950,-6200,3900 yaw0 pitch-2 default view, windows none; test save Removed and worktree clean at 92d523a."
+    "id": "LXJ-598",
+    "file": "Docs/tasks/LXJ-598-seated-pose-yaw-and-safe-rebuild.md",
+    "commit": "d0e8e6c",
+    "summary": "owner 指出就座角色朝向不对。实测 posed forward：站姿 yaw 公式不能直接套用于坐姿 clip。为 FSelectSeatSpec 增加男/女 yaw offset 并按肩线测量修正 5 席 clip/朝向；spawn 与 RunSelectCharCheck 共用 BaseYaw+offset。真实名册 4 人 PIE 检查通过，截图保存，测试存档清除并恢复默认编辑器视角；未重复打包。",
+    "verified": "PIE real commit_character roster: SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35; screenshot Saved/Screenshots/LXJ598_pie_select_oriented.png; disk rebuild Tools/build_all.sh --skip-level Succeeded after Live Coding crash (gotcha #167, retro L159); log_scan RESULT 0; preflight PREFLIGHT ready; audit_data inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; audit_tooling clean; harvest_skill up to date; editor L_ReplicaMap17 default view 8950,-6200,3900 yaw0 pitch-2, no PIE/windows, test save removed."
   },
   "next_task": null,
   "next_candidates": [
@@ -23,13 +23,9 @@
     },
     {
       "scope": "verification",
-      "reason": "真实 Shipping 选角未直接目视：Shipping 默认进登录且 CUA 登录点击/前台激活不可用；请人从登录窗口手动点「连接」进入选角后对照 Saved/Screenshots/LXJ597_pie_select_roster4.png 复核。"
-    },
-    {
-      "scope": "character",
-      "reason": "若做满 5 槽：SELECT_SEAT_SPECS 已覆盖第 5 席右后凳 Box66676；可补名册 5 人验证、UI 槽位与身高胖瘦边界检查。"
+      "reason": "真实 Shipping 选角未直接目视：Shipping 默认进登录且 CUA 登录点击/前台激活不可用；需从登录窗口手动点连接进入选角后对照截图复核。本轮未重打包。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27 反馈上一版选角看起来不对，要求检查是否没有复刻正确、忽略了逻辑或旧毛病没处理；本轮已修正为真实名册驱动并公开服装/等级/Shipping 目视等剩余缺口。"
+  "owner_instruction": "owner 2026-12-27 指出 LXJ-597 角色朝向不对、怀疑老毛病弄反，并要求停止频繁重启编辑器和不必要重打包；本轮已按活体骨架实测修正并固化热编译规则。"
 }
