@@ -1,7 +1,7 @@
 # 任务卡：LXJ-581（character · L_Login 两匹马「侧身」复核 —— 固定数据 + UE 骨骼都证明朝 −Y，不是 yaw bug）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`67b19a4`（LXJ-580 done 之后，owner 2026-12-27「继续」）。
 
 ## 唯一目标
@@ -63,4 +63,8 @@ py Tools/audit_data.py                                       # skill doc : match
 
 ## 结果（≤5 行）
 
-- （完成后填）
+- 结论：两匹马「侧身」是 2D 透视误读 —— 固定数据 row-vector 前向 (0.0216,−0.9998)=**−Y**；UE `Bip01-Head` = actor + (8.9,−163.5,247)（−Y）、`Tail` +Y。**不是 yaw bug，无资产改动**。
+- 反证：client-transform 误差 当前 **0.006/0.007 cm**；±90° 243.5/269.2 cm；+180° 450.0/490.1 cm。相机→马射线偏 **26.1° 离轴**，纵深位移投影靠画面中心（头在左≠侧身）。
+- 验收：`verify_prop_yaw_maps PASS new 0.0060`、`audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)`、`audit_data matches FIXED_PAYLOAD_17`、`login_scene_check PASS actors=62`、`PREFLIGHT ready`、lessons=145（L145）。
+- 提交：`2130d73`（L145）/ `ecf56eb`（认领）；未改 plan/glTF/关卡/相机/灯光，未重烤；editor 已回 L_CharSelect。
+- 完整证据：`Docs/NEXT-SESSION.md` §623 / `Saved/scratch/lxj581/*`。
