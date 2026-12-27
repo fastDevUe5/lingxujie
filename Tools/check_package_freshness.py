@@ -18,6 +18,7 @@ package's Content/Paks. It does not prove the cooked bytes equal the sources; it
 import argparse
 import datetime
 import os
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -77,6 +78,40 @@ def newest_pak(config):
     return newest, paks
 
 
+def low_integrity_paths(config):
+    """LXJ-601: Windows runs an executable that carries a Low mandatory label at Low integrity.
+
+    A Low-integrity game is denied writes to %LOCALAPPDATA%/LingXuJie/Saved (no-write-up), so
+    SaveGameToSlot fails and the roster never reaches disk. The label is inherited from the
+    workspace root, so check the root and both executables the owner launches.
+    Returns [(path, label)] for every path whose mandatory label is Low.
+    """
+    if os.name != "nt":
+        return []
+    candidates = [
+        ROOT,
+        os.path.join(ROOT, "Launcher", "LXJLauncher.exe"),
+        os.path.join(ROOT, "Saved", "Package", config, "Windows", "LingXuJie.exe"),
+        os.path.join(ROOT, "Saved", "Package", config, "Windows", "LingXuJie", "Binaries", "Win64",
+                     "LingXuJie-Win64-Shipping.exe"),
+    ]
+    low = []
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        try:
+            out = subprocess.run(["icacls", path], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for line in out.splitlines():
+            if "Mandatory Label" in line:
+                label = line.strip()
+                if "Low Mandatory Level" in label or "Untrusted Mandatory Level" in label:
+                    low.append((path, label))
+                break
+    return low
+
+
 def main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="Shipping")
@@ -95,8 +130,17 @@ def main(argv):
         print("PACKAGE STALE: an input is %.1f min newer than the cooked paks - the launcher would run "
               "the old assets; run Tools/Package.ps1 -Config %s, then re-check this" % (age, args.config))
         return 1
+    low = low_integrity_paths(args.config)
+    if low:
+        for path, label in low:
+            print("LOW INTEGRITY: %s  [%s]" % (rel(path), label))
+        print("PACKAGE UNUSABLE: a Low-integrity executable cannot write %%LOCALAPPDATA%%\\LingXuJie\\Saved, "
+              "so the launcher client cannot save the character roster (LXJ-601). Fix the inherited label: "
+              "icacls \"%s\" /setintegritylevel \"(OI)(CI)M\"" % ROOT)
+        return 2
     print("PACKAGE FRESH: the %s paks are newer than all scanned inputs (by %.1f min)" % (
         args.config, (pkg_t - in_t) / 60.0 if in_t else 0.0))
+    print("INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)")
     print("NOTE: mtime check only; does not prove the cooked bytes equal the sources.")
     return 0
 

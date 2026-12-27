@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
+  "status": "in_progress",
   "phase": "LXJ-600 已完成：名册等级进入世界初始化玩家进度与属性，世界升级写回当前选中角色并存档；测试存档已还原，编辑器留在主图默认相机。",
   "last_completed": {
     "id": "LXJ-600",
@@ -11,7 +11,11 @@
     "summary": "新增 FLXJCharacterDef::ClampedLevel 归一化；ULXJProgressComponent::InitializeLevel 按目标与当前等级差额补发属性奖励且不广播升级；ULXJFlowSubsystem::SetSelectedCharacterLevel 写回选中角色并 SaveRoster，LoadRoster/CommitCharacter 夹取 1..60；ALXJGameMode 进世界绑定 OnLevelUp→名册写回，并新增 LingXuJie.GrantExp 控制台验证命令。",
     "verified": "bash Tools/build_all.sh --skip-level Result: Succeeded; bash Tools/run_tests.sh completed=24 failed=0 ALL TESTS PASSED; PIE L_CharSelect->L_ReplicaMap17: LXJ600_PROGRESS: PASS roster_name=陈掌柜 roster_level=45 progress_level=45 exp=0.0 max_health=1092.0 attack=1.760 flash=0.0000 failures=0; GrantExp 2300 -> level=46 roster_level=46 label=[Lv46] 陈掌柜 max_health=1110.0 attack=1.800; reload StartPIE select_panel_check SELECT_PANEL: PASS failures=0 labels=[Lv54] 云娘,[Lv 5] 甲士,[Lv26] 青衫客,[Lv46] 陈掌柜; re-enter world LXJ600_PROGRESS: PASS roster_level=46 progress_level=46 max_health=1110.0 attack=1.800; backup save restored SHA256 1EE285D5F9CA3D5DCB425393A9800F5FD38F61AC5361195EF76FA1D93493510F; log_scan RESULT: 0; preflight PREFLIGHT: ready; audit_tooling clean; audit_data matches FIXED_PAYLOAD_17; harvest_skill up to date; retro check OK (160 lessons). 编辑器 pid 20324 在 L_ReplicaMap17 默认相机，无 PIE。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-601",
+    "file": "Docs/tasks/LXJ-601-shipping-roster-save.md",
+    "objective": "修复创建多个角色在真实 Shipping 中不落盘：工作区 Low 完整性标签导致游戏以 Low Integrity 启动无法写 %LOCALAPPDATA%，修复标签、加门禁、重烤 Shipping 并端到端验证多角色创建后重启仍在名册。"
+  },
   "next_candidates": [
     {
       "scope": "character",

@@ -2762,3 +2762,30 @@ PIE 实测相机 `(3429.81,-1474.86,167.02)` yaw -66.37 pitch -10.3 FOV 44.39 �
 运行中热编译；关闭编辑器后用 `Tools/build_all.sh --skip-level` 做磁盘重建，重启一次再做 PIE 验收。
 只改函数体才考虑 Live Coding；不要为打包/小修频繁重启编辑器，长操作放后台任务。
 
+## 168. 工作区带 Low Mandatory Label → 启动器游戏以 Low Integrity 运行、名册静默不落盘
+
+**实例（2026-12-27 LXJ-601）**：Shipping 启动器登录后创建了多个角色，选角画面能看到，但
+`%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 从未生成，退出重启后名册为空。
+排查：`icacls "C:\Users\tk\Desktop\lingxujie"` 显示根目录带
+`Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)`（DSH 沙箱遗留的子目录 ACL）；同一份 cmd.exe
+复制到桌面/Temp/Public 启动是 Medium(0x2000)，放进工作区内启动却是 Low(0x1000)，说明是 exe
+继承目录的 Low 标签导致。工作区内的 `Launcher\LXJLauncher.exe`、bootstrap `LingXuJie.exe`、内层
+`LingXuJie-Win64-Shipping.exe` 都继承 Low → Windows 以 Low Integrity 启动 → 写 `%LOCALAPPDATA%`
+被拒（`ACCESS_DENIED`，`err=5`；`CreateDirectoryTree` 也 `err=3`）→ `SaveGameToSlot` 失败；
+Shipping 编译掉了 UE_LOG，所以静默。临时探针（`FLingXuJieModule::StartupModule` 写固定路径文件）：
+Low 时 `raw_probe.txt -> ok=0 err=5`、`SaveStringToFile(savedDir)=0`；修标签后同一探针
+`ok=1 err=0`、`SaveStringToFile=1`。
+
+**修复**：`icacls "C:\Users\tk\Desktop\lingxujie" /setintegritylevel "(OI)(CI)M"`（只改完整性标签，
+保留 `S-1-4-*` 与 `Everyone deny` 的既有 ACL）。修后启动器 exe、bootstrap、内层 exe 均为
+`Medium Mandatory Level:(I)(NW)`，游戏进程 token 为 Medium(0x2000)。
+
+**机器门禁**：`py Tools/check_package_freshness.py` 现在同时检查工作区根、`Launcher\LXJLauncher.exe`、
+Shipping 的 bootstrap 与内层 exe 的 Mandatory Label：Low 时打印 `LOW INTEGRITY: ...` +
+`PACKAGE UNUSABLE: ...` 并 exit 2；正常打印 `INTEGRITY: workspace/launcher/client mandatory labels
+are not Low (ok)`。
+
+**教训**：Shipping 端到端验证前先跑 `py Tools/check_package_freshness.py`（含完整性门禁）；遇到
+“写了没保存 / 读不到用户目录”先看 exe 标签与进程完整性（`icacls` + token），不要只看代码；
+Shipping 里看不到 `[LingXuJie]` 日志，排查看文件副作用。Low 标签会让整个游戏连 `%LOCALAPPDATA%`
+都写不了，不只影响名册存档。

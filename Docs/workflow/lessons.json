@@ -2238,5 +2238,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L161",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "工作区目录带 Low Mandatory Label 会让启动器游戏以 Low Integrity 运行，写不进 %LOCALAPPDATA%，名册静默不落盘",
+    "evidence": "icacls 根目录与启动器/包内 exe 为 Mandatory Label\\Low（修复后 Medium）；进程 token Low(0x1000)->Medium(0x2000)；临时探针 raw_probe.txt err=5->ok=1、SaveStringToFile 0->1；修复后新包 Shipping 创建 2 角色，%LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav 2432->2754B，退出重启重新登录后选角仍显示 [Lv 1] 测试甲、[Lv 1] 测试乙",
+    "rule": "Shipping 端到端验证前先跑 py Tools/check_package_freshness.py（现含完整性门禁）；遇到写了没保存或读不到用户目录先查 exe 标签与进程完整性；Low 时执行 icacls 工程根目录 /setintegritylevel (OI)(CI)M（只改标签，保留既有 ACL）",
+    "check": "py Tools/check_package_freshness.py -> PACKAGE FRESH + INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)；Low 时输出 LOW INTEGRITY / PACKAGE UNUSABLE 并 exit 2",
+    "repro": "icacls C:\\Users\\tk\\Desktop\\lingxujie -> Mandatory Label\\Medium Mandatory Level:(OI)(CI)(NW)",
+    "second_check": "Shipping 创建角色后 Get-ChildItem %LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav 存在，重启重新登录后选角仍显示 2 个角色",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
