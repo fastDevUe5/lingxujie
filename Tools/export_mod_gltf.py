@@ -74,8 +74,27 @@ def parse_materials(path):
             "name": read_name(data, payload + 1308),
             "diffuse": read_name(data, payload + 28 + TEXTURE_MAP_TYPE_DIFFUSE * 128),
             "opacity": read_name(data, payload + 28 + TEXTURE_MAP_TYPE_OPACITY * 128),
+            # LXJ-582: FILE_MATERIAL_HEADER.dwIndex (after szTexmapFileName[10][128] + szMtlName[128]).
+            # The client stores the table by this key and binds a face group's dwMtlIndex to it directly.
+            "index": struct.unpack_from("<I", data, payload + 1436)[0],
         })
     return materials
+
+
+def record_index_for_group(model_materials, group_mtl):
+    """LXJ-582: map a face group's dwMtlIndex to its record position by the record's dwIndex.
+
+    The client stores materials in a table keyed by FILE_MATERIAL_HEADER.dwIndex and reads it as
+    pMtlList->GetMaterial(faceGroup->GetMtlIndex()) - a direct key, not a positional formula.
+    103 props use dwIndex = n..1 (1-based); other MODs use n-1..0. The old
+    ``len - 1 - group_mtl`` only matched the 0-based files: for the horses it put the 106-face
+    head chunk (dwMtlIndex 6) on record 1 = the cargo atlas (the b_horse01 record is index 2).
+    Return None when no record carries that index so callers can keep their old fallback.
+    """
+    for position, record in enumerate(model_materials or []):
+        if record.get("index") == group_mtl:
+            return position
+    return None
 
 
 def parse(path):
@@ -474,12 +493,14 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True):
             raw_indices = b"".join(struct.pack("<H", i) for i in flat)
             index_view = add_view(raw_indices, 34963)
             index_acc = add_accessor(index_view, 5123, len(flat), "SCALAR")
-            # The face group's dwMtlIndex counts the material table from the end: in every
-            # model checked, the leaf-card chunk names materials 5,4,3 and the stem names 2,1,0
-            # while the table lists Branch_03/01/02 then Bark_02/03/01. Reading it forwards put
-            # bark textures on the leaf cards and leaf cards on the stems, which is why the
-            # bamboo and the trees had the wrong silhouette.
-            index = len(model_materials) - 1 - group_mtl if model_materials else 0
+            # LXJ-582: dwMtlIndex is the material record's FILE_MATERIAL_HEADER.dwIndex key; the client
+            # looks it up directly (pMtlList->GetMaterial(faceGroup->GetMtlIndex())). 103 MODs number
+            # dwIndex n..1 (1-based), others n-1..0. The old len-1-group_mtl formula only matched the
+            # 0-based tables (bamboo/tree leaf cards) and put the horse head chunk (group 6) on record 1
+            # = cargo atlas instead of record 2 = b_horse01/02.
+            index = record_index_for_group(model_materials, group_mtl)
+            if index is None:
+                index = len(model_materials) - 1 - group_mtl if model_materials else 0
             if index < 0 or index >= len(materials):
                 index = 0
             primitives.append({
@@ -669,7 +690,9 @@ def write_sidecar(output, meshes, model_materials, bounds=None):
         for group_mtl, _start, faces in groups:
             if faces <= 0:
                 continue
-            index = len(model_materials) - 1 - group_mtl if model_materials else 0
+            index = record_index_for_group(model_materials, group_mtl)
+            if index is None:
+                index = len(model_materials) - 1 - group_mtl if model_materials else 0
             if index < 0 or index >= len(model_materials):
                 index = 0
             item = model_materials[index] if model_materials else {}

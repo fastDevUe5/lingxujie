@@ -521,7 +521,16 @@ def build_model(stem, anm_stem):
                 continue
             idx_acc = add_accessor(add_view(b"".join(struct.pack("<H", i) for i in flat), 34963),
                                    5123, len(flat), "SCALAR")
-            old_index = len(records) - 1 - group_mtl if records else 0
+            # LXJ-582: the face group's dwMtlIndex is the record's FILE_MATERIAL_HEADER.dwIndex
+            # (103 MODs number the table n..1, 1-based). The old len-1-group_mtl put the horse head
+            # (group 6) on record 1 = cargo atlas instead of record 2 = b_horse01/02.
+            old_index = None
+            for record_position, record in enumerate(records or []):
+                if record.get("index") == group_mtl:
+                    old_index = record_position
+                    break
+            if old_index is None:
+                old_index = len(records) - 1 - group_mtl if records else 0
             if old_index < 0 or old_index >= len(records):
                 old_index = 0
             primitives.append({"attributes": attributes, "indices": idx_acc,
