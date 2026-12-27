@@ -2168,5 +2168,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L156",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "玩家坐姿动画改绑创建角色必须用 CN2025 rig 导出",
+    "evidence": "legacy 23000,m_hand01,27000 导出的 m290 绑定 SK_CreationBase 后四肢炸开；按 profile --rig m_body01/w_hair01 + centre 重导出后离线渲染 m290_side.png 与 PIE LXJ596_pie_select_guests.png 均正常",
+    "rule": "任何玩家 .anm 用于 creation base 前先运行 Tools/prepare_seated_anims.py 按 profile rig/centre 导出，再 Interchange 导入现有 Skeleton",
+    "check": "py Tools/prepare_seated_anims.py -> SEATED_ANIMS: PASS",
+    "repro": "py Tools/prepare_seated_anims.py",
+    "second_check": "bash Tools/uepy.sh Tools/build_seated_anims.py -> SEATED_IMPORT: PASS expected=6 missing=[] wrong_skeleton=[]",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L157",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "Live Coding 成功不代表静态初始化表已刷新",
+    "evidence": "LXJ-596 改 SELECT_GUEST_SPECS 路径后 live_compile 成功，但 PIE 日志仍打印旧 /Seated/Anim/SK_Seat_* 路径；覆盖旧资产后才正常",
+    "rule": "改静态常量表/路径后以运行日志核对实际值，必要时完整链接重启或打包",
+    "check": "PIE 日志 SELECT: guest spawn clip 路径与源码一致",
+    "repro": "live_compile 后 PIE 读 Saved/Logs/LingXuJie.log 的 guest spawn clip=",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -163,6 +163,13 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 当前 `103_arch_uv_orientation.json`：raw=10、verified=12、其余 8 组（`103_daco01`、`103_floor00/01`、
 `103_wall01/02`、`54_nanju_water00`、`store_02`、`wall_inn_04`）仍为 `default_unverified`，需按固定源/原作参考重验。
 门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
+**L_CharSelect 就座客人（LXJ-596）**：`LXJFrontEndModes.cpp` 的 `SELECT_GUEST_SPECS[]` 在 103 左房四个蓝布凳
+（Box66676/77/80/85，座面 z≈51）常驻 4 名 `SelectGuest` 角色（独立于 `SelectChar` 槽位，任何存档下都生成）；
+面朝各自桌心，使用实测玩家坐姿 `m290/m294/m298/w290`。动画必须用
+`py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出，再由
+`bash Tools/uepy.sh Tools/build_seated_anims.py` 导入 `/Game/Moxiang/Skeletal/Seated/AnimCN`
+（`AlwaysCook`）。legacy `23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；
+直接目视证据 `Saved/Screenshots/LXJ596_pie_select_guests.png`（默认蓝袍、发型/脸型/性别有区分，非原作服装）。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；

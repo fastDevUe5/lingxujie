@@ -2711,3 +2711,27 @@ PIE 实测相机 `(3429.81,-1474.86,167.02)` yaw -66.37 pitch -10.3 FOV 44.39 �
 
 **教训**：离线射影/拟合前必须用引擎实际 `project_world_to_screen` 或上述 `fy` 校准一次；不要凭常见
 “FOV 是水平”公式直接投影非 16:9 视口。`Saved/AgentScratch/lxj595_explore_cam.py` 已按此修正。
+
+## 164. Live Coding 成功不等于静态 `TCHAR*` 表已刷新
+
+**实例（2026-12-27 LXJ-596）**：`LXJFrontEndModes.cpp` 的 `SELECT_GUEST_SPECS[]` 改为新动画路径后
+`Tools/live_compile.ps1` 报 `Live coding succeeded`，但 PIE 日志的 guest spawn 仍打印旧路径
+`/Game/Moxiang/Skeletal/Seated/Anim/SK_Seat_*`，画面也仍用旧动画。Live Coding 只热补函数体，
+函数内静态/全局常量表的初始化数据没有随之更新。
+
+**教训**：改静态初始化表、字符串常量或类布局后，不要只凭 Live Coding succeeded 断定运行值已变；
+核对实际日志/运行时输出，必要时走完整链接编译（关闭编辑器重启或用 `Tools/Package.ps1`）。在本轮临时用
+`Saved/AgentScratch/seat_promote_cn.py` 覆盖旧路径验证，最终以全量打包后的新代码为准。
+
+## 165. 玩家动作改绑到创建角色骨架必须用 CN2025 rig 导出
+
+**实例（2026-12-27 LXJ-596）**：把实测坐姿 `m290/m294/m298` 用 legacy
+`23000,m_hand01,27000`（无 `--rig`）导出，离线 glTF 姿态看似正常，但导入并套到
+`SK_CreationBase`（CN2025 rig）后手臂/腿扭曲炸开。比较 `creation_base.gltf` 与正确导出：
+96 骨名一致，但必须用 `m_body01.mod`（女 `w_hair01.mod`）作 `--rig` 并传对应 centre。
+修正后 `Saved/scratch/lxj515/cn/m290_side.png` 与 PIE `LXJ596_pie_select_guests.png` 均正常。
+
+**做法**：`py Tools/prepare_seated_anims.py` → `bash Tools/uepy.sh Tools/build_seated_anims.py`
+（Interchange `import_only_animations=True`、指定现有 `SK_CreationBase_Skeleton` /
+`SK_CreationBaseW_Skeleton`、`try_auto_select_skeleton=False`），产物在
+`/Game/Moxiang/Skeletal/Seated/AnimCN` 且 `AlwaysCook`。不要新建独立 legacy 骨架。

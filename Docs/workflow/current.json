@@ -2,8 +2,13 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-595 完成：创建角色相机按 1440×900 实测地标重解并写死，人物移到清空过道 (3625,-1895)，103_pillar02/Fence27 改 raw（连续金色栏杆）；三场景重建、PIE 与 -game 1440×900 目视、Shipping 重烤 PACKAGE FRESH；真实 Shipping 内创建界面未直接目视（已如实记录盲区）。",
+  "status": "in_progress",
+  "phase": "LXJ-596 进行中：为 L_CharSelect 加入 4 名就座客人；已用 CN2025 创建骨架导出/导入坐姿动画并在 PIE 看到正常四人画面，正在做全量编译后的最终验证、清理与打包。",
+  "next_task": {
+    "id": "LXJ-596",
+    "file": "Docs/tasks/LXJ-596-select-seated-patrons.md",
+    "objective": "在 L_CharSelect 中常驻 4 名就座客人（实测玩家坐姿、CN2025 创建骨架、默认创建装），保留选择角色逻辑，PIE 直接目视并完成打包/文档/提交。"
+  },
   "last_completed": {
     "id": "LXJ-595",
     "file": "Docs/tasks/LXJ-595-charmake-character-spot-and-railing.md",
@@ -11,7 +16,6 @@
     "summary": "LXJ-595：修复 owner 点名的创建角色核心问题。旧机位每帧自动取景且角色 (3632,-1954) 与前景凳子穿插；重新用 UE 16:10 垂直 FOV 公式标定后按 1440×900 参考地标拟合，固定相机写死 (3432.67,-1376.95,188.33) yaw -69.04 pitch -8.724 FOV 44.39，角色移到清空过道 (3625,-1895)。103_pillar02 从继承 flip_v 改 raw（07 前景栏杆由暗棕错纹变连续金色木纹；05 楼梯栏杆同步正确），登记表 raw=10 verified=12 default_unverified=8，重生成 glTF、单资产重导 SM_LZ_103C_103_PILLAR02，重建 L_CharMake/L_CharSelect/L_Login 全 PASS。补 gotcha #163（16:10 FOV 公式）+ retro L155，文档同步；Shipping 重烤 exit0、PACKAGE FRESH；1440×900 -game 与 PIE 直接目视。真实 Shipping 登录后因 Windows 前台拒绝/输入不可用未直接目视创建界面，不宣称已验。",
     "verified": "char/sel/login_scene_check -> PASS failures=0; audit_arch_uv -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=10; verified=12; default_unverified=8); audit_data -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17; retro check RESULT: OK (155 lessons); harvest_skill --check up to date; log_scan RESULT: 0; audit_tooling RESULT: clean; preflight PREFLIGHT: ready; check_package_freshness -> PACKAGE FRESH; PIE 1440×900 screenshot LXJ595_pie_pillar02_raw.png and -game 1440×900 screenshot LXJ595_game_1440x900_after.png show aisle character + golden foreground rail; EditorGuard healthy, editor L_ReplicaMap17 default view restored."
   },
-  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",

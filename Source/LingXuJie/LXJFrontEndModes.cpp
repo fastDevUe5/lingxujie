@@ -574,6 +574,11 @@ namespace
 	const TCHAR* SELECT_CHAR_HAIR_TAG = TEXT("SelectCharHair");
 	const TCHAR* SELECT_CHAR_FACE_TAG = TEXT("SelectCharFace");
 	const TCHAR* SELECT_CHAR_WEAPON_TAG = TEXT("SelectCharWeapon");
+	// LXJ-596: the inn's seated patrons are ambient scene actors, independent of the five roster
+	// slots. They carry their own tag so the slot-switch cleanup and the roster check (which own the
+	// SelectChar* tags) do not treat them as the selected player character.
+	const TCHAR* SELECT_GUEST_TAG = TEXT("SelectGuest");
+	const TCHAR* SELECT_GUEST_BASE_TAG = TEXT("SelectGuestBase");
 	// Idle clip of the character's own motion list (man.chx / woman.chx slot 1, m001/w001). The
 	// creation screen's weapon stances are specific to CCharMake (LXJ-515) and not used here.
 	const TCHAR* PART_BASE_DEFAULT_CLIPS[SEX_COUNT] = {
@@ -607,6 +612,104 @@ namespace
 			}
 		}
 		return nullptr;
+	}
+
+	float FacingYawToward(const FVector& From, const FVector& Target);
+
+	struct FSelectGuestSpec
+	{
+		FVector Seat;        // top-centre of the stool cushion in the 103 left inn room
+		FVector LookAt;      // table centre the guest sits at
+		int32 Sex;
+		int32 Hair;
+		int32 Face;
+		float ActorZ;        // roots the seated pose with the pelvis on the 39-51 cm stool
+		float HeightScale;
+		const TCHAR* ClipPath;
+	};
+
+	// LXJ-596: the 103.stm left room contains six blue-cloth stools (Box66676/77/80/84/85/86,
+	// top z=51). Four of them are used here; the front-left Box66684 stays empty as in reference 05.
+	// Each guest faces the centre of its own table (table24 / table00), so their backs/fronts follow
+	// the room instead of all facing the camera. Clips are the measured seated motions from the
+	// player's man.chx/woman.chx set (m290/m294/m298/w290): torso upright, thighs horizontal,
+	// pelvis about 42 cm above the feet. They were exported on the CN2025 creation rig (m_body01 /
+	// w_hair01, 96 joints) and imported onto SK_CreationBase_Skeleton / SK_CreationBaseW_Skeleton.
+	// The directory /Game/Moxiang/Skeletal/Seated/AnimCN is always cooked (DefaultGame.ini).
+	const FSelectGuestSpec SELECT_GUEST_SPECS[] = {
+		// 左桌：女性，面向桌心（参考05 左桌黄衣女）
+		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), SEX_FEMALE, 1, 0, 80.f, 0.97f,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290") },
+		// 前桌：男性，面向桌心（参考05 前桌男）
+		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), SEX_MALE, 1, 2, 73.2f, 1.00f,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290") },
+		// 右桌：男性，背向镜头坐在桌边（参考05 右桌男）
+		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), SEX_MALE, 2, 4, 73.2f, 1.02f,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298") },
+		// 右后桌：男性，面向镜头一侧（参考05 中后蓝袍男）
+		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), SEX_MALE, 0, 0, 80.3f, 0.99f,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294") },
+	};
+
+	/** LXJ-596: ambient seated patrons in the inn's left room. Always present, with or without a
+	 *  committed roster slot, because the original select screen shows the four created characters
+	 *  sitting in the room behind the five-slot dialog. */
+	void SpawnSelectGuests(UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<ASkeletalMeshActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(FName(SELECT_GUEST_TAG)))
+			{
+				return;
+			}
+		}
+		for (const FSelectGuestSpec& Spec : SELECT_GUEST_SPECS)
+		{
+			const float Yaw = FacingYawToward(Spec.Seat, Spec.LookAt);
+			const FRotator SpawnRotation(0.f, Yaw, MODEL_ROLL);
+			const FVector Location(Spec.Seat.X, Spec.Seat.Y, Spec.ActorZ);
+			ASkeletalMeshActor* Base = SpawnPart(World, PART_BASE_MESHES[Spec.Sex], Location,
+				SpawnRotation, nullptr, Spec.ClipPath);
+			if (!Base || !Base->GetSkeletalMeshComponent())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[LingXuJie] SELECT: guest base missing (sex=%d clip=%s)"),
+					Spec.Sex, Spec.ClipPath);
+				continue;
+			}
+			Base->Tags.Add(FName(SELECT_GUEST_TAG));
+			Base->Tags.Add(FName(SELECT_GUEST_BASE_TAG));
+			USkeletalMeshComponent* BasePose = Base->GetSkeletalMeshComponent();
+			const FVector PartScale(1.f, Spec.HeightScale, 1.f);
+			BasePose->SetRelativeScale3D(PartScale);
+
+			ASkeletalMeshActor* HairActor = SpawnPart(World, PART_HAIR_MESHES[Spec.Sex][Spec.Hair],
+				Location, SpawnRotation, BasePose, nullptr);
+			if (HairActor)
+			{
+				HairActor->Tags.Add(FName(SELECT_GUEST_TAG));
+				if (HairActor->GetSkeletalMeshComponent())
+				{
+					HairActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+				}
+			}
+			ASkeletalMeshActor* FaceActor = SpawnPart(World, PART_FACE_MESHES[Spec.Sex][Spec.Face],
+				Location, SpawnRotation, BasePose, nullptr);
+			if (FaceActor)
+			{
+				FaceActor->Tags.Add(FName(SELECT_GUEST_TAG));
+				if (FaceActor->GetSkeletalMeshComponent())
+				{
+					FaceActor->GetSkeletalMeshComponent()->SetRelativeScale3D(PartScale);
+				}
+			}
+			UE_LOG(LogTemp, Log,
+				TEXT("[LingXuJie] SELECT: guest spawn sex=%d hair=%d face=%d at (%.2f,%.2f,%.2f) yaw=%.1f clip=%s"),
+				Spec.Sex, Spec.Hair, Spec.Face, Location.X, Location.Y, Location.Z, Yaw, Spec.ClipPath);
+		}
 	}
 
 	/** The select scene's camera actor (SelectSceneCamera), or false when none is placed. */
@@ -669,7 +772,14 @@ namespace
 	 *  LXJ-566: called whenever the roster revision changes (first tick, slot switch, delete). */
 	void SpawnSelectCharacter(UWorld* World)
 	{
-		if (!World || FindSelectCharBase(World))
+		if (!World)
+		{
+			return;
+		}
+		// LXJ-596: the inn's four seated patrons are ambient and exist even when the roster is empty;
+		// the selected slot's standing character is an additional, independent actor.
+		SpawnSelectGuests(World);
+		if (FindSelectCharBase(World))
 		{
 			return;
 		}
