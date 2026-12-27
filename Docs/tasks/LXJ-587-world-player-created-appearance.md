@@ -1,7 +1,7 @@
 # 任务卡：LXJ-587（character · 世界玩家显示建角结果：创建部件组合 + 世界动画，替代固定 SK_Man）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`a55fafc`（owner 2026-12-27：「这场景中的角色 怎么跟创建后的不一样，差别很大」）。
 
 ## 唯一目标
@@ -79,4 +79,8 @@ py Tools/audit_data.py                                             # skill doc :
 
 ## 结果（≤5 行）
 
-- 待收尾填写。
+- 提交：工作提交 `265cf60`（`LXJCharacter.cpp` + `extract_character_sources.py`/`export_creation_parts.py`/`creation_motions_check.py` + 两性 `creation_base*.gltf`）；卡结果/文档提交与指针见 handoff。
+- 根因：`L_ReplicaMap17` 世界玩家固定 `SK_Man`（`m_body01+m_hair01+m_face01+m_hand01+m_shoes01+23250+27250`），建角是 `23000+m_hand01+27000`（女 `w23000+w_hand01+w27000`）+ 所选 hair/face/weapon，`ApplyCreationDef` 只设高矮胖瘦。
+- 修：两性 creation base 增导 `walk_default/run_default/m_gum_01`（10 clip/sex；w002/w003/w_gum_01 从 Character.pak 提）并重导；`ApplyCreationDef` 按 def 换 base/骨架动画、挂 hair/face（`SetLeaderPoseComponent`）、换 6 行武器（剑/刀/枪 Bone_R、弓 Bone_L、暗器 R/L 前臂、拳 skinned follower）、重算 scale/RelZ；`creation_motions_check PASS (sources=20 slots=20 gltf_clips=20)`。
+- 验收：PIE 男默认/男 hair2 face1/女默认/武器刀+拳，世界=选角同一人；AutoDrive 日志 `CLIP -> Run/Sword/Stand`，帧无炸衣；`RunTests 23/23`、三 scene check PASS；Shipping `2153` 包 0 error/0 warning、`PACKAGE FRESH by 7.3 min`，启动器链路建角 `tester` 进 `L_ReplicaMap17` → `Saved/Screenshots/LXJ587_shipping_world_created_character.png`（并排 `LXJ587_before_after_world_character.png`）；`preflight ready`、`log_scan 0`、lessons=150 (L150)、编辑器最终 `L_ReplicaMap17` 默认观察位、Shipping/启动器已关。
+- 盲区：不遍历 2×8×8×6 全部组合；非剑武器世界攻击仍用 `m_gum_01` 剑击切片（只换外观）；世界角色按 161 cm 与 base bounds 重算，与建角预览身高比约差 7%；无 def 直开 PIE 仍是旧 `SK_Man`（保留）；未逐像素。完整证据 `Docs/NEXT-SESSION.md` §629。

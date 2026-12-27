@@ -140,3 +140,7 @@ powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
 - **盲区**：只在 1440×900 `-windowed -ForceRes` 测；其它分辨率按 ScaleToFit 比例缩放未目测；只验到进入 17 世界首屏，
   没跑移动/战斗/性能/逐像素；17 图仍是既有复刻质量；参考 05/07 的 CharMake/CharSelect 面板在右上，代码仍按
   `#OFFSET -15 90` 锚右下（LXJ-586 前就如此，本轮只改缩放，未改锚定）。
+- **LXJ-587 补充**：从启动器链路建角（默认男 `tester`）进入 `L_ReplicaMap17` 后，世界里的玩家现在是刚创建的角色
+  （creation base `23000+m_hand01+27000` + `m_hair01`/`m_face01` followers + 剑 `SM_CreationWeaponSwordM`），
+  不再是旧的固定 `SK_Man`（`23250/27250` 服装）。截图 `Saved/Screenshots/LXJ587_shipping_world_created_character.png`
+  与 `LXJ586_shipping_17_world.png` 对照；`LXJ587_before_after_world_character.png` 为 选角 / 修复前 / 修复后 并排。

@@ -169,3 +169,54 @@ PIE 实测（`L_ReplicaMap17`、`StartPIE` `{"options":{}}`）：
   23250/27250（未换创建默认 23000/27000）；4 clip 未改持械 walk/run；旧 `m_character_stand/SK_Man` 未重建；未跑 `run_tests.sh`；
   未做打包/cook。
 
+## 8. LXJ-587：世界玩家显示建角结果（2026-12-27 实测）
+
+**现象**（owner 2026-12-27：「这场景中的角色 怎么跟创建后的不一样，差别很大」）：进入 `L_ReplicaMap17` 的玩家是固定的
+`SK_Man`（`m_body01+m_hair01+m_face01+m_hand01+m_shoes01+23250+27250`），而 `L_CharMake`/`L_CharSelect` 的建角结果是
+`23000+m_hand01+27000`（女 `w23000+w_hand01+w27000`）+ 所选 hair/face follower + 所选武器；`ApplyCreationDef` 只设
+`HeightScale/BuildScale`，性别/发型/脸型/武器完全不应用。
+
+**修法（官方机制）**：
+- `Tools/extract_character_sources.py` 增提 `w002.anm`/`w003.anm`/`w_gum_01.anm`（Character.pak；woman.chx 槽 2/3/282）。
+- `Tools/export_creation_parts.py`：两性 creation base 的 job 现在导出 10 条 clip = 7 条站姿 + `walk_default`/`run_default`/
+  `m_gum_01`（男 m002/m003/m_gum_01，女 w002/w003/w_gum_01，`--clip-names` 保持逻辑名）；`creation_base.gltf` /
+  `creation_base_w.gltf` 重生成，编辑器 `build_creation_parts.py --library {male|female} --only creation_base(_w)` 重导
+  （男 11 条动画含 Interchange 自动 `_Anim`、8 槽；女 10 条动画、3 槽）。`Tools/creation_motions_check.py` 的 base 期望
+  集合改为 `BASE_CLIPS` 并核对世界切片源/sha/槽位 + cloth 骨角度（世界切片让 male_cloth_max 26.0→59.4°，
+  female→48.4°，仍 < 60° 门限，未改阈值）→ `CREATION_MOTIONS: PASS sources=20 slots=20 gltf_clips=20`。
+- `Source/LingXuJie/LXJCharacter.cpp::ApplyCreationDef`（只 cpp，未加 UPROPERTY/UFUNCTION）：按 `Sex` 把 `GetMesh()` 的
+  SkeletalMesh 换为对应 sex 的 creation base；装载该 base 骨架的 `stand_default/walk_default/run_default/m_gum_01`
+  并重置 `CurrentAnimAsset`（`SwordLength` 重算）；`Hair`/`Face` 各一个运行时 `USkeletalMeshComponent`
+  （`LXJCreationHair`/`LXJCreationFace`，`SetLeaderPoseComponent(Body, true)`，与选角/建角同一套官方 leader pose）；
+  `Weapon` 按 `PREVIEW_WEAPON_COMPONENTS` 6 行：剑/刀/枪挂 `Bone_R`、弓挂 `Bone_L`、暗器 R/L 挂
+  `Bip01-R/L-Forearm`（`LXJWeapon0/1` 静态组件），拳 = `LXJCreationKwon` skinned follower；旧的
+  `PlayerSword` 组件在应用 def 后隐藏（无 def 直开 PIE 的默认路径不变）。scale/SoleOffset 从新 base 的
+  Y bounds 重算（男 148.4 cm→scale 1.084、女 149.0→1.081），`bFeetAdjusted=false` 重跑一次落地校正。
+- 编译：`live_compile.ps1` 一次失败 C4458（`ApplyCreationDef` 里局部 `Mesh` 遮蔽 `ACharacter::Mesh`，改名 `WeaponMesh`
+  后 succeeded 14:34:53）；`RunTests` 23/23；Shipping `Package.ps1 -Config Shipping` 14:41:52 完成
+  （2153 包 0 error/0 warning、`PACKAGE FRESH by 7.3 min`）。
+
+**实测**：
+- PIE `L_CharMake` → `unreal.LXJFlowSubsystem.get(world).commit_character(def)`（生产 flow API）→ `L_CharSelect` →
+  `LingXuJie.SelectEnterKey` → `L_ReplicaMap17`（本机编辑器 Live Coding 模块 + 之后 UBT 模块的 Shipping）：
+  - 男默认 `sex0 hair0 face0 weapon0`：`CHAR: appearance SK_CreationBase sex=0 ... hairComp=1 faceComp=1`，
+    `Saved/Screenshots/LXJ587_pie_world_male_default.png`（与 `LXJ587_pie_select_male0.png` 同一套蓝白袍/棕发/剑）。
+  - 男 `hair2 face1 height0.4 build0.7`：scale `(1.128, 1.063, 1.128)`，世界 `hairComp=1 faceComp=1`，与选角同人
+    （`LXJ587_pie_select_male_hair2_face1.png` vs `LXJ587_pie_world_male_hair2_face1.png`；hair2 正面绿刘海/背面长发同一资产）。
+  - 女默认 `sex1 hair0 face0`：`CHAR: appearance SK_CreationBaseW ...`，`LXJ587_pie_world_female.png` 绿色裙装与选角一致；
+    `LingXuJie.AutoDrive 1` → 日志 `CLIP -> Run` / `AUTODRIVE: swing at 2.5s` / `CLIP -> Sword` / `CLIP -> Stand`，
+    跑/挥剑帧 `LXJ587_pie_world_female_run.png` / `LXJ587_pie_world_female_sword.png` 无炸衣/骨折。
+  - 武器行 2 刀（`LXJ587_pie_world_male_weapon2.png`）与行 1 拳（`LXJ587_pie_world_male_weapon1.png`，红色拳套
+    follower）世界与选角一致。
+- Shipping 真启动（启动器 → `launch ok pid=5100`，`UnrealWindow` pid 1576、1440×900）：建角默认男 `tester` →
+  `L_CharSelect`（`LXJ587_shipping_select_created.png`）→ 连接 → `L_ReplicaMap17`
+  **`LXJ587_shipping_world_created_character.png`**：世界玩家 = 刚创建的角色（蓝白袍/棕发/剑，不再 `SK_Man` 的
+  23250/27250 白裤皮靴）；并排 `LXJ587_before_after_world_character.png`（选角 / 修复前世界 / 修复后世界）。
+- 回归：三 scene check PASS；`creation_motions_check PASS`；`RunTests 23/23`；`log_scan 0`；`preflight ready`；
+  `audit_data matches FIXED_PAYLOAD_17`；`audit_tooling clean`；测试存档 `Saved/SaveGames/LXJCharacters.sav` 已删、Shipping 后
+  `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames` 无新增；编辑器最终 `L_ReplicaMap17` 默认观察位。
+
+**盲区**：不遍历 2×8×8×6 全部组合（抽验男默认、男 hair2/face1、女默认、武器刀/拳；其余按同一表代码路径）；
+非剑武器在世界里的攻击动作仍用 `m_gum_01` 剑击切片（只换外观，未做持械 walk/run/sword 族）；世界角色尺寸按
+161 cm 与 creation base Y bounds 重算，与建角界面预览的身高比例可能差 ~7%（预览不经 161cm 归一）；
+世界与建角的布料/光照不同，仅外形与部件对照，未逐像素；空 def 直开 PIE 仍是旧 `SK_Man` 路径（有意保留）。

@@ -2084,5 +2084,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L150",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-587：世界玩家外观 = 建角同一拼装（sex base 23000/hand/27000 + hair/face SetLeaderPoseComponent follower + 6 行武器 + 高矮胖瘦）；世界 walk/run/sword 切片要导到 base 自己骨架，不能固定 SK_Man",
+    "evidence": "owner「这场景中的角色 怎么跟创建后的不一样，差别很大」；根因：L_ReplicaMap17 的玩家是固定 SK_Man (m_body01,m_hair01,m_face01,m_hand01,m_shoes01,23250,27250)，建角 base 是 23000+m_hand01+27000（女 w23000+w_hand01+w27000）+ 所选 hair/face/weapon；ApplyCreationDef 只设 HeightScale/BuildScale。修后 PIE 三例 + Shipping 真启动：男默认 sex0 hair0 face0 → CHAR: appearance SK_CreationBase ... hairComp=1 faceComp=1；男 hair2 face1 height0.4 build0.7 → scale (1.128,1.063,1.128)，世界与选角同发型/脸；女默认 → SK_CreationBaseW 绿色裙装一致；AutoDrive 日志 CLIP -> Run / AUTODRIVE swing / CLIP -> Sword / CLIP -> Stand，跑/挥剑帧无炸衣；武器行 2 刀（Bone_R 静态）与行 1 拳（skinned follower 红拳套）世界与选角一致；Shipping 启动器链路建角 tester → L_ReplicaMap17，LXJ587_shipping_world_created_character.png 与选角一致（修复前 LXJ586_shipping_17_world.png 是 SK_Man 的 23250/27250 白裤皮靴）；并排 LXJ587_before_after_world_character.png。creation base glTF 加 walk_default/run_default/m_gum_01（男 m002/m003/m_gum_01，女 w002/w003/w_gum_01，w* 从 Character.pak 提）；creation_motions_check 更新为 BASE_CLIPS（20 源/20 槽，male cloth max 59.4° 仍<60）；重导 base 10 动画各；RunTests 23/23；三 scene check PASS；Shipping 2153 包 0 error/0 warning、FRESH by 7.3min。",
+    "rule": "世界玩家显示的外观必须是建角同一套拼装，而不是另一份固定合并网格：Sex 选 creation base（23000/hand/27000、w23000/w_hand01/w27000），Hair/Face 用 SetLeaderPoseComponent follower，Weapon 按 PREVIEW_WEAPON_COMPONENTS 表挂骨（拳是 skinned follower），Height/Build 只缩放。世界动画（stand/walk/run/sword）要与 base 在同一骨架：用 export_creation_parts.py 把世界切片一并导出到 creation base 骨架（两性都要），不要拿 SK_Man 骨架的 AnimSequence 直接给另一骨架；改 creation base 的 glTF 后重导并在 PIE 验证 L_CharSelect/L_CharMake 拼装不回归。游戏世界默认路径（无 def）与有 def 路径分开记录，不要把 player_weapon_check 的无 def 结果说成有 def 的世界武器验证。",
+    "check": "py Tools/creation_motions_check.py -> CREATION_MOTIONS: PASS sources=20 slots=20 ... gltf_clips=20 (gltf 含 10 clip/sex, cloth max 59.4<60)",
+    "repro": "py Tools/extract_character_sources.py; py Tools/export_creation_parts.py --library male --only creation_base; --library female --only creation_base_w; editor: build_creation_parts.py --only creation_base(_w); PIE L_CharMake->commit_character(world def)->SelectEnter->L_ReplicaMap17",
+    "second_check": "Shipping 真启动启动器链路（launcher.log 14:42:51 launch ok pid=5100，UnrealWindow pid 1576）建角 tester → L_ReplicaMap17：Saved/Screenshots/LXJ587_shipping_world_created_character.png vs LXJ587_shipping_select_created.png；三 scene check PASS；RunTests 23/23",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

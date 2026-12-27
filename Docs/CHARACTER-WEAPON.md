@@ -369,3 +369,13 @@ py Tools/preflight.py
 的 `Bip01 R Hand` 绑定矩阵不相等（见上），握持姿态/位置未与客户端实际渲染对照；女性 row 0 仍挂 `Bone_R` 无额外偏移（客户端
 `ShowWeapon` 语义）；其余武器行既有现象（w15210 较小、拳/弓站姿根骨抬高、shine 只做 0/非 0、`w_face07` 缺源）未改；未跑 `run_tests.sh`
 （无玩法逻辑/反射改动，仅 C++ 静态字符串路径与检查期望）；未做打包/cook。
+
+## LXJ-587：世界玩家按建角所选武器显示（2026-12-27）
+
+有已提交角色 def 时，世界玩家（`L_ReplicaMap17`）的武器不再固定 `SM_PlayerSword`：`ApplyCreationDef` 按 def 的
+`Weapon` 0..5 与 `LXJFrontEndModes.cpp` 的 `PREVIEW_WEAPON_COMPONENTS` 同一张表挂 creation 武器 —— 剑/刀/枪挂
+`Bone_R`、弓挂 `Bone_L`、暗器 R/L 挂 `Bip01-R/L-Forearm`（`LXJWeapon0/1` 静态组件，`SM_CreationWeapon*` 资产），
+拳（row 1）是 `LXJCreationKwon` skinned follower（`SetLeaderPoseComponent`）。旧 `PlayerSword` 组件在应用 def 后
+隐藏；**无 def 的直开 PIE 仍走 `SM_PlayerSword`**（`player_weapon_check.py` 的 `PLAYER_SWORD: PASS ... SM_PlayerSword`
+只覆盖这条无 def 路径，有 def 的世界武器证据见 CHARACTER-PLAYER-REBUILD §8 的 PIE 截图 `LXJ587_pie_world_male_weapon1/2.png`）。
+世界攻击仍播 `m_gum_01` 剑击切片，非剑武器的持械 walk/run/sword 动作未做（见 §8 盲区）。
