@@ -1986,5 +1986,33 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L143",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-580：1-2px 细线的 UV 取样比较被抗锯齿混色污染 —— 先算覆盖度或移到近距离再判",
+    "evidence": "L_CharSelect PIE main view: 58_event_wall01 is the 2-row horizon strip y=219..220 (35 hits). Before any change (flip_v applied) the unblended prediction test said raw 33.0 vs flip 100.6 (raw closer 33/35), which was treated as 'flip is wrong'. Hide-test bg at row 220 x600 = (229,214,208); the before pixel (218,202,193) fits a 5% blend of the FLIP colour (117,105,87) over bg, while the raw colour (206,203,181) only looks 'closer' because the pixel is 95% bright background. After RAW_UV_SLUGS += 58_event_wall01 + reimport + 3 rebuilds, close-up views E/F (side + top face, 7520 hits) gave raw 45.2 vs flip 81.4, raw closer 6720/7520.",
+    "rule": "UV 取色判别前先算 pixel coverage：命中像素若只是 1-2px 的线/边（或贴图在屏幕上被压缩到近纯背景色），未混合的 raw/flip 预测误差不可信；先用 hide-test 取背景做混色检验（obs=bg*(1-a)+C*a），或把 PIE 相机移到近距离（20-150cm）让该面占多行像素再比较。",
+    "check": "Saved/scratch/lxj580/view_F eval: raw 45.2 vs flip 81.4, raw closer 6720/7520; Saved/scratch/lxj580/hide_58_crop.png",
+    "repro": "py Saved/scratch/lxj580/cs_eval.py --no-ui (main, before change: raw 33.0 flip 100.6 misleading) ; cs_eval.py --view F -> raw 45.2 flip 81.4",
+    "second_check": "hide-test main_pie_highres vs hide_58_event_wall01 row 220 x600: 218,202,193 -> 229,214,208; 0.054*flip+0.946*bg matches the before pixel",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
+  },
+  {
+    "id": "L144",
+    "date": "2026-12-27",
+    "area": "workflow",
+    "title": "PowerShell→Git Bash 的单引号串里再嵌双引号，参数被拆开：editor_restart 的 --action close 变成了 restart",
+    "evidence": "& bash -c '... py Tools/editor_restart.py --reason \"Shipping recook after LXJ-580 ...\" --action close' executed as --reason Shipping + stray positional args; Saved/editor_restarts.json got 11:33:53 action=restart reason=Shipping and EditorGuard restart did nothing because the editor was already running (ate 1 of 3 hourly restarts). Re-ran with a no-space reason token (Shipping-recook-after-LXJ-580-58_event_wall01-UV-raw-fix) and --action close worked (11:35:53 close); then the 保存内容 modal window blocked the exit and was dismissed via topmost click.",
+    "rule": "从 PowerShell 调 bash -c 传长文本参数不要内嵌双引号：用无空格 token，或写 .py/.sh 包装文件传参。凡是改编辑器状态（close/restart）的命令后立刻查 Saved/editor_restarts.json 的 action/reason 是否符合预期。",
+    "check": "Saved/editor_restarts.json: 11:35:53 close reason=Shipping-recook-after-LXJ-580-58_event_wall01-UV-raw-fix present",
+    "repro": "read Saved/editor_restarts.json tail; py Tools/editor_restart.py --status",
+    "second_check": "EditorGuard check after close: editor=not running mcp=False (11:42:33)",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
