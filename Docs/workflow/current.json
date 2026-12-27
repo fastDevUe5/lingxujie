@@ -2,32 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "in_progress",
-  "phase": "LXJ-580 开工（owner 2026-12-27「继续」）：LXJ-579 之后仍 default_unverified 的 11 组 103 arch UV 逐组收口 —— L_CharSelect / L_Login PIE ray→UV→固定贴图/PIE 截图/参考对照；可见组定 raw/flip_v，不可见组写明原因。",
+  "status": "done",
+  "phase": "LXJ-580 完成：余下 11 个 default_unverified 103 arch UV 逐组收口（L_CharSelect PIE ray→UV→固定贴图预测 vs 截图 + 运行时临时机位 A/B/D/E/F）；10 组 flip_v verified，58_event_wall01 判反改 raw；audit raw=8 verified=20 default_unverified=0；重烤 Shipping 11:43:41 + 真启动 1456×939。",
   "last_completed": {
-    "id": "LXJ-579",
-    "file": "Docs/tasks/LXJ-579-pillar00-raw-fence-caps.md",
-    "commit": "bcd9a59",
-    "summary": "LXJ-579 完成（character；owner 2026-12-27「这两处地方还是不对，你是不是还没改完」+ 左/右门栏两张 Shipping 截图）：LXJ-578 把 103_pillar00 判反了。PIE 1280×722 真实 line trace（忽略 login_tree00 碰撞）白帽/白菱形像素全部命中 MX_LZ_103_PILLAR00；hide-test 隐藏它后两段栏杆与门楣/雀替、门前木架一起消失。重看 LXJ-578 自己的截图：t8_pillar00_raw.png（raw）是木色柱头+连续木面（对，参考 01 同）；t8_pillar00_back.png（flip_v，LXJ-578 最终保留状态）才是浅米白帽+门口两侧黑洞——上一轮把两张图说反。旁因：t8_eval 把 1442×932 Shipping 截图按 1440×900 线性映射到 1280×722 PIE 视口（纵横比不同，垂直错~20px），命中点取色到别的像素（store_02 的 12 点实际 PIE 像素是青绿，不是暗灰），故旧 store_02「不翻」数值结论不可靠（仍 default_unverified，不猜改）。修复：RAW_UV_SLUGS += 103_pillar00，只 103_pillar00.gltf + manifest 文案变；重导 SM_LZ_103C_103_PILLAR00，build_login/build_creation_scene/build_select 三图重建 PASS；registry pillar00 → raw/verified；audit_arch_uv PASS raw=7 verified=9 default_unverified=11。重烤 Shipping 02:54:10（0 error/0 warning，BUILD SUCCESSFUL），EditorGuard restart→SetupLayout→三 check PASS→真启动 pid 8812 @02:55:33 窗 1442×932 → LXJ579_shipping_login_fixed.png 1,914,138 B（CUA window screenshot）→ WM_CLOSE → L_CharSelect。像素对照 (420,706) (244,210,150)→(226,147,51)、(446,727) (245,213,156)→(214,128,47)。旧 L141 已按事实改写，新增 L142。仍未做：11 个 default_unverified UV 组；两匹马朝向仍侧对镜头（参考 01 是背影，属道具 yaw 另题）；落花/地面/整体偏亮。",
-    "verified": "py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION PASS (20/20 recorded; raw=7; verified=9; default_unverified=11); py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE PASS; 三 scene check PASS failures=0 actors=62; log_scan RESULT 0; PREFLIGHT ready; Package.ps1 Shipping: Success - 0 error(s), 0 warning(s), BUILD SUCCESSFUL, UnrealPak ExitCode 0, ucas 2026-12-27 02:54:10; PACKAGE FRESH (by 5.1 min); real Shipping pid 8812 @02:55:33 window 1442x932 -> LXJ579_shipping_login_fixed.png 1,914,138 B; WM_CLOSE; audit_data matches FIXED_PAYLOAD_17; retro check RESULT OK lessons=142; final editor L_CharSelect 62 actors view 2624,-1853,156 yaw0 pitch-6."
-  },
-  "next_task": {
     "id": "LXJ-580",
     "file": "Docs/tasks/LXJ-580-remaining-uv-11.md",
-    "objective": "余下 11 个 default_unverified 103 arch UV 组逐组收口：L_CharSelect / L_Login PIE ray→UV→贴图/参考 05/01 对照，定 raw/flip_v 或写明不可见原因；判反则 RAW→重导→三图→audit→重烤→真启动截图。"
+    "commit": "b1a3fd1",
+    "summary": "LXJ-580 完成（character；owner 2026-12-27「继续」）。L_CharSelect 主视角 PIE deproject 14400 rays → 103.stm 28803 三角 numpy MT → 5555 hits：light00 1995 / floor01 1423 / wall02 977 / pillar02 665 / sky 248 / daco01 94 / daco00 79 / 58_event_wall01 35 / wall01 29 / house00 10。预测统一固定贴图公式 out=saturate((tex/255)^(1/2.2)*VCL/255)^2.2*255，raw(u,v) 与 flip_v(u,1-v) 双算，sep=|pr-pf| 分层、剔 UMG 面板像素：主视角六组高判别子集 flip_v 全胜（light00 sep>=50 raw-closer 6%；floor01 sep>=25 1%；wall02 0/23；pillar02 13%；daco01 0/17；wall01 9/11 flip）→ 维持 flip_v verified。运行时临时机位（只改 PIE SelectSceneCamera、资产未动、测完还原）：view A 仰视天花(1770,-1785,100) floor00 13053 非UI hits raw 6.1/flip 3.5，sep>=5 raw-closer 0/3623 ⇒ flip_v；view B 楼梯(2450,-2000,150→1970,-2176,150) wall_inn_04 4453(17.9/14.7;sep>=50 6/132)、pillar02 1242(59.8/25.0;27/476)、wall01 1258(18.4/15.8;41/351)、light00 3328(40.7/16.7) ⇒ flip_v；view D 俯视(20273,-4750,300) water00 4230(raw 138.9/flip 41.0, raw-closer 0/4230)、store_02 1800(61.3/30.8; sep>=25 63/1246) ⇒ flip_v；同机位已验证 raw 的 pillar00 对照 raw 19.7 vs flip 26.3 sep>=10 raw-closer 796/851 ✓。58_event_wall01 是屏幕 y=219..220 的 1–2px 地平线 (world x~18736.7, Object4440, 35 hits)；hide MX_LZ_58_EVENT_WALL01 线消失（hide_58_crop.png）定归属。改前未混色预测 raw 29.8 vs flip 96.7 先改 raw，随后发现 1–2px 线被 AA 混色污染（hide 背景 229,214,208；改前像素 218,202,193 ≈ 5% flip 色 + 95% bg，raw 只是被亮背景拉近 —— L143）；改 raw 后近距 view E 侧面 5120 hits raw 58.5 vs flip 104.0 raw-closer 4682/5120(91%)，view F 俯视 7520 hits raw 45.2 vs flip 81.4 raw-closer 6720/7520(89%)，UV 只 v 0.002..0.055（图集最上 12–14 行高光石线脚带）。修：RAW_UV_SLUGS += 58_event_wall01（只该 gltf+manifest 文案变）→ prepare --check PASS → reimport SM_LZ_103C_58_EVENT_WALL01 PASS → build_login/build_select/build_creation_scene 三图 PASS → registry 11 组证据（全部 verified）→ audit PASS 20/20 raw=8 verified=20 default_unverified=0 strict exit0 → 三 check PASS 62 actors → log_scan 0 → close（保存框「不保存」）→ Package Shipping ucas 11:43:41 → EditorGuard restart→SetupLayout→L_CharSelect→三 check→PACKAGE FRESH 18.8min→真启动 Shipping pid 8568 @11:44:51 窗 1456×939→LXJ580_shipping_login_fixed.png(2,388,426B, PrintWindow)→关→回 L_CharSelect。过程：一次 editor_restart 参数被 PowerShell→bash 引号拆掉误记 restart（L144），后无空格 reason 重发 close；「保存内容」模态框 UIA 无子节点、MCP 超时 → PrintWindow + TOPMOST 坐标点「不保存」。仍未做：两匹马朝向；落花不显示、地面纹理偏白粉砖、整体偏亮、VL、相机。",
+    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); --strict exit 0; py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri); 三 scene check PASS failures=0 actors=62; log_scan RESULT 0; audit_data matches FIXED_PAYLOAD_17; retro check RESULT OK lessons=144; Package.ps1 -Config Shipping exit 0; ucas 2026-12-27 11:43:41; PACKAGE FRESH by 18.8 min; real Shipping pid 8568 @11:44:51 window 1456x939 -> Saved/Screenshots/LXJ580_shipping_login_fixed.png 2,388,426 B; closed; final editor L_CharSelect 62 actors view 2624,-1853,156 yaw 0.3 pitch -6.4."
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "11 个 default_unverified 103 arch UV 组仍未逐组证：103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, 58_event_wall01, store_02, wall_inn_04。旧 t8_eval 的 store_02 取色用了错坐标，结论不可靠；本轮用 PIE 截图可见 store_02 是青绿低箱体，(1054,632) 是青绿 (96,149,123)，raw/flip 预测仍不匹配，未猜改。"
+      "reason": "新发现（未修）：L_Login 两匹马仍侧身对镜头（可见头/耳、身体横向），参考 01 是背影+两侧货担。LXJ-544 的 yaw 公式只按固定行向量矩阵验过、未做视觉对照；怀疑道具 yaw 或模型前向差 90°。需另卡用固定数据+视觉对照确认。"
     },
     {
       "scope": "character",
-      "reason": "新发现（未修）：L_Login 两匹马仍侧身对镜头（可见头/耳、身体横向），参考 01 是背影+两侧货担。LXJ-544 的 yaw 公式只按固定行向量矩阵验证，未做视觉对照；怀疑道具 yaw 或模型前向差 90°。需另卡用固定数据+视觉对照确认，不在 pillar00 UV 修复内。"
-    },
-    {
-      "scope": "character",
-      "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素。"
+      "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组。"
     },
     {
       "scope": "audio",
@@ -35,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-580：接 LXJ-579 之后 next_candidates 第一项，余下 11 个 default_unverified 103 arch UV 组逐组实测收口（不猜翻）。"
+  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-580：接 next_candidates 第一项，余下 11 个 default_unverified 103 arch UV 逐组收口；10 组 flip_v、58_event_wall01 raw；audit raw=8 verified=20 default_unverified=0；重烤 Shipping+真启动截图。"
 }

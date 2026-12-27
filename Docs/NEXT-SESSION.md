@@ -18540,3 +18540,43 @@ py Tools/retro.py check                                      # lessons: 142 ... 
 
 - **覆盖**：owner 两处（左/右门栏白帽，及附带的门楣黑洞）用 PIE 真实 trace + hide-test 定到 `MX_LZ_103_PILLAR00`，raw vs flip_v 图对重读，改 raw 后 clean/三图/真启动像素对照；门禁与教训。
 - **盲区**：只改了 pillar00；其余 11 个 default_unverified 未验（store_02 旧结论已证明不可靠，但仍无可靠方向证据）；马匹朝向的独立问题未处理；落花/地面/整体偏亮/相机等仍旧；未做逐像素全图。
+
+## 622. LXJ-580 完成：余下 11 个 default_unverified 103 arch UV 逐组收口 —— 10 组 flip_v、58_event_wall01 判反改 raw；audit raw=8 verified=20 default_unverified=0；重烤 Shipping 11:43:41 + 真启动
+
+### 结论
+
+- **LXJ-580 完成（character；owner 2026-12-27「继续」）——LXJ-579 之后仍 `default_unverified` 的 11 组 103 arch UV 逐组用 L_CharSelect 视角 PIE ray→UV→固定贴图预测 vs 截图 收口。10 组实测 flip_v 正确（`103_daco01, 103_floor00, 103_floor01, 103_light00, 103_pillar02, 103_wall01, 103_wall02, 54_nanju_water00, store_02, wall_inn_04`），唯一判反 `58_event_wall01` → **raw**。`audit_arch_uv PASS (20/20 recorded; raw=8; verified=20; default_unverified=0)`，`--strict` exit 0。**
+  - **主视角（默认 SelectSceneCamera 2624,-1853,156 / FOV 50）**：PIE deproject 1280×722、step 8 → 14400 rays → 对 103.stm 全 28803 三角 numpy Möller–Trumbore → 5555 hits。命中：`103_light00 1995 / 103_floor01 1423 / 103_wall02 977 / 103_pillar02 665 / sky 248 / 103_daco01 94 / 103_daco00 79 / 58_event_wall01 35 / 103_wall01 29 / 103_house00 10`（11 组之外另两组 daco00/house00 是已 verified 的同场景对照）。
+  - **判法**：`out = saturate((tex/255)^(1/2.2) × VCL/255)^2.2 × 255`——固定贴图按 raw(u,v) 与 flip_v(u,1−v) 各算一次颜色，和 PIE 截图（无 UI 的 HighResShot 1280×722）逐点比；`sep = mean|raw_pred − flip_pred|` 分层看高判别像素；UMG 选项面板盖住的像素（x≥1060 且 280≤y≤660）剔除。主视角（raw err / flip err，高判别子集 raw-closer 占比）：light00 47.8 / 28.6，sep≥50 300 点 → 6%；floor01 17.4 / 7.0，sep≥25 505 点 → 1%；wall02 13.1 / 9.6，sep≥25 23 点 → 0%；pillar02 67.5 / 51.2（剔 UI 后 433 点），sep≥50 93 点 → 13%；daco01 61.8 / 47.1，sep≥50 17 点 → 0%；wall01 34.9 / 21.2，sep≥25 11 点 → 18%。**全部 flip_v 胜 → 维持 flip_v，记 verified。** 同测试对照：daco00 flip 40.3 vs raw 75.0（raw-closer 2/79）、sky flip 32.9 vs raw 41.9。
+  - **临时机位（只在 PIE 运行时改 SelectSceneCamera；资产未动，测完已还原默认机位）**：
+    - **view A**（1770,-1785,100 仰视 z=480 的天花板 quad，对应 `103_floor00`）：13053 个非 UI hits，raw 6.1 / flip 3.5，sep≥5 3623 点 → raw-closer **0/3623** ⇒ flip_v。
+    - **view B**（楼梯 2450,-2000,150 → 1970,-2176,150）：`wall_inn_04` 4453（17.9 / 14.7，sep≥50 → raw-closer 6/132）、`pillar02` 1242（59.8 / 25.0，sep≥50 → 27/476）、`wall01` 1258（18.4 / 15.8，sep≥10 → 41/351）、`light00` 3328（40.7 / 16.7）⇒ 都 flip_v。
+    - **view D**（俯视 20273,-4750,300，水缸/货箱）：`54_nanju_water00` 4230 → raw 138.9 / flip 41.0，raw-closer **0/4230**；`store_02` 1800 → raw 61.3 / flip 30.8，sep≥25 → raw-closer 63/1246（5%）⇒ 都 flip_v。同机位已 verified 的 `103_pillar00`（raw）对照：raw 19.7 vs flip 26.3，sep≥10 raw-closer 796/851（94%）✓。
+  - **`58_event_wall01` 判反 → raw**：主视角里它是屏幕 y=219..220 一条 **1–2px 地平线**（world x≈18736.7、y −3117..60、z 4.9、Object4440，35 hits）；hide `MX_LZ_58_EVENT_WALL01` → 线消失（`hide_58_crop.png`，row 220 x600 (218,202,193)→(229,214,208)）定归属。改前未混色预测 raw 29.8 vs flip 96.7（raw-closer 33/35）→ 先改 raw；随后发现**这条 1–2px 线被抗锯齿与亮背景混色**：hide 背景 (229,214,208)，改前像素 (218,202,193) ≈ 5% 的 flip 色 (117,105,87) + 95% 背景（raw 只是被 95% 亮背景“拉近”→ 假象，见 **L143**）。改 raw 后近距复核：**view E**（18886.7,-1500,40 → 18736.7,-1500,5，侧面）5120 hits → raw 58.5 vs flip 104.0，raw-closer **4682/5120（91%）**；**view F**（18820,-1500,120 → 18754,-1500,8，自上）7520 hits → raw 45.2 vs flip 81.4，raw-closer **6720/7520（89%）**。命中的 UV 只在 v 0.002..0.055 = 图集最上 12–14 行的石线脚高光带（改 raw 采到的就是这段；flip 采底边暗带）。**修**：`RAW_UV_SLUGS += 58_event_wall01`（只 `58_event_wall01.gltf` 的 TEXCOORD_0 和 manifest 文案变）→ `--check` PASS → 重导 `SM_LZ_103C_58_EVENT_WALL01` PASS → `build_login` / `build_select` / `build_creation_scene` 三图重建 PASS → 登记表 11 组逐组写证据（全部 verified；58 → raw）→ audit PASS（raw=8 / verified=20 / default_unverified=0）→ 三 check PASS（62 actors）→ `log_scan RESULT 0`。
+  - **0d 重烤验收**：`editor_restart --action close`（保存框「不保存」）→ `Package.ps1 -Config Shipping` exit 0 → ucas mtime **11:43:41** → EditorGuard restart → SetupLayout → L_CharSelect → 三 check PASS → `PACKAGE FRESH`（by 18.8 min）→ 真启动 Shipping **pid 8568 @11:44:51**，窗 **1456×939** → **`Saved/Screenshots/LXJ580_shipping_login_fixed.png`**（2,388,426 B，PrintWindow 抓到完整登录画面）→ 关客户端 → 回 editor L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4。
+  - **过程**：一次 `editor_restart.py --action close` 的 reason 带了空格（PowerShell→Git Bash 把内嵌双引号吃掉）→ 实际记成 `restart` reason=`Shipping`（11:33:53；编辑器已开，EditorGuard restart 只做 dismiss → 白占 1 次 60 分钟配额）；重发无空格 reason 的 close 成功（11:35:53，**L144**）。close 弹出的「保存内容」模态框（列了一堆 `SM_LZ_103C_*` 脏标）UIA 无子节点、MCP 因主线程被挡超时 → 用 PrintWindow 读图 → SetWindowPos TOPMOST → 按截图坐标点「不保存」才退出（一次没置 topmost 的屏幕坐标点击落在了遮挡的 Edge 上，之后都先 WindowFromPoint 确认）。**仍未做**：两匹马朝向仍侧对镜头（参考 01 是背影，属道具 yaw，另题）；落花不显示、地面纹理偏白粉砖、整体偏亮/旧受光材质、VL、相机未逐像素。
+
+### 验证（可复制）
+
+```powershell
+py Tools/preflight.py                                        # PREFLIGHT: ready
+py Tools/audit_arch_uv.py                                    # ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0)
+py Tools/audit_arch_uv.py --strict                           # exit 0
+py Tools/prepare_creation_scene103_arch.py --check           # CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri ...)
+py Tools/check_package_freshness.py                          # PACKAGE FRESH (by 18.8 min)
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/login_scene_check.py   # LOGIN_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/select_scene_check.py  # SELECT_SCENE: PASS failures=0 ... actors=62
+& 'C:\Program Files\Git\bin\bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py # CHARMAKE_SCENE: PASS failures=0
+& 'C:\Program Files\Git\bin\bash.exe' Tools/log_scan.sh      # RESULT: 0 problem(s) worth reading
+py Tools/audit_data.py                                       # skill doc : matches FIXED_PAYLOAD_17
+py Tools/retro.py check                                      # lessons: 144 ... RESULT: OK
+```
+
+- 证据/scratch：`Saved/scratch/lxj580/` — `cs_rays.json`/`cs_scan.json`（主视角 14400 rays 全命中）、`cs_eval.py`+`eval_*.json`、`view_A/B/D/E/F_*`（rays/scan/eval）、`eval_view*.json`、`hide_58_crop.png`、`viewE_58_actual_raw_flip.png`、`main_pie_highres.png`、`after_fix_main.png`、`view_E.png`、`view_F.png`、`save_dialog_pw.png`。
+- 截图：`Saved/Screenshots/LXJ580_shipping_login_fixed.png`（1456×939）；`Saved/scratch/lxj580/hide_58_crop.png`（hide-test 前后）。
+- 最终态：editor L_CharSelect，62 actors，view 2624,-1853,156 yaw 0.3 pitch −6.4；Shipping 已关；无残留 PIE。
+
+### 覆盖与盲区
+
+- **覆盖**：11 组逐组 PIE deproject→103.stm 命中→固定贴图预测 vs PIE 截图（含高判别子集）；4 次临时机位实际证了 floor00/water00/store_02/pillar02/wall_inn_04/wall01/light00（仅在运行时改相机、资产不动、测完还原）；hide-test 定 58 归属；三图重建 + 三 check + log_scan + preflight + audit_data + retro。
+- **盲区**：这是「贴图朝向 → 现行固定贴图/渲染预测的一致性」证据，不是与参考图逐像素对照（参考 05 是室内完整构图，看不到 horizon 上的 58；登录 01 也看不到它）；58 的改前主视角数字被 1–2px 混色污染，已用近距 view E/F 重取，但预测误差仍 ~45（模型近似/混色/采样），不宣称逐像素；未动几何、材质、灯光、机位资产；未做 97 组。
