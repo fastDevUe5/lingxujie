@@ -18767,3 +18767,45 @@ py Saved/scratch/lxj582/horse_uv_eval.py                     # b_horse01 raw cor
 
 - **覆盖**：固定脚本 + 参考图推得的两个面板 slot 锚点与 C++ check；`SelectSceneCamera` / `LoginSceneCamera` 的 `constrain_aspect_ratio=False` 读回断言；1440×900 Shipping 真启动（启动器→登录→二级密码→建角→选角）三张截图与像素顶边/右边距；三 scene check、23 tests、包 0 error/0 warning、FRESH、最终编辑器默认观察位。
 - **盲区**：只测 1440×900 `-windowed -ForceRes`，其它分辨率/全屏未目测；只证面板位置/相机无黑边，不证背景完整（背景露天、L_CharMake 右侧天空缝、L_CharSelect 无上下登录条、参考室内布景差异仍在，另卡）；不逐像素匹配字体/贴图/服务器样例；不证真实账号/认证/更新器行为。
+
+## 631. LXJ-589 完成：登录/选角/创建三场景回到 103 正确房间与机位（原作截图反推）；登录相机加暖调曝光校准
+
+## 631. LXJ-589 完成：登录/选角/创建三场景回到 103 正确房间与机位（原作截图反推）；登录相机加暖调曝光校准 [CLASS:frontend_camera]
+
+owner 2026-12-27 指出 01 的地面/左下酒幌/视角不像原作、05/07 背景完全不对。本轮没有新增布景，只做**机位/站位**
+和登录相机曝光校准，三张源码地图重建后 PIE 截图如下：
+
+- **L_Login（对照 01）**：用 103 几何的 6 个点（`103_daco00` 酒布幌四角 + 门板「酒/店」两菱形质心）对原作 01
+  做射影拟合（`Saved/scratch/lxj589_fit_login2.py`，cost 94.3、残差 ≤4px）。新机位
+  `(19621.267,-896.823,419.001) yaw -98.946 pitch 5.916 fov 50.648`，替换旧 FOV70 近景
+  `(18971,-2070,410)`。旧机位离门太近，酒幌过大过低、地面露出成大片亮带；新机位酒幌回到左下 x≈195/1432、
+  屋顶/门楼/马匹构图与原作对齐。
+- 登录又发现 `ACameraActor` 的 `CameraComponent.post_process_settings` 默认 `auto_exposure_bias=+1.0 EV`，
+  把外景洗成近白（渲染地面中位 230,215,202 vs 原作 174,153,143；灰泥墙 220,214,198 vs 195,174,136，来自
+  `Saved/scratch/lxj589_measure2.py`）。builder 现在给 `LoginSceneCamera` 写 `bias -0.65 / white_temp 7600 /
+  color_saturation 1.15`，PIE 截图 `LXJ589_pie_login_pp.png` 回到暖橙建筑+深蓝天+粉花的原作观感；
+  `login_scene_check.py` 读回并断言三个 override。
+- **L_CharSelect（对照 05）**：05 是 103 **左房间**（`floor00`）高斜俯视——左上楼梯、中红坛架、右高木架、
+  右大柱+灯笼、前景桌凳。相机改到 `(1920,-1013,420)` 看 `(2237.4,-1894.9,71.4)`、FOV50
+  （候选 `Saved/scratch/lxj589_cam/W1_*_vis.png`）；角色站位 `SelectCharSpot()` 改 `(2200,-1950,0)`，
+  fallback 相机常量同步。PIE 截图 `LXJ589_pie_select.png` 背景与原作 05 同一房间/视角。
+- **L_CharMake（对照 07）**：07 是 103 **右房间**（`floor01`）——满墙格子窗 + 中左大柱 + 吊灯笼 + 桌凳。
+  `CHAR_SPOT=(3660,-1992,0)`、`OrbitYaw -62.5 / OrbitPitch -6 / CharacterYaw -152.5`（自研 orbit 自动取景把
+  相机放到约 (3440,-1600,150)）。旧 `(3423,-2273) + yaw -10` 实际是朝东拍空墙/露天。PIE 截图
+  `LXJ589_pie_charmake.png` 背景为室内格子墙与柱/灯笼。
+- 源码：`Tools/build_creation_scene.py`（三组机位/CHAR_SPOT/登录 PP）、`Source/LingXuJie/LXJFrontEndModes.cpp`
+  （`SelectCharSpot`、fallback、`StartPlay` 的 OrbitYaw/CharacterYaw），三份 `*_scene_check.py` 同步常量+PP 断言。
+  C++ 只改常量未动类布局，`Tools/live_compile.ps1` -> `Live coding succeeded`。
+
+**验证**：重建 `L_Login` / `L_CharSelect` / `L_CharMake` 均 PASS；`LOGIN_SCENE: PASS failures=0 actors=62`、
+`SELECT_SCENE: PASS failures=0 actors=62`、`CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True`；
+`log_scan.sh` -> `RESULT: 0`；`preflight.py` -> `PREFLIGHT: ready`；`audit_tooling.sh` -> `RESULT: clean`。
+PIE 截图：`Saved/Screenshots/LXJ589_pie_login_pp.png`、`LXJ589_pie_select.png`、`LXJ589_pie_charmake.png`。
+
+**盲区（如实）**：① 登录近景仍缺原作底部石沿/满铺落花——103 源里未能确认对应资产，未凭空造布景；地面贴图
+本身仍偏白粉 vs 原作灰石板，本轮只用曝光/白平衡校正，未改地面材质。② PIE 的 `L_CharSelect` 无存档故只看到空场景，
+运行时若有角色只会站 1 名角色在左房间，原作是 4 名就座角色（坐姿/座位是另一功能）。③ 07 缺原作前景木栏杆与更多
+灯笼细节。④ 本轮未重烤 Shipping、未跑 RunTests（只改常量/检查，已有三 check + PIE 三图 + Live Coding 证据）。
+
+**下一步**：先决定要不要继续做 01 底部石沿/落花与地面材质（需研究区/源资产证据，不能猜）；选角多角色就座
+是独立玩法/姿势任务；最终编辑器已恢复 `L_ReplicaMap17` 默认观察位（8950,-6200,3900 yaw 0 pitch -2）。

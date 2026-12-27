@@ -3,41 +3,41 @@
   "project": "LingXuJie",
   "updated": "2026-12-27",
   "status": "done",
-  "phase": "LXJ-588 完成：CharMake/CharSelect 面板由右下 (1,1)/(-15,-90) 改为固定脚本+参考图一致的右上 (1,0)/(-15,+90)，PIE 检查与 1440x900 Shipping 实测顶边 y=90/右边距 15；Shipping 第一轮发现 Select/Login CameraActor 默认 constrain_aspect_ratio=true 造成 45px 黑边、UMG 顶锚下移 45px，builder 显式 false + scene check 断言，重烤后黑边消失。仍只有面板/相机已修，背景露天/无屋顶等未修。",
+  "phase": "LXJ-589 完成：登录/选角/创建三场景按 103 源几何+原作截图反推机位回到正确房间（登录 6 点射影拟合+暖调 PP；选角左房间高斜俯视；创建右房间格子墙/大柱/灯笼），三 scene check PASS、PIE 截图三张；登录石沿/落花、选角多角色就座、创建前景栏杆仍未复刻",
   "last_completed": {
-    "id": "LXJ-588",
-    "file": "Docs/tasks/LXJ-588-frontend-panels-top-right.md",
-    "commit": "08743b2",
-    "summary": "LXJ-588 完成（character；owner 2026-12-27「进入世界前的启动、登录、角色创建等是否问题已经修复完，我看有些地方还是乱的」→ 结论：没有全修完）。本轮修两个根因：① 面板锚定：CharMakeNewDlg #POINT 772 0 251 389 / CharSelectDlg #POINT 827 0 197 345 的 y=0 加 #OFFSET -15 90 与参考 05/07 都指向右上；旧代码猜成右下 (1,1)/(-15,-90)，Shipping 实测顶边 y≈419(选角)/421(创建)。LXJCreationWidget.cpp / LXJSelectWidget.cpp 改为 anchors+alignment (1,0)、position (-15,90)，C++ check 断言 slot（创建还新增完整尺寸/锚点断言）。PIE CHARMAKE_PANEL PASS、SELECT_PANEL PASS。② 相机 16:9 约束：Shipping 第一轮 CharMake top=90 正确，但 CharSelect top=134、L_Login/L_CharSelect 上下各 45px 黑边。读回 SelectSceneCamera/LoginSceneCamera constrain_aspect_ratio=True（ACameraActor 构造默认，Engine/Source/Runtime/Engine/Private/Camera/CameraActor.cpp:27-28 设 true 和 16:9）；1440x900 被字母箱成 1440x810，AddToPlayerScreen 的 UMG 根仅中间 810 高，顶锚面板被下推 45。Tools/build_creation_scene.py 的 build_select_camera/build_login_camera 显式设 constrain_aspect_ratio=False（机位/朝向/FOV 不变），select/login scene check 读回断言，重建 L_CharSelect/L_Login PASS。最终 Shipping 二次重烤 2153 包 0 error/0 warning、BUILD SUCCESSFUL、FRESH；启动器真启动 1440x900：server list 无黑边、CharMake/CharSelect 像素顶边 y=90、右边距 15，宽 251/197；建 tester → 选角全链路成立。未修项如实记录：背景场景仍露天/缺屋顶/选角无上下登录条；助手气泡无字（Helper_Msg blocked）、检测禁用（LXJ-542）、取消/预填 blocked（LXJ-549）、真实账号/更新器未做。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; Tools/live_compile.ps1 -> Live coding succeeded 14:49:15; PIE L_CharMake charmake_panel_check -> CHARMAKE_PANEL: PASS failures=0 | INFO dialog 251x389 anchor (1,0) pos (-15,90); PIE L_CharSelect select_panel_check -> SELECT_PANEL: PASS failures=0 | INFO dialog 197x345 anchor (1,0) pos (-15,90); PIE L_Login login_panel_check -> PASS failures=0; three scene checks -> PASS failures=0, with camera constrain_aspect_ratio=False assertions; RunTests -> completed=23 failed=0 ALL TESTS PASSED; Package.ps1 -Config Shipping round 2 -> exit 0, FULL COOK 2153 packages Remain 0, Success - 0 error(s), 0 warning(s), BUILD SUCCESSFUL, utoc 2026-12-27 15:21:53; check_package_freshness -> PACKAGE FRESH by 10.5 min; Shipping true-launch via Launcher: launcher.log 15:22:53 launch ok pid=11436, client pid=12036 hwnd 15008350 client 1440x900; clicked server list connect -> login -> second password 1234 -> confirm -> charmake -> name tester -> create -> select; screenshots LXJ588_shipping_final_server_list.png / _final_charmake.png / _final_select.png; measure_panels: charmake top edge y=90 right margin 15, select top edge y=90 right margin 15 (pre-fix select y=134; old bottom-right y~419); login screenshot row 0 non-black (no 45px bars); no LXJCharacters.sav in LOCALAPPDATA or project Saved; shipping/launcher closed by tracked hwnd WM_CLOSE; bash Tools/log_scan.sh -> RESULT: 0; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/retro.py check -> RESULT: OK (lessons 151, L151); final editor L_ReplicaMap17 actors=287 cam 8950,-6200,3900 yaw 0 pitch -2, no PIE, EditorGuard healthy, windows none."
+    "id": "LXJ-589",
+    "file": "Docs/tasks/LXJ-589-frontend-103-rooms-camera.md",
+    "commit": "fe40f82",
+    "summary": "LXJ-589：用户指出 01 地面/酒幌/视角不像原作、05/07 背景完全不对。本轮不造布景、只用 103 源几何+原作截图反推机位与站位。① L_Login：6 点射影拟合（酒布幌四角+店/酒菱形质心，残差≤4px）得 (19621.267,-896.823,419.001) yaw -98.946 pitch 5.916 fov 50.648，替换旧 FOV70 近景；发现 CameraActor PP 默认 +1.0EV 洗白外景，加 bias -0.65/7600K/sat 1.15（checker 断言），PIE 回到暖橙+深蓝+粉花观感。② L_CharSelect：05 是 103 左房间(floor00)高斜俯视，相机 (1920,-1013,420)->(2237.4,-1894.9,71.4) FOV50，角色站位 (2200,-1950,0)。③ L_CharMake：07 是右房间(floor01)，CHAR_SPOT (3660,-1992,0)、OrbitYaw -62.5/pitch -6/CharacterYaw -152.5，相机约 (3440,-1600,150)。live_compile succeeded；三图重建 PASS；三 scene check PASS；log_scan 0；preflight ready；audit_tooling clean。盲区：登录缺石沿/落花与地面材质偏白粉未改、选角运行时仅 1 名站立角色非原作 4 人就座、07 缺前景栏杆、未重烤 Shipping/未跑 RunTests。",
+    "verified": "Tools/live_compile.ps1 -> Live coding succeeded; build_login_scene/build_select_scene/build_creation_scene(L_CharMake) -> PASS, saved; login_scene_check -> LOGIN_SCENE: PASS failures=0 actors=62 camera=LoginSceneCamera(PLAYER0)（含 PP -0.65/7600/1.15 断言）; select_scene_check -> SELECT_SCENE: PASS failures=0 actors=62; charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True; PIE screenshots Saved/Screenshots/LXJ589_pie_login_pp.png / LXJ589_pie_select.png / LXJ589_pie_charmake.png; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean. 未重烤 Shipping，未跑 RunTests。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "character",
-      "reason": "前端背景/装饰完整度（LXJ-588 盲区）：L_CharSelect 仍用旧相机 (2624,-1853,156)→(3160,-1850,96) 朝露天/空地面，只摆着部分 103 A 聚落；L_CharMake 右侧仍露天空缝；103 A arch 本身无屋顶（LXJ-508/567 已知）；参考 05/07 是全室内并有上下登录装饰条，选角目前没有这两条。先只调机位/核固定数据，不臆造布景。"
+      "reason": "01 登录近景仍缺原作底部石沿/满铺落花、地面贴图偏白粉（本轮只校曝光未改材质）；需先有 103/97 源资产证据再动，不能凭空造布景。"
     },
     {
       "scope": "character",
-      "reason": "前端可见功能余项：助手香香气泡文字为空（Helper_Msg blocked）且初始隐藏；创建「检测」禁用（LXJ-542 blocked）；取消语义/已有角色再进创建预填（LXJ-549 blocked）；账号/二级密码/更新器仍是本地复刻。"
+      "reason": "L_CharSelect 运行时只站 1 名角色，原作 05 是 4 名角色就座（坐姿/座位/多角色展示是独立功能）；07 缺前景木栏杆与更多灯笼细节。"
     },
     {
       "scope": "character",
-      "reason": "落花不显示（flower00-02 相机背后或不渲染、flower00 opaque 黑底无 alpha）、地面纹理偏白粉砖 vs 灰石板、整体偏亮/旧受光材质、VL、相机未逐像素；未做 97 组；17 世界 HUD 仍是 P0 COMBAT TEST 占位文字。"
+      "reason": "LXJ-588 余留：助手气泡文字（Helper_Msg blocked）、检测禁用(LXJ-542)、取消/预填(LXJ-549)、账号/二级密码/更新器未做。"
     },
     {
       "scope": "character",
-      "reason": "世界玩家外观余项（LXJ-587 盲区）：非剑武器（刀/枪/弓/暗器/拳）攻击仍播 m_gum_01 剑击切片、持械 walk/run/sword 族未导（man.chx/woman.chx 槽 10..21/对应攻击槽）；世界 161cm 归一 vs 建角预览（150cm 基准）约 7% 身高比例差；只抽验默认/非默认/女/刀+拳，未逐项覆盖 2×8×8×6。"
+      "reason": "LXJ-589 未重烤 Shipping：若启动器验证，先 check_package_freshness.py，STALE 再走 editor_restart --action close + Package.ps1 -Config Shipping + 重启恢复布局。"
     },
     {
       "scope": "map_rebuild",
-      "reason": "旧 97 arch STM 18 组仍全局 1-v、当前关卡不用、未做视觉/格式审计；17 STM 105 桶的 TGA 槽未逐槽视觉复验；103 arch 20/20 是另一条 STM 链路证据（其中多张 TGA 登记为 flip_v），不要把 MOD 的扩展名规则套过去；17 图 Shipping 只验到进世界首屏，移动/战斗/性能未跑。"
+      "reason": "97 arch STM 18 组仍全局 1-v、37 STM 105 档 TGA 未逐档视觉复验；17 图 Shipping 只验到进世界首屏。"
     },
     {
       "scope": "audio",
-      "reason": "audio 运行时（loop/volume/spatial、事件触发）仍 blocked；LXJ-563 只落数据表。"
+      "reason": "audio 运行时尚 blocked；LXJ-563 只落数据表。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27「进入世界前的启动、登录、角色创建等是否问题已经修复完，我看有些地方还是乱的」→ 不能宣称前段全修完；本轮 LXJ-588 只修面板右上锚定与 Select/Login CameraActor 16:9 黑边，并如实列出背景/助手/检测/认证/更新器等未修项。"
+  "owner_instruction": "owner 2026-12-27：「服务器列表这个场景的地面和左下角那个酒的牌子好像跟原作不像，视角好像也有点不对。创建角色和选择角色 场景的背景也都完全不对跟原作差别很大，请认真复刻，不要靠猜。」本轮已按 103 源几何+原作截图复刻三场景机位/站位与登录曝光；不得宣称完全像素级复刻——石沿/落花、多人就座、前景栏杆等盲区如实列出。"
 }
