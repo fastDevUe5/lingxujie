@@ -92,4 +92,4 @@ py Tools/check_package_freshness.py                          # PACKAGE FRESH
 - 修：`export_mod_gltf.parse_materials` 读 dwIndex + `record_index_for_group` 查表（build_gltf + write_sidecar）+ `prepare_103_prop_anim` 同改；全 265 MOD：89 个 1-based / 176 个 0-based → 旧 `len−1−gm` 只对 0-based 对，影响 347 个面组。
 - 重生成：马 static+anim gltf 的 `prim2` → `b_horse01/02`；`login_tree00` 30×tree00+6×tree01（同类 6 组）；删旧 SK（3 模型）→ 三图重建 PASS（3 created anims）→ 三 check PASS → `log_scan 0`。
 - 验收：`audit_arch_uv PASS`、`prepare --check PASS`、`verify_prop_yaw_maps PASS`、`audit_data matches FIXED_PAYLOAD_17`、`PREFLIGHT: ready`、lessons=146 (L146)；重烤 Shipping ucas **13:06:09**、`PACKAGE FRESH`、真启动 pid 18104 @13:07:13 1456×939 → `LXJ582_shipping_login_fixed.png`（白耳尖棕色马头）。
-- 提交：`@@WORK@@`；证据 `Docs/NEXT-SESSION.md` §624 / `Saved/scratch/lxj582/*`（`horse_before_after_close.png`、`horse_head_fixed_4x.png`）。
+- 提交：`c339db5`；证据 `Docs/NEXT-SESSION.md` §624 / `Saved/scratch/lxj582/*`（`horse_before_after_close.png`、`horse_head_fixed_4x.png`）。
