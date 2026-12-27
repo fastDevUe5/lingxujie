@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-583 完成：马头白耳尖 = 103 道具导出多翻一次 V（MOD 头部 raw v 0.563–1.000 = 贴图左下栗棕马脸；旧 glTF v 0.000–0.437 = 白色腿毛）；按贴图格式 DDS/TGA raw、TIF flip，保留 LXJ-582 的 dwIndex 材质修复；新增 audit_prop_uv_orientation 15/15 PASS；重导 7 SK + 1 SM、三图/三 check、重烤 Shipping 13:22:57 + 真启动；树/货担与参考一致；lessons=147 (L147)。",
+  "status": "in_progress",
+  "phase": "LXJ-584 开工（owner 2026-12-27：「看看其它地方是否还有类似问题」）：全量审计 MOD 道具消费者；17 图 baboo_01..04 是 TIF 叶卡+TGA 树皮混合材质，当前整模型 flip 把 TGA 树皮多翻一次；97 旧对象 fire/star_001/wood_lamp01 的 TGA 模型也是全局 flip 且材质表 1-based。要把静态导出改成按面组材质选 V，修 17 竹子并重导，同步旧 97 数据；新 audit_mod_uv_orientation 门禁。",
   "last_completed": {
     "id": "LXJ-583",
     "file": "Docs/tasks/LXJ-583-prop-uv-v-flip.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-583 完成（character；owner 2026-12-27「还是不对，请继续修正，不要猜」）。证据：MOD 原始 UV（export_mod_anim_gltf.parse_mod）显示 20_horse_01/02 horse-01 组6 马头 u 0.0005..0.2298 / v 0.5635..0.9995；旧动画 glTF prim2 TEXCOORD_0 u 同 / v 0.0005..0.4365（534 个 UV 与 (u,1-v) 最近距离 mean/max=0.000000，对 raw 距离 mean 0.052567）。b_horse01/02 贴图 raw 区域是带笼头/眼睛的栗棕马脸，flip 区域是白色腿毛；参考 01 耳尖栗棕。LXJ-582 的 raw corr 0.848 实际是导出翻转后 UV 与截图的自洽，不能证明方向。格式规则：build_character.py:214 的 TIF bottom-up 先例 + DDS/TGA raw；103 马/花 TGA(DDS) raw，tree/light TIF flip。一刀切 raw 时 Shipping 树冠出现大块深色长条/花稀疏，恢复 tree/light flip 后树恢复，马/货担保持 raw；raw 才出现参考的货担螺旋纹。代码：export_mod_gltf.build_gltf 增加 flip_v 参数（旧调用默认不变）；prepare_103_props.needs_tif_v_flip 按贴图扩展名判定（混合则报错）；prepare_103_props.convert_model 与 prepare_103_prop_anim.build_model/静态子 glTF 共用。新增 Tools/audit_prop_uv_orientation.py。重生成 8 static+7 anim glTF；删/重导 7 个 SK 与 login_flower03 SM（7 个动画模型旧静态 SM 未使用）；raw 全量后按 TIF 恢复 tree/light 再重导。三图 PASS，最后一次 login 2 created anims；三场景 check 全 PASS；Shipping ucas 13:22:57、PACKAGE FRESH；真启动 pid 16344 @13:24:02 窗 1456x939 -> LXJ583_shipping_login_final.png 2,377,553 B；关；编辑器 L_CharSelect 62 actors cam 2624,-1853,156 yaw0.3 pitch-6.4。",
     "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_prop_uv_orientation.py -> PASS (15/15 glTFs; raw=11 flip=4; problems=0); py Tools/audit_arch_uv.py -> PASS (20/20; raw=8; verified=20; default_unverified=0); py Tools/prepare_creation_scene103_arch.py --check -> PASS; py Tools/verify_prop_yaw_maps.py -> PASS new 0.0060 old 575.910; py Tools/audit_data.py -> matches FIXED_PAYLOAD_17; py Tools/prepare_103_props.py --verify -> PASS; py Tools/prepare_103_prop_anim.py --verify -> PASS; three scene checks PASS failures=0 actors=62; bash Tools/log_scan.sh -> 0 problem(s) worth reading; py Tools/check_package_freshness.py -> PACKAGE FRESH (Shipping 13:22:57 vs newest input 13:20:11); Shipping pid 16344 @13:24:02 window 1456x939 -> Saved/Screenshots/LXJ583_shipping_login_final.png 2,377,553 B; final EditorGuard healthy, no shipping, L_CharSelect 62 actors cam 2624,-1853,156 yaw 0.3 pitch -6.4; retro lessons 147."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-584",
+    "file": "Docs/tasks/LXJ-584-mod-mixed-texture-v-orientation.md",
+    "objective": "为 MOD 静态导出增加按面组材质的 V 方向；修 17 图 baboo_01..04（TIF 叶卡 flip、TGA 树皮 raw）并重导，旧 97 对象按同一规则+dwIndex 重生成；新全量审计门禁覆盖 103/17/97/94 MOD 道具。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「还是不对，请继续修正，不要猜」→ LXJ-583：MOD 原始 UV 证明 103 道具导出多翻一次 V；按 DDS/TGA raw、TIF flip 全类修正并重导/三图/三 check/重烤/真启动；L147。"
+  "owner_instruction": "owner 2026-12-27：「看看其它地方是否还有类似问题」→ LXJ-584：审计所有 MOD 道具消费者，发现 17 竹子混合 TIF+TGA 被全局 flip、旧 97 TGA 对象同类；静态导出改按面组材质选 V，修 17 并重导，97 数据同步，新全量审计门禁。"
 }
