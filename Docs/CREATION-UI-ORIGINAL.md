@@ -39,6 +39,12 @@ py Tools/read_study_source.py "C:/Users/tk/Desktop/moxiang-study/client_src/tw/[
 > 249–251×387–389 px；CharMake 251×389、CharSelect 197×345）。上面的「1024×768 设计分辨率」只是原脚本坐标格，
 > 不是要放大到 1440×900 的 DPI 目标——`DesignScreenSize=(1024,768)` 曾让 Shipping 的服务器列表变成 292×452
 > （1.17×），现已改 `DesignScreenSize=(1440,900)`（1440×900 客户区 scale=1.0）。
+>
+> **LXJ-588 补充**：`L_CharSelect` / `L_Login` 用的是 `ACameraActor`；它构造时默认
+> `constrain_aspect_ratio=true`（16:9，`Engine/Source/Runtime/Engine/Private/Camera/CameraActor.cpp:27-28`），
+> 在 1440×900 客户区会上下各留 45px 黑边，并把 `AddToPlayerScreen` 的 UMG 根放进中间 810px 高区域——顶锚面板
+> 会从 y=90 下移到 y≈135。已在 `Tools/build_creation_scene.py` 的 select/login 相机上设 false，并由
+> `select_scene_check.py` / `login_scene_check.py` 读回断言。CharMake 用自己的 Pawn CameraComponent（默认 false）。
 
 脚本：2026-12-16 已从固定客户端 `Image/InterfaceScript/CharMakeNewDlg.bin` 解码（CMHFile，sha256 `291c0e67…`），435 行存于 `Assets/UI/char_make/CharMakeNewDlg.decoded.txt`；图集矩形与文本 id 的核实见 `Docs/CREATION-UI-ATLAS.md`。
 

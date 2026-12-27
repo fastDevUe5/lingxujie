@@ -144,3 +144,33 @@ powershell -ExecutionPolicy Bypass -File Launcher\build.ps1
   （creation base `23000+m_hand01+27000` + `m_hair01`/`m_face01` followers + 剑 `SM_CreationWeaponSwordM`），
   不再是旧的固定 `SK_Man`（`23250/27250` 服装）。截图 `Saved/Screenshots/LXJ587_shipping_world_created_character.png`
   与 `LXJ586_shipping_17_world.png` 对照；`LXJ587_before_after_world_character.png` 为 选角 / 修复前 / 修复后 并排。
+
+## LXJ-588：创建/选角面板回右上 + 去掉登录/选角的 16:9 黑边（2026-12-27 实测）
+
+- **问题**：参考 05/07 的 CharSelect/CharMake 面板都在**右上**；代码把固定脚本的 `#SCREENBASE 3` 推断为右下，
+  用锚点 `(1,1)` / offset `(-15,-90)`，Shipping 里面板掉在 y≈419（选角）/ 421（创建）。固定脚本
+  `CharMakeNewDlg #POINT 772 0 251 389`、`CharSelectDlg #POINT 827 0 197 345` 的 y 都从 0 起，
+  `#OFFSET -15 90` 配合参考图 → 右上 `(1,0)` / `(-15,+90)`（内容区 top=90、右距 15）。
+- **先修的根因**：`ULXJCreationWidget` / `ULXJSelectWidget` 改 `SetAnchors(1,0)`、`SetAlignment(1,0)`、
+  `SetPosition(-15,90)`；C++ `CHARMAKE_PANEL` / `SELECT_PANEL` check 断言该 slot，防回归。PIE 两张图与两个
+  check PASS。
+- **Shipping 第一轮又发现**：`L_CharSelect` 面板 y=134、`L_Login`/`L_CharSelect` 上下各有 45px 黑边。读回
+  `SelectSceneCamera.constrain_aspect_ratio=True`、`LoginSceneCamera.constrain_aspect_ratio=True`；来源是
+  `ACameraActor` 构造默认（`Engine/Source/Runtime/Engine/Private/Camera/CameraActor.cpp:27-28`，16:9）。
+  1440×900 被字母箱为 1440×810（上下各 45px），`AddToPlayerScreen` 的 UMG 顶锚被下推 45px。
+  `Tools/build_creation_scene.py` 的 `build_select_camera()` / `build_login_camera()` 显式设
+  `constrain_aspect_ratio=False`（机位、朝向、FOV 不变）；`select_scene_check.py` / `login_scene_check.py`
+  加断言并 PASS（`select=62 actors / login=62 actors`）。
+- **最终 Shipping（1440×900，真启动器链路）**：`check_package_freshness.py` → `PACKAGE FRESH`；`Package.ps1 -Config
+  Shipping` exit 0，`FULL COOK` 2153 包 / 0 error(s), 0 warning(s) / `BUILD SUCCESSFUL`，utoc mtime `15:21:53`。
+  `lxj564_drive.py` → `launcher.log 15:22:53 launch ok pid=11436`，Shipping 窗口 pid 12036、client 1440×900；
+  服务器列表 → 连接 → 登录 → 二级密码 1234 → 确认 → `L_CharMake` → 输入 tester → 创建 → `L_CharSelect`。
+  截图 `Saved/Screenshots/LXJ588_shipping_final_server_list.png`（无 45px 黑边，上下装饰条直达边）、
+  `LXJ588_shipping_final_charmake.png`、`LXJ588_shipping_final_select.png`；
+  像素测量（`Saved/scratch/lxj588/measure_panels.py`）：CharMake 面板顶边 y=90 / 右边距 15 / 251×389；
+  CharSelect 面板顶边 y=90 / 右边距 15 / 197×345；修复前选角为 y=134（黑边）/ 419（旧右下锚）。
+  测试角色未生成 `LXJCharacters.sav`（`%LOCALAPPDATA%\LingXuJie\Saved\SaveGames` 与项目 `Saved/SaveGames` 均不存在）；
+  启动器与 Shipping 客户端已用各自 hwnd 的 `WM_CLOSE` 关闭，编辑器不受影响。
+- **盲区**：只测 1440×900 `-windowed -ForceRes`；其它分辨率/全屏未目测；只证面板位置与相机无黑边，不证明
+  CharMake/CharSelect 背景完整（103 A 聚落无屋顶、选角相机仍朝露天、背景元素不齐，另卡）；不逐像素匹配
+  字体/贴图/真实登录认证。`Tools/build_creation_scene.py` 的改法是显式覆盖引擎 CameraActor 默认，不是改引擎资产。

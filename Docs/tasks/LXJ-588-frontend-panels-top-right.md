@@ -1,7 +1,7 @@
 # 任务卡：LXJ-588（character · 创建/选角面板按固定脚本锚到右上）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`character`；基线提交：`c509397`（owner 2026-12-27：「进入世界前的启动、登录、角色创建等是否问题已经修复完，我看有些地方还是乱的」）。
 
 ## 唯一目标
@@ -115,4 +115,8 @@ py Tools/audit_data.py                                 # skill doc : matches FIX
 
 ## 结果（≤5 行）
 
-- 待填：提交 / 验收 PASS / 偏差与风险 / NEXT-SESSION 节号。
+- 提交：`0c9a841`（面板右上锚点 + PIE check）、`f2d1e7a`（Select/Login 相机去 16:9 约束 + scene check 断言）；指针见 handoff。
+- 验收：PIE `CHARMAKE_PANEL: PASS ... anchor (1,0) pos (-15,90)`、`SELECT_PANEL: PASS ... anchor (1,0) pos (-15,90)`；三 scene check PASS；RunTests 23/23。
+- Shipping：2153 包 0 error/0 warning、FRESH；启动器真启动 1440×900 实测 CharMake/CharSelect 面板顶边均 y=90、右边距 15；登录/选角 45px 黑边消失（截图 `LXJ588_shipping_final_*.png`）。
+- 偏差/风险：本轮只修面板锚定 + CameraActor 16:9 约束；背景露天/无屋顶、选角无上下条、助手文字/检测/取消/账号/更新器等仍未修；只验 1440×900 windowed。
+- 完整证据：`Docs/NEXT-SESSION.md` §630；截图/量测在 `Saved/Screenshots/LXJ588_*`、`Saved/scratch/lxj588/*`。

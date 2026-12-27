@@ -2098,5 +2098,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L151",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "LXJ-588：固定脚本 #SCREENBASE 3 在 CharMake/CharSelect 是右上不是右下；ACameraActor 默认 constrain_aspect_ratio=true 在 1440x900 会加 45px 黑边并把 UMG 顶锚下推 45px",
+    "evidence": "owner「进入世界前的启动、登录、角色创建等是否问题已经修复完，我看有些地方还是乱的」；固定脚本 CharMakeNewDlg #POINT 772 0 251 389 / CharSelectDlg #POINT 827 0 197 345 的 y=0，加 #OFFSET -15 90，参考 05/07 面板在右上并向右距 15/top≈94（含标题栏约 112/116）；旧代码把 SCREENBASE 3 推断成右下 (1,1)/(-15,-90)，Shipping 实测面板顶 y≈419/421。改为 (1,0)/(-15,90) 后 PIE 两个 check PASS。Shipping 第一轮 CharMake top=90，但 CharSelect top=134、L_Login/L_CharSelect 上下各 45px 黑边；编辑器读回 SelectSceneCamera/LoginSceneCamera constrain_aspect_ratio=True（ACameraActor 构造默认，CameraActor.cpp:27-28 16:9）。build_creation_scene.py 显式设 false 并加 scene check 断言，重建 L_CharSelect/L_Login；最终 Shipping 启动器链路（launcher.log 15:22:53 launch ok pid=11436）在 1440x900 真启动：服务器列表无黑边，CharMake/CharSelect 面板顶 y=90、右边距 15，宽度 251/197。Shipping 重烤 2153 包 0 error/0 warning、PACKAGE FRESH；RunTests 23/23、三 scene check PASS、log_scan 0。",
+    "rule": "从固定脚本推 UMG 锚点：必须把 #POINT 的起止坐标、#OFFSET 的符号和 owner 参考图三方对齐，不能凭 SCREENBASE 编号猜；把正确锚点写进 C++ check。凡前端场景用 ACameraActor 做固定机位，先查/显式设置 constrain_aspect_ratio=False（它构造默认 true、16:9，在 1440x900 产生上下 45px 黑边并让 AddToPlayerScreen 的 UMG 根缩到中间 810px，顶锚面板下推 45px）；改后用 scene check 读回并在 Shipping 截图量顶边/右边距。",
+    "check": "bash Tools/uepy.sh Saved/scratch/charmake_panel_check.py -> CHARMAKE_PANEL: PASS failures=0 ... anchor (1,0) pos (-15,90); bash Tools/uepy.sh Tools/select_panel_check.py -> SELECT_PANEL: PASS ... anchor (1,0) pos (-15,90); bash Tools/uepy.sh Tools/select_scene_check.py -> SELECT_SCENE: PASS failures=0; bash Tools/uepy.sh Tools/login_scene_check.py -> LOGIN_SCENE: PASS failures=0",
+    "repro": "C:\\Users\\tk\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe Saved/scratch/lxj588/measure_panels.py Saved/Screenshots/LXJ588_shipping_final_charmake.png 251 -> top edge y=90, right margin 15; measure_panels.py ...LXJ588_shipping_final_select.png 197 -> top edge y=90, right margin 15 (before camera fix select y=134)",
+    "second_check": "Saved/scratch/lxj588/probe_cam_aspect.py -> SelectSceneCamera/LoginSceneCamera constrain=False; 引擎源码 ACameraActor 构造 CameraComponent->bConstrainAspectRatio=true / AspectRatio=1.777778 (Runtime/Engine/Private/Camera/CameraActor.cpp:27-28); 真启动 Shipping 1440x900 server-list 截图 row0 mean 51（无 black bars; 修复前 row0..44=0）及三张 LXJ588_shipping_final_*.png",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

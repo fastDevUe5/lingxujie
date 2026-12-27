@@ -45,6 +45,13 @@ UE 不存在一个 `SceneManager` 类。官方的做法是把"场景"拆成 **�
 | `L_ReplicaMap17` | **LXJ-586 起是世界图**：兰州复刻世界（287 actor：263 StaticMeshActor + 17 PointLight + 2 DirectionalLight + SkyLight/SkyAtmosphere/PostProcessVolume/ExponentialHeightFog + `MX_PLAYERSTART` (8950,-6200,3875)）；WorldSettings 无 GameMode override → 走项目默认 `GlobalDefaultGameMode` | `ALXJGameMode`（默认） | `ALXJCharacter` / `ALXJHUD`（不动；HUD 仍是 P0 COMBAT TEST 占位） |
 | `LingXuJie` | P0 combat test（旧世界图；LXJ-586 起 `WorldMap()` 不再指向它，仍保留在 `MapsToCook` 里） | 无 override（项目默认 `ALXJGameMode`） | `ALXJCharacter` / `ALXJHUD` |
 
+**LXJ-588 前端相机**：`L_CharSelect` 的 `SelectSceneCamera` 与 `L_Login` 的 `LoginSceneCamera` 是 `ACameraActor`，
+其 `CameraComponent` 默认 `constrain_aspect_ratio=true`（16:9）；在 1440×900 客户区会字母箱成 1440×810（上下各 45px 黑边），
+并使 `AddToPlayerScreen` 的 UMG 根只占中间 810px 高——右上/顶锚面板因此被下推 45px。`Tools/build_creation_scene.py` 的
+`build_select_camera` / `build_login_camera` 已显式设 `constrain_aspect_ratio=False`（机位/朝向/FOV 不变），
+`select_scene_check.py` / `login_scene_check.py` 读回断言为 false。`L_CharMake` 用 Pawn 的 CameraComponent（默认 false）。
+面板锚定：`L_CharMake` 251×389 / `L_CharSelect` 197×345 均为内容区右上 `(1,0)`、offset `(-15,+90)`（LXJ-588）。
+
 ### 3.2 跨场景唯一的数据契约
 
 ```cpp
