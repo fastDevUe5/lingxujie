@@ -2,6 +2,8 @@
 
 修仙题材 3D MMO 原型，UE 5.8.4 + C++ + 编辑器 Python。**当前阶段：P0 单机垂直切片骨架**。
 
+> **美术协作者（macOS）先看**：[`Docs/ART-COLLABORATION.md`](Docs/ART-COLLABORATION.md) —— git 里没有的 `Content/`、`Assets/` 怎么用 croc 第一次收，以及日常收发口令怎么用。
+
 ## 现状
 
 - [x] C++ 模块 + GameMode 骨架，可编译
