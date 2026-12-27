@@ -66,7 +66,7 @@ py Tools/preflight.py                                                     # PREF
   地面贴图偏白粉 vs 原作灰石板（仅靠曝光校正，材质未改）；② `L_CharSelect` 运行时若有存档只站 1 名角色，
   原作是 4 名就座角色（姿势/座位逻辑是独立功能，不在本卡）；③ `L_CharMake` 缺原作前景木栏杆与
   更多灯笼细节；④ 未重烤 Shipping、未跑 RunTests（本轮只改常量/检查，已有 PIE 与三 check 证据）；
-  ⑤ 未验证非 1440×900 分辨率。
+  ⑤ 未验证非 1440×900 分辨率；Shipping 已重烤（FULL COOK 0 error/0 warning、BUILD SUCCESSFUL、PACKAGE FRESH），但未真启动新包走启动器链路。
 
 ## 止损
 
@@ -81,4 +81,4 @@ py Tools/preflight.py                                                     # PREF
 
 - 提交见 `git log`（三场景机位/站位 + 登录暖调 PP + check 断言）；指针由 handoff 记录。
 - 验收：三 scene check PASS；PIE 截图三张见 `Saved/Screenshots/LXJ589_pie_*.png`；`log_scan` RESULT 0、`preflight` ready、`audit_tooling` clean。
-- 盲区如实记录：登录石沿/落花、选角多角色就座、创建前景栏杆未做；未重烤 Shipping。
+- 盲区如实记录：登录石沿/落花、选角多角色就座、创建前景栏杆未做；Shipping 已重烤且 FRESH，未真启动新包。

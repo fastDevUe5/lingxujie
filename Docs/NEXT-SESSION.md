@@ -18768,8 +18768,6 @@ py Saved/scratch/lxj582/horse_uv_eval.py                     # b_horse01 raw cor
 - **覆盖**：固定脚本 + 参考图推得的两个面板 slot 锚点与 C++ check；`SelectSceneCamera` / `LoginSceneCamera` 的 `constrain_aspect_ratio=False` 读回断言；1440×900 Shipping 真启动（启动器→登录→二级密码→建角→选角）三张截图与像素顶边/右边距；三 scene check、23 tests、包 0 error/0 warning、FRESH、最终编辑器默认观察位。
 - **盲区**：只测 1440×900 `-windowed -ForceRes`，其它分辨率/全屏未目测；只证面板位置/相机无黑边，不证背景完整（背景露天、L_CharMake 右侧天空缝、L_CharSelect 无上下登录条、参考室内布景差异仍在，另卡）；不逐像素匹配字体/贴图/服务器样例；不证真实账号/认证/更新器行为。
 
-## 631. LXJ-589 完成：登录/选角/创建三场景回到 103 正确房间与机位（原作截图反推）；登录相机加暖调曝光校准
-
 ## 631. LXJ-589 完成：登录/选角/创建三场景回到 103 正确房间与机位（原作截图反推）；登录相机加暖调曝光校准 [CLASS:frontend_camera]
 
 owner 2026-12-27 指出 01 的地面/左下酒幌/视角不像原作、05/07 背景完全不对。本轮没有新增布景，只做**机位/站位**
@@ -18805,7 +18803,8 @@ PIE 截图：`Saved/Screenshots/LXJ589_pie_login_pp.png`、`LXJ589_pie_select.pn
 **盲区（如实）**：① 登录近景仍缺原作底部石沿/满铺落花——103 源里未能确认对应资产，未凭空造布景；地面贴图
 本身仍偏白粉 vs 原作灰石板，本轮只用曝光/白平衡校正，未改地面材质。② PIE 的 `L_CharSelect` 无存档故只看到空场景，
 运行时若有角色只会站 1 名角色在左房间，原作是 4 名就座角色（坐姿/座位是另一功能）。③ 07 缺原作前景木栏杆与更多
-灯笼细节。④ 本轮未重烤 Shipping、未跑 RunTests（只改常量/检查，已有三 check + PIE 三图 + Live Coding 证据）。
+灯笼细节。④ 本轮已重烤 Shipping（FULL COOK 0 error/0 warning、BUILD SUCCESSFUL、`check_package_freshness` -> `PACKAGE FRESH`），
+未跑 RunTests、未再走启动器真启动链路（只改常量/检查，已有三 check + PIE 三图 + Live Coding + 包新鲜度证据）。
 
 **下一步**：先决定要不要继续做 01 底部石沿/落花与地面材质（需研究区/源资产证据，不能猜）；选角多角色就座
 是独立玩法/姿势任务；最终编辑器已恢复 `L_ReplicaMap17` 默认观察位（8950,-6200,3900 yaw 0 pitch -2）。
