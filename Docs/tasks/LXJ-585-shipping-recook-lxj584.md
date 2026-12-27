@@ -1,7 +1,7 @@
 # 任务卡：LXJ-585（map_rebuild · 重烤 Shipping 收口 LXJ-584：PACKAGE FRESH + 真启动 + 17 内容是否进包）
 
 > owner：`DeepSeek（实现）`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`。
+> 状态：`done`。
 > scope：`map_rebuild`；基线提交：`cb095be`（LXJ-584 后 `current.json` 最高优先候选：14:04 冷却到期收口 Shipping）。
 
 ## 唯一目标
@@ -87,4 +87,8 @@ py Tools/audit_data.py                                             # skill doc :
 
 ## 结果（≤5 行）
 
-- 待收尾填写。
+- 提交：本块只改任务卡/指针（重烤产物不入库）；工作提交即卡结果提交，指针见 handoff 提交。
+- 验收：`Package.ps1 -Config Shipping` exit 0，`package_cook.log` FULL COOK 1776 包 + `Success - 0 error(s), 0 warning(s)` + `BUILD SUCCESSFUL`，paks **14:05:23**，`PACKAGE FRESH (by 26.9 min)`。
+- 真启动：pid 7856 @14:06:33，窗口 1442×932 → `Saved/Screenshots/LXJ585_shipping_login.png`（L_Login 首屏服务器列表+牌坊/灯笼/花树/竹马，无回归），WM_CLOSE 退出；编辑器回 L_CharSelect（62 actors，cam 2624,−1853,156 yaw 0.3 pitch −6.4），三 check PASS。
+- 偏差：14:04 冷却到期后 close 直接退出（无保存框）。**17 不在 Shipping 包内**：`MapsToCook` 只列 `L_Login/L_CharMake/L_CharSelect/LingXuJie`，新 cook `ReferencedSet.txt` 无 `L_ReplicaMap17`/`17_Objects`；LXJ-584 修的是未被 cook 的资产，门禁已 FRESH 但 17 仍无 Shipping 验证（要进包需另开卡改 `MapsToCook`）。
+- 盲区与完整证据：`Docs/NEXT-SESSION.md` §627；`Saved/scratch/lxj585/`、`Saved/Logs/lxj585_package_stdout.log`、`package_cook.log`。
