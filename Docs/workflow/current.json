@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-580 完成：余下 11 个 default_unverified 103 arch UV 逐组收口（L_CharSelect PIE ray→UV→固定贴图预测 vs 截图 + 运行时临时机位 A/B/D/E/F）；10 组 flip_v verified，58_event_wall01 判反改 raw；audit raw=8 verified=20 default_unverified=0；重烤 Shipping 11:43:41 + 真启动 1456×939。",
+  "status": "in_progress",
+  "phase": "LXJ-581 开工（owner 2026-12-27「继续」）：复核 L_Login 两匹马「侧身」—— 固定数据 row-vector 前向 + UE 骨骼世界坐标 + ±90° 误差反证，确认是不是 yaw bug。",
   "last_completed": {
     "id": "LXJ-580",
     "file": "Docs/tasks/LXJ-580-remaining-uv-11.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-580 完成（character；owner 2026-12-27「继续」）。L_CharSelect 主视角 PIE deproject 14400 rays → 103.stm 28803 三角 numpy MT → 5555 hits：light00 1995 / floor01 1423 / wall02 977 / pillar02 665 / sky 248 / daco01 94 / daco00 79 / 58_event_wall01 35 / wall01 29 / house00 10。预测统一固定贴图公式 out=saturate((tex/255)^(1/2.2)*VCL/255)^2.2*255，raw(u,v) 与 flip_v(u,1-v) 双算，sep=|pr-pf| 分层、剔 UMG 面板像素：主视角六组高判别子集 flip_v 全胜（light00 sep>=50 raw-closer 6%；floor01 sep>=25 1%；wall02 0/23；pillar02 13%；daco01 0/17；wall01 9/11 flip）→ 维持 flip_v verified。运行时临时机位（只改 PIE SelectSceneCamera、资产未动、测完还原）：view A 仰视天花(1770,-1785,100) floor00 13053 非UI hits raw 6.1/flip 3.5，sep>=5 raw-closer 0/3623 ⇒ flip_v；view B 楼梯(2450,-2000,150→1970,-2176,150) wall_inn_04 4453(17.9/14.7;sep>=50 6/132)、pillar02 1242(59.8/25.0;27/476)、wall01 1258(18.4/15.8;41/351)、light00 3328(40.7/16.7) ⇒ flip_v；view D 俯视(20273,-4750,300) water00 4230(raw 138.9/flip 41.0, raw-closer 0/4230)、store_02 1800(61.3/30.8; sep>=25 63/1246) ⇒ flip_v；同机位已验证 raw 的 pillar00 对照 raw 19.7 vs flip 26.3 sep>=10 raw-closer 796/851 ✓。58_event_wall01 是屏幕 y=219..220 的 1–2px 地平线 (world x~18736.7, Object4440, 35 hits)；hide MX_LZ_58_EVENT_WALL01 线消失（hide_58_crop.png）定归属。改前未混色预测 raw 29.8 vs flip 96.7 先改 raw，随后发现 1–2px 线被 AA 混色污染（hide 背景 229,214,208；改前像素 218,202,193 ≈ 5% flip 色 + 95% bg，raw 只是被亮背景拉近 —— L143）；改 raw 后近距 view E 侧面 5120 hits raw 58.5 vs flip 104.0 raw-closer 4682/5120(91%)，view F 俯视 7520 hits raw 45.2 vs flip 81.4 raw-closer 6720/7520(89%)，UV 只 v 0.002..0.055（图集最上 12–14 行高光石线脚带）。修：RAW_UV_SLUGS += 58_event_wall01（只该 gltf+manifest 文案变）→ prepare --check PASS → reimport SM_LZ_103C_58_EVENT_WALL01 PASS → build_login/build_select/build_creation_scene 三图 PASS → registry 11 组证据（全部 verified）→ audit PASS 20/20 raw=8 verified=20 default_unverified=0 strict exit0 → 三 check PASS 62 actors → log_scan 0 → close（保存框「不保存」）→ Package Shipping ucas 11:43:41 → EditorGuard restart→SetupLayout→L_CharSelect→三 check→PACKAGE FRESH 18.8min→真启动 Shipping pid 8568 @11:44:51 窗 1456×939→LXJ580_shipping_login_fixed.png(2,388,426B, PrintWindow)→关→回 L_CharSelect。过程：一次 editor_restart 参数被 PowerShell→bash 引号拆掉误记 restart（L144），后无空格 reason 重发 close；「保存内容」模态框 UIA 无子节点、MCP 超时 → PrintWindow + TOPMOST 坐标点「不保存」。仍未做：两匹马朝向；落花不显示、地面纹理偏白粉砖、整体偏亮、VL、相机。",
     "verified": "py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=8; verified=20; default_unverified=0); --strict exit 0; py Tools/prepare_creation_scene103_arch.py --check -> CREATION_SCENE103_ARCH_COLORS_PREPARE: PASS (20 groups 47339v 28803tri); 三 scene check PASS failures=0 actors=62; log_scan RESULT 0; audit_data matches FIXED_PAYLOAD_17; retro check RESULT OK lessons=144; Package.ps1 -Config Shipping exit 0; ucas 2026-12-27 11:43:41; PACKAGE FRESH by 18.8 min; real Shipping pid 8568 @11:44:51 window 1456x939 -> Saved/Screenshots/LXJ580_shipping_login_fixed.png 2,388,426 B; closed; final editor L_CharSelect 62 actors view 2624,-1853,156 yaw 0.3 pitch -6.4."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-581",
+    "file": "Docs/tasks/LXJ-581-horse-facing-verified.md",
+    "objective": "L_Login 两匹马「侧身」复核：固定数据 + UE 骨骼定论朝向（当前 yaw 1.2372/2.3831 是否对）；若不是 bug 则不改资产、写证据关闭候选。"
+  },
   "next_candidates": [
     {
       "scope": "character",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-580：接 next_candidates 第一项，余下 11 个 default_unverified 103 arch UV 逐组收口；10 组 flip_v、58_event_wall01 raw；audit raw=8 verified=20 default_unverified=0；重烤 Shipping+真启动截图。"
+  "owner_instruction": "owner 2026-12-27：「继续」→ LXJ-581：接 next_candidates 第一项（L_Login 两匹马侧身），用固定数据 + UE 骨骼复核朝向。"
 }
