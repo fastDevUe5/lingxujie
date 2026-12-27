@@ -80,7 +80,7 @@ py Tools/retro.py check                                      # RESULT: OK
 
 ## 结果（≤5 行）
 
-- 提交：`@@WORK@@`；11 组逐组收口：10 组实测 flip_v 正确，唯一判反 `58_event_wall01` → raw（CharSelect 主视角 35 hits，Hide-test 归属，近距离 view E/F raw 45.2/flip 81.4，raw closer 6720/7520）。
+- 提交：`b1a3fd1`；11 组逐组收口：10 组实测 flip_v 正确，唯一判反 `58_event_wall01` → raw（CharSelect 主视角 35 hits，Hide-test 归属，近距离 view E/F raw 45.2/flip 81.4，raw closer 6720/7520）。
 - 修复：`RAW_UV_SLUGS += 58_event_wall01`，只该 gltf + manifest 文案变；reimport PASS；三图重建 PASS；三 check PASS；`audit_arch_uv PASS (20/20; raw=8; verified=20; default_unverified=0)` 且 `--strict` exit 0。
 - 验收：`log_scan RESULT 0`、`PREFLIGHT: ready`、`audit_data matches FIXED_PAYLOAD_17`、重烤 Shipping ucas 11:43:41、`PACKAGE FRESH`、真启动 pid 8568 1456×939 → `LXJ580_shipping_login_fixed.png` 后关闭。
 - 教训：L143（1-2px 细线抗锯齿混色污染 UV 判别 → 需近距离/混色检验）、L144（PowerShell→bash 内嵌引号丢参 → 一次 editor_restart 记成 restart）。
