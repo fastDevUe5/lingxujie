@@ -19171,3 +19171,38 @@ owner 发来原作「选择角色」截图（05_char_select）：103 客栈左�
 1. 若要更贴近原作 05：后续按需导出黄衣/金甲/橘裤等装备 MOD 外观并登记来源；本轮不把服装相似度当验收。
 2. 真实 Shipping 内由人手动从登录进入选角，确认 4 位客人画面与 PIE 一致。
 3. 回归检查：以后改 `SELECT_GUEST_SPECS` 的 ClipPath 需完整链接/重启（不要只信 Live Coding succeeded），并继续以 `AnimCN` 正确骨架为准。
+
+## 639. LXJ-597 完成：选角改为真实名册驱动就座（修掉硬编码 4 客人/站立占位，蓝袍男回中央过道）
+
+### 一、本轮目标
+
+owner 反馈上一版选角画面“好像不对”，要求检查是否没有复刻正确、忽略了逻辑或旧毛病没处理。本轮据此重新审计 LXJ-596，确认并修复核心逻辑错误：就座角色不应独立于真实名册，以及中央蓝袍男位置/坐高错误。
+
+### 二、审计发现与修复
+
+- **旧逻辑错误（核心）**：LXJ-596 的 `SpawnSelectGuests` 硬编码 4 个 `SelectGuest`，与 5 槽名册无关（空名册也显示 4 人；名册数量/性别/外观变化不影响场景）；同时旧 `SpawnSelectCharacter` 还会额外生成 1 个站立 `SelectChar` 占位角色。原版选角就座角色就是账号已创建的角色列表，这是被忽略的逻辑。
+- **座位/姿态核对**：`103.stm` 蓝布凳 Box66685/66680/66677 的座面 z≈50.85；左女凳 `(1956,-1859)`、前桌男凳 `(2079,-1707)`、右桌男凳 `(2274,-1699)`；中央蓝袍男不在凳上，在过道地席约 `(2200,-1930)`，与参考 05 的投影坐标吻合（m290 head≈(640,396)、feet≈(643,552)）。旧版把蓝袍男放在右后凳并用 m294 是位置/姿态错误。
+- **代码修复**：`Source/LingXuJie/LXJFrontEndModes.cpp` 删除 `FSelectGuestSpec`/环境客人，新增 `FSelectSeatSpec SELECT_SEAT_SPECS[5]`、`SelectSeatActorZ()`、`SelectSeatTag()`；`SpawnSelectCharacter` 遍历 `Flow->GetCharacterCount()`/`GetCharacterAt(i)`，为每个名册槽生成 base+hair+face 三件套，按 Sex/Hair/Face/Height/Build 选择 CN2025 坐姿 `SeatedMale/Female` (m290/m294/m298/w290)，空名册为空场；不再生成站立占位角色。`RunSelectCharCheck`/`LingXuJie.SelectCharCheck` 同步重写，校验 0 与 N 名册下的座位、部件、动画、LeaderPose、缩放、材质与空场状态。
+- **运行时验证**：用真实 `unreal.LXJFlowSubsystem.get(world).commit_character()` 种入 4 个测试角色（云娘/甲士/青衫客/陈掌柜，不同性别、发型、脸型、Weapon、Height/Build）；空名册 `SELECT_CHAR: PASS seats=0 roster=0 actors=0 names= materials=0/0`；4 名册 `PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35`。右面板真实显示 4 个槽位名字，选中项黄色；空名册时 5 槽为空且场景无人。测试存档 `Saved/SaveGames/LXJCharacters.sav` 已删除。
+- **文档**：新增 `Docs/tasks/LXJ-597-select-roster-seated-characters.md`；更新 `Docs/SKILL-MAP-RECON.md`、`Docs/UE5-Gotchas.md` #166、`Docs/workflow/lessons.json` L158、`Tools/select_char_check.py` 说明、`Docs/NEXT-SESSION.md` 本节。
+
+### 三、验证与证据
+
+- `powershell ... Tools\live_compile.ps1` → `Live coding succeeded`（20:18:02）。
+- PIE 真实名册截图 `Saved/Screenshots/LXJ597_pie_select_roster4.png`（1442×932）：4 名角色分别为凳上/过道坐姿，蓝袍男在中央过道面向镜头；PIE 日志逐席打印 `SELECT: seat i name=... at(...) yaw=... clip=...`，`SELECT: roster seats=5 characters=4`。
+- 空名册再次 PIE：`SELECT_CHAR: PASS seats=0 roster=0 actors=0`；4 名册截图/检查保存前已记录。
+- `bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/audit_data.py` → inputs 11/11 outputs 115/115、`skill doc : matches FIXED_PAYLOAD_17`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- Shipping 已重烤：`Tools\Package.ps1 -Config Shipping` exit 0；`py Tools/check_package_freshness.py` → `PACKAGE FRESH`（paks 20:25:26 vs newest input 20:23:08 by 2.3 min；mtime only）。编辑器重启后恢复 `L_ReplicaMap17`（287 actors）、默认视角 `(8950,-6200,3900) yaw 0 pitch -2`，EditorGuard healthy（pid 11572），窗口布局已恢复。
+
+### 四、仍存在的缺口（如实说明）
+
+- **服装**：当前所有角色仍是默认蓝袍/布鞋（仅发型/脸型/性别/身高胖瘦有区分）。原作 05 的黄衣女、金甲男、橙裤男是不同装备 MOD 外观，项目尚未导入对应衣甲，本轮未伪称已复刻。
+- **等级与名称格式**：`FLXJCharacterDef` 没有等级字段，右面板目前显示槽位名字（真实 `CharacterDef.Name`），未显示原作的 `[Lv54]` 等数值；等级/账号持久化是后续功能。
+- **姿态精度**：使用高可信实测玩家坐姿 m290/m294/m298/w290；中央蓝袍男采用地席 m290（面向相机），其余凳上角色使用同一套坐姿族，不是原作 4 人逐像素姿态。按 D28/D29 不把像素级还原当验收。
+- **Shipping 内选角未直接目视**：Shipping 入口仍是登录界面，CUA 对登录窗口点击/前台激活不可用；本轮以 PIE 真实名册运行 + C++ 运行时检查 + Shipping 重烤新鲜度为证据，未声称在 Shipping 内目视。
+
+### 五、下一步候选
+
+1. 如果继续贴近原作 05：为黄衣/金甲/橙裤等导入对应装备 MOD 外观（登记来源与替换状态），或为 `FLXJCharacterDef` 增加等级字段并让右面板显示 `[Lv]`。
+2. 真实 Shipping 由人从登录窗口点「连接」进入选角，复核与 `Saved/Screenshots/LXJ597_pie_select_roster4.png` 一致。
+3. 若要做全 5 槽，当前座位表已覆盖第 5 槽右后凳 Box66676；可继续做名册第 5 人验证与 UI 滚动/最小宽度检查。
