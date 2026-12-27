@@ -27,10 +27,11 @@ ANIM_ROOT = "/Game/Moxiang/Skeletal/CharMakeProps"
 ANIM_MESH_PREFIX = "SK_LZ_103_PROP_"
 TERRAIN = "MX_LZ_103_TERRAIN"
 PREVIEW = "MX_CREATION_PREVIEW"
-# LXJ-589: right inn room, on the aisle between the table rows; orbit yaw -62.5 frames the lattice
-# wall + lantern pillar (owner screenshot 07). LXJ-592 moved x 3660 -> 3625: the old spot sat inside
-# 103_light00 stool Object19 (x 3643..3699), which occluded the preview's legs.
-SPOT = (3625.0, -1992.0, 0.0)
+# LXJ-589: right inn room, on the aisle between the table rows; owner screenshot 07 is the target.
+# LXJ-593 solved camera (3429.81,-1474.86,167.02), yaw -66.37, pitch -7.34, FOV 44.39 in 16:10 from
+# five scene landmarks and placed the character at the floor point under the reference root pixel
+# (695,700): (3632,-1954,0). This replaces LXJ-592's (3625,-1992) guess.
+SPOT = (3632.0, -1954.0, 0.0)
 # LXJ-511: the creation preview base wears the reference default outfit (Docs/reference/charmake_front.png):
 # item 23000 轻罗衣 (23000.mod, texture M_MooMyung) and 27000 土布鞋 (27000.mod, M_MooMyung_s). The old
 # 23250 short jacket / 27250 gold boots parts are wrapped as a stale-slot failure.

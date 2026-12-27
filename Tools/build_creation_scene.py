@@ -103,26 +103,25 @@ GAMMA_BYTE_EXPONENT = 1.0 / 2.2
 LINEAR_DISPLAY_EXPONENT = 2.2
 # LXJ-589: owner screenshot 07 is the RIGHT inn room (floor01, x3332..4295, y-2606..-1641): a full
 # lattice-window wall with one big orange pillar left of centre, two hanging lanterns and tables.
-# LXJ-567 had guessed the wrong room/camera.  With OrbitYaw -62.5 (character faces camera via
-# CharacterYaw -152.5) the auto-framed orbit camera lands at (3406.5,-1574.4,146.6), looking
-# south-west across the lantern pillar and the two lattice walls (LXJ-592 PIE probe).
+# LXJ-567 had guessed the wrong room/camera. The fixed shot now uses OrbitYaw -66.37 and
+# CharacterYaw -156.35; the solved eye (LXJ-593) is (3429.81,-1474.86,167.02), looking
+# south-west across the lantern pillar and the two lattice walls.
 # PIE reads this location from the tagged stand-in actor (ALXJCharMakeGameMode::SpawnPreviewCharacter).
-# LXJ-592: (3660,-1992) sat inside the 103_light00 stool Object19 footprint
-# (x 3643..3699, y -2007..-1959); the preview's legs were occluded by that stool. Keep y at -1992
-# (moving toward the camera pushed the camera 1.9 m outside the boundary rail, which then filled the
-# foreground) and shift only x left into the aisle between stool Object22 (< x 3459) and Object19
-# (> x 3643); the character clears the stool, while the rail stays at the frame edge. x 3625 keeps a
-# visible gap to Object19 and matches the original pillar position left of centre.
-CHAR_SPOT = (3625.0, -1992.0, 0.0)
+# LXJ-593: reference 07 was solved as a single-view geometry problem (16:10, FOV 44.39). Five
+# scene landmarks (pillar base seam, table21 barrel base, table20 teapot base, table21 far/near-left
+# top corners) fit at RMS 9.24 px. The floor point under the reference character's root pixel
+# (content 695,700 of 1437x750) is (3631.8,-1954.4,0); use (3632,-1954,0).
+CHAR_SPOT = (3632.0, -1954.0, 0.0)
 CHAR_GROUND_Z = 0.0          # measured: 103_terrain.obj is flat, z spans exactly 0..0
 HEAD_HEIGHT = 160.0
-# Editor viewport = the PIE fixed shot (OrbitYaw -62.5, pitch -6, CharacterYaw -152.5). PIE authors the
-# same shot in ALXJCharMakeGameMode::StartPlay; the select camera keeps the separate CAMERA_EYE pair.
-# LXJ-592: the pawn aims at 0.65 of body height (was 0.55); together with CHAR_SPOT x 3625 the measured
-# PIE camera is (3406.51,-1574.41,146.55). CHARMAKE_CAMERA_TARGET is 1000 units along yaw/pitch from it.
-CHARMAKE_CAMERA_EYE = (3406.5, -1574.4, 146.6)
-CHARMAKE_CAMERA_TARGET = (3865.7, -2456.6, 42.0)
-STANDIN_YAW = -152.5
+# Editor viewport = the PIE fixed shot (OrbitYaw -66.37, pitch -7.34, CharacterYaw -156.35). PIE
+# authors the same shot in ALXJCharMakeGameMode::StartPlay; the select camera keeps the separate
+# CAMERA_EYE pair. LXJ-593 solved camera (16:10, FOV 44.39) is (3429.81,-1474.86,167.02); target is
+# 1000 units along yaw -66.37 / pitch -7.34 from it. The pawn aims at 0.674 of body height with a
+# 7.7 cm screen-right offset and a 0.5605 height-fraction framing distance (~525 cm).
+CHARMAKE_CAMERA_EYE = (3429.8, -1474.9, 167.0)
+CHARMAKE_CAMERA_TARGET = (3827.2, -2383.5, 39.2)
+STANDIN_YAW = -156.35
 # L_CharSelect camera (LXJ-589): owner screenshot 05 is the LEFT inn room (floor00) seen from a
 # high oblique angle: staircase upper-left, red wine-jar rack centre, tall wooden shelf centre-right,
 # big pillar + lantern right, tables in front.  W1 fit (Saved/scratch/lxj589_cam/W1_*_vis.png).

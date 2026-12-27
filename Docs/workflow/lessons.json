@@ -2140,5 +2140,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L154",
+    "date": "2026-12-27",
+    "area": "character",
+    "title": "创建角色机位/站位用参考地标与地面反投影求解，不用视觉打分或旧版源码硬套",
+    "evidence": "LXJ-593: 原作07取五组固定世界地标(pillar_seam 3518.9,-2025.3,40; barrel_base 3827,-2084,71; teapot_base 3745,-1809,71; table21 far/near-left 3786,-2144,71 / 3786,-2009,71)与参考像素，Nelder-Mead 解出相机 [3429.8,-1474.9,167.0,-66.37,-7.34,44.39]，加权RMS 9.24px；参考脚底像素(695,700)沿B1射线与地面z=0求交得角色(3631.8,-1954.4)；PIE读回相机(3430.48,-1476.65,166.52) yaw-66.37 pitch-7.34 FOV44.39，差<2cm。此前仅用梯度/倒角亮度打分得到多个假最优（如T1/opt_best），目视均偏离；TW旧版CharMake源码相机高30.6cm低于桌面z71，不能套用于CN2025 103室内。",
+    "rule": "相机与角色站位先量测固定世界地标/参考像素并求解投影参数，再用地面射线反投影确定角色落点；不要凭亮度相似度或改写旧版本源码常量。改动后必须用真实PIE读回相机并对照参考图。",
+    "check": "运行 Saved/AgentScratch/lxj593_fit_landmarks.py -> weighted RMS 9.24px；PIE probe -> camera (3430.48,-1476.65,166.52) yaw -66.37 pitch -7.34 FOV 44.39；charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0",
+    "repro": "& 'C:/Program Files/Git/bin/bash.exe' Tools/uepy.sh Tools/charmake_scene_check.py -> CHARMAKE_SCENE: PASS failures=0 actors=65 preview=True; Saved/AgentScratch/lxj593_fit_landmarks.py -> B1 RMS 9.24px",
+    "second_check": "独立验证：B1/角色新落点离线渲染 Saved/scratch/lxj593_obj/B1_char_vs_ref.png 与参考07叠图；独立PIE实机读回相机和场景检查同时通过（不同数据路径：固定源几何投影 vs 运行中UE世界）。",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -104,7 +104,10 @@ ALXJCharMakePawn::ALXJCharMakePawn()
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(Boom);
-	Camera->SetFieldOfView(50.f);
+	// LXJ-593: reference 07 is a 16:10 (1440x900) capture. The camera was solved from five
+	// scene landmarks in that projection; keep both the field of view and the aspect below fixed
+	// so PIE (which may letterbox to another aspect) and Shipping frame the same shot.
+	Camera->SetFieldOfView(44.39f);
 }
 
 void ALXJCharMakePawn::BeginPlay()
@@ -138,38 +141,22 @@ void ALXJCharMakePawn::ApplyCamera()
 		PreviewBodyBounds(PreviewTarget.Get(), Origin, Extent);
 		const float BodyHeight = FMath::Max(Extent.Z * 2.f, 50.f);
 		const float FeetZ = Origin.Z - Extent.Z;
-		// LXJ-592: aim above mid-height so the camera eye rises to about 147 cm and the preview sits
-		// lower in the frame; this leaves headroom for the hanging lanterns and clears the near
-		// boundary fence that otherwise crosses the character's legs. (Original 07's bottom-right
-		// orange rail is a 2D foreground overlay, not this 3D fence; still a separate gap.)
-		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.65f);
+		// LXJ-593: reference 07 puts the screen centre at about 0.674 of the body height (roughly
+		// z=100 cm for the 148 cm preview), which raises the eye to about 167 cm and lifts the
+		// near tables/stools out of the foreground. Original 07's bottom-right orange rail is a
+		// 2D foreground overlay, not the 3D boundary fence; still a separate gap.
+		Target = FVector(Origin.X, Origin.Y, FeetZ + BodyHeight * 0.674f);
 
 		if (Camera)
 		{
-			// Use the projection the renderer will actually use instead of deriving it from the window size:
-			// PIE can constrain the game viewport to 16:9 inside a differently shaped editor viewport, and
-			// that constraint is applied in FMinimalViewInfo::CalculateProjectionMatrixGivenView
-			// (Engine/Source/Runtime/Engine/Private/Camera/CameraStackTypes.cpp:376), which is what
-			// ULocalPlayer::GetProjectionData calls. For a perspective matrix M[1][1] is
-			// 1 / tan(HalfFOVY) (PerspectiveMatrix.h:124), so the vertical half-angle comes straight out.
-			float HalfFovVertical = FMath::DegreesToRadians(Camera->FieldOfView * 0.5f);
-			if (const APlayerController* PC = Cast<APlayerController>(GetController()))
-			{
-				const ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
-				if (LocalPlayer && LocalPlayer->ViewportClient)
-				{
-					FSceneViewProjectionData ProjectionData;
-					if (LocalPlayer->GetProjectionData(LocalPlayer->ViewportClient->Viewport, ProjectionData))
-					{
-						const float Cotangent = FMath::Abs(ProjectionData.ProjectionMatrix.M[1][1]);
-						if (Cotangent > KINDA_SMALL_NUMBER)
-						{
-							HalfFovVertical = FMath::Atan(1.f / Cotangent);
-						}
-					}
-				}
-			}
-			constexpr float ScreenHeightFraction = 0.60f;
+			// LXJ-593: derive the vertical half-angle from the fixed 16:10 reference aspect, not
+			// from the current viewport. The old actual-viewport path changed the framing distance
+			// between PIE (1280x722) and Shipping (1440x900); the solved shot is defined in 16:10.
+			constexpr float ReferenceAspect = 1440.f / 900.f;
+			const float TanHalfVertical = FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView * 0.5f)) / ReferenceAspect;
+			const float HalfFovVertical = FMath::Atan(TanHalfVertical);
+			// 0.5605 gives the solved 525 cm eye-to-target distance at FOV 44.39 in 16:10.
+			constexpr float ScreenHeightFraction = 0.5605f;
 			FramingDistance = (BodyHeight * 0.5f) / FMath::Tan(ScreenHeightFraction * HalfFovVertical);
 			FramingDistance = FMath::Clamp(FramingDistance, MinDistance, MaxDistance);
 		}
@@ -222,10 +209,10 @@ void ALXJCharMakePawn::ApplyCamera()
 	}
 	if (Camera)
 	{
-		// Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0). LXJ-591 measured that
-		// the original reference centres the character with the pillar left of centre; the old 30 cm
-		// offset pushed both too far left, so the offset is 0.
-		const float CharacterScreenOffset = 0.f;
+		// Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0). LXJ-593: reference
+		// 07 has the mesh-bounds centre 24.9 px left of the 1437-px frame centre at ~536 cm depth,
+		// i.e. 7.7 cm along screen-right. This replaces both the old 30 cm offset and LXJ-592's 0.
+		const float CharacterScreenOffset = 7.7f;
 		const FVector ScreenRight(-FMath::Sin(FMath::DegreesToRadians(OrbitYaw)),
 		                          FMath::Cos(FMath::DegreesToRadians(OrbitYaw)), 0.f);
 		const FVector LookAt = Target + ScreenRight * CharacterScreenOffset;
