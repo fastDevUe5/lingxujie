@@ -146,6 +146,16 @@ owner 批准后关 GUI 编辑器跑 commandlet `{"mode":"build-assets"}`（重�
   LXJ-483 把 35/69 材质改回 TIF 并统一 1-raw。用户报告的 `stm_material_043` 是槽 43。
 - converter ledger `1b03013c…`；reimport 12 桶；材质只修 2 个 MIC；最终 287 actor。
 
+**MOD 摆件混合材质的 V（LXJ-583/584）**：固定 `.mod` 的 UV 在客户端是左上原点原始数据；客户端 TIF 分支在加载时翻行，
+`.tga` 分支先走 DDS 不翻。本项目 17 objects 的 `ReplicaTexture` 贴图未翻 TIF，所以 **MOD 里 TIF 材质 primitive 用
+`1−v`，DDS/TGA 用 raw**。`baboo_01..04` 同一模型混用 TIF 叶卡 + TGA 树皮，不能给整个模型一个 `flip_v`：
+`export_mod_gltf.build_gltf(..., flip_v=None)` 按面组材质选择 TEXCOORD，`replica_map_objects.py` 使用它。
+机器门禁 `py Tools/audit_mod_uv_orientation.py` 按 primitive 的实际索引顶点→材质→贴图格式审计 103(15)+17 objects(10)+
+17 scatter(4)+97 old(6)+94 login_mang(1) = **36 glTFs / 354 prims PASS（raw=156 flip=198）**；
+17 实拍相机 `(8956.5,-37000,4500) yaw -90 pitch -5 FOV 90`，同前图 `Saved/scratch/lxj584/bamboo_after.png`。
+**不要把扩展名规则外推到 STM/103 arch**：103 arch 20/20 视觉登记里 `103_door00` 等 TGA 是 raw，但 `103_light00`、
+`103_floor00/01`、`103_wall01/02`、`store_02` 等 TGA 登记为 flip_v——各链路的贴图存储/UV 约定有自己的证据。
+
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；
 阈值 `ALPHAREF=200`/`ALPHAFUNC=5`（GREATER）在 renderer 构造 `0x64010108` + setter `FUN_6400c530`

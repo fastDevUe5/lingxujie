@@ -26,7 +26,7 @@
         "anm_sha256": "ba02223b39f099cb771afd93489c776a6c514fe30f823dad5965e715b7665b8c"
       },
       "gltf": "Assets/Moxiang/ue_import/select_scene97/fire.gltf",
-      "gltf_sha256": "23b31da076cdad134e16c84222f0e4e289318476e96d03551b552fd9d6ac4dc5",
+      "gltf_sha256": "5677599c3c12a3b53d44306b949e23d99ba5e9c9d94e1c2a776dfe9fd538d1f4",
       "gltf_bytes": 1299,
       "objects": 1,
       "meshes": 1,
@@ -70,7 +70,7 @@
         "anm_sha256": "a1ef5d15810b8d5ad31614d639cc8545a4c6dcb1c64d1e695ea41485c04d69d3"
       },
       "gltf": "Assets/Moxiang/ue_import/select_scene97/star_001.gltf",
-      "gltf_sha256": "52b6b3e8b83de08084f2f2f6673e1c98bdb6b364c54ff978604908b65099d045",
+      "gltf_sha256": "e91bbbd6523800bf3fedfb821d8e00aa96bb25532824559acade480cb3c0249f",
       "gltf_bytes": 4862,
       "objects": 5,
       "meshes": 5,
@@ -149,7 +149,7 @@
         "anm_sha256": "0529a3f6d6e4f70814b7150a30e79c05357705fa9a0d416a9acd8d09f25c3eea"
       },
       "gltf": "Assets/Moxiang/ue_import/select_scene97/wood_lamp01.gltf",
-      "gltf_sha256": "beeaa7208370e4a5f67a30ee0d329961613440e99118fe96de39e665b1b6c9b8",
+      "gltf_sha256": "42bd3475f63d619cf9b1e46078bb1f557988163fd233d92444981ee199372e19",
       "gltf_bytes": 14772,
       "objects": 6,
       "meshes": 6,
@@ -194,10 +194,10 @@
       ],
       "primitive_materials": [
         "dg_lamp04",
-        "dg_lamp04",
         "skull_flame01",
         "lamp_wood2",
         "lamp_wood2",
+        "lamp_wood",
         "lamp_wood",
         "lamp_wood",
         "lamp_wood",

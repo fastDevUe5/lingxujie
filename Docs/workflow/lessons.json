@@ -2056,5 +2056,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L148",
+    "date": "2026-12-27",
+    "area": "map",
+    "title": "LXJ-584：混合 TIF/TGA 的 MOD 不能整模型翻 V —— 17 竹子按面组材质选；扩展名规则只适用于已证实纹理链路，103 建筑有 TGA 需 flip",
+    "evidence": "17 objects plan: baboo_01..04 材质集合 {.tif,.tga}; 旧 glTF 100% 为 1-v（audit_other_uv.py），因此 TIF 叶卡对、TGA 树皮错。fixed client 17 STM truth (MAP-TEXTURE-V-TRUTH-17.md, replica_map_convert.py client_tif_slots): TIF 材质加载时翻行，TGA 走 DDS 不翻; 本项目 17 的 ReplicaTexture 资产导入未翻 TIF，所以 MOD TIF primitive 需 1-v、DDS/TGA raw。修后 baboo_01/02 各 prims=6 raw=3 flip=3; baboo_03 4/1/3; baboo_04 12/9/3; audit_mod_uv_orientation.py 覆盖 103(15)+17 objects(10)+17 scatter(4)+97 old(6)+94 login_mang(1) = 36 glTFs / 354 prims: PASS (raw=156 flip=198)。旧 97 fire/star_001/wood_lamp01 TGA 原均 0% raw / 100% flip 且 LXJ-582 后未重导; 用同一自动规则+新 dwIndex 重新生成后 audit 全 PASS。103 arch 的 20/20 视觉登记里有 8 个 raw 但多个 TGA 材质是 flip_v (103_door00 raw, 103_light00/floor00/floor01/wall01/wall02/store_02/pillar02/wall_inn_04 等 flip) -> 不能把 DDS/TGA raw 猜成全项目 STM 规则。17 objects --reimport PASS 10/10, MIC 21/21, verify PASS 121 placements/287 actors; 17 screenshot same camera (8956.5,-37000,4500 yaw-90 pitch-5 FOV90) no visible regression.",
+    "rule": "同一个 glTF 模型的多个材质可能混用 TIF 与 TGA/DDS：先按固定客户端 texture loader 语义和材质名确定每个 primitive 的方向，TIF 在受控 MOD 链路用 1-v、DDS/TGA 用 raw；绝不能只给整模型一个 flip_v。用 primitive→实际使用顶点→材质→贴图格式做审计，不能只检查整文件 UV 集合。扩展名规则只对已验证的纹理链路成立；STM/103 arch 等已有视觉登记的可能出现 TGA 也要 flip，必须按该链路的证据判定，不得把某张图的结论外推成全项目规则。",
+    "check": "py Tools/audit_mod_uv_orientation.py -> MOD_UV_ORIENTATION: PASS (36/36 glTFs; primitives=354 raw=156 flip=198; problems=0)",
+    "repro": "py Tools/replica_map_objects.py --convert; py Tools/replica_map_objects.py --verify; py Tools/prepare_select_scene97_objects.py --check; py Tools/prepare_select_scene97_anim.py --check; py Tools/audit_mod_uv_orientation.py",
+    "second_check": "bash Tools/uepy.sh Saved/scratch/lxj584/reimport_17_objects.py -> REIMPORT: PASS 10/10; bash Tools/uepy.sh Saved/scratch/lxj584/verify_17_objects.py -> OBJECTS_VERIFY: PASS 121/287; same-camera 17 screenshot Saved/scratch/lxj584/bamboo_after.png vs line125_tif_raw.png; 103 scene checks PASS",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

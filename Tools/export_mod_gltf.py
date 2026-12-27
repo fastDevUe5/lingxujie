@@ -97,6 +97,24 @@ def record_index_for_group(model_materials, group_mtl):
     return None
 
 
+def material_record_needs_v_flip(record):
+    """LXJ-584: texture formats whose rows are bottom-up relative to the MOD UVs.
+
+    TIF textures are stored bottom-up relative to the client UVs in this project's converted
+    texture set; the character pipeline flips those rows at conversion time
+    (build_character.py:214/233). DDS/TGA rows match the client's top-left UV origin. Callers that
+    export a mixed model (17 baboo_01..04: TIF leaf cards + TGA bark) must pick this per face
+    group instead of applying one global V flip to the whole mesh.
+    """
+    for field in ("diffuse", "name"):
+        ext = os.path.splitext(str((record or {}).get(field) or ""))[1].lower()
+        if ext in (".tif", ".tiff"):
+            return True
+        if ext in (".dds", ".tga", ".bmp", ".jpg", ".jpeg", ".png"):
+            return False
+    return False
+
+
 def parse(path):
     """Return the object list with mesh and skin data, using the verified layout."""
     data = open(path, "rb").read()
@@ -321,6 +339,8 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_
     raw (u, v) - the extra flip had put the horse head on white leg feathering instead of the
     chestnut face at the bottom-left of b_horse01/02. TIF textures are bottom-up relative to the
     MOD UVs, so those models keep the flip (see prepare_103_props.needs_tif_v_flip).
+    ``flip_v=None`` selects the direction per face group from its material record's texture
+    extension: TIF -> 1-v, DDS/TGA -> raw. Use this for models that mix both kinds.
     """
     bones = [o for o in objects if o["marker"] == BONE_MARKER]
     meshes = [o for o in objects if o["marker"] == MESH_MARKER]
@@ -412,6 +432,21 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_
             "pbrMetallicRoughness": {"baseColorFactor": [1.0, 1.0, 1.0, 1.0]},
         })
 
+    def material_index_for_group(group_mtl):
+        index = record_index_for_group(model_materials, group_mtl)
+        if index is None:
+            index = len(model_materials) - 1 - group_mtl if model_materials else 0
+        if index < 0 or index >= len(materials):
+            index = 0
+        return index
+
+    def group_flip_v(group_mtl):
+        if flip_v is not None:
+            return bool(flip_v)
+        index = material_index_for_group(group_mtl)
+        record = model_materials[index] if model_materials else None
+        return material_record_needs_v_flip(record)
+
     for mesh_index, mesh in enumerate(meshes):
         vertex_num = mesh["vertex_num"]
         source_positions = mesh["positions"]
@@ -435,16 +470,32 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_
         norm_view = add_view(raw_normals, 34962)
         norm_acc = add_accessor(norm_view, 5126, vertex_num, "VEC3")
 
+        triangles = mesh["triangles"]
+        groups = mesh.get("groups") or [(0, 0, len(triangles))]
+        uv_accs = {}
+
+        def add_uv_accessor(use_flip):
+            raw_uvs = b"".join(struct.pack("<2f", u, (1.0 - v) if use_flip else v)
+                               for u, v in mesh["uvs"][:vertex_num])
+            while len(raw_uvs) < vertex_num * 8:
+                raw_uvs += struct.pack("<2f", 0.0, 0.0)
+            uv_view = add_view(raw_uvs, 34962)
+            return add_accessor(uv_view, 5126, vertex_num, "VEC2")
+
         # LXJ-583: V orientation is explicit. Legacy callers keep the historical flip; 103 MOD
         # props pass the per-texture rule (DDS/TGA raw, TIF flip) from prepare_103_props. The
         # client's raw horse-head v 0.56..1.00 lands on the chestnut face; 1-v landed on white
         # leg feathering. TIF textures are stored bottom-up relative to the MOD UVs.
-        raw_uvs = b"".join(struct.pack("<2f", u, (1.0 - v) if flip_v else v)
-                           for u, v in mesh["uvs"][:vertex_num])
-        while len(raw_uvs) < vertex_num * 8:
-            raw_uvs += struct.pack("<2f", 0.0, 0.0)
-        uv_view = add_view(raw_uvs, 34962)
-        uv_acc = add_accessor(uv_view, 5126, vertex_num, "VEC2")
+        # LXJ-584: flip_v=None builds only the TEXCOORD versions this mesh needs and each
+        # primitive selects its own, so TIF leaf cards and TGA bark in one bamboo stay correct.
+        if flip_v is None:
+            needed = sorted({group_flip_v(group[0]) for group in groups if group[2] > 0}) or [False]
+            for use_flip in needed:
+                uv_accs[use_flip] = add_uv_accessor(use_flip)
+            uv_acc = uv_accs[needed[0]]
+        else:
+            uv_acc = add_uv_accessor(bool(flip_v))
+            uv_accs[bool(flip_v)] = uv_acc
 
         attributes = {
             "POSITION": pos_acc,
@@ -491,8 +542,6 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_
         # One primitive per face group, each with the material its dwMtlIndex names. A model can
         # carry several materials (bamboo: leaf cards + bark), and the group index is the only
         # authoritative mapping - guessing from the chunk name put leaf cards on the stems.
-        triangles = mesh["triangles"]
-        groups = mesh.get("groups") or [(0, 0, len(triangles))]
         for group_mtl, group_start, group_faces in groups:
             flat = []
             for tri in triangles[group_start:group_start + group_faces]:
@@ -507,13 +556,13 @@ def build_gltf(objects, source_name, model_materials=None, bake_base=True, flip_
             # dwIndex n..1 (1-based), others n-1..0. The old len-1-group_mtl formula only matched the
             # 0-based tables (bamboo/tree leaf cards) and put the horse head chunk (group 6) on record 1
             # = cargo atlas instead of record 2 = b_horse01/02.
-            index = record_index_for_group(model_materials, group_mtl)
-            if index is None:
-                index = len(model_materials) - 1 - group_mtl if model_materials else 0
-            if index < 0 or index >= len(materials):
-                index = 0
+            index = material_index_for_group(group_mtl)
+            primitive_attributes = attributes
+            if flip_v is None:
+                primitive_attributes = dict(attributes)
+                primitive_attributes["TEXCOORD_0"] = uv_accs[group_flip_v(group_mtl)]
             primitives.append({
-                "attributes": attributes,
+                "attributes": primitive_attributes,
                 "indices": index_acc,
                 "material": index,
             })

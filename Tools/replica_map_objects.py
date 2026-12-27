@@ -516,7 +516,9 @@ def convert_model(stem):
     path = INPUTS[stem + ".mod"][0]
     objects = E.parse(path)
     records = E.parse_materials(path)
-    gltf, blob = E.build_gltf(objects, stem, records)
+    # LXJ-584: bamboo mixes TIF leaf cards (1-v) and TGA bark (raw). Select V per face group
+    # from the material record instead of applying one global flip to the whole model.
+    gltf, blob = E.build_gltf(objects, stem, records, flip_v=None)
     gltf["buffers"][0]["uri"] = "data:application/octet-stream;base64," \
         + base64.b64encode(blob).decode("ascii")
     encoded = json.dumps(gltf, ensure_ascii=False, sort_keys=True,

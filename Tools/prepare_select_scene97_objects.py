@@ -107,7 +107,10 @@ def build():
         mod_path = os.path.join(MAP_DIR, stem + ".mod")
         objects = props_mod.parse_mod_objects(mod_path)
         records, entries = props_mod.material_metadata(mod_path)
-        gltf, blob = export_mod.build_gltf(objects, stem, records, bake_base=False)
+        # LXJ-584: select V per face group/material (TIF 1-v, TGA/DDS raw). The legacy 97
+        # objects are not in the current levels, but their tracked glTFs must agree with the
+        # fixed client loader and with the animated 97 exporter.
+        gltf, blob = export_mod.build_gltf(objects, stem, records, bake_base=False, flip_v=None)
         old_materials = gltf.get("materials", [])
         if len(old_materials) != len(entries):
             raise SystemExit("%s: gltf materials %d != metadata entries %d"
