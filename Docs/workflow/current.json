@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-27",
-  "status": "done",
-  "phase": "LXJ-590 完成：角色场景 103 arch 103_light00 判反改 raw；其余 9 组旧 flip_v 降级 default_unverified；三图重建/场景检查/PIE 对照/Shipping 重烤完成，Shipping 内选角-创建流程未直接目视（系统输入审批超时）。",
+  "status": "in_progress",
+  "phase": "LXJ-591：创建角色 07 构图，ApplyCamera 取景偏移 30→0 单变量修改，PIE 对照后收尾/打包。",
   "last_completed": {
     "id": "LXJ-590",
     "file": "Docs/tasks/LXJ-590-frontend-103-uv-v-recheck.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-590：owner 报告角色场景 UV 老毛病又犯。根因是 LXJ-580 用同一份 flip_v 资产渲染的 PIE 截图做对色（循环验证）。按固定客户端 103.stm 射影 + 固定贴图 + 原作 05/07 对照确认 103_light00 应为 raw（橙木大柱/暗木桌凳），已加入 RAW_UV_SLUGS、更新登记表并重导出 glTF；其余 9 组继承 flip_v 不加证据地翻转，降为 default_unverified（audit raw=9 verified=11 default_unverified=9）。编辑器单资产重导 SM_LZ_103C_103_LIGHT00，重建 L_CharMake/L_CharSelect/L_Login 全 PASS；PIE 截图确认创建/选角配色与原作一致，登录无回归。Shipping 重烤 exit 0、PACKAGE FRESH、真启动截到登录；因 CUA 窗口点击被游戏忽略、系统输入审批超时，Shipping 内选角/创建未直接目视。补 gotcha #162、retro L152、skill 文档同步；audit_data/retro/harvest/log_scan/EditorGuard 全绿，编辑器已回 L_ReplicaMap17 默认视角。",
     "verified": "py Tools/audit_data.py -> inputs 11/11 outputs 115/115 skill doc matches FIXED_PAYLOAD_17 RESULT OK; py Tools/audit_arch_uv.py -> ARCH_UV_ORIENTATION: PASS (20/20 recorded; raw=9; verified=11; default_unverified=9); py Tools/retro.py check -> 0 problems; py Tools/harvest_skill.py --check -> up to date; charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 actors=65; select_scene_check -> SELECT_SCENE: PASS failures=0 actors=62; login_scene_check -> LOGIN_SCENE: PASS failures=0 actors=62; PIE 截图 Saved/Screenshots/LXJ590_pie_charmake_raw.png / LXJ590_pie_select_raw.png / LXJ590_pie_login.png; Tools\\Package.ps1 -Config Shipping -> exit 0; check_package_freshness.py -> PACKAGE FRESH (3.6 min, mtime only); Shipping 真启动截图 LXJ590_shipping_login.png; bash Tools/log_scan.sh -> RESULT: 0; Tools\\EditorGuard.ps1 -Action check -> healthy; 编辑器相机实测 (8950,-6200,3900) yaw 0 pitch -2。盲区：Shipping 内选角/创建未走完；9 组 default_unverified 未逐组重测。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-591",
+    "file": "Docs/tasks/LXJ-591-charmake-camera-composition.md",
+    "objective": "按原作 07 校正 L_CharMake 固定镜头水平构图：角色回中线、左粗柱不再贴左缘（只改 CharacterScreenOffset），验证并交接。"
+  },
   "next_candidates": [
     {
       "scope": "character",

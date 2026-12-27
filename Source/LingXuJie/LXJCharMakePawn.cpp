@@ -220,7 +220,9 @@ void ALXJCharMakePawn::ApplyCamera()
 	{
 		// The creation panel is pinned to the right edge of the screen, so the character is composed
 		// slightly left of centre. Screen-right for a camera looking along yaw is (-sin yaw, cos yaw, 0).
-		const float CharacterScreenOffset = 30.f;
+		// LXJ-591: the original reference centres the character and puts the pillar left of centre;
+		// the old 30 cm offset pushed both too far left.
+		const float CharacterScreenOffset = 0.f;
 		const FVector ScreenRight(-FMath::Sin(FMath::DegreesToRadians(OrbitYaw)),
 		                          FMath::Cos(FMath::DegreesToRadians(OrbitYaw)), 0.f);
 		const FVector LookAt = Target + ScreenRight * CharacterScreenOffset;
