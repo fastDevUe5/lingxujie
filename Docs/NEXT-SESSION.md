@@ -19896,3 +19896,41 @@ py Tools/preflight.py                          # PREFLIGHT: ready
 
 - 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`，资源存在）、`TitanPartsKind.bin`（92×3）、`TitanUpgradeInfo.bin`（55×12 材料引用）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`、`ItemMixList.bin`（65312 行 CP949，体积最大）等；`DealCashItem_N.bin` 的 `pos`/`BuyRight`/`LimitKind` 运行时语义与其它表读取方证据仍未证。
 - 编辑器运行中（18:47 重启，MCP 就绪、布局已套用）；重启限流 3 次/60 分钟；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping、未跑 PIE 截图。
+
+## 660. LXJ-618 完成：TitanUpgradeInfo.bin -> DT_TitanUpgradeInfo（55 行 × 12 字段、20 条链 15×3+5×2、根集合==TitanPartsKind 第 3 列；测试 47/47）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-618-titan-upgrade-info.md`（data_tables，状态 done）；报告 `Docs/reports/LXJ-618-titan-upgrade-info.md`；工作提交 `ba14ea8`。
+- 源：固定 CN2025 客户端 `client/Resource/TitanUpgradeInfo.bin`（CMHFile base `20040308` simple；源 2319 B sha256 `9a03c29f6471b400130130f8be6833224c44456e10eb184134e17b59a8f661a2`，解码 2305 B sha256 `a05fed0a6d29498b491af1cb12a34627848d6597313ca2d18d94d49b013e1832`），严格 UTF-8，55 行 × 12 个字段、无表头：`UpgradeId, NextItemId, UpgradeCost, MaterialCount, Material1Id, Material1Qty, Material2Id, Material2Qty, Material3Id, Material3Qty, Material4Id, Material4Qty`。`UpgradeId` 55 个互异 `55916..64413`；`NextItemId` 35 个非零且互异、全在 `UpgradeId` 中（无多前驱）、20 个 0；`UpgradeCost` 20 个 0、35 个 ∈ `{50000..350000}`（每值恰 5 行）；`MaterialCount` 20 个 0、35 个恒 4；终止行（next==0）尾 8 字段全空且 cost/count 0；非终止行 4 组材料全非空、4 个 qty 每行相等 ∈ 1..7（每值恰 5 行）；8 个材料 `64220..64227` 140/140 命中 `ItemList.bin`；材料集合两类 `{64220..64223}`（7 行）/`{64224..64227}`（28 行）。55 行组成 20 条链（15 条长 3 + 5 条长 2），20 个根集合 **== `TitanPartsKind.bin` 第 3 列（0-based 2）20 个不同值集合**（交叉证据：源 1392 B sha256 `83f78427de529e5e040308790f22015d7ce6cf0d56700365a01ba779518439b6`，解码 1378 B sha256 `522ae79940eb28cae659c75013db2583ae8120b241d13710a17442c78e648757`，UTF-8 92 行 × 3 字段）。`UpgradeId` 9/55、`NextItemId` 5/35 命中 `ItemList.bin`，其余保留字面整数。**无消费方证据**：`lunaref_utf8` 与 client 二进制扫描 `TitanUpgradeInfo`/`TitanUpgrade` 0 命中 → 升级方向/成本单位/货币/材料语义只是 `inferred`/`not_interpreted`，未接玩法。
+- 工具：`Tools/authoritative_tables.py` 新增 `TITAN_UPGRADE_*` 常量与 `_load_titan_parts_kind_columns()`、`load_titan_upgrade_info(item_names)`（严格 UTF-8、55×12、终止/非终止行规则、直方图、材料集合、链/根、交叉证据）、`render_titan_upgrade_info_csv()`、`render_titan_upgrade_info_schema()`，接入 `render_manifest` / `build_outputs` / `status_line`（`titan_upgrade_rows=%d`）/ `check_outputs`（`TitanUpgradeInfo : 55 rows, UpgradeId 55916..64413, chains 20 (15x3 + 5x2), materials 8/8`）/ `import_titan_upgrade_info_table()`（55 行 + 10 锚点行）/ `main`。既有十一表输出不变。
+- 数据：`Assets/Data/TitanUpgradeInfo.csv`（13 列，行名 = 十进制 `UpgradeId`，55 行，2892 B，sha256 `1c662b874b01275a5d2c78ee50a60ec1005edb5b9ab0b981c183f1982c47bb9d`）；`Assets/Data/titan_upgrade_info_schema.json`（12 列证据 + 55 行明细 + `chains` 20 条 + 直方图 + `material_sets` + 交叉证据 + `not_interpreted` 4 条 + 来源 sha256，5843 B，sha256 `d22772f1f1b1a175c36f10b164daffc7a4563842ccbb3d329c82826070c3935e`）；`Assets/Data/authoritative_manifest.json` 的 `titan_upgrade_info` 段。
+- 资产：`Content/Data/DT_TitanUpgradeInfo.uasset`（55 行，行类型 `FLXJTitanUpgradeRow : FTableRowBase`，12 个 int32；不在 git，由 `bash Tools/uepy.sh Tools/authoritative_tables.py` 重建）。
+- C++：新增 `Source/LingXuJie/LXJTitanUpgradeTable.h`、`Source/LingXuJie/LXJTitanUpgrades.h/.cpp`（`LXJTitanUpgrades::All()` 55 条按 `UpgradeId` 升序、`FindByUpgradeId(int32)`、`FindByNextItemId(int32)` 参数 0 直接 nullptr；weak cache 懒加载 `/Game/Data/DT_TitanUpgradeInfo.DT_TitanUpgradeInfo`，缺表只报一次 `LogTemp Error`）、`Source/LingXuJie/Private/Tests/LXJTitanUpgradeTests.cpp`（`LingXuJie.TitanUpgrade.Table` 55 行 + 10 锚点行 12 字段逐值 + 行名/互异/next 在 ids；`.Reader` All() 55 首 55916 末 64413 + 查找往返 + 未知为 nullptr）。未改原型玩法数值/关卡/HUD。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 已同步（十二张表、第 20/23 行与导入 13 条、测试 47/47、产物段、新节「TitanUpgradeInfo — TitanUpgradeInfo.bin」、候选表行、覆盖/盲区 ㉟–㊴）。`Docs/workflow/lessons.json` 新增 L170（close 报 still running 时不要立刻编译）。
+- 偏差：第一次 `py Tools/editor_restart.py --action close --reason "LXJ-618 class layout: new FLXJTitanUpgradeRow USTRUCT for DT_TitanUpgradeInfo"` 输出 `sent WM_CLOSE pid 7264 (posted=True)` 后记 `90s still running`（进程未退出），紧接 `build_all.sh --skip-level` 链接失败 `LINK : fatal error LNK1104: 无法打开文件 ...\UnrealEditor-LingXuJie.dll`；改用 `powershell -ExecutionPolicy Bypass -File Tools\CloseEditor.ps1 -TimeoutSeconds 45` → `editor: closed` 后编译 `Result: Succeeded`（18:58:17）。重启计数：18:36:19 / 18:46:43 / 18:56:53 三次 close（限流 3 次/60 分钟）。
+- 编辑器：`EditorGuard.ps1 -Action restart` → MCP 18:58:38 就绪；`SetupLayout.ps1` 已套用（editor 0,0 1494x864 / content 0,870 1494x516 / chat 1500,646 1040x740）。
+
+### 怎么验证的
+
+```
+py Tools/authoritative_tables.py --check
+# TitanUpgradeInfo : 55 rows, UpgradeId 55916..64413, chains 20 (15x3 + 5x2), materials 8/8
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55
+bash Tools/build_all.sh --skip-level          # Result: Succeeded（18:58:17）
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart   # MCP 127.0.0.1:8000 18:58:38 就绪
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1                  # layout applied
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# 十二张 AUTHORITATIVE_TABLE_IMPORT: PASS，含 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_TitanUpgradeInfo rows=55
+bash Tools/run_tests.sh                        # completed=47 failed=0 / ALL TESTS PASSED（LingXuJie.TitanUpgrade.Table / .Reader 均 Success）
+bash Tools/log_scan.sh                         # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh                    # RESULT: clean
+py Tools/audit_data.py                         # outputs 115/115 hashes match；skill doc : matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check              # class register is up to date
+py Tools/preflight.py                          # PREFLIGHT: ready
+```
+
+### 下一步
+
+- 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`）、`TitanPartsKind.bin`（92×3，`ItemIdx` 92/92 命中 ItemList、第 3 列 = `TitanUpgradeInfo` 20 条链根集合）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`、`ItemMixList.bin`（65312 行 CP949）等；`TitanUpgradeInfo.bin` 的升级方向/成本单位/货币/材料语义、`DealCashItem_N.bin` 的 `pos`/`BuyRight`/`LimitKind` 运行时语义与各表读取方证据仍未证。
+- 编辑器运行中（18:58 重启，MCP 18:58:38 就绪、布局已套用）；重启限流 3 次/60 分钟；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping、未跑 PIE 截图。
