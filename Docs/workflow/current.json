@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: GuildLevel.bin -> DT_GuildLevel (LXJ-629): 4 bare-integer lines (100000/300000/500000/1000000), strict UTF-8 CRLF x 3 no trailing newline; EntryId = 1-based line number (source has no id column), 4 values distinct strictly ascending; no consumer source (GuildLevel.bin 0 text hits; 3 GuildLevel hits are the GuildLevelUp UI dialog only), not_interpreted",
+  "status": "done",
+  "phase": "data_tables: GuildLevel.bin -> DT_GuildLevel (LXJ-629): 4 bare decimal integer lines (100000/300000/500000/1000000), strict UTF-8, CRLF x 3, no trailing newline; EntryId = 1-based line number 1..4 (source has no id column), Value distinct strictly ascending; no consumer source (GuildLevel.bin 0 text hits; 3 GuildLevel hits are the GuildLevelUp UI dialog only), not_interpreted",
   "last_completed": {
-    "id": "LXJ-628",
-    "file": "Docs/tasks/LXJ-628-skill-area-list.md",
-    "commit": "108d6396",
-    "summary": "接入第二十二张权威表 client/Resource/SkillAreaList.bin（CMHFile base 20040308，simple，源 137 B -> 解码 123 B，严格 UTF-8 重编码逐字节相等，3 行 x 2 个单空格分隔字段、CRLF x 2 无尾换行、无表头/空行/注释；源 sha256 32a137706bc0a9d525d6e7a88a58072fc61a08f18bd3ed7dcea0345ab2fe9b85、解码 sha256 0b17225ab719e15ffb213547acc9a7019bd386cdc990c78e118734467d1e94d8）：行 1/2/3 = Resource/SkillArea/11x11_wall.bsad、13x13_spikewall.bsad、17x17_lineAttack.bsad；SkillAreaId 1..3 升序 3 个互异；client/Resource/SkillArea 实有 11 个 .bsad，三路径大小写不敏感存在 3/3、逐字节大小写一致 1/3（13x13_Spikewall.bsad、17X17_lineAttack.bsad），大小 279/373/610 B，头 16 字节 hex 记入 schema file_checks；源文本按字面冻结不改写；client + lunaref_utf8（5141 文件、674031328 B）扫描 SkillAreaList/.bsad 0 命中（无消费方，not_interpreted）。冻结 Assets/Data/SkillAreaList.csv（154 B，列 Name,SkillAreaId,FilePath，行名=十进制 SkillAreaId，sha256 5d05e72c1d36762f19c6262681da08564c7265061025d1e6e236913908b0a9e0）、Assets/Data/skill_area_list_schema.json（4655 B，sha256 5a32c9a74868ae3b77ba435c3eacbe7d654e755ce9afe545715ad177a9680f0e）、Assets/Data/authoritative_manifest.json 新增 skill_area_list 段（35802 B，sha256 c2a272959870fa91de8f0ac68e5881f6915ddb32cb8c33b125264bee06986b1e）；导入官方 UDataTable /Game/Data/DT_SkillAreaList（FLXJSkillAreaListRow : FTableRowBase，SkillAreaId/FilePath）；新增只读 LXJSkillAreas::All()（按 SkillAreaId 升序 3 条）/FindBySkillAreaId(int32)，缺表只报一次错误；测试 67/67（新增 LingXuJie.SkillAreaList.Table/.Reader 均 Success）。未接任何玩法/UI/技能范围判定。",
-    "verified": "py Tools/authoritative_tables.py --check -> SkillAreaList : 3 rows, SkillAreaId 1..3, FilePath 3 distinct, paths exist 3/3 (exact case 1/3) + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3；00:06:51 close 被限流拒绝 -> 等最早一条 23:08:50+60 分钟 -> 00:08:55 close reason \"LXJ-628 class layout: new FLXJSkillAreaListRow USTRUCT for DT_SkillAreaList\" -> editor: closed / recorded close -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（00:09:16）-> EditorGuard.ps1 -Action restart（00:09:37 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 二十二张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_SkillAreaList rows=3）-> bash Tools/run_tests.sh -> completed=67 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 LingXuJie.SkillAreaList.Table 与 .Reader 均 Result={Success}，Assertion failed|Result={Fail} 0 行）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（新增 L174）；py Tools/preflight.py -> PREFLIGHT: ready"
-  },
-  "next_task": {
     "id": "LXJ-629",
     "file": "Docs/tasks/LXJ-629-guild-level.md",
-    "objective": "把 client/Resource/GuildLevel.bin 4 行裸整数冻结为 Assets/Data/GuildLevel.csv + guild_level_schema.json，导入 /Game/Data/DT_GuildLevel，新增只读 LXJGuildLevels::All()/FindByEntryId() 与 2 条测试；验收 --check GuildLevel : 4 rows, EntryId 1..4, Value 100000..1000000 (4 distinct, ascending True) + guild_level_rows=4，uepy PASS rows=4，run_tests 69/0，preflight ready"
+    "commit": "440a2a73",
+    "summary": "接入第二十三张权威表 client/Resource/GuildLevel.bin（CMHFile base 20040308，simple，源 45 B -> 解码 31 B，严格 UTF-8 重编码逐字节相等，4 行、每行 1 个裸十进制整数、无分隔符，CRLF x 3、无尾换行、无表头/空行/注释；源 sha256 b88fc3af86e32a96135a7efefd15920a5674c623eb262f7257f6030500fac6b3、解码 sha256 20b2415432aad060ee821fdedd51968fcf10482b0fed7a7ea89df73172bccac5；解码文本 100000\\r\\n300000\\r\\n500000\\r\\n1000000）：EntryId = 1-based 行号 1..4（源无 id 列），Value = 100000/300000/500000/1000000 4 个互异严格升序。client + lunaref_utf8（5141 文件、674031328 B）扫描 GuildLevel.bin 0 命中；GuildLevel 3 命中全在 GuildLevelUp UI 对话框（cScriptManager.cpp 的 CGuildLevelUpDialog/$GUILDLEVELUPDLG、cWindowManager.cpp/.h 的 CreateGuildLevelupDlg() 读 Data/Interface/Windows/GuildLevelUp.bin），不是本表消费方（not_interpreted）。冻结 Assets/Data/GuildLevel.csv（64 B，列 Name,EntryId,Value，行名=十进制 EntryId，sha256 137abece0c536d6227845b10ab2e52fab14124022c7565755c6f0903655b759a）、Assets/Data/guild_level_schema.json（3610 B，sha256 65d1a397e7a3c64be3f6f76632497454541d2dedc78147d543b18b1652cca221）、Assets/Data/authoritative_manifest.json 新增 guild_level 段（37242 B，sha256 d23102158d9eecef6d3733638e7fa3b27e3b0110ad572f982a8499bbc536b7ab）；导入官方 UDataTable /Game/Data/DT_GuildLevel（Content/Data/DT_GuildLevel.uasset 2580 B，FLXJGuildLevelRow : FTableRowBase，EntryId/Value）；新增只读 LXJGuildLevels::All()（按 EntryId 升序 4 条）/FindByEntryId(int32)，缺表只报一次错误；测试 69/69（新增 LingXuJie.GuildLevel.Table/.Reader 均 Success）。未接任何玩法/UI/公会系统。",
+    "verified": "py Tools/authoritative_tables.py --check -> GuildLevel : 4 rows, EntryId 1..4, Value 100000..1000000 (4 distinct, ascending True) + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3 guild_level_rows=4；00:15:19 --status 3 条 close（23:20:47/23:58:50/00:09:00）-> 最早一条+60=00:20:47 -> 00:20:55 editor_restart.py --action close reason \"LXJ-629 class layout: new FLXJGuildLevelRow USTRUCT for DT_GuildLevel\" -> editor: closed / recorded close（记录 00:20:59）-> bash Tools/build_all.sh --skip-level -> Result: Succeeded（00:21:15）-> Tools\\EditorGuard.ps1 -Action restart（00:21:35 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 二十三张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_GuildLevel rows=4）-> bash Tools/run_tests.sh -> completed=69 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 LingXuJie.GuildLevel.Table 与 .Reader 均 Result={Success}，Assertion failed|Result={Fail} 0 行）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading（hard 0, new errors 0, new warnings 0）；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（lessons 174）；py Tools/preflight.py -> PREFLIGHT: ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "同轮探针小表：GuildLevel.bin（4 行 100000/300000/500000/1000000，CRLF x 3）、TitanBreakList.bin（1 行 100，带尾 CRLF）"
+      "reason": "同轮探针小表：TitanBreakList.bin（1 行 100，带尾 CRLF；源 19 B -> 解码 5 B，base 20040308 simple，UTF-8）"
     },
     {
       "scope": "data_tables",
@@ -27,11 +23,11 @@
     },
     {
       "scope": "data_tables",
-      "reason": "消费方证据缺口：SkillAreaList 的 .bsad 加载方式/用途；GuildLevel 4 个门槛值用途；UniqueItemOptionList 的 Value/Flag/MixBase/Model 语义；SkillAreaList/SkillOptionList/GuildPointPlustimeList/Jobskill 等列语义——均未证，需要读取方证据"
+      "reason": "消费方证据缺口：GuildLevel 4 个整数的用途/单位；TitanBreakList 单值 100 用途；SkillAreaList 的 .bsad 加载方式；各表列语义——均未证"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把二十二张 DT_* 表接回原型玩法需另开卡并先立证据；当前只做只读访问层"
+      "reason": "把二十三张 DT_* 表接回原型玩法需另开卡并先立证据；当前只做只读访问层"
     },
     {
       "scope": "verification",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前任务 LXJ-629（in_progress）：接入 GuildLevel.bin；关编辑器只在 00:20:47 之后（限流 3/60 分钟，最早一条 23:20:47 + 60 分钟逐条滑出）；只做权威表数据层，不改原型玩法数值/关卡/HUD"
+  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin 1 行，或中等表）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 23:58:50 / 00:09:00 / 00:20:59 → 下一次解锁 = 最早一条 23:58:50 + 60 = 00:58:50（逐条滑出，不是最后一条 +60）"
 }

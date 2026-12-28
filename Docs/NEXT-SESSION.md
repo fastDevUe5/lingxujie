@@ -20322,3 +20322,37 @@ LXJ-628 完成：第二十二张权威表接进数据层（工作提交 `108d639
 - 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 两解有歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
 - 消费方证据缺口（需研究区新发现）：SkillAreaList 的 `.bsad` 加载方式/用途；GuildLevel 4 个门槛值的用途；UniqueItemOptionList 的 14 个 Value/Flag/MixBase/Model 语义；各表列语义与单位。
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+
+## 671. LXJ-629 完成：GuildLevel.bin → DT_GuildLevel（4 行裸整数；测试 69/69）（2026-12-29）
+
+## 做到哪
+
+LXJ-629 完成：第二十三张权威表接进数据层（工作提交 `440a2a73`，指针提交见本交接）——`client/Resource/GuildLevel.bin` → `DT_GuildLevel`。
+
+- 源：`client/Resource/GuildLevel.bin`（CMHFile base `20040308`，mode simple，源 45 B → 解码 31 B，严格 UTF-8 重编码逐字节相等，4 行、每行 1 个**裸十进制整数**、无分隔符，CRLF × 3、无尾换行、无表头/空行/注释）。源 sha256 `b88fc3af86e32a96135a7efefd15920a5674c623eb262f7257f6030500fac6b3`，解码 sha256 `20b2415432aad060ee821fdedd51968fcf10482b0fed7a7ea89df73172bccac5`；解码文本 `100000\r\n300000\r\n500000\r\n1000000`。
+- 4 行（字面命名，含义 `not_interpreted`）：`EntryId`（1-based 行号 1..4，源无 id 列）、`Value`（100000 / 300000 / 500000 / 1000000，4 个互异、严格升序）。
+- 消费方与交叉：client + `lunaref_utf8`（5141 文件、674031328 B）扫描 `GuildLevel.bin` **0 命中**；`GuildLevel` 3 命中全在 `GuildLevelUp` UI 对话框（`cScriptManager.cpp` 的 `CGuildLevelUpDialog` / `$GUILDLEVELUPDLG`、`cWindowManager.cpp/.h` 的 `CreateGuildLevelupDlg()` 读 `Data/Interface/Windows/GuildLevelUp.bin`）——**不是 `Resource/GuildLevel.bin` 的消费方**；本表无读取方证据。
+- 冻结产物：`Assets/Data/GuildLevel.csv`（64 B，列 `Name,EntryId,Value`，行名=十进制 EntryId，sha256 `137abece0c536d6227845b10ab2e52fab14124022c7565755c6f0903655b759a`）、`Assets/Data/guild_level_schema.json`（3610 B，2 列证据 + 4 行明细 + `not_interpreted` + 交叉引用 + provenance，sha256 `65d1a397e7a3c64be3f6f76632497454541d2dedc78147d543b18b1652cca221`）、`Assets/Data/authoritative_manifest.json` 新增 `guild_level` 段（37242 B，sha256 `d23102158d9eecef6d3733638e7fa3b27e3b0110ad572f982a8499bbc536b7ab`）。
+- 官方资产：`/Game/Data/DT_GuildLevel`（`Content/Data/DT_GuildLevel.uasset` 2580 B，4 行；行结构 `FLXJGuildLevelRow : FTableRowBase`，`EntryId`、`Value`）。
+- C++：`Source/LingXuJie/LXJGuildLevelTable.h`、`LXJGuildLevel.h/.cpp` 只读访问 `LXJGuildLevels::All()`（按 EntryId 升序 4 条）/`FindByEntryId(int32)`；缺表只报一次错误。未接任何玩法/UI/公会系统。
+- 测试：`LingXuJie.GuildLevel.Table` 与 `LingXuJie.GuildLevel.Reader` 两条（4 锚点行逐字段；行名=EntryId、互异/范围/严格升序；`All()` 4 条 + 排序 + 查找命中/未命中 0/5/-1）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `GuildLevel : 4 rows, EntryId 1..4, Value 100000..1000000 (4 distinct, ascending True)`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3 guild_level_rows=4`。
+- 00:15:19 `editor_restart.py --status` 显示 3 条 close（23:20:47 / 23:58:50 / 00:09:00），最早一条 + 60 分钟 = 00:20:47；等到 00:20:55 再 `editor_restart.py --action close` → `editor: closed` / `recorded close`（记录时间 00:20:59）→ `build_all.sh --skip-level` `Result: Succeeded`（00:21:15）→ EditorGuard restart（00:21:35 MCP listening）→ SetupLayout `layout applied` → `uepy.sh Tools/authoritative_tables.py` 二十三张表全 PASS（含 `DT_GuildLevel rows=4`）。
+- `bash Tools/run_tests.sh` → `completed=69 failed=0 / ALL TESTS PASSED`（`Saved/Logs/tests.log` 中 `LingXuJie.GuildLevel.Table` 与 `.Reader` 均 `Result={Success}`，`Assertion failed|Result={Fail}` 0 行）。
+- 门禁：`log_scan.sh` `RESULT: 0 problem(s) worth reading`；`audit_tooling.sh` `RESULT: clean`；`audit_data.py` `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` `class register is up to date`；`retro.py check` `RESULT: OK`；`preflight.py` `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-629-guild-level.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入二十三张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-629 覆盖与盲区 (81)–(85)，并补齐 LXJ-628 漏的 SkillAreaList 产物行）、`Docs/tasks/LXJ-629-guild-level.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：无测试失败/锚点错误。限流窗口仍是逐条滑出（3 条 close：23:58:50 / 00:09:00 / 00:20:59 → 下一次解锁 = 23:58:50 + 60 = 00:58:50）。文档里 LXJ-628 漏记了 `SkillAreaList.csv`/`skill_area_list_schema.json`/`DT_SkillAreaList.uasset` 产物清单，本卡一并补上。另：`Docs/AUTHORITATIVE-TABLES.md` 第 66 行产物清单用长行，apply_patch 对超长行匹配失败，改用临时脚本做精确字符串替换（已核对每处 match count=1）。
+- 盲区：`GuildLevel.bin` 无消费方源码/文档（扫描 0 命中；3 个 `GuildLevel` 命中只是 `GuildLevelUp` UI 对话框）；4 个整数含义（是否公会等级门槛）、单位、消费方均未证、只登记 `not_interpreted`；`EntryId` 是 1-based 行号不是源字段；未接入玩法/UI/公会系统；未重烤 Shipping、未跑 PIE（无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 同轮探针小表：`TitanBreakList.bin`（1 行 100，带尾 CRLF）。
+- 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 两解有歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：GuildLevel 4 个门槛值用途；TitanBreakList 单值 100 用途；SkillAreaList 的 `.bsad` 加载方式/用途；各表列语义与单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
