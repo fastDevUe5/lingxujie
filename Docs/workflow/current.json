@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
+  "status": "done",
   "phase": "data_tables: MonsterInfoInMap -> DT_MonsterInMap (14 rows)",
   "last_completed": {
-    "id": "LXJ-609",
-    "file": "Docs/tasks/LXJ-609-monster-table.md",
-    "commit": "d577b8d",
-    "summary": "接入第三张权威表 MonsterList.bin -> Assets/Data/Monster.csv + monster_schema.json + /Game/Data/DT_Monster（659 行，8 个有证据列）；新增 FLXJMonsterRow 与 LXJMonsters 读表、ALXJMonster.MonsterId（默认 0）+ GetMonsterDisplayName()（0/缺表 -> MONSTER 占位名）；原型数值/外观未改；测试 29/29。",
-    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... monster_rows=659；bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=29 failed=0 ALL TESTS PASSED（新增 Monsters.Table/.Reader/.DisplayName）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-610",
     "file": "Docs/tasks/LXJ-610-monster-in-map-table.md",
-    "objective": "把 Client/MonsterInfoInMap.bin（14 行 CP949）接入 Assets/Data/MonsterInMap.csv + monster_in_map_schema.json + /Game/Data/DT_MonsterInMap，新增 FLXJMonsterInMapRow 与 LXJMonsterInMap 读表；MapId/MapName 为解码值，RangeMin/RangeMax 仅按 inferred 级登记，不接入玩法。"
+    "commit": "d9fadd1",
+    "summary": "接入第四张权威表 Client/MonsterInfoInMap.bin -> Assets/Data/MonsterInMap.csv + monster_in_map_schema.json + /Game/Data/DT_MonsterInMap（14 行，MapId/MapName 解码，RangeMin/RangeMax 标 inferred 未接玩法）；新增 FLXJMonsterInMapRow 与 LXJMonsterInMap::All()/FindMap(int32)；修 unity build 同名匿名函数冲突（L168）；未改原型数值/关卡/HUD；测试 31/31。",
+    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... monster_in_map_rows=14 且 MonsterInMap : 14 rows, MapId 2..70, RangeMin/Max 29..84；bash Tools/uepy.sh Tools/authoritative_tables.py -> 四条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_MonsterInMap rows=14）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=31 failed=0 ALL TESTS PASSED（新增 MonsterInMap.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "MonsterInfoInMap.bin（14 行 CP949，地图->等级范围）是 monster 域下一张最小可验表；列少、可逐行断证据"
+      "reason": "SkillList.bin（1907 行 x 151 列 GBK）是怪物技能引用（Skill1/Skill2 572/572 命中）与职业技能表的共同目标；先证列语义再接技能"
     },
     {
       "scope": "data_tables",
-      "reason": "SkillList.bin（1907 行 x 151 列 GBK）先证列语义再接技能；L001.chx 等模型可由 ChxName 追"
+      "reason": "其余已解码小表（JobSkillList 2x44、SkillOptionList 27、Jobskill 13x14、TitanList/TitanRule 等）按证据等级逐张评估是否可最小可验收口"
     },
     {
       "scope": "verification",
@@ -31,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器当前运行中（15:36:54 起，已套用 SetupLayout，MCP 8000 在线）；本轮只做权威表数据层（MonsterList -> DT_Monster），未改原型玩法数值/Canvas HUD/关卡/owner 存档，未重烤 Shipping。"
+  "owner_instruction": "编辑器当前运行中（15:53:21 起，已套用 SetupLayout，MCP 8000 在线）；本轮只做权威表数据层（MonsterInfoInMap -> DT_MonsterInMap），未改原型玩法数值/Canvas HUD/关卡/owner 存档，未重烤 Shipping；RangeMin/RangeMax 仍为 inferred 未接入玩法。"
 }

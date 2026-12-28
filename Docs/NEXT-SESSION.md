@@ -19574,3 +19574,44 @@ bash Tools/run_tests.sh
 - `data_tables`：`MonsterInfoInMap.bin`（14 行 CP949，地图→等级范围）作为下一张候选；其后 `SkillList.bin`（1907×151 GBK）先证列语义再接技能。
 - 原型怪物接入客户端模型/技能/特效（`MonsterId` 已经有，`ChxName`/`Skill1/Skill2`/`.beff` 已进表）需另开卡。
 - `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。
+
+## 652. LXJ-610 完成：MonsterInfoInMap.bin -> DT_MonsterInMap（14 行；测试 31/31）（2026-12-28）
+
+## 652. LXJ-610 完成：MonsterInfoInMap.bin -> DT_MonsterInMap（14 行；测试 31/31）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-610-monster-in-map-table.md`（data_tables，基线 `dac1d2c`）。
+- `Tools/authoritative_tables.py` 新增 `IN_MAP_*` 常量、`load_monster_in_map()`（`client/Resource/Client/MonsterInfoInMap.bin`，base `20040308` simple，源 267 B / 解码 253 B，严格 CP949，14 行 × 3 个 `\t` 字段；断言 MapId 唯一 2..70、名非空、字段 2 恰 2 个整数且 lo≤hi、14 个 MapId 全部命中 `Map/<id>.ttb` + `Map/Map<id>.bmhm`；按 MapId 升序）、`render_monster_in_map_csv`、`render_monster_in_map_schema`、`import_monster_in_map_table`；manifest 增加 `monster_in_map` 段；`--check` 重算 9 个输出；`status_line` 末段 `monster_in_map_rows=14`。
+- 数据：`Assets/Data/MonsterInMap.csv`（表头 `Name,MapId,MapName,RangeMin,RangeMax`，行名=十进制 MapId，14 行，369 B）、`Assets/Data/monster_in_map_schema.json`（3050 B）、`Assets/Data/authoritative_manifest.json` 的 `monster_in_map` 段。资产 `/Game/Data/DT_MonsterInMap`（`Content/Data/DT_MonsterInMap.uasset` 4448 B，不在 git）。
+- C++：新增 `Source/LingXuJie/LXJMonsterInMapTable.h`（`FLXJMonsterInMapRow : public FTableRowBase`：`int32 MapId`、`FString MapName`、`int32 RangeMin/RangeMax`）、`Source/LingXuJie/LXJMonsterInMap.h/.cpp`（`FLXJMonsterInMapDef` + `LXJMonsterInMap::All()`/`FindMap(int32)`，懒加载 `/Game/Data/DT_MonsterInMap.DT_MonsterInMap`，缺表只记一次 `LogTemp Error` 并返回空/`nullptr`）、`Source/LingXuJie/Private/Tests/LXJMonsterInMapTests.cpp`（`LingXuJie.MonsterInMap.Table` 14 行 + 14 锚点行逐字段 + 全表 lo≤hi；`LingXuJie.MonsterInMap.Reader`：`All().Num()==14`、`FindMap(18)` 돈황 80/84、`FindMap(9)` 막고굴입구 35/42、17/0/99999→`nullptr`）。
+- 列证据：`MapId`（measured，14/14 命中地图资源）、`MapName`（decoded，CP949 韩文原名）、`RangeMin/RangeMax`（**inferred**，字段 2 的「较小 较大」两个整数，候选等级区间但无源码证据，**不接入任何玩法**）。17 号图（原型兰州）不在表内。
+- 修构建：第一次 `build_all.sh --skip-level` 报 `error C2556/C2371: BuildCatalog/Catalog 重定义`（unity build 把 `LXJItems.cpp`/`LXJMonsters.cpp`/`LXJMonsterInMap.cpp` 放进同一翻译单元，匿名命名空间同名函数撞）；`LXJMonsters.cpp` 改 `MakeMonsterDef`/`BuildMonsterCatalog`/`MonsterCatalog`，`LXJMonsterInMap.cpp` 改 `MakeMonsterInMapDef`/`BuildMonsterInMapCatalog`/`MonsterInMapCatalog`；教训 L168（enforced）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md`（结论四张表、复现、产物、新增 `### MonsterInMap` 节、未接入表行、覆盖与盲区）、报告 `Docs/reports/LXJ-610-monster-in-map-table.md`。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# MonsterInMap : 14 rows, MapId 2..70, RangeMin/Max 29..84
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+
+bash Tools/run_tests.sh
+# completed=31 failed=0 / ALL TESTS PASSED
+```
+
+- 类布局变化（新 `FLXJMonsterInMapRow` USTRUCT）按硬约束 2b：15:51:39 `py Tools/editor_restart.py --action close --reason "LXJ-610 class layout: new FLXJMonsterInMapRow USTRUCT for DT_MonsterInMap"`（等 15:51:35 窗口清零后执行，状态 2/3）→ `bash Tools/build_all.sh --skip-level` 第一次失败（C2556/C2371，见上）→ 改名后 `Result: Succeeded`（`module: 15:52:30`）→ 导入前 `run_tests.sh` 得 `completed=31 failed=2`（`LingXuJie.MonsterInMap.Reader`/`.Table` 因 DT_MonsterInMap 尚不存在，属预期）→ `EditorGuard.ps1 -Action restart`（MCP 8000 就绪 15:53:21）+ `SetupLayout.ps1` → `uepy.sh` 四条 PASS → `run_tests.sh` 得 `completed=31 failed=0`、`[15:54:33] ALL TESTS PASSED`。
+- 门禁：`log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`preflight.py` → `PREFLIGHT: ready`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`。
+- 证据覆盖：容器解码 + 14 行原文逐字段 + 14/14 地图资源存在性 + CP949 对照 + `LXJMonsterInMap` 读表/查找 + `DT_MonsterInMap` 资产逐值。盲区：`RangeMin/RangeMax` 语义未证（inferred，未接玩法）；地图名未本地化；17 号图不在表内；未 Shipping 打包、未 PIE 截图（本卡无视觉改动）。
+
+### 下一步
+
+- `data_tables`：`SkillList.bin`（1907 行 × 151 列 GBK）先证列语义再接技能；先找读取方证据或更强的数值规律。
+- 原型怪物接入客户端模型/技能/特效（`MonsterId`/`ChxName`/`Skill1/Skill2`/`.beff` 已进表，`DT_MonsterInMap` 已可读）需另开卡。
+- `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。
