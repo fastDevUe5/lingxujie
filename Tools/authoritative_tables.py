@@ -1530,6 +1530,42 @@ INS_DG_RANK_NOT_INTERPRETED = (
 )
 
 
+FULL_MOON_RATE_SOURCE = "Resource/FullMoonRate.bin"
+FULL_MOON_RATE_ROWS = 3
+FULL_MOON_RATE_SOURCE_LINES = 3
+FULL_MOON_RATE_TABLE_NAME = "DT_FullMoonRate"
+FULL_MOON_RATE_TABLE_PATH = "%s/%s" % (TABLE_DIR, FULL_MOON_RATE_TABLE_NAME)
+FULL_MOON_RATE_CSV = os.path.join(DATA_DIR, "FullMoonRate.csv")
+FULL_MOON_RATE_SCHEMA_PATH = os.path.join(DATA_DIR, "full_moon_rate_schema.json")
+FULL_MOON_RATE_CSV_COLUMNS = ("Name", "Key", "Value")
+FULL_MOON_RATE_ENCODING = "utf-8"
+FULL_MOON_RATE_VERSION_BASE = 20150413
+FULL_MOON_RATE_MODE = "aes-256-ecb-zero-key"
+FULL_MOON_RATE_VALUES = (
+    ("DUN", 0),
+    ("CHINESECAKE", 60),
+    ("NOTHING", 40),
+)
+FULL_MOON_RATE_FIELDS = (
+    ("Key", "first tab token, leading # stripped", "measured",
+     "DUN / CHINESECAKE / NOTHING, 3 distinct; also the row name; meaning NOT interpreted"),
+    ("Value", "last tab token", "measured",
+     "0 / 60 / 40 as bare canonical decimal integers; unit and meaning NOT interpreted"),
+)
+FULL_MOON_RATE_NOT_INTERPRETED = (
+    "the runtime meaning of Key (DUN / CHINESECAKE / NOTHING) is not stated anywhere in the "
+    "source; whether DUN means a dungeon, CHINESECAKE a mooncake event and NOTHING the no-event "
+    "state is a hypothesis",
+    "the runtime meaning and unit of Value (0 / 60 / 40) is not stated anywhere in the source; "
+    "whether it is a percentage, rate, weight or duration is a hypothesis",
+    "row 1 carries an empty tab token between the key and the value (#DUN<TAB><TAB>0) while rows "
+    "2-3 have a single tab; whether the empty token is a reserved field is NOT proven",
+    "no decompiled source or client binary reference to FullMoonRate was found (client + "
+    "lunaref scan of 5147 files / 2525423033 B: 0 hits for FullMoonRate/FullMoon/FULLMOON/"
+    "CHINESECAKE/NOTHING), so no consumer is wired to this table",
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -4894,6 +4930,105 @@ def load_ins_dg_rank():
     return rows, provenance, stats
 
 
+def load_full_moon_rate():
+    """Decode Resource/FullMoonRate.bin (CMHFile 20150413 aes-256-ecb-zero-key, strict UTF-8).
+
+    3 lines: '#DUN<TAB><TAB>0', '#CHINESECAKE<TAB>60', '#NOTHING<TAB>40'; CRLF x 2, no trailing
+    newline, no header or blank line.  Key is the first tab token with its leading '#' removed;
+    Value is the last tab token as a bare canonical integer.  Row 1 has one empty middle token
+    between two tabs; rows 2-3 have a single tab.  Returns [(key, value), ...] in source order
+    plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", FULL_MOON_RATE_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (FULL_MOON_RATE_SOURCE, record["reason"]))
+    if record.get("mode") != FULL_MOON_RATE_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (FULL_MOON_RATE_SOURCE, record.get("mode"), FULL_MOON_RATE_MODE))
+    if record.get("version_base") != FULL_MOON_RATE_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (FULL_MOON_RATE_SOURCE, record.get("version_base"),
+                            FULL_MOON_RATE_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(FULL_MOON_RATE_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (FULL_MOON_RATE_SOURCE, FULL_MOON_RATE_ENCODING, exc))
+    if text.encode(FULL_MOON_RATE_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % FULL_MOON_RATE_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % FULL_MOON_RATE_SOURCE)
+    if text.count("\r\n") != FULL_MOON_RATE_SOURCE_LINES - 1 or \
+            text.count("\n") != FULL_MOON_RATE_SOURCE_LINES - 1 or \
+            text.count("\r") != FULL_MOON_RATE_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % FULL_MOON_RATE_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != FULL_MOON_RATE_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (FULL_MOON_RATE_SOURCE, len(lines), FULL_MOON_RATE_SOURCE_LINES))
+    rows = []
+    empty_token_rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) not in (2, 3):
+            raise TableError("%s: line %d has %d tab tokens (expected 2 or 3): %r"
+                             % (FULL_MOON_RATE_SOURCE, number, len(parts), line))
+        if len(parts) == 3:
+            if parts[1] != "":
+                raise TableError("%s: line %d has a non-empty middle token: %r"
+                                 % (FULL_MOON_RATE_SOURCE, number, line))
+            empty_token_rows.append(number)
+        head = parts[0]
+        if not head.startswith("#") or len(head) < 2 or head != "#" + head[1:].strip():
+            raise TableError("%s: line %d key token is not a bare #directive: %r"
+                             % (FULL_MOON_RATE_SOURCE, number, head))
+        key = head[1:]
+        value = parts[-1]
+        if " " in key or " " in value or not _is_plain_integer_literal(value) or \
+                str(int(value)) != value:
+            raise TableError("%s: line %d is not #key<TAB>[<TAB>]canonical-int: %r"
+                             % (FULL_MOON_RATE_SOURCE, number, line))
+        rows.append((key, int(value)))
+    if tuple(rows) != FULL_MOON_RATE_VALUES:
+        raise TableError("%s: rows %r != measured %r"
+                         % (FULL_MOON_RATE_SOURCE, tuple(rows), FULL_MOON_RATE_VALUES))
+    if empty_token_rows != [1]:
+        raise TableError("%s: empty middle token rows %r != [1]"
+                         % (FULL_MOON_RATE_SOURCE, empty_token_rows))
+    keys = [row[0] for row in rows]
+    if len(set(keys)) != len(keys):
+        raise TableError("%s: keys are not distinct: %r" % (FULL_MOON_RATE_SOURCE, keys))
+    values = [row[1] for row in rows]
+    provenance = {
+        "source": FULL_MOON_RATE_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": FULL_MOON_RATE_ENCODING,
+        "source_lines": FULL_MOON_RATE_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+        "empty_token_rows": list(empty_token_rows),
+    }
+    stats = {
+        "key_distinct": len(set(keys)),
+        "value_min": min(values),
+        "value_max": max(values),
+        "value_distinct": len(set(values)),
+        "empty_token_rows": list(empty_token_rows),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -6335,6 +6470,66 @@ def render_ins_dg_rank_schema(ins_dg_ranks, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_full_moon_rate_csv(full_moon_rates):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(FULL_MOON_RATE_CSV_COLUMNS)
+    for key, value in full_moon_rates:
+        # Column 0 is the row name (Key): LXJFullMoonRates::FindByKey uses FName("DUN")...
+        writer.writerow([key, key, str(value)])
+    return stream.getvalue()
+
+
+def render_full_moon_rate_schema(full_moon_rates, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in FULL_MOON_RATE_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "full moon rate rows from the fixed CN2025 client (LXJ-632)",
+        "asset_path": FULL_MOON_RATE_TABLE_PATH,
+        "csv": "Assets/Data/FullMoonRate.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(FULL_MOON_RATE_CSV_COLUMNS),
+        "row_name": "Key (leading # stripped)",
+        "source_lines": FULL_MOON_RATE_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": FULL_MOON_RATE_ROWS,
+                          "field_separator": "tab",
+                          "encoding": FULL_MOON_RATE_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "decode_mode": FULL_MOON_RATE_MODE,
+                          "empty_token_rows": list(stats["empty_token_rows"])},
+        "rows": len(full_moon_rates),
+        "key_distinct": stats["key_distinct"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "value_distinct": stats["value_distinct"],
+        "rows_detail": [{"row": key, "key": key, "value": value}
+                        for key, value in full_moon_rates],
+        "note": ("FullMoonRate.bin is a CMHFile version_base 20150413 record decoded with the "
+                 "aes-256-ecb-zero-key mode (62 B -> 37 B, strict UTF-8): 3 lines, CRLF x 2 "
+                 "with no trailing newline, no header or blank line. Each line is a #directive "
+                 "key, an optional empty tab token, then a bare canonical decimal integer: "
+                 "#DUN<TAB><TAB>0, #CHINESECAKE<TAB>60, #NOTHING<TAB>40. Key is the directive "
+                 "without the leading # (also the row name) and Value is the integer. The "
+                 "meaning and unit of both are NOT proven and the table is not consumed by "
+                 "gameplay."),
+        "cross_reference": {
+            "note": ("text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) "
+                     "for FullMoonRate/FullMoon/FULLMOON/CHINESECAKE/NOTHING returned 0 hits; "
+                     "no consumer was found"),
+            "hits": 0,
+            "files_scanned": 5147,
+            "bytes_scanned": 2525423033,
+        },
+        "fields": fields,
+        "not_interpreted": list(FULL_MOON_RATE_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6370,7 +6565,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     guild_level_csv_text, guild_level_schema_text, quest_regens,
                     quest_regen_provenance, quest_regen_csv_text, quest_regen_schema_text,
                     ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_csv_text,
-                    ins_dg_rank_schema_text):
+                    ins_dg_rank_schema_text, full_moon_rates, full_moon_rate_provenance,
+                    full_moon_rate_csv_text, full_moon_rate_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -6384,7 +6580,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix "
                   "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
                   "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
-                  "and quest regen rows (LXJ-630)"),
+                  "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
+                  "and full moon rate rows (LXJ-632)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -6885,6 +7082,26 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": ins_dg_rank_provenance,
         },
+        "full_moon_rate": {
+            "asset_path": FULL_MOON_RATE_TABLE_PATH,
+            "csv": "Assets/Data/FullMoonRate.csv",
+            "csv_sha256": sha256_bytes(full_moon_rate_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/full_moon_rate_schema.json",
+            "schema_sha256": sha256_bytes(full_moon_rate_schema_text.encode("utf-8")),
+            "columns": list(FULL_MOON_RATE_CSV_COLUMNS),
+            "rows": len(full_moon_rates),
+            "keys": [key for key, _ in full_moon_rates],
+            "values": [value for _, value in full_moon_rates],
+            "value_min": min(value for _, value in full_moon_rates),
+            "value_max": max(value for _, value in full_moon_rates),
+            "note": ("Key/Value are the client's literal FullMoonRate.bin tab tokens (strict "
+                     "UTF-8, 62 B -> 37 B, aes-256-ecb-zero-key, 3 lines, CRLF x 2 with no "
+                     "trailing newline; row name = Key without the leading #): #DUN 0, "
+                     "#CHINESECAKE 60, #NOTHING 40; row 1 has an empty middle tab token; the "
+                     "meaning, unit and any consumer are NOT proven and the table is not "
+                     "consumed by gameplay."),
+            "provenance": full_moon_rate_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -7005,6 +7222,11 @@ def build_outputs():
     ins_dg_rank_csv_text = render_ins_dg_rank_csv(ins_dg_ranks)
     ins_dg_rank_schema_text = render_ins_dg_rank_schema(
         ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_csv_text, ins_dg_rank_stats)
+    full_moon_rates, full_moon_rate_provenance, full_moon_rate_stats = load_full_moon_rate()
+    full_moon_rate_csv_text = render_full_moon_rate_csv(full_moon_rates)
+    full_moon_rate_schema_text = render_full_moon_rate_schema(
+        full_moon_rates, full_moon_rate_provenance, full_moon_rate_csv_text,
+        full_moon_rate_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7042,7 +7264,9 @@ def build_outputs():
                                guild_level_schema_text, quest_regens, quest_regen_provenance,
                                quest_regen_csv_text, quest_regen_schema_text, ins_dg_ranks,
                                ins_dg_rank_provenance, ins_dg_rank_csv_text,
-                               ins_dg_rank_schema_text)
+                               ins_dg_rank_schema_text, full_moon_rates,
+                               full_moon_rate_provenance, full_moon_rate_csv_text,
+                               full_moon_rate_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -7094,6 +7318,8 @@ def build_outputs():
         QUEST_REGEN_SCHEMA_PATH: quest_regen_schema_text,
         INS_DG_RANK_CSV: ins_dg_rank_csv_text,
         INS_DG_RANK_SCHEMA_PATH: ins_dg_rank_schema_text,
+        FULL_MOON_RATE_CSV: full_moon_rate_csv_text,
+        FULL_MOON_RATE_SCHEMA_PATH: full_moon_rate_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7101,7 +7327,7 @@ def build_outputs():
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-            manifest)
+            full_moon_rates, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7109,7 +7335,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                quest_regens, ins_dg_ranks):
+                quest_regens, ins_dg_ranks, full_moon_rates):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -7119,7 +7345,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
-            " ins_dg_rank_rows=%d"
+            " ins_dg_rank_rows=%d fullmoon_rate_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -7127,7 +7353,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
-               len(guild_levels), len(quest_regens), len(ins_dg_ranks)))
+               len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates)))
 
 
 def write_outputs(outputs):
@@ -7144,7 +7370,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
-                  ins_dg_ranks):
+                  ins_dg_ranks, full_moon_rates):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -7399,12 +7625,17 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(set(row[1:] for row in ins_dg_ranks)),
             "/".join(str(row[0]) for row in ins_dg_ranks
                      if row[1:] == ins_dg_ranks[0][1:])))
+    fmr_keys = [key for key, _ in full_moon_rates]
+    fmr_values = [value for _, value in full_moon_rates]
+    log("FullMoonRate : %d rows, Key %s, Value %s" % (
+        len(full_moon_rates), "/".join(fmr_keys),
+        "/".join(str(value) for value in fmr_values)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                    quest_regens, ins_dg_ranks))
+                    quest_regens, ins_dg_ranks, full_moon_rates))
     return 0
 
 
@@ -8008,6 +8239,30 @@ def import_ins_dg_rank_table():
     return 0
 
 
+def import_full_moon_rate_table():
+    struct = unreal.LXJFullMoonRateRow.static_struct()
+    row_names, error = _fill_table(FULL_MOON_RATE_TABLE_NAME, FULL_MOON_RATE_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != FULL_MOON_RATE_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (FULL_MOON_RATE_TABLE_PATH, len(row_names), FULL_MOON_RATE_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("DUN", "CHINESECAKE", "NOTHING"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (FULL_MOON_RATE_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (FULL_MOON_RATE_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8015,7 +8270,7 @@ def main(argv):
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-     _manifest) = build_outputs()
+     full_moon_rates, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -8023,18 +8278,18 @@ def main(argv):
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
-                             guild_levels, quest_regens, ins_dg_ranks)
+                             guild_levels, quest_regens, ins_dg_ranks, full_moon_rates)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
-                    guild_levels, quest_regens, ins_dg_ranks))
+                    guild_levels, quest_regens, ins_dg_ranks, full_moon_rates))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -8043,7 +8298,7 @@ def main(argv):
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
                SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
-               INS_DG_RANK_TABLE_PATH))
+               INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -8117,7 +8372,10 @@ def main(argv):
     code = import_quest_regen_table()
     if code:
         return code
-    return import_ins_dg_rank_table()
+    code = import_ins_dg_rank_table()
+    if code:
+        return code
+    return import_full_moon_rate_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

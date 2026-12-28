@@ -2448,5 +2448,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L176",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "UE 的 FString operator== 与 UDataTable/FName 行查找默认忽略大小写：断言大小写敏感须用 Equals(ESearchCase::CaseSensitive)",
+    "evidence": "LXJ-632: run_tests 首跑 completed=75 failed=2；Saved/Logs/tests.log: Expected 'Key dun is not a row' to be null [LXJFullMoonRateTests.cpp(135)] 与 Expected 'Key dun is not a row' to be 0, but it was 1 [LXJFullMoonRateTests.cpp(87)]；因 FString::operator== 默认忽略大小写、UDataTable::FindRow 走 FName（忽略大小写）",
+    "rule": "在 UE 代码/测试里声明大小写敏感比较时显式写 Equals(..., ESearchCase::CaseSensitive)；不要断言 UDataTable 的 FindRow(FName) 大小写敏感（引擎语义忽略大小写），精确大小写只能对存储的 FString/行名 ToString 用 Equals(CaseSensitive) 断言",
+    "check": "grep -n 'Equals(Key, ESearchCase::CaseSensitive)' Source/LingXuJie/LXJFullMoonRate.cpp -> 1 命中",
+    "repro": "bash Tools/run_tests.sh -> completed=75 failed=0 / ALL TESTS PASSED (修复后)",
+    "second_check": "Source/LingXuJie/Private/Tests/LXJFullMoonRateTests.cpp 用 Equals(..., ESearchCase::CaseSensitive) 校验行名=Key 精确大小写，并删去对 FName 查找大小写敏感的断言",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

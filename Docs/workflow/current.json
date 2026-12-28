@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: InsDungeonScript/InsDGRankStandard.bin -> DT_InsDGRankStandard (LXJ-631): 9 rows x 9 int columns (EntryId + Value1..Value8), strict UTF-8, CRLF x 8 no trailing newline, tab separated, row name = decimal EntryId; every row V1<V2<V3<V4 and V5>V6>V7>V8; rows 6/7/8/9 equal row 1; no consumer source (InsDGRankStandard/InsDGRank 0 text hits across client + lunaref_utf8), not_interpreted",
+  "status": "in_progress",
+  "phase": "data_tables: FullMoonRate.bin -> DT_FullMoonRate (LXJ-632): CMHFile base 20150413, aes-256-ecb-zero-key, 62 B -> 37 B, strict UTF-8, 3 lines CRLF x 2 no trailing newline, row 1 \"#DUN<TAB><TAB>0\" (empty tab token), rows 2-3 single tab; Key/Value pairs; no consumer source (FullMoonRate/FullMoon/CHINESECAKE/NOTHING 0 hits), not_interpreted",
   "last_completed": {
     "id": "LXJ-631",
     "file": "Docs/tasks/LXJ-631-ins-dg-rank-standard.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十五张权威表 client/Resource/InsDungeonScript/InsDGRankStandard.bin（CMHFile base 20040308，simple，源 437 B -> 解码 423 B，严格 UTF-8 重编码逐字节相等）→ DT_InsDGRankStandard：9 行 × 9 个 tab 分隔整数（CRLF × 8，无尾换行，无表头），列 EntryId/Value1..Value8，行名 = 十进制 EntryId；EntryId 1..9 连续；每行 V1<V2<V3<V4 且 V5>V6>V7>V8；5 个不同值行，行 6/7/8/9 与行 1 完全等同；Value 60..3500000。管线：Tools/authoritative_tables.py 新增 INS_DG_RANK_* 常量块 + load_ins_dg_rank_standard + render_ins_dg_rank_csv + render_ins_dg_rank_standard_schema + manifest ins_dg_rank 段 + build_outputs/status_line/check_outputs/import_ins_dg_rank_standard_table/main。产物：Assets/Data/InsDGRankStandard.csv（503 B，sha256 c801368fead26501ce58aa5727b5255e77512f7d11c1fa436411033731230b9a）、Assets/Data/ins_dg_rank_standard_schema.json（7499 B，sha256 d02a9f298bcbda5dbaabd285c06625933434a52f29146a73c9ec7c669d95b019）、Assets/Data/authoritative_manifest.json（40781 B，sha256 8cc407c47bb3322f281f60789ce66b5259b9135d2eef4ff159a5c24dc29eda65）。C++：Source/LingXuJie/LXJInsDGRankStandardTable.h（FLXJInsDGRankStandardRow，9 个 int32）、LXJInsDGRankStandard.h/.cpp（LXJInsDGRankStandards::All()/FindByEntryId()，缺表报一次 Error，按 EntryId 升序）、Private/Tests/LXJInsDGRankStandardTests.cpp（LingXuJie.InsDGRankStandard.Table/.Reader，9 行全锚点逐字段）。首轮测试返工 1 次：render_ins_dg_rank_csv 漏写 EntryId 字段列（CSV 头 10 列、数据行只 9 字段），DataTable 导入静默左移，completed=73 failed=2；改成写 [十进制 EntryId, EntryId, Value1..Value8] 后重导，73/0；已加教训 L175。文档：Docs/AUTHORITATIVE-TABLES.md（已接入二十五张，覆盖/盲区 (91)-(97)）、Docs/reports/LXJ-631-ins-dg-rank-standard.md。",
     "verified": "py Tools/authoritative_tables.py --check -> InsDGRankStandard : 9 rows, EntryId 1..9, Value 60..3500000, distinct rows 5, rows equal to row1 1/6/7/8/9 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... ins_dg_rank_rows=9；01:09:13 --status 2 条 close（00:09:00 滑出）-> 01:09:15 editor_restart.py --action close reason \"LXJ-631 class layout: new FLXJInsDGRankStandardRow USTRUCT for DT_InsDGRankStandard\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（01:09:35，exit 0）-> Tools\\EditorGuard.ps1 -Action restart（01:09:55 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 25 张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_InsDGRankStandard rows=9；Content/Data/DT_InsDGRankStandard.uasset 4996 B）-> bash Tools/run_tests.sh -> completed=73 failed=0 / ALL TESTS PASSED（01:12:02；Saved/Logs/tests.log 中 LingXuJie.InsDGRankStandard.Table 与 .Reader 均 Result={Success}，Assertion failed|Result={Fail} 0 行）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（lessons 175）；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-632",
+    "file": "Docs/tasks/LXJ-632-full-moon-rate.md",
+    "objective": "把 FullMoonRate.bin 解码冻结为 FullMoonRate.csv + full_moon_rate_schema.json，导入 DT_FullMoonRate（FLXJFullMoonRateRow：Key/Value，3 行，行名=Key），并加只读 C++ 访问层 LXJFullMoonRates::All()/FindByKey() 与 2 条测试；不改玩法、不 Shipping；验收 --check PASS 含 fullmoon_rate_rows=3，uepy PASS DT_FullMoonRate rows=3，run_tests completed=75 failed=0，preflight ready"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin 1 行，或 SiegeWarMapInfo/FullMoonRate 等小表）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 00:20:59 / 00:59:06 / 01:09:15 → 下一次解锁 = 最早一条 00:20:59 + 60 = 01:20:59（逐条滑出，不是最后一条 +60）"
+  "owner_instruction": "当前进行中：LXJ-632（FullMoonRate.bin -> DT_FullMoonRate）。只做权威表数据层；新增 USTRUCT 需关编辑器重编：最近 close 00:20:59 / 00:59:06 / 01:09:15 → 解锁 = 00:20:59 + 60 = 01:20:59（逐条滑出）"
 }

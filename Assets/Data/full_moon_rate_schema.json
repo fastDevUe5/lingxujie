@@ -1,0 +1,90 @@
+{
+ "asset_path": "/Game/Data/DT_FullMoonRate",
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) for FullMoonRate/FullMoon/FULLMOON/CHINESECAKE/NOTHING returned 0 hits; no consumer was found"
+ },
+ "csv": "Assets/Data/FullMoonRate.csv",
+ "csv_columns": [
+  "Name",
+  "Key",
+  "Value"
+ ],
+ "csv_sha256": "17b5427275c1634e9223f14102ec7438a3be946e9ce043dad4cc69df4e1a1bde",
+ "fields": {
+  "Key": {
+   "column": "first tab token, leading # stripped",
+   "evidence": "measured",
+   "note": "DUN / CHINESECAKE / NOTHING, 3 distinct; also the row name; meaning NOT interpreted"
+  },
+  "Value": {
+   "column": "last tab token",
+   "evidence": "measured",
+   "note": "0 / 60 / 40 as bare canonical decimal integers; unit and meaning NOT interpreted"
+  }
+ },
+ "key_distinct": 3,
+ "not_interpreted": [
+  "the runtime meaning of Key (DUN / CHINESECAKE / NOTHING) is not stated anywhere in the source; whether DUN means a dungeon, CHINESECAKE a mooncake event and NOTHING the no-event state is a hypothesis",
+  "the runtime meaning and unit of Value (0 / 60 / 40) is not stated anywhere in the source; whether it is a percentage, rate, weight or duration is a hypothesis",
+  "row 1 carries an empty tab token between the key and the value (#DUN<TAB><TAB>0) while rows 2-3 have a single tab; whether the empty token is a reserved field is NOT proven",
+  "no decompiled source or client binary reference to FullMoonRate was found (client + lunaref scan of 5147 files / 2525423033 B: 0 hits for FullMoonRate/FullMoon/FULLMOON/CHINESECAKE/NOTHING), so no consumer is wired to this table"
+ ],
+ "note": "FullMoonRate.bin is a CMHFile version_base 20150413 record decoded with the aes-256-ecb-zero-key mode (62 B -> 37 B, strict UTF-8): 3 lines, CRLF x 2 with no trailing newline, no header or blank line. Each line is a #directive key, an optional empty tab token, then a bare canonical decimal integer: #DUN<TAB><TAB>0, #CHINESECAKE<TAB>60, #NOTHING<TAB>40. Key is the directive without the leading # (also the row name) and Value is the integer. The meaning and unit of both are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "decoded_bytes": 37,
+  "decoded_sha256": "ab314c5692a26928ec966b1ad54d81f96a8c8cec5b3d36e8b92dc356558787fb",
+  "empty_token_rows": [
+   1
+  ],
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/FullMoonRate.bin",
+  "source_lines": 3,
+  "source_sha256": "ce22ea67bd8e2e8d8ace9a5c62b7db6c943fcff8a85d59ca8dfe38c2331b43b9",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20150413
+ },
+ "row_name": "Key (leading # stripped)",
+ "rows": 3,
+ "rows_detail": [
+  {
+   "key": "DUN",
+   "row": "DUN",
+   "value": 0
+  },
+  {
+   "key": "CHINESECAKE",
+   "row": "CHINESECAKE",
+   "value": 60
+  },
+  {
+   "key": "NOTHING",
+   "row": "NOTHING",
+   "value": 40
+  }
+ ],
+ "schema_version": 1,
+ "scope": "full moon rate rows from the fixed CN2025 client (LXJ-632)",
+ "source_format": {
+  "data_lines": 3,
+  "decode_mode": "aes-256-ecb-zero-key",
+  "empty_token_rows": [
+   1
+  ],
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 3,
+ "value_distinct": 3,
+ "value_max": 60,
+ "value_min": 0
+}
