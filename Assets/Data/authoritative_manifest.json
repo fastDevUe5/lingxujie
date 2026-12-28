@@ -59,6 +59,36 @@
  },
  "level_max": 100,
  "level_min": 1,
+ "monsters": {
+  "asset_path": "/Game/Data/DT_Monster",
+  "columns": [
+   "Name",
+   "MonsterId",
+   "DisplayName",
+   "ChxName",
+   "Skill1",
+   "Skill2",
+   "HitEffect",
+   "Die2Effect",
+   "DieEffect"
+  ],
+  "csv": "Assets/Data/Monster.csv",
+  "csv_sha256": "eb215fda47c662d5b01fea74c2eacbca7f4bd0aab63e93b09c51383dedec8405",
+  "monster_id_max": 836,
+  "monster_id_min": 1,
+  "note": "DisplayName/ChxName/Skill1/Skill2/HitEffect/Die2Effect/DieEffect are the client's literal MonsterList columns 1/6/44/45/27/28/29; the other 71 columns (including the candidate level column 3 and stat-like columns 11/12/15/16/18-23) are NOT interpreted.",
+  "provenance": {
+   "decoded_bytes": 199067,
+   "decoded_sha256": "3c6999d5aa7e94e411cfef05201e790494fdef260e4ae24f8d34dcc76a49ac65",
+   "encoding": "gbk",
+   "source": "Resource/MonsterList.bin",
+   "source_sha256": "0638866fa2720614ba345137a60c24d339eecfc261d48cba58b7037b524a8f87",
+   "version_base": 20230131
+  },
+  "rows": 659,
+  "schema": "Assets/Data/monster_schema.json",
+  "schema_sha256": "e45c53c4c4f681ac7ad7fd06029d707e55f74f364f2b20ec2eff5e95cc816993"
+ },
  "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
  "provenance": {
   "decoded_bytes": 1294,
@@ -69,5 +99,5 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607) and item catalog (LXJ-608) from the fixed CN2025 client"
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608) and monster catalog (LXJ-609) from the fixed CN2025 client"
 }

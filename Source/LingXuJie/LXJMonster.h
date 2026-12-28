@@ -29,6 +29,18 @@ public:
 
 	ULXJHealthComponent* GetHealthComponent() const { return Health; }
 
+	/**
+	 * The display name of this monster (LXJ-609).  MonsterId binds the monster to its client
+	 * MonsterList row in /Game/Data/DT_Monster; when MonsterId is 0 or the row/table is missing the
+	 * prototype placeholder name "MONSTER" is returned.  The prototype numbers (health, damage,
+	 * experience, drops) stay prototype values: MonsterList does not expose them yet.
+	 */
+	FString GetMonsterDisplayName() const;
+
+	/** Client MonsterList id (row name in /Game/Data/DT_Monster); 0 = prototype monster, unbound. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "LingXuJie|Monster")
+	int32 MonsterId = 0;
+
 protected:
 	virtual void BeginPlay() override;
 

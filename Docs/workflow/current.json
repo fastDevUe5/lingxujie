@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: ItemList -> DT_Item (18075 rows)",
+  "status": "in_progress",
+  "phase": "data_tables: MonsterList -> DT_Monster (659 rows)",
   "last_completed": {
     "id": "LXJ-608",
     "file": "Docs/tasks/LXJ-608-item-table.md",
@@ -11,21 +11,12 @@
     "summary": "接入第二张权威表 ItemList.bin -> Assets/Data/Item.csv + item_schema.json + /Game/Data/DT_Item（18075 行）；新增 FLXJItemRow 与 LXJItems 读表（4 件装备绑定 11000/11800/23000/24000；spirit_stone 保留原型名）；测试 26/26。",
     "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... item_rows=18075；commandlet 导入 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=26 failed=0；preflight ready / log_scan 0 / audit_tooling clean / audit_data matches / harvest up to date"
   },
-  "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "data_tables",
-      "reason": "MonsterList.bin（659 行 × 79 列，GBK）列语义未证；先证 col6 .chx 模型等列再接入 DT_Monster"
-    },
-    {
-      "scope": "data_tables",
-      "reason": "MonsterInfoInMap.bin（14 行：地图 id、名称、等级范围）可接地图/怪物等级配置"
-    },
-    {
-      "scope": "verification",
-      "reason": "重烤 Shipping + 启动器复拍（LXJ-606/607/608 均未重烤）"
-    }
-  ],
+  "next_task": {
+    "id": "LXJ-609",
+    "file": "Docs/tasks/LXJ-609-monster-table.md",
+    "objective": "把固定 CN2025 客户端 MonsterList.bin（659 行 × 79 列，GBK）接入为 Assets/Data/Monster.csv + monster_schema.json + /Game/Data/DT_Monster（只收 8 个有证据的列），新增 LXJMonsterTable.h / LXJMonsters 读表与 ALXJMonster.MonsterId + GetMonsterDisplayName()，测试全绿。"
+  },
+  "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "编辑器正在运行（重启后已套用 SetupLayout，编辑器 0,0 1494x864 不变）；本次只做编辑器内测试与资产导入验证，未重烤 Shipping、未动 owner 存档与 Saved/SaveGames。工作提交与指针见下方 commit；完整证据见 NEXT-SESSION 第 649 节与 Docs/reports/LXJ-607-authoritative-tables.md。"
+  "owner_instruction": "编辑器正在运行（pid 14560，重启后已套用 SetupLayout）；本轮只做权威表数据层接入，不改原型玩法数值、不改 Canvas HUD、不重烤 Shipping、未动 owner 存档。"
 }

@@ -1,0 +1,648 @@
+{
+ "asset_path": "/Game/Data/DT_Monster",
+ "beff_rows": {
+  "27": 650,
+  "28": 659,
+  "29": 659
+ },
+ "candidate_columns": {
+  "11": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
+  "12": "candidate per-level base stat (equals col11 // 2 on every sampled row)",
+  "15": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
+  "16": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
+  "18": "candidate per-level base stat (grows with col3 on every sampled level)",
+  "19": "candidate per-level base stat (same group pattern as col18)",
+  "20": "candidate per-level base stat (same group pattern as col18)",
+  "21": "candidate per-level base stat (same group pattern as col18)",
+  "22": "candidate per-level base stat (same group pattern as col18)",
+  "23": "candidate per-level base stat (same group pattern as col18)",
+  "3": "candidate 'level': 107 distinct values 1..110; cols 11/12/15/16/18-23 are constant inside a col3 group on 51/107 levels (all of levels 1..14) - statistical only, no source proof; deliberately NOT in the CSV"
+ },
+ "chx_distinct": 321,
+ "column_ledger": [
+  {
+   "col3_group_single": 9,
+   "column": 0,
+   "distinct": 659,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 1,
+   "distinct": 448,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 2,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 3,
+   "distinct": 107,
+   "status": "candidate_level_key"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 4,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 5,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 6,
+   "distinct": 321,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 14,
+   "column": 7,
+   "distinct": 30,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 100,
+   "column": 8,
+   "distinct": 3,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 18,
+   "column": 9,
+   "distinct": 27,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 11,
+   "column": 10,
+   "distinct": 37,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 11,
+   "distinct": 175,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 12,
+   "distinct": 175,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 53,
+   "column": 13,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 14,
+   "distinct": 64,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 15,
+   "distinct": 175,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 16,
+   "distinct": 175,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 97,
+   "column": 17,
+   "distinct": 3,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 18,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 19,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 20,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 21,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 22,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 23,
+   "distinct": 177,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 24,
+   "distinct": 67,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 11,
+   "column": 25,
+   "distinct": 62,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 26,
+   "distinct": 62,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 27,
+   "distinct": 359,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 28,
+   "distinct": 311,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 29,
+   "distinct": 363,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 14,
+   "column": 30,
+   "distinct": 21,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 11,
+   "column": 31,
+   "distinct": 14,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 12,
+   "column": 32,
+   "distinct": 13,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 14,
+   "column": 33,
+   "distinct": 12,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 13,
+   "column": 34,
+   "distinct": 20,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 11,
+   "column": 35,
+   "distinct": 18,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 15,
+   "column": 36,
+   "distinct": 12,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 50,
+   "column": 37,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 16,
+   "column": 38,
+   "distinct": 10,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 38,
+   "column": 39,
+   "distinct": 3,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 12,
+   "column": 40,
+   "distinct": 49,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 41,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 42,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 74,
+   "column": 43,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 44,
+   "distinct": 409,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 9,
+   "column": 45,
+   "distinct": 409,
+   "status": "interpreted"
+  },
+  {
+   "col3_group_single": 77,
+   "column": 46,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 77,
+   "column": 47,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 23,
+   "column": 48,
+   "distinct": 110,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 23,
+   "column": 49,
+   "distinct": 110,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 50,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 53,
+   "column": 51,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 52,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 53,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 51,
+   "column": 54,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 55,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 10,
+   "column": 56,
+   "distinct": 388,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 20,
+   "column": 57,
+   "distinct": 108,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 20,
+   "column": 58,
+   "distinct": 108,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 20,
+   "column": 59,
+   "distinct": 108,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 101,
+   "column": 60,
+   "distinct": 3,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 103,
+   "column": 61,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 103,
+   "column": 62,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 82,
+   "column": 63,
+   "distinct": 5,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 103,
+   "column": 64,
+   "distinct": 3,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 65,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 66,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 67,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 68,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 69,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 70,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 71,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 72,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 107,
+   "column": 73,
+   "distinct": 1,
+   "status": "constant_in_col3_groups"
+  },
+  {
+   "col3_group_single": 18,
+   "column": 74,
+   "distinct": 5,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 39,
+   "column": 75,
+   "distinct": 2,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 10,
+   "column": 76,
+   "distinct": 29,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 28,
+   "column": 77,
+   "distinct": 10,
+   "status": "uninterpreted"
+  },
+  {
+   "col3_group_single": 100,
+   "column": 78,
+   "distinct": 2,
+   "status": "uninterpreted"
+  }
+ ],
+ "columns": [
+  "Name",
+  "MonsterId",
+  "DisplayName",
+  "ChxName",
+  "Skill1",
+  "Skill2",
+  "HitEffect",
+  "Die2Effect",
+  "DieEffect"
+ ],
+ "csv": "Assets/Data/Monster.csv",
+ "csv_sha256": "eb215fda47c662d5b01fea74c2eacbca7f4bd0aab63e93b09c51383dedec8405",
+ "fields": {
+  "ChxName": {
+   "column": 6,
+   "evidence": "proven",
+   "note": "decompiled _Client_LUNA_MHMap.cpp:163 reads pBMonInfo->ChxName for preload; all 659 values end with .chx, 321 distinct"
+  },
+  "Die2Effect": {
+   "column": 28,
+   "evidence": "named",
+   "note": "self-describing effect filename M###_die2.beff; all 659 rows"
+  },
+  "DieEffect": {
+   "column": 29,
+   "evidence": "named",
+   "note": "self-describing effect filename M###_die.beff; all 659 rows"
+  },
+  "DisplayName": {
+   "column": 1,
+   "evidence": "measured",
+   "note": "GBK monster name as stored; 448 distinct (different ids may share a name)"
+  },
+  "HitEffect": {
+   "column": 27,
+   "evidence": "named",
+   "note": "self-describing effect filename M###_hit.beff; 650 rows end with .beff, 9 rows are -1 (none)"
+  },
+  "MonsterId": {
+   "column": 0,
+   "evidence": "measured",
+   "note": "unique primary key, 1..836, 659 rows; group key of GetMonsterListInfo(kind) in _Client_LUNA_MHMap.cpp:141"
+  },
+  "Skill1": {
+   "column": 44,
+   "evidence": "referential",
+   "note": "every one of the 572 non-zero values resolves in SkillList.bin (1907 ids); same zero rows as Skill2"
+  },
+  "Skill2": {
+   "column": 45,
+   "evidence": "referential",
+   "note": "every one of the 572 non-zero values resolves in SkillList.bin; both columns are 0 on the same 87 rows"
+  }
+ },
+ "hit_none_rows": 9,
+ "monster_id_max": 836,
+ "monster_id_min": 1,
+ "name_distinct": 448,
+ "provenance": {
+  "decoded_bytes": 199067,
+  "decoded_sha256": "3c6999d5aa7e94e411cfef05201e790494fdef260e4ae24f8d34dcc76a49ac65",
+  "encoding": "gbk",
+  "source": "Resource/MonsterList.bin",
+  "source_sha256": "0638866fa2720614ba345137a60c24d339eecfc261d48cba58b7037b524a8f87",
+  "version_base": 20230131
+ },
+ "rows": 659,
+ "schema_version": 1,
+ "scope": "monster catalog from the fixed CN2025 client (LXJ-609)",
+ "skill_reference": {
+  "none_rows": 87,
+  "nonzero_rows": 572,
+  "note": "col44 Skill1 / col45 Skill2: every non-zero value is a SkillList.bin id; both 0 on the same rows",
+  "skill_list_ids": 1907
+ },
+ "source_columns": 79,
+ "uninterpreted_columns": [
+  2,
+  3,
+  4,
+  5,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  69,
+  70,
+  71,
+  72,
+  73,
+  74,
+  75,
+  76,
+  77,
+  78
+ ]
+}

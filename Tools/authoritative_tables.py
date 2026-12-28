@@ -9,11 +9,12 @@ the CSV into the official UDataTable asset (`UDataTable` + `FTableRowBase`, Data
     py Tools/authoritative_tables.py            # decode + write CSV/inventory/manifest
     py Tools/authoritative_tables.py --check    # re-decode and compare with the frozen files
     bash Tools/uepy.sh Tools/authoritative_tables.py
-                                                # write, then import /Game/Data/DT_LevelExp + DT_Item
+                                                # write, then import DT_LevelExp + DT_Item + DT_Monster
 
-Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075
+Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659
 Expected last lines (in editor): AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+                                 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
 
 CMHFile container (u32 version, type, payload_size | crc1 | payload | crc2; base = version -
 type - payload_size):
@@ -108,6 +109,57 @@ ITEM_FIELDS = (
 )
 ITEM_UNINTERPRETED_COLUMNS = [c for c in range(ITEM_SOURCE_COLUMNS)
                               if c not in (0, 1, 3, 4, 5, 6, 30, 32)]
+
+# --- LXJ-609: MonsterList (fixed CN2025 client, GBK, 659 rows x 79 tab columns) ----------------
+MONSTER_SOURCE = "Resource/MonsterList.bin"
+MONSTER_ROWS = 659
+MONSTER_SOURCE_COLUMNS = 79
+MONSTER_TABLE_NAME = "DT_Monster"
+MONSTER_TABLE_PATH = "%s/%s" % (TABLE_DIR, MONSTER_TABLE_NAME)
+MONSTER_CSV = os.path.join(DATA_DIR, "Monster.csv")
+MONSTER_SCHEMA_PATH = os.path.join(DATA_DIR, "monster_schema.json")
+# Must match FLXJMonsterRow in Source/LingXuJie/LXJMonsterTable.h.  "Name" is the row-name column
+# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
+MONSTER_CSV_COLUMNS = ("Name", "MonsterId", "DisplayName", "ChxName", "Skill1", "Skill2",
+                       "HitEffect", "Die2Effect", "DieEffect")
+MONSTER_ID_MIN = 1
+MONSTER_ID_MAX = 836
+MONSTER_CHX_DISTINCT = 321        # .chx file names, all 659 rows end with .chx
+MONSTER_NAME_DISTINCT = 448       # duplicate names belong to distinct ids (e.g. id 659 火狐)
+MONSTER_SKILL_NONZERO = 572       # col44 / col45: same 572 rows, all resolve in SkillList.bin
+MONSTER_SKILL_NONE = 87           # both skill columns are 0 on the same 87 rows
+MONSTER_HIT_NONE = 9              # col27 == -1 on 9 rows, .beff on the other 650
+MONSTER_SKILL_LIST_IDS = 1907     # SkillList.bin: 1907 rows, ids 1..16005
+# (CSV field, source column, evidence grade, note).  Only columns with evidence are exposed;
+# the remaining columns stay untouched in the source and are listed as uninterpreted.
+MONSTER_FIELDS = (
+    ("MonsterId", 0, "measured", "unique primary key, 1..836, 659 rows; group key of GetMonsterListInfo(kind) in _Client_LUNA_MHMap.cpp:141"),
+    ("DisplayName", 1, "measured", "GBK monster name as stored; 448 distinct (different ids may share a name)"),
+    ("ChxName", 6, "proven", "decompiled _Client_LUNA_MHMap.cpp:163 reads pBMonInfo->ChxName for preload; all 659 values end with .chx, 321 distinct"),
+    ("Skill1", 44, "referential", "every one of the 572 non-zero values resolves in SkillList.bin (1907 ids); same zero rows as Skill2"),
+    ("Skill2", 45, "referential", "every one of the 572 non-zero values resolves in SkillList.bin; both columns are 0 on the same 87 rows"),
+    ("HitEffect", 27, "named", "self-describing effect filename M###_hit.beff; 650 rows end with .beff, 9 rows are -1 (none)"),
+    ("Die2Effect", 28, "named", "self-describing effect filename M###_die2.beff; all 659 rows"),
+    ("DieEffect", 29, "named", "self-describing effect filename M###_die.beff; all 659 rows"),
+)
+MONSTER_INTERPRETED_COLUMNS = (0, 1, 6, 27, 28, 29, 44, 45)
+MONSTER_UNINTERPRETED_COLUMNS = [c for c in range(MONSTER_SOURCE_COLUMNS)
+                                 if c not in MONSTER_INTERPRETED_COLUMNS]
+MONSTER_CANDIDATE_NOTES = (
+    ("3", "candidate 'level': 107 distinct values 1..110; cols 11/12/15/16/18-23 are constant "
+          "inside a col3 group on 51/107 levels (all of levels 1..14) - statistical only, no "
+          "source proof; deliberately NOT in the CSV"),
+    ("11", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
+    ("12", "candidate per-level base stat (equals col11 // 2 on every sampled row)"),
+    ("15", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
+    ("16", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
+    ("18", "candidate per-level base stat (grows with col3 on every sampled level)"),
+    ("19", "candidate per-level base stat (same group pattern as col18)"),
+    ("20", "candidate per-level base stat (same group pattern as col18)"),
+    ("21", "candidate per-level base stat (same group pattern as col18)"),
+    ("22", "candidate per-level base stat (same group pattern as col18)"),
+    ("23", "candidate per-level base stat (same group pattern as col18)"),
+)
 
 
 class TableError(ValueError):
@@ -407,6 +459,159 @@ def load_items():
     return items, provenance, stats
 
 
+def _skill_list_ids():
+    """Decode SkillList.bin (GBK) -> set of its 1907 skill ids (reference check only)."""
+    path = os.path.join(STUDY, "client", "Resource", "SkillList.bin")
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("Resource/SkillList.bin is blocked: %s" % record["reason"])
+    text = record["decoded"].decode("gbk")
+    ids = set()
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        ids.add(int(line.split("\t")[0]))
+    if len(ids) != MONSTER_SKILL_LIST_IDS:
+        raise TableError("Resource/SkillList.bin: %d ids != %d"
+                         % (len(ids), MONSTER_SKILL_LIST_IDS))
+    return ids
+
+
+def load_monsters():
+    """Decode MonsterList.bin -> [(monster_id, name, chx, skill1, skill2, hit, die2, die)]."""
+    path = os.path.join(STUDY, "client", MONSTER_SOURCE)
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (MONSTER_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("gbk")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict GBK: %s" % (MONSTER_SOURCE, exc))
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) != MONSTER_ROWS:
+        raise TableError("%s: %d rows != %d" % (MONSTER_SOURCE, len(lines), MONSTER_ROWS))
+    raw_rows = []
+    seen = set()
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != MONSTER_SOURCE_COLUMNS:
+            raise TableError("%s: row %d has %d columns != %d"
+                             % (MONSTER_SOURCE, index + 1, len(parts), MONSTER_SOURCE_COLUMNS))
+        raw_rows.append(parts)
+        monster_id = int(parts[0])
+        if monster_id in seen:
+            raise TableError("%s: duplicate monster id %d" % (MONSTER_SOURCE, monster_id))
+        seen.add(monster_id)
+        if not parts[1].strip():
+            raise TableError("%s: monster %d has an empty name" % (MONSTER_SOURCE, monster_id))
+    skill_ids = _skill_list_ids()
+    monsters = []
+    chx_names = set()
+    name_values = set()
+    skill_nonzero = {44: 0, 45: 0}
+    hit_none = 0
+    beff_rows = {27: 0, 28: 0, 29: 0}
+    for parts in raw_rows:
+        monster_id = int(parts[0])
+        name = parts[1]
+        chx = parts[6]
+        if not chx.endswith(".chx"):
+            raise TableError("%s: monster %d ChxName %r does not end with .chx"
+                             % (MONSTER_SOURCE, monster_id, chx))
+        hit = parts[27]
+        die2 = parts[28]
+        die = parts[29]
+        if hit == "-1":
+            hit_none += 1
+        elif hit.endswith(".beff"):
+            beff_rows[27] += 1
+        else:
+            raise TableError("%s: monster %d HitEffect %r is neither -1 nor .beff"
+                             % (MONSTER_SOURCE, monster_id, hit))
+        for column, value in ((28, die2), (29, die)):
+            if not value.endswith(".beff"):
+                raise TableError("%s: monster %d column %d %r does not end with .beff"
+                                 % (MONSTER_SOURCE, monster_id, column, value))
+            beff_rows[column] += 1
+        skill1 = int(parts[44])
+        skill2 = int(parts[45])
+        for column, value in ((44, skill1), (45, skill2)):
+            if value == 0:
+                continue
+            skill_nonzero[column] += 1
+            if value not in skill_ids:
+                raise TableError("%s: monster %d column %d skill %d is not a SkillList id"
+                                 % (MONSTER_SOURCE, monster_id, column, value))
+        if (skill1 == 0) != (skill2 == 0):
+            raise TableError("%s: monster %d has only one of Skill1/Skill2"
+                             % (MONSTER_SOURCE, monster_id))
+        chx_names.add(chx)
+        name_values.add(name)
+        monsters.append((monster_id, name, chx, skill1, skill2, hit, die2, die))
+    ids = [item[0] for item in monsters]
+    if min(ids) != MONSTER_ID_MIN or max(ids) != MONSTER_ID_MAX:
+        raise TableError("%s: monster id range %d..%d != %d..%d"
+                         % (MONSTER_SOURCE, min(ids), max(ids), MONSTER_ID_MIN, MONSTER_ID_MAX))
+    if len(chx_names) != MONSTER_CHX_DISTINCT:
+        raise TableError("%s: %d distinct ChxName != %d"
+                         % (MONSTER_SOURCE, len(chx_names), MONSTER_CHX_DISTINCT))
+    if len(name_values) != MONSTER_NAME_DISTINCT:
+        raise TableError("%s: %d distinct names != %d"
+                         % (MONSTER_SOURCE, len(name_values), MONSTER_NAME_DISTINCT))
+    if skill_nonzero[44] != MONSTER_SKILL_NONZERO or skill_nonzero[45] != MONSTER_SKILL_NONZERO:
+        raise TableError("%s: non-zero skill refs %r != %d per column"
+                         % (MONSTER_SOURCE, skill_nonzero, MONSTER_SKILL_NONZERO))
+    none_rows = sum(1 for item in monsters if item[3] == 0)
+    if none_rows != MONSTER_SKILL_NONE:
+        raise TableError("%s: %d rows without skills != %d"
+                         % (MONSTER_SOURCE, none_rows, MONSTER_SKILL_NONE))
+    if hit_none != MONSTER_HIT_NONE or beff_rows[27] + hit_none != MONSTER_ROWS:
+        raise TableError("%s: HitEffect -1 rows %d != %d" % (MONSTER_SOURCE, hit_none, MONSTER_HIT_NONE))
+    # Per-column evidence ledger: distinct count and whether the column is a pure function of
+    # col3 inside the col3 groups (statistics only; used to list candidates, never to fill CSV).
+    groups = {}
+    for parts in raw_rows:
+        groups.setdefault(parts[3], []).append(parts)
+    ledger = []
+    for column in range(MONSTER_SOURCE_COLUMNS):
+        values = set(parts[column] for parts in raw_rows)
+        single = sum(1 for rows in groups.values()
+                     if len(set(parts[column] for parts in rows)) == 1)
+        if column in MONSTER_INTERPRETED_COLUMNS:
+            status = "interpreted"
+        elif column == 3:
+            status = "candidate_level_key"
+        elif single == len(groups):
+            status = "constant_in_col3_groups"
+        else:
+            status = "uninterpreted"
+        ledger.append({"column": column, "distinct": len(values),
+                       "col3_group_single": single, "status": status})
+    provenance = {
+        "source": MONSTER_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "gbk",
+    }
+    stats = {
+        "chx_distinct": len(chx_names),
+        "name_distinct": len(name_values),
+        "skill_nonzero": skill_nonzero[44],
+        "skill_none_rows": none_rows,
+        "hit_none_rows": hit_none,
+        "beff_rows": {str(key): beff_rows[key] for key in sorted(beff_rows)},
+        "column_ledger": ledger,
+    }
+    return monsters, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -448,6 +653,51 @@ def render_item_schema(items, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_monster_csv(monsters):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(MONSTER_CSV_COLUMNS)
+    for monster_id, name, chx, skill1, skill2, hit, die2, die in monsters:
+        # The row name is the decimal monster id: the runtime looks rows up by FName("1")...
+        writer.writerow([str(monster_id), str(monster_id), name, chx, str(skill1), str(skill2),
+                         hit, die2, die])
+    return stream.getvalue()
+
+
+def render_monster_schema(monsters, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in MONSTER_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "monster catalog from the fixed CN2025 client (LXJ-609)",
+        "asset_path": MONSTER_TABLE_PATH,
+        "csv": "Assets/Data/Monster.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "source_columns": MONSTER_SOURCE_COLUMNS,
+        "columns": list(MONSTER_CSV_COLUMNS),
+        "rows": len(monsters),
+        "monster_id_min": min(item[0] for item in monsters),
+        "monster_id_max": max(item[0] for item in monsters),
+        "chx_distinct": stats["chx_distinct"],
+        "name_distinct": stats["name_distinct"],
+        "fields": fields,
+        "skill_reference": {
+            "skill_list_ids": MONSTER_SKILL_LIST_IDS,
+            "nonzero_rows": stats["skill_nonzero"],
+            "none_rows": stats["skill_none_rows"],
+            "note": "col44 Skill1 / col45 Skill2: every non-zero value is a SkillList.bin id; both 0 on the same rows",
+        },
+        "hit_none_rows": stats["hit_none_rows"],
+        "beff_rows": stats["beff_rows"],
+        "candidate_columns": {key: note for key, note in MONSTER_CANDIDATE_NOTES},
+        "column_ledger": stats["column_ledger"],
+        "uninterpreted_columns": MONSTER_UNINTERPRETED_COLUMNS,
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -459,11 +709,12 @@ def render_level_exp_csv(rows):
 
 
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
-                    item_csv_text, item_schema_text):
+                    item_csv_text, item_schema_text, monsters, monster_provenance,
+                    monster_csv_text, monster_schema_text):
     return {
         "schema_version": 1,
-        "scope": ("level experience curve (LXJ-607) and item catalog (LXJ-608) from the fixed "
-                  "CN2025 client"),
+        "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608) and monster catalog "
+                  "(LXJ-609) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -491,6 +742,22 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "the suspected stat columns (13/14/15/33/34/46) are NOT interpreted."),
             "provenance": item_provenance,
         },
+        "monsters": {
+            "asset_path": MONSTER_TABLE_PATH,
+            "csv": "Assets/Data/Monster.csv",
+            "csv_sha256": sha256_bytes(monster_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/monster_schema.json",
+            "schema_sha256": sha256_bytes(monster_schema_text.encode("utf-8")),
+            "columns": list(MONSTER_CSV_COLUMNS),
+            "rows": len(monsters),
+            "monster_id_min": min(item[0] for item in monsters),
+            "monster_id_max": max(item[0] for item in monsters),
+            "note": ("DisplayName/ChxName/Skill1/Skill2/HitEffect/Die2Effect/DieEffect are the "
+                     "client's literal MonsterList columns 1/6/44/45/27/28/29; the other 71 "
+                     "columns (including the candidate level column 3 and stat-like columns "
+                     "11/12/15/16/18-23) are NOT interpreted."),
+            "provenance": monster_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -499,25 +766,34 @@ def build_outputs():
     inventory = scan_resource()
     rows, provenance = load_level_exp()
     items, item_provenance, item_stats = load_items()
+    monsters, monster_provenance, monster_stats = load_monsters()
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
+    monster_csv_text = render_monster_csv(monsters)
+    monster_schema_text = render_monster_schema(monsters, monster_provenance, monster_csv_text,
+                                                monster_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
-                               item_csv_text, item_schema_text)
+                               item_csv_text, item_schema_text, monsters, monster_provenance,
+                               monster_csv_text, monster_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
         ITEM_CSV: item_csv_text,
         ITEM_SCHEMA_PATH: item_schema_text,
+        MONSTER_CSV: monster_csv_text,
+        MONSTER_SCHEMA_PATH: monster_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, items, manifest
+    return outputs, inventory, rows, items, monsters, manifest
 
 
-def status_line(inventory, rows, items):
+def status_line(inventory, rows, items, monsters):
     counts = inventory["counts"]
-    return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d item_rows=%d"
-            % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items)))
+    return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
+            "item_rows=%d monster_rows=%d"
+            % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
+               len(monsters)))
 
 
 def write_outputs(outputs):
@@ -528,7 +804,7 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows, items):
+def check_outputs(outputs, inventory, rows, items, monsters):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -554,7 +830,11 @@ def check_outputs(outputs, inventory, rows, items):
     log("ItemList : %d rows, ItemId %d..%d, Part3DType %d..%d" % (
         len(items), min(i[0] for i in items), max(i[0] for i in items),
         min(i[2] for i in items), max(i[2] for i in items)))
-    log(status_line(inventory, rows, items))
+    log("MonsterList : %d rows, MonsterId %d..%d, ChxName %d distinct, skills %d/%d" % (
+        len(monsters), min(m[0] for m in monsters), max(m[0] for m in monsters),
+        len(set(m[2] for m in monsters)),
+        sum(1 for m in monsters if m[3] != 0), sum(1 for m in monsters if m[4] != 0)))
+    log(status_line(inventory, rows, items, monsters))
     return 0
 
 
@@ -614,21 +894,45 @@ def import_item_table():
     return 0
 
 
+def import_monster_table():
+    struct = unreal.LXJMonsterRow.static_struct()
+    row_names, error = _fill_table(MONSTER_TABLE_NAME, MONSTER_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != MONSTER_ROWS:
+        log("PROBLEM: %s rows %d != %d" % (MONSTER_TABLE_PATH, len(row_names), MONSTER_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "6", "7", "21", "100", "500", "836"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (MONSTER_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d" % (MONSTER_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, items, _manifest = build_outputs()
+    outputs, inventory, rows, items, monsters, _manifest = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows, items)
+        return check_outputs(outputs, inventory, rows, items, monsters)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items))
+    log(status_line(inventory, rows, items, monsters))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH))
+            "to import %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
         return code
-    return import_item_table()
+    code = import_item_table()
+    if code:
+        return code
+    return import_monster_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

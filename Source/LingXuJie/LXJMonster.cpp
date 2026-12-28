@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "LXJHealthComponent.h"
 #include "LXJItems.h"
+#include "LXJMonsters.h"
 #include "LXJPickup.h"
 #include "LXJProgressComponent.h"
 #include "Materials/MaterialInterface.h"
@@ -60,6 +61,18 @@ ALXJMonster::ALXJMonster()
 	Health->MaxHealth = 240.f;
 }
 
+FString ALXJMonster::GetMonsterDisplayName() const
+{
+	if (MonsterId != 0)
+	{
+		if (const FLXJMonsterDef* Def = LXJMonsters::FindMonster(MonsterId))
+		{
+			return Def->DisplayName;
+		}
+	}
+	return TEXT("MONSTER");
+}
+
 void ALXJMonster::BeginPlay()
 {
 	Super::BeginPlay();
@@ -82,6 +95,8 @@ void ALXJMonster::BeginPlay()
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s spawned at %s (hp %.0f)"),
 		*GetNameSafe(this), *HomeLocation.ToCompactString(), Health->GetMaxHealth());
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] Monster %s id=%d name=%s"),
+		*GetNameSafe(this), MonsterId, *GetMonsterDisplayName());
 }
 
 AActor* ALXJMonster::FindTarget() const
