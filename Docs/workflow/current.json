@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: AvatarEquip.bin -> DT_AvatarEquip (LXJ-638): 1745 rows x 26 tab integer tokens (ItemId 51107..65334, row name = decimal ItemId; ItemList 1745/1745; Value1 0:47/1:47/2:1651; Value2 16 distinct; Value11..13 constant 1; Value15 0:356/1:1383/3:6; Value5==0 only 65173; CRLF x 1744 no trailing newline; UTF-8/ASCII; XREF 0 hits over 5139 files / 628370016 B, not_interpreted)",
+  "status": "done",
+  "phase": "data_tables: all 32 authoritative tables wired (latest LXJ-638 AvatarEquip.bin -> DT_AvatarEquip, 1745 rows x 26 columns); next round picks the next candidate table",
   "last_completed": {
-    "id": "LXJ-637",
-    "file": "Docs/tasks/LXJ-637-pet-list.md",
-    "commit": "8039368e",
-    "summary": "接入第三十一张权威表 client/Resource/PetList.bin -> DT_PetList：138 行 x 51 token (GBK, CRLF x 137)，暴露 9 个有证据列 + 锚点行 + 2 测试；指针提交 938d8707，NEXT-SESSION 第 679 节。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (pet_list_rows=138)；uepy 31/31 PASS incl. DT_PetList rows=138；run_tests completed=85 failed=0；log_scan RESULT: 0；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-638",
     "file": "Docs/tasks/LXJ-638-avatar-equip.md",
-    "objective": "接入 AvatarEquip.bin -> DT_AvatarEquip：工具已 PASS（avatar_equip_rows=1745）；C++ 已写（LXJAvatarEquipTable.h、LXJAvatarEquip.h/.cpp、Private/Tests/LXJAvatarEquipTests.cpp）；待等重启限流解锁（04:09:56）后 close → build_all --skip-level → EditorGuard restart → SetupLayout → uepy 导入（DT_AvatarEquip rows=1745）→ run_tests 87/0 → log_scan → 文档/门禁/提交/handoff/Timeline。"
+    "commit": "c651c546",
+    "summary": "接入第三十二张权威表 client/Resource/AvatarEquip.bin -> DT_AvatarEquip：1745 行 x 26 列字面整数（ItemId 51107..65334 命中 DT_Item 1745/1745 + Value1..Value25，逐列直方图断言 + 8 锚点行）；工具管线 + C++ 只读层 + 2 测试（87/87）；指针提交见本次 handoff。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (avatar_equip_rows=1745)；uepy 32/32 PASS incl. DT_AvatarEquip rows=1745；run_tests completed=87 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）未接入；TitanBreakList.bin（1 行 `100`，带尾 CRLF，XREF 0 命中）；ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、tacticstartinfo.bin（17x20）等已解码表逐张开卡"
+      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）未接入；TitanBreakList.bin（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）；ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、tacticstartinfo.bin（17x20）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "进行中任务 LXJ-638（Docs/tasks/LXJ-638-avatar-equip.md）：工具与 C++ 已写完，下一步等重启限流解锁（最早 close 03:09:56 + 60 = 04:09:56，先 py Tools/editor_restart.py --status 确认）后关编辑器重编、重启编辑器、uepy 导入 DT_AvatarEquip、跑测试（期望 87/0）、收尾提交。只做权威表数据层，不改原型玩法数值/关卡/HUD。"
+  "owner_instruction": "LXJ-638 已完成（32 张权威表接入，测试 87/87，第 680 节）。下一轮从未接入的候选表里挑一张开卡（建议先探针 FlagNpcInfo.bin 或 TitanBreakList.bin，仍按小而有结构、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。最新重启窗口：最近 close 03:21:35 / 03:59:55 / 04:12:36 → 下一次解锁 04:21:35（py Tools/editor_restart.py --status 先查）。"
 }

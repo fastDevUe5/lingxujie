@@ -20588,3 +20588,34 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`PetList.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `PetList.bin` 0 命中）；其余 42 列（含 5 组三连整数、按 base 恒定的列 4/列 8、c30..c35/c37..c42/c44..c49 等）语义、单位、业务关系全部 `not_interpreted`；`Grade` 与显示名星数 137/138 相等的 1 行例外未解释；`.chx` 55/55 只在研究区 `extracted/Pet` 大小写不敏感存在、`*_die.beff` 27/29（缺 P011/P012）；跨表 PetMergeList 114/114、PetBuffList 平凡对应只作交叉核对；未接任何玩法/UI/宠物系统、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
 - 重启限流：最近 close 记录 03:09:56 / 03:21:35 / 03:59:50 → 下一次解锁 = 最早 03:09:56 + 60 = **04:09:56**（逐条滑出，L174）。
+
+## 680. LXJ-638 完成：AvatarEquip.bin → DT_AvatarEquip（1745 行 × 26 列；测试 87/87）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十二张权威表 `client/Resource/AvatarEquip.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key` 解码，源 99934 B → 解码 99915 B，严格 UTF-8/ASCII 且重编码逐字节相等；源 sha256 `99633e86a224f44ca2d2fa3a2760957ee18b8eca83038266d77f43724c48708e`，解码 `cfe6cc2188c109e590c2fb25edabb3dedbe2c35d6db669b6a5d3507e43f38eb8`）→ `DT_AvatarEquip`：
+  - **1745 行 × 26 个 tab 分隔规范非负十进制整数 token**（CRLF × 1744，无尾换行，无表头无计数行）。按 `PetBuffList`（LXJ-623）「全列落表、语义不解释」先例暴露全部 26 列：`ItemId`（源列 0，51107..65334，1745 个互异升序无缺口，行名 = 十进制 ItemId，1745/1745 命中 `ItemList.bin`）+ `Value1..Value25`（源列 1..25 字面整数）。
+  - 逐列直方图断言：`Value1` `{0:47, 1:47, 2:1651}`；`Value2` 16 个互异值；`Value11`/`Value12`/`Value13` 1745 行恒为 1；`Value15` `{0:356, 1:1383, 3:6}`，`==3` 的 6 行 = 51178/59617/61326/61366/61370/61444；`Value5==0` 仅 65173；8 个锚点行（51107/51178/51184/51185/52258/61246/63344/65334）× 26 列逐 token 核对。
+  - `Tools/authoritative_tables.py` 新增完整管线（`AVATAR_EQUIP_*` 常量 → `load_avatar_equip(items)` → `render_avatar_equip_csv` → `render_avatar_equip_schema` → manifest `avatar_equip` 段 → `build_outputs` → `status_line`（`avatar_equip_rows=1745`）→ `check_outputs` → `import_avatar_equip_table` → `main`）；CSV `Assets/Data/AvatarEquip.csv`（108845 B，sha256 `0dc06dadbd3ed7efc8b05bbd83ac7180ef572057ce0e9696c8a87c213fdceb7a`）、schema `Assets/Data/avatar_equip_schema.json`（13040 B，sha256 `b6431d7281739eef077573af191ad862dd043e9f810e7ba70f28d6c2d7001997`）、manifest 56466 B（sha256 `65119d8b47e3cfa19fc0bb5611d4917ec21c7a9b01288c7689a92c0fe1e8cf6d`）。
+  - C++：`Source/LingXuJie/LXJAvatarEquipTable.h`（`FLXJAvatarEquipRow : FTableRowBase`，26 个 int32 UPROPERTY `ItemId, Value1..Value25`）、`LXJAvatarEquip.h/.cpp`（`LXJAvatarEquips::All()` 按 `ItemId` 升序 1745 / `FindByItemId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJAvatarEquipTests.cpp`（`LingXuJie.AvatarEquip.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十二张**（结论/复现检查行/导入行/测试 87/产物/候选表行/覆盖与盲区 (135)–(140)）；报告 `Docs/reports/LXJ-638-avatar-equip.md`；卡 `Docs/tasks/LXJ-638-avatar-equip.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-638）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `AvatarEquip : 1745 rows, ItemId 51107..65334, 1745 distinct, ItemList 1745/1745, Value1 0:47/1:47/2:1651, Value2 16 distinct, Value15 0:356/1:1383/3:6`；PASS 行末尾 `pet_list_rows=138 avatar_equip_rows=1745`（`files=110 decoded=75 blocked=35`）。
+- 04:12:36 `editor_restart.py --action close --reason "LXJ-638 class layout: new FLXJAvatarEquipRow USTRUCT for DT_AvatarEquip"` 成功（editor closed）→ `bash Tools/build_all.sh --skip-level` 04:12:44 → **Result: Succeeded** 04:12:57（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 04:13:18 **MCP server is listening on 127.0.0.1:8000** → `Tools\SetupLayout.ps1` 04:13:51 layout applied（editor 0,0 1494x864；content 0,870 1494x516；chat 1500,646 1040x740）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` 04:14:05 **32/32 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`** 含 `table=/Game/Data/DT_AvatarEquip rows=1745`（前 31 张幂等）；`Content/Data/DT_AvatarEquip.uasset` 1370709 B sha256 `66b0ac8cc8e64db4d0305bd8933f40aea52df1af481f676a045556ef6a5d8869`。
+- `bash Tools/run_tests.sh` 04:14:33 → **completed=87 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.AvatarEquip.Table` / `.Reader` 均 `Result={Success}`，`Assertion failed` 0、`Result={Fail}` 0。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 关编辑器时首次把 `--reason "..."` 写进 `bash -lc '...'` 字符串，引号被吃掉导致 `refused: --reason is required and must be a real sentence`；改为把命令写进 `Saved/AgentScratch/lxj638_close.sh` 再执行即成功（沿用先把长命令落成脚本再跑的做法）。
+- 其余无返工（首次编译/导入/测试全绿）。
+- 重启限流：本轮 close 04:12:36；最近 close = 03:21:35 / 03:59:55 / 04:12:36 → 下一次解锁 = 最早 03:21:35 + 60 = **04:21:35**（逐条滑出）。
+
+### 盲区与下一步
+
+- 盲区：`AvatarEquip.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B 扫描 `AvatarEquip`/`AvatarEquip.bin`/`DT_AvatarEquip` 0 命中）；26 列语义、单位全部 `not_interpreted`；`Value1` 与 ItemList 名称「男/女」字样的关联只作候选注释（`c1=0` 行 45/47 含「男」、`c1=1` 行 45/47 含「女」，未证）；`Value11..13` 恒 1 与 `Value15==3` 六行只是字面记录；未接任何玩法/UI/外观/装备/商城系统、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
+- 重启限流：最近 close 记录 03:21:35 / 03:59:55 / 04:12:36 → 下一次解锁 = 最早 03:21:35 + 60 = **04:21:35**（逐条滑出，L174）。
