@@ -102,6 +102,7 @@
 | L154 | measured | 创建角色机位/站位用参考地标与地面反投影求解，不用视觉打分或旧版源码硬套 | 相机与角色站位先量测固定世界地标/参考像素并求解投影参数，再用地面射线反投影确定角色落点；不要凭亮度相似度或改写旧版本源码常量。改动后必须用真实PIE读回相机并对照参考图。 | 运行 Saved/AgentScratch/lxj593_fit_landmarks.py -> weighted RMS 9.24px；PIE probe -> camera (3430.48,-1476.65,166.52) yaw -66.37 pitch -7.34 FOV 44.39；charmake_scene_check -> CHARMAKE_SCENE: PASS failures=0 + 独立验证：B1/角色新落点离线渲染 Saved/scratch/lxj593_obj/B1_char_vs_ref.png 与参考07叠图；独立PIE实机读回相机和场景检查同时通过（不同数据路径：固定源几何投影 vs 运行中UE世界）。 | documented |
 | L155 | measured | 非16:9视口的离线射影必须按UE垂直FOV换算 | 离线拟合相机/落点前用引擎 project_world_to_screen 或 16:9 垂直FOV公式校准；不要默认FOV是当前视口水平FOV | — | documented |
 | L160 | measured | 等级初始化按差额补发属性奖励并锁幂等 | 状态初始化/读档恢复类函数按目标值与当前值的差额补发可累加奖励，并写重复调用的幂等断言。 | bash Tools/run_tests.sh -> completed=24 failed=0，LingXuJie.Progress.InitializeLevel Success | documented |
+| L163 | measured | 选角坐姿逐席对应参考：m290/m294/m298 是三类坐凳循环，m288/m302/m292 根偏移不能套坐凳 | 分配座位前先量 clip root→pelvis→脚判断能否套坐凳 Z 公式，用离线多帧渲染/参考裁剪逐席比对姿态与朝向，再改 SELECT_SEAT_SPECS 并磁盘重建+重烤 Shipping | bash Tools/uepy.sh Tools/select_char_check.py -> SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40 + 真实 Shipping 启动器登录实拍 Saved/Screenshots/LXJ603_ship_select5.png 五席与参考05/06对应 | documented |
 
 ### map
 

@@ -17,8 +17,9 @@ MALE_SKELETON = ("/Game/Moxiang/Skeletal/CreationParts/creation_base/creation_ba
                  "SkeletalMeshes/SK_CreationBase_Skeleton")
 FEMALE_SKELETON = ("/Game/Moxiang/Skeletal/CreationPartsW/creation_base_w/creation_base_w/"
                    "SkeletalMeshes/SK_CreationBaseW_Skeleton")
-EXPECTED = ("SeatedMalem290", "SeatedMalem294", "SeatedMalem298", "SeatedMalem136",
-"SeatedFemalew290", "SeatedFemalew294", "SeatedFemalew298", "SeatedMalem037", "SeatedFemalew037")
+EXPECTED = ("SeatedMalem288", "SeatedMalem290", "SeatedMalem294", "SeatedMalem298", "SeatedMalem136",
+"SeatedFemalew288", "SeatedFemalew290", "SeatedFemalew294", "SeatedFemalew298",
+"SeatedMalem037", "SeatedFemalew037", "SeatedMalem302", "SeatedFemalew302")
 
 
 def make_override(skeleton):

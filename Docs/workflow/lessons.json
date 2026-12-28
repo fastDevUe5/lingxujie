@@ -2266,5 +2266,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L163",
+    "date": "2026-12-28",
+    "area": "character",
+    "title": "选角坐姿逐席对应参考：m290/m294/m298 是三类坐凳循环，m288/m302/m292 根偏移不能套坐凳",
+    "evidence": "owner 2026-12-28 11:05 反馈中间与右下正确其它不对；离线渲染与 root→pelvis 测量(m288 在 root 上方1.2m、m302 站姿 pelvis 下0.03m、坐凳三循环0.342/0.383m)；PIE LXJ601_603_seats5_mixed.png、m288 悬空、LXJ601_603_seats5_final.png；真实 Shipping LXJ603_ship_select5.png",
+    "rule": "分配座位前先量 clip root→pelvis→脚判断能否套坐凳 Z 公式，用离线多帧渲染/参考裁剪逐席比对姿态与朝向，再改 SELECT_SEAT_SPECS 并磁盘重建+重烤 Shipping",
+    "check": "bash Tools/uepy.sh Tools/select_char_check.py -> SELECT_CHAR: PASS seats=5 roster=5 actors=15 materials=40/40",
+    "repro": "py Tools/check_package_freshness.py -> PACKAGE FRESH; bash Tools/log_scan.sh -> RESULT: 0",
+    "second_check": "真实 Shipping 启动器登录实拍 Saved/Screenshots/LXJ603_ship_select5.png 五席与参考05/06对应",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -1,8 +1,11 @@
-"""LXJ-596/602: export the seated player motions on the CN2025 creation rig.
+"""LXJ-596/602/603: export the seated player motions on the CN2025 creation rig.
 
-The stool seats use the chair-sit clips (m298 / w298; LXJ-602: m290/m294 are not chair
-poses).  The centre aisle seat is on the floor and uses the cross-legged sit clips
-(m037 / w037, static pose; actor Z = bottom of the posed mesh).  This script extracts those
+The select-stage standpoints use the sit clips of man.chx / woman.chx:
+m290/w290, m294/w294, m298/w298 (all 5 s seated loops), m037/w037 (cross-legged floor
+sit) and m302/w302 (standpoint 4, the fifth place).  LXJ-603: the owner compared the
+rendered seats with reference 05/06: the mid-table seat = m294/w294 pose, the
+right-front stool = m298, centre floor = m037; m290/m294 are real stand poses of the
+select stage (they are NOT chair-at-table poses for every seat).  This script extracts those
 clips from the fixed CN2025 Character.pak and exports them with the same parts/rig/centre
 as the creation base, so the resulting glTF skeletons match SK_CreationBase_Skeleton /
 SK_CreationBaseW_Skeleton.
@@ -23,8 +26,8 @@ import extract_character_sources as ecs  # noqa: E402
 import lxj_sources  # noqa: E402
 
 OUT = os.path.join(ROOT, "Saved", "scratch", "seat_anim")
-MALE_CLIPS = ["m290", "m294", "m298", "m136", "m037"]
-FEMALE_CLIPS = ["w290", "w294", "w298", "w037"]
+MALE_CLIPS = ["m288", "m290", "m294", "m298", "m136", "m037", "m302"]
+FEMALE_CLIPS = ["w288", "w290", "w294", "w298", "w037", "w302"]
 
 
 def extract_clips():

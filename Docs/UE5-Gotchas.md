@@ -2801,3 +2801,18 @@ Shipping 里看不到 `[LingXuJie]` 日志，排查看文件副作用。Low 标�
 **教训**：坐/站/动作类 clip 用带性别与多帧的离线侧/正视图或 PIE 画面确认，不要只用关节角度/高度指标；无凳地席不能
 套用坐凳 clip；新增 clip 同步 `Tools/prepare_seated_anims.py`、`Tools/build_seated_anims.py`（EXPECTED）、
 `SELECT_SEAT_SPECS`、`Docs/SKILL-MAP-RECON.md`，并重烤 Shipping（用户看的是启动器包）。
+
+## 170. 站位坐姿不是「一个凳位姿势通吃」：先量 root→pelvis→脚，再决定能不能套坐凳 Z 公式
+
+LXJ-603（owner 第二轮 2026-12-28 11:05：「中间，坐着这个和右下角正确，其它都不对」）逐席对参考 05/06 后确认：
+参考的四姿态分别对应 `m290/w290`（直立、一手前伸搭桌、一手放腿）、`m294/w294`（前倾、双肘外张、双手下垂）、
+`m298/w298`（一手搭桌、一手放腿）、`m037/w037`（盘腿坐地，中央地席）；参考里空着的第 4 行（seat4 背右凳）没有直接画面。
+**陷阱**：`m288/w288` 的 pelvis 在 root **上方 1.2 m**、`m292/w292` 约 0.5 m、`m302/w302` 是站姿（pelvis 只在 root 下 3–6 cm）——
+套坐凳公式后 m288 飘在书架前、m302 站到桌后被完全挡住。判断 clip 能否上凳位，先在离线 glTF 或 PIE 活体骨架量
+root→pelvis→脚（坐凳三循环：pelvis root 下 0.342 m 男 / 0.383 m 女，脚 root 下 ≈0.755 / 0.794 m）。
+朝向：posed 脚尖水平向量 f 给 δ≈(atan2(fx,fy)−180°) mod 360，与 PIE 肩线实测（+90/+30/+180/0）在 ±18° 内一致，最终以 PIE/真机实拍为准。
+`m290/w290` 放 seat0 时 LookAt 要指向沿桌长轴的东侧 (2180,-1880) 而不是桌心，否则伸出的手落到桌沿下（参考 05 黄衣女面向桌长轴）。
+验证：`bash Tools/uepy.sh Tools/select_char_check.py` 期望 `SELECT_CHAR: PASS seats=5 roster=5 actors=15
+names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；PIE 混合名册 `Saved/Screenshots/LXJ601_603_seats5_final.png`；真实 Shipping
+启动器（用户 5 个默认蓝袍男角色）`Saved/Screenshots/LXJ603_ship_select5.png`。改表后磁盘重建并重烤 Shipping（同 #169）。
+**教训**：owner 说「其它不对」是**逐席姿态与参考不符**，不等于渲染坏了；按参考裁剪逐席比对姿态与朝向后再改表，不要一次把所有席换成同一个 clip。

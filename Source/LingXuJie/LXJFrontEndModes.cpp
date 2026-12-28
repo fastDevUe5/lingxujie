@@ -626,6 +626,7 @@ namespace
 		FVector LookAt;     // table centre, ignored when bFaceCamera is true
 		float SeatTopZ;     // 50.85 for the blue-cloth stools; 0 for the centre floor seat
 		bool bFaceCamera;   // centre blue-clad guest faces the selection camera
+		bool bStanding;     // LXJ-603: the fifth standpoint is a standing place (m302/w302)
 		const TCHAR* MaleClip;
 		const TCHAR* FemaleClip;
 		float MaleYawOffset;   // per-clip forward correction measured on the posed skeleton
@@ -637,36 +638,41 @@ namespace
 	// tables, and Box66684/66686 stay empty in the four-character view. Roster entries (compactly
 	// indexed) map to those four reference places first; a fifth entry uses the back-right stool
 	// Box66676 (2391,-1912).
-	// LXJ-602: only m298/w298 are real stool-at-table animations. Offline side renders and
-	// the live PIE screenshots showed m290/w290 = upright torso with both arms thrown sideways,
-	// m294/w294 = deep forward lean with hands hanging down, m136 = one leg raised / arms up;
-	// those looked "seated" by skeleton metrics but are NOT chair poses (owner screenshot:
-	// only the bottom-right seat using m298 looked correct). The four stool seats use m298/w298.
-	// The centre aisle seat is on the floor (no stool/table in front), so m298 sat on nothing;
-	// it now uses m037/w037, the cross-legged floor sit (offline render: butt on floor, hands
-	// resting on knees, whole clip amplitude < 2 deg). Its posed forward is local -Y, so the
-	// offset is 0; actor Z puts the bottom of the posed mesh (glTF z max 1.05 m male /
-	// 1.07 m female) on the floor: 105 cm / 107 cm * HeightScale.
-	// Posed forward is NOT the standing forward: the posed hip/toe line of both m298 and w298
-	// is R->L = +16.1 deg in the exported glTF plane, i.e. the same forward as m298, whose yaw
-	// offset was measured on the live skeleton (+Y local) and verified in PIE; hence +180 for
-	// both sexes. FacingYawToward still supplies the standing-forward base yaw.
+	// LXJ-602/603: the select-stage standpoints each have their own sit clip (CN2025 anm data,
+	// 5 s loops). Owner cross-check against reference 05/06 ("中间坐着这个和右下角正确，其它都不对")
+	// and the offline pose renders of every seated candidate fix the assignment:
+	//   seat0 left-far stool   -> m290/w290 (+90) upright sit, one arm reaching out, facing
+	//                             EAST along the table's long axis (the reference far-left
+	//                             figure sits at the short end facing along the table)
+	//   seat1 left-near stool  -> m294/w294 (+30) forward lean, elbows out, hands hanging down
+	//   seat2 centre aisle     -> m037/w037 (0)   cross-legged floor sit (owner confirmed)
+	//   seat3 right-near stool -> m298/w298 (+180) sit with one hand on the table (owner confirmed)
+	//   seat4 fifth standpoint -> m290/w290 (+90, stool) no reference frame exists for the empty
+	//                             fourth list row; m302/w302 are standing stances hidden behind
+	//                             the table here, m288/w288 put the pelvis 1.2 m ABOVE the root
+	//                             (float in mid-air on a stool), m294/m298 were rejected by the
+	//                             owner at this seat. m290/w290 is the upright hand-to-table sit.
+	// Yaw offsets: m290/w290 +90 and m294/w294 +30 were measured on the live posed skeleton in
+	// PIE before; m037/w037 0 and m298/w298 180 were verified in PIE in LXJ-602. LXJ-603 root
+	// offsets: the three 5.03 s stool sits keep pelvis 34.2 cm (male) / 38.3 cm (female) below
+	// the root and feet ~76/80 cm below; m288/w288 put the pelvis 1.2 m ABOVE the root and
+	// m292/w292 ~0.5 m above, so they cannot share the stool formula.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
-		{ FVector(1956.f, -1859.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
-		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
-		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true,
+		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
+		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
+		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
-		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
+		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
-		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
+		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
@@ -677,6 +683,10 @@ namespace
 	 *  0.9..1.1. */
 	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale, int32 Sex)
 	{
+		if (Spec.bStanding)
+		{
+			return 0.f;
+		}
 		if (Spec.SeatTopZ <= 1.f)
 		{
 			return (Sex == SEX_FEMALE ? 107.f : 105.f) * HeightScale;

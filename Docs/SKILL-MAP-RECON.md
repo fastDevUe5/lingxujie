@@ -163,29 +163,36 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 当前 `103_arch_uv_orientation.json`：raw=10、verified=12、其余 8 组（`103_daco01`、`103_floor00/01`、
 `103_wall01/02`、`54_nanju_water00`、`store_02`、`wall_inn_04`）仍为 `default_unverified`，需按固定源/原作参考重验。
 门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
-**L_CharSelect 名册驱动就座（LXJ-597；LXJ-602 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
+**L_CharSelect 名册驱动就座（LXJ-597；LXJ-602/603 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
-座位 0/1/3/4 为蓝布凳 Box66685/66680/66677/66676（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale），面向各自桌心；
-座位 2 是中央过道地席（约 2200,-1930，面向相机），对应参考 05 的蓝袍男；座位 4 位于右后桌旁。
-**LXJ-602（owner 2026-12-28 00:07 截图：五席只有右下角正确）**：坐姿不能只看骨架指标；离线侧视渲染 + PIE 实拍
-证明只有 `m298`/`w298` 是真正的「坐凳靠桌」姿态（`m290/w290` 直立双臂横张、`m294/w294` 大幅前倾垂手、
-`m136` 抬腿举臂，均非坐凳姿态）。四张凳位统一 `SeatedMalem298`/`SeatedFemalew298`（posed forward 本地 +Y，offset 180）；
-中央地席没有凳桌，m298 坐在空气上不合，改用盘腿坐地 `SeatedMalem037`/`SeatedFemalew037`（posed forward 本地 -Y，offset 0，
-ActorZ = 男 105 / 女 107 ×HeightScale，把姿态网格底放地面）。`SelectSeatActorZ(Spec, HeightScale, Sex)` 按 `SeatTopZ<=1` 区分。
+座位 0/1/3/4 为蓝布凳 Box66685/66680/66677/66676（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale）；
+座位 2 是中央过道地席（约 2200,-1930，面向相机），座位 4 位于右后桌旁。
+**LXJ-603（owner 2026-12-28 11:05：「中间坐着这个和右下角正确，其它都不对」）**：每个站位用**不同**坐姿。
+CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立、一手前伸搭桌一手放腿）、
+`m294/w294`（前倾、双肘外张、双手下垂）、`m298/w298`（一手搭桌一手放腿，5.03 s 循环，低头相位像趴在桌上）；
+`m302/w302` 是**站姿**（pelvis 只在 root 下 3–6 cm，站在背右位会被桌子遮住）、`m288/w288` 的 pelvis 在 root 上方 1.2 m、
+`m292/w292` 约 0.5 m（套坐凳 Z 公式会悬空，m288 实测飘在书架前），都**不能**当凳位坐姿。
+最终分配（`FSelectSeatSpec` 仍按 座位序：坐标/LookAt/SeatTopZ/bFaceCamera/bStanding/男 clip/女 clip/男 offset/女 offset）：
+- seat0 左桌远侧凳：`m290/w290`，offset +90，LookAt 改指沿桌长轴的东侧 (2180,-1880)（参考 05 黄衣女坐在桌短端、面向桌长轴伸手搭桌；指桌心会把手伸到桌沿下）；
+- seat1 左桌近侧凳：`m294/w294`，offset +30（参考 05 金甲男双肘外张垂手）；
+- seat2 中央地席：`m037/w037`，offset 0，`ActorZ = 男 105 / 女 107 × HeightScale`（盘腿坐地，网格底贴地；`SelectSeatActorZ(Spec, HeightScale, Sex)` 按 `SeatTopZ<=1` 区分）；
+- seat3 右桌近侧凳：`m298/w298`，offset 180（owner 确认右下角正确）；
+- seat4 背右凳：`m290/w290`，offset +90（参考 05/06 第四行为空位，没有直接参考；m294/m298 被 owner 否决、m302 站姿被挡、m288 悬空之后，取直立搭桌坐姿）。
 **LXJ-598**：坐姿 clip 的 posed forward 不等于站姿 forward（`FacingYawToward` 按站姿 local -Y 计算）。
-在 PIE 活体骨架上取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 的肩线实测，离线 glTF 可用 δ=180°−clavAngle（±15° 误差按 PIE 定）；
-每席 `MaleYawOffset/FemaleYawOffset` 由 `FSelectSeatSpec` 提供，spawn 与 `RunSelectCharCheck` 都使用 `BaseYaw + offset`。
+在 PIE 活体骨架上取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 的肩线实测；离线 glTF 可按 posed 脚尖水平向量 f 标定
+δ≈(atan2(fx,fy)−180°) mod 360（与 PIE 实测 +90/+30/+180/0 在 ±18° 内一致）。每席 `MaleYawOffset/FemaleYawOffset` 由
+`FSelectSeatSpec` 提供，spawn 与 `RunSelectCharCheck` 都使用 `BaseYaw + offset`。
 **改 static const 表/结构布局后不要靠 Live Coding 热补，也不要在 PIE 运行中热编译；关闭编辑器走磁盘
 `build_all.sh --skip-level`，重启一次再验。**
-使用实测玩家坐姿 `m298/w298`（凳位）与 `m037/w037`（地席）；动画必须用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架
-`m_body01`/`w_hair01`）导出，再由 `bash Tools/uepy.sh Tools/build_seated_anims.py` 导入
-`/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`，期望 `SEATED_IMPORT: PASS expected=9 missing=[] wrong_skeleton=[]`）。
-legacy `23000,m_hand01,27000` 导出的同名坐姿绑定到 `SK_CreationBase` 会扭曲；`m037/w037` 同样必须用新 tracked 导出。
-`m298` 是循环动画（低头/俯身到桌面的相位与抬头相位交替），单帧截图像趴在桌上，验收要连拍或换相位再判。
+动画必须用 `py Tools/prepare_seated_anims.py`（CN2025 创建骨架 `m_body01`/`w_hair01`）导出，再由
+`bash Tools/uepy.sh Tools/build_seated_anims.py` 导入 `/Game/Moxiang/Skeletal/Seated/AnimCN`（`AlwaysCook`，
+当前 7 男 6 女 = 13 条：m288/m290/m294/m298/m136/m037/m302 + w288/w290/w294/w298/w037/w302，期望
+`SEATED_IMPORT: PASS expected=13 missing=[] wrong_skeleton=[]`）。legacy `23000,m_hand01,27000` 导出的同名坐姿绑定到
+`SK_CreationBase` 会扭曲；`m037/w037` 同样必须用新 tracked 导出。
 验收 `bash Tools/uepy.sh Tools/select_char_check.py`：空名册 `PASS seats=0 roster=0 actors=0`，5 名册
 `SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；证据
-`Saved/Screenshots/LXJ601_lxj602_seats5_v2.png`（男中央）/`LXJ601_lxj602_seats5_femcenter.png`（女中央）/
-真实 Shipping `LXJ602_ship_2_later.png`（用户 5 个默认蓝袍男角色全部坐好）。
+`Saved/Screenshots/LXJ601_603_seats5_final.png`（混合 5 人）与真实 Shipping `LXJ603_ship_select5.png`
+（用户 5 个默认蓝袍男角色：左桌远/近、中央盘腿、右下搭桌、右后搭桌）。
 
 **TIF alpha / TGA-DDS（LXJ-484..486）**：固定 renderer 的 TIF alpha flag `0x10000000` 经
 `FUN_6400ac40`（BeginAlphaMeshObject）走 **alpha test + alpha blend**（`ALPHATESTENABLE=1`）；
