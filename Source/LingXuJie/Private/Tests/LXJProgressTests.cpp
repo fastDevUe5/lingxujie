@@ -5,6 +5,8 @@
 #include "LXJCombatComponent.h"
 #include "LXJHealthComponent.h"
 #include "LXJProgressComponent.h"
+#include "LXJLevelExpTable.h"
+#include "Engine/DataTable.h"
 
 namespace
 {
@@ -21,17 +23,32 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJProgressCurveTest, "LingXuJie.Progress.Expe
 
 bool FLXJProgressCurveTest::RunTest(const FString& Parameters)
 {
-	TestTrue(TEXT("level 1 needs positive exp"), ULXJProgressComponent::ExperienceRequiredForLevel(1) > 0.f);
-
-	// Level 1 -> 2 is the tuning anchor (one dummy is 45 exp).
-	TestEqual(TEXT("level 1 -> 2 costs 100"),
-		ULXJProgressComponent::ExperienceRequiredForLevel(1), 100.f);
+	// LXJ-607: the anchors are the fixed client's characterExpPoint values (Assets/Data/LevelExp.csv).
+	TestEqual(TEXT("level 1 -> 2 costs the client's 12"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(1), int64(12));
+	TestEqual(TEXT("level 2 -> 3 costs the client's 33"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(2), int64(33));
+	TestEqual(TEXT("level 3 -> 4 costs the client's 80"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(3), int64(80));
+	TestEqual(TEXT("level 4 -> 5 costs the client's 147"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(4), int64(147));
+	TestEqual(TEXT("level 5 -> 6 costs the client's 236"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(5), int64(236));
+	TestEqual(TEXT("level 10 -> 11 costs the client's 1662"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(10), int64(1662));
+	TestEqual(TEXT("level 30 -> 31 costs the client's 115342"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(30), int64(115342));
+	TestEqual(TEXT("level 59 -> 60 costs the client's 30564588"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(59), int64(30564588));
+	TestEqual(TEXT("level 60 row is the client's 36618471"),
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(60), int64(36618471));
 
 	for (int32 Level = 1; Level < ULXJProgressComponent::LevelCap; ++Level)
 	{
-		const float Current = ULXJProgressComponent::ExperienceRequiredForLevel(Level);
-		const float Next = ULXJProgressComponent::ExperienceRequiredForLevel(Level + 1);
-		if (!TestTrue(FString::Printf(TEXT("level %d cost grows (%.0f -> %.0f)"), Level, Current, Next), Next > Current))
+		const int64 Current = ULXJProgressComponent::ExperienceRequiredForLevelExact(Level);
+		const int64 Next = ULXJProgressComponent::ExperienceRequiredForLevelExact(Level + 1);
+		if (!TestTrue(FString::Printf(TEXT("level %d cost grows (%d -> %d)"),
+			Level, static_cast<int32>(Current), static_cast<int32>(Next)), Next > Current))
 		{
 			break;
 		}
@@ -39,10 +56,39 @@ bool FLXJProgressCurveTest::RunTest(const FString& Parameters)
 
 	// Out-of-range levels are clamped instead of reading garbage.
 	TestEqual(TEXT("level 0 clamps to level 1 cost"),
-		ULXJProgressComponent::ExperienceRequiredForLevel(0), ULXJProgressComponent::ExperienceRequiredForLevel(1));
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(0), ULXJProgressComponent::ExperienceRequiredForLevelExact(1));
 	TestEqual(TEXT("above cap clamps to cap cost"),
-		ULXJProgressComponent::ExperienceRequiredForLevel(999), ULXJProgressComponent::ExperienceRequiredForLevel(ULXJProgressComponent::LevelCap));
+		ULXJProgressComponent::ExperienceRequiredForLevelExact(999), ULXJProgressComponent::ExperienceRequiredForLevelExact(ULXJProgressComponent::LevelCap));
 
+	return true;
+}
+
+// The imported DataTable asset is the contract: it must hold the client's full 100-row curve.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJLevelExpTableTest, "LingXuJie.Progress.LevelExpTable",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FLXJLevelExpTableTest::RunTest(const FString& Parameters)
+{
+	UDataTable* Table = LoadObject<UDataTable>(nullptr,
+		TEXT("/Game/Data/DT_LevelExp.DT_LevelExp"));
+	if (!TestNotNull(TEXT("level exp table loads"), Table))
+	{
+		return false;
+	}
+	TestEqual(TEXT("all 100 client rows are present"), Table->GetRowMap().Num(), 100);
+
+	const FLXJLevelExpRow* First = Table->FindRow<FLXJLevelExpRow>(FName(TEXT("1")), TEXT("LevelExpTableTest"), false);
+	if (TestNotNull(TEXT("row 1 exists"), First))
+	{
+		TestEqual(TEXT("row 1 keeps its level"), First->Level, 1);
+		TestEqual(TEXT("row 1 requires the client's 12 exp"), First->ExpRequired, int64(12));
+	}
+	const FLXJLevelExpRow* Last = Table->FindRow<FLXJLevelExpRow>(FName(TEXT("100")), TEXT("LevelExpTableTest"), false);
+	if (TestNotNull(TEXT("row 100 exists"), Last))
+	{
+		TestEqual(TEXT("row 100 keeps its level"), Last->Level, 100);
+		TestEqual(TEXT("row 100 is the client's 5089088105 exp (beyond int32)"), Last->ExpRequired, int64(5089088105));
+	}
 	return true;
 }
 
@@ -57,26 +103,27 @@ bool FLXJProgressLevelUpTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("starts at level 1"), Progress->GetLevel(), 1);
 	TestEqual(TEXT("starts with 0 exp"), Progress->GetExperience(), 0.f);
 
-	TestEqual(TEXT("45 exp is not a level"), Progress->AddExperience(45.f), 0);
+	// The client's level 1 -> 2 cost is 12: 10 is below it.
+	TestEqual(TEXT("10 exp is not a level"), Progress->AddExperience(10.f), 0);
 	TestEqual(TEXT("level unchanged"), Progress->GetLevel(), 1);
-	TestEqual(TEXT("exp banked"), Progress->GetExperience(), 45.f);
+	TestEqual(TEXT("exp banked"), Progress->GetExperience(), 10.f);
 
-	// 45 + 60 = 105 crosses the 100 needed for level 2, keeping 5 exp.
-	TestEqual(TEXT("one level gained"), Progress->AddExperience(60.f), 1);
+	// 10 + 2 = 12 reaches the exact client cost for level 2.
+	TestEqual(TEXT("one level gained"), Progress->AddExperience(2.f), 1);
 	TestEqual(TEXT("now level 2"), Progress->GetLevel(), 2);
-	TestEqual(TEXT("remainder carried over"), Progress->GetExperience(), 5.f);
-	TestEqual(TEXT("next level costs 150"), Progress->GetExperienceToNextLevel(), 150.f);
+	TestEqual(TEXT("exact cost leaves nothing banked"), Progress->GetExperience(), 0.f);
+	TestEqual(TEXT("next level costs the client's 33"), Progress->GetExperienceToNextLevel(), 33.f);
 
-	// A single fat reward must chain several level ups (150 for L3, 200 for L4 => 5 + 400 - 350 = 55).
-	const int32 BigLevels = Progress->AddExperience(400.f);
-	TestEqual(TEXT("two more levels in one grant"), BigLevels, 2);
-	TestEqual(TEXT("now level 4"), Progress->GetLevel(), 4);
-	TestEqual(TEXT("55 exp left over"), Progress->GetExperience(), 55.f);
+	// One fat reward chains several level ups: 33 (L2->3) + 80 (L3->4) + 147 (L4->5) = 260.
+	const int32 BigLevels = Progress->AddExperience(262.f);
+	TestEqual(TEXT("three more levels in one grant"), BigLevels, 3);
+	TestEqual(TEXT("now level 5"), Progress->GetLevel(), 5);
+	TestEqual(TEXT("2 exp left over"), Progress->GetExperience(), 2.f);
 
 	// Negative/zero rewards are ignored rather than eating bar progress.
 	TestEqual(TEXT("zero exp gains nothing"), Progress->AddExperience(0.f), 0);
 	TestEqual(TEXT("negative exp gains nothing"), Progress->AddExperience(-500.f), 0);
-	TestEqual(TEXT("level survived bad input"), Progress->GetLevel(), 4);
+	TestEqual(TEXT("level survived bad input"), Progress->GetLevel(), 5);
 
 	return true;
 }
@@ -89,8 +136,8 @@ bool FLXJProgressCapTest::RunTest(const FString& Parameters)
 {
 	ULXJProgressComponent* Progress = MakeProgress();
 
-	// One huge reward should stop exactly at the cap.
-	Progress->AddExperience(10000000.f);
+	// 1..59 totals 181,048,074 exp in the client's table; 200,000,000 is enough to hit the cap.
+	Progress->AddExperience(200000000.f);
 	TestEqual(TEXT("stopped at the cap"), Progress->GetLevel(), ULXJProgressComponent::LevelCap);
 	TestTrue(TEXT("reports max level"), Progress->IsMaxLevel());
 	TestEqual(TEXT("no exp banked once capped"), Progress->GetExperience(), 0.f);
@@ -110,7 +157,7 @@ bool FLXJProgressFlashTest::RunTest(const FString& Parameters)
 	ULXJProgressComponent* Progress = MakeProgress();
 	TestEqual(TEXT("no flash before a level up"), Progress->GetLevelUpFlashPercent(), 0.f);
 
-	Progress->AddExperience(100.f);
+	Progress->AddExperience(12.f);
 	TestTrue(TEXT("flash starts after level up"), Progress->GetLevelUpFlashPercent() > 0.9f);
 
 	Progress->AdvanceLevelUpFlash(0.8f);
@@ -157,7 +204,7 @@ bool FLXJProgressStatRewardTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("starts at x1 damage"), BaseMultiplier, 1.f);
 	TestEqual(TEXT("starts at full health"), Health->GetHealth(), 300.f);
 
-	Progress->AddExperience(100.f);
+	Progress->AddExperience(12.f);
 
 	TestEqual(TEXT("level 2"), Progress->GetLevel(), 2);
 	TestEqual(TEXT("max health grew by the per-level amount"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel);
@@ -166,7 +213,7 @@ bool FLXJProgressStatRewardTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("damage multiplier above 1"), Combat->GetDamageMultiplier() > 1.f);
 
 	// Two levels later the buffs must stack, not replace each other.
-	Progress->AddExperience(150.f + 200.f);
+	Progress->AddExperience(33.f + 80.f);
 	TestEqual(TEXT("level 4"), Progress->GetLevel(), 4);
 	TestEqual(TEXT("max health stacks"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel * 3.f);
 	TestEqual(TEXT("attack bonus stacks"), Combat->GetAttackPercent(), Progress->AttackPercentPerLevel * 3.f);
@@ -210,8 +257,8 @@ bool FLXJProgressInitializeLevelTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("repeated initialization does not stack attack"), Combat->GetAttackPercent(), Progress->AttackPercentPerLevel * 3.f);
 	TestEqual(TEXT("repeated initialization does not broadcast"), LevelUpEvents, 0);
 
-	// Normal progression continues from there: level 4 -> 5 costs 250 exp.
-	TestEqual(TEXT("level 4 -> 5 costs 250 exp"), Progress->AddExperience(250.f), 1);
+	// Normal progression continues from there: the client's level 4 -> 5 cost is 147 exp.
+	TestEqual(TEXT("level 4 -> 5 costs 147 exp"), Progress->AddExperience(147.f), 1);
 	TestEqual(TEXT("now level 5"), Progress->GetLevel(), 5);
 	TestEqual(TEXT("one live level-up event"), LevelUpEvents, 1);
 	TestEqual(TEXT("live level up grows health"), Health->GetMaxHealth(), 300.f + Progress->MaxHealthPerLevel * 4.f);

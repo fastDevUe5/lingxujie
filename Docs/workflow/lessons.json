@@ -2280,5 +2280,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L164",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "editor_restart.py --reason 经 bash -lc 内嵌引号会被拆词",
+    "evidence": "LXJ-607 收尾：bash -lc 里用双引号包 --reason 且串内带空格与冒号时参数被拆词，editor_restart 未按原串记录；改为直接调用引擎自带 python.exe 并逐个参数传入后 close 成功（pid 12944 关闭）",
+    "rule": "带空格或标点的 --reason 不放进 bash -lc 的引号嵌套；用 PowerShell 直接调用 python.exe 并把整串作为单个参数传入",
+    "check": "",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

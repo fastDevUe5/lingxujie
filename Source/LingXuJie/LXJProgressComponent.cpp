@@ -7,6 +7,36 @@
 #include "HAL/IConsoleManager.h"
 #include "LXJCombatComponent.h"
 #include "LXJHealthComponent.h"
+#include "LXJLevelExpTable.h"
+#include "Engine/DataTable.h"
+
+namespace
+{
+	const TCHAR* const GLevelExpTablePath = TEXT("/Game/Data/DT_LevelExp.DT_LevelExp");
+
+	UDataTable* GetLevelExpTable()
+	{
+		// Official UDataTable asset imported by Tools/authoritative_tables.py. The weak cache only
+		// avoids repeating the object lookup; a collected asset is loaded again on demand.
+		static TWeakObjectPtr<UDataTable> CachedTable;
+		if (!CachedTable.IsValid())
+		{
+			CachedTable = LoadObject<UDataTable>(nullptr, GLevelExpTablePath);
+			if (!CachedTable.IsValid())
+			{
+				static bool bMissingReported = false;
+				if (!bMissingReported)
+				{
+					bMissingReported = true;
+					UE_LOG(LogTemp, Error,
+						TEXT("[LingXuJie] LevelExp: %s is missing; the level experience curve has no values until the table is imported"),
+						GLevelExpTablePath);
+				}
+			}
+		}
+		return CachedTable.Get();
+	}
+}
 
 ULXJProgressComponent::ULXJProgressComponent()
 {
@@ -15,12 +45,28 @@ ULXJProgressComponent::ULXJProgressComponent()
 	PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
+int64 ULXJProgressComponent::ExperienceRequiredForLevelExact(int32 InLevel)
+{
+	// LXJ-607: the curve is the fixed client's characterExpPoint table (row name = decimal level).
+	const int32 SafeLevel = FMath::Clamp(InLevel, 1, LevelCap);
+	const UDataTable* Table = GetLevelExpTable();
+	if (!Table)
+	{
+		return 0;
+	}
+	const FLXJLevelExpRow* Row = Table->FindRow<FLXJLevelExpRow>(
+		FName(*FString::FromInt(SafeLevel)), TEXT("LXJProgressComponent.LevelExp"), false);
+	if (!Row)
+	{
+		UE_LOG(LogTemp, Error, TEXT("[LingXuJie] LevelExp: row %d missing from %s"), SafeLevel, GLevelExpTablePath);
+		return 0;
+	}
+	return Row->ExpRequired;
+}
+
 float ULXJProgressComponent::ExperienceRequiredForLevel(int32 InLevel)
 {
-	// Gentle linear ramp: 100 exp for level 1 -> 2, then +50 per level.
-	// Tuned so one training dummy (45 exp) is a meaningful bite at level 1.
-	const int32 SafeLevel = FMath::Clamp(InLevel, 1, LevelCap);
-	return 50.f + 50.f * static_cast<float>(SafeLevel);
+	return static_cast<float>(ExperienceRequiredForLevelExact(InLevel));
 }
 
 float ULXJProgressComponent::GetExperiencePercent() const
@@ -29,8 +75,12 @@ float ULXJProgressComponent::GetExperiencePercent() const
 	{
 		return 1.f;
 	}
-	const float Required = ExperienceRequiredForLevel(Level);
-	return Required > 0.f ? FMath::Clamp(Experience / Required, 0.f, 1.f) : 0.f;
+	const int64 Required = ExperienceRequiredForLevelExact(Level);
+	if (Required <= 0)
+	{
+		return 0.f;
+	}
+	return static_cast<float>(FMath::Clamp(Experience / static_cast<double>(Required), 0.0, 1.0));
 }
 
 int32 ULXJProgressComponent::AddExperience(float Amount)
@@ -40,12 +90,18 @@ int32 ULXJProgressComponent::AddExperience(float Amount)
 		return 0;
 	}
 
-	Experience += Amount;
+	Experience += static_cast<double>(Amount);
 
 	int32 LevelsGained = 0;
-	while (Level < LevelCap && Experience >= ExperienceRequiredForLevel(Level))
+	while (Level < LevelCap)
 	{
-		Experience -= ExperienceRequiredForLevel(Level);
+		const int64 Required = ExperienceRequiredForLevelExact(Level);
+		if (Required <= 0 || Experience < static_cast<double>(Required))
+		{
+			// A missing table/row yields 0: stop instead of "leveling up for free".
+			break;
+		}
+		Experience -= static_cast<double>(Required);
 		++Level;
 		++LevelsGained;
 		ApplyLevelUp(Level);
@@ -53,7 +109,7 @@ int32 ULXJProgressComponent::AddExperience(float Amount)
 
 	if (IsMaxLevel())
 	{
-		Experience = 0.f;
+		Experience = 0.0;
 	}
 
 	return LevelsGained;
@@ -69,7 +125,7 @@ void ULXJProgressComponent::InitializeLevel(int32 InLevel)
 	}
 	const int32 LevelsToGrant = Target - Level;
 	Level = Target;
-	Experience = 0.f;
+	Experience = 0.0;
 	// Grant the per-level stats the roster level already represents, without firing level-up
 	// feedback: nothing just happened, the character simply entered the world at this level.
 	for (int32 LevelIndex = 0; LevelIndex < LevelsToGrant; ++LevelIndex)

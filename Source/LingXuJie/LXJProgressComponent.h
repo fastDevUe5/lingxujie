@@ -45,7 +45,14 @@ public:
 	/** Advances the level-up banner flash. Public so tests can drive it without a world. */
 	void AdvanceLevelUpFlash(float DeltaSeconds);
 
-	/** Experience needed to go from Level to Level + 1. Static so the curve is easy to test. */
+	/**
+	 * Exact experience needed to go from Level to Level + 1, from the authoritative
+	 * /Game/Data/DT_LevelExp row for the level (LXJ-607). Static so the curve is easy to test;
+	 * returns 0 when the table or row is missing (never an invented value).
+	 */
+	static int64 ExperienceRequiredForLevelExact(int32 InLevel);
+
+	/** Float display wrapper around ExperienceRequiredForLevelExact (HUD / legacy callers). */
 	static float ExperienceRequiredForLevel(int32 InLevel);
 
 	static constexpr int32 LevelCap = 60;
@@ -54,7 +61,7 @@ public:
 	int32 GetLevel() const { return Level; }
 
 	UFUNCTION(BlueprintPure, Category = "LingXuJie|Progress")
-	float GetExperience() const { return Experience; }
+	float GetExperience() const { return static_cast<float>(Experience); }
 
 	UFUNCTION(BlueprintPure, Category = "LingXuJie|Progress")
 	float GetExperienceToNextLevel() const { return ExperienceRequiredForLevel(Level); }
@@ -93,8 +100,9 @@ private:
 	UPROPERTY(EditAnywhere, Category = "LingXuJie|Progress")
 	int32 Level = 1;
 
+	/** double keeps whole-experience accumulation exact up to the client's int64 curve values. */
 	UPROPERTY(EditAnywhere, Category = "LingXuJie|Progress")
-	float Experience = 0.f;
+	double Experience = 0.0;
 
 	float LevelUpFlash = 0.f;
 	float LevelUpFlashDuration = 1.6f;

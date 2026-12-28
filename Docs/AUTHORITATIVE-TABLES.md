@@ -1,0 +1,73 @@
+# 权威数据表资料表（AUTHORITATIVE-TABLES）
+
+> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。首张接入玩法的表是 `characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行）；`ULXJProgressComponent` 的升级经验已改为读表，旧的 `50 + 50*Level` 自造曲线已删除。其余已解码表的**列语义未证**，只登记库存，不接玩法。
+>
+> 证据等级：本页数值均为 `measured`（2026-12-28 实测，命令与期望输出见下）。
+
+## 复现（固定源、只读）
+
+```bash
+py Tools/authoritative_tables.py --check
+# inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21)
+# LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+
+bash Tools/run_tests.sh
+# completed=25 failed=0 / ALL TESTS PASSED
+```
+
+- 固定源：`C:\Users\tk\Desktop\moxiang-study\client\Resource`（只读；`LXJ_RESEARCH_ROOT` 可覆盖研究区根）。
+- 容器解码规则与研究区 `Tools/mhfile_codec.py` 一致，但项目内实现在 `Tools/authoritative_tables.py`，不依赖研究区工具运行。
+- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`（接入表）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
+
+## 容器解码规则（CMHFile）
+
+头：`u32 version, type, payload_size | crc1 | payload | crc2`，`base = version - type - payload_size`。
+
+| version base | 规则 | 本库存 |
+| --- | --- | --- |
+| `20040308` | simple 字节变换 + 滚动校验 | 42 decoded |
+| `20090506` | AES-256-ECB 标准密钥（研究区其它目录出现） | 0 |
+| `20150413` | AES-256-ECB 零密钥 | 12 decoded |
+| `20230131` | AES-256-ECB 零密钥 | 21 decoded |
+| `15042016` | 未知密钥 → `unknown_aes_key_version_15042016` | 35 blocked |
+
+- 解码要求 `crc1 == crc2` 且滚动校验和相等；不通过即报错，不算"疑似解码"。
+- 文本判定：UTF-8 优先 → GBK / CP949 双试；两者都能解码标 `ambiguous-gbk-cp949`，不猜编码。
+- 35 张 blocked（不得进玩法）：`AbilityBaseInfo_N.bin`、`AbilityCalcInfo.bin`、`CastleGateList.bin`、`Client/ItemEffect.bin`、`Client/ItemPairEffect.bin`、`Client/MonsterSpeechList.bin`、`Client/WearedHatListIncludeHair.bin`、`Client/cash_shop_icon_decoration.bin`、`Dealitem.bin`、`FortWarReward.bin`、`GuildAgitInfo.bin`、`GuildTournamentReward.bin`、`InsDungeonScript/InsDGClearRequital.bin`、`InsDungeonScript/InsDGMission.bin`、`InsDungeonScript/InsDGMissionString.bin`、`InsDungeonScript/InsDG_EntranceCondition.bin`、`InsDungeonScript/InsDungeonInfo.bin`、`MapChange.bin`、`MapKindInfo.bin`、`NpcList.bin`、`PetRule.bin`、`PremierSkill.bin`、`QuestScript/QuestItemList.bin`、`QuestScript/QuestString.bin`、`QuestScript/questnpclist.bin`、`RebornStat.bin`、`Setitem_Opt.bin`、`SiegeWarReward.bin`、`SkillLevelSwapList.bin`、`SkillchangeList.bin`、`SpecialFeatureItem.bin`、`StateInfo.bin`、`StaticNpc.bin`、`Suryundata.bin`、`sat.bin`。
+
+## 已接入玩法（authoritative，已验）
+
+### LevelExp — `characterExpPoint.bin`
+
+- 来源：`client/Resource/characterExpPoint.bin`（version base `20150413`，AES 零密钥，100 行 × 2 列，UTF-8/ASCII）。
+- 冻结：`Assets/Data/LevelExp.csv`（`Name,Level,ExpRequired`，行名 = 十进制等级）；清单 `Assets/Data/authoritative_manifest.json`（源/解码 sha256、100 行、范围）。
+- 资产：`/Game/Data/DT_LevelExp`（官方 `UDataTable`，行类型 `FLXJLevelExpRow : public FTableRowBase`，见 `Source/LingXuJie/LXJLevelExpTable.h`；`int32 Level` + `int64 ExpRequired`，因为第 91–100 行超过 int32）。
+- 运行时：`ULXJProgressComponent::ExperienceRequiredForLevelExact(int32)`（`Source/LingXuJie/LXJProgressComponent.cpp`）按行名查表、clamp 1..`LevelCap`（60）；`Experience` 用 `double` 精确累加；表/行缺失只记错误日志并返回 0，升级循环遇 0 停止，不造数值。旧的 `ExperienceRequiredForLevel` 保留为 `float` 显示包装（HUD/蓝图接口不变）。
+- 关键值：L1=12、L2=33、L3=80、L4=147、L5=236、L6=347、L10=1662、L30=115342、L59=30564588、L60=36618471、L100=5089088105；1..59 合计 **181,048,074**（到 60 级）。游戏上限仍为 60，表保留 100 行不动。
+- 验收：`LingXuJie.Progress.LevelExpTable`、`ExperienceCurve`、`AddExperienceLevelsUp`、`LevelCap`、`LevelUpFlash`、`StatRewards`、`InitializeLevel` 全 Success（`run_tests.sh` 25/25）。
+
+## 已解码、未接入（列语义未证；只登记库存）
+
+| 表 | 形状（行/最大列） | 字集 | 已知（证据等级） | 状态 |
+| --- | --- | --- | --- | --- |
+| `ItemList.bin` | 18075 / 61 | GBK | col0=id、col1=名称、col30=Part3DType、col32=模型下标（`measured` 抽样；其余列语义未证） | 未接入 |
+| `MonsterList.bin` | 659 / 79 | GBK | col0=id、col1=名称、col6=.chx 模型（`measured` 抽样） | 未接入 |
+| `SkillList.bin` | 1907 / 151 | GBK | 只有形状 | 未接入 |
+| `SkillOptionList.bin` | 27 / 21 | UTF-8 | 只有形状 | 未接入 |
+| `JobSkillList.bin` | 2 / 44 | UTF-8 | `#HWAKUNG` / `#GEUKMA` 两职业各 42 个技能 id | 未接入 |
+| `MonsterInfoInMap.bin` | 14 / – | CP949（韩文） | 地图 id→名称→等级范围 | 未接入 |
+| `Client/ModList_M.bin` / `_W.bin` | 857 行 | UTF-8 | 首行 `man.chx`、次行 `855`，实际 855 个 `.mod` 条目 | 未接入 |
+| `Client/CharMake_SelectOption.bin` | 8 / 26 | GBK | 选角选项（另有 UI 表管线 LXJ-577） | 已有管线 |
+| `Client/HairList_M/W.bin`、`FaceList_M/W.bin` | 9 行 | UTF-8 | 8 项/性别 | 已有管线 |
+| `Client/NpcChxList.bin` / `SFList.bin` / `Tooltipinfo.bin` / `ItemMixList.bin` / `PetList.bin` | 88 / 1338 / 26065 / 65312 / 138 | UTF-8 / GBK / 混合 | 只有形状 | 未接入 |
+
+完整 110 条（含 sha256、字节数、mode、行列数）见 `Assets/Data/authoritative_inventory.json`。
+
+## 证据覆盖与盲区
+
+- 覆盖：110 个 `.bin` 的容器解码状态（校验和通过才记 decoded）；`characterExpPoint.bin` 100 行与 CSV/`DT_LevelExp` 资产逐值一致；进度组件单测按权威值驱动升级/上限/属性奖励。
+- 盲区：① 容器解码通过 ≠ 列语义正确；除 LevelExp 外，列义未证，不能直接进玩法；② 35 张 blocked 表需研究区给出密钥来源后再解；③ HUD 的 `float` 显示接口对 >2^24 的数值按 float 显示（内部 `double` 判定是精确整数）；④ 未做 Shipping 打包验证，未验证真实 PIE 画面（单测与表资产已验）。

@@ -1,0 +1,43 @@
+{
+ "asset_path": "/Game/Data/DT_LevelExp",
+ "columns": [
+  "Name",
+  "Level",
+  "ExpRequired"
+ ],
+ "csv": "Assets/Data/LevelExp.csv",
+ "csv_sha256": "b62ba3e217da00ba15d4b8ba7c058ee6670355abf1564d7eee617b628afe60a2",
+ "exp_max": 5089088105,
+ "exp_min": 12,
+ "inventory_counts": {
+  "blocked": 35,
+  "by_text_kind": {
+   "ambiguous-gbk-cp949": 16,
+   "binary": 1,
+   "cp949": 1,
+   "gbk": 10,
+   "utf-8": 47
+  },
+  "by_version_base": {
+   "15042016": 35,
+   "20040308": 42,
+   "20150413": 12,
+   "20230131": 21
+  },
+  "decoded": 75,
+  "files": 110
+ },
+ "level_max": 100,
+ "level_min": 1,
+ "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
+ "provenance": {
+  "decoded_bytes": 1294,
+  "decoded_sha256": "8b0a32591bb835b4c678fdba662ae280b4da1933c90d3e9047e3b7f6dce89032",
+  "source": "Resource/characterExpPoint.bin",
+  "source_sha256": "f7282be8c5b1ebdd10b60ee76a89a8fb6d6b961dbce765e3e882ff0842f73ca1",
+  "version_base": 20150413
+ },
+ "rows": 100,
+ "schema_version": 1,
+ "scope": "level experience curve from the fixed CN2025 client (LXJ-607)"
+}

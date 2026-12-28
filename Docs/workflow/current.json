@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "character/select seat orientation fit completed; next verification pending",
+  "status": "in_progress",
+  "phase": "authoritative tables: client level experience curve wired through UDataTable",
   "last_completed": {
     "id": "LXJ-606",
     "file": "Docs/tasks/LXJ-606-select-stance-fit.md",
@@ -11,7 +11,11 @@
     "summary": "确认研究区无墨香官方选角/站位动作表或配置后，用参考截图五席 2D 关节标注 + 客户端导出 glTF 逐帧骨骼做 2D 相似投影数值拟合：seat0 183.5°、seat1 -175.0°、seat2 192.0° 有统计支持，offset 改为 98.9/-7.9/168.7；seat3/4 改善 <0.3 px 保留不动；单帧无法稳健辨识动画相位，只报告拟合值与 LOInterval，不硬编码。报告 Docs/reports/LXJ-606-select-stance-fit.md，SKILL-MAP-RECON 同步。",
     "verified": "build_all.sh --skip-level 成功（Live Coding 实测 static const 表未生效后全编重启）；PIE 浮窗 select_char_check：SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35，seat0 yaw=-176.5(≡183.5) w290 z93.05，seat1 -175.0 m294 z93.39，seat2 -168.0(≡192.0) m298 z93.05，seat3 127.6 m302 z94.48；截图 LXJ601_lxj606_after.png、对照 LXJ606_cmp_s0..s3.png；run_tests.sh completed=24 failed=0 ALL TESTS PASSED；preflight: ready；audit_data skill doc matches；harvest_skill --check up to date。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-607",
+    "file": "Docs/tasks/LXJ-607-authoritative-tables.md",
+    "objective": "把固定 CN2025 客户端权威表落成可复现管线：client/Resource/**/*.bin 解码库存 + characterExpPoint.bin -> Assets/Data/LevelExp.csv -> /Game/Data/DT_LevelExp (UDataTable)，ULXJProgressComponent 升级经验改为读表并删除 50+50*Level 自造曲线。"
+  },
   "next_candidates": [
     {
       "scope": "character",
