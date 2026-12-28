@@ -1,7 +1,7 @@
 # 任务卡：LXJ-616（data_tables）
 
 > owner：`lead`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`；scope：`data_tables`；基线提交：`de2979b`（LXJ-615 交接指针，工作提交 `4a307d0`）。
+> 状态：`done`；scope：`data_tables`；基线提交：`de2979b`（LXJ-615 交接指针，工作提交 `4a307d0`；LXJ-616 工作提交 `572cab4`）。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据写 NEXT-SESSION 或报告文件。
 
 ## 唯一目标
@@ -109,4 +109,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- （待填）
+- 已完成：DT_SkillTree（30 行 × 3 列：TreeName/SkillId/TrueSkillId，行名 = SkillId）+ LXJSkillTree::All/FindBySkillId/FindByTrueSkillId + 2 条测试；工作提交 `572cab4`，NEXT-SESSION 第 658 节。
+- 验收：`--check` PASS（`skill_tree_rows=30`）、`uepy.sh` `DT_SkillTree rows=30`、`run_tests.sh` 43/43、`build_all.sh --skip-level` Succeeded。
+- 偏差：首轮导入锚点行误用 `TrueSkillId`（105），改为基础 id 后十条全 PASS（详见报告）。
+- 盲区：`lunaref_utf8`/client 二进制无 `skillTree.bin` 读取方，韩文树名含义与玩法语义未证，未接玩法。
