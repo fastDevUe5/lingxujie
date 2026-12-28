@@ -2420,5 +2420,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L174",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "重启限流是逐条滑出的 60 分钟窗口：解锁 = 最早一条 close + 60 分钟，不是最后一条 + 60",
+    "evidence": "LXJ-628 卡片写窗口 00:58:50（23:58:50+60）；00:06:51 执行 py Tools/editor_restart.py --action close 被拒 refused: 3 restarts in the last 60 minutes (limit 3)，--status 列 23:08:50/23:20:47/23:58:50；等到 00:08:55（23:08:50+60 分钟+5 秒）再跑同样 close 命令即 closed 并 recorded close，随后 build_all.sh --skip-level Result: Succeeded",
+    "rule": "排窗口时用 py Tools/editor_restart.py --status 列表里最早一条 + 60 分钟 + 几秒，不要用最后一条 + 60（本轮多等了约 50 分钟不用等）",
+    "check": "py Tools/editor_restart.py --status -> 列出时间戳与 restarts in the last 60 minutes: N (limit 3)",
+    "repro": "00:08:55 py Tools/editor_restart.py --action close --reason ... -> editor: closed / recorded close",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]

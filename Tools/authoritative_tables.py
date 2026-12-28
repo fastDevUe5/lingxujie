@@ -1326,6 +1326,45 @@ UNIQUE_ITEM_OPTION_NOT_INTERPRETED = (
     "no consumer is wired to this table",
 )
 
+SKILL_AREA_LIST_SOURCE = "Resource/SkillAreaList.bin"
+SKILL_AREA_LIST_ROWS = 3
+SKILL_AREA_LIST_SOURCE_LINES = 3
+SKILL_AREA_LIST_SOURCE_FIELDS = 2
+SKILL_AREA_LIST_TABLE_NAME = "DT_SkillAreaList"
+SKILL_AREA_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, SKILL_AREA_LIST_TABLE_NAME)
+SKILL_AREA_LIST_CSV = os.path.join(DATA_DIR, "SkillAreaList.csv")
+SKILL_AREA_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "skill_area_list_schema.json")
+SKILL_AREA_LIST_CSV_COLUMNS = ("Name", "SkillAreaId", "FilePath")
+SKILL_AREA_LIST_ENCODING = "utf-8"
+SKILL_AREA_LIST_ID_MIN = 1
+SKILL_AREA_LIST_ID_MAX = 3
+SKILL_AREA_LIST_PATH_DISTINCT = 3
+SKILL_AREA_LIST_FILES_PRESENT = 3
+SKILL_AREA_LIST_FILES_EXACT_CASE = 1
+SKILL_AREA_LIST_FILE_SIZES = (279, 373, 610)
+SKILL_AREA_LIST_ON_DISK_NAMES = ("11x11_wall.bsad", "13x13_Spikewall.bsad",
+                                 "17X17_lineAttack.bsad")
+SKILL_AREA_LIST_FIELDS = (
+    ("SkillAreaId", "line field 0", "measured",
+     "integer 1..3, 3 distinct ascending values; meaning and unit NOT interpreted"),
+    ("FilePath", "line field 1", "measured",
+     "literal path string Resource/SkillArea/<name>.bsad; 3 distinct values; the referenced "
+     "files exist under client/Resource/SkillArea case-insensitively 3/3 but exact-case only "
+     "1/3; runtime loading semantics NOT interpreted"),
+)
+SKILL_AREA_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of SkillAreaId and FilePath is not stated anywhere in the source; "
+    "whether this is a skill area resource table is a hypothesis",
+    "the three referenced .bsad files exist under client/Resource/SkillArea (279/373/610 "
+    "bytes) but their content is not parsed and how the client loads them is NOT proven",
+    "two source paths differ in letter case from the on-disk file names "
+    "(13x13_spikewall.bsad vs 13x13_Spikewall.bsad, 17x17_lineAttack.bsad vs "
+    "17X17_lineAttack.bsad); the literal source text is frozen unchanged",
+    "no decompiled source or client binary reference to SkillAreaList was found (client and "
+    "lunaref scan: 0 hits for SkillAreaList/SkillAreaList.bin/.bsad), so no consumer is wired "
+    "to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -4237,6 +4276,151 @@ def load_unique_item_option_list(item_ids):
     return rows, provenance, stats
 
 
+def _skill_area_disk_check(file_paths):
+    """Return (present_count, exact_case_count, on_disk_names) for literal source paths.
+
+    Paths are client-relative; existence is checked under STUDY/client.  Windows lookups are
+    case-insensitive, so the on-disk directory is listed and names are compared literally to
+    measure both existence and exact-case agreement.
+    """
+    present = 0
+    exact = 0
+    on_disk = []
+    for rel in file_paths:
+        full = os.path.join(STUDY, "client", rel.replace("/", os.sep))
+        folder = os.path.dirname(full)
+        base = os.path.basename(full)
+        names = os.listdir(folder) if os.path.isdir(folder) else []
+        matches = [name for name in names if name.lower() == base.lower()]
+        if len(matches) == 1 and os.path.isfile(os.path.join(folder, matches[0])):
+            present += 1
+            on_disk.append(matches[0])
+            if matches[0] == base:
+                exact += 1
+        else:
+            on_disk.append(None)
+    return present, exact, on_disk
+
+
+def load_skill_area_list():
+    """Decode Resource/SkillAreaList.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    3 lines x 2 space-separated fields, CRLF x 2, no trailing newline, no header or blank
+    line.  Field 0 is a canonical decimal integer (SkillAreaId), field 1 is a literal
+    Resource/SkillArea/*.bsad path.  Returns [(skill_area_id, file_path), ...] in source order
+    plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", SKILL_AREA_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SKILL_AREA_LIST_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SKILL_AREA_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SKILL_AREA_LIST_SOURCE, SKILL_AREA_LIST_ENCODING, exc))
+    if text.encode(SKILL_AREA_LIST_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % SKILL_AREA_LIST_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % SKILL_AREA_LIST_SOURCE)
+    if text.count("\r\n") != SKILL_AREA_LIST_SOURCE_LINES - 1 or \
+            text.count("\n") != SKILL_AREA_LIST_SOURCE_LINES - 1 or \
+            text.count("\r") != SKILL_AREA_LIST_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % SKILL_AREA_LIST_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != SKILL_AREA_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (SKILL_AREA_LIST_SOURCE, len(lines), SKILL_AREA_LIST_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        if "\t" in line:
+            raise TableError("%s: line %d contains a tab" % (SKILL_AREA_LIST_SOURCE, number))
+        parts = line.split(" ")
+        if len(parts) != SKILL_AREA_LIST_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d space-separated fields, expected %d: %r"
+                             % (SKILL_AREA_LIST_SOURCE, number, len(parts),
+                                SKILL_AREA_LIST_SOURCE_FIELDS, line))
+        if any(part == "" for part in parts):
+            raise TableError("%s: line %d has an empty field: %r"
+                             % (SKILL_AREA_LIST_SOURCE, number, parts))
+        literal = parts[0]
+        if not _is_plain_integer_literal(literal) or str(int(literal)) != literal:
+            raise TableError("%s: line %d field 0 is not a canonical integer literal: %r"
+                             % (SKILL_AREA_LIST_SOURCE, number, literal))
+        file_path = parts[1]
+        if not file_path.startswith("Resource/SkillArea/") or \
+                not file_path.endswith(".bsad"):
+            raise TableError("%s: line %d field 1 is not a Resource/SkillArea/*.bsad path: %r"
+                             % (SKILL_AREA_LIST_SOURCE, number, file_path))
+        rows.append((int(literal), file_path))
+    ids = [row[0] for row in rows]
+    if len(set(ids)) != SKILL_AREA_LIST_ROWS:
+        raise TableError("%s: SkillAreaId is not %d distinct values"
+                         % (SKILL_AREA_LIST_SOURCE, SKILL_AREA_LIST_ROWS))
+    if ids != sorted(ids):
+        raise TableError("%s: SkillAreaId is not ascending" % SKILL_AREA_LIST_SOURCE)
+    if ids[0] != SKILL_AREA_LIST_ID_MIN or ids[-1] != SKILL_AREA_LIST_ID_MAX:
+        raise TableError("%s: SkillAreaId range %d..%d != measured %d..%d"
+                         % (SKILL_AREA_LIST_SOURCE, ids[0], ids[-1],
+                            SKILL_AREA_LIST_ID_MIN, SKILL_AREA_LIST_ID_MAX))
+    paths = [row[1] for row in rows]
+    if len(set(paths)) != SKILL_AREA_LIST_PATH_DISTINCT:
+        raise TableError("%s: FilePath is not %d distinct values"
+                         % (SKILL_AREA_LIST_SOURCE, SKILL_AREA_LIST_PATH_DISTINCT))
+    present, exact, on_disk = _skill_area_disk_check(paths)
+    if present != SKILL_AREA_LIST_FILES_PRESENT or exact != SKILL_AREA_LIST_FILES_EXACT_CASE:
+        raise TableError("%s: disk check changed (present %d/%d, exact-case %d/%d)"
+                         % (SKILL_AREA_LIST_SOURCE, present, len(paths), exact, len(paths)))
+    if tuple(on_disk) != SKILL_AREA_LIST_ON_DISK_NAMES:
+        raise TableError("%s: on-disk names %r != measured %r"
+                         % (SKILL_AREA_LIST_SOURCE, tuple(on_disk),
+                            SKILL_AREA_LIST_ON_DISK_NAMES))
+    file_checks = []
+    sizes = []
+    for row, disk_name in zip(rows, on_disk):
+        full = os.path.join(STUDY, "client", row[1].replace("/", os.sep))
+        actual = os.path.join(os.path.dirname(full), disk_name)
+        size = os.path.getsize(actual)
+        sizes.append(size)
+        with open(actual, "rb") as handle:
+            head = handle.read(16)
+        file_checks.append({
+            "skill_area_id": row[0],
+            "source_path": row[1],
+            "on_disk_name": disk_name,
+            "exact_case": disk_name == os.path.basename(row[1]),
+            "size_bytes": size,
+            "head_hex": head.hex(),
+        })
+    if tuple(sizes) != SKILL_AREA_LIST_FILE_SIZES:
+        raise TableError("%s: referenced file sizes %r != measured %r"
+                         % (SKILL_AREA_LIST_SOURCE, tuple(sizes),
+                            SKILL_AREA_LIST_FILE_SIZES))
+    provenance = {
+        "source": SKILL_AREA_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SKILL_AREA_LIST_ENCODING,
+        "source_lines": SKILL_AREA_LIST_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "single space",
+    }
+    stats = {
+        "files_present": present,
+        "files_exact_case": exact,
+        "file_checks": file_checks,
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -5389,6 +5573,78 @@ def render_unique_item_option_list_schema(unique_item_options, provenance, csv_t
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_skill_area_list_csv(skill_area_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SKILL_AREA_LIST_CSV_COLUMNS)
+    for row in skill_area_lists:
+        # Row name is the decimal SkillAreaId:
+        # LXJSkillAreas::FindBySkillAreaId uses FName("1").
+        writer.writerow([str(row[0]), str(row[0]), row[1]])
+    return stream.getvalue()
+
+
+def render_skill_area_list_schema(skill_area_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SKILL_AREA_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    ids = [row[0] for row in skill_area_lists]
+    paths = [row[1] for row in skill_area_lists]
+    schema = {
+        "schema_version": 1,
+        "scope": "skill area list rows from the fixed CN2025 client (LXJ-628)",
+        "asset_path": SKILL_AREA_LIST_TABLE_PATH,
+        "csv": "Assets/Data/SkillAreaList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SKILL_AREA_LIST_CSV_COLUMNS),
+        "row_name": "decimal SkillAreaId",
+        "source_fields": SKILL_AREA_LIST_SOURCE_FIELDS,
+        "source_lines": SKILL_AREA_LIST_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": SKILL_AREA_LIST_ROWS,
+                          "encoding": SKILL_AREA_LIST_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "field_separator": "single space"},
+        "rows": len(skill_area_lists),
+        "skill_area_id_min": min(ids),
+        "skill_area_id_max": max(ids),
+        "file_path_distinct": len(set(paths)),
+        "file_path_prefix": "Resource/SkillArea/",
+        "file_path_suffix": ".bsad",
+        "files_present": stats["files_present"],
+        "files_exact_case": stats["files_exact_case"],
+        "file_checks": stats["file_checks"],
+        "rows_detail": [
+            {"row": str(row[0]), "skill_area_id": row[0], "file_path": row[1]}
+            for row in skill_area_lists
+        ],
+        "note": ("SkillAreaId and FilePath are the client's literal SkillAreaList.bin 2 "
+                 "space-separated fields (strict UTF-8, 137 B -> 123 B, 3 lines x 2 fields, "
+                 "CRLF with no trailing newline, no header or blank line; row name = decimal "
+                 "SkillAreaId); SkillAreaId is 1..3 with 3 distinct ascending values, FilePath "
+                 "has 3 distinct literal Resource/SkillArea/*.bsad strings; the referenced "
+                 "files exist under client/Resource/SkillArea in 3/3 rows under "
+                 "case-insensitive lookup but only 1/3 match the source spelling byte for "
+                 "byte; the column semantics and any consumer are NOT proven and the table is "
+                 "not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) "
+                     "for SkillAreaList/SkillAreaList.bin/.bsad returned 0 hits; the client's "
+                     "client/Resource/SkillArea directory holds 11 .bsad files, of which the "
+                     "3 source paths resolve to existing files under case-insensitive lookup "
+                     "(sizes 279/373/610 bytes); .bsad contents are not parsed"),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+            "skill_area_dir_bsad_files": 11,
+        },
+        "fields": fields,
+        "not_interpreted": list(SKILL_AREA_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5418,7 +5674,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     unique_item_mix_provenance, unique_item_mix_csv_text,
                     unique_item_mix_schema_text, unique_item_options,
                     unique_item_option_provenance, unique_item_option_csv_text,
-                    unique_item_option_schema_text):
+                    unique_item_option_schema_text, skill_area_lists,
+                    skill_area_list_provenance, skill_area_list_csv_text,
+                    skill_area_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -5431,7 +5689,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
                   "plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix "
                   "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
-                  "CN2025 client"),
+                  "CN2025 client, and skill area list rows (LXJ-628)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -5844,6 +6102,28 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumer are NOT proven and the table is not consumed by gameplay."),
             "provenance": unique_item_option_provenance,
         },
+        "skill_area_list": {
+            "asset_path": SKILL_AREA_LIST_TABLE_PATH,
+            "csv": "Assets/Data/SkillAreaList.csv",
+            "csv_sha256": sha256_bytes(skill_area_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/skill_area_list_schema.json",
+            "schema_sha256": sha256_bytes(skill_area_list_schema_text.encode("utf-8")),
+            "columns": list(SKILL_AREA_LIST_CSV_COLUMNS),
+            "rows": len(skill_area_lists),
+            "skill_area_id_min": min(row[0] for row in skill_area_lists),
+            "skill_area_id_max": max(row[0] for row in skill_area_lists),
+            "files_present": SKILL_AREA_LIST_FILES_PRESENT,
+            "files_exact_case": SKILL_AREA_LIST_FILES_EXACT_CASE,
+            "note": ("SkillAreaId/FilePath are the client's literal SkillAreaList.bin 2 "
+                     "space-separated fields (strict UTF-8, 137 B -> 123 B, 3 rows, no header "
+                     "or blank line, CRLF with no trailing newline; row name = decimal "
+                     "SkillAreaId); SkillAreaId is 1..3 with 3 distinct ascending values, "
+                     "FilePath has 3 distinct Resource/SkillArea/*.bsad strings whose files "
+                     "exist case-insensitively 3/3 (sizes 279/373/610 bytes) but exact-case "
+                     "only 1/3; the column semantics and any consumer are NOT proven and the "
+                     "table is not consumed by gameplay."),
+            "provenance": skill_area_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -5947,6 +6227,11 @@ def build_outputs():
     unique_item_option_schema_text = render_unique_item_option_list_schema(
         unique_item_options, unique_item_option_provenance, unique_item_option_csv_text,
         unique_item_option_stats)
+    skill_area_lists, skill_area_list_provenance, skill_area_list_stats = load_skill_area_list()
+    skill_area_list_csv_text = render_skill_area_list_csv(skill_area_lists)
+    skill_area_list_schema_text = render_skill_area_list_schema(
+        skill_area_lists, skill_area_list_provenance, skill_area_list_csv_text,
+        skill_area_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5977,7 +6262,9 @@ def build_outputs():
                                unique_item_mixes, unique_item_mix_provenance,
                                unique_item_mix_csv_text, unique_item_mix_schema_text,
                                unique_item_options, unique_item_option_provenance,
-                               unique_item_option_csv_text, unique_item_option_schema_text)
+                               unique_item_option_csv_text, unique_item_option_schema_text,
+                               skill_area_lists, skill_area_list_provenance,
+                               skill_area_list_csv_text, skill_area_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -6021,20 +6308,22 @@ def build_outputs():
         UNIQUE_ITEM_MIX_SCHEMA_PATH: unique_item_mix_schema_text,
         UNIQUE_ITEM_OPTION_CSV: unique_item_option_csv_text,
         UNIQUE_ITEM_OPTION_SCHEMA_PATH: unique_item_option_schema_text,
+        SKILL_AREA_LIST_CSV: skill_area_list_csv_text,
+        SKILL_AREA_LIST_SCHEMA_PATH: skill_area_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-            unique_item_options, manifest)
+            unique_item_options, skill_area_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                unique_item_mixes, unique_item_options):
+                unique_item_mixes, unique_item_options, skill_area_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -6043,13 +6332,14 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
+            " skill_area_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
-               len(unique_item_mixes), len(unique_item_options)))
+               len(unique_item_mixes), len(unique_item_options), len(skill_area_lists)))
 
 
 def write_outputs(outputs):
@@ -6065,7 +6355,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
-                  unique_item_options):
+                  unique_item_options, skill_area_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -6288,11 +6578,18 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
            uo_models.count("nofile"), uo_flag1.count(0), uo_flag1.count(1),
            uo_flag2.count(0), uo_flag2.count(1), len(uo_mix), len(unique_item_options),
            len(set(uo_mix)), "/".join(str(column) for column in uo_zero_columns)))
+    sa_ids = [row[0] for row in skill_area_lists]
+    sa_paths = [row[1] for row in skill_area_lists]
+    sa_present, sa_exact, _sa_disk = _skill_area_disk_check(sa_paths)
+    log("SkillAreaList : %d rows, SkillAreaId %d..%d, FilePath %d distinct, paths exist %d/%d "
+        "(exact case %d/%d)" % (
+            len(skill_area_lists), min(sa_ids), max(sa_ids), len(set(sa_paths)),
+            sa_present, len(sa_paths), sa_exact, len(sa_paths)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                    unique_item_mixes, unique_item_options))
+                    unique_item_mixes, unique_item_options, skill_area_lists))
     return 0
 
 
@@ -6800,37 +7097,62 @@ def import_unique_item_option_table():
     return 0
 
 
+def import_skill_area_list_table():
+    struct = unreal.LXJSkillAreaListRow.static_struct()
+    row_names, error = _fill_table(SKILL_AREA_LIST_TABLE_NAME, SKILL_AREA_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SKILL_AREA_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SKILL_AREA_LIST_TABLE_PATH, len(row_names), SKILL_AREA_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "3"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (SKILL_AREA_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SKILL_AREA_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-     unique_item_options, _manifest) = build_outputs()
+     unique_item_options, skill_area_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                             unique_item_mixes, unique_item_options)
+                             unique_item_mixes, unique_item_options, skill_area_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
-                    jobskills, unique_item_mixes, unique_item_options))
+                    jobskills, unique_item_mixes, unique_item_options, skill_area_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s and %s"
+            "%s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
-               UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH))
+               UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
+               SKILL_AREA_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -6892,7 +7214,10 @@ def main(argv):
     code = import_unique_item_mix_table()
     if code:
         return code
-    return import_unique_item_option_table()
+    code = import_unique_item_option_table()
+    if code:
+        return code
+    return import_skill_area_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

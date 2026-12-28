@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: UniqueItemOptionList.bin -> DT_UniqueItemOptionList (411 rows x 20 fields, strict UTF-8 CRLF x 410, no trailing newline: OptionId 37500..65168 ascending 411 distinct, ModelFile 47 distinct with nofile 41 (.MOD 205, .chx 165), WorldModelFile 47 distinct (nofile 41; 369 rows w_ + ModelFile[2:], sole exception m65166.chx), Flag1 0/147 1/264, Flag2 0/255 1/156, (Flag1,Flag2) 156/108/147/0, MixBaseId nonzero 72 rows = 18 base ids x 4 rows with Flag1=Flag2=0, Value9/Value12 all-zero columns, no consumer source, not_interpreted)",
+  "status": "in_progress",
+  "phase": "data_tables: SkillAreaList.bin -> DT_SkillAreaList (LXJ-628): 3 rows x 2 space-separated fields, strict UTF-8 CRLF x 2, no trailing newline; SkillAreaId 1..3 ascending, FilePath literal Resource/SkillArea/*.bsad; files exist 3/3 case-insensitively but exact-case only 1/3 (13x13_spikewall / 17x17_lineAttack differ in case from on-disk names), no consumer source, not_interpreted",
   "last_completed": {
     "id": "LXJ-627",
     "file": "Docs/tasks/LXJ-627-unique-item-option-list.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十一张权威表 client/Resource/UniqueItemOptionList.bin（CMHFile base 20040308，simple，源 32605 B -> 解码 32591 B，严格 UTF-8 重编码逐字节相等，411 行 x 20 个十进制/文本 tab 字段、CRLF x 410 无尾换行、无表头/空行/注释；源 sha256 d30b241ef566306e1e5cb0e06f0ddde90791cf8aee73f436463ab2850da8706c、解码 sha256 052dec8b72c77144c21988906d3aaadb5550171ea2ed340f2463869d5b7fb6a1）：OptionId 411 个互异升序 37500..65168；ModelFile 47 个值（nofile 41 行、.MOD 205 行、.chx 165 行）；WorldModelFile 47 个值（nofile 41 行，41 行同 nofile，369 行 = w_ + ModelFile[2:]，唯一例外 m65166.chx -> w65166.chx）；Flag1 0:147/1:264；Flag2 0:255/1:156；(Flag1,Flag2) 组合 156/108/147/0；MixBaseId 0 有 339 行，非零 72 行 = 18 个值各 4 行且等于 UniqueItemMixList.bin 的 18 个 BaseItemId，这 72 行 Flag1=Flag2=0；Value1..Value14 逐列范围/零值行数/互异数（Value9/Value12 全零列）；每行非零 Value 数 {1:104,2:132,3:109,4:54,5:12}；UniqueItemMixList 7 个 id 列的 378 个互异偶数 id 全部命中本表 411 个 OptionId（378/378），130/411 OptionId 命中 ItemList（结构交叉非业务证明）。冻结产物 Assets/Data/UniqueItemOptionList.csv（34812 B，列 Name,OptionId,ModelFile,WorldModelFile,Flag1,Flag2,MixBaseId,Value1..Value14，行名=十进制 OptionId，sha256 57cfcb4946023af495d2c295ca767601efa284ac0634da1aaddfa528696fa065）、Assets/Data/unique_item_option_list_schema.json（180093 B，21 列证据 + 411 行明细 + 模型名改写关系 + 标志组合 + 全零列 + not_interpreted，sha256 5e75b7be3adde1ec5cb36156c32532b7f333e9d2cdfd237f846f4490248bff2d）、Assets/Data/authoritative_manifest.json 新增 unique_item_option_list 段（34249 B，sha256 308469c6f19f903fa0d833bd99ede02017105f477ce0d1d648db44b3b7d5ad2b）；导入官方 UDataTable /Game/Data/DT_UniqueItemOptionList（FLXJUniqueItemOptionRow : FTableRowBase，20 个字段）；新增只读 LXJUniqueItemOptions::All()（按 OptionId 升序 411 条）/FindByOptionId(int32)，缺表只报一次错误；测试 65/65（新增 LingXuJie.UniqueItemOption.Table/.Reader 均 Success）。未接任何玩法/UI/经济/合成系统；字段运行时含义/单位/消费方未证（not_interpreted）。",
     "verified": "py Tools/authoritative_tables.py --check -> UniqueItemOptionList : 411 rows, OptionId 37500..65168, ModelFile 47 distinct (nofile 41), Flag1 0/147 1/264, Flag2 0/255 1/156, MixBaseId nonzero 72/411 (18 distinct), zero columns 14/17 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411；23:20:47 close reason \"LXJ-627 class layout: new FLXJUniqueItemOptionRow USTRUCT for DT_UniqueItemOptionList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（23:21:01）-> EditorGuard.ps1 -Action restart（23:21:22 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 二十一张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_UniqueItemOptionList rows=411）；首轮 bash Tools/run_tests.sh -> completed=65 failed=1（LXJUniqueItemOptionTests.cpp(78)/(79) 锚点 65168 的 Value12/Value13 期望错位）-> 修测试数组 -> 23:57:54 窗口后 23:58:50 close reason \"LXJ-627 test fix: rebuild DLL after correcting Value12 Value13 anchor in LXJUniqueItemOptionTests.cpp\" -> build_all.sh --skip-level exit 0（23:58:54 DLL）-> EditorGuard.ps1 -Action restart（23:59:15 MCP listening）-> SetupLayout（layout applied）-> bash Tools/run_tests.sh -> completed=65 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 UniqueItemOption.Table/.Reader 均 Result={Success}，Assertion failed|Fatal error 0 行）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready；py Tools/retro.py check -> RESULT: OK（新增 L173）"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-628",
+    "file": "Docs/tasks/LXJ-628-skill-area-list.md",
+    "objective": "接入第二十二张权威表 client/Resource/SkillAreaList.bin -> /Game/Data/DT_SkillAreaList (3 rows x 2 fields: SkillAreaId + FilePath; FLXJSkillAreaListRow; LXJSkillAreas::All()/FindBySkillAreaId(); 2 tests; frozen CSV/schema/manifest; report + doc + handoff)"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 GuildLevel.bin 4 行或 SkillAreaList.bin 3 行等小表）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟（最近 close 23:08:50 / 23:20:47 / 23:58:50，窗口 00:08:50）"
+  "owner_instruction": "进行中任务 LXJ-628（SkillAreaList.bin -> DT_SkillAreaList）：按卡 Docs/tasks/LXJ-628-skill-area-list.md 执行；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟（最近 close 23:08:50 / 23:20:47 / 23:58:50，窗口 00:58:50）"
 }

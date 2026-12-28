@@ -1,0 +1,4 @@
+Name,SkillAreaId,FilePath
+1,1,Resource/SkillArea/11x11_wall.bsad
+2,2,Resource/SkillArea/13x13_spikewall.bsad
+3,3,Resource/SkillArea/17x17_lineAttack.bsad
