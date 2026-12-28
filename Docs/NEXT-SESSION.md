@@ -19858,3 +19858,41 @@ py Tools/preflight.py                          # PREFLIGHT: ready
 
 - 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`，资源存在）、`DealCashItem_N.bin`（391×13 GBK 带注释头）、`TitanPartsKind.bin`、`TitanUpgradeInfo.bin`、`GuildLevel.bin` 等；`skillTree` 的韩文树名含义、`SkillOptionList` 与 10800..10826 的关系仍需读取方证据。
 - 编辑器运行中（18:36 重启，pid 见 `EditorGuard -Action check`，MCP 已就绪，布局已套用）；重启限流 3 次/60 分钟，窗口下一次在 19:36 之后；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping。
+
+## 659. LXJ-617 完成：DealCashItem_N.bin -> DT_DealCashItem（368 行、11 TAB；ItemIdx 368/368 命中，测试 45/45）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-617-deal-cash-item.md`（data_tables，状态 done）；报告 `Docs/reports/LXJ-617-deal-cash-item.md`；工作提交 `1727c61`。
+- 源：固定 CN2025 客户端 `client/Resource/DealCashItem_N.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key`；源 25,342 B sha256 `c571736eae29b4211e756d83ae29abc4a73e1a022016e1237c18eecc0f5e9af4`，解码 25,320 B sha256 `a6f82523d6c43a16210b8659c815c5c0e7b7967d8e8bbcf02f425ffbd2007a2a`），严格 GBK 解出 402 行：1 行注释表头 + 1 行空分隔 + 11 个 `#TAB`/`#CASHITEM`/`#TAB_END` 区块（区块间空行）。表头 13 个 token：`//TAB(0~11)`、`CashID`、`pos(0~149)`、`ItemIdx`、`Count`、`Name(Line1)`、`Name(Line2)`、`CashPrice`、`CouponPrice`、`OriginalPrice`、`BuyRight`、`LimitKind`、`LimitCount`；368 条 `#CASHITEM` 每条 13 个 tab 字段（`pos`/`Name` 带括号原样）。11 个 tab 行数 `13/3/8/29/21/63/40/74/62/33/22`；每 tab 内 `pos` 唯一且最小 0，最大值 `13/6/10/44/34/67/53/84/69/44/35`（总体 0..84，表头上限 149、有空位）；`CashID` 368 个唯一 `150461010..261139001`；11 个 tab 名互异（`*最高优惠*`/`*限时特卖*`/`福缘阁`/`组合|强化`/`成长|消费`/`符文`/`卷轴`/`头饰`/`服饰`/`面具`/`宠物`，星号与 `|` 按字面保留）；`CashPrice>0` 290、`CouponPrice>0` 78、二者恰好一个 >0 368/368，`CashID` 首位 `1`↔`CashPrice>0`、`2`↔`CouponPrice>0` 368/368；`OriginalPrice`/`BuyRight` 全 0；`LimitKind`∈{0,1,3,9}、`LimitKind==0`⇔`LimitCount==0`（350 零 / 18 非零）、`LimitCount`∈{0,1,3,5,10,20}；`Count` 直方图 `{1:346, 5:1, 10:19, 50:1, 100:1}`；`ItemIdx` 368/368 命中 `ItemList.bin`（315 个不同）；`NameLine1` 是 `ItemList.DisplayName` 前缀 368/368、相等 65 行、`NameLine1+NameLine2` 相等 292 行、`NameLine2=="NONE"` 39 行、去掉 `NONE` 后相等 331 行。**无消费方证据**：`lunaref_utf8` 与 client 二进制扫描 `DealCashItem`/`CASHITEM`/`CashID` 0 命中 → 列名只来自文件自带注释表头（字面 `measured`），`pos` 布局、`BuyRight`、`LimitKind`/`LimitCount` 运行时行为、`*…*` 星号、`Name(Line1)`/`Name(Line2)` 拼接展示方式为 `inferred`/`not_interpreted`，未接玩法。
+- 工具：`Tools/authoritative_tables.py` 新增 `DEAL_CASH_*` 常量、`load_deal_cash_item(item_names)`（严格 GBK、402 行结构校验、表头逐 token 比对、11 区块结构、368 条 × 13 字段、各项关系断言、`ItemIdx` 全量命中 ItemList、`#TAB_END` 接受「裸标签（1 字段，仅第 402 行）」或「13 字段且尾 12 字段全空（前 10 个区块）」两种形态）、`render_deal_cash_item_csv()`、`render_deal_cash_item_schema()`（14 列 `measured` 证据 + `tabs` 11 行明细 + `price_relation`/`limit_relation`/`name_relation`/`count_histogram` + `source_header` + `not_interpreted` + provenance），`render_manifest` 加 `deal_cash_item` 段，`build_outputs`/`status_line`/`check_outputs` 加 `deal_cash_item_rows=368` 与 `DealCashItem : 368 rows, CashID 150461010..261139001, tabs 11, ItemIdx refs 368/368 (distinct 315)`，`import_deal_cash_item_table()`（368 行 + 15 锚点行），`main` 接入第十一张表。既有十表输出不变。
+- 数据：`Assets/Data/DealCashItem.csv`（`Name,CashId,TabIndex,TabName,Pos,ItemIdx,Count,NameLine1,NameLine2,CashPrice,CouponPrice,OriginalPrice,BuyRight,LimitKind,LimitCount`，行名 = 十进制 `CashID`，368 行，30,942 B，sha256 `cfec1d455bcb2515849dc4f7bffe8e6993d8f4657958b2ced4c0351d412a5688`）；`Assets/Data/deal_cash_item_schema.json`（7,550 B，sha256 `84c6cb521f0f6ae83e377b3a19601f74170b35127e784dde8d7b55060fad725d`）；`Assets/Data/authoritative_manifest.json` 的 `deal_cash_item` 段。
+- 资产：`Content/Data/DT_DealCashItem.uasset`（368 行，行类型 `FLXJDealCashItemRow : public FTableRowBase`，14 个字段 `int32 CashId; int32 TabIndex; FString TabName; int32 Pos; int32 ItemIdx; int32 Count; FString NameLine1; FString NameLine2; int32 CashPrice; int32 CouponPrice; int32 OriginalPrice; int32 BuyRight; int32 LimitKind; int32 LimitCount`；不在 git，由 `bash Tools/uepy.sh Tools/authoritative_tables.py` 重建，176,255 B）。
+- C++：新增 `Source/LingXuJie/LXJDealCashItemTable.h`；`Source/LingXuJie/LXJDealCashItems.h/.cpp`（`FLXJDealCashItemDef` 14 字段 + `LXJDealCashItems::All()` 368 条按 `(TabIndex, Pos, CashId)` 升序（首 `160966001` tab0 pos0、末 `260780001` tab10 pos35）、`FindByCashId(int32)`、`FindByTabAndPos(int32, int32)`；weak cache 懒加载 `/Game/Data/DT_DealCashItem.DT_DealCashItem`，缺表只报一次 `LogTemp Error`）；`Source/LingXuJie/Private/Tests/LXJDealCashItemTests.cpp`（`LingXuJie.DealCashItem.Table`：368 行 + 15 锚点行 14 字段逐值 + 行名 = `CashId` 字符串 + 368 个 `CashId` 互异 + 11 tab 行数/`pos` 最大值/`pos` 唯一/tab 名互异 + 价格/限购/名称关系计数 + 368/368 `ItemIdx` 全在 `DT_Item` 解析且 315 个不同；`LingXuJie.DealCashItem.Reader`：`All()` 368 且按 `(TabIndex, Pos)` 严格升序、首尾、`FindByCashId` 与 `FindByTabAndPos` 对 368 行全部回指同一元素、4 个锚点行逐字段、`FindByTabAndPos(0,13)`→`260626001`、`(7,84)`→`261100001`、`(4,0)`→`160100001`、9 个未命中用例为 nullptr）。源码纯 ASCII（中文名只出现在 CSV/schema）。
+- 未改原型玩法数值/关卡/HUD；该表未被任何玩法读取。`Docs/AUTHORITATIVE-TABLES.md` 已同步（十一张表、新节「DealCashItem — DealCashItem_N.bin」、候选表行、覆盖/盲区 ㉛–㉞）。`Docs/workflow/lessons.json` 新增 L169（TAB 区块标签行可能带尾随空字段，先量字段数再写解析断言）。
+- 偏差：首轮 `py Tools/authoritative_tables.py` 在 `load_deal_cash_item` 报 `Resource/DealCashItem_N.bin: line 17 #TAB_END is malformed or closes an empty tab` —— 区块间 `#TAB_END` 带 12 个空尾字段（13 字段），最后一行 402 才是裸标签；`Saved/AgentScratch/lxj617_dbg.py`/`lxj617_dbg.txt` 是定位证据；改为两种形态都接受后重跑通过。
+- 编辑器：`py Tools/editor_restart.py --action close --reason "LXJ-617 class layout: new FLXJDealCashItemRow USTRUCT for DT_DealCashItem"` 后 UBT 编译、`EditorGuard -Action restart`（MCP 18:47:24 就绪）、`SetupLayout.ps1` 已套用；重启计数：close 一次（限流 3 次/60 分钟）。
+
+### 怎么验证的
+
+```
+py Tools/authoritative_tables.py --check
+# DealCashItem : 368 rows, CashID 150461010..261139001, tabs 11, ItemIdx refs 368/368 (distinct 315)
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368
+bash Tools/build_all.sh --skip-level          # Result: Succeeded（18:47:04）
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart   # MCP 127.0.0.1:8000 18:47:24 就绪
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1                  # layout applied
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# 十一张 AUTHORITATIVE_TABLE_IMPORT: PASS，含 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_DealCashItem rows=368
+bash Tools/run_tests.sh                        # completed=45 failed=0 / ALL TESTS PASSED（LingXuJie.DealCashItem.Table / .Reader 均 Success）
+bash Tools/log_scan.sh                         # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh                    # RESULT: clean
+py Tools/audit_data.py                         # skill doc : matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check              # class register is up to date
+py Tools/preflight.py                          # PREFLIGHT: ready
+```
+
+### 下一步
+
+- 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`，资源存在）、`TitanPartsKind.bin`（92×3）、`TitanUpgradeInfo.bin`（55×12 材料引用）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`、`ItemMixList.bin`（65312 行 CP949，体积最大）等；`DealCashItem_N.bin` 的 `pos`/`BuyRight`/`LimitKind` 运行时语义与其它表读取方证据仍未证。
+- 编辑器运行中（18:47 重启，MCP 就绪、布局已套用）；重启限流 3 次/60 分钟；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping、未跑 PIE 截图。
