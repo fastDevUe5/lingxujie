@@ -556,7 +556,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624) and job skill rows (LXJ-625) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [
@@ -873,5 +873,47 @@
   "schema_sha256": "d22772f1f1b1a175c36f10b164daffc7a4563842ccbb3d329c82826070c3935e",
   "upgrade_id_max": 64413,
   "upgrade_id_min": 55916
+ },
+ "unique_item_mix_list": {
+  "asset_path": "/Game/Data/DT_UniqueItemMixList",
+  "base_item_id_count": 18,
+  "columns": [
+   "Name",
+   "ResultItemId",
+   "ResultCount",
+   "BaseItemId",
+   "BaseCount",
+   "Item1Id",
+   "Item1Count",
+   "Item2Id",
+   "Item2Count",
+   "Item3Id",
+   "Item3Count",
+   "Item4Id",
+   "Item4Count",
+   "Item5Id",
+   "Item5Count"
+  ],
+  "count_sum": 102,
+  "csv": "Assets/Data/UniqueItemMixList.csv",
+  "csv_sha256": "af86925b3a30b5256cdcc8f22fe24250fb4c3d52d688414fb65ed7cd7a701d38",
+  "note": "ResultItemId/ResultCount/BaseItemId/BaseCount/Item1Id..Item5Count are the client's literal UniqueItemMixList.bin 14 tab fields (strict UTF-8, 126 rows, no header or blank line, CRLF with no trailing newline; row name = decimal ResultItemId); ResultItemId is 37500..65095 with 126 distinct ascending values, ResultCount and BaseCount are 1 on every row, BaseItemId has 18 values on 7 rows each, Item1Id equals ResultItemId + 1 on all 126 rows, the seven odd fields sum to 102 on every row and every even item id resolves in the decoded UniqueItemOptionList.bin; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 7684,
+   "decoded_sha256": "41e3abeeb9fc616c76216580e3b4d3d13692db57c690784db88f8125bc2d4e44",
+   "encoding": "utf-8",
+   "line_ending": "CRLF",
+   "source": "Resource/UniqueItemMixList.bin",
+   "source_lines": 126,
+   "source_sha256": "fee994111a093f640a300813fbd3a681efb9a18e73b96b8aa19fde37775df3df",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "result_item_id_max": 65095,
+  "result_item_id_min": 37500,
+  "rows": 126,
+  "schema": "Assets/Data/unique_item_mix_list_schema.json",
+  "schema_sha256": "2907aa554f4b2ca21db67f76ab87499096e0c72fab5fffdd4f4727a1da951e7e"
  }
 }

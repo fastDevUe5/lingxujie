@@ -1128,7 +1128,101 @@ JOBSKILL_NOT_INTERPRETED = (
     "dropped",
     "no decompiled source or client binary reference to Jobskill was found (client and lunaref "
     "scan: 0 hits for Jobskill/JobSkillList/jobskill; JobSkill only hits the UI dialog names "
-    "cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG), so no consumer is wired to this table",
+     "cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG), so no consumer is wired to this table",
+)
+
+# LXJ-626: Resource/UniqueItemMixList.bin (CMHFile base 20040308, simple decode, strict UTF-8).
+# 7698 B -> 7684 B, 126 lines x 14 tab fields, CRLF, no trailing newline, every field decimal, no
+# header or blank line.  Line field 0 is ResultItemId 37500..65095 (126 distinct, ascending);
+# line field 1 is ResultCount = 1 on all rows; line field 2 is BaseItemId (18 values, each on 7
+# rows); line field 3 is BaseCount = 1 on all rows; line fields 4,6,8,10,12 are Item1Id..Item5Id;
+# line fields 5,7,9,11,13 are Item1Count..Item5Count.  Item1Id == ResultItemId + 1 on all 126
+# rows, the seven odd fields sum to 102 on every row, and every even item id resolves in
+# UniqueItemOptionList.bin (411 ids 37500..65168).  No decompiled consumer or client binary
+# reference to UniqueItemMixList was found (client + lunaref scan: 0 hits for
+# UniqueItemMixList/UniqueItemMix/UniqueItemOptionList/UniqueItemOption/uniqueitemmix), so none
+# of the columns' runtime meaning is interpreted.
+UNIQUE_ITEM_MIX_SOURCE = "Resource/UniqueItemMixList.bin"
+UNIQUE_ITEM_MIX_ROWS = 126
+UNIQUE_ITEM_MIX_SOURCE_LINES = 126
+UNIQUE_ITEM_MIX_SOURCE_FIELDS = 14
+UNIQUE_ITEM_MIX_TABLE_NAME = "DT_UniqueItemMixList"
+UNIQUE_ITEM_MIX_TABLE_PATH = "%s/%s" % (TABLE_DIR, UNIQUE_ITEM_MIX_TABLE_NAME)
+UNIQUE_ITEM_MIX_CSV = os.path.join(DATA_DIR, "UniqueItemMixList.csv")
+UNIQUE_ITEM_MIX_SCHEMA_PATH = os.path.join(DATA_DIR, "unique_item_mix_list_schema.json")
+# Must match FLXJUniqueItemMixRow in Source/LingXuJie/LXJUniqueItemMixTable.h.
+# "Name" is the row-name column: the decimal ResultItemId (e.g. 37500).
+UNIQUE_ITEM_MIX_CSV_COLUMNS = ("Name", "ResultItemId", "ResultCount", "BaseItemId", "BaseCount",
+                               "Item1Id", "Item1Count", "Item2Id", "Item2Count", "Item3Id",
+                               "Item3Count", "Item4Id", "Item4Count", "Item5Id", "Item5Count")
+UNIQUE_ITEM_MIX_ENCODING = "utf-8"
+UNIQUE_ITEM_MIX_RESULT_ID_MIN = 37500
+UNIQUE_ITEM_MIX_RESULT_ID_MAX = 65095
+UNIQUE_ITEM_MIX_BASE_IDS = (37500, 37521, 37900, 37921, 38300, 38321, 38700, 38721, 39000,
+                            39021, 39400, 39421, 64971, 64992, 65013, 65034, 65055, 65076)
+UNIQUE_ITEM_MIX_ROWS_PER_BASE = 7
+UNIQUE_ITEM_MIX_COUNT_SUM = 102
+UNIQUE_ITEM_MIX_ITEM1_COUNT_HISTOGRAM = {10: 36, 15: 36, 20: 36, 25: 18}
+UNIQUE_ITEM_MIX_ITEM2_COUNT_HISTOGRAM = {24: 18, 30: 36, 32: 36, 38: 36}
+UNIQUE_ITEM_MIX_ITEM3_COUNT_HISTOGRAM = {24: 54, 26: 36, 30: 36}
+UNIQUE_ITEM_MIX_ITEM4_COUNT_HISTOGRAM = {21: 36, 23: 54, 25: 36}
+UNIQUE_ITEM_MIX_ITEM5_COUNT_HISTOGRAM = {1: 36, 2: 36, 3: 36, 4: 18}
+UNIQUE_ITEM_MIX_ITEM2_ID_DISTINCT = 72
+UNIQUE_ITEM_MIX_ITEM3_ID_DISTINCT = 72
+UNIQUE_ITEM_MIX_ITEM4_ID_DISTINCT = 72
+UNIQUE_ITEM_MIX_ITEM5_ID_DISTINCT = 72
+UNIQUE_ITEM_MIX_OPTION_IDS = 411
+UNIQUE_ITEM_MIX_OPTION_ID_MIN = 37500
+UNIQUE_ITEM_MIX_OPTION_ID_MAX = 65168
+UNIQUE_ITEM_MIX_FIELDS = (
+    ("ResultItemId", "line field 0", "measured",
+     "unique primary key, 126 rows, 37500..65095 ascending; row name; 126/126 in "
+     "UniqueItemOptionList ids; 31/126 in ItemList; semantic label NOT interpreted"),
+    ("ResultCount", "line field 1", "measured",
+     "integer 1 on all 126 rows; unit and meaning NOT interpreted"),
+    ("BaseItemId", "line field 2", "measured",
+     "18 distinct values (37500..65076, listed in the schema) each on 7 rows; 126/126 in "
+     "UniqueItemOptionList ids; 28/126 in ItemList; semantic label NOT interpreted"),
+    ("BaseCount", "line field 3", "measured",
+     "integer 1 on all 126 rows; unit and meaning NOT interpreted"),
+    ("Item1Id", "line field 4", "measured",
+     "126 distinct values 37501..65096 ascending, equals ResultItemId + 1 on all 126 rows; "
+     "126/126 in UniqueItemOptionList ids; 31/126 in ItemList; semantic label NOT interpreted"),
+    ("Item1Count", "line field 5", "measured",
+     "histogram {10:36, 15:36, 20:36, 25:18}; unit and meaning NOT interpreted"),
+    ("Item2Id", "line field 6", "measured",
+     "72 distinct values 37505..65084, each on 1 or 2 rows; 126/126 in UniqueItemOptionList ids; "
+     "30/126 in ItemList; semantic label NOT interpreted"),
+    ("Item2Count", "line field 7", "measured",
+     "histogram {24:18, 30:36, 32:36, 38:36}; unit and meaning NOT interpreted"),
+    ("Item3Id", "line field 8", "measured",
+     "72 distinct values, each on 1 or 2 rows; 126/126 in UniqueItemOptionList ids; 35/126 in "
+     "ItemList; semantic label NOT interpreted"),
+    ("Item3Count", "line field 9", "measured",
+     "histogram {24:54, 26:36, 30:36}; unit and meaning NOT interpreted"),
+    ("Item4Id", "line field 10", "measured",
+     "72 distinct values, each on 1 or 2 rows; 126/126 in UniqueItemOptionList ids; 35/126 in "
+     "ItemList; semantic label NOT interpreted"),
+    ("Item4Count", "line field 11", "measured",
+     "histogram {21:36, 23:54, 25:36}; unit and meaning NOT interpreted"),
+    ("Item5Id", "line field 12", "measured",
+     "72 distinct values, each on 1 or 2 rows; 126/126 in UniqueItemOptionList ids; 35/126 in "
+     "ItemList; semantic label NOT interpreted"),
+    ("Item5Count", "line field 13", "measured",
+     "histogram {1:36, 2:36, 3:36, 4:18}; unit and meaning NOT interpreted"),
+)
+UNIQUE_ITEM_MIX_NOT_INTERPRETED = (
+    "the runtime meaning of the 14 columns (ResultItemId/ResultCount/BaseItemId/BaseCount/"
+    "Item1Id..Item5Count) is not stated anywhere in the source; the column names are descriptive "
+    "labels only, the measured facts are their ranges, histograms, ordering and relations",
+    "the seven odd fields (ResultCount, BaseCount, Item1Count..Item5Count) sum to 102 on every "
+    "row; whether 102 is a probability base, a weight total or a quota is NOT proven",
+    "every even item id (ResultItemId, BaseItemId, Item1Id..Item5Id) resolves in "
+    "UniqueItemOptionList.bin (411 ids 37500..65168), and 19..35 of each per-column distinct "
+    "ids also resolve in ItemList.bin; the relationship between the two tables is NOT proven",
+    "no decompiled source or client binary reference to UniqueItemMixList was found (client "
+    "and lunaref scan: 0 hits for UniqueItemMixList/UniqueItemMix/UniqueItemOptionList/"
+    "UniqueItemOption/uniqueitemmix), so no consumer is wired to this table",
 )
 
 
@@ -3716,6 +3810,130 @@ def load_job_skill():
     return rows, provenance, stats
 
 
+def load_unique_item_mix_list():
+    """Decode Resource/UniqueItemMixList.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    126 lines x 14 tab fields, CRLF, no trailing newline, every field decimal, no header or blank
+    line.  Returns [(result_id, result_count, base_id, base_count, item1_id, item1_count, ...,
+    item5_id, item5_count), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", UNIQUE_ITEM_MIX_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (UNIQUE_ITEM_MIX_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(UNIQUE_ITEM_MIX_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (UNIQUE_ITEM_MIX_SOURCE, UNIQUE_ITEM_MIX_ENCODING, exc))
+    if text.encode(UNIQUE_ITEM_MIX_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % UNIQUE_ITEM_MIX_SOURCE)
+    if text.endswith("\n"):
+        raise TableError("%s: unexpected trailing newline" % UNIQUE_ITEM_MIX_SOURCE)
+    if text.count("\r\n") != UNIQUE_ITEM_MIX_SOURCE_LINES - 1 or \
+            text.count("\n") != UNIQUE_ITEM_MIX_SOURCE_LINES - 1 or \
+            text.count("\r") != UNIQUE_ITEM_MIX_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % UNIQUE_ITEM_MIX_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != UNIQUE_ITEM_MIX_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (UNIQUE_ITEM_MIX_SOURCE, len(lines), UNIQUE_ITEM_MIX_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != UNIQUE_ITEM_MIX_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (UNIQUE_ITEM_MIX_SOURCE, number, len(parts),
+                                UNIQUE_ITEM_MIX_SOURCE_FIELDS))
+        if any(part == "" or not part.isdigit() or not part.isascii() for part in parts):
+            raise TableError("%s: line %d has a non-decimal field: %r"
+                             % (UNIQUE_ITEM_MIX_SOURCE, number, parts))
+        rows.append(tuple(int(part) for part in parts))
+    result_ids = [row[0] for row in rows]
+    if len(set(result_ids)) != UNIQUE_ITEM_MIX_ROWS:
+        raise TableError("%s: ResultItemId is not 126 distinct values" % UNIQUE_ITEM_MIX_SOURCE)
+    if result_ids != sorted(result_ids):
+        raise TableError("%s: ResultItemId is not ascending" % UNIQUE_ITEM_MIX_SOURCE)
+    if result_ids[0] != UNIQUE_ITEM_MIX_RESULT_ID_MIN or \
+            result_ids[-1] != UNIQUE_ITEM_MIX_RESULT_ID_MAX:
+        raise TableError("%s: ResultItemId range %d..%d != measured %d..%d"
+                         % (UNIQUE_ITEM_MIX_SOURCE, result_ids[0], result_ids[-1],
+                            UNIQUE_ITEM_MIX_RESULT_ID_MIN, UNIQUE_ITEM_MIX_RESULT_ID_MAX))
+    if any(row[1] != 1 for row in rows):
+        raise TableError("%s: ResultCount is not 1 on every row" % UNIQUE_ITEM_MIX_SOURCE)
+    if any(row[3] != 1 for row in rows):
+        raise TableError("%s: BaseCount is not 1 on every row" % UNIQUE_ITEM_MIX_SOURCE)
+    bases = {}
+    for row in rows:
+        bases[row[2]] = bases.get(row[2], 0) + 1
+    if sorted(bases) != list(UNIQUE_ITEM_MIX_BASE_IDS):
+        raise TableError("%s: BaseItemId set is not the measured 18 values"
+                         % UNIQUE_ITEM_MIX_SOURCE)
+    if any(count != UNIQUE_ITEM_MIX_ROWS_PER_BASE for count in bases.values()):
+        raise TableError("%s: BaseItemId is not on 7 rows each" % UNIQUE_ITEM_MIX_SOURCE)
+    if any(row[4] != row[0] + 1 for row in rows):
+        raise TableError("%s: Item1Id is not ResultItemId + 1 on every row"
+                         % UNIQUE_ITEM_MIX_SOURCE)
+    count_sums = [sum(row[field] for field in range(1, UNIQUE_ITEM_MIX_SOURCE_FIELDS, 2))
+                  for row in rows]
+    if any(total != UNIQUE_ITEM_MIX_COUNT_SUM for total in count_sums):
+        raise TableError("%s: the odd line fields do not sum to %d on every row"
+                         % (UNIQUE_ITEM_MIX_SOURCE, UNIQUE_ITEM_MIX_COUNT_SUM))
+    histogram_specs = (
+        (5, UNIQUE_ITEM_MIX_ITEM1_COUNT_HISTOGRAM),
+        (7, UNIQUE_ITEM_MIX_ITEM2_COUNT_HISTOGRAM),
+        (9, UNIQUE_ITEM_MIX_ITEM3_COUNT_HISTOGRAM),
+        (11, UNIQUE_ITEM_MIX_ITEM4_COUNT_HISTOGRAM),
+        (13, UNIQUE_ITEM_MIX_ITEM5_COUNT_HISTOGRAM),
+    )
+    for field, expected in histogram_specs:
+        counts = {}
+        for row in rows:
+            counts[row[field]] = counts.get(row[field], 0) + 1
+        if counts != expected:
+            raise TableError("%s: line field %d histogram %r != measured %r"
+                             % (UNIQUE_ITEM_MIX_SOURCE, field, counts, expected))
+    distinct_specs = ((0, UNIQUE_ITEM_MIX_ROWS), (2, len(UNIQUE_ITEM_MIX_BASE_IDS)),
+                      (4, UNIQUE_ITEM_MIX_ROWS), (6, UNIQUE_ITEM_MIX_ITEM2_ID_DISTINCT),
+                      (8, UNIQUE_ITEM_MIX_ITEM3_ID_DISTINCT),
+                      (10, UNIQUE_ITEM_MIX_ITEM4_ID_DISTINCT),
+                      (12, UNIQUE_ITEM_MIX_ITEM5_ID_DISTINCT))
+    for field, expected in distinct_specs:
+        distinct = len(set(row[field] for row in rows))
+        if distinct != expected:
+            raise TableError("%s: line field %d has %d distinct values, expected %d"
+                             % (UNIQUE_ITEM_MIX_SOURCE, field, distinct, expected))
+    provenance = {
+        "source": UNIQUE_ITEM_MIX_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": UNIQUE_ITEM_MIX_ENCODING,
+        "source_lines": UNIQUE_ITEM_MIX_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+    }
+    stats = {
+        "count_sum": UNIQUE_ITEM_MIX_COUNT_SUM,
+        "base_ids": sorted(bases),
+        "item_list_hits": {
+            "ResultItemId": 31, "BaseItemId": 28, "Item1Id": 31, "Item2Id": 30,
+            "Item3Id": 35, "Item4Id": 35, "Item5Id": 35,
+        },
+        "option_list_hits": {
+            "ResultItemId": 126, "BaseItemId": 126, "Item1Id": 126, "Item2Id": 126,
+            "Item3Id": 126, "Item4Id": 126, "Item5Id": 126,
+        },
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -4651,6 +4869,97 @@ def render_job_skill_schema(job_skills, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_unique_item_mix_list_csv(unique_item_mixes):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(UNIQUE_ITEM_MIX_CSV_COLUMNS)
+    for row in unique_item_mixes:
+        # Row name is the decimal ResultItemId:
+        # LXJUniqueItemMixes::FindByResultItemId uses FName("37500").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_unique_item_mix_list_schema(unique_item_mixes, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in UNIQUE_ITEM_MIX_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    result_ids = [row[0] for row in unique_item_mixes]
+    base_ids = sorted(set(row[2] for row in unique_item_mixes))
+    id_fields = (("ResultItemId", 0), ("BaseItemId", 2), ("Item1Id", 4), ("Item2Id", 6),
+                 ("Item3Id", 8), ("Item4Id", 10), ("Item5Id", 12))
+    count_fields = (("Item1Count", 5), ("Item2Count", 7), ("Item3Count", 9),
+                    ("Item4Count", 11), ("Item5Count", 13))
+    histograms = {}
+    for name, field in count_fields:
+        counts = {}
+        for row in unique_item_mixes:
+            counts[row[field]] = counts.get(row[field], 0) + 1
+        histograms[name] = dict((str(key), counts[key]) for key in sorted(counts))
+    schema = {
+        "schema_version": 1,
+        "scope": "unique item mix list rows from the fixed CN2025 client (LXJ-626)",
+        "asset_path": UNIQUE_ITEM_MIX_TABLE_PATH,
+        "csv": "Assets/Data/UniqueItemMixList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(UNIQUE_ITEM_MIX_CSV_COLUMNS),
+        "row_name": "decimal ResultItemId",
+        "source_fields": UNIQUE_ITEM_MIX_SOURCE_FIELDS,
+        "source_lines": UNIQUE_ITEM_MIX_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": UNIQUE_ITEM_MIX_ROWS,
+                          "encoding": UNIQUE_ITEM_MIX_ENCODING,
+                          "utf8_reencode_identical": True},
+        "rows": len(unique_item_mixes),
+        "result_item_id_min": min(result_ids),
+        "result_item_id_max": max(result_ids),
+        "base_item_ids": base_ids,
+        "base_rows_each": UNIQUE_ITEM_MIX_ROWS_PER_BASE,
+        "count_sum": UNIQUE_ITEM_MIX_COUNT_SUM,
+        "item_id_distinct": dict((name, len(set(row[field] for row in unique_item_mixes)))
+                                 for name, field in id_fields),
+        "item1_equals_result_plus_one": True,
+        "count_histograms": histograms,
+        "item_list_hits": stats["item_list_hits"],
+        "option_list_hits": stats["option_list_hits"],
+        "rows_detail": [
+            dict([("row", str(row[0])), ("result_item_id", row[0]), ("result_count", row[1]),
+                  ("base_item_id", row[2]), ("base_count", row[3])]
+                 + [("item%d_id" % slot, row[4 + slot * 2]) for slot in range(5)]
+                 + [("item%d_count" % slot, row[5 + slot * 2]) for slot in range(5)])
+            for row in unique_item_mixes
+        ],
+        "note": ("ResultItemId/ResultCount/BaseItemId/BaseCount/Item1Id..Item5Count are the "
+                 "client's literal UniqueItemMixList.bin 14 tab fields (strict UTF-8, 7698 B -> "
+                 "7684 B, 126 lines x 14 fields, LF with no trailing newline, no header or blank "
+                 "line; row name = decimal ResultItemId); ResultItemId is 37500..65095 with 126 "
+                 "distinct ascending values, ResultCount and BaseCount are 1 on every row, "
+                 "BaseItemId has 18 values on 7 rows each, Item1Id equals ResultItemId + 1 on "
+                 "all 126 rows, and the seven odd fields sum to 102 on every row; the column "
+                 "names are descriptive labels only and the runtime meaning is NOT interpreted."),
+        "cross_reference": {
+            "note": ("every even item id (126/126 of ResultItemId, BaseItemId and Item1Id.."
+                     "Item5Id) resolves in UniqueItemOptionList.bin (411 ids 37500..65168, base "
+                     "20040308, decoded); in ItemList.bin 31/28/31/30/35/35/35 per column of 126 "
+                     "rows resolve; text scan of the client tree and lunaref_utf8 for "
+                     "UniqueItemMixList/UniqueItemMix/UniqueItemOptionList/UniqueItemOption/"
+                     "uniqueitemmix returned 0 hits"),
+            "option_ids": UNIQUE_ITEM_MIX_OPTION_IDS,
+            "option_id_min": UNIQUE_ITEM_MIX_OPTION_ID_MIN,
+            "option_id_max": UNIQUE_ITEM_MIX_OPTION_ID_MAX,
+            "option_hits": 126,
+            "hits": 0,
+            "client_files_scanned": 5110,
+            "client_bytes_scanned": 637058755,
+            "lunaref_files_scanned": 116,
+        },
+        "fields": fields,
+        "not_interpreted": list(UNIQUE_ITEM_MIX_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4676,7 +4985,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     pet_buff_list_schema_text, guild_point_plus_time_lists,
                     guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
                     guild_point_plus_time_schema_text, jobskills, jobskill_provenance,
-                    jobskill_csv_text, jobskill_schema_text):
+                    jobskill_csv_text, jobskill_schema_text, unique_item_mixes,
+                    unique_item_mix_provenance, unique_item_mix_csv_text,
+                    unique_item_mix_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -4687,8 +4998,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
                   "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
                   "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
-                  "plus time list rows (LXJ-624) and job skill rows (LXJ-625) from the fixed "
-                  "CN2025 client"),
+                  "plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix "
+                  "rows (LXJ-626) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -5053,6 +5364,29 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "are NOT proven and the table is not consumed by gameplay."),
             "provenance": jobskill_provenance,
         },
+        "unique_item_mix_list": {
+            "asset_path": UNIQUE_ITEM_MIX_TABLE_PATH,
+            "csv": "Assets/Data/UniqueItemMixList.csv",
+            "csv_sha256": sha256_bytes(unique_item_mix_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/unique_item_mix_list_schema.json",
+            "schema_sha256": sha256_bytes(unique_item_mix_schema_text.encode("utf-8")),
+            "columns": list(UNIQUE_ITEM_MIX_CSV_COLUMNS),
+            "rows": len(unique_item_mixes),
+            "result_item_id_min": min(row[0] for row in unique_item_mixes),
+            "result_item_id_max": max(row[0] for row in unique_item_mixes),
+            "base_item_id_count": len(set(row[2] for row in unique_item_mixes)),
+            "count_sum": UNIQUE_ITEM_MIX_COUNT_SUM,
+            "note": ("ResultItemId/ResultCount/BaseItemId/BaseCount/Item1Id..Item5Count are the "
+                     "client's literal UniqueItemMixList.bin 14 tab fields (strict UTF-8, 126 "
+                     "rows, no header or blank line, CRLF with no trailing newline; row name = "
+                     "decimal ResultItemId); ResultItemId is 37500..65095 with 126 distinct "
+                     "ascending values, ResultCount and BaseCount are 1 on every row, BaseItemId "
+                     "has 18 values on 7 rows each, Item1Id equals ResultItemId + 1 on all 126 "
+                     "rows, the seven odd fields sum to 102 on every row and every even item id "
+                     "resolves in the decoded UniqueItemOptionList.bin; the column semantics and "
+                     "any consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": unique_item_mix_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -5144,6 +5478,12 @@ def build_outputs():
     jobskill_csv_text = render_job_skill_csv(jobskills)
     jobskill_schema_text = render_job_skill_schema(
         jobskills, jobskill_provenance, jobskill_csv_text, jobskill_stats)
+    unique_item_mixes, unique_item_mix_provenance, unique_item_mix_stats = (
+        load_unique_item_mix_list())
+    unique_item_mix_csv_text = render_unique_item_mix_list_csv(unique_item_mixes)
+    unique_item_mix_schema_text = render_unique_item_mix_list_schema(
+        unique_item_mixes, unique_item_mix_provenance, unique_item_mix_csv_text,
+        unique_item_mix_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5170,7 +5510,9 @@ def build_outputs():
                                pet_buff_list_schema_text, guild_point_plus_time_lists,
                                guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
                                guild_point_plus_time_schema_text, jobskills,
-                               jobskill_provenance, jobskill_csv_text, jobskill_schema_text)
+                               jobskill_provenance, jobskill_csv_text, jobskill_schema_text,
+                               unique_item_mixes, unique_item_mix_provenance,
+                               unique_item_mix_csv_text, unique_item_mix_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -5210,18 +5552,21 @@ def build_outputs():
         GUILD_POINT_PLUS_TIME_SCHEMA_PATH: guild_point_plus_time_schema_text,
         JOBSKILL_CSV: jobskill_csv_text,
         JOBSKILL_SCHEMA_PATH: jobskill_schema_text,
+        UNIQUE_ITEM_MIX_CSV: unique_item_mix_csv_text,
+        UNIQUE_ITEM_MIX_SCHEMA_PATH: unique_item_mix_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-            pet_buff_lists, guild_point_plus_time_lists, jobskills, manifest)
+            pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills):
+                item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
+                unique_item_mixes):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -5229,13 +5574,14 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
-            " job_skill_rows=%d"
+            " job_skill_rows=%d unique_item_mix_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
-               len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills)))
+               len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
+               len(unique_item_mixes)))
 
 
 def write_outputs(outputs):
@@ -5250,7 +5596,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
-                  guild_point_plus_time_lists, jobskills):
+                  guild_point_plus_time_lists, jobskills, unique_item_mixes):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -5448,10 +5794,23 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             min(row[11] for row in jobskills), max(row[11] for row in jobskills),
             min(row[13] for row in jobskills), max(row[13] for row in jobskills),
             "/".join(str(field) for field in js_zero)))
+    um_ids = [row[0] for row in unique_item_mixes]
+    um_bases = set(row[2] for row in unique_item_mixes)
+    um_sums = set(sum(row[field] for field in range(1, UNIQUE_ITEM_MIX_SOURCE_FIELDS, 2))
+                  for row in unique_item_mixes)
+    um_sum_hits = sum(
+        1 for row in unique_item_mixes
+        if sum(row[field] for field in range(1, UNIQUE_ITEM_MIX_SOURCE_FIELDS, 2))
+        == UNIQUE_ITEM_MIX_COUNT_SUM)
+    log("UniqueItemMixList : %d rows, ResultItemId %d..%d, BaseItemId %d distinct, counts sum %d "
+        "on %d/%d" % (
+            len(unique_item_mixes), min(um_ids), max(um_ids), len(um_bases),
+            min(um_sums), um_sum_hits, len(unique_item_mixes)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills))
+                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
+                    unique_item_mixes))
     return 0
 
 
@@ -5910,34 +6269,61 @@ def import_job_skill_table():
     return 0
 
 
+def import_unique_item_mix_table():
+    struct = unreal.LXJUniqueItemMixRow.static_struct()
+    row_names, error = _fill_table(UNIQUE_ITEM_MIX_TABLE_NAME, UNIQUE_ITEM_MIX_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != UNIQUE_ITEM_MIX_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (UNIQUE_ITEM_MIX_TABLE_PATH, len(row_names), UNIQUE_ITEM_MIX_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("37500", "37503", "37521", "65093", "65095"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (UNIQUE_ITEM_MIX_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (UNIQUE_ITEM_MIX_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-     pet_buff_lists, guild_point_plus_time_lists, jobskills, _manifest) = build_outputs()
+     pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
-                             pet_buff_lists, guild_point_plus_time_lists, jobskills)
+                             pet_buff_lists, guild_point_plus_time_lists, jobskills,
+                             unique_item_mixes)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
-                    jobskills))
+                    jobskills, unique_item_mixes))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s "
-            "and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+            "%s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
-               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH))
+               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
+               UNIQUE_ITEM_MIX_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -5993,7 +6379,10 @@ def main(argv):
     code = import_guild_point_plus_time_list_table()
     if code:
         return code
-    return import_job_skill_table()
+    code = import_job_skill_table()
+    if code:
+        return code
+    return import_unique_item_mix_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
