@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: SkillList -> DT_Skill (1907 rows x 151 cols, 5 evidence-backed columns)",
+  "status": "in_progress",
+  "phase": "data_tables: PreLoadData -> DT_PreLoad (15 per-map preload monster lists; #MAPEFFECT/#EFFECT ledger only)",
   "last_completed": {
     "id": "LXJ-611",
     "file": "Docs/tasks/LXJ-611-skill-table.md",
@@ -11,11 +11,19 @@
     "summary": "接入第五张权威表 Resource/SkillList.bin -> Assets/Data/Skill.csv + skill_schema.json（151 列台账）+ /Game/Data/DT_Skill（1907 行，FLXJSkillRow）；新增 LXJSkills::All()/FindSkill(int32)；只消费 SkillId/DisplayName/三列 .beff 引用（源列 0/1/24/25/28），其余 146 列只登记、不接玩法；未改原型数值/关卡/HUD；测试 33/33。",
     "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907，SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280；bash Tools/uepy.sh Tools/authoritative_tables.py -> 五条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_Skill rows=1907）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=33 failed=0 ALL TESTS PASSED（新增 LingXuJie.Skill.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-612",
+    "file": "Docs/tasks/LXJ-612-preload-table.md",
+    "objective": "PreLoadData.bin 的 15 行 #MAPNUM（每地图预载怪物种类）-> Assets/Data/PreLoad.csv + preload_schema.json + /Game/Data/DT_PreLoad（FLXJPreLoadRow），C++ LXJPreLoad::All()/FindMap(int32)；#MAPEFFECT/#EFFECT 只进 schema 台账；不改玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
       "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27 行）、JobSkillList.bin（2x44，#HWAKUNG/#GEUKMA 42 个 id）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、TitanRule.bin（14 行）等"
+    },
+    {
+      "scope": "data_tables",
+      "reason": "#EFFECT 10 个全局效果（.chx）与 #MAPEFFECT 64?/72 地图效果可考虑单独表；client/Resource/EffectScript 里没有 .chx 文件，原因未查"
     },
     {
       "scope": "data_tables",
@@ -31,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（16:05:01 重启后已套用 SetupLayout，MCP 8000 在线，pid 见 Status）；本轮只做权威表数据层（SkillList -> DT_Skill），未改原型玩法数值/冷却/范围/快捷键、Canvas HUD、关卡、owner 存档，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（16:05:01 重启后已套用 SetupLayout，MCP 8000 在线，pid 见 Status）；编辑器重启频率门 3/3 已满（最早 16:35:44 解冻），先做纯 py + C++ 文本，到点才 close+UBT+restart+SetupLayout+uepy；本轮只做权威表数据层（PreLoadData -> DT_PreLoad），不改原型玩法数值、Canvas HUD、关卡、owner 存档，不重烤 Shipping。"
 }

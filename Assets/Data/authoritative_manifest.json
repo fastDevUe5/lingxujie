@@ -116,6 +116,31 @@
   "schema_sha256": "e45c53c4c4f681ac7ad7fd06029d707e55f74f364f2b20ec2eff5e95cc816993"
  },
  "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
+ "preload": {
+  "asset_path": "/Game/Data/DT_PreLoad",
+  "columns": [
+   "Name",
+   "MapId",
+   "MonsterCount",
+   "MonsterIds"
+  ],
+  "csv": "Assets/Data/PreLoad.csv",
+  "csv_sha256": "05d2bfda811436f92b5fd2cfd5dfe23369211cfa436c706b919e08def7de9f0d",
+  "map_id_max": 65,
+  "map_id_min": 6,
+  "note": "MapId/MonsterCount/MonsterIds are the client's #MAPNUM lines of Client/PreLoadData.bin (monster ids preloaded for that map, not a spawn table); #MAPEFFECT and #EFFECT are recorded in the schema ledger only.",
+  "provenance": {
+   "decoded_bytes": 1417,
+   "decoded_sha256": "90eff44fbcb612d9db70dddb43b8bdc21c3a30a7c19d03c7795aeac584d6a83c",
+   "encoding": "cp949",
+   "source": "Client/PreLoadData.bin",
+   "source_sha256": "cdabce2d9b426d886070dc03a60b6f951a975ed9f992efd5e6f7a61624c05862",
+   "version_base": 20040308
+  },
+  "rows": 15,
+  "schema": "Assets/Data/preload_schema.json",
+  "schema_sha256": "d85adc97aab64e0c1c05f201c88bc8ef04c3378082913a243e2ad9e77e2da5cf"
+ },
  "provenance": {
   "decoded_bytes": 1294,
   "decoded_sha256": "8b0a32591bb835b4c678fdba662ae280b4da1933c90d3e9047e3b7f6dce89032",
@@ -125,7 +150,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610) and skill catalog (LXJ-611) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611) and per-map preload monster lists (LXJ-612) from the fixed CN2025 client",
  "skills": {
   "asset_path": "/Game/Data/DT_Skill",
   "columns": [

@@ -9,14 +9,15 @@ the CSV into the official UDataTable asset (`UDataTable` + `FTableRowBase`, Data
     py Tools/authoritative_tables.py            # decode + write CSV/inventory/manifest
     py Tools/authoritative_tables.py --check    # re-decode and compare with the frozen files
     bash Tools/uepy.sh Tools/authoritative_tables.py
-                                                # write, then import DT_LevelExp + DT_Item + DT_Monster + DT_MonsterInMap + DT_Skill
+                                                # write, then import DT_LevelExp + DT_Item + DT_Monster + DT_MonsterInMap + DT_Skill + DT_PreLoad
 
-Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907
+Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15
 Expected last lines (in editor): AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
+                                 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_PreLoad rows=15
 
 CMHFile container (u32 version, type, payload_size | crc1 | payload | crc2; base = version -
 type - payload_size):
@@ -284,6 +285,41 @@ SKILL_CANDIDATE_NOTES = (
     ("148", "2 distinct values (1, 2): candidate group/flag; statistical only"),
     ("149", "385 distinct 5+ digit integers (10001, 11001, 11204, 15000 ...): candidate skill "
             "family/group reference; statistical only"),
+)
+
+# --- LXJ-612: PreLoadData (fixed CN2025 client, CP949 comments, 26 lines) ---------------------
+# 15 #MAPNUM lines (map id + monster kinds the client preloads for the map) become table rows;
+# the #MAPEFFECT line and the 10 #EFFECT lines are recorded in the schema ledger only.
+PRELOAD_SOURCE = "Client/PreLoadData.bin"
+PRELOAD_ROWS = 15
+PRELOAD_SOURCE_LINES = 26       # 15 #MAPNUM + 1 #MAPEFFECT + 10 #EFFECT
+PRELOAD_TABLE_NAME = "DT_PreLoad"
+PRELOAD_TABLE_PATH = "%s/%s" % (TABLE_DIR, PRELOAD_TABLE_NAME)
+PRELOAD_CSV = os.path.join(DATA_DIR, "PreLoad.csv")
+PRELOAD_SCHEMA_PATH = os.path.join(DATA_DIR, "preload_schema.json")
+# Must match FLXJPreLoadRow in Source/LingXuJie/LXJPreLoadTable.h.  "Name" is the row-name column
+# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
+PRELOAD_CSV_COLUMNS = ("Name", "MapId", "MonsterCount", "MonsterIds")
+PRELOAD_MAP_ID_MIN = 6
+PRELOAD_MAP_ID_MAX = 65
+PRELOAD_VALUE_TOTAL = 179       # monster ids listed across the 15 #MAPNUM lines
+PRELOAD_VALUE_DISTINCT = 33
+PRELOAD_VALUE_MIN = 1
+PRELOAD_VALUE_MAX = 40
+PRELOAD_MAP_EFFECT_MAP = 72
+PRELOAD_MAP_EFFECT_COUNT = 9
+PRELOAD_GLOBAL_EFFECTS = 10
+PRELOAD_FIELDS = (
+    ("MapId", "#MAPNUM field 1", "measured",
+     "15 unique map ids 6..65 (6,7,8,12,13,15,17,18,19,20,35,40,59,60,65); each has "
+     "client/Resource/Map/<id>.ttb and Map<id>.bmhm"),
+    ("MonsterCount", "#MAPNUM field 2", "measured",
+     "equals the number of listed monster ids on all 15 rows (6..20)"),
+    ("MonsterIds", "#MAPNUM fields 3..n", "measured",
+     "monster ids the client preloads for the map; 179 values, 33 distinct, 1..40, all resolve in "
+     "MonsterList.bin (Assets/Data/Monster.csv). Client reader: CMHMap::LoadPreData "
+     "(_Client_LUNA_MHMap.cpp:159-163) reads GetPreDataInfo(MapNum)->Count/Kind[ePreLoad_Monster] "
+     "-> GetMonsterListInfo(id) -> ChxName"),
 )
 
 
@@ -909,6 +945,123 @@ def load_skills():
     return skills, provenance, stats
 
 
+def load_preload(monster_ids):
+    """Decode Client/PreLoadData.bin (CP949, 26 lines) -> per-map preload monster lists.
+
+    Only the 15 #MAPNUM lines become table rows: (map_id, monster_count, [monster_id, ...]).
+    The #MAPEFFECT line and the 10 #EFFECT lines are returned in stats and recorded in the
+    schema ledger only (named evidence; they are not table columns).
+    """
+    path = os.path.join(RESOURCE, PRELOAD_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (PRELOAD_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("cp949")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict CP949: %s" % (PRELOAD_SOURCE, exc))
+    lines = text.splitlines()
+    if len(lines) != PRELOAD_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (PRELOAD_SOURCE, len(lines), PRELOAD_SOURCE_LINES))
+    maps = []
+    seen = set()
+    map_effects = []
+    global_effects = []
+    for index, line in enumerate(lines):
+        if line.startswith("#MAPNUM\t"):
+            parts = line.split("\t")
+            while parts and parts[-1] == "":
+                parts.pop()
+            if len(parts) < 5:
+                raise TableError("%s: line %d #MAPNUM has too few fields"
+                                 % (PRELOAD_SOURCE, index + 1))
+            map_id = int(parts[1])
+            count = int(parts[2])
+            values = [int(value) for value in parts[3:]]
+            if len(values) != count:
+                raise TableError("%s: map %d lists %d ids but count says %d"
+                                 % (PRELOAD_SOURCE, map_id, len(values), count))
+            if map_id in seen:
+                raise TableError("%s: duplicate #MAPNUM map %d" % (PRELOAD_SOURCE, map_id))
+            seen.add(map_id)
+            for value in values:
+                if value not in monster_ids:
+                    raise TableError("%s: map %d references monster %d not in MonsterList"
+                                     % (PRELOAD_SOURCE, map_id, value))
+            maps.append((map_id, count, values))
+        elif line.startswith("#MAPEFFECT\t"):
+            parts = line.split("\t")
+            while parts and parts[-1] == "":
+                parts.pop()
+            if len(parts) < 4:
+                raise TableError("%s: line %d #MAPEFFECT has too few fields"
+                                 % (PRELOAD_SOURCE, index + 1))
+            map_effects.append({"map_id": int(parts[1]), "count": int(parts[2]),
+                                "effects": parts[3:]})
+        elif line.startswith("#EFFECT"):
+            body = line[len("#EFFECT"):]
+            if ";" not in body:
+                raise TableError("%s: line %d #EFFECT has no comment"
+                                 % (PRELOAD_SOURCE, index + 1))
+            left, comment = body.split(";", 1)
+            effect_file = left.strip()
+            if not effect_file.endswith(".chx"):
+                raise TableError("%s: line %d #EFFECT file %r is not .chx"
+                                 % (PRELOAD_SOURCE, index + 1, effect_file))
+            global_effects.append({"file": effect_file, "comment": comment.strip()})
+        else:
+            raise TableError("%s: line %d has an unknown tag: %r"
+                             % (PRELOAD_SOURCE, index + 1, line[:20]))
+    if len(maps) != PRELOAD_ROWS:
+        raise TableError("%s: %d #MAPNUM rows != %d"
+                         % (PRELOAD_SOURCE, len(maps), PRELOAD_ROWS))
+    if (len(map_effects) != 1 or map_effects[0]["map_id"] != PRELOAD_MAP_EFFECT_MAP
+            or map_effects[0]["count"] != PRELOAD_MAP_EFFECT_COUNT
+            or len(map_effects[0]["effects"]) != PRELOAD_MAP_EFFECT_COUNT):
+        raise TableError("%s: unexpected #MAPEFFECT rows: %r" % (PRELOAD_SOURCE, map_effects))
+    if len(global_effects) != PRELOAD_GLOBAL_EFFECTS:
+        raise TableError("%s: %d #EFFECT rows != %d"
+                         % (PRELOAD_SOURCE, len(global_effects), PRELOAD_GLOBAL_EFFECTS))
+    maps.sort(key=lambda item: item[0])
+    map_ids = [item[0] for item in maps]
+    if min(map_ids) != PRELOAD_MAP_ID_MIN or max(map_ids) != PRELOAD_MAP_ID_MAX:
+        raise TableError("%s: map id range %d..%d != %d..%d"
+                         % (PRELOAD_SOURCE, min(map_ids), max(map_ids),
+                            PRELOAD_MAP_ID_MIN, PRELOAD_MAP_ID_MAX))
+    values = [value for item in maps for value in item[2]]
+    if len(values) != PRELOAD_VALUE_TOTAL or len(set(values)) != PRELOAD_VALUE_DISTINCT:
+        raise TableError("%s: %d monster values / %d distinct != %d / %d"
+                         % (PRELOAD_SOURCE, len(values), len(set(values)),
+                            PRELOAD_VALUE_TOTAL, PRELOAD_VALUE_DISTINCT))
+    if min(values) != PRELOAD_VALUE_MIN or max(values) != PRELOAD_VALUE_MAX:
+        raise TableError("%s: monster value range %d..%d != %d..%d"
+                         % (PRELOAD_SOURCE, min(values), max(values),
+                            PRELOAD_VALUE_MIN, PRELOAD_VALUE_MAX))
+    provenance = {
+        "source": PRELOAD_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "cp949",
+    }
+    stats = {
+        "map_effects": map_effects,
+        "global_effects": global_effects,
+        "source_lines": {"mapnum": len(maps), "mapeffect": len(map_effects),
+                         "effect": len(global_effects), "total": len(lines)},
+        "value_total": len(values),
+        "value_distinct": len(set(values)),
+        "value_min": min(values),
+        "value_max": max(values),
+    }
+    return maps, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1075,6 +1228,57 @@ def render_skill_schema(skills, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_preload_csv(preloads):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PRELOAD_CSV_COLUMNS)
+    for map_id, count, values in preloads:
+        # The row name is the decimal map id: the runtime looks rows up by FName("17")...
+        writer.writerow([str(map_id), str(map_id), str(count),
+                         " ".join(str(value) for value in values)])
+    return stream.getvalue()
+
+
+def render_preload_schema(preloads, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in PRELOAD_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "per-map preload monster lists from the fixed CN2025 client (LXJ-612)",
+        "asset_path": PRELOAD_TABLE_PATH,
+        "csv": "Assets/Data/PreLoad.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(PRELOAD_CSV_COLUMNS),
+        "rows": len(preloads),
+        "map_id_min": min(item[0] for item in preloads),
+        "map_id_max": max(item[0] for item in preloads),
+        "monster_value_total": stats["value_total"],
+        "monster_value_distinct": stats["value_distinct"],
+        "monster_id_min": stats["value_min"],
+        "monster_id_max": stats["value_max"],
+        "source_lines": stats["source_lines"],
+        "fields": fields,
+        "map_monster_rows": [{"map_id": map_id, "monster_count": count,
+                              "monster_ids": values}
+                             for map_id, count, values in preloads],
+        "effects": {
+            "evidence": "named",
+            "in_table": False,
+            "note": ("recorded only, no table column: the client reads #MAPEFFECT through "
+                     "GetPreEffectInfo(MapNum) and #EFFECT through GetPreLoadEfflist "
+                     "(CMHMap::LoadPreData, _Client_LUNA_MHMap.cpp:200-277); the .chx files were "
+                     "not found in client/Resource/EffectScript (that directory holds .beff)"),
+            "map_effects": stats["map_effects"],
+            "global_effects": stats["global_effects"],
+        },
+        "not_consumed": ("Kind[ePreLoad_Item] / GetPreLoadItemlist have no matching line in this "
+                         "file; the table is the preload monster kind list only, NOT a spawn table"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1089,12 +1293,13 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
                     map_csv_text, map_schema_text, skills, skill_provenance,
-                    skill_csv_text, skill_schema_text):
+                    skill_csv_text, skill_schema_text, preloads, preload_provenance,
+                    preload_csv_text, preload_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
-                  "(LXJ-609), per-map monster info (LXJ-610) and skill catalog (LXJ-611) from "
-                  "the fixed CN2025 client"),
+                  "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611) and "
+                  "per-map preload monster lists (LXJ-612) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -1169,6 +1374,21 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "interpreted."),
             "provenance": skill_provenance,
         },
+        "preload": {
+            "asset_path": PRELOAD_TABLE_PATH,
+            "csv": "Assets/Data/PreLoad.csv",
+            "csv_sha256": sha256_bytes(preload_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/preload_schema.json",
+            "schema_sha256": sha256_bytes(preload_schema_text.encode("utf-8")),
+            "columns": list(PRELOAD_CSV_COLUMNS),
+            "rows": len(preloads),
+            "map_id_min": min(item[0] for item in preloads),
+            "map_id_max": max(item[0] for item in preloads),
+            "note": ("MapId/MonsterCount/MonsterIds are the client's #MAPNUM lines of "
+                     "Client/PreLoadData.bin (monster ids preloaded for that map, not a spawn "
+                     "table); #MAPEFFECT and #EFFECT are recorded in the schema ledger only."),
+            "provenance": preload_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -1180,6 +1400,8 @@ def build_outputs():
     monsters, monster_provenance, monster_stats = load_monsters()
     maps, map_provenance, map_stats = load_monster_in_map()
     skills, skill_provenance, skill_stats = load_skills()
+    monster_ids = set(monster[0] for monster in monsters)
+    preloads, preload_provenance, preload_stats = load_preload(monster_ids)
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -1190,11 +1412,15 @@ def build_outputs():
     map_schema_text = render_monster_in_map_schema(maps, map_provenance, map_csv_text, map_stats)
     skill_csv_text = render_skill_csv(skills)
     skill_schema_text = render_skill_schema(skills, skill_provenance, skill_csv_text, skill_stats)
+    preload_csv_text = render_preload_csv(preloads)
+    preload_schema_text = render_preload_schema(preloads, preload_provenance, preload_csv_text,
+                                                preload_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
                                map_csv_text, map_schema_text, skills, skill_provenance,
-                               skill_csv_text, skill_schema_text)
+                               skill_csv_text, skill_schema_text, preloads, preload_provenance,
+                               preload_csv_text, preload_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -1206,17 +1432,19 @@ def build_outputs():
         IN_MAP_SCHEMA_PATH: map_schema_text,
         SKILL_CSV: skill_csv_text,
         SKILL_SCHEMA_PATH: skill_schema_text,
+        PRELOAD_CSV: preload_csv_text,
+        PRELOAD_SCHEMA_PATH: preload_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, items, monsters, maps, skills, manifest
+    return outputs, inventory, rows, items, monsters, maps, skills, preloads, manifest
 
 
-def status_line(inventory, rows, items, monsters, maps, skills):
+def status_line(inventory, rows, items, monsters, maps, skills, preloads):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
-            "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d"
+            "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
-               len(monsters), len(maps), len(skills)))
+               len(monsters), len(maps), len(skills), len(preloads)))
 
 
 def write_outputs(outputs):
@@ -1227,7 +1455,7 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows, items, monsters, maps, skills):
+def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -1264,7 +1492,13 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills):
         len(skills), min(s[0] for s in skills), max(s[0] for s in skills),
         sum(1 for s in skills if s[2] != "0"), sum(1 for s in skills if s[3] != "0"),
         sum(1 for s in skills if s[4] != "0")))
-    log(status_line(inventory, rows, items, monsters, maps, skills))
+    monster_ids = set(monster[0] for monster in monsters)
+    preload_values = [value for item in preloads for value in item[2]]
+    preload_hits = sum(1 for value in preload_values if value in monster_ids)
+    log("PreLoad : %d rows, MapId %d..%d, monster refs %d/%d (distinct %d)" % (
+        len(preloads), min(p[0] for p in preloads), max(p[0] for p in preloads),
+        preload_hits, len(preload_values), len(set(preload_values))))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads))
     return 0
 
 
@@ -1387,17 +1621,41 @@ def import_skill_table():
     return 0
 
 
+def import_preload_table():
+    struct = unreal.LXJPreLoadRow.static_struct()
+    row_names, error = _fill_table(PRELOAD_TABLE_NAME, PRELOAD_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PRELOAD_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PRELOAD_TABLE_PATH, len(row_names), PRELOAD_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("6", "17", "18", "65"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (PRELOAD_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PRELOAD_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, items, monsters, maps, skills, _manifest = build_outputs()
+    outputs, inventory, rows, items, monsters, maps, skills, preloads, _manifest = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows, items, monsters, maps, skills)
+        return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items, monsters, maps, skills))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH,
-                                                IN_MAP_TABLE_PATH, SKILL_TABLE_PATH))
+            "to import %s, %s, %s, %s, %s and %s"
+            % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
+               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -1411,7 +1669,10 @@ def main(argv):
     code = import_monster_in_map_table()
     if code:
         return code
-    return import_skill_table()
+    code = import_skill_table()
+    if code:
+        return code
+    return import_preload_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
