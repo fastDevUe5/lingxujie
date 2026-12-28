@@ -3,29 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-28",
   "status": "done",
-  "phase": "character/select 5 standpoints order + standing pillar pose + Shipping repackage",
+  "phase": "character/select seat orientation fix + Shipping repackage",
   "last_completed": {
-    "id": "LXJ-604",
-    "file": "Docs/tasks/LXJ-604-select-standpoints.md",
-    "commit": "8b428d9",
-    "summary": "按 owner 原作 5 角色截图（左1左2不对、最右没凳子怎么坐）与研究区 Motion.h Sel1..Sel5 家族 + 全量离线姿态渲染，重排 SELECT_SEAT_SPECS 为 [seat0 左远凳 m290/w290@90 LookAt(2120,-1750) 面向东南、seat1 左近凳 m294/w294@30 面向相机、seat2 右近凳 m298/w298@180、seat3 柱前站姿 m302/w302 男+246/女0 位于(2322,-1554) Z=男94.1/女95.9×H、seat4 中央地席 m037/w037@0 面向相机]；改 SelectSeatActorZ bStanding 高度；SKILL-MAP-RECON 同步；PIE 5 默认男实拍+SELECT_CHAR PASS；重烤 Shipping 并在真实启动器实拍 LXJ604_ship_select5.png。",
-    "verified": "build_all --skip-level OK (13:09:33); SELECT_CHAR PASS seats=5 roster=5 actors=15 names=试一,试二,试三,试四,试五 materials=50/50 (seat0 m290 z93.05 yaw-146.4; seat1 m294 yaw-137.1; seat2 m298 yaw-156.7; seat3 m302 z94.10 yaw102.6; seat4 m037 z105.00 yaw-163.0); PIE 截图 LXJ601_607_pie_males5.png; PACKAGE FRESH (by 6.4 min) + INTEGRITY ok; 真实 Shipping 截图 LXJ604_ship_select5.png (owner 5 默认男 testq/test2..test5); log_scan RESULT 0; audit_data matches; harvest_skill up to date"
+    "id": "LXJ-605",
+    "file": "Docs/tasks/LXJ-605-select-orientation.md",
+    "commit": "6957993",
+    "summary": "按 owner「好像朝向有明显的问题」逐席对照原作 5 角色图修正朝向：seat0 LookAt 从 (2120,-1750) 调回 (2180,-1880)（m290/w290@90 actor yaw 174.6，纯右侧面伸臂搭桌）；seat1 m294/w294 offset 30→10（yaw -157.1，向画面右转约20°）；seat3 站姿 m302/w302 offset 男246/女0→男271/女25（yaw 127.6，向画面左转约25°）；seat2/seat4 不动；SKILL-MAP-RECON 同步；重建、重烤 Shipping、RunTests 24/24。",
+    "verified": "build_all --skip-level OK (13:24:49); PIE 截图 LXJ601_608_pie_orient.png; SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35 (seat0 yaw174.6 w290 z93.05; seat1 yaw-157.1 m294 z93.39; seat2 yaw-156.7 m298 z93.05; seat3 yaw127.6 m302 z94.48); PACKAGE FRESH (by 3.2 min) + INTEGRITY ok; RunTests completed=24 failed=0 ALL TESTS PASSED (13:28:22); 编辑器重启 13:28:39 停在 L_CharSelect"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "verification",
-      "reason": "owner 在真实 Shipping 里目视确认 LXJ-604 五席（左远 m290 男略前倾已调朝向、左近 m294 面向相机、右近 m298、最右柱前站姿 m302、中央 m037）；若 seat0 仍被否决需 owner 提供参考帧/更多信息。"
+      "reason": "真实 Shipping 新朝向画面重拍：本轮因 owner《诛仙》窗口持续占前台（fg=327840），SetForegroundWindow/AttachThreadInput/SendInput/PostMessage 全部无法送达游戏，只拿到服务器列表截图 LXJ605_ship_select5.png；需在 owner 不占前台时用启动器复拍 5 人画面确认朝向（PIE 已确认 LXJ601_608_pie_orient.png）。"
     },
     {
       "scope": "character",
       "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）：按 D28/D29 先做来源登记与可替换结构。"
     },
     {
-      "scope": "workflow",
-      "reason": "等 1 小时后本小时 5 次重启记录自然过期再跑 audit_tooling/preflight 复核；工作区若再被写入 Low Mandatory Label，按 py Tools/check_package_freshness.py 提示 icacls 工程根目录 /setintegritylevel (OI)(CI)M。"
+      "scope": "verification",
+      "reason": "查清 LXJ601_608_pie_orient.png 显示 5 个角色而 select_char_check 同 PIE 报 roster=4 的原因（疑 lxj601_ui.pie_window() 选中残留旧 PIE 窗口）；下轮复拍前先核对。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "测试用 Shipping 进程已关闭；仓库 Saved/SaveGames 已还原为 4 人备份（3454B）；owner 的 %LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav（5 个默认男角色）未改动；Shipping 包已重烤（PACKAGE FRESH）。编辑器为重建 DLL 被关闭，需要时用 EditorGuard restart + SetupLayout + 载 L_CharSelect。audit_tooling 因本小时 5 次重建关闭编辑器（limit 3）报 workflow 1 problem，非代码问题。"
+  "owner_instruction": "测试用 Shipping 进程已关闭；仓库 Saved/SaveGames 仍为 4 人备份（3454 B）；owner %LOCALAPPDATA% 存档未动；Shipping 包已重烤（PACKAGE FRESH，新朝向）。编辑器 running pid 10344 停在 L_CharSelect，Layout 已套用。真实 Shipping 新朝向实拍被 owner 另一游戏前台抢占阻挡，未取得；PIE 截图 LXJ601_608_pie_orient.png 可见新朝向（seat0 纯右侧面、seat1 右转、seat3 站姿左转）。"
 }
