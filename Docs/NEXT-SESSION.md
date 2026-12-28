@@ -20052,3 +20052,38 @@ py Tools/preflight.py                          # PREFLIGHT: ready
   `GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`（6 行）、`TitanBreakList.bin`（1 行）。
 - 消费方证据缺口仍然存在（TitanRule/TitanPartsKind/DealCashItem_N/skillTree/SkillOptionList 的语义都未证）；
   35 个 base `15042016` 的 BIN 仍 blocked。
+
+## 663. LXJ-621 完成：itembreak.bin -> DT_ItemBreak（204 行；Kind 恒 1；Amount 2..500 == TargetAmount；TargetItemId 38 个；测试 53/53）（2026-12-28）
+
+## 做到哪
+
+LXJ-621 完成：第十五张权威表接进数据层（工作提交 `c043d426`）——`client/Resource/itembreak.bin` → `DT_ItemBreak`。
+
+- 源：`client/Resource/itembreak.bin`（CMHFile base `20230131`，AES-256-ECB 零密钥，源 3950 B → 解码 3924 B，严格 UTF-8，204 行 × 5 个 tab 字段，无表头、无尾换行）。
+  源 sha256 `b248e78c1901d4c78ad7d1ef4332f54b5a8aafdbdbdf0412f9f8769a6dbaaf3f`，解码 sha256 `fb5bfa794a719c4335c4d608acf3dc33d7b161be15f260205667ab34d6867386`。
+- 冻结产物：`Assets/Data/ItemBreak.csv`（4996 B，列 `Name,ItemId,Kind,Amount,TargetItemId,TargetAmount`，行名 = 十进制 `ItemId`）、`Assets/Data/item_break_schema.json`（4464 B：5 列证据 + 204 行明细 + Amount 直方图 + 交叉引用 + `not_interpreted`）、`Assets/Data/authoritative_manifest.json` 新增 `item_break` 段。
+- 官方资产：`/Game/Data/DT_ItemBreak`（204 行；行结构 `FLXJItemBreakRow : FTableRowBase`，`ItemId/Kind/Amount/TargetItemId/TargetAmount`）。
+- C++：`Source/LingXuJie/LXJItemBreaks.h/.cpp` 只读访问 `LXJItemBreaks::All()`（按 `ItemId` 升序 204 条）/`FindByItemId(int32)`/`FindByTargetItemId(int32)`（返回 `TArray<FLXJItemBreakDef>`）；缺表只报一次错误。未接任何玩法/UI/经济。
+- 测试：`LingXuJie.ItemBreak.Table`（204 行 + 锚点行逐字段 + 行名 = ItemId + Kind 恒 1 + Amount==TargetAmount + TargetItemId 命中 DT_Item）与 `LingXuJie.ItemBreak.Reader`（All 204 + 排序首尾 + 两个查找函数命中/未命中/一对多），共两条。
+- 数据事实（measured）：ItemId 唯一 40003..61865（源顺序非升序）；Kind 恒 1；Amount 18 种值 2..500（4:121 / 3:22 / 6:22 / 2:17 / 10:8 / 8:2 / 其余各 1），TargetAmount 204/204 == Amount；TargetItemId 38 个互异 40001..51510，其中 30 个本身是本表行、8 个不是（40001,40002,50100,50200,50224,50464,50500,51510）；408/408 引用命中 `ItemList.bin`（204 ItemId + 204 TargetItemId）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `# ItemBreak : 204 rows, ItemId 40003..61865, Amount 2..500, targets 38 (40001..51510), item refs 408/408 (30 ids also rows)`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204`。
+- 20:57:22 `py Tools/editor_restart.py --action close --reason "LXJ-621 class layout: new FLXJItemBreakRow USTRUCT for DT_ItemBreak"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（20:57:40）→ `EditorGuard.ps1 -Action restart`（20:58:00 MCP listening）→ `Tools\SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 十五张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_ItemBreak rows=204`）。
+- `bash Tools/run_tests.sh` 首跑 `completed=53 failed=1`：`LingXuJie.ItemBreak.Reader` 报 `Expected 'unknown TargetItemId 40002 has no originating rows' to be 0, but it was 25. [Source/LingXuJie/Private/Tests/LXJItemBreaksTests.cpp(243)]`（40002 实际有 25 条来源行）。改用 `40003`（本表 ItemId 行、不在 38 个 TargetItemId 中的 8 个之一/其它未命中值）断言 0 行；21:08:06 关编辑器（reason `LXJ-621 test fix: TargetItemId 40003 assertion in LXJItemBreaksTests.cpp`）→ `build_all.sh --skip-level` `Result: Succeeded`（21:08:25）→ `EditorGuard.ps1 -Action restart`（21:09:10 MCP listening）→ `SetupLayout.ps1`（layout applied）→ `bash Tools/run_tests.sh` → `completed=53 failed=0 / ALL TESTS PASSED`（21:08:53）；`Select-String -Path Saved/Logs/tests.log -Pattern 'LingXuJie.ItemBreak'` → `Table`/`Reader` 均 `Result={Success}`，`Assertion failed`/`appError` 0 行。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`（5 项 problems 全 0）。
+- 文档：`Docs/reports/LXJ-621-item-break.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入十五张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-621 覆盖与盲区 ㊽–㊿/(51)）、`Docs/tasks/LXJ-621-item-break.md`（`done` + 结果）；教训 `L172`（`py Tools/retro.py add --area workflow --evidence-level measured --status documented`，关于"未命中/0 行"断言必须先查探针或 schema 直方图）。
+
+## 偏差与盲区
+
+- 偏差：首轮测试的锚点值 `40002` 猜错（实际 25 条），一次修好；已记 `L172`。
+- 盲区：`lunaref_utf8` 与 client 可执行文件扫描 `itembreak`/`ItemBreak` 0 命中，**没有消费方源码**；`Kind` 恒 1 的运行时含义、`(ItemId, TargetItemId, Amount/TargetAmount)` 的业务方向（「高物品分解为低物品×N」只是 `hypothesis`）、Amount 单位都只是 `not_interpreted`；未接任何玩法/UI/经济（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE 截图（本卡无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 其余已解码候选按证据等级逐张评估：`itemReinforceList.bin`（40×4，字段 0 40/40 命中 ItemList）、`UniqueItemMixList.bin`（126×14 全整数）、`UniqueItemOptionList.bin`（411×20，含 .chx 列）、`PetBuffList.bin`（565×6）、`PetMergeList.bin`、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`tacticstartinfo.bin`（17×20）等。
+- 消费方证据缺口（需研究区新发现）：itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill` 等）仍 blocked（未知密钥，不猜）。
+- 把十五张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
+- 编辑器状态：21:09:10 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:06）。
