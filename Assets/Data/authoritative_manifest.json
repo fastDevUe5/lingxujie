@@ -57,6 +57,34 @@
   "schema": "Assets/Data/item_schema.json",
   "schema_sha256": "feafe311ee9d2da7a343de7881c4c32cf24f457ee29e498d7b94c6ee65b0310a"
  },
+ "job_skill_list": {
+  "asset_path": "/Game/Data/DT_JobSkillList",
+  "columns": [
+   "Name",
+   "Keyword",
+   "SkillCount",
+   "SkillIds"
+  ],
+  "csv": "Assets/Data/JobSkillList.csv",
+  "csv_sha256": "004bad97510eb4f89f9abcc4826221444882b0df9240fe2e5e99a98fb5b9b49b",
+  "keywords": [
+   "#HWAKUNG",
+   "#GEUKMA"
+  ],
+  "note": "Keyword/SkillCount/SkillIds are the client's literal JobSkillList.bin lines (#HWAKUNG / #GEUKMA, 42 skill ids each, 84/84 resolve in SkillList); the keyword meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 443,
+   "decoded_sha256": "787e07dc7e07cf00e519db15d87ecd652217c55f25c7fb525ec9e22033ee52e5",
+   "encoding": "utf-8",
+   "source": "Resource/JobSkillList.bin",
+   "source_sha256": "7110084e39d75a5b4e5b733079510c7100699148f88a0cb0fb0a3df2af2fc808",
+   "version_base": 20150413
+  },
+  "rows": 2,
+  "schema": "Assets/Data/job_skill_list_schema.json",
+  "schema_sha256": "8c03a477b25cd5ea3534c0460e48bc2e3eed95c5394c110b608f1c0ecda9eaa8",
+  "skill_id_total": 84
+ },
  "level_max": 100,
  "level_min": 1,
  "monster_in_map": {
@@ -150,7 +178,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611) and per-map preload monster lists (LXJ-612) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613) from the fixed CN2025 client",
  "skills": {
   "asset_path": "/Game/Data/DT_Skill",
   "columns": [

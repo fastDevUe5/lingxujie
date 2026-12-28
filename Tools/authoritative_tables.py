@@ -323,6 +323,35 @@ PRELOAD_FIELDS = (
 )
 
 
+# --- LXJ-613: JobSkillList (fixed CN2025 client, UTF-8, 2 lines) ------------------------------
+# Two keyword groups (#HWAKUNG / #GEUKMA), each with 42 skill ids; every id resolves in SkillList.
+JOB_SKILL_SOURCE = "Resource/JobSkillList.bin"
+JOB_SKILL_ROWS = 2
+JOB_SKILL_SOURCE_LINES = 2
+JOB_SKILL_TABLE_NAME = "DT_JobSkillList"
+JOB_SKILL_TABLE_PATH = "%s/%s" % (TABLE_DIR, JOB_SKILL_TABLE_NAME)
+JOB_SKILL_CSV = os.path.join(DATA_DIR, "JobSkillList.csv")
+JOB_SKILL_SCHEMA_PATH = os.path.join(DATA_DIR, "job_skill_list_schema.json")
+# Must match FLXJJobSkillListRow in Source/LingXuJie/LXJJobSkillListTable.h.  "Name" is the
+# row-name column: the keyword without its leading '#' (HWAKUNG / GEUKMA).
+JOB_SKILL_CSV_COLUMNS = ("Name", "Keyword", "SkillCount", "SkillIds")
+JOB_SKILL_KEYWORDS = ("#HWAKUNG", "#GEUKMA")
+JOB_SKILL_COUNT_PER_ROW = 42
+JOB_SKILL_VALUE_TOTAL = 84
+JOB_SKILL_VALUE_DISTINCT = 84
+JOB_SKILL_VALUE_MIN = 1204
+JOB_SKILL_VALUE_MAX = 5059
+JOB_SKILL_FIELDS = (
+    ("Keyword", "line field 0 (leading '#')", "measured",
+     "literal client keyword; exactly 2 lines #HWAKUNG and #GEUKMA; meaning not proven by any "
+     "decompiled consumer (lunaref_utf8 has no reader for this file)"),
+    ("SkillCount", "line field 1", "measured",
+     "equals the number of listed ids on both rows (42 each; 84 total, 84 distinct, 1204..5059)"),
+    ("SkillIds", "line fields 2..n", "measured",
+     "84 skill ids; all 84 resolve in SkillList.bin (Assets/Data/Skill.csv); two rows are disjoint"),
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -1062,6 +1091,90 @@ def load_preload(monster_ids):
     return maps, provenance, stats
 
 
+def load_job_skill_list(skill_ids):
+    """Decode Resource/JobSkillList.bin (AES-256-ECB zero key, UTF-8, 2 lines) -> keyword groups.
+
+    Each line is "#KEYWORD<TAB>count<TAB>id<TAB>id...".  Returns
+    [(keyword_with_hash, count, [skill_id, ...]), ...] in source order plus provenance and stats.
+    The keyword meaning is NOT interpreted; only the literal keyword and its skill ids are kept.
+    """
+    path = os.path.join(STUDY, "client", JOB_SKILL_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (JOB_SKILL_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict UTF-8: %s" % (JOB_SKILL_SOURCE, exc))
+    lines = text.splitlines()
+    if len(lines) != JOB_SKILL_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (JOB_SKILL_SOURCE, len(lines), JOB_SKILL_SOURCE_LINES))
+    groups = []
+    seen_keywords = set()
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        while parts and parts[-1] == "":
+            parts.pop()
+        if len(parts) < 3:
+            raise TableError("%s: line %d has too few fields" % (JOB_SKILL_SOURCE, index + 1))
+        keyword = parts[0]
+        if not keyword.startswith("#") or len(keyword) < 2:
+            raise TableError("%s: line %d keyword %r is not #NAME"
+                             % (JOB_SKILL_SOURCE, index + 1, keyword))
+        if keyword in seen_keywords:
+            raise TableError("%s: duplicate keyword %s" % (JOB_SKILL_SOURCE, keyword))
+        seen_keywords.add(keyword)
+        count = int(parts[1])
+        values = [int(value) for value in parts[2:]]
+        if len(values) != count:
+            raise TableError("%s: %s lists %d ids but count says %d"
+                             % (JOB_SKILL_SOURCE, keyword, len(values), count))
+        if len(set(values)) != len(values):
+            raise TableError("%s: %s has duplicate skill ids" % (JOB_SKILL_SOURCE, keyword))
+        for value in values:
+            if value not in skill_ids:
+                raise TableError("%s: %s references skill %d not in SkillList"
+                                 % (JOB_SKILL_SOURCE, keyword, value))
+        groups.append((keyword, count, values))
+    if len(groups) != JOB_SKILL_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (JOB_SKILL_SOURCE, len(groups), JOB_SKILL_ROWS))
+    if tuple(item[0] for item in groups) != JOB_SKILL_KEYWORDS:
+        raise TableError("%s: keywords %r != %r"
+                         % (JOB_SKILL_SOURCE, tuple(item[0] for item in groups), JOB_SKILL_KEYWORDS))
+    if any(count != JOB_SKILL_COUNT_PER_ROW for _, count, _ in groups):
+        raise TableError("%s: a row count is not %d"
+                         % (JOB_SKILL_SOURCE, JOB_SKILL_COUNT_PER_ROW))
+    values = [value for _, _, row_values in groups for value in row_values]
+    if len(values) != JOB_SKILL_VALUE_TOTAL or len(set(values)) != JOB_SKILL_VALUE_DISTINCT:
+        raise TableError("%s: %d skill values / %d distinct != %d / %d"
+                         % (JOB_SKILL_SOURCE, len(values), len(set(values)),
+                            JOB_SKILL_VALUE_TOTAL, JOB_SKILL_VALUE_DISTINCT))
+    if min(values) != JOB_SKILL_VALUE_MIN or max(values) != JOB_SKILL_VALUE_MAX:
+        raise TableError("%s: skill id range %d..%d != %d..%d"
+                         % (JOB_SKILL_SOURCE, min(values), max(values),
+                            JOB_SKILL_VALUE_MIN, JOB_SKILL_VALUE_MAX))
+    provenance = {
+        "source": JOB_SKILL_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "utf-8",
+    }
+    stats = {
+        "value_total": len(values),
+        "value_distinct": len(set(values)),
+        "value_min": min(values),
+        "value_max": max(values),
+    }
+    return groups, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1279,6 +1392,46 @@ def render_preload_schema(preloads, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_job_skill_list_csv(groups):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(JOB_SKILL_CSV_COLUMNS)
+    for keyword, count, values in groups:
+        # Row name = keyword without the leading '#': HWAKUNG / GEUKMA.
+        writer.writerow([keyword[1:], keyword, str(count),
+                         " ".join(str(value) for value in values)])
+    return stream.getvalue()
+
+
+def render_job_skill_list_schema(groups, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in JOB_SKILL_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "job skill keyword groups from the fixed CN2025 client (LXJ-613)",
+        "asset_path": JOB_SKILL_TABLE_PATH,
+        "csv": "Assets/Data/JobSkillList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(JOB_SKILL_CSV_COLUMNS),
+        "rows": len(groups),
+        "keywords": [keyword for keyword, _, _ in groups],
+        "skill_id_total": stats["value_total"],
+        "skill_id_distinct": stats["value_distinct"],
+        "skill_id_min": stats["value_min"],
+        "skill_id_max": stats["value_max"],
+        "fields": fields,
+        "keyword_rows": [{"name": keyword[1:], "keyword": keyword, "skill_count": count,
+                          "skill_ids": values}
+                         for keyword, count, values in groups],
+        "not_interpreted": ("the keyword meaning (school / branch / skill group?) is NOT proven; "
+                            "the catalog is read-only reference data and is not consumed by "
+                            "gameplay in this slice"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1294,12 +1447,14 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     monster_csv_text, monster_schema_text, maps, map_provenance,
                     map_csv_text, map_schema_text, skills, skill_provenance,
                     skill_csv_text, skill_schema_text, preloads, preload_provenance,
-                    preload_csv_text, preload_schema_text):
+                    preload_csv_text, preload_schema_text, job_skill_lists,
+                    job_skill_provenance, job_skill_csv_text, job_skill_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
-                  "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611) and "
-                  "per-map preload monster lists (LXJ-612) from the fixed CN2025 client"),
+                  "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), "
+                  "per-map preload monster lists (LXJ-612) and job skill keyword groups "
+                  "(LXJ-613) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -1389,6 +1544,22 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "table); #MAPEFFECT and #EFFECT are recorded in the schema ledger only."),
             "provenance": preload_provenance,
         },
+        "job_skill_list": {
+            "asset_path": JOB_SKILL_TABLE_PATH,
+            "csv": "Assets/Data/JobSkillList.csv",
+            "csv_sha256": sha256_bytes(job_skill_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/job_skill_list_schema.json",
+            "schema_sha256": sha256_bytes(job_skill_schema_text.encode("utf-8")),
+            "columns": list(JOB_SKILL_CSV_COLUMNS),
+            "rows": len(job_skill_lists),
+            "keywords": [keyword for keyword, _, _ in job_skill_lists],
+            "skill_id_total": sum(count for _, count, _ in job_skill_lists),
+            "note": ("Keyword/SkillCount/SkillIds are the client's literal JobSkillList.bin lines "
+                     "(#HWAKUNG / #GEUKMA, 42 skill ids each, 84/84 resolve in SkillList); "
+                     "the keyword meaning is NOT interpreted and the table is not consumed by "
+                     "gameplay."),
+            "provenance": job_skill_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -1402,6 +1573,8 @@ def build_outputs():
     skills, skill_provenance, skill_stats = load_skills()
     monster_ids = set(monster[0] for monster in monsters)
     preloads, preload_provenance, preload_stats = load_preload(monster_ids)
+    skill_ids = set(skill[0] for skill in skills)
+    job_skill_lists, job_skill_provenance, job_skill_stats = load_job_skill_list(skill_ids)
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -1415,12 +1588,16 @@ def build_outputs():
     preload_csv_text = render_preload_csv(preloads)
     preload_schema_text = render_preload_schema(preloads, preload_provenance, preload_csv_text,
                                                 preload_stats)
+    job_skill_csv_text = render_job_skill_list_csv(job_skill_lists)
+    job_skill_schema_text = render_job_skill_list_schema(job_skill_lists, job_skill_provenance,
+                                                         job_skill_csv_text, job_skill_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
                                map_csv_text, map_schema_text, skills, skill_provenance,
                                skill_csv_text, skill_schema_text, preloads, preload_provenance,
-                               preload_csv_text, preload_schema_text)
+                               preload_csv_text, preload_schema_text, job_skill_lists,
+                               job_skill_provenance, job_skill_csv_text, job_skill_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -1434,17 +1611,21 @@ def build_outputs():
         SKILL_SCHEMA_PATH: skill_schema_text,
         PRELOAD_CSV: preload_csv_text,
         PRELOAD_SCHEMA_PATH: preload_schema_text,
+        JOB_SKILL_CSV: job_skill_csv_text,
+        JOB_SKILL_SCHEMA_PATH: job_skill_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, items, monsters, maps, skills, preloads, manifest
+    return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
+            manifest)
 
 
-def status_line(inventory, rows, items, monsters, maps, skills, preloads):
+def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
-            "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d"
+            "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
+            "job_skill_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
-               len(monsters), len(maps), len(skills), len(preloads)))
+               len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists)))
 
 
 def write_outputs(outputs):
@@ -1455,7 +1636,8 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads):
+def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
+                  job_skill_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -1498,7 +1680,13 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("PreLoad : %d rows, MapId %d..%d, monster refs %d/%d (distinct %d)" % (
         len(preloads), min(p[0] for p in preloads), max(p[0] for p in preloads),
         preload_hits, len(preload_values), len(set(preload_values))))
-    log(status_line(inventory, rows, items, monsters, maps, skills, preloads))
+    skill_ids = set(skill[0] for skill in skills)
+    job_skill_values = [value for item in job_skill_lists for value in item[2]]
+    job_skill_hits = sum(1 for value in job_skill_values if value in skill_ids)
+    log("JobSkillList : %d rows, keywords %s, skill refs %d/%d (distinct %d)" % (
+        len(job_skill_lists), "/".join(keyword.lstrip("#") for keyword, _, _ in job_skill_lists),
+        job_skill_hits, len(job_skill_values), len(set(job_skill_values))))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists))
     return 0
 
 
@@ -1644,18 +1832,43 @@ def import_preload_table():
     return 0
 
 
+def import_job_skill_list_table():
+    struct = unreal.LXJJobSkillListRow.static_struct()
+    row_names, error = _fill_table(JOB_SKILL_TABLE_NAME, JOB_SKILL_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != JOB_SKILL_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (JOB_SKILL_TABLE_PATH, len(row_names), JOB_SKILL_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("HWAKUNG", "GEUKMA"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (JOB_SKILL_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (JOB_SKILL_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, items, monsters, maps, skills, preloads, _manifest = build_outputs()
+    (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
+     _manifest) = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads)
+        return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
+                             job_skill_lists)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items, monsters, maps, skills, preloads))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
-               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH))
+               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -1672,7 +1885,10 @@ def main(argv):
     code = import_skill_table()
     if code:
         return code
-    return import_preload_table()
+    code = import_preload_table()
+    if code:
+        return code
+    return import_job_skill_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
