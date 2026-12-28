@@ -2434,5 +2434,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L175",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "新表 CSV 数据行必须含行名列 + 全部行结构字段列（行结构含 id 字段时 id 写两次），否则 DataTable 导入静默左移",
+    "evidence": "LXJ-631 首轮 run_tests.sh completed=73 failed=2：DT_InsDGRankStandard 中 Expected 'row 1 EntryId' to be 1, but it was 720000； Expected 'row 1 Value1' to be 720000, but it was 780000； Value8=0（整行左移一列）。原因 render_ins_dg_rank_csv 只写了 [EntryId,Value1..Value8] 9 字段，CSV 头是 Name,EntryId,Value1..Value8 10 列。修复为 [EntryId,EntryId,Value1..Value8] 重导后 completed=73 failed=0 ALL TESTS PASSED。",
+    "rule": "新增 render_<table>_csv 时数据行 = [十进制行名] + 全部 USTRUCT 字段；若行结构含 id 字段（行名=十进制 id），首列与 id 列都要写；CSV 头列数必须等于 1 + USTRUCT 字段数；导入后用锚点测试核对首行字段值，不接受 only 行数检查。",
+    "check": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... ins_dg_rank_rows=9",
+    "repro": "bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_InsDGRankStandard rows=9",
+    "second_check": "bash Tools/run_tests.sh -> completed=73 failed=0；Saved/Logs/tests.log 中 LingXuJie.InsDGRankStandard.Table 与 .Reader 均 Result={Success}，Assertion failed|Result={Fail} 0 行",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

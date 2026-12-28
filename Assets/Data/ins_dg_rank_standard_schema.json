@@ -1,0 +1,256 @@
+{
+ "asset_path": "/Game/Data/DT_InsDGRankStandard",
+ "cross_reference": {
+  "bytes_scanned": 674031328,
+  "files_scanned": 5141,
+  "hits": 0,
+  "note": "text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) for InsDGRankStandard/InsDGRank/RankStandard/RankStd/RankInfo returned 0 hits; the 2 RankDlg hits are the GuildRankDialog entries in cWindowManager.cpp/.h and are not a consumer of this table; the five companion InsDungeonScript tables are blocked under version base 15042016 and were not parsed"
+ },
+ "csv": "Assets/Data/InsDGRankStandard.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7",
+  "Value8"
+ ],
+ "csv_sha256": "c801368fead26501ce58aa5727b5255e77512f7d11c1fa436411033731230b9a",
+ "distinct_rows": 9,
+ "entry_id_max": 9,
+ "entry_id_min": 1,
+ "fields": {
+  "EntryId": {
+   "column": "tab field 0",
+   "evidence": "measured",
+   "note": "1..9 consecutive (also the row name); meaning and unit NOT interpreted"
+  },
+  "Value1": {
+   "column": "tab field 1",
+   "evidence": "measured",
+   "note": "720000..2400000, 5 distinct values; in every row Value1 < Value2 < Value3 < Value4; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value2": {
+   "column": "tab field 2",
+   "evidence": "measured",
+   "note": "780000..2800000, 5 distinct values; in every row Value2 < Value3 < Value4; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value3": {
+   "column": "tab field 3",
+   "evidence": "measured",
+   "note": "900000..3200000, 5 distinct values; in every row Value3 < Value4; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value4": {
+   "column": "tab field 4",
+   "evidence": "measured",
+   "note": "1000000..3500000, 5 distinct values; largest of Value1..Value4 in every row; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value5": {
+   "column": "tab field 5",
+   "evidence": "measured",
+   "note": "100..900, 5 distinct values; in every row Value5 > Value6 > Value7 > Value8; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value6": {
+   "column": "tab field 6",
+   "evidence": "measured",
+   "note": "90..650, 5 distinct values; in every row Value6 > Value7 > Value8; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value7": {
+   "column": "tab field 7",
+   "evidence": "measured",
+   "note": "80..600, 5 distinct values; in every row Value7 > Value8; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  },
+  "Value8": {
+   "column": "tab field 8",
+   "evidence": "measured",
+   "note": "60..500, 5 distinct values; smallest of Value5..Value8 in every row; rows 6-9 repeat row 1; meaning and unit NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "the runtime meaning of Value1..Value8 is not stated anywhere in the source; the column names are positional labels only (whether they are score thresholds, rank limits, rewards, percentages or time limits is a hypothesis)",
+  "rows 6-9 are value-identical to row 1 (only the EntryId column differs); whether the client treats them as defaults, unused slots or duplicates is NOT proven",
+  "no decompiled source or client binary reference to InsDGRankStandard was found (client and lunaref scan: 0 hits for InsDGRankStandard/InsDGRank/RankStandard/RankStd/RankInfo; the 2 RankDlg hits are the GuildRankDialog entries in cWindowManager.cpp/.h), so no consumer is wired to this table",
+  "the five companion InsDungeonScript tables (InsDGClearRequital, InsDGMission, InsDGMissionString, InsDG_EntranceCondition, InsDungeonInfo) are blocked under version base 15042016 and were not parsed or used",
+  "the literal 1000000 also appears in GuildLevel.bin row 4, but that numeric coincidence is not evidence of any relation between the two tables"
+ ],
+ "note": "InsDGRankStandard.bin is 9 lines x 9 tab-separated bare integers (strict UTF-8, 437 B -> 423 B, CRLF x 8 with no trailing newline, no header or blank line): EntryId then Value1..Value8. EntryId is 1..9 (also the row name). In every row Value1 < Value2 < Value3 < Value4 and Value5 > Value6 > Value7 > Value8; rows 6-9 carry the same Value1..Value8 as row 1 (only EntryId differs), leaving 5 distinct value rows; each column has 5 distinct values (Value1 720000..2400000, Value2 780000..2800000, Value3 900000..3200000, Value4 1000000..3500000, Value5 100..900, Value6 90..650, Value7 80..600, Value8 60..500). The column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "decoded_bytes": 423,
+  "decoded_sha256": "4d5ec6e866ff049d841e82bf716b1666a75a6bbb92f52a875c4d5f374804318d",
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "fields_per_line": 9,
+  "line_ending": "CRLF",
+  "source": "Resource/InsDungeonScript/InsDGRankStandard.bin",
+  "source_lines": 9,
+  "source_sha256": "a4d856da07c88e14064d318267b5984f362f84a0d07d72e4f83d1a1da3ef1de7",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal EntryId",
+ "rows": 9,
+ "rows_detail": [
+  {
+   "entry_id": 1,
+   "row": "1",
+   "value1": 720000,
+   "value2": 780000,
+   "value3": 900000,
+   "value4": 1000000,
+   "value5": 100,
+   "value6": 90,
+   "value7": 80,
+   "value8": 60
+  },
+  {
+   "entry_id": 2,
+   "row": "2",
+   "value1": 780000,
+   "value2": 900000,
+   "value3": 1140000,
+   "value4": 1300000,
+   "value5": 120,
+   "value6": 105,
+   "value7": 90,
+   "value8": 65
+  },
+  {
+   "entry_id": 3,
+   "row": "3",
+   "value1": 1860000,
+   "value2": 1890000,
+   "value3": 1980000,
+   "value4": 2100000,
+   "value5": 270,
+   "value6": 245,
+   "value7": 220,
+   "value8": 190
+  },
+  {
+   "entry_id": 4,
+   "row": "4",
+   "value1": 2100000,
+   "value2": 2220000,
+   "value3": 2520000,
+   "value4": 2700000,
+   "value5": 230,
+   "value6": 210,
+   "value7": 185,
+   "value8": 150
+  },
+  {
+   "entry_id": 5,
+   "row": "5",
+   "value1": 2400000,
+   "value2": 2800000,
+   "value3": 3200000,
+   "value4": 3500000,
+   "value5": 900,
+   "value6": 650,
+   "value7": 600,
+   "value8": 500
+  },
+  {
+   "entry_id": 6,
+   "row": "6",
+   "value1": 720000,
+   "value2": 780000,
+   "value3": 900000,
+   "value4": 1000000,
+   "value5": 100,
+   "value6": 90,
+   "value7": 80,
+   "value8": 60
+  },
+  {
+   "entry_id": 7,
+   "row": "7",
+   "value1": 720000,
+   "value2": 780000,
+   "value3": 900000,
+   "value4": 1000000,
+   "value5": 100,
+   "value6": 90,
+   "value7": 80,
+   "value8": 60
+  },
+  {
+   "entry_id": 8,
+   "row": "8",
+   "value1": 720000,
+   "value2": 780000,
+   "value3": 900000,
+   "value4": 1000000,
+   "value5": 100,
+   "value6": 90,
+   "value7": 80,
+   "value8": 60
+  },
+  {
+   "entry_id": 9,
+   "row": "9",
+   "value1": 720000,
+   "value2": 780000,
+   "value3": 900000,
+   "value4": 1000000,
+   "value5": 100,
+   "value6": 90,
+   "value7": 80,
+   "value8": 60
+  }
+ ],
+ "rows_equal_to_row1": [
+  1,
+  6,
+  7,
+  8,
+  9
+ ],
+ "schema_version": 1,
+ "scope": "instant dungeon rank standard rows from the fixed CN2025 client (LXJ-631)",
+ "source_format": {
+  "data_lines": 9,
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "fields_per_line": 9,
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 9,
+ "value_distinct": [
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "value_max": [
+  2400000,
+  2800000,
+  3200000,
+  3500000,
+  900,
+  650,
+  600,
+  500
+ ],
+ "value_min": [
+  720000,
+  780000,
+  900000,
+  1000000,
+  100,
+  90,
+  80,
+  60
+ ]
+}

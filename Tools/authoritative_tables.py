@@ -1462,6 +1462,73 @@ QUEST_REGEN_NOT_INTERPRETED = (
     "wired to this table",
 )
 
+INS_DG_RANK_SOURCE = "Resource/InsDungeonScript/InsDGRankStandard.bin"
+INS_DG_RANK_ROWS = 9
+INS_DG_RANK_SOURCE_LINES = 9
+INS_DG_RANK_SOURCE_FIELDS = 9
+INS_DG_RANK_TABLE_NAME = "DT_InsDGRankStandard"
+INS_DG_RANK_TABLE_PATH = "%s/%s" % (TABLE_DIR, INS_DG_RANK_TABLE_NAME)
+INS_DG_RANK_CSV = os.path.join(DATA_DIR, "InsDGRankStandard.csv")
+INS_DG_RANK_SCHEMA_PATH = os.path.join(DATA_DIR, "ins_dg_rank_standard_schema.json")
+INS_DG_RANK_CSV_COLUMNS = ("Name", "EntryId", "Value1", "Value2", "Value3", "Value4", "Value5",
+                           "Value6", "Value7", "Value8")
+INS_DG_RANK_ENCODING = "utf-8"
+INS_DG_RANK_VALUES = (
+    (1, 720000, 780000, 900000, 1000000, 100, 90, 80, 60),
+    (2, 780000, 900000, 1140000, 1300000, 120, 105, 90, 65),
+    (3, 1860000, 1890000, 1980000, 2100000, 270, 245, 220, 190),
+    (4, 2100000, 2220000, 2520000, 2700000, 230, 210, 185, 150),
+    (5, 2400000, 2800000, 3200000, 3500000, 900, 650, 600, 500),
+    (6, 720000, 780000, 900000, 1000000, 100, 90, 80, 60),
+    (7, 720000, 780000, 900000, 1000000, 100, 90, 80, 60),
+    (8, 720000, 780000, 900000, 1000000, 100, 90, 80, 60),
+    (9, 720000, 780000, 900000, 1000000, 100, 90, 80, 60),
+)
+INS_DG_RANK_FIELDS = (
+    ("EntryId", "tab field 0", "measured",
+     "1..9 consecutive (also the row name); meaning and unit NOT interpreted"),
+    ("Value1", "tab field 1", "measured",
+     "720000..2400000, 5 distinct values; in every row Value1 < Value2 < Value3 < Value4; "
+     "rows 6-9 repeat row 1; meaning and unit NOT interpreted"),
+    ("Value2", "tab field 2", "measured",
+     "780000..2800000, 5 distinct values; in every row Value2 < Value3 < Value4; rows 6-9 "
+     "repeat row 1; meaning and unit NOT interpreted"),
+    ("Value3", "tab field 3", "measured",
+     "900000..3200000, 5 distinct values; in every row Value3 < Value4; rows 6-9 repeat row 1; "
+     "meaning and unit NOT interpreted"),
+    ("Value4", "tab field 4", "measured",
+     "1000000..3500000, 5 distinct values; largest of Value1..Value4 in every row; rows 6-9 "
+     "repeat row 1; meaning and unit NOT interpreted"),
+    ("Value5", "tab field 5", "measured",
+     "100..900, 5 distinct values; in every row Value5 > Value6 > Value7 > Value8; rows 6-9 "
+     "repeat row 1; meaning and unit NOT interpreted"),
+    ("Value6", "tab field 6", "measured",
+     "90..650, 5 distinct values; in every row Value6 > Value7 > Value8; rows 6-9 repeat row "
+     "1; meaning and unit NOT interpreted"),
+    ("Value7", "tab field 7", "measured",
+     "80..600, 5 distinct values; in every row Value7 > Value8; rows 6-9 repeat row 1; meaning "
+     "and unit NOT interpreted"),
+    ("Value8", "tab field 8", "measured",
+     "60..500, 5 distinct values; smallest of Value5..Value8 in every row; rows 6-9 repeat row "
+     "1; meaning and unit NOT interpreted"),
+)
+INS_DG_RANK_NOT_INTERPRETED = (
+    "the runtime meaning of Value1..Value8 is not stated anywhere in the source; the column "
+    "names are positional labels only (whether they are score thresholds, rank limits, rewards, "
+    "percentages or time limits is a hypothesis)",
+    "rows 6-9 are value-identical to row 1 (only the EntryId column differs); whether the "
+    "client treats them as defaults, unused slots or duplicates is NOT proven",
+    "no decompiled source or client binary reference to InsDGRankStandard was found (client and "
+    "lunaref scan: 0 hits for InsDGRankStandard/InsDGRank/RankStandard/RankStd/RankInfo; the 2 "
+    "RankDlg hits are the GuildRankDialog entries in cWindowManager.cpp/.h), so no consumer is "
+    "wired to this table",
+    "the five companion InsDungeonScript tables (InsDGClearRequital, InsDGMission, "
+    "InsDGMissionString, InsDG_EntranceCondition, InsDungeonInfo) are blocked under version "
+    "base 15042016 and were not parsed or used",
+    "the literal 1000000 also appears in GuildLevel.bin row 4, but that numeric coincidence is "
+    "not evidence of any relation between the two tables",
+)
+
 
 class TableError(ValueError):
     pass
@@ -4739,6 +4806,94 @@ def load_quest_regen(monster_ids):
     return rows, provenance, stats
 
 
+def load_ins_dg_rank():
+    """Decode Resource/InsDungeonScript/InsDGRankStandard.bin (CMHFile 20040308 simple decode,
+    strict UTF-8).
+
+    9 lines x 9 tab-separated bare integers: EntryId then Value1..Value8; CRLF x 8, no trailing
+    newline, no header or blank line.  EntryId is 1..9; rows 6-9 repeat row 1's Value1..Value8.
+    Returns [(entry_id, value1, ..., value8), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", INS_DG_RANK_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (INS_DG_RANK_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(INS_DG_RANK_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (INS_DG_RANK_SOURCE, INS_DG_RANK_ENCODING, exc))
+    if text.encode(INS_DG_RANK_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % INS_DG_RANK_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % INS_DG_RANK_SOURCE)
+    if text.count("\r\n") != INS_DG_RANK_SOURCE_LINES - 1 or \
+            text.count("\n") != INS_DG_RANK_SOURCE_LINES - 1 or \
+            text.count("\r") != INS_DG_RANK_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % INS_DG_RANK_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != INS_DG_RANK_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (INS_DG_RANK_SOURCE, len(lines), INS_DG_RANK_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != INS_DG_RANK_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d tab fields != %d: %r"
+                             % (INS_DG_RANK_SOURCE, number, len(parts),
+                                INS_DG_RANK_SOURCE_FIELDS, line))
+        values = []
+        for part in parts:
+            if not _is_plain_integer_literal(part) or str(int(part)) != part:
+                raise TableError("%s: line %d field is not a canonical integer literal: %r"
+                                 % (INS_DG_RANK_SOURCE, number, part))
+            values.append(int(part))
+        rows.append(tuple(values))
+    if tuple(rows) != INS_DG_RANK_VALUES:
+        raise TableError("%s: rows %r != measured %r"
+                         % (INS_DG_RANK_SOURCE, tuple(rows), INS_DG_RANK_VALUES))
+    if [row[0] for row in rows] != list(range(1, INS_DG_RANK_ROWS + 1)):
+        raise TableError("%s: EntryId is not 1..%d"
+                         % (INS_DG_RANK_SOURCE, INS_DG_RANK_ROWS))
+    for number, row in enumerate(rows, 1):
+        values = row[1:]
+        if not (values[0] < values[1] < values[2] < values[3]):
+            raise TableError("%s: row %d Value1..Value4 are not strictly ascending: %r"
+                             % (INS_DG_RANK_SOURCE, number, values))
+        if not (values[4] > values[5] > values[6] > values[7]):
+            raise TableError("%s: row %d Value5..Value8 are not strictly descending: %r"
+                             % (INS_DG_RANK_SOURCE, number, values))
+    columns = [list(column) for column in zip(*[row[1:] for row in rows])]
+    provenance = {
+        "source": INS_DG_RANK_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": INS_DG_RANK_ENCODING,
+        "source_lines": INS_DG_RANK_SOURCE_LINES,
+        "fields_per_line": INS_DG_RANK_SOURCE_FIELDS,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+    }
+    stats = {
+        "entry_id_min": rows[0][0],
+        "entry_id_max": rows[-1][0],
+        "value_min": [min(column) for column in columns],
+        "value_max": [max(column) for column in columns],
+        "value_distinct": [len(set(column)) for column in columns],
+        "distinct_rows": len(set(rows)),
+        "rows_equal_to_row1": [row[0] for row in rows if row[1:] == rows[0][1:]],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -6107,6 +6262,79 @@ def render_quest_regen_schema(quest_regens, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_ins_dg_rank_csv(ins_dg_ranks):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(INS_DG_RANK_CSV_COLUMNS)
+    for row in ins_dg_ranks:
+        # Column 0 is the row name (decimal EntryId): LXJInsDGRankStandards::FindByEntryId
+        # uses FName("1").  Column 1 is the EntryId field itself, then Value1..Value8.
+        writer.writerow([str(row[0]), str(row[0])] + [str(value) for value in row[1:]])
+    return stream.getvalue()
+
+
+def render_ins_dg_rank_schema(ins_dg_ranks, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in INS_DG_RANK_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": ("instant dungeon rank standard rows from the fixed CN2025 client "
+                  "(LXJ-631)"),
+        "asset_path": INS_DG_RANK_TABLE_PATH,
+        "csv": "Assets/Data/InsDGRankStandard.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(INS_DG_RANK_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_lines": INS_DG_RANK_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": INS_DG_RANK_ROWS,
+                          "fields_per_line": INS_DG_RANK_SOURCE_FIELDS,
+                          "encoding": INS_DG_RANK_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "field_separator": "tab"},
+        "rows": len(ins_dg_ranks),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "value_distinct": stats["value_distinct"],
+        "distinct_rows": stats["distinct_rows"],
+        "rows_equal_to_row1": stats["rows_equal_to_row1"],
+        "rows_detail": [
+            {"row": str(row[0]), "entry_id": row[0],
+             "value1": row[1], "value2": row[2], "value3": row[3], "value4": row[4],
+             "value5": row[5], "value6": row[6], "value7": row[7], "value8": row[8]}
+            for row in ins_dg_ranks
+        ],
+        "note": ("InsDGRankStandard.bin is 9 lines x 9 tab-separated bare integers (strict "
+                 "UTF-8, 437 B -> 423 B, CRLF x 8 with no trailing newline, no header or blank "
+                 "line): EntryId then Value1..Value8. EntryId is 1..9 (also the row name). In "
+                 "every row Value1 < Value2 < Value3 < Value4 and Value5 > Value6 > Value7 > "
+                 "Value8; rows 6-9 carry the same Value1..Value8 as row 1 (only EntryId "
+                 "differs), leaving 5 distinct value rows; each column has 5 distinct values "
+                 "(Value1 720000..2400000, Value2 780000..2800000, Value3 900000..3200000, "
+                 "Value4 1000000..3500000, Value5 100..900, Value6 90..650, Value7 80..600, "
+                 "Value8 60..500). The column semantics and any consumer are NOT proven and "
+                 "the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) "
+                     "for InsDGRankStandard/InsDGRank/RankStandard/RankStd/RankInfo returned 0 "
+                     "hits; the 2 RankDlg hits are the GuildRankDialog entries in "
+                     "cWindowManager.cpp/.h and are not a consumer of this table; the five "
+                     "companion InsDungeonScript tables are blocked under version base "
+                     "15042016 and were not parsed"),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+        },
+        "fields": fields,
+        "not_interpreted": list(INS_DG_RANK_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6140,7 +6368,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     skill_area_list_provenance, skill_area_list_csv_text,
                     skill_area_list_schema_text, guild_levels, guild_level_provenance,
                     guild_level_csv_text, guild_level_schema_text, quest_regens,
-                    quest_regen_provenance, quest_regen_csv_text, quest_regen_schema_text):
+                    quest_regen_provenance, quest_regen_csv_text, quest_regen_schema_text,
+                    ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_csv_text,
+                    ins_dg_rank_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -6632,6 +6862,29 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumed by gameplay."),
             "provenance": quest_regen_provenance,
         },
+        "ins_dg_rank": {
+            "asset_path": INS_DG_RANK_TABLE_PATH,
+            "csv": "Assets/Data/InsDGRankStandard.csv",
+            "csv_sha256": sha256_bytes(ins_dg_rank_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/ins_dg_rank_standard_schema.json",
+            "schema_sha256": sha256_bytes(ins_dg_rank_schema_text.encode("utf-8")),
+            "columns": list(INS_DG_RANK_CSV_COLUMNS),
+            "rows": len(ins_dg_ranks),
+            "entry_id_min": min(row[0] for row in ins_dg_ranks),
+            "entry_id_max": max(row[0] for row in ins_dg_ranks),
+            "distinct_rows": len(set(row[1:] for row in ins_dg_ranks)),
+            "rows_equal_to_row1": [row[0] for row in ins_dg_ranks
+                                   if row[1:] == ins_dg_ranks[0][1:]],
+            "note": ("EntryId/Value1..Value8 are the client's literal InsDGRankStandard.bin "
+                     "tab-separated integers (strict UTF-8, 437 B -> 423 B, 9 rows x 9 "
+                     "fields, CRLF x 8 with no trailing newline; row name = decimal EntryId "
+                     "1..9); every row has Value1 < Value2 < Value3 < Value4 and Value5 > "
+                     "Value6 > Value7 > Value8; rows 6-9 repeat row 1's values (5 distinct "
+                     "value rows); each column has 5 distinct values; the column semantics "
+                     "and any consumer are NOT proven and the table is not consumed by "
+                     "gameplay."),
+            "provenance": ins_dg_rank_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -6748,6 +7001,10 @@ def build_outputs():
     quest_regen_csv_text = render_quest_regen_csv(quest_regens)
     quest_regen_schema_text = render_quest_regen_schema(
         quest_regens, quest_regen_provenance, quest_regen_csv_text, quest_regen_stats)
+    ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_stats = load_ins_dg_rank()
+    ins_dg_rank_csv_text = render_ins_dg_rank_csv(ins_dg_ranks)
+    ins_dg_rank_schema_text = render_ins_dg_rank_schema(
+        ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_csv_text, ins_dg_rank_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6783,7 +7040,9 @@ def build_outputs():
                                skill_area_list_csv_text, skill_area_list_schema_text,
                                guild_levels, guild_level_provenance, guild_level_csv_text,
                                guild_level_schema_text, quest_regens, quest_regen_provenance,
-                               quest_regen_csv_text, quest_regen_schema_text)
+                               quest_regen_csv_text, quest_regen_schema_text, ins_dg_ranks,
+                               ins_dg_rank_provenance, ins_dg_rank_csv_text,
+                               ins_dg_rank_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -6833,13 +7092,16 @@ def build_outputs():
         GUILD_LEVEL_SCHEMA_PATH: guild_level_schema_text,
         QUEST_REGEN_CSV: quest_regen_csv_text,
         QUEST_REGEN_SCHEMA_PATH: quest_regen_schema_text,
+        INS_DG_RANK_CSV: ins_dg_rank_csv_text,
+        INS_DG_RANK_SCHEMA_PATH: ins_dg_rank_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-            unique_item_options, skill_area_lists, guild_levels, quest_regens, manifest)
+            unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -6847,7 +7109,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                quest_regens):
+                quest_regens, ins_dg_ranks):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -6857,6 +7119,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
+            " ins_dg_rank_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -6864,7 +7127,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
-               len(guild_levels), len(quest_regens)))
+               len(guild_levels), len(quest_regens), len(ins_dg_ranks)))
 
 
 def write_outputs(outputs):
@@ -6880,7 +7143,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
-                  unique_item_options, skill_area_lists, guild_levels, quest_regens):
+                  unique_item_options, skill_area_lists, guild_levels, quest_regens,
+                  ins_dg_ranks):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -7126,12 +7390,21 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(quest_regens), min(qr_ids), max(qr_ids), len(set(qr_monsters)),
             qr_hits, len(qr_monsters), ", ".join(str(value) for value in qr_radius),
             len(qr_onepos)))
+    log("InsDGRankStandard : %d rows, EntryId %d..%d, Value %d..%d, distinct rows %d, "
+        "rows equal to row1 %s" % (
+            len(ins_dg_ranks), min(row[0] for row in ins_dg_ranks),
+            max(row[0] for row in ins_dg_ranks),
+            min(value for row in ins_dg_ranks for value in row[1:]),
+            max(value for row in ins_dg_ranks for value in row[1:]),
+            len(set(row[1:] for row in ins_dg_ranks)),
+            "/".join(str(row[0]) for row in ins_dg_ranks
+                     if row[1:] == ins_dg_ranks[0][1:])))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                    quest_regens))
+                    quest_regens, ins_dg_ranks))
     return 0
 
 
@@ -7711,14 +7984,38 @@ def import_quest_regen_table():
     return 0
 
 
+def import_ins_dg_rank_table():
+    struct = unreal.LXJInsDGRankStandardRow.static_struct()
+    row_names, error = _fill_table(INS_DG_RANK_TABLE_NAME, INS_DG_RANK_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != INS_DG_RANK_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (INS_DG_RANK_TABLE_PATH, len(row_names), INS_DG_RANK_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "5", "9"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (INS_DG_RANK_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (INS_DG_RANK_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-     unique_item_options, skill_area_lists, guild_levels, quest_regens, _manifest) = (
-        build_outputs())
+     unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -7726,18 +8023,18 @@ def main(argv):
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
-                             guild_levels, quest_regens)
+                             guild_levels, quest_regens, ins_dg_ranks)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
-                    guild_levels, quest_regens))
+                    guild_levels, quest_regens, ins_dg_ranks))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -7745,7 +8042,8 @@ def main(argv):
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
-               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH))
+               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
+               INS_DG_RANK_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -7816,7 +8114,10 @@ def main(argv):
     code = import_guild_level_table()
     if code:
         return code
-    return import_quest_regen_table()
+    code = import_quest_regen_table()
+    if code:
+        return code
+    return import_ins_dg_rank_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

@@ -150,6 +150,51 @@
    20
   ]
  },
+ "ins_dg_rank": {
+  "asset_path": "/Game/Data/DT_InsDGRankStandard",
+  "columns": [
+   "Name",
+   "EntryId",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4",
+   "Value5",
+   "Value6",
+   "Value7",
+   "Value8"
+  ],
+  "csv": "Assets/Data/InsDGRankStandard.csv",
+  "csv_sha256": "c801368fead26501ce58aa5727b5255e77512f7d11c1fa436411033731230b9a",
+  "distinct_rows": 5,
+  "entry_id_max": 9,
+  "entry_id_min": 1,
+  "note": "EntryId/Value1..Value8 are the client's literal InsDGRankStandard.bin tab-separated integers (strict UTF-8, 437 B -> 423 B, 9 rows x 9 fields, CRLF x 8 with no trailing newline; row name = decimal EntryId 1..9); every row has Value1 < Value2 < Value3 < Value4 and Value5 > Value6 > Value7 > Value8; rows 6-9 repeat row 1's values (5 distinct value rows); each column has 5 distinct values; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 423,
+   "decoded_sha256": "4d5ec6e866ff049d841e82bf716b1666a75a6bbb92f52a875c4d5f374804318d",
+   "encoding": "utf-8",
+   "field_separator": "tab",
+   "fields_per_line": 9,
+   "line_ending": "CRLF",
+   "source": "Resource/InsDungeonScript/InsDGRankStandard.bin",
+   "source_lines": 9,
+   "source_sha256": "a4d856da07c88e14064d318267b5984f362f84a0d07d72e4f83d1a1da3ef1de7",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 9,
+  "rows_equal_to_row1": [
+   1,
+   6,
+   7,
+   8,
+   9
+  ],
+  "schema": "Assets/Data/ins_dg_rank_standard_schema.json",
+  "schema_sha256": "d02a9f298bcbda5dbaabd285c06625933434a52f29146a73c9ec7c669d95b019"
+ },
  "inventory_counts": {
   "blocked": 35,
   "by_text_kind": {
