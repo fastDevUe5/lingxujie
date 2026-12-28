@@ -20528,3 +20528,33 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`SuryunLevelChange.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SuryunLevelChange`/`SuryunMonster`/`LevelChange` 0 命中）；`EntryId` 是否表示等级、`Value1..Value3` 是否表示阈值/变化值/比率/加成未证；三个带符号列都不单调（否定结果）及差值分布未解释；同前缀 `SuryunMonster.bin`（LXJ-634）未测到键/语义关联；同目录 `Suryundata.bin`（10094 B）未接入；未接任何玩法/UI/数值逻辑、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`Suryundata.bin`（10094 B）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97 韩文名）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
 - 重启限流：最近 close 记录 02:09:41 / 02:21:25 / 02:59:35 → 下一次解锁 = 最早 02:09:41 + 60 = **03:09:41**（逐条滑出，L174）。
+
+## 678. LXJ-636 完成：PetMergeList.bin → DT_PetMergeList（114 行 × 5 token；测试 83/83）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十张权威表 `client/Resource/PetMergeList.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key` 解码，源 4558 B → 解码 4530 B，严格 CP949 且 `text.encode("cp949") == payload`；源 sha256 `9c0de654b6f2c4925d20a2a72d7dc32568146fae47e6a08297bf89bb482d0b87`，解码 `e1a83240ae4d189a2d07cad7d9e602f44f006661dbd79e17987a0e89e7cf375b`）→ `DT_PetMergeList`：
+  - **114 行 × 5 个 tab 分隔 token**（CRLF × 113，无尾换行，无表头无计数行）：列 0 = `EntryId` 3..137 升序 114 个互异（缺口 1,2,9,11,12,102..117,124,131；行名 = 十进制 `EntryId`）；`TargetItemId` 60713..62084 114 个互异且 114/114 命中 `ItemList.bin`；`SourceName`/`TargetName` 为韩文 `<base>^s(<grade>성)`（19 个 base × 6 行，源星 1..6、目标星 = 源星 + 1 114/114、同 base 114/114）；`Value` ∈ {5000:38, 6000:19, 7000:19, 8000:19, 9000:19}，按源星 1→9000, 2→8000, 3→7000, 4→6000, 5→5000, 6→5000；11 个锚点行 3/4/5/8/20/50/101/118/130/132/137 逐 token 核对。
+  - `Tools/authoritative_tables.py` 新增完整管线（`PET_MERGE_LIST_*` 常量块 → `load_pet_merge_list` → `render_pet_merge_list_csv` → `render_pet_merge_list_schema` → manifest `pet_merge_list` 段 → `build_outputs` → `status_line`（`pet_merge_list_rows=%d`）→ `check_outputs` → `import_pet_merge_list_table` → `main`）；CSV `Assets/Data/PetMergeList.csv`（5548 B，sha256 `3b34d679fed324a511433a98643d92fe2ba9a87371a07bc337c9acada76bb670`）、schema `Assets/Data/pet_merge_list_schema.json`（24147 B，sha256 `2d96aa8acf8c6be16328265e5c49e71eb61d3a85f2d119eb9bb19eadc5e02636`）、manifest 51797 B（sha256 `16caef06ed1a0df1bf14ae85451b84af026e5cb12d6000e0ccb6c3fae61b7147`）。
+  - C++：`Source/LingXuJie/LXJPetMergeListTable.h`（`FLXJPetMergeListRow : FTableRowBase`，5 个 UPROPERTY `EntryId, SourceName, TargetItemId, TargetName, Value`）、`LXJPetMergeList.h/.cpp`（`LXJPetMergeLists::All()` 按 `EntryId` 升序 3..137 / `FindByEntryId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJPetMergeListTests.cpp`（`LingXuJie.PetMergeList.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十张**（结论/复现检查行/导入行/测试 83/产物/候选表行/覆盖与盲区 (120)–(126)）；报告 `Docs/reports/LXJ-636-petmerge-list.md`；卡 `Docs/tasks/LXJ-636-petmerge-list.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-636）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `PetMergeList : 114 rows, EntryId 3..137, 19 bases x 6 grades, TargetItemId 60713..62084, Value 5000:38/6000:19/7000:19/8000:19/9000:19`；PASS 行末尾 `suryun_level_change_rows=96 pet_merge_list_rows=114`（`files=110 decoded=75 blocked=35`）。
+- 首条构建链：03:09:56 `editor_restart.py --action close --reason "LXJ-636 class layout: new FLXJPetMergeListRow USTRUCT for DT_PetMergeList"` → `bash Tools/build_all.sh --skip-level` 03:10:09 `Result: Succeeded`（exit 0，module 03:10:09）→ `Tools\EditorGuard.ps1 -Action restart` 03:10:27 `MCP server is listening on 127.0.0.1:8000` → `Tools\SetupLayout.ps1` 03:10:59 `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 03:11:14 `Content/Data/DT_PetMergeList.uasset`（26139 B，sha256 `9360e6b9f123ae3aa6be0d034418a3cebd1c93308fc99e0ecebec30997d7d4ed`）+ 30/30 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_PetMergeList rows=114`，前 29 张幂等）。
+- 首轮 `bash Tools/run_tests.sh`：`completed=83 failed=1`（`LingXuJie.PetMergeList.Table` 3 条断言失败，行 209/211/214）→ 修 `GradeOf` 后重编。
+- 修复链：03:21:35 `editor_restart.py --action close --reason "LXJ-636 test fix: GradeOf parses the grade digits before the Korean suffix"` → `bash Tools/build_all.sh --skip-level` 03:21:39 `Result: Succeeded`（exit 0，module 03:21:38）→ `EditorGuard.ps1 -Action restart` 03:21:56 `MCP server is listening on 127.0.0.1:8000` → `SetupLayout.ps1` 03:22:29 `layout applied`。
+- `bash Tools/run_tests.sh` 03:22:56 `completed=83 failed=0` / `ALL TESTS PASSED`（`tests.log` 中 `LingXuJie.PetMergeList.Table` 与 `.Reader` 均 `Result={Success}`，`Assertion failed` 0、`Result={Fail}` 0）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（03:23:03）；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 177，enforced=57 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 返工 1 次（测试断言失败）：`GradeOf` 原先取 `(` 与 `)` 之间的 `"1성"` 当纯数字串解析 → 星数全 0 → 源星/目标星/Value 三条断言失败。改为从 `^s(` 后逐位解析数字并要求后跟 U+C131 + `)`，重编后 83/0。已登记教训 **L177**（workflow，measured/enforced）：从非 ASCII 名称抽数字按固定前缀逐位扫描并校验后缀，先在 Python 探针里验证全部行再落 C++。
+- 重启限流：修复链再次触发 close（03:21:35），60 分钟内 3 次 = 02:59:41 / 03:09:56 / 03:21:35。
+
+### 盲区与下一步
+
+- 盲区：`PetMergeList.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 扫描 `PetMergeList`/`PetMerge`/`petmergelist` 0 命中）；列语义（合成/升星/材料/消耗/概率/货币）全部 `not_interpreted`；`<base>^s(<grade>성)` 格式与「目标星 = 源星 + 1」是实测字面规律、未解释为升星步骤；`Value` 按源星的分段映射未解释为费用/概率/权重；`PetList.bin`、`PetBuffList.bin` 只做交叉核对；未接任何玩法/UI/数值逻辑、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`PetList.bin`（138×51 GBK）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
+- 重启限流：最近 close 记录 02:59:41 / 03:09:56 / 03:21:35 → 下一次解锁 = 最早 02:59:41 + 60 = **03:59:41**（逐条滑出，L174）。
