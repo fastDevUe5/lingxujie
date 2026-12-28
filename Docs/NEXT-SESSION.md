@@ -20447,3 +20447,30 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`FullMoonRate.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 扫描 `FullMoonRate`/`FullMoon`/`FULLMOON`/`CHINESECAKE`/`NOTHING` 0 命中）；`DUN`/`CHINESECAKE`/`NOTHING` 的含义与 `Value` 单位（概率/倍率/百分比）未证，只登记 `not_interpreted`；第 1 行双 tab 空 token 含义未证；未接玩法、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`SiegeWarMapInfo.bin`（`#VILLAGEMAP\t<mapid>\t5` 区块，5 个 map id 1/6/7/12/17）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`SuryunLevelChange.bin`（96 行 × 4？）、`SuryunMonster.bin`（100×16）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）等已解码表逐张开卡；玩法接入需另立证据卡。
 - 重启限流：最近 close 记录 01:09:20 / 01:21:11 / 01:59:22 → 下一次解锁 = 最早 01:09:20 + 60 = **02:09:20**（逐条滑出，L174）。
+
+## 675. LXJ-633 完成：SiegeWarMapInfo.bin → DT_SiegeWarMapInfo（5 行 VILLAGEMAP；测试 77/77）（2026-12-29）
+
+### 做到哪
+
+- 接入第二十七张权威表 `client/Resource/SiegeWarMapInfo.bin`（CMHFile base `20040308`，simple 解码，源 116 B → 解码 102 B，严格 UTF-8 重编码逐字节相等；源 sha256 `16decccb59cac2c260e2d4f85962ff3ece5ab458c6640ed62757b60931fb316a`，解码 `14f07940f18ea3ada4b85c52d8903624988f2ad8cab15b1fcf9ee020360bd1d4`）→ `DT_SiegeWarMapInfo`：
+  - **7 行 = 5 条 `#VILLAGEMAP<TAB>2<TAB><MapId><TAB>5` 指令行 + 1 空行 + `END` 终止行**（CRLF × 6，无尾换行，无表头）：`Directive` 去 `#` 存 `VILLAGEMAP`（5/5）、`Kind` 恒 2、`MapId` 1/6/7/12/17（5 个互异升序）、`Value` 恒 5；行名 = 十进制 `MapId`。
+  - `Tools/authoritative_tables.py` 新增完整管线（`SIEGE_WAR_MAP_INFO_*` 常量块 → `load_siege_war_map_info(preload_map_ids)` → `render_siege_war_map_info_csv` → `render_siege_war_map_info_schema` → manifest `siege_war_map_info` 段 → `build_outputs` → `status_line`（`siege_war_map_info_rows=%d`）→ `check_outputs` → `import_siege_war_map_info_table` → `main`）；CSV `Assets/Data/SiegeWarMapInfo.csv`（131 B，sha256 `d7ca8f9ef2ddfeb92cb6e03ef103a22b2e8eba543d96e4016daac224d3c9917e`）、schema `Assets/Data/siege_war_map_info_schema.json`（4482 B，sha256 `4458bb36b7ec845d30f4902f4519da42b1bb275781e6eef52e80f8c5b9f34171`）、manifest 43890 B（sha256 `65c378dad9f169bae4dc447ab9171303d5488eb30815bfc424efc81360897575`）。
+  - C++：`Source/LingXuJie/LXJSiegeWarMapInfoTable.h`（`FLXJSiegeWarMapInfoRow : FTableRowBase`，`FString Directive` + `int32 Kind` + `int32 MapId` + `int32 Value`）、`LXJSiegeWarMapInfo.h/.cpp`（`LXJSiegeWarMapInfos::All()` 按 `MapId` 升序 1/6/7/12/17 / `FindByMapId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJSiegeWarMapInfoTests.cpp`（`LingXuJie.SiegeWarMapInfo.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **二十七张**（结论/复现检查行/导入行/测试 77/产物/候选表行/覆盖与盲区 (102)–(107)）；报告 `Docs/reports/LXJ-633-siege-war-map-info.md`；卡 `Docs/tasks/LXJ-633-siege-war-map-info.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-633）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `SiegeWarMapInfo : 5 rows, Directive VILLAGEMAP, MapId 1/6/7/12/17, Kind 2, Value 5`；PASS 行末尾 `fullmoon_rate_rows=3 siege_war_map_info_rows=5`（`files=110 decoded=75 blocked=35`）。
+- 构建链：02:09:41 `editor_restart.py --action close --reason "LXJ-633 class layout: new FLXJSiegeWarMapInfoRow USTRUCT for DT_SiegeWarMapInfo"` → `bash Tools/build_all.sh --skip-level` 02:09:54 `Result: Succeeded`（exit 0，module 02:09:54）→ `Tools\EditorGuard.ps1 -Action restart` 02:10:12 `MCP server is listening on 127.0.0.1:8000` → `Tools\SetupLayout.ps1` 02:10:45 `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 02:10:56 `Content/Data/DT_SiegeWarMapInfo.uasset`（3105 B）+ 27/27 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_SiegeWarMapInfo rows=5`，前 26 张幂等）。
+- `bash Tools/run_tests.sh` 02:11:23 `completed=77 failed=0` / `ALL TESTS PASSED`（`tests.log` 中 `LingXuJie.SiegeWarMapInfo.Table` 与 `.Reader` 均 `Result={Success}`，无 `Assertion failed`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 176，enforced=56 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 无返工（首轮编译/导入/测试全过）。要点：`MapId` 取第三 token 且行名 = 十进制 `MapId`；`Directive` 去掉源 `#` 前缀存 CSV；`END` 终止行与空行只做字面断言、不进表行；`MapId` 语义标 `observed`（`PreLoadData` 命中 4/5、`MonsterInfoInMap` 0/5）。
+
+### 盲区与下一步
+
+- 盲区：`SiegeWarMapInfo.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SiegeWarMapInfo`/`VILLAGEMAP`/`VillageMap`/`siegemap`/`siegewar` 0 命中）；`Directive`/`Kind`/`Value` 的运行时含义与单位未证，只登记 `not_interpreted`；`MapId` 与 `PreLoadData` 的 15 个 `#MAPNUM` 地图 id 命中 4/5（`6/7/12/17`，`1` 不在），`MonsterInfoInMap` 0/5；`END`+空行的加载器行为未证；未接任何玩法/UI/攻城/地图加载、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`SuryunLevelChange.bin`（96 行）、`SuryunMonster.bin`（100×16）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
+- 重启限流：最近 close 记录 01:21:11 / 01:59:22 / 02:09:41 → 下一次解锁 = 最早 01:21:11 + 60 = **02:21:11**（逐条滑出，L174）。
