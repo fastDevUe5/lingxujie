@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: SiegeWarMapInfo.bin -> DT_SiegeWarMapInfo (LXJ-633): 5 rows #VILLAGEMAP<TAB>2<TAB><MapId><TAB>5 + blank + END; Directive VILLAGEMAP, Kind 2, MapId 1/6/7/12/17, Value 5; row name = decimal MapId; CRLF x 6 no trailing newline; no consumer source (5141 files, 674031328 B, 0 hits), not_interpreted",
+  "status": "in_progress",
+  "phase": "data_tables: SuryunMonster.bin -> DT_SuryunMonster (LXJ-634): CMHFile base 20040308, simple decode, 4235 B -> 4221 B, strict UTF-8, 100 rows x 16 tab-separated ints (EntryId + 5 slots of MonsterId/AuxA/AuxB), CRLF x 99 no trailing newline; MonsterId 500/500 hit MonsterList, no consumer source (0 hits), not_interpreted",
   "last_completed": {
     "id": "LXJ-633",
     "file": "Docs/tasks/LXJ-633-siege-war-map-info.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十七张权威表 client/Resource/SiegeWarMapInfo.bin（CMHFile base 20040308，simple，源 116 B -> 解码 102 B，严格 UTF-8 重编码逐字节相等）→ DT_SiegeWarMapInfo：7 行 = 5 条 #VILLAGEMAP<TAB>2<TAB><MapId><TAB>5 指令行 + 空行 + END（CRLF x 6 无尾换行无表头），Directive 去 # 存 VILLAGEMAP、Kind 恒 2、MapId 1/6/7/12/17 互异升序、Value 恒 5、行名 = 十进制 MapId。交叉：PreLoadData 15 个 #MAPNUM 地图 id 命中 4/5（6/7/12/17，1 不在），MonsterInfoInMap 0/5。管线：Tools/authoritative_tables.py 新增 SIEGE_WAR_MAP_INFO_* 常量 + load_siege_war_map_info(preload_map_ids) + render_siege_war_map_info_csv + render_siege_war_map_info_schema + manifest siege_war_map_info 段 + build_outputs/status_line/check_outputs/import_siege_war_map_info_table/main。产物：Assets/Data/SiegeWarMapInfo.csv（131 B，sha256 d7ca8f9ef2ddfeb92cb6e03ef103a22b2e8eba543d96e4016daac224d3c9917e）、siege_war_map_info_schema.json（4482 B，sha256 4458bb36b7ec845d30f4902f4519da42b1bb275781e6eef52e80f8c5b9f34171）、authoritative_manifest.json（43890 B，sha256 65c378dad9f169bae4dc447ab9171303d5488eb30815bfc424efc81360897575）。（sha256 由 Get-FileHash 取大写转小写。）C++：LXJSiegeWarMapInfoTable.h（FLXJSiegeWarMapInfoRow：FString Directive + int32 Kind/MapId/Value）、LXJSiegeWarMapInfo.h/.cpp（LXJSiegeWarMapInfos::All() 按 MapId 升序 / FindByMapId(int32)；weak cache，缺表报一次 Error）、Private/Tests/LXJSiegeWarMapInfoTests.cpp（LingXuJie.SiegeWarMapInfo.Table/.Reader）。无返工。文档：Docs/AUTHORITATIVE-TABLES.md（已接入二十七张，覆盖/盲区 (102)-(107)）、Docs/reports/LXJ-633-siege-war-map-info.md。",
     "verified": "py Tools/authoritative_tables.py --check -> SiegeWarMapInfo : 5 rows, Directive VILLAGEMAP, MapId 1/6/7/12/17, Kind 2, Value 5 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... fullmoon_rate_rows=3 siege_war_map_info_rows=5；02:09:41 editor_restart.py --action close reason \"LXJ-633 class layout: new FLXJSiegeWarMapInfoRow USTRUCT for DT_SiegeWarMapInfo\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded (02:09:54, exit 0, module 02:09:54) -> Tools\\EditorGuard.ps1 -Action restart (02:10:12 MCP server is listening on 127.0.0.1:8000) -> Tools\\SetupLayout.ps1 (02:10:45 layout applied) -> bash Tools/uepy.sh Tools/authoritative_tables.py -> 27/27 AUTHORITATIVE_TABLE_IMPORT: PASS (incl. table=/Game/Data/DT_SiegeWarMapInfo rows=5; Content/Data/DT_SiegeWarMapInfo.uasset 3105 B) -> bash Tools/run_tests.sh -> completed=77 failed=0 / ALL TESTS PASSED (02:11:23; tests.log LingXuJie.SiegeWarMapInfo.Table and .Reader both Result={Success}, no Assertion failed)；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (lessons 176: enforced=56, documented=120, debt=0)；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-634",
+    "file": "Docs/tasks/LXJ-634-suryun-monster.md",
+    "objective": "把 SuryunMonster.bin 解码冻结为 SuryunMonster.csv + suryun_monster_schema.json，导入 DT_SuryunMonster（FLXJSuryunMonsterRow：EntryId + 5 组 SlotNMonsterId/AuxA/AuxB，100 行，行名=十进制 EntryId），并加只读 C++ 访问层 LXJSuryunMonsters::All()/FindByEntryId() 与 2 条测试；不改玩法、不 Shipping；验收 --check PASS 含 suryun_monster_rows=100，uepy PASS DT_SuryunMonster rows=100，run_tests completed=79 failed=0，preflight ready"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 01:21:11 / 01:59:22 / 02:09:41 → 下一次解锁 = 最早一条 01:21:11 + 60 = 02:21:11（逐条滑出，不是最后一条 +60）；另注意 UE FString operator== 与 UDataTable::FindRow(FName) 默认忽略大小写（L176）"
+  "owner_instruction": "当前进行中：LXJ-634（SuryunMonster.bin -> DT_SuryunMonster）。只做权威表数据层；新增 USTRUCT 需关编辑器重编：最近 close 01:21:11 / 01:59:22 / 02:09:41 → 解锁 = 01:21:11 + 60 = 02:21:11（逐条滑出）"
 }

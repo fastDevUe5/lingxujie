@@ -1610,6 +1610,71 @@ SIEGE_WAR_MAP_INFO_NOT_INTERPRETED = (
 )
 
 
+SURYUN_MONSTER_SOURCE = "Resource/SuryunMonster.bin"
+SURYUN_MONSTER_ROWS = 100
+SURYUN_MONSTER_SOURCE_LINES = 100
+SURYUN_MONSTER_SOURCE_COLUMNS = 16
+SURYUN_MONSTER_SLOTS = 5
+SURYUN_MONSTER_TABLE_NAME = "DT_SuryunMonster"
+SURYUN_MONSTER_TABLE_PATH = "%s/%s" % (TABLE_DIR, SURYUN_MONSTER_TABLE_NAME)
+SURYUN_MONSTER_CSV = os.path.join(DATA_DIR, "SuryunMonster.csv")
+SURYUN_MONSTER_SCHEMA_PATH = os.path.join(DATA_DIR, "suryun_monster_schema.json")
+SURYUN_MONSTER_CSV_COLUMNS = ("Name", "EntryId") + tuple(
+    "Slot%d%s" % (slot, suffix)
+    for slot in range(1, SURYUN_MONSTER_SLOTS + 1)
+    for suffix in ("MonsterId", "AuxA", "AuxB"))
+SURYUN_MONSTER_ENCODING = "utf-8"
+SURYUN_MONSTER_VERSION_BASE = 20040308
+SURYUN_MONSTER_MODE = "simple"
+SURYUN_MONSTER_SLOT_LAYOUT = ("MonsterId", "AuxA", "AuxB")
+SURYUN_MONSTER_ANCHORS = {
+    1: (1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0),
+    5: (5, 1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 0, 5, 0, 0),
+    10: (10, 6, 11, 0, 7, 15, 0, 9, 16, 0, 8, 12, 0, 13, 14, 31),
+    32: (32, 36, 46, 0, 47, 100, 0, 27, 92, 0, 48, 67, 0, 37, 49, 101),
+    80: (80, 121, 0, 0, 122, 0, 0, 119, 0, 0, 118, 128, 0, 129, 0, 0),
+    100: (100, 132, 0, 0, 132, 0, 0, 132, 0, 0, 132, 0, 0, 132, 0, 0),
+}
+# (from_entry, to_entry, source_slot, source_triple, target_slot, target_triple)
+SURYUN_MONSTER_WINDOW_BREAKS = (
+    (26, 27, 5, (24, 30, 0), 4, (24, 0, 0)),
+    (30, 31, 2, (30, 0, 0), 1, (24, 0, 0)),
+    (38, 39, 2, (54, 0, 0), 1, (93, 0, 0)),
+)
+SURYUN_MONSTER_UNIFORM_ROWS = (1,) + tuple(range(87, 101))
+SURYUN_MONSTER_FIELDS = (
+    ("EntryId", "column 0 (also the row name)", "measured",
+     "1..100 consecutive ascending, 100 distinct values"),
+) + tuple(
+    entry
+    for slot in range(1, SURYUN_MONSTER_SLOTS + 1)
+    for entry in (
+        ("Slot%dMonsterId" % slot, "column %d of each row" % (1 + 3 * (slot - 1)), "observed",
+         "integer 1..154; every value (100/100) hits a Monster.csv MonsterId (659 ids, 1..836); "
+         "the meaning and any spawn/level/weight rule are NOT interpreted"),
+        ("Slot%dAuxA" % slot, "column %d of each row" % (2 + 3 * (slot - 1)), "measured",
+         "literal integer 0..128; every nonzero value hits a Monster.csv MonsterId; the "
+         "meaning is NOT interpreted"),
+        ("Slot%dAuxB" % slot, "column %d of each row" % (3 + 3 * (slot - 1)), "measured",
+         "literal integer; observed values {0, 31, 101}; nonzero values are 31 and 101, both "
+         "hitting a Monster.csv MonsterId; the meaning is NOT interpreted"),
+    ))
+SURYUN_MONSTER_NOT_INTERPRETED = (
+    "the runtime meaning of AuxA and AuxB (the second and third integer of each of the 5 slot "
+    "triples) is not stated anywhere in the source; whether they are AI, skill, drop, event "
+    "or weight values is a hypothesis",
+    "the MonsterId columns (500/500 values hit Monster.csv, 77 distinct ids in 1..154) look "
+    "like monster ids, but no spawn, level, weight or progression rule is proven",
+    "the sliding-window pattern (row L slots 1..4 repeat row L-1 slots 2..5) holds in 393 of "
+    "396 comparisons; the 3 breaks (26->27: slot5 (24,30,0) vs slot4 (24,0,0); 30->31: slot2 "
+    "(30,0,0) vs slot1 (24,0,0); 38->39: slot2 (54,0,0) vs slot1 (93,0,0)) are recorded "
+    "literally and NOT explained",
+    "no decompiled source or client binary reference to SuryunMonster was found (client + "
+    "lunaref text scan of 5141 files / 674031328 B: 0 hits for SuryunMonster/SuryunLevelChange/"
+    "Suryun/suryun/SURYUN), so no consumer is wired to this table",
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -5192,6 +5257,185 @@ def load_siege_war_map_info(preload_map_ids):
     return rows, provenance, stats
 
 
+def load_suryun_monster(monster_ids):
+    """Decode Resource/SuryunMonster.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    100 lines x 16 tab-separated canonical decimal integers (CRLF x 99, no trailing newline):
+    EntryId 1..100 followed by 5 slots of (MonsterId, AuxA, AuxB).  Returns the 100 rows as
+    16-integer tuples in source order plus provenance and stats.  monster_ids is the
+    MonsterList MonsterId set (659 ids, 1..836) used for the cross reference.
+    """
+    path = os.path.join(STUDY, "client", SURYUN_MONSTER_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SURYUN_MONSTER_SOURCE, record["reason"]))
+    if record.get("mode") != SURYUN_MONSTER_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (SURYUN_MONSTER_SOURCE, record.get("mode"), SURYUN_MONSTER_MODE))
+    if record.get("version_base") != SURYUN_MONSTER_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (SURYUN_MONSTER_SOURCE, record.get("version_base"),
+                            SURYUN_MONSTER_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SURYUN_MONSTER_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SURYUN_MONSTER_SOURCE, SURYUN_MONSTER_ENCODING, exc))
+    if text.encode(SURYUN_MONSTER_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % SURYUN_MONSTER_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % SURYUN_MONSTER_SOURCE)
+    if text.count("\r\n") != SURYUN_MONSTER_SOURCE_LINES - 1 or \
+            text.count("\n") != SURYUN_MONSTER_SOURCE_LINES - 1 or \
+            text.count("\r") != SURYUN_MONSTER_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % SURYUN_MONSTER_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != SURYUN_MONSTER_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (SURYUN_MONSTER_SOURCE, len(lines), SURYUN_MONSTER_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != SURYUN_MONSTER_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (SURYUN_MONSTER_SOURCE, number, len(parts),
+                                SURYUN_MONSTER_SOURCE_COLUMNS, line))
+        values = []
+        for token in parts:
+            if " " in token or not _is_plain_integer_literal(token) or \
+                    str(int(token)) != token:
+                raise TableError("%s: line %d token %r is not a canonical decimal integer"
+                                 % (SURYUN_MONSTER_SOURCE, number, token))
+            values.append(int(token))
+        if values[0] != number:
+            raise TableError("%s: line %d EntryId %d != %d"
+                             % (SURYUN_MONSTER_SOURCE, number, values[0], number))
+        rows.append(tuple(values))
+    if len(rows) != SURYUN_MONSTER_ROWS:
+        raise TableError("%s: %d data rows != %d"
+                         % (SURYUN_MONSTER_SOURCE, len(rows), SURYUN_MONSTER_ROWS))
+    for entry_id, expected in sorted(SURYUN_MONSTER_ANCHORS.items()):
+        if rows[entry_id - 1] != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (SURYUN_MONSTER_SOURCE, entry_id, rows[entry_id - 1], expected))
+    monster_id_values = [row[1 + 3 * slot] for row in rows for slot in range(SURYUN_MONSTER_SLOTS)]
+    monster_id_hits = [value for value in monster_id_values if value in monster_ids]
+    if len(monster_id_hits) != len(monster_id_values):
+        raise TableError("%s: %d of %d MonsterId values miss MonsterList"
+                         % (SURYUN_MONSTER_SOURCE, len(monster_id_values) - len(monster_id_hits),
+                            len(monster_id_values)))
+    aux_a_values = [row[2 + 3 * slot] for row in rows for slot in range(SURYUN_MONSTER_SLOTS)]
+    aux_a_nonzero = [value for value in aux_a_values if value != 0]
+    aux_a_misses = [value for value in aux_a_nonzero if value not in monster_ids]
+    if aux_a_misses:
+        raise TableError("%s: AuxA nonzero values %r miss MonsterList"
+                         % (SURYUN_MONSTER_SOURCE, sorted(set(aux_a_misses))))
+    aux_b_values = [row[3 + 3 * slot] for row in rows for slot in range(SURYUN_MONSTER_SLOTS)]
+    aux_b_nonzero = [value for value in aux_b_values if value != 0]
+    if set(aux_b_values) != {0, 31, 101}:
+        raise TableError("%s: AuxB values %r != measured {0, 31, 101}"
+                         % (SURYUN_MONSTER_SOURCE, sorted(set(aux_b_values))))
+    aux_b_misses = [value for value in aux_b_nonzero if value not in monster_ids]
+    if aux_b_misses:
+        raise TableError("%s: AuxB nonzero values %r miss MonsterList"
+                         % (SURYUN_MONSTER_SOURCE, sorted(set(aux_b_misses))))
+    slot_stats = []
+    for slot in range(SURYUN_MONSTER_SLOTS):
+        slot_ids = [row[1 + 3 * slot] for row in rows]
+        slot_a = [row[2 + 3 * slot] for row in rows]
+        slot_b = [row[3 + 3 * slot] for row in rows]
+        slot_stats.append({
+            "slot": slot + 1,
+            "monster_id_min": min(slot_ids),
+            "monster_id_max": max(slot_ids),
+            "monster_id_distinct": len(set(slot_ids)),
+            "monster_id_hits": sum(1 for value in slot_ids if value in monster_ids),
+            "aux_a_nonzero": sum(1 for value in slot_a if value != 0),
+            "aux_a_distinct": len(set(slot_a)),
+            "aux_a_max": max(slot_a),
+            "aux_b_nonzero": sum(1 for value in slot_b if value != 0),
+            "aux_b_values": sorted(set(slot_b)),
+        })
+    window_total = (SURYUN_MONSTER_ROWS - 1) * (SURYUN_MONSTER_SLOTS - 1)
+    window_breaks = []
+    for index in range(SURYUN_MONSTER_ROWS - 1):
+        for target_slot in range(1, SURYUN_MONSTER_SLOTS):
+            source_index = 1 + 3 * target_slot
+            target_index = 1 + 3 * (target_slot - 1)
+            source_triple = tuple(rows[index][source_index: source_index + 3])
+            target_triple = tuple(rows[index + 1][target_index: target_index + 3])
+            if source_triple != target_triple:
+                window_breaks.append({
+                    "from_entry": rows[index][0],
+                    "to_entry": rows[index + 1][0],
+                    "source_slot": target_slot + 1,
+                    "source_triple": list(source_triple),
+                    "target_slot": target_slot,
+                    "target_triple": list(target_triple),
+                })
+    expected_breaks = [
+        {"from_entry": from_entry, "to_entry": to_entry, "source_slot": source_slot,
+         "source_triple": list(source_triple), "target_slot": target_slot,
+         "target_triple": list(target_triple)}
+        for from_entry, to_entry, source_slot, source_triple, target_slot, target_triple
+        in SURYUN_MONSTER_WINDOW_BREAKS]
+    if window_breaks != expected_breaks:
+        raise TableError("%s: window shift breaks %r != measured %r"
+                         % (SURYUN_MONSTER_SOURCE, window_breaks, expected_breaks))
+    uniform_rows = []
+    for row in rows:
+        if len(set(tuple(row[1 + 3 * slot: 4 + 3 * slot])
+                   for slot in range(SURYUN_MONSTER_SLOTS))) == 1:
+            uniform_rows.append(row[0])
+    if tuple(uniform_rows) != SURYUN_MONSTER_UNIFORM_ROWS:
+        raise TableError("%s: uniform rows %r != measured %r"
+                         % (SURYUN_MONSTER_SOURCE, uniform_rows, SURYUN_MONSTER_UNIFORM_ROWS))
+    provenance = {
+        "source": SURYUN_MONSTER_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SURYUN_MONSTER_ENCODING,
+        "source_lines": SURYUN_MONSTER_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+        "columns_per_line": SURYUN_MONSTER_SOURCE_COLUMNS,
+        "slots_per_row": SURYUN_MONSTER_SLOTS,
+        "slot_layout": list(SURYUN_MONSTER_SLOT_LAYOUT),
+        "entry_id_range": [1, SURYUN_MONSTER_ROWS],
+    }
+    stats = {
+        "entry_id_min": rows[0][0],
+        "entry_id_max": rows[-1][0],
+        "monster_id_hits": len(monster_id_hits),
+        "monster_id_total": len(monster_id_values),
+        "monster_id_distinct": len(set(monster_id_values)),
+        "monster_id_union": sorted(set(monster_id_values)),
+        "aux_a_nonzero": len(aux_a_nonzero),
+        "aux_a_total": len(aux_a_values),
+        "aux_a_hits": len(aux_a_nonzero) - len(aux_a_misses),
+        "aux_a_max": max(aux_a_values),
+        "aux_b_nonzero": len(aux_b_nonzero),
+        "aux_b_values": sorted(set(aux_b_values)),
+        "aux_b_hits": len(aux_b_nonzero) - len(aux_b_misses),
+        "slot_stats": slot_stats,
+        "window_total": window_total,
+        "window_ok": window_total - len(window_breaks),
+        "window_breaks": window_breaks,
+        "uniform_rows": uniform_rows,
+        "monster_catalog_size": len(monster_ids),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -6766,6 +7010,97 @@ def render_siege_war_map_info_schema(siege_war_map_infos, provenance, csv_text, 
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_suryun_monster_csv(suryun_monsters):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SURYUN_MONSTER_CSV_COLUMNS)
+    for row in suryun_monsters:
+        # Column 0 is the row name (decimal EntryId): LXJSuryunMonsters::FindByEntryId looks the
+        # row up as FName(str(EntryId)); columns 1..16 are the 16 literal source integers.
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_suryun_monster_schema(suryun_monsters, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SURYUN_MONSTER_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    rows_detail = []
+    for row in suryun_monsters:
+        slots = []
+        for slot in range(SURYUN_MONSTER_SLOTS):
+            slots.append([row[1 + 3 * slot], row[2 + 3 * slot], row[3 + 3 * slot]])
+        rows_detail.append({"row": str(row[0]), "slots": slots})
+    schema = {
+        "schema_version": 1,
+        "scope": "suryun monster rows from the fixed CN2025 client (LXJ-634)",
+        "asset_path": SURYUN_MONSTER_TABLE_PATH,
+        "csv": "Assets/Data/SuryunMonster.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SURYUN_MONSTER_CSV_COLUMNS),
+        "row_name": "EntryId (decimal string)",
+        "source_lines": SURYUN_MONSTER_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": SURYUN_MONSTER_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": SURYUN_MONSTER_SOURCE_COLUMNS,
+                          "slots_per_row": SURYUN_MONSTER_SLOTS,
+                          "slot_layout": list(SURYUN_MONSTER_SLOT_LAYOUT),
+                          "encoding": SURYUN_MONSTER_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "decode_mode": SURYUN_MONSTER_MODE},
+        "rows": len(suryun_monsters),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "monster_id_hits": stats["monster_id_hits"],
+        "monster_id_total": stats["monster_id_total"],
+        "monster_id_distinct": stats["monster_id_distinct"],
+        "monster_id_union": list(stats["monster_id_union"]),
+        "aux_a_nonzero": stats["aux_a_nonzero"],
+        "aux_a_hits": stats["aux_a_hits"],
+        "aux_a_max": stats["aux_a_max"],
+        "aux_b_nonzero": stats["aux_b_nonzero"],
+        "aux_b_values": list(stats["aux_b_values"]),
+        "aux_b_hits": stats["aux_b_hits"],
+        "slot_stats": stats["slot_stats"],
+        "window_total": stats["window_total"],
+        "window_ok": stats["window_ok"],
+        "window_breaks": stats["window_breaks"],
+        "uniform_rows": list(stats["uniform_rows"]),
+        "rows_detail": rows_detail,
+        "note": ("SuryunMonster.bin is a CMHFile version_base 20040308 record decoded with "
+                 "the simple mode (4235 B -> 4221 B, strict UTF-8): 100 lines x 16 "
+                 "tab-separated canonical decimal integers, CRLF x 99, no trailing newline, "
+                 "no header or count line. Column 0 is EntryId 1..100; columns 1..15 are 5 "
+                 "slots of (MonsterId, AuxA, AuxB). The row name is the decimal EntryId. "
+                 "SlotNMonsterId values all hit Monster.csv MonsterId (500/500); the meaning "
+                 "of AuxA/AuxB, the 3 window-shift breaks and any consumer are NOT proven and "
+                 "the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("Monster.csv has 659 MonsterIds (1..836). SuryunMonster SlotNMonsterId "
+                     "columns: 500/500 values hit, 77 distinct ids (1..154, 75/76/76/76/76 per "
+                     "slot). AuxA nonzero values: 141/141 hit. AuxB nonzero values: 10/10 hit "
+                     "(31 and 101). Text scan of client + .scratch/lunaref_utf8 (5141 files, "
+                     "674031328 B) for SuryunMonster/SuryunLevelChange/Suryun/suryun/SURYUN "
+                     "returned 0 hits; no consumer was found."),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+            "monster_catalog_size": stats["monster_catalog_size"],
+            "monster_id_hits": stats["monster_id_hits"],
+            "monster_id_total": stats["monster_id_total"],
+            "aux_a_hits": stats["aux_a_hits"],
+            "aux_a_nonzero": stats["aux_a_nonzero"],
+            "aux_b_hits": stats["aux_b_hits"],
+            "aux_b_nonzero": stats["aux_b_nonzero"],
+        },
+        "fields": fields,
+        "not_interpreted": list(SURYUN_MONSTER_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6804,7 +7139,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     ins_dg_rank_schema_text, full_moon_rates, full_moon_rate_provenance,
                     full_moon_rate_csv_text, full_moon_rate_schema_text,
                     siege_war_map_infos, siege_war_map_info_provenance,
-                    siege_war_map_info_csv_text, siege_war_map_info_schema_text):
+                    siege_war_map_info_csv_text, siege_war_map_info_schema_text,
+                    suryun_monsters, suryun_monster_provenance, suryun_monster_csv_text,
+                    suryun_monster_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -6819,7 +7156,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
                   "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
                   "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
-                  "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633)"),
+                  "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
+                  "and suryun monster rows (LXJ-634)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -7360,6 +7698,29 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": siege_war_map_info_provenance,
         },
+        "suryun_monster": {
+            "asset_path": SURYUN_MONSTER_TABLE_PATH,
+            "csv": "Assets/Data/SuryunMonster.csv",
+            "csv_sha256": sha256_bytes(suryun_monster_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/suryun_monster_schema.json",
+            "schema_sha256": sha256_bytes(suryun_monster_schema_text.encode("utf-8")),
+            "columns": list(SURYUN_MONSTER_CSV_COLUMNS),
+            "rows": len(suryun_monsters),
+            "entry_ids": [row[0] for row in suryun_monsters],
+            "monster_id_values": sorted(set(
+                row[1 + 3 * slot] for row in suryun_monsters
+                for slot in range(SURYUN_MONSTER_SLOTS))),
+            "aux_b_values": sorted(set(
+                row[3 + 3 * slot] for row in suryun_monsters
+                for slot in range(SURYUN_MONSTER_SLOTS))),
+            "note": ("EntryId + 5 slots of (MonsterId, AuxA, AuxB) are the client's literal "
+                     "SuryunMonster.bin tab integers (strict UTF-8, 4235 B -> 4221 B, simple "
+                     "decode, 100 lines x 16 ints, CRLF x 99 with no trailing newline; row "
+                     "name = decimal EntryId). MonsterId 500/500 hit Monster.csv; the meaning "
+                     "of AuxA/AuxB, the 3 window-shift breaks and any consumer are NOT proven "
+                     "and the table is not consumed by gameplay."),
+            "provenance": suryun_monster_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -7491,6 +7852,12 @@ def build_outputs():
     siege_war_map_info_schema_text = render_siege_war_map_info_schema(
         siege_war_map_infos, siege_war_map_info_provenance, siege_war_map_info_csv_text,
         siege_war_map_info_stats)
+    suryun_monsters, suryun_monster_provenance, suryun_monster_stats = \
+        load_suryun_monster(monster_ids)
+    suryun_monster_csv_text = render_suryun_monster_csv(suryun_monsters)
+    suryun_monster_schema_text = render_suryun_monster_schema(
+        suryun_monsters, suryun_monster_provenance, suryun_monster_csv_text,
+        suryun_monster_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7532,7 +7899,9 @@ def build_outputs():
                                full_moon_rate_provenance, full_moon_rate_csv_text,
                                full_moon_rate_schema_text, siege_war_map_infos,
                                siege_war_map_info_provenance, siege_war_map_info_csv_text,
-                               siege_war_map_info_schema_text)
+                               siege_war_map_info_schema_text, suryun_monsters,
+                               suryun_monster_provenance, suryun_monster_csv_text,
+                               suryun_monster_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -7588,6 +7957,8 @@ def build_outputs():
         FULL_MOON_RATE_SCHEMA_PATH: full_moon_rate_schema_text,
         SIEGE_WAR_MAP_INFO_CSV: siege_war_map_info_csv_text,
         SIEGE_WAR_MAP_INFO_SCHEMA_PATH: siege_war_map_info_schema_text,
+        SURYUN_MONSTER_CSV: suryun_monster_csv_text,
+        SURYUN_MONSTER_SCHEMA_PATH: suryun_monster_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7595,7 +7966,7 @@ def build_outputs():
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-            full_moon_rates, siege_war_map_infos, manifest)
+            full_moon_rates, siege_war_map_infos, suryun_monsters, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7603,7 +7974,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos):
+                quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
+                suryun_monsters):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -7614,6 +7986,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
+            " suryun_monster_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -7622,7 +7995,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
-               len(siege_war_map_infos)))
+               len(siege_war_map_infos), len(suryun_monsters)))
 
 
 def write_outputs(outputs):
@@ -7639,7 +8012,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
-                  ins_dg_ranks, full_moon_rates, siege_war_map_infos):
+                  ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -7905,12 +8278,40 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         "/".join(str(row[2]) for row in siege_war_map_infos),
         "/".join(str(value) for value in sorted(set(row[1] for row in siege_war_map_infos))),
         "/".join(str(value) for value in sorted(set(row[3] for row in siege_war_map_infos)))))
+    sm_known_ids = set(monster[0] for monster in monsters)
+    sm_all_ids = [row[1 + 3 * slot] for row in suryun_monsters
+                  for slot in range(SURYUN_MONSTER_SLOTS)]
+    sm_aux_a = [row[2 + 3 * slot] for row in suryun_monsters
+                for slot in range(SURYUN_MONSTER_SLOTS)]
+    sm_aux_b = [row[3 + 3 * slot] for row in suryun_monsters
+                for slot in range(SURYUN_MONSTER_SLOTS)]
+    sm_aux_a_nonzero = [value for value in sm_aux_a if value != 0]
+    sm_aux_b_nonzero = [value for value in sm_aux_b if value != 0]
+    sm_shift_breaks = 0
+    for sm_index in range(len(suryun_monsters) - 1):
+        for sm_target_slot in range(1, SURYUN_MONSTER_SLOTS):
+            sm_source = 1 + 3 * sm_target_slot
+            sm_target = 1 + 3 * (sm_target_slot - 1)
+            if suryun_monsters[sm_index][sm_source: sm_source + 3] != \
+                    suryun_monsters[sm_index + 1][sm_target: sm_target + 3]:
+                sm_shift_breaks += 1
+    sm_shift_total = (len(suryun_monsters) - 1) * (SURYUN_MONSTER_SLOTS - 1)
+    log("SuryunMonster : %d rows, EntryId %d..%d, MonsterId %d/%d hit MonsterList (%d "
+        "distinct), AuxA nonzero %d/%d hit, AuxB nonzero %d (%s), window shift %d/%d" % (
+            len(suryun_monsters), suryun_monsters[0][0], suryun_monsters[-1][0],
+            sum(1 for value in sm_all_ids if value in sm_known_ids), len(sm_all_ids),
+            len(set(sm_all_ids)),
+            sum(1 for value in sm_aux_a_nonzero if value in sm_known_ids),
+            len(sm_aux_a_nonzero), len(sm_aux_b_nonzero),
+            "/".join(str(value) for value in sorted(set(sm_aux_b))),
+            sm_shift_total - sm_shift_breaks, sm_shift_total))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                    quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos))
+                    quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
+                    suryun_monsters))
     return 0
 
 
@@ -8563,6 +8964,31 @@ def import_siege_war_map_info_table():
     return 0
 
 
+def import_suryun_monster_table():
+    struct = unreal.LXJSuryunMonsterRow.static_struct()
+    row_names, error = _fill_table(
+        SURYUN_MONSTER_TABLE_NAME, SURYUN_MONSTER_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SURYUN_MONSTER_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SURYUN_MONSTER_TABLE_PATH, len(row_names), SURYUN_MONSTER_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "32", "80", "100"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (SURYUN_MONSTER_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SURYUN_MONSTER_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8570,7 +8996,7 @@ def main(argv):
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-     full_moon_rates, siege_war_map_infos, _manifest) = build_outputs()
+     full_moon_rates, siege_war_map_infos, suryun_monsters, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -8579,7 +9005,7 @@ def main(argv):
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                             siege_war_map_infos)
+                             siege_war_map_infos, suryun_monsters)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -8587,11 +9013,11 @@ def main(argv):
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                    siege_war_map_infos))
+                    siege_war_map_infos, suryun_monsters))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -8601,7 +9027,7 @@ def main(argv):
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
                SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
                INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
-               SIEGE_WAR_MAP_INFO_TABLE_PATH))
+               SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -8681,7 +9107,10 @@ def main(argv):
     code = import_full_moon_rate_table()
     if code:
         return code
-    return import_siege_war_map_info_table()
+    code = import_siege_war_map_info_table()
+    if code:
+        return code
+    return import_suryun_monster_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
