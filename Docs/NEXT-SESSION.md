@@ -20157,3 +20157,38 @@ LXJ-623 完成：第十七张权威表接进数据层（工作提交 `83cc7214`�
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
 - 把十七张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
 - 编辑器状态：21:58:21 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 21:08:21 / 21:17:57 / 21:57:40）。
+
+## 666. LXJ-624 完成：GuildPointPlustimeList.bin -> DT_GuildPointPlusTimeList（4 行；GBK 中文名；测试 59/59）（2026-12-28）
+
+## 做到哪
+
+LXJ-624 完成：第十八张权威表接进数据层（工作提交 `019b31d0`）——`client/Resource/GuildPointPlustimeList.bin` → `DT_GuildPointPlusTimeList`。
+
+- 源：`client/Resource/GuildPointPlustimeList.bin`（CMHFile base `20150413`，AES-256-ECB 零密钥，源 174 B → 解码 151 B，严格 GBK，6 行 × 6 个 tab 字段：第 1 行计数头 `4` + 5 个空字段、第 2 行 6 个空字段、第 3–6 行 4 行数据，CRLF，无尾换行）。源 sha256 `a7751c9be2142dbfc57d4234ac62e11354dc47886be06ea521e2d19269272385`，解码 sha256 `14cb37742ad1d0b19a3c3cfd1b6ef5788def07408cbad51069973ec29ef1968c`。
+- 冻结产物：`Assets/Data/GuildPointPlusTimeList.csv`（218 B，列 `Name,EntryId,Kind,DisplayName,Value1,Value2,Value3`，行名 = 十进制 `EntryId`，sha256 `051c93ca2251d4d7e6648344b743738ed029ebb9a37e47c63d5603a975f32ee2`）、`Assets/Data/guild_point_plus_time_list_schema.json`（5116 B，7 列证据 + 4 行明细 + 计数头/空行 + 中文显示名 GBK 字节 + `not_interpreted`，sha256 `3d50eb012c4ea39e9a62f924b8ba9b47f00a65fcdeefd4609effd8c9c0f2d5db`）、`Assets/Data/authoritative_manifest.json` 新增 `guild_point_plus_time_list` 段（28653 B，sha256 `f2f3dd446cdb2c1f2f9b777f75fc0d48da972faa477102ae084b230b9197de98`）。
+- 官方资产：`/Game/Data/DT_GuildPointPlusTimeList`（4 行；行结构 `FLXJGuildPointPlusTimeListRow : FTableRowBase`，`EntryId/Kind/DisplayName/Value1/Value2/Value3`）。
+- C++：`Source/LingXuJie/LXJGuildPointPlusTimeListTable.h`、`Source/LingXuJie/LXJGuildPointPlusTimeList.h/.cpp` 只读访问 `LXJGuildPointPlusTimeList::All()`（按 `EntryId` 升序 4 条）/`FindByEntryId(int32)`；缺表只报一次错误。未接任何玩法/UI/经济。
+- 测试：`LingXuJie.GuildPointPlusTimeList.Table` 与 `LingXuJie.GuildPointPlusTimeList.Reader`，共两条（4 锚点行 × 6 字段、中文显示名、行名 = 十进制 EntryId、取值集合、数字尾数 == Value3 4/4；`FindByEntryId` 命中/未命中）。
+- 数据事实（measured）：4 行 = `1\t0\t[门派]技能点20%\t60\t7000\t20`、`2\t1\t[门派]武功经验20%\t60\t7000\t20`、`3\t2\t[门派]角色经验20%\t60\t8500\t20`、`4\t3\t[门派]攻击伤害上升10%\t60\t9500\t10`；`EntryId` 1..4、`Kind` 0..3、`DisplayName` 4 个不同中文/数字/百分号字面量（GBK 字节长 15/17/17/21）、`Value1` 恒 60、`Value2` {7000,8500,9500}（7000 两次）、`Value3` {20,20,20,10}、每行名字里的数字 == `Value3` 4/4。
+- 工具：`Tools/authoritative_tables.py` 新增 `GUILD_POINT_PLUS_TIME_*` 常量、`load_guild_point_plus_time_list()`（严格 GBK + 重编码相等 + 结构断言）、`render_guild_point_plus_time_list_csv/schema()`、`render_manifest` 段、`build_outputs`/`status_line`/`check_outputs`、`import_guild_point_plus_time_list_table()`、`main` 接线（18 张表）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `# GuildPointPlusTimeList : 4 rows, EntryId 1..4, Kind 0..3, Value1 {60}, Value2 {7000, 8500, 9500}, Value3 {20, 10}, name percent matches 4/4`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4`。
+- 22:08:37 `py Tools/editor_restart.py --action close --reason "LXJ-624 class layout: new FLXJGuildPointPlusTimeListRow USTRUCT for DT_GuildPointPlusTimeList"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（22:08:56）→ `EditorGuard.ps1 -Action restart`（22:09:15 MCP listening）→ `Tools\SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 十八张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_GuildPointPlusTimeList rows=4`）。
+- `bash Tools/run_tests.sh` → `completed=59 failed=0 / ALL TESTS PASSED`；`Saved/Logs/tests.log` 中 `LingXuJie.GuildPointPlusTimeList.Table`/`.Reader` 均 `Result={Success}`，`Assertion failed`/`Fatal error` 0 行。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-624-guild-point-plustime-list.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入十八张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-624 覆盖与盲区 (60)–(63)）、`Docs/tasks/LXJ-624-guild-point-plustime-list.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：工具 `--check` 的状态行拼接格式 bug（对 list 调用 `str` 再按字符 join 打印成 `{[,6,0,]}`）已修；因重启限流 3 次/60 分钟，等到 21:08:21 记录过期（22:08:21 后）才关编辑器；无其他返工。
+- 盲区：`lunaref_utf8` 与 client（5031 文件 / 2.52 GB）扫描 `GuildPointPlustimeList` 0 命中，**没有读取方源码**；`Kind`/`Value1`/`Value2`/`Value3` 的运行时含义、单位、与 `DisplayName` 尾数相等的原因都只是 `not_interpreted`；未接任何玩法/UI/经济/帮派系统（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 其余已解码候选按证据等级逐张评估：`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 .bsad 路径）、`GuildLevel.bin`（4 行）、`TitanBreakList.bin`（1 行）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51 GBK）、`UniqueItemMixList.bin`（126×14）、`UniqueItemOptionList.bin`（411×20）、`ItemMixList.bin`（65312×28）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：GuildPointPlustimeList 的 Kind/Value；PetBuffList 六列；itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+- 把十八张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
+- 编辑器状态：22:09:15 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 21:17:57 / 21:57:40 / 22:08:37）。
