@@ -1,0 +1,263 @@
+{
+ "asset_path": "/Game/Data/DT_SkillTree",
+ "columns": [
+  "Name",
+  "TreeName",
+  "SkillId",
+  "TrueSkillId"
+ ],
+ "csv": "Assets/Data/SkillTree.csv",
+ "csv_sha256": "fd08a0121ee2d3c78f8ce4e417be230f6f62624ae119666a9ee006ba0d532eea",
+ "fields": {
+  "SkillId": {
+   "evidence": "measured",
+   "note": "base skill id; 30 distinct, 100..604, all 30 resolve in SkillList.bin (Assets/Data/Skill.csv)",
+   "source": "line field 1"
+  },
+  "TreeName": {
+   "evidence": "measured",
+   "note": "literal korean name of the pair, 30 distinct non-empty Hangul syllables (e.g. the first row names the 100->105 pair); the name is only the client's label and its meaning is NOT interpreted",
+   "source": "line field 0 (CP949 korean text)"
+  },
+  "TrueSkillId": {
+   "evidence": "measured",
+   "note": "pair target skill id; 30 distinct, 105..609, all 30 resolve in SkillList.bin and the two id columns are disjoint; for 30/30 rows SkillList DisplayName(TrueSkillId) == U+771F + DisplayName(SkillId), so the literal reading is 'base skill -> its true variant'",
+   "source": "line field 2"
+  }
+ },
+ "not_interpreted": "the meaning of the korean tree name is NOT proven; the file has no header and no decompiled consumer reads skillTree.bin (lunaref only carries the SkillTree window/menu classes); the pairs are read-only reference data and are not consumed by gameplay in this slice",
+ "pair_rows": [
+  {
+   "name": "100",
+   "skill_id": 100,
+   "tree_name": "\ub09c\ud30c\ud48d\uc5f0\uac80",
+   "true_skill_id": 105
+  },
+  {
+   "name": "101",
+   "skill_id": 101,
+   "tree_name": "\ubd84\uad11\ucd94\ud48d\uac80",
+   "true_skill_id": 106
+  },
+  {
+   "name": "102",
+   "skill_id": 102,
+   "tree_name": "\ubc31\ud314\uc2dd\uad11\ud48d\ucf8c\uac80",
+   "true_skill_id": 107
+  },
+  {
+   "name": "103",
+   "skill_id": 103,
+   "tree_name": "\ud654\ub9b0\uc2dd\uc77c\uac80",
+   "true_skill_id": 108
+  },
+  {
+   "name": "104",
+   "skill_id": 104,
+   "tree_name": "\uc794\uc0c1\ubc18\uc6d4\uac80",
+   "true_skill_id": 109
+  },
+  {
+   "name": "200",
+   "skill_id": 200,
+   "tree_name": "\ucca0\uc0ac\uc7a5",
+   "true_skill_id": 205
+  },
+  {
+   "name": "201",
+   "skill_id": 201,
+   "tree_name": "\uc2ec\uc758\uc721\ud569\uad8c",
+   "true_skill_id": 206
+  },
+  {
+   "name": "202",
+   "skill_id": 202,
+   "tree_name": "\ud0dc\uadf9\ud63c\uc6d0\uad8c",
+   "true_skill_id": 207
+  },
+  {
+   "name": "203",
+   "skill_id": 203,
+   "tree_name": "\ud608\uad11\uc0ac\uc2ed\uc774\ub85c\uad8c",
+   "true_skill_id": 208
+  },
+  {
+   "name": "204",
+   "skill_id": 204,
+   "tree_name": "\ubc31\ubcf4\uc2e0\uad8c",
+   "true_skill_id": 209
+  },
+  {
+   "name": "300",
+   "skill_id": 300,
+   "tree_name": "\ub2e8\uc815\uce60\uc815\ub3c4\ucc38",
+   "true_skill_id": 303
+  },
+  {
+   "name": "301",
+   "skill_id": 301,
+   "tree_name": "\uac74\uace4\ud0c8\ubc31\uaca9",
+   "true_skill_id": 305
+  },
+  {
+   "name": "302",
+   "skill_id": 302,
+   "tree_name": "\ud63c\uc6d0\ubcbd\ub825\ucc38",
+   "true_skill_id": 306
+  },
+  {
+   "name": "304",
+   "skill_id": 304,
+   "tree_name": "\uc218\ub77c\ud608\ud48d\ucc38",
+   "true_skill_id": 307
+  },
+  {
+   "name": "310",
+   "skill_id": 310,
+   "tree_name": "\uae08\ub8e1\ud30c\ucc9c\uaca9",
+   "true_skill_id": 308
+  },
+  {
+   "name": "400",
+   "skill_id": 400,
+   "tree_name": "\uc591\uac00\ubb34\ud615\ucc3d",
+   "true_skill_id": 405
+  },
+  {
+   "name": "401",
+   "skill_id": 401,
+   "tree_name": "\ucc9c\ud48d\ub1cc\uaca9\ucc3d",
+   "true_skill_id": 406
+  },
+  {
+   "name": "402",
+   "skill_id": 402,
+   "tree_name": "\ud0c8\ud63c\ub9c8\ucc3d",
+   "true_skill_id": 407
+  },
+  {
+   "name": "403",
+   "skill_id": 403,
+   "tree_name": "\ub9c8\ub77c\uc5f0\ud658\uae30\uacf5",
+   "true_skill_id": 408
+  },
+  {
+   "name": "404",
+   "skill_id": 404,
+   "tree_name": "\uc790\ub8e1\uc0b4\ud48d\ucc3d",
+   "true_skill_id": 409
+  },
+  {
+   "name": "500",
+   "skill_id": 500,
+   "tree_name": "\ud669\ub8e1\uc1c4\uaca9\uc804",
+   "true_skill_id": 504
+  },
+  {
+   "name": "501",
+   "skill_id": 501,
+   "tree_name": "\uc740\uc2e0\uc77c\uc12c\uc804",
+   "true_skill_id": 505
+  },
+  {
+   "name": "502",
+   "skill_id": 502,
+   "tree_name": "\uc6d4\ube59\uadf9\uc74c\uc804",
+   "true_skill_id": 506
+  },
+  {
+   "name": "503",
+   "skill_id": 503,
+   "tree_name": "\uc774\ud654\uc0bc\uaca9\uc804",
+   "true_skill_id": 507
+  },
+  {
+   "name": "510",
+   "skill_id": 510,
+   "tree_name": "\uc5f0\ud658\uc0bc\uaca9\uc804",
+   "true_skill_id": 508
+  },
+  {
+   "name": "600",
+   "skill_id": 600,
+   "tree_name": "\ucc9c\uc218\ube44\ub3c4",
+   "true_skill_id": 605
+  },
+  {
+   "name": "601",
+   "skill_id": 601,
+   "tree_name": "\ubcbd\ub825\ub1cc\uc6b0\ud0c4",
+   "true_skill_id": 606
+  },
+  {
+   "name": "602",
+   "skill_id": 602,
+   "tree_name": "\ud0c8\uba85\ube44\uc5f0\uc218",
+   "true_skill_id": 607
+  },
+  {
+   "name": "603",
+   "skill_id": 603,
+   "tree_name": "\uc0b0\ud654\uc77c\uc808",
+   "true_skill_id": 608
+  },
+  {
+   "name": "604",
+   "skill_id": 604,
+   "tree_name": "\ud658\uc601\uc12c\uad11\uc220",
+   "true_skill_id": 609
+  }
+ ],
+ "pair_rule": "SkillList DisplayName(TrueSkillId) == U+771F + DisplayName(SkillId) for every row",
+ "pair_rule_rows": 30,
+ "provenance": {
+  "decoded_bytes": 778,
+  "decoded_sha256": "e330173563af1625d0ef6ba885aa7bb418f5d1ca59e2dbcce68de8c202e281c4",
+  "encoding": "cp949",
+  "source": "Resource/skillTree.bin",
+  "source_sha256": "3d691d137ae659ff478cc120137411699d0af17ccc93384f322932418ae6713a",
+  "version_base": 20040308
+ },
+ "resolved_total": 60,
+ "rows": 30,
+ "schema_version": 1,
+ "scope": "skill tree base/true skill pairs from the fixed CN2025 client (LXJ-616)",
+ "skill_id_max": 604,
+ "skill_id_min": 100,
+ "trailing_zero_fields": "line fields 3..5 are '0' on all 30 lines (not carried in the CSV)",
+ "tree_name_encoding": "cp949",
+ "tree_names": [
+  "\ub09c\ud30c\ud48d\uc5f0\uac80",
+  "\ubd84\uad11\ucd94\ud48d\uac80",
+  "\ubc31\ud314\uc2dd\uad11\ud48d\ucf8c\uac80",
+  "\ud654\ub9b0\uc2dd\uc77c\uac80",
+  "\uc794\uc0c1\ubc18\uc6d4\uac80",
+  "\ucca0\uc0ac\uc7a5",
+  "\uc2ec\uc758\uc721\ud569\uad8c",
+  "\ud0dc\uadf9\ud63c\uc6d0\uad8c",
+  "\ud608\uad11\uc0ac\uc2ed\uc774\ub85c\uad8c",
+  "\ubc31\ubcf4\uc2e0\uad8c",
+  "\ub2e8\uc815\uce60\uc815\ub3c4\ucc38",
+  "\uac74\uace4\ud0c8\ubc31\uaca9",
+  "\ud63c\uc6d0\ubcbd\ub825\ucc38",
+  "\uc218\ub77c\ud608\ud48d\ucc38",
+  "\uae08\ub8e1\ud30c\ucc9c\uaca9",
+  "\uc591\uac00\ubb34\ud615\ucc3d",
+  "\ucc9c\ud48d\ub1cc\uaca9\ucc3d",
+  "\ud0c8\ud63c\ub9c8\ucc3d",
+  "\ub9c8\ub77c\uc5f0\ud658\uae30\uacf5",
+  "\uc790\ub8e1\uc0b4\ud48d\ucc3d",
+  "\ud669\ub8e1\uc1c4\uaca9\uc804",
+  "\uc740\uc2e0\uc77c\uc12c\uc804",
+  "\uc6d4\ube59\uadf9\uc74c\uc804",
+  "\uc774\ud654\uc0bc\uaca9\uc804",
+  "\uc5f0\ud658\uc0bc\uaca9\uc804",
+  "\ucc9c\uc218\ube44\ub3c4",
+  "\ubcbd\ub825\ub1cc\uc6b0\ud0c4",
+  "\ud0c8\uba85\ube44\uc5f0\uc218",
+  "\uc0b0\ud654\uc77c\uc808",
+  "\ud658\uc601\uc12c\uad11\uc220"
+ ],
+ "true_skill_id_max": 609,
+ "true_skill_id_min": 105
+}

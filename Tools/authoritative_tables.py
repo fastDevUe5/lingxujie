@@ -465,6 +465,47 @@ for _stat_index, _stat in enumerate(ITEM_RARE_STAT_TOKENS):
              _max_token, _stat)),
     )
 
+# --- LXJ-616: skillTree (fixed CN2025 client, CP949, 30 lines x 6 fields) --------------------
+# 30 lines, 6 tab fields each: <korean tree name><TAB><skill id><TAB><true skill id><TAB>0<TAB>0<TAB>0.
+# Every line pairs a base skill with its "true" variant: in SkillList.bin the DisplayName of the
+# third-column skill is exactly U+771F + the DisplayName of the second-column skill (30/30), and
+# all 60 ids resolve in SkillList.bin.  The korean tree name is kept literally; its meaning is NOT
+# interpreted and no decompiled consumer reads this file.
+SKILL_TREE_SOURCE = "Resource/skillTree.bin"
+SKILL_TREE_ROWS = 30
+SKILL_TREE_SOURCE_LINES = 30
+SKILL_TREE_SOURCE_FIELDS = 6
+SKILL_TREE_TABLE_NAME = "DT_SkillTree"
+SKILL_TREE_TABLE_PATH = "%s/%s" % (TABLE_DIR, SKILL_TREE_TABLE_NAME)
+SKILL_TREE_CSV = os.path.join(DATA_DIR, "SkillTree.csv")
+SKILL_TREE_SCHEMA_PATH = os.path.join(DATA_DIR, "skill_tree_schema.json")
+# Must match FLXJSkillTreeRow in Source/LingXuJie/LXJSkillTreeTable.h.  "Name" is the row-name
+# column: the decimal base skill id (100, 101 ... 604).  TreeName is the literal CP949 korean name.
+SKILL_TREE_CSV_COLUMNS = ("Name", "TreeName", "SkillId", "TrueSkillId")
+SKILL_TREE_ENCODING = "cp949"
+SKILL_TREE_TRUE_PREFIX = u"\u771f"
+SKILL_TREE_TRAILING_ZEROS = 3
+SKILL_TREE_SKILL_IDS = (100, 101, 102, 103, 104, 200, 201, 202, 203, 204, 300, 301, 302, 304, 310,
+                        400, 401, 402, 403, 404, 500, 501, 502, 503, 510, 600, 601, 602, 603, 604)
+SKILL_TREE_TRUE_IDS = (105, 106, 107, 108, 109, 205, 206, 207, 208, 209, 303, 305, 306, 307, 308,
+                       405, 406, 407, 408, 409, 504, 505, 506, 507, 508, 605, 606, 607, 608, 609)
+SKILL_TREE_SKILL_ID_MIN = 100
+SKILL_TREE_SKILL_ID_MAX = 604
+SKILL_TREE_TRUE_ID_MIN = 105
+SKILL_TREE_TRUE_ID_MAX = 609
+SKILL_TREE_FIELDS = (
+    ("TreeName", "line field 0 (CP949 korean text)", "measured",
+     "literal korean name of the pair, 30 distinct non-empty Hangul syllables (e.g. the first "
+     "row names the 100->105 pair); the name is only the client's label and its meaning is NOT "
+     "interpreted"),
+    ("SkillId", "line field 1", "measured",
+     "base skill id; 30 distinct, 100..604, all 30 resolve in SkillList.bin (Assets/Data/Skill.csv)"),
+    ("TrueSkillId", "line field 2", "measured",
+     "pair target skill id; 30 distinct, 105..609, all 30 resolve in SkillList.bin and the two id "
+     "columns are disjoint; for 30/30 rows SkillList DisplayName(TrueSkillId) == U+771F + "
+     "DisplayName(SkillId), so the literal reading is 'base skill -> its true variant'"),
+)
+
 
 class TableError(ValueError):
     pass
@@ -1457,6 +1498,106 @@ def load_item_rare_option_info():
     return rows, provenance, stats
 
 
+def load_skill_tree(skill_names):
+    """Decode Resource/skillTree.bin (simple CMHFile 20040308, CP949, 30 lines x 6 fields).
+
+    Each line is "<korean tree name><TAB><skill id><TAB><true skill id><TAB>0<TAB>0<TAB>0".
+    Returns [(tree_name, skill_id, true_skill_id), ...] in source order plus provenance and
+    stats.  skill_names maps SkillId -> DisplayName from SkillList.bin; every row must satisfy
+    DisplayName(true id) == U+771F + DisplayName(skill id).  The korean tree name is kept
+    literally and its meaning is NOT interpreted.
+    """
+    path = os.path.join(STUDY, "client", SKILL_TREE_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SKILL_TREE_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SKILL_TREE_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SKILL_TREE_SOURCE, SKILL_TREE_ENCODING, exc))
+    lines = text.splitlines()
+    if len(lines) != SKILL_TREE_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (SKILL_TREE_SOURCE, len(lines), SKILL_TREE_SOURCE_LINES))
+    rows = []
+    seen_names = set()
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != SKILL_TREE_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (SKILL_TREE_SOURCE, index + 1, len(parts),
+                                SKILL_TREE_SOURCE_FIELDS))
+        name = parts[0]
+        if not name or name != name.strip():
+            raise TableError("%s: line %d tree name is empty or has outer blanks"
+                             % (SKILL_TREE_SOURCE, index + 1))
+        if any(not (0xAC00 <= ord(ch) <= 0xD7A3) for ch in name):
+            raise TableError("%s: line %d tree name has a non-hangul character"
+                             % (SKILL_TREE_SOURCE, index + 1))
+        if name in seen_names:
+            raise TableError("%s: line %d duplicates an earlier tree name"
+                             % (SKILL_TREE_SOURCE, index + 1))
+        seen_names.add(name)
+        trailing = tuple(parts[3:])
+        if trailing != ("0",) * SKILL_TREE_TRAILING_ZEROS:
+            raise TableError("%s: line %d trailing fields %r are not all '0'"
+                             % (SKILL_TREE_SOURCE, index + 1, trailing))
+        try:
+            skill_id = int(parts[1])
+            true_skill_id = int(parts[2])
+        except ValueError:
+            raise TableError("%s: line %d skill ids are not integers"
+                             % (SKILL_TREE_SOURCE, index + 1))
+        rows.append((name, skill_id, true_skill_id))
+    if len(rows) != SKILL_TREE_ROWS:
+        raise TableError("%s: %d rows != %d" % (SKILL_TREE_SOURCE, len(rows), SKILL_TREE_ROWS))
+    if tuple(row[1] for row in rows) != SKILL_TREE_SKILL_IDS:
+        raise TableError("%s: skill id column %r != expected tuple"
+                         % (SKILL_TREE_SOURCE, tuple(row[1] for row in rows)))
+    if tuple(row[2] for row in rows) != SKILL_TREE_TRUE_IDS:
+        raise TableError("%s: true skill id column %r != expected tuple"
+                         % (SKILL_TREE_SOURCE, tuple(row[2] for row in rows)))
+    pair_rows = 0
+    for _, skill_id, true_skill_id in rows:
+        for value in (skill_id, true_skill_id):
+            if value not in skill_names:
+                raise TableError("%s: skill %d does not resolve in SkillList"
+                                 % (SKILL_TREE_SOURCE, value))
+        if skill_names[true_skill_id] != SKILL_TREE_TRUE_PREFIX + skill_names[skill_id]:
+            raise TableError("%s: skill %d -> %d does not match the SkillList U+771F prefix rule"
+                             % (SKILL_TREE_SOURCE, skill_id, true_skill_id))
+        pair_rows += 1
+    skill_ids = [row[1] for row in rows]
+    true_ids = [row[2] for row in rows]
+    if (min(skill_ids) != SKILL_TREE_SKILL_ID_MIN or max(skill_ids) != SKILL_TREE_SKILL_ID_MAX
+            or min(true_ids) != SKILL_TREE_TRUE_ID_MIN
+            or max(true_ids) != SKILL_TREE_TRUE_ID_MAX):
+        raise TableError("%s: id ranges %d..%d / %d..%d != %d..%d / %d..%d"
+                         % (SKILL_TREE_SOURCE, min(skill_ids), max(skill_ids),
+                            min(true_ids), max(true_ids), SKILL_TREE_SKILL_ID_MIN,
+                            SKILL_TREE_SKILL_ID_MAX, SKILL_TREE_TRUE_ID_MIN,
+                            SKILL_TREE_TRUE_ID_MAX))
+    if set(skill_ids) & set(true_ids):
+        raise TableError("%s: a skill id appears in both id columns" % SKILL_TREE_SOURCE)
+    provenance = {
+        "source": SKILL_TREE_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SKILL_TREE_ENCODING,
+    }
+    stats = {
+        "pair_rule_rows": pair_rows,
+        "resolved_total": 2 * len(rows),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1797,6 +1938,52 @@ def render_item_rare_option_info_schema(rows, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_skill_tree_csv(pairs):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SKILL_TREE_CSV_COLUMNS)
+    for name, skill_id, true_skill_id in pairs:
+        # Row name = the decimal base skill id: the reader looks rows up by FName("100")...
+        writer.writerow([str(skill_id), name, str(skill_id), str(true_skill_id)])
+    return stream.getvalue()
+
+
+def render_skill_tree_schema(pairs, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in SKILL_TREE_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "skill tree base/true skill pairs from the fixed CN2025 client (LXJ-616)",
+        "asset_path": SKILL_TREE_TABLE_PATH,
+        "csv": "Assets/Data/SkillTree.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(SKILL_TREE_CSV_COLUMNS),
+        "rows": len(pairs),
+        "tree_name_encoding": SKILL_TREE_ENCODING,
+        "tree_names": [name for name, _, _ in pairs],
+        "skill_id_min": min(row[1] for row in pairs),
+        "skill_id_max": max(row[1] for row in pairs),
+        "true_skill_id_min": min(row[2] for row in pairs),
+        "true_skill_id_max": max(row[2] for row in pairs),
+        "pair_rule": ("SkillList DisplayName(TrueSkillId) == U+771F + DisplayName(SkillId) "
+                      "for every row"),
+        "pair_rule_rows": stats["pair_rule_rows"],
+        "resolved_total": stats["resolved_total"],
+        "trailing_zero_fields": "line fields 3..5 are '0' on all 30 lines (not carried in the CSV)",
+        "fields": fields,
+        "pair_rows": [{"name": str(skill_id), "tree_name": name, "skill_id": skill_id,
+                       "true_skill_id": true_skill_id}
+                      for name, skill_id, true_skill_id in pairs],
+        "not_interpreted": ("the meaning of the korean tree name is NOT proven; the file has no "
+                            "header and no decompiled consumer reads skillTree.bin (lunaref only "
+                            "carries the SkillTree window/menu classes); the pairs are read-only "
+                            "reference data and are not consumed by gameplay in this slice"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1816,14 +2003,16 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
                     titan_rules, titan_rule_provenance, titan_rule_csv_text,
                     titan_rule_schema_text, item_rare_options, item_rare_provenance,
-                    item_rare_csv_text, item_rare_schema_text):
+                    item_rare_csv_text, item_rare_schema_text, skill_tree_pairs,
+                    skill_tree_provenance, skill_tree_csv_text, skill_tree_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
                   "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), "
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
-                  "(LXJ-615) from the fixed CN2025 client"),
+                  "(LXJ-615) and skill tree base/true pairs (LXJ-616) from the fixed CN2025 "
+                  "client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -1965,6 +2154,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "table is not consumed by gameplay."),
             "provenance": item_rare_provenance,
         },
+        "skill_tree": {
+            "asset_path": SKILL_TREE_TABLE_PATH,
+            "csv": "Assets/Data/SkillTree.csv",
+            "csv_sha256": sha256_bytes(skill_tree_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/skill_tree_schema.json",
+            "schema_sha256": sha256_bytes(skill_tree_schema_text.encode("utf-8")),
+            "columns": list(SKILL_TREE_CSV_COLUMNS),
+            "rows": len(skill_tree_pairs),
+            "tree_names": [name for name, _, _ in skill_tree_pairs],
+            "skill_id_min": min(row[1] for row in skill_tree_pairs),
+            "skill_id_max": max(row[1] for row in skill_tree_pairs),
+            "true_skill_id_min": min(row[2] for row in skill_tree_pairs),
+            "true_skill_id_max": max(row[2] for row in skill_tree_pairs),
+            "note": ("TreeName/SkillId/TrueSkillId are the client's literal skillTree.bin columns "
+                     "0/1/2 (CP949 korean tree name, 30 rows x 6 tab fields, trailing 3 fields are "
+                     "always 0); every row pairs a skill with its true variant: SkillList "
+                     "DisplayName(TrueSkillId) == U+771F + DisplayName(SkillId) for 30/30; the "
+                     "tree name meaning is NOT interpreted and the table is not consumed by "
+                     "gameplay."),
+            "provenance": skill_tree_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -1982,6 +2192,8 @@ def build_outputs():
     job_skill_lists, job_skill_provenance, job_skill_stats = load_job_skill_list(skill_ids)
     titan_rules, titan_rule_provenance, titan_rule_stats = load_titan_rule()
     item_rare_options, item_rare_provenance, item_rare_stats = load_item_rare_option_info()
+    skill_names = {skill[0]: skill[1] for skill in skills}
+    skill_tree_pairs, skill_tree_provenance, skill_tree_stats = load_skill_tree(skill_names)
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -2004,6 +2216,9 @@ def build_outputs():
     item_rare_csv_text = render_item_rare_option_info_csv(item_rare_options)
     item_rare_schema_text = render_item_rare_option_info_schema(
         item_rare_options, item_rare_provenance, item_rare_csv_text, item_rare_stats)
+    skill_tree_csv_text = render_skill_tree_csv(skill_tree_pairs)
+    skill_tree_schema_text = render_skill_tree_schema(
+        skill_tree_pairs, skill_tree_provenance, skill_tree_csv_text, skill_tree_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -2013,7 +2228,9 @@ def build_outputs():
                                job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
                                titan_rules, titan_rule_provenance, titan_rule_csv_text,
                                titan_rule_schema_text, item_rare_options,
-                               item_rare_provenance, item_rare_csv_text, item_rare_schema_text)
+                               item_rare_provenance, item_rare_csv_text, item_rare_schema_text,
+                               skill_tree_pairs, skill_tree_provenance, skill_tree_csv_text,
+                               skill_tree_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -2033,21 +2250,24 @@ def build_outputs():
         TITAN_RULE_SCHEMA_PATH: titan_rule_schema_text,
         ITEM_RARE_CSV: item_rare_csv_text,
         ITEM_RARE_SCHEMA_PATH: item_rare_schema_text,
+        SKILL_TREE_CSV: skill_tree_csv_text,
+        SKILL_TREE_SCHEMA_PATH: skill_tree_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-            titan_rules, item_rare_options, manifest)
+            titan_rules, item_rare_options, skill_tree_pairs, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                titan_rules, item_rare_options):
+                titan_rules, item_rare_options, skill_tree_pairs):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
-            "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d"
+            "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
+            "skill_tree_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
-               len(titan_rules), len(item_rare_options)))
+               len(titan_rules), len(item_rare_options), len(skill_tree_pairs)))
 
 
 def write_outputs(outputs):
@@ -2059,7 +2279,7 @@ def write_outputs(outputs):
 
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                  job_skill_lists, titan_rules, item_rare_options):
+                  job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -2120,8 +2340,15 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             item_rare_options[-1][0].lstrip("#"),
             len(set(section for _, section, _ in item_rare_options)), ITEM_RARE_STATS,
             len(rare_values), len(set(rare_values)), min(rare_values), max(rare_values)))
+    skill_id_set = set(skill[0] for skill in skills)
+    tree_ids = [row[1] for row in skill_tree_pairs]
+    true_ids = [row[2] for row in skill_tree_pairs]
+    tree_hits = sum(1 for value in tree_ids + true_ids if value in skill_id_set)
+    log("SkillTree : %d rows, SkillId %d..%d, TrueSkillId %d..%d, skill refs %d/%d" % (
+        len(skill_tree_pairs), min(tree_ids), max(tree_ids), min(true_ids), max(true_ids),
+        tree_hits, len(tree_ids) + len(true_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules, item_rare_options))
+                    titan_rules, item_rare_options, skill_tree_pairs))
     return 0
 
 
@@ -2338,22 +2565,45 @@ def import_item_rare_option_info_table():
     return 0
 
 
+def import_skill_tree_table():
+    struct = unreal.LXJSkillTreeRow.static_struct()
+    row_names, error = _fill_table(SKILL_TREE_TABLE_NAME, SKILL_TREE_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SKILL_TREE_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SKILL_TREE_TABLE_PATH, len(row_names), SKILL_TREE_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("100", "101", "104", "200", "204", "300", "310", "403", "510", "603", "604"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (SKILL_TREE_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SKILL_TREE_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-     titan_rules, item_rare_options, _manifest) = build_outputs()
+     titan_rules, item_rare_options, skill_tree_pairs, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                             job_skill_lists, titan_rules, item_rare_options)
+                             job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules, item_rare_options))
+                    titan_rules, item_rare_options, skill_tree_pairs))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
-               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH))
+               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -2379,7 +2629,10 @@ def main(argv):
     code = import_titan_rule_table()
     if code:
         return code
-    return import_item_rare_option_info_table()
+    code = import_item_rare_option_info_table()
+    if code:
+        return code
+    return import_skill_tree_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo (14 #KIND rows x 19 stat Min/Max pairs, 39 tab columns, UTF-8)",
+  "status": "in_progress",
+  "phase": "data_tables: skillTree.bin -> DT_SkillTree (30 rows: korean tree name + base skill id + true skill id, CP949)",
   "last_completed": {
     "id": "LXJ-615",
     "file": "Docs/tasks/LXJ-615-item-rare-option-info.md",
@@ -11,7 +11,11 @@
     "summary": "接入第九张权威表 Resource/Item_RareOptionInfo.bin（CMHFile base 20150413 零密钥，UTF-8，18 行：1 表头 + 3 @分组 + 14 #KIND，39 列 = Kind/Section + 19 组 Min/Max 整数）-> Assets/Data/ItemRareOptionInfo.csv + item_rare_option_info_schema.json（Kind/Section + 38 列证据 + 14 行明细 + not_interpreted）+ /Game/Data/DT_ItemRareOptionInfo（14 行，FLXJItemRareOptionInfoRow）；新增 LXJItemRareOptionInfo::StatNames()/All()/FindKind()/FindStat()/GetMin()/GetMax()；19 个属性代号仅字面 token（含源拼写 EATRH_DF），含义/单位未证、不接玩法；未改原型玩法/关卡/HUD；测试 41/41（新增 LingXuJie.ItemRareOptionInfo.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> ItemRareOptionInfo : 14 rows, kinds GUM..BELT, sections 3, stats 19, values 532 (distinct 26, 0..7500)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 九条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_ItemRareOptionInfo rows=14）；bash Tools/run_tests.sh -> completed=41 failed=0 ALL TESTS PASSED（新增 LingXuJie.ItemRareOptionInfo.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-616",
+    "file": "Docs/tasks/LXJ-616-skill-tree.md",
+    "objective": "把 Resource/skillTree.bin（CMHFile 20040308，CP949，30 行 x 6 字段：韩文树名 + 基础技能 id + 真版本技能 id + 0 0 0）冻结为 Assets/Data/SkillTree.csv + skill_tree_schema.json，导入 /Game/Data/DT_SkillTree（FLXJSkillTreeRow）并提供 C++ 只读读取 LXJSkillTree::All/FindBySkillId/FindByTrueSkillId + 2 条自动化测试；不改玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
