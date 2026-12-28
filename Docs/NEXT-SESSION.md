@@ -20681,3 +20681,35 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`TitanList.bin` 无消费方源码/文档（扫描 0 命中）；94 列语义、单位全部 `not_interpreted`（三个 30 列整数块、块 1 全零行、块 2==块 3 前 6 位只是字面关系）；两个模型文件仅验证 `extracted/Titan` 下精确大小写存在与字节大小（2/2），未证明被谁加载；未接任何玩法/泰坦/技能/UI 系统、未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 重启限流：本轮 close 05:18:47（`--status`：最近 60 分钟 2 次——05:00:03、05:18:47；再 close 一次为第 3 次仍在限内，之后解锁 = 最早 05:00:03 + 60 = 06:00:03）。
 - 下一步（候选）：`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
+
+## 683. LXJ-641 完成：AutoHuntingInfo.bin → DT_AutoHuntingInfo（18 行；测试 93/93）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十五张权威表 `client/Resource/AutoHuntingInfo.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key`，源 862 B → 解码 844 B，严格 CP949 重编码相等；源 sha256 `774d580492fc5a640aec862d0402a2bef1f20a9ab2185e82687f843645a0d7b5`，解码 `416c1871094e35ddd2d186d5ae0bd55acca486c3f1256bc698488f4729990af0`）→ `DT_AutoHuntingInfo`（18 行）：
+  - **23 行**（2 条 `//` 注释表头 + 3 条 `//#BUFF_SKILL` 被注释行 + 18 数据行，tab 分隔，CRLF × 22 无尾换行，token 直方图 `{5:20, 7:3}`）。
+  - 字段：`Kind`（源列 0 directive 去 `#`：`HEALING_SKILL` 1 / `BUFF_SKILL` 17）、`SkillIdx`（17 distinct，`900` 在 HEALING 与 BUFF 各一次，18/18 命中 `SkillList.bin`）、`JinSkillIdx`（非零 10 行，10/10 命中 `SkillList.bin`；为零 8 行对应 SkillIdx 118/218/318/418/518/618/1202/1203）、`SelfTarget`（0:5 / 1:12；唯一 `#HEALING_SKILL` 行第 2 行缺该列，落表 `-1` 哨兵）、`DisplayName`（韩文 CP949，17 distinct，长度 3:4/4:7/5:4/6:3，与 SkillList 名称 18/18 不同）。行名 = `Kind + '_' + SkillIdx`。5 个锚点行：`HEALING_SKILL_900`、`BUFF_SKILL_900`、`BUFF_SKILL_1100`、`BUFF_SKILL_118`、`BUFF_SKILL_1203`。
+  - 被注释行 `//#BUFF_SKILL` 1113（不在 SkillList）/ 1200 / 1201（在 SkillList）只进 schema `commented_out_rows`，不落表；2 条注释表头逐字节记在 schema `plain_headers`。
+  - 交叉/消费方：`client` + `.scratch/lunaref_utf8` 5147 文件 / 2,525,423,033 B 扫描 `AutoHuntingInfo`/`HEALING_SKILL`/`BUFF_SKILL`/`autoHunting` **0 命中**；列语义全部 `not_interpreted`。
+  - `Tools/authoritative_tables.py` 新增 `AUTO_HUNTING_*` 常量 + `load_auto_hunting_info(skills)` + `render_auto_hunting_info_csv/schema`，接入 `render_manifest`/`build_outputs`/`status_line`（`auto_hunting_info_rows=18`）/`check_outputs`/`import_auto_hunting_info_table`/`main`；CSV `Assets/Data/AutoHuntingInfo.csv` 961 B sha256 `96f3816578f9e954b1d2a026ef4b935d8056734267cafced90f09f1aa05cc8da`、schema `Assets/Data/auto_hunting_info_schema.json` 7184 B sha256 `092fbdf20d94ae9f83de2fd03b2dd1b8f3145a2f22365db71a9f0538a19c3911`、manifest 63880 B sha256 `bce9dc7a244d26a4c174bbcf3ae950accdb1d545d59d90a2edcdb2938bac74c5`；`Content/Data/DT_AutoHuntingInfo.uasset` 5700 B sha256 `18215c69753b288b7c089ae2cd863f5a41d6c6659d7fa4f609039b510b725983`（Content 不入 git）。
+  - C++：`Source/LingXuJie/LXJAutoHuntingInfoTable.h`（`FLXJAutoHuntingInfoRow : FTableRowBase`，`Kind`/`SkillIdx`/`JinSkillIdx`/`SelfTarget`/`DisplayName`）、`LXJAutoHuntingInfo.h/.cpp`（`LXJAutoHuntingInfos::All()`：HEALING 在前、BUFF 按 `SkillIdx` 升序 18 条；`FindByRowName(const FString&)` 大小写敏感）、`Private/Tests/LXJAutoHuntingInfoTests.cpp`（`LingXuJie.AutoHuntingInfo.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十五张**（头句/复现检查行/导入行/测试 93/产物/候选表行/覆盖与盲区 (153)–(158)）；报告 `Docs/reports/LXJ-641-auto-hunting-info.md`；卡 `Docs/tasks/LXJ-641-auto-hunting-info.md`（`done`）；工作提交 `a1e03c97`。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `AutoHuntingInfo : 18 rows, 1 HEALING_SKILL + 17 BUFF_SKILL, SkillIdx 17 distinct (dup 900), SkillIdx in SkillList 18/18, JinSkillIdx nonzero 10/10 in SkillList, SelfTarget 0:5/1:12, DisplayName 17 distinct, commented-out rows 3`；PASS 行末尾 `titan_list_rows=20 auto_hunting_info_rows=18`（`files=110 decoded=75 blocked=35`）。
+- 05:30:34 `py Tools/editor_restart.py --action close --reason "LXJ-641 class layout: new FLXJTitanListRow placeholder USTRUCT for DT_AutoHuntingInfo"`（类名笔误，实际 USTRUCT `FLXJAutoHuntingInfoRow`）→ `bash Tools/build_all.sh --skip-level` 05:30:52 **Result: Succeeded**（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 05:31:14 MCP listening → `Tools\SetupLayout.ps1` layout applied → `bash Tools/uepy.sh Tools/authoritative_tables.py` **35/35 表 PASS**，最后 `table=/Game/Data/DT_AutoHuntingInfo rows=18`。
+- `bash Tools/run_tests.sh` 05:32:26 → **completed=93 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.AutoHuntingInfo.Table` / `.Reader` 均 `Result={Success}`。
+- `bash Tools/log_scan.sh` 05:32:27 → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → ledger sha256 `1b03013cd66770fcdb8ee59b224b53333be8d52c7bb2312ab760c87769a6297b` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0) RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 工具首版把常量名写成 `AUTO_HUNTING_INFO_CSV` / `AUTO_HUNTING_INFO_SCHEMA_PATH` / `AUTO_HUNTING_INFO_TABLE_PATH` 且 `kind_counts` 用 list 比较，`--check` 前审阅发现，统一改为 `AUTO_HUNTING_CSV` / `AUTO_HUNTING_SCHEMA_PATH` / `AUTO_HUNTING_TABLE_PATH` 并把 `kind_counts` 校验改成 dict 比较，重跑写盘后 schema/manifest 更新（CSV 不变）。
+- close 理由里把新 USTRUCT 写成 `FLXJTitanListRow`（LXJ-640 的旧类名），实际改成了 `FLXJAutoHuntingInfoRow`；不影响构建/导入，记在报告偏差一栏。教训：close 理由里的类名要复制本轮头文件名核对一次。
+
+### 盲区与下一步
+
+- 盲区：`AutoHuntingInfo.bin` 无消费方源码/文档（5147 文件 / 2,525,423,033 B 扫描 0 命中）；5 列语义、单位全部 `not_interpreted`；`SelfTarget=-1` 是 HEALING 缺列落表哨兵、未证运行期含义；被注释行 1113/1200/1201 只进 cross_reference；未接任何玩法/自动狩猎/技能/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 重启限流：本轮 close 05:30:34（`--status`：最近 60 分钟 3 次——05:00:03、05:18:47、05:30:34；解锁 = 最早 05:00:03 + 60 = **06:00:03**）。
+- 下一步（候选）：`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）。

@@ -2,20 +2,16 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: LXJ-641 AutoHuntingInfo.bin -> DT_AutoHuntingInfo (18 rows) in progress (35th authoritative table)",
+  "status": "done",
+  "phase": "data_tables: all 35 authoritative tables wired (latest LXJ-641 AutoHuntingInfo.bin -> DT_AutoHuntingInfo, 18 rows); next round picks the next candidate table",
   "last_completed": {
-    "id": "LXJ-640",
-    "file": "Docs/tasks/LXJ-640-titan-list.md",
-    "commit": "55fe648c",
-    "summary": "接入第三十四张权威表 client/Resource/TitanList.bin -> DT_TitanList（20 行 x 94 列字面值：EntryId 1..20 行名、韩文 DisplayName、ChxName titan_b.chx、ModName t_bone_h01_lod2.mod、Value1..90 三个 30 列整数块，5 锚点行）；工具管线 + C++ 只读层 + 2 测试（91/91）。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (titan_list_rows=20)；uepy 34/34 PASS incl. DT_TitanList rows=20；run_tests completed=91 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-641",
     "file": "Docs/tasks/LXJ-641-auto-hunting-info.md",
-    "objective": "AutoHuntingInfo.bin -> DT_AutoHuntingInfo: freeze Assets/Data/AutoHuntingInfo.csv + auto_hunting_info_schema.json + manifest, import the UDataTable asset, add the read-only C++ catalog LXJAutoHuntingInfos::All()/FindByRowName + 2 tests (expected 93/93), update docs, pass the gates, commit and handoff."
+    "commit": "a1e03c97",
+    "summary": "接入第三十五张权威表 client/Resource/AutoHuntingInfo.bin -> DT_AutoHuntingInfo（18 行：Kind/SkillIdx/JinSkillIdx/SelfTarget/DisplayName，行名 Kind_SkillIdx，5 锚点行，3 个被注释行只进 cross_reference）；工具管线 + C++ 只读层 + 2 测试（93/93）。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (auto_hunting_info_rows=18)；uepy 35/35 PASS incl. DT_AutoHuntingInfo rows=18；run_tests completed=93 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-641 in progress: 35th table AutoHuntingInfo.bin -> DT_AutoHuntingInfo (18 rows: 1 HEALING_SKILL + 17 BUFF_SKILL; fields Kind/SkillIdx/JinSkillIdx/SelfTarget/DisplayName; row name Kind_SkillIdx). Tool already extended and --check PASS (auto_hunting_info_rows=18); C++ files written; pending close editor (restart limiter: 05:00:03 / 05:18:47 in the last 60 min, 2 of 3 used -> one more close allowed), build_all --skip-level, EditorGuard restart, SetupLayout, uepy import (35/35, DT_AutoHuntingInfo rows=18), run_tests (expected 93/0), docs/report, gates, work commit, handoff. Timeline at 30-tree cap: LXJ-641 tasks hang under tree-cc5c100d1d78dc05. Do not touch gameplay, HUD or maps."
+  "owner_instruction": "LXJ-641 已完成（35 张权威表接入，测试 93/93，第 683 节）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TowerOfHonorInfo.bin 或 TitanMixList.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。重启窗口：最近 close 05:00:03 / 05:18:47 / 05:30:34（--status：60 分钟内 3 次，已满）→ 解锁 = 最早 05:00:03 + 60 = 06:00:03。timeline 已满 30 棵树，LXJ-641 任务挂在 tree-cc5c100d1d78dc05 下。"
 }
