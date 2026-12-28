@@ -20558,3 +20558,33 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`PetMergeList.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 扫描 `PetMergeList`/`PetMerge`/`petmergelist` 0 命中）；列语义（合成/升星/材料/消耗/概率/货币）全部 `not_interpreted`；`<base>^s(<grade>성)` 格式与「目标星 = 源星 + 1」是实测字面规律、未解释为升星步骤；`Value` 按源星的分段映射未解释为费用/概率/权重；`PetList.bin`、`PetBuffList.bin` 只做交叉核对；未接任何玩法/UI/数值逻辑、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`PetList.bin`（138×51 GBK）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
 - 重启限流：最近 close 记录 02:59:41 / 03:09:56 / 03:21:35 → 下一次解锁 = 最早 02:59:41 + 60 = **03:59:41**（逐条滑出，L174）。
+
+## 679. LXJ-637 完成：PetList.bin → DT_PetList（138 行 × 9 暴露列；测试 85/85）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十一张权威表 `client/Resource/PetList.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key` 解码，源 31550 B → 解码 31530 B，严格 GBK 且 `text.encode("gbk") == payload`；源 sha256 `7a17bbc3921258f5c95327255a34fbf111f724183718b0bbadc9b22a0380ce22`，解码 `5efb448d7e0f927d679d169039905cf947ed6cef4184d852c40a1ef8b353e96e`）→ `DT_PetList`：
+  - **138 行 × 51 个 tab 分隔 token**（CRLF × 137，无尾换行，无表头无计数行）。按 `MonsterList`（LXJ-609）宽表先例只暴露 9 个有证据列进 CSV/结构体：`EntryId`（1..138 连续升序，行名 = 十进制 EntryId）、`DisplayName`（138 互异，96 行带 `(★…)` 后缀）、`Grade`（直方图 0:6 / 1:18 / 2..7:19；星数 == Grade 137/138，唯一例外第 8 行 `妮娜猫(★)` Grade 0）、`ChxName1..3`（每列 23 个互异、并集 55 个 `.chx`；按 `ChxName1` 分组 23 组：1 行×4、7 行×18、8 行×1）、`DieEffect1..3`（每列 11 个互异、并集 29 个 `*_die.beff`）；9 个锚点行 1/2/3/8/11/13/16/96/138 逐 token 核对；其余 42 列只在 `column_ledger` 与候选注释。
+  - 磁盘核对：研究区 `extracted/Pet` 下 `.chx` 大小写不敏感 55/55（该目录共 61 个 `.chx`；精确大小写 1/55，磁盘全小写）；`client/Resource/EffectScript` 下 `*_die.beff` 27/29，缺 `P011_die.beff`、`P012_die.beff`（精确大小写 27/29）。
+  - `Tools/authoritative_tables.py` 新增完整管线（`PET_LIST_*` 常量 → `load_pet_list(pet_merge_lists)` → `render_pet_list_csv` → `render_pet_list_schema` → manifest `pet_list` 段 → `build_outputs` → `status_line`（`pet_list_rows=%d`）→ `check_outputs` → `import_pet_list_table` → `main`）；CSV `Assets/Data/PetList.csv`（15582 B，sha256 `3db0ae016dbd1f3f93605e44d8004fda26f72e3d82203dcf3c265cb5a48aba11`）、schema `Assets/Data/pet_list_schema.json`（55361 B，sha256 `b5c886ac5ae9107eeb47e214428103e8ab6599f1529a8662fc0a109bb9327f08`）、manifest 54361 B（sha256 `dbb56dda9c22bd02e111712638d577c16d4dcb3ad18e624f2990e3415aba28db`）。
+  - C++：`Source/LingXuJie/LXJPetListTable.h`（`FLXJPetListRow : FTableRowBase`，9 个 UPROPERTY `EntryId, DisplayName, Grade, ChxName1, ChxName2, ChxName3, DieEffect1, DieEffect2, DieEffect3`）、`LXJPetList.h/.cpp`（`LXJPetLists::All()` 按 `EntryId` 升序 1..138 / `FindByEntryId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJPetListTests.cpp`（`LingXuJie.PetList.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十一张**（结论/复现检查行/导入行/测试 85/产物/候选表行/覆盖与盲区 (127)–(134)）；报告 `Docs/reports/LXJ-637-pet-list.md`；卡 `Docs/tasks/LXJ-637-pet-list.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-637）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `PetList : 138 rows, EntryId 1..138, 23 base groups, 55 chx names, 29 die effects, Grade 0:6/1:18/2:19/3:19/4:19/5:19/6:19/7:19`；PASS 行末尾 `suryun_level_change_rows=96 pet_merge_list_rows=114 pet_list_rows=138`（`files=110 decoded=75 blocked=35`）。
+- 03:59:50 `editor_restart.py --action close --reason "LXJ-637 class layout: new FLXJPetListRow USTRUCT for DT_PetList"` 成功（editor closed）→ `bash Tools/build_all.sh --skip-level` 03:59:55 → **Result: Succeeded** 04:00:09（module 04:00:08，exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 04:00:26 **MCP server is listening on 127.0.0.1:8000** → `Tools\SetupLayout.ps1` 04:00:58 layout applied（editor 0,0 1494x864；content 0,870 1494x516；chat 1500,646 1040x740）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` 04:01:12 **31/31 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`** 含 `table=/Game/Data/DT_PetList rows=138`（前 30 张幂等）；`Content/Data/DT_PetList.uasset` 55989 B 04:01:12 sha256 `45230aff09dd46ba6cfc6297954c9f91ed7742419e69756506f8041a32b22b89`。
+- `bash Tools/run_tests.sh` 04:01:40 → **completed=85 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.PetList.Table` / `.Reader` 均 `Result={Success}`，`Assertion failed` 0、`Result={Fail}` 0。
+- `bash Tools/log_scan.sh` 04:01:46 → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 177: enforced=57 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 无返工（首次编译/导入/测试全绿）。唯一修正：写测试时 `StarsMatchGrade` 初值误为 137（应为 0）——在编译前自查并改掉。
+- 重启限流：本轮 close 04:00 左右（03:59:50）触发一次；最近 close = 03:09:56 / 03:21:35 / 03:59:50 → 下一次解锁 = 最早 03:09:56 + 60 = **04:09:56**（逐条滑出）。
+
+### 盲区与下一步
+
+- 盲区：`PetList.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `PetList.bin` 0 命中）；其余 42 列（含 5 组三连整数、按 base 恒定的列 4/列 8、c30..c35/c37..c42/c44..c49 等）语义、单位、业务关系全部 `not_interpreted`；`Grade` 与显示名星数 137/138 相等的 1 行例外未解释；`.chx` 55/55 只在研究区 `extracted/Pet` 大小写不敏感存在、`*_die.beff` 27/29（缺 P011/P012）；跨表 PetMergeList 114/114、PetBuffList 平凡对应只作交叉核对；未接任何玩法/UI/宠物系统、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
+- 重启限流：最近 close 记录 03:09:56 / 03:21:35 / 03:59:50 → 下一次解锁 = 最早 03:09:56 + 60 = **04:09:56**（逐条滑出，L174）。
