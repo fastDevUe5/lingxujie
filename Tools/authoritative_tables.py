@@ -1225,6 +1225,107 @@ UNIQUE_ITEM_MIX_NOT_INTERPRETED = (
     "UniqueItemOption/uniqueitemmix), so no consumer is wired to this table",
 )
 
+# --- LXJ-627: UniqueItemOptionList.bin ---------------------------------------
+UNIQUE_ITEM_OPTION_SOURCE = "Resource/UniqueItemOptionList.bin"
+UNIQUE_ITEM_OPTION_ROWS = 411
+UNIQUE_ITEM_OPTION_SOURCE_LINES = 411
+UNIQUE_ITEM_OPTION_SOURCE_FIELDS = 20
+UNIQUE_ITEM_OPTION_TABLE_NAME = "DT_UniqueItemOptionList"
+UNIQUE_ITEM_OPTION_TABLE_PATH = "%s/%s" % (TABLE_DIR, UNIQUE_ITEM_OPTION_TABLE_NAME)
+UNIQUE_ITEM_OPTION_CSV = os.path.join(DATA_DIR, "UniqueItemOptionList.csv")
+UNIQUE_ITEM_OPTION_SCHEMA_PATH = os.path.join(DATA_DIR, "unique_item_option_list_schema.json")
+# Must match FLXJUniqueItemOptionRow in Source/LingXuJie/LXJUniqueItemOptionTable.h.
+# "Name" is the row-name column: the decimal OptionId (e.g. 37500).
+UNIQUE_ITEM_OPTION_CSV_COLUMNS = (
+    "Name", "OptionId", "ModelFile", "WorldModelFile", "Flag1", "Flag2", "MixBaseId",
+    "Value1", "Value2", "Value3", "Value4", "Value5", "Value6", "Value7",
+    "Value8", "Value9", "Value10", "Value11", "Value12", "Value13", "Value14")
+UNIQUE_ITEM_OPTION_ENCODING = "utf-8"
+UNIQUE_ITEM_OPTION_ID_MIN = 37500
+UNIQUE_ITEM_OPTION_ID_MAX = 65168
+UNIQUE_ITEM_OPTION_MODEL_DISTINCT = 47
+UNIQUE_ITEM_OPTION_MODEL_NOFILE = 41
+UNIQUE_ITEM_OPTION_MODEL_SUFFIX_HISTOGRAM = {".MOD": 205, ".chx": 165}
+UNIQUE_ITEM_OPTION_FLAG1_ZERO_ROWS = 147
+UNIQUE_ITEM_OPTION_FLAG2_ZERO_ROWS = 255
+UNIQUE_ITEM_OPTION_FLAG_COMBINATIONS = {(1, 1): 156, (1, 0): 108, (0, 0): 147}
+UNIQUE_ITEM_OPTION_MIX_BASE_NONZERO_ROWS = 72
+UNIQUE_ITEM_OPTION_MIX_BASE_ROWS_EACH = 4
+UNIQUE_ITEM_OPTION_VALUE_RANGES = (
+    (-50, 300), (-50, 150), (0, 25), (-35, 50), (-9, 10), (-6, 7), (-8, 10),
+    (-8, 10), (0, 0), (-35, 50), (-12, 15), (0, 0), (0, 5), (0, 200))
+UNIQUE_ITEM_OPTION_VALUE_ZERO_ROWS = (
+    342, 368, 328, 342, 224, 324, 256, 316, 411, 343, 364, 411, 369, 385)
+UNIQUE_ITEM_OPTION_VALUE_DISTINCT = (17, 14, 6, 14, 14, 12, 14, 19, 1, 14, 13, 1, 6, 12)
+UNIQUE_ITEM_OPTION_ZERO_COLUMNS = (14, 17)
+UNIQUE_ITEM_OPTION_ROW_NONZERO_HISTOGRAM = {1: 104, 2: 132, 3: 109, 4: 54, 5: 12}
+UNIQUE_ITEM_OPTION_FIELDS = (
+    ("OptionId", "line field 0", "measured",
+     "unique primary key, 411 distinct ascending values 37500..65168; row name; 130/411 in "
+     "ItemList; all 378 distinct even item ids of UniqueItemMixList resolve here; semantic "
+     "label NOT interpreted"),
+    ("ModelFile", "line field 1", "measured",
+     "text; 47 distinct values, 'nofile' on 41 rows; suffix histogram .MOD 205 / .chx 165 / "
+     "nofile 41; none of the 46 file names exists anywhere in the client tree; semantic label "
+     "NOT interpreted"),
+    ("WorldModelFile", "line field 2", "measured",
+     "text; 47 distinct values, 'nofile' on 41 rows; equals ModelFile on the 41 nofile rows and "
+     "equals 'w_' + ModelFile[2:] on 369 of the remaining 370 rows (single exception "
+     "'m65166.chx' -> 'w65166.chx'); semantic label NOT interpreted"),
+    ("Flag1", "line field 3", "measured",
+     "integer 0/1 only; 0 on 147 rows, 1 on 264 rows; pairs with Flag2 and MixBaseId; meaning "
+     "NOT interpreted"),
+    ("Flag2", "line field 4", "measured",
+     "integer 0/1 only; 0 on 255 rows, 1 on 156 rows; (Flag1,Flag2) = (1,1) 156, (1,0) 108, "
+     "(0,0) 147, (0,1) never; meaning NOT interpreted"),
+    ("MixBaseId", "line field 5", "measured",
+     "integer; 0 on 339 rows; the 72 non-zero rows carry the 18 UniqueItemMixList BaseItemId "
+     "values, 4 rows each; every non-zero row has Flag1=0 and Flag2=0; meaning NOT interpreted"),
+    ("Value1", "line field 6", "measured",
+     "integer -50..300, 342 zero rows, 17 distinct values; meaning and unit NOT interpreted"),
+    ("Value2", "line field 7", "measured",
+     "integer -50..150, 368 zero rows, 14 distinct values; meaning and unit NOT interpreted"),
+    ("Value3", "line field 8", "measured",
+     "integer 0..25, 328 zero rows, 6 distinct values; meaning and unit NOT interpreted"),
+    ("Value4", "line field 9", "measured",
+     "integer -35..50, 342 zero rows, 14 distinct values; meaning and unit NOT interpreted"),
+    ("Value5", "line field 10", "measured",
+     "integer -9..10, 224 zero rows, 14 distinct values; meaning and unit NOT interpreted"),
+    ("Value6", "line field 11", "measured",
+     "integer -6..7, 324 zero rows, 12 distinct values; meaning and unit NOT interpreted"),
+    ("Value7", "line field 12", "measured",
+     "integer -8..10, 256 zero rows, 14 distinct values; meaning and unit NOT interpreted"),
+    ("Value8", "line field 13", "measured",
+     "integer -8..10, 316 zero rows, 19 distinct values; meaning and unit NOT interpreted"),
+    ("Value9", "line field 14", "measured",
+     "0 on all 411 rows (all-zero column); placeholder or reserved meaning NOT proven"),
+    ("Value10", "line field 15", "measured",
+     "integer -35..50, 343 zero rows, 14 distinct values; meaning and unit NOT interpreted"),
+    ("Value11", "line field 16", "measured",
+     "integer -12..15, 364 zero rows, 13 distinct values; meaning and unit NOT interpreted"),
+    ("Value12", "line field 17", "measured",
+     "0 on all 411 rows (all-zero column); placeholder or reserved meaning NOT proven"),
+    ("Value13", "line field 18", "measured",
+     "integer 0..5, 369 zero rows, 6 distinct values; meaning and unit NOT interpreted"),
+    ("Value14", "line field 19", "measured",
+     "integer 0..200, 385 zero rows, 12 distinct values; meaning and unit NOT interpreted"),
+)
+UNIQUE_ITEM_OPTION_NOT_INTERPRETED = (
+    "the runtime meaning of Flag1, Flag2, MixBaseId and Value1..Value14 is not stated anywhere "
+    "in the source; the column names are descriptive labels only, the measured facts are their "
+    "ranges, zero counts and relations",
+    "columns 14 and 17 are 0 on all 411 rows; whether they are placeholders or reserved fields "
+    "is NOT proven",
+    "the 72 non-zero MixBaseId rows carry the same 18 values as UniqueItemMixList.BaseItemId "
+    "and have Flag1=0 and Flag2=0; the business relation between option rows and mix rows is "
+    "NOT proven",
+    "the ModelFile/WorldModelFile names (.chx/.MOD) are not present anywhere in the client "
+    "tree (0/92 rows); whether they are legacy asset names is NOT proven",
+    "no decompiled source or client binary reference to UniqueItemOptionList was found (client "
+    "and lunaref scan: 0 hits for UniqueItemOptionList/UniqueItemOption/uniqueitemoption), so "
+    "no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -3934,6 +4035,208 @@ def load_unique_item_mix_list():
     return rows, provenance, stats
 
 
+def _is_plain_integer_literal(text):
+    body = text[1:] if text.startswith("-") else text
+    return bool(body) and body.isascii() and body.isdigit()
+
+
+def load_unique_item_option_list(item_ids):
+    """Decode Resource/UniqueItemOptionList.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    411 lines x 20 tab fields, CRLF, no trailing newline, no header or blank line.  Columns 1
+    and 2 are text (ModelFile, WorldModelFile); columns 0 and 3..19 are canonical decimal
+    integers.  Returns [(option_id, model_file, world_model_file, flag1, flag2, mix_base_id,
+    value1, ..., value14), ...] in source order plus provenance and stats.  item_ids is the
+    ItemList ItemId set used for the cross reference (130/411 resolve).
+    """
+    path = os.path.join(STUDY, "client", UNIQUE_ITEM_OPTION_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(UNIQUE_ITEM_OPTION_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, UNIQUE_ITEM_OPTION_ENCODING, exc))
+    if text.encode(UNIQUE_ITEM_OPTION_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical"
+                         % UNIQUE_ITEM_OPTION_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % UNIQUE_ITEM_OPTION_SOURCE)
+    if text.count("\r\n") != UNIQUE_ITEM_OPTION_SOURCE_LINES - 1 or \
+            text.count("\n") != UNIQUE_ITEM_OPTION_SOURCE_LINES - 1 or \
+            text.count("\r") != UNIQUE_ITEM_OPTION_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % UNIQUE_ITEM_OPTION_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != UNIQUE_ITEM_OPTION_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, len(lines),
+                            UNIQUE_ITEM_OPTION_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != UNIQUE_ITEM_OPTION_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, number, len(parts),
+                                UNIQUE_ITEM_OPTION_SOURCE_FIELDS))
+        if any(part == "" for part in parts):
+            raise TableError("%s: line %d has an empty field: %r"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, number, parts))
+        values = []
+        for column in range(UNIQUE_ITEM_OPTION_SOURCE_FIELDS):
+            if column in (1, 2):
+                values.append(parts[column])
+                continue
+            literal = parts[column]
+            if not _is_plain_integer_literal(literal) or str(int(literal)) != literal:
+                raise TableError("%s: line %d field %d is not a canonical integer literal: %r"
+                                 % (UNIQUE_ITEM_OPTION_SOURCE, number, column, literal))
+            values.append(int(literal))
+        rows.append(tuple(values))
+    option_ids = [row[0] for row in rows]
+    if len(set(option_ids)) != UNIQUE_ITEM_OPTION_ROWS:
+        raise TableError("%s: OptionId is not %d distinct values"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, UNIQUE_ITEM_OPTION_ROWS))
+    if option_ids != sorted(option_ids):
+        raise TableError("%s: OptionId is not ascending" % UNIQUE_ITEM_OPTION_SOURCE)
+    if option_ids[0] != UNIQUE_ITEM_OPTION_ID_MIN or \
+            option_ids[-1] != UNIQUE_ITEM_OPTION_ID_MAX:
+        raise TableError("%s: OptionId range %d..%d != measured %d..%d"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, option_ids[0], option_ids[-1],
+                            UNIQUE_ITEM_OPTION_ID_MIN, UNIQUE_ITEM_OPTION_ID_MAX))
+    model_files = [row[1] for row in rows]
+    world_model_files = [row[2] for row in rows]
+    if len(set(model_files)) != UNIQUE_ITEM_OPTION_MODEL_DISTINCT or \
+            len(set(world_model_files)) != UNIQUE_ITEM_OPTION_MODEL_DISTINCT:
+        raise TableError("%s: ModelFile/WorldModelFile are not %d distinct values each"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, UNIQUE_ITEM_OPTION_MODEL_DISTINCT))
+    if model_files.count("nofile") != UNIQUE_ITEM_OPTION_MODEL_NOFILE or \
+            world_model_files.count("nofile") != UNIQUE_ITEM_OPTION_MODEL_NOFILE:
+        raise TableError("%s: ModelFile/WorldModelFile 'nofile' count != %d"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, UNIQUE_ITEM_OPTION_MODEL_NOFILE))
+    suffix_counts = {}
+    for model in model_files:
+        if model == "nofile":
+            continue
+        extension = os.path.splitext(model)[1]
+        suffix_counts[extension] = suffix_counts.get(extension, 0) + 1
+    if suffix_counts != UNIQUE_ITEM_OPTION_MODEL_SUFFIX_HISTOGRAM:
+        raise TableError("%s: ModelFile suffix histogram %r != measured %r"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, suffix_counts,
+                            UNIQUE_ITEM_OPTION_MODEL_SUFFIX_HISTOGRAM))
+    same_nofile = 0
+    rewrite = 0
+    exceptions = []
+    for model, world in zip(model_files, world_model_files):
+        if model == "nofile":
+            if world != "nofile":
+                raise TableError("%s: a 'nofile' ModelFile does not have a 'nofile' "
+                                 "WorldModelFile" % UNIQUE_ITEM_OPTION_SOURCE)
+            same_nofile += 1
+        elif world == "w_" + model[2:]:
+            rewrite += 1
+        else:
+            exceptions.append((model, world))
+    if same_nofile != UNIQUE_ITEM_OPTION_MODEL_NOFILE or rewrite != 369 or \
+            exceptions != [("m65166.chx", "w65166.chx")]:
+        raise TableError("%s: WorldModelFile rewrite pattern changed (nofile %d, rewrite %d, "
+                         "exceptions %r)" % (UNIQUE_ITEM_OPTION_SOURCE, same_nofile, rewrite,
+                                             exceptions))
+    flag1 = [row[3] for row in rows]
+    flag2 = [row[4] for row in rows]
+    if any(value not in (0, 1) for value in flag1) or \
+            any(value not in (0, 1) for value in flag2):
+        raise TableError("%s: Flag1/Flag2 is not 0/1 only" % UNIQUE_ITEM_OPTION_SOURCE)
+    if flag1.count(0) != UNIQUE_ITEM_OPTION_FLAG1_ZERO_ROWS or \
+            flag2.count(0) != UNIQUE_ITEM_OPTION_FLAG2_ZERO_ROWS:
+        raise TableError("%s: Flag1/Flag2 zero counts changed" % UNIQUE_ITEM_OPTION_SOURCE)
+    combinations = {}
+    for first, second in zip(flag1, flag2):
+        combinations[(first, second)] = combinations.get((first, second), 0) + 1
+    if combinations != UNIQUE_ITEM_OPTION_FLAG_COMBINATIONS:
+        raise TableError("%s: (Flag1,Flag2) combinations %r != measured %r"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, combinations,
+                            UNIQUE_ITEM_OPTION_FLAG_COMBINATIONS))
+    mix_bases = {}
+    for row in rows:
+        value = row[5]
+        if value != 0:
+            mix_bases[value] = mix_bases.get(value, 0) + 1
+    if sorted(mix_bases) != list(UNIQUE_ITEM_MIX_BASE_IDS):
+        raise TableError("%s: non-zero MixBaseId set is not the 18 UniqueItemMixList "
+                         "BaseItemId values" % UNIQUE_ITEM_OPTION_SOURCE)
+    if any(count != UNIQUE_ITEM_OPTION_MIX_BASE_ROWS_EACH
+           for count in mix_bases.values()):
+        raise TableError("%s: a MixBaseId value is not on %d rows"
+                         % (UNIQUE_ITEM_OPTION_SOURCE,
+                            UNIQUE_ITEM_OPTION_MIX_BASE_ROWS_EACH))
+    if sum(mix_bases.values()) != UNIQUE_ITEM_OPTION_MIX_BASE_NONZERO_ROWS:
+        raise TableError("%s: MixBaseId non-zero rows != %d"
+                         % (UNIQUE_ITEM_OPTION_SOURCE,
+                            UNIQUE_ITEM_OPTION_MIX_BASE_NONZERO_ROWS))
+    if any(row[3] != 0 or row[4] != 0 for row in rows if row[5] != 0):
+        raise TableError("%s: a non-zero MixBaseId row does not have Flag1=0 Flag2=0"
+                         % UNIQUE_ITEM_OPTION_SOURCE)
+    for offset, (low, high) in enumerate(UNIQUE_ITEM_OPTION_VALUE_RANGES):
+        column = 6 + offset
+        values = [row[column] for row in rows]
+        if (min(values), max(values)) != (low, high):
+            raise TableError("%s: line field %d range %d..%d != measured %d..%d"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, column, min(values), max(values),
+                                low, high))
+        if values.count(0) != UNIQUE_ITEM_OPTION_VALUE_ZERO_ROWS[offset]:
+            raise TableError("%s: line field %d zero count %d != measured %d"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, column, values.count(0),
+                                UNIQUE_ITEM_OPTION_VALUE_ZERO_ROWS[offset]))
+        if len(set(values)) != UNIQUE_ITEM_OPTION_VALUE_DISTINCT[offset]:
+            raise TableError("%s: line field %d distinct count %d != measured %d"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, column, len(set(values)),
+                                UNIQUE_ITEM_OPTION_VALUE_DISTINCT[offset]))
+    for column in UNIQUE_ITEM_OPTION_ZERO_COLUMNS:
+        if any(row[column] != 0 for row in rows):
+            raise TableError("%s: line field %d is not all zero"
+                             % (UNIQUE_ITEM_OPTION_SOURCE, column))
+    row_nonzero = {}
+    for row in rows:
+        count = sum(1 for column in range(6, 20) if row[column] != 0)
+        row_nonzero[count] = row_nonzero.get(count, 0) + 1
+    if row_nonzero != UNIQUE_ITEM_OPTION_ROW_NONZERO_HISTOGRAM:
+        raise TableError("%s: per-row non-zero count histogram %r != measured %r"
+                         % (UNIQUE_ITEM_OPTION_SOURCE, row_nonzero,
+                            UNIQUE_ITEM_OPTION_ROW_NONZERO_HISTOGRAM))
+    mix_rows, _mix_provenance, _mix_stats = load_unique_item_mix_list()
+    mix_ids = sorted(set(value for row in mix_rows
+                         for column, value in enumerate(row) if column % 2 == 0))
+    option_id_set = set(option_ids)
+    item_hits = sum(1 for value in option_ids if value in item_ids)
+    mix_hits = sum(1 for value in mix_ids if value in option_id_set)
+    provenance = {
+        "source": UNIQUE_ITEM_OPTION_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": UNIQUE_ITEM_OPTION_ENCODING,
+        "source_lines": UNIQUE_ITEM_OPTION_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+    }
+    stats = {
+        "item_list_hits": item_hits,
+        "item_list_hits_total": len(option_ids),
+        "mix_even_id_hits": mix_hits,
+        "mix_even_ids": len(mix_ids),
+        "option_ids_in_mix": len([value for value in option_ids if value in set(mix_ids)]),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -4960,6 +5263,132 @@ def render_unique_item_mix_list_schema(unique_item_mixes, provenance, csv_text, 
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_unique_item_option_list_csv(unique_item_options):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(UNIQUE_ITEM_OPTION_CSV_COLUMNS)
+    for row in unique_item_options:
+        # Row name is the decimal OptionId:
+        # LXJUniqueItemOptions::FindByOptionId uses FName("37500").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_unique_item_option_list_schema(unique_item_options, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in UNIQUE_ITEM_OPTION_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    option_ids = [row[0] for row in unique_item_options]
+    model_files = [row[1] for row in unique_item_options]
+    world_files = [row[2] for row in unique_item_options]
+    suffix_histogram = {"nofile": model_files.count("nofile")}
+    for name in model_files:
+        if name == "nofile":
+            continue
+        extension = os.path.splitext(name)[1]
+        suffix_histogram[extension] = suffix_histogram.get(extension, 0) + 1
+    flag_combinations = {}
+    for row in unique_item_options:
+        key = "%d,%d" % (row[3], row[4])
+        flag_combinations[key] = flag_combinations.get(key, 0) + 1
+    mix_bases = sorted(set(row[5] for row in unique_item_options if row[5] != 0))
+    value_names = ["Value%d" % number for number in range(1, 15)]
+    value_ranges = {}
+    value_zero_rows = {}
+    value_distinct = {}
+    for offset, name in enumerate(value_names):
+        column = 6 + offset
+        values = [row[column] for row in unique_item_options]
+        value_ranges[name] = [min(values), max(values)]
+        value_zero_rows[name] = values.count(0)
+        value_distinct[name] = len(set(values))
+    row_nonzero = {}
+    for row in unique_item_options:
+        count = sum(1 for column in range(6, 20) if row[column] != 0)
+        row_nonzero[str(count)] = row_nonzero.get(str(count), 0) + 1
+    schema = {
+        "schema_version": 1,
+        "scope": "unique item option list rows from the fixed CN2025 client (LXJ-627)",
+        "asset_path": UNIQUE_ITEM_OPTION_TABLE_PATH,
+        "csv": "Assets/Data/UniqueItemOptionList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(UNIQUE_ITEM_OPTION_CSV_COLUMNS),
+        "row_name": "decimal OptionId",
+        "source_fields": UNIQUE_ITEM_OPTION_SOURCE_FIELDS,
+        "source_lines": UNIQUE_ITEM_OPTION_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": UNIQUE_ITEM_OPTION_ROWS,
+                          "encoding": UNIQUE_ITEM_OPTION_ENCODING,
+                          "utf8_reencode_identical": True},
+        "rows": len(unique_item_options),
+        "option_id_min": min(option_ids),
+        "option_id_max": max(option_ids),
+        "model_file_distinct": len(set(model_files)),
+        "world_model_file_distinct": len(set(world_files)),
+        "model_file_suffix_histogram": suffix_histogram,
+        "world_model_rewrite_rows": 369,
+        "world_model_rewrite_exception": "m65166.chx -> w65166.chx",
+        "flag_combinations": flag_combinations,
+        "flag1_zero_rows": sum(1 for row in unique_item_options if row[3] == 0),
+        "flag2_zero_rows": sum(1 for row in unique_item_options if row[4] == 0),
+        "mix_base_ids": mix_bases,
+        "mix_base_nonzero_rows": UNIQUE_ITEM_OPTION_MIX_BASE_NONZERO_ROWS,
+        "mix_base_rows_each": UNIQUE_ITEM_OPTION_MIX_BASE_ROWS_EACH,
+        "zero_columns": list(UNIQUE_ITEM_OPTION_ZERO_COLUMNS),
+        "value_ranges": value_ranges,
+        "value_zero_rows": value_zero_rows,
+        "value_distinct": value_distinct,
+        "row_nonzero_histogram": row_nonzero,
+        "item_list_hits": stats["item_list_hits"],
+        "item_list_hits_total": stats["item_list_hits_total"],
+        "mix_cross_reference": {
+            "note": ("all 378 distinct even item ids of UniqueItemMixList.bin (ResultItemId, "
+                     "BaseItemId, Item1Id..Item5Id) resolve in this table's 411 OptionId "
+                     "values; 378/411 OptionId values appear in the mix table"),
+            "mix_even_id_hits": stats["mix_even_id_hits"],
+            "mix_even_ids": stats["mix_even_ids"],
+            "option_ids_in_mix": stats["option_ids_in_mix"],
+        },
+        "rows_detail": [
+            dict([("row", str(row[0])), ("option_id", row[0]),
+                  ("model_file", row[1]), ("world_model_file", row[2]),
+                  ("flag1", row[3]), ("flag2", row[4]), ("mix_base_id", row[5])]
+                 + [("value%d" % (column - 5), row[column]) for column in range(6, 20)])
+            for row in unique_item_options
+        ],
+        "note": ("OptionId/ModelFile/WorldModelFile/Flag1/Flag2/MixBaseId/Value1..Value14 "
+                 "are the client's literal UniqueItemOptionList.bin 20 tab fields (strict "
+                 "UTF-8, 32605 B -> 32591 B, 411 lines x 20 fields, CRLF with no trailing "
+                 "newline, no header or blank line; row name = decimal OptionId); OptionId is "
+                 "37500..65168 with 411 distinct ascending values, ModelFile has 47 distinct "
+                 "values (nofile 41 rows, .MOD 205 rows, .chx 165 rows), WorldModelFile "
+                 "equals 'w_' + ModelFile[2:] on 369 of the 370 non-nofile rows (exception "
+                 "m65166.chx -> w65166.chx), Flag1 is 1 on 264 rows, Flag2 is 1 on 156 rows, "
+                 "MixBaseId is non-zero on 72 rows (18 values x 4 rows, the UniqueItemMixList "
+                 "BaseItemId set), columns 14 and 17 are all zero, and every row has 1..5 "
+                 "non-zero values among Value1..Value14; the column names are descriptive "
+                 "labels only and the runtime meaning is NOT interpreted."),
+        "cross_reference": {
+            "note": ("130/411 OptionId values resolve in ItemList.bin (18075 ids); all 378 "
+                     "distinct even item ids of UniqueItemMixList.bin resolve in this table "
+                     "(411 OptionId values); the 92 ModelFile/WorldModelFile name references "
+                     "resolve in the client tree 0 times (46 distinct .chx/.MOD names); text "
+                     "scan of the client tree and lunaref_utf8 for UniqueItemOptionList/"
+                     "UniqueItemOption/uniqueitemoption returned 0 hits"),
+            "item_list_hits": stats["item_list_hits"],
+            "item_list_hits_total": stats["item_list_hits_total"],
+            "hits": 0,
+            "client_files_scanned": 5110,
+            "client_bytes_scanned": 637058755,
+            "lunaref_files_scanned": 116,
+        },
+        "fields": fields,
+        "not_interpreted": list(UNIQUE_ITEM_OPTION_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4987,7 +5416,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     guild_point_plus_time_schema_text, jobskills, jobskill_provenance,
                     jobskill_csv_text, jobskill_schema_text, unique_item_mixes,
                     unique_item_mix_provenance, unique_item_mix_csv_text,
-                    unique_item_mix_schema_text):
+                    unique_item_mix_schema_text, unique_item_options,
+                    unique_item_option_provenance, unique_item_option_csv_text,
+                    unique_item_option_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -4999,7 +5430,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
                   "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
                   "plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix "
-                  "rows (LXJ-626) from the fixed CN2025 client"),
+                  "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
+                  "CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -5387,6 +5819,31 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "any consumer are NOT proven and the table is not consumed by gameplay."),
             "provenance": unique_item_mix_provenance,
         },
+        "unique_item_option_list": {
+            "asset_path": UNIQUE_ITEM_OPTION_TABLE_PATH,
+            "csv": "Assets/Data/UniqueItemOptionList.csv",
+            "csv_sha256": sha256_bytes(unique_item_option_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/unique_item_option_list_schema.json",
+            "schema_sha256": sha256_bytes(unique_item_option_schema_text.encode("utf-8")),
+            "columns": list(UNIQUE_ITEM_OPTION_CSV_COLUMNS),
+            "rows": len(unique_item_options),
+            "option_id_min": min(row[0] for row in unique_item_options),
+            "option_id_max": max(row[0] for row in unique_item_options),
+            "mix_base_id_nonzero_rows": UNIQUE_ITEM_OPTION_MIX_BASE_NONZERO_ROWS,
+            "note": ("OptionId/ModelFile/WorldModelFile/Flag1/Flag2/MixBaseId/Value1..Value14 "
+                     "are the client's literal UniqueItemOptionList.bin 20 tab fields (strict "
+                     "UTF-8, 411 rows, no header or blank line, CRLF with no trailing newline; "
+                     "row name = decimal OptionId); OptionId is 37500..65168 with 411 distinct "
+                     "ascending values, ModelFile has 47 distinct values (nofile 41 rows), "
+                     "WorldModelFile equals 'w_' + ModelFile[2:] on 369 of 370 non-nofile rows "
+                     "(exception m65166.chx -> w65166.chx), Flag1 is 1 on 264 rows, Flag2 is 1 "
+                     "on 156 rows, MixBaseId is non-zero on 72 rows = 18 UniqueItemMixList "
+                     "BaseItemId values x 4 rows, columns 14 and 17 are all zero, every row "
+                     "has 1..5 non-zero Value1..Value14 fields and all 378 UniqueItemMixList "
+                     "even item ids resolve in this table; the column semantics and any "
+                     "consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": unique_item_option_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -5484,6 +5941,12 @@ def build_outputs():
     unique_item_mix_schema_text = render_unique_item_mix_list_schema(
         unique_item_mixes, unique_item_mix_provenance, unique_item_mix_csv_text,
         unique_item_mix_stats)
+    unique_item_options, unique_item_option_provenance, unique_item_option_stats = (
+        load_unique_item_option_list(set(item_names)))
+    unique_item_option_csv_text = render_unique_item_option_list_csv(unique_item_options)
+    unique_item_option_schema_text = render_unique_item_option_list_schema(
+        unique_item_options, unique_item_option_provenance, unique_item_option_csv_text,
+        unique_item_option_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5512,7 +5975,9 @@ def build_outputs():
                                guild_point_plus_time_schema_text, jobskills,
                                jobskill_provenance, jobskill_csv_text, jobskill_schema_text,
                                unique_item_mixes, unique_item_mix_provenance,
-                               unique_item_mix_csv_text, unique_item_mix_schema_text)
+                               unique_item_mix_csv_text, unique_item_mix_schema_text,
+                               unique_item_options, unique_item_option_provenance,
+                               unique_item_option_csv_text, unique_item_option_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -5554,19 +6019,22 @@ def build_outputs():
         JOBSKILL_SCHEMA_PATH: jobskill_schema_text,
         UNIQUE_ITEM_MIX_CSV: unique_item_mix_csv_text,
         UNIQUE_ITEM_MIX_SCHEMA_PATH: unique_item_mix_schema_text,
+        UNIQUE_ITEM_OPTION_CSV: unique_item_option_csv_text,
+        UNIQUE_ITEM_OPTION_SCHEMA_PATH: unique_item_option_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-            pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes, manifest)
+            pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
+            unique_item_options, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                unique_item_mixes):
+                unique_item_mixes, unique_item_options):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -5574,14 +6042,14 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
-            " job_skill_rows=%d unique_item_mix_list_rows=%d"
+            " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
-               len(unique_item_mixes)))
+               len(unique_item_mixes), len(unique_item_options)))
 
 
 def write_outputs(outputs):
@@ -5596,7 +6064,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
-                  guild_point_plus_time_lists, jobskills, unique_item_mixes):
+                  guild_point_plus_time_lists, jobskills, unique_item_mixes,
+                  unique_item_options):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -5806,11 +6275,24 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         "on %d/%d" % (
             len(unique_item_mixes), min(um_ids), max(um_ids), len(um_bases),
             min(um_sums), um_sum_hits, len(unique_item_mixes)))
+    uo_ids = [row[0] for row in unique_item_options]
+    uo_models = [row[1] for row in unique_item_options]
+    uo_flag1 = [row[3] for row in unique_item_options]
+    uo_flag2 = [row[4] for row in unique_item_options]
+    uo_mix = [row[5] for row in unique_item_options if row[5] != 0]
+    uo_zero_columns = [column for column in range(1, UNIQUE_ITEM_OPTION_SOURCE_FIELDS)
+                       if all(row[column] == 0 for row in unique_item_options)]
+    log("UniqueItemOptionList : %d rows, OptionId %d..%d, ModelFile %d distinct (nofile %d), "
+        "Flag1 0/%d 1/%d, Flag2 0/%d 1/%d, MixBaseId nonzero %d/%d (%d distinct), zero columns %s"
+        % (len(unique_item_options), min(uo_ids), max(uo_ids), len(set(uo_models)),
+           uo_models.count("nofile"), uo_flag1.count(0), uo_flag1.count(1),
+           uo_flag2.count(0), uo_flag2.count(1), len(uo_mix), len(unique_item_options),
+           len(set(uo_mix)), "/".join(str(column) for column in uo_zero_columns)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                    unique_item_mixes))
+                    unique_item_mixes, unique_item_options))
     return 0
 
 
@@ -6293,37 +6775,62 @@ def import_unique_item_mix_table():
     return 0
 
 
+def import_unique_item_option_table():
+    struct = unreal.LXJUniqueItemOptionRow.static_struct()
+    row_names, error = _fill_table(UNIQUE_ITEM_OPTION_TABLE_NAME, UNIQUE_ITEM_OPTION_CSV,
+                                   struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != UNIQUE_ITEM_OPTION_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (UNIQUE_ITEM_OPTION_TABLE_PATH, len(row_names), UNIQUE_ITEM_OPTION_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("37500", "37505", "37513", "37517", "37521", "65166", "65168"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (UNIQUE_ITEM_OPTION_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (UNIQUE_ITEM_OPTION_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-     _manifest) = build_outputs()
+     unique_item_options, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                             unique_item_mixes)
+                             unique_item_mixes, unique_item_options)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
-                    jobskills, unique_item_mixes))
+                    jobskills, unique_item_mixes, unique_item_options))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s and %s"
+            "%s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
-               UNIQUE_ITEM_MIX_TABLE_PATH))
+               UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -6382,7 +6889,10 @@ def main(argv):
     code = import_job_skill_table()
     if code:
         return code
-    return import_unique_item_mix_table()
+    code = import_unique_item_mix_table()
+    if code:
+        return code
+    return import_unique_item_option_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

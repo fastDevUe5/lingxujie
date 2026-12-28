@@ -556,7 +556,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [
@@ -915,5 +915,52 @@
   "rows": 126,
   "schema": "Assets/Data/unique_item_mix_list_schema.json",
   "schema_sha256": "2907aa554f4b2ca21db67f76ab87499096e0c72fab5fffdd4f4727a1da951e7e"
+ },
+ "unique_item_option_list": {
+  "asset_path": "/Game/Data/DT_UniqueItemOptionList",
+  "columns": [
+   "Name",
+   "OptionId",
+   "ModelFile",
+   "WorldModelFile",
+   "Flag1",
+   "Flag2",
+   "MixBaseId",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4",
+   "Value5",
+   "Value6",
+   "Value7",
+   "Value8",
+   "Value9",
+   "Value10",
+   "Value11",
+   "Value12",
+   "Value13",
+   "Value14"
+  ],
+  "csv": "Assets/Data/UniqueItemOptionList.csv",
+  "csv_sha256": "57cfcb4946023af495d2c295ca767601efa284ac0634da1aaddfa528696fa065",
+  "mix_base_id_nonzero_rows": 72,
+  "note": "OptionId/ModelFile/WorldModelFile/Flag1/Flag2/MixBaseId/Value1..Value14 are the client's literal UniqueItemOptionList.bin 20 tab fields (strict UTF-8, 411 rows, no header or blank line, CRLF with no trailing newline; row name = decimal OptionId); OptionId is 37500..65168 with 411 distinct ascending values, ModelFile has 47 distinct values (nofile 41 rows), WorldModelFile equals 'w_' + ModelFile[2:] on 369 of 370 non-nofile rows (exception m65166.chx -> w65166.chx), Flag1 is 1 on 264 rows, Flag2 is 1 on 156 rows, MixBaseId is non-zero on 72 rows = 18 UniqueItemMixList BaseItemId values x 4 rows, columns 14 and 17 are all zero, every row has 1..5 non-zero Value1..Value14 fields and all 378 UniqueItemMixList even item ids resolve in this table; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "option_id_max": 65168,
+  "option_id_min": 37500,
+  "provenance": {
+   "decoded_bytes": 32591,
+   "decoded_sha256": "052dec8b72c77144c21988906d3aaadb5550171ea2ed340f2463869d5b7fb6a1",
+   "encoding": "utf-8",
+   "line_ending": "CRLF",
+   "source": "Resource/UniqueItemOptionList.bin",
+   "source_lines": 411,
+   "source_sha256": "d30b241ef566306e1e5cb0e06f0ddde90791cf8aee73f436463ab2850da8706c",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 411,
+  "schema": "Assets/Data/unique_item_option_list_schema.json",
+  "schema_sha256": "5e75b7be3adde1ec5cb36156c32532b7f333e9d2cdfd237f846f4490248bff2d"
  }
 }

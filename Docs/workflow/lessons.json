@@ -2406,5 +2406,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L173",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "新增权威表测试的锚点行数组必须从 CSV 行逐字段生成，手抄多列零值会对不齐列",
+    "evidence": "LXJ-627 首轮 bash Tools/run_tests.sh -> completed=65 failed=1；Saved/Logs/tests.log: Expected 'row 65168 Value12' to be 3, but it was 0 / Expected 'row 65168 Value13' to be 0, but it was 3 [LXJUniqueItemOptionTests.cpp(78)/(79)]；CSV 全 21 字段行 65168 为 65168,65168,m_kwon_v3_bless_L.chx,w_kwon_v3_bless_L.chx,0,0,0,0,0,10,0,9,6,5,0,0,0,0,0,3,0（0 基：fields[18]=Value12=0、fields[19]=Value13=3）",
+    "rule": "为每个锚点行写 C++ 期望数组前，用 py -X utf8 -c 直接打印 CSV 的 Name + 全部字段（逗号分隔，带下标）再复制；不要肉眼数零值",
+    "check": "py -X utf8 -c 从 Assets/Data/UniqueItemOptionList.csv 读 65168 行并断言 fields[18]==0 且 fields[19]==3；bash Tools/run_tests.sh -> completed=65 failed=0 / ALL TESTS PASSED",
+    "repro": "bash Tools/run_tests.sh（首轮 65/1 记录：Saved/Logs/tests.log 里 65168 Value12/Value13 两行 Error）",
+    "second_check": "Select-String Saved/Logs/tests.log 'Assertion failed|Fatal error' -> 0 行；Select-String 'UniqueItemOption.(Table|Reader)' -> Result={Success}",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

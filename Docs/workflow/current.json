@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: UniqueItemMixList.bin -> DT_UniqueItemMixList (126 rows x 14 fields, strict UTF-8 CRLF x 125, no trailing newline: ResultItemId 37500..65095 ascending 126 distinct, ResultCount/BaseCount 1, BaseItemId 18 values each 7 rows, Item1Id == ResultItemId + 1 126/126, counts sum 102 on 126/126, no consumer source, not_interpreted)",
+  "status": "in_progress",
+  "phase": "data_tables: UniqueItemOptionList.bin -> DT_UniqueItemOptionList (411 rows x 20 fields, strict UTF-8 CRLF x 410, no trailing newline: OptionId 37500..65168 ascending 411 distinct, ModelFile 47 distinct with nofile 41 (col2 == w_ + col1[2:] on 369 rows, 1 exception m65166.chx), Flag1 0/1 147/264, Flag2 0/255 1/156, MixBaseId 0 on 339 rows and 18 mix base ids on 4 rows each, Value1..Value14 ranges/zero columns 14/17, no consumer source, not_interpreted)",
   "last_completed": {
     "id": "LXJ-626",
     "file": "Docs/tasks/LXJ-626-unique-item-mix.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十张权威表 client/Resource/UniqueItemMixList.bin（CMHFile base 20040308，simple，源 7698 B -> 解码 7684 B，严格 UTF-8 重编码逐字节相等，126 行 x 14 个十进制 tab 字段、CRLF x 125 无尾换行、无表头/空行/注释；源 sha256 fee994111a093f640a300813fbd3a681efb9a18e73b96b8aa19fde37775df3df、解码 sha256 41e3abeeb9fc616c76216580e3b4d3d13692db57c690784db88f8125bc2d4e44）：ResultItemId 126 个互异 37500..65095 升序；ResultCount 与 BaseCount 恒 1；BaseItemId 18 个值各 7 行；Item1Id == ResultItemId + 1 126/126；7 个计数字段每行和恒 102；Item2Id..Item5Id 各 72 个不同值；7 个 id 列 126/126 命中 UniqueItemOptionList.bin 的 411 个 id（交叉引用非业务证明）。冻结产物 Assets/Data/UniqueItemMixList.csv（8462 B，列 Name,ResultItemId,ResultCount,BaseItemId,BaseCount,Item1Id,Item1Count,Item2Id,Item2Count,Item3Id,Item3Count,Item4Id,Item4Count,Item5Id,Item5Count，行名=十进制 ResultItemId）、Assets/Data/unique_item_mix_list_schema.json（50470 B，15 列证据 + 126 行明细 + 计数直方图 + not_interpreted）、Assets/Data/authoritative_manifest.json 新增 unique_item_mix_list 段（32120 B）；导入官方 UDataTable /Game/Data/DT_UniqueItemMixList（FLXJUniqueItemMixRow : FTableRowBase，14 个 int32 字段）；新增只读 LXJUniqueItemMixes::All()（按 ResultItemId 升序 126 条）/FindByResultItemId(int32)，缺表只报一次错误；测试 63/63（新增 LingXuJie.UniqueItemMix.Table/.Reader 均 Success）。未接任何玩法/UI/经济/合成系统；14 列运行时含义/单位/消费方未证（not_interpreted）。",
     "verified": "py Tools/authoritative_tables.py --check -> UniqueItemMixList : 126 rows, ResultItemId 37500..65095, BaseItemId 18 distinct, counts sum 102 on 126/126 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126；窗口 23:08:37 到点后 py Tools/editor_restart.py --action close --reason \"LXJ-626 class layout: new FLXJUniqueItemMixRow USTRUCT for DT_UniqueItemMixList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（23:09:06）-> EditorGuard.ps1 -Action restart（23:09:23 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 二十张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_UniqueItemMixList rows=126）；bash Tools/run_tests.sh -> completed=63 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 UniqueItemMix.Table/.Reader 均 Result={Success}）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-627",
+    "file": "Docs/tasks/LXJ-627-unique-item-option-list.md",
+    "objective": "把 client/Resource/UniqueItemOptionList.bin（411 行 × 20 字段，UTF-8，base 20040308 simple）解码冻结为 Assets/Data/UniqueItemOptionList.csv + unique_item_option_list_schema.json，导入 /Game/Data/DT_UniqueItemOptionList（FLXJUniqueItemOptionRow），并提供只读 LXJUniqueItemOptions::All() / FindByOptionId()；不接玩法，列语义只登记 not_interpreted。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
