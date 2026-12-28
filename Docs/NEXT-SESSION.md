@@ -19696,3 +19696,45 @@ bash Tools/run_tests.sh
 - `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27 行、`JobSkillList.bin` 2×44、`Jobskill.bin` 13×14、`SkillAreaList.bin` 3 行、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系待证；`#MAPEFFECT`/`#EFFECT` 的 `.chx` 路径待查明。
 - 玩法接入：把 `DT_PreLoad`（每图预载怪物种类）与 `DT_Skill`/`DT_Item`/`DT_Monster`/`DT_MonsterInMap` 接到原型生成/技能栏/HUD（需另开卡，先立证据）。
 - `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。
+
+## 655. LXJ-613 完成：JobSkillList.bin -> DT_JobSkillList（2 行；84/84 技能命中 SkillList，测试 37/37）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-613-job-skill-list.md`（data_tables，基线 `6b2463b`，状态 done）；报告 `Docs/reports/LXJ-613-job-skill-list.md`；工作提交 `76eda23`。
+- 源：固定 CN2025 客户端 `client/Resource/JobSkillList.bin`（CMHFile base `20150413`，AES-256-ECB 零密钥，源 462 B sha256 `7110084e…2af2fc808`，解码 443 B sha256 `787e07dc…33ee52e5`），严格 UTF-8，2 行、无表头，每行 `#KEYWORD<TAB>count<TAB>id…`：`#HWAKUNG` 42 个技能 id（1204…5058）、`#GEUKMA` 42 个技能 id（1205…5059）。**84 个 id / 84 个不同 / `1204..5059` / 两行互不相交 / 84/84 命中 `SkillList.bin`（`Assets/Data/Skill.csv`，1907 行）**。没有读取方源码（`lunaref_utf8` 里 `JobSkill` 只作 UI 对话框名 `WT_JOBSKILL_DLG`/`cJobSkillDlg`）→ keyword 语义未证，只按字面落表。
+- 工具：`Tools/authoritative_tables.py` 新增 `JOB_SKILL_*` 常量（`JOB_SKILL_SOURCE = "Resource/JobSkillList.bin"`，即 `client/Resource/JobSkillList.bin`）、`load_job_skill_list(skill_ids)`（严格 UTF-8 + 2 行断言 + `#NAME` keyword 断言 + `SkillCount==`id 数 + 行内无重复 + 全部命中 SkillList + 总计/去重/范围/顺序断言）、`render_job_skill_list_csv`、`render_job_skill_list_schema`（3 列证据 + 2 行明细 + `not_interpreted`）、`import_job_skill_list_table()`；`render_manifest` 加 `job_skill_list` 段；`status_line` 加 `job_skill_list_rows=2`；`check_outputs` 加 `JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)`；`main` 接入七表。既有六表输出不变。
+- 数据：`Assets/Data/JobSkillList.csv`（表头 `Name,Keyword,SkillCount,SkillIds`，行名 = 去掉 `#` 的 keyword `HWAKUNG`/`GEUKMA`，2 行，491 B，sha256 `004bad97…b49b`）、`Assets/Data/job_skill_list_schema.json`（2681 B，sha256 `8c03a477…a9eaa8`）、`Assets/Data/authoritative_manifest.json` 的 `job_skill_list` 段（7654 B，sha256 `908cb6ba…e44cdb`）。
+- 资产：`Content/Data/DT_JobSkillList.uasset`（2,978 B，16:53:26，不在 git，由 `uepy.sh` 重建）；行类型 `FLXJJobSkillListRow : FTableRowBase`（`Source/LingXuJie/LXJJobSkillListTable.h`）。
+- C++：新增 `Source/LingXuJie/LXJJobSkillListTable.h`（`FString Keyword` + `int32 SkillCount` + `FString SkillIds`）、`Source/LingXuJie/LXJJobSkillList.h/.cpp`（`FLXJJobSkillListDef {FString Keyword; int32 SkillCount; TArray<int32> SkillIds;}`；`LXJJobSkillList::All()` 按 keyword 升序（`#GEUKMA`、`#HWAKUNG`）、`FindKeyword(const FString&)` 可省 `#` 且忽略大小写；weak cache 懒加载 `/Game/Data/DT_JobSkillList.DT_JobSkillList`，缺表只报一次 `LogTemp Error`；`ParseIntoArray(" ")` + `Atoi`；匿名命名空间 `GetJobSkillListTable`/`MakeJobSkillListDef`/`BuildJobSkillListCatalog`/`JobSkillListCatalog`/`NormalizeJobSkillKeyword`，避开 unity build 同名坑 L168）、`Source/LingXuJie/Private/Tests/LXJJobSkillListTests.cpp`（`LingXuJie.JobSkillList.Table`：2 行 + 2 锚点行逐字段 + 全表行名 = 去 `#` keyword + 总数 84；`LingXuJie.JobSkillList.Reader`：`All()` 2 且 `[0] #GEUKMA`/`[1] #HWAKUNG`、`FindKeyword("#HWAKUNG")`/`"HWAKUNG"`/`"hwakung"` 同一行且首尾 1204/5058、`"#GEUKMA"` 首尾 1205/5059、84 个 id 全被 `LXJSkills::FindSkill` 解析、未知/空 keyword 为 `nullptr`）。
+- 未改原型玩法数值/关卡/HUD；该表未被任何玩法读取。`Docs/AUTHORITATIVE-TABLES.md` 已同步（七张表、新段、候选表行、覆盖/盲区 ⑰⑱⑲）。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_PreLoad rows=15
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_JobSkillList rows=2
+
+bash Tools/run_tests.sh
+# completed=37 failed=0 / ALL TESTS PASSED
+```
+
+- 类布局变化（新 `FLXJJobSkillListRow` USTRUCT）走真实链接：60 分钟重启限额（15:51:44 LXJ-610、16:04:20 LXJ-611、16:35:57 LXJ-612）到 16:51:44 解冻 → 16:51:58 `py Tools/editor_restart.py --action close --reason "LXJ-613 class layout: new FLXJJobSkillListRow USTRUCT for DT_JobSkillList"` 成功 → `bash Tools/build_all.sh --skip-level` **Result: Succeeded**（16:52:20，module 16:52:19）→ `EditorGuard.ps1 -Action restart`（MCP 8000 16:52:41 就绪）+ `SetupLayout.ps1`（16:53:15 healthy）→ `uepy.sh` 七条 import PASS（16:53:26）→ `run_tests.sh` completed=37 failed=0、`[16:53:52] ALL TESTS PASSED`（新增两条均 Success：`LingXuJie.JobSkillList.Table`/`LingXuJie.JobSkillList.Reader`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: 0 workflow problem(s)` + `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 证据覆盖：容器解码（base 20150413，AES-256-ECB 零密钥）+ 2 行严格 UTF-8 断言 + keyword/count/id 逐行断言 + 84/84 命中 `SkillList.bin` + `DT_JobSkillList` 资产 2 行与锚点行逐值 + `LXJJobSkillList` 读表/查找/与 `LXJSkills` 联合解析。盲区：`#HWAKUNG`/`#GEUKMA` 的玩法语义未证（无读取方源码）；行内 42 个 id 列出顺序是否含含义未证（输出保持客户端顺序）；该表未接入任何玩法；未 Shipping 打包、未 PIE 截图（本卡无视觉改动）。
+
+### 下一步
+
+- `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27×21、`Jobskill.bin` 13×14、`skillTree.bin` 30 行、`SkillAreaList.bin` 3 行 `.bsad`、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系、`SkillOptionList` 与 `10800..10826` 的关系待证。
+- 玩法接入：把 `DT_JobSkillList`/`DT_PreLoad`/`DT_Skill`/`DT_Item`/`DT_Monster`/`DT_MonsterInMap` 接到原型技能栏/成长/怪物投放/HUD（需另开卡，先立证据）。
+- `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。

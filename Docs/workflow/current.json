@@ -2,28 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: JobSkillList -> DT_JobSkillList (2 keyword groups x 42 skill ids, all 84 resolve in SkillList)",
+  "status": "done",
+  "phase": "data_tables: JobSkillList.bin -> DT_JobSkillList (2 keyword groups #HWAKUNG/#GEUKMA, 84 skill ids)",
   "last_completed": {
-    "id": "LXJ-612",
-    "file": "Docs/tasks/LXJ-612-preload-table.md",
-    "commit": "a6ad550",
-    "summary": "接入第六张权威表 Client/PreLoadData.bin（CMHFile base 20040308，CP949，26 行）的 15 行 #MAPNUM -> Assets/Data/PreLoad.csv + preload_schema.json（3 列证据 + effects 台账）+ /Game/Data/DT_PreLoad（15 行，FLXJPreLoadRow）；新增 LXJPreLoad::All()/FindMap(int32)（MonsterIds 解析为 TArray<int32>）；179 个怪物引用 179/179 命中 MonsterList；#MAPEFFECT/#EFFECT 只入台账、不进表不进玩法；未改原型玩法/关卡/HUD；测试 35/35（新增 2 条）。",
-    "verified": "py Tools/authoritative_tables.py --check -> PreLoad : 15 rows, MapId 6..65, monster refs 179/179 (distinct 33)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15；bash Tools/uepy.sh Tools/authoritative_tables.py -> 六条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_PreLoad rows=15）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=35 failed=0 ALL TESTS PASSED（新增 LingXuJie.PreLoad.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-613",
     "file": "Docs/tasks/LXJ-613-job-skill-list.md",
-    "objective": "把 client/Resource/JobSkillList.bin（base 20150413 AES 零密钥，443 B UTF-8，2 行 #HWAKUNG/#GEUKMA 各 42 个技能 id）冻结为 Assets/Data/JobSkillList.csv + job_skill_list_schema.json，导入 /Game/Data/DT_JobSkillList（FLXJJobSkillListRow：Keyword/SkillCount/SkillIds），加只读 C++ LXJJobSkillList::All()/FindKeyword() 与 2 条测试，验收 PASS 并交接。"
+    "commit": "76eda23",
+    "summary": "接入第七张权威表 Resource/JobSkillList.bin（CMHFile base 20150413，AES-256-ECB 零密钥，严格 UTF-8，2 行）-> Assets/Data/JobSkillList.csv + job_skill_list_schema.json（3 列证据 + 2 行明细 + not_interpreted）+ /Game/Data/DT_JobSkillList（2 行，FLXJJobSkillListRow）；新增 LXJJobSkillList::All()/FindKeyword(const FString&)；84 个技能 id / 84 个不同 / 1204..5059 / 84/84 命中 SkillList; keyword 语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 37/37（新增 2 条）。",
+    "verified": "py Tools/authoritative_tables.py --check -> JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2；bash Tools/uepy.sh Tools/authoritative_tables.py -> 七条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_JobSkillList rows=2）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=37 failed=0 ALL TESTS PASSED（新增 LingXuJie.JobSkillList.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27 行）、JobSkillList.bin（2x44，#HWAKUNG/#GEUKMA 42 个 id）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、TitanRule.bin（14 行）等"
-    },
-    {
-      "scope": "data_tables",
-      "reason": "PreLoadData 的 #MAPEFFECT（地图 72，9 项 eff_boss01_*.chx）与 #EFFECT（10 行全局 .chx）只入 ledger；.chx 在 client/Resource/EffectScript（只存 .beff）找不到，原因待查明，语义仅 named"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27×21）、Jobskill.bin（13×14）、skillTree.bin（30 行）、SkillAreaList.bin（3 行 .bsad）、TitanRule.bin（14 行）等"
     },
     {
       "scope": "data_tables",
@@ -35,7 +27,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把 DT_PreLoad（每图预载怪物种类，非刷新表）与 DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型投放/技能栏/HUD 需另开卡并先立证据"
+      "reason": "把 DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型技能栏/成长/怪物投放/HUD 需另开卡并先立证据"
     },
     {
       "scope": "verification",
@@ -43,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（16:36:20 重启，16:36:36 MCP 8000 就绪，pid 18588，已套用 SetupLayout）；本轮只做权威表数据层（PreLoadData -> DT_PreLoad），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（16:52:41 重启，MCP 8000 16:52:41 就绪，SetupLayout 已套用，16:53:15 healthy）；本轮只做权威表数据层（JobSkillList.bin -> DT_JobSkillList），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }
