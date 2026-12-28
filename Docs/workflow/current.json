@@ -2,24 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: PetList.bin -> DT_PetList (LXJ-637): 138 rows x 51 tab tokens (EntryId 1..138 ascending, row name = decimal EntryId; DisplayName 138 distinct, 96 with star suffix; Grade 0:6/1:18/2..7:19; star count == Grade 137/138, only EntryId 8 exception; ChxName1 23 base groups, union 55 .chx; DieEffect1 11 distinct, union 29 *_die.beff; CRLF x 137 no trailing newline; GBK strict; XREF 0 hits over 5141 files / 674031328 B, not_interpreted)",
+  "status": "in_progress",
+  "phase": "data_tables: AvatarEquip.bin -> DT_AvatarEquip (LXJ-638): 1745 rows x 26 tab integer tokens (ItemId 51107..65334, row name = decimal ItemId; ItemList 1745/1745; Value1 0:47/1:47/2:1651; Value2 16 distinct; Value11..13 constant 1; Value15 0:356/1:1383/3:6; Value5==0 only 65173; CRLF x 1744 no trailing newline; UTF-8/ASCII; XREF 0 hits over 5139 files / 628370016 B, not_interpreted)",
   "last_completed": {
     "id": "LXJ-637",
     "file": "Docs/tasks/LXJ-637-pet-list.md",
     "commit": "8039368e",
-    "summary": "接入第三十一张权威表 client/Resource/PetList.bin（CMHFile base 20230131，aes-256-ecb-zero-key，源 31550 B -> 解码 31530 B，严格 GBK 重编码逐字节相等；sha_src 7a17bbc3921258f5c95327255a34fbf111f724183718b0bbadc9b22a0380ce22，sha_dec 5efb448d7e0f927d679d169039905cf947ed6cef4184d852c40a1ef8b353e96e）→ DT_PetList：138 行 x 51 个 tab 分隔 token（CRLF x 137，无尾换行，无表头无计数行）。按 MonsterList 宽表先例只暴露 9 个有证据列：EntryId 1..138 连续升序（行名 = 十进制 EntryId）、DisplayName（138 互异，96 行带 (★…) 后缀）、Grade（直方图 0:6 / 1:18 / 2..7:19；星数 == Grade 137/138，唯一例外第 8 行 妮娜猫(★) Grade 0）、ChxName1..3（每列 23 互异、并集 55 .chx；按 ChxName1 分组 23 组：1 行×4、7 行×18、8 行×1）、DieEffect1..3（每列 11 互异、并集 29 *_die.beff）；9 锚点行 1/2/3/8/11/13/16/96/138；其余 42 列只进 column_ledger。磁盘核对：extracted/Pet 下 .chx 大小写不敏感 55/55（目录共 61 个，精确大小写 1/55），client/Resource/EffectScript 下 *_die.beff 27/29（缺 P011_die.beff、P012_die.beff）。管线：Tools/authoritative_tables.py 新增 PET_LIST_* 常量 + load_pet_list + render_pet_list_csv + render_pet_list_schema + manifest pet_list 段 + build_outputs/status_line/check_outputs/import_pet_list_table/main。产物：Assets/Data/PetList.csv（15582 B，sha256 3db0ae016dbd1f3f93605e44d8004fda26f72e3d82203dcf3c265cb5a48aba11）、pet_list_schema.json（55361 B，sha256 b5c886ac5ae9107eeb47e214428103e8ab6599f1529a8662fc0a109bb9327f08）、authoritative_manifest.json（54361 B，sha256 dbb56dda9c22bd02e111712638d577c16d4dcb3ad18e624f2990e3415aba28db）。C++：LXJPetListTable.h（FLXJPetListRow：EntryId/DisplayName/Grade/ChxName1/ChxName2/ChxName3/DieEffect1/DieEffect2/DieEffect3 9 个 UPROPERTY）、LXJPetList.h/.cpp（LXJPetLists::All() 按 EntryId 升序 / FindByEntryId(int32)；weak cache，缺表报一次 Error）、Private/Tests/LXJPetListTests.cpp（LingXuJie.PetList.Table/.Reader）。文档：Docs/AUTHORITATIVE-TABLES.md（已接入三十一张，覆盖/盲区 (127)-(134)）、Docs/reports/LXJ-637-pet-list.md。",
-    "verified": "py Tools/authoritative_tables.py --check -> PetList : 138 rows, EntryId 1..138, 23 base groups, 55 chx names, 29 die effects, Grade 0:6/1:18/2:19/3:19/4:19/5:19/6:19/7:19 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... suryun_level_change_rows=96 pet_merge_list_rows=114 pet_list_rows=138；03:59:50 editor_restart.py --action close reason \"LXJ-637 class layout: new FLXJPetListRow USTRUCT for DT_PetList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded (04:00:09, exit 0, module 04:00:08) -> Tools\\EditorGuard.ps1 -Action restart (04:00:26 MCP server is listening on 127.0.0.1:8000) -> Tools\\SetupLayout.ps1 (04:00:58 layout applied) -> bash Tools/uepy.sh Tools/authoritative_tables.py 04:01:12 -> 31/31 AUTHORITATIVE_TABLE_IMPORT: PASS (incl. table=/Game/Data/DT_PetList rows=138; Content/Data/DT_PetList.uasset 55989 B sha256 45230aff09dd46ba6cfc6297954c9f91ed7742419e69756506f8041a32b22b89) -> bash Tools/run_tests.sh 04:01:40 -> completed=85 failed=0 / ALL TESTS PASSED (tests.log LingXuJie.PetList.Table and .Reader both Result={Success}, 0 Assertion failed/Result={Fail})；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (lessons 177: enforced=57, documented=120, debt=0)；py Tools/preflight.py -> PREFLIGHT: ready。"
+    "summary": "接入第三十一张权威表 client/Resource/PetList.bin -> DT_PetList：138 行 x 51 token (GBK, CRLF x 137)，暴露 9 个有证据列 + 锚点行 + 2 测试；指针提交 938d8707，NEXT-SESSION 第 679 节。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (pet_list_rows=138)；uepy 31/31 PASS incl. DT_PetList rows=138；run_tests completed=85 failed=0；log_scan RESULT: 0；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-638",
+    "file": "Docs/tasks/LXJ-638-avatar-equip.md",
+    "objective": "接入 AvatarEquip.bin -> DT_AvatarEquip：工具已 PASS（avatar_equip_rows=1745）；C++ 已写（LXJAvatarEquipTable.h、LXJAvatarEquip.h/.cpp、Private/Tests/LXJAvatarEquipTests.cpp）；待等重启限流解锁（04:09:56）后 close → build_all --skip-level → EditorGuard restart → SetupLayout → uepy 导入（DT_AvatarEquip rows=1745）→ run_tests 87/0 → log_scan → 文档/门禁/提交/handoff/Timeline。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "同批已探测小表：TitanBreakList.bin（1 行 `100`，带尾 CRLF，源 19 B -> 解码 5 B，sha_src 0755260674b32dfbbdc43b0a5c1d12c0f8c25e35a6cd33a32e402992bbf1a949，sha_dec 90b53df56816c127246136d4403aba3b26cec599b2b950fb2ba78d6c1fb4e6bf，XREF 0 命中）"
-    },
-    {
-      "scope": "data_tables",
-      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）未接入；ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、tacticstartinfo.bin（17x20）、AvatarEquip.bin（1745x26）等已解码表逐张开卡"
+      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）未接入；TitanBreakList.bin（1 行 `100`，带尾 CRLF，XREF 0 命中）；ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、tacticstartinfo.bin（17x20）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -27,7 +27,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把三十一张 DT_* 表接回原型玩法需另开卡并先立证据；当前只做只读访问层"
+      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立证据；当前只做只读访问层"
     },
     {
       "scope": "verification",
@@ -35,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin、FlagNpcInfo.bin 或 AvatarEquip.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 03:09:56 / 03:21:35 / 03:59:50 → 下一次解锁 = 最早一条 03:09:56 + 60 = 04:09:56（逐条滑出，不是最后一条 +60）；测试断言语义必须先用探针实测核对（L177）；Suryundata.bin 为 blocked（unknown_aes_key_version_15042016）。"
+  "owner_instruction": "进行中任务 LXJ-638（Docs/tasks/LXJ-638-avatar-equip.md）：工具与 C++ 已写完，下一步等重启限流解锁（最早 close 03:09:56 + 60 = 04:09:56，先 py Tools/editor_restart.py --status 确认）后关编辑器重编、重启编辑器、uepy 导入 DT_AvatarEquip、跑测试（期望 87/0）、收尾提交。只做权威表数据层，不改原型玩法数值/关卡/HUD。"
 }

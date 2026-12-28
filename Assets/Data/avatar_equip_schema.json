@@ -1,0 +1,654 @@
+{
+ "anchor_rows": [
+  {
+   "row": "51107",
+   "values": [
+    51107,
+    2,
+    17,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "51178",
+   "values": [
+    51178,
+    2,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "51184",
+   "values": [
+    51184,
+    0,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "51185",
+   "values": [
+    51185,
+    1,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "52258",
+   "values": [
+    52258,
+    2,
+    8,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "61246",
+   "values": [
+    61246,
+    2,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "63344",
+   "values": [
+    63344,
+    2,
+    3,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "row": "65334",
+   "values": [
+    65334,
+    2,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ ],
+ "asset_path": "/Game/Data/DT_AvatarEquip",
+ "c05_zero_item_ids": [
+  65173
+ ],
+ "c15_triple_item_ids": [
+  51178,
+  59617,
+  61326,
+  61366,
+  61370,
+  61444
+ ],
+ "candidate_columns": {
+  "ItemList columns": "no column of AvatarEquip.bin reproduces an ItemList.bin field over all 1745 rows (best measured match: column 2 vs ItemList column 30 on 359/1745) - no relation claimed",
+  "Value1": "column 1 histogram 0:47/1:47/2:1651; rows with Value1=0 carry \u7537 in the ItemList DisplayName on 45/47 rows (the other 2 are NOT_TRANSLATED) and rows with Value1=1 carry \u5973 on 45/47 rows (2 NOT_TRANSLATED); 1637/1651 Value1=2 rows have no gender token - a candidate gender selector; NOT interpreted",
+  "Value11,Value12,Value13": "columns 11/12/13 are constant 1 on all 1745 rows",
+  "Value15": "column 15 is 0:356/1:1383/3:6; the value 3 appears only on ItemId 51178, 59617, 61326, 61366, 61370, 61444",
+  "Value2": "column 2 has 16 distinct values 0..22 (0:360/1:155/2:1/3:109/4:33/6:473/7:19/8:118/9:25/10:259/17..21:32 each/22:33) - a candidate equipment slot/category code; NOT interpreted"
+ },
+ "constant_columns": [
+  "Value11",
+  "Value12",
+  "Value13"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "hits": 0,
+  "item_list_hits": "1745/1745",
+  "note": "Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, files <= 8 MiB) for AvatarEquip / AvatarEquip.bin / DT_AvatarEquip returned 0 hits; no consumer was found. Cross-checked against ItemList.bin: all 1745 ItemId values are present (1745/1745). No AvatarEquip column reproduces an ItemList.bin column over all rows (best measured match: column 2 vs ItemList column 30 on 359/1745)."
+ },
+ "csv": "Assets/Data/AvatarEquip.csv",
+ "csv_columns": [
+  "Name",
+  "ItemId",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7",
+  "Value8",
+  "Value9",
+  "Value10",
+  "Value11",
+  "Value12",
+  "Value13",
+  "Value14",
+  "Value15",
+  "Value16",
+  "Value17",
+  "Value18",
+  "Value19",
+  "Value20",
+  "Value21",
+  "Value22",
+  "Value23",
+  "Value24",
+  "Value25"
+ ],
+ "csv_sha256": "0dc06dadbd3ed7efc8b05bbd83ac7180ef572057ce0e9696c8a87c213fdceb7a",
+ "fields": {
+  "ItemId": {
+   "column": "column 0 (also the row name)",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer 51107..65334, 1745 distinct strictly ascending values; 1745/1745 present in ItemList.bin; the row name is the decimal ItemId"
+  },
+  "Value1": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:47/1:47/2:1651; meaning NOT interpreted; a candidate 0/1/2 selector (see candidate_columns); the semantics are NOT interpreted"
+  },
+  "Value10": {
+   "column": "column 10",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:473/1:1272; meaning NOT interpreted"
+  },
+  "Value11": {
+   "column": "column 11",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 1:1745; meaning NOT interpreted; constant 1 on all 1745 rows"
+  },
+  "Value12": {
+   "column": "column 12",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 1:1745; meaning NOT interpreted; constant 1 on all 1745 rows"
+  },
+  "Value13": {
+   "column": "column 13",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 1:1745; meaning NOT interpreted; constant 1 on all 1745 rows"
+  },
+  "Value14": {
+   "column": "column 14",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:100/1:1645; meaning NOT interpreted"
+  },
+  "Value15": {
+   "column": "column 15",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:356/1:1383/3:6; meaning NOT interpreted; also the value 3 on exactly six rows (ItemId 51178, 59617, 61326, 61366, 61370, 61444)"
+  },
+  "Value16": {
+   "column": "column 16",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:34/1:1711; meaning NOT interpreted"
+  },
+  "Value17": {
+   "column": "column 17",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:544/1:1201; meaning NOT interpreted"
+  },
+  "Value18": {
+   "column": "column 18",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:492/1:1253; meaning NOT interpreted"
+  },
+  "Value19": {
+   "column": "column 19",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:498/1:1247; meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:360/1:155/2:1/3:109/4:33/6:473/7:19/8:118/9:25/10:259/17:32/18:32/19:32/20:32/21:32/22:33; meaning NOT interpreted; a candidate slot/category code with 16 distinct values (see candidate_columns); NOT interpreted"
+  },
+  "Value20": {
+   "column": "column 20",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:32/1:1713; meaning NOT interpreted"
+  },
+  "Value21": {
+   "column": "column 21",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:94/1:1651; meaning NOT interpreted"
+  },
+  "Value22": {
+   "column": "column 22",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:32/1:1713; meaning NOT interpreted"
+  },
+  "Value23": {
+   "column": "column 23",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:32/1:1713; meaning NOT interpreted"
+  },
+  "Value24": {
+   "column": "column 24",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:32/1:1713; meaning NOT interpreted"
+  },
+  "Value25": {
+   "column": "column 25",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:95/1:1650; meaning NOT interpreted"
+  },
+  "Value3": {
+   "column": "column 3",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:163/1:1582; meaning NOT interpreted"
+  },
+  "Value4": {
+   "column": "column 4",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:363/1:1382; meaning NOT interpreted"
+  },
+  "Value5": {
+   "column": "column 5",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:1/1:1744; meaning NOT interpreted"
+  },
+  "Value6": {
+   "column": "column 6",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:33/1:1712; meaning NOT interpreted"
+  },
+  "Value7": {
+   "column": "column 7",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:110/1:1635; meaning NOT interpreted"
+  },
+  "Value8": {
+   "column": "column 8",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:109/1:1636; meaning NOT interpreted"
+  },
+  "Value9": {
+   "column": "column 9",
+   "evidence": "measured",
+   "note": "literal bare unsigned decimal integer, histogram 0:19/1:1726; meaning NOT interpreted"
+  }
+ },
+ "item_id_distinct": 1745,
+ "item_id_max": 65334,
+ "item_id_min": 51107,
+ "item_list_hits": 1745,
+ "item_list_rows": 18075,
+ "not_interpreted": [
+  "the runtime meaning of Value1..Value25 (columns 1..25) is not stated in the source; only the literal values and their measured histograms are recorded",
+  "all 26 columns are exposed in the CSV as literal integers; the meaning of the 0/1/3 values of Value15 and the constant 1 of Value11..Value13 remains uninterpreted",
+  "no decompiled source or client binary reference to AvatarEquip was found (text scan of client + .scratch/lunaref_utf8: 5139 files / 628370016 B, 0 hits for AvatarEquip / AvatarEquip.bin / DT_AvatarEquip), so no consumer is wired to this table"
+ ],
+ "note": "AvatarEquip.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (99934 B -> 99915 B, strict UTF-8/ASCII): 1745 lines x 26 tab-separated bare unsigned decimal integers, CRLF x 1744, no trailing newline, no header. All 26 columns are exposed as literal integers: column 0 is ItemId (row name = decimal ItemId, 51107..65334) and columns 1..25 are Value1..Value25. The meaning of Value1..Value25 and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "columns_per_line": 26,
+  "decoded_bytes": 99915,
+  "decoded_sha256": "cfe6cc2188c109e590c2fb25edabb3dedbe2c35d6db669b6a5d3507e43f38eb8",
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "item_id_range": [
+   51107,
+   65334
+  ],
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "row_name": "decimal ItemId",
+  "source": "Resource/AvatarEquip.bin",
+  "source_lines": 1745,
+  "source_sha256": "99633e86a224f44ca2d2fa3a2760957ee18b8eca83038266d77f43724c48708e",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20230131
+ },
+ "row_name": "decimal ItemId",
+ "rows": 1745,
+ "schema_version": 1,
+ "scope": "avatar equipment rows from the fixed CN2025 client (LXJ-638)",
+ "source_columns": 26,
+ "source_format": {
+  "columns_per_line": 26,
+  "data_lines": 1745,
+  "decode_mode": "aes-256-ecb-zero-key",
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 1745,
+ "uninterpreted_columns": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25
+ ],
+ "value1_gender_tokens": {
+  "0": {
+   "both": 0,
+   "female": 0,
+   "male": 45,
+   "neither": 2
+  },
+  "1": {
+   "both": 0,
+   "female": 45,
+   "male": 0,
+   "neither": 2
+  },
+  "2": {
+   "both": 0,
+   "female": 6,
+   "male": 8,
+   "neither": 1637
+  }
+ },
+ "value_histograms": {
+  "Value1": {
+   "0": 47,
+   "1": 47,
+   "2": 1651
+  },
+  "Value10": {
+   "0": 473,
+   "1": 1272
+  },
+  "Value11": {
+   "1": 1745
+  },
+  "Value12": {
+   "1": 1745
+  },
+  "Value13": {
+   "1": 1745
+  },
+  "Value14": {
+   "0": 100,
+   "1": 1645
+  },
+  "Value15": {
+   "0": 356,
+   "1": 1383,
+   "3": 6
+  },
+  "Value16": {
+   "0": 34,
+   "1": 1711
+  },
+  "Value17": {
+   "0": 544,
+   "1": 1201
+  },
+  "Value18": {
+   "0": 492,
+   "1": 1253
+  },
+  "Value19": {
+   "0": 498,
+   "1": 1247
+  },
+  "Value2": {
+   "0": 360,
+   "1": 155,
+   "10": 259,
+   "17": 32,
+   "18": 32,
+   "19": 32,
+   "2": 1,
+   "20": 32,
+   "21": 32,
+   "22": 33,
+   "3": 109,
+   "4": 33,
+   "6": 473,
+   "7": 19,
+   "8": 118,
+   "9": 25
+  },
+  "Value20": {
+   "0": 32,
+   "1": 1713
+  },
+  "Value21": {
+   "0": 94,
+   "1": 1651
+  },
+  "Value22": {
+   "0": 32,
+   "1": 1713
+  },
+  "Value23": {
+   "0": 32,
+   "1": 1713
+  },
+  "Value24": {
+   "0": 32,
+   "1": 1713
+  },
+  "Value25": {
+   "0": 95,
+   "1": 1650
+  },
+  "Value3": {
+   "0": 163,
+   "1": 1582
+  },
+  "Value4": {
+   "0": 363,
+   "1": 1382
+  },
+  "Value5": {
+   "0": 1,
+   "1": 1744
+  },
+  "Value6": {
+   "0": 33,
+   "1": 1712
+  },
+  "Value7": {
+   "0": 110,
+   "1": 1635
+  },
+  "Value8": {
+   "0": 109,
+   "1": 1636
+  },
+  "Value9": {
+   "0": 19,
+   "1": 1726
+  }
+ }
+}

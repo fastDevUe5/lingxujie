@@ -1934,6 +1934,117 @@ PET_LIST_NOT_INTERPRETED = (
     "PetList), so no consumer is wired to this table",
 )
 
+AVATAR_EQUIP_SOURCE = "Resource/AvatarEquip.bin"
+AVATAR_EQUIP_ROWS = 1745
+AVATAR_EQUIP_SOURCE_LINES = 1745
+AVATAR_EQUIP_SOURCE_COLUMNS = 26
+AVATAR_EQUIP_ITEM_MIN = 51107
+AVATAR_EQUIP_ITEM_MAX = 65334
+AVATAR_EQUIP_ITEM_DISTINCT = 1745
+AVATAR_EQUIP_ENCODING = "utf-8"
+AVATAR_EQUIP_VERSION_BASE = 20230131
+AVATAR_EQUIP_MODE = "aes-256-ecb-zero-key"
+AVATAR_EQUIP_TABLE_NAME = "DT_AvatarEquip"
+AVATAR_EQUIP_TABLE_PATH = "%s/%s" % (TABLE_DIR, AVATAR_EQUIP_TABLE_NAME)
+AVATAR_EQUIP_CSV = os.path.join(DATA_DIR, "AvatarEquip.csv")
+AVATAR_EQUIP_SCHEMA_PATH = os.path.join(DATA_DIR, "avatar_equip_schema.json")
+# Must match FLXJAvatarEquipRow in Source/LingXuJie/LXJAvatarEquipTable.h (Value1..Value25 are
+# source columns 1..25, exposed as literal integers).
+AVATAR_EQUIP_CSV_COLUMNS = ("Name", "ItemId") + tuple(
+    "Value%d" % index for index in range(1, AVATAR_EQUIP_SOURCE_COLUMNS))
+AVATAR_EQUIP_COLUMN_HISTOGRAMS = (
+    (1, ((0, 47), (1, 47), (2, 1651))),
+    (2, ((0, 360), (1, 155), (2, 1), (3, 109), (4, 33), (6, 473), (7, 19), (8, 118), (9, 25),
+         (10, 259), (17, 32), (18, 32), (19, 32), (20, 32), (21, 32), (22, 33))),
+    (3, ((0, 163), (1, 1582))),
+    (4, ((0, 363), (1, 1382))),
+    (5, ((0, 1), (1, 1744))),
+    (6, ((0, 33), (1, 1712))),
+    (7, ((0, 110), (1, 1635))),
+    (8, ((0, 109), (1, 1636))),
+    (9, ((0, 19), (1, 1726))),
+    (10, ((0, 473), (1, 1272))),
+    (11, ((1, 1745),)),
+    (12, ((1, 1745),)),
+    (13, ((1, 1745),)),
+    (14, ((0, 100), (1, 1645))),
+    (15, ((0, 356), (1, 1383), (3, 6))),
+    (16, ((0, 34), (1, 1711))),
+    (17, ((0, 544), (1, 1201))),
+    (18, ((0, 492), (1, 1253))),
+    (19, ((0, 498), (1, 1247))),
+    (20, ((0, 32), (1, 1713))),
+    (21, ((0, 94), (1, 1651))),
+    (22, ((0, 32), (1, 1713))),
+    (23, ((0, 32), (1, 1713))),
+    (24, ((0, 32), (1, 1713))),
+    (25, ((0, 95), (1, 1650))),
+)
+AVATAR_EQUIP_C15_TRIPLE_ITEM_IDS = (51178, 59617, 61326, 61366, 61370, 61444)
+AVATAR_EQUIP_C05_ZERO_ITEM_ID = 65173
+AVATAR_EQUIP_VALUE1_GENDER_TOKENS = {
+    "0": {"male": 45, "female": 0, "both": 0, "neither": 2},
+    "1": {"male": 0, "female": 45, "both": 0, "neither": 2},
+    "2": {"male": 8, "female": 6, "both": 0, "neither": 1637},
+}
+AVATAR_EQUIP_ANCHORS = {
+    51107: (51107, 2, 17, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1),
+    51178: (51178, 2, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1),
+    51184: (51184, 0, 6, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1),
+    51185: (51185, 1, 6, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1),
+    52258: (52258, 2, 8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+    61246: (61246, 2, 6, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1),
+    63344: (63344, 2, 3, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+    65334: (65334, 2, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1),
+}
+AVATAR_EQUIP_HIST_TEXT = dict(
+    (column, "/".join("%d:%d" % (value, count) for value, count in histogram))
+    for column, histogram in AVATAR_EQUIP_COLUMN_HISTOGRAMS)
+AVATAR_EQUIP_COLUMN_NOTES = {
+    1: "a candidate 0/1/2 selector (see candidate_columns); the semantics are NOT interpreted",
+    2: "a candidate slot/category code with 16 distinct values (see candidate_columns); NOT "
+       "interpreted",
+    11: "constant 1 on all 1745 rows",
+    12: "constant 1 on all 1745 rows",
+    13: "constant 1 on all 1745 rows",
+    15: "also the value 3 on exactly six rows (ItemId 51178, 59617, 61326, 61366, 61370, 61444)",
+}
+AVATAR_EQUIP_FIELDS = (
+    ("ItemId", "column 0 (also the row name)", "measured",
+     "bare unsigned decimal integer 51107..65334, 1745 distinct strictly ascending values; "
+     "1745/1745 present in ItemList.bin; the row name is the decimal ItemId"),
+) + tuple(
+    ("Value%d" % column, "column %d" % column, "measured",
+     "literal bare unsigned decimal integer, histogram %s; meaning NOT interpreted%s"
+     % (AVATAR_EQUIP_HIST_TEXT[column],
+        ("; " + AVATAR_EQUIP_COLUMN_NOTES[column]) if column in AVATAR_EQUIP_COLUMN_NOTES
+        else ""))
+    for column in range(1, AVATAR_EQUIP_SOURCE_COLUMNS))
+AVATAR_EQUIP_CANDIDATE_NOTES = (
+    ("Value1", "column 1 histogram 0:47/1:47/2:1651; rows with Value1=0 carry 男 in the "
+               "ItemList DisplayName on 45/47 rows (the other 2 are NOT_TRANSLATED) and rows "
+               "with Value1=1 carry 女 on 45/47 rows (2 NOT_TRANSLATED); 1637/1651 Value1=2 "
+               "rows have no gender token - a candidate gender selector; NOT interpreted"),
+    ("Value2", "column 2 has 16 distinct values 0..22 (0:360/1:155/2:1/3:109/4:33/6:473/7:19/"
+               "8:118/9:25/10:259/17..21:32 each/22:33) - a candidate equipment slot/category "
+               "code; NOT interpreted"),
+    ("Value11,Value12,Value13", "columns 11/12/13 are constant 1 on all 1745 rows"),
+    ("Value15", "column 15 is 0:356/1:1383/3:6; the value 3 appears only on ItemId 51178, "
+                "59617, 61326, 61366, 61370, 61444"),
+    ("ItemList columns", "no column of AvatarEquip.bin reproduces an ItemList.bin field over "
+                         "all 1745 rows (best measured match: column 2 vs ItemList column 30 on "
+                         "359/1745) - no relation claimed"),
+)
+AVATAR_EQUIP_NOT_INTERPRETED = (
+    "the runtime meaning of Value1..Value25 (columns 1..25) is not stated in the source; only "
+    "the literal values and their measured histograms are recorded",
+    "all 26 columns are exposed in the CSV as literal integers; the meaning of the 0/1/3 "
+    "values of Value15 and the constant 1 of Value11..Value13 remains uninterpreted",
+    "no decompiled source or client binary reference to AvatarEquip was found (text scan of "
+    "client + .scratch/lunaref_utf8: 5139 files / 628370016 B, 0 hits for AvatarEquip / "
+    "AvatarEquip.bin / DT_AvatarEquip), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -6299,6 +6410,164 @@ def load_pet_list(pet_merge_lists):
     return rows, provenance, stats
 
 
+def load_avatar_equip(items):
+    """Decode Resource/AvatarEquip.bin (CMHFile 20230131 aes-256-ecb-zero-key, strict UTF-8).
+
+    1745 lines x 26 tab-separated bare unsigned decimal integers (CRLF x 1744, no trailing
+    newline): column 0 is ItemId (= the row name) and columns 1..25 are exposed literally as
+    Value1..Value25; their semantics are NOT interpreted.  Returns
+    [(item_id, value1, ..., value25), ...] plus provenance and stats.  Raises TableError on
+    any deviation from the measured shape or from the relation to ItemList.bin (items:
+    [(item_id, display_name, ...)]).
+    """
+    path = os.path.join(STUDY, "client", AVATAR_EQUIP_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (AVATAR_EQUIP_SOURCE, record["reason"]))
+    if record.get("mode") != AVATAR_EQUIP_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (AVATAR_EQUIP_SOURCE, record.get("mode"), AVATAR_EQUIP_MODE))
+    if record.get("version_base") != AVATAR_EQUIP_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (AVATAR_EQUIP_SOURCE, record.get("version_base"),
+                            AVATAR_EQUIP_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(AVATAR_EQUIP_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (AVATAR_EQUIP_SOURCE, AVATAR_EQUIP_ENCODING,
+                                                     exc))
+    if text.encode(AVATAR_EQUIP_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % AVATAR_EQUIP_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % AVATAR_EQUIP_SOURCE)
+    if text.count("\r\n") != AVATAR_EQUIP_SOURCE_LINES - 1 or \
+            text.count("\n") != AVATAR_EQUIP_SOURCE_LINES - 1 or \
+            text.count("\r") != AVATAR_EQUIP_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % AVATAR_EQUIP_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != AVATAR_EQUIP_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (AVATAR_EQUIP_SOURCE, len(lines), AVATAR_EQUIP_SOURCE_LINES))
+    raw_rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != AVATAR_EQUIP_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (AVATAR_EQUIP_SOURCE, number, len(parts),
+                                AVATAR_EQUIP_SOURCE_COLUMNS, line))
+        for cell in parts:
+            if cell != cell.strip() or not _is_plain_integer_literal(cell) or \
+                    cell.startswith("-") or str(int(cell)) != cell:
+                raise TableError("%s: line %d token %r is not a canonical unsigned decimal"
+                                 % (AVATAR_EQUIP_SOURCE, number, cell))
+        raw_rows.append(parts)
+    rows = [tuple(int(cell) for cell in parts) for parts in raw_rows]
+    item_ids = [row[0] for row in rows]
+    if len(set(item_ids)) != AVATAR_EQUIP_ITEM_DISTINCT:
+        raise TableError("%s: %d distinct ItemId values != %d"
+                         % (AVATAR_EQUIP_SOURCE, len(set(item_ids)),
+                            AVATAR_EQUIP_ITEM_DISTINCT))
+    if item_ids != sorted(item_ids):
+        raise TableError("%s: ItemId is not strictly ascending" % AVATAR_EQUIP_SOURCE)
+    if (min(item_ids), max(item_ids)) != (AVATAR_EQUIP_ITEM_MIN, AVATAR_EQUIP_ITEM_MAX):
+        raise TableError("%s: ItemId range %d..%d != measured %d..%d"
+                         % (AVATAR_EQUIP_SOURCE, min(item_ids), max(item_ids),
+                            AVATAR_EQUIP_ITEM_MIN, AVATAR_EQUIP_ITEM_MAX))
+    item_ids_set = set(item[0] for item in items)
+    item_names = dict((item[0], item[1]) for item in items)
+    missing_items = [item_id for item_id in item_ids if item_id not in item_ids_set]
+    if missing_items:
+        raise TableError("%s: ItemId not in ItemList.bin: %r"
+                         % (AVATAR_EQUIP_SOURCE, missing_items[:10]))
+    histograms = {}
+    constant_columns = []
+    for column, expected in AVATAR_EQUIP_COLUMN_HISTOGRAMS:
+        counts = {}
+        for row in rows:
+            counts[row[column]] = counts.get(row[column], 0) + 1
+        actual = tuple(sorted(counts.items()))
+        if actual != expected:
+            raise TableError("%s: column %d histogram %r != measured %r"
+                             % (AVATAR_EQUIP_SOURCE, column, actual, expected))
+        histograms["Value%d" % column] = dict((str(value), count)
+                                              for value, count in expected)
+        if len(expected) == 1:
+            constant_columns.append("Value%d" % column)
+    if tuple(constant_columns) != ("Value11", "Value12", "Value13"):
+        raise TableError("%s: constant columns %r != measured Value11..Value13"
+                         % (AVATAR_EQUIP_SOURCE, constant_columns))
+    c15_ids = tuple(row[0] for row in rows if row[15] == 3)
+    if c15_ids != AVATAR_EQUIP_C15_TRIPLE_ITEM_IDS:
+        raise TableError("%s: Value15 == 3 on ItemIds %r != measured %r"
+                         % (AVATAR_EQUIP_SOURCE, c15_ids, AVATAR_EQUIP_C15_TRIPLE_ITEM_IDS))
+    c05_zero = tuple(row[0] for row in rows if row[5] == 0)
+    if c05_zero != (AVATAR_EQUIP_C05_ZERO_ITEM_ID,):
+        raise TableError("%s: Value5 == 0 on ItemIds %r != measured %r"
+                         % (AVATAR_EQUIP_SOURCE, c05_zero, (AVATAR_EQUIP_C05_ZERO_ITEM_ID,)))
+    token_counts = {
+        "0": {"male": 0, "female": 0, "both": 0, "neither": 0},
+        "1": {"male": 0, "female": 0, "both": 0, "neither": 0},
+        "2": {"male": 0, "female": 0, "both": 0, "neither": 0},
+    }
+    for row in rows:
+        display_name = item_names.get(row[0], "")
+        male = "男" in display_name
+        female = "女" in display_name
+        bucket = token_counts[str(row[1])]
+        if male and female:
+            bucket["both"] += 1
+        elif male:
+            bucket["male"] += 1
+        elif female:
+            bucket["female"] += 1
+        else:
+            bucket["neither"] += 1
+    if token_counts != AVATAR_EQUIP_VALUE1_GENDER_TOKENS:
+        raise TableError("%s: Value1 display-name gender tokens %r != measured %r"
+                         % (AVATAR_EQUIP_SOURCE, token_counts,
+                            AVATAR_EQUIP_VALUE1_GENDER_TOKENS))
+    by_item_id = dict((row[0], row) for row in rows)
+    for item_id, expected in sorted(AVATAR_EQUIP_ANCHORS.items()):
+        actual = by_item_id.get(item_id)
+        if actual != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (AVATAR_EQUIP_SOURCE, item_id, actual, expected))
+    provenance = {
+        "source": AVATAR_EQUIP_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": AVATAR_EQUIP_ENCODING,
+        "source_lines": AVATAR_EQUIP_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+        "columns_per_line": AVATAR_EQUIP_SOURCE_COLUMNS,
+        "item_id_range": [AVATAR_EQUIP_ITEM_MIN, AVATAR_EQUIP_ITEM_MAX],
+        "row_name": "decimal ItemId",
+    }
+    stats = {
+        "item_id_min": min(item_ids),
+        "item_id_max": max(item_ids),
+        "item_id_distinct": len(set(item_ids)),
+        "item_list_rows": len(items),
+        "item_list_hits": len(item_ids) - len(missing_items),
+        "value_histograms": histograms,
+        "value1_gender_tokens": token_counts,
+        "constant_columns": constant_columns,
+        "c15_triple_item_ids": list(c15_ids),
+        "c05_zero_item_ids": list(c05_zero),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -8223,6 +8492,78 @@ def render_pet_list_schema(pet_lists, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_avatar_equip_csv(avatar_equips):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(AVATAR_EQUIP_CSV_COLUMNS)
+    for row in avatar_equips:
+        writer.writerow([str(row[0]), str(row[0])] + [str(value) for value in row[1:]])
+    return stream.getvalue()
+
+
+def render_avatar_equip_schema(avatar_equips, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in AVATAR_EQUIP_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "avatar equipment rows from the fixed CN2025 client (LXJ-638)",
+        "asset_path": AVATAR_EQUIP_TABLE_PATH,
+        "csv": "Assets/Data/AvatarEquip.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(AVATAR_EQUIP_CSV_COLUMNS),
+        "row_name": "decimal ItemId",
+        "source_columns": AVATAR_EQUIP_SOURCE_COLUMNS,
+        "source_lines": AVATAR_EQUIP_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": AVATAR_EQUIP_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": AVATAR_EQUIP_SOURCE_COLUMNS,
+                          "encoding": AVATAR_EQUIP_ENCODING,
+                          "decode_mode": AVATAR_EQUIP_MODE},
+        "rows": len(avatar_equips),
+        "item_id_min": stats["item_id_min"],
+        "item_id_max": stats["item_id_max"],
+        "item_id_distinct": stats["item_id_distinct"],
+        "item_list_rows": stats["item_list_rows"],
+        "item_list_hits": stats["item_list_hits"],
+        "value_histograms": stats["value_histograms"],
+        "value1_gender_tokens": stats["value1_gender_tokens"],
+        "constant_columns": stats["constant_columns"],
+        "c15_triple_item_ids": stats["c15_triple_item_ids"],
+        "c05_zero_item_ids": stats["c05_zero_item_ids"],
+        "anchor_rows": [
+            {"row": str(item_id), "values": list(row)}
+            for item_id, row in sorted(AVATAR_EQUIP_ANCHORS.items())
+        ],
+        "note": ("AvatarEquip.bin is a CMHFile version_base 20230131 record decoded with "
+                 "aes-256-ecb-zero-key (99934 B -> 99915 B, strict UTF-8/ASCII): 1745 lines x 26 "
+                 "tab-separated bare unsigned decimal integers, CRLF x 1744, no trailing newline, "
+                 "no header. All 26 columns are exposed as literal integers: column 0 is ItemId "
+                 "(row name = decimal ItemId, 51107..65334) and columns 1..25 are "
+                 "Value1..Value25. The meaning of Value1..Value25 and any consumer are NOT "
+                 "proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, "
+                     "files <= 8 MiB) for AvatarEquip / AvatarEquip.bin / DT_AvatarEquip "
+                     "returned 0 hits; no consumer was found. Cross-checked against ItemList.bin: "
+                     "all 1745 ItemId values are present (1745/1745). No AvatarEquip column "
+                     "reproduces an ItemList.bin column over all rows (best measured match: "
+                     "column 2 vs ItemList column 30 on 359/1745)."),
+            "hits": 0,
+            "files_scanned": 5139,
+            "bytes_scanned": 628370016,
+            "item_list_hits": "1745/1745",
+        },
+        "fields": fields,
+        "candidate_columns": {key: note for key, note in AVATAR_EQUIP_CANDIDATE_NOTES},
+        "uninterpreted_columns": list(range(1, AVATAR_EQUIP_SOURCE_COLUMNS)),
+        "not_interpreted": list(AVATAR_EQUIP_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -8268,7 +8609,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     suryun_level_change_schema_text, pet_merge_lists,
                     pet_merge_list_provenance, pet_merge_list_csv_text,
                     pet_merge_list_schema_text, pet_lists, pet_list_provenance,
-                    pet_list_csv_text, pet_list_schema_text):
+                    pet_list_csv_text, pet_list_schema_text, avatar_equips,
+                    avatar_equip_provenance, avatar_equip_csv_text,
+                    avatar_equip_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -8285,7 +8628,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
                   "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
-                  "and pet merge list rows (LXJ-636), pet list rows (LXJ-637)"),
+                  "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
+                  "(LXJ-638)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -8916,6 +9260,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "and the table is not consumed by gameplay."),
             "provenance": pet_list_provenance,
         },
+        "avatar_equip": {
+            "asset_path": AVATAR_EQUIP_TABLE_PATH,
+            "csv": "Assets/Data/AvatarEquip.csv",
+            "csv_sha256": sha256_bytes(avatar_equip_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/avatar_equip_schema.json",
+            "schema_sha256": sha256_bytes(avatar_equip_schema_text.encode("utf-8")),
+            "columns": list(AVATAR_EQUIP_CSV_COLUMNS),
+            "rows": len(avatar_equips),
+            "source_columns": AVATAR_EQUIP_SOURCE_COLUMNS,
+            "constant_columns": ["Value11", "Value12", "Value13"],
+            "candidate_columns": [key for key, _note in AVATAR_EQUIP_CANDIDATE_NOTES],
+            "c15_triple_item_ids": list(AVATAR_EQUIP_C15_TRIPLE_ITEM_IDS),
+            "c05_zero_item_id": AVATAR_EQUIP_C05_ZERO_ITEM_ID,
+            "note": ("ItemId + Value1..Value25 expose all 26 literal integer columns of "
+                     "AvatarEquip.bin (aes-256-ecb-zero-key, 99934 B -> 99915 B, strict UTF-8, "
+                     "1745 lines x 26 tab tokens, CRLF x 1744 with no trailing newline; row name "
+                     "= decimal ItemId 51107..65334, 1745/1745 present in ItemList.bin). The "
+                     "meaning of Value1..Value25 and any consumer are NOT proven and the table "
+                     "is not consumed by gameplay."),
+            "provenance": avatar_equip_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -9069,6 +9434,10 @@ def build_outputs():
     pet_list_csv_text = render_pet_list_csv(pet_lists)
     pet_list_schema_text = render_pet_list_schema(
         pet_lists, pet_list_provenance, pet_list_csv_text, pet_list_stats)
+    avatar_equips, avatar_equip_provenance, avatar_equip_stats = load_avatar_equip(items)
+    avatar_equip_csv_text = render_avatar_equip_csv(avatar_equips)
+    avatar_equip_schema_text = render_avatar_equip_schema(
+        avatar_equips, avatar_equip_provenance, avatar_equip_csv_text, avatar_equip_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9117,7 +9486,9 @@ def build_outputs():
                                suryun_level_change_schema_text, pet_merge_lists,
                                pet_merge_list_provenance, pet_merge_list_csv_text,
                                pet_merge_list_schema_text, pet_lists, pet_list_provenance,
-                               pet_list_csv_text, pet_list_schema_text)
+                               pet_list_csv_text, pet_list_schema_text, avatar_equips,
+                               avatar_equip_provenance, avatar_equip_csv_text,
+                               avatar_equip_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -9181,6 +9552,8 @@ def build_outputs():
         PET_MERGE_LIST_SCHEMA_PATH: pet_merge_list_schema_text,
         PET_LIST_CSV: pet_list_csv_text,
         PET_LIST_SCHEMA_PATH: pet_list_schema_text,
+        AVATAR_EQUIP_CSV: avatar_equip_csv_text,
+        AVATAR_EQUIP_SCHEMA_PATH: avatar_equip_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9189,7 +9562,7 @@ def build_outputs():
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-            pet_merge_lists, pet_lists, manifest)
+            pet_merge_lists, pet_lists, avatar_equips, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9198,7 +9571,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists):
+                suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
+                avatar_equips):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -9210,7 +9584,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
-            " pet_list_rows=%d"
+            " pet_list_rows=%d avatar_equip_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -9220,7 +9594,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
-               len(pet_merge_lists), len(pet_lists)))
+               len(pet_merge_lists), len(pet_lists), len(avatar_equips)))
 
 
 def write_outputs(outputs):
@@ -9238,7 +9612,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
-                  suryun_level_changes, pet_merge_lists, pet_lists):
+                  suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -9555,13 +9929,24 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(pet_lists), pet_lists[0][0], pet_lists[-1][0],
             len(set(row[3] for row in pet_lists)), len(pl_chx), len(pl_die),
             "/".join("%d:%d" % (grade, count) for grade, count in PET_LIST_GRADE_COUNTS)))
+    av_hist = dict((column, histogram) for column, histogram in
+                   AVATAR_EQUIP_COLUMN_HISTOGRAMS)
+    log("AvatarEquip : %d rows, ItemId %d..%d, %d distinct, ItemList %d/%d, Value1 %s, "
+        "Value2 %d distinct, Value15 %s" % (
+            len(avatar_equips), avatar_equips[0][0], avatar_equips[-1][0],
+            len(set(row[0] for row in avatar_equips)), AVATAR_EQUIP_ROWS,
+            AVATAR_EQUIP_ROWS,
+            "/".join("%d:%d" % (value, count) for value, count in av_hist[1]),
+            len(av_hist[2]),
+            "/".join("%d:%d" % (value, count) for value, count in av_hist[15])))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                    suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists))
+                    suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
+                    avatar_equips))
     return 0
 
 
@@ -10313,6 +10698,30 @@ def import_pet_list_table():
     return 0
 
 
+def import_avatar_equip_table():
+    struct = unreal.LXJAvatarEquipRow.static_struct()
+    row_names, error = _fill_table(AVATAR_EQUIP_TABLE_NAME, AVATAR_EQUIP_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != AVATAR_EQUIP_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (AVATAR_EQUIP_TABLE_PATH, len(row_names), AVATAR_EQUIP_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("51107", "51178", "51184", "51185", "52258", "61246", "63344", "65334"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (AVATAR_EQUIP_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (AVATAR_EQUIP_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10321,7 +10730,7 @@ def main(argv):
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-     pet_merge_lists, pet_lists, _manifest) = build_outputs()
+     pet_merge_lists, pet_lists, avatar_equips, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -10331,7 +10740,7 @@ def main(argv):
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                             pet_merge_lists, pet_lists)
+                             pet_merge_lists, pet_lists, avatar_equips)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -10340,7 +10749,7 @@ def main(argv):
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                    pet_merge_lists, pet_lists))
+                    pet_merge_lists, pet_lists, avatar_equips))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -10356,8 +10765,8 @@ def main(argv):
                 INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
                 SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
                 SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
-                PET_LIST_TABLE_PATH)[:-1]),
-               PET_LIST_TABLE_PATH))
+                PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH)[:-1]),
+               AVATAR_EQUIP_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -10449,7 +10858,10 @@ def main(argv):
     code = import_pet_merge_list_table()
     if code:
         return code
-    return import_pet_list_table()
+    code = import_pet_list_table()
+    if code:
+        return code
+    return import_avatar_equip_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

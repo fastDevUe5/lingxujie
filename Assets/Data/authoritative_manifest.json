@@ -1,5 +1,85 @@
 {
  "asset_path": "/Game/Data/DT_LevelExp",
+ "avatar_equip": {
+  "asset_path": "/Game/Data/DT_AvatarEquip",
+  "c05_zero_item_id": 65173,
+  "c15_triple_item_ids": [
+   51178,
+   59617,
+   61326,
+   61366,
+   61370,
+   61444
+  ],
+  "candidate_columns": [
+   "Value1",
+   "Value2",
+   "Value11,Value12,Value13",
+   "Value15",
+   "ItemList columns"
+  ],
+  "columns": [
+   "Name",
+   "ItemId",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4",
+   "Value5",
+   "Value6",
+   "Value7",
+   "Value8",
+   "Value9",
+   "Value10",
+   "Value11",
+   "Value12",
+   "Value13",
+   "Value14",
+   "Value15",
+   "Value16",
+   "Value17",
+   "Value18",
+   "Value19",
+   "Value20",
+   "Value21",
+   "Value22",
+   "Value23",
+   "Value24",
+   "Value25"
+  ],
+  "constant_columns": [
+   "Value11",
+   "Value12",
+   "Value13"
+  ],
+  "csv": "Assets/Data/AvatarEquip.csv",
+  "csv_sha256": "0dc06dadbd3ed7efc8b05bbd83ac7180ef572057ce0e9696c8a87c213fdceb7a",
+  "note": "ItemId + Value1..Value25 expose all 26 literal integer columns of AvatarEquip.bin (aes-256-ecb-zero-key, 99934 B -> 99915 B, strict UTF-8, 1745 lines x 26 tab tokens, CRLF x 1744 with no trailing newline; row name = decimal ItemId 51107..65334, 1745/1745 present in ItemList.bin). The meaning of Value1..Value25 and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "columns_per_line": 26,
+   "decoded_bytes": 99915,
+   "decoded_sha256": "cfe6cc2188c109e590c2fb25edabb3dedbe2c35d6db669b6a5d3507e43f38eb8",
+   "encoding": "utf-8",
+   "field_separator": "tab",
+   "item_id_range": [
+    51107,
+    65334
+   ],
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "row_name": "decimal ItemId",
+   "source": "Resource/AvatarEquip.bin",
+   "source_lines": 1745,
+   "source_sha256": "99633e86a224f44ca2d2fa3a2760957ee18b8eca83038266d77f43724c48708e",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20230131
+  },
+  "rows": 1745,
+  "schema": "Assets/Data/avatar_equip_schema.json",
+  "schema_sha256": "b6431d7281739eef077573af191ad862dd043e9f810e7ba70f28d6c2d7001997",
+  "source_columns": 26
+ },
  "columns": [
   "Name",
   "Level",
@@ -1047,7 +1127,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
