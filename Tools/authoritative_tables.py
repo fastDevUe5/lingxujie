@@ -396,6 +396,75 @@ TITAN_RULE_FIELDS = (
      "NOT proven and the value is not consumed by gameplay"),
 )
 
+ITEM_RARE_SOURCE = "Resource/Item_RareOptionInfo.bin"
+ITEM_RARE_ROWS = 14
+ITEM_RARE_SOURCE_LINES = 18      # 1 header + 3 @group rows + 14 #KIND rows
+ITEM_RARE_GROUP_ROWS = 3
+ITEM_RARE_COLUMNS = 39           # @KIND + 19 (Min, STAT) pairs
+ITEM_RARE_STATS = 19
+ITEM_RARE_TABLE_NAME = "DT_ItemRareOptionInfo"
+ITEM_RARE_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_RARE_TABLE_NAME)
+ITEM_RARE_CSV = os.path.join(DATA_DIR, "ItemRareOptionInfo.csv")
+ITEM_RARE_SCHEMA_PATH = os.path.join(DATA_DIR, "item_rare_option_info_schema.json")
+# Must match FLXJItemRareOptionInfoRow in Source/LingXuJie/LXJItemRareOptionInfoTable.h.
+# "Name" is the row-name column: the literal kind without its leading '#'.  The 19 stat tokens
+# are the literal header tokens (the first Max token is spelled "GENGOL(Max)", the rest are bare
+# names, and "EATRH_DF" keeps the client's spelling).
+ITEM_RARE_STAT_TOKENS = (
+    "GENGOL", "MINCHUB", "CHERYUK", "SIMMEK", "LIFE", "NAERYUK", "SHIELD", "PHYATT", "PHYDEF",
+    "FIRE_AT", "EARTH_AT", "IRON_AT", "WATER_AT", "TREE_AT", "FIRE_DF", "EATRH_DF", "IRON_DF",
+    "WATER_DF", "TREE_DF",
+)
+ITEM_RARE_HEADER_TOKENS = (
+    ("@KIND",)
+    + tuple(
+        token
+        for index, stat in enumerate(ITEM_RARE_STAT_TOKENS)
+        for token in ("Min", stat + "(Max)" if index == 0 else stat)
+    )
+)
+ITEM_RARE_CSV_COLUMNS = (
+    ("Name", "Kind", "Section")
+    + tuple(
+        column
+        for stat in ITEM_RARE_STAT_TOKENS
+        for column in (stat + "_Min", stat + "_Max")
+    )
+)
+ITEM_RARE_SECTIONS = ("@WEAPONS", "@PROTECTOR", "@ACCESSARY")
+ITEM_RARE_KINDS = (
+    "#GUM", "#GWUN", "#DOW", "#CHANG", "#GOONG", "#AMGI", "#DRESS", "#HAT", "#SHOES", "#RING",
+    "#CAPE", "#NECKLACE", "#ARMLET", "#BELT",
+)
+ITEM_RARE_VALUE_TOTAL = 532
+ITEM_RARE_VALUE_DISTINCT = 26
+ITEM_RARE_VALUE_MIN = 0
+ITEM_RARE_VALUE_MAX = 7500
+ITEM_RARE_FIELDS = (
+    ("Kind", "row field 0 (leading '#')", "measured",
+     "literal client kind key; 14 unique #UPPER tokens in source row order (first #GUM, last "
+     "#BELT); the meaning of each kind code is only the literal name and is NOT interpreted"),
+    ("Section", "the nearest preceding single-field '@' row", "measured",
+     "literal group row: @WEAPONS groups 6 kinds (GUM..AMGI), @PROTECTOR groups 3 (DRESS, HAT, "
+     "SHOES), @ACCESSARY groups 5 (RING, CAPE, NECKLACE, ARMLET, BELT); whether the group means "
+     "weapon/armour/accessory is the literal name only and is NOT proven"),
+)
+for _stat_index, _stat in enumerate(ITEM_RARE_STAT_TOKENS):
+    _min_token = ITEM_RARE_HEADER_TOKENS[1 + 2 * _stat_index]
+    _max_token = ITEM_RARE_HEADER_TOKENS[2 + 2 * _stat_index]
+    ITEM_RARE_FIELDS += (
+        (_stat + "_Min", "value column %d (header token %r)" % (2 * _stat_index, _min_token),
+         "measured",
+         "literal integer from the column whose header token is %r; the client header spells the "
+         "pair as (Min, %s), so the 'Min' reading is only the header's own label" % (
+             _min_token, _stat)),
+        (_stat + "_Max", "value column %d (header token %r)" % (2 * _stat_index + 1, _max_token),
+         "measured",
+         "literal integer from the column whose header token is %r; the %s reading is only the "
+         "header's own label and no consumer of this matrix was found in the decompiled sources" % (
+             _max_token, _stat)),
+    )
+
 
 class TableError(ValueError):
     pass
@@ -1294,6 +1363,100 @@ def load_titan_rule():
     return rules, provenance, stats
 
 
+def load_item_rare_option_info():
+    """Decode Resource/Item_RareOptionInfo.bin -> rare option min/max matrix.
+
+    The payload is strict UTF-8: 1 header line (39 tokens: "@KIND" + 19 (Min, STAT) pairs),
+    3 '@' group rows and 14 '#KIND' rows of 38 integers (pairs of Min, Max per stat).  Returns
+    [(kind_with_hash, section, (38 ints...)), ...] in source order plus provenance and stats.
+    The stat meanings are NOT interpreted.
+    """
+    path = os.path.join(STUDY, "client", ITEM_RARE_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (ITEM_RARE_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict UTF-8: %s" % (ITEM_RARE_SOURCE, exc))
+    lines = text.splitlines()
+    if len(lines) != ITEM_RARE_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (ITEM_RARE_SOURCE, len(lines), ITEM_RARE_SOURCE_LINES))
+    header = tuple(token.strip() for token in lines[0].split("\t"))
+    if header != ITEM_RARE_HEADER_TOKENS:
+        raise TableError("%s: header tokens %r != expected 39-column header"
+                         % (ITEM_RARE_SOURCE, header))
+    rows = []
+    seen_kinds = set()
+    seen_sections = []
+    for line_index, line in enumerate(lines[1:], start=2):
+        parts = [part.strip() for part in line.split("\t")]
+        while parts and parts[-1] == "":
+            parts.pop()
+        if len(parts) == 1 and parts[0] in ITEM_RARE_SECTIONS:
+            if not seen_sections or seen_sections[-1] != parts[0]:
+                seen_sections.append(parts[0])
+            continue
+        if not parts or not parts[0].startswith("#"):
+            raise TableError("%s: line %d is neither an @group nor a #KIND row: %r"
+                             % (ITEM_RARE_SOURCE, line_index, line[:80]))
+        if not seen_sections:
+            raise TableError("%s: line %d %s appears before any @group row"
+                             % (ITEM_RARE_SOURCE, line_index, parts[0]))
+        kind = parts[0]
+        if kind in seen_kinds:
+            raise TableError("%s: duplicate kind %s" % (ITEM_RARE_SOURCE, kind))
+        seen_kinds.add(kind)
+        if len(parts) != ITEM_RARE_COLUMNS:
+            raise TableError("%s: line %d kind %s has %d fields, expected %d"
+                             % (ITEM_RARE_SOURCE, line_index, kind, len(parts),
+                                ITEM_RARE_COLUMNS))
+        values = []
+        for field_index, raw in enumerate(parts[1:], start=1):
+            try:
+                values.append(int(raw))
+            except ValueError:
+                raise TableError("%s: line %d kind %s value column %d %r is not an integer"
+                                 % (ITEM_RARE_SOURCE, line_index, kind, field_index, raw))
+        rows.append((kind, seen_sections[-1], tuple(values)))
+    if tuple(kind for kind, _, _ in rows) != ITEM_RARE_KINDS:
+        raise TableError("%s: kinds %r != expected tuple"
+                         % (ITEM_RARE_SOURCE, tuple(kind for kind, _, _ in rows)))
+    if tuple(seen_sections) != ITEM_RARE_SECTIONS:
+        raise TableError("%s: sections %r != expected tuple"
+                         % (ITEM_RARE_SOURCE, tuple(seen_sections)))
+    flat = [value for _, _, values in rows for value in values]
+    if len(flat) != ITEM_RARE_VALUE_TOTAL:
+        raise TableError("%s: %d values != %d"
+                         % (ITEM_RARE_SOURCE, len(flat), ITEM_RARE_VALUE_TOTAL))
+    if len(set(flat)) != ITEM_RARE_VALUE_DISTINCT:
+        raise TableError("%s: %d distinct values != %d"
+                         % (ITEM_RARE_SOURCE, len(set(flat)), ITEM_RARE_VALUE_DISTINCT))
+    if min(flat) != ITEM_RARE_VALUE_MIN or max(flat) != ITEM_RARE_VALUE_MAX:
+        raise TableError("%s: value range %d..%d != %d..%d"
+                         % (ITEM_RARE_SOURCE, min(flat), max(flat),
+                            ITEM_RARE_VALUE_MIN, ITEM_RARE_VALUE_MAX))
+    provenance = {
+        "source": ITEM_RARE_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "utf-8",
+    }
+    stats = {
+        "value_total": len(flat),
+        "value_distinct": len(set(flat)),
+        "value_min": min(flat),
+        "value_max": max(flat),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1590,6 +1753,50 @@ def render_titan_rule_schema(rules, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_item_rare_option_info_csv(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_RARE_CSV_COLUMNS)
+    for kind, section, values in rows:
+        # Row name = kind without the leading '#': GUM, GWUN ... BELT (14 rows).
+        writer.writerow([kind[1:], kind, section] + [str(value) for value in values])
+    return stream.getvalue()
+
+
+def render_item_rare_option_info_schema(rows, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in ITEM_RARE_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "item rare option min/max matrix from the fixed CN2025 client (LXJ-615)",
+        "asset_path": ITEM_RARE_TABLE_PATH,
+        "csv": "Assets/Data/ItemRareOptionInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(ITEM_RARE_CSV_COLUMNS),
+        "rows": len(rows),
+        "header_tokens": list(ITEM_RARE_HEADER_TOKENS),
+        "stat_names": list(ITEM_RARE_STAT_TOKENS),
+        "sections": list(ITEM_RARE_SECTIONS),
+        "kind_names": [kind for kind, _, _ in rows],
+        "value_total": stats["value_total"],
+        "value_distinct": stats["value_distinct"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "fields": fields,
+        "kind_rows": [{"name": kind[1:], "kind": kind, "section": section,
+                       "values": list(values)}
+                      for kind, section, values in rows],
+        "not_interpreted": ("the meaning of each stat code (GENGOL/MINCHUB/CHERYUK/SIMMEK/LIFE/"
+                            "NAERYUK/SHIELD/PHYATT/PHYDEF/FIRE_AT..TREE_AT/FIRE_DF..TREE_DF) and its "
+                            "unit (flat? percent?) are NOT proven; the '@' group names are literal "
+                            "group tokens; no decompiled consumer reads this file and the value "
+                            "matrix is not consumed by gameplay in this slice"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1608,13 +1815,15 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     preload_csv_text, preload_schema_text, job_skill_lists,
                     job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
                     titan_rules, titan_rule_provenance, titan_rule_csv_text,
-                    titan_rule_schema_text):
+                    titan_rule_schema_text, item_rare_options, item_rare_provenance,
+                    item_rare_csv_text, item_rare_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
                   "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), "
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
-                  "(LXJ-613) and titan rules (LXJ-614) from the fixed CN2025 client"),
+                  "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
+                  "(LXJ-615) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -1736,6 +1945,26 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "unit are NOT interpreted and the table is not consumed by gameplay."),
             "provenance": titan_rule_provenance,
         },
+        "item_rare_option_info": {
+            "asset_path": ITEM_RARE_TABLE_PATH,
+            "csv": "Assets/Data/ItemRareOptionInfo.csv",
+            "csv_sha256": sha256_bytes(item_rare_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_rare_option_info_schema.json",
+            "schema_sha256": sha256_bytes(item_rare_schema_text.encode("utf-8")),
+            "columns": list(ITEM_RARE_CSV_COLUMNS),
+            "rows": len(item_rare_options),
+            "kind_names": [kind for kind, _, _ in item_rare_options],
+            "sections": list(ITEM_RARE_SECTIONS),
+            "stat_names": list(ITEM_RARE_STAT_TOKENS),
+            "value_total": sum(len(values) for _, _, values in item_rare_options),
+            "value_min": min(value for _, _, values in item_rare_options for value in values),
+            "value_max": max(value for _, _, values in item_rare_options for value in values),
+            "note": ("Kind/Section + 19 Min/Max pairs are the client's literal "
+                     "Item_RareOptionInfo.bin matrix (14 #KIND rows x 39 tab columns, strict "
+                     "UTF-8); the stat meanings, units and any consumer are NOT proven and the "
+                     "table is not consumed by gameplay."),
+            "provenance": item_rare_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -1752,6 +1981,7 @@ def build_outputs():
     skill_ids = set(skill[0] for skill in skills)
     job_skill_lists, job_skill_provenance, job_skill_stats = load_job_skill_list(skill_ids)
     titan_rules, titan_rule_provenance, titan_rule_stats = load_titan_rule()
+    item_rare_options, item_rare_provenance, item_rare_stats = load_item_rare_option_info()
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -1771,6 +2001,9 @@ def build_outputs():
     titan_rule_csv_text = render_titan_rule_csv(titan_rules)
     titan_rule_schema_text = render_titan_rule_schema(titan_rules, titan_rule_provenance,
                                                       titan_rule_csv_text, titan_rule_stats)
+    item_rare_csv_text = render_item_rare_option_info_csv(item_rare_options)
+    item_rare_schema_text = render_item_rare_option_info_schema(
+        item_rare_options, item_rare_provenance, item_rare_csv_text, item_rare_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -1779,7 +2012,8 @@ def build_outputs():
                                preload_csv_text, preload_schema_text, job_skill_lists,
                                job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
                                titan_rules, titan_rule_provenance, titan_rule_csv_text,
-                               titan_rule_schema_text)
+                               titan_rule_schema_text, item_rare_options,
+                               item_rare_provenance, item_rare_csv_text, item_rare_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -1797,21 +2031,23 @@ def build_outputs():
         JOB_SKILL_SCHEMA_PATH: job_skill_schema_text,
         TITAN_RULE_CSV: titan_rule_csv_text,
         TITAN_RULE_SCHEMA_PATH: titan_rule_schema_text,
+        ITEM_RARE_CSV: item_rare_csv_text,
+        ITEM_RARE_SCHEMA_PATH: item_rare_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-            titan_rules, manifest)
+            titan_rules, item_rare_options, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                titan_rules):
+                titan_rules, item_rare_options):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
-            "job_skill_list_rows=%d titan_rule_rows=%d"
+            "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
-               len(titan_rules)))
+               len(titan_rules), len(item_rare_options)))
 
 
 def write_outputs(outputs):
@@ -1823,7 +2059,7 @@ def write_outputs(outputs):
 
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                  job_skill_lists, titan_rules):
+                  job_skill_lists, titan_rules, item_rare_options):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -1877,8 +2113,15 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("TitanRule : %d rows, RuleName %s..%s, Value %d..%d" % (
         len(titan_rules), titan_names[0].lstrip("#"), titan_names[-1].lstrip("#"),
         min(titan_values), max(titan_values)))
+    rare_values = [value for _, _, values in item_rare_options for value in values]
+    log("ItemRareOptionInfo : %d rows, kinds %s..%s, sections %d, stats %d, "
+        "values %d (distinct %d, %d..%d)" % (
+            len(item_rare_options), item_rare_options[0][0].lstrip("#"),
+            item_rare_options[-1][0].lstrip("#"),
+            len(set(section for _, section, _ in item_rare_options)), ITEM_RARE_STATS,
+            len(rare_values), len(set(rare_values)), min(rare_values), max(rare_values)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules))
+                    titan_rules, item_rare_options))
     return 0
 
 
@@ -2072,22 +2315,45 @@ def import_titan_rule_table():
     return 0
 
 
+def import_item_rare_option_info_table():
+    struct = unreal.LXJItemRareOptionInfoRow.static_struct()
+    row_names, error = _fill_table(ITEM_RARE_TABLE_NAME, ITEM_RARE_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != ITEM_RARE_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (ITEM_RARE_TABLE_PATH, len(row_names), ITEM_RARE_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("GUM", "AMGI", "DRESS", "RING", "BELT"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (ITEM_RARE_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (ITEM_RARE_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-     titan_rules, _manifest) = build_outputs()
+     titan_rules, item_rare_options, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                             job_skill_lists, titan_rules)
+                             job_skill_lists, titan_rules, item_rare_options)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules))
+                    titan_rules, item_rare_options))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
-               TITAN_RULE_TABLE_PATH))
+               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -2110,7 +2376,10 @@ def main(argv):
     code = import_job_skill_list_table()
     if code:
         return code
-    return import_titan_rule_table()
+    code = import_titan_rule_table()
+    if code:
+        return code
+    return import_item_rare_option_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
