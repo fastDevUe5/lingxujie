@@ -666,6 +666,58 @@ TITAN_UPGRADE_NOT_INTERPRETED = (
     "are kept as literal integers",
 )
 
+# --- LXJ-619: TitanPartsKind (fixed CN2025 client, strict UTF-8, 92 rows x 3 tab fields) ---------
+# Each line has 3 tab fields, no header: ItemId, Kind, UpgradeRootId.  ItemId is the source part
+# item id (92 distinct, 60001..64079, ascending in source; all 92 resolve in ItemList.bin).  Kind
+# is 0..3 (each value on exactly 23 rows; inside every UpgradeRootId group it reads 0,1,2,3,
+# repeated twice in the 3 eight-row groups).  UpgradeRootId is one of the 20 distinct chain-root
+# ids of TitanUpgradeInfo.bin (92/92 are UpgradeId values; groups: 17 of 4 rows and 3 of 8 rows:
+# 55916 / 64362 / 64365).  No decompiled consumer or client executable reference was found
+# (lunaref / client binary scan: 0 hits), so the columns are literal and NOT interpreted.
+TITAN_PARTS_KIND_SOURCE = "Resource/TitanPartsKind.bin"
+TITAN_PARTS_KIND_ROWS = 92
+TITAN_PARTS_KIND_SOURCE_FIELDS = 3
+TITAN_PARTS_KIND_TABLE_NAME = "DT_TitanPartsKind"
+TITAN_PARTS_KIND_TABLE_PATH = "%s/%s" % (TABLE_DIR, TITAN_PARTS_KIND_TABLE_NAME)
+TITAN_PARTS_KIND_CSV = os.path.join(DATA_DIR, "TitanPartsKind.csv")
+TITAN_PARTS_KIND_SCHEMA_PATH = os.path.join(DATA_DIR, "titan_parts_kind_schema.json")
+# Must match FLXJTitanPartsKindRow in Source/LingXuJie/LXJTitanPartsKindTable.h.  "Name" is the
+# row-name column: the decimal ItemId (e.g. 60001).
+TITAN_PARTS_KIND_CSV_COLUMNS = ("Name", "ItemId", "Kind", "UpgradeRootId")
+TITAN_PARTS_KIND_ENCODING = "utf-8"
+TITAN_PARTS_KIND_ITEM_ID_MIN = 60001
+TITAN_PARTS_KIND_ITEM_ID_MAX = 64079
+TITAN_PARTS_KIND_KIND_HISTOGRAM = {0: 23, 1: 23, 2: 23, 3: 23}
+TITAN_PARTS_KIND_KINDS = (0, 1, 2, 3)
+TITAN_PARTS_KIND_GROUP_SIZE_HISTOGRAM = {4: 17, 8: 3}
+TITAN_PARTS_KIND_EIGHT_ROW_ROOTS = (55916, 64362, 64365)
+TITAN_PARTS_KIND_ITEM_HITS = 92
+TITAN_PARTS_KIND_ROOT_ITEM_IDS = (64362, 64365, 64368, 64370)
+TITAN_PARTS_KIND_ROOT_ITEM_ROWS = 24
+TITAN_PARTS_KIND_FIELDS = (
+    ("ItemId", "line field 0", "measured",
+     "unique per row (92 distinct, 60001..64079); source order is ascending; 60001..60012 and "
+     "then 64000..64079 are both consecutive; all 92 resolve in ItemList.bin"),
+    ("Kind", "line field 1", "measured",
+     "0..3, each value on exactly 23 rows; inside every UpgradeRootId group it reads 0,1,2,3 "
+     "repeated (twice in the 3 eight-row groups)"),
+    ("UpgradeRootId", "line field 2", "measured",
+     "20 distinct ids 55916..64412, identical to the 20 chain-root UpgradeId values of "
+     "TitanUpgradeInfo.bin; 92/92 values are TitanUpgradeInfo UpgradeId values; groups: 17 "
+     "roots with 4 rows and 3 roots with 8 rows (55916, 64362, 64365); 24/92 rows (4 roots: "
+     "64362, 64365, 64368, 64370) resolve in ItemList.bin; no ItemId equals any UpgradeRootId"),
+)
+TITAN_PARTS_KIND_NOT_INTERPRETED = (
+    "the runtime meaning of Kind (0..3) is not stated in the source; whether it denotes part "
+    "types, weapon classes or something else is unknown",
+    "no decompiled source or client binary reference to TitanPartsKind was found (lunaref scan "
+    "and client executable scan: 0 hits), so no consumer is wired to this table",
+    "the relationship between the 6xxxx part item id and the 55xxx..64xxx upgrade chain root is "
+    "not stated in the source (the two id sets are disjoint); they are kept as literal integers",
+    "16 of 20 UpgradeRootId values do not resolve in ItemList.bin while all 92 ItemId values do; "
+    "the 24/92 rows whose UpgradeRootId does resolve are kept as literal references",
+)
+
 
 class TableError(ValueError):
     pass
@@ -2239,6 +2291,140 @@ def load_titan_upgrade_info(item_names):
     return rows, provenance, stats
 
 
+def load_titan_parts_kind(item_names):
+    """Decode Resource/TitanPartsKind.bin (CMHFile 20040308 simple, strict UTF-8, 92 lines).
+
+    Each line has 3 tab fields: ItemId (part item id), Kind (0..3), UpgradeRootId (one of the 20
+    chain-root UpgradeId values of TitanUpgradeInfo.bin).  Returns [(item_id, kind,
+    upgrade_root_id), ...] in source order plus provenance and stats.  item_names maps
+    ItemId -> DisplayName from ItemList.bin; refs are measured, not assumed.
+    """
+    path = os.path.join(STUDY, "client", TITAN_PARTS_KIND_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (TITAN_PARTS_KIND_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(TITAN_PARTS_KIND_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (TITAN_PARTS_KIND_SOURCE, TITAN_PARTS_KIND_ENCODING, exc))
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % TITAN_PARTS_KIND_SOURCE)
+    lines = text.splitlines()
+    if len(lines) != TITAN_PARTS_KIND_ROWS:
+        raise TableError("%s: %d lines != %d"
+                         % (TITAN_PARTS_KIND_SOURCE, len(lines), TITAN_PARTS_KIND_ROWS))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != TITAN_PARTS_KIND_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (TITAN_PARTS_KIND_SOURCE, number, len(parts),
+                                TITAN_PARTS_KIND_SOURCE_FIELDS))
+        try:
+            values = [int(part) for part in parts]
+        except ValueError:
+            raise TableError("%s: line %d has a non-integer field"
+                             % (TITAN_PARTS_KIND_SOURCE, number))
+        if values[0] <= 0:
+            raise TableError("%s: line %d has a non-positive ItemId"
+                             % (TITAN_PARTS_KIND_SOURCE, number))
+        rows.append((values[0], values[1], values[2]))
+    ids = [row[0] for row in rows]
+    if len(set(ids)) != TITAN_PARTS_KIND_ROWS:
+        raise TableError("%s: %d rows but %d distinct ItemId (expected %d)"
+                         % (TITAN_PARTS_KIND_SOURCE, len(rows), len(set(ids)),
+                            TITAN_PARTS_KIND_ROWS))
+    if ids != sorted(ids):
+        raise TableError("%s: source order is not ascending by ItemId" % TITAN_PARTS_KIND_SOURCE)
+    if min(ids) != TITAN_PARTS_KIND_ITEM_ID_MIN or max(ids) != TITAN_PARTS_KIND_ITEM_ID_MAX:
+        raise TableError("%s: ItemId range %d..%d != %d..%d"
+                         % (TITAN_PARTS_KIND_SOURCE, min(ids), max(ids),
+                            TITAN_PARTS_KIND_ITEM_ID_MIN, TITAN_PARTS_KIND_ITEM_ID_MAX))
+    kind_histogram = {}
+    for row in rows:
+        kind_histogram[row[1]] = kind_histogram.get(row[1], 0) + 1
+    if kind_histogram != TITAN_PARTS_KIND_KIND_HISTOGRAM:
+        raise TableError("%s: Kind histogram %r != %r"
+                         % (TITAN_PARTS_KIND_SOURCE, sorted(kind_histogram.items()),
+                            sorted(TITAN_PARTS_KIND_KIND_HISTOGRAM.items())))
+    groups = {}
+    for row in rows:
+        groups.setdefault(row[2], []).append(row)
+    roots = sorted(groups)
+    if tuple(roots) != TITAN_UPGRADE_ROOTS:
+        raise TableError("%s: UpgradeRootId distinct ids %r != the 20 upgrade roots"
+                         % (TITAN_PARTS_KIND_SOURCE, tuple(roots)))
+    if set(ids) & set(roots):
+        raise TableError("%s: ItemId and UpgradeRootId sets overlap" % TITAN_PARTS_KIND_SOURCE)
+    group_size_histogram = {}
+    for root in roots:
+        group = groups[root]
+        size = len(group)
+        group_size_histogram[size] = group_size_histogram.get(size, 0) + 1
+        pattern = [index % 4 for index in range(size)]
+        if [row[1] for row in group] != pattern:
+            raise TableError("%s: group %d Kind sequence %r != %r"
+                             % (TITAN_PARTS_KIND_SOURCE, root,
+                                [row[1] for row in group], pattern))
+    if group_size_histogram != TITAN_PARTS_KIND_GROUP_SIZE_HISTOGRAM:
+        raise TableError("%s: group size histogram %r != %r"
+                         % (TITAN_PARTS_KIND_SOURCE, sorted(group_size_histogram.items()),
+                            sorted(TITAN_PARTS_KIND_GROUP_SIZE_HISTOGRAM.items())))
+    eight_roots = tuple(root for root in roots if len(groups[root]) == 8)
+    if eight_roots != TITAN_PARTS_KIND_EIGHT_ROW_ROOTS:
+        raise TableError("%s: eight-row roots %r != %r"
+                         % (TITAN_PARTS_KIND_SOURCE, eight_roots,
+                            TITAN_PARTS_KIND_EIGHT_ROW_ROOTS))
+    item_ids = set(item_names)
+    item_hits = sum(1 for value in ids if value in item_ids)
+    if item_hits != TITAN_PARTS_KIND_ITEM_HITS:
+        raise TableError("%s: ItemId in ItemList %d/%d (expected %d/%d)"
+                         % (TITAN_PARTS_KIND_SOURCE, item_hits, len(ids),
+                            TITAN_PARTS_KIND_ITEM_HITS, len(ids)))
+    root_item_ids = tuple(sorted(set(root for root in roots if root in item_ids)))
+    if root_item_ids != TITAN_PARTS_KIND_ROOT_ITEM_IDS:
+        raise TableError("%s: UpgradeRootId in ItemList %r != %r"
+                         % (TITAN_PARTS_KIND_SOURCE, root_item_ids,
+                            TITAN_PARTS_KIND_ROOT_ITEM_IDS))
+    root_item_rows = sum(1 for row in rows if row[2] in item_ids)
+    if root_item_rows != TITAN_PARTS_KIND_ROOT_ITEM_ROWS:
+        raise TableError("%s: rows whose UpgradeRootId is in ItemList %d != %d"
+                         % (TITAN_PARTS_KIND_SOURCE, root_item_rows,
+                            TITAN_PARTS_KIND_ROOT_ITEM_ROWS))
+    provenance = {
+        "source": TITAN_PARTS_KIND_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": TITAN_PARTS_KIND_ENCODING,
+        "cross_reference": {
+            "upgrade_roots_source": TITAN_UPGRADE_SOURCE,
+            "equals_titan_upgrade_roots": True,
+            "roots": len(roots),
+        },
+    }
+    stats = {
+        "kind_histogram": dict((str(key), value)
+                               for key, value in sorted(kind_histogram.items())),
+        "group_size_histogram": dict((str(key), value)
+                                     for key, value in sorted(group_size_histogram.items())),
+        "eight_row_roots": list(eight_roots),
+        "item_hits": item_hits,
+        "root_item_ids": list(root_item_ids),
+        "root_item_rows": root_item_rows,
+        "groups": [{"root": root, "rows": len(groups[root]),
+                    "kinds": [row[1] for row in groups[root]]} for root in roots],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -2768,6 +2954,51 @@ def render_titan_upgrade_info_schema(titan_upgrades, provenance, csv_text, stats
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_titan_parts_kind_csv(titan_parts_kinds):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TITAN_PARTS_KIND_CSV_COLUMNS)
+    for row in titan_parts_kinds:
+        # Row name is the decimal ItemId: LXJTitanPartsKind::FindByItemId uses FName("60001").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_titan_parts_kind_schema(titan_parts_kinds, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TITAN_PARTS_KIND_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "titan part kind rows from the fixed CN2025 client (LXJ-619)",
+        "asset_path": TITAN_PARTS_KIND_TABLE_PATH,
+        "csv": "Assets/Data/TitanPartsKind.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TITAN_PARTS_KIND_CSV_COLUMNS),
+        "row_name": "decimal ItemId",
+        "source_fields": TITAN_PARTS_KIND_SOURCE_FIELDS,
+        "source_lines": TITAN_PARTS_KIND_ROWS,
+        "rows": len(titan_parts_kinds),
+        "item_id_min": min(row[0] for row in titan_parts_kinds),
+        "item_id_max": max(row[0] for row in titan_parts_kinds),
+        "kind_values": list(TITAN_PARTS_KIND_KINDS),
+        "kind_histogram": stats["kind_histogram"],
+        "groups": len(stats["groups"]),
+        "group_size_histogram": stats["group_size_histogram"],
+        "eight_row_roots": stats["eight_row_roots"],
+        "upgrade_root_ids": sorted(set(row[2] for row in titan_parts_kinds)),
+        "upgrade_roots_equal_titan_upgrade_info_roots": True,
+        "item_hits": stats["item_hits"],
+        "root_item_ids": stats["root_item_ids"],
+        "root_item_rows": stats["root_item_rows"],
+        "group_details": stats["groups"],
+        "fields": fields,
+        "not_interpreted": list(TITAN_PARTS_KIND_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -2781,7 +3012,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     skill_tree_provenance, skill_tree_csv_text, skill_tree_schema_text,
                     deal_cash_items, deal_cash_provenance, deal_cash_csv_text,
                     deal_cash_schema_text, titan_upgrades, titan_upgrade_provenance,
-                    titan_upgrade_csv_text, titan_upgrade_schema_text):
+                    titan_upgrade_csv_text, titan_upgrade_schema_text, titan_parts_kinds,
+                    titan_parts_kind_provenance, titan_parts_kind_csv_text,
+                    titan_parts_kind_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -2789,7 +3022,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
-                  "(LXJ-617) and titan upgrade chains (LXJ-618) from the fixed CN2025 client"),
+                  "(LXJ-617), titan upgrade chains (LXJ-618) and titan part kinds (LXJ-619) "
+                  "from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -2994,6 +3228,28 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "and the table is not consumed by gameplay."),
             "provenance": titan_upgrade_provenance,
         },
+        "titan_parts_kind": {
+            "asset_path": TITAN_PARTS_KIND_TABLE_PATH,
+            "csv": "Assets/Data/TitanPartsKind.csv",
+            "csv_sha256": sha256_bytes(titan_parts_kind_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/titan_parts_kind_schema.json",
+            "schema_sha256": sha256_bytes(titan_parts_kind_schema_text.encode("utf-8")),
+            "columns": list(TITAN_PARTS_KIND_CSV_COLUMNS),
+            "rows": len(titan_parts_kinds),
+            "item_id_min": min(row[0] for row in titan_parts_kinds),
+            "item_id_max": max(row[0] for row in titan_parts_kinds),
+            "roots": len(TITAN_UPGRADE_ROOTS),
+            "groups": "17x4 + 3x8",
+            "note": ("ItemId/Kind/UpgradeRootId are the client's literal TitanPartsKind.bin 3 "
+                     "tab fields (strict UTF-8, 92 rows, no header; row name = decimal ItemId); "
+                     "ItemId 60001..64079 distinct ascending and 92/92 resolve in DT_Item; Kind "
+                     "0..3 on 23 rows each; UpgradeRootId is one of the 20 chain roots of "
+                     "TitanUpgradeInfo.bin (17 groups of 4 rows, 3 groups of 8: 55916, 64362, "
+                     "64365) and 92/92 values are DT_TitanUpgradeInfo UpgradeId values; the "
+                     "column semantics and any consumer are NOT proven and the table is not "
+                     "consumed by gameplay."),
+            "provenance": titan_parts_kind_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -3048,6 +3304,12 @@ def build_outputs():
     titan_upgrade_csv_text = render_titan_upgrade_info_csv(titan_upgrades)
     titan_upgrade_schema_text = render_titan_upgrade_info_schema(
         titan_upgrades, titan_upgrade_provenance, titan_upgrade_csv_text, titan_upgrade_stats)
+    titan_parts_kinds, titan_parts_kind_provenance, titan_parts_kind_stats = load_titan_parts_kind(
+        item_names)
+    titan_parts_kind_csv_text = render_titan_parts_kind_csv(titan_parts_kinds)
+    titan_parts_kind_schema_text = render_titan_parts_kind_schema(
+        titan_parts_kinds, titan_parts_kind_provenance, titan_parts_kind_csv_text,
+        titan_parts_kind_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3062,7 +3324,9 @@ def build_outputs():
                                skill_tree_schema_text, deal_cash_items, deal_cash_provenance,
                                deal_cash_csv_text, deal_cash_schema_text, titan_upgrades,
                                titan_upgrade_provenance, titan_upgrade_csv_text,
-                               titan_upgrade_schema_text)
+                               titan_upgrade_schema_text, titan_parts_kinds,
+                               titan_parts_kind_provenance, titan_parts_kind_csv_text,
+                               titan_parts_kind_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -3088,25 +3352,28 @@ def build_outputs():
         DEAL_CASH_SCHEMA_PATH: deal_cash_schema_text,
         TITAN_UPGRADE_CSV: titan_upgrade_csv_text,
         TITAN_UPGRADE_SCHEMA_PATH: titan_upgrade_schema_text,
+        TITAN_PARTS_KIND_CSV: titan_parts_kind_csv_text,
+        TITAN_PARTS_KIND_SCHEMA_PATH: titan_parts_kind_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-            manifest)
+            titan_parts_kinds, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                titan_upgrades):
+                titan_upgrades, titan_parts_kinds):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
-            "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d"
+            "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
+            "titan_parts_kind_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
-               len(deal_cash_items), len(titan_upgrades)))
+               len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds)))
 
 
 def write_outputs(outputs):
@@ -3119,7 +3386,7 @@ def write_outputs(outputs):
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
-                  deal_cash_items, titan_upgrades):
+                  deal_cash_items, titan_upgrades, titan_parts_kinds):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -3215,9 +3482,27 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         " + ".join("%dx%d" % (tu_lengths[key], key)
                    for key in sorted(tu_lengths, reverse=True)),
         tu_material_hits, len(tu_materials)))
+    tpk_ids = [row[0] for row in titan_parts_kinds]
+    tpk_kinds = {}
+    tpk_groups = {}
+    for row in titan_parts_kinds:
+        tpk_kinds[row[1]] = tpk_kinds.get(row[1], 0) + 1
+        tpk_groups[row[2]] = tpk_groups.get(row[2], 0) + 1
+    tpk_sizes = {}
+    for size in tpk_groups.values():
+        tpk_sizes[size] = tpk_sizes.get(size, 0) + 1
+    tpk_item_hits = sum(1 for row in titan_parts_kinds if row[0] in item_ids)
+    log("TitanPartsKind : %d rows, ItemId %d..%d, kinds %d..%d (%s each), roots %d (%s), "
+        "item hits %d/%d" % (
+            len(titan_parts_kinds), min(tpk_ids), max(tpk_ids), min(tpk_kinds), max(tpk_kinds),
+            "/".join(str(tpk_kinds[key]) for key in sorted(tpk_kinds)),
+            len(tpk_groups),
+            " + ".join("%dx%d" % (tpk_sizes[key], key)
+                       for key in sorted(tpk_sizes, reverse=True)),
+            tpk_item_hits, len(tpk_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades))
+                    titan_upgrades, titan_parts_kinds))
     return 0
 
 
@@ -3506,26 +3791,50 @@ def import_titan_upgrade_info_table():
     return 0
 
 
+def import_titan_parts_kind_table():
+    struct = unreal.LXJTitanPartsKindRow.static_struct()
+    row_names, error = _fill_table(TITAN_PARTS_KIND_TABLE_NAME, TITAN_PARTS_KIND_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TITAN_PARTS_KIND_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TITAN_PARTS_KIND_TABLE_PATH, len(row_names), TITAN_PARTS_KIND_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("60001", "60012", "64000", "64012", "64062", "64079"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (TITAN_PARTS_KIND_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TITAN_PARTS_KIND_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-     _manifest) = build_outputs()
+     titan_parts_kinds, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
-                             deal_cash_items, titan_upgrades)
+                             deal_cash_items, titan_upgrades, titan_parts_kinds)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades))
+                    titan_upgrades, titan_parts_kinds))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
-               DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH))
+               DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -3560,7 +3869,10 @@ def main(argv):
     code = import_deal_cash_item_table()
     if code:
         return code
-    return import_titan_upgrade_info_table()
+    code = import_titan_upgrade_info_table()
+    if code:
+        return code
+    return import_titan_parts_kind_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

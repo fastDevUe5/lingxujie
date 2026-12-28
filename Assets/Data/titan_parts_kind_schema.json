@@ -1,0 +1,322 @@
+{
+ "asset_path": "/Game/Data/DT_TitanPartsKind",
+ "csv": "Assets/Data/TitanPartsKind.csv",
+ "csv_columns": [
+  "Name",
+  "ItemId",
+  "Kind",
+  "UpgradeRootId"
+ ],
+ "csv_sha256": "1df57e397803504eaeb219d1ec6bb1a5910fe24c13c8c9fc87666a443c66c83c",
+ "eight_row_roots": [
+  55916,
+  64362,
+  64365
+ ],
+ "fields": {
+  "ItemId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique per row (92 distinct, 60001..64079); source order is ascending; 60001..60012 and then 64000..64079 are both consecutive; all 92 resolve in ItemList.bin"
+  },
+  "Kind": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "0..3, each value on exactly 23 rows; inside every UpgradeRootId group it reads 0,1,2,3 repeated (twice in the 3 eight-row groups)"
+  },
+  "UpgradeRootId": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "20 distinct ids 55916..64412, identical to the 20 chain-root UpgradeId values of TitanUpgradeInfo.bin; 92/92 values are TitanUpgradeInfo UpgradeId values; groups: 17 roots with 4 rows and 3 roots with 8 rows (55916, 64362, 64365); 24/92 rows (4 roots: 64362, 64365, 64368, 64370) resolve in ItemList.bin; no ItemId equals any UpgradeRootId"
+  }
+ },
+ "group_details": [
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 55916,
+   "rows": 8
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64362,
+   "rows": 8
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3,
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64365,
+   "rows": 8
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64368,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64370,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64373,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64376,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64379,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64381,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64384,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64387,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64390,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64392,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64395,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64398,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64401,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64403,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64406,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64409,
+   "rows": 4
+  },
+  {
+   "kinds": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "root": 64412,
+   "rows": 4
+  }
+ ],
+ "group_size_histogram": {
+  "4": 17,
+  "8": 3
+ },
+ "groups": 20,
+ "item_hits": 92,
+ "item_id_max": 64079,
+ "item_id_min": 60001,
+ "kind_histogram": {
+  "0": 23,
+  "1": 23,
+  "2": 23,
+  "3": 23
+ },
+ "kind_values": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "not_interpreted": [
+  "the runtime meaning of Kind (0..3) is not stated in the source; whether it denotes part types, weapon classes or something else is unknown",
+  "no decompiled source or client binary reference to TitanPartsKind was found (lunaref scan and client executable scan: 0 hits), so no consumer is wired to this table",
+  "the relationship between the 6xxxx part item id and the 55xxx..64xxx upgrade chain root is not stated in the source (the two id sets are disjoint); they are kept as literal integers",
+  "16 of 20 UpgradeRootId values do not resolve in ItemList.bin while all 92 ItemId values do; the 24/92 rows whose UpgradeRootId does resolve are kept as literal references"
+ ],
+ "provenance": {
+  "cross_reference": {
+   "equals_titan_upgrade_roots": true,
+   "roots": 20,
+   "upgrade_roots_source": "Resource/TitanUpgradeInfo.bin"
+  },
+  "decoded_bytes": 1378,
+  "decoded_sha256": "522ae79940eb28cae659c75013db2583ae8120b241d13710a17442c78e648757",
+  "encoding": "utf-8",
+  "source": "Resource/TitanPartsKind.bin",
+  "source_sha256": "83f78427de529e5e040308790f22015d7ce6cf0d56700365a01ba779518439b6",
+  "version_base": 20040308
+ },
+ "root_item_ids": [
+  64362,
+  64365,
+  64368,
+  64370
+ ],
+ "root_item_rows": 24,
+ "row_name": "decimal ItemId",
+ "rows": 92,
+ "schema_version": 1,
+ "scope": "titan part kind rows from the fixed CN2025 client (LXJ-619)",
+ "source_fields": 3,
+ "source_lines": 92,
+ "upgrade_root_ids": [
+  55916,
+  64362,
+  64365,
+  64368,
+  64370,
+  64373,
+  64376,
+  64379,
+  64381,
+  64384,
+  64387,
+  64390,
+  64392,
+  64395,
+  64398,
+  64401,
+  64403,
+  64406,
+  64409,
+  64412
+ ],
+ "upgrade_roots_equal_titan_upgrade_info_roots": true
+}

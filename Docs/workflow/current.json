@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: TitanUpgradeInfo.bin -> DT_TitanUpgradeInfo (55 rows x 12 fields: UpgradeId/NextItemId/UpgradeCost/MaterialCount/4 (materialId,qty) pairs; 20 chains 15x3+5x2; roots == TitanPartsKind column 3; materials 8/8 in ItemList)",
+  "status": "in_progress",
+  "phase": "data_tables: TitanPartsKind.bin -> DT_TitanPartsKind (92 rows x 3 fields: ItemId/Kind/UpgradeRootId; ItemId 60001..64079 distinct ascending, 92/92 in ItemList; Kind 0..3 each 23 rows; UpgradeRootId 20 distinct == the 20 TitanUpgradeInfo chain roots; groups 17x4 + 3x8)",
   "last_completed": {
     "id": "LXJ-618",
     "file": "Docs/tasks/LXJ-618-titan-upgrade-info.md",
@@ -11,11 +11,15 @@
     "summary": "接入第十二张权威表 Resource/TitanUpgradeInfo.bin（CMHFile base 20040308 simple，源 2319 B -> 解码 2305 B，严格 UTF-8，55 行 × 12 字段）-> Assets/Data/TitanUpgradeInfo.csv + titan_upgrade_info_schema.json（12 列证据 + 55 行明细 + 20 条链 + cost/qty 直方图 + 材料集合两类 + 交叉证据 + not_interpreted）+ /Game/Data/DT_TitanUpgradeInfo（55 行，FLXJTitanUpgradeRow 12 字段，行名 = 十进制 UpgradeId）；新增只读 LXJTitanUpgrades::All()（按 UpgradeId 升序）/FindByUpgradeId()/FindByNextItemId()；20 条链（15 条长 3 + 5 条长 2），20 个根集合 == TitanPartsKind.bin 第 3 列 20 个不同值集合；8 个材料 64220..64227 140/140 命中 ItemList；无消费方源码（lunaref/二进制扫描 TitanUpgradeInfo 0 命中），升级方向/成本单位/材料语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 47/47（新增 LingXuJie.TitanUpgrade.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> TitanUpgradeInfo : 55 rows, UpgradeId 55916..64413, chains 20 (15x3 + 5x2), materials 8/8；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... deal_cash_item_rows=368 titan_upgrade_rows=55；bash Tools/build_all.sh --skip-level -> Result: Succeeded（18:58:17）；bash Tools/uepy.sh Tools/authoritative_tables.py -> 十二条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_TitanUpgradeInfo rows=55）；bash Tools/run_tests.sh -> completed=47 failed=0 ALL TESTS PASSED（LingXuJie.TitanUpgrade.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-619",
+    "file": "Docs/tasks/LXJ-619-titan-parts-kind.md",
+    "objective": "接入第十三张权威表 Resource/TitanPartsKind.bin（92 行 x 3 字段：ItemId/Kind/UpgradeRootId）-> Assets/Data/TitanPartsKind.csv + titan_parts_kind_schema.json + /Game/Data/DT_TitanPartsKind（FLXJTitanPartsKindRow）+ 只读 LXJTitanPartsKind::All/FindByItemId/FindByUpgradeRootId + 2 条自动化测试；只读数据层，不接玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27x21 UTF-8，与 SkillList 10800..10826 疑似相关）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、TitanPartsKind.bin（92x3，ItemIdx 92/92 命中 ItemList，第 3 列 == TitanUpgradeInfo 20 条链根集合）、GuildLevel.bin（4 行）、GuildPointPlustimeList.bin、ItemMixList.bin（65312 行 CP949）"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27x21 UTF-8，与 SkillList 10800..10826 疑似相关）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、GuildLevel.bin（4 行）、GuildPointPlustimeList.bin、ItemMixList.bin（65312 行 CP949）"
     },
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（18:58 重启，MCP 18:58:38 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近三次 close 18:36:19/18:46:43/18:56:53）；本轮只做权威表数据层（TitanUpgradeInfo.bin -> DT_TitanUpgradeInfo），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（18:58 重启，MCP 18:58:38 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近三次 close 18:36:19/18:46:43/18:56:53，窗口 19:56:53 后开）；本轮只做权威表数据层（TitanPartsKind.bin -> DT_TitanPartsKind），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }
