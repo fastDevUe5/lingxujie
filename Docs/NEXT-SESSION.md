@@ -19368,3 +19368,32 @@ py Tools/harvest_skill.py --check                       # class register is up t
 - seat4（参考 05/06 第 4 行为空位）没有直接参考画面，暂取 m290/w290 直立搭桌坐姿；若 owner 仍觉得不对，请给出参考中该席位的姿态依据再调整（不要再猜）。
 - 未在真实 Shipping 里逐席测 5 种性别/身高组合；m298 的循环相位只抽查了两张真机/PIE 截图。
 - 下一步候选：① owner 目视确认五席姿态（尤其 seat4）；② 真实 Shipping 补验女角色凳位、删除角色、满员 5 人边界；③ 角色装备 MOD 外观按 D28/D29 先做来源登记与可替换结构。
+
+## 646. LXJ-604 完成：选角五席按原作 5 角色图重排站位（左远凳 m290 / 左近凳 m294 面向相机 / 右近凳 m298 / 柱前站姿 m302 / 中央地席 m037）+ 重烤 Shipping（2026-12-28）
+
+**触发**：owner 12:31 贴出「原作 5 个角色」截图并判：「还是不对，左1左2的明显不对，最右边的更不对，都没凳子他是怎么能坐的，自己找准根因吧，不要来乱敷衍了事。」
+
+**根因（证据：研究区 luna-plus `Motion.h` + 离线全量姿态渲染 + owner 原图）**：
+- `Motion.h` 的 `Sel1..Sel5 Before/After/Afterstop/Back` 家族（290/294/298/302 各 4 连号 + 37/42/2/40）证明 5 个 standpoint 各有独立动作，不是同一坐姿。
+- 离线 `all_male/all_female` 155× 渲染：m290/w290（直立一手搭桌一手放腿=左远凳）；m294/w294（前倾、双肘外张、双手下垂，是金甲男）；m298/w298（右近凳，owner 旧确认）；m302/w302（**抱胸低头站姿**，脚底在 root 下 94.1/95.9 cm，是原作最右柱前站男）；m037/w037（盘腿地席，owner 旧确认）。m288/m292 之类是别的社交姿态（pelvis 在 root 上方 1.2/0.5 m）。
+- 旧顺序错在把「第五个」放成背右凳坐姿；正确 compact 名册序 = 原作图 5 行：[0]左远凳 [1]左近凳 [2]右近凳 [3]柱前站姿 [4]中央地席（参考 05/06 第四行空时该位不出现，正好对应 4 人画面只有中央地席）。
+
+**改动**（`Source/LingXuJie/LXJFrontEndModes.cpp`）：
+- `SELECT_SEAT_SPECS` 重排/改条目：seat0 (1956,-1859) m290/w290 off90/90 LookAt (2120,-1750)（东南偏东，如原作黄衣女侧身伸臂）；seat1 (2079,-1707) m294/w294 off30/30 `bFaceCamera=true`；seat2 (2274,-1699) m298/w298 off180/180 LookAt (2323,-1813)；seat3 (2322,-1554) m302/w302 off 男246/女0 `bFaceCamera=true,bStanding=true`；seat4 (2200,-1930) m037/w037 off0/0 `bFaceCamera=true`。
+- `SelectSeatActorZ` 的 `bStanding` 返回 `(Sex==SEX_FEMALE?95.9f:94.1f)*HeightScale`；注释重写为 LXJ-604 站位说明。
+- `Docs/SKILL-MAP-RECON.md` 选角站位段同步为 LXJ-604 分配与位置/Z。
+
+**验证**：
+- 编译：`bash Tools/build_all.sh --skip-level` 成功两次（13:02:45、13:09:33，DLL 1204736 B）；`EditorGuard restart` + `SetupLayout` + `Saved/AgentScratch/lxj602_load_select.py` 载 L_CharSelect。
+- PIE（5 个默认男 试一..试五，seed `Saved/AgentScratch/lxj604_seed_males.py`）：截图 `Saved/Screenshots/LXJ601_607_pie_males5.png`；`bash Tools/uepy.sh Tools/select_char_check.py` → `SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=试一..试五 materials=50/50`，日志 seat0 m290 (1956,-1859,93.05) yaw -146.4；seat1 m294 yaw -137.1；seat2 m298 yaw -156.7；seat3 m302 (2322,-1554,94.10) yaw 102.6；seat4 m037 (2200,-1930,105.00) yaw -163.0。
+- Packaging：`Tools\Package.ps1 -Config Shipping` 成功 → `check_package_freshness.py` → `PACKAGE FRESH ... (by 6.4 min)`；`INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`。
+- 真实 Shipping（经 launcher，owner 5 个默认男 testq/test2..test5，`%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 未动）：截图 `Saved/Screenshots/LXJ604_ship_select5.png`——左远坐左桌伸臂搭桌、左近面朝镜头双臂外张、中间盘腿、右近背对镜头搭桌、最右柱前站立抱胸低头；对照 owner 原图 `Saved/Screenshots/LXJ604_orig5_full.png`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- 收尾：关闭测试 Shipping 进程；仓库 `Saved/SaveGames/LXJCharacters.sav` 还原为 `Saved/AgentScratch/lxj604_save_backup.sav`（3454 B，2026-12-27 21:39:19）。
+
+**遗留/盲区**：
+- 编辑器在多次重建后保持关闭（重建需关闭编辑器 lock DLL）；Shipping 测试进程已关闭。
+- 未逐席实拍 5 种性别组合；动作循环相位未逐帧核对；`audit_tooling.sh` 报 `PROBLEM 5 editor restarts in the last hour (limit 3)`（LXJ-603/604 两轮重建所迫，用 `py Tools/editor_restart.py --force --reason ...` 记录在案；过一小时后自动恢复）。preflight 因此暂被 workflow 重启频次挡住，非本次代码/日志问题。
+- seat0 用 m290（唯一符合 Sel1Before 家族的坐凳循环），男性默认姿势比原作黄衣女略前倾；已把朝向从正东调为东南偏东以贴近原作侧身。若 owner 仍判定不对，需要再给 seat0 的参考帧/更多信息。
+
+**下一步**：owner 在真实 Shipping 里目视确认 5 人画面；如需继续修 seat0，先按 `Saved/AgentScratch/lxj604*`、`Saved/scratch/lxj603_frames/*` 姿态表核对再改。

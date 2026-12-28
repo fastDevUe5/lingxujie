@@ -3,19 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-28",
   "status": "done",
-  "phase": "character/select seat pose assignment + Shipping repackage",
+  "phase": "character/select 5 standpoints order + standing pillar pose + Shipping repackage",
   "last_completed": {
-    "id": "LXJ-603",
-    "file": "Docs/tasks/LXJ-603-select-seat-pose-assignment.md",
-    "commit": "62cf01a",
-    "summary": "按 owner 第二轮反馈逐席分配坐姿：seat0 m290/w290@90 + LookAt(2180,-1880) 面向桌长轴、seat1 m294/w294@30、seat2 m037/w037@0（Z=男105/女107×H）、seat3 m298/w298@180、seat4 m290/w290@90；研究区/参考核对确认 m302/w302 是站姿、m288/w288 与 m292/w292 的 pelvis 在 root 上方 1.2m/0.5m 不能套坐凳公式；脚本增 m288/w288/m302/w302（13 条）。重烤 Shipping 并在真实启动器里用 owner 5 个默认男角色实拍五席姿态。",
-    "verified": "SEATED_ANIMS PASS; SEATED_IMPORT PASS expected=13 missing=[] wrong_skeleton=[]; SELECT_CHAR PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40; RunTests 24/24 passed; check_package_freshness PACKAGE FRESH (+3.5 min) + INTEGRITY ok; 真实 Shipping 启动器实拍 LXJ603_ship_select5.png 五席就座（用户 5 个默认蓝袍男角色）; PIE 混合截图 LXJ601_603_seats5_final.png; log_scan RESULT 0; audit_tooling clean; audit_data matches; harvest_skill up to date; preflight ready"
+    "id": "LXJ-604",
+    "file": "Docs/tasks/LXJ-604-select-standpoints.md",
+    "commit": "8b428d9",
+    "summary": "按 owner 原作 5 角色截图（左1左2不对、最右没凳子怎么坐）与研究区 Motion.h Sel1..Sel5 家族 + 全量离线姿态渲染，重排 SELECT_SEAT_SPECS 为 [seat0 左远凳 m290/w290@90 LookAt(2120,-1750) 面向东南、seat1 左近凳 m294/w294@30 面向相机、seat2 右近凳 m298/w298@180、seat3 柱前站姿 m302/w302 男+246/女0 位于(2322,-1554) Z=男94.1/女95.9×H、seat4 中央地席 m037/w037@0 面向相机]；改 SelectSeatActorZ bStanding 高度；SKILL-MAP-RECON 同步；PIE 5 默认男实拍+SELECT_CHAR PASS；重烤 Shipping 并在真实启动器实拍 LXJ604_ship_select5.png。",
+    "verified": "build_all --skip-level OK (13:09:33); SELECT_CHAR PASS seats=5 roster=5 actors=15 names=试一,试二,试三,试四,试五 materials=50/50 (seat0 m290 z93.05 yaw-146.4; seat1 m294 yaw-137.1; seat2 m298 yaw-156.7; seat3 m302 z94.10 yaw102.6; seat4 m037 z105.00 yaw-163.0); PIE 截图 LXJ601_607_pie_males5.png; PACKAGE FRESH (by 6.4 min) + INTEGRITY ok; 真实 Shipping 截图 LXJ604_ship_select5.png (owner 5 默认男 testq/test2..test5); log_scan RESULT 0; audit_data matches; harvest_skill up to date"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "verification",
-      "reason": "owner 目视确认 LXJ-603 五席姿态（尤其参考中为空位的 seat4=m290/w290）；真实 Shipping 补验女角色凳位、删除角色、满员 5 人边界。"
+      "reason": "owner 在真实 Shipping 里目视确认 LXJ-604 五席（左远 m290 男略前倾已调朝向、左近 m294 面向相机、右近 m298、最右柱前站姿 m302、中央 m037）；若 seat0 仍被否决需 owner 提供参考帧/更多信息。"
     },
     {
       "scope": "character",
@@ -23,9 +23,9 @@
     },
     {
       "scope": "workflow",
-      "reason": "工作区若再被写入 Low Mandatory Label，先跑 py Tools/check_package_freshness.py，按提示 icacls 工程根目录 /setintegritylevel (OI)(CI)M。"
+      "reason": "等 1 小时后本小时 5 次重启记录自然过期再跑 audit_tooling/preflight 复核；工作区若再被写入 Low Mandatory Label，按 py Tools/check_package_freshness.py 提示 icacls 工程根目录 /setintegritylevel (OI)(CI)M。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器停在 L_CharSelect（Layout 已套用）；测试用 Shipping 进程已关闭；仓库测试存档已还原为 4 人备份；owner 的 %LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav（5 个默认男角色 testq/test2/test3/test4/test5）未改动。seat4 在参考 05/06 中为空位，暂用 m290/w290，若 owner 认为不对请提供该席位参考依据。"
+  "owner_instruction": "测试用 Shipping 进程已关闭；仓库 Saved/SaveGames 已还原为 4 人备份（3454B）；owner 的 %LOCALAPPDATA%\\LingXuJie\\Saved\\SaveGames\\LXJCharacters.sav（5 个默认男角色）未改动；Shipping 包已重烤（PACKAGE FRESH）。编辑器为重建 DLL 被关闭，需要时用 EditorGuard restart + SetupLayout + 载 L_CharSelect。audit_tooling 因本小时 5 次重建关闭编辑器（limit 3）报 workflow 1 problem，非代码问题。"
 }
