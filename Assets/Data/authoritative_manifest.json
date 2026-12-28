@@ -125,5 +125,32 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609) and per-map monster info (LXJ-610) from the fixed CN2025 client"
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610) and skill catalog (LXJ-611) from the fixed CN2025 client",
+ "skills": {
+  "asset_path": "/Game/Data/DT_Skill",
+  "columns": [
+   "Name",
+   "SkillId",
+   "DisplayName",
+   "EffectScript1",
+   "EffectScript2",
+   "EffectScript3"
+  ],
+  "csv": "Assets/Data/Skill.csv",
+  "csv_sha256": "b1ef304911d45cbe6861effaa7d6ab5e3c98e1887405c303a6450db70eeaaabc",
+  "note": "SkillId/DisplayName/EffectScript1-3 are the client's literal SkillList columns 0/1/24/25/28; the other 146 columns (including the candidate level column 3 and the growth blocks after 69/82/95/108/121/134) are NOT interpreted.",
+  "provenance": {
+   "decoded_bytes": 779755,
+   "decoded_sha256": "a7b123a50c8444a32dfe24bc007ff1958c1557f828a7f7a70d6de214a5d40b04",
+   "encoding": "gbk",
+   "source": "Resource/SkillList.bin",
+   "source_sha256": "706c6e79b4435c96df18ca3ad54dfae27b250408e5317634ae68b3b5ef1c9c0c",
+   "version_base": 20230131
+  },
+  "rows": 1907,
+  "schema": "Assets/Data/skill_schema.json",
+  "schema_sha256": "8f3e0d495e4874a1e57384845ef790a6d488655ebeb77f6fd60a240fb9d0f0c5",
+  "skill_id_max": 16005,
+  "skill_id_min": 1
+ }
 }

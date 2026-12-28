@@ -1,0 +1,1060 @@
+{
+ "asset_path": "/Game/Data/DT_Skill",
+ "beff_on_disk": 970,
+ "candidate_columns": {
+  "108": "type/code column followed by 12 numeric columns 109-120: candidate growth block; statistical only",
+  "109-120": "12 growth-like columns after code column 108; candidate only",
+  "121": "type/code column followed by 12 numeric columns 122-133: candidate growth block; statistical only",
+  "122-133": "12 growth-like columns after code column 121; candidate only",
+  "134": "type/code column followed by 12 numeric columns 135-146: candidate growth block; statistical only",
+  "135-146": "12 growth-like columns after code column 134; candidate only",
+  "148": "2 distinct values (1, 2): candidate group/flag; statistical only",
+  "149": "385 distinct 5+ digit integers (10001, 11001, 11204, 15000 ...): candidate skill family/group reference; statistical only",
+  "17": "37 distinct integers (1000, 1500, 2000, 4500, 120000 ...): candidate cooldown/cost; statistical only",
+  "23": "5 distinct integers (100, 200, 300, 2500 ...): candidate cast/radius value; statistical only",
+  "29": "103 distinct integers (633, 799, 966, 1466, 300000 ...): candidate cost/price; statistical only",
+  "3": "1..100, 100 distinct values, non-zero on all 1907 rows: looks like a skill level/tier index; statistical only, no source proof",
+  "55": "6 distinct small integers (1, 2, 4, 6): candidate flag; statistical only",
+  "69": "type/code column followed by 12 numeric columns 70-81 (1, 1.1, 1.21, 1.33 ...): candidate growth block; statistical only",
+  "70-81": "12 growth-like columns after code column 69; candidate only",
+  "8": "82 distinct integers (250, 180, 400, 950 ...): candidate range/power value; statistical only",
+  "82": "type/code column followed by 12 numeric columns 83-94: candidate growth block; statistical only",
+  "83-94": "12 growth-like columns after code column 82; candidate only",
+  "95": "type/code column followed by 12 numeric columns 96-107: candidate growth block; statistical only",
+  "96-107": "12 growth-like columns after code column 95; candidate only"
+ },
+ "column_ledger": [
+  {
+   "column": 0,
+   "distinct": 1907,
+   "non_zero": 1907,
+   "status": "interpreted"
+  },
+  {
+   "column": 1,
+   "distinct": 1433,
+   "non_zero": 1907,
+   "status": "interpreted"
+  },
+  {
+   "column": 2,
+   "distinct": 323,
+   "non_zero": 749,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 3,
+   "distinct": 100,
+   "non_zero": 1907,
+   "status": "candidate_level"
+  },
+  {
+   "column": 4,
+   "distinct": 16,
+   "non_zero": 356,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 5,
+   "distinct": 84,
+   "non_zero": 749,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 6,
+   "distinct": 9,
+   "non_zero": 1863,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 7,
+   "distinct": 9,
+   "non_zero": 330,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 8,
+   "distinct": 83,
+   "non_zero": 1310,
+   "status": "candidate_range"
+  },
+  {
+   "column": 9,
+   "distinct": 2,
+   "non_zero": 328,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 10,
+   "distinct": 51,
+   "non_zero": 436,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 11,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 12,
+   "distinct": 2,
+   "non_zero": 148,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 13,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 14,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 15,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 16,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 17,
+   "distinct": 38,
+   "non_zero": 669,
+   "status": "candidate_range"
+  },
+  {
+   "column": 18,
+   "distinct": 11,
+   "non_zero": 152,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 19,
+   "distinct": 2,
+   "non_zero": 6,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 20,
+   "distinct": 9,
+   "non_zero": 1777,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 21,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 22,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 23,
+   "distinct": 6,
+   "non_zero": 342,
+   "status": "candidate_range"
+  },
+  {
+   "column": 24,
+   "distinct": 64,
+   "non_zero": 305,
+   "status": "interpreted"
+  },
+  {
+   "column": 25,
+   "distinct": 1002,
+   "non_zero": 1655,
+   "status": "interpreted"
+  },
+  {
+   "column": 26,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 27,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 28,
+   "distinct": 19,
+   "non_zero": 280,
+   "status": "interpreted"
+  },
+  {
+   "column": 29,
+   "distinct": 104,
+   "non_zero": 1647,
+   "status": "candidate_range"
+  },
+  {
+   "column": 30,
+   "distinct": 2,
+   "non_zero": 1164,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 31,
+   "distinct": 2,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 32,
+   "distinct": 37,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 33,
+   "distinct": 42,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 34,
+   "distinct": 42,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 35,
+   "distinct": 42,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 36,
+   "distinct": 42,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 37,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 38,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 39,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 40,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 41,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 42,
+   "distinct": 40,
+   "non_zero": 202,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 43,
+   "distinct": 92,
+   "non_zero": 623,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 44,
+   "distinct": 93,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 45,
+   "distinct": 98,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 46,
+   "distinct": 97,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 47,
+   "distinct": 99,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 48,
+   "distinct": 95,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 49,
+   "distinct": 98,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 50,
+   "distinct": 93,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 51,
+   "distinct": 101,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 52,
+   "distinct": 99,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 53,
+   "distinct": 94,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 54,
+   "distinct": 93,
+   "non_zero": 621,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 55,
+   "distinct": 7,
+   "non_zero": 1386,
+   "status": "candidate_flag"
+  },
+  {
+   "column": 56,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 57,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 58,
+   "distinct": 2,
+   "non_zero": 61,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 59,
+   "distinct": 9,
+   "non_zero": 61,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 60,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 61,
+   "distinct": 6,
+   "non_zero": 391,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 62,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 63,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 64,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 65,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 66,
+   "distinct": 2,
+   "non_zero": 16,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 67,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 68,
+   "distinct": 5,
+   "non_zero": 7,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 69,
+   "distinct": 31,
+   "non_zero": 1768,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 70,
+   "distinct": 205,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 71,
+   "distinct": 225,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 72,
+   "distinct": 228,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 73,
+   "distinct": 234,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 74,
+   "distinct": 225,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 75,
+   "distinct": 225,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 76,
+   "distinct": 233,
+   "non_zero": 1751,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 77,
+   "distinct": 231,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 78,
+   "distinct": 230,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 79,
+   "distinct": 233,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 80,
+   "distinct": 236,
+   "non_zero": 1744,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 81,
+   "distinct": 242,
+   "non_zero": 1804,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 82,
+   "distinct": 13,
+   "non_zero": 1318,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 83,
+   "distinct": 243,
+   "non_zero": 1124,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 84,
+   "distinct": 254,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 85,
+   "distinct": 256,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 86,
+   "distinct": 254,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 87,
+   "distinct": 261,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 88,
+   "distinct": 255,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 89,
+   "distinct": 259,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 90,
+   "distinct": 262,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 91,
+   "distinct": 260,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 92,
+   "distinct": 263,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 93,
+   "distinct": 253,
+   "non_zero": 1145,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 94,
+   "distinct": 258,
+   "non_zero": 1153,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 95,
+   "distinct": 6,
+   "non_zero": 1189,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 96,
+   "distinct": 207,
+   "non_zero": 1015,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 97,
+   "distinct": 218,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 98,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 99,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 100,
+   "distinct": 213,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 101,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 102,
+   "distinct": 215,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 103,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 104,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 105,
+   "distinct": 214,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 106,
+   "distinct": 213,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 107,
+   "distinct": 215,
+   "non_zero": 1030,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 108,
+   "distinct": 13,
+   "non_zero": 354,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 109,
+   "distinct": 122,
+   "non_zero": 343,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 110,
+   "distinct": 129,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 111,
+   "distinct": 129,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 112,
+   "distinct": 128,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 113,
+   "distinct": 131,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 114,
+   "distinct": 127,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 115,
+   "distinct": 130,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 116,
+   "distinct": 129,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 117,
+   "distinct": 128,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 118,
+   "distinct": 127,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 119,
+   "distinct": 125,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 120,
+   "distinct": 132,
+   "non_zero": 353,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 121,
+   "distinct": 7,
+   "non_zero": 208,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 122,
+   "distinct": 12,
+   "non_zero": 193,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 123,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 124,
+   "distinct": 13,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 125,
+   "distinct": 13,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 126,
+   "distinct": 13,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 127,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 128,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 129,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 130,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 131,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 132,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 133,
+   "distinct": 14,
+   "non_zero": 208,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 134,
+   "distinct": 4,
+   "non_zero": 8,
+   "status": "candidate_growth_block"
+  },
+  {
+   "column": 135,
+   "distinct": 7,
+   "non_zero": 6,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 136,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 137,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 138,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 139,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 140,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 141,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 142,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 143,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 144,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 145,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 146,
+   "distinct": 9,
+   "non_zero": 8,
+   "status": "candidate_growth_value"
+  },
+  {
+   "column": 147,
+   "distinct": 2,
+   "non_zero": 22,
+   "status": "uninterpreted"
+  },
+  {
+   "column": 148,
+   "distinct": 3,
+   "non_zero": 206,
+   "status": "candidate_group"
+  },
+  {
+   "column": 149,
+   "distinct": 386,
+   "non_zero": 405,
+   "status": "candidate_group"
+  },
+  {
+   "column": 150,
+   "distinct": 1,
+   "non_zero": 0,
+   "status": "uninterpreted"
+  }
+ ],
+ "columns": [
+  "Name",
+  "SkillId",
+  "DisplayName",
+  "EffectScript1",
+  "EffectScript2",
+  "EffectScript3"
+ ],
+ "csv": "Assets/Data/Skill.csv",
+ "csv_sha256": "b1ef304911d45cbe6861effaa7d6ab5e3c98e1887405c303a6450db70eeaaabc",
+ "effect_distinct": {
+  "24": 63,
+  "25": 1001,
+  "28": 18
+ },
+ "effect_rows": {
+  "24": 305,
+  "25": 1655,
+  "28": 280
+ },
+ "fields": {
+  "DisplayName": {
+   "column": 1,
+   "evidence": "measured",
+   "note": "GBK skill name as stored; 1433 distinct; 304 names start with a literal '?' in the source (kept as-is), 886 are .MOD motion names"
+  },
+  "EffectScript1": {
+   "column": 24,
+   "evidence": "named",
+   "note": "every non-zero value ends with .beff (305 rows, 63 distinct); self-describing effect script filename, field role NOT proven"
+  },
+  "EffectScript2": {
+   "column": 25,
+   "evidence": "named",
+   "note": "every non-zero value ends with .beff (1655 rows, 1001 distinct); self-describing effect script filename, field role NOT proven"
+  },
+  "EffectScript3": {
+   "column": 28,
+   "evidence": "named",
+   "note": "every non-zero value ends with .beff (280 rows, 18 distinct); self-describing effect script filename, field role NOT proven"
+  },
+  "SkillId": {
+   "column": 0,
+   "evidence": "measured",
+   "note": "unique primary key, 1907 rows, 1..16005; every non-zero MonsterList col44/45 (572) resolves here, every JobSkillList id (84) resolves here"
+  }
+ },
+ "mod_name_rows": 886,
+ "name_distinct": 1433,
+ "provenance": {
+  "decoded_bytes": 779755,
+  "decoded_sha256": "a7b123a50c8444a32dfe24bc007ff1958c1557f828a7f7a70d6de214a5d40b04",
+  "encoding": "gbk",
+  "source": "Resource/SkillList.bin",
+  "source_sha256": "706c6e79b4435c96df18ca3ad54dfae27b250408e5317634ae68b3b5ef1c9c0c",
+  "version_base": 20230131
+ },
+ "question_name_rows": 304,
+ "rows": 1907,
+ "schema_version": 1,
+ "scope": "skill catalog from the fixed CN2025 client (LXJ-611)",
+ "skill_id_max": 16005,
+ "skill_id_min": 1,
+ "source_columns": 151,
+ "uninterpreted_columns": [
+  2,
+  4,
+  5,
+  6,
+  7,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  18,
+  19,
+  20,
+  21,
+  22,
+  26,
+  27,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66,
+  67,
+  68,
+  147,
+  150
+ ]
+}

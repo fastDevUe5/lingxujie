@@ -1,6 +1,6 @@
 # 权威数据表资料表（AUTHORITATIVE-TABLES）
 
-> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入四张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）；`Client/MonsterInfoInMap.bin` → `/Game/Data/DT_MonsterInMap`（14 行，LXJ-610，`LXJMonsterInMap` 的地图 id / 韩文地图名 / 候选等级范围读表，`RangeMin/RangeMax` 只按 `inferred` 登记、不被任何玩法消费）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
+> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入五张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）；`Client/MonsterInfoInMap.bin` → `/Game/Data/DT_MonsterInMap`（14 行，LXJ-610，`LXJMonsterInMap` 的地图 id / 韩文地图名 / 候选等级范围读表，`RangeMin/RangeMax` 只按 `inferred` 登记、不被任何玩法消费）；`SkillList.bin` → `/Game/Data/DT_Skill`（1907 行，LXJ-611，`LXJSkills` 技能目录的 5 个有证据列：SkillId/DisplayName/三列 `.beff` 文件名引用，151 列台账全记录，数值列只作候选、不接玩法）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
 >
 > 证据等级：本页数值均为 `measured`（2026-12-28 实测，命令与期望输出见下）。
 
@@ -13,21 +13,23 @@ py Tools/authoritative_tables.py --check
 # ItemList : 18075 rows, ItemId 8000..65334, Part3DType 0..9999
 # MonsterList : 659 rows, MonsterId 1..836, ChxName 321 distinct, skills 572/572
 # MonsterInMap : 14 rows, MapId 2..70, RangeMin/Max 29..84
-# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14
+# SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907
 
 bash Tools/uepy.sh Tools/authoritative_tables.py
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
 
 bash Tools/run_tests.sh
-# completed=31 failed=0 / ALL TESTS PASSED
+# completed=33 failed=0 / ALL TESTS PASSED
 ```
 
 - 固定源：`C:\Users\tk\Desktop\moxiang-study\client\Resource`（只读；`LXJ_RESEARCH_ROOT` 可覆盖研究区根）。
 - 容器解码规则与研究区 `Tools/mhfile_codec.py` 一致，但项目内实现在 `Tools/authoritative_tables.py`，不依赖研究区工具运行。
-- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/MonsterInMap.csv`、`Assets/Data/monster_in_map_schema.json`（4 列证据/字段说明）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset`、`Content/Data/DT_MonsterInMap.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
+- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/MonsterInMap.csv`、`Assets/Data/monster_in_map_schema.json`（4 列证据/字段说明）、`Assets/Data/Skill.csv`、`Assets/Data/skill_schema.json`（5 列证据 + 151 列台账 + 候选列说明）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset`、`Content/Data/DT_MonsterInMap.uasset`、`Content/Data/DT_Skill.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
 
 ## 容器解码规则（CMHFile）
 
@@ -86,13 +88,23 @@ bash Tools/run_tests.sh
 - 关键行（客户端原值，MapId/MapName/RangeMin/RangeMax）：2 태산남쪽 46/51；9 막고굴입구 35/42；10 숭산 53/61；11 용문석굴 37/44；14 만리장성 74/80；18 돈황 80/84；21 막고굴1층 45/47；25 동정호 42/50；35 황하 29/36；66 황하주변 45/51；67 용문석굴입구 29/36；68 태산정상 52/60；69 태산북쪽 66/74；70 소림사 61/69。注意本项目 17 号图（兰州）**不在这张表里**。
 - 验收：`LingXuJie.MonsterInMap.Table`（`/Game/Data/DT_MonsterInMap` 14 行 + 14 锚点行逐字段 + 全表 RangeMin<=RangeMax）、`LingXuJie.MonsterInMap.Reader`（`All()` 14、`FindMap(18)` 돈황 80/84、`FindMap(9)` 막굴입구 35/42、`FindMap(17/0/99999)` 为 `nullptr`）全 Success（`run_tests.sh` 31/31）。
 
+### Skill — `SkillList.bin`
+
+- 来源：`client/Resource/SkillList.bin`（version base `20230131`，AES 零密钥，源 sha256 `706c6e79…5ef1c9c0c`，解码 779,755 字节 sha256 `a7b123a5…214a5d40b04`），严格 GBK（UTF-8 不可解），1907 行 × 151 列（每行 151 个 `\t` 字段，无表头，末尾无换行），id 唯一 `1..16005`（源行顺序不是严格升序，输出按 SkillId 升序）。名称 1433 个不同，304 行以字面 `?` 开头（原样保留，如 10800 `?????`），886 行是 `.MOD` 动作名（如 `L001_1.MOD`）；无逗号/引号/换行。
+- 冻结：`Assets/Data/Skill.csv`（`Name,SkillId,DisplayName,EffectScript1,EffectScript2,EffectScript3`，行名 = 十进制 SkillId，1907 行，88,069 字节）；`Assets/Data/skill_schema.json`（5 列证据 + 151 列 `column_ledger`（interpreted 5 / candidate_* 86 / uninterpreted 60）+ 候选列说明 + 源/解码 sha256）；清单 `Assets/Data/authoritative_manifest.json` 的 `skills` 段。详见 `Docs/reports/LXJ-611-skill-table.md`。
+- 资产：`/Game/Data/DT_Skill`（官方 `UDataTable`，行类型 `FLXJSkillRow : public FTableRowBase`，见 `Source/LingXuJie/LXJSkillTable.h`；`int32 SkillId` + `FString DisplayName/EffectScript1/EffectScript2/EffectScript3`）。
+- 列语义（只有这 5 列进表）：col0=`SkillId`（`measured`，1907 唯一 `1..16005`；`MonsterList` 非零 col44/45 共 572 个引用全部命中本表、`JobSkillList` 84/84 命中、`skillTree` 非零 60/60 命中）；col1=`DisplayName`（`measured`，GBK 原文）；col24/25/28=`EffectScript1/2/3`（`named`，值全是 `.beff` 文件名：305 行 63 个不同 / 1655 行 1001 个不同 / 280 行 18 个不同；源里"无效果"写 `0`（col24 1602、col25 252、col28 1627），不是 `-1`；字段角色未证；1081 个不同 `.beff` 中客户端 `client/Resource/EffectScript`（3267 文件）命中 970、缺 111）。**未解释列（不接入玩法）**：其余 146 列，其中候选：col3（100 个不同值 1..100，候选等级）、col8/17/23/29/55、六组「类型号 + 12 列成长数组」col69/82/95/108/121/134 + 其后 12 列、col148/149（候选技能家族引用），均只在 schema 登记。
+- 运行时：`LXJSkills`（`Source/LingXuJie/LXJSkills.h/.cpp`）懒加载 `/Game/Data/DT_Skill.DT_Skill`（weak cache，缺表只报一次 `LogTemp Error` 并返回空集/`nullptr`），`All()` 返回 1907 条按 SkillId 升序、`FindSkill(int32 SkillId)` 按 id 查。**没有改任何玩法**：原型技能数值/冷却/范围/HUD 都还没读这张表。
+- 关键行（客户端原值，SkillId/DisplayName/EffectScript1/EffectScript2/EffectScript3）：1 剑术连击1 / 0 / m_combo_gum01.beff / 0；1001 风雷破 / m_mu00_010.beff / m_mu10_003.beff / 0；1204 罗汉伏魔功_1层 / 0 / m_mu13_001_h.beff / 0；1300 L001_1.MOD / 0 / M001_attack1.beff / 0；1301 L001_2.MOD / 0 / M001_attack2.beff / 0；5000 罗汉伏魔功_5层 / 0 / m_mu13_001_h.beff / 0；10800 ????? / t_mu00_008.beff / t_mu08_002.beff / maintain_slow_s.beff；16005 ??? / 0 / t_co_012.beff / 0。
+- 验收：`LingXuJie.Skill.Table`（`/Game/Data/DT_Skill` 1907 行 + 8 锚点行逐字段 + 全表行名 = 十进制 SkillId）、`LingXuJie.Skill.Reader`（`All()` 1907、`FindSkill(1001)` 风雷破 等、`FindSkill(0/999999)` 为 `nullptr`）全 Success（`run_tests.sh` 33/33）。
+
 ## 已解码、未接入（列语义未证；只登记库存）
 
 | 表 | 形状（行/最大列） | 字集 | 已知（证据等级） | 状态 |
 | --- | --- | --- | --- | --- |
 | `ItemList.bin` | 18075 / 61 | GBK | col0=id、col1=名称、col30=Part3DType、col32=模型下标等 8 列已验（`measured`）；其余列语义未证 | **已接入（DT_Item，LXJ-608）** |
 | `MonsterList.bin` | 659 / 79 | GBK | 8 列已验（col0/1/6/27/28/29/44/45）；其余 71 列语义未证（col3 候选等级） | **已接入（DT_Monster，LXJ-609）** |
-| `SkillList.bin` | 1907 / 151 | GBK | 只有形状 | 未接入 |
+| `SkillList.bin` | 1907 / 151 | GBK | 5 列已验（col0/1/24/25/28）；其余 146 列语义未证（col3 候选等级、col69/82/95/108/121/134 后各 12 列候选成长数组等） | **已接入（DT_Skill，LXJ-611）** |
 | `SkillOptionList.bin` | 27 / 21 | UTF-8 | 只有形状 | 未接入 |
 | `JobSkillList.bin` | 2 / 44 | UTF-8 | `#HWAKUNG` / `#GEUKMA` 两职业各 42 个技能 id | 未接入 |
 | `Client/MonsterInfoInMap.bin` | 14 / 3 字段 | CP949（韩文） | MapId→韩文名→候选等级范围（inferred） | **已接入（DT_MonsterInMap，LXJ-610）** |
@@ -111,3 +123,5 @@ bash Tools/run_tests.sh
 - 盲区：① 容器解码通过 ≠ 列语义正确；除 LevelExp 与 ItemList/MonsterList 已证列外，列义未证，不能直接进玩法（ItemList col13/14/15/33/34/46、MonsterList col3/11/12/15/16/18–23 只是数值规律）；② 35 张 blocked 表需研究区给出密钥来源后再解；③ HUD 的 `float` 显示接口对 >2^24 的数值按 float 显示（内部 `double` 判定是精确整数）；④ 未做 Shipping 打包验证，未验证真实 PIE 画面（单测与表资产已验）；⑤ `Item.csv`/`Monster.csv` 为 UTF-8 中文名，Canvas HUD 用 `GEngine->GetSmallFont()` 绘制时的字形显示未做 PIE 截图确认；⑥ 原型攻击/生命加成、掉落概率与灵石数量仍是原型值；`spirit_stone` 无权威行保留原型名；⑦ 原型怪物 `ALXJSpiritBeast`/`ALXJEvilCultivator` 仍用原型数值与外观，未绑定 `MonsterId`（默认 0）、未渲染 `.chx`、未接 `Skill1/Skill2` 或 `.beff` 特效；`MonsterInfoInMap.bin`（14 行 CP949）未接入。
 - 覆盖（LXJ-610 增量）：`Client/MonsterInfoInMap.bin` 严格 CP949 解出 14×3 并断言（MapId 唯一 2..70、名非空、字段 2 恰 2 整数且 lo<=hi、14 个 MapId 都有 `Map/<id>.ttb` 与 `Map/Map<id>.bmhm`），`MonsterInMap.csv`/`monster_in_map_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_MonsterInMap` 14 行 + 14 锚点行逐字段；`LXJMonsterInMap::All()/FindMap()` 来源可测。
 - 盲区（LXJ-610 增量）：⑧ `RangeMin/RangeMax` 的「候选等级范围」解释是 `inferred`，没有反编译/服务端证据，未接入任何玩法（`ALXJMonster`/地图生成/HUD 不读它），要证明它还得找 `MonsterInfoInMap` 的读取方或实测；⑨ 地图名是 CP949 韩文原名，未做中文本地化；⑩ 17 号图不在表内，原型场景仍无权威地图→等级绑定；⑪ 未跑 PIE 画面确认（单测已验）。
+- 覆盖（LXJ-611 增量）：`SkillList.bin` 严格 GBK 解出 1907×151 并断言（id 唯一 1..16005、名非空、1433 不同、304 个 `?` 名、`.MOD` 名 886、col24/25/28 为 `0` 或 `.beff` 且行数/去重数 305/63、1655/1001、280/18），`Skill.csv`/`skill_schema.json`/manifest 与源逐字节重算一致；与 `MonsterList`（572/572）、`JobSkillList`（84/84）、`skillTree`（60/60）外键交叉命中；`/Game/Data/DT_Skill` 1907 行 + 8 锚点行逐字段；`LXJSkills::All()/FindSkill()` 来源可测。
+- 盲区（LXJ-611 增量）：⑫ SkillList 数值列（等级/范围/冷却/成长/伤害等）语义无客户端源码/文档证明，只在 schema 作 `candidate_*`；`skillTree.bin` 与 col149、`SkillOptionList.bin` 与 10800..10826 的关系未证，未接入；⑬ 1081 个 `.beff` 中 111 个在 `client/Resource/EffectScript` 找不到同名文件（原因未查明）；⑭ 原型技能数值/冷却/范围/快捷键仍为原型值（`ULXJCombatComponent`），未读 `DT_Skill`。

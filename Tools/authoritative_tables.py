@@ -9,13 +9,14 @@ the CSV into the official UDataTable asset (`UDataTable` + `FTableRowBase`, Data
     py Tools/authoritative_tables.py            # decode + write CSV/inventory/manifest
     py Tools/authoritative_tables.py --check    # re-decode and compare with the frozen files
     bash Tools/uepy.sh Tools/authoritative_tables.py
-                                                # write, then import DT_LevelExp + DT_Item + DT_Monster + DT_MonsterInMap
+                                                # write, then import DT_LevelExp + DT_Item + DT_Monster + DT_MonsterInMap + DT_Skill
 
-Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14
+Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907
 Expected last lines (in editor): AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+                                 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
 
 CMHFile container (u32 version, type, payload_size | crc1 | payload | crc2; base = version -
 type - payload_size):
@@ -193,6 +194,96 @@ IN_MAP_FIELDS = (
     ("RangeMax", 2, "inferred",
      "second of the two space-separated ascending ints in the third tab field; candidate map "
      "monster level range, no client source proof, NOT consumed by gameplay"),
+)
+
+# --- LXJ-611: SkillList (fixed CN2025 client, GBK, 1907 rows x 151 tab columns) -----------------
+# No header row and no surviving client reader: only columns with direct evidence are exposed.
+# 0 = none as stored (the client writes 0, not -1, for an empty .beff slot).
+SKILL_SOURCE = "Resource/SkillList.bin"
+SKILL_ROWS = 1907
+SKILL_SOURCE_COLUMNS = 151
+SKILL_TABLE_NAME = "DT_Skill"
+SKILL_TABLE_PATH = "%s/%s" % (TABLE_DIR, SKILL_TABLE_NAME)
+SKILL_CSV = os.path.join(DATA_DIR, "Skill.csv")
+SKILL_SCHEMA_PATH = os.path.join(DATA_DIR, "skill_schema.json")
+# Must match FLXJSkillRow in Source/LingXuJie/LXJSkillTable.h.  "Name" is the row-name column
+# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
+SKILL_CSV_COLUMNS = ("Name", "SkillId", "DisplayName", "EffectScript1", "EffectScript2",
+                     "EffectScript3")
+SKILL_ID_MIN = 1
+SKILL_ID_MAX = 16005
+SKILL_NAME_DISTINCT = 1433
+SKILL_QUESTION_NAME_ROWS = 304   # names starting with literal '?' in the source (rows 10800, 16005 ...)
+SKILL_MOD_NAME_ROWS = 886        # names ending .MOD (motion names like L001_1.MOD)
+SKILL_EFFECT_COLUMNS = (24, 25, 28)
+SKILL_EFFECT_ROWS = {24: 305, 25: 1655, 28: 280}
+SKILL_EFFECT_DISTINCT = {24: 63, 25: 1001, 28: 18}
+SKILL_BEFF_ON_DISK = 970         # distinct .beff names found in client/Resource/EffectScript (of 1081)
+SKILL_FIELDS = (
+    ("SkillId", 0, "measured",
+     "unique primary key, 1907 rows, 1..16005; every non-zero MonsterList col44/45 (572) resolves "
+     "here, every JobSkillList id (84) resolves here"),
+    ("DisplayName", 1, "measured",
+     "GBK skill name as stored; 1433 distinct; 304 names start with a literal '?' in the source "
+     "(kept as-is), 886 are .MOD motion names"),
+    ("EffectScript1", 24, "named",
+     "every non-zero value ends with .beff (305 rows, 63 distinct); self-describing effect script "
+     "filename, field role NOT proven"),
+    ("EffectScript2", 25, "named",
+     "every non-zero value ends with .beff (1655 rows, 1001 distinct); self-describing effect "
+     "script filename, field role NOT proven"),
+    ("EffectScript3", 28, "named",
+     "every non-zero value ends with .beff (280 rows, 18 distinct); self-describing effect script "
+     "filename, field role NOT proven"),
+)
+SKILL_INTERPRETED_COLUMNS = (0, 1, 24, 25, 28)
+# Columns that are candidate statistics only: never written to the CSV, never read by gameplay.
+SKILL_CANDIDATE_TAGS = {
+    3: "candidate_level",
+    8: "candidate_range", 17: "candidate_range", 23: "candidate_range", 29: "candidate_range",
+    55: "candidate_flag",
+    69: "candidate_growth_block",
+    82: "candidate_growth_block",
+    95: "candidate_growth_block",
+    108: "candidate_growth_block",
+    121: "candidate_growth_block",
+    134: "candidate_growth_block",
+    148: "candidate_group", 149: "candidate_group",
+}
+for _growth_column in (69, 82, 95, 108, 121, 134):
+    for _offset in range(1, 13):
+        SKILL_CANDIDATE_TAGS[_growth_column + _offset] = "candidate_growth_value"
+SKILL_CANDIDATE_NOTES = (
+    ("3", "1..100, 100 distinct values, non-zero on all 1907 rows: looks like a skill level/tier "
+          "index; statistical only, no source proof"),
+    ("8", "82 distinct integers (250, 180, 400, 950 ...): candidate range/power value; statistical only"),
+    ("17", "37 distinct integers (1000, 1500, 2000, 4500, 120000 ...): candidate cooldown/cost; "
+           "statistical only"),
+    ("23", "5 distinct integers (100, 200, 300, 2500 ...): candidate cast/radius value; statistical only"),
+    ("29", "103 distinct integers (633, 799, 966, 1466, 300000 ...): candidate cost/price; "
+           "statistical only"),
+    ("55", "6 distinct small integers (1, 2, 4, 6): candidate flag; statistical only"),
+    ("69", "type/code column followed by 12 numeric columns 70-81 (1, 1.1, 1.21, 1.33 ...): "
+           "candidate growth block; statistical only"),
+    ("70-81", "12 growth-like columns after code column 69; candidate only"),
+    ("82", "type/code column followed by 12 numeric columns 83-94: candidate growth block; "
+           "statistical only"),
+    ("83-94", "12 growth-like columns after code column 82; candidate only"),
+    ("95", "type/code column followed by 12 numeric columns 96-107: candidate growth block; "
+           "statistical only"),
+    ("96-107", "12 growth-like columns after code column 95; candidate only"),
+    ("108", "type/code column followed by 12 numeric columns 109-120: candidate growth block; "
+            "statistical only"),
+    ("109-120", "12 growth-like columns after code column 108; candidate only"),
+    ("121", "type/code column followed by 12 numeric columns 122-133: candidate growth block; "
+            "statistical only"),
+    ("122-133", "12 growth-like columns after code column 121; candidate only"),
+    ("134", "type/code column followed by 12 numeric columns 135-146: candidate growth block; "
+            "statistical only"),
+    ("135-146", "12 growth-like columns after code column 134; candidate only"),
+    ("148", "2 distinct values (1, 2): candidate group/flag; statistical only"),
+    ("149", "385 distinct 5+ digit integers (10001, 11001, 11204, 15000 ...): candidate skill "
+            "family/group reference; statistical only"),
 )
 
 
@@ -719,6 +810,105 @@ def load_monster_in_map():
     return maps, provenance, stats
 
 
+def load_skills():
+    """Decode SkillList.bin (GBK, 1907 rows x 151 tab columns) -> [(id, name, eff24, eff25, eff28)].
+
+    Rows are returned sorted by SkillId (the source order is not strictly ascending).  Only the
+    evidence-backed columns are carried here; all 151 columns go into the statistics ledger.
+    """
+    path = os.path.join(STUDY, "client", SKILL_SOURCE)
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SKILL_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("gbk")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict GBK: %s" % (SKILL_SOURCE, exc))
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) != SKILL_ROWS:
+        raise TableError("%s: %d rows != %d" % (SKILL_SOURCE, len(lines), SKILL_ROWS))
+    raw_rows = []
+    seen = set()
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != SKILL_SOURCE_COLUMNS:
+            raise TableError("%s: row %d has %d columns != %d"
+                             % (SKILL_SOURCE, index + 1, len(parts), SKILL_SOURCE_COLUMNS))
+        raw_rows.append(parts)
+        skill_id = int(parts[0])
+        if skill_id in seen:
+            raise TableError("%s: duplicate skill id %d" % (SKILL_SOURCE, skill_id))
+        seen.add(skill_id)
+        if not parts[1].strip():
+            raise TableError("%s: skill %d has an empty name" % (SKILL_SOURCE, skill_id))
+    skills = []
+    effect_rows = {24: 0, 25: 0, 28: 0}
+    effect_names = {24: set(), 25: set(), 28: set()}
+    for parts in raw_rows:
+        skill_id = int(parts[0])
+        for column in SKILL_EFFECT_COLUMNS:
+            value = parts[column]
+            if value == "0":
+                continue
+            if not value.endswith(".beff"):
+                raise TableError("%s: skill %d column %d %r is neither 0 nor .beff"
+                                 % (SKILL_SOURCE, skill_id, column, value))
+            effect_rows[column] += 1
+            effect_names[column].add(value)
+        skills.append((skill_id, parts[1], parts[24], parts[25], parts[28]))
+    skills.sort(key=lambda item: item[0])
+    ids = [item[0] for item in skills]
+    if min(ids) != SKILL_ID_MIN or max(ids) != SKILL_ID_MAX:
+        raise TableError("%s: skill id range %d..%d != %d..%d"
+                         % (SKILL_SOURCE, min(ids), max(ids), SKILL_ID_MIN, SKILL_ID_MAX))
+    name_distinct = len(set(item[1] for item in skills))
+    if name_distinct != SKILL_NAME_DISTINCT:
+        raise TableError("%s: %d distinct names != %d"
+                         % (SKILL_SOURCE, name_distinct, SKILL_NAME_DISTINCT))
+    question_rows = sum(1 for item in skills if item[1].startswith("?"))
+    if question_rows != SKILL_QUESTION_NAME_ROWS:
+        raise TableError("%s: %d '?' names != %d"
+                         % (SKILL_SOURCE, question_rows, SKILL_QUESTION_NAME_ROWS))
+    for column in SKILL_EFFECT_COLUMNS:
+        if effect_rows[column] != SKILL_EFFECT_ROWS[column]:
+            raise TableError("%s: column %d .beff rows %d != %d"
+                             % (SKILL_SOURCE, column, effect_rows[column],
+                                SKILL_EFFECT_ROWS[column]))
+        if len(effect_names[column]) != SKILL_EFFECT_DISTINCT[column]:
+            raise TableError("%s: column %d distinct .beff %d != %d"
+                             % (SKILL_SOURCE, column, len(effect_names[column]),
+                                SKILL_EFFECT_DISTINCT[column]))
+    ledger = []
+    for column in range(SKILL_SOURCE_COLUMNS):
+        values = set(parts[column] for parts in raw_rows)
+        non_zero = sum(1 for parts in raw_rows
+                       if parts[column] not in ("", "0", "-1"))
+        if column in SKILL_INTERPRETED_COLUMNS:
+            status = "interpreted"
+        else:
+            status = SKILL_CANDIDATE_TAGS.get(column, "uninterpreted")
+        ledger.append({"column": column, "distinct": len(values), "non_zero": non_zero,
+                       "status": status})
+    provenance = {
+        "source": SKILL_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "gbk",
+    }
+    stats = {
+        "effect_rows": {str(key): effect_rows[key] for key in sorted(effect_rows)},
+        "effect_distinct": {str(key): len(effect_names[key]) for key in sorted(effect_names)},
+        "question_name_rows": question_rows,
+        "column_ledger": ledger,
+    }
+    return skills, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -843,6 +1033,48 @@ def render_monster_in_map_schema(maps, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_skill_csv(skills):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SKILL_CSV_COLUMNS)
+    for skill_id, name, effect1, effect2, effect3 in skills:
+        # The row name is the decimal skill id: the runtime looks rows up by FName("1")...
+        writer.writerow([str(skill_id), str(skill_id), name, effect1, effect2, effect3])
+    return stream.getvalue()
+
+
+def render_skill_schema(skills, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SKILL_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "skill catalog from the fixed CN2025 client (LXJ-611)",
+        "asset_path": SKILL_TABLE_PATH,
+        "csv": "Assets/Data/Skill.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "source_columns": SKILL_SOURCE_COLUMNS,
+        "columns": list(SKILL_CSV_COLUMNS),
+        "rows": len(skills),
+        "skill_id_min": min(item[0] for item in skills),
+        "skill_id_max": max(item[0] for item in skills),
+        "name_distinct": len(set(item[1] for item in skills)),
+        "question_name_rows": stats["question_name_rows"],
+        "mod_name_rows": SKILL_MOD_NAME_ROWS,
+        "fields": fields,
+        "effect_rows": stats["effect_rows"],
+        "effect_distinct": stats["effect_distinct"],
+        "beff_on_disk": SKILL_BEFF_ON_DISK,
+        "candidate_columns": {key: note for key, note in SKILL_CANDIDATE_NOTES},
+        "column_ledger": stats["column_ledger"],
+        "uninterpreted_columns": [c for c in range(SKILL_SOURCE_COLUMNS)
+                                   if c not in SKILL_INTERPRETED_COLUMNS
+                                   and c not in SKILL_CANDIDATE_TAGS],
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -856,11 +1088,13 @@ def render_level_exp_csv(rows):
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
-                    map_csv_text, map_schema_text):
+                    map_csv_text, map_schema_text, skills, skill_provenance,
+                    skill_csv_text, skill_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
-                  "(LXJ-609) and per-map monster info (LXJ-610) from the fixed CN2025 client"),
+                  "(LXJ-609), per-map monster info (LXJ-610) and skill catalog (LXJ-611) from "
+                  "the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -919,6 +1153,22 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "field 2, INFERRED candidate monster level range, NOT consumed by gameplay."),
             "provenance": map_provenance,
         },
+        "skills": {
+            "asset_path": SKILL_TABLE_PATH,
+            "csv": "Assets/Data/Skill.csv",
+            "csv_sha256": sha256_bytes(skill_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/skill_schema.json",
+            "schema_sha256": sha256_bytes(skill_schema_text.encode("utf-8")),
+            "columns": list(SKILL_CSV_COLUMNS),
+            "rows": len(skills),
+            "skill_id_min": min(item[0] for item in skills),
+            "skill_id_max": max(item[0] for item in skills),
+            "note": ("SkillId/DisplayName/EffectScript1-3 are the client's literal SkillList "
+                     "columns 0/1/24/25/28; the other 146 columns (including the candidate level "
+                     "column 3 and the growth blocks after 69/82/95/108/121/134) are NOT "
+                     "interpreted."),
+            "provenance": skill_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -929,6 +1179,7 @@ def build_outputs():
     items, item_provenance, item_stats = load_items()
     monsters, monster_provenance, monster_stats = load_monsters()
     maps, map_provenance, map_stats = load_monster_in_map()
+    skills, skill_provenance, skill_stats = load_skills()
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -937,10 +1188,13 @@ def build_outputs():
                                                 monster_stats)
     map_csv_text = render_monster_in_map_csv(maps)
     map_schema_text = render_monster_in_map_schema(maps, map_provenance, map_csv_text, map_stats)
+    skill_csv_text = render_skill_csv(skills)
+    skill_schema_text = render_skill_schema(skills, skill_provenance, skill_csv_text, skill_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
-                               map_csv_text, map_schema_text)
+                               map_csv_text, map_schema_text, skills, skill_provenance,
+                               skill_csv_text, skill_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -950,17 +1204,19 @@ def build_outputs():
         MONSTER_SCHEMA_PATH: monster_schema_text,
         IN_MAP_CSV: map_csv_text,
         IN_MAP_SCHEMA_PATH: map_schema_text,
+        SKILL_CSV: skill_csv_text,
+        SKILL_SCHEMA_PATH: skill_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, items, monsters, maps, manifest
+    return outputs, inventory, rows, items, monsters, maps, skills, manifest
 
 
-def status_line(inventory, rows, items, monsters, maps):
+def status_line(inventory, rows, items, monsters, maps, skills):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
-            "item_rows=%d monster_rows=%d monster_in_map_rows=%d"
+            "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
-               len(monsters), len(maps)))
+               len(monsters), len(maps), len(skills)))
 
 
 def write_outputs(outputs):
@@ -971,7 +1227,7 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows, items, monsters, maps):
+def check_outputs(outputs, inventory, rows, items, monsters, maps, skills):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -1004,7 +1260,11 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps):
     log("MonsterInMap : %d rows, MapId %d..%d, RangeMin/Max %d..%d" % (
         len(maps), min(m[0] for m in maps), max(m[0] for m in maps),
         min(m[2] for m in maps), max(m[3] for m in maps)))
-    log(status_line(inventory, rows, items, monsters, maps))
+    log("SkillList : %d rows, SkillId %d..%d, effect refs %d/%d/%d" % (
+        len(skills), min(s[0] for s in skills), max(s[0] for s in skills),
+        sum(1 for s in skills if s[2] != "0"), sum(1 for s in skills if s[3] != "0"),
+        sum(1 for s in skills if s[4] != "0")))
+    log(status_line(inventory, rows, items, monsters, maps, skills))
     return 0
 
 
@@ -1106,17 +1366,38 @@ def import_monster_in_map_table():
     return 0
 
 
+def import_skill_table():
+    struct = unreal.LXJSkillRow.static_struct()
+    row_names, error = _fill_table(SKILL_TABLE_NAME, SKILL_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SKILL_ROWS:
+        log("PROBLEM: %s rows %d != %d" % (SKILL_TABLE_PATH, len(row_names), SKILL_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "1001", "1204", "1300", "5000", "10800", "16005"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (SKILL_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d" % (SKILL_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, items, monsters, maps, _manifest = build_outputs()
+    outputs, inventory, rows, items, monsters, maps, skills, _manifest = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows, items, monsters, maps)
+        return check_outputs(outputs, inventory, rows, items, monsters, maps, skills)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items, monsters, maps))
+    log(status_line(inventory, rows, items, monsters, maps, skills))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH,
-                                             IN_MAP_TABLE_PATH))
+            "to import %s, %s, %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH,
+                                                IN_MAP_TABLE_PATH, SKILL_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -1127,7 +1408,10 @@ def main(argv):
     code = import_monster_table()
     if code:
         return code
-    return import_monster_in_map_table()
+    code = import_monster_in_map_table()
+    if code:
+        return code
+    return import_skill_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
