@@ -20287,3 +20287,38 @@ LXJ-627 完成：第二十一张权威表接进数据层（工作提交 `a26ce2f
 - 其余已解码候选按证据等级逐张评估：`SkillAreaList.bin`（3 行 .bsad 路径：`1 Resource/SkillArea/11x11_wall.bsad`、`2 …/13x13_Spikewall.bsad`、`3 …/17X17_lineAttack.bsad`，文件存在 279/373/610 B）、`GuildLevel.bin`（4 行 100000/300000/500000/1000000）、`TitanBreakList.bin`（1 行 100）、`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 两解有歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
 - 消费方证据缺口（需研究区新发现）：UniqueItemOptionList 的 14 个 Value/Flag/MixBase/Model 语义；UniqueItemMixList 列语义；PetBuffList 六列；itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+
+## 670. LXJ-628 完成：SkillAreaList.bin -> DT_SkillAreaList（3 行 × 2 列；测试 67/67）（2026-12-29）
+
+## 做到哪
+
+LXJ-628 完成：第二十二张权威表接进数据层（工作提交 `108d6396`，指针提交见本交接）——`client/Resource/SkillAreaList.bin` → `DT_SkillAreaList`。
+
+- 源：`client/Resource/SkillAreaList.bin`（CMHFile base `20040308`，mode simple，源 137 B → 解码 123 B，严格 UTF-8 重编码逐字节相等，3 行 × 2 个**单空格**分隔字段，CRLF × 2，无尾换行，无表头/空行/注释）。源 sha256 `32a137706bc0a9d525d6e7a88a58072fc61a08f18bd3ed7dcea0345ab2fe9b85`，解码 sha256 `0b17225ab719e15ffb213547acc9a7019bd386cdc990c78e118734467d1e94d8`。
+- 3 行（字面命名，含义 `not_interpreted`）：`1 Resource/SkillArea/11x11_wall.bsad`、`2 Resource/SkillArea/13x13_spikewall.bsad`、`3 Resource/SkillArea/17x17_lineAttack.bsad`；`SkillAreaId` 1..3 升序 3 个互异，`FilePath` 3 个互异且均 `Resource/SkillArea/` 前缀、`.bsad` 后缀、无空格。
+- 磁盘核对（`client/Resource/SkillArea` 实有 11 个 `.bsad`）：三行所指文件大小写不敏感存在 3/3，**逐字节大小写一致仅 1/3**（源 `13x13_spikewall.bsad` ↔ 磁盘 `13x13_Spikewall.bsad`；源 `17x17_lineAttack.bsad` ↔ 磁盘 `17X17_lineAttack.bsad`）；大小 279/373/610 B，头 16 字节 hex 见 schema `file_checks`（`11x11_wall` 头 `cdcb3101500000000901000057850e0c`）。源文本按字面冻结不改写；`.bsad` 内容未解析。
+- 交叉：`client` + `lunaref_utf8`（5141 文件、674031328 B）扫描 `SkillAreaList`/`SkillAreaList.bin`/`.bsad` **0 命中**——无消费方证据。
+- 冻结产物：`Assets/Data/SkillAreaList.csv`（154 B，列 `Name,SkillAreaId,FilePath`，行名=十进制 SkillAreaId，sha256 `5d05e72c1d36762f19c6262681da08564c7265061025d1e6e236913908b0a9e0`）、`Assets/Data/skill_area_list_schema.json`（4655 B，2 列证据 + 3 行明细 + `file_checks` + `not_interpreted` + `cross_reference` + `provenance`，sha256 `5a32c9a74868ae3b77ba435c3eacbe7d654e755ce9afe545715ad177a9680f0e`）、`Assets/Data/authoritative_manifest.json` 新增 `skill_area_list` 段（35802 B，sha256 `c2a272959870fa91de8f0ac68e5881f6915ddb32cb8c33b125264bee06986b1e`）。
+- 官方资产：`/Game/Data/DT_SkillAreaList`（3 行；行结构 `FLXJSkillAreaListRow : FTableRowBase`，`SkillAreaId`、`FilePath`）。
+- C++：`Source/LingXuJie/LXJSkillAreaListTable.h`、`LXJSkillAreaList.h/.cpp` 只读访问 `LXJSkillAreas::All()`（按 SkillAreaId 升序 3 条）/`FindBySkillAreaId(int32)`；缺表只报一次错误。未接任何玩法/UI/技能范围判定。
+- 测试：`LingXuJie.SkillAreaList.Table` 与 `LingXuJie.SkillAreaList.Reader` 两条（3 锚点行逐字段；行名/互异/范围/前缀后缀/未知行；All()/排序/命中与未命中 0/4/-1）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `SkillAreaList : 3 rows, SkillAreaId 1..3, FilePath 3 distinct, paths exist 3/3 (exact case 1/3)`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3`。
+- 00:06:51 `editor_restart.py --action close` 被限流拒绝（60 分钟内 3 次）；按最早一条 23:08:50+60 分钟等到 00:08:55 再 close → `editor: closed` / `recorded close` → `build_all.sh --skip-level` `Result: Succeeded`（00:09:16）→ EditorGuard restart（00:09:37 MCP listening）→ SetupLayout `layout applied` → `uepy.sh Tools/authoritative_tables.py` 二十二张表全 PASS（含 `DT_SkillAreaList rows=3`）。
+- `bash Tools/run_tests.sh` → `completed=67 failed=0 / ALL TESTS PASSED`（`Saved/Logs/tests.log` 中 `LingXuJie.SkillAreaList.Table` 与 `.Reader` 均 `Result={Success}`，`Assertion failed|Result={Fail}` 0 行）。
+- 门禁：`log_scan.sh` `RESULT: 0 problem(s) worth reading`；`audit_tooling.sh` `RESULT: clean`；`audit_data.py` `115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` `class register is up to date`；`retro.py check` `RESULT: OK`（新增 L174）；`preflight.py` `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-628-skill-area-list.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入二十二张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-628 覆盖与盲区 (76)–(80)）、`Docs/tasks/LXJ-628-skill-area-list.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：卡片写的解锁窗口 00:58:50 是按最后一条 close 算的；限流是逐条滑出，最早一条 23:08:50 在 00:08:50 过期即可 close，实际 00:08:55 关编辑器（无谓等待约 50 分钟，已记 lessons L174）。其余按卡执行，无测试失败/锚点错误。
+- 盲区：`client` 与 `lunaref_utf8` 扫描 `SkillAreaList`/`.bsad` 0 命中，**没有消费方源码**；`SkillAreaId`/`FilePath` 的运行时含义、单位、业务关系均 `not_interpreted`；`.bsad` 只核对存在/大小/头 16 字节 hex，未解析内容，客户端如何加载未证；源路径两行与磁盘大小写不同（按字面冻结不改写）；未接任何玩法/UI/技能范围判定；未重烤 Shipping、未跑 PIE（无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 同轮探针小表：`GuildLevel.bin`（4 行 100000/300000/500000/1000000，CRLF×3）、`TitanBreakList.bin`（1 行 100，带尾 CRLF）。
+- 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 两解有歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：SkillAreaList 的 `.bsad` 加载方式/用途；GuildLevel 4 个门槛值的用途；UniqueItemOptionList 的 14 个 Value/Flag/MixBase/Model 语义；各表列语义与单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
