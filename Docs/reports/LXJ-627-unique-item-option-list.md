@@ -1,6 +1,6 @@
 # LXJ-627 — `UniqueItemOptionList.bin` → `DT_UniqueItemOptionList`（411 行，唯一物品选项）
 
-状态：已编译/已导入/测试 65/65 通过（测试锚点修复后复测）。关联任务卡
+状态：已编译/已导入/测试 65/65 通过（测试锚点修复后复测）；工作提交 26ce2f8，指针提交 ef2c9be6，NEXT-SESSION 第 669 节。关联任务卡
 `Docs/tasks/LXJ-627-unique-item-option-list.md`；数据表总表 `Docs/AUTHORITATIVE-TABLES.md`。
 
 ## 1. 源与解码

@@ -86,6 +86,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 接入第二十一张权威表 `UniqueItemOptionList.bin → /Game/Data/DT_UniqueItemOptionList`（411 行 × 20 字段，`FLXJUniqueItemOptionRow`）+ `LXJUniqueItemOptions::All()/FindByOptionId()` + 2 测试，报告 `Docs/reports/LXJ-627-unique-item-option-list.md`，NEXT-SESSION 第 668 节。
+- 接入第二十一张权威表 `UniqueItemOptionList.bin → /Game/Data/DT_UniqueItemOptionList`（411 行 × 20 字段，`FLXJUniqueItemOptionRow`）+ `LXJUniqueItemOptions::All()/FindByOptionId()` + 2 测试，报告 `Docs/reports/LXJ-627-unique-item-option-list.md`，NEXT-SESSION 第 669 节。
 - 验收：`--check` → `UniqueItemOptionList : 411 rows, ... zero columns 14/17` + `AUTHORITATIVE_TABLES: PASS ... unique_item_option_list_rows=411`；`uepy.sh` 二十一张表全 PASS（`/Game/Data/DT_UniqueItemOptionList rows=411`）；`run_tests.sh` → `completed=65 failed=0 / ALL TESTS PASSED`；`log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → `115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`；`preflight.py` → `PREFLIGHT: ready`。
 - 偏差：首轮 `run_tests.sh` 65/1（测试锚点行 65168 的 Value12/Value13 期望错位）→ 已改测试数组；等重启窗口（23:57:54）复测 65/0。无消费方证据，字段语义 `not_interpreted`；未接玩法、未重烤 Shipping、未跑 PIE。
