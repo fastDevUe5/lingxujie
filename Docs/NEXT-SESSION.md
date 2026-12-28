@@ -19333,3 +19333,38 @@ py Tools/harvest_skill.py --check                       # class register is up t
 - 编辑器现停在 `L_CharSelect`（Layout 已重排）；测试用 Shipping 进程（21300/1056/8620）已关闭；用户存档 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav` 保留不动。
 - 覆盖：5 槽映射（凳位 m298/w298 + 地席 m037/w037）、PIE 男女中央与混合名册、真机已有 5 个默认男角色。盲区：真实 Shipping 未新建女角色验 w298 凳位；未验删除/重排/满员边界；身高缩放只测 1.0 与女中央 1.1.1；m298 循环相位观感只抽查两张截图。
 - 后续候选：角色装备 MOD 外观（按 D28/D29 先做来源登记/可替换结构）；在真实 Shipping 补验女角色与删除/满员；若工作区再被写入 Low 标签先跑 `check_package_freshness.py` 按提示 `icacls ... /setintegritylevel (OI)(CI)M`。
+
+## 645. LXJ-603 完成：选角五席按参考逐席分配坐姿（m290/m294/m037/m298/m290）+ 重烤 Shipping（2026-12-28）
+
+### 做到哪
+
+- owner 2026-12-28 11:05 再次反馈：「中间，坐着这个和右下角正确，其它都不对……」并要求去研究区深挖、不要靠猜。已完成 **LXJ-603**：选角 5 席按参考 05/06 逐席分配坐姿，重烤 Shipping，并在真实启动器里用 owner 的 5 个默认蓝袍男角色（`testq/test2/test3/test4/test5`）实拍验证：左桌远侧一手前伸搭桌、左桌近侧前倾双肘外张垂手、中央盘腿、右下搭桌、右后（背右凳）直立搭桌，五席全部自然就座且互不相同。
+- 研究区/参考核对：GitHub `Snowbases/luna-plus` 源码 `CharSelect.cpp`（下载到 `Saved\AgentScratch\lxref_full\luna-plus-master`）里所有角色选角时默认都播 `Motion_SelBefore`（live=121），没有按站位分动作的逻辑；`Motion.h` 里 290/294/298/302/37 的编号只是 2006 年注释试验值，与 CN2025 实际无关。CN2025 `all_male.gltf`/`all_female.gltf`（221/211 条数字动画，无命名动作）逐条渲染核对：可上凳位的稳态坐姿循环只有 `m290/w290`（直立、一手前伸、一手放腿）、`m294/w294`（前倾、双肘外张、双手下垂）、`m298/w298`（一手搭桌、一手放腿，5.03 s 循环，低头相位正面看像趴桌）；`m037/w037` 是盘腿坐地；`m302/w302` 是**站姿**（pelvis 只在 root 下 3–6 cm），`m288/w288` pelvis 在 root **上方 1.2 m**、`m292/w292` 约 0.5 m，套坐凳 Z 公式会悬空（PIE 实测 m288 飘在书架前、m302 站在背右被桌架完全挡掉）。其余候选 m200/m224/m233/w143/w195/w224/w234/w235/w259 等全是武术/过渡动作。
+- 参考 05/06 解读：列表第 1/2/3/5 行有角色（第 4 行为空，第 5 行 `出事不意` 在 06 被选中且中央蓝衣人站起）→ 第 5 位 = 中央地席；空第 4 行 = 背右凳（Box66676，2391,-1912）。参考里 4 张凳子上的姿态与 clip 对应：A 左桌远侧黄衣女（伸臂搭桌）= `m290/w290`，B 左桌近侧金甲男（双肘外张垂手）= `m294/w294`，C 右桌近侧橙衣男（背对搭桌）= `m298/w298`，D 中央蓝衣（盘腿）= `m037/w037`；seat4 在参考中为空位，没有直接画面。
+
+### 改了什么
+
+- `Source/LingXujie/LXJFrontEndModes.cpp`：`FSelectSeatSpec` 增 `bool bStanding`（本轮最终 5 席都 false，`SelectSeatActorZ` 保留 `if (Spec.bStanding) return 0.f;`）；`SELECT_SEAT_SPECS` 现为：
+  - seat0 (1956,-1859) LookAt **(2180,-1880)** 50.85：`SeatedMalem290`/`SeatedFemalew290`，offset 90/90；LookAt 从桌心改为沿桌长轴的东侧（参考 05 黄衣女坐在桌短端、面向桌长轴伸手搭桌；指桌心会让手伸到桌沿下）。
+  - seat1 (2079,-1707) LookAt (2018,-1775) 50.85：`SeatedMalem294`/`SeatedFemalew294`，offset 30/30。
+  - seat2 (2200,-1930) LookAt 相机 0 地席：`SeatedMalem037`/`SeatedFemalew037`，offset 0/0，ActorZ = 男 105 / 女 107 × HeightScale。
+  - seat3 (2274,-1699) LookAt (2323,-1813) 50.85：`SeatedMalem298`/`SeatedFemalew298`，offset 180/180。
+  - seat4 (2391,-1912) LookAt (2323,-1813) 50.85：`SeatedMalem290`/`SeatedFemalew290`，offset 90/90（参考第 4 行为空，m294/m298 被 owner 否决、m302 站姿被桌架遮挡、m288 悬空之后，取直立搭桌坐姿）。
+- `Tools/prepare_seated_anims.py`：`MALE_CLIPS = ["m288","m290","m294","m298","m136","m037","m302"]`，`FEMALE_CLIPS = ["w288","w290","w294","w298","w037","w302"]`；`Tools/build_seated_anims.py` `EXPECTED` 13 条。`py Tools/prepare_seated_anims.py` → `SEATED_ANIMS: PASS`；`bash Tools/uepy.sh Tools/build_seated_anims.py` → `SEATED_IMPORT: PASS expected=13 missing=[] wrong_skeleton=[]`（m288/w288/m302/w302 已导入 `/Game/Moxiang/Skeletal/Seated/AnimCN`，最终表里 m288/m302 未使用）。
+- 朝向标定方法（写进 Gotchas #170 / SKILL）：离线 glTF 世界取 posed 脚尖水平向量 f，δ≈(atan2(fx,fy)−180°) mod 360，与 PIE 肩线实测 m290/w290 +90、m294/w294 +30、m298/w298 180、m037/w037 0 在 ±18° 内一致；坐凳三循环 pelvis 在 root 下 0.342 m（男）/0.383 m（女）、脚 root 下 ≈0.755/0.794 m；m288/w288/m292/w292/m302/w302 的 root 偏移不能套公式。
+- 文档：`Docs/SKILL-MAP-RECON.md` 名册驱动就座段改为 LXJ-603 逐席规则；`Docs/UE5-Gotchas.md` #170；`py Tools/retro.py add` L163 `documented measured` 并 `retro.py report` 重写 `Docs/WORKFLOW-CORE.md`（163 lessons）；新任务卡 `Docs/tasks/LXJ-603-select-seat-pose-assignment.md`；本卡结果行 ≤5 行。
+
+### 验证与证据
+
+- 磁盘重建：关闭编辑器（`py Tools/editor_restart.py --action close --reason ...`）→ `bash Tools/build_all.sh --skip-level` 成功（12:15:39 Done）→ `Tools/EditorGuard.ps1 -Action restart`（MCP ready 12:15:56）→ `SetupLayout.ps1` → `lxj602_load_select.py` 载 L_CharSelect。
+- PIE（`Saved/AgentScratch/lxj603_seed.py`，5 人混合：女甲 Lv12/男乙 Lv5/男丙 Lv26/男丁 Lv45/女戊 Lv33）：`bash Tools/uepy.sh Tools/select_char_check.py` → `SELECT_CHAR: PASS seats=5 roster=5 actors=15 names=女甲,男乙,男丙,男丁,女戊 materials=40/40`；日志 seat0 Female w290 at (1956,-1859,93.05) yaw=174.6、seat1 Male m294 at (2079,-1707,93.05) yaw=-11.9、seat2 Male m037 at (2200,-1930,105.42) yaw=-163.0、seat3 Male m298 at (2274,-1699,93.05) yaw=-156.7、seat4 Female w290 at (2391,-1912,93.19) yaw=-55.5。PIE 截图 `Saved/Screenshots/LXJ601_603_seats5_final.png`（裁剪 `LXJ603_final_s0.png`：女甲面向桌长轴双前臂搭桌贴桌沿；`LXJ603_final_s1.png`：男乙前倾一臂外张；`LXJ603_final_s4.png`：女戊坐背右凳、手伸向桌面）。
+- 失败/作废尝试留档：`LXJ601_603_seats5_mixed.png`（seat4 女戊 w302 站姿 Z=0 被桌架完全遮挡）；`LXJ601_603_seats5_m288.png`（seat4 女戊 w288 套坐凳 Z=93 后飘在书架前，因 m288 pelvis 在 root 上方 1.2 m）。
+- 重烤与真机：`py Tools/editor_restart.py --action close --reason 'LXJ-603 repackage Shipping'` → `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping`（exe 165.0 MB）→ `py Tools/check_package_freshness.py` → `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 3.5 min)` + `INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`；`bash Tools/run_tests.sh` → `completed=24 failed=0` / `ALL TESTS PASSED`（12:19:21）；`EditorGuard -Action restart`（12:19:30，编辑器已在运行，保持）+ `SetupLayout.ps1` + `lxj602_load_select.py`。
+- 真实 Shipping：`lxj564_drive.py` 点击启动器进入游戏（client 1440×900），坐标点击 连接(673,588)→登录(692,469)→二级密码 1/2/3/4→确认(755,501)，选角截图 `Saved/Screenshots/LXJ603_ship_select5.png`：用户 5 个默认蓝袍男角色（testq/test2/test3/test4/test5）五席分别就座：左桌远侧 m290（一臂伸向桌面）、左桌近侧 m294（前倾双肘外张）、中央盘腿 m037、右下 m298（背对搭桌）、背右 m290（坐凳、手臂伸向桌面）；owner 的 `%LOCALAPPDATA%\LingXuJie\Saved\SaveGames\LXJCharacters.sav`（3710B）未改动。验证后关闭测试用 Shipping 进程；仓库测试存档已还原为 `Saved/AgentScratch/lxj603_LXJCharacters.sav.bak`（3454B，原 4 人名册）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/retro.py check` → `RESULT: OK`。
+
+### 盲区与下一步
+
+- seat4（参考 05/06 第 4 行为空位）没有直接参考画面，暂取 m290/w290 直立搭桌坐姿；若 owner 仍觉得不对，请给出参考中该席位的姿态依据再调整（不要再猜）。
+- 未在真实 Shipping 里逐席测 5 种性别/身高组合；m298 的循环相位只抽查了两张真机/PIE 截图。
+- 下一步候选：① owner 目视确认五席姿态（尤其 seat4）；② 真实 Shipping 补验女角色凳位、删除角色、满员 5 人边界；③ 角色装备 MOD 外观按 D28/D29 先做来源登记与可替换结构。
