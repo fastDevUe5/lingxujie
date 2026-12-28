@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: GuildLevel.bin -> DT_GuildLevel (LXJ-629): 4 bare decimal integer lines (100000/300000/500000/1000000), strict UTF-8, CRLF x 3, no trailing newline; EntryId = 1-based line number 1..4 (source has no id column), Value distinct strictly ascending; no consumer source (GuildLevel.bin 0 text hits; 3 GuildLevel hits are the GuildLevelUp UI dialog only), not_interpreted",
+  "status": "in_progress",
+  "phase": "data_tables: QuestRegen.bin -> DT_QuestRegen (LXJ-630): 16 $REGENTYPE blocks x 8 lines = 128 lines, strict UTF-8, CRLF x 127, no trailing newline; Regentype 1..16, Condition 1, MonsterArg 1, MonsterId 8 distinct (16/16 in MonsterList), Radius 10 (1-8) / 5 (9-16), OnePosX/OnePosY literal decimals (10 distinct pairs), PosType 0 / PosX 12499.63 / PosY 5933.75 / PosTail 10; no consumer source (0 hits), not_interpreted",
   "last_completed": {
     "id": "LXJ-629",
     "file": "Docs/tasks/LXJ-629-guild-level.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十三张权威表 client/Resource/GuildLevel.bin（CMHFile base 20040308，simple，源 45 B -> 解码 31 B，严格 UTF-8 重编码逐字节相等，4 行、每行 1 个裸十进制整数、无分隔符，CRLF x 3、无尾换行、无表头/空行/注释；源 sha256 b88fc3af86e32a96135a7efefd15920a5674c623eb262f7257f6030500fac6b3、解码 sha256 20b2415432aad060ee821fdedd51968fcf10482b0fed7a7ea89df73172bccac5；解码文本 100000\\r\\n300000\\r\\n500000\\r\\n1000000）：EntryId = 1-based 行号 1..4（源无 id 列），Value = 100000/300000/500000/1000000 4 个互异严格升序。client + lunaref_utf8（5141 文件、674031328 B）扫描 GuildLevel.bin 0 命中；GuildLevel 3 命中全在 GuildLevelUp UI 对话框（cScriptManager.cpp 的 CGuildLevelUpDialog/$GUILDLEVELUPDLG、cWindowManager.cpp/.h 的 CreateGuildLevelupDlg() 读 Data/Interface/Windows/GuildLevelUp.bin），不是本表消费方（not_interpreted）。冻结 Assets/Data/GuildLevel.csv（64 B，列 Name,EntryId,Value，行名=十进制 EntryId，sha256 137abece0c536d6227845b10ab2e52fab14124022c7565755c6f0903655b759a）、Assets/Data/guild_level_schema.json（3610 B，sha256 65d1a397e7a3c64be3f6f76632497454541d2dedc78147d543b18b1652cca221）、Assets/Data/authoritative_manifest.json 新增 guild_level 段（37242 B，sha256 d23102158d9eecef6d3733638e7fa3b27e3b0110ad572f982a8499bbc536b7ab）；导入官方 UDataTable /Game/Data/DT_GuildLevel（Content/Data/DT_GuildLevel.uasset 2580 B，FLXJGuildLevelRow : FTableRowBase，EntryId/Value）；新增只读 LXJGuildLevels::All()（按 EntryId 升序 4 条）/FindByEntryId(int32)，缺表只报一次错误；测试 69/69（新增 LingXuJie.GuildLevel.Table/.Reader 均 Success）。未接任何玩法/UI/公会系统。",
     "verified": "py Tools/authoritative_tables.py --check -> GuildLevel : 4 rows, EntryId 1..4, Value 100000..1000000 (4 distinct, ascending True) + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3 guild_level_rows=4；00:15:19 --status 3 条 close（23:20:47/23:58:50/00:09:00）-> 最早一条+60=00:20:47 -> 00:20:55 editor_restart.py --action close reason \"LXJ-629 class layout: new FLXJGuildLevelRow USTRUCT for DT_GuildLevel\" -> editor: closed / recorded close（记录 00:20:59）-> bash Tools/build_all.sh --skip-level -> Result: Succeeded（00:21:15）-> Tools\\EditorGuard.ps1 -Action restart（00:21:35 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 二十三张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_GuildLevel rows=4）-> bash Tools/run_tests.sh -> completed=69 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 LingXuJie.GuildLevel.Table 与 .Reader 均 Result={Success}，Assertion failed|Result={Fail} 0 行）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading（hard 0, new errors 0, new warnings 0）；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK（lessons 174）；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-630",
+    "file": "Docs/tasks/LXJ-630-quest-regen.md",
+    "objective": "把固定 CN2025 客户端 client/Resource/QuestScript/QuestRegen.bin（16 个 $REGENTYPE 怪物重生区区块，128 行）接入为 Assets/Data/QuestRegen.csv + DT_QuestRegen（FLXJQuestRegenRow）+ 只读 LXJQuestRegens + 2 测试，并走完整门禁与交接。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin 1 行，或中等表）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 23:58:50 / 00:09:00 / 00:20:59 → 下一次解锁 = 最早一条 23:58:50 + 60 = 00:58:50（逐条滑出，不是最后一条 +60）"
+  "owner_instruction": "进行中：LXJ-630（Docs/tasks/LXJ-630-quest-regen.md）。只做权威表数据层，不改原型玩法数值/关卡/HUD；新增 USTRUCT 需要关编辑器重编，但重启限流最近 close 23:58:50 / 00:09:00 / 00:20:59 → 解锁 00:58:50；先做完工具与 C++，再等解锁后关编辑器编译、重开、导入、测试、交接。"
 }

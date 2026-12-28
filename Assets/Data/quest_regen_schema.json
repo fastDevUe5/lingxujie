@@ -1,0 +1,375 @@
+{
+ "asset_path": "/Game/Data/DT_QuestRegen",
+ "constant_position": true,
+ "cross_reference": {
+  "bytes_scanned": 674031328,
+  "files_scanned": 5141,
+  "hits": 0,
+  "monster_id_distinct": 8,
+  "monster_ref_hits": 16,
+  "monster_ref_total": 16,
+  "note": "MonsterId values 163,162,164,165,179,180,179,180,399,399,399,400,400,400,400,400: 16/16 exist in MonsterList (Assets/Data/Monster.csv, 659 rows), 8 distinct ids; text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) for QuestRegen/QuestRegen.bin/REGENTYPE/ONEPOS returned 0 hits"
+ },
+ "csv": "Assets/Data/QuestRegen.csv",
+ "csv_columns": [
+  "Name",
+  "Regentype",
+  "Condition",
+  "MonsterArg",
+  "MonsterId",
+  "Radius",
+  "OnePosX",
+  "OnePosY",
+  "PosType",
+  "PosX",
+  "PosY",
+  "PosTail"
+ ],
+ "csv_sha256": "f8e69cf4cb963d1a1a7b557cdde0c222dde5d68359ab7cbbd85fa01775f1b74d",
+ "fields": {
+  "Condition": {
+   "column": "#CONDITION directive token 1",
+   "evidence": "measured",
+   "note": "1 on all 16 blocks (all-one column); meaning NOT interpreted"
+  },
+  "MonsterArg": {
+   "column": "#MONSTER directive token 1",
+   "evidence": "measured",
+   "note": "1 on all 16 blocks (all-one column); meaning NOT interpreted"
+  },
+  "MonsterId": {
+   "column": "#MONSTER directive token 2",
+   "evidence": "measured",
+   "note": "16 values 163,162,164,165,179,180,179,180,399,399,399,400,400,400,400,400; 8 distinct ids (162,163,164,165,179,180,399,400), 16/16 present in MonsterList (Monster.csv 659 rows)"
+  },
+  "OnePosX": {
+   "column": "#ONEPOS directive token 1",
+   "evidence": "measured",
+   "note": "2-decimal literal string, 10 distinct values (e.g. 2628.10, 10419.97); meaning and unit NOT interpreted"
+  },
+  "OnePosY": {
+   "column": "#ONEPOS directive token 2",
+   "evidence": "measured",
+   "note": "2-decimal literal string, 10 distinct values (e.g. 2729.10, 2791.87); meaning and unit NOT interpreted"
+  },
+  "PosTail": {
+   "column": "#POSITION directive token 4",
+   "evidence": "measured",
+   "note": "10 on all 16 blocks (all-ten column); meaning NOT interpreted"
+  },
+  "PosType": {
+   "column": "#POSITION directive token 1",
+   "evidence": "measured",
+   "note": "0 on all 16 blocks (all-zero column); placeholder or reserved meaning NOT proven"
+  },
+  "PosX": {
+   "column": "#POSITION directive token 2",
+   "evidence": "measured",
+   "note": "12499.63 on all 16 blocks (constant); meaning and unit NOT interpreted"
+  },
+  "PosY": {
+   "column": "#POSITION directive token 3",
+   "evidence": "measured",
+   "note": "5933.75 on all 16 blocks (constant); meaning and unit NOT interpreted"
+  },
+  "Radius": {
+   "column": "#RADIUS directive token 1",
+   "evidence": "measured",
+   "note": "10 on Regentype 1-8 and 5 on Regentype 9-16; 2 distinct values; meaning and unit NOT interpreted"
+  },
+  "Regentype": {
+   "column": "block header `$REGENTYPE\\t<n>` (value token)",
+   "evidence": "measured",
+   "note": "integer 1..16; also the row name; meaning and unit NOT interpreted"
+  }
+ },
+ "monster_id_distinct": 8,
+ "monster_ref_hits": 16,
+ "monster_ref_total": 16,
+ "not_interpreted": [
+  "the runtime meaning of the five directives (#CONDITION, #MONSTER, #RADIUS, #ONEPOS, #POSITION) and of their tokens is not stated anywhere in the source; the column names are descriptive labels only, the measured facts are their literal values and ranges",
+  "whether this table is a monster respawn/spawn-area script named QuestRegen is a hypothesis; the 16 blocks are only known to carry one MonsterId each with literal coordinate/radius tokens",
+  "OnePosX/OnePosY and PosX/PosY are frozen as the source's literal decimal strings (two fraction digits, e.g. 2628.10); no unit, coordinate system or float conversion is proven",
+  "no decompiled source or client binary reference to QuestRegen was found (client and lunaref scan: 0 hits for QuestRegen/QuestRegen.bin/REGENTYPE/ONEPOS), so no consumer is wired to this table"
+ ],
+ "note": "QuestRegen.bin is 16 $REGENTYPE blocks (128 lines = 16 x 8; strict UTF-8, 2075 B -> 2061 B, CRLF x 127 with no trailing newline); each block is $REGENTYPE\\t<n>, {, five tab-led directive lines (#CONDITION, #MONSTER, #RADIUS, #ONEPOS, #POSITION) and }; empty tab tokens are measured inside the source lines and stripped before reading the values. Regentype is 1..16 and is the row name; Condition/MonsterArg/PosType/PosTail are constant (1/1/0/10), Radius is 10 on blocks 1-8 and 5 on blocks 9-16, PosX/PosY are constant 12499.63/5933.75, and MonsterId has 8 distinct ids that all exist in MonsterList; the directive semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "onepos_distinct": 10,
+ "provenance": {
+  "block_prefix": "$REGENTYPE",
+  "decoded_bytes": 2061,
+  "decoded_sha256": "fef7da8448ada8a23e379780bdeee133938022c1a841031d42d39cbf6eba8bea",
+  "encoding": "utf-8",
+  "field_separator": "tab (empty tab tokens stripped; directive lines are tab-led)",
+  "line_ending": "CRLF",
+  "source": "Resource/QuestScript/QuestRegen.bin",
+  "source_blocks": 16,
+  "source_lines": 128,
+  "source_sha256": "f5f11d46b47298c7307521e4257f7199d119ad0eff0feceeaf980b7091d59365",
+  "tags": [
+   "#CONDITION",
+   "#MONSTER",
+   "#RADIUS",
+   "#ONEPOS",
+   "#POSITION"
+  ],
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "radius_distinct": [
+  5,
+  10
+ ],
+ "regentype_max": 16,
+ "regentype_min": 1,
+ "row_name": "decimal Regentype",
+ "rows": 16,
+ "rows_detail": [
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 163,
+   "onepos_x": "2628.10",
+   "onepos_y": "2729.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 1,
+   "row": "1"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 162,
+   "onepos_x": "10419.97",
+   "onepos_y": "2791.87",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 2,
+   "row": "2"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 164,
+   "onepos_x": "2628.10",
+   "onepos_y": "2729.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 3,
+   "row": "3"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 165,
+   "onepos_x": "10419.97",
+   "onepos_y": "2791.87",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 4,
+   "row": "4"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 179,
+   "onepos_x": "2628.10",
+   "onepos_y": "2729.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 5,
+   "row": "5"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 180,
+   "onepos_x": "2628.10",
+   "onepos_y": "2729.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 6,
+   "row": "6"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 179,
+   "onepos_x": "10419.97",
+   "onepos_y": "2791.87",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 7,
+   "row": "7"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 180,
+   "onepos_x": "10419.97",
+   "onepos_y": "2791.87",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 10,
+   "regentype": 8,
+   "row": "8"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 399,
+   "onepos_x": "4600.10",
+   "onepos_y": "5300.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 9,
+   "row": "9"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 399,
+   "onepos_x": "5100.10",
+   "onepos_y": "5000.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 10,
+   "row": "10"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 399,
+   "onepos_x": "5000.10",
+   "onepos_y": "3800.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 11,
+   "row": "11"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 400,
+   "onepos_x": "4300.10",
+   "onepos_y": "3500.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 12,
+   "row": "12"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 400,
+   "onepos_x": "3600.10",
+   "onepos_y": "3600.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 13,
+   "row": "13"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 400,
+   "onepos_x": "3300.10",
+   "onepos_y": "4400.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 14,
+   "row": "14"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 400,
+   "onepos_x": "3500.10",
+   "onepos_y": "5200.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 15,
+   "row": "15"
+  },
+  {
+   "condition": 1,
+   "monster_arg": 1,
+   "monster_id": 400,
+   "onepos_x": "4200.10",
+   "onepos_y": "5900.10",
+   "pos_tail": 10,
+   "pos_type": 0,
+   "pos_x": "12499.63",
+   "pos_y": "5933.75",
+   "radius": 5,
+   "regentype": 16,
+   "row": "16"
+  }
+ ],
+ "schema_version": 1,
+ "scope": "quest regen rows from the fixed CN2025 client (LXJ-630)",
+ "source_blocks": 16,
+ "source_format": {
+  "block_header": "$REGENTYPE\\t<n>",
+  "blocks": 16,
+  "data_lines": 128,
+  "encoding": "utf-8",
+  "field_separator": "tab (empty tab tokens stripped; directive lines are tab-led)",
+  "line_ending": "CRLF",
+  "lines_per_block": 8,
+  "tags": [
+   "#CONDITION",
+   "#MONSTER",
+   "#RADIUS",
+   "#ONEPOS",
+   "#POSITION"
+  ],
+  "trailing_newline": false,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 128
+}

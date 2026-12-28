@@ -585,9 +585,58 @@
   "source_sha256": "f7282be8c5b1ebdd10b60ee76a89a8fb6d6b961dbce765e3e882ff0842f73ca1",
   "version_base": 20150413
  },
+ "quest_regen": {
+  "asset_path": "/Game/Data/DT_QuestRegen",
+  "columns": [
+   "Name",
+   "Regentype",
+   "Condition",
+   "MonsterArg",
+   "MonsterId",
+   "Radius",
+   "OnePosX",
+   "OnePosY",
+   "PosType",
+   "PosX",
+   "PosY",
+   "PosTail"
+  ],
+  "csv": "Assets/Data/QuestRegen.csv",
+  "csv_sha256": "f8e69cf4cb963d1a1a7b557cdde0c222dde5d68359ab7cbbd85fa01775f1b74d",
+  "monster_id_distinct": 8,
+  "note": "Regentype/Condition/MonsterArg/MonsterId/Radius/OnePosX/OnePosY/PosType/PosX/PosY/PosTail are the client's literal QuestRegen.bin directive values (strict UTF-8, 2075 B -> 2061 B, 16 $REGENTYPE blocks x 8 lines = 128 lines, CRLF x 127 with no trailing newline; row name = decimal Regentype 1..16); MonsterId 16/16 exist in MonsterList (8 distinct); OnePosX/OnePosY and PosX/PosY are frozen as literal decimal strings; the directive semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "onepos_distinct": 10,
+  "provenance": {
+   "block_prefix": "$REGENTYPE",
+   "decoded_bytes": 2061,
+   "decoded_sha256": "fef7da8448ada8a23e379780bdeee133938022c1a841031d42d39cbf6eba8bea",
+   "encoding": "utf-8",
+   "field_separator": "tab (empty tab tokens stripped; directive lines are tab-led)",
+   "line_ending": "CRLF",
+   "source": "Resource/QuestScript/QuestRegen.bin",
+   "source_blocks": 16,
+   "source_lines": 128,
+   "source_sha256": "f5f11d46b47298c7307521e4257f7199d119ad0eff0feceeaf980b7091d59365",
+   "tags": [
+    "#CONDITION",
+    "#MONSTER",
+    "#RADIUS",
+    "#ONEPOS",
+    "#POSITION"
+   ],
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "regentype_max": 16,
+  "regentype_min": 1,
+  "rows": 16,
+  "schema": "Assets/Data/quest_regen_schema.json",
+  "schema_sha256": "33bd3e76ccd583f50b05bc53b1e0c7148e409a1eed8453d1bdb2798c4905b637"
+ },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, and skill area list rows (LXJ-628)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630)",
  "skill_area_list": {
   "asset_path": "/Game/Data/DT_SkillAreaList",
   "columns": [

@@ -1394,6 +1394,74 @@ GUILD_LEVEL_NOT_INTERPRETED = (
     "and Data/Interface/Windows/GuildLevelUp.bin), so no consumer is wired to this table",
 )
 
+QUEST_REGEN_SOURCE = "Resource/QuestScript/QuestRegen.bin"
+QUEST_REGEN_ROWS = 16
+QUEST_REGEN_SOURCE_LINES = 128
+QUEST_REGEN_SOURCE_BLOCKS = 16
+QUEST_REGEN_TABLE_NAME = "DT_QuestRegen"
+QUEST_REGEN_TABLE_PATH = "%s/%s" % (TABLE_DIR, QUEST_REGEN_TABLE_NAME)
+QUEST_REGEN_CSV = os.path.join(DATA_DIR, "QuestRegen.csv")
+QUEST_REGEN_SCHEMA_PATH = os.path.join(DATA_DIR, "quest_regen_schema.json")
+QUEST_REGEN_CSV_COLUMNS = ("Name", "Regentype", "Condition", "MonsterArg", "MonsterId",
+                           "Radius", "OnePosX", "OnePosY", "PosType", "PosX", "PosY", "PosTail")
+QUEST_REGEN_ENCODING = "utf-8"
+QUEST_REGEN_TAG_ORDER = ("#CONDITION", "#MONSTER", "#RADIUS", "#ONEPOS", "#POSITION")
+QUEST_REGEN_MONSTER_IDS = (163, 162, 164, 165, 179, 180, 179, 180, 399, 399, 399, 400, 400, 400,
+                           400, 400)
+QUEST_REGEN_RADIUS = (10, 10, 10, 10, 10, 10, 10, 10, 5, 5, 5, 5, 5, 5, 5, 5)
+QUEST_REGEN_ONE_POS = (
+    ("2628.10", "2729.10"), ("10419.97", "2791.87"),
+    ("2628.10", "2729.10"), ("10419.97", "2791.87"),
+    ("2628.10", "2729.10"), ("2628.10", "2729.10"),
+    ("10419.97", "2791.87"), ("10419.97", "2791.87"),
+    ("4600.10", "5300.10"), ("5100.10", "5000.10"),
+    ("5000.10", "3800.10"), ("4300.10", "3500.10"),
+    ("3600.10", "3600.10"), ("3300.10", "4400.10"),
+    ("3500.10", "5200.10"), ("4200.10", "5900.10"),
+)
+QUEST_REGEN_POSITION = (0, "12499.63", "5933.75", 10)
+QUEST_REGEN_FIELDS = (
+    ("Regentype", "block header `$REGENTYPE\\t<n>` (value token)", "measured",
+     "integer 1..16; also the row name; meaning and unit NOT interpreted"),
+    ("Condition", "#CONDITION directive token 1", "measured",
+     "1 on all 16 blocks (all-one column); meaning NOT interpreted"),
+    ("MonsterArg", "#MONSTER directive token 1", "measured",
+     "1 on all 16 blocks (all-one column); meaning NOT interpreted"),
+    ("MonsterId", "#MONSTER directive token 2", "measured",
+     "16 values 163,162,164,165,179,180,179,180,399,399,399,400,400,400,400,400; 8 distinct "
+     "ids (162,163,164,165,179,180,399,400), 16/16 present in MonsterList (Monster.csv 659 rows)"),
+    ("Radius", "#RADIUS directive token 1", "measured",
+     "10 on Regentype 1-8 and 5 on Regentype 9-16; 2 distinct values; meaning and unit NOT "
+     "interpreted"),
+    ("OnePosX", "#ONEPOS directive token 1", "measured",
+     "2-decimal literal string, 10 distinct values (e.g. 2628.10, 10419.97); meaning and "
+     "unit NOT interpreted"),
+    ("OnePosY", "#ONEPOS directive token 2", "measured",
+     "2-decimal literal string, 10 distinct values (e.g. 2729.10, 2791.87); meaning and "
+     "unit NOT interpreted"),
+    ("PosType", "#POSITION directive token 1", "measured",
+     "0 on all 16 blocks (all-zero column); placeholder or reserved meaning NOT proven"),
+    ("PosX", "#POSITION directive token 2", "measured",
+     "12499.63 on all 16 blocks (constant); meaning and unit NOT interpreted"),
+    ("PosY", "#POSITION directive token 3", "measured",
+     "5933.75 on all 16 blocks (constant); meaning and unit NOT interpreted"),
+    ("PosTail", "#POSITION directive token 4", "measured",
+     "10 on all 16 blocks (all-ten column); meaning NOT interpreted"),
+)
+QUEST_REGEN_NOT_INTERPRETED = (
+    "the runtime meaning of the five directives (#CONDITION, #MONSTER, #RADIUS, #ONEPOS, "
+    "#POSITION) and of their tokens is not stated anywhere in the source; the column names "
+    "are descriptive labels only, the measured facts are their literal values and ranges",
+    "whether this table is a monster respawn/spawn-area script named QuestRegen is a "
+    "hypothesis; the 16 blocks are only known to carry one MonsterId each with literal "
+    "coordinate/radius tokens",
+    "OnePosX/OnePosY and PosX/PosY are frozen as the source's literal decimal strings (two "
+    "fraction digits, e.g. 2628.10); no unit, coordinate system or float conversion is proven",
+    "no decompiled source or client binary reference to QuestRegen was found (client and "
+    "lunaref scan: 0 hits for QuestRegen/QuestRegen.bin/REGENTYPE/ONEPOS), so no consumer is "
+    "wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -4523,6 +4591,154 @@ def load_guild_level():
     return rows, provenance, stats
 
 
+def _is_two_decimal_literal(token):
+    whole, dot, fraction = token.partition(".")
+    return (dot == "." and len(fraction) == 2 and whole.isdigit() and fraction.isdigit()
+            and str(int(whole)) == whole)
+
+
+def load_quest_regen(monster_ids):
+    """Decode Resource/QuestScript/QuestRegen.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    128 lines = 16 blocks of 8 lines: `$REGENTYPE\\t<n>`, `{`, five tab-led directive lines
+    (#CONDITION, #MONSTER, #RADIUS, #ONEPOS, #POSITION) and `}`; CRLF x 127, no trailing
+    newline.  Directive lines are split on tabs with empty tokens dropped (the measured source
+    places empty tab tokens after #RADIUS, inside #ONEPOS and before the last #POSITION value).
+    Returns [(regentype, condition, monster_arg, monster_id, radius, onepos_x, onepos_y,
+    pos_type, pos_x, pos_y, pos_tail), ...] in source order plus provenance and stats.
+    monster_ids is the MonsterList MonsterId set used for the cross reference (16/16 of the
+    16 references resolve).
+    """
+    path = os.path.join(STUDY, "client", QUEST_REGEN_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (QUEST_REGEN_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(QUEST_REGEN_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (QUEST_REGEN_SOURCE, QUEST_REGEN_ENCODING, exc))
+    if text.encode(QUEST_REGEN_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % QUEST_REGEN_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % QUEST_REGEN_SOURCE)
+    if text.count("\r\n") != QUEST_REGEN_SOURCE_LINES - 1 or \
+            text.count("\n") != QUEST_REGEN_SOURCE_LINES - 1 or \
+            text.count("\r") != QUEST_REGEN_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % QUEST_REGEN_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != QUEST_REGEN_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (QUEST_REGEN_SOURCE, len(lines), QUEST_REGEN_SOURCE_LINES))
+    rows = []
+    for block_index in range(QUEST_REGEN_SOURCE_BLOCKS):
+        number = block_index + 1
+        base = block_index * 8
+        head = lines[base]
+        if head != "$REGENTYPE\t%d" % number:
+            raise TableError("%s: block %d header is not $REGENTYPE\\t%d: %r"
+                             % (QUEST_REGEN_SOURCE, number, number, head))
+        if lines[base + 1] != "{" or lines[base + 7] != "}":
+            raise TableError("%s: block %d is not wrapped in { } on lines %d and %d"
+                             % (QUEST_REGEN_SOURCE, number, base + 2, base + 8))
+        directives = {}
+        for offset in range(5):
+            line = lines[base + 2 + offset]
+            if not line.startswith("\t") or " " in line:
+                raise TableError("%s: block %d line %d is not a tab-indented directive: %r"
+                                 % (QUEST_REGEN_SOURCE, number, base + 3 + offset, line))
+            tokens = [token for token in line.split("\t") if token != ""]
+            tag = QUEST_REGEN_TAG_ORDER[offset]
+            if not tokens or tokens[0] != tag:
+                raise TableError("%s: block %d line %d expected %s: %r"
+                                 % (QUEST_REGEN_SOURCE, number, base + 3 + offset, tag, line))
+            directives[tag] = tokens[1:]
+        if directives["#CONDITION"] != ["1"]:
+            raise TableError("%s: block %d #CONDITION is not 1: %r"
+                             % (QUEST_REGEN_SOURCE, number, directives["#CONDITION"]))
+        monster = directives["#MONSTER"]
+        if monster != ["1", str(QUEST_REGEN_MONSTER_IDS[block_index])]:
+            raise TableError("%s: block %d #MONSTER %r != measured ['1', '%d']"
+                             % (QUEST_REGEN_SOURCE, number, monster,
+                                QUEST_REGEN_MONSTER_IDS[block_index]))
+        radius = directives["#RADIUS"]
+        if radius != [str(QUEST_REGEN_RADIUS[block_index])]:
+            raise TableError("%s: block %d #RADIUS %r != measured [%d]"
+                             % (QUEST_REGEN_SOURCE, number, radius,
+                                QUEST_REGEN_RADIUS[block_index]))
+        one_pos = directives["#ONEPOS"]
+        expected_one_pos = list(QUEST_REGEN_ONE_POS[block_index])
+        if one_pos != expected_one_pos:
+            raise TableError("%s: block %d #ONEPOS %r != measured %r"
+                             % (QUEST_REGEN_SOURCE, number, one_pos, expected_one_pos))
+        position = directives["#POSITION"]
+        if position != [str(value) for value in QUEST_REGEN_POSITION]:
+            raise TableError("%s: block %d #POSITION %r != measured %r"
+                             % (QUEST_REGEN_SOURCE, number, position,
+                                list(QUEST_REGEN_POSITION)))
+        if not _is_two_decimal_literal(one_pos[0]) or not _is_two_decimal_literal(one_pos[1]):
+            raise TableError("%s: block %d #ONEPOS is not two 2-decimal literals: %r"
+                             % (QUEST_REGEN_SOURCE, number, one_pos))
+        for token in position:
+            if not (_is_plain_integer_literal(token) or _is_two_decimal_literal(token)):
+                raise TableError(
+                    "%s: block %d #POSITION token is not an integer/2-decimal literal: %r"
+                    % (QUEST_REGEN_SOURCE, number, token))
+        rows.append((
+            number,
+            int(directives["#CONDITION"][0]),
+            int(monster[0]),
+            int(monster[1]),
+            int(radius[0]),
+            one_pos[0],
+            one_pos[1],
+            int(position[0]),
+            position[1],
+            position[2],
+            int(position[3]),
+        ))
+    if len(rows) != QUEST_REGEN_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (QUEST_REGEN_SOURCE, len(rows), QUEST_REGEN_ROWS))
+    ref_values = [row[3] for row in rows]
+    ref_hits = sum(1 for value in ref_values if value in monster_ids)
+    if ref_hits != QUEST_REGEN_ROWS:
+        raise TableError("%s: %d/%d MonsterId references are not in MonsterList"
+                         % (QUEST_REGEN_SOURCE, ref_hits, len(ref_values)))
+    provenance = {
+        "source": QUEST_REGEN_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": QUEST_REGEN_ENCODING,
+        "source_lines": QUEST_REGEN_SOURCE_LINES,
+        "source_blocks": QUEST_REGEN_SOURCE_BLOCKS,
+        "block_prefix": "$REGENTYPE",
+        "tags": list(QUEST_REGEN_TAG_ORDER),
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab (empty tab tokens stripped; directive lines are tab-led)",
+    }
+    stats = {
+        "regentype_min": rows[0][0],
+        "regentype_max": rows[-1][0],
+        "monster_distinct": len(set(ref_values)),
+        "monster_ref_hits": ref_hits,
+        "monster_ref_total": len(ref_values),
+        "radius_distinct": sorted(set(row[4] for row in rows)),
+        "onepos_distinct": len(set((row[5], row[6]) for row in rows)),
+        "constant_position": all(
+            (row[7], row[8], row[9], row[10]) == (0, "12499.63", "5933.75", 10)
+            for row in rows),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -5811,6 +6027,86 @@ def render_guild_level_schema(guild_levels, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_quest_regen_csv(quest_regens):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(QUEST_REGEN_CSV_COLUMNS)
+    for row in quest_regens:
+        # Row name is the decimal Regentype: LXJQuestRegens::FindByRegentype uses FName("1").
+        writer.writerow([str(row[0]), str(row[0])] + [str(value) for value in row[1:]])
+    return stream.getvalue()
+
+
+def render_quest_regen_schema(quest_regens, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in QUEST_REGEN_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "quest regen rows from the fixed CN2025 client (LXJ-630)",
+        "asset_path": QUEST_REGEN_TABLE_PATH,
+        "csv": "Assets/Data/QuestRegen.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(QUEST_REGEN_CSV_COLUMNS),
+        "row_name": "decimal Regentype",
+        "source_lines": QUEST_REGEN_SOURCE_LINES,
+        "source_blocks": QUEST_REGEN_SOURCE_BLOCKS,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": QUEST_REGEN_SOURCE_LINES,
+                          "blocks": QUEST_REGEN_SOURCE_BLOCKS,
+                          "lines_per_block": 8,
+                          "block_header": "$REGENTYPE\\t<n>",
+                          "tags": list(QUEST_REGEN_TAG_ORDER),
+                          "encoding": QUEST_REGEN_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "field_separator": ("tab (empty tab tokens stripped; directive "
+                                              "lines are tab-led)")},
+        "rows": len(quest_regens),
+        "regentype_min": stats["regentype_min"],
+        "regentype_max": stats["regentype_max"],
+        "monster_id_distinct": stats["monster_distinct"],
+        "monster_ref_hits": stats["monster_ref_hits"],
+        "monster_ref_total": stats["monster_ref_total"],
+        "radius_distinct": stats["radius_distinct"],
+        "onepos_distinct": stats["onepos_distinct"],
+        "constant_position": stats["constant_position"],
+        "rows_detail": [
+            {"row": str(row[0]), "regentype": row[0], "condition": row[1],
+             "monster_arg": row[2], "monster_id": row[3], "radius": row[4],
+             "onepos_x": row[5], "onepos_y": row[6], "pos_type": row[7],
+             "pos_x": row[8], "pos_y": row[9], "pos_tail": row[10]}
+            for row in quest_regens
+        ],
+        "note": ("QuestRegen.bin is 16 $REGENTYPE blocks (128 lines = 16 x 8; strict UTF-8, "
+                 "2075 B -> 2061 B, CRLF x 127 with no trailing newline); each block is "
+                 "$REGENTYPE\\t<n>, {, five tab-led directive lines (#CONDITION, #MONSTER, "
+                 "#RADIUS, #ONEPOS, #POSITION) and }; empty tab tokens are measured inside "
+                 "the source lines and stripped before reading the values. Regentype is 1..16 "
+                 "and is the row name; Condition/MonsterArg/PosType/PosTail are constant "
+                 "(1/1/0/10), Radius is 10 on blocks 1-8 and 5 on blocks 9-16, PosX/PosY are "
+                 "constant 12499.63/5933.75, and MonsterId has 8 distinct ids that all exist "
+                 "in MonsterList; the directive semantics and any consumer are NOT proven and "
+                 "the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("MonsterId values 163,162,164,165,179,180,179,180,399,399,399,400,400,"
+                     "400,400,400: 16/16 exist in MonsterList (Assets/Data/Monster.csv, 659 "
+                     "rows), 8 distinct ids; text scan of the client tree and lunaref_utf8 "
+                     "(5141 files, 674031328 B) for QuestRegen/QuestRegen.bin/REGENTYPE/"
+                     "ONEPOS returned 0 hits"),
+            "monster_ref_total": stats["monster_ref_total"],
+            "monster_ref_hits": stats["monster_ref_hits"],
+            "monster_id_distinct": stats["monster_distinct"],
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+        },
+        "fields": fields,
+        "not_interpreted": list(QUEST_REGEN_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5843,7 +6139,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     unique_item_option_schema_text, skill_area_lists,
                     skill_area_list_provenance, skill_area_list_csv_text,
                     skill_area_list_schema_text, guild_levels, guild_level_provenance,
-                    guild_level_csv_text, guild_level_schema_text):
+                    guild_level_csv_text, guild_level_schema_text, quest_regens,
+                    quest_regen_provenance, quest_regen_csv_text, quest_regen_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -5856,7 +6153,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
                   "plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix "
                   "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
-                  "CN2025 client, and skill area list rows (LXJ-628)"),
+                  "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
+                  "and quest regen rows (LXJ-630)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -6312,6 +6610,28 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": guild_level_provenance,
         },
+        "quest_regen": {
+            "asset_path": QUEST_REGEN_TABLE_PATH,
+            "csv": "Assets/Data/QuestRegen.csv",
+            "csv_sha256": sha256_bytes(quest_regen_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/quest_regen_schema.json",
+            "schema_sha256": sha256_bytes(quest_regen_schema_text.encode("utf-8")),
+            "columns": list(QUEST_REGEN_CSV_COLUMNS),
+            "rows": len(quest_regens),
+            "regentype_min": min(row[0] for row in quest_regens),
+            "regentype_max": max(row[0] for row in quest_regens),
+            "monster_id_distinct": len(set(row[3] for row in quest_regens)),
+            "onepos_distinct": len(set((row[5], row[6]) for row in quest_regens)),
+            "note": ("Regentype/Condition/MonsterArg/MonsterId/Radius/OnePosX/OnePosY/PosType/"
+                     "PosX/PosY/PosTail are the client's literal QuestRegen.bin directive "
+                     "values (strict UTF-8, 2075 B -> 2061 B, 16 $REGENTYPE blocks x 8 lines = "
+                     "128 lines, CRLF x 127 with no trailing newline; row name = decimal "
+                     "Regentype 1..16); MonsterId 16/16 exist in MonsterList (8 distinct); "
+                     "OnePosX/OnePosY and PosX/PosY are frozen as literal decimal strings; the "
+                     "directive semantics and any consumer are NOT proven and the table is not "
+                     "consumed by gameplay."),
+            "provenance": quest_regen_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -6424,6 +6744,10 @@ def build_outputs():
     guild_level_csv_text = render_guild_level_csv(guild_levels)
     guild_level_schema_text = render_guild_level_schema(
         guild_levels, guild_level_provenance, guild_level_csv_text, guild_level_stats)
+    quest_regens, quest_regen_provenance, quest_regen_stats = load_quest_regen(monster_ids)
+    quest_regen_csv_text = render_quest_regen_csv(quest_regens)
+    quest_regen_schema_text = render_quest_regen_schema(
+        quest_regens, quest_regen_provenance, quest_regen_csv_text, quest_regen_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6458,7 +6782,8 @@ def build_outputs():
                                skill_area_lists, skill_area_list_provenance,
                                skill_area_list_csv_text, skill_area_list_schema_text,
                                guild_levels, guild_level_provenance, guild_level_csv_text,
-                               guild_level_schema_text)
+                               guild_level_schema_text, quest_regens, quest_regen_provenance,
+                               quest_regen_csv_text, quest_regen_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -6506,20 +6831,23 @@ def build_outputs():
         SKILL_AREA_LIST_SCHEMA_PATH: skill_area_list_schema_text,
         GUILD_LEVEL_CSV: guild_level_csv_text,
         GUILD_LEVEL_SCHEMA_PATH: guild_level_schema_text,
+        QUEST_REGEN_CSV: quest_regen_csv_text,
+        QUEST_REGEN_SCHEMA_PATH: quest_regen_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-            unique_item_options, skill_area_lists, guild_levels, manifest)
+            unique_item_options, skill_area_lists, guild_levels, quest_regens, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                unique_item_mixes, unique_item_options, skill_area_lists, guild_levels):
+                unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
+                quest_regens):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -6528,7 +6856,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
-            " skill_area_list_rows=%d guild_level_rows=%d"
+            " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -6536,7 +6864,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
-               len(guild_levels)))
+               len(guild_levels), len(quest_regens)))
 
 
 def write_outputs(outputs):
@@ -6552,7 +6880,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
-                  unique_item_options, skill_area_lists, guild_levels):
+                  unique_item_options, skill_area_lists, guild_levels, quest_regens):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -6788,11 +7116,22 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         len(guild_levels), min(gl_ids), max(gl_ids), min(gl_values), max(gl_values),
         len(set(gl_values)),
         all(gl_values[i] < gl_values[i + 1] for i in range(len(gl_values) - 1))))
+    qr_ids = [row[0] for row in quest_regens]
+    qr_monsters = [row[3] for row in quest_regens]
+    qr_radius = sorted(set(row[4] for row in quest_regens))
+    qr_onepos = set((row[5], row[6]) for row in quest_regens)
+    qr_hits = sum(1 for value in qr_monsters if value in monster_ids)
+    log("QuestRegen : %d rows, Regentype %d..%d, MonsterId %d distinct, monster refs %d/%d, "
+        "Radius {%s}, OnePos pairs %d distinct" % (
+            len(quest_regens), min(qr_ids), max(qr_ids), len(set(qr_monsters)),
+            qr_hits, len(qr_monsters), ", ".join(str(value) for value in qr_radius),
+            len(qr_onepos)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                    unique_item_mixes, unique_item_options, skill_area_lists, guild_levels))
+                    unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
+                    quest_regens))
     return 0
 
 
@@ -7348,13 +7687,38 @@ def import_guild_level_table():
     return 0
 
 
+def import_quest_regen_table():
+    struct = unreal.LXJQuestRegenRow.static_struct()
+    row_names, error = _fill_table(QUEST_REGEN_TABLE_NAME, QUEST_REGEN_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != QUEST_REGEN_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (QUEST_REGEN_TABLE_PATH, len(row_names), QUEST_REGEN_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "9", "16"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (QUEST_REGEN_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (QUEST_REGEN_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-     unique_item_options, skill_area_lists, guild_levels, _manifest) = build_outputs()
+     unique_item_options, skill_area_lists, guild_levels, quest_regens, _manifest) = (
+        build_outputs())
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -7362,18 +7726,18 @@ def main(argv):
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
-                             guild_levels)
+                             guild_levels, quest_regens)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
-                    guild_levels))
+                    guild_levels, quest_regens))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -7381,7 +7745,7 @@ def main(argv):
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
-               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH))
+               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -7449,7 +7813,10 @@ def main(argv):
     code = import_skill_area_list_table()
     if code:
         return code
-    return import_guild_level_table()
+    code = import_guild_level_table()
+    if code:
+        return code
+    return import_quest_regen_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
