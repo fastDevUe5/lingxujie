@@ -19425,3 +19425,29 @@ py Tools/harvest_skill.py --check                       # class register is up t
 - 真实 Shipping 本轮只有上一轮旧朝向截图 `LXJ604_ship_select5.png`；新朝向只在 PIE 实拍 `LXJ601_608_pie_orient.png` 验证。owner 可退出《诛仙》或到前台后由我方/owner 直接启动器复拍；或由 owner 目视确认。
 - `audit_tooling.sh` 仍会因最近 1 小时编辑器重启 >3 次报 workflow problem（均为重建关闭编辑器所迫，过一小时后自然恢复）；`preflight` 同因暂 blocked（log 0 / retro 0 / handoff 0）。
 - `LXJ601_608_pie_orient.png` 截图显示 4 人名册却有 5 个角色（含中央盘腿）；`select_char_check` 同 PIE 报 seats=4 roster=4 actors=12。可能截图窗口是旧 PIE 窗口残留或截图脚本选错窗口——未查明，下轮如再复现先查 `lxj601_ui.pie_window()` 选择逻辑。
+
+## 648. LXJ-606 完成：选角朝向数值拟合（seat0/1/2 修正，相位不硬编码）+ 全编/PIE 验证（2026-12-28）
+
+**触发**：owner「继续选角站位精度提升：按 AGENTS.md 接续入口读 current.json 和 NEXT-SESSION 647，先深挖研究区有没有新墨香官方客户端的选角/站位动作表与站位配置；确认没有权威表后，再按参考截图做朝向/相位数值拟合，不要目测猜。」
+
+**研究区权威表复核**：`luna-plus` 的 `CharSelect.cpp` 只有角色列表 UI/创建/删除/连接逻辑；`Motion.h` 的 `Sel1..Sel5 Before/After/Afterstop/Back` 只是 290/294/298/302/37 等通用动作族，没有“五席→clip/站位/offset”映射；研究区 `client` 配置目录无 camera.cfg/选角站位配置，既有 pak 清单检索亦零命中。结论：没有权威表，按参考截图数值拟合。报告 `Docs/reports/LXJ-606-select-stance-fit.md` 记录了检索命令与盲区。
+
+**数值拟合**（脚本只在 `Saved/AgentScratch/lxj606_fit/`，`fit_pose2.py`/`robust_fit.py`/`pose_lib.py`）：
+- 方法：以客户端导出 glTF 逐帧骨骼（m290/w290 149 帧、m294/w294 151 帧、m298/w298 151 帧、m302/w302 151 帧、m037/w037 60 帧）按参考相机 C=(1920,-1013,420)/HFOV 50°/1440×900 投影，与 `LXJ604_orig5_full.png` 五席可见关节的 2D 手工标注做 2D 相似对齐（平移+统一缩放）最小 RMS；yaw 1° 网格后 0.5° 细化，帧全扫；跑 LOO 与 bootstrap。
+- 结果：seat0 183.5°（RMS 6.64，改前 174.6°/10.70）；seat1 185.0°≡-175.0°（15.44，改前 -157.1°/25.71）；seat2 192.0°（11.99，改前 203.3°/13.31）；seat3 132.0°（19.63，改前 127.6°/20.23）；seat4 修正腕部标注后 187.5°≡-172.5°（10.69，改前 197.0°/10.99）。
+- 只有 seat0/1/2 有统计支持：offset 改为 **98.9 / -7.9 / 168.7**；seat3/4 改善 <0.3 px 且子集敏感性大，保留原 offset。
+- **相位不硬编码**：LOO 最优帧跨度覆盖循环大部分（seat0 79–106、seat1 116–149、seat2 86–122、seat3 0–150、seat4 0–59），bootstrap 同样分散；每席 149–151 帧中仅 28–56 帧距最优 <0.5 px。单张静态截图不能约束动画时间相位，只记录拟合值（phase：seat0 0.723、seat1 0.780、seat2 0.587、seat3 0.020、seat4 0.000）与区间。
+
+**改动**：`Source/LingXuJie/LXJFrontEndModes.cpp` 仅 `SELECT_SEAT_SPECS` offset + 注释（seat0 98.9/98.9，seat1 -7.9/-7.9，seat2 168.7/168.7；seat3 271/25、seat4 0/0 不动；未改 clip、XY、Z、相机、名册/存档逻辑）。同步 `Docs/SKILL-MAP-RECON.md`、`Docs/tasks/LXJ-606-select-stance-fit.md` 与本报告。
+
+**验证**：
+- 教训复用：改 static const 表后 Live Coding 不可靠——本轮 Live Coding 14:20:13 `Live coding succeeded` 并加载 `UnrealEditor-LingXuJie.patch_0.exe`，但原 `LXJFrontEndModes.cpp.obj` 未更新，PIE 仍旧 yaw（174.6/-157.1/203.3）。随后 `py Tools/editor_restart.py --action close --reason ...` → `bash Tools/build_all.sh --skip-level`（14:23:57 `Done`，module 14:23:56）→ `EditorGuard.ps1 -Action restart`（14:24:50 MCP ready）→ `SetupLayout.ps1` → `bash Tools/uepy.sh Saved/AgentScratch/lxj602_load_select.py`（`load_level L_CharSelect -> True`）。
+- `bash Tools/uepy.sh Tools/select_char_check.py`（浮窗 PIE，4 人名册备份：云娘/甲士/青衫客/陈掌柜）：`SELECT_CHAR: PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35`；seat0 yaw=-176.5（≡183.5）w290 z93.05；seat1 -175.0 m294 z93.39；seat2 -168.0（≡192.0）m298 z93.05；seat3 127.6 m302 z94.48。新 offset 生效。
+- PIE 浮窗截图 `Saved/Screenshots/LXJ601_lxj606_after.png`（`PlayMode_InEditorFloating`，w5，1442×932）；对照拼图 `Saved/Screenshots/LXJ606_cmp_s0..s3.png`（参考 / 旧 PIE `LXJ601_608_pie_orient.png` / 新 PIE）。本轮 PIE 4 人名册仅 4 个角色，seat4 未生成，seat4 本轮未改动。
+- `bash Tools/run_tests.sh`：`completed=24 failed=0`、`ALL TESTS PASSED`（14:30:15）。
+- `py Tools/preflight.py`：`PREFLIGHT: ready`（log/workflow/retro/handoff/kb 问题均 0）；`py Tools/audit_data.py` 末行 `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` = `class register is up to date`。
+
+**盲区/下一步**：
+- 单张截图只能约束静态构型，角色体型/装备差异导致 RMS 6–15 px（seat3 约 20 px）；相位不可稳健辨识。若 owner 要帧级还原，需要同一角色连续参考（视频/连拍）或权威选角配置。
+- 真实 Shipping 画面未在本轮重烤/复拍（`Saved/Package/Shipping` 仍是 LXJ-605 旧朝向；需关闭编辑器重烤后用启动器验证，且 owner《诛仙》窗口可能抢前台）。
+- 编辑器停在 L_CharSelect（PIE 已停），Layout 已套用；`Saved/SaveGames` 仍是 4 人备份，owner `%LOCALAPPDATA%` 存档未动。

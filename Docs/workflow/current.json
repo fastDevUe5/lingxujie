@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "character/select seat orientation + phase numeric fit (LXJ-606)",
+  "status": "done",
+  "phase": "character/select seat orientation fit completed; next verification pending",
   "last_completed": {
-    "id": "LXJ-605",
-    "file": "Docs/tasks/LXJ-605-select-orientation.md",
-    "commit": "6957993",
-    "summary": "按 owner「好像朝向有明显的问题」逐席对照原作 5 角色图修正朝向：seat0 LookAt 从 (2120,-1750) 调回 (2180,-1880)（m290/w290@90 actor yaw 174.6，纯右侧面伸臂搭桌）；seat1 m294/w294 offset 30→10（yaw -157.1，向画面右转约20°）；seat3 站姿 m302/w302 offset 男246/女0→男271/女25（yaw 127.6，向画面左转约25°）；seat2/seat4 不动；SKILL-MAP-RECON 同步；重建、重烤 Shipping、RunTests 24/24。",
-    "verified": "build_all --skip-level OK (13:24:49); PIE 截图 LXJ601_608_pie_orient.png; SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35 (seat0 yaw174.6 w290 z93.05; seat1 yaw-157.1 m294 z93.39; seat2 yaw-156.7 m298 z93.05; seat3 yaw127.6 m302 z94.48); PACKAGE FRESH (by 3.2 min) + INTEGRITY ok; RunTests completed=24 failed=0 ALL TESTS PASSED (13:28:22); 编辑器重启 13:28:39 停在 L_CharSelect"
-  },
-  "next_task": {
     "id": "LXJ-606",
     "file": "Docs/tasks/LXJ-606-select-stance-fit.md",
-    "objective": "先确认研究区无墨香官方选角站位动作表/配置，再按参考截图对五席做朝向与相位数值拟合（含置信区间），按有统计支持者更新 SELECT_SEAT_SPECS 朝向；相位不可稳健辨识则只报告不硬编码。"
+    "commit": "e760aa3",
+    "summary": "确认研究区无墨香官方选角/站位动作表或配置后，用参考截图五席 2D 关节标注 + 客户端导出 glTF 逐帧骨骼做 2D 相似投影数值拟合：seat0 183.5°、seat1 -175.0°、seat2 192.0° 有统计支持，offset 改为 98.9/-7.9/168.7；seat3/4 改善 <0.3 px 保留不动；单帧无法稳健辨识动画相位，只报告拟合值与 LOInterval，不硬编码。报告 Docs/reports/LXJ-606-select-stance-fit.md，SKILL-MAP-RECON 同步。",
+    "verified": "build_all.sh --skip-level 成功（Live Coding 实测 static const 表未生效后全编重启）；PIE 浮窗 select_char_check：SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35，seat0 yaw=-176.5(≡183.5) w290 z93.05，seat1 -175.0 m294 z93.39，seat2 -168.0(≡192.0) m298 z93.05，seat3 127.6 m302 z94.48；截图 LXJ601_lxj606_after.png、对照 LXJ606_cmp_s0..s3.png；run_tests.sh completed=24 failed=0 ALL TESTS PASSED；preflight: ready；audit_data skill doc matches；harvest_skill --check up to date。"
   },
+  "next_task": null,
   "next_candidates": [
-    {
-      "scope": "verification",
-      "reason": "真实 Shipping 新朝向画面重拍：本轮因 owner《诛仙》窗口持续占前台（fg=327840），SetForegroundWindow/AttachThreadInput/SendInput/PostMessage 全部无法送达游戏，只拿到服务器列表截图 LXJ605_ship_select5.png；需在 owner 不占前台时用启动器复拍 5 人画面确认朝向（PIE 已确认 LXJ601_608_pie_orient.png）。"
-    },
     {
       "scope": "character",
       "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）：按 D28/D29 先做来源登记与可替换结构。"
     },
     {
       "scope": "verification",
-      "reason": "查清 LXJ601_608_pie_orient.png 显示 5 个角色而 select_char_check 同 PIE 报 roster=4 的原因（疑 lxj601_ui.pie_window() 选中残留旧 PIE 窗口）；下轮复拍前先核对。"
+      "reason": "真实 Shipping 按 LXJ-606 新朝向重烤并复拍：本轮仅 PIE 验证，Saved/Package/Shipping 仍是 LXJ-605 旧朝向；需关闭编辑器重烤后用启动器验证，并避开 owner 其他游戏窗口抢占前台。"
+    },
+    {
+      "scope": "verification",
+      "reason": "若 owner 要帧级动画相位还原，需要同一角色连续参考（视频/连拍）或权威选角配置；单张参考图无法稳健辨识相位（LOO/bootstrap 覆盖大部分循环）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "测试用 Shipping 进程已关闭；仓库 Saved/SaveGames 仍为 4 人备份（3454 B）；owner %LOCALAPPDATA% 存档未动；Shipping 包已重烤（PACKAGE FRESH，新朝向）。编辑器 running pid 10344 停在 L_CharSelect，Layout 已套用。真实 Shipping 新朝向实拍被 owner 另一游戏前台抢占阻挡，未取得；PIE 截图 LXJ601_608_pie_orient.png 可见新朝向（seat0 纯右侧面、seat1 右转、seat3 站姿左转）。"
+  "owner_instruction": "编辑器停 L_CharSelect（PIE 已停），Layout 已套用；本轮只做 PIE 验证，未重烤 Shipping、未动 owner 存档与 Saved/SaveGames（仍 4 人备份）。工作提交 e760aa3；完整证据见 NEXT-SESSION 第 648 节与报告"
 }
