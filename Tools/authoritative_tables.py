@@ -1675,6 +1675,67 @@ SURYUN_MONSTER_NOT_INTERPRETED = (
 )
 
 
+SURYUN_LEVEL_CHANGE_SOURCE = "Resource/SuryunLevelChange.bin"
+SURYUN_LEVEL_CHANGE_ROWS = 96
+SURYUN_LEVEL_CHANGE_SOURCE_LINES = 96
+SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS = 4
+SURYUN_LEVEL_CHANGE_ENTRY_MIN = 5
+SURYUN_LEVEL_CHANGE_ENTRY_MAX = 100
+SURYUN_LEVEL_CHANGE_TABLE_NAME = "DT_SuryunLevelChange"
+SURYUN_LEVEL_CHANGE_TABLE_PATH = "%s/%s" % (TABLE_DIR, SURYUN_LEVEL_CHANGE_TABLE_NAME)
+SURYUN_LEVEL_CHANGE_CSV = os.path.join(DATA_DIR, "SuryunLevelChange.csv")
+SURYUN_LEVEL_CHANGE_SCHEMA_PATH = os.path.join(DATA_DIR, "suryun_level_change_schema.json")
+SURYUN_LEVEL_CHANGE_CSV_COLUMNS = ("Name", "EntryId", "Value1", "Value2", "Value3")
+SURYUN_LEVEL_CHANGE_ENCODING = "utf-8"
+SURYUN_LEVEL_CHANGE_VERSION_BASE = 20040308
+SURYUN_LEVEL_CHANGE_MODE = "simple"
+SURYUN_LEVEL_CHANGE_ANCHORS = {
+    5: (5, -3, 7, 8),
+    6: (6, -2, 8, 9),
+    8: (8, 0, 10, 11),
+    32: (32, -14, -6, -1),
+    53: (53, -26, -18, -18),
+    69: (69, -34, -28, -34),
+    100: (100, -51, -46, -65),
+}
+SURYUN_LEVEL_CHANGE_COLUMN_RANGES = ((-51, 0), (-46, 10), (-65, 11))
+SURYUN_LEVEL_CHANGE_COLUMN_DISTINCT = (52, 57, 77)
+SURYUN_LEVEL_CHANGE_COLUMN_SIGNS = ((0, 94, 2), (14, 79, 3), (23, 69, 4))
+SURYUN_LEVEL_CHANGE_VALUE1_EQ_VALUE3_ROWS = (69, 70, 71, 72)
+SURYUN_LEVEL_CHANGE_VALUE2_EQ_VALUE3_ROWS = (53, 54)
+SURYUN_LEVEL_CHANGE_FIELDS = (
+    ("EntryId", "column 0 (also the row name)", "measured",
+     "bare unsigned decimal integer 5..100, consecutive ascending, 96 distinct values, no '+' "
+     "prefix and no leading zeros; whether it indexes a level is a hypothesis and NOT verified"),
+    ("Value1", "column 1 of each row (signed literal: positive has '+', zero is '0', negative)",
+     "measured",
+     "integer -51..0, 52 distinct values; token signs: 0 positive, 94 negative, 2 zero; NOT "
+     "monotonically non-increasing overall (starts -3/-2/-1/0/0 then decreases); meaning is NOT "
+     "interpreted"),
+    ("Value2", "column 2 of each row (signed literal: positive has '+', zero is '0', negative)",
+     "measured",
+     "integer -46..10, 57 distinct values; token signs: 14 positive, 79 negative, 3 zero; NOT "
+     "monotonically non-increasing (starts +7/+8/+9/+10 then decreases); Value1 <= Value2 holds "
+     "on 96/96 rows; meaning is NOT interpreted"),
+    ("Value3", "column 3 of each row (signed literal: positive has '+', zero is '0', negative)",
+     "measured",
+     "integer -65..11, 77 distinct values; token signs: 23 positive, 69 negative, 4 zero; NOT "
+     "monotonically non-increasing; equals Value1 on rows 69/70/71/72 and equals Value2 on rows "
+     "53/54; meaning is NOT interpreted"),
+)
+SURYUN_LEVEL_CHANGE_NOT_INTERPRETED = (
+    "the runtime meaning of EntryId (a bare 5..100 integer) and of Value1/Value2/Value3 (signed "
+    "integers) is not stated anywhere in the source; whether they are a level threshold, a "
+    "change/ratio/bonus/penalty, a range or a delta is a hypothesis",
+    "the three signed columns are NOT monotonically non-increasing and the differences "
+    "(Value3-Value2 and Value2-Value1) vary from row to row; the pattern is recorded literally "
+    "and NOT explained",
+    "no decompiled source or client binary reference to SuryunLevelChange was found (client + "
+    "lunaref text scan of 5141 files / 674031328 B: 0 hits for SuryunLevelChange/SuryunMonster/"
+    "LevelChange), so no consumer is wired to this table",
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -5436,6 +5497,165 @@ def load_suryun_monster(monster_ids):
     return rows, provenance, stats
 
 
+def load_suryun_level_change():
+    """Decode Resource/SuryunLevelChange.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    96 lines x 4 tab-separated integers (CRLF x 95, no trailing newline): column 0 is a bare
+    canonical unsigned decimal EntryId (5..100 consecutive ascending); columns 1..3 are signed
+    canonical decimal literals (positive has an explicit '+', zero is '0', negative '-').  Returns
+    the 96 rows as 4-integer tuples in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", SURYUN_LEVEL_CHANGE_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SURYUN_LEVEL_CHANGE_SOURCE, record["reason"]))
+    if record.get("mode") != SURYUN_LEVEL_CHANGE_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, record.get("mode"),
+                            SURYUN_LEVEL_CHANGE_MODE))
+    if record.get("version_base") != SURYUN_LEVEL_CHANGE_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, record.get("version_base"),
+                            SURYUN_LEVEL_CHANGE_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SURYUN_LEVEL_CHANGE_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, SURYUN_LEVEL_CHANGE_ENCODING, exc))
+    if text.encode(SURYUN_LEVEL_CHANGE_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical"
+                         % SURYUN_LEVEL_CHANGE_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % SURYUN_LEVEL_CHANGE_SOURCE)
+    if text.count("\r\n") != SURYUN_LEVEL_CHANGE_SOURCE_LINES - 1 or \
+            text.count("\n") != SURYUN_LEVEL_CHANGE_SOURCE_LINES - 1 or \
+            text.count("\r") != SURYUN_LEVEL_CHANGE_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % SURYUN_LEVEL_CHANGE_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != SURYUN_LEVEL_CHANGE_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, len(lines),
+                            SURYUN_LEVEL_CHANGE_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        expected_entry = index + SURYUN_LEVEL_CHANGE_ENTRY_MIN
+        parts = line.split("\t")
+        if len(parts) != SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, number, len(parts),
+                                SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS, line))
+        entry_token = parts[0]
+        if not _is_plain_integer_literal(entry_token) or entry_token.startswith("-") or \
+                str(int(entry_token)) != entry_token:
+            raise TableError("%s: line %d EntryId token %r is not a canonical unsigned decimal"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, number, entry_token))
+        entry = int(entry_token)
+        if entry != expected_entry:
+            raise TableError("%s: line %d EntryId %d != %d"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, number, entry, expected_entry))
+        values = [entry]
+        for token in parts[1:]:
+            try:
+                value = int(token)
+            except ValueError:
+                raise TableError("%s: line %d token %r is not a signed decimal literal"
+                                 % (SURYUN_LEVEL_CHANGE_SOURCE, number, token))
+            canonical = "0" if value == 0 else ("+%d" % value if value > 0 else "%d" % value)
+            if token != canonical:
+                raise TableError("%s: line %d token %r is not the canonical signed literal %r"
+                                 % (SURYUN_LEVEL_CHANGE_SOURCE, number, token, canonical))
+            values.append(value)
+        rows.append(tuple(values))
+    if len(rows) != SURYUN_LEVEL_CHANGE_ROWS:
+        raise TableError("%s: %d data rows != %d"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, len(rows), SURYUN_LEVEL_CHANGE_ROWS))
+    for entry_id, expected in sorted(SURYUN_LEVEL_CHANGE_ANCHORS.items()):
+        actual = rows[entry_id - SURYUN_LEVEL_CHANGE_ENTRY_MIN]
+        if actual != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, entry_id, actual, expected))
+    column_stats = []
+    for column in range(1, SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS):
+        values = [row[column] for row in rows]
+        signs = (
+            sum(1 for value in values if value > 0),
+            sum(1 for value in values if value < 0),
+            sum(1 for value in values if value == 0),
+        )
+        expected_range = SURYUN_LEVEL_CHANGE_COLUMN_RANGES[column - 1]
+        expected_distinct = SURYUN_LEVEL_CHANGE_COLUMN_DISTINCT[column - 1]
+        expected_signs = SURYUN_LEVEL_CHANGE_COLUMN_SIGNS[column - 1]
+        if (min(values), max(values)) != expected_range:
+            raise TableError("%s: column %d range %r != measured %r"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, column,
+                                (min(values), max(values)), expected_range))
+        if len(set(values)) != expected_distinct:
+            raise TableError("%s: column %d %d distinct values != measured %d"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, column, len(set(values)),
+                                expected_distinct))
+        if signs != expected_signs:
+            raise TableError("%s: column %d sign counts (positive, negative, zero) %r != measured %r"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, column, signs, expected_signs))
+        non_increasing = all(values[i] >= values[i + 1] for i in range(len(values) - 1))
+        if non_increasing:
+            raise TableError("%s: column %d is unexpectedly monotonically non-increasing"
+                             % (SURYUN_LEVEL_CHANGE_SOURCE, column))
+        column_stats.append({
+            "column": column,
+            "name": "Value%d" % column,
+            "min": min(values),
+            "max": max(values),
+            "distinct": len(set(values)),
+            "positive": signs[0],
+            "negative": signs[1],
+            "zero": signs[2],
+            "non_increasing": non_increasing,
+        })
+    if not all(row[1] <= row[2] for row in rows):
+        raise TableError("%s: Value1 <= Value2 does not hold on all 96 rows"
+                         % SURYUN_LEVEL_CHANGE_SOURCE)
+    value1_eq_value3 = tuple(row[0] for row in rows if row[1] == row[3])
+    if value1_eq_value3 != SURYUN_LEVEL_CHANGE_VALUE1_EQ_VALUE3_ROWS:
+        raise TableError("%s: Value1 == Value3 rows %r != measured %r"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, value1_eq_value3,
+                            SURYUN_LEVEL_CHANGE_VALUE1_EQ_VALUE3_ROWS))
+    value2_eq_value3 = tuple(row[0] for row in rows if row[2] == row[3])
+    if value2_eq_value3 != SURYUN_LEVEL_CHANGE_VALUE2_EQ_VALUE3_ROWS:
+        raise TableError("%s: Value2 == Value3 rows %r != measured %r"
+                         % (SURYUN_LEVEL_CHANGE_SOURCE, value2_eq_value3,
+                            SURYUN_LEVEL_CHANGE_VALUE2_EQ_VALUE3_ROWS))
+    provenance = {
+        "source": SURYUN_LEVEL_CHANGE_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SURYUN_LEVEL_CHANGE_ENCODING,
+        "source_lines": SURYUN_LEVEL_CHANGE_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+        "columns_per_line": SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS,
+        "entry_id_range": [SURYUN_LEVEL_CHANGE_ENTRY_MIN, SURYUN_LEVEL_CHANGE_ENTRY_MAX],
+    }
+    stats = {
+        "entry_id_min": rows[0][0],
+        "entry_id_max": rows[-1][0],
+        "entry_id_distinct": len(set(row[0] for row in rows)),
+        "column_stats": column_stats,
+        "value1_le_value2_rows": sum(1 for row in rows if row[1] <= row[2]),
+        "value1_eq_value3_rows": list(value1_eq_value3),
+        "value2_eq_value3_rows": list(value2_eq_value3),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -7101,6 +7321,75 @@ def render_suryun_monster_schema(suryun_monsters, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_suryun_level_change_csv(suryun_level_changes):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SURYUN_LEVEL_CHANGE_CSV_COLUMNS)
+    for entry_id, value1, value2, value3 in suryun_level_changes:
+        # Column 0 is the row name (decimal EntryId): LXJSuryunLevelChanges::FindByEntryId looks
+        # the row up as FName(str(EntryId)); columns 1..4 are the 4 literal source integers.
+        writer.writerow([str(entry_id), str(entry_id), str(value1), str(value2), str(value3)])
+    return stream.getvalue()
+
+
+def render_suryun_level_change_schema(suryun_level_changes, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SURYUN_LEVEL_CHANGE_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "suryun level change rows from the fixed CN2025 client (LXJ-635)",
+        "asset_path": SURYUN_LEVEL_CHANGE_TABLE_PATH,
+        "csv": "Assets/Data/SuryunLevelChange.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SURYUN_LEVEL_CHANGE_CSV_COLUMNS),
+        "row_name": "EntryId (decimal string)",
+        "source_lines": SURYUN_LEVEL_CHANGE_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": SURYUN_LEVEL_CHANGE_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": SURYUN_LEVEL_CHANGE_SOURCE_COLUMNS,
+                          "entry_id_token_format": "bare unsigned decimal (no leading '+', no "
+                                                   "leading zeros)",
+                          "value_token_format": "canonical signed decimal: positive has an "
+                                                "explicit '+', zero is '0', negative '-'",
+                          "encoding": SURYUN_LEVEL_CHANGE_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "decode_mode": SURYUN_LEVEL_CHANGE_MODE},
+        "rows": len(suryun_level_changes),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "entry_id_distinct": stats["entry_id_distinct"],
+        "column_stats": stats["column_stats"],
+        "value1_le_value2_rows": stats["value1_le_value2_rows"],
+        "value1_eq_value3_rows": list(stats["value1_eq_value3_rows"]),
+        "value2_eq_value3_rows": list(stats["value2_eq_value3_rows"]),
+        "rows_detail": [{"row": str(row[0]), "value1": row[1], "value2": row[2],
+                         "value3": row[3]} for row in suryun_level_changes],
+        "note": ("SuryunLevelChange.bin is a CMHFile version_base 20040308 record decoded with "
+                 "the simple mode (1446 B -> 1432 B, strict UTF-8): 96 lines x 4 tab-separated "
+                 "integers, CRLF x 95, no trailing newline, no header or count line. Column 0 "
+                 "is a bare unsigned EntryId 5..100 consecutive ascending; columns 1..3 are "
+                 "signed literals (positive has an explicit '+', zero is '0', negative '-'). "
+                 "The row name is the decimal EntryId. The meaning of every field, the "
+                 "differences between the signed columns and any consumer are NOT proven and "
+                 "the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("Text scan of client + .scratch/lunaref_utf8 (5141 files, 674031328 B) "
+                     "for SuryunLevelChange/SuryunMonster/LevelChange returned 0 hits; no "
+                     "consumer was found. Sibling files in client/Resource: SuryunMonster.bin "
+                     "(4235 B, integrated in LXJ-634), Suryundata.bin (10094 B, not integrated)."),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+        },
+        "fields": fields,
+        "not_interpreted": list(SURYUN_LEVEL_CHANGE_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7141,7 +7430,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     siege_war_map_infos, siege_war_map_info_provenance,
                     siege_war_map_info_csv_text, siege_war_map_info_schema_text,
                     suryun_monsters, suryun_monster_provenance, suryun_monster_csv_text,
-                    suryun_monster_schema_text):
+                    suryun_monster_schema_text, suryun_level_changes,
+                    suryun_level_change_provenance, suryun_level_change_csv_text,
+                    suryun_level_change_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -7157,7 +7448,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
                   "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
-                  "and suryun monster rows (LXJ-634)"),
+                  "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -7721,6 +8012,25 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "and the table is not consumed by gameplay."),
             "provenance": suryun_monster_provenance,
         },
+        "suryun_level_change": {
+            "asset_path": SURYUN_LEVEL_CHANGE_TABLE_PATH,
+            "csv": "Assets/Data/SuryunLevelChange.csv",
+            "csv_sha256": sha256_bytes(suryun_level_change_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/suryun_level_change_schema.json",
+            "schema_sha256": sha256_bytes(suryun_level_change_schema_text.encode("utf-8")),
+            "columns": list(SURYUN_LEVEL_CHANGE_CSV_COLUMNS),
+            "rows": len(suryun_level_changes),
+            "entry_ids": [row[0] for row in suryun_level_changes],
+            "value_ranges": [[min(row[column] for row in suryun_level_changes),
+                              max(row[column] for row in suryun_level_changes)]
+                             for column in (1, 2, 3)],
+            "note": ("EntryId (bare unsigned 5..100) + Value1/Value2/Value3 (signed literals) "
+                     "are the client's literal SuryunLevelChange.bin tab integers (strict UTF-8, "
+                     "1446 B -> 1432 B, simple decode, 96 lines x 4 ints, CRLF x 95 with no "
+                     "trailing newline; row name = decimal EntryId). The meaning of the columns "
+                     "and any consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": suryun_level_change_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -7858,6 +8168,12 @@ def build_outputs():
     suryun_monster_schema_text = render_suryun_monster_schema(
         suryun_monsters, suryun_monster_provenance, suryun_monster_csv_text,
         suryun_monster_stats)
+    suryun_level_changes, suryun_level_change_provenance, suryun_level_change_stats = \
+        load_suryun_level_change()
+    suryun_level_change_csv_text = render_suryun_level_change_csv(suryun_level_changes)
+    suryun_level_change_schema_text = render_suryun_level_change_schema(
+        suryun_level_changes, suryun_level_change_provenance, suryun_level_change_csv_text,
+        suryun_level_change_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7901,7 +8217,9 @@ def build_outputs():
                                siege_war_map_info_provenance, siege_war_map_info_csv_text,
                                siege_war_map_info_schema_text, suryun_monsters,
                                suryun_monster_provenance, suryun_monster_csv_text,
-                               suryun_monster_schema_text)
+                               suryun_monster_schema_text, suryun_level_changes,
+                               suryun_level_change_provenance, suryun_level_change_csv_text,
+                               suryun_level_change_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -7959,6 +8277,8 @@ def build_outputs():
         SIEGE_WAR_MAP_INFO_SCHEMA_PATH: siege_war_map_info_schema_text,
         SURYUN_MONSTER_CSV: suryun_monster_csv_text,
         SURYUN_MONSTER_SCHEMA_PATH: suryun_monster_schema_text,
+        SURYUN_LEVEL_CHANGE_CSV: suryun_level_change_csv_text,
+        SURYUN_LEVEL_CHANGE_SCHEMA_PATH: suryun_level_change_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7966,7 +8286,8 @@ def build_outputs():
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-            full_moon_rates, siege_war_map_infos, suryun_monsters, manifest)
+            full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7975,7 +8296,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                suryun_monsters):
+                suryun_monsters, suryun_level_changes):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -7986,7 +8307,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
-            " suryun_monster_rows=%d"
+            " suryun_monster_rows=%d suryun_level_change_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -7995,7 +8316,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
-               len(siege_war_map_infos), len(suryun_monsters)))
+               len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes)))
 
 
 def write_outputs(outputs):
@@ -8012,7 +8333,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
-                  ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters):
+                  ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
+                  suryun_level_changes):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -8305,13 +8627,22 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(sm_aux_a_nonzero), len(sm_aux_b_nonzero),
             "/".join(str(value) for value in sorted(set(sm_aux_b))),
             sm_shift_total - sm_shift_breaks, sm_shift_total))
+    log("SuryunLevelChange : %d rows, EntryId %d..%d, Value1 %d..%d, Value2 %d..%d, "
+        "Value3 %d..%d" % (
+            len(suryun_level_changes), suryun_level_changes[0][0], suryun_level_changes[-1][0],
+            min(row[1] for row in suryun_level_changes),
+            max(row[1] for row in suryun_level_changes),
+            min(row[2] for row in suryun_level_changes),
+            max(row[2] for row in suryun_level_changes),
+            min(row[3] for row in suryun_level_changes),
+            max(row[3] for row in suryun_level_changes)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                    suryun_monsters))
+                    suryun_monsters, suryun_level_changes))
     return 0
 
 
@@ -8989,6 +9320,31 @@ def import_suryun_monster_table():
     return 0
 
 
+def import_suryun_level_change_table():
+    struct = unreal.LXJSuryunLevelChangeRow.static_struct()
+    row_names, error = _fill_table(
+        SURYUN_LEVEL_CHANGE_TABLE_NAME, SURYUN_LEVEL_CHANGE_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SURYUN_LEVEL_CHANGE_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SURYUN_LEVEL_CHANGE_TABLE_PATH, len(row_names), SURYUN_LEVEL_CHANGE_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("5", "32", "53", "69", "100"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (SURYUN_LEVEL_CHANGE_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SURYUN_LEVEL_CHANGE_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8996,7 +9352,8 @@ def main(argv):
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-     full_moon_rates, siege_war_map_infos, suryun_monsters, _manifest) = build_outputs()
+     full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -9005,7 +9362,7 @@ def main(argv):
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                             siege_war_map_infos, suryun_monsters)
+                             siege_war_map_infos, suryun_monsters, suryun_level_changes)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -9013,11 +9370,11 @@ def main(argv):
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                    siege_war_map_infos, suryun_monsters))
+                    siege_war_map_infos, suryun_monsters, suryun_level_changes))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -9027,7 +9384,8 @@ def main(argv):
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
                SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
                INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
-               SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH))
+               SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
+               SURYUN_LEVEL_CHANGE_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -9110,7 +9468,10 @@ def main(argv):
     code = import_siege_war_map_info_table()
     if code:
         return code
-    return import_suryun_monster_table()
+    code = import_suryun_monster_table()
+    if code:
+        return code
+    return import_suryun_level_change_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

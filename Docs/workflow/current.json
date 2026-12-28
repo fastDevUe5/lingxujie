@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: SuryunMonster.bin -> DT_SuryunMonster (LXJ-634): 100 rows x 16 columns, EntryId 1..100 + 5 slots (MonsterId, AuxA, AuxB); MonsterId 500/500 hit MonsterList (77 distinct), AuxA nonzero 141/141 hit, AuxB values {0,31,101} (10 nonzero), window shift 393/396 with 3 recorded breaks at 26->27/30->31/38->39; row name = decimal EntryId; CRLF x 99 no trailing newline; no consumer source (5141 files, 674031328 B, 0 hits), not_interpreted",
+  "status": "in_progress",
+  "phase": "data_tables: SuryunLevelChange.bin -> DT_SuryunLevelChange (LXJ-635) in progress",
   "last_completed": {
     "id": "LXJ-634",
     "file": "Docs/tasks/LXJ-634-suryun-monster.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十八张权威表 client/Resource/SuryunMonster.bin（CMHFile base 20040308，simple，源 4235 B -> 解码 4221 B，严格 UTF-8 重编码逐字节相等；sha_src 995f7abaa2104048861430ad550d6284087570fc6cb6b49f1055cd44200e7071，sha_dec 981f2c69947138cdcf26d3bdb77e0d5ab3f9a64a6afc4d8a372d17e6d52bab86）→ DT_SuryunMonster：100 行 x 16 个 tab 分隔规范十进制整数（CRLF x 99，无尾换行，无表头）。列 0 = EntryId 1..100 连续升序（行名 = 十进制 EntryId）；列 1..15 = 5 组 (MonsterId, AuxA, AuxB)。5 个 MonsterId 列各 100/100 命中 MonsterList（659 行，值域 1..154，去重 75/76/76/76/76，并集 77）；AuxA 非零 28/28/28/28/29 = 141/141 命中 MonsterList（值域 0..128）；AuxB 取值集合恒 {0,31,101}（每列非零 2/100，合计 10；(AuxA,AuxB) 仅 (14,31) 与 (49,101)）；窗口位移 396 次比较 393 次成立、3 处例外（行 26 slot5 (24,30,0) vs 行 27 slot4 (24,0,0)；行 30 slot2 (30,0,0) vs 行 31 slot1 (24,0,0)；行 38 slot2 (54,0,0) vs 行 39 slot1 (93,0,0)）；行 1 与行 87..100 共 15 行 5 slot 全相等。管线：Tools/authoritative_tables.py 新增 SURYUN_MONSTER_* 常量 + load_suryun_monster(monster_ids) + render_suryun_monster_csv + render_suryun_monster_schema + manifest suryun_monster 段 + build_outputs/status_line/check_outputs/import_suryun_monster_table/main。产物：Assets/Data/SuryunMonster.csv（4603 B，sha256 23738b68a42f2d7441a7f53194998f1d9adaa1965b1dd1406ccc046dd9086b68）、suryun_monster_schema.json（33475 B，sha256 6716a41d9e87817a0b325a0fccd1261cc628604214a6eb02986cf42838e2d460）、authoritative_manifest.json（46978 B，sha256 453c28aed98d5dfcf760ae216db411c8252ac248442ae7b34381baf3fc99b574）。C++：LXJSuryunMonsterTable.h（FLXJSuryunMonsterRow：EntryId + Slot1MonsterId/Slot1AuxA/Slot1AuxB ... Slot5AuxB 共 16 个 int32）、LXJSuryunMonster.h/.cpp（LXJSuryunMonsters::All() 按 EntryId 升序 / FindByEntryId(int32)；weak cache，缺表报一次 Error）、Private/Tests/LXJSuryunMonsterTests.cpp（LingXuJie.SuryunMonster.Table/.Reader）。无返工。文档：Docs/AUTHORITATIVE-TABLES.md（已接入二十八张，覆盖/盲区 (108)-(113)）、Docs/reports/LXJ-634-suryun-monster.md。",
     "verified": "py Tools/authoritative_tables.py --check -> SuryunMonster : 100 rows, EntryId 1..100, MonsterId 500/500 hit MonsterList (77 distinct), AuxA nonzero 141/141 hit, AuxB nonzero 10 (0/31/101), window shift 393/396 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... siege_war_map_info_rows=5 suryun_monster_rows=100；02:21:20 editor_restart.py --action close reason \"LXJ-634 class layout: new FLXJSuryunMonsterRow USTRUCT for DT_SuryunMonster\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded (02:21:39, exit 0, module 02:21:38) -> Tools\\EditorGuard.ps1 -Action restart (02:21:56 MCP server is listening on 127.0.0.1:8000) -> Tools\\SetupLayout.ps1 (02:22:28 layout applied) -> bash Tools/uepy.sh Tools/authoritative_tables.py -> 28/28 AUTHORITATIVE_TABLE_IMPORT: PASS (incl. table=/Game/Data/DT_SuryunMonster rows=100; Content/Data/DT_SuryunMonster.uasset 51644 B sha256 2b1f4890c1e16051349502ee63e7089cd93b26771f9da9d5adc85f5fea36b692) -> bash Tools/run_tests.sh -> completed=79 failed=0 / ALL TESTS PASSED (02:23:06; tests.log LingXuJie.SuryunMonster.Table and .Reader both Result={Success}, 0 Assertion failed/Result={Fail})；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (lessons 176: enforced=56, documented=120, debt=0)；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-635",
+    "file": "Docs/tasks/LXJ-635-suryun-level-change.md",
+    "objective": "接入第二十九张权威表 client/Resource/SuryunLevelChange.bin（CMHFile base 20040308 simple，1446 B -> 1432 B，严格 UTF-8，96 行 x 4 个 tab 整数，CRLF x 95 无尾换行；列 0 = EntryId 5..100 裸无符号十进制连续升序，列 1..3 = 带符号规范字面量（正数显式 +、零写 0、负数 -），值域 -51..0 / -46..10 / -65..11，去重 52/57/77，符号计数 列1(+/0/-)=0/2/94、列2=14/3/79、列3=23/4/69，三列均非单调不增，列 1<=列 2 96/96，列 1==列 3 行 69/70/71/72，列 2==列 3 行 53/54；锚点 5=(5,-3,7,8)、6=(6,-2,8,9)、8=(8,0,10,11)、32=(32,-14,-6,-1)、53=(53,-26,-18,-18)、69=(69,-34,-28,-34)、100=(100,-51,-46,-65)；XREF 0 命中（5141 文件 674031328 B），not_interpreted）→ DT_SuryunLevelChange：FLXJSuryunLevelChangeRow{EntryId, Value1, Value2, Value3}，行名 = 十进制 EntryId，CSV Name,EntryId,Value1,Value2,Value3，LXJSuryunLevelChanges::All()/FindByEntryId(int32)，测试 LingXuJie.SuryunLevelChange.Table/.Reader，预计总测试 81。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -39,5 +43,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 TitanBreakList.bin 或 SuryunLevelChange.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 01:59:22 / 02:09:41 / 02:21:20 → 下一次解锁 = 最早一条 01:59:22 + 60 = 02:59:22（逐条滑出，不是最后一条 +60）；另注意 UE FString operator== 与 UDataTable::FindRow(FName) 默认忽略大小写（L176）。"
+  "owner_instruction": "第 28 轮进行中：LXJ-635 SuryunLevelChange。重启限流 3 次/60 分钟，最近 close 01:59:22 / 02:09:41 / 02:21:25 → 解锁 02:59:22（最早一条 + 60）。关编辑器前先查 py Tools/editor_restart.py --status；限流未解锁前只做不依赖编辑器的工作。"
 }

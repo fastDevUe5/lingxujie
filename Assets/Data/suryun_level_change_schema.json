@@ -1,0 +1,709 @@
+{
+ "asset_path": "/Game/Data/DT_SuryunLevelChange",
+ "column_stats": [
+  {
+   "column": 1,
+   "distinct": 52,
+   "max": 0,
+   "min": -51,
+   "name": "Value1",
+   "negative": 94,
+   "non_increasing": false,
+   "positive": 0,
+   "zero": 2
+  },
+  {
+   "column": 2,
+   "distinct": 57,
+   "max": 10,
+   "min": -46,
+   "name": "Value2",
+   "negative": 79,
+   "non_increasing": false,
+   "positive": 14,
+   "zero": 3
+  },
+  {
+   "column": 3,
+   "distinct": 77,
+   "max": 11,
+   "min": -65,
+   "name": "Value3",
+   "negative": 69,
+   "non_increasing": false,
+   "positive": 23,
+   "zero": 4
+  }
+ ],
+ "cross_reference": {
+  "bytes_scanned": 674031328,
+  "files_scanned": 5141,
+  "hits": 0,
+  "note": "Text scan of client + .scratch/lunaref_utf8 (5141 files, 674031328 B) for SuryunLevelChange/SuryunMonster/LevelChange returned 0 hits; no consumer was found. Sibling files in client/Resource: SuryunMonster.bin (4235 B, integrated in LXJ-634), Suryundata.bin (10094 B, not integrated)."
+ },
+ "csv": "Assets/Data/SuryunLevelChange.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "Value1",
+  "Value2",
+  "Value3"
+ ],
+ "csv_sha256": "438f6d455ca2e647dbc776dc6e7af75e71b92707b8285193d05f0a6c16bbfb1f",
+ "entry_id_distinct": 96,
+ "entry_id_max": 100,
+ "entry_id_min": 5,
+ "fields": {
+  "EntryId": {
+   "column": "column 0 (also the row name)",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer 5..100, consecutive ascending, 96 distinct values, no '+' prefix and no leading zeros; whether it indexes a level is a hypothesis and NOT verified"
+  },
+  "Value1": {
+   "column": "column 1 of each row (signed literal: positive has '+', zero is '0', negative)",
+   "evidence": "measured",
+   "note": "integer -51..0, 52 distinct values; token signs: 0 positive, 94 negative, 2 zero; NOT monotonically non-increasing overall (starts -3/-2/-1/0/0 then decreases); meaning is NOT interpreted"
+  },
+  "Value2": {
+   "column": "column 2 of each row (signed literal: positive has '+', zero is '0', negative)",
+   "evidence": "measured",
+   "note": "integer -46..10, 57 distinct values; token signs: 14 positive, 79 negative, 3 zero; NOT monotonically non-increasing (starts +7/+8/+9/+10 then decreases); Value1 <= Value2 holds on 96/96 rows; meaning is NOT interpreted"
+  },
+  "Value3": {
+   "column": "column 3 of each row (signed literal: positive has '+', zero is '0', negative)",
+   "evidence": "measured",
+   "note": "integer -65..11, 77 distinct values; token signs: 23 positive, 69 negative, 4 zero; NOT monotonically non-increasing; equals Value1 on rows 69/70/71/72 and equals Value2 on rows 53/54; meaning is NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "the runtime meaning of EntryId (a bare 5..100 integer) and of Value1/Value2/Value3 (signed integers) is not stated anywhere in the source; whether they are a level threshold, a change/ratio/bonus/penalty, a range or a delta is a hypothesis",
+  "the three signed columns are NOT monotonically non-increasing and the differences (Value3-Value2 and Value2-Value1) vary from row to row; the pattern is recorded literally and NOT explained",
+  "no decompiled source or client binary reference to SuryunLevelChange was found (client + lunaref text scan of 5141 files / 674031328 B: 0 hits for SuryunLevelChange/SuryunMonster/LevelChange), so no consumer is wired to this table"
+ ],
+ "note": "SuryunLevelChange.bin is a CMHFile version_base 20040308 record decoded with the simple mode (1446 B -> 1432 B, strict UTF-8): 96 lines x 4 tab-separated integers, CRLF x 95, no trailing newline, no header or count line. Column 0 is a bare unsigned EntryId 5..100 consecutive ascending; columns 1..3 are signed literals (positive has an explicit '+', zero is '0', negative '-'). The row name is the decimal EntryId. The meaning of every field, the differences between the signed columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "columns_per_line": 4,
+  "decoded_bytes": 1432,
+  "decoded_sha256": "232d8f1ea216dd1a2de0a256692be0201ced61d347caf2a32ee22e4f15e1679e",
+  "encoding": "utf-8",
+  "entry_id_range": [
+   5,
+   100
+  ],
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/SuryunLevelChange.bin",
+  "source_lines": 96,
+  "source_sha256": "c3e32c3a0de57a2ff6a471d7301a47e64cf4afc06258b9ba3faa1cb6f1c58c63",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "EntryId (decimal string)",
+ "rows": 96,
+ "rows_detail": [
+  {
+   "row": "5",
+   "value1": -3,
+   "value2": 7,
+   "value3": 8
+  },
+  {
+   "row": "6",
+   "value1": -2,
+   "value2": 8,
+   "value3": 9
+  },
+  {
+   "row": "7",
+   "value1": -1,
+   "value2": 9,
+   "value3": 10
+  },
+  {
+   "row": "8",
+   "value1": 0,
+   "value2": 10,
+   "value3": 11
+  },
+  {
+   "row": "9",
+   "value1": 0,
+   "value2": 9,
+   "value3": 10
+  },
+  {
+   "row": "10",
+   "value1": -1,
+   "value2": 8,
+   "value3": 9
+  },
+  {
+   "row": "11",
+   "value1": -1,
+   "value2": 7,
+   "value3": 9
+  },
+  {
+   "row": "12",
+   "value1": -3,
+   "value2": 6,
+   "value3": 8
+  },
+  {
+   "row": "13",
+   "value1": -3,
+   "value2": 5,
+   "value3": 8
+  },
+  {
+   "row": "14",
+   "value1": -3,
+   "value2": 4,
+   "value3": 7
+  },
+  {
+   "row": "15",
+   "value1": -4,
+   "value2": 3,
+   "value3": 7
+  },
+  {
+   "row": "16",
+   "value1": -4,
+   "value2": 2,
+   "value3": 6
+  },
+  {
+   "row": "17",
+   "value1": -5,
+   "value2": 1,
+   "value3": 6
+  },
+  {
+   "row": "18",
+   "value1": -5,
+   "value2": 1,
+   "value3": 5
+  },
+  {
+   "row": "19",
+   "value1": -6,
+   "value2": 0,
+   "value3": 5
+  },
+  {
+   "row": "20",
+   "value1": -6,
+   "value2": 0,
+   "value3": 4
+  },
+  {
+   "row": "21",
+   "value1": -7,
+   "value2": 0,
+   "value3": 4
+  },
+  {
+   "row": "22",
+   "value1": -8,
+   "value2": -1,
+   "value3": 3
+  },
+  {
+   "row": "23",
+   "value1": -9,
+   "value2": -1,
+   "value3": 3
+  },
+  {
+   "row": "24",
+   "value1": -9,
+   "value2": -2,
+   "value3": 2
+  },
+  {
+   "row": "25",
+   "value1": -10,
+   "value2": -3,
+   "value3": 2
+  },
+  {
+   "row": "26",
+   "value1": -10,
+   "value2": -3,
+   "value3": 1
+  },
+  {
+   "row": "27",
+   "value1": -11,
+   "value2": -3,
+   "value3": 1
+  },
+  {
+   "row": "28",
+   "value1": -12,
+   "value2": -4,
+   "value3": 0
+  },
+  {
+   "row": "29",
+   "value1": -12,
+   "value2": -4,
+   "value3": 0
+  },
+  {
+   "row": "30",
+   "value1": -13,
+   "value2": -5,
+   "value3": 0
+  },
+  {
+   "row": "31",
+   "value1": -13,
+   "value2": -5,
+   "value3": 0
+  },
+  {
+   "row": "32",
+   "value1": -14,
+   "value2": -6,
+   "value3": -1
+  },
+  {
+   "row": "33",
+   "value1": -14,
+   "value2": -6,
+   "value3": -2
+  },
+  {
+   "row": "34",
+   "value1": -15,
+   "value2": -7,
+   "value3": -2
+  },
+  {
+   "row": "35",
+   "value1": -15,
+   "value2": -8,
+   "value3": -3
+  },
+  {
+   "row": "36",
+   "value1": -16,
+   "value2": -9,
+   "value3": -3
+  },
+  {
+   "row": "37",
+   "value1": -17,
+   "value2": -9,
+   "value3": -4
+  },
+  {
+   "row": "38",
+   "value1": -17,
+   "value2": -10,
+   "value3": -4
+  },
+  {
+   "row": "39",
+   "value1": -18,
+   "value2": -10,
+   "value3": -5
+  },
+  {
+   "row": "40",
+   "value1": -18,
+   "value2": -11,
+   "value3": -5
+  },
+  {
+   "row": "41",
+   "value1": -19,
+   "value2": -12,
+   "value3": -6
+  },
+  {
+   "row": "42",
+   "value1": -19,
+   "value2": -12,
+   "value3": -7
+  },
+  {
+   "row": "43",
+   "value1": -20,
+   "value2": -13,
+   "value3": -8
+  },
+  {
+   "row": "44",
+   "value1": -20,
+   "value2": -13,
+   "value3": -9
+  },
+  {
+   "row": "45",
+   "value1": -21,
+   "value2": -14,
+   "value3": -10
+  },
+  {
+   "row": "46",
+   "value1": -21,
+   "value2": -14,
+   "value3": -11
+  },
+  {
+   "row": "47",
+   "value1": -22,
+   "value2": -15,
+   "value3": -12
+  },
+  {
+   "row": "48",
+   "value1": -22,
+   "value2": -15,
+   "value3": -13
+  },
+  {
+   "row": "49",
+   "value1": -23,
+   "value2": -16,
+   "value3": -14
+  },
+  {
+   "row": "50",
+   "value1": -24,
+   "value2": -17,
+   "value3": -15
+  },
+  {
+   "row": "51",
+   "value1": -25,
+   "value2": -17,
+   "value3": -16
+  },
+  {
+   "row": "52",
+   "value1": -25,
+   "value2": -18,
+   "value3": -17
+  },
+  {
+   "row": "53",
+   "value1": -26,
+   "value2": -18,
+   "value3": -18
+  },
+  {
+   "row": "54",
+   "value1": -26,
+   "value2": -19,
+   "value3": -19
+  },
+  {
+   "row": "55",
+   "value1": -27,
+   "value2": -19,
+   "value3": -20
+  },
+  {
+   "row": "56",
+   "value1": -27,
+   "value2": -20,
+   "value3": -21
+  },
+  {
+   "row": "57",
+   "value1": -28,
+   "value2": -20,
+   "value3": -22
+  },
+  {
+   "row": "58",
+   "value1": -28,
+   "value2": -21,
+   "value3": -23
+  },
+  {
+   "row": "59",
+   "value1": -29,
+   "value2": -21,
+   "value3": -24
+  },
+  {
+   "row": "60",
+   "value1": -29,
+   "value2": -22,
+   "value3": -25
+  },
+  {
+   "row": "61",
+   "value1": -30,
+   "value2": -22,
+   "value3": -26
+  },
+  {
+   "row": "62",
+   "value1": -30,
+   "value2": -23,
+   "value3": -27
+  },
+  {
+   "row": "63",
+   "value1": -31,
+   "value2": -24,
+   "value3": -28
+  },
+  {
+   "row": "64",
+   "value1": -31,
+   "value2": -25,
+   "value3": -29
+  },
+  {
+   "row": "65",
+   "value1": -32,
+   "value2": -26,
+   "value3": -30
+  },
+  {
+   "row": "66",
+   "value1": -33,
+   "value2": -26,
+   "value3": -31
+  },
+  {
+   "row": "67",
+   "value1": -33,
+   "value2": -27,
+   "value3": -32
+  },
+  {
+   "row": "68",
+   "value1": -34,
+   "value2": -27,
+   "value3": -33
+  },
+  {
+   "row": "69",
+   "value1": -34,
+   "value2": -28,
+   "value3": -34
+  },
+  {
+   "row": "70",
+   "value1": -35,
+   "value2": -28,
+   "value3": -35
+  },
+  {
+   "row": "71",
+   "value1": -36,
+   "value2": -29,
+   "value3": -36
+  },
+  {
+   "row": "72",
+   "value1": -37,
+   "value2": -29,
+   "value3": -37
+  },
+  {
+   "row": "73",
+   "value1": -37,
+   "value2": -30,
+   "value3": -38
+  },
+  {
+   "row": "74",
+   "value1": -38,
+   "value2": -30,
+   "value3": -39
+  },
+  {
+   "row": "75",
+   "value1": -38,
+   "value2": -31,
+   "value3": -40
+  },
+  {
+   "row": "76",
+   "value1": -39,
+   "value2": -31,
+   "value3": -41
+  },
+  {
+   "row": "77",
+   "value1": -39,
+   "value2": -32,
+   "value3": -42
+  },
+  {
+   "row": "78",
+   "value1": -40,
+   "value2": -32,
+   "value3": -43
+  },
+  {
+   "row": "79",
+   "value1": -40,
+   "value2": -33,
+   "value3": -44
+  },
+  {
+   "row": "80",
+   "value1": -41,
+   "value2": -33,
+   "value3": -45
+  },
+  {
+   "row": "81",
+   "value1": -41,
+   "value2": -34,
+   "value3": -46
+  },
+  {
+   "row": "82",
+   "value1": -42,
+   "value2": -35,
+   "value3": -47
+  },
+  {
+   "row": "83",
+   "value1": -42,
+   "value2": -36,
+   "value3": -48
+  },
+  {
+   "row": "84",
+   "value1": -43,
+   "value2": -37,
+   "value3": -49
+  },
+  {
+   "row": "85",
+   "value1": -43,
+   "value2": -37,
+   "value3": -50
+  },
+  {
+   "row": "86",
+   "value1": -44,
+   "value2": -38,
+   "value3": -51
+  },
+  {
+   "row": "87",
+   "value1": -44,
+   "value2": -38,
+   "value3": -52
+  },
+  {
+   "row": "88",
+   "value1": -45,
+   "value2": -39,
+   "value3": -53
+  },
+  {
+   "row": "89",
+   "value1": -45,
+   "value2": -39,
+   "value3": -54
+  },
+  {
+   "row": "90",
+   "value1": -46,
+   "value2": -40,
+   "value3": -55
+  },
+  {
+   "row": "91",
+   "value1": -46,
+   "value2": -40,
+   "value3": -56
+  },
+  {
+   "row": "92",
+   "value1": -47,
+   "value2": -41,
+   "value3": -57
+  },
+  {
+   "row": "93",
+   "value1": -47,
+   "value2": -41,
+   "value3": -58
+  },
+  {
+   "row": "94",
+   "value1": -48,
+   "value2": -42,
+   "value3": -59
+  },
+  {
+   "row": "95",
+   "value1": -48,
+   "value2": -42,
+   "value3": -60
+  },
+  {
+   "row": "96",
+   "value1": -49,
+   "value2": -43,
+   "value3": -61
+  },
+  {
+   "row": "97",
+   "value1": -49,
+   "value2": -44,
+   "value3": -62
+  },
+  {
+   "row": "98",
+   "value1": -50,
+   "value2": -44,
+   "value3": -63
+  },
+  {
+   "row": "99",
+   "value1": -50,
+   "value2": -45,
+   "value3": -64
+  },
+  {
+   "row": "100",
+   "value1": -51,
+   "value2": -46,
+   "value3": -65
+  }
+ ],
+ "schema_version": 1,
+ "scope": "suryun level change rows from the fixed CN2025 client (LXJ-635)",
+ "source_format": {
+  "columns_per_line": 4,
+  "data_lines": 96,
+  "decode_mode": "simple",
+  "encoding": "utf-8",
+  "entry_id_token_format": "bare unsigned decimal (no leading '+', no leading zeros)",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "value_token_format": "canonical signed decimal: positive has an explicit '+', zero is '0', negative '-'"
+ },
+ "source_lines": 96,
+ "value1_eq_value3_rows": [
+  69,
+  70,
+  71,
+  72
+ ],
+ "value1_le_value2_rows": 96,
+ "value2_eq_value3_rows": [
+  53,
+  54
+ ]
+}
