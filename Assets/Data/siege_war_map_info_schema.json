@@ -1,0 +1,138 @@
+{
+ "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
+ "cross_reference": {
+  "bytes_scanned": 674031328,
+  "files_scanned": 5141,
+  "hits": 0,
+  "note": "PreLoadData.bin map ids (15) contain 4 of the 5 SiegeWarMapInfo MapIds (6/7/12/17); MapId 1 does not appear in PreLoadData.bin. MonsterInfoInMap.bin map ids contain 0 of the 5. Text scan of client + .scratch/lunaref_utf8 (5141 files, 674031328 B) for SiegeWarMapInfo/VILLAGEMAP/VillageMap/vewarMap/siegemap/Siegemap/siegewar returned 0 hits; no consumer was found.",
+  "preload_map_id_hits": [
+   6,
+   7,
+   12,
+   17
+  ],
+  "preload_map_id_missing": [
+   1
+  ]
+ },
+ "csv": "Assets/Data/SiegeWarMapInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Directive",
+  "Kind",
+  "MapId",
+  "Value"
+ ],
+ "csv_sha256": "d7ca8f9ef2ddfeb92cb6e03ef103a22b2e8eba543d96e4016daac224d3c9917e",
+ "directive_distinct": 1,
+ "fields": {
+  "Directive": {
+   "column": "token 0 of each data line, leading # stripped",
+   "evidence": "measured",
+   "note": "VILLAGEMAP on all 5 lines; meaning NOT interpreted"
+  },
+  "Kind": {
+   "column": "token 1 of each data line",
+   "evidence": "measured",
+   "note": "2 on all 5 lines (1 distinct value); meaning NOT interpreted"
+  },
+  "MapId": {
+   "column": "token 2 of each data line (also the row name)",
+   "evidence": "observed",
+   "note": "1 / 6 / 7 / 12 / 17, ascending and 5 distinct; 4 of 5 (6/7/12/17) also appear as map ids in PreLoadData.bin, 1 does not; whether it names a map is a hypothesis"
+  },
+  "Value": {
+   "column": "token 3 of each data line",
+   "evidence": "measured",
+   "note": "5 on all 5 lines (1 distinct value); unit and meaning NOT interpreted"
+  }
+ },
+ "kind_distinct": 1,
+ "kind_values": [
+  2
+ ],
+ "map_id_ascending": true,
+ "map_id_max": 17,
+ "map_id_min": 1,
+ "not_interpreted": [
+  "the runtime meaning of Directive (VILLAGEMAP), Kind (2) and Value (5) is not stated anywhere in the source; what the constant 2 and 5 mean is a hypothesis",
+  "the third token (1/6/7/12/17) looks like a map id (4 of 5 values also appear in PreLoadData.bin's #MAPNUM map ids) but that is NOT proven, and map id 1 is absent from PreLoadData.bin",
+  "no decompiled source or client binary reference to SiegeWarMapInfo was found (client + lunaref text scan of 5141 files / 674031328 B: 0 hits for SiegeWarMapInfo/VILLAGEMAP/VillageMap/vewarMap/siegemap/Siegemap/siegewar), so no consumer is wired to this table"
+ ],
+ "note": "SiegeWarMapInfo.bin is a CMHFile version_base 20040308 record decoded with the simple mode (116 B -> 102 B, strict UTF-8): 7 lines, CRLF x 6 with no trailing newline: 5 data lines '#VILLAGEMAP<TAB>2<TAB><mapid><TAB>5' (map ids 1/6/7/12/17), one empty line, then END. Directive is the #directive without the leading '#'; Kind=2 and Value=5 on every row. The row name is the decimal MapId. The meaning of every field and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "blank_line_before_terminator": 6,
+  "decoded_bytes": 102,
+  "decoded_sha256": "14f07940f18ea3ada4b85c52d8903624988f2ad8cab15b1fcf9ee020360bd1d4",
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/SiegeWarMapInfo.bin",
+  "source_lines": 7,
+  "source_sha256": "16decccb59cac2c260e2d4f85962ff3ece5ab458c6640ed62757b60931fb316a",
+  "terminator": "END",
+  "tokens_per_line": 4,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "MapId (decimal string)",
+ "rows": 5,
+ "rows_detail": [
+  {
+   "directive": "VILLAGEMAP",
+   "kind": 2,
+   "map_id": 1,
+   "row": "1",
+   "value": 5
+  },
+  {
+   "directive": "VILLAGEMAP",
+   "kind": 2,
+   "map_id": 6,
+   "row": "6",
+   "value": 5
+  },
+  {
+   "directive": "VILLAGEMAP",
+   "kind": 2,
+   "map_id": 7,
+   "row": "7",
+   "value": 5
+  },
+  {
+   "directive": "VILLAGEMAP",
+   "kind": 2,
+   "map_id": 12,
+   "row": "12",
+   "value": 5
+  },
+  {
+   "directive": "VILLAGEMAP",
+   "kind": 2,
+   "map_id": 17,
+   "row": "17",
+   "value": 5
+  }
+ ],
+ "schema_version": 1,
+ "scope": "siege war map info rows from the fixed CN2025 client (LXJ-633)",
+ "source_format": {
+  "blank_line_before_terminator": 6,
+  "data_lines": 5,
+  "decode_mode": "simple",
+  "encoding": "utf-8",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "terminator": "END",
+  "tokens_per_line": 4,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 7,
+ "value_distinct": 1,
+ "value_values": [
+  5
+ ]
+}

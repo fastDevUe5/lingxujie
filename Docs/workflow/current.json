@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: FullMoonRate.bin -> DT_FullMoonRate (LXJ-632): 3 rows #directive<TAB>int, row name = Key without #, DUN=0 / CHINESECAKE=60 / NOTHING=40; CRLF x 2 no trailing newline; line 1 has a double tab empty token; row name = Key; FindByKey is case-sensitive (Equals ESearchCase::CaseSensitive); no consumer source (5147 files, 2525423033 B, 0 hits), not_interpreted",
+  "status": "in_progress",
+  "phase": "data_tables: SiegeWarMapInfo.bin -> DT_SiegeWarMapInfo (LXJ-633): CMHFile base 20040308, simple decode, 116 B -> 102 B, strict UTF-8, 7 lines (5 data lines #VILLAGEMAP<TAB>2<TAB><mapid><TAB>5, one blank line, END terminator), CRLF x 6 no trailing newline; row name = decimal MapId; no consumer source (SiegeWarMapInfo/VILLAGEMAP/siegemap 0 hits), not_interpreted",
   "last_completed": {
     "id": "LXJ-632",
     "file": "Docs/tasks/LXJ-632-full-moon-rate.md",
@@ -11,7 +11,11 @@
     "summary": "接入第二十六张权威表 client/Resource/FullMoonRate.bin（CMHFile base 20150413，aes-256-ecb-zero-key，源 62 B -> 解码 37 B，严格 UTF-8 重编码逐字节相等）→ DT_FullMoonRate：3 行 #directive<TAB>整数 指令表（CRLF x 2 无尾换行无表头），行名=去掉 # 的 Key：DUN=0（第 1 行 #DUN\\t\\t0 含一个空 token）、CHINESECAKE=60、NOTHING=40；3 Key 互异、最短 3 字符、Value 0..60。管线：Tools/authoritative_tables.py 新增 FULL_MOON_RATE_* 常量 + load_full_moon_rate + render_full_moon_rate_csv + render_full_moon_rate_schema + manifest full_moon_rate 段 + build_outputs/status_line/check_outputs/import_full_moon_rate_table/main。产物：Assets/Data/FullMoonRate.csv（71 B，sha256 17b5427275c1634e9223f14102ec7438a3be946e9ce043dad4cc69df4e1a1bde）、full_moon_rate_schema.json（3456 B，sha256 b0dac20165a9472174c1f2605a3866a1a59702f42db52a326fe8a6159a9f7df1）、authoritative_manifest.json（42306 B，sha256 4131c25b38afbb117726f147aa4cb3cd2fdcc6343750f665c699ea0158a8bef9）。C++：LXJFullMoonRateTable.h（FLXJFullMoonRateRow：FString Key + int32 Value）、LXJFullMoonRate.h/.cpp（LXJFullMoonRates::All() 源文件顺序 / FindByKey() 用 Equals(Key, ESearchCase::CaseSensitive) 精确匹配）、Private/Tests/LXJFullMoonRateTests.cpp（LingXuJie.FullMoonRate.Table/.Reader）。首轮测试返工 1 次：UE FString operator== 与 UDataTable::FindRow(FName) 都忽略大小写，测试断言 dun 查不到导致 completed=75 failed=2；FindByKey 改 Equals(ESearchCase::CaseSensitive)，表测试改为对行名 ToString 做精确大小写比较，修复后重编重跑 75/0；已加教训 L176。文档：Docs/AUTHORITATIVE-TABLES.md（已接入二十六张，覆盖/盲区 (96)-(101)）、Docs/reports/LXJ-632-full-moon-rate.md。",
     "verified": "py Tools/authoritative_tables.py --check -> FullMoonRate : 3 rows, Key DUN/CHINESECAKE/NOTHING, Value 0/60/40 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... fullmoon_rate_rows=3；01:21:06 editor_restart.py --action close reason \"LXJ-632 class layout: new FLXJFullMoonRateRow USTRUCT for DT_FullMoonRate\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded (01:21:27, exit 0) -> Tools\\EditorGuard.ps1 -Action restart (01:21:47 MCP listening) -> Tools\\SetupLayout.ps1 (layout applied) -> bash Tools/uepy.sh Tools/authoritative_tables.py -> 26 tables AUTHORITATIVE_TABLE_IMPORT: PASS (incl. DT_FullMoonRate rows=3) -> first run_tests.sh completed=75 failed=2 (case-insensitive FString/FName) -> fix -> 01:59:17 close recorded -> build_all.sh --skip-level Result: Succeeded (01:59:27, module 01:59:26) -> EditorGuard restart (01:59:44 MCP listening) -> SetupLayout -> bash Tools/run_tests.sh -> completed=75 failed=0 / ALL TESTS PASSED (02:00:44; tests.log LingXuJie.FullMoonRate.Table and .Reader both Result={Success})；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs: 115/115 hashes match + skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/retro.py check -> RESULT: OK (lessons 176: enforced=56, documented=120, debt=0)；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-633",
+    "file": "Docs/tasks/LXJ-633-siege-war-map-info.md",
+    "objective": "把 SiegeWarMapInfo.bin 解码冻结为 SiegeWarMapInfo.csv + siege_war_map_info_schema.json，导入 DT_SiegeWarMapInfo（FLXJSiegeWarMapInfoRow：Directive/Kind/MapId/Value，5 行，行名=十进制 MapId），并加只读 C++ 访问层 LXJSiegeWarMapInfos::All()/FindByMapId() 与 2 条测试；不改玩法、不 Shipping；验收 --check PASS 含 siege_war_map_info_rows=5，uepy PASS DT_SiegeWarMapInfo rows=5，run_tests completed=77 failed=0，preflight ready"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前无进行中任务（status done）。下一轮从 next_candidates 选一张未接入的已解码表开新卡（建议 SiegeWarMapInfo.bin 或 TitanBreakList.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD；注意重启限流 3 次/60 分钟，最近 close 01:09:20 / 01:21:11 / 01:59:22 → 下一次解锁 = 最早一条 01:09:20 + 60 = 02:09:20（逐条滑出，不是最后一条 +60）；另注意 UE FString operator== 与 UDataTable::FindRow(FName) 默认忽略大小写（L176）"
+  "owner_instruction": "当前进行中：LXJ-633（SiegeWarMapInfo.bin -> DT_SiegeWarMapInfo）。只做权威表数据层；新增 USTRUCT 需关编辑器重编：最近 close 01:09:20 / 01:21:11 / 01:59:22 → 解锁 = 01:09:20 + 60 = 02:09:20（逐条滑出）"
 }

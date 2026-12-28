@@ -1566,6 +1566,50 @@ FULL_MOON_RATE_NOT_INTERPRETED = (
 )
 
 
+SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
+SIEGE_WAR_MAP_INFO_ROWS = 5
+SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
+SIEGE_WAR_MAP_INFO_SOURCE_TOKENS = 4
+SIEGE_WAR_MAP_INFO_TABLE_NAME = "DT_SiegeWarMapInfo"
+SIEGE_WAR_MAP_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, SIEGE_WAR_MAP_INFO_TABLE_NAME)
+SIEGE_WAR_MAP_INFO_CSV = os.path.join(DATA_DIR, "SiegeWarMapInfo.csv")
+SIEGE_WAR_MAP_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "siege_war_map_info_schema.json")
+SIEGE_WAR_MAP_INFO_CSV_COLUMNS = ("Name", "Directive", "Kind", "MapId", "Value")
+SIEGE_WAR_MAP_INFO_ENCODING = "utf-8"
+SIEGE_WAR_MAP_INFO_VERSION_BASE = 20040308
+SIEGE_WAR_MAP_INFO_MODE = "simple"
+SIEGE_WAR_MAP_INFO_DIRECTIVE = "VILLAGEMAP"
+SIEGE_WAR_MAP_INFO_TERMINATOR = "END"
+SIEGE_WAR_MAP_INFO_VALUES = (
+    ("VILLAGEMAP", 2, 1, 5),
+    ("VILLAGEMAP", 2, 6, 5),
+    ("VILLAGEMAP", 2, 7, 5),
+    ("VILLAGEMAP", 2, 12, 5),
+    ("VILLAGEMAP", 2, 17, 5),
+)
+SIEGE_WAR_MAP_INFO_FIELDS = (
+    ("Directive", "token 0 of each data line, leading # stripped", "measured",
+     "VILLAGEMAP on all 5 lines; meaning NOT interpreted"),
+    ("Kind", "token 1 of each data line", "measured",
+     "2 on all 5 lines (1 distinct value); meaning NOT interpreted"),
+    ("MapId", "token 2 of each data line (also the row name)", "observed",
+     "1 / 6 / 7 / 12 / 17, ascending and 5 distinct; 4 of 5 (6/7/12/17) also appear as map ids "
+     "in PreLoadData.bin, 1 does not; whether it names a map is a hypothesis"),
+    ("Value", "token 3 of each data line", "measured",
+     "5 on all 5 lines (1 distinct value); unit and meaning NOT interpreted"),
+)
+SIEGE_WAR_MAP_INFO_NOT_INTERPRETED = (
+    "the runtime meaning of Directive (VILLAGEMAP), Kind (2) and Value (5) is not stated "
+    "anywhere in the source; what the constant 2 and 5 mean is a hypothesis",
+    "the third token (1/6/7/12/17) looks like a map id (4 of 5 values also appear in "
+    "PreLoadData.bin's #MAPNUM map ids) but that is NOT proven, and map id 1 is absent from "
+    "PreLoadData.bin",
+    "no decompiled source or client binary reference to SiegeWarMapInfo was found (client + "
+    "lunaref text scan of 5141 files / 674031328 B: 0 hits for SiegeWarMapInfo/VILLAGEMAP/"
+    "VillageMap/vewarMap/siegemap/Siegemap/siegewar), so no consumer is wired to this table",
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -5029,6 +5073,125 @@ def load_full_moon_rate():
     return rows, provenance, stats
 
 
+def load_siege_war_map_info(preload_map_ids):
+    """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
+
+    7 lines: 5 data lines '#VILLAGEMAP<TAB>2<TAB><mapid><TAB>5' (map ids 1/6/7/12/17), one
+    empty line, then 'END'; CRLF x 6, no trailing newline.  Directive is the leading token with
+    its '#' removed; Kind, MapId and Value are canonical decimal integers.  Returns
+    [(directive, kind, map_id, value), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", SIEGE_WAR_MAP_INFO_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SIEGE_WAR_MAP_INFO_SOURCE, record["reason"]))
+    if record.get("mode") != SIEGE_WAR_MAP_INFO_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, record.get("mode"),
+                            SIEGE_WAR_MAP_INFO_MODE))
+    if record.get("version_base") != SIEGE_WAR_MAP_INFO_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, record.get("version_base"),
+                            SIEGE_WAR_MAP_INFO_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SIEGE_WAR_MAP_INFO_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, SIEGE_WAR_MAP_INFO_ENCODING, exc))
+    if text.encode(SIEGE_WAR_MAP_INFO_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % SIEGE_WAR_MAP_INFO_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % SIEGE_WAR_MAP_INFO_SOURCE)
+    if text.count("\r\n") != SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1 or \
+            text.count("\n") != SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1 or \
+            text.count("\r") != SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % SIEGE_WAR_MAP_INFO_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != SIEGE_WAR_MAP_INFO_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, len(lines),
+                            SIEGE_WAR_MAP_INFO_SOURCE_LINES))
+    if lines[-1] != SIEGE_WAR_MAP_INFO_TERMINATOR:
+        raise TableError("%s: last line %r != %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, lines[-1],
+                            SIEGE_WAR_MAP_INFO_TERMINATOR))
+    if lines[-2] != "":
+        raise TableError("%s: line %d before the terminator is not empty: %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1,
+                            lines[-2]))
+    rows = []
+    for index, line in enumerate(lines[:-2]):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != SIEGE_WAR_MAP_INFO_SOURCE_TOKENS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (SIEGE_WAR_MAP_INFO_SOURCE, number, len(parts),
+                                SIEGE_WAR_MAP_INFO_SOURCE_TOKENS, line))
+        head = parts[0]
+        if not head.startswith("#") or len(head) < 2 or head != "#" + head[1:].strip():
+            raise TableError("%s: line %d directive token is not a bare #directive: %r"
+                             % (SIEGE_WAR_MAP_INFO_SOURCE, number, head))
+        directive = head[1:]
+        if directive != SIEGE_WAR_MAP_INFO_DIRECTIVE:
+            raise TableError("%s: line %d directive %r != %r"
+                             % (SIEGE_WAR_MAP_INFO_SOURCE, number, directive,
+                                SIEGE_WAR_MAP_INFO_DIRECTIVE))
+        numbers = []
+        for token in parts[1:]:
+            if " " in token or not _is_plain_integer_literal(token) or \
+                    str(int(token)) != token:
+                raise TableError("%s: line %d token %r is not a canonical decimal integer"
+                                 % (SIEGE_WAR_MAP_INFO_SOURCE, number, token))
+            numbers.append(int(token))
+        rows.append((directive, numbers[0], numbers[1], numbers[2]))
+    if tuple(rows) != SIEGE_WAR_MAP_INFO_VALUES:
+        raise TableError("%s: rows %r != measured %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, tuple(rows), SIEGE_WAR_MAP_INFO_VALUES))
+    map_ids = [row[2] for row in rows]
+    if len(set(map_ids)) != len(map_ids) or map_ids != sorted(map_ids):
+        raise TableError("%s: MapId column is not distinct ascending: %r"
+                         % (SIEGE_WAR_MAP_INFO_SOURCE, map_ids))
+    kinds = sorted(set(row[1] for row in rows))
+    values = sorted(set(row[3] for row in rows))
+    preload_ids = set(preload_map_ids)
+    preload_hits = sorted(map_id for map_id in map_ids if map_id in preload_ids)
+    preload_missing = [map_id for map_id in map_ids if map_id not in preload_ids]
+    provenance = {
+        "source": SIEGE_WAR_MAP_INFO_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SIEGE_WAR_MAP_INFO_ENCODING,
+        "source_lines": SIEGE_WAR_MAP_INFO_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "tab",
+        "tokens_per_line": SIEGE_WAR_MAP_INFO_SOURCE_TOKENS,
+        "terminator": SIEGE_WAR_MAP_INFO_TERMINATOR,
+        "blank_line_before_terminator": SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1,
+    }
+    stats = {
+        "directive_distinct": len(set(row[0] for row in rows)),
+        "kind_distinct": len(kinds),
+        "kind_values": kinds,
+        "value_distinct": len(values),
+        "value_values": values,
+        "map_id_min": min(map_ids),
+        "map_id_max": max(map_ids),
+        "map_id_ascending": True,
+        "preload_map_id_hits": preload_hits,
+        "preload_map_id_missing": preload_missing,
+        "preload_map_id_count": len(preload_ids),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -6530,6 +6693,79 @@ def render_full_moon_rate_schema(full_moon_rates, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_siege_war_map_info_csv(siege_war_map_infos):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SIEGE_WAR_MAP_INFO_CSV_COLUMNS)
+    for directive, kind, map_id, value in siege_war_map_infos:
+        # Column 0 is the row name (decimal MapId): LXJSiegeWarMapInfos::FindByMapId looks
+        # rows up as FName(str(MapId))...
+        writer.writerow([str(map_id), directive, str(kind), str(map_id), str(value)])
+    return stream.getvalue()
+
+
+def render_siege_war_map_info_schema(siege_war_map_infos, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SIEGE_WAR_MAP_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "siege war map info rows from the fixed CN2025 client (LXJ-633)",
+        "asset_path": SIEGE_WAR_MAP_INFO_TABLE_PATH,
+        "csv": "Assets/Data/SiegeWarMapInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SIEGE_WAR_MAP_INFO_CSV_COLUMNS),
+        "row_name": "MapId (decimal string)",
+        "source_lines": SIEGE_WAR_MAP_INFO_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": SIEGE_WAR_MAP_INFO_ROWS,
+                          "blank_line_before_terminator":
+                              SIEGE_WAR_MAP_INFO_SOURCE_LINES - 1,
+                          "terminator": SIEGE_WAR_MAP_INFO_TERMINATOR,
+                          "field_separator": "tab",
+                          "tokens_per_line": SIEGE_WAR_MAP_INFO_SOURCE_TOKENS,
+                          "encoding": SIEGE_WAR_MAP_INFO_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "decode_mode": SIEGE_WAR_MAP_INFO_MODE},
+        "rows": len(siege_war_map_infos),
+        "directive_distinct": stats["directive_distinct"],
+        "kind_distinct": stats["kind_distinct"],
+        "kind_values": list(stats["kind_values"]),
+        "value_distinct": stats["value_distinct"],
+        "value_values": list(stats["value_values"]),
+        "map_id_min": stats["map_id_min"],
+        "map_id_max": stats["map_id_max"],
+        "map_id_ascending": stats["map_id_ascending"],
+        "rows_detail": [{"row": str(map_id), "directive": directive, "kind": kind,
+                         "map_id": map_id, "value": value}
+                        for directive, kind, map_id, value in siege_war_map_infos],
+        "note": ("SiegeWarMapInfo.bin is a CMHFile version_base 20040308 record decoded with "
+                 "the simple mode (116 B -> 102 B, strict UTF-8): 7 lines, CRLF x 6 with no "
+                 "trailing newline: 5 data lines '#VILLAGEMAP<TAB>2<TAB><mapid><TAB>5' "
+                 "(map ids 1/6/7/12/17), one empty line, then END. Directive is the #directive "
+                 "without the leading '#'; Kind=2 and Value=5 on every row. The row name is "
+                 "the decimal MapId. The meaning of every field and any consumer are NOT "
+                 "proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("PreLoadData.bin map ids (15) contain 4 of the 5 SiegeWarMapInfo MapIds "
+                     "(6/7/12/17); MapId 1 does not appear in PreLoadData.bin. "
+                     "MonsterInfoInMap.bin map ids contain 0 of the 5. Text scan of client + "
+                     ".scratch/lunaref_utf8 (5141 files, 674031328 B) for SiegeWarMapInfo/"
+                     "VILLAGEMAP/VillageMap/vewarMap/siegemap/Siegemap/siegewar returned "
+                     "0 hits; no consumer was found."),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+            "preload_map_id_hits": list(stats["preload_map_id_hits"]),
+            "preload_map_id_missing": list(stats["preload_map_id_missing"]),
+        },
+        "fields": fields,
+        "not_interpreted": list(SIEGE_WAR_MAP_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6566,7 +6802,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     quest_regen_provenance, quest_regen_csv_text, quest_regen_schema_text,
                     ins_dg_ranks, ins_dg_rank_provenance, ins_dg_rank_csv_text,
                     ins_dg_rank_schema_text, full_moon_rates, full_moon_rate_provenance,
-                    full_moon_rate_csv_text, full_moon_rate_schema_text):
+                    full_moon_rate_csv_text, full_moon_rate_schema_text,
+                    siege_war_map_infos, siege_war_map_info_provenance,
+                    siege_war_map_info_csv_text, siege_war_map_info_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -6581,7 +6819,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed "
                   "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
                   "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
-                  "and full moon rate rows (LXJ-632)"),
+                  "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -7102,6 +7340,26 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumed by gameplay."),
             "provenance": full_moon_rate_provenance,
         },
+        "siege_war_map_info": {
+            "asset_path": SIEGE_WAR_MAP_INFO_TABLE_PATH,
+            "csv": "Assets/Data/SiegeWarMapInfo.csv",
+            "csv_sha256": sha256_bytes(siege_war_map_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/siege_war_map_info_schema.json",
+            "schema_sha256": sha256_bytes(siege_war_map_info_schema_text.encode("utf-8")),
+            "columns": list(SIEGE_WAR_MAP_INFO_CSV_COLUMNS),
+            "rows": len(siege_war_map_infos),
+            "directives": sorted(set(row[0] for row in siege_war_map_infos)),
+            "map_ids": [row[2] for row in siege_war_map_infos],
+            "kind_values": sorted(set(row[1] for row in siege_war_map_infos)),
+            "value_values": sorted(set(row[3] for row in siege_war_map_infos)),
+            "note": ("Directive/Kind/MapId/Value are the client's literal SiegeWarMapInfo.bin "
+                     "tab tokens (strict UTF-8, 116 B -> 102 B, simple decode, 7 lines: 5 data "
+                     "lines, an empty line and END; CRLF x 6 with no trailing newline; row "
+                     "name = decimal MapId): MapIds 1/6/7/12/17, Kind 2, Value 5. The meaning, "
+                     "unit and any consumer are NOT proven and the table is not consumed by "
+                     "gameplay."),
+            "provenance": siege_war_map_info_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -7227,6 +7485,12 @@ def build_outputs():
     full_moon_rate_schema_text = render_full_moon_rate_schema(
         full_moon_rates, full_moon_rate_provenance, full_moon_rate_csv_text,
         full_moon_rate_stats)
+    siege_war_map_infos, siege_war_map_info_provenance, siege_war_map_info_stats = \
+        load_siege_war_map_info([preload[0] for preload in preloads])
+    siege_war_map_info_csv_text = render_siege_war_map_info_csv(siege_war_map_infos)
+    siege_war_map_info_schema_text = render_siege_war_map_info_schema(
+        siege_war_map_infos, siege_war_map_info_provenance, siege_war_map_info_csv_text,
+        siege_war_map_info_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7266,7 +7530,9 @@ def build_outputs():
                                ins_dg_rank_provenance, ins_dg_rank_csv_text,
                                ins_dg_rank_schema_text, full_moon_rates,
                                full_moon_rate_provenance, full_moon_rate_csv_text,
-                               full_moon_rate_schema_text)
+                               full_moon_rate_schema_text, siege_war_map_infos,
+                               siege_war_map_info_provenance, siege_war_map_info_csv_text,
+                               siege_war_map_info_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -7320,6 +7586,8 @@ def build_outputs():
         INS_DG_RANK_SCHEMA_PATH: ins_dg_rank_schema_text,
         FULL_MOON_RATE_CSV: full_moon_rate_csv_text,
         FULL_MOON_RATE_SCHEMA_PATH: full_moon_rate_schema_text,
+        SIEGE_WAR_MAP_INFO_CSV: siege_war_map_info_csv_text,
+        SIEGE_WAR_MAP_INFO_SCHEMA_PATH: siege_war_map_info_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7327,7 +7595,7 @@ def build_outputs():
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-            full_moon_rates, manifest)
+            full_moon_rates, siege_war_map_infos, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -7335,7 +7603,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                quest_regens, ins_dg_ranks, full_moon_rates):
+                quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -7345,7 +7613,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
-            " ins_dg_rank_rows=%d fullmoon_rate_rows=%d"
+            " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -7353,7 +7621,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
-               len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates)))
+               len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
+               len(siege_war_map_infos)))
 
 
 def write_outputs(outputs):
@@ -7370,7 +7639,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
-                  ins_dg_ranks, full_moon_rates):
+                  ins_dg_ranks, full_moon_rates, siege_war_map_infos):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -7630,12 +7899,18 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("FullMoonRate : %d rows, Key %s, Value %s" % (
         len(full_moon_rates), "/".join(fmr_keys),
         "/".join(str(value) for value in fmr_values)))
+    log("SiegeWarMapInfo : %d rows, Directive %s, MapId %s, Kind %s, Value %s" % (
+        len(siege_war_map_infos),
+        "/".join(sorted(set(row[0] for row in siege_war_map_infos))),
+        "/".join(str(row[2]) for row in siege_war_map_infos),
+        "/".join(str(value) for value in sorted(set(row[1] for row in siege_war_map_infos))),
+        "/".join(str(value) for value in sorted(set(row[3] for row in siege_war_map_infos)))))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
-                    quest_regens, ins_dg_ranks, full_moon_rates))
+                    quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos))
     return 0
 
 
@@ -8263,6 +8538,31 @@ def import_full_moon_rate_table():
     return 0
 
 
+def import_siege_war_map_info_table():
+    struct = unreal.LXJSiegeWarMapInfoRow.static_struct()
+    row_names, error = _fill_table(
+        SIEGE_WAR_MAP_INFO_TABLE_NAME, SIEGE_WAR_MAP_INFO_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SIEGE_WAR_MAP_INFO_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SIEGE_WAR_MAP_INFO_TABLE_PATH, len(row_names), SIEGE_WAR_MAP_INFO_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "6", "7", "12", "17"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (SIEGE_WAR_MAP_INFO_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SIEGE_WAR_MAP_INFO_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8270,7 +8570,7 @@ def main(argv):
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
-     full_moon_rates, _manifest) = build_outputs()
+     full_moon_rates, siege_war_map_infos, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -8278,18 +8578,20 @@ def main(argv):
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
-                             guild_levels, quest_regens, ins_dg_ranks, full_moon_rates)
+                             guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
+                             siege_war_map_infos)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
-                    guild_levels, quest_regens, ins_dg_ranks, full_moon_rates))
+                    guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
+                    siege_war_map_infos))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s, %s and %s"
+            "%s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -8298,7 +8600,8 @@ def main(argv):
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
                SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
-               INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH))
+               INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
+               SIEGE_WAR_MAP_INFO_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -8375,7 +8678,10 @@ def main(argv):
     code = import_ins_dg_rank_table()
     if code:
         return code
-    return import_full_moon_rate_table()
+    code = import_full_moon_rate_table()
+    if code:
+        return code
+    return import_siege_war_map_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

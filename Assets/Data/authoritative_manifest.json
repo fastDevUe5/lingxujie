@@ -724,7 +724,56 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633)",
+ "siege_war_map_info": {
+  "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
+  "columns": [
+   "Name",
+   "Directive",
+   "Kind",
+   "MapId",
+   "Value"
+  ],
+  "csv": "Assets/Data/SiegeWarMapInfo.csv",
+  "csv_sha256": "d7ca8f9ef2ddfeb92cb6e03ef103a22b2e8eba543d96e4016daac224d3c9917e",
+  "directives": [
+   "VILLAGEMAP"
+  ],
+  "kind_values": [
+   2
+  ],
+  "map_ids": [
+   1,
+   6,
+   7,
+   12,
+   17
+  ],
+  "note": "Directive/Kind/MapId/Value are the client's literal SiegeWarMapInfo.bin tab tokens (strict UTF-8, 116 B -> 102 B, simple decode, 7 lines: 5 data lines, an empty line and END; CRLF x 6 with no trailing newline; row name = decimal MapId): MapIds 1/6/7/12/17, Kind 2, Value 5. The meaning, unit and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "blank_line_before_terminator": 6,
+   "decoded_bytes": 102,
+   "decoded_sha256": "14f07940f18ea3ada4b85c52d8903624988f2ad8cab15b1fcf9ee020360bd1d4",
+   "encoding": "utf-8",
+   "field_separator": "tab",
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/SiegeWarMapInfo.bin",
+   "source_lines": 7,
+   "source_sha256": "16decccb59cac2c260e2d4f85962ff3ece5ab458c6640ed62757b60931fb316a",
+   "terminator": "END",
+   "tokens_per_line": 4,
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 5,
+  "schema": "Assets/Data/siege_war_map_info_schema.json",
+  "schema_sha256": "4458bb36b7ec845d30f4902f4519da42b1bb275781e6eef52e80f8c5b9f34171",
+  "value_values": [
+   5
+  ]
+ },
  "skill_area_list": {
   "asset_path": "/Game/Data/DT_SkillAreaList",
   "columns": [
