@@ -20619,3 +20619,33 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`AvatarEquip.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B 扫描 `AvatarEquip`/`AvatarEquip.bin`/`DT_AvatarEquip` 0 命中）；26 列语义、单位全部 `not_interpreted`；`Value1` 与 ItemList 名称「男/女」字样的关联只作候选注释（`c1=0` 行 45/47 含「男」、`c1=1` 行 45/47 含「女」，未证）；`Value11..13` 恒 1 与 `Value15==3` 六行只是字面记录；未接任何玩法/UI/外观/装备/商城系统、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
 - 重启限流：最近 close 记录 03:21:35 / 03:59:55 / 04:12:36 → 下一次解锁 = 最早 03:21:35 + 60 = **04:21:35**（逐条滑出，L174）。
+
+## 681. LXJ-639 完成：tacticstartinfo.bin → DT_TacticStartInfo（17 行 × 20 列；测试 89/89）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十三张权威表 `client/Resource/tacticstartinfo.bin`（CMHFile base `20040308`，`simple` 解码，源 1514 B → 解码 1500 B，严格 CP949 且重编码逐字节相等；源 sha256 `2fa652d7429be2ae860f46beeaf0212ad109b203fa4e123a9350d458c67d7000`，解码 `e9c2a49b64e4de264d0928409a42f9cb248ae52dab692c70ef253b3625a3b701`）→ `DT_TacticStartInfo`：
+  - **17 行 × 20 个 tab 分隔 token**（CRLF × 16，无尾换行，无表头无计数行，非 ASCII 字符 63）。按 `PetBuffList`（LXJ-623）「全列落表、语义不解释」先例暴露全部 20 列：`TacticId`（源列 0，2000..2016 共 17 个连续升序互异，行名 = 十进制 `TacticId`）、`DisplayName`（源列 1，韩文 17 个互异值）、`MemberCount`（源列 2）、`Value3`（源列 3）、`Value4`（源列 4）、`Value5`（源列 5）、`StartEffect`（源列 6）、`TacticIdCopy`（源列 7）、`PosX1,PosY1..PosX6,PosY6`（源列 8..19）。
+  - 逐列直方图断言：`MemberCount` `{3:7, 4:2, 5:2, 6:3, 7:3}`；`Value3` 17 行恒 8000；`Value4` 14 个互异值（`0,22,30,40,51,64,93,111,129,149,171,245,272,295`），原始 token 16 行带一个尾随空格（除 2013 行）；`Value5` `{10:13, 100:1 (2000), 200:3 (2006/2012/2013)}`；`StartEffect` = `jin01_start.beff`..`jin17_start.beff` 按行序一一对应 17/17，磁盘 `client/Resource/EffectScript/JinNN_Start.beff` 大小写不敏感 17/17、精确 0/17；`TacticIdCopy == TacticId` 17/17；非零坐标对数 == `MemberCount - 1` 17/17；6 个锚点行（2000/2004/2009/2013/2014/2016）× 20 列逐 token 核对。
+  - `Tools/authoritative_tables.py` 新增完整管线（`TACTIC_START_INFO_*` 常量 → `load_tactic_start_info()` → `render_tactic_start_info_csv` → `render_tactic_start_info_schema` → manifest `tactic_start_info` 段 → `build_outputs` → `status_line`（`tactic_start_info_rows=17`）→ `check_outputs` → `import_tactic_start_info_table` → `main`）；CSV `Assets/Data/TacticStartInfo.csv`（1773 B，sha256 `04f00dcf51f02fc464ba9d610ebf9150ca9655bdbabd840dece6feffd68a8082`）、schema `Assets/Data/tactic_start_info_schema.json`（14310 B，sha256 `45239aa537739a3e9fb6884ef9b45cc3d3ae4703e5ca24b5d226b49f325be25a`）、manifest 58840 B（sha256 `1f17e0ef9dc4354498373f4d66f31f9cd92caabea91c756ef2417630c0fec3d1`）。
+  - C++：`Source/LingXuJie/LXJTacticStartInfoTable.h`（`FLXJTacticStartInfoRow : FTableRowBase`，20 个 UPROPERTY）、`LXJTacticStartInfo.h/.cpp`（`LXJTacticStartInfos::All()` 按 `TacticId` 升序 17 / `FindByTacticId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJTacticStartInfoTests.cpp`（`LingXuJie.TacticStartInfo.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十三张**（结论/复现检查行/导入行/测试 89/产物/候选表行/覆盖与盲区 (141)–(146)）；报告 `Docs/reports/LXJ-639-tactic-start-info.md`；卡 `Docs/tasks/LXJ-639-tactic-start-info.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-639）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `TacticStartInfo : 17 rows, TacticId 2000..2016, 17 names, MemberCount 3:7/4:2/5:2/6:3/7:3, Value3=8000, Value4 14 distinct (16 rows with a trailing space), Value5 10:13/100:1/200:3, 17 start effects, nonzero pairs == count-1 17/17`；PASS 行末尾 `avatar_equip_rows=1745 tactic_start_info_rows=17`（`files=110 decoded=75 blocked=35`）。
+- 04:59:58 `editor_restart.py --action close --reason "LXJ-639 class layout: new FLXJTacticStartInfoRow USTRUCT for DT_TacticStartInfo"` 成功（`editor closed`）→ `bash Tools/build_all.sh --skip-level` 05:00:03 → **Result: Succeeded** 05:00:17（exit 0，`2/2 skipped (--skip-level): the level is untouched`）→ `Tools\EditorGuard.ps1 -Action restart` 05:00:34 **MCP server is listening on 127.0.0.1:8000** → `Tools\SetupLayout.ps1` 05:01:07 layout applied（editor 0,0 1494x864；content 0,870 1494x516；chat 1500,646 1040x740）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` 05:01:10–05:01:21 **33/33 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`** 含 `table=/Game/Data/DT_TacticStartInfo rows=17`（前 32 张幂等）；`Content/Data/DT_TacticStartInfo.uasset` 13392 B sha256 `bb8f9ee6d4853228e9fb6d7a1fa86811c0fd804c03ce84ada5095a137026b4d9`。
+- `bash Tools/run_tests.sh` 05:02:00 → **completed=89 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.TacticStartInfo.Table` / `.Reader` 均 `Result={Success}`，`Assertion failed` 0、`Result={Fail}` 0。
+- `bash Tools/log_scan.sh` 05:02:06 → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0)` + `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 无返工（首次编译/导入/测试/门禁全绿）。
+- 本轮把等限流 + close + build + restart + layout 写进 `Saved/AgentScratch/lxj639_chain.sh` 放后台跑（等 04:59:58），到点自动执行全套成功；省去手动守点。
+- 重启限流：本轮 close 05:00:03（`--status`：最近 60 分钟 2 次——04:12:41、05:00:03；再 close 一次为第 3 次仍在限内，之后解锁 = 最早 04:12:41 + 60 = 05:12:41）。
+
+### 盲区与下一步
+
+- 盲区：`tacticstartinfo.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B 扫描 `tacticstartinfo`/`tacticstart`/`TacticStart`/`jin01_start` 0 命中）；20 列语义、单位全部 `not_interpreted`（`MemberCount` 非零对数、`TacticIdCopy` 等同、`Value3` 恒 8000 只是字面关系）；17 个 `jinNN_start.beff` 只验证文件名在 `EffectScript/JinNN_Start.beff` 存在（大小写不敏感 17/17、精确 0/17），未证被谁加载；列 4 原始 token 尾随空格只作为源格式记入 provenance；未接任何玩法/技能/阵法/UI 系统、未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 下一步（候选）：`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。

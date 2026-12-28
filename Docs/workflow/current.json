@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: all 32 authoritative tables wired (latest LXJ-638 AvatarEquip.bin -> DT_AvatarEquip, 1745 rows x 26 columns); next round picks the next candidate table",
+  "status": "done",
+  "phase": "data_tables: all 33 authoritative tables wired (latest LXJ-639 tacticstartinfo.bin -> DT_TacticStartInfo, 17 rows x 20 columns); next round picks the next candidate table",
   "last_completed": {
-    "id": "LXJ-638",
-    "file": "Docs/tasks/LXJ-638-avatar-equip.md",
-    "commit": "c651c546",
-    "summary": "接入第三十二张权威表 client/Resource/AvatarEquip.bin -> DT_AvatarEquip：1745 行 x 26 列字面整数（ItemId 51107..65334 命中 DT_Item 1745/1745 + Value1..Value25，逐列直方图断言 + 8 锚点行）；工具管线 + C++ 只读层 + 2 测试（87/87）；指针提交见本次 handoff。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (avatar_equip_rows=1745)；uepy 32/32 PASS incl. DT_AvatarEquip rows=1745；run_tests completed=87 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-639",
     "file": "Docs/tasks/LXJ-639-tactic-start-info.md",
-    "objective": "把权威表 client/Resource/tacticstartinfo.bin（base 20040308，simple，strict CP949，1514 B -> 1500 B，17 行 x 20 token，CRLF x 16 无尾换行）接入：Assets/Data/TacticStartInfo.csv + tactic_start_info_schema.json + manifest，导入 UDataTable /Game/Data/DT_TacticStartInfo（FLXJTacticStartInfoRow，17 行，行名 = 十进制 TacticId 2000..2016），只读 C++ LXJTacticStartInfos::All()/FindByTacticId(int32)，两个自动化测试，并跑 --check / uepy 导入 / run_tests / log_scan / preflight。20 列语义与消费方未证，只登记 not_interpreted，不接玩法。"
+    "commit": "e794a6f4",
+    "summary": "接入第三十三张权威表 client/Resource/tacticstartinfo.bin -> DT_TacticStartInfo（17 行 x 20 列字面整数/韩文文本/文件名：TacticId 2000..2016、DisplayName、MemberCount 3:7/4:2/5:2/6:3/7:3、Value3 恒 8000、Value4 14 值、Value5 10:13/100:1/200:3、StartEffect jin01..jin17、TacticIdCopy==TacticId、PosX1..PosY6，6 锚点行）；工具管线 + C++ 只读层 + 2 测试（89/89）。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (tactic_start_info_rows=17)；uepy 33/33 PASS incl. DT_TacticStartInfo rows=17；run_tests completed=89 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）未接入；TitanBreakList.bin（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）；ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、tacticstartinfo.bin（17x20）等已解码表逐张开卡"
+      "reason": "TitanList.bin（21x97 韩文名）、TowerOfHonorInfo.bin（135x42）、ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -31,9 +27,9 @@
     },
     {
       "scope": "verification",
-      "reason": "关编辑器重烤 Shipping 并启动器复点（当前只动数据层与 C++，未重烤、未跑 PIE）"
+      "reason": "关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）"
     }
   ],
   "blocked": null,
-  "owner_instruction": "当前进行中任务 LXJ-639（data_tables：tacticstartinfo.bin -> DT_TacticStartInfo）。只做权威表数据层，不改原型玩法数值/关卡/HUD；新增 USTRUCT FLXJTacticStartInfoRow 需关编辑器重编，限流记录 03:59:55 / 04:12:41 → 解锁 = 最早一条 03:59:55 + 60 = 04:59:55（逐条滑出，见 L174）。改 C++ 注释全部保持 ASCII（韩文字面量用 UCN 转义）。"
+  "owner_instruction": "LXJ-639 已完成（33 张权威表接入，测试 89/89，第 681 节）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TitanList.bin 或 TowerOfHonorInfo.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。最新重启窗口：最近 close 04:12:41 / 05:00:03（--status：60 分钟内 2 次）→ 再 close 一次仍可，下次解锁 05:12:41（py Tools/editor_restart.py --status 先查）。"
 }
