@@ -19656,3 +19656,43 @@ bash Tools/run_tests.sh
 - `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27 行、`JobSkillList.bin` 2×44、`Jobskill.bin` 13×14、`SkillAreaList.bin` 3 行、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系待证。
 - 玩法接入：把 `DT_Skill`（名称/`.beff`）与 `DT_Item`（价格/类型/模型下标）接到原型 HUD/技能栏/装备（需另开卡，先立证据）。
 - `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。
+
+## 654. LXJ-612 完成：PreLoadData.bin -> DT_PreLoad（15 行；179/179 怪物命中 MonsterList，测试 35/35）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-612-preload-table.md`（data_tables，基线 `0519cd0`）；报告 `Docs/reports/LXJ-612-preload-table.md`。
+- 源：固定 CN2025 客户端 `client/Resource/Client/PreLoadData.bin`（CMHFile base `20040308` simple 容器，源 1,431 B sha256 `cdabce2d…f6a24c05862`，解码 1,417 B sha256 `90eff44f…5aeac584d6a83c`），严格 CP949，26 行：`#MAPNUM` 15 行 / `#MAPEFFECT` 1 行（地图 72，9 项 `eff_boss01_*.chx`）/ `#EFFECT` 10 行（`.chx` + `;` 韩文注释）。`#MAPNUM` = 每地图预载怪物种类清单：15 个地图 `6,7,8,12,13,15,17,18,19,20,35,40,59,60,65`（每个都有 `Map/<id>.ttb` 与 `Map<id>.bmhm`，15/15），179 个怪物引用、33 个不同、`1..40`，**179/179 命中 `MonsterList.bin`（`Assets/Data/Monster.csv`）**；`MonsterCount` 逐行等于列表长度（6..20）。客户端读取方 `CMHMap::LoadPreData`（`lunaref_utf8/_Client_LUNA_MHMap.cpp:159-163`）`GetPreDataInfo(MapNum)->Count/Kind[ePreLoad_Monster][i]` → `GetMonsterListInfo(id)` → `ChxName`；200–277 行读 `#MAPEFFECT`/`#EFFECT`。**语义是「该地图预载的怪物种类」，不是刷新配置**。
+- 工具：`Tools/authoritative_tables.py` 新增 `PRELOAD_*` 常量、`load_preload(monster_ids)`（严格 CP949 + 26 行分类断言 + `#MAPNUM` 15 行 + `MonsterCount`==列表长度 + id 唯一 + 全部命中 `MonsterList.bin` + `#MAPEFFECT`/`#EFFECT` 统计 + `effects` 台账）、`render_preload_csv`、`render_preload_schema`、`import_preload_table()`；`render_manifest` 加 `preload` 段；`status_line` 末段加 `preload_rows=15`；`check_outputs` 加 `PreLoad : 15 rows, MapId 6..65, monster refs 179/179 (distinct 33)`；`main` 接入六表。既有 5 表输出不变（manifest 只增 `preload` 段与 `scope` 文案）。
+- 数据：`Assets/Data/PreLoad.csv`（表头 `Name,MapId,MonsterCount,MonsterIds`，行名=十进制 MapId，15 行，668 B，sha256 `05d2bfda…7de9f0d`）、`Assets/Data/preload_schema.json`（3 列证据 + 15 行明细 + `effects` 台账 + provenance，5964 B，sha256 `d85adc97…e2da5cf`）、`Assets/Data/authoritative_manifest.json` 的 `preload` 段。资产 `Content/Data/DT_PreLoad.uasset`（4,474 B，16:37:22，不在 git，由 `uepy.sh` 重建）。
+- C++：新增 `Source/LingXuJie/LXJPreLoadTable.h`（`FLXJPreLoadRow : public FTableRowBase`：`int32 MapId/MonsterCount` + `FString MonsterIds`，`UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="PreLoad")`）、`Source/LingXuJie/LXJPreLoad.h/.cpp`（`FLXJPreLoadDef {int32 MapId; int32 MonsterCount; TArray<int32> MonsterIds;}` + `LXJPreLoad::All()`/`FindMap(int32)`；weak cache 懒加载 `/Game/Data/DT_PreLoad.DT_PreLoad`，缺表只报一次 `LogTemp Error` 并返回空集/`nullptr`；`ParseIntoArray(" ")` + `Atoi`，按 MapId 升序；匿名命名空间用 `GetPreLoadTable`/`MakePreLoadDef`/`BuildPreLoadCatalog`/`PreLoadCatalog`，避开 unity build 同名坑 L168）、`Source/LingXuJie/Private/Tests/LXJPreLoadTests.cpp`（`LingXuJie.PreLoad.Table`：15 行 + 5 锚点行 `MapId`/`MonsterIds`/`MonsterCount` + 全表行名=十进制 MapId + 总数 179；`LingXuJie.PreLoad.Reader`：`All().Num()==15`、`FindMap(17)` 11 个（1..15）、`FindMap(65)` 6 个、`FindMap(1)/FindMap(0)==nullptr`）。
+- 未改原型玩法数值/关卡/HUD；`#MAPEFFECT`/`#EFFECT` 只入 `preload_schema.json` 台账、不进表不进玩法。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# PreLoad : 15 rows, MapId 6..65, monster refs 179/179 (distinct 33)
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_PreLoad rows=15
+
+bash Tools/run_tests.sh
+# completed=35 failed=0 / ALL TESTS PASSED
+```
+
+- 类布局变化（新 `FLXJPreLoadRow` USTRUCT）走真实链接：60 分钟重启限额（15:35:44 LXJ-609、15:51:44 LXJ-610、16:04:20 LXJ-611）到 16:35:44 解冻 → `py Tools/editor_restart.py --action close --reason "LXJ-612 class layout: new FLXJPreLoadRow USTRUCT for DT_PreLoad"` 成功（16:35:57 记录）→ `bash Tools/build_all.sh --skip-level` **Result: Succeeded**（16:36:16）→ `EditorGuard.ps1 -Action restart`（MCP 8000 16:36:36 就绪，pid 18588）+ `SetupLayout.ps1` → `uepy.sh` 六条 import PASS → `run_tests.sh` completed=35 failed=0、`[16:37:49] ALL TESTS PASSED`（新增两条均 Success：`LingXuJie.PreLoad.Table`/`LingXuJie.PreLoad.Reader`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: 0 workflow problem(s)` + `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 证据覆盖：容器解码（base 20040308）+ 26 行严格 CP949 分类断言 + 15 行 `#MAPNUM` 逐行字段 + `MonsterIds` 179/179 命中 `MonsterList.bin` + 15 个 MapId 与 `Map/<id>.ttb`/`Map<id>.bmhm` 15/15 交叉 + `DT_PreLoad` 资产 15 行与 5 锚点行逐值 + `LXJPreLoad` 读表/查找。盲区：`#MAPEFFECT`/`#EFFECT` 的解释（`GetPreEffectInfo`/`GetPreLoadEfflist`）只到 `named` 级，10 个全局 `.chx` 与 9 个 `eff_boss01_*.chx` 在 `client/Resource/EffectScript`（只存 `.beff`）找不到同名文件（原因未查明）；`ePreLoad_Monster = 0` 枚举值未从源码拿到（只有 `Kind[ePreLoad_Monster]` 名字）；`Kind[ePreLoad_Item]`/`GetPreLoadItemlist()` 在文件里无对应行，未证未接；`DT_PreLoad` 是预载清单不是刷新表，原型 17 号图的怪物投放/数值未读它；未 Shipping 打包、未 PIE 截图（本卡无视觉改动）。
+
+### 下一步
+
+- `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27 行、`JobSkillList.bin` 2×44、`Jobskill.bin` 13×14、`SkillAreaList.bin` 3 行、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系待证；`#MAPEFFECT`/`#EFFECT` 的 `.chx` 路径待查明。
+- 玩法接入：把 `DT_PreLoad`（每图预载怪物种类）与 `DT_Skill`/`DT_Item`/`DT_Monster`/`DT_MonsterInMap` 接到原型生成/技能栏/HUD（需另开卡，先立证据）。
+- `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。
