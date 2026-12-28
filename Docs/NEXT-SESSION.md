@@ -19934,3 +19934,63 @@ py Tools/preflight.py                          # PREFLIGHT: ready
 
 - 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`）、`TitanPartsKind.bin`（92×3，`ItemIdx` 92/92 命中 ItemList、第 3 列 = `TitanUpgradeInfo` 20 条链根集合）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`、`ItemMixList.bin`（65312 行 CP949）等；`TitanUpgradeInfo.bin` 的升级方向/成本单位/货币/材料语义、`DealCashItem_N.bin` 的 `pos`/`BuyRight`/`LimitKind` 运行时语义与各表读取方证据仍未证。
 - 编辑器运行中（18:58 重启，MCP 18:58:38 就绪、布局已套用）；重启限流 3 次/60 分钟；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping、未跑 PIE 截图。
+
+## 661. LXJ-619 完成：TitanPartsKind.bin -> DT_TitanPartsKind（92 行 × 3 字段；Kind 0..3 各 23 行；20 根 == TitanUpgradeInfo 链根；测试 49/49）（2026-12-28）
+
+## LXJ-619 完成：`TitanPartsKind.bin` → `DT_TitanPartsKind`（92 行 × 3 字段；`Kind` 0..3 各 23 行；20 根 == `TitanUpgradeInfo` 链根；测试 49/49）
+
+**做到天/跑通什么**
+
+- 权威表第十三张：固定 CN2025 客户端 `client/Resource/TitanPartsKind.bin`（CMHFile base `20040308` simple，源 1392 B
+  sha256 `83f78427…518439b6`，解码 1378 B sha256 `522ae799…c648757`，严格 UTF-8，92 行 × 3 字段 `<ItemId><TAB><Kind><TAB><UpgradeRootId>`）。
+- 解码断言（loader 内置，全部 `measured`）：`ItemId` 92 个互异升序 `60001..64079`（60001..60012 + 64000..64079 连续）、
+  92/92 命中 `ItemList.bin`；`Kind` ∈ `0..3` 各恰好 23 行；`UpgradeRootId` 20 个不同值 `55916..64412`，
+  **集合 == `TitanUpgradeInfo.bin` 的 20 个链根**、92/92 是 `TitanUpgradeInfo` 的 `UpgradeId`、命中 `ItemList` 24 行/4 个不同 id；
+  按根分组 20 组 = 17×4 + 3×8（8 行组 `55916`/`64362`/`64365`），组内 `Kind` 依次 `0,1,2,3`；`ItemId ∩ UpgradeRootId = ∅`。
+- 冻结：`Assets/Data/TitanPartsKind.csv`（1871 B，sha256 `1df57e39…c66c83c`，`Name,ItemId,Kind,UpgradeRootId`，行名 = 十进制 ItemId）、
+  `Assets/Data/titan_parts_kind_schema.json`（4981 B，sha256 `d9aec5b0…d95618`，3 列证据 + 92 行明细 + 分组 + `not_interpreted`）、
+  `Assets/Data/authoritative_manifest.json` 新增 `titan_parts_kind` 段。
+- 官方资产 `/Game/Data/DT_TitanPartsKind`（`UDataTable`，行结构 `FLXJTitanPartsKindRow : FTableRowBase` = `ItemId`/`Kind`/`UpgradeRootId`）。
+- C++ 新增 `Source/LingXuJie/LXJTitanPartsKindTable.h`、`LXJTitanPartsKind.h/.cpp`（`All()` 按 ItemId 升序 92 条、
+  `FindByItemId(int32)`、`FindByUpgradeRootId(int32)` 返回该根下 ItemId 升序数组；weak cache 懒加载，缺表只报一次 Error）；
+  `Source/LingXuJie/Private/Tests/LXJTitanPartsKindTests.cpp` 两条测试（`LingXuJie.TitanPartsKind.Table` 92 行 + 12 锚点行逐字段 +
+  互异/范围/分组/交叉引用；`LingXuJie.TitanPartsKind.Reader` 首尾/两个查找/未命中）。
+- 未改原型玩法数值、关卡、HUD；未接任何玩法系统；未重烤 Shipping；未跑 PIE（无视觉改动）。
+- 工具：`Tools/authoritative_tables.py` 新增 `TITAN_PARTS_KIND_*` 常量、`load_titan_parts_kind`、`render_titan_parts_kind_csv/schema`、
+  `render_manifest`/`build_outputs`/`status_line`/`check_outputs`/`import_titan_parts_kind_table`/`main` 接入；
+  `--check` 输出：`TitanPartsKind : 92 rows, ItemId 60001..64079, kinds 0..3 (23/23/23/23 each), roots 20 (3x8 + 17x4), item hits 92/92`
+  与 `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 … titan_upgrade_rows=55 titan_parts_kind_rows=92`。
+
+**怎么验证的**
+
+- `py Tools/authoritative_tables.py --check` → `titan_parts_kind_rows=92` 且上面 TitanPartsKind 行一致。
+- 编辑器关闭后 UBT 编译：`bash Tools/build_all.sh --skip-level` → `[19:57:31] Result: Succeeded / build exit code: 0`。
+- `powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart` → 首次尝试 19:57:40 编辑器在
+  `UnrealEditor-Core.dll` 启动崩溃（事件日志 APPCRASH 0xc0000005 偏移 `0x654ce7`，无新 `Saved/Crashes` 目录）；
+  第二次尝试 19:58:30 `MCP server is listening on 127.0.0.1:8000`，`Tools/SetupLayout.ps1` → `layout applied`，
+  `EditorGuard -Action check` → `CHECK: healthy`。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 13 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_TitanPartsKind rows=92`，其余十二张幂等）。
+- `bash Tools/run_tests.sh` → `LingXuJie.TitanPartsKind.Table Success`、`LingXuJie.TitanPartsKind.Reader Success`，
+  `completed=49 failed=0 / ALL TESTS PASSED`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；
+  `bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match`、
+  `ledger : sha256 1b03013c…627b`、`skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；
+  `py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 报告：`Docs/reports/LXJ-619-titan-parts-kind.md`（含 20 分组明细表）；数据字典：`Docs/AUTHORITATIVE-TABLES.md`
+  （十三张表、TitanPartsKind 小节、覆盖 + 盲区 ㊵–㊸）。
+
+**评审 / 已知限制**
+
+- 没有找到读取 `TitanPartsKind.bin` 的消费方源码/文档：`lunaref_utf8`（116 文件）+ client 可执行文件共 125 文件 / 6,319,563 字节
+  扫 `TitanPartsKind`/`TitanParts`/`TitanUpgradeInfo`/`TitanUpgrade`/`TITAN_PART`/`TITANPART`/`PartsKind` 0 命中。
+- `Kind`（0..3）的运行时含义（是否 4 种部位类型）、part item 与 upgrade root 的业务关系、是否被 Titan 系统消费均为
+  `inferred`/`not_interpreted`，只进 schema 台账；**不接玩法**。
+- 未重烤 Shipping、未跑 PIE（数据层无视觉改动）；未改动原型玩法数值/HUD/关卡。
+- 同批候选已解码未接入：`SkillOptionList.bin`、`Jobskill.bin`、`SkillAreaList.bin`、`GuildLevel.bin`、`GuildPointPlustimeList.bin` 等。
+
+**下一步**
+
+- 候选：`SkillOptionList.bin`（27 行 × 21 列 UTF-8，与 SkillList 10800..10826 疑似相关）、`Jobskill.bin`（13 行 × 14 列）、
+  `SkillAreaList.bin`（3 行 `.bsad` 路径，文件均存在）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`（6 行），
+  逐张先用探针确认解码、列语义证据等级与交叉引用，再按本流程落表。
+- 本轮重启限流：最近 close 记录 19:57:14（LXJ-619 类布局）；编辑器当前运行中（pid 由 19:58:30 重启拉起）。
