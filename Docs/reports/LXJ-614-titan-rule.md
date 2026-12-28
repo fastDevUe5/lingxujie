@@ -1,4 +1,4 @@
-# LXJ-614 报告：TitanRule.bin → DT_TitanRule
+﻿# LXJ-614 报告：TitanRule.bin → DT_TitanRule
 
 > 状态：完成；工作提交 `LXJ-614: import TitanRule.bin as DT_TitanRule`（提交号见提交记录）。
 > 一句话：把固定 CN2025 客户端的 14 条 `#NAME<TAB>整数` 泰坦规则冻结成 CSV + schema + 官方 `UDataTable` `/Game/Data/DT_TitanRule`，并加只读 C++ 读取器与 2 条自动化测试；规则含义/单位未解释、不接玩法。
@@ -69,7 +69,7 @@ bash Tools/run_tests.sh
 ```
 
 - 编译：`py Tools/editor_restart.py --action close --reason "LXJ-614 class layout: new FLXJTitanRuleRow USTRUCT for DT_TitanRule"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` → `Tools\SetupLayout.ps1`（editor pid 18340，MCP True）。
-- 门禁与提交记录见 `Docs/NEXT-SESSION.md` 第 655 节与提交信息。
+- 门禁与提交记录见 `Docs/NEXT-SESSION.md` 第 656 节与提交信息。
 
 ## 6. 覆盖与盲区
 

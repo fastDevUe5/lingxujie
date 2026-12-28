@@ -1,4 +1,4 @@
-# 任务卡：LXJ-614（data_tables）
+﻿# 任务卡：LXJ-614（data_tables）
 
 > owner：`lead`；执行级别：`L1 稳定执行`。
 > 状态：`done`；scope：`data_tables`；基线提交：`0ef9e28`。
@@ -15,7 +15,7 @@
 ## 先读
 
 - `Docs/workflow/current.json`
-- `Docs/NEXT-SESSION.md` 最新节（第 655 节，先 grep 标题再按行范围读）
+- `Docs/NEXT-SESSION.md` 最新节（第 656 节，先 grep 标题再按行范围读）
 - `Tools/authoritative_tables.py`（JOB_SKILL_* 段、load_job_skill_list、render_job_skill_list_*、render_manifest/build_outputs/status_line/check_outputs/import_job_skill_list_table/main）
 - `Source/LingXuJie/LXJJobSkillListTable.h`、`Source/LingXuJie/LXJJobSkillList.*`、`Source/LingXuJie/Private/Tests/LXJJobSkillListTests.cpp`
 - `Docs/AUTHORITATIVE-TABLES.md`、`Docs/reports/LXJ-613-job-skill-list.md`
@@ -96,6 +96,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交 `LXJ-614: import TitanRule.bin as DT_TitanRule`（提交号见 `Docs/NEXT-SESSION.md` 第 655 节）；验收：`AUTHORITATIVE_TABLES: PASS … titan_rule_rows=14`、`AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_TitanRule rows=14`、`completed=39 failed=0`、`PREFLIGHT: ready`。
+- 提交：工作提交 `LXJ-614: import TitanRule.bin as DT_TitanRule`（提交号见 `Docs/NEXT-SESSION.md` 第 656 节）；验收：`AUTHORITATIVE_TABLES: PASS … titan_rule_rows=14`、`AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_TitanRule rows=14`、`completed=39 failed=0`、`PREFLIGHT: ready`。
 - 偏差与风险：规则名仅字面自述、单位/含义未证（无消费方），不接任何玩法；未重烤 Shipping、未跑 PIE（无视觉改动）。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 655 节 / `Docs/reports/LXJ-614-titan-rule.md`
+- 完整证据：`Docs/NEXT-SESSION.md` 第 656 节 / `Docs/reports/LXJ-614-titan-rule.md`
