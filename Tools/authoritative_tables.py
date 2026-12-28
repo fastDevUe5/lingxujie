@@ -2155,6 +2155,107 @@ TACTIC_START_INFO_NOT_INTERPRETED = (
     ".scratch/lunaref_utf8: 5139 files / 628370016 B, 0 hits), so no consumer is wired",
 )
 
+TITAN_LIST_SOURCE = "Resource/TitanList.bin"
+TITAN_LIST_ROWS = 20
+TITAN_LIST_SOURCE_LINES = 21
+TITAN_LIST_SOURCE_COLUMNS = 97
+TITAN_LIST_ENCODING = "cp949"
+TITAN_LIST_VERSION_BASE = 20040308
+TITAN_LIST_MODE = "simple"
+TITAN_LIST_TABLE_NAME = "DT_TitanList"
+TITAN_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, TITAN_LIST_TABLE_NAME)
+TITAN_LIST_CSV = os.path.join(DATA_DIR, "TitanList.csv")
+TITAN_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "titan_list_schema.json")
+# Must match FLXJTitanListRow in Source/LingXuJie/LXJTitanListTable.h.
+TITAN_LIST_CSV_COLUMNS = ("Name", "EntryId", "DisplayName", "ChxName", "ModName") + tuple(
+    "Value%d" % index for index in range(1, 91))
+TITAN_LIST_HEADER = "20"
+TITAN_LIST_ENTRY_ID_MIN = 1
+TITAN_LIST_ENTRY_ID_MAX = 20
+TITAN_LIST_CHX_NAME = "titan_b.chx"
+TITAN_LIST_MOD_NAME = "t_bone_h01_lod2.mod"
+TITAN_LIST_CHX_SIZE = 30370
+TITAN_LIST_MOD_SIZE = 3148
+TITAN_LIST_STUDY_DIR = ("extracted", "Titan")
+TITAN_LIST_BLOCK_WIDTH = 30
+TITAN_LIST_BLOCK_COUNT = 3
+TITAN_LIST_BLOCK1_ALL_ZERO_IDS = (4, 8, 12, 16, 20)
+TITAN_LIST_XREF_FILES = 5139
+TITAN_LIST_XREF_BYTES = 628370016
+TITAN_LIST_ANCHORS = {
+    1: (1, '브론즈', 'titan_b.chx', 't_bone_h01_lod2.mod', 150, 100, 100, 100, 1, 300, 0, 0, 0, 0, 100, 50, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 180000, 2820000, 10000, 150, 100, 100, 100, 1, 300, 0, 0,
+         0, 0, 200, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200000, 2790000, 10000, 150, 100, 100,
+         100, 1, 300, 0, 0, 0, 0, 300, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 220000, 2760000,
+         10000),
+    2: (2, '실버', 'titan_b.chx', 't_bone_h01_lod2.mod', 160, 100, 100, 100, 1, 300, 5, 5, 5, 5, 250, 120, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 210000, 3000000, 9000, 160, 100, 100, 100, 1, 300, 6, 6,
+         6, 6, 360, 150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 235000, 2970000, 9000, 160, 100, 100,
+         100, 1, 300, 7, 7, 7, 7, 470, 180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 260000, 2880000,
+         9000),
+    4: (4, '크리스탈', 'titan_b.chx', 't_bone_h01_lod2.mod', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 180, 100, 100, 100, 1, 300, 16, 16, 16, 16, 750, 400, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 320000, 3280000, 7000, 180, 100, 100, 100, 1, 300, 18, 18,
+         18, 18, 950, 500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 350000, 3240000, 7000),
+    13: (13, '레드', 'titan_b.chx', 't_bone_h01_lod2.mod', 220, 140, 140, 140, 1, 310, 0, 7, 0, 0, 250, 150,
+         0, 0, 0, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 195000, 3000000, 9000, 220, 140, 140, 140, 1, 310, 0,
+         8, 0, 0, 350, 200, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 230000, 2980000, 8000, 220, 140,
+         140, 140, 1, 310, 0, 9, 0, 0, 700, 320, 0, 0, 0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 265000,
+         2960000, 7000),
+    20: (20, '가이아', 'titan_b.chx', 't_bone_h01_lod2.mod', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 190, 100, 100, 100, 1, 300, 0, 0, 32, 0, 2000, 400, 800, 0,
+         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 360000, 3360000, 8000, 190, 100, 100, 100, 1, 300, 0, 0, 35,
+         0, 2500, 470, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 400000, 3300000, 7000),
+}
+TITAN_LIST_FIELDS = (
+    ("EntryId", "column 0 (also the row name)", "measured",
+     "bare unsigned decimal integer 1..20, 20 distinct contiguous ascending values; the row name "
+     "is the decimal EntryId"),
+    ("DisplayName", "column 1", "measured",
+     "Korean name in CP949, 20 distinct values of 2..6 characters; no consumer found"),
+    ("ChxName", "column 2", "measured",
+     "constant titan_b.chx on all 20 rows; the file exists under study extracted/Titan as "
+     "titan_b.chx (30370 bytes, exact case)"),
+    ("ModName", "column 3", "measured",
+     "constant t_bone_h01_lod2.mod on all 20 rows; the file exists under study extracted/Titan as "
+     "t_bone_h01_lod2.mod (3148 bytes, exact case)"),
+) + tuple(
+    ("Value%d" % index,
+     "column %d" % (5 + ((index - 1) // TITAN_LIST_BLOCK_WIDTH) * 31
+                    + (index - 1) % TITAN_LIST_BLOCK_WIDTH), "measured",
+     "literal integer in block %d of 3 consecutive 30-column integer blocks (source columns "
+     "5..34, 36..65, 67..96, separated by '#' at columns 4, 35, 66); block 1 is all zero on "
+     "EntryId 4, 8, 12, 16, 20; semantics NOT interpreted"
+     % ((index - 1) // TITAN_LIST_BLOCK_WIDTH + 1))
+    for index in range(1, 91))
+TITAN_LIST_CANDIDATE_NOTES = (
+    ("DisplayName", "column 1 is a Korean hangul-only name (2..6 characters, 20 distinct) - a "
+                    "candidate display name; NOT interpreted"),
+    ("ChxName / ModName", "columns 2 and 3 are a single .chx and a single .mod name on all 20 "
+                          "rows, both present in study extracted/Titan (exact case) - candidate "
+                          "model files; no client reference found, NOT interpreted"),
+    ("Value1..Value30", "block 1: 30 literal integers (10..14 distinct values in the leading "
+                        "columns); all zero on EntryId 4, 8, 12, 16, 20; the same 30-column "
+                        "shape repeats in Value31..Value60 and Value61..Value90 - candidate "
+                        "per-rank tables; NOT interpreted"),
+    ("Value31..Value60 / Value61..Value90", "blocks 2 and 3 repeat the 30-column shape; block 3 "
+                                            "equals block 2 on positions 0..5 for all 20 rows "
+                                            "(471/600 equal cells); block 1 <= block 2 on 20/20 "
+                                            "rows for positions 0..27 (5/20 at 28, 17/20 at 29) "
+                                            "and block 2 <= block 3 on 20/20 for positions 0..27 "
+                                            "(0/20 at 28, 5/20 at 29); NOT interpreted"),
+)
+TITAN_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of Value1..Value90 (3 blocks of 30 literal integers) is not stated in "
+    "the source; only the literal values and the measured relations are recorded",
+    "columns 2 and 3 name titan_b.chx and t_bone_h01_lod2.mod (present in study "
+    "extracted/Titan, exact case 2/2) but no client source reference to TitanList or these file "
+    "names was found (text scan of client + .scratch/lunaref_utf8: 5139 files / 628370016 B, 0 "
+    "hits), so no consumer is wired",
+    "the header line '20' equals the data row count and is recorded in the source format, not "
+    "exposed as a row",
+)
+
 
 class TableError(ValueError):
     pass
@@ -6879,6 +6980,192 @@ def load_tactic_start_info():
     return rows, provenance, stats
 
 
+def load_titan_list():
+    """Decode Resource/TitanList.bin (CMHFile 20040308 simple, strict CP949).
+
+    21 lines: header line '20' plus 20 rows x 97 tab-separated tokens (CRLF x 20, no trailing
+    newline): column 0 is EntryId (= the row name, 1..20), column 1 is the Korean DisplayName,
+    column 2 is titan_b.chx, column 3 is t_bone_h01_lod2.mod, columns 4/35/66 are literal '#'
+    separators and the remaining 90 tokens are literal integers laid out as 3 consecutive
+    30-column blocks.  Returns [(entry_id, display_name, chx_name, mod_name, value1, ...,
+    value90), ...] plus provenance and stats.  Raises TableError on any deviation from the
+    measured shape, from the on-disk model file check or from the measured anchors.
+    """
+    path = os.path.join(STUDY, "client", TITAN_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (TITAN_LIST_SOURCE, record["reason"]))
+    if record.get("mode") != TITAN_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (TITAN_LIST_SOURCE, record.get("mode"), TITAN_LIST_MODE))
+    if record.get("version_base") != TITAN_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (TITAN_LIST_SOURCE, record.get("version_base"),
+                            TITAN_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(TITAN_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (TITAN_LIST_SOURCE, TITAN_LIST_ENCODING, exc))
+    if text.encode(TITAN_LIST_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % TITAN_LIST_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % TITAN_LIST_SOURCE)
+    if text.count("\r\n") != TITAN_LIST_SOURCE_LINES - 1 or \
+            text.count("\n") != TITAN_LIST_SOURCE_LINES - 1 or \
+            text.count("\r") != TITAN_LIST_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % TITAN_LIST_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != TITAN_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (TITAN_LIST_SOURCE, len(lines), TITAN_LIST_SOURCE_LINES))
+    if lines[0] != TITAN_LIST_HEADER:
+        raise TableError("%s: header line %r != %r"
+                         % (TITAN_LIST_SOURCE, lines[0], TITAN_LIST_HEADER))
+    data_lines = lines[1:]
+    if len(data_lines) != TITAN_LIST_ROWS:
+        raise TableError("%s: %d data lines != %d"
+                         % (TITAN_LIST_SOURCE, len(data_lines), TITAN_LIST_ROWS))
+    rows = []
+    for index, line in enumerate(data_lines):
+        number = index + 2
+        parts = line.split("\t")
+        if len(parts) != TITAN_LIST_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (TITAN_LIST_SOURCE, number, len(parts),
+                                TITAN_LIST_SOURCE_COLUMNS, line))
+        for marker in (4, 35, 66):
+            if parts[marker] != "#":
+                raise TableError("%s: line %d token column %d is %r, expected '#'"
+                                 % (TITAN_LIST_SOURCE, number, marker, parts[marker]))
+        for column in (1, 2, 3):
+            cell = parts[column]
+            if not cell or cell != cell.strip():
+                raise TableError("%s: line %d string token column %d is empty or padded: %r"
+                                 % (TITAN_LIST_SOURCE, number, column, cell))
+        for column in (0,) + tuple(range(5, 95)):
+            if column in (35, 66):
+                continue
+            cell = parts[column]
+            if not _is_plain_integer_literal(cell) or str(int(cell)) != cell:
+                raise TableError("%s: line %d token column %d %r is not a canonical integer "
+                                 "literal" % (TITAN_LIST_SOURCE, number, column, cell))
+        values = tuple(int(cell) for part in (parts[5:35], parts[36:66], parts[67:97])
+                       for cell in part)
+        rows.append((int(parts[0]), parts[1], parts[2], parts[3]) + values)
+    entry_ids = [row[0] for row in rows]
+    if entry_ids != list(range(TITAN_LIST_ENTRY_ID_MIN, TITAN_LIST_ENTRY_ID_MAX + 1)):
+        raise TableError("%s: EntryId is not the contiguous range %d..%d: %r"
+                         % (TITAN_LIST_SOURCE, TITAN_LIST_ENTRY_ID_MIN,
+                            TITAN_LIST_ENTRY_ID_MAX, entry_ids))
+    names = [row[1] for row in rows]
+    if len(set(names)) != TITAN_LIST_ROWS:
+        raise TableError("%s: %d distinct DisplayName values != %d"
+                         % (TITAN_LIST_SOURCE, len(set(names)), TITAN_LIST_ROWS))
+    if any(not all("\uac00" <= ch <= "\ud7a3" for ch in name) for name in names):
+        raise TableError("%s: DisplayName contains a non-hangul character" % TITAN_LIST_SOURCE)
+    if any(not 2 <= len(name) <= 6 for name in names):
+        raise TableError("%s: DisplayName length outside 2..6" % TITAN_LIST_SOURCE)
+    if set(row[2] for row in rows) != set((TITAN_LIST_CHX_NAME,)):
+        raise TableError("%s: column 2 is not constant %r"
+                         % (TITAN_LIST_SOURCE, TITAN_LIST_CHX_NAME))
+    if set(row[3] for row in rows) != set((TITAN_LIST_MOD_NAME,)):
+        raise TableError("%s: column 3 is not constant %r"
+                         % (TITAN_LIST_SOURCE, TITAN_LIST_MOD_NAME))
+    titan_dir = os.path.join(STUDY, *TITAN_LIST_STUDY_DIR)
+    if not os.path.isdir(titan_dir):
+        raise TableError("%s: study directory not found: %s"
+                         % (TITAN_LIST_SOURCE, os.path.join(*TITAN_LIST_STUDY_DIR)))
+    disk_names = set(os.listdir(titan_dir))
+    disk_files = []
+    for name, expected_size in ((TITAN_LIST_CHX_NAME, TITAN_LIST_CHX_SIZE),
+                                (TITAN_LIST_MOD_NAME, TITAN_LIST_MOD_SIZE)):
+        if name not in disk_names:
+            raise TableError("%s: %s not found (exact case) in study %s"
+                             % (TITAN_LIST_SOURCE, name,
+                                os.path.join(*TITAN_LIST_STUDY_DIR)))
+        size = os.path.getsize(os.path.join(titan_dir, name))
+        if size != expected_size:
+            raise TableError("%s: %s size %d != measured %d"
+                             % (TITAN_LIST_SOURCE, name, size, expected_size))
+        disk_files.append({"name": name, "size": size, "exact_case": True})
+    by_entry_id = dict((row[0], row) for row in rows)
+    for entry_id, expected in sorted(TITAN_LIST_ANCHORS.items()):
+        actual = by_entry_id.get(entry_id)
+        if actual != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (TITAN_LIST_SOURCE, entry_id, actual, expected))
+    block_distinct = []
+    for block in range(TITAN_LIST_BLOCK_COUNT):
+        start = 4 + block * TITAN_LIST_BLOCK_WIDTH
+        block_distinct.append(
+            [len(set(row[start + column] for row in rows))
+             for column in range(TITAN_LIST_BLOCK_WIDTH)])
+    block1_all_zero = [row[0] for row in rows
+                       if all(value == 0
+                              for value in row[4:4 + TITAN_LIST_BLOCK_WIDTH])]
+    if tuple(block1_all_zero) != TITAN_LIST_BLOCK1_ALL_ZERO_IDS:
+        raise TableError("%s: block 1 all-zero rows %r != measured %r"
+                         % (TITAN_LIST_SOURCE, block1_all_zero,
+                            TITAN_LIST_BLOCK1_ALL_ZERO_IDS))
+    block_le_counts = []
+    for block in range(TITAN_LIST_BLOCK_COUNT - 1):
+        left = 4 + block * TITAN_LIST_BLOCK_WIDTH
+        right = left + TITAN_LIST_BLOCK_WIDTH
+        block_le_counts.append(
+            [sum(1 for row in rows if row[left + column] <= row[right + column])
+             for column in range(TITAN_LIST_BLOCK_WIDTH)])
+    lead_equal = [all(row[34 + column] == row[64 + column] for row in rows)
+                  for column in range(6)]
+    if lead_equal != [True] * 6:
+        raise TableError("%s: block 3 does not equal block 2 on positions 0..5 on all rows"
+                         % TITAN_LIST_SOURCE)
+    equal_cells = sum(1 for row in rows for column in range(TITAN_LIST_BLOCK_WIDTH)
+                      if row[34 + column] == row[64 + column])
+    provenance = {
+        "source": TITAN_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": TITAN_LIST_ENCODING,
+        "cp949_reencode_identical": True,
+        "source_lines": TITAN_LIST_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "field_separator": "tab",
+        "columns_per_line": TITAN_LIST_SOURCE_COLUMNS,
+        "header_line": TITAN_LIST_HEADER,
+        "hash_column_positions": [4, 35, 66],
+        "entry_id_range": [TITAN_LIST_ENTRY_ID_MIN, TITAN_LIST_ENTRY_ID_MAX],
+        "row_name": "decimal EntryId",
+    }
+    stats = {
+        "entry_id_min": entry_ids[0],
+        "entry_id_max": entry_ids[-1],
+        "entry_id_distinct": len(set(entry_ids)),
+        "name_distinct": len(set(names)),
+        "name_length_min": min(len(name) for name in names),
+        "name_length_max": max(len(name) for name in names),
+        "chx_name": TITAN_LIST_CHX_NAME,
+        "mod_name": TITAN_LIST_MOD_NAME,
+        "block_distinct": block_distinct,
+        "block1_all_zero_ids": block1_all_zero,
+        "block_le_counts": block_le_counts,
+        "block2_block3_lead_equal": lead_equal,
+        "block2_block3_equal_cells": equal_cells,
+        "disk_files": disk_files,
+        "disk_files_found": len(disk_files),
+        "disk_files_exact_case": len(disk_files),
+        "max_value": max(value for row in rows for value in row[4:]),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -8960,6 +9247,92 @@ def render_tactic_start_info_schema(tactic_start_infos, provenance, csv_text, st
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_titan_list_csv(titan_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TITAN_LIST_CSV_COLUMNS)
+    for row in titan_lists:
+        writer.writerow([str(row[0]), str(row[0])] + [str(value) for value in row[1:]])
+    return stream.getvalue()
+
+
+def render_titan_list_schema(titan_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TITAN_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "titan list rows from the fixed CN2025 client (LXJ-640)",
+        "asset_path": TITAN_LIST_TABLE_PATH,
+        "csv": "Assets/Data/TitanList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TITAN_LIST_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_columns": TITAN_LIST_SOURCE_COLUMNS,
+        "source_lines": TITAN_LIST_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "header_line": TITAN_LIST_HEADER,
+                          "data_lines": TITAN_LIST_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": TITAN_LIST_SOURCE_COLUMNS,
+                          "hash_columns": [4, 35, 66],
+                          "integer_blocks": [[5, 34], [36, 65], [67, 96]],
+                          "encoding": TITAN_LIST_ENCODING,
+                          "decode_mode": TITAN_LIST_MODE},
+        "rows": len(titan_lists),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "entry_id_distinct": stats["entry_id_distinct"],
+        "display_name_distinct": stats["name_distinct"],
+        "display_name_length_range": [stats["name_length_min"], stats["name_length_max"]],
+        "chx_name": stats["chx_name"],
+        "mod_name": stats["mod_name"],
+        "block_width": TITAN_LIST_BLOCK_WIDTH,
+        "block_count": TITAN_LIST_BLOCK_COUNT,
+        "block_distinct_counts": stats["block_distinct"],
+        "block1_all_zero_entry_ids": stats["block1_all_zero_ids"],
+        "block_le_counts": stats["block_le_counts"],
+        "block2_block3_equal_on_lead_positions": stats["block2_block3_lead_equal"],
+        "block2_block3_equal_cells": stats["block2_block3_equal_cells"],
+        "model_files_disk_check": {
+            "directory": "study extracted/Titan",
+            "files": stats["disk_files"],
+            "found": stats["disk_files_found"],
+            "exact_case": stats["disk_files_exact_case"],
+        },
+        "anchor_entry_ids": sorted(TITAN_LIST_ANCHORS),
+        "note": ("TitanList.bin is a CMHFile version_base 20040308 record decoded with the "
+                 "simple transform (6223 B -> 6209 B, strict CP949): 21 lines (a header line "
+                 "'20' plus 20 data lines) x 97 tab-separated tokens, CRLF x 20, no trailing "
+                 "newline. Column 0 is EntryId (= the row name, 1..20), column 1 is the Korean "
+                 "DisplayName, column 2 is the constant model file titan_b.chx, column 3 is "
+                 "the constant mod file t_bone_h01_lod2.mod, columns 4/35/66 are literal '#' "
+                 "separators and columns 5..34, 36..65 and 67..96 are 90 literal integers in 3 "
+                 "consecutive 30-column blocks (block 1 = Value1..Value30, block 2 = "
+                 "Value31..Value60, block 3 = Value61..Value90). The meaning of Value1..Value90 "
+                 "and any consumer are NOT proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, "
+                     "files <= 8 MiB) for TitanList / titan_b.chx / t_bone_h01_lod2.mod "
+                     "returned 0 hits; no consumer was found. Both model files exist under "
+                     "study extracted/Titan with exact case (titan_b.chx 30370 B, "
+                     "t_bone_h01_lod2.mod 3148 B)."),
+            "hits": 0,
+            "files_scanned": TITAN_LIST_XREF_FILES,
+            "bytes_scanned": TITAN_LIST_XREF_BYTES,
+            "model_files_found": "2/2",
+            "model_files_exact_case": "2/2",
+        },
+        "fields": fields,
+        "candidate_columns": {key: note for key, note in TITAN_LIST_CANDIDATE_NOTES},
+        "uninterpreted_columns": list(range(5, 35)) + list(range(36, 66)) +
+                                 list(range(67, 97)),
+        "not_interpreted": list(TITAN_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9009,7 +9382,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     avatar_equip_provenance, avatar_equip_csv_text,
                     avatar_equip_schema_text, tactic_start_infos,
                     tactic_start_info_provenance, tactic_start_info_csv_text,
-                    tactic_start_info_schema_text):
+                    tactic_start_info_schema_text, titan_lists, titan_list_provenance,
+                    titan_list_csv_text, titan_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -9027,7 +9401,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
                   "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
-                  "(LXJ-638), tactic start info rows (LXJ-639)"),
+                  "(LXJ-638), tactic start info rows (LXJ-639) and titan list rows (LXJ-640)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -9700,6 +10074,24 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "are NOT proven and the table is not consumed by gameplay."),
             "provenance": tactic_start_info_provenance,
         },
+        "titan_list": {
+            "asset_path": TITAN_LIST_TABLE_PATH,
+            "csv": "Assets/Data/TitanList.csv",
+            "csv_sha256": sha256_bytes(titan_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/titan_list_schema.json",
+            "schema_sha256": sha256_bytes(titan_list_schema_text.encode("utf-8")),
+            "columns": list(TITAN_LIST_CSV_COLUMNS),
+            "rows": len(titan_lists),
+            "source_columns": TITAN_LIST_SOURCE_COLUMNS,
+            "candidate_columns": [key for key, _note in TITAN_LIST_CANDIDATE_NOTES],
+            "note": ("EntryId + DisplayName + ChxName + ModName + Value1..Value90 expose all 97 "
+                     "source columns of TitanList.bin (simple decode, 6223 B -> 6209 B, strict "
+                     "CP949, 21 lines = header plus 20 rows x 97 tab tokens, CRLF x 20 with no "
+                     "trailing newline; row name = decimal EntryId 1..20, columns 4/35/66 are "
+                     "literal '#' separators). The meaning of Value1..Value90 and any consumer "
+                     "are NOT proven and the table is not consumed by gameplay."),
+            "provenance": titan_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -9863,6 +10255,10 @@ def build_outputs():
     tactic_start_info_schema_text = render_tactic_start_info_schema(
         tactic_start_infos, tactic_start_info_provenance, tactic_start_info_csv_text,
         tactic_start_info_stats)
+    titan_lists, titan_list_provenance, titan_list_stats = load_titan_list()
+    titan_list_csv_text = render_titan_list_csv(titan_lists)
+    titan_list_schema_text = render_titan_list_schema(
+        titan_lists, titan_list_provenance, titan_list_csv_text, titan_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9915,7 +10311,9 @@ def build_outputs():
                                avatar_equip_provenance, avatar_equip_csv_text,
                                avatar_equip_schema_text, tactic_start_infos,
                                tactic_start_info_provenance, tactic_start_info_csv_text,
-                               tactic_start_info_schema_text)
+                               tactic_start_info_schema_text, titan_lists,
+                               titan_list_provenance, titan_list_csv_text,
+                               titan_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -9983,6 +10381,8 @@ def build_outputs():
         AVATAR_EQUIP_SCHEMA_PATH: avatar_equip_schema_text,
         TACTIC_START_INFO_CSV: tactic_start_info_csv_text,
         TACTIC_START_INFO_SCHEMA_PATH: tactic_start_info_schema_text,
+        TITAN_LIST_CSV: titan_list_csv_text,
+        TITAN_LIST_SCHEMA_PATH: titan_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9991,7 +10391,8 @@ def build_outputs():
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-            pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, manifest)
+            pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10001,7 +10402,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                avatar_equips, tactic_start_infos):
+                avatar_equips, tactic_start_infos, titan_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -10014,6 +10415,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
+            " titan_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -10024,7 +10426,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
-               len(tactic_start_infos)))
+               len(tactic_start_infos), len(titan_lists)))
 
 
 def write_outputs(outputs):
@@ -10043,7 +10445,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
-                  tactic_start_infos):
+                  tactic_start_infos, titan_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -10384,6 +10786,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                      for value, count in TACTIC_START_INFO_VALUE5_COUNTS),
             len(set(row[6] for row in tactic_start_infos)),
             TACTIC_START_INFO_ROWS, TACTIC_START_INFO_ROWS))
+    tlist_equal_cells = sum(1 for row in titan_lists for column in range(30)
+                            if row[34 + column] == row[64 + column])
+    log("TitanList : %d rows, EntryId %d..%d, %d names, chx %s, mod %s, Value 3x30, max %d, "
+        "block1 all-zero rows %s, block2==block3 lead %s, block2==block3 equal cells %d/600, "
+        "model files 2/2 (exact case 2/2)" % (
+            len(titan_lists), titan_lists[0][0], titan_lists[-1][0],
+            len(set(row[1] for row in titan_lists)), TITAN_LIST_CHX_NAME, TITAN_LIST_MOD_NAME,
+            max(value for row in titan_lists for value in row[4:]),
+            ",".join(str(row[0]) for row in titan_lists
+                     if all(value == 0 for value in row[4:34])),
+            "/".join(str(int(all(row[34 + column] == row[64 + column] for row in titan_lists)))
+                     for column in range(6)),
+            tlist_equal_cells))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -10391,7 +10806,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                    avatar_equips, tactic_start_infos))
+                    avatar_equips, tactic_start_infos, titan_lists))
     return 0
 
 
@@ -11191,6 +11606,30 @@ def import_tactic_start_info_table():
     return 0
 
 
+def import_titan_list_table():
+    struct = unreal.LXJTitanListRow.static_struct()
+    row_names, error = _fill_table(TITAN_LIST_TABLE_NAME, TITAN_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TITAN_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TITAN_LIST_TABLE_PATH, len(row_names), TITAN_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "4", "13", "20"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (TITAN_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TITAN_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -11199,7 +11638,8 @@ def main(argv):
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, _manifest) = build_outputs()
+     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -11209,7 +11649,8 @@ def main(argv):
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos)
+                             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
+                             titan_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -11218,7 +11659,8 @@ def main(argv):
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                    pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos))
+                    pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
+                    titan_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -11235,8 +11677,8 @@ def main(argv):
                 SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
                 SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
                 PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
-                TACTIC_START_INFO_TABLE_PATH)[:-1]),
-               TACTIC_START_INFO_TABLE_PATH))
+                TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH)[:-1]),
+               TITAN_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -11334,7 +11776,10 @@ def main(argv):
     code = import_avatar_equip_table()
     if code:
         return code
-    return import_tactic_start_info_table()
+    code = import_tactic_start_info_table()
+    if code:
+        return code
+    return import_titan_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

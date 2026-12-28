@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
+  "status": "in_progress",
   "phase": "data_tables: all 33 authoritative tables wired (latest LXJ-639 tacticstartinfo.bin -> DT_TacticStartInfo, 17 rows x 20 columns); next round picks the next candidate table",
   "last_completed": {
     "id": "LXJ-639",
@@ -11,7 +11,11 @@
     "summary": "接入第三十三张权威表 client/Resource/tacticstartinfo.bin -> DT_TacticStartInfo（17 行 x 20 列字面整数/韩文文本/文件名：TacticId 2000..2016、DisplayName、MemberCount 3:7/4:2/5:2/6:3/7:3、Value3 恒 8000、Value4 14 值、Value5 10:13/100:1/200:3、StartEffect jin01..jin17、TacticIdCopy==TacticId、PosX1..PosY6，6 锚点行）；工具管线 + C++ 只读层 + 2 测试（89/89）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (tactic_start_info_rows=17)；uepy 33/33 PASS incl. DT_TacticStartInfo rows=17；run_tests completed=89 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-640",
+    "file": "Docs/tasks/LXJ-640-titan-list.md",
+    "objective": "把权威表 client/Resource/TitanList.bin（base 20040308，simple，strict CP949，6223 B -> 6209 B，21 行 = 头行 20 + 20 数据行 x 97 token，CRLF x 20 无尾换行）接入：Assets/Data/TitanList.csv + titan_list_schema.json + manifest，导入 UDataTable /Game/Data/DT_TitanList（FLXJTitanListRow，20 行，行名 = 十进制 EntryId 1..20，EntryId + DisplayName + ChxName + ModName + Value1..Value90 全部字面值），只读 C++ LXJTitanLists::All()/FindByEntryId(int32)，两个自动化测试，并跑 --check / uepy 导入 / run_tests / log_scan / preflight。列语义与消费方未证，只登记 not_interpreted，不接玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-639 已完成（33 张权威表接入，测试 89/89，第 681 节）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TitanList.bin 或 TowerOfHonorInfo.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。最新重启窗口：最近 close 04:12:41 / 05:00:03（--status：60 分钟内 2 次）→ 再 close 一次仍可，下次解锁 05:12:41（py Tools/editor_restart.py --status 先查）。"
+  "owner_instruction": "当前进行中任务 LXJ-640（data_tables：TitanList.bin -> DT_TitanList）。只做权威表数据层，不改原型玩法数值/关卡/HUD；新增 USTRUCT FLXJTitanListRow 需关编辑器重编，最近 60 分钟只有 1 次 close（05:00:03）→ 直接可以关（限流 3 次，见 L174）。改 C++ 注释全部保持 ASCII（韩文字面量用 UCN 转义）。"
 }
