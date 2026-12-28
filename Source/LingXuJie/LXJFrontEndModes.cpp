@@ -640,9 +640,9 @@ namespace
 	// families in the research copy of Motion.h (290/294/298/302 and 37/42/2/40) show that the
 	// five standpoints are, in compact roster order (matching the five reference list rows):
 	//   seat0 row1 left-far stool   -> m290/w290 (+90) upright sit, one arm reaching to the table
-	//   seat1 row2 left-near stool  -> m294/w294 (+30) elbows out, hands hanging, facing camera
+//   seat1 row2 left-near stool  -> m294/w294 (+10) elbows out, hands hanging, facing camera turned ~20deg screen-right (LXJ-605)
 	//   seat2 row3 right-near stool -> m298/w298 (+180) sit with one hand on the table (owner confirmed)
-	//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool
+//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605)
 	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
 	//                                 shot has him standing in front of the big pillar)
 	//   seat4 row5 centre aisle     -> m037/w037 (0) cross-legged floor sit (owner confirmed)
@@ -656,18 +656,18 @@ namespace
 	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m037/w037 bottoms out
 	// at 1.046 m / 1.067 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
-		{ FVector(1956.f, -1859.f, 0.f), FVector(2120.f, -1750.f, 0.f), 50.85f, false, false,
+		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
 		{ FVector(2079.f, -1707.f, 0.f), FVector(1920.f, -1013.f, 420.f), 50.85f, true, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 10.f, 10.f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
 		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem302.SeatedMalem302"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew302.SeatedFemalew302"), 246.f, 0.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew302.SeatedFemalew302"), 271.f, 25.f },
 		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
