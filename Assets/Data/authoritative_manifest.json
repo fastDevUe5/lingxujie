@@ -346,7 +346,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616) and cash shop items (LXJ-617) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617) and titan upgrade chains (LXJ-618) from the fixed CN2025 client",
  "skill_tree": {
   "asset_path": "/Game/Data/DT_SkillTree",
   "columns": [
@@ -472,5 +472,52 @@
   "schema_sha256": "9548791f7ea7fb2c168ac09e99751ebbcb2c34960547cb9335bebcbdfab751f7",
   "value_max": 600000,
   "value_min": 5
+ },
+ "titan_upgrade_info": {
+  "asset_path": "/Game/Data/DT_TitanUpgradeInfo",
+  "chains": 20,
+  "columns": [
+   "Name",
+   "UpgradeId",
+   "NextItemId",
+   "UpgradeCost",
+   "MaterialCount",
+   "Material1Id",
+   "Material1Qty",
+   "Material2Id",
+   "Material2Qty",
+   "Material3Id",
+   "Material3Qty",
+   "Material4Id",
+   "Material4Qty"
+  ],
+  "csv": "Assets/Data/TitanUpgradeInfo.csv",
+  "csv_sha256": "1c662b874b01275a5d2c78ee50a60ec1005edb5b9ab0b981c183f1982c47bb9d",
+  "note": "UpgradeId/NextItemId/UpgradeCost/MaterialCount/Material1..4Id/Qty are the client's literal TitanUpgradeInfo.bin 12 tab fields (strict UTF-8, 55 rows, no header); NextItemId==0 marks the 20 terminal rows; the 55 rows form 20 chains (15 of length 3, 5 of length 2) whose roots equal the 20 distinct third-column ids of TitanPartsKind.bin; all 8 material ids (64220..64227) resolve in DT_Item; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "cross_reference": {
+    "column_index_0_based": 2,
+    "decoded_bytes": 1378,
+    "decoded_sha256": "522ae79940eb28cae659c75013db2583ae8120b241d13710a17442c78e648757",
+    "distinct": 20,
+    "encoding": "utf-8",
+    "equals_upgrade_roots": true,
+    "rows": 92,
+    "source": "Resource/TitanPartsKind.bin",
+    "source_sha256": "83f78427de529e5e040308790f22015d7ce6cf0d56700365a01ba779518439b6",
+    "version_base": 20040308
+   },
+   "decoded_bytes": 2305,
+   "decoded_sha256": "a05fed0a6d29498b491af1cb12a34627848d6597313ca2d18d94d49b013e1832",
+   "encoding": "utf-8",
+   "source": "Resource/TitanUpgradeInfo.bin",
+   "source_sha256": "9a03c29f6471b400130130f8be6833224c44456e10eb184134e17b59a8f661a2",
+   "version_base": 20040308
+  },
+  "rows": 55,
+  "schema": "Assets/Data/titan_upgrade_info_schema.json",
+  "schema_sha256": "d22772f1f1b1a175c36f10b164daffc7a4563842ccbb3d329c82826070c3935e",
+  "upgrade_id_max": 64413,
+  "upgrade_id_min": 55916
  }
 }

@@ -2364,5 +2364,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L170",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "close 报 still running 时不要立刻编译：编辑器仍持有 DLL，UBT 会 LNK1104",
+    "evidence": "LXJ-618: editor_restart.py --action close 输出 sent WM_CLOSE pid 7264 (posted=True) 然后 90s still running；紧接 build_all.sh --skip-level 链接失败 LINK : fatal error LNK1104: 无法打开文件 Binaries\\\\Win64\\\\UnrealEditor-LingXuJie.dll；EditorGuard check healthy、Status windows none、进程内仅主窗口与内容浏览器无模态框；改用 Tools\\\\CloseEditor.ps1 -TimeoutSeconds 45 得 editor: closed 后 build 输出 Result: Succeeded，重启/导入/测试 47/47 全过",
+    "rule": "close 输出仍有 still running / still running 行时就视为编辑器未退出，不许立刻跑 UBT；先等进程退出或用 Tools\\\\CloseEditor.ps1 -TimeoutSeconds 45 直到输出 editor: closed 再编译",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools\\\\CloseEditor.ps1 -TimeoutSeconds 45 -> editor: closed",
+    "repro": "bash Tools/build_all.sh --skip-level -> Result: Succeeded",
+    "second_check": "bash Tools/run_tests.sh -> completed=47 failed=0 / ALL TESTS PASSED",
+    "evidence_level": "reproduced",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

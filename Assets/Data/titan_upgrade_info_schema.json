@@ -1,0 +1,263 @@
+{
+ "asset_path": "/Game/Data/DT_TitanUpgradeInfo",
+ "chain_length_histogram": {
+  "2": 5,
+  "3": 15
+ },
+ "chains": [
+  [
+   55916,
+   55917,
+   55918
+  ],
+  [
+   64362,
+   64363,
+   64364
+  ],
+  [
+   64365,
+   64366,
+   64367
+  ],
+  [
+   64368,
+   64369
+  ],
+  [
+   64370,
+   64371,
+   64372
+  ],
+  [
+   64373,
+   64374,
+   64375
+  ],
+  [
+   64376,
+   64377,
+   64378
+  ],
+  [
+   64379,
+   64380
+  ],
+  [
+   64381,
+   64382,
+   64383
+  ],
+  [
+   64384,
+   64385,
+   64386
+  ],
+  [
+   64387,
+   64388,
+   64389
+  ],
+  [
+   64390,
+   64391
+  ],
+  [
+   64392,
+   64393,
+   64394
+  ],
+  [
+   64395,
+   64396,
+   64397
+  ],
+  [
+   64398,
+   64399,
+   64400
+  ],
+  [
+   64401,
+   64402
+  ],
+  [
+   64403,
+   64404,
+   64405
+  ],
+  [
+   64406,
+   64407,
+   64408
+  ],
+  [
+   64409,
+   64410,
+   64411
+  ],
+  [
+   64412,
+   64413
+  ]
+ ],
+ "cost_histogram": {
+  "0": 20,
+  "100000": 5,
+  "150000": 5,
+  "200000": 5,
+  "250000": 5,
+  "300000": 5,
+  "350000": 5,
+  "50000": 5
+ },
+ "csv": "Assets/Data/TitanUpgradeInfo.csv",
+ "csv_columns": [
+  "Name",
+  "UpgradeId",
+  "NextItemId",
+  "UpgradeCost",
+  "MaterialCount",
+  "Material1Id",
+  "Material1Qty",
+  "Material2Id",
+  "Material2Qty",
+  "Material3Id",
+  "Material3Qty",
+  "Material4Id",
+  "Material4Qty"
+ ],
+ "csv_sha256": "1c662b874b01275a5d2c78ee50a60ec1005edb5b9ab0b981c183f1982c47bb9d",
+ "fields": {
+  "Material1Id": {
+   "column": "line field 4",
+   "evidence": "measured",
+   "note": "first material item id; 8 distinct ids 64220..64227, all 8 resolve in ItemList.bin; terminal rows leave the field empty (normalized to 0)"
+  },
+  "Material1Qty": {
+   "column": "line field 5",
+   "evidence": "measured",
+   "note": "quantity for Material1Id; 1..7, each value on exactly 5 rows; equal to the other three quantities on every non-terminal row; empty (0) on terminal rows"
+  },
+  "Material2Id": {
+   "column": "line field 6",
+   "evidence": "measured",
+   "note": "second material item id; the row material set is one of two groups: 64220..64223 on 7 rows, 64224..64227 on 28 rows"
+  },
+  "Material2Qty": {
+   "column": "line field 7",
+   "evidence": "measured",
+   "note": "quantity for Material2Id; equals Material1Qty on every non-terminal row"
+  },
+  "Material3Id": {
+   "column": "line field 8",
+   "evidence": "measured",
+   "note": "third material item id; see Material1Id"
+  },
+  "Material3Qty": {
+   "column": "line field 9",
+   "evidence": "measured",
+   "note": "quantity for Material3Id; equals Material1Qty on every non-terminal row"
+  },
+  "Material4Id": {
+   "column": "line field 10",
+   "evidence": "measured",
+   "note": "fourth material item id; see Material1Id"
+  },
+  "Material4Qty": {
+   "column": "line field 11",
+   "evidence": "measured",
+   "note": "quantity for Material4Id; equals Material1Qty on every non-terminal row"
+  },
+  "MaterialCount": {
+   "column": "line field 3",
+   "evidence": "measured",
+   "note": "4 on all 35 non-terminal rows, 0 on the 20 terminal rows"
+  },
+  "NextItemId": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "0 on the 20 terminal rows; otherwise one of the 55 UpgradeId values (35 rows, no missing target, no node has two predecessors); following it from the 20 roots visits all 55 rows exactly once in 20 chains (15 of length 3, 5 of length 2)"
+  },
+  "UpgradeCost": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "0 on terminal rows; nonzero on all 35 non-terminal rows: 50000..350000 in steps of 50000, each value on exactly 5 rows"
+  },
+  "UpgradeId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique per row (55 distinct, 55916..64413; source order is not sorted: 64362 follows 55918); all 20 chain roots appear here; 9/55 values resolve in ItemList.bin"
+  }
+ },
+ "material_refs_resolved": 140,
+ "material_refs_total": 140,
+ "material_sets": [
+  {
+   "materials": [
+    64220,
+    64221,
+    64222,
+    64223
+   ],
+   "rows": 7
+  },
+  {
+   "materials": [
+    64224,
+    64225,
+    64226,
+    64227
+   ],
+   "rows": 28
+  }
+ ],
+ "next_item_id_item_rows": 5,
+ "nonterminal_rows": 35,
+ "not_interpreted": [
+  "why UpgradeCost/MaterialQty have no per-step progression rule (the base cost is chosen per chain root, k*50000 with k=1..7) is not stated in the source",
+  "the runtime meaning of an upgrade, the currency unit of UpgradeCost and which of the 8 materials unlock which feature are not stated in the source",
+  "no decompiled source or client binary reference to TitanUpgradeInfo was found (lunaref scan: 0 hits), so no consumer is wired to this table",
+  "46/55 UpgradeId values and 30/35 NextItemId values do not resolve in ItemList.bin; they are kept as literal integers"
+ ],
+ "provenance": {
+  "cross_reference": {
+   "column_index_0_based": 2,
+   "decoded_bytes": 1378,
+   "decoded_sha256": "522ae79940eb28cae659c75013db2583ae8120b241d13710a17442c78e648757",
+   "distinct": 20,
+   "encoding": "utf-8",
+   "equals_upgrade_roots": true,
+   "rows": 92,
+   "source": "Resource/TitanPartsKind.bin",
+   "source_sha256": "83f78427de529e5e040308790f22015d7ce6cf0d56700365a01ba779518439b6",
+   "version_base": 20040308
+  },
+  "decoded_bytes": 2305,
+  "decoded_sha256": "a05fed0a6d29498b491af1cb12a34627848d6597313ca2d18d94d49b013e1832",
+  "encoding": "utf-8",
+  "source": "Resource/TitanUpgradeInfo.bin",
+  "source_sha256": "9a03c29f6471b400130130f8be6833224c44456e10eb184134e17b59a8f661a2",
+  "version_base": 20040308
+ },
+ "qty_histogram": {
+  "1": 5,
+  "2": 5,
+  "3": 5,
+  "4": 5,
+  "5": 5,
+  "6": 5,
+  "7": 5
+ },
+ "row_name": "decimal UpgradeId",
+ "rows": 55,
+ "schema_version": 1,
+ "scope": "titan upgrade chains from the fixed CN2025 client (LXJ-618)",
+ "source_fields": 12,
+ "source_lines": 55,
+ "terminal_rows": 20,
+ "upgrade_id_item_rows": 9,
+ "upgrade_id_max": 64413,
+ "upgrade_id_min": 55916,
+ "upgrade_roots_equal_titan_parts_kind_column_2": true
+}

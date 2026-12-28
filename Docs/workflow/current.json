@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: DealCashItem_N.bin -> DT_DealCashItem (368 rows: 11 tabs, CashID/pos/ItemIdx/Count/NameLine1/NameLine2/CashPrice/CouponPrice/OriginalPrice/BuyRight/LimitKind/LimitCount)",
+  "status": "in_progress",
+  "phase": "data_tables: TitanUpgradeInfo.bin -> DT_TitanUpgradeInfo (55 rows: source item -> next item -> cost -> material count + 4 (material,qty) pairs; 20 upgrade chains, 8 materials)",
   "last_completed": {
     "id": "LXJ-617",
     "file": "Docs/tasks/LXJ-617-deal-cash-item.md",
@@ -11,7 +11,11 @@
     "summary": "接入第十一张权威表 Resource/DealCashItem_N.bin（CMHFile base 20230131，AES-256-ECB zero key，解码 25320 B，严格 GBK，402 行：1 行注释表头 + 11 个 #TAB/#CASHITEM/#TAB_END 区块，368 条 #CASHITEM 每条 13 字段）-> Assets/Data/DealCashItem.csv + deal_cash_item_schema.json（14 列证据 + 11 tab 明细 + 关系计数 + not_interpreted）+ /Game/Data/DT_DealCashItem（368 行，FLXJDealCashItemRow 14 字段）；新增只读 LXJDealCashItems::All()/FindByCashId()/FindByTabAndPos()；368/368 ItemIdx 命中 ItemList（315 个不同）；无消费方源码，pos/BuyRight/LimitKind/星号语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 45/45（新增 LingXuJie.DealCashItem.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> DealCashItem : 368 rows, CashID 150461010..261139001, tabs 11, ItemIdx refs 368/368 (distinct 315)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... skill_tree_rows=30 deal_cash_item_rows=368；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 十一段 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_DealCashItem rows=368）；bash Tools/run_tests.sh -> completed=45 failed=0 ALL TESTS PASSED（LingXuJie.DealCashItem.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-618",
+    "file": "Docs/tasks/LXJ-618-titan-upgrade-info.md",
+    "objective": "把 TitanUpgradeInfo.bin 解码冻结为 Assets/Data/TitanUpgradeInfo.csv + titan_upgrade_info_schema.json 并导入 /Game/Data/DT_TitanUpgradeInfo（55 行，FLXJTitanUpgradeRow，只读 LXJTitanUpgrades::All/FindByUpgradeId/FindByNextItemId，2 条测试）"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（18:47 重启，MCP 18:47:24 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟；本轮只做权威表数据层（DealCashItem_N.bin -> DT_DealCashItem），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（18:47 重启，MCP 18:47:24 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟：LXJ-618 的关闭窗口 19:46:43 后开；本轮只做权威表数据层（TitanUpgradeInfo.bin -> DT_TitanUpgradeInfo），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }
