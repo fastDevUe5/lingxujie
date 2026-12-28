@@ -19615,3 +19615,44 @@ bash Tools/run_tests.sh
 - `data_tables`：`SkillList.bin`（1907 行 × 151 列 GBK）先证列语义再接技能；先找读取方证据或更强的数值规律。
 - 原型怪物接入客户端模型/技能/特效（`MonsterId`/`ChxName`/`Skill1/Skill2`/`.beff` 已进表，`DT_MonsterInMap` 已可读）需另开卡。
 - `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。
+
+## 653. LXJ-611 完成：SkillList.bin -> DT_Skill（1907 行 × 151 列；5 列有证据，测试 33/33）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-611-skill-table.md`（data_tables，基线 `9644edb`）；报告 `Docs/reports/LXJ-611-skill-table.md`。
+- 源：固定 CN2025 客户端 `client/Resource/SkillList.bin`（version base `20230131`，AES-256-ECB 零密钥；源 779,774 B sha256 `706c6e79…5ef1c9c0c`；解码 779,755 B sha256 `a7b123a5…14a5d40b04`），严格 GBK（UTF-8 不可解），**1907 行 × 151 列**（每行 151 个 `\t` 字段，无表头、末尾无换行），SkillId 唯一 `1..16005`，源行序不严格升序（输出按 SkillId 升序）。名称 1433 个不同，304 行以字面 `?` 开头（原样保留，如 10800 `?????`），886 行是 `.MOD` 动作名（如 `L001_1.MOD`）；无逗号/引号/换行。
+- 工具：`Tools/authoritative_tables.py` 新增 `SKILL_*` 常量、`load_skills()`（严格 GBK + 1907×151 断言 + id 唯一/名非空/范围/重名/问号名/`.beff` 计数断言 + 151 列台账 + 按 id 排序）、`render_skill_csv`、`render_skill_schema`、`import_skill_table()`；`render_manifest` 加 `skills` 段；`build_outputs` 返回 8 元组；`status_line` 末段 ` skill_rows=1907`；`check_outputs` 加 `SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280`；`main` 接入五表。既有四表输出不变。
+- 数据：`Assets/Data/Skill.csv`（表头 `Name,SkillId,DisplayName,EffectScript1,EffectScript2,EffectScript3`，行名=十进制 SkillId，1907 行，88,069 B，sha256 `b1ef3049…0eeaaabc`）、`Assets/Data/skill_schema.json`（151 列台账 + 候选列说明 + 源/解码 sha256，19,382 B，sha256 `8f3e0d49…b9d0f0c5`）、`Assets/Data/authoritative_manifest.json` 的 `skills` 段。资产 `/Game/Data/DT_Skill`（`Content/Data/DT_Skill.uasset` 401,579 B，不在 git，由 `uepy.sh` 重建）。
+- C++：新增 `Source/LingXuJie/LXJSkillTable.h`（`FLXJSkillRow : public FTableRowBase`：`int32 SkillId` + `FString DisplayName/EffectScript1/EffectScript2/EffectScript3`，`UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Skills")`）、`Source/LingXuJie/LXJSkills.h/.cpp`（`FLXJSkillDef` + `LXJSkills::All()`/`FindSkill(int32)`，weak cache 懒加载 `/Game/Data/DT_Skill.DT_Skill`，缺表只报一次 `LogTemp Error` 并返回空集/`nullptr`；匿名命名空间用 `MakeSkillDef`/`BuildSkillCatalog`/`SkillCatalog`/`GetSkillTable`，避开 LXJ-610 的 unity build 同名坑 L168）、`Source/LingXuJie/Private/Tests/LXJSkillTests.cpp`（`LingXuJie.Skill.Table`：1907 行 + 8 锚点行逐字段 + 全表行名=十进制 SkillId；`LingXuJie.Skill.Reader`：`All().Num()==1907`、`FindSkill(1001)` 风雷破 / `FindSkill(1)` / `FindSkill(10800)`、`FindSkill(0/999999)==nullptr`）。
+- 列证据（只有这 5 列进 CSV/资产）：col0 `SkillId`（`measured`，1907 唯一 `1..16005`；`MonsterList` 非零 col44/45 共 572 个引用全部命中、`JobSkillList` 84/84 命中、`skillTree` 非零 60/60 命中）；col1 `DisplayName`（`measured`，GBK 原文）；col24/25/28 `EffectScript1/2/3`（`named`，值全是 `.beff` 文件名：305 行 63 个不同 / 1655 行 1001 个不同 / 280 行 18 个不同；无效果写 `0`（col24 1602、col25 252、col28 1627），不是 `-1`；字段角色未证；1081 个不同 `.beff` 中客户端 `client/Resource/EffectScript`（3267 文件）命中 970、缺 111）。**其余 146 列只进台账/候选说明，不进 CSV、不接玩法**：台账状态计数 interpreted 5 / candidate_growth_value 72 / uninterpreted 60 / candidate_growth_block 6 / candidate_range 4 / candidate_group 2 / candidate_level 1 / candidate_flag 1；候选包括 col3（100 个不同值 1..100，候选等级）、col8/17/23/29/55、六组「类型号 + 12 列成长数组」col69/82/95/108/121/134 及其后 12 列、col148/149。
+- 未改原型玩法数值/冷却/范围/快捷键、关卡、HUD、地图生成。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21)
+# SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
+
+bash Tools/run_tests.sh
+# completed=33 failed=0 / ALL TESTS PASSED
+```
+
+- 类布局变化（新 `FLXJSkillRow` USTRUCT）走真实链接：16:01 `py Tools/editor_restart.py --action close` 被 60 分钟 3 次限额拒绝（记录 15:04:09 LXJ-608、15:35:44 LXJ-609、15:51:44 LXJ-610）；等到 16:04:15 窗口过期后 close 成功（`recorded close: LXJ-611 class layout...`）→ `bash Tools/build_all.sh --skip-level` `Result: Succeeded`（`module: 16:04:39`，16:04:40 Done）→ `EditorGuard.ps1 -Action restart`（MCP 8000 16:05:01 就绪）+ `SetupLayout.ps1` → `uepy.sh` 五条 PASS → `run_tests.sh` `completed=33 failed=0`、`[16:06:14] ALL TESTS PASSED`（新增两条均 Success：`LingXuJie.Skill.Table`/`LingXuJie.Skill.Reader`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: 0 workflow problem(s)` + `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- 证据覆盖：容器解码（base 20230131 零键）+ 1907×151 严格 GBK 断言 + 151 列台账（distinct/非零/状态）+ 三列 `.beff` 计数与 970/1081 客户端文件存在性 + 名称/ID 断言 + 与 MonsterList/JobSkillList/skillTree 的外键交叉 + `DT_Skill` 资产 1907 行与 8 锚点行逐字段 + `LXJSkills` 读表/查找。盲区：数值列真实语义无客户端源码/文档证明（只作 `candidate_*`）；`skillTree` 与 col149、`SkillOptionList` 与 10800..10826 的关系未证；111 个 `.beff` 在资源目录找不到同名文件原因未查明；原型技能数值/冷却/范围/快捷键仍未读表；未 Shipping 打包、未 PIE 截图（本卡无视觉改动）。
+
+### 下一步
+
+- `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27 行、`JobSkillList.bin` 2×44、`Jobskill.bin` 13×14、`SkillAreaList.bin` 3 行、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系待证。
+- 玩法接入：把 `DT_Skill`（名称/`.beff`）与 `DT_Item`（价格/类型/模型下标）接到原型 HUD/技能栏/装备（需另开卡，先立证据）。
+- `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。

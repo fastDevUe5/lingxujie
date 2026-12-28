@@ -2,24 +2,28 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: SkillList -> DT_Skill (1907 rows x 151 cols, evidence-backed columns only)",
+  "status": "done",
+  "phase": "data_tables: SkillList -> DT_Skill (1907 rows x 151 cols, 5 evidence-backed columns)",
   "last_completed": {
-    "id": "LXJ-610",
-    "file": "Docs/tasks/LXJ-610-monster-in-map-table.md",
-    "commit": "d9fadd1",
-    "summary": "接入第四张权威表 Client/MonsterInfoInMap.bin -> Assets/Data/MonsterInMap.csv + monster_in_map_schema.json + /Game/Data/DT_MonsterInMap（14 行，MapId/MapName 解码，RangeMin/RangeMax 标 inferred 未接玩法）；新增 FLXJMonsterInMapRow 与 LXJMonsterInMap::All()/FindMap(int32)；修 unity build 同名匿名函数冲突（L168）；未改原型数值/关卡/HUD；测试 31/31。",
-    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... monster_in_map_rows=14 且 MonsterInMap : 14 rows, MapId 2..70, RangeMin/Max 29..84；bash Tools/uepy.sh Tools/authoritative_tables.py -> 四条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_MonsterInMap rows=14）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=31 failed=0 ALL TESTS PASSED（新增 MonsterInMap.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-611",
     "file": "Docs/tasks/LXJ-611-skill-table.md",
-    "objective": "SkillList.bin -> Assets/Data/Skill.csv + skill_schema.json + /Game/Data/DT_Skill（FLXJSkillRow + LXJSkills::All()/FindSkill）；只暴露 SkillId/DisplayName/三列 .beff 引用，151 列台账全记录，不接玩法数值"
+    "commit": "fc6d991",
+    "summary": "接入第五张权威表 Resource/SkillList.bin -> Assets/Data/Skill.csv + skill_schema.json（151 列台账）+ /Game/Data/DT_Skill（1907 行，FLXJSkillRow）；新增 LXJSkills::All()/FindSkill(int32)；只消费 SkillId/DisplayName/三列 .beff 引用（源列 0/1/24/25/28），其余 146 列只登记、不接玩法；未改原型数值/关卡/HUD；测试 33/33。",
+    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907，SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280；bash Tools/uepy.sh Tools/authoritative_tables.py -> 五条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_Skill rows=1907）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=33 failed=0 ALL TESTS PASSED（新增 LingXuJie.Skill.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表（JobSkillList 2x44、SkillOptionList 27、Jobskill 13x14、skillTree 30x6、SkillAreaList 3、TitanList/TitanRule 等）按证据等级逐张评估是否可最小可验收口"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27 行）、JobSkillList.bin（2x44，#HWAKUNG/#GEUKMA 42 个 id）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、TitanRule.bin（14 行）等"
+    },
+    {
+      "scope": "data_tables",
+      "reason": "skillTree 与 SkillList col149、SkillOptionList 与 10800..10826 的关系未证，需要读取方证据"
+    },
+    {
+      "scope": "data_tables",
+      "reason": "SkillList 数值列（等级/范围/冷却/成长/伤害）语义未证，只在 skill_schema.json 的 candidate_* 台账里"
     },
     {
       "scope": "verification",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "第 4 轮进行中：LXJ-611 SkillList -> DT_Skill；不把未证明的数值列接入玩法；不改原型玩法数值/Canvas HUD/关卡/owner 存档。"
+  "owner_instruction": "编辑器运行中（16:05:01 重启后已套用 SetupLayout，MCP 8000 在线，pid 见 Status）；本轮只做权威表数据层（SkillList -> DT_Skill），未改原型玩法数值/冷却/范围/快捷键、Canvas HUD、关卡、owner 存档，未重烤 Shipping。"
 }
