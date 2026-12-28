@@ -1,0 +1,949 @@
+{
+ "asset_path": "/Game/Data/DT_PetMergeList",
+ "base_count": 19,
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "item_list_hits": "114/114",
+  "item_list_star_matches": "114/114",
+  "note": "Text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) for PetMergeList/PetMerge/petmergelist returned 0 hits; no consumer was found. Cross-checked against other decoded tables: ItemList.bin (18075 rows; all 114 TargetItemId values present; name star count equals the target grade 114/114), PetList.bin (138 rows; all 114 EntryId values present; GBK name base equals the ItemList name base 114/114; star count equals the source grade 114/114) and PetBuffList.bin (564 rows; all 114 EntryId values present).",
+  "pet_buff_list_entry_id_hits": "114/114",
+  "pet_list_entry_id_hits": "114/114",
+  "pet_list_name_base_matches": "114/114",
+  "pet_list_star_count_matches": "114/114"
+ },
+ "csv": "Assets/Data/PetMergeList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "SourceName",
+  "TargetItemId",
+  "TargetName",
+  "Value"
+ ],
+ "csv_sha256": "3b34d679fed324a511433a98643d92fe2ba9a87371a07bc337c9acada76bb670",
+ "entry_id_distinct": 114,
+ "entry_id_gaps": [
+  9,
+  11,
+  12,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111,
+  112,
+  113,
+  114,
+  115,
+  116,
+  117,
+  124,
+  131
+ ],
+ "entry_id_max": 137,
+ "entry_id_min": 3,
+ "fields": {
+  "EntryId": {
+   "column": "column 0 (also the row name)",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer 3..137 with gaps, 114 distinct values in ascending order (gaps: 9, 11, 12, 102..117, 124, 131); every value is a PetList.bin column 0 id (114/114 rows)"
+  },
+  "SourceName": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "strict CP949 Korean name in the form '<base>^s(<grade>\uc131)' on 114/114 rows (19 distinct bases x 6 source grades 1..6); the base equals the TargetName base and the source grade equals the PetList.bin star count on 114/114 rows; the '^s(...)' markup meaning is NOT interpreted"
+  },
+  "TargetItemId": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer 60713..62084, 114 distinct values; every value exists in ItemList.bin (114/114 rows) and the ItemList.bin name star count equals the TargetName grade on 114/114 rows"
+  },
+  "TargetName": {
+   "column": "column 3",
+   "evidence": "measured",
+   "note": "strict CP949 Korean name in the form '<base>^s(<grade>\uc131)' with grade == source grade + 1 on 114/114 rows (grades 2..7)"
+  },
+  "Value": {
+   "column": "column 4",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer in {5000, 6000, 7000, 8000, 9000}; determined by the source grade: 1->9000, 2->8000, 3->7000, 4->6000, 5->5000, 6->5000 (counts 38x5000 and 19x each other value); the runtime meaning (cost, rate or price) is NOT interpreted"
+  }
+ },
+ "grade_counts": {
+  "1": 19,
+  "2": 19,
+  "3": 19,
+  "4": 19,
+  "5": 19,
+  "6": 19
+ },
+ "item_list_hits": 114,
+ "item_list_star_matches": 114,
+ "not_interpreted": [
+  "the runtime meaning of Value (cost / rate / price) is not stated in the source; the mapping 'source grade -> Value' is measured literally and NOT explained",
+  "the meaning of the Korean '<base>^s(<grade>\uc131)' markup and the reason the table stores Korean base names while ItemList.bin / PetList.bin show GBK Chinese names is not explained",
+  "no decompiled source or client binary reference to PetMergeList was found (client + .scratch/lunaref_utf8 text scan of 5147 files / 2525423033 B: 0 hits for PetMergeList/PetMerge/petmergelist), so no consumer is wired to this table"
+ ],
+ "note": "PetMergeList.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (4558 B -> 4530 B, strict CP949; re-encode identical): 114 lines x 5 tab-separated tokens, CRLF x 113, no trailing newline, no header. Columns: EntryId (bare unsigned 3..137, 114 distinct, ascending), SourceName (Korean '<base>^s(<grade>\uc131)'), TargetItemId (bare unsigned 60713..62084, 114 distinct), TargetName ('<base>^s(<grade+1>\uc131)') and Value (9000/8000/7000/6000/5000 by source grade 1..6). The row name is the decimal EntryId. 19 bases x 6 grade transitions. The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "columns_per_line": 5,
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 4530,
+  "decoded_sha256": "e1a83240ae4d189a2d07cad7d9e602f44f006661dbd79e17987a0e89e7cf375b",
+  "encoding": "cp949",
+  "entry_id_range": [
+   3,
+   137
+  ],
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "row_name": "decimal EntryId",
+  "source": "Resource/PetMergeList.bin",
+  "source_lines": 114,
+  "source_sha256": "9c0de654b6f2c4925d20a2a72d7dc32568146fae47e6a08297bf89bb482d0b87",
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "decimal EntryId",
+ "rows": 114,
+ "rows_detail": [
+  {
+   "row": "3",
+   "source_name": "\ud64d\ub839^s(1\uc131)",
+   "target_item_id": 60713,
+   "target_name": "\ud64d\ub839^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "4",
+   "source_name": "\uc640\ub8e1^s(1\uc131)",
+   "target_item_id": 60714,
+   "target_name": "\uc640\ub8e1^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "5",
+   "source_name": "\ub8e8\ub8e8^s(1\uc131)",
+   "target_item_id": 60715,
+   "target_name": "\ub8e8\ub8e8^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "6",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(1\uc131)",
+   "target_item_id": 60716,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "7",
+   "source_name": "\uadc0\ub839^s(1\uc131)",
+   "target_item_id": 60717,
+   "target_name": "\uadc0\ub839^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "8",
+   "source_name": "\uc5b4\ub871\uc774^s(1\uc131)",
+   "target_item_id": 60718,
+   "target_name": "\uc5b4\ub871\uc774^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "10",
+   "source_name": "\ud47c\ud47c^s(1\uc131)",
+   "target_item_id": 60719,
+   "target_name": "\ud47c\ud47c^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "13",
+   "source_name": "\uc2e0\uc870^s(1\uc131)",
+   "target_item_id": 60720,
+   "target_name": "\uc2e0\uc870^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "14",
+   "source_name": "\ubbf8\uc720^s(1\uc131)",
+   "target_item_id": 60721,
+   "target_name": "\ubbf8\uc720^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "15",
+   "source_name": "\ub2d0\uc2a8^s(1\uc131)",
+   "target_item_id": 60722,
+   "target_name": "\ub2d0\uc2a8^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "16",
+   "source_name": "\ub9f9\ud638^s(1\uc131)",
+   "target_item_id": 60723,
+   "target_name": "\ub9f9\ud638^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "17",
+   "source_name": "\ub370\ubaac^s(1\uc131)",
+   "target_item_id": 60724,
+   "target_name": "\ub370\ubaac^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "18",
+   "source_name": "\ud64d\ub839^s(2\uc131)",
+   "target_item_id": 60725,
+   "target_name": "\ud64d\ub839^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "19",
+   "source_name": "\uc640\ub8e1^s(2\uc131)",
+   "target_item_id": 60726,
+   "target_name": "\uc640\ub8e1^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "20",
+   "source_name": "\ub8e8\ub8e8^s(2\uc131)",
+   "target_item_id": 60727,
+   "target_name": "\ub8e8\ub8e8^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "21",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(2\uc131)",
+   "target_item_id": 60728,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "22",
+   "source_name": "\uadc0\ub839^s(2\uc131)",
+   "target_item_id": 60729,
+   "target_name": "\uadc0\ub839^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "23",
+   "source_name": "\uc5b4\ub871\uc774^s(2\uc131)",
+   "target_item_id": 60730,
+   "target_name": "\uc5b4\ub871\uc774^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "24",
+   "source_name": "\ud47c\ud47c^s(2\uc131)",
+   "target_item_id": 60731,
+   "target_name": "\ud47c\ud47c^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "25",
+   "source_name": "\uc2e0\uc870^s(2\uc131)",
+   "target_item_id": 60732,
+   "target_name": "\uc2e0\uc870^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "26",
+   "source_name": "\ubbf8\uc720^s(2\uc131)",
+   "target_item_id": 60733,
+   "target_name": "\ubbf8\uc720^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "27",
+   "source_name": "\ub2d0\uc2a8^s(2\uc131)",
+   "target_item_id": 60734,
+   "target_name": "\ub2d0\uc2a8^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "28",
+   "source_name": "\ub9f9\ud638^s(2\uc131)",
+   "target_item_id": 60735,
+   "target_name": "\ub9f9\ud638^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "29",
+   "source_name": "\ub370\ubaac^s(2\uc131)",
+   "target_item_id": 60736,
+   "target_name": "\ub370\ubaac^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "30",
+   "source_name": "\ud64d\ub839^s(3\uc131)",
+   "target_item_id": 60737,
+   "target_name": "\ud64d\ub839^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "31",
+   "source_name": "\uc640\ub8e1^s(3\uc131)",
+   "target_item_id": 60738,
+   "target_name": "\uc640\ub8e1^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "32",
+   "source_name": "\ub8e8\ub8e8^s(3\uc131)",
+   "target_item_id": 60739,
+   "target_name": "\ub8e8\ub8e8^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "33",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(3\uc131)",
+   "target_item_id": 60740,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "34",
+   "source_name": "\uadc0\ub839^s(3\uc131)",
+   "target_item_id": 60741,
+   "target_name": "\uadc0\ub839^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "35",
+   "source_name": "\uc5b4\ub871\uc774^s(3\uc131)",
+   "target_item_id": 60742,
+   "target_name": "\uc5b4\ub871\uc774^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "36",
+   "source_name": "\ud47c\ud47c^s(3\uc131)",
+   "target_item_id": 60743,
+   "target_name": "\ud47c\ud47c^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "37",
+   "source_name": "\uc2e0\uc870^s(3\uc131)",
+   "target_item_id": 60744,
+   "target_name": "\uc2e0\uc870^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "38",
+   "source_name": "\ubbf8\uc720^s(3\uc131)",
+   "target_item_id": 60745,
+   "target_name": "\ubbf8\uc720^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "39",
+   "source_name": "\ub2d0\uc2a8^s(3\uc131)",
+   "target_item_id": 60746,
+   "target_name": "\ub2d0\uc2a8^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "40",
+   "source_name": "\ub9f9\ud638^s(3\uc131)",
+   "target_item_id": 60747,
+   "target_name": "\ub9f9\ud638^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "41",
+   "source_name": "\ub370\ubaac^s(3\uc131)",
+   "target_item_id": 60748,
+   "target_name": "\ub370\ubaac^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "42",
+   "source_name": "\ud64d\ub839^s(4\uc131)",
+   "target_item_id": 60749,
+   "target_name": "\ud64d\ub839^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "43",
+   "source_name": "\uc640\ub8e1^s(4\uc131)",
+   "target_item_id": 60750,
+   "target_name": "\uc640\ub8e1^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "44",
+   "source_name": "\ub8e8\ub8e8^s(4\uc131)",
+   "target_item_id": 60751,
+   "target_name": "\ub8e8\ub8e8^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "45",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(4\uc131)",
+   "target_item_id": 60752,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "46",
+   "source_name": "\uadc0\ub839^s(4\uc131)",
+   "target_item_id": 60753,
+   "target_name": "\uadc0\ub839^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "47",
+   "source_name": "\uc5b4\ub871\uc774^s(4\uc131)",
+   "target_item_id": 60754,
+   "target_name": "\uc5b4\ub871\uc774^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "48",
+   "source_name": "\ud47c\ud47c^s(4\uc131)",
+   "target_item_id": 60755,
+   "target_name": "\ud47c\ud47c^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "49",
+   "source_name": "\uc2e0\uc870^s(4\uc131)",
+   "target_item_id": 60756,
+   "target_name": "\uc2e0\uc870^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "50",
+   "source_name": "\ubbf8\uc720^s(4\uc131)",
+   "target_item_id": 60757,
+   "target_name": "\ubbf8\uc720^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "51",
+   "source_name": "\ub2d0\uc2a8^s(4\uc131)",
+   "target_item_id": 60758,
+   "target_name": "\ub2d0\uc2a8^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "52",
+   "source_name": "\ub9f9\ud638^s(4\uc131)",
+   "target_item_id": 60759,
+   "target_name": "\ub9f9\ud638^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "53",
+   "source_name": "\ub370\ubaac^s(4\uc131)",
+   "target_item_id": 60760,
+   "target_name": "\ub370\ubaac^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "54",
+   "source_name": "\ud64d\ub839^s(5\uc131)",
+   "target_item_id": 60785,
+   "target_name": "\ud64d\ub839^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "55",
+   "source_name": "\uc640\ub8e1^s(5\uc131)",
+   "target_item_id": 60786,
+   "target_name": "\uc640\ub8e1^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "56",
+   "source_name": "\ub8e8\ub8e8^s(5\uc131)",
+   "target_item_id": 60787,
+   "target_name": "\ub8e8\ub8e8^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "57",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(5\uc131)",
+   "target_item_id": 60788,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "58",
+   "source_name": "\uadc0\ub839^s(5\uc131)",
+   "target_item_id": 60789,
+   "target_name": "\uadc0\ub839^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "59",
+   "source_name": "\uc5b4\ub871\uc774^s(5\uc131)",
+   "target_item_id": 60790,
+   "target_name": "\uc5b4\ub871\uc774^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "60",
+   "source_name": "\ud47c\ud47c^s(5\uc131)",
+   "target_item_id": 60791,
+   "target_name": "\ud47c\ud47c^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "61",
+   "source_name": "\uc2e0\uc870^s(5\uc131)",
+   "target_item_id": 60792,
+   "target_name": "\uc2e0\uc870^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "62",
+   "source_name": "\ubbf8\uc720^s(5\uc131)",
+   "target_item_id": 60793,
+   "target_name": "\ubbf8\uc720^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "63",
+   "source_name": "\ub2d0\uc2a8^s(5\uc131)",
+   "target_item_id": 60794,
+   "target_name": "\ub2d0\uc2a8^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "64",
+   "source_name": "\ub9f9\ud638^s(5\uc131)",
+   "target_item_id": 60795,
+   "target_name": "\ub9f9\ud638^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "65",
+   "source_name": "\ub370\ubaac^s(5\uc131)",
+   "target_item_id": 60796,
+   "target_name": "\ub370\ubaac^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "66",
+   "source_name": "\ub208\uc0ac\ub78c^s(1\uc131)",
+   "target_item_id": 60762,
+   "target_name": "\ub208\uc0ac\ub78c^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "67",
+   "source_name": "\ub208\uc0ac\ub78c^s(2\uc131)",
+   "target_item_id": 60763,
+   "target_name": "\ub208\uc0ac\ub78c^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "68",
+   "source_name": "\ub208\uc0ac\ub78c^s(3\uc131)",
+   "target_item_id": 60764,
+   "target_name": "\ub208\uc0ac\ub78c^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "69",
+   "source_name": "\ub208\uc0ac\ub78c^s(4\uc131)",
+   "target_item_id": 60765,
+   "target_name": "\ub208\uc0ac\ub78c^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "70",
+   "source_name": "\ub208\uc0ac\ub78c^s(5\uc131)",
+   "target_item_id": 60797,
+   "target_name": "\ub208\uc0ac\ub78c^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "71",
+   "source_name": "\ucd08\ucf54^s(1\uc131)",
+   "target_item_id": 60767,
+   "target_name": "\ucd08\ucf54^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "72",
+   "source_name": "\ucd08\ucf54^s(2\uc131)",
+   "target_item_id": 60768,
+   "target_name": "\ucd08\ucf54^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "73",
+   "source_name": "\ucd08\ucf54^s(3\uc131)",
+   "target_item_id": 60769,
+   "target_name": "\ucd08\ucf54^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "74",
+   "source_name": "\ucd08\ucf54^s(4\uc131)",
+   "target_item_id": 60770,
+   "target_name": "\ucd08\ucf54^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "75",
+   "source_name": "\ucd08\ucf54^s(5\uc131)",
+   "target_item_id": 60798,
+   "target_name": "\ucd08\ucf54^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "76",
+   "source_name": "\uc6a9\uc6a9^s(1\uc131)",
+   "target_item_id": 60773,
+   "target_name": "\uc6a9\uc6a9^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "77",
+   "source_name": "\uc6a9\uc6a9^s(2\uc131)",
+   "target_item_id": 60774,
+   "target_name": "\uc6a9\uc6a9^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "78",
+   "source_name": "\uc6a9\uc6a9^s(3\uc131)",
+   "target_item_id": 60775,
+   "target_name": "\uc6a9\uc6a9^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "79",
+   "source_name": "\uc6a9\uc6a9^s(4\uc131)",
+   "target_item_id": 60776,
+   "target_name": "\uc6a9\uc6a9^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "80",
+   "source_name": "\uc6a9\uc6a9^s(5\uc131)",
+   "target_item_id": 60799,
+   "target_name": "\uc6a9\uc6a9^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "81",
+   "source_name": "\ud64d\ub839^s(6\uc131)",
+   "target_item_id": 62048,
+   "target_name": "\ud64d\ub839^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "82",
+   "source_name": "\uc640\ub8e1^s(6\uc131)",
+   "target_item_id": 62049,
+   "target_name": "\uc640\ub8e1^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "83",
+   "source_name": "\ub8e8\ub8e8^s(6\uc131)",
+   "target_item_id": 62050,
+   "target_name": "\ub8e8\ub8e8^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "84",
+   "source_name": "\ub9c8\ub9c8\uafb8^s(6\uc131)",
+   "target_item_id": 62051,
+   "target_name": "\ub9c8\ub9c8\uafb8^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "85",
+   "source_name": "\uadc0\ub839^s(6\uc131)",
+   "target_item_id": 62052,
+   "target_name": "\uadc0\ub839^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "86",
+   "source_name": "\uc5b4\ub871\uc774^s(6\uc131)",
+   "target_item_id": 62053,
+   "target_name": "\uc5b4\ub871\uc774^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "87",
+   "source_name": "\ud47c\ud47c^s(6\uc131)",
+   "target_item_id": 62054,
+   "target_name": "\ud47c\ud47c^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "88",
+   "source_name": "\uc2e0\uc870^s(6\uc131)",
+   "target_item_id": 62055,
+   "target_name": "\uc2e0\uc870^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "89",
+   "source_name": "\ubbf8\uc720^s(6\uc131)",
+   "target_item_id": 62056,
+   "target_name": "\ubbf8\uc720^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "90",
+   "source_name": "\ub2d0\uc2a8^s(6\uc131)",
+   "target_item_id": 62057,
+   "target_name": "\ub2d0\uc2a8^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "91",
+   "source_name": "\ub9f9\ud638^s(6\uc131)",
+   "target_item_id": 62058,
+   "target_name": "\ub9f9\ud638^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "92",
+   "source_name": "\ub370\ubaac^s(6\uc131)",
+   "target_item_id": 62059,
+   "target_name": "\ub370\ubaac^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "93",
+   "source_name": "\ub208\uc0ac\ub78c^s(6\uc131)",
+   "target_item_id": 62060,
+   "target_name": "\ub208\uc0ac\ub78c^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "94",
+   "source_name": "\ucd08\ucf54^s(6\uc131)",
+   "target_item_id": 62061,
+   "target_name": "\ucd08\ucf54^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "95",
+   "source_name": "\uc6a9\uc6a9^s(6\uc131)",
+   "target_item_id": 62062,
+   "target_name": "\uc6a9\uc6a9^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "96",
+   "source_name": "\uce90\ud50c^s(1\uc131)",
+   "target_item_id": 60818,
+   "target_name": "\uce90\ud50c^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "97",
+   "source_name": "\uce90\ud50c^s(2\uc131)",
+   "target_item_id": 60819,
+   "target_name": "\uce90\ud50c^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "98",
+   "source_name": "\uce90\ud50c^s(3\uc131)",
+   "target_item_id": 60820,
+   "target_name": "\uce90\ud50c^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "99",
+   "source_name": "\uce90\ud50c^s(4\uc131)",
+   "target_item_id": 60821,
+   "target_name": "\uce90\ud50c^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "100",
+   "source_name": "\uce90\ud50c^s(5\uc131)",
+   "target_item_id": 60822,
+   "target_name": "\uce90\ud50c^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "101",
+   "source_name": "\uce90\ud50c^s(6\uc131)",
+   "target_item_id": 62063,
+   "target_name": "\uce90\ud50c^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "118",
+   "source_name": "\uc790\ub8e1^s(1\uc131)",
+   "target_item_id": 62065,
+   "target_name": "\uc790\ub8e1^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "119",
+   "source_name": "\uc790\ub8e1^s(2\uc131)",
+   "target_item_id": 62066,
+   "target_name": "\uc790\ub8e1^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "120",
+   "source_name": "\uc790\ub8e1^s(3\uc131)",
+   "target_item_id": 62067,
+   "target_name": "\uc790\ub8e1^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "121",
+   "source_name": "\uc790\ub8e1^s(4\uc131)",
+   "target_item_id": 62068,
+   "target_name": "\uc790\ub8e1^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "122",
+   "source_name": "\uc790\ub8e1^s(5\uc131)",
+   "target_item_id": 62069,
+   "target_name": "\uc790\ub8e1^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "123",
+   "source_name": "\uc790\ub8e1^s(6\uc131)",
+   "target_item_id": 62070,
+   "target_name": "\uc790\ub8e1^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "125",
+   "source_name": "\ud3a0\ub9ac^s(1\uc131)",
+   "target_item_id": 62072,
+   "target_name": "\ud3a0\ub9ac^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "126",
+   "source_name": "\ud3a0\ub9ac^s(2\uc131)",
+   "target_item_id": 62073,
+   "target_name": "\ud3a0\ub9ac^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "127",
+   "source_name": "\ud3a0\ub9ac^s(3\uc131)",
+   "target_item_id": 62074,
+   "target_name": "\ud3a0\ub9ac^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "128",
+   "source_name": "\ud3a0\ub9ac^s(4\uc131)",
+   "target_item_id": 62075,
+   "target_name": "\ud3a0\ub9ac^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "129",
+   "source_name": "\ud3a0\ub9ac^s(5\uc131)",
+   "target_item_id": 62076,
+   "target_name": "\ud3a0\ub9ac^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "130",
+   "source_name": "\ud3a0\ub9ac^s(6\uc131)",
+   "target_item_id": 62077,
+   "target_name": "\ud3a0\ub9ac^s(7\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "132",
+   "source_name": "\uc544\ub974^s(1\uc131)",
+   "target_item_id": 62079,
+   "target_name": "\uc544\ub974^s(2\uc131)",
+   "value": 9000
+  },
+  {
+   "row": "133",
+   "source_name": "\uc544\ub974^s(2\uc131)",
+   "target_item_id": 62080,
+   "target_name": "\uc544\ub974^s(3\uc131)",
+   "value": 8000
+  },
+  {
+   "row": "134",
+   "source_name": "\uc544\ub974^s(3\uc131)",
+   "target_item_id": 62081,
+   "target_name": "\uc544\ub974^s(4\uc131)",
+   "value": 7000
+  },
+  {
+   "row": "135",
+   "source_name": "\uc544\ub974^s(4\uc131)",
+   "target_item_id": 62082,
+   "target_name": "\uc544\ub974^s(5\uc131)",
+   "value": 6000
+  },
+  {
+   "row": "136",
+   "source_name": "\uc544\ub974^s(5\uc131)",
+   "target_item_id": 62083,
+   "target_name": "\uc544\ub974^s(6\uc131)",
+   "value": 5000
+  },
+  {
+   "row": "137",
+   "source_name": "\uc544\ub974^s(6\uc131)",
+   "target_item_id": 62084,
+   "target_name": "\uc544\ub974^s(7\uc131)",
+   "value": 5000
+  }
+ ],
+ "rows_per_base": 6,
+ "schema_version": 1,
+ "scope": "pet merge list rows from the fixed CN2025 client (LXJ-636)",
+ "source_format": {
+  "columns_per_line": 5,
+  "cp949_reencode_identical": true,
+  "data_lines": 114,
+  "decode_mode": "aes-256-ecb-zero-key",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 114,
+ "target_item_id_distinct": 114,
+ "target_item_id_max": 62084,
+ "target_item_id_min": 60713,
+ "value_by_source_grade": {
+  "1": 9000,
+  "2": 8000,
+  "3": 7000,
+  "4": 6000,
+  "5": 5000,
+  "6": 5000
+ },
+ "value_histogram": {
+  "5000": 38,
+  "6000": 19,
+  "7000": 19,
+  "8000": 19,
+  "9000": 19
+ }
+}

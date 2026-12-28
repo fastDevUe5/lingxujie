@@ -33,6 +33,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -1733,6 +1734,73 @@ SURYUN_LEVEL_CHANGE_NOT_INTERPRETED = (
     "no decompiled source or client binary reference to SuryunLevelChange was found (client + "
     "lunaref text scan of 5141 files / 674031328 B: 0 hits for SuryunLevelChange/SuryunMonster/"
     "LevelChange), so no consumer is wired to this table",
+)
+
+
+PET_MERGE_LIST_SOURCE = "Resource/PetMergeList.bin"
+PET_MERGE_LIST_ROWS = 114
+PET_MERGE_LIST_SOURCE_LINES = 114
+PET_MERGE_LIST_SOURCE_COLUMNS = 5
+PET_MERGE_LIST_ENTRY_MIN = 3
+PET_MERGE_LIST_ENTRY_MAX = 137
+PET_MERGE_LIST_ENTRY_DISTINCT = 114
+PET_MERGE_LIST_ENTRY_GAPS = (9, 11, 12) + tuple(range(102, 118)) + (124, 131)
+PET_MERGE_LIST_BASE_COUNT = 19
+PET_MERGE_LIST_ROWS_PER_BASE = 6
+PET_MERGE_LIST_TARGET_ITEM_MIN = 60713
+PET_MERGE_LIST_TARGET_ITEM_MAX = 62084
+PET_MERGE_LIST_TARGET_ITEM_DISTINCT = 114
+PET_MERGE_LIST_TABLE_NAME = "DT_PetMergeList"
+PET_MERGE_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, PET_MERGE_LIST_TABLE_NAME)
+PET_MERGE_LIST_CSV = os.path.join(DATA_DIR, "PetMergeList.csv")
+PET_MERGE_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "pet_merge_list_schema.json")
+PET_MERGE_LIST_CSV_COLUMNS = ("Name", "EntryId", "SourceName", "TargetItemId", "TargetName",
+                              "Value")
+PET_MERGE_LIST_ENCODING = "cp949"
+PET_MERGE_LIST_VERSION_BASE = 20230131
+PET_MERGE_LIST_MODE = "aes-256-ecb-zero-key"
+PET_MERGE_LIST_VALUE_BY_GRADE = {1: 9000, 2: 8000, 3: 7000, 4: 6000, 5: 5000, 6: 5000}
+PET_MERGE_LIST_VALUE_COUNTS = ((5000, 38), (6000, 19), (7000, 19), (8000, 19), (9000, 19))
+PET_MERGE_LIST_GRADE_COUNTS = ((1, 19), (2, 19), (3, 19), (4, 19), (5, 19), (6, 19))
+PET_MERGE_LIST_BASES = ("홍령", "와룡", "루루", "마마꾸", "귀령", "어롱이", "푼푼", "신조", "미유",
+                        "닐슨", "맹호", "데몬", "눈사람", "초코", "용용", "캐플", "자룡", "펠리",
+                        "아르")
+PET_MERGE_LIST_ANCHORS = {
+    3: (3, "홍령^s(1성)", 60713, "홍령^s(2성)", 9000),
+    4: (4, "와룡^s(1성)", 60714, "와룡^s(2성)", 9000),
+    5: (5, "루루^s(1성)", 60715, "루루^s(2성)", 9000),
+    137: (137, "아르^s(6성)", 62084, "아르^s(7성)", 5000),
+}
+PET_MERGE_LIST_FIELDS = (
+    ("EntryId", "column 0 (also the row name)", "measured",
+     "bare unsigned decimal integer 3..137 with gaps, 114 distinct values in ascending order "
+     "(gaps: 9, 11, 12, 102..117, 124, 131); every value is a PetList.bin column 0 id "
+     "(114/114 rows)"),
+    ("SourceName", "column 1", "measured",
+     "strict CP949 Korean name in the form '<base>^s(<grade>성)' on 114/114 rows (19 distinct "
+     "bases x 6 source grades 1..6); the base equals the TargetName base and the source grade "
+     "equals the PetList.bin star count on 114/114 rows; the '^s(...)' markup meaning is NOT "
+     "interpreted"),
+    ("TargetItemId", "column 2", "measured",
+     "bare unsigned decimal integer 60713..62084, 114 distinct values; every value exists in "
+     "ItemList.bin (114/114 rows) and the ItemList.bin name star count equals the TargetName "
+     "grade on 114/114 rows"),
+    ("TargetName", "column 3", "measured",
+     "strict CP949 Korean name in the form '<base>^s(<grade>성)' with grade == source grade + 1 "
+     "on 114/114 rows (grades 2..7)"),
+    ("Value", "column 4", "measured",
+     "bare unsigned decimal integer in {5000, 6000, 7000, 8000, 9000}; determined by the source "
+     "grade: 1->9000, 2->8000, 3->7000, 4->6000, 5->5000, 6->5000 (counts 38x5000 and 19x each "
+     "other value); the runtime meaning (cost, rate or price) is NOT interpreted"),
+)
+PET_MERGE_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of Value (cost / rate / price) is not stated in the source; the mapping "
+    "'source grade -> Value' is measured literally and NOT explained",
+    "the meaning of the Korean '<base>^s(<grade>성)' markup and the reason the table stores "
+    "Korean base names while ItemList.bin / PetList.bin show GBK Chinese names is not explained",
+    "no decompiled source or client binary reference to PetMergeList was found (client + "
+    ".scratch/lunaref_utf8 text scan of 5147 files / 2525423033 B: 0 hits for "
+    "PetMergeList/PetMerge/petmergelist), so no consumer is wired to this table",
 )
 
 
@@ -5656,6 +5724,196 @@ def load_suryun_level_change():
     return rows, provenance, stats
 
 
+def load_pet_merge_list(item_names):
+    """Decode Resource/PetMergeList.bin (CMHFile 20230131 aes-256-ecb-zero-key, strict CP949).
+
+    114 lines x 5 tab-separated tokens (CRLF x 113, no trailing newline): EntryId (bare unsigned
+    decimal 3..137 with gaps), SourceName (Korean '<base>^s(<grade>성)'), TargetItemId (bare
+    unsigned decimal), TargetName ('<base>^s(<grade+1>성)') and Value (bare unsigned decimal).
+    Returns [(entry_id, source_name, target_item_id, target_name, value), ...] in source order
+    plus provenance and stats.  Raises TableError on any deviation from the measured shape or
+    from the cross-table relations to ItemList.bin (item_names: id -> display name).
+    """
+    path = os.path.join(STUDY, "client", PET_MERGE_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (PET_MERGE_LIST_SOURCE, record["reason"]))
+    if record.get("mode") != PET_MERGE_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (PET_MERGE_LIST_SOURCE, record.get("mode"), PET_MERGE_LIST_MODE))
+    if record.get("version_base") != PET_MERGE_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (PET_MERGE_LIST_SOURCE, record.get("version_base"),
+                            PET_MERGE_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(PET_MERGE_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (PET_MERGE_LIST_SOURCE, PET_MERGE_LIST_ENCODING, exc))
+    if text.encode(PET_MERGE_LIST_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % PET_MERGE_LIST_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % PET_MERGE_LIST_SOURCE)
+    if text.count("\r\n") != PET_MERGE_LIST_SOURCE_LINES - 1 or \
+            text.count("\n") != PET_MERGE_LIST_SOURCE_LINES - 1 or \
+            text.count("\r") != PET_MERGE_LIST_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % PET_MERGE_LIST_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != PET_MERGE_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (PET_MERGE_LIST_SOURCE, len(lines), PET_MERGE_LIST_SOURCE_LINES))
+    name_pattern = re.compile(r"^(?P<base>.+)\^s\((?P<grade>[1-9])성\)$")
+    item_star = re.compile(r"^(?P<base>.*?)\((?P<stars>[★]+)\)$")
+    rows = []
+    source_grades = []
+    source_bases = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != PET_MERGE_LIST_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (PET_MERGE_LIST_SOURCE, number, len(parts),
+                                PET_MERGE_LIST_SOURCE_COLUMNS, line))
+        entry_token, source_name, target_token, target_name, value_token = parts
+        for label, token in (("EntryId", entry_token), ("TargetItemId", target_token),
+                             ("Value", value_token)):
+            if not _is_plain_integer_literal(token) or token.startswith("-") or \
+                    str(int(token)) != token:
+                raise TableError("%s: line %d %s token %r is not a canonical unsigned decimal"
+                                 % (PET_MERGE_LIST_SOURCE, number, label, token))
+        source_match = name_pattern.match(source_name)
+        target_match = name_pattern.match(target_name)
+        if source_match is None or target_match is None:
+            raise TableError("%s: line %d name outside '<base>^s(<grade>성)': %r / %r"
+                             % (PET_MERGE_LIST_SOURCE, number, source_name, target_name))
+        if source_match.group("base") != target_match.group("base"):
+            raise TableError("%s: line %d base mismatch %r != %r"
+                             % (PET_MERGE_LIST_SOURCE, number, source_match.group("base"),
+                                target_match.group("base")))
+        source_grade = int(source_match.group("grade"))
+        target_grade = int(target_match.group("grade"))
+        if target_grade != source_grade + 1:
+            raise TableError("%s: line %d target grade %d != source grade %d + 1"
+                             % (PET_MERGE_LIST_SOURCE, number, target_grade, source_grade))
+        value = int(value_token)
+        expected_value = PET_MERGE_LIST_VALUE_BY_GRADE.get(source_grade)
+        if expected_value is None or value != expected_value:
+            raise TableError("%s: line %d Value %d != measured %r for source grade %d"
+                             % (PET_MERGE_LIST_SOURCE, number, value, expected_value,
+                                source_grade))
+        rows.append((int(entry_token), source_name, int(target_token), target_name, value))
+        source_grades.append(source_grade)
+        source_bases.append(source_match.group("base"))
+    if len(rows) != PET_MERGE_LIST_ROWS:
+        raise TableError("%s: %d data rows != %d"
+                         % (PET_MERGE_LIST_SOURCE, len(rows), PET_MERGE_LIST_ROWS))
+    entry_ids = [row[0] for row in rows]
+    if any(a >= b for a, b in zip(entry_ids, entry_ids[1:])):
+        raise TableError("%s: EntryId is not strictly ascending" % PET_MERGE_LIST_SOURCE)
+    if len(set(entry_ids)) != PET_MERGE_LIST_ENTRY_DISTINCT:
+        raise TableError("%s: %d distinct EntryId values != %d"
+                         % (PET_MERGE_LIST_SOURCE, len(set(entry_ids)),
+                            PET_MERGE_LIST_ENTRY_DISTINCT))
+    if (min(entry_ids), max(entry_ids)) != (PET_MERGE_LIST_ENTRY_MIN,
+                                            PET_MERGE_LIST_ENTRY_MAX):
+        raise TableError("%s: EntryId range %r != measured %r"
+                         % (PET_MERGE_LIST_SOURCE, (min(entry_ids), max(entry_ids)),
+                            (PET_MERGE_LIST_ENTRY_MIN, PET_MERGE_LIST_ENTRY_MAX)))
+    gaps = [value for value in range(PET_MERGE_LIST_ENTRY_MIN, PET_MERGE_LIST_ENTRY_MAX + 1)
+            if value not in set(entry_ids)]
+    if tuple(gaps) != PET_MERGE_LIST_ENTRY_GAPS:
+        raise TableError("%s: EntryId gaps %r != measured %r"
+                         % (PET_MERGE_LIST_SOURCE, gaps, PET_MERGE_LIST_ENTRY_GAPS))
+    grade_counts = dict((str(grade), 0) for grade in range(1, 7))
+    for grade in source_grades:
+        grade_counts[str(grade)] = grade_counts.get(str(grade), 0) + 1
+    measured_grade_counts = dict((str(grade), count) for grade, count in
+                                 PET_MERGE_LIST_GRADE_COUNTS)
+    if grade_counts != measured_grade_counts:
+        raise TableError("%s: source grade histogram %r != measured %r"
+                         % (PET_MERGE_LIST_SOURCE, grade_counts, measured_grade_counts))
+    base_counts = dict((base, 0) for base in PET_MERGE_LIST_BASES)
+    for base in source_bases:
+        base_counts[base] = base_counts.get(base, 0) + 1
+    if any(count != PET_MERGE_LIST_ROWS_PER_BASE for count in base_counts.values()):
+        raise TableError("%s: base histogram %r is not %d bases x %d rows"
+                         % (PET_MERGE_LIST_SOURCE, base_counts, PET_MERGE_LIST_BASE_COUNT,
+                            PET_MERGE_LIST_ROWS_PER_BASE))
+    target_ids = [row[2] for row in rows]
+    if len(set(target_ids)) != PET_MERGE_LIST_TARGET_ITEM_DISTINCT:
+        raise TableError("%s: %d distinct TargetItemId values != %d"
+                         % (PET_MERGE_LIST_SOURCE, len(set(target_ids)),
+                            PET_MERGE_LIST_TARGET_ITEM_DISTINCT))
+    if (min(target_ids), max(target_ids)) != (PET_MERGE_LIST_TARGET_ITEM_MIN,
+                                              PET_MERGE_LIST_TARGET_ITEM_MAX):
+        raise TableError("%s: TargetItemId range %r != measured %r"
+                         % (PET_MERGE_LIST_SOURCE, (min(target_ids), max(target_ids)),
+                            (PET_MERGE_LIST_TARGET_ITEM_MIN, PET_MERGE_LIST_TARGET_ITEM_MAX)))
+    missing_items = [target_id for target_id in target_ids if target_id not in item_names]
+    if missing_items:
+        raise TableError("%s: TargetItemId not in ItemList.bin: %r"
+                         % (PET_MERGE_LIST_SOURCE, missing_items[:10]))
+    item_star_matches = 0
+    for entry_id, source_name, target_item_id, target_name, value in rows:
+        target_grade = int(name_pattern.match(target_name).group("grade"))
+        item_match = item_star.match(item_names[target_item_id])
+        if item_match is not None and len(item_match.group("stars")) == target_grade:
+            item_star_matches += 1
+    if item_star_matches != PET_MERGE_LIST_ROWS:
+        raise TableError("%s: ItemList star count matches TargetName grade on %d/%d rows"
+                         % (PET_MERGE_LIST_SOURCE, item_star_matches, PET_MERGE_LIST_ROWS))
+    value_counts = dict((value, 0) for value, _count in PET_MERGE_LIST_VALUE_COUNTS)
+    for row in rows:
+        value_counts[row[4]] = value_counts.get(row[4], 0) + 1
+    measured_value_counts = dict(PET_MERGE_LIST_VALUE_COUNTS)
+    if value_counts != measured_value_counts:
+        raise TableError("%s: Value histogram %r != measured %r"
+                         % (PET_MERGE_LIST_SOURCE, value_counts, measured_value_counts))
+    by_entry = dict((row[0], row) for row in rows)
+    for entry_id, expected in sorted(PET_MERGE_LIST_ANCHORS.items()):
+        actual = by_entry.get(entry_id)
+        if actual != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (PET_MERGE_LIST_SOURCE, entry_id, actual, expected))
+    provenance = {
+        "source": PET_MERGE_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": PET_MERGE_LIST_ENCODING,
+        "source_lines": PET_MERGE_LIST_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "cp949_reencode_identical": True,
+        "field_separator": "tab",
+        "columns_per_line": PET_MERGE_LIST_SOURCE_COLUMNS,
+        "entry_id_range": [PET_MERGE_LIST_ENTRY_MIN, PET_MERGE_LIST_ENTRY_MAX],
+        "row_name": "decimal EntryId",
+    }
+    stats = {
+        "entry_id_min": min(entry_ids),
+        "entry_id_max": max(entry_ids),
+        "entry_id_distinct": len(set(entry_ids)),
+        "entry_id_gaps": gaps,
+        "base_count": len(base_counts),
+        "rows_per_base": PET_MERGE_LIST_ROWS_PER_BASE,
+        "grade_counts": grade_counts,
+        "value_histogram": dict((str(value), count)
+                                for value, count in sorted(value_counts.items())),
+        "target_item_id_min": min(target_ids),
+        "target_item_id_max": max(target_ids),
+        "target_item_id_distinct": len(set(target_ids)),
+        "item_list_hits": len(target_ids) - len(missing_items),
+        "item_list_star_matches": item_star_matches,
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -7390,6 +7648,94 @@ def render_suryun_level_change_schema(suryun_level_changes, provenance, csv_text
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_pet_merge_list_csv(pet_merge_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PET_MERGE_LIST_CSV_COLUMNS)
+    for entry_id, source_name, target_item_id, target_name, value in pet_merge_lists:
+        # Row name is the decimal EntryId: LXJPetMergeList::FindByEntryId uses FName(str(EntryId)).
+        writer.writerow([str(entry_id), str(entry_id), source_name, str(target_item_id),
+                         target_name, str(value)])
+    return stream.getvalue()
+
+
+def render_pet_merge_list_schema(pet_merge_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PET_MERGE_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "pet merge list rows from the fixed CN2025 client (LXJ-636)",
+        "asset_path": PET_MERGE_LIST_TABLE_PATH,
+        "csv": "Assets/Data/PetMergeList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PET_MERGE_LIST_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_lines": PET_MERGE_LIST_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": PET_MERGE_LIST_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": PET_MERGE_LIST_SOURCE_COLUMNS,
+                          "encoding": PET_MERGE_LIST_ENCODING,
+                          "cp949_reencode_identical": True,
+                          "decode_mode": PET_MERGE_LIST_MODE},
+        "rows": len(pet_merge_lists),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "entry_id_distinct": stats["entry_id_distinct"],
+        "entry_id_gaps": list(stats["entry_id_gaps"]),
+        "base_count": stats["base_count"],
+        "rows_per_base": stats["rows_per_base"],
+        "grade_counts": stats["grade_counts"],
+        "value_histogram": stats["value_histogram"],
+        "value_by_source_grade": dict((str(grade), value)
+                                      for grade, value in sorted(
+                                          PET_MERGE_LIST_VALUE_BY_GRADE.items())),
+        "target_item_id_min": stats["target_item_id_min"],
+        "target_item_id_max": stats["target_item_id_max"],
+        "target_item_id_distinct": stats["target_item_id_distinct"],
+        "item_list_hits": stats["item_list_hits"],
+        "item_list_star_matches": stats["item_list_star_matches"],
+        "rows_detail": [
+            {"row": str(entry_id), "source_name": source_name,
+             "target_item_id": target_item_id, "target_name": target_name, "value": value}
+            for entry_id, source_name, target_item_id, target_name, value in pet_merge_lists
+        ],
+        "note": ("PetMergeList.bin is a CMHFile version_base 20230131 record decoded with "
+                 "aes-256-ecb-zero-key (4558 B -> 4530 B, strict CP949; re-encode identical): "
+                 "114 lines x 5 tab-separated tokens, CRLF x 113, no trailing newline, no "
+                 "header. Columns: EntryId (bare unsigned 3..137, 114 distinct, ascending), "
+                 "SourceName (Korean '<base>^s(<grade>성)'), TargetItemId (bare unsigned "
+                 "60713..62084, 114 distinct), TargetName ('<base>^s(<grade+1>성)') and Value "
+                 "(9000/8000/7000/6000/5000 by source grade 1..6). The row name is the decimal "
+                 "EntryId. 19 bases x 6 grade transitions. The meaning of the columns and any "
+                 "consumer are NOT proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("Text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) "
+                     "for PetMergeList/PetMerge/petmergelist returned 0 hits; no consumer was "
+                     "found. Cross-checked against other decoded tables: ItemList.bin (18075 "
+                     "rows; all 114 TargetItemId values present; name star count equals the "
+                     "target grade 114/114), PetList.bin (138 rows; all 114 EntryId values "
+                     "present; GBK name base equals the ItemList name base 114/114; star "
+                     "count equals the source grade 114/114) and PetBuffList.bin (564 rows; "
+                     "all 114 EntryId values present)."),
+            "hits": 0,
+            "files_scanned": 5147,
+            "bytes_scanned": 2525423033,
+            "item_list_hits": "114/114",
+            "item_list_star_matches": "114/114",
+            "pet_list_entry_id_hits": "114/114",
+            "pet_list_name_base_matches": "114/114",
+            "pet_list_star_count_matches": "114/114",
+            "pet_buff_list_entry_id_hits": "114/114",
+        },
+        "fields": fields,
+        "not_interpreted": list(PET_MERGE_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -7432,7 +7778,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     suryun_monsters, suryun_monster_provenance, suryun_monster_csv_text,
                     suryun_monster_schema_text, suryun_level_changes,
                     suryun_level_change_provenance, suryun_level_change_csv_text,
-                    suryun_level_change_schema_text):
+                    suryun_level_change_schema_text, pet_merge_lists,
+                    pet_merge_list_provenance, pet_merge_list_csv_text,
+                    pet_merge_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -7448,7 +7796,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) "
                   "and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) "
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
-                  "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635)"),
+                  "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
+                  "and pet merge list rows (LXJ-636)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -8031,6 +8380,29 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "and any consumer are NOT proven and the table is not consumed by gameplay."),
             "provenance": suryun_level_change_provenance,
         },
+        "pet_merge_list": {
+            "asset_path": PET_MERGE_LIST_TABLE_PATH,
+            "csv": "Assets/Data/PetMergeList.csv",
+            "csv_sha256": sha256_bytes(pet_merge_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/pet_merge_list_schema.json",
+            "schema_sha256": sha256_bytes(pet_merge_list_schema_text.encode("utf-8")),
+            "columns": list(PET_MERGE_LIST_CSV_COLUMNS),
+            "rows": len(pet_merge_lists),
+            "entry_ids": [row[0] for row in pet_merge_lists],
+            "distinct_bases": PET_MERGE_LIST_BASE_COUNT,
+            "rows_per_base": PET_MERGE_LIST_ROWS_PER_BASE,
+            "grade_counts": dict((str(grade), count)
+                                 for grade, count in PET_MERGE_LIST_GRADE_COUNTS),
+            "value_histogram": dict((str(value), count)
+                                    for value, count in PET_MERGE_LIST_VALUE_COUNTS),
+            "note": ("EntryId + SourceName + TargetItemId + TargetName + Value are the "
+                     "client's literal PetMergeList.bin tab tokens (strict CP949, 4558 B -> "
+                     "4530 B, 114 lines x 5 tokens, CRLF x 113 with no trailing newline; row "
+                     "name = decimal EntryId). 19 bases x 6 grade transitions; Value is "
+                     "determined by the source grade. The meaning of the columns and any "
+                     "consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": pet_merge_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -8174,6 +8546,12 @@ def build_outputs():
     suryun_level_change_schema_text = render_suryun_level_change_schema(
         suryun_level_changes, suryun_level_change_provenance, suryun_level_change_csv_text,
         suryun_level_change_stats)
+    pet_merge_lists, pet_merge_list_provenance, pet_merge_list_stats = \
+        load_pet_merge_list(item_names)
+    pet_merge_list_csv_text = render_pet_merge_list_csv(pet_merge_lists)
+    pet_merge_list_schema_text = render_pet_merge_list_schema(
+        pet_merge_lists, pet_merge_list_provenance, pet_merge_list_csv_text,
+        pet_merge_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -8219,7 +8597,9 @@ def build_outputs():
                                suryun_monster_provenance, suryun_monster_csv_text,
                                suryun_monster_schema_text, suryun_level_changes,
                                suryun_level_change_provenance, suryun_level_change_csv_text,
-                               suryun_level_change_schema_text)
+                               suryun_level_change_schema_text, pet_merge_lists,
+                               pet_merge_list_provenance, pet_merge_list_csv_text,
+                               pet_merge_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -8279,6 +8659,8 @@ def build_outputs():
         SURYUN_MONSTER_SCHEMA_PATH: suryun_monster_schema_text,
         SURYUN_LEVEL_CHANGE_CSV: suryun_level_change_csv_text,
         SURYUN_LEVEL_CHANGE_SCHEMA_PATH: suryun_level_change_schema_text,
+        PET_MERGE_LIST_CSV: pet_merge_list_csv_text,
+        PET_MERGE_LIST_SCHEMA_PATH: pet_merge_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8287,7 +8669,7 @@ def build_outputs():
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-            manifest)
+            pet_merge_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -8296,7 +8678,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                suryun_monsters, suryun_level_changes):
+                suryun_monsters, suryun_level_changes, pet_merge_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -8307,7 +8689,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
-            " suryun_monster_rows=%d suryun_level_change_rows=%d"
+            " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -8316,7 +8698,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
-               len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes)))
+               len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
+               len(pet_merge_lists)))
 
 
 def write_outputs(outputs):
@@ -8334,7 +8717,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
-                  suryun_level_changes):
+                  suryun_level_changes, pet_merge_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -8636,13 +9019,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             max(row[2] for row in suryun_level_changes),
             min(row[3] for row in suryun_level_changes),
             max(row[3] for row in suryun_level_changes)))
+    log("PetMergeList : %d rows, EntryId %d..%d, %d bases x %d grades, TargetItemId %d..%d, "
+        "Value %s" % (
+            len(pet_merge_lists), pet_merge_lists[0][0], pet_merge_lists[-1][0],
+            PET_MERGE_LIST_BASE_COUNT, PET_MERGE_LIST_ROWS_PER_BASE,
+            min(row[2] for row in pet_merge_lists), max(row[2] for row in pet_merge_lists),
+            "/".join("%d:%d" % (value, count) for value, count in PET_MERGE_LIST_VALUE_COUNTS)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
-                    suryun_monsters, suryun_level_changes))
+                    suryun_monsters, suryun_level_changes, pet_merge_lists))
     return 0
 
 
@@ -9345,6 +9734,31 @@ def import_suryun_level_change_table():
     return 0
 
 
+def import_pet_merge_list_table():
+    struct = unreal.LXJPetMergeListRow.static_struct()
+    row_names, error = _fill_table(
+        PET_MERGE_LIST_TABLE_NAME, PET_MERGE_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PET_MERGE_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PET_MERGE_LIST_TABLE_PATH, len(row_names), PET_MERGE_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("3", "4", "5", "137"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (PET_MERGE_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PET_MERGE_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9353,7 +9767,7 @@ def main(argv):
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-     _manifest) = build_outputs()
+     pet_merge_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -9362,7 +9776,8 @@ def main(argv):
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                             siege_war_map_infos, suryun_monsters, suryun_level_changes)
+                             siege_war_map_infos, suryun_monsters, suryun_level_changes,
+                             pet_merge_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -9370,22 +9785,24 @@ def main(argv):
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
-                    siege_war_map_infos, suryun_monsters, suryun_level_changes))
+                    siege_war_map_infos, suryun_monsters, suryun_level_changes,
+                    pet_merge_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
-            % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
-               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
-               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
-               DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
-               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
-               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
-               UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
-               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
-               INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
-               SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
-               SURYUN_LEVEL_CHANGE_TABLE_PATH))
+            "to import %s and %s"
+            % (", ".join((
+                TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
+                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
+                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
+                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
+                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
+                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
+                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
+                SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
+                INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
+                SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
+                SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH)[:-1]),
+               PET_MERGE_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -9471,7 +9888,10 @@ def main(argv):
     code = import_suryun_monster_table()
     if code:
         return code
-    return import_suryun_level_change_table()
+    code = import_suryun_level_change_table()
+    if code:
+        return code
+    return import_pet_merge_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

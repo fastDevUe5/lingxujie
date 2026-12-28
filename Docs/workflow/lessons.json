@@ -2462,5 +2462,19 @@
     "evidence_level": "measured",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L177",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "非 ASCII 名称里抽数字：别把括号内整段当数字串，按固定前缀逐位扫描并校验后缀",
+    "evidence": "LXJ-636 首轮 run_tests: LingXuJie.PetMergeList.Table 失败 3 条（Expected 'source grade 1..6 with target grade = source grade + 1 on all 114 rows' to be 0, but it was 114. LXJPetMergeListTests.cpp(209); 'target grade equals source grade + 1' to be 114, but it was 0 (211); 'Value equals ExpectedValueBySourceGrade' to be 114, but it was 0 (214)）——GradeOf 取 '(' 与 ')' 之间的 '1성' 当纯数字串解析，星数全 0",
+    "rule": "从 <base>^s(<grade>성) 这类含非 ASCII 后缀的字面量抽数字时，按固定前缀 ^s( 后逐位扫描连续数字，再校验紧跟的字符（U+C131、）），不得取括号间整段做纯数字判断；同一格式先在 Python 探针里 regex 验证全部行再落 C++ 断言",
+    "check": "bash Tools/run_tests.sh -> completed=83 failed=0 / ALL TESTS PASSED，tests.log 中 LingXuJie.PetMergeList.Table 与 .Reader 均 Result={Success}",
+    "repro": "py Tools/authoritative_tables.py --check -> PetMergeList : 114 rows, EntryId 3..137, 19 bases x 6 grades, TargetItemId 60713..62084, Value 5000:38/6000:19/7000:19/8000:19/9000:19",
+    "second_check": "py Saved/AgentScratch/lxj636_analyze.py -> grade_pairs=[((1, 2), 19), ((2, 3), 19), ((3, 4), 19), ((4, 5), 19), ((5, 6), 19), ((6, 7), 19)]（Python 独立路径，与 C++ 测试不同工具）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
