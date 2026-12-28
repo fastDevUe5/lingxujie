@@ -2,34 +2,34 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
+  "status": "done",
   "phase": "authoritative tables: client level experience curve wired through UDataTable",
   "last_completed": {
-    "id": "LXJ-606",
-    "file": "Docs/tasks/LXJ-606-select-stance-fit.md",
-    "commit": "e760aa3",
-    "summary": "确认研究区无墨香官方选角/站位动作表或配置后，用参考截图五席 2D 关节标注 + 客户端导出 glTF 逐帧骨骼做 2D 相似投影数值拟合：seat0 183.5°、seat1 -175.0°、seat2 192.0° 有统计支持，offset 改为 98.9/-7.9/168.7；seat3/4 改善 <0.3 px 保留不动；单帧无法稳健辨识动画相位，只报告拟合值与 LOInterval，不硬编码。报告 Docs/reports/LXJ-606-select-stance-fit.md，SKILL-MAP-RECON 同步。",
-    "verified": "build_all.sh --skip-level 成功（Live Coding 实测 static const 表未生效后全编重启）；PIE 浮窗 select_char_check：SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35，seat0 yaw=-176.5(≡183.5) w290 z93.05，seat1 -175.0 m294 z93.39，seat2 -168.0(≡192.0) m298 z93.05，seat3 127.6 m302 z94.48；截图 LXJ601_lxj606_after.png、对照 LXJ606_cmp_s0..s3.png；run_tests.sh completed=24 failed=0 ALL TESTS PASSED；preflight: ready；audit_data skill doc matches；harvest_skill --check up to date。"
-  },
-  "next_task": {
     "id": "LXJ-607",
     "file": "Docs/tasks/LXJ-607-authoritative-tables.md",
-    "objective": "把固定 CN2025 客户端权威表落成可复现管线：client/Resource/**/*.bin 解码库存 + characterExpPoint.bin -> Assets/Data/LevelExp.csv -> /Game/Data/DT_LevelExp (UDataTable)，ULXJProgressComponent 升级经验改为读表并删除 50+50*Level 自造曲线。"
+    "commit": "0985add",
+    "summary": "新增 Tools/authoritative_tables.py 解码固定 CN2025 客户端 client/Resource/**/*.bin 110 个 CMHFile 表（decoded=75 / blocked=35，15042016 未知密钥不猜），由 characterExpPoint.bin 生成 Assets/Data/LevelExp.csv（100 行）与 inventory/manifest，并经官方 UDataTable 导入 /Game/Data/DT_LevelExp；新增 FLXJLevelExpRow（int32 Level + int64 ExpRequired）；ULXJProgressComponent 升级经验改为读表（Experience 改 double，ExperienceRequiredForLevelExact int64 精确判定，缺表/缺行只记错误返回 0），50+50*Level 自造曲线从代码与测试删除，LevelCap 仍 60；资料表 Docs/AUTHORITATIVE-TABLES.md 与报告 Docs/reports/LXJ-607-authoritative-tables.md。",
+    "verified": "py Tools/authoritative_tables.py --check -> inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21) / LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105 / AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100；bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100；合法关编辑器后 build_all.sh --skip-level Result: Succeeded；run_tests.sh completed=25 failed=0 ALL TESTS PASSED（含 LingXuJie.Progress.LevelExpTable）；preflight.py PREFLIGHT: ready；log_scan.sh RESULT: 0；audit_tooling.sh RESULT: clean；audit_data.py skill doc matches FIXED_PAYLOAD_17；harvest_skill.py --check up to date。盲区：ItemList/MonsterList/SkillList 等列语义未证仅登记库存，35 张 blocked 表未解，未重烤 Shipping。"
   },
+  "next_task": null,
   "next_candidates": [
+    {
+      "scope": "data_tables",
+      "reason": "下一张权威表接入前先证列语义：ItemList（18075×61 GBK）、MonsterList（659×79 GBK）、SkillList（1907×151 GBK）等仅库存登记，见 Docs/AUTHORITATIVE-TABLES.md。"
+    },
+    {
+      "scope": "verification",
+      "reason": "按 LXJ-606/LXJ-607 后重烤 Shipping 并用启动器复拍：本轮只做编辑器/自动化测试验证，Saved/Package/Shipping 仍是旧包。"
+    },
     {
       "scope": "character",
       "reason": "角色装备 MOD 外观（原作黄衣/金甲/橙裤）：按 D28/D29 先做来源登记与可替换结构。"
     },
     {
-      "scope": "verification",
-      "reason": "真实 Shipping 按 LXJ-606 新朝向重烤并复拍：本轮仅 PIE 验证，Saved/Package/Shipping 仍是 LXJ-605 旧朝向；需关闭编辑器重烤后用启动器验证，并避开 owner 其他游戏窗口抢占前台。"
-    },
-    {
-      "scope": "verification",
-      "reason": "若 owner 要帧级动画相位还原，需要同一角色连续参考（视频/连拍）或权威选角配置；单张参考图无法稳健辨识相位（LOO/bootstrap 覆盖大部分循环）。"
+      "scope": "data_tables",
+      "reason": "ModList_M/W.bin 实有 855 个条目（旧 character_source_schema.py 常量 954）需另开卡核对旧口径后决定是否修正。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器停 L_CharSelect（PIE 已停），Layout 已套用；本轮只做 PIE 验证，未重烤 Shipping、未动 owner 存档与 Saved/SaveGames（仍 4 人备份）。工作提交 e760aa3；完整证据见 NEXT-SESSION 第 648 节与报告"
+  "owner_instruction": "编辑器正在运行（重启后已套用 SetupLayout，编辑器 0,0 1494x864 不变）；本次只做编辑器内测试与资产导入验证，未重烤 Shipping、未动 owner 存档与 Saved/SaveGames。工作提交与指针见下方 commit；完整证据见 NEXT-SESSION 第 649 节与 Docs/reports/LXJ-607-authoritative-tables.md。"
 }

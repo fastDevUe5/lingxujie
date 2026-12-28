@@ -19451,3 +19451,40 @@ py Tools/harvest_skill.py --check                       # class register is up t
 - 单张截图只能约束静态构型，角色体型/装备差异导致 RMS 6–15 px（seat3 约 20 px）；相位不可稳健辨识。若 owner 要帧级还原，需要同一角色连续参考（视频/连拍）或权威选角配置。
 - 真实 Shipping 画面未在本轮重烤/复拍（`Saved/Package/Shipping` 仍是 LXJ-605 旧朝向；需关闭编辑器重烤后用启动器验证，且 owner《诛仙》窗口可能抢前台）。
 - 编辑器停在 L_CharSelect（PIE 已停），Layout 已套用；`Saved/SaveGames` 仍是 4 人备份，owner `%LOCALAPPDATA%` 存档未动。
+
+## 649. LXJ-607 完成：权威数据表管线 + 升级经验接入 DT_LevelExp（characterExpPoint.bin 100 行），删除 50+50*Level 自造曲线（2026-12-28）
+
+### 做到哪
+
+- 用户目标（2026-12-28）：「在研究区深挖新墨香官方客户端的逆向信息，并全面落实权威表来保证高度复刻工作。」
+- 新增 `Tools/authoritative_tables.py`：CMHFile 五版本基解码（`20040308` simple / `20090506` AES 标准键 / `20150413`、`20230131` AES 零密钥 / `15042016` blocked）；扫 `client/Resource/**/*.bin` 110 个文件写 `Assets/Data/authoritative_inventory.json`（decoded=75 / blocked=35），由 `characterExpPoint.bin` 生成 `Assets/Data/LevelExp.csv`（100 行，`Name,Level,ExpRequired`）与 `Assets/Data/authoritative_manifest.json`；编辑器内模式导入官方 `UDataTable` `/Game/Data/DT_LevelExp`。
+- 新增 `Source/LingXuJie/LXJLevelExpTable.h`（`FLXJLevelExpRow : public FTableRowBase`，`int32 Level` + `int64 ExpRequired`，因 91–100 行超 int32）。
+- `Source/LingXuJie/LXJProgressComponent.h/.cpp`：`ExperienceRequiredForLevelExact(int32)` 读表（`LoadObject<UDataTable>` + `TWeakObjectPtr` 缓存，行名=十进制等级，clamp 1..`LevelCap`(60)，缺表/缺行只记错误并返回 0）；`Experience` 改 `double` 精确累加；`float` 显示/蓝图接口保留；删除 `50.f + 50.f * Level`。
+- `Source/LingXuJie/Private/Tests/LXJProgressTests.cpp`：断言改权威值（L1=12、L2=33、L3=80、L4=147、L5=236、L10=1662、L30=115342、L59=30564588、L60=36618471；10 经验不升/再加 2 升 L2；262 经验从 L2 到 L5 余 2；cap L60 等），新增 `LingXuJie.Progress.LevelExpTable`（100 行、行 1=12、行 100=5089088105）。
+- 新增 `Docs/AUTHORITATIVE-TABLES.md` 资料表（复现命令、解码规则、35 张 blocked 全名单、已接入/未接入表清单与证据等级、盲区）与报告 `Docs/reports/LXJ-607-authoritative-tables.md`。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21)
+# LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+
+bash Tools/run_tests.sh
+# completed=25 failed=0 ; ALL TESTS PASSED
+```
+
+- 类布局变化（新 USTRUCT 成员 + `float→double`）按硬约束 2b 合法关闭编辑器：`py Tools/editor_restart.py --action close --reason "LXJ-607 class layout change: new FLXJLevelExpRow USTRUCT plus progress Experience float-to-double needs a full link (AGENTS 2b case 1)"` → `bash Tools/build_all.sh --skip-level`（`Result: Succeeded`）→ `powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart`（MCP 8000 就绪）→ `powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1` → 导入表 → 测试。
+- 审计：`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → skill doc `matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`。
+- 证据覆盖：110 文件容器层解码状态（CRC + 滚动校验通过才 decoded）；`characterExpPoint.bin` 100 行与 CSV/资产逐值一致；单测驱动真实组件逻辑。盲区：① 解码通过 ≠ 列语义正确，ItemList/MonsterList/SkillList 等列义未证仅登记；② 35 张 blocked 表（`15042016` 未知密钥）不解不猜；③ HUD `float` 接口对 >2^24 显示截断（内部 double 精确）；④ 内存缺表时无经验曲线（有意不设自造回退）；⑤ 未重烤 Shipping，仅编辑器/自动化测试验证；⑥ 编辑器当前运行中（测试完成后的状态）。
+
+### 下一步
+
+- 下一张权威表接入前先证列语义（`ItemList`/`MonsterList`/`SkillList` 等，见 `Docs/AUTHORITATIVE-TABLES.md` 未接入清单）。
+- `verification`：按 LXJ-606/607 关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。
+- `character`：角色装备 MOD 外观（来源登记 + 可替换结构，D28/D29）。
+- `data_tables`：`ModList_M/W.bin` 实有 855 个条目（旧工程 `character_source_schema.py` 常量 954）需另开卡核对旧口径后决定是否修正。
