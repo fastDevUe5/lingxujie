@@ -639,32 +639,35 @@ namespace
 	// ("原作的5个角色时是这样的") + the old client's Sel1..Sel5 Before/After/Afterstop/Back
 	// families in the research copy of Motion.h (290/294/298/302 and 37/42/2/40) show that the
 	// five standpoints are, in compact roster order (matching the five reference list rows):
-	//   seat0 row1 left-far stool   -> m290/w290 (+90) upright sit, one arm reaching to the table
-//   seat1 row2 left-near stool  -> m294/w294 (+10) elbows out, hands hanging, facing camera turned ~20deg screen-right (LXJ-605)
-	//   seat2 row3 right-near stool -> m298/w298 (+180) sit with one hand on the table (owner confirmed)
-//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605)
+	//   seat0 row1 left-far stool   -> m290/w290 (+98.9) upright sit, one arm reaching to the table (LXJ-606 fit 183.5deg)
+//   seat1 row2 left-near stool  -> m294/w294 (-7.9) elbows out, hands hanging, facing camera turned screen-right (LXJ-606 fit -175.0deg)
+	//   seat2 row3 right-near stool -> m298/w298 (+168.7) sit with one hand on the table (owner confirmed; LXJ-606 fit 192.0deg)
+//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool, turned ~25deg screen-left (LXJ-605; LXJ-606 fit 132.0deg, delta within noise)
 	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
 	//                                 shot has him standing in front of the big pillar)
 	//   seat4 row5 centre aisle     -> m037/w037 (0) cross-legged floor sit (owner confirmed)
 	// With fewer than five characters the standing standpoint is not used, matching reference 05/06
 	// where the fourth list row is blank and the centre floor sitter is present.
-	// Yaw offsets: m290/w290 +90 and m294/w294 +30 were measured on the live posed skeleton in PIE;
-	// m037/w037 0 and m298/w298 180 were verified in PIE in LXJ-602. m302/w302 offsets come from
-	// the posed toe-forward direction of the clips (glTF toe angle - 180 deg, same rule that
-	// reproduces +90/+30/+180 of the other clips).
+	// LXJ-606: yaw offsets for seat0/seat1/seat2 come from a numeric fit of the reference screenshot
+	// (LXJ604_orig5_full.png) against client glTF skeleton frames: absolute yaw 183.5 (seat0),
+	// 185.0/-175.0 (seat1), 192.0 (seat2); the offsets below are those fits minus the code's base yaw.
+	// seat3 (fit 132.0 vs 127.6) and seat4 (fit 187.5/-172.5 vs 197.0/-163.0) changed the joint RMS by
+	// <0.3 px, i.e. within annotation noise, so their LXJ-605 offsets are kept. A single still cannot
+	// identify the loop phase (leave-one-out frame spans cover most of the cycle), so no phase offset
+	// is hard-coded; see Docs/reports/LXJ-606-select-stance-fit.md.
 	// Root offsets from the skinned mesh bounds: stool sits m290/m294/m298 keep the pelvis
 	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m037/w037 bottoms out
 	// at 1.046 m / 1.067 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
 		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 98.9f, 98.9f },
 		{ FVector(2079.f, -1707.f, 0.f), FVector(1920.f, -1013.f, 420.f), 50.85f, true, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 10.f, 10.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), -7.9f, -7.9f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 168.7f, 168.7f },
 		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem302.SeatedMalem302"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew302.SeatedFemalew302"), 271.f, 25.f },

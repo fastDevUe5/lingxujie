@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "character/select seat orientation fix + Shipping repackage",
+  "status": "in_progress",
+  "phase": "character/select seat orientation + phase numeric fit (LXJ-606)",
   "last_completed": {
     "id": "LXJ-605",
     "file": "Docs/tasks/LXJ-605-select-orientation.md",
@@ -11,7 +11,11 @@
     "summary": "按 owner「好像朝向有明显的问题」逐席对照原作 5 角色图修正朝向：seat0 LookAt 从 (2120,-1750) 调回 (2180,-1880)（m290/w290@90 actor yaw 174.6，纯右侧面伸臂搭桌）；seat1 m294/w294 offset 30→10（yaw -157.1，向画面右转约20°）；seat3 站姿 m302/w302 offset 男246/女0→男271/女25（yaw 127.6，向画面左转约25°）；seat2/seat4 不动；SKILL-MAP-RECON 同步；重建、重烤 Shipping、RunTests 24/24。",
     "verified": "build_all --skip-level OK (13:24:49); PIE 截图 LXJ601_608_pie_orient.png; SELECT_CHAR PASS seats=4 roster=4 actors=12 names=云娘,甲士,青衫客,陈掌柜 materials=35/35 (seat0 yaw174.6 w290 z93.05; seat1 yaw-157.1 m294 z93.39; seat2 yaw-156.7 m298 z93.05; seat3 yaw127.6 m302 z94.48); PACKAGE FRESH (by 3.2 min) + INTEGRITY ok; RunTests completed=24 failed=0 ALL TESTS PASSED (13:28:22); 编辑器重启 13:28:39 停在 L_CharSelect"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-606",
+    "file": "Docs/tasks/LXJ-606-select-stance-fit.md",
+    "objective": "先确认研究区无墨香官方选角站位动作表/配置，再按参考截图对五席做朝向与相位数值拟合（含置信区间），按有统计支持者更新 SELECT_SEAT_SPECS 朝向；相位不可稳健辨识则只报告不硬编码。"
+  },
   "next_candidates": [
     {
       "scope": "verification",
