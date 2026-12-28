@@ -345,6 +345,57 @@
   "schema": "Assets/Data/item_schema.json",
   "schema_sha256": "feafe311ee9d2da7a343de7881c4c32cf24f457ee29e498d7b94c6ee65b0310a"
  },
+ "job_skill": {
+  "all_zero_fields": [
+   2,
+   4,
+   6,
+   7,
+   9,
+   10,
+   12
+  ],
+  "asset_path": "/Game/Data/DT_JobSkill",
+  "columns": [
+   "Name",
+   "EntryId",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4",
+   "Value5",
+   "Value6",
+   "Value7",
+   "Value8",
+   "Value9",
+   "Value10",
+   "Value11",
+   "Value12",
+   "Value13"
+  ],
+  "csv": "Assets/Data/JobSkill.csv",
+  "csv_sha256": "69d4cb07d49708b1f92937d92a8abeecc590031b968b41bc226c7169d4f9168d",
+  "entry_id_max": 13,
+  "entry_id_min": 1,
+  "note": "EntryId/Value1..Value13 are the client's literal Jobskill.bin 14 tab fields (strict UTF-8, 13 rows, no header or blank line, CRLF with trailing CRLF; row name = decimal EntryId); EntryId is 1..13 unique ascending, all 13 value columns are nondecreasing integers 0..100, line fields 2,4,6,7,9,10,12 are 0 on every row; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 452,
+   "decoded_sha256": "f943f2509d0be5edece8fbae40627ac4c2f0d628b7b5a9c8b6454065e0d86659",
+   "encoding": "utf-8",
+   "line_ending": "CRLF",
+   "source": "Resource/Jobskill.bin",
+   "source_lines": 13,
+   "source_sha256": "6301726d0ada62b1a0295ec8c4e60ae5f957811cd7ba192e5f354a64f3b4dfe8",
+   "trailing_newline": true,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 13,
+  "schema": "Assets/Data/job_skill_schema.json",
+  "schema_sha256": "bf97ccd6ace5147f50684bf2c16759e34cc1010bb1e0d5207ba979ac9c094fd8",
+  "value_max": 100,
+  "value_min": 0
+ },
  "job_skill_list": {
   "asset_path": "/Game/Data/DT_JobSkillList",
   "columns": [
@@ -505,7 +556,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624) and job skill rows (LXJ-625) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [

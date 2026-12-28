@@ -1062,6 +1062,75 @@ GUILD_POINT_PLUS_TIME_NOT_INTERPRETED = (
     "this table",
 )
 
+# LXJ-625: Resource/Jobskill.bin (CMHFile base 20040308, simple decode, strict UTF-8).
+# 466 B -> 452 B, 13 lines x 14 tab fields, CRLF, trailing CRLF, every field decimal, no header or
+# blank line.  Line field 0 is EntryId 1..13 (unique, ascending); line fields 1..13 are
+# Value1..Value13.  All 13 value columns are nondecreasing; line fields 2,4,6,7,9,10,12 are 0 on
+# every row; Value1 = 60..100, Value3 = 0..100, Value5 = 0..100, Value8 = 0..100, Value11 = 0..90
+# and Value13 = 0..60.  No decompiled consumer or client binary reference to Jobskill was found
+# (client + lunaref scan: 0 hits for Jobskill/JobSkillList/jobskill; JobSkill only hits the UI
+# dialog names cJobSkillDlg / $JOBSKILLDLG / WT_JOBSKILL_DLG), so none of the columns' runtime
+# meaning is interpreted.
+JOBSKILL_SOURCE = "Resource/Jobskill.bin"
+JOBSKILL_ROWS = 13
+JOBSKILL_SOURCE_LINES = 13
+JOBSKILL_SOURCE_FIELDS = 14
+JOBSKILL_TABLE_NAME = "DT_JobSkill"
+JOBSKILL_TABLE_PATH = "%s/%s" % (TABLE_DIR, JOBSKILL_TABLE_NAME)
+JOBSKILL_CSV = os.path.join(DATA_DIR, "JobSkill.csv")
+JOBSKILL_SCHEMA_PATH = os.path.join(DATA_DIR, "job_skill_schema.json")
+# Must match FLXJJobSkillRow in Source/LingXuJie/LXJJobSkillTable.h.
+# "Name" is the row-name column: the decimal EntryId (e.g. 1).
+JOBSKILL_CSV_COLUMNS = ("Name", "EntryId", "Value1", "Value2", "Value3", "Value4", "Value5",
+                        "Value6", "Value7", "Value8", "Value9", "Value10", "Value11", "Value12",
+                        "Value13")
+JOBSKILL_ENCODING = "utf-8"
+JOBSKILL_ENTRY_ID_MIN = 1
+JOBSKILL_ENTRY_ID_MAX = 13
+JOBSKILL_VALUE_MIN = 0
+JOBSKILL_VALUE_MAX = 100
+JOBSKILL_ALL_ZERO_FIELDS = (2, 4, 6, 7, 9, 10, 12)
+JOBSKILL_FIELDS = (
+    ("EntryId", "line field 0", "measured",
+     "unique primary key, 13 rows, 1..13 consecutive ascending; row name"),
+    ("Value1", "line field 1", "measured",
+     "integer 60..100 (60,70,80,90 once each, 100 on 9 rows), nondecreasing; unit and meaning "
+     "NOT interpreted"),
+    ("Value2", "line field 2", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value3", "line field 3", "measured",
+     "integer 0..100 (100 on 7 rows), nondecreasing; unit and meaning NOT interpreted"),
+    ("Value4", "line field 4", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value5", "line field 5", "measured",
+     "integer 0..100 (100 on 5 rows), nondecreasing; unit and meaning NOT interpreted"),
+    ("Value6", "line field 6", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value7", "line field 7", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value8", "line field 8", "measured",
+     "integer 0..100 (100 on 2 rows), nondecreasing; unit and meaning NOT interpreted"),
+    ("Value9", "line field 9", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value10", "line field 10", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value11", "line field 11", "measured",
+     "integer 0..90 (0 on 9 rows), nondecreasing; unit and meaning NOT interpreted"),
+    ("Value12", "line field 12", "measured",
+     "integer 0 on all 13 rows; unit and meaning NOT interpreted"),
+    ("Value13", "line field 13", "measured",
+     "integer 0..60 (0 on 11 rows), nondecreasing; unit and meaning NOT interpreted"),
+)
+JOBSKILL_NOT_INTERPRETED = (
+    "the runtime meaning of Value1..Value13 is not stated anywhere in the source; the only "
+    "measured facts are their ranges and that every column is nondecreasing over the 13 rows",
+    "line fields 2,4,6,7,9,10,12 are 0 on all 13 rows; the zeros are kept verbatim rather than "
+    "dropped",
+    "no decompiled source or client binary reference to Jobskill was found (client and lunaref "
+    "scan: 0 hits for Jobskill/JobSkillList/jobskill; JobSkill only hits the UI dialog names "
+    "cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -3566,6 +3635,87 @@ def load_guild_point_plus_time_list():
     return rows, provenance, stats
 
 
+def load_job_skill():
+    """Decode Resource/Jobskill.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    13 lines x 14 tab fields, CRLF, trailing CRLF, every field decimal, no header or blank line.
+    Line field 0 is EntryId 1..13; line fields 1..13 are Value1..Value13.  Returns
+    [(entry_id, value1, ..., value13), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", JOBSKILL_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (JOBSKILL_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(JOBSKILL_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (JOBSKILL_SOURCE, JOBSKILL_ENCODING, exc))
+    if text.encode(JOBSKILL_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % JOBSKILL_SOURCE)
+    if not text.endswith("\r\n"):
+        raise TableError("%s: missing trailing CRLF" % JOBSKILL_SOURCE)
+    if text.count("\r\n") != JOBSKILL_SOURCE_LINES:
+        raise TableError("%s: CRLF count %d != %d"
+                         % (JOBSKILL_SOURCE, text.count("\r\n"), JOBSKILL_SOURCE_LINES))
+    lines = text.split("\r\n")
+    if lines[-1] == "":
+        lines = lines[:-1]
+    if len(lines) != JOBSKILL_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (JOBSKILL_SOURCE, len(lines), JOBSKILL_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != JOBSKILL_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (JOBSKILL_SOURCE, number, len(parts), JOBSKILL_SOURCE_FIELDS))
+        if any(part == "" or not part.isdigit() or not part.isascii() for part in parts):
+            raise TableError("%s: line %d has a non-decimal field: %r"
+                             % (JOBSKILL_SOURCE, number, parts))
+        values = [int(part) for part in parts]
+        if any(value < JOBSKILL_VALUE_MIN or value > JOBSKILL_VALUE_MAX for value in values):
+            raise TableError("%s: line %d has a value outside %d..%d"
+                             % (JOBSKILL_SOURCE, number, JOBSKILL_VALUE_MIN,
+                                JOBSKILL_VALUE_MAX))
+        rows.append(tuple(values))
+    entry_ids = [row[0] for row in rows]
+    if entry_ids != list(range(JOBSKILL_ENTRY_ID_MIN, JOBSKILL_ENTRY_ID_MAX + 1)):
+        raise TableError("%s: EntryId sequence is not the measured 1..13 consecutive ascending"
+                         % JOBSKILL_SOURCE)
+    for field in range(1, JOBSKILL_SOURCE_FIELDS):
+        column = [row[field] for row in rows]
+        if any(a > b for a, b in zip(column, column[1:])):
+            raise TableError("%s: line field %d is not nondecreasing over the rows"
+                             % (JOBSKILL_SOURCE, field))
+    zero_fields = tuple(field for field in range(1, JOBSKILL_SOURCE_FIELDS)
+                        if all(row[field] == 0 for row in rows))
+    if zero_fields != JOBSKILL_ALL_ZERO_FIELDS:
+        raise TableError("%s: all-zero line fields %r != measured %r"
+                         % (JOBSKILL_SOURCE, zero_fields, JOBSKILL_ALL_ZERO_FIELDS))
+    provenance = {
+        "source": JOBSKILL_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": JOBSKILL_ENCODING,
+        "source_lines": JOBSKILL_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": True,
+        "utf8_reencode_identical": True,
+    }
+    stats = {
+        "all_zero_fields": list(zero_fields),
+        "value_min": min(value for row in rows for value in row[1:]),
+        "value_max": max(value for row in rows for value in row[1:]),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -4436,6 +4586,71 @@ def render_guild_point_plus_time_list_schema(guild_point_plus_time_lists, proven
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_job_skill_csv(job_skills):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(JOBSKILL_CSV_COLUMNS)
+    for row in job_skills:
+        # Row name is the decimal EntryId: LXJJobSkill::FindByEntryId uses FName("1").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_job_skill_schema(job_skills, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in JOBSKILL_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    entry_ids = [row[0] for row in job_skills]
+    value_cols = [[row[field] for row in job_skills] for field in range(1, JOBSKILL_SOURCE_FIELDS)]
+    schema = {
+        "schema_version": 1,
+        "scope": "job skill rows from the fixed CN2025 client (LXJ-625)",
+        "asset_path": JOBSKILL_TABLE_PATH,
+        "csv": "Assets/Data/JobSkill.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(JOBSKILL_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_fields": JOBSKILL_SOURCE_FIELDS,
+        "source_lines": JOBSKILL_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": True,
+                          "data_lines": JOBSKILL_ROWS, "encoding": JOBSKILL_ENCODING,
+                          "utf8_reencode_identical": True},
+        "rows": len(job_skills),
+        "entry_id_min": min(entry_ids),
+        "entry_id_max": max(entry_ids),
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "all_zero_fields": stats["all_zero_fields"],
+        "field_ranges": {"Value%d" % field: [min(col), max(col)]
+                         for field, col in zip(range(1, JOBSKILL_SOURCE_FIELDS), value_cols)},
+        "rows_detail": [
+            dict([("row", str(row[0])), ("entry_id", row[0])]
+                 + [("value%d" % field, row[field])
+                    for field in range(1, JOBSKILL_SOURCE_FIELDS)])
+            for row in job_skills
+        ],
+        "note": ("EntryId/Value1..Value13 are the client's literal Jobskill.bin 14 tab fields "
+                 "(strict UTF-8, 466 B -> 452 B, 13 lines, no header or blank line, CRLF with "
+                 "trailing CRLF; row name = decimal EntryId); EntryId is 1..13 consecutive "
+                 "ascending, all 13 value columns are nondecreasing integers 0..100 and line "
+                 "fields 2,4,6,7,9,10,12 are 0 on every row; the runtime meaning of the columns "
+                 "is NOT interpreted."),
+        "cross_reference": {
+            "note": ("text scan of the client tree and lunaref_utf8 for Jobskill/JobSkillList/"
+                     "jobskill returned 0 hits; JobSkill returned 1 hit, only the UI dialog "
+                     "names cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG in "
+                     "_Client_LUNA_interface_cScriptManager.cpp.txt; no consumer reference is "
+                     "known"),
+            "hits": 0,
+            "dialog_ui_hits": 1,
+        },
+        "fields": fields,
+        "not_interpreted": list(JOBSKILL_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4460,7 +4675,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     pet_buff_list_provenance, pet_buff_list_csv_text,
                     pet_buff_list_schema_text, guild_point_plus_time_lists,
                     guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
-                    guild_point_plus_time_schema_text):
+                    guild_point_plus_time_schema_text, jobskills, jobskill_provenance,
+                    jobskill_csv_text, jobskill_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -4471,7 +4687,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
                   "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
                   "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
-                  "plus time list rows (LXJ-624) from the fixed CN2025 client"),
+                  "plus time list rows (LXJ-624) and job skill rows (LXJ-625) from the fixed "
+                  "CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -4815,6 +5032,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "proven and the table is not consumed by gameplay."),
             "provenance": guild_point_plus_time_provenance,
         },
+        "job_skill": {
+            "asset_path": JOBSKILL_TABLE_PATH,
+            "csv": "Assets/Data/JobSkill.csv",
+            "csv_sha256": sha256_bytes(jobskill_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/job_skill_schema.json",
+            "schema_sha256": sha256_bytes(jobskill_schema_text.encode("utf-8")),
+            "columns": list(JOBSKILL_CSV_COLUMNS),
+            "rows": len(jobskills),
+            "entry_id_min": min(row[0] for row in jobskills),
+            "entry_id_max": max(row[0] for row in jobskills),
+            "value_min": min(value for row in jobskills for value in row[1:]),
+            "value_max": max(value for row in jobskills for value in row[1:]),
+            "all_zero_fields": list(JOBSKILL_ALL_ZERO_FIELDS),
+            "note": ("EntryId/Value1..Value13 are the client's literal Jobskill.bin 14 tab "
+                     "fields (strict UTF-8, 13 rows, no header or blank line, CRLF with trailing "
+                     "CRLF; row name = decimal EntryId); EntryId is 1..13 unique ascending, all "
+                     "13 value columns are nondecreasing integers 0..100, line fields "
+                     "2,4,6,7,9,10,12 are 0 on every row; the column semantics and any consumer "
+                     "are NOT proven and the table is not consumed by gameplay."),
+            "provenance": jobskill_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -4902,6 +5140,10 @@ def build_outputs():
     guild_point_plus_time_schema_text = render_guild_point_plus_time_list_schema(
         guild_point_plus_time_lists, guild_point_plus_time_provenance,
         guild_point_plus_time_csv_text, guild_point_plus_time_stats)
+    jobskills, jobskill_provenance, jobskill_stats = load_job_skill()
+    jobskill_csv_text = render_job_skill_csv(jobskills)
+    jobskill_schema_text = render_job_skill_schema(
+        jobskills, jobskill_provenance, jobskill_csv_text, jobskill_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4927,7 +5169,8 @@ def build_outputs():
                                pet_buff_lists, pet_buff_list_provenance, pet_buff_list_csv_text,
                                pet_buff_list_schema_text, guild_point_plus_time_lists,
                                guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
-                               guild_point_plus_time_schema_text)
+                               guild_point_plus_time_schema_text, jobskills,
+                               jobskill_provenance, jobskill_csv_text, jobskill_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -4965,18 +5208,20 @@ def build_outputs():
         PET_BUFF_LIST_SCHEMA_PATH: pet_buff_list_schema_text,
         GUILD_POINT_PLUS_TIME_CSV: guild_point_plus_time_csv_text,
         GUILD_POINT_PLUS_TIME_SCHEMA_PATH: guild_point_plus_time_schema_text,
+        JOBSKILL_CSV: jobskill_csv_text,
+        JOBSKILL_SCHEMA_PATH: jobskill_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-            pet_buff_lists, guild_point_plus_time_lists, manifest)
+            pet_buff_lists, guild_point_plus_time_lists, jobskills, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists):
+                item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -4984,12 +5229,13 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
+            " job_skill_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
-               len(pet_buff_lists), len(guild_point_plus_time_lists)))
+               len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills)))
 
 
 def write_outputs(outputs):
@@ -5004,7 +5250,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
-                  guild_point_plus_time_lists):
+                  guild_point_plus_time_lists, jobskills):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -5190,10 +5436,22 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             ", ".join(str(value) for value in gp_v2),
             ", ".join(str(value) for value in gp_v3),
             gp_name_matches, len(guild_point_plus_time_lists)))
+    js_zero = [field for field in range(1, JOBSKILL_SOURCE_FIELDS)
+               if all(row[field] == 0 for row in jobskills)]
+    log("JobSkill : %d rows, EntryId %d..%d, Value1 %d..%d, Value3 %d..%d, Value5 %d..%d, "
+        "Value8 %d..%d, Value11 %d..%d, Value13 %d..%d, zero columns %s" % (
+            len(jobskills), jobskills[0][0], jobskills[-1][0],
+            min(row[1] for row in jobskills), max(row[1] for row in jobskills),
+            min(row[3] for row in jobskills), max(row[3] for row in jobskills),
+            min(row[5] for row in jobskills), max(row[5] for row in jobskills),
+            min(row[8] for row in jobskills), max(row[8] for row in jobskills),
+            min(row[11] for row in jobskills), max(row[11] for row in jobskills),
+            min(row[13] for row in jobskills), max(row[13] for row in jobskills),
+            "/".join(str(field) for field in js_zero)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists))
+                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills))
     return 0
 
 
@@ -5628,32 +5886,58 @@ def import_guild_point_plus_time_list_table():
     return 0
 
 
+def import_job_skill_table():
+    struct = unreal.LXJJobSkillRow.static_struct()
+    row_names, error = _fill_table(JOBSKILL_TABLE_NAME, JOBSKILL_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != JOBSKILL_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (JOBSKILL_TABLE_PATH, len(row_names), JOBSKILL_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "7", "12", "13"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (JOBSKILL_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (JOBSKILL_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-     pet_buff_lists, guild_point_plus_time_lists, _manifest) = build_outputs()
+     pet_buff_lists, guild_point_plus_time_lists, jobskills, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
-                             pet_buff_lists, guild_point_plus_time_lists)
+                             pet_buff_lists, guild_point_plus_time_lists, jobskills)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists))
+                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
+                    jobskills))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s "
+            "and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
-               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH))
+               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -5706,7 +5990,10 @@ def main(argv):
     code = import_pet_buff_list_table()
     if code:
         return code
-    return import_guild_point_plus_time_list_table()
+    code = import_guild_point_plus_time_list_table()
+    if code:
+        return code
+    return import_job_skill_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

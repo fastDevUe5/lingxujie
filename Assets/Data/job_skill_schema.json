@@ -1,0 +1,420 @@
+{
+ "all_zero_fields": [
+  2,
+  4,
+  6,
+  7,
+  9,
+  10,
+  12
+ ],
+ "asset_path": "/Game/Data/DT_JobSkill",
+ "cross_reference": {
+  "dialog_ui_hits": 1,
+  "hits": 0,
+  "note": "text scan of the client tree and lunaref_utf8 for Jobskill/JobSkillList/jobskill returned 0 hits; JobSkill returned 1 hit, only the UI dialog names cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG in _Client_LUNA_interface_cScriptManager.cpp.txt; no consumer reference is known"
+ },
+ "csv": "Assets/Data/JobSkill.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7",
+  "Value8",
+  "Value9",
+  "Value10",
+  "Value11",
+  "Value12",
+  "Value13"
+ ],
+ "csv_sha256": "69d4cb07d49708b1f92937d92a8abeecc590031b968b41bc226c7169d4f9168d",
+ "entry_id_max": 13,
+ "entry_id_min": 1,
+ "field_ranges": {
+  "Value1": [
+   60,
+   100
+  ],
+  "Value10": [
+   0,
+   0
+  ],
+  "Value11": [
+   0,
+   90
+  ],
+  "Value12": [
+   0,
+   0
+  ],
+  "Value13": [
+   0,
+   60
+  ],
+  "Value2": [
+   0,
+   0
+  ],
+  "Value3": [
+   0,
+   100
+  ],
+  "Value4": [
+   0,
+   0
+  ],
+  "Value5": [
+   0,
+   100
+  ],
+  "Value6": [
+   0,
+   0
+  ],
+  "Value7": [
+   0,
+   0
+  ],
+  "Value8": [
+   0,
+   100
+  ],
+  "Value9": [
+   0,
+   0
+  ]
+ },
+ "fields": {
+  "EntryId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique primary key, 13 rows, 1..13 consecutive ascending; row name"
+  },
+  "Value1": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "integer 60..100 (60,70,80,90 once each, 100 on 9 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value10": {
+   "column": "line field 10",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value11": {
+   "column": "line field 11",
+   "evidence": "measured",
+   "note": "integer 0..90 (0 on 9 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value12": {
+   "column": "line field 12",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value13": {
+   "column": "line field 13",
+   "evidence": "measured",
+   "note": "integer 0..60 (0 on 11 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value3": {
+   "column": "line field 3",
+   "evidence": "measured",
+   "note": "integer 0..100 (100 on 7 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value4": {
+   "column": "line field 4",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value5": {
+   "column": "line field 5",
+   "evidence": "measured",
+   "note": "integer 0..100 (100 on 5 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value6": {
+   "column": "line field 6",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value7": {
+   "column": "line field 7",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  },
+  "Value8": {
+   "column": "line field 8",
+   "evidence": "measured",
+   "note": "integer 0..100 (100 on 2 rows), nondecreasing; unit and meaning NOT interpreted"
+  },
+  "Value9": {
+   "column": "line field 9",
+   "evidence": "measured",
+   "note": "integer 0 on all 13 rows; unit and meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "the runtime meaning of Value1..Value13 is not stated anywhere in the source; the only measured facts are their ranges and that every column is nondecreasing over the 13 rows",
+  "line fields 2,4,6,7,9,10,12 are 0 on all 13 rows; the zeros are kept verbatim rather than dropped",
+  "no decompiled source or client binary reference to Jobskill was found (client and lunaref scan: 0 hits for Jobskill/JobSkillList/jobskill; JobSkill only hits the UI dialog names cJobSkillDlg/$JOBSKILLDLG/WT_JOBSKILL_DLG), so no consumer is wired to this table"
+ ],
+ "note": "EntryId/Value1..Value13 are the client's literal Jobskill.bin 14 tab fields (strict UTF-8, 466 B -> 452 B, 13 lines, no header or blank line, CRLF with trailing CRLF; row name = decimal EntryId); EntryId is 1..13 consecutive ascending, all 13 value columns are nondecreasing integers 0..100 and line fields 2,4,6,7,9,10,12 are 0 on every row; the runtime meaning of the columns is NOT interpreted.",
+ "provenance": {
+  "decoded_bytes": 452,
+  "decoded_sha256": "f943f2509d0be5edece8fbae40627ac4c2f0d628b7b5a9c8b6454065e0d86659",
+  "encoding": "utf-8",
+  "line_ending": "CRLF",
+  "source": "Resource/Jobskill.bin",
+  "source_lines": 13,
+  "source_sha256": "6301726d0ada62b1a0295ec8c4e60ae5f957811cd7ba192e5f354a64f3b4dfe8",
+  "trailing_newline": true,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal EntryId",
+ "rows": 13,
+ "rows_detail": [
+  {
+   "entry_id": 1,
+   "row": "1",
+   "value1": 60,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 0,
+   "value4": 0,
+   "value5": 0,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 2,
+   "row": "2",
+   "value1": 70,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 30,
+   "value4": 0,
+   "value5": 0,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 3,
+   "row": "3",
+   "value1": 80,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 60,
+   "value4": 0,
+   "value5": 0,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 4,
+   "row": "4",
+   "value1": 90,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 70,
+   "value4": 0,
+   "value5": 30,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 5,
+   "row": "5",
+   "value1": 100,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 80,
+   "value4": 0,
+   "value5": 60,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 6,
+   "row": "6",
+   "value1": 100,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 90,
+   "value4": 0,
+   "value5": 70,
+   "value6": 0,
+   "value7": 0,
+   "value8": 0,
+   "value9": 0
+  },
+  {
+   "entry_id": 7,
+   "row": "7",
+   "value1": 100,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 80,
+   "value6": 0,
+   "value7": 0,
+   "value8": 20,
+   "value9": 0
+  },
+  {
+   "entry_id": 8,
+   "row": "8",
+   "value1": 100,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 90,
+   "value6": 0,
+   "value7": 0,
+   "value8": 60,
+   "value9": 0
+  },
+  {
+   "entry_id": 9,
+   "row": "9",
+   "value1": 100,
+   "value10": 0,
+   "value11": 0,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 100,
+   "value6": 0,
+   "value7": 0,
+   "value8": 70,
+   "value9": 0
+  },
+  {
+   "entry_id": 10,
+   "row": "10",
+   "value1": 100,
+   "value10": 0,
+   "value11": 10,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 100,
+   "value6": 0,
+   "value7": 0,
+   "value8": 80,
+   "value9": 0
+  },
+  {
+   "entry_id": 11,
+   "row": "11",
+   "value1": 100,
+   "value10": 0,
+   "value11": 70,
+   "value12": 0,
+   "value13": 0,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 100,
+   "value6": 0,
+   "value7": 0,
+   "value8": 90,
+   "value9": 0
+  },
+  {
+   "entry_id": 12,
+   "row": "12",
+   "value1": 100,
+   "value10": 0,
+   "value11": 80,
+   "value12": 0,
+   "value13": 10,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 100,
+   "value6": 0,
+   "value7": 0,
+   "value8": 100,
+   "value9": 0
+  },
+  {
+   "entry_id": 13,
+   "row": "13",
+   "value1": 100,
+   "value10": 0,
+   "value11": 90,
+   "value12": 0,
+   "value13": 60,
+   "value2": 0,
+   "value3": 100,
+   "value4": 0,
+   "value5": 100,
+   "value6": 0,
+   "value7": 0,
+   "value8": 100,
+   "value9": 0
+  }
+ ],
+ "schema_version": 1,
+ "scope": "job skill rows from the fixed CN2025 client (LXJ-625)",
+ "source_fields": 14,
+ "source_format": {
+  "data_lines": 13,
+  "encoding": "utf-8",
+  "line_ending": "CRLF",
+  "trailing_newline": true,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 13,
+ "value_max": 100,
+ "value_min": 0
+}
