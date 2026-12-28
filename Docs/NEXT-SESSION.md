@@ -20420,3 +20420,30 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`InsDGRankStandard.bin` 未找到消费方源码（client + `lunaref_utf8` 5141 文件 / 674031328 B 扫描 0 命中），`Value1..Value8` 语义与单位未证（not_interpreted）；第 6–9 行与第 1 行完全等同的含义未证；5 个 companion 表（TitanBreakList/TitanList/TitanMixList/TitanPartsKind/TitanRule）中未接入的仍 blocked；未接玩法、未 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 100）、`SiegeWarMapInfo.bin`（#VILLAGEMAP 5 个 map id）、`FullMoonRate.bin`（3 行）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）等已解码表逐张开卡；玩法接入需另立证据卡。
 - 重启限流：close 记录 00:20:59 / 00:59:06 / 01:09:15 → 下一次解锁 = 最早 00:20:59 + 60 = **01:20:59**（逐条滑出，L174）。
+
+## 674. LXJ-632 完成：FullMoonRate.bin → DT_FullMoonRate（3 行指令表；测试 75/75）（2026-12-29）
+
+### 做到哪
+
+- 接入第二十六张权威表 `client/Resource/FullMoonRate.bin`（CMHFile base `20150413`，aes-256-ecb-zero-key，源 62 B → 解码 37 B，严格 UTF-8 重编码逐字节相等；源 sha256 `ce22ea67bd8e2e8d8ace9a5c62b7db6c943fcff8a85d59ca8dfe38c2331b43b9`，解码 `ab314c5692a26928ec966b1ad54d81f96a8c8cec5b3d36e8b92dc356558787fb`）→ `DT_FullMoonRate`：
+  - **3 行 `#directive<TAB>整数` 指令表**（CRLF × 2，无尾换行，无表头），行名 = 去掉 `#` 的 `Key`：`DUN = 0`（源行 `#DUN\t\t0`，双 tab 含一个空 token，仅第 1 行）、`CHINESECAKE = 60`、`NOTHING = 40`；3 个 Key 互异、最短 3 字符、Value 0..60。
+  - `Tools/authoritative_tables.py` 新增完整管线（`FULL_MOON_RATE_*` 常量块 → `load_full_moon_rate` → `render_full_moon_rate_csv` → `render_full_moon_rate_schema` → manifest `full_moon_rate` 段 → `build_outputs` → `status_line` → `check_outputs` → `import_full_moon_rate_table` → `main`）；CSV `Assets/Data/FullMoonRate.csv`（71 B，sha256 `17b5427275c1634e9223f14102ec7438a3be946e9ce043dad4cc69df4e1a1bde`）、schema `Assets/Data/full_moon_rate_schema.json`（3456 B，sha256 `b0dac20165a9472174c1f2605a3866a1a59702f42db52a326fe8a6159a9f7df1`）、manifest 42306 B（sha256 `4131c25b38afbb117726f147aa4cb3cd2fdcc6343750f665c699ea0158a8bef9`）。
+  - C++：`Source/LingXuJie/LXJFullMoonRateTable.h`（`FLXJFullMoonRateRow : FTableRowBase`，`FString Key` + `int32 Value`）、`LXJFullMoonRate.h/.cpp`（`LXJFullMoonRates::All()` 源文件顺序 / `FindByKey(const FString&)` 用 `Equals(Key, ESearchCase::CaseSensitive)` 精确匹配、不剥 `#`；weak cache，缺表报一次 Error）、`Private/Tests/LXJFullMoonRateTests.cpp`（`LingXuJie.FullMoonRate.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **二十六张**（结论/复现检查行/导入行/测试 75/产物/候选表行/覆盖 (96)–(101) 与盲区 (98) 措辞）；报告 `Docs/reports/LXJ-632-full-moon-rate.md`；卡 `Docs/tasks/LXJ-632-full-moon-rate.md`（`done`）；工作提交 `aabda024`。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `FullMoonRate : 3 rows, Key DUN/CHINESECAKE/NOTHING, Value 0/60/40`；PASS 行末尾 `ins_dg_rank_rows=9 fullmoon_rate_rows=3`（`files=110 decoded=75 blocked=35`）。
+- 构建链：01:21:11 `editor_restart.py --action close --reason "LXJ-632 class layout: new FLXJFullMoonRateRow USTRUCT for DT_FullMoonRate"` → `build_all.sh --skip-level` 01:21:27 `Result: Succeeded` → `EditorGuard.ps1 -Action restart` 01:21:47 MCP listening → `SetupLayout.ps1` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 26/26 PASS（含 `table=/Game/Data/DT_FullMoonRate rows=3`）。
+- 首轮 `run_tests.sh` `completed=75 failed=2` → 修复 → 01:59:27 `build_all.sh --skip-level` `Result: Succeeded`（exit 0，module 01:59:26）→ 01:59:44 MCP listening → `SetupLayout.ps1` → `run_tests.sh` 02:00:44 `completed=75 failed=0` / `ALL TESTS PASSED`（`tests.log` 中 `LingXuJie.FullMoonRate.Table` 与 `.Reader` 均 `Result={Success}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 176，enforced=56 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 首轮测试返工 1 次：Table/Reader 两条测试都断言 `dun` 查不到，实际命中 `DUN` —— UE 的 `FString::operator==` 默认忽略大小写、`UDataTable::FindRow(FName)` 的行查找也忽略大小写。修复：`FindByKey` 改 `Equals(Key, ESearchCase::CaseSensitive)`；Table 测试删去对 FName 查找大小写敏感的断言，改为对行名 `ToString` 用 `Equals(..., ESearchCase::CaseSensitive)` 断言精确大小写。已加教训 **L176**（workflow，measured/documented）：断言大小写敏感须显式 `Equals(ESearchCase::CaseSensitive)`，不要断言 `UDataTable::FindRow` 大小写敏感。
+
+### 盲区与下一步
+
+- 盲区：`FullMoonRate.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 扫描 `FullMoonRate`/`FullMoon`/`FULLMOON`/`CHINESECAKE`/`NOTHING` 0 命中）；`DUN`/`CHINESECAKE`/`NOTHING` 的含义与 `Value` 单位（概率/倍率/百分比）未证，只登记 `not_interpreted`；第 1 行双 tab 空 token 含义未证；未接玩法、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`SiegeWarMapInfo.bin`（`#VILLAGEMAP\t<mapid>\t5` 区块，5 个 map id 1/6/7/12/17）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`SuryunLevelChange.bin`（96 行 × 4？）、`SuryunMonster.bin`（100×16）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）等已解码表逐张开卡；玩法接入需另立证据卡。
+- 重启限流：最近 close 记录 01:09:20 / 01:21:11 / 01:59:22 → 下一次解锁 = 最早 01:09:20 + 60 = **02:09:20**（逐条滑出，L174）。
