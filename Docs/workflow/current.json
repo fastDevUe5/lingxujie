@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: PetBuffList.bin -> DT_PetBuffList (564 rows x 6 integer fields: count header 564 + 5 empty fields, EntryId 1..564 unique consecutive == EntryIdCopy, GroupId 31 values 1..29/32/33, Value1 25 values 3..100 (100 x 493), Value2 100 values 2..140, Flag always 0; no consumer source, not_interpreted)",
+  "status": "in_progress",
+  "phase": "data_tables: GuildPointPlustimeList.bin -> DT_GuildPointPlusTimeList (4 rows x 6 fields, strict GBK: count header 4 + 5 empty fields, blank line, EntryId 1..4, Kind 0..3, DisplayName literal Chinese, Value1 60, Value2 7000/8500/9500, Value3 20/20/20/10 matching name digits 4/4; no consumer source, not_interpreted)",
   "last_completed": {
     "id": "LXJ-623",
     "file": "Docs/tasks/LXJ-623-pet-buff-list.md",
@@ -11,7 +11,11 @@
     "summary": "接入第十七张权威表 client/Resource/PetBuffList.bin（CMHFile base 20230131，AES-256-ECB 零密钥，源 11470 B -> 解码 11455 B，严格 UTF-8，565 行 = 第 1 行计数头 564 + 5 空字段，564 行数据 x 6 个 tab 字段全整数，CRLF，无尾换行）-> Assets/Data/PetBuffList.csv（13083 B，列 Name,EntryId,EntryIdCopy,GroupId,Value1,Value2,Flag，行名 = 十进制 EntryId）+ Assets/Data/pet_buff_list_schema.json（6073 B：7 列证据 + 564 行明细 + 计数头 + 三直方图 + not_interpreted）+ Assets/Data/authoritative_manifest.json 新增 pet_buff_list 段（26897 B）；导入 /Game/Data/DT_PetBuffList（564 行，FLXJPetBuffListRow : FTableRowBase：EntryId/EntryIdCopy/GroupId/Value1/Value2/Flag）；新增只读 LXJPetBuffList::All()（按 EntryId 升序 564 条）/FindByEntryId(int32)，缺表只报一次错误；数据事实：EntryId 1..564 连续升序互异，EntryIdCopy == EntryId 564/564，GroupId 31 个取值 1..29,32,33（缺 30/31），Value1 25 个取值 3..100（100 出现 493 行），Value2 100 个取值 2..140，Flag 564/564 为 0；锚点行 1=(1,1,2,3,3,0)、13=(13,13,5,100,100,0)、100=(100,100,11,100,20,0)、390=(390,390,1,10,130,0)、421=(421,421,2,25,25,0)、564=(564,564,15,100,34,0)；未接任何玩法/UI/经济/宠物系统（未改原型数值/关卡/HUD）；测试 57/57（新增 LingXuJie.PetBuffList.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> PetBuffList : 564 rows, EntryId 1..564, GroupId 31 distinct, Value1 25 distinct, Value2 100 distinct, zero flag 564/564；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564；21:57:41 py Tools/editor_restart.py --action close --reason \"LXJ-623 class layout: new FLXJPetBuffListRow USTRUCT for DT_PetBuffList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（21:58:00）-> EditorGuard.ps1 -Action restart（21:58:21 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十七张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_PetBuffList rows=564）；bash Tools/run_tests.sh -> completed=57 failed=0 / ALL TESTS PASSED，Saved/Logs/tests.log 中 PetBuffList.Table/.Reader 均 Result={Success}，Assertion failed/Fatal error 0 行；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs 115/115 hashes match + skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-624",
+    "file": "Docs/tasks/LXJ-624-guild-point-plustime-list.md",
+    "objective": "把 client/Resource/GuildPointPlustimeList.bin（CMHFile 20150413，AES-256-ECB 零密钥，GBK，6 行 x 6 字段）冻结为 Assets/Data/GuildPointPlusTimeList.csv + guild_point_plus_time_list_schema.json，导入 UDataTable /Game/Data/DT_GuildPointPlusTimeList（FLXJGuildPointPlusTimeListRow，4 行），提供只读 LXJGuildPointPlusTimeList::All()/FindByEntryId(int32) 与 2 条自动化测试。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",

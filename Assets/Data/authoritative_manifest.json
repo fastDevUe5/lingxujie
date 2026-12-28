@@ -72,6 +72,53 @@
  },
  "exp_max": 5089088105,
  "exp_min": 12,
+ "guild_point_plus_time_list": {
+  "asset_path": "/Game/Data/DT_GuildPointPlusTimeList",
+  "columns": [
+   "Name",
+   "EntryId",
+   "Kind",
+   "DisplayName",
+   "Value1",
+   "Value2",
+   "Value3"
+  ],
+  "csv": "Assets/Data/GuildPointPlusTimeList.csv",
+  "csv_sha256": "051c93ca2251d4d7e6648344b743738ed029ebb9a37e47c63d5603a975f32ee2",
+  "entry_id_max": 4,
+  "entry_id_min": 1,
+  "kind_max": 3,
+  "kind_min": 0,
+  "note": "EntryId/Kind/DisplayName/Value1/Value2/Value3 are the client's literal GuildPointPlustimeList.bin 6 tab fields (strict GBK, 6 lines = count header 4 + 5 empty fields, six empty fields, then 4 data rows; row name = decimal EntryId); EntryId is 1..4, Kind is 0..3, Value1 is 60 on all rows, Value2 is 7000/8500/9500, Value3 is 20/20/20/10 and equals the decimal digits in DisplayName on 4/4 rows; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "blank_line": 2,
+   "count_header_line": 1,
+   "count_header_value": 4,
+   "decoded_bytes": 151,
+   "decoded_sha256": "14cb37742ad1d0b19a3c3cfd1b6ef5788def07408cbad51069973ec29ef1968c",
+   "encoding": "gbk",
+   "gbk_reencode_identical": true,
+   "line_ending": "CRLF",
+   "source": "Resource/GuildPointPlustimeList.bin",
+   "source_lines": 6,
+   "source_sha256": "a7751c9be2142dbfc57d4234ac62e11354dc47886be06ea521e2d19269272385",
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 4,
+  "schema": "Assets/Data/guild_point_plus_time_list_schema.json",
+  "schema_sha256": "3d50eb012c4ea39e9a62f924b8ba9b47f00a65fcdeefd4609effd8c9c0f2d5db",
+  "value1_value": 60,
+  "value2_values": [
+   7000,
+   8500,
+   9500
+  ],
+  "value3_values": [
+   10,
+   20
+  ]
+ },
  "inventory_counts": {
   "blocked": 35,
   "by_text_kind": {
@@ -458,7 +505,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622) and pet buff list rows (LXJ-623) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [

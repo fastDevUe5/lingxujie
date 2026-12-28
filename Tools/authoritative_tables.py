@@ -997,6 +997,71 @@ PET_BUFF_LIST_NOT_INTERPRETED = (
     "and is recorded as a coincidence only",
 )
 
+# LXJ-624: Resource/GuildPointPlustimeList.bin (CMHFile base 20150413, AES-256-ECB zero key,
+# strict GBK).  174 B -> 151 B, 6 lines x 6 tab fields, CRLF, no trailing newline: line 1 is the
+# count header ("4" + 5 empty fields), line 2 is six empty fields, lines 3..6 are 4 data rows of
+# 6 tab fields: EntryId, Kind, DisplayName, Value1, Value2, Value3:
+#   1 0 [门派]技能点20%        60 7000 20
+#   2 1 [门派]武功经验20%      60 7000 20
+#   3 2 [门派]角色经验20%      60 8500 20
+#   4 3 [门派]攻击伤害上升10%  60 9500 10
+# EntryId = 1..4 unique ascending; Kind = 0..3; Value1 = 60 on all 4 rows; Value2 has 3 distinct
+# values 7000/8500/9500; Value3 has 2 distinct values 20/10 and equals the decimal digits written
+# inside DisplayName on 4/4 rows (measured, not proven to be a game rule).  No decompiled consumer
+# or client binary reference was found (client scan 5031 files / lunaref 116 files: 0 hits for
+# GuildPointPlustimeList/GuildPointPlus/PlustimeList/GuildPoint), so none of the six columns'
+# runtime meaning is interpreted.
+GUILD_POINT_PLUS_TIME_SOURCE = "Resource/GuildPointPlustimeList.bin"
+GUILD_POINT_PLUS_TIME_ROWS = 4
+GUILD_POINT_PLUS_TIME_SOURCE_LINES = 6
+GUILD_POINT_PLUS_TIME_SOURCE_FIELDS = 6
+GUILD_POINT_PLUS_TIME_TABLE_NAME = "DT_GuildPointPlusTimeList"
+GUILD_POINT_PLUS_TIME_TABLE_PATH = "%s/%s" % (TABLE_DIR, GUILD_POINT_PLUS_TIME_TABLE_NAME)
+GUILD_POINT_PLUS_TIME_CSV = os.path.join(DATA_DIR, "GuildPointPlusTimeList.csv")
+GUILD_POINT_PLUS_TIME_SCHEMA_PATH = os.path.join(DATA_DIR,
+                                                  "guild_point_plus_time_list_schema.json")
+# Must match FLXJGuildPointPlusTimeListRow in Source/LingXuJie/LXJGuildPointPlusTimeListTable.h.
+# "Name" is the row-name column: the decimal EntryId (e.g. 1).
+GUILD_POINT_PLUS_TIME_CSV_COLUMNS = ("Name", "EntryId", "Kind", "DisplayName", "Value1", "Value2",
+                                     "Value3")
+GUILD_POINT_PLUS_TIME_ENCODING = "gbk"
+GUILD_POINT_PLUS_TIME_ENTRY_ID_MIN = 1
+GUILD_POINT_PLUS_TIME_ENTRY_ID_MAX = 4
+GUILD_POINT_PLUS_TIME_KIND_MIN = 0
+GUILD_POINT_PLUS_TIME_KIND_MAX = 3
+GUILD_POINT_PLUS_TIME_VALUE1 = 60
+GUILD_POINT_PLUS_TIME_VALUE2_VALUES = (7000, 8500, 9500)
+GUILD_POINT_PLUS_TIME_VALUE3_VALUES = (20, 20, 20, 10)
+GUILD_POINT_PLUS_TIME_FIELDS = (
+    ("EntryId", "line field 0", "measured",
+     "unique primary key, 4 rows, 1..4 consecutive ascending; row name"),
+    ("Kind", "line field 1", "measured",
+     "integer, 0..3 (0,1,2,3 once each); meaning NOT interpreted"),
+    ("DisplayName", "line field 2", "measured",
+     "GBK display name kept verbatim ('[门派]技能点20%', '[门派]武功经验20%', "
+     "'[门派]角色经验20%', '[门派]攻击伤害上升10%'; GBK byte lengths 15/17/17/21); the bracket "
+     "prefix and the trailing percent text are literal source text and NOT interpreted"),
+    ("Value1", "line field 3", "measured",
+     "integer 60 on all 4 rows; unit and meaning NOT interpreted"),
+    ("Value2", "line field 4", "measured",
+     "integer, 3 distinct values 7000/8500/9500 (7000 on two rows); unit and meaning NOT "
+     "interpreted"),
+    ("Value3", "line field 5", "measured",
+     "integer, 20/20/20/10; equals the decimal digits written in DisplayName on 4/4 rows; "
+     "unit and meaning NOT interpreted"),
+)
+GUILD_POINT_PLUS_TIME_NOT_INTERPRETED = (
+    "the runtime meaning of Kind (0..3), Value1 (always 60), Value2 (7000/8500/9500) and Value3 "
+    "(20/20/20/10) is not stated anywhere in the source; the equality of Value3 with the digits "
+    "written in DisplayName (4/4 rows) is a measurement only, not a proven game rule",
+    "the bracket prefix '[门派]' and the trailing percent text are literal GBK text kept as "
+    "stored; they are not parsed into faction or percentage fields",
+    "no decompiled source or client binary reference to GuildPointPlustimeList was found (client "
+    "5031-file scan / 2523792160 B and lunaref scan 116 files: 0 hits for "
+    "GuildPointPlustimeList/GuildPointPlus/PlustimeList/GuildPoint), so no consumer is wired to "
+    "this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -3385,6 +3450,122 @@ def load_pet_buff_list():
     return rows, provenance, stats
 
 
+def load_guild_point_plus_time_list():
+    """Decode Resource/GuildPointPlustimeList.bin (CMHFile 20150413 AES-256-ECB zero key, GBK).
+
+    Line 1 is the count header ("4" + 5 empty fields), line 2 is six empty fields, lines 3..6 are
+    4 data rows of 6 tab fields: EntryId, Kind, DisplayName, Value1, Value2, Value3.  Returns
+    [(entry_id, kind, display_name, value1, value2, value3), ...] in source order plus provenance
+    and stats.
+    """
+    path = os.path.join(STUDY, "client", GUILD_POINT_PLUS_TIME_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(GUILD_POINT_PLUS_TIME_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, GUILD_POINT_PLUS_TIME_ENCODING, exc))
+    if text.encode(GUILD_POINT_PLUS_TIME_ENCODING) != payload:
+        raise TableError("%s: GBK re-encode is not byte-identical"
+                         % GUILD_POINT_PLUS_TIME_SOURCE)
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % GUILD_POINT_PLUS_TIME_SOURCE)
+    if text.count("\r\n") != GUILD_POINT_PLUS_TIME_SOURCE_LINES - 1:
+        raise TableError("%s: CRLF count %d != %d"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, text.count("\r\n"),
+                            GUILD_POINT_PLUS_TIME_SOURCE_LINES - 1))
+    lines = text.split("\r\n")
+    if len(lines) != GUILD_POINT_PLUS_TIME_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, len(lines),
+                            GUILD_POINT_PLUS_TIME_SOURCE_LINES))
+    header = lines[0].split("\t")
+    if len(header) != GUILD_POINT_PLUS_TIME_SOURCE_FIELDS:
+        raise TableError("%s: count header has %d fields != %d"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, len(header),
+                            GUILD_POINT_PLUS_TIME_SOURCE_FIELDS))
+    if header[0] != str(GUILD_POINT_PLUS_TIME_ROWS) or any(part != "" for part in header[1:]):
+        raise TableError("%s: count header is not the measured '%d' + 5 empty fields"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, GUILD_POINT_PLUS_TIME_ROWS))
+    blank = lines[1].split("\t")
+    if len(blank) != GUILD_POINT_PLUS_TIME_SOURCE_FIELDS or any(part != "" for part in blank):
+        raise TableError("%s: line 2 is not the measured six empty fields"
+                         % GUILD_POINT_PLUS_TIME_SOURCE)
+    rows = []
+    digit_mismatch = 0
+    for index, line in enumerate(lines[2:]):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != GUILD_POINT_PLUS_TIME_SOURCE_FIELDS:
+            raise TableError("%s: data line %d has %d fields, expected %d"
+                             % (GUILD_POINT_PLUS_TIME_SOURCE, number, len(parts),
+                                GUILD_POINT_PLUS_TIME_SOURCE_FIELDS))
+        name = parts[2]
+        if name == "":
+            raise TableError("%s: data line %d has an empty DisplayName"
+                             % (GUILD_POINT_PLUS_TIME_SOURCE, number))
+        try:
+            entry_id = int(parts[0])
+            kind = int(parts[1])
+            value1 = int(parts[3])
+            value2 = int(parts[4])
+            value3 = int(parts[5])
+        except ValueError:
+            raise TableError("%s: data line %d has a non-integer column: %r"
+                             % (GUILD_POINT_PLUS_TIME_SOURCE, number, parts))
+        digits = "".join(ch for ch in name if ch.isdigit())
+        if digits != str(value3):
+            digit_mismatch += 1
+        rows.append((entry_id, kind, name, value1, value2, value3))
+    entry_ids = [row[0] for row in rows]
+    if entry_ids != list(range(GUILD_POINT_PLUS_TIME_ENTRY_ID_MIN,
+                               GUILD_POINT_PLUS_TIME_ENTRY_ID_MAX + 1)):
+        raise TableError("%s: EntryId sequence is not the measured 1..4 consecutive ascending"
+                         % GUILD_POINT_PLUS_TIME_SOURCE)
+    kinds = [row[1] for row in rows]
+    if kinds != list(range(GUILD_POINT_PLUS_TIME_KIND_MIN, GUILD_POINT_PLUS_TIME_KIND_MAX + 1)):
+        raise TableError("%s: Kind sequence is not the measured 0..3 ascending"
+                         % GUILD_POINT_PLUS_TIME_SOURCE)
+    if any(row[3] != GUILD_POINT_PLUS_TIME_VALUE1 for row in rows):
+        raise TableError("%s: Value1 is not %.0f on every row"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, GUILD_POINT_PLUS_TIME_VALUE1))
+    if [row[5] for row in rows] != list(GUILD_POINT_PLUS_TIME_VALUE3_VALUES):
+        raise TableError("%s: Value3 sequence is not the measured 20,20,20,10"
+                         % GUILD_POINT_PLUS_TIME_SOURCE)
+    if digit_mismatch != 0:
+        raise TableError("%s: DisplayName digits do not equal Value3 on %d row(s)"
+                         % (GUILD_POINT_PLUS_TIME_SOURCE, digit_mismatch))
+    provenance = {
+        "source": GUILD_POINT_PLUS_TIME_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": GUILD_POINT_PLUS_TIME_ENCODING,
+        "source_lines": GUILD_POINT_PLUS_TIME_SOURCE_LINES,
+        "count_header_line": 1,
+        "count_header_value": GUILD_POINT_PLUS_TIME_ROWS,
+        "blank_line": 2,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "gbk_reencode_identical": True,
+    }
+    stats = {
+        "value2_values": sorted(set(row[4] for row in rows)),
+        "value3_values": sorted(set(row[5] for row in rows)),
+        "value1_value": GUILD_POINT_PLUS_TIME_VALUE1,
+        "name_digit_matches_value3_rows": len(rows) - digit_mismatch,
+        "display_name_gbk_bytes": [len(row[2].encode("gbk")) for row in rows],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -4183,6 +4364,78 @@ def render_pet_buff_list_schema(pet_buff_lists, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_guild_point_plus_time_list_csv(guild_point_plus_time_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(GUILD_POINT_PLUS_TIME_CSV_COLUMNS)
+    for entry_id, kind, name, value1, value2, value3 in guild_point_plus_time_lists:
+        # Row name is the decimal EntryId: LXJGuildPointPlusTimeList::FindByEntryId uses FName("1").
+        writer.writerow([str(entry_id), str(entry_id), str(kind), name, str(value1), str(value2),
+                         str(value3)])
+    return stream.getvalue()
+
+
+def render_guild_point_plus_time_list_schema(guild_point_plus_time_lists, provenance, csv_text,
+                                             stats):
+    fields = {}
+    for field, column, evidence, note in GUILD_POINT_PLUS_TIME_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    entry_ids = [row[0] for row in guild_point_plus_time_lists]
+    kinds = [row[1] for row in guild_point_plus_time_lists]
+    schema = {
+        "schema_version": 1,
+        "scope": "guild point plus time list rows from the fixed CN2025 client (LXJ-624)",
+        "asset_path": GUILD_POINT_PLUS_TIME_TABLE_PATH,
+        "csv": "Assets/Data/GuildPointPlusTimeList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(GUILD_POINT_PLUS_TIME_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_fields": GUILD_POINT_PLUS_TIME_SOURCE_FIELDS,
+        "source_lines": GUILD_POINT_PLUS_TIME_SOURCE_LINES,
+        "count_header": {"line": 1, "value": str(GUILD_POINT_PLUS_TIME_ROWS), "empty_fields": 5,
+                         "blank_line": 2},
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": GUILD_POINT_PLUS_TIME_ROWS,
+                          "encoding": GUILD_POINT_PLUS_TIME_ENCODING,
+                          "gbk_reencode_identical": True},
+        "rows": len(guild_point_plus_time_lists),
+        "entry_id_min": min(entry_ids),
+        "entry_id_max": max(entry_ids),
+        "kind_min": min(kinds),
+        "kind_max": max(kinds),
+        "value1_value": stats["value1_value"],
+        "value2_values": stats["value2_values"],
+        "value3_values": stats["value3_values"],
+        "name_digit_matches_value3_rows": stats["name_digit_matches_value3_rows"],
+        "display_name_gbk_bytes": stats["display_name_gbk_bytes"],
+        "rows_detail": [
+            {"row": str(entry_id), "entry_id": entry_id, "kind": kind, "display_name": name,
+             "value1": value1, "value2": value2, "value3": value3}
+            for entry_id, kind, name, value1, value2, value3 in guild_point_plus_time_lists
+        ],
+        "note": ("EntryId/Kind/DisplayName/Value1/Value2/Value3 are the client's literal "
+                 "GuildPointPlustimeList.bin 6 tab fields (strict GBK, 174 B -> 151 B, 6 lines: "
+                 "line 1 is the count header 4 + 5 empty fields, line 2 is six empty fields, "
+                 "lines 3..6 are 4 data rows, CRLF, no trailing newline; row name = decimal "
+                 "EntryId); EntryId is 1..4, Kind is 0..3, Value1 is 60 on all rows, Value2 is "
+                 "7000/8500/9500, Value3 is 20/20/20/10 and equals the decimal digits inside "
+                 "DisplayName on 4/4 rows; the runtime meaning of the columns is NOT interpreted."),
+        "cross_reference": {
+            "note": ("text scan of the client tree (5031 files, 2523792160 B) and lunaref_utf8 "
+                     "(116 files) for GuildPointPlustimeList/GuildPointPlus/PlustimeList/"
+                     "GuildPoint returned 0 hits; no consumer reference is known"),
+            "client_files_scanned": 5031,
+            "client_bytes_scanned": 2523792160,
+            "lunaref_files_scanned": 116,
+            "hits": 0,
+        },
+        "fields": fields,
+        "not_interpreted": list(GUILD_POINT_PLUS_TIME_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4205,7 +4458,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     item_reinforce_list_provenance, item_reinforce_list_csv_text,
                     item_reinforce_list_schema_text, pet_buff_lists,
                     pet_buff_list_provenance, pet_buff_list_csv_text,
-                    pet_buff_list_schema_text):
+                    pet_buff_list_schema_text, guild_point_plus_time_lists,
+                    guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
+                    guild_point_plus_time_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -4215,8 +4470,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
                   "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
-                  "reinforce list rows (LXJ-622) and pet buff list rows (LXJ-623) from the "
-                  "fixed CN2025 client"),
+                  "reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point "
+                  "plus time list rows (LXJ-624) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -4536,6 +4791,30 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "not consumed by gameplay."),
             "provenance": pet_buff_list_provenance,
         },
+        "guild_point_plus_time_list": {
+            "asset_path": GUILD_POINT_PLUS_TIME_TABLE_PATH,
+            "csv": "Assets/Data/GuildPointPlusTimeList.csv",
+            "csv_sha256": sha256_bytes(guild_point_plus_time_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/guild_point_plus_time_list_schema.json",
+            "schema_sha256": sha256_bytes(guild_point_plus_time_schema_text.encode("utf-8")),
+            "columns": list(GUILD_POINT_PLUS_TIME_CSV_COLUMNS),
+            "rows": len(guild_point_plus_time_lists),
+            "entry_id_min": min(row[0] for row in guild_point_plus_time_lists),
+            "entry_id_max": max(row[0] for row in guild_point_plus_time_lists),
+            "kind_min": min(row[1] for row in guild_point_plus_time_lists),
+            "kind_max": max(row[1] for row in guild_point_plus_time_lists),
+            "value1_value": GUILD_POINT_PLUS_TIME_VALUE1,
+            "value2_values": sorted(set(row[4] for row in guild_point_plus_time_lists)),
+            "value3_values": sorted(set(row[5] for row in guild_point_plus_time_lists)),
+            "note": ("EntryId/Kind/DisplayName/Value1/Value2/Value3 are the client's literal "
+                     "GuildPointPlustimeList.bin 6 tab fields (strict GBK, 6 lines = count header "
+                     "4 + 5 empty fields, six empty fields, then 4 data rows; row name = decimal "
+                     "EntryId); EntryId is 1..4, Kind is 0..3, Value1 is 60 on all rows, Value2 "
+                     "is 7000/8500/9500, Value3 is 20/20/20/10 and equals the decimal digits in "
+                     "DisplayName on 4/4 rows; the column semantics and any consumer are NOT "
+                     "proven and the table is not consumed by gameplay."),
+            "provenance": guild_point_plus_time_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -4616,6 +4895,13 @@ def build_outputs():
     pet_buff_list_csv_text = render_pet_buff_list_csv(pet_buff_lists)
     pet_buff_list_schema_text = render_pet_buff_list_schema(
         pet_buff_lists, pet_buff_list_provenance, pet_buff_list_csv_text, pet_buff_list_stats)
+    guild_point_plus_time_lists, guild_point_plus_time_provenance, guild_point_plus_time_stats = (
+        load_guild_point_plus_time_list())
+    guild_point_plus_time_csv_text = render_guild_point_plus_time_list_csv(
+        guild_point_plus_time_lists)
+    guild_point_plus_time_schema_text = render_guild_point_plus_time_list_schema(
+        guild_point_plus_time_lists, guild_point_plus_time_provenance,
+        guild_point_plus_time_csv_text, guild_point_plus_time_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4639,7 +4925,9 @@ def build_outputs():
                                item_reinforce_lists, item_reinforce_list_provenance,
                                item_reinforce_list_csv_text, item_reinforce_list_schema_text,
                                pet_buff_lists, pet_buff_list_provenance, pet_buff_list_csv_text,
-                               pet_buff_list_schema_text)
+                               pet_buff_list_schema_text, guild_point_plus_time_lists,
+                               guild_point_plus_time_provenance, guild_point_plus_time_csv_text,
+                               guild_point_plus_time_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -4675,31 +4963,33 @@ def build_outputs():
         ITEM_REINFORCE_LIST_SCHEMA_PATH: item_reinforce_list_schema_text,
         PET_BUFF_LIST_CSV: pet_buff_list_csv_text,
         PET_BUFF_LIST_SCHEMA_PATH: pet_buff_list_schema_text,
+        GUILD_POINT_PLUS_TIME_CSV: guild_point_plus_time_csv_text,
+        GUILD_POINT_PLUS_TIME_SCHEMA_PATH: guild_point_plus_time_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-            pet_buff_lists, manifest)
+            pet_buff_lists, guild_point_plus_time_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                item_reinforce_lists, pet_buff_lists):
+                item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
-            "item_reinforce_list_rows=%d pet_buff_list_rows=%d"
+            "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
-               len(pet_buff_lists)))
+               len(pet_buff_lists), len(guild_point_plus_time_lists)))
 
 
 def write_outputs(outputs):
@@ -4713,7 +5003,8 @@ def write_outputs(outputs):
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
-                  item_breaks, item_reinforce_lists, pet_buff_lists):
+                  item_breaks, item_reinforce_lists, pet_buff_lists,
+                  guild_point_plus_time_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -4883,10 +5174,26 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         "Value2 %d distinct, zero flag %d/%d" % (
             len(pet_buff_lists), min(pb_ids), max(pb_ids), len(pb_groups), len(pb_value1),
             len(pb_value2), pb_zero, len(pb_ids)))
+    gp_ids = [row[0] for row in guild_point_plus_time_lists]
+    gp_kinds = [row[1] for row in guild_point_plus_time_lists]
+    gp_v2 = sorted(set(row[4] for row in guild_point_plus_time_lists))
+    gp_v3 = sorted(set(row[5] for row in guild_point_plus_time_lists),
+                   reverse=True)
+    gp_name_matches = sum(
+        1 for row in guild_point_plus_time_lists
+        if "".join(ch for ch in row[2] if ch.isdigit()) == str(row[5]))
+    gp_v1 = sorted(set(row[3] for row in guild_point_plus_time_lists))
+    log("GuildPointPlusTimeList : %d rows, EntryId %d..%d, Kind %d..%d, Value1 {%s}, "
+        "Value2 {%s}, Value3 {%s}, name percent matches %d/%d" % (
+            len(guild_point_plus_time_lists), min(gp_ids), max(gp_ids), min(gp_kinds),
+            max(gp_kinds), ", ".join(str(value) for value in gp_v1),
+            ", ".join(str(value) for value in gp_v2),
+            ", ".join(str(value) for value in gp_v3),
+            gp_name_matches, len(guild_point_plus_time_lists)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists, pet_buff_lists))
+                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists))
     return 0
 
 
@@ -5296,32 +5603,57 @@ def import_pet_buff_list_table():
     return 0
 
 
+def import_guild_point_plus_time_list_table():
+    struct = unreal.LXJGuildPointPlusTimeListRow.static_struct()
+    row_names, error = _fill_table(GUILD_POINT_PLUS_TIME_TABLE_NAME, GUILD_POINT_PLUS_TIME_CSV,
+                                   struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != GUILD_POINT_PLUS_TIME_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (GUILD_POINT_PLUS_TIME_TABLE_PATH, len(row_names), GUILD_POINT_PLUS_TIME_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "3", "4"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (GUILD_POINT_PLUS_TIME_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (GUILD_POINT_PLUS_TIME_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-     pet_buff_lists, _manifest) = build_outputs()
+     pet_buff_lists, guild_point_plus_time_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
-                             pet_buff_lists)
+                             pet_buff_lists, guild_point_plus_time_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists, pet_buff_lists))
+                    item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
-               PET_BUFF_LIST_TABLE_PATH))
+               PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -5371,7 +5703,10 @@ def main(argv):
     code = import_item_reinforce_list_table()
     if code:
         return code
-    return import_pet_buff_list_table()
+    code = import_pet_buff_list_table()
+    if code:
+        return code
+    return import_guild_point_plus_time_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

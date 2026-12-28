@@ -1,0 +1,152 @@
+{
+ "asset_path": "/Game/Data/DT_GuildPointPlusTimeList",
+ "count_header": {
+  "blank_line": 2,
+  "empty_fields": 5,
+  "line": 1,
+  "value": "4"
+ },
+ "cross_reference": {
+  "client_bytes_scanned": 2523792160,
+  "client_files_scanned": 5031,
+  "hits": 0,
+  "lunaref_files_scanned": 116,
+  "note": "text scan of the client tree (5031 files, 2523792160 B) and lunaref_utf8 (116 files) for GuildPointPlustimeList/GuildPointPlus/PlustimeList/GuildPoint returned 0 hits; no consumer reference is known"
+ },
+ "csv": "Assets/Data/GuildPointPlusTimeList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "Kind",
+  "DisplayName",
+  "Value1",
+  "Value2",
+  "Value3"
+ ],
+ "csv_sha256": "051c93ca2251d4d7e6648344b743738ed029ebb9a37e47c63d5603a975f32ee2",
+ "display_name_gbk_bytes": [
+  15,
+  17,
+  17,
+  21
+ ],
+ "entry_id_max": 4,
+ "entry_id_min": 1,
+ "fields": {
+  "DisplayName": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "GBK display name kept verbatim ('[\u95e8\u6d3e]\u6280\u80fd\u70b920%', '[\u95e8\u6d3e]\u6b66\u529f\u7ecf\u9a8c20%', '[\u95e8\u6d3e]\u89d2\u8272\u7ecf\u9a8c20%', '[\u95e8\u6d3e]\u653b\u51fb\u4f24\u5bb3\u4e0a\u534710%'; GBK byte lengths 15/17/17/21); the bracket prefix and the trailing percent text are literal source text and NOT interpreted"
+  },
+  "EntryId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique primary key, 4 rows, 1..4 consecutive ascending; row name"
+  },
+  "Kind": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "integer, 0..3 (0,1,2,3 once each); meaning NOT interpreted"
+  },
+  "Value1": {
+   "column": "line field 3",
+   "evidence": "measured",
+   "note": "integer 60 on all 4 rows; unit and meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "line field 4",
+   "evidence": "measured",
+   "note": "integer, 3 distinct values 7000/8500/9500 (7000 on two rows); unit and meaning NOT interpreted"
+  },
+  "Value3": {
+   "column": "line field 5",
+   "evidence": "measured",
+   "note": "integer, 20/20/20/10; equals the decimal digits written in DisplayName on 4/4 rows; unit and meaning NOT interpreted"
+  }
+ },
+ "kind_max": 3,
+ "kind_min": 0,
+ "name_digit_matches_value3_rows": 4,
+ "not_interpreted": [
+  "the runtime meaning of Kind (0..3), Value1 (always 60), Value2 (7000/8500/9500) and Value3 (20/20/20/10) is not stated anywhere in the source; the equality of Value3 with the digits written in DisplayName (4/4 rows) is a measurement only, not a proven game rule",
+  "the bracket prefix '[\u95e8\u6d3e]' and the trailing percent text are literal GBK text kept as stored; they are not parsed into faction or percentage fields",
+  "no decompiled source or client binary reference to GuildPointPlustimeList was found (client 5031-file scan / 2523792160 B and lunaref scan 116 files: 0 hits for GuildPointPlustimeList/GuildPointPlus/PlustimeList/GuildPoint), so no consumer is wired to this table"
+ ],
+ "note": "EntryId/Kind/DisplayName/Value1/Value2/Value3 are the client's literal GuildPointPlustimeList.bin 6 tab fields (strict GBK, 174 B -> 151 B, 6 lines: line 1 is the count header 4 + 5 empty fields, line 2 is six empty fields, lines 3..6 are 4 data rows, CRLF, no trailing newline; row name = decimal EntryId); EntryId is 1..4, Kind is 0..3, Value1 is 60 on all rows, Value2 is 7000/8500/9500, Value3 is 20/20/20/10 and equals the decimal digits inside DisplayName on 4/4 rows; the runtime meaning of the columns is NOT interpreted.",
+ "provenance": {
+  "blank_line": 2,
+  "count_header_line": 1,
+  "count_header_value": 4,
+  "decoded_bytes": 151,
+  "decoded_sha256": "14cb37742ad1d0b19a3c3cfd1b6ef5788def07408cbad51069973ec29ef1968c",
+  "encoding": "gbk",
+  "gbk_reencode_identical": true,
+  "line_ending": "CRLF",
+  "source": "Resource/GuildPointPlustimeList.bin",
+  "source_lines": 6,
+  "source_sha256": "a7751c9be2142dbfc57d4234ac62e11354dc47886be06ea521e2d19269272385",
+  "trailing_newline": false,
+  "version_base": 20150413
+ },
+ "row_name": "decimal EntryId",
+ "rows": 4,
+ "rows_detail": [
+  {
+   "display_name": "[\u95e8\u6d3e]\u6280\u80fd\u70b920%",
+   "entry_id": 1,
+   "kind": 0,
+   "row": "1",
+   "value1": 60,
+   "value2": 7000,
+   "value3": 20
+  },
+  {
+   "display_name": "[\u95e8\u6d3e]\u6b66\u529f\u7ecf\u9a8c20%",
+   "entry_id": 2,
+   "kind": 1,
+   "row": "2",
+   "value1": 60,
+   "value2": 7000,
+   "value3": 20
+  },
+  {
+   "display_name": "[\u95e8\u6d3e]\u89d2\u8272\u7ecf\u9a8c20%",
+   "entry_id": 3,
+   "kind": 2,
+   "row": "3",
+   "value1": 60,
+   "value2": 8500,
+   "value3": 20
+  },
+  {
+   "display_name": "[\u95e8\u6d3e]\u653b\u51fb\u4f24\u5bb3\u4e0a\u534710%",
+   "entry_id": 4,
+   "kind": 3,
+   "row": "4",
+   "value1": 60,
+   "value2": 9500,
+   "value3": 10
+  }
+ ],
+ "schema_version": 1,
+ "scope": "guild point plus time list rows from the fixed CN2025 client (LXJ-624)",
+ "source_fields": 6,
+ "source_format": {
+  "data_lines": 4,
+  "encoding": "gbk",
+  "gbk_reencode_identical": true,
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 6,
+ "value1_value": 60,
+ "value2_values": [
+  7000,
+  8500,
+  9500
+ ],
+ "value3_values": [
+  10,
+  20
+ ]
+}
