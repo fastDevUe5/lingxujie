@@ -1,0 +1,126 @@
+{
+ "asset_path": "/Game/Data/DT_TitanRule",
+ "columns": [
+  "Name",
+  "RuleName",
+  "Value"
+ ],
+ "csv": "Assets/Data/TitanRule.csv",
+ "csv_sha256": "a0d2b0e0046ec9981395736c22b7b1b50ba895d01dadc9aea841f09a1e08381d",
+ "fields": {
+  "RuleName": {
+   "evidence": "measured",
+   "note": "literal client rule key; 14 unique #UPPER_SNAKE names in source line order (first #TITAN_RECALL_VALID_TIME_ZEROFUEL, last #TITAN_MAINTAIN_TIME); no decompiled consumer found (0 hits in lunaref_utf8 and in the client binaries), so the meaning is only the name's self-description and is NOT interpreted",
+   "source": "line field 0 (leading '#')"
+  },
+  "Value": {
+   "evidence": "measured",
+   "note": "plain integer; 14 values, 11 distinct, 5..600000 (TITAN_FUELRATE_FOR_VAMP=5 is the minimum, TITAN_RECALL_VALID_TIME_GENERAL=600000 the maximum); units (ms? percent?) are NOT proven and the value is not consumed by gameplay",
+   "source": "line field 1"
+  }
+ },
+ "not_interpreted": "the meaning and unit of each rule (milliseconds? percent? chance?) are NOT proven; the key names are only literal self-descriptions, no decompiled consumer reads this file, and the values are not consumed by gameplay in this slice",
+ "provenance": {
+  "decoded_bytes": 487,
+  "decoded_sha256": "6ca6d10b6ee316d87f3c4e0c1b32edd6fc55e24d7e673b9a43f4492fad29a9cc",
+  "encoding": "utf-8",
+  "source": "Resource/TitanRule.bin",
+  "source_sha256": "c07e4e2ee73f7bea4fdf66ccbceda1898556a16336afd954da0aa349c498bad5",
+  "version_base": 20040308
+ },
+ "rows": 14,
+ "rule_names": [
+  "#TITAN_RECALL_VALID_TIME_ZEROFUEL",
+  "#TITAN_RECALL_VALID_TIME_SEAL",
+  "#TITAN_RECALL_VALID_TIME_GENERAL",
+  "#TITAN_VAMP_VALID_TIME",
+  "#TITAN_FUELRATE_FOR_VAMP",
+  "#MASTER_LIFERATE_FROM_TITANVAMP",
+  "#FUEL_CONVERTRATE_FROM_TITANVAMP",
+  "#MASTER_LIFERATE_ALLOWFOR_TITANVAMP",
+  "#MASTER_LIFERATE_FOR_TITANCALL",
+  "#TITAN_DAMAGE_SHARERATE",
+  "#PROB_DECREASE_ENDURANCE",
+  "#PROB_DECREASE_ARMOR_ENDURANCE_ATK",
+  "#PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+  "#TITAN_MAINTAIN_TIME"
+ ],
+ "rule_rows": [
+  {
+   "name": "TITAN_RECALL_VALID_TIME_ZEROFUEL",
+   "rule_name": "#TITAN_RECALL_VALID_TIME_ZEROFUEL",
+   "value": 300000
+  },
+  {
+   "name": "TITAN_RECALL_VALID_TIME_SEAL",
+   "rule_name": "#TITAN_RECALL_VALID_TIME_SEAL",
+   "value": 30000
+  },
+  {
+   "name": "TITAN_RECALL_VALID_TIME_GENERAL",
+   "rule_name": "#TITAN_RECALL_VALID_TIME_GENERAL",
+   "value": 600000
+  },
+  {
+   "name": "TITAN_VAMP_VALID_TIME",
+   "rule_name": "#TITAN_VAMP_VALID_TIME",
+   "value": 30000
+  },
+  {
+   "name": "TITAN_FUELRATE_FOR_VAMP",
+   "rule_name": "#TITAN_FUELRATE_FOR_VAMP",
+   "value": 5
+  },
+  {
+   "name": "MASTER_LIFERATE_FROM_TITANVAMP",
+   "rule_name": "#MASTER_LIFERATE_FROM_TITANVAMP",
+   "value": 50
+  },
+  {
+   "name": "FUEL_CONVERTRATE_FROM_TITANVAMP",
+   "rule_name": "#FUEL_CONVERTRATE_FROM_TITANVAMP",
+   "value": 50
+  },
+  {
+   "name": "MASTER_LIFERATE_ALLOWFOR_TITANVAMP",
+   "rule_name": "#MASTER_LIFERATE_ALLOWFOR_TITANVAMP",
+   "value": 80
+  },
+  {
+   "name": "MASTER_LIFERATE_FOR_TITANCALL",
+   "rule_name": "#MASTER_LIFERATE_FOR_TITANCALL",
+   "value": 10
+  },
+  {
+   "name": "TITAN_DAMAGE_SHARERATE",
+   "rule_name": "#TITAN_DAMAGE_SHARERATE",
+   "value": 90
+  },
+  {
+   "name": "PROB_DECREASE_ENDURANCE",
+   "rule_name": "#PROB_DECREASE_ENDURANCE",
+   "value": 10
+  },
+  {
+   "name": "PROB_DECREASE_ARMOR_ENDURANCE_ATK",
+   "rule_name": "#PROB_DECREASE_ARMOR_ENDURANCE_ATK",
+   "value": 20
+  },
+  {
+   "name": "PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+   "rule_name": "#PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+   "value": 60
+  },
+  {
+   "name": "TITAN_MAINTAIN_TIME",
+   "rule_name": "#TITAN_MAINTAIN_TIME",
+   "value": 45000
+  }
+ ],
+ "schema_version": 1,
+ "scope": "titan rule key/value pairs from the fixed CN2025 client (LXJ-614)",
+ "value_distinct": 11,
+ "value_max": 600000,
+ "value_min": 5,
+ "value_total": 14
+}

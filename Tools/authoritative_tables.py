@@ -351,6 +351,51 @@ JOB_SKILL_FIELDS = (
      "84 skill ids; all 84 resolve in SkillList.bin (Assets/Data/Skill.csv); two rows are disjoint"),
 )
 
+# --- LXJ-614: TitanRule (fixed CN2025 client, UTF-8, 14 lines) -------------------------------
+# 14 self-describing #NAME<TAB>integer engine rules (values 5..600000, 11 distinct).  The key names
+# are literal self-descriptions; no consumer source was found (lunaref_utf8 + binary scan 0 hits),
+# so units and meaning are NOT interpreted and the values are not consumed by gameplay.
+TITAN_RULE_SOURCE = "Resource/TitanRule.bin"
+TITAN_RULE_ROWS = 14
+TITAN_RULE_SOURCE_LINES = 14
+TITAN_RULE_TABLE_NAME = "DT_TitanRule"
+TITAN_RULE_TABLE_PATH = "%s/%s" % (TABLE_DIR, TITAN_RULE_TABLE_NAME)
+TITAN_RULE_CSV = os.path.join(DATA_DIR, "TitanRule.csv")
+TITAN_RULE_SCHEMA_PATH = os.path.join(DATA_DIR, "titan_rule_schema.json")
+# Must match FLXJTitanRuleRow in Source/LingXuJie/LXJTitanRuleTable.h.  "Name" is the row-name
+# column: the rule name without its leading '#' (TITAN_MAINTAIN_TIME ...).
+TITAN_RULE_CSV_COLUMNS = ("Name", "RuleName", "Value")
+TITAN_RULE_NAMES = (
+    "#TITAN_RECALL_VALID_TIME_ZEROFUEL",
+    "#TITAN_RECALL_VALID_TIME_SEAL",
+    "#TITAN_RECALL_VALID_TIME_GENERAL",
+    "#TITAN_VAMP_VALID_TIME",
+    "#TITAN_FUELRATE_FOR_VAMP",
+    "#MASTER_LIFERATE_FROM_TITANVAMP",
+    "#FUEL_CONVERTRATE_FROM_TITANVAMP",
+    "#MASTER_LIFERATE_ALLOWFOR_TITANVAMP",
+    "#MASTER_LIFERATE_FOR_TITANCALL",
+    "#TITAN_DAMAGE_SHARERATE",
+    "#PROB_DECREASE_ENDURANCE",
+    "#PROB_DECREASE_ARMOR_ENDURANCE_ATK",
+    "#PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+    "#TITAN_MAINTAIN_TIME",
+)
+TITAN_RULE_VALUE_DISTINCT = 11
+TITAN_RULE_VALUE_MIN = 5
+TITAN_RULE_VALUE_MAX = 600000
+TITAN_RULE_FIELDS = (
+    ("RuleName", "line field 0 (leading '#')", "measured",
+     "literal client rule key; 14 unique #UPPER_SNAKE names in source line order (first "
+     "#TITAN_RECALL_VALID_TIME_ZEROFUEL, last #TITAN_MAINTAIN_TIME); no decompiled consumer "
+     "found (0 hits in lunaref_utf8 and in the client binaries), so the meaning is only the "
+     "name's self-description and is NOT interpreted"),
+    ("Value", "line field 1", "measured",
+     "plain integer; 14 values, 11 distinct, 5..600000 (TITAN_FUELRATE_FOR_VAMP=5 is the "
+     "minimum, TITAN_RECALL_VALID_TIME_GENERAL=600000 the maximum); units (ms? percent?) are "
+     "NOT proven and the value is not consumed by gameplay"),
+)
+
 
 class TableError(ValueError):
     pass
@@ -1175,6 +1220,80 @@ def load_job_skill_list(skill_ids):
     return groups, provenance, stats
 
 
+def load_titan_rule():
+    """Decode Resource/TitanRule.bin (simple CMHFile 20040308, UTF-8, 14 lines) -> rules.
+
+    Each line is "#NAME<TAB>integer".  Returns [(rule_name_with_hash, value), ...] in source
+    order plus provenance and stats.  The rule meaning is NOT interpreted.
+    """
+    path = os.path.join(STUDY, "client", TITAN_RULE_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (TITAN_RULE_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict UTF-8: %s" % (TITAN_RULE_SOURCE, exc))
+    lines = text.splitlines()
+    if len(lines) != TITAN_RULE_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (TITAN_RULE_SOURCE, len(lines), TITAN_RULE_SOURCE_LINES))
+    rules = []
+    seen = set()
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        while parts and parts[-1] == "":
+            parts.pop()
+        if len(parts) != 2:
+            raise TableError("%s: line %d has %d fields, expected 2"
+                             % (TITAN_RULE_SOURCE, index + 1, len(parts)))
+        name = parts[0]
+        if (not name.startswith("#") or len(name) < 2
+                or not all(ch == "_" or ch.isupper() or ch.isdigit() for ch in name[1:])):
+            raise TableError("%s: line %d rule name %r is not #UPPER_SNAKE"
+                             % (TITAN_RULE_SOURCE, index + 1, name))
+        if name in seen:
+            raise TableError("%s: duplicate rule %s" % (TITAN_RULE_SOURCE, name))
+        seen.add(name)
+        try:
+            value = int(parts[1])
+        except ValueError:
+            raise TableError("%s: line %d value %r is not an integer"
+                             % (TITAN_RULE_SOURCE, index + 1, parts[1]))
+        rules.append((name, value))
+    if len(rules) != TITAN_RULE_ROWS:
+        raise TableError("%s: %d rows != %d" % (TITAN_RULE_SOURCE, len(rules), TITAN_RULE_ROWS))
+    if tuple(item[0] for item in rules) != TITAN_RULE_NAMES:
+        raise TableError("%s: rule names %r != expected tuple"
+                         % (TITAN_RULE_SOURCE, tuple(item[0] for item in rules)))
+    values = [value for _, value in rules]
+    if len(set(values)) != TITAN_RULE_VALUE_DISTINCT:
+        raise TableError("%s: %d distinct values != %d"
+                         % (TITAN_RULE_SOURCE, len(set(values)), TITAN_RULE_VALUE_DISTINCT))
+    if min(values) != TITAN_RULE_VALUE_MIN or max(values) != TITAN_RULE_VALUE_MAX:
+        raise TableError("%s: value range %d..%d != %d..%d"
+                         % (TITAN_RULE_SOURCE, min(values), max(values),
+                            TITAN_RULE_VALUE_MIN, TITAN_RULE_VALUE_MAX))
+    provenance = {
+        "source": TITAN_RULE_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "utf-8",
+    }
+    stats = {
+        "value_total": len(values),
+        "value_distinct": len(set(values)),
+        "value_min": min(values),
+        "value_max": max(values),
+    }
+    return rules, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1432,6 +1551,45 @@ def render_job_skill_list_schema(groups, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_titan_rule_csv(rules):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TITAN_RULE_CSV_COLUMNS)
+    for rule_name, value in rules:
+        # Row name = rule name without the leading '#': TITAN_MAINTAIN_TIME ...
+        writer.writerow([rule_name[1:], rule_name, str(value)])
+    return stream.getvalue()
+
+
+def render_titan_rule_schema(rules, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in TITAN_RULE_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "titan rule key/value pairs from the fixed CN2025 client (LXJ-614)",
+        "asset_path": TITAN_RULE_TABLE_PATH,
+        "csv": "Assets/Data/TitanRule.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(TITAN_RULE_CSV_COLUMNS),
+        "rows": len(rules),
+        "rule_names": [name for name, _ in rules],
+        "value_total": stats["value_total"],
+        "value_distinct": stats["value_distinct"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "fields": fields,
+        "rule_rows": [{"name": name[1:], "rule_name": name, "value": value}
+                      for name, value in rules],
+        "not_interpreted": ("the meaning and unit of each rule (milliseconds? percent? "
+                            "chance?) are NOT proven; the key names are only literal "
+                            "self-descriptions, no decompiled consumer reads this file, and "
+                            "the values are not consumed by gameplay in this slice"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1448,13 +1606,15 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     map_csv_text, map_schema_text, skills, skill_provenance,
                     skill_csv_text, skill_schema_text, preloads, preload_provenance,
                     preload_csv_text, preload_schema_text, job_skill_lists,
-                    job_skill_provenance, job_skill_csv_text, job_skill_schema_text):
+                    job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
+                    titan_rules, titan_rule_provenance, titan_rule_csv_text,
+                    titan_rule_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
                   "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), "
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
-                  "(LXJ-613) from the fixed CN2025 client"),
+                  "(LXJ-613) and titan rules (LXJ-614) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -1560,6 +1720,22 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": job_skill_provenance,
         },
+        "titan_rule": {
+            "asset_path": TITAN_RULE_TABLE_PATH,
+            "csv": "Assets/Data/TitanRule.csv",
+            "csv_sha256": sha256_bytes(titan_rule_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/titan_rule_schema.json",
+            "schema_sha256": sha256_bytes(titan_rule_schema_text.encode("utf-8")),
+            "columns": list(TITAN_RULE_CSV_COLUMNS),
+            "rows": len(titan_rules),
+            "rule_names": [name for name, _ in titan_rules],
+            "value_min": min(value for _, value in titan_rules),
+            "value_max": max(value for _, value in titan_rules),
+            "note": ("RuleName/Value are the client's literal TitanRule.bin lines "
+                     "(#NAME<TAB>integer, 14 rows, values 5..600000); the rule meaning and "
+                     "unit are NOT interpreted and the table is not consumed by gameplay."),
+            "provenance": titan_rule_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -1575,6 +1751,7 @@ def build_outputs():
     preloads, preload_provenance, preload_stats = load_preload(monster_ids)
     skill_ids = set(skill[0] for skill in skills)
     job_skill_lists, job_skill_provenance, job_skill_stats = load_job_skill_list(skill_ids)
+    titan_rules, titan_rule_provenance, titan_rule_stats = load_titan_rule()
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
@@ -1591,13 +1768,18 @@ def build_outputs():
     job_skill_csv_text = render_job_skill_list_csv(job_skill_lists)
     job_skill_schema_text = render_job_skill_list_schema(job_skill_lists, job_skill_provenance,
                                                          job_skill_csv_text, job_skill_stats)
+    titan_rule_csv_text = render_titan_rule_csv(titan_rules)
+    titan_rule_schema_text = render_titan_rule_schema(titan_rules, titan_rule_provenance,
+                                                      titan_rule_csv_text, titan_rule_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
                                map_csv_text, map_schema_text, skills, skill_provenance,
                                skill_csv_text, skill_schema_text, preloads, preload_provenance,
                                preload_csv_text, preload_schema_text, job_skill_lists,
-                               job_skill_provenance, job_skill_csv_text, job_skill_schema_text)
+                               job_skill_provenance, job_skill_csv_text, job_skill_schema_text,
+                               titan_rules, titan_rule_provenance, titan_rule_csv_text,
+                               titan_rule_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -1613,19 +1795,23 @@ def build_outputs():
         PRELOAD_SCHEMA_PATH: preload_schema_text,
         JOB_SKILL_CSV: job_skill_csv_text,
         JOB_SKILL_SCHEMA_PATH: job_skill_schema_text,
+        TITAN_RULE_CSV: titan_rule_csv_text,
+        TITAN_RULE_SCHEMA_PATH: titan_rule_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-            manifest)
+            titan_rules, manifest)
 
 
-def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists):
+def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
+                titan_rules):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
-            "job_skill_list_rows=%d"
+            "job_skill_list_rows=%d titan_rule_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
-               len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists)))
+               len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
+               len(titan_rules)))
 
 
 def write_outputs(outputs):
@@ -1637,7 +1823,7 @@ def write_outputs(outputs):
 
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                  job_skill_lists):
+                  job_skill_lists, titan_rules):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -1686,7 +1872,13 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("JobSkillList : %d rows, keywords %s, skill refs %d/%d (distinct %d)" % (
         len(job_skill_lists), "/".join(keyword.lstrip("#") for keyword, _, _ in job_skill_lists),
         job_skill_hits, len(job_skill_values), len(set(job_skill_values))))
-    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists))
+    titan_names = sorted(name for name, _ in titan_rules)
+    titan_values = [value for _, value in titan_rules]
+    log("TitanRule : %d rows, RuleName %s..%s, Value %d..%d" % (
+        len(titan_rules), titan_names[0].lstrip("#"), titan_names[-1].lstrip("#"),
+        min(titan_values), max(titan_values)))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
+                    titan_rules))
     return 0
 
 
@@ -1855,20 +2047,47 @@ def import_job_skill_list_table():
     return 0
 
 
+def import_titan_rule_table():
+    struct = unreal.LXJTitanRuleRow.static_struct()
+    row_names, error = _fill_table(TITAN_RULE_TABLE_NAME, TITAN_RULE_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TITAN_RULE_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TITAN_RULE_TABLE_PATH, len(row_names), TITAN_RULE_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("TITAN_MAINTAIN_TIME", "TITAN_RECALL_VALID_TIME_GENERAL",
+                   "TITAN_DAMAGE_SHARERATE", "PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+                   "FUEL_CONVERTRATE_FROM_TITANVAMP"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (TITAN_RULE_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TITAN_RULE_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-     _manifest) = build_outputs()
+     titan_rules, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                             job_skill_lists)
+                             job_skill_lists, titan_rules)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists))
+    log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
+                    titan_rules))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
-               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH))
+               SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
+               TITAN_RULE_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -1888,7 +2107,10 @@ def main(argv):
     code = import_preload_table()
     if code:
         return code
-    return import_job_skill_list_table()
+    code = import_job_skill_list_table()
+    if code:
+        return code
+    return import_titan_rule_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

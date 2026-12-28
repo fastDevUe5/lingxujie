@@ -178,7 +178,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613) and titan rules (LXJ-614) from the fixed CN2025 client",
  "skills": {
   "asset_path": "/Game/Data/DT_Skill",
   "columns": [
@@ -205,5 +205,45 @@
   "schema_sha256": "8f3e0d495e4874a1e57384845ef790a6d488655ebeb77f6fd60a240fb9d0f0c5",
   "skill_id_max": 16005,
   "skill_id_min": 1
+ },
+ "titan_rule": {
+  "asset_path": "/Game/Data/DT_TitanRule",
+  "columns": [
+   "Name",
+   "RuleName",
+   "Value"
+  ],
+  "csv": "Assets/Data/TitanRule.csv",
+  "csv_sha256": "a0d2b0e0046ec9981395736c22b7b1b50ba895d01dadc9aea841f09a1e08381d",
+  "note": "RuleName/Value are the client's literal TitanRule.bin lines (#NAME<TAB>integer, 14 rows, values 5..600000); the rule meaning and unit are NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 487,
+   "decoded_sha256": "6ca6d10b6ee316d87f3c4e0c1b32edd6fc55e24d7e673b9a43f4492fad29a9cc",
+   "encoding": "utf-8",
+   "source": "Resource/TitanRule.bin",
+   "source_sha256": "c07e4e2ee73f7bea4fdf66ccbceda1898556a16336afd954da0aa349c498bad5",
+   "version_base": 20040308
+  },
+  "rows": 14,
+  "rule_names": [
+   "#TITAN_RECALL_VALID_TIME_ZEROFUEL",
+   "#TITAN_RECALL_VALID_TIME_SEAL",
+   "#TITAN_RECALL_VALID_TIME_GENERAL",
+   "#TITAN_VAMP_VALID_TIME",
+   "#TITAN_FUELRATE_FOR_VAMP",
+   "#MASTER_LIFERATE_FROM_TITANVAMP",
+   "#FUEL_CONVERTRATE_FROM_TITANVAMP",
+   "#MASTER_LIFERATE_ALLOWFOR_TITANVAMP",
+   "#MASTER_LIFERATE_FOR_TITANCALL",
+   "#TITAN_DAMAGE_SHARERATE",
+   "#PROB_DECREASE_ENDURANCE",
+   "#PROB_DECREASE_ARMOR_ENDURANCE_ATK",
+   "#PROB_DECREASE_ARMOR_ENDURANCE_DEF",
+   "#TITAN_MAINTAIN_TIME"
+  ],
+  "schema": "Assets/Data/titan_rule_schema.json",
+  "schema_sha256": "9548791f7ea7fb2c168ac09e99751ebbcb2c34960547cb9335bebcbdfab751f7",
+  "value_max": 600000,
+  "value_min": 5
  }
 }

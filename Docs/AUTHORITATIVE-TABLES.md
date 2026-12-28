@@ -1,6 +1,6 @@
 # 权威数据表资料表（AUTHORITATIVE-TABLES）
 
-> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入七张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）；`Client/MonsterInfoInMap.bin` → `/Game/Data/DT_MonsterInMap`（14 行，LXJ-610，`LXJMonsterInMap` 的地图 id / 韩文地图名 / 候选等级范围读表，`RangeMin/RangeMax` 只按 `inferred` 登记、不被任何玩法消费）；`SkillList.bin` → `/Game/Data/DT_Skill`（1907 行，LXJ-611，`LXJSkills` 技能目录的 5 个有证据列：SkillId/DisplayName/三列 `.beff` 文件名引用，151 列台账全记录，数值列只作候选、不接玩法）；`Client/PreLoadData.bin` → `/Game/Data/DT_PreLoad`（15 行，LXJ-612，`LXJPreLoad` 每地图预载怪物种类清单 `#MAPNUM`：MapId/MonsterCount/MonsterIds，179 个怪物引用 179/179 命中 `MonsterList.bin`；`#MAPEFFECT`/`#EFFECT` 只进 `preload_schema.json` 台账，不进表）；`JobSkillList.bin` → `/Game/Data/DT_JobSkillList`（2 行，LXJ-613，`LXJJobSkillList` 两行 keyword 组 `#HWAKUNG`/`#GEUKMA`：Keyword/SkillCount/SkillIds，84 个技能引用 84/84 命中 `SkillList.bin`，keyword 语义未解释、不接玩法）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
+> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入八张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）；`Client/MonsterInfoInMap.bin` → `/Game/Data/DT_MonsterInMap`（14 行，LXJ-610，`LXJMonsterInMap` 的地图 id / 韩文地图名 / 候选等级范围读表，`RangeMin/RangeMax` 只按 `inferred` 登记、不被任何玩法消费）；`SkillList.bin` → `/Game/Data/DT_Skill`（1907 行，LXJ-611，`LXJSkills` 技能目录的 5 个有证据列：SkillId/DisplayName/三列 `.beff` 文件名引用，151 列台账全记录，数值列只作候选、不接玩法）；`Client/PreLoadData.bin` → `/Game/Data/DT_PreLoad`（15 行，LXJ-612，`LXJPreLoad` 每地图预载怪物种类清单 `#MAPNUM`：MapId/MonsterCount/MonsterIds，179 个怪物引用 179/179 命中 `MonsterList.bin`；`#MAPEFFECT`/`#EFFECT` 只进 `preload_schema.json` 台账，不进表）；`JobSkillList.bin` → `/Game/Data/DT_JobSkillList`（2 行，LXJ-613，`LXJJobSkillList` 两行 keyword 组 `#HWAKUNG`/`#GEUKMA`：Keyword/SkillCount/SkillIds，84 个技能引用 84/84 命中 `SkillList.bin`，keyword 语义未解释、不接玩法）；`TitanRule.bin` → `/Game/Data/DT_TitanRule`（14 行，LXJ-614，`LXJTitanRule` 的 14 条 `#NAME<TAB>整数` 引擎规则：RuleName/Value，值 5..600000、11 个不同，名字仅字面自述、单位/含义未证、不接玩法）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
 >
 > 证据等级：本页数值均为 `measured`（2026-12-28 实测，命令与期望输出见下）。
 
@@ -16,7 +16,8 @@ py Tools/authoritative_tables.py --check
 # SkillList : 1907 rows, SkillId 1..16005, effect refs 305/1655/280
 # PreLoad : 15 rows, MapId 6..65, monster refs 179/179 (distinct 33)
 # JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)
-# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2
+# TitanRule : 14 rows, RuleName FUEL_CONVERTRATE_FROM_TITANVAMP..TITAN_VAMP_VALID_TIME, Value 5..600000
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14
 
 bash Tools/uepy.sh Tools/authoritative_tables.py
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
@@ -26,14 +27,15 @@ bash Tools/uepy.sh Tools/authoritative_tables.py
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Skill rows=1907
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_PreLoad rows=15
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_JobSkillList rows=2
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_TitanRule rows=14
 
 bash Tools/run_tests.sh
-# completed=37 failed=0 / ALL TESTS PASSED
+# completed=39 failed=0 / ALL TESTS PASSED
 ```
 
 - 固定源：`C:\Users\tk\Desktop\moxiang-study\client\Resource`（只读；`LXJ_RESEARCH_ROOT` 可覆盖研究区根）。
 - 容器解码规则与研究区 `Tools/mhfile_codec.py` 一致，但项目内实现在 `Tools/authoritative_tables.py`，不依赖研究区工具运行。
-- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/MonsterInMap.csv`、`Assets/Data/monster_in_map_schema.json`（4 列证据/字段说明）、`Assets/Data/Skill.csv`、`Assets/Data/skill_schema.json`（5 列证据 + 151 列台账 + 候选列说明）、`Assets/Data/PreLoad.csv`、`Assets/Data/preload_schema.json`（3 列证据 + 15 行明细 + `effects` 台账）、`Assets/Data/JobSkillList.csv`、`Assets/Data/job_skill_list_schema.json`（3 列证据 + 2 行明细）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset`、`Content/Data/DT_MonsterInMap.uasset`、`Content/Data/DT_Skill.uasset`、`Content/Data/DT_PreLoad.uasset`、`Content/Data/DT_JobSkillList.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
+- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/MonsterInMap.csv`、`Assets/Data/monster_in_map_schema.json`（4 列证据/字段说明）、`Assets/Data/Skill.csv`、`Assets/Data/skill_schema.json`（5 列证据 + 151 列台账 + 候选列说明）、`Assets/Data/PreLoad.csv`、`Assets/Data/preload_schema.json`（3 列证据 + 15 行明细 + `effects` 台账）、`Assets/Data/JobSkillList.csv`、`Assets/Data/job_skill_list_schema.json`（3 列证据 + 2 行明细）、`Assets/Data/TitanRule.csv`、`Assets/Data/titan_rule_schema.json`（2 列证据 + 14 行明细 + 未解释声明）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset`、`Content/Data/DT_MonsterInMap.uasset`、`Content/Data/DT_Skill.uasset`、`Content/Data/DT_PreLoad.uasset`、`Content/Data/DT_JobSkillList.uasset`、`Content/Data/DT_TitanRule.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
 
 ## 容器解码规则（CMHFile）
 
@@ -121,6 +123,15 @@ bash Tools/run_tests.sh
 - 关键行（客户端原值，Keyword/SkillCount/SkillIds 首尾）：`#HWAKUNG`/42/首 1204、尾 5058；`#GEUKMA`/42/首 1205、尾 5059。完整 42 个 id 见 `Assets/Data/JobSkillList.csv`。
 - 验收：`LingXuJie.JobSkillList.Table`（`/Game/Data/DT_JobSkillList` 2 行 + 2 锚点行逐字段 + 全表行名 = 去掉 `#` 的 keyword + 总数 84）、`LingXuJie.JobSkillList.Reader`（`All()` 2 且 `[0]` `#GEUKMA` / `[1]` `#HWAKUNG`、`FindKeyword("#HWAKUNG")`/`FindKeyword("HWAKUNG")`/`FindKeyword("hwakung")` 同一行且 42 个 id 首尾 1204/5058、`FindKeyword("#GEUKMA")` 首尾 1205/5059、84 个 id 全部能被 `LXJSkills::FindSkill` 解析、未知/空 keyword 为 `nullptr`）全 Success（`run_tests.sh` 37/37）。
 
+### TitanRule — `TitanRule.bin`
+
+- 来源：`client/Resource/TitanRule.bin`（version base `20040308` simple 容器，源 501 B sha256 `c07e4e2e…c498bad5`，解码 487 B sha256 `6ca6d10b…fad29a9cc`），严格 UTF-8，14 行、无表头：每行 `#UPPER_SNAKE<TAB>十进制整数`。14 个规则名互不重复；值 14 个、11 个不同、`5..600000`（`TITAN_FUELRATE_FOR_VAMP=5` 最小、`TITAN_RECALL_VALID_TIME_GENERAL=600000` 最大）。**无消费方证据**：`lunaref_utf8`（116 文件）grep `TITAN_RECALL_VALID_TIME_ZEROFUEL`/`TITAN_MAINTAIN_TIME`/`TITAN_DAMAGE_SHARERATE`/`TITAN_VAMP_VALID_TIME`/`MASTER_LIFERATE_FROM_TITANVAMP`/`TitanRule` 0 命中，client 目录（2091 文件）二进制扫描同键名/文件名 0 命中 → 名称只是字面自描述，单位与玩法含义未证。
+- 冻结：`Assets/Data/TitanRule.csv`（`Name,RuleName,Value`，行名 = 去掉 `#` 的规则名，14 行，898 B，sha256 `a0d2b0e0…1e08381d`）；`Assets/Data/titan_rule_schema.json`（2 列证据 `measured` + `rule_names` 源顺序 + `rule_rows` 14 行明细 + `value_total=14/value_distinct=11/value_min=5/value_max=600000` + `not_interpreted` + 源/解码 sha256，3866 B）；清单 `Assets/Data/authoritative_manifest.json` 的 `titan_rule` 段。详见 `Docs/reports/LXJ-614-titan-rule.md`。
+- 资产：`/Game/Data/DT_TitanRule`（官方 `UDataTable`，行类型 `FLXJTitanRuleRow : public FTableRowBase`，见 `Source/LingXuJie/LXJTitanRuleTable.h`；`FString RuleName` + `int32 Value`）。
+- 运行时：`LXJTitanRule`（`Source/LingXuJie/LXJTitanRule.h/.cpp`）懒加载 `/Game/Data/DT_TitanRule.DT_TitanRule`（weak cache，缺表只报一次 `LogTemp Error` 并返回空/`nullptr`），`All()` 返回 14 条按规则名升序（首 `#FUEL_CONVERTRATE_FROM_TITANVAMP`、末 `#TITAN_VAMP_VALID_TIME`），`FindRule(const FString&)` 按名查（`#` 可省、忽略大小写、Trim），`GetValue(name, default)` 缺规则返回默认值。**没有改任何玩法**：原型不读这张表。
+- 关键行（客户端原值，RuleName/Value）：`#TITAN_RECALL_VALID_TIME_ZEROFUEL`/300000；`#TITAN_RECALL_VALID_TIME_SEAL`/30000；`#TITAN_RECALL_VALID_TIME_GENERAL`/600000；`#TITAN_VAMP_VALID_TIME`/30000；`#TITAN_FUELRATE_FOR_VAMP`/5；`#MASTER_LIFERATE_FROM_TITANVAMP`/50；`#FUEL_CONVERTRATE_FROM_TITANVAMP`/50；`#MASTER_LIFERATE_ALLOWFOR_TITANVAMP`/80；`#MASTER_LIFERATE_FOR_TITANCALL`/10；`#TITAN_DAMAGE_SHARERATE`/90；`#PROB_DECREASE_ENDURANCE`/10；`#PROB_DECREASE_ARMOR_ENDURANCE_ATK`/20；`#PROB_DECREASE_ARMOR_ENDURANCE_DEF`/60；`#TITAN_MAINTAIN_TIME`/45000。
+- 验收：`LingXuJie.TitanRule.Table`（`/Game/Data/DT_TitanRule` 14 行 + 14 锚点行逐字段 + 行名 = RuleName 去掉 `#` + 14 个不同名）、`LingXuJie.TitanRule.Reader`（`All()` 14 且排序首尾、`FindRule("#TITAN_MAINTAIN_TIME")`/`FindRule("TITAN_MAINTAIN_TIME")`/`FindRule("titan_maintain_time")` 同一行且值 45000、`PROB_DECREASE_ARMOR_ENDURANCE_ATK`=20、`GetValue("TITAN_DAMAGE_SHARERATE",0)`=90、未知规则返回 `-7`、未知/空为 `nullptr`）全 Success（`run_tests.sh` 39/39）。
+
 ## 已解码、未接入（列语义未证；只登记库存）
 
 | 表 | 形状（行/最大列） | 字集 | 已知（证据等级） | 状态 |
@@ -130,6 +141,7 @@ bash Tools/run_tests.sh
 | `SkillList.bin` | 1907 / 151 | GBK | 5 列已验（col0/1/24/25/28）；其余 146 列语义未证（col3 候选等级、col69/82/95/108/121/134 后各 12 列候选成长数组等） | **已接入（DT_Skill，LXJ-611）** |
 | `SkillOptionList.bin` | 27 / 21 | UTF-8 | 只有形状 | 未接入 |
 | `JobSkillList.bin` | 2 / 44 | UTF-8 | `#HWAKUNG` / `#GEUKMA` 两行各 42 个技能 id，84/84 命中 SkillList；keyword 语义未证 | **已接入（DT_JobSkillList，LXJ-613）** |
+| `TitanRule.bin` | 14 行 × 2 列 | UTF-8 | 14 条 `#NAME<TAB>整数` 规则，值 5..600000（11 个不同），名字仅字面自述、无消费方与单位证据 | **已接入（DT_TitanRule，LXJ-614）** |
 | `Client/MonsterInfoInMap.bin` | 14 / 3 字段 | CP949（韩文） | MapId→韩文名→候选等级范围（inferred） | **已接入（DT_MonsterInMap，LXJ-610）** |
 | `Client/ModList_M.bin` / `_W.bin` | 857 行 | UTF-8 | 首行 `man.chx`、次行 `855`，实际 855 个 `.mod` 条目 | 未接入 |
 | `Client/PreLoadData.bin` | 26 行（15 `#MAPNUM` + 1 `#MAPEFFECT` + 10 `#EFFECT`） | CP949 | `#MAPNUM` 15 张图的预载怪物种类（179 引用/33 不同，179/179 命中 MonsterList）；`#MAPEFFECT`/`#EFFECT` 只在 schema 台账 | **已接入（DT_PreLoad，LXJ-612）** |
@@ -153,3 +165,5 @@ bash Tools/run_tests.sh
 - 盲区（LXJ-612 增量）：⑮ `DT_PreLoad` 的语义是「该地图预载的怪物种类（.chx）」，不是地图刷新/投放配置（系数/坐标/NPC/时间/刷新点均无数据），未接入任何玩法（17 号图怪物生成仍不读它）；⑯ `#MAPEFFECT`/`#EFFECT` 的读取方解释只到 `named` 级，10 个全局 `.chx` 与 9 个 `eff_boss01_*.chx` 在 `client/Resource/EffectScript`（只存 `.beff`）找不到同名文件（原因未查明），只在 `preload_schema.json` 台账；`ePreLoad_Monster = 0` 枚举值与 `Kind[ePreLoad_Item]`/`GetPreLoadItemlist()` 在文件中无对应行，未证、未接；⑰ 未做 Shipping 打包验证、未跑 PIE 截图（本卡无视觉改动）。
 - 覆盖（LXJ-613 增量）：`JobSkillList.bin`（AES-256-ECB 零密钥）解码 443 字节并严格 UTF-8 解出 2 行，逐行断言 `#KEYWORD` 前缀、`SkillCount ==` 列出 id 数（42）、行内无重复 id、84 个 id 84 个不同且在 `1204..5059`、**84/84 命中 `SkillList.bin` 1907 个 id**、两行不相交；`JobSkillList.csv`/`job_skill_list_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_JobSkillList` 2 行 + 2 锚点行逐字段 + 全表行名 = 去掉 `#` 的 keyword；`LXJJobSkillList::All()/FindKeyword()` 来源可测。
 - 盲区（LXJ-613 增量）：⑰ `#HWAKUNG`/`#GEUKMA` 的玩法语义未证（无读取方源码；只作字面 keyword 落表）；两行 42 个 id 的列出顺序是否含含义未证（输出保持客户端行内顺序）；该表未接入任何玩法（原型技能栏/成长/HUD 不读它）；⑱ 同批候选 `Jobskill.bin`（13×14）、`SkillOptionList.bin`（27×21）、`skillTree.bin`（30 行）等仍未接入，见下表；⑲ 未做 Shipping 打包验证、未跑 PIE 截图（本卡无视觉改动）。
+- 覆盖（LXJ-614 增量）：`TitanRule.bin`（base 20040308 simple，501 B → 487 B）严格 UTF-8 解出 14 行逐行断言 `#UPPER_SNAKE` + 整数、规则名 14 个互不重复且按精确元组逐项匹配源顺序、值 14 个 / 11 个不同 / 5..600000；`TitanRule.csv`/`titan_rule_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_TitanRule` 14 行 + 5 个导入锚点行 + 测试 14 锚点行逐字段；`LXJTitanRule::All()/FindRule()/GetValue()` 来源可测。
+- 盲区（LXJ-614 增量）：⑳ 规则名只是字面 `#UPPER_SNAKE` 自描述，含义与单位（毫秒/百分比/概率？）未证——`lunaref_utf8` 与 client 二进制扫描 0 命中，无消费方源码；该表未接入任何玩法（原型无泰坦/召回/吸血/耐久/护甲系统，未改数值/HUD/关卡）；㉑ 同批候选 `SkillOptionList.bin`、`Jobskill.bin`、`skillTree.bin`、`SkillAreaList.bin`、`Item_RareOptionInfo.bin`、`DealCashItem_N.bin`、`TitanPartsKind.bin`、`TitanUpgradeInfo.bin` 等仍未接入，见下表；㉒ 未做 Shipping 打包验证、未跑 PIE 截图（本卡无视觉改动）。

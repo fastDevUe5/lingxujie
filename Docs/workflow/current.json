@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: JobSkillList.bin -> DT_JobSkillList (2 keyword groups #HWAKUNG/#GEUKMA, 84 skill ids)",
+  "status": "in_progress",
+  "phase": "data_tables: TitanRule.bin -> DT_TitanRule (14 #NAME<TAB>value engine rules, literal names, values 5..600000)",
   "last_completed": {
     "id": "LXJ-613",
     "file": "Docs/tasks/LXJ-613-job-skill-list.md",
@@ -11,7 +11,11 @@
     "summary": "接入第七张权威表 Resource/JobSkillList.bin（CMHFile base 20150413，AES-256-ECB 零密钥，严格 UTF-8，2 行）-> Assets/Data/JobSkillList.csv + job_skill_list_schema.json（3 列证据 + 2 行明细 + not_interpreted）+ /Game/Data/DT_JobSkillList（2 行，FLXJJobSkillListRow）；新增 LXJJobSkillList::All()/FindKeyword(const FString&)；84 个技能 id / 84 个不同 / 1204..5059 / 84/84 命中 SkillList; keyword 语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 37/37（新增 2 条）。",
     "verified": "py Tools/authoritative_tables.py --check -> JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2；bash Tools/uepy.sh Tools/authoritative_tables.py -> 七条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_JobSkillList rows=2）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=37 failed=0 ALL TESTS PASSED（新增 LingXuJie.JobSkillList.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-614",
+    "file": "Docs/tasks/LXJ-614-titan-rule.md",
+    "objective": "把固定 CN2025 客户端 Resource/TitanRule.bin（UTF-8，14 行 #NAME<TAB>整数，14 个规则名，值 5..600000）冻结为 Assets/Data/TitanRule.csv + titan_rule_schema.json，导入官方 UDataTable /Game/Data/DT_TitanRule（FLXJTitanRuleRow：RuleName/Value），并提供只读 LXJTitanRule::All()/FindRule()/GetValue() 与两条自动化测试；规则语义不解释、不接玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
