@@ -506,6 +506,81 @@ SKILL_TREE_FIELDS = (
      "DisplayName(SkillId), so the literal reading is 'base skill -> its true variant'"),
 )
 
+# --- LXJ-617: DealCashItem_N (fixed CN2025 client, GBK, 402 lines = 1 comment header + 11 -------
+# #TAB/#CASHITEM/#TAB_END blocks separated by blank tab-only lines).  The file's own header line
+# names the 13 tab fields: //TAB(0~11)  CashID  pos(0~149)  ItemIdx  Count  Name(Line1)
+# Name(Line2)  CashPrice  CouponPrice  OriginalPrice  BuyRight  LimitKind  LimitCount.
+# No decompiled consumer reads this file (lunaref / client binary scans have no hit); the columns
+# are kept literally and their runtime semantics are NOT interpreted.
+DEAL_CASH_SOURCE = "Resource/DealCashItem_N.bin"
+DEAL_CASH_ROWS = 368
+DEAL_CASH_SOURCE_LINES = 402
+DEAL_CASH_TABS = 11
+DEAL_CASH_SOURCE_FIELDS = 13
+DEAL_CASH_TABLE_NAME = "DT_DealCashItem"
+DEAL_CASH_TABLE_PATH = "%s/%s" % (TABLE_DIR, DEAL_CASH_TABLE_NAME)
+DEAL_CASH_CSV = os.path.join(DATA_DIR, "DealCashItem.csv")
+DEAL_CASH_SCHEMA_PATH = os.path.join(DATA_DIR, "deal_cash_item_schema.json")
+# Must match FLXJDealCashItemRow in Source/LingXuJie/LXJDealCashItemTable.h.  "Name" is the
+# row-name column: the decimal CashID (e.g. 160966001).
+DEAL_CASH_CSV_COLUMNS = ("Name", "CashId", "TabIndex", "TabName", "Pos", "ItemIdx", "Count",
+                         "NameLine1", "NameLine2", "CashPrice", "CouponPrice", "OriginalPrice",
+                         "BuyRight", "LimitKind", "LimitCount")
+DEAL_CASH_ENCODING = "gbk"
+DEAL_CASH_HEADER_TOKENS = (
+    "//TAB(0~11)", "CashID", "pos(0~149)", "ItemIdx", "Count", "Name(Line1)", "Name(Line2)",
+    "CashPrice", "CouponPrice", "OriginalPrice", "BuyRight", "LimitKind", "LimitCount")
+DEAL_CASH_TAB_NAMES = ("*\u6700\u9ad8\u4f18\u60e0*", "*\u9650\u65f6\u7279\u5356*",
+                       "\u798f\u7f18\u9601", "\u7ec4\u5408|\u5f3a\u5316",
+                       "\u6210\u957f|\u6d88\u8017", "\u7b26\u6587", "\u5377\u8f74",
+                       "\u5934\u9970", "\u670d\u9970", "\u9762\u5177", "\u5ba0\u7269")
+DEAL_CASH_TAB_ROWS = (13, 3, 8, 29, 21, 63, 40, 74, 62, 33, 22)
+DEAL_CASH_TAB_POS_MAX = (13, 6, 10, 44, 34, 67, 53, 84, 69, 44, 35)
+DEAL_CASH_POS_DECLARED_MAX = 149
+DEAL_CASH_CASH_ID_MIN = 150461010
+DEAL_CASH_CASH_ID_MAX = 261139001
+DEAL_CASH_COUNT_HISTOGRAM = {1: 346, 5: 1, 10: 19, 50: 1, 100: 1}
+DEAL_CASH_LIMIT_KINDS = (0, 1, 3, 9)
+DEAL_CASH_FIELDS = (
+    ("CashId", "line field 1 of #CASHITEM (also the row name)", "measured",
+     "unique per row (368 distinct, 150461010..261139001); the leading digit matches the price "
+     "column: '1' when CashPrice>0 (290 rows), '2' when CouponPrice>0 (78 rows)"),
+    ("TabIndex", "#TAB line field 1 (0..10)", "measured",
+     "11 blocks in source order; each block ends with #TAB_END; row counts "
+     "13/3/8/29/21/63/40/74/62/33/22"),
+    ("TabName", "#TAB line field 2", "measured",
+     "literal tab label (11 distinct strings; the *...* wrappers and '|' separators are kept as "
+     "stored and NOT interpreted as formatting)"),
+    ("Pos", "#CASHITEM line field 2", "measured",
+     "position inside the tab; unique within each tab, 0..84 overall, per-tab max "
+     "13/6/10/44/34/67/53/84/69/44/35 (gaps are allowed; the source header declares pos(0~149))"),
+    ("ItemIdx", "#CASHITEM line field 3", "measured",
+     "368/368 resolve in ItemList.bin (DT_Item ItemId; 315 distinct)"),
+    ("Count", "#CASHITEM line field 4", "measured",
+     "stack size; histogram {1:346, 5:1, 10:19, 50:1, 100:1}"),
+    ("NameLine1", "#CASHITEM line field 5", "measured",
+     "display line 1 (GBK as stored); is a prefix of the ItemList DisplayName on 368/368 rows "
+     "and equals it on 65 rows"),
+    ("NameLine2", "#CASHITEM line field 6", "measured",
+     "display line 2 (GBK as stored, 'NONE' on 39 rows); NameLine1 + NameLine2 (dropping NONE) "
+     "equals the ItemList DisplayName on 331 rows and starts with it on 368 rows; the suffix "
+     "layout is NOT interpreted"),
+    ("CashPrice", "#CASHITEM line field 7", "measured",
+     "cash price; >0 on 290 rows; exactly one of CashPrice/CouponPrice is positive on every row"),
+    ("CouponPrice", "#CASHITEM line field 8", "measured",
+     "coupon price; >0 on 78 rows; exactly one of CashPrice/CouponPrice is positive on every row"),
+    ("OriginalPrice", "#CASHITEM line field 9", "measured",
+     "0 on all 368 rows (kept for completeness; meaning NOT proven)"),
+    ("BuyRight", "#CASHITEM line field 10", "measured",
+     "0 on all 368 rows (kept for completeness; meaning NOT proven)"),
+    ("LimitKind", "#CASHITEM line field 11", "measured",
+     "purchase-limit kind; values 0/1/3/9; ==0 exactly when LimitCount==0 (350 rows); the "
+     "NameLine2 texts agree in samples (1 reads per-day, 3 per-month, 9 per-account) but the "
+     "runtime meaning is NOT proven"),
+    ("LimitCount", "#CASHITEM line field 12", "measured",
+     "purchase-limit count for LimitKind; values 0/1/3/5/10/20; nonzero on 18 rows"),
+)
+
 
 class TableError(ValueError):
     pass
@@ -1598,6 +1673,260 @@ def load_skill_tree(skill_names):
     return rows, provenance, stats
 
 
+def load_deal_cash_item(item_names):
+    """Decode Resource/DealCashItem_N.bin (CMHFile 20230131 AES zero key, GBK, 402 lines).
+
+    Line 1 is a comment header, line 2 is a blank tab-only separator, then 11 blocks of
+    "#TAB<TAB>index<TAB>name" / zero or more "#CASHITEM" rows / "#TAB_END" separated by a blank
+    tab-only line.  Each #CASHITEM row has 13 tab fields:
+    #CASHITEM, CashID, pos, ItemIdx, Count, Name(Line1), Name(Line2), CashPrice, CouponPrice,
+    OriginalPrice, BuyRight, LimitKind, LimitCount.
+    Returns [(cash_id, tab_index, tab_name, pos, item_idx, count, name1, name2, cash_price,
+    coupon_price, original_price, buy_right, limit_kind, limit_count), ...] in source order plus
+    provenance and stats.  item_names maps ItemId -> DisplayName from ItemList.bin; every ItemIdx
+    must resolve, and the name/price/limit relations are measured, not assumed.
+    """
+    path = os.path.join(STUDY, "client", DEAL_CASH_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (DEAL_CASH_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(DEAL_CASH_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (DEAL_CASH_SOURCE, DEAL_CASH_ENCODING, exc))
+    lines = text.splitlines()
+    if len(lines) != DEAL_CASH_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (DEAL_CASH_SOURCE, len(lines), DEAL_CASH_SOURCE_LINES))
+    header = tuple(lines[0].split("\t"))
+    if header != DEAL_CASH_HEADER_TOKENS:
+        raise TableError("%s: header tokens %r != %r"
+                         % (DEAL_CASH_SOURCE, header, DEAL_CASH_HEADER_TOKENS))
+    if lines[1].strip() != "":
+        raise TableError("%s: line 2 is not the expected blank separator" % DEAL_CASH_SOURCE)
+    rows = []
+    tabs = []
+    current_tab = None
+    expected_tab = 0
+    state = "expect_tab"
+    for index in range(2, len(lines)):
+        number = index + 1
+        line = lines[index]
+        parts = line.split("\t")
+        tag = parts[0]
+        if tag == "#TAB":
+            if state != "expect_tab":
+                raise TableError("%s: line %d #TAB is out of place" % (DEAL_CASH_SOURCE, number))
+            if len(parts) != DEAL_CASH_SOURCE_FIELDS:
+                raise TableError("%s: line %d #TAB has %d fields, expected %d"
+                                 % (DEAL_CASH_SOURCE, number, len(parts), DEAL_CASH_SOURCE_FIELDS))
+            if parts[1] != str(expected_tab):
+                raise TableError("%s: line %d tab index %r != %d"
+                                 % (DEAL_CASH_SOURCE, number, parts[1], expected_tab))
+            if parts[2] != DEAL_CASH_TAB_NAMES[expected_tab]:
+                raise TableError("%s: line %d tab name %r != %r"
+                                 % (DEAL_CASH_SOURCE, number, parts[2],
+                                    DEAL_CASH_TAB_NAMES[expected_tab]))
+            if tuple(parts[3:]) != ("",) * (DEAL_CASH_SOURCE_FIELDS - 3):
+                raise TableError("%s: line %d #TAB trailing fields are not all empty"
+                                 % (DEAL_CASH_SOURCE, number))
+            current_tab = {"index": expected_tab, "name": parts[2], "rows": []}
+            expected_tab += 1
+            state = "in_tab"
+        elif tag == "#CASHITEM":
+            if state != "in_tab" or current_tab is None:
+                raise TableError("%s: line %d #CASHITEM is out of place"
+                                 % (DEAL_CASH_SOURCE, number))
+            if len(parts) != DEAL_CASH_SOURCE_FIELDS:
+                raise TableError("%s: line %d #CASHITEM has %d fields, expected %d"
+                                 % (DEAL_CASH_SOURCE, number, len(parts),
+                                    DEAL_CASH_SOURCE_FIELDS))
+            try:
+                cash_id = int(parts[1])
+                pos = int(parts[2])
+                item_idx = int(parts[3])
+                count = int(parts[4])
+                cash_price = int(parts[7])
+                coupon_price = int(parts[8])
+                original_price = int(parts[9])
+                buy_right = int(parts[10])
+                limit_kind = int(parts[11])
+                limit_count = int(parts[12])
+            except ValueError:
+                raise TableError("%s: line %d has a non-integer numeric field"
+                                 % (DEAL_CASH_SOURCE, number))
+            if not parts[5] or not parts[6]:
+                raise TableError("%s: line %d has an empty name field"
+                                 % (DEAL_CASH_SOURCE, number))
+            row = (cash_id, current_tab["index"], current_tab["name"], pos, item_idx, count,
+                   parts[5], parts[6], cash_price, coupon_price, original_price, buy_right,
+                   limit_kind, limit_count)
+            rows.append(row)
+            current_tab["rows"].append(row)
+        elif tag == "#TAB_END":
+            if state != "in_tab" or current_tab is None:
+                raise TableError("%s: line %d #TAB_END is out of place"
+                                 % (DEAL_CASH_SOURCE, number))
+            padded_end = (len(parts) == DEAL_CASH_SOURCE_FIELDS
+                          and tuple(parts[1:]) == ("",) * (DEAL_CASH_SOURCE_FIELDS - 1))
+            bare_end = len(parts) == 1
+            if not (padded_end or bare_end):
+                raise TableError("%s: line %d #TAB_END is malformed (expected a bare tag or "
+                                 "13 fields with empty trailing fields)"
+                                 % (DEAL_CASH_SOURCE, number))
+            if not current_tab["rows"]:
+                raise TableError("%s: line %d #TAB_END closes an empty tab"
+                                 % (DEAL_CASH_SOURCE, number))
+            tabs.append(current_tab)
+            current_tab = None
+            state = "expect_blank"
+        elif line.strip() == "":
+            if state != "expect_blank":
+                raise TableError("%s: line %d blank separator is out of place"
+                                 % (DEAL_CASH_SOURCE, number))
+            state = "expect_tab"
+        else:
+            raise TableError("%s: line %d has an unknown tag %r"
+                             % (DEAL_CASH_SOURCE, number, tag[:24]))
+    if state != "expect_blank" or expected_tab != DEAL_CASH_TABS:
+        raise TableError("%s: saw %d tab blocks, expected %d (final state %s)"
+                         % (DEAL_CASH_SOURCE, expected_tab, DEAL_CASH_TABS, state))
+    if len(tabs) != DEAL_CASH_TABS:
+        raise TableError("%s: %d closed tabs != %d"
+                         % (DEAL_CASH_SOURCE, len(tabs), DEAL_CASH_TABS))
+    if len(rows) != DEAL_CASH_ROWS:
+        raise TableError("%s: %d #CASHITEM rows != %d"
+                         % (DEAL_CASH_SOURCE, len(rows), DEAL_CASH_ROWS))
+    for tab_index, tab in enumerate(tabs):
+        tab_positions = [row[3] for row in tab["rows"]]
+        if len(tab_positions) != DEAL_CASH_TAB_ROWS[tab_index]:
+            raise TableError("%s: tab %d (%s) has %d rows != %d"
+                             % (DEAL_CASH_SOURCE, tab_index, tab["name"], len(tab_positions),
+                                DEAL_CASH_TAB_ROWS[tab_index]))
+        if len(set(tab_positions)) != len(tab_positions):
+            raise TableError("%s: tab %d (%s) has duplicate pos values"
+                             % (DEAL_CASH_SOURCE, tab_index, tab["name"]))
+        if min(tab_positions) != 0 or max(tab_positions) != DEAL_CASH_TAB_POS_MAX[tab_index]:
+            raise TableError("%s: tab %d (%s) pos range %d..%d != 0..%d"
+                             % (DEAL_CASH_SOURCE, tab_index, tab["name"], min(tab_positions),
+                                max(tab_positions), DEAL_CASH_TAB_POS_MAX[tab_index]))
+        if max(tab_positions) > DEAL_CASH_POS_DECLARED_MAX:
+            raise TableError("%s: tab %d (%s) pos %d exceeds the declared maximum %d"
+                             % (DEAL_CASH_SOURCE, tab_index, tab["name"], max(tab_positions),
+                                DEAL_CASH_POS_DECLARED_MAX))
+    cash_ids = [row[0] for row in rows]
+    if len(set(cash_ids)) != DEAL_CASH_ROWS:
+        raise TableError("%s: CashID column does not hold %d distinct values"
+                         % (DEAL_CASH_SOURCE, DEAL_CASH_ROWS))
+    if min(cash_ids) != DEAL_CASH_CASH_ID_MIN or max(cash_ids) != DEAL_CASH_CASH_ID_MAX:
+        raise TableError("%s: CashID range %d..%d != %d..%d"
+                         % (DEAL_CASH_SOURCE, min(cash_ids), max(cash_ids),
+                            DEAL_CASH_CASH_ID_MIN, DEAL_CASH_CASH_ID_MAX))
+    missing_items = sorted(set(row[4] for row in rows) - set(item_names.keys()))
+    if missing_items:
+        raise TableError("%s: ItemIdx values do not resolve in ItemList: %s"
+                         % (DEAL_CASH_SOURCE, missing_items[:10]))
+    histogram = {}
+    for row in rows:
+        histogram[row[5]] = histogram.get(row[5], 0) + 1
+    if histogram != DEAL_CASH_COUNT_HISTOGRAM:
+        raise TableError("%s: Count histogram %r != %r"
+                         % (DEAL_CASH_SOURCE, sorted(histogram.items()),
+                            sorted(DEAL_CASH_COUNT_HISTOGRAM.items())))
+    cash_price_rows = 0
+    coupon_price_rows = 0
+    limit_zero_pairs = 0
+    limit_nonzero_pairs = 0
+    for row in rows:
+        cash_price = row[8]
+        coupon_price = row[9]
+        if (cash_price > 0) == (coupon_price > 0):
+            raise TableError("%s: CashID %d does not have exactly one positive price"
+                             % (DEAL_CASH_SOURCE, row[0]))
+        if cash_price > 0:
+            cash_price_rows += 1
+            if str(row[0])[0] != "1":
+                raise TableError("%s: CashID %d has CashPrice>0 but does not start with 1"
+                                 % (DEAL_CASH_SOURCE, row[0]))
+        if coupon_price > 0:
+            coupon_price_rows += 1
+            if str(row[0])[0] != "2":
+                raise TableError("%s: CashID %d has CouponPrice>0 but does not start with 2"
+                                 % (DEAL_CASH_SOURCE, row[0]))
+        if row[10] != 0 or row[11] != 0:
+            raise TableError("%s: CashID %d has a nonzero OriginalPrice/BuyRight"
+                             % (DEAL_CASH_SOURCE, row[0]))
+        if (row[12] == 0) != (row[13] == 0):
+            raise TableError("%s: CashID %d has LimitKind/LimitCount zero disagreeing"
+                             % (DEAL_CASH_SOURCE, row[0]))
+        if row[12] == 0:
+            limit_zero_pairs += 1
+        else:
+            limit_nonzero_pairs += 1
+        if row[12] not in DEAL_CASH_LIMIT_KINDS:
+            raise TableError("%s: CashID %d has LimitKind %d outside %r"
+                             % (DEAL_CASH_SOURCE, row[0], row[12], DEAL_CASH_LIMIT_KINDS))
+    name1_equal = 0
+    name1_name2_equal = 0
+    name1_optional_equal = 0
+    name1_prefix_rows = 0
+    name1_optional_startswith_rows = 0
+    name2_none_rows = 0
+    for row in rows:
+        item_name = item_names[row[4]]
+        name1 = row[6]
+        name2 = row[7]
+        if name2 == "NONE":
+            name2_none_rows += 1
+        if name1 == item_name:
+            name1_equal += 1
+        if name1 + name2 == item_name:
+            name1_name2_equal += 1
+        optional = "" if name2 == "NONE" else name2
+        if name1 + optional == item_name:
+            name1_optional_equal += 1
+        if item_name.startswith(name1):
+            name1_prefix_rows += 1
+        if (name1 + optional).startswith(item_name):
+            name1_optional_startswith_rows += 1
+    if name1_prefix_rows != DEAL_CASH_ROWS or name1_optional_startswith_rows != DEAL_CASH_ROWS:
+        raise TableError("%s: name prefix rule holds on %d/%d rows (expected %d/%d)"
+                         % (DEAL_CASH_SOURCE, name1_prefix_rows,
+                            name1_optional_startswith_rows, DEAL_CASH_ROWS, DEAL_CASH_ROWS))
+    if (name1_equal, name1_name2_equal, name1_optional_equal, name2_none_rows) != (65, 292, 331, 39):
+        raise TableError("%s: name equality counts %d/%d/%d/%d != 65/292/331/39"
+                         % (DEAL_CASH_SOURCE, name1_equal, name1_name2_equal,
+                            name1_optional_equal, name2_none_rows))
+    provenance = {
+        "source": DEAL_CASH_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": DEAL_CASH_ENCODING,
+    }
+    stats = {
+        "item_refs_total": len(rows),
+        "item_refs_resolved": len(rows),
+        "item_distinct": len(set(row[4] for row in rows)),
+        "cash_price_rows": cash_price_rows,
+        "coupon_price_rows": coupon_price_rows,
+        "limit_zero_pairs": limit_zero_pairs,
+        "limit_nonzero_pairs": limit_nonzero_pairs,
+        "name1_equal_item_rows": name1_equal,
+        "name1_name2_equal_item_rows": name1_name2_equal,
+        "name1_optional_name2_equal_item_rows": name1_optional_equal,
+        "name1_prefix_rows": name1_prefix_rows,
+        "name1_optional_name2_startswith_rows": name1_optional_startswith_rows,
+        "name2_none_rows": name2_none_rows,
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -1984,6 +2313,93 @@ def render_skill_tree_schema(pairs, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_deal_cash_item_csv(rows):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(DEAL_CASH_CSV_COLUMNS)
+    for row in rows:
+        (cash_id, tab_index, tab_name, pos, item_idx, count, name1, name2, cash_price,
+         coupon_price, original_price, buy_right, limit_kind, limit_count) = row
+        # Row name = the decimal CashID: the reader looks rows up by FName("160966001")...
+        writer.writerow([str(cash_id), str(cash_id), str(tab_index), tab_name, str(pos),
+                         str(item_idx), str(count), name1, name2, str(cash_price),
+                         str(coupon_price), str(original_price), str(buy_right),
+                         str(limit_kind), str(limit_count)])
+    return stream.getvalue()
+
+
+def render_deal_cash_item_schema(rows, provenance, csv_text, stats):
+    fields = {}
+    for field, source, evidence, note in DEAL_CASH_FIELDS:
+        fields[field] = {"source": source, "evidence": evidence, "note": note}
+    tabs = []
+    for index in range(DEAL_CASH_TABS):
+        tab_rows = [row for row in rows if row[1] == index]
+        positions = [row[3] for row in tab_rows]
+        tab_counts = [row[4] for row in tab_rows]
+        tabs.append({"tab_index": index, "tab_name": DEAL_CASH_TAB_NAMES[index],
+                     "rows": len(tab_rows), "pos_min": min(positions),
+                     "pos_max": max(positions),
+                     "pos_unique": len(set(positions)) == len(positions),
+                     "cash_id_min": min(row[0] for row in tab_rows),
+                     "cash_id_max": max(row[0] for row in tab_rows)})
+    schema = {
+        "schema_version": 1,
+        "scope": "cash shop item list from the fixed CN2025 client (LXJ-617)",
+        "asset_path": DEAL_CASH_TABLE_PATH,
+        "csv": "Assets/Data/DealCashItem.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "columns": list(DEAL_CASH_CSV_COLUMNS),
+        "rows": len(rows),
+        "encoding": DEAL_CASH_ENCODING,
+        "source_header": list(DEAL_CASH_HEADER_TOKENS),
+        "tabs": tabs,
+        "cash_id_min": min(row[0] for row in rows),
+        "cash_id_max": max(row[0] for row in rows),
+        "pos_declared_max": DEAL_CASH_POS_DECLARED_MAX,
+        "pos_max": max(row[3] for row in rows),
+        "count_histogram": {str(key): value
+                            for key, value in sorted(DEAL_CASH_COUNT_HISTOGRAM.items())},
+        "price_relation": {
+            "cash_price_positive_rows": stats["cash_price_rows"],
+            "coupon_price_positive_rows": stats["coupon_price_rows"],
+            "one_positive_per_row": True,
+            "leading_digit_rule": ("CashID starts with 1 when CashPrice>0 and with 2 when "
+                                   "CouponPrice>0 (368/368)"),
+            "original_price_all_zero": True,
+            "buy_right_all_zero": True,
+        },
+        "limit_relation": {
+            "limit_kind_values": list(DEAL_CASH_LIMIT_KINDS),
+            "zero_pairs": stats["limit_zero_pairs"],
+            "nonzero_pairs": stats["limit_nonzero_pairs"],
+            "limit_kind_zero_iff_limit_count_zero": True,
+        },
+        "name_relation": {
+            "name1_equal_item_rows": stats["name1_equal_item_rows"],
+            "name1_name2_equal_item_rows": stats["name1_name2_equal_item_rows"],
+            "name1_optional_name2_equal_item_rows":
+                stats["name1_optional_name2_equal_item_rows"],
+            "name1_prefix_rows": stats["name1_prefix_rows"],
+            "name1_optional_name2_startswith_rows":
+                stats["name1_optional_name2_startswith_rows"],
+            "name2_none_rows": stats["name2_none_rows"],
+        },
+        "item_refs_total": stats["item_refs_total"],
+        "item_refs_resolved": stats["item_refs_resolved"],
+        "item_distinct": stats["item_distinct"],
+        "fields": fields,
+        "not_interpreted": ("no decompiled consumer reads DealCashItem_N.bin (lunaref and the "
+                            "client binary scan have no hit); the runtime meaning of Pos, "
+                            "BuyRight, LimitKind/LimitCount, the *...* tab wrappers, the "
+                            "'|' tab separator and the NameLine1/NameLine2 layout is NOT "
+                            "proven; the rows are read-only reference data and are not consumed "
+                            "by gameplay in this slice"),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -2004,15 +2420,17 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     titan_rules, titan_rule_provenance, titan_rule_csv_text,
                     titan_rule_schema_text, item_rare_options, item_rare_provenance,
                     item_rare_csv_text, item_rare_schema_text, skill_tree_pairs,
-                    skill_tree_provenance, skill_tree_csv_text, skill_tree_schema_text):
+                    skill_tree_provenance, skill_tree_csv_text, skill_tree_schema_text,
+                    deal_cash_items, deal_cash_provenance, deal_cash_csv_text,
+                    deal_cash_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
                   "(LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), "
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
-                  "(LXJ-615) and skill tree base/true pairs (LXJ-616) from the fixed CN2025 "
-                  "client"),
+                  "(LXJ-615), skill tree base/true pairs (LXJ-616) and cash shop items "
+                  "(LXJ-617) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -2175,6 +2593,28 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": skill_tree_provenance,
         },
+        "deal_cash_item": {
+            "asset_path": DEAL_CASH_TABLE_PATH,
+            "csv": "Assets/Data/DealCashItem.csv",
+            "csv_sha256": sha256_bytes(deal_cash_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/deal_cash_item_schema.json",
+            "schema_sha256": sha256_bytes(deal_cash_schema_text.encode("utf-8")),
+            "columns": list(DEAL_CASH_CSV_COLUMNS),
+            "rows": len(deal_cash_items),
+            "tab_names": list(DEAL_CASH_TAB_NAMES),
+            "tab_rows": list(DEAL_CASH_TAB_ROWS),
+            "cash_id_min": min(row[0] for row in deal_cash_items),
+            "cash_id_max": max(row[0] for row in deal_cash_items),
+            "item_refs_resolved": sum(1 for row in deal_cash_items
+                                      if row[4] in set(item[0] for item in items)),
+            "note": ("CashId/TabIndex/TabName/Pos/ItemIdx/Count/NameLine1/NameLine2/CashPrice/"
+                     "CouponPrice/OriginalPrice/BuyRight/LimitKind/LimitCount are the client's "
+                     "literal DealCashItem_N.bin fields (GBK, 402 lines, 11 #TAB blocks, 368 "
+                     "#CASHITEM rows; row name = CashID); every ItemIdx resolves in DT_Item; "
+                     "the runtime semantics of Pos/BuyRight/LimitKind are NOT interpreted and "
+                     "the table is not consumed by gameplay."),
+            "provenance": deal_cash_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -2219,6 +2659,11 @@ def build_outputs():
     skill_tree_csv_text = render_skill_tree_csv(skill_tree_pairs)
     skill_tree_schema_text = render_skill_tree_schema(
         skill_tree_pairs, skill_tree_provenance, skill_tree_csv_text, skill_tree_stats)
+    item_names = {item[0]: item[1] for item in items}
+    deal_cash_items, deal_cash_provenance, deal_cash_stats = load_deal_cash_item(item_names)
+    deal_cash_csv_text = render_deal_cash_item_csv(deal_cash_items)
+    deal_cash_schema_text = render_deal_cash_item_schema(
+        deal_cash_items, deal_cash_provenance, deal_cash_csv_text, deal_cash_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -2230,7 +2675,8 @@ def build_outputs():
                                titan_rule_schema_text, item_rare_options,
                                item_rare_provenance, item_rare_csv_text, item_rare_schema_text,
                                skill_tree_pairs, skill_tree_provenance, skill_tree_csv_text,
-                               skill_tree_schema_text)
+                               skill_tree_schema_text, deal_cash_items, deal_cash_provenance,
+                               deal_cash_csv_text, deal_cash_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -2252,22 +2698,25 @@ def build_outputs():
         ITEM_RARE_SCHEMA_PATH: item_rare_schema_text,
         SKILL_TREE_CSV: skill_tree_csv_text,
         SKILL_TREE_SCHEMA_PATH: skill_tree_schema_text,
+        DEAL_CASH_CSV: deal_cash_csv_text,
+        DEAL_CASH_SCHEMA_PATH: deal_cash_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-            titan_rules, item_rare_options, skill_tree_pairs, manifest)
+            titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                titan_rules, item_rare_options, skill_tree_pairs):
+                titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
-            "skill_tree_rows=%d"
+            "skill_tree_rows=%d deal_cash_item_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
-               len(titan_rules), len(item_rare_options), len(skill_tree_pairs)))
+               len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
+               len(deal_cash_items)))
 
 
 def write_outputs(outputs):
@@ -2279,7 +2728,8 @@ def write_outputs(outputs):
 
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                  job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs):
+                  job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
+                  deal_cash_items):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -2347,8 +2797,16 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("SkillTree : %d rows, SkillId %d..%d, TrueSkillId %d..%d, skill refs %d/%d" % (
         len(skill_tree_pairs), min(tree_ids), max(tree_ids), min(true_ids), max(true_ids),
         tree_hits, len(tree_ids) + len(true_ids)))
+    item_ids = set(item[0] for item in items)
+    deal_cash_ids = [row[0] for row in deal_cash_items]
+    deal_cash_item_refs = [row[4] for row in deal_cash_items]
+    deal_cash_hits = sum(1 for value in deal_cash_item_refs if value in item_ids)
+    log("DealCashItem : %d rows, CashID %d..%d, tabs %d, ItemIdx refs %d/%d (distinct %d)" % (
+        len(deal_cash_items), min(deal_cash_ids), max(deal_cash_ids),
+        len(set(row[1] for row in deal_cash_items)), deal_cash_hits,
+        len(deal_cash_item_refs), len(set(deal_cash_item_refs))))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules, item_rare_options, skill_tree_pairs))
+                    titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items))
     return 0
 
 
@@ -2588,22 +3046,49 @@ def import_skill_tree_table():
     return 0
 
 
+def import_deal_cash_item_table():
+    struct = unreal.LXJDealCashItemRow.static_struct()
+    row_names, error = _fill_table(DEAL_CASH_TABLE_NAME, DEAL_CASH_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != DEAL_CASH_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (DEAL_CASH_TABLE_PATH, len(row_names), DEAL_CASH_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("160966001", "159799001", "160969001", "260969001", "153900001",
+                   "160623001", "260780001", "153900010", "160620010", "160626001"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (DEAL_CASH_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (DEAL_CASH_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-     titan_rules, item_rare_options, skill_tree_pairs, _manifest) = build_outputs()
+     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
-                             job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs)
+                             job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
+                             deal_cash_items)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
-                    titan_rules, item_rare_options, skill_tree_pairs))
+                    titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
-               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH))
+               TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
+               DEAL_CASH_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -2632,7 +3117,10 @@ def main(argv):
     code = import_item_rare_option_info_table()
     if code:
         return code
-    return import_skill_tree_table()
+    code = import_skill_tree_table()
+    if code:
+        return code
+    return import_deal_cash_item_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

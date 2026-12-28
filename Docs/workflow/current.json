@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: skillTree.bin -> DT_SkillTree (30 rows: korean tree name + base skill id + true skill id, CP949)",
+  "status": "in_progress",
+  "phase": "data_tables: DealCashItem_N.bin -> DT_DealCashItem (368 rows: 11 tabs, CashID/pos/ItemIdx/Count/NameLine1/NameLine2/CashPrice/CouponPrice/OriginalPrice/BuyRight/LimitKind/LimitCount)",
   "last_completed": {
     "id": "LXJ-616",
     "file": "Docs/tasks/LXJ-616-skill-tree.md",
@@ -11,11 +11,15 @@
     "summary": "接入第十张权威表 Resource/skillTree.bin（CMHFile base 20040308 simple，解码 778 B，严格 CP949，30 行 x 6 字段：韩文树名 + 基础技能 id + 真版本技能 id + 0 0 0）-> Assets/Data/SkillTree.csv + skill_tree_schema.json（3 列证据 + 30 行明细 + 配对规则 + not_interpreted）+ /Game/Data/DT_SkillTree（30 行，FLXJSkillTreeRow）；新增只读 LXJSkillTree::All()/FindBySkillId()/FindByTrueSkillId()；60 个 id 60/60 命中 SkillList，30/30 满足 DisplayName(TrueSkillId) == U+771F + DisplayName(SkillId)；韩文树名含义未证、不接玩法；未改原型玩法/关卡/HUD；测试 43/43（新增 LingXuJie.SkillTree.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> SkillTree : 30 rows, SkillId 100..604, TrueSkillId 105..609, skill refs 60/60；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... item_rare_option_info_rows=14 skill_tree_rows=30；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 十条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_SkillTree rows=30）；bash Tools/run_tests.sh -> completed=43 failed=0 ALL TESTS PASSED（LingXuJie.SkillTree.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-617",
+    "file": "Docs/tasks/LXJ-617-deal-cash-item.md",
+    "objective": "把 DealCashItem_N.bin 解码冻结为 Assets/Data/DealCashItem.csv + deal_cash_item_schema.json 并导入 /Game/Data/DT_DealCashItem（368 行，FLXJDealCashItemRow，只读 LXJDealCashItems::All/FindByCashId，2 条测试）"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27x21 UTF-8）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、DealCashItem_N.bin（391x13 GBK 带注释头）、TitanPartsKind.bin、TitanUpgradeInfo.bin、GuildLevel.bin 等"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27x21 UTF-8，与 SkillList 10800..10826 疑似相关）、Jobskill.bin（13x14）、SkillAreaList.bin（3 行 .bsad）、TitanPartsKind.bin（92x3，ItemIdx 92/92 命中 ItemList）、TitanUpgradeInfo.bin（55x12 材料引用）、GuildLevel.bin（4 行）、GuildPointPlustimeList.bin、ItemMixList.bin（65312 行 CP949 合成表，体积最大）"
     },
     {
       "scope": "data_tables",
@@ -27,7 +31,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把 DT_SkillTree/DT_ItemRareOptionInfo/DT_TitanRule/DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型玩法需另开卡并先立证据"
+      "reason": "把 DT_DealCashItem/DT_SkillTree/DT_ItemRareOptionInfo/DT_TitanRule/DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型玩法需另开卡并先立证据"
     },
     {
       "scope": "verification",
@@ -35,5 +39,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（18:36 重启，MCP 18:37:00 就绪，SetupLayout 已套用）；重启限流：18:36 窗口打开后关编辑器一次完成 LXJ-616 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（skillTree.bin -> DT_SkillTree），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（18:36 重启，MCP 18:37:00 就绪，SetupLayout 已套用）；重启限流：18:36:19 一次 close，LXJ-617 的关闭窗口 19:36:19 后开（3 次/60 分钟）；本轮只做权威表数据层（DealCashItem_N.bin -> DT_DealCashItem），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }

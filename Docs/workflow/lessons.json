@@ -2350,5 +2350,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L169",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "TAB 区块标签行可能带尾随空字段：先量字段数再写解析断言",
+    "evidence": "LXJ-617: load_deal_cash_item 首轮报 line 17 #TAB_END is malformed or closes an empty tab；lxj617_dbg.py 实测源文件区块间 #TAB_END 为 13 字段（12 个空尾字段），最后一行 402 才是裸标签；两种形态都接受后 --check PASS deal_cash_item_rows=368、测试 45/45",
+    "rule": "解析带标签的区块文件前，先用逐行字段数统计确认标签行的真实形状（含尾随空字段/裸标签两种），再写断言；不要假设标签行只有一个字段",
+    "check": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... deal_cash_item_rows=368",
+    "repro": "py Tools/authoritative_tables.py --check",
+    "second_check": "bash Tools/run_tests.sh -> completed=45 failed=0（LingXuJie.DealCashItem.Table 解析 11 区块与 368 行）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

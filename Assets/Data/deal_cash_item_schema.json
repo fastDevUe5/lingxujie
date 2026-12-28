@@ -1,0 +1,275 @@
+{
+ "asset_path": "/Game/Data/DT_DealCashItem",
+ "cash_id_max": 261139001,
+ "cash_id_min": 150461010,
+ "columns": [
+  "Name",
+  "CashId",
+  "TabIndex",
+  "TabName",
+  "Pos",
+  "ItemIdx",
+  "Count",
+  "NameLine1",
+  "NameLine2",
+  "CashPrice",
+  "CouponPrice",
+  "OriginalPrice",
+  "BuyRight",
+  "LimitKind",
+  "LimitCount"
+ ],
+ "count_histogram": {
+  "1": 346,
+  "10": 19,
+  "100": 1,
+  "5": 1,
+  "50": 1
+ },
+ "csv": "Assets/Data/DealCashItem.csv",
+ "csv_sha256": "cfec1d455bcb2515849dc4f7bffe8e6993d8f4657958b2ced4c0351d412a5688",
+ "encoding": "gbk",
+ "fields": {
+  "BuyRight": {
+   "evidence": "measured",
+   "note": "0 on all 368 rows (kept for completeness; meaning NOT proven)",
+   "source": "#CASHITEM line field 10"
+  },
+  "CashId": {
+   "evidence": "measured",
+   "note": "unique per row (368 distinct, 150461010..261139001); the leading digit matches the price column: '1' when CashPrice>0 (290 rows), '2' when CouponPrice>0 (78 rows)",
+   "source": "line field 1 of #CASHITEM (also the row name)"
+  },
+  "CashPrice": {
+   "evidence": "measured",
+   "note": "cash price; >0 on 290 rows; exactly one of CashPrice/CouponPrice is positive on every row",
+   "source": "#CASHITEM line field 7"
+  },
+  "Count": {
+   "evidence": "measured",
+   "note": "stack size; histogram {1:346, 5:1, 10:19, 50:1, 100:1}",
+   "source": "#CASHITEM line field 4"
+  },
+  "CouponPrice": {
+   "evidence": "measured",
+   "note": "coupon price; >0 on 78 rows; exactly one of CashPrice/CouponPrice is positive on every row",
+   "source": "#CASHITEM line field 8"
+  },
+  "ItemIdx": {
+   "evidence": "measured",
+   "note": "368/368 resolve in ItemList.bin (DT_Item ItemId; 315 distinct)",
+   "source": "#CASHITEM line field 3"
+  },
+  "LimitCount": {
+   "evidence": "measured",
+   "note": "purchase-limit count for LimitKind; values 0/1/3/5/10/20; nonzero on 18 rows",
+   "source": "#CASHITEM line field 12"
+  },
+  "LimitKind": {
+   "evidence": "measured",
+   "note": "purchase-limit kind; values 0/1/3/9; ==0 exactly when LimitCount==0 (350 rows); the NameLine2 texts agree in samples (1 reads per-day, 3 per-month, 9 per-account) but the runtime meaning is NOT proven",
+   "source": "#CASHITEM line field 11"
+  },
+  "NameLine1": {
+   "evidence": "measured",
+   "note": "display line 1 (GBK as stored); is a prefix of the ItemList DisplayName on 368/368 rows and equals it on 65 rows",
+   "source": "#CASHITEM line field 5"
+  },
+  "NameLine2": {
+   "evidence": "measured",
+   "note": "display line 2 (GBK as stored, 'NONE' on 39 rows); NameLine1 + NameLine2 (dropping NONE) equals the ItemList DisplayName on 331 rows and starts with it on 368 rows; the suffix layout is NOT interpreted",
+   "source": "#CASHITEM line field 6"
+  },
+  "OriginalPrice": {
+   "evidence": "measured",
+   "note": "0 on all 368 rows (kept for completeness; meaning NOT proven)",
+   "source": "#CASHITEM line field 9"
+  },
+  "Pos": {
+   "evidence": "measured",
+   "note": "position inside the tab; unique within each tab, 0..84 overall, per-tab max 13/6/10/44/34/67/53/84/69/44/35 (gaps are allowed; the source header declares pos(0~149))",
+   "source": "#CASHITEM line field 2"
+  },
+  "TabIndex": {
+   "evidence": "measured",
+   "note": "11 blocks in source order; each block ends with #TAB_END; row counts 13/3/8/29/21/63/40/74/62/33/22",
+   "source": "#TAB line field 1 (0..10)"
+  },
+  "TabName": {
+   "evidence": "measured",
+   "note": "literal tab label (11 distinct strings; the *...* wrappers and '|' separators are kept as stored and NOT interpreted as formatting)",
+   "source": "#TAB line field 2"
+  }
+ },
+ "item_distinct": 315,
+ "item_refs_resolved": 368,
+ "item_refs_total": 368,
+ "limit_relation": {
+  "limit_kind_values": [
+   0,
+   1,
+   3,
+   9
+  ],
+  "limit_kind_zero_iff_limit_count_zero": true,
+  "nonzero_pairs": 18,
+  "zero_pairs": 350
+ },
+ "name_relation": {
+  "name1_equal_item_rows": 65,
+  "name1_name2_equal_item_rows": 292,
+  "name1_optional_name2_equal_item_rows": 331,
+  "name1_optional_name2_startswith_rows": 368,
+  "name1_prefix_rows": 368,
+  "name2_none_rows": 39
+ },
+ "not_interpreted": "no decompiled consumer reads DealCashItem_N.bin (lunaref and the client binary scan have no hit); the runtime meaning of Pos, BuyRight, LimitKind/LimitCount, the *...* tab wrappers, the '|' tab separator and the NameLine1/NameLine2 layout is NOT proven; the rows are read-only reference data and are not consumed by gameplay in this slice",
+ "pos_declared_max": 149,
+ "pos_max": 84,
+ "price_relation": {
+  "buy_right_all_zero": true,
+  "cash_price_positive_rows": 290,
+  "coupon_price_positive_rows": 78,
+  "leading_digit_rule": "CashID starts with 1 when CashPrice>0 and with 2 when CouponPrice>0 (368/368)",
+  "one_positive_per_row": true,
+  "original_price_all_zero": true
+ },
+ "provenance": {
+  "decoded_bytes": 25320,
+  "decoded_sha256": "a6f82523d6c43a16210b8659c815c5c0e7b7967d8e8bbcf02f425ffbd2007a2a",
+  "encoding": "gbk",
+  "source": "Resource/DealCashItem_N.bin",
+  "source_sha256": "c571736eae29b4211e756d83ae29abc4a73e1a022016e1237c18eecc0f5e9af4",
+  "version_base": 20230131
+ },
+ "rows": 368,
+ "schema_version": 1,
+ "scope": "cash shop item list from the fixed CN2025 client (LXJ-617)",
+ "source_header": [
+  "//TAB(0~11)",
+  "CashID",
+  "pos(0~149)",
+  "ItemIdx",
+  "Count",
+  "Name(Line1)",
+  "Name(Line2)",
+  "CashPrice",
+  "CouponPrice",
+  "OriginalPrice",
+  "BuyRight",
+  "LimitKind",
+  "LimitCount"
+ ],
+ "tabs": [
+  {
+   "cash_id_max": 260969001,
+   "cash_id_min": 150748001,
+   "pos_max": 13,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 13,
+   "tab_index": 0,
+   "tab_name": "*\u6700\u9ad8\u4f18\u60e0*"
+  },
+  {
+   "cash_id_max": 162196100,
+   "cash_id_min": 162196001,
+   "pos_max": 6,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 3,
+   "tab_index": 1,
+   "tab_name": "*\u9650\u65f6\u7279\u5356*"
+  },
+  {
+   "cash_id_max": 160973010,
+   "cash_id_min": 160927001,
+   "pos_max": 10,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 8,
+   "tab_index": 2,
+   "tab_name": "\u798f\u7f18\u9601"
+  },
+  {
+   "cash_id_max": 160639001,
+   "cash_id_min": 153900001,
+   "pos_max": 44,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 29,
+   "tab_index": 3,
+   "tab_name": "\u7ec4\u5408|\u5f3a\u5316"
+  },
+  {
+   "cash_id_max": 260501010,
+   "cash_id_min": 160100001,
+   "pos_max": 34,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 21,
+   "tab_index": 4,
+   "tab_name": "\u6210\u957f|\u6d88\u8017"
+  },
+  {
+   "cash_id_max": 260380001,
+   "cash_id_min": 160080001,
+   "pos_max": 67,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 63,
+   "tab_index": 5,
+   "tab_name": "\u7b26\u6587"
+  },
+  {
+   "cash_id_max": 260059001,
+   "cash_id_min": 160004001,
+   "pos_max": 53,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 40,
+   "tab_index": 6,
+   "tab_name": "\u5377\u8f74"
+  },
+  {
+   "cash_id_max": 261136001,
+   "cash_id_min": 161036001,
+   "pos_max": 84,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 74,
+   "tab_index": 7,
+   "tab_name": "\u5934\u9970"
+  },
+  {
+   "cash_id_max": 261139001,
+   "cash_id_min": 161065001,
+   "pos_max": 69,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 62,
+   "tab_index": 8,
+   "tab_name": "\u670d\u9970"
+  },
+  {
+   "cash_id_max": 261035001,
+   "cash_id_min": 161000001,
+   "pos_max": 44,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 33,
+   "tab_index": 9,
+   "tab_name": "\u9762\u5177"
+  },
+  {
+   "cash_id_max": 260780001,
+   "cash_id_min": 150461010,
+   "pos_max": 35,
+   "pos_min": 0,
+   "pos_unique": true,
+   "rows": 22,
+   "tab_index": 10,
+   "tab_name": "\u5ba0\u7269"
+  }
+ ]
+}

@@ -7,6 +7,69 @@
  ],
  "csv": "Assets/Data/LevelExp.csv",
  "csv_sha256": "b62ba3e217da00ba15d4b8ba7c058ee6670355abf1564d7eee617b628afe60a2",
+ "deal_cash_item": {
+  "asset_path": "/Game/Data/DT_DealCashItem",
+  "cash_id_max": 261139001,
+  "cash_id_min": 150461010,
+  "columns": [
+   "Name",
+   "CashId",
+   "TabIndex",
+   "TabName",
+   "Pos",
+   "ItemIdx",
+   "Count",
+   "NameLine1",
+   "NameLine2",
+   "CashPrice",
+   "CouponPrice",
+   "OriginalPrice",
+   "BuyRight",
+   "LimitKind",
+   "LimitCount"
+  ],
+  "csv": "Assets/Data/DealCashItem.csv",
+  "csv_sha256": "cfec1d455bcb2515849dc4f7bffe8e6993d8f4657958b2ced4c0351d412a5688",
+  "item_refs_resolved": 368,
+  "note": "CashId/TabIndex/TabName/Pos/ItemIdx/Count/NameLine1/NameLine2/CashPrice/CouponPrice/OriginalPrice/BuyRight/LimitKind/LimitCount are the client's literal DealCashItem_N.bin fields (GBK, 402 lines, 11 #TAB blocks, 368 #CASHITEM rows; row name = CashID); every ItemIdx resolves in DT_Item; the runtime semantics of Pos/BuyRight/LimitKind are NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 25320,
+   "decoded_sha256": "a6f82523d6c43a16210b8659c815c5c0e7b7967d8e8bbcf02f425ffbd2007a2a",
+   "encoding": "gbk",
+   "source": "Resource/DealCashItem_N.bin",
+   "source_sha256": "c571736eae29b4211e756d83ae29abc4a73e1a022016e1237c18eecc0f5e9af4",
+   "version_base": 20230131
+  },
+  "rows": 368,
+  "schema": "Assets/Data/deal_cash_item_schema.json",
+  "schema_sha256": "84c6cb521f0f6ae83e377b3a19601f74170b35127e784dde8d7b55060fad725d",
+  "tab_names": [
+   "*\u6700\u9ad8\u4f18\u60e0*",
+   "*\u9650\u65f6\u7279\u5356*",
+   "\u798f\u7f18\u9601",
+   "\u7ec4\u5408|\u5f3a\u5316",
+   "\u6210\u957f|\u6d88\u8017",
+   "\u7b26\u6587",
+   "\u5377\u8f74",
+   "\u5934\u9970",
+   "\u670d\u9970",
+   "\u9762\u5177",
+   "\u5ba0\u7269"
+  ],
+  "tab_rows": [
+   13,
+   3,
+   8,
+   29,
+   21,
+   63,
+   40,
+   74,
+   62,
+   33,
+   22
+  ]
+ },
  "exp_max": 5089088105,
  "exp_min": 12,
  "inventory_counts": {
@@ -283,7 +346,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615) and skill tree base/true pairs (LXJ-616) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616) and cash shop items (LXJ-617) from the fixed CN2025 client",
  "skill_tree": {
   "asset_path": "/Game/Data/DT_SkillTree",
   "columns": [
