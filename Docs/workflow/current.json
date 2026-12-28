@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: Jobskill.bin -> DT_JobSkill (13 rows x 14 fields, strict UTF-8 roundtrip, CRLF x 13 trailing newline, EntryId 1..13, Value1..Value13 all 0..100 nondecreasing, all-zero columns 2/4/6/7/9/10/12; no consumer source, not_interpreted)",
-  "next_task": {
+  "status": "done",
+  "phase": "data_tables: Jobskill.bin -> DT_JobSkill (13 rows x 14 fields, strict UTF-8 CRLF with trailing CRLF: EntryId 1..13, Value1..Value13 integers 0..100 nondecreasing, columns 2/4/6/7/9/10/12 always zero, no consumer source, not_interpreted)",
+  "last_completed": {
     "id": "LXJ-625",
     "file": "Docs/tasks/LXJ-625-job-skill.md",
-    "objective": "把 client/Resource/Jobskill.bin（13 行 x 14 列，UTF-8）解码冻结为 Assets/Data/JobSkill.csv + job_skill_schema.json，导入 /Game/Data/DT_JobSkill（FLXJJobSkillRow），提供只读 LXJJobSkill::All()/FindByEntryId()，测试与门禁全绿并 handoff。"
+    "commit": "766e0c8b",
+    "summary": "接入第十九张权威表 client/Resource/Jobskill.bin（CMHFile base 20040308，simple，源 466 B -> 解码 452 B，严格 UTF-8 重编码逐字节相等，13 行 x 14 个十进制 tab 字段、CRLF x 13 带尾 CRLF、无表头/空行/注释）：EntryId（col0）1..13 连续升序互异，Value1..Value13（col1..13）为 0..100 整数且按 EntryId 非降序，列 2/4/6/7/9/10/12 恒 0；Value1 {60,70,80,90,100}、Value3/Value5/Value8 各 7 个不同值、Value11 {0,10,70,80,90}、Value13 {0,10,60}。冻结产物 Assets/Data/JobSkill.csv（577 B，列 Name,EntryId,Value1..Value13，行名=十进制 EntryId）、Assets/Data/job_skill_schema.json（8633 B，15 列证据 + 13 行明细 + 全零列 + 字段范围 + not_interpreted）、Assets/Data/authoritative_manifest.json 新增 job_skill 段（30239 B）；导入官方 UDataTable /Game/Data/DT_JobSkill（FLXJJobSkillRow : FTableRowBase，EntryId + Value1..Value13）；新增只读 LXJJobSkill::All()（按 EntryId 升序 13 条）/FindByEntryId(int32)，缺表只报一次错误；测试 61/61（新增 LingXuJie.JobSkill.Table/.Reader 均 Success）。未接任何玩法/UI/技能/职业系统；Value1..Value13 的运行时含义/单位/消费方未证（not_interpreted）。",
+    "verified": "py Tools/authoritative_tables.py --check -> JobSkill : 13 rows, EntryId 1..13, Value1 60..100, Value3 0..100, Value5 0..100, Value8 0..100, Value11 0..90, Value13 0..60, zero columns 2/4/6/7/9/10/12 + AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13；22:57:46 py Tools/editor_restart.py --action close --reason \"LXJ-625 test fix: rebuild DLL after correcting zero-column loop in LXJJobSkillTests.cpp\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（22:58:03）-> EditorGuard.ps1 -Action restart（22:58:22 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十九张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_JobSkill rows=13）；bash Tools/run_tests.sh -> completed=61 failed=0 / ALL TESTS PASSED（Saved/Logs/tests.log 中 JobSkill.Table/.Reader 均 Result={Success}，Result={Fail} 0 条、Assertion failed/Fatal error 0 条）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> skill doc: matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready"
   },
-  "last_completed": {
-    "id": "LXJ-624",
-    "file": "Docs/tasks/LXJ-624-guild-point-plustime-list.md",
-    "commit": "019b31d0",
-    "summary": "接入第十八张权威表 client/Resource/GuildPointPlustimeList.bin（CMHFile base 20150413，AES-256-ECB 零密钥，源 174 B -> 解码 151 B，严格 GBK，6 行 x 6 个 tab 字段：第 1 行计数头 4 + 5 空字段、第 2 行 6 空字段、第 3-6 行 4 行数据，CRLF，无尾换行）-> Assets/Data/GuildPointPlusTimeList.csv（218 B，列 Name,EntryId,Kind,DisplayName,Value1,Value2,Value3，行名 = 十进制 EntryId）+ Assets/Data/guild_point_plus_time_list_schema.json（5116 B：7 列证据 + 4 行明细 + 计数头/空行 + 显示名 GBK 字节长 15/17/17/21 + not_interpreted）+ Assets/Data/authoritative_manifest.json 新增 guild_point_plus_time_list 段（28653 B）；导入 /Game/Data/DT_GuildPointPlusTimeList（4 行，FLXJGuildPointPlusTimeListRow : FTableRowBase：EntryId/Kind/DisplayName/Value1/Value2/Value3）；新增只读 LXJGuildPointPlusTimeList::All()（按 EntryId 升序 4 条）/FindByEntryId(int32)，缺表只报一次错误；数据事实：4 行 = 1/0/[门派]技能点20%/60/7000/20、2/1/[门派]武功经验20%/60/7000/20、3/2/[门派]角色经验20%/60/8500/20、4/3/[门派]攻击伤害上升10%/60/9500/10；EntryId 1..4、Kind 0..3、DisplayName 4 个不同值、Value1 恒 60、Value2 {7000,8500,9500}、Value3 {20,20,20,10}、每行名字里的数字 == Value3 4/4；未接任何玩法/UI/经济/门派系统（未改原型数值/关卡/HUD）；测试 59/59（新增 LingXuJie.GuildPointPlusTimeList.Table/.Reader 均 Success）。",
-    "verified": "py Tools/authoritative_tables.py --check -> GuildPointPlusTimeList : 4 rows, EntryId 1..4, Kind 0..3, Value1 {60}, Value2 {7000, 8500, 9500}, Value3 {20, 10}, name percent matches 4/4；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4；22:08:37 py Tools/editor_restart.py --action close --reason \"LXJ-624 class layout: new FLXJGuildPointPlusTimeListRow USTRUCT for DT_GuildPointPlusTimeList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（22:08:56）-> EditorGuard.ps1 -Action restart（22:09:15 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十八张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_GuildPointPlusTimeList rows=4）；bash Tools/run_tests.sh -> completed=59 failed=0 / ALL TESTS PASSED，Saved/Logs/tests.log 中 GuildPointPlusTimeList.Table/.Reader 均 Result={Success}，Assertion failed/Fatal error 0 行；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs 115/115 hashes match + skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready"
-  },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码候选按证据等级逐张评估：Jobskill.bin（13 行 x 14 列）、SkillAreaList.bin（3 行 .bsad 路径）、GuildLevel.bin（4 行）、TitanBreakList.bin（1 行）、PetMergeList.bin（114 行 x 5 列）、PetList.bin（138 行 x 51 列 GBK）、UniqueItemMixList.bin（126 行 x 14 列）、UniqueItemOptionList.bin（411 行 x 20 列，含 .chx 列）、ItemMixList.bin（65312 行 x 28 列，6.14 MB）、SuryunLevelChange.bin（96 行 x 4 列）、SuryunMonster.bin（100 行 x 16 列）、TitanList.bin（21 行 97 列）、TitanMixList.bin（1404 行 x 27 列）、TowerOfHonorInfo.bin（135 行 x 42 列）、tacticstartinfo.bin（17 行 x 20 列）、AvatarEquip.bin（1745 行 x 26 列）"
+      "reason": "其余已解码候选按证据等级逐张评估：SkillAreaList.bin（3 行 .bsad 路径，指到 client/Resource/SkillArea 实际文件）、GuildLevel.bin（4 行，100000..1000000）、TitanBreakList.bin（1 行 100）、PetMergeList.bin（114 行 x 5 列，GBK/CP949 两解有歧义）、PetList.bin（138 行 x 51 列 GBK）、UniqueItemMixList.bin、UniqueItemOptionList.bin、ItemMixList.bin、SuryunLevelChange.bin、SuryunMonster.bin、TitanList.bin、TitanMixList.bin、TowerOfHonorInfo.bin、tacticstartinfo.bin、AvatarEquip.bin 等"
     },
     {
       "scope": "data_tables",
-      "reason": "消费方证据缺口：GuildPointPlustimeList 的 Kind/Value1/Value2/Value3；PetBuffList 六列；itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位——均未证，需要读取方证据"
+      "reason": "消费方证据缺口：Jobskill 的 Value1..Value13；GuildPointPlustimeList 的 Kind/Value1/Value2/Value3；PetBuffList 六列；ItemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 的方向/成本单位；DealCashItem_N 的 pos/限购；skillTree 韩文树名；TitanRule 名/单位——均未证，需要读取方证据"
     },
     {
       "scope": "data_tables",
@@ -31,13 +27,13 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把十八张 DT_* 表接到原型玩法需另开卡并先立证据；本轮只做只读访问层"
+      "reason": "把十九张 DT_* 表接回原型玩法需另开卡并先立证据；本轮只做只读访问层"
     },
     {
       "scope": "verification",
-      "reason": "关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++，未重烤、未跑 PIE）"
+      "reason": "关编辑器重烤 Shipping 并启动器复点（本轮只动数据层与 C++，未重烤、未跑 PIE）"
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（22:09:15 重启，MCP 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近 close 21:17:57 / 21:57:40 / 22:08:37）；本轮只做权威表数据层（GuildPointPlustimeList.bin -> DT_GuildPointPlusTimeList），未改原型玩法数值/关卡/HUD，未重烤 Shipping"
+  "owner_instruction": "编辑器运行中（22:58:22 重启，MCP 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近 close 22:08:37 / 22:18:41 / 22:57:46）；本轮只做权威表数据层（Jobskill.bin -> DT_JobSkill），未改原型玩法数值/关卡/HUD，未重烤 Shipping"
 }

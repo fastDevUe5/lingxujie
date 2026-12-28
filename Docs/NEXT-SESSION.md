@@ -20192,3 +20192,30 @@ LXJ-624 完成：第十八张权威表接进数据层（工作提交 `019b31d0`�
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
 - 把十八张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
 - 编辑器状态：22:09:15 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 21:17:57 / 21:57:40 / 22:08:37）。
+
+## 667. LXJ-625 完成：Jobskill.bin -> DT_JobSkill（13 行；UTF-8 整数矩阵；测试 61/61）（2026-12-28）
+
+## 做到哪
+
+LXJ-625 完成：第十九张权威表接进数据层（工作提交 `766e0c8b`）——`client/Resource/Jobskill.bin` → `DT_JobSkill`。
+
+- 源：`client/Resource/Jobskill.bin`（CMHFile base `20040308`，mode=simple，源 466 B → 解码 452 B，严格 UTF-8 且 `text.encode("utf-8") == payload`，13 行 × 14 个 tab 字段、全十进制，CRLF × 13 且带尾 CRLF，无表头/空行/注释）。源 sha256 `6301726d0ada62b1a0295ec8c4e60ae5f957811cd7ba192e5f354a64f3b4dfe8`，解码 sha256 `f943f2509d0be5edece8fbae40627ac4c2f0d628b7b5a9c8b6454065e0d86659`。
+- 冻结产物：`Assets/Data/JobSkill.csv`（577 B，列 `Name,EntryId,Value1..Value13`，行名 = 十进制 `EntryId`，sha256 `69d4cb07d49708b1f92937d92a8abeecc590031b968b41bc226c7169d4f9168d`）、`Assets/Data/job_skill_schema.json`（8633 B，15 列证据 + 13 行明细 + 全零列 + 字段范围 + `not_interpreted`，sha256 `bf97ccd6ace5147f50684bf2c16759e34cc1010bb1e0d5207ba979ac9c094fd8`）、`Assets/Data/authoritative_manifest.json` 新增 `job_skill` 段（30239 B，sha256 `df54a5ebba89a01c44bc1a16bca03273aa4452121191a148f333cdc6ded62c67`）。
+- 官方资产：`/Game/Data/DT_JobSkill`（13 行；行结构 `FLXJJobSkillRow : FTableRowBase`：`EntryId` + `Value1..Value13`）。
+- C++：`Source/LingXuJie/LXJJobSkillTable.h`、`Source/LingXuJie/LXJJobSkill.h/.cpp` 只读访问 `LXJJobSkill::All()`（按 `EntryId` 升序 13 条）/`FindByEntryId(int32)`；缺表只报一次错误。未接任何玩法/UI/技能/职业。
+- 测试：`LingXuJie.JobSkill.Table` 与 `LingXuJie.JobSkill.Reader`（6 锚点行 1/2/7/10/12/13 × 14 字段、行名 = 十进制 EntryId、14 列 0..100 非降序、零列集合、distinct 5/7/7/7/5/3；`FindByEntryId` 全命中、未命中 0/14 为 nullptr）。
+- 数据事实（measured）：13 行 = `1: 60 0 0 0 0 0 0 0 0 0 0 0 0`、`2: 70 0 30 0 …`、`7: 100 0 100 0 80 0 0 20 0 0 0 0 0`、`12: 100 0 100 0 100 0 0 100 0 0 80 0 10`、`13: 100 0 100 0 100 0 0 100 0 0 90 0 60`；`EntryId` 1..13；列 2/4/6/7/9/10/12 恒 0；`Value1` {60,70,80,90,100}；`Value3`/`Value5`/`Value8` 各 7 个不同值；`Value11` {0,10,70,80,90}；`Value13` {0,10,60}；全部按 EntryId 非降序。
+- 工具：`Tools/authoritative_tables.py` 新增 `JOBSKILL_*` 常量（`JOB_SKILL` 名已被 LXJ-613 JobSkillList 占用）、`load_jobskill`、`render_jobskill_csv/schema`、`render_manifest` 段、`build_outputs`/`status_line`/`check_outputs`、`import_job_skill_table()`、`main` 接线（19 张表）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `JobSkill : 13 rows, EntryId 1..13, Value1 60..100, Value3 0..100, Value5 0..100, Value8 0..100, Value11 0..90, Value13 0..60, zero columns 2/4/6/7/9/10/12`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13`。
+- 首轮：22:18:37 `py Tools/editor_restart.py --action close --reason "LXJ-625 class layout: new FLXJJobSkillRow USTRUCT for DT_JobSkill"` → `build_all.sh --skip-level` → `Result: Succeeded`（22:18:59）→ `EditorGuard.ps1 -Action restart`（22:19:18 MCP listening）→ `SetupLayout.ps1`（layout applied）→ `uepy.sh Tools/authoritative_tables.py` → 19 张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_JobSkill rows=13`）→ `run_tests.sh` → `completed=61 failed=1`（`LingXuJie.JobSkill.Table` 失败：测试零列循环错一列，`LXJJobSkillTests.cpp(139)`）。
+- 修 `LXJJobSkillTests.cpp` 后（22:57:40 重启窗口到期）重编复测：`py Tools/editor_restart.py --action close --reason "LXJ-625 test fix: rebuild DLL after correcting zero-column loop in LXJJobSkillTests.cpp"`（22:57:46）→ `build_all.sh --skip-level` → `Result: Succeeded`（22:58:03）→ `EditorGuard.ps1 -Action restart`（22:58:22 MCP listening）→ `SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 19 张表全 PASS → `bash Tools/run_tests.sh` → `completed=61 failed=0 / ALL TESTS PASSED`；`Saved/Logs/tests.log` 中 `LingXuJie.JobSkill.Table`/`.Reader` 均 `Result={Success}`，`Result={Fail}` 0 条、`Assertion failed`/`Fatal error` 0 条。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-625-job-skill.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入十九张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-625 覆盖与盲区 (64)–(67)）、`Docs/tasks/LXJ-625-job-skill.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：`render_manifest` 参数 `job_skill_provenance` 与 LXJ-613 重名（`SyntaxError: duplicate argument`）→ 新表参数/变量全改 `jobskill_*`；首轮测试零列循环写错一列（61/1）→ 修正后复测 61/0；因重启限流 3 次/60 分钟，等到 22:57:40 窗口过期后才再次关编辑器。
+- 盲区：`lunaref_utf8` 与 client 扫描 `Jobskill`/`JobSkillList`/`jobskill` 0 命中，`JobSkill` 仅命中 `cJobSkillDlg`/`$JOBSKILLDLG`/`WT_JOBSKILL_DLG` 对话框名，**没有读取方源码**；`Value1..Value13` 的运行时含义/单位/业务关系都只是 `not_interpreted`；未接任何玩法/UI/技能/职业（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
