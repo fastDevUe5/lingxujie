@@ -1,0 +1,137 @@
+{
+ "asset_path": "/Game/Data/DT_MonsterInMap",
+ "columns": [
+  "Name",
+  "MapId",
+  "MapName",
+  "RangeMin",
+  "RangeMax"
+ ],
+ "csv": "Assets/Data/MonsterInMap.csv",
+ "csv_sha256": "2a2c47851dfb83ef4d91b54a4205a9d28d7a308df7204a68a8f3d51cda1a4a5a",
+ "fields": {
+  "MapId": {
+   "column": 0,
+   "evidence": "measured",
+   "note": "unique primary key, 14 rows, 2..70; all 14 ids resolve to client Map/<id>.ttb and Map/Map<id>.bmhm"
+  },
+  "MapName": {
+   "column": 1,
+   "evidence": "decoded",
+   "note": "Korean client map name, strict CP949; GBK also decodes the bytes but yields mojibake"
+  },
+  "RangeMax": {
+   "column": 2,
+   "evidence": "inferred",
+   "note": "second of the two space-separated ascending ints in the third tab field; candidate map monster level range, no client source proof, NOT consumed by gameplay"
+  },
+  "RangeMin": {
+   "column": 2,
+   "evidence": "inferred",
+   "note": "first of two space-separated ascending ints in the third tab field; candidate map monster level range, no client source proof, NOT consumed by gameplay"
+  }
+ },
+ "map_id_max": 70,
+ "map_id_min": 2,
+ "map_resources_found": 14,
+ "provenance": {
+  "decoded_bytes": 253,
+  "decoded_sha256": "03ee167209b5d5a03e14b55cd7d48647ba8272e9d9ae1f58bfe38f2cd1d50b48",
+  "encoding": "cp949",
+  "source": "Client/MonsterInfoInMap.bin",
+  "source_sha256": "e6218e4783f675e95a50b91cfb24555a4949785d999bc263db4e122e1ca5769a",
+  "version_base": 20040308
+ },
+ "range_max": 84,
+ "range_min": 29,
+ "row_values": [
+  {
+   "MapId": 2,
+   "MapName": "\ud0dc\uc0b0\ub0a8\ucabd",
+   "RangeMax": 51,
+   "RangeMin": 46
+  },
+  {
+   "MapId": 9,
+   "MapName": "\ub9c9\uace0\uad74\uc785\uad6c",
+   "RangeMax": 42,
+   "RangeMin": 35
+  },
+  {
+   "MapId": 10,
+   "MapName": "\uc22d\uc0b0",
+   "RangeMax": 61,
+   "RangeMin": 53
+  },
+  {
+   "MapId": 11,
+   "MapName": "\uc6a9\ubb38\uc11d\uad74",
+   "RangeMax": 44,
+   "RangeMin": 37
+  },
+  {
+   "MapId": 14,
+   "MapName": "\ub9cc\ub9ac\uc7a5\uc131",
+   "RangeMax": 80,
+   "RangeMin": 74
+  },
+  {
+   "MapId": 18,
+   "MapName": "\ub3c8\ud669",
+   "RangeMax": 84,
+   "RangeMin": 80
+  },
+  {
+   "MapId": 21,
+   "MapName": "\ub9c9\uace0\uad741\uce35",
+   "RangeMax": 47,
+   "RangeMin": 45
+  },
+  {
+   "MapId": 25,
+   "MapName": "\ub3d9\uc815\ud638",
+   "RangeMax": 50,
+   "RangeMin": 42
+  },
+  {
+   "MapId": 35,
+   "MapName": "\ud669\ud558",
+   "RangeMax": 36,
+   "RangeMin": 29
+  },
+  {
+   "MapId": 66,
+   "MapName": "\ud669\ud558\uc8fc\ubcc0",
+   "RangeMax": 51,
+   "RangeMin": 45
+  },
+  {
+   "MapId": 67,
+   "MapName": "\uc6a9\ubb38\uc11d\uad74\uc785\uad6c",
+   "RangeMax": 36,
+   "RangeMin": 29
+  },
+  {
+   "MapId": 68,
+   "MapName": "\ud0dc\uc0b0\uc815\uc0c1",
+   "RangeMax": 60,
+   "RangeMin": 52
+  },
+  {
+   "MapId": 69,
+   "MapName": "\ud0dc\uc0b0\ubd81\ucabd",
+   "RangeMax": 74,
+   "RangeMin": 66
+  },
+  {
+   "MapId": 70,
+   "MapName": "\uc18c\ub9bc\uc0ac",
+   "RangeMax": 69,
+   "RangeMin": 61
+  }
+ ],
+ "rows": 14,
+ "schema_version": 1,
+ "scope": "per-map monster info from the fixed CN2025 client (LXJ-610)",
+ "source_fields": 3
+}

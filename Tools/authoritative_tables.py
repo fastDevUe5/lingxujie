@@ -9,12 +9,13 @@ the CSV into the official UDataTable asset (`UDataTable` + `FTableRowBase`, Data
     py Tools/authoritative_tables.py            # decode + write CSV/inventory/manifest
     py Tools/authoritative_tables.py --check    # re-decode and compare with the frozen files
     bash Tools/uepy.sh Tools/authoritative_tables.py
-                                                # write, then import DT_LevelExp + DT_Item + DT_Monster
+                                                # write, then import DT_LevelExp + DT_Item + DT_Monster + DT_MonsterInMap
 
-Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659
+Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14
 Expected last lines (in editor): AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
                                  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+                                 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
 
 CMHFile container (u32 version, type, payload_size | crc1 | payload | crc2; base = version -
 type - payload_size):
@@ -159,6 +160,39 @@ MONSTER_CANDIDATE_NOTES = (
     ("21", "candidate per-level base stat (same group pattern as col18)"),
     ("22", "candidate per-level base stat (same group pattern as col18)"),
     ("23", "candidate per-level base stat (same group pattern as col18)"),
+)
+
+# --- LXJ-610: MonsterInfoInMap (fixed CN2025 client, CP949, 14 rows x 3 tab fields) ------------
+# Each line is "<MapId>\t<Korean map name>\t<lo> <hi>" (the third tab field holds two
+# space-separated integers).  MapId/MapName are decoded values; RangeMin/RangeMax are INFERRED
+# to be a candidate monster level range (ascending pair, table name) and are NOT consumed by
+# gameplay until the semantics are proven.
+IN_MAP_SOURCE = "Client/MonsterInfoInMap.bin"
+IN_MAP_ROWS = 14
+IN_MAP_SOURCE_FIELDS = 3
+IN_MAP_TABLE_NAME = "DT_MonsterInMap"
+IN_MAP_TABLE_PATH = "%s/%s" % (TABLE_DIR, IN_MAP_TABLE_NAME)
+IN_MAP_CSV = os.path.join(DATA_DIR, "MonsterInMap.csv")
+IN_MAP_SCHEMA_PATH = os.path.join(DATA_DIR, "monster_in_map_schema.json")
+# Must match FLXJMonsterInMapRow in Source/LingXuJie/LXJMonsterInMapTable.h.
+IN_MAP_CSV_COLUMNS = ("Name", "MapId", "MapName", "RangeMin", "RangeMax")
+IN_MAP_ID_MIN = 2
+IN_MAP_ID_MAX = 70
+IN_MAP_RESOURCES = 14       # MapId -> Map/<id>.ttb AND Map/Map<id>.bmhm exist in the client
+IN_MAP_RANGE_LOW = 29       # min of RangeMin over the 14 rows
+IN_MAP_RANGE_HIGH = 84      # max of RangeMax over the 14 rows
+IN_MAP_FIELDS = (
+    ("MapId", 0, "measured",
+     "unique primary key, 14 rows, 2..70; all 14 ids resolve to client Map/<id>.ttb and "
+     "Map/Map<id>.bmhm"),
+    ("MapName", 1, "decoded",
+     "Korean client map name, strict CP949; GBK also decodes the bytes but yields mojibake"),
+    ("RangeMin", 2, "inferred",
+     "first of two space-separated ascending ints in the third tab field; candidate map monster "
+     "level range, no client source proof, NOT consumed by gameplay"),
+    ("RangeMax", 2, "inferred",
+     "second of the two space-separated ascending ints in the third tab field; candidate map "
+     "monster level range, no client source proof, NOT consumed by gameplay"),
 )
 
 
@@ -612,6 +646,79 @@ def load_monsters():
     return monsters, provenance, stats
 
 
+def load_monster_in_map():
+    """Decode Client/MonsterInfoInMap.bin -> [(MapId, MapName, RangeMin, RangeMax)] sorted by id."""
+    path = os.path.join(RESOURCE, IN_MAP_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (IN_MAP_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("cp949")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict CP949: %s" % (IN_MAP_SOURCE, exc))
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) != IN_MAP_ROWS:
+        raise TableError("%s: %d rows != %d" % (IN_MAP_SOURCE, len(lines), IN_MAP_ROWS))
+    maps = []
+    seen = set()
+    resources_found = 0
+    for index, line in enumerate(lines):
+        fields = line.split("\t")
+        if len(fields) != IN_MAP_SOURCE_FIELDS:
+            raise TableError("%s: row %d has %d tab fields != %d"
+                             % (IN_MAP_SOURCE, index + 1, len(fields), IN_MAP_SOURCE_FIELDS))
+        map_id = int(fields[0])
+        map_name = fields[1]
+        if not map_name.strip():
+            raise TableError("%s: map %d has an empty name" % (IN_MAP_SOURCE, map_id))
+        if map_id in seen:
+            raise TableError("%s: duplicate map id %d" % (IN_MAP_SOURCE, map_id))
+        seen.add(map_id)
+        bounds = fields[2].split()
+        if len(bounds) != 2:
+            raise TableError("%s: map %d range field %r is not two integers"
+                             % (IN_MAP_SOURCE, map_id, fields[2]))
+        range_min, range_max = int(bounds[0]), int(bounds[1])
+        if range_min > range_max:
+            raise TableError("%s: map %d has RangeMin %d > RangeMax %d"
+                             % (IN_MAP_SOURCE, map_id, range_min, range_max))
+        ttb = os.path.join(RESOURCE, "Map", "%d.ttb" % map_id)
+        bmhm = os.path.join(RESOURCE, "Map", "Map%d.bmhm" % map_id)
+        if os.path.exists(ttb) and os.path.exists(bmhm):
+            resources_found += 1
+        maps.append((map_id, map_name, range_min, range_max))
+    maps.sort(key=lambda row: row[0])
+    ids = [row[0] for row in maps]
+    if min(ids) != IN_MAP_ID_MIN or max(ids) != IN_MAP_ID_MAX:
+        raise TableError("%s: map id range %d..%d != %d..%d"
+                         % (IN_MAP_SOURCE, min(ids), max(ids), IN_MAP_ID_MIN, IN_MAP_ID_MAX))
+    if resources_found != IN_MAP_RESOURCES:
+        raise TableError("%s: %d of %d MapIds have Map/<id>.ttb and Map/Map<id>.bmhm"
+                         % (IN_MAP_SOURCE, resources_found, IN_MAP_RESOURCES))
+    low = min(row[2] for row in maps)
+    high = max(row[3] for row in maps)
+    if low != IN_MAP_RANGE_LOW or high != IN_MAP_RANGE_HIGH:
+        raise TableError("%s: range %d..%d != %d..%d"
+                         % (IN_MAP_SOURCE, low, high, IN_MAP_RANGE_LOW, IN_MAP_RANGE_HIGH))
+    provenance = {
+        "source": IN_MAP_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "cp949",
+    }
+    stats = {
+        "resources_found": resources_found,
+        "range_min": low,
+        "range_max": high,
+    }
+    return maps, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -698,6 +805,44 @@ def render_monster_schema(monsters, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_monster_in_map_csv(maps):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(IN_MAP_CSV_COLUMNS)
+    for map_id, map_name, range_min, range_max in maps:
+        # The row name is the decimal map id: the runtime looks rows up by FName("18")...
+        writer.writerow([str(map_id), str(map_id), map_name, str(range_min), str(range_max)])
+    return stream.getvalue()
+
+
+def render_monster_in_map_schema(maps, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in IN_MAP_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "per-map monster info from the fixed CN2025 client (LXJ-610)",
+        "asset_path": IN_MAP_TABLE_PATH,
+        "csv": "Assets/Data/MonsterInMap.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "source_fields": IN_MAP_SOURCE_FIELDS,
+        "columns": list(IN_MAP_CSV_COLUMNS),
+        "rows": len(maps),
+        "map_id_min": min(row[0] for row in maps),
+        "map_id_max": max(row[0] for row in maps),
+        "map_resources_found": stats["resources_found"],
+        "range_min": stats["range_min"],
+        "range_max": stats["range_max"],
+        "fields": fields,
+        "row_values": [
+            {"MapId": row[0], "MapName": row[1], "RangeMin": row[2], "RangeMax": row[3]}
+            for row in maps
+        ],
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -710,11 +855,12 @@ def render_level_exp_csv(rows):
 
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
-                    monster_csv_text, monster_schema_text):
+                    monster_csv_text, monster_schema_text, maps, map_provenance,
+                    map_csv_text, map_schema_text):
     return {
         "schema_version": 1,
-        "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608) and monster catalog "
-                  "(LXJ-609) from the fixed CN2025 client"),
+        "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
+                  "(LXJ-609) and per-map monster info (LXJ-610) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -758,6 +904,21 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "11/12/15/16/18-23) are NOT interpreted."),
             "provenance": monster_provenance,
         },
+        "monster_in_map": {
+            "asset_path": IN_MAP_TABLE_PATH,
+            "csv": "Assets/Data/MonsterInMap.csv",
+            "csv_sha256": sha256_bytes(map_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/monster_in_map_schema.json",
+            "schema_sha256": sha256_bytes(map_schema_text.encode("utf-8")),
+            "columns": list(IN_MAP_CSV_COLUMNS),
+            "rows": len(maps),
+            "map_id_min": min(item[0] for item in maps),
+            "map_id_max": max(item[0] for item in maps),
+            "note": ("MapId/MapName are the client's literal MonsterInfoInMap tab fields 0/1 "
+                     "(CP949); RangeMin/RangeMax are the two space-separated integers of tab "
+                     "field 2, INFERRED candidate monster level range, NOT consumed by gameplay."),
+            "provenance": map_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -767,15 +928,19 @@ def build_outputs():
     rows, provenance = load_level_exp()
     items, item_provenance, item_stats = load_items()
     monsters, monster_provenance, monster_stats = load_monsters()
+    maps, map_provenance, map_stats = load_monster_in_map()
     csv_text = render_level_exp_csv(rows)
     item_csv_text = render_item_csv(items)
     item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
     monster_csv_text = render_monster_csv(monsters)
     monster_schema_text = render_monster_schema(monsters, monster_provenance, monster_csv_text,
                                                 monster_stats)
+    map_csv_text = render_monster_in_map_csv(maps)
+    map_schema_text = render_monster_in_map_schema(maps, map_provenance, map_csv_text, map_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
-                               monster_csv_text, monster_schema_text)
+                               monster_csv_text, monster_schema_text, maps, map_provenance,
+                               map_csv_text, map_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -783,17 +948,19 @@ def build_outputs():
         ITEM_SCHEMA_PATH: item_schema_text,
         MONSTER_CSV: monster_csv_text,
         MONSTER_SCHEMA_PATH: monster_schema_text,
+        IN_MAP_CSV: map_csv_text,
+        IN_MAP_SCHEMA_PATH: map_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, items, monsters, manifest
+    return outputs, inventory, rows, items, monsters, maps, manifest
 
 
-def status_line(inventory, rows, items, monsters):
+def status_line(inventory, rows, items, monsters, maps):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
-            "item_rows=%d monster_rows=%d"
+            "item_rows=%d monster_rows=%d monster_in_map_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
-               len(monsters)))
+               len(monsters), len(maps)))
 
 
 def write_outputs(outputs):
@@ -804,7 +971,7 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows, items, monsters):
+def check_outputs(outputs, inventory, rows, items, monsters, maps):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -834,7 +1001,10 @@ def check_outputs(outputs, inventory, rows, items, monsters):
         len(monsters), min(m[0] for m in monsters), max(m[0] for m in monsters),
         len(set(m[2] for m in monsters)),
         sum(1 for m in monsters if m[3] != 0), sum(1 for m in monsters if m[4] != 0)))
-    log(status_line(inventory, rows, items, monsters))
+    log("MonsterInMap : %d rows, MapId %d..%d, RangeMin/Max %d..%d" % (
+        len(maps), min(m[0] for m in maps), max(m[0] for m in maps),
+        min(m[2] for m in maps), max(m[3] for m in maps)))
+    log(status_line(inventory, rows, items, monsters, maps))
     return 0
 
 
@@ -915,16 +1085,38 @@ def import_monster_table():
     return 0
 
 
+def import_monster_in_map_table():
+    struct = unreal.LXJMonsterInMapRow.static_struct()
+    row_names, error = _fill_table(IN_MAP_TABLE_NAME, IN_MAP_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != IN_MAP_ROWS:
+        log("PROBLEM: %s rows %d != %d" % (IN_MAP_TABLE_PATH, len(row_names), IN_MAP_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("2", "9", "18", "25", "35", "66", "70"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (IN_MAP_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d" % (IN_MAP_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, items, monsters, _manifest = build_outputs()
+    outputs, inventory, rows, items, monsters, maps, _manifest = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows, items, monsters)
+        return check_outputs(outputs, inventory, rows, items, monsters, maps)
     write_outputs(outputs)
-    log(status_line(inventory, rows, items, monsters))
+    log(status_line(inventory, rows, items, monsters, maps))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH))
+            "to import %s, %s, %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH,
+                                             IN_MAP_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -932,7 +1124,10 @@ def main(argv):
     code = import_item_table()
     if code:
         return code
-    return import_monster_table()
+    code = import_monster_table()
+    if code:
+        return code
+    return import_monster_in_map_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

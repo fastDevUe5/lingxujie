@@ -1,6 +1,6 @@
 # 权威数据表资料表（AUTHORITATIVE-TABLES）
 
-> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入玩法三张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
+> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入四张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）；`MonsterList.bin` → `/Game/Data/DT_Monster`（659 行，LXJ-609，`LXJMonsters` 怪物目录的 8 个有证据列，`ALXJMonster::MonsterId`/`GetMonsterDisplayName()` 可读客户端名）；`Client/MonsterInfoInMap.bin` → `/Game/Data/DT_MonsterInMap`（14 行，LXJ-610，`LXJMonsterInMap` 的地图 id / 韩文地图名 / 候选等级范围读表，`RangeMin/RangeMax` 只按 `inferred` 登记、不被任何玩法消费）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
 >
 > 证据等级：本页数值均为 `measured`（2026-12-28 实测，命令与期望输出见下）。
 
@@ -12,20 +12,22 @@ py Tools/authoritative_tables.py --check
 # LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105
 # ItemList : 18075 rows, ItemId 8000..65334, Part3DType 0..9999
 # MonsterList : 659 rows, MonsterId 1..836, ChxName 321 distinct, skills 572/572
-# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659
+# MonsterInMap : 14 rows, MapId 2..70, RangeMin/Max 29..84
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14
 
 bash Tools/uepy.sh Tools/authoritative_tables.py
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_MonsterInMap rows=14
 
 bash Tools/run_tests.sh
-# completed=29 failed=0 / ALL TESTS PASSED
+# completed=31 failed=0 / ALL TESTS PASSED
 ```
 
 - 固定源：`C:\Users\tk\Desktop\moxiang-study\client\Resource`（只读；`LXJ_RESEARCH_ROOT` 可覆盖研究区根）。
 - 容器解码规则与研究区 `Tools/mhfile_codec.py` 一致，但项目内实现在 `Tools/authoritative_tables.py`，不依赖研究区工具运行。
-- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
+- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/Monster.csv`、`Assets/Data/monster_schema.json`（8 列证据 + 79 列台账）、`Assets/Data/MonsterInMap.csv`、`Assets/Data/monster_in_map_schema.json`（4 列证据/字段说明）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset`、`Content/Data/DT_Monster.uasset`、`Content/Data/DT_MonsterInMap.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
 
 ## 容器解码规则（CMHFile）
 
@@ -74,6 +76,16 @@ bash Tools/run_tests.sh
 - 关键行（客户端原值）：1 小呆呆 `L001.chx` 1300/1301 `M001_hit.beff`/`M001_die2.beff`/`M001_die.beff`；6 干尸 `L006.chx` 1310/1311；7 巨双 `L007.chx` 1312/1313；21 烛龙 `L021.chx` 1340/1341；100 剑僵 `L100.chx` 1498/1499；500 后门 `L484.chx` 0/0 `M484_hit.beff`/`M484_die.beff`/`M484_die.beff`；836 百毒蜘蛛 `L836.chx` 2862/2863 `M222_hit.beff`/`M222_die2.beff`/`M222_die.beff`。
 - 验收：`LingXuJie.Monsters.Table`（`/Game/Data/DT_Monster` 659 行 + 7 锚点行逐字段）、`LingXuJie.Monsters.Reader`、`LingXuJie.Monsters.DisplayName` 全 Success（`run_tests.sh` 29/29）。
 
+### MonsterInMap — `Client/MonsterInfoInMap.bin`
+
+- 来源：`client/Resource/Client/MonsterInfoInMap.bin`（version base `20040308`，simple 容器，源 sha256 `e6218e47…ca5769a`，解码 253 字节 sha256 `03ee1672…d1d50b48`），严格 CP949（UTF-8 不可解；GBK 也能解码但首行成名乱码，所以固定 CP949），14 行 × 3 个 `\t` 字段：字段 0 = MapId、字段 1 = 韩文地图名、字段 2 = 空格分隔的两个整数。14 个 MapId 全部同时有 `client/Resource/Map/<id>.ttb` 与 `Map/Map<id>.bmhm`（14/14，交叉验证）。
+- 冻结：`Assets/Data/MonsterInMap.csv`（`Name,MapId,MapName,RangeMin,RangeMax`，行名 = 十进制 MapId，14 行，UTF-8 韩文名）；`Assets/Data/monster_in_map_schema.json`（4 列字段与证据等级、门禁值 `map_id_min=2/map_id_max=70/range_low=29/range_high=84`、`resources_found=14`、prov/sha256）；清单 `Assets/Data/authoritative_manifest.json` 的 `monster_in_map` 段。
+- 资产：`/Game/Data/DT_MonsterInMap`（官方 `UDataTable`，行类型 `FLXJMonsterInMapRow : public FTableRowBase`，见 `Source/LingXuJie/LXJMonsterInMapTable.h`；`int32 MapId/RangeMin/RangeMax` + `FString MapName`）。
+- 列语义：MapId（`measured`，行名与 `Map/<id>.ttb` 对应 14/14）、MapName（`decoded`，CP949 韩文原名，未翻译）；`RangeMin/RangeMax` 只有 `inferred` 级——字段 2 恒为「较小 较大」两个整数、14 行不下降（29..36 → 80..84 随地图 id 大致递增），解释为候选怪物等级范围**未证明**（无任何反编译引用证据），因此不消费。
+- 运行时：`LXJMonsterInMap`（`Source/LingXuJie/LXJMonsterInMap.h/.cpp`）懒加载 `/Game/Data/DT_MonsterInMap.DT_MonsterInMap`（weak cache，缺表只报一次 `LogTemp Error` 并返回空/`nullptr`），`All()` 返回 14 条按 MapId 升序、`FindMap(int32 MapId)` 按 id 查（未知 id / 0 / 17 返回 `nullptr`）。**没有改任何玩法**：原型怪物、地图生成、HUD 都还没读这张表。
+- 关键行（客户端原值，MapId/MapName/RangeMin/RangeMax）：2 태산남쪽 46/51；9 막고굴입구 35/42；10 숭산 53/61；11 용문석굴 37/44；14 만리장성 74/80；18 돈황 80/84；21 막고굴1층 45/47；25 동정호 42/50；35 황하 29/36；66 황하주변 45/51；67 용문석굴입구 29/36；68 태산정상 52/60；69 태산북쪽 66/74；70 소림사 61/69。注意本项目 17 号图（兰州）**不在这张表里**。
+- 验收：`LingXuJie.MonsterInMap.Table`（`/Game/Data/DT_MonsterInMap` 14 行 + 14 锚点行逐字段 + 全表 RangeMin<=RangeMax）、`LingXuJie.MonsterInMap.Reader`（`All()` 14、`FindMap(18)` 돈황 80/84、`FindMap(9)` 막굴입구 35/42、`FindMap(17/0/99999)` 为 `nullptr`）全 Success（`run_tests.sh` 31/31）。
+
 ## 已解码、未接入（列语义未证；只登记库存）
 
 | 表 | 形状（行/最大列） | 字集 | 已知（证据等级） | 状态 |
@@ -83,7 +95,7 @@ bash Tools/run_tests.sh
 | `SkillList.bin` | 1907 / 151 | GBK | 只有形状 | 未接入 |
 | `SkillOptionList.bin` | 27 / 21 | UTF-8 | 只有形状 | 未接入 |
 | `JobSkillList.bin` | 2 / 44 | UTF-8 | `#HWAKUNG` / `#GEUKMA` 两职业各 42 个技能 id | 未接入 |
-| `MonsterInfoInMap.bin` | 14 / – | CP949（韩文） | 地图 id→名称→等级范围 | 未接入 |
+| `Client/MonsterInfoInMap.bin` | 14 / 3 字段 | CP949（韩文） | MapId→韩文名→候选等级范围（inferred） | **已接入（DT_MonsterInMap，LXJ-610）** |
 | `Client/ModList_M.bin` / `_W.bin` | 857 行 | UTF-8 | 首行 `man.chx`、次行 `855`，实际 855 个 `.mod` 条目 | 未接入 |
 | `Client/CharMake_SelectOption.bin` | 8 / 26 | GBK | 选角选项（另有 UI 表管线 LXJ-577） | 已有管线 |
 | `Client/HairList_M/W.bin`、`FaceList_M/W.bin` | 9 行 | UTF-8 | 8 项/性别 | 已有管线 |
@@ -97,3 +109,5 @@ bash Tools/run_tests.sh
 - 覆盖（LXJ-608 增量）：`ItemList.bin` 严格 GBK 解出 18075×61 并逐列断言（id 唯一、名称非空、模型下标 0..854、Part3DType 直方图、价格关系行数），`Item.csv`/`item_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_Item` 18075 行 + 7 锚点行字段逐值；`LXJItems` 目录名称/类型/价格来自该表。
 - 覆盖（LXJ-609 增量）：`MonsterList.bin` 严格 GBK 解出 659×79 并逐列断言（id 唯一 1..836、名非空、`.chx` 全 659、col27 为 `-1`(9) 或 `.beff`(650)、col28/29 全 `.beff`、技能非零 572 且全部命中 `SkillList.bin` 1907 个 id、技能零行 87、名 448 不同、模型 321 不同），`Monster.csv`/`monster_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_Monster` 659 行 + 7 锚点行 8 列逐值；`LXJMonsters` 读表与 `GetMonsterDisplayName()` 来源可测。
 - 盲区：① 容器解码通过 ≠ 列语义正确；除 LevelExp 与 ItemList/MonsterList 已证列外，列义未证，不能直接进玩法（ItemList col13/14/15/33/34/46、MonsterList col3/11/12/15/16/18–23 只是数值规律）；② 35 张 blocked 表需研究区给出密钥来源后再解；③ HUD 的 `float` 显示接口对 >2^24 的数值按 float 显示（内部 `double` 判定是精确整数）；④ 未做 Shipping 打包验证，未验证真实 PIE 画面（单测与表资产已验）；⑤ `Item.csv`/`Monster.csv` 为 UTF-8 中文名，Canvas HUD 用 `GEngine->GetSmallFont()` 绘制时的字形显示未做 PIE 截图确认；⑥ 原型攻击/生命加成、掉落概率与灵石数量仍是原型值；`spirit_stone` 无权威行保留原型名；⑦ 原型怪物 `ALXJSpiritBeast`/`ALXJEvilCultivator` 仍用原型数值与外观，未绑定 `MonsterId`（默认 0）、未渲染 `.chx`、未接 `Skill1/Skill2` 或 `.beff` 特效；`MonsterInfoInMap.bin`（14 行 CP949）未接入。
+- 覆盖（LXJ-610 增量）：`Client/MonsterInfoInMap.bin` 严格 CP949 解出 14×3 并断言（MapId 唯一 2..70、名非空、字段 2 恰 2 整数且 lo<=hi、14 个 MapId 都有 `Map/<id>.ttb` 与 `Map/Map<id>.bmhm`），`MonsterInMap.csv`/`monster_in_map_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_MonsterInMap` 14 行 + 14 锚点行逐字段；`LXJMonsterInMap::All()/FindMap()` 来源可测。
+- 盲区（LXJ-610 增量）：⑧ `RangeMin/RangeMax` 的「候选等级范围」解释是 `inferred`，没有反编译/服务端证据，未接入任何玩法（`ALXJMonster`/地图生成/HUD 不读它），要证明它还得找 `MonsterInfoInMap` 的读取方或实测；⑨ 地图名是 CP949 韩文原名，未做中文本地化；⑩ 17 号图不在表内，原型场景仍无权威地图→等级绑定；⑪ 未跑 PIE 画面确认（单测已验）。

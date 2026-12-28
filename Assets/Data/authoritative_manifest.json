@@ -59,6 +59,32 @@
  },
  "level_max": 100,
  "level_min": 1,
+ "monster_in_map": {
+  "asset_path": "/Game/Data/DT_MonsterInMap",
+  "columns": [
+   "Name",
+   "MapId",
+   "MapName",
+   "RangeMin",
+   "RangeMax"
+  ],
+  "csv": "Assets/Data/MonsterInMap.csv",
+  "csv_sha256": "2a2c47851dfb83ef4d91b54a4205a9d28d7a308df7204a68a8f3d51cda1a4a5a",
+  "map_id_max": 70,
+  "map_id_min": 2,
+  "note": "MapId/MapName are the client's literal MonsterInfoInMap tab fields 0/1 (CP949); RangeMin/RangeMax are the two space-separated integers of tab field 2, INFERRED candidate monster level range, NOT consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 253,
+   "decoded_sha256": "03ee167209b5d5a03e14b55cd7d48647ba8272e9d9ae1f58bfe38f2cd1d50b48",
+   "encoding": "cp949",
+   "source": "Client/MonsterInfoInMap.bin",
+   "source_sha256": "e6218e4783f675e95a50b91cfb24555a4949785d999bc263db4e122e1ca5769a",
+   "version_base": 20040308
+  },
+  "rows": 14,
+  "schema": "Assets/Data/monster_in_map_schema.json",
+  "schema_sha256": "1e0898dcf7129bb8aee6d5c924a26aff0b1ac6eabcc08af8ea3e5a4068808130"
+ },
  "monsters": {
   "asset_path": "/Game/Data/DT_Monster",
   "columns": [
@@ -99,5 +125,5 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608) and monster catalog (LXJ-609) from the fixed CN2025 client"
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609) and per-map monster info (LXJ-610) from the fixed CN2025 client"
 }

@@ -32,7 +32,10 @@ namespace
 		return CachedTable.Get();
 	}
 
-	FLXJMonsterDef MakeDef(const FLXJMonsterRow& Row)
+	// Prefix unique names: the unity build can place this file in the same translation unit as
+	// LXJItems.cpp / LXJMonsterInMap.cpp, where anonymous-namespace MakeDef/BuildCatalog/Catalog
+	// with a different return type would otherwise collide (build failure 2026-12-28).
+	FLXJMonsterDef MakeMonsterDef(const FLXJMonsterRow& Row)
 	{
 		FLXJMonsterDef Def;
 		Def.MonsterId = Row.MonsterId;
@@ -46,7 +49,7 @@ namespace
 		return Def;
 	}
 
-	TArray<FLXJMonsterDef> BuildCatalog()
+	TArray<FLXJMonsterDef> BuildMonsterCatalog()
 	{
 		TArray<FLXJMonsterDef> Monsters;
 		UDataTable* Table = GetMonsterTable();
@@ -62,7 +65,7 @@ namespace
 			const FLXJMonsterRow* Row = Table->FindRow<FLXJMonsterRow>(Pair.Key, TEXT("LXJMonsters.All"), false);
 			if (Row)
 			{
-				Monsters.Add(MakeDef(*Row));
+				Monsters.Add(MakeMonsterDef(*Row));
 			}
 		}
 		Monsters.Sort([](const FLXJMonsterDef& A, const FLXJMonsterDef& B)
@@ -73,21 +76,21 @@ namespace
 	}
 
 	/** The whole catalog. Built once, on first use, from DT_Monster. */
-	const TArray<FLXJMonsterDef>& Catalog()
+	const TArray<FLXJMonsterDef>& MonsterCatalog()
 	{
-		static const TArray<FLXJMonsterDef> Monsters = BuildCatalog();
+		static const TArray<FLXJMonsterDef> Monsters = BuildMonsterCatalog();
 		return Monsters;
 	}
 }
 
 const TArray<FLXJMonsterDef>& LXJMonsters::All()
 {
-	return Catalog();
+	return MonsterCatalog();
 }
 
 const FLXJMonsterDef* LXJMonsters::FindMonster(int32 MonsterId)
 {
-	for (const FLXJMonsterDef& Monster : Catalog())
+	for (const FLXJMonsterDef& Monster : MonsterCatalog())
 	{
 		if (Monster.MonsterId == MonsterId)
 		{

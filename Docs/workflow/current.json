@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: MonsterList -> DT_Monster (659 rows)",
+  "status": "in_progress",
+  "phase": "data_tables: MonsterInfoInMap -> DT_MonsterInMap (14 rows)",
   "last_completed": {
     "id": "LXJ-609",
     "file": "Docs/tasks/LXJ-609-monster-table.md",
@@ -11,7 +11,11 @@
     "summary": "接入第三张权威表 MonsterList.bin -> Assets/Data/Monster.csv + monster_schema.json + /Game/Data/DT_Monster（659 行，8 个有证据列）；新增 FLXJMonsterRow 与 LXJMonsters 读表、ALXJMonster.MonsterId（默认 0）+ GetMonsterDisplayName()（0/缺表 -> MONSTER 占位名）；原型数值/外观未改；测试 29/29。",
     "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... monster_rows=659；bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=29 failed=0 ALL TESTS PASSED（新增 Monsters.Table/.Reader/.DisplayName）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-610",
+    "file": "Docs/tasks/LXJ-610-monster-in-map-table.md",
+    "objective": "把 Client/MonsterInfoInMap.bin（14 行 CP949）接入 Assets/Data/MonsterInMap.csv + monster_in_map_schema.json + /Game/Data/DT_MonsterInMap，新增 FLXJMonsterInMapRow 与 LXJMonsterInMap 读表；MapId/MapName 为解码值，RangeMin/RangeMax 仅按 inferred 级登记，不接入玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",

@@ -2336,5 +2336,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L168",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "Unity build 下匿名命名空间同名函数跨 .cpp 冲突（C2556/C2371）；数据层读表的匿名辅助函数必须带域前缀",
+    "evidence": "LXJ-610: 新增 LXJMonsterInMap.cpp 后 bash Tools/build_all.sh --skip-level 报 LXJMonsters.cpp(49,25): error C2556/C2371 BuildCatalog/Catalog 重定义（与 LXJItems.cpp 匿名同名函数仅返回类型不同，unity build 并入同一翻译单元）；将 LXJMonsters.cpp 改为 MakeMonsterDef/BuildMonsterCatalog/MonsterCatalog、LXJMonsterInMap.cpp 改为 MakeMonsterInMapDef/BuildMonsterInMapCatalog/MonsterInMapCatalog 后 Result: Succeeded（15:52:31）",
+    "rule": "新增沿用 LXJItems/LXJMonsters 写法的 DataTable 读表 .cpp 时，匿名命名空间的 MakeDef/BuildCatalog/Catalog 必须带域前缀；改完必须 build_all.sh --skip-level 验真，C2556/C2371 出现即改名而非改返回类型",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded（无 C2556/C2371 BuildCatalog）",
+    "repro": "grep -n 'BuildCatalog\\|BuildMonsterCatalog\\|MonsterCatalog' Source/LingXuJie/LXJItem*.cpp Source/LingXuJie/LXJMonster*.cpp",
+    "second_check": "bash Tools/run_tests.sh -> completed=31 failed=0 ALL TESTS PASSED",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
