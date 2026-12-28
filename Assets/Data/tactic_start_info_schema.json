@@ -1,0 +1,542 @@
+{
+ "anchor_rows": [
+  {
+   "row": "2000",
+   "values": [
+    2000,
+    "\uc0bc\uc9c4\ubc95",
+    3,
+    8000,
+    0,
+    100,
+    "jin01_start.beff",
+    2000,
+    200,
+    200,
+    -200,
+    200,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "row": "2004",
+   "values": [
+    2004,
+    "\ud0dc\uadf9\uc9c4",
+    4,
+    8000,
+    51,
+    10,
+    "jin05_start.beff",
+    2004,
+    -150,
+    -450,
+    -300,
+    0,
+    -150,
+    450,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "row": "2009",
+   "values": [
+    2009,
+    "\uc5b4\ub9dd\uc9c4",
+    6,
+    8000,
+    129,
+    10,
+    "jin10_start.beff",
+    2009,
+    400,
+    0,
+    600,
+    300,
+    400,
+    600,
+    0,
+    600,
+    -200,
+    300,
+    0,
+    0
+   ]
+  },
+  {
+   "row": "2013",
+   "values": [
+    2013,
+    "\ud55c\ub9e4\uac80\uc9c4",
+    3,
+    8000,
+    0,
+    200,
+    "jin14_start.beff",
+    2013,
+    200,
+    0,
+    -200,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "row": "2014",
+   "values": [
+    2014,
+    "\ucc9c\uac15\ubd81\ub450\uc9c4",
+    7,
+    8000,
+    245,
+    10,
+    "jin15_start.beff",
+    2014,
+    200,
+    0,
+    400,
+    -200,
+    400,
+    -400,
+    -300,
+    0,
+    -600,
+    200,
+    -500,
+    400
+   ]
+  },
+  {
+   "row": "2016",
+   "values": [
+    2016,
+    "\uc9c4\ubb34\uce60\uc808\uc9c4",
+    7,
+    8000,
+    295,
+    10,
+    "jin17_start.beff",
+    2016,
+    200,
+    0,
+    -200,
+    0,
+    100,
+    200,
+    300,
+    200,
+    -100,
+    200,
+    -300,
+    200
+   ]
+  }
+ ],
+ "asset_path": "/Game/Data/DT_TacticStartInfo",
+ "candidate_columns": {
+  "MemberCount": "column 2 histogram 3:7/4:2/5:2/6:3/7:3; equals the number of non-zero pairs in columns 8..19 plus one on 17/17 rows - a candidate member/slot count; NOT interpreted",
+  "Pos pairs": "columns 8..19 are six signed integer pairs; the number of non-zero pairs equals MemberCount - 1 on 17/17 rows; coordinate-like values -600..600 but the pair meaning is NOT interpreted",
+  "StartEffect": "column 6 is jinNN_start.beff in row order (01..17); all 17 files exist under client/Resource/EffectScript as JinNN_Start.beff (case-insensitive 17/17, exact case 0/17) - a candidate start effect file name; NOT interpreted",
+  "Value4/Value5": "columns 4 and 5 have 14 / 3 distinct values; no measured relation to other tables; NOT interpreted"
+ },
+ "cross_reference": {
+  "beff_exact_case": "0/17",
+  "beff_found_insensitive": "17/17",
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "hits": 0,
+  "note": "Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, files <= 8 MiB) for tacticstartinfo / tacticstart / TacticStart / jin01_start / TACTICSTART returned 0 hits; no consumer was found. All 17 jinNN_start.beff names resolve case-insensitively to client/Resource/EffectScript/JinNN_Start.beff (17/17; exact case 0/17)."
+ },
+ "csv": "Assets/Data/TacticStartInfo.csv",
+ "csv_columns": [
+  "Name",
+  "TacticId",
+  "DisplayName",
+  "MemberCount",
+  "Value3",
+  "Value4",
+  "Value5",
+  "StartEffect",
+  "TacticIdCopy",
+  "PosX1",
+  "PosY1",
+  "PosX2",
+  "PosY2",
+  "PosX3",
+  "PosY3",
+  "PosX4",
+  "PosY4",
+  "PosX5",
+  "PosY5",
+  "PosX6",
+  "PosY6"
+ ],
+ "csv_sha256": "04f00dcf51f02fc464ba9d610ebf9150ca9655bdbabd840dece6feffd68a8082",
+ "display_name_distinct": 17,
+ "fields": {
+  "DisplayName": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 17 distinct values (one per row); no consumer found"
+  },
+  "MemberCount": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "integer 3..7, histogram 3:7/4:2/5:2/6:3/7:3; equals the number of non-zero pairs among columns 8..19 plus one on all 17 rows; the meaning is NOT interpreted"
+  },
+  "PosX1": {
+   "column": "column 8",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 1 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosX2": {
+   "column": "column 10",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 2 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosX3": {
+   "column": "column 12",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 3 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosX4": {
+   "column": "column 14",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 4 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosX5": {
+   "column": "column 16",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 5 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosX6": {
+   "column": "column 18",
+   "evidence": "measured",
+   "note": "signed integer of the x of pair 6 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY1": {
+   "column": "column 9",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 1 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY2": {
+   "column": "column 11",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 2 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY3": {
+   "column": "column 13",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 3 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY4": {
+   "column": "column 15",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 4 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY5": {
+   "column": "column 17",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 5 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "PosY6": {
+   "column": "column 19",
+   "evidence": "measured",
+   "note": "signed integer of the y of pair 6 (columns 8..19 are six signed integer pairs); on all 17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are (0,0)); the pair semantics are NOT interpreted"
+  },
+  "StartEffect": {
+   "column": "column 6",
+   "evidence": "measured",
+   "note": "lowercase jinNN_start.beff (NN = 01..17 in row order); all 17 names exist in client/Resource/EffectScript as JinNN_Start.beff case-insensitively (exact case 0/17)"
+  },
+  "TacticId": {
+   "column": "column 0 (also the row name)",
+   "evidence": "measured",
+   "note": "bare unsigned decimal integer 2000..2016, 17 distinct contiguous ascending values; the row name is the decimal TacticId"
+  },
+  "TacticIdCopy": {
+   "column": "column 7",
+   "evidence": "measured",
+   "note": "equals column 0 on all 17 rows"
+  },
+  "Value3": {
+   "column": "column 3",
+   "evidence": "measured",
+   "note": "constant 8000 on all 17 rows"
+  },
+  "Value4": {
+   "column": "column 4",
+   "evidence": "measured",
+   "note": "non-negative integer, histogram 0:4/22:1/30:1/40:1/51:1/64:1/93:1/111:1/129:1/149:1/171:1/245:1/272:1/295:1; the raw source token carries a trailing space on 16 rows and no space on row 2013; the token is parsed as the integer and the raw shape is recorded in the source format"
+  },
+  "Value5": {
+   "column": "column 5",
+   "evidence": "measured",
+   "note": "integer, histogram 10:13/100:1/200:3 (100 on 2000; 200 on 2006, 2012, 2013); meaning NOT interpreted"
+  }
+ },
+ "member_count_histogram": {
+  "3": 7,
+  "4": 2,
+  "5": 2,
+  "6": 3,
+  "7": 3
+ },
+ "not_interpreted": [
+  "the runtime meaning of Value3/Value4/Value5, MemberCount and the six integer pairs (PosX1..PosY6) is not stated in the source; only the literal values and the measured relations are recorded",
+  "the raw column 4 token has a trailing space on 16 of 17 rows (all but 2013); Value4 exposes the parsed integer and the raw token shape is recorded in the source format",
+  "all 17 start effect names (jinNN_start.beff) resolve case-insensitively to client/Resource/EffectScript/JinNN_Start.beff (17/17; exact case 0/17) but no client source reference to tacticstartinfo or these files was found (text scan of client + .scratch/lunaref_utf8: 5139 files / 628370016 B, 0 hits), so no consumer is wired"
+ ],
+ "note": "tacticstartinfo.bin is a CMHFile version_base 20040308 record decoded with the simple transform (1514 B -> 1500 B, strict CP949): 17 lines x 20 tab-separated tokens, CRLF x 16, no trailing newline, no header. Column 0 is TacticId (= the row name, 2000..2016), column 1 is the Korean DisplayName, column 6 is a jinNN_start.beff file name; all other columns are literal integers. The column 4 raw token carries a trailing space on 16 rows (all but 2013) and is exposed as the parsed integer Value4. The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "pair_relation": {
+  "nonzero_pairs_equal_member_count_minus_one": "17/17"
+ },
+ "provenance": {
+  "columns_per_line": 20,
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 1500,
+  "decoded_sha256": "e9c2a49b64e4de264d0928409a42f9cb248ae52dab692c70ef253b3625a3b701",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "row_name": "decimal TacticId",
+  "source": "Resource/tacticstartinfo.bin",
+  "source_lines": 17,
+  "source_sha256": "2fa652d7429be2ae860f46beeaf0212ad109b203fa4e123a9350d458c67d7000",
+  "tactic_id_range": [
+   2000,
+   2016
+  ],
+  "trailing_newline": false,
+  "value4_no_trailing_space_rows": [
+   2013
+  ],
+  "value4_trailing_space_rows": [
+   2000,
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008,
+   2009,
+   2010,
+   2011,
+   2012,
+   2014,
+   2015,
+   2016
+  ],
+  "version_base": 20040308
+ },
+ "row_name": "decimal TacticId",
+ "rows": 17,
+ "schema_version": 1,
+ "scope": "tactic start info rows from the fixed CN2025 client (LXJ-639)",
+ "source_columns": 20,
+ "source_format": {
+  "columns_per_line": 20,
+  "data_lines": 17,
+  "decode_mode": "simple",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "value4_no_trailing_space_rows": [
+   2013
+  ],
+  "value4_trailing_space_rows": [
+   2000,
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008,
+   2009,
+   2010,
+   2011,
+   2012,
+   2014,
+   2015,
+   2016
+  ]
+ },
+ "source_lines": 17,
+ "start_effect_disk_check": {
+  "directory": "client/Resource/EffectScript",
+  "found_case_insensitive": 17,
+  "found_exact_case": 0
+ },
+ "start_effects": [
+  {
+   "disk_name": "Jin01_Start.beff",
+   "exact_case": false,
+   "size": 1182,
+   "source_name": "jin01_start.beff"
+  },
+  {
+   "disk_name": "Jin02_Start.beff",
+   "exact_case": false,
+   "size": 1166,
+   "source_name": "jin02_start.beff"
+  },
+  {
+   "disk_name": "Jin03_Start.beff",
+   "exact_case": false,
+   "size": 1166,
+   "source_name": "jin03_start.beff"
+  },
+  {
+   "disk_name": "Jin04_Start.beff",
+   "exact_case": false,
+   "size": 1198,
+   "source_name": "jin04_start.beff"
+  },
+  {
+   "disk_name": "Jin05_Start.beff",
+   "exact_case": false,
+   "size": 1518,
+   "source_name": "jin05_start.beff"
+  },
+  {
+   "disk_name": "Jin06_Start.beff",
+   "exact_case": false,
+   "size": 1502,
+   "source_name": "jin06_start.beff"
+  },
+  {
+   "disk_name": "Jin07_Start.beff",
+   "exact_case": false,
+   "size": 1166,
+   "source_name": "jin07_start.beff"
+  },
+  {
+   "disk_name": "Jin08_Start.beff",
+   "exact_case": false,
+   "size": 1854,
+   "source_name": "jin08_start.beff"
+  },
+  {
+   "disk_name": "Jin09_Start.beff",
+   "exact_case": false,
+   "size": 1838,
+   "source_name": "jin09_start.beff"
+  },
+  {
+   "disk_name": "Jin10_Start.beff",
+   "exact_case": false,
+   "size": 2190,
+   "source_name": "jin10_start.beff"
+  },
+  {
+   "disk_name": "Jin11_Start.beff",
+   "exact_case": false,
+   "size": 2206,
+   "source_name": "jin11_start.beff"
+  },
+  {
+   "disk_name": "Jin12_Start.beff",
+   "exact_case": false,
+   "size": 2206,
+   "source_name": "jin12_start.beff"
+  },
+  {
+   "disk_name": "Jin13_Start.beff",
+   "exact_case": false,
+   "size": 1166,
+   "source_name": "jin13_start.beff"
+  },
+  {
+   "disk_name": "Jin14_Start.beff",
+   "exact_case": false,
+   "size": 1166,
+   "source_name": "jin14_start.beff"
+  },
+  {
+   "disk_name": "Jin15_Start.beff",
+   "exact_case": false,
+   "size": 2542,
+   "source_name": "jin15_start.beff"
+  },
+  {
+   "disk_name": "Jin16_Start.beff",
+   "exact_case": false,
+   "size": 2542,
+   "source_name": "jin16_start.beff"
+  },
+  {
+   "disk_name": "Jin17_Start.beff",
+   "exact_case": false,
+   "size": 2542,
+   "source_name": "jin17_start.beff"
+  }
+ ],
+ "tactic_id_distinct": 17,
+ "tactic_id_max": 2016,
+ "tactic_id_min": 2000,
+ "uninterpreted_columns": [
+  2,
+  3,
+  4,
+  5,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19
+ ],
+ "value3_constant": 8000,
+ "value4_histogram": {
+  "0": 4,
+  "22": 1,
+  "30": 1,
+  "40": 1,
+  "51": 1,
+  "64": 1,
+  "93": 1,
+  "111": 1,
+  "129": 1,
+  "149": 1,
+  "171": 1,
+  "245": 1,
+  "272": 1,
+  "295": 1
+ },
+ "value5_histogram": {
+  "10": 13,
+  "100": 1,
+  "200": 3
+ }
+}

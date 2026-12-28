@@ -1127,7 +1127,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -1791,6 +1791,110 @@
   "rows": 100,
   "schema": "Assets/Data/suryun_monster_schema.json",
   "schema_sha256": "6716a41d9e87817a0b325a0fccd1261cc628604214a6eb02986cf42838e2d460"
+ },
+ "tactic_start_info": {
+  "asset_path": "/Game/Data/DT_TacticStartInfo",
+  "candidate_columns": [
+   "MemberCount",
+   "StartEffect",
+   "Pos pairs",
+   "Value4/Value5"
+  ],
+  "columns": [
+   "Name",
+   "TacticId",
+   "DisplayName",
+   "MemberCount",
+   "Value3",
+   "Value4",
+   "Value5",
+   "StartEffect",
+   "TacticIdCopy",
+   "PosX1",
+   "PosY1",
+   "PosX2",
+   "PosY2",
+   "PosX3",
+   "PosY3",
+   "PosX4",
+   "PosY4",
+   "PosX5",
+   "PosY5",
+   "PosX6",
+   "PosY6"
+  ],
+  "constant_columns": [
+   "Value3"
+  ],
+  "csv": "Assets/Data/TacticStartInfo.csv",
+  "csv_sha256": "04f00dcf51f02fc464ba9d610ebf9150ca9655bdbabd840dece6feffd68a8082",
+  "note": "TacticId + DisplayName + MemberCount + Value3 + Value4 + Value5 + StartEffect + TacticIdCopy + PosX1..PosY6 expose all 20 source columns of tacticstartinfo.bin (simple decode, 1514 B -> 1500 B, strict CP949, 17 lines x 20 tab tokens, CRLF x 16 with no trailing newline; row name = decimal TacticId 2000..2016). The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "columns_per_line": 20,
+   "cp949_reencode_identical": true,
+   "decoded_bytes": 1500,
+   "decoded_sha256": "e9c2a49b64e4de264d0928409a42f9cb248ae52dab692c70ef253b3625a3b701",
+   "encoding": "cp949",
+   "field_separator": "tab",
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "row_name": "decimal TacticId",
+   "source": "Resource/tacticstartinfo.bin",
+   "source_lines": 17,
+   "source_sha256": "2fa652d7429be2ae860f46beeaf0212ad109b203fa4e123a9350d458c67d7000",
+   "tactic_id_range": [
+    2000,
+    2016
+   ],
+   "trailing_newline": false,
+   "value4_no_trailing_space_rows": [
+    2013
+   ],
+   "value4_trailing_space_rows": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2014,
+    2015,
+    2016
+   ],
+   "version_base": 20040308
+  },
+  "rows": 17,
+  "schema": "Assets/Data/tactic_start_info_schema.json",
+  "schema_sha256": "45239aa537739a3e9fb6884ef9b45cc3d3ae4703e5ca24b5d226b49f325be25a",
+  "source_columns": 20,
+  "value4_no_trailing_space_rows": [
+   2013
+  ],
+  "value4_trailing_space_rows": [
+   2000,
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008,
+   2009,
+   2010,
+   2011,
+   2012,
+   2014,
+   2015,
+   2016
+  ]
  },
  "titan_parts_kind": {
   "asset_path": "/Game/Data/DT_TitanPartsKind",

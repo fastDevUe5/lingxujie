@@ -2046,6 +2046,116 @@ AVATAR_EQUIP_NOT_INTERPRETED = (
 )
 
 
+# tacticstartinfo.bin from the fixed CN2025 client (LXJ-639). The file is CMHFile version base
+# 20040308 decoded with the simple transform, strict CP949, 17 lines x 20 tab tokens, CRLF x 16
+# with no trailing newline. Must match FLXJTacticStartInfoRow in
+# Source/LingXuJie/LXJTacticStartInfoTable.h (PosX1..PosY6 are source columns 8..19 in order).
+TACTIC_START_INFO_SOURCE = "Resource/tacticstartinfo.bin"
+TACTIC_START_INFO_ROWS = 17
+TACTIC_START_INFO_SOURCE_LINES = 17
+TACTIC_START_INFO_SOURCE_COLUMNS = 20
+TACTIC_START_INFO_ENCODING = "cp949"
+TACTIC_START_INFO_VERSION_BASE = 20040308
+TACTIC_START_INFO_MODE = "simple"
+TACTIC_START_INFO_TABLE_NAME = "DT_TacticStartInfo"
+TACTIC_START_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, TACTIC_START_INFO_TABLE_NAME)
+TACTIC_START_INFO_CSV = os.path.join(DATA_DIR, "TacticStartInfo.csv")
+TACTIC_START_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "tactic_start_info_schema.json")
+TACTIC_START_INFO_CSV_COLUMNS = ("Name", "TacticId", "DisplayName", "MemberCount", "Value3",
+                                 "Value4", "Value5", "StartEffect", "TacticIdCopy") + tuple(
+    "Pos%s%d" % (axis, index) for index in range(1, 7) for axis in ("X", "Y"))
+TACTIC_START_INFO_ID_MIN = 2000
+TACTIC_START_INFO_ID_MAX = 2016
+TACTIC_START_INFO_MEMBER_COUNT_COUNTS = ((3, 7), (4, 2), (5, 2), (6, 3), (7, 3))
+TACTIC_START_INFO_VALUE3_CONSTANT = 8000
+TACTIC_START_INFO_VALUE4_COUNTS = ((0, 4), (22, 1), (30, 1), (40, 1), (51, 1), (64, 1),
+                                   (93, 1), (111, 1), (129, 1), (149, 1), (171, 1), (245, 1),
+                                   (272, 1), (295, 1))
+TACTIC_START_INFO_VALUE4_SPACE_IDS = (2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008,
+                                      2009, 2010, 2011, 2012, 2014, 2015, 2016)
+TACTIC_START_INFO_VALUE4_NOSPACE_IDS = (2013,)
+TACTIC_START_INFO_VALUE5_COUNTS = ((10, 13), (100, 1), (200, 3))
+TACTIC_START_INFO_START_EFFECTS = tuple("jin%02d_start.beff" % index for index in range(1, 18))
+TACTIC_START_INFO_BEFF_DIR = "Resource/EffectScript"
+TACTIC_START_INFO_BEFF_DISK_NAMES = (
+    "Jin01_Start.beff", "Jin02_Start.beff", "Jin03_Start.beff", "Jin04_Start.beff",
+    "Jin05_Start.beff", "Jin06_Start.beff", "Jin07_Start.beff", "Jin08_Start.beff",
+    "Jin09_Start.beff", "Jin10_Start.beff", "Jin11_Start.beff", "Jin12_Start.beff",
+    "Jin13_Start.beff", "Jin14_Start.beff", "Jin15_Start.beff", "Jin16_Start.beff",
+    "Jin17_Start.beff")
+TACTIC_START_INFO_BEFF_SIZES = (1182, 1166, 1166, 1198, 1518, 1502, 1166, 1854, 1838,
+                                2190, 2206, 2206, 1166, 1166, 2542, 2542, 2542)
+TACTIC_START_INFO_ANCHORS = {
+    2000: (2000, "삼진법", 3, 8000, 0, 100, "jin01_start.beff", 2000,
+           200, 200, -200, 200, 0, 0, 0, 0, 0, 0, 0, 0),
+    2004: (2004, "태극진", 4, 8000, 51, 10, "jin05_start.beff", 2004,
+           -150, -450, -300, 0, -150, 450, 0, 0, 0, 0, 0, 0),
+    2009: (2009, "어망진", 6, 8000, 129, 10, "jin10_start.beff", 2009,
+           400, 0, 600, 300, 400, 600, 0, 600, -200, 300, 0, 0),
+    2013: (2013, "한매검진", 3, 8000, 0, 200, "jin14_start.beff", 2013,
+           200, 0, -200, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    2014: (2014, "천강북두진", 7, 8000, 245, 10, "jin15_start.beff", 2014,
+           200, 0, 400, -200, 400, -400, -300, 0, -600, 200, -500, 400),
+    2016: (2016, "진무칠절진", 7, 8000, 295, 10, "jin17_start.beff", 2016,
+           200, 0, -200, 0, 100, 200, 300, 200, -100, 200, -300, 200),
+}
+TACTIC_START_INFO_FIELDS = (
+    ("TacticId", "column 0 (also the row name)", "measured",
+     "bare unsigned decimal integer 2000..2016, 17 distinct contiguous ascending values; the row "
+     "name is the decimal TacticId"),
+    ("DisplayName", "column 1", "measured",
+     "Korean name in CP949, 17 distinct values (one per row); no consumer found"),
+    ("MemberCount", "column 2", "measured",
+     "integer 3..7, histogram 3:7/4:2/5:2/6:3/7:3; equals the number of non-zero pairs among "
+     "columns 8..19 plus one on all 17 rows; the meaning is NOT interpreted"),
+    ("Value3", "column 3", "measured", "constant 8000 on all 17 rows"),
+    ("Value4", "column 4", "measured",
+     "non-negative integer, histogram 0:4/22:1/30:1/40:1/51:1/64:1/93:1/111:1/129:1/149:1/"
+     "171:1/245:1/272:1/295:1; the raw source token carries a trailing space on 16 rows and no "
+     "space on row 2013; the token is parsed as the integer and the raw shape is recorded in "
+     "the source format"),
+    ("Value5", "column 5", "measured",
+     "integer, histogram 10:13/100:1/200:3 (100 on 2000; 200 on 2006, 2012, 2013); meaning NOT "
+     "interpreted"),
+    ("StartEffect", "column 6", "measured",
+     "lowercase jinNN_start.beff (NN = 01..17 in row order); all 17 names exist in "
+     "client/Resource/EffectScript as JinNN_Start.beff case-insensitively (exact case 0/17)"),
+    ("TacticIdCopy", "column 7", "measured", "equals column 0 on all 17 rows"),
+) + tuple(
+    ("Pos%s%d" % (axis, index), "column %d" % (8 + (index - 1) * 2 + (0 if axis == "X" else 1)),
+     "measured",
+     "signed integer of the %s of pair %d (columns 8..19 are six signed integer pairs); on all "
+     "17 rows the number of non-zero pairs equals MemberCount - 1 (trailing unused pairs are "
+     "(0,0)); the pair semantics are NOT interpreted"
+     % ("x" if axis == "X" else "y", index))
+    for index in range(1, 7) for axis in ("X", "Y"))
+TACTIC_START_INFO_CANDIDATE_NOTES = (
+    ("MemberCount", "column 2 histogram 3:7/4:2/5:2/6:3/7:3; equals the number of non-zero pairs "
+                    "in columns 8..19 plus one on 17/17 rows - a candidate member/slot count; "
+                    "NOT interpreted"),
+    ("StartEffect", "column 6 is jinNN_start.beff in row order (01..17); all 17 files exist "
+                    "under client/Resource/EffectScript as JinNN_Start.beff (case-insensitive "
+                    "17/17, exact case 0/17) - a candidate start effect file name; NOT "
+                    "interpreted"),
+    ("Pos pairs", "columns 8..19 are six signed integer pairs; the number of non-zero pairs "
+                  "equals MemberCount - 1 on 17/17 rows; coordinate-like values -600..600 but "
+                  "the pair meaning is NOT interpreted"),
+    ("Value4/Value5", "columns 4 and 5 have 14 / 3 distinct values; no measured relation to "
+                      "other tables; NOT interpreted"),
+)
+TACTIC_START_INFO_NOT_INTERPRETED = (
+    "the runtime meaning of Value3/Value4/Value5, MemberCount and the six integer pairs "
+    "(PosX1..PosY6) is not stated in the source; only the literal values and the measured "
+    "relations are recorded",
+    "the raw column 4 token has a trailing space on 16 of 17 rows (all but 2013); Value4 "
+    "exposes the parsed integer and the raw token shape is recorded in the source format",
+    "all 17 start effect names (jinNN_start.beff) resolve case-insensitively to "
+    "client/Resource/EffectScript/JinNN_Start.beff (17/17; exact case 0/17) but no client "
+    "source reference to tacticstartinfo or these files was found (text scan of client + "
+    ".scratch/lunaref_utf8: 5139 files / 628370016 B, 0 hits), so no consumer is wired",
+)
+
+
 class TableError(ValueError):
     pass
 
@@ -6568,6 +6678,207 @@ def load_avatar_equip(items):
     return rows, provenance, stats
 
 
+def load_tactic_start_info():
+    """Decode Resource/tacticstartinfo.bin (CMHFile 20040308 simple, strict CP949).
+
+    17 lines x 20 tab-separated tokens (CRLF x 16, no trailing newline, no header): column 0
+    is TacticId (= the row name, 2000..2016), column 1 is the Korean DisplayName, column 6 is
+    a jinNN_start.beff file name; the remaining columns are literal integers (the raw column
+    4 token carries a trailing space on 16 rows and no space on row 2013 - it is parsed as the
+    integer Value4 and the raw shape is recorded).  Returns [(tactic_id, display_name,
+    member_count, value3, value4, value5, start_effect, tactic_id_copy, pos_x1, pos_y1, ...,
+    pos_x6, pos_y6), ...] plus provenance and stats.  Raises TableError on any deviation from
+    the measured shape, from the on-disk start effect check or from the measured relations.
+    """
+    path = os.path.join(STUDY, "client", TACTIC_START_INFO_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (TACTIC_START_INFO_SOURCE, record["reason"]))
+    if record.get("mode") != TACTIC_START_INFO_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (TACTIC_START_INFO_SOURCE, record.get("mode"),
+                            TACTIC_START_INFO_MODE))
+    if record.get("version_base") != TACTIC_START_INFO_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (TACTIC_START_INFO_SOURCE, record.get("version_base"),
+                            TACTIC_START_INFO_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(TACTIC_START_INFO_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (TACTIC_START_INFO_SOURCE, TACTIC_START_INFO_ENCODING, exc))
+    if text.encode(TACTIC_START_INFO_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical"
+                         % TACTIC_START_INFO_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % TACTIC_START_INFO_SOURCE)
+    if text.count("\r\n") != TACTIC_START_INFO_SOURCE_LINES - 1 or \
+            text.count("\n") != TACTIC_START_INFO_SOURCE_LINES - 1 or \
+            text.count("\r") != TACTIC_START_INFO_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % TACTIC_START_INFO_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != TACTIC_START_INFO_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (TACTIC_START_INFO_SOURCE, len(lines),
+                            TACTIC_START_INFO_SOURCE_LINES))
+    raw_rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != TACTIC_START_INFO_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (TACTIC_START_INFO_SOURCE, number, len(parts),
+                                TACTIC_START_INFO_SOURCE_COLUMNS, line))
+        for column, cell in enumerate(parts):
+            if column in (1, 6):
+                if not cell or cell != cell.strip():
+                    raise TableError("%s: line %d string token column %d is empty or padded: %r"
+                                     % (TACTIC_START_INFO_SOURCE, number, column, cell))
+                continue
+            core = cell.strip() if column == 4 else cell
+            if (column != 4 and cell != core) or not _is_plain_integer_literal(core) or \
+                    str(int(core)) != core:
+                raise TableError("%s: line %d token column %d %r is not a canonical integer "
+                                 "literal" % (TACTIC_START_INFO_SOURCE, number, column, cell))
+        raw_rows.append(parts)
+    rows = []
+    for parts in raw_rows:
+        rows.append((
+            int(parts[0]), parts[1], int(parts[2]), int(parts[3]), int(parts[4].strip()),
+            int(parts[5]), parts[6], int(parts[7]),
+        ) + tuple(int(cell) for cell in parts[8:20]))
+    tactic_ids = [row[0] for row in rows]
+    if tactic_ids != list(range(TACTIC_START_INFO_ID_MIN, TACTIC_START_INFO_ID_MAX + 1)):
+        raise TableError("%s: TacticId is not the contiguous range %d..%d: %r"
+                         % (TACTIC_START_INFO_SOURCE, TACTIC_START_INFO_ID_MIN,
+                            TACTIC_START_INFO_ID_MAX, tactic_ids))
+    names = [row[1] for row in rows]
+    if len(set(names)) != TACTIC_START_INFO_ROWS:
+        raise TableError("%s: %d distinct DisplayName values != %d"
+                         % (TACTIC_START_INFO_SOURCE, len(set(names)), TACTIC_START_INFO_ROWS))
+    member_counts = {}
+    for row in rows:
+        member_counts[row[2]] = member_counts.get(row[2], 0) + 1
+    if tuple(sorted(member_counts.items())) != TACTIC_START_INFO_MEMBER_COUNT_COUNTS:
+        raise TableError("%s: column 2 histogram %r != measured %r"
+                         % (TACTIC_START_INFO_SOURCE, tuple(sorted(member_counts.items())),
+                            TACTIC_START_INFO_MEMBER_COUNT_COUNTS))
+    if any(row[3] != TACTIC_START_INFO_VALUE3_CONSTANT for row in rows):
+        raise TableError("%s: column 3 is not constant %d"
+                         % (TACTIC_START_INFO_SOURCE, TACTIC_START_INFO_VALUE3_CONSTANT))
+    value4_counts = {}
+    value5_counts = {}
+    for row in rows:
+        value4_counts[row[4]] = value4_counts.get(row[4], 0) + 1
+        value5_counts[row[5]] = value5_counts.get(row[5], 0) + 1
+    if tuple(sorted(value4_counts.items())) != TACTIC_START_INFO_VALUE4_COUNTS:
+        raise TableError("%s: column 4 histogram %r != measured %r"
+                         % (TACTIC_START_INFO_SOURCE, tuple(sorted(value4_counts.items())),
+                            TACTIC_START_INFO_VALUE4_COUNTS))
+    if tuple(sorted(value5_counts.items())) != TACTIC_START_INFO_VALUE5_COUNTS:
+        raise TableError("%s: column 5 histogram %r != measured %r"
+                         % (TACTIC_START_INFO_SOURCE, tuple(sorted(value5_counts.items())),
+                            TACTIC_START_INFO_VALUE5_COUNTS))
+    effects = tuple(row[6] for row in rows)
+    if effects != TACTIC_START_INFO_START_EFFECTS:
+        raise TableError("%s: column 6 effects %r != measured sequence"
+                         % (TACTIC_START_INFO_SOURCE, effects))
+    copies_bad = [row[0] for row in rows if row[7] != row[0]]
+    if copies_bad:
+        raise TableError("%s: column 7 != column 0 on TacticIds %r"
+                         % (TACTIC_START_INFO_SOURCE, copies_bad))
+    space_ids = tuple(row[0] for row, parts in zip(rows, raw_rows)
+                      if parts[4] != parts[4].strip())
+    if space_ids != TACTIC_START_INFO_VALUE4_SPACE_IDS:
+        raise TableError("%s: column 4 trailing-space rows %r != measured %r"
+                         % (TACTIC_START_INFO_SOURCE, space_ids,
+                            TACTIC_START_INFO_VALUE4_SPACE_IDS))
+    nospace_ids = tuple(row[0] for row, parts in zip(rows, raw_rows)
+                        if parts[4] == parts[4].strip())
+    if nospace_ids != TACTIC_START_INFO_VALUE4_NOSPACE_IDS:
+        raise TableError("%s: column 4 no-space rows %r != measured %r"
+                         % (TACTIC_START_INFO_SOURCE, nospace_ids,
+                            TACTIC_START_INFO_VALUE4_NOSPACE_IDS))
+    pair_relation_bad = []
+    for row in rows:
+        pairs = [(row[8 + 2 * index], row[9 + 2 * index]) for index in range(6)]
+        nonzero = sum(1 for pair in pairs if pair != (0, 0))
+        if nonzero != row[2] - 1:
+            pair_relation_bad.append(row[0])
+    if pair_relation_bad:
+        raise TableError("%s: non-zero pair count != MemberCount - 1 on TacticIds %r"
+                         % (TACTIC_START_INFO_SOURCE, pair_relation_bad))
+    beff_dir = os.path.join(STUDY, "client", TACTIC_START_INFO_BEFF_DIR.replace("/", os.sep))
+    try:
+        entries = os.listdir(beff_dir)
+    except OSError as exc:
+        raise TableError("%s: cannot list %s: %s" % (TACTIC_START_INFO_SOURCE, beff_dir, exc))
+    beff_files = []
+    for index, source_name in enumerate(TACTIC_START_INFO_START_EFFECTS):
+        matches = [name for name in entries if name.lower() == source_name.lower()]
+        disk_name = TACTIC_START_INFO_BEFF_DISK_NAMES[index]
+        if matches != [disk_name]:
+            raise TableError("%s: %s case-insensitive matches %r != measured [%r]"
+                             % (TACTIC_START_INFO_SOURCE, source_name, matches, disk_name))
+        size = os.path.getsize(os.path.join(beff_dir, disk_name))
+        if size != TACTIC_START_INFO_BEFF_SIZES[index]:
+            raise TableError("%s: %s size %d != measured %d"
+                             % (TACTIC_START_INFO_SOURCE, disk_name, size,
+                                TACTIC_START_INFO_BEFF_SIZES[index]))
+        beff_files.append({"source_name": source_name, "disk_name": disk_name, "size": size,
+                           "exact_case": disk_name == source_name})
+    beff_exact_case = sum(1 for item in beff_files if item["exact_case"])
+    if beff_exact_case != 0:
+        raise TableError("%s: expected exact case on 0/17 start effect names, got %d/17"
+                         % (TACTIC_START_INFO_SOURCE, beff_exact_case))
+    by_tactic_id = dict((row[0], row) for row in rows)
+    for tactic_id, expected in sorted(TACTIC_START_INFO_ANCHORS.items()):
+        actual = by_tactic_id.get(tactic_id)
+        if actual != expected:
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (TACTIC_START_INFO_SOURCE, tactic_id, actual, expected))
+    provenance = {
+        "source": TACTIC_START_INFO_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": TACTIC_START_INFO_ENCODING,
+        "cp949_reencode_identical": True,
+        "source_lines": TACTIC_START_INFO_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "field_separator": "tab",
+        "columns_per_line": TACTIC_START_INFO_SOURCE_COLUMNS,
+        "tactic_id_range": [TACTIC_START_INFO_ID_MIN, TACTIC_START_INFO_ID_MAX],
+        "row_name": "decimal TacticId",
+        "value4_trailing_space_rows": list(space_ids),
+        "value4_no_trailing_space_rows": list(nospace_ids),
+    }
+    stats = {
+        "tactic_id_min": tactic_ids[0],
+        "tactic_id_max": tactic_ids[-1],
+        "tactic_id_distinct": len(set(tactic_ids)),
+        "name_distinct": len(set(names)),
+        "member_count_counts": list(TACTIC_START_INFO_MEMBER_COUNT_COUNTS),
+        "value3_constant": TACTIC_START_INFO_VALUE3_CONSTANT,
+        "value4_counts": list(TACTIC_START_INFO_VALUE4_COUNTS),
+        "value5_counts": list(TACTIC_START_INFO_VALUE5_COUNTS),
+        "value4_trailing_space_ids": list(space_ids),
+        "value4_no_trailing_space_ids": list(nospace_ids),
+        "pair_relation_holds": len(rows),
+        "pair_relation_total": len(rows),
+        "beff_files": beff_files,
+        "beff_found_insensitive": len(beff_files),
+        "beff_exact_case": beff_exact_case,
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -8564,6 +8875,91 @@ def render_avatar_equip_schema(avatar_equips, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_tactic_start_info_csv(tactic_start_infos):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TACTIC_START_INFO_CSV_COLUMNS)
+    for row in tactic_start_infos:
+        writer.writerow([str(row[0]), str(row[0])] + [str(value) for value in row[1:]])
+    return stream.getvalue()
+
+
+def render_tactic_start_info_schema(tactic_start_infos, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TACTIC_START_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "tactic start info rows from the fixed CN2025 client (LXJ-639)",
+        "asset_path": TACTIC_START_INFO_TABLE_PATH,
+        "csv": "Assets/Data/TacticStartInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TACTIC_START_INFO_CSV_COLUMNS),
+        "row_name": "decimal TacticId",
+        "source_columns": TACTIC_START_INFO_SOURCE_COLUMNS,
+        "source_lines": TACTIC_START_INFO_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": TACTIC_START_INFO_ROWS,
+                          "field_separator": "tab",
+                          "columns_per_line": TACTIC_START_INFO_SOURCE_COLUMNS,
+                          "encoding": TACTIC_START_INFO_ENCODING,
+                          "decode_mode": TACTIC_START_INFO_MODE,
+                          "value4_trailing_space_rows": stats["value4_trailing_space_ids"],
+                          "value4_no_trailing_space_rows":
+                              stats["value4_no_trailing_space_ids"]},
+        "rows": len(tactic_start_infos),
+        "tactic_id_min": stats["tactic_id_min"],
+        "tactic_id_max": stats["tactic_id_max"],
+        "tactic_id_distinct": stats["tactic_id_distinct"],
+        "display_name_distinct": stats["name_distinct"],
+        "member_count_histogram": dict(stats["member_count_counts"]),
+        "value3_constant": stats["value3_constant"],
+        "value4_histogram": dict(stats["value4_counts"]),
+        "value5_histogram": dict(stats["value5_counts"]),
+        "pair_relation": {
+            "nonzero_pairs_equal_member_count_minus_one":
+                "%d/%d" % (stats["pair_relation_holds"], stats["pair_relation_total"]),
+        },
+        "start_effects": stats["beff_files"],
+        "start_effect_disk_check": {
+            "directory": "client/Resource/EffectScript",
+            "found_case_insensitive": stats["beff_found_insensitive"],
+            "found_exact_case": stats["beff_exact_case"],
+        },
+        "anchor_rows": [
+            {"row": str(tactic_id), "values": list(row)}
+            for tactic_id, row in sorted(TACTIC_START_INFO_ANCHORS.items())
+        ],
+        "note": ("tacticstartinfo.bin is a CMHFile version_base 20040308 record decoded with "
+                 "the simple transform (1514 B -> 1500 B, strict CP949): 17 lines x 20 "
+                 "tab-separated tokens, CRLF x 16, no trailing newline, no header. Column 0 is "
+                 "TacticId (= the row name, 2000..2016), column 1 is the Korean DisplayName, "
+                 "column 6 is a jinNN_start.beff file name; all other columns are literal "
+                 "integers. The column 4 raw token carries a trailing space on 16 rows (all "
+                 "but 2013) and is exposed as the parsed integer Value4. The meaning of the "
+                 "columns and any consumer are NOT proven and the table is not consumed by "
+                 "gameplay."),
+        "cross_reference": {
+            "note": ("Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, "
+                     "files <= 8 MiB) for tacticstartinfo / tacticstart / TacticStart / "
+                     "jin01_start / TACTICSTART returned 0 hits; no consumer was found. All 17 "
+                     "jinNN_start.beff names resolve case-insensitively to "
+                     "client/Resource/EffectScript/JinNN_Start.beff (17/17; exact case 0/17)."),
+            "hits": 0,
+            "files_scanned": 5139,
+            "bytes_scanned": 628370016,
+            "beff_found_insensitive": "17/17",
+            "beff_exact_case": "0/17",
+        },
+        "fields": fields,
+        "candidate_columns": {key: note for key, note in TACTIC_START_INFO_CANDIDATE_NOTES},
+        "uninterpreted_columns": [2, 3, 4, 5] + list(range(8, 20)),
+        "not_interpreted": list(TACTIC_START_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -8611,7 +9007,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     pet_merge_list_schema_text, pet_lists, pet_list_provenance,
                     pet_list_csv_text, pet_list_schema_text, avatar_equips,
                     avatar_equip_provenance, avatar_equip_csv_text,
-                    avatar_equip_schema_text):
+                    avatar_equip_schema_text, tactic_start_infos,
+                    tactic_start_info_provenance, tactic_start_info_csv_text,
+                    tactic_start_info_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -8629,7 +9027,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
                   "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
-                  "(LXJ-638)"),
+                  "(LXJ-638), tactic start info rows (LXJ-639)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -9281,6 +9679,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "is not consumed by gameplay."),
             "provenance": avatar_equip_provenance,
         },
+        "tactic_start_info": {
+            "asset_path": TACTIC_START_INFO_TABLE_PATH,
+            "csv": "Assets/Data/TacticStartInfo.csv",
+            "csv_sha256": sha256_bytes(tactic_start_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/tactic_start_info_schema.json",
+            "schema_sha256": sha256_bytes(tactic_start_info_schema_text.encode("utf-8")),
+            "columns": list(TACTIC_START_INFO_CSV_COLUMNS),
+            "rows": len(tactic_start_infos),
+            "source_columns": TACTIC_START_INFO_SOURCE_COLUMNS,
+            "constant_columns": ["Value3"],
+            "candidate_columns": [key for key, _note in TACTIC_START_INFO_CANDIDATE_NOTES],
+            "value4_trailing_space_rows": list(TACTIC_START_INFO_VALUE4_SPACE_IDS),
+            "value4_no_trailing_space_rows": list(TACTIC_START_INFO_VALUE4_NOSPACE_IDS),
+            "note": ("TacticId + DisplayName + MemberCount + Value3 + Value4 + Value5 + "
+                     "StartEffect + TacticIdCopy + PosX1..PosY6 expose all 20 source columns of "
+                     "tacticstartinfo.bin (simple decode, 1514 B -> 1500 B, strict CP949, 17 "
+                     "lines x 20 tab tokens, CRLF x 16 with no trailing newline; row name = "
+                     "decimal TacticId 2000..2016). The meaning of the columns and any consumer "
+                     "are NOT proven and the table is not consumed by gameplay."),
+            "provenance": tactic_start_info_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -9438,6 +9857,12 @@ def build_outputs():
     avatar_equip_csv_text = render_avatar_equip_csv(avatar_equips)
     avatar_equip_schema_text = render_avatar_equip_schema(
         avatar_equips, avatar_equip_provenance, avatar_equip_csv_text, avatar_equip_stats)
+    tactic_start_infos, tactic_start_info_provenance, tactic_start_info_stats = \
+        load_tactic_start_info()
+    tactic_start_info_csv_text = render_tactic_start_info_csv(tactic_start_infos)
+    tactic_start_info_schema_text = render_tactic_start_info_schema(
+        tactic_start_infos, tactic_start_info_provenance, tactic_start_info_csv_text,
+        tactic_start_info_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9488,7 +9913,9 @@ def build_outputs():
                                pet_merge_list_schema_text, pet_lists, pet_list_provenance,
                                pet_list_csv_text, pet_list_schema_text, avatar_equips,
                                avatar_equip_provenance, avatar_equip_csv_text,
-                               avatar_equip_schema_text)
+                               avatar_equip_schema_text, tactic_start_infos,
+                               tactic_start_info_provenance, tactic_start_info_csv_text,
+                               tactic_start_info_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -9554,6 +9981,8 @@ def build_outputs():
         PET_LIST_SCHEMA_PATH: pet_list_schema_text,
         AVATAR_EQUIP_CSV: avatar_equip_csv_text,
         AVATAR_EQUIP_SCHEMA_PATH: avatar_equip_schema_text,
+        TACTIC_START_INFO_CSV: tactic_start_info_csv_text,
+        TACTIC_START_INFO_SCHEMA_PATH: tactic_start_info_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9562,7 +9991,7 @@ def build_outputs():
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-            pet_merge_lists, pet_lists, avatar_equips, manifest)
+            pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -9572,7 +10001,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                avatar_equips):
+                avatar_equips, tactic_start_infos):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -9584,7 +10013,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " skill_area_list_rows=%d guild_level_rows=%d quest_regen_rows=%d"
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
-            " pet_list_rows=%d avatar_equip_rows=%d"
+            " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -9594,7 +10023,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
-               len(pet_merge_lists), len(pet_lists), len(avatar_equips)))
+               len(pet_merge_lists), len(pet_lists), len(avatar_equips),
+               len(tactic_start_infos)))
 
 
 def write_outputs(outputs):
@@ -9612,7 +10042,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
-                  suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips):
+                  suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
+                  tactic_start_infos):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -9939,6 +10370,20 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             "/".join("%d:%d" % (value, count) for value, count in av_hist[1]),
             len(av_hist[2]),
             "/".join("%d:%d" % (value, count) for value, count in av_hist[15])))
+    tsi_member = dict((value, count) for value, count in TACTIC_START_INFO_MEMBER_COUNT_COUNTS)
+    log("TacticStartInfo : %d rows, TacticId %d..%d, %d names, MemberCount %s, Value3=%d, "
+        "Value4 %d distinct (%d rows with a trailing space), Value5 %s, %d start effects, "
+        "nonzero pairs == count-1 %d/%d" % (
+            len(tactic_start_infos), tactic_start_infos[0][0], tactic_start_infos[-1][0],
+            len(set(row[1] for row in tactic_start_infos)),
+            "/".join("%d:%d" % (value, tsi_member[value]) for value in sorted(tsi_member)),
+            TACTIC_START_INFO_VALUE3_CONSTANT,
+            len(set(row[4] for row in tactic_start_infos)),
+            len(TACTIC_START_INFO_VALUE4_SPACE_IDS),
+            "/".join("%d:%d" % (value, count)
+                     for value, count in TACTIC_START_INFO_VALUE5_COUNTS),
+            len(set(row[6] for row in tactic_start_infos)),
+            TACTIC_START_INFO_ROWS, TACTIC_START_INFO_ROWS))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -9946,7 +10391,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                    avatar_equips))
+                    avatar_equips, tactic_start_infos))
     return 0
 
 
@@ -10722,6 +11167,30 @@ def import_avatar_equip_table():
     return 0
 
 
+def import_tactic_start_info_table():
+    struct = unreal.LXJTacticStartInfoRow.static_struct()
+    row_names, error = _fill_table(TACTIC_START_INFO_TABLE_NAME, TACTIC_START_INFO_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TACTIC_START_INFO_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TACTIC_START_INFO_TABLE_PATH, len(row_names), TACTIC_START_INFO_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("2000", "2004", "2009", "2013", "2014", "2016"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (TACTIC_START_INFO_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TACTIC_START_INFO_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10730,7 +11199,7 @@ def main(argv):
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
-     pet_merge_lists, pet_lists, avatar_equips, _manifest) = build_outputs()
+     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -10740,7 +11209,7 @@ def main(argv):
                              unique_item_mixes, unique_item_options, skill_area_lists,
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                             pet_merge_lists, pet_lists, avatar_equips)
+                             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -10749,7 +11218,7 @@ def main(argv):
                     jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
-                    pet_merge_lists, pet_lists, avatar_equips))
+                    pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -10765,8 +11234,9 @@ def main(argv):
                 INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
                 SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
                 SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
-                PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH)[:-1]),
-               AVATAR_EQUIP_TABLE_PATH))
+                PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
+                TACTIC_START_INFO_TABLE_PATH)[:-1]),
+               TACTIC_START_INFO_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -10861,7 +11331,10 @@ def main(argv):
     code = import_pet_list_table()
     if code:
         return code
-    return import_avatar_equip_table()
+    code = import_avatar_equip_table()
+    if code:
+        return code
+    return import_tactic_start_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
