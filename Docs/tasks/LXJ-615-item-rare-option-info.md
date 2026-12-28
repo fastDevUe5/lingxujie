@@ -102,6 +102,6 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 已完成：DT_ItemRareOptionInfo（14 行 × 41 列）+ LXJItemRareOptionInfo 读取器 + 2 条测试；工作提交见 `git log -1 -- Docs/reports/LXJ-615-item-rare-option-info.md`，NEXT-SESSION 第 657 节。
+- 已完成：DT_ItemRareOptionInfo（14 行 × 41 列）+ LXJItemRareOptionInfo 读取器 + 2 条测试；工作提交 `4a307d0`，NEXT-SESSION 第 657 节。
 - 验收：`--check` PASS（`item_rare_option_info_rows=14`）、`uepy.sh` `DT_ItemRareOptionInfo rows=14`、`run_tests.sh` 41/41、`build_all.sh --skip-level` Succeeded。
 - 偏差：无；只按字面落表，未接任何玩法。盲区：属性代号含义/单位无消费方证据。

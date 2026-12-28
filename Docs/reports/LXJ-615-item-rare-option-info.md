@@ -1,6 +1,6 @@
 # LXJ-615 报告：Item_RareOptionInfo.bin → DT_ItemRareOptionInfo
 
-> 状态：完成；工作提交（见提交记录），NEXT-SESSION 第 657 节。
+> 状态：完成；工作提交 `4a307d0`，NEXT-SESSION 第 657 节。
 > 一句话：把固定 CN2025 客户端的 14 个 `#KIND` 稀有属性矩阵（19 组 Min/Max 整数）冻结成 CSV + schema + 官方 `UDataTable` `/Game/Data/DT_ItemRareOptionInfo`，并加只读 C++ 读取器与 2 条自动化测试；属性含义/单位未解释、不接玩法。
 
 ## 1. 来源与证据
