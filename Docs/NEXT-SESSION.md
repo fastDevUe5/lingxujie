@@ -19488,3 +19488,51 @@ bash Tools/run_tests.sh
 - `verification`：按 LXJ-606/607 关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。
 - `character`：角色装备 MOD 外观（来源登记 + 可替换结构，D28/D29）。
 - `data_tables`：`ModList_M/W.bin` 实有 855 个条目（旧工程 `character_source_schema.py` 常量 954）需另开卡核对旧口径后决定是否修正。
+
+## 650. LXJ-608 完成：物品权威表 ItemList -> DT_Item（18075 行），LXJItems 名称/类型/价格/模型下标读表（2026-12-28）
+
+### 做到哪
+
+- 用户目标（2026-12-28）：「在研究区深挖新墨香官方客户端的逆向信息，并全面落实权威表来保证高度复刻工作。」
+- 第二张权威表接入：`client/Resource/ItemList.bin`（CMHFile base `20230131`，AES 零密钥，解码 2,972,863 字节，严格 GBK，18075 行 × 61 列，id 8000..65334）→ `Assets/Data/Item.csv`（`Name,ItemId,DisplayName,Part3DType,ModelIndex,LegacyModelIndex,TypeCode,BuyPrice,SellPrice`，行名=十进制 id）+ `Assets/Data/item_schema.json`（列语义/证据等级/Part3DType 直方图/价格关系统计/未解释列清单）+ `authoritative_manifest.json` 的 `items` 段。`Tools/authoritative_tables.py` 增 `load_items()/render_item_csv()/render_item_schema()/import_item_table()` 与 Item 常量；存量 LevelExp 输出格式未变，只追加 Item 行与 `items` 段；`--check` 校验五个输出。
+- 新增 `Source/LingXuJie/LXJItemTable.h`（`USTRUCT(BlueprintType) FLXJItemRow : public FTableRowBase`：`int32 ItemId`、`FString DisplayName`、`int32 Part3DType/ModelIndex/LegacyModelIndex/TypeCode`、`int64 BuyPrice/SellPrice`）；`Source/LingXuJie/LXJItems.h/.cpp` 把原型目录 4 件装备绑定权威行（`iron_sword→11000 桃木`、`spirit_blade→11800 玄铁`、`jade_armor→23000 轻罗衣`、`cloud_robe→24000 梨花袍`），显示名/类型（Part3DType 1=Weapon、2..9=Armor、其余 Material）/买价/卖价/Part3DType/ModelIndex 读 `/Game/Data/DT_Item`（`LoadObject<UDataTable>` + `TWeakObjectPtr` 缓存；缺表/缺行只记 `UE_LOG` 错误并保留原型占位名 `XUAN TIE JIAN` 等）；`spirit_stone` 无权威行保留 `LING SHI`（`AuthoritativeId=0`，不造 id）；攻击/生命加成、掉落概率、灵石数量未动。
+- 更新 `Source/LingXuJie/Private/Tests/LXJInventoryTests.cpp`：`LingXuJie.Items.Catalog` 断言权威字段（桃木 680/34/Part3DType 1/模型 0；玄铁 761000/38050/16；梨花袍 404510/20226/147；spirit_stone 非权威）；新增 `LingXuJie.Items.ItemTable`（`/Game/Data/DT_Item` 18075 行 + 锚点 8000/11000/11800/12050/23000/24000/36300 逐字段）。
+- 资料/报告/教训：`Docs/AUTHORITATIVE-TABLES.md`（Item 节：列语义、价格关系 15369/18075、买价 0 共 4186 行、卖价 0 共 2380 行、Part3DType 直方图、未解释列）；`Docs/reports/LXJ-608-item-table.md`；`Docs/tasks/LXJ-608-item-table.md`；教训 L165（依赖 UDataTable 资产的测试排在导入之后）、L166（editor_restart 限额也统计 close）。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21)
+# LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105
+# ItemList : 18075 rows, ItemId 8000..65334, Part3DType 0..9999
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+
+bash Tools/run_tests.sh
+# completed=26 failed=0 ; ALL TESTS PASSED
+```
+
+- 类布局变化（新 USTRUCT）走硬约束 2b：`py Tools/editor_restart.py --action close --reason "LXJ-608 class layout: new FLXJItemRow USTRUCT for DT_Item needs a real link"` → `bash Tools/build_all.sh --skip-level`（`Result: Succeeded`、`build exit code: 0`、module 15:04:36）→ 编辑器关闭态：`UnrealEditor-Cmd.exe LingXuJie.uproject -run=pythonscript -script=Tools/authoritative_tables.py -unattended -nosplash -nop4 -stdout -FullStdOutLogOutput` 导入两张表（`AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075`；`Content/Data/DT_Item.uasset` 5,176,740 B、`DT_LevelExp.uasset` 11,094 B；命令 exit=1 仅因模块加载早于导入时记了一条 `ItemTable ... is missing` 错误，脚本本身成功）→ `bash Tools/run_tests.sh`。
+- 顺序教训：首次 `run_tests.sh` 在导入前跑出 `completed=26 failed=2`（`Items.Catalog`/`Items.ItemTable` 失败，日志 `未找到Object “DataTable /Game/Data/DT_Item.DT_Item”`）；导入后重跑 `completed=26 failed=0`（教训 L165）。
+- 编辑器重开：15:04 立即重开被拒（`refused: 3 restarts in the last 60 minutes (limit 3)`，LXJ-606 14:23:48 / LXJ-607 14:51:30 / 本次 15:04:09 三条 close 占满；教训 L166）。15:24:32（14:23:48 过期后）`py Tools/editor_restart.py --reason "..."` 输出 `editor is not running - nothing to restart`（该脚本只在编辑器运行中才调 EditorGuard restart，教训 L167）→ 用 `powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart`（`MCP server is listening on 127.0.0.1:8000`，15:24:55）+ `powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1`（`layout applied`）→ `EditorGuard -Action check`：`editor=running (pid 14560) mcp=True ... CHECK: healthy`。
+- 编辑器内复核：`bash Tools/uepy.sh Tools/authoritative_tables.py` →
+  `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075`
+  `AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100`
+  `AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075`
+- 审计：`preflight.py` → `PREFLIGHT: ready`；`log_scan.sh` → `RESULT: 0`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → skill doc `matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`；`retro.py check` → `RESULT: OK`。
+- 证据覆盖/盲区：覆盖 — ItemList 容器解码 + GBK + 61 列逐行断言（id 唯一、名称非空、模型下标 0..854、直方图与价格关系等于实测常量）、CSV/schema/manifest 与源逐字节重算一致、`/Game/Data/DT_Item` 18075 行 + 7 锚点行逐字段、`LXJItems` 目录来源单测、全量测试 26/26、全编成功；盲区 — col13/14/15/33/34/46 等疑似属性/伤害列未接入玩法；原型加成/掉落概率/灵石数量仍未换源；`Item.csv` 中文显示名在 Canvas HUD（`GetSmallFont`）的字形显示未做 PIE 截图确认；缺表分支无测试；未重烤 Shipping、未做启动器验证。
+
+### 收尾实测
+
+- 编辑器：重开后 pid 14560，MCP 8000 就绪，`CHECK: healthy`；收尾保持运行（未关闭）。
+- 最终审计（工作提交 `ffcb821` 之后）：`git status --short` 空；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（含 `AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075`）；`py Tools/preflight.py` → `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 均 0）；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。
+
+### 下一步
+
+- 下一张权威表候选：`MonsterList.bin`（659 行 × 79 列，GBK，已抽样 col0 id / col1 名称 / col6 `.chx` 模型，其余列语义未证）或 `MonsterInfoInMap.bin`（14 行，地图 id→名称→等级范围，CP949/GBK 双可解，UTF-8 不可解）；先证列语义（引擎源码/官方文档无则用数据规律 + 现有行为对照，标证据等级）再进玩法。
+- `verification`：重烤 Shipping + 启动器复拍（本轮未做）。
+- `data_tables`：`ModList_M/W.bin` 实有 855 条（旧工程 `character_source_schema.py` 常量 954）需另开卡核对旧口径。
