@@ -20391,3 +20391,32 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
 - 消费方证据缺口（需研究区新发现）：QuestRegen 五条指令与坐标/半径的用途；GuildLevel 4 个门槛值用途；TitanBreakList 单值 100 用途；SkillAreaList 的 `.bsad` 加载方式；各表列语义与单位。
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+
+## 673. LXJ-631 完成：InsDGRankStandard.bin → DT_InsDGRankStandard（9 行 × 9 列整数；测试 73/73）（2026-12-29）
+
+### 做到哪
+
+- 接入第二十五张权威表 `client/Resource/InsDungeonScript/InsDGRankStandard.bin`（CMHFile base 20040308，simple，源 437 B → 解码 423 B，严格 UTF-8 重编码逐字节相等；源 sha256 `8c13fd4a7d3cd29c77a18a3b4d1d29db27f3040aa70ca5f4e7a0dcf57b5d1c3f` 等见报告）→ `DT_InsDGRankStandard`：
+  - **9 行 × 9 列 tab 整数矩阵**（CRLF × 8，无尾换行，无表头），列 `EntryId, Value1..Value8`；**行名 = 十进制 `EntryId`**。
+  - EntryId 1..9 连续；每行 `V1<V2<V3<V4` 且 `V5>V6>V7>V8`；5 个不同值行，行 6/7/8/9 与行 1 逐字段相同；Range Value 60..3500000。
+  - `Tools/authoritative_tables.py` 新增完整管线（常量块 → `load_ins_dg_rank_standard` → `render_ins_dg_rank_csv` → `render_ins_dg_rank_standard_schema` → manifest `ins_dg_rank` 段 → `build_outputs` → `status_line` → `check_outputs` → `import_ins_dg_rank_standard_table` → `main`）；CSV `Assets/Data/InsDGRankStandard.csv`（503 B，sha256 `c801368fead26501ce58aa5727b5255e77512f7d11c1fa436411033731230b9a`）、schema `Assets/Data/ins_dg_rank_standard_schema.json`（7499 B，sha256 `d02a9f298bcbda5dbaabd285c06625933434a52f29146a73c9ec7c669d95b019`）、manifest 40781 B（sha256 `8cc407c47bb3322f281f60789ce66b5259b9135d2eef4ff159a5c24dc29eda65`）。
+  - C++：`LXJInsDGRankStandardTable.h`（`FLXJInsDGRankStandardRow`，9 个 int32）、`LXJInsDGRankStandard.h/.cpp`（`FLXJInsDGRankStandardDef` + `LXJInsDGRankStandards::All()/FindByEntryId()`，缺表报一次 Error，按 EntryId 升序）、`Private/Tests/LXJInsDGRankStandardTests.cpp`（`LingXuJie.InsDGRankStandard.Table` / `.Reader` 2 条测试，9 行全锚点逐字段）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **二十五张**（结论/复现检查行/导入行/测试 73/产物/候选表行/覆盖 (91)–(97)）；报告 `Docs/reports/LXJ-631-ins-dg-rank-standard.md`。
+  - 卡：`Docs/tasks/LXJ-631-ins-dg-rank-standard.md`（`done`）；工作提交 `e6b7643a`（`LXJ-631: InsDGRankStandard.bin -> DT_InsDGRankStandard (9 rows) + LXJInsDGRankStandards reader + 2 tests`）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `InsDGRankStandard : 9 rows, EntryId 1..9, Value 60..3500000, distinct rows 5, rows equal to row1 1/6/7/8/9`；PASS 行 `files=110 decoded=75 blocked=35 ... ins_dg_rank_rows=9`。
+- 构建链：01:09:13 `--status` 2 条 close（00:09:00 滑出）→ 01:09:15 `py Tools/editor_restart.py --action close --reason "LXJ-631 class layout: new FLXJInsDGRankStandardRow USTRUCT for DT_InsDGRankStandard"` → `bash Tools/build_all.sh --skip-level` 01:09:35 `Result: Succeeded`（exit 0，关卡跳过）→ `Tools\EditorGuard.ps1 -Action restart` 01:09:55 `MCP server is listening on 127.0.0.1:8000` → `Tools\SetupLayout.ps1` `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 25/25 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_InsDGRankStandard rows=9`；`Content/Data/DT_InsDGRankStandard.uasset` 4996 B）。
+- `bash Tools/run_tests.sh` → `completed=73 failed=0 / ALL TESTS PASSED`（01:12:02；新两条 `Result={Success}`，`Assertion failed|Result={Fail}` 0 行）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 175）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 首轮测试返工 1 次：`render_ins_dg_rank_csv` 数据行漏写 `EntryId` 字段列（CSV 头 10 列，数据行只有 9 字段），DataTable 导入静默左移（`EntryId`=720000、`Value8`=0），`run_tests.sh` `completed=73 failed=2`。修复为 `[十进制 EntryId, EntryId, Value1..Value8]` 重导后 73/0。已加教训 **L175**（area workflow，measured/enforced）：CSV 数据行 = 行名列 + 全部 USTRUCT 字段列，导入后锚点测试首行字段值。
+
+### 盲区与下一步
+
+- 盲区：`InsDGRankStandard.bin` 未找到消费方源码（client + `lunaref_utf8` 5141 文件 / 674031328 B 扫描 0 命中），`Value1..Value8` 语义与单位未证（not_interpreted）；第 6–9 行与第 1 行完全等同的含义未证；5 个 companion 表（TitanBreakList/TitanList/TitanMixList/TitanPartsKind/TitanRule）中未接入的仍 blocked；未接玩法、未 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 100）、`SiegeWarMapInfo.bin`（#VILLAGEMAP 5 个 map id）、`FullMoonRate.bin`（3 行）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）等已解码表逐张开卡；玩法接入需另立证据卡。
+- 重启限流：close 记录 00:20:59 / 00:59:06 / 01:09:15 → 下一次解锁 = 最早 00:20:59 + 60 = **01:20:59**（逐条滑出，L174）。
