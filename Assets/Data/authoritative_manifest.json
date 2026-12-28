@@ -385,6 +385,45 @@
   "schema_sha256": "e45c53c4c4f681ac7ad7fd06029d707e55f74f364f2b20ec2eff5e95cc816993"
  },
  "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
+ "pet_buff_list": {
+  "asset_path": "/Game/Data/DT_PetBuffList",
+  "columns": [
+   "Name",
+   "EntryId",
+   "EntryIdCopy",
+   "GroupId",
+   "Value1",
+   "Value2",
+   "Flag"
+  ],
+  "csv": "Assets/Data/PetBuffList.csv",
+  "csv_sha256": "1063e41db364aaae5114c66b8b508f5034548b5365794b95ae496449e5b48d43",
+  "entry_id_max": 564,
+  "entry_id_min": 1,
+  "group_id_max": 33,
+  "group_id_min": 1,
+  "note": "EntryId/EntryIdCopy/GroupId/Value1/Value2/Flag are the client's literal PetBuffList.bin 6 tab fields (strict UTF-8, 565 lines = count header 564 + 5 empty fields then 564 data rows; row name = decimal EntryId); EntryId is 1..564 unique ascending, EntryIdCopy equals EntryId on all rows, GroupId has 31 distinct values 1..29,32,33, Value1 has 25 distinct values 3..100, Value2 has 100 distinct values 2..140 and Flag is 0 on all rows; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "count_header_line": 1,
+   "count_header_value": 564,
+   "decoded_bytes": 11455,
+   "decoded_sha256": "333de6be39c48ba1e55271b90c6fc323ff19c31ae2db22a67ca85b1de2f99c88",
+   "encoding": "utf-8",
+   "line_ending": "CRLF",
+   "source": "Resource/PetBuffList.bin",
+   "source_lines": 565,
+   "source_sha256": "c7e76cca5e46e45ca96d1c2278d5ac4e8fa6da27b21153d74e59a0b9c305d594",
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 564,
+  "schema": "Assets/Data/pet_buff_list_schema.json",
+  "schema_sha256": "e62dd972ce0e5bb8f9b27d9440882ccd605ae2dc546f94eff17728a20469c267",
+  "value1_max": 100,
+  "value1_min": 3,
+  "value2_max": 140,
+  "value2_min": 2
+ },
  "preload": {
   "asset_path": "/Game/Data/DT_PreLoad",
   "columns": [
@@ -419,7 +458,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622) and pet buff list rows (LXJ-623) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [

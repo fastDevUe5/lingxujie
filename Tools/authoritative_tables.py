@@ -924,6 +924,79 @@ ITEM_REINFORCE_LIST_NOT_INTERPRETED = (
     "cWindowManager.h), so no consumer is wired to this table",
 )
 
+# LXJ-623: Resource/PetBuffList.bin (CMHFile base 20230131, AES-256-ECB zero key, strict UTF-8).
+# 565 lines: line 1 is a count header ("564" + 5 empty tab fields) and lines 2..565 are 564 data
+# rows x 6 integer tab fields, CRLF, no trailing newline.  Field 0 = 1..564 consecutive unique
+# ascending (row name); field 1 equals field 0 on all 564 rows; field 2 has 31 distinct values
+# 1..29,32,33; field 3 has 25 distinct values 3..100 (100 on 493 rows); field 4 has 100 distinct
+# values 2..140; field 5 is 0 on all 564 rows.  No decompiled consumer or client binary
+# reference was found (lunaref / client binary scan: 0 hits for PetBuffList/PetBuff/PetList/
+# PetMergeList), so none of the six fields' runtime meaning is interpreted.
+PET_BUFF_LIST_SOURCE = "Resource/PetBuffList.bin"
+PET_BUFF_LIST_ROWS = 564
+PET_BUFF_LIST_SOURCE_LINES = 565
+PET_BUFF_LIST_SOURCE_FIELDS = 6
+PET_BUFF_LIST_TABLE_NAME = "DT_PetBuffList"
+PET_BUFF_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, PET_BUFF_LIST_TABLE_NAME)
+PET_BUFF_LIST_CSV = os.path.join(DATA_DIR, "PetBuffList.csv")
+PET_BUFF_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "pet_buff_list_schema.json")
+# Must match FLXJPetBuffListRow in Source/LingXuJie/LXJPetBuffListTable.h.  "Name" is the
+# row-name column: the decimal EntryId (e.g. 1).
+PET_BUFF_LIST_CSV_COLUMNS = ("Name", "EntryId", "EntryIdCopy", "GroupId", "Value1", "Value2",
+                             "Flag")
+PET_BUFF_LIST_ENCODING = "utf-8"
+PET_BUFF_LIST_ENTRY_ID_MIN = 1
+PET_BUFF_LIST_ENTRY_ID_MAX = 564
+PET_BUFF_LIST_GROUP_ID_HISTOGRAM = {
+    1: 30, 2: 23, 3: 27, 4: 9, 5: 3, 6: 29, 7: 3, 8: 3, 9: 3, 10: 28, 11: 28, 12: 25, 13: 25,
+    14: 24, 15: 21, 16: 15, 17: 17, 18: 17, 19: 17, 20: 21, 21: 21, 22: 16, 23: 24, 24: 18,
+    25: 21, 26: 21, 27: 21, 28: 18, 29: 18, 32: 9, 33: 9,
+}
+PET_BUFF_LIST_VALUE1_HISTOGRAM = {
+    3: 2, 5: 1, 6: 2, 7: 1, 8: 1, 9: 1, 10: 32, 11: 1, 12: 2, 14: 2, 15: 1, 16: 2, 17: 1,
+    18: 2, 19: 1, 20: 3, 21: 2, 22: 3, 23: 2, 24: 2, 25: 2, 26: 2, 27: 2, 28: 1, 100: 493,
+}
+PET_BUFF_LIST_VALUE2_HISTOGRAM = {
+    2: 1, 3: 4, 4: 1, 5: 12, 6: 5, 7: 6, 8: 6, 9: 6, 10: 18, 11: 3, 12: 4, 13: 5, 14: 7,
+    15: 17, 16: 5, 17: 7, 18: 7, 19: 6, 20: 25, 21: 8, 22: 9, 23: 5, 24: 6, 25: 18, 26: 10,
+    27: 11, 28: 3, 29: 2, 30: 19, 31: 5, 32: 7, 33: 5, 34: 3, 35: 12, 36: 2, 37: 9, 38: 4,
+    39: 2, 40: 17, 41: 1, 42: 7, 43: 6, 44: 4, 45: 13, 46: 1, 47: 7, 48: 7, 49: 3, 50: 18,
+    51: 1, 52: 4, 53: 5, 54: 2, 55: 10, 56: 3, 57: 6, 58: 4, 59: 1, 60: 13, 61: 2, 62: 2,
+    63: 1, 64: 1, 65: 7, 66: 2, 67: 3, 68: 1, 69: 1, 70: 8, 71: 1, 72: 1, 73: 3, 75: 4,
+    76: 2, 77: 1, 80: 9, 83: 2, 85: 5, 86: 2, 87: 1, 90: 9, 93: 3, 95: 3, 96: 3, 100: 12,
+    103: 5, 105: 3, 106: 5, 110: 7, 113: 5, 115: 2, 116: 5, 120: 7, 123: 3, 125: 2, 126: 3,
+    130: 4, 133: 2, 136: 2, 140: 2,
+}
+PET_BUFF_LIST_FIELDS = (
+    ("EntryId", "line field 0", "measured",
+     "unique primary key, 564 rows, 1..564 consecutive ascending; row name"),
+    ("EntryIdCopy", "line field 1", "measured",
+     "equals EntryId on all 564 rows; meaning NOT interpreted"),
+    ("GroupId", "line field 2", "measured",
+     "integer, 31 distinct values 1..29,32,33 (30 and 31 absent); histogram recorded in the "
+     "schema; rows of the same value are NOT contiguous in file order (94 runs); meaning NOT "
+     "interpreted"),
+    ("Value1", "line field 3", "measured",
+     "integer, 25 distinct values 3..100, value 100 on 493 rows; histogram recorded in the "
+     "schema; unit and meaning NOT interpreted"),
+    ("Value2", "line field 4", "measured",
+     "integer, 100 distinct values 2..140; histogram recorded in the schema; unit and meaning "
+     "NOT interpreted"),
+    ("Flag", "line field 5", "measured",
+     "integer 0 on all 564 rows; meaning NOT interpreted"),
+)
+PET_BUFF_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of GroupId (1..29,32,33), Value1 (3..100), Value2 (2..140), Flag "
+    "(always 0) and the EntryIdCopy == EntryId identity is not stated in the source; the "
+    "histograms and identities are measurements only, not a proven game rule",
+    "no decompiled source or client binary reference to PetBuffList was found (lunaref scan and "
+    "client executable scan: 0 hits for PetBuffList/PetBuff/PetList/PetMergeList), so no "
+    "consumer is wired to this table",
+    "the cross reference scan of small integers against SkillList/ItemList/MonsterList ids was "
+    "inconclusive (every GroupId/Value1 value falls inside the SkillList/MonsterList id domain) "
+    "and is recorded as a coincidence only",
+)
+
 
 class TableError(ValueError):
     pass
@@ -3206,6 +3279,112 @@ def load_item_reinforce_list(item_ids):
     return rows, provenance, stats
 
 
+def load_pet_buff_list():
+    """Decode Resource/PetBuffList.bin (CMHFile 20230131 AES-256-ECB zero key, strict UTF-8).
+
+    Line 1 is a count header ("564" + 5 empty tab fields); lines 2..565 are 564 data rows of 6
+    integer tab fields: EntryId, EntryIdCopy, GroupId, Value1, Value2, Flag.  Returns
+    [(entry_id, entry_id_copy, group_id, value1, value2, flag), ...] in source order plus
+    provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", PET_BUFF_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (PET_BUFF_LIST_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(PET_BUFF_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (PET_BUFF_LIST_SOURCE, PET_BUFF_LIST_ENCODING, exc))
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % PET_BUFF_LIST_SOURCE)
+    lines = text.splitlines()
+    if len(lines) != PET_BUFF_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (PET_BUFF_LIST_SOURCE, len(lines), PET_BUFF_LIST_SOURCE_LINES))
+    header = lines[0].split("\t")
+    if len(header) != PET_BUFF_LIST_SOURCE_FIELDS:
+        raise TableError("%s: count header has %d fields != %d"
+                         % (PET_BUFF_LIST_SOURCE, len(header), PET_BUFF_LIST_SOURCE_FIELDS))
+    if header[0] != str(PET_BUFF_LIST_ROWS) or any(part != "" for part in header[1:]):
+        raise TableError("%s: count header is not the measured '%d' + 5 empty fields"
+                         % (PET_BUFF_LIST_SOURCE, PET_BUFF_LIST_ROWS))
+    rows = []
+    group_histogram = {}
+    value1_histogram = {}
+    value2_histogram = {}
+    flag_zero = 0
+    for index, line in enumerate(lines[1:]):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != PET_BUFF_LIST_SOURCE_FIELDS:
+            raise TableError("%s: data line %d has %d fields, expected %d"
+                             % (PET_BUFF_LIST_SOURCE, number, len(parts),
+                                PET_BUFF_LIST_SOURCE_FIELDS))
+        try:
+            values = tuple(int(part) for part in parts)
+        except ValueError:
+            raise TableError("%s: data line %d has a non-integer field: %r"
+                             % (PET_BUFF_LIST_SOURCE, number, parts))
+        rows.append(values)
+        group_histogram[values[2]] = group_histogram.get(values[2], 0) + 1
+        value1_histogram[values[3]] = value1_histogram.get(values[3], 0) + 1
+        value2_histogram[values[4]] = value2_histogram.get(values[4], 0) + 1
+        if values[5] == 0:
+            flag_zero += 1
+    entry_ids = [row[0] for row in rows]
+    if entry_ids != list(range(PET_BUFF_LIST_ENTRY_ID_MIN, PET_BUFF_LIST_ENTRY_ID_MAX + 1)):
+        raise TableError("%s: EntryId sequence is not the measured 1..564 consecutive ascending"
+                         % PET_BUFF_LIST_SOURCE)
+    if any(row[1] != row[0] for row in rows):
+        raise TableError("%s: EntryIdCopy is not equal to EntryId on every row"
+                         % PET_BUFF_LIST_SOURCE)
+    if group_histogram != PET_BUFF_LIST_GROUP_ID_HISTOGRAM:
+        raise TableError("%s: GroupId histogram %r != %r"
+                         % (PET_BUFF_LIST_SOURCE, sorted(group_histogram.items()),
+                            sorted(PET_BUFF_LIST_GROUP_ID_HISTOGRAM.items())))
+    if value1_histogram != PET_BUFF_LIST_VALUE1_HISTOGRAM:
+        raise TableError("%s: Value1 histogram %r != %r"
+                         % (PET_BUFF_LIST_SOURCE, sorted(value1_histogram.items()),
+                            sorted(PET_BUFF_LIST_VALUE1_HISTOGRAM.items())))
+    if value2_histogram != PET_BUFF_LIST_VALUE2_HISTOGRAM:
+        raise TableError("%s: Value2 histogram %r != %r"
+                         % (PET_BUFF_LIST_SOURCE, sorted(value2_histogram.items()),
+                            sorted(PET_BUFF_LIST_VALUE2_HISTOGRAM.items())))
+    if flag_zero != PET_BUFF_LIST_ROWS:
+        raise TableError("%s: %d zero Flag rows != %d"
+                         % (PET_BUFF_LIST_SOURCE, flag_zero, PET_BUFF_LIST_ROWS))
+    provenance = {
+        "source": PET_BUFF_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": PET_BUFF_LIST_ENCODING,
+        "source_lines": PET_BUFF_LIST_SOURCE_LINES,
+        "count_header_line": 1,
+        "count_header_value": PET_BUFF_LIST_ROWS,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+    }
+    stats = {
+        "group_id_histogram": dict((str(key), value)
+                                   for key, value in sorted(group_histogram.items())),
+        "value1_histogram": dict((str(key), value)
+                                 for key, value in sorted(value1_histogram.items())),
+        "value2_histogram": dict((str(key), value)
+                                 for key, value in sorted(value2_histogram.items())),
+        "flag_zero_rows": flag_zero,
+        "group_id_distinct": len(group_histogram),
+        "value1_distinct": len(value1_histogram),
+        "value2_distinct": len(value2_histogram),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -3935,6 +4114,75 @@ def render_item_reinforce_list_schema(item_reinforce_lists, provenance, csv_text
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_pet_buff_list_csv(pet_buff_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PET_BUFF_LIST_CSV_COLUMNS)
+    for entry_id, entry_id_copy, group_id, value1, value2, flag in pet_buff_lists:
+        # Row name is the decimal EntryId: LXJPetBuffList::FindByEntryId uses FName("1").
+        writer.writerow([str(entry_id), str(entry_id), str(entry_id_copy), str(group_id),
+                         str(value1), str(value2), str(flag)])
+    return stream.getvalue()
+
+
+def render_pet_buff_list_schema(pet_buff_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PET_BUFF_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    entry_ids = [row[0] for row in pet_buff_lists]
+    schema = {
+        "schema_version": 1,
+        "scope": "pet buff list rows from the fixed CN2025 client (LXJ-623)",
+        "asset_path": PET_BUFF_LIST_TABLE_PATH,
+        "csv": "Assets/Data/PetBuffList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PET_BUFF_LIST_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_fields": PET_BUFF_LIST_SOURCE_FIELDS,
+        "source_lines": PET_BUFF_LIST_SOURCE_LINES,
+        "count_header": {"line": 1, "value": str(PET_BUFF_LIST_ROWS), "empty_fields": 5},
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": PET_BUFF_LIST_ROWS},
+        "rows": len(pet_buff_lists),
+        "entry_id_min": min(entry_ids),
+        "entry_id_max": max(entry_ids),
+        "entry_id_copy_equals_entry_id_rows": len(pet_buff_lists),
+        "group_id_histogram": stats["group_id_histogram"],
+        "group_id_distinct": stats["group_id_distinct"],
+        "value1_histogram": stats["value1_histogram"],
+        "value1_distinct": stats["value1_distinct"],
+        "value2_histogram": stats["value2_histogram"],
+        "value2_distinct": stats["value2_distinct"],
+        "flag_zero_rows": stats["flag_zero_rows"],
+        "note": ("EntryId/EntryIdCopy/GroupId/Value1/Value2/Flag are the client's literal "
+                 "PetBuffList.bin 6 tab fields (strict UTF-8, line 1 is the count header 564 + "
+                 "5 empty fields, 564 data rows, row name = decimal EntryId); EntryId is "
+                 "1..564 unique ascending, EntryIdCopy equals EntryId on 564/564 rows, "
+                 "GroupId is 1..29,32,33 (31 distinct), Value1 is 3..100 (25 distinct, 100 on "
+                 "493 rows), Value2 is 2..140 (100 distinct) and Flag is 0 on 564/564 rows; "
+                 "the runtime meaning of the fields is NOT interpreted."),
+        "cross_reference": {
+            "note": ("small-integer scan only: every GroupId and Value1 value falls inside the "
+                     "SkillList SkillId domain and the MonsterList MonsterId domain (564/564 "
+                     "hits each), Value2 hits 364/564 SkillId and 512/564 MonsterId and 0/564 "
+                     "ItemList ItemId; coincidence only, no reference is proven"),
+            "skill_source": SKILL_SOURCE,
+            "monster_source": MONSTER_SOURCE,
+            "item_source": ITEM_SOURCE,
+            "group_id_in_skill_ids": len(pet_buff_lists),
+            "value1_in_skill_ids": len(pet_buff_lists),
+            "value1_in_monster_ids": len(pet_buff_lists),
+            "value2_in_skill_ids": 364,
+            "value2_in_monster_ids": 512,
+            "value2_in_item_ids": 0,
+        },
+        "fields": fields,
+        "not_interpreted": list(PET_BUFF_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3955,7 +4203,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     skill_option_list_schema_text, item_breaks, item_break_provenance,
                     item_break_csv_text, item_break_schema_text, item_reinforce_lists,
                     item_reinforce_list_provenance, item_reinforce_list_csv_text,
-                    item_reinforce_list_schema_text):
+                    item_reinforce_list_schema_text, pet_buff_lists,
+                    pet_buff_list_provenance, pet_buff_list_csv_text,
+                    pet_buff_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -3965,7 +4215,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
                   "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
-                  "reinforce list rows (LXJ-622) from the fixed CN2025 client"),
+                  "reinforce list rows (LXJ-622) and pet buff list rows (LXJ-623) from the "
+                  "fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -4259,6 +4510,32 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "any consumer are NOT proven and the table is not consumed by gameplay."),
             "provenance": item_reinforce_list_provenance,
         },
+        "pet_buff_list": {
+            "asset_path": PET_BUFF_LIST_TABLE_PATH,
+            "csv": "Assets/Data/PetBuffList.csv",
+            "csv_sha256": sha256_bytes(pet_buff_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/pet_buff_list_schema.json",
+            "schema_sha256": sha256_bytes(pet_buff_list_schema_text.encode("utf-8")),
+            "columns": list(PET_BUFF_LIST_CSV_COLUMNS),
+            "rows": len(pet_buff_lists),
+            "entry_id_min": min(row[0] for row in pet_buff_lists),
+            "entry_id_max": max(row[0] for row in pet_buff_lists),
+            "group_id_min": min(row[2] for row in pet_buff_lists),
+            "group_id_max": max(row[2] for row in pet_buff_lists),
+            "value1_min": min(row[3] for row in pet_buff_lists),
+            "value1_max": max(row[3] for row in pet_buff_lists),
+            "value2_min": min(row[4] for row in pet_buff_lists),
+            "value2_max": max(row[4] for row in pet_buff_lists),
+            "note": ("EntryId/EntryIdCopy/GroupId/Value1/Value2/Flag are the client's literal "
+                     "PetBuffList.bin 6 tab fields (strict UTF-8, 565 lines = count header 564 "
+                     "+ 5 empty fields then 564 data rows; row name = decimal EntryId); EntryId "
+                     "is 1..564 unique ascending, EntryIdCopy equals EntryId on all rows, "
+                     "GroupId has 31 distinct values 1..29,32,33, Value1 has 25 distinct values "
+                     "3..100, Value2 has 100 distinct values 2..140 and Flag is 0 on all rows; "
+                     "the column semantics and any consumer are NOT proven and the table is "
+                     "not consumed by gameplay."),
+            "provenance": pet_buff_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -4335,6 +4612,10 @@ def build_outputs():
     item_reinforce_list_schema_text = render_item_reinforce_list_schema(
         item_reinforce_lists, item_reinforce_list_provenance, item_reinforce_list_csv_text,
         item_reinforce_list_stats)
+    pet_buff_lists, pet_buff_list_provenance, pet_buff_list_stats = load_pet_buff_list()
+    pet_buff_list_csv_text = render_pet_buff_list_csv(pet_buff_lists)
+    pet_buff_list_schema_text = render_pet_buff_list_schema(
+        pet_buff_lists, pet_buff_list_provenance, pet_buff_list_csv_text, pet_buff_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -4356,7 +4637,9 @@ def build_outputs():
                                skill_option_list_schema_text, item_breaks, item_break_provenance,
                                item_break_csv_text, item_break_schema_text,
                                item_reinforce_lists, item_reinforce_list_provenance,
-                               item_reinforce_list_csv_text, item_reinforce_list_schema_text)
+                               item_reinforce_list_csv_text, item_reinforce_list_schema_text,
+                               pet_buff_lists, pet_buff_list_provenance, pet_buff_list_csv_text,
+                               pet_buff_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -4390,29 +4673,33 @@ def build_outputs():
         ITEM_BREAK_SCHEMA_PATH: item_break_schema_text,
         ITEM_REINFORCE_LIST_CSV: item_reinforce_list_csv_text,
         ITEM_REINFORCE_LIST_SCHEMA_PATH: item_reinforce_list_schema_text,
+        PET_BUFF_LIST_CSV: pet_buff_list_csv_text,
+        PET_BUFF_LIST_SCHEMA_PATH: pet_buff_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-            titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists, manifest)
+            titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
+            pet_buff_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                item_reinforce_lists):
+                item_reinforce_lists, pet_buff_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
-            "item_reinforce_list_rows=%d"
+            "item_reinforce_list_rows=%d pet_buff_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
-               len(skill_option_lists), len(item_breaks), len(item_reinforce_lists)))
+               len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
+               len(pet_buff_lists)))
 
 
 def write_outputs(outputs):
@@ -4426,7 +4713,7 @@ def write_outputs(outputs):
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
-                  item_breaks, item_reinforce_lists):
+                  item_breaks, item_reinforce_lists, pet_buff_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -4587,10 +4874,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         "Value2 %d distinct, item refs %d/%d" % (
             len(item_reinforce_lists), min(ir_ids), max(ir_ids), min(ir_codes), max(ir_codes),
             len(ir_value1), len(ir_value2), ir_hits, len(ir_ids)))
+    pb_ids = [row[0] for row in pet_buff_lists]
+    pb_groups = set(row[2] for row in pet_buff_lists)
+    pb_value1 = set(row[3] for row in pet_buff_lists)
+    pb_value2 = set(row[4] for row in pet_buff_lists)
+    pb_zero = sum(1 for row in pet_buff_lists if row[5] == 0)
+    log("PetBuffList : %d rows, EntryId %d..%d, GroupId %d distinct, Value1 %d distinct, "
+        "Value2 %d distinct, zero flag %d/%d" % (
+            len(pet_buff_lists), min(pb_ids), max(pb_ids), len(pb_groups), len(pb_value1),
+            len(pb_value2), pb_zero, len(pb_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists))
+                    item_reinforce_lists, pet_buff_lists))
     return 0
 
 
@@ -4976,30 +5272,56 @@ def import_item_reinforce_list_table():
     return 0
 
 
+def import_pet_buff_list_table():
+    struct = unreal.LXJPetBuffListRow.static_struct()
+    row_names, error = _fill_table(PET_BUFF_LIST_TABLE_NAME, PET_BUFF_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PET_BUFF_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PET_BUFF_LIST_TABLE_PATH, len(row_names), PET_BUFF_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "100", "390", "421", "564"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (PET_BUFF_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PET_BUFF_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
-     _manifest) = build_outputs()
+     pet_buff_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
-                             skill_option_lists, item_breaks, item_reinforce_lists)
+                             skill_option_lists, item_breaks, item_reinforce_lists,
+                             pet_buff_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
-                    item_reinforce_lists))
+                    item_reinforce_lists, pet_buff_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
-               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH))
+               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
+               PET_BUFF_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -5046,7 +5368,10 @@ def main(argv):
     code = import_item_break_table()
     if code:
         return code
-    return import_item_reinforce_list_table()
+    code = import_item_reinforce_list_table()
+    if code:
+        return code
+    return import_pet_buff_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
