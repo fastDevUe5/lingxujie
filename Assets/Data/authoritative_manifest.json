@@ -72,6 +72,37 @@
  },
  "exp_max": 5089088105,
  "exp_min": 12,
+ "guild_level": {
+  "asset_path": "/Game/Data/DT_GuildLevel",
+  "columns": [
+   "Name",
+   "EntryId",
+   "Value"
+  ],
+  "csv": "Assets/Data/GuildLevel.csv",
+  "csv_sha256": "137abece0c536d6227845b10ab2e52fab14124022c7565755c6f0903655b759a",
+  "entry_id_max": 4,
+  "entry_id_min": 1,
+  "note": "EntryId/Value are the client's literal GuildLevel.bin lines (strict UTF-8, 45 B -> 31 B, 4 rows, one bare decimal integer per line, no header or blank line, CRLF with no trailing newline; row name = decimal EntryId = 1-based line number since the source has no id column); values are 100000 / 300000 / 500000 / 1000000, 4 distinct strictly ascending; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 31,
+   "decoded_sha256": "20b2415432aad060ee821fdedd51968fcf10482b0fed7a7ea89df73172bccac5",
+   "encoding": "utf-8",
+   "field_separator": "none (one bare decimal integer per line)",
+   "line_ending": "CRLF",
+   "source": "Resource/GuildLevel.bin",
+   "source_lines": 4,
+   "source_sha256": "b88fc3af86e32a96135a7efefd15920a5674c623eb262f7257f6030500fac6b3",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 4,
+  "schema": "Assets/Data/guild_level_schema.json",
+  "schema_sha256": "65d1a397e7a3c64be3f6f76632497454541d2dedc78147d543b18b1652cca221",
+  "value_max": 1000000,
+  "value_min": 100000
+ },
  "guild_point_plus_time_list": {
   "asset_path": "/Game/Data/DT_GuildPointPlusTimeList",
   "columns": [

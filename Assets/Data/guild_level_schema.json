@@ -1,0 +1,88 @@
+{
+ "asset_path": "/Game/Data/DT_GuildLevel",
+ "cross_reference": {
+  "bytes_scanned": 674031328,
+  "files_scanned": 5141,
+  "hits": 0,
+  "note": "text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) for GuildLevel.bin returned 0 hits; the 3 hits for the bare string GuildLevel are only the GuildLevelUp UI dialog (cScriptManager.cpp, cWindowManager.cpp/.h: CGuildLevelUpDialog and Data/Interface/Windows/GuildLevelUp.bin), not a consumer of Resource/GuildLevel.bin"
+ },
+ "csv": "Assets/Data/GuildLevel.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "Value"
+ ],
+ "csv_sha256": "137abece0c536d6227845b10ab2e52fab14124022c7565755c6f0903655b759a",
+ "entry_id_max": 4,
+ "entry_id_min": 1,
+ "fields": {
+  "EntryId": {
+   "column": "line number (1-based, implicit; source has no id column)",
+   "evidence": "measured",
+   "note": "derived 1-based line number 1..4 used as the row key; meaning and unit NOT interpreted"
+  },
+  "Value": {
+   "column": "line field 0 (whole line)",
+   "evidence": "measured",
+   "note": "one bare canonical decimal integer per line (no separator); measured values 100000 / 300000 / 500000 / 1000000, 4 distinct strictly ascending; meaning and unit NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "each line is a single bare integer with no column separator; the 1-based line number is exposed as EntryId only as a row key, not as a source field",
+  "the runtime meaning of the 4 integers (100000..1000000) and any unit is not stated anywhere in the source; whether they are guild level thresholds is a hypothesis",
+  "no decompiled source or client binary reference to GuildLevel.bin was found (client and lunaref scan: GuildLevel.bin 0 hits; the 3 GuildLevel hits are only the GuildLevelUp UI dialog: cScriptManager.cpp / cWindowManager.cpp / cWindowManager.h CGuildLevelUpDialog and Data/Interface/Windows/GuildLevelUp.bin), so no consumer is wired to this table"
+ ],
+ "note": "EntryId and Value are the client's literal GuildLevel.bin lines (strict UTF-8, 45 B -> 31 B, 4 lines, one bare decimal integer per line, CRLF with no trailing newline, no header or blank line; EntryId = 1-based line number because the source has no id column, Value = the literal integer; values are 100000 / 300000 / 500000 / 1000000, 4 distinct strictly ascending; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "decoded_bytes": 31,
+  "decoded_sha256": "20b2415432aad060ee821fdedd51968fcf10482b0fed7a7ea89df73172bccac5",
+  "encoding": "utf-8",
+  "field_separator": "none (one bare decimal integer per line)",
+  "line_ending": "CRLF",
+  "source": "Resource/GuildLevel.bin",
+  "source_lines": 4,
+  "source_sha256": "b88fc3af86e32a96135a7efefd15920a5674c623eb262f7257f6030500fac6b3",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal EntryId",
+ "rows": 4,
+ "rows_detail": [
+  {
+   "entry_id": 1,
+   "row": "1",
+   "value": 100000
+  },
+  {
+   "entry_id": 2,
+   "row": "2",
+   "value": 300000
+  },
+  {
+   "entry_id": 3,
+   "row": "3",
+   "value": 500000
+  },
+  {
+   "entry_id": 4,
+   "row": "4",
+   "value": 1000000
+  }
+ ],
+ "schema_version": 1,
+ "scope": "guild level rows from the fixed CN2025 client (LXJ-629)",
+ "source_format": {
+  "data_lines": 4,
+  "encoding": "utf-8",
+  "field_separator": "none (one bare decimal integer per line)",
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true
+ },
+ "source_lines": 4,
+ "strictly_ascending": true,
+ "value_distinct": 4,
+ "value_max": 1000000,
+ "value_min": 100000
+}

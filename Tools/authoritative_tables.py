@@ -1365,6 +1365,35 @@ SKILL_AREA_LIST_NOT_INTERPRETED = (
     "to this table",
 )
 
+GUILD_LEVEL_SOURCE = "Resource/GuildLevel.bin"
+GUILD_LEVEL_ROWS = 4
+GUILD_LEVEL_SOURCE_LINES = 4
+GUILD_LEVEL_TABLE_NAME = "DT_GuildLevel"
+GUILD_LEVEL_TABLE_PATH = "%s/%s" % (TABLE_DIR, GUILD_LEVEL_TABLE_NAME)
+GUILD_LEVEL_CSV = os.path.join(DATA_DIR, "GuildLevel.csv")
+GUILD_LEVEL_SCHEMA_PATH = os.path.join(DATA_DIR, "guild_level_schema.json")
+GUILD_LEVEL_CSV_COLUMNS = ("Name", "EntryId", "Value")
+GUILD_LEVEL_ENCODING = "utf-8"
+GUILD_LEVEL_VALUES = (100000, 300000, 500000, 1000000)
+GUILD_LEVEL_FIELDS = (
+    ("EntryId", "line number (1-based, implicit; source has no id column)", "measured",
+     "derived 1-based line number 1..4 used as the row key; meaning and unit NOT interpreted"),
+    ("Value", "line field 0 (whole line)", "measured",
+     "one bare canonical decimal integer per line (no separator); measured values "
+     "100000 / 300000 / 500000 / 1000000, 4 distinct strictly ascending; meaning and unit "
+     "NOT interpreted"),
+)
+GUILD_LEVEL_NOT_INTERPRETED = (
+    "each line is a single bare integer with no column separator; the 1-based line number is "
+    "exposed as EntryId only as a row key, not as a source field",
+    "the runtime meaning of the 4 integers (100000..1000000) and any unit is not stated "
+    "anywhere in the source; whether they are guild level thresholds is a hypothesis",
+    "no decompiled source or client binary reference to GuildLevel.bin was found (client and "
+    "lunaref scan: GuildLevel.bin 0 hits; the 3 GuildLevel hits are only the GuildLevelUp UI "
+    "dialog: cScriptManager.cpp / cWindowManager.cpp / cWindowManager.h CGuildLevelUpDialog "
+    "and Data/Interface/Windows/GuildLevelUp.bin), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -4421,6 +4450,79 @@ def load_skill_area_list():
     return rows, provenance, stats
 
 
+def load_guild_level():
+    """Decode Resource/GuildLevel.bin (CMHFile 20040308 simple decode, strict UTF-8).
+
+    4 lines, each one bare canonical decimal integer (no separator), CRLF x 3, no trailing
+    newline, no header or blank line.  EntryId is the 1-based line number (the source has no id
+    column); Value is the literal integer.  Returns [(entry_id, value), ...] in source order
+    plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", GUILD_LEVEL_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (GUILD_LEVEL_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(GUILD_LEVEL_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (GUILD_LEVEL_SOURCE, GUILD_LEVEL_ENCODING, exc))
+    if text.encode(GUILD_LEVEL_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % GUILD_LEVEL_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % GUILD_LEVEL_SOURCE)
+    if text.count("\r\n") != GUILD_LEVEL_SOURCE_LINES - 1 or \
+            text.count("\n") != GUILD_LEVEL_SOURCE_LINES - 1 or \
+            text.count("\r") != GUILD_LEVEL_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % GUILD_LEVEL_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != GUILD_LEVEL_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (GUILD_LEVEL_SOURCE, len(lines), GUILD_LEVEL_SOURCE_LINES))
+    values = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        if line != line.strip() or " " in line or "\t" in line:
+            raise TableError("%s: line %d has whitespace or a separator: %r"
+                             % (GUILD_LEVEL_SOURCE, number, line))
+        if not _is_plain_integer_literal(line) or str(int(line)) != line:
+            raise TableError("%s: line %d is not a canonical integer literal: %r"
+                             % (GUILD_LEVEL_SOURCE, number, line))
+        values.append(int(line))
+    if tuple(values) != GUILD_LEVEL_VALUES:
+        raise TableError("%s: values %r != measured %r"
+                         % (GUILD_LEVEL_SOURCE, tuple(values), GUILD_LEVEL_VALUES))
+    if values != sorted(values) or len(set(values)) != GUILD_LEVEL_ROWS:
+        raise TableError("%s: values are not %d distinct ascending integers"
+                         % (GUILD_LEVEL_SOURCE, GUILD_LEVEL_ROWS))
+    rows = [(index + 1, value) for index, value in enumerate(values)]
+    provenance = {
+        "source": GUILD_LEVEL_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": GUILD_LEVEL_ENCODING,
+        "source_lines": GUILD_LEVEL_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "none (one bare decimal integer per line)",
+    }
+    stats = {
+        "entry_id_min": rows[0][0],
+        "entry_id_max": rows[-1][0],
+        "value_min": min(values),
+        "value_max": max(values),
+        "value_distinct": len(set(values)),
+        "strictly_ascending": all(values[i] < values[i + 1] for i in range(len(values) - 1)),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -5645,6 +5747,70 @@ def render_skill_area_list_schema(skill_area_lists, provenance, csv_text, stats)
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_guild_level_csv(guild_levels):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(GUILD_LEVEL_CSV_COLUMNS)
+    for row in guild_levels:
+        # Row name is the decimal EntryId (the source has no id column; 1-based line number):
+        # LXJGuildLevels::FindByEntryId uses FName("1").
+        writer.writerow([str(row[0]), str(row[0]), str(row[1])])
+    return stream.getvalue()
+
+
+def render_guild_level_schema(guild_levels, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in GUILD_LEVEL_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "guild level rows from the fixed CN2025 client (LXJ-629)",
+        "asset_path": GUILD_LEVEL_TABLE_PATH,
+        "csv": "Assets/Data/GuildLevel.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(GUILD_LEVEL_CSV_COLUMNS),
+        "row_name": "decimal EntryId",
+        "source_lines": GUILD_LEVEL_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": GUILD_LEVEL_ROWS,
+                          "encoding": GUILD_LEVEL_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "field_separator": "none (one bare decimal integer per line)"},
+        "rows": len(guild_levels),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "value_distinct": stats["value_distinct"],
+        "strictly_ascending": stats["strictly_ascending"],
+        "rows_detail": [
+            {"row": str(row[0]), "entry_id": row[0], "value": row[1]}
+            for row in guild_levels
+        ],
+        "note": ("EntryId and Value are the client's literal GuildLevel.bin lines (strict UTF-8, "
+                 "45 B -> 31 B, 4 lines, one bare decimal integer per line, CRLF with no trailing "
+                 "newline, no header or blank line; EntryId = 1-based line number because the "
+                 "source has no id column, Value = the literal integer; values are 100000 / "
+                 "300000 / 500000 / 1000000, 4 distinct strictly ascending; the column semantics "
+                 "and any consumer are NOT proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("text scan of the client tree and lunaref_utf8 (5141 files, 674031328 B) "
+                     "for GuildLevel.bin returned 0 hits; the 3 hits for the bare string "
+                     "GuildLevel are only the GuildLevelUp UI dialog (cScriptManager.cpp, "
+                     "cWindowManager.cpp/.h: CGuildLevelUpDialog and "
+                     "Data/Interface/Windows/GuildLevelUp.bin), not a consumer of "
+                     "Resource/GuildLevel.bin"),
+            "hits": 0,
+            "files_scanned": 5141,
+            "bytes_scanned": 674031328,
+        },
+        "fields": fields,
+        "not_interpreted": list(GUILD_LEVEL_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -5676,7 +5842,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     unique_item_option_provenance, unique_item_option_csv_text,
                     unique_item_option_schema_text, skill_area_lists,
                     skill_area_list_provenance, skill_area_list_csv_text,
-                    skill_area_list_schema_text):
+                    skill_area_list_schema_text, guild_levels, guild_level_provenance,
+                    guild_level_csv_text, guild_level_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -6124,6 +6291,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "table is not consumed by gameplay."),
             "provenance": skill_area_list_provenance,
         },
+        "guild_level": {
+            "asset_path": GUILD_LEVEL_TABLE_PATH,
+            "csv": "Assets/Data/GuildLevel.csv",
+            "csv_sha256": sha256_bytes(guild_level_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/guild_level_schema.json",
+            "schema_sha256": sha256_bytes(guild_level_schema_text.encode("utf-8")),
+            "columns": list(GUILD_LEVEL_CSV_COLUMNS),
+            "rows": len(guild_levels),
+            "entry_id_min": min(row[0] for row in guild_levels),
+            "entry_id_max": max(row[0] for row in guild_levels),
+            "value_min": min(row[1] for row in guild_levels),
+            "value_max": max(row[1] for row in guild_levels),
+            "note": ("EntryId/Value are the client's literal GuildLevel.bin lines (strict UTF-8, "
+                     "45 B -> 31 B, 4 rows, one bare decimal integer per line, no header or blank "
+                     "line, CRLF with no trailing newline; row name = decimal EntryId = 1-based "
+                     "line number since the source has no id column); values are 100000 / "
+                     "300000 / 500000 / 1000000, 4 distinct strictly ascending; the column "
+                     "semantics and any consumer are NOT proven and the table is not consumed by "
+                     "gameplay."),
+            "provenance": guild_level_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -6232,6 +6420,10 @@ def build_outputs():
     skill_area_list_schema_text = render_skill_area_list_schema(
         skill_area_lists, skill_area_list_provenance, skill_area_list_csv_text,
         skill_area_list_stats)
+    guild_levels, guild_level_provenance, guild_level_stats = load_guild_level()
+    guild_level_csv_text = render_guild_level_csv(guild_levels)
+    guild_level_schema_text = render_guild_level_schema(
+        guild_levels, guild_level_provenance, guild_level_csv_text, guild_level_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -6264,7 +6456,9 @@ def build_outputs():
                                unique_item_options, unique_item_option_provenance,
                                unique_item_option_csv_text, unique_item_option_schema_text,
                                skill_area_lists, skill_area_list_provenance,
-                               skill_area_list_csv_text, skill_area_list_schema_text)
+                               skill_area_list_csv_text, skill_area_list_schema_text,
+                               guild_levels, guild_level_provenance, guild_level_csv_text,
+                               guild_level_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -6310,20 +6504,22 @@ def build_outputs():
         UNIQUE_ITEM_OPTION_SCHEMA_PATH: unique_item_option_schema_text,
         SKILL_AREA_LIST_CSV: skill_area_list_csv_text,
         SKILL_AREA_LIST_SCHEMA_PATH: skill_area_list_schema_text,
+        GUILD_LEVEL_CSV: guild_level_csv_text,
+        GUILD_LEVEL_SCHEMA_PATH: guild_level_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
             titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
             pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-            unique_item_options, skill_area_lists, manifest)
+            unique_item_options, skill_area_lists, guild_levels, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                 titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                 item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                unique_item_mixes, unique_item_options, skill_area_lists):
+                unique_item_mixes, unique_item_options, skill_area_lists, guild_levels):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -6332,14 +6528,15 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
             "item_reinforce_list_rows=%d pet_buff_list_rows=%d guild_point_plus_time_list_rows=%d"
             " job_skill_rows=%d unique_item_mix_list_rows=%d unique_item_option_list_rows=%d"
-            " skill_area_list_rows=%d"
+            " skill_area_list_rows=%d guild_level_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
                len(skill_option_lists), len(item_breaks), len(item_reinforce_lists),
                len(pet_buff_lists), len(guild_point_plus_time_lists), len(jobskills),
-               len(unique_item_mixes), len(unique_item_options), len(skill_area_lists)))
+               len(unique_item_mixes), len(unique_item_options), len(skill_area_lists),
+               len(guild_levels)))
 
 
 def write_outputs(outputs):
@@ -6355,7 +6552,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
                   item_breaks, item_reinforce_lists, pet_buff_lists,
                   guild_point_plus_time_lists, jobskills, unique_item_mixes,
-                  unique_item_options, skill_area_lists):
+                  unique_item_options, skill_area_lists, guild_levels):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -6585,11 +6782,17 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         "(exact case %d/%d)" % (
             len(skill_area_lists), min(sa_ids), max(sa_ids), len(set(sa_paths)),
             sa_present, len(sa_paths), sa_exact, len(sa_paths)))
+    gl_ids = [row[0] for row in guild_levels]
+    gl_values = [row[1] for row in guild_levels]
+    log("GuildLevel : %d rows, EntryId %d..%d, Value %d..%d (%d distinct, ascending %s)" % (
+        len(guild_levels), min(gl_ids), max(gl_ids), min(gl_values), max(gl_values),
+        len(set(gl_values)),
+        all(gl_values[i] < gl_values[i + 1] for i in range(len(gl_values) - 1))))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                    unique_item_mixes, unique_item_options, skill_area_lists))
+                    unique_item_mixes, unique_item_options, skill_area_lists, guild_levels))
     return 0
 
 
@@ -7121,30 +7324,56 @@ def import_skill_area_list_table():
     return 0
 
 
+def import_guild_level_table():
+    struct = unreal.LXJGuildLevelRow.static_struct()
+    row_names, error = _fill_table(GUILD_LEVEL_TABLE_NAME, GUILD_LEVEL_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != GUILD_LEVEL_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (GUILD_LEVEL_TABLE_PATH, len(row_names), GUILD_LEVEL_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "2", "3", "4"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (GUILD_LEVEL_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (GUILD_LEVEL_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
      titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
      pet_buff_lists, guild_point_plus_time_lists, jobskills, unique_item_mixes,
-     unique_item_options, skill_area_lists, _manifest) = build_outputs()
+     unique_item_options, skill_area_lists, guild_levels, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
                              skill_option_lists, item_breaks, item_reinforce_lists,
                              pet_buff_lists, guild_point_plus_time_lists, jobskills,
-                             unique_item_mixes, unique_item_options, skill_area_lists)
+                             unique_item_mixes, unique_item_options, skill_area_lists,
+                             guild_levels)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
                     item_reinforce_lists, pet_buff_lists, guild_point_plus_time_lists,
-                    jobskills, unique_item_mixes, unique_item_options, skill_area_lists))
+                    jobskills, unique_item_mixes, unique_item_options, skill_area_lists,
+                    guild_levels))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-            "%s, %s, %s and %s"
+            "%s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
@@ -7152,7 +7381,7 @@ def main(argv):
                SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH,
                PET_BUFF_LIST_TABLE_PATH, GUILD_POINT_PLUS_TIME_TABLE_PATH, JOBSKILL_TABLE_PATH,
                UNIQUE_ITEM_MIX_TABLE_PATH, UNIQUE_ITEM_OPTION_TABLE_PATH,
-               SKILL_AREA_LIST_TABLE_PATH))
+               SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -7217,7 +7446,10 @@ def main(argv):
     code = import_unique_item_option_table()
     if code:
         return code
-    return import_skill_area_list_table()
+    code = import_skill_area_list_table()
+    if code:
+        return code
+    return import_guild_level_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
