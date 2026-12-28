@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: SkillOptionList.bin -> DT_SkillOptionList (27 rows x 21 fields: OptionId 1..27, Tier {1:9,2:18}, 9 (Tier,GroupId) groups x Level 1..3, OptionSkillId 10800..10826, 4 (Attr,Value) pairs tail-zero-padded; OptionSkillId in SkillList 13/27)",
+  "status": "done",
+  "phase": "data_tables: SkillOptionList.bin -> DT_SkillOptionList (27 rows x 21 fields; OptionId 1..27, Tier {1:9,2:18}, 9 (Tier,GroupId) groups x Level 1..3; OptionSkillId 10800..10826, 13/27 in SkillList; (Attr,Value) pairs full 9 rows + 3-pair 18 rows)",
   "last_completed": {
-    "id": "LXJ-619",
-    "file": "Docs/tasks/LXJ-619-titan-parts-kind.md",
-    "commit": "972c7a9",
-    "summary": "接入第十三张权威表 Resource/TitanPartsKind.bin（CMHFile base 20040308 simple，源 1392 B -> 解码 1378 B，严格 UTF-8，92 行 × 3 字段）-> Assets/Data/TitanPartsKind.csv（1871 B）+ titan_parts_kind_schema.json（4981 B：3 列证据 + 92 行明细 + kind 直方图 + 20 分组明细 + 交叉证据 + not_interpreted）+ /Game/Data/DT_TitanPartsKind（92 行，FLXJTitanPartsKindRow：int32 ItemId/Kind/UpgradeRootId，行名 = 十进制 ItemId）；新增只读 LXJTitanPartsKind::All()（按 ItemId 升序 92 条）/FindByItemId(int32)/FindByUpgradeRootId(int32)；ItemId 92 个互异升序 60001..64079（60001..60012 + 64000..64079 连续），92/92 命中 ItemList.bin；Kind 0..3 各 23 行；UpgradeRootId 20 个不同值 55916..64412 == TitanUpgradeInfo.bin 的 20 个链根且 92/92 为 UpgradeId，其中 24 行/4 个不同 id 命中 ItemList；按根分组 20 组 = 17×4 + 3×8（8 行组 55916/64362/64365），组内 Kind 依次 0,1,2,3；ItemId ∩ UpgradeRootId = ∅；无消费方源码（lunaref/二进制扫描 0 命中），Kind 语义与业务关系未证、不接玩法；未改原型玩法数值/关卡/HUD；测试 49/49（新增 LingXuJie.TitanPartsKind.Table/.Reader）。",
-    "verified": "py Tools/authoritative_tables.py --check -> TitanPartsKind : 92 rows, ItemId 60001..64079, kinds 0..3 (23/23/23/23 each), roots 20 (3x8 + 17x4), item hits 92/92；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92；bash Tools/build_all.sh --skip-level -> Result: Succeeded（19:57:31）；editor restart 首次 19:57:40 启动崩溃（Core.dll 0xc0000005），第二次 19:58:30 MCP listening + SetupLayout applied + CHECK: healthy；bash Tools/uepy.sh Tools/authoritative_tables.py -> 13 条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_TitanPartsKind rows=92）；bash Tools/run_tests.sh -> completed=49 failed=0 ALL TESTS PASSED；log_scan RESULT: 0 / audit_tooling clean / audit_data 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-620",
     "file": "Docs/tasks/LXJ-620-skill-option-list.md",
-    "objective": "把 client/Resource/SkillOptionList.bin（27 行 × 21 列，严格 UTF-8，OptionId 1..27，OptionSkillId 10800..10826，4 对 (Attr,Value) 尾部零填充）解码冻结为 Assets/Data/SkillOptionList.csv + skill_option_list_schema.json，导入 /Game/Data/DT_SkillOptionList（FLXJSkillOptionRow），新增只读 LXJSkillOptions::All/FindByOptionId/FindByOptionSkillId 与两条自动化测试；不接玩法、不重烤 Shipping。"
+    "commit": "5e47e16",
+    "summary": "接入第十四张权威表 Resource/SkillOptionList.bin（CMHFile base 20040308 simple，源 1594 B -> 解码 1580 B 严格 UTF-8，27 行 x 21 个 tab 字段，CRLF）-> Assets/Data/SkillOptionList.csv（1294 B，14 列，行名 = OptionId）+ skill_option_list_schema.json（7154 B：逐列证据 + 27 行明细 + 9 组分组 + provenance.cross_reference）+ /Game/Data/DT_SkillOptionList（27 行，FLXJSkillOptionRow：int32 OptionId/Tier/GroupId/Level/OptionSkillId/Attr1..4，float Value1..4）；新增只读 LXJSkillOptions::All()（按 OptionId 升序 27 条）/FindByOptionId(int32)/FindByOptionSkillId(int32)；OptionId 1..27 连续互异；Tier {1:9, 2:18}；9 组 (Tier,GroupId) = 1:{1,3,4} + 2:{3,11,12,13,14,15} 每组 Level 1..3；OptionSkillId 10800..10826 互异、13/27 命中 DT_Skill（SkillList 第 149 列 800..812 <-> 10800..10812）；(Attr,Value) 4 对尾零填充：完整 4 对 9 行（OptionId 1,2,3,13..18）、3 对 18 行；无消费方源码（lunaref/client 二进制扫描 0 命中），Tier/GroupId/Level/Attr/Value/OptionSkillId 语义未证、不接玩法；未改原型玩法数值/关卡/HUD；测试 51/51（新增 LingXuJie.SkillOptionList.Table/.Reader）。",
+    "verified": "py Tools/authoritative_tables.py -> SkillOptionList : 27 rows, OptionId 1..27, Tier {1:9, 2:18}, groups 9, pairs 9/18, attr hits 12/12/6/3/6/12/12/3/12/12, OptionSkillId in SkillList 13/27；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27；bash Tools/build_all.sh --skip-level -> Result: Succeeded（20:08:19）；EditorGuard -Action restart 20:08:23 -> MCP 20:08:39 listening + SetupLayout applied；bash Tools/uepy.sh Tools/authoritative_tables.py -> 14 条 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_SkillOptionList rows=27）；首轮 run_tests.sh completed=41 failed=0 但 tests.log 有 SparseArray.h:98 Assertion failed（测试分组桶数组 6 -> 8），修复后 bash Tools/run_tests.sh -> completed=51 failed=0 ALL TESTS PASSED（20:11:47），SkillOptionList.Table/.Reader Result={Success}；retro L171 已加（enforced/measured）；audit_data 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / log_scan RESULT: 0 / audit_tooling clean / PREFLIGHT: ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：Jobskill.bin（13 行 × 14 列）、SkillAreaList.bin（3 行 .bsad 路径，文件均存在）、GuildLevel.bin（4 行）、GuildPointPlustimeList.bin（6 行）、TitanBreakList.bin（1 行）"
+      "reason": "其余已解码小表按证据等级逐张评估：Jobskill.bin（13 行 x 14 列）、SkillAreaList.bin（3 行 .bsad 路径，文件均存在）、GuildLevel.bin（4 行）、GuildPointPlustimeList.bin（6 行）、TitanBreakList.bin（1 行）"
     },
     {
       "scope": "data_tables",
-      "reason": "消费方证据缺口：SkillOptionList 的 Tier/GroupId/Level 业务含义、Attr 码与 Value 单位、OptionSkillId 10800..10826 与 SkillList 的关系；TitanPartsKind 的 Kind 0..3 含义；TitanUpgradeInfo 的升级方向/成本单位；DealCashItem_N 的 pos 布局与限购语义；skillTree 韩文树名含义——均未证，需要读取方证据"
+      "reason": "消费方证据缺口：TitanRule/TitanPartsKind/DealCashItem_N/skillTree/Item_RareOptionInfo/SkillOptionList 的字段语义与业务关系均未证（lunaref 与二进制扫描 0 命中），需要读取方证据或研究区新发现"
     },
     {
       "scope": "data_tables",
@@ -31,13 +27,13 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把十四张 DT_* 表接到原型玩法需另开卡并先立证据"
+      "reason": "把十四张 DT_* 表接到原型玩法需另开卡并先立证据；本轮只做只读访问层"
     },
     {
       "scope": "verification",
-      "reason": "关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++，未重烤；且编辑器 19:57:40 出现过一次启动期 Core.dll APPCRASH，无新崩溃目录，重烤前值得观察）"
+      "reason": "关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++，未重烤、未跑 PIE）"
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（19:58:30 重启，MCP 就绪，SetupLayout 已套用，CHECK: healthy）；重启限流 3 次/60 分钟（最近 close 19:57:13，下一窗口 20:57:13）；本轮做 LXJ-620（SkillOptionList.bin -> DT_SkillOptionList），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（20:10:28 重启，MCP 20:10:45 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近 close 20:10:22）；本轮只做权威表数据层（SkillOptionList.bin -> DT_SkillOptionList），未改原型玩法数值/关卡/HUD，未重烤 Shipping"
 }

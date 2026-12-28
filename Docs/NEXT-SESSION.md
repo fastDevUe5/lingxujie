@@ -19994,3 +19994,61 @@ py Tools/preflight.py                          # PREFLIGHT: ready
   `SkillAreaList.bin`（3 行 `.bsad` 路径，文件均存在）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`（6 行），
   逐张先用探针确认解码、列语义证据等级与交叉引用，再按本流程落表。
 - 本轮重启限流：最近 close 记录 19:57:14（LXJ-619 类布局）；编辑器当前运行中（pid 由 19:58:30 重启拉起）。
+
+## 662. LXJ-620 完成：SkillOptionList.bin -> DT_SkillOptionList（27 行；Tier 1:9/2:18；9 组 x Level 1..3；OptionSkillId 10800..10826；测试 51/51）（2026-12-28）
+
+**做到哪 / 跑通什么**
+
+- 权威表第十四张：固定 CN2025 客户端 `client/Resource/SkillOptionList.bin`（CMHFile base `20040308`，simple，源 1594 B
+  sha256 `817ced1f3e2badf6d8aa241852fd45e9d6e22bbc488d66c67c14e1ae72c61a55`，解码 1580 B
+  sha256 `0ac773f3…`（见 `Docs/reports/LXJ-620-skill-option-list.md`），严格 UTF-8，27 行 × 21 个 tab 字段，CRLF，无尾换行）。
+- 解码断言（loader 内置，全部 `measured`）：`OptionId` 1..27 连续互异（行名 = OptionId）；`Tier` ∈ {1,2}（9/18 行）；
+  `(Tier,GroupId)` 9 组（Tier 1: GroupId 1,3,4；Tier 2: GroupId 3,11,12,13,14,15），每组 `Level` 1..3 各一行；
+  `OptionSkillId` 27 个互异 10800..10826；4 个 `(Attr, Value)` 对尾部零填充：完整 4 对 9 行（OptionId 1,2,3,13..18）、
+  3 对 18 行；`Attr` 10 个不同码（1,2,3,5,6,7,8,9,10 等），`Value` 含负数与小数。
+- 冻结产物：`Assets/Data/SkillOptionList.csv`（1294 B，14 列，行名 = OptionId）、
+  `Assets/Data/skill_option_list_schema.json`（7154 B：每列证据 + 27 行全量 + 9 组分组 + `group_histogram` +
+  `provenance.cross_reference`：`DT_Skill` 有 13/27 个 `OptionSkillId` 命中，`SkillList.bin` 第 149 列
+  800..812 ↔ 10800..10812）、`Assets/Data/authoritative_manifest.json` 增加 `skill_option_list` 段。
+- 官方资产：`/Game/Data/DT_SkillOptionList`（`UDataTable`，行结构 `FLXJSkillOptionRow : FTableRowBase`：
+  `OptionId/Tier/GroupId/Level/OptionSkillId/Attr1..4/Value1..4`）→ 导入命令打印
+  `AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_SkillOptionList rows=27`。
+- 只读 C++：`LXJSkillOptions::All()`（按 OptionId 升序 27 条）、`FindByOptionId(int32)`、
+  `FindByOptionSkillId(int32)`；缺表只报一次 `LogTemp Error` 不崩溃；无消费方源码命中
+  （`lunaref_utf8`/client 可执行文件扫描 `SkillOptionList`/`SkillOption`/`OptionList` 0 命中），
+  Tier/GroupId/Level、Attr 码、Value 单位与 OptionSkillId 语义均为 `not_interpreted`，**未接任何玩法数值/HUD/关卡**。
+
+**怎么验证的（可复制命令 + 期望输出）**
+
+- `py Tools/authoritative_tables.py` → `SkillOptionList : 27 rows, OptionId 1..27, Tier {1:9, 2:18}, groups 9, pairs 9/18, attr hits 12/12/6/3/6/12/12/3/12/12, OptionSkillId in SkillList 13/27` 与
+  `AUTHORITATIVE_TABLES: PASS … skill_option_list_rows=27`。
+- `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（20:08:19，close 20:08:05 → 编译 → restart 20:08:23 → SetupLayout）。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 14 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_SkillOptionList rows=27`）。
+- `bash Tools/run_tests.sh` → `completed=51 failed=0` / `ALL TESTS PASSED`（20:11:47；新增 `LingXuJie.SkillOptionList.Table` 与 `.Reader`，均 `Result={Success}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；
+  `py Tools/audit_data.py` → `outputs 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；
+  `py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+**偏差 / 返工（已记录教训 L171）**
+
+- 第一次 `bash Tools/run_tests.sh`（20:09:52）输出 `completed=41 failed=0` 且打印 `ALL TESTS PASSED`，但 `Saved/Logs/tests.log`
+  里 `LingXuJie.SkillOptionList.Table` 没有跑完：`Assertion failed: Index >= 0 … SparseArray.h:98`，callstack 指向
+  `LXJSkillOptionListTests.cpp:128`。原因：测试用长度 6 的分组桶数组，按 `GroupId` 映射下标到 0..7 越界。
+- 修复：桶数组宽度 6→8、`ExpectedGroupSize[8] = {3,6,3,3,3,3,3,3}`、补 GroupId 14/15 断言；重新 close → build → restart → SetupLayout →
+  `run_tests.sh` → `completed=51 failed=0`，`grep -c 'Result={Fail'` = 0。
+- 教训 L171（workflow，`measured`/`enforced`）：`run_tests.sh` 的 `ALL TESTS PASSED` 不证明没有硬崩，收尾必须核对
+  `completed == 全部测试数` 且 `tests.log` 无 `Assertion failed`/`appError called`/`Critical error`。
+
+**盲区 / 边界**
+
+- 没有找到读取 `SkillOptionList.bin` 的客户端源码；`Tier`/`GroupId`/`Level`/`Attr`/`Value`/`OptionSkillId` 的业务语义未证，
+  只在 schema 的 `not_interpreted` 台账里；不把它接进任何技能数值或界面。
+- 本轮只增数据层与 C++ 只读访问；未改原型玩法、关卡、HUD；未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 重启限流：最近 60 分钟 3 次 close（19:57:13 / 20:08:05 / 20:10:22）；编辑器 20:10:28 重启，MCP 20:10:45 就绪，SetupLayout 已套用。
+
+**下一步**
+
+- 其余已解码小表按证据等级逐张评估：`Jobskill.bin`（13 行 × 14 列）、`SkillAreaList.bin`（3 行 `.bsad` 路径，文件均存在）、
+  `GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`（6 行）、`TitanBreakList.bin`（1 行）。
+- 消费方证据缺口仍然存在（TitanRule/TitanPartsKind/DealCashItem_N/skillTree/SkillOptionList 的语义都未证）；
+  35 个 base `15042016` 的 BIN 仍 blocked。
