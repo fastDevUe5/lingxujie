@@ -2378,5 +2378,19 @@
     "evidence_level": "reproduced",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L171",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "run_tests.sh 打印 ALL TESTS PASSED 后仍要核对 tests.log 无硬崩与 completed 计数",
+    "evidence": "LXJ-620 第一次 run_tests.sh 输出 completed=41 failed=0 ALL TESTS PASSED，但 Saved/Logs/tests.log 在 LingXuJie.SkillOptionList.Table 处出现 Assertion failed: Index >= 0 [SparseArray.h:98] + appError called + Callstack FLXJSkillOptionListTableTest::RunTest() LXJSkillOptionListTests.cpp:128；原因是测试用长度 6 的 TSet 数组按 GroupId（8 个值 1/3/4/11..15）映射下标越界；改成 [8] 重编译后 completed=51 failed=0 且两条 SkillOptionList 测试 Result={Success}",
+    "rule": "run_tests.sh 打印 ALL TESTS PASSED 不证明没有硬崩：硬崩会让未完成测试不计入 completed；收尾必须核对 completed 等于全部测试数且 Saved/Logs/tests.log 无 Assertion failed/appError called/Critical error，并确认新加的每条测试都有 Test Completed Result={Success}",
+    "check": "grep -c 'Assertion failed|appError called|Critical error' Saved/Logs/tests.log -> 0",
+    "repro": "bash Tools/run_tests.sh -> completed=51 failed=0",
+    "second_check": "grep -c 'Test Completed' Saved/Logs/tests.log 等于输出里的 completed（51）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

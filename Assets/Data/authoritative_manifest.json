@@ -346,7 +346,119 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618) and titan part kinds (LXJ-619) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620) from the fixed CN2025 client",
+ "skill_option_list": {
+  "asset_path": "/Game/Data/DT_SkillOptionList",
+  "columns": [
+   "Name",
+   "OptionId",
+   "Tier",
+   "GroupId",
+   "Level",
+   "OptionSkillId",
+   "Attr1",
+   "Value1",
+   "Attr2",
+   "Value2",
+   "Attr3",
+   "Value3",
+   "Attr4",
+   "Value4"
+  ],
+  "csv": "Assets/Data/SkillOptionList.csv",
+  "csv_sha256": "976a98e6f98d590c1f71c4388db3bf27b6e8f4eab786ef98ec96b77c4001c1a6",
+  "groups": 9,
+  "note": "OptionId/Tier/GroupId/Level/OptionSkillId and the 4 (Attr, Value) pairs are the client's literal SkillOptionList.bin 21 tab fields (strict UTF-8, 27 rows, no header; row name = decimal OptionId); OptionId 1..27 and OptionSkillId 10800..10826 are consecutive; (Tier, GroupId) has 9 groups of 3 rows with Level 1,2,3; zero pairs are strictly at the tail; Attr codes 1..10 on 90 non-zero pairs; OptionSkillId 10800..10812 are also SkillList SkillId rows and SkillList column 149 references them from SkillId 800..812; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "option_id_max": 27,
+  "option_id_min": 1,
+  "option_skill_id_max": 10826,
+  "option_skill_id_min": 10800,
+  "provenance": {
+   "cross_reference": {
+    "option_skill_ids_that_are_skill_list_rows": [
+     10800,
+     10801,
+     10802,
+     10803,
+     10804,
+     10805,
+     10806,
+     10807,
+     10808,
+     10809,
+     10810,
+     10811,
+     10812
+    ],
+    "skill_list_reference_column": 149,
+    "skill_list_reference_rows": [
+     [
+      800,
+      10800
+     ],
+     [
+      801,
+      10801
+     ],
+     [
+      802,
+      10802
+     ],
+     [
+      803,
+      10803
+     ],
+     [
+      804,
+      10804
+     ],
+     [
+      805,
+      10805
+     ],
+     [
+      806,
+      10806
+     ],
+     [
+      807,
+      10807
+     ],
+     [
+      808,
+      10808
+     ],
+     [
+      809,
+      10809
+     ],
+     [
+      810,
+      10810
+     ],
+     [
+      811,
+      10811
+     ],
+     [
+      812,
+      10812
+     ]
+    ],
+    "skill_source": "Resource/SkillList.bin",
+    "skill_source_sha256": "706c6e79b4435c96df18ca3ad54dfae27b250408e5317634ae68b3b5ef1c9c0c"
+   },
+   "decoded_bytes": 1580,
+   "decoded_sha256": "0ac773f3de36a199866a8dfe728de4089049446cf6ef8be3afc07dba55c197fc",
+   "encoding": "utf-8",
+   "source": "Resource/SkillOptionList.bin",
+   "source_sha256": "817ced1f3e2badf6d8aa241852fd45e9d6e22bbc488d66c67c14e1ae72c61a55",
+   "version_base": 20040308
+  },
+  "rows": 27,
+  "schema": "Assets/Data/skill_option_list_schema.json",
+  "schema_sha256": "f1f1e5a76132b19daa50ebab445bf458a586a5890eee952367be216102ccfb80"
+ },
  "skill_tree": {
   "asset_path": "/Game/Data/DT_SkillTree",
   "columns": [

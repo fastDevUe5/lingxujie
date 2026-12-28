@@ -718,6 +718,78 @@ TITAN_PARTS_KIND_NOT_INTERPRETED = (
     "the 24/92 rows whose UpgradeRootId does resolve are kept as literal references",
 )
 
+# --- LXJ-620: SkillOptionList (fixed CN2025 client, strict UTF-8, 27 rows x 21 tab fields) -----
+# Each line has 21 tab fields, no header: OptionId, Tier, GroupId, Level, OptionSkillId followed by
+# 4 (Attr, Value) pairs with unused pairs zero-padded at the tail.  OptionId is 1..27 consecutive;
+# OptionSkillId is 10800..10826 consecutive (10800..10812 are also SkillList SkillId rows and
+# SkillList column 149 references them from SkillId 800..812).  (Tier, GroupId, Level) has 27
+# distinct triples: 9 groups of 3 rows with Level 1,2,3.  Attr codes are 1..10; values are decimal
+# literals.  No decompiled consumer or client executable reference was found (lunaref / client
+# binary scan: 0 hits), so the columns are literal and NOT interpreted.
+SKILL_OPTION_SOURCE = "Resource/SkillOptionList.bin"
+SKILL_OPTION_ROWS = 27
+SKILL_OPTION_SOURCE_FIELDS = 21
+SKILL_OPTION_TABLE_NAME = "DT_SkillOptionList"
+SKILL_OPTION_TABLE_PATH = "%s/%s" % (TABLE_DIR, SKILL_OPTION_TABLE_NAME)
+SKILL_OPTION_CSV = os.path.join(DATA_DIR, "SkillOptionList.csv")
+SKILL_OPTION_SCHEMA_PATH = os.path.join(DATA_DIR, "skill_option_list_schema.json")
+# Must match FLXJSkillOptionRow in Source/LingXuJie/LXJSkillOptionTable.h.  "Name" is the
+# row-name column: the decimal OptionId (e.g. 1).
+SKILL_OPTION_CSV_COLUMNS = ("Name", "OptionId", "Tier", "GroupId", "Level", "OptionSkillId",
+                            "Attr1", "Value1", "Attr2", "Value2", "Attr3", "Value3",
+                            "Attr4", "Value4")
+SKILL_OPTION_ENCODING = "utf-8"
+SKILL_OPTION_OPTION_ID_MIN = 1
+SKILL_OPTION_OPTION_ID_MAX = 27
+SKILL_OPTION_OPTION_SKILL_ID_MIN = 10800
+SKILL_OPTION_OPTION_SKILL_ID_MAX = 10826
+SKILL_OPTION_TIER_HISTOGRAM = {1: 9, 2: 18}
+SKILL_OPTION_GROUP_HISTOGRAM = {1: 3, 3: 6, 4: 3, 11: 3, 12: 3, 13: 3, 14: 3, 15: 3}
+SKILL_OPTION_LEVEL_HISTOGRAM = {1: 9, 2: 9, 3: 9}
+SKILL_OPTION_TIER_GROUPS = {1: (1, 3, 4), 2: (3, 11, 12, 13, 14, 15)}
+SKILL_OPTION_GROUP_SIZE = 3
+SKILL_OPTION_FULL_PAIR_OPTION_IDS = (1, 2, 3, 13, 14, 15, 16, 17, 18)
+SKILL_OPTION_PAIR_COUNT_HISTOGRAM = {3: 18, 4: 9}
+SKILL_OPTION_ATTR_HISTOGRAM = {1: 12, 2: 12, 3: 6, 4: 3, 5: 6, 6: 12, 7: 12, 8: 3,
+                               9: 12, 10: 12}
+SKILL_OPTION_ATTR_CODES = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+SKILL_OPTION_SKILL_LIST_COLUMN = 149
+SKILL_OPTION_SKILL_LIST_REF_ROWS = tuple(range(800, 813))
+SKILL_OPTION_SKILL_ID_HITS = tuple(range(10800, 10813))
+SKILL_OPTION_FIELDS = (
+    ("OptionId", "line field 0", "measured",
+     "unique primary key, 27 rows, 1..27 consecutive and ascending in source; row name"),
+    ("Tier", "line field 1", "measured",
+     "1 on 9 rows, 2 on 18 rows; Tier 1 groups {1,3,4}, Tier 2 groups {3,11,12,13,14,15}"),
+    ("GroupId", "line field 2", "measured",
+     "8 distinct ids 1,3,4,11..15; histogram {1:3, 3:6, 4:3, 11:3, 12:3, 13:3, 14:3, 15:3}; "
+     "(Tier, GroupId) has 9 groups of 3 rows each"),
+    ("Level", "line field 3", "measured",
+     "1,2,3 on 9 rows each; inside every (Tier, GroupId) group the 3 rows read Level 1,2,3; "
+     "(Tier, GroupId, Level) has 27 distinct triples"),
+    ("OptionSkillId", "line field 4", "measured",
+     "10800..10826 consecutive and ascending in source; 13/27 (10800..10812) are also SkillList "
+     "SkillId rows; SkillList column 149 references 10800..10812 from SkillId 800..812 "
+     "(13 rows); 10813..10826 are not referenced by SkillList"),
+    ("Attr1..4", "line fields 5,7,9,11", "measured",
+     "4 non-zero pairs on 9 rows (OptionId 1,2,3,13..18) and 3 pairs on 18 rows; zero pairs "
+     "(0/0) are strictly at the tail; Attr codes are 1..10 with histogram "
+     "{1:12, 2:12, 3:6, 4:3, 5:6, 6:12, 7:12, 8:3, 9:12, 10:12}"),
+    ("Value1..4", "line fields 6,8,10,12", "measured",
+     "decimal literals carried as source text; both integers (100, -50, 1000) and decimals "
+     "(0.03, -0.02, 0.1, -150) occur; 0 marks an unused pair; the unit is unknown"),
+)
+SKILL_OPTION_NOT_INTERPRETED = (
+    "the runtime meaning of Tier, GroupId and Level is not stated in the source",
+    "the meaning of Attr codes 1..10 and the unit of Value (percent, points, seconds?) are not "
+    "stated in the source",
+    "the relationship between OptionSkillId (10800..10826) and the SkillList rows they name is "
+    "not stated; only 13 of 27 OptionSkillId values exist as SkillList SkillId rows and "
+    "SkillList column 149 references exactly those 13 from SkillId 800..812",
+    "no decompiled source or client binary reference to SkillOptionList was found (lunaref scan "
+    "and client executable scan: 0 hits), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -2425,6 +2497,231 @@ def load_titan_parts_kind(item_names):
     return rows, provenance, stats
 
 
+def load_skill_option_list(skill_ids):
+    """Decode Resource/SkillOptionList.bin (CMHFile 20040308 simple, strict UTF-8, 27 lines).
+
+    Each line has 21 tab fields: OptionId, Tier, GroupId, Level, OptionSkillId and 4 (Attr,
+    Value) pairs with unused pairs zero-padded at the tail.  Returns [(option_id, tier,
+    group_id, level, option_skill_id, attr1, value1, attr2, value2, attr3, value3, attr4,
+    value4), ...] in source order plus provenance and stats.  Value literals are carried as
+    source text ("0.03", "-50", ...) so CSV/DataTable keep the exact literal.  skill_ids is the
+    SkillList SkillId set; SkillList is also re-read to measure its column-149 references.
+    """
+    path = os.path.join(STUDY, "client", SKILL_OPTION_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (SKILL_OPTION_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(SKILL_OPTION_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (SKILL_OPTION_SOURCE, SKILL_OPTION_ENCODING, exc))
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % SKILL_OPTION_SOURCE)
+    lines = text.splitlines()
+    if len(lines) != SKILL_OPTION_ROWS:
+        raise TableError("%s: %d lines != %d"
+                         % (SKILL_OPTION_SOURCE, len(lines), SKILL_OPTION_ROWS))
+    rows = []
+    attr_histogram = {}
+    pair_count_histogram = {}
+    tier_histogram = {}
+    group_histogram = {}
+    level_histogram = {}
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != SKILL_OPTION_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (SKILL_OPTION_SOURCE, number, len(parts),
+                                SKILL_OPTION_SOURCE_FIELDS))
+        try:
+            option_id = int(parts[0])
+            tier = int(parts[1])
+            group_id = int(parts[2])
+            level = int(parts[3])
+            option_skill_id = int(parts[4])
+        except ValueError:
+            raise TableError("%s: line %d has a non-integer id field"
+                             % (SKILL_OPTION_SOURCE, number))
+        pairs = []
+        for slot in range(4):
+            attr_text = parts[5 + slot * 2]
+            value_text = parts[6 + slot * 2]
+            try:
+                attr = int(attr_text)
+                float(value_text)
+            except ValueError:
+                raise TableError("%s: line %d pair %d (%r, %r) is not numeric"
+                                 % (SKILL_OPTION_SOURCE, number, slot + 1,
+                                    attr_text, value_text))
+            if not value_text or any(ch not in "-.0123456789" for ch in value_text):
+                raise TableError("%s: line %d pair %d value %r is not a plain decimal literal"
+                                 % (SKILL_OPTION_SOURCE, number, slot + 1, value_text))
+            if attr == 0:
+                if value_text != "0":
+                    raise TableError("%s: line %d pair %d has Attr 0 but Value %r"
+                                     % (SKILL_OPTION_SOURCE, number, slot + 1, value_text))
+            else:
+                if attr not in SKILL_OPTION_ATTR_CODES:
+                    raise TableError("%s: line %d pair %d Attr %d is outside the measured codes"
+                                     % (SKILL_OPTION_SOURCE, number, slot + 1, attr))
+                if value_text == "0":
+                    raise TableError("%s: line %d pair %d has non-zero Attr %d but Value 0"
+                                     % (SKILL_OPTION_SOURCE, number, slot + 1, attr))
+            pairs.append((attr, value_text))
+        non_zero = [pair for pair in pairs if pair[0] != 0]
+        if pairs[:len(non_zero)] != non_zero:
+            raise TableError("%s: line %d has a non-zero pair after a zero pair"
+                             % (SKILL_OPTION_SOURCE, number))
+        pair_count_histogram[len(non_zero)] = pair_count_histogram.get(len(non_zero), 0) + 1
+        for attr, _value in non_zero:
+            attr_histogram[attr] = attr_histogram.get(attr, 0) + 1
+        tier_histogram[tier] = tier_histogram.get(tier, 0) + 1
+        group_histogram[group_id] = group_histogram.get(group_id, 0) + 1
+        level_histogram[level] = level_histogram.get(level, 0) + 1
+        rows.append((option_id, tier, group_id, level, option_skill_id,
+                     pairs[0][0], pairs[0][1], pairs[1][0], pairs[1][1],
+                     pairs[2][0], pairs[2][1], pairs[3][0], pairs[3][1]))
+    option_ids = [row[0] for row in rows]
+    if option_ids != list(range(SKILL_OPTION_OPTION_ID_MIN,
+                                SKILL_OPTION_OPTION_ID_MAX + 1)):
+        raise TableError("%s: OptionId sequence is not %d..%d consecutive"
+                         % (SKILL_OPTION_SOURCE, SKILL_OPTION_OPTION_ID_MIN,
+                            SKILL_OPTION_OPTION_ID_MAX))
+    option_skill_ids = [row[4] for row in rows]
+    if option_skill_ids != list(range(SKILL_OPTION_OPTION_SKILL_ID_MIN,
+                                      SKILL_OPTION_OPTION_SKILL_ID_MAX + 1)):
+        raise TableError("%s: OptionSkillId sequence is not %d..%d consecutive"
+                         % (SKILL_OPTION_SOURCE, SKILL_OPTION_OPTION_SKILL_ID_MIN,
+                            SKILL_OPTION_OPTION_SKILL_ID_MAX))
+    if tier_histogram != SKILL_OPTION_TIER_HISTOGRAM:
+        raise TableError("%s: Tier histogram %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(tier_histogram.items()),
+                            sorted(SKILL_OPTION_TIER_HISTOGRAM.items())))
+    if group_histogram != SKILL_OPTION_GROUP_HISTOGRAM:
+        raise TableError("%s: GroupId histogram %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(group_histogram.items()),
+                            sorted(SKILL_OPTION_GROUP_HISTOGRAM.items())))
+    if level_histogram != SKILL_OPTION_LEVEL_HISTOGRAM:
+        raise TableError("%s: Level histogram %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(level_histogram.items()),
+                            sorted(SKILL_OPTION_LEVEL_HISTOGRAM.items())))
+    if attr_histogram != SKILL_OPTION_ATTR_HISTOGRAM:
+        raise TableError("%s: Attr histogram %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(attr_histogram.items()),
+                            sorted(SKILL_OPTION_ATTR_HISTOGRAM.items())))
+    if pair_count_histogram != SKILL_OPTION_PAIR_COUNT_HISTOGRAM:
+        raise TableError("%s: pair count histogram %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(pair_count_histogram.items()),
+                            sorted(SKILL_OPTION_PAIR_COUNT_HISTOGRAM.items())))
+    full_pair_ids = tuple(row[0] for row in rows
+                          if sum(1 for k in range(4) if row[5 + k * 2] != 0) == 4)
+    if full_pair_ids != SKILL_OPTION_FULL_PAIR_OPTION_IDS:
+        raise TableError("%s: option ids with 4 pairs %r != %r"
+                         % (SKILL_OPTION_SOURCE, full_pair_ids,
+                            SKILL_OPTION_FULL_PAIR_OPTION_IDS))
+    triples = set((row[1], row[2], row[3]) for row in rows)
+    if len(triples) != SKILL_OPTION_ROWS:
+        raise TableError("%s: %d distinct (Tier, GroupId, Level) triples != %d"
+                         % (SKILL_OPTION_SOURCE, len(triples), SKILL_OPTION_ROWS))
+    groups = []
+    tier_groups = {}
+    for start in range(0, SKILL_OPTION_ROWS, SKILL_OPTION_GROUP_SIZE):
+        block = rows[start:start + SKILL_OPTION_GROUP_SIZE]
+        if len(block) != SKILL_OPTION_GROUP_SIZE:
+            raise TableError("%s: trailing block has %d rows" % (SKILL_OPTION_SOURCE, len(block)))
+        tier = block[0][1]
+        group_id = block[0][2]
+        if any(row[1] != tier or row[2] != group_id for row in block):
+            raise TableError("%s: rows %d..%d are not one (Tier, GroupId) block"
+                             % (SKILL_OPTION_SOURCE, start + 1, start + len(block)))
+        if [row[3] for row in block] != [1, 2, 3]:
+            raise TableError("%s: rows %d..%d Level sequence %r != [1, 2, 3]"
+                             % (SKILL_OPTION_SOURCE, start + 1, start + len(block),
+                                [row[3] for row in block]))
+        tier_groups.setdefault(tier, set()).add(group_id)
+        groups.append({"tier": tier, "group_id": group_id,
+                       "option_ids": [row[0] for row in block],
+                       "levels": [row[3] for row in block],
+                       "option_skill_ids": [row[4] for row in block]})
+    tier_groups = dict((tier, tuple(sorted(ids))) for tier, ids in tier_groups.items())
+    if tier_groups != SKILL_OPTION_TIER_GROUPS:
+        raise TableError("%s: Tier -> GroupIds %r != %r"
+                         % (SKILL_OPTION_SOURCE, sorted(tier_groups.items()),
+                            sorted(SKILL_OPTION_TIER_GROUPS.items())))
+    in_skill_list = tuple(sorted(value for value in option_skill_ids
+                                 if value in skill_ids))
+    if in_skill_list != SKILL_OPTION_SKILL_ID_HITS:
+        raise TableError("%s: OptionSkillId values that are SkillList SkillId rows %r != %r"
+                         % (SKILL_OPTION_SOURCE, in_skill_list,
+                            SKILL_OPTION_SKILL_ID_HITS))
+    skill_path = os.path.join(STUDY, "client", SKILL_SOURCE.replace("/", os.sep))
+    with open(skill_path, "rb") as handle:
+        skill_data = handle.read()
+    skill_record = decode_record(skill_data, skill_path)
+    if skill_record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (SKILL_SOURCE, skill_record["reason"]))
+    try:
+        skill_text = skill_record["decoded"].decode("gbk")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict GBK: %s" % (SKILL_SOURCE, exc))
+    option_skill_texts = set(str(value) for value in option_skill_ids)
+    reference_rows = []
+    for line in skill_text.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        if len(parts) != SKILL_SOURCE_COLUMNS:
+            raise TableError("%s: %d columns != %d"
+                             % (SKILL_SOURCE, len(parts), SKILL_SOURCE_COLUMNS))
+        value_text = parts[SKILL_OPTION_SKILL_LIST_COLUMN]
+        if value_text in option_skill_texts:
+            reference_rows.append((int(parts[0]), int(value_text)))
+    reference_rows.sort()
+    expected_refs = tuple((800 + offset, 10800 + offset) for offset in range(13))
+    if not reference_rows or tuple(reference_rows) != expected_refs:
+        raise TableError("%s: column %d references %r != the 13 measured (SkillId, OptionSkillId) "
+                         "pairs 800..812 -> 10800..10812"
+                         % (SKILL_SOURCE, SKILL_OPTION_SKILL_LIST_COLUMN, reference_rows))
+    provenance = {
+        "source": SKILL_OPTION_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SKILL_OPTION_ENCODING,
+        "cross_reference": {
+            "skill_source": SKILL_SOURCE,
+            "skill_source_sha256": sha256_bytes(skill_data),
+            "option_skill_ids_that_are_skill_list_rows": list(in_skill_list),
+            "skill_list_reference_column": SKILL_OPTION_SKILL_LIST_COLUMN,
+            "skill_list_reference_rows": [[sid, oid] for sid, oid in reference_rows],
+        },
+    }
+    stats = {
+        "tier_histogram": dict((str(key), value)
+                               for key, value in sorted(tier_histogram.items())),
+        "group_histogram": dict((str(key), value)
+                                for key, value in sorted(group_histogram.items())),
+        "level_histogram": dict((str(key), value)
+                                for key, value in sorted(level_histogram.items())),
+        "attr_histogram": dict((str(key), value)
+                               for key, value in sorted(attr_histogram.items())),
+        "pair_count_histogram": dict((str(key), value)
+                                     for key, value in sorted(pair_count_histogram.items())),
+        "full_pair_option_ids": list(full_pair_ids),
+        "groups": groups,
+        "option_skill_id_hits": list(in_skill_list),
+        "skill_list_reference_rows": [[sid, oid] for sid, oid in reference_rows],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -2999,6 +3296,57 @@ def render_titan_parts_kind_schema(titan_parts_kinds, provenance, csv_text, stat
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_skill_option_list_csv(skill_option_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SKILL_OPTION_CSV_COLUMNS)
+    for row in skill_option_lists:
+        # Row name is the decimal OptionId: LXJSkillOptions::FindByOptionId uses FName("1").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_skill_option_list_schema(skill_option_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SKILL_OPTION_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    option_ids = [row[0] for row in skill_option_lists]
+    schema = {
+        "schema_version": 1,
+        "scope": "skill option list rows from the fixed CN2025 client (LXJ-620)",
+        "asset_path": SKILL_OPTION_TABLE_PATH,
+        "csv": "Assets/Data/SkillOptionList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SKILL_OPTION_CSV_COLUMNS),
+        "row_name": "decimal OptionId",
+        "source_fields": SKILL_OPTION_SOURCE_FIELDS,
+        "source_lines": SKILL_OPTION_ROWS,
+        "rows": len(skill_option_lists),
+        "option_id_min": min(option_ids),
+        "option_id_max": max(option_ids),
+        "option_skill_id_min": min(row[4] for row in skill_option_lists),
+        "option_skill_id_max": max(row[4] for row in skill_option_lists),
+        "tier_histogram": stats["tier_histogram"],
+        "group_histogram": stats["group_histogram"],
+        "level_histogram": stats["level_histogram"],
+        "tier_groups": dict((str(tier), list(ids))
+                            for tier, ids in sorted(SKILL_OPTION_TIER_GROUPS.items())),
+        "groups": len(stats["groups"]),
+        "pair_count_histogram": stats["pair_count_histogram"],
+        "full_pair_option_ids": stats["full_pair_option_ids"],
+        "attr_codes": list(SKILL_OPTION_ATTR_CODES),
+        "attr_histogram": stats["attr_histogram"],
+        "group_details": stats["groups"],
+        "option_skill_id_hits": stats["option_skill_id_hits"],
+        "skill_list_reference_column": SKILL_OPTION_SKILL_LIST_COLUMN,
+        "skill_list_reference_rows": stats["skill_list_reference_rows"],
+        "fields": fields,
+        "not_interpreted": list(SKILL_OPTION_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3014,7 +3362,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     deal_cash_schema_text, titan_upgrades, titan_upgrade_provenance,
                     titan_upgrade_csv_text, titan_upgrade_schema_text, titan_parts_kinds,
                     titan_parts_kind_provenance, titan_parts_kind_csv_text,
-                    titan_parts_kind_schema_text):
+                    titan_parts_kind_schema_text, skill_option_lists,
+                    skill_option_list_provenance, skill_option_list_csv_text,
+                    skill_option_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -3022,8 +3372,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "per-map preload monster lists (LXJ-612) and job skill keyword groups "
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
-                  "(LXJ-617), titan upgrade chains (LXJ-618) and titan part kinds (LXJ-619) "
-                  "from the fixed CN2025 client"),
+                  "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
+                  "skill option list rows (LXJ-620) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -3250,6 +3600,30 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumed by gameplay."),
             "provenance": titan_parts_kind_provenance,
         },
+        "skill_option_list": {
+            "asset_path": SKILL_OPTION_TABLE_PATH,
+            "csv": "Assets/Data/SkillOptionList.csv",
+            "csv_sha256": sha256_bytes(skill_option_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/skill_option_list_schema.json",
+            "schema_sha256": sha256_bytes(skill_option_list_schema_text.encode("utf-8")),
+            "columns": list(SKILL_OPTION_CSV_COLUMNS),
+            "rows": len(skill_option_lists),
+            "option_id_min": min(row[0] for row in skill_option_lists),
+            "option_id_max": max(row[0] for row in skill_option_lists),
+            "option_skill_id_min": min(row[4] for row in skill_option_lists),
+            "option_skill_id_max": max(row[4] for row in skill_option_lists),
+            "groups": 9,
+            "note": ("OptionId/Tier/GroupId/Level/OptionSkillId and the 4 (Attr, Value) pairs "
+                     "are the client's literal SkillOptionList.bin 21 tab fields (strict UTF-8, "
+                     "27 rows, no header; row name = decimal OptionId); OptionId 1..27 and "
+                     "OptionSkillId 10800..10826 are consecutive; (Tier, GroupId) has 9 groups "
+                     "of 3 rows with Level 1,2,3; zero pairs are strictly at the tail; Attr "
+                     "codes 1..10 on 90 non-zero pairs; OptionSkillId 10800..10812 are also "
+                     "SkillList SkillId rows and SkillList column 149 references them from "
+                     "SkillId 800..812; the column semantics and any consumer are NOT proven "
+                     "and the table is not consumed by gameplay."),
+            "provenance": skill_option_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -3310,6 +3684,12 @@ def build_outputs():
     titan_parts_kind_schema_text = render_titan_parts_kind_schema(
         titan_parts_kinds, titan_parts_kind_provenance, titan_parts_kind_csv_text,
         titan_parts_kind_stats)
+    skill_option_lists, skill_option_list_provenance, skill_option_list_stats = (
+        load_skill_option_list(skill_ids))
+    skill_option_list_csv_text = render_skill_option_list_csv(skill_option_lists)
+    skill_option_list_schema_text = render_skill_option_list_schema(
+        skill_option_lists, skill_option_list_provenance, skill_option_list_csv_text,
+        skill_option_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3326,7 +3706,9 @@ def build_outputs():
                                titan_upgrade_provenance, titan_upgrade_csv_text,
                                titan_upgrade_schema_text, titan_parts_kinds,
                                titan_parts_kind_provenance, titan_parts_kind_csv_text,
-                               titan_parts_kind_schema_text)
+                               titan_parts_kind_schema_text, skill_option_lists,
+                               skill_option_list_provenance, skill_option_list_csv_text,
+                               skill_option_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -3354,26 +3736,29 @@ def build_outputs():
         TITAN_UPGRADE_SCHEMA_PATH: titan_upgrade_schema_text,
         TITAN_PARTS_KIND_CSV: titan_parts_kind_csv_text,
         TITAN_PARTS_KIND_SCHEMA_PATH: titan_parts_kind_schema_text,
+        SKILL_OPTION_CSV: skill_option_list_csv_text,
+        SKILL_OPTION_SCHEMA_PATH: skill_option_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-            titan_parts_kinds, manifest)
+            titan_parts_kinds, skill_option_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                titan_upgrades, titan_parts_kinds):
+                titan_upgrades, titan_parts_kinds, skill_option_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
-            "titan_parts_kind_rows=%d"
+            "titan_parts_kind_rows=%d skill_option_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
-               len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds)))
+               len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
+               len(skill_option_lists)))
 
 
 def write_outputs(outputs):
@@ -3386,7 +3771,7 @@ def write_outputs(outputs):
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
-                  deal_cash_items, titan_upgrades, titan_parts_kinds):
+                  deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -3500,9 +3885,35 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             " + ".join("%dx%d" % (tpk_sizes[key], key)
                        for key in sorted(tpk_sizes, reverse=True)),
             tpk_item_hits, len(tpk_ids)))
+    so_ids = [row[0] for row in skill_option_lists]
+    so_tiers = {}
+    so_attr = {}
+    so_full = 0
+    so_short = 0
+    for row in skill_option_lists:
+        so_tiers[row[1]] = so_tiers.get(row[1], 0) + 1
+        count = 0
+        for slot in range(4):
+            attr = row[5 + slot * 2]
+            if attr:
+                count += 1
+                so_attr[attr] = so_attr.get(attr, 0) + 1
+        if count == 4:
+            so_full += 1
+        else:
+            so_short += 1
+    so_groups = len(set((row[1], row[2]) for row in skill_option_lists))
+    so_skill_hits = sum(1 for row in skill_option_lists if row[4] in skill_id_set)
+    log("SkillOptionList : %d rows, OptionId %d..%d, Tier {%s}, groups %d, pairs %d/%d, "
+        "attr hits %s, OptionSkillId in SkillList %d/%d" % (
+            len(skill_option_lists), min(so_ids), max(so_ids),
+            ", ".join("%d:%d" % (key, so_tiers[key]) for key in sorted(so_tiers)),
+            so_groups, so_full, so_short,
+            "/".join(str(so_attr.get(code, 0)) for code in sorted(so_attr)),
+            so_skill_hits, len(skill_option_lists)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists))
     return 0
 
 
@@ -3815,26 +4226,52 @@ def import_titan_parts_kind_table():
     return 0
 
 
+def import_skill_option_list_table():
+    struct = unreal.LXJSkillOptionRow.static_struct()
+    row_names, error = _fill_table(SKILL_OPTION_TABLE_NAME, SKILL_OPTION_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SKILL_OPTION_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SKILL_OPTION_TABLE_PATH, len(row_names), SKILL_OPTION_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("1", "3", "13", "18", "22", "27"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (SKILL_OPTION_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SKILL_OPTION_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-     titan_parts_kinds, _manifest) = build_outputs()
+     titan_parts_kinds, skill_option_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
-                             deal_cash_items, titan_upgrades, titan_parts_kinds)
+                             deal_cash_items, titan_upgrades, titan_parts_kinds,
+                             skill_option_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
-               DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH))
+               DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
+               SKILL_OPTION_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -3872,7 +4309,10 @@ def main(argv):
     code = import_titan_upgrade_info_table()
     if code:
         return code
-    return import_titan_parts_kind_table()
+    code = import_titan_parts_kind_table()
+    if code:
+        return code
+    return import_skill_option_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

@@ -1,0 +1,473 @@
+{
+ "asset_path": "/Game/Data/DT_SkillOptionList",
+ "attr_codes": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10
+ ],
+ "attr_histogram": {
+  "1": 12,
+  "10": 12,
+  "2": 12,
+  "3": 6,
+  "4": 3,
+  "5": 6,
+  "6": 12,
+  "7": 12,
+  "8": 3,
+  "9": 12
+ },
+ "csv": "Assets/Data/SkillOptionList.csv",
+ "csv_columns": [
+  "Name",
+  "OptionId",
+  "Tier",
+  "GroupId",
+  "Level",
+  "OptionSkillId",
+  "Attr1",
+  "Value1",
+  "Attr2",
+  "Value2",
+  "Attr3",
+  "Value3",
+  "Attr4",
+  "Value4"
+ ],
+ "csv_sha256": "976a98e6f98d590c1f71c4388db3bf27b6e8f4eab786ef98ec96b77c4001c1a6",
+ "fields": {
+  "Attr1..4": {
+   "column": "line fields 5,7,9,11",
+   "evidence": "measured",
+   "note": "4 non-zero pairs on 9 rows (OptionId 1,2,3,13..18) and 3 pairs on 18 rows; zero pairs (0/0) are strictly at the tail; Attr codes are 1..10 with histogram {1:12, 2:12, 3:6, 4:3, 5:6, 6:12, 7:12, 8:3, 9:12, 10:12}"
+  },
+  "GroupId": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "8 distinct ids 1,3,4,11..15; histogram {1:3, 3:6, 4:3, 11:3, 12:3, 13:3, 14:3, 15:3}; (Tier, GroupId) has 9 groups of 3 rows each"
+  },
+  "Level": {
+   "column": "line field 3",
+   "evidence": "measured",
+   "note": "1,2,3 on 9 rows each; inside every (Tier, GroupId) group the 3 rows read Level 1,2,3; (Tier, GroupId, Level) has 27 distinct triples"
+  },
+  "OptionId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique primary key, 27 rows, 1..27 consecutive and ascending in source; row name"
+  },
+  "OptionSkillId": {
+   "column": "line field 4",
+   "evidence": "measured",
+   "note": "10800..10826 consecutive and ascending in source; 13/27 (10800..10812) are also SkillList SkillId rows; SkillList column 149 references 10800..10812 from SkillId 800..812 (13 rows); 10813..10826 are not referenced by SkillList"
+  },
+  "Tier": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "1 on 9 rows, 2 on 18 rows; Tier 1 groups {1,3,4}, Tier 2 groups {3,11,12,13,14,15}"
+  },
+  "Value1..4": {
+   "column": "line fields 6,8,10,12",
+   "evidence": "measured",
+   "note": "decimal literals carried as source text; both integers (100, -50, 1000) and decimals (0.03, -0.02, 0.1, -150) occur; 0 marks an unused pair; the unit is unknown"
+  }
+ },
+ "full_pair_option_ids": [
+  1,
+  2,
+  3,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18
+ ],
+ "group_details": [
+  {
+   "group_id": 1,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    1,
+    2,
+    3
+   ],
+   "option_skill_ids": [
+    10800,
+    10801,
+    10802
+   ],
+   "tier": 1
+  },
+  {
+   "group_id": 3,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    4,
+    5,
+    6
+   ],
+   "option_skill_ids": [
+    10803,
+    10804,
+    10805
+   ],
+   "tier": 1
+  },
+  {
+   "group_id": 4,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    7,
+    8,
+    9
+   ],
+   "option_skill_ids": [
+    10806,
+    10807,
+    10808
+   ],
+   "tier": 1
+  },
+  {
+   "group_id": 3,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    10,
+    11,
+    12
+   ],
+   "option_skill_ids": [
+    10809,
+    10810,
+    10811
+   ],
+   "tier": 2
+  },
+  {
+   "group_id": 11,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    13,
+    14,
+    15
+   ],
+   "option_skill_ids": [
+    10812,
+    10813,
+    10814
+   ],
+   "tier": 2
+  },
+  {
+   "group_id": 12,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    16,
+    17,
+    18
+   ],
+   "option_skill_ids": [
+    10815,
+    10816,
+    10817
+   ],
+   "tier": 2
+  },
+  {
+   "group_id": 13,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    19,
+    20,
+    21
+   ],
+   "option_skill_ids": [
+    10818,
+    10819,
+    10820
+   ],
+   "tier": 2
+  },
+  {
+   "group_id": 14,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    22,
+    23,
+    24
+   ],
+   "option_skill_ids": [
+    10821,
+    10822,
+    10823
+   ],
+   "tier": 2
+  },
+  {
+   "group_id": 15,
+   "levels": [
+    1,
+    2,
+    3
+   ],
+   "option_ids": [
+    25,
+    26,
+    27
+   ],
+   "option_skill_ids": [
+    10824,
+    10825,
+    10826
+   ],
+   "tier": 2
+  }
+ ],
+ "group_histogram": {
+  "1": 3,
+  "11": 3,
+  "12": 3,
+  "13": 3,
+  "14": 3,
+  "15": 3,
+  "3": 6,
+  "4": 3
+ },
+ "groups": 9,
+ "level_histogram": {
+  "1": 9,
+  "2": 9,
+  "3": 9
+ },
+ "not_interpreted": [
+  "the runtime meaning of Tier, GroupId and Level is not stated in the source",
+  "the meaning of Attr codes 1..10 and the unit of Value (percent, points, seconds?) are not stated in the source",
+  "the relationship between OptionSkillId (10800..10826) and the SkillList rows they name is not stated; only 13 of 27 OptionSkillId values exist as SkillList SkillId rows and SkillList column 149 references exactly those 13 from SkillId 800..812",
+  "no decompiled source or client binary reference to SkillOptionList was found (lunaref scan and client executable scan: 0 hits), so no consumer is wired to this table"
+ ],
+ "option_id_max": 27,
+ "option_id_min": 1,
+ "option_skill_id_hits": [
+  10800,
+  10801,
+  10802,
+  10803,
+  10804,
+  10805,
+  10806,
+  10807,
+  10808,
+  10809,
+  10810,
+  10811,
+  10812
+ ],
+ "option_skill_id_max": 10826,
+ "option_skill_id_min": 10800,
+ "pair_count_histogram": {
+  "3": 18,
+  "4": 9
+ },
+ "provenance": {
+  "cross_reference": {
+   "option_skill_ids_that_are_skill_list_rows": [
+    10800,
+    10801,
+    10802,
+    10803,
+    10804,
+    10805,
+    10806,
+    10807,
+    10808,
+    10809,
+    10810,
+    10811,
+    10812
+   ],
+   "skill_list_reference_column": 149,
+   "skill_list_reference_rows": [
+    [
+     800,
+     10800
+    ],
+    [
+     801,
+     10801
+    ],
+    [
+     802,
+     10802
+    ],
+    [
+     803,
+     10803
+    ],
+    [
+     804,
+     10804
+    ],
+    [
+     805,
+     10805
+    ],
+    [
+     806,
+     10806
+    ],
+    [
+     807,
+     10807
+    ],
+    [
+     808,
+     10808
+    ],
+    [
+     809,
+     10809
+    ],
+    [
+     810,
+     10810
+    ],
+    [
+     811,
+     10811
+    ],
+    [
+     812,
+     10812
+    ]
+   ],
+   "skill_source": "Resource/SkillList.bin",
+   "skill_source_sha256": "706c6e79b4435c96df18ca3ad54dfae27b250408e5317634ae68b3b5ef1c9c0c"
+  },
+  "decoded_bytes": 1580,
+  "decoded_sha256": "0ac773f3de36a199866a8dfe728de4089049446cf6ef8be3afc07dba55c197fc",
+  "encoding": "utf-8",
+  "source": "Resource/SkillOptionList.bin",
+  "source_sha256": "817ced1f3e2badf6d8aa241852fd45e9d6e22bbc488d66c67c14e1ae72c61a55",
+  "version_base": 20040308
+ },
+ "row_name": "decimal OptionId",
+ "rows": 27,
+ "schema_version": 1,
+ "scope": "skill option list rows from the fixed CN2025 client (LXJ-620)",
+ "skill_list_reference_column": 149,
+ "skill_list_reference_rows": [
+  [
+   800,
+   10800
+  ],
+  [
+   801,
+   10801
+  ],
+  [
+   802,
+   10802
+  ],
+  [
+   803,
+   10803
+  ],
+  [
+   804,
+   10804
+  ],
+  [
+   805,
+   10805
+  ],
+  [
+   806,
+   10806
+  ],
+  [
+   807,
+   10807
+  ],
+  [
+   808,
+   10808
+  ],
+  [
+   809,
+   10809
+  ],
+  [
+   810,
+   10810
+  ],
+  [
+   811,
+   10811
+  ],
+  [
+   812,
+   10812
+  ]
+ ],
+ "source_fields": 21,
+ "source_lines": 27,
+ "tier_groups": {
+  "1": [
+   1,
+   3,
+   4
+  ],
+  "2": [
+   3,
+   11,
+   12,
+   13,
+   14,
+   15
+  ]
+ },
+ "tier_histogram": {
+  "1": 9,
+  "2": 18
+ }
+}
