@@ -847,6 +847,83 @@ ITEM_BREAK_NOT_INTERPRETED = (
     "client executable scan: 0 hits), so no consumer is wired to this table",
 )
 
+# LXJ-622: Resource/itemReinforceList.bin (CMHFile base 20150413 AES-256-ECB zero key, strict
+# UTF-8, 40 lines x 4 tab fields, no header, CRLF line ends, no trailing newline).  ItemId is
+# unique in two ascending runs 50000..50019 and 50050..50069 (50020..50049 absent; 40/40 resolve
+# in ItemList).  Code is 1..20 twice each; both runs carry the same permutation (20, 15, 16, 17,
+# 18, 19, 1, 2, 13, 14, 7, 5, 6, 3, 4, 8, 9, 10, 11, 12).  Value1 (15 distinct decimals, one
+# trailing space on all 40 fields) and Value2 (15 distinct decimals, one trailing space on 39 of
+# 40 fields) are carried as text.  Measured relations only: the same-Code row 50 ids higher is 2x
+# on 19/20 pairs (exception 50010 1666.7/16.67 -> 50060 3333.3/33.33), and Value2 equals
+# Value1/100 on 38/40 rows (exceptions 50010 16.67 vs 16.667 and 50060 33.33 vs 33.333).  No
+# decompiled consumer or client executable reference was found (lunaref / client binary scan:
+# 0 hits for itemReinforceList/itemReinforce; the 3 Reinforce hits are UI window names), so the
+# runtime meaning of Code/Value1/Value2 is NOT interpreted.
+ITEM_REINFORCE_LIST_SOURCE = "Resource/itemReinforceList.bin"
+ITEM_REINFORCE_LIST_ROWS = 40
+ITEM_REINFORCE_LIST_SOURCE_FIELDS = 4
+ITEM_REINFORCE_LIST_TABLE_NAME = "DT_ItemReinforceList"
+ITEM_REINFORCE_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_REINFORCE_LIST_TABLE_NAME)
+ITEM_REINFORCE_LIST_CSV = os.path.join(DATA_DIR, "ItemReinforceList.csv")
+ITEM_REINFORCE_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "item_reinforce_list_schema.json")
+# Must match FLXJItemReinforceListRow in Source/LingXuJie/LXJItemReinforceListTable.h.  "Name" is
+# the row-name column: the decimal ItemId (e.g. 50000).
+ITEM_REINFORCE_LIST_CSV_COLUMNS = ("Name", "ItemId", "Code", "Value1", "Value2")
+ITEM_REINFORCE_LIST_ENCODING = "utf-8"
+ITEM_REINFORCE_LIST_ITEM_ID_MIN = 50000
+ITEM_REINFORCE_LIST_ITEM_ID_MAX = 50069
+ITEM_REINFORCE_LIST_BLOCK_ONE_IDS = tuple(range(50000, 50020))
+ITEM_REINFORCE_LIST_BLOCK_TWO_IDS = tuple(range(50050, 50070))
+ITEM_REINFORCE_LIST_CODE_SEQUENCE = (20, 15, 16, 17, 18, 19, 1, 2, 13, 14, 7, 5, 6, 3, 4, 8, 9,
+                                     10, 11, 12)
+ITEM_REINFORCE_LIST_CODE_MIN = 1
+ITEM_REINFORCE_LIST_CODE_MAX = 20
+ITEM_REINFORCE_LIST_VALUE1_LITERALS = ("0.30", "0.60", "1.50", "3.00", "12.0", "24.0", "30.0",
+                                       "60.0", "120.0", "240.0", "500.0", "1000.0", "1666.7",
+                                       "2000.0", "3333.3")
+ITEM_REINFORCE_LIST_VALUE2_LITERALS = ("0.0030", "0.0060", "0.015", "0.030", "0.120", "0.240",
+                                       "0.30", "0.60", "1.20", "2.40", "5.0", "10.0", "16.67",
+                                       "20.0", "33.33")
+ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD2 = 40
+ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD3 = 39
+ITEM_REINFORCE_LIST_ROWS_WITHOUT_TRAILING_SPACE_FIELD3 = (40,)
+ITEM_REINFORCE_LIST_DOUBLED_PAIRS = 19
+ITEM_REINFORCE_LIST_DOUBLED_EXCEPTIONS = ((50010, 50060),)
+ITEM_REINFORCE_LIST_DIV100_EXACT_ROWS = 38
+ITEM_REINFORCE_LIST_DIV100_EXCEPTIONS = (
+    (50010, "1666.7", "16.67", "16.667"),
+    (50060, "3333.3", "33.33", "33.333"),
+)
+ITEM_REINFORCE_LIST_FIELDS = (
+    ("ItemId", "line field 0", "measured",
+     "unique primary key, 40 rows, 50000..50069 in two ascending runs (50000..50019 and "
+     "50050..50069; 50020..50049 absent), 40/40 resolve in ItemList; row name"),
+    ("Code", "line field 1", "measured",
+     "integer 1..20, each on exactly 2 rows; both 20-row runs carry the same permutation "
+     "sequence (20, 15, 16, 17, 18, 19, 1, 2, 13, 14, 7, 5, 6, 3, 4, 8, 9, 10, 11, 12); "
+     "meaning NOT interpreted"),
+    ("Value1", "line field 2", "measured",
+     "decimal literal carried as text; 15 distinct values 0.30..3333.3 (1 decimal on 28 rows, "
+     "2 on 12); every source field carries one trailing space (stripped in CSV); the same-Code "
+     "row 50 ids higher equals 2x Value1 on 19/20 pairs, exception 50010 (1666.7) -> 50060 "
+     "(3333.3); unit and meaning NOT interpreted"),
+    ("Value2", "line field 3", "measured",
+     "decimal literal carried as text; 15 distinct values 0.0030..33.33 (1/2/3/4 decimals on "
+     "4/14/12/10 rows); 39/40 source fields carry one trailing space (row 50069 has none); "
+     "equals Value1/100 on 38/40 rows, exceptions 50010 (16.67 vs 16.667) and 50060 (33.33 vs "
+     "33.333), both Value1/100 rounded to 2 decimals; doubles across the same 19/20 pairs as "
+     "Value1; unit and meaning NOT interpreted"),
+)
+ITEM_REINFORCE_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of Code (1..20, twice each), Value1 and Value2 is not stated in the "
+    "source; the 2x relation between the two 20-row runs and the ~Value2 = Value1/100 relation "
+    "are measurements only, not a proven formula",
+    "no decompiled source or client binary reference to itemReinforceList was found (lunaref "
+    "scan and client executable scan: 0 hits for itemReinforceList/itemReinforce; 3 hits for "
+    "Reinforce are UI window names in cScriptManager.cpp / cWindowManager.cpp / "
+    "cWindowManager.h), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -2920,6 +2997,215 @@ def load_item_break(item_ids):
     return rows, provenance, stats
 
 
+def _is_plain_decimal_literal(text):
+    if not text or text.count(".") > 1:
+        return False
+    pieces = text.split(".")
+    return all(piece and piece.isdigit() for piece in pieces)
+
+
+def load_item_reinforce_list(item_ids):
+    """Decode Resource/itemReinforceList.bin (CMHFile 20150413 AES-256-ECB zero key, UTF-8).
+
+    Each of the 40 lines has 4 tab fields, no header: ItemId, Code, Value1, Value2.  Value1 and
+    Value2 are decimal literals carried as source text, with the source's single trailing space
+    stripped (Value1 on 40/40 fields, Value2 on 39/40 fields; row 50069 has none).  Returns
+    [(item_id, code, value1, value2), ...] in source order plus provenance and stats.  item_ids
+    is the ItemList ItemId set used for the cross reference (40/40 resolve).
+    """
+    from decimal import Decimal
+    path = os.path.join(STUDY, "client", ITEM_REINFORCE_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (ITEM_REINFORCE_LIST_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(ITEM_REINFORCE_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (ITEM_REINFORCE_LIST_SOURCE, ITEM_REINFORCE_LIST_ENCODING, exc))
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % ITEM_REINFORCE_LIST_SOURCE)
+    lines = text.splitlines()
+    if len(lines) != ITEM_REINFORCE_LIST_ROWS:
+        raise TableError("%s: %d lines != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, len(lines),
+                            ITEM_REINFORCE_LIST_ROWS))
+    rows = []
+    code_histogram = {}
+    trailing_field2 = 0
+    trailing_field3 = 0
+    no_trailing3_lines = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != ITEM_REINFORCE_LIST_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (ITEM_REINFORCE_LIST_SOURCE, number, len(parts),
+                                ITEM_REINFORCE_LIST_SOURCE_FIELDS))
+        try:
+            item_id = int(parts[0])
+            code = int(parts[1])
+        except ValueError:
+            raise TableError("%s: line %d has a non-integer id field"
+                             % (ITEM_REINFORCE_LIST_SOURCE, number))
+        raw1 = parts[2]
+        raw2 = parts[3]
+        if raw1.endswith(" "):
+            trailing_field2 += 1
+            value1 = raw1[:-1]
+        else:
+            value1 = raw1
+        if raw2.endswith(" "):
+            trailing_field3 += 1
+            value2 = raw2[:-1]
+        else:
+            value2 = raw2
+            no_trailing3_lines.append(number)
+        if not _is_plain_decimal_literal(value1) or not _is_plain_decimal_literal(value2):
+            raise TableError("%s: line %d has a non-decimal value field %r / %r"
+                             % (ITEM_REINFORCE_LIST_SOURCE, number, raw1, raw2))
+        rows.append((item_id, code, value1, value2))
+        code_histogram[code] = code_histogram.get(code, 0) + 1
+    item_ids_out = [row[0] for row in rows]
+    codes_one = [row[1] for row in rows[:20]]
+    codes_two = [row[1] for row in rows[20:]]
+    if len(set(item_ids_out)) != ITEM_REINFORCE_LIST_ROWS:
+        raise TableError("%s: %d distinct ItemId != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, len(set(item_ids_out)),
+                            ITEM_REINFORCE_LIST_ROWS))
+    if (min(item_ids_out) != ITEM_REINFORCE_LIST_ITEM_ID_MIN
+            or max(item_ids_out) != ITEM_REINFORCE_LIST_ITEM_ID_MAX):
+        raise TableError("%s: ItemId range %d..%d != %d..%d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, min(item_ids_out),
+                            max(item_ids_out), ITEM_REINFORCE_LIST_ITEM_ID_MIN,
+                            ITEM_REINFORCE_LIST_ITEM_ID_MAX))
+    expected_ids = list(ITEM_REINFORCE_LIST_BLOCK_ONE_IDS) + list(ITEM_REINFORCE_LIST_BLOCK_TWO_IDS)
+    if item_ids_out != expected_ids:
+        raise TableError("%s: ItemId sequence is not the measured two runs 50000..50019 + "
+                         "50050..50069" % ITEM_REINFORCE_LIST_SOURCE)
+    expected_codes = list(ITEM_REINFORCE_LIST_CODE_SEQUENCE)
+    if codes_one != expected_codes or codes_two != expected_codes:
+        raise TableError("%s: Code sequence is not the measured permutation in both runs"
+                         % ITEM_REINFORCE_LIST_SOURCE)
+    expected_histogram = dict((code, 2)
+                              for code in range(ITEM_REINFORCE_LIST_CODE_MIN,
+                                                ITEM_REINFORCE_LIST_CODE_MAX + 1))
+    if code_histogram != expected_histogram:
+        raise TableError("%s: Code histogram %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, sorted(code_histogram.items()),
+                            sorted(expected_histogram.items())))
+    if trailing_field2 != ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD2:
+        raise TableError("%s: %d trailing-space Value1 fields != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, trailing_field2,
+                            ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD2))
+    if trailing_field3 != ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD3:
+        raise TableError("%s: %d trailing-space Value2 fields != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, trailing_field3,
+                            ITEM_REINFORCE_LIST_TRAILING_SPACE_FIELD3))
+    if tuple(no_trailing3_lines) != ITEM_REINFORCE_LIST_ROWS_WITHOUT_TRAILING_SPACE_FIELD3:
+        raise TableError("%s: Value2 rows without trailing space %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, no_trailing3_lines,
+                            list(ITEM_REINFORCE_LIST_ROWS_WITHOUT_TRAILING_SPACE_FIELD3)))
+    value1_set = set(row[2] for row in rows)
+    value2_set = set(row[3] for row in rows)
+    if value1_set != set(ITEM_REINFORCE_LIST_VALUE1_LITERALS):
+        raise TableError("%s: Value1 literal set %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, sorted(value1_set),
+                            list(ITEM_REINFORCE_LIST_VALUE1_LITERALS)))
+    if value2_set != set(ITEM_REINFORCE_LIST_VALUE2_LITERALS):
+        raise TableError("%s: Value2 literal set %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, sorted(value2_set),
+                            list(ITEM_REINFORCE_LIST_VALUE2_LITERALS)))
+    doubled_v1 = []
+    not_doubled_v1 = []
+    doubled_v2 = []
+    not_doubled_v2 = []
+    div100_exact = 0
+    div100_exceptions = []
+    for offset in range(20):
+        low = rows[offset]
+        high = rows[20 + offset]
+        if low[1] != high[1]:
+            raise TableError("%s: runs differ in Code at rows %d/%d"
+                             % (ITEM_REINFORCE_LIST_SOURCE, offset + 1, offset + 21))
+        low_v1 = Decimal(low[2])
+        high_v1 = Decimal(high[2])
+        low_v2 = Decimal(low[3])
+        high_v2 = Decimal(high[3])
+        pair = (low[0], high[0])
+        (doubled_v1 if high_v1 == low_v1 * 2 else not_doubled_v1).append(pair)
+        (doubled_v2 if high_v2 == low_v2 * 2 else not_doubled_v2).append(pair)
+        for row in (low, high):
+            target = Decimal(row[2]) / Decimal(100)
+            if Decimal(row[3]) == target:
+                div100_exact += 1
+            else:
+                div100_exceptions.append((row[0], row[2], row[3], str(target)))
+    if len(doubled_v1) != ITEM_REINFORCE_LIST_DOUBLED_PAIRS:
+        raise TableError("%s: %d doubled Value1 pairs != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, len(doubled_v1),
+                            ITEM_REINFORCE_LIST_DOUBLED_PAIRS))
+    if tuple(not_doubled_v1) != ITEM_REINFORCE_LIST_DOUBLED_EXCEPTIONS:
+        raise TableError("%s: non-doubled Value1 pairs %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, not_doubled_v1,
+                            list(ITEM_REINFORCE_LIST_DOUBLED_EXCEPTIONS)))
+    if doubled_v2 != doubled_v1:
+        raise TableError("%s: Value2 doubles on different pairs than Value1" 
+                         % ITEM_REINFORCE_LIST_SOURCE)
+    if div100_exact != ITEM_REINFORCE_LIST_DIV100_EXACT_ROWS:
+        raise TableError("%s: %d rows Value2 == Value1/100 != %d"
+                         % (ITEM_REINFORCE_LIST_SOURCE, div100_exact,
+                            ITEM_REINFORCE_LIST_DIV100_EXACT_ROWS))
+    if tuple(tuple(item) for item in div100_exceptions) != ITEM_REINFORCE_LIST_DIV100_EXCEPTIONS:
+        raise TableError("%s: Value1/100 exception rows %r != %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, div100_exceptions,
+                            list(ITEM_REINFORCE_LIST_DIV100_EXCEPTIONS)))
+    unresolved = sorted(set(item_ids_out) - item_ids)
+    if unresolved:
+        raise TableError("%s: ItemId values that do not resolve in ItemList: %r"
+                         % (ITEM_REINFORCE_LIST_SOURCE, unresolved))
+    item_path = os.path.join(STUDY, "client", ITEM_SOURCE.replace("/", os.sep))
+    with open(item_path, "rb") as handle:
+        item_data = handle.read()
+    provenance = {
+        "source": ITEM_REINFORCE_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": ITEM_REINFORCE_LIST_ENCODING,
+        "cross_reference": {
+            "item_source": ITEM_SOURCE,
+            "item_source_sha256": sha256_bytes(item_data),
+            "item_ids_that_resolve_in_item_list": sum(1 for value in item_ids_out
+                                                      if value in item_ids),
+            "item_references_total": len(item_ids_out),
+        },
+    }
+    stats = {
+        "code_histogram": dict((str(key), value)
+                               for key, value in sorted(code_histogram.items())),
+        "code_sequence": expected_codes,
+        "block_one_item_ids": list(ITEM_REINFORCE_LIST_BLOCK_ONE_IDS),
+        "block_two_item_ids": list(ITEM_REINFORCE_LIST_BLOCK_TWO_IDS),
+        "value1_literals": sorted(value1_set, key=Decimal),
+        "value2_literals": sorted(value2_set, key=Decimal),
+        "trailing_space_field2": trailing_field2,
+        "trailing_space_field3": trailing_field3,
+        "rows_without_trailing_space_field3": list(no_trailing3_lines),
+        "pairs_doubled": [list(pair) for pair in doubled_v1],
+        "pairs_not_doubled": [list(pair) for pair in not_doubled_v1],
+        "value2_equals_value1_div_100_rows": div100_exact,
+        "value2_div_100_exception_rows": [list(item) for item in div100_exceptions],
+        "cross_reference": provenance["cross_reference"],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -3592,6 +3878,63 @@ def render_item_break_schema(item_breaks, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_item_reinforce_list_csv(item_reinforce_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_REINFORCE_LIST_CSV_COLUMNS)
+    for item_id, code, value1, value2 in item_reinforce_lists:
+        # Row name is the decimal ItemId: LXJItemReinforces::FindByItemId uses FName("50000").
+        writer.writerow([str(item_id), str(item_id), str(code), value1, value2])
+    return stream.getvalue()
+
+
+def render_item_reinforce_list_schema(item_reinforce_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_REINFORCE_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    item_ids = [row[0] for row in item_reinforce_lists]
+    schema = {
+        "schema_version": 1,
+        "scope": "item reinforce list rows from the fixed CN2025 client (LXJ-622)",
+        "asset_path": ITEM_REINFORCE_LIST_TABLE_PATH,
+        "csv": "Assets/Data/ItemReinforceList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ITEM_REINFORCE_LIST_CSV_COLUMNS),
+        "row_name": "decimal ItemId",
+        "source_fields": ITEM_REINFORCE_LIST_SOURCE_FIELDS,
+        "source_lines": ITEM_REINFORCE_LIST_ROWS,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False},
+        "rows": len(item_reinforce_lists),
+        "item_id_min": min(item_ids),
+        "item_id_max": max(item_ids),
+        "code_min": min(row[1] for row in item_reinforce_lists),
+        "code_max": max(row[1] for row in item_reinforce_lists),
+        "code_histogram": stats["code_histogram"],
+        "code_sequence": stats["code_sequence"],
+        "block_one_item_ids": stats["block_one_item_ids"],
+        "block_two_item_ids": stats["block_two_item_ids"],
+        "value1_distinct_literals": stats["value1_literals"],
+        "value2_distinct_literals": stats["value2_literals"],
+        "value1_trailing_space_rows": stats["trailing_space_field2"],
+        "value2_trailing_space_rows": stats["trailing_space_field3"],
+        "value2_rows_without_trailing_space": stats["rows_without_trailing_space_field3"],
+        "pairs_where_same_code_row_plus_50_doubles_value1": stats["pairs_doubled"],
+        "pairs_where_same_code_row_plus_50_does_not_double_value1": stats["pairs_not_doubled"],
+        "rows_where_value2_equals_value1_div_100": stats["value2_equals_value1_div_100_rows"],
+        "value2_div_100_exception_rows": stats["value2_div_100_exception_rows"],
+        "note": ("ItemId/Code/Value1/Value2 are the client's literal itemReinforceList.bin 4 tab "
+                 "fields (strict UTF-8, 40 rows, no header; row name = decimal ItemId); the "
+                 "single trailing space of Value1 (all 40 rows) and Value2 (39 of 40 rows, not "
+                 "row 50069) is source formatting and is stripped in CSV; Code is 1..20 twice "
+                 "each; the runtime meaning of the fields and any formula are NOT interpreted."),
+        "cross_reference": stats["cross_reference"],
+        "fields": fields,
+        "not_interpreted": list(ITEM_REINFORCE_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3610,7 +3953,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     titan_parts_kind_schema_text, skill_option_lists,
                     skill_option_list_provenance, skill_option_list_csv_text,
                     skill_option_list_schema_text, item_breaks, item_break_provenance,
-                    item_break_csv_text, item_break_schema_text):
+                    item_break_csv_text, item_break_schema_text, item_reinforce_lists,
+                    item_reinforce_list_provenance, item_reinforce_list_csv_text,
+                    item_reinforce_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -3619,8 +3964,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
-                  "skill option list rows (LXJ-620) and item break rows (LXJ-621) from the "
-                  "fixed CN2025 client"),
+                  "skill option list rows (LXJ-620), item break rows (LXJ-621) and item "
+                  "reinforce list rows (LXJ-622) from the fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -3894,6 +4239,26 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "NOT proven and the table is not consumed by gameplay."),
             "provenance": item_break_provenance,
         },
+        "item_reinforce_list": {
+            "asset_path": ITEM_REINFORCE_LIST_TABLE_PATH,
+            "csv": "Assets/Data/ItemReinforceList.csv",
+            "csv_sha256": sha256_bytes(item_reinforce_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_reinforce_list_schema.json",
+            "schema_sha256": sha256_bytes(item_reinforce_list_schema_text.encode("utf-8")),
+            "columns": list(ITEM_REINFORCE_LIST_CSV_COLUMNS),
+            "rows": len(item_reinforce_lists),
+            "item_id_min": min(row[0] for row in item_reinforce_lists),
+            "item_id_max": max(row[0] for row in item_reinforce_lists),
+            "code_min": min(row[1] for row in item_reinforce_lists),
+            "code_max": max(row[1] for row in item_reinforce_lists),
+            "note": ("ItemId/Code/Value1/Value2 are the client's literal itemReinforceList.bin 4 "
+                     "tab fields (strict UTF-8, 40 rows, no header; row name = decimal ItemId); "
+                     "ItemId 50000..50069 in two runs (50000..50019 and 50050..50069) and 40/40 "
+                     "resolve in DT_Item; Code is 1..20 twice each; Value1 and Value2 are "
+                     "decimal literals (trailing source space stripped); the column semantics and "
+                     "any consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": item_reinforce_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -3964,6 +4329,12 @@ def build_outputs():
     item_break_csv_text = render_item_break_csv(item_breaks)
     item_break_schema_text = render_item_break_schema(
         item_breaks, item_break_provenance, item_break_csv_text, item_break_stats)
+    item_reinforce_lists, item_reinforce_list_provenance, item_reinforce_list_stats = (
+        load_item_reinforce_list(set(item_names)))
+    item_reinforce_list_csv_text = render_item_reinforce_list_csv(item_reinforce_lists)
+    item_reinforce_list_schema_text = render_item_reinforce_list_schema(
+        item_reinforce_lists, item_reinforce_list_provenance, item_reinforce_list_csv_text,
+        item_reinforce_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3983,7 +4354,9 @@ def build_outputs():
                                titan_parts_kind_schema_text, skill_option_lists,
                                skill_option_list_provenance, skill_option_list_csv_text,
                                skill_option_list_schema_text, item_breaks, item_break_provenance,
-                               item_break_csv_text, item_break_schema_text)
+                               item_break_csv_text, item_break_schema_text,
+                               item_reinforce_lists, item_reinforce_list_provenance,
+                               item_reinforce_list_csv_text, item_reinforce_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -4015,27 +4388,31 @@ def build_outputs():
         SKILL_OPTION_SCHEMA_PATH: skill_option_list_schema_text,
         ITEM_BREAK_CSV: item_break_csv_text,
         ITEM_BREAK_SCHEMA_PATH: item_break_schema_text,
+        ITEM_REINFORCE_LIST_CSV: item_reinforce_list_csv_text,
+        ITEM_REINFORCE_LIST_SCHEMA_PATH: item_reinforce_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-            titan_parts_kinds, skill_option_lists, item_breaks, manifest)
+            titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks):
+                titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
+                item_reinforce_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
-            "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d"
+            "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d "
+            "item_reinforce_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
-               len(skill_option_lists), len(item_breaks)))
+               len(skill_option_lists), len(item_breaks), len(item_reinforce_lists)))
 
 
 def write_outputs(outputs):
@@ -4049,7 +4426,7 @@ def write_outputs(outputs):
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                   deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
-                  item_breaks):
+                  item_breaks, item_reinforce_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -4201,9 +4578,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(item_breaks), min(ib_item_ids), max(ib_item_ids), min(ib_amounts),
             max(ib_amounts), len(ib_target_set), min(ib_target_ids), max(ib_target_ids),
             ib_item_hits + ib_target_hits, len(item_breaks) * 2, ib_also_rows))
+    ir_ids = [row[0] for row in item_reinforce_lists]
+    ir_codes = [row[1] for row in item_reinforce_lists]
+    ir_value1 = set(row[2] for row in item_reinforce_lists)
+    ir_value2 = set(row[3] for row in item_reinforce_lists)
+    ir_hits = sum(1 for row in item_reinforce_lists if row[0] in item_ids)
+    log("ItemReinforceList : %d rows, ItemId %d..%d, Code %d..%d, Value1 %d distinct, "
+        "Value2 %d distinct, item refs %d/%d" % (
+            len(item_reinforce_lists), min(ir_ids), max(ir_ids), min(ir_codes), max(ir_codes),
+            len(ir_value1), len(ir_value2), ir_hits, len(ir_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
+                    item_reinforce_lists))
     return 0
 
 
@@ -4564,28 +4951,55 @@ def import_item_break_table():
     return 0
 
 
+def import_item_reinforce_list_table():
+    struct = unreal.LXJItemReinforceListRow.static_struct()
+    row_names, error = _fill_table(ITEM_REINFORCE_LIST_TABLE_NAME,
+                                   ITEM_REINFORCE_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != ITEM_REINFORCE_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (ITEM_REINFORCE_LIST_TABLE_PATH, len(row_names), ITEM_REINFORCE_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("50000", "50010", "50019", "50050", "50060", "50069"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (ITEM_REINFORCE_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (ITEM_REINFORCE_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-     titan_parts_kinds, skill_option_lists, item_breaks, _manifest) = build_outputs()
+     titan_parts_kinds, skill_option_lists, item_breaks, item_reinforce_lists,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
-                             skill_option_lists, item_breaks)
+                             skill_option_lists, item_breaks, item_reinforce_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
+                    item_reinforce_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
-               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH))
+               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH, ITEM_REINFORCE_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -4629,7 +5043,10 @@ def main(argv):
     code = import_skill_option_list_table()
     if code:
         return code
-    return import_item_break_table()
+    code = import_item_break_table()
+    if code:
+        return code
+    return import_item_reinforce_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

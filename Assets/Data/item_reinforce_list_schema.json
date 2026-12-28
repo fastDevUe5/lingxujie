@@ -1,0 +1,299 @@
+{
+ "asset_path": "/Game/Data/DT_ItemReinforceList",
+ "block_one_item_ids": [
+  50000,
+  50001,
+  50002,
+  50003,
+  50004,
+  50005,
+  50006,
+  50007,
+  50008,
+  50009,
+  50010,
+  50011,
+  50012,
+  50013,
+  50014,
+  50015,
+  50016,
+  50017,
+  50018,
+  50019
+ ],
+ "block_two_item_ids": [
+  50050,
+  50051,
+  50052,
+  50053,
+  50054,
+  50055,
+  50056,
+  50057,
+  50058,
+  50059,
+  50060,
+  50061,
+  50062,
+  50063,
+  50064,
+  50065,
+  50066,
+  50067,
+  50068,
+  50069
+ ],
+ "code_histogram": {
+  "1": 2,
+  "10": 2,
+  "11": 2,
+  "12": 2,
+  "13": 2,
+  "14": 2,
+  "15": 2,
+  "16": 2,
+  "17": 2,
+  "18": 2,
+  "19": 2,
+  "2": 2,
+  "20": 2,
+  "3": 2,
+  "4": 2,
+  "5": 2,
+  "6": 2,
+  "7": 2,
+  "8": 2,
+  "9": 2
+ },
+ "code_max": 20,
+ "code_min": 1,
+ "code_sequence": [
+  20,
+  15,
+  16,
+  17,
+  18,
+  19,
+  1,
+  2,
+  13,
+  14,
+  7,
+  5,
+  6,
+  3,
+  4,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "cross_reference": {
+  "item_ids_that_resolve_in_item_list": 40,
+  "item_references_total": 40,
+  "item_source": "Resource/ItemList.bin",
+  "item_source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534"
+ },
+ "csv": "Assets/Data/ItemReinforceList.csv",
+ "csv_columns": [
+  "Name",
+  "ItemId",
+  "Code",
+  "Value1",
+  "Value2"
+ ],
+ "csv_sha256": "6954aa25f3478529dad7c407c5e5d1a5ff4904dd9bdba8bd608ef420bd09a535",
+ "fields": {
+  "Code": {
+   "column": "line field 1",
+   "evidence": "measured",
+   "note": "integer 1..20, each on exactly 2 rows; both 20-row runs carry the same permutation sequence (20, 15, 16, 17, 18, 19, 1, 2, 13, 14, 7, 5, 6, 3, 4, 8, 9, 10, 11, 12); meaning NOT interpreted"
+  },
+  "ItemId": {
+   "column": "line field 0",
+   "evidence": "measured",
+   "note": "unique primary key, 40 rows, 50000..50069 in two ascending runs (50000..50019 and 50050..50069; 50020..50049 absent), 40/40 resolve in ItemList; row name"
+  },
+  "Value1": {
+   "column": "line field 2",
+   "evidence": "measured",
+   "note": "decimal literal carried as text; 15 distinct values 0.30..3333.3 (1 decimal on 28 rows, 2 on 12); every source field carries one trailing space (stripped in CSV); the same-Code row 50 ids higher equals 2x Value1 on 19/20 pairs, exception 50010 (1666.7) -> 50060 (3333.3); unit and meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "line field 3",
+   "evidence": "measured",
+   "note": "decimal literal carried as text; 15 distinct values 0.0030..33.33 (1/2/3/4 decimals on 4/14/12/10 rows); 39/40 source fields carry one trailing space (row 50069 has none); equals Value1/100 on 38/40 rows, exceptions 50010 (16.67 vs 16.667) and 50060 (33.33 vs 33.333), both Value1/100 rounded to 2 decimals; doubles across the same 19/20 pairs as Value1; unit and meaning NOT interpreted"
+  }
+ },
+ "item_id_max": 50069,
+ "item_id_min": 50000,
+ "not_interpreted": [
+  "the runtime meaning of Code (1..20, twice each), Value1 and Value2 is not stated in the source; the 2x relation between the two 20-row runs and the ~Value2 = Value1/100 relation are measurements only, not a proven formula",
+  "no decompiled source or client binary reference to itemReinforceList was found (lunaref scan and client executable scan: 0 hits for itemReinforceList/itemReinforce; 3 hits for Reinforce are UI window names in cScriptManager.cpp / cWindowManager.cpp / cWindowManager.h), so no consumer is wired to this table"
+ ],
+ "note": "ItemId/Code/Value1/Value2 are the client's literal itemReinforceList.bin 4 tab fields (strict UTF-8, 40 rows, no header; row name = decimal ItemId); the single trailing space of Value1 (all 40 rows) and Value2 (39 of 40 rows, not row 50069) is source formatting and is stripped in CSV; Code is 1..20 twice each; the runtime meaning of the fields and any formula are NOT interpreted.",
+ "pairs_where_same_code_row_plus_50_does_not_double_value1": [
+  [
+   50010,
+   50060
+  ]
+ ],
+ "pairs_where_same_code_row_plus_50_doubles_value1": [
+  [
+   50000,
+   50050
+  ],
+  [
+   50001,
+   50051
+  ],
+  [
+   50002,
+   50052
+  ],
+  [
+   50003,
+   50053
+  ],
+  [
+   50004,
+   50054
+  ],
+  [
+   50005,
+   50055
+  ],
+  [
+   50006,
+   50056
+  ],
+  [
+   50007,
+   50057
+  ],
+  [
+   50008,
+   50058
+  ],
+  [
+   50009,
+   50059
+  ],
+  [
+   50011,
+   50061
+  ],
+  [
+   50012,
+   50062
+  ],
+  [
+   50013,
+   50063
+  ],
+  [
+   50014,
+   50064
+  ],
+  [
+   50015,
+   50065
+  ],
+  [
+   50016,
+   50066
+  ],
+  [
+   50017,
+   50067
+  ],
+  [
+   50018,
+   50068
+  ],
+  [
+   50019,
+   50069
+  ]
+ ],
+ "provenance": {
+  "cross_reference": {
+   "item_ids_that_resolve_in_item_list": 40,
+   "item_references_total": 40,
+   "item_source": "Resource/ItemList.bin",
+   "item_source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534"
+  },
+  "decoded_bytes": 905,
+  "decoded_sha256": "5f7aa39de4edc9f8ffeb1c9efca54867697c815a6b8f2a11b266baa477d366dd",
+  "encoding": "utf-8",
+  "source": "Resource/itemReinforceList.bin",
+  "source_sha256": "7fb505cc174e0ae9fdb00b44493c989caa07713aabe7efe5d1e91603a862c724",
+  "version_base": 20150413
+ },
+ "row_name": "decimal ItemId",
+ "rows": 40,
+ "rows_where_value2_equals_value1_div_100": 38,
+ "schema_version": 1,
+ "scope": "item reinforce list rows from the fixed CN2025 client (LXJ-622)",
+ "source_fields": 4,
+ "source_format": {
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 40,
+ "value1_distinct_literals": [
+  "0.30",
+  "0.60",
+  "1.50",
+  "3.00",
+  "12.0",
+  "24.0",
+  "30.0",
+  "60.0",
+  "120.0",
+  "240.0",
+  "500.0",
+  "1000.0",
+  "1666.7",
+  "2000.0",
+  "3333.3"
+ ],
+ "value1_trailing_space_rows": 40,
+ "value2_distinct_literals": [
+  "0.0030",
+  "0.0060",
+  "0.015",
+  "0.030",
+  "0.120",
+  "0.240",
+  "0.30",
+  "0.60",
+  "1.20",
+  "2.40",
+  "5.0",
+  "10.0",
+  "16.67",
+  "20.0",
+  "33.33"
+ ],
+ "value2_div_100_exception_rows": [
+  [
+   50010,
+   "1666.7",
+   "16.67",
+   "16.667"
+  ],
+  [
+   50060,
+   "3333.3",
+   "33.33",
+   "33.333"
+  ]
+ ],
+ "value2_rows_without_trailing_space": [
+  40
+ ],
+ "value2_trailing_space_rows": 39
+}

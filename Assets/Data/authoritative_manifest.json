@@ -234,6 +234,40 @@
   "value_min": 0,
   "value_total": 532
  },
+ "item_reinforce_list": {
+  "asset_path": "/Game/Data/DT_ItemReinforceList",
+  "code_max": 20,
+  "code_min": 1,
+  "columns": [
+   "Name",
+   "ItemId",
+   "Code",
+   "Value1",
+   "Value2"
+  ],
+  "csv": "Assets/Data/ItemReinforceList.csv",
+  "csv_sha256": "6954aa25f3478529dad7c407c5e5d1a5ff4904dd9bdba8bd608ef420bd09a535",
+  "item_id_max": 50069,
+  "item_id_min": 50000,
+  "note": "ItemId/Code/Value1/Value2 are the client's literal itemReinforceList.bin 4 tab fields (strict UTF-8, 40 rows, no header; row name = decimal ItemId); ItemId 50000..50069 in two runs (50000..50019 and 50050..50069) and 40/40 resolve in DT_Item; Code is 1..20 twice each; Value1 and Value2 are decimal literals (trailing source space stripped); the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "cross_reference": {
+    "item_ids_that_resolve_in_item_list": 40,
+    "item_references_total": 40,
+    "item_source": "Resource/ItemList.bin",
+    "item_source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534"
+   },
+   "decoded_bytes": 905,
+   "decoded_sha256": "5f7aa39de4edc9f8ffeb1c9efca54867697c815a6b8f2a11b266baa477d366dd",
+   "encoding": "utf-8",
+   "source": "Resource/itemReinforceList.bin",
+   "source_sha256": "7fb505cc174e0ae9fdb00b44493c989caa07713aabe7efe5d1e91603a862c724",
+   "version_base": 20150413
+  },
+  "rows": 40,
+  "schema": "Assets/Data/item_reinforce_list_schema.json",
+  "schema_sha256": "b9f336c31f99d2f9dd105bbfe7574168331278263320c77f69cb3c2afa568143"
+ },
  "items": {
   "asset_path": "/Game/Data/DT_Item",
   "columns": [
@@ -385,7 +419,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620) and item break rows (LXJ-621) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [

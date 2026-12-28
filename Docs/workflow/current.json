@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "data_tables: itembreak.bin -> DT_ItemBreak (204 rows x 5 fields: ItemId 40003..61865 distinct 204; Kind == 1 all rows; Amount 2..500 equal TargetAmount; TargetItemId 40001..51510 distinct 38; both columns 408/408 resolve in ItemList; 30 target ids also row ids; no consumer source)",
+  "status": "in_progress",
+  "phase": "data_tables: itemReinforceList.bin -> DT_ItemReinforceList (LXJ-622 in progress; 40 rows x 4 fields: ItemId 50000..50069 in two blocks, Code 1..20 twice, Value1/Value2 decimal literals)",
   "last_completed": {
     "id": "LXJ-621",
     "file": "Docs/tasks/LXJ-621-item-break.md",
@@ -11,7 +11,11 @@
     "summary": "接入第十五张权威表 client/Resource/itembreak.bin（CMHFile base 20230131，AES-256-ECB 零密钥，源 3950 B -> 解码 3924 B，严格 UTF-8，204 行 x 5 个 tab 字段，无表头无尾换行）-> Assets/Data/ItemBreak.csv（4996 B，列 Name,ItemId,Kind,Amount,TargetItemId,TargetAmount，行名 = ItemId）+ Assets/Data/item_break_schema.json（4464 B：5 列证据 + 204 行明细 + Amount 直方图 + 交叉引用 + not_interpreted）+ Assets/Data/authoritative_manifest.json 新增 item_break 段；导入 /Game/Data/DT_ItemBreak（204 行，FLXJItemBreakRow : FTableRowBase：ItemId/Kind/Amount/TargetItemId/TargetAmount）；新增只读 LXJItemBreaks::All()（按 ItemId 升序 204 条）/FindByItemId(int32)/FindByTargetItemId(int32)（返回 TArray<FLXJItemBreakDef>），缺表只报一次错误；数据事实：ItemId 唯一 40003..61865（源顺序非升序），Kind 恒 1，Amount 18 种值 2..500（4:121/3:22/6:22/2:17/10:8/8:2 其余各 1）且 TargetAmount 204/204 相等，TargetItemId 38 个互异 40001..51510，30 个本身是本表行、8 个不是（40001,40002,50100,50200,50224,50464,50500,51510），408/408 引用命中 ItemList（204 ItemId + 204 TargetItemId）；未接任何玩法/UI/经济（未改原型数值/关卡/HUD）；测试 53/53（新增 LingXuJie.ItemBreak.Table/.Reader）。",
     "verified": "py Tools/authoritative_tables.py --check -> ItemBreak : 204 rows, ItemId 40003..61865, Amount 2..500, targets 38 (40001..51510), item refs 408/408 (30 ids also rows)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204；20:57:22 py Tools/editor_restart.py --action close --reason \"LXJ-621 class layout: new FLXJItemBreakRow USTRUCT for DT_ItemBreak\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（20:57:40）-> EditorGuard.ps1 -Action restart（20:58:00 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十五张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_ItemBreak rows=204）；首轮 run_tests.sh completed=53 failed=1：LingXuJie.ItemBreak.Reader Expected 'unknown TargetItemId 40002 has no originating rows' to be 0, but it was 25 [LXJItemBreaksTests.cpp(243)]，改断言用 40003，21:08:06 关编辑器（reason LXJ-621 test fix: TargetItemId 40003 assertion in LXJItemBreaksTests.cpp）-> build_all --skip-level Result: Succeeded（21:08:25）-> EditorGuard restart（21:09:10 MCP listening）-> SetupLayout applied -> bash Tools/run_tests.sh completed=53 failed=0 / ALL TESTS PASSED（21:08:53），tests.log 中 ItemBreak.Table/.Reader 均 Result={Success} 且 Assertion failed/appError 0 行；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs 115/115 hashes match + skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready（5 项 problems 0）；retro L172 已加（workflow/measured/documented）"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-622",
+    "file": "Docs/tasks/LXJ-622-item-reinforce-list.md",
+    "objective": "把 client/Resource/itemReinforceList.bin 解码冻结为 Assets/Data/ItemReinforceList.csv + item_reinforce_list_schema.json + /Game/Data/DT_ItemReinforceList + FLXJItemReinforceListRow + LXJItemReinforces 只读访问 + 两条测试，验证后交接。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
