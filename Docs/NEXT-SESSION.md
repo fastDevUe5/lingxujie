@@ -20087,3 +20087,38 @@ LXJ-621 完成：第十五张权威表接进数据层（工作提交 `c043d426`�
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill` 等）仍 blocked（未知密钥，不猜）。
 - 把十五张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
 - 编辑器状态：21:09:10 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:06）。
+
+## 664. LXJ-622 完成：itemReinforceList.bin -> DT_ItemReinforceList（40 行；Code 1..20 各 2 行；40/40 命中 ItemList；测试 55/55）（2026-12-28）
+
+## 做到哪
+
+LXJ-622 完成：第十六张权威表接进数据层（工作提交 `20508af2`）——`client/Resource/itemReinforceList.bin` → `DT_ItemReinforceList`。
+
+- 源：`client/Resource/itemReinforceList.bin`（CMHFile base `20150413`，AES-256-ECB 零密钥，源 926 B → 解码 905 B，严格 UTF-8，40 行 × 4 个 tab 字段，无表头、无尾换行，换行 CRLF）。
+  源 sha256 `7fb505cc174e0ae9fdb00b44493c989caa07713aabe7efe5d1e91603a862c724`，解码 sha256 `5f7aa39de4edc9f8ffeb1c9efca54867697c815a6b8f2a11b266baa477d366dd`。
+- 冻结产物：`Assets/Data/ItemReinforceList.csv`（1059 B，列 `Name,ItemId,Code,Value1,Value2`，行名 = 十进制 `ItemId`）、`Assets/Data/item_reinforce_list_schema.json`（5927 B：5 列证据 + 40 行明细 + Code 序列 + 双倍/÷100 关系 + `not_interpreted`）、`Assets/Data/authoritative_manifest.json` 新增 `item_reinforce_list` 段（25237 B）。
+- 官方资产：`/Game/Data/DT_ItemReinforceList`（40 行；行结构 `FLXJItemReinforceListRow : FTableRowBase`，`ItemId/Code/Value1/Value2`）。
+- C++：`Source/LingXuJie/LXJItemReinforceListTable.h`、`Source/LingXuJie/LXJItemReinforces.h/.cpp` 只读访问 `LXJItemReinforces::All()`（按 `ItemId` 升序 40 条）/`FindByItemId(int32)`；缺表只报一次错误。未接任何玩法/UI/经济。
+- 测试：`LingXuJie.ItemReinforceList.Table`（40 行 + 7 锚点行逐字段 + 行名=ItemId + 两段各 20 + Code 1..20 每值 2 + 40/40 命中 DT_Item + 关系计数）与 `LingXuJie.ItemReinforceList.Reader`（All 40 + 排序首尾 50000/50069 + FindByItemId 命中与未命中），共两条。
+- 数据事实（measured）：ItemId 唯一 40 个，50000..50069 分两段（50000..50019、50050..50069；缺 50020..50049）；40/40 命中 `ItemList.bin`（50000 玄玉、50010 寒冰水晶、50050 高级玄玉、50069 高级钻石）；Code 为 1..20 每值恰 2 行，两段序列相同（20,15,16,17,18,19,1,2,13,14,7,5,6,3,4,8,9,10,11,12）；Value1 15 个不同字面量（40/40 带 1 个尾空格，源已去尾随空格入表）；Value2 15 个不同字面量（39/40 带尾空格，仅末行 50069 无）；同 Code 配对（50000+i / 50050+i）中 Value1 与 Value2 各恰为 2 倍 19/20 对，唯一例外 `50010 (1666.7, 16.67) → 50060 (3333.3, 33.33)`；Value2 == Value1/100 精确 38/40 行，例外 `50010` (+0.003) 与 `50060` (-0.003)（16.667/33.333 四舍五入到 2 位小数）；锚点行 50000=(20,120.0,1.20)、50010=(7,1666.7,16.67)、50050=(20,240.0,2.40)、50060=(7,3333.3,33.33)、50069=(12,24.0,0.240)。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `# ItemReinforceList : 40 rows, ItemId 50000..50069, Code 1..20, Value1 15 distinct, Value2 15 distinct, item refs 40/40`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40`。
+- 21:17:57 `py Tools/editor_restart.py --action close --reason "LXJ-622 class layout: new FLXJItemReinforceListRow USTRUCT for DT_ItemReinforceList"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（21:18:14）→ `EditorGuard.ps1 -Action restart`（21:18:36 MCP listening）→ `Tools\SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 十六张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_ItemReinforceList rows=40`）。
+- `bash Tools/run_tests.sh` → `completed=55 failed=0 / ALL TESTS PASSED`；`Saved/Logs/tests.log` 中 `LingXuJie.ItemReinforceList.Table`/`.Reader` 均 `Result={Success}`，`Assertion failed`/`appError` 0 行。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`（5 项 problems 全 0；首跑报卡缺 `## 验收命令与期望` 小节——卡里标题原本误写成 `## 验收命令与期`，已改正后 ready）。
+- 文档：`Docs/reports/LXJ-622-item-reinforce-list.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入十六张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-622 覆盖与盲区 (52)–(55)）、`Docs/tasks/LXJ-622-item-reinforce-list.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：无返工（工具补丁、导入、测试一次通过）；卡标题笔误（`验收命令与期` → `验收命令与期望`）由 preflight 拦下并修正。
+- 盲区：`lunaref_utf8` 与 client 二进制扫描 `itemReinforceList`/`itemReinforce` 0 命中（`Reinforce` 3 命中只是 UI 窗口名 `cScriptManager.cpp`/`cWindowManager.cpp`/`cWindowManager.h`），**没有读取方源码**；`Code`（1..20）与 `Value1`/`Value2` 的运行时含义、单位与「强化」业务关系都只是 `not_interpreted`/`hypothesis`；未接任何玩法/UI/经济（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 其余已解码候选按证据等级逐张评估：`UniqueItemMixList.bin`（126×14 全整数，配方形状）、`UniqueItemOptionList.bin`（411×20，含 .chx 列）、`PetBuffList.bin`（565×6）、`PetList.bin`（138×51 GBK）、`PetMergeList.bin`、`ItemMixList.bin`（65312×28，6.14 MB）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21 行 97 列）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill` 等）仍 blocked（未知密钥，不猜）。
+- 把十六张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
+- 编辑器状态：21:18:36 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:21 / 21:17:57）。

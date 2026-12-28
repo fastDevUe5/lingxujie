@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: itemReinforceList.bin -> DT_ItemReinforceList (LXJ-622 in progress; 40 rows x 4 fields: ItemId 50000..50069 in two blocks, Code 1..20 twice, Value1/Value2 decimal literals)",
+  "status": "done",
+  "phase": "data_tables: itemReinforceList.bin -> DT_ItemReinforceList (40 rows x 4 fields: ItemId 50000..50069 in two blocks 50000..50019 / 50050..50069, 40/40 resolve in ItemList; Code 1..20 twice; Value1/Value2 decimal literals 15 distinct each; Code-paired 50000+i/50050+i double 19/20 with exception 50010->50060; Value2 == Value1/100 38/40; no consumer source)",
   "last_completed": {
-    "id": "LXJ-621",
-    "file": "Docs/tasks/LXJ-621-item-break.md",
-    "commit": "c043d426",
-    "summary": "接入第十五张权威表 client/Resource/itembreak.bin（CMHFile base 20230131，AES-256-ECB 零密钥，源 3950 B -> 解码 3924 B，严格 UTF-8，204 行 x 5 个 tab 字段，无表头无尾换行）-> Assets/Data/ItemBreak.csv（4996 B，列 Name,ItemId,Kind,Amount,TargetItemId,TargetAmount，行名 = ItemId）+ Assets/Data/item_break_schema.json（4464 B：5 列证据 + 204 行明细 + Amount 直方图 + 交叉引用 + not_interpreted）+ Assets/Data/authoritative_manifest.json 新增 item_break 段；导入 /Game/Data/DT_ItemBreak（204 行，FLXJItemBreakRow : FTableRowBase：ItemId/Kind/Amount/TargetItemId/TargetAmount）；新增只读 LXJItemBreaks::All()（按 ItemId 升序 204 条）/FindByItemId(int32)/FindByTargetItemId(int32)（返回 TArray<FLXJItemBreakDef>），缺表只报一次错误；数据事实：ItemId 唯一 40003..61865（源顺序非升序），Kind 恒 1，Amount 18 种值 2..500（4:121/3:22/6:22/2:17/10:8/8:2 其余各 1）且 TargetAmount 204/204 相等，TargetItemId 38 个互异 40001..51510，30 个本身是本表行、8 个不是（40001,40002,50100,50200,50224,50464,50500,51510），408/408 引用命中 ItemList（204 ItemId + 204 TargetItemId）；未接任何玩法/UI/经济（未改原型数值/关卡/HUD）；测试 53/53（新增 LingXuJie.ItemBreak.Table/.Reader）。",
-    "verified": "py Tools/authoritative_tables.py --check -> ItemBreak : 204 rows, ItemId 40003..61865, Amount 2..500, targets 38 (40001..51510), item refs 408/408 (30 ids also rows)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204；20:57:22 py Tools/editor_restart.py --action close --reason \"LXJ-621 class layout: new FLXJItemBreakRow USTRUCT for DT_ItemBreak\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（20:57:40）-> EditorGuard.ps1 -Action restart（20:58:00 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十五张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_ItemBreak rows=204）；首轮 run_tests.sh completed=53 failed=1：LingXuJie.ItemBreak.Reader Expected 'unknown TargetItemId 40002 has no originating rows' to be 0, but it was 25 [LXJItemBreaksTests.cpp(243)]，改断言用 40003，21:08:06 关编辑器（reason LXJ-621 test fix: TargetItemId 40003 assertion in LXJItemBreaksTests.cpp）-> build_all --skip-level Result: Succeeded（21:08:25）-> EditorGuard restart（21:09:10 MCP listening）-> SetupLayout applied -> bash Tools/run_tests.sh completed=53 failed=0 / ALL TESTS PASSED（21:08:53），tests.log 中 ItemBreak.Table/.Reader 均 Result={Success} 且 Assertion failed/appError 0 行；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs 115/115 hashes match + skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready（5 项 problems 0）；retro L172 已加（workflow/measured/documented）"
-  },
-  "next_task": {
     "id": "LXJ-622",
     "file": "Docs/tasks/LXJ-622-item-reinforce-list.md",
-    "objective": "把 client/Resource/itemReinforceList.bin 解码冻结为 Assets/Data/ItemReinforceList.csv + item_reinforce_list_schema.json + /Game/Data/DT_ItemReinforceList + FLXJItemReinforceListRow + LXJItemReinforces 只读访问 + 两条测试，验证后交接。"
+    "commit": "20508af2",
+    "summary": "接入第十六张权威表 client/Resource/itemReinforceList.bin（CMHFile base 20150413，AES-256-ECB 零密钥，源 926 B -> 解码 905 B，严格 UTF-8，40 行 x 4 个 tab 字段，无表头无尾换行，CRLF）-> Assets/Data/ItemReinforceList.csv（1059 B，列 Name,ItemId,Code,Value1,Value2，行名 = 十进制 ItemId）+ Assets/Data/item_reinforce_list_schema.json（5927 B：5 列证据 + 40 行明细 + Code 序列 + 双倍/÷100 关系 + not_interpreted）+ Assets/Data/authoritative_manifest.json 新增 item_reinforce_list 段（25237 B）；导入 /Game/Data/DT_ItemReinforceList（40 行，FLXJItemReinforceListRow : FTableRowBase：ItemId/Code/Value1/Value2）；新增只读 LXJItemReinforces::All()（按 ItemId 升序 40 条）/FindByItemId(int32)，缺表只报一次错误；数据事实：ItemId 40 个互异 50000..50069 分两段（50000..50019、50050..50069；缺 50020..50049），40/40 命中 ItemList（50000 玄玉、50010 寒冰水晶、50050 高级玄玉、50069 高级钻石），Code 1..20 每值恰 2 行且两段序列相同（20,15,16,17,18,19,1,2,13,14,7,5,6,3,4,8,9,10,11,12），Value1 15 个不同字面量（40/40 源带 1 个尾空格，已去），Value2 15 个不同字面量（39/40 带尾空格，仅末行 50069 无），同 Code 配对 Value1 双倍 19/20、Value2 双倍 19/20，唯一例外 50010 (1666.7,16.67) -> 50060 (3333.3,33.33)，Value2 == Value1/100 精确 38/40 行，例外 50010 (+0.003)/50060 (-0.003)；未接任何玩法/UI/经济（未改原型数值/关卡/HUD）；测试 55/55（新增 LingXuJie.ItemReinforceList.Table/.Reader）。",
+    "verified": "py Tools/authoritative_tables.py --check -> ItemReinforceList : 40 rows, ItemId 50000..50069, Code 1..20, Value1 15 distinct, Value2 15 distinct, item refs 40/40；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40；21:17:57 py Tools/editor_restart.py --action close --reason \"LXJ-622 class layout: new FLXJItemReinforceListRow USTRUCT for DT_ItemReinforceList\" -> bash Tools/build_all.sh --skip-level -> Result: Succeeded（21:18:14）-> EditorGuard.ps1 -Action restart（21:18:36 MCP listening）-> Tools\\SetupLayout.ps1（layout applied）-> bash Tools/uepy.sh Tools/authoritative_tables.py -> 十六张表全部 AUTHORITATIVE_TABLE_IMPORT: PASS（含 DT_ItemReinforceList rows=40）；bash Tools/run_tests.sh -> completed=55 failed=0 / ALL TESTS PASSED，Saved/Logs/tests.log 中 ItemReinforceList.Table/.Reader 均 Result={Success}，Assertion failed/appError 0 行；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/audit_data.py -> outputs 115/115 hashes match + skill doc matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；py Tools/preflight.py -> PREFLIGHT: ready（卡标题笔误 验收命令与期 -> 验收命令与期望 后）"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码候选按证据等级逐张评估：itemReinforceList.bin（40 行 x 4 列，字段 0 40/40 命中 ItemList）、UniqueItemMixList.bin（126 行 x 14 列全整数，配方形状）、UniqueItemOptionList.bin（411 行 x 20 列，含 .chx 列）、PetBuffList.bin（565 行 x 6 列）、PetList.bin（138 行 x 51 列 GBK）、PetMergeList.bin、ItemMixList.bin（65312 行 x 28 列，6.14 MB）、SuryunLevelChange.bin（96 行 x 4 列）、SuryunMonster.bin（100 行 x 16 列）、TitanList.bin（21 行 97 列）、TitanMixList.bin（1404 行 x 27 列）、TowerOfHonorInfo.bin（135 行 x 42 列）、tacticstartinfo.bin（17 行 x 20 列）、AvatarEquip.bin（1745 行 x 26 列）"
+      "reason": "其余已解码候选按证据等级逐张评估：UniqueItemMixList.bin（126 行 x 14 列全整数，配方形状）、UniqueItemOptionList.bin（411 行 x 20 列，含 .chx 列）、PetBuffList.bin（565 行 x 6 列）、PetList.bin（138 行 x 51 列 GBK）、PetMergeList.bin、ItemMixList.bin（65312 行 x 28 列，6.14 MB）、SuryunLevelChange.bin（96 行 x 4 列）、SuryunMonster.bin（100 行 x 16 列）、TitanList.bin（21 行 97 列）、TitanMixList.bin（1404 行 x 27 列）、TowerOfHonorInfo.bin（135 行 x 42 列）、tacticstartinfo.bin（17 行 x 20 列）、AvatarEquip.bin（1745 行 x 26 列）"
     },
     {
       "scope": "data_tables",
-      "reason": "消费方证据缺口：itembreak 的 Kind 与分解方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value 语义；TitanPartsKind 的 Kind；TitanUpgradeInfo 的方向/成本单位；DealCashItem_N 的 pos 布局与限购语义；skillTree 韩文树名含义——均未证，需要读取方证据"
+      "reason": "消费方证据缺口：itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind 与分解方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value 语义；TitanPartsKind 的 Kind；TitanUpgradeInfo 的方向/成本单位；DealCashItem_N 的 pos 布局与限购语义；skillTree 韩文树名含义——均未证，需要读取方证据"
     },
     {
       "scope": "data_tables",
@@ -31,7 +27,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把十五张 DT_* 表接到原型玩法需另开卡并先立证据；本轮只做只读访问层"
+      "reason": "把十六张 DT_* 表接到原型玩法需另开卡并先立证据；本轮只做只读访问层"
     },
     {
       "scope": "verification",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（21:09:10 重启，MCP 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:06）；本轮只做权威表数据层（itembreak.bin -> DT_ItemBreak），未改原型玩法数值/关卡/HUD，未重烤 Shipping"
+  "owner_instruction": "编辑器运行中（21:18:36 重启，MCP 就绪，SetupLayout 已套用）；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:21 / 21:17:57）；本轮只做权威表数据层（itemReinforceList.bin -> DT_ItemReinforceList），未改原型玩法数值/关卡/HUD，未重烤 Shipping"
 }
