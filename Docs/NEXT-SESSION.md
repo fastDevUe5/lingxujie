@@ -19738,3 +19738,43 @@ bash Tools/run_tests.sh
 - `data_tables`：其余已解码小表按证据等级逐张评估（`SkillOptionList.bin` 27×21、`Jobskill.bin` 13×14、`skillTree.bin` 30 行、`SkillAreaList.bin` 3 行 `.bsad`、`TitanRule.bin` 14 行等）；`skillTree` 与 SkillList col149 的关系、`SkillOptionList` 与 `10800..10826` 的关系待证。
 - 玩法接入：把 `DT_JobSkillList`/`DT_PreLoad`/`DT_Skill`/`DT_Item`/`DT_Monster`/`DT_MonsterInMap` 接到原型技能栏/成长/怪物投放/HUD（需另开卡，先立证据）。
 - `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++）。
+
+## 656. LXJ-614 完成：TitanRule.bin -> DT_TitanRule（14 行；名字字面自述不接玩法，测试 39/39）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-614-titan-rule.md`（data_tables，基线 `0ef9e28`，状态 done）；报告 `Docs/reports/LXJ-614-titan-rule.md`；工作提交 `f2ad450`。
+- 源：固定 CN2025 客户端 `client/Resource/TitanRule.bin`（CMHFile base `20040308` simple，源 501 B sha256 `c07e4e2ee73f7bea4fdf66ccbceda1898556a16336afd954da0aa349c498bad5`，解码 487 B sha256 `6ca6d10b6ee316d87f3c4e0c1b32edd6fc55e24d7e673b9a43f4492fad29a9cc`），严格 UTF-8，14 行 × 2 个 `\t` 字段：`#UPPER_SNAKE<TAB>十进制整数`。14 个规则名互不重复；值 14 个 / 11 个不同 / `5..600000`。**无消费方证据**：`lunaref_utf8`（116 文件）与 client 目录（2091 文件）二进制扫描 6 个键名/文件名均 0 命中 → 名字只按字面自述记录，单位/含义未证。
+- 工具：`Tools/authoritative_tables.py` 新增 `TITAN_RULE_*` 常量（`TITAN_RULE_SOURCE = "Resource/TitanRule.bin"`）、`load_titan_rule()`（严格 UTF-8 + 14 行 + 每行恰 2 字段 + `#UPPER_SNAKE` 断言 + 名字不重复 + `int()` 解析 + 名字元组逐项匹配源顺序 `TITAN_RULE_NAMES` + 去重 11 / 范围 5..600000 断言）、`render_titan_rule_csv`、`render_titan_rule_schema`（2 列证据 `measured` + 14 行明细 + `not_interpreted`）、`import_titan_rule_table()`（行数 14 + 5 锚点行）；`render_manifest` 加 `titan_rule` 段；`status_line` 加 `titan_rule_rows=14`；`check_outputs` 加 `TitanRule : 14 rows, RuleName FUEL_CONVERTRATE_FROM_TITANVAMP..TITAN_VAMP_VALID_TIME, Value 5..600000`；`main` 接入第八张表。既有七表输出不变。
+- 数据：`Assets/Data/TitanRule.csv`（表头 `Name,RuleName,Value`，行名 = 去掉 `#` 的规则名，14 行，898 B，sha256 `a0d2b0e0046ec9981395736c22b7b1b50ba895d01dadc9aea841f09a1e08381d`）；`Assets/Data/titan_rule_schema.json`（3866 B，sha256 `9548791f7ea7fb2c168ac09e99751ebbcb2c34960547cb9335bebcbdfab751f7`）；`Assets/Data/authoritative_manifest.json` 的 `titan_rule` 段。
+- 资产：`Content/Data/DT_TitanRule.uasset`（行类型 `FLXJTitanRuleRow : FTableRowBase`，不在 git，由 `bash Tools/uepy.sh Tools/authoritative_tables.py` 重建）。
+- C++：新增 `Source/LingXuJie/LXJTitanRuleTable.h`（`FString RuleName` + `int32 Value`）、`Source/LingXuJie/LXJTitanRule.h/.cpp`（`FLXJTitanRuleDef {FString RuleName; int32 Value;}`；`LXJTitanRule::All()` 14 条按规则名升序（静态缓存）、`FindRule(const FString&)`（`#` 可省、忽略大小写、Trim）、`GetValue(const FString&, int32 Default)`；weak cache 懒加载 `/Game/Data/DT_TitanRule.DT_TitanRule`，缺表只报一次 `LogTemp Error`；匿名命名空间 `GetTitanRuleTable`/`MakeTitanRuleDef`/`BuildTitanRuleCatalog`/`TitanRuleCatalog`/`NormalizeTitanRuleName` 避开 unity build 同名坑 L168）、`Source/LingXuJie/Private/Tests/LXJTitanRuleTests.cpp`（`LingXuJie.TitanRule.Table`：14 行 + 14 锚点行逐字段 + 行名 = RuleName 去掉 `#` + 14 个不同名；`LingXuJie.TitanRule.Reader`：`All()` 14 且首 `#FUEL_CONVERTRATE_FROM_TITANVAMP`/50、末 `#TITAN_VAMP_VALID_TIME`/30000、`FindRule` 含 `#`/无 `#`/小写同一行值 45000、`PROB_DECREASE_ARMOR_ENDURANCE_ATK`=20、`GetValue("TITAN_DAMAGE_SHARERATE",0)`=90、未知返回 `-7`、未知/空 `nullptr`）。
+- 未改原型玩法数值/关卡/HUD；该表未被任何玩法读取。`Docs/AUTHORITATIVE-TABLES.md` 已同步（八张表、新段、候选表行、覆盖/盲区 ⑳㉑㉒）。
+
+### 怎么验证的
+
+```
+py Tools/authoritative_tables.py --check
+# TitanRule : 14 rows, RuleName FUEL_CONVERTRATE_FROM_TITANVAMP..TITAN_VAMP_VALID_TIME, Value 5..600000
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14
+py Tools/editor_restart.py --action close --reason "LXJ-614 class layout: new FLXJTitanRuleRow USTRUCT for DT_TitanRule"
+bash Tools/build_all.sh --skip-level        # Result: Succeeded (17:05:00)
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart   # pid 18340, MCP 17:05:20
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_TitanRule rows=14（其余七表同 PASS）
+bash Tools/run_tests.sh                      # completed=39 failed=0 / ALL TESTS PASSED（新增 LingXuJie.TitanRule.Table / .Reader）
+bash Tools/log_scan.sh                       # RESULT: 0 problem(s)（hard 0, new errors 0, new warnings 0）
+bash Tools/audit_tooling.sh                  # RESULT: clean
+py Tools/audit_data.py                       # outputs 115/115 hashes match；skill doc matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check            # class register is up to date
+py Tools/preflight.py                        # PREFLIGHT: ready
+```
+
+- 覆盖：解码 14 行与名字/值逐字节冻结（源/解码 sha256）；名字集合精确匹配、值域/去重/整数解析断言；CSV/schema/manifest 重算一致；`DT_TitanRule` 行数 14 + 测试 14 锚点行逐字段；读取器查找规范化可测。
+- 盲区：规则名只按字面自述，单位/语义无消费方证据；不接任何玩法；未重烤 Shipping、未跑 PIE（无视觉改动）。
+
+### 下一步
+
+- 下一张候选权威表（LXJ-615 建议）：`SkillOptionList.bin`（27×21，UTF-8）、`Jobskill.bin`（13×14）、`skillTree.bin`（30 行）、`Item_RareOptionInfo.bin`（18×39）、`DealCashItem_N.bin`（391×13，GBK 带注释头）、`TitanPartsKind.bin` / `TitanUpgradeInfo.bin` 等，按「名字/形状证据充分且无猜测列义」优先；或把已接入的 `DT_Skill`/`DT_Monster` 与原型玩法（技能栏、怪物投放）做有证据的接线（需另开卡先立读取方证据）。
+- 编辑器运行中（pid 18340，17:05:04 重启，MCP 17:05:20 就绪，SetupLayout 已套用）；本轮只做权威表数据层（TitanRule.bin -> DT_TitanRule），未改原型玩法数值/关卡/HUD，未重烤 Shipping。

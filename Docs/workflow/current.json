@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
-  "phase": "data_tables: TitanRule.bin -> DT_TitanRule (14 #NAME<TAB>value engine rules, literal names, values 5..600000)",
+  "status": "done",
+  "phase": "data_tables: TitanRule.bin -> DT_TitanRule (14 #NAME<TAB>integer engine rules, values 5..600000)",
   "last_completed": {
-    "id": "LXJ-613",
-    "file": "Docs/tasks/LXJ-613-job-skill-list.md",
-    "commit": "76eda23",
-    "summary": "接入第七张权威表 Resource/JobSkillList.bin（CMHFile base 20150413，AES-256-ECB 零密钥，严格 UTF-8，2 行）-> Assets/Data/JobSkillList.csv + job_skill_list_schema.json（3 列证据 + 2 行明细 + not_interpreted）+ /Game/Data/DT_JobSkillList（2 行，FLXJJobSkillListRow）；新增 LXJJobSkillList::All()/FindKeyword(const FString&)；84 个技能 id / 84 个不同 / 1204..5059 / 84/84 命中 SkillList; keyword 语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 37/37（新增 2 条）。",
-    "verified": "py Tools/authoritative_tables.py --check -> JobSkillList : 2 rows, keywords HWAKUNG/GEUKMA, skill refs 84/84 (distinct 84)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2；bash Tools/uepy.sh Tools/authoritative_tables.py -> 七条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_JobSkillList rows=2）；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=37 failed=0 ALL TESTS PASSED（新增 LingXuJie.JobSkillList.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-614",
     "file": "Docs/tasks/LXJ-614-titan-rule.md",
-    "objective": "把固定 CN2025 客户端 Resource/TitanRule.bin（UTF-8，14 行 #NAME<TAB>整数，14 个规则名，值 5..600000）冻结为 Assets/Data/TitanRule.csv + titan_rule_schema.json，导入官方 UDataTable /Game/Data/DT_TitanRule（FLXJTitanRuleRow：RuleName/Value），并提供只读 LXJTitanRule::All()/FindRule()/GetValue() 与两条自动化测试；规则语义不解释、不接玩法。"
+    "commit": "f2ad450",
+    "summary": "接入第八张权威表 Resource/TitanRule.bin（CMHFile base 20040308 simple，UTF-8，14 行 #NAME<TAB>整数）-> Assets/Data/TitanRule.csv + titan_rule_schema.json（2 列证据 + 14 行明细 + not_interpreted）+ /Game/Data/DT_TitanRule（14 行，FLXJTitanRuleRow: RuleName/Value）；新增 LXJTitanRule::All()/FindRule()/GetValue()；14 个规则名仅字面自述、无消费方证据、单位/语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 39/39（新增 LingXuJie.TitanRule.Table/.Reader）。",
+    "verified": "py Tools/authoritative_tables.py --check -> TitanRule : 14 rows, RuleName FUEL_CONVERTRATE_FROM_TITANVAMP..TITAN_VAMP_VALID_TIME, Value 5..600000；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 八条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_TitanRule rows=14）；bash Tools/run_tests.sh -> completed=39 failed=0 ALL TESTS PASSED（新增 LingXuJie.TitanRule.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27×21）、Jobskill.bin（13×14）、skillTree.bin（30 行）、SkillAreaList.bin（3 行 .bsad）、TitanRule.bin（14 行）等"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27×21 UTF-8）、Jobskill.bin（13×14）、skillTree.bin（30 行）、SkillAreaList.bin（3 行 .bsad）、Item_RareOptionInfo.bin（18×39）、DealCashItem_N.bin（391×13 GBK 带注释头）、TitanPartsKind.bin、TitanUpgradeInfo.bin 等"
     },
     {
       "scope": "data_tables",
@@ -31,7 +27,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把 DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型技能栏/成长/怪物投放/HUD 需另开卡并先立证据"
+      "reason": "把 DT_TitanRule/DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型技能栏/成长/怪物投放/HUD 需另开卡并先立证据"
     },
     {
       "scope": "verification",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（16:52:41 重启，MCP 8000 16:52:41 就绪，SetupLayout 已套用，16:53:15 healthy）；本轮只做权威表数据层（JobSkillList.bin -> DT_JobSkillList），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（17:05:04 重启，MCP 17:05:20 就绪，SetupLayout 已套用）；重启限流：17:04:20 窗口打开后关编辑器一次完成 LXJ-614 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（TitanRule.bin -> DT_TitanRule），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }
