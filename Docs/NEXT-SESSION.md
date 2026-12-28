@@ -20219,3 +20219,38 @@ LXJ-625 完成：第十九张权威表接进数据层（工作提交 `766e0c8b`�
 
 - 偏差：`render_manifest` 参数 `job_skill_provenance` 与 LXJ-613 重名（`SyntaxError: duplicate argument`）→ 新表参数/变量全改 `jobskill_*`；首轮测试零列循环写错一列（61/1）→ 修正后复测 61/0；因重启限流 3 次/60 分钟，等到 22:57:40 窗口过期后才再次关编辑器。
 - 盲区：`lunaref_utf8` 与 client 扫描 `Jobskill`/`JobSkillList`/`jobskill` 0 命中，`JobSkill` 仅命中 `cJobSkillDlg`/`$JOBSKILLDLG`/`WT_JOBSKILL_DLG` 对话框名，**没有读取方源码**；`Value1..Value13` 的运行时含义/单位/业务关系都只是 `not_interpreted`；未接任何玩法/UI/技能/职业（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
+
+## 668. LXJ-626 完成：UniqueItemMixList.bin -> DT_UniqueItemMixList（126 行 × 14 列；测试 63/63）（2026-12-28）
+
+## 做到哪
+
+LXJ-626 完成：第二十张权威表接进数据层（工作提交见下一行指针）——`client/Resource/UniqueItemMixList.bin` → `DT_UniqueItemMixList`。
+
+- 源：`client/Resource/UniqueItemMixList.bin`（CMHFile base `20040308`，mode simple，源 7698 B → 解码 7684 B，严格 UTF-8，126 行 × 14 个 tab 字段全十进制，CRLF × 125，无尾换行，无表头/空行/注释）。
+  源 sha256 `fee994111a093f640a300813fbd3a681efb9a18e73b96b8aa19fde37775df3df`，解码 sha256 `41e3abeeb9fc616c76216580e3b4d3d13692db57c690784db88f8125bc2d4e44`。
+- 冻结产物：`Assets/Data/UniqueItemMixList.csv`（8462 B，列 `Name,ResultItemId,ResultCount,BaseItemId,BaseCount,Item1Id,Item1Count,Item2Id,Item2Count,Item3Id,Item3Count,Item4Id,Item4Count,Item5Id,Item5Count`，行名 = 十进制 `ResultItemId`，sha256 `af86925b3a30b5256cdcc8f22fe24250fb4c3d52d688414fb65ed7cd7a701d38`）、`Assets/Data/unique_item_mix_list_schema.json`（50470 B，15 列证据 + 126 行明细 + 计数和/直方图/基座分组 + `not_interpreted`，sha256 `2907aa554f4b2ca21db67f76ab87499096e0c72fab5fffdd4f4727a1da951e7e`）、`Assets/Data/authoritative_manifest.json` 新增 `unique_item_mix_list` 段（32120 B，sha256 `8cdd50f2052236aeaa7a619dfb1cce164ea8d5771b2d7e55c5a5a64401c8d719`）。
+- 官方资产：`/Game/Data/DT_UniqueItemMixList`（126 行；行结构 `FLXJUniqueItemMixRow : FTableRowBase`，`ResultItemId, ResultCount, BaseItemId, BaseCount, Item1Id, Item1Count, Item2Id, Item2Count, Item3Id, Item3Count, Item4Id, Item4Count, Item5Id, Item5Count`）。
+- C++：`Source/LingXuJie/LXJUniqueItemMixTable.h`、`Source/LingXuJie/LXJUniqueItemMix.h/.cpp` 只读访问 `LXJUniqueItemMixes::All()`（按 `ResultItemId` 升序 126 条）/`FindByResultItemId(int32)`；缺表只报一次错误。未接任何玩法/UI/经济。
+- 测试：`LingXuJie.UniqueItemMix.Table` 与 `LingXuJie.UniqueItemMix.Reader`，共两条（锚点行 37500/37503/37521/65093/65095 × 14 字段；互异/范围/计数和/基座分组/直方图；`FindByResultItemId` 命中/未命中）。
+- 数据事实（measured）：`ResultItemId` 126 个互异 `37500..65095` 升序；`ResultCount` 与 `BaseCount` 恒 1；`BaseItemId` 18 个取值各 7 行；`Item1Id == ResultItemId + 1` 126/126；`ResultCount + BaseCount + Item1Count..Item5Count == 102` 126/126；`Item2Id..Item5Id` 各 72 个不同值；7 个 id 列 126/126 命中 `UniqueItemOptionList.bin` 的 411 个 id（交叉引用，非业务证明）；锚点行 37500=(37500,1,37500,1,37501,25,37505,24,37509,24,37513,23,37517,4)、37503=(37503,1,37500,1,37504,10,37508,38,37512,30,37516,21,37520,1)、37521=(37521,1,37521,1,37522,25,37526,24,37530,24,37534,23,37538,4)；完整 126 行见 schema `rows_detail`。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `# UniqueItemMixList : 126 rows, ResultItemId 37500..65095, BaseItemId 18 distinct, counts sum 102 on 126/126`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126`。
+- 23:08:37 窗口到点：`py Tools/editor_restart.py --action close --reason "LXJ-626 class layout: new FLXJUniqueItemMixRow USTRUCT for DT_UniqueItemMixList"` → `editor: closed` → `& "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level` → `Result: Succeeded`（23:09:06）→ `powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart`（23:09:23 MCP listening on 127.0.0.1:8000）→ `Tools\SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 二十张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_UniqueItemMixList rows=126`）。
+- `bash Tools/run_tests.sh` → `completed=63 failed=0 / ALL TESTS PASSED`；`Saved/Logs/tests.log` 中 `LingXuJie.UniqueItemMix.Table`/`.Reader` 均 `Result={Success}`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-626-unique-item-mix.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入二十张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-626 覆盖与盲区 (68)–(71)）、`Docs/tasks/LXJ-626-unique-item-mix.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：首次 `py Tools/authoritative_tables.py --check` 报 `expected LF line endings only`——前一轮探针把 `crlf=125 lf=125` 误记为 LF 行尾，实测源是 CRLF × 125 无尾换行；改 loader/schema/manifest/注释/卡/文档为 CRLF 后重跑全 PASS。因重启限流 3 次/60 分钟（22:08:37 / 22:18:41 / 22:57:54），等到 23:08:37 窗口后才关编辑器。
+- 盲区：`lunaref_utf8` 与 client 扫描 `UniqueItemMixList`/`UniqueItemMix` 0 命中，**没有消费方源码**；14 列名称只是字面占位，含义、单位与 `UniqueItemOptionList.bin` 的业务关系都只是 `not_interpreted`；未接任何玩法/UI/经济/合成系统（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 其余已解码候选按证据等级逐张评估：`UniqueItemOptionList.bin`（411×20）、`SkillAreaList.bin`（3 行 .bsad 路径）、`GuildLevel.bin`（4 行 100000..1000000）、`TitanBreakList.bin`（1 行 100）、`PetMergeList.bin`（114×5，GBK/CP949 歧义）、`PetList.bin`（138×51 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：UniqueItemMixList 列语义；PetBuffList 六列；itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+- 把二十张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
+- 编辑器状态：23:09:23 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 22:08:37 / 22:18:41 / 22:57:54）。
