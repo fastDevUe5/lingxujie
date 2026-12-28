@@ -633,59 +633,58 @@ namespace
 		float FemaleYawOffset;
 	};
 
-	// LXJ-597: the 103.stm left room contains six blue-cloth stools. Box66685/66680/66677 are the
-	// three occupied stools in reference 05, the blue robed man sits in the aisle between the
-	// tables, and Box66684/66686 stay empty in the four-character view. Roster entries (compactly
-	// indexed) map to those four reference places first; a fifth entry uses the back-right stool
-	// Box66676 (2391,-1912).
-	// LXJ-602/603: the select-stage standpoints each have their own sit clip (CN2025 anm data,
-	// 5 s loops). Owner cross-check against reference 05/06 ("中间坐着这个和右下角正确，其它都不对")
-	// and the offline pose renders of every seated candidate fix the assignment:
-	//   seat0 left-far stool   -> m290/w290 (+90) upright sit, one arm reaching out, facing
-	//                             EAST along the table's long axis (the reference far-left
-	//                             figure sits at the short end facing along the table)
-	//   seat1 left-near stool  -> m294/w294 (+30) forward lean, elbows out, hands hanging down
-	//   seat2 centre aisle     -> m037/w037 (0)   cross-legged floor sit (owner confirmed)
-	//   seat3 right-near stool -> m298/w298 (+180) sit with one hand on the table (owner confirmed)
-	//   seat4 fifth standpoint -> m290/w290 (+90, stool) no reference frame exists for the empty
-	//                             fourth list row; m302/w302 are standing stances hidden behind
-	//                             the table here, m288/w288 put the pelvis 1.2 m ABOVE the root
-	//                             (float in mid-air on a stool), m294/m298 were rejected by the
-	//                             owner at this seat. m290/w290 is the upright hand-to-table sit.
-	// Yaw offsets: m290/w290 +90 and m294/w294 +30 were measured on the live posed skeleton in
-	// PIE before; m037/w037 0 and m298/w298 180 were verified in PIE in LXJ-602. LXJ-603 root
-	// offsets: the three 5.03 s stool sits keep pelvis 34.2 cm (male) / 38.3 cm (female) below
-	// the root and feet ~76/80 cm below; m288/w288 put the pelvis 1.2 m ABOVE the root and
-	// m292/w292 ~0.5 m above, so they cannot share the stool formula.
+	// LXJ-597/602/603/604: the 103.stm left room contains six blue-cloth stools. Box66685/66680/66677
+	// are the three occupied stools in reference 05, the blue robed man sits in the aisle between
+	// the tables, and Box66684/66686 stay empty. LXJ-604: owner's original 5-character screenshot
+	// ("原作的5个角色时是这样的") + the old client's Sel1..Sel5 Before/After/Afterstop/Back
+	// families in the research copy of Motion.h (290/294/298/302 and 37/42/2/40) show that the
+	// five standpoints are, in compact roster order (matching the five reference list rows):
+	//   seat0 row1 left-far stool   -> m290/w290 (+90) upright sit, one arm reaching to the table
+	//   seat1 row2 left-near stool  -> m294/w294 (+30) elbows out, hands hanging, facing camera
+	//   seat2 row3 right-near stool -> m298/w298 (+180) sit with one hand on the table (owner confirmed)
+	//   seat3 row4 far-right pillar -> m302/w302 standing, arms folded at the chest, NO stool
+	//                                 (owner: "最右边的...都没凳子他是怎么能坐的"; original 5-man
+	//                                 shot has him standing in front of the big pillar)
+	//   seat4 row5 centre aisle     -> m037/w037 (0) cross-legged floor sit (owner confirmed)
+	// With fewer than five characters the standing standpoint is not used, matching reference 05/06
+	// where the fourth list row is blank and the centre floor sitter is present.
+	// Yaw offsets: m290/w290 +90 and m294/w294 +30 were measured on the live posed skeleton in PIE;
+	// m037/w037 0 and m298/w298 180 were verified in PIE in LXJ-602. m302/w302 offsets come from
+	// the posed toe-forward direction of the clips (glTF toe angle - 180 deg, same rule that
+	// reproduces +90/+30/+180 of the other clips).
+	// Root offsets from the skinned mesh bounds: stool sits m290/m294/m298 keep the pelvis
+	// 34.2 cm (male) / 38.3 cm (female) below the actor root, the floor sit m037/w037 bottoms out
+	// at 1.046 m / 1.067 m below it, and the standing m302/w302 soles are 94.1 cm / 95.9 cm below it.
 	const FSelectSeatSpec SELECT_SEAT_SPECS[] = {
-		{ FVector(1956.f, -1859.f, 0.f), FVector(2180.f, -1880.f, 0.f), 50.85f, false, false,
+		{ FVector(1956.f, -1859.f, 0.f), FVector(2120.f, -1750.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
-		{ FVector(2079.f, -1707.f, 0.f), FVector(2018.f, -1775.f, 0.f), 50.85f, false, false,
+		{ FVector(2079.f, -1707.f, 0.f), FVector(1920.f, -1013.f, 420.f), 50.85f, true, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem294.SeatedMalem294"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew294.SeatedFemalew294"), 30.f, 30.f },
-		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
 		{ FVector(2274.f, -1699.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem298.SeatedMalem298"),
 		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew298.SeatedFemalew298"), 180.f, 180.f },
-		{ FVector(2391.f, -1912.f, 0.f), FVector(2323.f, -1813.f, 0.f), 50.85f, false, false,
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem290.SeatedMalem290"),
-		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew290.SeatedFemalew290"), 90.f, 90.f },
+		{ FVector(2322.f, -1554.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, true,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem302.SeatedMalem302"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew302.SeatedFemalew302"), 246.f, 0.f },
+		{ FVector(2200.f, -1930.f, 0.f), FVector(1920.f, -1013.f, 420.f), 0.f, true, false,
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedMalem037.SeatedMalem037"),
+		TEXT("/Game/Moxiang/Skeletal/Seated/AnimCN/SeatedFemalew037.SeatedFemalew037"), 0.f, 0.f },
 	};
 
 	/** LXJ-597/602: the stool clips (m298/w298) keep the pelvis about 34.2 cm below the actor
 	 *  root and the feet about 75.7 cm below it. On a 50.85 cm stool the hip joint sits about
 	 *  8 cm above the cushion. The centre floor pose (m037/w037) is a cross-legged sit: its
 	 *  mesh bottom is 1.05 m (male) / 1.07 m (female) below the actor root, so that distance
-	 *  times HeightScale puts the seated body on the floor. Height scaling is limited to
-	 *  0.9..1.1. */
+	 *  times HeightScale puts the seated body on the floor. The standing m302/w302 clips put
+	 *  their soles 94.1 cm (male) / 95.9 cm (female) below the root (LXJ-604). Height scaling is
+	 *  limited to 0.9..1.1. */
 	float SelectSeatActorZ(const FSelectSeatSpec& Spec, float HeightScale, int32 Sex)
 	{
 		if (Spec.bStanding)
 		{
-			return 0.f;
+			return (Sex == SEX_FEMALE ? 95.9f : 94.1f) * HeightScale;
 		}
 		if (Spec.SeatTopZ <= 1.f)
 		{

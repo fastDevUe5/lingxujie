@@ -165,19 +165,20 @@ LXJ-580 的 flip_v 对账是拿 PIE 同一份 flip_v 资产自证，循环）。
 门禁 `py Tools/audit_arch_uv.py` 期望 `PASS (20/20 recorded; raw=10; verified=12; default_unverified=8)`。
 **L_CharSelect 名册驱动就座（LXJ-597；LXJ-602/603 修正坐姿 clip 与中央地席）**：`LXJFrontEndModes.cpp` 的
 `SELECT_SEAT_SPECS[5]` 按真实 `ULXJFlowSubsystem` 名册逐槽生成 base+hair+face：空名册空场、N 个角色 N 组 actor。
-座位 0/1/3/4 为蓝布凳 Box66685/66680/66677/66676（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale）；
-座位 2 是中央过道地席（约 2200,-1930，面向相机），座位 4 位于右后桌旁。
-**LXJ-603（owner 2026-12-28 11:05：「中间坐着这个和右下角正确，其它都不对」）**：每个站位用**不同**坐姿。
+座位 0/1/2 为蓝布凳 Box66685/66680/66677（座面 z≈50.85，ActorZ = 50.85+8+34.2×HeightScale）；
+座位 3 是右前大柱前的**站姿**位（约 2322,-1554，面向相机，ActorZ = 男 94.1 / 女 95.9 × HeightScale），座位 4 是中央过道地席（约 2200,-1930，面向相机，ActorZ = 男 105 / 女 107 × HeightScale）。
+**LXJ-604（owner 2026-12-28 12:31 给出原作 5 角色截图：「左1左2明显不对，最右边的更不对，都没凳子他是怎么能坐的」）**：名册 compact 顺序对应原作的 5 行站位，逐席分配变为：
+- seat0（左桌远侧凳，行 1）：`m290/w290`，offset +90，LookAt (2120,-1750)（面向东南偏东，如原作黄衣女侧身伸臂搭桌）；
+- seat1（左桌近侧凳，行 2）：`m294/w294`，offset +30，`bFaceCamera=true`（原作金甲男面向镜头、双肘外张垂手）；
+- seat2（右桌近侧凳，行 3）：`m298/w298`，offset 180，LookAt (2323,-1813)（owner 确认右下角正确）；
+- seat3（大柱前站姿，行 4）：`m302/w302`，offset 男 246 / 女 0，`bFaceCamera=true`、`bStanding=true`，位置 (2322,-1554)（原作第 5 人站在柱前抱胸低头、**没有凳子**；参考 05/06 第四行为空时该位不出现）；
+- seat4（中央地席，行 5）：`m037/w037`，offset 0，`bFaceCamera=true`（盘腿坐地，owner 确认中间正确）。
+**LXJ-603 教训保留**：每个站位用**不同**动作，且旧的顺序（seat2=地席、seat4=背右凳）是错的——第五个并不坐凳子。
 CN2025 数字动作库里可用的坐凳稳态循环只有 `m290/w290`（直立、一手前伸搭桌一手放腿）、
 `m294/w294`（前倾、双肘外张、双手下垂）、`m298/w298`（一手搭桌一手放腿，5.03 s 循环，低头相位像趴在桌上）；
-`m302/w302` 是**站姿**（pelvis 只在 root 下 3–6 cm，站在背右位会被桌子遮住）、`m288/w288` 的 pelvis 在 root 上方 1.2 m、
+`m302/w302` 是**站姿**（抱胸低头，脚底在 root 下 94.1/95.9 cm）、`m288/w288` 的 pelvis 在 root 上方 1.2 m、
 `m292/w292` 约 0.5 m（套坐凳 Z 公式会悬空，m288 实测飘在书架前），都**不能**当凳位坐姿。
-最终分配（`FSelectSeatSpec` 仍按 座位序：坐标/LookAt/SeatTopZ/bFaceCamera/bStanding/男 clip/女 clip/男 offset/女 offset）：
-- seat0 左桌远侧凳：`m290/w290`，offset +90，LookAt 改指沿桌长轴的东侧 (2180,-1880)（参考 05 黄衣女坐在桌短端、面向桌长轴伸手搭桌；指桌心会把手伸到桌沿下）；
-- seat1 左桌近侧凳：`m294/w294`，offset +30（参考 05 金甲男双肘外张垂手）；
-- seat2 中央地席：`m037/w037`，offset 0，`ActorZ = 男 105 / 女 107 × HeightScale`（盘腿坐地，网格底贴地；`SelectSeatActorZ(Spec, HeightScale, Sex)` 按 `SeatTopZ<=1` 区分）；
-- seat3 右桌近侧凳：`m298/w298`，offset 180（owner 确认右下角正确）；
-- seat4 背右凳：`m290/w290`，offset +90（参考 05/06 第四行为空位，没有直接参考；m294/m298 被 owner 否决、m302 站姿被挡、m288 悬空之后，取直立搭桌坐姿）。
+`FSelectSeatSpec` 按 compact 名册序：坐标/LookAt/SeatTopZ/bFaceCamera/bStanding/男 clip/女 clip/男 offset/女 offset。
 **LXJ-598**：坐姿 clip 的 posed forward 不等于站姿 forward（`FacingYawToward` 按站姿 local -Y 计算）。
 在 PIE 活体骨架上取 `Bip01-L-Clavicle - Bip01-R-Clavicle` 的肩线实测；离线 glTF 可按 posed 脚尖水平向量 f 标定
 δ≈(atan2(fx,fy)−180°) mod 360（与 PIE 实测 +90/+30/+180/0 在 ±18° 内一致）。每席 `MaleYawOffset/FemaleYawOffset` 由
