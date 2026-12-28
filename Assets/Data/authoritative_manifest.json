@@ -1,5 +1,81 @@
 {
  "asset_path": "/Game/Data/DT_LevelExp",
+ "auto_hunting_info": {
+  "asset_path": "/Game/Data/DT_AutoHuntingInfo",
+  "candidate_columns": [
+   "SkillIdx",
+   "JinSkillIdx",
+   "SelfTarget",
+   "DisplayName"
+  ],
+  "columns": [
+   "Name",
+   "Kind",
+   "SkillIdx",
+   "JinSkillIdx",
+   "SelfTarget",
+   "DisplayName"
+  ],
+  "commented_out_rows": [
+   [
+    5,
+    1113,
+    1114,
+    1,
+    "\uc624\ud589\ud638\uccb4 "
+   ],
+   [
+    20,
+    1200,
+    0,
+    0,
+    "\ubc29\ud658\uc5ed\uacf5"
+   ],
+   [
+    21,
+    1201,
+    0,
+    0,
+    "\uc624\ud589\ud658\uc218\uaca9"
+   ]
+  ],
+  "csv": "Assets/Data/AutoHuntingInfo.csv",
+  "csv_sha256": "96f3816578f9e954b1d2a026ef4b935d8056734267cafced90f09f1aa05cc8da",
+  "kind_counts": {
+   "BUFF_SKILL": 17,
+   "HEALING_SKILL": 1
+  },
+  "note": "Kind + SkillIdx + JinSkillIdx + SelfTarget + DisplayName expose all tokens of the 18 active rows of AutoHuntingInfo.bin (aes-256-ecb-zero-key, 862 B -> 844 B, strict CP949, 23 CRLF lines with 2 plain header comments and 3 commented-out '//#BUFF_SKILL' lines that are not emitted). Row name = Kind + '_' + decimal SkillIdx. The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "columns_per_line": 5,
+   "commented_out_lines": [
+    5,
+    20,
+    21
+   ],
+   "cp949_reencode_identical": true,
+   "decoded_bytes": 844,
+   "decoded_sha256": "416c1871094e35ddd2d186d5ae0bd55acca486c3f1256bc698488f4729990af0",
+   "encoding": "cp949",
+   "field_separator": "tab",
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "plain_header_lines": [
+    1,
+    3
+   ],
+   "row_name": "Kind + '_' + decimal SkillIdx",
+   "source": "Resource/AutoHuntingInfo.bin",
+   "source_lines": 23,
+   "source_sha256": "774d580492fc5a640aec862d0402a2bef1f20a9ab2185e82687f843645a0d7b5",
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 18,
+  "schema": "Assets/Data/auto_hunting_info_schema.json",
+  "schema_sha256": "092fbdf20d94ae9f83de2fd03b2dd1b8f3145a2f22365db71a9f0538a19c3911",
+  "source_columns": 5
+ },
  "avatar_equip": {
   "asset_path": "/Game/Data/DT_AvatarEquip",
   "c05_zero_item_id": 65173,
@@ -1127,7 +1203,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639) and titan list rows (LXJ-640)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [

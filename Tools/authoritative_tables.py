@@ -2255,6 +2255,97 @@ TITAN_LIST_NOT_INTERPRETED = (
     "the header line '20' equals the data row count and is recorded in the source format, not "
     "exposed as a row",
 )
+AUTO_HUNTING_SOURCE = "Resource/AutoHuntingInfo.bin"
+AUTO_HUNTING_ROWS = 18
+AUTO_HUNTING_SOURCE_LINES = 23
+AUTO_HUNTING_SOURCE_COLUMNS = 5
+AUTO_HUNTING_ENCODING = "cp949"
+AUTO_HUNTING_VERSION_BASE = 20230131
+AUTO_HUNTING_MODE = "aes-256-ecb-zero-key"
+AUTO_HUNTING_TABLE_NAME = "DT_AutoHuntingInfo"
+AUTO_HUNTING_TABLE_PATH = "%s/%s" % (TABLE_DIR, AUTO_HUNTING_TABLE_NAME)
+AUTO_HUNTING_CSV = os.path.join(DATA_DIR, "AutoHuntingInfo.csv")
+AUTO_HUNTING_SCHEMA_PATH = os.path.join(DATA_DIR, "auto_hunting_info_schema.json")
+AUTO_HUNTING_CSV_COLUMNS = ("Name", "Kind", "SkillIdx", "JinSkillIdx", "SelfTarget",
+                             "DisplayName")
+AUTO_HUNTING_KINDS = ("HEALING_SKILL", "BUFF_SKILL")
+AUTO_HUNTING_KIND_COUNTS = (("HEALING_SKILL", 1), ("BUFF_SKILL", 17))
+AUTO_HUNTING_PLAIN_HEADER_LINES = (1, 3)
+AUTO_HUNTING_COMMENTED_OUT_LINES = (5, 20, 21)
+AUTO_HUNTING_PLAIN_HEADERS = (
+    ("//", "스킬 IDX", "진 무공 스킬 IDX", "이름(참고용)", ""),
+    ("//", "스킬 IDX", "진 무공 스킬 IDX", "자기 자신", "이름(참고용)"),
+)
+AUTO_HUNTING_COMMENTED_OUT_ROWS = (
+    (5, 1113, 1114, 1, "오행호체 "),
+    (20, 1200, 0, 0, "방환역공"),
+    (21, 1201, 0, 0, "오행환수격"),
+)
+AUTO_HUNTING_COMMENTED_OUT_NOTE = "--혈풍에 없는 스킬"
+AUTO_HUNTING_SKILL_IDX_IN_SKILL_LIST = 18
+AUTO_HUNTING_SKILL_IDX_DISTINCT = 17
+AUTO_HUNTING_SKILL_IDX_DUPLICATES = (900,)
+AUTO_HUNTING_JIN_NONZERO = 10
+AUTO_HUNTING_JIN_NONZERO_IN_SKILL_LIST = 10
+AUTO_HUNTING_JIN_ZERO_BUFF_SKILL_IDS = (118, 218, 318, 418, 518, 618, 1202, 1203)
+AUTO_HUNTING_SELFTARGET_COUNTS = ((0, 5), (1, 12))
+AUTO_HUNTING_SELFTARGET_ABSENT = -1
+AUTO_HUNTING_DISPLAY_NAME_DISTINCT = 17
+AUTO_HUNTING_DISPLAY_NAME_LENGTHS = ((3, 4), (4, 7), (5, 4), (6, 3))
+AUTO_HUNTING_DISPLAY_NAME_EQUALS_SKILL_NAME = 0
+AUTO_HUNTING_XREF_TERMS = ("AutoHuntingInfo", "HEALING_SKILL", "BUFF_SKILL", "autoHunting")
+AUTO_HUNTING_XREF_FILES = 5147
+AUTO_HUNTING_XREF_BYTES = 2525423033
+AUTO_HUNTING_XREF_HITS = 0
+AUTO_HUNTING_ANCHORS = {
+    "HEALING_SKILL_900": ("HEALING_SKILL", 900, 910, -1, "태청진기"),
+    "BUFF_SKILL_900": ("BUFF_SKILL", 900, 910, 0, "태청진기"),
+    "BUFF_SKILL_1100": ("BUFF_SKILL", 1100, 1110, 1, "철포삼"),
+    "BUFF_SKILL_1203": ("BUFF_SKILL", 1203, 0, 0, "취심파"),
+}
+AUTO_HUNTING_FIELDS = (
+    ("Kind", "column 0 directive without its leading '#' (source tokens #HEALING_SKILL / "
+             "#BUFF_SKILL)", "measured",
+     "1 HEALING_SKILL line and 17 BUFF_SKILL lines; the directive is written to the CSV without "
+     "the leading '#'"),
+    ("SkillIdx", "column 1", "measured",
+     "18 bare unsigned decimal integers, 17 distinct (900 appears on both HEALING_SKILL and "
+     "BUFF_SKILL); 18/18 are present in SkillList.bin"),
+    ("JinSkillIdx", "column 2", "measured",
+     "18 bare unsigned decimal integers; 10 rows carry a non-zero value and 10/10 non-zero values "
+     "are present in SkillList.bin; 0 on the other 8 BUFF_SKILL rows"),
+    ("SelfTarget", "column 3 on #BUFF_SKILL rows", "measured",
+     "0 or 1 (0 on 5 BUFF_SKILL rows, 1 on 12 BUFF_SKILL rows); the single #HEALING_SKILL line "
+     "has only 4 non-empty tokens and no SelfTarget cell, stored as -1 (absent)"),
+    ("DisplayName", "column 4 on #BUFF_SKILL rows, column 3 on the #HEALING_SKILL row",
+     "measured",
+     "Korean label in CP949, 3..6 hangul characters, 17 distinct among 18 rows (태청진기 appears "
+     "on HEALING_SKILL_900 and BUFF_SKILL_900); differs from the SkillList name on all 18 rows"),
+)
+AUTO_HUNTING_CANDIDATE_NOTES = (
+    ("SkillIdx", "column 1 of every active row is a skill id present in SkillList.bin (18/18) - "
+                 "candidate skill reference; the commented-out rows reference 1113 (absent from "
+                 "SkillList) and 1200/1201 (present); the consumer is NOT interpreted"),
+    ("JinSkillIdx", "column 2 is either 0 or a skill id present in SkillList.bin (10/10 non-zero "
+                    "hits) - candidate second skill reference; NOT interpreted"),
+    ("SelfTarget", "column 3 of #BUFF_SKILL rows is 0 or 1 only - candidate self-target flag; "
+                   "NOT interpreted"),
+    ("DisplayName", "the Korean label is marked 이름(참고용) ('name, for reference') in the plain "
+                    "header comment and differs from the SkillList name on all 18 rows - NOT "
+                    "interpreted"),
+)
+AUTO_HUNTING_NOT_INTERPRETED = (
+    "the runtime meaning of Kind, SkillIdx, JinSkillIdx and SelfTarget is not stated in the "
+    "source; only the literal tokens and the measured cross-references to SkillList.bin are "
+    "recorded",
+    "the plain header lines read 이름(참고용) (name, for reference) and 자기 자신 (self); the "
+    "mapping of the SelfTarget flag to any runtime behaviour is not proven",
+    "3 commented-out rows (lines 5, 20, 21; a '//#BUFF_SKILL' prefix, 7 tab tokens each) are "
+    "recorded in cross_reference only and are NOT emitted as table rows",
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B, contents <= 8 MiB) "
+    "for AutoHuntingInfo / HEALING_SKILL / BUFF_SKILL / autoHunting returned 0 hits; no consumer "
+    "is wired",
+)
 
 
 class TableError(ValueError):
@@ -7166,6 +7257,258 @@ def load_titan_list():
     return rows, provenance, stats
 
 
+def load_auto_hunting_info(skills):
+    """Decode Resource/AutoHuntingInfo.bin (AES-256-ECB zero key, strict CP949, 23 lines).
+
+    23 CRLF-separated lines, each 5 tab tokens except the 3 commented-out '//#BUFF_SKILL' lines
+    (7 tokens): 2 plain '//' header lines, 1 '#HEALING_SKILL' line (4 non-empty tokens, the
+    trailing token is empty) and 17 '#BUFF_SKILL' lines (5 tokens).  Returns
+    [(kind, skill_idx, jin_skill_idx, self_target, display_name), ...] in source order (the
+    HEALING_SKILL row first), where self_target is -1 on the HEALING_SKILL row because the
+    source line has no SelfTarget cell.  Raises TableError on any deviation from the measured
+    shape, from the SkillList cross-reference or from the measured anchors.
+    """
+    path = os.path.join(STUDY, "client", AUTO_HUNTING_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (AUTO_HUNTING_SOURCE, record["reason"]))
+    if record.get("mode") != AUTO_HUNTING_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (AUTO_HUNTING_SOURCE, record.get("mode"), AUTO_HUNTING_MODE))
+    if record.get("version_base") != AUTO_HUNTING_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (AUTO_HUNTING_SOURCE, record.get("version_base"),
+                            AUTO_HUNTING_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(AUTO_HUNTING_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (AUTO_HUNTING_SOURCE, AUTO_HUNTING_ENCODING, exc))
+    if text.encode(AUTO_HUNTING_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % AUTO_HUNTING_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % AUTO_HUNTING_SOURCE)
+    if text.count("\r\n") != AUTO_HUNTING_SOURCE_LINES - 1 or \
+            text.count("\n") != AUTO_HUNTING_SOURCE_LINES - 1 or \
+            text.count("\r") != AUTO_HUNTING_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % AUTO_HUNTING_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != AUTO_HUNTING_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (AUTO_HUNTING_SOURCE, len(lines), AUTO_HUNTING_SOURCE_LINES))
+    token_histogram = {}
+    plain_headers = []
+    commented_out = []
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        if not line:
+            raise TableError("%s: line %d is blank" % (AUTO_HUNTING_SOURCE, number))
+        parts = line.split("\t")
+        token_histogram[len(parts)] = token_histogram.get(len(parts), 0) + 1
+        if line.startswith("//"):
+            if line.startswith("//#"):
+                if len(parts) != 7 or parts[0] != "//#BUFF_SKILL":
+                    raise TableError("%s: commented line %d shape %r is not the measured "
+                                     "'//#BUFF_SKILL' 7-token row"
+                                     % (AUTO_HUNTING_SOURCE, number, parts))
+                if parts[5] != "" or parts[6] != AUTO_HUNTING_COMMENTED_OUT_NOTE:
+                    raise TableError("%s: commented line %d trailing tokens %r != ['', %r]"
+                                     % (AUTO_HUNTING_SOURCE, number, parts[5:],
+                                        AUTO_HUNTING_COMMENTED_OUT_NOTE))
+                for column in (1, 2):
+                    cell = parts[column]
+                    if not _is_plain_integer_literal(cell) or str(int(cell)) != cell:
+                        raise TableError("%s: commented line %d token column %d %r is not a "
+                                         "canonical integer literal"
+                                         % (AUTO_HUNTING_SOURCE, number, column, cell))
+                if parts[3] not in ("0", "1"):
+                    raise TableError("%s: commented line %d token column 3 %r is not 0/1"
+                                     % (AUTO_HUNTING_SOURCE, number, parts[3]))
+                commented_out.append((number, int(parts[1]), int(parts[2]), int(parts[3]),
+                                      parts[4]))
+            else:
+                plain_headers.append((number, parts))
+            continue
+        kind = parts[0]
+        if kind not in tuple("#" + name for name in AUTO_HUNTING_KINDS):
+            raise TableError("%s: line %d directive %r is not #HEALING_SKILL/#BUFF_SKILL"
+                             % (AUTO_HUNTING_SOURCE, number, kind))
+        if len(parts) != AUTO_HUNTING_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (AUTO_HUNTING_SOURCE, number, len(parts),
+                                AUTO_HUNTING_SOURCE_COLUMNS, line))
+        for column in (1, 2):
+            cell = parts[column]
+            if not _is_plain_integer_literal(cell) or str(int(cell)) != cell:
+                raise TableError("%s: line %d token column %d %r is not a canonical integer "
+                                 "literal" % (AUTO_HUNTING_SOURCE, number, column, cell))
+        if kind == "#HEALING_SKILL":
+            if parts[4] != "":
+                raise TableError("%s: line %d #HEALING_SKILL trailing token %r is not empty"
+                                 % (AUTO_HUNTING_SOURCE, number, parts[4]))
+            self_target = AUTO_HUNTING_SELFTARGET_ABSENT
+            display_name = parts[3]
+        else:
+            if parts[3] not in ("0", "1"):
+                raise TableError("%s: line %d SelfTarget %r is not 0/1"
+                                 % (AUTO_HUNTING_SOURCE, number, parts[3]))
+            self_target = int(parts[3])
+            display_name = parts[4]
+        if not display_name or display_name != display_name.strip():
+            raise TableError("%s: line %d DisplayName is empty or padded: %r"
+                             % (AUTO_HUNTING_SOURCE, number, display_name))
+        rows.append((kind[1:], int(parts[1]), int(parts[2]), self_target, display_name))
+    if len(rows) != AUTO_HUNTING_ROWS:
+        raise TableError("%s: %d active rows != %d"
+                         % (AUTO_HUNTING_SOURCE, len(rows), AUTO_HUNTING_ROWS))
+    if tuple(number for number, _parts in plain_headers) != AUTO_HUNTING_PLAIN_HEADER_LINES:
+        raise TableError("%s: plain header lines %r != %r"
+                         % (AUTO_HUNTING_SOURCE,
+                            tuple(number for number, _parts in plain_headers),
+                            AUTO_HUNTING_PLAIN_HEADER_LINES))
+    if tuple(tuple(parts) for _number, parts in plain_headers) != AUTO_HUNTING_PLAIN_HEADERS:
+        raise TableError("%s: plain header content does not match the measured headers: %r"
+                         % (AUTO_HUNTING_SOURCE,
+                            tuple(tuple(parts) for _number, parts in plain_headers)))
+    if tuple(item[0] for item in commented_out) != AUTO_HUNTING_COMMENTED_OUT_LINES:
+        raise TableError("%s: commented-out line numbers %r != %r"
+                         % (AUTO_HUNTING_SOURCE,
+                            tuple(item[0] for item in commented_out),
+                            AUTO_HUNTING_COMMENTED_OUT_LINES))
+    if tuple(commented_out) != AUTO_HUNTING_COMMENTED_OUT_ROWS:
+        raise TableError("%s: commented-out rows %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, tuple(commented_out),
+                            AUTO_HUNTING_COMMENTED_OUT_ROWS))
+    rows_kind_counts = {}
+    for row in rows:
+        rows_kind_counts[row[0]] = rows_kind_counts.get(row[0], 0) + 1
+    if rows_kind_counts != dict(AUTO_HUNTING_KIND_COUNTS):
+        raise TableError("%s: kind counts %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, rows_kind_counts,
+                            dict(AUTO_HUNTING_KIND_COUNTS)))
+    if tuple(row[0] for row in rows) != ("HEALING_SKILL",) + ("BUFF_SKILL",) * (
+            AUTO_HUNTING_ROWS - 1):
+        raise TableError("%s: active row order is not 1 HEALING_SKILL + 17 BUFF_SKILL"
+                         % AUTO_HUNTING_SOURCE)
+    row_names = [row[0] + "_" + str(row[1]) for row in rows]
+    if len(set(row_names)) != AUTO_HUNTING_ROWS:
+        raise TableError("%s: %d distinct row names != %d"
+                         % (AUTO_HUNTING_SOURCE, len(set(row_names)), AUTO_HUNTING_ROWS))
+    if len(plain_headers) != 2 or token_histogram != {5: 20, 7: 3}:
+        raise TableError("%s: token histogram %r != measured {5: 20, 7: 3}"
+                         % (AUTO_HUNTING_SOURCE, token_histogram))
+    skill_idx = [row[1] for row in rows]
+    jin_skill_idx = [row[2] for row in rows]
+    if len(set(skill_idx)) != AUTO_HUNTING_SKILL_IDX_DISTINCT:
+        raise TableError("%s: %d distinct SkillIdx != %d"
+                         % (AUTO_HUNTING_SOURCE, len(set(skill_idx)),
+                            AUTO_HUNTING_SKILL_IDX_DISTINCT))
+    duplicates = tuple(sorted(value for value in set(skill_idx)
+                              if skill_idx.count(value) > 1))
+    if duplicates != AUTO_HUNTING_SKILL_IDX_DUPLICATES:
+        raise TableError("%s: SkillIdx duplicates %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, duplicates,
+                            AUTO_HUNTING_SKILL_IDX_DUPLICATES))
+    skill_ids = set(int(skill[0]) for skill in skills)
+    skill_names = dict((int(skill[0]), skill[1]) for skill in skills)
+    skill_idx_hits = sum(1 for value in skill_idx if value in skill_ids)
+    if skill_idx_hits != AUTO_HUNTING_SKILL_IDX_IN_SKILL_LIST:
+        raise TableError("%s: SkillIdx hits in SkillList %d != %d"
+                         % (AUTO_HUNTING_SOURCE, skill_idx_hits,
+                            AUTO_HUNTING_SKILL_IDX_IN_SKILL_LIST))
+    jin_nonzero = [value for value in jin_skill_idx if value != 0]
+    if len(jin_nonzero) != AUTO_HUNTING_JIN_NONZERO:
+        raise TableError("%s: %d non-zero JinSkillIdx != %d"
+                         % (AUTO_HUNTING_SOURCE, len(jin_nonzero), AUTO_HUNTING_JIN_NONZERO))
+    jin_hits = sum(1 for value in jin_nonzero if value in skill_ids)
+    if jin_hits != AUTO_HUNTING_JIN_NONZERO_IN_SKILL_LIST:
+        raise TableError("%s: non-zero JinSkillIdx hits in SkillList %d != %d"
+                         % (AUTO_HUNTING_SOURCE, jin_hits,
+                            AUTO_HUNTING_JIN_NONZERO_IN_SKILL_LIST))
+    jin_zero_buff = tuple(row[1] for row in rows
+                          if row[0] == "BUFF_SKILL" and row[2] == 0)
+    if jin_zero_buff != AUTO_HUNTING_JIN_ZERO_BUFF_SKILL_IDS:
+        raise TableError("%s: buff rows with JinSkillIdx 0 %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, jin_zero_buff,
+                            AUTO_HUNTING_JIN_ZERO_BUFF_SKILL_IDS))
+    selftarget_counts = {}
+    for row in rows:
+        if row[0] == "BUFF_SKILL":
+            selftarget_counts[row[3]] = selftarget_counts.get(row[3], 0) + 1
+    if tuple(sorted(selftarget_counts.items())) != AUTO_HUNTING_SELFTARGET_COUNTS:
+        raise TableError("%s: SelfTarget histogram %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, tuple(sorted(selftarget_counts.items())),
+                            AUTO_HUNTING_SELFTARGET_COUNTS))
+    display_names = [row[4] for row in rows]
+    if len(set(display_names)) != AUTO_HUNTING_DISPLAY_NAME_DISTINCT:
+        raise TableError("%s: %d distinct DisplayName != %d"
+                         % (AUTO_HUNTING_SOURCE, len(set(display_names)),
+                            AUTO_HUNTING_DISPLAY_NAME_DISTINCT))
+    length_histogram = {}
+    for name in display_names:
+        length_histogram[len(name)] = length_histogram.get(len(name), 0) + 1
+    if tuple(sorted(length_histogram.items())) != AUTO_HUNTING_DISPLAY_NAME_LENGTHS:
+        raise TableError("%s: DisplayName length histogram %r != measured %r"
+                         % (AUTO_HUNTING_SOURCE, tuple(sorted(length_histogram.items())),
+                            AUTO_HUNTING_DISPLAY_NAME_LENGTHS))
+    if any(not all("\uac00" <= ch <= "\ud7a3" for ch in name) for name in display_names):
+        raise TableError("%s: DisplayName contains a non-hangul character" % AUTO_HUNTING_SOURCE)
+    same_name_rows = [row[0] + "_" + str(row[1]) for row in rows
+                      if skill_names.get(row[1]) == row[4]]
+    if len(same_name_rows) != AUTO_HUNTING_DISPLAY_NAME_EQUALS_SKILL_NAME:
+        raise TableError("%s: %d DisplayName values equal the SkillList name != %d (%r)"
+                         % (AUTO_HUNTING_SOURCE, len(same_name_rows),
+                            AUTO_HUNTING_DISPLAY_NAME_EQUALS_SKILL_NAME, same_name_rows))
+    by_name = dict(zip(row_names, rows))
+    for name, expected in sorted(AUTO_HUNTING_ANCHORS.items()):
+        actual = by_name.get(name)
+        if actual != expected:
+            raise TableError("%s: anchor row %s %r != measured %r"
+                             % (AUTO_HUNTING_SOURCE, name, actual, expected))
+    provenance = {
+        "source": AUTO_HUNTING_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": AUTO_HUNTING_ENCODING,
+        "cp949_reencode_identical": True,
+        "source_lines": AUTO_HUNTING_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "field_separator": "tab",
+        "columns_per_line": AUTO_HUNTING_SOURCE_COLUMNS,
+        "row_name": "Kind + '_' + decimal SkillIdx",
+        "plain_header_lines": list(AUTO_HUNTING_PLAIN_HEADER_LINES),
+        "commented_out_lines": list(AUTO_HUNTING_COMMENTED_OUT_LINES),
+    }
+    stats = {
+        "kind_counts": list(AUTO_HUNTING_KIND_COUNTS),
+        "skill_idx_distinct": len(set(skill_idx)),
+        "skill_idx_duplicates": list(duplicates),
+        "skill_idx_in_skill_list": skill_idx_hits,
+        "jin_skill_idx_nonzero": len(jin_nonzero),
+        "jin_skill_idx_in_skill_list": jin_hits,
+        "jin_zero_buff_skill_ids": list(jin_zero_buff),
+        "selftarget_counts": list(AUTO_HUNTING_SELFTARGET_COUNTS),
+        "display_name_distinct": len(set(display_names)),
+        "display_name_lengths": list(AUTO_HUNTING_DISPLAY_NAME_LENGTHS),
+        "display_name_equals_skill_name": len(same_name_rows),
+        "plain_headers": [list(item) for item in AUTO_HUNTING_PLAIN_HEADERS],
+        "commented_out_rows": [list(item) for item in AUTO_HUNTING_COMMENTED_OUT_ROWS],
+        "commented_out_skill_idx_in_skill_list": [
+            item[1] for item in AUTO_HUNTING_COMMENTED_OUT_ROWS if item[1] in skill_ids],
+        "commented_out_skill_idx_absent_from_skill_list": [
+            item[1] for item in AUTO_HUNTING_COMMENTED_OUT_ROWS if item[1] not in skill_ids],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -9333,6 +9676,96 @@ def render_titan_list_schema(titan_lists, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_auto_hunting_info_csv(auto_hunting_infos):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(AUTO_HUNTING_CSV_COLUMNS)
+    for kind, skill_idx, jin_skill_idx, self_target, display_name in auto_hunting_infos:
+        writer.writerow([kind + "_" + str(skill_idx), kind, str(skill_idx),
+                         str(jin_skill_idx), str(self_target), display_name])
+    return stream.getvalue()
+
+
+def render_auto_hunting_info_schema(auto_hunting_infos, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in AUTO_HUNTING_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "auto hunting info rows from the fixed CN2025 client (LXJ-641)",
+        "asset_path": AUTO_HUNTING_TABLE_PATH,
+        "csv": "Assets/Data/AutoHuntingInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(AUTO_HUNTING_CSV_COLUMNS),
+        "row_name": "Kind + '_' + decimal SkillIdx",
+        "source_columns": AUTO_HUNTING_SOURCE_COLUMNS,
+        "source_lines": AUTO_HUNTING_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "trailing_newline": False,
+            "plain_header_lines": list(AUTO_HUNTING_PLAIN_HEADER_LINES),
+            "commented_out_lines": list(AUTO_HUNTING_COMMENTED_OUT_LINES),
+            "field_separator": "tab",
+            "columns_per_line": AUTO_HUNTING_SOURCE_COLUMNS,
+            "encoding": AUTO_HUNTING_ENCODING,
+            "decode_mode": AUTO_HUNTING_MODE,
+            "kind_tokens": ["#" + kind for kind in AUTO_HUNTING_KINDS],
+            "token_histogram": {"5": 20, "7": 3},
+        },
+        "rows": len(auto_hunting_infos),
+        "kind_counts": dict(stats["kind_counts"]),
+        "skill_idx_distinct": stats["skill_idx_distinct"],
+        "skill_idx_duplicates": stats["skill_idx_duplicates"],
+        "self_target_histogram": dict(stats["selftarget_counts"]),
+        "self_target_absent_value": AUTO_HUNTING_SELFTARGET_ABSENT,
+        "display_name_distinct": stats["display_name_distinct"],
+        "display_name_length_histogram": dict(stats["display_name_lengths"]),
+        "anchor_row_names": sorted(AUTO_HUNTING_ANCHORS),
+        "plain_headers": stats["plain_headers"],
+        "commented_out_rows": stats["commented_out_rows"],
+        "note": ("AutoHuntingInfo.bin is a CMHFile version_base 20230131 record decoded with "
+                 "aes-256-ecb-zero-key (862 B -> 844 B, strict CP949): 23 CRLF lines with no "
+                 "trailing newline, no single header line: 2 plain '//' header comments (lines "
+                 "1 and 3, 5 tab tokens), 1 '#HEALING_SKILL' line (line 2, 4 non-empty tokens "
+                 "with an empty trailing token) and 17 '#BUFF_SKILL' lines (5 tab tokens), plus "
+                 "3 commented-out '//#BUFF_SKILL' lines (lines 5, 20, 21, 7 tab tokens) which "
+                 "are NOT emitted as rows. Row name = Kind + '_' + decimal SkillIdx "
+                 "(HEALING_SKILL_900, BUFF_SKILL_1100, ...), 18 distinct names. The single "
+                 "HEALING_SKILL line has no SelfTarget cell, stored as -1 (absent). The meaning "
+                 "of the columns and any consumer are NOT proven and the table is not consumed "
+                 "by gameplay."),
+        "cross_reference": {
+            "note": ("SkillList.bin (1907 ids): SkillIdx hits 18/18, non-zero JinSkillIdx hits "
+                     "10/10, SkillIdx duplicate 900 (HEALING_SKILL_900 and BUFF_SKILL_900); the "
+                     "Korean DisplayName differs from the SkillList name on 18/18 rows. "
+                     "Commented-out rows: SkillIdx 1200 and 1201 exist in SkillList.bin, 1113 "
+                     "does not. Text scan of client + .scratch/lunaref_utf8 (5147 files, "
+                     "2525423033 B, contents <= 8 MiB) for AutoHuntingInfo / HEALING_SKILL / "
+                     "BUFF_SKILL / autoHunting returned 0 hits; no consumer was found."),
+            "skill_list_skill_idx_hits": "%d/%d" % (stats["skill_idx_in_skill_list"],
+                                                    AUTO_HUNTING_ROWS),
+            "skill_list_jin_skill_idx_nonzero_hits": "%d/%d" % (
+                stats["jin_skill_idx_in_skill_list"], stats["jin_skill_idx_nonzero"]),
+            "skill_idx_duplicates": stats["skill_idx_duplicates"],
+            "display_name_equals_skill_list_name": stats["display_name_equals_skill_name"],
+            "commented_out_skill_idx_in_skill_list": stats[
+                "commented_out_skill_idx_in_skill_list"],
+            "commented_out_skill_idx_absent_from_skill_list": stats[
+                "commented_out_skill_idx_absent_from_skill_list"],
+            "xref_terms": list(AUTO_HUNTING_XREF_TERMS),
+            "xref_hits": AUTO_HUNTING_XREF_HITS,
+            "files_scanned": AUTO_HUNTING_XREF_FILES,
+            "bytes_scanned": AUTO_HUNTING_XREF_BYTES,
+        },
+        "fields": fields,
+        "candidate_columns": {key: note for key, note in AUTO_HUNTING_CANDIDATE_NOTES},
+        "uninterpreted_columns": [],
+        "not_interpreted": list(AUTO_HUNTING_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9383,7 +9816,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     avatar_equip_schema_text, tactic_start_infos,
                     tactic_start_info_provenance, tactic_start_info_csv_text,
                     tactic_start_info_schema_text, titan_lists, titan_list_provenance,
-                    titan_list_csv_text, titan_list_schema_text):
+                    titan_list_csv_text, titan_list_schema_text, auto_hunting_infos,
+                    auto_hunting_info_provenance, auto_hunting_info_csv_text,
+                    auto_hunting_info_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -9401,7 +9836,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) "
                   "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
-                  "(LXJ-638), tactic start info rows (LXJ-639) and titan list rows (LXJ-640)"),
+                  "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
+                  "auto hunting info rows (LXJ-641)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -10092,6 +10528,31 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "are NOT proven and the table is not consumed by gameplay."),
             "provenance": titan_list_provenance,
         },
+        "auto_hunting_info": {
+            "asset_path": AUTO_HUNTING_TABLE_PATH,
+            "csv": "Assets/Data/AutoHuntingInfo.csv",
+            "csv_sha256": sha256_bytes(auto_hunting_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/auto_hunting_info_schema.json",
+            "schema_sha256": sha256_bytes(auto_hunting_info_schema_text.encode("utf-8")),
+            "columns": list(AUTO_HUNTING_CSV_COLUMNS),
+            "rows": len(auto_hunting_infos),
+            "source_columns": AUTO_HUNTING_SOURCE_COLUMNS,
+            "kind_counts": {
+                "HEALING_SKILL": sum(1 for row in auto_hunting_infos
+                                     if row[0] == "HEALING_SKILL"),
+                "BUFF_SKILL": sum(1 for row in auto_hunting_infos
+                                  if row[0] == "BUFF_SKILL"),
+            },
+            "candidate_columns": [key for key, _note in AUTO_HUNTING_CANDIDATE_NOTES],
+            "commented_out_rows": [list(item) for item in AUTO_HUNTING_COMMENTED_OUT_ROWS],
+            "note": ("Kind + SkillIdx + JinSkillIdx + SelfTarget + DisplayName expose all tokens "
+                     "of the 18 active rows of AutoHuntingInfo.bin (aes-256-ecb-zero-key, 862 B "
+                     "-> 844 B, strict CP949, 23 CRLF lines with 2 plain header comments and 3 "
+                     "commented-out '//#BUFF_SKILL' lines that are not emitted). Row name = "
+                     "Kind + '_' + decimal SkillIdx. The meaning of the columns and any "
+                     "consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": auto_hunting_info_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -10259,6 +10720,12 @@ def build_outputs():
     titan_list_csv_text = render_titan_list_csv(titan_lists)
     titan_list_schema_text = render_titan_list_schema(
         titan_lists, titan_list_provenance, titan_list_csv_text, titan_list_stats)
+    auto_hunting_infos, auto_hunting_info_provenance, auto_hunting_info_stats = \
+        load_auto_hunting_info(skills)
+    auto_hunting_info_csv_text = render_auto_hunting_info_csv(auto_hunting_infos)
+    auto_hunting_info_schema_text = render_auto_hunting_info_schema(
+        auto_hunting_infos, auto_hunting_info_provenance, auto_hunting_info_csv_text,
+        auto_hunting_info_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -10313,7 +10780,9 @@ def build_outputs():
                                tactic_start_info_provenance, tactic_start_info_csv_text,
                                tactic_start_info_schema_text, titan_lists,
                                titan_list_provenance, titan_list_csv_text,
-                               titan_list_schema_text)
+                               titan_list_schema_text, auto_hunting_infos,
+                               auto_hunting_info_provenance, auto_hunting_info_csv_text,
+                               auto_hunting_info_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -10383,6 +10852,8 @@ def build_outputs():
         TACTIC_START_INFO_SCHEMA_PATH: tactic_start_info_schema_text,
         TITAN_LIST_CSV: titan_list_csv_text,
         TITAN_LIST_SCHEMA_PATH: titan_list_schema_text,
+        AUTO_HUNTING_CSV: auto_hunting_info_csv_text,
+        AUTO_HUNTING_SCHEMA_PATH: auto_hunting_info_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10392,7 +10863,7 @@ def build_outputs():
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
-            manifest)
+            auto_hunting_infos, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10402,7 +10873,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                avatar_equips, tactic_start_infos, titan_lists):
+                avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -10415,7 +10886,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
-            " titan_list_rows=%d"
+            " titan_list_rows=%d auto_hunting_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -10426,7 +10897,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
-               len(tactic_start_infos), len(titan_lists)))
+               len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos)))
 
 
 def write_outputs(outputs):
@@ -10445,7 +10916,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
-                  tactic_start_infos, titan_lists):
+                  tactic_start_infos, titan_lists, auto_hunting_infos):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -10799,6 +11270,24 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             "/".join(str(int(all(row[34 + column] == row[64 + column] for row in titan_lists)))
                      for column in range(6)),
             tlist_equal_cells))
+    ah_skills = set(int(skill[0]) for skill in skills)
+    log("AutoHuntingInfo : %d rows, %d HEALING_SKILL + %d BUFF_SKILL, SkillIdx %d distinct "
+        "(dup %s), SkillIdx in SkillList %d/%d, JinSkillIdx nonzero %d/%d in SkillList, "
+        "SelfTarget %s, DisplayName %d distinct, commented-out rows %d" % (
+            len(auto_hunting_infos),
+            sum(1 for row in auto_hunting_infos if row[0] == "HEALING_SKILL"),
+            sum(1 for row in auto_hunting_infos if row[0] == "BUFF_SKILL"),
+            len(set(row[1] for row in auto_hunting_infos)),
+            ",".join(str(value) for value in AUTO_HUNTING_SKILL_IDX_DUPLICATES),
+            sum(1 for row in auto_hunting_infos if int(row[1]) in ah_skills),
+            AUTO_HUNTING_ROWS,
+            sum(1 for row in auto_hunting_infos
+                if row[2] != 0 and int(row[2]) in ah_skills),
+            sum(1 for row in auto_hunting_infos if row[2] != 0),
+            "/".join("%d:%d" % (value, count)
+                     for value, count in AUTO_HUNTING_SELFTARGET_COUNTS),
+            len(set(row[4] for row in auto_hunting_infos)),
+            len(AUTO_HUNTING_COMMENTED_OUT_ROWS)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -10806,7 +11295,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                    avatar_equips, tactic_start_infos, titan_lists))
+                    avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos))
     return 0
 
 
@@ -11630,6 +12119,30 @@ def import_titan_list_table():
     return 0
 
 
+def import_auto_hunting_info_table():
+    struct = unreal.LXJAutoHuntingInfoRow.static_struct()
+    row_names, error = _fill_table(AUTO_HUNTING_TABLE_NAME, AUTO_HUNTING_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != AUTO_HUNTING_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (AUTO_HUNTING_TABLE_PATH, len(row_names), AUTO_HUNTING_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in sorted(AUTO_HUNTING_ANCHORS):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (AUTO_HUNTING_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (AUTO_HUNTING_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -11639,6 +12152,7 @@ def main(argv):
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
+     auto_hunting_infos,
      _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
@@ -11650,7 +12164,7 @@ def main(argv):
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
-                             titan_lists)
+                             titan_lists, auto_hunting_infos)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -11660,7 +12174,7 @@ def main(argv):
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
-                    titan_lists))
+                    titan_lists, auto_hunting_infos))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -11675,10 +12189,11 @@ def main(argv):
                 SKILL_AREA_LIST_TABLE_PATH, GUILD_LEVEL_TABLE_PATH, QUEST_REGEN_TABLE_PATH,
                 INS_DG_RANK_TABLE_PATH, FULL_MOON_RATE_TABLE_PATH,
                 SIEGE_WAR_MAP_INFO_TABLE_PATH, SURYUN_MONSTER_TABLE_PATH,
-                SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
-                PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
-                TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH)[:-1]),
-               TITAN_LIST_TABLE_PATH))
+                 SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
+                 PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
+                 TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
+                 AUTO_HUNTING_TABLE_PATH)[:-1]),
+               AUTO_HUNTING_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -11779,7 +12294,10 @@ def main(argv):
     code = import_tactic_start_info_table()
     if code:
         return code
-    return import_titan_list_table()
+    code = import_titan_list_table()
+    if code:
+        return code
+    return import_auto_hunting_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

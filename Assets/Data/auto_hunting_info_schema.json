@@ -1,0 +1,200 @@
+{
+ "anchor_row_names": [
+  "BUFF_SKILL_1100",
+  "BUFF_SKILL_1203",
+  "BUFF_SKILL_900",
+  "HEALING_SKILL_900"
+ ],
+ "asset_path": "/Game/Data/DT_AutoHuntingInfo",
+ "candidate_columns": {
+  "DisplayName": "the Korean label is marked \uc774\ub984(\ucc38\uace0\uc6a9) ('name, for reference') in the plain header comment and differs from the SkillList name on all 18 rows - NOT interpreted",
+  "JinSkillIdx": "column 2 is either 0 or a skill id present in SkillList.bin (10/10 non-zero hits) - candidate second skill reference; NOT interpreted",
+  "SelfTarget": "column 3 of #BUFF_SKILL rows is 0 or 1 only - candidate self-target flag; NOT interpreted",
+  "SkillIdx": "column 1 of every active row is a skill id present in SkillList.bin (18/18) - candidate skill reference; the commented-out rows reference 1113 (absent from SkillList) and 1200/1201 (present); the consumer is NOT interpreted"
+ },
+ "commented_out_rows": [
+  [
+   5,
+   1113,
+   1114,
+   1,
+   "\uc624\ud589\ud638\uccb4 "
+  ],
+  [
+   20,
+   1200,
+   0,
+   0,
+   "\ubc29\ud658\uc5ed\uacf5"
+  ],
+  [
+   21,
+   1201,
+   0,
+   0,
+   "\uc624\ud589\ud658\uc218\uaca9"
+  ]
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "commented_out_skill_idx_absent_from_skill_list": [
+   1113
+  ],
+  "commented_out_skill_idx_in_skill_list": [
+   1200,
+   1201
+  ],
+  "display_name_equals_skill_list_name": 0,
+  "files_scanned": 5147,
+  "note": "SkillList.bin (1907 ids): SkillIdx hits 18/18, non-zero JinSkillIdx hits 10/10, SkillIdx duplicate 900 (HEALING_SKILL_900 and BUFF_SKILL_900); the Korean DisplayName differs from the SkillList name on 18/18 rows. Commented-out rows: SkillIdx 1200 and 1201 exist in SkillList.bin, 1113 does not. Text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B, contents <= 8 MiB) for AutoHuntingInfo / HEALING_SKILL / BUFF_SKILL / autoHunting returned 0 hits; no consumer was found.",
+  "skill_idx_duplicates": [
+   900
+  ],
+  "skill_list_jin_skill_idx_nonzero_hits": "10/10",
+  "skill_list_skill_idx_hits": "18/18",
+  "xref_hits": 0,
+  "xref_terms": [
+   "AutoHuntingInfo",
+   "HEALING_SKILL",
+   "BUFF_SKILL",
+   "autoHunting"
+  ]
+ },
+ "csv": "Assets/Data/AutoHuntingInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Kind",
+  "SkillIdx",
+  "JinSkillIdx",
+  "SelfTarget",
+  "DisplayName"
+ ],
+ "csv_sha256": "96f3816578f9e954b1d2a026ef4b935d8056734267cafced90f09f1aa05cc8da",
+ "display_name_distinct": 17,
+ "display_name_length_histogram": {
+  "3": 4,
+  "4": 7,
+  "5": 4,
+  "6": 3
+ },
+ "fields": {
+  "DisplayName": {
+   "column": "column 4 on #BUFF_SKILL rows, column 3 on the #HEALING_SKILL row",
+   "evidence": "measured",
+   "note": "Korean label in CP949, 3..6 hangul characters, 17 distinct among 18 rows (\ud0dc\uccad\uc9c4\uae30 appears on HEALING_SKILL_900 and BUFF_SKILL_900); differs from the SkillList name on all 18 rows"
+  },
+  "JinSkillIdx": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "18 bare unsigned decimal integers; 10 rows carry a non-zero value and 10/10 non-zero values are present in SkillList.bin; 0 on the other 8 BUFF_SKILL rows"
+  },
+  "Kind": {
+   "column": "column 0 directive without its leading '#' (source tokens #HEALING_SKILL / #BUFF_SKILL)",
+   "evidence": "measured",
+   "note": "1 HEALING_SKILL line and 17 BUFF_SKILL lines; the directive is written to the CSV without the leading '#'"
+  },
+  "SelfTarget": {
+   "column": "column 3 on #BUFF_SKILL rows",
+   "evidence": "measured",
+   "note": "0 or 1 (0 on 5 BUFF_SKILL rows, 1 on 12 BUFF_SKILL rows); the single #HEALING_SKILL line has only 4 non-empty tokens and no SelfTarget cell, stored as -1 (absent)"
+  },
+  "SkillIdx": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "18 bare unsigned decimal integers, 17 distinct (900 appears on both HEALING_SKILL and BUFF_SKILL); 18/18 are present in SkillList.bin"
+  }
+ },
+ "kind_counts": {
+  "BUFF_SKILL": 17,
+  "HEALING_SKILL": 1
+ },
+ "not_interpreted": [
+  "the runtime meaning of Kind, SkillIdx, JinSkillIdx and SelfTarget is not stated in the source; only the literal tokens and the measured cross-references to SkillList.bin are recorded",
+  "the plain header lines read \uc774\ub984(\ucc38\uace0\uc6a9) (name, for reference) and \uc790\uae30 \uc790\uc2e0 (self); the mapping of the SelfTarget flag to any runtime behaviour is not proven",
+  "3 commented-out rows (lines 5, 20, 21; a '//#BUFF_SKILL' prefix, 7 tab tokens each) are recorded in cross_reference only and are NOT emitted as table rows",
+  "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B, contents <= 8 MiB) for AutoHuntingInfo / HEALING_SKILL / BUFF_SKILL / autoHunting returned 0 hits; no consumer is wired"
+ ],
+ "note": "AutoHuntingInfo.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (862 B -> 844 B, strict CP949): 23 CRLF lines with no trailing newline, no single header line: 2 plain '//' header comments (lines 1 and 3, 5 tab tokens), 1 '#HEALING_SKILL' line (line 2, 4 non-empty tokens with an empty trailing token) and 17 '#BUFF_SKILL' lines (5 tab tokens), plus 3 commented-out '//#BUFF_SKILL' lines (lines 5, 20, 21, 7 tab tokens) which are NOT emitted as rows. Row name = Kind + '_' + decimal SkillIdx (HEALING_SKILL_900, BUFF_SKILL_1100, ...), 18 distinct names. The single HEALING_SKILL line has no SelfTarget cell, stored as -1 (absent). The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "plain_headers": [
+  [
+   "//",
+   "\uc2a4\ud0ac IDX",
+   "\uc9c4 \ubb34\uacf5 \uc2a4\ud0ac IDX",
+   "\uc774\ub984(\ucc38\uace0\uc6a9)",
+   ""
+  ],
+  [
+   "//",
+   "\uc2a4\ud0ac IDX",
+   "\uc9c4 \ubb34\uacf5 \uc2a4\ud0ac IDX",
+   "\uc790\uae30 \uc790\uc2e0",
+   "\uc774\ub984(\ucc38\uace0\uc6a9)"
+  ]
+ ],
+ "provenance": {
+  "columns_per_line": 5,
+  "commented_out_lines": [
+   5,
+   20,
+   21
+  ],
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 844,
+  "decoded_sha256": "416c1871094e35ddd2d186d5ae0bd55acca486c3f1256bc698488f4729990af0",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "plain_header_lines": [
+   1,
+   3
+  ],
+  "row_name": "Kind + '_' + decimal SkillIdx",
+  "source": "Resource/AutoHuntingInfo.bin",
+  "source_lines": 23,
+  "source_sha256": "774d580492fc5a640aec862d0402a2bef1f20a9ab2185e82687f843645a0d7b5",
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "Kind + '_' + decimal SkillIdx",
+ "rows": 18,
+ "schema_version": 1,
+ "scope": "auto hunting info rows from the fixed CN2025 client (LXJ-641)",
+ "self_target_absent_value": -1,
+ "self_target_histogram": {
+  "0": 5,
+  "1": 12
+ },
+ "skill_idx_distinct": 17,
+ "skill_idx_duplicates": [
+  900
+ ],
+ "source_columns": 5,
+ "source_format": {
+  "columns_per_line": 5,
+  "commented_out_lines": [
+   5,
+   20,
+   21
+  ],
+  "decode_mode": "aes-256-ecb-zero-key",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "kind_tokens": [
+   "#HEALING_SKILL",
+   "#BUFF_SKILL"
+  ],
+  "line_ending": "CRLF",
+  "plain_header_lines": [
+   1,
+   3
+  ],
+  "token_histogram": {
+   "5": 20,
+   "7": 3
+  },
+  "trailing_newline": false
+ },
+ "source_lines": 23,
+ "uninterpreted_columns": []
+}
