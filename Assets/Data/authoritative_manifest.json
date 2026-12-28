@@ -90,6 +90,45 @@
   "decoded": 75,
   "files": 110
  },
+ "item_break": {
+  "amount_max": 500,
+  "amount_min": 2,
+  "asset_path": "/Game/Data/DT_ItemBreak",
+  "columns": [
+   "Name",
+   "ItemId",
+   "Kind",
+   "Amount",
+   "TargetItemId",
+   "TargetAmount"
+  ],
+  "csv": "Assets/Data/ItemBreak.csv",
+  "csv_sha256": "83265591b949b29a2f5ee489ba9058decda0456cf5603df251495075463d7b5f",
+  "item_id_max": 61865,
+  "item_id_min": 40003,
+  "note": "ItemId/Kind/Amount/TargetItemId/TargetAmount are the client's literal itembreak.bin 5 tab fields (strict UTF-8, 204 rows, no header; row name = decimal ItemId); ItemId 40003..61865 distinct (not sorted), Kind is 1 on all rows, TargetAmount equals Amount on all rows, 38 distinct TargetItemId values 40001..51510 all resolve in DT_Item, 30 of them are also ItemId rows and 8 are not; the column semantics and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "cross_reference": {
+    "item_ids_that_resolve_in_item_list": 204,
+    "item_references_total": 408,
+    "item_source": "Resource/ItemList.bin",
+    "item_source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534",
+    "target_ids_that_are_item_break_rows": 30,
+    "target_ids_that_resolve_in_item_list": 204
+   },
+   "decoded_bytes": 3924,
+   "decoded_sha256": "fb5bfa794a719c4335c4d608acf3dc33d7b161be15f260205667ab34d6867386",
+   "encoding": "utf-8",
+   "source": "Resource/itembreak.bin",
+   "source_sha256": "b248e78c1901d4c78ad7d1ef4332f54b5a8aafdbdbdf0412f9f8769a6dbaaf3f",
+   "version_base": 20230131
+  },
+  "rows": 204,
+  "schema": "Assets/Data/item_break_schema.json",
+  "schema_sha256": "f9ac6c9d22ec057b17a9c1ebc69c1aaa5625421f2cf691e6dfad1b7b642ccfd1",
+  "target_item_id_max": 51510,
+  "target_item_id_min": 40001
+ },
  "item_rare_option_info": {
   "asset_path": "/Game/Data/DT_ItemRareOptionInfo",
   "columns": [
@@ -346,7 +385,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620) from the fixed CN2025 client",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620) and item break rows (LXJ-621) from the fixed CN2025 client",
  "skill_option_list": {
   "asset_path": "/Game/Data/DT_SkillOptionList",
   "columns": [

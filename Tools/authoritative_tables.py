@@ -790,6 +790,63 @@ SKILL_OPTION_NOT_INTERPRETED = (
     "and client executable scan: 0 hits), so no consumer is wired to this table",
 )
 
+# --- LXJ-621: itembreak (fixed CN2025 client, strict UTF-8, 204 rows x 5 tab fields) -------------
+# Each line has 5 tab fields, no header: ItemId, Kind, Amount, TargetItemId, TargetAmount.  ItemId
+# is the unique primary key (204 distinct, 40003..61865, not sorted) and both ItemId and
+# TargetItemId resolve in ItemList.bin (408/408 references).  Kind is 1 on all 204 rows;
+# TargetAmount equals Amount on all 204 rows; 38 distinct TargetItemId values (40001..51510) and
+# 30 of them are also ItemId rows (8 are not: 40001, 40002, 50100, 50200, 50224, 50464, 50500,
+# 51510).  ItemId != TargetItemId on all rows.  No decompiled consumer or client executable
+# reference was found (lunaref / client binary scan: 0 hits), so the column semantics (a higher
+# item breaking into a lower item x N is a HYPOTHESIS) are NOT interpreted.
+ITEM_BREAK_SOURCE = "Resource/itembreak.bin"
+ITEM_BREAK_ROWS = 204
+ITEM_BREAK_SOURCE_FIELDS = 5
+ITEM_BREAK_TABLE_NAME = "DT_ItemBreak"
+ITEM_BREAK_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_BREAK_TABLE_NAME)
+ITEM_BREAK_CSV = os.path.join(DATA_DIR, "ItemBreak.csv")
+ITEM_BREAK_SCHEMA_PATH = os.path.join(DATA_DIR, "item_break_schema.json")
+# Must match FLXJItemBreakRow in Source/LingXuJie/LXJItemBreakTable.h.  "Name" is the row-name
+# column: the decimal ItemId (e.g. 50101).
+ITEM_BREAK_CSV_COLUMNS = ("Name", "ItemId", "Kind", "Amount", "TargetItemId", "TargetAmount")
+ITEM_BREAK_ENCODING = "utf-8"
+ITEM_BREAK_ITEM_ID_MIN = 40003
+ITEM_BREAK_ITEM_ID_MAX = 61865
+ITEM_BREAK_KIND_VALUES = (1,)
+ITEM_BREAK_AMOUNT_MIN = 2
+ITEM_BREAK_AMOUNT_MAX = 500
+ITEM_BREAK_AMOUNT_HISTOGRAM = {2: 17, 3: 22, 4: 121, 6: 22, 8: 2, 10: 8, 15: 1, 16: 1, 25: 1,
+                               32: 1, 50: 1, 64: 1, 80: 1, 128: 1, 150: 1, 256: 1, 280: 1, 500: 1}
+ITEM_BREAK_TARGET_ID_MIN = 40001
+ITEM_BREAK_TARGET_ID_MAX = 51510
+ITEM_BREAK_TARGET_DISTINCT = 38
+ITEM_BREAK_TARGET_ALSO_ROW_IDS = 30
+ITEM_BREAK_TARGET_NOT_ROW_IDS = (40001, 40002, 50100, 50200, 50224, 50464, 50500, 51510)
+ITEM_BREAK_FIELDS = (
+    ("ItemId", "line field 0", "measured",
+     "unique primary key, 204 rows, 40003..61865 (source order is not sorted), 204/204 resolve "
+     "in ItemList; row name"),
+    ("Kind", "line field 1", "measured", "1 on all 204 rows; meaning NOT interpreted"),
+    ("Amount", "line field 2", "measured",
+     "18 values 2..500, histogram {2:17, 3:22, 4:121, 6:22, 8:2, 10:8, 15:1, 16:1, 25:1, 32:1, "
+     "50:1, 64:1, 80:1, 128:1, 150:1, 256:1, 280:1, 500:1}; equals TargetAmount on all 204 "
+     "rows; unit and role NOT interpreted"),
+    ("TargetItemId", "line field 3", "measured",
+     "38 distinct values 40001..51510, all resolve in ItemList; 30 of the 38 are also ItemId "
+     "rows of this table and 8 are not (40001, 40002, 50100, 50200, 50224, 50464, 50500, "
+     "51510); never equal to ItemId"),
+    ("TargetAmount", "line field 4", "measured",
+     "equals Amount on all 204 rows; unit and role NOT interpreted"),
+)
+ITEM_BREAK_NOT_INTERPRETED = (
+    "the runtime meaning of Kind (always 1) is not stated in the source",
+    "the direction and business meaning of the (ItemId, TargetItemId, Amount/TargetAmount) "
+    "relation are not stated in the source; the shape is consistent with a higher item breaking "
+    "into a lower item x N, but that is an unproven hypothesis",
+    "no decompiled source or client binary reference to itembreak was found (lunaref scan and "
+    "client executable scan: 0 hits), so no consumer is wired to this table",
+)
+
 
 class TableError(ValueError):
     pass
@@ -2722,6 +2779,147 @@ def load_skill_option_list(skill_ids):
     return rows, provenance, stats
 
 
+def load_item_break(item_ids):
+    """Decode Resource/itembreak.bin (CMHFile 20230131 AES-256-ECB zero key, strict UTF-8).
+
+    Each of the 204 lines has 5 tab fields, no header: ItemId, Kind, Amount, TargetItemId,
+    TargetAmount.  Returns [(item_id, kind, amount, target_item_id, target_amount), ...] in
+    source order plus provenance and stats.  item_ids is the ItemList ItemId set used for the
+    cross references (408/408 references resolve).
+    """
+    path = os.path.join(STUDY, "client", ITEM_BREAK_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s"
+                         % (ITEM_BREAK_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(ITEM_BREAK_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (ITEM_BREAK_SOURCE, ITEM_BREAK_ENCODING, exc))
+    if payload.endswith(b"\n") or payload.endswith(b"\r"):
+        raise TableError("%s: unexpected trailing newline" % ITEM_BREAK_SOURCE)
+    lines = text.splitlines()
+    if len(lines) != ITEM_BREAK_ROWS:
+        raise TableError("%s: %d lines != %d"
+                         % (ITEM_BREAK_SOURCE, len(lines), ITEM_BREAK_ROWS))
+    rows = []
+    amount_histogram = {}
+    kind_histogram = {}
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != ITEM_BREAK_SOURCE_FIELDS:
+            raise TableError("%s: line %d has %d fields, expected %d"
+                             % (ITEM_BREAK_SOURCE, number, len(parts),
+                                ITEM_BREAK_SOURCE_FIELDS))
+        values = []
+        for value_text in parts:
+            if not value_text or not value_text.isdigit():
+                raise TableError("%s: line %d has a non-integer field %r"
+                                 % (ITEM_BREAK_SOURCE, number, value_text))
+            values.append(int(value_text))
+        item_id, kind, amount, target_item_id, target_amount = values
+        rows.append((item_id, kind, amount, target_item_id, target_amount))
+        kind_histogram[kind] = kind_histogram.get(kind, 0) + 1
+        amount_histogram[amount] = amount_histogram.get(amount, 0) + 1
+    item_ids_out = [row[0] for row in rows]
+    target_ids = [row[3] for row in rows]
+    if len(set(item_ids_out)) != ITEM_BREAK_ROWS:
+        raise TableError("%s: %d distinct ItemId != %d"
+                         % (ITEM_BREAK_SOURCE, len(set(item_ids_out)), ITEM_BREAK_ROWS))
+    if (min(item_ids_out) != ITEM_BREAK_ITEM_ID_MIN
+            or max(item_ids_out) != ITEM_BREAK_ITEM_ID_MAX):
+        raise TableError("%s: ItemId range %d..%d != %d..%d"
+                         % (ITEM_BREAK_SOURCE, min(item_ids_out), max(item_ids_out),
+                            ITEM_BREAK_ITEM_ID_MIN, ITEM_BREAK_ITEM_ID_MAX))
+    if tuple(sorted(kind_histogram)) != ITEM_BREAK_KIND_VALUES:
+        raise TableError("%s: Kind values %r != %r"
+                         % (ITEM_BREAK_SOURCE, sorted(kind_histogram),
+                            ITEM_BREAK_KIND_VALUES))
+    if amount_histogram != ITEM_BREAK_AMOUNT_HISTOGRAM:
+        raise TableError("%s: Amount histogram %r != %r"
+                         % (ITEM_BREAK_SOURCE, sorted(amount_histogram.items()),
+                            sorted(ITEM_BREAK_AMOUNT_HISTOGRAM.items())))
+    if min(amount_histogram) != ITEM_BREAK_AMOUNT_MIN or max(amount_histogram) != ITEM_BREAK_AMOUNT_MAX:
+        raise TableError("%s: Amount range %d..%d != %d..%d"
+                         % (ITEM_BREAK_SOURCE, min(amount_histogram), max(amount_histogram),
+                            ITEM_BREAK_AMOUNT_MIN, ITEM_BREAK_AMOUNT_MAX))
+    mismatched = [index + 1 for index, row in enumerate(rows) if row[2] != row[4]]
+    if mismatched:
+        raise TableError("%s: TargetAmount != Amount on %d line(s) %r"
+                         % (ITEM_BREAK_SOURCE, len(mismatched), mismatched))
+    equal_pairs = [index + 1 for index, row in enumerate(rows) if row[0] == row[3]]
+    if equal_pairs:
+        raise TableError("%s: ItemId == TargetItemId on %d line(s) %r"
+                         % (ITEM_BREAK_SOURCE, len(equal_pairs), equal_pairs))
+    if len(set(target_ids)) != ITEM_BREAK_TARGET_DISTINCT:
+        raise TableError("%s: %d distinct TargetItemId != %d"
+                         % (ITEM_BREAK_SOURCE, len(set(target_ids)),
+                            ITEM_BREAK_TARGET_DISTINCT))
+    if (min(target_ids) != ITEM_BREAK_TARGET_ID_MIN
+            or max(target_ids) != ITEM_BREAK_TARGET_ID_MAX):
+        raise TableError("%s: TargetItemId range %d..%d != %d..%d"
+                         % (ITEM_BREAK_SOURCE, min(target_ids), max(target_ids),
+                            ITEM_BREAK_TARGET_ID_MIN, ITEM_BREAK_TARGET_ID_MAX))
+    unresolved_items = sorted(set(item_ids_out) - item_ids)
+    unresolved_targets = sorted(set(target_ids) - item_ids)
+    if unresolved_items or unresolved_targets:
+        raise TableError("%s: item ids that do not resolve in ItemList: ItemId %r, "
+                         "TargetItemId %r"
+                         % (ITEM_BREAK_SOURCE, unresolved_items, unresolved_targets))
+    row_id_set = set(item_ids_out)
+    target_id_set = set(target_ids)
+    also_rows = sorted(row_id_set & target_id_set)
+    if len(also_rows) != ITEM_BREAK_TARGET_ALSO_ROW_IDS:
+        raise TableError("%s: %d TargetItemId values are also ItemId rows (%r) != %d"
+                         % (ITEM_BREAK_SOURCE, len(also_rows), also_rows,
+                            ITEM_BREAK_TARGET_ALSO_ROW_IDS))
+    not_rows = tuple(sorted(target_id_set - row_id_set))
+    if not_rows != ITEM_BREAK_TARGET_NOT_ROW_IDS:
+        raise TableError("%s: TargetItemId values that are not ItemId rows %r != %r"
+                         % (ITEM_BREAK_SOURCE, list(not_rows),
+                            list(ITEM_BREAK_TARGET_NOT_ROW_IDS)))
+    item_path = os.path.join(STUDY, "client", ITEM_SOURCE.replace("/", os.sep))
+    with open(item_path, "rb") as handle:
+        item_data = handle.read()
+    target_histogram = {}
+    for value in target_ids:
+        target_histogram[value] = target_histogram.get(value, 0) + 1
+    provenance = {
+        "source": ITEM_BREAK_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": ITEM_BREAK_ENCODING,
+        "cross_reference": {
+            "item_source": ITEM_SOURCE,
+            "item_source_sha256": sha256_bytes(item_data),
+            "item_ids_that_resolve_in_item_list": len(item_ids_out),
+            "target_ids_that_resolve_in_item_list": sum(1 for value in target_ids
+                                                        if value in item_ids),
+            "item_references_total": len(item_ids_out) + len(target_ids),
+            "target_ids_that_are_item_break_rows": len(also_rows),
+        },
+    }
+    stats = {
+        "kind_histogram": dict((str(key), value)
+                               for key, value in sorted(kind_histogram.items())),
+        "amount_histogram": dict((str(key), value)
+                                 for key, value in sorted(amount_histogram.items())),
+        "target_item_id_histogram": dict((str(key), value)
+                                         for key, value in sorted(target_histogram.items())),
+        "target_ids_that_are_row_ids": also_rows,
+        "target_ids_not_row_ids": list(not_rows),
+        "cross_reference": provenance["cross_reference"],
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -3347,6 +3545,53 @@ def render_skill_option_list_schema(skill_option_lists, provenance, csv_text, st
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_item_break_csv(item_breaks):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_BREAK_CSV_COLUMNS)
+    for row in item_breaks:
+        # Row name is the decimal ItemId: LXJItemBreaks::FindByItemId uses FName("50101").
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_item_break_schema(item_breaks, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_BREAK_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    item_ids = [row[0] for row in item_breaks]
+    target_ids = [row[3] for row in item_breaks]
+    schema = {
+        "schema_version": 1,
+        "scope": "item break rows from the fixed CN2025 client (LXJ-621)",
+        "asset_path": ITEM_BREAK_TABLE_PATH,
+        "csv": "Assets/Data/ItemBreak.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ITEM_BREAK_CSV_COLUMNS),
+        "row_name": "decimal ItemId",
+        "source_fields": ITEM_BREAK_SOURCE_FIELDS,
+        "source_lines": ITEM_BREAK_ROWS,
+        "rows": len(item_breaks),
+        "item_id_min": min(item_ids),
+        "item_id_max": max(item_ids),
+        "kind_histogram": stats["kind_histogram"],
+        "amount_min": min(row[2] for row in item_breaks),
+        "amount_max": max(row[2] for row in item_breaks),
+        "amount_histogram": stats["amount_histogram"],
+        "target_item_id_min": min(target_ids),
+        "target_item_id_max": max(target_ids),
+        "target_item_id_histogram": stats["target_item_id_histogram"],
+        "target_item_ids_that_are_row_ids": stats["target_ids_that_are_row_ids"],
+        "target_item_ids_not_row_ids": stats["target_ids_not_row_ids"],
+        "rows_with_target_amount_equal_amount": len(item_breaks),
+        "cross_reference": stats["cross_reference"],
+        "fields": fields,
+        "not_interpreted": list(ITEM_BREAK_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3364,7 +3609,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     titan_parts_kind_provenance, titan_parts_kind_csv_text,
                     titan_parts_kind_schema_text, skill_option_lists,
                     skill_option_list_provenance, skill_option_list_csv_text,
-                    skill_option_list_schema_text):
+                    skill_option_list_schema_text, item_breaks, item_break_provenance,
+                    item_break_csv_text, item_break_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -3373,7 +3619,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices "
                   "(LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items "
                   "(LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and "
-                  "skill option list rows (LXJ-620) from the fixed CN2025 client"),
+                  "skill option list rows (LXJ-620) and item break rows (LXJ-621) from the "
+                  "fixed CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -3624,6 +3871,29 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "and the table is not consumed by gameplay."),
             "provenance": skill_option_list_provenance,
         },
+        "item_break": {
+            "asset_path": ITEM_BREAK_TABLE_PATH,
+            "csv": "Assets/Data/ItemBreak.csv",
+            "csv_sha256": sha256_bytes(item_break_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_break_schema.json",
+            "schema_sha256": sha256_bytes(item_break_schema_text.encode("utf-8")),
+            "columns": list(ITEM_BREAK_CSV_COLUMNS),
+            "rows": len(item_breaks),
+            "item_id_min": min(row[0] for row in item_breaks),
+            "item_id_max": max(row[0] for row in item_breaks),
+            "amount_min": min(row[2] for row in item_breaks),
+            "amount_max": max(row[2] for row in item_breaks),
+            "target_item_id_min": min(row[3] for row in item_breaks),
+            "target_item_id_max": max(row[3] for row in item_breaks),
+            "note": ("ItemId/Kind/Amount/TargetItemId/TargetAmount are the client's literal "
+                     "itembreak.bin 5 tab fields (strict UTF-8, 204 rows, no header; row name = "
+                     "decimal ItemId); ItemId 40003..61865 distinct (not sorted), Kind is 1 on "
+                     "all rows, TargetAmount equals Amount on all rows, 38 distinct "
+                     "TargetItemId values 40001..51510 all resolve in DT_Item, 30 of them are "
+                     "also ItemId rows and 8 are not; the column semantics and any consumer are "
+                     "NOT proven and the table is not consumed by gameplay."),
+            "provenance": item_break_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -3690,6 +3960,10 @@ def build_outputs():
     skill_option_list_schema_text = render_skill_option_list_schema(
         skill_option_lists, skill_option_list_provenance, skill_option_list_csv_text,
         skill_option_list_stats)
+    item_breaks, item_break_provenance, item_break_stats = load_item_break(set(item_names))
+    item_break_csv_text = render_item_break_csv(item_breaks)
+    item_break_schema_text = render_item_break_schema(
+        item_breaks, item_break_provenance, item_break_csv_text, item_break_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -3708,7 +3982,8 @@ def build_outputs():
                                titan_parts_kind_provenance, titan_parts_kind_csv_text,
                                titan_parts_kind_schema_text, skill_option_lists,
                                skill_option_list_provenance, skill_option_list_csv_text,
-                               skill_option_list_schema_text)
+                               skill_option_list_schema_text, item_breaks, item_break_provenance,
+                               item_break_csv_text, item_break_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -3738,27 +4013,29 @@ def build_outputs():
         TITAN_PARTS_KIND_SCHEMA_PATH: titan_parts_kind_schema_text,
         SKILL_OPTION_CSV: skill_option_list_csv_text,
         SKILL_OPTION_SCHEMA_PATH: skill_option_list_schema_text,
+        ITEM_BREAK_CSV: item_break_csv_text,
+        ITEM_BREAK_SCHEMA_PATH: item_break_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
             titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-            titan_parts_kinds, skill_option_lists, manifest)
+            titan_parts_kinds, skill_option_lists, item_breaks, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                 titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                titan_upgrades, titan_parts_kinds, skill_option_lists):
+                titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
             "job_skill_list_rows=%d titan_rule_rows=%d item_rare_option_info_rows=%d "
             "skill_tree_rows=%d deal_cash_item_rows=%d titan_upgrade_rows=%d "
-            "titan_parts_kind_rows=%d skill_option_list_rows=%d"
+            "titan_parts_kind_rows=%d skill_option_list_rows=%d item_break_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
                len(deal_cash_items), len(titan_upgrades), len(titan_parts_kinds),
-               len(skill_option_lists)))
+               len(skill_option_lists), len(item_breaks)))
 
 
 def write_outputs(outputs):
@@ -3771,7 +4048,8 @@ def write_outputs(outputs):
 
 def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                   job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
-                  deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists):
+                  deal_cash_items, titan_upgrades, titan_parts_kinds, skill_option_lists,
+                  item_breaks):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -3911,9 +4189,21 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             so_groups, so_full, so_short,
             "/".join(str(so_attr.get(code, 0)) for code in sorted(so_attr)),
             so_skill_hits, len(skill_option_lists)))
+    ib_item_ids = set(row[0] for row in item_breaks)
+    ib_target_ids = [row[3] for row in item_breaks]
+    ib_target_set = set(ib_target_ids)
+    ib_amounts = [row[2] for row in item_breaks]
+    ib_item_hits = sum(1 for row in item_breaks if row[0] in item_ids)
+    ib_target_hits = sum(1 for value in ib_target_ids if value in item_ids)
+    ib_also_rows = len(ib_item_ids & ib_target_set)
+    log("ItemBreak : %d rows, ItemId %d..%d, Amount %d..%d, targets %d (%d..%d), "
+        "item refs %d/%d (%d ids also rows)" % (
+            len(item_breaks), min(ib_item_ids), max(ib_item_ids), min(ib_amounts),
+            max(ib_amounts), len(ib_target_set), min(ib_target_ids), max(ib_target_ids),
+            ib_item_hits + ib_target_hits, len(item_breaks) * 2, ib_also_rows))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds, skill_option_lists))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks))
     return 0
 
 
@@ -4250,28 +4540,52 @@ def import_skill_option_list_table():
     return 0
 
 
+def import_item_break_table():
+    struct = unreal.LXJItemBreakRow.static_struct()
+    row_names, error = _fill_table(ITEM_BREAK_TABLE_NAME, ITEM_BREAK_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != ITEM_BREAK_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (ITEM_BREAK_TABLE_PATH, len(row_names), ITEM_BREAK_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("40003", "40051", "50101", "50201", "50472", "50501", "50510", "51518",
+                   "61865"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (ITEM_BREAK_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (ITEM_BREAK_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
      titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items, titan_upgrades,
-     titan_parts_kinds, skill_option_lists, _manifest) = build_outputs()
+     titan_parts_kinds, skill_option_lists, item_breaks, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
                              deal_cash_items, titan_upgrades, titan_parts_kinds,
-                             skill_option_lists)
+                             skill_option_lists, item_breaks)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
-                    titan_upgrades, titan_parts_kinds, skill_option_lists))
+                    titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
+            "to import %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s and %s"
             % (TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
                TITAN_RULE_TABLE_PATH, ITEM_RARE_TABLE_PATH, SKILL_TREE_TABLE_PATH,
                DEAL_CASH_TABLE_PATH, TITAN_UPGRADE_TABLE_PATH, TITAN_PARTS_KIND_TABLE_PATH,
-               SKILL_OPTION_TABLE_PATH))
+               SKILL_OPTION_TABLE_PATH, ITEM_BREAK_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -4312,7 +4626,10 @@ def main(argv):
     code = import_titan_parts_kind_table()
     if code:
         return code
-    return import_skill_option_list_table()
+    code = import_skill_option_list_table()
+    if code:
+        return code
+    return import_item_break_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

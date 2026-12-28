@@ -2392,5 +2392,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L172",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "新表测试的'未命中/0 行'断言必须先查探针或 schema 直方图确认计数",
+    "evidence": "LXJ-621 首轮 run_tests.sh: completed=53 failed=1; LingXuJie.ItemBreak.Reader 报 Expected 'unknown TargetItemId 40002 has no originating rows' to be 0, but it was 25 [Source/LingXuJie/Private/Tests/LXJItemBreaksTests.cpp(243)]; item_break_schema.json target_item_id_histogram 显示 40002 有 25 行、40003 才是 0 行（40003 是本表 ItemId 行但不在 38 个 TargetItemId 中）",
+    "rule": "写'未命中/0 行'断言前，先用探针命令或 schema 直方图确认该键计数确为 0；写错导致失败后修正断言重跑，并核对 tests.log 两个测试 Result={Success}",
+    "check": "bash Tools/run_tests.sh -> completed=53 failed=0 / ALL TESTS PASSED；Select-String -Path Saved/Logs/tests.log -Pattern 'LingXuJie.ItemBreak' -> Table/Reader 均 Result={Success}",
+    "repro": "",
+    "second_check": "",
+    "evidence_level": "measured",
+    "status": "documented",
+    "repeats": 1
   }
 ]
