@@ -2294,5 +2294,33 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L165",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "依赖 UDataTable 资产的自动化测试要排在表导入之后",
+    "evidence": "LXJ-608: build 后立即 run_tests 得到 completed=26 failed=2 (Items.Catalog/ItemTable)，日志 未找到Object DataTable /Game/Data/DT_Item；commandlet 导入 DT_Item 后重跑 completed=26 failed=0；Saved/Logs/tests.log",
+    "rule": "改/新增官方 UDataTable 资产后，顺序固定为 build -> 导入表 (uepy 或 UnrealEditor-Cmd -run=pythonscript) -> run_tests；卡里的步骤顺序也按这个写。",
+    "check": "bash Tools/run_tests.sh -> completed=26 failed=0",
+    "repro": "UnrealEditor-Cmd.exe LingXuJie.uproject -run=pythonscript -script=Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075",
+    "second_check": "py Tools/authoritative_tables.py --check -> item_rows=18075",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
+  },
+  {
+    "id": "L166",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "editor_restart.py 的 3 次/1 小时限额也统计 close，关编辑器前先看 --status",
+    "evidence": "LXJ-608: 15:04 close 后立即重开被拒 refused: 3 restarts in the last 60 minutes (limit 3)，前两条是 LXJ-606 14:23 / LXJ-607 14:51 的 close；最早一条 15:23:48 过期后才能重开；期间用 UnrealEditor-Cmd -run=pythonscript 在关闭态导入资产与跑测试",
+    "rule": "close 前先跑 py Tools/editor_restart.py --status；若限额已满，先规划重开时间或把导入/测试等步骤改成官方 commandlet（编辑器保持关闭），不要连续 close 把编辑器晾在关闭状态。",
+    "check": "py Tools/editor_restart.py --status -> restarts in the last 60 minutes: N (limit 3)",
+    "repro": "py Tools/editor_restart.py --reason ... -> refused/recorded",
+    "second_check": "",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]

@@ -1,6 +1,6 @@
 # 权威数据表资料表（AUTHORITATIVE-TABLES）
 
-> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。首张接入玩法的表是 `characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行）；`ULXJProgressComponent` 的升级经验已改为读表，旧的 `50 + 50*Level` 自造曲线已删除。其余已解码表的**列语义未证**，只登记库存，不接玩法。
+> 结论先行：固定 CN2025 客户端 `client/Resource/**/*.bin` 共 **110** 个 CMHFile 表，容器层解码 **75 通过 / 35 blocked**（版本基 `15042016`，未知密钥，不猜）。已接入玩法两张：`characterExpPoint.bin` → `/Game/Data/DT_LevelExp`（100 行，LXJ-607，`ULXJProgressComponent` 升级经验读表，旧的 `50 + 50*Level` 自造曲线已删除）；`ItemList.bin` → `/Game/Data/DT_Item`（18075 行，LXJ-608，`LXJItems` 物品目录的名称/类型/价格/模型下标读表）。其余已解码表的**列语义未证**，只登记库存，不接玩法。
 >
 > 证据等级：本页数值均为 `measured`（2026-12-28 实测，命令与期望输出见下）。
 
@@ -10,18 +10,20 @@
 py Tools/authoritative_tables.py --check
 # inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21)
 # LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105
-# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100
+# ItemList : 18075 rows, ItemId 8000..65334, Part3DType 0..9999
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075
 
 bash Tools/uepy.sh Tools/authoritative_tables.py
 # AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
 
 bash Tools/run_tests.sh
-# completed=25 failed=0 / ALL TESTS PASSED
+# completed=26 failed=0 / ALL TESTS PASSED
 ```
 
 - 固定源：`C:\Users\tk\Desktop\moxiang-study\client\Resource`（只读；`LXJ_RESEARCH_ROOT` 可覆盖研究区根）。
 - 容器解码规则与研究区 `Tools/mhfile_codec.py` 一致，但项目内实现在 `Tools/authoritative_tables.py`，不依赖研究区工具运行。
-- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`（接入表）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
+- 产物：`Assets/Data/authoritative_inventory.json`（110 条库存）、`Assets/Data/LevelExp.csv`、`Assets/Data/Item.csv`、`Assets/Data/item_schema.json`（列语义与证据等级）、`Assets/Data/authoritative_manifest.json`（接入表来源 sha256 与口径）。`Content/Data/DT_LevelExp.uasset`、`Content/Data/DT_Item.uasset` 不在 git（`Content/*` 忽略），由上面的 `uepy.sh` 命令重建。
 
 ## 容器解码规则（CMHFile）
 
@@ -50,11 +52,21 @@ bash Tools/run_tests.sh
 - 关键值：L1=12、L2=33、L3=80、L4=147、L5=236、L6=347、L10=1662、L30=115342、L59=30564588、L60=36618471、L100=5089088105；1..59 合计 **181,048,074**（到 60 级）。游戏上限仍为 60，表保留 100 行不动。
 - 验收：`LingXuJie.Progress.LevelExpTable`、`ExperienceCurve`、`AddExperienceLevelsUp`、`LevelCap`、`LevelUpFlash`、`StatRewards`、`InitializeLevel` 全 Success（`run_tests.sh` 25/25）。
 
+### Item — `ItemList.bin`
+
+- 来源：`client/Resource/ItemList.bin`（version base `20230131`，AES 零密钥，解码 2,972,863 字节；源 sha256 `eafc0e88…e7d458534`，解码 sha256 `6bafa169…1b1e87285`），严格 GBK 解码（UTF-8 不可解），18075 行 × 61 列（`\t` 分隔），id 唯一 `8000..65334`，名称最长 24 字符、无空名、无逗号/引号（有 `|` 字面字符，按普通字符保留）。
+- 冻结：`Assets/Data/Item.csv`（`Name,ItemId,DisplayName,Part3DType,ModelIndex,LegacyModelIndex,TypeCode,BuyPrice,SellPrice`，行名 = 十进制 id，18075 行）；`Assets/Data/item_schema.json`（列映射/证据等级/Part3DType 直方图/价格关系统计/未解释列清单）；清单 `Assets/Data/authoritative_manifest.json` 的 `items` 段。
+- 资产：`/Game/Data/DT_Item`（官方 `UDataTable`，行类型 `FLXJItemRow : public FTableRowBase`，见 `Source/LingXuJie/LXJItemTable.h`；`int32 ItemId/Part3DType/ModelIndex/LegacyModelIndex/TypeCode`、`FString DisplayName`、`int64 BuyPrice/SellPrice`）。
+- 列语义（`measured`）：col0=ItemId、col1=DisplayName、col3=LegacyModelIndex、col4=TypeCode、col5=BuyPrice、col6=SellPrice、col30=Part3DType、col32=ModelIndex（0..854，对应 `Client/ModList_M/W.bin` 855 条目）。价格关系 `SellPrice == (BuyPrice + 10) // 20` 在 **15369 / 18075** 行成立（不成立的为免费/新手/时限物品）；BuyPrice 0 行 4186、SellPrice 0 行 2380。Part3DType 直方图：0:5600、1:6773、2:1014、3:1014、4:580、6:580、7:580、8:498、9:580、10:841，另有 50:1、70:1、150:3、5170:2、5199:2、7099:3、7199:2、9999:1（语义未证，只登记）。**未解释列（不接入玩法）**：2、7..29、31、33..60（含疑似属性/伤害的 13/14/15/33/34/46，只是数值规律，不当作已验证）。
+- 运行时：`LXJItems`（`Source/LingXuJie/LXJItems.cpp`）把原型目录的 4 件装备绑定到权威行（按原型角色与价格档位选定）：`iron_sword→11000 桃木`（买 680/卖 34/模型 0/Part3DType 1）、`spirit_blade→11800 玄铁`（761000/38050/16/1）、`jade_armor→23000 轻罗衣`（590/30/127/2）、`cloud_robe→24000 梨花袍`（404510/20226/147/2）；`spirit_stone` 在 ItemList 无对应行，保留原型名 `LING SHI`（`AuthoritativeId=0`，不造权威 id）。显示名/类型（Part3DType 1=Weapon、2..9=Armor、其余 Material）/BuyPrice/SellPrice/Part3DType/ModelIndex 读 `/Game/Data/DT_Item`，首次使用时懒加载并缓存；缺表/缺行只记 `UE_LOG` 错误并保留原型占位名，不崩溃、不造数值。攻击/生命加成（0.12/0.22、60/120）、掉落概率、灵石掉落数量仍是原型值。
+- 关键行（客户端原值）：8000 肉包（10/0/242/512/100/5）；11000 桃木（1/0/0/2049/680/34）；11800 玄铁（1/16/16/2049/761000/38050）；12050 定秦（1/21/21/2049/1301000/65050）；23000 轻罗衣（2/127/127/2055/590/30）；24000 梨花袍（2/147/147/2055/404510/20226）；36300 帝龙冠（0/679/2160/2056/480500/24025）。（格式：Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice）
+- 验收：`LingXuJie.Items.ItemTable`（`/Game/Data/DT_Item` 18075 行 + 7 个锚点行逐字段）、`LingXuJie.Items.Catalog`（原型目录名称/类型/价格来自该表、spirit_stone 非权威）、`DropTable`、`Stacking`、`Equip`、`AutoEquip` 全 Success（`run_tests.sh` 26/26）。
+
 ## 已解码、未接入（列语义未证；只登记库存）
 
 | 表 | 形状（行/最大列） | 字集 | 已知（证据等级） | 状态 |
 | --- | --- | --- | --- | --- |
-| `ItemList.bin` | 18075 / 61 | GBK | col0=id、col1=名称、col30=Part3DType、col32=模型下标（`measured` 抽样；其余列语义未证） | 未接入 |
+| `ItemList.bin` | 18075 / 61 | GBK | col0=id、col1=名称、col30=Part3DType、col32=模型下标等 8 列已验（`measured`）；其余列语义未证 | **已接入（DT_Item，LXJ-608）** |
 | `MonsterList.bin` | 659 / 79 | GBK | col0=id、col1=名称、col6=.chx 模型（`measured` 抽样） | 未接入 |
 | `SkillList.bin` | 1907 / 151 | GBK | 只有形状 | 未接入 |
 | `SkillOptionList.bin` | 27 / 21 | UTF-8 | 只有形状 | 未接入 |
@@ -70,4 +82,5 @@ bash Tools/run_tests.sh
 ## 证据覆盖与盲区
 
 - 覆盖：110 个 `.bin` 的容器解码状态（校验和通过才记 decoded）；`characterExpPoint.bin` 100 行与 CSV/`DT_LevelExp` 资产逐值一致；进度组件单测按权威值驱动升级/上限/属性奖励。
-- 盲区：① 容器解码通过 ≠ 列语义正确；除 LevelExp 外，列义未证，不能直接进玩法；② 35 张 blocked 表需研究区给出密钥来源后再解；③ HUD 的 `float` 显示接口对 >2^24 的数值按 float 显示（内部 `double` 判定是精确整数）；④ 未做 Shipping 打包验证，未验证真实 PIE 画面（单测与表资产已验）。
+- 覆盖（LXJ-608 增量）：`ItemList.bin` 严格 GBK 解出 18075×61 并逐列断言（id 唯一、名称非空、模型下标 0..854、Part3DType 直方图、价格关系行数），`Item.csv`/`item_schema.json`/manifest 与源逐字节重算一致；`/Game/Data/DT_Item` 18075 行 + 7 锚点行字段逐值；`LXJItems` 目录名称/类型/价格来自该表。
+- 盲区：① 容器解码通过 ≠ 列语义正确；除 LevelExp 与 ItemList 的 8 列外，列义未证，不能直接进玩法（col13/14/15/33/34/46 等只是数值规律）；② 35 张 blocked 表需研究区给出密钥来源后再解；③ HUD 的 `float` 显示接口对 >2^24 的数值按 float 显示（内部 `double` 判定是精确整数）；④ 未做 Shipping 打包验证，未验证真实 PIE 画面（单测与表资产已验）；⑤ `Item.csv` 为 UTF-8 中文显示名，Canvas HUD 用 `GEngine->GetSmallFont()` 绘制时的字形显示未做 PIE 截图确认；⑥ 原型攻击/生命加成、掉落概率与灵石数量仍是原型值；`spirit_stone` 无权威行保留原型名。

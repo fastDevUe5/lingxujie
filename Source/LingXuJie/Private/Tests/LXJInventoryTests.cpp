@@ -6,6 +6,8 @@
 #include "LXJHealthComponent.h"
 #include "LXJInventoryComponent.h"
 #include "LXJItems.h"
+#include "LXJItemTable.h"
+#include "Engine/DataTable.h"
 
 namespace
 {
@@ -61,6 +63,103 @@ bool FLXJItemCatalogTest::RunTest(const FString& Parameters)
 
 	TestNull(TEXT("unknown ids return null"), LXJItems::Find(FName(TEXT("no_such_item"))));
 
+	// LXJ-608: the authoritative ItemList rows drive names, equipment type, prices and model index.
+	if (Sword)
+	{
+		TestTrue(TEXT("iron_sword is bound to the authoritative table"), Sword->bAuthoritative);
+		TestEqual(TEXT("iron_sword authoritative id"), Sword->AuthoritativeId, 11000);
+		TestEqual(TEXT("iron_sword name is the client's 桃木"), Sword->DisplayName, FString(TEXT("桃木")));
+		TestEqual(TEXT("iron_sword Part3DType is the client's 1"), Sword->Part3DType, 1);
+		TestEqual(TEXT("iron_sword model index is the client's 0"), Sword->ModelIndex, 0);
+		TestEqual(TEXT("iron_sword buy price is the client's 680"), Sword->BuyPrice, int64(680));
+		TestEqual(TEXT("iron_sword sell price is the client's 34"), Sword->SellPrice, int64(34));
+	}
+
+	const FLXJItemDef* BetterSword = LXJItems::Find(FName(BetterSwordId));
+	if (TestNotNull(TEXT("spirit blade exists"), BetterSword))
+	{
+		TestEqual(TEXT("spirit_blade authoritative id"), BetterSword->AuthoritativeId, 11800);
+		TestEqual(TEXT("spirit_blade name is the client's 玄铁"), BetterSword->DisplayName, FString(TEXT("玄铁")));
+		TestEqual(TEXT("spirit_blade is a weapon by Part3DType"), BetterSword->Type, ELXJItemType::Weapon);
+		TestEqual(TEXT("spirit_blade model index is the client's 16"), BetterSword->ModelIndex, 16);
+		TestEqual(TEXT("spirit_blade buy price is the client's 761000"), BetterSword->BuyPrice, int64(761000));
+		TestEqual(TEXT("spirit_blade sell price is the client's 38050"), BetterSword->SellPrice, int64(38050));
+	}
+
+	const FLXJItemDef* Robe = LXJItems::Find(FName(TEXT("cloud_robe")));
+	if (TestNotNull(TEXT("cloud robe exists"), Robe))
+	{
+		TestEqual(TEXT("cloud_robe authoritative id"), Robe->AuthoritativeId, 24000);
+		TestEqual(TEXT("cloud_robe name is the client's 梨花袍"), Robe->DisplayName, FString(TEXT("梨花袍")));
+		TestEqual(TEXT("cloud_robe is an armour by Part3DType"), Robe->Type, ELXJItemType::Armor);
+		TestEqual(TEXT("cloud_robe model index is the client's 147"), Robe->ModelIndex, 147);
+		TestEqual(TEXT("cloud_robe buy price is the client's 404510"), Robe->BuyPrice, int64(404510));
+		TestEqual(TEXT("cloud_robe sell price is the client's 20226"), Robe->SellPrice, int64(20226));
+	}
+
+	// The client ItemList has no spirit-stone row: it stays a prototype item, never a fake id.
+	if (Stone)
+	{
+		TestEqual(TEXT("spirit stone has no authoritative row"), Stone->AuthoritativeId, 0);
+		TestFalse(TEXT("spirit stone is not filled from the table"), Stone->bAuthoritative);
+		TestEqual(TEXT("spirit stone keeps its prototype placeholder name"), Stone->DisplayName, FString(TEXT("LING SHI")));
+	}
+
+	return true;
+}
+
+// LXJ-608: the imported DataTable asset is the contract: all 18075 client ItemList rows, with the
+// literal client values on the anchor rows.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLXJItemTableTest, "LingXuJie.Items.ItemTable",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FLXJItemTableTest::RunTest(const FString& Parameters)
+{
+	UDataTable* Table = LoadObject<UDataTable>(nullptr, TEXT("/Game/Data/DT_Item.DT_Item"));
+	if (!TestNotNull(TEXT("item table loads"), Table))
+	{
+		return false;
+	}
+	TestEqual(TEXT("all 18075 client ItemList rows are present"), Table->GetRowMap().Num(), 18075);
+
+	struct FAnchor
+	{
+		int32 ItemId;
+		const TCHAR* Name;
+		int32 Part3DType;
+		int32 ModelIndex;
+		int32 LegacyModelIndex;
+		int32 TypeCode;
+		int64 BuyPrice;
+		int64 SellPrice;
+	};
+	const FAnchor Anchors[] = {
+		{ 8000, TEXT("肉包"), 10, 0, 242, 512, 100, 5 },
+		{ 11000, TEXT("桃木"), 1, 0, 0, 2049, 680, 34 },
+		{ 11800, TEXT("玄铁"), 1, 16, 16, 2049, 761000, 38050 },
+		{ 12050, TEXT("定秦"), 1, 21, 21, 2049, 1301000, 65050 },
+		{ 23000, TEXT("轻罗衣"), 2, 127, 127, 2055, 590, 30 },
+		{ 24000, TEXT("梨花袍"), 2, 147, 147, 2055, 404510, 20226 },
+		{ 36300, TEXT("帝龙冠"), 0, 679, 2160, 2056, 480500, 24025 },
+	};
+	for (const FAnchor& Anchor : Anchors)
+	{
+		const FString RowName = FString::FromInt(Anchor.ItemId);
+		const FLXJItemRow* Row = Table->FindRow<FLXJItemRow>(FName(*RowName), TEXT("ItemTableTest"), false);
+		if (!TestNotNull(*FString::Printf(TEXT("row %d exists"), Anchor.ItemId), Row))
+		{
+			continue;
+		}
+		const FString Tag = FString::Printf(TEXT("row %d"), Anchor.ItemId);
+		TestEqual(*FString::Printf(TEXT("%s ItemId"), *Tag), Row->ItemId, Anchor.ItemId);
+		TestEqual(*FString::Printf(TEXT("%s DisplayName"), *Tag), Row->DisplayName, FString(Anchor.Name));
+		TestEqual(*FString::Printf(TEXT("%s Part3DType"), *Tag), Row->Part3DType, Anchor.Part3DType);
+		TestEqual(*FString::Printf(TEXT("%s ModelIndex"), *Tag), Row->ModelIndex, Anchor.ModelIndex);
+		TestEqual(*FString::Printf(TEXT("%s LegacyModelIndex"), *Tag), Row->LegacyModelIndex, Anchor.LegacyModelIndex);
+		TestEqual(*FString::Printf(TEXT("%s TypeCode"), *Tag), Row->TypeCode, Anchor.TypeCode);
+		TestEqual(*FString::Printf(TEXT("%s BuyPrice"), *Tag), Row->BuyPrice, Anchor.BuyPrice);
+		TestEqual(*FString::Printf(TEXT("%s SellPrice"), *Tag), Row->SellPrice, Anchor.SellPrice);
+	}
 	return true;
 }
 

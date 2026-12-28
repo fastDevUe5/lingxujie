@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "done",
-  "phase": "authoritative tables: client level experience curve wired through UDataTable",
+  "status": "in_progress",
+  "phase": "authoritative tables: ItemList (18075 rows) wired through UDataTable /Game/Data/DT_Item",
   "last_completed": {
     "id": "LXJ-607",
     "file": "Docs/tasks/LXJ-607-authoritative-tables.md",
@@ -11,7 +11,11 @@
     "summary": "新增 Tools/authoritative_tables.py 解码固定 CN2025 客户端 client/Resource/**/*.bin 110 个 CMHFile 表（decoded=75 / blocked=35，15042016 未知密钥不猜），由 characterExpPoint.bin 生成 Assets/Data/LevelExp.csv（100 行）与 inventory/manifest，并经官方 UDataTable 导入 /Game/Data/DT_LevelExp；新增 FLXJLevelExpRow（int32 Level + int64 ExpRequired）；ULXJProgressComponent 升级经验改为读表（Experience 改 double，ExperienceRequiredForLevelExact int64 精确判定，缺表/缺行只记错误返回 0），50+50*Level 自造曲线从代码与测试删除，LevelCap 仍 60；资料表 Docs/AUTHORITATIVE-TABLES.md 与报告 Docs/reports/LXJ-607-authoritative-tables.md。",
     "verified": "py Tools/authoritative_tables.py --check -> inventory: 110 file(s) decoded=75 blocked=35 (by base 15042016=35, 20040308=42, 20150413=12, 20230131=21) / LevelExp : 100 rows, Level 1..100, ExpRequired 12..5089088105 / AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100；bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100；合法关编辑器后 build_all.sh --skip-level Result: Succeeded；run_tests.sh completed=25 failed=0 ALL TESTS PASSED（含 LingXuJie.Progress.LevelExpTable）；preflight.py PREFLIGHT: ready；log_scan.sh RESULT: 0；audit_tooling.sh RESULT: clean；audit_data.py skill doc matches FIXED_PAYLOAD_17；harvest_skill.py --check up to date。盲区：ItemList/MonsterList/SkillList 等列语义未证仅登记库存，35 张 blocked 表未解，未重烤 Shipping。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-608",
+    "file": "Docs/tasks/LXJ-608-item-table.md",
+    "objective": "把固定 CN2025 客户端 ItemList.bin（18075 行×61 列，GBK）接入官方 UDataTable /Game/Data/DT_Item，并让 LXJItems 物品目录的名称/类型/价格/模型下标由权威表驱动；缺表只报错保留原型占位名。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",

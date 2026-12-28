@@ -9,10 +9,11 @@ the CSV into the official UDataTable asset (`UDataTable` + `FTableRowBase`, Data
     py Tools/authoritative_tables.py            # decode + write CSV/inventory/manifest
     py Tools/authoritative_tables.py --check    # re-decode and compare with the frozen files
     bash Tools/uepy.sh Tools/authoritative_tables.py
-                                                # write, then import /Game/Data/DT_LevelExp
+                                                # write, then import /Game/Data/DT_LevelExp + DT_Item
 
-Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100
-Expected last line (in editor):  AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+Expected last line (plain py):   AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075
+Expected last lines (in editor): AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+                                 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
 
 CMHFile container (u32 version, type, payload_size | crc1 | payload | crc2; base = version -
 type - payload_size):
@@ -71,6 +72,42 @@ TABLE_PATH = "%s/%s" % (TABLE_DIR, TABLE_NAME)
 # Must match FLXJLevelExpRow in Source/LingXuJie/LXJLevelExpTable.h.  "Name" is the row-name
 # column UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
 LEVEL_EXP_COLUMNS = ("Name", "Level", "ExpRequired")
+
+# --- LXJ-608: ItemList (fixed CN2025 client, GBK, 18075 rows x 61 tab columns) -----------------
+ITEM_SOURCE = "Resource/ItemList.bin"
+ITEM_ROWS = 18075
+ITEM_SOURCE_COLUMNS = 61
+ITEM_TABLE_NAME = "DT_Item"
+ITEM_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_TABLE_NAME)
+ITEM_CSV = os.path.join(DATA_DIR, "Item.csv")
+ITEM_SCHEMA_PATH = os.path.join(DATA_DIR, "item_schema.json")
+# Must match FLXJItemRow in Source/LingXuJie/LXJItemTable.h.  "Name" is the row-name column
+# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
+ITEM_CSV_COLUMNS = ("Name", "ItemId", "DisplayName", "Part3DType", "ModelIndex",
+                    "LegacyModelIndex", "TypeCode", "BuyPrice", "SellPrice")
+ITEM_MODEL_INDEX_MAX = 854   # Client/ModList_M.bin / ModList_W.bin have 855 entries (0..854)
+ITEM_ID_MIN = 8000
+ITEM_ID_MAX = 65334
+ITEM_PRICE_RULE_HOLDS = 15369  # SellPrice == (BuyPrice + 10) // 20, measured over 18075 rows
+# Measured histogram of column 30 (Part3DType) in the fixed client ItemList.
+ITEM_PART_TYPE_HISTOGRAM = {
+    0: 5600, 1: 6773, 2: 1014, 3: 1014, 4: 580, 6: 580, 7: 580, 8: 498, 9: 580, 10: 841,
+    50: 1, 70: 1, 150: 3, 5170: 2, 5199: 2, 7099: 3, 7199: 2, 9999: 1,
+}
+# (CSV field, source column, evidence grade, note).  Only columns with measured meaning are
+# exposed; every other column stays untouched in the source and is listed as uninterpreted.
+ITEM_FIELDS = (
+    ("ItemId", 0, "measured", "unique primary key, 8000..65334"),
+    ("DisplayName", 1, "measured", "GBK item name as stored; no comma/quote characters"),
+    ("LegacyModelIndex", 3, "measured", "legacy model index column; kept for audit, not used at runtime"),
+    ("TypeCode", 4, "measured", "item type code column; kept for audit only, meaning not proven"),
+    ("BuyPrice", 5, "measured", "buy price; SellPrice == (BuyPrice + 10) // 20 holds for 15369/18075 rows"),
+    ("Part3DType", 30, "measured", "part type: 1 weapon, 2 cloth, 3 shoes, 10 consumable (sampled); full histogram recorded"),
+    ("ModelIndex", 32, "measured", "0..854 index into Client/ModList_M.bin / ModList_W.bin"),
+    ("SellPrice", 6, "measured", "sell price paired with BuyPrice"),
+)
+ITEM_UNINTERPRETED_COLUMNS = [c for c in range(ITEM_SOURCE_COLUMNS)
+                              if c not in (0, 1, 3, 4, 5, 6, 30, 32)]
 
 
 class TableError(ValueError):
@@ -291,6 +328,126 @@ def load_level_exp():
     return rows, provenance
 
 
+def load_items():
+    """Decode ItemList.bin -> [(item_id, name, part3d, model_index, legacy, type_code, buy, sell)]."""
+    path = os.path.join(STUDY, "client", ITEM_SOURCE)
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (ITEM_SOURCE, record["reason"]))
+    payload = record["decoded"]
+    try:
+        text = payload.decode("gbk")
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict GBK: %s" % (ITEM_SOURCE, exc))
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) != ITEM_ROWS:
+        raise TableError("%s: %d rows != %d" % (ITEM_SOURCE, len(lines), ITEM_ROWS))
+    items = []
+    seen = set()
+    part_hist = {}
+    price_rule_holds = 0
+    buy_zero = 0
+    sell_zero = 0
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != ITEM_SOURCE_COLUMNS:
+            raise TableError("%s: row %d has %d columns != %d"
+                             % (ITEM_SOURCE, index + 1, len(parts), ITEM_SOURCE_COLUMNS))
+        item_id = int(parts[0])
+        if item_id in seen:
+            raise TableError("%s: duplicate item id %d" % (ITEM_SOURCE, item_id))
+        seen.add(item_id)
+        name = parts[1]
+        if not name.strip():
+            raise TableError("%s: item %d has an empty name" % (ITEM_SOURCE, item_id))
+        legacy = int(parts[3])
+        type_code = int(parts[4])
+        buy = int(parts[5])
+        sell = int(parts[6])
+        part3d = int(parts[30])
+        model_index = int(parts[32])
+        if not (0 <= model_index <= ITEM_MODEL_INDEX_MAX):
+            raise TableError("%s: item %d model index %d outside 0..%d"
+                             % (ITEM_SOURCE, item_id, model_index, ITEM_MODEL_INDEX_MAX))
+        part_hist[part3d] = part_hist.get(part3d, 0) + 1
+        if sell == (buy + 10) // 20:
+            price_rule_holds += 1
+        if buy == 0:
+            buy_zero += 1
+        if sell == 0:
+            sell_zero += 1
+        items.append((item_id, name, part3d, model_index, legacy, type_code, buy, sell))
+    if min(item[0] for item in items) != ITEM_ID_MIN or max(item[0] for item in items) != ITEM_ID_MAX:
+        raise TableError("%s: item id range %d..%d != %d..%d"
+                         % (ITEM_SOURCE, min(i[0] for i in items), max(i[0] for i in items),
+                            ITEM_ID_MIN, ITEM_ID_MAX))
+    if part_hist != ITEM_PART_TYPE_HISTOGRAM:
+        raise TableError("%s: Part3DType histogram changed: %r" % (ITEM_SOURCE, part_hist))
+    if price_rule_holds != ITEM_PRICE_RULE_HOLDS:
+        raise TableError("%s: price rule holds for %d rows != %d"
+                         % (ITEM_SOURCE, price_rule_holds, ITEM_PRICE_RULE_HOLDS))
+    provenance = {
+        "source": ITEM_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": "gbk",
+    }
+    stats = {
+        "part_type_histogram": {str(key): part_hist[key] for key in sorted(part_hist)},
+        "price_rule_note": "SellPrice == (BuyPrice + 10) // 20",
+        "price_rule_holds": price_rule_holds,
+        "price_rule_rows": len(items),
+        "buy_zero_rows": buy_zero,
+        "sell_zero_rows": sell_zero,
+    }
+    return items, provenance, stats
+
+
+def render_item_csv(items):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_CSV_COLUMNS)
+    for item_id, name, part3d, model_index, legacy, type_code, buy, sell in items:
+        # The row name is the decimal item id: the runtime looks rows up by FName("11000")...
+        writer.writerow([str(item_id), str(item_id), name, str(part3d), str(model_index),
+                         str(legacy), str(type_code), str(buy), str(sell)])
+    return stream.getvalue()
+
+
+def render_item_schema(items, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "item catalog from the fixed CN2025 client (LXJ-608)",
+        "asset_path": ITEM_TABLE_PATH,
+        "csv": "Assets/Data/Item.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "source_columns": ITEM_SOURCE_COLUMNS,
+        "columns": list(ITEM_CSV_COLUMNS),
+        "rows": len(items),
+        "item_id_min": min(item[0] for item in items),
+        "item_id_max": max(item[0] for item in items),
+        "fields": fields,
+        "part_type_histogram": stats["part_type_histogram"],
+        "price_rule": {
+            "relation": stats["price_rule_note"],
+            "holds": stats["price_rule_holds"],
+            "rows": stats["price_rule_rows"],
+            "buy_zero_rows": stats["buy_zero_rows"],
+            "sell_zero_rows": stats["sell_zero_rows"],
+        },
+        "uninterpreted_columns": ITEM_UNINTERPRETED_COLUMNS,
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_level_exp_csv(rows):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -301,10 +458,12 @@ def render_level_exp_csv(rows):
     return stream.getvalue()
 
 
-def render_manifest(rows, provenance, csv_text, inventory):
+def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
+                    item_csv_text, item_schema_text):
     return {
         "schema_version": 1,
-        "scope": "level experience curve from the fixed CN2025 client (LXJ-607)",
+        "scope": ("level experience curve (LXJ-607) and item catalog (LXJ-608) from the fixed "
+                  "CN2025 client"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -317,6 +476,21 @@ def render_manifest(rows, provenance, csv_text, inventory):
         "note": ("ExpRequired is the client's literal characterExpPoint value for that level; "
                  "the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32."),
         "provenance": provenance,
+        "items": {
+            "asset_path": ITEM_TABLE_PATH,
+            "csv": "Assets/Data/Item.csv",
+            "csv_sha256": sha256_bytes(item_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_schema.json",
+            "schema_sha256": sha256_bytes(item_schema_text.encode("utf-8")),
+            "columns": list(ITEM_CSV_COLUMNS),
+            "rows": len(items),
+            "item_id_min": min(item[0] for item in items),
+            "item_id_max": max(item[0] for item in items),
+            "note": ("DisplayName/Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice "
+                     "are the client's literal ItemList columns 1/30/32/3/4/5/6; other columns and "
+                     "the suspected stat columns (13/14/15/33/34/46) are NOT interpreted."),
+            "provenance": item_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -324,20 +498,26 @@ def render_manifest(rows, provenance, csv_text, inventory):
 def build_outputs():
     inventory = scan_resource()
     rows, provenance = load_level_exp()
+    items, item_provenance, item_stats = load_items()
     csv_text = render_level_exp_csv(rows)
-    manifest = render_manifest(rows, provenance, csv_text, inventory)
+    item_csv_text = render_item_csv(items)
+    item_schema_text = render_item_schema(items, item_provenance, item_csv_text, item_stats)
+    manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
+                               item_csv_text, item_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
+        ITEM_CSV: item_csv_text,
+        ITEM_SCHEMA_PATH: item_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
-    return outputs, inventory, rows, manifest
+    return outputs, inventory, rows, items, manifest
 
 
-def status_line(inventory, rows):
+def status_line(inventory, rows, items):
     counts = inventory["counts"]
-    return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d"
-            % (counts["files"], counts["decoded"], counts["blocked"], len(rows)))
+    return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d item_rows=%d"
+            % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items)))
 
 
 def write_outputs(outputs):
@@ -348,7 +528,7 @@ def write_outputs(outputs):
         log("wrote %s" % os.path.relpath(path, PROJECT).replace("\\", "/"))
 
 
-def check_outputs(outputs, inventory, rows):
+def check_outputs(outputs, inventory, rows, items):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -371,7 +551,10 @@ def check_outputs(outputs, inventory, rows):
                   for key in sorted(counts["by_version_base"]))))
     log("LevelExp : %d rows, Level %d..%d, ExpRequired %d..%d" % (
         len(rows), rows[0][0], rows[-1][0], rows[0][1], rows[-1][1]))
-    log(status_line(inventory, rows))
+    log("ItemList : %d rows, ItemId %d..%d, Part3DType %d..%d" % (
+        len(items), min(i[0] for i in items), max(i[0] for i in items),
+        min(i[2] for i in items), max(i[2] for i in items)))
+    log(status_line(inventory, rows, items))
     return 0
 
 
@@ -410,18 +593,42 @@ def import_level_exp_table():
     return 0
 
 
+def import_item_table():
+    struct = unreal.LXJItemRow.static_struct()
+    row_names, error = _fill_table(ITEM_TABLE_NAME, ITEM_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != ITEM_ROWS:
+        log("PROBLEM: %s rows %d != %d" % (ITEM_TABLE_PATH, len(row_names), ITEM_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in ("8000", "11000", "11800", "23000", "24000", "12050", "36300"):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (ITEM_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d" % (ITEM_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
-    outputs, inventory, rows, _manifest = build_outputs()
+    outputs, inventory, rows, items, _manifest = build_outputs()
     if "--check" in args:
-        return check_outputs(outputs, inventory, rows)
+        return check_outputs(outputs, inventory, rows, items)
     write_outputs(outputs)
-    log(status_line(inventory, rows))
+    log(status_line(inventory, rows, items))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s" % TABLE_PATH)
+            "to import %s and %s" % (TABLE_PATH, ITEM_TABLE_PATH))
         return 0
-    return import_level_exp_table()
+    code = import_level_exp_table()
+    if code:
+        return code
+    return import_item_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

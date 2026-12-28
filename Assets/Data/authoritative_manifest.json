@@ -27,6 +27,36 @@
   "decoded": 75,
   "files": 110
  },
+ "items": {
+  "asset_path": "/Game/Data/DT_Item",
+  "columns": [
+   "Name",
+   "ItemId",
+   "DisplayName",
+   "Part3DType",
+   "ModelIndex",
+   "LegacyModelIndex",
+   "TypeCode",
+   "BuyPrice",
+   "SellPrice"
+  ],
+  "csv": "Assets/Data/Item.csv",
+  "csv_sha256": "9bfa99c63816ce39aade04c5ed5162081bfa6e48cc5c4ed0b068c6c9b151d4e1",
+  "item_id_max": 65334,
+  "item_id_min": 8000,
+  "note": "DisplayName/Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice are the client's literal ItemList columns 1/30/32/3/4/5/6; other columns and the suspected stat columns (13/14/15/33/34/46) are NOT interpreted.",
+  "provenance": {
+   "decoded_bytes": 2972863,
+   "decoded_sha256": "6bafa169963cbd9ed8aa272f37f69772fb310612b73b7148b9e9b7c1b1e87285",
+   "encoding": "gbk",
+   "source": "Resource/ItemList.bin",
+   "source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534",
+   "version_base": 20230131
+  },
+  "rows": 18075,
+  "schema": "Assets/Data/item_schema.json",
+  "schema_sha256": "feafe311ee9d2da7a343de7881c4c32cf24f457ee29e498d7b94c6ee65b0310a"
+ },
  "level_max": 100,
  "level_min": 1,
  "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
@@ -39,5 +69,5 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve from the fixed CN2025 client (LXJ-607)"
+ "scope": "level experience curve (LXJ-607) and item catalog (LXJ-608) from the fixed CN2025 client"
 }
