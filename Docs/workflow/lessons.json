@@ -2322,5 +2322,19 @@
     "evidence_level": "observed",
     "status": "documented",
     "repeats": 1
+  },
+  {
+    "id": "L167",
+    "date": "2026-12-28",
+    "area": "workflow",
+    "title": "编辑器已关闭时 editor_restart.py 不会启动它，重开走 EditorGuard restart + SetupLayout",
+    "evidence": "LXJ-608: close 后 15:24 跑 py Tools/editor_restart.py --reason ... 输出 editor is not running - nothing to restart 并退出 0（脚本只在 editor_running() 为真时才调用 EditorGuard restart）；改用 powershell -File Tools\\\\EditorGuard.ps1 -Action restart -> MCP server is listening on 127.0.0.1:8000 (15:24:55) + Tools\\\\SetupLayout.ps1 -> layout applied -> EditorGuard check: editor=running (pid 14560) mcp=True CHECK: healthy",
+    "rule": "编辑器处于关闭状态要重开时，不要指望 editor_restart.py（它只处理运行中的重启）；用 Tools\\\\EditorGuard.ps1 -Action restart + Tools\\\\SetupLayout.ps1，重开前用 editor_restart.py --status 确认 1 小时限额已空。",
+    "check": "powershell -ExecutionPolicy Bypass -File Tools\\\\EditorGuard.ps1 -Action check -> CHECK: healthy",
+    "repro": "py Tools/editor_restart.py --reason ... (editor closed) -> editor is not running - nothing to restart",
+    "second_check": "powershell -ExecutionPolicy Bypass -File Tools\\\\SetupLayout.ps1 -> layout applied",
+    "evidence_level": "observed",
+    "status": "documented",
+    "repeats": 1
   }
 ]
