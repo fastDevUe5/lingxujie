@@ -20356,3 +20356,38 @@ LXJ-629 完成：第二十三张权威表接进数据层（工作提交 `440a2a7
 - 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 两解有歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
 - 消费方证据缺口（需研究区新发现）：GuildLevel 4 个门槛值用途；TitanBreakList 单值 100 用途；SkillAreaList 的 `.bsad` 加载方式/用途；各表列语义与单位。
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+
+## 672. LXJ-630 完成：QuestRegen.bin → DT_QuestRegen（16 区块 × 11 列；测试 71/71）（2026-12-29）
+
+## 做到哪
+
+LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd0`，指针提交见本交接）——`client/Resource/QuestScript/QuestRegen.bin` → `DT_QuestRegen`。
+
+- 源：`client/Resource/QuestScript/QuestRegen.bin`（CMHFile base `20040308`，mode simple，源 2075 B → 解码 2061 B，严格 UTF-8 重编码逐字节相等，128 行 = 16 个 `$REGENTYPE` 区块 × 8 行，CRLF × 127、无尾换行）。源 sha256 `f5f11d46b47298c7307521e4257f7199d119ad0eff0feceeaf980b7091d59365`，解码 sha256 `fef7da8448ada8a23e379780bdeee133938022c1a841031d42d39cbf6eba8bea`。
+- 块结构（每块 8 行，tab 分隔、空 tab token 按实测剥除）：`$REGENTYPE\t{n}` / `{` / `\t#CONDITION\t1` / `\t#MONSTER\t1\t<MonsterId>` / `\t#RADIUS\t\t10|5` / `\t#ONEPOS\t\t<OnePosX>\t\t<OnePosY>`（2/4/7/8 号块 `#ONEPOS` 单 tab）/ `\t#POSITION\t0\t12499.63\t5933.75\t\t10` / `}`。
+- 16 行（字面命名，指令含义 `not_interpreted`）：`Regentype` 1..16（行名 = 十进制 `Regentype`）、`Condition` 恒 1、`MonsterArg` 恒 1、`MonsterId` 16 值序列 `163,162,164,165,179,180,179,180,399,399,399,400,400,400,400,400`（8 个不同 id `{162,163,164,165,179,180,399,400}`，**16/16 命中 `MonsterList.bin` 659 行**）、`Radius` 1-8 块 10 / 9-16 块 5、`OnePosX/OnePosY` 两位小数字面量（10 个不同对：`2628.10/2729.10`、`10419.97/2791.87`、`4600.10/5300.10`、`5100.10/5000.10`、`5000.10/3800.10`、`4300.10/3500.10`、`3600.10/3600.10`、`3300.10/4400.10`、`3500.10/5200.10`、`4200.10/5900.10`）、`PosType` 恒 0、`PosX` 恒 `12499.63`、`PosY` 恒 `5933.75`、`PosTail` 恒 10。
+- 消费方：`client` + `.scratch/lunaref_utf8`（5141 文件、674031328 B）扫描 `QuestRegen`/`REGENTYPE`/`ONEPOS` **0 命中**；无消费方源码，五条指令/坐标/半径语义未证。
+- 冻结产物：`Assets/Data/QuestRegen.csv`（953 B，列 `Name,Regentype,Condition,MonsterArg,MonsterId,Radius,OnePosX,OnePosY,PosType,PosX,PosY,PosTail`，行名=十进制 Regentype，sha256 `f8e69cf4cb963d1a1a7b557cdde0c222dde5d68359ab7cbbd85fa01775f1b74d`）、`Assets/Data/quest_regen_schema.json`（10132 B，11 列证据 + 16 行明细 + 块格式 + `not_interpreted` + 交叉引用 + provenance，sha256 `33bd3e76ccd583f50b05bc53b1e0c7148e409a1eed8453d1bdb2798c4905b637`）、`Assets/Data/authoritative_manifest.json` 新增 `quest_regen` 段（39139 B，sha256 `d39a49f26916b03ebd29ad99b9c6431cc816e94f34750b06c03b0e3296110117`）。
+- 官方资产：`/Game/Data/DT_QuestRegen`（`Content/Data/DT_QuestRegen.uasset` 8471 B，16 行；行结构 `FLXJQuestRegenRow : FTableRowBase`，11 个 UPROPERTY）。
+- C++：`Source/LingXuJie/LXJQuestRegenTable.h`、`LXJQuestRegen.h/.cpp` 只读访问 `LXJQuestRegens::All()`（按 Regentype 升序 16 条）/`FindByRegentype(int32)`；缺表只报一次错误。未接任何玩法/刷新/地图逻辑。
+- 测试：`LingXuJie.QuestRegen.Table` 与 `LingXuJie.QuestRegen.Reader` 两条（16 锚点行逐字段；行名=Regentype、16 个互异 1..16、MonsterId 8 不同、OnePos 10 对、Radius 8×10+8×5、常量列、16/16 MonsterId 命中 DT_Monster；`All()` 16 条 + 排序 + 查找命中/未命中 0/17/-1）。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `QuestRegen : 16 rows, Regentype 1..16, MonsterId 8 distinct, monster refs 16/16, Radius {5, 10}, OnePos pairs 10 distinct`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564 guild_point_plus_time_list_rows=4 job_skill_rows=13 unique_item_mix_list_rows=126 unique_item_option_list_rows=411 skill_area_list_rows=3 guild_level_rows=4 quest_regen_rows=16`。
+- 00:58:59 `editor_restart.py --status` 显示 2 条 close（23:58:50 已滑出）→ `editor_restart.py --action close --reason "LXJ-630 class layout: new FLXJQuestRegenRow USTRUCT for DT_QuestRegen"` → `editor: closed` / `recorded close`（00:59:00）→ `bash Tools/build_all.sh --skip-level` `Result: Succeeded`（00:59:22，exit 0）→ `Tools\EditorGuard.ps1 -Action restart`（00:59:43 MCP listening）→ `Tools\SetupLayout.ps1` `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 二十四张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_QuestRegen rows=16`）→ `bash Tools/run_tests.sh` 01:00:54 `completed=71 failed=0 / ALL TESTS PASSED`（`Saved/Logs/tests.log` 中 `LingXuJie.QuestRegen.Table` 与 `.Reader` 均 `Result={Success}`，`Assertion failed|Result={Fail}` 0 行）。
+- 门禁：`log_scan.sh` 01:01:02 `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`audit_tooling.sh` `RESULT: clean`；`audit_data.py` `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` `class register is up to date`；`retro.py check` `RESULT: OK`（lessons 174）；`preflight.py` `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-630-quest-regen.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入二十四张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-630 覆盖与盲区 (86)–(90)）、`Docs/tasks/LXJ-630-quest-regen.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：无测试失败/锚点错误/返工。限流窗口逐条滑出：本次 close 记录 00:59:00，窗口内现有 close = 00:09:00 / 00:20:59 / 00:59:00 → 下一次解锁 = 00:09:00 + 60 = **01:09:00**（不是最后一条 +60）。
+- 盲区：`QuestRegen.bin` 无消费方源码/文档（扫描 0 命中）；五条指令及 token 的运行时含义、单位、坐标/半径语义只是 `not_interpreted`；`OnePosX`/`OnePosY`/`PosX`/`PosY` 按源字面两位小数字符串冻结（未转浮点/未做单位/坐标系换算）；空 tab token 位置按源实测而非语义；未接入玩法/刷新/地图逻辑；未重烤 Shipping、未跑 PIE（无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 同轮探针小表（优先级最高）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF；base 20040308 simple，UTF-8）。
+- 同轮已探测：`SiegeWarMapInfo.bin`（`#VILLAGEMAP` 区块，5 个 map id 1/6/7/12/17，含空行）、`FullMoonRate.bin`（3 行 `#DUN 0` / `#CHINESECAKE 60` / `#NOTHING 40`）、`InsDungeonScript/InsDGRankStandard.bin`（9 行 × 9 列制表符整数）等。
+- 其余已解码候选：`PetMergeList.bin`（114 行 × 5 列，GBK/CP949 歧义）、`PetList.bin`（138 行 × 51 列 GBK）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97，韩文名）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：QuestRegen 五条指令与坐标/半径的用途；GuildLevel 4 个门槛值用途；TitanBreakList 单值 100 用途；SkillAreaList 的 `.bsad` 加载方式；各表列语义与单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
