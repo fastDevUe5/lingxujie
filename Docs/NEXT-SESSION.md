@@ -20122,3 +20122,38 @@ LXJ-622 完成：第十六张权威表接进数据层（工作提交 `20508af2`�
 - 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill` 等）仍 blocked（未知密钥，不猜）。
 - 把十六张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
 - 编辑器状态：21:18:36 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 20:57:22 / 21:08:21 / 21:17:57）。
+
+## 665. LXJ-623 完成：PetBuffList.bin -> DT_PetBuffList（564 行；六列整数；测试 57/57）（2026-12-28）
+
+## 做到哪
+
+LXJ-623 完成：第十七张权威表接进数据层（工作提交 `83cc7214`）——`client/Resource/PetBuffList.bin` → `DT_PetBuffList`。
+
+- 源：`client/Resource/PetBuffList.bin`（CMHFile base `20230131`，AES-256-ECB 零密钥，源 11470 B → 解码 11455 B，严格 UTF-8，565 行 = 第 1 行计数头 `564` + 5 个空字段，564 行数据 × 6 个 tab 字段，全整数，CRLF，无尾换行）。
+  源 sha256 `c7e76cca5e46e45ca96d1c2278d5ac4e8fa6da27b21153d74e59a0b9c305d594`，解码 sha256 `333de6be39c48ba1e55271b90c6fc323ff19c31ae2db22a67ca85b1de2f99c88`。
+- 冻结产物：`Assets/Data/PetBuffList.csv`（13083 B，列 `Name,EntryId,EntryIdCopy,GroupId,Value1,Value2,Flag`，行名 = 十进制 `EntryId`，sha256 `1063e41db364aaae5114c66b8b508f5034548b5365794b95ae496449e5b48d43`）、`Assets/Data/pet_buff_list_schema.json`（6073 B，7 列证据 + 564 行明细 + 计数头 + 三直方图 + `not_interpreted`，sha256 `e62dd972ce0e5bb8f9b27d9440882ccd605ae2dc546f94eff17728a20469c267`）、`Assets/Data/authoritative_manifest.json` 新增 `pet_buff_list` 段（26897 B，sha256 `8b1733867bf97c21c5aa7931f2c9d4d80b54acbedd89c74c36f718e3116f06c7`）。
+- 官方资产：`/Game/Data/DT_PetBuffList`（564 行；行结构 `FLXJPetBuffListRow : FTableRowBase`，`EntryId/EntryIdCopy/GroupId/Value1/Value2/Flag`）。
+- C++：`Source/LingXuJie/LXJPetBuffListTable.h`、`Source/LingXuJie/LXJPetBuffList.h/.cpp` 只读访问 `LXJPetBuffList::All()`（按 `EntryId` 升序 564 条）/`FindByEntryId(int32)`；缺表只报一次错误。未接任何玩法/UI/经济。
+- 测试：`LingXuJie.PetBuffList.Table` 与 `LingXuJie.PetBuffList.Reader`，共两条（锚点行 1/13/100/390/421/564 × 6 字段；直方图逐值；`FindByEntryId` 命中/未命中）。
+- 数据事实（measured）：首行 = `564\t\t\t\t\t`（计数 564 + 5 空字段）；`EntryId` 1..564 连续升序互异；`EntryIdCopy == EntryId` 564/564；`GroupId` 31 个取值 `1..29,32,33`（缺 30/31），直方图见 schema；`Value1` 25 个取值 `3..100`（100 出现 493 行）；`Value2` 100 个取值 `2..140`；`Flag` 恒 0（564/564）；锚点行 1=(1,1,2,3,3,0)、13=(13,13,5,100,100,0)、100=(100,100,11,100,20,0)、390=(390,390,1,10,130,0)、421=(421,421,2,25,25,0)、564=(564,564,15,100,34,0)。
+
+## 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `# PetBuffList : 564 rows, EntryId 1..564, GroupId 31 distinct, Value1 25 distinct, Value2 100 distinct, zero flag 564/564`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30 deal_cash_item_rows=368 titan_upgrade_rows=55 titan_parts_kind_rows=92 skill_option_list_rows=27 item_break_rows=204 item_reinforce_list_rows=40 pet_buff_list_rows=564`。
+- 21:57:41 `py Tools/editor_restart.py --action close --reason "LXJ-623 class layout: new FLXJPetBuffListRow USTRUCT for DT_PetBuffList"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（21:58:00）→ `EditorGuard.ps1 -Action restart`（21:58:21 MCP listening）→ `Tools\SetupLayout.ps1`（layout applied）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` → 十七张表全部 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_PetBuffList rows=564`）。
+- `bash Tools/run_tests.sh` → `completed=57 failed=0 / ALL TESTS PASSED`；`Saved/Logs/tests.log` 中 `LingXuJie.PetBuffList.Table`/`.Reader` 均 `Result={Success}`，`Assertion failed`/`Fatal error` 0 行。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs: 115/115 hashes match` + `skill doc: matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/reports/LXJ-623-pet-buff-list.md`、`Docs/AUTHORITATIVE-TABLES.md`（已接入十七张、check/import/测试输出、产物与 uasset 清单、候选表行、LXJ-623 覆盖与盲区 (56)–(59)）、`Docs/tasks/LXJ-623-pet-buff-list.md`（`done` + 结果）。
+
+## 偏差与盲区
+
+- 偏差：无返工（工具补丁、编译、导入、测试一次通过）；因重启限流 3 次/60 分钟，等待至窗口 21:57:22 后才关编辑器。
+- 盲区：`lunaref_utf8` 与 client 二进制扫描 `PetBuffList`/`PetBuff`/`PetList`/`PetMergeList` 0 命中，**没有读取方源码**；六列名称只是字面占位，含义、单位、分组/取值关系都只是 `not_interpreted`，跨表 Value 命中仅小整数巧合；未接任何玩法/UI/经济/宠物系统（未改原型数值/关卡/HUD）；未重烤 Shipping、未跑 PIE（本卡无视觉改动）；不承诺法律零风险。
+
+## 下一步（候选）
+
+- 其余已解码候选按证据等级逐张评估：`PetMergeList.bin`（114×5 CP949）、`PetList.bin`（138×51 GBK）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 .bsad 路径）、`GuildLevel.bin`（4 行）、`GuildPointPlustimeList.bin`（6 行 GBK）、`TitanBreakList.bin`（1 行）、`UniqueItemMixList.bin`（126×14）、`UniqueItemOptionList.bin`（411×20）、`ItemMixList.bin`（65312×28）、`SuryunLevelChange.bin`（96×4）、`SuryunMonster.bin`（100×16）、`TitanList.bin`（21×97）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等。
+- 消费方证据缺口（需研究区新发现）：PetBuffList 六列；itemReinforceList 的 Code/Value1/Value2；itembreak 的 Kind/方向；SkillOptionList 的 Tier/GroupId/Level/Attr/Value；TitanPartsKind 的 Kind；TitanUpgradeInfo 方向/成本单位；DealCashItem_N pos/限购；skillTree 韩文树名；TitanRule 名/单位。
+- 35 个 base `15042016` 的 BIN（`GuildAgitInfo`、`GuildTournamentReward`、`SkillLevelSwapList`、`SkillchangeList`、`PremierSkill`、`PetRule` 等）仍 blocked（未知密钥，不猜）。
+- 把十七张 DT_* 表接入玩法需另开卡并先立证据；本轮只做只读访问层。
+- 编辑器状态：21:58:21 重启，MCP 就绪，SetupLayout 已套用；重启限流 3 次/60 分钟（最近 close 21:08:21 / 21:17:57 / 21:57:40）。
