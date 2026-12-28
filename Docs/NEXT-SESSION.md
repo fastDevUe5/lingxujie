@@ -20501,3 +20501,30 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`SuryunMonster.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SuryunMonster`/`SuryunLevelChange`/`Suryun`/`suryun`/`SURYUN` 0 命中）；5 个槽位与 `MonsterId`/`AuxA`/`AuxB` 的运行时含义、单位未证，只登记 `not_interpreted`；`AuxB` 取值 {0,31,101} 与「0 = 空位」、窗口 393/396 且 3 处断点的规律只是观察未证；同目录 `SuryunLevelChange.bin`（1446 B）/`Suryundata.bin`（10094 B）未接入未解释；未接任何玩法/UI/刷怪/地图逻辑、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`SuryunLevelChange.bin`（96 行）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97 韩文名）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
 - 重启限流：最近 close 记录 01:59:22 / 02:09:41 / 02:21:20 → 下一次解锁 = 最早 01:59:22 + 60 = **02:59:22**（逐条滑出，L174）。
+
+## 677. LXJ-635 完成：SuryunLevelChange.bin → DT_SuryunLevelChange（96 行 × 4 列；测试 81/81）（2026-12-29）
+
+### 做到哪
+
+- 接入第二十九张权威表 `client/Resource/SuryunLevelChange.bin`（CMHFile base `20040308`，simple 解码，源 1446 B → 解码 1432 B，严格 UTF-8 重编码逐字节相等；源 sha256 `c3e32c3a0de57a2ff6a471d7301a47e64cf4afc06258b9ba3faa1cb6f1c58c63`，解码 `232d8f1ea216dd1a2de0a256692be0201ced61d347caf2a32ee22e4f15e1679e`）→ `DT_SuryunLevelChange`：
+  - **96 行 × 4 个 tab 分隔整数字面量**（CRLF × 95，无尾换行，无表头无计数行）：列 0 = `EntryId` 裸无符号规范十进制 5..100 连续升序（行名 = 十进制 `EntryId`）；列 1..3 = 带符号规范字面量 `Value1/Value2/Value3`（正数显式 `+`、零写 `0`、负数 `-`）。值域 `Value1` -51..0（52 个不同值，符号计数 +/−/0 = 0/94/2）、`Value2` -46..10（57 个，14/79/3）、`Value3` -65..11（77 个，23/69/4）；三列均**非**单调不增；`Value1 <= Value2` 96/96；`Value1 == Value3` 仅行 69/70/71/72，`Value2 == Value3` 仅行 53/54；7 个锚点行 5/6/8/32/53/69/100 逐字段（`5=(5,-3,7,8)`、`6=(6,-2,8,9)`、`8=(8,0,10,11)`、`32=(32,-14,-6,-1)`、`53=(53,-26,-18,-18)`、`69=(69,-34,-28,-34)`、`100=(100,-51,-46,-65)`）。
+  - `Tools/authoritative_tables.py` 新增完整管线（`SURYUN_LEVEL_CHANGE_*` 常量块 → `load_suryun_level_change` → `render_suryun_level_change_csv` → `render_suryun_level_change_schema` → manifest `suryun_level_change` 段 → `build_outputs` → `status_line`（`suryun_level_change_rows=%d`）→ `check_outputs` → `import_suryun_level_change_table` → `main`）；CSV `Assets/Data/SuryunLevelChange.csv`（1619 B，sha256 `438f6d455ca2e647dbc776dc6e7af75e71b92707b8285193d05f0a6c16bbfb1f`）、schema `Assets/Data/suryun_level_change_schema.json`（12558 B，sha256 `19135035707c0170e8064951e2cf1e1bed006ad3b68eebd62b73ef8e66fb7d46`）、manifest 49202 B（sha256 `d7d79767372ab77bcd3de93ce0207f2c3dfa8bb82767db1a5d7772fab190d1ae`）。
+  - C++：`Source/LingXuJie/LXJSuryunLevelChangeTable.h`（`FLXJSuryunLevelChangeRow : FTableRowBase`，`EntryId` + `Value1/Value2/Value3` 共 4 个 int32）、`LXJSuryunLevelChange.h/.cpp`（`LXJSuryunLevelChanges::All()` 按 `EntryId` 升序 5..100 / `FindByEntryId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJSuryunLevelChangeTests.cpp`（`LingXuJie.SuryunLevelChange.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **二十九张**（结论/复现检查行/导入行/测试 81/产物/候选表行/覆盖与盲区 (114)–(119)）；报告 `Docs/reports/LXJ-635-suryun-level-change.md`；卡 `Docs/tasks/LXJ-635-suryun-level-change.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-635）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `SuryunLevelChange : 96 rows, EntryId 5..100, Value1 -51..0, Value2 -46..10, Value3 -65..11`；PASS 行末尾 `suryun_monster_rows=100 suryun_level_change_rows=96`（`files=110 decoded=75 blocked=35`）。
+- 构建链：02:59:35 `editor_restart.py --action close --reason "LXJ-635 class layout: new FLXJSuryunLevelChangeRow USTRUCT for DT_SuryunLevelChange"` → `bash Tools/build_all.sh --skip-level` 02:59:55 `Result: Succeeded`（exit 0，module 02:59:54）→ `Tools\EditorGuard.ps1 -Action restart` 03:00:12 `MCP server is listening on 127.0.0.1:8000` → `Tools\SetupLayout.ps1` 03:00:44 `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 03:00:58 `Content/Data/DT_SuryunLevelChange.uasset`（16062 B，sha256 `2a64531b9cd7a9baddfa925c6c7c1a7436144f2e4e4061dd3144571063fb5a17`）+ 29/29 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_SuryunLevelChange rows=96`，前 28 张幂等）。
+- `bash Tools/run_tests.sh` 03:01:25 `completed=81 failed=0` / `ALL TESTS PASSED`（`tests.log` 中 `LingXuJie.SuryunLevelChange.Table` 与 `.Reader` 均 `Result={Success}`，无 `Assertion failed` / `Result={Fail}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 176，enforced=56 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 无返工（首轮编译/导入/测试全过）。要点：`EntryId` 列是裸无符号 5..100，带符号正则会全挂，因此工具对列 0 用 `_is_plain_integer_literal` + 无前导 `+`/前导零断言、对列 1..3 用带符号规范字面量断言；实体含义/消费方只登记 `not_interpreted`。
+
+### 盲区与下一步
+
+- 盲区：`SuryunLevelChange.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SuryunLevelChange`/`SuryunMonster`/`LevelChange` 0 命中）；`EntryId` 是否表示等级、`Value1..Value3` 是否表示阈值/变化值/比率/加成未证；三个带符号列都不单调（否定结果）及差值分布未解释；同前缀 `SuryunMonster.bin`（LXJ-634）未测到键/语义关联；同目录 `Suryundata.bin`（10094 B）未接入；未接任何玩法/UI/数值逻辑、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`Suryundata.bin`（10094 B）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97 韩文名）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
+- 重启限流：最近 close 记录 02:09:41 / 02:21:25 / 02:59:35 → 下一次解锁 = 最早 02:09:41 + 60 = **03:09:41**（逐条滑出，L174）。
