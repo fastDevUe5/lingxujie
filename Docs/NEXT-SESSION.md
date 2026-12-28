@@ -19536,3 +19536,41 @@ bash Tools/run_tests.sh
 - 下一张权威表候选：`MonsterList.bin`（659 行 × 79 列，GBK，已抽样 col0 id / col1 名称 / col6 `.chx` 模型，其余列语义未证）或 `MonsterInfoInMap.bin`（14 行，地图 id→名称→等级范围，CP949/GBK 双可解，UTF-8 不可解）；先证列语义（引擎源码/官方文档无则用数据规律 + 现有行为对照，标证据等级）再进玩法。
 - `verification`：重烤 Shipping + 启动器复拍（本轮未做）。
 - `data_tables`：`ModList_M/W.bin` 实有 855 条（旧工程 `character_source_schema.py` 常量 954）需另开卡核对旧口径。
+
+## 651. LXJ-609 完成：MonsterList.bin -> DT_Monster（659 行，8 列有证据；测试 29/29）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-609-monster-table.md`（data_tables，基线 `91d44be`）。
+- `Tools/authoritative_tables.py` 新增 `MONSTER_*` 常量、`load_monsters()`（`client/Resource/MonsterList.bin`，base `20230131` AES 零键，解码 199,067 字节，严格 GBK，659 行 × 79 列；断言 id 唯一 1..836、名非空 448 不同、`ChxName` 全 `.chx` 321 不同、col27 为 `-1`(9)/`.beff`(650)、col28/29 全 `.beff`、col44/45 非零各 572 且全部命中 `SkillList.bin` 1907 个 id、两列同零 87、技能零行 87）、`render_monster_csv`、`render_monster_schema`（8 列证据 + 79 列 `column_ledger` + 候选列说明 + 源/解码 sha256）、`import_monster_table`；manifest 增加 `monsters` 段；`--check` 重算 7 个输出；`status_line` 末段 `monster_rows=659`。
+- 数据：`Assets/Data/Monster.csv`（表头 `Name,MonsterId,DisplayName,ChxName,Skill1,Skill2,HitEffect,Die2Effect,DieEffect`，659 行，行名=十进制 id，54224 字节）、`Assets/Data/monster_schema.json`、`Assets/Data/authoritative_manifest.json` 的 `monsters` 段。资产 `/Game/Data/DT_Monster`（`Content/Data/DT_Monster.uasset` 214,829 字节，不在 git）。
+- C++：新增 `Source/LingXuJie/LXJMonsterTable.h`（`FLXJMonsterRow : public FTableRowBase`：`int32 MonsterId`、`FString DisplayName`、`FString ChxName`、`int32 Skill1`、`int32 Skill2`、`FString HitEffect`、`FString Die2Effect`、`FString DieEffect`）、`Source/LingXuJie/LXJMonsters.h/.cpp`（`FLXJMonsterDef` + `LXJMonsters::All()` / `FindMonster(int32)`，懒加载 `/Game/Data/DT_Monster.DT_Monster`，缺表只记一次 `LogTemp Error`）；`Source/LingXuJie/LXJMonster.h/.cpp` 新增 `MonsterId`（默认 0 = 原型怪物不绑定）、`GetMonsterDisplayName()`（有权威行 → 客户端名，0/缺表缺行 → `MONSTER` 占位名）、`BeginPlay` 日志 `[LingXuJie] Monster %s id=%d name=%s`；原型 HP/攻击/经验/掉落/生成点/外观未改。
+- 测试：新增 `Source/LingXuJie/Private/Tests/LXJMonsterCatalogTests.cpp`：`LingXuJie.Monsters.Table`（659 行 + 7 锚点行 8 列逐值）、`LingXuJie.Monsters.Reader`（`All().Num()==659`、`FindMonster(1)`/`FindMonster(500)`、未知 id nullptr）、`LingXuJie.Monsters.DisplayName`（0→`MONSTER`、1→`小呆呆`、99999→`MONSTER`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 结论/复现/产物/新增 `### Monster — MonsterList.bin` 节/未接入表行/覆盖与盲区；报告 `Docs/reports/LXJ-609-monster-table.md`。
+
+### 怎么验证的
+
+```bash
+py Tools/authoritative_tables.py --check
+# MonsterList : 659 rows, MonsterId 1..836, ChxName 321 distinct, skills 572/572
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659
+
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_LevelExp rows=100
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075
+# AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659
+
+bash Tools/run_tests.sh
+# completed=29 failed=0 / ALL TESTS PASSED
+```
+
+- 类布局变化（新 `FLXJMonsterRow` USTRUCT）按硬约束 2b：`py Tools/editor_restart.py --action close --reason "LXJ-609 class layout: new FLXJMonsterRow USTRUCT for DT_Monster"`（15:35，近 60 分钟第 3 次，窗口到 ~15:51:30 才清零）→ `bash Tools/build_all.sh --skip-level`（`Result: Succeeded`，`module: 15:36:02`）→ `EditorGuard.ps1 -Action restart`（MCP 8000 就绪 15:36:54）+ `SetupLayout.ps1` → `uepy.sh` 导入三条 PASS → `run_tests.sh` 29/0。
+- 导入前运行 `run_tests.sh` 得 `completed=29 failed=3`（`LingXuJie.Monsters.*` 因 DT_Monster 尚不存在，属预期）；导入后 29/0，`tests.log` 三条 `Monsters.*` 均 `Result={Success}`，`MonsterTable: ... is missing` 行 0。
+- 门禁：`log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`audit_tooling.sh` → `RESULT: clean`；`audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` → `class register is up to date`。
+- 证据覆盖：容器解码 + 659×79 逐列断言 + 8 列 CSV/表资产逐值 + `LXJMonsters` 读表 + 名称来源。盲区：71 列语义未证（col3 候选等级、col11/12/15/16/18–23 候选属性只是统计规律，不入玩法）；原型怪物未绑定 `MonsterId`、未渲染 `.chx`、未接 `Skill1/Skill2` 或 `.beff` 特效；`MonsterInfoInMap.bin`（14 行 CP949）未接入；未 Shipping 打包、未 PIE 截图（本卡无视觉改动）。
+
+### 下一步
+
+- `data_tables`：`MonsterInfoInMap.bin`（14 行 CP949，地图→等级范围）作为下一张候选；其后 `SkillList.bin`（1907×151 GBK）先证列语义再接技能。
+- 原型怪物接入客户端模型/技能/特效（`MonsterId` 已经有，`ChxName`/`Skill1/Skill2`/`.beff` 已进表）需另开卡。
+- `verification`：关编辑器重烤 Shipping 并启动器复拍（本轮未重烤）。

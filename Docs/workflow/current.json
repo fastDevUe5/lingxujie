@@ -2,21 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
+  "status": "done",
   "phase": "data_tables: MonsterList -> DT_Monster (659 rows)",
   "last_completed": {
-    "id": "LXJ-608",
-    "file": "Docs/tasks/LXJ-608-item-table.md",
-    "commit": "ffcb821",
-    "summary": "接入第二张权威表 ItemList.bin -> Assets/Data/Item.csv + item_schema.json + /Game/Data/DT_Item（18075 行）；新增 FLXJItemRow 与 LXJItems 读表（4 件装备绑定 11000/11800/23000/24000；spirit_stone 保留原型名）；测试 26/26。",
-    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... item_rows=18075；commandlet 导入 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Item rows=18075；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=26 failed=0；preflight ready / log_scan 0 / audit_tooling clean / audit_data matches / harvest up to date"
-  },
-  "next_task": {
     "id": "LXJ-609",
     "file": "Docs/tasks/LXJ-609-monster-table.md",
-    "objective": "把固定 CN2025 客户端 MonsterList.bin（659 行 × 79 列，GBK）接入为 Assets/Data/Monster.csv + monster_schema.json + /Game/Data/DT_Monster（只收 8 个有证据的列），新增 LXJMonsterTable.h / LXJMonsters 读表与 ALXJMonster.MonsterId + GetMonsterDisplayName()，测试全绿。"
+    "commit": "d577b8d",
+    "summary": "接入第三张权威表 MonsterList.bin -> Assets/Data/Monster.csv + monster_schema.json + /Game/Data/DT_Monster（659 行，8 个有证据列）；新增 FLXJMonsterRow 与 LXJMonsters 读表、ALXJMonster.MonsterId（默认 0）+ GetMonsterDisplayName()（0/缺表 -> MONSTER 占位名）；原型数值/外观未改；测试 29/29。",
+    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... monster_rows=659；bash Tools/uepy.sh Tools/authoritative_tables.py -> AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_Monster rows=659；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/run_tests.sh -> completed=29 failed=0 ALL TESTS PASSED（新增 Monsters.Table/.Reader/.DisplayName）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches / harvest_skill up to date / preflight ready"
   },
-  "next_candidates": [],
+  "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "data_tables",
+      "reason": "MonsterInfoInMap.bin（14 行 CP949，地图->等级范围）是 monster 域下一张最小可验表；列少、可逐行断证据"
+    },
+    {
+      "scope": "data_tables",
+      "reason": "SkillList.bin（1907 行 x 151 列 GBK）先证列语义再接技能；L001.chx 等模型可由 ChxName 追"
+    },
+    {
+      "scope": "verification",
+      "reason": "关编辑器重烤 Shipping 并启动器复拍（本轮只动数据层与 C++，未重烤）"
+    }
+  ],
   "blocked": null,
-  "owner_instruction": "编辑器正在运行（pid 14560，重启后已套用 SetupLayout）；本轮只做权威表数据层接入，不改原型玩法数值、不改 Canvas HUD、不重烤 Shipping、未动 owner 存档。"
+  "owner_instruction": "编辑器当前运行中（15:36:54 起，已套用 SetupLayout，MCP 8000 在线）；本轮只做权威表数据层（MonsterList -> DT_Monster），未改原型玩法数值/Canvas HUD/关卡/owner 存档，未重烤 Shipping。"
 }
