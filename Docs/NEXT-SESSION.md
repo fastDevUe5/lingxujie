@@ -20474,3 +20474,30 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`SiegeWarMapInfo.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SiegeWarMapInfo`/`VILLAGEMAP`/`VillageMap`/`siegemap`/`siegewar` 0 命中）；`Directive`/`Kind`/`Value` 的运行时含义与单位未证，只登记 `not_interpreted`；`MapId` 与 `PreLoadData` 的 15 个 `#MAPNUM` 地图 id 命中 4/5（`6/7/12/17`，`1` 不在），`MonsterInfoInMap` 0/5；`END`+空行的加载器行为未证；未接任何玩法/UI/攻城/地图加载、未重烤 Shipping、未跑 PIE。
 - 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`SuryunLevelChange.bin`（96 行）、`SuryunMonster.bin`（100×16）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
 - 重启限流：最近 close 记录 01:21:11 / 01:59:22 / 02:09:41 → 下一次解锁 = 最早 01:21:11 + 60 = **02:21:11**（逐条滑出，L174）。
+
+## 676. LXJ-634 完成：SuryunMonster.bin → DT_SuryunMonster（100 行 × 16 列，5 槽位；测试 79/79）（2026-12-29）
+
+### 做到哪
+
+- 接入第二十八张权威表 `client/Resource/SuryunMonster.bin`（CMHFile base `20040308`，simple 解码，源 4235 B → 解码 4221 B，严格 UTF-8 重编码逐字节相等；源 sha256 `995f7abaa2104048861430ad550d6284087570fc6cb6b49f1055cd44200e7071`，解码 `981f2c69947138cdcf26d3bdb77e0d5ab3f9a64a6afc4d8a372d17e6d52bab86`）→ `DT_SuryunMonster`：
+  - **100 行 × 16 个 tab 分隔规范十进制整数**（CRLF × 99，无尾换行，无表头无空行）：列 0 = `EntryId` 1..100 连续升序（行名 = 十进制 `EntryId`）；列 1..15 = 5 组 `(MonsterId, AuxA, AuxB)`。5 个 `MonsterId` 列各 100/100 命中 `MonsterList`（659 行，值域 1..154，去重 75/76/76/76/76，并集 77 个 id）；`AuxA` 非零 28/28/28/28/29 = 141/141 命中 `MonsterList`（值域 0..128）；`AuxB` 取值集合恒 `{0, 31, 101}`（每列非零 2/100，合计 10；`(AuxA,AuxB)` 仅 `(14,31)` 与 `(49,101)`）；窗口位移 396 次比较 393 次成立，3 处例外（行 26→27 slot5→4、行 30→31 slot2→1、行 38→39 slot2→1），仅登记不解释；行 1 与行 87..100 共 15 行的 5 个 slot 全相等。
+  - `Tools/authoritative_tables.py` 新增完整管线（`SURYUN_MONSTER_*` 常量块 → `load_suryun_monster(monster_ids)` → `render_suryun_monster_csv` → `render_suryun_monster_schema` → manifest `suryun_monster` 段 → `build_outputs` → `status_line`（`suryun_monster_rows=%d`）→ `check_outputs` → `import_suryun_monster_table` → `main`）；CSV `Assets/Data/SuryunMonster.csv`（4603 B，sha256 `23738b68a42f2d7441a7f53194998f1d9adaa1965b1dd1406ccc046dd9086b68`）、schema `Assets/Data/suryun_monster_schema.json`（33475 B，sha256 `6716a41d9e87817a0b325a0fccd1261cc628604214a6eb02986cf42838e2d460`）、manifest 46978 B（sha256 `453c28aed98d5dfcf760ae216db411c8252ac248442ae7b34381baf3fc99b574`）。
+  - C++：`Source/LingXuJie/LXJSuryunMonsterTable.h`（`FLXJSuryunMonsterRow : FTableRowBase`，`EntryId` + `Slot1MonsterId/Slot1AuxA/Slot1AuxB` … `Slot5AuxB` 共 16 个 int32）、`LXJSuryunMonster.h/.cpp`（`LXJSuryunMonsters::All()` 按 `EntryId` 升序 1..100 / `FindByEntryId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJSuryunMonsterTests.cpp`（`LingXuJie.SuryunMonster.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **二十八张**（结论/复现检查行/导入行/测试 79/产物/候选表行/覆盖与盲区 (108)–(113)）；报告 `Docs/reports/LXJ-634-suryun-monster.md`；卡 `Docs/tasks/LXJ-634-suryun-monster.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-634）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `SuryunMonster : 100 rows, EntryId 1..100, MonsterId 500/500 hit MonsterList (77 distinct), AuxA nonzero 141/141 hit, AuxB nonzero 10 (0/31/101), window shift 393/396`；PASS 行末尾 `siege_war_map_info_rows=5 suryun_monster_rows=100`（`files=110 decoded=75 blocked=35`）。
+- 构建链：02:21:20 `editor_restart.py --action close --reason "LXJ-634 class layout: new FLXJSuryunMonsterRow USTRUCT for DT_SuryunMonster"` → `bash Tools/build_all.sh --skip-level` 02:21:39 `Result: Succeeded`（exit 0，module 02:21:38）→ `Tools\EditorGuard.ps1 -Action restart` 02:21:56 `MCP server is listening on 127.0.0.1:8000` → `Tools\SetupLayout.ps1` 02:22:28 `layout applied` → `bash Tools/uepy.sh Tools/authoritative_tables.py` 02:22:39-40 `Content/Data/DT_SuryunMonster.uasset`（51644 B，sha256 `2b1f4890c1e16051349502ee63e7089cd93b26771f9da9d5adc85f5fea36b692`）+ 28/28 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_SuryunMonster rows=100`，前 27 张幂等）。
+- `bash Tools/run_tests.sh` 02:23:06 `completed=79 failed=0` / `ALL TESTS PASSED`（`tests.log` 中 `LingXuJie.SuryunMonster.Table` 与 `.Reader` 均 `Result={Success}`，无 `Assertion failed` / `Result={Fail}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `outputs : 115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`（lessons 176，enforced=56 documented=120 debt=0）；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 无返工（首轮编译/导入/测试全过）。要点：`AuxB` 取值集合按实测排序串写为 `(0/31/101)`（含 0，卡已按实测值更正）；`EntryId` 是 1-based 行号（源无 id 列）；`AuxA`/`AuxB` 与窗口断点只登记 `not_interpreted`，不解释为刷怪/阵容语义。
+
+### 盲区与下一步
+
+- 盲区：`SuryunMonster.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5141 文件 / 674031328 B 扫描 `SuryunMonster`/`SuryunLevelChange`/`Suryun`/`suryun`/`SURYUN` 0 命中）；5 个槽位与 `MonsterId`/`AuxA`/`AuxB` 的运行时含义、单位未证，只登记 `not_interpreted`；`AuxB` 取值 {0,31,101} 与「0 = 空位」、窗口 393/396 且 3 处断点的规律只是观察未证；同目录 `SuryunLevelChange.bin`（1446 B）/`Suryundata.bin`（10094 B）未接入未解释；未接任何玩法/UI/刷怪/地图逻辑、未重烤 Shipping、未跑 PIE。
+- 下一步（候选）：`TitanBreakList.bin`（1 行 `100`，带尾 CRLF，源 19 B → 解码 5 B）、`SuryunLevelChange.bin`（96 行）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`PetMergeList.bin`（114×5）、`PetList.bin`（138×51）、`ItemMixList.bin`（65312×28）、`TitanList.bin`（21×97 韩文名）、`TitanMixList.bin`（1404×27）、`TowerOfHonorInfo.bin`（135×42）、`tacticstartinfo.bin`（17×20）、`AvatarEquip.bin`（1745×26）等已解码表逐张开卡；消费方语义缺口与玩法接入需另立证据卡。
+- 重启限流：最近 close 记录 01:59:22 / 02:09:41 / 02:21:20 → 下一次解锁 = 最早 01:59:22 + 60 = **02:59:22**（逐条滑出，L174）。
