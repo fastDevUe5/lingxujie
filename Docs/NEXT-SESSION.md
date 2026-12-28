@@ -19819,3 +19819,42 @@ py Tools/preflight.py                        # PREFLIGHT: ready
 
 - 下一张候选权威表（LXJ-616 建议）：`SkillOptionList.bin`（27×21，UTF-8）、`Jobskill.bin`（13×14）、`skillTree.bin`（30 行）、`SkillAreaList.bin`（3 行 .bsad）、`DealCashItem_N.bin`（391×13，GBK 带注释头）、`TitanPartsKind.bin` / `TitanUpgradeInfo.bin` 等，按「名字/形状证据充分且无猜测列义」优先；或把已接入的 `DT_Skill`/`DT_Monster` 与原型玩法（技能栏、怪物投放）做有证据的接线（需另开卡先立读取方证据）。
 - 编辑器运行中（pid 20072，17:36 重启，MCP 17:36:46 就绪，SetupLayout 已套用）；重启限流：17:36 窗口打开后关编辑器一次完成 LXJ-615 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo），未改原型玩法数值/关卡/HUD，未重烤 Shipping。
+
+## 658. LXJ-616 完成：skillTree.bin -> DT_SkillTree（30 行；60/60 技能 id 命中，测试 43/43）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-616-skill-tree.md`（data_tables，状态 done）；报告 `Docs/reports/LXJ-616-skill-tree.md`；工作提交 `572cab4`（卡片结果提交 `61c9482`）。
+- 源：固定 CN2025 客户端 `client/Resource/skillTree.bin`（CMHFile base `20040308`，simple；源 792 B sha256 `3d691d137ae659ff478cc120137411699d0af17ccc93384f322932418ae6713a`，解码 778 B sha256 `e330173563af1625d0ef6ba885aa7bb418f5d1ca59e2dbcce68de8c202e281c4`），严格 CP949，30 行 × 6 字段：`<韩文树名><TAB><SkillId><TAB><TrueSkillId><TAB>0<TAB>0<TAB>0`。30 个韩文名互不相同、全为 Hangul 音节（`U+AC00..U+D7A3`）、长度 3..7；尾 3 字段恒 `0`（只进 schema 台账）；`SkillId` 30 个互异 `100..604`，`TrueSkillId` 30 个互异 `105..609`，两集合不相交；60 个 id 60/60 命中 `SkillList.bin`；**30/30 行满足 `DisplayName(TrueSkillId) == U+771F（"真"）+ DisplayName(SkillId)`**（如 100 苍松迎客 → 105 真苍松迎客、300 旋风斩 → 303 真旋风斩、310 无处藏身 → 308 真无处藏身、510 万箭齐发 → 508 真万箭齐发、604 银鞍照白马 → 609 真银鞍照白马）。**无消费方证据**：`lunaref_utf8`（116 文件）里的 `SkillTree` 只在 UI 对话框（`cScriptManager`/`cWindowDef`/`cWindowManager` 的窗口类）与菜单注册；`"skillTree.bin"` 在 `lunaref_utf8` 与 `client` 二进制扫描 0 命中 → 韩文树名含义/玩法语义是 `inferred`，只按字面记录。
+- 工具：`Tools/authoritative_tables.py` 新增 `SKILL_TREE_*` 常量（源/行数 30/字段 6/表名 `DT_SkillTree`/CSV `Assets/Data/SkillTree.csv`/schema `Assets/Data/skill_tree_schema.json`/`SKILL_TREE_SKILL_IDS`、`SKILL_TREE_TRUE_IDS` 两个 30 元组/ID 范围 100..604 与 105..609/`TRUE_PREFIX=U+771F`/`TRAILING_ZEROS=3`），`load_skill_tree(skill_names)`（严格 CP949 + 30 行 × 6 字段断言 + 韩文名纯 Hangul/互异 + 尾 3 零 + 两 id 列等于精确元组 + 60 id 全在 SkillList + 每对真前缀规则 + 集合不相交 + 值域），`render_skill_tree_csv()`、`render_skill_tree_schema()`（3 列 `measured` 证据 + `pair_rows` 30 行明细 + `pair_rule_rows=30`/`resolved_total=60` + `not_interpreted` + provenance），`render_manifest` 加 `skill_tree` 段，`status_line`/`check_outputs` 加 `skill_tree_rows=30` 与 `SkillTree : 30 rows, SkillId 100..604, TrueSkillId 105..609, skill refs 60/60`，`import_skill_tree_table()`（行数 30 + 锚点行 `100/101/104/200/204/300/310/403/510/603/604` = 基础技能 id），`main` 接入第十张表。既有九表输出不变。
+- 数据：`Assets/Data/SkillTree.csv`（`Name,TreeName,SkillId,TrueSkillId`，行名 = 基础技能 id，30 行，874 B，sha256 `fd08a0121ee2d3c78f8ce4e417be230f6f62624ae119666a9ee006ba0d532eea`）；`Assets/Data/skill_tree_schema.json`（6918 B，sha256 `298e4db33d394d532ef8a53e12e149196659d7d0e653795821cb58e88d38d347`）；`Assets/Data/authoritative_manifest.json` 的 `skill_tree` 段。
+- 资产：`Content/Data/DT_SkillTree.uasset`（30 行，行类型 `FLXJSkillTreeRow : FTableRowBase`，不在 git，由 `bash Tools/uepy.sh Tools/authoritative_tables.py` 重建）。
+- C++：新增 `Source/LingXuJie/LXJSkillTreeTable.h`（`FString TreeName` + `int32 SkillId` + `int32 TrueSkillId`，全部默认 0）；`Source/LingXuJie/LXJSkillTree.h/.cpp`（`FLXJSkillTreeDef { FString TreeName; int32 SkillId; int32 TrueSkillId; }`；`LXJSkillTree::All()` 30 条按 SkillId 升序（首 100/末 604）、`FindBySkillId(int32)`、`FindByTrueSkillId(int32)`；weak cache 懒加载 `/Game/Data/DT_SkillTree.DT_SkillTree`，缺表只报一次 `LogTemp Error`；匿名命名空间 `GSkillTreeTablePath`/`GetSkillTreeTable`/`MakeSkillTreeDef`/`BuildSkillTreeCatalog`/`SkillTreeCatalog` 避开 unity build 同名坑 L168）；`Source/LingXuJie/Private/Tests/LXJSkillTreeTests.cpp`（`LingXuJie.SkillTree.Table`：30 行 + 30 锚点行 SkillId/TrueSkillId/TreeName 长度/纯 Hangul + 行名 = 十进制 SkillId + 30 个韩文名互异 + 60 个 id 全解析 + 30/30 真前缀规则用 `TCHAR(0x771F)`；`LingXuJie.SkillTree.Reader`：`All()` 30 且严格升序、首 100→105、末 604→609、310→308、`FindByTrueSkillId(308)`→310、`FindByTrueSkillId(303)`→300、`FindBySkillId(105)`/`FindByTrueSkillId(100)`/未知/0/-1 为 nullptr、`FindByTrueSkillId` 对 30 行回指同一行、30 对全解析）。C++ 源码保持纯 ASCII（韩文名用 Hangul 区间/长度断言）。
+- 未改原型玩法数值/关卡/HUD；该表未被任何玩法读取。`Docs/AUTHORITATIVE-TABLES.md` 已同步（十张表、新节「SkillTree — skillTree.bin」、候选表行、覆盖/盲区 ㉗–㉚）。
+- 偏差：首轮 `uepy.sh` 导入时 `import_skill_tree_table()` 锚点行误写成 `TrueSkillId`（如 `"105"`），报 `PROBLEM: /Game/Data/DT_SkillTree is missing the anchor row 105`；改为十进制 `SkillId` 锚点后重跑十条全 PASS。
+
+### 怎么验证的
+
+```
+py Tools/authoritative_tables.py --check
+# SkillTree : 30 rows, SkillId 100..604, TrueSkillId 105..609, skill refs 60/60
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14 skill_tree_rows=30
+py Tools/editor_restart.py --action close --reason "LXJ-616 class layout: new FLXJSkillTreeRow USTRUCT for DT_SkillTree"
+# recorded close 18:36:15
+bash Tools/build_all.sh --skip-level          # Result: Succeeded (18:36:41)
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart   # MCP 127.0.0.1:8000 18:37:00 就绪
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1                  # layout applied
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# 十条 AUTHORITATIVE_TABLE_IMPORT: PASS，含 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_SkillTree rows=30
+bash Tools/run_tests.sh                        # completed=43 failed=0 / ALL TESTS PASSED（LingXuJie.SkillTree.Table / .Reader 均 Success）
+bash Tools/log_scan.sh                         # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh                    # RESULT: clean
+py Tools/audit_data.py                         # skill doc : matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check              # class register is up to date
+py Tools/preflight.py                          # PREFLIGHT: ready
+```
+
+### 下一步
+
+- 本轮目标仍是长期目标（深挖研究区逆向信息并逐项落实权威表），剩余已解码小表按证据等级继续逐张评估/接入：`SkillOptionList.bin`（27×21 UTF-8）、`Jobskill.bin`（13×14）、`SkillAreaList.bin`（3 行 `.bsad`，资源存在）、`DealCashItem_N.bin`（391×13 GBK 带注释头）、`TitanPartsKind.bin`、`TitanUpgradeInfo.bin`、`GuildLevel.bin` 等；`skillTree` 的韩文树名含义、`SkillOptionList` 与 10800..10826 的关系仍需读取方证据。
+- 编辑器运行中（18:36 重启，pid 见 `EditorGuard -Action check`，MCP 已就绪，布局已套用）；重启限流 3 次/60 分钟，窗口下一次在 19:36 之后；本轮只动权威表数据层与只读 C++，未改原型玩法数值/关卡/HUD，未重烤 Shipping。
