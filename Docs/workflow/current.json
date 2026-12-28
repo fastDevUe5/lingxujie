@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-28",
-  "status": "in_progress",
+  "status": "done",
   "phase": "data_tables: Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo (14 #KIND rows x 19 stat Min/Max pairs, 39 tab columns, UTF-8)",
   "last_completed": {
-    "id": "LXJ-614",
-    "file": "Docs/tasks/LXJ-614-titan-rule.md",
-    "commit": "f2ad450",
-    "summary": "接入第八张权威表 Resource/TitanRule.bin（CMHFile base 20040308 simple，UTF-8，14 行 #NAME<TAB>整数）-> Assets/Data/TitanRule.csv + titan_rule_schema.json（2 列证据 + 14 行明细 + not_interpreted）+ /Game/Data/DT_TitanRule（14 行，FLXJTitanRuleRow: RuleName/Value）；新增 LXJTitanRule::All()/FindRule()/GetValue()；14 个规则名仅字面自述、无消费方证据、单位/语义未证、不接玩法；未改原型玩法/关卡/HUD；测试 39/39（新增 LingXuJie.TitanRule.Table/.Reader）。",
-    "verified": "py Tools/authoritative_tables.py --check -> TitanRule : 14 rows, RuleName FUEL_CONVERTRATE_FROM_TITANVAMP..TITAN_VAMP_VALID_TIME, Value 5..600000；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 八条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_TitanRule rows=14）；bash Tools/run_tests.sh -> completed=39 failed=0 ALL TESTS PASSED（新增 LingXuJie.TitanRule.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data outputs 115/115 + matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
-  },
-  "next_task": {
     "id": "LXJ-615",
     "file": "Docs/tasks/LXJ-615-item-rare-option-info.md",
-    "objective": "落实第九张权威表：client/Resource/Item_RareOptionInfo.bin（AES 20150413 零密钥，UTF-8，18 行：1 行表头 + 3 行 @ 分组 + 14 行 #KIND，39 列 = Kind/Section + 19 组 Min/Max 整数）-> Assets/Data/ItemRareOptionInfo.csv + item_rare_option_info_schema.json + /Game/Data/DT_ItemRareOptionInfo（FLXJItemRareOptionInfoRow）+ LXJItemRareOptionInfo::All/FindKind/FindStat/GetMin/GetMax + 2 条自动化测试；只按字面落表，不接玩法。"
+    "commit": "4a307d0",
+    "summary": "接入第九张权威表 Resource/Item_RareOptionInfo.bin（CMHFile base 20150413 零密钥，UTF-8，18 行：1 表头 + 3 @分组 + 14 #KIND，39 列 = Kind/Section + 19 组 Min/Max 整数）-> Assets/Data/ItemRareOptionInfo.csv + item_rare_option_info_schema.json（Kind/Section + 38 列证据 + 14 行明细 + not_interpreted）+ /Game/Data/DT_ItemRareOptionInfo（14 行，FLXJItemRareOptionInfoRow）；新增 LXJItemRareOptionInfo::StatNames()/All()/FindKind()/FindStat()/GetMin()/GetMax()；19 个属性代号仅字面 token（含源拼写 EATRH_DF），含义/单位未证、不接玩法；未改原型玩法/关卡/HUD；测试 41/41（新增 LingXuJie.ItemRareOptionInfo.Table/.Reader）。",
+    "verified": "py Tools/authoritative_tables.py --check -> ItemRareOptionInfo : 14 rows, kinds GUM..BELT, sections 3, stats 19, values 532 (distinct 26, 0..7500)；AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14；bash Tools/build_all.sh --skip-level -> Result: Succeeded；bash Tools/uepy.sh Tools/authoritative_tables.py -> 九条 AUTHORITATIVE_TABLE_IMPORT: PASS（DT_ItemRareOptionInfo rows=14）；bash Tools/run_tests.sh -> completed=41 failed=0 ALL TESTS PASSED（新增 LingXuJie.ItemRareOptionInfo.Table/.Reader）；log_scan RESULT: 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / preflight ready"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27×21 UTF-8）、Jobskill.bin（13×14）、skillTree.bin（30 行）、SkillAreaList.bin（3 行 .bsad）、Item_RareOptionInfo.bin（18×39）、DealCashItem_N.bin（391×13 GBK 带注释头）、TitanPartsKind.bin、TitanUpgradeInfo.bin 等"
+      "reason": "其余已解码小表按证据等级逐张评估：SkillOptionList.bin（27×21 UTF-8）、Jobskill.bin（13×14）、skillTree.bin（30 行）、SkillAreaList.bin（3 行 .bsad）、DealCashItem_N.bin（391×13 GBK 带注释头）、TitanPartsKind.bin、TitanUpgradeInfo.bin 等"
     },
     {
       "scope": "data_tables",
@@ -31,7 +27,7 @@
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把 DT_TitanRule/DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型技能栏/成长/怪物投放/HUD 需另开卡并先立证据"
+      "reason": "把 DT_ItemRareOptionInfo/DT_TitanRule/DT_JobSkillList/DT_PreLoad/DT_Skill/DT_Item/DT_Monster/DT_MonsterInMap 接到原型物品/技能栏/成长/怪物投放/HUD 需另开卡并先立证据"
     },
     {
       "scope": "verification",
@@ -39,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "编辑器运行中（17:05:04 重启，MCP 17:05:20 就绪，SetupLayout 已套用）；重启限流：17:04:20 窗口打开后关编辑器一次完成 LXJ-614 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（TitanRule.bin -> DT_TitanRule），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
+  "owner_instruction": "编辑器运行中（17:36 重启，pid 20072，MCP 17:36:46 就绪，SetupLayout 已套用）；重启限流：17:36 窗口打开后关编辑器一次完成 LXJ-615 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo），未改原型玩法数值/关卡/HUD，未重烤 Shipping。"
 }

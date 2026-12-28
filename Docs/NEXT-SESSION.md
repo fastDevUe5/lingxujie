@@ -19778,3 +19778,44 @@ py Tools/preflight.py                        # PREFLIGHT: ready
 
 - 下一张候选权威表（LXJ-615 建议）：`SkillOptionList.bin`（27×21，UTF-8）、`Jobskill.bin`（13×14）、`skillTree.bin`（30 行）、`Item_RareOptionInfo.bin`（18×39）、`DealCashItem_N.bin`（391×13，GBK 带注释头）、`TitanPartsKind.bin` / `TitanUpgradeInfo.bin` 等，按「名字/形状证据充分且无猜测列义」优先；或把已接入的 `DT_Skill`/`DT_Monster` 与原型玩法（技能栏、怪物投放）做有证据的接线（需另开卡先立读取方证据）。
 - 编辑器运行中（pid 18340，17:05:04 重启，MCP 17:05:20 就绪，SetupLayout 已套用）；本轮只做权威表数据层（TitanRule.bin -> DT_TitanRule），未改原型玩法数值/关卡/HUD，未重烤 Shipping。
+
+## 657. LXJ-615 完成：Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo（14 行；属性代号字面记录不接玩法，测试 41/41）（2026-12-28）
+
+### 做到哪
+
+- 任务卡：`Docs/tasks/LXJ-615-item-rare-option-info.md`（data_tables，基线 `f2ad450`，状态 done）；报告 `Docs/reports/LXJ-615-item-rare-option-info.md`；工作提交 `4a307d0`（后续文档提交 `5c305fd`）。
+- 源：固定 CN2025 客户端 `client/Resource/Item_RareOptionInfo.bin`（CMHFile base `20150413`，AES-256-ECB 零密钥；源 1,822 B sha256 `03739d51ad6bcbbb8e6cf1bceaa10d8efdd3fa2ba8669bf2824514d176c3310b`，解码 1,799 B sha256 `1ba8b214ec0198c521203b986192bc9aef80533eebeabf54ba6cfa2d65f9f09c`），严格 UTF-8，18 行 = 1 行表头（39 个 tab token：`@KIND` + 19 组 `Min`/统计名，首组 `GENGOL(Max)`）+ 3 行 `@WEAPONS`/`@PROTECTOR`/`@ACCESSARY` 分组 + 14 行 `#KIND`（每行 39 字段 = `#KIND` + 38 个整数）。19 个统计 token 原样保留（含源表拼写 `EATRH_DF`）：`GENGOL`、`MINCHUB`、`CHERYUK`、`SIMMEK`、`LIFE`、`NAERYUK`、`SHIELD`、`PHYATT`、`PHYDEF`、`FIRE_AT`、`EARTH_AT`、`IRON_AT`、`WATER_AT`、`TREE_AT`、`FIRE_DF`、`EATRH_DF`、`IRON_DF`、`WATER_DF`、`TREE_DF`；值 532 个 / 26 个不同 / `0..7500`；分组行数 6/3/5。**无消费方证据**：`lunaref_utf8`（116 文件）、`Docs`、`Reports`、源码搜 `RareOption`/`Item_RareOption`/`GENGOL`/`MINCHUB` 0 命中 → 属性含义/单位只按字面记录。
+- 关键行（客户端原值，非零属性对 Min/Max）：`#GUM`..`#GOONG`（@WEAPONS）`LIFE` 50/375、`NAERYUK` 25/188、`SHIELD` 60/450、`PHYATT` 10/150；`#AMGI` 追加 `FIRE_AT`/`EARTH_AT`/`IRON_AT`/`WATER_AT`/`TREE_AT` 各 15/225；`#DRESS`/`#HAT`/`#SHOES`（@PROTECTOR）`LIFE` 100/2500、`NAERYUK` 50/1250、`SHIELD` 120/3000、`PHYDEF` 20/375，五防 `FIRE_DF`/`EATRH_DF`/`IRON_DF`/`WATER_DF`/`TREE_DF` 各 200/3750；`#RING`/`#CAPE`/`#NECKLACE`/`#ARMLET`（@ACCESSARY）`GENGOL`/`MINCHUB`/`CHERYUK`/`SIMMEK` 各 5/75；`#BELT` 同四属性 2/25、`LIFE` 150/6250、`NAERYUK` 75/3125、`SHIELD` 180/7500；未列出的属性对为 0。
+- 工具：`Tools/authoritative_tables.py` 新增 `ITEM_RARE_HEADER_TOKENS`/`ITEM_RARE_STAT_NAMES` 等常量、`load_item_rare_option_info()`（严格 UTF-8 + 18 行 + 表头 39 token 逐 token 断言 + 3 行 `@` 分组 + 14 行 `#KIND` 精确元组 + 每行 39 字段 + 38 值逐个 `int()` + 532/26/0..7500 断言 + sha256 provenance）、`render_item_rare_option_info_csv()`、`render_item_rare_option_info_schema()`（Kind/Section + 38 列证据 `measured` + 14 行明细 + `not_interpreted`）、`import_item_rare_option_info_table()`（行数 14 + 5 锚点行 GUM/AMGI/DRESS/RING/BELT）；`render_manifest` 加 `item_rare_option_info` 段；`status_line` 加 `item_rare_option_info_rows=14`；`check_outputs` 加 `ItemRareOptionInfo : 14 rows, kinds GUM..BELT, sections 3, stats 19, values 532 (distinct 26, 0..7500)`；`main` 接入第九张表。既有八表输出不变。
+- 数据：`Assets/Data/ItemRareOptionInfo.csv`（表头 `Name,Kind,Section` + 19 组 `<STAT>_Min,<STAT>_Max`，41 列，行名 = 去掉 `#` 的 Kind，14 行，2087 B，sha256 `e3361451f46b3bedc2699815d164771ac1d6d304fa0aa71601614b76ce8cbd34`）；`Assets/Data/item_rare_option_info_schema.json`（19,802 B，sha256 `36ff8749c81ead2af74ff30148ac5d0d14411c3dc57be556cb5816ea3ffb491d`）；`Assets/Data/authoritative_manifest.json` 的 `item_rare_option_info` 段。
+- 资产：`Content/Data/DT_ItemRareOptionInfo.uasset`（行类型 `FLXJItemRareOptionInfoRow : FTableRowBase`，不在 git，由 `bash Tools/uepy.sh Tools/authoritative_tables.py` 重建）。
+- C++：新增 `Source/LingXuJie/LXJItemRareOptionInfoTable.h`（`FString Kind`/`FString Section` + 19×2 个 `int32`，全部默认 0）；`Source/LingXuJie/LXJItemRareOptionInfo.h/.cpp`（`FLXJItemRareOptionInfoDef {FString Kind; FString Section; TArray<int32> Values;}`；`LXJItemRareOptionInfo::StatNames()` 19 个 token、`All()` 14 条按 Kind 升序（首 `#AMGI`、末 `#SHOES`，`Values.Num()==38`）、`FindKind(const FString&)`（`#` 可省、忽略大小写、Trim）、`FindStat(const FLXJItemRareOptionInfoDef&, const FString&, int32& OutMin, int32& OutMax)`（精确匹配字面 token，`EARTH_DF` 不接受）、`GetMin`/`GetMax(kind, stat, default)`；weak cache 懒加载 `/Game/Data/DT_ItemRareOptionInfo.DT_ItemRareOptionInfo`，缺表只报一次 `LogTemp Error`；匿名命名空间 `GItemRareOptionStatTokens`/`GetItemRareOptionTable`/`MakeItemRareOptionInfoDef`/`BuildItemRareOptionInfoCatalog`/`NormalizeItemRareOptionKind` 避开 unity build 同名坑 L168）；`Source/LingXuJie/Private/Tests/LXJItemRareOptionInfoTests.cpp`（`LingXuJie.ItemRareOptionInfo.Table`：14 行 + 5 锚点行 Kind/Section/38 列逐值 + 行名 = Kind 去掉 `#` + 14 个不同 kind + 分组行数 6/3/5；`LingXuJie.ItemRareOptionInfo.Reader`：`StatNames()` 19 含 `GENGOL`/`EATRH_DF`/`TREE_DF`、`All()` 首 `#AMGI`/末 `#SHOES`、`FindKind` 规范化、`FindStat` BELT `LIFE` 150/6250 与 `SHIELD` 180/7500、AMGI `FIRE_AT` 15/225、`GENGOL` 0/0、DRESS `EATRH_DF` 200/3750、`EARTH_DF` false、未知/空 false/nullptr、`GetMin/GetMax` 命中与 `-7` 默认回退）。
+- 未改原型玩法数值/关卡/HUD；该表未被任何玩法读取。`Docs/AUTHORITATIVE-TABLES.md` 已同步（九张表、新节「ItemRareOptionInfo — `Item_RareOptionInfo.bin`」、候选表行、覆盖/盲区 ㉓–㉖）。
+
+### 怎么验证的
+
+```
+py Tools/authoritative_tables.py --check
+# ItemRareOptionInfo : 14 rows, kinds GUM..BELT, sections 3, stats 19, values 532 (distinct 26, 0..7500)
+# AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 level_exp_rows=100 item_rows=18075 monster_rows=659 monster_in_map_rows=14 skill_rows=1907 preload_rows=15 job_skill_list_rows=2 titan_rule_rows=14 item_rare_option_info_rows=14
+py Tools/editor_restart.py --action close --reason "LXJ-615 class layout: new FLXJItemRareOptionInfoRow USTRUCT for DT_ItemRareOptionInfo"
+bash Tools/build_all.sh --skip-level        # Result: Succeeded (exit 0, 17:36:26)
+powershell -ExecutionPolicy Bypass -File Tools\EditorGuard.ps1 -Action restart   # MCP 127.0.0.1:8000 17:36:46 就绪 (pid 20072)
+powershell -ExecutionPolicy Bypass -File Tools\SetupLayout.ps1
+bash Tools/uepy.sh Tools/authoritative_tables.py
+# 九条 AUTHORITATIVE_TABLE_IMPORT: PASS，含 AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_ItemRareOptionInfo rows=14
+bash Tools/run_tests.sh                      # completed=41 failed=0 / ALL TESTS PASSED（新增 LingXuJie.ItemRareOptionInfo.Table / .Reader 均 Success）
+bash Tools/log_scan.sh                       # RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+bash Tools/audit_tooling.sh                  # RESULT: clean
+py Tools/audit_data.py                       # outputs 115/115 hashes match；skill doc matches FIXED_PAYLOAD_17
+py Tools/harvest_skill.py --check            # class register is up to date
+py Tools/preflight.py                        # PREFLIGHT: ready
+```
+
+- 覆盖：解码 18 行与表头/分组/#KIND 逐 token 冻结（源/解码 sha256）；CSV/schema/manifest 重算一致；`DT_ItemRareOptionInfo` 行数 14 + 测试 5 锚点行 38 列逐值；读取器 19 个统计名/查找规范化/默认值可测。
+- 盲区：19 个属性代号只在源表头作为字面 token 存在，单位与玩法含义未证（无消费方源码）；`Min`/`Max` 配对只按表头字面列位置，`EATRH_DF` 拼写按字面保留；不接任何玩法；未重烤 Shipping、未跑 PIE（无视觉改动）。
+
+### 下一步
+
+- 下一张候选权威表（LXJ-616 建议）：`SkillOptionList.bin`（27×21，UTF-8）、`Jobskill.bin`（13×14）、`skillTree.bin`（30 行）、`SkillAreaList.bin`（3 行 .bsad）、`DealCashItem_N.bin`（391×13，GBK 带注释头）、`TitanPartsKind.bin` / `TitanUpgradeInfo.bin` 等，按「名字/形状证据充分且无猜测列义」优先；或把已接入的 `DT_Skill`/`DT_Monster` 与原型玩法（技能栏、怪物投放）做有证据的接线（需另开卡先立读取方证据）。
+- 编辑器运行中（pid 20072，17:36 重启，MCP 17:36:46 就绪，SetupLayout 已套用）；重启限流：17:36 窗口打开后关编辑器一次完成 LXJ-615 类布局编译，重启计数 3 次/60 分钟；本轮只做权威表数据层（Item_RareOptionInfo.bin -> DT_ItemRareOptionInfo），未改原型玩法数值/关卡/HUD，未重烤 Shipping。
