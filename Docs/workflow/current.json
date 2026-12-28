@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: all 35 authoritative tables wired (latest LXJ-641 AutoHuntingInfo.bin -> DT_AutoHuntingInfo, 18 rows); next round picks the next candidate table",
+  "status": "done",
+  "phase": "data_tables: 36 authoritative tables wired (latest LXJ-642 TowerOfHonorInfo.bin -> DT_TowerOfHonorInfo, 120 rows x 83 cols)",
   "last_completed": {
-    "id": "LXJ-641",
-    "file": "Docs/tasks/LXJ-641-auto-hunting-info.md",
-    "commit": "a1e03c97",
-    "summary": "接入第三十五张权威表 client/Resource/AutoHuntingInfo.bin -> DT_AutoHuntingInfo（18 行：Kind/SkillIdx/JinSkillIdx/SelfTarget/DisplayName，行名 Kind_SkillIdx，5 锚点行，3 个被注释行只进 cross_reference）；工具管线 + C++ 只读层 + 2 测试（93/93）。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (auto_hunting_info_rows=18)；uepy 35/35 PASS incl. DT_AutoHuntingInfo rows=18；run_tests completed=93 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-642",
     "file": "Docs/tasks/LXJ-642-tower-of-honor-info.md",
-    "objective": "把 client/Resource/TowerOfHonorInfo.bin 冻结为 Assets/Data/TowerOfHonorInfo.csv + schema，导入 DT_TowerOfHonorInfo（120 行 × 83 列），只读 C++ + 2 测试"
+    "commit": "8bf749ac",
+    "summary": "接入第三十六张权威表 client/Resource/TowerOfHonorInfo.bin -> DT_TowerOfHonorInfo（120 行 = 8 段 directive：FLOOR_MAX/PLAYER_MAX_PER_FLOOR/TIMES/START_TIME/GROUP/REVIVAL_POINT/RESULT_REWARD/RANKING_REWARD，83 列宽表，8 注释+7 空行+120 数据；工具管线 + C++ 只读层 LXJTowerOfHonorInfos + 2 测试，95/95）。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (tower_of_honor_info_rows=120)；uepy 36/36 PASS incl. DT_TowerOfHonorInfo rows=120；run_tests completed=95 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "TowerOfHonorInfo.bin（135x42）、ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）等已解码表逐张开卡"
+      "reason": "ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）、ModList_M.bin/_W.bin（857 行 855 .mod 条目）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-641 已完成（35 张权威表接入，测试 93/93，第 683 节）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TowerOfHonorInfo.bin 或 TitanMixList.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。重启窗口：最近 close 05:00:03 / 05:18:47 / 05:30:34（--status：60 分钟内 3 次，已满）→ 解锁 = 最早 05:00:03 + 60 = 06:00:03。timeline 已满 30 棵树，LXJ-641 任务挂在 tree-cc5c100d1d78dc05 下。"
+  "owner_instruction": "LXJ-642 已完成（36 张权威表接入，测试 95/95，第 684 节，工作提交 8bf749ac）。下一轮从未接入的候选表里挑一张开卡（建议先探针 ItemMixList.bin 或 TitanMixList.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
 }

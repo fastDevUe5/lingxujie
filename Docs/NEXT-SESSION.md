@@ -20713,3 +20713,35 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - 盲区：`AutoHuntingInfo.bin` 无消费方源码/文档（5147 文件 / 2,525,423,033 B 扫描 0 命中）；5 列语义、单位全部 `not_interpreted`；`SelfTarget=-1` 是 HEALING 缺列落表哨兵、未证运行期含义；被注释行 1113/1200/1201 只进 cross_reference；未接任何玩法/自动狩猎/技能/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 重启限流：本轮 close 05:30:34（`--status`：最近 60 分钟 3 次——05:00:03、05:18:47、05:30:34；解锁 = 最早 05:00:03 + 60 = **06:00:03**）。
 - 下一步（候选）：`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）。
+
+## 684. LXJ-642 完成：TowerOfHonorInfo.bin → DT_TowerOfHonorInfo（120 行 × 83 列；测试 95/95）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十六张权威表 `client/Resource/TowerOfHonorInfo.bin`（CMHFile base `20230131`，`aes-256-ecb-zero-key`，源 13614 B → 解码 13592 B，严格 CP949 重编码相等；源 sha256 `8c0cf0d8724f8c0d99a088daaba0c397d0afb056e45976757e…21b2`（完整值见 schema `provenance.source_sha256`），解码 sha256 `4953a2a153dc41b7ae15e663a29a1726c751705b73a280bdc0b6abb2d3e6c612`）→ `/Game/Data/DT_TowerOfHonorInfo`（120 行 × 83 列）：
+  - **135 行** = 8 条 `//` 注释表头 + 7 行空行 + 120 数据行，每行 42 token（tab 分隔，尾部空列补齐），CRLF × 134 无尾换行。
+  - 8 条 directive / 120 行：`*FLOOR_MAX` 1 行（50）、`*PLAYER_MAX_PER_FLOOR` 1 行（50）、`*TIMES` 1 行（5,20,5,2）、`*START_TIME` 6 行（day 1..6, 21, 35）、`*GROUP` 3 行（groupNo 1..3, mapNo 240/241/242, entryMapMoveNo 1310/1311/1312 + 20 楼层槽尾部补 0：G1 1,4,…,49、G2 2,5,…,50、G3 3,6,…,48）、`*REVIVAL_POINT` 8 行（X Z）、`*RESULT_REWARD` 50 行（floor 1..50 + 61868,1 ×3）、`*RANKING_REWARD` 50 行（floor 1..50 + 20 对 (索引,数)）。
+  - 排名奖励三甲按层段：floor 1..19 = 59235（3/2/1）、20..39 = 59233（5/3/1）、40..50 = 59234（5/3/1）；4..10 名恒 59241（10,8,5,4,3,2,1）；11..20 名 (0,0)。
+  - 行名：单行段 `FLOOR_MAX` / `PLAYER_MAX_PER_FLOOR` / `TIMES`，多行段 `<SECTION>_<序号>`（`START_TIME_1..6`、`GROUP_1..3`、`REVIVAL_POINT_1..8`、`RESULT_REWARD_1..50`、`RANKING_REWARD_1..50`）；不适用格落 `-1` 哨兵、字面 0 保留；4 锚点行全字段（`FLOOR_MAX`、`TIMES`、`GROUP_2`、`RANKING_REWARD_50`）。
+  - 交叉/消费方：client + `.scratch/lunaref_utf8` 5139 文件 / 628,370,016 B 扫描 `TowerOfHonor`/`TOWER_OF_HONOR`/`FLOOR_MAX`/… **0 命中**；5 个奖励物品 id 59233/59234/59235/59241/61868 命中 `ItemList.bin` 5/5；`PreLoadData` 不含 240/241/242；8 段语义全部 `not_interpreted`。
+  - `Tools/authoritative_tables.py` 新增 `TOWER_OF_HONOR_*` 常量 + `load_tower_of_honor_info` + `render_tower_of_honor_info_csv/schema`，接入 `render_manifest`/`build_outputs`/`status_line`（`tower_of_honor_info_rows=120`）/`check_outputs`/`import_tower_of_honor_info_table`/`main`；CSV `Assets/Data/TowerOfHonorInfo.csv` 34119 B sha256 `a8987940e89bd8bf16bb629a832149d3a58dc76ac36d983cddd53a741fe7ccc2`、schema `Assets/Data/tower_of_honor_info_schema.json` 30679 B sha256 `cd9d70d7f86d966a022f49163dd118db4dfa5cb005b04f71fdf96962754e0f0a`、manifest 67418 B sha256 `9875fcc1428794f90e77071f8d4f218f0af4cd11c06b01638b424014127a0af9`；`Content/Data/DT_TowerOfHonorInfo.uasset` 292985 B sha256 `f8c1499901fdda251c4e71000065584f0f927d6041daf1376dc6c9d5fa032a28`（Content 不入 git）。
+  - C++：`Source/LingXuJie/LXJTowerOfHonorInfoTable.h`（`FLXJTowerOfHonorInfoRow : FTableRowBase`，`Section` + 81 个 int32）、`LXJTowerOfHonorInfo.h/.cpp`（`LXJTowerOfHonorInfos::All()`：段序 + 段内数字后缀升序 120 条；`FindByRowName(const FString&)` 大小写敏感，`ESearchCase::CaseSensitive`）、`Private/Tests/LXJTowerOfHonorInfoTests.cpp`（`LingXuJie.TowerOfHonorInfo.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十六张**（头句/复现检查行/导入行/测试 95/产物/表格行/覆盖与盲区 (159)–(163)）；报告 `Docs/reports/LXJ-642-tower-of-honor-info.md`；卡 `Docs/tasks/LXJ-642-tower-of-honor-info.md`（`done`）；工作提交 `8bf749ac`。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `TowerOfHonorInfo : 120 rows, 8 sections (8 comments, 7 blank lines), 0 directive rows unparsed, 20 floor slots per group (floors 1..50), 20 rank slots, reward ids 59233,59234,59235,59241,61868 (ItemList 5/5)`；PASS 行末尾 `auto_hunting_info_rows=18 tower_of_honor_info_rows=120`（`files=110 decoded=75 blocked=35`）。
+- 06:32 `py Tools/editor_restart.py --action close --reason "LXJ-642 class layout: new FLXJTowerOfHonorInfoRow USTRUCT for DT_TowerOfHonorInfo"` → `bash Tools/build_all.sh --skip-level` 06:34 **Result: Succeeded**（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 06:34:16 MCP listening → `Tools\SetupLayout.ps1` layout applied → `bash Tools/uepy.sh Tools/authoritative_tables.py` **36/36 表 PASS**，含 `table=/Game/Data/DT_TowerOfHonorInfo rows=120`。
+- `bash Tools/run_tests.sh` → **completed=95 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.TowerOfHonorInfo.Table` / `.Reader` 均 `Result={Success}`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0) RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 首次写盘 TableError：`Resource/TowerOfHonorInfo.bin: reward item ids [-1, 59233, 59234, 59235, 59241, 61868] != measured (59233, 59234, 59235, 59241, 61868)`——奖励 id 校验扫了全部 120 行的 Rank*/Reward 列，`-1` 哨兵混入；已改为只扫 `RANKING_REWARD`（Rank*，跳过 0,0 对）与 `RESULT_REWARD`（Key/Kill/Join）两段，`check_outputs` 同步修正后写盘通过。
+- 任务卡验收期望行原写「50 floor slots per group」，实测每组 20 个楼层槽覆盖 1..50 层，已统一为「20 floor slots per group (floors 1..50)」（工具摘要行与卡同步）。
+
+### 盲区与下一步
+
+- 盲区：`TowerOfHonorInfo.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；8 段语义、单位、奖励发放条件、地图/传送含义全部 `not_interpreted`；`PreLoadData` 不含地图 240/241/242；未接任何玩法/塔层/奖励/排名/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 下一步（候选）：`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。
