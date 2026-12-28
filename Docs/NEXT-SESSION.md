@@ -20649,3 +20649,35 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 盲区：`tacticstartinfo.bin` 无消费方源码/文档（`client` + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B 扫描 `tacticstartinfo`/`tacticstart`/`TacticStart`/`jin01_start` 0 命中）；20 列语义、单位全部 `not_interpreted`（`MemberCount` 非零对数、`TacticIdCopy` 等同、`Value3` 恒 8000 只是字面关系）；17 个 `jinNN_start.beff` 只验证文件名在 `EffectScript/JinNN_Start.beff` 存在（大小写不敏感 17/17、精确 0/17），未证被谁加载；列 4 原始 token 尾随空格只作为源格式记入 provenance；未接任何玩法/技能/阵法/UI 系统、未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 下一步（候选）：`TitanList.bin`（21×97 韩文名）、`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
+
+## 682. LXJ-640 完成：TitanList.bin → DT_TitanList（20 行 × 94 列；测试 91/91）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十四张权威表 `client/Resource/TitanList.bin`（CMHFile base `20040308`，`simple` 解码，源 6223 B → 解码 6209 B，严格 CP949 且重编码逐字节相等；源 sha256 `19caa99c0a04b4aab0ff09608ef0874d6838f56aa279d1dd7917ac988745c640`，解码 `91f5bc066695eef63f6c4a18aaf0b138865a1df8ec7ee789a83bf9d50c66536a`）→ `DT_TitanList`：
+  - **21 行 = 头行 `20` + 20 数据行 × 97 个 tab 分隔 token**（CRLF × 20，无尾换行）。按「全列落表、语义不解释」先例暴露 94 列：`EntryId`（源列 0，1..20 连续升序，行名 = 十进制 `EntryId`）、`DisplayName`（源列 1，韩文 20 个互异值 2..6 字）、`ChxName`（源列 2，恒 `titan_b.chx`）、`ModName`（源列 3，恒 `t_bone_h01_lod2.mod`）、源列 4/35/66 为字面 `#` 分隔符（不落字段）、`Value1..Value90`（源列 5..34 / 36..65 / 67..96，三个 30 列整数块）。头行 `20` 校验收敛、不落表。
+  - 断言：全体最大 3420000；块 1 在 `EntryId` 4/8/12/16/20 全零（5 行）；块 1 ≤ 块 2 位置 0..27 全 20/20、位置 28 5/20、位置 29 17/20；块 2 ≤ 块 3 位置 0..27 全 20/20、位置 28 0/20、位置 29 5/20；块 2 == 块 3 相等单元 471/600 且前 6 位 120/120；5 个锚点行（`EntryId` 1/2/4/13/20）× 94 字段逐值核对。
+  - 交叉：`client` + `.scratch/lunaref_utf8`（5139 文件、628370016 B）扫描 `TitanList` / `titan_b.chx` / `t_bone_h01_lod2.mod` **0 命中**；`extracted/Titan` 下两文件精确大小写存在 2/2（30370 B / 3148 B）。
+  - `Tools/authoritative_tables.py` 新增完整管线（`TITAN_LIST_*` 常量 → `load_titan_list()` → `render_titan_list_csv` → `render_titan_list_schema` → manifest `titan_list` 段 → `build_outputs` → `status_line`（`titan_list_rows=20`）→ `check_outputs` → `import_titan_list_table` → `main`）；CSV `Assets/Data/TitanList.csv`（6931 B，sha256 `eee34c0264546e228d847851a002fa5444bb96a9e4f4ee2beb4c53dc40d8ed48`）、schema `Assets/Data/titan_list_schema.json`（36450 B，sha256 `86b9d824d176d400313fd950e536415b46f1296858399d121b5633f59cdf3cdd`）、manifest 61811 B（sha256 `c55929fbd47d784fe6a417cfb84b62a5472c226f6d4fbb0c34d5d799be995b19`）。
+  - C++：`Source/LingXuJie/LXJTitanListTable.h`（`FLXJTitanListRow : FTableRowBase`，94 个 UPROPERTY）、`LXJTitanList.h/.cpp`（`LXJTitanLists::All()` 按 `EntryId` 升序 20 / `FindByEntryId(int32)`；weak cache，缺表报一次 Error）、`Private/Tests/LXJTitanListTests.cpp`（`LingXuJie.TitanList.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十四张**（结论/复现检查行/导入行/测试 91/产物/候选表行/覆盖与盲区 (147)–(152)）；报告 `Docs/reports/LXJ-640-titan-list.md`；卡 `Docs/tasks/LXJ-640-titan-list.md`（`done`）；工作提交见 `git log --oneline -1`（LXJ-640）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `TitanList : 20 rows, EntryId 1..20, 20 names, chx titan_b.chx, mod t_bone_h01_lod2.mod, Value 3x30, max 3420000, block1 all-zero rows 4,8,12,16,20, block2==block3 lead 1/1/1/1/1/1, block2==block3 equal cells 471/600, model files 2/2 (exact case 2/2)`；PASS 行末尾 `tactic_start_info_rows=17 titan_list_rows=20`（`files=110 decoded=75 blocked=35`）。
+- 05:18:43 `editor_restart.py --action close --reason "LXJ-640 class layout: new FLXJTitanListRow USTRUCT for DT_TitanList"`（`editor closed`，记录 05:18:47）→ `bash Tools/build_all.sh --skip-level` 05:18:47 → **Result: Succeeded** 05:19:02（exit 0，`2/2 skipped (--skip-level): the level is untouched`）→ `Tools\EditorGuard.ps1 -Action restart` 05:19:03 → 05:19:19 **MCP server is listening on 127.0.0.1:8000** → `Tools\SetupLayout.ps1` 05:19:52 layout applied（editor 0,0 1494x864；content 0,870 1494x516；chat 1500,646 1040x740；fab not found skipped）→ `bash Tools/uepy.sh Tools/authoritative_tables.py` 05:20:0x **34/34 表 `AUTHORITATIVE_TABLE_IMPORT: PASS`**，最后一条 `table=/Game/Data/DT_TitanList rows=20`（前 33 张幂等）；`Content/Data/DT_TitanList.uasset` 59577 B sha256 `c0d921e3a717a4a78bc1f96627671302ec502508ee71d0513fb52ec2474ed8f7`。
+- `bash Tools/run_tests.sh` 05:20:34 → **completed=91 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.TitanList.Table` / `.Reader` 均 `Result={Success}`，`Assertion failed` 0、`Result={Fail}` 0。
+- `bash Tools/log_scan.sh` 05:20:40 → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `115/115 hashes match` + `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0)` + `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- 一轮返工：`TITAN_LIST_FIELDS` 首版把 Value 列的源列号写错（写成分隔符列 index+4，且三块范围写成 35..64/65..94），审阅 schema 时发现并用 `apply_patch` 修正为 `column = 5 + ((index-1)//30)*31 + (index-1)%30`（5..34 / 36..65 / 67..96），重跑 `py_compile` + 写盘 + `--check` 后产物更新（CSV 不变、schema 变、manifest sha 变）。教训：写 FIELDS 前先把「源列号 ↔ 落表列号」逐段核对一次再编译。
+- 本轮同样把等限流 + close + build + restart + layout 写进 `Saved/AgentScratch/lxj640_chain.sh` 放后台跑（等 05:18:40），到点自动全套成功（日志 `Saved/AgentScratch/lxj640_chain.log`）。
+- 30 棵 timeline 树上限：无法为 LXJ-640 新建树（`At most 30 task trees`），改为在 `tree-cc5c100d1d78dc05`（总体目标树）下建 5 个任务（lx640-card/tool/cpp/build/wrap）；建议之后清理旧树或给 LXJ-641 重新开树。
+
+### 盲区与下一步
+
+- 盲区：`TitanList.bin` 无消费方源码/文档（扫描 0 命中）；94 列语义、单位全部 `not_interpreted`（三个 30 列整数块、块 1 全零行、块 2==块 3 前 6 位只是字面关系）；两个模型文件仅验证 `extracted/Titan` 下精确大小写存在与字节大小（2/2），未证明被谁加载；未接任何玩法/泰坦/技能/UI 系统、未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 重启限流：本轮 close 05:18:47（`--status`：最近 60 分钟 2 次——05:00:03、05:18:47；再 close 一次为第 3 次仍在限内，之后解锁 = 最早 05:00:03 + 60 = 06:00:03）。
+- 下一步（候选）：`TowerOfHonorInfo.bin`（135×42）、`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）等已解码表逐张开卡；`Suryundata.bin` 为 blocked（`unknown_aes_key_version_15042016`）。
