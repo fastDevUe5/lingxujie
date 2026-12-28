@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
+  "status": "in_progress",
   "phase": "data_tables: all 35 authoritative tables wired (latest LXJ-641 AutoHuntingInfo.bin -> DT_AutoHuntingInfo, 18 rows); next round picks the next candidate table",
   "last_completed": {
     "id": "LXJ-641",
@@ -11,7 +11,11 @@
     "summary": "接入第三十五张权威表 client/Resource/AutoHuntingInfo.bin -> DT_AutoHuntingInfo（18 行：Kind/SkillIdx/JinSkillIdx/SelfTarget/DisplayName，行名 Kind_SkillIdx，5 锚点行，3 个被注释行只进 cross_reference）；工具管线 + C++ 只读层 + 2 测试（93/93）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (auto_hunting_info_rows=18)；uepy 35/35 PASS incl. DT_AutoHuntingInfo rows=18；run_tests completed=93 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data 115/115 + matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-642",
+    "file": "Docs/tasks/LXJ-642-tower-of-honor-info.md",
+    "objective": "把 client/Resource/TowerOfHonorInfo.bin 冻结为 Assets/Data/TowerOfHonorInfo.csv + schema，导入 DT_TowerOfHonorInfo（120 行 × 83 列），只读 C++ + 2 测试"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",

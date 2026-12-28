@@ -2347,6 +2347,207 @@ AUTO_HUNTING_NOT_INTERPRETED = (
     "is wired",
 )
 
+TOWER_OF_HONOR_SOURCE = "Resource/TowerOfHonorInfo.bin"
+TOWER_OF_HONOR_ROWS = 120
+TOWER_OF_HONOR_SOURCE_LINES = 135
+TOWER_OF_HONOR_SOURCE_COLUMNS = 42
+TOWER_OF_HONOR_ENCODING = "cp949"
+TOWER_OF_HONOR_VERSION_BASE = 20230131
+TOWER_OF_HONOR_MODE = "aes-256-ecb-zero-key"
+TOWER_OF_HONOR_TABLE_NAME = "DT_TowerOfHonorInfo"
+TOWER_OF_HONOR_TABLE_PATH = "%s/%s" % (TABLE_DIR, TOWER_OF_HONOR_TABLE_NAME)
+TOWER_OF_HONOR_CSV = os.path.join(DATA_DIR, "TowerOfHonorInfo.csv")
+TOWER_OF_HONOR_SCHEMA_PATH = os.path.join(DATA_DIR, "tower_of_honor_info_schema.json")
+TOWER_OF_HONOR_ABSENT = -1
+TOWER_OF_HONOR_FLOOR_SLOTS = 20
+TOWER_OF_HONOR_RANK_SLOTS = 20
+TOWER_OF_HONOR_SECTIONS = ("FLOOR_MAX", "PLAYER_MAX_PER_FLOOR", "TIMES", "START_TIME",
+                           "GROUP", "REVIVAL_POINT", "RESULT_REWARD", "RANKING_REWARD")
+TOWER_OF_HONOR_SECTION_COUNTS = (("FLOOR_MAX", 1), ("PLAYER_MAX_PER_FLOOR", 1), ("TIMES", 1),
+                                 ("START_TIME", 6), ("GROUP", 3), ("REVIVAL_POINT", 8),
+                                 ("RESULT_REWARD", 50), ("RANKING_REWARD", 50))
+TOWER_OF_HONOR_SINGLE_SECTIONS = ("FLOOR_MAX", "PLAYER_MAX_PER_FLOOR", "TIMES")
+TOWER_OF_HONOR_CSV_COLUMNS = (
+    ("Name", "Section", "FloorMax", "PlayerMaxPerFloor",
+     "PrepMinutes", "BattleMinutes", "ResultMinutes", "EarlyEndMinutes",
+     "StartDay", "StartHour", "StartMinute",
+     "GroupNo", "MapNo", "EntryMapMoveNo")
+    + tuple("Floor%d" % index for index in range(1, TOWER_OF_HONOR_FLOOR_SLOTS + 1))
+    + ("RevivalX", "RevivalZ", "Floor",
+       "KeyRewardItemId", "KeyRewardItemCount",
+       "KillRewardItemId", "KillRewardItemCount",
+       "JoinRewardItemId", "JoinRewardItemCount")
+    + tuple(part for index in range(1, TOWER_OF_HONOR_RANK_SLOTS + 1)
+            for part in ("Rank%dItemId" % index, "Rank%dCount" % index)))
+TOWER_OF_HONOR_COLUMN_INDEX = dict(
+    (name, index) for index, name in enumerate(TOWER_OF_HONOR_CSV_COLUMNS))
+TOWER_OF_HONOR_FLOOR_MAX = 50
+TOWER_OF_HONOR_PLAYER_MAX_PER_FLOOR = 50
+TOWER_OF_HONOR_TIMES = (5, 20, 5, 2)
+TOWER_OF_HONOR_START_TIMES = ((1, 21, 35), (2, 21, 35), (3, 21, 35),
+                              (4, 21, 35), (5, 21, 35), (6, 21, 35))
+TOWER_OF_HONOR_GROUP_FLOORS = (
+    (1, 240, 1310, tuple(range(1, 50, 3)) + (0, 0, 0)),
+    (2, 241, 1311, tuple(range(2, 51, 3)) + (0, 0, 0)),
+    (3, 242, 1312, tuple(range(3, 49, 3)) + (0, 0, 0, 0)),
+)
+TOWER_OF_HONOR_REVIVAL_POINTS = ((12300, 18300), (12300, 8900), (16100, 13350),
+                                 (8650, 13350), (15300, 15550), (15550, 11450),
+                                 (10150, 11200), (9150, 15500))
+TOWER_OF_HONOR_RESULT_REWARD = (61868, 1, 61868, 1, 61868, 1)
+TOWER_OF_HONOR_RANKING_COMMON = ((59241, 10), (59241, 8), (59241, 5), (59241, 4),
+                                 (59241, 3), (59241, 2), (59241, 1))
+TOWER_OF_HONOR_RANKING_ZERO = ((0, 0),) * 10
+TOWER_OF_HONOR_RANKING_GROUPS = (
+    (1, 9, ((59235, 3), (59235, 2), (59235, 1)) + TOWER_OF_HONOR_RANKING_COMMON
+     + TOWER_OF_HONOR_RANKING_ZERO),
+    (10, 19, ((59235, 5), (59235, 3), (59235, 1)) + TOWER_OF_HONOR_RANKING_COMMON
+     + TOWER_OF_HONOR_RANKING_ZERO),
+    (20, 39, ((59233, 5), (59233, 3), (59233, 1)) + TOWER_OF_HONOR_RANKING_COMMON
+     + TOWER_OF_HONOR_RANKING_ZERO),
+    (40, 50, ((59234, 5), (59234, 3), (59234, 1)) + TOWER_OF_HONOR_RANKING_COMMON
+     + TOWER_OF_HONOR_RANKING_ZERO),
+)
+TOWER_OF_HONOR_REWARD_ITEM_IDS = (59233, 59234, 59235, 59241, 61868)
+TOWER_OF_HONOR_XREF_FILES = 5139
+TOWER_OF_HONOR_XREF_BYTES = 628370016
+TOWER_OF_HONOR_XREF_HITS = 0
+TOWER_OF_HONOR_PRELOAD_ABSENT_MAPS = (240, 241, 242)
+TOWER_OF_HONOR_COMMENT_LINES = (0, 3, 6, 9, 17, 22, 32, 84)
+TOWER_OF_HONOR_COMMENT_ROWS = (
+    (0, ("//", "층(최대)")),
+    (3, ("//", "한층에 최대 인원")),
+    (6, ("//", "준비 시간(분)", "전투 시간(분)", "결과 시간(분)",
+         "조기 종료 시간(분, 0일 경우 작동 안함)")),
+    (9, ("//시작 시간", "요일", "시", "분")),
+    (17, ("//", "그룹번호(무조건 1부터 순서대로)", "맵번호", "입장 맵 이동 번호")
+         + ("층",) * TOWER_OF_HONOR_FLOOR_SLOTS),
+    (22, ("//부활지점", "X", "Z")),
+    (32, ("//결과 보상(인덱스 0이거나 수가 0이면 지급 안함)", "층", "열쇠 보유 시", "아이템 수",
+          "킬 수 있을 시", "아이템 수", "참가", "아이템 수")),
+    (84, ("//순위 보상(인덱스 0이거나 수가 0이면 지급 안함)", "층")
+         + tuple(part for rank in range(1, TOWER_OF_HONOR_RANK_SLOTS + 1)
+                 for part in ("%d등%s인덱스" % (rank, "  " if rank == 15 else " "),
+                              "%d등 수" % rank))),
+)
+TOWER_OF_HONOR_BLANK_LINES = (2, 5, 8, 16, 21, 31, 83)
+
+
+def _tower_of_honor_row(name, section, values):
+    row = [TOWER_OF_HONOR_ABSENT] * len(TOWER_OF_HONOR_CSV_COLUMNS)
+    row[0] = name
+    row[1] = section
+    for column, value in values.items():
+        row[TOWER_OF_HONOR_COLUMN_INDEX[column]] = value
+    return tuple(row)
+
+
+TOWER_OF_HONOR_ANCHORS = {
+    "FLOOR_MAX": _tower_of_honor_row("FLOOR_MAX", "FLOOR_MAX", {"FloorMax": 50}),
+    "TIMES": _tower_of_honor_row("TIMES", "TIMES", {"PrepMinutes": 5, "BattleMinutes": 20,
+                                                     "ResultMinutes": 5, "EarlyEndMinutes": 2}),
+    "GROUP_2": _tower_of_honor_row(
+        "GROUP_2", "GROUP",
+        dict([("GroupNo", 2), ("MapNo", 241), ("EntryMapMoveNo", 1311)]
+             + [("Floor%d" % (index + 1), value)
+                for index, value in enumerate(TOWER_OF_HONOR_GROUP_FLOORS[1][3])])),
+    "RANKING_REWARD_50": _tower_of_honor_row(
+        "RANKING_REWARD_50", "RANKING_REWARD",
+        dict([("Floor", 50)]
+             + [(part, value)
+                for index, pair in enumerate(TOWER_OF_HONOR_RANKING_GROUPS[3][2], 1)
+                for part, value in (("Rank%dItemId" % index, pair[0]),
+                                    ("Rank%dCount" % index, pair[1]))])),
+}
+TOWER_OF_HONOR_FIELDS = (
+    ("Name", "CSV key (not a source column)", "derived",
+     "single-line sections use the section name (FLOOR_MAX, PLAYER_MAX_PER_FLOOR, TIMES); "
+     "multi-line sections use SECTION + '_' + 1-based ordinal (START_TIME_1..6, GROUP_1..3, "
+     "REVIVAL_POINT_1..8, RESULT_REWARD_1..50, RANKING_REWARD_1..50); 120 distinct names"),
+    ("Section", "source directive token without the leading '*'", "measured",
+     "8 sections with 1/1/1/6/3/8/50/50 rows = 120 rows in source order"),
+    ("FloorMax", "*FLOOR_MAX token 1", "measured",
+     "50 on the single FLOOR_MAX line; source comment 층(최대)"),
+    ("PlayerMaxPerFloor", "*PLAYER_MAX_PER_FLOOR token 1", "measured",
+     "50 on the single PLAYER_MAX_PER_FLOOR line; source comment 한층에 최대 인원"),
+    ("PrepMinutes", "*TIMES token 1", "measured",
+     "5; source comment 준비 시간(분) (minutes)"),
+    ("BattleMinutes", "*TIMES token 2", "measured",
+     "20; source comment 전투 시간(분) (minutes)"),
+    ("ResultMinutes", "*TIMES token 3", "measured",
+     "5; source comment 결과 시간(분) (minutes)"),
+    ("EarlyEndMinutes", "*TIMES token 4", "measured",
+     "2; source comment 조기 종료 시간(분, 0일 경우 작동 안함) (minutes; 0 = disabled)"),
+    ("StartDay", "*START_TIME token 1", "measured",
+     "1..6 on the six lines; source comment 요일"),
+    ("StartHour", "*START_TIME token 2", "measured",
+     "21 on all six lines; source comment 시"),
+    ("StartMinute", "*START_TIME token 3", "measured",
+     "35 on all six lines; source comment 분"),
+    ("GroupNo", "*GROUP token 1", "measured",
+     "1..3; source comment 그룹번호(무조건 1부터 순서대로)"),
+    ("MapNo", "*GROUP token 2", "measured",
+     "240..242; source comment 맵번호"),
+    ("EntryMapMoveNo", "*GROUP token 3", "measured",
+     "1310..1312; source comment 입장 맵 이동 번호"),
+) + tuple(
+    ("Floor%d" % index, "*GROUP token %d (slot %d of 20)" % (3 + index, index), "measured",
+     "floor slot %d of 20; source columns 4..23 all commented 층; literal 0 = unused tail slot; "
+     "slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+     % index)
+    for index in range(1, TOWER_OF_HONOR_FLOOR_SLOTS + 1)) + (
+    ("RevivalX", "*REVIVAL_POINT token 1", "measured",
+     "X coordinate on the 8 lines; source comment 부활지점 X Z"),
+    ("RevivalZ", "*REVIVAL_POINT token 2", "measured",
+     "Z coordinate on the 8 lines; source comment 부활지점 X Z"),
+    ("Floor", "*RESULT_REWARD / *RANKING_REWARD token 1", "measured",
+     "1..50 in both sections; source comment 층"),
+    ("KeyRewardItemId", "*RESULT_REWARD token 2", "measured",
+     "61868 on all 50 lines; source comment 열쇠 보유 시 (when holding a key)"),
+    ("KeyRewardItemCount", "*RESULT_REWARD token 3", "measured",
+     "1 on all 50 lines; source comment 아이템 수"),
+    ("KillRewardItemId", "*RESULT_REWARD token 4", "measured",
+     "61868 on all 50 lines; source comment 킬 수 있을 시 (when a kill is possible)"),
+    ("KillRewardItemCount", "*RESULT_REWARD token 5", "measured",
+     "1 on all 50 lines; source comment 아이템 수"),
+    ("JoinRewardItemId", "*RESULT_REWARD token 6", "measured",
+     "61868 on all 50 lines; source comment 참가 (participation)"),
+    ("JoinRewardItemCount", "*RESULT_REWARD token 7", "measured",
+     "1 on all 50 lines; source comment 아이템 수"),
+) + tuple(
+    ("Rank%dItemId" % rank, "*RANKING_REWARD token %d" % (2 + 2 * (rank - 1)), "measured",
+     "item id of rank %d; source comment %d등 인덱스" % (rank, rank))
+    for rank in range(1, TOWER_OF_HONOR_RANK_SLOTS + 1)) + tuple(
+    ("Rank%dCount" % rank, "*RANKING_REWARD token %d" % (3 + 2 * (rank - 1)), "measured",
+     "count of rank %d; source comment %d등 수" % (rank, rank))
+    for rank in range(1, TOWER_OF_HONOR_RANK_SLOTS + 1))
+TOWER_OF_HONOR_CANDIDATE_NOTES = (
+    ("MapNo / EntryMapMoveNo", "columns 2/3 of *GROUP are 240..242 and 1310..1312 - candidate "
+     "map numbers and map-move numbers; maps 240/241/242 are NOT in PreLoadData rows; NOT "
+     "interpreted"),
+    ("KeyRewardItemId / KillRewardItemId / JoinRewardItemId", "the three reward pairs are "
+     "61868,1 on all 50 floors - candidate item grants; 61868 exists in ItemList "
+     "(龙灵珠进化石碎片袋子); the source comment names the conditions (열쇠 보유 시 / 킬 수 있을 시 / "
+     "참가) and says an index 0 or count 0 grants nothing; NOT interpreted"),
+    ("Rank1ItemId..Rank20ItemId", "20 (id, count) pairs per floor: ranks 1..3 are 59235 with "
+     "3/2/1 on floors 1..9 and 59235 with 5/3/1 on floors 10..19, 59233 with 5/3/1 on floors "
+     "20..39 and 59234 with 5/3/1 on floors 40..50; ranks 4..10 are 59241 with "
+     "10/8/5/4/3/2/1; ranks 11..20 are 0,0 on all 50 floors; all five ids exist in "
+     "ItemList; the source comment names them 순위 보상 (rank reward); NOT interpreted"),
+)
+TOWER_OF_HONOR_NOT_INTERPRETED = (
+    "the runtime meaning of the eight sections (*FLOOR_MAX, *PLAYER_MAX_PER_FLOOR, *TIMES, "
+    "*START_TIME, *GROUP, *REVIVAL_POINT, *RESULT_REWARD, *RANKING_REWARD) and how any consumer "
+    "reads them is not stated in the source; only the literal tokens and the source comments are "
+    "recorded",
+    "the reward grant conditions (index 0 or count 0 = no payment per the source comment), map / "
+    "map-move numbers and floor slots are NOT proven; the table is not consumed by gameplay",
+    "text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents <= 8 MiB) for "
+    "TowerOfHonor / TowerOfHonorInfo / TOWER_OF_HONOR / towerofhonor / FLOOR_MAX / "
+    "PLAYER_MAX_PER_FLOOR / REVIVAL_POINT / RESULT_REWARD / RANKING_REWARD / START_TIME returned "
+    "0 hits; PreLoadData does not list map 240/241/242; no consumer is wired",
+)
+
 
 class TableError(ValueError):
     pass
@@ -7509,6 +7710,248 @@ def load_auto_hunting_info(skills):
     return rows, provenance, stats
 
 
+def load_tower_of_honor_info(items):
+    """Decode Resource/TowerOfHonorInfo.bin into 120 rows x 83 CSV columns (LXJ-642)."""
+    path = os.path.join(STUDY, "client", TOWER_OF_HONOR_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (TOWER_OF_HONOR_SOURCE, record["reason"]))
+    if record.get("mode") != TOWER_OF_HONOR_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (TOWER_OF_HONOR_SOURCE, record.get("mode"), TOWER_OF_HONOR_MODE))
+    if record.get("version_base") != TOWER_OF_HONOR_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (TOWER_OF_HONOR_SOURCE, record.get("version_base"),
+                            TOWER_OF_HONOR_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(TOWER_OF_HONOR_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (TOWER_OF_HONOR_SOURCE, TOWER_OF_HONOR_ENCODING, exc))
+    if text.encode(TOWER_OF_HONOR_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % TOWER_OF_HONOR_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % TOWER_OF_HONOR_SOURCE)
+    if text.count("\r\n") != TOWER_OF_HONOR_SOURCE_LINES - 1 or \
+            text.count("\n") != TOWER_OF_HONOR_SOURCE_LINES - 1 or \
+            text.count("\r") != TOWER_OF_HONOR_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % TOWER_OF_HONOR_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != TOWER_OF_HONOR_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (TOWER_OF_HONOR_SOURCE, len(lines), TOWER_OF_HONOR_SOURCE_LINES))
+    comment_rows = []
+    blank_lines = []
+    directives = []
+    for index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != TOWER_OF_HONOR_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens != %d"
+                             % (TOWER_OF_HONOR_SOURCE, index, len(parts),
+                                TOWER_OF_HONOR_SOURCE_COLUMNS))
+        last = len(parts)
+        while last > 0 and parts[last - 1] == "":
+            last -= 1
+        if last == 0:
+            blank_lines.append(index)
+            continue
+        if any(part == "" for part in parts[:last]):
+            raise TableError("%s: line %d has an empty token before a non-empty token"
+                             % (TOWER_OF_HONOR_SOURCE, index))
+        non_empty = tuple(parts[:last])
+        first = non_empty[0]
+        if first.startswith("//"):
+            comment_rows.append((index, non_empty))
+            continue
+        if not first.startswith("*"):
+            raise TableError("%s: line %d first token %r is not a '//' comment or '*SECTION'"
+                             % (TOWER_OF_HONOR_SOURCE, index, first))
+        section = first[1:]
+        if section not in TOWER_OF_HONOR_SECTIONS:
+            raise TableError("%s: line %d directive %r is not one of %r"
+                             % (TOWER_OF_HONOR_SOURCE, index, first,
+                                TOWER_OF_HONOR_SECTIONS))
+        directives.append((index, section, non_empty[1:]))
+    if tuple(index for index, _ in comment_rows) != TOWER_OF_HONOR_COMMENT_LINES:
+        raise TableError("%s: comment line indices %r != %r"
+                         % (TOWER_OF_HONOR_SOURCE,
+                            tuple(index for index, _ in comment_rows),
+                            TOWER_OF_HONOR_COMMENT_LINES))
+    if tuple(comment_rows) != TOWER_OF_HONOR_COMMENT_ROWS:
+        raise TableError("%s: comment lines do not match the measured comment headers: %r"
+                         % (TOWER_OF_HONOR_SOURCE, tuple(comment_rows)))
+    if tuple(blank_lines) != TOWER_OF_HONOR_BLANK_LINES:
+        raise TableError("%s: blank line indices %r != %r"
+                         % (TOWER_OF_HONOR_SOURCE, tuple(blank_lines),
+                            TOWER_OF_HONOR_BLANK_LINES))
+    expected_order = tuple(section for section, count in TOWER_OF_HONOR_SECTION_COUNTS
+                           for _ in range(count))
+    if tuple(section for _, section, _ in directives) != expected_order:
+        raise TableError("%s: directive order/counts differ from the measured %r"
+                         % (TOWER_OF_HONOR_SOURCE, TOWER_OF_HONOR_SECTION_COUNTS))
+    widths = {"FLOOR_MAX": 1, "PLAYER_MAX_PER_FLOOR": 1, "TIMES": 4, "START_TIME": 3,
+              "GROUP": 23, "REVIVAL_POINT": 2, "RESULT_REWARD": 7, "RANKING_REWARD": 41}
+    parsed_directives = []
+    for index, section, values in directives:
+        if len(values) != widths[section]:
+            raise TableError("%s: line %d *%s has %d non-empty value tokens != %d"
+                             % (TOWER_OF_HONOR_SOURCE, index, section, len(values),
+                                widths[section]))
+        ints = []
+        for position, cell in enumerate(values):
+            if not _is_plain_integer_literal(cell) or str(int(cell)) != cell:
+                raise TableError("%s: line %d value token %d %r is not a canonical integer "
+                                 "literal" % (TOWER_OF_HONOR_SOURCE, index, position, cell))
+            ints.append(int(cell))
+        parsed_directives.append((index, section, ints))
+    parsed = {}
+    for index, section, ints in parsed_directives:
+        parsed.setdefault(section, []).append((index, ints))
+    if [values for _, values in parsed["FLOOR_MAX"]] != [[TOWER_OF_HONOR_FLOOR_MAX]]:
+        raise TableError("%s: *FLOOR_MAX does not match the measured value"
+                         % TOWER_OF_HONOR_SOURCE)
+    if [values for _, values in parsed["PLAYER_MAX_PER_FLOOR"]] != \
+            [[TOWER_OF_HONOR_PLAYER_MAX_PER_FLOOR]]:
+        raise TableError("%s: *PLAYER_MAX_PER_FLOOR does not match the measured value"
+                         % TOWER_OF_HONOR_SOURCE)
+    if [tuple(values) for _, values in parsed["TIMES"]] != [TOWER_OF_HONOR_TIMES]:
+        raise TableError("%s: *TIMES does not match the measured values"
+                         % TOWER_OF_HONOR_SOURCE)
+    if tuple(tuple(values) for _, values in parsed["START_TIME"]) != TOWER_OF_HONOR_START_TIMES:
+        raise TableError("%s: *START_TIME does not match the measured rows"
+                         % TOWER_OF_HONOR_SOURCE)
+    group_actual = tuple((values[0], values[1], values[2], tuple(values[3:]))
+                         for _, values in parsed["GROUP"])
+    if group_actual != TOWER_OF_HONOR_GROUP_FLOORS:
+        raise TableError("%s: *GROUP does not match the measured rows"
+                         % TOWER_OF_HONOR_SOURCE)
+    if tuple(tuple(values) for _, values in parsed["REVIVAL_POINT"]) != \
+            TOWER_OF_HONOR_REVIVAL_POINTS:
+        raise TableError("%s: *REVIVAL_POINT does not match the measured rows"
+                         % TOWER_OF_HONOR_SOURCE)
+    for expected_floor, (index, values) in enumerate(parsed["RESULT_REWARD"], 1):
+        if values[0] != expected_floor or tuple(values[1:]) != TOWER_OF_HONOR_RESULT_REWARD:
+            raise TableError("%s: line %d *RESULT_REWARD floor %d does not match the measured "
+                             "values %r" % (TOWER_OF_HONOR_SOURCE, index, expected_floor,
+                                            tuple(values[1:])))
+    for expected_floor, (index, values) in enumerate(parsed["RANKING_REWARD"], 1):
+        if values[0] != expected_floor:
+            raise TableError("%s: line %d *RANKING_REWARD floor %d is not the expected floor %d"
+                             % (TOWER_OF_HONOR_SOURCE, index, values[0], expected_floor))
+        pairs = tuple((values[1 + 2 * slot], values[2 + 2 * slot])
+                      for slot in range(TOWER_OF_HONOR_RANK_SLOTS))
+        matched = [group for group in TOWER_OF_HONOR_RANKING_GROUPS
+                   if group[0] <= expected_floor <= group[1] and group[2] == pairs]
+        if len(matched) != 1:
+            raise TableError("%s: line %d *RANKING_REWARD floor %d pairs differ from the "
+                             "measured groups: %r"
+                             % (TOWER_OF_HONOR_SOURCE, index, expected_floor, pairs))
+    rows = []
+    ordinal_by_section = {}
+    for index, section, ints in parsed_directives:
+        ordinal = ordinal_by_section.get(section, 0) + 1
+        ordinal_by_section[section] = ordinal
+        if section in TOWER_OF_HONOR_SINGLE_SECTIONS:
+            name = section
+        else:
+            name = "%s_%d" % (section, ordinal)
+        if section == "FLOOR_MAX":
+            fields = {"FloorMax": ints[0]}
+        elif section == "PLAYER_MAX_PER_FLOOR":
+            fields = {"PlayerMaxPerFloor": ints[0]}
+        elif section == "TIMES":
+            fields = {"PrepMinutes": ints[0], "BattleMinutes": ints[1],
+                      "ResultMinutes": ints[2], "EarlyEndMinutes": ints[3]}
+        elif section == "START_TIME":
+            fields = {"StartDay": ints[0], "StartHour": ints[1], "StartMinute": ints[2]}
+        elif section == "GROUP":
+            fields = {"GroupNo": ints[0], "MapNo": ints[1], "EntryMapMoveNo": ints[2]}
+            for slot in range(TOWER_OF_HONOR_FLOOR_SLOTS):
+                fields["Floor%d" % (slot + 1)] = ints[3 + slot]
+        elif section == "REVIVAL_POINT":
+            fields = {"RevivalX": ints[0], "RevivalZ": ints[1]}
+        elif section == "RESULT_REWARD":
+            fields = {"Floor": ints[0],
+                      "KeyRewardItemId": ints[1], "KeyRewardItemCount": ints[2],
+                      "KillRewardItemId": ints[3], "KillRewardItemCount": ints[4],
+                      "JoinRewardItemId": ints[5], "JoinRewardItemCount": ints[6]}
+        else:
+            fields = {"Floor": ints[0]}
+            for slot in range(TOWER_OF_HONOR_RANK_SLOTS):
+                fields["Rank%dItemId" % (slot + 1)] = ints[1 + slot * 2]
+                fields["Rank%dCount" % (slot + 1)] = ints[2 + slot * 2]
+        rows.append(_tower_of_honor_row(name, section, fields))
+    if len(rows) != TOWER_OF_HONOR_ROWS:
+        raise TableError("%s: %d rows != %d" % (TOWER_OF_HONOR_SOURCE, len(rows),
+                                                TOWER_OF_HONOR_ROWS))
+    names = [row[0] for row in rows]
+    if len(set(names)) != TOWER_OF_HONOR_ROWS:
+        raise TableError("%s: row names are not unique" % TOWER_OF_HONOR_SOURCE)
+    column_count = len(TOWER_OF_HONOR_CSV_COLUMNS)
+    if any(len(row) != column_count for row in rows):
+        raise TableError("%s: row width does not match %d columns"
+                         % (TOWER_OF_HONOR_SOURCE, column_count))
+    by_name = dict(zip(names, rows))
+    for name in sorted(TOWER_OF_HONOR_ANCHORS):
+        if by_name.get(name) != TOWER_OF_HONOR_ANCHORS[name]:
+            raise TableError("%s: anchor row %s does not match the measured row"
+                             % (TOWER_OF_HONOR_SOURCE, name))
+    item_names = dict((item[0], item[1]) for item in items)
+    reward_ids = set()
+    for row in rows:
+        if row[1] == "RANKING_REWARD":
+            for slot in range(TOWER_OF_HONOR_RANK_SLOTS):
+                reward_ids.add(row[TOWER_OF_HONOR_COLUMN_INDEX["Rank%dItemId" % (slot + 1)]])
+        if row[1] == "RESULT_REWARD":
+            for column in ("KeyRewardItemId", "KillRewardItemId", "JoinRewardItemId"):
+                reward_ids.add(row[TOWER_OF_HONOR_COLUMN_INDEX[column]])
+    reward_ids.discard(0)
+    if tuple(sorted(reward_ids)) != TOWER_OF_HONOR_REWARD_ITEM_IDS:
+        raise TableError("%s: reward item ids %r != measured %r"
+                         % (TOWER_OF_HONOR_SOURCE, sorted(reward_ids),
+                            TOWER_OF_HONOR_REWARD_ITEM_IDS))
+    missing_ids = sorted(value for value in reward_ids if value not in item_names)
+    if missing_ids:
+        raise TableError("%s: reward item ids absent from ItemList: %r"
+                         % (TOWER_OF_HONOR_SOURCE, missing_ids))
+    provenance = {
+        "source": TOWER_OF_HONOR_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": TOWER_OF_HONOR_ENCODING,
+        "cp949_reencode_identical": True,
+        "source_lines": TOWER_OF_HONOR_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "field_separator": "tab",
+        "columns_per_line": TOWER_OF_HONOR_SOURCE_COLUMNS,
+        "row_name": ("single-line sections use the section name; other sections use "
+                     "SECTION + '_' + 1-based ordinal"),
+        "comment_lines": list(TOWER_OF_HONOR_COMMENT_LINES),
+        "blank_lines": list(TOWER_OF_HONOR_BLANK_LINES),
+    }
+    section_counts = tuple((section, len(parsed[section]))
+                           for section in TOWER_OF_HONOR_SECTIONS)
+    stats = {
+        "section_counts": [list(item) for item in section_counts],
+        "comment_lines": list(TOWER_OF_HONOR_COMMENT_LINES),
+        "blank_lines": list(TOWER_OF_HONOR_BLANK_LINES),
+        "floor_slots": TOWER_OF_HONOR_FLOOR_SLOTS,
+        "rank_slots": TOWER_OF_HONOR_RANK_SLOTS,
+        "reward_item_ids": sorted(reward_ids),
+        "reward_item_names": dict((value, item_names[value])
+                                  for value in sorted(reward_ids)),
+        "reward_item_in_item_list": len(reward_ids),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -9766,6 +10209,94 @@ def render_auto_hunting_info_schema(auto_hunting_infos, provenance, csv_text, st
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_tower_of_honor_info_csv(tower_of_honor_infos):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TOWER_OF_HONOR_CSV_COLUMNS)
+    for row in tower_of_honor_infos:
+        writer.writerow([str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_tower_of_honor_info_schema(tower_of_honor_infos, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TOWER_OF_HONOR_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for name in sorted(TOWER_OF_HONOR_ANCHORS):
+        anchor_rows[name] = dict((column, value) for column, value
+                                 in zip(TOWER_OF_HONOR_CSV_COLUMNS,
+                                        TOWER_OF_HONOR_ANCHORS[name]))
+    schema = {
+        "schema_version": 1,
+        "scope": "tower of honor info rows from the fixed CN2025 client (LXJ-642)",
+        "asset_path": TOWER_OF_HONOR_TABLE_PATH,
+        "csv": "Assets/Data/TowerOfHonorInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TOWER_OF_HONOR_CSV_COLUMNS),
+        "row_name": ("single-line sections use the section name (FLOOR_MAX, "
+                     "PLAYER_MAX_PER_FLOOR, TIMES); multi-line sections use SECTION + '_' + "
+                     "1-based ordinal"),
+        "source_columns": TOWER_OF_HONOR_SOURCE_COLUMNS,
+        "source_lines": TOWER_OF_HONOR_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "trailing_newline": False,
+            "field_separator": "tab",
+            "columns_per_line": TOWER_OF_HONOR_SOURCE_COLUMNS,
+            "encoding": TOWER_OF_HONOR_ENCODING,
+            "decode_mode": TOWER_OF_HONOR_MODE,
+            "directive_prefix": "*",
+            "comment_prefix": "//",
+            "comment_lines": list(TOWER_OF_HONOR_COMMENT_LINES),
+            "blank_lines": list(TOWER_OF_HONOR_BLANK_LINES),
+        },
+        "rows": len(tower_of_honor_infos),
+        "columns": len(TOWER_OF_HONOR_CSV_COLUMNS),
+        "section_counts": dict((section, count) for section, count in stats["section_counts"]),
+        "floor_slots": stats["floor_slots"],
+        "rank_slots": stats["rank_slots"],
+        "absent_sentinel": TOWER_OF_HONOR_ABSENT,
+        "anchor_row_names": sorted(TOWER_OF_HONOR_ANCHORS),
+        "anchor_rows": anchor_rows,
+        "note": ("TowerOfHonorInfo.bin is a CMHFile version_base 20230131 record decoded with "
+                 "aes-256-ecb-zero-key (13614 B -> 13592 B, strict CP949): 135 CRLF lines with "
+                 "no trailing newline, 42 tab tokens per line; 8 '//' comment lines, 7 blank "
+                 "lines and 120 '*' directive lines in 8 sections: FLOOR_MAX (1), "
+                 "PLAYER_MAX_PER_FLOOR (1), TIMES (1), START_TIME (6), GROUP (3), REVIVAL_POINT "
+                 "(8), RESULT_REWARD (50) and RANKING_REWARD (50). The CSV has 83 columns: "
+                 "Name, Section, one column per directive token (Floor1..Floor20 = the 20 "
+                 "GROUP floor slots, Rank1ItemId..Rank20Count = the 20 RANKING_REWARD pairs) "
+                 "and -1 wherever a column does not apply to the row. Literal source zeros are "
+                 "kept (unused GROUP tail slots, unranked reward pairs 0,0). Column names "
+                 "follow the source comments literally; the runtime meaning and any consumer "
+                 "are NOT proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("ItemList.bin: the 5 distinct reward item ids 59233/59234/59235/59241/61868 "
+                     "all exist (原石+4袋 / 原石+5袋 / 圣石+4袋 / 金蛋蛋袋 / 龙灵珠进化石碎片袋子). "
+                     "Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, "
+                     "contents <= 8 MiB) for TowerOfHonor / TowerOfHonorInfo / TOWER_OF_HONOR / "
+                     "towerofhonor / FLOOR_MAX / PLAYER_MAX_PER_FLOOR / REVIVAL_POINT / "
+                     "RESULT_REWARD / RANKING_REWARD / START_TIME returned 0 hits; PreLoadData "
+                     "does not list map 240/241/242; no consumer was found."),
+            "reward_item_ids": stats["reward_item_ids"],
+            "reward_item_names": stats["reward_item_names"],
+            "reward_item_hits": "%d/%d" % (stats["reward_item_in_item_list"],
+                                           len(stats["reward_item_ids"])),
+            "xref_hits": TOWER_OF_HONOR_XREF_HITS,
+            "files_scanned": TOWER_OF_HONOR_XREF_FILES,
+            "bytes_scanned": TOWER_OF_HONOR_XREF_BYTES,
+            "preload_absent_maps": list(TOWER_OF_HONOR_PRELOAD_ABSENT_MAPS),
+        },
+        "fields": fields,
+        "candidate_columns": {key: note for key, note in TOWER_OF_HONOR_CANDIDATE_NOTES},
+        "uninterpreted_columns": [],
+        "not_interpreted": list(TOWER_OF_HONOR_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -9818,7 +10349,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     tactic_start_info_schema_text, titan_lists, titan_list_provenance,
                     titan_list_csv_text, titan_list_schema_text, auto_hunting_infos,
                     auto_hunting_info_provenance, auto_hunting_info_csv_text,
-                    auto_hunting_info_schema_text):
+                    auto_hunting_info_schema_text, tower_of_honor_infos,
+                    tower_of_honor_info_provenance, tower_of_honor_info_csv_text,
+                    tower_of_honor_info_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -9837,7 +10370,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) "
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
                   "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
-                  "auto hunting info rows (LXJ-641)"),
+                  "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -10553,6 +11086,28 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumer are NOT proven and the table is not consumed by gameplay."),
             "provenance": auto_hunting_info_provenance,
         },
+        "tower_of_honor_info": {
+            "asset_path": TOWER_OF_HONOR_TABLE_PATH,
+            "csv": "Assets/Data/TowerOfHonorInfo.csv",
+            "csv_sha256": sha256_bytes(tower_of_honor_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/tower_of_honor_info_schema.json",
+            "schema_sha256": sha256_bytes(tower_of_honor_info_schema_text.encode("utf-8")),
+            "columns": list(TOWER_OF_HONOR_CSV_COLUMNS),
+            "rows": len(tower_of_honor_infos),
+            "source_columns": TOWER_OF_HONOR_SOURCE_COLUMNS,
+            "section_counts": dict(
+                (section, sum(1 for row in tower_of_honor_infos if row[1] == section))
+                for section in TOWER_OF_HONOR_SECTIONS),
+            "candidate_columns": [key for key, _note in TOWER_OF_HONOR_CANDIDATE_NOTES],
+            "note": ("Name + Section + one column per directive token expose all tokens of the "
+                     "120 data rows of TowerOfHonorInfo.bin (aes-256-ecb-zero-key, 13614 B -> "
+                     "13592 B, strict CP949, 135 CRLF lines with 8 '//' comment lines and 7 "
+                     "blank lines, 42 tab tokens per line); -1 marks cells that do not apply to "
+                     "the row. Row name = section name for the single-line sections and "
+                     "SECTION + '_' + 1-based ordinal otherwise. The meaning of the columns and "
+                     "any consumer are NOT proven and the table is not consumed by gameplay."),
+            "provenance": tower_of_honor_info_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -10726,6 +11281,12 @@ def build_outputs():
     auto_hunting_info_schema_text = render_auto_hunting_info_schema(
         auto_hunting_infos, auto_hunting_info_provenance, auto_hunting_info_csv_text,
         auto_hunting_info_stats)
+    tower_of_honor_infos, tower_of_honor_info_provenance, tower_of_honor_info_stats = \
+        load_tower_of_honor_info(items)
+    tower_of_honor_info_csv_text = render_tower_of_honor_info_csv(tower_of_honor_infos)
+    tower_of_honor_info_schema_text = render_tower_of_honor_info_schema(
+        tower_of_honor_infos, tower_of_honor_info_provenance, tower_of_honor_info_csv_text,
+        tower_of_honor_info_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -10782,7 +11343,9 @@ def build_outputs():
                                titan_list_provenance, titan_list_csv_text,
                                titan_list_schema_text, auto_hunting_infos,
                                auto_hunting_info_provenance, auto_hunting_info_csv_text,
-                               auto_hunting_info_schema_text)
+                               auto_hunting_info_schema_text, tower_of_honor_infos,
+                               tower_of_honor_info_provenance, tower_of_honor_info_csv_text,
+                               tower_of_honor_info_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -10854,6 +11417,8 @@ def build_outputs():
         TITAN_LIST_SCHEMA_PATH: titan_list_schema_text,
         AUTO_HUNTING_CSV: auto_hunting_info_csv_text,
         AUTO_HUNTING_SCHEMA_PATH: auto_hunting_info_schema_text,
+        TOWER_OF_HONOR_CSV: tower_of_honor_info_csv_text,
+        TOWER_OF_HONOR_SCHEMA_PATH: tower_of_honor_info_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10863,7 +11428,7 @@ def build_outputs():
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
-            auto_hunting_infos, manifest)
+            auto_hunting_infos, tower_of_honor_infos, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -10873,7 +11438,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos):
+                avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
+                tower_of_honor_infos):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -10886,7 +11452,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " ins_dg_rank_rows=%d fullmoon_rate_rows=%d siege_war_map_info_rows=%d"
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
-            " titan_list_rows=%d auto_hunting_info_rows=%d"
+            " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -10897,7 +11463,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(guild_levels), len(quest_regens), len(ins_dg_ranks), len(full_moon_rates),
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
-               len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos)))
+               len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
+               len(tower_of_honor_infos)))
 
 
 def write_outputs(outputs):
@@ -10916,7 +11483,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   unique_item_options, skill_area_lists, guild_levels, quest_regens,
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
-                  tactic_start_infos, titan_lists, auto_hunting_infos):
+                  tactic_start_infos, titan_lists, auto_hunting_infos,
+                  tower_of_honor_infos):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -11288,6 +11856,25 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                      for value, count in AUTO_HUNTING_SELFTARGET_COUNTS),
             len(set(row[4] for row in auto_hunting_infos)),
             len(AUTO_HUNTING_COMMENTED_OUT_ROWS)))
+    toh_reward_ids = set()
+    for row in tower_of_honor_infos:
+        if row[1] == "RANKING_REWARD":
+            for slot in range(1, TOWER_OF_HONOR_RANK_SLOTS + 1):
+                value = row[TOWER_OF_HONOR_COLUMN_INDEX["Rank%dItemId" % slot]]
+                if value != 0:
+                    toh_reward_ids.add(value)
+        if row[1] == "RESULT_REWARD":
+            for column in ("KeyRewardItemId", "KillRewardItemId", "JoinRewardItemId"):
+                toh_reward_ids.add(row[TOWER_OF_HONOR_COLUMN_INDEX[column]])
+    toh_reward_ids = sorted(toh_reward_ids)
+    log("TowerOfHonorInfo : %d rows, %d sections (%d comments, %d blank lines), "
+        "0 directive rows unparsed, %d floor slots per group (floors 1..50), %d rank slots, "
+        "reward ids %s (ItemList %d/%d)"
+        % (len(tower_of_honor_infos), len(set(row[1] for row in tower_of_honor_infos)),
+           len(TOWER_OF_HONOR_COMMENT_LINES), len(TOWER_OF_HONOR_BLANK_LINES),
+           TOWER_OF_HONOR_FLOOR_SLOTS, TOWER_OF_HONOR_RANK_SLOTS,
+           ",".join(str(value) for value in toh_reward_ids),
+           sum(1 for value in toh_reward_ids if value in item_ids), len(toh_reward_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -11295,7 +11882,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     unique_item_mixes, unique_item_options, skill_area_lists, guild_levels,
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
-                    avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos))
+                    avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
+                    tower_of_honor_infos))
     return 0
 
 
@@ -12143,6 +12731,30 @@ def import_auto_hunting_info_table():
     return 0
 
 
+def import_tower_of_honor_info_table():
+    struct = unreal.LXJTowerOfHonorInfoRow.static_struct()
+    row_names, error = _fill_table(TOWER_OF_HONOR_TABLE_NAME, TOWER_OF_HONOR_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TOWER_OF_HONOR_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TOWER_OF_HONOR_TABLE_PATH, len(row_names), TOWER_OF_HONOR_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in sorted(TOWER_OF_HONOR_ANCHORS):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (TOWER_OF_HONOR_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TOWER_OF_HONOR_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12152,7 +12764,7 @@ def main(argv):
      unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
-     auto_hunting_infos,
+     auto_hunting_infos, tower_of_honor_infos,
      _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
@@ -12164,7 +12776,7 @@ def main(argv):
                              guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
-                             titan_lists, auto_hunting_infos)
+                             titan_lists, auto_hunting_infos, tower_of_honor_infos)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -12174,7 +12786,7 @@ def main(argv):
                     guild_levels, quest_regens, ins_dg_ranks, full_moon_rates,
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
-                    titan_lists, auto_hunting_infos))
+                    titan_lists, auto_hunting_infos, tower_of_honor_infos))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -12192,8 +12804,8 @@ def main(argv):
                  SURYUN_LEVEL_CHANGE_TABLE_PATH, PET_MERGE_LIST_TABLE_PATH,
                  PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
                  TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
-                 AUTO_HUNTING_TABLE_PATH)[:-1]),
-               AUTO_HUNTING_TABLE_PATH))
+                 AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH)[:-1]),
+               TOWER_OF_HONOR_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -12297,7 +12909,10 @@ def main(argv):
     code = import_titan_list_table()
     if code:
         return code
-    return import_auto_hunting_info_table()
+    code = import_auto_hunting_info_table()
+    if code:
+        return code
+    return import_tower_of_honor_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

@@ -1,0 +1,977 @@
+{
+ "absent_sentinel": -1,
+ "anchor_row_names": [
+  "FLOOR_MAX",
+  "GROUP_2",
+  "RANKING_REWARD_50",
+  "TIMES"
+ ],
+ "anchor_rows": {
+  "FLOOR_MAX": {
+   "BattleMinutes": -1,
+   "EarlyEndMinutes": -1,
+   "EntryMapMoveNo": -1,
+   "Floor": -1,
+   "Floor1": -1,
+   "Floor10": -1,
+   "Floor11": -1,
+   "Floor12": -1,
+   "Floor13": -1,
+   "Floor14": -1,
+   "Floor15": -1,
+   "Floor16": -1,
+   "Floor17": -1,
+   "Floor18": -1,
+   "Floor19": -1,
+   "Floor2": -1,
+   "Floor20": -1,
+   "Floor3": -1,
+   "Floor4": -1,
+   "Floor5": -1,
+   "Floor6": -1,
+   "Floor7": -1,
+   "Floor8": -1,
+   "Floor9": -1,
+   "FloorMax": 50,
+   "GroupNo": -1,
+   "JoinRewardItemCount": -1,
+   "JoinRewardItemId": -1,
+   "KeyRewardItemCount": -1,
+   "KeyRewardItemId": -1,
+   "KillRewardItemCount": -1,
+   "KillRewardItemId": -1,
+   "MapNo": -1,
+   "Name": "FLOOR_MAX",
+   "PlayerMaxPerFloor": -1,
+   "PrepMinutes": -1,
+   "Rank10Count": -1,
+   "Rank10ItemId": -1,
+   "Rank11Count": -1,
+   "Rank11ItemId": -1,
+   "Rank12Count": -1,
+   "Rank12ItemId": -1,
+   "Rank13Count": -1,
+   "Rank13ItemId": -1,
+   "Rank14Count": -1,
+   "Rank14ItemId": -1,
+   "Rank15Count": -1,
+   "Rank15ItemId": -1,
+   "Rank16Count": -1,
+   "Rank16ItemId": -1,
+   "Rank17Count": -1,
+   "Rank17ItemId": -1,
+   "Rank18Count": -1,
+   "Rank18ItemId": -1,
+   "Rank19Count": -1,
+   "Rank19ItemId": -1,
+   "Rank1Count": -1,
+   "Rank1ItemId": -1,
+   "Rank20Count": -1,
+   "Rank20ItemId": -1,
+   "Rank2Count": -1,
+   "Rank2ItemId": -1,
+   "Rank3Count": -1,
+   "Rank3ItemId": -1,
+   "Rank4Count": -1,
+   "Rank4ItemId": -1,
+   "Rank5Count": -1,
+   "Rank5ItemId": -1,
+   "Rank6Count": -1,
+   "Rank6ItemId": -1,
+   "Rank7Count": -1,
+   "Rank7ItemId": -1,
+   "Rank8Count": -1,
+   "Rank8ItemId": -1,
+   "Rank9Count": -1,
+   "Rank9ItemId": -1,
+   "ResultMinutes": -1,
+   "RevivalX": -1,
+   "RevivalZ": -1,
+   "Section": "FLOOR_MAX",
+   "StartDay": -1,
+   "StartHour": -1,
+   "StartMinute": -1
+  },
+  "GROUP_2": {
+   "BattleMinutes": -1,
+   "EarlyEndMinutes": -1,
+   "EntryMapMoveNo": 1311,
+   "Floor": -1,
+   "Floor1": 2,
+   "Floor10": 29,
+   "Floor11": 32,
+   "Floor12": 35,
+   "Floor13": 38,
+   "Floor14": 41,
+   "Floor15": 44,
+   "Floor16": 47,
+   "Floor17": 50,
+   "Floor18": 0,
+   "Floor19": 0,
+   "Floor2": 5,
+   "Floor20": 0,
+   "Floor3": 8,
+   "Floor4": 11,
+   "Floor5": 14,
+   "Floor6": 17,
+   "Floor7": 20,
+   "Floor8": 23,
+   "Floor9": 26,
+   "FloorMax": -1,
+   "GroupNo": 2,
+   "JoinRewardItemCount": -1,
+   "JoinRewardItemId": -1,
+   "KeyRewardItemCount": -1,
+   "KeyRewardItemId": -1,
+   "KillRewardItemCount": -1,
+   "KillRewardItemId": -1,
+   "MapNo": 241,
+   "Name": "GROUP_2",
+   "PlayerMaxPerFloor": -1,
+   "PrepMinutes": -1,
+   "Rank10Count": -1,
+   "Rank10ItemId": -1,
+   "Rank11Count": -1,
+   "Rank11ItemId": -1,
+   "Rank12Count": -1,
+   "Rank12ItemId": -1,
+   "Rank13Count": -1,
+   "Rank13ItemId": -1,
+   "Rank14Count": -1,
+   "Rank14ItemId": -1,
+   "Rank15Count": -1,
+   "Rank15ItemId": -1,
+   "Rank16Count": -1,
+   "Rank16ItemId": -1,
+   "Rank17Count": -1,
+   "Rank17ItemId": -1,
+   "Rank18Count": -1,
+   "Rank18ItemId": -1,
+   "Rank19Count": -1,
+   "Rank19ItemId": -1,
+   "Rank1Count": -1,
+   "Rank1ItemId": -1,
+   "Rank20Count": -1,
+   "Rank20ItemId": -1,
+   "Rank2Count": -1,
+   "Rank2ItemId": -1,
+   "Rank3Count": -1,
+   "Rank3ItemId": -1,
+   "Rank4Count": -1,
+   "Rank4ItemId": -1,
+   "Rank5Count": -1,
+   "Rank5ItemId": -1,
+   "Rank6Count": -1,
+   "Rank6ItemId": -1,
+   "Rank7Count": -1,
+   "Rank7ItemId": -1,
+   "Rank8Count": -1,
+   "Rank8ItemId": -1,
+   "Rank9Count": -1,
+   "Rank9ItemId": -1,
+   "ResultMinutes": -1,
+   "RevivalX": -1,
+   "RevivalZ": -1,
+   "Section": "GROUP",
+   "StartDay": -1,
+   "StartHour": -1,
+   "StartMinute": -1
+  },
+  "RANKING_REWARD_50": {
+   "BattleMinutes": -1,
+   "EarlyEndMinutes": -1,
+   "EntryMapMoveNo": -1,
+   "Floor": 50,
+   "Floor1": -1,
+   "Floor10": -1,
+   "Floor11": -1,
+   "Floor12": -1,
+   "Floor13": -1,
+   "Floor14": -1,
+   "Floor15": -1,
+   "Floor16": -1,
+   "Floor17": -1,
+   "Floor18": -1,
+   "Floor19": -1,
+   "Floor2": -1,
+   "Floor20": -1,
+   "Floor3": -1,
+   "Floor4": -1,
+   "Floor5": -1,
+   "Floor6": -1,
+   "Floor7": -1,
+   "Floor8": -1,
+   "Floor9": -1,
+   "FloorMax": -1,
+   "GroupNo": -1,
+   "JoinRewardItemCount": -1,
+   "JoinRewardItemId": -1,
+   "KeyRewardItemCount": -1,
+   "KeyRewardItemId": -1,
+   "KillRewardItemCount": -1,
+   "KillRewardItemId": -1,
+   "MapNo": -1,
+   "Name": "RANKING_REWARD_50",
+   "PlayerMaxPerFloor": -1,
+   "PrepMinutes": -1,
+   "Rank10Count": 1,
+   "Rank10ItemId": 59241,
+   "Rank11Count": 0,
+   "Rank11ItemId": 0,
+   "Rank12Count": 0,
+   "Rank12ItemId": 0,
+   "Rank13Count": 0,
+   "Rank13ItemId": 0,
+   "Rank14Count": 0,
+   "Rank14ItemId": 0,
+   "Rank15Count": 0,
+   "Rank15ItemId": 0,
+   "Rank16Count": 0,
+   "Rank16ItemId": 0,
+   "Rank17Count": 0,
+   "Rank17ItemId": 0,
+   "Rank18Count": 0,
+   "Rank18ItemId": 0,
+   "Rank19Count": 0,
+   "Rank19ItemId": 0,
+   "Rank1Count": 5,
+   "Rank1ItemId": 59234,
+   "Rank20Count": 0,
+   "Rank20ItemId": 0,
+   "Rank2Count": 3,
+   "Rank2ItemId": 59234,
+   "Rank3Count": 1,
+   "Rank3ItemId": 59234,
+   "Rank4Count": 10,
+   "Rank4ItemId": 59241,
+   "Rank5Count": 8,
+   "Rank5ItemId": 59241,
+   "Rank6Count": 5,
+   "Rank6ItemId": 59241,
+   "Rank7Count": 4,
+   "Rank7ItemId": 59241,
+   "Rank8Count": 3,
+   "Rank8ItemId": 59241,
+   "Rank9Count": 2,
+   "Rank9ItemId": 59241,
+   "ResultMinutes": -1,
+   "RevivalX": -1,
+   "RevivalZ": -1,
+   "Section": "RANKING_REWARD",
+   "StartDay": -1,
+   "StartHour": -1,
+   "StartMinute": -1
+  },
+  "TIMES": {
+   "BattleMinutes": 20,
+   "EarlyEndMinutes": 2,
+   "EntryMapMoveNo": -1,
+   "Floor": -1,
+   "Floor1": -1,
+   "Floor10": -1,
+   "Floor11": -1,
+   "Floor12": -1,
+   "Floor13": -1,
+   "Floor14": -1,
+   "Floor15": -1,
+   "Floor16": -1,
+   "Floor17": -1,
+   "Floor18": -1,
+   "Floor19": -1,
+   "Floor2": -1,
+   "Floor20": -1,
+   "Floor3": -1,
+   "Floor4": -1,
+   "Floor5": -1,
+   "Floor6": -1,
+   "Floor7": -1,
+   "Floor8": -1,
+   "Floor9": -1,
+   "FloorMax": -1,
+   "GroupNo": -1,
+   "JoinRewardItemCount": -1,
+   "JoinRewardItemId": -1,
+   "KeyRewardItemCount": -1,
+   "KeyRewardItemId": -1,
+   "KillRewardItemCount": -1,
+   "KillRewardItemId": -1,
+   "MapNo": -1,
+   "Name": "TIMES",
+   "PlayerMaxPerFloor": -1,
+   "PrepMinutes": 5,
+   "Rank10Count": -1,
+   "Rank10ItemId": -1,
+   "Rank11Count": -1,
+   "Rank11ItemId": -1,
+   "Rank12Count": -1,
+   "Rank12ItemId": -1,
+   "Rank13Count": -1,
+   "Rank13ItemId": -1,
+   "Rank14Count": -1,
+   "Rank14ItemId": -1,
+   "Rank15Count": -1,
+   "Rank15ItemId": -1,
+   "Rank16Count": -1,
+   "Rank16ItemId": -1,
+   "Rank17Count": -1,
+   "Rank17ItemId": -1,
+   "Rank18Count": -1,
+   "Rank18ItemId": -1,
+   "Rank19Count": -1,
+   "Rank19ItemId": -1,
+   "Rank1Count": -1,
+   "Rank1ItemId": -1,
+   "Rank20Count": -1,
+   "Rank20ItemId": -1,
+   "Rank2Count": -1,
+   "Rank2ItemId": -1,
+   "Rank3Count": -1,
+   "Rank3ItemId": -1,
+   "Rank4Count": -1,
+   "Rank4ItemId": -1,
+   "Rank5Count": -1,
+   "Rank5ItemId": -1,
+   "Rank6Count": -1,
+   "Rank6ItemId": -1,
+   "Rank7Count": -1,
+   "Rank7ItemId": -1,
+   "Rank8Count": -1,
+   "Rank8ItemId": -1,
+   "Rank9Count": -1,
+   "Rank9ItemId": -1,
+   "ResultMinutes": 5,
+   "RevivalX": -1,
+   "RevivalZ": -1,
+   "Section": "TIMES",
+   "StartDay": -1,
+   "StartHour": -1,
+   "StartMinute": -1
+  }
+ },
+ "asset_path": "/Game/Data/DT_TowerOfHonorInfo",
+ "candidate_columns": {
+  "KeyRewardItemId / KillRewardItemId / JoinRewardItemId": "the three reward pairs are 61868,1 on all 50 floors - candidate item grants; 61868 exists in ItemList (\u9f99\u7075\u73e0\u8fdb\u5316\u77f3\u788e\u7247\u888b\u5b50); the source comment names the conditions (\uc5f4\uc1e0 \ubcf4\uc720 \uc2dc / \ud0ac \uc218 \uc788\uc744 \uc2dc / \ucc38\uac00) and says an index 0 or count 0 grants nothing; NOT interpreted",
+  "MapNo / EntryMapMoveNo": "columns 2/3 of *GROUP are 240..242 and 1310..1312 - candidate map numbers and map-move numbers; maps 240/241/242 are NOT in PreLoadData rows; NOT interpreted",
+  "Rank1ItemId..Rank20ItemId": "20 (id, count) pairs per floor: ranks 1..3 are 59235 with 3/2/1 on floors 1..9 and 59235 with 5/3/1 on floors 10..19, 59233 with 5/3/1 on floors 20..39 and 59234 with 5/3/1 on floors 40..50; ranks 4..10 are 59241 with 10/8/5/4/3/2/1; ranks 11..20 are 0,0 on all 50 floors; all five ids exist in ItemList; the source comment names them \uc21c\uc704 \ubcf4\uc0c1 (rank reward); NOT interpreted"
+ },
+ "columns": 83,
+ "cross_reference": {
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "note": "ItemList.bin: the 5 distinct reward item ids 59233/59234/59235/59241/61868 all exist (\u539f\u77f3+4\u888b / \u539f\u77f3+5\u888b / \u5723\u77f3+4\u888b / \u91d1\u86cb\u86cb\u888b / \u9f99\u7075\u73e0\u8fdb\u5316\u77f3\u788e\u7247\u888b\u5b50). Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents <= 8 MiB) for TowerOfHonor / TowerOfHonorInfo / TOWER_OF_HONOR / towerofhonor / FLOOR_MAX / PLAYER_MAX_PER_FLOOR / REVIVAL_POINT / RESULT_REWARD / RANKING_REWARD / START_TIME returned 0 hits; PreLoadData does not list map 240/241/242; no consumer was found.",
+  "preload_absent_maps": [
+   240,
+   241,
+   242
+  ],
+  "reward_item_hits": "5/5",
+  "reward_item_ids": [
+   59233,
+   59234,
+   59235,
+   59241,
+   61868
+  ],
+  "reward_item_names": {
+   "59233": "\u539f\u77f3+4\u888b",
+   "59234": "\u539f\u77f3+5\u888b",
+   "59235": "\u5723\u77f3+4\u888b",
+   "59241": "\u91d1\u86cb\u86cb\u888b",
+   "61868": "\u9f99\u7075\u73e0\u8fdb\u5316\u77f3\u788e\u7247\u888b\u5b50"
+  },
+  "xref_hits": 0
+ },
+ "csv": "Assets/Data/TowerOfHonorInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Section",
+  "FloorMax",
+  "PlayerMaxPerFloor",
+  "PrepMinutes",
+  "BattleMinutes",
+  "ResultMinutes",
+  "EarlyEndMinutes",
+  "StartDay",
+  "StartHour",
+  "StartMinute",
+  "GroupNo",
+  "MapNo",
+  "EntryMapMoveNo",
+  "Floor1",
+  "Floor2",
+  "Floor3",
+  "Floor4",
+  "Floor5",
+  "Floor6",
+  "Floor7",
+  "Floor8",
+  "Floor9",
+  "Floor10",
+  "Floor11",
+  "Floor12",
+  "Floor13",
+  "Floor14",
+  "Floor15",
+  "Floor16",
+  "Floor17",
+  "Floor18",
+  "Floor19",
+  "Floor20",
+  "RevivalX",
+  "RevivalZ",
+  "Floor",
+  "KeyRewardItemId",
+  "KeyRewardItemCount",
+  "KillRewardItemId",
+  "KillRewardItemCount",
+  "JoinRewardItemId",
+  "JoinRewardItemCount",
+  "Rank1ItemId",
+  "Rank1Count",
+  "Rank2ItemId",
+  "Rank2Count",
+  "Rank3ItemId",
+  "Rank3Count",
+  "Rank4ItemId",
+  "Rank4Count",
+  "Rank5ItemId",
+  "Rank5Count",
+  "Rank6ItemId",
+  "Rank6Count",
+  "Rank7ItemId",
+  "Rank7Count",
+  "Rank8ItemId",
+  "Rank8Count",
+  "Rank9ItemId",
+  "Rank9Count",
+  "Rank10ItemId",
+  "Rank10Count",
+  "Rank11ItemId",
+  "Rank11Count",
+  "Rank12ItemId",
+  "Rank12Count",
+  "Rank13ItemId",
+  "Rank13Count",
+  "Rank14ItemId",
+  "Rank14Count",
+  "Rank15ItemId",
+  "Rank15Count",
+  "Rank16ItemId",
+  "Rank16Count",
+  "Rank17ItemId",
+  "Rank17Count",
+  "Rank18ItemId",
+  "Rank18Count",
+  "Rank19ItemId",
+  "Rank19Count",
+  "Rank20ItemId",
+  "Rank20Count"
+ ],
+ "csv_sha256": "a8987940e89bd8bf16bb629a832149d3a58dc76ac36d983cddd53a741fe7ccc2",
+ "fields": {
+  "BattleMinutes": {
+   "column": "*TIMES token 2",
+   "evidence": "measured",
+   "note": "20; source comment \uc804\ud22c \uc2dc\uac04(\ubd84) (minutes)"
+  },
+  "EarlyEndMinutes": {
+   "column": "*TIMES token 4",
+   "evidence": "measured",
+   "note": "2; source comment \uc870\uae30 \uc885\ub8cc \uc2dc\uac04(\ubd84, 0\uc77c \uacbd\uc6b0 \uc791\ub3d9 \uc548\ud568) (minutes; 0 = disabled)"
+  },
+  "EntryMapMoveNo": {
+   "column": "*GROUP token 3",
+   "evidence": "measured",
+   "note": "1310..1312; source comment \uc785\uc7a5 \ub9f5 \uc774\ub3d9 \ubc88\ud638"
+  },
+  "Floor": {
+   "column": "*RESULT_REWARD / *RANKING_REWARD token 1",
+   "evidence": "measured",
+   "note": "1..50 in both sections; source comment \uce35"
+  },
+  "Floor1": {
+   "column": "*GROUP token 4 (slot 1 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 1 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor10": {
+   "column": "*GROUP token 13 (slot 10 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 10 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor11": {
+   "column": "*GROUP token 14 (slot 11 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 11 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor12": {
+   "column": "*GROUP token 15 (slot 12 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 12 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor13": {
+   "column": "*GROUP token 16 (slot 13 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 13 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor14": {
+   "column": "*GROUP token 17 (slot 14 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 14 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor15": {
+   "column": "*GROUP token 18 (slot 15 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 15 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor16": {
+   "column": "*GROUP token 19 (slot 16 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 16 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor17": {
+   "column": "*GROUP token 20 (slot 17 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 17 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor18": {
+   "column": "*GROUP token 21 (slot 18 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 18 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor19": {
+   "column": "*GROUP token 22 (slot 19 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 19 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor2": {
+   "column": "*GROUP token 5 (slot 2 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 2 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor20": {
+   "column": "*GROUP token 23 (slot 20 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 20 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor3": {
+   "column": "*GROUP token 6 (slot 3 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 3 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor4": {
+   "column": "*GROUP token 7 (slot 4 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 4 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor5": {
+   "column": "*GROUP token 8 (slot 5 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 5 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor6": {
+   "column": "*GROUP token 9 (slot 6 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 6 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor7": {
+   "column": "*GROUP token 10 (slot 7 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 7 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor8": {
+   "column": "*GROUP token 11 (slot 8 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 8 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "Floor9": {
+   "column": "*GROUP token 12 (slot 9 of 20)",
+   "evidence": "measured",
+   "note": "floor slot 9 of 20; source columns 4..23 all commented \uce35; literal 0 = unused tail slot; slots are 1..49 step 3 (group 1), 2..50 step 3 (group 2), 3..48 step 3 (group 3)"
+  },
+  "FloorMax": {
+   "column": "*FLOOR_MAX token 1",
+   "evidence": "measured",
+   "note": "50 on the single FLOOR_MAX line; source comment \uce35(\ucd5c\ub300)"
+  },
+  "GroupNo": {
+   "column": "*GROUP token 1",
+   "evidence": "measured",
+   "note": "1..3; source comment \uadf8\ub8f9\ubc88\ud638(\ubb34\uc870\uac74 1\ubd80\ud130 \uc21c\uc11c\ub300\ub85c)"
+  },
+  "JoinRewardItemCount": {
+   "column": "*RESULT_REWARD token 7",
+   "evidence": "measured",
+   "note": "1 on all 50 lines; source comment \uc544\uc774\ud15c \uc218"
+  },
+  "JoinRewardItemId": {
+   "column": "*RESULT_REWARD token 6",
+   "evidence": "measured",
+   "note": "61868 on all 50 lines; source comment \ucc38\uac00 (participation)"
+  },
+  "KeyRewardItemCount": {
+   "column": "*RESULT_REWARD token 3",
+   "evidence": "measured",
+   "note": "1 on all 50 lines; source comment \uc544\uc774\ud15c \uc218"
+  },
+  "KeyRewardItemId": {
+   "column": "*RESULT_REWARD token 2",
+   "evidence": "measured",
+   "note": "61868 on all 50 lines; source comment \uc5f4\uc1e0 \ubcf4\uc720 \uc2dc (when holding a key)"
+  },
+  "KillRewardItemCount": {
+   "column": "*RESULT_REWARD token 5",
+   "evidence": "measured",
+   "note": "1 on all 50 lines; source comment \uc544\uc774\ud15c \uc218"
+  },
+  "KillRewardItemId": {
+   "column": "*RESULT_REWARD token 4",
+   "evidence": "measured",
+   "note": "61868 on all 50 lines; source comment \ud0ac \uc218 \uc788\uc744 \uc2dc (when a kill is possible)"
+  },
+  "MapNo": {
+   "column": "*GROUP token 2",
+   "evidence": "measured",
+   "note": "240..242; source comment \ub9f5\ubc88\ud638"
+  },
+  "Name": {
+   "column": "CSV key (not a source column)",
+   "evidence": "derived",
+   "note": "single-line sections use the section name (FLOOR_MAX, PLAYER_MAX_PER_FLOOR, TIMES); multi-line sections use SECTION + '_' + 1-based ordinal (START_TIME_1..6, GROUP_1..3, REVIVAL_POINT_1..8, RESULT_REWARD_1..50, RANKING_REWARD_1..50); 120 distinct names"
+  },
+  "PlayerMaxPerFloor": {
+   "column": "*PLAYER_MAX_PER_FLOOR token 1",
+   "evidence": "measured",
+   "note": "50 on the single PLAYER_MAX_PER_FLOOR line; source comment \ud55c\uce35\uc5d0 \ucd5c\ub300 \uc778\uc6d0"
+  },
+  "PrepMinutes": {
+   "column": "*TIMES token 1",
+   "evidence": "measured",
+   "note": "5; source comment \uc900\ube44 \uc2dc\uac04(\ubd84) (minutes)"
+  },
+  "Rank10Count": {
+   "column": "*RANKING_REWARD token 21",
+   "evidence": "measured",
+   "note": "count of rank 10; source comment 10\ub4f1 \uc218"
+  },
+  "Rank10ItemId": {
+   "column": "*RANKING_REWARD token 20",
+   "evidence": "measured",
+   "note": "item id of rank 10; source comment 10\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank11Count": {
+   "column": "*RANKING_REWARD token 23",
+   "evidence": "measured",
+   "note": "count of rank 11; source comment 11\ub4f1 \uc218"
+  },
+  "Rank11ItemId": {
+   "column": "*RANKING_REWARD token 22",
+   "evidence": "measured",
+   "note": "item id of rank 11; source comment 11\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank12Count": {
+   "column": "*RANKING_REWARD token 25",
+   "evidence": "measured",
+   "note": "count of rank 12; source comment 12\ub4f1 \uc218"
+  },
+  "Rank12ItemId": {
+   "column": "*RANKING_REWARD token 24",
+   "evidence": "measured",
+   "note": "item id of rank 12; source comment 12\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank13Count": {
+   "column": "*RANKING_REWARD token 27",
+   "evidence": "measured",
+   "note": "count of rank 13; source comment 13\ub4f1 \uc218"
+  },
+  "Rank13ItemId": {
+   "column": "*RANKING_REWARD token 26",
+   "evidence": "measured",
+   "note": "item id of rank 13; source comment 13\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank14Count": {
+   "column": "*RANKING_REWARD token 29",
+   "evidence": "measured",
+   "note": "count of rank 14; source comment 14\ub4f1 \uc218"
+  },
+  "Rank14ItemId": {
+   "column": "*RANKING_REWARD token 28",
+   "evidence": "measured",
+   "note": "item id of rank 14; source comment 14\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank15Count": {
+   "column": "*RANKING_REWARD token 31",
+   "evidence": "measured",
+   "note": "count of rank 15; source comment 15\ub4f1 \uc218"
+  },
+  "Rank15ItemId": {
+   "column": "*RANKING_REWARD token 30",
+   "evidence": "measured",
+   "note": "item id of rank 15; source comment 15\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank16Count": {
+   "column": "*RANKING_REWARD token 33",
+   "evidence": "measured",
+   "note": "count of rank 16; source comment 16\ub4f1 \uc218"
+  },
+  "Rank16ItemId": {
+   "column": "*RANKING_REWARD token 32",
+   "evidence": "measured",
+   "note": "item id of rank 16; source comment 16\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank17Count": {
+   "column": "*RANKING_REWARD token 35",
+   "evidence": "measured",
+   "note": "count of rank 17; source comment 17\ub4f1 \uc218"
+  },
+  "Rank17ItemId": {
+   "column": "*RANKING_REWARD token 34",
+   "evidence": "measured",
+   "note": "item id of rank 17; source comment 17\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank18Count": {
+   "column": "*RANKING_REWARD token 37",
+   "evidence": "measured",
+   "note": "count of rank 18; source comment 18\ub4f1 \uc218"
+  },
+  "Rank18ItemId": {
+   "column": "*RANKING_REWARD token 36",
+   "evidence": "measured",
+   "note": "item id of rank 18; source comment 18\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank19Count": {
+   "column": "*RANKING_REWARD token 39",
+   "evidence": "measured",
+   "note": "count of rank 19; source comment 19\ub4f1 \uc218"
+  },
+  "Rank19ItemId": {
+   "column": "*RANKING_REWARD token 38",
+   "evidence": "measured",
+   "note": "item id of rank 19; source comment 19\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank1Count": {
+   "column": "*RANKING_REWARD token 3",
+   "evidence": "measured",
+   "note": "count of rank 1; source comment 1\ub4f1 \uc218"
+  },
+  "Rank1ItemId": {
+   "column": "*RANKING_REWARD token 2",
+   "evidence": "measured",
+   "note": "item id of rank 1; source comment 1\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank20Count": {
+   "column": "*RANKING_REWARD token 41",
+   "evidence": "measured",
+   "note": "count of rank 20; source comment 20\ub4f1 \uc218"
+  },
+  "Rank20ItemId": {
+   "column": "*RANKING_REWARD token 40",
+   "evidence": "measured",
+   "note": "item id of rank 20; source comment 20\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank2Count": {
+   "column": "*RANKING_REWARD token 5",
+   "evidence": "measured",
+   "note": "count of rank 2; source comment 2\ub4f1 \uc218"
+  },
+  "Rank2ItemId": {
+   "column": "*RANKING_REWARD token 4",
+   "evidence": "measured",
+   "note": "item id of rank 2; source comment 2\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank3Count": {
+   "column": "*RANKING_REWARD token 7",
+   "evidence": "measured",
+   "note": "count of rank 3; source comment 3\ub4f1 \uc218"
+  },
+  "Rank3ItemId": {
+   "column": "*RANKING_REWARD token 6",
+   "evidence": "measured",
+   "note": "item id of rank 3; source comment 3\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank4Count": {
+   "column": "*RANKING_REWARD token 9",
+   "evidence": "measured",
+   "note": "count of rank 4; source comment 4\ub4f1 \uc218"
+  },
+  "Rank4ItemId": {
+   "column": "*RANKING_REWARD token 8",
+   "evidence": "measured",
+   "note": "item id of rank 4; source comment 4\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank5Count": {
+   "column": "*RANKING_REWARD token 11",
+   "evidence": "measured",
+   "note": "count of rank 5; source comment 5\ub4f1 \uc218"
+  },
+  "Rank5ItemId": {
+   "column": "*RANKING_REWARD token 10",
+   "evidence": "measured",
+   "note": "item id of rank 5; source comment 5\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank6Count": {
+   "column": "*RANKING_REWARD token 13",
+   "evidence": "measured",
+   "note": "count of rank 6; source comment 6\ub4f1 \uc218"
+  },
+  "Rank6ItemId": {
+   "column": "*RANKING_REWARD token 12",
+   "evidence": "measured",
+   "note": "item id of rank 6; source comment 6\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank7Count": {
+   "column": "*RANKING_REWARD token 15",
+   "evidence": "measured",
+   "note": "count of rank 7; source comment 7\ub4f1 \uc218"
+  },
+  "Rank7ItemId": {
+   "column": "*RANKING_REWARD token 14",
+   "evidence": "measured",
+   "note": "item id of rank 7; source comment 7\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank8Count": {
+   "column": "*RANKING_REWARD token 17",
+   "evidence": "measured",
+   "note": "count of rank 8; source comment 8\ub4f1 \uc218"
+  },
+  "Rank8ItemId": {
+   "column": "*RANKING_REWARD token 16",
+   "evidence": "measured",
+   "note": "item id of rank 8; source comment 8\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "Rank9Count": {
+   "column": "*RANKING_REWARD token 19",
+   "evidence": "measured",
+   "note": "count of rank 9; source comment 9\ub4f1 \uc218"
+  },
+  "Rank9ItemId": {
+   "column": "*RANKING_REWARD token 18",
+   "evidence": "measured",
+   "note": "item id of rank 9; source comment 9\ub4f1 \uc778\ub371\uc2a4"
+  },
+  "ResultMinutes": {
+   "column": "*TIMES token 3",
+   "evidence": "measured",
+   "note": "5; source comment \uacb0\uacfc \uc2dc\uac04(\ubd84) (minutes)"
+  },
+  "RevivalX": {
+   "column": "*REVIVAL_POINT token 1",
+   "evidence": "measured",
+   "note": "X coordinate on the 8 lines; source comment \ubd80\ud65c\uc9c0\uc810 X Z"
+  },
+  "RevivalZ": {
+   "column": "*REVIVAL_POINT token 2",
+   "evidence": "measured",
+   "note": "Z coordinate on the 8 lines; source comment \ubd80\ud65c\uc9c0\uc810 X Z"
+  },
+  "Section": {
+   "column": "source directive token without the leading '*'",
+   "evidence": "measured",
+   "note": "8 sections with 1/1/1/6/3/8/50/50 rows = 120 rows in source order"
+  },
+  "StartDay": {
+   "column": "*START_TIME token 1",
+   "evidence": "measured",
+   "note": "1..6 on the six lines; source comment \uc694\uc77c"
+  },
+  "StartHour": {
+   "column": "*START_TIME token 2",
+   "evidence": "measured",
+   "note": "21 on all six lines; source comment \uc2dc"
+  },
+  "StartMinute": {
+   "column": "*START_TIME token 3",
+   "evidence": "measured",
+   "note": "35 on all six lines; source comment \ubd84"
+  }
+ },
+ "floor_slots": 20,
+ "not_interpreted": [
+  "the runtime meaning of the eight sections (*FLOOR_MAX, *PLAYER_MAX_PER_FLOOR, *TIMES, *START_TIME, *GROUP, *REVIVAL_POINT, *RESULT_REWARD, *RANKING_REWARD) and how any consumer reads them is not stated in the source; only the literal tokens and the source comments are recorded",
+  "the reward grant conditions (index 0 or count 0 = no payment per the source comment), map / map-move numbers and floor slots are NOT proven; the table is not consumed by gameplay",
+  "text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents <= 8 MiB) for TowerOfHonor / TowerOfHonorInfo / TOWER_OF_HONOR / towerofhonor / FLOOR_MAX / PLAYER_MAX_PER_FLOOR / REVIVAL_POINT / RESULT_REWARD / RANKING_REWARD / START_TIME returned 0 hits; PreLoadData does not list map 240/241/242; no consumer is wired"
+ ],
+ "note": "TowerOfHonorInfo.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (13614 B -> 13592 B, strict CP949): 135 CRLF lines with no trailing newline, 42 tab tokens per line; 8 '//' comment lines, 7 blank lines and 120 '*' directive lines in 8 sections: FLOOR_MAX (1), PLAYER_MAX_PER_FLOOR (1), TIMES (1), START_TIME (6), GROUP (3), REVIVAL_POINT (8), RESULT_REWARD (50) and RANKING_REWARD (50). The CSV has 83 columns: Name, Section, one column per directive token (Floor1..Floor20 = the 20 GROUP floor slots, Rank1ItemId..Rank20Count = the 20 RANKING_REWARD pairs) and -1 wherever a column does not apply to the row. Literal source zeros are kept (unused GROUP tail slots, unranked reward pairs 0,0). Column names follow the source comments literally; the runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "blank_lines": [
+   2,
+   5,
+   8,
+   16,
+   21,
+   31,
+   83
+  ],
+  "columns_per_line": 42,
+  "comment_lines": [
+   0,
+   3,
+   6,
+   9,
+   17,
+   22,
+   32,
+   84
+  ],
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 13592,
+  "decoded_sha256": "4953a2a153dc41b7ae15e663a29a1726c751705b73a280bdc0b6abb2d3e6c612",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "row_name": "single-line sections use the section name; other sections use SECTION + '_' + 1-based ordinal",
+  "source": "Resource/TowerOfHonorInfo.bin",
+  "source_lines": 135,
+  "source_sha256": "8c0cf0d8724f8c0d99a088daaba0c397d0afb056e45976757989ecb7b8cb21b2",
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "rank_slots": 20,
+ "row_name": "single-line sections use the section name (FLOOR_MAX, PLAYER_MAX_PER_FLOOR, TIMES); multi-line sections use SECTION + '_' + 1-based ordinal",
+ "rows": 120,
+ "schema_version": 1,
+ "scope": "tower of honor info rows from the fixed CN2025 client (LXJ-642)",
+ "section_counts": {
+  "FLOOR_MAX": 1,
+  "GROUP": 3,
+  "PLAYER_MAX_PER_FLOOR": 1,
+  "RANKING_REWARD": 50,
+  "RESULT_REWARD": 50,
+  "REVIVAL_POINT": 8,
+  "START_TIME": 6,
+  "TIMES": 1
+ },
+ "source_columns": 42,
+ "source_format": {
+  "blank_lines": [
+   2,
+   5,
+   8,
+   16,
+   21,
+   31,
+   83
+  ],
+  "columns_per_line": 42,
+  "comment_lines": [
+   0,
+   3,
+   6,
+   9,
+   17,
+   22,
+   32,
+   84
+  ],
+  "comment_prefix": "//",
+  "decode_mode": "aes-256-ecb-zero-key",
+  "directive_prefix": "*",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 135,
+ "uninterpreted_columns": []
+}
