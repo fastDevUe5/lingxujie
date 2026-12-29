@@ -86,10 +86,6 @@ ITEM_TABLE_NAME = "DT_Item"
 ITEM_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_TABLE_NAME)
 ITEM_CSV = os.path.join(DATA_DIR, "Item.csv")
 ITEM_SCHEMA_PATH = os.path.join(DATA_DIR, "item_schema.json")
-# Must match FLXJItemRow in Source/LingXuJie/LXJItemTable.h.  "Name" is the row-name column
-# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
-ITEM_CSV_COLUMNS = ("Name", "ItemId", "DisplayName", "Part3DType", "ModelIndex",
-                    "LegacyModelIndex", "TypeCode", "BuyPrice", "SellPrice")
 ITEM_MODEL_INDEX_MAX = 854   # Client/ModList_M.bin / ModList_W.bin have 855 entries (0..854)
 ITEM_ID_MIN = 8000
 ITEM_ID_MAX = 65334
@@ -111,8 +107,60 @@ ITEM_FIELDS = (
     ("ModelIndex", 32, "measured", "0..854 index into Client/ModList_M.bin / ModList_W.bin"),
     ("SellPrice", 6, "measured", "sell price paired with BuyPrice"),
 )
+# LXJ-664: stat columns aligned by the read order of the reference client's
+# CItemManager::LoadItemList (Saved/scratch/character_core_audit/ItemManager.cpp.utf8.txt:
+# 8213-8295).  Evidence grade "reader_order": field names/order come from that reader and the
+# CN2025 token types/ranges match, but the CN2025 client's own consumption path is NOT verified.
+# Columns 0..37 match that reader one-to-one; the CN2025 table has 3 extra integer columns at
+# 38..40 before the 5 AttrAttack floats (41..45), so the reader's field at position 43 (PhyDef)
+# lands on column 46.  Columns 38..40 and 47..60 stay uninterpreted and are NOT in the CSV.
+# The legacy CSV field names (Part3DType=col30, LegacyModelIndex=col3, TypeCode=col4) stay frozen
+# for LXJ-608 readers; by reader order col30 is EquipKind, col3 Image2DNum, col4 ItemKind.
+# (CSV field, source column, type, note).  Appended after the LXJ-608 columns.
+ITEM_ALIGNED_FIELDS = (
+    ("Life", 13, "int",
+     "reader_order: LoadItemList:8246 pInfo->Life = file.GetDword(); CN2025 col13 int 0..2500000"),
+    ("Shield", 14, "int",
+     "reader_order: LoadItemList:8247 pInfo->Shield = file.GetDword(); CN2025 col14 int 0..56343"),
+    ("NaeRyuk", 15, "int",
+     "reader_order: LoadItemList:8248 pInfo->NaeRyuk = file.GetWord(); CN2025 col15 int 0..5567"),
+    ("MeleeAttackMin", 33, "int",
+     "reader_order: LoadItemList:8266 pInfo->MeleeAttackMin = file.GetWord(); CN2025 col33 int 0..3859"),
+    ("MeleeAttackMax", 34, "int",
+     "reader_order: LoadItemList:8267 pInfo->MeleeAttackMax = file.GetWord(); CN2025 col34 int 0..5329"),
+    ("RangeAttackMin", 35, "int",
+     "reader_order: LoadItemList:8268 pInfo->RangeAttackMin = file.GetWord(); CN2025 col35 int 0..3563"),
+    ("RangeAttackMax", 36, "int",
+     "reader_order: LoadItemList:8269 pInfo->RangeAttackMax = file.GetWord(); CN2025 col36 int 0..4017"),
+    ("CriticalPercent", 37, "int",
+     "reader_order: LoadItemList:8270 pInfo->CriticalPercent = file.GetWord(); CN2025 col37 int 0..535; unit not proven"),
+    ("PhyDef", 46, "int",
+     "reader_order: LoadItemList:8276 pInfo->PhyDef = file.GetWord() (reader position 43; CN2025 col46 = +3 offset); CN2025 col46 int 0..7614"),
+)
+ITEM_ALIGNED_SOURCE_COLUMNS = tuple(field[1] for field in ITEM_ALIGNED_FIELDS)
+ITEM_ALIGNED_INT_COLUMNS = tuple(field[1] for field in ITEM_ALIGNED_FIELDS if field[2] == "int")
+# Must match FLXJItemRow in Source/LingXuJie/LXJItemTable.h.  "Name" is the row-name column
+# UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).  The first 9
+# columns are the LXJ-608 exposure (same order, so positional readers stay valid); LXJ-664 appends
+# the reader-aligned columns after them.
+ITEM_CSV_COLUMNS = ("Name", "ItemId", "DisplayName", "Part3DType", "ModelIndex",
+                    "LegacyModelIndex", "TypeCode", "BuyPrice", "SellPrice") + tuple(
+                        field[0] for field in ITEM_ALIGNED_FIELDS)
+ITEM_INTERPRETED_COLUMNS = (0, 1, 3, 4, 5, 6, 30, 32) + ITEM_ALIGNED_SOURCE_COLUMNS
 ITEM_UNINTERPRETED_COLUMNS = [c for c in range(ITEM_SOURCE_COLUMNS)
-                              if c not in (0, 1, 3, 4, 5, 6, 30, 32)]
+                              if c not in ITEM_INTERPRETED_COLUMNS]
+ITEM_READER_ALIGNMENT = {
+    "reference": "Saved/scratch/character_core_audit/ItemManager.cpp.utf8.txt:8233-8295 (CItemManager::LoadItemList)",
+    "evidence": "reader_order",
+    "rule": ("columns 0..37 follow the reference reader field order 1:1; the CN2025 table has 3 "
+             "extra integer columns at 38..40 before the 5 AttrAttack floats at 41..45, so reader "
+             "fields after CriticalPercent are CN2025 column + 3 (PhyDef reader position 43 -> "
+             "source column 46)"),
+    "note": ("the CN2025 client consumption path is NOT verified; source columns 38..40 and 47..60 "
+             "stay uninterpreted and are NOT in the CSV; legacy LXJ-608 CSV names stay frozen: by "
+             "reader order Part3DType(col30) is EquipKind, LegacyModelIndex(col3) is Image2DNum, "
+             "TypeCode(col4) is ItemKind"),
+}
 
 # --- LXJ-609: MonsterList (fixed CN2025 client, GBK, 659 rows x 79 tab columns) ----------------
 MONSTER_SOURCE = "Resource/MonsterList.bin"
@@ -5866,7 +5914,11 @@ def load_level_exp():
 
 
 def load_items():
-    """Decode ItemList.bin -> [(item_id, name, part3d, model_index, legacy, type_code, buy, sell)]."""
+    """Decode ItemList.bin -> [(item_id, name, part3d, model_index, legacy, type_code, buy, sell, parts)].
+
+    LXJ-664 appends the raw 61-token row (`parts`) so render_item_csv can emit the reader-aligned
+    columns without re-reading the source.
+    """
     path = os.path.join(STUDY, "client", ITEM_SOURCE)
     with open(path, "rb") as handle:
         data = handle.read()
@@ -5887,6 +5939,9 @@ def load_items():
     price_rule_holds = 0
     buy_zero = 0
     sell_zero = 0
+    aligned_nonzero = dict((column, 0) for column in ITEM_ALIGNED_SOURCE_COLUMNS)
+    aligned_min = dict((column, None) for column in ITEM_ALIGNED_SOURCE_COLUMNS)
+    aligned_max = dict((column, None) for column in ITEM_ALIGNED_SOURCE_COLUMNS)
     for index, line in enumerate(lines):
         parts = line.split("\t")
         if len(parts) != ITEM_SOURCE_COLUMNS:
@@ -5908,6 +5963,14 @@ def load_items():
         if not (0 <= model_index <= ITEM_MODEL_INDEX_MAX):
             raise TableError("%s: item %d model index %d outside 0..%d"
                              % (ITEM_SOURCE, item_id, model_index, ITEM_MODEL_INDEX_MAX))
+        for column in ITEM_ALIGNED_SOURCE_COLUMNS:
+            value = int(parts[column])
+            if value != 0:
+                aligned_nonzero[column] += 1
+            if aligned_min[column] is None or value < aligned_min[column]:
+                aligned_min[column] = value
+            if aligned_max[column] is None or value > aligned_max[column]:
+                aligned_max[column] = value
         part_hist[part3d] = part_hist.get(part3d, 0) + 1
         if sell == (buy + 10) // 20:
             price_rule_holds += 1
@@ -5915,7 +5978,7 @@ def load_items():
             buy_zero += 1
         if sell == 0:
             sell_zero += 1
-        items.append((item_id, name, part3d, model_index, legacy, type_code, buy, sell))
+        items.append((item_id, name, part3d, model_index, legacy, type_code, buy, sell, parts))
     if min(item[0] for item in items) != ITEM_ID_MIN or max(item[0] for item in items) != ITEM_ID_MAX:
         raise TableError("%s: item id range %d..%d != %d..%d"
                          % (ITEM_SOURCE, min(i[0] for i in items), max(i[0] for i in items),
@@ -5940,6 +6003,15 @@ def load_items():
         "price_rule_rows": len(items),
         "buy_zero_rows": buy_zero,
         "sell_zero_rows": sell_zero,
+        "aligned_columns": {
+            field: {
+                "column": column,
+                "nonzero_rows": aligned_nonzero[column],
+                "min": aligned_min[column],
+                "max": aligned_max[column],
+            }
+            for field, column, value_type, note in ITEM_ALIGNED_FIELDS
+        },
     }
     return items, provenance, stats
 
@@ -14464,10 +14536,11 @@ def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(ITEM_CSV_COLUMNS)
-    for item_id, name, part3d, model_index, legacy, type_code, buy, sell in items:
+    for item_id, name, part3d, model_index, legacy, type_code, buy, sell, parts in items:
         # The row name is the decimal item id: the runtime looks rows up by FName("11000")...
+        extra = [parts[column] for column in ITEM_ALIGNED_SOURCE_COLUMNS]
         writer.writerow([str(item_id), str(item_id), name, str(part3d), str(model_index),
-                         str(legacy), str(type_code), str(buy), str(sell)])
+                         str(legacy), str(type_code), str(buy), str(sell)] + extra)
     return stream.getvalue()
 
 
@@ -14475,9 +14548,12 @@ def render_item_schema(items, provenance, csv_text, stats):
     fields = {}
     for field, column, evidence, note in ITEM_FIELDS:
         fields[field] = {"column": column, "evidence": evidence, "note": note}
+    for field, column, value_type, note in ITEM_ALIGNED_FIELDS:
+        fields[field] = {"column": column, "evidence": "reader_order", "type": value_type,
+                         "note": note}
     schema = {
         "schema_version": 1,
-        "scope": "item catalog from the fixed CN2025 client (LXJ-608)",
+        "scope": "item catalog from the fixed CN2025 client (LXJ-608; LXJ-664 reader-aligned columns)",
         "asset_path": ITEM_TABLE_PATH,
         "csv": "Assets/Data/Item.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -14496,6 +14572,8 @@ def render_item_schema(items, provenance, csv_text, stats):
             "sell_zero_rows": stats["sell_zero_rows"],
         },
         "uninterpreted_columns": ITEM_UNINTERPRETED_COLUMNS,
+        "aligned_columns": stats["aligned_columns"],
+        "reader_alignment": ITEM_READER_ALIGNMENT,
         "provenance": provenance,
     }
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
@@ -19301,8 +19379,10 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "item_id_min": min(item[0] for item in items),
             "item_id_max": max(item[0] for item in items),
             "note": ("DisplayName/Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice "
-                     "are the client's literal ItemList columns 1/30/32/3/4/5/6; other columns and "
-                     "the suspected stat columns (13/14/15/33/34/46) are NOT interpreted."),
+                     "are the client's literal ItemList columns 1/30/32/3/4/5/6 (LXJ-608 names stay "
+                     "frozen); LXJ-664 appends Life/Shield/NaeRyuk (13/14/15), the four attack "
+                     "columns + CriticalPercent (33..37) and PhyDef (46) aligned by reader order "
+                     "(evidence reader_order). Columns 38..40 and 47..60 stay uninterpreted."),
             "provenance": item_provenance,
         },
         "monsters": {

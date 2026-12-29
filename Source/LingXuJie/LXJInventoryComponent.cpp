@@ -265,6 +265,20 @@ float ULXJInventoryComponent::GetMaxHealthBonus() const
 	return Total;
 }
 
+float ULXJInventoryComponent::GetDefenseBonus() const
+{
+	float Total = 0.f;
+	if (const FLXJItemDef* Weapon = LXJItems::Find(WeaponSlot.ItemId))
+	{
+		Total += static_cast<float>(Weapon->PhyDef);
+	}
+	if (const FLXJItemDef* Armor = LXJItems::Find(ArmorSlot.ItemId))
+	{
+		Total += static_cast<float>(Armor->PhyDef);
+	}
+	return Total;
+}
+
 void ULXJInventoryComponent::SetStatTargets(ULXJHealthComponent* InHealth, ULXJCombatComponent* InCombat)
 {
 	HealthTarget = InHealth;

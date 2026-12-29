@@ -12,7 +12,9 @@ namespace
 	 * Prototype-only part of each catalogue entry.  AuthoritativeId binds the entry to its
 	 * ItemList row (the four equipment ids were chosen by the role and price tier of the
 	 * prototype item, see Docs/AUTHORITATIVE-TABLES.md); 0 means the client has no such row and
-	 * the placeholder name stays.  AttackPercent/MaxHealth/Color/drop rules are prototype values.
+	 * the placeholder name stays.  AttackPercent/MaxHealth are only the no-table fallback since
+	 * LXJ-664 (authoritative rows derive them from Life and the attack columns); Color/drop rules
+	 * stay prototype values.
 	 */
 	struct FLXJItemSeed
 	{
@@ -102,6 +104,26 @@ namespace
 					Def.SellPrice = Row->SellPrice;
 					Def.Part3DType = Row->Part3DType;
 					Def.ModelIndex = Row->ModelIndex;
+					// LXJ-664: equipment bonuses come from the reader-aligned ItemList columns
+					// (Assets/Data/item_schema.json, evidence reader_order). Life is the flat
+					// max-health bonus; the flat weapon attack is converted into the prototype's
+					// percent channel through the basic-attack base (see BaseWeaponAttack).
+					Def.Life = Row->Life;
+					Def.Shield = Row->Shield;
+					Def.NaeRyuk = Row->NaeRyuk;
+					Def.MeleeAttackMin = Row->MeleeAttackMin;
+					Def.MeleeAttackMax = Row->MeleeAttackMax;
+					Def.RangeAttackMin = Row->RangeAttackMin;
+					Def.RangeAttackMax = Row->RangeAttackMax;
+					Def.CriticalPercent = Row->CriticalPercent;
+					Def.PhyDef = Row->PhyDef;
+					const float MeleeAverage = 0.5f * (Row->MeleeAttackMin + Row->MeleeAttackMax);
+					const float RangeAverage = 0.5f * (Row->RangeAttackMin + Row->RangeAttackMax);
+					const bool bHasMelee = Row->MeleeAttackMin > 0 || Row->MeleeAttackMax > 0;
+					const bool bHasRange = Row->RangeAttackMin > 0 || Row->RangeAttackMax > 0;
+					const float AttackAverage = bHasMelee ? MeleeAverage : (bHasRange ? RangeAverage : 0.f);
+					Def.AttackPercent = AttackAverage / LXJItems::BaseWeaponAttack;
+					Def.MaxHealth = static_cast<float>(Row->Life);
 					Def.bAuthoritative = true;
 				}
 				else

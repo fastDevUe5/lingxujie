@@ -1,6 +1,6 @@
 # 任务卡：LXJ-664（gameplay_integration）
 
-> 状态：`ready`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`gameplay_integration`；基线提交：`d5efd237`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -78,4 +78,7 @@ py Tools/authoritative_tables.py --check
 
 ## 结果（≤5 行）
 
-- 待填：提交、验收 PASS 行、偏差与风险；完整证据指向 `Docs/NEXT-SESSION.md` 新节 / `Docs/reports/LXJ-664-itemlist-stats.md`。
+- 完成：9 列按参考 `LoadItemInfo` 顺序命名为 `Life/Shield/NaeRyuk/MeleeAttackMin/MeleeAttackMax/RangeAttackMin/RangeAttackMax/CriticalPercent/PhyDef`（证据 `reader_order`，44 列仍 `not_interpreted`），写入 `authoritative_tables.py` → Item.csv/item_schema.json/DT_Item 与 `LXJItemRow`；`LXJItems`/`LXJInventoryComponent` 的攻击（近战均值/24）、生命（Life）、防御加成（PhyDef）改读表值。
+- 验收：`authoritative_tables.py --check` PASS（item_rows=18075）；`uepy.sh authoritative_tables.py` 导入 PASS（DT_Item rows=18075）；`build_all.sh --skip-level` Succeeded；`run_tests.sh` `completed=170 failed=0 / ALL TESTS PASSED`（新增 `LingXuJie.Inventory.AuthoritativeStats`）；`log_scan.sh` RESULT: 0；`preflight.py` ready；`audit_data.py` matches FIXED_PAYLOAD_17；`audit_tooling.sh` RESULT: clean。
+- 偏差/风险：证据等级是 `reader_order` 不是 `measured`（CN2025 消费路径未验证）；旧列名 col3/col4/col30 不改；未接战斗命中/伤害公式；Shipping 未重烤，`check_package_freshness.py` → `PACKAGE STALE`（input 65.9 min newer）。
+- 完整证据：`Docs/reports/LXJ-664-itemlist-stats.md`、`Docs/NEXT-SESSION.md` 第 706 节（handoff 写入）。

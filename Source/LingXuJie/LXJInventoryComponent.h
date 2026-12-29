@@ -44,6 +44,12 @@ public:
 	/** Sum of the equipped items' bonuses (level ups use the same health/combat components). */
 	float GetAttackBonus() const;
 	float GetMaxHealthBonus() const;
+	/**
+	 * Sum of the equipped items' PhyDef (DT_Item column 46, LXJ-664 reader-aligned).
+	 * The prototype slice has no defense/mitigation consumer yet, so this is the authoritative
+	 * total only; it is not pushed into any component.
+	 */
+	float GetDefenseBonus() const;
 
 	/** Who receives the equipment bonuses (the player character wires these up in its constructor). */
 	void SetStatTargets(ULXJHealthComponent* InHealth, ULXJCombatComponent* InCombat);

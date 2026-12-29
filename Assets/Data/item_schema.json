@@ -1,4 +1,60 @@
 {
+ "aligned_columns": {
+  "CriticalPercent": {
+   "column": 37,
+   "max": 535,
+   "min": 0,
+   "nonzero_rows": 3162
+  },
+  "Life": {
+   "column": 13,
+   "max": 2500000,
+   "min": 0,
+   "nonzero_rows": 3574
+  },
+  "MeleeAttackMax": {
+   "column": 34,
+   "max": 5329,
+   "min": 0,
+   "nonzero_rows": 4814
+  },
+  "MeleeAttackMin": {
+   "column": 33,
+   "max": 3859,
+   "min": 0,
+   "nonzero_rows": 5035
+  },
+  "NaeRyuk": {
+   "column": 15,
+   "max": 5567,
+   "min": 0,
+   "nonzero_rows": 1677
+  },
+  "PhyDef": {
+   "column": 46,
+   "max": 7614,
+   "min": 0,
+   "nonzero_rows": 3711
+  },
+  "RangeAttackMax": {
+   "column": 36,
+   "max": 4017,
+   "min": 0,
+   "nonzero_rows": 3432
+  },
+  "RangeAttackMin": {
+   "column": 35,
+   "max": 3563,
+   "min": 0,
+   "nonzero_rows": 3053
+  },
+  "Shield": {
+   "column": 14,
+   "max": 56343,
+   "min": 0,
+   "nonzero_rows": 2466
+  }
+ },
  "asset_path": "/Game/Data/DT_Item",
  "columns": [
   "Name",
@@ -9,15 +65,30 @@
   "LegacyModelIndex",
   "TypeCode",
   "BuyPrice",
-  "SellPrice"
+  "SellPrice",
+  "Life",
+  "Shield",
+  "NaeRyuk",
+  "MeleeAttackMin",
+  "MeleeAttackMax",
+  "RangeAttackMin",
+  "RangeAttackMax",
+  "CriticalPercent",
+  "PhyDef"
  ],
  "csv": "Assets/Data/Item.csv",
- "csv_sha256": "9bfa99c63816ce39aade04c5ed5162081bfa6e48cc5c4ed0b068c6c9b151d4e1",
+ "csv_sha256": "6afebe47e2a410d59da6aeb50ddb3366d659665d2be70d2f591c1f59e1b60f18",
  "fields": {
   "BuyPrice": {
    "column": 5,
    "evidence": "measured",
    "note": "buy price; SellPrice == (BuyPrice + 10) // 20 holds for 15369/18075 rows"
+  },
+  "CriticalPercent": {
+   "column": 37,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8270 pInfo->CriticalPercent = file.GetWord(); CN2025 col37 int 0..535; unit not proven",
+   "type": "int"
   },
   "DisplayName": {
    "column": 1,
@@ -34,20 +105,68 @@
    "evidence": "measured",
    "note": "legacy model index column; kept for audit, not used at runtime"
   },
+  "Life": {
+   "column": 13,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8246 pInfo->Life = file.GetDword(); CN2025 col13 int 0..2500000",
+   "type": "int"
+  },
+  "MeleeAttackMax": {
+   "column": 34,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8267 pInfo->MeleeAttackMax = file.GetWord(); CN2025 col34 int 0..5329",
+   "type": "int"
+  },
+  "MeleeAttackMin": {
+   "column": 33,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8266 pInfo->MeleeAttackMin = file.GetWord(); CN2025 col33 int 0..3859",
+   "type": "int"
+  },
   "ModelIndex": {
    "column": 32,
    "evidence": "measured",
    "note": "0..854 index into Client/ModList_M.bin / ModList_W.bin"
+  },
+  "NaeRyuk": {
+   "column": 15,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8248 pInfo->NaeRyuk = file.GetWord(); CN2025 col15 int 0..5567",
+   "type": "int"
   },
   "Part3DType": {
    "column": 30,
    "evidence": "measured",
    "note": "part type: 1 weapon, 2 cloth, 3 shoes, 10 consumable (sampled); full histogram recorded"
   },
+  "PhyDef": {
+   "column": 46,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8276 pInfo->PhyDef = file.GetWord() (reader position 43; CN2025 col46 = +3 offset); CN2025 col46 int 0..7614",
+   "type": "int"
+  },
+  "RangeAttackMax": {
+   "column": 36,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8269 pInfo->RangeAttackMax = file.GetWord(); CN2025 col36 int 0..4017",
+   "type": "int"
+  },
+  "RangeAttackMin": {
+   "column": 35,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8268 pInfo->RangeAttackMin = file.GetWord(); CN2025 col35 int 0..3563",
+   "type": "int"
+  },
   "SellPrice": {
    "column": 6,
    "evidence": "measured",
    "note": "sell price paired with BuyPrice"
+  },
+  "Shield": {
+   "column": 14,
+   "evidence": "reader_order",
+   "note": "reader_order: LoadItemList:8247 pInfo->Shield = file.GetDword(); CN2025 col14 int 0..56343",
+   "type": "int"
   },
   "TypeCode": {
    "column": 4,
@@ -92,9 +211,15 @@
   "source_sha256": "eafc0e88153510d1365bd4d95936a41d7af8fc470b855717cadede7e7d458534",
   "version_base": 20230131
  },
+ "reader_alignment": {
+  "evidence": "reader_order",
+  "note": "the CN2025 client consumption path is NOT verified; source columns 38..40 and 47..60 stay uninterpreted and are NOT in the CSV; legacy LXJ-608 CSV names stay frozen: by reader order Part3DType(col30) is EquipKind, LegacyModelIndex(col3) is Image2DNum, TypeCode(col4) is ItemKind",
+  "reference": "Saved/scratch/character_core_audit/ItemManager.cpp.utf8.txt:8233-8295 (CItemManager::LoadItemList)",
+  "rule": "columns 0..37 follow the reference reader field order 1:1; the CN2025 table has 3 extra integer columns at 38..40 before the 5 AttrAttack floats at 41..45, so reader fields after CriticalPercent are CN2025 column + 3 (PhyDef reader position 43 -> source column 46)"
+ },
  "rows": 18075,
  "schema_version": 1,
- "scope": "item catalog from the fixed CN2025 client (LXJ-608)",
+ "scope": "item catalog from the fixed CN2025 client (LXJ-608; LXJ-664 reader-aligned columns)",
  "source_columns": 61,
  "uninterpreted_columns": [
   2,
@@ -104,9 +229,6 @@
   10,
   11,
   12,
-  13,
-  14,
-  15,
   16,
   17,
   18,
@@ -122,11 +244,6 @@
   28,
   29,
   31,
-  33,
-  34,
-  35,
-  36,
-  37,
   38,
   39,
   40,
@@ -135,7 +252,6 @@
   43,
   44,
   45,
-  46,
   47,
   48,
   49,

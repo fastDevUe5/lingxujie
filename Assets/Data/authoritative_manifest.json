@@ -1428,13 +1428,22 @@
    "LegacyModelIndex",
    "TypeCode",
    "BuyPrice",
-   "SellPrice"
+   "SellPrice",
+   "Life",
+   "Shield",
+   "NaeRyuk",
+   "MeleeAttackMin",
+   "MeleeAttackMax",
+   "RangeAttackMin",
+   "RangeAttackMax",
+   "CriticalPercent",
+   "PhyDef"
   ],
   "csv": "Assets/Data/Item.csv",
-  "csv_sha256": "9bfa99c63816ce39aade04c5ed5162081bfa6e48cc5c4ed0b068c6c9b151d4e1",
+  "csv_sha256": "6afebe47e2a410d59da6aeb50ddb3366d659665d2be70d2f591c1f59e1b60f18",
   "item_id_max": 65334,
   "item_id_min": 8000,
-  "note": "DisplayName/Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice are the client's literal ItemList columns 1/30/32/3/4/5/6; other columns and the suspected stat columns (13/14/15/33/34/46) are NOT interpreted.",
+  "note": "DisplayName/Part3DType/ModelIndex/LegacyModelIndex/TypeCode/BuyPrice/SellPrice are the client's literal ItemList columns 1/30/32/3/4/5/6 (LXJ-608 names stay frozen); LXJ-664 appends Life/Shield/NaeRyuk (13/14/15), the four attack columns + CriticalPercent (33..37) and PhyDef (46) aligned by reader order (evidence reader_order). Columns 38..40 and 47..60 stay uninterpreted.",
   "provenance": {
    "decoded_bytes": 2972863,
    "decoded_sha256": "6bafa169963cbd9ed8aa272f37f69772fb310612b73b7148b9e9b7c1b1e87285",
@@ -1445,7 +1454,7 @@
   },
   "rows": 18075,
   "schema": "Assets/Data/item_schema.json",
-  "schema_sha256": "feafe311ee9d2da7a343de7881c4c32cf24f457ee29e498d7b94c6ee65b0310a"
+  "schema_sha256": "565a841e5a7175f354a7e48d897a37ff382e662c5afaa6f0ef0f52bb9abde1b4"
  },
  "job_skill": {
   "all_zero_fields": [
