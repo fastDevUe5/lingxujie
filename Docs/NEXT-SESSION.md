@@ -20777,3 +20777,36 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 盲区：`TitanMixList.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；列语义/单位/运行期机制全部 `not_interpreted`；40 个完全重复行组（128 行，最大 6 次）说明 EntryId 只是源行序号；cols21-26 恒空只在 schema 记录；未接任何玩法/泰坦/制造/背包/掉落/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 下一步（候选）：`ItemMixList.bin`（65312×28）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。
+
+## 686. LXJ-644 完成：ItemMixList.bin → DT_ItemMixList（65312 行 × 30 列；测试 99/99）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十八张权威表 `client/Resource/ItemMixList.bin`（CMHFile base `20230131`，aes-256-ecb-zero-key，源 6143086 B → 解码 6143069 B，严格 CP949 重编码相等；源 sha256 `2e3e21a57c4dbb2ceae464d55c8d2543cb22537f0cf41594e91f2e854a5c1ae4`，解码 sha256 `7e035f3db86bfeb5a1140830e1b37d88939cacc3b31ad1ac19273581b5628857`）→ `/Game/Data/DT_ItemMixList`（65312 行 × 30 CSV 列）：
+  - 65312 行 × 28 token（tab 分隔），CRLF × 65311 无尾换行，无表头/空行/注释；空整数归一为 0、空名称归一为 `""`。
+  - 列事实：col0 BaseItemId 13752 不同（8000..64358，非单调，下降 679 次）、col1 Flag1 `{0:1127,1:64185}`、col2 BaseItemName 13744 不同、col3 BaseCount `{1:1080,2:954,3:2640,4:12544,5:14440,6:24120,7:7504,8:224,9:45,10:1310,11:11,12:84,13:338,18:18}`、col4 ResultItemId 13455 不同、col5 ResultItemName 13451 不同、col6 ResultCount `{1:53406,2:11906}`、col7 Value7 624 值 0..450000000（0:991）、col8 Value8 `{5000:23856,6000:50,7000:340,8000:260,9000:20,10000:40786}`、col9 MaterialCount `{0:904,1:51860,2:12227,3:268,4:36,6:17}`（无 5）。
+  - 6 组材料槽 (id,name,qty) 非空 64408/12548/321/53/17/17（distinct id 11693/80/31/17/8/5，distinct name 11692/80/31/17/8/5，distinct qty 38/31/29/15/9/9）；col9 == 非空槽数 65312/65312，无半空槽；8 组 id↔name 0 mismatch；整行 0 重复。
+  - 行名 = 十进制 `EntryId` 1..65312（源行号，不是业务主键）；5 个锚点行 `1`/`11884`/`63430`/`63466`/`65312`。
+  - 交叉/消费方：client + `.scratch/lunaref_utf8` 5139 文件 / 628,370,016 B 扫描 `ItemMixList`/`ItemMix`/`itemmix`/`ITEMMIX` **0 命中**；8 个 id 列 distinct 100% 命中 `ItemList.bin`（BaseItemId 13752/13752、ResultItemId 13455/13455、材料槽 11693/11693、80/80、31/31、17/17、8/8、5/5）；源名韩文与 Item.csv 中文 DisplayName 仅 2 行相同；列语义全部 `not_interpreted`。
+  - `Tools/authoritative_tables.py` 新增 `ITEM_MIX_*` 常量 + `load_item_mix_list` + `render_item_mix_list_csv/schema`，接入 `render_manifest`/`build_outputs`/`status_line`（`item_mix_list_rows=65312`）/`check_outputs`/`import_item_mix_list_table`/`main`；CSV `Assets/Data/ItemMixList.csv` 8338731 B sha256 `8ad62d1646c6fc4e04f8b144657324c1e2ded25c290cc8642b67b90049a01d7a`、schema `Assets/Data/item_mix_list_schema.json` 16921 B sha256 `07d5f32cc5536f18fc8453fb9f25e2bf65cadcdaccdeb971aecd37d2a4c92658`、manifest 71899 B sha256 `069695101793c680cc3b74e4df3eb007b5f64aab9cea15af0b319982b803712c`；`Content/Data/DT_ItemMixList.uasset` 59957173 B sha256 `a1991ab68492f66acbb39e2a9f4cd7602f93b53ce3e60d34b6af528f6b58041a`（Content 不入 git）。
+  - C++：`Source/LingXuJie/LXJItemMixListTable.h`（`FLXJItemMixListRow : FTableRowBase`，29 字段，CSV 30 列含 Name 行名）、`LXJItemMixList.h/.cpp`（`LXJItemMixLists::All()` 65312 条按 EntryId 升序、`FindByEntryId(int32)`）、`Private/Tests/LXJItemMixListTests.cpp`（`LingXuJie.ItemMixList.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十八张**（头句/复现检查行/导入行/测试 99/产物/表格行/覆盖 (LXJ-644) 与盲区 (170)–(174)）；报告 `Docs/reports/LXJ-644-item-mix-list.md`；卡 `Docs/tasks/LXJ-644-item-mix-list.md`（`done`）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `ItemMixList : 65312 rows, EntryId 1..65312, material slots 64408/12548/321/53/17/17, ItemList hits base 13752/13752 result 13455/13455 slots 11693/11693 80/80 31/31 17/17 8/8 5/5`；PASS 行末尾 `titan_mix_list_rows=1404 item_mix_list_rows=65312`（`files=110 decoded=75 blocked=35`）。
+- 08:18 `py Tools/editor_restart.py --action close --reason "LXJ-644 class layout: new FLXJItemMixListRow USTRUCT for DT_ItemMixList"` → `bash Tools/build_all.sh --skip-level` 08:19:09 **Result: Succeeded**（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 08:19:34 MCP listening → `Tools\SetupLayout.ps1` layout applied → `bash Tools/uepy.sh Tools/authoritative_tables.py` **38/38 表 PASS**，含 `table=/Game/Data/DT_ItemMixList rows=65312`。
+- `bash Tools/run_tests.sh` → **completed=99 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.ItemMixList.Table` / `.Reader` 均 `Result={Success}`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0) RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- `ITEM_MIX_ANCHORS` 首版前两个锚点写成 32 元素（应为 29 = EntryId + 28 token，6 组材料槽），`load_item_mix_list` 的锚点校验直接报差异，已修正为正确长度并 `--check` 通过。
+- 生成的 C++ 首版 `FString X = ;` 触发 C2760/C2059，改为无初始化器；测试里 `FString::Printf(TEXT("row 1 Field"), *RowName)` 无格式占位符触发 UE C7595 即时格式串检查，改为纯字面量；修复后 `build_all.sh --skip-level` Succeeded。
+- 引擎核实：空 FString 列 65312 行全部导入成功（`DataTableCSV.cpp:249-254` 语义 + `StrProperty.cpp.inl` ImportText 空串返回空 FString）。
+
+### 盲区与下一步
+
+- 盲区：`ItemMixList.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；列语义/单位/运行期机制全部 `not_interpreted`；`EntryId` 只是源行序号（col0 非单调）；未接任何玩法/制造/背包/掉落/经济/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 下一步（候选）：`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。
