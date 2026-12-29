@@ -1,0 +1,386 @@
+{
+ "anchor_row_names": [
+  "1",
+  "1113",
+  "1131",
+  "1404"
+ ],
+ "anchor_rows": {
+  "1": {
+   "BaseCount": 5,
+   "BaseItemId": 41000,
+   "BaseItemName": "[\ud0c0\uc774\ud0c4]\ucbd4\ubc14\uc774^s\ud578\ub354",
+   "EntryId": 1,
+   "Material1Id": 64160,
+   "Material1Name": "[\ud0c0\uc774\ud0c4]\ubc31\uae08\uc758^s\uc815\uc218",
+   "Material1Qty": 2,
+   "Material2Id": 50200,
+   "Material2Name": "\uac15\ucca0",
+   "Material2Qty": 1,
+   "Material3Id": 64415,
+   "Material3Name": "[\ud0c0\uc774\ud0c4]\uc601\ud63c\uc758\uac00\ub8e8",
+   "Material3Qty": 1,
+   "Material4Id": 0,
+   "Material4Name": "",
+   "Material4Qty": 0,
+   "MaterialCount": 3,
+   "Name": "1",
+   "ResultCount": 5,
+   "ResultItemId": 41001,
+   "ResultItemName": "[\ud0c0\uc774\ud0c4]\ucbd4\ubc14\uc774^s\ud578\ub354+1",
+   "Value6": 5000,
+   "Value7": 2089
+  },
+  "1113": {
+   "BaseCount": 6,
+   "BaseItemId": 64312,
+   "BaseItemName": "[\ud0c0\uc774\ud0c4]C3\uae09^s\ubb34\uae30^s\uc124\uacc4\ub3c4",
+   "EntryId": 1113,
+   "Material1Id": 64160,
+   "Material1Name": "[\ud0c0\uc774\ud0c4]\ubc31\uae08\uc758^s\uc815\uc218",
+   "Material1Qty": 2,
+   "Material2Id": 50200,
+   "Material2Name": "\uac15\ucca0",
+   "Material2Qty": 2,
+   "Material3Id": 50000,
+   "Material3Name": "\ud604\uc625",
+   "Material3Qty": 3,
+   "Material4Id": 64414,
+   "Material4Name": "[\ud0c0\uc774\ud0c4]\uc601\ud63c\uacb0\uc815",
+   "Material4Qty": 1,
+   "MaterialCount": 4,
+   "Name": "1113",
+   "ResultCount": 5,
+   "ResultItemId": 41000,
+   "ResultItemName": "[\ud0c0\uc774\ud0c4]\ucbd4\ubc14\uc774^s\ud578\ub354",
+   "Value6": 10000,
+   "Value7": 10000
+  },
+  "1131": {
+   "BaseCount": 6,
+   "BaseItemId": 64322,
+   "BaseItemName": "[\ud0c0\uc774\ud0c4]B3\uae09^s\ubb34\uae30^s\uc124\uacc4\ub3c4",
+   "EntryId": 1131,
+   "Material1Id": 64414,
+   "Material1Name": "[\ud0c0\uc774\ud0c4]\uc601\ud63c\uacb0\uc815",
+   "Material1Qty": 1,
+   "Material2Id": 0,
+   "Material2Name": "",
+   "Material2Qty": 0,
+   "Material3Id": 0,
+   "Material3Name": "",
+   "Material3Qty": 0,
+   "Material4Id": 0,
+   "Material4Name": "",
+   "Material4Qty": 0,
+   "MaterialCount": 1,
+   "Name": "1131",
+   "ResultCount": 5,
+   "ResultItemId": 64414,
+   "ResultItemName": "[\ud0c0\uc774\ud0c4]\uc601\ud63c\uacb0\uc815",
+   "Value6": 0,
+   "Value7": 0
+  },
+  "1404": {
+   "BaseCount": 1,
+   "BaseItemId": 64159,
+   "BaseItemName": "[\ud0c0\uc774\ud0c4]\uac00\uc774\uc544^s\ub808\uadf8^s\uc124\uacc4\ub3c4",
+   "EntryId": 1404,
+   "Material1Id": 64179,
+   "Material1Name": "[\ud0c0\uc774\ud0c4]\ucd5c\uc0c1\uae09\uac15\ud654^s\ub1cc\uc815\uc11d\uc758^s\uc815\uc218",
+   "Material1Qty": 2,
+   "Material2Id": 50107,
+   "Material2Name": "\ud751\ub2e8\ubaa9",
+   "Material2Qty": 6,
+   "Material3Id": 64416,
+   "Material3Name": "[\ud0c0\uc774\ud0c4]\uc6a9\ub9e4\uc81c",
+   "Material3Qty": 5,
+   "Material4Id": 0,
+   "Material4Name": "",
+   "Material4Qty": 0,
+   "MaterialCount": 3,
+   "Name": "1404",
+   "ResultCount": 5,
+   "ResultItemId": 64079,
+   "ResultItemName": "[\ud0c0\uc774\ud0c4]\uac00\uc774\uc544^s\ub808\uadf8",
+   "Value6": 10000,
+   "Value7": 10000
+  }
+ },
+ "asset_path": "/Game/Data/DT_TitanMixList",
+ "base_count_histogram": {
+  "1": 596,
+  "12": 48,
+  "2": 62,
+  "4": 128,
+  "5": 480,
+  "6": 90
+ },
+ "base_ids_distinct": 774,
+ "base_names_distinct": 762,
+ "candidate_columns": {
+  "BaseItemId / BaseItemName / BaseCount": "candidate base item id, Korean name and quantity; 774 distinct ids (135/774 exist in ItemList) and 762 distinct names; the exact meaning of the base/result columns is NOT proven; NOT interpreted",
+  "MaterialCount / Material1Id..Material4Qty": "candidate material slots: MaterialCount equals the number of non-empty (id, name, qty) triples on all 1404 rows; slot 1 is filled on 1404 rows, slot 2/3 on 1276 rows, slot 4 on 72 rows; an empty triple is normalized to 0/''/0; NOT interpreted",
+  "ResultItemId / ResultItemName / ResultCount": "candidate result item id, Korean name and quantity; 881 distinct ids (80/881 exist in ItemList), ResultCount is literal 5 on all 1404 rows; NOT interpreted",
+  "Value6 / Value7": "candidate numeric columns; Value6 has 5 values 0..22050 and Value7 has 42 values 0..10000; nothing in the source names them; NOT interpreted"
+ },
+ "columns": 23,
+ "cross_reference": {
+  "base_item_ids_hits": "135/774",
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "material_1_ids_hits": "20/21",
+  "material_2_ids_hits": "19/19",
+  "material_3_ids_hits": "8/10",
+  "material_4_ids_hits": "0/2",
+  "note": "ItemList.bin distinct-id hits: BaseItemId 135/774, ResultItemId 80/881, Material1Id 20/21 (64414 absent), Material2Id 19/19, Material3Id 8/10 (64415 and 64416 absent), Material4Id 0/2. Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents <= 8 MiB) for TitanMixList / TitanMix / titanmix / TITANMIX returned 0 hits; the UI text TITANMIX_DLG names a titan-mix window but gives no field semantics; no consumer was found.",
+  "result_item_ids_hits": "80/881",
+  "xref_hits": 0
+ },
+ "csv": "Assets/Data/TitanMixList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "BaseItemId",
+  "BaseItemName",
+  "BaseCount",
+  "ResultItemId",
+  "ResultItemName",
+  "ResultCount",
+  "Value6",
+  "Value7",
+  "MaterialCount",
+  "Material1Id",
+  "Material1Name",
+  "Material1Qty",
+  "Material2Id",
+  "Material2Name",
+  "Material2Qty",
+  "Material3Id",
+  "Material3Name",
+  "Material3Qty",
+  "Material4Id",
+  "Material4Name",
+  "Material4Qty"
+ ],
+ "csv_sha256": "34552ba75de034ef191ad77e7b361f03b7ddcb76bdd1b9f54cc34a66639082b9",
+ "duplicate_groups": 40,
+ "duplicate_max": 6,
+ "duplicate_rows": 128,
+ "emitted_source_columns": 21,
+ "empty_integer_normalized_to": 0,
+ "empty_name_normalized_to": "",
+ "fields": {
+  "BaseCount": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "6 values {1:596, 2:62, 4:128, 5:480, 6:90, 12:48}; candidate quantity, NOT interpreted"
+  },
+  "BaseItemId": {
+   "column": "column 0",
+   "evidence": "measured",
+   "note": "774 distinct ids 41000..64361, non-monotonic (774 runs); 135/774 distinct ids exist in ItemList.bin; candidate reference, NOT interpreted"
+  },
+  "BaseItemName": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 762 distinct values; all 774 distinct BaseItemId values map to one name each; candidate name, NOT interpreted"
+  },
+  "EntryId": {
+   "column": "1-based source line ordinal (row name)",
+   "evidence": "measured",
+   "note": "decimal 1..1404 contiguous; the source has no key column and there are 40 exact duplicate groups (128 rows, max 6), so EntryId is the row ordinal and not a business key"
+  },
+  "Material1Id": {
+   "column": "column 9",
+   "evidence": "measured",
+   "note": "non-empty on all 1404 rows (21 distinct ids); 20/21 distinct ids exist in ItemList.bin; candidate material id, NOT interpreted"
+  },
+  "Material1Name": {
+   "column": "column 10",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 21 distinct values; all 21 ids map to one name each; empty on 0 rows; candidate name, NOT interpreted"
+  },
+  "Material1Qty": {
+   "column": "column 11",
+   "evidence": "measured",
+   "note": "non-empty on all 1404 rows; values {1:156, 2:416, 3:40, 4:336, 6:328, 8:128}; candidate material quantity, NOT interpreted"
+  },
+  "Material2Id": {
+   "column": "column 12",
+   "evidence": "measured",
+   "note": "non-empty on 1276 rows (19 distinct ids); 19/19 distinct ids exist in ItemList.bin; empty on the 128 one-material rows; candidate, NOT interpreted"
+  },
+  "Material2Name": {
+   "column": "column 13",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 19 distinct values; all 19 ids map to one name each; empty on 128 rows; normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material2Qty": {
+   "column": "column 14",
+   "evidence": "measured",
+   "note": "non-empty on 1276 rows; values {1:72, 2:88, 3:128, 4:56, 5:276, 6:16, 10:256, 15:256, 20:128}; empty on 128 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material3Id": {
+   "column": "column 15",
+   "evidence": "measured",
+   "note": "non-empty on 1276 rows (10 distinct ids); 8/10 distinct ids exist in ItemList.bin (64415 and 64416 are absent); empty on the 128 one-material rows; candidate, NOT interpreted"
+  },
+  "Material3Name": {
+   "column": "column 16",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 10 distinct values; all 10 ids map to one name each; empty on 128 rows; normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material3Qty": {
+   "column": "column 17",
+   "evidence": "measured",
+   "note": "non-empty on 1276 rows; values {1:336, 2:352, 3:424, 4:148, 5:16}; empty on 128 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material4Id": {
+   "column": "column 18",
+   "evidence": "measured",
+   "note": "non-empty on 72 rows (2 distinct ids 64414/64416); 0/2 distinct ids exist in ItemList.bin; empty on 1332 rows; candidate, NOT interpreted"
+  },
+  "Material4Name": {
+   "column": "column 19",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 2 distinct values; all 2 ids map to one name each; empty on 1332 rows; normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material4Qty": {
+   "column": "column 20",
+   "evidence": "measured",
+   "note": "non-empty on 72 rows; values {1:32, 2:32, 3:8}; empty on 1332 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "MaterialCount": {
+   "column": "column 8",
+   "evidence": "measured",
+   "note": "3 values {1:128, 3:1204, 4:72}; equals the number of non-empty material triples on all 1404 rows; candidate count, NOT interpreted"
+  },
+  "Name": {
+   "column": "CSV key (decimal EntryId; not a source column)",
+   "evidence": "derived",
+   "note": "string form of EntryId, 1..1404, unique; every row name equals its EntryId"
+  },
+  "ResultCount": {
+   "column": "column 5",
+   "evidence": "measured",
+   "note": "literal 5 on all 1404 rows; candidate quantity, NOT interpreted"
+  },
+  "ResultItemId": {
+   "column": "column 3",
+   "evidence": "measured",
+   "note": "881 distinct ids 41000..64414; 80/881 distinct ids exist in ItemList.bin; candidate result, NOT interpreted"
+  },
+  "ResultItemName": {
+   "column": "column 4",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 881 distinct values; all 881 distinct ResultItemId values map to one name each; candidate name, NOT interpreted"
+  },
+  "Value6": {
+   "column": "column 6",
+   "evidence": "measured",
+   "note": "5 values {0:128, 5000:200, 10000:676, 10500:200, 22050:200}; candidate integer, NOT interpreted"
+  },
+  "Value7": {
+   "column": "column 7",
+   "evidence": "measured",
+   "note": "42 distinct values 0..10000; candidate integer, NOT interpreted"
+  }
+ },
+ "material_count_histogram": {
+  "1": 128,
+  "3": 1204,
+  "4": 72
+ },
+ "material_ids_distinct": 50,
+ "material_slot_distinct_ids": [
+  21,
+  19,
+  10,
+  2
+ ],
+ "material_slot_nonempty": [
+  1404,
+  1276,
+  1276,
+  72
+ ],
+ "not_interpreted": [
+  "the runtime meaning of BaseItemId / BaseItemName / BaseCount / ResultItemId / ResultItemName / ResultCount / Value6 / Value7 / MaterialCount / Material1Id..Material4Qty is not stated in the source; only the literal tokens and the measured relations are recorded",
+  "no decompiled consumer reads TitanMixList.bin (text scan of client + .scratch/lunaref_utf8: 5139 files, 628370016 B, contents <= 8 MiB, terms TitanMixList / TitanMix / titanmix / TITANMIX = 0 hits); the UI text TITANMIX_DLG names a titan-mix window but gives no field semantics; the table is not consumed by gameplay",
+  "the file has 40 exact duplicate row groups (128 rows, max 6) and no unique key; EntryId is the source row ordinal, not a business key",
+  "columns 21..26 are empty on all 1404 rows and are only recorded in source_columns"
+ ],
+ "note": "TitanMixList.bin is a CMHFile version_base 20040308 record decoded with mode simple (235981 B -> 235967 B, strict CP949): 1404 CRLF lines x 27 tab tokens with no trailing newline, no header, comment or blank line. Columns 0..20 are emitted: the CSV has 23 columns (Name and EntryId plus the 21 source tokens); columns 21..26 are empty on all 1404 rows and are not emitted. An empty material triple (id, name, qty all empty) is normalized to 0, '', 0; an empty integer cell is normalized to 0 and an empty name to ''. EntryId = 1-based source line ordinal 1..1404; the file has 40 exact duplicate row groups (128 rows, max 6) and no unique key. Column names are candidate labels; the runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "columns_per_line": 27,
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 235967,
+  "decoded_sha256": "e50b71a6cd3368df041b641170d0dc866f810d896bb71d0781f98babee906886",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "row_name": "decimal EntryId (1-based source line ordinal)",
+  "source": "Resource/TitanMixList.bin",
+  "source_lines": 1404,
+  "source_sha256": "d496fec7e52ebcf43180915df44cd55122a3b842e4c569b2f2962399839b9a65",
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "result_ids_distinct": 881,
+ "result_names_distinct": 881,
+ "row_name": "decimal EntryId (1-based source line ordinal)",
+ "rows": 1404,
+ "schema_version": 1,
+ "scope": "titan mix list rows from the fixed CN2025 client (LXJ-643)",
+ "source_columns": 27,
+ "source_format": {
+  "columns_per_line": 27,
+  "decode_mode": "simple",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 1404,
+ "trailing_empty_source_columns": [
+  21,
+  22,
+  23,
+  24,
+  25,
+  26
+ ],
+ "uninterpreted_columns": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "value6_histogram": {
+  "0": 128,
+  "10000": 676,
+  "10500": 200,
+  "22050": 200,
+  "5000": 200
+ },
+ "value7_distinct": 42
+}

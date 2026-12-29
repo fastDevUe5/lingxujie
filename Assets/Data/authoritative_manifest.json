@@ -1203,7 +1203,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -2110,6 +2110,64 @@
   "schema": "Assets/Data/titan_list_schema.json",
   "schema_sha256": "86b9d824d176d400313fd950e536415b46f1296858399d121b5633f59cdf3cdd",
   "source_columns": 97
+ },
+ "titan_mix_list": {
+  "asset_path": "/Game/Data/DT_TitanMixList",
+  "candidate_columns": [
+   "BaseItemId / BaseItemName / BaseCount",
+   "ResultItemId / ResultItemName / ResultCount",
+   "Value6 / Value7",
+   "MaterialCount / Material1Id..Material4Qty"
+  ],
+  "columns": [
+   "Name",
+   "EntryId",
+   "BaseItemId",
+   "BaseItemName",
+   "BaseCount",
+   "ResultItemId",
+   "ResultItemName",
+   "ResultCount",
+   "Value6",
+   "Value7",
+   "MaterialCount",
+   "Material1Id",
+   "Material1Name",
+   "Material1Qty",
+   "Material2Id",
+   "Material2Name",
+   "Material2Qty",
+   "Material3Id",
+   "Material3Name",
+   "Material3Qty",
+   "Material4Id",
+   "Material4Name",
+   "Material4Qty"
+  ],
+  "csv": "Assets/Data/TitanMixList.csv",
+  "csv_sha256": "34552ba75de034ef191ad77e7b361f03b7ddcb76bdd1b9f54cc34a66639082b9",
+  "emitted_source_columns": 21,
+  "note": "Name + EntryId + the 21 source tokens of TitanMixList.bin (simple decode, 235981 B -> 235967 B, strict CP949, 1404 CRLF lines x 27 tab tokens with no trailing newline, no header/comment/blank line, columns 21..26 empty on all rows). Row name = decimal EntryId 1..1404 (the 1-based source line ordinal); the file has 40 exact duplicate row groups (128 rows, max 6) and no unique key. Empty material triples are normalized to 0, '', 0. The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "columns_per_line": 27,
+   "cp949_reencode_identical": true,
+   "decoded_bytes": 235967,
+   "decoded_sha256": "e50b71a6cd3368df041b641170d0dc866f810d896bb71d0781f98babee906886",
+   "encoding": "cp949",
+   "field_separator": "tab",
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "row_name": "decimal EntryId (1-based source line ordinal)",
+   "source": "Resource/TitanMixList.bin",
+   "source_lines": 1404,
+   "source_sha256": "d496fec7e52ebcf43180915df44cd55122a3b842e4c569b2f2962399839b9a65",
+   "trailing_newline": false,
+   "version_base": 20040308
+  },
+  "rows": 1404,
+  "schema": "Assets/Data/titan_mix_list_schema.json",
+  "schema_sha256": "e79271bbb08a1914cb342d956a7498ae6ceeb8197b3c76a085217a559ee0af1b",
+  "source_columns": 27
  },
  "titan_parts_kind": {
   "asset_path": "/Game/Data/DT_TitanPartsKind",
