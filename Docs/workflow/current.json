@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "verification: Shipping re-cooked after LXJ-666 combat formula (Source/LingXuJie/LXJCombatFormula.h/.cpp + 4 damage paths); PACKAGE FRESH by 7.0 min, INTEGRITY ok, VerifyPackage.ps1 exit 0 / screenshot True / alive_after_sequence True, cook BUILD SUCCESSFUL with 0 error lines, screenshot non-black. Next candidates: gameplay_integration combat stats balance/player Accuracy/Avoid/Crit data source (needs owner decision), data_tables ItemList not_interpreted columns.",
+  "status": "in_progress",
+  "phase": "gameplay_integration: LXJ-668 evidence-only investigation of the player Accuracy/Avoid/CriticalRate/CriticalDamage* data source (CN2025 fixed source: install-package manifests, 110 CMHFile tables 75/35, 37 client binaries, CharMake options; reference BASE_STATUS/Dexterity dependency chain). No Source/Content/Config/Tools/Assets changes in this block; report + owner decision options only.",
   "last_completed": {
     "id": "LXJ-667",
     "file": "Docs/tasks/LXJ-667-shipping-refresh.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-667：LXJ-666 修改 Source/ 后重烤 Shipping 并真启动复验。开工前 editor running (pid 13316)，PACKAGE STALE（输入新 16.0 min）；editor_restart --action close 关编辑器；Package.ps1 -Config Shipping exit 0（exe 173,152,768 B 20:50:16，utoc 20:51:18 472382 B），cook BUILD SUCCESSFUL、错误行 0；烤后 PACKAGE FRESH by 7.0 min + INTEGRITY ok；EditorGuard restart + SetupLayout + reset_view 复位；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 退出码 0、screenshot True、alive_after_sequence True、DONE、Pkg_Run.png 非黑（1296x759 2104858 B sha256 f6a1d1f2…6e8b46）。无 Source/Content/Config/Tools/Assets 改动。",
     "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.0 min); INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok); powershell -ExecutionPolicy Bypass -File Tools\\Package.ps1 -Config Shipping -> exit 0, BUILD SUCCESSFUL, AutomationTool exiting with ExitCode=0 (Success), Error/Fatal lines 0; powershell -ExecutionPolicy Bypass -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=13136, W 3s + J 0.4s x2, screenshot True, alive_after_sequence True, exit code 0, DONE; Saved/Screenshots/Pkg_Run.png 1296x759 2104858 B sha256 f6a1d1f22cdd23226e7dd86bcc3c5f7720ec8df6867e9e5fff316531bb6e8b46 non-black; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000 (20:51:40); Tools/SetupLayout.ps1 -> layout applied; Tools/rebuild_in_editor reset_view.py -> VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2; Tools/EditorGuard.ps1 -Action check -> CHECK: healthy; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-668",
+    "file": "Docs/tasks/LXJ-668-player-stats-source.md",
+    "objective": "取证 CN2025 固定源是否存在玩家命中/闪避/暴击率/暴击伤害输入（Accuracy/Avoid/CriticalRate/CriticalDamageRate/Plus）的数据源：核对参考 BASE_STATUS/Dexterity 依赖链，在 5031 散件、17752 PAK 记录、110 CMHFile 表（75/35）、37 个客户端二进制里检索并产出证据报告与 owner 决策选项；不改代码/数据、不重建关卡。"
+  },
   "next_candidates": [
     {
       "scope": "gameplay_integration",
