@@ -1,6 +1,6 @@
 # 任务卡：LXJ-670（research_recon）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`research_recon`；基线提交：`f65f9a62`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -70,5 +70,7 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 待完成。
+- 提交：`62d93004`（报告）；验收：PASS — `CHX: samples=5 ascii=5 parse_ok=5 issues_total=0`、`TGA: samples=6 parse_ok=6 size_depth_consistent=6 census_match=6`、`MOD: samples=3 head128=3`、`ANM: samples=3 head128=3`、`PAYLOAD_FILES_WRITTEN: 0`。
+- 只读：0 个载荷文件落盘；研究区 `client/Tools/Reports` 无改动；未运行原程序；`.chx` 确认脚本/配置文本（5/5），`.tga` 6/6 头/尺寸/位深一致。
+- 偏差与风险：`PAYLOAD_FILES_WRITTEN: 0` 为脚本自检声明，另用源码两次 `write_text`、scratch 文件清单与研究区 git status 复核；`.mod/.anm` 仅首 128B、无格式/语义结论。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 714 节 / `Docs/recon/payload-format-sampling.md`
