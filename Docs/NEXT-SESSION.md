@@ -22500,3 +22500,41 @@ py Tools/preflight.py                # PREFLIGHT: ready
 - 本轮**未运行原客户端、未联网、未运行官方服、未导入/删除任何资产、未改代码/关卡、未运行 A/B/C 验证**；26 项仅是后续证据合同，不能写成已验证结果。
 - 原版资产直接用于原型不等于可公开发行；授权/清理/法律评审仍另办。
 - `current.json` 的 `status=done` 且 `next_task=null`；下一会话需 owner 选定候选卡后再改 `status=ready/in_progress`。
+
+## 740. LXJ-695 完成：原版资产消费端静态语义 C 4 + A 12（2026-12-30）
+
+### 结论
+
+本轮按 owner m00274 的优先级，完成了 C 类 4 条静态数据推断与 A 类 12 条 P0 静态消费端语义分析，并全部落盘；没有继续堆占位几何，没有运行原客户端/官方服、没有联网、没有修改运行时资产。A 类结果为 **10 条 verified、2 条 hypothesis_only（A09、A11）**；C 类为 **4 条 static partial**，未证实部分明确保留为 hypothesis/blocked。B 类 10 条保持 `needs_owner`，未执行。
+
+### C 类静态数据推断
+
+- C01：22,783 个 payload、36,053 条字符串/事件引用、27,715 resolved、8,337 missing（21%）；`boss01.chx` 16 个身份与 `m_donew.chx` 5 个身份的身份闭包已证（verified）。3.map 与 17.map 的候选配对/顺序仍为 partial。
+- C02：头部/槽位结构与地图坐标变换的容差/轴映射是静态部分；UI 布局和宠物运行时挂点 blocked。
+- C03：110 表、137,413 行、1,073 列已解码并回读；字段语义未命名（partial，不进入运行时）。
+- C04：拿到 raw bbox 与相机探索候选；不是运行时 AABB，不能直接命名为角色碰撞体。
+
+### A 类消费端语义
+
+- verified：A01、A02、A03、A04、A05、A06、A07、A08、A10、A12。
+- hypothesis_only：A09（ANM 时钟/优先级）、A11（材质阶段/排序）；不写成已实现规则。
+- 关键结论：动画索引 `0xFFFFFFFF` 是“无动画”而非哨兵指针（A04/A05）；零权重会静默塌缩，必须 fail-closed（A02）；ANM 时钟不是通用 `Tick*速率`（A09/A11）；A12 循环/空间语义已实证，完整事件表仍 blocked（缺 B 类运行时证据）。
+- 关键旧假设纠正：A12 的 0xFFFFFFFF 已改为无动画；FileStorage 与 Renderer 是两阶段查找，先按归一化 basename 查缓存且不做扩展名替换，Renderer 才尝试同 stem `.dds`；同名键后注册覆盖旧值；缺失 `.anm` 被忽略并返回 `0xffffffff`，无回退候选。
+
+### 导入硬约束
+
+原版 `.mod/.anm/.tga/.chx/.bin` 是唯一资产真源，本轮采用“确定性导入 → UE 官方原生资产 → 运行时消费”；不自产替换。禁止在运行时临时解析旧容器、禁止改动固定源文件。C 类表尚未命名，不能作为运行时契约；A09/A11 与 B 类能力不得先行写入消费端。
+
+### 证据与验证
+
+- 证据：`Docs/recon/c-*.json`、`a01..a12.json`、`Docs/recon/a-*.md`；总报告 `Docs/reports/LXJ-695-original-asset-consumer-semantics.md`；任务卡 `Docs/tasks/LXJ-695-original-asset-consumer-semantics.md`。
+- `py Tools/audit_recon_evidence.py` => `RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)`。
+- `py -m py_compile Tools/recon_c_pack.py Tools/audit_recon_evidence.py` => 通过。
+- `py Tools/preflight.py` => `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` => `RESULT: clean`；`bash Tools/log_scan.sh` => `RESULT: 0 problem(s)`。
+- 工作提交：`957a21bf`（27 files, 10789 insertions）。
+
+### 下一步
+
+1. 若 owner 批准进入实现：把本轮已验证的 C/A 规则落入“确定性导入 → UE 原生资产”管线，先做清洁 CHX 角色与 103/17 局部场景样张；C03 未命名字段不得先入运行时，A09/A11 不得先写规则。
+2. B 类 10 条运行时观察保持 `needs_owner`，需 owner 明确允许运行原客户端做行为对照后再开卡。
+3. 方块场景/占位美术退出交付仍是未执行的独立 P0 清理卡；不得让占位成为对外验收画面。

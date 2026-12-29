@@ -3,29 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "replica route reset: original .mod/.anm/.tga/.chx/.bin are the sole asset source; self-made asset replacement route is void for this round; placeholder arena is engineering-only and retired from delivery (P0 cleanup not yet executed); LXJ-694 planning done",
+  "phase": "original-client static consumer semantics: C 4 items and A 12 P0 items delivered; A 10 verified + 2 hypothesis_only; C static partial; B 10 needs_owner; runtime import implementation and placeholder retirement not executed",
   "last_completed": {
-    "id": "LXJ-694",
-    "file": "Docs/tasks/LXJ-694-original-client-replica-route.md",
-    "commit": "0004f287",
-    "summary": "按 owner 2026-12-30 最新口径完成路线纠正与规划：当前 LXJNewClient 方块场景只是工程验证，不是复刻成果；新路线改为用原版文件经确定性导入生成 UE 官方原生资产并由客户端消费，不再自产资产替换，运行时默认不临时解析旧容器。报告给出资产加载/角色/场景/动画/UI/操作/玩法/存档 8 维差距和替换计划，26 条消费端语义缺口逐项列为 A=静态反汇编未加壳 SS3D*ForMuk.dll 族、B=原客户端运行时观察（须另行申请）、C=静态数据推断，并给出最小验证方案与 fail-closed 规则。新增 D32/D33，旧自产原型/管线文档加作废横幅；任务卡与 D32/D33 已提交（0004f287）。本轮未修改运行时代码或资产、未删除方块场景、未运行原客户端、未联网/官方服、未绕反作弊。",
-    "verified": "报告检查：grep 8 个 3.x 维度标题=8；A/B/C 缺口行=26；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0 problem(s)；py Tools/preflight.py => PREFLIGHT: ready（工作提交前）；工作提交 0004f287；前序 LXJ-693 修正单独在 c566052e 提交。"
+    "id": "LXJ-695",
+    "file": "Docs/tasks/LXJ-695-original-asset-consumer-semantics.md",
+    "commit": "957a21bf",
+    "summary": "按 owner m00274 优先级完成 C 类 4 条静态数据推断与 A 类 12 条 P0 反汇编消费端语义，全部写入 Docs/recon/c-*.json、a01..a12.json 与 6 份 a-*.md，并完成总报告 LXJ-695 与证据审计工具。A 类 10 verified（A01-A08、A10、A12）、2 hypothesis_only（A09、A11）；C 类 4 条静态推断交付但保留 partial：C01 8,337 缺失引用与身份闭包已量化，3/17.map 配对与顺序未定；C02 UI/宠物 blocked；C03 110 表可解码但字段未命名；C04 仅 raw bbox/相机候选，非运行时 AABB。关键证据：A02 零权重静默塌缩须 fail-closed；A04/A05 ANM 索引 0xFFFFFFFF 为无动画；A06 FileStorage 仅归一化 basename 查缓存、同名后注册覆盖、缺失 ANM 返回 0xffffffff；A08 Renderer 先试同 stem .dds 再按原扩展名。B 类 10 条保持 needs_owner 未运行；未联网、未运行官方服/原客户端、未绕反作弊、未改运行时代码或资产。",
+    "verified": "py Tools/audit_recon_evidence.py => RESULT: OK (16 files; A verified=10 hypothesis_only=2; C partial=4)；py -m py_compile Tools/recon_c_pack.py Tools/audit_recon_evidence.py 通过；py Tools/preflight.py => PREFLIGHT: ready；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0 problem(s)；git commit 957a21bf (27 files, +10789)；git diff --check 无输出。"
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "new_client_placeholder_retirement",
-      "reason": "P0 第一执行项：按 owner m00178 清理方块场景/占位美术，使其退出交付与常规启动；先清点 /Game/NewClient 与 L_NewClient_Arena 引用，再决定删除/迁为仅自动测试夹具；本轮只规划未执行，需单独开卡以免误删。"
-    },
-    {
-      "scope": "original_asset_consumer_semantics_pack",
-      "reason": "P1 证据包：为首个 clean CHX 角色/怪物 + 103 或 17 图局部场景 + UI 面板建立 A/B/C 语义台账，先做 A01/A02/A04/A05/A06/A07-A11；只读反汇编未加壳 SS3D*ForMuk 模块族或静态数据复算；B 类运行时观察须先向 owner 单独申请，未批不运行。"
-    },
-    {
       "scope": "original_asset_vertical_slice_import",
-      "reason": "P2 后续：原版文件→UE 官方 SkeletalMesh/StaticMesh/AnimSequence/Texture2D/材质资产，做一个 clean 角色样张和 103/17 局部场景样张；依赖 P1 证据，不继续堆方块、不用自产资产替换。"
+      "reason": "C 类与 A 类 P0 静态证据已收口；下一步可由 owner 批准进入实现，把已验证的 C/A 规则落入“确定性导入 → UE 官方原生资产 → 运行时消费”管线。先做清洁 CHX 角色与 103/17 局部场景样张；C03 未命名字段不得先入运行时，A09/A11 未证实规则不得先写。"
+    },
+    {
+      "scope": "new_client_placeholder_retirement",
+      "reason": "LXJ-694 遗留的独立 P0 清理卡尚未执行：方块场景/占位美术须退出交付与常规启动，仅可保留为自动化测试夹具；需单独开卡并先清点 /Game/NewClient 与 L_NewClient_Arena 引用，避免误删。"
+    },
+    {
+      "scope": "original_asset_B_runtime_observation",
+      "reason": "10 条 B 类行为（A09/A11 时钟与材质排序、A12 完整事件表、C01 跨 PAK 重名顺序、C02 运行时 AABB/挂点、C04 角色碰撞等）保持 needs_owner；必须由 owner 单独申请批准运行原客户端做行为对照后才能开卡，未批不运行、不联网、不运行官方服。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "按 owner 2026-12-30 m00178 执行：本轮是原作客户端复刻，直接用原版 .mod/.anm/.tga/.chx/.bin 资产，不再自产资产替换；“先复刻客户端再把它当原型”不是方块占位原型。方块场景只算工程验证，要退出交付（清理为下一张 P0 卡）。A/B/C 消费端语义缺口见 Docs/reports/LXJ-694-original-client-replica-route.md。未明确批准前：不运行原客户端（须单独申请）、不联网/不运行官方服、不绕反作弊、不删除或导入资产、不做 Shipping。"
+  "owner_instruction": "按 owner m00274 执行：先做 C 类 4 条静态推断，再做 A 类 12 条 P0 反汇编，B 类 10 条保持 needs_owner 不执行；只有全部完成或真正 blocked 才停。本轮 C/A 已按优先级交付并落盘；不要停在此前 LXJ-694 的清单阶段，但本轮收尾后按 owner 指令停在全部 C/A 完成处。下一步实现或运行原客户端均需 owner 新指令；不联网、不运行官方服、不绕反作弊、不删/改固定源、不改运行时资产。"
 }
