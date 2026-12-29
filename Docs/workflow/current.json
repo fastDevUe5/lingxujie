@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "verification: Shipping re-cooked after LXJ-664 DT_Item re-import (18075 rows) + equipment stat C++ (attack/health/defense from DT_Item); PACKAGE FRESH by 7.1 min, INTEGRITY ok, VerifyPackage.ps1 exit 0 / screenshot True / alive_after_sequence True, cook BUILD SUCCESSFUL with 0 error lines. 78 authoritative tables wired (75 CMHFile decoded + 3 config files); 35 blocked tables (version_base 15042016 unknown AES key) stay blocked. Next: gameplay_integration combat hit/dodge/crit/damage evidence in [Server]Map/AttackManager.cpp:323-416 and CharacterCalcManager.cpp:398-489.",
+  "status": "in_progress",
+  "phase": "gameplay_integration: LXJ-666 in progress — implement reference AttackManager::PhysicAttack physical hit/dodge/block/crit/defense/level-penalty formula as LXJCombatFormula pure function + wire into player combat, monster melee and projectile damage paths.",
   "last_completed": {
     "id": "LXJ-665",
     "file": "Docs/tasks/LXJ-665-shipping-refresh.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-665：LXJ-664 改了 Source/ 与 Content/Data/DT_Item 后重烤 Shipping 并真启动复验。开工前编辑器未运行（无需关闭），PACKAGE STALE（输入新 65.9 min）；Package.ps1 -Config Shipping exit 0（exe 165.1 MB，utoc 20:28:22），cook BUILD SUCCESSFUL、错误行 0；烤后 PACKAGE FRESH by 7.1 min + INTEGRITY ok；EditorGuard restart + SetupLayout 恢复；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 退出码 0、screenshot True、alive_after_sequence True、Pkg_Run.png 非黑（1296×759 2104439 B sha256 d8aec537…5dfa77）。无 Source/Content/Config/Tools/Assets 改动；新增报告与卡 LXJ-665。",
     "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.1 min); INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok); powershell -ExecutionPolicy Bypass -File Tools\\Package.ps1 -Config Shipping -> exit 0, BUILD SUCCESSFUL, AutomationTool exiting with ExitCode=0 (Success), Error/Fatal lines 0; powershell -ExecutionPolicy Bypass -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=8948, W 3s + J 0.4s x2, screenshot True, alive_after_sequence True, exit code 0, DONE; Saved/Screenshots/Pkg_Run.png 1296x759 2104439 B sha256 d8aec5372ab0ab3f3c31f190d4433b14bad6d9f9a9267765e4448120ef5dfa77 non-black; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000 (20:28:43); Tools/SetupLayout.ps1 -> layout applied; Tools/EditorGuard.ps1 -Action check -> CHECK: healthy; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-666",
+    "file": "Docs/tasks/LXJ-666-combat-formula.md",
+    "objective": "按参考 [Server]Map/AttackManager.cpp:159-437 实现物理命中/闪避/格挡/暴击/防御/等级惩罚/最低 1 结算纯函数并接入玩家与怪物伤害路径，新增 LingXuJie.Combat.Formula 测试"
+  },
   "next_candidates": [
     {
       "scope": "gameplay_integration",
