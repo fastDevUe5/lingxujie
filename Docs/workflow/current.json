@@ -3,23 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod frozen sample export + independent trimesh verification complete; .tga/.anm exports and final verdicts pending; BLK-001/002 remain open and untouched",
+  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod and LXJ-684 .tga frozen sample exports + independent verification complete; .anm export and final verdicts pending; BLK-001/002 remain open and untouched",
   "last_completed": {
-    "id": "LXJ-683",
-    "file": "Docs/tasks/LXJ-683-mod-sample-export.md",
-    "commit": "aa4e0172",
-    "summary": "完成 LXJ-683：只读解析冻结样本 Character.pak#6628:w_face01.mod（7,220 B，SHA-256 a8d7d180...），将派生文本 OBJ/MTL/manifest 导出到 %TEMP%\\lxg-replica-ready\\lxg683（19,678/119/3,417 B，SHA-256 见报告）；原载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。计数 127 顶点 / 202 面（2 面组 16+186）/ 127 UV / 127 法线；canonical 哈希与包围盒记入 Docs/recon/replica-ready-683-mod-export.md。仓库外 trimesh 5.2.6（%TEMP%\\lxg-verify\\site）打开 OBJ 并重算计数/哈希/包围盒/MTL 引用均一致，MOD_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .mod 样本导出文本范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
-    "verified": "Saved\\AgentScratch\\lxj683_export_mod.py exit 0（MOD_SOURCE Character.pak#6628 payload_bytes=7220 payload_sha256=a8d7d180...；OBJ sha 0f117e98...；MTL sha 2d3004b9...；manifest sha c728a714...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj683_verify_mod.py -> MOD_VERIFY: tool=trimesh/5.2.6 numpy/2.3.5；counts vertices=127 faces=202 uvs=127 normals=127 groups=2 (obj_lines)；sha256 obj_match=True mtl_match=True manifest_match=True；hashes_match vertices=True uvs=True normals=True faces=True bounds_match=True；MOD_VERIFY: PASS，exit 0。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 aa4e0172。"
+    "id": "LXJ-684",
+    "file": "Docs/tasks/LXJ-684-tga-sample-export.md",
+    "commit": "5ffd2cc0",
+    "summary": "完成 LXJ-684：只读解析冻结样本 Character.pak#1001:fx02.tga（6,188 B，SHA-256 cfc09830...），用本卡独立 TGA 解析器/PNG 编码器把派生 PNG 与 manifest 导出到 %TEMP%\\lxg-replica-ready\\lxg684（fx02.png 1,840 B SHA-256 3d0800f0...；fx02.manifest.json 1,177 B SHA-256 b4e0490c...）；原 .tga 载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。解码 32x64 单帧 RGBA 8,192 B，RGBA SHA-256 24f5d56f4d72399ae521940be09de10a0df4c58ecb7b387058eabd774692fffc，与冻结 census 一致。独立工具 Pillow 12.3.0 打开导出 PNG（PNG/RGBA/32x64/单帧/verify 通过）并内存解码原 TGA，RGBA 字节完全相同，TGA_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .tga 样本导出范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
+    "verified": "Saved\\AgentScratch\\lxj684_export_tga.py exit 0（TGA_SOURCE Character.pak#1001 payload_bytes=6188 payload_sha256=cfc09830...；TGA_CENSUS container_fields=10 diffs=0 decoded_rgba_match=True；TGA_DECODED width=32 height=64 frames=1 mode=RGBA rgba_sha256=24f5d56f...；PNG sha 3d0800f0...；manifest sha b4e0490c...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj684_verify_tga.py -> tool=Pillow/12.3.0 python=3.12.14；opened format=PNG mode=RGBA size=32x64 frames=1；original_tga_in_memory format=TGA mode=RGB size=32x64；png sha256_match=True bytes_match=True manifest sha256_match=True bytes_match=True；rgba bytes_match=True sha256_match=True original_tga_in_memory_match=True；source sha256_match=True bytes_match=True manifest fields_match=True；TGA_VERIFY: PASS，exit 0。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 5ffd2cc0。"
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "research_recon:tga_sample_export",
-      "reason": "目标第 1 条未完成部分：LXJ-683 仅覆盖 .mod；下一步选 1 个已冻结 .tga 样本做只读解析、临时导出与独立工具（Pillow）核对尺寸/哈希；只读、不批量提取。"
-    },
-    {
       "scope": "research_recon:anm_sample_export",
-      "reason": "目标第 1 条未完成部分：选 1 个已冻结 .anm 样本做只读解析、临时导出与独立工具核对帧数/哈希；只读、不写盘解包原载荷。"
+      "reason": "目标第 1 条未完成部分：.mod（LXJ-683）与 .tga（LXJ-684）已完成；下一步选 1 个已冻结 .anm 样本做只读解析、临时导出与独立工具核对帧数/哈希；只读、不写盘解包原载荷、不批量提取。"
     },
     {
       "scope": "research_recon:final_verdicts",

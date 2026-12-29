@@ -22073,3 +22073,32 @@ py Saved\scratch\lxj676_camera_full_coverage.py
   2. `research_recon:anm_sample_export` —— LXJ-685：选 1 个已冻结 `.anm` 样本，只读解析并导出临时目录（帧/关键帧元数据），用独立工具打开并核对帧数/哈希与报告一致。
   3. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总。
 - **停止条件**：本卡交接完成后停止；不自动进入 `.tga`/`.anm`/批量提取/运行游戏。
+
+## 728. LXJ-684 完成：可验证的复刻就绪 · .tga 冻结样本只读导出与独立 Pillow 验证（TGA_VERIFY: PASS；BLK-001/002 open）
+
+- **目标**：可验证的复刻就绪（只读）。从 `.mod` / `.anm` / `.tga` 各选 1 个已冻结样本，写出只读解析器导出到临时目录，验证导出物能被独立工具打开且尺寸/帧数/哈希与报告一致；对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录与 CHX 88 条声明不一致各给最终定性；`BLK-001`/`BLK-002` 保持 open 不修；每张卡写报告、任务卡、`current.json`、`NEXT-SESSION.md` 后停止，不自动进入批量提取或运行游戏。本块完成目标第 1 条中的 `.tga` 部分（`.mod` 已于 LXJ-683 完成）。
+- **打卡范围**：`LXJ-684`（`.tga` 冻结样本 `Character.pak#1001:fx02.tga`，6,188 B，载荷 SHA-256 `cfc09830f6f3c24a368d93d8534dfe62d65d9d3685d5fa6630d994d19b1321e5`，冻结出处 `Docs/recon/payload-format-sampling.md:131` 及研究区 `Reports/image-census-records.jsonl` 同条）。
+- **做了什么**：
+  - 新增 `Docs/recon/replica-ready-684-tga-export.md`：样本来源、只读解析器（`Saved/AgentScratch/lxj684_export_tga.py`，自带只读 PAK 记录读取 + 独立 TGA 解析 + PNG 编码，不 import 任何研究区解析器/辅助模块）、导出物（PNG / manifest）字节数与 SHA-256、TGA 头/footer、容器对账、解码 RGBA 哈希、Pillow 独立验证命令与期望、实际输出、覆盖与盲区；报告内含机器可读的 `LXJ684-EXPECTED` 期望块。
+  - 新增任务卡 `Docs/tasks/LXJ-684-tga-sample-export.md`（状态 `done`）。
+  - 工作提交 `5ffd2cc0`（仅报告 + 任务卡；`Saved/AgentScratch` 脚本与导出临时目录不入库）。
+- **导出物（临时目录 `C:\Users\tk\AppData\Local\Temp\lxg-replica-ready\lxg684\`）**：
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `fx02.png` | 1,840 | `3d0800f07b627d9a3e5675d76ce22f04a5b48a37c84eb21b34b820a6dbf6b5b8` |
+| `fx02.manifest.json` | 1,177 | `b4e0490caadbc180d297e2e1e30c7e06dcf627aeb3ee5acb7044a4f2d367d7f6` |
+
+  - 样本：`Character.pak#1001:fx02.tga`，`image_type=2`，`width=32`，`height=64`，`depth=24`，`profile=BGR24`，`descriptor=0`（bottom-to-top、left-to-right），`pixel_offset=18`，`pixel_size=6,144`，footer 起点 6,162（26 字节 TGA 2.0 footer，签名 `TRUEVISION-XFILE.\0`，extension/developer offset 均为 0），`trailing_bytes=0`。
+  - 解码：32×64 / 单帧 / RGBA，8,192 B，RGBA SHA-256 `24f5d56f4d72399ae521940be09de10a0df4c58ecb7b387058eabd774692fffc`（与本卡导出前的 census `rgba_sha256`/`pillow_sha256` 一致）。`ORIGINAL_PAYLOAD_FILES_WRITTEN: 0`（原 `.tga` 载荷只读入内存，不写盘）。
+  - 导出 PNG 语义：底部起行 BGR24 翻转为顶部起行 RGB24、A=255；不缩放/裁剪/做色彩管理；PNG 字节哈希依赖本脚本 zlib 参数（level 9、每行 filter 0）。
+- **怎么验证的**：
+  - `& $py Saved\AgentScratch\lxj684_verify_tga.py`（`$py = C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`）→ 独立工具 Pillow 12.3.0（DSH 捆绑 Python 运行时自带，未新装包）打开导出 PNG：`format=PNG mode=RGBA size=32x64 frames=1`，`verify()` 通过；PNG 与 manifest 的字节数/SHA-256 与报告一致；RGBA 8,192 B 哈希与报告期望一致；Pillow 另用自己的只读 PAK 读取器把冻结载荷读入内存并直接解码原始 TGA（`format=TGA mode=RGB size=32x64`），RGBA 字节与导出 PNG 完全相等。输出 `TGA_VERIFY: png sha256_match=True bytes_match=True manifest sha256_match=True bytes_match=True`、`rgba bytes_match=True sha256_match=True original_tga_in_memory_match=True`、`source sha256_match=True bytes_match=True manifest fields_match=True`、`TGA_VERIFY: PASS`（exit 0）。
+  - 复现：先跑 `lxj684_export_tga.py` 再跑验证器，导出物字节数/SHA-256 与上述两表一致。注意：导出器曾因 footer 签名比较长度写错（把 18 字节签名截成 16 字节）报 `census container mismatch: ['trailing_bytes']`，已修正为比较完整 18 字节签名（`TRUEVISION-XFILE.\0`）后通过；该偏差不影响已验证结论。
+  - 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+- **判定（本卡范围）**：H1 样本冻结一致 = `verified`；H2 导出可重现且尺寸/哈希自洽 = `verified`；H3 独立工具 Pillow 核对一致 = `verified`。**仅覆盖本 `.tga` 样本的容器解析、导出 PNG/manifest 与像素哈希**；不覆盖 32 位深、RLE、颜色表、TGA 2.0 扩展区、其余 PAK/loose `.tga`；不证明显示观感/色彩空间/gamma 或游戏内贴图绑定。
+- **边界**：未进入批量提取、未运行游戏、未启动编辑器、未改研究区 `C:\Users\tk\Desktop\moxiang-study`、未改 `Docs/blockers.md`；`BLK-001`/`BLK-002` 保持 open 未修。`Saved/AgentScratch` 脚本与临时导出目录不入库，重建需重跑命令（见报告第 4 节）。
+- **下一步（按序候选，不自动执行）**：
+  1. `research_recon:anm_sample_export` —— LXJ-685：选 1 个已冻结 `.anm` 样本，只读解析并导出临时目录（帧/关键帧元数据），用独立工具打开并核对帧数/哈希与报告一致。
+  2. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总；`BLK-001`/`BLK-002` 保持 open。
+- **停止条件**：本卡交接完成后停止；不自动进入 `.anm`/最终定性/批量提取/运行游戏。
