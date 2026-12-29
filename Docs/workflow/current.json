@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "original_client_recon / LXJ-670: read-only payload format sampling (payload bytes stay in memory; no batch extraction, no on-disk unpacking). .chx 5 samples structural parse; .tga 6 samples existing TGA header parse consistency; .mod/.anm 3 samples each 128-byte head + hypotheses only. Report at Docs/recon/payload-format-sampling.md; extraction NOT started.",
+  "status": "done",
+  "phase": "original_client_recon / LXJ-670 done: read-only payload format sampling (.chx 5: ASCII script/config text; .tga 6: header/size/depth consistent with census; .mod 3 / .anm 3: first-128B hex + unverified hypotheses only). No payload extraction or on-disk unpacking; report at Docs/recon/payload-format-sampling.md; extraction NOT started.",
   "last_completed": {
-    "id": "LXJ-669",
-    "file": "Docs/tasks/LXJ-669-pak-index-validation.md",
-    "commit": "15b0e713",
-    "summary": "只读完成 LXJ-669：7 个 SS3D PAK 容器索引全量独立重走，声明条数==实际记录 7/7（17,752 条），逐条偏移/记录大小/名字 NUL/保留字节/边界通过，精确 EOF；名字 17,752/17,752 明文可解码（ASCII 17,748 + CP949 4）；对 Character/Map/Effect 各 12 条做条目级只读抽样：强魔数 21、TGA 启发式 2、无固定魔数 13；首载荷判定 Effect/CHX 固定魔数、Character/TGA 结构启发式、Map/.mod 无固定魔数。与既有 pak-entries / pak-container-validation 对照 0 不一致（含容器 SHA-256）。未解包、未落盘任何载荷、未运行、未改研究区；未改 Source/Content/Config/Tools/Assets。报告 Docs/recon/pak-index-validation.md。",
-    "verified": "py Saved/scratch/pak_index_validate.py → PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7 ; TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 | FILE_BYTES: 1876814681 ; NAME_ENCODING: {'ascii': 17748, 'cp949': 4} | NONPRINTABLE: 0 | EMPTY: 0 | NO_EXT: 0 ; LEDGER_ROWS: 17752 | LEDGER_FIELD_MISMATCHES: 0 | CONTAINER_JSON_MISMATCHES: 0 ; SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}；preflight ready；handoff check OK；log_scan RESULT: 0；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；audit_tooling clean。"
-  },
-  "next_task": {
     "id": "LXJ-670",
     "file": "Docs/tasks/LXJ-670-payload-format-sampling.md",
-    "objective": "只读采样 .chx(5)/.tga(6)/.mod(3)/.anm(3) 载荷格式，不提取不写盘解包；.chx 确认脚本/配置文本，.tga 用现有头解析验证尺寸/位深一致，.mod/.anm 输出 128 字节头与假设（不作结论）；写 Docs/recon/payload-format-sampling.md 并交接。"
+    "commit": "08e65f6b",
+    "summary": "只读载荷格式采样：.chx 5/5 为严格 ASCII、CRLF、制表符行式脚本/配置文本（parse_chx_chr issues=0，声明/解析计数一致；*MOD_FILE_NUM/*MOD_FILE_NAME/*MOTION_NUM 的 .MOD→.ANM 引用清单，无材料段）；.tga 6/6 通过既有 parse_tga 头解析（24 位 BGR24、pixel_size=W×H×3、18+像素+26B TRUEVISION-XFILE footer、census 全字段/size/sha256 一致）；.mod 3 与 .anm 3 只读首 128B，输出 hexdump/u32/ASCII 观察与未验证假设，不作格式或语义结论。只读：0 载荷文件落盘、未运行原程序、未改研究区、未进入提取。报告 Docs/recon/payload-format-sampling.md。",
+    "verified": "py Saved\\scratch\\payload_format_sampling.py → CHX: samples=5 ascii=5 parse_ok=5 issues_total=0; TGA: samples=6 parse_ok=6 size_depth_consistent=6 census_match=6; MOD: samples=3 head128=3; ANM: samples=3 head128=3; PAYLOAD_FILES_WRITTEN: 0（脚本自检声明；另以源码两次 write_text、scratch 文件清单、研究区 git status --short -- client Tools Reports 为空复核）；bash Tools/log_scan.sh RESULT:0；bash Tools/audit_tooling.sh RESULT:clean；py Tools/harvest_skill.py --check up to date；py Tools/retro.py check RESULT:OK；py Tools/audit_data.py skill doc matches FIXED_PAYLOAD_17（既存 1 input hash mismatch：Docs/replica-manifest.json，非本卡引入，退出码 1）；py Tools/preflight.py 在 handoff 后复核 PREFLIGHT:ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读下一步：LXJ-669 已证 PAK 索引 7/7 一致、名字明文可读；后续可对无固定魔数格式（.mod/.anm/.mtl/.lm 等）做头部字段分析建立结构签名，对 .chx/.chr/.map 文本头做只读采样，4 个未抽样包可补首记录/条目级抽样；仍不提取、不解包、不运行。依据 Docs/recon/pak-index-validation.md §6/§7。"
+      "reason": "只读下一步：另开卡扩大 .mod/.anm 的只读观察窗口（或与研究区既有只读语义解析器交叉核对）以验证 H-MOD/H-ANM；并用 pak-entries.jsonl 做 .chx 引用闭合的纯元数据比对。仍不批量提取、不写盘解包、不进入提取阶段。依据 Docs/recon/payload-format-sampling.md §7。"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "owner 定调按原作复刻。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入（CharacterBaseStatus.bin 与角色 Dex）在研究区上游阻塞：data_tables 145 条 version_base 15042016 未知 AES 密钥记录，network_protocol 无明文主客户端（MHClient-Connect.exe 受 Themida/WinLicense 保护）；玩家侧 0 不变。"
+      "reason": "玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入仍受上游阻塞：data_tables 145 条 version_base 15042016 未知 AES 密钥记录，network_protocol 无明文主客户端（受 Themida/WinLicense 保护）。保持现状。"
     },
     {
       "scope": "data_tables",
@@ -31,7 +27,7 @@
     },
     {
       "scope": "verification",
-      "reason": "下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py；STALE 则关编辑器重烤 Shipping 并 VerifyPackage（关编辑器前查 py Tools/editor_restart.py --status，10 分钟限流 3 次）。"
+      "reason": "下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py；STALE 则关编辑器重烤 Shipping 并 VerifyPackage（关编辑器前查 py Tools/editor_restart.py --status）。另：Docs/replica-manifest.json 的既存 input hash mismatch 需单独核查，不在本卡。"
     }
   ],
   "blocked": null,

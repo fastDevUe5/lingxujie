@@ -21632,3 +21632,49 @@ py Saved\scratch\pak_index_validate.py
 **证据范围**：`Docs/recon/pak-index-validation.md`；元数据 JSON/表 `Saved/scratch/pak_index_validation_result.json`、`Saved/scratch/pak_index_tables.md`；只读对照研究区 `Reports/pak-entries.jsonl`、`Reports/pak-container-validation.json`。
 
 **下一步候选项（只读，不自动进入提取阶段）**：`research_recon`（只读：对无固定魔数格式 .mod/.anm/.mtl/.lm 等做头部字段分析建立结构签名；.chx/.chr/.map 文本头只读采样；4 个未抽样包也可做首记录/条目级抽样）、`gameplay_integration`（玩家 Accuracy/Avoid/Crit 上游仍阻塞：data_tables 145 条 version_base 15042016 AES 密钥未知 + network_protocol 无明文主客户端）、`data_tables`（ItemList 44 列 not_interpreted，35 张 blocked 表保持 blocked）、`verification`（改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，必要时关编辑器重烤 Shipping 再 `VerifyPackage.ps1`）。
+
+## 714. LXJ-670 完成：载荷格式只读采样（.chx/.tga/.mod/.anm）
+
+### 目标与交付
+
+- 卡片：`Docs/tasks/LXJ-670-payload-format-sampling.md`（完成）。
+- 只读载荷采样，不批量提取、不写盘解包：`.chx` 5 个、`.tga` 6 个、`.mod` 3 个、`.anm` 3 个样本。
+- 报告：`Docs/recon/payload-format-sampling.md`；草稿元数据在 `Saved/scratch/payload_format_sampling_result.json` / `payload_format_sampling_tables.md`（不入库）。未改研究区 `client/Tools/Reports`（`git status --short -- client Tools Reports` 为空）；未运行任何原作 exe/dll；未进入提取阶段。
+
+### 复现与实测输出
+
+```powershell
+py Saved\scratch\payload_format_sampling.py
+```
+
+实际输出：
+
+```text
+CHX: samples=5 ascii=5 parse_ok=5 issues_total=0
+TGA: samples=6 parse_ok=6 size_depth_consistent=6 census_match=6
+MOD: samples=3 head128=3
+ANM: samples=3 head128=3
+PAYLOAD_FILES_WRITTEN: 0
+SCRATCH_OUTPUT: result json + markdown tables (bounded excerpts + requested 128-byte heads only)
+```
+
+### 实测结论
+
+- **`.chx`（5/5）**：严格 ASCII、CRLF、制表符行式文本，NUL=0；`legacy_containers.parse_chx_chr` 全部解析成功且 issues=0，声明/解析模型数、motions 声明/引用数一致。样本为 `*MOD_FILE_NUM`/`*MOD_FILE_NAME`/`*MOTION_NUM` 引用清单（`.MOD` → `.ANM` 列表）；`man.chx` 5 个模型、466×5=2330 条 motion 引用，末尾含 `null.anm` 填充；5 条样本均未见材料段。**结论：`.chx` 是脚本/配置文本**（不是二进制/加密载荷）。未验证运行时引用闭包。
+- **`.tga`（6/6）**：既有 `legacy_images.parse_tga` 全部成功；均为 `image_type=2`、24 位 BGR24、`pixel_offset=18`、`id_length=0`、`cmap_type=0`、`descriptor=0`、`x/y_origin=0`；`pixel_size=width×height×3`，载荷长度=18+像素+26 字节 `TRUEVISION-XFILE` footer；与 `Reports/image-census-records.jsonl` 的 `container` 字段、size、sha256 全部一致（`diffs=[]`）。样本：fx02(32×64)、dragonorb_yellow_000(64×256)、m_equip_weapon_01_amgi(256×256)、amgi2(512×512)、m_costume_body_010(1024×1024)、101-geabong_03-4(128×92)。
+- **`.mod`（3）/`.anm`（3）**：只读首 128 字节，输出 hexdump、32 个 u32、ASCII 串；**未作格式/语义结论**，仅列未验证假设（H-MOD-1..4、H-ANM-1..4）。观察：`.mod` 三条偏移 28 均为 `0x00f00000`、32 均为 `0x5a4`，偏移 40/44=`0x00ffffff`、48=`0x00e5e5e5`、56=float≈0.1；偏移 4=12（1/1、3/3、92/92）。`.anm` 三条偏移 4 均为 `0xa0`，offset 0x20 起 ASCII `Unnamed M` 后 NUL，偏移 28 各不相同（`0x3200`/`0x77cfb89b`/`0xf8c0`）。完整 hex 见报告 §4。
+
+### 只读与质量复核
+
+- 台账/头重读：11 条全量读取（`.chx`+`.tga`）的 `payload_sha256`、记录大小/偏移、名字原始字节与 `Reports/pak-entries.jsonl` 一致；`.mod/.anm` 记录头重读通过，仅取前 128 字节（未算整条 sha256）。
+- 写盘只有脚本、scratch 元数据 JSON/MD 和报告；`PAYLOAD_FILES_WRITTEN: 0` 是脚本自检声明，独立复核为源码仅两次 `write_text`（JSON、MD）+ scratch 文件清单 + 研究区 git status 为空。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`（另有既存 `PROBLEM : 1 input file hashes differ from the ledger`，见下）；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` 在 handoff 后复核 `PREFLIGHT: ready`。
+- **既存偏差（非本卡引入）**：`py Tools/audit_data.py` 输出 `inputs: 10/11 match` 并列出 `PROBLEM: 1 input file hashes differ from the ledger`，退出码 1；`py Tools/replica_map_convert.py --verify-inputs` 定位为 `Docs/replica-manifest.json`（本卡未修改该文件，`git status` 干净）。冻结账本问题需另卡核查，不在 LXJ-670 处理；`skill doc` 行仍为 matches FIXED_PAYLOAD_17。
+- 工作提交：`62d93004`（报告）；卡/收尾提交：`08e65f6b`（卡）；handoff 会再生成指针提交。
+- 全过程偏差：scratch 脚本初稿曾用 PowerShell `Set-Content` 写临时文件（`Saved/scratch` 不入库），之后改用 `write/edit`；交付文件均由 `write`/`apply_patch` 写入。
+
+### 下一步（只读候选；不自动执行）
+
+1. **research_recon（只读）**：另开卡扩大 `.mod/.anm` 只读观察窗口（或与研究区既有只读语义解析器交叉核对）验证 H-MOD/H-ANM；以及用 `pak-entries.jsonl` 做 `.chx` 引用闭合的纯元数据比对。仍不提取、不写盘解包。
+2. `gameplay_integration` 玩家 Accuracy/Avoid/CriticalRate 仍受上游阻塞（`version_base 15042016` 未知 AES 密钥 / 受保护主客户端），保持现状。
+3. `data_tables`：ItemList 44 列 `not_interpreted`、35 张 blocked 表不猜；`verification`：改 Source/Content/Config 后先查 `check_package_freshness.py`。
