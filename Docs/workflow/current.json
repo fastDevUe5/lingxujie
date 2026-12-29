@@ -3,7 +3,7 @@
   "project": "LingXuJie",
   "updated": "2026-12-29",
   "status": "done",
-  "phase": "gameplay_integration: LXJ-668 done; owner set direction = replicate the original (no A/B/C). Original CharacterBaseStatus.bin / HeroInfo.Dex source absent from CN2025 fixed source, reference repo, and local official 新墨香 client (71 Resource .bin); asked owner for the original data file before wiring player Accuracy/Avoid/Crit; player-side 0 unchanged.",
+  "phase": "gameplay_integration: LXJ-668 done; owner set direction = replicate the original and asked to first report/continue the original-client reverse-extraction in research area (moxiang-study 4AD: 5031 install files + 17752 PAK entries accounted; 22374 decoded / 409 partial; 7 ready / 4 blocked scopes). Player Accuracy/Avoid/Crit is blocked upstream by research data_tables (145 records version_base 15042016 unknown AES key; CharacterBaseStatus.bin absent from fixed source, PAK and local official client) and network_protocol (no plaintext main client; MHClient-Connect.exe Themida/WinLicense). Do not ask owner to supply numbers; player-side 0 unchanged.",
   "last_completed": {
     "id": "LXJ-668",
     "file": "Docs/tasks/LXJ-668-player-stats-source.md",
@@ -15,7 +15,7 @@
   "next_candidates": [
     {
       "scope": "gameplay_integration",
-      "reason": "owner 已定调：按原作复刻（不要 A/B/C）。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入是原版服务端 CharacterBaseStatus.bin（Human/Elf/Devil × Fighter/Rogue/Mage 的 str/dex/vit/int/wis）与角色 Dex（服务端存档）。固定源/参考仓库/本机官方客户端都没有该表，已向 owner 索取原件；拿到后新开卡按原式 + UDataTable 接通并保留来源证据。"
+      "reason": "owner 已定调按原作复刻。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入（CharacterBaseStatus.bin 与角色 Dex）在研究区上游阻塞：data_tables 145 个 version_base 15042016 未知 AES 密钥记录（参考 AESFile.h 只有 20040308/20090506 两把 key；固定源 5031 文件/PAK 17752 条目及本机官方新墨香客户端都没有该表），network_protocol 无明文主客户端（MHClient-Connect.exe 受 Themida/WinLicense 保护）。先继续研究区 15042016 密钥/受保护客户端，不向 owner 索取数值、不编数值。"
     },
     {
       "scope": "data_tables",
@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 答复：按原作复刻（不做 A/B/C 选择）。下一步待 owner 提供原版 CharacterBaseStatus.bin / 原版服务端资源或存档（或官方客户端 1 级角色属性面板数值）后按原作公式接通玩家命中/闪避/暴击；不自行编数值。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study（4AD：coverage 22374 decoded / 409 partial，7 ready / 4 blocked scope）；下一步继续攻 15042016 AES key（145 records）与受 Themida 保护的 MHClient-Connect.exe，有证据后接通玩家命中/闪避/暴击。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }
