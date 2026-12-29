@@ -1,6 +1,6 @@
 # 任务卡：LXJ-669（research_recon）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`research_recon`；基线提交：`01f4f5e2`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -43,7 +43,12 @@
 
 ```powershell
 py Saved\scratch\pak_index_validate.py
-# 期望：PAKS: 7 | DECLARED_EQ_SCANNED: 7/7 | EOF: 7/7 | TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 ; SAMPLES: 3 paks x 12 entries
+# 期望（逐行，脚本实际输出）：
+# PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7
+# TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 | FILE_BYTES: 1876814681
+# NAME_ENCODING: {'ascii': 17748, 'cp949': 4} | NONPRINTABLE: 0 | EMPTY: 0 | NO_EXT: 0
+# LEDGER_ROWS: 17752 | LEDGER_FIELD_MISMATCHES: 0 | CONTAINER_JSON_MISMATCHES: 0
+# SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}
 
 py Tools\preflight.py
 # 期望：PREFLIGHT: ready
@@ -65,5 +70,7 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：`<short>`；验收：`<PASS 行>`；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Docs/recon/pak-index-validation.md`
+- 提交：work commit 见 `Docs/NEXT-SESSION.md` 第 713 节；验收：`py Saved\scratch\pak_index_validate.py` → `PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7`，`SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}`。
+- 结论：7/7 声明条数==实际记录（17,752）；名字 17,752/17,752 明文可解码（17,748 ASCII + 4 CP949）；首载荷魔数：Effect/CHX 固定魔数、Character/TGA 结构启发式、Map/.mod 无固定魔数；抽样 36 条中 21 强魔数 / 2 启发式 / 13 无固定魔数。
+- 偏差与风险：无（未解包/未写任何载荷/未运行/未改研究区）；盲区：未重算 17,752 条载荷哈希、未对全量记录做魔数分类。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 713 节 / `Docs/recon/pak-index-validation.md`
