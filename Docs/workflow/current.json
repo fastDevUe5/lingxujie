@@ -2,21 +2,21 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "gameplay_integration: LXJ-664 done — 9 ItemList stat columns aligned to the reference LoadItemInfo reader order (Life/Shield/NaeRyuk/MeleeAttackMin/Max/RangeAttackMin/Max/CriticalPercent/PhyDef; evidence reader_order, 44 columns not_interpreted); LXJItems/LXJInventoryComponent weapon+armor attack/health/defense bonuses now read DT_Item. 78 authoritative tables wired; 35 blocked tables stay blocked. Shipping paks are STALE after this block (Source/DT_Item changed) — re-cook and re-verify before launcher checks.",
+  "status": "in_progress",
+  "phase": "verification: LXJ-665 in progress — re-cook Shipping after LXJ-664 (DT_Item re-import + equipment stats C++), then PACKAGE FRESH + real-launch VerifyPackage.",
   "last_completed": {
     "id": "LXJ-664",
     "file": "Docs/tasks/LXJ-664-itemlist-stats.md",
     "commit": "24ef78d4",
-    "summary": "LXJ-664：按参考 LoadItemInfo 读取顺序给 CN2025 ItemList 9 列命名并接进 authoritative_tables.py → Item.csv(18 列×18075 行)/item_schema.json/DT_Item/LXJItemRow；FLXJItemDef 扩 9 字段，装备加成改读表值（攻击=近战上下限均值/24，生命上限=Life，GetDefenseBonus=两槽 PhyDef 之和）；新增 LingXuJie.Inventory.AuthoritativeStats 测试覆盖装备/换装/卸下，Equip/Catalog/ItemTable 期望按表值更新。DT_Item 重导入（18075 行）；编辑器由 EditorGuard restart 启动并 SetupLayout，导入后 editor_restart close 关闭，收尾编辑器关闭。Shipping 未重烤（check_package_freshness → PACKAGE STALE，input 65.9 min newer）。",
-    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... item_rows=18075; bash Tools/uepy.sh Tools/authoritative_tables.py -> all AUTHORITATIVE_TABLE_IMPORT PASS incl. table=/Game/Data/DT_Item rows=18075; bash Tools/build_all.sh --skip-level -> Result: Succeeded (module 20:21:28, level skipped); bash Tools/run_tests.sh -> completed=170 failed=0, ALL TESTS PASSED (LingXuJie.Inventory.AuthoritativeStats, Inventory.Equip, Items.Catalog, Items.ItemTable all Result={Success}); bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/check_package_freshness.py -> PACKAGE STALE (expected until re-cook)."
+    "summary": "LXJ-664：按参考 LoadItemInfo 读取顺序给 CN2025 ItemList 9 列命名并接进 authoritative_tables.py → Item.csv(18 列×18075 行)/item_schema.json/DT_Item/LXJItemRow；FLXJItemDef 扩 9 字段，装备加成改读表值（攻击=近战上下限均值/24，生命上限=Life，GetDefenseBonus=两槽 PhyDef 之和）；新增 LingXuJie.Inventory.AuthoritativeStats 测试覆盖装备/换装/卸下，Equip/Catalog/ItemTable 期望按表值更新。DT_Item 重导入（18075 行）；收尾编辑器关闭。Shipping 未重烤（check_package_freshness → PACKAGE STALE）。",
+    "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS ... item_rows=18075; bash Tools/uepy.sh Tools/authoritative_tables.py -> all AUTHORITATIVE_TABLE_IMPORT PASS incl. DT_Item rows=18075; bash Tools/build_all.sh --skip-level -> Succeeded; bash Tools/run_tests.sh -> completed=170 failed=0, ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0; py Tools/preflight.py -> PREFLIGHT: ready; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/check_package_freshness.py -> PACKAGE STALE."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-665",
+    "file": "Docs/tasks/LXJ-665-shipping-refresh.md",
+    "objective": "重烤 Shipping 包（LXJ-664 改了 Source/ 与 Content/Data/DT_Item）并真启动复验：PACKAGE FRESH + VerifyPackage.ps1 -Config Shipping 退出 0、截图非黑。"
+  },
   "next_candidates": [
-    {
-      "scope": "verification",
-      "reason": "LXJ-664 改了 Source/ 与 Content/Data/DT_Item、Assets/Data/*，check_package_freshness.py 实测 PACKAGE STALE（input 65.9 min newer）；按 LXJ-663 流程关编辑器（先查 editor_restart --status）→ Package.ps1 -Config Shipping → 重新起编辑器 → VerifyPackage.ps1 真启动截图复验。"
-    },
     {
       "scope": "gameplay_integration",
       "reason": "LXJ-664 只接了装备面板属性（攻击/生命/防御加成），未接战斗命中/闪避/暴击/伤害；参考 [Server]Map/AttackManager.cpp:323-416 与 [Server]Map/CharacterCalcManager.cpp:398-489 可作下一张卡的证据。"
@@ -27,5 +27,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-664 已完成（9 个 ItemList 属性列 reader_order 对齐 + 装备加成读 DT_Item）。下一步建议先做 Shipping 重烤+真启动复验（当前 PACKAGE STALE）；之后候选见 next_candidates。证据等级 reader_order 不是 measured，CN2025 消费路径未验证，别在报告里说成已完全验证。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-665 只做验证：重烤 Shipping + 真启动复验，不改 Source/Content/Config/Tools/Assets。编辑器开工前未运行，无需关闭；长操作放后台。证据等级 reader_order 不是 measured，别在报告里说成已完全验证。"
 }
