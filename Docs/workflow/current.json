@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "original_client_recon: .mod P0 three hypotheses verified on 3 samples / 96 meshes (read-only, no extraction); replica-manifest hash mismatch traced to research 4AF manifest update + CRLF (BLK-001, unfixed, owner decision); .anm NOT started",
+  "status": "in_progress",
+  "phase": "original_client_recon: LXJ-672 read-only .mod coverage path verification (version=1, physique>0, non-mesh frames, plane); no extraction, .anm NOT started; BLK-001 open/unfixed",
   "last_completed": {
     "id": "LXJ-671",
     "file": "Docs/tasks/LXJ-671-mod-p0-hypotheses.md",
@@ -11,7 +11,11 @@
     "summary": "只读验证 .mod 的 3 个 P0 假设（3 样本/96 mesh）：H1 头/材质块、H2 对象帧边界到 EOF、H3 网格计数与尺寸全部 verified；脚本不 import 研究区解析器，载荷仅在内存读取，不提取/不写盘解包，未改研究区。另确认 Docs/replica-manifest.json 当前哈希不匹配来源：expected 96bfea… = 4AD 607c9f4 manifest blob 的 CRLF 形式，current 883c4cfb… = 4AF HEAD 17779c2 blob 的 CRLF 形式（研究区工作区干净、autocrlf=true）；记录为 Docs/blockers.md BLK-001，未修。",
     "verified": "py Saved\\scratch\\mod_format_hypotheses.py → H1_HEADER_MATERIAL/H2_OBJECT_BLOCKS_EOF/H3_MESH_COUNTS_SIZE 均 verified (3/3 samples)、READ_ONLY_PAYLOAD_FILES_WRITTEN: 0、EXIT=0；Saved\\scratch\\trace_manifest_eol.py → EXIT=0（607c9f4 expected_match=['crlf']，17779c2 current_match=['crlf']，worktree==CRLF(HEAD_blob)=True）；py Tools\\replica_map_convert.py --verify-inputs → HASH MISMATCH EXIT=1（既存 BLK-001，未修）。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-672",
+    "file": "Docs/tasks/LXJ-672-mod-format-coverage.md",
+    "objective": "在 17,752 条 PAK 索引的 5,107 个 .mod 中只读定位 version=1 / physique>0 / 非 mesh 帧 / plane 样本（各 1–3 个，或明确写样本不存在），沿用 H1/H2/H3 假设—预测—观察格式独立验证，判定仅用 verified / hypothesis_only / blocked，不写盘解包；输出 mod-format-coverage.md、blockers.md、current.json、NEXT-SESSION.md 后停止，不进入 .anm。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
