@@ -21896,3 +21896,17 @@ WEIGHT_SUM_FAILURES: 2
 - 不自动进入 `.anm` 或提取；等待 owner 下一张卡。
 - open blockers：BLK-001（replica-manifest 哈希期望口径）、BLK-002（H5 全量零权重例外）。
 - 若继续只读研究，优先由 owner 决定 BLK-002 是否需要外部手段；`.mod` 的其他已知盲区：camera/camera_target 仅 3 个 v2 样本做 H1–H3/H7；plane 全量 0 样本（LXJ-672）；`version=1` camera/target 无样本；全量 H5 只验证数值不变量，不解释运行时语义。
+
+## 719. LXJ-675 完成：零权重顶点均被面引用（all_referenced）；面索引 uint16×3 结构层 verified
+
+本轮只读完成 LXJ-675 P0（追问 BLK-002 两条零权重 strip 的语义）：先证明面索引编码，再判定目标顶点是否被面引用，最后做全量相关性扫描。未解包/提取到磁盘、未运行原作 exe/dll、未改研究区、未改 0.001 容差。
+
+- 面索引编码（结构层）：face group 的 `faces×6` 字节按小端 uint16×3 解释；全量 5,107 个 `.mod` / 27,630 mesh / 36,040 face group / 2,409,344 face，共 7,228,032 个索引：`max_index=9701`、`out_of_range=0`、`degenerate=0`。`EXPECTED_MATCH: True`、`INDEX_OK: True parse_errors=0`。这是结构层支持，不是运行时证明。
+- 目标 mesh：`Character.pak#1074:costume_wing_15.mod`（payload_size=327209，sha256 `d28139aa27060c315eb6d5d2052ca951b9a30e19b48c31919c280a3f313578a5`）的 `Costume_Wing_15`：`vertex_count=2965`、`faces=2676`、`indices=8028`、`referenced_vertices=2965`、`unreferenced_vertices=0`。顶点 1313 被面引用 **2** 次、顶点 2582 被面引用 **1** 次；两者仍为 `bone_count=2`、`p_bones=[22,15]`、`weights=[0.0,0.0]`、`weight_sum=0.0`。
+- 全量相关性：5,107/5,107 `.mod` 可读、`parse_errors=0`；3,281 physique mesh / 1,137,164 strip 中零权重 strip 共 **2** 条，referenced=2、unreferenced=0；`CORRELATION: all_referenced`。`weight_sum_issues=2` 且同样均 referenced。全量 physique mesh 另有 221 个未引用顶点，但两条零权重 strip 不在其中。
+- 结论/边界：否定“零权重 strip = 未被面引用的孤立顶点”假设；两个零权重顶点都参与三角形。`[0.0,0.0]` 是否合法未绑定状态、加载/蒙皮时如何处理仍未证明，需反汇编 `SS3D+ForMuk.dll` 或运行时观察。BLK-002 保持 open；H5 全量仍 `hypothesis_only`；BLK-001 open 未变；不覆盖 `.anm`/plane。
+- 验收命令：`py Saved\scratch\lxj675_zero_weight_refs.py`（exit 0；摘要：`INDEX_ENCODING: uint16_triples_le meshes=27630 groups=36040 faces=2409344 indices=7228032 max_index=9701 out_of_range=0 degenerate=0`；`ZERO_WEIGHT_VERTEX_1313_REFERENCED: True (ref_count=2)`；`ZERO_WEIGHT_VERTEX_2582_REFERENCED: True (ref_count=1)`；`FULL: ZERO_WEIGHT_STRIPS=2 REFERENCED=2 UNREFERENCED=0 (N=M+K)`；`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`）。辅助诊断：`py Saved\scratch\lxj675_inspect.py`。
+- 文件与提交：工作提交 `0916a855`（`Docs/recon/mod-zero-weight-vertex-refs.md` + `Docs/blockers.md` 追加观察）；任务卡提交 `c5415a8a`（`Docs/tasks/LXJ-675-mod-zero-weight-vertex-refs.md` 置 done）；handoff 指针提交为本节。研究区 `git -C C:\Users\tk\Desktop\moxiang-study status --short` 为空。脚本只在 `Saved/scratch/` 写元数据 JSON。
+- 门禁（交接前已跑）：`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。`py Tools/preflight.py` 在 handoff 后复核。
+
+下一步候选（handoff 后写入 current.json）：research_recon（BLK-002 结构层已排除孤立顶点假设，运行时语义需反汇编/运行时；BLK-001 待 owner 定口径；`.anm` 未开始不自动进入）、gameplay_integration（上游 blocked 未在本卡复核）、data_tables（既有 not_interpreted/blocked 保持）、verification（打包新鲜度门禁）。
