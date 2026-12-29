@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "verification: Shipping re-cooked after LXJ-662 new DT_GameDesc/DT_ServerList/DT_LightCfg + 3 C++ readers; PACKAGE FRESH by 9.3 min, INTEGRITY ok, VerifyPackage.ps1 exit 0 / screenshot True / alive_after_sequence True, cook BUILD SUCCESSFUL with 0 error lines. 78 authoritative tables wired (75 CMHFile decoded + 3 config files); 35 blocked tables (version_base 15042016 unknown AES key) stay blocked. Read-only table layer work complete; behavior integration needs consumer/formula evidence.",
+  "status": "ready",
+  "phase": "gameplay_integration: LXJ-664 ready — align ItemList suspicious stat columns (13/14/15/33/34/46) with reference-client evidence, then drive weapon/armor bonuses in LXJInventoryComponent from DT_Item. 78 authoritative tables wired (75 CMHFile decoded + 3 config files); 35 blocked tables (version_base 15042016 unknown AES key) stay blocked. Shipping fresh after LXJ-663 (VerifyPackage exit 0, non-black screenshot).",
   "last_completed": {
     "id": "LXJ-663",
     "file": "Docs/tasks/LXJ-663-shipping-refresh.md",
@@ -11,11 +11,15 @@
     "summary": "LXJ-663：LXJ-662 新增三张 DT 与只读 C++ 后重烤 Shipping 并真启动复验。开工前 PACKAGE STALE（输入新 33.5 min）；关编辑器 WM_CLOSE 一次成功（无模态框）；Package.ps1 -Config Shipping exit 0（exe 165.1 MB，utoc 19:15:21），cook BUILD SUCCESSFUL、错误行 0；烤后 PACKAGE FRESH by 9.3 min + INTEGRITY ok；EditorGuard restart + SetupLayout 恢复；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 退出码 0、screenshot True、alive_after_sequence True、Pkg_Run.png 非黑。无 Source/Content/Config/Tools/Assets 改动；新增报告与卡 LXJ-663。",
     "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 9.3 min); INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok); powershell -ExecutionPolicy Bypass -File Tools\\Package.ps1 -Config Shipping -> exit 0, BUILD SUCCESSFUL, AutomationTool exiting with ExitCode=0 (Success), Error/Fatal lines 0; powershell -ExecutionPolicy Bypass -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=14852, W 3s + J 0.4s x2, screenshot True, alive_after_sequence True, exit code 0, DONE; Saved/Screenshots/Pkg_Run.png 1296x759 2103651 B sha256 1d531cb4...a95b non-black; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000 (19:15:53); Tools/SetupLayout.ps1 -> layout applied; Tools/EditorGuard.ps1 -Action check -> CHECK: healthy; Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-664",
+    "file": "Docs/tasks/LXJ-664-itemlist-stats.md",
+    "objective": "用参考客户端源码证据对齐 DT_Item（ItemList）疑似属性列 13/14/15/33/34/46（PhysicAttack/PhysicDefense 等），有证据的列命名进权威管线与 LXJItemTable；并把 LXJInventoryComponent 的武器/护甲槽攻击/防御加成改为读取 DT_Item 权威值，新增 C++ 测试覆盖装备/卸下/换装。"
+  },
   "next_candidates": [
     {
       "scope": "gameplay_integration",
-      "reason": "78 张权威表只读层就位；行为接入需先在研究区/反编译消费方找到公式证据再接，不猜。三张新表（GameDesc/ServerList/light.cfg）均无原型玩法读取（not_interpreted），light.cfg 的 Value1..4 未找到读取方；GameResourceManager.cpp LoadSMonsterList 是怪物定义文件索引不是刷怪点；LoadPlayerxMonsterPoint 读 Resource/Server/（client 无 Server 目录）；原型技能/法术与 DT_Skill 151 列无已验证公式。"
+      "reason": "78 张权威表只读层就位；行为接入需先找到参考客户端公式/字段序证据再接，不猜。LXJ-664 先做 ItemList 属性列与装备加成；后续候选：怪物战斗公式接 AttackManager.cpp（命中/闪避/暴击）。三张配置表（GameDesc/ServerList/light.cfg）均无原型玩法读取（not_interpreted）。"
     },
     {
       "scope": "data_tables",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-663 完成：LXJ-662 新增三张 DT 与只读 C++ 后 Shipping 已重烤并真启动复验通过（PACKAGE FRESH by 9.3 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）。下一步候选：gameplay_integration（先找公式证据再接，不猜）、data_tables（35 张 15042016 blocked 不猜密钥，只读层清零）、verification（下次改动后再按 check_package_freshness → 重烤 → VerifyPackage）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；保存内容模态框用 CUA 窗口定向按键（useSystemInput 会被 FOREGROUND_DENIED 拒）。本会话 pwsh 中 bash 不在 PATH，Git bash 用 C:\\Program Files\\Git\\bin\\bash.exe 全路径。"
+  "owner_instruction": "LXJ-664 已建卡并待开工（ItemList 属性列证据对齐 + 装备加成读 DT_Item）。参考客户端源码在 Saved/AgentScratch/lunaref_full/luna-plus-master/（CP949 编码，用 [Text.Encoding]::GetEncoding(949) 读）；CN2025 反编译副本在 Saved/scratch/original_render_audit/。证据不足的列保持 not_interpreted，不猜。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；保存内容模态框用 CUA 窗口定向按键（useSystemInput 会被 FOREGROUND_DENIED 拒）。pwsh 中 bash 不在 PATH，Git bash 用 C:\\Program Files\\Git\\bin\\bash.exe 全路径。"
 }
