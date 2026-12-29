@@ -1,0 +1,330 @@
+{
+ "anchor_row_names": [
+  "1",
+  "2",
+  "3",
+  "4",
+  "11",
+  "101",
+  "571",
+  "1001",
+  "1399",
+  "2001",
+  "2493",
+  "2523",
+  "2644",
+  "2645",
+  "3001",
+  "3012",
+  "3035",
+  "3298",
+  "3313",
+  "4001",
+  "4154",
+  "4155"
+ ],
+ "anchor_rows": {
+  "1": {
+   "Body": "\u5251\u672f\u79d8\u7c4d\u3002\u53ef\u4ee5\u4fee\u7ec3\u5404\u79cd\u6709\u5173\u5251\u7684\u6b66\u529f\u3002",
+   "Closed": 1,
+   "EntryIndex": 1,
+   "LineCount": 1,
+   "MsgId": 0,
+   "Name": "1",
+   "row": "1"
+  },
+  "1001": {
+   "Body": "\u6d3b\u52a8\u7269\u54c1\u3002\n\u4f7f\u7528\u65f6\uff0c\u53ef\u83b7\u5f97\u9632\u5177\u4e00\u79cd\u3002\n\u53ef\u901a\u8fc7\u7ec4\u5408\u63d0\u5347\u9632\u5177\u7ea7\u522b\u3002",
+   "Closed": 1,
+   "EntryIndex": 1001,
+   "LineCount": 3,
+   "MsgId": 5138,
+   "Name": "1001",
+   "row": "1001"
+  },
+  "101": {
+   "Body": "\u6700\u666e\u901a\u7684\u4f5c\u6218\u6b66\u5668\uff0c\u4e00\u822c\u58eb\u5175\u4f7f\u7528\uff0c\u4fbf\u5b9c\u800c\u6709\u6548\u3002\u95ef\u738b\u90e8\u5c06\u5218\u82b3\u4eae\u4ee5\u6b64\u6210\u540d\uff0c\u89c1\u300a\u660e\u53f2\u300b\u3002",
+   "Closed": 1,
+   "EntryIndex": 101,
+   "LineCount": 1,
+   "MsgId": 201,
+   "Name": "101",
+   "row": "101"
+  },
+  "11": {
+   "Body": "\u571f\u7cfb\u5185\u529f\u79d8\u7c4d\u3002\u53ef\u4ee5\u4fee\u7ec3\u4e94\u884c\u571f\u7cfb\u5185\u529f\u3002",
+   "Closed": 1,
+   "EntryIndex": 11,
+   "LineCount": 1,
+   "MsgId": 10,
+   "Name": "11",
+   "row": "11"
+  },
+  "1399": {
+   "Body": "[\u5723\u8bde\u8282\u793c\u7269\u6d3b\u52a8]\n\u5723\u8bde\u9a6f\u9e7f\u9c81\u9053\u592b\u7684\u534a\u8eab\u88c5\u9970\u3002\n\u88c5\u5907\u540e\u4f53\u529b+25\u3001\u62a4\u4f53+25\u3001\u5185\u529b+50\uff0c\u5e76\u4e14\u4f7f\u6240\u6709\u7684\u6b66\u529f\u5185\u529b\u6d88\u8017\u51cf\u5c1110\uff05\u3002\n\u6e38\u620f\u5185\u4e0b\u96ea\u65f6\uff0c\u5982\u679c\u5934\u90e8\u4e0e\u8eab\u4f53\u4e00\u8d77\u88c5\u9970\uff0c\u5219\u4f53\u529b+100\u3001\u62a4\u4f53+100\u3001\u5185\u529b+100\u3002\n4\u5c0f\u65f6\u540e\u9053\u5177\u6d88\u5931\u3002",
+   "Closed": 0,
+   "EntryIndex": 1399,
+   "LineCount": 5,
+   "MsgId": 6158,
+   "Name": "1399",
+   "row": "1399"
+  },
+  "2": {
+   "Body": "\u62f3\u672f\u79d8\u7c4d\u3002\u53ef\u4ee5\u4fee\u7ec3\u5404\u79cd\u6709\u5173\u62f3\u7684\u6b66\u529f\u3002",
+   "Closed": 1,
+   "EntryIndex": 2,
+   "LineCount": 1,
+   "MsgId": 1,
+   "Name": "2",
+   "row": "2"
+  },
+  "2001": {
+   "Body": "\u7528\u5929\u4e0b\u81f4\u9634\u7684\u5bd2\u7389\u505a\u6210\uff0c\u88ab\u51fb\u4e2d\u540e\u5168\u8eab\u51b0\u51bb\u800c\u4ea1\u3002\u53ef\u4f7f\u7528\u4e00\u5929\u3002",
+   "Closed": 1,
+   "EntryIndex": 2001,
+   "LineCount": 1,
+   "MsgId": 7736,
+   "Name": "2001",
+   "row": "2001"
+  },
+  "2493": {
+   "Body": "\u6df7\u6c8c\u4e4b\u4e2d, \u542b\u6709\u6124\u6012\u4e4b\u529b\u7684\u5e3d\u5b50.",
+   "Closed": 1,
+   "EntryIndex": 2493,
+   "LineCount": 1,
+   "MsgId": 11045,
+   "Name": "2493",
+   "row": "2493"
+  },
+  "2523": {
+   "Body": "\u6b21\u5143\u6750\u6599\u505a\u6210\u7684, \u542b\u6709\u5267\u6bd2\u7684\u8863\u670d.",
+   "Closed": 1,
+   "EntryIndex": 2523,
+   "LineCount": 1,
+   "MsgId": 11045,
+   "Name": "2523",
+   "row": "2523"
+  },
+  "2644": {
+   "Body": "\u6d3b\u52a8\u5305 \u91cc\u9762\u6709\u82b1\uff0c \u4f60\u53ef\u4ee5\u6253\u5f00\u8fd9\u4e2a\u7269\u54c1\u6765\u6d3b\u52a8\u539f\u6599",
+   "Closed": 1,
+   "EntryIndex": 2644,
+   "LineCount": 1,
+   "MsgId": 11166,
+   "Name": "2644",
+   "row": "2644"
+  },
+  "2645": {
+   "Body": "\u6d3b\u52a8\u5305 \u91cc\u9762\u6709\u82b1\uff0c \u4f60\u53ef\u4ee5\u6253\u5f00\u8fd9\u4e2a\u7269\u54c1\u6765\u6d3b\u52a8\u539f\u6599",
+   "Closed": 1,
+   "EntryIndex": 2645,
+   "LineCount": 1,
+   "MsgId": 11166,
+   "Name": "2645",
+   "row": "2645"
+  },
+  "3": {
+   "Body": "\u5200\u672f\u79d8\u7c4d\u3002\u53ef\u4ee5\u4fee\u7ec3\u5404\u79cd\u6709\u5173\u5200\u7684\u6b66\u529f\u3002",
+   "Closed": 1,
+   "EntryIndex": 3,
+   "LineCount": 1,
+   "MsgId": 2,
+   "Name": "3",
+   "row": "3"
+  },
+  "3001": {
+   "Body": "\u6253\u5f00\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - \u6731\u96c0\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 5\n - \u5927\u5730\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 5\n - \u795e\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 5\n - \u7cbe\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 5\n - [\u8d64\u539f]\u88c5\u5907\u8fdb\u9636\u793c\u76d2\u2160 * 2\n - [\u8d64\u539f]\u88c5\u5907\u8fdb\u9636\u793c\u76d2\u2161 * 2",
+   "Closed": 1,
+   "EntryIndex": 3001,
+   "LineCount": 7,
+   "MsgId": 59427,
+   "Name": "3001",
+   "row": "3001"
+  },
+  "3012": {
+   "Body": "\u6253\u5f00\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - \u91d1\u86cb\u86cb\u7bb1\u5b5010\uff08\u6d3b\u52a8\uff09 * 5\n - 100\u4e07\u6280\u80fd\u70b9\u5b9d\u73e0 * 5\n - 1000\u58a8\u5e01\u5377\uff08\u6d3b\u52a8\uff09 * 5\n - \u6731\u96c0\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u5927\u5730\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u795e\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u7cbe\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 10\n - [\u9650\u5b9a]\u5ba0\u7269\u56fe\u817e\u7ec4\u5408\u5305-S(\u6d3b\u52a8)\n - [\u9ad8\u9636]\u4fee\u70bc\u7b26\u2160\uff083\u5929\uff09\n - \u5f3a\u5316\u589e\u5e45\u7b26\u2161\uff083\u5929/\u6d3b\u52a8\uff09\n - \u7834\u754c\u7ec4\u5408\u5305\uff08\u6d3b\u52a8\uff09\n - \u4e94\u500d\u6b66\u5b66\u4fee\u70bc\uff083\u5929/\u6d3b\u52a8\uff09",
+   "Closed": 1,
+   "EntryIndex": 3012,
+   "LineCount": 13,
+   "MsgId": 59438,
+   "Name": "3012",
+   "row": "3012"
+  },
+  "3035": {
+   "Body": "\u6253\u5f00\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - \u91d1\u86cb\u86cb\u7bb1\u5b5010\uff08\u6d3b\u52a8\uff09 * 5\n - 100\u4e07\u6280\u80fd\u70b9\u5b9d\u73e0 * 5\n - 1000\u58a8\u5e01\u5377\uff08\u6d3b\u52a8\uff09 * 5\n - \u6731\u96c0\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u5927\u5730\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u795e\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6\uff09 * 10\n - \u7cbe\u7075\u7b26\u5492\u2161\uff083\u5c0f\u65f6/\u6d3b\u52a8\uff09 * 10\n - [\u9650\u5b9a]\u5ba0\u7269\u56fe\u817e\u7ec4\u5408\u5305-S(\u6d3b\u52a8)\n - [\u9ad8\u9636]\u4fee\u70bc\u7b26\u2160\uff083\u5929\uff09\n - \u5f3a\u5316\u589e\u5e45\u7b26\u2161\uff083\u5929/\u6d3b\u52a8\uff09\n - \u7834\u754c\u7ec4\u5408\u5305\uff08\u6d3b\u52a8\uff09\n - \u4e94\u500d\u6b66\u5b66\u4fee\u70bc\uff083\u5929/\u6d3b\u52a8\uff09",
+   "Closed": 1,
+   "EntryIndex": 3035,
+   "LineCount": 13,
+   "MsgId": 59438,
+   "Name": "3035",
+   "row": "3035"
+  },
+  "3298": {
+   "Body": "\u6253\u5f00\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - [\u9ad8\u9636]\u4fee\u70bc\u7b26\u2160\uff083\u5929\uff09\n - [\u9ad8\u9636]\u900d\u9065\u7b26\uff083\u5929\uff09\n - [\u9ad8\u9636]\u81ea\u5728\u7b26\uff083\u5929\uff09\n - [\u9ad8\u9636]\u5feb\u6d3b\u7b26\uff083\u5929\uff09\n - \u57fa\u7840\u7b26\u7bb1\u5b50\n - \u795e\u79d8\u7684\u7075\u9b42\u77f3\u7bb1\u5b50 * 5\n - \u8d64\u539f\u77f3\u7bb1\u5b50 * 10",
+   "Closed": 1,
+   "EntryIndex": 3298,
+   "LineCount": 8,
+   "MsgId": 59902,
+   "Name": "3298",
+   "row": "3298"
+  },
+  "3313": {
+   "Body": "\u6253\u5f00\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - [\u9ad8\u9636]\u4fee\u70bc\u7b26\u2160\uff083\u5929\uff09\n - [\u9ad8\u9636]\u900d\u9065\u7b26\uff083\u5929\uff09\n - [\u9ad8\u9636]\u81ea\u5728\u7b26\uff083\u5929\uff09\n - [\u9ad8\u9636]\u5feb\u6d3b\u7b26\uff083\u5929\uff09\n - \u57fa\u7840\u7b26\u7bb1\u5b50\n - \u795e\u79d8\u7684\u7075\u9b42\u77f3\u7bb1\u5b50 * 5\n - \u8d64\u539f\u77f3\u7bb1\u5b50 * 10",
+   "Closed": 1,
+   "EntryIndex": 3313,
+   "LineCount": 8,
+   "MsgId": 59902,
+   "Name": "3313",
+   "row": "3313"
+  },
+  "4": {
+   "Body": "\u67aa\u672f\u79d8\u7c4d\u3002\u53ef\u4ee5\u4fee\u7ec3\u5404\u79cd\u6709\u5173\u67aa\u7684\u6b66\u529f\u3002",
+   "Closed": 1,
+   "EntryIndex": 4,
+   "LineCount": 1,
+   "MsgId": 3,
+   "Name": "4",
+   "row": "4"
+  },
+  "4001": {
+   "Body": "\u4f7f\u7528\u65f6\u53ef\u4ee5\u83b7\u5f97 [\u9ad8\u7ea7\u5723\u8bde\u978b\uff08\u7eff/15\u5929\uff09]\u3002\n^s\n\u6216\u53ef\u4ee5\u7ec4\u5408\u6210 [\u539f\u77f3+7]\u3002",
+   "Closed": 1,
+   "EntryIndex": 4001,
+   "LineCount": 3,
+   "MsgId": 63201,
+   "Name": "4001",
+   "row": "4001"
+  },
+  "4154": {
+   "Body": "\u7ec4\u5408\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - \u4e0d\u706d\u81f3\u5c0a\uff08\u955c\u82b1\u6c34\u6708\uff09",
+   "Closed": 1,
+   "EntryIndex": 4154,
+   "LineCount": 2,
+   "MsgId": 64350,
+   "Name": "4154",
+   "row": "4154"
+  },
+  "4155": {
+   "Body": "\u7ec4\u5408\u540e\u53ef\u4ee5\u83b7\u5f97\u4ee5\u4e0b\u9053\u5177\u3002\n - \u4e0d\u706d\u81f3\u5c0a\uff08\u98de\u9f99\u5728\u5929\uff09",
+   "Closed": 1,
+   "EntryIndex": 4155,
+   "LineCount": 2,
+   "MsgId": 64358,
+   "Name": "4155",
+   "row": "4155"
+  },
+  "571": {
+   "Body": "",
+   "Closed": 1,
+   "EntryIndex": 571,
+   "LineCount": 0,
+   "MsgId": 1808,
+   "Name": "571",
+   "row": "571"
+  }
+ },
+ "asset_path": "/Game/Data/DT_TooltipInfo",
+ "backslash_rows": 0,
+ "body_line_max": 34,
+ "body_line_min": 0,
+ "columns": 6,
+ "comma_rows": 142,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for Tooltipinfo/tooltipinfo/ToolTip returned 8 hits (MFC DLLs, cScriptManager, cWindow*, cWindowManager*); no direct reader of Tooltipinfo.bin was found"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 8,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for Tooltipinfo/tooltipinfo/ToolTip returned 8 hits (MFC DLLs, cScriptManager, cWindow*, cWindowManager*); no direct reader of Tooltipinfo.bin was found"
+ },
+ "csv": "Assets/Data/TooltipInfo.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "MsgId",
+  "Body",
+  "LineCount",
+  "Closed"
+ ],
+ "csv_sha256": "c56afc0eb3dfc81b6d8be07c0b0e7b4f4032696c11873625f5e24c0916ab4ceb",
+ "distinct_msg_ids": 4151,
+ "duplicate_msg_id_rows": 8,
+ "duplicate_msg_ids": [
+  11045,
+  11166,
+  59438,
+  59902
+ ],
+ "empty_body_rows": 11,
+ "fields": {
+  "Body": {
+   "column": "block lines between '{' and '}' joined with newline",
+   "evidence": "measured",
+   "note": "0..34 lines; 11 empty bodies; 7 rows contain a double quote and 142 contain a comma; text kept verbatim; meaning NOT interpreted"
+  },
+  "Closed": {
+   "column": "derived: 1 when the block has its closing '}'",
+   "evidence": "measured",
+   "note": "4154 rows are 1; only EntryIndex 1399 (MsgId 6158) is 0"
+  },
+  "EntryIndex": {
+   "column": "derived: 1-based block order",
+   "evidence": "measured",
+   "note": "1..4155 in source order; row name and Name column = decimal EntryIndex"
+  },
+  "LineCount": {
+   "column": "derived: number of Body lines",
+   "evidence": "measured",
+   "note": "0..34"
+  },
+  "MsgId": {
+   "column": "literal integer after '#Msg '",
+   "evidence": "measured",
+   "note": "4151 distinct values 0..64358; 4 ids repeat (11045: rows 2493/2523, 11166: rows 2644/2645, 59438: rows 3012/3035, 59902: rows 3298/3313); meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "no decompiled reader of Tooltipinfo.bin was found; MsgId and Body are literal text whose runtime meaning is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "Tooltipinfo.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (492654 B -> 492634 B, strict GBK): 26120 CRLF lines without a trailing CRLF, 4155 '#Msg <id>' / '{' / body lines / '}' blocks; EntryIndex 1399 (MsgId 6158) has no closing '}'. Row name = decimal 1-based EntryIndex. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 26119,
+  "decoded_bytes": 492634,
+  "decoded_sha256": "3d777380b3809cbef5c0839552a53dbb57f039a7a23b27ab3f4e6a933dc55850",
+  "encoding": "gbk",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/Client/Tooltipinfo.bin",
+  "source_bytes": 492654,
+  "source_columns": 0,
+  "source_lines": 26120,
+  "source_sha256": "83d924c85982f1e80730df562573bf5d1bc825cbc335ce112f09ddc8bfc0482e",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "quote_rows": 7,
+ "row_name": "decimal 1-based EntryIndex (1..4155)",
+ "rows": 4155,
+ "schema_version": 1,
+ "scope": "TooltipInfo blocks from the fixed CN2025 client (LXJ-656)",
+ "source_columns": 0,
+ "source_format": {
+  "crlf_count": 26119,
+  "encoding": "gbk",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "line_per_body": true,
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 26120,
+ "unclosed_rows": [
+  1399
+ ]
+}

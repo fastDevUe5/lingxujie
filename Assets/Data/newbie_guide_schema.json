@@ -1,0 +1,260 @@
+{
+ "anchor_row_names": [
+  "0",
+  "10",
+  "31",
+  "45",
+  "55",
+  "64",
+  "78",
+  "91"
+ ],
+ "anchor_rows": {
+  "0": {
+   "ArgCount": 1,
+   "Command": "&CHAR",
+   "Comment": "",
+   "EntryId": 0,
+   "Name": "0",
+   "Section": "0 ~ 10 : interface",
+   "SourceLine": 4,
+   "Value1": 41,
+   "Value2": 0,
+   "row": "0"
+  },
+  "10": {
+   "ArgCount": 1,
+   "Command": "&PK",
+   "Comment": "",
+   "EntryId": 10,
+   "Name": "10",
+   "Section": "0 ~ 10 : interface",
+   "SourceLine": 14,
+   "Value1": 51,
+   "Value2": 0,
+   "row": "10"
+  },
+  "31": {
+   "ArgCount": 2,
+   "Command": "&ABILITY",
+   "Comment": "\uc6b4\uae30\uc870\uc2dd",
+   "EntryId": 31,
+   "Name": "31",
+   "Section": "31 ~ 45 : ability",
+   "SourceLine": 30,
+   "Value1": 401,
+   "Value2": 80,
+   "row": "31"
+  },
+  "45": {
+   "ArgCount": 2,
+   "Command": "&LEVEL",
+   "Comment": "",
+   "EntryId": 45,
+   "Name": "45",
+   "Section": "45 ~ 63 : levelup",
+   "SourceLine": 43,
+   "Value1": 2,
+   "Value2": 100,
+   "row": "45"
+  },
+  "55": {
+   "ArgCount": 2,
+   "Command": "&LEVEL",
+   "Comment": "\ubb34\uacf5\uc2b5\ub4dd \uad00\ub828 \uba54\uc2dc\uc9c0",
+   "EntryId": 55,
+   "Name": "55",
+   "Section": "45 ~ 63 : levelup",
+   "SourceLine": 54,
+   "Value1": 6,
+   "Value2": 112,
+   "row": "55"
+  },
+  "64": {
+   "ArgCount": 2,
+   "Command": "&MAP",
+   "Comment": "",
+   "EntryId": 64,
+   "Name": "64",
+   "Section": "64 ~ 91 : mapchange",
+   "SourceLine": 57,
+   "Value1": 1,
+   "Value2": 120,
+   "row": "64"
+  },
+  "78": {
+   "ArgCount": 2,
+   "Command": "&LEVEL",
+   "Comment": "\uc9c0\ub3c4\ub825 \ud2b9\uae30",
+   "EntryId": 78,
+   "Name": "78",
+   "Section": "45 ~ 63 : levelup",
+   "SourceLine": 48,
+   "Value1": 15,
+   "Value2": 91,
+   "row": "78"
+  },
+  "91": {
+   "ArgCount": 2,
+   "Command": "&MAP",
+   "Comment": "",
+   "EntryId": 91,
+   "Name": "91",
+   "Section": "64 ~ 91 : mapchange",
+   "SourceLine": 83,
+   "Value1": 105,
+   "Value2": 152,
+   "row": "91"
+  }
+ },
+ "argcount_1_rows": 22,
+ "argcount_2_rows": 50,
+ "asset_path": "/Game/Data/DT_NewbieGuide",
+ "columns": 9,
+ "command_distinct": 25,
+ "command_values": [
+  "&ABILITY",
+  "&CHAR",
+  "&DIE",
+  "&DIEAFTER5",
+  "&DIEFROMPK",
+  "&EXIT",
+  "&FRIEND",
+  "&HUNT",
+  "&INVEN",
+  "&ITEMSETTING",
+  "&JIDO",
+  "&KILLPK",
+  "&LEVEL",
+  "&LOGINPOINT",
+  "&MAP",
+  "&MUGONG",
+  "&MUGONG0",
+  "&MUGONG1",
+  "&MUNPA",
+  "&NOTE",
+  "&NPCCLICK",
+  "&OBTAINITEM",
+  "&OPTION",
+  "&PK",
+  "&QUEST"
+ ],
+ "comment_distinct": 14,
+ "comment_nonempty_rows": 13,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for NewbieGuide/NEWBIEGUIDE/$NEWBIEGUIDE returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for NewbieGuide/NEWBIEGUIDE/$NEWBIEGUIDE returned 0 hits"
+ },
+ "csv": "Assets/Data/NewbieGuide.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "SourceLine",
+  "Command",
+  "ArgCount",
+  "Value1",
+  "Value2",
+  "Section",
+  "Comment"
+ ],
+ "csv_sha256": "209230e28853990ef993696f07bc48348db7bd1f1d04f170ab2a16e1aee9cebd",
+ "empty_comment_rows": 59,
+ "entry_id_max": 91,
+ "entry_id_min": 0,
+ "fields": {
+  "ArgCount": {
+   "column": "derived: number of argument tokens after Command",
+   "evidence": "measured",
+   "note": "1 (22 rows) or 2 (50 rows)"
+  },
+  "Command": {
+   "column": "first whitespace token of the command field (&NAME)",
+   "evidence": "measured",
+   "note": "25 distinct commands"
+  },
+  "Comment": {
+   "column": "text after '//' on the data line (trimmed)",
+   "evidence": "measured",
+   "note": "59 rows empty, 13 non-empty (13 distinct non-empty values)"
+  },
+  "EntryId": {
+   "column": "literal integer after '#' (also the row name)",
+   "evidence": "measured",
+   "note": "0..91, not sequential; meaning NOT interpreted"
+  },
+  "Section": {
+   "column": "last '// <text>' section header above the row",
+   "evidence": "measured",
+   "note": "5 sections: '0 ~ 10 : interface', '11 ~ 30 : etc', '31 ~ 45 : ability', '45 ~ 63 : levelup', '64 ~ 91 : mapchange'"
+  },
+  "SourceLine": {
+   "column": "derived: 1-based decoded line number of the data line",
+   "evidence": "measured",
+   "note": "4..83"
+  },
+  "Value1": {
+   "column": "first argument token",
+   "evidence": "measured",
+   "note": "integer; 0 when absent"
+  },
+  "Value2": {
+   "column": "second argument token",
+   "evidence": "measured",
+   "note": "integer; 0 when absent"
+  }
+ },
+ "not_interpreted": [
+  "no decompiled reader of NewbieGuide.bin was found; the runtime meaning of Command and the integer arguments is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "NewbieGuide.bin is a CMHFile version_base 20040308 simple record (1676 B -> 1662 B, strict CP949): 84 CRLF lines without a trailing CRLF; '$NEWBIEGUIDE' / '{' / 72 data lines '#<id> &CMD args [// comment]' (tab separated) / '}' plus 5 '//' section header lines and 3 empty lines. Row name = decimal EntryId. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 83,
+  "decoded_bytes": 1662,
+  "decoded_sha256": "c080b5297bd670923e59739827c06e70fb357c26960554fb4e21af447796da38",
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 2,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "section_markers": 5,
+  "source": "Resource/QuestScript/NewbieGuide.bin",
+  "source_bytes": 1676,
+  "source_columns": 0,
+  "source_lines": 84,
+  "source_sha256": "04730ab61858ea15358e0c6ede125f5b0578eaae206b52b0c8f1b47f6f9a243f",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "row_name": "decimal EntryId (0..91, not sequential)",
+ "rows": 72,
+ "schema_version": 1,
+ "scope": "NewbieGuide rows from the fixed CN2025 client (LXJ-656)",
+ "section_distinct": 5,
+ "section_values": [
+  "0 ~ 10 : interface",
+  "11 ~ 30 : etc",
+  "31 ~ 45 : ability",
+  "45 ~ 63 : levelup",
+  "64 ~ 91 : mapchange"
+ ],
+ "source_columns": 0,
+ "source_format": {
+  "crlf_count": 83,
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 2,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_line_max": 83,
+ "source_line_min": 4,
+ "source_lines": 84
+}

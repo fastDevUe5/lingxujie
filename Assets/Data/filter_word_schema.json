@@ -1,0 +1,160 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "2",
+  "10",
+  "100",
+  "1000",
+  "1379",
+  "4166",
+  "5000",
+  "8072",
+  "9871"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "Name": "0",
+   "Word": "*\u6cd5*\u8f6e*\u529f",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "Name": "1",
+   "Word": "*\u674e*\u6d2a*\u5fd7",
+   "row": "1"
+  },
+  "10": {
+   "EntryIndex": 10,
+   "Name": "10",
+   "Word": "bingdu",
+   "row": "10"
+  },
+  "100": {
+   "EntryIndex": 100,
+   "Name": "100",
+   "Word": "\u9c8d\u5f64",
+   "row": "100"
+  },
+  "1000": {
+   "EntryIndex": 1000,
+   "Name": "1000",
+   "Word": "\u5988\u7684",
+   "row": "1000"
+  },
+  "1379": {
+   "EntryIndex": 1379,
+   "Name": "1379",
+   "Word": "\u79c1\\\\\u670d",
+   "row": "1379"
+  },
+  "2": {
+   "EntryIndex": 2,
+   "Name": "2",
+   "Word": "3P",
+   "row": "2"
+  },
+  "4166": {
+   "EntryIndex": 4166,
+   "Name": "4166",
+   "Word": "\u6cd5\\\u8f6e",
+   "row": "4166"
+  },
+  "5000": {
+   "EntryIndex": 5000,
+   "Name": "5000",
+   "Word": "\u80e1\u7e3d\u66f8\u8a18",
+   "row": "5000"
+  },
+  "8072": {
+   "EntryIndex": 8072,
+   "Name": "8072",
+   "Word": "\u9000\\\\\u51fa\\\\\u515a\\\\\u56e2\\\\\u961f",
+   "row": "8072"
+  },
+  "9871": {
+   "EntryIndex": 9871,
+   "Name": "9871",
+   "Word": "\u98cd\u6724\u99ab\u8b76\u9ea4",
+   "row": "9871"
+  }
+ },
+ "asset_path": "/Game/Data/DT_FilterWord",
+ "backslash_words": 7,
+ "columns": 3,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for FilterWord/filterword returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for FilterWord/filterword returned 0 hits"
+ },
+ "csv": "Assets/Data/FilterWord.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "Word"
+ ],
+ "csv_sha256": "97f0de761e81b714fb5066f25c4b08ddabb382e852b49d31e073b7f560699bc2",
+ "distinct_words": 8436,
+ "duplicate_rows": 1436,
+ "edge_space_words": 2,
+ "empty_words": 0,
+ "fields": {
+  "EntryIndex": {
+   "column": "derived: 0-based word line order",
+   "evidence": "measured",
+   "note": "0..9871 in source order; row name and Name column = decimal EntryIndex"
+  },
+  "Word": {
+   "column": "word line verbatim after the '#GM' header",
+   "evidence": "measured",
+   "note": "9872 lines, 8436 distinct; 1..27 chars; 2 lines keep leading/trailing spaces; 7 contain a backslash; meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "no decompiled reader of FilterWord.bin was found; the runtime meaning of Word is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "FilterWord.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (82302 B -> 82286 B, strict GB18030): 9873 CRLF lines without a trailing CRLF; line 1 is '#GM' and lines 2..9873 are 9872 word lines. Row name = decimal 0-based EntryIndex. Word is kept verbatim and its meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 9872,
+  "decoded_bytes": 82286,
+  "decoded_sha256": "1b63a6fdd330e01649df6b196cd65d073b4a037eb67c431d474c67bf4cc6944c",
+  "encoding": "gb18030",
+  "field_separator": "<TAB>",
+  "header": "#GM",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/FilterWord.bin",
+  "source_bytes": 82302,
+  "source_columns": 0,
+  "source_lines": 9873,
+  "source_sha256": "38c37d3b298229d214e60760c7f82c976777ef43a6b9b9ed825eb8af465c62aa",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "decimal 0-based EntryIndex (0..9871)",
+ "rows": 9872,
+ "schema_version": 1,
+ "scope": "FilterWord words from the fixed CN2025 client (LXJ-656)",
+ "source_columns": 0,
+ "source_format": {
+  "crlf_count": 9872,
+  "encoding": "gb18030",
+  "field_separator": "<TAB>",
+  "header": "#GM",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 9873,
+ "word_length_max": 27,
+ "word_length_min": 1
+}

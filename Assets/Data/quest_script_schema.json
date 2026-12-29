@@ -1,0 +1,223 @@
+{
+ "anchor_row_names": [
+  "1",
+  "2",
+  "3",
+  "690",
+  "1133"
+ ],
+ "anchor_rows": {
+  "1": {
+   "Comment": "",
+   "DirectiveCount": 3,
+   "Directives": "#LIMIT &LEVEL 1 99\n#TRIGGER @TALKTONPC 77 1 *TAKEQUESTITEM 147 1 10000 *ENDSUB *STARTSUB 1 1\n#NPCSCRIPT @NPC 77 20 1",
+   "EntryId": 1,
+   "LimitCount": 1,
+   "Name": "1",
+   "NpcAddCount": 0,
+   "NpcScriptCount": 1,
+   "QuestId": 1,
+   "SourceLine": 3,
+   "SubQuestId": 0,
+   "TriggerCount": 1,
+   "row": "1"
+  },
+  "1133": {
+   "Comment": "",
+   "DirectiveCount": 1,
+   "Directives": "#TRIGGER @GAMEENTER 0 1 *ENDOTHERSUB 291 9 *ENDSUB *ENDQUEST 1",
+   "EntryId": 1133,
+   "LimitCount": 0,
+   "Name": "1133",
+   "NpcAddCount": 0,
+   "NpcScriptCount": 0,
+   "QuestId": 291,
+   "SourceLine": 7888,
+   "SubQuestId": 10,
+   "TriggerCount": 1,
+   "row": "1133"
+  },
+  "2": {
+   "Comment": "",
+   "DirectiveCount": 2,
+   "Directives": "#TRIGGER @TALKTONPC 71 1 *GIVEQUESTITEM 147 1 *TAKEQUESTITEM 148 1 10000 *ENDSUB *STARTSUB 1 2\n#NPCSCRIPT @NPC 77 22 2 @NPC 71 26 1",
+   "EntryId": 2,
+   "LimitCount": 0,
+   "Name": "2",
+   "NpcAddCount": 0,
+   "NpcScriptCount": 1,
+   "QuestId": 1,
+   "SourceLine": 11,
+   "SubQuestId": 1,
+   "TriggerCount": 1,
+   "row": "2"
+  },
+  "3": {
+   "Comment": "",
+   "DirectiveCount": 7,
+   "Directives": "#TRIGGER @HUNT 1 0 *TAKEQUESTITEM 121 1 2500\n#TRIGGER @HUNT 2 0 *TAKEQUESTITEM 121 1 3000\n#TRIGGER @HUNT 3 0 *TAKEQUESTITEM 121 1 3500\n#TRIGGER @HUNT 4 0 *TAKEQUESTITEM 121 1 4000\n#TRIGGER @HUNT 5 0 *TAKEQUESTITEM 121 1 4500\n#TRIGGER @COUNT 2 10 *ENDSUB *STARTSUB 1 3\n#NPCSCRIPT @NPC 71 28 2",
+   "EntryId": 3,
+   "LimitCount": 0,
+   "Name": "3",
+   "NpcAddCount": 0,
+   "NpcScriptCount": 1,
+   "QuestId": 1,
+   "SourceLine": 17,
+   "SubQuestId": 2,
+   "TriggerCount": 6,
+   "row": "3"
+  },
+  "690": {
+   "Comment": "\ub3c5 \uc218\uc9d1",
+   "DirectiveCount": 4,
+   "Directives": "#TRIGGER @HUNT 67 0 *ADDCOUNT 1 40\n#TRIGGER @HUNT 91 0 *ADDCOUNT 1 40\n#TRIGGER @COUNT 1 40 *ENDSUB *STARTSUB 199 2\n#NPCSCRIPT @NPC 30 16 2",
+   "EntryId": 690,
+   "LimitCount": 0,
+   "Name": "690",
+   "NpcAddCount": 0,
+   "NpcScriptCount": 1,
+   "QuestId": 199,
+   "SourceLine": 5014,
+   "SubQuestId": 1,
+   "TriggerCount": 3,
+   "row": "690"
+  }
+ },
+ "asset_path": "/Game/Data/DT_QuestScript",
+ "columns": 12,
+ "comment_nonempty_rows": 1,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for QuestScript/QUESTSCRIPT/$SUBQUEST/#SUBQUEST/SUBQUEST/#NPCSCRIPT/#NPCADD/#TRIGGER/#LIMIT/&CHAR/&ABILITY returned: QuestScript 2 files (GameResourceManager.cpp, GameResourceManager.cp949.cpp), #TRIGGER 1 (EffectDesc.cpp), #LIMIT 1 (cScriptManager.cpp); no direct reader of QuestScript.bin was found"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 4,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for QuestScript/QUESTSCRIPT/$SUBQUEST/#SUBQUEST/SUBQUEST/#NPCSCRIPT/#NPCADD/#TRIGGER/#LIMIT/&CHAR/&ABILITY returned 11 hit files (GameResourceManager.cpp, GameResourceManager.cp949.cpp, EffectDesc.cpp, cScriptManager.cpp and others); no direct reader of QuestScript.bin was found"
+ },
+ "csv": "Assets/Data/QuestScript.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "QuestId",
+  "SubQuestId",
+  "SourceLine",
+  "Comment",
+  "DirectiveCount",
+  "Directives",
+  "LimitCount",
+  "TriggerCount",
+  "NpcScriptCount",
+  "NpcAddCount"
+ ],
+ "csv_sha256": "55e7ea6aa3079f940118af00c849dbea71049a1cd8c2ddd9ae1619e6ec97bf31",
+ "directive_max": 18,
+ "directive_max_chars": 1074,
+ "directive_min": 1,
+ "directive_total": 2970,
+ "fields": {
+  "Comment": {
+   "column": "text after '{' on the subquest brace line",
+   "evidence": "measured",
+   "note": "1 non-empty row (EntryId 690, QuestId 199, SubQuestId 1)"
+  },
+  "DirectiveCount": {
+   "column": "derived: number of directive lines in the subquest",
+   "evidence": "measured",
+   "note": "1..18 per block; 2970 directives in total"
+  },
+  "Directives": {
+   "column": "'#KIND rest' lines joined with newline (whitespace normalised)",
+   "evidence": "measured",
+   "note": "4 kinds: #LIMIT 176, #TRIGGER 1790, #NPCSCRIPT 873, #NPCADD 131; max 1074 chars; meaning NOT interpreted"
+  },
+  "EntryId": {
+   "column": "derived: 1-based order of $SUBQUEST blocks (also the row name)",
+   "evidence": "measured",
+   "note": "1..1133 in source order"
+  },
+  "LimitCount": {
+   "column": "derived: number of #LIMIT directives",
+   "evidence": "measured",
+   "note": "176 in total; 172 rows > 0, max 2 per row"
+  },
+  "NpcAddCount": {
+   "column": "derived: number of #NPCADD directives",
+   "evidence": "measured",
+   "note": "131 in total; 131 rows > 0, at most 1 per row"
+  },
+  "NpcScriptCount": {
+   "column": "derived: number of #NPCSCRIPT directives",
+   "evidence": "measured",
+   "note": "873 in total; 873 rows > 0, at most 1 per row"
+  },
+  "QuestId": {
+   "column": "literal integer from '$QUEST <id>'",
+   "evidence": "measured",
+   "note": "165 distinct quest ids"
+  },
+  "SourceLine": {
+   "column": "derived: 1-based decoded line of the '$SUBQUEST' line",
+   "evidence": "measured",
+   "note": "3..7888"
+  },
+  "SubQuestId": {
+   "column": "literal integer from '$SUBQUEST <id>'",
+   "evidence": "measured",
+   "note": "1133 distinct (QuestId, SubQuestId) pairs; SubQuestId 0..10; meaning NOT interpreted"
+  },
+  "TriggerCount": {
+   "column": "derived: number of #TRIGGER directives",
+   "evidence": "measured",
+   "note": "1790 in total; all 1133 rows > 0, 1..17 per row"
+  }
+ },
+ "kinds": {
+  "#LIMIT": 176,
+  "#NPCADD": 131,
+  "#NPCSCRIPT": 873,
+  "#TRIGGER": 1790
+ },
+ "not_interpreted": [
+  "no decompiled reader of QuestScript.bin was found; the runtime meaning of the directive bodies is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "QuestScript.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (295614 B -> 295585 B, strict CP949): 7892 CRLF lines without a trailing CRLF; '$QUEST <id>' '{' '$SUBQUEST <id>' '{<comment>' '#KIND rest' '}' '}' blocks. 165 quests, 1133 subquest blocks, 2970 directives (#LIMIT 176, #TRIGGER 1790, #NPCSCRIPT 873, #NPCADD 131). Row name = decimal 1-based EntryId. Column meaning is NOT interpreted.",
+ "pairs_distinct": 1133,
+ "provenance": {
+  "crlf_count": 7891,
+  "decoded_bytes": 295585,
+  "decoded_sha256": "3547febbaade56e99c21748fe7bf9dd578d0157fea039ef5e55f7630e211048e",
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/QuestScript/QuestScript.bin",
+  "source_bytes": 295614,
+  "source_columns": 0,
+  "source_lines": 7892,
+  "source_sha256": "98af1218bdd2d28b00a483646a3774f16ac7e117101a996c3253a05474d18a4b",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "quests": 165,
+ "row_name": "decimal 1-based EntryId (1..1133)",
+ "rows": 1133,
+ "schema_version": 1,
+ "scope": "QuestScript subquest blocks from the fixed CN2025 client (LXJ-656)",
+ "source_columns": 0,
+ "source_format": {
+  "crlf_count": 7891,
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_line_max": 7888,
+ "source_line_min": 3,
+ "source_lines": 7892
+}

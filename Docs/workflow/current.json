@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 71 authoritative tables wired (latest LXJ-655 SFList/TCImgList/DefaultMotion/ShadowGhostMotion); 4 decoded tables remain unwired, 35 blocked",
+  "status": "in_progress",
+  "phase": "data_tables: 71 authoritative tables wired; LXJ-656 in progress: wiring the last 4 decoded tables (TooltipInfo/FilterWord/NewbieGuide/QuestScript) to become 75",
   "last_completed": {
     "id": "LXJ-655",
     "file": "Docs/tasks/LXJ-655-four-more-tables.md",
@@ -11,15 +11,15 @@
     "summary": "LXJ-655：接入第 68–71 张权威表 Resource/Client/SFList.bin(1338 行×3 列,UTF-8)、TCImgList.bin(计数头 254 + 254 行×30 源 token,UTF-8,aes 20230131)、default.bin 与 shadowGhost.bin(各 6 个 CHT 动作组,UTF-8) → DT_SFList/DT_TCImgList/DT_DefaultMotion/DT_ShadowGhostMotion；工具管线 + C++ 只读层四组 + 8 条测试（153/153）；xref 5195 文件/2530188426 B 0 命中（仅 motionList 的 FileName 引用 default/shadowGhost），语义 not_interpreted，未接玩法。",
     "verified": "py Tools/authoritative_tables.py --check PASS (四表行计数 1338/254/6/6)；build_all.sh --skip-level Result: Succeeded（13:37:05）；uepy 71/71 PASS incl. DT_SFList 1338/DT_TCImgList 254/DT_DefaultMotion 6/DT_ShadowGhostMotion 6；run_tests completed=153 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-656",
+    "file": "Docs/tasks/LXJ-656-final-four-tables.md",
+    "objective": "把最后四张已解码权威表 TooltipInfo.bin / FilterWord.bin / NewbieGuide.bin / QuestScript.bin 接入只读数据层（第 72–75 张），配套 C++ 只读层与 8 条测试；不改玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "剩余 4 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/Tooltipinfo.bin、FilterWord.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin；逐张开卡接入只读数据层。"
-    },
-    {
-      "scope": "blocked",
-      "reason": "Suryundata.bin（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本），保持 blocked 不改。"
+      "reason": "LXJ-656 完成后 75 张已解码表全部接入；35 张 blocked 表（缺 AES 密钥版本）保持 blocked 不改。"
     },
     {
       "scope": "gameplay_integration",
@@ -31,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-655 完成：四张权威表接入只读数据层（71 张已接入）。下一步候选：剩余 4 张已解码未接入表逐张接入；35 张 blocked 保持不动。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-656 执行中：接入最后 4 张已解码权威表（TooltipInfo/FilterWord/NewbieGuide/QuestScript）。已生成 CSV/schema/manifest 并通过 --check（75 表）；下一步 C++ 构建/导入/测试/门禁/交接。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }

@@ -3758,6 +3758,287 @@ SHADOW_GHOST_MOTION_XREF_NOTE = (
 SHADOW_GHOST_MOTION_XREF_HITS = 0
 
 
+TOOLTIP_INFO_SOURCE = "Resource/Client/Tooltipinfo.bin"
+TOOLTIP_INFO_TABLE_NAME = "DT_TooltipInfo"
+TOOLTIP_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, TOOLTIP_INFO_TABLE_NAME)
+TOOLTIP_INFO_CSV = os.path.join(DATA_DIR, "TooltipInfo.csv")
+TOOLTIP_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "tooltip_info_schema.json")
+TOOLTIP_INFO_ENCODING = "gbk"
+TOOLTIP_INFO_MODE = "aes-256-ecb-zero-key"
+TOOLTIP_INFO_VERSION_BASE = 20230131
+TOOLTIP_INFO_ROWS = 4155
+TOOLTIP_INFO_SOURCE_LINES = 26120
+TOOLTIP_INFO_CRLF_COUNT = 26119
+TOOLTIP_INFO_SOURCE_BYTES = 492654
+TOOLTIP_INFO_DECODED_BYTES = 492634
+TOOLTIP_INFO_SOURCE_SHA256 = (
+    "83d924c85982f1e80730df562573bf5d1bc825cbc335ce112f09ddc8bfc0482e")
+TOOLTIP_INFO_DECODED_SHA256 = (
+    "3d777380b3809cbef5c0839552a53dbb57f039a7a23b27ab3f4e6a933dc55850")
+TOOLTIP_INFO_CSV_COLUMNS = ("Name", "EntryIndex", "MsgId", "Body", "LineCount", "Closed")
+TOOLTIP_INFO_ANCHORS = (
+    (1, 0, '剑术秘籍。可以修练各种有关剑的武功。', 1, 1),
+    (2, 1, '拳术秘籍。可以修练各种有关拳的武功。', 1, 1),
+    (3, 2, '刀术秘籍。可以修练各种有关刀的武功。', 1, 1),
+    (4, 3, '枪术秘籍。可以修练各种有关枪的武功。', 1, 1),
+    (11, 10, '土系内功秘籍。可以修练五行土系内功。', 1, 1),
+    (101, 201, '最普通的作战武器，一般士兵使用，便宜而有效。闯王部将刘芳亮以此成名，见《明史》。', 1, 1),
+    (571, 1808, '', 0, 1),
+    (1001, 5138, '活动物品。\n使用时，可获得防具一种。\n可通过组合提升防具级别。', 3, 1),
+    (1399, 6158, '[圣诞节礼物活动]\n圣诞驯鹿鲁道夫的半身装饰。\n装备后体力+25、护体+25、内力+50，并且使所有的武功内力消耗减少10％。\n游戏内下雪时，如果头部与身体一起装饰，则体力+100、护体+100、内力+100。\n4小时后道具消失。', 5, 0),
+    (2001, 7736, '用天下致阴的寒玉做成，被击中后全身冰冻而亡。可使用一天。', 1, 1),
+    (2493, 11045, '混沌之中, 含有愤怒之力的帽子.', 1, 1),
+    (2523, 11045, '次元材料做成的, 含有剧毒的衣服.', 1, 1),
+    (2644, 11166, '活动包 里面有花， 你可以打开这个物品来活动原料', 1, 1),
+    (2645, 11166, '活动包 里面有花， 你可以打开这个物品来活动原料', 1, 1),
+    (3001, 59427, '打开后可以获得以下道具。\n - 朱雀符咒Ⅱ（3小时/活动） * 5\n - 大地符咒Ⅱ（3小时/活动） * 5\n - 神灵符咒Ⅱ（3小时/活动） * 5\n - 精灵符咒Ⅱ（3小时/活动） * 5\n - [赤原]装备进阶礼盒Ⅰ * 2\n - [赤原]装备进阶礼盒Ⅱ * 2', 7, 1),
+    (3012, 59438, '打开后可以获得以下道具。\n - 金蛋蛋箱子10（活动） * 5\n - 100万技能点宝珠 * 5\n - 1000墨币卷（活动） * 5\n - 朱雀符咒Ⅱ（3小时） * 10\n - 大地符咒Ⅱ（3小时） * 10\n - 神灵符咒Ⅱ（3小时） * 10\n - 精灵符咒Ⅱ（3小时/活动） * 10\n - [限定]宠物图腾组合包-S(活动)\n - [高阶]修炼符Ⅰ（3天）\n - 强化增幅符Ⅱ（3天/活动）\n - 破界组合包（活动）\n - 五倍武学修炼（3天/活动）', 13, 1),
+    (3035, 59438, '打开后可以获得以下道具。\n - 金蛋蛋箱子10（活动） * 5\n - 100万技能点宝珠 * 5\n - 1000墨币卷（活动） * 5\n - 朱雀符咒Ⅱ（3小时） * 10\n - 大地符咒Ⅱ（3小时） * 10\n - 神灵符咒Ⅱ（3小时） * 10\n - 精灵符咒Ⅱ（3小时/活动） * 10\n - [限定]宠物图腾组合包-S(活动)\n - [高阶]修炼符Ⅰ（3天）\n - 强化增幅符Ⅱ（3天/活动）\n - 破界组合包（活动）\n - 五倍武学修炼（3天/活动）', 13, 1),
+    (3298, 59902, '打开后可以获得以下道具。\n - [高阶]修炼符Ⅰ（3天）\n - [高阶]逍遥符（3天）\n - [高阶]自在符（3天）\n - [高阶]快活符（3天）\n - 基础符箱子\n - 神秘的灵魂石箱子 * 5\n - 赤原石箱子 * 10', 8, 1),
+    (3313, 59902, '打开后可以获得以下道具。\n - [高阶]修炼符Ⅰ（3天）\n - [高阶]逍遥符（3天）\n - [高阶]自在符（3天）\n - [高阶]快活符（3天）\n - 基础符箱子\n - 神秘的灵魂石箱子 * 5\n - 赤原石箱子 * 10', 8, 1),
+    (4001, 63201, '使用时可以获得 [高级圣诞鞋（绿/15天）]。\n^s\n或可以组合成 [原石+7]。', 3, 1),
+    (4154, 64350, '组合后可以获得以下道具。\n - 不灭至尊（镜花水月）', 2, 1),
+    (4155, 64358, '组合后可以获得以下道具。\n - 不灭至尊（飞龙在天）', 2, 1),
+)
+TOOLTIP_INFO_FIELDS = (
+    ("EntryIndex", "derived: 1-based block order", "measured",
+     "1..4155 in source order; row name and Name column = decimal EntryIndex"),
+    ("MsgId", "literal integer after '#Msg '", "measured",
+     "4151 distinct values 0..64358; 4 ids repeat (11045: rows 2493/2523, 11166: rows "
+     "2644/2645, 59438: rows 3012/3035, 59902: rows 3298/3313); meaning NOT interpreted"),
+    ("Body", "block lines between '{' and '}' joined with newline", "measured",
+     "0..34 lines; 11 empty bodies; 7 rows contain a double quote and 142 contain a comma; "
+     "text kept verbatim; meaning NOT interpreted"),
+    ("LineCount", "derived: number of Body lines", "measured", "0..34"),
+    ("Closed", "derived: 1 when the block has its closing '}'", "measured",
+     "4154 rows are 1; only EntryIndex 1399 (MsgId 6158) is 0"),
+)
+TOOLTIP_INFO_NOT_INTERPRETED = (
+    "no decompiled reader of Tooltipinfo.bin was found; MsgId and Body are literal text whose "
+    "runtime meaning is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+TOOLTIP_INFO_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for Tooltipinfo/tooltipinfo/ToolTip returned 8 hits (MFC DLLs, "
+    "cScriptManager, cWindow*, cWindowManager*); no direct reader of Tooltipinfo.bin was found",
+)
+TOOLTIP_INFO_NOTE = (
+    "Tooltipinfo.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (492654 B "
+    "-> 492634 B, strict GBK): 26120 CRLF lines without a trailing CRLF, 4155 '#Msg <id>' / "
+    "'{' / body lines / '}' blocks; EntryIndex 1399 (MsgId 6158) has no closing '}'. Row name "
+    "= decimal 1-based EntryIndex. Column meaning is NOT interpreted.")
+TOOLTIP_INFO_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for Tooltipinfo/tooltipinfo/ToolTip returned 8 hits (MFC DLLs, "
+    "cScriptManager, cWindow*, cWindowManager*); no direct reader of Tooltipinfo.bin was found")
+TOOLTIP_INFO_XREF_HITS = 8
+
+
+FILTER_WORD_SOURCE = "Resource/FilterWord.bin"
+FILTER_WORD_TABLE_NAME = "DT_FilterWord"
+FILTER_WORD_TABLE_PATH = "%s/%s" % (TABLE_DIR, FILTER_WORD_TABLE_NAME)
+FILTER_WORD_CSV = os.path.join(DATA_DIR, "FilterWord.csv")
+FILTER_WORD_SCHEMA_PATH = os.path.join(DATA_DIR, "filter_word_schema.json")
+FILTER_WORD_ENCODING = "gb18030"
+FILTER_WORD_MODE = "aes-256-ecb-zero-key"
+FILTER_WORD_VERSION_BASE = 20230131
+FILTER_WORD_ROWS = 9872
+FILTER_WORD_SOURCE_LINES = 9873
+FILTER_WORD_CRLF_COUNT = 9872
+FILTER_WORD_SOURCE_BYTES = 82302
+FILTER_WORD_DECODED_BYTES = 82286
+FILTER_WORD_SOURCE_SHA256 = (
+    "38c37d3b298229d214e60760c7f82c976777ef43a6b9b9ed825eb8af465c62aa")
+FILTER_WORD_DECODED_SHA256 = (
+    "1b63a6fdd330e01649df6b196cd65d073b4a037eb67c431d474c67bf4cc6944c")
+FILTER_WORD_HEADER = "#GM"
+FILTER_WORD_CSV_COLUMNS = ("Name", "EntryIndex", "Word")
+FILTER_WORD_ANCHORS = (
+    (0, '*法*轮*功'),
+    (1, '*李*洪*志'),
+    (2, '3P'),
+    (10, 'bingdu'),
+    (100, '鲍彤'),
+    (1000, '妈的'),
+    (1379, '私\\\\服'),
+    (4166, '法\\轮'),
+    (5000, '胡總書記'),
+    (8072, '退\\\\出\\\\党\\\\团\\\\队'),
+    (9871, '飍朤馫譶麤'),
+)
+FILTER_WORD_FIELDS = (
+    ("EntryIndex", "derived: 0-based word line order", "measured",
+     "0..9871 in source order; row name and Name column = decimal EntryIndex"),
+    ("Word", "word line verbatim after the '#GM' header", "measured",
+     "9872 lines, 8436 distinct; 1..27 chars; 2 lines keep leading/trailing spaces; 7 contain "
+     "a backslash; meaning NOT interpreted"),
+)
+FILTER_WORD_NOT_INTERPRETED = (
+    "no decompiled reader of FilterWord.bin was found; the runtime meaning of Word is NOT "
+    "interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+FILTER_WORD_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for FilterWord/filterword returned 0 hits",
+)
+FILTER_WORD_NOTE = (
+    "FilterWord.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (82302 B -> "
+    "82286 B, strict GB18030): 9873 CRLF lines without a trailing CRLF; line 1 is '#GM' and "
+    "lines 2..9873 are 9872 word lines. Row name = decimal 0-based EntryIndex. Word is kept "
+    "verbatim and its meaning is NOT interpreted.")
+FILTER_WORD_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for FilterWord/filterword returned 0 hits")
+FILTER_WORD_XREF_HITS = 0
+
+
+NEWBIE_GUIDE_SOURCE = "Resource/QuestScript/NewbieGuide.bin"
+NEWBIE_GUIDE_TABLE_NAME = "DT_NewbieGuide"
+NEWBIE_GUIDE_TABLE_PATH = "%s/%s" % (TABLE_DIR, NEWBIE_GUIDE_TABLE_NAME)
+NEWBIE_GUIDE_CSV = os.path.join(DATA_DIR, "NewbieGuide.csv")
+NEWBIE_GUIDE_SCHEMA_PATH = os.path.join(DATA_DIR, "newbie_guide_schema.json")
+NEWBIE_GUIDE_ENCODING = "cp949"
+NEWBIE_GUIDE_MODE = "simple"
+NEWBIE_GUIDE_VERSION_BASE = 20040308
+NEWBIE_GUIDE_ROWS = 72
+NEWBIE_GUIDE_SOURCE_LINES = 84
+NEWBIE_GUIDE_CRLF_COUNT = 83
+NEWBIE_GUIDE_SOURCE_BYTES = 1676
+NEWBIE_GUIDE_DECODED_BYTES = 1662
+NEWBIE_GUIDE_SOURCE_SHA256 = (
+    "04730ab61858ea15358e0c6ede125f5b0578eaae206b52b0c8f1b47f6f9a243f")
+NEWBIE_GUIDE_DECODED_SHA256 = (
+    "c080b5297bd670923e59739827c06e70fb357c26960554fb4e21af447796da38")
+NEWBIE_GUIDE_CSV_COLUMNS = ("Name", "EntryId", "SourceLine", "Command", "ArgCount", "Value1",
+                            "Value2", "Section", "Comment")
+NEWBIE_GUIDE_ANCHORS = (
+    (0, 4, '&CHAR', 1, 41, 0, '0 ~ 10 : interface', ''),
+    (10, 14, '&PK', 1, 51, 0, '0 ~ 10 : interface', ''),
+    (31, 30, '&ABILITY', 2, 401, 80, '31 ~ 45 : ability', '운기조식'),
+    (45, 43, '&LEVEL', 2, 2, 100, '45 ~ 63 : levelup', ''),
+    (55, 54, '&LEVEL', 2, 6, 112, '45 ~ 63 : levelup', '무공습득 관련 메시지'),
+    (64, 57, '&MAP', 2, 1, 120, '64 ~ 91 : mapchange', ''),
+    (78, 48, '&LEVEL', 2, 15, 91, '45 ~ 63 : levelup', '지도력 특기'),
+    (91, 83, '&MAP', 2, 105, 152, '64 ~ 91 : mapchange', ''),
+)
+NEWBIE_GUIDE_FIELDS = (
+    ("EntryId", "literal integer after '#' (also the row name)", "measured",
+     "0..91, not sequential; meaning NOT interpreted"),
+    ("SourceLine", "derived: 1-based decoded line number of the data line", "measured",
+     "4..83"),
+    ("Command", "first whitespace token of the command field (&NAME)", "measured",
+     "25 distinct commands"),
+    ("ArgCount", "derived: number of argument tokens after Command", "measured",
+     "1 (22 rows) or 2 (50 rows)"),
+    ("Value1", "first argument token", "measured", "integer; 0 when absent"),
+    ("Value2", "second argument token", "measured", "integer; 0 when absent"),
+    ("Section", "last '// <text>' section header above the row", "measured",
+     "5 sections: '0 ~ 10 : interface', '11 ~ 30 : etc', '31 ~ 45 : ability', "
+     "'45 ~ 63 : levelup', '64 ~ 91 : mapchange'"),
+    ("Comment", "text after '//' on the data line (trimmed)", "measured",
+     "59 rows empty, 13 non-empty (13 distinct non-empty values)"),
+)
+NEWBIE_GUIDE_NOT_INTERPRETED = (
+    "no decompiled reader of NewbieGuide.bin was found; the runtime meaning of Command and "
+    "the integer arguments is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+NEWBIE_GUIDE_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for NewbieGuide/NEWBIEGUIDE/$NEWBIEGUIDE returned 0 hits",
+)
+NEWBIE_GUIDE_NOTE = (
+    "NewbieGuide.bin is a CMHFile version_base 20040308 simple record (1676 B -> 1662 B, "
+    "strict CP949): 84 CRLF lines without a trailing CRLF; '$NEWBIEGUIDE' / '{' / 72 data "
+    "lines '#<id> &CMD args [// comment]' (tab separated) / '}' plus 5 '//' section header "
+    "lines and 3 empty lines. Row name = decimal EntryId. Column meaning is NOT interpreted.")
+NEWBIE_GUIDE_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for NewbieGuide/NEWBIEGUIDE/$NEWBIEGUIDE returned 0 hits")
+NEWBIE_GUIDE_XREF_HITS = 0
+
+
+QUEST_SCRIPT_SOURCE = "Resource/QuestScript/QuestScript.bin"
+QUEST_SCRIPT_TABLE_NAME = "DT_QuestScript"
+QUEST_SCRIPT_TABLE_PATH = "%s/%s" % (TABLE_DIR, QUEST_SCRIPT_TABLE_NAME)
+QUEST_SCRIPT_CSV = os.path.join(DATA_DIR, "QuestScript.csv")
+QUEST_SCRIPT_SCHEMA_PATH = os.path.join(DATA_DIR, "quest_script_schema.json")
+QUEST_SCRIPT_ENCODING = "cp949"
+QUEST_SCRIPT_MODE = "aes-256-ecb-zero-key"
+QUEST_SCRIPT_VERSION_BASE = 20230131
+QUEST_SCRIPT_ROWS = 1133
+QUEST_SCRIPT_SOURCE_LINES = 7892
+QUEST_SCRIPT_CRLF_COUNT = 7891
+QUEST_SCRIPT_SOURCE_BYTES = 295614
+QUEST_SCRIPT_DECODED_BYTES = 295585
+QUEST_SCRIPT_SOURCE_SHA256 = (
+    "98af1218bdd2d28b00a483646a3774f16ac7e117101a996c3253a05474d18a4b")
+QUEST_SCRIPT_DECODED_SHA256 = (
+    "3547febbaade56e99c21748fe7bf9dd578d0157fea039ef5e55f7630e211048e")
+QUEST_SCRIPT_CSV_COLUMNS = ("Name", "EntryId", "QuestId", "SubQuestId", "SourceLine",
+                             "Comment", "DirectiveCount", "Directives", "LimitCount",
+                             "TriggerCount", "NpcScriptCount", "NpcAddCount")
+QUEST_SCRIPT_ANCHORS = (
+    (1, 1, 0, 3, '', ('#LIMIT &LEVEL 1 99', '#TRIGGER @TALKTONPC 77 1 *TAKEQUESTITEM 147 1 10000 *ENDSUB *STARTSUB 1 1', '#NPCSCRIPT @NPC 77 20 1')),
+    (2, 1, 1, 11, '', ('#TRIGGER @TALKTONPC 71 1 *GIVEQUESTITEM 147 1 *TAKEQUESTITEM 148 1 10000 *ENDSUB *STARTSUB 1 2', '#NPCSCRIPT @NPC 77 22 2 @NPC 71 26 1')),
+    (3, 1, 2, 17, '', ('#TRIGGER @HUNT 1 0 *TAKEQUESTITEM 121 1 2500', '#TRIGGER @HUNT 2 0 *TAKEQUESTITEM 121 1 3000', '#TRIGGER @HUNT 3 0 *TAKEQUESTITEM 121 1 3500', '#TRIGGER @HUNT 4 0 *TAKEQUESTITEM 121 1 4000', '#TRIGGER @HUNT 5 0 *TAKEQUESTITEM 121 1 4500', '#TRIGGER @COUNT 2 10 *ENDSUB *STARTSUB 1 3', '#NPCSCRIPT @NPC 71 28 2')),
+    (690, 199, 1, 5014, '독 수집', ('#TRIGGER @HUNT 67 0 *ADDCOUNT 1 40', '#TRIGGER @HUNT 91 0 *ADDCOUNT 1 40', '#TRIGGER @COUNT 1 40 *ENDSUB *STARTSUB 199 2', '#NPCSCRIPT @NPC 30 16 2')),
+    (1133, 291, 10, 7888, '', ('#TRIGGER @GAMEENTER 0 1 *ENDOTHERSUB 291 9 *ENDSUB *ENDQUEST 1',)),
+)
+QUEST_SCRIPT_FIELDS = (
+    ("EntryId", "derived: 1-based order of $SUBQUEST blocks (also the row name)", "measured",
+     "1..1133 in source order"),
+    ("QuestId", "literal integer from '$QUEST <id>'", "measured", "165 distinct quest ids"),
+    ("SubQuestId", "literal integer from '$SUBQUEST <id>'", "measured",
+     "1133 distinct (QuestId, SubQuestId) pairs; SubQuestId 0..10; meaning NOT interpreted"),
+    ("SourceLine", "derived: 1-based decoded line of the '$SUBQUEST' line", "measured",
+     "3..7888"),
+    ("Comment", "text after '{' on the subquest brace line", "measured",
+     "1 non-empty row (EntryId 690, QuestId 199, SubQuestId 1)"),
+    ("DirectiveCount", "derived: number of directive lines in the subquest", "measured",
+     "1..18 per block; 2970 directives in total"),
+    ("Directives", "'#KIND rest' lines joined with newline (whitespace normalised)",
+     "measured",
+     "4 kinds: #LIMIT 176, #TRIGGER 1790, #NPCSCRIPT 873, #NPCADD 131; max 1074 chars; "
+     "meaning NOT interpreted"),
+    ("LimitCount", "derived: number of #LIMIT directives", "measured",
+     "176 in total; 172 rows > 0, max 2 per row"),
+    ("TriggerCount", "derived: number of #TRIGGER directives", "measured",
+     "1790 in total; all 1133 rows > 0, 1..17 per row"),
+    ("NpcScriptCount", "derived: number of #NPCSCRIPT directives", "measured",
+     "873 in total; 873 rows > 0, at most 1 per row"),
+    ("NpcAddCount", "derived: number of #NPCADD directives", "measured",
+     "131 in total; 131 rows > 0, at most 1 per row"),
+)
+QUEST_SCRIPT_NOT_INTERPRETED = (
+    "no decompiled reader of QuestScript.bin was found; the runtime meaning of the directive "
+    "bodies is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+QUEST_SCRIPT_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for QuestScript/QUESTSCRIPT/$SUBQUEST/#SUBQUEST/SUBQUEST/#NPCSCRIPT/"
+    "#NPCADD/#TRIGGER/#LIMIT/&CHAR/&ABILITY returned: QuestScript 2 files "
+    "(GameResourceManager.cpp, GameResourceManager.cp949.cpp), #TRIGGER 1 (EffectDesc.cpp), "
+    "#LIMIT 1 (cScriptManager.cpp); no direct reader of QuestScript.bin was found",
+)
+QUEST_SCRIPT_NOTE = (
+    "QuestScript.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (295614 B "
+    "-> 295585 B, strict CP949): 7892 CRLF lines without a trailing CRLF; '$QUEST <id>' '{' "
+    "'$SUBQUEST <id>' '{<comment>' '#KIND rest' '}' '}' blocks. 165 quests, 1133 subquest "
+    "blocks, 2970 directives (#LIMIT 176, #TRIGGER 1790, #NPCSCRIPT 873, #NPCADD 131). Row "
+    "name = decimal 1-based EntryId. Column meaning is NOT interpreted.")
+QUEST_SCRIPT_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for QuestScript/QUESTSCRIPT/$SUBQUEST/#SUBQUEST/SUBQUEST/#NPCSCRIPT/"
+    "#NPCADD/#TRIGGER/#LIMIT/&CHAR/&ABILITY returned 11 hit files "
+    "(GameResourceManager.cpp, GameResourceManager.cp949.cpp, EffectDesc.cpp, "
+    "cScriptManager.cpp and others); no direct reader of QuestScript.bin was found")
+QUEST_SCRIPT_XREF_HITS = 4
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -11089,6 +11370,309 @@ def load_shadow_ghost_motion():
         SHADOW_GHOST_MOTION_GROUPS, SHADOW_GHOST_MOTION_ROWS)
 
 
+def load_tooltip_info():
+    """Decode Resource/Client/Tooltipinfo.bin (20230131 aes, strict GBK). (LXJ-656)"""
+    source = TOOLTIP_INFO_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, TOOLTIP_INFO_ENCODING, TOOLTIP_INFO_MODE, TOOLTIP_INFO_VERSION_BASE,
+        TOOLTIP_INFO_SOURCE_BYTES, TOOLTIP_INFO_DECODED_BYTES,
+        TOOLTIP_INFO_SOURCE_SHA256, TOOLTIP_INFO_DECODED_SHA256,
+        TOOLTIP_INFO_SOURCE_LINES, TOOLTIP_INFO_CRLF_COUNT)
+    entries = []
+    msg_id = None
+    body = []
+    state = 0  # 0 expect #Msg, 1 expect '{', 2 inside body
+    for line_index, line in enumerate(lines):
+        line_no = line_index + 1
+        if line.startswith("#Msg "):
+            if state == 2:
+                entries.append((len(entries) + 1, msg_id, "\n".join(body), len(body), 0))
+                body = []
+            elif state == 1:
+                raise TableError("%s: line %d: #Msg without a brace" % (source, line_no))
+            token = line[5:].strip()
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: line %d: bad MsgId %r" % (source, line_no, token))
+            msg_id = int(token)
+            state = 1
+            continue
+        if state == 0:
+            raise TableError("%s: line %d: expected #Msg, got %r" % (source, line_no, line))
+        if state == 1:
+            if line != "{":
+                raise TableError("%s: line %d: expected '{', got %r" % (source, line_no, line))
+            state = 2
+            body = []
+            continue
+        if line == "}":
+            entries.append((len(entries) + 1, msg_id, "\n".join(body), len(body), 1))
+            body = []
+            state = 0
+            continue
+        body.append(line)
+    if state == 2:
+        entries.append((len(entries) + 1, msg_id, "\n".join(body), len(body), 0))
+    elif state == 1:
+        raise TableError("%s: #Msg without a brace at EOF" % source)
+    if len(entries) != TOOLTIP_INFO_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(entries), TOOLTIP_INFO_ROWS))
+    for anchor in TOOLTIP_INFO_ANCHORS:
+        if entries[anchor[0] - 1] != anchor:
+            raise TableError("%s: anchor %r != %r"
+                             % (source, anchor, entries[anchor[0] - 1]))
+    msg_ids = {}
+    for row in entries:
+        msg_ids.setdefault(row[1], []).append(row[0])
+    duplicate_ids = sorted(key for key, rows in msg_ids.items() if len(rows) > 1)
+    stats = {
+        "distinct_msg_ids": len(msg_ids),
+        "duplicate_msg_ids": duplicate_ids,
+        "duplicate_msg_id_rows": sum(len(msg_ids[key]) for key in duplicate_ids),
+        "empty_body_rows": sum(1 for row in entries if row[2] == ""),
+        "unclosed_rows": [row[0] for row in entries if row[4] == 0],
+        "body_line_min": min(row[3] for row in entries),
+        "body_line_max": max(row[3] for row in entries),
+        "quote_rows": sum(1 for row in entries if '"' in row[2]),
+        "comma_rows": sum(1 for row in entries if "," in row[2]),
+        "backslash_rows": sum(1 for row in entries if "\\" in row[2]),
+    }
+    provenance = _small_table_provenance(
+        source, data, payload, record, TOOLTIP_INFO_ENCODING,
+        TOOLTIP_INFO_SOURCE_LINES, 0, TOOLTIP_INFO_CRLF_COUNT)
+    return entries, provenance, stats
+
+
+def load_filter_word():
+    """Decode Resource/FilterWord.bin (20230131 aes, strict GB18030). (LXJ-656)"""
+    source = FILTER_WORD_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, FILTER_WORD_ENCODING, FILTER_WORD_MODE, FILTER_WORD_VERSION_BASE,
+        FILTER_WORD_SOURCE_BYTES, FILTER_WORD_DECODED_BYTES,
+        FILTER_WORD_SOURCE_SHA256, FILTER_WORD_DECODED_SHA256,
+        FILTER_WORD_SOURCE_LINES, FILTER_WORD_CRLF_COUNT)
+    if not lines or lines[0] != FILTER_WORD_HEADER:
+        raise TableError("%s: line 1 is not %r" % (source, FILTER_WORD_HEADER))
+    rows = [(index, word) for index, word in enumerate(lines[1:])]
+    if len(rows) != FILTER_WORD_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), FILTER_WORD_ROWS))
+    for anchor in FILTER_WORD_ANCHORS:
+        if rows[anchor[0]] != anchor:
+            raise TableError("%s: anchor %r != %r"
+                             % (source, anchor, rows[anchor[0]]))
+    distinct = set(word for _, word in rows)
+    stats = {
+        "distinct_words": len(distinct),
+        "duplicate_rows": len(rows) - len(distinct),
+        "empty_words": sum(1 for _, word in rows if word == ""),
+        "word_length_min": min(len(word) for _, word in rows),
+        "word_length_max": max(len(word) for _, word in rows),
+        "edge_space_words": sum(1 for _, word in rows if word != word.strip()),
+        "backslash_words": sum(1 for _, word in rows if "\\" in word),
+    }
+    provenance = _small_table_provenance(
+        source, data, payload, record, FILTER_WORD_ENCODING,
+        FILTER_WORD_SOURCE_LINES, 0, FILTER_WORD_CRLF_COUNT,
+        {"header_lines": 1, "header": FILTER_WORD_HEADER})
+    return rows, provenance, stats
+
+
+def load_newbie_guide():
+    """Decode Resource/QuestScript/NewbieGuide.bin (20040308 simple, strict CP949). (LXJ-656)"""
+    source = NEWBIE_GUIDE_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, NEWBIE_GUIDE_ENCODING, NEWBIE_GUIDE_MODE, NEWBIE_GUIDE_VERSION_BASE,
+        NEWBIE_GUIDE_SOURCE_BYTES, NEWBIE_GUIDE_DECODED_BYTES,
+        NEWBIE_GUIDE_SOURCE_SHA256, NEWBIE_GUIDE_DECODED_SHA256,
+        NEWBIE_GUIDE_SOURCE_LINES, NEWBIE_GUIDE_CRLF_COUNT)
+    if lines[0] != "$NEWBIEGUIDE" or lines[1] != "{" or lines[-1] != "}":
+        raise TableError("%s: missing $NEWBIEGUIDE / { / } frames" % source)
+    rows = []
+    section = ""
+    for line_index, raw in enumerate(lines[2:-1], start=3):
+        stripped = raw.strip()
+        if not stripped:
+            continue
+        if stripped.startswith("//"):
+            section = stripped[2:].strip()
+            continue
+        code = raw
+        comment = ""
+        pos = raw.find("//")
+        if pos >= 0:
+            code = raw[:pos]
+            comment = raw[pos + 2:].strip()
+        tokens = [tok for tok in code.split("\t") if tok.strip() != ""]
+        if len(tokens) < 2 or not tokens[0].startswith("#"):
+            raise TableError("%s: line %d: bad data line %r" % (source, line_index, raw))
+        id_token = tokens[0][1:]
+        if not _is_plain_integer_literal(id_token) or str(int(id_token)) != id_token:
+            raise TableError("%s: line %d: bad entry id %r" % (source, line_index, tokens[0]))
+        words = tokens[1].split()
+        if not words or not words[0].startswith("&"):
+            raise TableError("%s: line %d: bad command field %r"
+                             % (source, line_index, tokens[1]))
+        command = words[0]
+        args = list(words[1:])
+        for tok in tokens[2:]:
+            args.extend(tok.split())
+        for arg in args:
+            if not _is_plain_integer_literal(arg) or str(int(arg)) != arg:
+                raise TableError("%s: line %d: non-integer argument %r"
+                                 % (source, line_index, arg))
+        if len(args) < 1 or len(args) > 2:
+            raise TableError("%s: line %d: argument count %d"
+                             % (source, line_index, len(args)))
+        rows.append((int(id_token), line_index, command, len(args), int(args[0]),
+                     int(args[1]) if len(args) > 1 else 0, section, comment))
+    if len(rows) != NEWBIE_GUIDE_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), NEWBIE_GUIDE_ROWS))
+    by_id = dict((row[0], row) for row in rows)
+    for anchor in NEWBIE_GUIDE_ANCHORS:
+        if by_id.get(anchor[0]) != anchor:
+            raise TableError("%s: anchor %r != %r" % (source, anchor, by_id.get(anchor[0])))
+    sections = []
+    for row in rows:
+        if row[6] and row[6] not in sections:
+            sections.append(row[6])
+    stats = {
+        "command_distinct": len(set(row[2] for row in rows)),
+        "command_values": sorted(set(row[2] for row in rows)),
+        "section_distinct": len(sections),
+        "section_values": sections,
+        "argcount_1": sum(1 for row in rows if row[3] == 1),
+        "argcount_2": sum(1 for row in rows if row[3] == 2),
+        "empty_comment_rows": sum(1 for row in rows if row[7] == ""),
+        "comment_nonempty_rows": sum(1 for row in rows if row[7] != ""),
+        "comment_distinct": len(set(row[7] for row in rows)),
+        "entry_id_min": min(row[0] for row in rows),
+        "entry_id_max": max(row[0] for row in rows),
+        "source_line_min": min(row[1] for row in rows),
+        "source_line_max": max(row[1] for row in rows),
+    }
+    provenance = _small_table_provenance(
+        source, data, payload, record, NEWBIE_GUIDE_ENCODING,
+        NEWBIE_GUIDE_SOURCE_LINES, 0, NEWBIE_GUIDE_CRLF_COUNT,
+        {"header_lines": 2, "section_markers": len(sections)})
+    return rows, provenance, stats
+
+
+def load_quest_script():
+    """Decode Resource/QuestScript/QuestScript.bin (20230131 aes, strict CP949). (LXJ-656)"""
+    source = QUEST_SCRIPT_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, QUEST_SCRIPT_ENCODING, QUEST_SCRIPT_MODE, QUEST_SCRIPT_VERSION_BASE,
+        QUEST_SCRIPT_SOURCE_BYTES, QUEST_SCRIPT_DECODED_BYTES,
+        QUEST_SCRIPT_SOURCE_SHA256, QUEST_SCRIPT_DECODED_SHA256,
+        QUEST_SCRIPT_SOURCE_LINES, QUEST_SCRIPT_CRLF_COUNT)
+    rows = []
+    quest_id = None
+    state = "top"
+    sub_id = None
+    sub_line = None
+    comment = ""
+    directives = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        stripped = line.strip()
+        if stripped == "":
+            i += 1
+            continue
+        if state == "top":
+            toks = stripped.split()
+            if len(toks) != 2 or toks[0] != "$QUEST" or \
+                    not _is_plain_integer_literal(toks[1]) or str(int(toks[1])) != toks[1]:
+                raise TableError("%s: line %d: expected $QUEST, got %r"
+                                 % (source, i + 1, line))
+            quest_id = int(toks[1])
+            i += 1
+            if i >= n or lines[i].strip() != "{":
+                raise TableError("%s: line %d: expected quest opening brace"
+                                 % (source, i + 1))
+            state = "quest"
+            i += 1
+            continue
+        if state == "quest":
+            if stripped.startswith("$SUBQUEST"):
+                toks = stripped.split()
+                if len(toks) != 2 or toks[0] != "$SUBQUEST" or \
+                        not _is_plain_integer_literal(toks[1]) or str(int(toks[1])) != toks[1]:
+                    raise TableError("%s: line %d: bad $SUBQUEST line %r"
+                                     % (source, i + 1, line))
+                sub_id = int(toks[1])
+                sub_line = i + 1
+                i += 1
+                if i >= n or not lines[i].strip().startswith("{"):
+                    raise TableError("%s: line %d: expected subquest opening brace"
+                                     % (source, i + 1))
+                comment = lines[i].strip()[1:].strip()
+                directives = []
+                state = "sub"
+                i += 1
+                continue
+            if stripped == "}":
+                state = "top"
+                i += 1
+                continue
+            raise TableError("%s: line %d: unexpected line in quest %r: %r"
+                             % (source, i + 1, quest_id, line))
+        if state == "sub":
+            if stripped == "}":
+                kind_counts = {}
+                for directive in directives:
+                    kind = directive.split(" ", 1)[0]
+                    kind_counts[kind] = kind_counts.get(kind, 0) + 1
+                rows.append((len(rows) + 1, quest_id, sub_id, sub_line, comment,
+                             list(directives), kind_counts))
+                state = "quest"
+                i += 1
+                continue
+            if not stripped.startswith("#"):
+                raise TableError("%s: line %d: unexpected directive line %r"
+                                 % (source, i + 1, line))
+            parts = stripped.split("\t")
+            kind = parts[0].strip()
+            if not kind.startswith("#") or any(ch.isspace() for ch in kind):
+                raise TableError("%s: line %d: bad directive kind %r"
+                                 % (source, i + 1, parts[0]))
+            rest = " ".join(" ".join(parts[1:]).split())
+            directives.append(kind + (" " + rest if rest else ""))
+            i += 1
+            continue
+        raise TableError("%s: bad parser state %r" % (source, state))
+    if state != "top":
+        raise TableError("%s: unterminated quest block" % source)
+    if len(rows) != QUEST_SCRIPT_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), QUEST_SCRIPT_ROWS))
+    by_index = dict((row[0], row) for row in rows)
+    for anchor in QUEST_SCRIPT_ANCHORS:
+        row = by_index.get(anchor[0])
+        if row is None or (row[0], row[1], row[2], row[3], row[4], tuple(row[5])) != anchor:
+            raise TableError("%s: anchor %r != %r" % (source, anchor, row))
+    kinds = {}
+    for row in rows:
+        for directive in row[5]:
+            kind = directive.split(" ", 1)[0]
+            kinds[kind] = kinds.get(kind, 0) + 1
+    stats = {
+        "quests": len(set(row[1] for row in rows)),
+        "pairs_distinct": len(set((row[1], row[2]) for row in rows)),
+        "directive_total": sum(len(row[5]) for row in rows),
+        "directive_min": min(len(row[5]) for row in rows),
+        "directive_max": max(len(row[5]) for row in rows),
+        "directive_max_chars": max(len("\n".join(row[5])) for row in rows),
+        "comment_nonempty_rows": sum(1 for row in rows if row[4] != ""),
+        "kinds": dict(sorted(kinds.items())),
+        "source_line_min": min(row[3] for row in rows),
+        "source_line_max": max(row[3] for row in rows),
+    }
+    provenance = _small_table_provenance(
+        source, data, payload, record, QUEST_SCRIPT_ENCODING,
+        QUEST_SCRIPT_SOURCE_LINES, 0, QUEST_SCRIPT_CRLF_COUNT)
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -16909,6 +17493,302 @@ def render_shadow_ghost_motion_schema(entries, provenance, csv_text, stats):
          "motion_id": SHADOW_GHOST_MOTION_DECLARED_ID,
          "group_count": SHADOW_GHOST_MOTION_ROWS})
 
+def render_tooltip_info_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TOOLTIP_INFO_CSV_COLUMNS)
+    for entry_index, msg_id, body, line_count, closed in entries:
+        writer.writerow([str(entry_index), str(entry_index), str(msg_id), body,
+                         str(line_count), str(closed)])
+    return stream.getvalue()
+
+
+def render_tooltip_info_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TOOLTIP_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for anchor in TOOLTIP_INFO_ANCHORS:
+        row = by_index[anchor[0]]
+        anchor_rows[str(row[0])] = {
+            "row": str(row[0]), "Name": str(row[0]), "EntryIndex": row[0],
+            "MsgId": row[1], "Body": row[2], "LineCount": row[3], "Closed": row[4],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "TooltipInfo blocks from the fixed CN2025 client (LXJ-656)",
+        "asset_path": TOOLTIP_INFO_TABLE_PATH,
+        "csv": "Assets/Data/TooltipInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TOOLTIP_INFO_CSV_COLUMNS),
+        "row_name": "decimal 1-based EntryIndex (1..4155)",
+        "source_columns": 0,
+        "source_lines": TOOLTIP_INFO_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": TOOLTIP_INFO_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": TOOLTIP_INFO_ENCODING,
+            "header_lines": 0,
+            "line_per_body": True,
+        },
+        "rows": len(entries),
+        "columns": len(TOOLTIP_INFO_CSV_COLUMNS),
+        "distinct_msg_ids": stats["distinct_msg_ids"],
+        "duplicate_msg_ids": stats["duplicate_msg_ids"],
+        "duplicate_msg_id_rows": stats["duplicate_msg_id_rows"],
+        "empty_body_rows": stats["empty_body_rows"],
+        "unclosed_rows": stats["unclosed_rows"],
+        "body_line_min": stats["body_line_min"],
+        "body_line_max": stats["body_line_max"],
+        "quote_rows": stats["quote_rows"],
+        "comma_rows": stats["comma_rows"],
+        "backslash_rows": stats["backslash_rows"],
+        "anchor_row_names": [str(anchor[0]) for anchor in TOOLTIP_INFO_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(TOOLTIP_INFO_CONSUMER_EVIDENCE),
+        "note": TOOLTIP_INFO_NOTE,
+        "cross_reference": {
+            "note": TOOLTIP_INFO_XREF_NOTE,
+            "hits": TOOLTIP_INFO_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(TOOLTIP_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_filter_word_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(FILTER_WORD_CSV_COLUMNS)
+    for entry_index, word in entries:
+        writer.writerow([str(entry_index), str(entry_index), word])
+    return stream.getvalue()
+
+
+def render_filter_word_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in FILTER_WORD_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for anchor in FILTER_WORD_ANCHORS:
+        row = by_index[anchor[0]]
+        anchor_rows[str(row[0])] = {
+            "row": str(row[0]), "Name": str(row[0]), "EntryIndex": row[0],
+            "Word": row[1],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "FilterWord words from the fixed CN2025 client (LXJ-656)",
+        "asset_path": FILTER_WORD_TABLE_PATH,
+        "csv": "Assets/Data/FilterWord.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(FILTER_WORD_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..9871)",
+        "source_columns": 0,
+        "source_lines": FILTER_WORD_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": FILTER_WORD_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": FILTER_WORD_ENCODING,
+            "header_lines": 1,
+            "header": FILTER_WORD_HEADER,
+        },
+        "rows": len(entries),
+        "columns": len(FILTER_WORD_CSV_COLUMNS),
+        "distinct_words": stats["distinct_words"],
+        "duplicate_rows": stats["duplicate_rows"],
+        "empty_words": stats["empty_words"],
+        "word_length_min": stats["word_length_min"],
+        "word_length_max": stats["word_length_max"],
+        "edge_space_words": stats["edge_space_words"],
+        "backslash_words": stats["backslash_words"],
+        "anchor_row_names": [str(anchor[0]) for anchor in FILTER_WORD_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(FILTER_WORD_CONSUMER_EVIDENCE),
+        "note": FILTER_WORD_NOTE,
+        "cross_reference": {
+            "note": FILTER_WORD_XREF_NOTE,
+            "hits": FILTER_WORD_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(FILTER_WORD_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_newbie_guide_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(NEWBIE_GUIDE_CSV_COLUMNS)
+    for (entry_id, source_line, command, arg_count, value1, value2, section,
+         comment) in entries:
+        writer.writerow([str(entry_id), str(entry_id), str(source_line), command,
+                         str(arg_count), str(value1), str(value2), section, comment])
+    return stream.getvalue()
+
+
+def render_newbie_guide_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in NEWBIE_GUIDE_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_id = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for anchor in NEWBIE_GUIDE_ANCHORS:
+        row = by_id[anchor[0]]
+        anchor_rows[str(row[0])] = {
+            "row": str(row[0]), "Name": str(row[0]), "EntryId": row[0],
+            "SourceLine": row[1], "Command": row[2], "ArgCount": row[3],
+            "Value1": row[4], "Value2": row[5], "Section": row[6], "Comment": row[7],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "NewbieGuide rows from the fixed CN2025 client (LXJ-656)",
+        "asset_path": NEWBIE_GUIDE_TABLE_PATH,
+        "csv": "Assets/Data/NewbieGuide.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(NEWBIE_GUIDE_CSV_COLUMNS),
+        "row_name": "decimal EntryId (0..91, not sequential)",
+        "source_columns": 0,
+        "source_lines": NEWBIE_GUIDE_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": NEWBIE_GUIDE_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": NEWBIE_GUIDE_ENCODING,
+            "header_lines": 2,
+        },
+        "rows": len(entries),
+        "columns": len(NEWBIE_GUIDE_CSV_COLUMNS),
+        "command_distinct": stats["command_distinct"],
+        "command_values": stats["command_values"],
+        "section_distinct": stats["section_distinct"],
+        "section_values": stats["section_values"],
+        "argcount_1_rows": stats["argcount_1"],
+        "argcount_2_rows": stats["argcount_2"],
+        "empty_comment_rows": stats["empty_comment_rows"],
+        "comment_nonempty_rows": stats["comment_nonempty_rows"],
+        "comment_distinct": stats["comment_distinct"],
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "source_line_min": stats["source_line_min"],
+        "source_line_max": stats["source_line_max"],
+        "anchor_row_names": [str(anchor[0]) for anchor in NEWBIE_GUIDE_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(NEWBIE_GUIDE_CONSUMER_EVIDENCE),
+        "note": NEWBIE_GUIDE_NOTE,
+        "cross_reference": {
+            "note": NEWBIE_GUIDE_XREF_NOTE,
+            "hits": NEWBIE_GUIDE_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(NEWBIE_GUIDE_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_quest_script_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(QUEST_SCRIPT_CSV_COLUMNS)
+    for (entry_id, quest_id, sub_id, source_line, comment, directives,
+         kind_counts) in entries:
+        writer.writerow([str(entry_id), str(entry_id), str(quest_id), str(sub_id),
+                         str(source_line), comment, str(len(directives)),
+                         "\n".join(directives),
+                         str(kind_counts.get("#LIMIT", 0)),
+                         str(kind_counts.get("#TRIGGER", 0)),
+                         str(kind_counts.get("#NPCSCRIPT", 0)),
+                         str(kind_counts.get("#NPCADD", 0))])
+    return stream.getvalue()
+
+
+def render_quest_script_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in QUEST_SCRIPT_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for anchor in QUEST_SCRIPT_ANCHORS:
+        row = by_index[anchor[0]]
+        kind_counts = row[6]
+        anchor_rows[str(row[0])] = {
+            "row": str(row[0]), "Name": str(row[0]), "EntryId": row[0],
+            "QuestId": row[1], "SubQuestId": row[2], "SourceLine": row[3],
+            "Comment": row[4], "DirectiveCount": len(row[5]),
+            "Directives": "\n".join(row[5]),
+            "LimitCount": kind_counts.get("#LIMIT", 0),
+            "TriggerCount": kind_counts.get("#TRIGGER", 0),
+            "NpcScriptCount": kind_counts.get("#NPCSCRIPT", 0),
+            "NpcAddCount": kind_counts.get("#NPCADD", 0),
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "QuestScript subquest blocks from the fixed CN2025 client (LXJ-656)",
+        "asset_path": QUEST_SCRIPT_TABLE_PATH,
+        "csv": "Assets/Data/QuestScript.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(QUEST_SCRIPT_CSV_COLUMNS),
+        "row_name": "decimal 1-based EntryId (1..1133)",
+        "source_columns": 0,
+        "source_lines": QUEST_SCRIPT_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": QUEST_SCRIPT_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": QUEST_SCRIPT_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(QUEST_SCRIPT_CSV_COLUMNS),
+        "quests": stats["quests"],
+        "pairs_distinct": stats["pairs_distinct"],
+        "directive_total": stats["directive_total"],
+        "directive_min": stats["directive_min"],
+        "directive_max": stats["directive_max"],
+        "directive_max_chars": stats["directive_max_chars"],
+        "comment_nonempty_rows": stats["comment_nonempty_rows"],
+        "kinds": stats["kinds"],
+        "source_line_min": stats["source_line_min"],
+        "source_line_max": stats["source_line_max"],
+        "anchor_row_names": [str(anchor[0]) for anchor in QUEST_SCRIPT_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(QUEST_SCRIPT_CONSUMER_EVIDENCE),
+        "note": QUEST_SCRIPT_NOTE,
+        "cross_reference": {
+            "note": QUEST_SCRIPT_XREF_NOTE,
+            "hits": QUEST_SCRIPT_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(QUEST_SCRIPT_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -18065,7 +18945,15 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     default_motion_schema_text, shadow_ghost_motions,
                     shadow_ghost_motion_provenance,
                     shadow_ghost_motion_csv_text,
-                    shadow_ghost_motion_schema_text):
+                    shadow_ghost_motion_schema_text, tooltip_infos,
+                    tooltip_info_provenance, tooltip_info_csv_text,
+                    tooltip_info_schema_text, filter_words,
+                    filter_word_provenance, filter_word_csv_text,
+                    filter_word_schema_text, newbie_guides,
+                    newbie_guide_provenance, newbie_guide_csv_text,
+                    newbie_guide_schema_text, quest_scripts,
+                    quest_script_provenance, quest_script_csv_text,
+                    quest_script_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -18100,7 +18988,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows "
                   "(LXJ-654), motionList rows (LXJ-654), SFList rows (LXJ-655), "
                   "TCImgList rows (LXJ-655), default motion (CHT) rows (LXJ-655) and "
-                  "shadowGhost motion (CHT) rows (LXJ-655)"),
+                  "shadowGhost motion (CHT) rows (LXJ-655), TooltipInfo blocks "
+                  "(LXJ-656), FilterWord words (LXJ-656), NewbieGuide rows (LXJ-656) "
+                  "and QuestScript subquest rows (LXJ-656)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -19250,6 +20140,50 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": SHADOW_GHOST_MOTION_NOTE,
             "provenance": shadow_ghost_motion_provenance,
         },
+        "tooltip_info": {
+            "asset_path": TOOLTIP_INFO_TABLE_PATH,
+            "csv": "Assets/Data/TooltipInfo.csv",
+            "csv_sha256": sha256_bytes(tooltip_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/tooltip_info_schema.json",
+            "schema_sha256": sha256_bytes(tooltip_info_schema_text.encode("utf-8")),
+            "columns": list(TOOLTIP_INFO_CSV_COLUMNS),
+            "rows": len(tooltip_infos),
+            "note": TOOLTIP_INFO_NOTE,
+            "provenance": tooltip_info_provenance,
+        },
+        "filter_word": {
+            "asset_path": FILTER_WORD_TABLE_PATH,
+            "csv": "Assets/Data/FilterWord.csv",
+            "csv_sha256": sha256_bytes(filter_word_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/filter_word_schema.json",
+            "schema_sha256": sha256_bytes(filter_word_schema_text.encode("utf-8")),
+            "columns": list(FILTER_WORD_CSV_COLUMNS),
+            "rows": len(filter_words),
+            "note": FILTER_WORD_NOTE,
+            "provenance": filter_word_provenance,
+        },
+        "newbie_guide": {
+            "asset_path": NEWBIE_GUIDE_TABLE_PATH,
+            "csv": "Assets/Data/NewbieGuide.csv",
+            "csv_sha256": sha256_bytes(newbie_guide_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/newbie_guide_schema.json",
+            "schema_sha256": sha256_bytes(newbie_guide_schema_text.encode("utf-8")),
+            "columns": list(NEWBIE_GUIDE_CSV_COLUMNS),
+            "rows": len(newbie_guides),
+            "note": NEWBIE_GUIDE_NOTE,
+            "provenance": newbie_guide_provenance,
+        },
+        "quest_script": {
+            "asset_path": QUEST_SCRIPT_TABLE_PATH,
+            "csv": "Assets/Data/QuestScript.csv",
+            "csv_sha256": sha256_bytes(quest_script_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/quest_script_schema.json",
+            "schema_sha256": sha256_bytes(quest_script_schema_text.encode("utf-8")),
+            "columns": list(QUEST_SCRIPT_CSV_COLUMNS),
+            "rows": len(quest_scripts),
+            "note": QUEST_SCRIPT_NOTE,
+            "provenance": quest_script_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -19628,6 +20562,26 @@ def build_outputs():
     shadow_ghost_motion_schema_text = render_shadow_ghost_motion_schema(
         shadow_ghost_motions, shadow_ghost_motion_provenance,
         shadow_ghost_motion_csv_text, shadow_ghost_motion_stats)
+    tooltip_infos, tooltip_info_provenance, tooltip_info_stats = load_tooltip_info()
+    tooltip_info_csv_text = render_tooltip_info_csv(tooltip_infos)
+    tooltip_info_schema_text = render_tooltip_info_schema(
+        tooltip_infos, tooltip_info_provenance, tooltip_info_csv_text,
+        tooltip_info_stats)
+    filter_words, filter_word_provenance, filter_word_stats = load_filter_word()
+    filter_word_csv_text = render_filter_word_csv(filter_words)
+    filter_word_schema_text = render_filter_word_schema(
+        filter_words, filter_word_provenance, filter_word_csv_text,
+        filter_word_stats)
+    newbie_guides, newbie_guide_provenance, newbie_guide_stats = load_newbie_guide()
+    newbie_guide_csv_text = render_newbie_guide_csv(newbie_guides)
+    newbie_guide_schema_text = render_newbie_guide_schema(
+        newbie_guides, newbie_guide_provenance, newbie_guide_csv_text,
+        newbie_guide_stats)
+    quest_scripts, quest_script_provenance, quest_script_stats = load_quest_script()
+    quest_script_csv_text = render_quest_script_csv(quest_scripts)
+    quest_script_schema_text = render_quest_script_schema(
+        quest_scripts, quest_script_provenance, quest_script_csv_text,
+        quest_script_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -19757,7 +20711,15 @@ def build_outputs():
                                default_motion_schema_text, shadow_ghost_motions,
                                shadow_ghost_motion_provenance,
                                shadow_ghost_motion_csv_text,
-                               shadow_ghost_motion_schema_text)
+                               shadow_ghost_motion_schema_text, tooltip_infos,
+                               tooltip_info_provenance, tooltip_info_csv_text,
+                               tooltip_info_schema_text, filter_words,
+                               filter_word_provenance, filter_word_csv_text,
+                               filter_word_schema_text, newbie_guides,
+                               newbie_guide_provenance, newbie_guide_csv_text,
+                               newbie_guide_schema_text, quest_scripts,
+                               quest_script_provenance, quest_script_csv_text,
+                               quest_script_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -19903,6 +20865,14 @@ def build_outputs():
         DEFAULT_MOTION_SCHEMA_PATH: default_motion_schema_text,
         SHADOW_GHOST_MOTION_CSV: shadow_ghost_motion_csv_text,
         SHADOW_GHOST_MOTION_SCHEMA_PATH: shadow_ghost_motion_schema_text,
+        TOOLTIP_INFO_CSV: tooltip_info_csv_text,
+        TOOLTIP_INFO_SCHEMA_PATH: tooltip_info_schema_text,
+        FILTER_WORD_CSV: filter_word_csv_text,
+        FILTER_WORD_SCHEMA_PATH: filter_word_schema_text,
+        NEWBIE_GUIDE_CSV: newbie_guide_csv_text,
+        NEWBIE_GUIDE_SCHEMA_PATH: newbie_guide_schema_text,
+        QUEST_SCRIPT_CSV: quest_script_csv_text,
+        QUEST_SCRIPT_SCHEMA_PATH: quest_script_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -19921,7 +20891,8 @@ def build_outputs():
             pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
             item_randombox_ceilings, item_dragon_blessing_option_infos,
             motion_lists, sf_lists, tc_img_lists, default_motions,
-            shadow_ghost_motions, manifest)
+            shadow_ghost_motions, tooltip_infos, filter_words, newbie_guides,
+            quest_scripts, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -19941,7 +20912,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
                 item_randombox_ceilings, item_dragon_blessing_option_infos,
                 motion_lists, sf_lists, tc_img_lists, default_motions,
-                shadow_ghost_motions):
+                shadow_ghost_motions, tooltip_infos, filter_words,
+                newbie_guides, quest_scripts):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -19967,7 +20939,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "effect_list_rows=%d kyung_gong_info_rows=%d "
             "item_randombox_ceiling_rows=%d item_dragon_blessing_option_info_rows=%d "
             "motion_list_rows=%d sf_list_rows=%d tc_img_list_rows=%d "
-            "default_motion_rows=%d shadow_ghost_motion_rows=%d"
+            "default_motion_rows=%d shadow_ghost_motion_rows=%d "
+            "tooltip_info_rows=%d filter_word_rows=%d newbie_guide_rows=%d "
+            "quest_script_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -19992,7 +20966,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(item_randombox_ceilings),
                len(item_dragon_blessing_option_infos), len(motion_lists),
                len(sf_lists), len(tc_img_lists), len(default_motions),
-               len(shadow_ghost_motions)))
+               len(shadow_ghost_motions), len(tooltip_infos), len(filter_words),
+               len(newbie_guides), len(quest_scripts)))
 
 
 def write_outputs(outputs):
@@ -20021,7 +20996,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
                   item_randombox_ceilings, item_dragon_blessing_option_infos,
                   motion_lists, sf_lists, tc_img_lists, default_motions,
-                  shadow_ghost_motions):
+                  shadow_ghost_motions, tooltip_infos, filter_words,
+                  newbie_guides, quest_scripts):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -20549,6 +21525,14 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("ShadowGhostMotion : %d groups, MotionId %d, %d motion refs" %
         (len(shadow_ghost_motions), SHADOW_GHOST_MOTION_DECLARED_ID,
          sum(row[4] for row in shadow_ghost_motions)))
+    log("TooltipInfo : %d blocks, %d distinct MsgId" %
+        (len(tooltip_infos), len(set(row[1] for row in tooltip_infos))))
+    log("FilterWord : %d words, %d distinct" %
+        (len(filter_words), len(set(row[1] for row in filter_words))))
+    log("NewbieGuide : %d rows, %d commands" %
+        (len(newbie_guides), len(set(row[2] for row in newbie_guides))))
+    log("QuestScript : %d subquest rows, %d quests" %
+        (len(quest_scripts), len(set(row[1] for row in quest_scripts))))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -20566,7 +21550,9 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     illusion_materials, pyoguk_list_infos, hide_item_locks,
                     effect_lists, kyung_gong_infos, item_randombox_ceilings,
                     item_dragon_blessing_option_infos, motion_lists, sf_lists,
-                    tc_img_lists, default_motions, shadow_ghost_motions))
+                    tc_img_lists, default_motions, shadow_ghost_motions,
+                    tooltip_infos, filter_words, newbie_guides,
+                    quest_scripts))
     return 0
 
 
@@ -21920,6 +22906,30 @@ def import_shadow_ghost_motion_table():
 
 
 
+def import_tooltip_info_table():
+    return _import_small_table(TOOLTIP_INFO_TABLE_NAME, TOOLTIP_INFO_TABLE_PATH,
+        TOOLTIP_INFO_CSV, "LXJTooltipInfoRow", TOOLTIP_INFO_ROWS,
+        [anchor[0] for anchor in TOOLTIP_INFO_ANCHORS])
+
+
+def import_filter_word_table():
+    return _import_small_table(FILTER_WORD_TABLE_NAME, FILTER_WORD_TABLE_PATH,
+        FILTER_WORD_CSV, "LXJFilterWordRow", FILTER_WORD_ROWS,
+        [anchor[0] for anchor in FILTER_WORD_ANCHORS])
+
+
+def import_newbie_guide_table():
+    return _import_small_table(NEWBIE_GUIDE_TABLE_NAME, NEWBIE_GUIDE_TABLE_PATH,
+        NEWBIE_GUIDE_CSV, "LXJNewbieGuideRow", NEWBIE_GUIDE_ROWS,
+        [anchor[0] for anchor in NEWBIE_GUIDE_ANCHORS])
+
+
+def import_quest_script_table():
+    return _import_small_table(QUEST_SCRIPT_TABLE_NAME, QUEST_SCRIPT_TABLE_PATH,
+        QUEST_SCRIPT_CSV, "LXJQuestScriptRow", QUEST_SCRIPT_ROWS,
+        [anchor[0] for anchor in QUEST_SCRIPT_ANCHORS])
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -21937,7 +22947,8 @@ def main(argv):
      brt_list_ns, weather_effects, illusion_materials, pyoguk_list_infos,
      hide_item_locks, effect_lists, kyung_gong_infos, item_randombox_ceilings,
      item_dragon_blessing_option_infos, motion_lists, sf_lists, tc_img_lists,
-     default_motions, shadow_ghost_motions, _manifest) = build_outputs()
+     default_motions, shadow_ghost_motions, tooltip_infos, filter_words,
+     newbie_guides, quest_scripts, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -21961,7 +22972,8 @@ def main(argv):
                              item_randombox_ceilings,
                              item_dragon_blessing_option_infos, motion_lists,
                              sf_lists, tc_img_lists, default_motions,
-                             shadow_ghost_motions)
+                             shadow_ghost_motions, tooltip_infos, filter_words,
+                             newbie_guides, quest_scripts)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -21981,7 +22993,9 @@ def main(argv):
                     illusion_materials, pyoguk_list_infos, hide_item_locks,
                     effect_lists, kyung_gong_infos, item_randombox_ceilings,
                     item_dragon_blessing_option_infos, motion_lists, sf_lists,
-                    tc_img_lists, default_motions, shadow_ghost_motions))
+                    tc_img_lists, default_motions, shadow_ghost_motions,
+                    tooltip_infos, filter_words, newbie_guides,
+                    quest_scripts))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -22022,7 +23036,9 @@ def main(argv):
                  ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
                  MOTION_LIST_TABLE_PATH, SF_LIST_TABLE_PATH,
                  TC_IMG_LIST_TABLE_PATH, DEFAULT_MOTION_TABLE_PATH,
-                 SHADOW_GHOST_MOTION_TABLE_PATH))))
+                 SHADOW_GHOST_MOTION_TABLE_PATH, TOOLTIP_INFO_TABLE_PATH,
+                 FILTER_WORD_TABLE_PATH, NEWBIE_GUIDE_TABLE_PATH,
+                 QUEST_SCRIPT_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -22222,6 +23238,18 @@ def main(argv):
     if code:
         return code
     code = import_shadow_ghost_motion_table()
+    if code:
+        return code
+    code = import_tooltip_info_table()
+    if code:
+        return code
+    code = import_filter_word_table()
+    if code:
+        return code
+    code = import_newbie_guide_table()
+    if code:
+        return code
+    code = import_quest_script_table()
     if code:
         return code
     return import_physique_hair_list_table()

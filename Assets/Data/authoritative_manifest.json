@@ -650,6 +650,39 @@
  },
  "exp_max": 5089088105,
  "exp_min": 12,
+ "filter_word": {
+  "asset_path": "/Game/Data/DT_FilterWord",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "Word"
+  ],
+  "csv": "Assets/Data/FilterWord.csv",
+  "csv_sha256": "97f0de761e81b714fb5066f25c4b08ddabb382e852b49d31e073b7f560699bc2",
+  "note": "FilterWord.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (82302 B -> 82286 B, strict GB18030): 9873 CRLF lines without a trailing CRLF; line 1 is '#GM' and lines 2..9873 are 9872 word lines. Row name = decimal 0-based EntryIndex. Word is kept verbatim and its meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 9872,
+   "decoded_bytes": 82286,
+   "decoded_sha256": "1b63a6fdd330e01649df6b196cd65d073b4a037eb67c431d474c67bf4cc6944c",
+   "encoding": "gb18030",
+   "field_separator": "<TAB>",
+   "header": "#GM",
+   "header_lines": 1,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/FilterWord.bin",
+   "source_bytes": 82302,
+   "source_columns": 0,
+   "source_lines": 9873,
+   "source_sha256": "38c37d3b298229d214e60760c7f82c976777ef43a6b9b9ed825eb8af465c62aa",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 9872,
+  "schema": "Assets/Data/filter_word_schema.json",
+  "schema_sha256": "70f264294a5038667a88f392da95df5a2f8dc61efa0ecbfdeddb09f2d944e16f"
+ },
  "flag_npc_info": {
   "asset_path": "/Game/Data/DT_FlagNpcInfo",
   "columns": [
@@ -1691,6 +1724,45 @@
   "schema": "Assets/Data/motion_list_schema.json",
   "schema_sha256": "c53e32e91890b457b8223bf4e427802e06e963cbf883006c867e32ac824fc2c8"
  },
+ "newbie_guide": {
+  "asset_path": "/Game/Data/DT_NewbieGuide",
+  "columns": [
+   "Name",
+   "EntryId",
+   "SourceLine",
+   "Command",
+   "ArgCount",
+   "Value1",
+   "Value2",
+   "Section",
+   "Comment"
+  ],
+  "csv": "Assets/Data/NewbieGuide.csv",
+  "csv_sha256": "209230e28853990ef993696f07bc48348db7bd1f1d04f170ab2a16e1aee9cebd",
+  "note": "NewbieGuide.bin is a CMHFile version_base 20040308 simple record (1676 B -> 1662 B, strict CP949): 84 CRLF lines without a trailing CRLF; '$NEWBIEGUIDE' / '{' / 72 data lines '#<id> &CMD args [// comment]' (tab separated) / '}' plus 5 '//' section header lines and 3 empty lines. Row name = decimal EntryId. Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 83,
+   "decoded_bytes": 1662,
+   "decoded_sha256": "c080b5297bd670923e59739827c06e70fb357c26960554fb4e21af447796da38",
+   "encoding": "cp949",
+   "field_separator": "<TAB>",
+   "header_lines": 2,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "section_markers": 5,
+   "source": "Resource/QuestScript/NewbieGuide.bin",
+   "source_bytes": 1676,
+   "source_columns": 0,
+   "source_lines": 84,
+   "source_sha256": "04730ab61858ea15358e0c6ede125f5b0578eaae206b52b0c8f1b47f6f9a243f",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20040308
+  },
+  "rows": 72,
+  "schema": "Assets/Data/newbie_guide_schema.json",
+  "schema_sha256": "539572b5c51b5c842bee3cc4456c38eae3c25329db4107ad9d6b6a648632d42b"
+ },
  "note": "ExpRequired is the client's literal characterExpPoint value for that level; the game reads levels 1..LevelCap(60). int64 because rows 91..100 exceed int32.",
  "pet_buff_list": {
   "asset_path": "/Game/Data/DT_PetBuffList",
@@ -2299,9 +2371,50 @@
   "schema": "Assets/Data/quest_regen_schema.json",
   "schema_sha256": "33bd3e76ccd583f50b05bc53b1e0c7148e409a1eed8453d1bdb2798c4905b637"
  },
+ "quest_script": {
+  "asset_path": "/Game/Data/DT_QuestScript",
+  "columns": [
+   "Name",
+   "EntryId",
+   "QuestId",
+   "SubQuestId",
+   "SourceLine",
+   "Comment",
+   "DirectiveCount",
+   "Directives",
+   "LimitCount",
+   "TriggerCount",
+   "NpcScriptCount",
+   "NpcAddCount"
+  ],
+  "csv": "Assets/Data/QuestScript.csv",
+  "csv_sha256": "55e7ea6aa3079f940118af00c849dbea71049a1cd8c2ddd9ae1619e6ec97bf31",
+  "note": "QuestScript.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (295614 B -> 295585 B, strict CP949): 7892 CRLF lines without a trailing CRLF; '$QUEST <id>' '{' '$SUBQUEST <id>' '{<comment>' '#KIND rest' '}' '}' blocks. 165 quests, 1133 subquest blocks, 2970 directives (#LIMIT 176, #TRIGGER 1790, #NPCSCRIPT 873, #NPCADD 131). Row name = decimal 1-based EntryId. Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 7891,
+   "decoded_bytes": 295585,
+   "decoded_sha256": "3547febbaade56e99c21748fe7bf9dd578d0157fea039ef5e55f7630e211048e",
+   "encoding": "cp949",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/QuestScript/QuestScript.bin",
+   "source_bytes": 295614,
+   "source_columns": 0,
+   "source_lines": 7892,
+   "source_sha256": "98af1218bdd2d28b00a483646a3774f16ac7e117101a996c3253a05474d18a4b",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 1133,
+  "schema": "Assets/Data/quest_script_schema.json",
+  "schema_sha256": "ef145d26a75dcf369d92db776c03bb84d5f685416fc6ba732a913fd297119eaa"
+ },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652), BRTList_N labels (LXJ-653), weather effect file names (LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows (LXJ-653) and hideitemlock item ids (LXJ-653), EffectList names (LXJ-654), KyungGongInfo rows (LXJ-654), ItemRandomboxCeiling directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows (LXJ-654), motionList rows (LXJ-654), SFList rows (LXJ-655), TCImgList rows (LXJ-655), default motion (CHT) rows (LXJ-655) and shadowGhost motion (CHT) rows (LXJ-655)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652), BRTList_N labels (LXJ-653), weather effect file names (LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows (LXJ-653) and hideitemlock item ids (LXJ-653), EffectList names (LXJ-654), KyungGongInfo rows (LXJ-654), ItemRandomboxCeiling directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows (LXJ-654), motionList rows (LXJ-654), SFList rows (LXJ-655), TCImgList rows (LXJ-655), default motion (CHT) rows (LXJ-655) and shadowGhost motion (CHT) rows (LXJ-655), TooltipInfo blocks (LXJ-656), FilterWord words (LXJ-656), NewbieGuide rows (LXJ-656) and QuestScript subquest rows (LXJ-656)",
  "sf_list": {
   "asset_path": "/Game/Data/DT_SFList",
   "columns": [
@@ -3627,6 +3740,41 @@
   "schema_sha256": "d22772f1f1b1a175c36f10b164daffc7a4563842ccbb3d329c82826070c3935e",
   "upgrade_id_max": 64413,
   "upgrade_id_min": 55916
+ },
+ "tooltip_info": {
+  "asset_path": "/Game/Data/DT_TooltipInfo",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "MsgId",
+   "Body",
+   "LineCount",
+   "Closed"
+  ],
+  "csv": "Assets/Data/TooltipInfo.csv",
+  "csv_sha256": "c56afc0eb3dfc81b6d8be07c0b0e7b4f4032696c11873625f5e24c0916ab4ceb",
+  "note": "Tooltipinfo.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (492654 B -> 492634 B, strict GBK): 26120 CRLF lines without a trailing CRLF, 4155 '#Msg <id>' / '{' / body lines / '}' blocks; EntryIndex 1399 (MsgId 6158) has no closing '}'. Row name = decimal 1-based EntryIndex. Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 26119,
+   "decoded_bytes": 492634,
+   "decoded_sha256": "3d777380b3809cbef5c0839552a53dbb57f039a7a23b27ab3f4e6a933dc55850",
+   "encoding": "gbk",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/Client/Tooltipinfo.bin",
+   "source_bytes": 492654,
+   "source_columns": 0,
+   "source_lines": 26120,
+   "source_sha256": "83d924c85982f1e80730df562573bf5d1bc825cbc335ce112f09ddc8bfc0482e",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 4155,
+  "schema": "Assets/Data/tooltip_info_schema.json",
+  "schema_sha256": "cbed45e94e190e2bd8e7171162201c48d31f11013dde50576d23f7f06bc65e46"
  },
  "tower_of_honor_info": {
   "asset_path": "/Game/Data/DT_TowerOfHonorInfo",
