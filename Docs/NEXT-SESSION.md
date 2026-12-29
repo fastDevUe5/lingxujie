@@ -21498,3 +21498,29 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `verification`：`Source/` 已改动，`check_package_freshness.py` → `PACKAGE STALE`；重烤 Shipping（先查 `py Tools/editor_restart.py --status`，关编辑器 → `Tools\Package.ps1 -Config Shipping` → 重启编辑器 → `VerifyPackage.ps1`）并真启动复验新公式。
 - `gameplay_integration`：数值/内容决策——参考公式下 Lv8-10 怪 def 89-125 对玩家 Attack 24/39 恒为 1、玄铁剑 69/53/36；是否下调关卡怪等级/防御或调整玩家基础攻击/套装，需要 owner 拍板。另：接玩家 `GetAccuracy/GetAvoid/GetCritical*` 需先找 BASE_STATUS/Dexterity 证据（`[Server]Map/CharacterCalcManager.cpp:398-489`）。
 - `data_tables`：ItemList 44 列 `not_interpreted` 与 35 张 blocked 表保持不动，待 CN2025 证据。
+
+## 709. LXJ-667 完成：LXJ-666 后重烤 Shipping 并真启动复验（2026-12-29）
+
+**结论**：LXJ-667 完成：LXJ-666 新增/修改的 `Source/LingXuJie/LXJCombatFormula.h/.cpp` 及 4 条伤害路径接线已重烤进 Shipping 并真启动复验通过：开工前 `PACKAGE STALE`（输入新 16.0 min），`Package.ps1 -Config Shipping` exit 0、cook `BUILD SUCCESSFUL` 错误行 0，烤后 `PACKAGE FRESH`（by 7.0 min）+ `INTEGRITY ok`，`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` exit 0 / screenshot True / alive_after_sequence=True / DONE，截图非黑。无 Source/Content/Config/Tools/Assets 改动。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` / `py Tools/editor_restart.py --status` / `EditorGuard.ps1 -Action check` | `PREFLIGHT: ready`；60 分钟内 2 次 close；editor=running (pid 13316) mcp=True `CHECK: healthy` |
+| 建卡+指针 | `Docs/tasks/LXJ-667-shipping-refresh.md`、`Docs/workflow/current.json` | 卡 `in_progress`；开始提交 `660da27e` |
+| 关编辑器 | `py Tools/editor_restart.py --action close --reason "LXJ-667 re-cook Shipping after LXJ-666 combat formula"` | `editor: closed`；recorded close；`CHECK: editor is not running` |
+| 重烤 | `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` | exit 0；exe 173,152,768 B（20:50:16）；utoc 20:51:18（472382 B）；`BUILD SUCCESSFUL`、`AutomationTool exiting with ExitCode=0 (Success)`；Error/Fatal 行数 0 |
+| 新鲜度（烤后） | `py Tools/check_package_freshness.py` | `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.0 min)`；`INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`；inputs 23874；最新输入 `LXJCombatFormulaTests.cpp` 20:44:19 |
+| 重启+布局+相机 | `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1` → `RebuildInEditor.ps1 -Script Tools/reset_view.py` | MCP listening 127.0.0.1:8000（20:51:40）；layout applied；`VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2` |
+| 真启动复验 | `powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` | launched pid=13136；W 3 s + J 0.4 s ×2；`screenshot: True`、`alive_after_sequence=True`、`exit code: 0`、`DONE`；`WARNING: no packaged log found`；`Saved/Screenshots/Pkg_Run.png` 1296×759 2104858 B sha256 `f6a1d1f2…6e8b46` 非黑 |
+| 收尾门禁 | `log_scan.sh` / `audit_tooling.sh` / `audit_data.py` / `harvest_skill.py --check` / `retro.py check` / `preflight.py` / `EditorGuard.ps1 -Action check` | `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`RESULT: clean`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: OK`；`PREFLIGHT: ready`；editor=running (pid 7732) mcp=True `CHECK: healthy` |
+
+**偏差 / 盲区**：`VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不写运行日志），运行时日志以 cook 日志+退出码/存活代替；mtime 新鲜不等于字节级等同；打包客户端内战斗公式（命中/闪避/暴击/防御）未在打包版逐击验证；截图停在启动器服务器列表，W/J 输入未体现到该画面；未跑 PIE、未重跑测试（沿用 LXJ-666 的 171/171）。本会话 PATH 无 `bash`，Git bash 用 `C:\Program Files\Git\bin\bash.exe` 全路径。
+
+**证据范围**：`Docs/reports/LXJ-667-shipping-refresh.md`、`Saved/Logs/package_cook.log`、`Saved/Logs/package_run_LXJ-667.log`、`Saved/Screenshots/Pkg_Run.png`。
+
+**下一步候选**
+- `gameplay_integration`：数值/内容决策——参考公式下 Lv8-10 怪 def 89-125 对玩家 Attack 24/39 恒为 1、玄铁剑 69/53/36；是否下调怪等级/防御或调整玩家基础攻击需 owner 拍板。另：接玩家 `GetAccuracy/GetAvoid/GetCritical*` 需先找 BASE_STATUS/Dexterity 证据（`[Server]Map/CharacterCalcManager.cpp:398-489`）。
+- `data_tables`：ItemList 44 列 `not_interpreted`（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+- `verification`：下次改 Content/Source/Config 后再按 `check_package_freshness.py` → 必要时关编辑器重烤 → `VerifyPackage.ps1` 复验（关编辑器前先查 `py Tools/editor_restart.py --status`，60 分钟限流 3 次）。
