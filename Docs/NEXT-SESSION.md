@@ -21085,3 +21085,38 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - `blocked`：`Suryundata.bin`（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本），保持 blocked 不改。
 - `gameplay_integration`：把已接入 `DT_*` 表接回原型玩法需另开卡并先立证据；当前只做只读访问层。
 - `verification`：关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。
+
+## 694. LXJ-652 完成：UserCommandList → DT_UserCommandList（57 张；测试 125/125）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-651 done，56 张）与 `Docs/tasks/LXJ-652-user-command-list.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端已解码未接入表 `Resource/Client/UserCommandList.bin`（3 行 × `ActionNumber/UserAction`）冻结为第 57 张权威表 → `Assets/Data/UserCommandList.csv` + `Assets/Data/user_command_list_schema.json` + `/Game/Data/DT_UserCommandList`，C++ 只读层 `LXJUserCommandLists` + 2 条测试。不改玩法数值/关卡/HUD。
+
+## 做到哪（第 57 张权威表，全部完成）
+
+- 源（measured；详见 `Docs/reports/LXJ-652-user-command-list.md`）：`Resource/Client/UserCommandList.bin`，CMHFile base `20150413`、`aes-256-ecb-zero-key`，源 62 B → 解码 34 B，strict GBK 重编码一致（CP949 严格可解码但为 Hangul 乱码，非真实文本），3 行 × 2 tab token、CRLF×2、无尾换行；sha256 源 `7274f334…60309eae` / 解码 `359f2291…43fa8b087`。
+- CSV：`UserCommandList.csv`（80 B，sha256 `9cebc555…c55e7f44`）3 行 × 3 列 `Name,ActionNumber,UserAction`，行名 = 十进制 ActionNumber；锚点行 `1,1,门派狩猎`、`2,2,门派资料`、`3,3,队伍资料`。schema（4210 B，sha256 `da90502d…bf98a60`）含 3 列证据 + 3 行明细 + 锚点行 + `not_interpreted` 4 条 + `source_format`（encoding gbk / cp949_also_strict_decode true）；manifest 已更新（104345 B，sha256 `2ebc8936…56491f3`）。
+- 工具：`Tools/authoritative_tables.py` 新增 USER_COMMAND_LIST 常量/`load_user_command_list`/render CSV+schema/manifest/build_outputs/status_line/check_outputs/`import_user_command_list_table`/main 接线（补丁脚本 `Saved/AgentScratch/lxj652_patch_tool.py`；首次运行因 `USER_COMMAND_LIST_MODE` 写成 `simple` 报 `decode mode 'aes-256-ecb-zero-key' != 'simple'`，改为 `aes-256-ecb-zero-key` 后通过）。
+- 消费方证据：`Saved/scratch/original_render_audit/GameResourceManager.cpp:975-1002`（`.cp949.cpp` 同段）`LoadUserCommendList()` 读 (int,string) 但只 `push_back` 字符串（`m_UserCommendList`）；字面名 `UserCommendList` 与文件名 `UserCommandList` 不一致；xref 扫描 client + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 中 `UserCommandList`/`UserCommend`/`LoadUserCommend` 0 命中。运行时含义全部 `not_interpreted`。
+- 官方资产与 C++：`/Game/Data/DT_UserCommandList`（3 行，2601 B，sha256 `b5820528…2fa9aa8f`，`Content/*` 不入 git）；`Source/LingXuJie/LXJUserCommandListTable.h`（`FLXJUserCommandListRow : FTableRowBase`：`int32 ActionNumber`、`FString UserAction`）、`LXJUserCommandList.h/.cpp`（`FLXJUserCommandListDef`、`LXJUserCommandLists::All()`、`FindByActionNumber(int32)`；`LoadObject` + `GetRowMap()` + `FindRow`，按 ActionNumber 升序缓存，缺表报一次错误返回空目录/nullptr）、`Source/LingXuJie/Private/Tests/LXJ652TablesTests.cpp`（`LingXuJie.UserCommandList.Table/Reader`）。
+
+## 怎么验证的（实测 2026-12-29）
+
+- 开工前 `py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/editor_restart.py --status` 60 分钟内 2 次（限 3）→ `--action close --reason "LXJ-652 class layout: new FLXJUserCommandListRow USTRUCT for DT_UserCommandList"` 成功。
+- `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（11:37:46，一次通过）；`Tools\EditorGuard.ps1 -Action restart`（MCP 11:38:08 就绪）→ `Tools\SetupLayout.ps1`（layout applied）。
+- `py Tools/authoritative_tables.py --check` 与 `bash Tools/uepy.sh Tools/authoritative_tables.py`：`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 … user_command_list_rows=3`；导入 57/57 PASS 含 `AUTHORITATIVE_TABLE_IMPORT: PASS table=/Game/Data/DT_UserCommandList rows=3`。
+- `bash Tools/run_tests.sh` → `completed=125 failed=0` / `ALL TESTS PASSED`（2 条新测试 `Result={Success}`）。
+- `bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 工作提交 `f0a592a5`（LXJ-652: UserCommandList.bin -> DT_UserCommandList），指针提交由 handoff 完成。
+
+## 盲区与风险
+
+- `ActionNumber`/`UserAction` 运行时含义（指令/按钮/热键绑定）全部 `not_interpreted`；中文标签只作字面量保留。
+- 反编译加载器名 `LoadUserCommendList` 与文件名 `UserCommandList` 不一致；xref 0 命中；`m_UserCommendList` 后续调用方未找到。
+- GBK vs CP949 编码歧义（同字节 CP949 也严格可解码但为乱码）：按同系 CN 客户端表 GBK 约定，未做运行时验证，已在卡与 schema 登记。
+- 未接入任何玩法/UI/命令系统；未重烤 Shipping；未跑 PIE 截图（本卡无视觉改动）。
+
+## 下一步（候选，未选定）
+
+- 剩余 18 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/BRTList_N.bin`、`Client/EffectList.bin`、`Client/IllusionMaterial.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/WeatherEffect.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`PyogukListInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`、`hideitemlock.bin`；逐张开卡接入只读数据层。关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次）。35 张 blocked 表保持 blocked 不改。

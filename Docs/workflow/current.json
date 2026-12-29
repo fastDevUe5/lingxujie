@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: 56 authoritative tables wired; LXJ-652 in progress (UserCommandList 3 rows)",
+  "status": "done",
+  "phase": "data_tables: 57 authoritative tables wired; LXJ-652 done (UserCommandList 3 rows)",
   "last_completed": {
-    "id": "LXJ-651",
-    "file": "Docs/tasks/LXJ-651-char-make-skin-select.md",
-    "commit": "42ac7997",
-    "summary": "LXJ-651：接入第 55–56 张权威表 Resource/Client/CharMake_SelectOption.bin（8 行，OptionKey 行名，Option1..8 名称/Value1/Value2，未用槽 \"\"/0/0）与 Resource/SkinSelectItemList.bin（24 行，十进制 Index 行名，SkinName/LimitLevel/EquipItem1..3）→ DT_CharMakeSelectOption、DT_SkinSelectItemList；工具管线 + C++ 只读层 LXJCharMakeSelectOptions/LXJSkinSelectItemLists + 4 条测试（123/123）；消费方证据记入报告（CharMakeManager.cpp:148-229、GameResourceManager.cpp:2629-2681、AppearanceManager.cpp:649/814/1154）。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (char_make_select_option_rows=8 skin_select_item_list_rows=24)；uepy 56/56 PASS incl. DT_CharMakeSelectOption 8、DT_SkinSelectItemList 24；build_all.sh --skip-level Result: Succeeded（11:23:25 一次通过）；run_tests completed=123 failed=0（4 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-652",
     "file": "Docs/tasks/LXJ-652-user-command-list.md",
-    "objective": "把 Resource/Client/UserCommandList.bin（3 行 × ActionNumber/UserAction，GBK）接入 DT_UserCommandList 只读数据层（第 57 张），带 C++ 只读层 LXJUserCommandLists 与 2 条测试，可复现命令验证。"
+    "commit": "f0a592a5",
+    "summary": "LXJ-652：接入第 57 张权威表 Resource/Client/UserCommandList.bin（3 行，ActionNumber 1..3 + UserAction 门派狩猎/门派资料/队伍资料，GBK）→ DT_UserCommandList；工具管线 + C++ 只读层 LXJUserCommandLists + 2 条测试（125/125）；消费方证据记入报告（GameResourceManager.cpp:975-1002 LoadUserCommendList）；列语义 not_interpreted，未接玩法。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (user_command_list_rows=3)；uepy 57/57 PASS incl. DT_UserCommandList 3；build_all.sh --skip-level Result: Succeeded（11:37:46 一次通过）；run_tests completed=125 failed=0（2 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "剩余 19 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/BRTList_N.bin、Client/EffectList.bin、Client/IllusionMaterial.bin、Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/UserCommandList.bin、Client/WeatherEffect.bin、Client/default.bin、Client/motionList.bin、Client/shadowGhost.bin、FilterWord.bin、ItemRandomboxCeiling.bin、Item_DragonBlessingOptionInfo.bin、KyungGongInfo.bin、PyogukListInfo.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin、hideitemlock.bin；逐张开卡接入只读数据层。"
+      "reason": "剩余 18 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/BRTList_N.bin、Client/EffectList.bin、Client/IllusionMaterial.bin、Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/WeatherEffect.bin、Client/default.bin、Client/motionList.bin、Client/shadowGhost.bin、FilterWord.bin、ItemRandomboxCeiling.bin、Item_DragonBlessingOptionInfo.bin、KyungGongInfo.bin、PyogukListInfo.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin、hideitemlock.bin；逐张开卡接入只读数据层。"
     },
     {
       "scope": "blocked",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-652 进行中：接入 UserCommandList.bin（3 行，GBK，ActionNumber/UserAction）为第 57 张权威表，只做只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-652 已完成（57 张权威表，测试 125/125）。下一步从 next_candidates 选一张未接入的已解码表开卡继续；关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }
