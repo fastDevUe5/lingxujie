@@ -1,0 +1,151 @@
+# 新客户端最小原型设计（2026-12-30）
+
+> 性质：**设计文档**。未启动编辑器、未编译、未运行任何运行时测试。
+> 依据：owner 2026-12-30 决定（只走复刻客户端路线 A；D3–D5 未批准；先整理规范并设计新客户端最小原型与全新资产管线；不启动任何运行时测试）。
+> 配套：[`FORMAT-BEHAVIOR-REFERENCE.md`](FORMAT-BEHAVIOR-REFERENCE.md)（格式与行为参考规范）、[`NEW-ASSET-PIPELINE.md`](NEW-ASSET-PIPELINE.md)（全新资产管线）。
+> 关系：沿用本仓库的 UE 5.8.4 工程与既有工作流门禁（`Tools/preflight.py`、`handoff.py` 等）；**不依赖、不复用**既有复刻原型的玩法类与 `/Game/Replica/**`、`/Game/Moxiang/**` 等原型内容。旧原型保留，不删除。
+
+---
+
+## 1. 目标与边界
+
+**一句话**：用原创占位资产 + 全新资产管线，跑通「一个角色在一个原创小场景里打一个木桩」的最小离线闭环，证明**新客户端 + 新管线**端到端成立。
+
+| 在范围内 | 不在范围内（本期） |
+| --- | --- |
+| 原创场景 1 个、原创角色 1 个、原创目标 1 个、1 个攻击动作 | 复刻 103 场景、角色创建、时装/宠物/泰坦 |
+| 移动 + 攻击 + 目标扣血/被击败/重生 + 计数 | 背包/掉落/经验/升级/任务/商店 |
+| UMG HUD（生命值 + 操作提示 + 计数） | 6 块 UI 全套、对话、社交 |
+| 离线、单机、无登录/无联网/无服务器 | 任何联网、账号、协议、热更新、服务端 |
+| 全新资产管线产物（glTF/PNG/WAV → UE 资产） | 发行/原型之外任意原作素材进包 |
+| 运行时验证的**设计与预留** | **本轮不启动任何运行时测试**（需 owner 另行放行） |
+
+**成功定义（最小）**：在 owner 放行运行时验证后，新客户端能以原创资产完成一次「移动 → 攻击 → 目标被击败 → 计数 +1 → 目标重生」；且 Shipping 包只含新管线资产、不含旧原型/原作素材。**本轮只交付设计与静态验收方案。**
+
+---
+
+## 2. 技术基线（遵守 AGENTS.md 的官方优先）
+
+| 维度 | 选择 | 出处/理由 |
+| --- | --- | --- |
+| 引擎 | UE 5.8.4（本机 `C:\Program Files\Epic Games\UE_5.8`） | 工程环境事实 |
+| 逻辑 | C++ 为主 | D13：玩法逻辑不写蓝图，蓝图只做胶水 |
+| 界面 | **UMG**（`UUserWidget`） | AGENTS.md 硬规则 0：不用 `AHUD` Canvas 手绘 |
+| 输入 | **Enhanced Input**（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent`） | 同上；不再逐帧 `IsInputKeyDown` |
+| 数据 | **`UPrimaryDataAsset` / `UDataAsset`**（必要时 `UDataTable`） | 同上；不生成 C++ 数组头 |
+| 资产导入 | 引擎官方 **Interchange**（`AssetImportTask` 不钉 factory，glTF 走 Interchange）+ 官方 `UTextureFactory` / `USoundFactory` | 既有 `MOD-TO-UE-PIPELINE.md`、`REPLICA-ASSETS.md` 的官方路径记录 |
+| 关卡/流程 | 一图一 `AGameModeBase` + `UGameInstanceSubsystem` | AGENTS.md 已认可的既有做法 |
+| 离线 | 不创建任何联网/账号/服务端依赖 | owner 范围 |
+
+> 以上「官方做法」在实装前须按硬规则 0 再核一次本机引擎源码（设计阶段未改代码）。
+
+---
+
+## 3. 隔离与命名空间（暂定，owner 可改）
+
+- **新模块**：`Source/LXJNewClient/`（运行时模块 `LXJNewClient`），独立于既有 `LingXuJie` 主模块；类前缀 `NXJ`。
+  - 备选：若 owner 不愿加模块，可降级为既有模块内 `Source/LingXuJie/NewClient/` 子目录，但**禁止**引用任何 `LXJ*` 旧玩法类。
+- **内容根**：`/Game/NewClient/`（`Characters/`、`Environment/`、`Audio/`、`Anim/`、`Data/`、`UI/`、`Maps/`）。**与 `/Game/Replica/**`、`/Game/Moxiang/**`、`/Characters/Replica/**` 零引用。**
+- **源工作区**：`SourceArt/NewClient/`（源资产与导出中间物，只提交文本；二进制按 `.gitignore` 规则处理）。
+- **新资产清单**：`Assets/NewClient/manifest.json`（每资产一条：ID、类型、源文件、SHA-256、许可、替换状态）。
+- **配置**：`Config/DefaultInput.ini`、`Config/DefaultGame.ini` 仅追加 `NewClient` 所需段落，不动旧配置。
+
+---
+
+## 4. 最小内容集（M1 交付物）
+
+| 类别 | 内容 | 数量 | 来源 |
+| --- | --- | ---: | --- |
+| 场景 | `L_NewClient_Arena`：原创小庭院/空地（地面、2–3 个静态摆件、1 盏定向光 + 天空光） | 1 | 全新管线原创/占位（暂用引擎基础几何或自建占位网格） |
+| 角色 | 原创占位角色 `SK_NXJ_Player`（人形或胶囊+简单网格，带 1 个 idle + 1 个 attack 动画） | 1 | 全新管线或引擎占位（最终替换为原创美术） |
+| 目标 | 原创占位木桩 `SK_NXJ_Target` | 1 | 同上 |
+| 动画 | `AS_NXJ_Player_Idle`、`AS_NXJ_Player_Attack` | 2 | 原创剪辑；无则先用静态姿态，不阻塞逻辑 |
+| 音频 | 命中提示音 `SFX_NXJ_Hit` | 1 | 原创/占位；无则静音占位 |
+| 数据 | `DA_NXJ_Player`、`DA_NXJ_Target` | 2 | `UPrimaryDataAsset` |
+| 输入 | `IA_Move`、`IA_Attack`、`IMC_Default` | 3 | Enhanced Input 资产 |
+| UI | `WBP_NXJ_HUD`（生命、提示、击败计数） | 1 | UMG |
+| 关卡流程 | `ANXJGameMode`、`ANXJPlayerController` | 2 类 | C++ |
+
+**数值（初值，可配置，全部在 DataAsset 中）**：角色 HP 100、移速 400 cm/s、攻击伤害 25、攻击间隔 0.6 s、目标 HP 100、目标重生延迟 2.0 s。**这些是新客户端自己的产品决定，不是对原作的复刻数值**。
+
+---
+
+## 5. 类与职责（最小闭环）
+
+| 类 | 基类 | 职责 |
+| --- | --- | --- |
+| `ANXJGameMode` | `AGameModeBase` | 指定默认 `ANXJCharacter` 与 `ANXJPlayerController`；提供 `ANXJTarget` 的生成点 |
+| `ANXJPlayerController` | `APlayerController` | 添加 `IMC_Default`；创建并添加 `WBP_NXJ_HUD`；订阅会话状态；处理重新开始（可选） |
+| `ANXJCharacter` | `ACharacter` | 读取 `UNXJPlayerData`（速度/HP）；绑定 `IA_Move`/`IA_Attack`；通过 `UNXJCombatComponent` 发起攻击 |
+| `UNXJCombatComponent` | `UActorComponent` | 攻击间隔、命中判定（前向短距 trace 或范围）、调用目标的 `UNXJHealthComponent::ApplyDamage` |
+| `UNXJHealthComponent` | `UActorComponent` | 当前/最大 HP、`ApplyDamage`、死亡广播 `OnDied` |
+| `ANXJTarget` | `AActor`（或 `ACharacter`） | 持有 `UNXJHealthComponent`；死亡后隐藏/禁用碰撞，按 `UNXJTargetData` 延迟重生 |
+| `ANXJGameSubsystem` | `UGameInstanceSubsystem` | 会话状态：击败计数、目标状态；供 HUD 订阅；进程内保存，不联网、不持久化（可选） |
+| `UNXJPlayerData` | `UPrimaryDataAsset` | `MaxHealth`、`MoveSpeed`、`AttackDamage`、`AttackInterval`、`AttackRange`、`Mesh`、`AnimIdle`、`AnimAttack` |
+| `UNXJTargetData` | `UPrimaryDataAsset` | `MaxHealth`、`RespawnDelay`、`Mesh` |
+| `UNXJHUDWidget` | `UUserWidget` | 绑定 `UNXJHealthComponent`（玩家）与 `ANXJGameSubsystem`（计数）；显示提示文本 |
+
+**数据流**：`Input → ANXJCharacter/Combat → Target Health → OnDied → ANXJTarget respawn + Subsystem count++ → HUD 刷新（属性绑定/事件）`。
+
+**明确不引入**：`UGameplayAbilitySystem`、联网复制、存档、对象池、复杂状态机；最小原型只需要以上 9 个类。
+
+---
+
+## 6. 资产与目录约定（与管线一致）
+
+```
+SourceArt/NewClient/
+  Characters/…  Environment/…  Audio/…  Anim/…  UI/…  Data/
+Assets/NewClient/manifest.json
+Content/NewClient/
+  Characters/  Environment/  Audio/  Anim/  Data/  UI/  Maps/
+Source/LXJNewClient/          # C++（NXJ*）
+Saved/NewClient/…             # 本地清单/导入日志（不入库）
+```
+
+- 源格式：Mesh/骨架/动画 **glTF 2.0（.gltf + .bin 或 .glb）**；贴图 **PNG（2K 上限）**；音频 **WAV（16-bit PCM）**；数据 **JSON/CSV → `UPrimaryDataAsset` 或 `UDataTable`**。
+- 命名：`<类别前缀>_NXJ_<语义>_<变体>`（例：`SK_NXJ_Player`、`T_NXJ_Player_BaseColor`、`AS_NXJ_Player_Attack`、`IA_NXJ_Move`）。禁止以原作名、原作 basename、原作 ID 命名新资产。
+- 资产路径与清单一一对应；不在编辑器中手工另存（会绕过清单与导入器）。
+
+---
+
+## 7. 里程碑与验收（当前只到静态门；运行时门需 owner 放行）
+
+| 里程碑 | 内容 | 验收（本轮可做与否） |
+| --- | --- | --- |
+| **M0 设计冻结** | 本三份文档 + 任务卡 + handoff | 本轮：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；**不编译/不运行** |
+| **M1 新管线落地** | 新模块骨架、DataAsset 类、UMG/HUD 类、占位原创资产与 manifest | 编译成功（`BuildAll.ps1 -SkipLevel` 或 live_compile）；`git` 提交；**不启动游戏**；静态检查脚本（后续实装）：manifest 一致、无旧命名空间引用、无旧格式文件 |
+| **M2 场景与内容导入** | `L_NewClient_Arena`、关卡重建脚本、导入器 | 静态：重建/导入脚本幂等、manifest 审计通过、Shipping 内容清单无 `/Game/Replica`；**不启动 PIE**（本轮不许可） |
+| **M3 运行时闭环验证（待放行）** | ◯ 移动、◯ 攻击、◯ 击败 + 计数 + 重生、◯ HUD 正确、◯ Shipping 真启动 | **必须先获 owner 明确放行**；届时用独立证据（日志/截图/导出记录）验收；本轮 `not_started` |
+| **M4 原创美术替换** | 占位 → 原创美术/音频；许可登记齐全 | 清单中全部 `replaced`；发行门禁通过；无占位外未登记素材 |
+
+**M2 静态检查（后续实装，当前 `not_started`）**：
+
+```powershell
+# 以下命令当前不存在，实装时新增；本轮未验证
+py Tools/audit_newclient_manifest.py        # 期望：每资产有 ID/源/哈希/许可；缺项 exit 1
+py Tools/audit_newclient_namespace.py       # 期望：Source/NewClient 与 Content/NewClient 零引用旧命名空间与旧格式
+```
+
+**M3 验收口径（待放行后写）**：一次运行给出 `run_id`、被测对象（新客户端）、启动方式、资产清单哈希、输入脚本、证据路径；通过判据 = 循环可重复（目标被击败 → 计数 +1 → 目标重生）且玩家 HP 可被目标/环境验证（若目标不反击则只验证玩家攻击侧）。**不把复刻侧结果说成原作语义。**
+
+---
+
+## 8. 风险与未决
+
+| 项 | 现状 | 处置 |
+| --- | --- | --- |
+| 原创美术/建模工具与人力 | 未确认本机是否有 Blender 等；本轮未核查 | 先用引擎基础几何+占位；原创美术另立项 |
+| 新模块加入工程 | 未编译验证（本轮禁止运行） | M1 先做最小模块与 DataAsset 类，编译在获准后执行 |
+| 旧工程可编译性 | 历史记录 Development target 有编译问题（见 `REPLICA-ASSETS.md` §5） | 新模块不依赖旧玩法类；编译问题单列，不在本轮修 |
+| 运行时验证门 | **本轮明确不做** | 所有 M3 项目在 owner 放行前保持 `not_started` |
+| 命名空间与模块名 | 暂定 `LXJNewClient` / `NXJ` | owner 可以改；改后同步本设计 |
+| 原作行为语义 | 全部未证（见格式规范 §4） | 新客户端按产品决定实现，不声称一致 |
+
+---
+
+## 9. 与旧原型的关系
+
+- 旧原型（103 场景、角色创建、复制素材原型、`/Game/Replica/**` 导入等）**保留不动**，作为既有资产参考与工具记录。
+- 新客户端最小原型**不继承**旧原型代码、不加载旧内容、不依赖旧地图；两者只共享引擎工程、官方导入路径经验与工作流门禁。
+- 是否将旧原型内容迁移进新管线（重导为原创/可替换资产）另立任务卡，**本轮不做**。
