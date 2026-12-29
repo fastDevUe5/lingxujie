@@ -21524,3 +21524,45 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `gameplay_integration`：数值/内容决策——参考公式下 Lv8-10 怪 def 89-125 对玩家 Attack 24/39 恒为 1、玄铁剑 69/53/36；是否下调怪等级/防御或调整玩家基础攻击需 owner 拍板。另：接玩家 `GetAccuracy/GetAvoid/GetCritical*` 需先找 BASE_STATUS/Dexterity 证据（`[Server]Map/CharacterCalcManager.cpp:398-489`）。
 - `data_tables`：ItemList 44 列 `not_interpreted`（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
 - `verification`：下次改 Content/Source/Config 后再按 `check_package_freshness.py` → 必要时关编辑器重烤 → `VerifyPackage.ps1` 复验（关编辑器前先查 `py Tools/editor_restart.py --status`，60 分钟限流 3 次）。
+
+## 710. LXJ-668 完成：玩家命中/闪避/暴击输入的数据源取证（2026-12-29）
+
+## 710. LXJ-668 完成：玩家命中/闪避/暴击输入的数据源取证（2026-12-29）
+
+任务卡 `Docs/tasks/LXJ-668-player-stats-source.md`；报告 `Docs/reports/LXJ-668-player-stats-source.md`；work commit `1c7cf5f5`（建卡提交 `f1b7e3a5`）。**本块只取证：未改 `Source/Content/Config/Tools/Assets`、未重建关卡、未重烤 Shipping、未关编辑器。**
+
+- 问题（LXJ-666 报告 `Docs/reports/LXJ-666-combat-formula.md:44-47` 的空白）：玩家侧 `Accuracy/Avoid/CriticalRate/CriticalDamageRate/CriticalDamagePlus` 取参考初值 0（未接），后果是玩家 85% 命中、怪 15% 闪避、玩家不暴击、怪不暴击（`:58-60`）。
+- 参考依赖链（`Saved/scratch/lxj667_stats/*.utf8.txt`，CP949→UTF-8 副本）：`CalcCharAccuracy` `CharacterCalcManager.cpp:596-643`（`GetBaseStatus` 调用 `:608`、职业常数 `:618-624`、总式 `:638-639`）与 `CalcCharEvasion` `:645-691`（`:657`、`:687-688`）都用到 `GetBaseStatus(race, byClass).mDexterity.mPlus` + `CPlayer::GetDexterity()` + 等级 + 职业常数 + Passive/Buff/ItemOptionStats/SetItemStats 汇总；`CalcCharCriticalRate` `:693-750` 物暴 `45*DexRate+(baseDex-25)/5+pct+plus/45`（`:720`），法暴另用 `mIntelligence.mPlus`/`mWisdom.mPlus`（`:747`）；`CalcCharCriticalDamage` `:753-780` 只汇总 `fPercent`/`fPlus`（`mCriticalDamageRate/Plus`）。`CalcCharStats` `:1388/:1396` 写 `char_stats.mDexterity.mPlus = float(pHeroInfo.Dex)`（服务端角色数据 `m_HeroInfo.Dex`，`Player.cpp:749 SetDexterity`、`:1106 AddDexterity`、`:4234-4253 GetDexterity`）。`GetBaseStatus` 在 `GameResourceManager.cpp:6497-6510` 查 `m_CharBaseStatusInfoMap`、找不到返回空 `PlayerStat`；数据来自 `LoadCharBaseStatusInfo()` 读 `./System/Resource/CharacterBaseStatus.bin`（`:6333-6495`，路径 `:6350`）。参考仓库自身**不带** BaseStatus 数据（按文件名/文本内容搜都无）。
+- CN2025 固定源实测（2026-12-29 实跑，全部匹配期望）：安装包散件 **5031**（`Reports/archive-files.jsonl`），其中 `Resource/*.bin` **110** 张（无 `CharacterBaseStatus.bin`）；PAK 记录 **17752**（`Reports/pak-entries.jsonl`，扩展名仅媒体/模型类，**无 `.bin`**）；研究区 `Reports/*.json`+`*.jsonl` 搜 `CharacterBaseStatus` **0**、`BaseStatus` **0**；`CMHFile` 表 **110 = 75 解码 + 35 blocked**（`Docs/AUTHORITATIVE-TABLES.md:3`，已接入 78 张无 BaseStatus/Passive/ItemOptionStats）；客户端二进制递归 **37** 个 `.exe/.dll/.asi/.des` 的 ASCII/UTF-16 扫描 `CharacterBaseStatus`/`BaseStatus`/`Dexterity`/`m_charStats` 全 **0** 命中；研究区 `Docs/capability-report.md:405`「主客户端可执行体不在安装包内」、`:737-738`「没有明文主客户端：唯一候选 MHClient-Connect.exe 受 Themida/WinLicense 保护，是否完整客户端未证明」；`Assets/Data/CharMake_SelectOption.csv` **8 键**（性别/男女发型/男女脸型/衣/鞋/武器 剑拳刀枪弓暗器）**无种族/职业选择项**，`GetBaseStatus(race, byClass)` 连输入枚举都缺证据。
+- 结论：**CN2025 固定源里找不到玩家这四个输入的数据源**（限定范围见报告「盲区」）；参考公式的常数/手填初值没有 CN2025 出处，不硬塞；本块不改代码，LXJ-666 的玩家侧 0 保留。
+- 给 owner 的选项（报告第 5 节）：**A（默认建议）**保持玩家侧 0 并在 DECISIONS/NEXT-SESSION 记明来源缺口；**B（需 owner 拍板）**原型近似初值（或在 ItemList 44 列 `not_interpreted` 里找装备加值，但需消费路径证据）；**C** 换方向（`data_tables` 或 `verification`）。另：LXJ-666 留下的数值平衡（Lv8-10 怪 def 89-125 vs 玩家 Attack 24/39 恒 1、玄铁剑 167 为 69/53/36）仍待 owner 拍板。
+
+### 验证（可复制命令 + 期望）
+
+```powershell
+py Tools/preflight.py
+# 期望：PREFLIGHT: ready
+(Get-Content C:\Users\tk\Desktop\moxiang-study\Reports\archive-files.jsonl | Measure-Object -Line).Lines
+# 期望：5031
+(Get-Content C:\Users\tk\Desktop\moxiang-study\Reports\pak-entries.jsonl | Measure-Object -Line).Lines
+# 期望：17752
+(Select-String -Path C:\Users\tk\Desktop\moxiang-study\Reports\*.json,C:\Users\tk\Desktop\moxiang-study\Reports\*.jsonl -Pattern 'CharacterBaseStatus' | Measure-Object).Count
+# 期望：0
+Select-String -Path C:\Users\tk\Desktop\moxiang-study\Reports\pak-entries.jsonl -Pattern '"extension": "\.bin"'
+# 期望：无输出
+Get-ChildItem C:\Users\tk\Desktop\moxiang-study\client -Recurse -File | Where-Object { $_.Extension -in '.exe','.dll','.asi','.des' } | ForEach-Object { $b = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($_.FullName)); if ($b -match 'CharacterBaseStatus') { $_.Name } }
+# 期望：无输出
+(Get-Content C:\Users\tk\Desktop\lingxujie\Assets\Data\CharMake_SelectOption.csv -Encoding UTF8 | ForEach-Object { ($_ -split ',')[0] }) -join ', '
+# 期望：Name, CMID_SexType, CMID_ManHairType, CMID_WomanHairType, CMID_ManFaceType, CMID_WomanFaceType, CMID_ClothType, CMID_BootType, CMID_WeaponType
+```
+
+实测（2026-12-29）：上述 5031 / 17752 / 0 / 无输出 / 无输出 / 8 键全部匹配；二进制递归 37 个（顶层 24 个包含在内），`CharacterBaseStatus`、`BaseStatus`、`Dexterity`、`m_charStats` 均 0 命中。收尾门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。
+覆盖范围：安装包散件/PAK/CMHFile 表库存清单、研究区格式记录、37 个客户端二进制明文、研究区能力报告结论、角色创建选项表、参考公式依赖链行号。
+盲区：① 未反编译 MHClient-Connect.exe（Themida/WinLicense 加壳），未拿到缺失的主客户端可执行体；② 字符串扫描只证明明文 ASCII/UTF-16 无命中，不能证明加壳/加密段内没有；③ 未验证 CN2025 客户端如何消费 CharacterBaseStatus.bin（文件不在安装包）；④ 35 张 blocked 表（version_base 15042016 未知密钥，不猜）是否含基础属性表未知；⑤ 是否线上补丁/服务端下发该表未证；⑥ ItemList 44 列 `not_interpreted` 是否藏属性加值未知；⑦ 参考仓库按内容只搜了文本类扩展名。
+
+### 下一步（待 owner 选 A/B/C）
+
+- A（默认建议）：保持玩家 `Accuracy/Avoid/CriticalRate/CriticalDamage* = 0`，来源缺口已记录；拿不到真源前不硬填数值。
+- B（需 owner 拍板，另开卡）：确定原型近似初值的可接受范围与出处标注方式（或先为 ItemList 44 列找 CN2025 消费路径证据）。
+- C：转 `data_tables`（ItemList 44 列 `not_interpreted` 需 CN2025 消费路径证据；35 张 blocked 不猜密钥）或 `verification`（LXJ-667 已做重烤+复验；下次改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，再按需关编辑器重烤+VerifyPackage）。
+- 编辑器保持运行（收尾时未关/未重启）；未发现需要新增 retro 教训（无新错误/返工）。
