@@ -22266,3 +22266,22 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 **下一步**
 
 - 无承接卡（`status: done`、`next_task: null`）。后续工作须由 owner 明确给出；BLK-001/BLK-002 保持 open 不动。
+
+## 733. LXJ-689 完成：运行时验证方案与前置条件（只读，不运行游戏）（2026-12-30）
+
+### 做到哪
+
+- 新增 `Docs/recon/runtime-validation-plan-2026-12-30.md` 与任务卡 `Docs/tasks/LXJ-689-runtime-validation-plan.md`（done）。
+- 方案含：只读核对的现状事实（固定源 `C:\Users\tk\Desktop\mx\MXCN_241028.exe` 与研究区 `client/`；本机已装 `C:\MoyoI\新墨香` 新墨香 v3.4.24102801，5,262 文件 / 3,010,046,013 B，4 个 exe；6 个文件哈希前缀与固定源不同）、前置条件 D1–D6 / C1–C11、验证阶段 R0–R3、测试清单 T1–T6（同名 basename、CHX 声明/缺失、ANM 0xFFFFFFFF 哨兵、BLK-002 零权重、MOD plane、通用消费端）、执行顺序与停止条件。
+- 关键约束：已装版是最新更新后的版本，运行时证据只能标注版本，不能直接升级固定源结论；`Ini/account.opt` 未读取；采集工具（Procmon/API Monitor/OBS/RenderDoc/x64dbg）当前均未在 PATH 确认，当前进程非管理员。
+
+### 怎么验证的
+
+- 只读核对：注册表卸载项、`C:\MoyoI\新墨香` 文件计数与 SHA-256 前缀、进程列表（无游戏进程）、PATH 工具、研究区 git status 空。
+- `py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)...`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；游戏进程计数 0。
+- 未运行任何游戏/启动器/编辑器，未修改研究区，未改源数据，BLK-001/BLK-002 保持 open。
+
+### 下一步
+
+- 等 owner 答复前置条件 D1–D6（验证版本、联网、测试账号/角色、沙箱副本、风险接受、是否允许副本内标记替换）；在此之前不启动游戏。
+- 解阻后按方案先做 R0 基线运行，再按 T1–T6 推进；C10 已装版 pak 条目只读核对可先做。
