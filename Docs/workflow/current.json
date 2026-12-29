@@ -3,23 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod and LXJ-684 .tga frozen sample exports + independent verification complete; .anm export and final verdicts pending; BLK-001/002 remain open and untouched",
+  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod, LXJ-684 .tga and LXJ-685 .anm frozen sample exports + independent verification complete; final verdicts (LXJ-686) pending; BLK-001/002 remain open and untouched",
   "last_completed": {
-    "id": "LXJ-684",
-    "file": "Docs/tasks/LXJ-684-tga-sample-export.md",
-    "commit": "5ffd2cc0",
-    "summary": "完成 LXJ-684：只读解析冻结样本 Character.pak#1001:fx02.tga（6,188 B，SHA-256 cfc09830...），用本卡独立 TGA 解析器/PNG 编码器把派生 PNG 与 manifest 导出到 %TEMP%\\lxg-replica-ready\\lxg684（fx02.png 1,840 B SHA-256 3d0800f0...；fx02.manifest.json 1,177 B SHA-256 b4e0490c...）；原 .tga 载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。解码 32x64 单帧 RGBA 8,192 B，RGBA SHA-256 24f5d56f4d72399ae521940be09de10a0df4c58ecb7b387058eabd774692fffc，与冻结 census 一致。独立工具 Pillow 12.3.0 打开导出 PNG（PNG/RGBA/32x64/单帧/verify 通过）并内存解码原 TGA，RGBA 字节完全相同，TGA_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .tga 样本导出范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
-    "verified": "Saved\\AgentScratch\\lxj684_export_tga.py exit 0（TGA_SOURCE Character.pak#1001 payload_bytes=6188 payload_sha256=cfc09830...；TGA_CENSUS container_fields=10 diffs=0 decoded_rgba_match=True；TGA_DECODED width=32 height=64 frames=1 mode=RGBA rgba_sha256=24f5d56f...；PNG sha 3d0800f0...；manifest sha b4e0490c...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj684_verify_tga.py -> tool=Pillow/12.3.0 python=3.12.14；opened format=PNG mode=RGBA size=32x64 frames=1；original_tga_in_memory format=TGA mode=RGB size=32x64；png sha256_match=True bytes_match=True manifest sha256_match=True bytes_match=True；rgba bytes_match=True sha256_match=True original_tga_in_memory_match=True；source sha256_match=True bytes_match=True manifest fields_match=True；TGA_VERIFY: PASS，exit 0。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 5ffd2cc0。"
+    "id": "LXJ-685",
+    "file": "Docs/tasks/LXJ-685-anm-sample-export.md",
+    "commit": "3d295ef8",
+    "summary": "完成 LXJ-685：只读解析冻结样本 monster.pak#247:l807_07.anm（25,120 B，SHA-256 f5ce2ed7...），用本卡独立 ANM 解析器/glTF 2.0 投影把 l807_07.anm.gltf（32,715 B，SHA-256 03d07a9a...）与 l807_07.anm.manifest.json（14,487 B，SHA-256 0cc5bd9e...）导出到 %TEMP%\\lxg-replica-ready\\lxg685；原 .anm 载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。样本结构：头 version=1 ticks=160 first=0 last=20 speed=30 object_num=51 key_step=1 pointer=3360，51 块，35 通道（translation 10 / rotation 25），735 关键帧（position 210 / rotation 525），21 帧（span 0..20），tick span 160..3360；canonical times/pos/rot 哈希见报告。独立工具 Khronos glTF Validator 2.0.0-dev.3.10 打开导出 glTF：errors=0 warnings=0 infos=51（全为 NODE_EMPTY 信息级）hints=0；Node.js v26.13.1 独立解析源载荷与独立解码 glTF accessor 的计数、帧数、tick span 与三个哈希全部一致，ANM_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .anm 样本导出范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
+    "verified": "Saved\\AgentScratch\\lxj685_export_anm.py exit 0（ANM_SOURCE monster.pak#247 l807_07.anm payload_bytes=25120 sha f5ce2ed7...；ANM_CHAIN blocks=51 parsed_bytes=25120 marker_bad=0 declared_size_mismatches=0 trailing_bytes=0；ANM_KEYS position=210 rotation=525 total=735 objects_with_keys=25 frames=21 ticks=160..3360；ANM_EXPORT_GLTF 32715 B sha 03d07a9a...；ANM_EXPORT_MANIFEST 14487 B sha 0cc5bd9e...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj685_verify_anm.js -> tool=gltf-validator/2.0.0-dev.3.10 node=v26.13.1；source_parse blocks=51 objects_with_keys=25 tracks=35 keys=735 frames=21 ticks=160..3360 hashes_match_report=true；manifest fields_match=true blocks_in_manifest=51；validator result errors=0 warnings=0 infos=51 hints=0 truncated=false animationCount=1；gltf nodes=51 animations=1 channels=35 (translation=10 rotation=25) samplers=35；keyframes total=735 per_channel=21；hashes times/pos/rot report=true:source=true；ANM_VERIFY: PASS，exit 0；重跑导出字节/哈希不变。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 3d295ef8。"
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "research_recon:anm_sample_export",
-      "reason": "目标第 1 条未完成部分：.mod（LXJ-683）与 .tga（LXJ-684）已完成；下一步选 1 个已冻结 .anm 样本做只读解析、临时导出与独立工具核对帧数/哈希；只读、不写盘解包原载荷、不批量提取。"
-    },
-    {
       "scope": "research_recon:final_verdicts",
-      "reason": "目标第 2 条：对 p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给 verified/hypothesis_only/blocked 最终定性并汇总；BLK-001/BLK-002 保持 open。"
+      "reason": "目标第 2 条：对 p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给 verified/hypothesis_only/blocked 最终定性并汇总（LXJ-686）；BLK-001/BLK-002 保持 open。三项样本导出验证（LXJ-683 .mod、LXJ-684 .tga、LXJ-685 .anm）已全部完成。"
     }
   ],
   "blocked": null,

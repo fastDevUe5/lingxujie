@@ -22102,3 +22102,34 @@ py Saved\scratch\lxj676_camera_full_coverage.py
   1. `research_recon:anm_sample_export` —— LXJ-685：选 1 个已冻结 `.anm` 样本，只读解析并导出临时目录（帧/关键帧元数据），用独立工具打开并核对帧数/哈希与报告一致。
   2. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总；`BLK-001`/`BLK-002` 保持 open。
 - **停止条件**：本卡交接完成后停止；不自动进入 `.anm`/最终定性/批量提取/运行游戏。
+
+## 729. LXJ-685 完成：可验证的复刻就绪 · .anm 冻结样本 l807_07.anm 只读导出 glTF + Khronos/Node 独立验证（ANM_VERIFY: PASS；BLK-001/002 open）
+
+- **目标**：可验证的复刻就绪（只读）。从 `.mod` / `.anm` / `.tga` 各选 1 个已冻结样本，写出只读解析器导出到临时目录，验证导出物能被独立工具打开且尺寸/帧数/哈希与报告一致；对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录与 CHX 88 条声明不一致各给最终定性；`BLK-001`/`BLK-002` 保持 open 不修；每张卡写报告、任务卡、`current.json`、`NEXT-SESSION.md` 后停止，不自动进入批量提取或运行游戏。本块完成目标第 1 条中的 `.anm` 部分（`.mod` 已于 LXJ-683、`.tga` 已于 LXJ-684 完成）。
+- **打卡范围**：`LXJ-685`（`.anm` 冻结样本 `monster.pak#247:l807_07.anm`，25,120 B，载荷 SHA-256 `f5ce2ed7a069b2d6c1fa867ea86ec3cee99d4cdfeaf25d2bedc85a752c9f0bac`，冻结出处 `Docs/recon/anm-structure-sampling.md` 与 `Docs/recon/anm-full-structure-scan.md`，台账 `Reports/pak-entries.jsonl` 的 `("monster.pak", 247)` 行）。
+- **做了什么**：
+  - 新增 `Docs/recon/replica-ready-685-anm-export.md`：样本来源、只读解析器（`Saved/AgentScratch/lxj685_export_anm.py`，自带只读 PAK 记录读取 + 独立 ANM 解析 + 自包含 glTF 2.0 投影，不 import 任何研究区模块）、导出物（`.anm.gltf` / `.anm.manifest.json`）字节数与 SHA-256、头字段与块链、计数/帧数、canonical 哈希、独立验证命令与期望、实际输出、覆盖与盲区；报告内含机器可读的 `LXJ685-EXPECTED` 期望块。
+  - 新增任务卡 `Docs/tasks/LXJ-685-anm-sample-export.md`（状态 `done`）。
+  - 工作提交 `3d295ef8`（仅报告 + 任务卡；`Saved/AgentScratch` 脚本、`%TEMP%\lxg-verify` 临时验证器与 `%TEMP%\lxg-replica-ready\lxg685` 导出物不入库）。
+- **导出物（临时目录 `C:\Users\tk\AppData\Local\Temp\lxg-replica-ready\lxg685\`）**：
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `l807_07.anm.gltf` | 32,715 | `03d07a9a8cb8af91941725a24aa72a1dcafb6dd3c099d5b01b1d8e9f88ab5167` |
+| `l807_07.anm.manifest.json` | 14,487 | `0cc5bd9e3ae0fecea71214004af301f4bec1b3bec288f62a4192be05f2a8b3ae` |
+
+  - 样本：`monster.pak#247:l807_07.anm`，载荷 25,120 B，SHA-256 `f5ce2ed7…`（与台账一致）；`ORIGINAL_PAYLOAD_FILES_WRITTEN: 0`（原 `.anm` 载荷只读入内存，不写盘）。
+  - 外层头：`version=1, ticks=160, first=0, last=20, speed=30, object_num=51, key_step=1, pointer=3360`，名字 `Unnamed M`。块链：51 块（marker `0xF000`，51/51 观测字节 == 声明 `size`，消费精确到 25,120 B，`marker_bad=0, declared_size_mismatches=0, trailing_bytes=0`）。关键帧：`position` 210（10 个对象 × 21）+ `rotation` 525（25 个对象 × 21）= 735 条，`scale`/`animated` 均为 0，`objects_with_keys=25`，帧 span 0..20 → 21 帧，tick span 160..3360（步长 160）。
+  - 导出语义（**结构投影，不代表已证明的运行时语义**）：51 个 node（按块顺序）、1 个 animation（`l807_07`）、35 channel / 35 sampler（translation 10、rotation 25）；position 3×float32 原样写入 VEC3 translation，rotation 4×float32 原样写入 VEC4 rotation，`LINEAR`；时间轴为每关键帧的原始 ticks 转 float32（**不声称单位为秒**）；`scale`/`animated` 非零时导出器显式失败。
+  - canonical 哈希（导出通道顺序 = 块顺序、每块先 translation 后 rotation；times 为 float32(ticks) 小端字节，pos/rot 为原始值字节）：times `6041dfbfe0c969c22481ff51f6df7ef0be21cf73342ab89656e65aa80a87bac3`；pos `18bdf75e6d28808afa54de95d1be6deb018b1bcb917a3d9555fa8b0df688a5ef`；rot `cf924962560ec6378f3c1612959251337a171416ced695b66494987d066d9d0b`。
+- **怎么验证的**：
+  - 独立验证器：`Saved/AgentScratch/lxj685_verify_anm.js`（Node.js v26.13.1，不 require 导出器、不 import 研究区模块）。验证器临时安装在 `%TEMP%\lxg-verify`（`npm.cmd install --prefix "%TEMP%\lxg-verify" --no-audit --no-fund --loglevel=error gltf-validator@2.0.0-dev.3.10`，added 1 package；注意 PowerShell 禁 `npm.ps1`，用 `npm.cmd`）。
+  - 运行 `node Saved\AgentScratch\lxj685_verify_anm.js` → `ANM_VERIFY: PASS`（exit 0）：Khronos glTF Validator 2.0.0-dev.3.10 用 `validateBytes` 打开导出 `.gltf` 得到 `errors=0 warnings=0 infos=51 hints=0 truncated=false`（51 条 `infos` 全为 `NODE_EMPTY`：导出 node 是纯动画目标节点、无 mesh/children，属结构投影的预期信息级提示）；Node 独立解析源载荷得到 `blocks=51 objects_with_keys=25 tracks=35 keys=735 (position=210 rotation=525) frames=21 ticks=160..3360 parsed_bytes=25120 hashes_match_report=true`；独立解码 glTF accessor 得到 `nodes=51 animations=1 channels=35 (translation=10 rotation=25) samplers=35 keyframes total=735 translation=210 rotation=525 per_channel=21`，times/pos/rot 三个哈希 `report=true:source=true`；manifest 字段 `fields_match=true blocks_in_manifest=51`；导出物字节数/SHA-256 与报告一致；源载荷大小/SHA-256 与台账/报告一致。
+  - 复现：再次运行 `& $py Saved\AgentScratch\lxj685_export_anm.py`（`$py = C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`）导出物字节数与 SHA-256 不变，验证器再次 `PASS`。验证器首次运行一次 FAIL 是它自己把 times 按原始 u32 字节哈希、未按导出规则（float32 ticks）哈希，修正验证器后与导出/报告一致；导出器未改。导出器此前一次 `KeyError: 'rot'` 已改为按 glTF 路径键取值后通过；该偏差不影响结论。
+  - 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+- **判定（本卡范围）**：H1 样本冻结一致 = `verified`；H2 导出可重现且计数/哈希自洽 = `verified`；H3 独立工具 Khronos validator + Node 解码核对一致 = `verified`。**仅覆盖本 `.anm` 样本的结构解析、导出 glTF/manifest 与计数/哈希**；不覆盖其余 `.anm`、`scale`/`animated` 轨非零分支；不证明 `ticks`→秒换算、`speed` 的运行时含义、动画在游戏中的加载/播放/骨骼绑定/循环语义，也不把 position/rotation 的 glTF 投影说成运行时语义结论。
+- **边界**：未进入批量提取、未运行游戏、未启动编辑器、未改研究区 `C:\Users\tk\Desktop\moxiang-study`、未改 `Docs/blockers.md`；`BLK-001`/`BLK-002` 保持 open 未修。`Saved/AgentScratch` 脚本与临时目录不入库，重建需重跑命令并重装 validator（见报告第 3、4 节）。
+- **下一步（按序候选，不自动执行）**：
+  1. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总（`.mod`/`.tga`/`.anm` 三样本导出已验证）；`BLK-001`/`BLK-002` 保持 open。
+  2. 目标第 1 条三项样本验证至此全部完成（LXJ-683 `.mod`、LXJ-684 `.tga`、LXJ-685 `.anm`）；剩余仅最终定性与总汇总，完成后可调用 `update_goal(action="complete")`。
+- **停止条件**：本卡交接完成后停止；不自动进入最终定性/批量提取/运行游戏。
