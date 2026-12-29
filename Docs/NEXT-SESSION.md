@@ -21214,3 +21214,35 @@ LXJ-655 完成：四张权威表接入（第 68–71 张）SFList / TCImgList / 
 - 剩余 4 张已解码未接入：`Client/Tooltipinfo.bin`、`FilterWord.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`（逐张探针→开卡→接入→验证），35 张 blocked（缺 AES 密钥版本）保持不动。
 - 编辑器 13:37 重启后开着（未重烤 Shipping；本轮未跑 PIE）。
 - 关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次；本次 13:37 记 1 次，13:40 前的 12:40 已滑出）。
+
+## 698. LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）TooltipInfo / FilterWord / NewbieGuide / QuestScript（2026-12-29）
+
+LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）TooltipInfo / FilterWord / NewbieGuide / QuestScript（2026-12-29）
+
+**做到哪**
+
+- 四张表接入 `Tools/authoritative_tables.py` 管线（21 个锚点补丁 `Saved/AgentScratch/lxj656_patch_tool.py`，23261 行）：
+  - `Resource/Client/Tooltipinfo.bin`（20230131 aes-256-ecb-zero-key，492654→492634 B，严格 GBK，CRLF×26119，无尾换行，26120 行；4155 个 `#Msg <id>` / `{` / 正文 / `}` 块，MsgId 4151 互异、重复 11045/11166/59438/59902 共 8 行，EntryIndex 1399（MsgId 6158）无闭合 `}`，`Closed=0` 原样保留）
+  - `Resource/FilterWord.bin`（20230131 aes-256-ecb-zero-key，82302→82286 B，严格 GB18030，CRLF×9872，无尾换行；`#GM` 头 + 9872 词，8436 互异、重复 1436 行、长度 1..27、2 条首尾带空格、7 条含反斜杠）
+  - `Resource/QuestScript/NewbieGuide.bin`（20040308 simple，1676→1662 B，严格 CP949，CRLF×83，无尾换行；72 数据行 EntryId 0..91 不连续、25 命令、ArgCount 1:22/2:50、SourceLine 4..83、Comment 非空 13；5 个 `//` 节标题与 3 个空行只入 schema 台账）
+  - `Resource/QuestScript/QuestScript.bin`（20230131 aes-256-ecb-zero-key，295614→295585 B，严格 CP949，CRLF×7891，无尾换行；165 个 `$QUEST`、1133 个 `$SUBQUEST` 块、2970 条指令（#LIMIT 176 / #TRIGGER 1790 / #NPCSCRIPT 873 / #NPCADD 131）、DirectiveCount 1..18、最长 1074 字符、Comment 非空 1）
+- 产物：`Assets/Data/TooltipInfo.csv`（4155 行，`Name,EntryIndex,MsgId,Body,LineCount,Closed`，行名 1..4155；Body 为块内行 `\n` 连接的原始文本，CSV 引号/逗号按官方规则转义）、`FilterWord.csv`（9872 行，`Name,EntryIndex,Word`，行名 0..9871）、`NewbieGuide.csv`（72 行，`Name,EntryId,SourceLine,Command,ArgCount,Value1,Value2,Section,Comment`，行名 = EntryId）、`QuestScript.csv`（1133 行，`Name,EntryId,QuestId,SubQuestId,SourceLine,Comment,DirectiveCount,Directives,LimitCount,TriggerCount,NpcScriptCount,NpcAddCount`，行名 1..1133；Directives 为 `#KIND rest` 行按原序 `\n` 连接）；4 个 schema（anchor_rows/provenance/cross_reference/consumer_evidence/`not_interpreted`）+ `authoritative_manifest.json`（decoded=75）。
+- 官方 `UDataTable`：`/Game/Data/DT_TooltipInfo`（4155）、`DT_FilterWord`（9872）、`DT_NewbieGuide`（72）、`DT_QuestScript`（1133）。
+- C++ 只读层：`Source/LingXuJie/LXJTooltipInfoTable.h`/`LXJTooltipInfo.h/.cpp`（`LXJTooltipInfos::All()/FindByEntryIndex(int32)/FindByMsgId(int32)`）、`LXJFilterWord*`（`FindByEntryIndex`）、`LXJNewbieGuide*`（`FindByEntryId`）、`LXJQuestScript*`（`FindByEntryId`、`FindByQuestAndSubQuest(int32,int32)`）；行类型 `FLXJ*Row : FTableRowBase`；FString 用大小写敏感 `Equals`/`Compare`；测试 `Source/LingXuJie/Private/Tests/LXJ656TablesTests.cpp` 8 条（`LingXuJie.<Name>.Table/.Reader`）。
+- 引用扫描 `Saved/AgentScratch/lxj656_xref.py`（client + `.scratch/lunaref_utf8` + `Saved/scratch/original_render_audit` 共 5195 文件 / 2530188426 B）：Tooltipinfo/ToolTip 8 命中（MFC DLL 与 cScriptManager/cWindow* 同名符号，非读取本表）、FilterWord 0、NewbieGuide/NEWBIEGUIDE/$NEWBIEGUIDE 0、QuestScript 2 文件、#TRIGGER 1、#LIMIT 1，均无直接读取 `QuestScript.bin` 的证据；语义全部 `not_interpreted`，未接入任何玩法/数值/界面/任务系统。
+
+**怎么验证的**
+
+- 开工前 `py Tools/preflight.py` → `PREFLIGHT: ready`。
+- `py Saved/AgentScratch/lxj656_patch_tool.py` → 21 个锚点全部命中，`Tools/authoritative_tables.py` 23261 行；`py Tools/authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... tooltip_info_rows=4155 filter_word_rows=9872 newbie_guide_rows=72 quest_script_rows=1133`；`py Saved/AgentScratch/lxj656_check_csv.py` → `CHECK: PASS tip_rows=4155 filter_rows=9872 newbie_rows=72 quest_rows=1133`（逐格对照锚点与实测事实）。
+- 关编辑器：`py Tools/editor_restart.py --action close --reason "...LXJ-656 class layout: new FLXJTooltipInfoRow/FLXJFilterWordRow/FLXJNewbieGuideRow/FLXJQuestScriptRow USTRUCTs"`（60 分钟内第 1 次）；`bash Tools/build_all.sh --skip-level` 首跑 exit 6（四个新 .cpp 的 `Def.X == int32 Param` 非法），改为 `Def.X == Param` 后 `Result: Succeeded`（14:54:46）；`powershell Tools\EditorGuard.ps1 -Action restart`（14:54:59 → 14:55:15 MCP 8000 就绪）；`powershell Tools\SetupLayout.ps1`。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → `AUTHORITATIVE_TABLES: PASS` + `AUTHORITATIVE_TABLE_IMPORT: PASS` 75/75 表（含 `DT_TooltipInfo rows=4155`、`DT_FilterWord rows=9872`、`DT_NewbieGuide rows=72`、`DT_QuestScript rows=1133`）。
+- `bash Tools/run_tests.sh` → `completed=161 failed=0`（基线 153 + 8；四表 8 条 `Result={Success}`）；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 七十一→七十五张 + 四表源行/DT 列表/覆盖率/盲区（`Saved/AgentScratch/lxj656_doc_patch.py` → `DOC PATCH OK 163614`）；报告 `Docs/reports/LXJ-656-final-four-tables.md`；工作提交见 handoff spec。
+
+**下一步**
+
+- 75 张已解码权威表已全部接入；35 张 blocked（缺 AES 密钥版本）保持不动。
+- 候选：`gameplay_integration`（把 DT_* 接回原型玩法需另开卡先立证据）、`verification`（关编辑器重烤 Shipping 并启动器复验；本轮未重烤、未跑 PIE）。
+- 编辑器 14:55 重启后开着（布局已恢复，未重烤 Shipping，本轮未跑 PIE）；关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次；本次 14:55 记 1 次）。

@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: 71 authoritative tables wired; LXJ-656 in progress: wiring the last 4 decoded tables (TooltipInfo/FilterWord/NewbieGuide/QuestScript) to become 75",
+  "status": "done",
+  "phase": "data_tables: 75 authoritative tables wired (LXJ-656 TooltipInfo/FilterWord/NewbieGuide/QuestScript -> DT_TooltipInfo/DT_FilterWord/DT_NewbieGuide/DT_QuestScript); all decoded tables wired; 35 blocked remain",
   "last_completed": {
-    "id": "LXJ-655",
-    "file": "Docs/tasks/LXJ-655-four-more-tables.md",
-    "commit": "e6b22136",
-    "summary": "LXJ-655：接入第 68–71 张权威表 Resource/Client/SFList.bin(1338 行×3 列,UTF-8)、TCImgList.bin(计数头 254 + 254 行×30 源 token,UTF-8,aes 20230131)、default.bin 与 shadowGhost.bin(各 6 个 CHT 动作组,UTF-8) → DT_SFList/DT_TCImgList/DT_DefaultMotion/DT_ShadowGhostMotion；工具管线 + C++ 只读层四组 + 8 条测试（153/153）；xref 5195 文件/2530188426 B 0 命中（仅 motionList 的 FileName 引用 default/shadowGhost），语义 not_interpreted，未接玩法。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (四表行计数 1338/254/6/6)；build_all.sh --skip-level Result: Succeeded（13:37:05）；uepy 71/71 PASS incl. DT_SFList 1338/DT_TCImgList 254/DT_DefaultMotion 6/DT_ShadowGhostMotion 6；run_tests completed=153 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-656",
     "file": "Docs/tasks/LXJ-656-final-four-tables.md",
-    "objective": "把最后四张已解码权威表 TooltipInfo.bin / FilterWord.bin / NewbieGuide.bin / QuestScript.bin 接入只读数据层（第 72–75 张），配套 C++ 只读层与 8 条测试；不改玩法。"
+    "commit": "8ccb031a",
+    "summary": "LXJ-656：接入最后四张已解码权威表 Resource/Client/Tooltipinfo.bin（4155 块，GBK）、FilterWord.bin（#GM + 9872 词，GB18030）、QuestScript/NewbieGuide.bin（72 行，CP949）、QuestScript/QuestScript.bin（165 quest / 1133 subquest / 2970 指令，CP949）→ DT_TooltipInfo/DT_FilterWord/DT_NewbieGuide/DT_QuestScript；工具管线 + C++ 只读层四组（FindByEntryIndex/FindByMsgId/FindByEntryId/FindByQuestAndSubQuest）+ 8 条测试（161/161）；xref 只命中同名符号无直接读取证据，语义 not_interpreted，未接玩法。",
+    "verified": "py Tools/authoritative_tables.py --check PASS files=110 decoded=75 blocked=35 tooltip_info_rows=4155 filter_word_rows=9872 newbie_guide_rows=72 quest_script_rows=1133；lxj656_check_csv.py CHECK: PASS；build_all.sh --skip-level Result: Succeeded（14:54:46，修正四个新 .cpp 的 Def.X==Param 后）；uepy 75/75 PASS incl. 四表 4155/9872/72/1133；run_tests completed=161 failed=0（8 条新用例全 Success，修正重复锚点常量 579->2493 后）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "LXJ-656 完成后 75 张已解码表全部接入；35 张 blocked 表（缺 AES 密钥版本）保持 blocked 不改。"
+      "reason": "75 张已解码权威表全部接入；35 张 blocked 表（缺 AES 密钥版本）保持 blocked 不改，剩余只读数据层工作已清零。"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立证据；当前只做只读访问层。"
+      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立证据（消费方 xref 目前只命中同名符号，无直接读取证据）；当前只做只读访问层。"
     },
     {
       "scope": "verification",
-      "reason": "关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。"
+      "reason": "关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE/Shipping）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-656 执行中：接入最后 4 张已解码权威表（TooltipInfo/FilterWord/NewbieGuide/QuestScript）。已生成 CSV/schema/manifest 并通过 --check（75 表）；下一步 C++ 构建/导入/测试/门禁/交接。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-656 完成：最后四张已解码权威表接入只读数据层（共 75 张已接入，35 张 blocked 保持不动）。下一步候选：gameplay_integration（另开卡先立证据）或 verification（重烤 Shipping 复验）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }
