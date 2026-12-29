@@ -21678,3 +21678,76 @@ SCRATCH_OUTPUT: result json + markdown tables (bounded excerpts + requested 128-
 1. **research_recon（只读）**：另开卡扩大 `.mod/.anm` 只读观察窗口（或与研究区既有只读语义解析器交叉核对）验证 H-MOD/H-ANM；以及用 `pak-entries.jsonl` 做 `.chx` 引用闭合的纯元数据比对。仍不提取、不写盘解包。
 2. `gameplay_integration` 玩家 Accuracy/Avoid/CriticalRate 仍受上游阻塞（`version_base 15042016` 未知 AES 密钥 / 受保护主客户端），保持现状。
 3. `data_tables`：ItemList 44 列 `not_interpreted`、35 张 blocked 表不猜；`verification`：改 Source/Content/Config 后先查 `check_package_freshness.py`。
+
+## 715. LXJ-671 完成：.mod P0 三假设 verified（3 样本/96 mesh）+ manifest 哈希来源定位（2026-12-29）
+
+### 目标与交付
+
+- 卡片：`Docs/tasks/LXJ-671-mod-p0-hypotheses.md`（完成，卡提交 `7e80ab78`）。
+- 只针对 `.mod` 的 P0 障碍：3 个样本、96 个 mesh 对象；不批量提取、不写盘解包、不改研究区、不进入 `.anm`。
+- 报告：`Docs/recon/mod-format-validation.md`；阻塞台账：`Docs/blockers.md`（BLK-001）；工作提交：`65b1c4ec`（报告 + blockers，2 files changed, 291 insertions）。
+- 只读脚本（scratch，不入库）：`Saved/scratch/mod_format_hypotheses.py`（SHA-256 `f23e8608d25555605f9e849f0bef844776744dcd97788ef02c94fb59c34bdb7a`）、`trace_replica_manifest.py`、`trace_manifest_eol.py`；输出 `mod_format_hypotheses_run.txt` / `mod_format_hypotheses_result.json`（仅 bounded 元数据）。
+
+### 复现与实测输出
+
+```powershell
+py Saved\scratch\mod_format_hypotheses.py
+# H1_HEADER_MATERIAL: verified (3/3 samples)
+# H2_OBJECT_BLOCKS_EOF: verified (3/3 samples)
+# H3_MESH_COUNTS_SIZE: verified (3/3 samples)
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\trace_replica_manifest.py
+# expected 96bfea… / current 883c4cfb… / matching_expected_revisions: none
+py Saved\scratch\trace_manifest_eol.py
+# 607c9f4… expected_match=['crlf']; 17779c2… current_match=['crlf']; worktree==CRLF(HEAD_blob)=True
+py Tools\replica_map_convert.py --verify-inputs
+# HASH MISMATCH: Docs/replica-manifest.json expected 96bfea… got 883c4cfb…（EXIT=1；本卡不修）
+```
+
+实际输出摘要（`mod_format_hypotheses.py`，EXIT=0）：
+
+```text
+w_face01.mod      version=2 header=(2,1,1,1,0,0,0)   materials=1 objects=1 mesh=1  trailing=0
+m_548.mod         version=2 header=(2,3,2,3,0,0,0)   materials=2 objects=3 mesh=3  trailing=0
+map_17_redtree.mod version=2 header=(2,92,5,92,0,0,0) materials=5 objects=92 mesh=92 trailing=0
+H1_HEADER_MATERIAL: verified (3/3 samples)
+H2_OBJECT_BLOCKS_EOF: verified (3/3 samples)
+H3_MESH_COUNTS_SIZE: verified (3/3 samples)
+READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+```
+
+### 实测判定（只允许 verified / hypothesis_only / blocked）
+
+| 假设 | 可检验预测 | 观察值 | 判定 |
+| --- | --- | --- | --- |
+| H1 文件头 + 材质块 | 头为 7×u32（v2 等），头后紧接「marker `0x00F00000` + size `0x5A4`=1444」的材质块，个数=header[2]；首对象偏移可线性计算 | 3/3 文件头字段与版本=2 一致；材质块数 1/2/5 = header[2]；每块 marker/size 均在声明位置；首对象偏移 1480/2932/7288 = 28 + materials×1452 (m_548 见下) | **verified** |
+| H2 对象帧边界到 EOF | 材质块后对象帧可由 marker/size 定界，逐帧走到文件末尾，无尾余 | 对象 1/1、3/3、92/92 全到 EOF；trailing=0；markers 全 `0xF4000000`（mesh）；96/96 对象 size 与子块相符；总分解 2,772,716 = 84 头 + 11,616 材质 + 768 帧头 + 2,760,248 payload | **verified** |
+| H3 网格计数与尺寸 | mesh 子头为 `base(36)+flag+grid`，`mesh_size=36+12×顶点数+8×纹素数+4×ext数+Σ组(28+6×faces+8×h5+8×h6)+physique+tail`；若有 physique 再加 5×pv+44×pb（v2），再 plane/tail 分支 | 96/96 mesh 逐项重算通过；声明 width 与实际 36+mesh_size 完全一致；聚合 verts 77,098 / faces 41,044 / base 31,108 / mesh 2,729,140 / declared 2,760,248；physique 全 0；flag 仅 `0x00000000`/`0x80000000`/`0x80000030`；tail 仅 0 或 `12×vertex_count` | **verified** |
+
+- 样本（PAK 索引 → 记录名/大小已与 `pak-entries.jsonl` 对照，名称、offset、size、整条 SHA-256 一致；完整载荷仅读入内存）：`Character.pak` #6628 `w_face01.mod` 7,220B、`Character.pak` #3403 `m_548.mod` 19,184B、`Map.pak` #24 `map_17_redtree.mod` 2,746,312B。
+- H1 预测细节：`m_548.mod` 对象从 28+2×1452=2932 开始，`map_17_redtree.mod` 从 28+5×1452=7288 开始，`w_face01.mod` 从 28+1×1452=1480 开始；三者首个对象 marker 均为 `0xF4000000`。
+- H2 的 3 个样本 header[3]=max_mesh 分别 1/3/92，与对象数一致；header[1]/[4]/[5]/[6] 均为 0。
+- H3 特殊行：`w_face01.mod` 的 1 个 mesh 与 `m_548.mod` 的 `Object02`/`ra` 均走 `base=324`、`face_groups=1或2`；`m_548.mod` 的 `Plane01` 为 `flag=2147483696=0x80000030`、`mesh_size=180`、无 physique/tail；其余 95 行为 `flag=0` 或 `0x80000000`，均无 physique 数据。
+- 判定格式：**verified** 附复现命令与摘要；**hypothesis_only**（单样本/非约束）；**blocked**（采样失败）；`needs_external_input` 未触发（没有连续 3 次无新信息）。
+
+### 只读与质量复核
+
+- 脚本不 import 研究区 `model_animation_semantics.py`；只把载荷读入内存，写盘仅 `Saved/scratch/` 的元数据 JSON/运行日志；`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0` 为脚本自检；研究区 `git status --short -- client Tools Reports` 为空；未运行任何原作 exe/dll；未写任何提取文件。
+- 3 个样本的记录头/名字/大小/偏移与 PAK ledger 一致，整条载荷 SHA-256 实际重算（`a8d72d…`/`5d32…`/`cadf…`，见 JSON）；共 96 个 mesh 重算 96/96 一致。
+- 卡验收命令（`mod_format_hypotheses.py`）最终 EXIT=0；此前旧版脚本里 H1 有两个**永真字段**检查（`material_marker_constant`/`material_size_constant`）已删除，判定改为依赖样本实测的 `material_count`/首块 marker/size 与对象偏移，并重跑；不影响 verified 依据。
+- 修复与偏差：`trace_manifest_eol.py` 首次在 Windows 以 gbk 解码 git log 中文标题崩溃，改用 `encoding="utf-8", errors="replace"` 后通过；EOL 探测里先误用了双反斜杠 CRLF 字面量，改用显式字节拼接后结果与预期一致。
+- 全过程没有修改工作区 `Source/Content/Config/Tools/Assets`；只新增报告、blockers、任务卡和本 pointer。
+
+### 附：`Docs/replica-manifest.json` 哈希不匹配来源（只记录，未修）
+
+- 期望 `96bfea439d824d8282a3c02e31589dc0c439aa708f0b9696b29b5131a39c6a4a` 来自本工程 `Tools/replica_map_convert.py` INPUTS（经 `research_path` 指向研究区 `Docs/replica-manifest.json`），由本工程提交 `f3399f2ec9a1311513d61f4515142735289e9e8b`（2026-12-15T23:34:48+08）引入；当前研究区工作区文件 SHA-256 为 `883c4cfb25d84f682a00ce32d8c25912931663c8c99d1d871a4d3646d6bf1e08`。
+- 研究区 `git status --short` 干净，`core.autocrlf=true`；HEAD `17779c263fdd38fba0bcec48ff9b8e1b92b49e60`（4AF，2026-12-29T22:08:39+08，"research: recover 15042016 AES key from MoyoI runtime key table and decode all CMHFile payloads (block 4AF)"）的 manifest blob（LF）`cee0…`；工作区 81,603B/2,442 行全 CRLF、无 BOM，`sha256(CRLF(HEAD_blob)) == 883c4cfb…`。
+- 历史修订逐版计算 LF/CRLF 后：**expected `96bf…` = 4AD 提交 `607c9f45a430…`（2026-12-15T20:20:34+08）manifest blob 的 CRLF 形式**（LF 为 `84a780fa…`）；4AF 同时改了 manifest（+47/-93 行）；没有任何历史版本的 LF/CRLF/BOM 变体匹配当前 `883c…`。结论：**不匹配来自上游研究区 manifest 在 4AF 更新，叠加 Windows CRLF 哈希口径**，不是本地文件损坏或哈希算法错误。
+- `py Tools\replica_map_convert.py --verify-inputs` 实测 EXIT=1：`HASH MISMATCH: Docs/replica-manifest.json expected 96bf… got 883c…`、`INPUT_HASH_MISMATCH: 1 / INPUTS: FAIL`。已在 `Docs/blockers.md` 登记 BLK-001；**本卡不修**，待 owner 定：更新期望值/账本，或统一 EOL。3 个引用点：`Tools/replica_texture_import.py:62`、`Tools/replica_wav_import.py:93`、`Tools/replica_model_gltf.py:89`。
+- 其他 gate：`bash Tools/log_scan.sh`、`bash Tools/audit_tooling.sh`、`py Tools/audit_data.py`、`py Tools/harvest_skill.py --check`、`py Tools/retro.py check`、`py Tools/preflight.py` 见收尾复跑行（本次 handoff 后复核）。
+
+### 下一步（只读候选；不自动执行）
+
+1. **research_recon（只读）**：本卡只覆盖 3 样本（version=2、physique=0、仅 mesh）。如需继续，另开卡把假设检验扩到全库或其分层样本（version=1、physique>0、plane 分支、零材质、非 mesh 帧），或重跑研究区 4AD 的 5,107/5,107 独立复核；仍不提取、不写盘解包。`BLK-001` 由 owner 决定修法后再动。
+2. **`.anm` 未开始**：按 owner 指令停在 `.mod`，不擅自进入。
+3. `gameplay_integration`：既有上游阻塞结论未在本卡复核（研究区 4AF 提交标题称已找回 15042016 AES 密钥并解码 CMHFile，本工程未独立验证）；`data_tables` 44 列/35 表保持不猜；`verification` 改 Source/Content/Config 后先查 `check_package_freshness.py`。
