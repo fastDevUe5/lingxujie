@@ -341,6 +341,64 @@
    "schema_sha256": "e31e08ee34f0bdabed1ccdde5cd6a3cc0b3eccc19320134926be71fdc9710f58"
   }
  },
+ "char_make_select_option": {
+  "asset_path": "/Game/Data/DT_CharMakeSelectOption",
+  "columns": [
+   "Name",
+   "OptionKey",
+   "OptionCount",
+   "Option1Name",
+   "Option1Value1",
+   "Option1Value2",
+   "Option2Name",
+   "Option2Value1",
+   "Option2Value2",
+   "Option3Name",
+   "Option3Value1",
+   "Option3Value2",
+   "Option4Name",
+   "Option4Value1",
+   "Option4Value2",
+   "Option5Name",
+   "Option5Value1",
+   "Option5Value2",
+   "Option6Name",
+   "Option6Value1",
+   "Option6Value2",
+   "Option7Name",
+   "Option7Value1",
+   "Option7Value2",
+   "Option8Name",
+   "Option8Value1",
+   "Option8Value2"
+  ],
+  "csv": "Assets/Data/CharMake_SelectOption.csv",
+  "csv_sha256": "e5d825273a3198b8b5014274af943080fb66d49f2b8e676ddce28f551b4242f1",
+  "note": "CharMake_SelectOption.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (734 B -> 712 B, strict GBK): 8 CRLF lines (7 CRLF, no trailing newline). Each line is <OptionCount><TAB><OptionKey><TAB> then OptionCount triples <Name><TAB><Value1><TAB><Value2>; source lines are padded to 26 tab tokens (row 7 with 6 options has 20 tokens). Row name = OptionKey; slots beyond OptionCount are normalized to empty name / 0 / 0. The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 7,
+   "decoded_bytes": 712,
+   "decoded_sha256": "a15b8f2f07f29aeac2be9ef141b65ffc62c113126147c4bd5cede4186c7f859f",
+   "encoding": "gbk",
+   "field_separator": "<TAB>",
+   "gbk_reencode_identical": true,
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/Client/CharMake_SelectOption.bin",
+   "source_bytes": 734,
+   "source_columns": 26,
+   "source_columns_vary": "26 tokens on 7 lines; the 6-option row 7 has 20 tokens",
+   "source_lines": 8,
+   "source_sha256": "9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 8,
+  "schema": "Assets/Data/char_make_select_option_schema.json",
+  "schema_sha256": "f56c2e55fab6a29439de2ba8978dd8ca54c8f81433ce37af7c6ea5f3a4054a50"
+ },
  "chx_lists": {
   "item_chx_list": {
    "asset_path": "/Game/Data/DT_ItemChxList",
@@ -1836,7 +1894,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -2114,6 +2172,43 @@
   "schema_sha256": "8f3e0d495e4874a1e57384845ef790a6d488655ebeb77f6fd60a240fb9d0f0c5",
   "skill_id_max": 16005,
   "skill_id_min": 1
+ },
+ "skin_select_item_list": {
+  "asset_path": "/Game/Data/DT_SkinSelectItemList",
+  "columns": [
+   "Name",
+   "Index",
+   "SkinName",
+   "LimitLevel",
+   "EquipItem1",
+   "EquipItem2",
+   "EquipItem3"
+  ],
+  "csv": "Assets/Data/SkinSelectItemList.csv",
+  "csv_sha256": "9a670ecb5735b0dde7cc9d554c95401db5ce578518b43e352f13c3024bd6caf6",
+  "note": "SkinSelectItemList.bin is a CMHFile version_base 20040308 simple record (1067 B -> 1053 B, strict CP949): 24 CRLF lines with a trailing CRLF (24 CRLF), 6 tab-separated tokens per line (Index, SkinName, LimitLevel, EquipItem1, EquipItem2, EquipItem3). Row name = decimal Index (1..24). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "cp949_reencode_identical": true,
+   "crlf_count": 24,
+   "decoded_bytes": 1053,
+   "decoded_sha256": "36d1857add5630098f40dd04bf3b7a833577de4963b94a78557fb73f7242d342",
+   "encoding": "cp949",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/SkinSelectItemList.bin",
+   "source_bytes": 1067,
+   "source_columns": 6,
+   "source_lines": 24,
+   "source_sha256": "dcbc7923fe448de60519b6e725bd47c0d9c0d468a0f925c126377e051178c161",
+   "trailing_blank_line": false,
+   "trailing_newline": true,
+   "version_base": 20040308
+  },
+  "rows": 24,
+  "schema": "Assets/Data/skin_select_item_list_schema.json",
+  "schema_sha256": "0463280944038f75c7a90d8d148c3ce18fd8bffb16bfe663bbaa936579032f48"
  },
  "smonster_list": {
   "asset_path": "/Game/Data/DT_SMonsterList",

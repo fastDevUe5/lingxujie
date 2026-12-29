@@ -2587,6 +2587,216 @@ SMONSTER_LIST_NOTE = (
     "interpreted and the table is not consumed by gameplay.")
 
 
+CHAR_MAKE_SELECT_OPTION_SOURCE = "Resource/Client/CharMake_SelectOption.bin"
+CHAR_MAKE_SELECT_OPTION_TABLE_NAME = "DT_CharMakeSelectOption"
+CHAR_MAKE_SELECT_OPTION_TABLE_PATH = "%s/%s" % (
+    TABLE_DIR, CHAR_MAKE_SELECT_OPTION_TABLE_NAME)
+CHAR_MAKE_SELECT_OPTION_CSV = os.path.join(DATA_DIR, "CharMake_SelectOption.csv")
+CHAR_MAKE_SELECT_OPTION_SCHEMA_PATH = os.path.join(
+    DATA_DIR, "char_make_select_option_schema.json")
+CHAR_MAKE_SELECT_OPTION_ENCODING = "gbk"
+CHAR_MAKE_SELECT_OPTION_MODE = "aes-256-ecb-zero-key"
+CHAR_MAKE_SELECT_OPTION_VERSION_BASE = 20150413
+CHAR_MAKE_SELECT_OPTION_ROWS = 8
+CHAR_MAKE_SELECT_OPTION_SOURCE_LINES = 8
+CHAR_MAKE_SELECT_OPTION_CRLF_COUNT = 7
+CHAR_MAKE_SELECT_OPTION_SOURCE_BYTES = 734
+CHAR_MAKE_SELECT_OPTION_DECODED_BYTES = 712
+CHAR_MAKE_SELECT_OPTION_SOURCE_SHA256 = (
+    "9e81996a1ae4623cfb1e776c34d3a79d80636c663b55e1bdb643254a423268bf")
+CHAR_MAKE_SELECT_OPTION_DECODED_SHA256 = (
+    "a15b8f2f07f29aeac2be9ef141b65ffc62c113126147c4bd5cede4186c7f859f")
+CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS = 8
+CHAR_MAKE_SELECT_OPTION_CSV_COLUMNS = tuple(
+    ["Name", "OptionKey", "OptionCount"]
+    + ["Option%d%s" % (slot, suffix)
+       for slot in range(1, CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS + 1)
+       for suffix in ("Name", "Value1", "Value2")])
+CHAR_MAKE_SELECT_OPTION_ANCHORS = (
+    ("CMID_SexType", 2, (("侠士", 0, 0), ("侠女", 1, 0), ("", 0, 0),
+                          ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0))),
+    ("CMID_ManHairType", 8, (
+        ("啡色短发1", 0, 0), ("晴空长发2", 1, 0),
+        ("飞龙在天3", 2, 0), ("黑夜飘逸4", 3, 0),
+        ("绿草如茵5", 4, 0), ("啡色凤冠6", 5, 0),
+        ("深绿芍药7", 6, 0), ("黄色饿狼8", 7, 0))),
+    ("CMID_WomanHairType", 8, (
+        ("双办甜甜1", 0, 0), ("紫熏衣草2", 1, 0),
+        ("深海碧蓝3", 2, 0), ("绿意盎然4", 3, 0),
+        ("黑发秀丽5", 4, 0), ("深红战火6", 5, 0),
+        ("黑色龙簪7", 6, 0), ("蓝色火焰8", 7, 0))),
+    ("CMID_ManFaceType", 8, (
+        ("鹰眼1", 0, 0), ("慈祥2", 1, 0),
+        ("杀戮3", 2, 0), ("豪侠4", 3, 0),
+        ("刀疤5", 4, 0), ("冷静6", 5, 0),
+        ("纹身7", 6, 0), ("奇特8", 7, 0))),
+    ("CMID_WomanFaceType", 8, (
+        ("可爱1", 0, 0), ("冷艳2", 1, 0),
+        ("温柔3", 2, 0), ("调皮4", 3, 0),
+        ("忧郁5", 4, 0), ("抚媚6", 5, 0),
+        ("优雅7", 6, 0), ("高贵8", 7, 0))),
+    ("CMID_ClothType", 1, (("轻罗衣", 24250, 0), ("", 0, 0), ("", 0, 0),
+                            ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0))),
+    ("CMID_BootType", 1, (("土布鞋", 28250, 0), ("", 0, 0), ("", 0, 0),
+                           ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0), ("", 0, 0))),
+    ("CMID_WeaponType", 6, (
+        ("剑", 12050, 2), ("拳", 14050, 4), ("刀", 16050, 3),
+        ("枪", 18050, 5), ("弓", 20050, 6), ("暗器", 22050, 7),
+        ("", 0, 0), ("", 0, 0))),
+)
+CHAR_MAKE_SELECT_OPTION_FIELDS = tuple(
+    [("Name", "row name = OptionKey", "measured",
+      "the CSV row name is the literal OptionKey so DataTable row lookup is by key"),
+     ("OptionKey", "source column 1 literal (CMID_* key after the option count)",
+      "measured",
+      "8 distinct CMID_* keys; the decompiled client stores each row under its key"),
+     ("OptionCount", "source column 0 literal option count", "measured",
+      "values 1, 2, 6, 8; equals the number of non-empty option triples that follow")]
+    + [("Option%d%s" % (slot, suffix),
+        "source option triple %d %s (present when OptionCount >= %d)" % (slot, label, slot),
+        "measured",
+        "empty name and zero values when the slot is beyond OptionCount")
+       for slot in range(1, CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS + 1)
+       for suffix, label in (("Name", "name"), ("Value1", "first integer"),
+                             ("Value2", "second integer"))])
+CHAR_MAKE_SELECT_OPTION_NOT_INTERPRETED = (
+    "the decompiled client loader (Saved/scratch/original_render_audit/CharMakeManager.cpp:"
+    "183-229 cCharMakeManager::LoadUserSelectOption) reads num = file.GetInt(), a key string "
+    "then num triples of (GetString name, GetDword, GetDword helper); the triple values are "
+    "stored with each option but their runtime meaning is NOT interpreted",
+    "the PATH_UOPTION constant used at CharMakeManager.cpp:156,158 (commented-out older "
+    "loader) is not defined in the decompiled copy; the binding of Resource/Client/"
+    "CharMake_SelectOption.bin to LoadUserSelectOption is inferred from the file name and the "
+    "matching 8-line record shape, not from a literal path hit",
+    "the reference UI table pipeline already reads this same source file "
+    "(Docs/AUTHORITATIVE-TABLES.md, LXJ-503/LXJ-577 note); no prototype gameplay reads this "
+    "DataTable",
+)
+CHAR_MAKE_SELECT_OPTION_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/CharMakeManager.cpp:183-229 LoadUserSelectOption "
+    "reads the option count, key, and count triples of name/dword/dword into "
+    "m_UserSelectOption",
+    "Saved/scratch/original_render_audit/CharMakeManager.cpp:34-36 Init calls "
+    "LoadUserSelectOption and :52-58 Release walks m_UserSelectOption",
+    "SelectOption has 1 hit in client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): "
+    "_Client_LUNA_interface_cScriptManager.cpp.txt, the #SELECTOPTION script enum, not a "
+    "table reference; the decompiled audit copy CharMakeManager.cpp is the loader evidence",
+)
+CHAR_MAKE_SELECT_OPTION_NOTE = (
+    "CharMake_SelectOption.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record "
+    "(734 B -> 712 B, strict GBK): 8 CRLF lines (7 CRLF, no trailing newline). Each line is "
+    "<OptionCount><TAB><OptionKey><TAB> then OptionCount triples <Name><TAB><Value1>"
+    "<TAB><Value2>; source lines are padded to 26 tab tokens (row 7 with 6 options has 20 "
+    "tokens). Row name = OptionKey; slots beyond OptionCount are normalized to empty name / "
+    "0 / 0. The column meaning is NOT interpreted and the table is not consumed by gameplay.")
+CHAR_MAKE_SELECT_OPTION_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) for SelectOption "
+    "returned 1 hit (_Client_LUNA_interface_cScriptManager.cpp.txt, the #SELECTOPTION script "
+    "enum, not a table reference); the loader evidence is in the decompiled audit copy "
+    "Saved/scratch/original_render_audit/CharMakeManager.cpp:183-229")
+CHAR_MAKE_SELECT_OPTION_XREF_HITS = 1
+
+
+SKIN_SELECT_ITEM_LIST_SOURCE = "Resource/SkinSelectItemList.bin"
+SKIN_SELECT_ITEM_LIST_TABLE_NAME = "DT_SkinSelectItemList"
+SKIN_SELECT_ITEM_LIST_TABLE_PATH = "%s/%s" % (
+    TABLE_DIR, SKIN_SELECT_ITEM_LIST_TABLE_NAME)
+SKIN_SELECT_ITEM_LIST_CSV = os.path.join(DATA_DIR, "SkinSelectItemList.csv")
+SKIN_SELECT_ITEM_LIST_SCHEMA_PATH = os.path.join(
+    DATA_DIR, "skin_select_item_list_schema.json")
+SKIN_SELECT_ITEM_LIST_ENCODING = "cp949"
+SKIN_SELECT_ITEM_LIST_MODE = "simple"
+SKIN_SELECT_ITEM_LIST_VERSION_BASE = 20040308
+SKIN_SELECT_ITEM_LIST_ROWS = 24
+SKIN_SELECT_ITEM_LIST_SOURCE_LINES = 24
+SKIN_SELECT_ITEM_LIST_CRLF_COUNT = 24
+SKIN_SELECT_ITEM_LIST_SOURCE_BYTES = 1067
+SKIN_SELECT_ITEM_LIST_DECODED_BYTES = 1053
+SKIN_SELECT_ITEM_LIST_SOURCE_SHA256 = (
+    "dcbc7923fe448de60519b6e725bd47c0d9c0d468a0f925c126377e051178c161")
+SKIN_SELECT_ITEM_LIST_DECODED_SHA256 = (
+    "36d1857add5630098f40dd04bf3b7a833577de4963b94a78557fb73f7242d342")
+SKIN_SELECT_ITEM_LIST_CSV_COLUMNS = ("Name", "Index", "SkinName", "LimitLevel",
+                                     "EquipItem1", "EquipItem2", "EquipItem3")
+SKIN_SELECT_ITEM_LIST_ANCHORS = (
+    (1, "무명복^s스킨^s세트", 1, 25000, 23000, 27000),
+    (2, "평상복^s스킨^s세트", 1, 25010, 23010, 27010),
+    (3, "정연복^s스킨^s세트", 1, 25020, 23020, 27020),
+    (4, "수행복^s스킨^s세트", 1, 25030, 23030, 27030),
+    (5, "비단복^s스킨^s세트", 1, 25040, 23040, 27040),
+    (6, "전투복^s스킨^s세트", 6, 25050, 23050, 27050),
+    (7, "호영의^s스킨^s세트", 11, 25060, 23060, 27060),
+    (8, "철갑의^s스킨^s세트", 11, 25070, 23070, 27070),
+    (9, "자전의^s스킨^s세트", 16, 25080, 23080, 27080),
+    (10, "호문자포^s스킨^s세트", 21, 25090, 23090, 27090),
+    (11, "백랑갑^s스킨^s세트", 21, 25100, 23100, 27100),
+    (12, "비연갑^s스킨^s세트", 26, 25110, 23110, 27110),
+    (13, "현철갑^s스킨^s세트", 26, 25120, 23120, 27120),
+    (14, "악피갑^s스킨^s세트", 31, 25130, 23130, 27130),
+    (15, "봉황의^s스킨^s세트", 36, 25140, 23140, 27140),
+    (16, "천잠갑의^s스킨^s세트", 41, 25150, 23150, 27150),
+    (17, "백호의^s스킨^s세트", 41, 25160, 23160, 27160),
+    (18, "청운의^s스킨^s세트", 46, 25170, 23170, 27170),
+    (19, "용문포^s스킨^s세트", 51, 25180, 23180, 27180),
+    (20, "혈조마포^s스킨^s세트", 51, 25190, 23190, 27190),
+    (21, "이화포^s스킨^s세트", 56, 25200, 23200, 27200),
+    (22, "천잠흑갑^s스킨^s세트", 61, 25210, 23210, 27210),
+    (23, "패왕천신갑^s스킨^s세트", 66, 25220, 23220, 27220),
+    (24, "권왕갑^s스킨^s세트", 66, 25230, 23230, 27230),
+)
+SKIN_SELECT_ITEM_LIST_FIELDS = (
+    ("Index", "source column 0 literal index", "measured",
+     "1..24 in ascending source order; row name = decimal Index"),
+    ("SkinName", "source column 1 literal skin set name", "measured",
+     "24 Korean names ending '^s스킨^s세트'; '^s' is stored verbatim"),
+    ("LimitLevel", "source column 2 literal", "measured",
+     "14 distinct values 1..66; loaded by the decompiled client via file.GetDword(); "
+     "meaning NOT interpreted"),
+    ("EquipItem1", "source column 3 literal", "measured",
+     "24 distinct ids 25000..25230; 15 in ItemList, 9 missing; loaded via file.GetWord()"),
+    ("EquipItem2", "source column 4 literal", "measured",
+     "24 distinct ids 23000..23230; 15 in ItemList, 9 missing"),
+    ("EquipItem3", "source column 5 literal", "measured",
+     "24 distinct ids 27000..27230; 15 in ItemList, 9 missing"),
+)
+SKIN_SELECT_ITEM_LIST_NOT_INTERPRETED = (
+    "the decompiled client loader (Saved/scratch/original_render_audit/"
+    "GameResourceManager.cpp:2629-2663 LoadNomalClothesSkinList) opens "
+    "Resource/SkinSelectItemList.bin and reads per row dwIndex = file.GetDword(), "
+    "szSkinName = file.GetString(), dwLimitLevel = file.GetDword(), then SKINITEM_LIST_MAX "
+    "words into the equip array; the SKINITEM_LIST_MAX constant is not defined in the "
+    "decompiled copy (the record carries 3 trailing words, columns 3..5)",
+    "GetNomalClothesSkinList (GameResourceManager.cpp:2666-2706) linearly searches the table "
+    "by dwKeyIndex and :2704 CountNum; AppearanceManager.cpp:649,814,1154 call it, but the "
+    "runtime meaning of LimitLevel and EquipItem1..3 is NOT interpreted",
+    "SkinSelectItemList/SkinSelectItem/SkinSelect have 0 hits in client + .scratch/"
+    "lunaref_utf8 (5147 files, 2525423033 B); the loader only appears in the decompiled "
+    "audit copies (GameResourceManager.cpp and GameResourceManager.cp949.cpp)",
+    "no prototype gameplay reads this DataTable",
+)
+SKIN_SELECT_ITEM_LIST_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:2629-2663 "
+    "LoadNomalClothesSkinList reads Resource/SkinSelectItemList.bin as (dword index, string "
+    "name, dword limit level, 3 equip item words)",
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:2666-2706 "
+    "GetNomalClothesSkinList(dwKeyIndex) searches by dwKeyIndex and :2704 CountNum",
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:649,814,1154 call "
+    "GetNomalClothesSkinList",
+)
+SKIN_SELECT_ITEM_LIST_NOTE = (
+    "SkinSelectItemList.bin is a CMHFile version_base 20040308 simple record (1067 B -> "
+    "1053 B, strict CP949): 24 CRLF lines with a trailing CRLF (24 CRLF), 6 tab-separated "
+    "tokens per line (Index, SkinName, LimitLevel, EquipItem1, EquipItem2, EquipItem3). "
+    "Row name = decimal Index (1..24). The column meaning is NOT interpreted and the table "
+    "is not consumed by gameplay.")
+SKIN_SELECT_ITEM_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) for "
+    "SkinSelectItemList/SkinSelectItem/SkinSelect returned 0 hits; the loader evidence is in "
+    "the decompiled audit copies Saved/scratch/original_render_audit/GameResourceManager.cpp:"
+    "2629-2663")
+SKIN_SELECT_ITEM_LIST_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -8723,6 +8933,285 @@ def load_smonster_list():
     return rows, provenance, stats
 
 
+def load_char_make_select_option():
+    """Decode Resource/Client/CharMake_SelectOption.bin (aes, strict GBK). (LXJ-651)
+
+    8 CRLF lines: '<OptionCount>\t<OptionKey>' then up to 8 triples
+    '<Name>\t<Value1>\t<Value2>'; slots at index >= OptionCount are empty in the source.
+    Returns [(option_key, option_count, ((name, value1, value2), ... x 8)), ...] plus
+    provenance and stats.
+    """
+    source = CHAR_MAKE_SELECT_OPTION_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != CHAR_MAKE_SELECT_OPTION_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), CHAR_MAKE_SELECT_OPTION_MODE))
+    if record.get("version_base") != CHAR_MAKE_SELECT_OPTION_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            CHAR_MAKE_SELECT_OPTION_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != CHAR_MAKE_SELECT_OPTION_SOURCE_BYTES or \
+            len(payload) != CHAR_MAKE_SELECT_OPTION_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            CHAR_MAKE_SELECT_OPTION_SOURCE_BYTES,
+                            CHAR_MAKE_SELECT_OPTION_DECODED_BYTES))
+    if sha256_bytes(data) != CHAR_MAKE_SELECT_OPTION_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data),
+                            CHAR_MAKE_SELECT_OPTION_SOURCE_SHA256))
+    if sha256_bytes(payload) != CHAR_MAKE_SELECT_OPTION_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            CHAR_MAKE_SELECT_OPTION_DECODED_SHA256))
+    try:
+        text = payload.decode(CHAR_MAKE_SELECT_OPTION_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, CHAR_MAKE_SELECT_OPTION_ENCODING, exc))
+    if text.encode(CHAR_MAKE_SELECT_OPTION_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, CHAR_MAKE_SELECT_OPTION_ENCODING))
+    if text.endswith("\r\n"):
+        raise TableError("%s: expected no trailing CRLF" % source)
+    if text.count("\r\n") != CHAR_MAKE_SELECT_OPTION_CRLF_COUNT or \
+            text.count("\n") != CHAR_MAKE_SELECT_OPTION_CRLF_COUNT or \
+            text.count("\r") != CHAR_MAKE_SELECT_OPTION_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, CHAR_MAKE_SELECT_OPTION_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != CHAR_MAKE_SELECT_OPTION_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), CHAR_MAKE_SELECT_OPTION_SOURCE_LINES))
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) < 2:
+            raise TableError("%s: data line %d has %d tab tokens, want at least 2"
+                             % (source, line_index + 1, len(parts)))
+        count_token, option_key = parts[0], parts[1]
+        if not _is_plain_integer_literal(count_token) or \
+                str(int(count_token)) != count_token:
+            raise TableError("%s: data line %d option count %r is not a canonical "
+                             "decimal integer" % (source, line_index + 1, count_token))
+        option_count = int(count_token)
+        if option_count < 1 or option_count > CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS:
+            raise TableError("%s: data line %d option count %d out of 1..%d"
+                             % (source, line_index + 1, option_count,
+                                CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS))
+        if option_key == "" or option_key != option_key.strip():
+            raise TableError("%s: data line %d has an invalid option key: %r"
+                             % (source, line_index + 1, option_key))
+        rest = parts[2:]
+        if len(rest) not in (CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS * 3, option_count * 3):
+            raise TableError("%s: data line %d has %d option tokens, want %d or %d"
+                             % (source, line_index + 1, len(rest),
+                                CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS * 3,
+                                option_count * 3))
+        options = []
+        for slot in range(CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS):
+            base = slot * 3
+            name = rest[base] if base < len(rest) else ""
+            value1 = rest[base + 1] if base + 1 < len(rest) else ""
+            value2 = rest[base + 2] if base + 2 < len(rest) else ""
+            if slot < option_count:
+                if name == "" or name != name.strip():
+                    raise TableError("%s: data line %d option %d has an invalid name: %r"
+                                     % (source, line_index + 1, slot + 1, name))
+                if not _is_plain_integer_literal(value1) or \
+                        str(int(value1)) != value1:
+                    raise TableError("%s: data line %d option %d Value1 %r is not a "
+                                     "canonical decimal integer"
+                                     % (source, line_index + 1, slot + 1, value1))
+                if not _is_plain_integer_literal(value2) or \
+                        str(int(value2)) != value2:
+                    raise TableError("%s: data line %d option %d Value2 %r is not a "
+                                     "canonical decimal integer"
+                                     % (source, line_index + 1, slot + 1, value2))
+                options.append((name, int(value1), int(value2)))
+            else:
+                if name != "" or value1 != "" or value2 != "":
+                    raise TableError("%s: data line %d option %d is beyond OptionCount "
+                                     "but not empty" % (source, line_index + 1, slot + 1))
+                options.append(("", 0, 0))
+        rows.append((option_key, option_count, tuple(options)))
+    if len(rows) != CHAR_MAKE_SELECT_OPTION_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), CHAR_MAKE_SELECT_OPTION_ROWS))
+    if tuple(rows) != CHAR_MAKE_SELECT_OPTION_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), CHAR_MAKE_SELECT_OPTION_ANCHORS))
+    option_count_values = sorted(set(row[1] for row in rows))
+    option_names = [name for row in rows for name, _, _ in row[2][:row[1]]]
+    value1_values = [value1 for row in rows for _, value1, _ in row[2][:row[1]]]
+    value2_values = [value2 for row in rows for _, _, value2 in row[2][:row[1]]]
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": CHAR_MAKE_SELECT_OPTION_ENCODING,
+        "source_lines": CHAR_MAKE_SELECT_OPTION_SOURCE_LINES,
+        "source_columns": 26,
+        "source_columns_vary": "26 tokens on 7 lines; the 6-option row 7 has 20 tokens",
+        "line_ending": "CRLF",
+        "crlf_count": CHAR_MAKE_SELECT_OPTION_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "gbk_reencode_identical": True,
+        "field_separator": "<TAB>",
+        "header_lines": 0,
+    }
+    stats = {
+        "option_count_distinct": len(option_count_values),
+        "option_count_values": option_count_values,
+        "total_options": sum(row[1] for row in rows),
+        "option_name_distinct": len(set(option_names)),
+        "option_name_count": len(option_names),
+        "value1_distinct": len(set(value1_values)),
+        "value1_values": sorted(set(value1_values)),
+        "value2_distinct": len(set(value2_values)),
+        "value2_values": sorted(set(value2_values)),
+        "empty_slot_trimmed_rows": [row[0] for row in rows
+                                    if row[1] != CHAR_MAKE_SELECT_OPTION_MAX_OPTIONS],
+    }
+    return rows, provenance, stats
+
+
+def load_skin_select_item_list(items):
+    """Decode Resource/SkinSelectItemList.bin (simple, strict CP949). (LXJ-651)
+
+    24 CRLF lines with a trailing CRLF, 6 tab-separated tokens per line:
+    (Index, SkinName, LimitLevel, EquipItem1, EquipItem2, EquipItem3).
+    Returns rows, provenance, stats. items is the ItemList row list used for the
+    cross-reference stats only (equipped id hit/miss counts).
+    """
+    source = SKIN_SELECT_ITEM_LIST_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != SKIN_SELECT_ITEM_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), SKIN_SELECT_ITEM_LIST_MODE))
+    if record.get("version_base") != SKIN_SELECT_ITEM_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            SKIN_SELECT_ITEM_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != SKIN_SELECT_ITEM_LIST_SOURCE_BYTES or \
+            len(payload) != SKIN_SELECT_ITEM_LIST_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            SKIN_SELECT_ITEM_LIST_SOURCE_BYTES,
+                            SKIN_SELECT_ITEM_LIST_DECODED_BYTES))
+    if sha256_bytes(data) != SKIN_SELECT_ITEM_LIST_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data),
+                            SKIN_SELECT_ITEM_LIST_SOURCE_SHA256))
+    if sha256_bytes(payload) != SKIN_SELECT_ITEM_LIST_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            SKIN_SELECT_ITEM_LIST_DECODED_SHA256))
+    try:
+        text = payload.decode(SKIN_SELECT_ITEM_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, SKIN_SELECT_ITEM_LIST_ENCODING, exc))
+    if text.encode(SKIN_SELECT_ITEM_LIST_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, SKIN_SELECT_ITEM_LIST_ENCODING))
+    if not text.endswith("\r\n"):
+        raise TableError("%s: expected a trailing CRLF" % source)
+    if text.count("\r\n") != SKIN_SELECT_ITEM_LIST_CRLF_COUNT or \
+            text.count("\n") != SKIN_SELECT_ITEM_LIST_CRLF_COUNT or \
+            text.count("\r") != SKIN_SELECT_ITEM_LIST_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, SKIN_SELECT_ITEM_LIST_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != SKIN_SELECT_ITEM_LIST_SOURCE_LINES + 1 or lines[-1] != "":
+        raise TableError("%s: unexpected line split (%d parts)" % (source, len(lines)))
+    lines = lines[:-1]
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 6:
+            raise TableError("%s: data line %d has %d tab tokens, want 6"
+                             % (source, line_index + 1, len(parts)))
+        index_token, skin_name, limit_token, equip1_token, equip2_token, \
+            equip3_token = parts
+        for label, token in (("Index", index_token), ("LimitLevel", limit_token),
+                             ("EquipItem1", equip1_token),
+                             ("EquipItem2", equip2_token),
+                             ("EquipItem3", equip3_token)):
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: data line %d %s %r is not a canonical decimal "
+                                 "integer" % (source, line_index + 1, label, token))
+        if int(index_token) != line_index + 1:
+            raise TableError("%s: data line %d Index %s is not %d"
+                             % (source, line_index + 1, index_token, line_index + 1))
+        if skin_name == "" or skin_name != skin_name.strip():
+            raise TableError("%s: data line %d has an invalid skin name: %r"
+                             % (source, line_index + 1, skin_name))
+        rows.append((int(index_token), skin_name, int(limit_token),
+                     int(equip1_token), int(equip2_token), int(equip3_token)))
+    if len(rows) != SKIN_SELECT_ITEM_LIST_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), SKIN_SELECT_ITEM_LIST_ROWS))
+    if tuple(rows) != SKIN_SELECT_ITEM_LIST_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), SKIN_SELECT_ITEM_LIST_ANCHORS))
+    item_ids = set(item[0] for item in items)
+    equip_ids = sorted(set([row[3] for row in rows] + [row[4] for row in rows]
+                           + [row[5] for row in rows]))
+    equip_in_item_list = [item_id for item_id in equip_ids if item_id in item_ids]
+    equip_missing = [item_id for item_id in equip_ids if item_id not in item_ids]
+    limit_levels = sorted(set(row[2] for row in rows))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SKIN_SELECT_ITEM_LIST_ENCODING,
+        "source_lines": SKIN_SELECT_ITEM_LIST_SOURCE_LINES,
+        "source_columns": 6,
+        "line_ending": "CRLF",
+        "crlf_count": SKIN_SELECT_ITEM_LIST_CRLF_COUNT,
+        "trailing_newline": True,
+        "trailing_blank_line": False,
+        "cp949_reencode_identical": True,
+        "field_separator": "<TAB>",
+        "header_lines": 0,
+    }
+    stats = {
+        "index_min": rows[0][0],
+        "index_max": rows[-1][0],
+        "index_ascending": all(rows[i][0] < rows[i + 1][0]
+                               for i in range(len(rows) - 1)),
+        "limit_level_distinct": len(limit_levels),
+        "limit_level_values": limit_levels,
+        "equip_item_distinct": len(equip_ids),
+        "equip_item_ids": equip_ids,
+        "equip_item_in_item_list": len(equip_in_item_list),
+        "equip_item_missing_in_item_list": equip_missing,
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -13446,6 +13935,159 @@ def render_smonster_list_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_char_make_select_option_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(CHAR_MAKE_SELECT_OPTION_CSV_COLUMNS)
+    for option_key, option_count, options in entries:
+        # Column 0 is the row name (OptionKey): LXJCharMakeSelectOptions::FindByOptionKey
+        # looks rows up as FName(*OptionKey).
+        row = [option_key, option_key, str(option_count)]
+        for name, value1, value2 in options:
+            row.extend([name, str(value1), str(value2)])
+        writer.writerow(row)
+    return stream.getvalue()
+
+
+def render_char_make_select_option_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in CHAR_MAKE_SELECT_OPTION_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_key = dict((option_key, (option_count, options))
+                  for option_key, option_count, options in entries)
+    anchor_rows = {}
+    for option_key, _, _ in CHAR_MAKE_SELECT_OPTION_ANCHORS:
+        option_count, options = by_key[option_key]
+        row = {"row": option_key, "Name": option_key, "OptionKey": option_key,
+               "OptionCount": option_count}
+        for slot, (name, value1, value2) in enumerate(options, 1):
+            row["Option%dName" % slot] = name
+            row["Option%dValue1" % slot] = value1
+            row["Option%dValue2" % slot] = value2
+        anchor_rows[option_key] = row
+    schema = {
+        "schema_version": 1,
+        "scope": "char make select option rows from the fixed CN2025 client (LXJ-651)",
+        "asset_path": CHAR_MAKE_SELECT_OPTION_TABLE_PATH,
+        "csv": "Assets/Data/CharMake_SelectOption.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(CHAR_MAKE_SELECT_OPTION_CSV_COLUMNS),
+        "row_name": "OptionKey text (e.g. CMID_SexType)",
+        "source_columns": 26,
+        "source_columns_note": ("7 lines carry 26 tab tokens (8 option slots); the "
+                                "6-option row 7 carries 20 tokens (6 complete triples)"),
+        "source_lines": CHAR_MAKE_SELECT_OPTION_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": CHAR_MAKE_SELECT_OPTION_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": CHAR_MAKE_SELECT_OPTION_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(CHAR_MAKE_SELECT_OPTION_CSV_COLUMNS),
+        "option_count_distinct": stats["option_count_distinct"],
+        "option_count_values": list(stats["option_count_values"]),
+        "total_options": stats["total_options"],
+        "option_name_distinct": stats["option_name_distinct"],
+        "option_name_count": stats["option_name_count"],
+        "value1_distinct": stats["value1_distinct"],
+        "value1_values": list(stats["value1_values"]),
+        "empty_slot_trimmed_rows": list(stats["empty_slot_trimmed_rows"]),
+        "anchor_row_names": [option_key for option_key, _, _
+                             in CHAR_MAKE_SELECT_OPTION_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(CHAR_MAKE_SELECT_OPTION_CONSUMER_EVIDENCE),
+        "note": CHAR_MAKE_SELECT_OPTION_NOTE,
+        "cross_reference": {
+            "note": CHAR_MAKE_SELECT_OPTION_XREF_NOTE,
+            "hits": CHAR_MAKE_SELECT_OPTION_XREF_HITS,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(CHAR_MAKE_SELECT_OPTION_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_skin_select_item_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SKIN_SELECT_ITEM_LIST_CSV_COLUMNS)
+    for index, skin_name, limit_level, equip1, equip2, equip3 in entries:
+        # Column 0 is the row name (decimal Index): LXJSkinSelectItemLists::FindByIndex
+        # looks rows up as FName(str(Index)).
+        writer.writerow([str(index), str(index), skin_name, str(limit_level),
+                         str(equip1), str(equip2), str(equip3)])
+    return stream.getvalue()
+
+
+def render_skin_select_item_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SKIN_SELECT_ITEM_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for index, _, _, _, _, _ in SKIN_SELECT_ITEM_LIST_ANCHORS:
+        row = by_index[index]
+        anchor_rows[str(index)] = {"row": str(index), "Name": str(index),
+                                   "Index": row[0], "SkinName": row[1],
+                                   "LimitLevel": row[2], "EquipItem1": row[3],
+                                   "EquipItem2": row[4], "EquipItem3": row[5]}
+    schema = {
+        "schema_version": 1,
+        "scope": "skin select item list rows from the fixed CN2025 client (LXJ-651)",
+        "asset_path": SKIN_SELECT_ITEM_LIST_TABLE_PATH,
+        "csv": "Assets/Data/SkinSelectItemList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SKIN_SELECT_ITEM_LIST_CSV_COLUMNS),
+        "row_name": "decimal Index (1..24)",
+        "source_columns": 6,
+        "source_lines": SKIN_SELECT_ITEM_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": SKIN_SELECT_ITEM_LIST_CRLF_COUNT,
+            "trailing_newline": True,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": SKIN_SELECT_ITEM_LIST_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(SKIN_SELECT_ITEM_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["index_min"],
+        "entry_index_max": stats["index_max"],
+        "entry_index_ascending": stats["index_ascending"],
+        "limit_level_distinct": stats["limit_level_distinct"],
+        "limit_level_values": list(stats["limit_level_values"]),
+        "equip_item_distinct": stats["equip_item_distinct"],
+        "equip_item_in_item_list": stats["equip_item_in_item_list"],
+        "equip_item_missing_in_item_list": list(
+            stats["equip_item_missing_in_item_list"]),
+        "anchor_row_names": [str(index) for index, _, _, _, _, _
+                             in SKIN_SELECT_ITEM_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(SKIN_SELECT_ITEM_LIST_CONSUMER_EVIDENCE),
+        "note": SKIN_SELECT_ITEM_LIST_NOTE,
+        "cross_reference": {
+            "note": SKIN_SELECT_ITEM_LIST_XREF_NOTE,
+            "hits": SKIN_SELECT_ITEM_LIST_XREF_HITS,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+            "item_list_hits": stats["equip_item_in_item_list"],
+            "item_list_missing": list(stats["equip_item_missing_in_item_list"]),
+        },
+        "fields": fields,
+        "not_interpreted": list(SKIN_SELECT_ITEM_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -14563,7 +15205,13 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     avatar_item_exception_provenance, avatar_item_exception_csv_text,
                     avatar_item_exception_schema_text, smonster_lists,
                     smonster_list_provenance, smonster_list_csv_text,
-                    smonster_list_schema_text):
+                    smonster_list_schema_text, char_make_select_options,
+                    char_make_select_option_provenance,
+                    char_make_select_option_csv_text,
+                    char_make_select_option_schema_text, skin_select_item_lists,
+                    skin_select_item_list_provenance,
+                    skin_select_item_list_csv_text,
+                    skin_select_item_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -14589,7 +15237,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), "
                   "titan break list rows (LXJ-649), plus item effect rows (LXJ-650), "
                   "avatar item exception rows (LXJ-650) and smonster list rows "
-                  "(LXJ-650)"),
+                  "(LXJ-650), char make select option rows (LXJ-651) and skin "
+                  "select item list rows (LXJ-651)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -15545,6 +16194,30 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": SMONSTER_LIST_NOTE,
             "provenance": smonster_list_provenance,
         },
+        "char_make_select_option": {
+            "asset_path": CHAR_MAKE_SELECT_OPTION_TABLE_PATH,
+            "csv": "Assets/Data/CharMake_SelectOption.csv",
+            "csv_sha256": sha256_bytes(char_make_select_option_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/char_make_select_option_schema.json",
+            "schema_sha256": sha256_bytes(
+                char_make_select_option_schema_text.encode("utf-8")),
+            "columns": list(CHAR_MAKE_SELECT_OPTION_CSV_COLUMNS),
+            "rows": len(char_make_select_options),
+            "note": CHAR_MAKE_SELECT_OPTION_NOTE,
+            "provenance": char_make_select_option_provenance,
+        },
+        "skin_select_item_list": {
+            "asset_path": SKIN_SELECT_ITEM_LIST_TABLE_PATH,
+            "csv": "Assets/Data/SkinSelectItemList.csv",
+            "csv_sha256": sha256_bytes(skin_select_item_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/skin_select_item_list_schema.json",
+            "schema_sha256": sha256_bytes(
+                skin_select_item_list_schema_text.encode("utf-8")),
+            "columns": list(SKIN_SELECT_ITEM_LIST_CSV_COLUMNS),
+            "rows": len(skin_select_item_lists),
+            "note": SKIN_SELECT_ITEM_LIST_NOTE,
+            "provenance": skin_select_item_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -15821,6 +16494,20 @@ def build_outputs():
     smonster_list_schema_text = render_smonster_list_schema(
         smonster_lists, smonster_list_provenance, smonster_list_csv_text,
         smonster_list_stats)
+    char_make_select_options, char_make_select_option_provenance, \
+        char_make_select_option_stats = load_char_make_select_option()
+    char_make_select_option_csv_text = \
+        render_char_make_select_option_csv(char_make_select_options)
+    char_make_select_option_schema_text = render_char_make_select_option_schema(
+        char_make_select_options, char_make_select_option_provenance,
+        char_make_select_option_csv_text, char_make_select_option_stats)
+    skin_select_item_lists, skin_select_item_list_provenance, \
+        skin_select_item_list_stats = load_skin_select_item_list(items)
+    skin_select_item_list_csv_text = \
+        render_skin_select_item_list_csv(skin_select_item_lists)
+    skin_select_item_list_schema_text = render_skin_select_item_list_schema(
+        skin_select_item_lists, skin_select_item_list_provenance,
+        skin_select_item_list_csv_text, skin_select_item_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -15905,7 +16592,14 @@ def build_outputs():
                                avatar_item_exception_csv_text,
                                avatar_item_exception_schema_text, smonster_lists,
                                smonster_list_provenance, smonster_list_csv_text,
-                               smonster_list_schema_text)
+                               smonster_list_schema_text, char_make_select_options,
+                               char_make_select_option_provenance,
+                               char_make_select_option_csv_text,
+                               char_make_select_option_schema_text,
+                               skin_select_item_lists,
+                               skin_select_item_list_provenance,
+                               skin_select_item_list_csv_text,
+                               skin_select_item_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -16015,6 +16709,10 @@ def build_outputs():
         AVATAR_ITEM_EXCEPTION_SCHEMA_PATH: avatar_item_exception_schema_text,
         SMONSTER_LIST_CSV: smonster_list_csv_text,
         SMONSTER_LIST_SCHEMA_PATH: smonster_list_schema_text,
+        CHAR_MAKE_SELECT_OPTION_CSV: char_make_select_option_csv_text,
+        CHAR_MAKE_SELECT_OPTION_SCHEMA_PATH: char_make_select_option_schema_text,
+        SKIN_SELECT_ITEM_LIST_CSV: skin_select_item_list_csv_text,
+        SKIN_SELECT_ITEM_LIST_SCHEMA_PATH: skin_select_item_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16027,7 +16725,8 @@ def build_outputs():
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
             flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
             char_make_lists, physique_hair_list, chx_lists, titan_break_list,
-            plus_item_effects, avatar_item_exceptions, smonster_lists, manifest)
+            plus_item_effects, avatar_item_exceptions, smonster_lists,
+            char_make_select_options, skin_select_item_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16041,7 +16740,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                 pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                 physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
-                avatar_item_exceptions, smonster_lists):
+                avatar_item_exceptions, smonster_lists,
+                char_make_select_options, skin_select_item_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -16060,7 +16760,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " mod_list_t_rows=%d char_make_list_rows=%d physique_hair_list_rows=%d"
             " item_chx_list_rows=%d npc_chx_list_rows=%d titan_break_list_rows=%d"
             " plus_item_effect_rows=%d avatar_item_exception_rows=%d "
-            "smonster_list_rows=%d"
+            "smonster_list_rows=%d char_make_select_option_rows=%d "
+            "skin_select_item_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -16077,7 +16778,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(mod_list_w), len(mod_list_t), len(char_make_lists),
                len(physique_hair_list), len(chx_lists["item_chx_list"]["rows"]),
                len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list),
-               len(plus_item_effects), len(avatar_item_exceptions), len(smonster_lists)))
+               len(plus_item_effects), len(avatar_item_exceptions), len(smonster_lists),
+               len(char_make_select_options), len(skin_select_item_lists)))
 
 
 def write_outputs(outputs):
@@ -16100,7 +16802,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                   pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                   physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
-                  avatar_item_exceptions, smonster_lists):
+                  avatar_item_exceptions, smonster_lists,
+                  char_make_select_options, skin_select_item_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -16597,6 +17300,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             avatar_item_exceptions[-1][0]))
     log("SMonsterList : %d rows, EntryIndex 0..%d, declared count %d" % (
         len(smonster_lists), len(smonster_lists) - 1, SMONSTER_LIST_DECLARED_COUNT))
+    log("CharMake_SelectOption : %d rows" % len(char_make_select_options))
+    log("SkinSelectItemList : %d rows" % len(skin_select_item_lists))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -16608,7 +17313,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                     pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                     physique_hair_list, chx_lists, titan_break_list,
-                    plus_item_effects, avatar_item_exceptions, smonster_lists))
+                    plus_item_effects, avatar_item_exceptions, smonster_lists,
+                    char_make_select_options, skin_select_item_lists))
     return 0
 
 
@@ -17769,6 +18475,58 @@ def import_smonster_list_table():
     return 0
 
 
+def import_char_make_select_option_table():
+    struct = unreal.LXJCharMakeSelectOptionRow.static_struct()
+    row_names, error = _fill_table(CHAR_MAKE_SELECT_OPTION_TABLE_NAME,
+                                   CHAR_MAKE_SELECT_OPTION_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != CHAR_MAKE_SELECT_OPTION_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (CHAR_MAKE_SELECT_OPTION_TABLE_PATH, len(row_names),
+               CHAR_MAKE_SELECT_OPTION_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for option_key, _, _ in CHAR_MAKE_SELECT_OPTION_ANCHORS:
+        if option_key not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (CHAR_MAKE_SELECT_OPTION_TABLE_PATH, option_key))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (CHAR_MAKE_SELECT_OPTION_TABLE_PATH, len(row_names)))
+    return 0
+
+
+def import_skin_select_item_list_table():
+    struct = unreal.LXJSkinSelectItemListRow.static_struct()
+    row_names, error = _fill_table(SKIN_SELECT_ITEM_LIST_TABLE_NAME,
+                                   SKIN_SELECT_ITEM_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SKIN_SELECT_ITEM_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SKIN_SELECT_ITEM_LIST_TABLE_PATH, len(row_names),
+               SKIN_SELECT_ITEM_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for index, _, _, _, _, _ in SKIN_SELECT_ITEM_LIST_ANCHORS:
+        if str(index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (SKIN_SELECT_ITEM_LIST_TABLE_PATH, index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SKIN_SELECT_ITEM_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -17782,6 +18540,7 @@ def main(argv):
      item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
      mod_list_t, char_make_lists, physique_hair_list, chx_lists, titan_break_list,
      plus_item_effects, avatar_item_exceptions, smonster_lists,
+     char_make_select_options, skin_select_item_lists,
      _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
@@ -17798,7 +18557,8 @@ def main(argv):
                              pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
                              char_make_lists, physique_hair_list, chx_lists,
                              titan_break_list, plus_item_effects,
-                             avatar_item_exceptions, smonster_lists)
+                             avatar_item_exceptions, smonster_lists,
+                             char_make_select_options, skin_select_item_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -17812,7 +18572,8 @@ def main(argv):
                     titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists,
                     mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                     physique_hair_list, chx_lists, titan_break_list,
-                    plus_item_effects, avatar_item_exceptions, smonster_lists))
+                    plus_item_effects, avatar_item_exceptions, smonster_lists,
+                    char_make_select_options, skin_select_item_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -17841,7 +18602,9 @@ def main(argv):
                  PHYSIQUE_HAIR_LIST_TABLE_PATH,
                  ITEM_CHX_LIST_SPEC["table_path"], NPC_CHX_LIST_SPEC["table_path"],
                  TITAN_BREAK_LIST_TABLE_PATH, PLUS_ITEM_EFFECT_TABLE_PATH,
-                 AVATAR_ITEM_EXCEPTION_TABLE_PATH, SMONSTER_LIST_TABLE_PATH))))
+                 AVATAR_ITEM_EXCEPTION_TABLE_PATH, SMONSTER_LIST_TABLE_PATH,
+                 CHAR_MAKE_SELECT_OPTION_TABLE_PATH,
+                 SKIN_SELECT_ITEM_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -17990,6 +18753,12 @@ def main(argv):
     if code:
         return code
     code = import_smonster_list_table()
+    if code:
+        return code
+    code = import_char_make_select_option_table()
+    if code:
+        return code
+    code = import_skin_select_item_list_table()
     if code:
         return code
     return import_physique_hair_list_table()

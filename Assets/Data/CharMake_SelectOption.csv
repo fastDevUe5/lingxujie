@@ -1,0 +1,9 @@
+Name,OptionKey,OptionCount,Option1Name,Option1Value1,Option1Value2,Option2Name,Option2Value1,Option2Value2,Option3Name,Option3Value1,Option3Value2,Option4Name,Option4Value1,Option4Value2,Option5Name,Option5Value1,Option5Value2,Option6Name,Option6Value1,Option6Value2,Option7Name,Option7Value1,Option7Value2,Option8Name,Option8Value1,Option8Value2
+CMID_SexType,CMID_SexType,2,侠士,0,0,侠女,1,0,,0,0,,0,0,,0,0,,0,0,,0,0,,0,0
+CMID_ManHairType,CMID_ManHairType,8,啡色短发1,0,0,晴空长发2,1,0,飞龙在天3,2,0,黑夜飘逸4,3,0,绿草如茵5,4,0,啡色凤冠6,5,0,深绿芍药7,6,0,黄色饿狼8,7,0
+CMID_WomanHairType,CMID_WomanHairType,8,双办甜甜1,0,0,紫熏衣草2,1,0,深海碧蓝3,2,0,绿意盎然4,3,0,黑发秀丽5,4,0,深红战火6,5,0,黑色龙簪7,6,0,蓝色火焰8,7,0
+CMID_ManFaceType,CMID_ManFaceType,8,鹰眼1,0,0,慈祥2,1,0,杀戮3,2,0,豪侠4,3,0,刀疤5,4,0,冷静6,5,0,纹身7,6,0,奇特8,7,0
+CMID_WomanFaceType,CMID_WomanFaceType,8,可爱1,0,0,冷艳2,1,0,温柔3,2,0,调皮4,3,0,忧郁5,4,0,抚媚6,5,0,优雅7,6,0,高贵8,7,0
+CMID_ClothType,CMID_ClothType,1,轻罗衣,24250,0,,0,0,,0,0,,0,0,,0,0,,0,0,,0,0,,0,0
+CMID_BootType,CMID_BootType,1,土布鞋,28250,0,,0,0,,0,0,,0,0,,0,0,,0,0,,0,0,,0,0
+CMID_WeaponType,CMID_WeaponType,6,剑,12050,2,拳,14050,4,刀,16050,3,枪,18050,5,弓,20050,6,暗器,22050,7,,0,0,,0,0

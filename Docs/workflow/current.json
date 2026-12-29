@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 54 authoritative tables wired (latest LXJ-650 PlusItemEffect 6 rows + AvatarItemException 19 rows + SMonsterList 2 rows)",
+  "status": "in_progress",
+  "phase": "data_tables: 54 authoritative tables wired; LXJ-651 in progress (CharMake_SelectOption 8 rows + SkinSelectItemList 24 rows)",
   "last_completed": {
     "id": "LXJ-650",
     "file": "Docs/tasks/LXJ-650-client-misc-tables.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-650：接入第 52–54 张权威表 Resource/Client/PlusItemEffect.bin（6 行 × ItemType + ChxName1..20）、Resource/Client/AvatarItemException.bin（客户端有效 19 行：首条优先，丢弃 53226 重复 Kind=1 行）、Resource/SMonsterList.bin（2 行 × EntryIndex/LeadingValue/FileName）→ DT_PlusItemEffect、DT_AvatarItemException、DT_SMonsterList；工具管线 + C++ 只读层 LXJPlusItemEffects/LXJAvatarItemExceptions/LXJSMonsterLists + 6 条测试（119/119）；消费方证据记入报告（GameResourceManager.cpp:3947-4006、1137-1175；AppearanceManager.cpp:136-185、2381-2418）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (plus_item_effect_rows=6 avatar_item_exception_rows=19 smonster_list_rows=2)；uepy 54/54 PASS incl. DT_PlusItemEffect 6、DT_AvatarItemException 19、DT_SMonsterList 2（第 1 次 openssl 0xC000013A 瞬时失败后重试成功）；build_all.sh --skip-level Result: Succeeded（10:51:40 一次通过）；run_tests completed=119 failed=0（6 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-651",
+    "file": "Docs/tasks/LXJ-651-char-make-skin-select.md",
+    "objective": "把 Resource/Client/CharMake_SelectOption.bin（8 行）与 Resource/SkinSelectItemList.bin（24 行）接入 DT_CharMakeSelectOption / DT_SkinSelectItemList 只读数据层（第 55-56 张），带 C++ 只读层与测试，可复现命令验证。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-650 完成：PlusItemEffect / AvatarItemException / SMonsterList 三张权威表接入（第 52–54 张，累计 54 张），测试 119/119，报告 Docs/reports/LXJ-650-client-misc-tables.md。仍只做权威表只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；timeline 任务挂现有树 tree-cc5c100d1d78dc05。下一张表待选（候选：剩余 21 张已解码表之一）。"
+  "owner_instruction": "LXJ-651 进行中：接入 CharMake_SelectOption 与 SkinSelectItemList 两张权威表（第 55-56 张），只做只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }
