@@ -21579,3 +21579,28 @@ Get-ChildItem C:\Users\tk\Desktop\moxiang-study\client -Recurse -File | Where-Ob
 - 结论：按原作复刻玩家命中/闪避/暴击，缺的唯一输入是**原版服务端 `CharacterBaseStatus.bin`（种族×职业基准五维）与角色 Dex（服务端存档）**；CN2025 固定源（散件 5031 / PAK 17752 / 表 110，75 解码+35 blocked）、参考源码仓库、本机官方客户端都没有这份数据。**不自行编数值**。
 - 下一步（待 owner 给原件后新开卡）：若 owner 提供原版 `System/Resource/CharacterBaseStatus.bin`（或原版服务端资源包/角色存档/官方客户端 1 级角色属性面板数值），按原作公式 + 数据表（UDataTable/数据注入）接通玩家 `Accuracy/Avoid/CriticalRate/CriticalDamageRate/CriticalDamagePlus` 并保留来源证据；当前玩家侧 0（LXJ-666 现状）不变。
 - 收尾门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。编辑器保持运行（未关未重启）。
+
+## 712. 原作客户端只读侦察：4DyuchiGX（SS3D）引擎、自定义 SS3D PAK v1（7 pak / 17752 条 / 5031 松散文件），未解包未运行（2026-12-29）
+
+**结论**：完成原作客户端（`C:\Users\tk\Desktop\moxiang-study\client`）只读侦察：报告 `Docs/recon/engine-report.md`，完整元数据清单 `Docs/recon/client-files.tsv`（5031 个文件）。全程未运行 exe、未解包/解密、未修改研究区 `client/`；本轮未改 `Source/Content/Config/Tools/Assets`，未启动/关闭编辑器、未重烤 Shipping。
+
+- **引擎**：自研/授权 **4DyuchiGX**（Eya Interactive / esofnet）。`SS3DExecutiveForMuk.dll` / `SS3DRendererForMuk.dll` / `SS3DGeometryForMuk.dll` 的 PE 版本资源原始文件名即 `4DyuchiGX*.dll`；`INetwork.dll`=4DyuchiNET、`mss32.dll`=Miles 6.5e、`GameGuard.des`=nProtect。UE/Unity 标志文件（`UnityPlayer.dll`、`Assembly-CSharp.dll`、`GameAssembly.dll`、`global-metadata.dat`、`*.uasset`、`*.umap`、`*.assets`、`*.resS`、`*.bfs`、`*.rgn`）全目录 **0 命中** → 不是 UE3/UE4、不是 Unity（Mono 与 IL2CPP 均不适用）。
+- **打包**：自定义 **SS3D PAK v1**（92 字节头 `<u32 version=1, u32 record_count, 84 reserved>` + 每条 32 字节记录头 + NUL 结尾原名 ASCII/CP949 + 原样载荷）。7 个 pak（Character/Effect/Map/monster/NPC/Pet/Titan）头声明条数 7102/1729/4381/3235/422/619/264，合计 **17,752**（与研究区 `Reports/source-manifest.json` 全量扫描一致）。容器层无加密标志、头/记录保留字节全 0、首记录名明文、首 16 字节载荷为明文 TIFF(`II*`)/DDS/文本 CHX(`*MOD_FILE_NUM`)/ANM → **容器层无需解密**。`pyuepak` 不在 PATH 且这不是 UE PAK，改用研究区 `Tools/pak.py` 格式定义 + 独立 92 字节头探针。
+- **根目录/子目录**：根目录 36 文件 + 8 目录；**无 `Binaries/`、`Content/`、`<游戏名>_Data/`**。实际为 `Resource/`（`*.bin` 数据表 66 + Client 33、EffectScript 3267 `.beff/.befl`、Map 223 `.bmhm/.ttb`、QuestScript/InsDungeonScript/SkillArea）、`Image/`（2D/LoadingMap/MiniMap/220 个 InterfaceScript `.bin`/`Movie/Intro.avi` 等）、`Sound/`（469 wav + 12 mp3 + Miles 驱动）、`Ini/`、`GameGuard/`、`$PLUGINSDIR/`。
+- **脚本/资源结构**：松散 5031 文件；PAK 17752 条中 `.dds` 5316、`.mod` 5107、`.anm` 4053、`.chx` 1207、`.tif` 917、`.tga` 355、`.chr` 236、`.mtl` 108、`.lm` 73、`.vcl` 73、`.stm` 72、`.map` 72、`.hfl` 64、`.vch` 64 等。
+- **盲区**：只读 92 字节头 + 首记录 + 16 字节载荷探针，未解析任何载荷；PAK 全量条目校验引用 `source-manifest.json`（本轮未重跑）；`MHClient-Connect.exe` 的 Themida/WinLicense 保护引用 `Docs/capability-report.md`（本轮未复核加壳）；未运行程序、无动态行为/网络。
+
+**复现命令与期望**
+
+```powershell
+py Saved\scratch\recon_inventory.py
+# 期望：files=5031 total_bytes=2523792160 out=C:\Users\tk\Desktop\lingxujie\Docs\recon\client-files.tsv
+py Saved\scratch\recon_pak_header.py
+# 期望：7 个 pak，header_version 全 1，declared_entries_in_header = 7102/1729/4381/3235/422/619/264
+```
+
+**收尾门禁**：`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+**证据范围**：`Docs/recon/engine-report.md`、`Docs/recon/client-files.tsv`；引用研究区 `Reports/source-manifest.json`、`Reports/pak-entries.jsonl`、`Docs/capability-report.md`。
+
+**下一步候选项（不自动进入提取阶段）**：`research_recon`（只读静态：确认缺失的完整主客户端可执行体 / PE 导入导出表、PAK 索引复核、`.chx`/`.beff`/`.bin` 脚本格式采样、SS3D 模块职责测绘）；`gameplay_integration`（玩家 Accuracy/Avoid/Crit 上游仍阻塞：data_tables 145 条 version_base 15042016 AES 密钥未知 + network_protocol 无明文主客户端）；`data_tables`（ItemList 44 列 not_interpreted，35 张 blocked 表保持 blocked）；`verification`（改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，必要时关编辑器重烤 Shipping 再 `VerifyPackage.ps1`）。

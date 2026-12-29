@@ -3,27 +3,30 @@
   "project": "LingXuJie",
   "updated": "2026-12-29",
   "status": "done",
-  "phase": "gameplay_integration: LXJ-668 done; owner set direction = replicate the original and asked to first report/continue the original-client reverse-extraction in research area (moxiang-study 4AD: 5031 install files + 17752 PAK entries accounted; 22374 decoded / 409 partial; 7 ready / 4 blocked scopes). Player Accuracy/Avoid/Crit is blocked upstream by research data_tables (145 records version_base 15042016 unknown AES key; CharacterBaseStatus.bin absent from fixed source, PAK and local official client) and network_protocol (no plaintext main client; MHClient-Connect.exe Themida/WinLicense). Do not ask owner to supply numbers; player-side 0 unchanged.",
+  "phase": "original_client_recon: read-only engine/packaging/structure recon of the fixed-source client (4DyuchiGX SS3D engine, custom SS3D PAK v1, 7 paks / 17752 entries, 5031 loose files). Report at Docs/recon/engine-report.md; extraction NOT started. Next candidates: research_recon (read-only static recon), gameplay_integration (player Accuracy/Avoid/Crit still blocked upstream), data_tables (ItemList 44 cols not_interpreted, 35 blocked tables), verification (re-cook Shipping after Source/Content/Config changes).",
   "last_completed": {
-    "id": "LXJ-668",
-    "file": "Docs/tasks/LXJ-668-player-stats-source.md",
-    "commit": "1c7cf5f5",
-    "summary": "LXJ-668 收尾：owner 定调按原作复刻（不再问 A/B/C）。补查本机官方《新墨香》客户端 Resource 71 个 .bin 及用户目录均无 CharacterBaseStatus.bin；重核参考 LoadCharBaseStatusInfo 解析格式（Human/Elf/Devil × Fighter/Rogue/Mage → str/dex/vit/int/wis）与 CalcCharAccuracy/Evasion/CriticalRate/CriticalDamage 原式；结论不变：缺原版服务端基础五维表与角色 Dex 数据，不编数值、未改代码/数据。",
-    "verified": "参考源码副本 Saved/scratch/ref_utf8/{GameResourceManager,CharacterCalcManager,AgentDBMsgParser,Hero}.cpp 实读行号 6333-6495/6497-6510、596-780、154-199、1224-1389；C:\\MoyoI\\新墨香\\Resource 文件数 71、递归 *BaseStatus* 0 命中；桌面/source/Documents/Downloads *BaseStatus* 0 命中；web_search+advanced_search 无可用数据；收尾门禁 preflight ready / log_scan 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / retro OK。"
+    "id": "RECON-ENGINE",
+    "commit": "c52f56bf",
+    "summary": "只读侦察原作客户端：引擎为 4DyuchiGX（SS3D*ForMuk.dll，PE 原名 4DyuchiGX*.dll），非 UE/Unity；打包为自定义 SS3D PAK v1（7 pak 头部声明 7102/1729/4381/3235/422/619/264 = 17752 条，与研究区清单一致），容器层无加密标志、首载荷为明文 TIFF/DDS/文本 CHX/ANM；根目录 36 文件 + 8 目录，总 5031 松散文件（无 Binaries/Content/*_Data）。报告 Docs/recon/engine-report.md + 清单 Docs/recon/client-files.tsv；未运行/未解包/未解密/未改研究区 client，未改 Source/Content/Config/Tools/Assets。",
+    "verified": "py Saved/scratch/recon_inventory.py → files=5031 total_bytes=2523792160；py Saved/scratch/recon_pak_header.py → 7 个 pak header_version=1、声明条数 7102/1729/4381/3235/422/619/264、保留字节全 0、首记录名明文、首载荷明文；全目录标志文件检索 0 命中（UnityPlayer.dll/Assembly-CSharp.dll/GameAssembly.dll/global-metadata.dat/*.uasset/*.umap/*.assets/*.resS/*.bfs/*.rgn）；PE VersionInfo 显示 4DyuchiGX（Eya Interactive/esofnet）；门禁 audit_data matches FIXED_PAYLOAD_17 / harvest up to date / retro OK / audit_tooling clean。"
   },
   "next_task": null,
   "next_candidates": [
     {
+      "scope": "research_recon",
+      "reason": "只读下一步：确认缺失的完整主客户端可执行体（安装目录只有 MHClient-Connect.exe/MHExecuter.exe/MHAutoPatch.exe/uninst.exe），做 PE 导入导出表与模块职责测绘、PAK 索引复核、.chx(1207)/.beff/.befl(3267)/.bin 脚本格式采样；不运行、不解包/解密、不进入提取阶段。依据 Docs/recon/engine-report.md §8。"
+    },
+    {
       "scope": "gameplay_integration",
-      "reason": "owner 已定调按原作复刻。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入（CharacterBaseStatus.bin 与角色 Dex）在研究区上游阻塞：data_tables 145 个 version_base 15042016 未知 AES 密钥记录（参考 AESFile.h 只有 20040308/20090506 两把 key；固定源 5031 文件/PAK 17752 条目及本机官方新墨香客户端都没有该表），network_protocol 无明文主客户端（MHClient-Connect.exe 受 Themida/WinLicense 保护）。先继续研究区 15042016 密钥/受保护客户端，不向 owner 索取数值、不编数值。"
+      "reason": "owner 定调按原作复刻。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入（CharacterBaseStatus.bin 与角色 Dex）在研究区上游阻塞：data_tables 145 条 version_base 15042016 未知 AES 密钥记录，network_protocol 无明文主客户端（MHClient-Connect.exe 受 Themida/WinLicense 保护）；玩家侧 0 不变。"
     },
     {
       "scope": "data_tables",
-      "reason": "ItemList 44 列 not_interpreted（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；78 张权威表只读层已接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。"
+      "reason": "ItemList 44 列 not_interpreted（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。"
     },
     {
       "scope": "verification",
-      "reason": "LXJ-667 已重烤 Shipping 并真启动复验（PACKAGE FRESH、VerifyPackage exit 0、截图非黑）；下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤再 VerifyPackage（关编辑器前先查 py Tools/editor_restart.py --status，60 分钟限流 3 次）。"
+      "reason": "下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py；STALE 则关编辑器重烤 Shipping 并 VerifyPackage（关编辑器前查 py Tools/editor_restart.py --status，10 分钟限流 3 次）。"
     }
   ],
   "blocked": null,
