@@ -1,6 +1,6 @@
 # 任务卡：LXJ-676（research_recon）
 
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`research_recon`；基线提交：`9f89cbb0`；前置：LXJ-674（camera/camera_target 各 8 行/8 实例，只验证了其中 3 个文件）、LXJ-675（BLK-002 P0，已完成）。
 > 目标边界：只做只读结构复核，不进入 `.anm`、不提取/写盘解包、不运行游戏、不改研究区。
 
@@ -75,4 +75,6 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 待完成。
+- 提交：`fc03d1ee`（报告 + blockers）、本卡提交随后；验收：`py Saved\scratch\lxj676_camera_full_coverage.py` exit 0，`FILES: union=8 blocked=0`、`H7: camera_objects=8 camera_target_objects=8 tail_bytes_expected=4 frame_issues=0`、`CAMERA_FULL_VERDICT: verified` / `CAMERA_TARGET_FULL_VERDICT: verified`。
+- 偏差与风险：8 个文件全为 v2，H4（v1 骨 stride）在该类别未触发，标 `not_exercised`；4B 尾部语义未解释；只做结构验证。BLK-001/BLK-002 未变，仍 open；未进入 `.anm`。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 720 节 / `Docs/recon/mod-camera-full-coverage.md`。
