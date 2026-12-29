@@ -1,6 +1,6 @@
 # LXJ-693 报告：LXJNewClient 最小可玩客户端闭环
 
-> 状态：完成；工作提交与指针提交见 `Docs/NEXT-SESSION.md` 第 737 节。
+> 状态：完成；初版交付见 `Docs/NEXT-SESSION.md` 第 737 节，实机演示与 G/L 键修复见第 738 节。
 > 一句话：在独立模块 `LXJNewClient`、独立内容区 `/Game/NewClient/`、独立原创占位源 `SourceArt/NewClient/` 中，完成能移动/攻击/击败目标/计数/保存/读取/重置的最小可玩闭环，并把「源校验 → manifest → headless 导入 → 占位来源门禁」做成可重复执行的命令；全部 22 条资产为原创程序占位，不是发行美术，也未联网或使用原客户端。
 
 ## 1. 范围与性质
@@ -27,7 +27,7 @@
 | `NXJGameMode.*` | 默认 Pawn/Controller/HUD 设置；创建目标与地面，使用官方 `UGameInstanceSubsystem` 管理存档/计数生命周期；含 headless `-NXJSelfTest` 自动闭环（仅自测使用，正常游戏不走） |
 | `NXJGameSubsystem.*` | `UGameInstanceSubsystem`：读写档、重置、计数；在 `NXJGameMode` 与 `NXJCharacter` 之间传状态 |
 
-输入：5 个 `UInputAction` 资产（`IA_NXJ_Move`/`IA_NXJ_Attack`/`IA_NXJ_Save`/`IA_NXJ_Load`/`IA_NXJ_Reset`）与 1 个 `UInputMappingContext`（`IMC_NXJ_Default`，内含 9 条按键映射：W/A/S/D、鼠标左键、空格、F5、F9、R）存 `/Game/NewClient/Input/`。HUD 用 UMG `UUserWidget`（C++ 构造控件树，官方推荐 API，不用 `AHUD::DrawHUD` Canvas 绘制）。
+输入：5 个 `UInputAction` 资产（`IA_NXJ_Move`/`IA_NXJ_Attack`/`IA_NXJ_Save`/`IA_NXJ_Load`/`IA_NXJ_Reset`）与 1 个 `UInputMappingContext`（`IMC_NXJ_Default`，内含 9 条按键映射：W/A/S/D、鼠标左键、空格、`G` 保存、`L` 读取、`R` 重置）存 `/Game/NewClient/Input/`。HUD 用 UMG `UUserWidget`（C++ 构造控件树，官方推荐 API，不用 `AHUD::DrawHUD` Canvas 绘制）。
 
 ### 2.2 资产与管线
 
@@ -100,13 +100,17 @@ SELFTEST RESULT: PASS
 - `run_selftest.sh` 启动 `UnrealEditor-Cmd.exe <uproject> -game -nullrhi -NoSound /Game/NewClient/Maps/L_NewClient_Arena -NXJSelfTest`，`check_selftest.py` 读取 `Saved/Logs` 与 stdout 日志，写出 `Saved/newclient/runtime_selftest_report.json`；验证：Enhanced Input 5 个动作均绑定；HUD 由 `UUserWidget` 创建；真实输入注入（每帧 `InputAxisMoveForward` + `StartAttack`）下位移 140.2cm（阈值 ≥80cm）；攻击 24 伤害、目标 72→48→24、击败计数 `defeats=1`；反击 8 伤害、玩家 HP 120→112；保存后移动并读取，位置回到存档点（距离 0.0）、HP=112、`defeats=1` 保持；重置后 HP=120、`deaths=0`、`defeats=0` 且存档槽被删除（`saveGone=1`）。下一次重置后的 `SELFTEST PASS` 行再验证计数已清零。
 - 编译走 official UnrealBuildTool（`Tools/build_all.sh --skip-level`），故意不重建关卡；结果 `Result: Succeeded`，退出 0。
 
-### 3.3 手动游玩（未自动化全流程）
+### 3.3 手动窗口游玩（2026-12-30 实机验证）
 
 ```bash
 bash Tools/newclient/run_play.sh
 ```
 
-⚠️ 未自动化验证：脚本只做前置检查后启动窗口 `-game /Game/NewClient/Maps/L_NewClient_Arena -windowed -ResX=1280 -ResY=720`，WASD 移动、鼠标左键/空格攻击、F5 保存、F9 读取、R 重置删档。本报告不声称做过人工画面/手感验收。
+启动命令：`bash Tools/newclient/run_play.sh`（等待窗口就绪后再操作；脚本只做前置检查后启动 `-game /Game/NewClient/Maps/L_NewClient_Arena -windowed -ResX=1280 -ResY=720`）。
+
+2026-12-30 通过 CUA 对实际窗口做了一轮演示（后台键鼠输入）：HUD 正常创建并显示 `HP 120/120`、`Target HP 72/72`、`Defeats 0 Deaths 0`、`Status: NEW GAME`；`W` 接近后按 `Space` 三次，日志 `ATTACK hit ... target_hp=48/24/0`、`COUNT defeats=1`、`TARGET defeated respawn=2.0s`，HUD 显示 `Target: respawning...`、`Defeats 1`、`Status: SAVED`；后退后目标重生 `Target HP 72/72`，按 `L` 后画面回到存档点、`Status: LOADED`（`LOAD applied hp=72 pos=V(X=185.04, Z=90.15) defeats=1 deaths=0`）；先按 `G` 得到 `Status: SAVED`（HP 120/120），后退到 HP 88/120 后按 `L` 恢复 HP 120/120、`Status: LOADED`；最后按 `R` 得到 `Status: RESET`、`HP 120/120`、`Defeats 0 Deaths 0`、目标 72/72、位置回出生点（`RESET done pos=V(Z=100.00)`）。
+
+窗口截图证据（本地 `Saved/`，不入库）：`Saved/AgentScratch/newclient_demo/00_saved_with_G.png`、`01_new_game.png`、`02_before_load_hp64.png`、`03_defeat_respawning.png`、`04_loaded.png`、`05_reset.png`。以上验证基础闭环与 HUD 文案；未做像素级字体/版式、手感/帧率或长时稳定性验收。
 
 ## 4. 实施过程中发现并修复的问题（可追溯证据）
 
@@ -115,25 +119,27 @@ bash Tools/newclient/run_play.sh
 3. **清单字段名与旧占位不一致**：首次 full 因 manifest 中 `type` 旧名（`NXJPlayerConfig` 等）与导入器期望的类名映射不匹配导致 3 条失败；`gen_placeholders.py` 重生成后使用 `texture/material/static_mesh/sound/data_asset/input_action/input_mapping/map` 类型和正确 `asset_class`；源校验与导入报告对账通过。
 4. **地图默认 GameMode 对账误报**：full 检查用 `str(actual).split(".")[0].endswith(expected)`，实际与期望均解析为 `/Script/LXJNewClient.NXJGameMode` 却因前缀路径判定为 false；改为规范化路径后 22/22（地图项真实 `DefaultGameMode` 已写入并保存）。
 5. **自测初始 0 位移**：除了单位 100 倍问题外，起始把输入注入放在 20Hz 定时器且角色在极小 dt 下位移判定；改为 `SetTimerForNextTick` 每帧注入（仅自测路径），修复后移动通过。未修改角色运动参数（Speed=520、Accel=1800、Braking=1400）来“凑”测试。
+6. **手动 F5 与 UE 调试视图快捷键冲突**：实机演示按 `F5` 时 HUD 显示 `Status: SAVED`（保存成功），但整个画面被切换为 ShaderComplexity 调试视图（棋盘格/绿色柱体，底栏 `MaxShaderComplexityCount=2000`）；按 `F3` 才回到 Lit 画面。结论：Development `-game` 窗口下不能用 F5/F9 作为手动存档键。修复：`gen_placeholders.py` 的 `INPUT_MAPPING` 把 `IA_NXJ_Save` 从 `F5` 改为 `G`、`IA_NXJ_Load` 从 `F9` 改为 `L`；同步重生成 `Assets/NewClient/manifest.json`、`SourceArt/NewClient/Input/IMC_NXJ_Default.json`，并更新 `NXJHUDWidget.cpp` 的操作提示、`run_play.sh` 注释和文档。重跑管线（22/22 PASS）、编译（`Result: Succeeded`）、headless 自测（`SELFTEST RESULT: PASS`）后重启窗口，实测 `G` 保存、`L` 读取均保持在 Lit 画面且无调试视图切换；`R` 重置正常。
+7. **门禁日志说明**：`run_play.sh` 的 `-game` 进程会执行 `Content/Python/init_unreal.py` 的编辑器注册钩子，最新游戏日志自带 `ToolsetDefinition`/`AgentSkill`/`PythonTestRunner` 缺失与 editor-data-storage 警告；它们不是本次改键引入的，也不在本次改动范围内。收尾按项目流程重跑只编译 `build_all.sh --skip-level` 刷新门禁读取的最新日志后，`py Tools/preflight.py` 输出 `PREFLIGHT: ready`。未改 `init_unreal.py`，该编辑器工具链问题留待另卡处理。
 
 ## 5. 五项验收对照
 
 | 验收 | 证据 | 结果 |
 | --- | --- | --- |
-| 1. 玩家能移动、接近目标、攻击并击败，计数可见/可结算 | §3.2 自测：move 140.2cm；ATTACK hit 24 → 48/24；COUNT defeats=1；反击 8→112；HUD 创建 | PASS（headless） |
+| 1. 玩家能移动、接近目标、攻击并击败，计数可见/可结算 | §3.2 自测：move 140.2cm；ATTACK hit 24 → 48/24；COUNT defeats=1；反击 8→112；HUD 创建；§3.3 窗口实机 Space×3 击败并显示 respawning | PASS（headless + 窗口） |
 | 2. 多目标/重生与计数闭环 | 目标 72 HP、击败后 2s 重生（`TARGET respawn hp=72`），第 3/4 击 miss、第 5 击再中 `target_hp=48`，`defeats=1`；`run_selftest.sh` 断言 | PASS（单目标、循环重生） |
-| 3. 本地存档保存/读取状态与计数 | `SAVE ok hp=112` → 移动 → `LOAD ok hp=112 pos=V(X=190.12, Z=90.15)` → `save-load dist=0.0 defeats=1`；随后重置 `saveGone=1` | PASS（headless） |
+| 3. 本地存档保存/读取状态与计数 | `SAVE ok hp=112` → 移动 → `LOAD ok hp=112 pos=V(X=190.12, Z=90.15)` → `save-load dist=0.0 defeats=1`；随后重置 `saveGone=1`；§3.3 窗口实机 G 保存 HP120、受伤至 HP88 后 L 恢复 HP120 和位置，`LOAD applied ... defeats=1`；R 重置 | PASS（headless + 窗口） |
 | 4. 新资产管线可重复，源校验/manifest/导入/占位资产全部过门 | `run_asset_pipeline.sh` 全 PASS；22 条全占位来源门 `NOT release art`；两次重跑幂等 | PASS |
 | 5. 命令/报告/任务卡/current.json/NEXT-SESSION | 本报告、任务卡 `LXJ-693`、`current.json`、`NEXT-SESSION` §737、`Tools/newclient/README.md`、设计文档；命令可复制 | PASS |
 
 ## 6. 覆盖范围与盲区
 
 - 覆盖：`LXJNewClient` 模块编译通过；22 条原创占位资产完成「源/清单/格式/sha 校验 → pilot 12 → headless full 22 → 占位来源门」全链路并可重跑；headless `-game` 下 Enhanced Input 绑定、UMG HUD 创建、输入驱动移动、近战攻击/伤害/击败/重生、玩家反击/HP、保存/读取/重置与计数闭环均有日志断言；`check_selftest.py` 报告 exit 0。
-- 盲区：① 资产是**占位**（原创程序纹理/网格/音效/JSON），不是成品/发行美术，未做视觉质量验收；② HUD 只验证控件被创建和状态推送，没有截图像素/布局/字体视觉验收（headless `-nullrhi` 无渲染）；③ 未做人工窗口试玩、手感/帧率/分辨率测试；④ 未做 Shipping 打包与启动器验证，未运行 `Package.ps1`；⑤ 未实现/未运行独立 `audit_content.sh` 内容闭包审计（它是设计文档 §6 的后续目标，不在本卡必须交付；当前以 manifest+import 报告+占位门禁对账）；⑥ 未联网、未登录、无服务器、无多人；旧 `LingXuJie` 玩法/旧存档未做回归（本卡不改它们，但项目整体 BuildAll 未重建关卡，避免触及旧图）；⑦ 自测使用 `-nullrhi -NoSound`，不覆盖渲染与音频输出；`run_play.sh` 手动脚本 ⚠️ 未自动化验证。
+- 盲区：① 资产是**占位**（原创程序纹理/网格/音效/JSON），不是成品/发行美术，未做视觉质量验收；② HUD 只验证控件被创建和状态推送，窗口截图仅用于目视/文案核对，没有像素级/字体/排版断言；③ 已做窗口基础闭环演示（§3.3），但未做手感/帧率/分辨率/长时稳定性测试；④ 未做 Shipping 打包与启动器验证，未运行 `Package.ps1`；⑤ 未实现/未运行独立 `audit_content.sh` 内容闭包审计（它是设计文档 §6 的后续目标，不在本卡必须交付；当前以 manifest+import 报告+占位门禁对账）；⑥ 未联网、未登录、无服务器、无多人；旧 `LingXuJie` 玩法/旧存档未做回归（本卡不改它们，但项目整体 BuildAll 未重建关卡，避免触及旧图）；⑦ headless 自测使用 `-nullrhi -NoSound`，不覆盖渲染与音频输出；窗口实机验证了画面与基础输入，但未做长期音频/性能验收。
 - 证据级别：编译 `measured`（UBT 输出）；资产门 `measured`（脚本 stdout 退出 0，可重跑）；运行时行为 `measured`（日志断言，单次 headless 运行 + 多次重复修复后 PASS）；“发行包无原作素材”目前仅由占位来源门/无原客户端引用代码证明占位范围，不等同法律意见。
 
 ## 7. 后续（不在本卡自动执行）
 
 1. 用原创/可商用资产替换 22 条占位并更新 manifest 的 origin/license/replace_status/proof（需 owner 提供或授权美术来源；替换前保持 `check_placeholders.py` 仅作占位期门禁，替换后改用正式内容审计）。
-2. 人工窗口/打包验证：关 GUI 编辑器 → `Tools/Package.ps1 -Config Shipping` → `run_play.sh` / 启动器检查 HUD、输入、手感与存档跨进程保持。
+2. Shipping 打包/启动器验证：关 GUI 编辑器 → `Tools/Package.ps1 -Config Shipping` → 启动器检查 HUD、输入、手感、性能与存档跨进程保持（窗口 `-game` 基础闭环已于 2026-12-30 演示验证，不代表打包验证）。
 3. 若需要与旧 `LingXuJie` 地图/玩法接入同一构建，另立任务卡并先跑全项目 `BuildAll.ps1`、`RunTests.ps1`；本卡不重建旧关卡。

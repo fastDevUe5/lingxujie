@@ -76,8 +76,8 @@ bash Tools/audit_tooling.sh
 
 ## 覆盖范围与盲区
 
-- 覆盖：`LXJNewClient` 模块真实编译；22 条原创占位资产源/清单/格式/sha 门、headless full 导入对账、占位来源门；Enhanced Input 5 个动作绑定、UMG HUD 控件创建、每帧输入驱动的移动（140.2cm）、攻击/伤害/击败计数与 2s 重生、反击伤害、保存/读取/重置后状态和计数（headless `-game -nullrhi -NoSound` 日志断言）。
-- 盲区：① 所有资产为原创程序占位，非发行美术；② HUD 只验证控件创建与状态推送，未做像素/布局/字体截图验收；③ 未做人工窗口试玩、手感/帧率测试；④ 未打包 Shipping、未验证启动器；⑤ 未实现/未运行独立 `audit_content.sh` 内容闭包审计（当前用 manifest + 导入报告 + 占位来源门禁对账）；⑥ 旧 `LingXuJie` 玩法未回归（本卡不改它）；⑦ `run_play.sh` 手动脚本 ⚠️ 未自动化验证。
+- 覆盖：`LXJNewClient` 模块真实编译；22 条原创占位资产源/清单/格式/sha 门、headless full 导入对账、占位来源门；Enhanced Input 5 个动作绑定、UMG HUD 控件创建、每帧输入驱动的移动（140.2cm）、攻击/伤害/击败计数与 2s 重生、反击伤害、保存/读取/重置后状态和计数（headless `-game -nullrhi -NoSound` 日志断言）；窗口 `-game` 实机演示（2026-12-30，CUA 后台键鼠）：W 前进、Space×3 击败/目标 2s 重生、G 保存、后退受伤后 L 读取恢复 HP 与位置、R 重置，HUD 全程可见；`F5` 与 UE 调试视图冲突已改 `G/L` 并复验。
+- 盲区：① 所有资产为原创程序占位，非发行美术；② HUD 只验证控件创建与状态推送，窗口截图供目视/文案核对，未做像素/布局/字体断言；③ 窗口已做基础闭环，但未做手感/帧率/长时稳定性测试；④ 未打包 Shipping、未验证启动器；⑤ 未实现/未运行独立 `audit_content.sh` 内容闭包审计（当前用 manifest + 导入报告 + 占位来源门禁对账）；⑥ 旧 `LingXuJie` 玩法未回归（本卡不改它）。
 - 证据等级：编译与门禁/自测日志为 `measured`（脚本 stdout、退出码、报告文件）；运行时为单次 headless 运行与多次修复后复测; “占位资产不含原作素材”由生成器/来源门/代码路径覆盖，不构成法律意见。
 
 ## 止损
@@ -92,7 +92,7 @@ bash Tools/audit_tooling.sh
 
 ## 结果（≤5 行）
 
-- 工作提交：`71fa579f`；指针提交：`见第 737 节`。
-- 验收：`NEWCLIENT PIPELINE: PASS`、`Result: Succeeded`、`SELFTEST RESULT: PASS`、`PREFLIGHT: ready`。
-- 偏差与风险：全 22 条为原创占位资产（非发行美术）；headless 验证，不含 HUD 像素/人工试玩/Shipping 打包；独立 `audit_content.sh` 仍未实装，由占位来源门禁对账替代。
-- 完整证据：`Docs/NEXT-SESSION.md` 第 737 节 / `Docs/reports/LXJ-693-new-client-playable.md`。
+- 工作提交：`71fa579f`；演示修复提交与指针提交：见第 738 节。
+- 验收：`NEWCLIENT PIPELINE: PASS`（22/22）、`Result: Succeeded`、`SELFTEST RESULT: PASS`、窗口实机 G/L/R + 击败/重生 PASS、`PREFLIGHT: ready`。
+- 偏差与风险：全 22 条为原创占位资产（非发行美术）；窗口基础闭环已验，但无 HUD 像素/字体/手感帧率验收、未做 Shipping 打包；独立 `audit_content.sh` 仍未实装，由占位来源门禁对账替代。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 737/738 节 / `Docs/reports/LXJ-693-new-client-playable.md`。

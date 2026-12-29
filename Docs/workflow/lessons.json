@@ -2504,5 +2504,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L180",
+    "date": "2026-12-30",
+    "area": "workflow",
+    "title": "手动存档键避开 UE 调试视图快捷键",
+    "evidence": "CUA 实机：按 F5 时 HUD 显示 SAVED 但画面切到 ShaderComplexity，F3 才回 Lit；把 IA_NXJ_Save/IA_NXJ_Load 改为 G/L 并重跑资产管线 22/22 PASS、BuildAll --skip-level Succeeded、headless selftest PASS 后，窗口实测 G 保存、受伤后 L 恢复且保持 Lit，R 重置正常。见 Docs/reports/LXJ-693-new-client-playable.md 第4节第6条。",
+    "rule": "Development -game 手动操作不要占用 UE 调试或覆盖视图快捷键 F5/F9 等；手动存档读档用 G/L；改键后必须同时更新生成器、manifest、HUD 提示、文档，并做 headless 与实机窗口复验。",
+    "check": "grep -nE 'key.*(G|L)' SourceArt/NewClient/Input/IMC_NXJ_Default.json -> 期望 2 行：IA_NXJ_Save 的 key 为 G、IA_NXJ_Load 的 key 为 L",
+    "repro": "bash Tools/newclient/run_play.sh 后按 G、后退受击、按 L -> HUD Status: SAVED 后 Status: LOADED，画面全程 Lit；原冲突 F5 会切 ShaderComplexity",
+    "second_check": "bash Tools/newclient/run_selftest.sh -> INPUT bound move=1 attack=1 save=1 load=1 reset=1 且 SELFTEST RESULT: PASS，headless 独立路径",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

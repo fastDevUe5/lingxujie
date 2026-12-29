@@ -346,8 +346,8 @@ INPUT_MAPPING = {
         {"action": "IA_NXJ_Move", "key": "D", "modifiers": []},
         {"action": "IA_NXJ_Attack", "key": "LeftMouseButton", "modifiers": []},
         {"action": "IA_NXJ_Attack", "key": "SpaceBar", "modifiers": []},
-        {"action": "IA_NXJ_Save", "key": "F5", "modifiers": []},
-        {"action": "IA_NXJ_Load", "key": "F9", "modifiers": []},
+        {"action": "IA_NXJ_Save", "key": "G", "modifiers": []},
+        {"action": "IA_NXJ_Load", "key": "L", "modifiers": []},
         {"action": "IA_NXJ_Reset", "key": "R", "modifiers": []},
     ],
 }

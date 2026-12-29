@@ -371,7 +371,7 @@
       "id": "IMC_NXJ_Default",
       "kind": "input_mapping",
       "source": "SourceArt/NewClient/Input/IMC_NXJ_Default.json",
-      "source_sha256": "10d01df7a31bc3680c41d77812494a84f9fcb3d1b92f61b97dee942a3b82c063",
+      "source_sha256": "2c1c455acb5df90a7a1047f3a410a5dda91bf570af186147dd8e043373d8d284",
       "ue_path": "/Game/NewClient/Input/IMC_NXJ_Default",
       "importer": "python_build_script",
       "license": {

@@ -48,7 +48,7 @@ void UNXJHUDWidget::BuildTree()
 	TargetText = AddLine(Column, TEXT("Target: --"), 20, Cyan);
 	CountText = AddLine(Column, TEXT("Defeats 0   Deaths 0"), 20, Moon);
 	StatusText = AddLine(Column, TEXT("Status: NEW GAME"), 17, Gold);
-	HelpText = AddLine(Column, TEXT("WASD Move  |  LMB / Space Attack  |  F5 Save  |  F9 Load  |  R Reset"), 15, Moon);
+	HelpText = AddLine(Column, TEXT("WASD Move  |  LMB / Space Attack  |  G Save  |  L Load  |  R Reset"), 15, Moon);
 
 	if (UCanvasPanelSlot* PanelSlot = Root->AddChildToCanvas(Panel))
 	{

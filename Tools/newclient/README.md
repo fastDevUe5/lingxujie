@@ -42,14 +42,16 @@ bash Tools/newclient/import_assets.sh full           # headless 全量导入 + c
 py Tools/newclient/check_placeholders.py             # 占位来源门（要求 full 报告 22/22）
 ```
 
-## 手动游玩（未自动化验证）
+## 手动游玩（2026-12-30 实机验证基础闭环）
 
 ```bash
 bash Tools/newclient/run_play.sh
 # 窗口模式加载 /Game/NewClient/Maps/L_NewClient_Arena
 ```
 
-操作（`IMC_NXJ_Default` 9 条映射）：`W/A/S/D` 移动，鼠标左键或空格攻击，`F5` 保存，`F9` 读取，`R` 重置并删除存档。
+操作（`IMC_NXJ_Default` 9 条映射）：`W/A/S/D` 移动，鼠标左键或空格攻击，`G` 保存，`L` 读取，`R` 重置并删除存档。
+
+> 手动保存/读取用 `G`/`L`，不用 `F5`/`F9`：实机验证发现 Development `-game` 窗口下 `F5` 会同时触发 UE 的 ShaderComplexity 调试视图（见报告 §4 第 6 条）。
 
 ## 文件
 
@@ -64,7 +66,7 @@ bash Tools/newclient/run_play.sh
 | `run_asset_pipeline.sh` | 资产管线一键复现与门禁汇总 |
 | `run_selftest.sh` | headless `-game` 启动 + 日志/报告判定 |
 | `check_selftest.py` | 解析 `SELFTEST` 与 `NewClient` 日志，输出 JSON 报告与 `SELFTEST RESULT` |
-| `run_play.sh` | 手动窗口启动脚本（⚠️ 未自动化验证） |
+| `run_play.sh` | 手动窗口启动脚本（2026-12-30 经 CUA 实机验证；用 G/L/R） |
 
 ## 产出报告（`Saved/` 不入库，可重跑生成）
 
@@ -75,5 +77,5 @@ bash Tools/newclient/run_play.sh
 ## 当前限制（如实披露）
 
 - 22 条资产全部是原创程序占位（`original_placeholder` / `placeholder` / `ORIGINAL-PROJECT-PLACEHOLDER`），**不是发行美术**，不含任何原作素材。
-- 运行时验证是 headless（`-nullrhi`）自动闭环；HUD 只验证 `UUserWidget` 被创建与状态订阅，未做像素/截图验收；窗口手动试玩与 Shipping 打包启动未验证。
+- 运行时 headless（`-nullrhi`）自动闭环与窗口实机基础闭环均已验证（2026-12-30：WASD、Space 攻击、击败/重生、G 保存、L 读取、R 重置；截图见 `Saved/AgentScratch/newclient_demo/`，本地不入库）；HUD 字体/版式仅做目视，手感/帧率/长时稳定性与 Shipping 打包启动仍未验证。
 - 无联网、无账号、无服务器；存档仅覆盖本原型的玩家 HP/位置/朝向/计数，槽位 `NXJ_Prototype_Save`。

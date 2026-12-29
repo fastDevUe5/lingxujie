@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Manual play launch for the LXJNewClient prototype (windowed game, not the editor).
-# Controls: WASD move, Left Mouse / Space attack, F5 save, F9 load, R reset.
+# Controls: WASD move, Left Mouse / Space attack, G save, L load, R reset.
 # The automated headless verification command is Tools/newclient/run_selftest.sh.
 set -euo pipefail
 source Tools/env.sh

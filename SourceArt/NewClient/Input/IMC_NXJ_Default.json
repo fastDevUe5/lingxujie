@@ -41,12 +41,12 @@
     },
     {
       "action": "IA_NXJ_Save",
-      "key": "F5",
+      "key": "G",
       "modifiers": []
     },
     {
       "action": "IA_NXJ_Load",
-      "key": "F9",
+      "key": "L",
       "modifiers": []
     },
     {
