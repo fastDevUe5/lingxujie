@@ -22445,3 +22445,58 @@ Open objectives（用户原任务，m00001）：完成 LXJNewClient 最小可玩
 - 读中文文档/JSON 用 read 工具，不用 PowerShell `Get-Content`（会按 ANSI 乱码）。工作区在指针提交后应干净（Saved 忽略）。
 
 Open objectives：无未完成项；LXJ-693 总目标已 complete，用户本次演示请求已由 c566052e + 本节收尾。
+
+## 739. LXJ-694 路线纠正：直接消费原版资产，方块占位退场，8 维差距与消费端语义分类
+
+### 本轮结论
+
+- 按 owner 2026-12-30 最新口径（m00101、m00178）纠正：要**原作客户端复刻**，不是方块占位最小工程原型；原版 `.mod/.anm/.tga/.chx/.bin` 是唯一资产真源，**不再自产资产替换原版**。“先复刻原作客户端，再把复刻客户端当原型”的路线保留，之前的自产资产替换路线作废。
+- 当前 `LXJNewClient`（22 条占位、20m×20m 方块场地、静态角色/木桩、英文调试 HUD）只算工程验证，**不是复刻交付**；占位只可作为自动化测试夹具。P0 清理列为下一张卡，本轮未删除任何资产/代码。
+- “直接消费”按 UE 官方路径定义：原版文件 → 确定性导入 → UE 原生 `SkeletalMesh`/`StaticMesh`/`AnimSequence`/`Texture2D`/材质/UMG/DataTable → 运行时消费；不把运行时逐帧解析旧格式作为默认实现。若 owner 要求运行时不走 UE 资产导入而直接解析原文件，需另开架构决策；无论哪种，自产替换都不在本轮。
+
+### 交付物（工作提交 `0004f287`）
+
+- 路线与差距报告：[LXJ-694-original-client-replica-route.md](reports/LXJ-694-original-client-replica-route.md)
+  - 8 维差距（资产加载、角色、场景、动画、UI、操作、玩法、存档），逐项列当前占位 vs 原版、替换计划与验收方向。
+  - 26 条消费端语义缺口（A01–A12、B01–B10、C01–C04），每项有已有事实/盲区、A/B/C 主分类（含备选）、最小验证方案与通过/失败处置。
+  - 路线 P0–P5、证据协议、主程序/服务器/版权边界。
+- 任务卡：[LXJ-694-original-client-replica-route.md](tasks/LXJ-694-original-client-replica-route.md)（`done`）。
+- 决策：`Docs/DECISIONS.md` 新增 **D32（路线纠正/原版资产唯一真源）**、**D33（方块退场/运行时申请/A-B-C 分类/存档边界）**。
+- 旧设计 `Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md`、`Docs/NEW-ASSET-PIPELINE.md` 顶部加“路线已作废，仅工程验证历史”横幅。
+- 前序 LXJ-693 手动演示修正（G/L 保存读取等）已在 `c566052e` 独立提交，未回退。
+
+### 26 条语义分类要点
+
+- **A（静态反汇编未加壳 `SS3D*ForMuk.dll` 模块族）**：材质 10 槽→采样/混合状态、BLK-002 零权重蒙皮分支、MOD plane 无样本分支、ANM 求值/时间基/`key_step`、`p_tigerbaby_07` 的 `0xFFFFFFFF` 哨兵、同名 ANM/缺失引用/PAK 查找顺序、TGA alpha/sRGB/遮罩/UV、同 stem DDS 替换、HFL 材质绑定、CHX 合并选槽、UI 图集/字体/层级渲染、音频循环/空间/事件（A01–A12）。
+- **B（原客户端运行时观察，须另行申请）**：键位/鼠标捕获/镜头、攻击前摇-命中-后摇/取消、怪物 AI、战斗数值/技能判定、掉落/经验/强化、角色创建真实绑定、UI 真实转移、宠物/泰坦行为、NPC 对话/商店/任务、本地设置/保存时机（B01–B10）。未获批不运行；只能官方服观察的链路标 blocked。
+- **C（静态数据推断，不等于运行时已验证）**：格式/文件身份/数量/引用、CHX/MAP/UI 静态矩形/控件/坐标、BIN 列值与候选语义、原版相机/包围盒候选（C01–C04）。
+- 关键边界：`MHClient-Connect.exe` 受 Themida/WinLicense、`GameGuard.des` UPX；**不静态反汇编/解包受保护主程序、不绕反作弊**；SS3D 模块级反汇编只回答引擎消费，不覆盖主程序内玩法/服务端逻辑；官方服不运行。
+
+### 验证
+
+```bash
+# 报告结构
+grep -c '^### 3\.[1-8] ' Docs/reports/LXJ-694-original-client-replica-route.md
+# 8
+grep -E '^\| (A0[1-9]|A1[0-2]|B0[1-9]|B10|C0[1-4]) ' Docs/reports/LXJ-694-original-client-replica-route.md | wc -l
+# 26
+
+# 收尾门禁
+bash Tools/audit_tooling.sh          # RESULT: clean
+bash Tools/log_scan.sh               # RESULT: 0 problem(s)
+py Tools/preflight.py                # PREFLIGHT: ready
+```
+
+上述结果均已实测：`DIMENSIONS=8`、`GAP_ROWS=26`、`audit_tooling RESULT: clean`、`log_scan RESULT: 0 problem(s)`、`PREFLIGHT: ready`（交接指针提交前）；交接指针提交后再次跑 `py Tools/preflight.py` 复核。
+
+### 未完成与下一步（当前 `status=done`，未自动开下一卡）
+
+1. **P0 `new_client_placeholder_retirement`（第一优先）**：清点 `/Game/NewClient` 22 条占位、`L_NewClient_Arena`、`SourceArt/NewClient` 与默认启动/打包/自测引用；让方块场景和占位美术退出交付与常规启动，只把必要最小几何留作不入包的测试夹具；不得把清理与“导入原版资产”混成一张卡。执行前先确认删除/迁移范围，不要误删人的文件或研究区。
+2. **P1 `original_asset_consumer_semantics_pack`**：为首个 clean 角色/怪物 CHX + 103 或 17 图局部场景 + UI 面板建 A/B/C 语义台账，优先 A01/A02/A04/A05/A06/A07–A11；先读研究区结论，再开 A 类只读反汇编或 C 类复算；B 类先写运行时申请，未批不运行。
+3. **P2 `original_asset_vertical_slice_import`**：在 P1 证据后做原版文件→UE 官方资产的两个样张（clean 角色、103/17 局部场景），彻底不用自产替换、不再堆方块。
+
+### 盲区与提醒
+
+- 本轮**未运行原客户端、未联网、未运行官方服、未导入/删除任何资产、未改代码/关卡、未运行 A/B/C 验证**；26 项仅是后续证据合同，不能写成已验证结果。
+- 原版资产直接用于原型不等于可公开发行；授权/清理/法律评审仍另办。
+- `current.json` 的 `status=done` 且 `next_task=null`；下一会话需 owner 选定候选卡后再改 `status=ready/in_progress`。

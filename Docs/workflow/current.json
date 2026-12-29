@@ -3,25 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "new_client LXJ-693 done: headless loop + repeatable 22-asset placeholder pipeline + real -game window demo; manual save/load remapped G/L; Shipping/packaging and art replacement unverified",
+  "phase": "replica route reset: original .mod/.anm/.tga/.chx/.bin are the sole asset source; self-made asset replacement route is void for this round; placeholder arena is engineering-only and retired from delivery (P0 cleanup not yet executed); LXJ-694 planning done",
   "last_completed": {
-    "id": "LXJ-693",
-    "file": "Docs/tasks/LXJ-693-new-client-playable.md",
-    "commit": "c566052e",
-    "summary": "LXJ-693 最小可玩客户端在完成 headless 闭环与 22 条原创占位资产管线后，完成了 owner 要求的实机窗口演示：WASD 移动、Space 攻击、击败目标与 2s 重生、反击伤害、G 保存、受伤后 L 读取恢复 HP/位置/计数、R 重置均实测通过，并全程保持 Lit 画面。演示中发现 Development -game 下 F5 同时触发 UE ShaderComplexity 调试视图，已将手动保存/读取键改为 G/L，重生成 manifest/IMC 映射资产、更新 HUD 文案，重跑管线 22/22 PASS、BuildAll --skip-level Succeeded、headless selftest PASS、窗口 G/L/R 复验通过。未打包 Shipping。",
-    "verified": "bash Tools/newclient/run_asset_pipeline.sh => NEWCLIENT PIPELINE: PASS (22/22 import; placeholder NOT release art)；bash Tools/build_all.sh --skip-level => Result: Succeeded, exit 0；bash Tools/newclient/run_selftest.sh => SELFTEST RESULT: PASS；CUA 窗口 -game：HUD HP 120/120、Target 72/72、Space×3=>Target 72→48→24→0、Defeats 1、Target respawning 2s、G=>SAVED、退后受伤 HP 88/120 后 L=>LOADED HP 120/120 回到存档点、R=>RESET HP 120/120 Defeats 0 Deaths 0，全程 Lit；py Tools/preflight.py => PREFLIGHT: ready。"
+    "id": "LXJ-694",
+    "file": "Docs/tasks/LXJ-694-original-client-replica-route.md",
+    "commit": "0004f287",
+    "summary": "按 owner 2026-12-30 最新口径完成路线纠正与规划：当前 LXJNewClient 方块场景只是工程验证，不是复刻成果；新路线改为用原版文件经确定性导入生成 UE 官方原生资产并由客户端消费，不再自产资产替换，运行时默认不临时解析旧容器。报告给出资产加载/角色/场景/动画/UI/操作/玩法/存档 8 维差距和替换计划，26 条消费端语义缺口逐项列为 A=静态反汇编未加壳 SS3D*ForMuk.dll 族、B=原客户端运行时观察（须另行申请）、C=静态数据推断，并给出最小验证方案与 fail-closed 规则。新增 D32/D33，旧自产原型/管线文档加作废横幅；任务卡与 D32/D33 已提交（0004f287）。本轮未修改运行时代码或资产、未删除方块场景、未运行原客户端、未联网/官方服、未绕反作弊。",
+    "verified": "报告检查：grep 8 个 3.x 维度标题=8；A/B/C 缺口行=26；bash Tools/audit_tooling.sh => RESULT: clean；bash Tools/log_scan.sh => RESULT: 0 problem(s)；py Tools/preflight.py => PREFLIGHT: ready（工作提交前）；工作提交 0004f287；前序 LXJ-693 修正单独在 c566052e 提交。"
   },
   "next_task": null,
   "next_candidates": [
     {
-      "scope": "new_client_art_replacement",
-      "reason": "当前 22 条资产全部是原创程序占位（非发行美术）。需要 owner 提供或授权可商用的正式美术/音效并更新 manifest 的 origin/license/replace_status/proof，再改用正式内容审计；未授权前不自动替换。"
+      "scope": "new_client_placeholder_retirement",
+      "reason": "P0 第一执行项：按 owner m00178 清理方块场景/占位美术，使其退出交付与常规启动；先清点 /Game/NewClient 与 L_NewClient_Arena 引用，再决定删除/迁为仅自动测试夹具；本轮只规划未执行，需单独开卡以免误删。"
     },
     {
-      "scope": "new_client_shipping_verification",
-      "reason": "窗口 -game 的基础玩法闭环与 G/L/R 已实机验证（2026-12-30）；仍剩 HUD 像素/布局/字体、手感/帧率/长时稳定性与 Shipping 打包/启动器验证。打包需关 GUI 编辑器，按 AGENTS 0d 先 check_package_freshness.py，并需 owner 明确授权。"
+      "scope": "original_asset_consumer_semantics_pack",
+      "reason": "P1 证据包：为首个 clean CHX 角色/怪物 + 103 或 17 图局部场景 + UI 面板建立 A/B/C 语义台账，先做 A01/A02/A04/A05/A06/A07-A11；只读反汇编未加壳 SS3D*ForMuk 模块族或静态数据复算；B 类运行时观察须先向 owner 单独申请，未批不运行。"
+    },
+    {
+      "scope": "original_asset_vertical_slice_import",
+      "reason": "P2 后续：原版文件→UE 官方 SkeletalMesh/StaticMesh/AnimSequence/Texture2D/材质资产，做一个 clean 角色样张和 103/17 局部场景样张；依赖 P1 证据，不继续堆方块、不用自产资产替换。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-693 已完成并通过窗口基础演示；手动试玩用 bash Tools/newclient/run_play.sh（WASD 移动、鼠标左键/空格攻击、G 保存、L 读取、R 重置），不要再使用 F5/F9。不要自动做正式美术替换或 Shipping 打包/启动器验证，需 owner 明确授权/提供资产。"
+  "owner_instruction": "按 owner 2026-12-30 m00178 执行：本轮是原作客户端复刻，直接用原版 .mod/.anm/.tga/.chx/.bin 资产，不再自产资产替换；“先复刻客户端再把它当原型”不是方块占位原型。方块场景只算工程验证，要退出交付（清理为下一张 P0 卡）。A/B/C 消费端语义缺口见 Docs/reports/LXJ-694-original-client-replica-route.md。未明确批准前：不运行原客户端（须单独申请）、不联网/不运行官方服、不绕反作弊、不删除或导入资产、不做 Shipping。"
 }
