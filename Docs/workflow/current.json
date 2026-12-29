@@ -3,19 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: LXJ-679 done - 8 frozen zero-keyframe .anm files inspected read-only (27 empty blocks, 0 key records); H1 verified empty-block layout/size 152/exact EOF, H2 verified header constants (Unnamed M; pointers recorded only), H3 verified 2 single/6 multi and 2 last=0/6 last>0; descriptive all block index=0/motion_flag=0, one identical-payload pair across PAKs; static only, no extraction, BLK-001/002 untouched",
+  "phase": "original_client_recon: LXJ-680 done - read-only classification of all 48 missing .anm references in 1207 .chx; H1 hypothesis_only (88 declaration-count issues vs prereg issues=0; token baseline regenerated), H2 verified (48/48 traced to 57 occurrences/34 CHX/42 models/4 paks), H3 verified (48/48 lexical/incidence/index/numeric-prefix classes); no extraction; BLK-001/002 untouched",
   "last_completed": {
-    "id": "LXJ-679",
-    "file": "Docs/tasks/LXJ-679-anm-zero-keyframe-files.md",
-    "commit": "961a6263",
-    "summary": "只读完成 LXJ-679：LXJ-678 的 8/8 零关键帧 .anm（含 fog_test2.anm）逐文件逐块核查，27 块全部为空块布局（四轨计数0、size152、0xF000、精确EOF，长度=160+160×object_num），总帧记录0；H1/H2/H3 全部 verified。头部 8/8 version=1/ticks=160/first=0/speed=30/key_step=1/last>=first、header_name 均 Unnamed M；H3 单块2/多块6、last=0 2/last>0 6。附加：27 块 index全0、motion_flag全0、块名文件内唯一且无空/等于header_name；NPC.pak#178 n026_1.anm 与 monster.pak#3162 boss001_bomul1.anm payload SHA-256 相同（640 B，跨PAK字节同一，basename不同）。研究区第二解析器 CROSSCHECK PASS。仅静态结构，无写盘提取，未改研究区，未碰 BLK-001/BLK-002。",
-    "verified": "py Saved\\scratch\\lxj679_zero_inspect.py -> exit 0：ZERO_FILES_READ: 8；ZERO_BLOCKS: 27；FRAMES_TOTAL: 0；EMPTY_BLOCKS_OK: 8/8；H1_VERDICT: verified；H2_VERDICT: verified；H3_VERDICT: verified；CLASS_COUNTS: single_block=2 multi_block=6 last_zero=2 last_positive=6；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\lxj679_crosscheck.py -> CROSSCHECK: files=8 errors=0 blocks=27 frames=0；CROSSCHECK_RESULT: PASS；SHA_DUPLICATE_GROUPS: 1；SHA_DUP NPC.pak#178 n026_1.anm | monster.pak#3162 boss001_bomul1.anm；SHA-256 0779d75a9e005e7f4e8503b3042f25584302ebc22379b25531aee41156e09950。研究区 git status --short 为空；未改研究区。"
+    "id": "LXJ-680",
+    "file": "Docs/tasks/LXJ-680-chx-missing-anm-refs.md",
+    "commit": "49003695",
+    "summary": "只读完成 LXJ-680：全量 1,207 .chx 经 ledger/SHA-256 校验并用 parse_chx_chr + 独立 regex 复核：models=1,416、tokens=22,020、distinct=3,722、resolved=3,674、missing=48，regex same_set=True，缺失集合与 LXJ-677 完全相等。H1 预注册 issues=0 未成立，实际 88 条声明数量不一致（87 model_count_mismatch：85 条 declared1/parsed3 +2 条 declared5/parsed6；1 条 motions_count_mismatch Effect.pak#1610 L094_chang.MOD declared1/parsed0），无解析异常，按合同判 hypothesis_only。H2 verified：48/48 追溯到 57 occurrence、34 CHX、42 model、4 PAK（Character 27/19、monster17/17、NPC11/11、Pet2/1）；45 个 token 单次单源，m311/w311 各5次（各单CHX内5模型），p028_c_04 2次（Pet#92 P028_C、Pet#94 P028_B）；raw 45个大小写变体（44混合、1全大写），3个全小写。H3 verified：48/48 分类；词法族 ef1/l17/m311w311 2/m_8/n11/p1/w_8；16 个同 stem .chx 存在（恰为源 CHX 自身：m_*8+w_*8）、32 个无同 stem 项，无同 stem .mod；29/29 数字后缀 token 有同前缀现有 .anm 邻居。仅静态字符串/索引关系，不解释缺失原因或运行时语义；未改研究区，无 payload 写盘，未碰 BLK-001/002。",
+    "verified": "py Saved\\scratch\\lxj680_missing_refs.py -> exit 0：CHX_BASELINE: files=1207 parse_errors=0 issues=88 models=1416 tokens=22020 distinct=3722；CHX_REGEX: tokens=22020 distinct=3722 missing=48 same_set=True；MISSING: distinct=48 occurrences=57 sources_chx=34 sources_pak=4 models=42；REGEX_EQUAL: True；CLASS_COVERED: 48/48；FAMILIES expected_match=True；H1_VERDICT: hypothesis_only；H2_VERDICT: verified；H3_VERDICT: verified；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\lxj680_crosscheck.py -> LXJ677_BASELINE: 48 LXJ680_MISSING: 48；MISSING_SET_EQUAL: True；RESULT: PASS。研究区 git status --short 为空；未改研究区。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "goal owner 已授权范围 LXJ-678..682：下一卡 LXJ-680 对 .chx 的 48 个缺失 .anm 引用做只读分类；随后 LXJ-681 对 21 组同名 basename 做只读分类，LXJ-682 汇总。只读、不进入批量提取；BLK-001 待 owner 定口径、BLK-002 保持 open 不修。"
+      "reason": "goal owner 已授权范围 LXJ-678..682：下一卡 LXJ-681 对 .anm 21 组同名 basename 做只读分类（索引身份、大小、SHA-256、CHX 引用关系、字节相同/不同区分）；随后 LXJ-682 汇总。只读、不进入批量提取；BLK-001 待 owner 定口径、BLK-002 保持 open 不修。"
     }
   ],
   "blocked": null,
