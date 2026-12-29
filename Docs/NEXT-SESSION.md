@@ -22304,3 +22304,23 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 
 - 等 owner 答复 D1–D5：D1 复刻基准已定为固定源（待确认）；D2 离线验证入口只做复刻客户端 A 还是同时探索原客户端纯离线 B；D3 沙箱副本；D4 离线风险；D5 副本内标记替换。
 - 解阻前不启动任何运行时测试；可先做 C10（已装版 pak 条目只读核对，仅静态）。
+
+## 735. LXJ-691 完成：新客户端规范与最小原型设计（仅文档，不运行）（2026-12-30）
+
+## 735. LXJ-691 完成：新客户端规范与最小原型设计（仅文档，不运行）（2026-12-30）
+
+**owner 决定（2026-12-30，记录于 `Docs/recon/runtime-validation-plan-2026-12-30.md` §8）**：① 只走复刻客户端路线 A，不做原客户端离线探索；② D3–D5 未批准（不做沙箱副本、不运行原客户端、不做副本内标记替换）；③ 当前先整理格式与行为参考规范，并设计新客户端最小原型与全新资产管线，**不启动任何运行时测试**；若后续确需原客户端行为观察，另提申请。
+
+**交付**：
+
+- `Docs/FORMAT-BEHAVIOR-REFERENCE.md` —— 两层参考（事实层 vs 行为语义层）、证据口径、已证结构事实（MOD/ANM/BEFF/chx/man/音频表）、O1–O6 的处置、R1–R10 强制规则（新客户端不消费旧格式为发行格式；转换器 fail-closed；行为语义未证不写成事实）。
+- `Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md` —— 最小离线闭环（1 角色 / 1 原创场景 / 1 木桩：移动 → 攻击 → 扣血/击败/重生 + 计数 + UMG HUD）；9 个类；模块暂定 `LXJNewClient` / 前缀 `NXJ`；内容根 `/Game/NewClient/`；里程碑 M0–M4；M3 运行时门 **待 owner 放行**。
+- `Docs/NEW-ASSET-PIPELINE.md` —— 源格式（glTF 2.0 / PNG ≤ 2K / WAV / JSON）、目录与命名、`Assets/NewClient/manifest.json` schema、官方导入路径（Interchange 不钉 factory 等）、G1–G5 门禁、版权与来源、与旧资产/旧格式的关系（旧原型保留、不迁移）。
+- `Docs/tasks/LXJ-691-design-new-client-specs.md`（done）。
+- `Docs/recon/runtime-validation-plan-2026-12-30.md`：补 §8 owner 决定与恢复条件；T1–T6 冻结、R0–R3 暂停。
+
+**未做 / 边界**：未启动/关闭编辑器、未编译、未运行游戏/PIE/测试/打包；未改研究区；未改任何资产/内容/C++/工具/配置。新管线门禁脚本（`Tools/newclient/*`）与最小模块均**未实装、未验证**，文档中逐项标注。
+
+**验收**：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+**下一步**：待 owner 指示。可选项见 `current.json.next_candidates`；任何运行时测试（含新客户端 PIE/打包验证）须先获 owner 明确许可。

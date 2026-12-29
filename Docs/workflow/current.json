@@ -3,21 +3,25 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: runtime-validation plan revised per owner to offline client-replication only; no server/network validation",
+  "phase": "design_new_client: three design docs delivered per owner decision; no runtime work",
   "last_completed": {
-    "id": "LXJ-690",
-    "file": "Docs/tasks/LXJ-690-runtime-plan-client-only.md",
-    "commit": "98058c5f",
-    "summary": "LXJ-690 完成：按 owner 明确「目标只是复刻客户端，不做服务端/联网行为验证」，修订 Docs/recon/runtime-validation-plan-2026-12-30.md 为纯客户端离线方案（硬边界：不做服务端/联网/登录/协议/热更新，不发起网络请求），新增 Docs/tasks/LXJ-690-runtime-plan-client-only.md（done）。移除旧 D2/D3/C2/C3（联网、测试账号、服务器可达）；新前置条件 D1-D5/C1-C11；阶段 R0-R3、测试 T1-T6 按离线口径重写，明确复刻客户端为主验证对象、原客户端离线消费端为可选路径。未运行游戏/编辑器、未联网、未改研究区。",
-    "verified": "只读复核文档范围表述与旧前置条件已移除；py Tools/preflight.py → PREFLIGHT: ready；bash Tools/log_scan.sh → RESULT: 0；bash Tools/audit_tooling.sh → RESULT: clean；游戏进程 0；研究区 git status 空；工作提交 98058c5f。"
+    "id": "LXJ-691",
+    "file": "Docs/tasks/LXJ-691-design-new-client-specs.md",
+    "commit": "ff6d36b9",
+    "summary": "LXJ-691 完成：按 owner 2026-12-30 决定交付三份设计文档（Docs/FORMAT-BEHAVIOR-REFERENCE.md、Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md、Docs/NEW-ASSET-PIPELINE.md），在 runtime-validation-plan §8 记录决定（只走路线 A、D3–D5 未批准、不启动运行时测试、T1–T6 冻结），并新增任务卡 LXJ-691（done）。未启动编辑器、未编译、未运行游戏/测试、未改研究区。",
+    "verified": "py Tools/preflight.py → PREFLIGHT: ready；bash Tools/log_scan.sh → RESULT: 0；bash Tools/audit_tooling.sh → RESULT: clean；工作提交见 last_completed.commit；无运行时时序证据（按指示不做）。"
   },
   "next_task": null,
   "next_candidates": [
     {
+      "scope": "new_client_m1",
+      "reason": "按 NEW-CLIENT-MINIMAL-PROTOTYPE M1 / NEW-ASSET-PIPELINE P1：实装新模块骨架、数据资产类与源校验/清单脚本（需先获准编译与使用编辑器）。"
+    },
+    {
       "scope": "runtime_validation",
-      "reason": "需 owner 答复方案 D2-D5：离线验证入口只做复刻客户端 A 还是同时探索原客户端纯离线 B；是否允许复制约 3 GB 沙箱副本；是否接受离线反作弊/DRM 风险；是否允许副本内一处标记替换。解阻前不启动任何运行时测试；可先做 C10 只读核对。"
+      "reason": "运行时验证方案已暂停；如需恢复（原客户端行为观察或新客户端 PIE/打包验证），须 owner 单独放行 D3–D5 或给出明确运行时许可。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-30 明确：目标只是复刻客户端，不做服务端/联网行为验证。方案已据此收窄；后续任何实际运行仍须 owner 明确许可。"
+  "owner_instruction": "owner 2026-12-30：只走复刻客户端路线 A；D3–D5 未批准；先整理格式与行为参考规范并设计新客户端最小原型与全新资产管线，不启动任何运行时测试；后续确需原客户端行为观察再单独提申请。"
 }
