@@ -2389,6 +2389,203 @@ TITAN_BREAK_LIST_NOTE = (
     "0-based EntryIndex (0). The runtime meaning of Value is NOT proven and the table is not "
     "consumed by gameplay.")
 
+PLUS_ITEM_EFFECT_SOURCE = "Resource/Client/PlusItemEffect.bin"
+PLUS_ITEM_EFFECT_TABLE_NAME = "DT_PlusItemEffect"
+PLUS_ITEM_EFFECT_TABLE_PATH = "%s/%s" % (TABLE_DIR, PLUS_ITEM_EFFECT_TABLE_NAME)
+PLUS_ITEM_EFFECT_CSV = os.path.join(DATA_DIR, "PlusItemEffect.csv")
+PLUS_ITEM_EFFECT_SCHEMA_PATH = os.path.join(DATA_DIR, "plus_item_effect_schema.json")
+PLUS_ITEM_EFFECT_ENCODING = "utf-8"
+PLUS_ITEM_EFFECT_MODE = "aes-256-ecb-zero-key"
+PLUS_ITEM_EFFECT_VERSION_BASE = 20150413
+PLUS_ITEM_EFFECT_ROWS = 6
+PLUS_ITEM_EFFECT_NAMES_PER_RECORD = 20
+PLUS_ITEM_EFFECT_SOURCE_LINES = 72
+PLUS_ITEM_EFFECT_BLANK_LINES = 6
+PLUS_ITEM_EFFECT_CRLF_COUNT = 71
+PLUS_ITEM_EFFECT_SOURCE_BYTES = 1742
+PLUS_ITEM_EFFECT_DECODED_BYTES = 1728
+PLUS_ITEM_EFFECT_SOURCE_SHA256 = (
+    "26438a8fb2025ff1a833b737984ea3b0cb259a0261b52112f4bd4559d827ec12")
+PLUS_ITEM_EFFECT_DECODED_SHA256 = (
+    "a91c588d5290b7bdf826c932cb779bd2efcbf4589320c8535e6c92b60daf2b9a")
+PLUS_ITEM_EFFECT_WEAPON_TOKENS = ((1, "gum"), (2, "kwon"), (3, "do"), (4, "chang"),
+                                  (5, "gung"), (6, "amki"))
+PLUS_ITEM_EFFECT_ANCHOR_TYPES = (1, 4, 6)
+PLUS_ITEM_EFFECT_CSV_COLUMNS = ("Name", "ItemType") + tuple(
+    "ChxName%d" % index for index in range(1, PLUS_ITEM_EFFECT_NAMES_PER_RECORD + 1))
+PLUS_ITEM_EFFECT_FIELDS = (
+    ("ItemType", "record header token (file.GetWord())", "measured",
+     "6 rows: 1..6 (one each); the loader adds rows keyed by wItemType "
+     "(GameResourceManager.cpp:3970,3977); runtime semantics NOT interpreted"),
+) + tuple(
+    ("ChxName%d" % index, "record name token %d (file.GetString())" % index, "measured",
+     "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, "
+     "+13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted")
+    for index in range(1, PLUS_ITEM_EFFECT_NAMES_PER_RECORD + 1))
+PLUS_ITEM_EFFECT_NOT_INTERPRETED = (
+    "the runtime meaning of the .chx name tokens is not stated in the source; "
+    "MAX_PLUSITEM_EFFECT_NUM is referenced at GameResourceManager.cpp:3972 but its "
+    "definition was not found in the decompiled corpus; 20 names per record is inferred "
+    "from the token layout 126 = 6 x (1 + 20) and the 6 distinct integer headers 1..6",
+    "AppearanceManager.cpp:2381-2418 SetPlusItemEffect (decompiled copy) calls "
+    "GetPlusItemEffectInfo(GetWeaponEquipType()), computes wIndex = ItemGrade - "
+    "ePLUSITEM_EFFECT_10, picks szCHXName[wIndex] and sprintf 'm_%s'/'w_%s' by gender; the "
+    "runtime effect is NOT proven and the table is not consumed by gameplay",
+    "the .chx files referenced by the name tokens are not checked for existence; the .chx "
+    "format is not interpreted",
+    "no literal hit for PlusItemEffect was found in client + lunaref_utf8 (5147 files / "
+    "2525423033 B)",
+)
+PLUS_ITEM_EFFECT_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:3947-3983 "
+    "LoadPlusItemEffect opens Resource/Client/PlusItemEffect.bin, reads wItemType = "
+    "file.GetWord(), loops i < MAX_PLUSITEM_EFFECT_NUM copying file.GetString() into "
+    "szCHXName[i], then Add(pPlusItemEffectInfo, pPlusItemEffectInfo->wItemType)",
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:3996-4006 "
+    "GetPlusItemEffectInfo(WORD wItemType) scans the table for a matching wItemType",
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:2381-2418 SetPlusItemEffect: "
+    "when ItemGrade >= ePLUSITEM_EFFECT_10, wIndex = ItemGrade - ePLUSITEM_EFFECT_10, picks "
+    "szCHXName[wIndex], sprintf 'm_%s'/'w_%s' by gender, Init(...) and AttachWeapon",
+    "no literal hit for PlusItemEffect was found in client + lunaref_utf8 (5147 files / "
+    "2525423033 B); the decompiled copies in Saved/scratch/original_render_audit carry "
+    "the loader and consumer evidence",
+)
+PLUS_ITEM_EFFECT_NOTE = (
+    "PlusItemEffect.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record "
+    "(1742 B -> 1728 B, strict UTF-8): 72 CRLF lines (71 CRLF, no trailing newline, 6 blank "
+    "lines), 126 whitespace-separated tokens = 6 records x 21 tokens (integer wItemType "
+    "then 20 .chx names read with file.GetString()). Row name = decimal ItemType; the "
+    "column meaning is NOT interpreted and the table is not consumed by gameplay.")
+
+AVATAR_ITEM_EXCEPTION_SOURCE = "Resource/Client/AvatarItemException.bin"
+AVATAR_ITEM_EXCEPTION_TABLE_NAME = "DT_AvatarItemException"
+AVATAR_ITEM_EXCEPTION_TABLE_PATH = "%s/%s" % (TABLE_DIR, AVATAR_ITEM_EXCEPTION_TABLE_NAME)
+AVATAR_ITEM_EXCEPTION_CSV = os.path.join(DATA_DIR, "AvatarItemException.csv")
+AVATAR_ITEM_EXCEPTION_SCHEMA_PATH = os.path.join(DATA_DIR,
+                                                 "avatar_item_exception_schema.json")
+AVATAR_ITEM_EXCEPTION_CSV_COLUMNS = ("Name", "ItemIndex", "Kind")
+AVATAR_ITEM_EXCEPTION_ENCODING = "utf-8"
+AVATAR_ITEM_EXCEPTION_MODE = "simple"
+AVATAR_ITEM_EXCEPTION_VERSION_BASE = 20040308
+AVATAR_ITEM_EXCEPTION_SOURCE_ROWS = 20
+AVATAR_ITEM_EXCEPTION_ROWS = 19
+AVATAR_ITEM_EXCEPTION_SOURCE_LINES = 20
+AVATAR_ITEM_EXCEPTION_CRLF_COUNT = 19
+AVATAR_ITEM_EXCEPTION_SOURCE_BYTES = 192
+AVATAR_ITEM_EXCEPTION_DECODED_BYTES = 178
+AVATAR_ITEM_EXCEPTION_SOURCE_SHA256 = (
+    "e0ac9d886e0d7c6553df8fc713be868f4511904745b65add3e3510e892009158")
+AVATAR_ITEM_EXCEPTION_DECODED_SHA256 = (
+    "21c73b4c2b93ab848666b24584a45d26399f70fd5e565ca8c0420c39abffbc4f")
+AVATAR_ITEM_EXCEPTION_DROPPED = ((20, 53226, 1, 0),)
+AVATAR_ITEM_EXCEPTION_ANCHORS = ((53001, 0), (53003, 1), (53226, 0), (57697, 1))
+AVATAR_ITEM_EXCEPTION_KIND_COUNTS = ((0, 6), (1, 13))
+AVATAR_ITEM_EXCEPTION_FIELDS = (
+    ("ItemIndex", "source column 0 (file.GetDword(); table key)", "measured",
+     "19 effective rows, 53001..57697; the source has 20 rows but id 53226 appears twice "
+     "and the first row wins (dropped row recorded in dropped_rows); runtime meaning NOT "
+     "interpreted"),
+    ("Kind", "source column 1 (file.GetDword())", "measured",
+     "effective rows: 0 x6, 1 x13; meaning NOT interpreted"),
+)
+AVATAR_ITEM_EXCEPTION_NOT_INTERPRETED = (
+    "the meaning of Kind (0 or 1) is not stated in the source; decompiled call sites "
+    "(AppearanceManager.cpp:652,690,763,1323) call GetAvatarItemExcetion(wItemIndex) and "
+    "read the returned AVATARITEM_EXCEPTION, but the runtime effect is NOT proven",
+    "source line 20 (53226, 1) is discarded by the client loader "
+    "(AppearanceManager.cpp:164-168: an existing dwItemIndex is SAFE_DELETE'd and skipped), "
+    "so the effective table keeps source line 9 (53226 -> 0); recorded in dropped_rows",
+    "no literal hit for AvatarItemException was found in client + lunaref_utf8 (5147 files "
+    "/ 2525423033 B)",
+)
+AVATAR_ITEM_EXCEPTION_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:136-175 "
+    "LoadAvatarItemExcetionList opens Resource/Client/AvatarItemException.bin, reads "
+    "dwItemIndex = file.GetDword() and Kind = file.GetDword(), skips an already-present "
+    "dwItemIndex (SAFE_DELETE + continue) and Add(pAvatarItemExcetion, dwItemIndex)",
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:177-180 "
+    "GetAvatarItemExcetion(WORD wItemIndex) returns the table row for wItemIndex",
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:652,690,763,1323 call "
+    "GetAvatarItemExcetion(...) and read the returned AVATARITEM_EXCEPTION",
+)
+AVATAR_ITEM_EXCEPTION_NOTE = (
+    "AvatarItemException.bin is a CMHFile version_base 20040308 simple record (192 B -> "
+    "178 B, strict UTF-8): 20 CRLF lines (19 CRLF, no trailing newline) with 2 tab-separated "
+    "decimal tokens per line (ItemIndex, Kind). The client loader keeps the first row per "
+    "ItemIndex, so source line 20 (53226, 1) is dropped and the effective table has 19 rows "
+    "(53226 -> 0 from source line 9). Row name = decimal ItemIndex; the column meaning is "
+    "NOT interpreted and the table is not consumed by gameplay.")
+
+SMONSTER_LIST_SOURCE = "Resource/SMonsterList.bin"
+SMONSTER_LIST_TABLE_NAME = "DT_SMonsterList"
+SMONSTER_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, SMONSTER_LIST_TABLE_NAME)
+SMONSTER_LIST_CSV = os.path.join(DATA_DIR, "SMonsterList.csv")
+SMONSTER_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "smonster_list_schema.json")
+SMONSTER_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "LeadingValue", "FileName")
+SMONSTER_LIST_ENCODING = "utf-8"
+SMONSTER_LIST_MODE = "simple"
+SMONSTER_LIST_VERSION_BASE = 20040308
+SMONSTER_LIST_ROWS = 2
+SMONSTER_LIST_DECLARED_COUNT = 2
+SMONSTER_LIST_SOURCE_LINES = 3
+SMONSTER_LIST_CRLF_COUNT = 2
+SMONSTER_LIST_SOURCE_BYTES = 47
+SMONSTER_LIST_DECODED_BYTES = 33
+SMONSTER_LIST_SOURCE_SHA256 = (
+    "3a5ba0dffd1d3a954f7bc1a794710bc5de85570ef844df8af57fd45b4789eb11")
+SMONSTER_LIST_DECODED_SHA256 = (
+    "48324c50a0e6a5c456068e4fe95d710fa39aec07fd6e0996a86404e736f04d3d")
+SMONSTER_LIST_ANCHORS = ((0, 0, "sBoss001.bin"), (1, 1, "sBoss002.bin"))
+SMONSTER_LIST_FIELDS = (
+    ("EntryIndex", "0-based loop index i passed to LoadSMonsterInfo (also the row name)",
+     "measured", "0..1 (2 rows); not a source column; runtime semantics NOT interpreted"),
+    ("LeadingValue", "source column 0 literal (read then discarded by the loader)",
+     "measured", "0, 1; GameResourceManager.cpp:1152 file.GetInt() result is not stored; "
+     "meaning NOT interpreted"),
+    ("FileName", "source column 1 literal file name", "measured",
+     "sBoss001.bin, sBoss002.bin; neither exists under Resource/ in the fixed client "
+     "corpus; meaning NOT interpreted"),
+)
+SMONSTER_LIST_NOT_INTERPRETED = (
+    "the declared count 2 equals the 2 data lines; the decompiled client loader "
+    "(GameResourceManager.cpp:1137-1158) reads the count with file.GetInt(), then per line "
+    "reads and discards an integer (file.GetInt()) and calls LoadSMonsterInfo(i, "
+    "file.GetString()) with the 0-based loop index i",
+    "LoadSMonsterInfo (GameResourceManager.cpp:1177-1370) opens ./Resource/<FileName>, parses "
+    "a directive file and adds the row keyed by its internal MonsterKind at :1369; the idx "
+    "argument is not used in the decompiled body",
+    "the referenced files Resource/sBoss001.bin and Resource/sBoss002.bin are absent from "
+    "the fixed client corpus (probed), so the runtime population of this table is NOT proven",
+    "the meaning of LeadingValue and FileName is NOT interpreted; consumer getters exist "
+    "(GameResourceManager.cpp:1159-1162,1164-1175; AppearanceManager.cpp:1689,1714,1804) "
+    "but the table is not consumed by gameplay",
+    "no literal hit for SMonsterList was found in client + lunaref_utf8 (5147 files / "
+    "2525423033 B)",
+)
+SMONSTER_LIST_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:1137-1158 LoadSMonsterList "
+    "reads int num = file.GetInt(), then per line file.GetInt() (discarded) and "
+    "LoadSMonsterInfo(i, file.GetString())",
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:1177-1370 LoadSMonsterInfo "
+    "opens ./Resource/<fileName>, parses #-directives and adds the row keyed by "
+    "MonsterKind at :1369 (idx unused in the body)",
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:1159-1162 "
+    "GetMonsterListInfo(idx) returns m_SMonsterListTable.GetData(idx); :1164-1175 "
+    "GetMonsterIndexForName compares Name and returns MonsterKind",
+    "Saved/scratch/original_render_audit/AppearanceManager.cpp:1689,1714,1804 call "
+    "GAMERESRCMNGR->GetMonsterListInfo(mkind)",
+    "referenced Resource/sBoss001.bin and Resource/sBoss002.bin are absent from the fixed "
+    "client corpus (probed); the literal SMonsterList label has no hit in client + "
+    "lunaref_utf8 (5147 files / 2525423033 B), only the decompiled copies mention "
+    "LoadSMonsterList",
+)
+SMONSTER_LIST_NOTE = (
+    "SMonsterList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, strict "
+    "UTF-8): 3 CRLF lines (2 CRLF, no trailing newline): declared count '2' then 2 data "
+    "lines of 2 tab-separated tokens (an integer read and discarded by the loader, then a "
+    "file name). Row name = decimal 0-based EntryIndex; the column meaning is NOT "
+    "interpreted and the table is not consumed by gameplay.")
+
 
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
@@ -8137,6 +8334,394 @@ def load_titan_break_list():
     }
     return rows, provenance, stats
 
+def load_plus_item_effect():
+    """Decode Resource/Client/PlusItemEffect.bin (aes-256-ecb-zero-key, strict UTF-8). (LXJ-650)
+
+    72 CRLF lines (6 blank), 126 whitespace tokens = 6 records x 21 tokens: integer
+    wItemType (1..6) then 20 .chx name strings; each record validates against the
+    3x(+10) / 3x(+13) / 4x(+16) (m_,w_) pair layout. Returns [(item_type, names_tuple), ...]
+    plus provenance and stats.
+    """
+    source = PLUS_ITEM_EFFECT_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != PLUS_ITEM_EFFECT_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), PLUS_ITEM_EFFECT_MODE))
+    if record.get("version_base") != PLUS_ITEM_EFFECT_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            PLUS_ITEM_EFFECT_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != PLUS_ITEM_EFFECT_SOURCE_BYTES or \
+            len(payload) != PLUS_ITEM_EFFECT_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), PLUS_ITEM_EFFECT_SOURCE_BYTES,
+                            PLUS_ITEM_EFFECT_DECODED_BYTES))
+    if sha256_bytes(data) != PLUS_ITEM_EFFECT_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), PLUS_ITEM_EFFECT_SOURCE_SHA256))
+    if sha256_bytes(payload) != PLUS_ITEM_EFFECT_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            PLUS_ITEM_EFFECT_DECODED_SHA256))
+    try:
+        text = payload.decode(PLUS_ITEM_EFFECT_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, PLUS_ITEM_EFFECT_ENCODING, exc))
+    if text.encode(PLUS_ITEM_EFFECT_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, PLUS_ITEM_EFFECT_ENCODING))
+    if text.endswith("\r\n"):
+        raise TableError("%s: expected no trailing CRLF" % source)
+    if text.count("\r\n") != PLUS_ITEM_EFFECT_CRLF_COUNT or \
+            text.count("\n") != PLUS_ITEM_EFFECT_CRLF_COUNT or \
+            text.count("\r") != PLUS_ITEM_EFFECT_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, PLUS_ITEM_EFFECT_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != PLUS_ITEM_EFFECT_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), PLUS_ITEM_EFFECT_SOURCE_LINES))
+    blank_lines = sum(1 for line in lines if line == "")
+    if blank_lines != PLUS_ITEM_EFFECT_BLANK_LINES:
+        raise TableError("%s: %d blank lines != %d"
+                         % (source, blank_lines, PLUS_ITEM_EFFECT_BLANK_LINES))
+    tokens = []
+    for line in lines:
+        if line != "":
+            tokens.extend(line.split())
+    stride = 1 + PLUS_ITEM_EFFECT_NAMES_PER_RECORD
+    if len(tokens) != PLUS_ITEM_EFFECT_ROWS * stride:
+        raise TableError("%s: %d tokens != %d records x %d"
+                         % (source, len(tokens), PLUS_ITEM_EFFECT_ROWS, stride))
+    weapon_by_type = dict(PLUS_ITEM_EFFECT_WEAPON_TOKENS)
+    rows = []
+    for record_index in range(PLUS_ITEM_EFFECT_ROWS):
+        chunk = tokens[record_index * stride:(record_index + 1) * stride]
+        header = chunk[0]
+        if not _is_plain_integer_literal(header) or str(int(header)) != header:
+            raise TableError("%s: record %d header is not a canonical decimal integer: %r"
+                             % (source, record_index, header))
+        item_type = int(header)
+        if item_type != record_index + 1:
+            raise TableError("%s: record %d header %d != %d"
+                             % (source, record_index, item_type, record_index + 1))
+        weapon = weapon_by_type.get(item_type)
+        expected = []
+        for grade, repeats in (("+10", 3), ("+13", 3), ("+16", 4)):
+            for _ in range(repeats):
+                expected.append("m_%s%s.chx" % (weapon, grade))
+                expected.append("w_%s%s.chx" % (weapon, grade))
+        names = tuple(chunk[1:])
+        if names != tuple(expected):
+            raise TableError("%s: record %d names differ from the 3/3/4 (m_,w_) pair layout"
+                             % (source, item_type))
+        rows.append((item_type, names))
+    all_names = [name for _, names in rows for name in names]
+    m_count = sum(1 for name in all_names if name.startswith("m_"))
+    w_count = sum(1 for name in all_names if name.startswith("w_"))
+    if (m_count, w_count) != (60, 60) or m_count + w_count != len(all_names):
+        raise TableError("%s: name prefix counts m_=%d w_=%d differ from 60/60"
+                         % (source, m_count, w_count))
+    lengths = [len(name) for name in all_names]
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": PLUS_ITEM_EFFECT_ENCODING,
+        "source_lines": PLUS_ITEM_EFFECT_SOURCE_LINES,
+        "blank_lines": blank_lines,
+        "source_columns": stride,
+        "line_ending": "CRLF",
+        "crlf_count": PLUS_ITEM_EFFECT_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "whitespace within CRLF lines",
+        "header_lines": 0,
+        "whitespace_tokens": len(tokens),
+        "records": PLUS_ITEM_EFFECT_ROWS,
+        "names_per_record": PLUS_ITEM_EFFECT_NAMES_PER_RECORD,
+    }
+    stats = {
+        "item_type_min": rows[0][0],
+        "item_type_max": rows[-1][0],
+        "distinct_types": len(set(item_type for item_type, _ in rows)),
+        "name_count": len(all_names),
+        "distinct_names": len(set(all_names)),
+        "m_count": m_count,
+        "w_count": w_count,
+        "name_length_min": min(lengths),
+        "name_length_max": max(lengths),
+    }
+    return rows, provenance, stats
+
+
+def load_avatar_item_exception():
+    """Decode Resource/Client/AvatarItemException.bin (simple, strict UTF-8). (LXJ-650)
+
+    20 CRLF lines of 2 tab-separated decimal tokens (ItemIndex, Kind); the client loader
+    keeps the first row per dwItemIndex, so source line 20 (53226, 1) is dropped and the
+    effective table has 19 rows (53226 -> 0 from source line 9). Returns the effective
+    rows [(item_index, kind), ...] in first-seen order plus provenance and stats.
+    """
+    source = AVATAR_ITEM_EXCEPTION_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != AVATAR_ITEM_EXCEPTION_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), AVATAR_ITEM_EXCEPTION_MODE))
+    if record.get("version_base") != AVATAR_ITEM_EXCEPTION_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            AVATAR_ITEM_EXCEPTION_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != AVATAR_ITEM_EXCEPTION_SOURCE_BYTES or \
+            len(payload) != AVATAR_ITEM_EXCEPTION_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            AVATAR_ITEM_EXCEPTION_SOURCE_BYTES,
+                            AVATAR_ITEM_EXCEPTION_DECODED_BYTES))
+    if sha256_bytes(data) != AVATAR_ITEM_EXCEPTION_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data),
+                            AVATAR_ITEM_EXCEPTION_SOURCE_SHA256))
+    if sha256_bytes(payload) != AVATAR_ITEM_EXCEPTION_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            AVATAR_ITEM_EXCEPTION_DECODED_SHA256))
+    try:
+        text = payload.decode(AVATAR_ITEM_EXCEPTION_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, AVATAR_ITEM_EXCEPTION_ENCODING, exc))
+    if text.encode(AVATAR_ITEM_EXCEPTION_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, AVATAR_ITEM_EXCEPTION_ENCODING))
+    if text.endswith("\r\n"):
+        raise TableError("%s: expected no trailing CRLF" % source)
+    if text.count("\r\n") != AVATAR_ITEM_EXCEPTION_CRLF_COUNT or \
+            text.count("\n") != AVATAR_ITEM_EXCEPTION_CRLF_COUNT or \
+            text.count("\r") != AVATAR_ITEM_EXCEPTION_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, AVATAR_ITEM_EXCEPTION_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != AVATAR_ITEM_EXCEPTION_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), AVATAR_ITEM_EXCEPTION_SOURCE_LINES))
+    parsed = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 2:
+            raise TableError("%s: line %d has %d tab tokens, want 2"
+                             % (source, line_index + 1, len(parts)))
+        item_token, kind_token = parts
+        for token in (item_token, kind_token):
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: line %d token %r is not a canonical decimal integer"
+                                 % (source, line_index + 1, token))
+        parsed.append((int(item_token), int(kind_token)))
+    if len(parsed) != AVATAR_ITEM_EXCEPTION_SOURCE_ROWS:
+        raise TableError("%s: %d source rows != %d"
+                         % (source, len(parsed), AVATAR_ITEM_EXCEPTION_SOURCE_ROWS))
+    effective_rows = []
+    kept = {}
+    dropped = []
+    for line_index, (item_index, kind) in enumerate(parsed):
+        if item_index in kept:
+            dropped.append((line_index + 1, item_index, kind, kept[item_index]))
+            continue
+        kept[item_index] = kind
+        effective_rows.append((item_index, kind))
+    if len(effective_rows) != AVATAR_ITEM_EXCEPTION_ROWS:
+        raise TableError("%s: %d effective rows != %d"
+                         % (source, len(effective_rows), AVATAR_ITEM_EXCEPTION_ROWS))
+    if tuple(dropped) != AVATAR_ITEM_EXCEPTION_DROPPED:
+        raise TableError("%s: dropped rows %r != %r"
+                         % (source, tuple(dropped), AVATAR_ITEM_EXCEPTION_DROPPED))
+    kind_counts = {}
+    for _, kind in effective_rows:
+        kind_counts[kind] = kind_counts.get(kind, 0) + 1
+    if kind_counts != dict(AVATAR_ITEM_EXCEPTION_KIND_COUNTS):
+        raise TableError("%s: Kind histogram %r != %r"
+                         % (source, kind_counts, dict(AVATAR_ITEM_EXCEPTION_KIND_COUNTS)))
+    by_item = dict(effective_rows)
+    for item_index, kind in AVATAR_ITEM_EXCEPTION_ANCHORS:
+        if by_item.get(item_index) != kind:
+            raise TableError("%s: anchor item %d kind %r != %d"
+                             % (source, item_index, by_item.get(item_index), kind))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": AVATAR_ITEM_EXCEPTION_ENCODING,
+        "source_lines": AVATAR_ITEM_EXCEPTION_SOURCE_LINES,
+        "source_columns": 2,
+        "line_ending": "CRLF",
+        "crlf_count": AVATAR_ITEM_EXCEPTION_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "<TAB>",
+        "header_lines": 0,
+        "source_rows": len(parsed),
+        "effective_rows": len(effective_rows),
+        "dropped_rows": len(dropped),
+        "first_row_wins": True,
+    }
+    stats = {
+        "source_rows": len(parsed),
+        "effective_rows": len(effective_rows),
+        "dropped": dropped,
+        "distinct_items": len(kept),
+        "item_index_min": effective_rows[0][0],
+        "item_index_max": effective_rows[-1][0],
+        "kind_counts": kind_counts,
+    }
+    return effective_rows, provenance, stats
+
+
+def load_smonster_list():
+    """Decode Resource/SMonsterList.bin (simple, strict UTF-8). (LXJ-650)
+
+    3 CRLF lines: declared count '2', then 2 data lines '<int>\t<file name>'; the loader
+    reads and discards the leading int and passes the 0-based loop index to
+    LoadSMonsterInfo. Returns [(entry_index, leading_value, file_name), ...] plus
+    provenance and stats.
+    """
+    source = SMONSTER_LIST_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != SMONSTER_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), SMONSTER_LIST_MODE))
+    if record.get("version_base") != SMONSTER_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            SMONSTER_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != SMONSTER_LIST_SOURCE_BYTES or \
+            len(payload) != SMONSTER_LIST_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), SMONSTER_LIST_SOURCE_BYTES,
+                            SMONSTER_LIST_DECODED_BYTES))
+    if sha256_bytes(data) != SMONSTER_LIST_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), SMONSTER_LIST_SOURCE_SHA256))
+    if sha256_bytes(payload) != SMONSTER_LIST_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), SMONSTER_LIST_DECODED_SHA256))
+    try:
+        text = payload.decode(SMONSTER_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, SMONSTER_LIST_ENCODING, exc))
+    if text.encode(SMONSTER_LIST_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, SMONSTER_LIST_ENCODING))
+    if text.endswith("\r\n"):
+        raise TableError("%s: expected no trailing CRLF" % source)
+    if text.count("\r\n") != SMONSTER_LIST_CRLF_COUNT or \
+            text.count("\n") != SMONSTER_LIST_CRLF_COUNT or \
+            text.count("\r") != SMONSTER_LIST_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, SMONSTER_LIST_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != SMONSTER_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), SMONSTER_LIST_SOURCE_LINES))
+    declared_token = lines[0]
+    if not _is_plain_integer_literal(declared_token) or \
+            str(int(declared_token)) != declared_token:
+        raise TableError("%s: count line is not a canonical decimal integer: %r"
+                         % (source, declared_token))
+    declared = int(declared_token)
+    if declared != SMONSTER_LIST_DECLARED_COUNT:
+        raise TableError("%s: declared count %d != %d"
+                         % (source, declared, SMONSTER_LIST_DECLARED_COUNT))
+    data_lines = lines[1:]
+    if len(data_lines) != declared:
+        raise TableError("%s: %d data lines != declared count %d"
+                         % (source, len(data_lines), declared))
+    rows = []
+    for entry_index, line in enumerate(data_lines):
+        parts = line.split("\t")
+        if len(parts) != 2:
+            raise TableError("%s: data line %d has %d tab tokens, want 2"
+                             % (source, entry_index + 1, len(parts)))
+        leading_token, file_name = parts
+        if not _is_plain_integer_literal(leading_token) or \
+                str(int(leading_token)) != leading_token:
+            raise TableError("%s: data line %d leading token %r is not a canonical "
+                             "decimal integer" % (source, entry_index + 1, leading_token))
+        if file_name == "" or file_name != file_name.strip() or \
+                "/" in file_name or "\\" in file_name:
+            raise TableError("%s: data line %d has an invalid file name: %r"
+                             % (source, entry_index + 1, file_name))
+        rows.append((entry_index, int(leading_token), file_name))
+    if len(rows) != SMONSTER_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), SMONSTER_LIST_ROWS))
+    if tuple(rows) != SMONSTER_LIST_ANCHORS:
+        raise TableError("%s: rows %r != %r" % (source, tuple(rows), SMONSTER_LIST_ANCHORS))
+    referenced = []
+    missing = []
+    for _, _, file_name in rows:
+        rel = "Resource/" + file_name
+        referenced.append(rel)
+        if not os.path.exists(os.path.join(STUDY, "client", "Resource", file_name)):
+            missing.append(rel)
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": SMONSTER_LIST_ENCODING,
+        "source_lines": SMONSTER_LIST_SOURCE_LINES,
+        "source_columns": 2,
+        "line_ending": "CRLF",
+        "crlf_count": SMONSTER_LIST_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "<TAB>",
+        "header_lines": 1,
+        "declared_count": declared,
+        "declared_count_matches_rows": True,
+    }
+    stats = {
+        "entry_min": rows[0][0],
+        "entry_max": rows[-1][0],
+        "leading_min": min(row[1] for row in rows),
+        "leading_max": max(row[1] for row in rows),
+        "referenced_files": referenced,
+        "referenced_missing": missing,
+    }
+    return rows, provenance, stats
+
 
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
@@ -12641,6 +13226,225 @@ def render_titan_break_list_schema(entries, provenance, csv_text, stats):
     }
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
+def render_plus_item_effect_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PLUS_ITEM_EFFECT_CSV_COLUMNS)
+    for item_type, names in entries:
+        # Column 0 is the row name (decimal ItemType): LXJPlusItemEffects::FindByItemType
+        # looks rows up as FName(str(ItemType))...
+        writer.writerow([str(item_type), str(item_type)] + list(names))
+    return stream.getvalue()
+
+
+def render_plus_item_effect_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PLUS_ITEM_EFFECT_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_type = dict(entries)
+    anchor_rows = {}
+    for item_type in PLUS_ITEM_EFFECT_ANCHOR_TYPES:
+        row = {"row": str(item_type), "ItemType": item_type}
+        for index, name in enumerate(by_type[item_type], 1):
+            row["ChxName%d" % index] = name
+        anchor_rows[str(item_type)] = row
+    schema = {
+        "schema_version": 1,
+        "scope": "plus item effect rows from the fixed CN2025 client (LXJ-650)",
+        "asset_path": PLUS_ITEM_EFFECT_TABLE_PATH,
+        "csv": "Assets/Data/PlusItemEffect.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PLUS_ITEM_EFFECT_CSV_COLUMNS),
+        "row_name": "decimal ItemType",
+        "source_columns": 1 + PLUS_ITEM_EFFECT_NAMES_PER_RECORD,
+        "source_lines": PLUS_ITEM_EFFECT_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": PLUS_ITEM_EFFECT_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "blank_lines": provenance["blank_lines"],
+            "field_separator": "whitespace within CRLF lines",
+            "encoding": PLUS_ITEM_EFFECT_ENCODING,
+            "header_lines": 0,
+            "whitespace_tokens": provenance["whitespace_tokens"],
+        },
+        "rows": len(entries),
+        "columns": len(PLUS_ITEM_EFFECT_CSV_COLUMNS),
+        "item_type_min": stats["item_type_min"],
+        "item_type_max": stats["item_type_max"],
+        "distinct_types": stats["distinct_types"],
+        "name_count": stats["name_count"],
+        "distinct_names": stats["distinct_names"],
+        "m_count": stats["m_count"],
+        "w_count": stats["w_count"],
+        "name_length_min": stats["name_length_min"],
+        "name_length_max": stats["name_length_max"],
+        "anchor_row_names": [str(item_type) for item_type in PLUS_ITEM_EFFECT_ANCHOR_TYPES],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(PLUS_ITEM_EFFECT_CONSUMER_EVIDENCE),
+        "note": PLUS_ITEM_EFFECT_NOTE,
+        "cross_reference": {
+            "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): "
+                    "literal PlusItemEffect returned 0 hits; loader/consumer evidence is in "
+                    "the decompiled copies kept in Saved/scratch/original_render_audit",
+            "hits": 0,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(PLUS_ITEM_EFFECT_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_avatar_item_exception_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(AVATAR_ITEM_EXCEPTION_CSV_COLUMNS)
+    for item_index, kind in entries:
+        # Column 0 is the row name (decimal ItemIndex): LXJAvatarItemExceptions::
+        # FindByItemIndex looks rows up as FName(str(ItemIndex))...
+        writer.writerow([str(item_index), str(item_index), str(kind)])
+    return stream.getvalue()
+
+
+def render_avatar_item_exception_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in AVATAR_ITEM_EXCEPTION_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_item = dict(entries)
+    anchor_rows = {}
+    for item_index, kind in AVATAR_ITEM_EXCEPTION_ANCHORS:
+        anchor_rows[str(item_index)] = {"row": str(item_index), "ItemIndex": item_index,
+                                        "Kind": by_item[item_index]}
+    dropped_rows = []
+    for source_line, item_index, kind, kept_kind in AVATAR_ITEM_EXCEPTION_DROPPED:
+        dropped_rows.append({"source_line": source_line, "ItemIndex": item_index,
+                             "Kind": kind, "kept_kind": kept_kind,
+                             "reason": "client loader skips an existing dwItemIndex "
+                                       "(AppearanceManager.cpp:164-168); first row wins"})
+    schema = {
+        "schema_version": 1,
+        "scope": "avatar item exception rows from the fixed CN2025 client (LXJ-650)",
+        "asset_path": AVATAR_ITEM_EXCEPTION_TABLE_PATH,
+        "csv": "Assets/Data/AvatarItemException.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(AVATAR_ITEM_EXCEPTION_CSV_COLUMNS),
+        "row_name": "decimal ItemIndex",
+        "source_columns": 2,
+        "source_lines": AVATAR_ITEM_EXCEPTION_SOURCE_LINES,
+        "source_rows": stats["source_rows"],
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": AVATAR_ITEM_EXCEPTION_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": AVATAR_ITEM_EXCEPTION_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(AVATAR_ITEM_EXCEPTION_CSV_COLUMNS),
+        "effective_rows": stats["effective_rows"],
+        "dropped_rows": dropped_rows,
+        "distinct_items": stats["distinct_items"],
+        "item_index_min": stats["item_index_min"],
+        "item_index_max": stats["item_index_max"],
+        "kind_counts": {"%d" % key: stats["kind_counts"][key]
+                        for key in sorted(stats["kind_counts"])},
+        "anchor_row_names": [str(item_index)
+                             for item_index, _ in AVATAR_ITEM_EXCEPTION_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(AVATAR_ITEM_EXCEPTION_CONSUMER_EVIDENCE),
+        "note": AVATAR_ITEM_EXCEPTION_NOTE,
+        "cross_reference": {
+            "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): "
+                    "literal AvatarItemException returned 0 hits; loader/consumer evidence is "
+                    "in the decompiled copies kept in Saved/scratch/original_render_audit",
+            "hits": 0,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(AVATAR_ITEM_EXCEPTION_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_smonster_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SMONSTER_LIST_CSV_COLUMNS)
+    for entry_index, leading_value, file_name in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJSMonsterLists::
+        # FindByEntryIndex looks rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), str(leading_value), file_name])
+    return stream.getvalue()
+
+
+def render_smonster_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SMONSTER_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((entry_index, (leading_value, file_name))
+                    for entry_index, leading_value, file_name in entries)
+    anchor_rows = {}
+    for entry_index, leading_value, file_name in SMONSTER_LIST_ANCHORS:
+        anchor_rows[str(entry_index)] = {"row": str(entry_index),
+                                         "EntryIndex": entry_index,
+                                         "LeadingValue": leading_value,
+                                         "FileName": file_name}
+    schema = {
+        "schema_version": 1,
+        "scope": "smonster list rows from the fixed CN2025 client (LXJ-650)",
+        "asset_path": SMONSTER_LIST_TABLE_PATH,
+        "csv": "Assets/Data/SMonsterList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SMONSTER_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": 2,
+        "source_lines": SMONSTER_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": SMONSTER_LIST_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": SMONSTER_LIST_ENCODING,
+            "header_lines": 1,
+            "declared_count": SMONSTER_LIST_DECLARED_COUNT,
+            "declared_count_matches_rows": True,
+        },
+        "rows": len(entries),
+        "columns": len(SMONSTER_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "leading_min": stats["leading_min"],
+        "leading_max": stats["leading_max"],
+        "referenced_files": list(stats["referenced_files"]),
+        "referenced_missing": list(stats["referenced_missing"]),
+        "anchor_row_names": [str(entry_index)
+                             for entry_index, _, _ in SMONSTER_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(SMONSTER_LIST_CONSUMER_EVIDENCE),
+        "note": SMONSTER_LIST_NOTE,
+        "cross_reference": {
+            "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): "
+                    "literal SMonsterList returned 0 hits; loader/consumer evidence is in the "
+                    "decompiled copies kept in Saved/scratch/original_render_audit",
+            "hits": 0,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(SMONSTER_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
 
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
@@ -13753,7 +14557,13 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     physique_hair_list_provenance, physique_hair_list_csv_text,
                     physique_hair_list_schema_text, chx_lists, titan_break_list,
                     titan_break_list_provenance, titan_break_list_csv_text,
-                    titan_break_list_schema_text):
+                    titan_break_list_schema_text, plus_item_effects,
+                    plus_item_effect_provenance, plus_item_effect_csv_text,
+                    plus_item_effect_schema_text, avatar_item_exceptions,
+                    avatar_item_exception_provenance, avatar_item_exception_csv_text,
+                    avatar_item_exception_schema_text, smonster_lists,
+                    smonster_list_provenance, smonster_list_csv_text,
+                    smonster_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -13776,8 +14586,10 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
                   "info rows (LXJ-645), pet speech list rows (LXJ-646), mod list "
                   "M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and "
-                  "physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649) and "
-                  "titan break list rows (LXJ-649)"),
+                  "physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), "
+                  "titan break list rows (LXJ-649), plus item effect rows (LXJ-650), "
+                  "avatar item exception rows (LXJ-650) and smonster list rows "
+                  "(LXJ-650)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -14695,6 +15507,44 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": TITAN_BREAK_LIST_NOTE,
             "provenance": titan_break_list_provenance,
         },
+        "plus_item_effect": {
+            "asset_path": PLUS_ITEM_EFFECT_TABLE_PATH,
+            "csv": "Assets/Data/PlusItemEffect.csv",
+            "csv_sha256": sha256_bytes(plus_item_effect_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/plus_item_effect_schema.json",
+            "schema_sha256": sha256_bytes(plus_item_effect_schema_text.encode("utf-8")),
+            "columns": list(PLUS_ITEM_EFFECT_CSV_COLUMNS),
+            "rows": len(plus_item_effects),
+            "item_types": [row[0] for row in plus_item_effects],
+            "note": PLUS_ITEM_EFFECT_NOTE,
+            "provenance": plus_item_effect_provenance,
+        },
+        "avatar_item_exception": {
+            "asset_path": AVATAR_ITEM_EXCEPTION_TABLE_PATH,
+            "csv": "Assets/Data/AvatarItemException.csv",
+            "csv_sha256": sha256_bytes(avatar_item_exception_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/avatar_item_exception_schema.json",
+            "schema_sha256": sha256_bytes(
+                avatar_item_exception_schema_text.encode("utf-8")),
+            "columns": list(AVATAR_ITEM_EXCEPTION_CSV_COLUMNS),
+            "rows": len(avatar_item_exceptions),
+            "source_rows": AVATAR_ITEM_EXCEPTION_SOURCE_ROWS,
+            "dropped_rows": len(AVATAR_ITEM_EXCEPTION_DROPPED),
+            "note": AVATAR_ITEM_EXCEPTION_NOTE,
+            "provenance": avatar_item_exception_provenance,
+        },
+        "smonster_list": {
+            "asset_path": SMONSTER_LIST_TABLE_PATH,
+            "csv": "Assets/Data/SMonsterList.csv",
+            "csv_sha256": sha256_bytes(smonster_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/smonster_list_schema.json",
+            "schema_sha256": sha256_bytes(smonster_list_schema_text.encode("utf-8")),
+            "columns": list(SMONSTER_LIST_CSV_COLUMNS),
+            "rows": len(smonster_lists),
+            "declared_count": SMONSTER_LIST_DECLARED_COUNT,
+            "note": SMONSTER_LIST_NOTE,
+            "provenance": smonster_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -14952,6 +15802,25 @@ def build_outputs():
     titan_break_list_schema_text = render_titan_break_list_schema(
         titan_break_list, titan_break_list_provenance, titan_break_list_csv_text,
         titan_break_list_stats)
+    plus_item_effects, plus_item_effect_provenance, plus_item_effect_stats = \
+        load_plus_item_effect()
+    plus_item_effect_csv_text = render_plus_item_effect_csv(plus_item_effects)
+    plus_item_effect_schema_text = render_plus_item_effect_schema(
+        plus_item_effects, plus_item_effect_provenance, plus_item_effect_csv_text,
+        plus_item_effect_stats)
+    avatar_item_exceptions, avatar_item_exception_provenance, \
+        avatar_item_exception_stats = load_avatar_item_exception()
+    avatar_item_exception_csv_text = \
+        render_avatar_item_exception_csv(avatar_item_exceptions)
+    avatar_item_exception_schema_text = render_avatar_item_exception_schema(
+        avatar_item_exceptions, avatar_item_exception_provenance,
+        avatar_item_exception_csv_text, avatar_item_exception_stats)
+    smonster_lists, smonster_list_provenance, smonster_list_stats = \
+        load_smonster_list()
+    smonster_list_csv_text = render_smonster_list_csv(smonster_lists)
+    smonster_list_schema_text = render_smonster_list_schema(
+        smonster_lists, smonster_list_provenance, smonster_list_csv_text,
+        smonster_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -15029,7 +15898,14 @@ def build_outputs():
                                physique_hair_list_csv_text,
                                physique_hair_list_schema_text, chx_lists,
                                titan_break_list, titan_break_list_provenance,
-                               titan_break_list_csv_text, titan_break_list_schema_text)
+                               titan_break_list_csv_text, titan_break_list_schema_text,
+                               plus_item_effects, plus_item_effect_provenance,
+                               plus_item_effect_csv_text, plus_item_effect_schema_text,
+                               avatar_item_exceptions, avatar_item_exception_provenance,
+                               avatar_item_exception_csv_text,
+                               avatar_item_exception_schema_text, smonster_lists,
+                               smonster_list_provenance, smonster_list_csv_text,
+                               smonster_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -15133,6 +16009,12 @@ def build_outputs():
         NPC_CHX_LIST_SCHEMA_PATH: chx_lists["npc_chx_list"]["schema_text"],
         TITAN_BREAK_LIST_CSV: titan_break_list_csv_text,
         TITAN_BREAK_LIST_SCHEMA_PATH: titan_break_list_schema_text,
+        PLUS_ITEM_EFFECT_CSV: plus_item_effect_csv_text,
+        PLUS_ITEM_EFFECT_SCHEMA_PATH: plus_item_effect_schema_text,
+        AVATAR_ITEM_EXCEPTION_CSV: avatar_item_exception_csv_text,
+        AVATAR_ITEM_EXCEPTION_SCHEMA_PATH: avatar_item_exception_schema_text,
+        SMONSTER_LIST_CSV: smonster_list_csv_text,
+        SMONSTER_LIST_SCHEMA_PATH: smonster_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -15144,7 +16026,8 @@ def build_outputs():
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
             flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
-            char_make_lists, physique_hair_list, chx_lists, titan_break_list, manifest)
+            char_make_lists, physique_hair_list, chx_lists, titan_break_list,
+            plus_item_effects, avatar_item_exceptions, smonster_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -15157,7 +16040,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                 tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                 pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                physique_hair_list, chx_lists, titan_break_list):
+                physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
+                avatar_item_exceptions, smonster_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -15175,6 +16059,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " pet_speech_list_rows=%d mod_list_m_rows=%d mod_list_w_rows=%d"
             " mod_list_t_rows=%d char_make_list_rows=%d physique_hair_list_rows=%d"
             " item_chx_list_rows=%d npc_chx_list_rows=%d titan_break_list_rows=%d"
+            " plus_item_effect_rows=%d avatar_item_exception_rows=%d "
+            "smonster_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -15190,7 +16076,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(flag_npc_infos), len(pet_speech_lists), len(mod_list_m),
                len(mod_list_w), len(mod_list_t), len(char_make_lists),
                len(physique_hair_list), len(chx_lists["item_chx_list"]["rows"]),
-               len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list)))
+               len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list),
+               len(plus_item_effects), len(avatar_item_exceptions), len(smonster_lists)))
 
 
 def write_outputs(outputs):
@@ -15212,7 +16099,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   tactic_start_infos, titan_lists, auto_hunting_infos,
                   tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                   pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                  physique_hair_list, chx_lists, titan_break_list):
+                  physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
+                  avatar_item_exceptions, smonster_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -15695,6 +16583,20 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(set(name for _, name in chx_entries))))
     log("TitanBreakList : %d rows, EntryIndex 0..%d, Value %d" % (
         len(titan_break_list), len(titan_break_list) - 1, titan_break_list[0][1]))
+    log("PlusItemEffect : %d rows, ItemType %d..%d, %d names (%d m_ / %d w_)" % (
+        len(plus_item_effects), plus_item_effects[0][0], plus_item_effects[-1][0],
+        sum(len(names) for _, names in plus_item_effects),
+        sum(1 for _, names in plus_item_effects for name in names
+            if name.startswith("m_")),
+        sum(1 for _, names in plus_item_effects for name in names
+            if name.startswith("w_"))))
+    log("AvatarItemException : %d effective rows (source %d, dropped %d), "
+        "ItemIndex %d..%d" % (
+            len(avatar_item_exceptions), AVATAR_ITEM_EXCEPTION_SOURCE_ROWS,
+            len(AVATAR_ITEM_EXCEPTION_DROPPED), avatar_item_exceptions[0][0],
+            avatar_item_exceptions[-1][0]))
+    log("SMonsterList : %d rows, EntryIndex 0..%d, declared count %d" % (
+        len(smonster_lists), len(smonster_lists) - 1, SMONSTER_LIST_DECLARED_COUNT))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -15705,7 +16607,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                     tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                     pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                    physique_hair_list, chx_lists, titan_break_list))
+                    physique_hair_list, chx_lists, titan_break_list,
+                    plus_item_effects, avatar_item_exceptions, smonster_lists))
     return 0
 
 
@@ -16791,6 +17694,80 @@ def import_titan_break_list_table():
         % (TITAN_BREAK_LIST_TABLE_PATH, len(row_names)))
     return 0
 
+def import_plus_item_effect_table():
+    struct = unreal.LXJPlusItemEffectRow.static_struct()
+    row_names, error = _fill_table(PLUS_ITEM_EFFECT_TABLE_NAME, PLUS_ITEM_EFFECT_CSV,
+                                   struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PLUS_ITEM_EFFECT_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PLUS_ITEM_EFFECT_TABLE_PATH, len(row_names), PLUS_ITEM_EFFECT_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for item_type in PLUS_ITEM_EFFECT_ANCHOR_TYPES:
+        if str(item_type) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (PLUS_ITEM_EFFECT_TABLE_PATH, item_type))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PLUS_ITEM_EFFECT_TABLE_PATH, len(row_names)))
+    return 0
+
+
+def import_avatar_item_exception_table():
+    struct = unreal.LXJAvatarItemExceptionRow.static_struct()
+    row_names, error = _fill_table(AVATAR_ITEM_EXCEPTION_TABLE_NAME,
+                                   AVATAR_ITEM_EXCEPTION_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != AVATAR_ITEM_EXCEPTION_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (AVATAR_ITEM_EXCEPTION_TABLE_PATH, len(row_names),
+               AVATAR_ITEM_EXCEPTION_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for item_index, _ in AVATAR_ITEM_EXCEPTION_ANCHORS:
+        if str(item_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (AVATAR_ITEM_EXCEPTION_TABLE_PATH, item_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (AVATAR_ITEM_EXCEPTION_TABLE_PATH, len(row_names)))
+    return 0
+
+
+def import_smonster_list_table():
+    struct = unreal.LXJSMonsterListRow.static_struct()
+    row_names, error = _fill_table(SMONSTER_LIST_TABLE_NAME, SMONSTER_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != SMONSTER_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (SMONSTER_LIST_TABLE_PATH, len(row_names), SMONSTER_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _, _ in SMONSTER_LIST_ANCHORS:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (SMONSTER_LIST_TABLE_PATH, entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (SMONSTER_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
 
 def main(argv):
     args = list(argv)
@@ -16804,6 +17781,7 @@ def main(argv):
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
      item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
      mod_list_t, char_make_lists, physique_hair_list, chx_lists, titan_break_list,
+     plus_item_effects, avatar_item_exceptions, smonster_lists,
      _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
@@ -16819,7 +17797,8 @@ def main(argv):
                              titan_mix_lists, item_mix_lists, flag_npc_infos,
                              pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
                              char_make_lists, physique_hair_list, chx_lists,
-                             titan_break_list)
+                             titan_break_list, plus_item_effects,
+                             avatar_item_exceptions, smonster_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -16832,7 +17811,8 @@ def main(argv):
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
                     titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists,
                     mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                    physique_hair_list, chx_lists, titan_break_list))
+                    physique_hair_list, chx_lists, titan_break_list,
+                    plus_item_effects, avatar_item_exceptions, smonster_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -16860,7 +17840,8 @@ def main(argv):
                  CHAR_MAKE_LIST_SPECS[3]["table_path"],
                  PHYSIQUE_HAIR_LIST_TABLE_PATH,
                  ITEM_CHX_LIST_SPEC["table_path"], NPC_CHX_LIST_SPEC["table_path"],
-                 TITAN_BREAK_LIST_TABLE_PATH))))
+                 TITAN_BREAK_LIST_TABLE_PATH, PLUS_ITEM_EFFECT_TABLE_PATH,
+                 AVATAR_ITEM_EXCEPTION_TABLE_PATH, SMONSTER_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -17000,6 +17981,15 @@ def main(argv):
         if code:
             return code
     code = import_titan_break_list_table()
+    if code:
+        return code
+    code = import_plus_item_effect_table()
+    if code:
+        return code
+    code = import_avatar_item_exception_table()
+    if code:
+        return code
+    code = import_smonster_list_table()
     if code:
         return code
     return import_physique_hair_list_table()

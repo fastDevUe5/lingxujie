@@ -1,0 +1,284 @@
+{
+ "anchor_row_names": [
+  "1",
+  "4",
+  "6"
+ ],
+ "anchor_rows": {
+  "1": {
+   "ChxName1": "m_gum+10.chx",
+   "ChxName10": "w_gum+13.chx",
+   "ChxName11": "m_gum+13.chx",
+   "ChxName12": "w_gum+13.chx",
+   "ChxName13": "m_gum+16.chx",
+   "ChxName14": "w_gum+16.chx",
+   "ChxName15": "m_gum+16.chx",
+   "ChxName16": "w_gum+16.chx",
+   "ChxName17": "m_gum+16.chx",
+   "ChxName18": "w_gum+16.chx",
+   "ChxName19": "m_gum+16.chx",
+   "ChxName2": "w_gum+10.chx",
+   "ChxName20": "w_gum+16.chx",
+   "ChxName3": "m_gum+10.chx",
+   "ChxName4": "w_gum+10.chx",
+   "ChxName5": "m_gum+10.chx",
+   "ChxName6": "w_gum+10.chx",
+   "ChxName7": "m_gum+13.chx",
+   "ChxName8": "w_gum+13.chx",
+   "ChxName9": "m_gum+13.chx",
+   "ItemType": 1,
+   "row": "1"
+  },
+  "4": {
+   "ChxName1": "m_chang+10.chx",
+   "ChxName10": "w_chang+13.chx",
+   "ChxName11": "m_chang+13.chx",
+   "ChxName12": "w_chang+13.chx",
+   "ChxName13": "m_chang+16.chx",
+   "ChxName14": "w_chang+16.chx",
+   "ChxName15": "m_chang+16.chx",
+   "ChxName16": "w_chang+16.chx",
+   "ChxName17": "m_chang+16.chx",
+   "ChxName18": "w_chang+16.chx",
+   "ChxName19": "m_chang+16.chx",
+   "ChxName2": "w_chang+10.chx",
+   "ChxName20": "w_chang+16.chx",
+   "ChxName3": "m_chang+10.chx",
+   "ChxName4": "w_chang+10.chx",
+   "ChxName5": "m_chang+10.chx",
+   "ChxName6": "w_chang+10.chx",
+   "ChxName7": "m_chang+13.chx",
+   "ChxName8": "w_chang+13.chx",
+   "ChxName9": "m_chang+13.chx",
+   "ItemType": 4,
+   "row": "4"
+  },
+  "6": {
+   "ChxName1": "m_amki+10.chx",
+   "ChxName10": "w_amki+13.chx",
+   "ChxName11": "m_amki+13.chx",
+   "ChxName12": "w_amki+13.chx",
+   "ChxName13": "m_amki+16.chx",
+   "ChxName14": "w_amki+16.chx",
+   "ChxName15": "m_amki+16.chx",
+   "ChxName16": "w_amki+16.chx",
+   "ChxName17": "m_amki+16.chx",
+   "ChxName18": "w_amki+16.chx",
+   "ChxName19": "m_amki+16.chx",
+   "ChxName2": "w_amki+10.chx",
+   "ChxName20": "w_amki+16.chx",
+   "ChxName3": "m_amki+10.chx",
+   "ChxName4": "w_amki+10.chx",
+   "ChxName5": "m_amki+10.chx",
+   "ChxName6": "w_amki+10.chx",
+   "ChxName7": "m_amki+13.chx",
+   "ChxName8": "w_amki+13.chx",
+   "ChxName9": "m_amki+13.chx",
+   "ItemType": 6,
+   "row": "6"
+  }
+ },
+ "asset_path": "/Game/Data/DT_PlusItemEffect",
+ "columns": 22,
+ "consumer_evidence": [
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3947-3983 LoadPlusItemEffect opens Resource/Client/PlusItemEffect.bin, reads wItemType = file.GetWord(), loops i < MAX_PLUSITEM_EFFECT_NUM copying file.GetString() into szCHXName[i], then Add(pPlusItemEffectInfo, pPlusItemEffectInfo->wItemType)",
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3996-4006 GetPlusItemEffectInfo(WORD wItemType) scans the table for a matching wItemType",
+  "Saved/scratch/original_render_audit/AppearanceManager.cpp:2381-2418 SetPlusItemEffect: when ItemGrade >= ePLUSITEM_EFFECT_10, wIndex = ItemGrade - ePLUSITEM_EFFECT_10, picks szCHXName[wIndex], sprintf 'm_%s'/'w_%s' by gender, Init(...) and AttachWeapon",
+  "no literal hit for PlusItemEffect was found in client + lunaref_utf8 (5147 files / 2525423033 B); the decompiled copies in Saved/scratch/original_render_audit carry the loader and consumer evidence"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal PlusItemEffect returned 0 hits; loader/consumer evidence is in the decompiled copies kept in Saved/scratch/original_render_audit"
+ },
+ "csv": "Assets/Data/PlusItemEffect.csv",
+ "csv_columns": [
+  "Name",
+  "ItemType",
+  "ChxName1",
+  "ChxName2",
+  "ChxName3",
+  "ChxName4",
+  "ChxName5",
+  "ChxName6",
+  "ChxName7",
+  "ChxName8",
+  "ChxName9",
+  "ChxName10",
+  "ChxName11",
+  "ChxName12",
+  "ChxName13",
+  "ChxName14",
+  "ChxName15",
+  "ChxName16",
+  "ChxName17",
+  "ChxName18",
+  "ChxName19",
+  "ChxName20"
+ ],
+ "csv_sha256": "98dbd0dbdd4b4d3a6f69b7b4e9f86960eb0aff8714c71db6ea00f55ab65487a2",
+ "distinct_names": 36,
+ "distinct_types": 6,
+ "fields": {
+  "ChxName1": {
+   "column": "record name token 1 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName10": {
+   "column": "record name token 10 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName11": {
+   "column": "record name token 11 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName12": {
+   "column": "record name token 12 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName13": {
+   "column": "record name token 13 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName14": {
+   "column": "record name token 14 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName15": {
+   "column": "record name token 15 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName16": {
+   "column": "record name token 16 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName17": {
+   "column": "record name token 17 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName18": {
+   "column": "record name token 18 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName19": {
+   "column": "record name token 19 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName2": {
+   "column": "record name token 2 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName20": {
+   "column": "record name token 20 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName3": {
+   "column": "record name token 3 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName4": {
+   "column": "record name token 4 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName5": {
+   "column": "record name token 5 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName6": {
+   "column": "record name token 6 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName7": {
+   "column": "record name token 7 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName8": {
+   "column": "record name token 8 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ChxName9": {
+   "column": "record name token 9 (file.GetString())",
+   "evidence": "measured",
+   "note": "one of 20 .chx name tokens per record (120 total: 60 m_*, 60 w_*; pairs +10 x3, +13 x3, +16 x4); stored verbatim; runtime meaning NOT interpreted"
+  },
+  "ItemType": {
+   "column": "record header token (file.GetWord())",
+   "evidence": "measured",
+   "note": "6 rows: 1..6 (one each); the loader adds rows keyed by wItemType (GameResourceManager.cpp:3970,3977); runtime semantics NOT interpreted"
+  }
+ },
+ "item_type_max": 6,
+ "item_type_min": 1,
+ "m_count": 60,
+ "name_count": 120,
+ "name_length_max": 14,
+ "name_length_min": 11,
+ "not_interpreted": [
+  "the runtime meaning of the .chx name tokens is not stated in the source; MAX_PLUSITEM_EFFECT_NUM is referenced at GameResourceManager.cpp:3972 but its definition was not found in the decompiled corpus; 20 names per record is inferred from the token layout 126 = 6 x (1 + 20) and the 6 distinct integer headers 1..6",
+  "AppearanceManager.cpp:2381-2418 SetPlusItemEffect (decompiled copy) calls GetPlusItemEffectInfo(GetWeaponEquipType()), computes wIndex = ItemGrade - ePLUSITEM_EFFECT_10, picks szCHXName[wIndex] and sprintf 'm_%s'/'w_%s' by gender; the runtime effect is NOT proven and the table is not consumed by gameplay",
+  "the .chx files referenced by the name tokens are not checked for existence; the .chx format is not interpreted",
+  "no literal hit for PlusItemEffect was found in client + lunaref_utf8 (5147 files / 2525423033 B)"
+ ],
+ "note": "PlusItemEffect.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (1742 B -> 1728 B, strict UTF-8): 72 CRLF lines (71 CRLF, no trailing newline, 6 blank lines), 126 whitespace-separated tokens = 6 records x 21 tokens (integer wItemType then 20 .chx names read with file.GetString()). Row name = decimal ItemType; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "blank_lines": 6,
+  "crlf_count": 71,
+  "decoded_bytes": 1728,
+  "decoded_sha256": "a91c588d5290b7bdf826c932cb779bd2efcbf4589320c8535e6c92b60daf2b9a",
+  "encoding": "utf-8",
+  "field_separator": "whitespace within CRLF lines",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "names_per_record": 20,
+  "records": 6,
+  "source": "Resource/Client/PlusItemEffect.bin",
+  "source_bytes": 1742,
+  "source_columns": 21,
+  "source_lines": 72,
+  "source_sha256": "26438a8fb2025ff1a833b737984ea3b0cb259a0261b52112f4bd4559d827ec12",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20150413,
+  "whitespace_tokens": 126
+ },
+ "row_name": "decimal ItemType",
+ "rows": 6,
+ "schema_version": 1,
+ "scope": "plus item effect rows from the fixed CN2025 client (LXJ-650)",
+ "source_columns": 21,
+ "source_format": {
+  "blank_lines": 6,
+  "crlf_count": 71,
+  "encoding": "utf-8",
+  "field_separator": "whitespace within CRLF lines",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "whitespace_tokens": 126
+ },
+ "source_lines": 72,
+ "w_count": 60
+}

@@ -1,0 +1,124 @@
+{
+ "anchor_row_names": [
+  "53001",
+  "53003",
+  "53226",
+  "57697"
+ ],
+ "anchor_rows": {
+  "53001": {
+   "ItemIndex": 53001,
+   "Kind": 0,
+   "row": "53001"
+  },
+  "53003": {
+   "ItemIndex": 53003,
+   "Kind": 1,
+   "row": "53003"
+  },
+  "53226": {
+   "ItemIndex": 53226,
+   "Kind": 0,
+   "row": "53226"
+  },
+  "57697": {
+   "ItemIndex": 57697,
+   "Kind": 1,
+   "row": "57697"
+  }
+ },
+ "asset_path": "/Game/Data/DT_AvatarItemException",
+ "columns": 3,
+ "consumer_evidence": [
+  "Saved/scratch/original_render_audit/AppearanceManager.cpp:136-175 LoadAvatarItemExcetionList opens Resource/Client/AvatarItemException.bin, reads dwItemIndex = file.GetDword() and Kind = file.GetDword(), skips an already-present dwItemIndex (SAFE_DELETE + continue) and Add(pAvatarItemExcetion, dwItemIndex)",
+  "Saved/scratch/original_render_audit/AppearanceManager.cpp:177-180 GetAvatarItemExcetion(WORD wItemIndex) returns the table row for wItemIndex",
+  "Saved/scratch/original_render_audit/AppearanceManager.cpp:652,690,763,1323 call GetAvatarItemExcetion(...) and read the returned AVATARITEM_EXCEPTION"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal AvatarItemException returned 0 hits; loader/consumer evidence is in the decompiled copies kept in Saved/scratch/original_render_audit"
+ },
+ "csv": "Assets/Data/AvatarItemException.csv",
+ "csv_columns": [
+  "Name",
+  "ItemIndex",
+  "Kind"
+ ],
+ "csv_sha256": "bdf0b68bec18ccf3760d2c1da74cdf7eab747ab0c2cfacb89aed7f99853a8518",
+ "distinct_items": 19,
+ "dropped_rows": [
+  {
+   "ItemIndex": 53226,
+   "Kind": 1,
+   "kept_kind": 0,
+   "reason": "client loader skips an existing dwItemIndex (AppearanceManager.cpp:164-168); first row wins",
+   "source_line": 20
+  }
+ ],
+ "effective_rows": 19,
+ "fields": {
+  "ItemIndex": {
+   "column": "source column 0 (file.GetDword(); table key)",
+   "evidence": "measured",
+   "note": "19 effective rows, 53001..57697; the source has 20 rows but id 53226 appears twice and the first row wins (dropped row recorded in dropped_rows); runtime meaning NOT interpreted"
+  },
+  "Kind": {
+   "column": "source column 1 (file.GetDword())",
+   "evidence": "measured",
+   "note": "effective rows: 0 x6, 1 x13; meaning NOT interpreted"
+  }
+ },
+ "item_index_max": 57697,
+ "item_index_min": 53001,
+ "kind_counts": {
+  "0": 6,
+  "1": 13
+ },
+ "not_interpreted": [
+  "the meaning of Kind (0 or 1) is not stated in the source; decompiled call sites (AppearanceManager.cpp:652,690,763,1323) call GetAvatarItemExcetion(wItemIndex) and read the returned AVATARITEM_EXCEPTION, but the runtime effect is NOT proven",
+  "source line 20 (53226, 1) is discarded by the client loader (AppearanceManager.cpp:164-168: an existing dwItemIndex is SAFE_DELETE'd and skipped), so the effective table keeps source line 9 (53226 -> 0); recorded in dropped_rows",
+  "no literal hit for AvatarItemException was found in client + lunaref_utf8 (5147 files / 2525423033 B)"
+ ],
+ "note": "AvatarItemException.bin is a CMHFile version_base 20040308 simple record (192 B -> 178 B, strict UTF-8): 20 CRLF lines (19 CRLF, no trailing newline) with 2 tab-separated decimal tokens per line (ItemIndex, Kind). The client loader keeps the first row per ItemIndex, so source line 20 (53226, 1) is dropped and the effective table has 19 rows (53226 -> 0 from source line 9). Row name = decimal ItemIndex; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 19,
+  "decoded_bytes": 178,
+  "decoded_sha256": "21c73b4c2b93ab848666b24584a45d26399f70fd5e565ca8c0420c39abffbc4f",
+  "dropped_rows": 1,
+  "effective_rows": 19,
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "first_row_wins": true,
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/AvatarItemException.bin",
+  "source_bytes": 192,
+  "source_columns": 2,
+  "source_lines": 20,
+  "source_rows": 20,
+  "source_sha256": "e0ac9d886e0d7c6553df8fc713be868f4511904745b65add3e3510e892009158",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal ItemIndex",
+ "rows": 19,
+ "schema_version": 1,
+ "scope": "avatar item exception rows from the fixed CN2025 client (LXJ-650)",
+ "source_columns": 2,
+ "source_format": {
+  "crlf_count": 19,
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 20,
+ "source_rows": 20
+}

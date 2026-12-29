@@ -156,6 +156,45 @@
   "schema_sha256": "b6431d7281739eef077573af191ad862dd043e9f810e7ba70f28d6c2d7001997",
   "source_columns": 26
  },
+ "avatar_item_exception": {
+  "asset_path": "/Game/Data/DT_AvatarItemException",
+  "columns": [
+   "Name",
+   "ItemIndex",
+   "Kind"
+  ],
+  "csv": "Assets/Data/AvatarItemException.csv",
+  "csv_sha256": "bdf0b68bec18ccf3760d2c1da74cdf7eab747ab0c2cfacb89aed7f99853a8518",
+  "dropped_rows": 1,
+  "note": "AvatarItemException.bin is a CMHFile version_base 20040308 simple record (192 B -> 178 B, strict UTF-8): 20 CRLF lines (19 CRLF, no trailing newline) with 2 tab-separated decimal tokens per line (ItemIndex, Kind). The client loader keeps the first row per ItemIndex, so source line 20 (53226, 1) is dropped and the effective table has 19 rows (53226 -> 0 from source line 9). Row name = decimal ItemIndex; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 19,
+   "decoded_bytes": 178,
+   "decoded_sha256": "21c73b4c2b93ab848666b24584a45d26399f70fd5e565ca8c0420c39abffbc4f",
+   "dropped_rows": 1,
+   "effective_rows": 19,
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "first_row_wins": true,
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/Client/AvatarItemException.bin",
+   "source_bytes": 192,
+   "source_columns": 2,
+   "source_lines": 20,
+   "source_rows": 20,
+   "source_sha256": "e0ac9d886e0d7c6553df8fc713be868f4511904745b65add3e3510e892009158",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 19,
+  "schema": "Assets/Data/avatar_item_exception_schema.json",
+  "schema_sha256": "d52680e345e278e27ebbe9a480cccc5959708c077542ff4b67d30335f40d28fa",
+  "source_rows": 20
+ },
  "char_make_lists": {
   "face_list_m": {
    "asset_path": "/Game/Data/DT_FaceListM",
@@ -1650,6 +1689,70 @@
   "schema": "Assets/Data/physique_hair_list_schema.json",
   "schema_sha256": "9486c303e29d62f1044bf6a4e1226553d4d1561ef858f2fb73a7ed32b7d882a0"
  },
+ "plus_item_effect": {
+  "asset_path": "/Game/Data/DT_PlusItemEffect",
+  "columns": [
+   "Name",
+   "ItemType",
+   "ChxName1",
+   "ChxName2",
+   "ChxName3",
+   "ChxName4",
+   "ChxName5",
+   "ChxName6",
+   "ChxName7",
+   "ChxName8",
+   "ChxName9",
+   "ChxName10",
+   "ChxName11",
+   "ChxName12",
+   "ChxName13",
+   "ChxName14",
+   "ChxName15",
+   "ChxName16",
+   "ChxName17",
+   "ChxName18",
+   "ChxName19",
+   "ChxName20"
+  ],
+  "csv": "Assets/Data/PlusItemEffect.csv",
+  "csv_sha256": "98dbd0dbdd4b4d3a6f69b7b4e9f86960eb0aff8714c71db6ea00f55ab65487a2",
+  "item_types": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "note": "PlusItemEffect.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (1742 B -> 1728 B, strict UTF-8): 72 CRLF lines (71 CRLF, no trailing newline, 6 blank lines), 126 whitespace-separated tokens = 6 records x 21 tokens (integer wItemType then 20 .chx names read with file.GetString()). Row name = decimal ItemType; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "blank_lines": 6,
+   "crlf_count": 71,
+   "decoded_bytes": 1728,
+   "decoded_sha256": "a91c588d5290b7bdf826c932cb779bd2efcbf4589320c8535e6c92b60daf2b9a",
+   "encoding": "utf-8",
+   "field_separator": "whitespace within CRLF lines",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "names_per_record": 20,
+   "records": 6,
+   "source": "Resource/Client/PlusItemEffect.bin",
+   "source_bytes": 1742,
+   "source_columns": 21,
+   "source_lines": 72,
+   "source_sha256": "26438a8fb2025ff1a833b737984ea3b0cb259a0261b52112f4bd4559d827ec12",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20150413,
+   "whitespace_tokens": 126
+  },
+  "rows": 6,
+  "schema": "Assets/Data/plus_item_effect_schema.json",
+  "schema_sha256": "c6b5b652cbcb3aa5c34a7ba3b9fddecccdb93ccc3a2ce3ab8ad53a530d8d3aa7"
+ },
  "preload": {
   "asset_path": "/Game/Data/DT_PreLoad",
   "columns": [
@@ -1733,7 +1836,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649) and titan break list rows (LXJ-649)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -2011,6 +2114,43 @@
   "schema_sha256": "8f3e0d495e4874a1e57384845ef790a6d488655ebeb77f6fd60a240fb9d0f0c5",
   "skill_id_max": 16005,
   "skill_id_min": 1
+ },
+ "smonster_list": {
+  "asset_path": "/Game/Data/DT_SMonsterList",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "LeadingValue",
+   "FileName"
+  ],
+  "csv": "Assets/Data/SMonsterList.csv",
+  "csv_sha256": "5d33d5cee74d36e50e733bfd50dfd300405f382e17e743082119d91325d6efea",
+  "declared_count": 2,
+  "note": "SMonsterList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, strict UTF-8): 3 CRLF lines (2 CRLF, no trailing newline): declared count '2' then 2 data lines of 2 tab-separated tokens (an integer read and discarded by the loader, then a file name). Row name = decimal 0-based EntryIndex; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 2,
+   "declared_count": 2,
+   "declared_count_matches_rows": true,
+   "decoded_bytes": 33,
+   "decoded_sha256": "48324c50a0e6a5c456068e4fe95d710fa39aec07fd6e0996a86404e736f04d3d",
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "header_lines": 1,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/SMonsterList.bin",
+   "source_bytes": 47,
+   "source_columns": 2,
+   "source_lines": 3,
+   "source_sha256": "3a5ba0dffd1d3a954f7bc1a794710bc5de85570ef844df8af57fd45b4789eb11",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 2,
+  "schema": "Assets/Data/smonster_list_schema.json",
+  "schema_sha256": "b83ada544639edb77a162e04cded4b0af9aea54e74596009902ec793aa981f5f"
  },
  "suryun_level_change": {
   "asset_path": "/Game/Data/DT_SuryunLevelChange",

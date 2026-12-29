@@ -1,0 +1,118 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "FileName": "sBoss001.bin",
+   "LeadingValue": 0,
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "FileName": "sBoss002.bin",
+   "LeadingValue": 1,
+   "row": "1"
+  }
+ },
+ "asset_path": "/Game/Data/DT_SMonsterList",
+ "columns": 4,
+ "consumer_evidence": [
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:1137-1158 LoadSMonsterList reads int num = file.GetInt(), then per line file.GetInt() (discarded) and LoadSMonsterInfo(i, file.GetString())",
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:1177-1370 LoadSMonsterInfo opens ./Resource/<fileName>, parses #-directives and adds the row keyed by MonsterKind at :1369 (idx unused in the body)",
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:1159-1162 GetMonsterListInfo(idx) returns m_SMonsterListTable.GetData(idx); :1164-1175 GetMonsterIndexForName compares Name and returns MonsterKind",
+  "Saved/scratch/original_render_audit/AppearanceManager.cpp:1689,1714,1804 call GAMERESRCMNGR->GetMonsterListInfo(mkind)",
+  "referenced Resource/sBoss001.bin and Resource/sBoss002.bin are absent from the fixed client corpus (probed); the literal SMonsterList label has no hit in client + lunaref_utf8 (5147 files / 2525423033 B), only the decompiled copies mention LoadSMonsterList"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal SMonsterList returned 0 hits; loader/consumer evidence is in the decompiled copies kept in Saved/scratch/original_render_audit"
+ },
+ "csv": "Assets/Data/SMonsterList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "LeadingValue",
+  "FileName"
+ ],
+ "csv_sha256": "5d33d5cee74d36e50e733bfd50dfd300405f382e17e743082119d91325d6efea",
+ "entry_index_max": 1,
+ "entry_index_min": 0,
+ "fields": {
+  "EntryIndex": {
+   "column": "0-based loop index i passed to LoadSMonsterInfo (also the row name)",
+   "evidence": "measured",
+   "note": "0..1 (2 rows); not a source column; runtime semantics NOT interpreted"
+  },
+  "FileName": {
+   "column": "source column 1 literal file name",
+   "evidence": "measured",
+   "note": "sBoss001.bin, sBoss002.bin; neither exists under Resource/ in the fixed client corpus; meaning NOT interpreted"
+  },
+  "LeadingValue": {
+   "column": "source column 0 literal (read then discarded by the loader)",
+   "evidence": "measured",
+   "note": "0, 1; GameResourceManager.cpp:1152 file.GetInt() result is not stored; meaning NOT interpreted"
+  }
+ },
+ "leading_max": 1,
+ "leading_min": 0,
+ "not_interpreted": [
+  "the declared count 2 equals the 2 data lines; the decompiled client loader (GameResourceManager.cpp:1137-1158) reads the count with file.GetInt(), then per line reads and discards an integer (file.GetInt()) and calls LoadSMonsterInfo(i, file.GetString()) with the 0-based loop index i",
+  "LoadSMonsterInfo (GameResourceManager.cpp:1177-1370) opens ./Resource/<FileName>, parses a directive file and adds the row keyed by its internal MonsterKind at :1369; the idx argument is not used in the decompiled body",
+  "the referenced files Resource/sBoss001.bin and Resource/sBoss002.bin are absent from the fixed client corpus (probed), so the runtime population of this table is NOT proven",
+  "the meaning of LeadingValue and FileName is NOT interpreted; consumer getters exist (GameResourceManager.cpp:1159-1162,1164-1175; AppearanceManager.cpp:1689,1714,1804) but the table is not consumed by gameplay",
+  "no literal hit for SMonsterList was found in client + lunaref_utf8 (5147 files / 2525423033 B)"
+ ],
+ "note": "SMonsterList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, strict UTF-8): 3 CRLF lines (2 CRLF, no trailing newline): declared count '2' then 2 data lines of 2 tab-separated tokens (an integer read and discarded by the loader, then a file name). Row name = decimal 0-based EntryIndex; the column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 2,
+  "declared_count": 2,
+  "declared_count_matches_rows": true,
+  "decoded_bytes": 33,
+  "decoded_sha256": "48324c50a0e6a5c456068e4fe95d710fa39aec07fd6e0996a86404e736f04d3d",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/SMonsterList.bin",
+  "source_bytes": 47,
+  "source_columns": 2,
+  "source_lines": 3,
+  "source_sha256": "3a5ba0dffd1d3a954f7bc1a794710bc5de85570ef844df8af57fd45b4789eb11",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "referenced_files": [
+  "Resource/sBoss001.bin",
+  "Resource/sBoss002.bin"
+ ],
+ "referenced_missing": [
+  "Resource/sBoss001.bin",
+  "Resource/sBoss002.bin"
+ ],
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 2,
+ "schema_version": 1,
+ "scope": "smonster list rows from the fixed CN2025 client (LXJ-650)",
+ "source_columns": 2,
+ "source_format": {
+  "crlf_count": 2,
+  "declared_count": 2,
+  "declared_count_matches_rows": true,
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 3
+}
