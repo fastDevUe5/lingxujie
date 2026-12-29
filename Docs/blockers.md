@@ -1,0 +1,82 @@
+# Blockers
+
+## BLK-001 `Docs/replica-manifest.json` 哈希不匹配（LXJ-671 只定位，不修）
+
+- 状态：**open**（本卡禁止修研究区文件，也禁止改 `Tools/` 的期望哈希；仅登记来源）。
+- 首次记录：2026-12-29，LXJ-671。
+- 位置：哈希期望写在本工程 `Tools/replica_map_convert.py` 的 `INPUTS["Docs/replica-manifest.json"]`；
+  实际被校验的文件是研究区 `C:\Users\tk\Desktop\moxiang-study\Docs\replica-manifest.json`
+  （`research_path()` 把工程侧相对路径拼到研究区根；本工程根目录没有这个文件）。
+
+### 观测值
+
+| 项 | SHA-256 |
+| --- | --- |
+| 期望值（本工程 `Tools/replica_map_convert.py`） | `96bfea439d824d8282a3c02e31589dc0c439aa708f0b9696b29b5131a39c6a4a` |
+| 研究区当前工作区文件（CRLF 字节） | `883c4cfb25d84f682a00ce32d8c25912931663c8c99d1d871a4d3646d6bf1e08` |
+| 研究区 HEAD 的 git blob（LF 字节） | `cee0baebfb79e3db142ce2414ed74fb6d88e6fc03b598c76a9164ce9bf4ff7af` |
+
+- 研究区 `core.autocrlf=true`；当前文件 81,603 字节、2,442 行全部是 CRLF、无 BOM。
+- 研究区 `git status --short` 干净（文件与 HEAD 内容一致，差异只来自 CRLF 检出归一化）。
+
+### 来源已确认：期望哈希锁定在 4AD，当前内容来自 4AF
+
+对研究区 manifest 全部历史版本的 git blob 分别计算 raw / LF / CRLF 三种字节的 SHA-256：
+
+| 研究区提交 | 时间 | 提交标题 | git blob (LF) | CRLF 字节 | 与期望/当前匹配 |
+| --- | --- | --- | --- | --- | --- |
+| `17779c263fdd38fba0bcec48ff9b8e1b92b49e60`（当前 HEAD） | 2026-12-29 22:08:39 +08:00 | research: recover 15042016 AES key from MoyoI runtime key table and decode all CMHFile payloads (block 4AF) | `cee0baeb…` | `883c4cfb…` | 匹配**当前**工作区（CRLF） |
+| `607c9f45a430bf5a3d1977b1f5daead6f8896802` | 2026-12-15 20:20:34 +08:00 | 研究区 4AD：解码 CMHFile/MOD/ANM/场景语义并推进 dispatch | `84a780fa…` | `96bfea43…` | 匹配**期望**哈希（CRLF） |
+
+- 没有任何一个历史版本在 raw/LF 形式下等于期望值；加 BOM 的 LF/CRLF 变体也不匹配。
+- 期望哈希是在本工程提交 `f3399f2ec9a1311513d61f4515142735289e9e8b`
+  （2026-12-15 23:34:48 +08:00，`feat(map): LXJ-465 17 fixed-payload data side - ledgers + 105 STM glTF buckets + terrain glTF`）
+  引入的，时间落在研究区 4AD（20:20）之后、4AF（12-29 22:08）之前。
+- 4AF 提交同时修改了研究区 `Docs/replica-manifest.json`（`git show --numstat`：47 insertions / 93 deletions）
+  以及 `Tools/build_replica_package.py`；即 manifest 内容确实随 4AF 更新，而不是单纯换行或拷贝损坏。
+- 结论：**这不是本工程侧文件损坏，也不是哈希算法/解析 bug**；本工程期望值仍固定在 4AD manifest 的
+  CRLF 工作区字节，而研究区在 4AF 更新了 manifest 内容。由于 `core.autocrlf=true`，当前工作区文件
+  的哈希又与 git blob（LF）不同，形成两个容易混淆的哈希。
+
+### 影响
+
+- 依赖该期望值的哈希门禁会失败/阻塞（例如 `Tools/replica_map_convert.py` 的输入校验）；
+  `py Tools/audit_data.py` 本轮报告 `Docs/replica-manifest.json` 期望 `96bfea…`、实际 `883c4cfb…`。
+- 本卡只跑只读采样，没有修改任何资产；研究区 `git status` 保持干净。
+
+### 未修原因与留给 owner 的决策
+
+- LXJ-671 明确要求“**不要在本卡修，只记录到 blockers.md**”。研究区是独立 git 仓库，本卡也禁止改。
+- 需要 owner 决定后续口径（不要直接盲改期望值）：
+  1. 审查研究区 4AF 对 manifest 的 47/93 行变更，确认可接受后，再把本工程
+     `Tools/replica_map_convert.py` 及同引用的转换/导入工具的期望值更新到新版本；
+  2. 或在两边统一换行策略（例如对工作区文件按 LF 归一后哈希），并同步更新期望值；
+  3. 另外，本工程 `Tools/replica_texture_import.py:62`、`Tools/replica_wav_import.py:93`、
+     `Tools/replica_model_gltf.py:89`、`Tools/next_task.py:31` 也引用该 manifest 或同一约定；
+     修复时应一起检查，避免只改一处。
+
+### 可复现命令与期望
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Saved\scratch\trace_replica_manifest.py
+py Saved\scratch\trace_manifest_eol.py
+```
+
+关键期望输出：
+
+```text
+expected       : 96bfea43…39c6a4a
+current_sha256 : 883c4cfb…f1e08
+revision 607c9f4…: raw=84a780fa… lf=84a780fa… crlf=96bfea43… expected_match=['crlf'] current_match=[]
+revision 17779c2…: raw=cee0baeb… lf=cee0baeb… crlf=883c4cfb… expected_match=[] current_match=['crlf']
+worktree_crlf_lines=2442 lf_lines=0 has_bom=False
+research core.autocrlf='true'
+worktree==CRLF(HEAD_blob)=True
+```
+
+- 两个脚本均只读（不写文件）：`trace_replica_manifest.py` SHA-256
+  `5afe5eb9d7e2c7e4a5b4134f0240ac6cc70132cd933298413eb004c1ad24316b`，
+  `trace_manifest_eol.py` SHA-256
+  `53f739f7ea5bfe6370ea8de1671837d9632e51a77ad98743206a558f33ad5d64`。
+- 脚本与证据摘录位于 `Saved/scratch/`（工程约定不入库）；本文件登记结论与复现路径。
