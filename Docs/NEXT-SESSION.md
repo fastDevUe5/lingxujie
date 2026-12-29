@@ -21744,7 +21744,14 @@ READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 - 研究区 `git status --short` 干净，`core.autocrlf=true`；HEAD `17779c263fdd38fba0bcec48ff9b8e1b92b49e60`（4AF，2026-12-29T22:08:39+08，"research: recover 15042016 AES key from MoyoI runtime key table and decode all CMHFile payloads (block 4AF)"）的 manifest blob（LF）`cee0…`；工作区 81,603B/2,442 行全 CRLF、无 BOM，`sha256(CRLF(HEAD_blob)) == 883c4cfb…`。
 - 历史修订逐版计算 LF/CRLF 后：**expected `96bf…` = 4AD 提交 `607c9f45a430…`（2026-12-15T20:20:34+08）manifest blob 的 CRLF 形式**（LF 为 `84a780fa…`）；4AF 同时改了 manifest（+47/-93 行）；没有任何历史版本的 LF/CRLF/BOM 变体匹配当前 `883c…`。结论：**不匹配来自上游研究区 manifest 在 4AF 更新，叠加 Windows CRLF 哈希口径**，不是本地文件损坏或哈希算法错误。
 - `py Tools\replica_map_convert.py --verify-inputs` 实测 EXIT=1：`HASH MISMATCH: Docs/replica-manifest.json expected 96bf… got 883c…`、`INPUT_HASH_MISMATCH: 1 / INPUTS: FAIL`。已在 `Docs/blockers.md` 登记 BLK-001；**本卡不修**，待 owner 定：更新期望值/账本，或统一 EOL。3 个引用点：`Tools/replica_texture_import.py:62`、`Tools/replica_wav_import.py:93`、`Tools/replica_model_gltf.py:89`。
-- 其他 gate：`bash Tools/log_scan.sh`、`bash Tools/audit_tooling.sh`、`py Tools/audit_data.py`、`py Tools/harvest_skill.py --check`、`py Tools/retro.py check`、`py Tools/preflight.py` 见收尾复跑行（本次 handoff 后复核）。
+
+### 收尾门禁（handoff 后实际复跑；工作树 clean）
+
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（EXIT=0）。
+- `bash Tools/audit_tooling.sh` → `RESULT: clean`（EXIT=0）。
+- `py Tools/preflight.py` → `PREFLIGHT: ready`（EXIT=0）。
+- `py Tools/audit_data.py` → `inputs: 10/11 match`、`skill doc : matches FIXED_PAYLOAD_17`，并报既存 `PROBLEM: 1 input file hashes differ from the ledger`（EXIT=1；BLK-001，非本卡引入）。
+- `py Tools/harvest_skill.py --check` → `class register is up to date`（EXIT=0）；`py Tools/retro.py check` → `RESULT: OK`（EXIT=0）。
 
 ### 下一步（只读候选；不自动执行）
 
