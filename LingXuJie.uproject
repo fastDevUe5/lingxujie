@@ -1,4 +1,4 @@
-﻿{
+{
 	"FileVersion": 3,
 	"EngineAssociation": "E5B7C1D2-4A3F-4C88-9D67-1B2A3C4D5E6F",
 	"Category": "Game",
@@ -6,6 +6,14 @@
 	"Modules": [
 		{
 			"Name": "LingXuJie",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [
+				"Engine"
+			]
+		},
+		{
+			"Name": "LXJNewClient",
 			"Type": "Runtime",
 			"LoadingPhase": "Default",
 			"AdditionalDependencies": [

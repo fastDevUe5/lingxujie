@@ -9,5 +9,6 @@ public class LingXuJieTarget : TargetRules
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 		ExtraModuleNames.Add("LingXuJie");
+		ExtraModuleNames.Add("LXJNewClient");
 	}
 }

@@ -114,17 +114,20 @@ Saved/NewClient/…             # 本地清单/导入日志（不入库）
 | 里程碑 | 内容 | 验收（本轮可做与否） |
 | --- | --- | --- |
 | **M0 设计冻结** | 本三份文档 + 任务卡 + handoff | 本轮：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；**不编译/不运行** |
-| **M1 新管线落地** | 新模块骨架、DataAsset 类、UMG/HUD 类、占位原创资产与 manifest | 编译成功（`BuildAll.ps1 -SkipLevel` 或 live_compile）；`git` 提交；**不启动游戏**；静态检查脚本（后续实装）：manifest 一致、无旧命名空间引用、无旧格式文件 |
+| **M1 新管线落地** | 新模块骨架、DataAsset 类、UMG/HUD 类、占位原创资产与 manifest | **进行中**：LXJ-692 已做新模块 `LXJNewClient`、`UNXJPlayerData`/`UNXJTargetData`、`Tools/newclient/validate_sources.py`、初始 manifest（编译通过、未启动游戏）；UMG/HUD 类与占位资产导入在后续卡；静态检查脚本：见下（`validate_sources.py` 已实装，命名空间审计后续实装） |
 | **M2 场景与内容导入** | `L_NewClient_Arena`、关卡重建脚本、导入器 | 静态：重建/导入脚本幂等、manifest 审计通过、Shipping 内容清单无 `/Game/Replica`；**不启动 PIE**（本轮不许可） |
 | **M3 运行时闭环验证（待放行）** | ◯ 移动、◯ 攻击、◯ 击败 + 计数 + 重生、◯ HUD 正确、◯ Shipping 真启动 | **必须先获 owner 明确放行**；届时用独立证据（日志/截图/导出记录）验收；本轮 `not_started` |
 | **M4 原创美术替换** | 占位 → 原创美术/音频；许可登记齐全 | 清单中全部 `replaced`；发行门禁通过；无占位外未登记素材 |
 
-**M2 静态检查（后续实装，当前 `not_started`）**：
+**静态检查（M1 已实装 `validate_sources.py`；M2 审计脚本后续实装）**：
 
 ```powershell
-# 以下命令当前不存在，实装时新增；本轮未验证
-py Tools/audit_newclient_manifest.py        # 期望：每资产有 ID/源/哈希/许可；缺项 exit 1
-py Tools/audit_newclient_namespace.py       # 期望：Source/NewClient 与 Content/NewClient 零引用旧命名空间与旧格式
+# 已实装（LXJ-692），期望输出：
+py Tools/newclient/validate_sources.py        # 期望：NEWCLIENT SOURCES: PASS (0 assets)
+py Tools/newclient/validate_sources.py --self-test  # 期望：NEWCLIENT SELF-TEST: PASS (positive 1 + negative 7/7)
+# 以下命令当前不存在，M2 实装时新增；本轮未验证
+py Tools/newclient/audit_manifest.py          # 期望：每资产有 ID/源/哈希/许可；缺项 exit 1
+py Tools/newclient/audit_namespace.py         # 期望：Source/NewClient 与 Content/NewClient 零引用旧命名空间与旧格式
 ```
 
 **M3 验收口径（待放行后写）**：一次运行给出 `run_id`、被测对象（新客户端）、启动方式、资产清单哈希、输入脚本、证据路径；通过判据 = 循环可重复（目标被击败 → 计数 +1 → 目标重生）且玩家 HP 可被目标/环境验证（若目标不反击则只验证玩家攻击侧）。**不把复刻侧结果说成原作语义。**
