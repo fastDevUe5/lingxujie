@@ -22412,3 +22412,36 @@ py Tools/preflight.py
 - 工作树在本节合入与 `current.json` 重写后应干净；若 `git status` 有改动先查来源（如 `Saved/` 不入库，属于正常）。
 
 Open objectives（用户原任务，m00001）：完成 LXJNewClient 最小可玩客户端完整复刻原型完整闭环（本地存档保存/读取玩家状态与计数；可重复新资产管线且源校验、manifest、导入、占位资产全部通过门禁；每项有可复现命令、报告、任务卡、current.json、NEXT-SESSION.md），全部完成后调用 `update_goal complete`。本卡交付后由收尾动作完成 goal。
+
+## 738. LXJ-693 补充：实机窗口演示通过，手动存档键改 G/L（2026-12-30）
+
+### 做到哪
+
+- 本次是 LXJ-693 完成后的 owner 请求（m01374「你演示给我看看」）收尾：用 CUA 操作实际 `-game` 窗口完成一轮演示，并修复演示中暴露的手动存档快捷键冲突。工作提交 `c566052e`（基础交付 `71fa579f`，任务卡引用提交 `3dc42693`）；`current.json` 由本次交接重写为 LXJ-693 `done`。
+- **实机演示结果**：窗口启动后 HUD 显示 `HP 120/120`、`Target HP 72/72`、`Defeats 0 Deaths 0`、`Status: NEW GAME (slot NXJ_Prototype_Save)`、操作行；`W` 接近目标，`Space` 三次使目标 `72→48→24→0`，HUD 显示 `Target: respawning...`、`Defeats 1`、自动存档 `Status: SAVED`，日志 `TARGET defeated respawn=2.0s`，约 2s 后目标回到 `72/72` 并继续反击；后退后按 `L` 恢复存档点（`Status: LOADED`、HP/位置/计数恢复）；手动 `G` 保存 HP 120/120 后受伤到 HP 88/120，再按 `L` 恢复 HP 120/120 与存档位置；最后 `R` 回到 `Status: RESET`、HP 120/120、Defeats 0 Deaths 0、目标 72/72、出生点。截图本地留存在 `Saved/AgentScratch/newclient_demo/`：`00_saved_with_G.png`、`01_new_game.png`、`02_before_load_hp64.png`、`03_defeat_respawning.png`、`04_loaded.png`、`05_reset.png`（Saved 不入库）。
+- **发现并修复**：Development `-game` 下 `F5` 在保存成功（HUD 显示 SAVED）的同时切换了 UE ShaderComplexity 调试视图（棋盘格/绿色画面、底栏 `MaxShaderComplexityCount=2000`），`F3` 可回 Lit。将手动存档/读取从 F5/F9 改为 **G/L**：`Tools/newclient/gen_placeholders.py` 的 `INPUT_MAPPING` 改 `F5→G`、`F9→L`；重生成 `Assets/NewClient/manifest.json` 与 `SourceArt/NewClient/Input/IMC_NXJ_Default.json`；重跑全量导入更新 `/Game/NewClient/Input/IMC_NXJ_Default`；`Source/LXJNewClient/NXJHUDWidget.cpp` 操作提示改为 `G Save | L Load`；同步 `Tools/newclient/run_play.sh` 注释、`Tools/newclient/README.md`、报告、任务卡。新增 retro L180（enforced）：手动存档键避开 UE 调试视图快捷键。
+- 门禁细节：`run_play.sh` 的 `-game` 进程会执行 `Content/Python/init_unreal.py` 的编辑器注册钩子，游戏日志自带 `ToolsetDefinition`/`AgentSkill`/`PythonTestRunner` 缺失与 editor-data-storage 警告（非改键引入，不在本卡范围，未改该文件；尝试写 Content 被 DSH 策略拒绝后放弃）。按流程重跑 `bash Tools/build_all.sh --skip-level` 刷新门禁最新日志后 `py Tools/preflight.py` 为 ready；此事记在报告 §4.7。
+
+### 怎么验证的
+
+- 资产管线：`bash Tools/newclient/run_asset_pipeline.sh` → `NEWCLIENT PIPELINE: PASS`（22/22 导入；原件/占位门禁仍标明 NOT release art）。
+- 编译与 headless：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`、`build exit code: 0`；`bash Tools/newclient/run_selftest.sh` → `SELFTEST RESULT: PASS`。
+- 实机窗口（CUA 后台键鼠输入、只读截图 + 日志对账）：`W` 前进；`Space×3` → `ATTACK hit damage=24` 三次、目标 72→48→24→0、`COUNT defeats=1`、`TARGET defeated respawn=2.0s`；约 2s 后目标 `hp=72`；`G` → `SAVE`/`Status: SAVED`；后退到 HP 88/120 后 `L` → `Status: LOADED`、HP 120/120、位置回存档点；`R` → `Status: RESET`、HP/计数/目标全复位且存档删除；`G/L/R` 全程保持 Lit，无调试视图切换。另验证旧 `F5` 冲突的复现与 `F3` 恢复。
+- 收尾：`py Tools/retro.py check` → `lessons: 180 (enforced=60, documented=120, debt=0)`、`RESULT: OK`；`py Tools/preflight.py` → 五类问题均 0、`PREFLIGHT: ready`。
+- 覆盖：编译、22 条资产管线、headless 自动闭环、窗口基础屏显与 WASD/攻击/击败/重生/G/L/R。**盲区**：HUD 像素/布局/字体只目视、无自动断言；手感/帧率/分辨率/长时稳定性未测；未 Shipping 打包与启动器验证；22 条仍为原创占位、非发行美术；旧 `LingXuJie` 关卡未回归。本次 `-game` 窗口由用户关闭（job exit 0），当前无本任务持有的编辑器/游戏进程。
+
+### 下一步
+
+- 本卡已完成；不要自动开新卡或做发布动作。可选后续由 owner 决定：
+  1. 正式原创/可商用美术与音频替换 22 条占位（需 owner 给出或授权来源，更新 manifest 的 origin/license/replace_status/proof，改用正式内容审计）。
+  2. Shipping 打包/启动器验证：按 AGENTS 0d 先 `check_package_freshness.py`，关 GUI 编辑器后 `Tools/Package.ps1 -Config Shipping`；需 owner 明确许可。窗口 `-game` 基础闭环已验证，但不等同打包验证。
+  3. 可选补 HUD 字体/布局与性能验收、独立 `audit_content.sh` 内容闭包审计、编辑器 `init_unreal.py` 在 `-game` 下的注册日志清理（另卡）。
+
+### 给下一会话的提醒
+
+- 入口顺序按 `AGENTS.md`：`Docs/workflow/current.json` → 本卡 `Docs/tasks/LXJ-693-new-client-playable.md` → 本节（第 738 节）/ 报告 `Docs/reports/LXJ-693-new-client-playable.md`；`current.json` 由 handoff 写为 `done`、`next_task` 为空、候选见 `next_candidates`。
+- 试玩命令 `bash Tools/newclient/run_play.sh`；操作是 `W/A/S/D` 移动、鼠标左键或空格攻击、**G 保存、L 读取、R 重置**。不要在窗口里用 F5/F9 手动存档（F5 会开 UE 调试视图，F3 只恢复显示）。
+- 证据截图在 `Saved/AgentScratch/newclient_demo/`（不入库）；报告与任务卡已写可复现命令与期望输出。
+- 读中文文档/JSON 用 read 工具，不用 PowerShell `Get-Content`（会按 ANSI 乱码）。工作区在指针提交后应干净（Saved 忽略）。
+
+Open objectives：无未完成项；LXJ-693 总目标已 complete，用户本次演示请求已由 c566052e + 本节收尾。
