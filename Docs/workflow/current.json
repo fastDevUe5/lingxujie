@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
+  "status": "in_progress",
   "phase": "data_tables: 57 authoritative tables wired; LXJ-652 done (UserCommandList 3 rows)",
   "last_completed": {
     "id": "LXJ-652",
@@ -11,7 +11,11 @@
     "summary": "LXJ-652：接入第 57 张权威表 Resource/Client/UserCommandList.bin（3 行，ActionNumber 1..3 + UserAction 门派狩猎/门派资料/队伍资料，GBK）→ DT_UserCommandList；工具管线 + C++ 只读层 LXJUserCommandLists + 2 条测试（125/125）；消费方证据记入报告（GameResourceManager.cpp:975-1002 LoadUserCommendList）；列语义 not_interpreted，未接玩法。",
     "verified": "py Tools/authoritative_tables.py --check PASS (user_command_list_rows=3)；uepy 57/57 PASS incl. DT_UserCommandList 3；build_all.sh --skip-level Result: Succeeded（11:37:46 一次通过）；run_tests completed=125 failed=0（2 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-653",
+    "file": "Docs/tasks/LXJ-653-five-small-tables.md",
+    "objective": "把五张极小已解码表 BRTList_N / WeatherEffect / IllusionMaterial / PyogukListInfo / hideitemlock 接入只读数据层（第 58–62 张），工具 + C++ + 10 条测试 + 导入验证。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
