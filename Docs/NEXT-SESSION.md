@@ -21793,3 +21793,46 @@ py Saved\scratch\lxj672_verify.py
 **覆盖与边界**：H5 权重/绑定只验证 4 个样本、5 个 physique mesh（90 条顶点记录、144 条骨记录），全量扫描未逐条验权重/strip；H7 plane 分支在全量中无样本，`12 + 100×plane_count` 完全未实测；10 个样本 mesh 尾块均为 vertex_normals，`none` 尾块未单独统计（⚠️ 未测量）；`.mod` 内部语义（physique_alloc、骨变换、材质字段）和渲染结果未验证。`Docs/blockers.md` 已追加本节：**BLK-001 保持不变（open，未修）**，本卡无新阻塞，plane 无样本记录为覆盖缺口而不是阻塞。
 
 **下一步**：本卡到此停止，**不进入 `.anm`、不做提取或批量解包、不修 BLK-001**。可选后续（需 owner 另开卡）：对 `.anm` 做只读采样；或对全量 `.mod` 做独立复核（尤其权重/绑定和 `none` 尾块计数）；BLK-001 需要 owner 决定更新期望哈希或统一换行口径。
+
+## 717. LXJ-673 完成：.mod v1/physique 覆盖加厚（H1–H6 verified；唯一版本差异 v1 骨 stride=32）
+
+**做到哪**：LXJ-673 完成 `.mod` 的 `version=1` 与 `physique>0` 覆盖加厚（只读）；未提取、未写盘解包、未改研究区、未修 BLK-001，未进入 `.anm`。
+
+- 全量只读重扫 17,752 条 PAK 索引中的 5,107 个 `.mod`：可读 5,107/5,107、扫描错误 0；version=1 2,680 / version=2 2,427；`physique>0` 的 `.mod` 1,876 个（全量 physique mesh 3,281）；研究对象 175,492、材质 24,817、顶点 2,253,434、面 2,409,344、physique 顶点记录 1,137,164、骨记录 1,052,323，与研究区 4AD 声明逐项一致（`RESEARCH_CLAIMS_MATCH: True`）；plane 分支全量仍为 0。
+- 预注册冻结选样（未因验证结果替换）：
+  - `version=1`：**12 个文件**（11 个新样本 + 按卡规则回退复用 `Character.pak#2776:jansang.mod`；层 ④ camera/camera_target、层 ⑧ bone-only 无新候选，记录在 JSON 的 `version1_notes`）。其中 3 个含 physique mesh、2 个含 light。
+  - `physique>0`：**15 个文件**（v1 7 + v2 8；层选 10 + 分位补 5），**28 个 physique mesh**，满足 ≥10 要求。
+  - 去重联合：**25 个文件**（v1 17 + v2 8），1,725 个对象（1,172 mesh + 553 非 mesh：bone 547、light 6），45,875 顶点、46,671 面、29 个 physique mesh（含 physique 文件 16 个）；`jansang.mod` 为空对象文件，`l833_lod1.mod` 只出现在 v1 类别但含 physique mesh。
+- 独立解析器（不 import 研究区解析器，载荷只进内存）验证结果：**H1 verified（25/25 文件）、H2 verified（25/25，1,725 帧精确到 EOF）、H3 verified（24/24 个含 mesh 文件、1,172/1,172 mesh）、H4 verified（8/8 个 v1 含 physique 文件、8 个 v1 mesh、4,531 条骨记录）、H5 verified（16/16 个含 physique 文件、29 mesh、17,443 条顶点 strip、18,043 条骨记录）、H6 verified（18/18 个含非 mesh 文件、553 个对象）**；`hypothesis_only` 0、`blocked` 0；联合 `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- 版本布局差异：**唯一实测差异是 H4 预注册的骨记录 stride：v1=32 / v2=44**；按 44 读 v1 会每条多 12 字节，8 个 v1 文件共多 **54,372 字节**并越过声明帧尾。材质块（marker `0x00F00000` / size 1444 / 块长 1452）、对象 base（扣除 child indices 后 324）、mesh header 48、mesh 尾块种类与判定字段（样本中 `{none, vertex_normals}`；`mesh_flag` 低 nibble 为 0）在样本中未见版本差异；`unexpected={}`、`downgraded_hypotheses=[]`。没有出现与 v2 不同而需要标 `hypothesis_only` 的字段。
+- 只读证据：扫描与验证两个脚本只写 `Saved/scratch/` 下元数据 JSON；未写任何载荷文件、未调用解包/提取、未运行原作 exe/dll；研究区 `git status --short` 为空。样本冻结前后未改选样规则。
+
+**怎么验证的**：
+
+```powershell
+py Saved\scratch\lxj673_scan_select.py
+# PAK_INDEX: entries=17752 mods=5107 payload_bytes=274669124
+# SCAN: readable=5107/5107 errors=0
+# VERSIONS: version1=2680 version2=2427
+# PHYSIQUE_POSITIVE_MODS: 1876
+# RESEARCH_CLAIMS_MATCH: True
+# SELECTED version1: files=12 fresh=11 ...
+# SELECTED physique: files=15 physique_meshes=28 fresh=15 ...
+# SELECTED union_unique: 25
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\lxj673_verify.py
+# SAMPLES: union=25 blocked=0
+# CATEGORY version1: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=12 physique_meshes=3 blocked=0
+# CATEGORY physique: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=15 physique_meshes=28 blocked=0
+# GLOBAL: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=25 blocked=0
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\lxj673_exercise_counts.py
+# H1 exercised 25 pass 25 / H2 25/25 / H3 24/24 / H4 8/8 / H5 16/16 / H6 18/18
+# mesh_files 24 / nonmesh_files 18 / physique_files 16 / physique_mesh_total 29
+```
+
+三个脚本均退出码 0；元数据在 `Saved/scratch/lxj673_samples.json`、`Saved/scratch/lxj673_verify_result.json`（不入库）。提交：报告与 blockers `3696f749`、卡 `0a6f6b3d`（建卡 `66da9de8`，基线 `1dd6d77a`）；完整报告 `Docs/recon/mod-format-coverage-2.md`。
+
+**覆盖与边界**：H5 权重/绑定只在 29 个 physique mesh（16 个文件）上验证，不是全量 3,281 个 physique mesh 的逐条验证；`physique_alloc`、骨变换、材质字段与渲染语义未验证。本卡联合样本的非 mesh 对象只有 bone/light，**没有 camera/camera_target**（其 4/4 尾长只有历史 LXJ-672 样本覆盖）；v1 的 camera/camera_target 与 bone-only 层没有新候选。plane 分支在全量 27,630 个 mesh 中仍为 0 样本，未猜测其布局。`Docs/blockers.md` 已追加 LXJ-673：**BLK-001 仍 open（未修）**，本卡无新阻塞；plane 无样本、camera/camera_target 未出现、H5 样本层是覆盖缺口，不是 `blocked`。
+
+**下一步**：本卡到此停止，**不进入 `.anm`、未提取/未写盘解包、不修 BLK-001**。可选后续（需另开卡）：对 `.anm` 做只读采样；或对全量 `.mod` 做逐条 H5 权重/绑定复核；BLK-001 仍待 owner 决定期望哈希/EOL 口径。`Docs/recon/mod-format-coverage-2.md` 与 `Docs/NEXT-SESSION.md` 第 717 节为本卡完整证据。
