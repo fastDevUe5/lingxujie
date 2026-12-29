@@ -2490,5 +2490,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L179",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "新增 C++ 单测后只跑 Live Coding，run_tests 的 commandlet 仍加载磁盘旧 DLL",
+    "evidence": "LXJ-666: live_compile.ps1 -> Live coding succeeded 但 module mtime 没变; build_all.sh --skip-level 在编辑器开着时 LINK LNK1104（占用 UnrealEditor-LingXuJie.dll）; py Tools/editor_restart.py --action close 后重跑 build_all.sh --skip-level -> Result: Succeeded, module 20:44:25; run_tests.sh -> completed=171 failed=0 含新测试 LingXuJie.Combat.Formula",
+    "rule": "凡是要跑 run_tests.sh / commandlet，先用 UBT 更新磁盘 DLL：Live Coding 只补编辑器进程内存；新增或修改测试时按硬约束 2b 顺序 py Tools/editor_restart.py --action close -> build_all.sh --skip-level -> run_tests.sh -> EditorGuard restart -> SetupLayout -> reset_view",
+    "check": "bash Tools/build_all.sh --skip-level -> Result: Succeeded 且 module 时间晚于测试源文件; bash Tools/run_tests.sh -> completed=<新总数> failed=0",
+    "repro": "powershell -ExecutionPolicy Bypass -File Tools/live_compile.ps1 -> Live coding succeeded 且 module mtime 不变",
+    "second_check": "Saved/Logs/tests.log 的 Test Started/Completed 行是否出现新增测试名（与 module mtime 不同证据路径）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]

@@ -1,8 +1,9 @@
-﻿#include "LXJProjectile.h"
+#include "LXJProjectile.h"
 
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "LXJCombatFormula.h"
 #include "LXJHealthComponent.h"
 #include "LXJMonster.h"
 #include "Materials/MaterialInterface.h"
@@ -104,8 +105,19 @@ void ALXJProjectile::HandleHit(UPrimitiveComponent* HitComponent, AActor* OtherA
 		if (!TargetHealth->IsDead())
 		{
 			bConsumed = true;
-			TargetHealth->ApplyDamage(Damage, SourceActor);
-			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] Qi bolt hit %s for %.0f"), *GetNameSafe(OtherActor), Damage);
+			// LXJ-666: the bolt's payload is a physical hit from the caster (Attack = rolled damage);
+			// target Avoid/Defense come from the player side just like the melee swing.
+			const FLXJCombatAttacker Attacker = LXJCombatFormula::MakeAttacker(SourceActor, Damage);
+			const FLXJCombatTarget Defender = LXJCombatFormula::MakeTarget(OtherActor);
+			const FLXJCombatResult Resolved = LXJCombatFormula::ResolvePhysicalHit(
+				Attacker, Defender, 0.f, /*AddType*/ 1, LXJCombatFormula::RollDice());
+			if (!Resolved.bDodge)
+			{
+				TargetHealth->ApplyDamage(static_cast<float>(Resolved.RealDamage), SourceActor);
+			}
+			UE_LOG(LogTemp, Log, TEXT("[LingXuJie] Qi bolt hit %s for %d dmg (dodge=%d block=%d crit=%d)"),
+				*GetNameSafe(OtherActor), Resolved.RealDamage,
+				Resolved.bDodge ? 1 : 0, Resolved.bBlock ? 1 : 0, Resolved.bCritical ? 1 : 0);
 		}
 	}
 

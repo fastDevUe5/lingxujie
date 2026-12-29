@@ -1,5 +1,6 @@
 #include "LXJCombatComponent.h"
 
+#include "LXJCombatFormula.h"
 #include "LXJHealthComponent.h"
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
@@ -150,9 +151,18 @@ int32 ULXJCombatComponent::SweepDamage(float Range, float Radius, float Damage)
 			continue;
 		}
 
-		OtherHealth->ApplyDamage(Damage, Owner);
+		// LXJ-666: every landed swing goes through the reference physical-hit resolution
+		// (hit/dodge, defense, level penalty, block/crit, final min 1). A dodged target still counts
+		// as "already hit" so the same sweep does not roll it again.
+		const FLXJCombatResult Resolved = LXJCombatFormula::ResolvePhysicalHit(
+			LXJCombatFormula::MakeAttacker(Owner, Damage), LXJCombatFormula::MakeTarget(Other),
+			0.f, /*AddType*/ 1, LXJCombatFormula::RollDice());
 		AlreadyHit.Add(Other);
-		++Damaged;
+		if (!Resolved.bDodge)
+		{
+			OtherHealth->ApplyDamage(static_cast<float>(Resolved.RealDamage), Owner);
+			++Damaged;
+		}
 	}
 
 	UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] sweep owner=%s start=%s end=%s hits=%d"),
@@ -186,9 +196,16 @@ int32 ULXJCombatComponent::OverlapDamage(float Radius, float Damage)
 
 		if (ULXJHealthComponent* Health = Other->FindComponentByClass<ULXJHealthComponent>())
 		{
-			Health->ApplyDamage(Damage, Owner);
+			// LXJ-666: same physical-hit resolution as the sweep (see SweepDamage).
+			const FLXJCombatResult Resolved = LXJCombatFormula::ResolvePhysicalHit(
+				LXJCombatFormula::MakeAttacker(Owner, Damage), LXJCombatFormula::MakeTarget(Other),
+				0.f, /*AddType*/ 1, LXJCombatFormula::RollDice());
 			Damaged.Add(Other);
-			++Hits;
+			if (!Resolved.bDodge)
+			{
+				Health->ApplyDamage(static_cast<float>(Resolved.RealDamage), Owner);
+				++Hits;
+			}
 		}
 	}
 	return Hits;

@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "LXJCombatFormula.h"
 #include "LXJHealthComponent.h"
 #include "LXJItems.h"
 #include "LXJMonsters.h"
@@ -358,7 +359,19 @@ void ALXJMonster::PerformAttack(AActor* Target)
 
 	if (ULXJHealthComponent* TargetHealth = Target->FindComponentByClass<ULXJHealthComponent>())
 	{
-		TargetHealth->ApplyDamage(RollAttackDamage(), this);
+		// LXJ-666: the melee swing goes through the reference physical-hit resolution (Attack = rolled
+		// AttackPhysicalMin..Max; target Avoid/Defense = player GetAvoid/GetPhysicDefense).
+		const FLXJCombatAttacker Attacker = LXJCombatFormula::MakeAttacker(this, RollAttackDamage());
+		const FLXJCombatTarget Defender = LXJCombatFormula::MakeTarget(Target);
+		const FLXJCombatResult Resolved = LXJCombatFormula::ResolvePhysicalHit(
+			Attacker, Defender, 0.f, /*AddType*/ 1, LXJCombatFormula::RollDice());
+		UE_LOG(LogTemp, Verbose, TEXT("[LingXuJie] %s hits %s dmg=%d dodge=%d block=%d crit=%d"),
+			*GetNameSafe(this), *GetNameSafe(Target), Resolved.RealDamage,
+			Resolved.bDodge ? 1 : 0, Resolved.bBlock ? 1 : 0, Resolved.bCritical ? 1 : 0);
+		if (!Resolved.bDodge)
+		{
+			TargetHealth->ApplyDamage(static_cast<float>(Resolved.RealDamage), this);
+		}
 	}
 }
 

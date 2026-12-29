@@ -1,6 +1,6 @@
 # 任务卡：LXJ-666（gameplay_integration）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`gameplay_integration`；基线提交：`0eeaa60f`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -73,4 +73,8 @@ py Tools/audit_data.py
 
 ## 结果（≤5 行）
 
-- 待填写。
+- 新增 `LXJCombatFormula.h/.cpp`（`ResolvePhysicalHit` 转写参考 `AttackManager.cpp:159-437`）并接入 `LXJCombatComponent::SweepDamage`/`OverlapDamage`、`LXJMonster::PerformAttack`、`LXJProjectile::HandleHit`；新增测试 `LingXuJie.Combat.Formula`（分支全覆）。
+- 验证：`bash Tools/run_tests.sh` → `completed=171 failed=0, ALL TESTS PASSED`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；其余门禁 clean/up to date。
+- 如实披露：4 个调用点 `AddType=1`（参考调用方 `mAddType` 来源未查明，本原型 AddDamage/Strength/Weapon=0 → 倍率 1.0）；玩家 Accuracy/Avoid/CriticalRate/Block/Shield/Vitality 取 0；当前 Lv8-10 怪 def 89-125 使裸手/桃木每击 1、玄铁剑 69/53/36（平衡另开卡）。
+- 未跑 PIE、未重烤 Shipping（`check_package_freshness.py` → `PACKAGE STALE` 16.0 min）。
+- 完整证据见 `Docs/reports/LXJ-666-combat-formula.md`；`Docs/NEXT-SESSION.md` 第 708 节。
