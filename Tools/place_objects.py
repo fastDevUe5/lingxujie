@@ -47,6 +47,7 @@ TEXTURE_ASSET_DIR = "/Game/Moxiang/Props/Textures"
 # decoded to PNG here first. Saved is not in git; the PNGs are a cache that can be regenerated.
 CONVERTED_DIR = "C:/Users/tk/Desktop/lingxujie/Saved/converted_textures"
 IMPORT_MARKER = "C:/Users/tk/Desktop/lingxujie/Saved/object_import.json"
+OBJECT_LEDGER = "C:/Users/tk/Desktop/lingxujie/Saved/ReplicaMap/17/map_objects.jsonl"
 
 # Interchange import is heavy (a 64-chunk tree compiles 64 primitives), so a level rebuild only
 # converts a few new models and leaves the rest for the next rebuild.
@@ -949,18 +950,49 @@ def _set_mesh_slot_material(mesh, index, material):
     return True
 
 
+def _ledger_rows():
+    """Map 17's object rows from the frozen ledger (research tables/ is gone, LXJ-547).
+
+    Same rows and order as the old map_objects.csv (see Tools/build_fx.py table_rows):
+    model = source_name, x/y/z = translation_3, scale_* = scale_3, rot_x..rot_w = rotation_4.
+    The CSV carried the raw four numbers, which _object_rotation reads as the client-basis
+    quaternion; that is what produced the accepted 307-actor scene (yaw 180 / 95.4 / 90.58).
+    """
+    rows = []
+    with open(OBJECT_LEDGER, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            item = json.loads(line)
+            x, y, z = item["translation_3"]
+            sx, sy, sz = item["scale_3"]
+            rot = item["rotation_4"]
+            rows.append({
+                "map_id": "17",
+                "model": str(item["source_name"]),
+                "x": x, "y": y, "z": z,
+                "scale_x": sx, "scale_y": sy, "scale_z": sz,
+                "rot_x": rot[0], "rot_y": rot[1], "rot_z": rot[2], "rot_w": rot[3],
+            })
+    log("[LingXuJie] object table from %s (%d rows)" % (OBJECT_LEDGER, len(rows)))
+    return rows
+
+
 def place_all():
     path = os.path.join(STUDY, "tables", "map_objects.csv")
-    if not os.path.exists(path):
+    if os.path.exists(path):
+        rows = []
+        with open(path, encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                if row.get("map_id") != "17":
+                    continue
+                rows.append(row)
+    elif os.path.exists(OBJECT_LEDGER):
+        rows = _ledger_rows()
+    else:
         log("no object table")
         return 0
-
-    rows = []
-    with open(path, encoding="utf-8-sig") as handle:
-        for row in csv.DictReader(handle):
-            if row.get("map_id") != "17":
-                continue
-            rows.append(row)
 
     global imports_left
     imports_left = MAX_IMPORTS_PER_RUN

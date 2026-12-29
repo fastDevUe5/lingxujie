@@ -32,10 +32,26 @@ public:
 	/**
 	 * The display name of this monster (LXJ-609).  MonsterId binds the monster to its client
 	 * MonsterList row in /Game/Data/DT_Monster; when MonsterId is 0 or the row/table is missing the
-	 * prototype placeholder name "MONSTER" is returned.  The prototype numbers (health, damage,
-	 * experience, drops) stay prototype values: MonsterList does not expose them yet.
+	 * prototype placeholder name "MONSTER" is returned.
 	 */
 	FString GetMonsterDisplayName() const;
+
+	/**
+	 * LXJ-659: apply the bound DT_Monster row's authoritative stats (Life -> MaxHealth, resetting the
+	 * current health; AttackPhysicalMin/Max -> the per-attack damage roll).  Called from BeginPlay.
+	 * MonsterId == 0, an unknown id or a missing table leaves the prototype numbers untouched.
+	 */
+	void ApplyAuthoritativeStats();
+
+	/** True once a DT_Monster row supplied the stats (see ApplyAuthoritativeStats). */
+	bool HasAuthoritativeStats() const { return bBoundToMonsterRow; }
+
+	/** Attack damage range actually used (authoritative range when bound, else prototype AttackDamage). */
+	float GetAttackDamageMin() const { return bAttackFromTable ? BoundAttackDamageMin : AttackDamage; }
+	float GetAttackDamageMax() const { return bAttackFromTable ? BoundAttackDamageMax : AttackDamage; }
+
+	/** One attack's damage: a fresh roll inside [GetAttackDamageMin(), GetAttackDamageMax()]. */
+	float RollAttackDamage() const;
 
 	/** Client MonsterList id (row name in /Game/Data/DT_Monster); 0 = prototype monster, unbound. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "LingXuJie|Monster")
@@ -128,4 +144,10 @@ private:
 
 	bool bAggro = false;
 	FTimerHandle RespawnTimer;
+
+	/** LXJ-659: authoritative values applied from DT_Monster (see ApplyAuthoritativeStats). */
+	bool bBoundToMonsterRow = false;
+	bool bAttackFromTable = false;
+	float BoundAttackDamageMin = 0.f;
+	float BoundAttackDamageMax = 0.f;
 };

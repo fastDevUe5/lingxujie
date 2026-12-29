@@ -296,7 +296,7 @@ def light_specs():
     """
     path = os.path.join(STUDY, "tables", "world_lights.csv")
     if not os.path.exists(path):
-        return []
+        return _frozen_light_specs()
     import csv
 
     specs = []
@@ -315,6 +315,64 @@ def light_specs():
                 continue
             specs.append((position[0], position[1], position[2], colour, radius, intensity))
     return specs
+
+
+def _frozen_light_specs():
+    """Map 17's light list from the project's frozen ledger (research tables/ is gone, LXJ-547).
+
+    Saved/ReplicaMap/17/lights.jsonl is decoded from the same 17.map GX_LIGHT records the old
+    world_lights.csv exported (Tools/replica_map_convert.py): position (x, above-ground, z),
+    argb colour, radius, intensity.  Returned in the same tuple shape as the CSV branch.
+    """
+    path = os.path.join(ROOT, "Saved", "ReplicaMap", "17", "lights.jsonl")
+    if not os.path.exists(path):
+        return []
+    specs = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                item = json.loads(line)
+                position = [float(value) for value in item["position"]]
+                colour = int(item["argb"]) & 0xFFFFFF
+                radius = float(item["radius"])
+                intensity = float(item.get("intensity", 1000.0))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if len(position) != 3:
+                continue
+            specs.append((position[0], position[1], position[2], colour, radius, intensity))
+    log("[LingXuJie] light list from %s (%d lights)" % (path, len(specs)))
+    return specs
+
+
+def _heightfield_from_hfl(csv_error):
+    """Parse the fixed 17.hfl height grid when the old terrain CSV is gone (research rebuilt 2026-12-10).
+
+    Fields: 513x513 float32 heights at offset 112 (Tools/replica_map_convert.py parse_hfl).
+    Row = z / 100, column = x / 100 in the client basis, as the docstring above records;
+    checked against the frozen object ledger's Y (137 rows, median |error| 1.16 cm).  [] on failure.
+    """
+    binary = os.path.join(STUDY, "extracted", "Map", "17.hfl")
+    try:
+        tools_dir = os.path.dirname(os.path.abspath(__file__))
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import replica_map_convert
+        with open(binary, "rb") as handle:
+            hfl = replica_map_convert.parse_hfl(handle.read())
+        samples_x = int(hfl["yf_num_x"])
+        samples_z = int(hfl["yf_num_z"])
+        heights = hfl["heights"]
+        if len(heights) != samples_x * samples_z:
+            raise ValueError("height sample count mismatch")
+        log("[LingXuJie] heightfield from %s (%dx%d)" % (binary, samples_x, samples_z))
+        return [list(heights[row * samples_x:(row + 1) * samples_x]) for row in range(samples_z)]
+    except Exception as error:  # noqa: BLE001
+        log("[LingXuJie] heightfield unreadable: %s / %s" % (csv_error, error))
+        return []
 
 
 _HEIGHTFIELD = None
@@ -346,8 +404,7 @@ def terrain_height(x, z):
                 _HEIGHTFIELD = [[float(v) for v in line.split(",")]
                                 for line in handle.read().splitlines() if line.strip()]
         except Exception as error:  # noqa: BLE001
-            log("[LingXuJie] heightfield unreadable: %s" % error)
-            _HEIGHTFIELD = []
+            _HEIGHTFIELD = _heightfield_from_hfl(error)
     if not _HEIGHTFIELD:
         return 0.0
     row = int(round(z / 100.0))

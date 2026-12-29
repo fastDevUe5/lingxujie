@@ -73,6 +73,51 @@ FString ALXJMonster::GetMonsterDisplayName() const
 	return TEXT("MONSTER");
 }
 
+// LXJ-659: bind the prototype monster to its authoritative MonsterList row.
+// Consumer evidence: CGameResourceManager::GetMonsterStats (reference client GameResourceManager.cpp
+// lines 1861-1876) fills monster_stats from the MonsterList row: attack min/max, defense, resist and
+// attack-1 rate.  This prototype wires the life pool and the physical attack range only; defense,
+// experience, movement and skills stay out until their server-side formula is known.
+void ALXJMonster::ApplyAuthoritativeStats()
+{
+	bBoundToMonsterRow = false;
+	bAttackFromTable = false;
+	if (MonsterId == 0)
+	{
+		return;
+	}
+
+	const FLXJMonsterDef* Def = LXJMonsters::FindMonster(MonsterId);
+	if (!Def)
+	{
+		return;
+	}
+
+	if (Health)
+	{
+		Health->MaxHealth = FMath::Max(1.f, static_cast<float>(Def->Life));
+		Health->ResetHealth();
+	}
+
+	const int32 MinAttack = FMath::Max(0, Def->AttackPhysicalMin);
+	const int32 MaxAttack = FMath::Max(0, Def->AttackPhysicalMax);
+	if (MaxAttack > 0)
+	{
+		BoundAttackDamageMin = static_cast<float>(MinAttack);
+		BoundAttackDamageMax = static_cast<float>(FMath::Max(MinAttack, MaxAttack));
+		bAttackFromTable = true;
+	}
+
+	bBoundToMonsterRow = true;
+}
+
+float ALXJMonster::RollAttackDamage() const
+{
+	const float MinDamage = GetAttackDamageMin();
+	const float MaxDamage = GetAttackDamageMax();
+	return FMath::FRandRange(MinDamage, FMath::Max(MinDamage, MaxDamage));
+}
+
 void ALXJMonster::BeginPlay()
 {
 	Super::BeginPlay();
@@ -86,6 +131,8 @@ void ALXJMonster::BeginPlay()
 		HeadMesh->SetMaterial(0, HeadMaterial);
 	}
 
+	ApplyAuthoritativeStats();
+
 	HomeLocation = GetActorLocation();
 	PickPatrolTarget();
 	LootStream.Initialize(FMath::Rand());
@@ -95,8 +142,9 @@ void ALXJMonster::BeginPlay()
 
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s spawned at %s (hp %.0f)"),
 		*GetNameSafe(this), *HomeLocation.ToCompactString(), Health->GetMaxHealth());
-	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] Monster %s id=%d name=%s"),
-		*GetNameSafe(this), MonsterId, *GetMonsterDisplayName());
+	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] Monster %s id=%d name=%s bound=%d hp=%.0f atk=%.0f..%.0f"),
+		*GetNameSafe(this), MonsterId, *GetMonsterDisplayName(), HasAuthoritativeStats() ? 1 : 0,
+		Health->GetMaxHealth(), GetAttackDamageMin(), GetAttackDamageMax());
 }
 
 AActor* ALXJMonster::FindTarget() const
@@ -310,7 +358,7 @@ void ALXJMonster::PerformAttack(AActor* Target)
 
 	if (ULXJHealthComponent* TargetHealth = Target->FindComponentByClass<ULXJHealthComponent>())
 	{
-		TargetHealth->ApplyDamage(AttackDamage, this);
+		TargetHealth->ApplyDamage(RollAttackDamage(), this);
 	}
 }
 

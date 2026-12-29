@@ -60,6 +60,6 @@ void ALXJEvilCultivator::PerformAttack(AActor* Target)
 		return;
 	}
 
-	Bolt->InitProjectile(this, Direction, AttackDamage);
+	Bolt->InitProjectile(this, Direction, RollAttackDamage());
 	UE_LOG(LogTemp, Log, TEXT("[LingXuJie] %s casts qi bolt at %s"), *GetNameSafe(this), *GetNameSafe(Target));
 }

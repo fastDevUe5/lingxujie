@@ -403,18 +403,25 @@ def build_training_dummies():
 
 
 def build_monsters():
-    """M0.3 step 2: 2 spirit beasts (melee chargers) + 2 evil cultivators (ranged kiters)."""
+    """M0.3 step 2: 2 spirit beasts (melee chargers) + 2 evil cultivators (ranged kiters).
+
+    LXJ-659: each spawn carries a client MonsterList id (row name of /Game/Data/DT_Monster).  The
+    prototype class only supplies the look and the AI; at BeginPlay ALXJMonster::ApplyAuthoritativeStats
+    takes Life and AttackPhysicalMin/Max from that row.  Picked by level/role: 12 毒蜘蛛 Lv9
+    (HP 254, atk 52-62) and 9 捣蛋鬼 Lv8 (HP 214, atk 49-59) for the melee chargers, 14 投石捣蛋鬼 Lv10
+    (HP 300, atk 54-65) for the ranged casters.  monster_id 0 would keep the old prototype numbers.
+    """
     # z = 170 sits on the terrace (top at 80 + capsule half height), z = 100 is on the ground.
     spawns = (
-        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_0", (900.0, 300.0, 170.0), 200.0),
-        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_1", (-900.0, 100.0, 170.0), 20.0),
-        ("/Script/LingXuJie.LXJEvilCultivator", "EvilCultivator_0", (0.0, 1100.0, 170.0), 180.0),
-        ("/Script/LingXuJie.LXJEvilCultivator", "EvilCultivator_1", (1500.0, 1500.0, 100.0), 220.0),
+        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_0", (900.0, 300.0, 170.0), 200.0, 12),
+        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_1", (-900.0, 100.0, 170.0), 20.0, 12),
+        ("/Script/LingXuJie.LXJEvilCultivator", "EvilCultivator_0", (0.0, 1100.0, 170.0), 180.0, 14),
+        ("/Script/LingXuJie.LXJEvilCultivator", "EvilCultivator_1", (1500.0, 1500.0, 100.0), 220.0, 14),
         # Village zone: spirit beasts wander the paddies (ground level, z = 100).
-        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_Village_0", (1150.0, -4300.0, 100.0), 160.0),
-        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_Village_1", (-1150.0, -4650.0, 100.0), 20.0),
+        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_Village_0", (1150.0, -4300.0, 100.0), 160.0, 9),
+        ("/Script/LingXuJie.LXJSpiritBeast", "SpiritBeast_Village_1", (-1150.0, -4650.0, 100.0), 20.0, 9),
     )
-    for class_path, label, (x, y, z), yaw in spawns:
+    for class_path, label, (x, y, z), yaw, monster_id in spawns:
         monster_class = unreal.load_class(None, class_path)
         if monster_class is None:
             log("skip monster %s: %s not found" % (label, class_path))
@@ -426,7 +433,9 @@ def build_monsters():
             if "Village" in label:
                 # Village beasts should guard the fields, not invade the spawn point.
                 safe_set(actor, "aggro_radius", 700.0)
-            log("Spawned monster %s at (%.0f, %.0f, %.0f)" % (label, x, y, z))
+            # LXJ-659: binds the DT_Monster row for health and attack range (see docstring).
+            safe_set(actor, "monster_id", monster_id)
+            log("Spawned monster %s at (%.0f, %.0f, %.0f) monster_id=%d" % (label, x, y, z, monster_id))
 
 
 SPAWN_ACCENT_LIGHTS = False   # gate lamps + qi-ring glow: gone with the blockout

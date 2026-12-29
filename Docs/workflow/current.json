@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 75 authoritative tables wired; Shipping re-cooked and packaged client verified (PACKAGE FRESH + INTEGRITY ok + VerifyPackage screenshot non-black, exit 0); 35 blocked tables stay blocked.",
+  "status": "in_progress",
+  "phase": "gameplay_integration: LXJ-659 binding DT_Monster Life + AttackPhysicalMin/Max into ALXJMonster; 6 prototype spawns get monster_id; 75 tables wired, 35 blocked.",
   "last_completed": {
     "id": "LXJ-658",
     "file": "Docs/tasks/LXJ-658-shipping-reverify.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-658：重烤 Shipping 并真启动打包客户端复验最新只读数据层（75 张表，含 LXJ-657 DT_Monster 67 列）：Package.ps1 exit 0、FULL COOK 2167 包成功无错误行、check_package_freshness -> PACKAGE FRESH (28.7 min) + INTEGRITY ok、VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 exit 0 + screenshot True (Pkg_Run.png 1296x759) + alive_after_sequence=True；编辑器重启并恢复布局与默认视角 L_Character。未改 Source/Content/Config/Tools/Assets。偏差：Shipping 不落日志文件，VerifyPackage 报 no packaged log found，日志错误行未验证。",
     "verified": "py Tools/check_package_freshness.py（开工前）-> PACKAGE STALE（2026-12-28 13:27 vs 16:37）；py Tools/editor_restart.py --action close --reason 'LXJ-658 re-cook Shipping (75 tables incl. LXJ-657 DT_Monster 67 cols)'（记录）-> Tools/Package.ps1 -Config Shipping -> exit 0、LingXuJie-Win64-Shipping.exe 165.1 MB；Saved/Logs/package_cook.log FULL COOK 2167 packages、BUILD SUCCESSFUL、ExitCode=0、0 Error lines；check_package_freshness.py -> PACKAGE FRESH (by 28.7 min)、INTEGRITY ok；EditorGuard.ps1 -Action restart（MCP 8000 listening 17:06:34）-> SetupLayout layout applied；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=14124、screenshot True（Saved/Screenshots/Pkg_Run.png 1296x759 2102014 B）、alive_after_sequence=True、exit code 0、DONE、WARNING: no packaged log found；Status.ps1 -> editor pid 12720 running、MCP listening、level L_Character、camera 8950,-6200,3900 yaw 0 pitch -2 default view yes、windows none、git dirty 0。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-659",
+    "file": "Docs/tasks/LXJ-659-monster-authoritative-stats.md",
+    "objective": "把 DT_Monster 的 Life 与 AttackPhysicalMin/Max 接到 ALXJMonster：BeginPlay 应用权威数值、PerformAttack 按区间随机伤害；build_level.py 给 6 个 spawn 写 monster_id；未绑定/未知 id 保持原型数值。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-658 完成：重烤 Shipping 并真启动打包客户端复验（PACKAGE FRESH 28.7 min、INTEGRITY ok、2167 包 FULL COOK、VerifyPackage exit 0 + 截图非黑 + 存活）。偏差：Shipping 不落日志，日志错误行未验证。下一步候选：gameplay_integration（另开卡先立证据）、data_tables（35 张 blocked 不猜密钥）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-659（in_progress）：把 DT_Monster 的 Life 与 AttackPhysicalMin/Max 接到 ALXJMonster（BeginPlay ApplyAuthoritativeStats，PerformAttack RollAttackDamage），build_level.py 给 6 个 spawn 写 monster_id；未绑定/未知 id 保持原型；防御/经验/速度/技能不接。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }

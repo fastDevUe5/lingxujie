@@ -27,6 +27,7 @@ is a separate job. They are left exactly as they are.
 """
 
 import csv
+import json
 import os
 
 import unreal
@@ -660,9 +661,29 @@ def build_smoke_material(name="M_SmokeCard", opacity=None, emissive=None):
 # ------------------------------------------------------------------------------------------------
 
 def table_rows():
+    """fire.chr / titan_smoke.chr rows of map 17.
+
+    LXJ-547: the research area was rebuilt and no longer ships tables/map_objects.csv.  The project's
+    frozen ledger Saved/ReplicaMap/17/map_objects.jsonl holds the same rows (same order and
+    source_name, checked by replica_map_objects.py --verify-inputs); use it when the old CSV is absent.
+    Fields are exposed as the old CSV's x / y / z (client basis): ledger translation_3 = (x, y, z).
+    """
     path = os.path.join(STUDY, "tables", "map_objects.csv")
-    with open(path, encoding="utf-8-sig") as handle:
-        rows = [r for r in csv.DictReader(handle) if r.get("map_id") == "17"]
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8-sig") as handle:
+            rows = [r for r in csv.DictReader(handle) if r.get("map_id") == "17"]
+    else:
+        ledger = os.path.join(PROJECT, "Saved", "ReplicaMap", "17", "map_objects.jsonl")
+        rows = []
+        with open(ledger, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line:
+                    continue
+                item = json.loads(line)
+                x, y, z = item["translation_3"]
+                rows.append({"model": str(item.get("source_name", "")),
+                             "x": x, "y": y, "z": z})
     return ([r for r in rows if r["model"].lower() == "fire.chr"],
             [r for r in rows if r["model"].lower() == "titan_smoke.chr"])
 
