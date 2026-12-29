@@ -74,7 +74,7 @@ py Saved\scratch\lxj678_scan.py
 
 ## 结果（≤5 行）
 
-- 提交：工作提交待填；验收：`py Saved\scratch\lxj678_scan.py` exit 0，`H1_VERDICT: verified`、`H2_VERDICT: hypothesis_only`、`H3_VERDICT: verified`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- 提交：工作/报告提交 `73e9c831`；验收：`py Saved\scratch\lxj678_scan.py` exit 0，`H1_VERDICT: verified`、`H2_VERDICT: hypothesis_only`、`H3_VERDICT: verified`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
 - H1：4,053/4,053 文件、236,993 块、marker_bad=0、size_mismatch=0、trailing=0；第二路径研究区解析器 `CROSSCHECK_RESULT: PASS`。
 - H2：预注册 `first=0`/`key_step=1` 常量被 86 文件证伪（first=1 共 64、first=0xFFFFFFFF 共 1；key_step=2/3/5 共 21）；u32 `[first,last]` 比较仅 `Pet.pak#23 p_tigerbaby_07.anm` 有 3,496 条越界（帧值 0..74，first=0xFFFFFFFF），其余 4,052 文件越界 0；哨兵语义未查明。
 - H3：8 个 0 关键帧文件（含 `Effect.pak#473 fog_test2.anm`）全部通过 H1；只清点，不解释原因，留待 LXJ-679。
