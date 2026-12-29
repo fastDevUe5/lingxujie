@@ -21957,3 +21957,20 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 ### 下一步
 
 - 本卡 `done`。`current.json.status=done`、`next_task=null`，候选保持：research_recon（BLK-002 外部反汇编/运行时、BLK-001 owner 口径、`.anm` 不自动进入）、gameplay_integration（待上游复核）、data_tables（ItemList/35 blocked 表）、verification（下次改 Source/Content/Config 后查打包新鲜度）。等待 owner 选下一张卡，不自动进入 `.anm`。
+
+## 721. LXJ-677 完成：.anm 只读结构采样 H1–H3 verified（5 样本；48 个未解析引用）
+
+- 目标：只对 `.anm` 做只读结构采样；5 个冻结样本（320 B ~ 8,799,776 B，q0/q25/q50/q75/q100，覆盖 CHX 已引用/未引用）；不写盘解包、不提取、不碰 `BLK-001`/`BLK-002`。
+- 全量基线：索引 17,752 条；`.anm` 4,053 条、payload 448,418,500 B、min 320 B、max 8,799,776 B、同名 basename 21 组；全量 1,207 个 `.chx` 解析（错误 0、模型 1,416）得到 22,020 个 `.anm` token、3,722 个 distinct basename、3,674 个可解析、48 个缺失；`.anm` 被引用 3,693 条、未引用 360 条；独立 regex 复核集合相同。
+- 冻结样本：`Effect.pak#473 fog_test2.anm`(320 B, referenced)、`monster.pak#247 l807_07.anm`(25,120 B, unreferenced)、`monster.pak#444 l424_02.anm`(48,416 B, referenced)、`NPC.pak#155 n042_01.anm`(99,488 B, referenced)、`Character.pak#4067 nature_light_01.anm`(8,799,776 B, unreferenced)。
+- 判定：**H1 verified**（外层 160 B 头 + `0xF000` 块链；5/5、576 块、marker_bad=0、size_mismatch=0、trailing=0，精确 EOF）；**H2 verified**（5/5 头部常量 version=1/ticks=160/first=0/speed=30/step=1；pos/rot/scale/animated 关键帧共 318,255 条，`+4` int32 帧索引全部在 `[first,last]` 内、out_of_range=0；`fog_test2` 0 条关键帧）；**H3 verified**（上面的 CHX→ANM basename 映射；missing=48>0；5/5 样本引用状态一致；21 组同名 basename 与 48 缺失均如实保留，不解释来源）。
+- 样本头部摘要：header 名称偏移 32 均为 `Unnamed M`（5/5 不等于文件名 stem）；前 5 块名分别为 `Sphere01`、`Bone03/Bone02/...`、`Bone13/Bone12/...`、`Bone10/Bone09/...`、`effect_star_sky_flow_384/...`；`last_frame` 为 79/20/30/75/397；由 `(last-first)/speed` 推导的 duration_s 为 2.633333/0.666667/1.0/2.5/13.233333（仅推导，不是运行时证明）。
+- 产物：`Docs/recon/anm-structure-sampling.md`（5 个首 128 B hexdump、u32[0..31]、H1–H3 预测/观察/判定、48 个缺失名、盲区、复现命令）；脚本 `Saved/scratch/lxj677_discovery.py`、`Saved/scratch/lxj677_verify.py`；元数据 `Saved/scratch/lxj677_verify_result.json`、`lxj677_samples.md`；报告 hexdump 已逐字节与载荷前 128 B 核对（`HEX_REPORT_MATCH: True`）。
+- 只读证据：`py Saved\scratch\lxj677_verify.py` → exit 0；`SAMPLES: 5`、`H1_VERDICT: verified`、`H2_VERDICT: verified`、`H3_VERDICT: verified`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；未写盘解包、未运行游戏/编辑器、未改研究区（`git -C C:\Users\tk\Desktop\moxiang-study status --short` 为空）；未改 `Docs/blockers.md`。
+- 提交：报告/工作 `e8a3cbf6`；任务卡提交（done）。交接由 `handoff.py` 写入本节。
+
+### 盲区与下一步
+
+- 盲区：H1/H2/H3 都只是**静态结构层**，不证明运行时播放、时长/FPS、骨骼/蒙皮或加载语义；H1 只证明块边界与大小链；`rot/pos/scale/animated` 字段命名来自尺寸约定，未由消费端确认；只验证 5 个样本，不外推到 4,053 个 `.anm` 全部语义；`fog_test2` 无关键帧数据；H3 只证明 basename 引用字符串关系，48 个缺失引用原因未查明。
+- 下一步候选（不自动开工，等 owner 另开卡）：① 全量 `.anm` 头部/块链一致性扫描，或块名/对象数与 `.chx` motion 列表的静态配对；② 48 个缺失 `.anm` 引用来源查证；③ 运行时/反汇编语义确认。`BLK-001`（manifest 期望值/EOL 口径）仍待 owner 决定；`BLK-002`（零权重条带运行时语义）仍 open；不进入提取。
+- 复现：`py Saved\scratch\lxj677_verify.py`；`git -C C:\Users\tk\Desktop\moxiang-study status --short`（期望无输出）。

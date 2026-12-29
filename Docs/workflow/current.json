@@ -2,28 +2,24 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "original_client_recon: LXJ-677 in_progress - .anm read-only structure sampling (5 size/reference-diverse samples from 4,053 .anm; first-128-byte hexdump + u32; preregistered H1-H3; no extraction, no blockers edits)",
+  "status": "done",
+  "phase": "original_client_recon: LXJ-677 done - .anm read-only structure sampling of 5 frozen samples (320 B..8,799,776 B, q0/q25/q50/q75/q100, CHX referenced/unreferenced): H1/H2/H3 verified (576 blocks, 318,255 key records out_of_range=0, 1,207 CHX / 22,020 tokens / 3,722 distinct / 3,674 resolved / 48 missing; .anm index 4,053 files); no payload binary written, research untouched, BLK-001/002 untouched, runtime semantics not proven; .anm not extracted",
   "last_completed": {
-    "id": "LXJ-676",
-    "file": "Docs/tasks/LXJ-676-camera-full-instance-coverage.md",
-    "commit": "fc03d1ee",
-    "summary": "只读闭合 LXJ-674 的 camera/camera_target 覆盖盲区：以 LXJ-674 全量 5,107 .mod 扫描输出中的 camera_files/camera_target_files 为总体（各 8 行/8 实例），实际是同一组 8 个 v2 文件、每文件 1 个 camera + 1 个 camera_target，共 16 个实例；不抽样。用工程内独立解析器（Saved/scratch/lxj673_verify.py，不 import 研究区解析器）在内存中复核每个文件的 record/name/载荷 SHA-256 与冻结元数据，逐字段 0 处不符。H1–H3、H6 在 8/8 文件 verified；H5 在含 physique 的 w285/n002/l402 三个文件通过、其余 not_exercised；H4 因全部文件为 v2 而 not_exercised（无 v1 camera 样本）。H7 逐一验证 16/16 个 camera/camera_target 对象：child_count=0、base=324、tail=4、declared=328、frame_ok/tail4_ok 全 True、frame_issues=0，blocked=0，camera 与 camera_target 两个类别均 verified。新增覆盖 5 个文件（w285、w_face07、w_mandoo、w_wb、l402）；LXJ-674 冻结的 login_bgall/w_face08/n002 仍在总体内。尾部原始观察（不解释语义）：8 个 camera_target 尾部均 00000000；8 个 camera 尾部 u32 等于 index+1。只写有界元数据 JSON，READ_ONLY_PAYLOAD_FILES_WRITTEN=0；未改研究区（git status 为空）、未改期望哈希/容差、未进入 .anm。",
-    "verified": "py Saved\\scratch\\lxj676_camera_full_coverage.py -> exit 0; CAMERA_ROWS: 8 CAMERA_INSTANCES: 8; CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8; FILES: union=8 blocked=0; H_RULES: H1=verified H2=verified H3=verified H4=not_exercised H5=verified H6=verified; H7: camera_objects=8 camera_target_objects=8 tail_bytes_expected=4 frame_issues=0; CAMERA_FULL_VERDICT: verified; CAMERA_TARGET_FULL_VERDICT: verified; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0; VERIFY_JSON: Saved/scratch/lxj676_camera_coverage_result.json (42443 bytes). 研究区 git -C C:\\Users\\tk\\Desktop\\moxiang-study status --short 为空；研究区未被修改。"
-  },
-  "next_task": {
     "id": "LXJ-677",
     "file": "Docs/tasks/LXJ-677-anm-structure-sampling.md",
-    "objective": "只读采样 5 个不同大小/CHX 引用关系的 .anm，验证 H1 160B 头+0xF000 块链、H2 帧时间字段与关键帧范围、H3 CHX 引用表与样本引用关系；写报告并交接第 721 节后停止。"
+    "commit": "e8a3cbf6",
+    "summary": "只读完成 LXJ-677：5 个冻结 .anm 样本首 128B hexdump + u32 观察 + 独立结构解析。H1 verified：5/5 文件的 160B 外头、0xF000 块链、152B 块头、块大小与精确 EOF 全部成立（576 块，marker_bad=0，size_mismatch=0，trailing=0）。H2 verified：5/5 头部 version=1/ticks=160/first=0/speed=30/step=1；pos/rot/scale/animated 关键帧共 318,255 条，+4 int32 帧索引全部在 [first,last]，out_of_range=0（fog_test2 0 条，单独注明）。H3 verified：全量 1,207 个 .chx 解析得到 22,020 个 .anm token、3,722 distinct basename、3,674 可解析、48 缺失；正则复核集合相同；.anm 中被引用 3,693、未引用 360；5/5 样本引用状态一致；同名 basename 21 组。仅静态结构层，未证明运行时语义；未写盘解包、未改研究区、未改 BLK-001/002，未进入提取。报告 Docs/recon/anm-structure-sampling.md；任务卡已完成。",
+    "verified": "py Saved\\scratch\\lxj677_verify.py -> exit 0：INDEX: entries=17752 anm_files=4053 payload_bytes=448418500；CHX_AUTH: files=1207 errors=0 models=1416 token_total=22020 distinct=3722 resolved=3674 missing=48；CHX_REGEX same_set=True；ANM_REF: referenced_files=3693 unreferenced_files=360；H1_VERDICT/H2_VERDICT/H3_VERDICT: verified；H1_DETAIL: files=5 ok=5 blocks=576 marker_bad=0 size_mismatch=0 trailing=0；H2_DETAIL: files=5 ok=5 header_ok=5 frames_total=318255 out_of_range=0；H3_DETAIL: missing_tokens=48 sample_flags_match=5/5 token_sets_equal=True；SAMPLES: 5；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\check_lxj677_report_hex.py -> HEX_REPORT_MATCH: True（5 个报告 hexdump 与载荷前 128B 一致）。git -C C:\\Users\\tk\\Desktop\\moxiang-study status --short 为空；未改研究区。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读后续（需 owner 另开卡）：LXJ-676 已闭合 camera/camera_target 覆盖盲区（8/8 文件、16/16 实例；全为 v2，H4 未触发；4B 尾部语义未解释）。仍 open：BLK-002（全量 2 条零权重 strip 均被面引用，但运行时/反汇编语义未证明）、BLK-001（manifest 期望值/EOL 口径待 owner 决定）；.anm 未开始、不自动进入；v1 camera 样本仍不存在。依据 Docs/recon/mod-camera-full-coverage.md、Docs/recon/mod-zero-weight-vertex-refs.md、Docs/blockers.md。"
+      "reason": "只读下一步（需 owner 另开卡）：LXJ-677 已完成 .anm 静态结构采样（5 样本 H1–H3 verified，1,207 CHX 的 48 个 .anm 引用缺失）；可考虑全量 .anm 头部/块链一致性扫描、块名/对象数与 .chx motion 列表静态配对、48 个缺失引用来源查证；运行时播放/骨骼/蒙皮语义需反汇编或运行时证据，不自动进入。BLK-001 待 owner 定口径，BLK-002 保持 open，不进入提取。依据 Docs/recon/anm-structure-sampling.md 与 Docs/blockers.md。"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "既有上游阻塞状态未在本卡复核；研究区 4AF 提交标题称已找回 15042016 AES 密钥并解码 CMHFile，但本工程未独立验证；玩家 Accuracy/Avoid/CriticalRate 仍按既有 blocked 处理，待专门卡确认研究区新状态后再接通。"
+      "reason": "上游状态未在本卡复核：研究区 4AF 提交标题称已找回 15042016 AES 密钥并解码 CMHFile，但本工程未独立验证；玩家 Accuracy/Avoid/CriticalRate 仍按既有 blocked 处理，待专门卡确认研究区新状态后再接通。"
     },
     {
       "scope": "data_tables",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study。LXJ-676 完成：camera/camera_target 全部 8+8 实例逐项 verified（H7 16/16、frame_issues=0），8 个文件全部 v2（H4 not_exercised），4B 尾部语义未解释；BLK-001、BLK-002 仍 open。LXJ-677 已由 owner 另开卡：只做 .anm 只读结构采样（不改 blockers、不提取、不写盘解包）；完成后停止。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study。LXJ-677 完成：.anm 5 样本结构采样 H1–H3 verified（1,207 CHX / 3,722 distinct / 48 未解析引用；仅静态结构，不证明运行时语义）；BLK-001 待 owner 定口径，BLK-002 仍 open；不自动进入 .anm 全量扫描/提取或下一张卡。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }
