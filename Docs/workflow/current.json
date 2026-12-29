@@ -3,19 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: LXJ-678 done - full 4053 .anm static scan H1 verified (236993 blocks, 10640560 frames), H2 hypothesis_only (86 header-constant variants; only Pet.pak#23 has 3496 unsigned first-bound violations), H3 verified (8 zero-keyframe files incl fog_test2); static only; no extraction; BLK-001/002 untouched",
+  "phase": "original_client_recon: LXJ-679 done - 8 frozen zero-keyframe .anm files inspected read-only (27 empty blocks, 0 key records); H1 verified empty-block layout/size 152/exact EOF, H2 verified header constants (Unnamed M; pointers recorded only), H3 verified 2 single/6 multi and 2 last=0/6 last>0; descriptive all block index=0/motion_flag=0, one identical-payload pair across PAKs; static only, no extraction, BLK-001/002 untouched",
   "last_completed": {
-    "id": "LXJ-678",
-    "file": "Docs/tasks/LXJ-678-anm-full-structure-scan.md",
-    "commit": "73e9c831",
-    "summary": "只读完成 LXJ-678：全量 4,053 个 .anm 逐文件经索引/长度/SHA-256 校验并独立解析；H1 verified（4,053/4,053，236,993 块，marker/size/EOF 异常 0；研究区第二解析器 CROSSCHECK PASS）。H2 按预注册判 hypothesis_only：version/ticks/speed 恒定，但 first 分布 0/1/0xFFFFFFFF、key_step 分布 1/2/3/5，86 文件不满足预注册常量；10,640,560 条关键帧记录帧值 0..9999，u32 first 边界比较仅 Pet.pak#23 p_tigerbaby_07.anm（first=0xFFFFFFFF，帧值0..74）3,496 条越界，其余 4,052 文件越界0；哨兵语义未查明。H3 verified：8 个 0 关键帧文件（含 fog_test2.anm）全部通过 H1。仅静态层，无写盘提取，未改研究区，未碰 BLK-001/BLK-002。",
-    "verified": "py Saved\\scratch\\lxj678_scan.py -> exit 0：INDEX: entries=17752 anm_files=4053 payload_bytes=448418500 consistent=True；ANM_SCAN: files=4053 ok=4053 errors=0 blocks=236993 frames=10640560；H1_VERDICT: verified；H1_DETAIL: marker_bad=0 size_mismatch=0 trailing=0 read_errors=0；H2_VERDICT: hypothesis_only；H2_DETAIL: header_ok=3967/4053 frames_total=10640560 out_of_range=3496 frame_min=0 frame_max=9999 bounds_fail_files=1；H3_VERDICT: verified；ZERO_KEYFRAMES: 8 fog_test2_present=True all_h1_ok=True；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\lxj678_crosscheck.py -> CROSSCHECK: files=4053 parsed=4053 errors=0 blocks=236993 frames=10640560；CROSSCHECK_RESULT: PASS。研究区 git status --short 为空；未改研究区。"
+    "id": "LXJ-679",
+    "file": "Docs/tasks/LXJ-679-anm-zero-keyframe-files.md",
+    "commit": "961a6263",
+    "summary": "只读完成 LXJ-679：LXJ-678 的 8/8 零关键帧 .anm（含 fog_test2.anm）逐文件逐块核查，27 块全部为空块布局（四轨计数0、size152、0xF000、精确EOF，长度=160+160×object_num），总帧记录0；H1/H2/H3 全部 verified。头部 8/8 version=1/ticks=160/first=0/speed=30/key_step=1/last>=first、header_name 均 Unnamed M；H3 单块2/多块6、last=0 2/last>0 6。附加：27 块 index全0、motion_flag全0、块名文件内唯一且无空/等于header_name；NPC.pak#178 n026_1.anm 与 monster.pak#3162 boss001_bomul1.anm payload SHA-256 相同（640 B，跨PAK字节同一，basename不同）。研究区第二解析器 CROSSCHECK PASS。仅静态结构，无写盘提取，未改研究区，未碰 BLK-001/BLK-002。",
+    "verified": "py Saved\\scratch\\lxj679_zero_inspect.py -> exit 0：ZERO_FILES_READ: 8；ZERO_BLOCKS: 27；FRAMES_TOTAL: 0；EMPTY_BLOCKS_OK: 8/8；H1_VERDICT: verified；H2_VERDICT: verified；H3_VERDICT: verified；CLASS_COUNTS: single_block=2 multi_block=6 last_zero=2 last_positive=6；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\lxj679_crosscheck.py -> CROSSCHECK: files=8 errors=0 blocks=27 frames=0；CROSSCHECK_RESULT: PASS；SHA_DUPLICATE_GROUPS: 1；SHA_DUP NPC.pak#178 n026_1.anm | monster.pak#3162 boss001_bomul1.anm；SHA-256 0779d75a9e005e7f4e8503b3042f25584302ebc22379b25531aee41156e09950。研究区 git status --short 为空；未改研究区。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "goal owner 已授权范围 LXJ-678..682：下一卡 LXJ-679 对 8 个 0 关键帧 .anm（含 Effect.pak#473 fog_test2.anm）做只读逐文件核查与静态分类；随后 LXJ-680 对 .chx 48 个缺失引用、LXJ-681 对 21 组同名 basename 做只读分类，LXJ-682 汇总。只读、不进入批量提取；BLK-001 待 owner 定口径、BLK-002 保持 open 不修。"
+      "reason": "goal owner 已授权范围 LXJ-678..682：下一卡 LXJ-680 对 .chx 的 48 个缺失 .anm 引用做只读分类；随后 LXJ-681 对 21 组同名 basename 做只读分类，LXJ-682 汇总。只读、不进入批量提取；BLK-001 待 owner 定口径、BLK-002 保持 open 不修。"
     }
   ],
   "blocked": null,

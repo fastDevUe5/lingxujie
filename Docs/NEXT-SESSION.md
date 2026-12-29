@@ -21987,3 +21987,17 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 - 验收：`py Saved\scratch\lxj678_scan.py` exit 0 → `ANM_SCAN: files=4053 ok=4053 errors=0 blocks=236993 frames=10640560`、`H1_VERDICT: verified`、`H2_VERDICT: hypothesis_only`、`H3_VERDICT: verified`、`ZERO_KEYFRAMES: 8 fog_test2_present=True all_h1_ok=True`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；`py Saved\scratch\lxj678_crosscheck.py` → `CROSSCHECK_RESULT: PASS`。
 - 盲区与边界：仅静态结构层，不证明运行时加载/播放、骨骼/蒙皮或时长语义；不解释 0 关键帧原因，不查 `.chx` 48 缺失/21 同名组；`BLK-001`/`BLK-002` 保持 open 不修，未进入批量提取。
 - 下一步：按 owner 范围进入 LXJ-679 零关键帧 `.anm` 只读核查；本卡写齐报告/任务卡/current.json/NEXT-SESSION 后停止。
+
+## 723. LXJ-679 完成：8 个零关键帧 .anm 只读逐块核查 H1–H3 verified（27 空块；跨 PAK 一对同 SHA）
+
+本卡对 LXJ-678 冻结的 8 个零关键帧 `.anm`（含 `Effect.pak#473 fog_test2.anm`）逐文件、逐块只读核查；样本未增删，未写盘解包、未改研究区、未碰 `BLK-001`/`BLK-002`。
+
+- **读取与只读证据**：8/8 经 `pfs.read_payload()` 校验记录/长度/偏移并重算 payload SHA-256，`read_errors=0`；脚本末行 `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；研究区 `git status --short` 为空。
+- **H1 verified（空块链布局）**：8/8 文件、27/27 块全部 `marker=0xF000`、pos/rot/scale/animated 计数全 0、声明与观测 size 均为 152；每文件长度 `160+160×object_num`（1760/320/480/640/480/640/320/960 B），精确 EOF、总帧记录 0。研究区 `Tools/model_animation_semantics.py::parse_anm` 第二路径复核：`CROSSCHECK: files=8 errors=0 blocks=27 frames=0`、`CROSSCHECK_RESULT: PASS`。
+- **H2 verified（头部一致）**：8/8 `version=1`、`ticks=160`、`first=0`、`speed=30`、`key_step=1`、`last>=first`；header_name 8/8=`Unnamed M`。`last` 分布 `{0:2, 1:1, 19:3, 79:1, 99:1}`。pointer 原值：white_smoke `0x3e80`、fog_test2 `0x3200`、eff_ex/n026/boss001 `0xc80`、m_tree01 `0x2a0a98`、209_gate_idle `0x77cf94be`、209_campa_daed `0x77cfb89b`；仅记录不推断语义。
+- **H3 verified（分类计数）**：单块 2（`fog_test2.anm`、`209_gate_idle.anm`）/多块 6；`last=0` 2（`209_gate_idle.anm` 1 块、`209_campa_daed.anm` 5 块）/`last>0` 6。按 object_num：1→2、2→2、3→2、5→1、10→1；按 PAK：Character 1、Effect 2、NPC 1、monster 4。
+- **附加描述性观察**：27/27 块 `index=0`、`motion_flag=0`（多块文件 index 重复为 0，仅两个单块文件 index 唯一）；块名全非空、文件内互不相同（distinct 数=object_num）、无块名等于 header_name。按 payload SHA-256：仅 1 个重复组——`NPC.pak#178 n026_1.anm` 与 `monster.pak#3162 boss001_bomul1.anm` 均 640 B，SHA-256 同 `0779d75a9e005e7f4e8503b3042f25584302ebc22379b25531aee41156e09950`，头部/3 块清单相同；basename 不同，不属于 21 组同名卡。
+- 产物：`Docs/tasks/LXJ-679-anm-zero-keyframe-files.md`、`Docs/recon/anm-zero-keyframe-files.md`；脚本/元数据 `Saved/scratch/lxj679_zero_inspect.py`、`lxj679_crosscheck.py`、`lxj679_zero_result.json`、`lxj679_zero_summary.md`（不入库）。
+- 验收：`py Saved\scratch\lxj679_zero_inspect.py` exit 0 → `ZERO_FILES_READ: 8`、`ZERO_BLOCKS: 27`、`FRAMES_TOTAL: 0`、`H1/H2/H3_VERDICT: verified`、`CLASS_COUNTS: single_block=2 multi_block=6 last_zero=2 last_positive=6`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；`py Saved\scratch\lxj679_crosscheck.py` → `CROSSCHECK_RESULT: PASS`。
+- 盲区与边界：仅这 8 个文件的静态结构/元数据，不解释无关键帧原因、pointer/index/flag 或块名运行时含义，不证明加载/播放/骨骼/时长语义；不处理 .chx 48 缺失/21 同名组；`BLK-001`/`BLK-002` 保持 open 不修，不进入批量提取。
+- 下一步：按 owner 范围进入 LXJ-680（.chx 48 个缺失 `.anm` 引用的只读分类）；本卡写齐报告/任务卡/current.json/NEXT-SESSION 后停止。
