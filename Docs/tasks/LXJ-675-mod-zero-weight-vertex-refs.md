@@ -1,7 +1,7 @@
 # 任务卡：LXJ-675（research_recon）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`research_recon`；基线提交：`6b9b31fa`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行** + 指向 NEXT-SESSION 节号；完整证据写报告文件。
 
@@ -49,8 +49,8 @@ py Saved\scratch\lxj675_zero_weight_refs.py
 # TARGET: Character.pak#1074:costume_wing_15.mod mesh=Costume_Wing_15 ... referenced_vertices=2965 unreferenced_vertices=0
 # ZERO_WEIGHT_VERTEX_1313_REFERENCED: True (ref_count=2)
 # ZERO_WEIGHT_VERTEX_2582_REFERENCED: True (ref_count=1)
-# FULL: ZERO_WEIGHT_STRIPS=N REFERENCED=M UNREFERENCED=K (N=M+K)
-# CORRELATION: all_referenced|mixed|all_unreferenced
+# FULL: ZERO_WEIGHT_STRIPS=2 REFERENCED=2 UNREFERENCED=0 (N=M+K)
+# CORRELATION: all_referenced
 # READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 ```
 
@@ -71,4 +71,6 @@ py Saved\scratch\lxj675_zero_weight_refs.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：工作 `0916a855`；验收：`py Saved\scratch\lxj675_zero_weight_refs.py` → exit 0，`INDEX_ENCODING: uint16_triples_le meshes=27630 ... out_of_range=0 degenerate=0`；`1313/2582` 均 referenced（ref_count=2/1）；`FULL 2/2/0`、`CORRELATION: all_referenced`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- 偏差与风险：面索引编码结论仅结构层；零权重运行时语义未证明，BLK-002 保持 open、H5 全量仍 hypothesis_only；BLK-001 仍 open。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 719 节 / `Docs/recon/mod-zero-weight-vertex-refs.md`
