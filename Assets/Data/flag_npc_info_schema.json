@@ -1,0 +1,170 @@
+{
+ "anchor_rows": [
+  {
+   "key": "GTDAY_FLG",
+   "row": "GTDAY_FLG",
+   "values": [
+    3,
+    1,
+    1,
+    1,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "key": "SGDAY_FLG",
+   "row": "SGDAY_FLG",
+   "values": [
+    3,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ]
+  }
+ ],
+ "asset_path": "/Game/Data/DT_FlagNpcInfo",
+ "cross_reference": {
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B) for FlagNpcInfo/FlagNpc/flagnpc/GTDAY_FLG/SGDAY_FLG/GTDAY/SGDAY/DAY_FLG returned 0 hits; no consumer was found"
+ },
+ "csv": "Assets/Data/FlagNpcInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Key",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7"
+ ],
+ "csv_sha256": "d27a6aa696db1cb3d1875aefcff7fb2e77779c1274fb2ab678c5395befac74ab",
+ "fields": {
+  "Key": {
+   "column": "block header line, leading '#' stripped",
+   "evidence": "measured",
+   "note": "GTDAY_FLG / SGDAY_FLG, 2 distinct; also the row name; meaning NOT interpreted"
+  },
+  "Value1": {
+   "column": "value line 1 of each block",
+   "evidence": "measured",
+   "note": "3 / 3 on the two blocks; 1 distinct value; NOT interpreted"
+  },
+  "Value2": {
+   "column": "value line 2 of each block",
+   "evidence": "measured",
+   "note": "1 / 1; 1 distinct value; NOT interpreted"
+  },
+  "Value3": {
+   "column": "value line 3 of each block",
+   "evidence": "measured",
+   "note": "1 / 1; 1 distinct value; NOT interpreted"
+  },
+  "Value4": {
+   "column": "value line 4 of each block",
+   "evidence": "measured",
+   "note": "1 / 2; 2 distinct values; NOT interpreted"
+  },
+  "Value5": {
+   "column": "value line 5 of each block",
+   "evidence": "measured",
+   "note": "2 / 2; 1 distinct value; NOT interpreted"
+  },
+  "Value6": {
+   "column": "value line 6 of each block",
+   "evidence": "measured",
+   "note": "0 / 2; 2 distinct values; NOT interpreted"
+  },
+  "Value7": {
+   "column": "value line 7 of each block",
+   "evidence": "measured",
+   "note": "0 / 3; 2 distinct values; NOT interpreted"
+  }
+ },
+ "key_distinct": 2,
+ "not_interpreted": [
+  "the runtime meaning of the block keys GTDAY_FLG / SGDAY_FLG is not stated anywhere in the source; whether they name days, events or NPC flags is a hypothesis",
+  "the runtime meaning of the 7 single-integer values in each block is not stated anywhere in the source; whether they are flags, weights, counts or day masks is a hypothesis",
+  "the first value is 3 on both blocks (1 distinct value); whether that is significant is NOT proven",
+  "no decompiled source or client binary reference to FlagNpcInfo was found (client + lunaref scan of 5139 files / 628370016 B: 0 hits for FlagNpcInfo/FlagNpc/flagnpc/GTDAY_FLG/SGDAY_FLG/GTDAY/SGDAY/DAY_FLG), so no consumer is wired to this table"
+ ],
+ "note": "FlagNpcInfo.bin is a CMHFile version_base 20040308 record decoded with the simple mode (80 B -> 66 B, strict UTF-8): 17 lines, CRLF x 16 with no trailing newline. Two # blocks (GTDAY_FLG, SGDAY_FLG), each followed by 7 single-integer lines, separated by one empty line: GTDAY_FLG = 3,1,1,1,2,0,0 and SGDAY_FLG = 3,1,1,2,2,2,3. Key is the block header without the leading # (also the row name) and Value1..Value7 are the 7 integers in source order. The meaning of the keys and values is NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "blank_lines": [
+   9
+  ],
+  "block_header_prefix": "#",
+  "blocks": 2,
+  "decoded_bytes": 66,
+  "decoded_sha256": "9d0cf1ecaa73b7026fdd23c53dcac725c6ada2b8b4d6d4bac6eac6a6c74dcdc1",
+  "encoding": "utf-8",
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/FlagNpcInfo.bin",
+  "source_lines": 17,
+  "source_sha256": "a3fdb4dbeca6fcbe63668fa6af3d0bd1cc89cb456071f2f3fbae26738454ce7c",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "value_lines": 14,
+  "version_base": 20040308
+ },
+ "row_name": "Key (block header without the leading #)",
+ "rows": 2,
+ "rows_detail": [
+  {
+   "key": "GTDAY_FLG",
+   "row": "GTDAY_FLG",
+   "values": [
+    3,
+    1,
+    1,
+    1,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "key": "SGDAY_FLG",
+   "row": "SGDAY_FLG",
+   "values": [
+    3,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ]
+  }
+ ],
+ "schema_version": 1,
+ "scope": "flag npc info rows from the fixed CN2025 client (LXJ-645)",
+ "source_format": {
+  "blank_lines": [
+   9
+  ],
+  "block_header_prefix": "#",
+  "blocks": 2,
+  "data_lines": 17,
+  "decode_mode": "simple",
+  "encoding": "utf-8",
+  "line_ending": "CRLF",
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "value_lines_per_block": 7
+ },
+ "source_lines": 17,
+ "value_distinct": 4,
+ "value_lines": 14,
+ "value_max": 3,
+ "value_min": 0
+}

@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 38 authoritative tables wired (latest LXJ-644 ItemMixList.bin -> DT_ItemMixList, 65312 rows x 30 cols)",
+  "status": "in_progress",
+  "phase": "data_tables: 38 authoritative tables wired (latest LXJ-644 ItemMixList.bin -> DT_ItemMixList); LXJ-645 FlagNpcInfo.bin in progress",
   "last_completed": {
     "id": "LXJ-644",
     "file": "Docs/tasks/LXJ-644-item-mix-list.md",
@@ -11,11 +11,15 @@
     "summary": "接入第三十八张权威表 client/Resource/ItemMixList.bin -> DT_ItemMixList（65312 行 × 28 源列，CSV 30 列，行名 EntryId 1..65312；空整数归 0、空串归 \"\"；6 组材料槽、8 组 id↔name 一致、无重复行；工具管线 + C++ 只读层 LXJItemMixLists + 2 测试，99/99）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (item_mix_list_rows=65312)；uepy 38/38 PASS incl. DT_ItemMixList rows=65312；run_tests completed=99 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-645",
+    "file": "Docs/tasks/LXJ-645-flag-npc-info.md",
+    "objective": "接入第三十九张权威表 client/Resource/FlagNpcInfo.bin（2 区块 × 7 整数）→ /Game/Data/DT_FlagNpcInfo，CSV 10 列，C++ 只读层 LXJFlagNpcInfos（All/FindByKey）+ 2 测试"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）、ModList_M.bin/_W.bin（857 行 855 .mod 条目）等已解码表逐张开卡"
+      "reason": "FlagNpcInfo.bin（进行中）、TitanBreakList.bin（1 行 100，带尾 CRLF）、ModList_M.bin/_W.bin（857 行 855 .mod 条目）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-644 已完成（38 张权威表接入，测试 99/99，第 686 节，工作提交见 current.json）。下一轮从未接入的候选表里挑一张开卡（建议先探针 FlagNpcInfo.bin 或 TitanBreakList.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
+  "owner_instruction": "LXJ-644 已完成（38 张权威表接入，测试 99/99，第 686 节）。当前 LXJ-645：FlagNpcInfo.bin → DT_FlagNpcInfo。只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
 }

@@ -228,6 +228,71 @@
  },
  "exp_max": 5089088105,
  "exp_min": 12,
+ "flag_npc_info": {
+  "asset_path": "/Game/Data/DT_FlagNpcInfo",
+  "columns": [
+   "Name",
+   "Key",
+   "Value1",
+   "Value2",
+   "Value3",
+   "Value4",
+   "Value5",
+   "Value6",
+   "Value7"
+  ],
+  "csv": "Assets/Data/FlagNpcInfo.csv",
+  "csv_sha256": "d27a6aa696db1cb3d1875aefcff7fb2e77779c1274fb2ab678c5395befac74ab",
+  "keys": [
+   "GTDAY_FLG",
+   "SGDAY_FLG"
+  ],
+  "note": "Key + Value1..Value7 are the client's literal FlagNpcInfo.bin tokens (strict UTF-8, 80 B -> 66 B, simple decode, 17 lines: 2 # blocks with 7 single-integer lines each and one empty separator line, CRLF x 16 with no trailing newline; row name = Key without the leading #): GTDAY_FLG 3,1,1,1,2,0,0 and SGDAY_FLG 3,1,1,2,2,2,3. The meaning of the keys and values and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "blank_lines": [
+    9
+   ],
+   "block_header_prefix": "#",
+   "blocks": 2,
+   "decoded_bytes": 66,
+   "decoded_sha256": "9d0cf1ecaa73b7026fdd23c53dcac725c6ada2b8b4d6d4bac6eac6a6c74dcdc1",
+   "encoding": "utf-8",
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/FlagNpcInfo.bin",
+   "source_lines": 17,
+   "source_sha256": "a3fdb4dbeca6fcbe63668fa6af3d0bd1cc89cb456071f2f3fbae26738454ce7c",
+   "trailing_newline": false,
+   "utf8_reencode_identical": true,
+   "value_lines": 14,
+   "version_base": 20040308
+  },
+  "rows": 2,
+  "schema": "Assets/Data/flag_npc_info_schema.json",
+  "schema_sha256": "1fa4e50966e254f379e813425747d186e3ddef2b1cbc1e0f9caf3bdf41f40e18",
+  "value_max": 3,
+  "value_min": 0,
+  "values": [
+   [
+    3,
+    1,
+    1,
+    1,
+    2,
+    0,
+    0
+   ],
+   [
+    3,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ]
+  ]
+ },
  "full_moon_rate": {
   "asset_path": "/Game/Data/DT_FullMoonRate",
   "columns": [
@@ -1269,7 +1334,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [

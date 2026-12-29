@@ -1567,6 +1567,66 @@ FULL_MOON_RATE_NOT_INTERPRETED = (
 )
 
 
+# --- LXJ-645: FlagNpcInfo (fixed CN2025 client, strict UTF-8, 17 lines) ---------------------
+# `Resource/FlagNpcInfo.bin` is a CMHFile 20040308 simple record (80 B -> 66 B, strict UTF-8):
+# two `#` blocks (GTDAY_FLG / SGDAY_FLG), each followed by 7 single-integer lines, separated by
+# one empty line, CRLF x 16, no trailing newline.  Block key = row name; each block becomes one
+# CSV row with Value1..Value7.  No consumer was found (client + lunaref text scan: 0 hits), so
+# the meaning of the two keys and the 7 values is NOT interpreted.
+FLAG_NPC_INFO_SOURCE = "Resource/FlagNpcInfo.bin"
+FLAG_NPC_INFO_ROWS = 2
+FLAG_NPC_INFO_SOURCE_LINES = 17
+FLAG_NPC_INFO_VALUE_LINES = 14
+FLAG_NPC_INFO_BLANK_LINES = 1
+FLAG_NPC_INFO_VALUES_PER_BLOCK = 7
+FLAG_NPC_INFO_TABLE_NAME = "DT_FlagNpcInfo"
+FLAG_NPC_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, FLAG_NPC_INFO_TABLE_NAME)
+FLAG_NPC_INFO_CSV = os.path.join(DATA_DIR, "FlagNpcInfo.csv")
+FLAG_NPC_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "flag_npc_info_schema.json")
+FLAG_NPC_INFO_CSV_COLUMNS = ("Name", "Key", "Value1", "Value2", "Value3", "Value4",
+                             "Value5", "Value6", "Value7")
+FLAG_NPC_INFO_ENCODING = "utf-8"
+FLAG_NPC_INFO_VERSION_BASE = 20040308
+FLAG_NPC_INFO_MODE = "simple"
+FLAG_NPC_INFO_VALUES = (
+    ("GTDAY_FLG", (3, 1, 1, 1, 2, 0, 0)),
+    ("SGDAY_FLG", (3, 1, 1, 2, 2, 2, 3)),
+)
+FLAG_NPC_INFO_ANCHORS = ("GTDAY_FLG", "SGDAY_FLG")
+FLAG_NPC_INFO_FIELDS = (
+    ("Key", "block header line, leading '#' stripped", "measured",
+     "GTDAY_FLG / SGDAY_FLG, 2 distinct; also the row name; meaning NOT interpreted"),
+    ("Value1", "value line 1 of each block", "measured",
+     "3 / 3 on the two blocks; 1 distinct value; NOT interpreted"),
+    ("Value2", "value line 2 of each block", "measured",
+     "1 / 1; 1 distinct value; NOT interpreted"),
+    ("Value3", "value line 3 of each block", "measured",
+     "1 / 1; 1 distinct value; NOT interpreted"),
+    ("Value4", "value line 4 of each block", "measured",
+     "1 / 2; 2 distinct values; NOT interpreted"),
+    ("Value5", "value line 5 of each block", "measured",
+     "2 / 2; 1 distinct value; NOT interpreted"),
+    ("Value6", "value line 6 of each block", "measured",
+     "0 / 2; 2 distinct values; NOT interpreted"),
+    ("Value7", "value line 7 of each block", "measured",
+     "0 / 3; 2 distinct values; NOT interpreted"),
+)
+FLAG_NPC_INFO_NOT_INTERPRETED = (
+    "the runtime meaning of the block keys GTDAY_FLG / SGDAY_FLG is not stated anywhere in the "
+    "source; whether they name days, events or NPC flags is a hypothesis",
+    "the runtime meaning of the 7 single-integer values in each block is not stated anywhere "
+    "in the source; whether they are flags, weights, counts or day masks is a hypothesis",
+    "the first value is 3 on both blocks (1 distinct value); whether that is significant is "
+    "NOT proven",
+    "no decompiled source or client binary reference to FlagNpcInfo was found (client + "
+    "lunaref scan of 5139 files / 628370016 B: 0 hits for FlagNpcInfo/FlagNpc/flagnpc/"
+    "GTDAY_FLG/SGDAY_FLG/GTDAY/SGDAY/DAY_FLG), so no consumer is wired to this table",
+)
+FLAG_NPC_INFO_XREF_FILES = 5139
+FLAG_NPC_INFO_XREF_BYTES = 628370016
+FLAG_NPC_INFO_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -6375,6 +6435,111 @@ def load_full_moon_rate():
     return rows, provenance, stats
 
 
+def load_flag_npc_info():
+    """Decode Resource/FlagNpcInfo.bin (CMHFile 20040308 simple, strict UTF-8). (LXJ-645)
+
+    17 lines (CRLF x 16, no trailing newline): block 1 `#GTDAY_FLG` + 7 single-integer lines,
+    one empty line, block 2 `#SGDAY_FLG` + 7 single-integer lines.  Returns
+    [(key, (Value1..Value7)), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", FLAG_NPC_INFO_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (FLAG_NPC_INFO_SOURCE, record["reason"]))
+    if record.get("mode") != FLAG_NPC_INFO_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (FLAG_NPC_INFO_SOURCE, record.get("mode"), FLAG_NPC_INFO_MODE))
+    if record.get("version_base") != FLAG_NPC_INFO_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (FLAG_NPC_INFO_SOURCE, record.get("version_base"),
+                            FLAG_NPC_INFO_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(FLAG_NPC_INFO_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (FLAG_NPC_INFO_SOURCE, FLAG_NPC_INFO_ENCODING, exc))
+    if text.encode(FLAG_NPC_INFO_ENCODING) != payload:
+        raise TableError("%s: UTF-8 re-encode is not byte-identical" % FLAG_NPC_INFO_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % FLAG_NPC_INFO_SOURCE)
+    if text.count("\r\n") != FLAG_NPC_INFO_SOURCE_LINES - 1 or \
+            text.count("\n") != FLAG_NPC_INFO_SOURCE_LINES - 1 or \
+            text.count("\r") != FLAG_NPC_INFO_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % FLAG_NPC_INFO_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != FLAG_NPC_INFO_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (FLAG_NPC_INFO_SOURCE, len(lines), FLAG_NPC_INFO_SOURCE_LINES))
+    rows = []
+    blank_lines = []
+    index = 0
+    for block in range(FLAG_NPC_INFO_ROWS):
+        head = lines[index]
+        if not head.startswith("#") or len(head) < 2 or head != "#" + head[1:].strip() or \
+                " " in head or "\t" in head:
+            raise TableError("%s: line %d is not a bare #block key: %r"
+                             % (FLAG_NPC_INFO_SOURCE, index + 1, head))
+        key = head[1:]
+        index += 1
+        values = []
+        for _ in range(FLAG_NPC_INFO_VALUES_PER_BLOCK):
+            raw = lines[index]
+            if not _is_plain_integer_literal(raw) or str(int(raw)) != raw:
+                raise TableError("%s: line %d is not a canonical decimal integer: %r"
+                                 % (FLAG_NPC_INFO_SOURCE, index + 1, raw))
+            values.append(int(raw))
+            index += 1
+        rows.append((key, tuple(values)))
+        if block != FLAG_NPC_INFO_ROWS - 1:
+            if lines[index] != "":
+                raise TableError("%s: line %d is not the expected blank separator: %r"
+                                 % (FLAG_NPC_INFO_SOURCE, index + 1, lines[index]))
+            blank_lines.append(index + 1)
+            index += 1
+    if index != len(lines):
+        raise TableError("%s: %d trailing line(s) after the last block"
+                         % (FLAG_NPC_INFO_SOURCE, len(lines) - index))
+    if len(blank_lines) != FLAG_NPC_INFO_BLANK_LINES:
+        raise TableError("%s: blank lines %r != %d"
+                         % (FLAG_NPC_INFO_SOURCE, blank_lines, FLAG_NPC_INFO_BLANK_LINES))
+    if tuple(rows) != FLAG_NPC_INFO_VALUES:
+        raise TableError("%s: rows %r != measured %r"
+                         % (FLAG_NPC_INFO_SOURCE, tuple(rows), FLAG_NPC_INFO_VALUES))
+    keys = [row[0] for row in rows]
+    if len(set(keys)) != len(keys):
+        raise TableError("%s: keys are not distinct: %r" % (FLAG_NPC_INFO_SOURCE, keys))
+    flat_values = [value for _, values in rows for value in values]
+    provenance = {
+        "source": FLAG_NPC_INFO_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": FLAG_NPC_INFO_ENCODING,
+        "source_lines": FLAG_NPC_INFO_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "utf8_reencode_identical": True,
+        "block_header_prefix": "#",
+        "blocks": len(rows),
+        "value_lines": FLAG_NPC_INFO_VALUE_LINES,
+        "blank_lines": blank_lines,
+    }
+    stats = {
+        "key_distinct": len(set(keys)),
+        "value_lines": len(flat_values),
+        "value_min": min(flat_values),
+        "value_max": max(flat_values),
+        "value_distinct": len(set(flat_values)),
+        "blank_lines": blank_lines,
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -10386,6 +10551,73 @@ def render_full_moon_rate_schema(full_moon_rates, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_flag_npc_info_csv(flag_npc_infos):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(FLAG_NPC_INFO_CSV_COLUMNS)
+    for key, values in flag_npc_infos:
+        # Column 0 is the row name (Key): LXJFlagNpcInfos::FindByKey uses FName("GTDAY_FLG")...
+        writer.writerow([key, key] + [str(value) for value in values])
+    return stream.getvalue()
+
+
+def render_flag_npc_info_schema(flag_npc_infos, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in FLAG_NPC_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    schema = {
+        "schema_version": 1,
+        "scope": "flag npc info rows from the fixed CN2025 client (LXJ-645)",
+        "asset_path": FLAG_NPC_INFO_TABLE_PATH,
+        "csv": "Assets/Data/FlagNpcInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(FLAG_NPC_INFO_CSV_COLUMNS),
+        "row_name": "Key (block header without the leading #)",
+        "source_lines": FLAG_NPC_INFO_SOURCE_LINES,
+        "source_format": {"line_ending": "CRLF", "trailing_newline": False,
+                          "data_lines": FLAG_NPC_INFO_SOURCE_LINES,
+                          "blocks": FLAG_NPC_INFO_ROWS,
+                          "value_lines_per_block": FLAG_NPC_INFO_VALUES_PER_BLOCK,
+                          "blank_lines": list(stats["blank_lines"]),
+                          "block_header_prefix": "#",
+                          "encoding": FLAG_NPC_INFO_ENCODING,
+                          "utf8_reencode_identical": True,
+                          "decode_mode": FLAG_NPC_INFO_MODE},
+        "rows": len(flag_npc_infos),
+        "key_distinct": stats["key_distinct"],
+        "value_lines": stats["value_lines"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "value_distinct": stats["value_distinct"],
+        "rows_detail": [{"row": key, "key": key,
+                         "values": [value for value in values]}
+                        for key, values in flag_npc_infos],
+        "anchor_rows": [{"row": key, "key": key,
+                         "values": [value for value in values]}
+                        for key, values in flag_npc_infos],
+        "note": ("FlagNpcInfo.bin is a CMHFile version_base 20040308 record decoded with the "
+                 "simple mode (80 B -> 66 B, strict UTF-8): 17 lines, CRLF x 16 with no "
+                 "trailing newline. Two # blocks (GTDAY_FLG, SGDAY_FLG), each followed by 7 "
+                 "single-integer lines, separated by one empty line: GTDAY_FLG = 3,1,1,1,2,0,0 "
+                 "and SGDAY_FLG = 3,1,1,2,2,2,3. Key is the block header without the leading # "
+                 "(also the row name) and Value1..Value7 are the 7 integers in source order. "
+                 "The meaning of the keys and values is NOT proven and the table is not "
+                 "consumed by gameplay."),
+        "cross_reference": {
+            "note": ("text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B) "
+                     "for FlagNpcInfo/FlagNpc/flagnpc/GTDAY_FLG/SGDAY_FLG/GTDAY/SGDAY/"
+                     "DAY_FLG returned 0 hits; no consumer was found"),
+            "hits": FLAG_NPC_INFO_XREF_HITS,
+            "files_scanned": FLAG_NPC_INFO_XREF_FILES,
+            "bytes_scanned": FLAG_NPC_INFO_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(FLAG_NPC_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -11485,7 +11717,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     titan_mix_list_provenance, titan_mix_list_csv_text,
                     titan_mix_list_schema_text, item_mix_lists,
                     item_mix_list_provenance, item_mix_list_csv_text,
-                    item_mix_list_schema_text):
+                    item_mix_list_schema_text, flag_npc_infos,
+                    flag_npc_info_provenance, flag_npc_info_csv_text,
+                    flag_npc_info_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -11505,7 +11739,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
                   "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
                   "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), "
-                  "titan mix list rows (LXJ-643), item mix list rows (LXJ-644)"),
+                  "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
+                  "info rows (LXJ-645)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -12285,6 +12520,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": item_mix_list_provenance,
         },
+        "flag_npc_info": {
+            "asset_path": FLAG_NPC_INFO_TABLE_PATH,
+            "csv": "Assets/Data/FlagNpcInfo.csv",
+            "csv_sha256": sha256_bytes(flag_npc_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/flag_npc_info_schema.json",
+            "schema_sha256": sha256_bytes(flag_npc_info_schema_text.encode("utf-8")),
+            "columns": list(FLAG_NPC_INFO_CSV_COLUMNS),
+            "rows": len(flag_npc_infos),
+            "keys": [key for key, _ in flag_npc_infos],
+            "values": [[value for value in values] for _, values in flag_npc_infos],
+            "value_min": min(value for _, values in flag_npc_infos for value in values),
+            "value_max": max(value for _, values in flag_npc_infos for value in values),
+            "note": ("Key + Value1..Value7 are the client's literal FlagNpcInfo.bin tokens "
+                     "(strict UTF-8, 80 B -> 66 B, simple decode, 17 lines: 2 # blocks with 7 "
+                     "single-integer lines each and one empty separator line, CRLF x 16 with "
+                     "no trailing newline; row name = Key without the leading #): GTDAY_FLG "
+                     "3,1,1,1,2,0,0 and SGDAY_FLG 3,1,1,2,2,2,3. The meaning of the keys and "
+                     "values and any consumer are NOT proven and the table is not consumed by "
+                     "gameplay."),
+            "provenance": flag_npc_info_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -12476,6 +12732,11 @@ def build_outputs():
     item_mix_list_schema_text = render_item_mix_list_schema(
         item_mix_lists, item_mix_list_provenance, item_mix_list_csv_text,
         item_mix_list_stats)
+    flag_npc_infos, flag_npc_info_provenance, flag_npc_info_stats = load_flag_npc_info()
+    flag_npc_info_csv_text = render_flag_npc_info_csv(flag_npc_infos)
+    flag_npc_info_schema_text = render_flag_npc_info_schema(
+        flag_npc_infos, flag_npc_info_provenance, flag_npc_info_csv_text,
+        flag_npc_info_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -12538,7 +12799,9 @@ def build_outputs():
                                titan_mix_list_provenance, titan_mix_list_csv_text,
                                titan_mix_list_schema_text, item_mix_lists,
                                item_mix_list_provenance, item_mix_list_csv_text,
-                               item_mix_list_schema_text)
+                               item_mix_list_schema_text, flag_npc_infos,
+                               flag_npc_info_provenance, flag_npc_info_csv_text,
+                               flag_npc_info_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -12616,6 +12879,8 @@ def build_outputs():
         TITAN_MIX_SCHEMA_PATH: titan_mix_list_schema_text,
         ITEM_MIX_CSV: item_mix_list_csv_text,
         ITEM_MIX_SCHEMA_PATH: item_mix_list_schema_text,
+        FLAG_NPC_INFO_CSV: flag_npc_info_csv_text,
+        FLAG_NPC_INFO_SCHEMA_PATH: flag_npc_info_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12626,7 +12891,7 @@ def build_outputs():
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
-            manifest)
+            flag_npc_infos, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12637,7 +12902,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                tower_of_honor_infos, titan_mix_lists, item_mix_lists):
+                tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -12651,7 +12916,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
             " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
-            " titan_mix_list_rows=%d item_mix_list_rows=%d"
+            " titan_mix_list_rows=%d item_mix_list_rows=%d flag_npc_info_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -12663,7 +12928,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
                len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
-               len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists)))
+               len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists),
+               len(flag_npc_infos)))
 
 
 def write_outputs(outputs):
@@ -12683,7 +12949,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
                   tactic_start_infos, titan_lists, auto_hunting_infos,
-                  tower_of_honor_infos, titan_mix_lists, item_mix_lists):
+                  tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -13108,6 +13374,10 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             sum(1 for value in im_result_ids if value in item_ids), len(im_result_ids),
             " ".join("%d/%d" % (sum(1 for value in slot if value in item_ids), len(slot))
                      for slot in im_slots)))
+    log("FlagNpcInfo : %d rows, Key %s, Value1..7 %s" % (
+        len(flag_npc_infos), "/".join(key for key, _ in flag_npc_infos),
+        ";".join("%s=%s" % (key, ",".join(str(value) for value in values))
+                 for key, values in flag_npc_infos)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -13116,7 +13386,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                    tower_of_honor_infos, titan_mix_lists, item_mix_lists))
+                    tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos))
     return 0
 
 
@@ -14034,6 +14304,30 @@ def import_item_mix_list_table():
     return 0
 
 
+def import_flag_npc_info_table():
+    struct = unreal.LXJFlagNpcInfoRow.static_struct()
+    row_names, error = _fill_table(FLAG_NPC_INFO_TABLE_NAME, FLAG_NPC_INFO_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != FLAG_NPC_INFO_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (FLAG_NPC_INFO_TABLE_PATH, len(row_names), FLAG_NPC_INFO_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in FLAG_NPC_INFO_ANCHORS:
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (FLAG_NPC_INFO_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (FLAG_NPC_INFO_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -14044,7 +14338,7 @@ def main(argv):
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
-     item_mix_lists, _manifest) = build_outputs()
+     item_mix_lists, flag_npc_infos, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -14056,7 +14350,7 @@ def main(argv):
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                             titan_mix_lists, item_mix_lists)
+                             titan_mix_lists, item_mix_lists, flag_npc_infos)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -14067,7 +14361,7 @@ def main(argv):
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                    titan_mix_lists, item_mix_lists))
+                    titan_mix_lists, item_mix_lists, flag_npc_infos))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -14086,8 +14380,8 @@ def main(argv):
                  PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
                  TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
                  AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH,
-                 TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH)[:-1]),
-               ITEM_MIX_TABLE_PATH))
+                 TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH, FLAG_NPC_INFO_TABLE_PATH)[:-1]),
+               FLAG_NPC_INFO_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -14200,7 +14494,10 @@ def main(argv):
     code = import_titan_mix_list_table()
     if code:
         return code
-    return import_item_mix_list_table()
+    code = import_item_mix_list_table()
+    if code:
+        return code
+    return import_flag_npc_info_table()
 
 
 if __name__ in ("__mcp__", "__main__"):
