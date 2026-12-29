@@ -85,7 +85,7 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：`待填（工作提交）`；验收：camera/target 各 3 文件 H1–H3/H7 verified、H5 样本 63 mesh H8 verified、全量 H5 为 `hypothesis_only`。
+- 提交：`e9b31e96`；验收：camera/target 各 3 文件 H1–H3/H7 verified、H5 样本 63 mesh H8 verified、全量 H5 为 `hypothesis_only`。
 - camera/camera_target 各 8 行/8 实例；冻结的 3 个文件（均 v2，同一组）H1/H2/H3/H7 verified、frame_issues=0。
 - H5 覆盖从 29 扩到 63 physique mesh（31 文件，union 42；≥50 且预注册 ≥60）；全量 3,281 mesh / 1,137,164 strip 中 `costume_wing_15.mod` 有 2 条 `[0.0,0.0]` 零权重条 → 全量普适 `hypothesis_only`，已登记 BLK-002，未改阈值。
 - 只读 `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；研究区干净；BLK-001 保持 open。
