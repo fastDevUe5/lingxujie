@@ -1,0 +1,173 @@
+{
+ "anchor_row_names": [
+  "STAND",
+  "WALK",
+  "ATTACK",
+  "DIE",
+  "DAMAGE",
+  "RUN"
+ ],
+ "anchor_rows": {
+  "ATTACK": {
+   "Group": "ATTACK",
+   "GroupCount": 9,
+   "GroupIndex": 2,
+   "MotionCount": 9,
+   "MotionId": 1,
+   "MotionIds": "6 7 8 9 10 11 12 13 16",
+   "Name": "ATTACK",
+   "row": "ATTACK"
+  },
+  "DAMAGE": {
+   "Group": "DAMAGE",
+   "GroupCount": 3,
+   "GroupIndex": 4,
+   "MotionCount": 3,
+   "MotionId": 1,
+   "MotionIds": "5 5 5",
+   "Name": "DAMAGE",
+   "row": "DAMAGE"
+  },
+  "DIE": {
+   "Group": "DIE",
+   "GroupCount": 4,
+   "GroupIndex": 3,
+   "MotionCount": 4,
+   "MotionId": 1,
+   "MotionIds": "14 15 14 15",
+   "Name": "DIE",
+   "row": "DIE"
+  },
+  "RUN": {
+   "Group": "RUN",
+   "GroupCount": 2,
+   "GroupIndex": 5,
+   "MotionCount": 2,
+   "MotionId": 1,
+   "MotionIds": "1 2",
+   "Name": "RUN",
+   "row": "RUN"
+  },
+  "STAND": {
+   "Group": "STAND",
+   "GroupCount": 2,
+   "GroupIndex": 0,
+   "MotionCount": 2,
+   "MotionId": 1,
+   "MotionIds": "3 4",
+   "Name": "STAND",
+   "row": "STAND"
+  },
+  "WALK": {
+   "Group": "WALK",
+   "GroupCount": 2,
+   "GroupIndex": 1,
+   "MotionCount": 2,
+   "MotionId": 1,
+   "MotionIds": "1 2",
+   "Name": "WALK",
+   "row": "WALK"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ShadowGhostMotion",
+ "columns": 7,
+ "consumer_evidence": [
+  "research area parser Tools/legacy_small_formats.py:98-139 parse_cht documents the CHT block shape; motionList.bin (LXJ-654) references Client/default.bin and Client/shadowGhost.bin (2 rows)"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for shadowGhost / shadowghost returned 0 hits"
+ },
+ "csv": "Assets/Data/ShadowGhostMotion.csv",
+ "csv_columns": [
+  "Name",
+  "Group",
+  "MotionId",
+  "GroupIndex",
+  "GroupCount",
+  "MotionCount",
+  "MotionIds"
+ ],
+ "csv_sha256": "421bfa14eef2f07f521317a8d5b3ce61686ebfbe7b3ec2ee53fa027848461f5b",
+ "declared_total": 22,
+ "distinct_motion_ids": 16,
+ "fields": {
+  "Group": {
+   "column": "group header token 0 with the leading '#' stripped (also the row name)",
+   "evidence": "measured",
+   "note": "STAND/WALK/ATTACK/DIE/DAMAGE/RUN in source order"
+  },
+  "GroupCount": {
+   "column": "group header count token (tab separator, except '#DAMAGE 3' space)",
+   "evidence": "measured",
+   "note": "declared motion count; equals MotionCount on all 6 rows"
+  },
+  "GroupIndex": {
+   "column": "derived: 0-based group index in file order",
+   "evidence": "measured",
+   "note": "0..5"
+  },
+  "MotionCount": {
+   "column": "derived: len(MotionIds split by single space)",
+   "evidence": "measured",
+   "note": "actual motion token count; duplicate ids are kept (DIE '14 15 14 15', DAMAGE '5 5 5')"
+  },
+  "MotionId": {
+   "column": "first line '#MOTIONID<TAB><n>'",
+   "evidence": "measured",
+   "note": "one value for the whole file: 1"
+  },
+  "MotionIds": {
+   "column": "motion line payload after '#MOTION<TAB>'",
+   "evidence": "measured",
+   "note": "verbatim single-space-separated motion ids; meaning NOT interpreted"
+  }
+ },
+ "group_count": 6,
+ "motion_id": 1,
+ "motion_ref_count": 22,
+ "not_interpreted": [
+  "no decompiled reader of the CHT motion files was found; the runtime meaning of the group names and motion ids is NOT interpreted (the names are literal tokens from the file)",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "shadowGhost.bin is a CMHFile version_base 20040308 simple record (233 B -> 219 B, strict UTF-8) in CHT motion-group form: 26 CRLF lines (the first line is blank) without a trailing CRLF, then '#MOTIONID<TAB>1' followed by 6 groups of 4 lines (<#NAME<TAB>count>, '{', '<TAB>#MOTION<TAB><space-separated ids>', '}'); the DAMAGE group header uses a single space '#DAMAGE 3'. Duplicate motion ids are kept in MotionIds. Row name = group name. Declared count equals the motion token count in every group. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 25,
+  "decoded_bytes": 219,
+  "decoded_sha256": "e5bab679fc52b832087145bcf5ae1da6e778c477836c991cc66d241d77d69e3e",
+  "encoding": "utf-8",
+  "field_separator": "block lines: group header, '{', 'TAB #MOTION TAB <ids>', '}'",
+  "header_lines": 2,
+  "leading_blank_line": true,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "motion_id": 1,
+  "source": "Resource/Client/shadowGhost.bin",
+  "source_bytes": 233,
+  "source_columns": 0,
+  "source_lines": 26,
+  "source_sha256": "17213e26c03ce187ef4774795a298f381ac9703948f1c5e5aabd381d9e94eeca",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "row_name": "group name without the leading '#' (STAND/WALK/ATTACK/DIE/DAMAGE/RUN)",
+ "rows": 6,
+ "schema_version": 1,
+ "scope": "shadowGhost.bin (CHT) motion groups from the fixed CN2025 client (LXJ-655)",
+ "source_columns": 0,
+ "source_format": {
+  "crlf_count": 25,
+  "encoding": "utf-8",
+  "group_count": 6,
+  "header_lines": 2,
+  "leading_blank_line": true,
+  "line_ending": "CRLF",
+  "motion_id": 1,
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 26
+}

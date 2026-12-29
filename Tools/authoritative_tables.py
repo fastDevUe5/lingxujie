@@ -3478,6 +3478,286 @@ MOTION_LIST_XREF_NOTE = (
 MOTION_LIST_XREF_HITS = 0
 
 
+# --- LXJ-655: SFList / TCImgList / default.bin (CHT) / shadowGhost.bin (CHT) ---------------
+LXJ655_XREF_FILES = 5195
+LXJ655_XREF_BYTES = 2530188426
+
+
+SF_LIST_SOURCE = "Resource/Client/SFList.bin"
+SF_LIST_TABLE_NAME = "DT_SFList"
+SF_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, SF_LIST_TABLE_NAME)
+SF_LIST_CSV = os.path.join(DATA_DIR, "SFList.csv")
+SF_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "sf_list_schema.json")
+SF_LIST_ENCODING = "utf-8"
+SF_LIST_MODE = "simple"
+SF_LIST_VERSION_BASE = 20040308
+SF_LIST_ROWS = 1338
+SF_LIST_SOURCE_LINES = 1338
+SF_LIST_CRLF_COUNT = 1337
+SF_LIST_SOURCE_BYTES = 14745
+SF_LIST_DECODED_BYTES = 14731
+SF_LIST_SOURCE_SHA256 = (
+    "00986ad9ac22fcf706ad56168f1c908bf8f26809567ce56fe0328b5553767eab")
+SF_LIST_DECODED_SHA256 = (
+    "3b825827fc41d08a1b67c19bff156a833ef91405c41a6b10a7b06d67d0e71de9")
+SF_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "Value1", "Value2", "Value3")
+SF_LIST_ANCHORS = (
+    (0, 1, 1, 11000),
+    (1, 1, 1, 11010),
+    (2, 1, 1, 11020),
+    (9, 1, 1, 11090),
+    (100, 1, 5, 19120),
+    (500, 3, 4, 29010),
+    (639, 5, 11, 50400),
+    (656, 5, 11, 50400),
+    (886, 6, 1, 36001),
+    (887, 6, 1, 36002),
+    (901, 6, 1, 36001),
+    (902, 6, 1, 36002),
+    (1335, 8, 3, 8505),
+    (1336, 8, 3, 8506),
+    (1337, 7, 2, 55389),
+)
+SF_LIST_FIELDS = (
+    ("EntryIndex", "derived: 0-based row index", "measured",
+     "0..1337 in source order; row name and Name column = decimal EntryIndex"),
+    ("Value1", "source column 0 literal decimal", "measured",
+     "8 distinct values 1..8 (1:149, 2:341, 3:75, 4:27, 5:196, 6:148, 7:198, 8:204); "
+     "meaning NOT interpreted"),
+    ("Value2", "source column 1 literal decimal", "measured",
+     "11 distinct values 1..11 (1:453, 2:327, 3:184, 4:165, 5:64, 6:29, 7:11, 8:14, 9:12, "
+     "10:27, 11:52); meaning NOT interpreted"),
+    ("Value3", "source column 2 literal decimal", "measured",
+     "1335 distinct values 8000..55389; 3 value triples occur twice ((5,11,50400), "
+     "(6,1,36001), (6,1,36002)); meaning NOT interpreted"),
+)
+SF_LIST_NOT_INTERPRETED = (
+    "no decompiled reader of SFList.bin was found; the runtime meaning of the three numeric "
+    "columns is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+SF_LIST_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for SFList / sf_list returned 0 hits",
+)
+SF_LIST_NOTE = (
+    "SFList.bin is a CMHFile version_base 20040308 simple record (14745 B -> 14731 B, strict "
+    "UTF-8): 1338 CRLF lines without a trailing CRLF, 3 tab-separated canonical decimal tokens "
+    "per line. Row name = decimal 0-based EntryIndex (0..1337). Column meaning is NOT "
+    "interpreted.")
+SF_LIST_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for SFList / sf_list returned 0 hits")
+SF_LIST_XREF_HITS = 0
+
+
+TC_IMG_LIST_SOURCE = "Resource/Client/TCImgList.bin"
+TC_IMG_LIST_TABLE_NAME = "DT_TCImgList"
+TC_IMG_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, TC_IMG_LIST_TABLE_NAME)
+TC_IMG_LIST_CSV = os.path.join(DATA_DIR, "TCImgList.csv")
+TC_IMG_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "tc_img_list_schema.json")
+TC_IMG_LIST_ENCODING = "utf-8"
+TC_IMG_LIST_MODE = "aes-256-ecb-zero-key"
+TC_IMG_LIST_VERSION_BASE = 20230131
+TC_IMG_LIST_ROWS = 254
+TC_IMG_LIST_SOURCE_LINES = 255
+TC_IMG_LIST_CRLF_COUNT = 254
+TC_IMG_LIST_SOURCE_BYTES = 22526
+TC_IMG_LIST_DECODED_BYTES = 22509
+TC_IMG_LIST_DECLARED_COUNT = 254
+TC_IMG_LIST_SOURCE_TOKENS = 30
+TC_IMG_LIST_ID_COUNT_MAX = 25
+TC_IMG_LIST_TOTAL_ID_REFS = 3146
+TC_IMG_LIST_DISTINCT_ID_REFS = 3146
+TC_IMG_LIST_SOURCE_SHA256 = (
+    "7c1ddbdfd03c995dfc45c364af77b1d36ddead8a6473f416e98d2585b37dafb4")
+TC_IMG_LIST_DECODED_SHA256 = (
+    "3f84dedb8039f97fcf11bdc665145c3f131a3e958fadeba60f32121b1b4fe6cb")
+TC_IMG_LIST_CSV_COLUMNS = (
+    ("Name", "EntryIndex", "IdCount")
+    + tuple("Id%d" % n for n in range(1, 26))
+    + ("Value1", "Value2", "Value3"))
+TC_IMG_LIST_ANCHORS = (
+    (1, 1, (205,), 155, 35, 0),
+    (2, 1, (206,), 155, 35, 0),
+    (15, 1, (264,), 155, 70, 0),
+    (252, 10, (3342, 3343, 3344, 3345, 3346, 3347, 3348, 3349, 3350, 3351),
+     155, 70, 15),
+    (254, 1, (3353,), 155, 70, 0),
+)
+TC_IMG_LIST_FIELDS = (
+    ("EntryIndex", "data line first tab token (also the row name)", "measured",
+     "254 distinct entries, sequential 1..254 in source order"),
+    ("IdCount", "data line second tab token", "measured",
+     "1..25 (15:86 rows, 1:38, 14:21, 24:20, 10:17, 12:16, ...); equals the number of "
+     "non-zero Id slots"),
+) + tuple(
+    ("Id%d" % n, "data line id slot %d after IdCount" % n, "measured",
+     "integer id; 0 when IdCount < %d; all 3146 referenced ids across the 254 rows are "
+     "distinct (205..3353); meaning NOT interpreted" % n)
+    for n in range(1, 26)
+) + tuple(
+    ("Value%d" % n, "data line trailing value %d after the id slots" % n, "measured", note)
+    for n, note in (
+        (1, "155 on all 254 rows"),
+        (2, "35 (27 rows), 70 (225 rows) or 105 (2 rows)"),
+        (3, "0 (38 rows) or 15 (216 rows)"),
+    )
+)
+TC_IMG_LIST_NOT_INTERPRETED = (
+    "no decompiled reader of TCImgList.bin was found; the runtime meaning of the ids and the "
+    "three trailing values is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+TC_IMG_LIST_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for TCImgList / TCImg returned 0 hits",
+)
+TC_IMG_LIST_NOTE = (
+    "TCImgList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (22526 B -> "
+    "22509 B, strict UTF-8): 255 CRLF lines without a trailing CRLF (254 CRLF), 30 tab tokens "
+    "per line (the last data line has 6 tokens; missing trailing tokens are empty). Line 1 is "
+    "the declared row count (254) with 29 empty tokens; lines 2..255 are "
+    "'<entry><TAB><count><TAB><ids...><TAB><value1><TAB><value2><TAB><value3>'. Row name = "
+    "decimal EntryIndex 1..254. Column meaning is NOT interpreted.")
+TC_IMG_LIST_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for TCImgList / TCImg returned 0 hits")
+TC_IMG_LIST_XREF_HITS = 0
+
+
+CHT_MOTION_CSV_COLUMNS = ("Name", "Group", "MotionId", "GroupIndex", "GroupCount",
+                          "MotionCount", "MotionIds")
+
+
+DEFAULT_MOTION_SOURCE = "Resource/Client/default.bin"
+DEFAULT_MOTION_TABLE_NAME = "DT_DefaultMotion"
+DEFAULT_MOTION_TABLE_PATH = "%s/%s" % (TABLE_DIR, DEFAULT_MOTION_TABLE_NAME)
+DEFAULT_MOTION_CSV = os.path.join(DATA_DIR, "DefaultMotion.csv")
+DEFAULT_MOTION_SCHEMA_PATH = os.path.join(DATA_DIR, "default_motion_schema.json")
+DEFAULT_MOTION_ENCODING = "utf-8"
+DEFAULT_MOTION_MODE = "simple"
+DEFAULT_MOTION_VERSION_BASE = 20040308
+DEFAULT_MOTION_ROWS = 6
+DEFAULT_MOTION_SOURCE_LINES = 25
+DEFAULT_MOTION_CRLF_COUNT = 24
+DEFAULT_MOTION_SOURCE_BYTES = 205
+DEFAULT_MOTION_DECODED_BYTES = 191
+DEFAULT_MOTION_SOURCE_SHA256 = (
+    "f177c4ec5909f23d20a8159391abe21782a3436c1b179413e78cae6fad3143fe")
+DEFAULT_MOTION_DECODED_SHA256 = (
+    "ab7caf195a2b7f8eb6e2c0c5d269435ec828f96dc4924d5037d51d136e8babfd")
+DEFAULT_MOTION_DECLARED_ID = 0
+DEFAULT_MOTION_LEADING_BLANK = False
+DEFAULT_MOTION_GROUPS = (
+    ("STAND", 1, "1"),
+    ("WALK", 1, "2"),
+    ("ATTACK", 2, "3 4"),
+    ("DIE", 4, "8 9 10 11"),
+    ("DAMAGE", 3, "5 6 7"),
+    ("RUN", 1, "12"),
+)
+DEFAULT_MOTION_FIELDS = (
+    ("Group", "group header token 0 with the leading '#' stripped (also the row name)",
+     "measured", "STAND/WALK/ATTACK/DIE/DAMAGE/RUN in source order"),
+    ("MotionId", "first line '#MOTIONID<TAB><n>'", "measured",
+     "one value for the whole file: 0"),
+    ("GroupIndex", "derived: 0-based group index in file order", "measured", "0..5"),
+    ("GroupCount", "group header count token (tab separator, except '#DAMAGE 3' space)",
+     "measured", "declared motion count; equals MotionCount on all 6 rows"),
+    ("MotionCount", "derived: len(MotionIds split by single space)", "measured",
+     "actual motion token count; duplicate ids are kept"),
+    ("MotionIds", "motion line payload after '#MOTION<TAB>'", "measured",
+     "verbatim single-space-separated motion ids; meaning NOT interpreted"),
+)
+DEFAULT_MOTION_NOT_INTERPRETED = (
+    "no decompiled reader of the CHT motion files was found; the runtime meaning of the group "
+    "names and motion ids is NOT interpreted (the names are literal tokens from the file)",
+    "no prototype gameplay reads this DataTable",
+)
+DEFAULT_MOTION_CONSUMER_EVIDENCE = (
+    "research area parser Tools/legacy_small_formats.py:98-139 parse_cht documents the CHT "
+    "block shape; motionList.bin (LXJ-654) references Client/default.bin and "
+    "Client/shadowGhost.bin (2 rows)",
+)
+DEFAULT_MOTION_NOTE = (
+    "default.bin is a CMHFile version_base 20040308 simple record (205 B -> 191 B, strict "
+    "UTF-8) in CHT motion-group form: 25 CRLF lines without a trailing CRLF, starting with "
+    "'#MOTIONID<TAB>0' followed by 6 groups of 4 lines "
+    "(<#NAME<TAB>count>, '{', '<TAB>#MOTION<TAB><space-separated ids>', '}'); the DAMAGE group "
+    "header uses a single space '#DAMAGE 3'. Row name = group name. Declared count equals the "
+    "motion token count in every group. Column meaning is NOT interpreted.")
+DEFAULT_MOTION_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for default.bin returned 0 hits")
+DEFAULT_MOTION_XREF_HITS = 0
+
+
+SHADOW_GHOST_MOTION_SOURCE = "Resource/Client/shadowGhost.bin"
+SHADOW_GHOST_MOTION_TABLE_NAME = "DT_ShadowGhostMotion"
+SHADOW_GHOST_MOTION_TABLE_PATH = "%s/%s" % (TABLE_DIR, SHADOW_GHOST_MOTION_TABLE_NAME)
+SHADOW_GHOST_MOTION_CSV = os.path.join(DATA_DIR, "ShadowGhostMotion.csv")
+SHADOW_GHOST_MOTION_SCHEMA_PATH = os.path.join(DATA_DIR, "shadow_ghost_motion_schema.json")
+SHADOW_GHOST_MOTION_ENCODING = "utf-8"
+SHADOW_GHOST_MOTION_MODE = "simple"
+SHADOW_GHOST_MOTION_VERSION_BASE = 20040308
+SHADOW_GHOST_MOTION_ROWS = 6
+SHADOW_GHOST_MOTION_SOURCE_LINES = 26
+SHADOW_GHOST_MOTION_CRLF_COUNT = 25
+SHADOW_GHOST_MOTION_SOURCE_BYTES = 233
+SHADOW_GHOST_MOTION_DECODED_BYTES = 219
+SHADOW_GHOST_MOTION_SOURCE_SHA256 = (
+    "17213e26c03ce187ef4774795a298f381ac9703948f1c5e5aabd381d9e94eeca")
+SHADOW_GHOST_MOTION_DECODED_SHA256 = (
+    "e5bab679fc52b832087145bcf5ae1da6e778c477836c991cc66d241d77d69e3e")
+SHADOW_GHOST_MOTION_DECLARED_ID = 1
+SHADOW_GHOST_MOTION_LEADING_BLANK = True
+SHADOW_GHOST_MOTION_GROUPS = (
+    ("STAND", 2, "3 4"),
+    ("WALK", 2, "1 2"),
+    ("ATTACK", 9, "6 7 8 9 10 11 12 13 16"),
+    ("DIE", 4, "14 15 14 15"),
+    ("DAMAGE", 3, "5 5 5"),
+    ("RUN", 2, "1 2"),
+)
+SHADOW_GHOST_MOTION_FIELDS = (
+    ("Group", "group header token 0 with the leading '#' stripped (also the row name)",
+     "measured", "STAND/WALK/ATTACK/DIE/DAMAGE/RUN in source order"),
+    ("MotionId", "first line '#MOTIONID<TAB><n>'", "measured",
+     "one value for the whole file: 1"),
+    ("GroupIndex", "derived: 0-based group index in file order", "measured", "0..5"),
+    ("GroupCount", "group header count token (tab separator, except '#DAMAGE 3' space)",
+     "measured", "declared motion count; equals MotionCount on all 6 rows"),
+    ("MotionCount", "derived: len(MotionIds split by single space)", "measured",
+     "actual motion token count; duplicate ids are kept (DIE '14 15 14 15', "
+     "DAMAGE '5 5 5')"),
+    ("MotionIds", "motion line payload after '#MOTION<TAB>'", "measured",
+     "verbatim single-space-separated motion ids; meaning NOT interpreted"),
+)
+SHADOW_GHOST_MOTION_NOT_INTERPRETED = (
+    "no decompiled reader of the CHT motion files was found; the runtime meaning of the group "
+    "names and motion ids is NOT interpreted (the names are literal tokens from the file)",
+    "no prototype gameplay reads this DataTable",
+)
+SHADOW_GHOST_MOTION_CONSUMER_EVIDENCE = (
+    "research area parser Tools/legacy_small_formats.py:98-139 parse_cht documents the CHT "
+    "block shape; motionList.bin (LXJ-654) references Client/default.bin and "
+    "Client/shadowGhost.bin (2 rows)",
+)
+SHADOW_GHOST_MOTION_NOTE = (
+    "shadowGhost.bin is a CMHFile version_base 20040308 simple record (233 B -> 219 B, strict "
+    "UTF-8) in CHT motion-group form: 26 CRLF lines (the first line is blank) without a "
+    "trailing CRLF, then '#MOTIONID<TAB>1' followed by 6 groups of 4 lines "
+    "(<#NAME<TAB>count>, '{', '<TAB>#MOTION<TAB><space-separated ids>', '}'); the DAMAGE group "
+    "header uses a single space '#DAMAGE 3'. Duplicate motion ids are kept in MotionIds. Row "
+    "name = group name. Declared count equals the motion token count in every group. Column "
+    "meaning is NOT interpreted.")
+SHADOW_GHOST_MOTION_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for shadowGhost / shadowghost returned 0 hits")
+SHADOW_GHOST_MOTION_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -10567,6 +10847,248 @@ def load_motion_list():
     return rows, provenance, stats
 
 
+
+def load_sf_list():
+    """Decode Resource/Client/SFList.bin (20040308 simple, strict UTF-8). (LXJ-655)"""
+    source = SF_LIST_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, SF_LIST_ENCODING, SF_LIST_MODE, SF_LIST_VERSION_BASE,
+        SF_LIST_SOURCE_BYTES, SF_LIST_DECODED_BYTES,
+        SF_LIST_SOURCE_SHA256, SF_LIST_DECODED_SHA256,
+        SF_LIST_SOURCE_LINES, SF_LIST_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 3:
+            raise TableError("%s: data line %d has %d tab tokens, want 3"
+                             % (source, line_index + 1, len(parts)))
+        values = []
+        for token in parts:
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: data line %d token %r is not a canonical decimal "
+                                 "integer" % (source, line_index + 1, token))
+            values.append(int(token))
+        rows.append((line_index, values[0], values[1], values[2]))
+    if len(rows) != SF_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), SF_LIST_ROWS))
+    for anchor in SF_LIST_ANCHORS:
+        if rows[anchor[0]] != anchor:
+            raise TableError("%s: anchor row %d %r != %r"
+                             % (source, anchor[0], rows[anchor[0]], anchor))
+    provenance = _small_table_provenance(
+        source, data, payload, record, SF_LIST_ENCODING,
+        SF_LIST_SOURCE_LINES, 3, SF_LIST_CRLF_COUNT)
+    triple_counts = {}
+    for _, value1, value2, value3 in rows:
+        key = (value1, value2, value3)
+        triple_counts[key] = triple_counts.get(key, 0) + 1
+    duplicate_triples = sorted(key for key, count in triple_counts.items() if count > 1)
+    stats = {
+        "value1_distinct": len(set(row[1] for row in rows)),
+        "value2_distinct": len(set(row[2] for row in rows)),
+        "value3_distinct": len(set(row[3] for row in rows)),
+        "duplicate_value_triples": [list(key) for key in duplicate_triples],
+        "duplicate_row_count": sum(triple_counts[key] for key in duplicate_triples),
+    }
+    return rows, provenance, stats
+
+
+def load_tc_img_list():
+    """Decode Resource/Client/TCImgList.bin (20230131 aes-256-ecb-zero-key, strict
+    UTF-8). (LXJ-655)"""
+    source = TC_IMG_LIST_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, TC_IMG_LIST_ENCODING, TC_IMG_LIST_MODE, TC_IMG_LIST_VERSION_BASE,
+        TC_IMG_LIST_SOURCE_BYTES, TC_IMG_LIST_DECODED_BYTES,
+        TC_IMG_LIST_SOURCE_SHA256, TC_IMG_LIST_DECODED_SHA256,
+        TC_IMG_LIST_SOURCE_LINES, TC_IMG_LIST_CRLF_COUNT)
+    head = lines[0].split("\t")
+    if len(head) != TC_IMG_LIST_SOURCE_TOKENS or \
+            head[0] != str(TC_IMG_LIST_DECLARED_COUNT) or \
+            any(token != "" for token in head[1:]):
+        raise TableError("%s: unexpected header line %r" % (source, lines[0]))
+    rows = []
+    for line_index, line in enumerate(lines[1:]):
+        parts = line.split("\t")
+        if len(parts) > TC_IMG_LIST_SOURCE_TOKENS:
+            raise TableError("%s: data line %d has %d tab tokens, max %d"
+                             % (source, line_index + 2, len(parts),
+                                TC_IMG_LIST_SOURCE_TOKENS))
+        parts = parts + [""] * (TC_IMG_LIST_SOURCE_TOKENS - len(parts))
+        if len(parts) < 2 or not _is_plain_integer_literal(parts[0]) or \
+                not _is_plain_integer_literal(parts[1]) or \
+                str(int(parts[0])) != parts[0] or str(int(parts[1])) != parts[1]:
+            raise TableError("%s: data line %d has invalid entry/count tokens"
+                             % (source, line_index + 2))
+        entry = int(parts[0])
+        count = int(parts[1])
+        if entry != line_index + 1:
+            raise TableError("%s: data line %d entry %d is not sequential"
+                             % (source, line_index + 2, entry))
+        if count < 1 or count > TC_IMG_LIST_ID_COUNT_MAX:
+            raise TableError("%s: data line %d IdCount %d out of range"
+                             % (source, line_index + 2, count))
+        ids = []
+        for token in parts[2:2 + count]:
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: data line %d id token %r is not a canonical decimal "
+                                 "integer" % (source, line_index + 2, token))
+            ids.append(int(token))
+        tail = parts[2 + count:5 + count]
+        if len(tail) != 3:
+            raise TableError("%s: data line %d has %d trailing values, want 3"
+                             % (source, line_index + 2, len(tail)))
+        for token in tail:
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: data line %d trailing token %r is not a canonical "
+                                 "decimal integer" % (source, line_index + 2, token))
+        for token in parts[5 + count:]:
+            if token != "":
+                raise TableError("%s: data line %d has unexpected token %r after the 3 "
+                                 "trailing values" % (source, line_index + 2, token))
+        padded = ids + [0] * (TC_IMG_LIST_ID_COUNT_MAX - count)
+        rows.append((entry, count) + tuple(padded) + tuple(int(t) for t in tail))
+    if len(rows) != TC_IMG_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), TC_IMG_LIST_ROWS))
+    by_entry = dict((row[0], row) for row in rows)
+    for entry, count, ids, value1, value2, value3 in TC_IMG_LIST_ANCHORS:
+        row = by_entry.get(entry)
+        if row is None:
+            raise TableError("%s: anchor entry %d is missing" % (source, entry))
+        actual_ids = tuple(value for value in row[2:2 + row[1]])
+        actual = (row[0], row[1], actual_ids, row[27], row[28], row[29])
+        expected = (entry, count, ids, value1, value2, value3)
+        if actual != expected:
+            raise TableError("%s: anchor entry %d %r != %r"
+                             % (source, entry, actual, expected))
+    all_ids = [value for row in rows for value in row[2:2 + row[1]]]
+    stats = {
+        "declared_count": TC_IMG_LIST_DECLARED_COUNT,
+        "id_count_min": min(row[1] for row in rows),
+        "id_count_max": max(row[1] for row in rows),
+        "total_id_refs": len(all_ids),
+        "distinct_id_refs": len(set(all_ids)),
+        "id_value_min": min(all_ids),
+        "id_value_max": max(all_ids),
+        "value1_values": sorted(set(row[27] for row in rows)),
+        "value2_values": sorted(set(row[28] for row in rows)),
+        "value3_values": sorted(set(row[29] for row in rows)),
+    }
+    if stats["total_id_refs"] != TC_IMG_LIST_TOTAL_ID_REFS or \
+            stats["distinct_id_refs"] != TC_IMG_LIST_DISTINCT_ID_REFS:
+        raise TableError("%s: id counts %r changed"
+                         % (source, (stats["total_id_refs"],
+                                     stats["distinct_id_refs"])))
+    provenance = _small_table_provenance(
+        source, data, payload, record, TC_IMG_LIST_ENCODING,
+        TC_IMG_LIST_SOURCE_LINES, TC_IMG_LIST_SOURCE_TOKENS, TC_IMG_LIST_CRLF_COUNT,
+        {"header_lines": 1, "declared_count": TC_IMG_LIST_DECLARED_COUNT,
+         "short_last_line_tokens": 6})
+    return rows, provenance, stats
+
+
+def _load_cht_motion_file(source, encoding, mode, version_base, source_bytes,
+                          decoded_bytes, source_sha256, decoded_sha256,
+                          source_lines, crlf_count, motion_id, leading_blank,
+                          groups, rows_expected):
+    """Decode a CMHFile 20040308 simple CHT motion-group file. (LXJ-655)"""
+    data, payload, record, lines = _load_small_table_text(
+        source, encoding, mode, version_base, source_bytes, decoded_bytes,
+        source_sha256, decoded_sha256, source_lines, crlf_count)
+    if leading_blank:
+        if not lines or lines[0] != "":
+            raise TableError("%s: expected a leading blank line" % source)
+        lines = lines[1:]
+    expected_head = "#MOTIONID\t%d" % motion_id
+    if not lines or lines[0] != expected_head:
+        raise TableError("%s: first line %r != %r"
+                         % (source, lines[0] if lines else "", expected_head))
+    rows = []
+    index = 1
+    for group_index, (want_name, want_count, want_ids) in enumerate(groups):
+        if index + 3 >= len(lines):
+            raise TableError("%s: truncated group %d" % (source, group_index))
+        header = lines[index]
+        if not header.startswith("#"):
+            raise TableError("%s: group %d header %r does not start with '#'"
+                             % (source, group_index, header))
+        body = header[1:]
+        if "\t" in body:
+            name, sep, count_token = body.partition("\t")
+        elif " " in body:
+            name, sep, count_token = body.partition(" ")
+        else:
+            raise TableError("%s: group %d header %r has no count token"
+                             % (source, group_index, header))
+        if sep == "" or "\t" in count_token or " " in count_token or \
+                not _is_plain_integer_literal(count_token) or \
+                str(int(count_token)) != count_token:
+            raise TableError("%s: group %d header %r has an invalid count token"
+                             % (source, group_index, header))
+        if name != want_name or count_token != str(want_count):
+            raise TableError("%s: group %d header %r != %r/%d"
+                             % (source, group_index, header, want_name, want_count))
+        if lines[index + 1] != "{" or lines[index + 3] != "}":
+            raise TableError("%s: group %d is not wrapped in { }"
+                             % (source, group_index))
+        motion_line = lines[index + 2]
+        expected_line = "\t#MOTION\t" + want_ids
+        if motion_line != expected_line:
+            raise TableError("%s: group %d motion line %r != %r"
+                             % (source, group_index, motion_line, expected_line))
+        ids = want_ids.split(" ")
+        if len(ids) != want_count:
+            raise TableError("%s: group %d declares %d but has %d motion ids"
+                             % (source, group_index, want_count, len(ids)))
+        rows.append((want_name, motion_id, group_index, int(count_token),
+                     len(ids), want_ids))
+        index += 4
+    if index != len(lines):
+        raise TableError("%s: %d trailing line(s) after the last group"
+                         % (source, len(lines) - index))
+    if len(rows) != rows_expected:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), rows_expected))
+    provenance = _small_table_provenance(
+        source, data, payload, record, encoding, source_lines, 0, crlf_count,
+        {"trailing_newline": False, "trailing_blank_line": False,
+         "field_separator": "block lines: group header, '{', 'TAB #MOTION TAB <ids>', '}'",
+         "header_lines": 2 if leading_blank else 1,
+         "leading_blank_line": leading_blank,
+         "motion_id": motion_id})
+    stats = {
+        "motion_id": motion_id,
+        "group_count": len(rows),
+        "declared_total": sum(row[3] for row in rows),
+        "motion_ref_count": sum(row[4] for row in rows),
+        "distinct_motion_ids": len(set(int(token) for row in rows
+                                       for token in row[5].split(" "))),
+    }
+    return rows, provenance, stats
+
+
+def load_default_motion():
+    """Decode Resource/Client/default.bin (20040308 simple, strict UTF-8). (LXJ-655)"""
+    return _load_cht_motion_file(
+        DEFAULT_MOTION_SOURCE, DEFAULT_MOTION_ENCODING, DEFAULT_MOTION_MODE,
+        DEFAULT_MOTION_VERSION_BASE, DEFAULT_MOTION_SOURCE_BYTES,
+        DEFAULT_MOTION_DECODED_BYTES, DEFAULT_MOTION_SOURCE_SHA256,
+        DEFAULT_MOTION_DECODED_SHA256, DEFAULT_MOTION_SOURCE_LINES,
+        DEFAULT_MOTION_CRLF_COUNT, DEFAULT_MOTION_DECLARED_ID,
+        DEFAULT_MOTION_LEADING_BLANK, DEFAULT_MOTION_GROUPS, DEFAULT_MOTION_ROWS)
+
+
+def load_shadow_ghost_motion():
+    """Decode Resource/Client/shadowGhost.bin (20040308 simple, strict UTF-8). (LXJ-655)"""
+    return _load_cht_motion_file(
+        SHADOW_GHOST_MOTION_SOURCE, SHADOW_GHOST_MOTION_ENCODING,
+        SHADOW_GHOST_MOTION_MODE, SHADOW_GHOST_MOTION_VERSION_BASE,
+        SHADOW_GHOST_MOTION_SOURCE_BYTES, SHADOW_GHOST_MOTION_DECODED_BYTES,
+        SHADOW_GHOST_MOTION_SOURCE_SHA256, SHADOW_GHOST_MOTION_DECODED_SHA256,
+        SHADOW_GHOST_MOTION_SOURCE_LINES, SHADOW_GHOST_MOTION_CRLF_COUNT,
+        SHADOW_GHOST_MOTION_DECLARED_ID, SHADOW_GHOST_MOTION_LEADING_BLANK,
+        SHADOW_GHOST_MOTION_GROUPS, SHADOW_GHOST_MOTION_ROWS)
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -16139,6 +16661,254 @@ def render_motion_list_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+
+def render_sf_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(SF_LIST_CSV_COLUMNS)
+    for entry_index, value1, value2, value3 in entries:
+        writer.writerow([str(entry_index), str(entry_index), str(value1), str(value2),
+                         str(value3)])
+    return stream.getvalue()
+
+
+def render_sf_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in SF_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for anchor in SF_LIST_ANCHORS:
+        row = by_index[anchor[0]]
+        anchor_rows[str(row[0])] = {
+            "row": str(row[0]), "Name": str(row[0]), "EntryIndex": row[0],
+            "Value1": row[1], "Value2": row[2], "Value3": row[3],
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": "SFList rows from the fixed CN2025 client (LXJ-655)",
+        "asset_path": SF_LIST_TABLE_PATH,
+        "csv": "Assets/Data/SFList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(SF_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..1337)",
+        "source_columns": 3,
+        "source_lines": SF_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": SF_LIST_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": SF_LIST_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(SF_LIST_CSV_COLUMNS),
+        "value1_distinct": stats["value1_distinct"],
+        "value2_distinct": stats["value2_distinct"],
+        "value3_distinct": stats["value3_distinct"],
+        "duplicate_value_triples": stats["duplicate_value_triples"],
+        "duplicate_row_count": stats["duplicate_row_count"],
+        "anchor_row_names": [str(anchor[0]) for anchor in SF_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(SF_LIST_CONSUMER_EVIDENCE),
+        "note": SF_LIST_NOTE,
+        "cross_reference": {
+            "note": SF_LIST_XREF_NOTE,
+            "hits": SF_LIST_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(SF_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_tc_img_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TC_IMG_LIST_CSV_COLUMNS)
+    for row in entries:
+        values = [str(row[0]), str(row[0]), str(row[1])]
+        values.extend(str(value) for value in row[2:27])
+        values.extend(str(value) for value in row[27:30])
+        writer.writerow(values)
+    return stream.getvalue()
+
+
+def render_tc_img_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TC_IMG_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_entries = set(anchor[0] for anchor in TC_IMG_LIST_ANCHORS)
+    anchor_rows = {}
+    for row in entries:
+        if row[0] not in anchor_entries:
+            continue
+        record = {"row": str(row[0]), "Name": str(row[0]),
+                  "EntryIndex": row[0], "IdCount": row[1]}
+        for n in range(1, 26):
+            record["Id%d" % n] = row[1 + n]
+        record["Value1"] = row[27]
+        record["Value2"] = row[28]
+        record["Value3"] = row[29]
+        anchor_rows[str(row[0])] = record
+    schema = {
+        "schema_version": 1,
+        "scope": "TCImgList rows from the fixed CN2025 client (LXJ-655)",
+        "asset_path": TC_IMG_LIST_TABLE_PATH,
+        "csv": "Assets/Data/TCImgList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TC_IMG_LIST_CSV_COLUMNS),
+        "row_name": "decimal EntryIndex (1..254)",
+        "source_columns": 30,
+        "source_lines": TC_IMG_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": TC_IMG_LIST_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": TC_IMG_LIST_ENCODING,
+            "header_lines": 1,
+            "declared_count": TC_IMG_LIST_DECLARED_COUNT,
+            "source_tokens_per_line": TC_IMG_LIST_SOURCE_TOKENS,
+            "last_line_tokens": 6,
+        },
+        "rows": len(entries),
+        "columns": len(TC_IMG_LIST_CSV_COLUMNS),
+        "declared_count": stats["declared_count"],
+        "id_count_min": stats["id_count_min"],
+        "id_count_max": stats["id_count_max"],
+        "total_id_refs": stats["total_id_refs"],
+        "distinct_id_refs": stats["distinct_id_refs"],
+        "id_value_min": stats["id_value_min"],
+        "id_value_max": stats["id_value_max"],
+        "value1_values": stats["value1_values"],
+        "value2_values": stats["value2_values"],
+        "value3_values": stats["value3_values"],
+        "anchor_row_names": [str(anchor[0]) for anchor in TC_IMG_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(TC_IMG_LIST_CONSUMER_EVIDENCE),
+        "note": TC_IMG_LIST_NOTE,
+        "cross_reference": {
+            "note": TC_IMG_LIST_XREF_NOTE,
+            "hits": TC_IMG_LIST_XREF_HITS,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(TC_IMG_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def _render_cht_motion_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(CHT_MOTION_CSV_COLUMNS)
+    for group, motion_id, group_index, group_count, motion_count, motion_ids in entries:
+        writer.writerow([group, group, str(motion_id), str(group_index), str(group_count),
+                         str(motion_count), motion_ids])
+    return stream.getvalue()
+
+
+def _render_cht_motion_schema(entries, provenance, csv_text, stats, scope, asset_path,
+                              csv_rel, note, fields_def, xref_note, xref_hits,
+                              consumer_evidence, not_interpreted, source_format):
+    fields = {}
+    for field, column, evidence, note_text in fields_def:
+        fields[field] = {"column": column, "evidence": evidence, "note": note_text}
+    anchor_rows = {}
+    for group, motion_id, group_index, group_count, motion_count, motion_ids in entries:
+        anchor_rows[group] = {
+            "row": group, "Name": group, "Group": group, "MotionId": motion_id,
+            "GroupIndex": group_index, "GroupCount": group_count,
+            "MotionCount": motion_count, "MotionIds": motion_ids,
+        }
+    schema = {
+        "schema_version": 1,
+        "scope": scope,
+        "asset_path": asset_path,
+        "csv": csv_rel,
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(CHT_MOTION_CSV_COLUMNS),
+        "row_name": "group name without the leading '#' (STAND/WALK/ATTACK/DIE/DAMAGE/RUN)",
+        "source_columns": 0,
+        "source_lines": stats["source_lines"],
+        "source_format": source_format,
+        "rows": len(entries),
+        "columns": len(CHT_MOTION_CSV_COLUMNS),
+        "motion_id": stats["motion_id"],
+        "group_count": stats["group_count"],
+        "declared_total": stats["declared_total"],
+        "motion_ref_count": stats["motion_ref_count"],
+        "distinct_motion_ids": stats["distinct_motion_ids"],
+        "anchor_row_names": [row[0] for row in entries],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(consumer_evidence),
+        "note": note,
+        "cross_reference": {
+            "note": xref_note,
+            "hits": xref_hits,
+            "files_scanned": LXJ655_XREF_FILES,
+            "bytes_scanned": LXJ655_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(not_interpreted),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_default_motion_csv(entries):
+    return _render_cht_motion_csv(entries)
+
+
+def render_default_motion_schema(entries, provenance, csv_text, stats):
+    stats = dict(stats)
+    stats["source_lines"] = DEFAULT_MOTION_SOURCE_LINES
+    return _render_cht_motion_schema(
+        entries, provenance, csv_text, stats,
+        "default.bin (CHT) motion groups from the fixed CN2025 client (LXJ-655)",
+        DEFAULT_MOTION_TABLE_PATH, "Assets/Data/DefaultMotion.csv",
+        DEFAULT_MOTION_NOTE, DEFAULT_MOTION_FIELDS, DEFAULT_MOTION_XREF_NOTE,
+        DEFAULT_MOTION_XREF_HITS, DEFAULT_MOTION_CONSUMER_EVIDENCE,
+        DEFAULT_MOTION_NOT_INTERPRETED,
+        {"line_ending": "CRLF", "crlf_count": DEFAULT_MOTION_CRLF_COUNT,
+         "trailing_newline": False, "trailing_blank_line": False,
+         "leading_blank_line": DEFAULT_MOTION_LEADING_BLANK,
+         "encoding": DEFAULT_MOTION_ENCODING, "header_lines": 1,
+         "motion_id": DEFAULT_MOTION_DECLARED_ID,
+         "group_count": DEFAULT_MOTION_ROWS})
+
+
+def render_shadow_ghost_motion_csv(entries):
+    return _render_cht_motion_csv(entries)
+
+
+def render_shadow_ghost_motion_schema(entries, provenance, csv_text, stats):
+    stats = dict(stats)
+    stats["source_lines"] = SHADOW_GHOST_MOTION_SOURCE_LINES
+    return _render_cht_motion_schema(
+        entries, provenance, csv_text, stats,
+        "shadowGhost.bin (CHT) motion groups from the fixed CN2025 client (LXJ-655)",
+        SHADOW_GHOST_MOTION_TABLE_PATH, "Assets/Data/ShadowGhostMotion.csv",
+        SHADOW_GHOST_MOTION_NOTE, SHADOW_GHOST_MOTION_FIELDS,
+        SHADOW_GHOST_MOTION_XREF_NOTE, SHADOW_GHOST_MOTION_XREF_HITS,
+        SHADOW_GHOST_MOTION_CONSUMER_EVIDENCE,
+        SHADOW_GHOST_MOTION_NOT_INTERPRETED,
+        {"line_ending": "CRLF", "crlf_count": SHADOW_GHOST_MOTION_CRLF_COUNT,
+         "trailing_newline": False, "trailing_blank_line": False,
+         "leading_blank_line": SHADOW_GHOST_MOTION_LEADING_BLANK,
+         "encoding": SHADOW_GHOST_MOTION_ENCODING, "header_lines": 2,
+         "motion_id": SHADOW_GHOST_MOTION_DECLARED_ID,
+         "group_count": SHADOW_GHOST_MOTION_ROWS})
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -17287,7 +18057,15 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     item_dragon_blessing_option_info_csv_text,
                     item_dragon_blessing_option_info_schema_text, motion_lists,
                     motion_list_provenance, motion_list_csv_text,
-                    motion_list_schema_text):
+                    motion_list_schema_text, sf_lists, sf_list_provenance,
+                    sf_list_csv_text, sf_list_schema_text, tc_img_lists,
+                    tc_img_list_provenance, tc_img_list_csv_text,
+                    tc_img_list_schema_text, default_motions,
+                    default_motion_provenance, default_motion_csv_text,
+                    default_motion_schema_text, shadow_ghost_motions,
+                    shadow_ghost_motion_provenance,
+                    shadow_ghost_motion_csv_text,
+                    shadow_ghost_motion_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -17320,7 +18098,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-653) and hideitemlock item ids (LXJ-653), EffectList names "
                   "(LXJ-654), KyungGongInfo rows (LXJ-654), ItemRandomboxCeiling "
                   "directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows "
-                  "(LXJ-654) and motionList rows (LXJ-654)"),
+                  "(LXJ-654), motionList rows (LXJ-654), SFList rows (LXJ-655), "
+                  "TCImgList rows (LXJ-655), default motion (CHT) rows (LXJ-655) and "
+                  "shadowGhost motion (CHT) rows (LXJ-655)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -18425,6 +19205,51 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": MOTION_LIST_NOTE,
             "provenance": motion_list_provenance,
         },
+        "sf_list": {
+            "asset_path": SF_LIST_TABLE_PATH,
+            "csv": "Assets/Data/SFList.csv",
+            "csv_sha256": sha256_bytes(sf_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/sf_list_schema.json",
+            "schema_sha256": sha256_bytes(sf_list_schema_text.encode("utf-8")),
+            "columns": list(SF_LIST_CSV_COLUMNS),
+            "rows": len(sf_lists),
+            "note": SF_LIST_NOTE,
+            "provenance": sf_list_provenance,
+        },
+        "tc_img_list": {
+            "asset_path": TC_IMG_LIST_TABLE_PATH,
+            "csv": "Assets/Data/TCImgList.csv",
+            "csv_sha256": sha256_bytes(tc_img_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/tc_img_list_schema.json",
+            "schema_sha256": sha256_bytes(tc_img_list_schema_text.encode("utf-8")),
+            "columns": list(TC_IMG_LIST_CSV_COLUMNS),
+            "rows": len(tc_img_lists),
+            "note": TC_IMG_LIST_NOTE,
+            "provenance": tc_img_list_provenance,
+        },
+        "default_motion": {
+            "asset_path": DEFAULT_MOTION_TABLE_PATH,
+            "csv": "Assets/Data/DefaultMotion.csv",
+            "csv_sha256": sha256_bytes(default_motion_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/default_motion_schema.json",
+            "schema_sha256": sha256_bytes(default_motion_schema_text.encode("utf-8")),
+            "columns": list(CHT_MOTION_CSV_COLUMNS),
+            "rows": len(default_motions),
+            "note": DEFAULT_MOTION_NOTE,
+            "provenance": default_motion_provenance,
+        },
+        "shadow_ghost_motion": {
+            "asset_path": SHADOW_GHOST_MOTION_TABLE_PATH,
+            "csv": "Assets/Data/ShadowGhostMotion.csv",
+            "csv_sha256": sha256_bytes(shadow_ghost_motion_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/shadow_ghost_motion_schema.json",
+            "schema_sha256": sha256_bytes(
+                shadow_ghost_motion_schema_text.encode("utf-8")),
+            "columns": list(CHT_MOTION_CSV_COLUMNS),
+            "rows": len(shadow_ghost_motions),
+            "note": SHADOW_GHOST_MOTION_NOTE,
+            "provenance": shadow_ghost_motion_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -18783,6 +19608,26 @@ def build_outputs():
     motion_list_csv_text = render_motion_list_csv(motion_lists)
     motion_list_schema_text = render_motion_list_schema(
         motion_lists, motion_list_provenance, motion_list_csv_text, motion_list_stats)
+    sf_lists, sf_list_provenance, sf_list_stats = load_sf_list()
+    sf_list_csv_text = render_sf_list_csv(sf_lists)
+    sf_list_schema_text = render_sf_list_schema(
+        sf_lists, sf_list_provenance, sf_list_csv_text, sf_list_stats)
+    tc_img_lists, tc_img_list_provenance, tc_img_list_stats = load_tc_img_list()
+    tc_img_list_csv_text = render_tc_img_list_csv(tc_img_lists)
+    tc_img_list_schema_text = render_tc_img_list_schema(
+        tc_img_lists, tc_img_list_provenance, tc_img_list_csv_text, tc_img_list_stats)
+    default_motions, default_motion_provenance, default_motion_stats = \
+        load_default_motion()
+    default_motion_csv_text = render_default_motion_csv(default_motions)
+    default_motion_schema_text = render_default_motion_schema(
+        default_motions, default_motion_provenance, default_motion_csv_text,
+        default_motion_stats)
+    shadow_ghost_motions, shadow_ghost_motion_provenance, shadow_ghost_motion_stats = \
+        load_shadow_ghost_motion()
+    shadow_ghost_motion_csv_text = render_shadow_ghost_motion_csv(shadow_ghost_motions)
+    shadow_ghost_motion_schema_text = render_shadow_ghost_motion_schema(
+        shadow_ghost_motions, shadow_ghost_motion_provenance,
+        shadow_ghost_motion_csv_text, shadow_ghost_motion_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -18903,7 +19748,16 @@ def build_outputs():
                                item_dragon_blessing_option_info_csv_text,
                                item_dragon_blessing_option_info_schema_text,
                                motion_lists, motion_list_provenance,
-                               motion_list_csv_text, motion_list_schema_text)
+                               motion_list_csv_text, motion_list_schema_text,
+                               sf_lists, sf_list_provenance, sf_list_csv_text,
+                               sf_list_schema_text, tc_img_lists,
+                               tc_img_list_provenance, tc_img_list_csv_text,
+                               tc_img_list_schema_text, default_motions,
+                               default_motion_provenance, default_motion_csv_text,
+                               default_motion_schema_text, shadow_ghost_motions,
+                               shadow_ghost_motion_provenance,
+                               shadow_ghost_motion_csv_text,
+                               shadow_ghost_motion_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -19041,6 +19895,14 @@ def build_outputs():
             item_dragon_blessing_option_info_schema_text,
         MOTION_LIST_CSV: motion_list_csv_text,
         MOTION_LIST_SCHEMA_PATH: motion_list_schema_text,
+        SF_LIST_CSV: sf_list_csv_text,
+        SF_LIST_SCHEMA_PATH: sf_list_schema_text,
+        TC_IMG_LIST_CSV: tc_img_list_csv_text,
+        TC_IMG_LIST_SCHEMA_PATH: tc_img_list_schema_text,
+        DEFAULT_MOTION_CSV: default_motion_csv_text,
+        DEFAULT_MOTION_SCHEMA_PATH: default_motion_schema_text,
+        SHADOW_GHOST_MOTION_CSV: shadow_ghost_motion_csv_text,
+        SHADOW_GHOST_MOTION_SCHEMA_PATH: shadow_ghost_motion_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -19058,7 +19920,8 @@ def build_outputs():
             brt_list_ns, weather_effects, illusion_materials,
             pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
             item_randombox_ceilings, item_dragon_blessing_option_infos,
-            motion_lists, manifest)
+            motion_lists, sf_lists, tc_img_lists, default_motions,
+            shadow_ghost_motions, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -19077,7 +19940,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 brt_list_ns, weather_effects, illusion_materials,
                 pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
                 item_randombox_ceilings, item_dragon_blessing_option_infos,
-                motion_lists):
+                motion_lists, sf_lists, tc_img_lists, default_motions,
+                shadow_ghost_motions):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -19102,7 +19966,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "pyoguk_list_info_rows=%d hide_item_lock_rows=%d "
             "effect_list_rows=%d kyung_gong_info_rows=%d "
             "item_randombox_ceiling_rows=%d item_dragon_blessing_option_info_rows=%d "
-            "motion_list_rows=%d"
+            "motion_list_rows=%d sf_list_rows=%d tc_img_list_rows=%d "
+            "default_motion_rows=%d shadow_ghost_motion_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -19125,7 +19990,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(illusion_materials), len(pyoguk_list_infos),
                len(hide_item_locks), len(effect_lists), len(kyung_gong_infos),
                len(item_randombox_ceilings),
-               len(item_dragon_blessing_option_infos), len(motion_lists)))
+               len(item_dragon_blessing_option_infos), len(motion_lists),
+               len(sf_lists), len(tc_img_lists), len(default_motions),
+               len(shadow_ghost_motions)))
 
 
 def write_outputs(outputs):
@@ -19153,7 +20020,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   brt_list_ns, weather_effects, illusion_materials,
                   pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
                   item_randombox_ceilings, item_dragon_blessing_option_infos,
-                  motion_lists):
+                  motion_lists, sf_lists, tc_img_lists, default_motions,
+                  shadow_ghost_motions):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -19668,6 +20536,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         len(item_dragon_blessing_option_infos))
     log("MotionList : %d rows, %d declared" %
         (len(motion_lists), MOTION_LIST_DECLARED_COUNT))
+    log("SFList : %d rows, Value1 %d distinct, Value2 %d distinct, Value3 %d distinct" %
+        (len(sf_lists), len(set(row[1] for row in sf_lists)),
+         len(set(row[2] for row in sf_lists)), len(set(row[3] for row in sf_lists))))
+    log("TCImgList : %d rows, %d distinct ids, IdCount %d..%d" %
+        (len(tc_img_lists),
+         len(set(value for row in tc_img_lists for value in row[2:2 + row[1]])),
+         min(row[1] for row in tc_img_lists), max(row[1] for row in tc_img_lists)))
+    log("DefaultMotion : %d groups, MotionId %d, %d motion refs" %
+        (len(default_motions), DEFAULT_MOTION_DECLARED_ID,
+         sum(row[4] for row in default_motions)))
+    log("ShadowGhostMotion : %d groups, MotionId %d, %d motion refs" %
+        (len(shadow_ghost_motions), SHADOW_GHOST_MOTION_DECLARED_ID,
+         sum(row[4] for row in shadow_ghost_motions)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -19684,7 +20565,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     user_command_lists, brt_list_ns, weather_effects,
                     illusion_materials, pyoguk_list_infos, hide_item_locks,
                     effect_lists, kyung_gong_infos, item_randombox_ceilings,
-                    item_dragon_blessing_option_infos, motion_lists))
+                    item_dragon_blessing_option_infos, motion_lists, sf_lists,
+                    tc_img_lists, default_motions, shadow_ghost_motions))
     return 0
 
 
@@ -21012,6 +21894,31 @@ def import_motion_list_table():
         [row[0] for row in MOTION_LIST_ANCHORS])
 
 
+def import_sf_list_table():
+    return _import_small_table(SF_LIST_TABLE_NAME, SF_LIST_TABLE_PATH,
+        SF_LIST_CSV, "LXJSFListRow", SF_LIST_ROWS,
+        [anchor[0] for anchor in SF_LIST_ANCHORS])
+
+
+def import_tc_img_list_table():
+    return _import_small_table(TC_IMG_LIST_TABLE_NAME, TC_IMG_LIST_TABLE_PATH,
+        TC_IMG_LIST_CSV, "LXJTCImgListRow", TC_IMG_LIST_ROWS,
+        [anchor[0] for anchor in TC_IMG_LIST_ANCHORS])
+
+
+def import_default_motion_table():
+    return _import_small_table(DEFAULT_MOTION_TABLE_NAME, DEFAULT_MOTION_TABLE_PATH,
+        DEFAULT_MOTION_CSV, "LXJDefaultMotionRow", DEFAULT_MOTION_ROWS,
+        [group[0] for group in DEFAULT_MOTION_GROUPS])
+
+
+def import_shadow_ghost_motion_table():
+    return _import_small_table(SHADOW_GHOST_MOTION_TABLE_NAME,
+        SHADOW_GHOST_MOTION_TABLE_PATH, SHADOW_GHOST_MOTION_CSV,
+        "LXJShadowGhostMotionRow", SHADOW_GHOST_MOTION_ROWS,
+        [group[0] for group in SHADOW_GHOST_MOTION_GROUPS])
+
+
 
 def main(argv):
     args = list(argv)
@@ -21029,7 +21936,8 @@ def main(argv):
      char_make_select_options, skin_select_item_lists, user_command_lists,
      brt_list_ns, weather_effects, illusion_materials, pyoguk_list_infos,
      hide_item_locks, effect_lists, kyung_gong_infos, item_randombox_ceilings,
-     item_dragon_blessing_option_infos, motion_lists, _manifest) = build_outputs()
+     item_dragon_blessing_option_infos, motion_lists, sf_lists, tc_img_lists,
+     default_motions, shadow_ghost_motions, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -21051,7 +21959,9 @@ def main(argv):
                              illusion_materials, pyoguk_list_infos,
                              hide_item_locks, effect_lists, kyung_gong_infos,
                              item_randombox_ceilings,
-                             item_dragon_blessing_option_infos, motion_lists)
+                             item_dragon_blessing_option_infos, motion_lists,
+                             sf_lists, tc_img_lists, default_motions,
+                             shadow_ghost_motions)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -21070,7 +21980,8 @@ def main(argv):
                     user_command_lists, brt_list_ns, weather_effects,
                     illusion_materials, pyoguk_list_infos, hide_item_locks,
                     effect_lists, kyung_gong_infos, item_randombox_ceilings,
-                    item_dragon_blessing_option_infos, motion_lists))
+                    item_dragon_blessing_option_infos, motion_lists, sf_lists,
+                    tc_img_lists, default_motions, shadow_ghost_motions))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -21109,7 +22020,9 @@ def main(argv):
                  KYUNG_GONG_INFO_TABLE_PATH,
                  ITEM_RANDOMBOX_CEILING_TABLE_PATH,
                  ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
-                 MOTION_LIST_TABLE_PATH))))
+                 MOTION_LIST_TABLE_PATH, SF_LIST_TABLE_PATH,
+                 TC_IMG_LIST_TABLE_PATH, DEFAULT_MOTION_TABLE_PATH,
+                 SHADOW_GHOST_MOTION_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -21297,6 +22210,18 @@ def main(argv):
     if code:
         return code
     code = import_motion_list_table()
+    if code:
+        return code
+    code = import_sf_list_table()
+    if code:
+        return code
+    code = import_tc_img_list_table()
+    if code:
+        return code
+    code = import_default_motion_table()
+    if code:
+        return code
+    code = import_shadow_ghost_motion_table()
     if code:
         return code
     return import_physique_hair_list_table()

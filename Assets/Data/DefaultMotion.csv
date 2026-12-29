@@ -1,0 +1,7 @@
+Name,Group,MotionId,GroupIndex,GroupCount,MotionCount,MotionIds
+STAND,STAND,0,0,1,1,1
+WALK,WALK,0,1,1,1,2
+ATTACK,ATTACK,0,2,2,2,3 4
+DIE,DIE,0,3,4,4,8 9 10 11
+DAMAGE,DAMAGE,0,4,3,3,5 6 7
+RUN,RUN,0,5,1,1,12

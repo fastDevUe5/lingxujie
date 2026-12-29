@@ -1,0 +1,441 @@
+{
+ "anchor_row_names": [
+  "1",
+  "2",
+  "15",
+  "252",
+  "254"
+ ],
+ "anchor_rows": {
+  "1": {
+   "EntryIndex": 1,
+   "Id1": 205,
+   "Id10": 0,
+   "Id11": 0,
+   "Id12": 0,
+   "Id13": 0,
+   "Id14": 0,
+   "Id15": 0,
+   "Id16": 0,
+   "Id17": 0,
+   "Id18": 0,
+   "Id19": 0,
+   "Id2": 0,
+   "Id20": 0,
+   "Id21": 0,
+   "Id22": 0,
+   "Id23": 0,
+   "Id24": 0,
+   "Id25": 0,
+   "Id3": 0,
+   "Id4": 0,
+   "Id5": 0,
+   "Id6": 0,
+   "Id7": 0,
+   "Id8": 0,
+   "Id9": 0,
+   "IdCount": 1,
+   "Name": "1",
+   "Value1": 155,
+   "Value2": 35,
+   "Value3": 0,
+   "row": "1"
+  },
+  "15": {
+   "EntryIndex": 15,
+   "Id1": 264,
+   "Id10": 0,
+   "Id11": 0,
+   "Id12": 0,
+   "Id13": 0,
+   "Id14": 0,
+   "Id15": 0,
+   "Id16": 0,
+   "Id17": 0,
+   "Id18": 0,
+   "Id19": 0,
+   "Id2": 0,
+   "Id20": 0,
+   "Id21": 0,
+   "Id22": 0,
+   "Id23": 0,
+   "Id24": 0,
+   "Id25": 0,
+   "Id3": 0,
+   "Id4": 0,
+   "Id5": 0,
+   "Id6": 0,
+   "Id7": 0,
+   "Id8": 0,
+   "Id9": 0,
+   "IdCount": 1,
+   "Name": "15",
+   "Value1": 155,
+   "Value2": 70,
+   "Value3": 0,
+   "row": "15"
+  },
+  "2": {
+   "EntryIndex": 2,
+   "Id1": 206,
+   "Id10": 0,
+   "Id11": 0,
+   "Id12": 0,
+   "Id13": 0,
+   "Id14": 0,
+   "Id15": 0,
+   "Id16": 0,
+   "Id17": 0,
+   "Id18": 0,
+   "Id19": 0,
+   "Id2": 0,
+   "Id20": 0,
+   "Id21": 0,
+   "Id22": 0,
+   "Id23": 0,
+   "Id24": 0,
+   "Id25": 0,
+   "Id3": 0,
+   "Id4": 0,
+   "Id5": 0,
+   "Id6": 0,
+   "Id7": 0,
+   "Id8": 0,
+   "Id9": 0,
+   "IdCount": 1,
+   "Name": "2",
+   "Value1": 155,
+   "Value2": 35,
+   "Value3": 0,
+   "row": "2"
+  },
+  "252": {
+   "EntryIndex": 252,
+   "Id1": 3342,
+   "Id10": 3351,
+   "Id11": 0,
+   "Id12": 0,
+   "Id13": 0,
+   "Id14": 0,
+   "Id15": 0,
+   "Id16": 0,
+   "Id17": 0,
+   "Id18": 0,
+   "Id19": 0,
+   "Id2": 3343,
+   "Id20": 0,
+   "Id21": 0,
+   "Id22": 0,
+   "Id23": 0,
+   "Id24": 0,
+   "Id25": 0,
+   "Id3": 3344,
+   "Id4": 3345,
+   "Id5": 3346,
+   "Id6": 3347,
+   "Id7": 3348,
+   "Id8": 3349,
+   "Id9": 3350,
+   "IdCount": 10,
+   "Name": "252",
+   "Value1": 155,
+   "Value2": 70,
+   "Value3": 15,
+   "row": "252"
+  },
+  "254": {
+   "EntryIndex": 254,
+   "Id1": 3353,
+   "Id10": 0,
+   "Id11": 0,
+   "Id12": 0,
+   "Id13": 0,
+   "Id14": 0,
+   "Id15": 0,
+   "Id16": 0,
+   "Id17": 0,
+   "Id18": 0,
+   "Id19": 0,
+   "Id2": 0,
+   "Id20": 0,
+   "Id21": 0,
+   "Id22": 0,
+   "Id23": 0,
+   "Id24": 0,
+   "Id25": 0,
+   "Id3": 0,
+   "Id4": 0,
+   "Id5": 0,
+   "Id6": 0,
+   "Id7": 0,
+   "Id8": 0,
+   "Id9": 0,
+   "IdCount": 1,
+   "Name": "254",
+   "Value1": 155,
+   "Value2": 70,
+   "Value3": 0,
+   "row": "254"
+  }
+ },
+ "asset_path": "/Game/Data/DT_TCImgList",
+ "columns": 31,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for TCImgList / TCImg returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for TCImgList / TCImg returned 0 hits"
+ },
+ "csv": "Assets/Data/TCImgList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "IdCount",
+  "Id1",
+  "Id2",
+  "Id3",
+  "Id4",
+  "Id5",
+  "Id6",
+  "Id7",
+  "Id8",
+  "Id9",
+  "Id10",
+  "Id11",
+  "Id12",
+  "Id13",
+  "Id14",
+  "Id15",
+  "Id16",
+  "Id17",
+  "Id18",
+  "Id19",
+  "Id20",
+  "Id21",
+  "Id22",
+  "Id23",
+  "Id24",
+  "Id25",
+  "Value1",
+  "Value2",
+  "Value3"
+ ],
+ "csv_sha256": "90290eed9e0ada75e161ab7f578b9a19221877a4463aa9c7af6d699e1b25d501",
+ "declared_count": 254,
+ "distinct_id_refs": 3146,
+ "fields": {
+  "EntryIndex": {
+   "column": "data line first tab token (also the row name)",
+   "evidence": "measured",
+   "note": "254 distinct entries, sequential 1..254 in source order"
+  },
+  "Id1": {
+   "column": "data line id slot 1 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 1; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id10": {
+   "column": "data line id slot 10 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 10; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id11": {
+   "column": "data line id slot 11 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 11; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id12": {
+   "column": "data line id slot 12 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 12; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id13": {
+   "column": "data line id slot 13 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 13; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id14": {
+   "column": "data line id slot 14 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 14; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id15": {
+   "column": "data line id slot 15 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 15; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id16": {
+   "column": "data line id slot 16 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 16; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id17": {
+   "column": "data line id slot 17 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 17; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id18": {
+   "column": "data line id slot 18 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 18; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id19": {
+   "column": "data line id slot 19 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 19; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id2": {
+   "column": "data line id slot 2 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 2; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id20": {
+   "column": "data line id slot 20 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 20; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id21": {
+   "column": "data line id slot 21 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 21; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id22": {
+   "column": "data line id slot 22 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 22; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id23": {
+   "column": "data line id slot 23 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 23; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id24": {
+   "column": "data line id slot 24 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 24; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id25": {
+   "column": "data line id slot 25 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 25; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id3": {
+   "column": "data line id slot 3 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 3; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id4": {
+   "column": "data line id slot 4 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 4; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id5": {
+   "column": "data line id slot 5 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 5; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id6": {
+   "column": "data line id slot 6 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 6; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id7": {
+   "column": "data line id slot 7 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 7; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id8": {
+   "column": "data line id slot 8 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 8; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "Id9": {
+   "column": "data line id slot 9 after IdCount",
+   "evidence": "measured",
+   "note": "integer id; 0 when IdCount < 9; all 3146 referenced ids across the 254 rows are distinct (205..3353); meaning NOT interpreted"
+  },
+  "IdCount": {
+   "column": "data line second tab token",
+   "evidence": "measured",
+   "note": "1..25 (15:86 rows, 1:38, 14:21, 24:20, 10:17, 12:16, ...); equals the number of non-zero Id slots"
+  },
+  "Value1": {
+   "column": "data line trailing value 1 after the id slots",
+   "evidence": "measured",
+   "note": "155 on all 254 rows"
+  },
+  "Value2": {
+   "column": "data line trailing value 2 after the id slots",
+   "evidence": "measured",
+   "note": "35 (27 rows), 70 (225 rows) or 105 (2 rows)"
+  },
+  "Value3": {
+   "column": "data line trailing value 3 after the id slots",
+   "evidence": "measured",
+   "note": "0 (38 rows) or 15 (216 rows)"
+  }
+ },
+ "id_count_max": 25,
+ "id_count_min": 1,
+ "id_value_max": 3353,
+ "id_value_min": 205,
+ "not_interpreted": [
+  "no decompiled reader of TCImgList.bin was found; the runtime meaning of the ids and the three trailing values is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "TCImgList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (22526 B -> 22509 B, strict UTF-8): 255 CRLF lines without a trailing CRLF (254 CRLF), 30 tab tokens per line (the last data line has 6 tokens; missing trailing tokens are empty). Line 1 is the declared row count (254) with 29 empty tokens; lines 2..255 are '<entry><TAB><count><TAB><ids...><TAB><value1><TAB><value2><TAB><value3>'. Row name = decimal EntryIndex 1..254. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 254,
+  "declared_count": 254,
+  "decoded_bytes": 22509,
+  "decoded_sha256": "3f84dedb8039f97fcf11bdc665145c3f131a3e958fadeba60f32121b1b4fe6cb",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "short_last_line_tokens": 6,
+  "source": "Resource/Client/TCImgList.bin",
+  "source_bytes": 22526,
+  "source_columns": 30,
+  "source_lines": 255,
+  "source_sha256": "7c1ddbdfd03c995dfc45c364af77b1d36ddead8a6473f416e98d2585b37dafb4",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "decimal EntryIndex (1..254)",
+ "rows": 254,
+ "schema_version": 1,
+ "scope": "TCImgList rows from the fixed CN2025 client (LXJ-655)",
+ "source_columns": 30,
+ "source_format": {
+  "crlf_count": 254,
+  "declared_count": 254,
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "last_line_tokens": 6,
+  "line_ending": "CRLF",
+  "source_tokens_per_line": 30,
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 255,
+ "total_id_refs": 3146,
+ "value1_values": [
+  155
+ ],
+ "value2_values": [
+  35,
+  70,
+  105
+ ],
+ "value3_values": [
+  0,
+  15
+ ]
+}
