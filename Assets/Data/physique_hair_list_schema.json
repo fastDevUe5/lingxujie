@@ -1,0 +1,145 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "97",
+  "98",
+  "99",
+  "192"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "Gender": 0,
+   "ItemId": 51178,
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "Gender": 0,
+   "ItemId": 51180,
+   "row": "1"
+  },
+  "192": {
+   "EntryIndex": 192,
+   "Gender": 1,
+   "ItemId": 65334,
+   "row": "192"
+  },
+  "97": {
+   "EntryIndex": 97,
+   "Gender": 0,
+   "ItemId": 65334,
+   "row": "97"
+  },
+  "98": {
+   "EntryIndex": 98,
+   "Gender": 1,
+   "ItemId": 51180,
+   "row": "98"
+  },
+  "99": {
+   "EntryIndex": 99,
+   "Gender": 1,
+   "ItemId": 59510,
+   "row": "99"
+  }
+ },
+ "asset_path": "/Game/Data/DT_PhysiqueHairList",
+ "columns": 4,
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal PhysiqueHairList returned 0 hits; no table definition or loader was found"
+ },
+ "csv": "Assets/Data/PhysiqueHairList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "Gender",
+  "ItemId"
+ ],
+ "csv_sha256": "25238ad4c990a5040bdfe6caea388d3bb868311cdf88bafe659d944bf9be4fde",
+ "distinct_item_ids": 104,
+ "emitted_source_columns": 2,
+ "entry_index_max": 192,
+ "entry_index_min": 0,
+ "fields": {
+  "EntryIndex": {
+   "column": "EntryIndex of the source line (0-based; also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive line index in source order; 0..192 (193 rows); the row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"
+  },
+  "Gender": {
+   "column": "Gender (source token 0, candidate label for the 0/1 value)",
+   "evidence": "measured",
+   "note": "values 0/1 only: 0 = 98 rows (EntryIndex 0..97), 1 = 95 rows (EntryIndex 98..192), the two value blocks are contiguous; meaning NOT interpreted"
+  },
+  "ItemId": {
+   "column": "ItemId (source token 1, 5-digit decimal id, candidate item id)",
+   "evidence": "measured",
+   "note": "193 rows, 104 distinct, 51178..65334, all 5-digit; all 193 rows (104/104 distinct) hit ItemList.ItemId (DT_Item.ItemId); role NOT interpreted"
+  }
+ },
+ "gender_blocks": [
+  {
+   "first_index": 0,
+   "last_index": 97,
+   "value": 0
+  },
+  {
+   "first_index": 98,
+   "last_index": 192,
+   "value": 1
+  }
+ ],
+ "gender_counts": {
+  "0": 98,
+  "1": 95
+ },
+ "item_id_max": 65334,
+ "item_id_min": 51178,
+ "not_interpreted": [
+  "the runtime meaning of the two source columns (candidate names Gender and ItemId) is not stated in the source; no table loader or consumer was found",
+  "no header, comment or blank line exists in the source; the 0/1 token is labelled Gender and token 1 ItemId only as candidate labels; how the client uses the pair is unknown",
+  "no duplicate (Gender, ItemId) pair exists; whether the client allows duplicates or enforces the order of the two value blocks (0 then 1) is unknown",
+  "the ItemList hit (all 193 rows / 104 distinct) is measured but the client's linkage between them is NOT proven; the table is not consumed by gameplay",
+  "no literal hit for PhysiqueHairList was found in client + lunaref (5147 files / 2525423033 B)"
+ ],
+ "note": "PhysiqueHairList.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (1758 B -> 1735 B, strict CP949): 193 CRLF lines with no trailing newline, 2 tab tokens per line, no header/comment/blank line. Token 0 is 0/1 (98/95 rows in two contiguous blocks), token 1 is a 5-digit id (104 distinct, 51178..65334; all 193 rows hit ItemList.ItemId). Row name = decimal 0-based EntryIndex. The runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "cp949_reencode_identical": true,
+  "crlf_count": 192,
+  "decoded_bytes": 1735,
+  "decoded_sha256": "91b3947729cd33d5fc508f4e546c765b528dad70a917d79f1372f4c46dc2e8c8",
+  "encoding": "cp949",
+  "field_separator": "TAB",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/Client/PhysiqueHairList.bin",
+  "source_bytes": 1758,
+  "source_columns": 2,
+  "source_lines": 193,
+  "source_sha256": "aadd7ad4d75b31e33d255a6d29beb6be5f4d92f13550fa95e9205240d539b6c5",
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 193,
+ "schema_version": 1,
+ "scope": "physique hair list rows from the fixed CN2025 client (LXJ-648)",
+ "source_columns": 2,
+ "source_format": {
+  "blank_lines": 0,
+  "comment_lines": 0,
+  "crlf_count": 192,
+  "encoding": "cp949",
+  "field_separator": "TAB",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 193
+}

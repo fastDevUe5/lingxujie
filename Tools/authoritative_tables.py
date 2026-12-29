@@ -1885,6 +1885,296 @@ MOD_LIST_T_CSV = MOD_LIST_T_SPEC["csv"]
 MOD_LIST_T_SCHEMA_PATH = MOD_LIST_T_SPEC["schema_path"]
 
 
+# --- LXJ-648: char-make face/hair model lists (FaceList_M/W, HairList_M/W) + PhysiqueHairList --
+# Four CMHFile version_base 20040308 simple records from the fixed CN2025 client, strict CP949,
+# CRLF: line 1 is a declared count '8', then one entry token per line (8 entries). FaceList_M/W
+# end with a trailing blank line (CRLF x 10); HairList_M/W end with a single CRLF (CRLF x 9).
+# PhysiqueHairList.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (193 CRLF
+# lines x 2 tab tokens, no trailing newline; token 0 in {0,1} contiguous 98/95, token 1 a
+# 5-digit id, 104 distinct, all present in ItemList). No table definition or loader was found
+# (client + lunaref scan 5147 files / 2525423033 B). Meaning NOT interpreted.
+CHAR_MAKE_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "ModFile")
+CHAR_MAKE_LIST_SOURCE_COLUMNS = 1
+CHAR_MAKE_LIST_HEADER_LINES = 1
+CHAR_MAKE_LIST_ENCODING = "cp949"
+CHAR_MAKE_LIST_EXT_ORDER = (".mod", ".MOD", ".chr", ".chx", "")
+CHAR_MAKE_LIST_XREF_FILES = 5147
+CHAR_MAKE_LIST_XREF_BYTES = 2525423033
+CHAR_MAKE_LIST_XREF_HITS = 0
+CHAR_MAKE_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal "
+    "PhysiqueHairList / FaceList_M / FaceList_W / HairList_M / HairList_W returned 0 hits; a "
+    "bare 'FaceList' hit 4 client DLLs (SS3DGFunc.dll, SS3DGFuncN.dll, SS3DGFuncSSE.dll, "
+    "SS3DRendererForMuk.dll) and 7 decompiled renderer texts (face_group / facegroup). "
+    "Consumer evidence IS present in the project's own decompiled copies (not in the scanned "
+    "dirs): Saved/scratch/original_render_audit/GameResourceManager.cpp:2987 LoadFaceModFileList "
+    "and :3112 LoadHairModFileList open Resource/Client/FaceList_M/W.bin and HairList_M/W.bin "
+    "and read a dword count then that many strings into ModFile[]; AppearanceManager.cpp:73-74 "
+    "loads both, :235-236 selects by gender, :285/:320 passes ModFile[hair] to "
+    "ChangePart(eAppearPart_Hair, ...), :539/:801 initialises the face object with "
+    "ModFile[face]. The matching loader/literal was not found in the scanned corpus; "
+    "PhysiqueHairList has no consumer anywhere searched"
+)
+CHAR_MAKE_LIST_FIELDS = (
+    ("EntryIndex", "EntryIndex of the entry line (0-based; line after the declared count; "
+     "also the row name)", "measured",
+     "0-based consecutive entry index in source order; 0..7 (8 rows) for all four lists; the "
+     "row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"),
+    ("ModFile", "ModFile (the single token of each entry line, verbatim, case preserved)",
+     "measured",
+     "file name verbatim incl. case; 8 entries, 8 distinct exact and case-insensitive, no "
+     "duplicates, all .MOD; consumed as ModFile[index] by the decompiled client "
+     "(LoadFaceModFileList / LoadHairModFileList; see not_interpreted)"),
+)
+CHAR_MAKE_LIST_NOT_INTERPRETED = (
+    "EntryIndex / ModFile are consumed by the decompiled client: LoadFaceModFileList "
+    "(Saved/scratch/original_render_audit/GameResourceManager.cpp:2987) and LoadHairModFileList "
+    "(:3112) read a dword count then that many strings into ModFile[], matching the decoded "
+    "8-entry lists; AppearanceManager.cpp:285/:320 pass ModFile[hair] to "
+    "ChangePart(eAppearPart_Hair, ...) and :539/:801 initialise the face object with "
+    "ModFile[face] (bounds fall back / assert at :240-241, :537-538, :798-799). The tables are "
+    "NOT wired into any prototype behaviour",
+    "line 1 declared count '8' equals the entry count (8) in all four files; kept in the schema "
+    "source_format only, not as a DataTable row; how the client handles a mismatch is unknown",
+    "FaceList_M/W end with a trailing blank line (CRLF x 10); HairList_M/W end with a single "
+    "CRLF (CRLF x 9); the trailing blank line is kept in the schema source_format and produces "
+    "no row",
+    "the entry files are NOT checked for existence on disk; .MOD case is preserved verbatim "
+    "(M_hair01.MOD vs M_Hair02.MOD, w_hair01.MOD vs W_hair02.MOD); case-insensitive lookup is "
+    "not proven",
+    "literal table-name hits in client + .scratch/lunaref_utf8 (5147 files / 2525423033 B) are "
+    "0; the bare FaceList hits there are renderer face-group symbols; the loader/consumer "
+    "evidence lives in the project's decompiled copies under Saved/scratch and "
+    "Saved/AgentScratch/lunaref_full",
+)
+FACE_LIST_M_SPEC = {
+    "key": "face_list_m",
+    "label": "FaceListM",
+    "source": "Resource/Client/FaceList_M.bin",
+    "table_name": "DT_FaceListM",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_FaceListM"),
+    "csv_name": "Assets/Data/FaceListM.csv",
+    "csv": os.path.join(DATA_DIR, "FaceListM.csv"),
+    "schema_name": "Assets/Data/face_list_m_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "face_list_m_schema.json"),
+    "scope": "male face model list rows from the fixed CN2025 client (LXJ-648)",
+    "rows": 8,
+    "source_lines": 10,
+    "declared_count": 8,
+    "trailing_blank_line": True,
+    "version_base": 20040308,
+    "mode": "simple",
+    "source_bytes": 131,
+    "decoded_bytes": 117,
+    "source_sha256": "df3ca1adfc7b77990b00d76e461239fddfd9ce3f57af20094356a03b1e4e1cd3",
+    "decoded_sha256": "615779bbf50da51fbe0974fcc79c14132015be4932d9ef93f913c5e90ec5e0ad",
+    "lengths": (12, 12),
+    "distinct": 8,
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "extension_counts": ((".mod", 0), (".MOD", 8), (".chr", 0), (".chx", 0), ("", 0)),
+    "anchors": ((0, "M_face01.MOD"), (1, "M_face02.MOD"), (7, "M_face08.MOD")),
+    "note": ("FaceList_M.bin is a CMHFile version_base 20040308 record decoded with the "
+             "simple mode (131 B -> 117 B, strict CP949): 10 CRLF lines with a trailing blank "
+             "line after the last entry: declared count '8', then 8 one-token entry lines "
+             "(M_face01.MOD..M_face08.MOD, 8 distinct, length 12, all .MOD). Entry 0 is "
+             "M_face01.MOD and entry 7 is M_face08.MOD. Row name = decimal 0-based "
+             "EntryIndex. Loaded by the decompiled client's LoadFaceModFileList "
+             "(GameResourceManager.cpp:2987) and used as ModFile[face] by AppearanceManager.cpp "
+             "(:539 / :801); not wired into any prototype gameplay."),
+}
+FACE_LIST_W_SPEC = {
+    "key": "face_list_w",
+    "label": "FaceListW",
+    "source": "Resource/Client/FaceList_W.bin",
+    "table_name": "DT_FaceListW",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_FaceListW"),
+    "csv_name": "Assets/Data/FaceListW.csv",
+    "csv": os.path.join(DATA_DIR, "FaceListW.csv"),
+    "schema_name": "Assets/Data/face_list_w_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "face_list_w_schema.json"),
+    "scope": "female face model list rows from the fixed CN2025 client (LXJ-648)",
+    "rows": 8,
+    "source_lines": 10,
+    "declared_count": 8,
+    "trailing_blank_line": True,
+    "version_base": 20040308,
+    "mode": "simple",
+    "source_bytes": 131,
+    "decoded_bytes": 117,
+    "source_sha256": "436c29a7703a71bdd0c49ff0439eb1ec0a914bfe983be6c5588860a9308d8659",
+    "decoded_sha256": "2e14b6f3fc484b0a5d880fa162c24ab7fc4390b299a72777ffdbb75aa8eb7006",
+    "lengths": (12, 12),
+    "distinct": 8,
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "extension_counts": ((".mod", 0), (".MOD", 8), (".chr", 0), (".chx", 0), ("", 0)),
+    "anchors": ((0, "W_face01.MOD"), (1, "W_face02.MOD"), (7, "W_face08.MOD")),
+    "note": ("FaceList_W.bin is a CMHFile version_base 20040308 record decoded with the "
+             "simple mode (131 B -> 117 B, strict CP949): 10 CRLF lines with a trailing blank "
+             "line after the last entry: declared count '8', then 8 one-token entry lines "
+             "(W_face01.MOD..W_face08.MOD, 8 distinct, length 12, all .MOD). Entry 0 is "
+             "W_face01.MOD and entry 7 is W_face08.MOD. Row name = decimal 0-based "
+             "EntryIndex. Loaded by the decompiled client's LoadFaceModFileList "
+             "(GameResourceManager.cpp:2987) and used as ModFile[face] by AppearanceManager.cpp "
+             "(:539 / :801); not wired into any prototype gameplay."),
+}
+HAIR_LIST_M_SPEC = {
+    "key": "hair_list_m",
+    "label": "HairListM",
+    "source": "Resource/Client/HairList_M.bin",
+    "table_name": "DT_HairListM",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_HairListM"),
+    "csv_name": "Assets/Data/HairListM.csv",
+    "csv": os.path.join(DATA_DIR, "HairListM.csv"),
+    "schema_name": "Assets/Data/hair_list_m_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "hair_list_m_schema.json"),
+    "scope": "male hair model list rows from the fixed CN2025 client (LXJ-648)",
+    "rows": 8,
+    "source_lines": 9,
+    "declared_count": 8,
+    "trailing_blank_line": False,
+    "version_base": 20040308,
+    "mode": "simple",
+    "source_bytes": 132,
+    "decoded_bytes": 118,
+    "source_sha256": "1bca2c521ca469870009c203b4a6ff9c5c305deaa46a945947251a5222c4dad1",
+    "decoded_sha256": "4b3b323c7ee98c7c4cf50154140e9316a52e4b81f1eab3c403cb930c96003174",
+    "lengths": (12, 13),
+    "distinct": 8,
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "extension_counts": ((".mod", 0), (".MOD", 8), (".chr", 0), (".chx", 0), ("", 0)),
+    "anchors": ((0, "M_hair01.MOD"), (1, "M_Hair02.MOD"), (2, "M_Hair03.MOD"),
+                (3, "M_Hair04.MOD"), (4, "M_Hair05.MOD"), (5, "M_Hair_11.MOD"),
+                (6, "M_Hair_12.MOD"), (7, "M_Hair_13.MOD")),
+    "note": ("HairList_M.bin is a CMHFile version_base 20040308 record decoded with the "
+             "simple mode (132 B -> 118 B, strict CP949): 9 CRLF lines with a single CRLF "
+             "after the last entry: declared count '8', then 8 one-token entry lines "
+             "(M_hair01.MOD, M_Hair02.MOD, M_Hair03.MOD, M_Hair04.MOD, M_Hair05.MOD, "
+             "M_Hair_11.MOD, M_Hair_12.MOD, M_Hair_13.MOD; 8 distinct, length 12..13, all "
+             ".MOD). Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's "
+             "LoadHairModFileList (GameResourceManager.cpp:3112) and used as ModFile[hair] by "
+             "AppearanceManager.cpp (:285 / :320); not wired into any prototype gameplay."),
+}
+HAIR_LIST_W_SPEC = {
+    "key": "hair_list_w",
+    "label": "HairListW",
+    "source": "Resource/Client/HairList_W.bin",
+    "table_name": "DT_HairListW",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_HairListW"),
+    "csv_name": "Assets/Data/HairListW.csv",
+    "csv": os.path.join(DATA_DIR, "HairListW.csv"),
+    "schema_name": "Assets/Data/hair_list_w_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "hair_list_w_schema.json"),
+    "scope": "female hair model list rows from the fixed CN2025 client (LXJ-648)",
+    "rows": 8,
+    "source_lines": 9,
+    "declared_count": 8,
+    "trailing_blank_line": False,
+    "version_base": 20040308,
+    "mode": "simple",
+    "source_bytes": 132,
+    "decoded_bytes": 118,
+    "source_sha256": "a510a588cc4e1a365c98d19ce92c5813d54bf159883045294c20715c72d3d865",
+    "decoded_sha256": "c790b7705f881b7c2d3e5b3d55493038bb90a4173879d4fdcb1191cad59afa1a",
+    "lengths": (12, 13),
+    "distinct": 8,
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "extension_counts": ((".mod", 0), (".MOD", 8), (".chr", 0), (".chx", 0), ("", 0)),
+    "anchors": ((0, "w_hair01.MOD"), (1, "W_hair02.MOD"), (2, "W_hair03.MOD"),
+                (3, "w_hair04.MOD"), (4, "W_hair05.MOD"), (5, "W_hair_11.MOD"),
+                (6, "W_hair_12.MOD"), (7, "W_hair_13.MOD")),
+    "note": ("HairList_W.bin is a CMHFile version_base 20040308 record decoded with the "
+             "simple mode (132 B -> 118 B, strict CP949): 9 CRLF lines with a single CRLF "
+             "after the last entry: declared count '8', then 8 one-token entry lines "
+             "(w_hair01.MOD, W_hair02.MOD, W_hair03.MOD, w_hair04.MOD, W_hair05.MOD, "
+             "W_hair_11.MOD, W_hair_12.MOD, W_hair_13.MOD; 8 distinct, length 12..13, all "
+             ".MOD). Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's "
+             "LoadHairModFileList (GameResourceManager.cpp:3112) and used as ModFile[hair] by "
+             "AppearanceManager.cpp (:285 / :320); not wired into any prototype gameplay."),
+}
+CHAR_MAKE_LIST_SPECS = (FACE_LIST_M_SPEC, FACE_LIST_W_SPEC, HAIR_LIST_M_SPEC, HAIR_LIST_W_SPEC)
+CHAR_MAKE_LIST_M_CSV = FACE_LIST_M_SPEC["csv"]
+CHAR_MAKE_LIST_M_SCHEMA_PATH = FACE_LIST_M_SPEC["schema_path"]
+CHAR_MAKE_LIST_W_CSV = FACE_LIST_W_SPEC["csv"]
+CHAR_MAKE_LIST_W_SCHEMA_PATH = FACE_LIST_W_SPEC["schema_path"]
+HAIR_LIST_M_CSV = HAIR_LIST_M_SPEC["csv"]
+HAIR_LIST_M_SCHEMA_PATH = HAIR_LIST_M_SPEC["schema_path"]
+HAIR_LIST_W_CSV = HAIR_LIST_W_SPEC["csv"]
+HAIR_LIST_W_SCHEMA_PATH = HAIR_LIST_W_SPEC["schema_path"]
+
+PHYSIQUE_HAIR_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "Gender", "ItemId")
+PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS = 2
+PHYSIQUE_HAIR_LIST_ROWS = 193
+PHYSIQUE_HAIR_LIST_SOURCE_LINES = 193
+PHYSIQUE_HAIR_LIST_TABLE_NAME = "DT_PhysiqueHairList"
+PHYSIQUE_HAIR_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, PHYSIQUE_HAIR_LIST_TABLE_NAME)
+PHYSIQUE_HAIR_LIST_CSV = os.path.join(DATA_DIR, "PhysiqueHairList.csv")
+PHYSIQUE_HAIR_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "physique_hair_list_schema.json")
+PHYSIQUE_HAIR_LIST_SOURCE = "Resource/Client/PhysiqueHairList.bin"
+PHYSIQUE_HAIR_LIST_ENCODING = "cp949"
+PHYSIQUE_HAIR_LIST_MODE = "aes-256-ecb-zero-key"
+PHYSIQUE_HAIR_LIST_VERSION_BASE = 20230131
+PHYSIQUE_HAIR_LIST_SOURCE_BYTES = 1758
+PHYSIQUE_HAIR_LIST_DECODED_BYTES = 1735
+PHYSIQUE_HAIR_LIST_SOURCE_SHA256 = (
+    "aadd7ad4d75b31e33d255a6d29beb6be5f4d92f13550fa95e9205240d539b6c5")
+PHYSIQUE_HAIR_LIST_DECODED_SHA256 = (
+    "91b3947729cd33d5fc508f4e546c765b528dad70a917d79f1372f4c46dc2e8c8")
+PHYSIQUE_HAIR_LIST_GENDER_COUNTS = ((0, 98), (1, 95))
+PHYSIQUE_HAIR_LIST_GENDER_BLOCKS = ((0, 0, 97), (1, 98, 192))
+PHYSIQUE_HAIR_LIST_DISTINCT_ITEM_IDS = 104
+PHYSIQUE_HAIR_LIST_ITEM_ID_MIN = 51178
+PHYSIQUE_HAIR_LIST_ITEM_ID_MAX = 65334
+PHYSIQUE_HAIR_LIST_ITEM_ID_DIGITS = 5
+PHYSIQUE_HAIR_LIST_ANCHORS = ((0, 0, 51178), (1, 0, 51180), (97, 0, 65334), (98, 1, 51180),
+                              (99, 1, 59510), (192, 1, 65334))
+PHYSIQUE_HAIR_LIST_FIELDS = (
+    ("EntryIndex", "EntryIndex of the source line (0-based; also the row name)", "measured",
+     "0-based consecutive line index in source order; 0..192 (193 rows); the row name is its "
+     "decimal spelling; not a source column; runtime semantics NOT interpreted"),
+    ("Gender", "Gender (source token 0, candidate label for the 0/1 value)", "measured",
+     "values 0/1 only: 0 = 98 rows (EntryIndex 0..97), 1 = 95 rows (EntryIndex 98..192), the "
+     "two value blocks are contiguous; meaning NOT interpreted"),
+    ("ItemId", "ItemId (source token 1, 5-digit decimal id, candidate item id)", "measured",
+     "193 rows, 104 distinct, 51178..65334, all 5-digit; all 193 rows (104/104 distinct) hit "
+     "ItemList.ItemId (DT_Item.ItemId); role NOT interpreted"),
+)
+PHYSIQUE_HAIR_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of the two source columns (candidate names Gender and ItemId) is not "
+    "stated in the source; no table loader or consumer was found",
+    "no header, comment or blank line exists in the source; the 0/1 token is labelled Gender "
+    "and token 1 ItemId only as candidate labels; how the client uses the pair is unknown",
+    "no duplicate (Gender, ItemId) pair exists; whether the client allows duplicates or "
+    "enforces the order of the two value blocks (0 then 1) is unknown",
+    "the ItemList hit (all 193 rows / 104 distinct) is measured but the client's linkage "
+    "between them is NOT proven; the table is not consumed by gameplay",
+    "no literal hit for PhysiqueHairList was found in client + lunaref (5147 files / "
+    "2525423033 B)",
+)
+PHYSIQUE_HAIR_LIST_XREF_FILES = 5147
+PHYSIQUE_HAIR_LIST_XREF_BYTES = 2525423033
+PHYSIQUE_HAIR_LIST_XREF_HITS = 0
+PHYSIQUE_HAIR_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal "
+    "PhysiqueHairList returned 0 hits; no table definition or loader was found"
+)
+PHYSIQUE_HAIR_LIST_NOTE = (
+    "PhysiqueHairList.bin is a CMHFile version_base 20230131 record decoded with "
+    "aes-256-ecb-zero-key (1758 B -> 1735 B, strict CP949): 193 CRLF lines with no trailing "
+    "newline, 2 tab tokens per line, no header/comment/blank line. Token 0 is 0/1 (98/95 "
+    "rows in two contiguous blocks), token 1 is a 5-digit id (104 distinct, 51178..65334; all "
+    "193 rows hit ItemList.ItemId). Row name = decimal 0-based EntryIndex. The runtime meaning "
+    "and any consumer are NOT proven and the table is not consumed by gameplay."
+)
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -7101,6 +7391,302 @@ def load_mod_list(spec):
     return rows, provenance, stats
 
 
+def load_char_make_list(spec):
+    """Decode one Resource/Client/FaceList_<K>.bin or HairList_<K>.bin (CMHFile simple). (LXJ-648)
+
+    Layout: declared count line '8', then one file-name token per entry line (8 entries), CRLF.
+    FaceList_M/W end with a trailing blank line (CRLF x 10); HairList_M/W end with a single CRLF
+    (CRLF x 9). Validates mode/version_base/sha256/encoding/line count/declared count, entry
+    token shape, distinct counts, extension histogram, length range and anchor entries. Returns
+    [(entry_index, mod_file), ...] (0-based) plus provenance and stats.
+    """
+    source = spec["source"]
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != spec["mode"]:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), spec["mode"]))
+    if record.get("version_base") != spec["version_base"]:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"), spec["version_base"]))
+    payload = record["decoded"]
+    if len(data) != spec["source_bytes"] or len(payload) != spec["decoded_bytes"]:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), spec["source_bytes"],
+                            spec["decoded_bytes"]))
+    if sha256_bytes(data) != spec["source_sha256"]:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), spec["source_sha256"]))
+    if sha256_bytes(payload) != spec["decoded_sha256"]:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), spec["decoded_sha256"]))
+    try:
+        text = payload.decode(CHAR_MAKE_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, CHAR_MAKE_LIST_ENCODING, exc))
+    if text.encode(CHAR_MAKE_LIST_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % source)
+    if not text.endswith("\r\n"):
+        raise TableError("%s: expected a trailing CRLF" % source)
+    if text.count("\r\n") != spec["source_lines"] or \
+            text.count("\n") != spec["source_lines"] or \
+            text.count("\r") != spec["source_lines"]:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, spec["source_lines"]))
+    lines = text[:-2].split("\r\n")
+    if len(lines) != spec["source_lines"]:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), spec["source_lines"]))
+    if lines[-1] == "" and not spec["trailing_blank_line"]:
+        raise TableError("%s: unexpected trailing blank line" % source)
+    if lines[-1] != "" and spec["trailing_blank_line"]:
+        raise TableError("%s: expected a trailing blank line" % source)
+    declared = lines[0]
+    if not _is_plain_integer_literal(declared) or str(int(declared)) != declared:
+        raise TableError("%s: count line is not a canonical decimal integer: %r"
+                         % (source, declared))
+    if int(declared) != spec["declared_count"]:
+        raise TableError("%s: declared count %s != %d"
+                         % (source, declared, spec["declared_count"]))
+    entries = lines[1:-1] if spec["trailing_blank_line"] else lines[1:]
+    if len(entries) != spec["rows"]:
+        raise TableError("%s: %d entry lines != %d"
+                         % (source, len(entries), spec["rows"]))
+    rows = []
+    for index, entry in enumerate(entries):
+        if entry == "" or entry != entry.strip():
+            raise TableError("%s: entry %d is empty or padded: %r" % (source, index, entry))
+        if "\t" in entry or "/" in entry or "\\" in entry:
+            raise TableError("%s: entry %d has a tab or path separator: %r"
+                             % (source, index, entry))
+        rows.append((index, entry))
+    values = [name for _, name in rows]
+    groups = {}
+    for index, name in rows:
+        groups.setdefault(name, []).append(index)
+    duplicated = {}
+    for name, indices in groups.items():
+        if len(indices) > 1:
+            duplicated[name] = indices
+    ordered_duplicates = sorted(duplicated.items(), key=lambda item: (-len(item[1]),
+                                                                      item[0].lower()))
+    measured_duplicates = tuple((name, len(indices)) for name, indices in ordered_duplicates)
+    if measured_duplicates != spec["duplicate_counts"]:
+        raise TableError("%s: duplicate summary %r != %r"
+                         % (source, measured_duplicates, spec["duplicate_counts"]))
+    if sum(count for _, count in measured_duplicates) != spec["duplicate_rows"]:
+        raise TableError("%s: duplicate row total differs from %d"
+                         % (source, spec["duplicate_rows"]))
+    if (max([count for _, count in measured_duplicates] or [1])) != spec["duplicate_max"]:
+        raise TableError("%s: duplicate maximum differs from %d"
+                         % (source, spec["duplicate_max"]))
+    distinct_exact = len(groups)
+    distinct_lower = len(set(name.lower() for name in values))
+    if distinct_exact != spec["distinct"] or distinct_lower != spec["distinct"]:
+        raise TableError("%s: distinct exact/lower %d/%d != %d/%d"
+                         % (source, distinct_exact, distinct_lower, spec["distinct"],
+                            spec["distinct"]))
+    lengths = [len(name) for name in values]
+    if (min(lengths), max(lengths)) != spec["lengths"]:
+        raise TableError("%s: entry length %d..%d != %d..%d"
+                         % (source, min(lengths), max(lengths), spec["lengths"][0],
+                            spec["lengths"][1]))
+    ext_counts = {}
+    for name in values:
+        ext = os.path.splitext(name)[1]
+        ext_counts[ext] = ext_counts.get(ext, 0) + 1
+    measured_ext = dict((ext, ext_counts.get(ext, 0)) for ext in CHAR_MAKE_LIST_EXT_ORDER)
+    if measured_ext != dict(spec["extension_counts"]) or \
+            set(ext_counts) != set(ext for ext, count in spec["extension_counts"] if count):
+        raise TableError("%s: extension histogram %r != %r"
+                         % (source, measured_ext, dict(spec["extension_counts"])))
+    by_index = dict(rows)
+    for entry_index, expected in spec["anchors"]:
+        if by_index.get(entry_index) != expected:
+            raise TableError("%s: anchor entry %d %r != measured %r"
+                             % (source, entry_index, by_index.get(entry_index), expected))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": CHAR_MAKE_LIST_ENCODING,
+        "source_lines": spec["source_lines"],
+        "source_columns": CHAR_MAKE_LIST_SOURCE_COLUMNS,
+        "line_ending": "CRLF",
+        "crlf_count": spec["source_lines"],
+        "trailing_newline": True,
+        "trailing_blank_line": spec["trailing_blank_line"],
+        "cp949_reencode_identical": True,
+        "field_separator": "one token per line",
+        "header_lines": CHAR_MAKE_LIST_HEADER_LINES,
+        "declared_count": int(declared),
+        "declared_count_matches_entries": True,
+    }
+    stats = {
+        "entry_min": rows[0][0],
+        "entry_max": rows[-1][0],
+        "declared_count": int(declared),
+        "distinct_exact": distinct_exact,
+        "distinct_lower": distinct_lower,
+        "duplicate_groups": len(measured_duplicates),
+        "duplicate_rows": sum(count for _, count in measured_duplicates),
+        "duplicate_max": max([count for _, count in measured_duplicates] or [1]),
+        "duplicate_detail": ordered_duplicates,
+        "extension_counts": measured_ext,
+        "length_min": min(lengths),
+        "length_max": max(lengths),
+        "trailing_blank_line": spec["trailing_blank_line"],
+    }
+    return rows, provenance, stats
+
+
+def load_physique_hair_list():
+    """Decode Resource/Client/PhysiqueHairList.bin (CMHFile 20230131 aes-256-ecb-zero-key).
+
+    (LXJ-648) 193 CRLF lines x 2 tab tokens, no header/comment/blank line, no trailing newline.
+    Token 0 in {0,1} (contiguous blocks 98/95), token 1 a 5-digit id (104 distinct, 51178..65334).
+    Validates mode/version_base/sha256/encoding/line count/token shapes/gender blocks/distinct
+    ids/id range/anchors. Returns [(entry_index, gender, item_id), ...] plus provenance and stats.
+    """
+    source = PHYSIQUE_HAIR_LIST_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != PHYSIQUE_HAIR_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), PHYSIQUE_HAIR_LIST_MODE))
+    if record.get("version_base") != PHYSIQUE_HAIR_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            PHYSIQUE_HAIR_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != PHYSIQUE_HAIR_LIST_SOURCE_BYTES or \
+            len(payload) != PHYSIQUE_HAIR_LIST_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            PHYSIQUE_HAIR_LIST_SOURCE_BYTES,
+                            PHYSIQUE_HAIR_LIST_DECODED_BYTES))
+    if sha256_bytes(data) != PHYSIQUE_HAIR_LIST_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), PHYSIQUE_HAIR_LIST_SOURCE_SHA256))
+    if sha256_bytes(payload) != PHYSIQUE_HAIR_LIST_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            PHYSIQUE_HAIR_LIST_DECODED_SHA256))
+    try:
+        text = payload.decode(PHYSIQUE_HAIR_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, PHYSIQUE_HAIR_LIST_ENCODING, exc))
+    if text.encode(PHYSIQUE_HAIR_LIST_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % source)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % source)
+    if text.count("\r\n") != PHYSIQUE_HAIR_LIST_SOURCE_LINES - 1 or \
+            text.count("\n") != PHYSIQUE_HAIR_LIST_SOURCE_LINES - 1 or \
+            text.count("\r") != PHYSIQUE_HAIR_LIST_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % source)
+    lines = text.split("\r\n")
+    if len(lines) != PHYSIQUE_HAIR_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), PHYSIQUE_HAIR_LIST_SOURCE_LINES))
+    rows = []
+    gender_counts = {}
+    for index, line in enumerate(lines):
+        tokens = line.split("\t")
+        if len(tokens) != PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tokens != %d"
+                             % (source, index, len(tokens),
+                                PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS))
+        gender_text, item_text = tokens
+        if gender_text not in ("0", "1"):
+            raise TableError("%s: line %d token 0 %r not in {0,1}"
+                             % (source, index, gender_text))
+        if not _is_plain_integer_literal(item_text) or len(item_text) != \
+                PHYSIQUE_HAIR_LIST_ITEM_ID_DIGITS:
+            raise TableError("%s: line %d token 1 is not a %d-digit decimal id: %r"
+                             % (source, index, PHYSIQUE_HAIR_LIST_ITEM_ID_DIGITS, item_text))
+        gender = int(gender_text)
+        item_id = int(item_text)
+        gender_counts[gender] = gender_counts.get(gender, 0) + 1
+        rows.append((index, gender, item_id))
+    if len(rows) != PHYSIQUE_HAIR_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), PHYSIQUE_HAIR_LIST_ROWS))
+    measured_counts = tuple((gender, gender_counts.get(gender, 0))
+                            for gender, _ in PHYSIQUE_HAIR_LIST_GENDER_COUNTS)
+    if measured_counts != PHYSIQUE_HAIR_LIST_GENDER_COUNTS or \
+            set(gender_counts) != set(gender for gender, _ in PHYSIQUE_HAIR_LIST_GENDER_COUNTS):
+        raise TableError("%s: gender counts %r != %r"
+                         % (source, measured_counts, PHYSIQUE_HAIR_LIST_GENDER_COUNTS))
+    blocks = []
+    for gender, _ in PHYSIQUE_HAIR_LIST_GENDER_COUNTS:
+        indices = [index for index, value, _ in rows if value == gender]
+        blocks.append((gender, indices[0], indices[-1]))
+        if indices != list(range(indices[0], indices[-1] + 1)):
+            raise TableError("%s: gender %d block is not contiguous" % (source, gender))
+    if tuple(blocks) != PHYSIQUE_HAIR_LIST_GENDER_BLOCKS:
+        raise TableError("%s: gender blocks %r != %r"
+                         % (source, tuple(blocks), PHYSIQUE_HAIR_LIST_GENDER_BLOCKS))
+    pairs = [(gender, item_id) for _, gender, item_id in rows]
+    if len(set(pairs)) != len(pairs):
+        raise TableError("%s: duplicate (Gender, ItemId) pair" % source)
+    item_ids = [item_id for _, _, item_id in rows]
+    if len(set(item_ids)) != PHYSIQUE_HAIR_LIST_DISTINCT_ITEM_IDS:
+        raise TableError("%s: %d distinct ItemId != %d"
+                         % (source, len(set(item_ids)),
+                            PHYSIQUE_HAIR_LIST_DISTINCT_ITEM_IDS))
+    if (min(item_ids), max(item_ids)) != (PHYSIQUE_HAIR_LIST_ITEM_ID_MIN,
+                                          PHYSIQUE_HAIR_LIST_ITEM_ID_MAX):
+        raise TableError("%s: ItemId range %d..%d != %d..%d"
+                         % (source, min(item_ids), max(item_ids),
+                            PHYSIQUE_HAIR_LIST_ITEM_ID_MIN, PHYSIQUE_HAIR_LIST_ITEM_ID_MAX))
+    by_index = dict((index, (gender, item_id)) for index, gender, item_id in rows)
+    for entry_index, gender, item_id in PHYSIQUE_HAIR_LIST_ANCHORS:
+        if by_index.get(entry_index) != (gender, item_id):
+            raise TableError("%s: anchor row %d %r != measured %r"
+                             % (source, entry_index, by_index.get(entry_index),
+                                (gender, item_id)))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": PHYSIQUE_HAIR_LIST_ENCODING,
+        "source_lines": PHYSIQUE_HAIR_LIST_SOURCE_LINES,
+        "source_columns": PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS,
+        "line_ending": "CRLF",
+        "crlf_count": PHYSIQUE_HAIR_LIST_SOURCE_LINES - 1,
+        "trailing_newline": False,
+        "cp949_reencode_identical": True,
+        "field_separator": "TAB",
+        "header_lines": 0,
+    }
+    stats = {
+        "entry_min": rows[0][0],
+        "entry_max": rows[-1][0],
+        "gender_counts": measured_counts,
+        "gender_blocks": tuple(blocks),
+        "distinct_item_ids": len(set(item_ids)),
+        "item_id_min": min(item_ids),
+        "item_id_max": max(item_ids),
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -11327,6 +11913,149 @@ def render_mod_list_schema(spec, entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_char_make_list_csv(spec, entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(CHAR_MAKE_LIST_CSV_COLUMNS)
+    for entry_index, mod_file in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJCharMakeLists::FindByIndex
+        # looks rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), mod_file])
+    return stream.getvalue()
+
+
+def render_char_make_list_schema(spec, entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in CHAR_MAKE_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict(entries)
+    anchor_rows = {}
+    for entry_index, _ in spec["anchors"]:
+        anchor_rows[str(entry_index)] = {"row": str(entry_index), "EntryIndex": entry_index,
+                                         "ModFile": by_index[entry_index]}
+    schema = {
+        "schema_version": 1,
+        "scope": spec["scope"],
+        "asset_path": spec["table_path"],
+        "csv": spec["csv_name"],
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(CHAR_MAKE_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": CHAR_MAKE_LIST_SOURCE_COLUMNS,
+        "emitted_source_columns": CHAR_MAKE_LIST_SOURCE_COLUMNS,
+        "source_lines": spec["source_lines"],
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": spec["source_lines"],
+            "trailing_newline": True,
+            "trailing_blank_line": spec["trailing_blank_line"],
+            "field_separator": "one token per line",
+            "encoding": CHAR_MAKE_LIST_ENCODING,
+            "header_lines": CHAR_MAKE_LIST_HEADER_LINES,
+            "declared_count": stats["declared_count"],
+            "declared_count_matches_entries": True,
+        },
+        "rows": len(entries),
+        "columns": len(CHAR_MAKE_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "distinct_exact": stats["distinct_exact"],
+        "distinct_lower": stats["distinct_lower"],
+        "duplicate_groups": stats["duplicate_groups"],
+        "duplicate_rows": stats["duplicate_rows"],
+        "duplicate_max": stats["duplicate_max"],
+        "duplicate_detail": [{"value": name, "indices": list(indices)}
+                             for name, indices in stats["duplicate_detail"]],
+        "extension_counts": dict(stats["extension_counts"]),
+        "length_min": stats["length_min"],
+        "length_max": stats["length_max"],
+        "anchor_row_names": [str(entry_index) for entry_index, _ in spec["anchors"]],
+        "anchor_rows": anchor_rows,
+        "note": spec["note"],
+        "cross_reference": {
+            "note": CHAR_MAKE_LIST_XREF_NOTE,
+            "hits": CHAR_MAKE_LIST_XREF_HITS,
+            "files_scanned": CHAR_MAKE_LIST_XREF_FILES,
+            "bytes_scanned": CHAR_MAKE_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(CHAR_MAKE_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_physique_hair_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PHYSIQUE_HAIR_LIST_CSV_COLUMNS)
+    for entry_index, gender, item_id in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJPhysiqueHairLists::
+        # FindByEntryIndex looks rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), str(gender), str(item_id)])
+    return stream.getvalue()
+
+
+def render_physique_hair_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PHYSIQUE_HAIR_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict((entry_index, (gender, item_id))
+                    for entry_index, gender, item_id in entries)
+    anchor_rows = {}
+    for entry_index, _, _ in PHYSIQUE_HAIR_LIST_ANCHORS:
+        gender, item_id = by_index[entry_index]
+        anchor_rows[str(entry_index)] = {"row": str(entry_index), "EntryIndex": entry_index,
+                                         "Gender": gender, "ItemId": item_id}
+    schema = {
+        "schema_version": 1,
+        "scope": "physique hair list rows from the fixed CN2025 client (LXJ-648)",
+        "asset_path": PHYSIQUE_HAIR_LIST_TABLE_PATH,
+        "csv": "Assets/Data/PhysiqueHairList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PHYSIQUE_HAIR_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS,
+        "emitted_source_columns": PHYSIQUE_HAIR_LIST_SOURCE_COLUMNS,
+        "source_lines": PHYSIQUE_HAIR_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": PHYSIQUE_HAIR_LIST_SOURCE_LINES - 1,
+            "trailing_newline": False,
+            "field_separator": "TAB",
+            "encoding": PHYSIQUE_HAIR_LIST_ENCODING,
+            "header_lines": 0,
+            "comment_lines": 0,
+            "blank_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(PHYSIQUE_HAIR_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "gender_counts": dict((str(gender), count)
+                              for gender, count in stats["gender_counts"]),
+        "gender_blocks": [{"value": gender, "first_index": first, "last_index": last}
+                          for gender, first, last in stats["gender_blocks"]],
+        "distinct_item_ids": stats["distinct_item_ids"],
+        "item_id_min": stats["item_id_min"],
+        "item_id_max": stats["item_id_max"],
+        "anchor_row_names": [str(entry_index)
+                             for entry_index, _, _ in PHYSIQUE_HAIR_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "note": PHYSIQUE_HAIR_LIST_NOTE,
+        "cross_reference": {
+            "note": PHYSIQUE_HAIR_LIST_XREF_NOTE,
+            "hits": PHYSIQUE_HAIR_LIST_XREF_HITS,
+            "files_scanned": PHYSIQUE_HAIR_LIST_XREF_FILES,
+            "bytes_scanned": PHYSIQUE_HAIR_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(PHYSIQUE_HAIR_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -12434,7 +13163,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     mod_list_m_csv_text, mod_list_m_schema_text, mod_list_w,
                     mod_list_w_provenance, mod_list_w_csv_text, mod_list_w_schema_text,
                     mod_list_t, mod_list_t_provenance, mod_list_t_csv_text,
-                    mod_list_t_schema_text):
+                    mod_list_t_schema_text, char_make_lists, physique_hair_list,
+                    physique_hair_list_provenance, physique_hair_list_csv_text,
+                    physique_hair_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -12456,7 +13187,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), "
                   "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
                   "info rows (LXJ-645), pet speech list rows (LXJ-646), mod list "
-                  "M/W/T rows (LXJ-647)"),
+                  "M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and "
+                  "physique hair list rows (LXJ-648)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -13320,6 +14052,33 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": MOD_LIST_T_SPEC["note"],
             "provenance": mod_list_t_provenance,
         },
+        "char_make_lists": dict(
+            (spec["key"], {
+                "asset_path": spec["table_path"],
+                "csv": spec["csv_name"],
+                "csv_sha256": sha256_bytes(char_make_lists[spec["key"]]["csv_text"].encode("utf-8")),
+                "schema": spec["schema_name"],
+                "schema_sha256": sha256_bytes(
+                    char_make_lists[spec["key"]]["schema_text"].encode("utf-8")),
+                "columns": list(CHAR_MAKE_LIST_CSV_COLUMNS),
+                "rows": len(char_make_lists[spec["key"]]["rows"]),
+                "declared_count": spec["declared_count"],
+                "note": spec["note"],
+                "provenance": char_make_lists[spec["key"]]["provenance"],
+            })
+            for spec in CHAR_MAKE_LIST_SPECS),
+        "physique_hair_list": {
+            "asset_path": PHYSIQUE_HAIR_LIST_TABLE_PATH,
+            "csv": "Assets/Data/PhysiqueHairList.csv",
+            "csv_sha256": sha256_bytes(physique_hair_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/physique_hair_list_schema.json",
+            "schema_sha256": sha256_bytes(physique_hair_list_schema_text.encode("utf-8")),
+            "columns": list(PHYSIQUE_HAIR_LIST_CSV_COLUMNS),
+            "rows": len(physique_hair_list),
+            "distinct_item_ids": len(set(row[2] for row in physique_hair_list)),
+            "note": PHYSIQUE_HAIR_LIST_NOTE,
+            "provenance": physique_hair_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -13539,6 +14298,25 @@ def build_outputs():
     mod_list_t_schema_text = render_mod_list_schema(
         MOD_LIST_T_SPEC, mod_list_t, mod_list_t_provenance, mod_list_t_csv_text,
         mod_list_t_stats)
+    char_make_lists = {}
+    for char_spec in CHAR_MAKE_LIST_SPECS:
+        char_rows, char_provenance, char_stats = load_char_make_list(char_spec)
+        char_csv_text = render_char_make_list_csv(char_spec, char_rows)
+        char_schema_text = render_char_make_list_schema(
+            char_spec, char_rows, char_provenance, char_csv_text, char_stats)
+        char_make_lists[char_spec["key"]] = {
+            "rows": char_rows,
+            "provenance": char_provenance,
+            "csv_text": char_csv_text,
+            "schema_text": char_schema_text,
+            "stats": char_stats,
+        }
+    physique_hair_list, physique_hair_list_provenance, physique_hair_list_stats = \
+        load_physique_hair_list()
+    physique_hair_list_csv_text = render_physique_hair_list_csv(physique_hair_list)
+    physique_hair_list_schema_text = render_physique_hair_list_schema(
+        physique_hair_list, physique_hair_list_provenance, physique_hair_list_csv_text,
+        physique_hair_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -13611,7 +14389,10 @@ def build_outputs():
                                mod_list_w_provenance, mod_list_w_csv_text,
                                mod_list_w_schema_text, mod_list_t,
                                mod_list_t_provenance, mod_list_t_csv_text,
-                               mod_list_t_schema_text)
+                               mod_list_t_schema_text, char_make_lists,
+                               physique_hair_list, physique_hair_list_provenance,
+                               physique_hair_list_csv_text,
+                               physique_hair_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -13699,6 +14480,16 @@ def build_outputs():
         MOD_LIST_W_SCHEMA_PATH: mod_list_w_schema_text,
         MOD_LIST_T_CSV: mod_list_t_csv_text,
         MOD_LIST_T_SCHEMA_PATH: mod_list_t_schema_text,
+        CHAR_MAKE_LIST_M_CSV: char_make_lists["face_list_m"]["csv_text"],
+        CHAR_MAKE_LIST_M_SCHEMA_PATH: char_make_lists["face_list_m"]["schema_text"],
+        CHAR_MAKE_LIST_W_CSV: char_make_lists["face_list_w"]["csv_text"],
+        CHAR_MAKE_LIST_W_SCHEMA_PATH: char_make_lists["face_list_w"]["schema_text"],
+        HAIR_LIST_M_CSV: char_make_lists["hair_list_m"]["csv_text"],
+        HAIR_LIST_M_SCHEMA_PATH: char_make_lists["hair_list_m"]["schema_text"],
+        HAIR_LIST_W_CSV: char_make_lists["hair_list_w"]["csv_text"],
+        HAIR_LIST_W_SCHEMA_PATH: char_make_lists["hair_list_w"]["schema_text"],
+        PHYSIQUE_HAIR_LIST_CSV: physique_hair_list_csv_text,
+        PHYSIQUE_HAIR_LIST_SCHEMA_PATH: physique_hair_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -13710,7 +14501,7 @@ def build_outputs():
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
             flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
-            manifest)
+            char_make_lists, physique_hair_list, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -13722,7 +14513,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                 tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                pet_speech_lists, mod_list_m, mod_list_w, mod_list_t):
+                pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
+                physique_hair_list):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -13738,7 +14530,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
             " titan_mix_list_rows=%d item_mix_list_rows=%d flag_npc_info_rows=%d"
             " pet_speech_list_rows=%d mod_list_m_rows=%d mod_list_w_rows=%d"
-            " mod_list_t_rows=%d"
+            " mod_list_t_rows=%d char_make_list_rows=%d physique_hair_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -13752,7 +14544,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
                len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists),
                len(flag_npc_infos), len(pet_speech_lists), len(mod_list_m),
-               len(mod_list_w), len(mod_list_t)))
+               len(mod_list_w), len(mod_list_t), len(char_make_lists),
+               len(physique_hair_list)))
 
 
 def write_outputs(outputs):
@@ -13773,7 +14566,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
                   tactic_start_infos, titan_lists, auto_hunting_infos,
                   tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                  pet_speech_lists, mod_list_m, mod_list_w, mod_list_t):
+                  pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
+                  physique_hair_list):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -14229,6 +15023,25 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             "extensions %s" % (
                 mod_spec["label"], len(mod_entries), len(mod_entries) - 1,
                 mod_spec["head_chx"], mod_dup_groups, mod_dup_rows, mod_ext_text))
+    for char_spec in CHAR_MAKE_LIST_SPECS:
+        char_entries = char_make_lists[char_spec["key"]]["rows"]
+        log("%s : %d rows, EntryIndex 0..%d, declared count %d, %d distinct, trailing blank "
+            "line %s" % (
+                char_spec["label"], len(char_entries), len(char_entries) - 1,
+                char_spec["declared_count"],
+                len(set(name for _, name in char_entries)),
+                "yes" if char_spec["trailing_blank_line"] else "no"))
+    ph_genders = {}
+    for _, ph_gender, _ in physique_hair_list:
+        ph_genders[ph_gender] = ph_genders.get(ph_gender, 0) + 1
+    ph_item_ids = set(row[2] for row in physique_hair_list)
+    log("PhysiqueHairList : %d rows, EntryIndex 0..%d, Gender %s, ItemId %d distinct, "
+        "ItemList hits %d/%d" % (
+            len(physique_hair_list), len(physique_hair_list) - 1,
+            " ".join("%d=%d" % (gender, ph_genders[gender]) for gender in sorted(ph_genders)),
+            len(ph_item_ids),
+            sum(1 for value in ph_item_ids if value in item_ids),
+            len(ph_item_ids)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -14238,7 +15051,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                     tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                    pet_speech_lists, mod_list_m, mod_list_w, mod_list_t))
+                    pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
+                    physique_hair_list))
     return 0
 
 
@@ -15228,6 +16042,55 @@ def import_mod_list_table(spec):
     return 0
 
 
+def import_char_make_list_table(spec):
+    struct = unreal.LXJCharMakeListRow.static_struct()
+    row_names, error = _fill_table(spec["table_name"], spec["csv"], struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != spec["rows"]:
+        log("PROBLEM: %s rows %d != %d"
+            % (spec["table_path"], len(row_names), spec["rows"]))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _ in spec["anchors"]:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (spec["table_path"], entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (spec["table_path"], len(row_names)))
+    return 0
+
+
+def import_physique_hair_list_table():
+    struct = unreal.LXJPhysiqueHairListRow.static_struct()
+    row_names, error = _fill_table(PHYSIQUE_HAIR_LIST_TABLE_NAME, PHYSIQUE_HAIR_LIST_CSV,
+                                   struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PHYSIQUE_HAIR_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PHYSIQUE_HAIR_LIST_TABLE_PATH, len(row_names), PHYSIQUE_HAIR_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _, _ in PHYSIQUE_HAIR_LIST_ANCHORS:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (PHYSIQUE_HAIR_LIST_TABLE_PATH, entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PHYSIQUE_HAIR_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -15239,7 +16102,7 @@ def main(argv):
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
      item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
-     mod_list_t, _manifest) = build_outputs()
+     mod_list_t, char_make_lists, physique_hair_list, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -15252,7 +16115,8 @@ def main(argv):
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
                              titan_mix_lists, item_mix_lists, flag_npc_infos,
-                             pet_speech_lists, mod_list_m, mod_list_w, mod_list_t)
+                             pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
+                             char_make_lists, physique_hair_list)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -15264,10 +16128,11 @@ def main(argv):
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
                     titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists,
-                    mod_list_m, mod_list_w, mod_list_t))
+                    mod_list_m, mod_list_w, mod_list_t, char_make_lists,
+                    physique_hair_list))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
-            "to import %s and %s"
+            "to import %s"
             % (", ".join((
                 TABLE_PATH, ITEM_TABLE_PATH, MONSTER_TABLE_PATH, IN_MAP_TABLE_PATH,
                 SKILL_TABLE_PATH, PRELOAD_TABLE_PATH, JOB_SKILL_TABLE_PATH,
@@ -15285,8 +16150,12 @@ def main(argv):
                  AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH,
                  TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH, FLAG_NPC_INFO_TABLE_PATH,
                  PET_SPEECH_LIST_TABLE_PATH, MOD_LIST_M_SPEC["table_path"],
-                 MOD_LIST_W_SPEC["table_path"], MOD_LIST_T_SPEC["table_path"])[:-1]),
-               MOD_LIST_T_SPEC["table_path"]))
+                 MOD_LIST_W_SPEC["table_path"], MOD_LIST_T_SPEC["table_path"],
+                 CHAR_MAKE_LIST_SPECS[0]["table_path"],
+                 CHAR_MAKE_LIST_SPECS[1]["table_path"],
+                 CHAR_MAKE_LIST_SPECS[2]["table_path"],
+                 CHAR_MAKE_LIST_SPECS[3]["table_path"],
+                 PHYSIQUE_HAIR_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -15414,7 +16283,14 @@ def main(argv):
     code = import_mod_list_table(MOD_LIST_W_SPEC)
     if code:
         return code
-    return import_mod_list_table(MOD_LIST_T_SPEC)
+    code = import_mod_list_table(MOD_LIST_T_SPEC)
+    if code:
+        return code
+    for char_spec in CHAR_MAKE_LIST_SPECS:
+        code = import_char_make_list_table(char_spec)
+        if code:
+            return code
+    return import_physique_hair_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

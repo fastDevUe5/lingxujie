@@ -156,6 +156,152 @@
   "schema_sha256": "b6431d7281739eef077573af191ad862dd043e9f810e7ba70f28d6c2d7001997",
   "source_columns": 26
  },
+ "char_make_lists": {
+  "face_list_m": {
+   "asset_path": "/Game/Data/DT_FaceListM",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "ModFile"
+   ],
+   "csv": "Assets/Data/FaceListM.csv",
+   "csv_sha256": "0bea35fe9f12cec15c237a4af8ded0210b0d7054b6a8c5e41706be247c4d4888",
+   "declared_count": 8,
+   "note": "FaceList_M.bin is a CMHFile version_base 20040308 record decoded with the simple mode (131 B -> 117 B, strict CP949): 10 CRLF lines with a trailing blank line after the last entry: declared count '8', then 8 one-token entry lines (M_face01.MOD..M_face08.MOD, 8 distinct, length 12, all .MOD). Entry 0 is M_face01.MOD and entry 7 is M_face08.MOD. Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's LoadFaceModFileList (GameResourceManager.cpp:2987) and used as ModFile[face] by AppearanceManager.cpp (:539 / :801); not wired into any prototype gameplay.",
+   "provenance": {
+    "cp949_reencode_identical": true,
+    "crlf_count": 10,
+    "declared_count": 8,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 117,
+    "decoded_sha256": "615779bbf50da51fbe0974fcc79c14132015be4932d9ef93f913c5e90ec5e0ad",
+    "encoding": "cp949",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/FaceList_M.bin",
+    "source_bytes": 131,
+    "source_columns": 1,
+    "source_lines": 10,
+    "source_sha256": "df3ca1adfc7b77990b00d76e461239fddfd9ce3f57af20094356a03b1e4e1cd3",
+    "trailing_blank_line": true,
+    "trailing_newline": true,
+    "version_base": 20040308
+   },
+   "rows": 8,
+   "schema": "Assets/Data/face_list_m_schema.json",
+   "schema_sha256": "ea890ea89815f673ce0202c86efe98d9a681a1214c3bf33a1b6e255add2e766b"
+  },
+  "face_list_w": {
+   "asset_path": "/Game/Data/DT_FaceListW",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "ModFile"
+   ],
+   "csv": "Assets/Data/FaceListW.csv",
+   "csv_sha256": "02481e263b7356235de196a217d4a73464514245134b253277354e7779ce14ec",
+   "declared_count": 8,
+   "note": "FaceList_W.bin is a CMHFile version_base 20040308 record decoded with the simple mode (131 B -> 117 B, strict CP949): 10 CRLF lines with a trailing blank line after the last entry: declared count '8', then 8 one-token entry lines (W_face01.MOD..W_face08.MOD, 8 distinct, length 12, all .MOD). Entry 0 is W_face01.MOD and entry 7 is W_face08.MOD. Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's LoadFaceModFileList (GameResourceManager.cpp:2987) and used as ModFile[face] by AppearanceManager.cpp (:539 / :801); not wired into any prototype gameplay.",
+   "provenance": {
+    "cp949_reencode_identical": true,
+    "crlf_count": 10,
+    "declared_count": 8,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 117,
+    "decoded_sha256": "2e14b6f3fc484b0a5d880fa162c24ab7fc4390b299a72777ffdbb75aa8eb7006",
+    "encoding": "cp949",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/FaceList_W.bin",
+    "source_bytes": 131,
+    "source_columns": 1,
+    "source_lines": 10,
+    "source_sha256": "436c29a7703a71bdd0c49ff0439eb1ec0a914bfe983be6c5588860a9308d8659",
+    "trailing_blank_line": true,
+    "trailing_newline": true,
+    "version_base": 20040308
+   },
+   "rows": 8,
+   "schema": "Assets/Data/face_list_w_schema.json",
+   "schema_sha256": "f00673753cbefa4b560809071a89b66e38f21ab05d3f8dab836a9e2177c80031"
+  },
+  "hair_list_m": {
+   "asset_path": "/Game/Data/DT_HairListM",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "ModFile"
+   ],
+   "csv": "Assets/Data/HairListM.csv",
+   "csv_sha256": "a94ea4d1aef7a4f0ce93d7bd58b9a614298c63401a137066a7578f18be9bc2c9",
+   "declared_count": 8,
+   "note": "HairList_M.bin is a CMHFile version_base 20040308 record decoded with the simple mode (132 B -> 118 B, strict CP949): 9 CRLF lines with a single CRLF after the last entry: declared count '8', then 8 one-token entry lines (M_hair01.MOD, M_Hair02.MOD, M_Hair03.MOD, M_Hair04.MOD, M_Hair05.MOD, M_Hair_11.MOD, M_Hair_12.MOD, M_Hair_13.MOD; 8 distinct, length 12..13, all .MOD). Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's LoadHairModFileList (GameResourceManager.cpp:3112) and used as ModFile[hair] by AppearanceManager.cpp (:285 / :320); not wired into any prototype gameplay.",
+   "provenance": {
+    "cp949_reencode_identical": true,
+    "crlf_count": 9,
+    "declared_count": 8,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 118,
+    "decoded_sha256": "4b3b323c7ee98c7c4cf50154140e9316a52e4b81f1eab3c403cb930c96003174",
+    "encoding": "cp949",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/HairList_M.bin",
+    "source_bytes": 132,
+    "source_columns": 1,
+    "source_lines": 9,
+    "source_sha256": "1bca2c521ca469870009c203b4a6ff9c5c305deaa46a945947251a5222c4dad1",
+    "trailing_blank_line": false,
+    "trailing_newline": true,
+    "version_base": 20040308
+   },
+   "rows": 8,
+   "schema": "Assets/Data/hair_list_m_schema.json",
+   "schema_sha256": "c2986df67930f0719b17a0f55bf659589af70c90541e974233fcd8c11595ebe4"
+  },
+  "hair_list_w": {
+   "asset_path": "/Game/Data/DT_HairListW",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "ModFile"
+   ],
+   "csv": "Assets/Data/HairListW.csv",
+   "csv_sha256": "883645fad52172b05f76ae59bd3141ee20ed8f70dca996499761f8d8f8b4ab1a",
+   "declared_count": 8,
+   "note": "HairList_W.bin is a CMHFile version_base 20040308 record decoded with the simple mode (132 B -> 118 B, strict CP949): 9 CRLF lines with a single CRLF after the last entry: declared count '8', then 8 one-token entry lines (w_hair01.MOD, W_hair02.MOD, W_hair03.MOD, w_hair04.MOD, W_hair05.MOD, W_hair_11.MOD, W_hair_12.MOD, W_hair_13.MOD; 8 distinct, length 12..13, all .MOD). Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's LoadHairModFileList (GameResourceManager.cpp:3112) and used as ModFile[hair] by AppearanceManager.cpp (:285 / :320); not wired into any prototype gameplay.",
+   "provenance": {
+    "cp949_reencode_identical": true,
+    "crlf_count": 9,
+    "declared_count": 8,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 118,
+    "decoded_sha256": "c790b7705f881b7c2d3e5b3d55493038bb90a4173879d4fdcb1191cad59afa1a",
+    "encoding": "cp949",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/HairList_W.bin",
+    "source_bytes": 132,
+    "source_columns": 1,
+    "source_lines": 9,
+    "source_sha256": "a510a588cc4e1a365c98d19ce92c5813d54bf159883045294c20715c72d3d865",
+    "trailing_blank_line": false,
+    "trailing_newline": true,
+    "version_base": 20040308
+   },
+   "rows": 8,
+   "schema": "Assets/Data/hair_list_w_schema.json",
+   "schema_sha256": "e31e08ee34f0bdabed1ccdde5cd6a3cc0b3eccc19320134926be71fdc9710f58"
+  }
+ },
  "columns": [
   "Name",
   "Level",
@@ -1396,6 +1542,40 @@
   "speech_id_min": 1,
   "text_distinct": 660
  },
+ "physique_hair_list": {
+  "asset_path": "/Game/Data/DT_PhysiqueHairList",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "Gender",
+   "ItemId"
+  ],
+  "csv": "Assets/Data/PhysiqueHairList.csv",
+  "csv_sha256": "25238ad4c990a5040bdfe6caea388d3bb868311cdf88bafe659d944bf9be4fde",
+  "distinct_item_ids": 104,
+  "note": "PhysiqueHairList.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (1758 B -> 1735 B, strict CP949): 193 CRLF lines with no trailing newline, 2 tab tokens per line, no header/comment/blank line. Token 0 is 0/1 (98/95 rows in two contiguous blocks), token 1 is a 5-digit id (104 distinct, 51178..65334; all 193 rows hit ItemList.ItemId). Row name = decimal 0-based EntryIndex. The runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "cp949_reencode_identical": true,
+   "crlf_count": 192,
+   "decoded_bytes": 1735,
+   "decoded_sha256": "91b3947729cd33d5fc508f4e546c765b528dad70a917d79f1372f4c46dc2e8c8",
+   "encoding": "cp949",
+   "field_separator": "TAB",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/Client/PhysiqueHairList.bin",
+   "source_bytes": 1758,
+   "source_columns": 2,
+   "source_lines": 193,
+   "source_sha256": "aadd7ad4d75b31e33d255a6d29beb6be5f4d92f13550fa95e9205240d539b6c5",
+   "trailing_newline": false,
+   "version_base": 20230131
+  },
+  "rows": 193,
+  "schema": "Assets/Data/physique_hair_list_schema.json",
+  "schema_sha256": "9486c303e29d62f1044bf6a4e1226553d4d1561ef858f2fb73a7ed32b7d882a0"
+ },
  "preload": {
   "asset_path": "/Game/Data/DT_PreLoad",
   "columns": [
@@ -1479,7 +1659,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [

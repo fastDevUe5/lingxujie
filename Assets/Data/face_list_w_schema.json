@@ -1,0 +1,115 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "7"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "ModFile": "W_face01.MOD",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "ModFile": "W_face02.MOD",
+   "row": "1"
+  },
+  "7": {
+   "EntryIndex": 7,
+   "ModFile": "W_face08.MOD",
+   "row": "7"
+  }
+ },
+ "asset_path": "/Game/Data/DT_FaceListW",
+ "columns": 3,
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal PhysiqueHairList / FaceList_M / FaceList_W / HairList_M / HairList_W returned 0 hits; a bare 'FaceList' hit 4 client DLLs (SS3DGFunc.dll, SS3DGFuncN.dll, SS3DGFuncSSE.dll, SS3DRendererForMuk.dll) and 7 decompiled renderer texts (face_group / facegroup). Consumer evidence IS present in the project's own decompiled copies (not in the scanned dirs): Saved/scratch/original_render_audit/GameResourceManager.cpp:2987 LoadFaceModFileList and :3112 LoadHairModFileList open Resource/Client/FaceList_M/W.bin and HairList_M/W.bin and read a dword count then that many strings into ModFile[]; AppearanceManager.cpp:73-74 loads both, :235-236 selects by gender, :285/:320 passes ModFile[hair] to ChangePart(eAppearPart_Hair, ...), :539/:801 initialises the face object with ModFile[face]. The matching loader/literal was not found in the scanned corpus; PhysiqueHairList has no consumer anywhere searched"
+ },
+ "csv": "Assets/Data/FaceListW.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "ModFile"
+ ],
+ "csv_sha256": "02481e263b7356235de196a217d4a73464514245134b253277354e7779ce14ec",
+ "distinct_exact": 8,
+ "distinct_lower": 8,
+ "duplicate_detail": [],
+ "duplicate_groups": 0,
+ "duplicate_max": 1,
+ "duplicate_rows": 0,
+ "emitted_source_columns": 1,
+ "entry_index_max": 7,
+ "entry_index_min": 0,
+ "extension_counts": {
+  "": 0,
+  ".MOD": 8,
+  ".chr": 0,
+  ".chx": 0,
+  ".mod": 0
+ },
+ "fields": {
+  "EntryIndex": {
+   "column": "EntryIndex of the entry line (0-based; line after the declared count; also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive entry index in source order; 0..7 (8 rows) for all four lists; the row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"
+  },
+  "ModFile": {
+   "column": "ModFile (the single token of each entry line, verbatim, case preserved)",
+   "evidence": "measured",
+   "note": "file name verbatim incl. case; 8 entries, 8 distinct exact and case-insensitive, no duplicates, all .MOD; consumed as ModFile[index] by the decompiled client (LoadFaceModFileList / LoadHairModFileList; see not_interpreted)"
+  }
+ },
+ "length_max": 12,
+ "length_min": 12,
+ "not_interpreted": [
+  "EntryIndex / ModFile are consumed by the decompiled client: LoadFaceModFileList (Saved/scratch/original_render_audit/GameResourceManager.cpp:2987) and LoadHairModFileList (:3112) read a dword count then that many strings into ModFile[], matching the decoded 8-entry lists; AppearanceManager.cpp:285/:320 pass ModFile[hair] to ChangePart(eAppearPart_Hair, ...) and :539/:801 initialise the face object with ModFile[face] (bounds fall back / assert at :240-241, :537-538, :798-799). The tables are NOT wired into any prototype behaviour",
+  "line 1 declared count '8' equals the entry count (8) in all four files; kept in the schema source_format only, not as a DataTable row; how the client handles a mismatch is unknown",
+  "FaceList_M/W end with a trailing blank line (CRLF x 10); HairList_M/W end with a single CRLF (CRLF x 9); the trailing blank line is kept in the schema source_format and produces no row",
+  "the entry files are NOT checked for existence on disk; .MOD case is preserved verbatim (M_hair01.MOD vs M_Hair02.MOD, w_hair01.MOD vs W_hair02.MOD); case-insensitive lookup is not proven",
+  "literal table-name hits in client + .scratch/lunaref_utf8 (5147 files / 2525423033 B) are 0; the bare FaceList hits there are renderer face-group symbols; the loader/consumer evidence lives in the project's decompiled copies under Saved/scratch and Saved/AgentScratch/lunaref_full"
+ ],
+ "note": "FaceList_W.bin is a CMHFile version_base 20040308 record decoded with the simple mode (131 B -> 117 B, strict CP949): 10 CRLF lines with a trailing blank line after the last entry: declared count '8', then 8 one-token entry lines (W_face01.MOD..W_face08.MOD, 8 distinct, length 12, all .MOD). Entry 0 is W_face01.MOD and entry 7 is W_face08.MOD. Row name = decimal 0-based EntryIndex. Loaded by the decompiled client's LoadFaceModFileList (GameResourceManager.cpp:2987) and used as ModFile[face] by AppearanceManager.cpp (:539 / :801); not wired into any prototype gameplay.",
+ "provenance": {
+  "cp949_reencode_identical": true,
+  "crlf_count": 10,
+  "declared_count": 8,
+  "declared_count_matches_entries": true,
+  "decoded_bytes": 117,
+  "decoded_sha256": "2e14b6f3fc484b0a5d880fa162c24ab7fc4390b299a72777ffdbb75aa8eb7006",
+  "encoding": "cp949",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/FaceList_W.bin",
+  "source_bytes": 131,
+  "source_columns": 1,
+  "source_lines": 10,
+  "source_sha256": "436c29a7703a71bdd0c49ff0439eb1ec0a914bfe983be6c5588860a9308d8659",
+  "trailing_blank_line": true,
+  "trailing_newline": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 8,
+ "schema_version": 1,
+ "scope": "female face model list rows from the fixed CN2025 client (LXJ-648)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 10,
+  "declared_count": 8,
+  "declared_count_matches_entries": true,
+  "encoding": "cp949",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": true,
+  "trailing_newline": true
+ },
+ "source_lines": 10
+}
