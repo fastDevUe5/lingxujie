@@ -21186,3 +21186,31 @@ LXJ-654 完成：五张小型权威表接入（第 63–67 张）→ DT_EffectLi
 - 剩余 8 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/default.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`，逐张开卡接入只读数据层（先建卡确认语义边界与行键）。
 - 完整报告：`Docs/reports/LXJ-654-five-more-tables.md`；台账：`Docs/AUTHORITATIVE-TABLES.md`（已接入六十七张）。
 - 工作提交：`ef05cf70`（LXJ-654 工作）；指针提交由 `py Tools/handoff.py --spec Saved/AgentScratch/handoff_lxj654.json` 生成。
+
+## 697. LXJ-655 完成：四张权威表接入（第 68–71 张）SFList / TCImgList / DefaultMotion / ShadowGhostMotion（2026-12-29）
+
+LXJ-655 完成：四张权威表接入（第 68–71 张）SFList / TCImgList / DefaultMotion / ShadowGhostMotion（2026-12-29）
+
+**做到哪**
+
+- 四张表接入 `Tools/authoritative_tables.py` 管线：`Resource/Client/SFList.bin`（base 20040308 simple，14745→14731 B，严格 UTF-8，CRLF×1337，无尾换行，1338 行 × 3 列）、`Resource/Client/TCImgList.bin`（20230131 aes-256-ecb-zero-key，22526→22509 B，严格 UTF-8，CRLF×254，无尾换行，1 计数头 254 + 254 行 × 30 源 token）、`Resource/Client/default.bin` / `Resource/Client/shadowGhost.bin`（20040308 simple，205→191 B / 233→219 B，严格 UTF-8，CRLF×24 / ×25，无尾换行，各 6 个 CHT 动作组；shadowGhost 首行空行）。
+- 产物：`Assets/Data/SFList.csv`（1338 行，`Name,EntryIndex,Value1..Value3`，行名 = 0 基 EntryIndex；重复行 (5,11,50400)/(6,1,36001)/(6,1,36002) 原样保留）、`TCImgList.csv`（254 行，`Name,EntryIndex,IdCount,Id1..Id25,Value1..Value3`，空槽 0，行名 1..254）、`DefaultMotion.csv` / `ShadowGhostMotion.csv`（各 6 行，`Name,Group,MotionId,GroupIndex,GroupCount,MotionCount,MotionIds`，行名 = 组名，CHT 组内重复 motion id 原样保留）；4 个 schema（含 anchor_rows/provenance/cross_reference/`not_interpreted`）+ `authoritative_manifest.json`。
+- 官方 `UDataTable`：`/Game/Data/DT_SFList`（1338）、`DT_TCImgList`（254）、`DT_DefaultMotion`（6）、`DT_ShadowGhostMotion`（6）。
+- C++ 只读层：`Source/LingXuJie/LXJSFListTable.h`/`LXJSFList.h/.cpp`（`LXJSFLists::All()/FindByEntryIndex`）、`LXJTCImgList*`（同 Key）、`LXJDefaultMotion*`/`LXJShadowGhostMotion*`（`FLXJ*Row : FTableRowBase` + `All()/FindByGroup`，大小写敏感 `Equals`）；测试 `Source/LingXuJie/Private/Tests/LXJ655TablesTests.cpp` 8 条。
+- 引用扫描（`Saved/AgentScratch/lxj655_xref.py`）：client + `.scratch/lunaref_utf8` + `Saved/scratch/original_render_audit` 共 5195 文件 / 2530188426 B，四表关键词 0 命中；仅 `motionList.bin`（LXJ-654）的 FileName 列引用 `Client/default.bin`、`Client/shadowGhost.bin`；语义全部 `not_interpreted`，未接入玩法/数值/界面。
+
+**怎么验证的**
+
+- 开工前 `py Tools/preflight.py` → `PREFLIGHT: ready`。
+- `py Saved/AgentScratch/lxj655_patch_tool.py` → 首次 status_line 锚点缩进不匹配，修正后 `PATCH OK lines=22233`；`py Tools/authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... sf_list_rows=1338 tc_img_list_rows=254 default_motion_rows=6 shadow_ghost_motion_rows=6`。
+- 关编辑器：`py Tools/editor_restart.py --status` 后 `--action close --reason "LXJ-655 class layout: new FLXJSFListRow/FLXJTCImgListRow/FLXJDefaultMotionRow/FLXJShadowGhostMotionRow USTRUCTs"`（60 分钟内第 2 次，限 3）；`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（13:37:05）；`powershell Tools\EditorGuard.ps1 -Action restart`（MCP 8000 于 13:37:28 就绪）；`powershell Tools\SetupLayout.ps1`。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → `AUTHORITATIVE_TABLES: PASS` + `AUTHORITATIVE_TABLE_IMPORT: PASS` 71/71 表（`DT_SFList rows=1338`、`DT_TCImgList rows=254`、`DT_DefaultMotion rows=6`、`DT_ShadowGhostMotion rows=6`）。
+- `bash Tools/run_tests.sh` → `completed=153 failed=0` / `ALL TESTS PASSED`（基线 145 + 8）。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 六十七→七十一张 + 四表源行 + DT 列表 + 覆盖率；报告 `Docs/reports/LXJ-655-four-more-tables.md`；工作提交 `e6b22136`。
+
+**下一步**
+
+- 剩余 4 张已解码未接入：`Client/Tooltipinfo.bin`、`FilterWord.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`（逐张探针→开卡→接入→验证），35 张 blocked（缺 AES 密钥版本）保持不动。
+- 编辑器 13:37 重启后开着（未重烤 Shipping；本轮未跑 PIE）。
+- 关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次；本次 13:37 记 1 次，13:40 前的 12:40 已滑出）。

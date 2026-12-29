@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: 67 authoritative tables wired; LXJ-655 in progress (SFList 1338 / TCImgList 254 / DefaultMotion 6 / ShadowGhostMotion 6); 8 decoded tables remain unwired, 35 blocked",
+  "status": "done",
+  "phase": "data_tables: 71 authoritative tables wired (latest LXJ-655 SFList/TCImgList/DefaultMotion/ShadowGhostMotion); 4 decoded tables remain unwired, 35 blocked",
   "last_completed": {
-    "id": "LXJ-654",
-    "file": "Docs/tasks/LXJ-654-five-more-tables.md",
-    "commit": "ef05cf70",
-    "summary": "LXJ-654：接入第 63–67 张权威表 Resource/Client/EffectList.bin(130 行,UTF-8 带尾换行)、KyungGongInfo.bin(5×9,GBK/CP949)、ItemRandomboxCeiling.bin(18 非空行→5 条 directive,GBK/CP949)、Item_DragonBlessingOptionInfo.bin(1 表头+4 行×33,GBK/CP949)、Client/motionList.bin(计数头 2+2 条记录,UTF-8) → DT_EffectList/DT_KyungGongInfo/DT_ItemRandomboxCeiling/DT_ItemDragonBlessingOptionInfo/DT_MotionList；工具管线 + C++ 只读层五组 + 10 条测试（145/145）；xref 5195 文件/2530188426 B 0 直接读取方（EffectList/KyungGong/MOTIONID 同名命中均排除），语义 not_interpreted，未接玩法。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (五表行计数 130/5/5/4/2)；build_all.sh --skip-level Result: Succeeded（12:42:02）；uepy 73/73 PASS incl. DT_EffectList 130/DT_KyungGongInfo 5/DT_ItemRandomboxCeiling 5/DT_ItemDragonBlessingOptionInfo 4/DT_MotionList 2；run_tests completed=145 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-655",
     "file": "Docs/tasks/LXJ-655-four-more-tables.md",
-    "objective": "把 SFList / TCImgList / default / shadowGhost 四张已解码权威表接入只读数据层（第 68–71 张）并跑通构建、导入、测试与门禁。"
+    "commit": "e6b22136",
+    "summary": "LXJ-655：接入第 68–71 张权威表 Resource/Client/SFList.bin(1338 行×3 列,UTF-8)、TCImgList.bin(计数头 254 + 254 行×30 源 token,UTF-8,aes 20230131)、default.bin 与 shadowGhost.bin(各 6 个 CHT 动作组,UTF-8) → DT_SFList/DT_TCImgList/DT_DefaultMotion/DT_ShadowGhostMotion；工具管线 + C++ 只读层四组 + 8 条测试（153/153）；xref 5195 文件/2530188426 B 0 命中（仅 motionList 的 FileName 引用 default/shadowGhost），语义 not_interpreted，未接玩法。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (四表行计数 1338/254/6/6)；build_all.sh --skip-level Result: Succeeded（13:37:05）；uepy 71/71 PASS incl. DT_SFList 1338/DT_TCImgList 254/DT_DefaultMotion 6/DT_ShadowGhostMotion 6；run_tests completed=153 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "剩余 8 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/default.bin、Client/shadowGhost.bin、FilterWord.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin；逐张开卡接入只读数据层。"
+      "reason": "剩余 4 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/Tooltipinfo.bin、FilterWord.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin；逐张开卡接入只读数据层。"
     },
     {
       "scope": "blocked",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-654 完成：五张小型权威表接入只读数据层（67 张已接入）。下一步候选：剩余 8 张已解码未接入表逐张接入；35 张 blocked 保持不动。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-655 完成：四张权威表接入只读数据层（71 张已接入）。下一步候选：剩余 4 张已解码未接入表逐张接入；35 张 blocked 保持不动。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }
