@@ -1,6 +1,6 @@
 # 任务卡：LXJ-668（gameplay_integration）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`gameplay_integration`；基线提交：`b5e358c0`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -74,5 +74,8 @@ Get-ChildItem C:\Users\tk\Desktop\moxiang-study\client -Recurse -File | Where-Ob
 
 ## 结果（≤5 行）
 
-- 提交：`<short>`；验收：`<PASS 行>`；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Docs/reports/LXJ-668-player-stats-source.md`
+- 提交：work commit 见 `Docs/NEXT-SESSION.md` 第 710 节；验收：`py Tools/preflight.py` → `PREFLIGHT: ready`（收尾门禁全过，详见 710 节）。
+- 结论：CN2025 固定源无玩家 `Accuracy/Avoid/CriticalRate/CriticalDamage*` 数据源（`CharacterBaseStatus.bin` 不在安装包、主客户端缺失/加壳、参考仓库不带数据）；本块不改代码，玩家侧 0 保留；owner 决策选项 A/B/C 见报告第 5 节。
+- 实测计数：散件 5031、PAK 17752、Resource `.bin` 110、清单中 `CharacterBaseStatus` 命中 0、37 个客户端二进制 0 命中、CharMake 8 键无种族/职业。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 710 节 / `Docs/reports/LXJ-668-player-stats-source.md`
+- 偏差：无（未改代码/数据/关卡；未重建、未重烤）。
