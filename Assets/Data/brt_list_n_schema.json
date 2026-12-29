@@ -1,0 +1,118 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "Label": "\u6750\u6599",
+   "Name": "0",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "Label": "\u6062\u590d",
+   "Name": "1",
+   "row": "1"
+  },
+  "2": {
+   "EntryIndex": 2,
+   "Label": "\u5546\u57ce",
+   "Name": "2",
+   "row": "2"
+  },
+  "3": {
+   "EntryIndex": 3,
+   "Label": "\u88c5\u5907",
+   "Name": "3",
+   "row": "3"
+  },
+  "4": {
+   "EntryIndex": 4,
+   "Label": "\u5176\u5b83",
+   "Name": "4",
+   "row": "4"
+  }
+ },
+ "asset_path": "/Game/Data/DT_BRTList_N",
+ "columns": 3,
+ "consumer_evidence": [
+  "text scan of client + Saved/scratch/original_render_audit for BRTList_N returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2528557553,
+  "files_scanned": 5079,
+  "hits": 0,
+  "note": "text scan of client + Saved/scratch/original_render_audit (5079 files, 2528557553 B) for BRTList_N returned 0 hits"
+ },
+ "csv": "Assets/Data/BRTList_N.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "Label"
+ ],
+ "csv_sha256": "38a1b1413ab0bb066a163be7d557db6b8ef7d15f2de368f092cbc19202e3f760",
+ "fields": {
+  "EntryIndex": {
+   "column": "derived: 0-based source line index",
+   "evidence": "measured",
+   "note": "0..4 in source order; row name and Name column = decimal EntryIndex"
+  },
+  "Label": {
+   "column": "source line literal text",
+   "evidence": "measured",
+   "note": "5 simplified-Chinese labels; decoded as strict GBK only (utf-8 and cp949 strict decode fail)"
+  }
+ },
+ "label_distinct": 5,
+ "label_max_chars": 2,
+ "label_min_chars": 2,
+ "not_interpreted": [
+  "no consumer of BRTList_N.bin was found in the decompiled client sources; the runtime role of the five labels is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "BRTList_N.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (46 B -> 28 B, strict GBK): 5 CRLF lines without a trailing CRLF (4 CRLF), one label per line. Row name = decimal 0-based EntryIndex (0..4). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "cp949_strict_decode": false,
+  "crlf_count": 4,
+  "decoded_bytes": 28,
+  "decoded_sha256": "307f1d84c1a41d021eafff9d539034e3a2467ab9efb12840336d4f41024fb889",
+  "encoding": "gbk",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/Client/BRTList_N.bin",
+  "source_bytes": 46,
+  "source_columns": 1,
+  "source_lines": 5,
+  "source_sha256": "3feee289a0dd38bf7faa8f5cefeca36887a96e9d1547948cb208ce51775e89e8",
+  "strict_gbk_only": true,
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false,
+  "version_base": 20150413
+ },
+ "row_name": "decimal 0-based EntryIndex (0..4)",
+ "rows": 5,
+ "schema_version": 1,
+ "scope": "BRTList_N label rows from the fixed CN2025 client (LXJ-653)",
+ "source_columns": 1,
+ "source_format": {
+  "cp949_strict_decode": false,
+  "crlf_count": 4,
+  "encoding": "gbk",
+  "field_separator": "none (one label per line)",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "strict_gbk_only": true,
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false
+ },
+ "source_lines": 5
+}

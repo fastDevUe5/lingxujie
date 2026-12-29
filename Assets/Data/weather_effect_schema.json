@@ -1,0 +1,92 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EffectFile": "Snow.chx",
+   "EntryIndex": 0,
+   "Name": "0",
+   "row": "0"
+  },
+  "1": {
+   "EffectFile": "flower.chx",
+   "EntryIndex": 1,
+   "Name": "1",
+   "row": "1"
+  }
+ },
+ "asset_path": "/Game/Data/DT_WeatherEffect",
+ "chx_suffix_all": true,
+ "columns": 3,
+ "consumer_evidence": [
+  "text scan of client + Saved/scratch/original_render_audit for WeatherEffect returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2528557553,
+  "files_scanned": 5079,
+  "hits": 0,
+  "note": "text scan of client + Saved/scratch/original_render_audit (5079 files, 2528557553 B) for WeatherEffect returned 0 hits"
+ },
+ "csv": "Assets/Data/WeatherEffect.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "EffectFile"
+ ],
+ "csv_sha256": "736b0cad82a37542272e0dbde6ae4dce13a98bbd14b0e7ceb542bc10c76ac273",
+ "fields": {
+  "EffectFile": {
+   "column": "source line literal text",
+   "evidence": "measured",
+   "note": "two *.chx file names exactly as stored: Snow.chx and flower.chx"
+  },
+  "EntryIndex": {
+   "column": "derived: 0-based source line index",
+   "evidence": "measured",
+   "note": "0..1 in source order; row name and Name column = decimal EntryIndex"
+  }
+ },
+ "file_distinct": 2,
+ "not_interpreted": [
+  "no decompiled reader reference was found for WeatherEffect.bin; the runtime role of the two .chx names is NOT interpreted",
+  "neither Snow.chx nor flower.chx exists under client/ (path scan, 0 hits); the real consumer location is unverified",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "WeatherEffect.bin is a CMHFile version_base 20040308 simple record (34 B -> 20 B, strict UTF-8): 2 CRLF lines without a trailing CRLF (1 CRLF), one .chx file name per line. Row name = decimal 0-based EntryIndex (0..1). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 1,
+  "decoded_bytes": 20,
+  "decoded_sha256": "c3a3988550b0278b077cbaa772e363ab7b784ab680cb747d14efda33c86c69f1",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/WeatherEffect.bin",
+  "source_bytes": 34,
+  "source_columns": 1,
+  "source_lines": 2,
+  "source_sha256": "2c3fd28adcbeeb1ebb9d46249024218e7010499eee6322b13771105427675d2a",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "referenced_files_present_in_client": 0,
+ "row_name": "decimal 0-based EntryIndex (0..1)",
+ "rows": 2,
+ "schema_version": 1,
+ "scope": "weather effect file name rows from the fixed CN2025 client (LXJ-653)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 1,
+  "encoding": "utf-8",
+  "field_separator": "none (one file name per line)",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 2
+}

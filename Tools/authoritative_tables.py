@@ -2863,6 +2863,268 @@ USER_COMMAND_LIST_XREF_NOTE = (
 USER_COMMAND_LIST_XREF_HITS = 0
 
 
+LXJ653_XREF_FILES = 5079
+LXJ653_XREF_BYTES = 2528557553
+
+BRT_LIST_N_SOURCE = "Resource/Client/BRTList_N.bin"
+BRT_LIST_N_TABLE_NAME = "DT_BRTList_N"
+BRT_LIST_N_TABLE_PATH = "%s/%s" % (TABLE_DIR, BRT_LIST_N_TABLE_NAME)
+BRT_LIST_N_CSV = os.path.join(DATA_DIR, "BRTList_N.csv")
+BRT_LIST_N_SCHEMA_PATH = os.path.join(DATA_DIR, "brt_list_n_schema.json")
+BRT_LIST_N_ENCODING = "gbk"
+BRT_LIST_N_MODE = "aes-256-ecb-zero-key"
+BRT_LIST_N_VERSION_BASE = 20150413
+BRT_LIST_N_ROWS = 5
+BRT_LIST_N_SOURCE_LINES = 5
+BRT_LIST_N_CRLF_COUNT = 4
+BRT_LIST_N_SOURCE_BYTES = 46
+BRT_LIST_N_DECODED_BYTES = 28
+BRT_LIST_N_SOURCE_SHA256 = (
+    "3feee289a0dd38bf7faa8f5cefeca36887a96e9d1547948cb208ce51775e89e8")
+BRT_LIST_N_DECODED_SHA256 = (
+    "307f1d84c1a41d021eafff9d539034e3a2467ab9efb12840336d4f41024fb889")
+BRT_LIST_N_CSV_COLUMNS = ("Name", "EntryIndex", "Label")
+BRT_LIST_N_ANCHORS = (
+    (0, "\u6750\u6599"),
+    (1, "\u6062\u590d"),
+    (2, "\u5546\u57ce"),
+    (3, "\u88c5\u5907"),
+    (4, "\u5176\u5b83"),
+)
+BRT_LIST_N_FIELDS = (
+    ("EntryIndex", "derived: 0-based source line index", "measured",
+     "0..4 in source order; row name and Name column = decimal EntryIndex"),
+    ("Label", "source line literal text", "measured",
+     "5 simplified-Chinese labels; decoded as strict GBK only (utf-8 and cp949 strict "
+     "decode fail)"),
+)
+BRT_LIST_N_NOT_INTERPRETED = (
+    "no consumer of BRTList_N.bin was found in the decompiled client sources; the runtime "
+    "role of the five labels is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+BRT_LIST_N_CONSUMER_EVIDENCE = (
+    "text scan of client + Saved/scratch/original_render_audit for BRTList_N returned 0 hits",
+)
+BRT_LIST_N_NOTE = (
+    "BRTList_N.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record "
+    "(46 B -> 28 B, strict GBK): 5 CRLF lines without a trailing CRLF (4 CRLF), one "
+    "label per line. Row name = decimal 0-based EntryIndex (0..4). The column meaning "
+    "is NOT interpreted and the table is not consumed by gameplay.")
+BRT_LIST_N_XREF_NOTE = (
+    "text scan of client + Saved/scratch/original_render_audit (5079 files, "
+    "2528557553 B) for BRTList_N returned 0 hits")
+BRT_LIST_N_XREF_HITS = 0
+
+
+WEATHER_EFFECT_SOURCE = "Resource/Client/WeatherEffect.bin"
+WEATHER_EFFECT_TABLE_NAME = "DT_WeatherEffect"
+WEATHER_EFFECT_TABLE_PATH = "%s/%s" % (TABLE_DIR, WEATHER_EFFECT_TABLE_NAME)
+WEATHER_EFFECT_CSV = os.path.join(DATA_DIR, "WeatherEffect.csv")
+WEATHER_EFFECT_SCHEMA_PATH = os.path.join(DATA_DIR, "weather_effect_schema.json")
+WEATHER_EFFECT_ENCODING = "utf-8"
+WEATHER_EFFECT_MODE = "simple"
+WEATHER_EFFECT_VERSION_BASE = 20040308
+WEATHER_EFFECT_ROWS = 2
+WEATHER_EFFECT_SOURCE_LINES = 2
+WEATHER_EFFECT_CRLF_COUNT = 1
+WEATHER_EFFECT_SOURCE_BYTES = 34
+WEATHER_EFFECT_DECODED_BYTES = 20
+WEATHER_EFFECT_SOURCE_SHA256 = (
+    "2c3fd28adcbeeb1ebb9d46249024218e7010499eee6322b13771105427675d2a")
+WEATHER_EFFECT_DECODED_SHA256 = (
+    "c3a3988550b0278b077cbaa772e363ab7b784ab680cb747d14efda33c86c69f1")
+WEATHER_EFFECT_CSV_COLUMNS = ("Name", "EntryIndex", "EffectFile")
+WEATHER_EFFECT_ANCHORS = (
+    (0, "Snow.chx"),
+    (1, "flower.chx"),
+)
+WEATHER_EFFECT_FIELDS = (
+    ("EntryIndex", "derived: 0-based source line index", "measured",
+     "0..1 in source order; row name and Name column = decimal EntryIndex"),
+    ("EffectFile", "source line literal text", "measured",
+     "two *.chx file names exactly as stored: Snow.chx and flower.chx"),
+)
+WEATHER_EFFECT_NOT_INTERPRETED = (
+    "no decompiled reader reference was found for WeatherEffect.bin; the runtime role of "
+    "the two .chx names is NOT interpreted",
+    "neither Snow.chx nor flower.chx exists under client/ (path scan, 0 hits); the real "
+    "consumer location is unverified",
+    "no prototype gameplay reads this DataTable",
+)
+WEATHER_EFFECT_CONSUMER_EVIDENCE = (
+    "text scan of client + Saved/scratch/original_render_audit for WeatherEffect returned 0 hits",
+)
+WEATHER_EFFECT_NOTE = (
+    "WeatherEffect.bin is a CMHFile version_base 20040308 simple record (34 B -> 20 B, "
+    "strict UTF-8): 2 CRLF lines without a trailing CRLF (1 CRLF), one .chx file name per "
+    "line. Row name = decimal 0-based EntryIndex (0..1). The column meaning is NOT "
+    "interpreted and the table is not consumed by gameplay.")
+WEATHER_EFFECT_XREF_NOTE = (
+    "text scan of client + Saved/scratch/original_render_audit (5079 files, "
+    "2528557553 B) for WeatherEffect returned 0 hits")
+WEATHER_EFFECT_XREF_HITS = 0
+
+
+ILLUSION_MATERIAL_SOURCE = "Resource/Client/IllusionMaterial.bin"
+ILLUSION_MATERIAL_TABLE_NAME = "DT_IllusionMaterial"
+ILLUSION_MATERIAL_TABLE_PATH = "%s/%s" % (TABLE_DIR, ILLUSION_MATERIAL_TABLE_NAME)
+ILLUSION_MATERIAL_CSV = os.path.join(DATA_DIR, "IllusionMaterial.csv")
+ILLUSION_MATERIAL_SCHEMA_PATH = os.path.join(DATA_DIR, "illusion_material_schema.json")
+ILLUSION_MATERIAL_ENCODING = "utf-8"
+ILLUSION_MATERIAL_MODE = "simple"
+ILLUSION_MATERIAL_VERSION_BASE = 20040308
+ILLUSION_MATERIAL_ROWS = 2
+ILLUSION_MATERIAL_SOURCE_LINES = 2
+ILLUSION_MATERIAL_CRLF_COUNT = 1
+ILLUSION_MATERIAL_SOURCE_BYTES = 101
+ILLUSION_MATERIAL_DECODED_BYTES = 87
+ILLUSION_MATERIAL_SOURCE_SHA256 = (
+    "3c745180ca7a776bf7c7b5fd157c4931c41cf68f6184ade960ffd2e1e8f690be")
+ILLUSION_MATERIAL_DECODED_SHA256 = (
+    "2df00255693fc46881faac4c4c782d70114c0a39fe91f29b1a5ab1249158ec9b")
+ILLUSION_MATERIAL_CSV_COLUMNS = (
+    "Name", "EntryId", "TextureFile", "Empty2", "ColorRGBA", "Empty4", "BlendMode")
+ILLUSION_MATERIAL_ANCHORS = (
+    (1, "arrow_red.tga", "", "255 255 255 255", "", "ADDITIVE"),
+    (2, "arrow_blue.tga", "", "255 255 255 255", "", "ADDITIVE"),
+)
+ILLUSION_MATERIAL_FIELDS = (
+    ("EntryId", "source column 0 literal decimal", "measured",
+     "canonical decimals 1..2; row name and Name column = decimal EntryId"),
+    ("TextureFile", "source column 1 literal file name", "measured",
+     "arrow_red.tga and arrow_blue.tga; neither file exists under client/ (path scan, 0 hits)"),
+    ("Empty2", "source column 2 literal", "measured",
+     "empty on both rows (2/2); semantics NOT interpreted"),
+    ("ColorRGBA", "source column 3 literal", "measured",
+     "both rows '255 255 255 255' (four space-separated canonical integers)"),
+    ("Empty4", "source column 4 literal", "measured",
+     "empty on both rows (2/2); semantics NOT interpreted"),
+    ("BlendMode", "source column 5 literal", "measured",
+     "both rows ADDITIVE; semantics NOT interpreted"),
+)
+ILLUSION_MATERIAL_NOT_INTERPRETED = (
+    "no decompiled reader reference was found for IllusionMaterial.bin; the runtime role of "
+    "the texture/color/blend columns is NOT interpreted",
+    "the decompiled sources mention an illusion effect (Saved/scratch/original_render_audit/"
+    "ModelRefManager.cpp:93 InitializeIllusionEffect) but no code reads this .bin table",
+    "no prototype gameplay reads this DataTable",
+)
+ILLUSION_MATERIAL_CONSUMER_EVIDENCE = (
+    "text scan of client + Saved/scratch/original_render_audit for IllusionMaterial "
+    "returned 0 hits",
+)
+ILLUSION_MATERIAL_NOTE = (
+    "IllusionMaterial.bin is a CMHFile version_base 20040308 simple record (101 B -> 87 B, "
+    "strict UTF-8): 2 CRLF lines without a trailing CRLF (1 CRLF), 6 tab-separated tokens "
+    "per line (EntryId, TextureFile, empty, ColorRGBA, empty, BlendMode). Row name = "
+    "decimal EntryId (1..2). Column meaning is NOT interpreted.")
+ILLUSION_MATERIAL_XREF_NOTE = (
+    "text scan of client + Saved/scratch/original_render_audit (5079 files, "
+    "2528557553 B) for IllusionMaterial returned 0 hits")
+ILLUSION_MATERIAL_XREF_HITS = 0
+
+
+PYOGUK_LIST_INFO_SOURCE = "Resource/PyogukListInfo.bin"
+PYOGUK_LIST_INFO_TABLE_NAME = "DT_PyogukListInfo"
+PYOGUK_LIST_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, PYOGUK_LIST_INFO_TABLE_NAME)
+PYOGUK_LIST_INFO_CSV = os.path.join(DATA_DIR, "PyogukListInfo.csv")
+PYOGUK_LIST_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "pyoguk_list_info_schema.json")
+PYOGUK_LIST_INFO_ENCODING = "utf-8"
+PYOGUK_LIST_INFO_MODE = "aes-256-ecb-zero-key"
+PYOGUK_LIST_INFO_VERSION_BASE = 20150413
+PYOGUK_LIST_INFO_ROWS = 5
+PYOGUK_LIST_INFO_SOURCE_LINES = 5
+PYOGUK_LIST_INFO_CRLF_COUNT = 4
+PYOGUK_LIST_INFO_SOURCE_BYTES = 94
+PYOGUK_LIST_INFO_DECODED_BYTES = 72
+PYOGUK_LIST_INFO_SOURCE_SHA256 = (
+    "08001c2296a775a49dec4db273e01e82cc2cbd1a71713f488e061cada6bd43fa")
+PYOGUK_LIST_INFO_DECODED_SHA256 = (
+    "22e11dcfc87001324f656975cef1164cce4d4f590f69ce1d2a0cfcc3458e0691")
+PYOGUK_LIST_INFO_CSV_COLUMNS = ("Name", "Value1", "Value2")
+PYOGUK_LIST_INFO_ANCHORS = (
+    (10000000, 10000),
+    (50000000, 100000),
+    (500000000, 0),
+    (1000000000, 0),
+    (4000000000, 0),
+)
+PYOGUK_LIST_INFO_FIELDS = (
+    ("Value1", "source literal token 0 (decimal integer)", "measured",
+     "canonical decimals 10000000, 50000000, 500000000, 1000000000, 4000000000; also the "
+     "row name and Name column; needs int64 (4000000000 exceeds int32); meaning NOT interpreted"),
+    ("Value2", "source literal token 1 (decimal integer)", "measured",
+     "canonical decimals 10000, 100000, 0, 0, 0; meaning NOT interpreted"),
+)
+PYOGUK_LIST_INFO_NOT_INTERPRETED = (
+    "no decompiled reader reference was found for PyogukListInfo.bin; the runtime role of "
+    "the two integer columns is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+PYOGUK_LIST_INFO_CONSUMER_EVIDENCE = (
+    "text scan of client + Saved/scratch/original_render_audit for PyogukListInfo "
+    "returned 0 hits",
+)
+PYOGUK_LIST_INFO_NOTE = (
+    "PyogukListInfo.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record "
+    "(94 B -> 72 B, strict UTF-8): 5 CRLF lines without a trailing CRLF (4 CRLF), one line "
+    "per row with two single-space-separated canonical integers (Value1, Value2). Row name = "
+    "decimal Value1. Column meaning is NOT interpreted.")
+PYOGUK_LIST_INFO_XREF_NOTE = (
+    "text scan of client + Saved/scratch/original_render_audit (5079 files, "
+    "2528557553 B) for PyogukListInfo returned 0 hits")
+PYOGUK_LIST_INFO_XREF_HITS = 0
+
+
+HIDE_ITEM_LOCK_SOURCE = "Resource/hideitemlock.bin"
+HIDE_ITEM_LOCK_TABLE_NAME = "DT_HideItemLock"
+HIDE_ITEM_LOCK_TABLE_PATH = "%s/%s" % (TABLE_DIR, HIDE_ITEM_LOCK_TABLE_NAME)
+HIDE_ITEM_LOCK_CSV = os.path.join(DATA_DIR, "HideItemLock.csv")
+HIDE_ITEM_LOCK_SCHEMA_PATH = os.path.join(DATA_DIR, "hide_item_lock_schema.json")
+HIDE_ITEM_LOCK_ENCODING = "utf-8"
+HIDE_ITEM_LOCK_MODE = "simple"
+HIDE_ITEM_LOCK_VERSION_BASE = 20040308
+HIDE_ITEM_LOCK_ROWS = 22
+HIDE_ITEM_LOCK_SOURCE_LINES = 22
+HIDE_ITEM_LOCK_CRLF_COUNT = 21
+HIDE_ITEM_LOCK_SOURCE_BYTES = 166
+HIDE_ITEM_LOCK_DECODED_BYTES = 152
+HIDE_ITEM_LOCK_SOURCE_SHA256 = (
+    "c8f025a9a712dc98ecb381bf5589fef8fc80a0f99682d5c1a5c0d02f22317e1a")
+HIDE_ITEM_LOCK_DECODED_SHA256 = (
+    "5ffcaa18c2cf50fdfbee150c086a7b2aff527ca5645793f77f703fb90bded689")
+HIDE_ITEM_LOCK_CSV_COLUMNS = ("Name", "ItemId")
+HIDE_ITEM_LOCK_ANCHORS = (
+    (35001,), (35002,), (55301,), (55302,), (55303,), (55304,), (55331,),
+    (55352,), (55354,), (55355,), (55357,), (55360,), (55362,), (55365,),
+    (55371,), (55383,), (55386,), (55631,), (55632,), (55901,), (55902,),
+    (55903,),
+)
+HIDE_ITEM_LOCK_FIELDS = (
+    ("ItemId", "source line literal decimal", "measured",
+     "22 canonical decimal ids; also the row name and Name column; meaning NOT interpreted"),
+)
+HIDE_ITEM_LOCK_NOT_INTERPRETED = (
+    "no decompiled reader reference was found for hideitemlock.bin; the runtime role of "
+    "the id list is NOT interpreted",
+    "manual cross-check against Assets/Data/Item.csv: only ItemId 35001 and 35002 exist in "
+    "ItemList (2/22); the remaining 20 ids are absent there",
+    "no prototype gameplay reads this DataTable",
+)
+HIDE_ITEM_LOCK_CONSUMER_EVIDENCE = (
+    "text scan of client + Saved/scratch/original_render_audit for hideitemlock returned 0 hits",
+)
+HIDE_ITEM_LOCK_NOTE = (
+    "hideitemlock.bin is a CMHFile version_base 20040308 simple record (166 B -> 152 B, "
+    "strict UTF-8): 22 CRLF lines without a trailing CRLF (21 CRLF), one canonical decimal "
+    "item id per line. Row name = decimal ItemId. Column meaning is NOT interpreted.")
+HIDE_ITEM_LOCK_XREF_NOTE = (
+    "text scan of client + Saved/scratch/original_render_audit (5079 files, "
+    "2528557553 B) for hideitemlock returned 0 hits")
+HIDE_ITEM_LOCK_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -9384,6 +9646,279 @@ def load_user_command_list():
     return rows, provenance, stats
 
 
+def _load_small_table_text(source, encoding, mode, version_base, source_bytes,
+                           decoded_bytes, source_sha256, decoded_sha256,
+                           source_lines, crlf_count):
+    """Decode + byte-validate a small CMHFile text table (LXJ-653 shared helper)."""
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != mode:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), mode))
+    if record.get("version_base") != version_base:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"), version_base))
+    payload = record["decoded"]
+    if len(data) != source_bytes or len(payload) != decoded_bytes:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            source_bytes, decoded_bytes))
+    if sha256_bytes(data) != source_sha256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), source_sha256))
+    if sha256_bytes(payload) != decoded_sha256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), decoded_sha256))
+    try:
+        text = payload.decode(encoding)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, encoding, exc))
+    if text.encode(encoding) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical" % (source, encoding))
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % source)
+    if text.count("\r\n") != crlf_count or text.count("\n") != crlf_count or \
+            text.count("\r") != crlf_count:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, crlf_count))
+    lines = text.split("\r\n")
+    if len(lines) != source_lines:
+        raise TableError("%s: unexpected line count (%d)" % (source, len(lines)))
+    return data, payload, record, lines
+
+
+def _small_table_provenance(source, data, payload, record, encoding, source_lines,
+                            source_columns, crlf_count, extra=None):
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": encoding,
+        "source_lines": source_lines,
+        "source_columns": source_columns,
+        "line_ending": "CRLF",
+        "crlf_count": crlf_count,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "field_separator": "<TAB>",
+        "header_lines": 0,
+    }
+    if extra:
+        provenance.update(extra)
+    return provenance
+
+
+def load_brt_list_n():
+    """Decode Resource/Client/BRTList_N.bin (20150413 aes, strict GBK). (LXJ-653)"""
+    source = BRT_LIST_N_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, BRT_LIST_N_ENCODING, BRT_LIST_N_MODE, BRT_LIST_N_VERSION_BASE,
+        BRT_LIST_N_SOURCE_BYTES, BRT_LIST_N_DECODED_BYTES,
+        BRT_LIST_N_SOURCE_SHA256, BRT_LIST_N_DECODED_SHA256,
+        BRT_LIST_N_SOURCE_LINES, BRT_LIST_N_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        if line == "" or line != line.strip() or "\t" in line:
+            raise TableError("%s: line %d has an invalid label: %r"
+                             % (source, line_index + 1, line))
+        rows.append((line_index, line))
+    if len(rows) != BRT_LIST_N_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), BRT_LIST_N_ROWS))
+    if tuple(rows) != BRT_LIST_N_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), BRT_LIST_N_ANCHORS))
+    if len(set(label for _, label in rows)) != len(rows):
+        raise TableError("%s: duplicate labels" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, BRT_LIST_N_ENCODING,
+        BRT_LIST_N_SOURCE_LINES, 1, BRT_LIST_N_CRLF_COUNT,
+        {"strict_gbk_only": True, "cp949_strict_decode": False,
+         "utf8_strict_decode": False})
+    stats = {
+        "label_distinct": len(set(label for _, label in rows)),
+        "label_min_chars": min(len(label) for _, label in rows),
+        "label_max_chars": max(len(label) for _, label in rows),
+    }
+    return rows, provenance, stats
+
+
+def load_weather_effect():
+    """Decode Resource/Client/WeatherEffect.bin (20040308 simple, strict UTF-8). (LXJ-653)"""
+    source = WEATHER_EFFECT_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, WEATHER_EFFECT_ENCODING, WEATHER_EFFECT_MODE,
+        WEATHER_EFFECT_VERSION_BASE, WEATHER_EFFECT_SOURCE_BYTES,
+        WEATHER_EFFECT_DECODED_BYTES, WEATHER_EFFECT_SOURCE_SHA256,
+        WEATHER_EFFECT_DECODED_SHA256, WEATHER_EFFECT_SOURCE_LINES,
+        WEATHER_EFFECT_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        if line == "" or line != line.strip() or "\t" in line or \
+                not line.endswith(".chx"):
+            raise TableError("%s: line %d has an invalid effect file: %r"
+                             % (source, line_index + 1, line))
+        rows.append((line_index, line))
+    if len(rows) != WEATHER_EFFECT_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), WEATHER_EFFECT_ROWS))
+    if tuple(rows) != WEATHER_EFFECT_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), WEATHER_EFFECT_ANCHORS))
+    provenance = _small_table_provenance(
+        source, data, payload, record, WEATHER_EFFECT_ENCODING,
+        WEATHER_EFFECT_SOURCE_LINES, 1, WEATHER_EFFECT_CRLF_COUNT)
+    stats = {
+        "file_distinct": len(set(name for _, name in rows)),
+        "chx_suffix_all": all(name.endswith(".chx") for _, name in rows),
+    }
+    return rows, provenance, stats
+
+
+def load_illusion_material():
+    """Decode Resource/Client/IllusionMaterial.bin (20040308 simple, strict UTF-8). (LXJ-653)"""
+    source = ILLUSION_MATERIAL_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, ILLUSION_MATERIAL_ENCODING, ILLUSION_MATERIAL_MODE,
+        ILLUSION_MATERIAL_VERSION_BASE, ILLUSION_MATERIAL_SOURCE_BYTES,
+        ILLUSION_MATERIAL_DECODED_BYTES, ILLUSION_MATERIAL_SOURCE_SHA256,
+        ILLUSION_MATERIAL_DECODED_SHA256, ILLUSION_MATERIAL_SOURCE_LINES,
+        ILLUSION_MATERIAL_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 6:
+            raise TableError("%s: data line %d has %d tab tokens, want 6"
+                             % (source, line_index + 1, len(parts)))
+        entry_token, texture, empty2, color, empty4, blend = parts
+        if not _is_plain_integer_literal(entry_token) or \
+                str(int(entry_token)) != entry_token:
+            raise TableError("%s: data line %d EntryId %r is not a canonical decimal "
+                             "integer" % (source, line_index + 1, entry_token))
+        entry_id = int(entry_token)
+        if entry_id != line_index + 1:
+            raise TableError("%s: data line %d EntryId %d is not %d"
+                             % (source, line_index + 1, entry_id, line_index + 1))
+        if texture == "" or texture != texture.strip() or blend == "" or \
+                blend != blend.strip():
+            raise TableError("%s: data line %d has an invalid texture/blend"
+                             % (source, line_index + 1))
+        if empty2 != "" or empty4 != "":
+            raise TableError("%s: data line %d has a non-empty spare column"
+                             % (source, line_index + 1))
+        color_parts = color.split(" ")
+        if len(color_parts) != 4 or any(
+                not _is_plain_integer_literal(part) for part in color_parts):
+            raise TableError("%s: data line %d ColorRGBA %r is not four canonical "
+                             "integers" % (source, line_index + 1, color))
+        rows.append((entry_id, texture, empty2, color, empty4, blend))
+    if len(rows) != ILLUSION_MATERIAL_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), ILLUSION_MATERIAL_ROWS))
+    if tuple(rows) != ILLUSION_MATERIAL_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), ILLUSION_MATERIAL_ANCHORS))
+    provenance = _small_table_provenance(
+        source, data, payload, record, ILLUSION_MATERIAL_ENCODING,
+        ILLUSION_MATERIAL_SOURCE_LINES, 6, ILLUSION_MATERIAL_CRLF_COUNT)
+    stats = {
+        "texture_distinct": len(set(row[1] for row in rows)),
+        "color_rgba_distinct": len(set(row[3] for row in rows)),
+        "blend_mode_distinct": len(set(row[5] for row in rows)),
+        "empty2_count": sum(1 for row in rows if row[2] == ""),
+        "empty4_count": sum(1 for row in rows if row[4] == ""),
+    }
+    return rows, provenance, stats
+
+
+def load_pyoguk_list_info():
+    """Decode Resource/PyogukListInfo.bin (20150413 aes, strict UTF-8). (LXJ-653)"""
+    source = PYOGUK_LIST_INFO_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, PYOGUK_LIST_INFO_ENCODING, PYOGUK_LIST_INFO_MODE,
+        PYOGUK_LIST_INFO_VERSION_BASE, PYOGUK_LIST_INFO_SOURCE_BYTES,
+        PYOGUK_LIST_INFO_DECODED_BYTES, PYOGUK_LIST_INFO_SOURCE_SHA256,
+        PYOGUK_LIST_INFO_DECODED_SHA256, PYOGUK_LIST_INFO_SOURCE_LINES,
+        PYOGUK_LIST_INFO_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split(" ")
+        if len(parts) != 2:
+            raise TableError("%s: data line %d has %d space-separated tokens, want 2"
+                             % (source, line_index + 1, len(parts)))
+        if not _is_plain_integer_literal(parts[0]) or \
+                not _is_plain_integer_literal(parts[1]):
+            raise TableError("%s: data line %d has a non-decimal token"
+                             % (source, line_index + 1))
+        rows.append((int(parts[0]), int(parts[1])))
+    if len(rows) != PYOGUK_LIST_INFO_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), PYOGUK_LIST_INFO_ROWS))
+    if tuple(rows) != PYOGUK_LIST_INFO_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), PYOGUK_LIST_INFO_ANCHORS))
+    ascending = all(rows[i][0] < rows[i + 1][0] for i in range(len(rows) - 1))
+    if not ascending:
+        raise TableError("%s: Value1 is not strictly ascending" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, PYOGUK_LIST_INFO_ENCODING,
+        PYOGUK_LIST_INFO_SOURCE_LINES, 1, PYOGUK_LIST_INFO_CRLF_COUNT,
+        {"field_separator": "single space"})
+    stats = {
+        "value1_min": rows[0][0],
+        "value1_max": rows[-1][0],
+        "value1_ascending": ascending,
+        "value2_distinct": len(set(row[1] for row in rows)),
+    }
+    return rows, provenance, stats
+
+
+def load_hide_item_lock():
+    """Decode Resource/hideitemlock.bin (20040308 simple, strict UTF-8). (LXJ-653)"""
+    source = HIDE_ITEM_LOCK_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, HIDE_ITEM_LOCK_ENCODING, HIDE_ITEM_LOCK_MODE,
+        HIDE_ITEM_LOCK_VERSION_BASE, HIDE_ITEM_LOCK_SOURCE_BYTES,
+        HIDE_ITEM_LOCK_DECODED_BYTES, HIDE_ITEM_LOCK_SOURCE_SHA256,
+        HIDE_ITEM_LOCK_DECODED_SHA256, HIDE_ITEM_LOCK_SOURCE_LINES,
+        HIDE_ITEM_LOCK_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        if not _is_plain_integer_literal(line) or str(int(line)) != line:
+            raise TableError("%s: line %d ItemId %r is not a canonical decimal "
+                             "integer" % (source, line_index + 1, line))
+        rows.append((int(line),))
+    if len(rows) != HIDE_ITEM_LOCK_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), HIDE_ITEM_LOCK_ROWS))
+    if tuple(rows) != HIDE_ITEM_LOCK_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), HIDE_ITEM_LOCK_ANCHORS))
+    if len(set(row[0] for row in rows)) != len(rows):
+        raise TableError("%s: duplicate ItemId" % source)
+    ascending = all(rows[i][0] < rows[i + 1][0] for i in range(len(rows) - 1))
+    if not ascending:
+        raise TableError("%s: ItemId is not strictly ascending" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, HIDE_ITEM_LOCK_ENCODING,
+        HIDE_ITEM_LOCK_SOURCE_LINES, 1, HIDE_ITEM_LOCK_CRLF_COUNT)
+    stats = {
+        "item_min": rows[0][0],
+        "item_max": rows[-1][0],
+        "item_ascending": ascending,
+        "item_distinct": len(set(row[0] for row in rows)),
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -14329,6 +14864,311 @@ def render_user_command_list_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_brt_list_n_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(BRT_LIST_N_CSV_COLUMNS)
+    for entry_index, label in entries:
+        writer.writerow([str(entry_index), str(entry_index), label])
+    return stream.getvalue()
+
+
+def render_brt_list_n_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in BRT_LIST_N_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_index, label in BRT_LIST_N_ANCHORS:
+        anchor_rows[str(entry_index)] = {
+            "row": str(entry_index), "Name": str(entry_index),
+            "EntryIndex": entry_index, "Label": label}
+    schema = {
+        "schema_version": 1,
+        "scope": "BRTList_N label rows from the fixed CN2025 client (LXJ-653)",
+        "asset_path": BRT_LIST_N_TABLE_PATH,
+        "csv": "Assets/Data/BRTList_N.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(BRT_LIST_N_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..4)",
+        "source_columns": 1,
+        "source_lines": BRT_LIST_N_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": BRT_LIST_N_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "none (one label per line)",
+            "encoding": BRT_LIST_N_ENCODING,
+            "header_lines": 0,
+            "strict_gbk_only": True,
+            "cp949_strict_decode": False,
+            "utf8_strict_decode": False,
+        },
+        "rows": len(entries),
+        "columns": len(BRT_LIST_N_CSV_COLUMNS),
+        "label_distinct": stats["label_distinct"],
+        "label_min_chars": stats["label_min_chars"],
+        "label_max_chars": stats["label_max_chars"],
+        "anchor_row_names": [str(index) for index, _ in BRT_LIST_N_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(BRT_LIST_N_CONSUMER_EVIDENCE),
+        "note": BRT_LIST_N_NOTE,
+        "cross_reference": {
+            "note": BRT_LIST_N_XREF_NOTE,
+            "hits": BRT_LIST_N_XREF_HITS,
+            "files_scanned": LXJ653_XREF_FILES,
+            "bytes_scanned": LXJ653_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(BRT_LIST_N_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_weather_effect_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(WEATHER_EFFECT_CSV_COLUMNS)
+    for entry_index, effect_file in entries:
+        writer.writerow([str(entry_index), str(entry_index), effect_file])
+    return stream.getvalue()
+
+
+def render_weather_effect_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in WEATHER_EFFECT_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_index, effect_file in WEATHER_EFFECT_ANCHORS:
+        anchor_rows[str(entry_index)] = {
+            "row": str(entry_index), "Name": str(entry_index),
+            "EntryIndex": entry_index, "EffectFile": effect_file}
+    schema = {
+        "schema_version": 1,
+        "scope": "weather effect file name rows from the fixed CN2025 client (LXJ-653)",
+        "asset_path": WEATHER_EFFECT_TABLE_PATH,
+        "csv": "Assets/Data/WeatherEffect.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(WEATHER_EFFECT_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..1)",
+        "source_columns": 1,
+        "source_lines": WEATHER_EFFECT_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": WEATHER_EFFECT_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "none (one file name per line)",
+            "encoding": WEATHER_EFFECT_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(WEATHER_EFFECT_CSV_COLUMNS),
+        "file_distinct": stats["file_distinct"],
+        "chx_suffix_all": stats["chx_suffix_all"],
+        "referenced_files_present_in_client": 0,
+        "anchor_row_names": [str(index) for index, _ in WEATHER_EFFECT_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(WEATHER_EFFECT_CONSUMER_EVIDENCE),
+        "note": WEATHER_EFFECT_NOTE,
+        "cross_reference": {
+            "note": WEATHER_EFFECT_XREF_NOTE,
+            "hits": WEATHER_EFFECT_XREF_HITS,
+            "files_scanned": LXJ653_XREF_FILES,
+            "bytes_scanned": LXJ653_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(WEATHER_EFFECT_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_illusion_material_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ILLUSION_MATERIAL_CSV_COLUMNS)
+    for entry_id, texture, empty2, color, empty4, blend in entries:
+        writer.writerow([str(entry_id), str(entry_id), texture, empty2, color,
+                         empty4, blend])
+    return stream.getvalue()
+
+
+def render_illusion_material_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ILLUSION_MATERIAL_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_id, texture, empty2, color, empty4, blend in ILLUSION_MATERIAL_ANCHORS:
+        anchor_rows[str(entry_id)] = {
+            "row": str(entry_id), "Name": str(entry_id), "EntryId": entry_id,
+            "TextureFile": texture, "Empty2": empty2, "ColorRGBA": color,
+            "Empty4": empty4, "BlendMode": blend}
+    schema = {
+        "schema_version": 1,
+        "scope": "illusion material rows from the fixed CN2025 client (LXJ-653)",
+        "asset_path": ILLUSION_MATERIAL_TABLE_PATH,
+        "csv": "Assets/Data/IllusionMaterial.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ILLUSION_MATERIAL_CSV_COLUMNS),
+        "row_name": "decimal EntryId (1..2)",
+        "source_columns": 6,
+        "source_lines": ILLUSION_MATERIAL_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": ILLUSION_MATERIAL_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": ILLUSION_MATERIAL_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(ILLUSION_MATERIAL_CSV_COLUMNS),
+        "texture_distinct": stats["texture_distinct"],
+        "color_rgba_distinct": stats["color_rgba_distinct"],
+        "blend_mode_distinct": stats["blend_mode_distinct"],
+        "empty2_count": stats["empty2_count"],
+        "empty4_count": stats["empty4_count"],
+        "anchor_row_names": [str(entry_id) for entry_id, _, _, _, _, _ in
+                             ILLUSION_MATERIAL_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(ILLUSION_MATERIAL_CONSUMER_EVIDENCE),
+        "note": ILLUSION_MATERIAL_NOTE,
+        "cross_reference": {
+            "note": ILLUSION_MATERIAL_XREF_NOTE,
+            "hits": ILLUSION_MATERIAL_XREF_HITS,
+            "files_scanned": LXJ653_XREF_FILES,
+            "bytes_scanned": LXJ653_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(ILLUSION_MATERIAL_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_pyoguk_list_info_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PYOGUK_LIST_INFO_CSV_COLUMNS)
+    for value1, value2 in entries:
+        writer.writerow([str(value1), str(value1), str(value2)])
+    return stream.getvalue()
+
+
+def render_pyoguk_list_info_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PYOGUK_LIST_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for value1, value2 in PYOGUK_LIST_INFO_ANCHORS:
+        anchor_rows[str(value1)] = {
+            "row": str(value1), "Name": str(value1), "Value1": value1,
+            "Value2": value2}
+    schema = {
+        "schema_version": 1,
+        "scope": "PyogukListInfo integer rows from the fixed CN2025 client (LXJ-653)",
+        "asset_path": PYOGUK_LIST_INFO_TABLE_PATH,
+        "csv": "Assets/Data/PyogukListInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PYOGUK_LIST_INFO_CSV_COLUMNS),
+        "row_name": "decimal Value1 (unique, ascending)",
+        "source_columns": 2,
+        "source_lines": PYOGUK_LIST_INFO_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": PYOGUK_LIST_INFO_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "single space",
+            "encoding": PYOGUK_LIST_INFO_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(PYOGUK_LIST_INFO_CSV_COLUMNS),
+        "value1_min": stats["value1_min"],
+        "value1_max": stats["value1_max"],
+        "value1_ascending": stats["value1_ascending"],
+        "value2_distinct": stats["value2_distinct"],
+        "anchor_row_names": [str(value1) for value1, _ in PYOGUK_LIST_INFO_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(PYOGUK_LIST_INFO_CONSUMER_EVIDENCE),
+        "note": PYOGUK_LIST_INFO_NOTE,
+        "cross_reference": {
+            "note": PYOGUK_LIST_INFO_XREF_NOTE,
+            "hits": PYOGUK_LIST_INFO_XREF_HITS,
+            "files_scanned": LXJ653_XREF_FILES,
+            "bytes_scanned": LXJ653_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(PYOGUK_LIST_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_hide_item_lock_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(HIDE_ITEM_LOCK_CSV_COLUMNS)
+    for item_id, in entries:
+        writer.writerow([str(item_id), str(item_id)])
+    return stream.getvalue()
+
+
+def render_hide_item_lock_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in HIDE_ITEM_LOCK_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for item_id, in HIDE_ITEM_LOCK_ANCHORS:
+        anchor_rows[str(item_id)] = {
+            "row": str(item_id), "Name": str(item_id), "ItemId": item_id}
+    schema = {
+        "schema_version": 1,
+        "scope": "hideitemlock item id rows from the fixed CN2025 client (LXJ-653)",
+        "asset_path": HIDE_ITEM_LOCK_TABLE_PATH,
+        "csv": "Assets/Data/HideItemLock.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(HIDE_ITEM_LOCK_CSV_COLUMNS),
+        "row_name": "decimal ItemId (unique, ascending)",
+        "source_columns": 1,
+        "source_lines": HIDE_ITEM_LOCK_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": HIDE_ITEM_LOCK_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "none (one id per line)",
+            "encoding": HIDE_ITEM_LOCK_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(HIDE_ITEM_LOCK_CSV_COLUMNS),
+        "item_min": stats["item_min"],
+        "item_max": stats["item_max"],
+        "item_ascending": stats["item_ascending"],
+        "item_distinct": stats["item_distinct"],
+        "itemlist_hits": 2,
+        "anchor_row_names": [str(item_id) for item_id, in HIDE_ITEM_LOCK_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(HIDE_ITEM_LOCK_CONSUMER_EVIDENCE),
+        "note": HIDE_ITEM_LOCK_NOTE,
+        "cross_reference": {
+            "note": HIDE_ITEM_LOCK_XREF_NOTE,
+            "hits": HIDE_ITEM_LOCK_XREF_HITS,
+            "files_scanned": LXJ653_XREF_FILES,
+            "bytes_scanned": LXJ653_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(HIDE_ITEM_LOCK_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -15454,7 +16294,17 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     skin_select_item_list_csv_text,
                     skin_select_item_list_schema_text, user_command_lists,
                     user_command_list_provenance, user_command_list_csv_text,
-                    user_command_list_schema_text):
+                    user_command_list_schema_text,
+                    brt_list_ns, brt_list_n_provenance, brt_list_n_csv_text,
+                    brt_list_n_schema_text, weather_effects,
+                    weather_effect_provenance, weather_effect_csv_text,
+                    weather_effect_schema_text, illusion_materials,
+                    illusion_material_provenance, illusion_material_csv_text,
+                    illusion_material_schema_text, pyoguk_list_infos,
+                    pyoguk_list_info_provenance, pyoguk_list_info_csv_text,
+                    pyoguk_list_info_schema_text, hide_item_locks,
+                    hide_item_lock_provenance, hide_item_lock_csv_text,
+                    hide_item_lock_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -15482,7 +16332,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "avatar item exception rows (LXJ-650) and smonster list rows "
                   "(LXJ-650), char make select option rows (LXJ-651) and skin "
                   "select item list rows (LXJ-651) and user command list rows "
-                  "(LXJ-652)"),
+                  "(LXJ-652), BRTList_N labels (LXJ-653), weather effect file names "
+                  "(LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows "
+                  "(LXJ-653) and hideitemlock item ids (LXJ-653)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -16474,6 +17326,61 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": USER_COMMAND_LIST_NOTE,
             "provenance": user_command_list_provenance,
         },
+        "brt_list_n": {
+            "asset_path": BRT_LIST_N_TABLE_PATH,
+            "csv": "Assets/Data/BRTList_N.csv",
+            "csv_sha256": sha256_bytes(brt_list_n_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/brt_list_n_schema.json",
+            "schema_sha256": sha256_bytes(brt_list_n_schema_text.encode("utf-8")),
+            "columns": list(BRT_LIST_N_CSV_COLUMNS),
+            "rows": len(brt_list_ns),
+            "note": BRT_LIST_N_NOTE,
+            "provenance": brt_list_n_provenance,
+        },
+        "weather_effect": {
+            "asset_path": WEATHER_EFFECT_TABLE_PATH,
+            "csv": "Assets/Data/WeatherEffect.csv",
+            "csv_sha256": sha256_bytes(weather_effect_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/weather_effect_schema.json",
+            "schema_sha256": sha256_bytes(weather_effect_schema_text.encode("utf-8")),
+            "columns": list(WEATHER_EFFECT_CSV_COLUMNS),
+            "rows": len(weather_effects),
+            "note": WEATHER_EFFECT_NOTE,
+            "provenance": weather_effect_provenance,
+        },
+        "illusion_material": {
+            "asset_path": ILLUSION_MATERIAL_TABLE_PATH,
+            "csv": "Assets/Data/IllusionMaterial.csv",
+            "csv_sha256": sha256_bytes(illusion_material_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/illusion_material_schema.json",
+            "schema_sha256": sha256_bytes(illusion_material_schema_text.encode("utf-8")),
+            "columns": list(ILLUSION_MATERIAL_CSV_COLUMNS),
+            "rows": len(illusion_materials),
+            "note": ILLUSION_MATERIAL_NOTE,
+            "provenance": illusion_material_provenance,
+        },
+        "pyoguk_list_info": {
+            "asset_path": PYOGUK_LIST_INFO_TABLE_PATH,
+            "csv": "Assets/Data/PyogukListInfo.csv",
+            "csv_sha256": sha256_bytes(pyoguk_list_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/pyoguk_list_info_schema.json",
+            "schema_sha256": sha256_bytes(pyoguk_list_info_schema_text.encode("utf-8")),
+            "columns": list(PYOGUK_LIST_INFO_CSV_COLUMNS),
+            "rows": len(pyoguk_list_infos),
+            "note": PYOGUK_LIST_INFO_NOTE,
+            "provenance": pyoguk_list_info_provenance,
+        },
+        "hide_item_lock": {
+            "asset_path": HIDE_ITEM_LOCK_TABLE_PATH,
+            "csv": "Assets/Data/HideItemLock.csv",
+            "csv_sha256": sha256_bytes(hide_item_lock_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/hide_item_lock_schema.json",
+            "schema_sha256": sha256_bytes(hide_item_lock_schema_text.encode("utf-8")),
+            "columns": list(HIDE_ITEM_LOCK_CSV_COLUMNS),
+            "rows": len(hide_item_locks),
+            "note": HIDE_ITEM_LOCK_NOTE,
+            "provenance": hide_item_lock_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -16770,6 +17677,35 @@ def build_outputs():
     user_command_list_schema_text = render_user_command_list_schema(
         user_command_lists, user_command_list_provenance,
         user_command_list_csv_text, user_command_list_stats)
+    brt_list_ns, brt_list_n_provenance, brt_list_n_stats = \
+        load_brt_list_n()
+    brt_list_n_csv_text = render_brt_list_n_csv(brt_list_ns)
+    brt_list_n_schema_text = render_brt_list_n_schema(
+        brt_list_ns, brt_list_n_provenance, brt_list_n_csv_text, brt_list_n_stats)
+    weather_effects, weather_effect_provenance, weather_effect_stats = \
+        load_weather_effect()
+    weather_effect_csv_text = render_weather_effect_csv(weather_effects)
+    weather_effect_schema_text = render_weather_effect_schema(
+        weather_effects, weather_effect_provenance, weather_effect_csv_text,
+        weather_effect_stats)
+    illusion_materials, illusion_material_provenance, illusion_material_stats = \
+        load_illusion_material()
+    illusion_material_csv_text = render_illusion_material_csv(illusion_materials)
+    illusion_material_schema_text = render_illusion_material_schema(
+        illusion_materials, illusion_material_provenance,
+        illusion_material_csv_text, illusion_material_stats)
+    pyoguk_list_infos, pyoguk_list_info_provenance, pyoguk_list_info_stats = \
+        load_pyoguk_list_info()
+    pyoguk_list_info_csv_text = render_pyoguk_list_info_csv(pyoguk_list_infos)
+    pyoguk_list_info_schema_text = render_pyoguk_list_info_schema(
+        pyoguk_list_infos, pyoguk_list_info_provenance,
+        pyoguk_list_info_csv_text, pyoguk_list_info_stats)
+    hide_item_locks, hide_item_lock_provenance, hide_item_lock_stats = \
+        load_hide_item_lock()
+    hide_item_lock_csv_text = render_hide_item_lock_csv(hide_item_locks)
+    hide_item_lock_schema_text = render_hide_item_lock_schema(
+        hide_item_locks, hide_item_lock_provenance, hide_item_lock_csv_text,
+        hide_item_lock_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -16864,7 +17800,19 @@ def build_outputs():
                                skin_select_item_list_schema_text,
                                user_command_lists, user_command_list_provenance,
                                user_command_list_csv_text,
-                               user_command_list_schema_text)
+                               user_command_list_schema_text,
+                               brt_list_ns, brt_list_n_provenance,
+                               brt_list_n_csv_text, brt_list_n_schema_text,
+                               weather_effects, weather_effect_provenance,
+                               weather_effect_csv_text, weather_effect_schema_text,
+                               illusion_materials, illusion_material_provenance,
+                               illusion_material_csv_text,
+                               illusion_material_schema_text, pyoguk_list_infos,
+                               pyoguk_list_info_provenance,
+                               pyoguk_list_info_csv_text,
+                               pyoguk_list_info_schema_text, hide_item_locks,
+                               hide_item_lock_provenance, hide_item_lock_csv_text,
+                               hide_item_lock_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -16980,6 +17928,16 @@ def build_outputs():
         SKIN_SELECT_ITEM_LIST_SCHEMA_PATH: skin_select_item_list_schema_text,
         USER_COMMAND_LIST_CSV: user_command_list_csv_text,
         USER_COMMAND_LIST_SCHEMA_PATH: user_command_list_schema_text,
+        BRT_LIST_N_CSV: brt_list_n_csv_text,
+        BRT_LIST_N_SCHEMA_PATH: brt_list_n_schema_text,
+        WEATHER_EFFECT_CSV: weather_effect_csv_text,
+        WEATHER_EFFECT_SCHEMA_PATH: weather_effect_schema_text,
+        ILLUSION_MATERIAL_CSV: illusion_material_csv_text,
+        ILLUSION_MATERIAL_SCHEMA_PATH: illusion_material_schema_text,
+        PYOGUK_LIST_INFO_CSV: pyoguk_list_info_csv_text,
+        PYOGUK_LIST_INFO_SCHEMA_PATH: pyoguk_list_info_schema_text,
+        HIDE_ITEM_LOCK_CSV: hide_item_lock_csv_text,
+        HIDE_ITEM_LOCK_SCHEMA_PATH: hide_item_lock_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16994,7 +17952,8 @@ def build_outputs():
             char_make_lists, physique_hair_list, chx_lists, titan_break_list,
             plus_item_effects, avatar_item_exceptions, smonster_lists,
             char_make_select_options, skin_select_item_lists, user_command_lists,
-            manifest)
+            brt_list_ns, weather_effects, illusion_materials,
+            pyoguk_list_infos, hide_item_locks, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -17009,7 +17968,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                 physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
                 avatar_item_exceptions, smonster_lists,
-                char_make_select_options, skin_select_item_lists, user_command_lists):
+                char_make_select_options, skin_select_item_lists, user_command_lists,
+                brt_list_ns, weather_effects, illusion_materials,
+                pyoguk_list_infos, hide_item_locks):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -17029,7 +17990,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " item_chx_list_rows=%d npc_chx_list_rows=%d titan_break_list_rows=%d"
             " plus_item_effect_rows=%d avatar_item_exception_rows=%d "
             "smonster_list_rows=%d char_make_select_option_rows=%d "
-            "skin_select_item_list_rows=%d user_command_list_rows=%d"
+            "skin_select_item_list_rows=%d user_command_list_rows=%d "
+            "brt_list_n_rows=%d weather_effect_rows=%d illusion_material_rows=%d "
+            "pyoguk_list_info_rows=%d hide_item_lock_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -17048,7 +18011,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list),
                len(plus_item_effects), len(avatar_item_exceptions), len(smonster_lists),
                len(char_make_select_options), len(skin_select_item_lists),
-               len(user_command_lists)))
+               len(user_command_lists), len(brt_list_ns), len(weather_effects),
+               len(illusion_materials), len(pyoguk_list_infos),
+               len(hide_item_locks)))
 
 
 def write_outputs(outputs):
@@ -17072,7 +18037,9 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                   physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
                   avatar_item_exceptions, smonster_lists,
-                  char_make_select_options, skin_select_item_lists, user_command_lists):
+                  char_make_select_options, skin_select_item_lists, user_command_lists,
+                  brt_list_ns, weather_effects, illusion_materials,
+                  pyoguk_list_infos, hide_item_locks):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -17572,6 +18539,11 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("CharMake_SelectOption : %d rows" % len(char_make_select_options))
     log("SkinSelectItemList : %d rows" % len(skin_select_item_lists))
     log("UserCommandList : %d rows" % len(user_command_lists))
+    log("BRTList_N : %d rows, labels %d distinct" % (len(brt_list_ns), len(set(l for _, l in brt_list_ns))))
+    log("WeatherEffect : %d rows, %d .chx" % (len(weather_effects), len(weather_effects)))
+    log("IllusionMaterial : %d rows, %d distinct textures" % (len(illusion_materials), len(set(r[1] for r in illusion_materials))))
+    log("PyogukListInfo : %d rows, Value1 %d..%d" % (len(pyoguk_list_infos), pyoguk_list_infos[0][0], pyoguk_list_infos[-1][0]))
+    log("HideItemLock : %d rows, ItemId %d..%d" % (len(hide_item_locks), hide_item_locks[0][0], hide_item_locks[-1][0]))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -17585,7 +18557,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     physique_hair_list, chx_lists, titan_break_list,
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
                     char_make_select_options, skin_select_item_lists,
-                    user_command_lists))
+                    user_command_lists, brt_list_ns, weather_effects,
+                    illusion_materials, pyoguk_list_infos, hide_item_locks))
     return 0
 
 
@@ -18823,6 +19796,63 @@ def import_user_command_list_table():
     return 0
 
 
+def _import_small_table(table_name, table_path, csv_path, struct_name, expected_rows,
+                        anchor_tokens):
+    struct = getattr(unreal, struct_name).static_struct()
+    row_names, error = _fill_table(table_name, csv_path, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != expected_rows:
+        log("PROBLEM: %s rows %d != %d"
+            % (table_path, len(row_names), expected_rows))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for token in anchor_tokens:
+        if str(token) not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (table_path, token))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (table_path, len(row_names)))
+    return 0
+
+
+def import_brt_list_n_table():
+    return _import_small_table(BRT_LIST_N_TABLE_NAME, BRT_LIST_N_TABLE_PATH,
+        BRT_LIST_N_CSV, "LXJBRTListNRow", BRT_LIST_N_ROWS,
+        [index for index, _ in BRT_LIST_N_ANCHORS])
+
+
+def import_weather_effect_table():
+    return _import_small_table(WEATHER_EFFECT_TABLE_NAME, WEATHER_EFFECT_TABLE_PATH,
+        WEATHER_EFFECT_CSV, "LXJWeatherEffectRow", WEATHER_EFFECT_ROWS,
+        [index for index, _ in WEATHER_EFFECT_ANCHORS])
+
+
+def import_illusion_material_table():
+    return _import_small_table(ILLUSION_MATERIAL_TABLE_NAME,
+        ILLUSION_MATERIAL_TABLE_PATH, ILLUSION_MATERIAL_CSV,
+        "LXJIllusionMaterialRow", ILLUSION_MATERIAL_ROWS,
+        [entry_id for entry_id, _, _, _, _, _ in ILLUSION_MATERIAL_ANCHORS])
+
+
+def import_pyoguk_list_info_table():
+    return _import_small_table(PYOGUK_LIST_INFO_TABLE_NAME,
+        PYOGUK_LIST_INFO_TABLE_PATH, PYOGUK_LIST_INFO_CSV,
+        "LXJPyogukListInfoRow", PYOGUK_LIST_INFO_ROWS,
+        [value1 for value1, _ in PYOGUK_LIST_INFO_ANCHORS])
+
+
+def import_hide_item_lock_table():
+    return _import_small_table(HIDE_ITEM_LOCK_TABLE_NAME,
+        HIDE_ITEM_LOCK_TABLE_PATH, HIDE_ITEM_LOCK_CSV,
+        "LXJHideItemLockRow", HIDE_ITEM_LOCK_ROWS,
+        [item_id for item_id, in HIDE_ITEM_LOCK_ANCHORS])
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -18837,7 +19867,8 @@ def main(argv):
      mod_list_t, char_make_lists, physique_hair_list, chx_lists, titan_break_list,
      plus_item_effects, avatar_item_exceptions, smonster_lists,
      char_make_select_options, skin_select_item_lists, user_command_lists,
-     _manifest) = build_outputs()
+     brt_list_ns, weather_effects, illusion_materials, pyoguk_list_infos,
+     hide_item_locks, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -18855,7 +19886,9 @@ def main(argv):
                              titan_break_list, plus_item_effects,
                              avatar_item_exceptions, smonster_lists,
                              char_make_select_options, skin_select_item_lists,
-                             user_command_lists)
+                             user_command_lists, brt_list_ns, weather_effects,
+                             illusion_materials, pyoguk_list_infos,
+                             hide_item_locks)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -18871,7 +19904,8 @@ def main(argv):
                     physique_hair_list, chx_lists, titan_break_list,
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
                     char_make_select_options, skin_select_item_lists,
-                    user_command_lists))
+                    user_command_lists, brt_list_ns, weather_effects,
+                    illusion_materials, pyoguk_list_infos, hide_item_locks))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -18903,7 +19937,10 @@ def main(argv):
                  AVATAR_ITEM_EXCEPTION_TABLE_PATH, SMONSTER_LIST_TABLE_PATH,
                  CHAR_MAKE_SELECT_OPTION_TABLE_PATH,
                  SKIN_SELECT_ITEM_LIST_TABLE_PATH,
-                 USER_COMMAND_LIST_TABLE_PATH))))
+                 USER_COMMAND_LIST_TABLE_PATH,
+                 BRT_LIST_N_TABLE_PATH, WEATHER_EFFECT_TABLE_PATH,
+                 ILLUSION_MATERIAL_TABLE_PATH, PYOGUK_LIST_INFO_TABLE_PATH,
+                 HIDE_ITEM_LOCK_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -19061,6 +20098,21 @@ def main(argv):
     if code:
         return code
     code = import_user_command_list_table()
+    if code:
+        return code
+    code = import_brt_list_n_table()
+    if code:
+        return code
+    code = import_weather_effect_table()
+    if code:
+        return code
+    code = import_illusion_material_table()
+    if code:
+        return code
+    code = import_pyoguk_list_info_table()
+    if code:
+        return code
+    code = import_hide_item_lock_table()
     if code:
         return code
     return import_physique_hair_list_table()

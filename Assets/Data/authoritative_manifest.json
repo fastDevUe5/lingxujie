@@ -195,6 +195,41 @@
   "schema_sha256": "d52680e345e278e27ebbe9a480cccc5959708c077542ff4b67d30335f40d28fa",
   "source_rows": 20
  },
+ "brt_list_n": {
+  "asset_path": "/Game/Data/DT_BRTList_N",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "Label"
+  ],
+  "csv": "Assets/Data/BRTList_N.csv",
+  "csv_sha256": "38a1b1413ab0bb066a163be7d557db6b8ef7d15f2de368f092cbc19202e3f760",
+  "note": "BRTList_N.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (46 B -> 28 B, strict GBK): 5 CRLF lines without a trailing CRLF (4 CRLF), one label per line. Row name = decimal 0-based EntryIndex (0..4). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "cp949_strict_decode": false,
+   "crlf_count": 4,
+   "decoded_bytes": 28,
+   "decoded_sha256": "307f1d84c1a41d021eafff9d539034e3a2467ab9efb12840336d4f41024fb889",
+   "encoding": "gbk",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/Client/BRTList_N.bin",
+   "source_bytes": 46,
+   "source_columns": 1,
+   "source_lines": 5,
+   "source_sha256": "3feee289a0dd38bf7faa8f5cefeca36887a96e9d1547948cb208ce51775e89e8",
+   "strict_gbk_only": true,
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "utf8_strict_decode": false,
+   "version_base": 20150413
+  },
+  "rows": 5,
+  "schema": "Assets/Data/brt_list_n_schema.json",
+  "schema_sha256": "f91d3322c7d4caa7f144f4de6ef9b9678d7c07c104822dd50888dcbaf3b68f9b"
+ },
  "char_make_lists": {
   "face_list_m": {
    "asset_path": "/Game/Data/DT_FaceListM",
@@ -730,6 +765,73 @@
    10,
    20
   ]
+ },
+ "hide_item_lock": {
+  "asset_path": "/Game/Data/DT_HideItemLock",
+  "columns": [
+   "Name",
+   "ItemId"
+  ],
+  "csv": "Assets/Data/HideItemLock.csv",
+  "csv_sha256": "58a5048438a024d051cbed202d2058da17aef4b8480769fa189c955ad5265828",
+  "note": "hideitemlock.bin is a CMHFile version_base 20040308 simple record (166 B -> 152 B, strict UTF-8): 22 CRLF lines without a trailing CRLF (21 CRLF), one canonical decimal item id per line. Row name = decimal ItemId. Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 21,
+   "decoded_bytes": 152,
+   "decoded_sha256": "5ffcaa18c2cf50fdfbee150c086a7b2aff527ca5645793f77f703fb90bded689",
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/hideitemlock.bin",
+   "source_bytes": 166,
+   "source_columns": 1,
+   "source_lines": 22,
+   "source_sha256": "c8f025a9a712dc98ecb381bf5589fef8fc80a0f99682d5c1a5c0d02f22317e1a",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20040308
+  },
+  "rows": 22,
+  "schema": "Assets/Data/hide_item_lock_schema.json",
+  "schema_sha256": "e2c78694a45f6d8a28658bb0bbeb953b37aa27ed9cb9c8e03ce726e5f785a36b"
+ },
+ "illusion_material": {
+  "asset_path": "/Game/Data/DT_IllusionMaterial",
+  "columns": [
+   "Name",
+   "EntryId",
+   "TextureFile",
+   "Empty2",
+   "ColorRGBA",
+   "Empty4",
+   "BlendMode"
+  ],
+  "csv": "Assets/Data/IllusionMaterial.csv",
+  "csv_sha256": "d36ddbf1e5bb51f6096d813e0d1bedb5339e3e998b702abb7bacd26f75d3299d",
+  "note": "IllusionMaterial.bin is a CMHFile version_base 20040308 simple record (101 B -> 87 B, strict UTF-8): 2 CRLF lines without a trailing CRLF (1 CRLF), 6 tab-separated tokens per line (EntryId, TextureFile, empty, ColorRGBA, empty, BlendMode). Row name = decimal EntryId (1..2). Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 1,
+   "decoded_bytes": 87,
+   "decoded_sha256": "2df00255693fc46881faac4c4c782d70114c0a39fe91f29b1a5ab1249158ec9b",
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/Client/IllusionMaterial.bin",
+   "source_bytes": 101,
+   "source_columns": 6,
+   "source_lines": 2,
+   "source_sha256": "3c745180ca7a776bf7c7b5fd157c4931c41cf68f6184ade960ffd2e1e8f690be",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20040308
+  },
+  "rows": 2,
+  "schema": "Assets/Data/illusion_material_schema.json",
+  "schema_sha256": "283d06f3ddfd930bbe4e4c0972953745ba8d4e9a4c3347939500e7a89e8edb42"
  },
  "ins_dg_rank": {
   "asset_path": "/Game/Data/DT_InsDGRankStandard",
@@ -1843,6 +1945,38 @@
   "source_sha256": "f7282be8c5b1ebdd10b60ee76a89a8fb6d6b961dbce765e3e882ff0842f73ca1",
   "version_base": 20150413
  },
+ "pyoguk_list_info": {
+  "asset_path": "/Game/Data/DT_PyogukListInfo",
+  "columns": [
+   "Name",
+   "Value1",
+   "Value2"
+  ],
+  "csv": "Assets/Data/PyogukListInfo.csv",
+  "csv_sha256": "67ce55f5c38cdb57e78be627cc8bdca900f32ea68541df0a3d2090d36ed2986e",
+  "note": "PyogukListInfo.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (94 B -> 72 B, strict UTF-8): 5 CRLF lines without a trailing CRLF (4 CRLF), one line per row with two single-space-separated canonical integers (Value1, Value2). Row name = decimal Value1. Column meaning is NOT interpreted.",
+  "provenance": {
+   "crlf_count": 4,
+   "decoded_bytes": 72,
+   "decoded_sha256": "22e11dcfc87001324f656975cef1164cce4d4f590f69ce1d2a0cfcc3458e0691",
+   "encoding": "utf-8",
+   "field_separator": "single space",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/PyogukListInfo.bin",
+   "source_bytes": 94,
+   "source_columns": 1,
+   "source_lines": 5,
+   "source_sha256": "08001c2296a775a49dec4db273e01e82cc2cbd1a71713f488e061cada6bd43fa",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 5,
+  "schema": "Assets/Data/pyoguk_list_info_schema.json",
+  "schema_sha256": "dd97ad19c545ecaaab263c7407843945be104d575cece892fef70e36481b4811"
+ },
  "quest_regen": {
   "asset_path": "/Game/Data/DT_QuestRegen",
   "columns": [
@@ -1894,7 +2028,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652), BRTList_N labels (LXJ-653), weather effect file names (LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows (LXJ-653) and hideitemlock item ids (LXJ-653)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -3353,5 +3487,37 @@
   "rows": 3,
   "schema": "Assets/Data/user_command_list_schema.json",
   "schema_sha256": "da90502d7fc1ca6af061e9aa9d4c5c1f983f0ed0289a193f420322599bf98a60"
+ },
+ "weather_effect": {
+  "asset_path": "/Game/Data/DT_WeatherEffect",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "EffectFile"
+  ],
+  "csv": "Assets/Data/WeatherEffect.csv",
+  "csv_sha256": "736b0cad82a37542272e0dbde6ae4dce13a98bbd14b0e7ceb542bc10c76ac273",
+  "note": "WeatherEffect.bin is a CMHFile version_base 20040308 simple record (34 B -> 20 B, strict UTF-8): 2 CRLF lines without a trailing CRLF (1 CRLF), one .chx file name per line. Row name = decimal 0-based EntryIndex (0..1). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 1,
+   "decoded_bytes": 20,
+   "decoded_sha256": "c3a3988550b0278b077cbaa772e363ab7b784ab680cb747d14efda33c86c69f1",
+   "encoding": "utf-8",
+   "field_separator": "<TAB>",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/Client/WeatherEffect.bin",
+   "source_bytes": 34,
+   "source_columns": 1,
+   "source_lines": 2,
+   "source_sha256": "2c3fd28adcbeeb1ebb9d46249024218e7010499eee6322b13771105427675d2a",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20040308
+  },
+  "rows": 2,
+  "schema": "Assets/Data/weather_effect_schema.json",
+  "schema_sha256": "396ec0283d8d2e0c1f4df22ebce5be5105ce30018a8c4f61c8fc6669b9866e8b"
  }
 }

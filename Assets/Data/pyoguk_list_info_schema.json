@@ -1,0 +1,113 @@
+{
+ "anchor_row_names": [
+  "10000000",
+  "50000000",
+  "500000000",
+  "1000000000",
+  "4000000000"
+ ],
+ "anchor_rows": {
+  "10000000": {
+   "Name": "10000000",
+   "Value1": 10000000,
+   "Value2": 10000,
+   "row": "10000000"
+  },
+  "1000000000": {
+   "Name": "1000000000",
+   "Value1": 1000000000,
+   "Value2": 0,
+   "row": "1000000000"
+  },
+  "4000000000": {
+   "Name": "4000000000",
+   "Value1": 4000000000,
+   "Value2": 0,
+   "row": "4000000000"
+  },
+  "50000000": {
+   "Name": "50000000",
+   "Value1": 50000000,
+   "Value2": 100000,
+   "row": "50000000"
+  },
+  "500000000": {
+   "Name": "500000000",
+   "Value1": 500000000,
+   "Value2": 0,
+   "row": "500000000"
+  }
+ },
+ "asset_path": "/Game/Data/DT_PyogukListInfo",
+ "columns": 3,
+ "consumer_evidence": [
+  "text scan of client + Saved/scratch/original_render_audit for PyogukListInfo returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2528557553,
+  "files_scanned": 5079,
+  "hits": 0,
+  "note": "text scan of client + Saved/scratch/original_render_audit (5079 files, 2528557553 B) for PyogukListInfo returned 0 hits"
+ },
+ "csv": "Assets/Data/PyogukListInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Value1",
+  "Value2"
+ ],
+ "csv_sha256": "67ce55f5c38cdb57e78be627cc8bdca900f32ea68541df0a3d2090d36ed2986e",
+ "fields": {
+  "Value1": {
+   "column": "source literal token 0 (decimal integer)",
+   "evidence": "measured",
+   "note": "canonical decimals 10000000, 50000000, 500000000, 1000000000, 4000000000; also the row name and Name column; needs int64 (4000000000 exceeds int32); meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "source literal token 1 (decimal integer)",
+   "evidence": "measured",
+   "note": "canonical decimals 10000, 100000, 0, 0, 0; meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "no decompiled reader reference was found for PyogukListInfo.bin; the runtime role of the two integer columns is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "PyogukListInfo.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (94 B -> 72 B, strict UTF-8): 5 CRLF lines without a trailing CRLF (4 CRLF), one line per row with two single-space-separated canonical integers (Value1, Value2). Row name = decimal Value1. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 4,
+  "decoded_bytes": 72,
+  "decoded_sha256": "22e11dcfc87001324f656975cef1164cce4d4f590f69ce1d2a0cfcc3458e0691",
+  "encoding": "utf-8",
+  "field_separator": "single space",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/PyogukListInfo.bin",
+  "source_bytes": 94,
+  "source_columns": 1,
+  "source_lines": 5,
+  "source_sha256": "08001c2296a775a49dec4db273e01e82cc2cbd1a71713f488e061cada6bd43fa",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20150413
+ },
+ "row_name": "decimal Value1 (unique, ascending)",
+ "rows": 5,
+ "schema_version": 1,
+ "scope": "PyogukListInfo integer rows from the fixed CN2025 client (LXJ-653)",
+ "source_columns": 2,
+ "source_format": {
+  "crlf_count": 4,
+  "encoding": "utf-8",
+  "field_separator": "single space",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 5,
+ "value1_ascending": true,
+ "value1_max": 4000000000,
+ "value1_min": 10000000,
+ "value2_distinct": 3
+}

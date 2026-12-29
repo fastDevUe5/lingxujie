@@ -1,0 +1,206 @@
+{
+ "anchor_row_names": [
+  "35001",
+  "35002",
+  "55301",
+  "55302",
+  "55303",
+  "55304",
+  "55331",
+  "55352",
+  "55354",
+  "55355",
+  "55357",
+  "55360",
+  "55362",
+  "55365",
+  "55371",
+  "55383",
+  "55386",
+  "55631",
+  "55632",
+  "55901",
+  "55902",
+  "55903"
+ ],
+ "anchor_rows": {
+  "35001": {
+   "ItemId": 35001,
+   "Name": "35001",
+   "row": "35001"
+  },
+  "35002": {
+   "ItemId": 35002,
+   "Name": "35002",
+   "row": "35002"
+  },
+  "55301": {
+   "ItemId": 55301,
+   "Name": "55301",
+   "row": "55301"
+  },
+  "55302": {
+   "ItemId": 55302,
+   "Name": "55302",
+   "row": "55302"
+  },
+  "55303": {
+   "ItemId": 55303,
+   "Name": "55303",
+   "row": "55303"
+  },
+  "55304": {
+   "ItemId": 55304,
+   "Name": "55304",
+   "row": "55304"
+  },
+  "55331": {
+   "ItemId": 55331,
+   "Name": "55331",
+   "row": "55331"
+  },
+  "55352": {
+   "ItemId": 55352,
+   "Name": "55352",
+   "row": "55352"
+  },
+  "55354": {
+   "ItemId": 55354,
+   "Name": "55354",
+   "row": "55354"
+  },
+  "55355": {
+   "ItemId": 55355,
+   "Name": "55355",
+   "row": "55355"
+  },
+  "55357": {
+   "ItemId": 55357,
+   "Name": "55357",
+   "row": "55357"
+  },
+  "55360": {
+   "ItemId": 55360,
+   "Name": "55360",
+   "row": "55360"
+  },
+  "55362": {
+   "ItemId": 55362,
+   "Name": "55362",
+   "row": "55362"
+  },
+  "55365": {
+   "ItemId": 55365,
+   "Name": "55365",
+   "row": "55365"
+  },
+  "55371": {
+   "ItemId": 55371,
+   "Name": "55371",
+   "row": "55371"
+  },
+  "55383": {
+   "ItemId": 55383,
+   "Name": "55383",
+   "row": "55383"
+  },
+  "55386": {
+   "ItemId": 55386,
+   "Name": "55386",
+   "row": "55386"
+  },
+  "55631": {
+   "ItemId": 55631,
+   "Name": "55631",
+   "row": "55631"
+  },
+  "55632": {
+   "ItemId": 55632,
+   "Name": "55632",
+   "row": "55632"
+  },
+  "55901": {
+   "ItemId": 55901,
+   "Name": "55901",
+   "row": "55901"
+  },
+  "55902": {
+   "ItemId": 55902,
+   "Name": "55902",
+   "row": "55902"
+  },
+  "55903": {
+   "ItemId": 55903,
+   "Name": "55903",
+   "row": "55903"
+  }
+ },
+ "asset_path": "/Game/Data/DT_HideItemLock",
+ "columns": 2,
+ "consumer_evidence": [
+  "text scan of client + Saved/scratch/original_render_audit for hideitemlock returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2528557553,
+  "files_scanned": 5079,
+  "hits": 0,
+  "note": "text scan of client + Saved/scratch/original_render_audit (5079 files, 2528557553 B) for hideitemlock returned 0 hits"
+ },
+ "csv": "Assets/Data/HideItemLock.csv",
+ "csv_columns": [
+  "Name",
+  "ItemId"
+ ],
+ "csv_sha256": "58a5048438a024d051cbed202d2058da17aef4b8480769fa189c955ad5265828",
+ "fields": {
+  "ItemId": {
+   "column": "source line literal decimal",
+   "evidence": "measured",
+   "note": "22 canonical decimal ids; also the row name and Name column; meaning NOT interpreted"
+  }
+ },
+ "item_ascending": true,
+ "item_distinct": 22,
+ "item_max": 55903,
+ "item_min": 35001,
+ "itemlist_hits": 2,
+ "not_interpreted": [
+  "no decompiled reader reference was found for hideitemlock.bin; the runtime role of the id list is NOT interpreted",
+  "manual cross-check against Assets/Data/Item.csv: only ItemId 35001 and 35002 exist in ItemList (2/22); the remaining 20 ids are absent there",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "hideitemlock.bin is a CMHFile version_base 20040308 simple record (166 B -> 152 B, strict UTF-8): 22 CRLF lines without a trailing CRLF (21 CRLF), one canonical decimal item id per line. Row name = decimal ItemId. Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 21,
+  "decoded_bytes": 152,
+  "decoded_sha256": "5ffcaa18c2cf50fdfbee150c086a7b2aff527ca5645793f77f703fb90bded689",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/hideitemlock.bin",
+  "source_bytes": 166,
+  "source_columns": 1,
+  "source_lines": 22,
+  "source_sha256": "c8f025a9a712dc98ecb381bf5589fef8fc80a0f99682d5c1a5c0d02f22317e1a",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "row_name": "decimal ItemId (unique, ascending)",
+ "rows": 22,
+ "schema_version": 1,
+ "scope": "hideitemlock item id rows from the fixed CN2025 client (LXJ-653)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 21,
+  "encoding": "utf-8",
+  "field_separator": "none (one id per line)",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 22
+}
