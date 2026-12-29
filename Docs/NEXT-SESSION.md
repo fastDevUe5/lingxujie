@@ -21046,3 +21046,42 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 - `blocked`：`Suryundata.bin`（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本）。
 - `gameplay_integration`：把已接入 `DT_*` 表接回原型玩法需另开卡并先立证据；`PlusItemEffect`/`AvatarItemException` 有反编译加载器/取用证据，`SMonsterList` 仅加载器/getter 证据；当前只做只读访问层。
 - `verification`：关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。
+
+## 693. LXJ-651 完成：CharMake_SelectOption、SkinSelectItemList → DT_*（56 张；测试 123/123）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-650 done，54 张）与 `Docs/tasks/LXJ-651-char-make-skin-select.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端两份已解码未接入表冻结为第 55–56 张权威表：`Resource/Client/CharMake_SelectOption.bin`（8 行）与 `Resource/SkinSelectItemList.bin`（24 行）→ `Assets/Data/CharMake_SelectOption.csv`、`SkinSelectItemList.csv` + 2 份 schema + `/Game/Data/DT_CharMakeSelectOption`、`DT_SkinSelectItemList`；C++ 只读层 `LXJCharMakeSelectOptions`、`LXJSkinSelectItemLists` + 4 条测试。不改玩法数值/关卡/HUD。
+
+## 做到哪（第 55–56 张权威表，全部完成）
+
+- 源（measured；详见 `Docs/reports/LXJ-651-char-make-skin-select.md` §1–3）：
+  - `Resource/Client/CharMake_SelectOption.bin`：AES-256-ECB 零密钥（base 20150413），源 734 B → 解码 712 B，strict GBK 重编码一致；8 行、CRLF×7、无尾换行、tab 分隔；7 行 26 token（尾部空串保留）+ 1 行 `CMID_WeaponType` 20 token（无尾部空槽，schema `source_columns=26` 并逐行保留源形态）；sha256 源 `9e81996a…a423268bf` / 解码 `a15b8f2f…186c7f859f`。
+  - `Resource/SkinSelectItemList.bin`：CMHFile base 20040308 simple，源 1067 B → 解码 1053 B，strict CP949；24 行 × 6 tab token，CRLF×24，带尾随换行；sha256 源 `dcbc7923…051178c161` / 解码 `36d1857a…f7242d342`。
+- CSV 列：`CharMake_SelectOption.csv` 27 列 `Name,OptionKey,OptionCount,Option1Name,Option1Value1,Option1Value2,…,Option8Name,Option8Value1,Option8Value2`（行名=`OptionKey`；8 个 OptionKey `CMID_SexType/ManHairType/WomanHairType/ManFaceType/WomanFaceType/ClothType/BootType/WeaponType`；OptionCount `{1:2,2:1,6:1,8:4}` 合计 42 槽；未用槽 `""`/0/0；`CMID_WeaponType` Value1 12050/14050/16050/18050/20050/22050、Value2 2/4/3/5/6/7，`CMID_ClothType`=24250，`CMID_BootType`=28250）。`SkinSelectItemList.csv` 7 列 `Name,Index,SkinName,LimitLevel,EquipItem1,EquipItem2,EquipItem3`（行名=十进制 Index 1..24；SkinName 24 个互异韩文 `…^s스킨^s세트`；LimitLevel `[1,6,11,…,66]` 14 值；EquipItem1..3 各 24 个共 72 个 id，45 个命中 `ItemList.bin`、27 个不命中）。列语义全部 `not_interpreted`。产物大小/sha256 见报告 §4。
+- 工具：`Tools/authoritative_tables.py` 新增 2 表常量/loader/render CSV+schema/manifest/build_outputs/status_line/check_outputs/import/main 接线（补丁脚本 `Saved/AgentScratch/lxj651_patch_tool.py`）。
+- 消费方证据（工程保存的反编译副本，见 schema `consumer_evidence`）：`Saved/scratch/original_render_audit/CharMakeManager.cpp:148-229` `LoadUserSelectOption()`（循环 `num=GetInt(); ComboId=GetString(); num×(GetString, GetDword, GetDword)`）；`GameResourceManager.cpp:2629-2681` `LoadNomalClothesSkinList()`（`dwIndex=GetDword(); szSkinName=GetString(); dwLimitLevel=GetDword(); 3×GetWord()`）；`AppearanceManager.cpp:649,814,1154` 调用 `GetNomalClothesSkinList`。`PATH_UOPTION` 宏定义未找到（路径链接为候选）；表名 xref（client 5031 文件 + lunaref_utf8 116 文件）`SelectOption` 1 命中（`_Client_LUNA_interface_cScriptManager.cpp.txt`）、`SkinSelectItemList` 0 命中；运行时效果未证。
+- C++：`Source/LingXuJie/LXJCharMakeSelectOptionTable.h`（`FLXJCharMakeSelectOptionRow`）、`LXJCharMakeSelectOption.h/.cpp`（`LXJCharMakeSelectOptions::All()/FindByOptionKey`，大小写敏感）、`LXJSkinSelectItemListTable.h`（`FLXJSkinSelectItemListRow`）、`LXJSkinSelectItemList.h/.cpp`（`LXJSkinSelectItemLists::All()/FindByIndex`）、`Source/LingXuJie/Private/Tests/LXJ651TablesTests.cpp`（4 条：两表 Table/Reader，锚点行与越界语义，缺表报一次错误并返回空）。
+
+## 怎么验证的（实测 2026-12-29）
+
+- `py Tools/authoritative_tables.py --check` → PASS（`files=110 decoded=75 blocked=35`，`char_make_select_option_rows=8 skin_select_item_list_rows=24`）；首次因手写锚点三处汉字错（`深绿芍药7`/`黑色龙簪7`/`杀戮3`）失败，用 `Saved/AgentScratch/lxj651_diff_names.py` 定位后修正。
+- `py Tools/editor_restart.py --status` 60 分钟内 2 次 → `--action close --reason "LXJ-651 class layout: new FLXJCharMakeSelectOptionRow + FLXJSkinSelectItemListRow USTRUCTs for DT_CharMakeSelectOption, DT_SkinSelectItemList"` → `bash Tools/build_all.sh --skip-level` `Result: Succeeded`（11:23:25，一次通过）→ `powershell Tools\EditorGuard.ps1 -Action restart`（MCP 11:23:46）→ `Tools\SetupLayout.ps1`（layout applied）。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 56/56 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_CharMakeSelectOption rows=8`、`DT_SkinSelectItemList rows=24`，一次成功）。
+- `bash Tools/run_tests.sh` → `completed=123 failed=0` / `ALL TESTS PASSED`（基线 119 + 新增 4，4 条新测试均 `Result={Success}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 已更新（五十四张→五十六张：新增 2 表行/状态/导入输出、产物清单、测试数 123、覆盖与盲区 (204)-(208)）；报告 `Docs/reports/LXJ-651-char-make-skin-select.md`；卡 `Docs/tasks/LXJ-651-char-make-skin-select.md` done 结果已填。
+
+## 盲区与风险
+
+- 两表列运行时语义均 `not_interpreted`；`CharMake_SelectOption` 的 `PATH_UOPTION` 宏定义未找到，路径链接为候选；`SkinSelectItemList` 的 `EquipItem1..3` 72 个 id 中 27 个不在 `ItemList.bin`；`SkinName` 的 `^s` 原样保留未作语义断言；LimitLevel 递增值含义未证。
+- 未接入任何玩法/角色创建/时装/外观/UI；未重烤 Shipping；未跑 PIE 截图（本卡无视觉改动）。
+- 注意：PowerShell 里直接敲 `bash` 不可用，须用 `& "C:\Program Files\Git\bin\bash.exe" Tools/xxx.sh`。
+
+## 下一步（候选，未选定）
+
+- `data_tables`：剩余 19 张已解码未接入表（清单来自 `Assets/Data/authoritative_inventory.json`，逐一开卡）：`Client/BRTList_N.bin`、`Client/EffectList.bin`、`Client/IllusionMaterial.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/UserCommandList.bin`、`Client/WeatherEffect.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`PyogukListInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`、`hideitemlock.bin`。
+- `blocked`：`Suryundata.bin`（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本），保持 blocked 不改。
+- `gameplay_integration`：把已接入 `DT_*` 表接回原型玩法需另开卡并先立证据；当前只做只读访问层。
+- `verification`：关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。
