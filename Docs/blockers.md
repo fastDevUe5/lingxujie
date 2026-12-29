@@ -93,3 +93,22 @@ worktree==CRLF(HEAD_blob)=True
 - **本卡无新阻塞**：全量 5,107 个 `.mod` 深扫可读 5,107/5,107、错误 0；version=1 冻结 12 个样本，physique>0 冻结 15 个文件 / 28 个 physique mesh（联合 25 个文件、29 个 physique mesh）；H1–H6 全部 `verified`，`hypothesis_only` 0、`blocked` 0。
 - **覆盖缺口（不是阻塞）**：v1 样本中 camera/camera_target 与 bone-only（无 mesh）无新候选；联合样本非 mesh 对象只有 bone/light（camera/camera_target 未在本卡出现）；plane 分支仍全量 0 样本；H5 仅在 29 个 physique mesh 上验证。若后续需要补齐这些路径，另开任务（不把“无样本”写成猜测结论）。
 - **只读证据**：脚本只在 `Saved/scratch/` 写元数据 JSON/文本，未写载荷字节；未提取、未解包、未运行原作 exe/dll；研究区 `git status` 保持干净。报告：`Docs/recon/mod-format-coverage-2.md`。
+
+## BLK-002 `.mod` 全量 H5 权重和长尾例外（LXJ-674，只读）
+
+- 状态：**open**（只登记，不修）。本卡没有修改研究区、`Tools/`、期望哈希或任何容差；BLK-001 未变，仍为 open。
+- 位置/现象：全量 5,107 个 `.mod` 中，`Character.pak#1074:costume_wing_15.mod`（version=2，28 个对象，2 个材质）的 mesh 对象 `Costume_Wing_15`（object ordinal 27、index 0；mesh vertex_count=2,965、faces=2,676、mesh_flag=16；physique_vertex=2,965、physique_bones=4,127）有 **2 条**非空 vertex strip 的权重和为 `0.0`：
+  - `vertex_index=1313`：`bone_count=2`、`first_bone=1942`、`p_bone=[22,15]`、`weights=[0.0,0.0]`、`weight_sum=0.0`、`delta_from_1=-1.0`；
+  - `vertex_index=2582`：`bone_count=2`、`first_bone=3639`、`p_bone=[22,15]`、`weights=[0.0,0.0]`、`weight_sum=0.0`、`delta_from_1=-1.0`。
+- 全量扫描其余指标均 0 问题：`.mod` 5,107/5,107 可读、parse_errors=0；含 physique 文件 1,876、physique mesh 3,281、strip 1,137,164、bone 记录 1,052,323；empty_strips=0、vertex_bind_issues=0、weight_range_issues=0、binding_failures=0；仅 `weight_sum_issues=2`、失败文件 1 个。样本级 H5（LXJ-674 冻结的 63 个 physique mesh）仍为 `verified`；全量“权重和=1 无长尾例外”只能判 `hypothesis_only`，不能改写为 verified。
+- 影响：H5 全量普适性结论被这两条零权重 strips 阻断；不能把“没有长尾例外”写成已验证，也不能为了通过而放宽/删除 0.001 容差。需要外部输入：反汇编 `SS3D+ForMuk.dll` 的加载/蒙皮路径，或运行时观察，确认 `bone_count=2` 且 `weights=[0.0,0.0]` 是否合法的未绑定顶点；由 owner 决定后续口径。
+- 复现命令（均只读，`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`）：
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Saved\scratch\lxj674_h5_full.py
+py Saved\scratch\lxj674_weight_diag.py
+```
+
+  关键期望：`H5_FULL ... weight_sum_issues=2 ... binding_failures=0 ... failures_total=1`、`EXPECTED_MATCH: True`、`VERDICT: hypothesis_only`；诊断输出 `WEIGHT_SUM_FAILURES: 2`，两处 `weights=[0.0, 0.0]` / `weight_sum=0.0` / `vertex_index=1313, 2582` / `object_name=Costume_Wing_15`。
+- 其他只读证据：camera / camera_target 各 8 行/8 实例存在；冻结 3 个文件（`Map.pak#1935:login_bgall.mod`、`Character.pak#6667:w_face08.mod`、`NPC.pak#295:n002.mod`）的 H1–H3/H7 均 `verified`、`frame_issues=0`；H8 累计 63 个 physique mesh（≥50、预注册 ≥60）`verified`。研究区 `git status --short` 为空；报告：`Docs/recon/mod-camera-h5-coverage.md`。

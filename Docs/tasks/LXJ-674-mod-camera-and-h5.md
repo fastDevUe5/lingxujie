@@ -1,6 +1,6 @@
 # 任务卡：LXJ-674（research_recon）
 
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`research_recon`；基线提交：`48ea7bd0`；前置：LXJ-673（`.mod` H1–H6 / v1 与 physique 覆盖）。
 
 ## 唯一目标
@@ -47,13 +47,23 @@
 
 ```powershell
 py Saved\scratch\lxj674_scan_select.py
-# 期望：FULL_SCAN readable=5107/5107 errors=0；CAMERA_ROWS>0 且 CAMERA_TARGET_ROWS>0，或某类明确输出 "样本不存在"；
-# SELECTED camera/target files<=3；CUMULATIVE_PHYSIQUE_MESHES>=50；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+# 期望：FULL_SCAN entries=17752 mods=5107 payload_bytes=274669124 readable=5107/5107 errors=0；
+# CAMERA_ROWS: 8 CAMERA_INSTANCES: 8；CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8；
+# H5_TARGET old_physique_meshes=29 new_files=14 new_physique_meshes=32 h5_cumulative_physique_meshes=61 target=60；
+# UNION files=42 UNION_PHYSIQUE_MESHES=63；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Saved\scratch\lxj674_verify.py
-# 期望：SAMPLES ... blocked=0；CAMERA H7=verified；H5_EXPANDED H5=verified；cumulative physique meshes>=50；
-# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+# 期望：SAMPLES union=42 blocked=0；CATEGORY camera 与 camera_target 的 H1/H2/H3/H5/H6/H7=verified、H4=not_exercised；
+# H7 camera_objects=3 camera_target_objects=3 tail_bytes_expected=4 frame_issues=0；
+# H8 prior=29 ... cumulative_physique_meshes=63 minimum=50 target_met=True verdict=verified；
+# GLOBAL H1–H7 全 verified；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Saved\scratch\lxj674_h5_full.py
-# 期望：H5_FULL mods=5107 errors=0 ... issues=0 ... verdict=verified（未完成则输出明确说明，不得伪装 PASS）
+# 期望（本卡实际发现长尾例外，未改阈值）：H5_FULL mods=5107 readable=5107 parse_errors=0
+# files_with_physique=1876 physique_meshes=3281 physique_vertices=1137164 physique_bones=1052323；
+# H5_FULL_CHECKS ... weight_sum_issues=2 binding_failures=0 failures_total=1；
+# EXPECTED_MATCH: True；VERDICT: hypothesis_only；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\lxj674_weight_diag.py
+# 期望：WEIGHT_SUM_FAILURES: 2；两处 weights [0.0,0.0]、sum 0.0、delta -1.0，
+# vertex_index 1313/2582、object_name Costume_Wing_15；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Tools\preflight.py
 # 期望：PREFLIGHT: ready
 ```
@@ -75,5 +85,8 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 提交：`待填`；验收：`待填`；偏差与风险：`待填`
+- 提交：`待填（工作提交）`；验收：camera/target 各 3 文件 H1–H3/H7 verified、H5 样本 63 mesh H8 verified、全量 H5 为 `hypothesis_only`。
+- camera/camera_target 各 8 行/8 实例；冻结的 3 个文件（均 v2，同一组）H1/H2/H3/H7 verified、frame_issues=0。
+- H5 覆盖从 29 扩到 63 physique mesh（31 文件，union 42；≥50 且预注册 ≥60）；全量 3,281 mesh / 1,137,164 strip 中 `costume_wing_15.mod` 有 2 条 `[0.0,0.0]` 零权重条 → 全量普适 `hypothesis_only`，已登记 BLK-002，未改阈值。
+- 只读 `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；研究区干净；BLK-001 保持 open。
 - 完整证据：`Docs/recon/mod-camera-h5-coverage.md` / `Docs/NEXT-SESSION.md` 第 718 节
