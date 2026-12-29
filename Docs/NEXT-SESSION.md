@@ -21246,3 +21246,29 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - 75 张已解码权威表已全部接入；35 张 blocked（缺 AES 密钥版本）保持不动。
 - 候选：`gameplay_integration`（把 DT_* 接回原型玩法需另开卡先立证据）、`verification`（关编辑器重烤 Shipping 并启动器复验；本轮未重烤、未跑 PIE）。
 - 编辑器 14:55 重启后开着（布局已恢复，未重烤 Shipping，本轮未跑 PIE）；关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次；本次 14:55 记 1 次）。
+
+## 699. LXJ-657 完成：MonsterList 对齐列（58 列，reader_order）进 DT_Monster / FLXJMonsterRow（2026-12-29）
+
+## LXJ-657 完成：MonsterList 对齐列（58 列，reader_order）进 DT_Monster / FLXJMonsterRow（2026-12-29）
+
+**做到哪**
+- 目标：把 `client/Resource/MonsterList.bin`（659 行 × 79 列，version_base 20230131，AES 零密钥，严格 GBK）中与反编译参考读取器 `CGameResourceManager::LoadMonsterList`（`Saved/scratch/original_render_audit/GameResourceManager.cpp:1372-1575`）读取顺序对齐的列暴露到 `DT_Monster`。
+- 工具 `Tools/authoritative_tables.py`：新增 `MONSTER_ALIGNED_FIELDS`（58 项，源列 2-5、7-26、30-43、46、47、60-77；除 Scale/Weight/AttribResistFire/Water/Tree/Iron/Earth 为 float 外均为 int32；字段名取读取器名，如 Level/ExpPoint/Life/AttackPhysicalMin..Max/MaxDropItemNum/HearingDistance/ObjectKind）；`MONSTER_CSV_COLUMNS` 67 列；`MONSTER_INTERPRETED_COLUMNS` = 原 8 + 58；`MONSTER_CANDIDATE_NOTES` 只留源列 48..59 与 78（未解释 13 列）；`load_monsters` 保留全部 parts 并校验 int/float 字面量；`render_monster_csv`/`render_monster_schema`/manifest 同步；新增 `reader_alignment` 段。
+- 产物：`Assets/Data/Monster.csv` 659 行 × 67 列（sha256 b4d75ef8…，175920 B）；`monster_schema.json` fields=66、uninterpreted=[48..59,78]（sha256 cbcfce6a…，21819 B）；`authoritative_manifest.json` 更新（sha256 63c3cb9a…，132774 B）。
+- C++：`Source/LingXuJie/LXJMonsterTable.h` `FLXJMonsterRow` 追加 58 个 UPROPERTY；`LXJMonsters.h` `FLXJMonsterDef` 追加 58 字段；`LXJMonsters.cpp` `MakeMonsterDef` 逐字段拷贝（无行为改动）；`Source/LingXuJie/Private/Tests/LXJMonsterCatalogTests.cpp` 新增 `FLXJMonsterAlignedColumnsTest`（`LingXuJie.Monsters.AlignedColumns`）断言 67 列 + 锚点行 1/500/836 的 58 字段。
+- 证据等级：58 列仅 `reader_order`（参考读取器顺序/类型一致），**不证明 CN2025 实际消费**，未接任何玩法/数值/生成。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` Monster 节更新（67 列、对齐列、未解释列、验收 162）；报告 `Docs/reports/LXJ-657-monster-aligned-columns.md`；任务卡 `Docs/tasks/LXJ-657-monsterlist-aligned-columns.md` 已改 done。
+
+**怎么验证的（实测 2026-12-29）**
+- `py Tools/authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... monster_rows=659 ...`
+- `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（16:25:02；首次失败因测试里整数浮点字面量 `1f` → 修成 `1.0f`，13 处）
+- `py Tools/editor_restart.py --action close --reason "LXJ-657 build: FLXJMonsterRow/FLXJMonsterDef class layout changed (58 new fields)"`（记录并关闭）→ `powershell -File Tools\EditorGuard.ps1 -Action restart`（MCP 8000 listening 16:25:37）→ `Tools\SetupLayout.ps1` layout applied
+- `bash Tools/uepy.sh Tools/authoritative_tables.py` → 日志 75 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `/Game/Data/DT_Monster rows=659`），0 PROBLEM
+- `bash Tools/run_tests.sh` → `completed=162 failed=0` / `ALL TESTS PASSED`（16:38:25）
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`
+- 门禁：audit_tooling `RESULT: clean`；audit_data `outputs 115/115 hashes match`、`skill doc: matches FIXED_PAYLOAD_17`；harvest_skill `class register is up to date`；retro `RESULT: OK (lessons 177, enforced 57)`；preflight `PREFLIGHT: ready`
+- 工作提交 `4743fa23`（`LXJ-657: MonsterList reader-aligned 58 columns into DT_Monster`）
+
+**下一步**
+- 75 张已解码权威表已全部接入；35 张 blocked 表保持 blocked。
+- 候选：① gameplay_integration（把 DT_* 接回原型玩法，需另开卡并先立消费方证据）；② verification（关编辑器重烤 Shipping 并启动器复验）；③ 研究区继续寻找 35 张 blocked 表的 AES 密钥（不猜密钥）。
