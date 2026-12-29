@@ -124,8 +124,8 @@ MONSTER_CSV = os.path.join(DATA_DIR, "Monster.csv")
 MONSTER_SCHEMA_PATH = os.path.join(DATA_DIR, "monster_schema.json")
 # Must match FLXJMonsterRow in Source/LingXuJie/LXJMonsterTable.h.  "Name" is the row-name column
 # UDataTable::GetColumnTitles() exports (Runtime/Engine/Private/DataTable.cpp:959).
-MONSTER_CSV_COLUMNS = ("Name", "MonsterId", "DisplayName", "ChxName", "Skill1", "Skill2",
-                       "HitEffect", "Die2Effect", "DieEffect")
+# The first 9 CSV columns are the original LXJ-609 exposure (same order, so positional readers stay
+# valid); LXJ-657 appends the columns aligned to the decompiled reference reader below.
 MONSTER_ID_MIN = 1
 MONSTER_ID_MAX = 836
 MONSTER_CHX_DISTINCT = 321        # .chx file names, all 659 rows end with .chx
@@ -134,8 +134,7 @@ MONSTER_SKILL_NONZERO = 572       # col44 / col45: same 572 rows, all resolve in
 MONSTER_SKILL_NONE = 87           # both skill columns are 0 on the same 87 rows
 MONSTER_HIT_NONE = 9              # col27 == -1 on 9 rows, .beff on the other 650
 MONSTER_SKILL_LIST_IDS = 1907     # SkillList.bin: 1907 rows, ids 1..16005
-# (CSV field, source column, evidence grade, note).  Only columns with evidence are exposed;
-# the remaining columns stay untouched in the source and are listed as uninterpreted.
+# (CSV field, source column, evidence grade, note).  The original LXJ-609 exposure.
 MONSTER_FIELDS = (
     ("MonsterId", 0, "measured", "unique primary key, 1..836, 659 rows; group key of GetMonsterListInfo(kind) in _Client_LUNA_MHMap.cpp:141"),
     ("DisplayName", 1, "measured", "GBK monster name as stored; 448 distinct (different ids may share a name)"),
@@ -146,23 +145,95 @@ MONSTER_FIELDS = (
     ("Die2Effect", 28, "named", "self-describing effect filename M###_die2.beff; all 659 rows"),
     ("DieEffect", 29, "named", "self-describing effect filename M###_die.beff; all 659 rows"),
 )
-MONSTER_INTERPRETED_COLUMNS = (0, 1, 6, 27, 28, 29, 44, 45)
+# LXJ-657: 58 more source columns, aligned by the read order of the decompiled reference client's
+# CGameResourceManager::LoadMonsterList (Saved/scratch/original_render_audit/GameResourceManager.cpp:
+# 1372-1575): source columns 0..47 and 60..77 in total (with the original LXJ-609 exposure).
+# Evidence grade "reader_order": the field names and order come from that reference reader and the
+# CN2025 token shapes/ranges match each field; the CN2025 client's own consumption path is NOT
+# verified.  (CSV field, source column, type, note)
+MONSTER_ALIGNED_FIELDS = (
+    ("EngName", 2, "int", "decompiled SafeStrCpy(GetString()); token is literal 0 on all 659 rows"),
+    ("Level", 3, "int", "decompiled GetLevel(); 107 distinct 1..110"),
+    ("MoveDramaNum", 4, "int", "decompiled FindEffectNum(GetString()); constant -1 on 659 rows"),
+    ("MotionId", 5, "int", "decompiled GetDword(); constant 0 on 659 rows"),
+    ("Scale", 7, "float", "decompiled GetFloat(); 30 distinct 0.1..8"),
+    ("Gravity", 8, "int", "decompiled GetDword(); 3 distinct (1/10/20)"),
+    ("Weight", 9, "float", "decompiled GetFloat(); 27 distinct 0..100"),
+    ("MonsterRadius", 10, "int", "decompiled GetWord(); 37 distinct 0..500"),
+    ("Life", 11, "int", "decompiled GetDword(); 175 distinct 10..2000000000"),
+    ("Shield", 12, "int", "decompiled GetDword(); 175 distinct 0..2000000000"),
+    ("ExpPoint", 13, "int", "decompiled GetExpPoint(); 2 distinct 0/1"),
+    ("Tall", 14, "int", "decompiled GetWord(); 64 distinct 0..1500"),
+    ("AttackPhysicalMin", 15, "int", "decompiled GetWord(); 175 distinct 35..80637"),
+    ("AttackPhysicalMax", 16, "int", "decompiled GetWord(); 175 distinct 42..96765"),
+    ("CriticalPercent", 17, "int", "decompiled GetWord(); 3 distinct 0..150"),
+    ("PhysicalDefense", 18, "int", "decompiled GetWord(); 177 distinct 26..1282850"),
+    ("AttribResistFire", 19, "float", "decompiled SetElement_Val(ATTR_FIRE, GetFloat()); 177 distinct 2.6..128285"),
+    ("AttribResistWater", 20, "float", "decompiled SetElement_Val(ATTR_WATER, GetFloat()); 177 distinct"),
+    ("AttribResistTree", 21, "float", "decompiled SetElement_Val(ATTR_TREE, GetFloat()); 177 distinct"),
+    ("AttribResistIron", 22, "float", "decompiled SetElement_Val(ATTR_IRON, GetFloat()); 177 distinct"),
+    ("AttribResistEarth", 23, "float", "decompiled SetElement_Val(ATTR_EARTH, GetFloat()); 177 distinct"),
+    ("WalkMove", 24, "int", "decompiled GetWord(); 67 distinct 0..700"),
+    ("RunMove", 25, "int", "decompiled GetWord(); 62 distinct 0..1700"),
+    ("RunawayMove", 26, "int", "decompiled GetWord(); 62 distinct 0..1700"),
+    ("StandTime", 30, "int", "decompiled GetDword(); 21 distinct 0..100000"),
+    ("StandRate", 31, "int", "decompiled GetByte(); 14 distinct 0..100"),
+    ("WalkRate", 32, "int", "decompiled GetByte(); 13 distinct 0..100"),
+    ("RunRate", 33, "int", "decompiled GetByte(); 12 distinct 0..100"),
+    ("DomainRange", 34, "int", "decompiled GetDword(); 20 distinct 0..10000"),
+    ("PursuitForgiveTime", 35, "int", "decompiled GetDword(); 18 distinct 0..30000"),
+    ("PursuitForgiveDistance", 36, "int", "decompiled GetDword(); 12 distinct 0..30000"),
+    ("ForeAttack", 37, "int", "decompiled GetBool(); 2 distinct 0/1"),
+    ("SearchPeriodicTime", 38, "int", "decompiled GetDword(); 10 distinct 0..2000"),
+    ("TargetSelect", 39, "int", "decompiled GetWord(); 3 distinct 0..2"),
+    ("SearchRange", 40, "int", "decompiled GetWord(); 49 distinct 0..4000"),
+    ("SearchAngle", 41, "int", "decompiled GetByte(); constant 0 on 659 rows"),
+    ("TargetChange", 42, "int", "decompiled GetWord(); constant 1 on 659 rows"),
+    ("AttackNum", 43, "int", "decompiled GetWord(); 2 distinct 0/2"),
+    ("AttackRate1", 46, "int", "decompiled AttackRate[0] = GetWord(); 2 distinct 0/50"),
+    ("AttackRate2", 47, "int", "decompiled AttackRate[1] = GetWord(); 2 distinct 0/50"),
+    ("MaxDropItemNum", 60, "int", "decompiled GetByte(); 3 distinct 0..3"),
+    ("RunawayLifeRate", 61, "float", "decompiled fRunawayLifeRate = GetFloat(); 2 distinct 0/1"),
+    ("RunawayRate", 62, "int", "decompiled GetWord(); 2 distinct 0/100"),
+    ("RunawayHelpRate", 63, "int", "decompiled GetWord(); 5 distinct 0..100"),
+    ("RunawayDistance", 64, "int", "decompiled GetWord(); 3 distinct 0..2500"),
+    ("Talk1", 65, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("Talk2", 66, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("Talk3", 67, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("HelpRequestCondition", 68, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("HelpRequestDistance", 69, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("HelpRequestTargetNum", 70, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("RecallCondition", 71, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("RecallObjectID", 72, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("RecallObjectNum", 73, "int", "decompiled GetWord(); constant 0 on all 659 rows"),
+    ("InitHelpType", 74, "int", "decompiled GetWord(); 5 distinct 0..4"),
+    ("Hearing", 75, "int", "decompiled GetBool(); 2 distinct 0/1"),
+    ("HearingDistance", 76, "int", "decompiled GetDword(); 29 distinct 0..3000"),
+    ("ObjectKind", 77, "int", "decompiled GetWord() (the reference _CHINA_LOCAL_ branch hardcodes 32); 10 distinct 32..41"),
+)
+MONSTER_ALIGNED_SOURCE_COLUMNS = tuple(field[1] for field in MONSTER_ALIGNED_FIELDS)
+MONSTER_ALIGNED_INT_COLUMNS = tuple(field[1] for field in MONSTER_ALIGNED_FIELDS if field[2] == "int")
+MONSTER_ALIGNED_FLOAT_COLUMNS = tuple(field[1] for field in MONSTER_ALIGNED_FIELDS if field[2] == "float")
+MONSTER_CSV_COLUMNS = ("Name", "MonsterId", "DisplayName", "ChxName", "Skill1", "Skill2",
+                       "HitEffect", "Die2Effect", "DieEffect") + tuple(
+                           field[0] for field in MONSTER_ALIGNED_FIELDS)
+MONSTER_INTERPRETED_COLUMNS = (0, 1, 6, 27, 28, 29, 44, 45) + MONSTER_ALIGNED_SOURCE_COLUMNS
 MONSTER_UNINTERPRETED_COLUMNS = [c for c in range(MONSTER_SOURCE_COLUMNS)
                                  if c not in MONSTER_INTERPRETED_COLUMNS]
 MONSTER_CANDIDATE_NOTES = (
-    ("3", "candidate 'level': 107 distinct values 1..110; cols 11/12/15/16/18-23 are constant "
-          "inside a col3 group on 51/107 levels (all of levels 1..14) - statistical only, no "
-          "source proof; deliberately NOT in the CSV"),
-    ("11", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
-    ("12", "candidate per-level base stat (equals col11 // 2 on every sampled row)"),
-    ("15", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
-    ("16", "candidate per-level base stat (constant inside a col3 group on 51/107 levels)"),
-    ("18", "candidate per-level base stat (grows with col3 on every sampled level)"),
-    ("19", "candidate per-level base stat (same group pattern as col18)"),
-    ("20", "candidate per-level base stat (same group pattern as col18)"),
-    ("21", "candidate per-level base stat (same group pattern as col18)"),
-    ("22", "candidate per-level base stat (same group pattern as col18)"),
-    ("23", "candidate per-level base stat (same group pattern as col18)"),
+    ("48", "uninterpreted: equals col49 on all 659 rows (0..1655, 110 distinct); drop-money candidate only"),
+    ("49", "uninterpreted: equals col48 on all 659 rows; drop-money candidate only"),
+    ("50", "uninterpreted: 2 values (0 / 10000, 10000 on 513 rows); exceeds a 0..100 percent range"),
+    ("51", "uninterpreted: 2 values (0 / 100)"),
+    ("52", "uninterpreted: 2 values (0 / 100)"),
+    ("53", "uninterpreted: 2 values (0 / 100)"),
+    ("54", "uninterpreted: 2 values (0 / 100)"),
+    ("55", "uninterpreted: constant 0 on all 659 rows"),
+    ("56", "uninterpreted: 0..834, 387 non-zero; equals col57-1000 on only 7 of 387 rows"),
+    ("57", "uninterpreted: 0 or 1000+x; shares x with cols 58/59 on 331 rows (107 x values)"),
+    ("58", "uninterpreted: 0 or 2000+x; shares x with cols 57/59 on 331 rows (107 x values)"),
+    ("59", "uninterpreted: 0 or 3000+x; shares x with cols 57/58 on 331 rows (107 x values)"),
+    ("78", "uninterpreted CN2025-only column: 2 values 0/1, 14 rows are 1"),
 )
 
 # --- LXJ-610: MonsterInfoInMap (fixed CN2025 client, CP949, 14 rows x 3 tab fields) ------------
@@ -5702,7 +5773,11 @@ def _skill_list_ids():
 
 
 def load_monsters():
-    """Decode MonsterList.bin -> [(monster_id, name, chx, skill1, skill2, hit, die2, die)]."""
+    """Decode MonsterList.bin -> [(monster_id, name, chx, skill1, skill2, hit, die2, die, parts)].
+
+    LXJ-657 appends the raw 79-token row (`parts`) so render_monster_csv can emit the 48
+    aligned columns without re-reading the source.
+    """
     path = os.path.join(STUDY, "client", MONSTER_SOURCE)
     with open(path, "rb") as handle:
         data = handle.read()
@@ -5772,9 +5847,19 @@ def load_monsters():
         if (skill1 == 0) != (skill2 == 0):
             raise TableError("%s: monster %d has only one of Skill1/Skill2"
                              % (MONSTER_SOURCE, monster_id))
+        for column in MONSTER_ALIGNED_INT_COLUMNS:
+            if not re.match(r"^-?\d+$", parts[column]):
+                raise TableError("%s: monster %d column %d %r is not an integer token"
+                                 % (MONSTER_SOURCE, monster_id, column, parts[column]))
+        for column in MONSTER_ALIGNED_FLOAT_COLUMNS:
+            try:
+                float(parts[column])
+            except ValueError:
+                raise TableError("%s: monster %d column %d %r is not a float token"
+                                 % (MONSTER_SOURCE, monster_id, column, parts[column]))
         chx_names.add(chx)
         name_values.add(name)
-        monsters.append((monster_id, name, chx, skill1, skill2, hit, die2, die))
+        monsters.append((monster_id, name, chx, skill1, skill2, hit, die2, die, parts))
     ids = [item[0] for item in monsters]
     if min(ids) != MONSTER_ID_MIN or max(ids) != MONSTER_ID_MAX:
         raise TableError("%s: monster id range %d..%d != %d..%d"
@@ -14228,10 +14313,11 @@ def render_monster_csv(monsters):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
     writer.writerow(MONSTER_CSV_COLUMNS)
-    for monster_id, name, chx, skill1, skill2, hit, die2, die in monsters:
+    for monster_id, name, chx, skill1, skill2, hit, die2, die, parts in monsters:
         # The row name is the decimal monster id: the runtime looks rows up by FName("1")...
+        extra = [parts[column] for column in MONSTER_ALIGNED_SOURCE_COLUMNS]
         writer.writerow([str(monster_id), str(monster_id), name, chx, str(skill1), str(skill2),
-                         hit, die2, die])
+                         hit, die2, die] + extra)
     return stream.getvalue()
 
 
@@ -14239,9 +14325,12 @@ def render_monster_schema(monsters, provenance, csv_text, stats):
     fields = {}
     for field, column, evidence, note in MONSTER_FIELDS:
         fields[field] = {"column": column, "evidence": evidence, "note": note}
+    for field, column, value_type, note in MONSTER_ALIGNED_FIELDS:
+        fields[field] = {"column": column, "evidence": "reader_order", "type": value_type,
+                         "note": note}
     schema = {
         "schema_version": 1,
-        "scope": "monster catalog from the fixed CN2025 client (LXJ-609)",
+        "scope": "monster catalog from the fixed CN2025 client (LXJ-609; LXJ-657 reader-aligned columns)",
         "asset_path": MONSTER_TABLE_PATH,
         "csv": "Assets/Data/Monster.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -14264,6 +14353,12 @@ def render_monster_schema(monsters, provenance, csv_text, stats):
         "candidate_columns": {key: note for key, note in MONSTER_CANDIDATE_NOTES},
         "column_ledger": stats["column_ledger"],
         "uninterpreted_columns": MONSTER_UNINTERPRETED_COLUMNS,
+        "reader_alignment": {
+            "reference": "Saved/scratch/original_render_audit/GameResourceManager.cpp:1372-1575 (CGameResourceManager::LoadMonsterList)",
+            "evidence": "reader_order",
+            "rule": "columns 0..47 and 60..77 follow the decompiled reference reader field order; token shapes, ranges and reference columns match the CN2025 data",
+            "note": "the CN2025 client consumption path is NOT verified; columns 48..59 and 78 stay uninterpreted and are NOT in the CSV",
+        },
         "provenance": provenance,
     }
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
@@ -19028,10 +19123,10 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "rows": len(monsters),
             "monster_id_min": min(item[0] for item in monsters),
             "monster_id_max": max(item[0] for item in monsters),
-            "note": ("DisplayName/ChxName/Skill1/Skill2/HitEffect/Die2Effect/DieEffect are the "
-                     "client's literal MonsterList columns 1/6/44/45/27/28/29; the other 71 "
-                     "columns (including the candidate level column 3 and stat-like columns "
-                     "11/12/15/16/18-23) are NOT interpreted."),
+            "note": ("LXJ-609 exposed columns 0/1/6/44/45/27/28/29; LXJ-657 adds the remaining "
+                     "58 columns of 0..47 and 60..77 aligned to the decompiled reference reader "
+                     "(evidence reader_order); columns 48..59 and 78 stay uninterpreted and are "
+                     "NOT in the CSV."),
             "provenance": monster_provenance,
         },
         "monster_in_map": {

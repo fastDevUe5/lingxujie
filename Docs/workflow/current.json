@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 75 authoritative tables wired (LXJ-656 TooltipInfo/FilterWord/NewbieGuide/QuestScript -> DT_TooltipInfo/DT_FilterWord/DT_NewbieGuide/DT_QuestScript); all decoded tables wired; 35 blocked remain",
+  "status": "in_progress",
+  "phase": "data_tables: 75 authoritative tables wired; LXJ-657 widening DT_Monster with the 48 MonsterList columns aligned to the decompiled reference reader (cols 0..47, 60..77); cols 48..59/78 stay uninterpreted",
   "last_completed": {
     "id": "LXJ-656",
     "file": "Docs/tasks/LXJ-656-final-four-tables.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-656：接入最后四张已解码权威表 Resource/Client/Tooltipinfo.bin（4155 块，GBK）、FilterWord.bin（#GM + 9872 词，GB18030）、QuestScript/NewbieGuide.bin（72 行，CP949）、QuestScript/QuestScript.bin（165 quest / 1133 subquest / 2970 指令，CP949）→ DT_TooltipInfo/DT_FilterWord/DT_NewbieGuide/DT_QuestScript；工具管线 + C++ 只读层四组（FindByEntryIndex/FindByMsgId/FindByEntryId/FindByQuestAndSubQuest）+ 8 条测试（161/161）；xref 只命中同名符号无直接读取证据，语义 not_interpreted，未接玩法。",
     "verified": "py Tools/authoritative_tables.py --check PASS files=110 decoded=75 blocked=35 tooltip_info_rows=4155 filter_word_rows=9872 newbie_guide_rows=72 quest_script_rows=1133；lxj656_check_csv.py CHECK: PASS；build_all.sh --skip-level Result: Succeeded（14:54:46，修正四个新 .cpp 的 Def.X==Param 后）；uepy 75/75 PASS incl. 四表 4155/9872/72/1133；run_tests completed=161 failed=0（8 条新用例全 Success，修正重复锚点常量 579->2493 后）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-657",
+    "file": "Docs/tasks/LXJ-657-monsterlist-aligned-columns.md",
+    "objective": "Expose the 48 MonsterList columns aligned to the decompiled reference reader (reader_order) in Monster.csv / DT_Monster / FLXJMonsterRow / FLXJMonsterDef + tests; leave cols 48..59 and 78 uninterpreted; no gameplay wiring."
+  },
   "next_candidates": [
     {
       "scope": "data_tables",

@@ -6,17 +6,19 @@
   "29": 659
  },
  "candidate_columns": {
-  "11": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
-  "12": "candidate per-level base stat (equals col11 // 2 on every sampled row)",
-  "15": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
-  "16": "candidate per-level base stat (constant inside a col3 group on 51/107 levels)",
-  "18": "candidate per-level base stat (grows with col3 on every sampled level)",
-  "19": "candidate per-level base stat (same group pattern as col18)",
-  "20": "candidate per-level base stat (same group pattern as col18)",
-  "21": "candidate per-level base stat (same group pattern as col18)",
-  "22": "candidate per-level base stat (same group pattern as col18)",
-  "23": "candidate per-level base stat (same group pattern as col18)",
-  "3": "candidate 'level': 107 distinct values 1..110; cols 11/12/15/16/18-23 are constant inside a col3 group on 51/107 levels (all of levels 1..14) - statistical only, no source proof; deliberately NOT in the CSV"
+  "48": "uninterpreted: equals col49 on all 659 rows (0..1655, 110 distinct); drop-money candidate only",
+  "49": "uninterpreted: equals col48 on all 659 rows; drop-money candidate only",
+  "50": "uninterpreted: 2 values (0 / 10000, 10000 on 513 rows); exceeds a 0..100 percent range",
+  "51": "uninterpreted: 2 values (0 / 100)",
+  "52": "uninterpreted: 2 values (0 / 100)",
+  "53": "uninterpreted: 2 values (0 / 100)",
+  "54": "uninterpreted: 2 values (0 / 100)",
+  "55": "uninterpreted: constant 0 on all 659 rows",
+  "56": "uninterpreted: 0..834, 387 non-zero; equals col57-1000 on only 7 of 387 rows",
+  "57": "uninterpreted: 0 or 1000+x; shares x with cols 58/59 on 331 rows (107 x values)",
+  "58": "uninterpreted: 0 or 2000+x; shares x with cols 57/59 on 331 rows (107 x values)",
+  "59": "uninterpreted: 0 or 3000+x; shares x with cols 57/58 on 331 rows (107 x values)",
+  "78": "uninterpreted CN2025-only column: 2 values 0/1, 14 rows are 1"
  },
  "chx_distinct": 321,
  "column_ledger": [
@@ -36,25 +38,25 @@
    "col3_group_single": 107,
    "column": 2,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 3,
    "distinct": 107,
-   "status": "candidate_level_key"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 4,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 5,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
@@ -66,121 +68,121 @@
    "col3_group_single": 14,
    "column": 7,
    "distinct": 30,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 100,
    "column": 8,
    "distinct": 3,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 18,
    "column": 9,
    "distinct": 27,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 11,
    "column": 10,
    "distinct": 37,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 11,
    "distinct": 175,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 12,
    "distinct": 175,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 53,
    "column": 13,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
    "column": 14,
    "distinct": 64,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 15,
    "distinct": 175,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 16,
    "distinct": 175,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 97,
    "column": 17,
    "distinct": 3,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 18,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 19,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 20,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 21,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 22,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 51,
    "column": 23,
    "distinct": 177,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
    "column": 24,
    "distinct": 67,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 11,
    "column": 25,
    "distinct": 62,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
    "column": 26,
    "distinct": 62,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
@@ -204,85 +206,85 @@
    "col3_group_single": 14,
    "column": 30,
    "distinct": 21,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 11,
    "column": 31,
    "distinct": 14,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 12,
    "column": 32,
    "distinct": 13,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 14,
    "column": 33,
    "distinct": 12,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 13,
    "column": 34,
    "distinct": 20,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 11,
    "column": 35,
    "distinct": 18,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 15,
    "column": 36,
    "distinct": 12,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 50,
    "column": 37,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 16,
    "column": 38,
    "distinct": 10,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 38,
    "column": 39,
    "distinct": 3,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 12,
    "column": 40,
    "distinct": 49,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 41,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 42,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 74,
    "column": 43,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 9,
@@ -300,13 +302,13 @@
    "col3_group_single": 77,
    "column": 46,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 77,
    "column": 47,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 23,
@@ -384,109 +386,109 @@
    "col3_group_single": 101,
    "column": 60,
    "distinct": 3,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 103,
    "column": 61,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 103,
    "column": 62,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 82,
    "column": 63,
    "distinct": 5,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 103,
    "column": 64,
    "distinct": 3,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 65,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 66,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 67,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 68,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 69,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 70,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 71,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 72,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 107,
    "column": 73,
    "distinct": 1,
-   "status": "constant_in_col3_groups"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 18,
    "column": 74,
    "distinct": 5,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 39,
    "column": 75,
    "distinct": 2,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 10,
    "column": 76,
    "distinct": 29,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 28,
    "column": 77,
    "distinct": 10,
-   "status": "uninterpreted"
+   "status": "interpreted"
   },
   {
    "col3_group_single": 100,
@@ -504,15 +506,139 @@
   "Skill2",
   "HitEffect",
   "Die2Effect",
-  "DieEffect"
+  "DieEffect",
+  "EngName",
+  "Level",
+  "MoveDramaNum",
+  "MotionId",
+  "Scale",
+  "Gravity",
+  "Weight",
+  "MonsterRadius",
+  "Life",
+  "Shield",
+  "ExpPoint",
+  "Tall",
+  "AttackPhysicalMin",
+  "AttackPhysicalMax",
+  "CriticalPercent",
+  "PhysicalDefense",
+  "AttribResistFire",
+  "AttribResistWater",
+  "AttribResistTree",
+  "AttribResistIron",
+  "AttribResistEarth",
+  "WalkMove",
+  "RunMove",
+  "RunawayMove",
+  "StandTime",
+  "StandRate",
+  "WalkRate",
+  "RunRate",
+  "DomainRange",
+  "PursuitForgiveTime",
+  "PursuitForgiveDistance",
+  "ForeAttack",
+  "SearchPeriodicTime",
+  "TargetSelect",
+  "SearchRange",
+  "SearchAngle",
+  "TargetChange",
+  "AttackNum",
+  "AttackRate1",
+  "AttackRate2",
+  "MaxDropItemNum",
+  "RunawayLifeRate",
+  "RunawayRate",
+  "RunawayHelpRate",
+  "RunawayDistance",
+  "Talk1",
+  "Talk2",
+  "Talk3",
+  "HelpRequestCondition",
+  "HelpRequestDistance",
+  "HelpRequestTargetNum",
+  "RecallCondition",
+  "RecallObjectID",
+  "RecallObjectNum",
+  "InitHelpType",
+  "Hearing",
+  "HearingDistance",
+  "ObjectKind"
  ],
  "csv": "Assets/Data/Monster.csv",
- "csv_sha256": "eb215fda47c662d5b01fea74c2eacbca7f4bd0aab63e93b09c51383dedec8405",
+ "csv_sha256": "b4d75ef8dc835d430f13531d6c4cd6d57925238c9c05e7439214a6a9e0ef5008",
  "fields": {
+  "AttackNum": {
+   "column": 43,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 2 distinct 0/2",
+   "type": "int"
+  },
+  "AttackPhysicalMax": {
+   "column": 16,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 175 distinct 42..96765",
+   "type": "int"
+  },
+  "AttackPhysicalMin": {
+   "column": 15,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 175 distinct 35..80637",
+   "type": "int"
+  },
+  "AttackRate1": {
+   "column": 46,
+   "evidence": "reader_order",
+   "note": "decompiled AttackRate[0] = GetWord(); 2 distinct 0/50",
+   "type": "int"
+  },
+  "AttackRate2": {
+   "column": 47,
+   "evidence": "reader_order",
+   "note": "decompiled AttackRate[1] = GetWord(); 2 distinct 0/50",
+   "type": "int"
+  },
+  "AttribResistEarth": {
+   "column": 23,
+   "evidence": "reader_order",
+   "note": "decompiled SetElement_Val(ATTR_EARTH, GetFloat()); 177 distinct",
+   "type": "float"
+  },
+  "AttribResistFire": {
+   "column": 19,
+   "evidence": "reader_order",
+   "note": "decompiled SetElement_Val(ATTR_FIRE, GetFloat()); 177 distinct 2.6..128285",
+   "type": "float"
+  },
+  "AttribResistIron": {
+   "column": 22,
+   "evidence": "reader_order",
+   "note": "decompiled SetElement_Val(ATTR_IRON, GetFloat()); 177 distinct",
+   "type": "float"
+  },
+  "AttribResistTree": {
+   "column": 21,
+   "evidence": "reader_order",
+   "note": "decompiled SetElement_Val(ATTR_TREE, GetFloat()); 177 distinct",
+   "type": "float"
+  },
+  "AttribResistWater": {
+   "column": 20,
+   "evidence": "reader_order",
+   "note": "decompiled SetElement_Val(ATTR_WATER, GetFloat()); 177 distinct",
+   "type": "float"
+  },
   "ChxName": {
    "column": 6,
    "evidence": "proven",
    "note": "decompiled _Client_LUNA_MHMap.cpp:163 reads pBMonInfo->ChxName for preload; all 659 values end with .chx, 321 distinct"
+  },
+  "CriticalPercent": {
+   "column": 17,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 3 distinct 0..150",
+   "type": "int"
   },
   "Die2Effect": {
    "column": 28,
@@ -529,15 +655,231 @@
    "evidence": "measured",
    "note": "GBK monster name as stored; 448 distinct (different ids may share a name)"
   },
+  "DomainRange": {
+   "column": 34,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 20 distinct 0..10000",
+   "type": "int"
+  },
+  "EngName": {
+   "column": 2,
+   "evidence": "reader_order",
+   "note": "decompiled SafeStrCpy(GetString()); token is literal 0 on all 659 rows",
+   "type": "int"
+  },
+  "ExpPoint": {
+   "column": 13,
+   "evidence": "reader_order",
+   "note": "decompiled GetExpPoint(); 2 distinct 0/1",
+   "type": "int"
+  },
+  "ForeAttack": {
+   "column": 37,
+   "evidence": "reader_order",
+   "note": "decompiled GetBool(); 2 distinct 0/1",
+   "type": "int"
+  },
+  "Gravity": {
+   "column": 8,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 3 distinct (1/10/20)",
+   "type": "int"
+  },
+  "Hearing": {
+   "column": 75,
+   "evidence": "reader_order",
+   "note": "decompiled GetBool(); 2 distinct 0/1",
+   "type": "int"
+  },
+  "HearingDistance": {
+   "column": 76,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 29 distinct 0..3000",
+   "type": "int"
+  },
+  "HelpRequestCondition": {
+   "column": 68,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "HelpRequestDistance": {
+   "column": 69,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "HelpRequestTargetNum": {
+   "column": 70,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
   "HitEffect": {
    "column": 27,
    "evidence": "named",
    "note": "self-describing effect filename M###_hit.beff; 650 rows end with .beff, 9 rows are -1 (none)"
   },
+  "InitHelpType": {
+   "column": 74,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 5 distinct 0..4",
+   "type": "int"
+  },
+  "Level": {
+   "column": 3,
+   "evidence": "reader_order",
+   "note": "decompiled GetLevel(); 107 distinct 1..110",
+   "type": "int"
+  },
+  "Life": {
+   "column": 11,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 175 distinct 10..2000000000",
+   "type": "int"
+  },
+  "MaxDropItemNum": {
+   "column": 60,
+   "evidence": "reader_order",
+   "note": "decompiled GetByte(); 3 distinct 0..3",
+   "type": "int"
+  },
   "MonsterId": {
    "column": 0,
    "evidence": "measured",
    "note": "unique primary key, 1..836, 659 rows; group key of GetMonsterListInfo(kind) in _Client_LUNA_MHMap.cpp:141"
+  },
+  "MonsterRadius": {
+   "column": 10,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 37 distinct 0..500",
+   "type": "int"
+  },
+  "MotionId": {
+   "column": 5,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); constant 0 on 659 rows",
+   "type": "int"
+  },
+  "MoveDramaNum": {
+   "column": 4,
+   "evidence": "reader_order",
+   "note": "decompiled FindEffectNum(GetString()); constant -1 on 659 rows",
+   "type": "int"
+  },
+  "ObjectKind": {
+   "column": 77,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord() (the reference _CHINA_LOCAL_ branch hardcodes 32); 10 distinct 32..41",
+   "type": "int"
+  },
+  "PhysicalDefense": {
+   "column": 18,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 177 distinct 26..1282850",
+   "type": "int"
+  },
+  "PursuitForgiveDistance": {
+   "column": 36,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 12 distinct 0..30000",
+   "type": "int"
+  },
+  "PursuitForgiveTime": {
+   "column": 35,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 18 distinct 0..30000",
+   "type": "int"
+  },
+  "RecallCondition": {
+   "column": 71,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "RecallObjectID": {
+   "column": 72,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "RecallObjectNum": {
+   "column": 73,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "RunMove": {
+   "column": 25,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 62 distinct 0..1700",
+   "type": "int"
+  },
+  "RunRate": {
+   "column": 33,
+   "evidence": "reader_order",
+   "note": "decompiled GetByte(); 12 distinct 0..100",
+   "type": "int"
+  },
+  "RunawayDistance": {
+   "column": 64,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 3 distinct 0..2500",
+   "type": "int"
+  },
+  "RunawayHelpRate": {
+   "column": 63,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 5 distinct 0..100",
+   "type": "int"
+  },
+  "RunawayLifeRate": {
+   "column": 61,
+   "evidence": "reader_order",
+   "note": "decompiled fRunawayLifeRate = GetFloat(); 2 distinct 0/1",
+   "type": "float"
+  },
+  "RunawayMove": {
+   "column": 26,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 62 distinct 0..1700",
+   "type": "int"
+  },
+  "RunawayRate": {
+   "column": 62,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 2 distinct 0/100",
+   "type": "int"
+  },
+  "Scale": {
+   "column": 7,
+   "evidence": "reader_order",
+   "note": "decompiled GetFloat(); 30 distinct 0.1..8",
+   "type": "float"
+  },
+  "SearchAngle": {
+   "column": 41,
+   "evidence": "reader_order",
+   "note": "decompiled GetByte(); constant 0 on 659 rows",
+   "type": "int"
+  },
+  "SearchPeriodicTime": {
+   "column": 38,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 10 distinct 0..2000",
+   "type": "int"
+  },
+  "SearchRange": {
+   "column": 40,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 49 distinct 0..4000",
+   "type": "int"
+  },
+  "Shield": {
+   "column": 12,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 175 distinct 0..2000000000",
+   "type": "int"
   },
   "Skill1": {
    "column": 44,
@@ -548,6 +890,72 @@
    "column": 45,
    "evidence": "referential",
    "note": "every one of the 572 non-zero values resolves in SkillList.bin; both columns are 0 on the same 87 rows"
+  },
+  "StandRate": {
+   "column": 31,
+   "evidence": "reader_order",
+   "note": "decompiled GetByte(); 14 distinct 0..100",
+   "type": "int"
+  },
+  "StandTime": {
+   "column": 30,
+   "evidence": "reader_order",
+   "note": "decompiled GetDword(); 21 distinct 0..100000",
+   "type": "int"
+  },
+  "Talk1": {
+   "column": 65,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "Talk2": {
+   "column": 66,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "Talk3": {
+   "column": 67,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 0 on all 659 rows",
+   "type": "int"
+  },
+  "Tall": {
+   "column": 14,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 64 distinct 0..1500",
+   "type": "int"
+  },
+  "TargetChange": {
+   "column": 42,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); constant 1 on 659 rows",
+   "type": "int"
+  },
+  "TargetSelect": {
+   "column": 39,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 3 distinct 0..2",
+   "type": "int"
+  },
+  "WalkMove": {
+   "column": 24,
+   "evidence": "reader_order",
+   "note": "decompiled GetWord(); 67 distinct 0..700",
+   "type": "int"
+  },
+  "WalkRate": {
+   "column": 32,
+   "evidence": "reader_order",
+   "note": "decompiled GetByte(); 13 distinct 0..100",
+   "type": "int"
+  },
+  "Weight": {
+   "column": 9,
+   "evidence": "reader_order",
+   "note": "decompiled GetFloat(); 27 distinct 0..100",
+   "type": "float"
   }
  },
  "hit_none_rows": 9,
@@ -562,9 +970,15 @@
   "source_sha256": "0638866fa2720614ba345137a60c24d339eecfc261d48cba58b7037b524a8f87",
   "version_base": 20230131
  },
+ "reader_alignment": {
+  "evidence": "reader_order",
+  "note": "the CN2025 client consumption path is NOT verified; columns 48..59 and 78 stay uninterpreted and are NOT in the CSV",
+  "reference": "Saved/scratch/original_render_audit/GameResourceManager.cpp:1372-1575 (CGameResourceManager::LoadMonsterList)",
+  "rule": "columns 0..47 and 60..77 follow the decompiled reference reader field order; token shapes, ranges and reference columns match the CN2025 data"
+ },
  "rows": 659,
  "schema_version": 1,
- "scope": "monster catalog from the fixed CN2025 client (LXJ-609)",
+ "scope": "monster catalog from the fixed CN2025 client (LXJ-609; LXJ-657 reader-aligned columns)",
  "skill_reference": {
   "none_rows": 87,
   "nonzero_rows": 572,
@@ -573,46 +987,6 @@
  },
  "source_columns": 79,
  "uninterpreted_columns": [
-  2,
-  3,
-  4,
-  5,
-  7,
-  8,
-  9,
-  10,
-  11,
-  12,
-  13,
-  14,
-  15,
-  16,
-  17,
-  18,
-  19,
-  20,
-  21,
-  22,
-  23,
-  24,
-  25,
-  26,
-  30,
-  31,
-  32,
-  33,
-  34,
-  35,
-  36,
-  37,
-  38,
-  39,
-  40,
-  41,
-  42,
-  43,
-  46,
-  47,
   48,
   49,
   50,
@@ -625,24 +999,6 @@
   57,
   58,
   59,
-  60,
-  61,
-  62,
-  63,
-  64,
-  65,
-  66,
-  67,
-  68,
-  69,
-  70,
-  71,
-  72,
-  73,
-  74,
-  75,
-  76,
-  77,
   78
  ]
 }
