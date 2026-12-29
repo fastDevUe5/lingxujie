@@ -2,23 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "pak index validation: read-only full re-walk of all 7 SS3D PAK containers + entry-level sampling of 3 representative PAKs (Character/Map/Effect), no extraction/decompression to disk. Report at Docs/recon/pak-index-validation.md; extraction NOT started.",
+  "status": "done",
+  "phase": "original_client_recon: PAK index full read-only validation (7/7 declared==scanned, 17752 records, exact EOF) + 3 representative PAK x 12 entry-level sampling (Character/Map/Effect). Report at Docs/recon/pak-index-validation.md; extraction NOT started. Next candidates: research_recon (read-only static recon), gameplay_integration (player Accuracy/Avoid/Crit still blocked upstream), data_tables (ItemList 44 cols not_interpreted, 35 blocked tables), verification (re-cook Shipping after Source/Content/Config changes).",
   "last_completed": {
-    "id": "RECON-ENGINE",
-    "commit": "c52f56bf",
-    "summary": "只读侦察原作客户端：引擎为 4DyuchiGX（SS3D*ForMuk.dll，PE 原名 4DyuchiGX*.dll），非 UE/Unity；打包为自定义 SS3D PAK v1（7 pak 头部声明 7102/1729/4381/3235/422/619/264 = 17752 条，与研究区清单一致），容器层无加密标志、首载荷为明文 TIFF/DDS/文本 CHX/ANM；根目录 36 文件 + 8 目录，总 5031 松散文件（无 Binaries/Content/*_Data）。报告 Docs/recon/engine-report.md + 清单 Docs/recon/client-files.tsv；未运行/未解包/未解密/未改研究区 client，未改 Source/Content/Config/Tools/Assets。",
-    "verified": "py Saved/scratch/recon_inventory.py → files=5031 total_bytes=2523792160；py Saved/scratch/recon_pak_header.py → 7 个 pak header_version=1、声明条数 7102/1729/4381/3235/422/619/264、保留字节全 0、首记录名明文、首载荷明文；全目录标志文件检索 0 命中（UnityPlayer.dll/Assembly-CSharp.dll/GameAssembly.dll/global-metadata.dat/*.uasset/*.umap/*.assets/*.resS/*.bfs/*.rgn）；PE VersionInfo 显示 4DyuchiGX（Eya Interactive/esofnet）；门禁 audit_data matches FIXED_PAYLOAD_17 / harvest up to date / retro OK / audit_tooling clean。"
-  },
-  "next_task": {
     "id": "LXJ-669",
     "file": "Docs/tasks/LXJ-669-pak-index-validation.md",
-    "objective": "对 7 个原作 PAK 做容器索引全量只读校验（声明条数==实际记录、边界/偏移/EOF、文件名明文可解码），选 Character/Map/Effect 各 12 条做条目级只读抽样并判定首载荷魔数；产出 Docs/recon/pak-index-validation.md，不提取/不解压/不运行。"
+    "commit": "15b0e713",
+    "summary": "只读完成 LXJ-669：7 个 SS3D PAK 容器索引全量独立重走，声明条数==实际记录 7/7（17,752 条），逐条偏移/记录大小/名字 NUL/保留字节/边界通过，精确 EOF；名字 17,752/17,752 明文可解码（ASCII 17,748 + CP949 4）；对 Character/Map/Effect 各 12 条做条目级只读抽样：强魔数 21、TGA 启发式 2、无固定魔数 13；首载荷判定 Effect/CHX 固定魔数、Character/TGA 结构启发式、Map/.mod 无固定魔数。与既有 pak-entries / pak-container-validation 对照 0 不一致（含容器 SHA-256）。未解包、未落盘任何载荷、未运行、未改研究区；未改 Source/Content/Config/Tools/Assets。报告 Docs/recon/pak-index-validation.md。",
+    "verified": "py Saved/scratch/pak_index_validate.py → PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7 ; TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 | FILE_BYTES: 1876814681 ; NAME_ENCODING: {'ascii': 17748, 'cp949': 4} | NONPRINTABLE: 0 | EMPTY: 0 | NO_EXT: 0 ; LEDGER_ROWS: 17752 | LEDGER_FIELD_MISMATCHES: 0 | CONTAINER_JSON_MISMATCHES: 0 ; SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}；preflight ready；handoff check OK；log_scan RESULT: 0；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；audit_tooling clean。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读下一步：确认缺失的完整主客户端可执行体（安装目录只有 MHClient-Connect.exe/MHExecuter.exe/MHAutoPatch.exe/uninst.exe），做 PE 导入导出表与模块职责测绘、PAK 索引复核、.chx(1207)/.beff/.befl(3267)/.bin 脚本格式采样；不运行、不解包/解密、不进入提取阶段。依据 Docs/recon/engine-report.md §8。"
+      "reason": "只读下一步：LXJ-669 已证 PAK 索引 7/7 一致、名字明文可读；后续可对无固定魔数格式（.mod/.anm/.mtl/.lm 等）做头部字段分析建立结构签名，对 .chx/.chr/.map 文本头做只读采样，4 个未抽样包可补首记录/条目级抽样；仍不提取、不解包、不运行。依据 Docs/recon/pak-index-validation.md §6/§7。"
     },
     {
       "scope": "gameplay_integration",

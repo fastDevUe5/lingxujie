@@ -21604,3 +21604,31 @@ py Saved\scratch\recon_pak_header.py
 **证据范围**：`Docs/recon/engine-report.md`、`Docs/recon/client-files.tsv`；引用研究区 `Reports/source-manifest.json`、`Reports/pak-entries.jsonl`、`Docs/capability-report.md`。
 
 **下一步候选项（不自动进入提取阶段）**：`research_recon`（只读静态：确认缺失的完整主客户端可执行体 / PE 导入导出表、PAK 索引复核、`.chx`/`.beff`/`.bin` 脚本格式采样、SS3D 模块职责测绘）；`gameplay_integration`（玩家 Accuracy/Avoid/Crit 上游仍阻塞：data_tables 145 条 version_base 15042016 AES 密钥未知 + network_protocol 无明文主客户端）；`data_tables`（ItemList 44 列 not_interpreted，35 张 blocked 表保持 blocked）；`verification`（改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，必要时关编辑器重烤 Shipping 再 `VerifyPackage.ps1`）。
+
+## 713. LXJ-669 完成：PAK 索引全量只读校验 7/7 一致（17,752 条）+ 3 包×12 条抽样；首载荷魔数 1 固定 / 1 启发式 / 1 无固定（2026-12-29）
+
+**结论**：完成 LXJ-669「PAK 索引全量只读校验 + 3 个代表包条目级抽样」，报告 `Docs/recon/pak-index-validation.md`（工作提交 `15b0e713`）。全程**未提取、未解包、未向磁盘写出任何载荷字节、未运行任何原作程序、未改研究区文件**；未改 `Source/Content/Config/Tools/Assets`，未启动/关闭编辑器、未重烤 Shipping。
+
+- **全量索引校验**（独立解析器 `Saved/scratch/pak_index_validate.py`，按 92 字节 pack 头 + 32 字节记录头重走 7 个 PAK，不 import 研究区 `Tools/pak.py`）：`PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7`；声明 17,752 条 == 实际扫描 17,752 条；`payload_bytes=1,875,977,778`、文件总字节 `1,876,814,681`；7 包 `end_offset == file_size`；逐条 `record_offset`、`record_size`、名字 NUL、记录头 16 保留字节、payload 边界在 7 包均 17,752/17,752 通过；包 84 保留字节与记录保留字节全 0；校验失败 0。
+- **文件名明文可读**：17,752/17,752 直接解码成功；ASCII 17,748 + CP949 4（`Effect.pak #73 호박.tif`、`monster.pak #71 무기1.tga`、`#72 녹림도_하급.tga`、`#73 녹림도_중급.tga`）；非打印字符 0、空名 0、无扩展名 0。
+- **与既有台账对照 0 不一致**：`Reports/pak-entries.jsonl` 17,752 行逐条 9 字段（name / name_raw_hex / name_encoding / extension / record_offset / record_size / payload_offset / payload_size / magic_32_hex）0 不一致；`Reports/pak-container-validation.json` 7 包的计数/载荷字节/文件字节/end_offset/SHA-256 0 不一致（7 个容器 SHA-256 均本轮复算一致）。
+- **条目级只读抽样**（Character / Map / Effect 各 12 条：首 2、尾 2、内部等距 8；合计 36 条，只读记录元数据 + 首 32 字节载荷 hex）：强魔数 21（DDS / TIFF LE / CHX 文本头 `*MOD_FILE_NUM\t` / CHR 文本头 `*MOD_FILE_NAME\t`）、TGA 结构启发式 2、无固定魔数 13（.mod/.anm）。**首载荷魔数判定**：Character.pak #0 `w_wing_02 copy.tga` = TGA 头结构启发式（image_type=2, 256×256, 24bpp；TGA 无固定魔数）；Map.pak #0 `prefab_light_03.mod` = 无固定魔数（SS3D .mod 计数头，仅扩展名/结构确认类型）；Effect.pak #0 `snowflower.chx` = 固定文本魔数 `*MOD_FILE_NUM\t`。即 3 个代表包首载荷为 **1 固定魔数 + 1 结构启发式 + 1 无固定魔数**，「魔数可判定」只对部分格式成立，报告如实记录。
+- **盲区**：未解包/未落盘任何载荷；全量仅读每条首 ≤32 字节并与既有 `magic_32_hex` 对照一致，只有 36 条抽样做魔数分类；未重新计算 17,752 条 payload SHA-256（仅复算 7 个容器文件 SHA-256）；未运行程序、未做动态验证；未改研究区。
+
+**复现命令与期望**
+
+```powershell
+py Saved\scratch\pak_index_validate.py
+# 期望：
+# PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7
+# TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 | FILE_BYTES: 1876814681
+# NAME_ENCODING: {'ascii': 17748, 'cp949': 4} | NONPRINTABLE: 0 | EMPTY: 0 | NO_EXT: 0
+# LEDGER_ROWS: 17752 | LEDGER_FIELD_MISMATCHES: 0 | CONTAINER_JSON_MISMATCHES: 0
+# SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}
+```
+
+**收尾门禁**：`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/handoff.py --check` → `HANDOFF: OK`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+
+**证据范围**：`Docs/recon/pak-index-validation.md`；元数据 JSON/表 `Saved/scratch/pak_index_validation_result.json`、`Saved/scratch/pak_index_tables.md`；只读对照研究区 `Reports/pak-entries.jsonl`、`Reports/pak-container-validation.json`。
+
+**下一步候选项（只读，不自动进入提取阶段）**：`research_recon`（只读：对无固定魔数格式 .mod/.anm/.mtl/.lm 等做头部字段分析建立结构签名；.chx/.chr/.map 文本头只读采样；4 个未抽样包也可做首记录/条目级抽样）、`gameplay_integration`（玩家 Accuracy/Avoid/Crit 上游仍阻塞：data_tables 145 条 version_base 15042016 AES 密钥未知 + network_protocol 无明文主客户端）、`data_tables`（ItemList 44 列 not_interpreted，35 张 blocked 表保持 blocked）、`verification`（改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，必要时关编辑器重烤 Shipping 再 `VerifyPackage.ps1`）。
