@@ -21974,3 +21974,16 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 - 盲区：H1/H2/H3 都只是**静态结构层**，不证明运行时播放、时长/FPS、骨骼/蒙皮或加载语义；H1 只证明块边界与大小链；`rot/pos/scale/animated` 字段命名来自尺寸约定，未由消费端确认；只验证 5 个样本，不外推到 4,053 个 `.anm` 全部语义；`fog_test2` 无关键帧数据；H3 只证明 basename 引用字符串关系，48 个缺失引用原因未查明。
 - 下一步候选（不自动开工，等 owner 另开卡）：① 全量 `.anm` 头部/块链一致性扫描，或块名/对象数与 `.chx` motion 列表的静态配对；② 48 个缺失 `.anm` 引用来源查证；③ 运行时/反汇编语义确认。`BLK-001`（manifest 期望值/EOL 口径）仍待 owner 决定；`BLK-002`（零权重条带运行时语义）仍 open；不进入提取。
 - 复现：`py Saved\scratch\lxj677_verify.py`；`git -C C:\Users\tk\Desktop\moxiang-study status --short`（期望无输出）。
+
+## 722. LXJ-678 完成：全量 .anm 块链 H1 verified、H2 hypothesis_only、8 个零关键帧文件 H3 verified
+
+本卡把 LXJ-677 的 5 样本 `.anm` 静态结构验证扩到全部索引文件，只读内存扫描、未提取/未写盘解包任何 payload，未改研究区，未碰 `BLK-001`/`BLK-002`。
+
+- 数据与只读：固定索引 `Reports/pak-entries.jsonl` 17,752 条；`.anm` 4,053 条、payload 448,418,500 B；每个 `.anm` 经 `pfs.read_payload()` 校验记录/长度/偏移并重算 SHA-256，读取/哈希 `read_errors=0`。脚本末行 `READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；研究区 `git status --short` 为空。
+- **H1 verified**：4,053/4,053 文件通过独立解析器——160 B 外头、0xF000 块链、块声明大小、块数、精确 EOF 全部成立；236,993 块，`marker_bad=0`、`size_mismatch=0`、`trailing=0`、截断 0；`object_num` 1..473。第二路径用研究区 `Tools/model_animation_semantics.py::parse_anm` 复核：`CROSSCHECK: files=4053 parsed=4053 errors=0 blocks=236993 frames=10640560`、`CROSSCHECK_RESULT: PASS`。
+- **H2 hypothesis_only（按预注册假设如实判定）**：`version=1`、`ticks=160`、`speed=30` 全量常量；但 `first` 分布 `{0:3988, 1:64, 4294967295:1}`、`key_step` 分布 `{1:4032, 2:15, 3:2, 5:4}`，共 86/4,053 文件不满足预注册 `first=0`/`key_step=1` 常量（65 + 21，无交叠）。四轨关键帧共 10,640,560 条（pos 2,455,338 / rot 5,890,336 / scale 1,598,660 / animated 696,226），帧值 min=0、max=9,999。按预注册 u32 `first` 比较，唯一越界文件是 `Pet.pak#23 p_tigerbaby_07.anm`（first=0xFFFFFFFF、last=74，帧值 0..74，3,496 条记录全越界）；其余 4,052/4,053 文件 out_of_range=0。事后诊断：若把 0xFFFFFFFF 当 -1 哨兵，则其 3,496 条落在 [-1,74] 且全量越界 0，但字段语义未证明，不据此改判 verified。64 个 `first=1` 文件的帧值 min=1 且均不越界。
+- **H3 verified**：8 个 0 关键帧文件（四轨记录总数为 0），8/8 通过 H1、last>=first：`Character.pak#6187 white_smoke_01.anm`、`Effect.pak#473 fog_test2.anm`、`Effect.pak#1097 eff_ex_sword_missile.anm`、`NPC.pak#178 n026_1.anm`、`monster.pak#175 m_tree01.anm`、`monster.pak#3162 boss001_bomul1.anm`、`monster.pak#3212 209_gate_idle.anm`、`monster.pak#3223 209_campa_daed.anm`。仅清点，不解释无关键帧原因，留 LXJ-679。
+- 产物：`Docs/tasks/LXJ-678-anm-full-structure-scan.md`、`Docs/recon/anm-full-structure-scan.md`；脚本/元数据 `Saved/scratch/lxj678_scan.py`、`lxj678_crosscheck.py`、`lxj678_inspect.py`、`lxj678_scan_result.json`、`lxj678_scan_summary.md`（不入库）。
+- 验收：`py Saved\scratch\lxj678_scan.py` exit 0 → `ANM_SCAN: files=4053 ok=4053 errors=0 blocks=236993 frames=10640560`、`H1_VERDICT: verified`、`H2_VERDICT: hypothesis_only`、`H3_VERDICT: verified`、`ZERO_KEYFRAMES: 8 fog_test2_present=True all_h1_ok=True`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；`py Saved\scratch\lxj678_crosscheck.py` → `CROSSCHECK_RESULT: PASS`。
+- 盲区与边界：仅静态结构层，不证明运行时加载/播放、骨骼/蒙皮或时长语义；不解释 0 关键帧原因，不查 `.chx` 48 缺失/21 同名组；`BLK-001`/`BLK-002` 保持 open 不修，未进入批量提取。
+- 下一步：按 owner 范围进入 LXJ-679 零关键帧 `.anm` 只读核查；本卡写齐报告/任务卡/current.json/NEXT-SESSION 后停止。
