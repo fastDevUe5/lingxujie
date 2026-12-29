@@ -21006,3 +21006,43 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 从未接入的已解码表挑下一张开卡（候选：`TitanBreakList.bin` 已接入；余下 `SFList.bin`、`Tooltipinfo.bin` 等；完整清单见 `Assets/Data/authoritative_inventory.json` 与 `Docs/AUTHORITATIVE-TABLES.md`）。
 - 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
+
+## 692. LXJ-650 完成：PlusItemEffect、AvatarItemException、SMonsterList → DT_*（54 张；测试 119/119）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-649 done，51 张）与 `Docs/tasks/LXJ-650-client-misc-tables.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 3 份未接入的已解码表冻结为第 52–54 张权威表：`Resource/Client/PlusItemEffect.bin`（6 行 × `ItemType` + `ChxName1..20`）、`Resource/Client/AvatarItemException.bin`（客户端有效 19 行：首条优先，丢弃 53226 的重复 Kind=1 行）、`Resource/SMonsterList.bin`（2 行 × `EntryIndex`/`LeadingValue`/`FileName`）→ `Assets/Data/PlusItemEffect.csv`、`AvatarItemException.csv`、`SMonsterList.csv` + 3 份 schema + `/Game/Data/DT_PlusItemEffect`、`DT_AvatarItemException`、`DT_SMonsterList`；C++ 只读层 `LXJPlusItemEffects`、`LXJAvatarItemExceptions`、`LXJSMonsterLists` + 6 条测试。不改玩法数值/关卡/HUD。
+
+## 做到哪（第 52–54 张权威表，全部完成）
+
+- 源（measured；详见 `Docs/reports/LXJ-650-client-misc-tables.md` §1–3）：
+  - `Resource/Client/PlusItemEffect.bin`：AES-256-ECB 零密钥（version base 20150413），1742 B → 1728 B，strict UTF-8 重编码一致，72 行（6 空行、无表头）、CRLF、无尾随换行、126 空格分隔 token = 6 × (1 + 20)；sha 源 `26438a8f…ec12`/解码 `a91c588d…2b9a`。6 条记录 `ItemType` 1..6，每条 20 个名字（60 `m_*`、60 `w_*`，10 对 `m_/w_`，+10×3 对、+13×3 对、+16×4 对；名字长度 11..14、36 distinct）。
+  - `Resource/Client/AvatarItemException.bin`：CMHFile base 20040308 simple，192 B → 178 B，strict UTF-8，20 行（无表头/空行）、CRLF、无尾随换行、tab 分隔 2 列；sha 源 `e0ac9d88…9158`/解码 `21c73b4c…fbc4f`。id `53226` 重复（源第 9 行 Kind=0、第 20 行 Kind=1），按客户端加载器 `AppearanceManager.cpp:164-168` 首条优先丢弃第 20 行（schema `dropped_rows` 记录），有效 19 行，`Kind` 0×6 / 1×13，范围 53001..57697。
+  - `Resource/SMonsterList.bin`：base 20040308 simple，47 B → 33 B，strict UTF-8，3 行（首行声明数 `2` + 2 行数据）、CRLF、无尾随换行、tab 分隔 2 列；sha 源 `3a5ba0df…9eb11`/解码 `48324c50…4d3d`。`LoadSMonsterList` 按 `GetInt` 计数、逐行 `GetInt` 丢弃 + `LoadSMonsterInfo(i, FileName)` 0 基下标；2 行 `(0, 0, sBoss001.bin)`、`(1, 1, sBoss002.bin)`；引用的 `Resource/sBoss001.bin`、`sBoss002.bin` 在固定客户端语料中不存在（探针实测）。
+- CSV 列：`PlusItemEffect.csv` 22 列 `Name,ItemType,ChxName1..ChxName20`（行名=十进制 `ItemType`）；`AvatarItemException.csv` 3 列 `Name,ItemIndex,Kind`（行名=十进制 `ItemIndex`）；`SMonsterList.csv` 4 列 `Name,EntryIndex,LeadingValue,FileName`（行名=十进制 0 基 `EntryIndex`）。列语义全部 `not_interpreted`（字面值冻结）。产物大小/sha256 见报告 §4。
+- 工具：`Tools/authoritative_tables.py` 新增 3 表常量/loader/render CSV+schema/manifest 条目/build_outputs/status_line/check_outputs/import/main 接线（补丁脚本 `Saved/AgentScratch/lxj650_patch_tool.py`，+1014 行）。
+- 消费方证据（工程保存的反编译副本，见 schema `consumer_evidence`）：`GameResourceManager.cpp:3947-3983` `LoadPlusItemEffect`（`GetWord` 类型 + 20 次 `GetString`）、`:3996-4006` `GetPlusItemEffectInfo`、`AppearanceManager.cpp:2381-2418` `SetPlusItemEffect`（`wIndex = ItemGrade - ePLUSITEM_EFFECT_10`，按性别 `m_%s`/`w_%s`）；`AppearanceManager.cpp:136-185` `LoadAvatarItemExcetionList`（重复 dwItemIndex 跳过）与 `:652,690,763,1323` 调用；`GameResourceManager.cpp:1137-1158` `LoadSMonsterList`、`:1159-1162,1164-1175` getter、`AppearanceManager.cpp:1689,1714,1804` 调用。三表名 xref 5147 文件 / 2525423033 B 均 0 命中；运行时效果均未证。
+- C++：`Source/LingXuJie/LXJPlusItemEffectTable.h`、`LXJPlusItemEffect.h/.cpp`、`LXJAvatarItemExceptionTable.h`、`LXJAvatarItemException.h/.cpp`、`LXJSMonsterListTable.h`、`LXJSMonsterList.h/.cpp`、`Source/LingXuJie/Private/Tests/LXJ650TablesTests.cpp`（6 条：三表 Table/Reader，查找 `Equals(..., ESearchCase::CaseSensitive)`，缺表报一次错误并返回空）。
+
+## 怎么验证的（实测 2026-12-29）
+
+- `py Tools/authoritative_tables.py --check` → PASS（`files=110 decoded=75 blocked=35`，`plus_item_effect_rows=6 avatar_item_exception_rows=19 smonster_list_rows=2`）。
+- `py Tools/editor_restart.py --action close --reason "LXJ-650 class layout: new FLXJPlusItemEffectRow + FLXJAvatarItemExceptionRow + FLXSMonsterListRow USTRUCTs for DT_PlusItemEffect, DT_AvatarItemException, DT_SMonsterList"`（10:51:25）→ `bash Tools/build_all.sh --skip-level` `Result: Succeeded`（10:51:40，一次通过）→ `powershell Tools\EditorGuard.ps1 -Action restart`（MCP 10:52:02）→ `Tools\SetupLayout.ps1`（layout applied）。
+- `bash Tools/uepy.sh Tools/authoritative_tables.py`：第 1 次失败（`subprocess.CalledProcessError`：`openssl.exe` 退出码 `3221225786` = `0xC000013A`，发生在 LevelExp/ItemMix 解码，属外部工具瞬时退出）；第 2 次成功：54/54 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_PlusItemEffect rows=6`、`DT_AvatarItemException rows=19`、`DT_SMonsterList rows=2`）；输出见 `Saved/Logs/lxj650_import.txt`。
+- `bash Tools/run_tests.sh` → `completed=119 failed=0` / `ALL TESTS PASSED`（10:53:55；基线 113 + 新增 6，`Saved/Logs/tests.log` 6 条新测试均 `Result={Success}`）。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`python Tools/harvest_skill.py --check` → `class register is up to date`；`retro.py check` → `RESULT: OK`。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 已更新（四十八张→五十四张：新增 3 表、状态/导入输出、产物清单、测试数 119、表行、覆盖与盲区 (199)-(203)）；报告 `Docs/reports/LXJ-650-client-misc-tables.md`；卡 `Docs/tasks/LXJ-650-client-misc-tables.md` done 结果已填。
+
+## 盲区与风险
+
+- 三表列运行时语义均 `not_interpreted`：`PlusItemEffect` 的 `.chx` 名字含义与 `MAX_PLUSITEM_EFFECT_NUM` 定义未在反编译语料中找到；`AvatarItemException` 的 `Kind`（0/1）含义未证，`53226` 重复行按客户端加载器「首条优先」处理未游戏内验证；`SMonsterList` 引用的 `sBoss001.bin`/`sBoss002.bin` 不存在，运行时填充行为未证。
+- 未接入任何玩法/UI；未重烤 Shipping；未跑 PIE 截图（本卡无视觉改动）。
+- 偏差：卡验收块原写 `completed=117`，实际基线 113 + 新增 6 = 119，已按实测更新。
+
+## 下一步（候选，未选定）
+
+- `data_tables`：剩余 21 张已解码未接入表——`Client/BRTList_N.bin`、`Client/CharMake_SelectOption.bin`、`Client/EffectList.bin`、`Client/IllusionMaterial.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/UserCommandList.bin`、`Client/WeatherEffect.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`PyogukListInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`、`SkinSelectItemList.bin`、`hideitemlock.bin`（清单来自 `Assets/Data/authoritative_inventory.json`，逐一开卡）。
+- `blocked`：`Suryundata.bin`（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本）。
+- `gameplay_integration`：把已接入 `DT_*` 表接回原型玩法需另开卡并先立证据；`PlusItemEffect`/`AvatarItemException` 有反编译加载器/取用证据，`SMonsterList` 仅加载器/getter 证据；当前只做只读访问层。
+- `verification`：关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。

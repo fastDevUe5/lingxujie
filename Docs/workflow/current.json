@@ -2,38 +2,34 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: 51 authoritative tables wired (latest LXJ-649 TitanBreakList 1 row + Client/ItemChxList 2 rows + Client/NpcChxList 87 rows)",
+  "status": "done",
+  "phase": "data_tables: 54 authoritative tables wired (latest LXJ-650 PlusItemEffect 6 rows + AvatarItemException 19 rows + SMonsterList 2 rows)",
   "last_completed": {
-    "id": "LXJ-649",
-    "file": "Docs/tasks/LXJ-649-chx-lists.md",
-    "commit": "10551b99",
-    "summary": "接入第 49–51 张权威表 Resource/TitanBreakList.bin（1 行 × 1 列 Value=100）、Resource/Client/ItemChxList.bin（2 行 .chx 名）、Resource/Client/NpcChxList.bin（87 行 .chx 名，大小写原样）→ DT_TitanBreakList、DT_ItemChxList、DT_NpcChxList；工具管线 + C++ 只读层 LXJChxLists::All/FindByIndex(Item|Npc)、LXJTitanBreakLists::All/FindByIndex + 4 条测试（113/113）；消费方证据记入报告（GameResourceManager.cpp:3328/3367、AppearanceManager.cpp:310-319）。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (item_chx_list_rows=2 npc_chx_list_rows=87 titan_break_list_rows=1)；uepy 51/51 PASS incl. DT_ItemChxList 2、DT_NpcChxList 87、DT_TitanBreakList 1；build_all.sh --skip-level Result: Succeeded（10:24:20 一次通过）；run_tests completed=113 failed=0（4 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-650",
     "file": "Docs/tasks/LXJ-650-client-misc-tables.md",
-    "objective": "接入三张尚未接入的客户端权威表（第 52–54 张）：Resource/Client/PlusItemEffect.bin -> DT_PlusItemEffect（6 行 x ItemType + ChxName1..20）、Resource/Client/AvatarItemException.bin -> DT_AvatarItemException（客户端有效 19 行，首条优先）、Resource/SMonsterList.bin -> DT_SMonsterList（2 行 EntryIndex/LeadingValue/FileName），配套 C++ 只读层与自动化测试，不改玩法。"
+    "commit": "671f6266",
+    "summary": "LXJ-650：接入第 52–54 张权威表 Resource/Client/PlusItemEffect.bin（6 行 × ItemType + ChxName1..20）、Resource/Client/AvatarItemException.bin（客户端有效 19 行：首条优先，丢弃 53226 重复 Kind=1 行）、Resource/SMonsterList.bin（2 行 × EntryIndex/LeadingValue/FileName）→ DT_PlusItemEffect、DT_AvatarItemException、DT_SMonsterList；工具管线 + C++ 只读层 LXJPlusItemEffects/LXJAvatarItemExceptions/LXJSMonsterLists + 6 条测试（119/119）；消费方证据记入报告（GameResourceManager.cpp:3947-4006、1137-1175；AppearanceManager.cpp:136-185、2381-2418）。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (plus_item_effect_rows=6 avatar_item_exception_rows=19 smonster_list_rows=2)；uepy 54/54 PASS incl. DT_PlusItemEffect 6、DT_AvatarItemException 19、DT_SMonsterList 2（第 1 次 openssl 0xC000013A 瞬时失败后重试成功）；build_all.sh --skip-level Result: Succeeded（10:51:40 一次通过）；run_tests completed=119 failed=0（6 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "未接入的已解码表逐张开卡，候选：SFList.bin、Tooltipinfo.bin 等（完整清单见 Assets/Data/authoritative_inventory.json）"
+      "reason": "剩余 21 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/BRTList_N.bin、Client/CharMake_SelectOption.bin、Client/EffectList.bin、Client/IllusionMaterial.bin、Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/UserCommandList.bin、Client/WeatherEffect.bin、Client/default.bin、Client/motionList.bin、Client/shadowGhost.bin、FilterWord.bin、ItemRandomboxCeiling.bin、Item_DragonBlessingOptionInfo.bin、KyungGongInfo.bin、PyogukListInfo.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin、SkinSelectItemList.bin、hideitemlock.bin；逐张开卡接入只读数据层。"
     },
     {
       "scope": "blocked",
-      "reason": "Suryundata.bin（10094 B）解码 blocked：unknown_aes_key_version_15042016（探针实测，无可用密钥版本）"
+      "reason": "Suryundata.bin（unknown_aes_key_version_15042016）等 35 张 blocked 表（缺 AES 密钥版本），保持 blocked 不改。"
     },
     {
       "scope": "gameplay_integration",
-      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立证据；NpcChxList 有反编译加载器/取用证据（GameResourceManager.cpp:3328、AppearanceManager.cpp:310-319），ItemChxList 仅加载器证据，TitanBreakList 无消费方；当前只做只读访问层"
+      "reason": "把已接入 DT_* 表接回原型玩法需另开卡并先立证据；PlusItemEffect/AvatarItemException 有反编译加载器/取用证据，SMonsterList 仅加载器/getter 证据；当前只做只读访问层。"
     },
     {
       "scope": "verification",
-      "reason": "关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）"
+      "reason": "关编辑器重烤 Shipping 并启动器复验（当前只动数据层与 C++，未重烤、未跑 PIE）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-650 进行中：接入 PlusItemEffect / AvatarItemException / SMonsterList 三张权威表（第 52–54 张），任务卡 Docs/tasks/LXJ-650-client-misc-tables.md。仍只做权威表只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；timeline 任务挂现有树 tree-cc5c100d1d78dc05。"
+  "owner_instruction": "LXJ-650 完成：PlusItemEffect / AvatarItemException / SMonsterList 三张权威表接入（第 52–54 张，累计 54 张），测试 119/119，报告 Docs/reports/LXJ-650-client-misc-tables.md。仍只做权威表只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；timeline 任务挂现有树 tree-cc5c100d1d78dc05。下一张表待选（候选：剩余 21 张已解码表之一）。"
 }
