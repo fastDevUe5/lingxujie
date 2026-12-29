@@ -21758,3 +21758,38 @@ READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 1. **research_recon（只读）**：本卡只覆盖 3 样本（version=2、physique=0、仅 mesh）。如需继续，另开卡把假设检验扩到全库或其分层样本（version=1、physique>0、plane 分支、零材质、非 mesh 帧），或重跑研究区 4AD 的 5,107/5,107 独立复核；仍不提取、不写盘解包。`BLK-001` 由 owner 决定修法后再动。
 2. **`.anm` 未开始**：按 owner 指令停在 `.mod`，不擅自进入。
 3. `gameplay_integration`：既有上游阻塞结论未在本卡复核（研究区 4AF 提交标题称已找回 15042016 AES 密钥并解码 CMHFile，本工程未独立验证）；`data_tables` 44 列/35 表保持不猜；`verification` 改 Source/Content/Config 后先查 `check_package_freshness.py`。
+
+## 716. LXJ-672 完成：.mod 四类覆盖只读验证（H1–H6 verified；plane 样本不存在）
+
+**做到哪**：LXJ-672 完成本轮 .mod 未覆盖路径只读验证，未提取、未写盘解包、未改研究区，未进入 `.anm`。
+
+- 全量只读扫描 17,752 条 PAK 索引中的 5,107 个 `.mod`：可读 5,107/5,107、错误 0；version=1 2,680 / version=2 2,427；physique>0 的 `.mod` 1,876 个；含任意非 mesh 对象的 `.mod` 2,015 个（bone 2,008、light 5、camera 8、camera_target 8）；实例数 mesh 27,630 / bone 147,825 / light 21 / camera 8 / camera_target 8；对象 175,492、材质 24,817、顶点 2,253,434、面 2,409,344、physique 顶点 1,137,164、physique 骨记录 1,052,323；研究区 4AD 声明计数全部一致。
+- 冻结样本（最小载荷优先、覆盖版本/空白对象/mesh-only/physique/非 mesh 类型）：
+  - version=1：`Character.pak#2776:jansang.mod`（28B，空对象）、`Map.pak#1147:58event_flag00.mod`（9,510B，v1+physique+非 mesh）、`Character.pak#4076:null.mod`（526B，mesh-only、0 材质）。
+  - physique：`58event_flag00.mod`、`Map.pak#1834:jp03_dht00.mod`（5,156B）、`Map.pak#1828:jp03_cld.mod`（8,036B）。
+  - 非 mesh：`Map.pak#741:198_flag02.mod`（16,322B，bone+light）、`Map.pak#1935:login_bgall.mod`（4,724B，camera+camera_target）、`jp03_dht00.mod`（仅 bone）。
+  - plane：全量 5,107 个 `.mod`、27,630 个 mesh 中 `(mesh_flag & 0xF) == 3` 为 **0** 个；`plane_mods=0`、`plane_meshes=0`、`plane_count_positive_meshes=0`、`max_plane_count=0`，按要求写 **“样本不存在”**。
+- 独立解析器（不 import 研究区 MOD 解析器，载荷只在内存读取）对 7 个冻结样本验证：**H1 verified（7/7）、H2 verified（7/7）、H3 verified（6/6 含 mesh 样本；10/10 mesh）、H4 verified（1/1，version=1 骨 stride=32）、H5 verified（4/4 样本、5 个 physique mesh、90 顶点记录、144 骨记录、90 nonempty strips，绑定/权重 issues 全 0）、H6 verified（5/5，light 24 / camera 4 / camera_target 4 / bone 264 固定尾长）**；10 个 mesh 尾块均为 vertex_normals。H7 plane 没有可验证对象，不写成 verified/hypothesis_only/blocked。
+
+**怎么验证的**：
+
+```powershell
+py Saved\scratch\lxj672_scan.py
+# PAK_INDEX: entries=17752 mods=5107 payload_bytes=274669124
+# SCAN: readable=5107/5107 errors=0
+# VERSIONS: version1=2680 version2=2427
+# PLANE: mods=0 meshes=0 plane_count_positive_meshes=0 max_plane_count=0
+# SAMPLES plane: NO_SAMPLE (样本不存在)
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\lxj672_verify.py
+# HYPOTHESIS H1..H6: verified
+# HYPOTHESIS H7_PLANE: 样本不存在 (plane_mods=0, plane_meshes=0, scanned_mods=5107, mesh_instances=27630)
+# CATEGORY plane: 样本不存在
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+```
+
+脚本和证据元数据在 `Saved/scratch/`（本工程约定不入库；`lxj672_scan_result.json`、`lxj672_verify_result.json`）。提交：报告与 blockers `25e11b6d`、卡 `15b3e6ef`（建卡 `075171de`）；完整报告 `Docs/recon/mod-format-coverage.md`。
+
+**覆盖与边界**：H5 权重/绑定只验证 4 个样本、5 个 physique mesh（90 条顶点记录、144 条骨记录），全量扫描未逐条验权重/strip；H7 plane 分支在全量中无样本，`12 + 100×plane_count` 完全未实测；10 个样本 mesh 尾块均为 vertex_normals，`none` 尾块未单独统计（⚠️ 未测量）；`.mod` 内部语义（physique_alloc、骨变换、材质字段）和渲染结果未验证。`Docs/blockers.md` 已追加本节：**BLK-001 保持不变（open，未修）**，本卡无新阻塞，plane 无样本记录为覆盖缺口而不是阻塞。
+
+**下一步**：本卡到此停止，**不进入 `.anm`、不做提取或批量解包、不修 BLK-001**。可选后续（需 owner 另开卡）：对 `.anm` 做只读采样；或对全量 `.mod` 做独立复核（尤其权重/绑定和 `none` 尾块计数）；BLK-001 需要 owner 决定更新期望哈希或统一换行口径。

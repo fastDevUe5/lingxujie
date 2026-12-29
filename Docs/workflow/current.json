@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "original_client_recon: LXJ-672 read-only .mod coverage path verification (version=1, physique>0, non-mesh frames, plane); no extraction, .anm NOT started; BLK-001 open/unfixed",
+  "status": "done",
+  "phase": "original_client_recon: LXJ-672 read-only .mod coverage validation complete (5,107/5,107 scanned, 0 errors; H1-H6 verified on frozen samples; plane branch absent: sample not found); no extraction, .anm NOT started; BLK-001 open/unfixed",
   "last_completed": {
-    "id": "LXJ-671",
-    "file": "Docs/tasks/LXJ-671-mod-p0-hypotheses.md",
-    "commit": "65b1c4ec",
-    "summary": "只读验证 .mod 的 3 个 P0 假设（3 样本/96 mesh）：H1 头/材质块、H2 对象帧边界到 EOF、H3 网格计数与尺寸全部 verified；脚本不 import 研究区解析器，载荷仅在内存读取，不提取/不写盘解包，未改研究区。另确认 Docs/replica-manifest.json 当前哈希不匹配来源：expected 96bfea… = 4AD 607c9f4 manifest blob 的 CRLF 形式，current 883c4cfb… = 4AF HEAD 17779c2 blob 的 CRLF 形式（研究区工作区干净、autocrlf=true）；记录为 Docs/blockers.md BLK-001，未修。",
-    "verified": "py Saved\\scratch\\mod_format_hypotheses.py → H1_HEADER_MATERIAL/H2_OBJECT_BLOCKS_EOF/H3_MESH_COUNTS_SIZE 均 verified (3/3 samples)、READ_ONLY_PAYLOAD_FILES_WRITTEN: 0、EXIT=0；Saved\\scratch\\trace_manifest_eol.py → EXIT=0（607c9f4 expected_match=['crlf']，17779c2 current_match=['crlf']，worktree==CRLF(HEAD_blob)=True）；py Tools\\replica_map_convert.py --verify-inputs → HASH MISMATCH EXIT=1（既存 BLK-001，未修）。"
-  },
-  "next_task": {
     "id": "LXJ-672",
     "file": "Docs/tasks/LXJ-672-mod-format-coverage.md",
-    "objective": "在 17,752 条 PAK 索引的 5,107 个 .mod 中只读定位 version=1 / physique>0 / 非 mesh 帧 / plane 样本（各 1–3 个，或明确写样本不存在），沿用 H1/H2/H3 假设—预测—观察格式独立验证，判定仅用 verified / hypothesis_only / blocked，不写盘解包；输出 mod-format-coverage.md、blockers.md、current.json、NEXT-SESSION.md 后停止，不进入 .anm。"
+    "commit": "25e11b6d",
+    "summary": "只读验证 .mod 四类未覆盖路径：全量 PAK 索引 17,752 条中的 5,107 个 .mod 全部可读、扫描错误 0；version=1 2,680、physique>0 1,876、含非 mesh 对象 2,015；独立解析器对 7 个冻结样本验证，H1–H6 全部 verified（H3 10/10 mesh；H4 v1 骨 stride=32；H5 4 样本/5 physique mesh/90 顶点记录/144 骨记录；H6 5/5 非 mesh 尾长），H7 plane 在全量 27,630 个 mesh 中分支为 0，按要求写“样本不存在”。未提取、未写盘解包、未改研究区、未进入 .anm；blockers.md 追加说明，BLK-001 未变、无新阻塞，plane 无样本为覆盖缺口。报告 Docs/recon/mod-format-coverage.md。",
+    "verified": "py Saved\\scratch\\lxj672_scan.py → PAK_INDEX entries=17752 mods=5107 payload_bytes=274669124；SCAN readable=5107/5107 errors=0；VERSIONS version1=2680 version2=2427；PLANE mods=0 meshes=0；SAMPLES plane: NO_SAMPLE (样本不存在)；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0；EXIT=0。py Saved\\scratch\\lxj672_verify.py → H1 verified (7/7)、H2 verified (7/7)、H3 verified (6/6)、H4 verified (1/1)、H5 verified (4/4)、H6 verified (5/5)、H7_PLANE 样本不存在、CATEGORY plane 样本不存在；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0；EXIT=0。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读下一步（按 owner 需要另开卡）：LXJ-671 仅覆盖 3 个 .mod 样本/96 mesh（version=2、physique=0、仅 mesh）；可扩到非 mesh 帧、version=1、physique>0、plane 分支、零材质的只读假设检验，或对研究区 4AD 的 5,107/5,107 做独立复核；BLK-001（replica-manifest 期望值/账本或 EOL 口径）待 owner 决定后再动；不提取、不写盘解包、不自动进入 .anm。依据 Docs/recon/mod-format-validation.md 与 Docs/blockers.md。"
+      "reason": "只读后续（需 owner 另开卡）：LXJ-672 已验证 .mod 四类未覆盖路径（version=1/physique>0/非 mesh；plane 无样本），但 H5 权重/绑定仅样本层、10 个样本 mesh 尾块均为 vertex_normals、none 尾块未计数；可另卡对 .anm 做只读采样或对全量 .mod 做独立复核。BLK-001（replica-manifest 期望值/EOL 口径）待 owner 决定；不提取、不写盘解包、不自动进入 .anm。依据 Docs/recon/mod-format-coverage.md 与 Docs/blockers.md。"
     },
     {
       "scope": "gameplay_integration",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study（4AD：coverage 22374 decoded / 409 partial，7 ready / 4 blocked scope）；下一步继续攻 15042016 AES key（145 records）与受 Themida 保护的 MHClient-Connect.exe，有证据后接通玩家命中/闪避/暴击。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study（4AD：coverage 22374 decoded / 409 partial，7 ready / 4 blocked scope）；BLK-001 待 owner 决定是否更新期望哈希或统一换行口径。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }
