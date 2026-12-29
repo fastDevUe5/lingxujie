@@ -3,19 +3,19 @@
   "project": "LingXuJie",
   "updated": "2026-12-29",
   "status": "done",
-  "phase": "gameplay_integration: LXJ-668 evidence-only completed - CN2025 fixed source has no player Accuracy/Avoid/CriticalRate/CriticalDamage* data source (CharacterBaseStatus.bin absent from 5031 loose files / 17752 pak records / 110 CMHFile tables 75 decoded+35 blocked; 37 client binaries 0 hits; main client absent / Themida-protected; reference repo ships no BaseStatus data; CharMake 8 options have no race/class). No Source/Content/Config/Tools/Assets changes; player-side 0 kept; awaiting owner A/B/C.",
+  "phase": "gameplay_integration: LXJ-668 done; owner set direction = replicate the original (no A/B/C). Original CharacterBaseStatus.bin / HeroInfo.Dex source absent from CN2025 fixed source, reference repo, and local official 新墨香 client (71 Resource .bin); asked owner for the original data file before wiring player Accuracy/Avoid/Crit; player-side 0 unchanged.",
   "last_completed": {
     "id": "LXJ-668",
     "file": "Docs/tasks/LXJ-668-player-stats-source.md",
     "commit": "1c7cf5f5",
-    "summary": "LXJ-668 取证：核对参考 CharacterCalcManager/Player/GameResourceManager 依赖链（GetBaseStatus 读 ./System/Resource/CharacterBaseStatus.bin、CalcCharStats 取 pHeroInfo.Dex），在 CN2025 固定源实测：散件 5031（Resource/*.bin 110）、PAK 17752、CMHFile 表 110（75 解码+35 blocked）、37 个客户端二进制扫描、研究区清单/能力报告、CharMake 8 选项键；结论：玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 在 CN2025 固定源里没有数据源证据，参考仓库也不带 BaseStatus 数据；本块只写报告不改代码/数据/不重建。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; 实测计数 5031 / 17752 / 110 / CharacterBaseStatus 0 命中 / PAK .bin 0 行 / 37 客户端二进制 0 命中 / CharMake 8 键; 参考行号实读来源: CharacterCalcManager.cpp:596-780, GameResourceManager.cpp:6333-6350/6497-6510, Player.cpp:749/1106/4234-4253; 收尾门禁 log_scan RESULT: 0, audit_tooling RESULT: clean, audit_data matches FIXED_PAYLOAD_17, harvest_skill --check up to date, retro check OK"
+    "summary": "LXJ-668 收尾：owner 定调按原作复刻（不再问 A/B/C）。补查本机官方《新墨香》客户端 Resource 71 个 .bin 及用户目录均无 CharacterBaseStatus.bin；重核参考 LoadCharBaseStatusInfo 解析格式（Human/Elf/Devil × Fighter/Rogue/Mage → str/dex/vit/int/wis）与 CalcCharAccuracy/Evasion/CriticalRate/CriticalDamage 原式；结论不变：缺原版服务端基础五维表与角色 Dex 数据，不编数值、未改代码/数据。",
+    "verified": "参考源码副本 Saved/scratch/ref_utf8/{GameResourceManager,CharacterCalcManager,AgentDBMsgParser,Hero}.cpp 实读行号 6333-6495/6497-6510、596-780、154-199、1224-1389；C:\\MoyoI\\新墨香\\Resource 文件数 71、递归 *BaseStatus* 0 命中；桌面/source/Documents/Downloads *BaseStatus* 0 命中；web_search+advanced_search 无可用数据；收尾门禁 preflight ready / log_scan 0 / audit_tooling clean / audit_data matches FIXED_PAYLOAD_17 / harvest_skill up to date / retro OK。"
   },
   "next_task": null,
   "next_candidates": [
     {
       "scope": "gameplay_integration",
-      "reason": "LXJ-668 取证完成：CN2025 固定源无玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 数据源。需 owner 选：A（默认建议，保持玩家侧 0，记录来源缺口）/ B（原型近似初值，需 owner 拍板可接受范围并另开卡）/ C（换 data_tables 或 verification）。另：Lv8-10 怪 def 89-125 vs 玩家 Attack 24/39 恒 1、玄铁剑 167 打出 69/53/36，平衡也需 owner 拍板。"
+      "reason": "owner 已定调：按原作复刻（不要 A/B/C）。玩家 Accuracy/Avoid/CriticalRate/CriticalDamage* 的原作输入是原版服务端 CharacterBaseStatus.bin（Human/Elf/Devil × Fighter/Rogue/Mage 的 str/dex/vit/int/wis）与角色 Dex（服务端存档）。固定源/参考仓库/本机官方客户端都没有该表，已向 owner 索取原件；拿到后新开卡按原式 + UDataTable 接通并保留来源证据。"
     },
     {
       "scope": "data_tables",
@@ -23,9 +23,9 @@
     },
     {
       "scope": "verification",
-      "reason": "LXJ-667 已重烤 Shipping 并真启动复验（PACKAGE FRESH by 7.0 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）；下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤再 VerifyPackage（关编辑器前先查 py Tools/editor_restart.py --status，60 分钟限流 3 次）。"
+      "reason": "LXJ-667 已重烤 Shipping 并真启动复验（PACKAGE FRESH、VerifyPackage exit 0、截图非黑）；下次改 Source/Content/Config 后先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤再 VerifyPackage（关编辑器前先查 py Tools/editor_restart.py --status，60 分钟限流 3 次）。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-668 完成：玩家命中/闪避/暴击数据源取证写入 Docs/reports/LXJ-668-player-stats-source.md；CN2025 固定源没有 CharacterBaseStatus.bin / m_HeroInfo.Dex，主客户端缺失/加壳，参考仓库不带数据 → 玩家侧保持 0（LXJ-666 现状），未改任何代码/数据。下一步请 owner 选 A（默认挂起）/ B（原型近似初值）/ C（换 data_tables 或 verification）。编辑器收尾时保持运行（未关/未重启）；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 答复：按原作复刻（不做 A/B/C 选择）。下一步待 owner 提供原版 CharacterBaseStatus.bin / 原版服务端资源或存档（或官方客户端 1 级角色属性面板数值）后按原作公式接通玩家命中/闪避/暴击；不自行编数值。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }

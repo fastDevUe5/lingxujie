@@ -21527,8 +21527,6 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 
 ## 710. LXJ-668 完成：玩家命中/闪避/暴击输入的数据源取证（2026-12-29）
 
-## 710. LXJ-668 完成：玩家命中/闪避/暴击输入的数据源取证（2026-12-29）
-
 任务卡 `Docs/tasks/LXJ-668-player-stats-source.md`；报告 `Docs/reports/LXJ-668-player-stats-source.md`；work commit `1c7cf5f5`（建卡提交 `f1b7e3a5`）。**本块只取证：未改 `Source/Content/Config/Tools/Assets`、未重建关卡、未重烤 Shipping、未关编辑器。**
 
 - 问题（LXJ-666 报告 `Docs/reports/LXJ-666-combat-formula.md:44-47` 的空白）：玩家侧 `Accuracy/Avoid/CriticalRate/CriticalDamageRate/CriticalDamagePlus` 取参考初值 0（未接），后果是玩家 85% 命中、怪 15% 闪避、玩家不暴击、怪不暴击（`:58-60`）。
@@ -21566,3 +21564,18 @@ Get-ChildItem C:\Users\tk\Desktop\moxiang-study\client -Recurse -File | Where-Ob
 - B（需 owner 拍板，另开卡）：确定原型近似初值的可接受范围与出处标注方式（或先为 ItemList 44 列找 CN2025 消费路径证据）。
 - C：转 `data_tables`（ItemList 44 列 `not_interpreted` 需 CN2025 消费路径证据；35 张 blocked 不猜密钥）或 `verification`（LXJ-667 已做重烤+复验；下次改 Source/Content/Config 后先 `py Tools/check_package_freshness.py`，再按需关编辑器重烤+VerifyPackage）。
 - 编辑器保持运行（收尾时未关/未重启）；未发现需要新增 retro 教训（无新错误/返工）。
+
+## 711. LXJ-668 收尾：owner 定调按原作复刻；基础属性表在固定源与本机官方客户端均未找到（2026-12-29）
+
+- 接续：LXJ-668 取证完成（work commit 1c7cf5f5，报告 `Docs/reports/LXJ-668-player-stats-source.md`）。上一指针请 owner 选 A（默认保持玩家侧 0）/ B（原型近似初值）/ C（换题）；owner 答复（2026-12-29）：「我不是早就明确过先按原作复刻吗？」→ **方向定调：按原作复刻，不再拿 A/B/C 问 owner**。
+- 本节补查（只读，未改代码/数据）：
+  - 本机官方《新墨香》客户端 `C:\MoyoI\新墨香`：`Resource\` 71 个 `.bin`（含 AbilityBaseInfo_N、AbilityCalcInfo、characterExpPoint、ItemList 等），**无 `CharacterBaseStatus.bin`**；`Data\` 只有 `*.GNV/UII/UIQ/UIS`；递归按名搜 `*BaseStatus*` 0 命中；`C:\Users\tk\Desktop`、`C:\Users\tk\source`、`C:\Users\tk\Documents`、`C:\Users\tk\Downloads` 按名搜 `*BaseStatus*` 0 命中。
+  - 研究区 `extracted\` 为美术/模型提取（Pet/Titan/video-pcm 等），无服务端表；`Docs\capability-report.md` 仍记主客户端缺失/受 Themida/WinLicense 保护。
+  - 网页检索（web_search bing + advanced_search keenable）`CharacterBaseStatus.bin / MP_CHARACTER_CREATECHARACTER / 묵향 / 墨香 初始属性` → 无可用数据（死路）。
+- 原作依赖再确认（CP949→UTF-8 副本在 `Saved\scratch\ref_utf8\`，未入库）：
+  - `GameResourceManager.cpp:6333-6495 LoadCharBaseStatusInfo` 解析 `./System/Resource/CharacterBaseStatus.bin`（文本：Race 块 Human/Elf/Devil → Fighter(1)/Rogue(2)/Mage(3) → str/dex/vit/int/wis）；`GetBaseStatus :6497-6510` 查不到返回空 `PlayerStat`（全 0）。
+  - `CharacterCalcManager.cpp:596-780`：`CalcCharAccuracy`（`GetBaseStatus :608`、职业常数 1→14 / 2→18 / 3→11 / 4→15、总式 :638-639）、`CalcCharEvasion :645-691`、`CalcCharCriticalRate :693-750`（物暴 :720、法暴 :747）、`CalcCharCriticalDamage :753-780`；均用 `stat.mDexterity.mPlus`（基础敏捷）与 `pPlayer->GetDexterity()`（角色当前敏捷）。
+  - 服务端建号 `AgentDBMsgParser.cpp:154-199`：`GetBaseStatus((RaceType)byRace, byClass+1)` 的 `mX.mPlus` 写入 Str/Dex/Vit/Int/Wis；`Player.cpp:749/1106` 管 Dex；`Player.cpp:4234-4253` GetDexterity；客户端显示同式 `Hero.cpp:1224-1389`。
+- 结论：按原作复刻玩家命中/闪避/暴击，缺的唯一输入是**原版服务端 `CharacterBaseStatus.bin`（种族×职业基准五维）与角色 Dex（服务端存档）**；CN2025 固定源（散件 5031 / PAK 17752 / 表 110，75 解码+35 blocked）、参考源码仓库、本机官方客户端都没有这份数据。**不自行编数值**。
+- 下一步（待 owner 给原件后新开卡）：若 owner 提供原版 `System/Resource/CharacterBaseStatus.bin`（或原版服务端资源包/角色存档/官方客户端 1 级角色属性面板数值），按原作公式 + 数据表（UDataTable/数据注入）接通玩家 `Accuracy/Avoid/CriticalRate/CriticalDamageRate/CriticalDamagePlus` 并保留来源证据；当前玩家侧 0（LXJ-666 现状）不变。
+- 收尾门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。编辑器保持运行（未关未重启）。
