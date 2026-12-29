@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "original_client_recon: LXJ-674 in_progress - read-only .mod camera/camera_target sample discovery and H1-H3/H7 object-header/frame verification; expand H5 physique mesh coverage from 29 to >=50 (preregistered target >=60); no extraction, no payload unpacking, .anm NOT started; BLK-001 open/unfixed",
+  "status": "done",
+  "phase": "original_client_recon: LXJ-674 done - camera/camera_target exist (8 rows/8 instances each); 3 frozen v2 files verified H1-H3/H7; H5 sample coverage 63 physique meshes verified (H8, >=50/>=60); full-population H5 over 5,107 .mod (3,281 meshes / 1,137,164 strips) found 2 zero-weight strips in Character.pak#1074:costume_wing_15.mod -> hypothesis_only; BLK-002 open; BLK-001 open; no extraction, .anm NOT started",
   "last_completed": {
-    "id": "LXJ-673",
-    "file": "Docs/tasks/LXJ-673-mod-coverage-2.md",
-    "commit": "3696f749",
-    "summary": "只读加厚 .mod 的 version=1 与 physique>0 覆盖：全量 PAK 索引 17,752 条中的 5,107 个 .mod 重扫，可读 5,107/5,107、错误 0；version=1 2,680、version=2 2,427、physique>0 1,876（与研究区 4AD 总量逐项一致）。按预注册规则冻结 v1 12 个文件（11 新 + 1 回退复用 jansang.mod）、physique 15 个文件 / 28 个 physique mesh（联合 25 个文件，其中 16 个含 physique、共 29 个 physique mesh）。独立解析器（载荷仅内存）验证 H1–H6 全部 verified（H1 25/25、H2 25/25、H3 24/24 文件 / 1,172 mesh、H4 8/8 v1 含 physique 文件 / 4,531 骨记录、H5 16/16 文件 / 29 mesh / 17,443 strip / 18,043 骨记录、H6 18/18 文件 / 553 非 mesh 对象）；hypothesis_only 0、blocked 0。v1/v2 唯一实测差异为 H4 预注册的骨记录 stride 32 vs 44（44 读取会多 54,372 字节并越过帧尾）；材质块、对象 base 324、mesh header 48、mesh 尾块与 flag 判定未见版本差异（unexpected={}）。未提取、未写盘解包、未改研究区，READ_ONLY_PAYLOAD_FILES_WRITTEN=0；BLK-001 保持 open，未修。报告 Docs/recon/mod-format-coverage-2.md、blockers.md 已更新。",
-    "verified": "py Saved\\scratch\\lxj673_scan_select.py → exit 0；PAK_INDEX entries=17752 mods=5107 payload_bytes=274669124；SCAN readable=5107/5107 errors=0；VERSIONS version1=2680 version2=2427；PHYSIQUE_POSITIVE_MODS=1876；RESEARCH_CLAIMS_MATCH=True；SELECTED version1 files=12 fresh=11、physique files=15 physique_meshes=28、union_unique=25；READ_ONLY_PAYLOAD_FILES_WRITTEN=0。py Saved\\scratch\\lxj673_verify.py → exit 0；SAMPLES union=25 blocked=0；CATEGORY version1 与 physique H1–H6 全 verified；GLOBAL H1–H6 全 verified；READ_ONLY_PAYLOAD_FILES_WRITTEN=0。py Saved\\scratch\\lxj673_exercise_counts.py → H1 25/25、H2 25/25、H3 24/24、H4 8/8、H5 16/16、H6 18/18；physique_mesh_total=29。研究区 git status --short 为空；未改研究区/期望哈希。"
-  },
-  "next_task": {
     "id": "LXJ-674",
     "file": "Docs/tasks/LXJ-674-mod-camera-and-h5.md",
-    "objective": "只读查找 .mod 的 camera/camera_target 样本并验证对象头/帧边界（H1–H3 适用规则 + H7）；将 H5 physique mesh 覆盖从 29 扩到至少 50（目标累计 >=60），检查骨骼/权重规则长尾例外；不写盘解包、不进入 .anm。"
+    "commit": "e9b31e96",
+    "summary": "只读完成 .mod camera/camera_target 查找与 H1-H3/H7 验证：全量 5,107 个 .mod 中 camera 与 camera_target 各 8 行/8 实例；按预注册规则冻结 3 个文件（Map.pak#1935:login_bgall.mod、Character.pak#6667:w_face08.mod、NPC.pak#295:n002.mod，均 version=2），H1/H2/H3/H7 全部 verified、frame_issues=0；camera 类别 H4 not_exercised。H5 覆盖从 29 扩到 63 个 physique mesh（新增 14 文件/32 mesh；31 文件含 physique；union 42 文件），达到 >=50 且预注册 >=60，H8 verified，63 mesh 样本级 H5 全通过。额外全量扫描全部 5,107 个 .mod：5,107/5,107 可读、parse_errors=0；1,876 文件含 physique、3,281 physique mesh、1,137,164 strip、1,052,323 bone；empty/vertex_bind/weight_range/binding_failure 全 0，但 weight_sum_issues=2（1 文件）：Character.pak#1074:costume_wing_15.mod（v2，28 对象，2 材质）Costume_Wing_15（ordinal 27/index 0）的 vertex 1313（first_bone 1942）与 2582（first_bone 3639）均为 bone_count=2、p_bone=[22,15]、weights=[0.0,0.0]、sum=0.0；全量规则判 hypothesis_only，未改阈值，登记 BLK-002（open）；BLK-001 未变。只读 READ_ONLY_PAYLOAD_FILES_WRITTEN=0，研究区 git status 干净。",
+    "verified": "py Saved\\scratch\\lxj674_scan_select.py -> exit 0; FULL_SCAN entries=17752 mods=5107 payload_bytes=274669124 readable=5107/5107 errors=0; CAMERA_ROWS: 8 CAMERA_INSTANCES: 8; CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8; H5_TARGET old=29 new_files=14 new_physique_meshes=32 cumulative=61 target=60; UNION files=42 UNION_PHYSIQUE_MESHES=63; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0. py Saved\\scratch\\lxj674_verify.py -> exit 0; SAMPLES union=42 blocked=0; CATEGORY camera/camera_target H1/H2/H3/H5/H6/H7 verified H4 not_exercised; H7 camera_objects=3 camera_target_objects=3 tail_bytes_expected=4 frame_issues=0; H8 cumulative=63 minimum=50 target_met=True verdict=verified; GLOBAL H1-H7 verified; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0. py Saved\\scratch\\lxj674_h5_full.py -> exit 0; H5_FULL mods=5107 readable=5107 parse_errors=0 files_with_physique=1876 physique_meshes=3281 physique_vertices=1137164 physique_bones=1052323; H5_FULL_CHECKS strips_nonempty=1137164 strips_empty=0 vertex_bind_issues=0 weight_range_issues=0 weight_sum_issues=2 binding_refs=1052323 binding_failures=0 failures_total=1; EXPECTED_MATCH: True; VERDICT: hypothesis_only; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0. py Saved\\scratch\\lxj674_weight_diag.py -> exit 0; WEIGHT_SUM_FAILURES: 2; objects Costume_Wing_15 weights [0.0,0.0] sum 0.0 delta -1.0 vertices 1313/2582; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0. 研究区 git -C C:\\Users\\tk\\Desktop\\moxiang-study status --short 为空；未改研究区/期望哈希/阈值。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读后续（需 owner 另开卡）：LXJ-673 已把 .mod 的 v1 覆盖到 12 个样本、physique>0 覆盖到 15 个文件 / 28 个 physique mesh，H1–H6 verified 且唯一版本差异为 H4 骨 stride 32 vs 44；未覆盖的只读路径仍包括 .anm 采样、全量 .mod H5 权重/绑定、plane（全量 0 样本）。BLK-001（replica-manifest 期望值/EOL 口径）待 owner 决定；不提取、不写盘解包、不自动进入 .anm。依据 Docs/recon/mod-format-coverage-2.md 与 Docs/blockers.md。"
+      "reason": "只读后续（需 owner 另开卡）：LXJ-674 已确认 camera/camera_target 存在并验证 3 个 v2 文件的 H1-H3/H7，H5 样本覆盖 63 mesh verified；全量 H5 发现 BLK-002（Character.pak#1074:costume_wing_15.mod 2 条 weights=[0.0,0.0] 零权重 strip，hypothesis_only，需要外部输入反汇编/运行时确认是否合法未绑定顶点）。其余盲区：.anm 未开始、plane 全量 0 样本、camera 类别无 v1 样本。BLK-001（manifest 期望值/EOL 口径）待 owner 决定；不提取、不写盘解包、不自动进入 .anm。依据 Docs/recon/mod-camera-h5-coverage.md 与 Docs/blockers.md。"
     },
     {
       "scope": "gameplay_integration",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study（4AF 称已找回 15042016 AES 密钥并解码 CMHFile，本工程尚未独立验证；BLK-001 待 owner 决定是否更新期望哈希或统一换行口径）。LXJ-673 已完成 .mod v1/physique 加厚只读覆盖；不自动进入 .anm 或提取。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study。LXJ-674 已完成 .mod camera/camera_target 只读验证与 H5 覆盖加厚，但全量 H5 有 2 条零权重 strip（BLK-002 open，未改阈值）；BLK-001 open；不自动进入 .anm 或提取。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }

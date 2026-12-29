@@ -21836,3 +21836,63 @@ py Saved\scratch\lxj673_exercise_counts.py
 **覆盖与边界**：H5 权重/绑定只在 29 个 physique mesh（16 个文件）上验证，不是全量 3,281 个 physique mesh 的逐条验证；`physique_alloc`、骨变换、材质字段与渲染语义未验证。本卡联合样本的非 mesh 对象只有 bone/light，**没有 camera/camera_target**（其 4/4 尾长只有历史 LXJ-672 样本覆盖）；v1 的 camera/camera_target 与 bone-only 层没有新候选。plane 分支在全量 27,630 个 mesh 中仍为 0 样本，未猜测其布局。`Docs/blockers.md` 已追加 LXJ-673：**BLK-001 仍 open（未修）**，本卡无新阻塞；plane 无样本、camera/camera_target 未出现、H5 样本层是覆盖缺口，不是 `blocked`。
 
 **下一步**：本卡到此停止，**不进入 `.anm`、未提取/未写盘解包、不修 BLK-001**。可选后续（需另开卡）：对 `.anm` 做只读采样；或对全量 `.mod` 做逐条 H5 权重/绑定复核；BLK-001 仍待 owner 决定期望哈希/EOL 口径。`Docs/recon/mod-format-coverage-2.md` 与 `Docs/NEXT-SESSION.md` 第 717 节为本卡完整证据。
+
+## 718. LXJ-674 完成：camera/camera_target H1–H3/H7 verified；H5 样本 63 mesh verified，全量 2 条零权重 strip → hypothesis_only
+
+完成：LXJ-674（只读）`.mod` camera/camera_target 样本与 H1–H3/H7 验证，H5 physique 覆盖从 29 扩到 63 个 mesh；额外全量 H5 扫描发现 2 条零权重 strips。
+
+### 结果
+
+- **camera / camera_target 都存在**：全量 5,107 个 `.mod` 中，camera 8 行/8 实例，camera_target 8 行/8 实例（`RESEARCH_CLAIMS_MATCH: True`）。预注册冻结 3 个文件（两类是同一组 3 个文件，均 version=2）：`Map.pak#1935:login_bgall.mod`（4,724B，camera 1 / target 1 / mesh 2）、`Character.pak#6667:w_face08.mod`（7,864B，camera 1 / target 1 / mesh 1）、`NPC.pak#295:n002.mod`（174,357B，camera 1 / target 1 / mesh 2 / bone 42；2 个 physique mesh）。
+- 这 3 个文件的 **H1/H2/H3/H7 全部 `verified`**；`H7: camera_objects=3 camera_target_objects=3 tail_bytes_expected=4 frame_issues=0`。camera/camera_target 类别 H4 = `not_exercised`（3 个都是 v2）；H5 由 n002 的 2 个 physique mesh exercise。
+- **H5 样本覆盖达到目标**：LXJ-673 的 29 个 physique mesh → 新增 14 个文件 / 32 个 physique mesh；H5 累计 61 个（31 文件，目标 ≥60、下限 ≥50）；联合样本 42 个文件共 **63 个 physique mesh**。`H8: prior=29 new_h5_files=14 new_h5_physique_meshes=32 cumulative_physique_meshes=63 minimum=50 target_met=True verdict=verified`；63 个 mesh 上 H5 全部 verified（`GLOBAL` H1–H7 verified、`blocked=0`）。
+- **全量 H5 发现长尾例外**：5,107/5,107 可读、parse_errors=0；1,876 个含 physique 文件、3,281 个 physique mesh、1,137,164 条 strip、1,052,323 条 bone 记录；empty_strip/vertex_bind/weight_range/binding_failure 全 0，但 `weight_sum_issues=2`（1 个文件）。`Character.pak#1074:costume_wing_15.mod`（v2，28 对象，2 材质）的 mesh `Costume_Wing_15`（ordinal 27、index 0）有两条 `bone_count=2` 的 strip：
+  - `vertex_index=1313`，`first_bone=1942`，`p_bone=[22,15]`，`weights=[0.0,0.0]`，`sum=0.0`；
+  - `vertex_index=2582`，`first_bone=3639`，`p_bone=[22,15]`，`weights=[0.0,0.0]`，`sum=0.0`。
+  其余 2,963 条 strip 在该文件内均在 1±0.001；全量判定 **`hypothesis_only`**。未放宽/删除阈值，真实例外登记为 **BLK-002（open）**；BLK-001 未变、仍 open。
+- 判定汇总：camera/camera_target 的 H1–H3/H7 = `verified`；H5 冻结样本级 63 mesh = `verified`；H8 = `verified`；H5 全量“无长尾例外”= `hypothesis_only`；`blocked` 判定 0。
+- 只读证据：`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`（全部脚本）；只写 `Saved/scratch/lxj674_*.json` 元数据；研究区 `git status --short` 为空；未改 `Source/`、`Content/`、`Config/`、`Tools/`、`Assets/`；未提取、未解包、未运行游戏/编辑器、未进入 `.anm`。
+
+### 复现命令与关键输出
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Saved\scratch\lxj674_scan_select.py
+py Saved\scratch\lxj674_verify.py
+py Saved\scratch\lxj674_h5_full.py
+py Saved\scratch\lxj674_weight_diag.py
+git -C C:\Users\tk\Desktop\moxiang-study status --short
+```
+
+```text
+FULL_SCAN: entries=17752 mods=5107 payload_bytes=274669124 readable=5107/5107 errors=0
+CAMERA_ROWS: 8 CAMERA_INSTANCES: 8
+CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8
+H5_TARGET: old_physique_meshes=29 new_files=14 new_physique_meshes=32 h5_cumulative_physique_meshes=61 target=60
+UNION: files=42 UNION_PHYSIQUE_MESHES=63
+READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+SAMPLES: union=42 blocked=0
+CATEGORY camera: H1=verified H2=verified H3=verified H4=not_exercised H5=verified H6=verified H7=verified samples=3 physique_meshes=2 meshes=5 camera=3 camera_target=3 blocked=0
+CATEGORY camera_target: H1=verified H2=verified H3=verified H4=not_exercised H5=verified H6=verified H7=verified samples=3 physique_meshes=2 meshes=5 camera=3 camera_target=3 blocked=0
+H7: camera_objects=3 camera_target_objects=3 tail_bytes_expected=4 frame_issues=0
+H8: prior=29 new_h5_files=14 new_h5_physique_meshes=32 cumulative_physique_meshes=63 minimum=50 target_met=True verdict=verified
+GLOBAL: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified H7=verified samples=42 blocked=0
+H5_FULL: mods=5107 readable=5107 parse_errors=0 files_with_physique=1876 physique_meshes=3281 physique_vertices=1137164 physique_bones=1052323
+H5_FULL_CHECKS: strips_nonempty=1137164 strips_empty=0 vertex_bind_issues=0 weight_range_issues=0 weight_sum_issues=2 binding_refs=1052323 binding_failures=0 failures_total=1
+EXPECTED_MATCH: True
+VERDICT: hypothesis_only
+WEIGHT_SUM_FAILURES: 2
+```
+
+### 文件与证据
+
+- 报告：`Docs/recon/mod-camera-h5-coverage.md`（含全部样本表、全量 H5 表、例外顶点详情、复现命令与盲区）。
+- 阻塞登记：`Docs/blockers.md` 新增 **BLK-002**（BLK-001 未变）；需要外部输入确认 `weights=[0.0,0.0]` 的两条是否合法未绑定顶点（反汇编 `SS3D+ForMuk.dll` 加载/蒙皮路径或运行时观察）。
+- 脚本：`Saved/scratch/lxj674_scan_select.py`、`lxj674_verify.py`、`lxj674_h5_full.py`、`lxj674_weight_diag.py`；元数据 JSON 同名 `Saved/scratch/lxj674_*.json`。
+- 提交：工作提交 `e9b31e96`（报告 + blockers + 卡）、卡结果提交 `99a1c77c`；任务卡 `Docs/tasks/LXJ-674-mod-camera-and-h5.md` 已 `done`。
+
+### 下一步
+
+- 不自动进入 `.anm` 或提取；等待 owner 下一张卡。
+- open blockers：BLK-001（replica-manifest 哈希期望口径）、BLK-002（H5 全量零权重例外）。
+- 若继续只读研究，优先由 owner 决定 BLK-002 是否需要外部手段；`.mod` 的其他已知盲区：camera/camera_target 仅 3 个 v2 样本做 H1–H3/H7；plane 全量 0 样本（LXJ-672）；`version=1` camera/target 无样本；全量 H5 只验证数值不变量，不解释运行时语义。
