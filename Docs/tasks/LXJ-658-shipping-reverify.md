@@ -1,6 +1,6 @@
 # 任务卡：LXJ-658（verification）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`data_tables`；基线提交：`7dc9153d`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -61,5 +61,6 @@ powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shippin
 
 ## 结果（≤5 行）
 
-- 提交：<short>；验收：<PASS 行>；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 <N> 节 / `Docs/reports/LXJ-658-shipping-reverify.md`
+- 提交：工作提交（见 `git log -1`）；验收：`check_package_freshness.py` → `PACKAGE FRESH ... (by 28.7 min)` / `INTEGRITY ... (ok)`、`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` exit 0 / screenshot True / alive_after_sequence=True / exit code 0、cook 2167 包成功无错误行、`preflight.py` ready。
+- 偏差与风险：`VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不落日志），"日志无 hard error"未用打包客户端运行日志验证，以 cook 日志 + 退出码/存活代替；截图停在服务器列表。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 700 节 / `Docs/reports/LXJ-658-shipping-reverify.md`
