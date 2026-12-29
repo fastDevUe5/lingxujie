@@ -2,15 +2,19 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "original_client_recon: read-only engine/packaging/structure recon of the fixed-source client (4DyuchiGX SS3D engine, custom SS3D PAK v1, 7 paks / 17752 entries, 5031 loose files). Report at Docs/recon/engine-report.md; extraction NOT started. Next candidates: research_recon (read-only static recon), gameplay_integration (player Accuracy/Avoid/Crit still blocked upstream), data_tables (ItemList 44 cols not_interpreted, 35 blocked tables), verification (re-cook Shipping after Source/Content/Config changes).",
+  "status": "in_progress",
+  "phase": "pak index validation: read-only full re-walk of all 7 SS3D PAK containers + entry-level sampling of 3 representative PAKs (Character/Map/Effect), no extraction/decompression to disk. Report at Docs/recon/pak-index-validation.md; extraction NOT started.",
   "last_completed": {
     "id": "RECON-ENGINE",
     "commit": "c52f56bf",
     "summary": "只读侦察原作客户端：引擎为 4DyuchiGX（SS3D*ForMuk.dll，PE 原名 4DyuchiGX*.dll），非 UE/Unity；打包为自定义 SS3D PAK v1（7 pak 头部声明 7102/1729/4381/3235/422/619/264 = 17752 条，与研究区清单一致），容器层无加密标志、首载荷为明文 TIFF/DDS/文本 CHX/ANM；根目录 36 文件 + 8 目录，总 5031 松散文件（无 Binaries/Content/*_Data）。报告 Docs/recon/engine-report.md + 清单 Docs/recon/client-files.tsv；未运行/未解包/未解密/未改研究区 client，未改 Source/Content/Config/Tools/Assets。",
     "verified": "py Saved/scratch/recon_inventory.py → files=5031 total_bytes=2523792160；py Saved/scratch/recon_pak_header.py → 7 个 pak header_version=1、声明条数 7102/1729/4381/3235/422/619/264、保留字节全 0、首记录名明文、首载荷明文；全目录标志文件检索 0 命中（UnityPlayer.dll/Assembly-CSharp.dll/GameAssembly.dll/global-metadata.dat/*.uasset/*.umap/*.assets/*.resS/*.bfs/*.rgn）；PE VersionInfo 显示 4DyuchiGX（Eya Interactive/esofnet）；门禁 audit_data matches FIXED_PAYLOAD_17 / harvest up to date / retro OK / audit_tooling clean。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-669",
+    "file": "Docs/tasks/LXJ-669-pak-index-validation.md",
+    "objective": "对 7 个原作 PAK 做容器索引全量只读校验（声明条数==实际记录、边界/偏移/EOF、文件名明文可解码），选 Character/Map/Effect 各 12 条做条目级只读抽样并判定首载荷魔数；产出 Docs/recon/pak-index-validation.md，不提取/不解压/不运行。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
