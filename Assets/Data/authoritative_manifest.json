@@ -1894,7 +1894,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649), titan break list rows (LXJ-649), plus item effect rows (LXJ-650), avatar item exception rows (LXJ-650) and smonster list rows (LXJ-650), char make select option rows (LXJ-651) and skin select item list rows (LXJ-651) and user command list rows (LXJ-652)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -3320,5 +3320,38 @@
   "rows": 411,
   "schema": "Assets/Data/unique_item_option_list_schema.json",
   "schema_sha256": "5e75b7be3adde1ec5cb36156c32532b7f333e9d2cdfd237f846f4490248bff2d"
+ },
+ "user_command_list": {
+  "asset_path": "/Game/Data/DT_UserCommandList",
+  "columns": [
+   "Name",
+   "ActionNumber",
+   "UserAction"
+  ],
+  "csv": "Assets/Data/UserCommandList.csv",
+  "csv_sha256": "9cebc55546015664b71b8e22fb3ab0bec3a24d4fb4321d789b327c79c55e7f44",
+  "note": "UserCommandList.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record (62 B -> 34 B, strict GBK): 3 CRLF lines without a trailing CRLF (2 CRLF), 2 tab-separated tokens per line (ActionNumber, UserAction). Row name = decimal ActionNumber (1..3). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 2,
+   "decoded_bytes": 34,
+   "decoded_sha256": "359f22910cb5bdc3eef0ab11ab7391f7d8afe9d001982a11e9b19f243fa8b087",
+   "encoding": "gbk",
+   "field_separator": "<TAB>",
+   "gbk_reencode_identical": true,
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "source": "Resource/Client/UserCommandList.bin",
+   "source_bytes": 62,
+   "source_columns": 2,
+   "source_lines": 3,
+   "source_sha256": "7274f3348a203cb22196bbe25920693d5d204af7a27358f6b228a59160309eae",
+   "trailing_blank_line": false,
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 3,
+  "schema": "Assets/Data/user_command_list_schema.json",
+  "schema_sha256": "da90502d7fc1ca6af061e9aa9d4c5c1f983f0ed0289a193f420322599bf98a60"
  }
 }

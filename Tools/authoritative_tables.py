@@ -2797,6 +2797,72 @@ SKIN_SELECT_ITEM_LIST_XREF_NOTE = (
 SKIN_SELECT_ITEM_LIST_XREF_HITS = 0
 
 
+USER_COMMAND_LIST_SOURCE = "Resource/Client/UserCommandList.bin"
+USER_COMMAND_LIST_TABLE_NAME = "DT_UserCommandList"
+USER_COMMAND_LIST_TABLE_PATH = "%s/%s" % (
+    TABLE_DIR, USER_COMMAND_LIST_TABLE_NAME)
+USER_COMMAND_LIST_CSV = os.path.join(DATA_DIR, "UserCommandList.csv")
+USER_COMMAND_LIST_SCHEMA_PATH = os.path.join(
+    DATA_DIR, "user_command_list_schema.json")
+USER_COMMAND_LIST_ENCODING = "gbk"
+USER_COMMAND_LIST_MODE = "aes-256-ecb-zero-key"
+USER_COMMAND_LIST_VERSION_BASE = 20150413
+USER_COMMAND_LIST_ROWS = 3
+USER_COMMAND_LIST_SOURCE_LINES = 3
+USER_COMMAND_LIST_CRLF_COUNT = 2
+USER_COMMAND_LIST_SOURCE_BYTES = 62
+USER_COMMAND_LIST_DECODED_BYTES = 34
+USER_COMMAND_LIST_SOURCE_SHA256 = (
+    "7274f3348a203cb22196bbe25920693d5d204af7a27358f6b228a59160309eae")
+USER_COMMAND_LIST_DECODED_SHA256 = (
+    "359f22910cb5bdc3eef0ab11ab7391f7d8afe9d001982a11e9b19f243fa8b087")
+USER_COMMAND_LIST_CSV_COLUMNS = ("Name", "ActionNumber", "UserAction")
+USER_COMMAND_LIST_ANCHORS = (
+    (1, "\u95e8\u6d3e\u72e9\u730e"),
+    (2, "\u95e8\u6d3e\u8d44\u6599"),
+    (3, "\u961f\u4f0d\u8d44\u6599"),
+)
+USER_COMMAND_LIST_FIELDS = (
+    ("ActionNumber", "source column 0 literal action number", "measured",
+     "canonical decimals 1..3; row name = decimal ActionNumber; the decompiled reader "
+     "(GameResourceManager.cpp:996) reads it as file.GetInt() but does not store it"),
+    ("UserAction", "source column 1 literal action label text", "measured",
+     "three simplified-Chinese labels; decoded as strict GBK"),
+)
+USER_COMMAND_LIST_NOT_INTERPRETED = (
+    "the decompiled client loader (Saved/scratch/original_render_audit/"
+    "GameResourceManager.cpp:975-1002 LoadUserCommendList) reads Resource/Client/"
+    "UserCommandList.bin via CMHFile GetInt + GetString per row and stores only the "
+    "string in m_UserCommendList; the ActionNumber value is read but not used",
+    "no caller of LoadUserCommendList or reader of m_UserCommendList was found in the "
+    "decompiled audit copies; the runtime meaning of the three UserAction labels is NOT "
+    "interpreted",
+    "the decoding is GBK: the same bytes decode strictly as CP949 too, but that yields "
+    "Hangul mojibake; GBK yields readable simplified-Chinese labels (the CN client "
+    "tables are GBK)",
+    "no prototype gameplay reads this DataTable",
+)
+USER_COMMAND_LIST_CONSUMER_EVIDENCE = (
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:975-1002 "
+    "LoadUserCommendList opens ./Resource/Client/UserCommandList.bin and reads "
+    "row = (file.GetInt(), file.GetString()), pushing only the string into "
+    "m_UserCommendList",
+    "Saved/scratch/original_render_audit/GameResourceManager.cp949.cpp:975-1002 same "
+    "LoadUserCommendList body",
+)
+USER_COMMAND_LIST_NOTE = (
+    "UserCommandList.bin is a CMHFile version_base 20150413 aes-256-ecb-zero-key record "
+    "(62 B -> 34 B, strict GBK): 3 CRLF lines without a trailing CRLF (2 CRLF), 2 "
+    "tab-separated tokens per line (ActionNumber, UserAction). Row name = decimal "
+    "ActionNumber (1..3). The column meaning is NOT interpreted and the table is not "
+    "consumed by gameplay.")
+USER_COMMAND_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B) for "
+    "UserCommandList/UserCommend/LoadUserCommend returned 0 hits; the loader evidence is "
+    "Saved/scratch/original_render_audit/GameResourceManager.cpp:975-1002")
+USER_COMMAND_LIST_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -9212,6 +9278,112 @@ def load_skin_select_item_list(items):
     return rows, provenance, stats
 
 
+def load_user_command_list():
+    """Decode Resource/Client/UserCommandList.bin (simple, strict GBK). (LXJ-652)
+
+    3 CRLF lines without a trailing CRLF, 2 tab-separated tokens per line:
+    (ActionNumber, UserAction). Returns rows, provenance, stats.
+    """
+    source = USER_COMMAND_LIST_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != USER_COMMAND_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), USER_COMMAND_LIST_MODE))
+    if record.get("version_base") != USER_COMMAND_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"),
+                            USER_COMMAND_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != USER_COMMAND_LIST_SOURCE_BYTES or \
+            len(payload) != USER_COMMAND_LIST_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload),
+                            USER_COMMAND_LIST_SOURCE_BYTES,
+                            USER_COMMAND_LIST_DECODED_BYTES))
+    if sha256_bytes(data) != USER_COMMAND_LIST_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data),
+                            USER_COMMAND_LIST_SOURCE_SHA256))
+    if sha256_bytes(payload) != USER_COMMAND_LIST_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload),
+                            USER_COMMAND_LIST_DECODED_SHA256))
+    try:
+        text = payload.decode(USER_COMMAND_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (source, USER_COMMAND_LIST_ENCODING, exc))
+    if text.encode(USER_COMMAND_LIST_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, USER_COMMAND_LIST_ENCODING))
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % source)
+    if text.count("\r\n") != USER_COMMAND_LIST_CRLF_COUNT or \
+            text.count("\n") != USER_COMMAND_LIST_CRLF_COUNT or \
+            text.count("\r") != USER_COMMAND_LIST_CRLF_COUNT:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, USER_COMMAND_LIST_CRLF_COUNT))
+    lines = text.split("\r\n")
+    if len(lines) != USER_COMMAND_LIST_SOURCE_LINES:
+        raise TableError("%s: unexpected line count (%d)" % (source, len(lines)))
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 2:
+            raise TableError("%s: data line %d has %d tab tokens, want 2"
+                             % (source, line_index + 1, len(parts)))
+        action_token, user_action = parts
+        if not _is_plain_integer_literal(action_token) or \
+                str(int(action_token)) != action_token:
+            raise TableError("%s: data line %d ActionNumber %r is not a canonical decimal "
+                             "integer" % (source, line_index + 1, action_token))
+        if int(action_token) != line_index + 1:
+            raise TableError("%s: data line %d ActionNumber %s is not %d"
+                             % (source, line_index + 1, action_token, line_index + 1))
+        if user_action == "" or user_action != user_action.strip():
+            raise TableError("%s: data line %d has an invalid user action: %r"
+                             % (source, line_index + 1, user_action))
+        rows.append((int(action_token), user_action))
+    if len(rows) != USER_COMMAND_LIST_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows), USER_COMMAND_LIST_ROWS))
+    if tuple(rows) != USER_COMMAND_LIST_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), USER_COMMAND_LIST_ANCHORS))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": USER_COMMAND_LIST_ENCODING,
+        "source_lines": USER_COMMAND_LIST_SOURCE_LINES,
+        "source_columns": 2,
+        "line_ending": "CRLF",
+        "crlf_count": USER_COMMAND_LIST_CRLF_COUNT,
+        "trailing_newline": False,
+        "trailing_blank_line": False,
+        "gbk_reencode_identical": True,
+        "field_separator": "<TAB>",
+        "header_lines": 0,
+    }
+    stats = {
+        "action_min": rows[0][0],
+        "action_max": rows[-1][0],
+        "action_ascending": all(rows[i][0] < rows[i + 1][0]
+                                for i in range(len(rows) - 1)),
+        "user_action_distinct": len(set(row[1] for row in rows)),
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -14088,6 +14260,75 @@ def render_skin_select_item_list_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_user_command_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(USER_COMMAND_LIST_CSV_COLUMNS)
+    for action_number, user_action in entries:
+        # Column 0 is the row name (decimal ActionNumber):
+        # LXJUserCommandLists::FindByActionNumber looks rows up as
+        # FName(str(ActionNumber)).
+        writer.writerow([str(action_number), str(action_number), user_action])
+    return stream.getvalue()
+
+
+def render_user_command_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in USER_COMMAND_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_action = dict((row[0], row) for row in entries)
+    anchor_rows = {}
+    for action_number, _ in USER_COMMAND_LIST_ANCHORS:
+        row = by_action[action_number]
+        anchor_rows[str(action_number)] = {
+            "row": str(action_number), "Name": str(action_number),
+            "ActionNumber": row[0], "UserAction": row[1]}
+    schema = {
+        "schema_version": 1,
+        "scope": "user command list rows from the fixed CN2025 client (LXJ-652)",
+        "asset_path": USER_COMMAND_LIST_TABLE_PATH,
+        "csv": "Assets/Data/UserCommandList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(USER_COMMAND_LIST_CSV_COLUMNS),
+        "row_name": "decimal ActionNumber (1..3)",
+        "source_columns": 2,
+        "source_lines": USER_COMMAND_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": USER_COMMAND_LIST_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": USER_COMMAND_LIST_ENCODING,
+            "header_lines": 0,
+            "cp949_also_strict_decode": True,
+            "cp949_decode_note": "CP949 decodes these bytes strictly but yields Hangul "
+                                 "mojibake; GBK yields the readable simplified-Chinese "
+                                 "labels",
+        },
+        "rows": len(entries),
+        "columns": len(USER_COMMAND_LIST_CSV_COLUMNS),
+        "action_number_min": stats["action_min"],
+        "action_number_max": stats["action_max"],
+        "action_number_ascending": stats["action_ascending"],
+        "user_action_distinct": stats["user_action_distinct"],
+        "anchor_row_names": [str(action) for action, _ in USER_COMMAND_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(USER_COMMAND_LIST_CONSUMER_EVIDENCE),
+        "note": USER_COMMAND_LIST_NOTE,
+        "cross_reference": {
+            "note": USER_COMMAND_LIST_XREF_NOTE,
+            "hits": USER_COMMAND_LIST_XREF_HITS,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(USER_COMMAND_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -15211,7 +15452,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     char_make_select_option_schema_text, skin_select_item_lists,
                     skin_select_item_list_provenance,
                     skin_select_item_list_csv_text,
-                    skin_select_item_list_schema_text):
+                    skin_select_item_list_schema_text, user_command_lists,
+                    user_command_list_provenance, user_command_list_csv_text,
+                    user_command_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -15238,7 +15481,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "titan break list rows (LXJ-649), plus item effect rows (LXJ-650), "
                   "avatar item exception rows (LXJ-650) and smonster list rows "
                   "(LXJ-650), char make select option rows (LXJ-651) and skin "
-                  "select item list rows (LXJ-651)"),
+                  "select item list rows (LXJ-651) and user command list rows "
+                  "(LXJ-652)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -16218,6 +16462,18 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": SKIN_SELECT_ITEM_LIST_NOTE,
             "provenance": skin_select_item_list_provenance,
         },
+        "user_command_list": {
+            "asset_path": USER_COMMAND_LIST_TABLE_PATH,
+            "csv": "Assets/Data/UserCommandList.csv",
+            "csv_sha256": sha256_bytes(user_command_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/user_command_list_schema.json",
+            "schema_sha256": sha256_bytes(
+                user_command_list_schema_text.encode("utf-8")),
+            "columns": list(USER_COMMAND_LIST_CSV_COLUMNS),
+            "rows": len(user_command_lists),
+            "note": USER_COMMAND_LIST_NOTE,
+            "provenance": user_command_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -16508,6 +16764,12 @@ def build_outputs():
     skin_select_item_list_schema_text = render_skin_select_item_list_schema(
         skin_select_item_lists, skin_select_item_list_provenance,
         skin_select_item_list_csv_text, skin_select_item_list_stats)
+    user_command_lists, user_command_list_provenance, user_command_list_stats = \
+        load_user_command_list()
+    user_command_list_csv_text = render_user_command_list_csv(user_command_lists)
+    user_command_list_schema_text = render_user_command_list_schema(
+        user_command_lists, user_command_list_provenance,
+        user_command_list_csv_text, user_command_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -16599,7 +16861,10 @@ def build_outputs():
                                skin_select_item_lists,
                                skin_select_item_list_provenance,
                                skin_select_item_list_csv_text,
-                               skin_select_item_list_schema_text)
+                               skin_select_item_list_schema_text,
+                               user_command_lists, user_command_list_provenance,
+                               user_command_list_csv_text,
+                               user_command_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -16713,6 +16978,8 @@ def build_outputs():
         CHAR_MAKE_SELECT_OPTION_SCHEMA_PATH: char_make_select_option_schema_text,
         SKIN_SELECT_ITEM_LIST_CSV: skin_select_item_list_csv_text,
         SKIN_SELECT_ITEM_LIST_SCHEMA_PATH: skin_select_item_list_schema_text,
+        USER_COMMAND_LIST_CSV: user_command_list_csv_text,
+        USER_COMMAND_LIST_SCHEMA_PATH: user_command_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16726,7 +16993,8 @@ def build_outputs():
             flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
             char_make_lists, physique_hair_list, chx_lists, titan_break_list,
             plus_item_effects, avatar_item_exceptions, smonster_lists,
-            char_make_select_options, skin_select_item_lists, manifest)
+            char_make_select_options, skin_select_item_lists, user_command_lists,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16741,7 +17009,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                 physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
                 avatar_item_exceptions, smonster_lists,
-                char_make_select_options, skin_select_item_lists):
+                char_make_select_options, skin_select_item_lists, user_command_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -16761,7 +17029,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " item_chx_list_rows=%d npc_chx_list_rows=%d titan_break_list_rows=%d"
             " plus_item_effect_rows=%d avatar_item_exception_rows=%d "
             "smonster_list_rows=%d char_make_select_option_rows=%d "
-            "skin_select_item_list_rows=%d"
+            "skin_select_item_list_rows=%d user_command_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -16779,7 +17047,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(physique_hair_list), len(chx_lists["item_chx_list"]["rows"]),
                len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list),
                len(plus_item_effects), len(avatar_item_exceptions), len(smonster_lists),
-               len(char_make_select_options), len(skin_select_item_lists)))
+               len(char_make_select_options), len(skin_select_item_lists),
+               len(user_command_lists)))
 
 
 def write_outputs(outputs):
@@ -16803,7 +17072,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                   physique_hair_list, chx_lists, titan_break_list, plus_item_effects,
                   avatar_item_exceptions, smonster_lists,
-                  char_make_select_options, skin_select_item_lists):
+                  char_make_select_options, skin_select_item_lists, user_command_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -17302,6 +17571,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         len(smonster_lists), len(smonster_lists) - 1, SMONSTER_LIST_DECLARED_COUNT))
     log("CharMake_SelectOption : %d rows" % len(char_make_select_options))
     log("SkinSelectItemList : %d rows" % len(skin_select_item_lists))
+    log("UserCommandList : %d rows" % len(user_command_lists))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -17314,7 +17584,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                     physique_hair_list, chx_lists, titan_break_list,
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
-                    char_make_select_options, skin_select_item_lists))
+                    char_make_select_options, skin_select_item_lists,
+                    user_command_lists))
     return 0
 
 
@@ -18527,6 +18798,31 @@ def import_skin_select_item_list_table():
     return 0
 
 
+def import_user_command_list_table():
+    struct = unreal.LXJUserCommandListRow.static_struct()
+    row_names, error = _fill_table(USER_COMMAND_LIST_TABLE_NAME,
+                                   USER_COMMAND_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != USER_COMMAND_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (USER_COMMAND_LIST_TABLE_PATH, len(row_names), USER_COMMAND_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for action_number, _ in USER_COMMAND_LIST_ANCHORS:
+        if str(action_number) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (USER_COMMAND_LIST_TABLE_PATH, action_number))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (USER_COMMAND_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -18540,7 +18836,7 @@ def main(argv):
      item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
      mod_list_t, char_make_lists, physique_hair_list, chx_lists, titan_break_list,
      plus_item_effects, avatar_item_exceptions, smonster_lists,
-     char_make_select_options, skin_select_item_lists,
+     char_make_select_options, skin_select_item_lists, user_command_lists,
      _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
@@ -18558,7 +18854,8 @@ def main(argv):
                              char_make_lists, physique_hair_list, chx_lists,
                              titan_break_list, plus_item_effects,
                              avatar_item_exceptions, smonster_lists,
-                             char_make_select_options, skin_select_item_lists)
+                             char_make_select_options, skin_select_item_lists,
+                             user_command_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -18573,7 +18870,8 @@ def main(argv):
                     mod_list_m, mod_list_w, mod_list_t, char_make_lists,
                     physique_hair_list, chx_lists, titan_break_list,
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
-                    char_make_select_options, skin_select_item_lists))
+                    char_make_select_options, skin_select_item_lists,
+                    user_command_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -18604,7 +18902,8 @@ def main(argv):
                  TITAN_BREAK_LIST_TABLE_PATH, PLUS_ITEM_EFFECT_TABLE_PATH,
                  AVATAR_ITEM_EXCEPTION_TABLE_PATH, SMONSTER_LIST_TABLE_PATH,
                  CHAR_MAKE_SELECT_OPTION_TABLE_PATH,
-                 SKIN_SELECT_ITEM_LIST_TABLE_PATH))))
+                 SKIN_SELECT_ITEM_LIST_TABLE_PATH,
+                 USER_COMMAND_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -18759,6 +19058,9 @@ def main(argv):
     if code:
         return code
     code = import_skin_select_item_list_table()
+    if code:
+        return code
+    code = import_user_command_list_table()
     if code:
         return code
     return import_physique_hair_list_table()
