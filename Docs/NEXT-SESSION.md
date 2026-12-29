@@ -20971,3 +20971,38 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 ## 下一步
 
 - 从未接入的已解码表挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）等）；仍只做权威表只读数据层，接回玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
+
+## 691. LXJ-649 完成：TitanBreakList、Client/ItemChxList、Client/NpcChxList → DT_*（51 张；测试 113/113）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-648 done，48 张）与 `Docs/tasks/LXJ-649-chx-lists.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 3 份未接入的已解码单列清单冻结为第 49–51 张权威表：`TitanBreakList.bin`（1 行 × 1 列，`Value=100`）、`Client/ItemChxList.bin`（2 行 `.chx` 名）、`Client/NpcChxList.bin`（87 行 `.chx` 名）→ `Assets/Data/TitanBreakList.csv`、`ItemChxList.csv`、`NpcChxList.csv` + 3 份 schema + `/Game/Data/DT_TitanBreakList`、`DT_ItemChxList`、`DT_NpcChxList`；C++ 只读层 `LXJChxLists::All/FindByIndex(ELXJChxListKind)`、`LXJTitanBreakLists::All/FindByIndex` + 4 条测试。不改玩法数值/关卡/HUD。
+
+## 做到哪（第 49–51 张权威表）
+
+- 源（measured）：`Resource/TitanBreakList.bin`（CMHFile base 20040308，`simple`，19 B→5 B，strict UTF-8，1 行 `100\r\n`，sha 源 `07552606…1a949`/解码 `90b53df5…4e6bf`）；`Resource/Client/ItemChxList.bin`（base 20040308 simple，47 B→33 B，strict UTF-8，CRLF×3 无尾换行：声明数 `2` + `item_saleA.chx`、`item_saleB.chx`，sha 源 `60e87f61…a057a`/解码 `441687da…d2fc7`）；`Resource/Client/NpcChxList.bin`（893 B→879 B，strict UTF-8，CRLF×88 无尾换行：声明数 `87` + 87 个 `.chx` 名：`null.chx`、`N001.chx..N074.chx`、`n_dark.chx`、`N076.chx..N079.chx`、`titan_npc.chx`、`N081.chx..N086.chx`，长度 8..13、87 distinct，sha 源 `b387eba6…c2b57`/解码 `ebe618e2…35c45`）。声明数与尾随 CRLF 不落表。
+- CSV：`TitanBreakList.csv` 3 列 `Name,EntryIndex,Value`（1 行，行名 `0`，`Value=100`）；`ItemChxList.csv`/`NpcChxList.csv` 3 列 `Name,EntryIndex,FileName`（2 / 87 行，行名 0 基 `EntryIndex`，大小写原样）。产物哈希与冻结明细见 `Docs/reports/LXJ-649-chx-lists.md` §4。
+- 工具：`Tools/authoritative_tables.py` 新增 `CHX_LIST_*`、`TITAN_BREAK_LIST_*` 常量、`load_chx_list`/`load_titan_break_list`、`render_*_csv/schema`、`import_chx_list_table`/`import_titan_break_list_table`，接线 `render_manifest`/`build_outputs`/`status_line`/`check_outputs`/`main`。
+- 消费方证据（工程保存的反编译副本）：`Saved/scratch/original_render_audit/GameResourceManager.cpp:3328-3359` `LoadNpcChxList`（`GetDword` 数量 + `GetString` 填 `m_NpcChxList[].FileName`）、`:3361-3365` `GetNpcChxName` 断言 `index < m_MaxNpcChxList`；`:3367-3397` `LoadItemChxList`、`:3399-3403` `GetItemChxName`（无调用方命中）；`Saved/AgentScratch/lunaref_full/luna-plus-master/[Client]LUNA/AppearanceManager.cpp:310-319` `SetNpcAppearance` 用 `GetNpcChxName(ModelNum)`，`[Client]LUNA/CharSelect.cpp:142` 调 `LoadNpcChxList()`；`[CC]Header/GameResourceStruct.h:147-150` `CHXLIST { StaticString FileName; }`。`TitanBreakList` 全搜索 0 命中、无消费方。
+- C++：`Source/LingXuJie/LXJChxListTable.h`（`FLXJChxListRow { EntryIndex, FileName }`）、`LXJChxList.h/.cpp`（`ELXJChxListKind { Item, Npc }`）、`LXJTitanBreakListTable.h`（`FLXJTitanBreakListRow { EntryIndex, Value }`）、`LXJTitanBreakList.h/.cpp`；`Source/LingXuJie/Private/Tests/LXJChxListTests.cpp`（`LingXuJie.ChxList.Table/.Reader`、`LingXuJie.TitanBreakList.Table/.Reader`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 更新为已接入五十一张 + 复现命令/表行/产物/覆盖与盲区；新建 `Docs/reports/LXJ-649-chx-lists.md`；`Docs/tasks/LXJ-649-chx-lists.md` 结果写满（done）。
+
+## 怎么验证的
+
+1. `py Tools/authoritative_tables.py --check` → 3 行摘要（`TitanBreakList : 1 rows, EntryIndex 0..0, Value 100`、`ItemChxList : 2 rows, EntryIndex 0..1, declared count 2, 2 distinct`、`NpcChxList : 87 rows, EntryIndex 0..86, declared count 87, 87 distinct`）与 `item_chx_list_rows=2 npc_chx_list_rows=87 titan_break_list_rows=1` PASS。
+2. `py Tools/editor_restart.py --action close --reason "LXJ-649 class layout: new FLXJChxListRow + FLXJTitanBreakListRow USTRUCTs for DT_ItemChxList, DT_NpcChxList, DT_TitanBreakList"`（10:23:5x，等 09:23:43 滚出 60 分钟窗口）→ `bash Tools/build_all.sh --skip-level` `Result: Succeeded`（10:24:20，一次通过）→ `Tools\EditorGuard.ps1 -Action restart`（MCP 10:24:43）→ `Tools\SetupLayout.ps1`（layout applied）。
+3. `bash Tools/uepy.sh Tools/authoritative_tables.py` → 51 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `DT_ItemChxList rows=2`、`DT_NpcChxList rows=87`、`DT_TitanBreakList rows=1`）；`Saved/Logs/lxj649_import.txt` 复核 51 个不同 DT、0 Traceback。
+4. `bash Tools/run_tests.sh` → `completed=113 failed=0` / `ALL TESTS PASSED`（10:26:14）；`Saved/Logs/tests.log` 中 4 条新测试均 `Result={Success}`。
+5. `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`（10:26:15）。
+6. 门禁：`audit_tooling.sh` `RESULT: clean`；`audit_data.py` `skill doc : matches FIXED_PAYLOAD_17`；`harvest_skill.py --check` `class register is up to date`；`retro.py check` `RESULT: OK`；`preflight.py` `PREFLIGHT: ready`。
+
+## 偏差与盲区
+
+- 偏差：`py Tools/authoritative_tables.py` 首次运行在 CSV-only 提示里引用未定义常量 `ITEM_CHX_LIST_TABLE_PATH`/`NPC_CHX_LIST_TABLE_PATH` 抛 `NameError`，改用 spec 的 `table_path` 后 `--check` PASS；其余一次通过。
+- 盲区：`TitanBreakList.bin` 单值 `100` 的语义未证（client + `.scratch/lunaref_utf8` 5147 文件 / 2525423033 B 字面扫描 0 命中、无消费方）；`ItemChxList` 的 `GetItemChxName` 无调用方命中，`ItemChxList.bin` 表名 0 命中（`item_saleA/B` 在 `Map.pak`/`NPC.pak` 命中）；`NpcChxList` 的 `FileName` 只经 `GetDword + GetString` 证明结构，`.chx` 文件存在性、`GetNpcChxName` 的 `ModelNum`↔索引关系未证；3 张表未接入任何玩法/外观/角色创建/预载/UI；未重烤 Shipping、未跑 PIE（本卡无视觉改动）。
+
+## 下一步
+
+- 从未接入的已解码表挑下一张开卡（候选：`TitanBreakList.bin` 已接入；余下 `SFList.bin`、`Tooltipinfo.bin` 等；完整清单见 `Assets/Data/authoritative_inventory.json` 与 `Docs/AUTHORITATIVE-TABLES.md`）。
+- 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
