@@ -21155,3 +21155,34 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 ## 下一步（候选，未选定）
 
 - 剩余 13 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/EffectList.bin`、`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/default.bin`、`Client/motionList.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`ItemRandomboxCeiling.bin`、`Item_DragonBlessingOptionInfo.bin`、`KyungGongInfo.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`；逐张开卡接入只读数据层。关编辑器前先查 `py Tools/editor_restart.py --status`（60 分钟限流 3 次）。35 张 blocked 表保持 blocked 不改。
+
+## 696. LXJ-654 完成：五张小型权威表接入（第 63–67 张）EffectList/KyungGongInfo/ItemRandomboxCeiling/Item_DragonBlessingOptionInfo/MotionList（2026-12-29）
+
+LXJ-654 完成：五张小型权威表接入（第 63–67 张）→ DT_EffectList / DT_KyungGongInfo / DT_ItemRandomboxCeiling / DT_ItemDragonBlessingOptionInfo / DT_MotionList（2026-12-29）
+
+**做到哪**
+
+- 五张表接入 `Tools/authoritative_tables.py` 管线：`Resource/Client/EffectList.bin`（base 20040308 simple，2605→2591 B，UTF-8，CRLF×131 带尾换行，130 行 × 1 列文件名）、`Resource/KyungGongInfo.bin`（20040308 simple，208→194 B，严格 GBK/CP949，5 行 × 9 列）、`Resource/ItemRandomboxCeiling.bin`（20230131 aes-256-ecb-zero-key，638→609 B，GBK/CP949，18 非空行 → 5 条有效 directive）、`Resource/Item_DragonBlessingOptionInfo.bin`（20230131 aes-256-ecb-zero-key，862→838 B，GBK/CP949，1 表头 + 4 行 × 33 列）、`Resource/Client/motionList.bin`（20040308 simple，65→51 B，UTF-8，首行计数 2 + 2 条记录）。
+- 产物：5 个 CSV + 5 个 schema（含 anchor_rows / provenance / cross_reference / `not_interpreted`）+ `authoritative_manifest.json`；官方 `UDataTable` 资产 `/Game/Data/DT_EffectList`（130）、`DT_KyungGongInfo`（5）、`DT_ItemRandomboxCeiling`（5）、`DT_ItemDragonBlessingOptionInfo`（4）、`DT_MotionList`（2）。
+- C++ 只读层：`Source/LingXuJie/LXJEffectList*.{h,cpp}`、`LXJKyungGongInfo*`、`LXJItemRandomboxCeiling*`、`LXJItemDragonBlessingOptionInfo*`、`LXJMotionList*`（`FLXJ*Row : FTableRowBase` + `FLXJ*Def` + 命名空间 `All()` / `FindBy<Key>`）；测试 `Source/LingXuJie/Private/Tests/LXJ654TablesTests.cpp` 10 条。键：EntryIndex / EntryId / LineNumber / `Kind`（`#BLUEORB` 等，大小写敏感 `Equals` + `Compare`）/ EntryIndex。
+- 引用扫描（`Saved/AgentScratch/lxj654_xref.py` → `lxj654_xref.txt`）：client + `.scratch/lunaref_utf8` 共 5195 文件 / 2530188426 B；`ItemRandomboxCeiling`、`Item_DragonBlessingOptionInfo`、`motionList` 0 命中；`EffectList`/`KyungGong`/`MOTIONID` 的命中均为同名其它函数/字段（`CEffectDescManager::LoadEffectList` 读另一种 effect 脚本列表；`KyungGongIdx`/`KyungGongSpeed` 字段；`monster.pak` 与 `CMD_CS("#MOTIONID")`），不是本表读取方；`EffectList` 130 个文件名 130/130 在 `client/extracted/Effect/` 存在；`motionList` 引用的 `Client/default.bin`、`Client/shadowGhost.bin` 存在。语义全部 `not_interpreted`，未接入玩法/数值/界面/命令系统。
+
+**怎么验证的**
+
+- 开工前 `py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 生成：`py Saved/AgentScratch/lxj654_patch_tool.py` → `PATCH OK lines=21297`；`py Tools\authoritative_tables.py --check` → `AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... effect_list_rows=130 kyung_gong_info_rows=5 item_randombox_ceiling_rows=5 item_dragon_blessing_option_info_rows=4 motion_list_rows=2`。
+- 构建：`py Tools/editor_restart.py --status` 60 分钟内 2 次（限 3）；`py Tools/editor_restart.py --action close --reason "LXJ-654 class layout: new FLXJEffectListRow/FLXJKyungGongInfoRow/FLXJItemRandomboxCeilingRow/FLXJItemDragonBlessingOptionInfoRow/FLXJMotionListRow USTRUCTs"`；`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（12:42:02，首次因测试格式串 `C7595` 失败，修生成器后通过）；`Tools\EditorGuard.ps1 -Action restart` → MCP 8000 就绪（12:42:40）；`Tools\SetupLayout.ps1` → layout applied。
+- 导入：`bash Tools/uepy.sh Tools/authoritative_tables.py` → `AUTHORITATIVE_TABLES: PASS` + `AUTHORITATIVE_TABLE_IMPORT: PASS` 73/73（含 `DT_EffectList rows=130`、`DT_KyungGongInfo rows=5`、`DT_ItemRandomboxCeiling rows=5`、`DT_ItemDragonBlessingOptionInfo rows=4`、`DT_MotionList rows=2`）。
+- 测试：`bash Tools/run_tests.sh` → `completed=145 failed=0` / `ALL TESTS PASSED`（基线 135 + 新 10 条）；`Saved/Logs/tests.log` 中 `LingXuJie.EffectList/ItemDragonBlessingOptionInfo/ItemRandomboxCeiling/KyungGongInfo/MotionList .Table/.Reader` 10 条全 `Result={Success}`。
+- 门禁：`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools\audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools\harvest_skill.py --check` → `class register is up to date`；`py Tools\retro.py check` → `RESULT: OK`；提交后 `py Tools\preflight.py` → `PREFLIGHT: ready`。
+
+**偏差与风险**
+
+- 生成器/测试修正三处：工具补丁脚本韩文转义错字；`ITEM_DRAGON_BLESSING_OPTION_INFO_HEADER_TOKENS` 缺 8 token 致 `IndexError`；`EffectList` 锚点校验改为逐锚点匹配（130 行 > 9 锚点）；测试 `TEXT("row %s %s")` 单参触发 UE5.8 格式串常量校验（`C7595`）改为字段名直写格式串。无验收契约偏差。
+- 五表均无直接读取方源码，运行时语义 `not_interpreted`；`Item_DragonBlessingOptionInfo` 33 个韩文表头只入 schema 台账；`ItemRandomboxCeiling` 注释/空行只入 schema；`-1` 为源空参数哨兵；未重烤 Shipping、未跑 PIE（无视觉改动）。
+
+**下一步**
+
+- 剩余 8 张已解码未接入表（`Assets/Data/authoritative_inventory.json`）：`Client/SFList.bin`、`Client/TCImgList.bin`、`Client/Tooltipinfo.bin`、`Client/default.bin`、`Client/shadowGhost.bin`、`FilterWord.bin`、`QuestScript/NewbieGuide.bin`、`QuestScript/QuestScript.bin`，逐张开卡接入只读数据层（先建卡确认语义边界与行键）。
+- 完整报告：`Docs/reports/LXJ-654-five-more-tables.md`；台账：`Docs/AUTHORITATIVE-TABLES.md`（已接入六十七张）。
+- 工作提交：`ef05cf70`（LXJ-654 工作）；指针提交由 `py Tools/handoff.py --spec Saved/AgentScratch/handoff_lxj654.json` 生成。
