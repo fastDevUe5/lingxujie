@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 48 authoritative tables wired (latest LXJ-648 FaceList_M/W + HairList_M/W 8 rows each + PhysiqueHairList 193 rows)",
+  "status": "in_progress",
+  "phase": "data_tables: 48 authoritative tables wired; LXJ-649 in progress — TitanBreakList + Client/ItemChxList + Client/NpcChxList",
   "last_completed": {
     "id": "LXJ-648",
     "file": "Docs/tasks/LXJ-648-char-make-model-lists.md",
@@ -11,7 +11,11 @@
     "summary": "接入第 44–48 张权威表 client/Resource/Client/FaceList_M/W.bin、HairList_M/W.bin（各 8 行 × 3 列 Name,EntryIndex,ModFile，四表共享 FLXJCharMakeListRow，行名=十进制 0 基 EntryIndex，声明数 8/尾随空行不落表，大小写原样）与 PhysiqueHairList.bin（193 行 × 4 列 Name,EntryIndex,Gender,ItemId，FLXJPhysiqueHairListRow；Gender 0=98/1=95，ItemId 104 distinct 51178..65334 全命中 DT_Item）→ DT_FaceListM/W、DT_HairListM/W、DT_PhysiqueHairList；工具管线 + C++ 只读层 LXJCharMakeLists::All/FindByIndex(ELXJCharMakeListKind) 与 LXJPhysiqueHairLists::All/FindByIndex + 4 条测试（109/109）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (char_make_list_rows=4 physique_hair_list_rows=193)；uepy 48/48 PASS incl. DT_FaceListM/W 8、DT_HairListM/W 8、DT_PhysiqueHairList 193（首次 openssl 子进程 0xC000013A 失败一次、原样重跑通过）；build_all.sh --skip-level Result: Succeeded（10:04:23，修复测试 Test.TestEqual/Test.TestNull -> TestEqual/TestNull 后）；run_tests completed=109 failed=0（4 条新测试 Success）；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-649",
+    "file": "Docs/tasks/LXJ-649-chx-lists.md",
+    "objective": "接入第 49–51 张权威表 TitanBreakList.bin（1 行×3 列 Name,EntryIndex,Value）、Client/ItemChxList.bin（2 行×3 列 Name,EntryIndex,FileName）、Client/NpcChxList.bin（87 行×3 列），产物 CSV/schema/manifest + DT_TitanBreakList/DT_ItemChxList/DT_NpcChxList + C++ 只读层 LXJChxLists/LXJTitanBreakLists + 4 条测试；不接玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-648 已完成（48 张权威表接入）。下一张从未接入的已解码表里挑，先写任务卡再动手；仍只做权威表只读数据层，不改玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；timeline 任务挂现有树 tree-cc5c100d1d78dc05。"
+  "owner_instruction": "LXJ-649 进行中：三张已解码清单表 TitanBreakList/ItemChxList/NpcChxList 的任务卡已建，先改工具与 C++，等 editor_restart 限流窗口（3 次/60 分钟，下一次 11:03:36 之后）再关编辑器重建；仍只做只读数据层，不改玩法数值/关卡/HUD。timeline 任务挂现有树 tree-cc5c100d1d78dc05。"
 }

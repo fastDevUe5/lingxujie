@@ -2175,6 +2175,221 @@ PHYSIQUE_HAIR_LIST_NOTE = (
 )
 
 
+# --- LXJ-649: client .chx filename lists (ItemChxList / NpcChxList) and TitanBreakList -------
+CHX_LIST_ENCODING = "utf-8"
+CHX_LIST_MODE = "simple"
+CHX_LIST_VERSION_BASE = 20040308
+CHX_LIST_SOURCE_COLUMNS = 1
+CHX_LIST_HEADER_LINES = 1
+CHX_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "FileName")
+CHX_LIST_EXTENSION_ORDER = (".chx",)
+CHX_LIST_XREF_FILES = 5147
+CHX_LIST_XREF_BYTES = 2525423033
+CHX_LIST_XREF_HITS = 0
+CHX_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal "
+    "ItemChxList / NpcChxList returned 0 hits; consumer evidence comes from the decompiled "
+    "copies kept in the project (see consumer_evidence)")
+
+ITEM_CHX_LIST_FIELDS = (
+    ("EntryIndex", "0-based index of the source entry line (also the row name)", "measured",
+     "0-based consecutive entry index in source order; 0..1 (2 rows); the row name is its "
+     "decimal spelling; not a source column; runtime semantics NOT interpreted"),
+    ("FileName", "one .chx filename token per entry line", "measured",
+     "2 rows, 2 distinct (case-sensitive and lower-case): item_saleA.chx, item_saleB.chx; "
+     "length 14; all .chx; no empty/duplicate entries; the runtime use of the filename is NOT "
+     "interpreted"),
+)
+ITEM_CHX_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of the filename tokens is not stated in the source; the declared "
+    "count line (2) matches the 2 entry lines",
+    "the decompiled client (GameResourceManager.cpp:3367-3397) reads Resource/Client/"
+    "ItemChxList.bin as a dword count followed by GetString() filenames into "
+    "CHXLIST.FileName and exposes GetItemChxName(index); no caller was found in the scanned "
+    "corpus and the table is not consumed by gameplay",
+    "whether the .chx files referenced by the names exist is not checked; the .chx format is "
+    "not interpreted",
+    "no literal hit for ItemChxList was found in client + lunaref (5147 files / 2525423033 B)",
+)
+ITEM_CHX_LIST_SPEC = {
+    "key": "item_chx_list",
+    "label": "ItemChxList",
+    "scope": "item chx list rows from the fixed CN2025 client (LXJ-649)",
+    "source": "Resource/Client/ItemChxList.bin",
+    "table_name": "DT_ItemChxList",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_ItemChxList"),
+    "csv": os.path.join(DATA_DIR, "ItemChxList.csv"),
+    "csv_name": "Assets/Data/ItemChxList.csv",
+    "schema_path": os.path.join(DATA_DIR, "item_chx_list_schema.json"),
+    "schema_name": "Assets/Data/item_chx_list_schema.json",
+    "rows": 2,
+    "declared_count": 2,
+    "source_lines": 3,
+    "crlf_count": 2,
+    "trailing_newline": False,
+    "source_bytes": 47,
+    "decoded_bytes": 33,
+    "source_sha256": "60e87f61d9a2d59da3ef03383ce26163e2c0c62145b27f93d5e4eda7421a057a",
+    "decoded_sha256": "441687dad8083d6d48174a2394412f9097c7b1b24e64ce1858228c7f82bd2fc7",
+    "distinct": 2,
+    "lengths": (14, 14),
+    "extension_counts": ((".chx", 2),),
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "anchors": ((0, "item_saleA.chx"), (1, "item_saleB.chx")),
+    "fields": ITEM_CHX_LIST_FIELDS,
+    "not_interpreted": ITEM_CHX_LIST_NOT_INTERPRETED,
+    "consumer_evidence": (
+        "Saved/scratch/original_render_audit/GameResourceManager.cpp:3367-3397 "
+        "LoadItemChxList opens Resource/Client/ItemChxList.bin, reads m_MaxItemChxCount = "
+        "file.GetDword(), then GetString() into m_ItemChxList[idx].FileName (CHXLIST)",
+        "Saved/scratch/original_render_audit/GameResourceManager.cpp:3399-3403 "
+        "GetItemChxName(index) asserts index < m_MaxItemChxCount and returns FileName",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceStruct.h:"
+        "147-150 CHXLIST { StaticString FileName; }",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceManager.cpp:"
+        "7193-7208 same load/get pair",
+        "no caller found in the scanned corpus; not consumed by gameplay",
+    ),
+    "note": (
+        "ItemChxList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, "
+        "strict UTF-8): 3 CRLF lines with no trailing newline: declared count '2' then 2 "
+        "one-token .chx file names (item_saleA.chx, item_saleB.chx; 2 distinct, length 14, all "
+        ".chx). Row name = decimal 0-based EntryIndex. The decompiled client loads this file "
+        "into CHXLIST.FileName (GameResourceManager.cpp:3367-3397); the runtime meaning of the "
+        "file names is NOT proven and the table is not consumed by gameplay."),
+}
+
+NPC_CHX_LIST_FIELDS = (
+    ("EntryIndex", "0-based index of the source entry line (also the row name)", "measured",
+     "0-based consecutive entry index in source order; 0..86 (87 rows); the row name is its "
+     "decimal spelling; not a source column; runtime semantics NOT interpreted"),
+    ("FileName", "one .chx filename token per entry line", "measured",
+     "87 rows, 87 distinct (case-sensitive and lower-case); length 8..13; all .chx; contains "
+     "the irregular names null.chx (0), n_dark.chx (75) and titan_npc.chx (80); no "
+     "empty/duplicate entries; the runtime use of the filename is NOT interpreted"),
+)
+NPC_CHX_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of the filename tokens is not stated in the source; the declared "
+    "count line (87) matches the 87 entry lines",
+    "the decompiled client (GameResourceManager.cpp:3328-3359) reads Resource/Client/"
+    "NpcChxList.bin as a dword count followed by GetString() filenames into "
+    "CHXLIST.FileName and exposes GetNpcChxName(index); AppearanceManager.cpp:310-319 passes "
+    "pList->ModelNum to GetNpcChxName in SetNpcAppearance (see consumer_evidence), but the "
+    "relationship between ModelNum and this list is NOT proven and the table is not consumed "
+    "by gameplay",
+    "whether the .chx files referenced by the names exist is not checked; the .chx format is "
+    "not interpreted",
+    "no literal hit for NpcChxList was found in client + lunaref (5147 files / 2525423033 B)",
+)
+NPC_CHX_LIST_SPEC = {
+    "key": "npc_chx_list",
+    "label": "NpcChxList",
+    "scope": "npc chx list rows from the fixed CN2025 client (LXJ-649)",
+    "source": "Resource/Client/NpcChxList.bin",
+    "table_name": "DT_NpcChxList",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_NpcChxList"),
+    "csv": os.path.join(DATA_DIR, "NpcChxList.csv"),
+    "csv_name": "Assets/Data/NpcChxList.csv",
+    "schema_path": os.path.join(DATA_DIR, "npc_chx_list_schema.json"),
+    "schema_name": "Assets/Data/npc_chx_list_schema.json",
+    "rows": 87,
+    "declared_count": 87,
+    "source_lines": 88,
+    "crlf_count": 87,
+    "trailing_newline": False,
+    "source_bytes": 893,
+    "decoded_bytes": 879,
+    "source_sha256": "b387eba6313fb660c6a8aab52e9348191d13ce633921190fa826d0b2737c2b57",
+    "decoded_sha256": "ebe618e26a3e50bf01ed178939d395d93921bad34a9dea2cf60d9b4207535c45",
+    "distinct": 87,
+    "lengths": (8, 13),
+    "extension_counts": ((".chx", 87),),
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "anchors": ((0, "null.chx"), (1, "N001.chx"), (74, "N074.chx"), (75, "n_dark.chx"),
+                (76, "N076.chx"), (79, "N079.chx"), (80, "titan_npc.chx"), (81, "N081.chx"),
+                (86, "N086.chx")),
+    "fields": NPC_CHX_LIST_FIELDS,
+    "not_interpreted": NPC_CHX_LIST_NOT_INTERPRETED,
+    "consumer_evidence": (
+        "Saved/scratch/original_render_audit/GameResourceManager.cpp:3328-3359 "
+        "LoadNpcChxList opens Resource/Client/NpcChxList.bin, reads m_MaxNpcChxList = "
+        "file.GetDword(), then GetString() into m_NpcChxList[idx].FileName (CHXLIST)",
+        "Saved/scratch/original_render_audit/GameResourceManager.cpp:3361-3365 "
+        "GetNpcChxName(index) asserts index > 0 && index < m_MaxNpcChxList and returns FileName",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceStruct.h:"
+        "147-150 CHXLIST { StaticString FileName; }",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceManager.cpp:"
+        "7193-7208 same load/get pair",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[Client]LUNA/AppearanceManager.cpp:"
+        "310-319 SetNpcAppearance passes pList->ModelNum to GetNpcChxName then "
+        "Init(pNpcChxName, ...)",
+        "Saved/AgentScratch/lunaref_full/luna-plus-master/[Client]LUNA/CharSelect.cpp:142 "
+        "calls LoadNpcChxList()",
+    ),
+    "note": (
+        "NpcChxList.bin is a CMHFile version_base 20040308 simple record (893 B -> 879 B, "
+        "strict UTF-8): 88 CRLF lines with no trailing newline: declared count '87' then 87 "
+        "one-token .chx file names (87 distinct, length 8..13, all .chx; includes null.chx, "
+        "n_dark.chx and titan_npc.chx). Row name = decimal 0-based EntryIndex. The decompiled "
+        "client loads this file into CHXLIST.FileName (GameResourceManager.cpp:3328-3359) and "
+        "GetNpcChxName is used by AppearanceManager.cpp:310-319; the runtime meaning is NOT "
+        "proven and the table is not consumed by gameplay."),
+}
+CHX_LIST_SPECS = (ITEM_CHX_LIST_SPEC, NPC_CHX_LIST_SPEC)
+ITEM_CHX_LIST_CSV = ITEM_CHX_LIST_SPEC["csv"]
+ITEM_CHX_LIST_SCHEMA_PATH = ITEM_CHX_LIST_SPEC["schema_path"]
+NPC_CHX_LIST_CSV = NPC_CHX_LIST_SPEC["csv"]
+NPC_CHX_LIST_SCHEMA_PATH = NPC_CHX_LIST_SPEC["schema_path"]
+
+TITAN_BREAK_LIST_SOURCE = "Resource/TitanBreakList.bin"
+TITAN_BREAK_LIST_TABLE_NAME = "DT_TitanBreakList"
+TITAN_BREAK_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, TITAN_BREAK_LIST_TABLE_NAME)
+TITAN_BREAK_LIST_CSV = os.path.join(DATA_DIR, "TitanBreakList.csv")
+TITAN_BREAK_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "titan_break_list_schema.json")
+TITAN_BREAK_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "Value")
+TITAN_BREAK_LIST_ENCODING = "utf-8"
+TITAN_BREAK_LIST_MODE = "simple"
+TITAN_BREAK_LIST_VERSION_BASE = 20040308
+TITAN_BREAK_LIST_ROWS = 1
+TITAN_BREAK_LIST_SOURCE_LINES = 1
+TITAN_BREAK_LIST_SOURCE_BYTES = 19
+TITAN_BREAK_LIST_DECODED_BYTES = 5
+TITAN_BREAK_LIST_SOURCE_SHA256 = (
+    "0755260674b32dfbbdc43b0a5c1d12c0f8c25e35a6cd33a32e402992bbf1a949")
+TITAN_BREAK_LIST_DECODED_SHA256 = (
+    "90b53df56816c127246136d4403aba3b26cec599b2b950fb2ba78d6c1fb4e6bf")
+TITAN_BREAK_LIST_VALUE = 100
+TITAN_BREAK_LIST_ANCHORS = ((0, 100),)
+TITAN_BREAK_LIST_FIELDS = (
+    ("EntryIndex", "0-based index of the source data line (also the row name)", "measured",
+     "0-based consecutive data index in source order; 0..0 (1 row); the row name is its "
+     "decimal spelling; not a source column; runtime semantics NOT interpreted"),
+    ("Value", "the single source line (one canonical decimal integer token)", "measured",
+     "one row, value 100 (only value in the file); unit and meaning NOT interpreted"),
+)
+TITAN_BREAK_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of the single Value token (100) is not stated in the source; the "
+    "file has no header, comment or count line, so whether it is a count, a rate or an id "
+    "cannot be determined",
+    "no literal hit for TitanBreakList was found in client + lunaref (5147 files / "
+    "2525423033 B); no decompiled consumer or getter mentions it",
+    "no table loader or consumer was found; the table is not consumed by gameplay",
+)
+TITAN_BREAK_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal "
+    "TitanBreakList returned 0 hits; no table definition, loader or consumer was found")
+TITAN_BREAK_LIST_NOTE = (
+    "TitanBreakList.bin is a CMHFile version_base 20040308 simple record (19 B -> 5 B, "
+    "strict UTF-8): one CRLF line with a trailing CRLF holding the single canonical decimal "
+    "integer token 100; no header, comment, blank line or count line. Row name = decimal "
+    "0-based EntryIndex (0). The runtime meaning of Value is NOT proven and the table is not "
+    "consumed by gameplay.")
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -7687,6 +7902,242 @@ def load_physique_hair_list():
     return rows, provenance, stats
 
 
+def load_chx_list(spec):
+    """Decode Resource/Client/ItemChxList.bin or NpcChxList.bin (CMHFile simple). (LXJ-649)
+
+    Layout: declared count line, then one .chx file-name token per entry line, CRLF, no trailing
+    newline. Validates mode/version_base/sha256/encoding/line count/declared count, token shape,
+    distinct counts, duplicate summary, extension histogram, length range and anchor entries.
+    Returns [(entry_index, file_name), ...] (0-based) plus provenance and stats.
+    """
+    source = spec["source"]
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != CHX_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), CHX_LIST_MODE))
+    if record.get("version_base") != CHX_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"), CHX_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != spec["source_bytes"] or len(payload) != spec["decoded_bytes"]:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), spec["source_bytes"],
+                            spec["decoded_bytes"]))
+    if sha256_bytes(data) != spec["source_sha256"]:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), spec["source_sha256"]))
+    if sha256_bytes(payload) != spec["decoded_sha256"]:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), spec["decoded_sha256"]))
+    try:
+        text = payload.decode(CHX_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, CHX_LIST_ENCODING, exc))
+    if text.encode(CHX_LIST_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical" % (source, CHX_LIST_ENCODING))
+    if text.endswith("\r\n") != spec["trailing_newline"]:
+        raise TableError("%s: trailing newline %r != expected %r"
+                         % (source, text.endswith("\r\n"), spec["trailing_newline"]))
+    if text.count("\r\n") != spec["crlf_count"] or \
+            text.count("\n") != spec["crlf_count"] or \
+            text.count("\r") != spec["crlf_count"]:
+        raise TableError("%s: expected %d CRLF line endings only"
+                         % (source, spec["crlf_count"]))
+    lines = (text[:-2] if spec["trailing_newline"] else text).split("\r\n")
+    if len(lines) != spec["source_lines"]:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), spec["source_lines"]))
+    declared = lines[0]
+    if not _is_plain_integer_literal(declared) or str(int(declared)) != declared:
+        raise TableError("%s: count line is not a canonical decimal integer: %r"
+                         % (source, declared))
+    if int(declared) != spec["declared_count"]:
+        raise TableError("%s: declared count %s != %d"
+                         % (source, declared, spec["declared_count"]))
+    entries = lines[1:]
+    if len(entries) != spec["rows"]:
+        raise TableError("%s: %d entry lines != %d"
+                         % (source, len(entries), spec["rows"]))
+    rows = []
+    for index, entry in enumerate(entries):
+        if entry == "" or entry != entry.strip():
+            raise TableError("%s: entry %d is empty or padded: %r" % (source, index, entry))
+        if "\t" in entry or "/" in entry or "\\" in entry:
+            raise TableError("%s: entry %d has a tab or path separator: %r"
+                             % (source, index, entry))
+        rows.append((index, entry))
+    values = [name for _, name in rows]
+    groups = {}
+    for index, name in rows:
+        groups.setdefault(name, []).append(index)
+    duplicated = {}
+    for name, indices in groups.items():
+        if len(indices) > 1:
+            duplicated[name] = indices
+    ordered_duplicates = sorted(duplicated.items(), key=lambda item: (-len(item[1]),
+                                                                      item[0].lower()))
+    measured_duplicates = tuple((name, len(indices)) for name, indices in ordered_duplicates)
+    if measured_duplicates != spec["duplicate_counts"]:
+        raise TableError("%s: duplicate summary %r != %r"
+                         % (source, measured_duplicates, spec["duplicate_counts"]))
+    if sum(count for _, count in measured_duplicates) != spec["duplicate_rows"]:
+        raise TableError("%s: duplicate row total differs from %d"
+                         % (source, spec["duplicate_rows"]))
+    if (max([count for _, count in measured_duplicates] or [1])) != spec["duplicate_max"]:
+        raise TableError("%s: duplicate maximum differs from %d"
+                         % (source, spec["duplicate_max"]))
+    distinct_exact = len(groups)
+    distinct_lower = len(set(name.lower() for name in values))
+    if distinct_exact != spec["distinct"] or distinct_lower != spec["distinct"]:
+        raise TableError("%s: distinct exact/lower %d/%d != %d/%d"
+                         % (source, distinct_exact, distinct_lower, spec["distinct"],
+                            spec["distinct"]))
+    lengths = [len(name) for name in values]
+    if (min(lengths), max(lengths)) != spec["lengths"]:
+        raise TableError("%s: entry length %d..%d != %d..%d"
+                         % (source, min(lengths), max(lengths), spec["lengths"][0],
+                            spec["lengths"][1]))
+    ext_counts = {}
+    for name in values:
+        ext = os.path.splitext(name)[1]
+        ext_counts[ext] = ext_counts.get(ext, 0) + 1
+    measured_ext = dict((ext, ext_counts.get(ext, 0)) for ext in CHX_LIST_EXTENSION_ORDER)
+    if measured_ext != dict(spec["extension_counts"]) or \
+            set(ext_counts) != set(ext for ext, count in spec["extension_counts"] if count):
+        raise TableError("%s: extension histogram %r != %r"
+                         % (source, measured_ext, dict(spec["extension_counts"])))
+    by_index = dict(rows)
+    for entry_index, expected in spec["anchors"]:
+        if by_index.get(entry_index) != expected:
+            raise TableError("%s: anchor entry %d %r != measured %r"
+                             % (source, entry_index, by_index.get(entry_index), expected))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": CHX_LIST_ENCODING,
+        "source_lines": spec["source_lines"],
+        "source_columns": CHX_LIST_SOURCE_COLUMNS,
+        "line_ending": "CRLF",
+        "crlf_count": spec["crlf_count"],
+        "trailing_newline": spec["trailing_newline"],
+        "trailing_blank_line": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "one token per line",
+        "header_lines": CHX_LIST_HEADER_LINES,
+        "declared_count": int(declared),
+        "declared_count_matches_entries": True,
+    }
+    stats = {
+        "entry_min": rows[0][0],
+        "entry_max": rows[-1][0],
+        "declared_count": int(declared),
+        "crlf_count": spec["crlf_count"],
+        "distinct_exact": distinct_exact,
+        "distinct_lower": distinct_lower,
+        "duplicate_groups": len(measured_duplicates),
+        "duplicate_rows": sum(count for _, count in measured_duplicates),
+        "duplicate_max": max([count for _, count in measured_duplicates] or [1]),
+        "duplicate_detail": ordered_duplicates,
+        "extension_counts": measured_ext,
+        "length_min": min(lengths),
+        "length_max": max(lengths),
+    }
+    return rows, provenance, stats
+
+
+def load_titan_break_list():
+    """Decode Resource/TitanBreakList.bin (CMHFile 20040308 simple, strict UTF-8). (LXJ-649)
+
+    One CRLF line holding the single canonical decimal integer token 100, with a trailing CRLF.
+    Validates mode/version_base/sha256/encoding/line count/token shape/value. Returns
+    [(entry_index, value), ...] (0-based) plus provenance and stats.
+    """
+    source = TITAN_BREAK_LIST_SOURCE
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != TITAN_BREAK_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), TITAN_BREAK_LIST_MODE))
+    if record.get("version_base") != TITAN_BREAK_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"), TITAN_BREAK_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    if len(data) != TITAN_BREAK_LIST_SOURCE_BYTES or \
+            len(payload) != TITAN_BREAK_LIST_DECODED_BYTES:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), TITAN_BREAK_LIST_SOURCE_BYTES,
+                            TITAN_BREAK_LIST_DECODED_BYTES))
+    if sha256_bytes(data) != TITAN_BREAK_LIST_SOURCE_SHA256:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), TITAN_BREAK_LIST_SOURCE_SHA256))
+    if sha256_bytes(payload) != TITAN_BREAK_LIST_DECODED_SHA256:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), TITAN_BREAK_LIST_DECODED_SHA256))
+    try:
+        text = payload.decode(TITAN_BREAK_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, TITAN_BREAK_LIST_ENCODING, exc))
+    if text.encode(TITAN_BREAK_LIST_ENCODING) != payload:
+        raise TableError("%s: %s re-encode is not byte-identical"
+                         % (source, TITAN_BREAK_LIST_ENCODING))
+    if not text.endswith("\r\n"):
+        raise TableError("%s: expected a trailing CRLF" % source)
+    if text.count("\r\n") != 1 or text.count("\n") != 1 or text.count("\r") != 1:
+        raise TableError("%s: expected a single CRLF line ending" % source)
+    lines = text[:-2].split("\r\n")
+    if len(lines) != TITAN_BREAK_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), TITAN_BREAK_LIST_SOURCE_LINES))
+    raw_value = lines[0]
+    if not _is_plain_integer_literal(raw_value) or str(int(raw_value)) != raw_value:
+        raise TableError("%s: value line is not a canonical decimal integer: %r"
+                         % (source, raw_value))
+    value = int(raw_value)
+    if value != TITAN_BREAK_LIST_VALUE:
+        raise TableError("%s: value %d != %d" % (source, value, TITAN_BREAK_LIST_VALUE))
+    rows = [(0, value)]
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": TITAN_BREAK_LIST_ENCODING,
+        "source_lines": TITAN_BREAK_LIST_SOURCE_LINES,
+        "source_columns": 1,
+        "line_ending": "CRLF",
+        "crlf_count": 1,
+        "trailing_newline": True,
+        "trailing_blank_line": False,
+        "utf8_reencode_identical": True,
+        "field_separator": "one token per line",
+        "header_lines": 0,
+    }
+    stats = {
+        "entry_min": 0,
+        "entry_max": 0,
+        "value_min": value,
+        "value_max": value,
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -12056,6 +12507,141 @@ def render_physique_hair_list_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_chx_list_csv(spec, entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(CHX_LIST_CSV_COLUMNS)
+    for entry_index, file_name in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJChxLists::FindByIndex looks
+        # rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), file_name])
+    return stream.getvalue()
+
+
+def render_chx_list_schema(spec, entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in spec["fields"]:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict(entries)
+    anchor_rows = {}
+    for entry_index, _ in spec["anchors"]:
+        anchor_rows[str(entry_index)] = {"row": str(entry_index), "EntryIndex": entry_index,
+                                         "FileName": by_index[entry_index]}
+    schema = {
+        "schema_version": 1,
+        "scope": spec["scope"],
+        "asset_path": spec["table_path"],
+        "csv": spec["csv_name"],
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(CHX_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": CHX_LIST_SOURCE_COLUMNS,
+        "emitted_source_columns": CHX_LIST_SOURCE_COLUMNS,
+        "source_lines": spec["source_lines"],
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": stats["crlf_count"],
+            "trailing_newline": spec["trailing_newline"],
+            "trailing_blank_line": False,
+            "field_separator": "one token per line",
+            "encoding": CHX_LIST_ENCODING,
+            "header_lines": CHX_LIST_HEADER_LINES,
+            "declared_count": stats["declared_count"],
+            "declared_count_matches_entries": True,
+        },
+        "rows": len(entries),
+        "columns": len(CHX_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "distinct_exact": stats["distinct_exact"],
+        "distinct_lower": stats["distinct_lower"],
+        "duplicate_groups": stats["duplicate_groups"],
+        "duplicate_rows": stats["duplicate_rows"],
+        "duplicate_max": stats["duplicate_max"],
+        "duplicate_detail": [{"value": name, "indices": list(indices)}
+                             for name, indices in stats["duplicate_detail"]],
+        "extension_counts": dict(stats["extension_counts"]),
+        "length_min": stats["length_min"],
+        "length_max": stats["length_max"],
+        "anchor_row_names": [str(entry_index) for entry_index, _ in spec["anchors"]],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(spec["consumer_evidence"]),
+        "note": spec["note"],
+        "cross_reference": {
+            "note": CHX_LIST_XREF_NOTE,
+            "hits": CHX_LIST_XREF_HITS,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(spec["not_interpreted"]),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_titan_break_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(TITAN_BREAK_LIST_CSV_COLUMNS)
+    for entry_index, value in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJTitanBreakLists::
+        # FindByEntryIndex looks rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), str(value)])
+    return stream.getvalue()
+
+
+def render_titan_break_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in TITAN_BREAK_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict(entries)
+    anchor_rows = {}
+    for entry_index, _ in TITAN_BREAK_LIST_ANCHORS:
+        anchor_rows[str(entry_index)] = {"row": str(entry_index), "EntryIndex": entry_index,
+                                         "Value": by_index[entry_index]}
+    schema = {
+        "schema_version": 1,
+        "scope": "titan break list rows from the fixed CN2025 client (LXJ-649)",
+        "asset_path": TITAN_BREAK_LIST_TABLE_PATH,
+        "csv": "Assets/Data/TitanBreakList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(TITAN_BREAK_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": 1,
+        "emitted_source_columns": 1,
+        "source_lines": TITAN_BREAK_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": 1,
+            "trailing_newline": True,
+            "trailing_blank_line": False,
+            "field_separator": "one token per line",
+            "encoding": TITAN_BREAK_LIST_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(TITAN_BREAK_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "value_min": stats["value_min"],
+        "value_max": stats["value_max"],
+        "anchor_row_names": [str(entry_index) for entry_index, _ in TITAN_BREAK_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "note": TITAN_BREAK_LIST_NOTE,
+        "cross_reference": {
+            "note": TITAN_BREAK_LIST_XREF_NOTE,
+            "hits": 0,
+            "files_scanned": CHX_LIST_XREF_FILES,
+            "bytes_scanned": CHX_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(TITAN_BREAK_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -13165,7 +13751,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     mod_list_t, mod_list_t_provenance, mod_list_t_csv_text,
                     mod_list_t_schema_text, char_make_lists, physique_hair_list,
                     physique_hair_list_provenance, physique_hair_list_csv_text,
-                    physique_hair_list_schema_text):
+                    physique_hair_list_schema_text, chx_lists, titan_break_list,
+                    titan_break_list_provenance, titan_break_list_csv_text,
+                    titan_break_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -13188,7 +13776,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
                   "info rows (LXJ-645), pet speech list rows (LXJ-646), mod list "
                   "M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and "
-                  "physique hair list rows (LXJ-648)"),
+                  "physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649) and "
+                  "titan break list rows (LXJ-649)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -14079,6 +14668,33 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": PHYSIQUE_HAIR_LIST_NOTE,
             "provenance": physique_hair_list_provenance,
         },
+        "chx_lists": dict(
+            (spec["key"], {
+                "asset_path": spec["table_path"],
+                "csv": spec["csv_name"],
+                "csv_sha256": sha256_bytes(chx_lists[spec["key"]]["csv_text"].encode("utf-8")),
+                "schema": spec["schema_name"],
+                "schema_sha256": sha256_bytes(
+                    chx_lists[spec["key"]]["schema_text"].encode("utf-8")),
+                "columns": list(CHX_LIST_CSV_COLUMNS),
+                "rows": len(chx_lists[spec["key"]]["rows"]),
+                "declared_count": spec["declared_count"],
+                "note": spec["note"],
+                "provenance": chx_lists[spec["key"]]["provenance"],
+            })
+            for spec in CHX_LIST_SPECS),
+        "titan_break_list": {
+            "asset_path": TITAN_BREAK_LIST_TABLE_PATH,
+            "csv": "Assets/Data/TitanBreakList.csv",
+            "csv_sha256": sha256_bytes(titan_break_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/titan_break_list_schema.json",
+            "schema_sha256": sha256_bytes(titan_break_list_schema_text.encode("utf-8")),
+            "columns": list(TITAN_BREAK_LIST_CSV_COLUMNS),
+            "rows": len(titan_break_list),
+            "value": TITAN_BREAK_LIST_VALUE,
+            "note": TITAN_BREAK_LIST_NOTE,
+            "provenance": titan_break_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -14317,6 +14933,25 @@ def build_outputs():
     physique_hair_list_schema_text = render_physique_hair_list_schema(
         physique_hair_list, physique_hair_list_provenance, physique_hair_list_csv_text,
         physique_hair_list_stats)
+    chx_lists = {}
+    for chx_spec in CHX_LIST_SPECS:
+        chx_rows, chx_provenance, chx_stats = load_chx_list(chx_spec)
+        chx_csv_text = render_chx_list_csv(chx_spec, chx_rows)
+        chx_schema_text = render_chx_list_schema(
+            chx_spec, chx_rows, chx_provenance, chx_csv_text, chx_stats)
+        chx_lists[chx_spec["key"]] = {
+            "rows": chx_rows,
+            "provenance": chx_provenance,
+            "csv_text": chx_csv_text,
+            "schema_text": chx_schema_text,
+            "stats": chx_stats,
+        }
+    titan_break_list, titan_break_list_provenance, titan_break_list_stats = \
+        load_titan_break_list()
+    titan_break_list_csv_text = render_titan_break_list_csv(titan_break_list)
+    titan_break_list_schema_text = render_titan_break_list_schema(
+        titan_break_list, titan_break_list_provenance, titan_break_list_csv_text,
+        titan_break_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -14392,7 +15027,9 @@ def build_outputs():
                                mod_list_t_schema_text, char_make_lists,
                                physique_hair_list, physique_hair_list_provenance,
                                physique_hair_list_csv_text,
-                               physique_hair_list_schema_text)
+                               physique_hair_list_schema_text, chx_lists,
+                               titan_break_list, titan_break_list_provenance,
+                               titan_break_list_csv_text, titan_break_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -14490,6 +15127,12 @@ def build_outputs():
         HAIR_LIST_W_SCHEMA_PATH: char_make_lists["hair_list_w"]["schema_text"],
         PHYSIQUE_HAIR_LIST_CSV: physique_hair_list_csv_text,
         PHYSIQUE_HAIR_LIST_SCHEMA_PATH: physique_hair_list_schema_text,
+        ITEM_CHX_LIST_CSV: chx_lists["item_chx_list"]["csv_text"],
+        ITEM_CHX_LIST_SCHEMA_PATH: chx_lists["item_chx_list"]["schema_text"],
+        NPC_CHX_LIST_CSV: chx_lists["npc_chx_list"]["csv_text"],
+        NPC_CHX_LIST_SCHEMA_PATH: chx_lists["npc_chx_list"]["schema_text"],
+        TITAN_BREAK_LIST_CSV: titan_break_list_csv_text,
+        TITAN_BREAK_LIST_SCHEMA_PATH: titan_break_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -14501,7 +15144,7 @@ def build_outputs():
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
             flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
-            char_make_lists, physique_hair_list, manifest)
+            char_make_lists, physique_hair_list, chx_lists, titan_break_list, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -14514,7 +15157,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                 tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                 pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                physique_hair_list):
+                physique_hair_list, chx_lists, titan_break_list):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -14531,6 +15174,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " titan_mix_list_rows=%d item_mix_list_rows=%d flag_npc_info_rows=%d"
             " pet_speech_list_rows=%d mod_list_m_rows=%d mod_list_w_rows=%d"
             " mod_list_t_rows=%d char_make_list_rows=%d physique_hair_list_rows=%d"
+            " item_chx_list_rows=%d npc_chx_list_rows=%d titan_break_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -14545,7 +15189,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists),
                len(flag_npc_infos), len(pet_speech_lists), len(mod_list_m),
                len(mod_list_w), len(mod_list_t), len(char_make_lists),
-               len(physique_hair_list)))
+               len(physique_hair_list), len(chx_lists["item_chx_list"]["rows"]),
+               len(chx_lists["npc_chx_list"]["rows"]), len(titan_break_list)))
 
 
 def write_outputs(outputs):
@@ -14567,7 +15212,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   tactic_start_infos, titan_lists, auto_hunting_infos,
                   tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                   pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                  physique_hair_list):
+                  physique_hair_list, chx_lists, titan_break_list):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -15042,6 +15687,14 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             len(ph_item_ids),
             sum(1 for value in ph_item_ids if value in item_ids),
             len(ph_item_ids)))
+    for chx_spec in CHX_LIST_SPECS:
+        chx_entries = chx_lists[chx_spec["key"]]["rows"]
+        log("%s : %d rows, EntryIndex 0..%d, declared count %d, %d distinct" % (
+            chx_spec["label"], len(chx_entries), len(chx_entries) - 1,
+            chx_spec["declared_count"],
+            len(set(name for _, name in chx_entries))))
+    log("TitanBreakList : %d rows, EntryIndex 0..%d, Value %d" % (
+        len(titan_break_list), len(titan_break_list) - 1, titan_break_list[0][1]))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -15052,7 +15705,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                     tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
                     pet_speech_lists, mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                    physique_hair_list))
+                    physique_hair_list, chx_lists, titan_break_list))
     return 0
 
 
@@ -16091,6 +16744,54 @@ def import_physique_hair_list_table():
     return 0
 
 
+def import_chx_list_table(spec):
+    struct = unreal.LXJChxListRow.static_struct()
+    row_names, error = _fill_table(spec["table_name"], spec["csv"], struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != spec["rows"]:
+        log("PROBLEM: %s rows %d != %d"
+            % (spec["table_path"], len(row_names), spec["rows"]))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _ in spec["anchors"]:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (spec["table_path"], entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (spec["table_path"], len(row_names)))
+    return 0
+
+
+def import_titan_break_list_table():
+    struct = unreal.LXJTitanBreakListRow.static_struct()
+    row_names, error = _fill_table(TITAN_BREAK_LIST_TABLE_NAME, TITAN_BREAK_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != TITAN_BREAK_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (TITAN_BREAK_LIST_TABLE_PATH, len(row_names), TITAN_BREAK_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _ in TITAN_BREAK_LIST_ANCHORS:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (TITAN_BREAK_LIST_TABLE_PATH, entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (TITAN_BREAK_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -16102,7 +16803,8 @@ def main(argv):
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
      item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
-     mod_list_t, char_make_lists, physique_hair_list, _manifest) = build_outputs()
+     mod_list_t, char_make_lists, physique_hair_list, chx_lists, titan_break_list,
+     _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -16116,7 +16818,8 @@ def main(argv):
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
                              titan_mix_lists, item_mix_lists, flag_npc_infos,
                              pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
-                             char_make_lists, physique_hair_list)
+                             char_make_lists, physique_hair_list, chx_lists,
+                             titan_break_list)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -16129,7 +16832,7 @@ def main(argv):
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
                     titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists,
                     mod_list_m, mod_list_w, mod_list_t, char_make_lists,
-                    physique_hair_list))
+                    physique_hair_list, chx_lists, titan_break_list))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -16155,7 +16858,9 @@ def main(argv):
                  CHAR_MAKE_LIST_SPECS[1]["table_path"],
                  CHAR_MAKE_LIST_SPECS[2]["table_path"],
                  CHAR_MAKE_LIST_SPECS[3]["table_path"],
-                 PHYSIQUE_HAIR_LIST_TABLE_PATH))))
+                 PHYSIQUE_HAIR_LIST_TABLE_PATH,
+                 ITEM_CHX_LIST_SPEC["table_path"], NPC_CHX_LIST_SPEC["table_path"],
+                 TITAN_BREAK_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -16290,6 +16995,13 @@ def main(argv):
         code = import_char_make_list_table(char_spec)
         if code:
             return code
+    for chx_spec in CHX_LIST_SPECS:
+        code = import_chx_list_table(chx_spec)
+        if code:
+            return code
+    code = import_titan_break_list_table()
+    if code:
+        return code
     return import_physique_hair_list_table()
 
 

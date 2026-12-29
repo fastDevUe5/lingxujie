@@ -1,0 +1,111 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "FileName": "item_saleA.chx",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "FileName": "item_saleB.chx",
+   "row": "1"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ItemChxList",
+ "columns": 3,
+ "consumer_evidence": [
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3367-3397 LoadItemChxList opens Resource/Client/ItemChxList.bin, reads m_MaxItemChxCount = file.GetDword(), then GetString() into m_ItemChxList[idx].FileName (CHXLIST)",
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3399-3403 GetItemChxName(index) asserts index < m_MaxItemChxCount and returns FileName",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceStruct.h:147-150 CHXLIST { StaticString FileName; }",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceManager.cpp:7193-7208 same load/get pair",
+  "no caller found in the scanned corpus; not consumed by gameplay"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal ItemChxList / NpcChxList returned 0 hits; consumer evidence comes from the decompiled copies kept in the project (see consumer_evidence)"
+ },
+ "csv": "Assets/Data/ItemChxList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "FileName"
+ ],
+ "csv_sha256": "3a25269c92332455e646e77c0b9c481fc72de13dc08b77e6a2ca2d9de8d7d137",
+ "distinct_exact": 2,
+ "distinct_lower": 2,
+ "duplicate_detail": [],
+ "duplicate_groups": 0,
+ "duplicate_max": 1,
+ "duplicate_rows": 0,
+ "emitted_source_columns": 1,
+ "entry_index_max": 1,
+ "entry_index_min": 0,
+ "extension_counts": {
+  ".chx": 2
+ },
+ "fields": {
+  "EntryIndex": {
+   "column": "0-based index of the source entry line (also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive entry index in source order; 0..1 (2 rows); the row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"
+  },
+  "FileName": {
+   "column": "one .chx filename token per entry line",
+   "evidence": "measured",
+   "note": "2 rows, 2 distinct (case-sensitive and lower-case): item_saleA.chx, item_saleB.chx; length 14; all .chx; no empty/duplicate entries; the runtime use of the filename is NOT interpreted"
+  }
+ },
+ "length_max": 14,
+ "length_min": 14,
+ "not_interpreted": [
+  "the runtime meaning of the filename tokens is not stated in the source; the declared count line (2) matches the 2 entry lines",
+  "the decompiled client (GameResourceManager.cpp:3367-3397) reads Resource/Client/ItemChxList.bin as a dword count followed by GetString() filenames into CHXLIST.FileName and exposes GetItemChxName(index); no caller was found in the scanned corpus and the table is not consumed by gameplay",
+  "whether the .chx files referenced by the names exist is not checked; the .chx format is not interpreted",
+  "no literal hit for ItemChxList was found in client + lunaref (5147 files / 2525423033 B)"
+ ],
+ "note": "ItemChxList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, strict UTF-8): 3 CRLF lines with no trailing newline: declared count '2' then 2 one-token .chx file names (item_saleA.chx, item_saleB.chx; 2 distinct, length 14, all .chx). Row name = decimal 0-based EntryIndex. The decompiled client loads this file into CHXLIST.FileName (GameResourceManager.cpp:3367-3397); the runtime meaning of the file names is NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 2,
+  "declared_count": 2,
+  "declared_count_matches_entries": true,
+  "decoded_bytes": 33,
+  "decoded_sha256": "441687dad8083d6d48174a2394412f9097c7b1b24e64ce1858228c7f82bd2fc7",
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/ItemChxList.bin",
+  "source_bytes": 47,
+  "source_columns": 1,
+  "source_lines": 3,
+  "source_sha256": "60e87f61d9a2d59da3ef03383ce26163e2c0c62145b27f93d5e4eda7421a057a",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 2,
+ "schema_version": 1,
+ "scope": "item chx list rows from the fixed CN2025 client (LXJ-649)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 2,
+  "declared_count": 2,
+  "declared_count_matches_entries": true,
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 3
+}

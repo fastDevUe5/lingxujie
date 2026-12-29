@@ -1,0 +1,84 @@
+{
+ "anchor_row_names": [
+  "0"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "Value": 100,
+   "row": "0"
+  }
+ },
+ "asset_path": "/Game/Data/DT_TitanBreakList",
+ "columns": 3,
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal TitanBreakList returned 0 hits; no table definition, loader or consumer was found"
+ },
+ "csv": "Assets/Data/TitanBreakList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "Value"
+ ],
+ "csv_sha256": "0afafbf6cdc11d0d51974d8abaf8984bd4816da513ad78886a8c7a934b29554c",
+ "emitted_source_columns": 1,
+ "entry_index_max": 0,
+ "entry_index_min": 0,
+ "fields": {
+  "EntryIndex": {
+   "column": "0-based index of the source data line (also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive data index in source order; 0..0 (1 row); the row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"
+  },
+  "Value": {
+   "column": "the single source line (one canonical decimal integer token)",
+   "evidence": "measured",
+   "note": "one row, value 100 (only value in the file); unit and meaning NOT interpreted"
+  }
+ },
+ "not_interpreted": [
+  "the runtime meaning of the single Value token (100) is not stated in the source; the file has no header, comment or count line, so whether it is a count, a rate or an id cannot be determined",
+  "no literal hit for TitanBreakList was found in client + lunaref (5147 files / 2525423033 B); no decompiled consumer or getter mentions it",
+  "no table loader or consumer was found; the table is not consumed by gameplay"
+ ],
+ "note": "TitanBreakList.bin is a CMHFile version_base 20040308 simple record (19 B -> 5 B, strict UTF-8): one CRLF line with a trailing CRLF holding the single canonical decimal integer token 100; no header, comment, blank line or count line. Row name = decimal 0-based EntryIndex (0). The runtime meaning of Value is NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 1,
+  "decoded_bytes": 5,
+  "decoded_sha256": "90b53df56816c127246136d4403aba3b26cec599b2b950fb2ba78d6c1fb4e6bf",
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/TitanBreakList.bin",
+  "source_bytes": 19,
+  "source_columns": 1,
+  "source_lines": 1,
+  "source_sha256": "0755260674b32dfbbdc43b0a5c1d12c0f8c25e35a6cd33a32e402992bbf1a949",
+  "trailing_blank_line": false,
+  "trailing_newline": true,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 1,
+ "schema_version": 1,
+ "scope": "titan break list rows from the fixed CN2025 client (LXJ-649)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 1,
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": true
+ },
+ "source_lines": 1,
+ "value_max": 100,
+ "value_min": 100
+}

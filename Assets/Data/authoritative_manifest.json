@@ -302,6 +302,80 @@
    "schema_sha256": "e31e08ee34f0bdabed1ccdde5cd6a3cc0b3eccc19320134926be71fdc9710f58"
   }
  },
+ "chx_lists": {
+  "item_chx_list": {
+   "asset_path": "/Game/Data/DT_ItemChxList",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "FileName"
+   ],
+   "csv": "Assets/Data/ItemChxList.csv",
+   "csv_sha256": "3a25269c92332455e646e77c0b9c481fc72de13dc08b77e6a2ca2d9de8d7d137",
+   "declared_count": 2,
+   "note": "ItemChxList.bin is a CMHFile version_base 20040308 simple record (47 B -> 33 B, strict UTF-8): 3 CRLF lines with no trailing newline: declared count '2' then 2 one-token .chx file names (item_saleA.chx, item_saleB.chx; 2 distinct, length 14, all .chx). Row name = decimal 0-based EntryIndex. The decompiled client loads this file into CHXLIST.FileName (GameResourceManager.cpp:3367-3397); the runtime meaning of the file names is NOT proven and the table is not consumed by gameplay.",
+   "provenance": {
+    "crlf_count": 2,
+    "declared_count": 2,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 33,
+    "decoded_sha256": "441687dad8083d6d48174a2394412f9097c7b1b24e64ce1858228c7f82bd2fc7",
+    "encoding": "utf-8",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/ItemChxList.bin",
+    "source_bytes": 47,
+    "source_columns": 1,
+    "source_lines": 3,
+    "source_sha256": "60e87f61d9a2d59da3ef03383ce26163e2c0c62145b27f93d5e4eda7421a057a",
+    "trailing_blank_line": false,
+    "trailing_newline": false,
+    "utf8_reencode_identical": true,
+    "version_base": 20040308
+   },
+   "rows": 2,
+   "schema": "Assets/Data/item_chx_list_schema.json",
+   "schema_sha256": "9830ca4c2846486e06aa2e1178e7dda3f2d1189ee5a7650aec66d84a50a161d2"
+  },
+  "npc_chx_list": {
+   "asset_path": "/Game/Data/DT_NpcChxList",
+   "columns": [
+    "Name",
+    "EntryIndex",
+    "FileName"
+   ],
+   "csv": "Assets/Data/NpcChxList.csv",
+   "csv_sha256": "d72b955454b907f76fce501405bad4feb675151e9600db3677d59134907b1000",
+   "declared_count": 87,
+   "note": "NpcChxList.bin is a CMHFile version_base 20040308 simple record (893 B -> 879 B, strict UTF-8): 88 CRLF lines with no trailing newline: declared count '87' then 87 one-token .chx file names (87 distinct, length 8..13, all .chx; includes null.chx, n_dark.chx and titan_npc.chx). Row name = decimal 0-based EntryIndex. The decompiled client loads this file into CHXLIST.FileName (GameResourceManager.cpp:3328-3359) and GetNpcChxName is used by AppearanceManager.cpp:310-319; the runtime meaning is NOT proven and the table is not consumed by gameplay.",
+   "provenance": {
+    "crlf_count": 87,
+    "declared_count": 87,
+    "declared_count_matches_entries": true,
+    "decoded_bytes": 879,
+    "decoded_sha256": "ebe618e26a3e50bf01ed178939d395d93921bad34a9dea2cf60d9b4207535c45",
+    "encoding": "utf-8",
+    "field_separator": "one token per line",
+    "header_lines": 1,
+    "line_ending": "CRLF",
+    "mode": "simple",
+    "source": "Resource/Client/NpcChxList.bin",
+    "source_bytes": 893,
+    "source_columns": 1,
+    "source_lines": 88,
+    "source_sha256": "b387eba6313fb660c6a8aab52e9348191d13ce633921190fa826d0b2737c2b57",
+    "trailing_blank_line": false,
+    "trailing_newline": false,
+    "utf8_reencode_identical": true,
+    "version_base": 20040308
+   },
+   "rows": 87,
+   "schema": "Assets/Data/npc_chx_list_schema.json",
+   "schema_sha256": "dd98678737e8ac473c805b5aab12fb6e74be66b60c52b574f1e4efa7a8aa0de6"
+  }
+ },
  "columns": [
   "Name",
   "Level",
@@ -1659,7 +1733,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646), mod list M/W/T rows (LXJ-647), char-make face/hair model lists (LXJ-648) and physique hair list rows (LXJ-648), item/npc chx lists (LXJ-649) and titan break list rows (LXJ-649)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
@@ -2427,6 +2501,40 @@
    2015,
    2016
   ]
+ },
+ "titan_break_list": {
+  "asset_path": "/Game/Data/DT_TitanBreakList",
+  "columns": [
+   "Name",
+   "EntryIndex",
+   "Value"
+  ],
+  "csv": "Assets/Data/TitanBreakList.csv",
+  "csv_sha256": "0afafbf6cdc11d0d51974d8abaf8984bd4816da513ad78886a8c7a934b29554c",
+  "note": "TitanBreakList.bin is a CMHFile version_base 20040308 simple record (19 B -> 5 B, strict UTF-8): one CRLF line with a trailing CRLF holding the single canonical decimal integer token 100; no header, comment, blank line or count line. Row name = decimal 0-based EntryIndex (0). The runtime meaning of Value is NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "crlf_count": 1,
+   "decoded_bytes": 5,
+   "decoded_sha256": "90b53df56816c127246136d4403aba3b26cec599b2b950fb2ba78d6c1fb4e6bf",
+   "encoding": "utf-8",
+   "field_separator": "one token per line",
+   "header_lines": 0,
+   "line_ending": "CRLF",
+   "mode": "simple",
+   "source": "Resource/TitanBreakList.bin",
+   "source_bytes": 19,
+   "source_columns": 1,
+   "source_lines": 1,
+   "source_sha256": "0755260674b32dfbbdc43b0a5c1d12c0f8c25e35a6cd33a32e402992bbf1a949",
+   "trailing_blank_line": false,
+   "trailing_newline": true,
+   "utf8_reencode_identical": true,
+   "version_base": 20040308
+  },
+  "rows": 1,
+  "schema": "Assets/Data/titan_break_list_schema.json",
+  "schema_sha256": "72ceb08459d54dedcbcae22f74ff2063adaee8b470595030027f994930cc45f5",
+  "value": 100
  },
  "titan_list": {
   "asset_path": "/Game/Data/DT_TitanList",

@@ -1,0 +1,154 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "74",
+  "75",
+  "76",
+  "79",
+  "80",
+  "81",
+  "86"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "FileName": "null.chx",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "FileName": "N001.chx",
+   "row": "1"
+  },
+  "74": {
+   "EntryIndex": 74,
+   "FileName": "N074.chx",
+   "row": "74"
+  },
+  "75": {
+   "EntryIndex": 75,
+   "FileName": "n_dark.chx",
+   "row": "75"
+  },
+  "76": {
+   "EntryIndex": 76,
+   "FileName": "N076.chx",
+   "row": "76"
+  },
+  "79": {
+   "EntryIndex": 79,
+   "FileName": "N079.chx",
+   "row": "79"
+  },
+  "80": {
+   "EntryIndex": 80,
+   "FileName": "titan_npc.chx",
+   "row": "80"
+  },
+  "81": {
+   "EntryIndex": 81,
+   "FileName": "N081.chx",
+   "row": "81"
+  },
+  "86": {
+   "EntryIndex": 86,
+   "FileName": "N086.chx",
+   "row": "86"
+  }
+ },
+ "asset_path": "/Game/Data/DT_NpcChxList",
+ "columns": 3,
+ "consumer_evidence": [
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3328-3359 LoadNpcChxList opens Resource/Client/NpcChxList.bin, reads m_MaxNpcChxList = file.GetDword(), then GetString() into m_NpcChxList[idx].FileName (CHXLIST)",
+  "Saved/scratch/original_render_audit/GameResourceManager.cpp:3361-3365 GetNpcChxName(index) asserts index > 0 && index < m_MaxNpcChxList and returns FileName",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceStruct.h:147-150 CHXLIST { StaticString FileName; }",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[CC]Header/GameResourceManager.cpp:7193-7208 same load/get pair",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[Client]LUNA/AppearanceManager.cpp:310-319 SetNpcAppearance passes pList->ModelNum to GetNpcChxName then Init(pNpcChxName, ...)",
+  "Saved/AgentScratch/lunaref_full/luna-plus-master/[Client]LUNA/CharSelect.cpp:142 calls LoadNpcChxList()"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal ItemChxList / NpcChxList returned 0 hits; consumer evidence comes from the decompiled copies kept in the project (see consumer_evidence)"
+ },
+ "csv": "Assets/Data/NpcChxList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "FileName"
+ ],
+ "csv_sha256": "d72b955454b907f76fce501405bad4feb675151e9600db3677d59134907b1000",
+ "distinct_exact": 87,
+ "distinct_lower": 87,
+ "duplicate_detail": [],
+ "duplicate_groups": 0,
+ "duplicate_max": 1,
+ "duplicate_rows": 0,
+ "emitted_source_columns": 1,
+ "entry_index_max": 86,
+ "entry_index_min": 0,
+ "extension_counts": {
+  ".chx": 87
+ },
+ "fields": {
+  "EntryIndex": {
+   "column": "0-based index of the source entry line (also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive entry index in source order; 0..86 (87 rows); the row name is its decimal spelling; not a source column; runtime semantics NOT interpreted"
+  },
+  "FileName": {
+   "column": "one .chx filename token per entry line",
+   "evidence": "measured",
+   "note": "87 rows, 87 distinct (case-sensitive and lower-case); length 8..13; all .chx; contains the irregular names null.chx (0), n_dark.chx (75) and titan_npc.chx (80); no empty/duplicate entries; the runtime use of the filename is NOT interpreted"
+  }
+ },
+ "length_max": 13,
+ "length_min": 8,
+ "not_interpreted": [
+  "the runtime meaning of the filename tokens is not stated in the source; the declared count line (87) matches the 87 entry lines",
+  "the decompiled client (GameResourceManager.cpp:3328-3359) reads Resource/Client/NpcChxList.bin as a dword count followed by GetString() filenames into CHXLIST.FileName and exposes GetNpcChxName(index); AppearanceManager.cpp:310-319 passes pList->ModelNum to GetNpcChxName in SetNpcAppearance (see consumer_evidence), but the relationship between ModelNum and this list is NOT proven and the table is not consumed by gameplay",
+  "whether the .chx files referenced by the names exist is not checked; the .chx format is not interpreted",
+  "no literal hit for NpcChxList was found in client + lunaref (5147 files / 2525423033 B)"
+ ],
+ "note": "NpcChxList.bin is a CMHFile version_base 20040308 simple record (893 B -> 879 B, strict UTF-8): 88 CRLF lines with no trailing newline: declared count '87' then 87 one-token .chx file names (87 distinct, length 8..13, all .chx; includes null.chx, n_dark.chx and titan_npc.chx). Row name = decimal 0-based EntryIndex. The decompiled client loads this file into CHXLIST.FileName (GameResourceManager.cpp:3328-3359) and GetNpcChxName is used by AppearanceManager.cpp:310-319; the runtime meaning is NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 87,
+  "declared_count": 87,
+  "declared_count_matches_entries": true,
+  "decoded_bytes": 879,
+  "decoded_sha256": "ebe618e26a3e50bf01ed178939d395d93921bad34a9dea2cf60d9b4207535c45",
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/NpcChxList.bin",
+  "source_bytes": 893,
+  "source_columns": 1,
+  "source_lines": 88,
+  "source_sha256": "b387eba6313fb660c6a8aab52e9348191d13ce633921190fa826d0b2737c2b57",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_reencode_identical": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 87,
+ "schema_version": 1,
+ "scope": "npc chx list rows from the fixed CN2025 client (LXJ-649)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 87,
+  "declared_count": 87,
+  "declared_count_matches_entries": true,
+  "encoding": "utf-8",
+  "field_separator": "one token per line",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false
+ },
+ "source_lines": 88
+}
