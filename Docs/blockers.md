@@ -121,3 +121,10 @@ py Saved\scratch\lxj674_weight_diag.py
 - **全量相关性**：3,281 个 physique mesh / 1,137,164 strip 中，零权重 strip 共 **2** 条，均被面引用、0 条未引用（`FULL: ZERO_WEIGHT_STRIPS=2 REFERENCED=2 UNREFERENCED=0`，`CORRELATION: all_referenced`）；`weight_sum_issues=2` 与这两条完全重合。全量 physique mesh 另有 221 个未引用顶点，但零权重 strip 不在其中。
 - **解释边界**：这否定了“零权重顶点 = 未被面引用的孤立顶点”的假设；但不能判定 `[0.0, 0.0]` 是否合法未绑定顶点或加载器/蒙皮如何处理，仍需反汇编 `SS3D+ForMuk.dll` 或运行时观察。H5 全量仍 `hypothesis_only`，0.001 容差未改。
 - **复现**（只读）：`py Saved\scratch\lxj675_zero_weight_refs.py`（期望含上述 INDEX_ENCODING / TARGET / ZERO_WEIGHT_VERTEX_* / FULL / CORRELATION 行，`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`）；报告：`Docs/recon/mod-zero-weight-vertex-refs.md`。
+
+## LXJ-676 camera/camera_target 全量实例复核（2026-12-29，只读）
+
+- **状态**：本卡无新阻塞。BLK-001 未变（仍 open）；BLK-002 未变（仍 open），未修改研究区、期望哈希或任何容差。
+- **覆盖盲区闭合**：LXJ-674 全量扫描记下的 camera 与 camera_target 各 8 行/8 实例，全部落在同一组 8 个 v2 文件（每文件各 1 个 camera + 1 个 camera_target）。本次对全部 16 个实例逐一复核：H1–H3 文件级 8/8 `verified`、H7 逐实例 16/16 通过（`frame_issues=0`）、`blocked=0`。新增覆盖 5 个文件 `w285`、`w_face07`、`w_mandoo`、`w_wb`、`l402`（LXJ-674 只冻结了 `login_bgall`、`w_face08`、`n002` 三个文件）。
+- **仍存盲区（不是阻塞）**：8 个文件全部是 version=2，故 H4（v1 骨 stride=32）在本类别仍未触发；4B 尾部只是结构长度验证，语义未解释；运行时行为未验证。不把“未触发”写成已验证。
+- **只读证据**：`py Saved\scratch\lxj676_camera_full_coverage.py` 只写有界元数据 JSON（`Saved/scratch/lxj676_camera_coverage_result.json`），`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；研究区 `git status --short` 为空。报告：`Docs/recon/mod-camera-full-coverage.md`。
