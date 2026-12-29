@@ -91,7 +91,7 @@ py Saved\scratch\lxj679_zero_inspect.py
 
 ## 结果（≤5 行）
 
-- 提交：工作/报告提交待填；验收：`py Saved\scratch\lxj679_zero_inspect.py` exit 0，`ZERO_FILES_READ: 8`、`ZERO_BLOCKS: 27`、`FRAMES_TOTAL: 0`、`H1/H2/H3_VERDICT: verified`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- 提交：工作/报告提交 `961a6263`；验收：`py Saved\scratch\lxj679_zero_inspect.py` exit 0，`ZERO_FILES_READ: 8`、`ZERO_BLOCKS: 27`、`FRAMES_TOTAL: 0`、`H1/H2/H3_VERDICT: verified`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
 - H1：27/27 块为空块布局（四轨计数全 0、size=152、0xF000、精确 EOF）；第二路径研究区解析器复核 `CROSSCHECK_RESULT: PASS`。
 - H2：8/8 文件 version=1/ticks=160/first=0/speed=30/key_step=1/last>=first，header_name 均 `Unnamed M`；pointer 只记录不解释。
 - H3：单块 2/多块 6；last=0 共 2/last>0 共 6；附加观察：27 块 index 全 0、motion_flag 全 0，块名文件内唯一；`NPC.pak#178 n026_1.anm` 与 `monster.pak#3162 boss001_bomul1.anm` payload SHA-256 相同（跨 PAK 字节同一，basename 不同）。
