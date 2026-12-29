@@ -1,7 +1,7 @@
 # 任务卡：LXJ-673（research_recon）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
 > scope：`research_recon`；基线提交：`1dd6d77a`。
 
 ## 唯一目标
@@ -52,9 +52,21 @@
 
 ```powershell
 py Saved\scratch\lxj673_scan_select.py
-# 待脚本输出确定后回填：MOD_INDEX / SCAN / VERSION1 / PHYSIQUE_POSITIVE_MODS / SELECTED / READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+# 期望：PAK_INDEX: entries=17752 mods=5107 payload_bytes=274669124
+# SCAN: readable=5107/5107 errors=0
+# VERSIONS: version1=2680 version2=2427
+# PHYSIQUE_POSITIVE_MODS: 1876
+# RESEARCH_CLAIMS_MATCH: True
+# SELECTED version1: files=12 fresh=11 ...
+# SELECTED physique: files=15 physique_meshes=28 fresh=15 ...
+# SELECTED union_unique: 25
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Saved\scratch\lxj673_verify.py
-# 待脚本输出确定后回填：CATEGORY version1 / CATEGORY physique 的 H1–H6 verdict；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+# 期望：SAMPLES: union=25 blocked=0
+# CATEGORY version1: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=12 physique_meshes=3 blocked=0
+# CATEGORY physique: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=15 physique_meshes=28 blocked=0
+# GLOBAL: H1=verified H2=verified H3=verified H4=verified H5=verified H6=verified samples=25 blocked=0
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Tools\preflight.py
 # PREFLIGHT: ready
 ```
@@ -77,4 +89,6 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 待填（完成后 ≤5 行，完整证据指向报告/第 717 节）。
+- 提交：`3696f749`；验收：`lxj673_scan_select.py` / `lxj673_verify.py` / `lxj673_exercise_counts.py` exit 0，scan readable=5107/5107、v1=2680、physique>0=1876；verify `SAMPLES: union=25 blocked=0`，H1–H6 全 `verified`（H1 25/25、H2 25/25、H3 24/24、H4 8/8、H5 16/16、H6 18/18）；卡内 `preflight` 期望 `PREFLIGHT: ready`（见第 717 节门禁）。
+- 偏差与风险：v1 层 ④/⑧ 无新候选，层 ⑥ 复用 LXJ-672 `jansang.mod`；无新阻塞，BLK-001 仍 open；plane 全量 0 样本、本卡非 mesh 样本无 camera/camera_target、H5 仅 29 个 physique mesh 样本层。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 717 节 / `Docs/recon/mod-format-coverage-2.md`。
