@@ -1,0 +1,246 @@
+{
+ "active_rows": 5,
+ "anchor_row_names": [
+  "RANDOMBOXIDX",
+  "CEILING_01_MAXCOUNT",
+  "CEILINGITEM_01_1",
+  "CEILINGITEM_01_2",
+  "RANDOMBOXEND"
+ ],
+ "anchor_rows": {
+  "CEILINGITEM_01_1": {
+   "Arg1": 62193,
+   "Arg2": 1,
+   "Arg3": 500000,
+   "Arg4": 4,
+   "Directive": "CEILINGITEM_01",
+   "LineNumber": 4,
+   "Name": "CEILINGITEM_01_1",
+   "row": "CEILINGITEM_01_1"
+  },
+  "CEILINGITEM_01_2": {
+   "Arg1": 62195,
+   "Arg2": 1,
+   "Arg3": 500000,
+   "Arg4": 6,
+   "Directive": "CEILINGITEM_01",
+   "LineNumber": 5,
+   "Name": "CEILINGITEM_01_2",
+   "row": "CEILINGITEM_01_2"
+  },
+  "CEILING_01_MAXCOUNT": {
+   "Arg1": 190,
+   "Arg2": -1,
+   "Arg3": -1,
+   "Arg4": -1,
+   "Directive": "CEILING_01_MAXCOUNT",
+   "LineNumber": 3,
+   "Name": "CEILING_01_MAXCOUNT",
+   "row": "CEILING_01_MAXCOUNT"
+  },
+  "RANDOMBOXEND": {
+   "Arg1": -1,
+   "Arg2": -1,
+   "Arg3": -1,
+   "Arg4": -1,
+   "Directive": "RANDOMBOXEND",
+   "LineNumber": 6,
+   "Name": "RANDOMBOXEND",
+   "row": "RANDOMBOXEND"
+  },
+  "RANDOMBOXIDX": {
+   "Arg1": 62196,
+   "Arg2": -1,
+   "Arg3": -1,
+   "Arg4": -1,
+   "Directive": "RANDOMBOXIDX",
+   "LineNumber": 2,
+   "Name": "RANDOMBOXIDX",
+   "row": "RANDOMBOXIDX"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ItemRandomboxCeiling",
+ "blank_tab_lines": 3,
+ "blank_tab_row_numbers": [
+  7,
+  8,
+  9
+ ],
+ "columns": 7,
+ "comment_lines": 10,
+ "comment_row_numbers": [
+  1,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18
+ ],
+ "comment_rows": [
+  "//\ud53d\uc5c5 \uc544\uc774\ud15c \uac1c\uc218\ub294 \ucd5c\ub300 10\uac1c\ub85c \uc81c\ud55c\t\uc544\uc774\ud15c \ubc88\ud638\t\uc544\uc774\ud15c \uc218\ub7c9\t\uadf8\ub8f9\ub0b4 \ud655\ub960\t\uc544\uc774\ud15c \ud234\ud301 \uc904 \ubc88\ud638(1~)(\ubcc4 \ud45c\uc2dc \ubaa9\uc801)",
+  "//\uc0d8\ud50c\t\t\t\t",
+  "//\ud53d\uc5c5 \uc544\uc774\ud15c \uac1c\uc218\ub294 \ucd5c\ub300 10\uac1c\ub85c \uc81c\ud55c\t\uc544\uc774\ud15c \ubc88\ud638\t\uc544\uc774\ud15c \uc218\ub7c9\t\uadf8\ub8f9\ub0b4 \ud655\ub960\t\uc544\uc774\ud15c \ud234\ud301 \uc904 \ubc88\ud638(1~)(\ubcc4 \ud45c\uc2dc \ubaa9\uc801)",
+  "//*RANDOMBOXIDX\t60921\t\t\t",
+  "//*CEILING_01_MAXCOUNT\t500\t\t\t",
+  "//*CEILINGITEM_01\t8203\t20\t500000\t3",
+  "//*CEILINGITEM_01\t8205\t20\t500000\t4",
+  "//*CEILING_02_MAXCOUNT\t2000\t\t\t",
+  "//*CEILINGITEM_02\t60482\t1\t1000000\t7",
+  "//*RANDOMBOXEND"
+ ],
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for ItemRandomboxCeiling / RandomboxCeiling / RANDOMBOX returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for ItemRandomboxCeiling returned 0 hits"
+ },
+ "csv": "Assets/Data/ItemRandomboxCeiling.csv",
+ "csv_columns": [
+  "Name",
+  "LineNumber",
+  "Directive",
+  "Arg1",
+  "Arg2",
+  "Arg3",
+  "Arg4"
+ ],
+ "csv_sha256": "5ea5732fc83f8bb47f3059ce77763bc3ad5a0a662443381e4933b7f8c48177f1",
+ "directive_distinct": 4,
+ "fields": {
+  "Arg1": {
+   "column": "source token 2; canonical decimal or -1 sentinel when empty",
+   "evidence": "measured",
+   "note": "62196, 190, 62193, 62195, -1"
+  },
+  "Arg2": {
+   "column": "source token 3; canonical decimal or -1 sentinel when empty",
+   "evidence": "measured",
+   "note": "-1, -1, 1, 1, -1"
+  },
+  "Arg3": {
+   "column": "source token 4; canonical decimal or -1 sentinel when empty",
+   "evidence": "measured",
+   "note": "-1, -1, 500000, 500000, -1"
+  },
+  "Arg4": {
+   "column": "source token 5; canonical decimal or -1 sentinel when empty",
+   "evidence": "measured",
+   "note": "-1, -1, 4, 6, -1"
+  },
+  "Directive": {
+   "column": "source first token without the leading '*'",
+   "evidence": "measured",
+   "note": "RANDOMBOXIDX, CEILING_01_MAXCOUNT, CEILINGITEM_01 x2, RANDOMBOXEND"
+  },
+  "LineNumber": {
+   "column": "source physical line number (1-based) of the active directive line",
+   "evidence": "measured",
+   "note": "2, 3, 4, 5, 6; comment lines are 1 and 10..18, tab-only lines are 7..9"
+  },
+  "Name": {
+   "column": "derived: directive, or <directive>_<ordinal> when repeated",
+   "evidence": "measured",
+   "note": "5 rows; CEILINGITEM_01 repeats twice so its rows are CEILINGITEM_01_1/_2"
+  }
+ },
+ "not_interpreted": [
+  "no decompiled reader of ItemRandomboxCeiling.bin was found; the runtime role of the five active directive rows and their arguments is NOT interpreted",
+  "the in-file Korean comment header (line 1 and 11) is recorded only as evidence of the source text; it was not used to define column semantics",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "ItemRandomboxCeiling.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (638 B -> 609 B, strict CP949): 18 lines / 17 CRLF, no trailing CRLF. 5 active directive (lines 2-6), 3 tab-only lines (7-9) and 10 comment lines (1, 10-18) are not rows. Row name = directive, or <directive>_<n> when repeated; missing arguments = -1 sentinel. Column meaning is NOT interpreted.",
+ "provenance": {
+  "active_line_numbers": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "blank_tab_line_numbers": [
+   7,
+   8,
+   9
+  ],
+  "comment_line_numbers": [
+   1,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "cp949_strict_decode": true,
+  "crlf_count": 17,
+  "decoded_bytes": 609,
+  "decoded_sha256": "0fabb4274b8381b0631130b0d42175806be3f3f4f4aa72cbe9785211a52263b7",
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "missing_arg_sentinel": -1,
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/ItemRandomboxCeiling.bin",
+  "source_bytes": 638,
+  "source_columns": 5,
+  "source_lines": 18,
+  "source_sha256": "31ce6de383e7a09aaeefb5ae4437106dea43a0627dff63f9a3a4d9dd238b2f00",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false,
+  "version_base": 20230131
+ },
+ "row_name": "directive, or <directive>_<ordinal> when repeated",
+ "rows": 5,
+ "schema_version": 1,
+ "scope": "ItemRandomboxCeiling directive rows from the fixed CN2025 client (LXJ-654)",
+ "source_columns": 5,
+ "source_format": {
+  "active_line_numbers": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "blank_tab_line_numbers": [
+   7,
+   8,
+   9
+  ],
+  "comment_line_numbers": [
+   1,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  "cp949_strict_decode": true,
+  "crlf_count": 17,
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "missing_arg_sentinel": -1,
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false
+ },
+ "source_lines": 18
+}

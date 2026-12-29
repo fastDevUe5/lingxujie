@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 62 authoritative tables wired; LXJ-653 done (BRTList_N 5 / WeatherEffect 2 / IllusionMaterial 2 / PyogukListInfo 5 / HideItemLock 22)",
+  "status": "in_progress",
+  "phase": "data_tables: 62 authoritative tables wired; LXJ-654 in progress (EffectList 130 / KyungGongInfo 5 / ItemRandomboxCeiling 5 directive rows / Item_DragonBlessingOptionInfo 4 / motionList 2)",
   "last_completed": {
     "id": "LXJ-653",
     "file": "Docs/tasks/LXJ-653-five-small-tables.md",
@@ -11,11 +11,15 @@
     "summary": "LXJ-653：接入第 58–62 张权威表 Resource/Client/BRTList_N.bin(5 行,严格 GBK)、WeatherEffect.bin(2)、IllusionMaterial.bin(2×6)、PyogukListInfo.bin(5 行双整数)、hideitemlock.bin(22) → DT_BRTList_N/DT_WeatherEffect/DT_IllusionMaterial/DT_PyogukListInfo/DT_HideItemLock；工具管线 + C++ 只读层五组 + 10 条测试（135/135）；消费方 5079 文件/2528557553 B 扫描 0 命中，语义 not_interpreted，未接玩法。",
     "verified": "py Tools/authoritative_tables.py --check PASS (五表行计数 5/2/2/5/22)；build_all.sh --skip-level Result: Succeeded（11:55:16–11:55:32）；uepy 62/62 PASS incl. DT_BRTList_N 5/DT_WeatherEffect 2/DT_IllusionMaterial 2/DT_PyogukListInfo 5/DT_HideItemLock 22；run_tests completed=135 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-654",
+    "file": "Docs/tasks/LXJ-654-five-more-tables.md",
+    "objective": "接入第 63–67 张已解码权威表 Client/EffectList.bin(130)、KyungGongInfo.bin(5×9)、ItemRandomboxCeiling.bin(5 指令行)、Item_DragonBlessingOptionInfo.bin(4×32)、Client/motionList.bin(2) → CSV/schema/DT_* + C++ 只读层 + 10 条测试，不改玩法。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "剩余 13 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/EffectList.bin、Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/default.bin、Client/motionList.bin、Client/shadowGhost.bin、FilterWord.bin、ItemRandomboxCeiling.bin、Item_DragonBlessingOptionInfo.bin、KyungGongInfo.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin；逐张开卡接入只读数据层。"
+      "reason": "剩余 8 张已解码未接入表（Assets/Data/authoritative_inventory.json）：Client/SFList.bin、Client/TCImgList.bin、Client/Tooltipinfo.bin、Client/default.bin、Client/shadowGhost.bin、FilterWord.bin、QuestScript/NewbieGuide.bin、QuestScript/QuestScript.bin；逐张开卡接入只读数据层。"
     },
     {
       "scope": "blocked",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-653 已完成（62 张权威表，测试 135/135）。下一步从 next_candidates 选一张未接入的已解码表开卡继续；关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-654 进行中：接入五张已解码权威表到只读数据层。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }

@@ -1,0 +1,5 @@
+Name,Kind,Value1,Value2,Value3,Value4,Value5,Value6,Value7,Value8,Value9,Value10,Value11,Value12,Value13,Value14,Value15,Value16,Value17,Value18,Value19,Value20,Value21,Value22,Value23,Value24,Value25,Value26,Value27,Value28,Value29,Value30,Value31,Value32
+BLUEORB,#BLUEORB,75,75,75,75,5,20,20,70,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+REDORB,#REDORB,0,0,0,0,0,0,0,0,6,6,15,60,25,10,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+WHITEORB,#WHITEORB,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,2000,700,2500,5,80,12,12,0,0,0,0,0,0,0,0
+YELLOWORB,#YELLOWORB,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,45,10,50,50,5,70,22,65

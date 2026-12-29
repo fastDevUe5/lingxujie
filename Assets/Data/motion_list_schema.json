@@ -1,0 +1,106 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "FileName": "Client/default.bin",
+   "LeadingValue": 1,
+   "Name": "0",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "FileName": "Client/shadowGhost.bin",
+   "LeadingValue": 2,
+   "Name": "1",
+   "row": "1"
+  }
+ },
+ "asset_path": "/Game/Data/DT_MotionList",
+ "columns": 4,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for motionList returned 0 hits; referenced files exist under client/Resource/Client (2/2)"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for motionList returned 0 hits"
+ },
+ "csv": "Assets/Data/MotionList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "LeadingValue",
+  "FileName"
+ ],
+ "csv_sha256": "74b21dffd318a7e18f274a18b99feecd4a5b197fd710671c6c74195431614c8e",
+ "data_rows": 2,
+ "declared_count": 2,
+ "fields": {
+  "EntryIndex": {
+   "column": "derived: 0-based data row index",
+   "evidence": "measured",
+   "note": "0..1 in source order; row name and Name column = decimal EntryIndex"
+  },
+  "FileName": {
+   "column": "data line second space-separated token",
+   "evidence": "measured",
+   "note": "Client/default.bin and Client/shadowGhost.bin; both exist under client/Resource/Client (2/2)"
+  },
+  "LeadingValue": {
+   "column": "data line first space-separated token",
+   "evidence": "measured",
+   "note": "canonical decimals 1 and 2 (first data line is line 2 of the file)"
+  }
+ },
+ "file_distinct": 2,
+ "leading_values": [
+  1,
+  2
+ ],
+ "not_interpreted": [
+  "no direct reader of motionList.bin was found; the MOTIONID token hits (GameResourceManager.cpp:238/1292/1406, pList->MotionID) are motion binary fields, not a reader of this list; the runtime role of LeadingValue/FileName is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "motionList.bin is a CMHFile version_base 20040308 simple record (65 B -> 51 B, strict UTF-8): line 1 is the declared entry count (2), followed by 2 CRLF data lines '<leading> <file>' with a trailing CRLF (3 CRLF, total 3 lines). Row name = decimal 0-based EntryIndex (0..1). Column meaning is NOT interpreted.",
+ "provenance": {
+  "crlf_count": 3,
+  "decoded_bytes": 51,
+  "decoded_sha256": "9204e37c28b596349609b2cd70cbf6497b1d3fad927751396ba497996e3badac",
+  "encoding": "utf-8",
+  "field_separator": "first line: count; data lines: single space",
+  "first_line_declared_count": 2,
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/motionList.bin",
+  "source_bytes": 65,
+  "source_columns": 2,
+  "source_lines": 3,
+  "source_sha256": "1d0b2cd93c05e083ce09eb3fcd957696bbcc1ed8787b7abbd84d13308adc83c7",
+  "trailing_blank_line": false,
+  "trailing_newline": true,
+  "version_base": 20040308
+ },
+ "referenced_files_present_in_client": 2,
+ "row_name": "decimal 0-based EntryIndex (0..1)",
+ "rows": 2,
+ "schema_version": 1,
+ "scope": "motionList rows from the fixed CN2025 client (LXJ-654)",
+ "source_columns": 2,
+ "source_format": {
+  "crlf_count": 3,
+  "declared_count": 2,
+  "encoding": "utf-8",
+  "field_separator": "first line: count; data lines: single space",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": true
+ },
+ "source_lines": 3
+}

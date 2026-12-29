@@ -1,0 +1,142 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "2",
+  "63",
+  "64",
+  "126",
+  "127",
+  "128",
+  "129"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EffectFile": "become_h.chx",
+   "EntryIndex": 0,
+   "Name": "0",
+   "row": "0"
+  },
+  "1": {
+   "EffectFile": "become_k.chx",
+   "EntryIndex": 1,
+   "Name": "1",
+   "row": "1"
+  },
+  "126": {
+   "EffectFile": "effc016_c.chx",
+   "EntryIndex": 126,
+   "Name": "126",
+   "row": "126"
+  },
+  "127": {
+   "EffectFile": "effc016_r.chx",
+   "EntryIndex": 127,
+   "Name": "127",
+   "row": "127"
+  },
+  "128": {
+   "EffectFile": "effc016_v.chx",
+   "EntryIndex": 128,
+   "Name": "128",
+   "row": "128"
+  },
+  "129": {
+   "EffectFile": "effc003.mod",
+   "EntryIndex": 129,
+   "Name": "129",
+   "row": "129"
+  },
+  "2": {
+   "EffectFile": "eff_allfill.chx",
+   "EntryIndex": 2,
+   "Name": "2",
+   "row": "2"
+  },
+  "63": {
+   "EffectFile": "eff_ex_hitt_01.chx",
+   "EntryIndex": 63,
+   "Name": "63",
+   "row": "63"
+  },
+  "64": {
+   "EffectFile": "eff_ex_hitw_01.chx",
+   "EntryIndex": 64,
+   "Name": "64",
+   "row": "64"
+  }
+ },
+ "asset_path": "/Game/Data/DT_EffectList",
+ "chx_count": 129,
+ "client_present": 0,
+ "columns": 3,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for EffectList.bin returned 0 hits; token hits for LoadEffectList are method names in EffectDescManager.cpp/.h and EffectManager.cpp, not table readers"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for EffectList.bin returned 0 hits; LoadEffectList token hits are method names, not table readers"
+ },
+ "csv": "Assets/Data/EffectList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "EffectFile"
+ ],
+ "csv_sha256": "272e70a2e204d5a6e92349a438595c3932f863e878c70924939f6a97edc7e71b",
+ "extracted_present": 130,
+ "fields": {
+  "EffectFile": {
+   "column": "source line literal text",
+   "evidence": "measured",
+   "note": "130 distinct file names: 129 *.chx and 1 *.mod (effc003.mod); all 130 present under extracted/Effect (130/130), 0 under client/Resource"
+  },
+  "EntryIndex": {
+   "column": "derived: 0-based source line index",
+   "evidence": "measured",
+   "note": "0..129 in source order; row name and Name column = decimal EntryIndex"
+  }
+ },
+ "file_distinct": 130,
+ "mod_count": 1,
+ "not_interpreted": [
+  "no direct reader of EffectList.bin was found in the decompiled client sources; CEffectDescManager::LoadEffectList is an effect-descriptor method name, not a reader of this table; the runtime role of the 130 file names is NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "EffectList.bin is a CMHFile version_base 20040308 simple record (2605 B -> 2591 B, strict UTF-8): 130 CRLF lines plus a trailing CRLF and blank line (131 CRLF), one file name per line. Row name = decimal 0-based EntryIndex (0..129). The column meaning is NOT interpreted and the table is not consumed by gameplay.",
+ "provenance": {
+  "crlf_count": 131,
+  "decoded_bytes": 2591,
+  "decoded_sha256": "a762d5b14d7f2e0a70b4380cb02930c909728317cedf9c73c84dab3925ff33b3",
+  "encoding": "utf-8",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/EffectList.bin",
+  "source_bytes": 2605,
+  "source_columns": 1,
+  "source_lines": 130,
+  "source_sha256": "dfb38d09b860a81a8ef98358402cd98b951da42bd89bcf49942b719e35edc63d",
+  "trailing_blank_line": true,
+  "trailing_newline": true,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex (0..129)",
+ "rows": 130,
+ "schema_version": 1,
+ "scope": "effect file name rows from the fixed CN2025 client (LXJ-654)",
+ "source_columns": 1,
+ "source_format": {
+  "crlf_count": 131,
+  "encoding": "utf-8",
+  "field_separator": "none (one file name per line)",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": true,
+  "trailing_newline": true
+ },
+ "source_lines": 130
+}

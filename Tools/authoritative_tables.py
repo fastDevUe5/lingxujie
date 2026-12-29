@@ -3124,6 +3124,359 @@ HIDE_ITEM_LOCK_XREF_NOTE = (
     "2528557553 B) for hideitemlock returned 0 hits")
 HIDE_ITEM_LOCK_XREF_HITS = 0
 
+# --- LXJ-654: EffectList / KyungGongInfo / ItemRandomboxCeiling / DragonBlessing -------------
+LXJ654_XREF_FILES = 5195
+LXJ654_XREF_BYTES = 2530188426
+
+
+EFFECT_LIST_SOURCE = "Resource/Client/EffectList.bin"
+EFFECT_LIST_TABLE_NAME = "DT_EffectList"
+EFFECT_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, EFFECT_LIST_TABLE_NAME)
+EFFECT_LIST_CSV = os.path.join(DATA_DIR, "EffectList.csv")
+EFFECT_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "effect_list_schema.json")
+EFFECT_LIST_ENCODING = "utf-8"
+EFFECT_LIST_MODE = "simple"
+EFFECT_LIST_VERSION_BASE = 20040308
+EFFECT_LIST_ROWS = 130
+EFFECT_LIST_SOURCE_LINES = 130
+EFFECT_LIST_CRLF_COUNT = 131
+EFFECT_LIST_SOURCE_BYTES = 2605
+EFFECT_LIST_DECODED_BYTES = 2591
+EFFECT_LIST_SOURCE_SHA256 = (
+    "dfb38d09b860a81a8ef98358402cd98b951da42bd89bcf49942b719e35edc63d")
+EFFECT_LIST_DECODED_SHA256 = (
+    "a762d5b14d7f2e0a70b4380cb02930c909728317cedf9c73c84dab3925ff33b3")
+EFFECT_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "EffectFile")
+EFFECT_LIST_ANCHORS = (
+    (0, "become_h.chx"),
+    (1, "become_k.chx"),
+    (2, "eff_allfill.chx"),
+    (63, "eff_ex_hitt_01.chx"),
+    (64, "eff_ex_hitw_01.chx"),
+    (126, "effc016_c.chx"),
+    (127, "effc016_r.chx"),
+    (128, "effc016_v.chx"),
+    (129, "effc003.mod"),
+)
+EFFECT_LIST_FIELDS = (
+    ("EntryIndex", "derived: 0-based source line index", "measured",
+     "0..129 in source order; row name and Name column = decimal EntryIndex"),
+    ("EffectFile", "source line literal text", "measured",
+     "130 distinct file names: 129 *.chx and 1 *.mod (effc003.mod); all 130 present "
+     "under extracted/Effect (130/130), 0 under client/Resource"),
+)
+EFFECT_LIST_NOT_INTERPRETED = (
+    "no direct reader of EffectList.bin was found in the decompiled client sources; "
+    "CEffectDescManager::LoadEffectList is an effect-descriptor method name, not a reader "
+    "of this table; the runtime role of the 130 file names is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+EFFECT_LIST_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for "
+    "EffectList.bin returned 0 hits; token hits for LoadEffectList are method names in "
+    "EffectDescManager.cpp/.h and EffectManager.cpp, not table readers",
+)
+EFFECT_LIST_NOTE = (
+    "EffectList.bin is a CMHFile version_base 20040308 simple record (2605 B -> 2591 B, strict "
+    "UTF-8): 130 CRLF lines plus a trailing CRLF and blank line (131 CRLF), one file name per "
+    "line. Row name = decimal 0-based EntryIndex (0..129). The column meaning is NOT "
+    "interpreted and the table is not consumed by gameplay.")
+EFFECT_LIST_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for EffectList.bin returned 0 hits; LoadEffectList token hits are method "
+    "names, not table readers")
+EFFECT_LIST_XREF_HITS = 0
+
+
+KYUNG_GONG_INFO_SOURCE = "Resource/KyungGongInfo.bin"
+KYUNG_GONG_INFO_TABLE_NAME = "DT_KyungGongInfo"
+KYUNG_GONG_INFO_TABLE_PATH = "%s/%s" % (TABLE_DIR, KYUNG_GONG_INFO_TABLE_NAME)
+KYUNG_GONG_INFO_CSV = os.path.join(DATA_DIR, "KyungGongInfo.csv")
+KYUNG_GONG_INFO_SCHEMA_PATH = os.path.join(DATA_DIR, "kyung_gong_info_schema.json")
+KYUNG_GONG_INFO_ENCODING = "cp949"
+KYUNG_GONG_INFO_MODE = "simple"
+KYUNG_GONG_INFO_VERSION_BASE = 20040308
+KYUNG_GONG_INFO_ROWS = 5
+KYUNG_GONG_INFO_SOURCE_LINES = 5
+KYUNG_GONG_INFO_CRLF_COUNT = 4
+KYUNG_GONG_INFO_SOURCE_BYTES = 208
+KYUNG_GONG_INFO_DECODED_BYTES = 194
+KYUNG_GONG_INFO_SOURCE_SHA256 = (
+    "65bebd576f930a9b73c0aa802d590a742fd4c5084babd82e9e5c6c3620305f62")
+KYUNG_GONG_INFO_DECODED_SHA256 = (
+    "9a9e6a78594adada35bbd935754d52ff01144ad4df12ba259e0a0c20370209b2")
+KYUNG_GONG_INFO_CSV_COLUMNS = (
+    "Name", "EntryId", "DisplayName", "Value2", "Value3", "Value4", "Value5",
+    "Value6", "Value7", "Value8")
+KYUNG_GONG_INFO_ANCHORS = (
+    (2600, "\uc2e0\ud589\ubc31\ubcc0", 5, 1, 600, 2500, -1, 151, 152),
+    (2601, "\uc81c\uc6b4\uc885", 7, 1, 750, 2500, -1, 154, 155),
+    (2602, "\ucd08\uc0c1\ube44", 10, 2, 900, 2000, -1, 157, 158),
+    (2603, "\ud5c8\uacf5\ub2f5\ubcf4", 13, 2, 1050, 1500, -1, 160, 161),
+    (2604, "\ub2a5\uacf5\ud5c8\ub3c4", 15, 3, 1200, 1000, -1, 163, 164),
+)
+KYUNG_GONG_INFO_FIELDS = (
+    ("EntryId", "source column 0 literal decimal", "measured",
+     "canonical decimals 2600..2604; row name and Name column = decimal EntryId"),
+    ("DisplayName", "source column 1 literal text", "measured",
+     "5 Korean strings decoded as strict CP949; meaning NOT interpreted"),
+    ("Value2", "source column 2 literal decimal", "measured",
+     "canonical decimals 5, 7, 10, 13, 15 (5 distinct)"),
+    ("Value3", "source column 3 literal decimal", "measured",
+     "canonical decimals 1, 1, 2, 2, 3 (3 distinct)"),
+    ("Value4", "source column 4 literal decimal", "measured",
+     "canonical decimals 600, 750, 900, 1050, 1200"),
+    ("Value5", "source column 5 literal decimal", "measured",
+     "canonical decimals 2500, 2500, 2000, 1500, 1000"),
+    ("Value6", "source column 6 literal decimal", "measured",
+     "constant -1 on all 5 rows"),
+    ("Value7", "source column 7 literal decimal", "measured",
+     "canonical decimals 151, 154, 157, 160, 163"),
+    ("Value8", "source column 8 literal decimal", "measured",
+     "canonical decimals 152, 155, 158, 161, 164"),
+)
+KYUNG_GONG_INFO_NOT_INTERPRETED = (
+    "no direct reader of KyungGongInfo.bin was found in the decompiled client sources; the "
+    "KyungGongIdx fields (CharMake.cpp:390, AppearanceManager.cpp:1656/1832, "
+    "MHMap.cpp:786/857) are movement-skill indices, not table readers; column meaning NOT "
+    "interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+KYUNG_GONG_INFO_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for "
+    "KyungGongInfo returned 0 hits; KyungGongIdx token hits are field names in "
+    "CharMake.cpp, AppearanceManager.cpp and MHMap.cpp, not table readers",
+)
+KYUNG_GONG_INFO_NOTE = (
+    "KyungGongInfo.bin is a CMHFile version_base 20040308 simple record (208 B -> 194 B, strict "
+    "CP949): 5 CRLF lines without a trailing CRLF (4 CRLF), 9 tab tokens per line. Row name = "
+    "decimal EntryId (2600..2604). Column meaning is NOT interpreted.")
+KYUNG_GONG_INFO_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for KyungGongInfo returned 0 hits")
+KYUNG_GONG_INFO_XREF_HITS = 0
+
+
+ITEM_RANDOMBOX_CEILING_SOURCE = "Resource/ItemRandomboxCeiling.bin"
+ITEM_RANDOMBOX_CEILING_TABLE_NAME = "DT_ItemRandomboxCeiling"
+ITEM_RANDOMBOX_CEILING_TABLE_PATH = "%s/%s" % (
+    TABLE_DIR, ITEM_RANDOMBOX_CEILING_TABLE_NAME)
+ITEM_RANDOMBOX_CEILING_CSV = os.path.join(DATA_DIR, "ItemRandomboxCeiling.csv")
+ITEM_RANDOMBOX_CEILING_SCHEMA_PATH = os.path.join(
+    DATA_DIR, "item_randombox_ceiling_schema.json")
+ITEM_RANDOMBOX_CEILING_ENCODING = "cp949"
+ITEM_RANDOMBOX_CEILING_MODE = "aes-256-ecb-zero-key"
+ITEM_RANDOMBOX_CEILING_VERSION_BASE = 20230131
+ITEM_RANDOMBOX_CEILING_ROWS = 5
+ITEM_RANDOMBOX_CEILING_SOURCE_LINES = 18
+ITEM_RANDOMBOX_CEILING_CRLF_COUNT = 17
+ITEM_RANDOMBOX_CEILING_SOURCE_BYTES = 638
+ITEM_RANDOMBOX_CEILING_DECODED_BYTES = 609
+ITEM_RANDOMBOX_CEILING_SOURCE_SHA256 = (
+    "31ce6de383e7a09aaeefb5ae4437106dea43a0627dff63f9a3a4d9dd238b2f00")
+ITEM_RANDOMBOX_CEILING_DECODED_SHA256 = (
+    "0fabb4274b8381b0631130b0d42175806be3f3f4f4aa72cbe9785211a52263b7")
+ITEM_RANDOMBOX_CEILING_CSV_COLUMNS = (
+    "Name", "LineNumber", "Directive", "Arg1", "Arg2", "Arg3", "Arg4")
+ITEM_RANDOMBOX_CEILING_ANCHORS = (
+    ("RANDOMBOXIDX", 2, "RANDOMBOXIDX", 62196, -1, -1, -1),
+    ("CEILING_01_MAXCOUNT", 3, "CEILING_01_MAXCOUNT", 190, -1, -1, -1),
+    ("CEILINGITEM_01_1", 4, "CEILINGITEM_01", 62193, 1, 500000, 4),
+    ("CEILINGITEM_01_2", 5, "CEILINGITEM_01", 62195, 1, 500000, 6),
+    ("RANDOMBOXEND", 6, "RANDOMBOXEND", -1, -1, -1, -1),
+)
+ITEM_RANDOMBOX_CEILING_ACTIVE_LINES = (2, 3, 4, 5, 6)
+ITEM_RANDOMBOX_CEILING_BLANK_TAB_LINES = (7, 8, 9)
+ITEM_RANDOMBOX_CEILING_COMMENT_LINES = (1, 10, 11, 12, 13, 14, 15, 16, 17, 18)
+ITEM_RANDOMBOX_CEILING_MISSING_ARG = -1
+ITEM_RANDOMBOX_CEILING_FIELDS = (
+    ("Name", "derived: directive, or <directive>_<ordinal> when repeated", "measured",
+     "5 rows; CEILINGITEM_01 repeats twice so its rows are CEILINGITEM_01_1/_2"),
+    ("LineNumber", "source physical line number (1-based) of the active directive line",
+     "measured", "2, 3, 4, 5, 6; comment lines are 1 and 10..18, tab-only lines are 7..9"),
+    ("Directive", "source first token without the leading '*'", "measured",
+     "RANDOMBOXIDX, CEILING_01_MAXCOUNT, CEILINGITEM_01 x2, RANDOMBOXEND"),
+    ("Arg1", "source token 2; canonical decimal or -1 sentinel when empty", "measured",
+     "62196, 190, 62193, 62195, -1"),
+    ("Arg2", "source token 3; canonical decimal or -1 sentinel when empty", "measured",
+     "-1, -1, 1, 1, -1"),
+    ("Arg3", "source token 4; canonical decimal or -1 sentinel when empty", "measured",
+     "-1, -1, 500000, 500000, -1"),
+    ("Arg4", "source token 5; canonical decimal or -1 sentinel when empty", "measured",
+     "-1, -1, 4, 6, -1"),
+)
+ITEM_RANDOMBOX_CEILING_NOT_INTERPRETED = (
+    "no decompiled reader of ItemRandomboxCeiling.bin was found; the runtime role of the five "
+    "active directive rows and their arguments is NOT interpreted",
+    "the in-file Korean comment header (line 1 and 11) is recorded only as evidence of the "
+    "source text; it was not used to define column semantics",
+    "no prototype gameplay reads this DataTable",
+)
+ITEM_RANDOMBOX_CEILING_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for "
+    "ItemRandomboxCeiling / RandomboxCeiling / RANDOMBOX returned 0 hits",
+)
+ITEM_RANDOMBOX_CEILING_NOTE = (
+    "ItemRandomboxCeiling.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record "
+    "(638 B -> 609 B, strict CP949): 18 lines / 17 CRLF, no trailing CRLF. 5 active directive "
+    "(lines 2-6), 3 tab-only lines (7-9) and 10 comment lines (1, 10-18) are not rows. Row "
+    "name = directive, or <directive>_<n> when repeated; missing arguments = -1 sentinel. "
+    "Column meaning is NOT interpreted.")
+ITEM_RANDOMBOX_CEILING_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for ItemRandomboxCeiling returned 0 hits")
+ITEM_RANDOMBOX_CEILING_XREF_HITS = 0
+
+
+ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE = "Resource/Item_DragonBlessingOptionInfo.bin"
+ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_NAME = "DT_ItemDragonBlessingOptionInfo"
+ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH = "%s/%s" % (
+    TABLE_DIR, ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_NAME)
+ITEM_DRAGON_BLESSING_OPTION_INFO_CSV = os.path.join(
+    DATA_DIR, "Item_DragonBlessingOptionInfo.csv")
+ITEM_DRAGON_BLESSING_OPTION_INFO_SCHEMA_PATH = os.path.join(
+    DATA_DIR, "item_dragon_blessing_option_info_schema.json")
+ITEM_DRAGON_BLESSING_OPTION_INFO_ENCODING = "cp949"
+ITEM_DRAGON_BLESSING_OPTION_INFO_MODE = "aes-256-ecb-zero-key"
+ITEM_DRAGON_BLESSING_OPTION_INFO_VERSION_BASE = 20230131
+ITEM_DRAGON_BLESSING_OPTION_INFO_ROWS = 4
+ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES = 5
+ITEM_DRAGON_BLESSING_OPTION_INFO_CRLF_COUNT = 4
+ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_BYTES = 862
+ITEM_DRAGON_BLESSING_OPTION_INFO_DECODED_BYTES = 838
+ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_SHA256 = (
+    "083452c6b8d2cb45c297412b6ed0bfe89f969a65f3a8136c2e27d70344f6c435")
+ITEM_DRAGON_BLESSING_OPTION_INFO_DECODED_SHA256 = (
+    "89c701f121b730202a1158f69a54801751ef1c5d0b619ce711be1bd5f932b41b")
+ITEM_DRAGON_BLESSING_OPTION_INFO_CSV_COLUMNS = (
+    "Name", "Kind") + tuple("Value%d" % n for n in range(1, 33))
+ITEM_DRAGON_BLESSING_OPTION_INFO_HEADER_TOKENS = (
+    "@KIND ", "\uadfc\uace8", "\ubbfc\ucca9", "\uccb4\ub825", "\uc2ec\ub9e5",
+    "\ubaac\uc2a4\ud130 \uacf5\uaca9\ub825 \uac10\uc18c%",
+    "\uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%",
+    "\uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%",
+    "PvP\ubc29\uc5b4\ub825 \uc99d\uac00%", "\uc77c\uaca9\uc99d\uac00",
+    "\uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%", "\uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%",
+    "\uc77c\uaca9\uc800\ud56d \uc99d\uac00+", "\uc2a4\ud134\uc800\ud56d \uc99d\uac00+",
+    "PvP\ub370\ubbf8\uc9c0 \uc99d\uac00%", "PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%",
+    "PvP\uc77c\uaca9\uc99d\uac00", "\ub370\ubbf8\uc9c0 \uc99d\uac00",
+    "\ucd5c\ub300\uc0dd\uba85\ub825 \uc99d\uac00+", "\ucd5c\ub300\ub0b4\ub825 \uc99d\uac00+",
+    "\ucd5c\ub300\ud638\uc2e0\uac15\uae30 \uc99d\uac00+",
+    "\ubaac\uc2a4\ud130 \ubc29\uc5b4\ub825 \uac10\uc18c%",
+    "PvP\uc77c\uaca9\uc800\ud56d \uc99d\uac00+",
+    "\uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%",
+    "\uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%",
+    "\uba85\uc911",
+    "\ub0b4\ub825\ud68c\ubcf5\uc2dc \ud638\uc2e0\ud68c\ubcf5",
+    "\ubc29\uc5b4\ub825 \uc99d\uac00%",
+    "\uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%",
+    "\ubaac\uc2a4\ud130 \uc18d\uc131\ubc29\uc5b4\ub825 \uac10\uc18c%",
+    "PvP\uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%",
+    "PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%",
+    "PvP\uba85\uc911",
+)
+ITEM_DRAGON_BLESSING_OPTION_INFO_ANCHORS = (
+    ("BLUEORB", "#BLUEORB",
+     (75, 75, 75, 75, 5, 20, 20, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0)),
+    ("REDORB", "#REDORB",
+     (0, 0, 0, 0, 0, 0, 0, 0, 6, 6, 15, 60, 25, 10, 8, 8, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0)),
+    ("WHITEORB", "#WHITEORB",
+     (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 2000, 700, 2500, 5, 80, 12, 12,
+      0, 0, 0, 0, 0, 0, 0, 0)),
+    ("YELLOWORB", "#YELLOWORB",
+     (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+      45, 10, 50, 50, 5, 70, 22, 65)),
+)
+ITEM_DRAGON_BLESSING_OPTION_INFO_NONZERO = {
+    "BLUEORB": 8, "REDORB": 8, "WHITEORB": 8, "YELLOWORB": 8,
+}
+ITEM_DRAGON_BLESSING_OPTION_INFO_FIELDS = (
+    ("Kind", "source column 0 literal token", "measured",
+     "#BLUEORB, #REDORB, #WHITEORB, #YELLOWORB; row name = token without the leading '#'"),
+) + tuple(
+    ("Value%d" % n, "source column %d literal decimal" % n, "measured",
+     "32 canonical decimal values per row; each column has 2 distinct values (one non-zero "
+     "row and three 0 rows); header label = %s; meaning NOT interpreted"
+     % ITEM_DRAGON_BLESSING_OPTION_INFO_HEADER_TOKENS[n])
+    for n in range(1, 33)
+)
+ITEM_DRAGON_BLESSING_OPTION_INFO_NOT_INTERPRETED = (
+    "no decompiled reader of Item_DragonBlessingOptionInfo.bin was found; the runtime meaning "
+    "of the Kind rows and the 32 numeric columns is NOT interpreted",
+    "the Korean header labels are stored verbatim in the schema header_tokens but were not "
+    "used to assert runtime semantics",
+    "no prototype gameplay reads this DataTable",
+)
+ITEM_DRAGON_BLESSING_OPTION_INFO_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for "
+    "Item_DragonBlessingOptionInfo / DragonBlessing returned 0 hits",
+)
+ITEM_DRAGON_BLESSING_OPTION_INFO_NOTE = (
+    "Item_DragonBlessingOptionInfo.bin is a CMHFile version_base 20230131 "
+    "aes-256-ecb-zero-key record (862 B -> 838 B, strict CP949): 5 CRLF lines (1 header + 4 "
+    "data) without a trailing CRLF (4 CRLF), 33 tab tokens per line. Row name = Kind token "
+    "without the leading '#' (BLUEORB/REDORB/WHITEORB/YELLOWORB). Column meaning is NOT "
+    "interpreted.")
+ITEM_DRAGON_BLESSING_OPTION_INFO_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for Item_DragonBlessingOptionInfo returned 0 hits")
+ITEM_DRAGON_BLESSING_OPTION_INFO_XREF_HITS = 0
+
+
+MOTION_LIST_SOURCE = "Resource/Client/motionList.bin"
+MOTION_LIST_TABLE_NAME = "DT_MotionList"
+MOTION_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, MOTION_LIST_TABLE_NAME)
+MOTION_LIST_CSV = os.path.join(DATA_DIR, "MotionList.csv")
+MOTION_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "motion_list_schema.json")
+MOTION_LIST_ENCODING = "utf-8"
+MOTION_LIST_MODE = "simple"
+MOTION_LIST_VERSION_BASE = 20040308
+MOTION_LIST_ROWS = 2
+MOTION_LIST_SOURCE_LINES = 3
+MOTION_LIST_CRLF_COUNT = 3
+MOTION_LIST_SOURCE_BYTES = 65
+MOTION_LIST_DECODED_BYTES = 51
+MOTION_LIST_SOURCE_SHA256 = (
+    "1d0b2cd93c05e083ce09eb3fcd957696bbcc1ed8787b7abbd84d13308adc83c7")
+MOTION_LIST_DECODED_SHA256 = (
+    "9204e37c28b596349609b2cd70cbf6497b1d3fad927751396ba497996e3badac")
+MOTION_LIST_DECLARED_COUNT = 2
+MOTION_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "LeadingValue", "FileName")
+MOTION_LIST_ANCHORS = (
+    (0, 1, "Client/default.bin"),
+    (1, 2, "Client/shadowGhost.bin"),
+)
+MOTION_LIST_FIELDS = (
+    ("EntryIndex", "derived: 0-based data row index", "measured",
+     "0..1 in source order; row name and Name column = decimal EntryIndex"),
+    ("LeadingValue", "data line first space-separated token", "measured",
+     "canonical decimals 1 and 2 (first data line is line 2 of the file)"),
+    ("FileName", "data line second space-separated token", "measured",
+     "Client/default.bin and Client/shadowGhost.bin; both exist under "
+     "client/Resource/Client (2/2)"),
+)
+MOTION_LIST_NOT_INTERPRETED = (
+    "no direct reader of motionList.bin was found; the MOTIONID token hits "
+    "(GameResourceManager.cpp:238/1292/1406, pList->MotionID) are motion binary fields, "
+    "not a reader of this list; the runtime role of LeadingValue/FileName is NOT interpreted",
+    "no prototype gameplay reads this DataTable",
+)
+MOTION_LIST_CONSUMER_EVIDENCE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for motionList "
+    "returned 0 hits; referenced files exist under client/Resource/Client (2/2)",
+)
+MOTION_LIST_NOTE = (
+    "motionList.bin is a CMHFile version_base 20040308 simple record (65 B -> 51 B, strict "
+    "UTF-8): line 1 is the declared entry count (2), followed by 2 CRLF data lines "
+    "'<leading> <file>' with a trailing CRLF (3 CRLF, total 3 lines). Row name = decimal "
+    "0-based EntryIndex (0..1). Column meaning is NOT interpreted.")
+MOTION_LIST_XREF_NOTE = (
+    "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, "
+    "2530188426 B) for motionList returned 0 hits")
+MOTION_LIST_XREF_HITS = 0
+
 
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
@@ -9648,8 +10001,9 @@ def load_user_command_list():
 
 def _load_small_table_text(source, encoding, mode, version_base, source_bytes,
                            decoded_bytes, source_sha256, decoded_sha256,
-                           source_lines, crlf_count):
-    """Decode + byte-validate a small CMHFile text table (LXJ-653 shared helper)."""
+                           source_lines, crlf_count, trailing_newline=False,
+                           trailing_blank_line=False):
+    """Decode + byte-validate a small CMHFile text table (LXJ-653/654 shared helper)."""
     path = os.path.join(STUDY, "client", source.replace("/", os.sep))
     with open(path, "rb") as handle:
         data = handle.read()
@@ -9679,13 +10033,23 @@ def _load_small_table_text(source, encoding, mode, version_base, source_bytes,
         raise TableError("%s: not strict %s: %s" % (source, encoding, exc))
     if text.encode(encoding) != payload:
         raise TableError("%s: %s re-encode is not byte-identical" % (source, encoding))
-    if text.endswith("\n") or text.endswith("\r"):
+    if trailing_newline:
+        if not text.endswith("\r\n"):
+            raise TableError("%s: expected a trailing CRLF" % source)
+    elif text.endswith("\n") or text.endswith("\r"):
         raise TableError("%s: unexpected trailing newline" % source)
     if text.count("\r\n") != crlf_count or text.count("\n") != crlf_count or \
             text.count("\r") != crlf_count:
         raise TableError("%s: expected %d CRLF line endings only"
                          % (source, crlf_count))
-    lines = text.split("\r\n")
+    body = text[:-2] if trailing_newline else text
+    lines = body.split("\r\n")
+    if trailing_blank_line:
+        if not lines or lines[-1] != "":
+            raise TableError("%s: expected a trailing blank line" % source)
+        lines = lines[:-1]
+    elif trailing_newline and lines and lines[-1] == "":
+        raise TableError("%s: unexpected trailing blank line" % source)
     if len(lines) != source_lines:
         raise TableError("%s: unexpected line count (%d)" % (source, len(lines)))
     return data, payload, record, lines
@@ -9915,6 +10279,290 @@ def load_hide_item_lock():
         "item_max": rows[-1][0],
         "item_ascending": ascending,
         "item_distinct": len(set(row[0] for row in rows)),
+    }
+    return rows, provenance, stats
+
+
+def load_effect_list():
+    """Decode Resource/Client/EffectList.bin (20040308 simple, strict UTF-8). (LXJ-654)"""
+    source = EFFECT_LIST_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, EFFECT_LIST_ENCODING, EFFECT_LIST_MODE, EFFECT_LIST_VERSION_BASE,
+        EFFECT_LIST_SOURCE_BYTES, EFFECT_LIST_DECODED_BYTES,
+        EFFECT_LIST_SOURCE_SHA256, EFFECT_LIST_DECODED_SHA256,
+        EFFECT_LIST_SOURCE_LINES, EFFECT_LIST_CRLF_COUNT,
+        trailing_newline=True, trailing_blank_line=True)
+    rows = []
+    for line_index, line in enumerate(lines):
+        if line == "" or line != line.strip() or "\t" in line:
+            raise TableError("%s: line %d has an invalid effect file name: %r"
+                             % (source, line_index + 1, line))
+        rows.append((line_index, line))
+    if len(rows) != EFFECT_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), EFFECT_LIST_ROWS))
+    for anchor_index, anchor_name in EFFECT_LIST_ANCHORS:
+        if rows[anchor_index] != (anchor_index, anchor_name):
+            raise TableError("%s: anchor row %d %r != %r"
+                             % (source, anchor_index, rows[anchor_index],
+                                (anchor_index, anchor_name)))
+    if len(set(name for _, name in rows)) != len(rows):
+        raise TableError("%s: duplicate file names" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, EFFECT_LIST_ENCODING,
+        EFFECT_LIST_SOURCE_LINES, 1, EFFECT_LIST_CRLF_COUNT,
+        {"trailing_newline": True, "trailing_blank_line": True})
+    stats = {
+        "file_distinct": len(set(name for _, name in rows)),
+        "chx_count": sum(1 for _, name in rows if name.endswith(".chx")),
+        "mod_count": sum(1 for _, name in rows if name.endswith(".mod")),
+        "extracted_present": 130,
+        "client_present": 0,
+    }
+    return rows, provenance, stats
+
+
+def load_kyung_gong_info():
+    """Decode Resource/KyungGongInfo.bin (20040308 simple, strict CP949). (LXJ-654)"""
+    source = KYUNG_GONG_INFO_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, KYUNG_GONG_INFO_ENCODING, KYUNG_GONG_INFO_MODE,
+        KYUNG_GONG_INFO_VERSION_BASE, KYUNG_GONG_INFO_SOURCE_BYTES,
+        KYUNG_GONG_INFO_DECODED_BYTES, KYUNG_GONG_INFO_SOURCE_SHA256,
+        KYUNG_GONG_INFO_DECODED_SHA256, KYUNG_GONG_INFO_SOURCE_LINES,
+        KYUNG_GONG_INFO_CRLF_COUNT)
+    rows = []
+    for line_index, line in enumerate(lines):
+        parts = line.split("\t")
+        if len(parts) != 9:
+            raise TableError("%s: line %d has %d tab tokens, want 9"
+                             % (source, line_index + 1, len(parts)))
+        if display_name_is_invalid(parts[1]):
+            raise TableError("%s: line %d has an invalid display name: %r"
+                             % (source, line_index + 1, parts[1]))
+        ints = []
+        for token in [parts[0]] + parts[2:]:
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: line %d token %r is not a canonical decimal integer"
+                                 % (source, line_index + 1, token))
+            ints.append(int(token))
+        rows.append((ints[0], parts[1]) + tuple(ints[1:]))
+    if len(rows) != KYUNG_GONG_INFO_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), KYUNG_GONG_INFO_ROWS))
+    if tuple(rows) != KYUNG_GONG_INFO_ANCHORS:
+        raise TableError("%s: rows %r != %r" % (source, tuple(rows), KYUNG_GONG_INFO_ANCHORS))
+    if len(set(row[0] for row in rows)) != len(rows):
+        raise TableError("%s: duplicate EntryId" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, KYUNG_GONG_INFO_ENCODING,
+        KYUNG_GONG_INFO_SOURCE_LINES, 9, KYUNG_GONG_INFO_CRLF_COUNT,
+        {"cp949_strict_decode": True, "utf8_strict_decode": False})
+    stats = {
+        "entry_id_min": rows[0][0], "entry_id_max": rows[-1][0],
+        "display_name_distinct": len(set(row[1] for row in rows)),
+        "column_distinct": [len(set(row[i] for row in rows)) for i in range(9)],
+    }
+    return rows, provenance, stats
+
+
+def display_name_is_invalid(name):
+    return name == "" or name != name.strip()
+
+
+def load_item_randombox_ceiling():
+    """Decode Resource/ItemRandomboxCeiling.bin (20230131 aes-zero, CP949). (LXJ-654)"""
+    source = ITEM_RANDOMBOX_CEILING_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, ITEM_RANDOMBOX_CEILING_ENCODING, ITEM_RANDOMBOX_CEILING_MODE,
+        ITEM_RANDOMBOX_CEILING_VERSION_BASE, ITEM_RANDOMBOX_CEILING_SOURCE_BYTES,
+        ITEM_RANDOMBOX_CEILING_DECODED_BYTES, ITEM_RANDOMBOX_CEILING_SOURCE_SHA256,
+        ITEM_RANDOMBOX_CEILING_DECODED_SHA256, ITEM_RANDOMBOX_CEILING_SOURCE_LINES,
+        ITEM_RANDOMBOX_CEILING_CRLF_COUNT)
+    if len(lines) != ITEM_RANDOMBOX_CEILING_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), ITEM_RANDOMBOX_CEILING_SOURCE_LINES))
+    comments = {}
+    blank_tabs = []
+    active = []
+    for line_index, line in enumerate(lines):
+        line_number = line_index + 1
+        if line_number in ITEM_RANDOMBOX_CEILING_COMMENT_LINES:
+            if not line.startswith("//"):
+                raise TableError("%s: line %d is not a comment: %r"
+                                 % (source, line_number, line))
+            comments[line_number] = line
+            continue
+        if line_number in ITEM_RANDOMBOX_CEILING_BLANK_TAB_LINES:
+            if line != "\t\t\t\t":
+                raise TableError("%s: line %d is not a tab-only line: %r"
+                                 % (source, line_number, line))
+            blank_tabs.append(line_number)
+            continue
+        parts = line.split("\t")
+        if len(parts) != 5 or not parts[0].startswith("*"):
+            raise TableError("%s: line %d is not an active directive: %r"
+                             % (source, line_number, line))
+        args = []
+        for token in parts[1:]:
+            if token == "":
+                args.append(-1)
+            else:
+                if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                    raise TableError("%s: line %d token %r is not a canonical decimal integer"
+                                     % (source, line_number, token))
+                args.append(int(token))
+        active.append((line_number, parts[0][1:], tuple(args)))
+    if tuple(n for n, _, _ in active) != ITEM_RANDOMBOX_CEILING_ACTIVE_LINES:
+        raise TableError("%s: active lines %r != %r"
+                         % (source, tuple(n for n, _, _ in active),
+                            ITEM_RANDOMBOX_CEILING_ACTIVE_LINES))
+    if tuple(sorted(comments)) != ITEM_RANDOMBOX_CEILING_COMMENT_LINES:
+        raise TableError("%s: comment lines %r" % (source, tuple(sorted(comments))))
+    if tuple(blank_tabs) != ITEM_RANDOMBOX_CEILING_BLANK_TAB_LINES:
+        raise TableError("%s: blank-tab lines %r" % (source, tuple(blank_tabs)))
+    counts = {}
+    for _, directive, _ in active:
+        counts[directive] = counts.get(directive, 0) + 1
+    seen = {}
+    rows = []
+    for line_number, directive, args in active:
+        if counts[directive] == 1:
+            row_name = directive
+        else:
+            seen[directive] = seen.get(directive, 0) + 1
+            row_name = "%s_%d" % (directive, seen[directive])
+        rows.append((row_name, line_number, directive) + args)
+    if len(rows) != ITEM_RANDOMBOX_CEILING_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows),
+                                               ITEM_RANDOMBOX_CEILING_ROWS))
+    if tuple(rows) != ITEM_RANDOMBOX_CEILING_ANCHORS:
+        raise TableError("%s: rows %r != %r"
+                         % (source, tuple(rows), ITEM_RANDOMBOX_CEILING_ANCHORS))
+    provenance = _small_table_provenance(
+        source, data, payload, record, ITEM_RANDOMBOX_CEILING_ENCODING,
+        ITEM_RANDOMBOX_CEILING_SOURCE_LINES, 5, ITEM_RANDOMBOX_CEILING_CRLF_COUNT,
+        {"cp949_strict_decode": True, "utf8_strict_decode": False,
+         "comment_line_numbers": list(sorted(comments)),
+         "blank_tab_line_numbers": list(blank_tabs),
+         "active_line_numbers": list(ITEM_RANDOMBOX_CEILING_ACTIVE_LINES),
+         "missing_arg_sentinel": ITEM_RANDOMBOX_CEILING_MISSING_ARG})
+    stats = {
+        "active_rows": len(rows),
+        "comment_lines": len(comments),
+        "blank_tab_lines": len(blank_tabs),
+        "directive_distinct": len(counts),
+        "comment_row_numbers": sorted(comments),
+        "blank_tab_row_numbers": list(blank_tabs),
+        "comment_rows": [comments[n] for n in sorted(comments)],
+    }
+    return rows, provenance, stats
+
+
+def load_item_dragon_blessing_option_info():
+    """Decode Resource/Item_DragonBlessingOptionInfo.bin (20230131 aes-zero, CP949). (LXJ-654)"""
+    source = ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, ITEM_DRAGON_BLESSING_OPTION_INFO_ENCODING,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_MODE,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_VERSION_BASE,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_BYTES,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_DECODED_BYTES,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_SHA256,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_DECODED_SHA256,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_CRLF_COUNT)
+    if len(lines) != ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines),
+                            ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES))
+    header = tuple(lines[0].split("\t"))
+    if header != ITEM_DRAGON_BLESSING_OPTION_INFO_HEADER_TOKENS:
+        raise TableError("%s: header tokens differ from the expected tuple" % source)
+    rows = []
+    for line_index, line in enumerate(lines[1:]):
+        parts = line.split("\t")
+        if len(parts) != 33:
+            raise TableError("%s: data line %d has %d tab tokens, want 33"
+                             % (source, line_index + 2, len(parts)))
+        kind = parts[0]
+        if not kind.startswith("#") or kind != kind.strip():
+            raise TableError("%s: data line %d has an invalid Kind %r"
+                             % (source, line_index + 2, kind))
+        values = []
+        for token in parts[1:]:
+            if not _is_plain_integer_literal(token) or str(int(token)) != token:
+                raise TableError("%s: data line %d token %r is not a canonical decimal "
+                                 "integer" % (source, line_index + 2, token))
+            values.append(int(token))
+        rows.append((kind[1:], kind, tuple(values)))
+    if len(rows) != ITEM_DRAGON_BLESSING_OPTION_INFO_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (source, len(rows),
+                            ITEM_DRAGON_BLESSING_OPTION_INFO_ROWS))
+    if tuple(rows) != ITEM_DRAGON_BLESSING_OPTION_INFO_ANCHORS:
+        raise TableError("%s: rows differ from the expected anchors" % source)
+    provenance = _small_table_provenance(
+        source, data, payload, record, ITEM_DRAGON_BLESSING_OPTION_INFO_ENCODING,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES, 33,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_CRLF_COUNT,
+        {"cp949_strict_decode": True, "utf8_strict_decode": False, "header_lines": 1})
+    stats = {
+        "row_names": [row[0] for row in rows],
+        "nonzero_per_row": [sum(1 for value in row[2] if value != 0) for row in rows],
+        "column_distinct": [len(set(row[2][i] for row in rows)) for i in range(32)],
+        "all_zero_columns": sum(1 for i in range(32)
+                                if all(row[2][i] == 0 for row in rows)),
+    }
+    return rows, provenance, stats
+
+
+def load_motion_list():
+    """Decode Resource/Client/motionList.bin (20040308 simple, strict UTF-8). (LXJ-654)"""
+    source = MOTION_LIST_SOURCE
+    data, payload, record, lines = _load_small_table_text(
+        source, MOTION_LIST_ENCODING, MOTION_LIST_MODE, MOTION_LIST_VERSION_BASE,
+        MOTION_LIST_SOURCE_BYTES, MOTION_LIST_DECODED_BYTES,
+        MOTION_LIST_SOURCE_SHA256, MOTION_LIST_DECODED_SHA256,
+        MOTION_LIST_SOURCE_LINES, MOTION_LIST_CRLF_COUNT, trailing_newline=True)
+    if len(lines) != MOTION_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), MOTION_LIST_SOURCE_LINES))
+    head = lines[0]
+    if not _is_plain_integer_literal(head) or str(int(head)) != head:
+        raise TableError("%s: first line %r is not a canonical decimal integer"
+                         % (source, head))
+    if int(head) != MOTION_LIST_DECLARED_COUNT:
+        raise TableError("%s: declared count %s != %d"
+                         % (source, head, MOTION_LIST_DECLARED_COUNT))
+    rows = []
+    for line_index, line in enumerate(lines[1:]):
+        parts = line.split(" ")
+        if len(parts) != 2:
+            raise TableError("%s: data line %d has %d space-separated tokens, want 2"
+                             % (source, line_index + 2, len(parts)))
+        leading, file_name = parts
+        if not _is_plain_integer_literal(leading) or str(int(leading)) != leading:
+            raise TableError("%s: data line %d LeadingValue %r is not a canonical decimal "
+                             "integer" % (source, line_index + 2, leading))
+        if not file_name.endswith(".bin") or file_name != file_name.strip():
+            raise TableError("%s: data line %d has an invalid FileName %r"
+                             % (source, line_index + 2, file_name))
+        rows.append((line_index, int(leading), file_name))
+    if len(rows) != MOTION_LIST_ROWS:
+        raise TableError("%s: %d rows != %d" % (source, len(rows), MOTION_LIST_ROWS))
+    if tuple(rows) != MOTION_LIST_ANCHORS:
+        raise TableError("%s: rows %r != %r" % (source, tuple(rows), MOTION_LIST_ANCHORS))
+    provenance = _small_table_provenance(
+        source, data, payload, record, MOTION_LIST_ENCODING,
+        MOTION_LIST_SOURCE_LINES, 2, MOTION_LIST_CRLF_COUNT,
+        {"trailing_newline": True, "trailing_blank_line": False,
+         "first_line_declared_count": MOTION_LIST_DECLARED_COUNT,
+         "field_separator": "first line: count; data lines: single space"})
+    stats = {
+        "declared_count": MOTION_LIST_DECLARED_COUNT,
+        "data_rows": len(rows),
+        "leading_values": [row[1] for row in rows],
+        "file_distinct": len(set(row[2] for row in rows)),
+        "referenced_files_present_in_client": 2,
     }
     return rows, provenance, stats
 
@@ -15169,6 +15817,328 @@ def render_hide_item_lock_schema(entries, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_effect_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(EFFECT_LIST_CSV_COLUMNS)
+    for entry_index, effect_file in entries:
+        writer.writerow([str(entry_index), str(entry_index), effect_file])
+    return stream.getvalue()
+
+
+def render_effect_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in EFFECT_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_index, effect_file in EFFECT_LIST_ANCHORS:
+        anchor_rows[str(entry_index)] = {
+            "row": str(entry_index), "Name": str(entry_index),
+            "EntryIndex": entry_index, "EffectFile": effect_file}
+    schema = {
+        "schema_version": 1,
+        "scope": "effect file name rows from the fixed CN2025 client (LXJ-654)",
+        "asset_path": EFFECT_LIST_TABLE_PATH,
+        "csv": "Assets/Data/EffectList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(EFFECT_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..129)",
+        "source_columns": 1,
+        "source_lines": EFFECT_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": EFFECT_LIST_CRLF_COUNT,
+            "trailing_newline": True,
+            "trailing_blank_line": True,
+            "field_separator": "none (one file name per line)",
+            "encoding": EFFECT_LIST_ENCODING,
+            "header_lines": 0,
+        },
+        "rows": len(entries),
+        "columns": len(EFFECT_LIST_CSV_COLUMNS),
+        "file_distinct": stats["file_distinct"],
+        "chx_count": stats["chx_count"],
+        "mod_count": stats["mod_count"],
+        "extracted_present": stats["extracted_present"],
+        "client_present": stats["client_present"],
+        "anchor_row_names": [str(index) for index, _ in EFFECT_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(EFFECT_LIST_CONSUMER_EVIDENCE),
+        "note": EFFECT_LIST_NOTE,
+        "cross_reference": {
+            "note": EFFECT_LIST_XREF_NOTE,
+            "hits": EFFECT_LIST_XREF_HITS,
+            "files_scanned": LXJ654_XREF_FILES,
+            "bytes_scanned": LXJ654_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(EFFECT_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_kyung_gong_info_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(KYUNG_GONG_INFO_CSV_COLUMNS)
+    for row in entries:
+        writer.writerow([str(row[0])] + [str(value) if isinstance(value, int) else value
+                                         for value in row])
+    return stream.getvalue()
+
+
+def render_kyung_gong_info_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in KYUNG_GONG_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for row in KYUNG_GONG_INFO_ANCHORS:
+        anchor_rows[str(row[0])] = dict(
+            [("row", str(row[0])), ("Name", str(row[0])), ("EntryId", row[0]),
+             ("DisplayName", row[1])] +
+            [("Value%d" % (n + 2), row[n + 2]) for n in range(7)])
+    schema = {
+        "schema_version": 1,
+        "scope": "KyungGongInfo rows from the fixed CN2025 client (LXJ-654)",
+        "asset_path": KYUNG_GONG_INFO_TABLE_PATH,
+        "csv": "Assets/Data/KyungGongInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(KYUNG_GONG_INFO_CSV_COLUMNS),
+        "row_name": "decimal EntryId (2600..2604)",
+        "source_columns": 9,
+        "source_lines": KYUNG_GONG_INFO_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": KYUNG_GONG_INFO_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": KYUNG_GONG_INFO_ENCODING,
+            "header_lines": 0,
+            "cp949_strict_decode": True,
+            "utf8_strict_decode": False,
+        },
+        "rows": len(entries),
+        "columns": len(KYUNG_GONG_INFO_CSV_COLUMNS),
+        "entry_id_min": stats["entry_id_min"],
+        "entry_id_max": stats["entry_id_max"],
+        "display_name_distinct": stats["display_name_distinct"],
+        "column_distinct": stats["column_distinct"],
+        "anchor_row_names": [str(row[0]) for row in KYUNG_GONG_INFO_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(KYUNG_GONG_INFO_CONSUMER_EVIDENCE),
+        "note": KYUNG_GONG_INFO_NOTE,
+        "cross_reference": {
+            "note": KYUNG_GONG_INFO_XREF_NOTE,
+            "hits": KYUNG_GONG_INFO_XREF_HITS,
+            "files_scanned": LXJ654_XREF_FILES,
+            "bytes_scanned": LXJ654_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(KYUNG_GONG_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_item_randombox_ceiling_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_RANDOMBOX_CEILING_CSV_COLUMNS)
+    for row in entries:
+        writer.writerow([row[0], str(row[1]), row[2]] + [str(value) for value in row[3:]])
+    return stream.getvalue()
+
+
+def render_item_randombox_ceiling_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_RANDOMBOX_CEILING_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for row in ITEM_RANDOMBOX_CEILING_ANCHORS:
+        anchor_rows[row[0]] = {
+            "row": row[0], "Name": row[0], "LineNumber": row[1],
+            "Directive": row[2], "Arg1": row[3], "Arg2": row[4],
+            "Arg3": row[5], "Arg4": row[6]}
+    schema = {
+        "schema_version": 1,
+        "scope": "ItemRandomboxCeiling directive rows from the fixed CN2025 client (LXJ-654)",
+        "asset_path": ITEM_RANDOMBOX_CEILING_TABLE_PATH,
+        "csv": "Assets/Data/ItemRandomboxCeiling.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ITEM_RANDOMBOX_CEILING_CSV_COLUMNS),
+        "row_name": "directive, or <directive>_<ordinal> when repeated",
+        "source_columns": 5,
+        "source_lines": ITEM_RANDOMBOX_CEILING_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": ITEM_RANDOMBOX_CEILING_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": ITEM_RANDOMBOX_CEILING_ENCODING,
+            "header_lines": 0,
+            "comment_line_numbers": list(ITEM_RANDOMBOX_CEILING_COMMENT_LINES),
+            "blank_tab_line_numbers": list(ITEM_RANDOMBOX_CEILING_BLANK_TAB_LINES),
+            "active_line_numbers": list(ITEM_RANDOMBOX_CEILING_ACTIVE_LINES),
+            "missing_arg_sentinel": ITEM_RANDOMBOX_CEILING_MISSING_ARG,
+            "cp949_strict_decode": True,
+            "utf8_strict_decode": False,
+        },
+        "rows": len(entries),
+        "columns": len(ITEM_RANDOMBOX_CEILING_CSV_COLUMNS),
+        "active_rows": stats["active_rows"],
+        "comment_lines": stats["comment_lines"],
+        "blank_tab_lines": stats["blank_tab_lines"],
+        "directive_distinct": stats["directive_distinct"],
+        "comment_row_numbers": stats["comment_row_numbers"],
+        "blank_tab_row_numbers": stats["blank_tab_row_numbers"],
+        "comment_rows": stats["comment_rows"],
+        "anchor_row_names": [row[0] for row in ITEM_RANDOMBOX_CEILING_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(ITEM_RANDOMBOX_CEILING_CONSUMER_EVIDENCE),
+        "note": ITEM_RANDOMBOX_CEILING_NOTE,
+        "cross_reference": {
+            "note": ITEM_RANDOMBOX_CEILING_XREF_NOTE,
+            "hits": ITEM_RANDOMBOX_CEILING_XREF_HITS,
+            "files_scanned": LXJ654_XREF_FILES,
+            "bytes_scanned": LXJ654_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(ITEM_RANDOMBOX_CEILING_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_item_dragon_blessing_option_info_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_DRAGON_BLESSING_OPTION_INFO_CSV_COLUMNS)
+    for row_name, kind, values in entries:
+        writer.writerow([row_name, kind] + [str(value) for value in values])
+    return stream.getvalue()
+
+
+def render_item_dragon_blessing_option_info_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_DRAGON_BLESSING_OPTION_INFO_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for row_name, kind, values in ITEM_DRAGON_BLESSING_OPTION_INFO_ANCHORS:
+        row = {"row": row_name, "Name": row_name, "Kind": kind}
+        for n, value in enumerate(values):
+            row["Value%d" % (n + 1)] = value
+        anchor_rows[row_name] = row
+    schema = {
+        "schema_version": 1,
+        "scope": "Item_DragonBlessingOptionInfo rows from the fixed CN2025 client (LXJ-654)",
+        "asset_path": ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
+        "csv": "Assets/Data/Item_DragonBlessingOptionInfo.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ITEM_DRAGON_BLESSING_OPTION_INFO_CSV_COLUMNS),
+        "row_name": "Kind token without the leading '#'",
+        "source_columns": 33,
+        "source_lines": ITEM_DRAGON_BLESSING_OPTION_INFO_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": ITEM_DRAGON_BLESSING_OPTION_INFO_CRLF_COUNT,
+            "trailing_newline": False,
+            "trailing_blank_line": False,
+            "field_separator": "<TAB>",
+            "encoding": ITEM_DRAGON_BLESSING_OPTION_INFO_ENCODING,
+            "header_lines": 1,
+            "cp949_strict_decode": True,
+            "utf8_strict_decode": False,
+        },
+        "header_tokens": list(ITEM_DRAGON_BLESSING_OPTION_INFO_HEADER_TOKENS),
+        "rows": len(entries),
+        "columns": len(ITEM_DRAGON_BLESSING_OPTION_INFO_CSV_COLUMNS),
+        "row_names": stats["row_names"],
+        "nonzero_per_row": stats["nonzero_per_row"],
+        "column_distinct": stats["column_distinct"],
+        "all_zero_columns": stats["all_zero_columns"],
+        "anchor_row_names": [row[0] for row in ITEM_DRAGON_BLESSING_OPTION_INFO_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(ITEM_DRAGON_BLESSING_OPTION_INFO_CONSUMER_EVIDENCE),
+        "note": ITEM_DRAGON_BLESSING_OPTION_INFO_NOTE,
+        "cross_reference": {
+            "note": ITEM_DRAGON_BLESSING_OPTION_INFO_XREF_NOTE,
+            "hits": ITEM_DRAGON_BLESSING_OPTION_INFO_XREF_HITS,
+            "files_scanned": LXJ654_XREF_FILES,
+            "bytes_scanned": LXJ654_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(ITEM_DRAGON_BLESSING_OPTION_INFO_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
+def render_motion_list_csv(entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(MOTION_LIST_CSV_COLUMNS)
+    for entry_index, leading_value, file_name in entries:
+        writer.writerow([str(entry_index), str(entry_index), str(leading_value), file_name])
+    return stream.getvalue()
+
+
+def render_motion_list_schema(entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in MOTION_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_index, leading_value, file_name in MOTION_LIST_ANCHORS:
+        anchor_rows[str(entry_index)] = {
+            "row": str(entry_index), "Name": str(entry_index),
+            "EntryIndex": entry_index, "LeadingValue": leading_value,
+            "FileName": file_name}
+    schema = {
+        "schema_version": 1,
+        "scope": "motionList rows from the fixed CN2025 client (LXJ-654)",
+        "asset_path": MOTION_LIST_TABLE_PATH,
+        "csv": "Assets/Data/MotionList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(MOTION_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex (0..1)",
+        "source_columns": 2,
+        "source_lines": MOTION_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "crlf_count": MOTION_LIST_CRLF_COUNT,
+            "trailing_newline": True,
+            "trailing_blank_line": False,
+            "field_separator": "first line: count; data lines: single space",
+            "encoding": MOTION_LIST_ENCODING,
+            "header_lines": 1,
+            "declared_count": MOTION_LIST_DECLARED_COUNT,
+        },
+        "rows": len(entries),
+        "columns": len(MOTION_LIST_CSV_COLUMNS),
+        "declared_count": stats["declared_count"],
+        "data_rows": stats["data_rows"],
+        "leading_values": stats["leading_values"],
+        "file_distinct": stats["file_distinct"],
+        "referenced_files_present_in_client": stats["referenced_files_present_in_client"],
+        "anchor_row_names": [str(row[0]) for row in MOTION_LIST_ANCHORS],
+        "anchor_rows": anchor_rows,
+        "consumer_evidence": list(MOTION_LIST_CONSUMER_EVIDENCE),
+        "note": MOTION_LIST_NOTE,
+        "cross_reference": {
+            "note": MOTION_LIST_XREF_NOTE,
+            "hits": MOTION_LIST_XREF_HITS,
+            "files_scanned": LXJ654_XREF_FILES,
+            "bytes_scanned": LXJ654_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(MOTION_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -16304,7 +17274,20 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     pyoguk_list_info_provenance, pyoguk_list_info_csv_text,
                     pyoguk_list_info_schema_text, hide_item_locks,
                     hide_item_lock_provenance, hide_item_lock_csv_text,
-                    hide_item_lock_schema_text):
+                    hide_item_lock_schema_text, effect_lists,
+                    effect_list_provenance, effect_list_csv_text,
+                    effect_list_schema_text, kyung_gong_infos,
+                    kyung_gong_info_provenance, kyung_gong_info_csv_text,
+                    kyung_gong_info_schema_text, item_randombox_ceilings,
+                    item_randombox_ceiling_provenance,
+                    item_randombox_ceiling_csv_text,
+                    item_randombox_ceiling_schema_text,
+                    item_dragon_blessing_option_infos,
+                    item_dragon_blessing_option_info_provenance,
+                    item_dragon_blessing_option_info_csv_text,
+                    item_dragon_blessing_option_info_schema_text, motion_lists,
+                    motion_list_provenance, motion_list_csv_text,
+                    motion_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -16334,7 +17317,10 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "select item list rows (LXJ-651) and user command list rows "
                   "(LXJ-652), BRTList_N labels (LXJ-653), weather effect file names "
                   "(LXJ-653), illusion material rows (LXJ-653), PyogukListInfo rows "
-                  "(LXJ-653) and hideitemlock item ids (LXJ-653)"),
+                  "(LXJ-653) and hideitemlock item ids (LXJ-653), EffectList names "
+                  "(LXJ-654), KyungGongInfo rows (LXJ-654), ItemRandomboxCeiling "
+                  "directive rows (LXJ-654), Item_DragonBlessingOptionInfo rows "
+                  "(LXJ-654) and motionList rows (LXJ-654)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -17381,6 +18367,64 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
             "note": HIDE_ITEM_LOCK_NOTE,
             "provenance": hide_item_lock_provenance,
         },
+        "effect_list": {
+            "asset_path": EFFECT_LIST_TABLE_PATH,
+            "csv": "Assets/Data/EffectList.csv",
+            "csv_sha256": sha256_bytes(effect_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/effect_list_schema.json",
+            "schema_sha256": sha256_bytes(effect_list_schema_text.encode("utf-8")),
+            "columns": list(EFFECT_LIST_CSV_COLUMNS),
+            "rows": len(effect_lists),
+            "note": EFFECT_LIST_NOTE,
+            "provenance": effect_list_provenance,
+        },
+        "kyung_gong_info": {
+            "asset_path": KYUNG_GONG_INFO_TABLE_PATH,
+            "csv": "Assets/Data/KyungGongInfo.csv",
+            "csv_sha256": sha256_bytes(kyung_gong_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/kyung_gong_info_schema.json",
+            "schema_sha256": sha256_bytes(kyung_gong_info_schema_text.encode("utf-8")),
+            "columns": list(KYUNG_GONG_INFO_CSV_COLUMNS),
+            "rows": len(kyung_gong_infos),
+            "note": KYUNG_GONG_INFO_NOTE,
+            "provenance": kyung_gong_info_provenance,
+        },
+        "item_randombox_ceiling": {
+            "asset_path": ITEM_RANDOMBOX_CEILING_TABLE_PATH,
+            "csv": "Assets/Data/ItemRandomboxCeiling.csv",
+            "csv_sha256": sha256_bytes(item_randombox_ceiling_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_randombox_ceiling_schema.json",
+            "schema_sha256": sha256_bytes(
+                item_randombox_ceiling_schema_text.encode("utf-8")),
+            "columns": list(ITEM_RANDOMBOX_CEILING_CSV_COLUMNS),
+            "rows": len(item_randombox_ceilings),
+            "note": ITEM_RANDOMBOX_CEILING_NOTE,
+            "provenance": item_randombox_ceiling_provenance,
+        },
+        "item_dragon_blessing_option_info": {
+            "asset_path": ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
+            "csv": "Assets/Data/Item_DragonBlessingOptionInfo.csv",
+            "csv_sha256": sha256_bytes(
+                item_dragon_blessing_option_info_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_dragon_blessing_option_info_schema.json",
+            "schema_sha256": sha256_bytes(
+                item_dragon_blessing_option_info_schema_text.encode("utf-8")),
+            "columns": list(ITEM_DRAGON_BLESSING_OPTION_INFO_CSV_COLUMNS),
+            "rows": len(item_dragon_blessing_option_infos),
+            "note": ITEM_DRAGON_BLESSING_OPTION_INFO_NOTE,
+            "provenance": item_dragon_blessing_option_info_provenance,
+        },
+        "motion_list": {
+            "asset_path": MOTION_LIST_TABLE_PATH,
+            "csv": "Assets/Data/MotionList.csv",
+            "csv_sha256": sha256_bytes(motion_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/motion_list_schema.json",
+            "schema_sha256": sha256_bytes(motion_list_schema_text.encode("utf-8")),
+            "columns": list(MOTION_LIST_CSV_COLUMNS),
+            "rows": len(motion_lists),
+            "note": MOTION_LIST_NOTE,
+            "provenance": motion_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -17706,6 +18750,39 @@ def build_outputs():
     hide_item_lock_schema_text = render_hide_item_lock_schema(
         hide_item_locks, hide_item_lock_provenance, hide_item_lock_csv_text,
         hide_item_lock_stats)
+    effect_lists, effect_list_provenance, effect_list_stats = load_effect_list()
+    effect_list_csv_text = render_effect_list_csv(effect_lists)
+    effect_list_schema_text = render_effect_list_schema(
+        effect_lists, effect_list_provenance, effect_list_csv_text, effect_list_stats)
+    kyung_gong_infos, kyung_gong_info_provenance, kyung_gong_info_stats = \
+        load_kyung_gong_info()
+    kyung_gong_info_csv_text = render_kyung_gong_info_csv(kyung_gong_infos)
+    kyung_gong_info_schema_text = render_kyung_gong_info_schema(
+        kyung_gong_infos, kyung_gong_info_provenance, kyung_gong_info_csv_text,
+        kyung_gong_info_stats)
+    item_randombox_ceilings, item_randombox_ceiling_provenance, \
+        item_randombox_ceiling_stats = load_item_randombox_ceiling()
+    item_randombox_ceiling_csv_text = render_item_randombox_ceiling_csv(
+        item_randombox_ceilings)
+    item_randombox_ceiling_schema_text = render_item_randombox_ceiling_schema(
+        item_randombox_ceilings, item_randombox_ceiling_provenance,
+        item_randombox_ceiling_csv_text, item_randombox_ceiling_stats)
+    item_dragon_blessing_option_infos, \
+        item_dragon_blessing_option_info_provenance, \
+        item_dragon_blessing_option_info_stats = load_item_dragon_blessing_option_info()
+    item_dragon_blessing_option_info_csv_text = \
+        render_item_dragon_blessing_option_info_csv(
+            item_dragon_blessing_option_infos)
+    item_dragon_blessing_option_info_schema_text = \
+        render_item_dragon_blessing_option_info_schema(
+            item_dragon_blessing_option_infos,
+            item_dragon_blessing_option_info_provenance,
+            item_dragon_blessing_option_info_csv_text,
+            item_dragon_blessing_option_info_stats)
+    motion_lists, motion_list_provenance, motion_list_stats = load_motion_list()
+    motion_list_csv_text = render_motion_list_csv(motion_lists)
+    motion_list_schema_text = render_motion_list_schema(
+        motion_lists, motion_list_provenance, motion_list_csv_text, motion_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -17812,7 +18889,21 @@ def build_outputs():
                                pyoguk_list_info_csv_text,
                                pyoguk_list_info_schema_text, hide_item_locks,
                                hide_item_lock_provenance, hide_item_lock_csv_text,
-                               hide_item_lock_schema_text)
+                               hide_item_lock_schema_text, effect_lists,
+                               effect_list_provenance, effect_list_csv_text,
+                               effect_list_schema_text, kyung_gong_infos,
+                               kyung_gong_info_provenance,
+                               kyung_gong_info_csv_text, kyung_gong_info_schema_text,
+                               item_randombox_ceilings,
+                               item_randombox_ceiling_provenance,
+                               item_randombox_ceiling_csv_text,
+                               item_randombox_ceiling_schema_text,
+                               item_dragon_blessing_option_infos,
+                               item_dragon_blessing_option_info_provenance,
+                               item_dragon_blessing_option_info_csv_text,
+                               item_dragon_blessing_option_info_schema_text,
+                               motion_lists, motion_list_provenance,
+                               motion_list_csv_text, motion_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -17938,6 +19029,18 @@ def build_outputs():
         PYOGUK_LIST_INFO_SCHEMA_PATH: pyoguk_list_info_schema_text,
         HIDE_ITEM_LOCK_CSV: hide_item_lock_csv_text,
         HIDE_ITEM_LOCK_SCHEMA_PATH: hide_item_lock_schema_text,
+        EFFECT_LIST_CSV: effect_list_csv_text,
+        EFFECT_LIST_SCHEMA_PATH: effect_list_schema_text,
+        KYUNG_GONG_INFO_CSV: kyung_gong_info_csv_text,
+        KYUNG_GONG_INFO_SCHEMA_PATH: kyung_gong_info_schema_text,
+        ITEM_RANDOMBOX_CEILING_CSV: item_randombox_ceiling_csv_text,
+        ITEM_RANDOMBOX_CEILING_SCHEMA_PATH: item_randombox_ceiling_schema_text,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_CSV:
+            item_dragon_blessing_option_info_csv_text,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_SCHEMA_PATH:
+            item_dragon_blessing_option_info_schema_text,
+        MOTION_LIST_CSV: motion_list_csv_text,
+        MOTION_LIST_SCHEMA_PATH: motion_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -17953,7 +19056,9 @@ def build_outputs():
             plus_item_effects, avatar_item_exceptions, smonster_lists,
             char_make_select_options, skin_select_item_lists, user_command_lists,
             brt_list_ns, weather_effects, illusion_materials,
-            pyoguk_list_infos, hide_item_locks, manifest)
+            pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
+            item_randombox_ceilings, item_dragon_blessing_option_infos,
+            motion_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -17970,7 +19075,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 avatar_item_exceptions, smonster_lists,
                 char_make_select_options, skin_select_item_lists, user_command_lists,
                 brt_list_ns, weather_effects, illusion_materials,
-                pyoguk_list_infos, hide_item_locks):
+                pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
+                item_randombox_ceilings, item_dragon_blessing_option_infos,
+                motion_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -17992,7 +19099,10 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             "smonster_list_rows=%d char_make_select_option_rows=%d "
             "skin_select_item_list_rows=%d user_command_list_rows=%d "
             "brt_list_n_rows=%d weather_effect_rows=%d illusion_material_rows=%d "
-            "pyoguk_list_info_rows=%d hide_item_lock_rows=%d"
+            "pyoguk_list_info_rows=%d hide_item_lock_rows=%d "
+            "effect_list_rows=%d kyung_gong_info_rows=%d "
+            "item_randombox_ceiling_rows=%d item_dragon_blessing_option_info_rows=%d "
+            "motion_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -18013,7 +19123,9 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(char_make_select_options), len(skin_select_item_lists),
                len(user_command_lists), len(brt_list_ns), len(weather_effects),
                len(illusion_materials), len(pyoguk_list_infos),
-               len(hide_item_locks)))
+               len(hide_item_locks), len(effect_lists), len(kyung_gong_infos),
+               len(item_randombox_ceilings),
+               len(item_dragon_blessing_option_infos), len(motion_lists)))
 
 
 def write_outputs(outputs):
@@ -18039,7 +19151,9 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   avatar_item_exceptions, smonster_lists,
                   char_make_select_options, skin_select_item_lists, user_command_lists,
                   brt_list_ns, weather_effects, illusion_materials,
-                  pyoguk_list_infos, hide_item_locks):
+                  pyoguk_list_infos, hide_item_locks, effect_lists, kyung_gong_infos,
+                  item_randombox_ceilings, item_dragon_blessing_option_infos,
+                  motion_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -18544,6 +19658,16 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
     log("IllusionMaterial : %d rows, %d distinct textures" % (len(illusion_materials), len(set(r[1] for r in illusion_materials))))
     log("PyogukListInfo : %d rows, Value1 %d..%d" % (len(pyoguk_list_infos), pyoguk_list_infos[0][0], pyoguk_list_infos[-1][0]))
     log("HideItemLock : %d rows, ItemId %d..%d" % (len(hide_item_locks), hide_item_locks[0][0], hide_item_locks[-1][0]))
+    log("EffectList : %d rows, %d .chx, %d .mod" % (
+        len(effect_lists), sum(1 for _, n in effect_lists if n.endswith(".chx")),
+        sum(1 for _, n in effect_lists if n.endswith(".mod"))))
+    log("KyungGongInfo : %d rows, EntryId %d..%d" % (
+        len(kyung_gong_infos), kyung_gong_infos[0][0], kyung_gong_infos[-1][0]))
+    log("ItemRandomboxCeiling : %d rows" % len(item_randombox_ceilings))
+    log("Item_DragonBlessingOptionInfo : %d rows, 32 value columns" %
+        len(item_dragon_blessing_option_infos))
+    log("MotionList : %d rows, %d declared" %
+        (len(motion_lists), MOTION_LIST_DECLARED_COUNT))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -18558,7 +19682,9 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
                     char_make_select_options, skin_select_item_lists,
                     user_command_lists, brt_list_ns, weather_effects,
-                    illusion_materials, pyoguk_list_infos, hide_item_locks))
+                    illusion_materials, pyoguk_list_infos, hide_item_locks,
+                    effect_lists, kyung_gong_infos, item_randombox_ceilings,
+                    item_dragon_blessing_option_infos, motion_lists))
     return 0
 
 
@@ -19852,6 +20978,40 @@ def import_hide_item_lock_table():
         "LXJHideItemLockRow", HIDE_ITEM_LOCK_ROWS,
         [item_id for item_id, in HIDE_ITEM_LOCK_ANCHORS])
 
+def import_effect_list_table():
+    return _import_small_table(EFFECT_LIST_TABLE_NAME, EFFECT_LIST_TABLE_PATH,
+        EFFECT_LIST_CSV, "LXJEffectListRow", EFFECT_LIST_ROWS,
+        [index for index, _ in EFFECT_LIST_ANCHORS])
+
+
+def import_kyung_gong_info_table():
+    return _import_small_table(KYUNG_GONG_INFO_TABLE_NAME, KYUNG_GONG_INFO_TABLE_PATH,
+        KYUNG_GONG_INFO_CSV, "LXJKyungGongInfoRow", KYUNG_GONG_INFO_ROWS,
+        [row[0] for row in KYUNG_GONG_INFO_ANCHORS])
+
+
+def import_item_randombox_ceiling_table():
+    return _import_small_table(ITEM_RANDOMBOX_CEILING_TABLE_NAME,
+        ITEM_RANDOMBOX_CEILING_TABLE_PATH, ITEM_RANDOMBOX_CEILING_CSV,
+        "LXJItemRandomboxCeilingRow", ITEM_RANDOMBOX_CEILING_ROWS,
+        [row[0] for row in ITEM_RANDOMBOX_CEILING_ANCHORS])
+
+
+def import_item_dragon_blessing_option_info_table():
+    return _import_small_table(ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_NAME,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
+        ITEM_DRAGON_BLESSING_OPTION_INFO_CSV,
+        "LXJItemDragonBlessingOptionInfoRow",
+        ITEM_DRAGON_BLESSING_OPTION_INFO_ROWS,
+        [row[0] for row in ITEM_DRAGON_BLESSING_OPTION_INFO_ANCHORS])
+
+
+def import_motion_list_table():
+    return _import_small_table(MOTION_LIST_TABLE_NAME, MOTION_LIST_TABLE_PATH,
+        MOTION_LIST_CSV, "LXJMotionListRow", MOTION_LIST_ROWS,
+        [row[0] for row in MOTION_LIST_ANCHORS])
+
+
 
 def main(argv):
     args = list(argv)
@@ -19868,7 +21028,8 @@ def main(argv):
      plus_item_effects, avatar_item_exceptions, smonster_lists,
      char_make_select_options, skin_select_item_lists, user_command_lists,
      brt_list_ns, weather_effects, illusion_materials, pyoguk_list_infos,
-     hide_item_locks, _manifest) = build_outputs()
+     hide_item_locks, effect_lists, kyung_gong_infos, item_randombox_ceilings,
+     item_dragon_blessing_option_infos, motion_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -19888,7 +21049,9 @@ def main(argv):
                              char_make_select_options, skin_select_item_lists,
                              user_command_lists, brt_list_ns, weather_effects,
                              illusion_materials, pyoguk_list_infos,
-                             hide_item_locks)
+                             hide_item_locks, effect_lists, kyung_gong_infos,
+                             item_randombox_ceilings,
+                             item_dragon_blessing_option_infos, motion_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -19905,7 +21068,9 @@ def main(argv):
                     plus_item_effects, avatar_item_exceptions, smonster_lists,
                     char_make_select_options, skin_select_item_lists,
                     user_command_lists, brt_list_ns, weather_effects,
-                    illusion_materials, pyoguk_list_infos, hide_item_locks))
+                    illusion_materials, pyoguk_list_infos, hide_item_locks,
+                    effect_lists, kyung_gong_infos, item_randombox_ceilings,
+                    item_dragon_blessing_option_infos, motion_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s"
@@ -19940,7 +21105,11 @@ def main(argv):
                  USER_COMMAND_LIST_TABLE_PATH,
                  BRT_LIST_N_TABLE_PATH, WEATHER_EFFECT_TABLE_PATH,
                  ILLUSION_MATERIAL_TABLE_PATH, PYOGUK_LIST_INFO_TABLE_PATH,
-                 HIDE_ITEM_LOCK_TABLE_PATH))))
+                 HIDE_ITEM_LOCK_TABLE_PATH, EFFECT_LIST_TABLE_PATH,
+                 KYUNG_GONG_INFO_TABLE_PATH,
+                 ITEM_RANDOMBOX_CEILING_TABLE_PATH,
+                 ITEM_DRAGON_BLESSING_OPTION_INFO_TABLE_PATH,
+                 MOTION_LIST_TABLE_PATH))))
         return 0
     code = import_level_exp_table()
     if code:
@@ -20113,6 +21282,21 @@ def main(argv):
     if code:
         return code
     code = import_hide_item_lock_table()
+    if code:
+        return code
+    code = import_effect_list_table()
+    if code:
+        return code
+    code = import_kyung_gong_info_table()
+    if code:
+        return code
+    code = import_item_randombox_ceiling_table()
+    if code:
+        return code
+    code = import_item_dragon_blessing_option_info_table()
+    if code:
+        return code
+    code = import_motion_list_table()
     if code:
         return code
     return import_physique_hair_list_table()

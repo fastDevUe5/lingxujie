@@ -1,0 +1,499 @@
+{
+ "all_zero_columns": 0,
+ "anchor_row_names": [
+  "BLUEORB",
+  "REDORB",
+  "WHITEORB",
+  "YELLOWORB"
+ ],
+ "anchor_rows": {
+  "BLUEORB": {
+   "Kind": "#BLUEORB",
+   "Name": "BLUEORB",
+   "Value1": 75,
+   "Value10": 0,
+   "Value11": 0,
+   "Value12": 0,
+   "Value13": 0,
+   "Value14": 0,
+   "Value15": 0,
+   "Value16": 0,
+   "Value17": 0,
+   "Value18": 0,
+   "Value19": 0,
+   "Value2": 75,
+   "Value20": 0,
+   "Value21": 0,
+   "Value22": 0,
+   "Value23": 0,
+   "Value24": 0,
+   "Value25": 0,
+   "Value26": 0,
+   "Value27": 0,
+   "Value28": 0,
+   "Value29": 0,
+   "Value3": 75,
+   "Value30": 0,
+   "Value31": 0,
+   "Value32": 0,
+   "Value4": 75,
+   "Value5": 5,
+   "Value6": 20,
+   "Value7": 20,
+   "Value8": 70,
+   "Value9": 0,
+   "row": "BLUEORB"
+  },
+  "REDORB": {
+   "Kind": "#REDORB",
+   "Name": "REDORB",
+   "Value1": 0,
+   "Value10": 6,
+   "Value11": 15,
+   "Value12": 60,
+   "Value13": 25,
+   "Value14": 10,
+   "Value15": 8,
+   "Value16": 8,
+   "Value17": 0,
+   "Value18": 0,
+   "Value19": 0,
+   "Value2": 0,
+   "Value20": 0,
+   "Value21": 0,
+   "Value22": 0,
+   "Value23": 0,
+   "Value24": 0,
+   "Value25": 0,
+   "Value26": 0,
+   "Value27": 0,
+   "Value28": 0,
+   "Value29": 0,
+   "Value3": 0,
+   "Value30": 0,
+   "Value31": 0,
+   "Value32": 0,
+   "Value4": 0,
+   "Value5": 0,
+   "Value6": 0,
+   "Value7": 0,
+   "Value8": 0,
+   "Value9": 6,
+   "row": "REDORB"
+  },
+  "WHITEORB": {
+   "Kind": "#WHITEORB",
+   "Name": "WHITEORB",
+   "Value1": 0,
+   "Value10": 0,
+   "Value11": 0,
+   "Value12": 0,
+   "Value13": 0,
+   "Value14": 0,
+   "Value15": 0,
+   "Value16": 0,
+   "Value17": 8,
+   "Value18": 2000,
+   "Value19": 700,
+   "Value2": 0,
+   "Value20": 2500,
+   "Value21": 5,
+   "Value22": 80,
+   "Value23": 12,
+   "Value24": 12,
+   "Value25": 0,
+   "Value26": 0,
+   "Value27": 0,
+   "Value28": 0,
+   "Value29": 0,
+   "Value3": 0,
+   "Value30": 0,
+   "Value31": 0,
+   "Value32": 0,
+   "Value4": 0,
+   "Value5": 0,
+   "Value6": 0,
+   "Value7": 0,
+   "Value8": 0,
+   "Value9": 0,
+   "row": "WHITEORB"
+  },
+  "YELLOWORB": {
+   "Kind": "#YELLOWORB",
+   "Name": "YELLOWORB",
+   "Value1": 0,
+   "Value10": 0,
+   "Value11": 0,
+   "Value12": 0,
+   "Value13": 0,
+   "Value14": 0,
+   "Value15": 0,
+   "Value16": 0,
+   "Value17": 0,
+   "Value18": 0,
+   "Value19": 0,
+   "Value2": 0,
+   "Value20": 0,
+   "Value21": 0,
+   "Value22": 0,
+   "Value23": 0,
+   "Value24": 0,
+   "Value25": 45,
+   "Value26": 10,
+   "Value27": 50,
+   "Value28": 50,
+   "Value29": 5,
+   "Value3": 0,
+   "Value30": 70,
+   "Value31": 22,
+   "Value32": 65,
+   "Value4": 0,
+   "Value5": 0,
+   "Value6": 0,
+   "Value7": 0,
+   "Value8": 0,
+   "Value9": 0,
+   "row": "YELLOWORB"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ItemDragonBlessingOptionInfo",
+ "column_distinct": [
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2,
+  2
+ ],
+ "columns": 34,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for Item_DragonBlessingOptionInfo / DragonBlessing returned 0 hits"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for Item_DragonBlessingOptionInfo returned 0 hits"
+ },
+ "csv": "Assets/Data/Item_DragonBlessingOptionInfo.csv",
+ "csv_columns": [
+  "Name",
+  "Kind",
+  "Value1",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7",
+  "Value8",
+  "Value9",
+  "Value10",
+  "Value11",
+  "Value12",
+  "Value13",
+  "Value14",
+  "Value15",
+  "Value16",
+  "Value17",
+  "Value18",
+  "Value19",
+  "Value20",
+  "Value21",
+  "Value22",
+  "Value23",
+  "Value24",
+  "Value25",
+  "Value26",
+  "Value27",
+  "Value28",
+  "Value29",
+  "Value30",
+  "Value31",
+  "Value32"
+ ],
+ "csv_sha256": "f0f9adf5de28c4f575883f8bd4aa245467f21b9dc38c50d8db452c304d4b22c9",
+ "fields": {
+  "Kind": {
+   "column": "source column 0 literal token",
+   "evidence": "measured",
+   "note": "#BLUEORB, #REDORB, #WHITEORB, #YELLOWORB; row name = token without the leading '#'"
+  },
+  "Value1": {
+   "column": "source column 1 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uadfc\uace8; meaning NOT interpreted"
+  },
+  "Value10": {
+   "column": "source column 10 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value11": {
+   "column": "source column 11 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value12": {
+   "column": "source column 12 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc77c\uaca9\uc800\ud56d \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value13": {
+   "column": "source column 13 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc2a4\ud134\uc800\ud56d \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value14": {
+   "column": "source column 14 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\ub370\ubbf8\uc9c0 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value15": {
+   "column": "source column 15 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value16": {
+   "column": "source column 16 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uc77c\uaca9\uc99d\uac00; meaning NOT interpreted"
+  },
+  "Value17": {
+   "column": "source column 17 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ub370\ubbf8\uc9c0 \uc99d\uac00; meaning NOT interpreted"
+  },
+  "Value18": {
+   "column": "source column 18 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ucd5c\ub300\uc0dd\uba85\ub825 \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value19": {
+   "column": "source column 19 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ucd5c\ub300\ub0b4\ub825 \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value2": {
+   "column": "source column 2 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ubbfc\ucca9; meaning NOT interpreted"
+  },
+  "Value20": {
+   "column": "source column 20 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ucd5c\ub300\ud638\uc2e0\uac15\uae30 \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value21": {
+   "column": "source column 21 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ubaac\uc2a4\ud130 \ubc29\uc5b4\ub825 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value22": {
+   "column": "source column 22 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uc77c\uaca9\uc800\ud56d \uc99d\uac00+; meaning NOT interpreted"
+  },
+  "Value23": {
+   "column": "source column 23 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value24": {
+   "column": "source column 24 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value25": {
+   "column": "source column 25 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uba85\uc911; meaning NOT interpreted"
+  },
+  "Value26": {
+   "column": "source column 26 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ub0b4\ub825\ud68c\ubcf5\uc2dc \ud638\uc2e0\ud68c\ubcf5; meaning NOT interpreted"
+  },
+  "Value27": {
+   "column": "source column 27 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ubc29\uc5b4\ub825 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value28": {
+   "column": "source column 28 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value29": {
+   "column": "source column 29 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ubaac\uc2a4\ud130 \uc18d\uc131\ubc29\uc5b4\ub825 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value3": {
+   "column": "source column 3 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uccb4\ub825; meaning NOT interpreted"
+  },
+  "Value30": {
+   "column": "source column 30 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value31": {
+   "column": "source column 31 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value32": {
+   "column": "source column 32 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\uba85\uc911; meaning NOT interpreted"
+  },
+  "Value4": {
+   "column": "source column 4 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc2ec\ub9e5; meaning NOT interpreted"
+  },
+  "Value5": {
+   "column": "source column 5 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \ubaac\uc2a4\ud130 \uacf5\uaca9\ub825 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value6": {
+   "column": "source column 6 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value7": {
+   "column": "source column 7 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%; meaning NOT interpreted"
+  },
+  "Value8": {
+   "column": "source column 8 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = PvP\ubc29\uc5b4\ub825 \uc99d\uac00%; meaning NOT interpreted"
+  },
+  "Value9": {
+   "column": "source column 9 literal decimal",
+   "evidence": "measured",
+   "note": "32 canonical decimal values per row; each column has 2 distinct values (one non-zero row and three 0 rows); header label = \uc77c\uaca9\uc99d\uac00; meaning NOT interpreted"
+  }
+ },
+ "header_tokens": [
+  "@KIND ",
+  "\uadfc\uace8",
+  "\ubbfc\ucca9",
+  "\uccb4\ub825",
+  "\uc2ec\ub9e5",
+  "\ubaac\uc2a4\ud130 \uacf5\uaca9\ub825 \uac10\uc18c%",
+  "\uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%",
+  "\uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uac10\uc18c%",
+  "PvP\ubc29\uc5b4\ub825 \uc99d\uac00%",
+  "\uc77c\uaca9\uc99d\uac00",
+  "\uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%",
+  "\uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%",
+  "\uc77c\uaca9\uc800\ud56d \uc99d\uac00+",
+  "\uc2a4\ud134\uc800\ud56d \uc99d\uac00+",
+  "PvP\ub370\ubbf8\uc9c0 \uc99d\uac00%",
+  "PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uc99d\uac00%",
+  "PvP\uc77c\uaca9\uc99d\uac00",
+  "\ub370\ubbf8\uc9c0 \uc99d\uac00",
+  "\ucd5c\ub300\uc0dd\uba85\ub825 \uc99d\uac00+",
+  "\ucd5c\ub300\ub0b4\ub825 \uc99d\uac00+",
+  "\ucd5c\ub300\ud638\uc2e0\uac15\uae30 \uc99d\uac00+",
+  "\ubaac\uc2a4\ud130 \ubc29\uc5b4\ub825 \uac10\uc18c%",
+  "PvP\uc77c\uaca9\uc800\ud56d \uc99d\uac00+",
+  "\uadfc\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%",
+  "\uc6d0\uac70\ub9ac \uc0c1\ub300 \ub370\ubbf8\uc9c0 \uc99d\uac00%",
+  "\uba85\uc911",
+  "\ub0b4\ub825\ud68c\ubcf5\uc2dc \ud638\uc2e0\ud68c\ubcf5",
+  "\ubc29\uc5b4\ub825 \uc99d\uac00%",
+  "\uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%",
+  "\ubaac\uc2a4\ud130 \uc18d\uc131\ubc29\uc5b4\ub825 \uac10\uc18c%",
+  "PvP\uc18d\uc131\uc800\ud56d\ub825 \uc99d\uac00%",
+  "PvP\uc77c\uaca9\ub370\ubbf8\uc9c0 \uac10\uc18c%",
+  "PvP\uba85\uc911"
+ ],
+ "nonzero_per_row": [
+  8,
+  8,
+  8,
+  8
+ ],
+ "not_interpreted": [
+  "no decompiled reader of Item_DragonBlessingOptionInfo.bin was found; the runtime meaning of the Kind rows and the 32 numeric columns is NOT interpreted",
+  "the Korean header labels are stored verbatim in the schema header_tokens but were not used to assert runtime semantics",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "Item_DragonBlessingOptionInfo.bin is a CMHFile version_base 20230131 aes-256-ecb-zero-key record (862 B -> 838 B, strict CP949): 5 CRLF lines (1 header + 4 data) without a trailing CRLF (4 CRLF), 33 tab tokens per line. Row name = Kind token without the leading '#' (BLUEORB/REDORB/WHITEORB/YELLOWORB). Column meaning is NOT interpreted.",
+ "provenance": {
+  "cp949_strict_decode": true,
+  "crlf_count": 4,
+  "decoded_bytes": 838,
+  "decoded_sha256": "89c701f121b730202a1158f69a54801751ef1c5d0b619ce711be1bd5f932b41b",
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "source": "Resource/Item_DragonBlessingOptionInfo.bin",
+  "source_bytes": 862,
+  "source_columns": 33,
+  "source_lines": 5,
+  "source_sha256": "083452c6b8d2cb45c297412b6ed0bfe89f969a65f3a8136c2e27d70344f6c435",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false,
+  "version_base": 20230131
+ },
+ "row_name": "Kind token without the leading '#'",
+ "row_names": [
+  "BLUEORB",
+  "REDORB",
+  "WHITEORB",
+  "YELLOWORB"
+ ],
+ "rows": 4,
+ "schema_version": 1,
+ "scope": "Item_DragonBlessingOptionInfo rows from the fixed CN2025 client (LXJ-654)",
+ "source_columns": 33,
+ "source_format": {
+  "cp949_strict_decode": true,
+  "crlf_count": 4,
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 1,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false
+ },
+ "source_lines": 5
+}

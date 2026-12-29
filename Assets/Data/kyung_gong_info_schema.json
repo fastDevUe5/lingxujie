@@ -1,0 +1,204 @@
+{
+ "anchor_row_names": [
+  "2600",
+  "2601",
+  "2602",
+  "2603",
+  "2604"
+ ],
+ "anchor_rows": {
+  "2600": {
+   "DisplayName": "\uc2e0\ud589\ubc31\ubcc0",
+   "EntryId": 2600,
+   "Name": "2600",
+   "Value2": 5,
+   "Value3": 1,
+   "Value4": 600,
+   "Value5": 2500,
+   "Value6": -1,
+   "Value7": 151,
+   "Value8": 152,
+   "row": "2600"
+  },
+  "2601": {
+   "DisplayName": "\uc81c\uc6b4\uc885",
+   "EntryId": 2601,
+   "Name": "2601",
+   "Value2": 7,
+   "Value3": 1,
+   "Value4": 750,
+   "Value5": 2500,
+   "Value6": -1,
+   "Value7": 154,
+   "Value8": 155,
+   "row": "2601"
+  },
+  "2602": {
+   "DisplayName": "\ucd08\uc0c1\ube44",
+   "EntryId": 2602,
+   "Name": "2602",
+   "Value2": 10,
+   "Value3": 2,
+   "Value4": 900,
+   "Value5": 2000,
+   "Value6": -1,
+   "Value7": 157,
+   "Value8": 158,
+   "row": "2602"
+  },
+  "2603": {
+   "DisplayName": "\ud5c8\uacf5\ub2f5\ubcf4",
+   "EntryId": 2603,
+   "Name": "2603",
+   "Value2": 13,
+   "Value3": 2,
+   "Value4": 1050,
+   "Value5": 1500,
+   "Value6": -1,
+   "Value7": 160,
+   "Value8": 161,
+   "row": "2603"
+  },
+  "2604": {
+   "DisplayName": "\ub2a5\uacf5\ud5c8\ub3c4",
+   "EntryId": 2604,
+   "Name": "2604",
+   "Value2": 15,
+   "Value3": 3,
+   "Value4": 1200,
+   "Value5": 1000,
+   "Value6": -1,
+   "Value7": 163,
+   "Value8": 164,
+   "row": "2604"
+  }
+ },
+ "asset_path": "/Game/Data/DT_KyungGongInfo",
+ "column_distinct": [
+  5,
+  5,
+  5,
+  3,
+  5,
+  4,
+  1,
+  5,
+  5
+ ],
+ "columns": 10,
+ "consumer_evidence": [
+  "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit for KyungGongInfo returned 0 hits; KyungGongIdx token hits are field names in CharMake.cpp, AppearanceManager.cpp and MHMap.cpp, not table readers"
+ ],
+ "cross_reference": {
+  "bytes_scanned": 2530188426,
+  "files_scanned": 5195,
+  "hits": 0,
+  "note": "text scan of client + lunaref_utf8 + Saved/scratch/original_render_audit (5195 files, 2530188426 B) for KyungGongInfo returned 0 hits"
+ },
+ "csv": "Assets/Data/KyungGongInfo.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "DisplayName",
+  "Value2",
+  "Value3",
+  "Value4",
+  "Value5",
+  "Value6",
+  "Value7",
+  "Value8"
+ ],
+ "csv_sha256": "2be70e97ba97827585b1c220ad0938628336567232df5e72e80b0eec61ab2fc3",
+ "display_name_distinct": 5,
+ "entry_id_max": 2604,
+ "entry_id_min": 2600,
+ "fields": {
+  "DisplayName": {
+   "column": "source column 1 literal text",
+   "evidence": "measured",
+   "note": "5 Korean strings decoded as strict CP949; meaning NOT interpreted"
+  },
+  "EntryId": {
+   "column": "source column 0 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 2600..2604; row name and Name column = decimal EntryId"
+  },
+  "Value2": {
+   "column": "source column 2 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 5, 7, 10, 13, 15 (5 distinct)"
+  },
+  "Value3": {
+   "column": "source column 3 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 1, 1, 2, 2, 3 (3 distinct)"
+  },
+  "Value4": {
+   "column": "source column 4 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 600, 750, 900, 1050, 1200"
+  },
+  "Value5": {
+   "column": "source column 5 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 2500, 2500, 2000, 1500, 1000"
+  },
+  "Value6": {
+   "column": "source column 6 literal decimal",
+   "evidence": "measured",
+   "note": "constant -1 on all 5 rows"
+  },
+  "Value7": {
+   "column": "source column 7 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 151, 154, 157, 160, 163"
+  },
+  "Value8": {
+   "column": "source column 8 literal decimal",
+   "evidence": "measured",
+   "note": "canonical decimals 152, 155, 158, 161, 164"
+  }
+ },
+ "not_interpreted": [
+  "no direct reader of KyungGongInfo.bin was found in the decompiled client sources; the KyungGongIdx fields (CharMake.cpp:390, AppearanceManager.cpp:1656/1832, MHMap.cpp:786/857) are movement-skill indices, not table readers; column meaning NOT interpreted",
+  "no prototype gameplay reads this DataTable"
+ ],
+ "note": "KyungGongInfo.bin is a CMHFile version_base 20040308 simple record (208 B -> 194 B, strict CP949): 5 CRLF lines without a trailing CRLF (4 CRLF), 9 tab tokens per line. Row name = decimal EntryId (2600..2604). Column meaning is NOT interpreted.",
+ "provenance": {
+  "cp949_strict_decode": true,
+  "crlf_count": 4,
+  "decoded_bytes": 194,
+  "decoded_sha256": "9a9e6a78594adada35bbd935754d52ff01144ad4df12ba259e0a0c20370209b2",
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/KyungGongInfo.bin",
+  "source_bytes": 208,
+  "source_columns": 9,
+  "source_lines": 5,
+  "source_sha256": "65bebd576f930a9b73c0aa802d590a742fd4c5084babd82e9e5c6c3620305f62",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false,
+  "version_base": 20040308
+ },
+ "row_name": "decimal EntryId (2600..2604)",
+ "rows": 5,
+ "schema_version": 1,
+ "scope": "KyungGongInfo rows from the fixed CN2025 client (LXJ-654)",
+ "source_columns": 9,
+ "source_format": {
+  "cp949_strict_decode": true,
+  "crlf_count": 4,
+  "encoding": "cp949",
+  "field_separator": "<TAB>",
+  "header_lines": 0,
+  "line_ending": "CRLF",
+  "trailing_blank_line": false,
+  "trailing_newline": false,
+  "utf8_strict_decode": false
+ },
+ "source_lines": 5
+}
