@@ -22377,3 +22377,38 @@ py Tools/preflight.py
 - 新代码只放 `Source/LXJNewClient/`（前缀 `NXJ`）；不引用旧 `LXJ*` 类与 `/Game/Replica/**`。
 - 脚本统一放 `Tools/newclient/`；本轮未新增任何 `.ps1`/`.sh`。
 - 新建资产前先准备 `SourceArt/NewClient/` 源文件与 `Licenses/` 证明，再录入 `Assets/NewClient/manifest.json` 并跑 `validate_sources.py`。
+
+## 737. LXJ-693 完成：LXJNewClient 最小可玩闭环与 22 条原创占位资产管线（2026-12-30）
+
+### 做到哪
+
+- **LXJ-693 完成**（工作提交 `71fa579f`，任务卡引用提交 `3dc42693`；任务卡状态 `done`）：在独立模块 `Source/LXJNewClient/`、独立内容区 `/Game/NewClient/`、独立源 `SourceArt/NewClient/` 内完成最小可玩客户端闭环，未联网、未使用原客户端、未改旧 `Source/LingXuJie/` 玩法与旧地图。
+- **运行时**：`ANXJCharacter`（`ACharacter` + `UCharacterMovementComponent`）走 Enhanced Input（5 个 `UInputAction` + 1 个含 9 条映射的 `UInputMappingContext` + `UEnhancedInputComponent`）；`UNXJHealthComponent`/`UNXJCombatComponent` 处理 120 HP 玩家、24 伤害/次攻击、目标 72 HP 与 2s 重生；`UNXJGameSubsystem`（`UGameInstanceSubsystem`）+ `UNXJSaveGame`（槽位 `NXJ_Prototype_Save`）保存/读取玩家 HP、位置、朝向、`DefeatCount`/`PlayerDeathCount` 并支持重置删档；`UNXJHUDWidget` 是 C++ 构造控件树的 `UUserWidget`；`ANXJGameMode` 提供 headless `-NXJSelfTest`。
+- **资产管线**：`Assets/NewClient/manifest.json` 22 条原创占位（texture 4、material 4、static_mesh 4、sound 1、data_asset 2、input_action 5、input_mapping 1、map 1），全部 `origin=original_placeholder`、`replace_status=placeholder`、`ORIGINAL-PROJECT-PLACEHOLDER`；proof 为 `SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt`。新增 `Tools/newclient/` 下生成器、静态源校验（含负样本自测）、headless 导入器与对账、占位来源门禁、一键管线脚本、自测判定器、手动游玩脚本；报告见 `Docs/reports/LXJ-693-new-client-playable.md`。
+- **文档**：更新 `Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md`、`Docs/NEW-ASSET-PIPELINE.md`、`Tools/newclient/README.md`、`Docs/DECISIONS.md`（新增 D30/D31），新增任务卡 `Docs/tasks/LXJ-693-new-client-playable.md` 与本报告。`current.json` 由本次交接改为 LXJ-693 done。
+- **修复的关键坑（均有实测证据）**：① glTF 源按米、UE 厘米，生成器写位置统一 `cm * 0.01`（原先 100 倍放大导致角色被地面埋住、输入消耗但 `vel=0`）；② 官方 Interchange 设置 `use_source_name_for_asset=True`、禁用子目录/材质导入后资产落在 manifest 的精确 `ue_path`；③ 清单 `kind`/类名映射与导入器一致；④ 地图默认 GameMode 对账改为规范路径比较；⑤ 自测输入用每帧注入（不靠 20Hz 定时器）；未改运动阈值或删测试。
+
+### 怎么验证的
+
+- 编译：`bash Tools/build_all.sh --skip-level` → `Result: Succeeded`、`build exit code: 0`（不重建旧关卡）。
+- 资产全链路：`bash Tools/newclient/run_asset_pipeline.sh` → 尾行 `NEWCLIENT PIPELINE: PASS`；实测片段：`GEN: manifest entries = 22`、`NEWCLIENT SOURCES: PASS (22 assets)`、`NEWCLIENT SELF-TEST: PASS (positive 1 + negative 7/7)`、`IMPORT GATE mode=full expected=22 processed=22 passed=22 failed=0`、`PLACEHOLDER GATE: PASS (22 placeholder assets, 8 kinds; NOT release art)`。headless 路径为 `UnrealEditor-Cmd.exe -run=pythonscript ... -nullrhi -NoSound`，先 pilot 12 再 full 22，可重复。
+- 玩法闭环：`bash Tools/newclient/run_selftest.sh` → `SELFTEST RESULT: PASS`；回显：`INPUT bound move=1 attack=1 save=1 load=1 reset=1`、`HUD created class=NXJHUDWidget`、`SELFTEST move dist=140.2`（阈值 ≥80）、`ATTACK hit damage=24` → 目标 72→48→24、`COUNT defeats=1`、反击 `hp=112`、`SAVE ok hp=112` → `SELFTEST save-load dist=0.0 defeats=1`、`SELFTEST reset defeats=0 deaths=0 hp=120 dist=0.0 saveGone=1`、`SELFTEST PASS counts-and-save-loop`。报告 `Saved/newclient/runtime_selftest_report.json`、`Saved/newclient/import_full_report.json` 可重生成。
+- 收尾门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`（log/workflow/retro/handoff/kb 问题均 0）；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。指针提交由本次交接的 `handoff.py` 生成，见 `git log -1`。
+- 覆盖/盲区：覆盖模块编译、22 条占位源/清单/格式/sha 门禁、pilot+full headless 导入对账、占位来源门、5 个 Enhanced Input 动作绑定、UMG HUD 创建、每帧输入驱动移动/攻击/击败/重生/反击/保存/读取/重置与计数。**盲区**：全部 22 条资产为原创程序占位，不是发行美术，不能做美术/版权完成声明；HUD 未做像素/布局/字体截图验收；未做人工窗口试玩/手感/帧率；未运行 Shipping 打包或启动器；独立 `audit_content.sh` 内容闭包审计未实装（当前由 manifest + 导入报告 + 占位来源门禁对账）；旧 `LingXuJie` 玩法和地图未回归（本卡未改）；`run_play.sh` ⚠️ 未自动化验证。
+
+### 下一步
+
+- **本卡已完成；不要自动开新卡或做发布动作**。可选后续按 owner 决策再派卡：
+  1. 原创/可商用正式美术替换 22 条占位资产（需要 owner 给出或授权来源，并同步更新 manifest 的 origin/license/replace_status/proof；替换后改用正式内容审计，不再把占位来源门禁当最终门）。
+  2. 人工窗口试玩 + Shipping 打包/启动器验证（按 AGENTS 硬约束 0d：先 `check_package_freshness.py`；需要 owner 明确许可与合适的编辑器窗口时段；本卡未执行）。
+  3. 若要和旧 `LingXuJie` 玩法/地图合并成完整工程发行候选，另立卡，先全项目 `BuildAll.ps1`、`RunTests.ps1` 与旧关卡回归，再做内容版权/来源替换审计。
+- 若 owner 要正式的 `audit_content.sh` 或 22 条美术替换任务，先写新卡/任务并更新 `current.json` 为 ready/in_progress；不要复用本卡的占位门禁去声称“发行就绪”。
+
+### 给下一会话的提醒
+
+- 交接入口仍按 `AGENTS.md`：先读 `Docs/workflow/current.json`（本次交接后 status=done、last_completed=LXJ-693、next_task=null）、本卡所在报告与本节；不要通读 `NEXT-SESSION.md` 全文。
+- 读 `Docs/NEXT-SESSION.md`、`Assets/NewClient/manifest.json` 用 read 工具；本工程 PowerShell `Get-Content` 默认按 ANSI 会显示乱码，不要用它读中文文档/清单。
+- 不要自动启动/关闭编辑器、不要自动打包或运行手动游戏（除非 owner 明确授权）：本卡只证明 headless 自动闭环与资产管线可重复，窗口试玩和 Shipping 未验证。
+- 工作树在本节合入与 `current.json` 重写后应干净；若 `git status` 有改动先查来源（如 `Saved/` 不入库，属于正常）。
+
+Open objectives（用户原任务，m00001）：完成 LXJNewClient 最小可玩客户端完整复刻原型完整闭环（本地存档保存/读取玩家状态与计数；可重复新资产管线且源校验、manifest、导入、占位资产全部通过门禁；每项有可复现命令、报告、任务卡、current.json、NEXT-SESSION.md），全部完成后调用 `update_goal complete`。本卡交付后由收尾动作完成 goal。
