@@ -21411,3 +21411,31 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `verification`：本轮新增 3 个 `Content/Data/DT_*` 与 C++；Shipping 已 STALE，按 `check_package_freshness.py` → 关编辑器重烤 → `VerifyPackage.ps1` 复验（注意 60 分钟限流 3 次 close）。
 - `data_tables`：75 个 CMHFile 解码表 + 3 个配置项（78 张）已全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
 - `gameplay_integration`：先在研究区/反编译消费方找到公式证据再接，不猜。
+
+## 705. LXJ-663 完成：LXJ-662 新增权威表后重烤 Shipping 并真启动复验（2026-12-29）
+
+**结论**：LXJ-662 新增 `DT_GameDesc`/`DT_ServerList`/`DT_LightCfg` 与 3 组只读 C++ 层之后重烤 Shipping 并真启动复验通过：开工前 `PACKAGE STALE`（输入新 33.5 min），`Package.ps1 -Config Shipping` exit 0、cook `BUILD SUCCESSFUL` 错误行 0，烤后 `PACKAGE FRESH`（by 9.3 min）+ `INTEGRITY ok`，`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` exit 0 / screenshot True / alive_after_sequence=True / DONE，截图非黑。无 Source/Content/Config/Tools/Assets 改动。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` / `py Tools/editor_restart.py --status` / `EditorGuard.ps1 -Action check` | `PREFLIGHT: ready`；60 分钟内 2 次 close；editor pid 11704 running、mcp=True、healthy |
+| 建卡+指针 | `Docs/tasks/LXJ-663-shipping-refresh.md`、`Docs/workflow/current.json` | 卡 `in_progress`；开始提交 `fd232e21` |
+| 关编辑器 | `py Tools/editor_restart.py --action close --reason "LXJ-663 re-cook Shipping after LXJ-662 new DataTables and C++ readers"` | `editor: closed`（WM_CLOSE 一次成功，无模态框），recorded close |
+| 重烤 | `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` | exit 0；exe 173148672 B（165.1 MB）；utoc 19:15:21；`BUILD SUCCESSFUL`、`AutomationTool exiting with ExitCode=0 (Success)`；Error/Fatal 行数 0 |
+| 新鲜度（烤后） | `py Tools/check_package_freshness.py` | `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 9.3 min)`；`INTEGRITY: ... (ok)`；inputs 23871 |
+| 重启+布局 | `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1` | MCP listening 127.0.0.1:8000（19:15:53）；layout applied |
+| 真启动复验 | `powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` | launched pid=14852；W 3 s + J 0.4 s ×2；`screenshot: True`、`alive_after_sequence=True`、`exit code: 0`、`DONE`；`WARNING: no packaged log found`；`Saved/Screenshots/Pkg_Run.png` 1296×759 2103651 B sha256 `1d531cb4…a95b` 非黑 |
+| 收尾门禁 | `log_scan.sh` / `audit_tooling.sh` / `audit_data.py` / `harvest_skill.py --check` / `retro.py check` / `preflight.py` / `EditorGuard.ps1 -Action check` | `RESULT: 0`；`RESULT: clean`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: OK`；`PREFLIGHT: ready`；`CHECK: healthy` |
+
+**改动文件**：`Docs/tasks/LXJ-663-shipping-refresh.md`、`Docs/reports/LXJ-663-shipping-refresh.md`（+ `Docs/workflow/current.json` / `Docs/NEXT-SESSION.md` 指针提交）。
+
+**偏差 / 盲区**：`VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不写运行日志），运行时日志以 cook 日志+退出码/存活代替；mtime 新鲜不等于字节级等同；打包客户端内三表逐表读取未在打包版验证；截图停在启动器服务器列表；未跑 PIE、未重跑测试（沿用 LXJ-662 的 169/169）。本会话 PATH 无 `bash`，Git bash 用 `C:\Program Files\Git\bin\bash.exe` 全路径。
+
+**证据范围**：`Docs/reports/LXJ-663-shipping-refresh.md`、`Saved/Logs/package_cook.log`、`Saved/Screenshots/Pkg_Run.png`。
+
+**下一步候选**
+- `data_tables`：78 张权威表已接入（75 CMHFile + 3 配置）；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+- `gameplay_integration`：行为接入需先在研究区/反编译消费方找到公式证据再接，不猜。
+- `verification`：下次改 Content/Source/Config 后再按 `check_package_freshness.py` → 必要时关编辑器重烤 → `VerifyPackage.ps1` 复验（关编辑器前查 `py Tools/editor_restart.py --status`，60 分钟限流 3 次）。

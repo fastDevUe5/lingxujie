@@ -2,21 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: 78 authoritative tables wired (75 CMHFile decoded + GameDesc/ServerList/light.cfg); 35 blocked tables (version_base 15042016 unknown AES key) stay blocked. Latest LXJ-662: DT_GameDesc 16 rows, DT_ServerList 3 rows, DT_LightCfg 16 rows + 3 read-only C++ layers + 6 tests (run_tests completed=169 failed=0). LXJ-663: re-cook Shipping after LXJ-662.",
+  "status": "done",
+  "phase": "verification: Shipping re-cooked after LXJ-662 new DT_GameDesc/DT_ServerList/DT_LightCfg + 3 C++ readers; PACKAGE FRESH by 9.3 min, INTEGRITY ok, VerifyPackage.ps1 exit 0 / screenshot True / alive_after_sequence True, cook BUILD SUCCESSFUL with 0 error lines. 78 authoritative tables wired (75 CMHFile decoded + 3 config files); 35 blocked tables (version_base 15042016 unknown AES key) stay blocked. Read-only table layer work complete; behavior integration needs consumer/formula evidence.",
   "last_completed": {
-    "id": "LXJ-662",
-    "file": "Docs/tasks/LXJ-662-config-tables.md",
-    "commit": "4c2d0ca4",
-    "summary": "LXJ-662：Ini/GameDesc.bin（16 条 directive）、Ini/ServerList.bin（3 行）、Resource/Client/light.cfg（16 行 × 4 整数）接入权威表管线，生成 CSV/schema/manifest，导入 /Game/Data/DT_GameDesc(16)/DT_ServerList(3)/DT_LightCfg(16)；新增 C++ 只读层 LXJGameDesc/LXJServerList/LXJLightCfg 与 6 条自动化测试。--check PASS（末尾 game_desc_rows=16 server_list_rows=3 light_cfg_rows=16）、run_tests completed=169 failed=0 ALL TESTS PASSED、log_scan RESULT: 0、门禁全过。不改玩法。",
-    "verified": "py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/build_all.sh --skip-level -> Result: Succeeded, build exit code 0; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000; Tools/SetupLayout.ps1 -> layout applied; uepy Tools/authoritative_tables.py -> AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ...; AUTHORITATIVE_TABLE_IMPORT: PASS x78 (incl DT_GameDesc rows=16, DT_ServerList rows=3, DT_LightCfg rows=16); py Tools/authoritative_tables.py --check -> PASS ... game_desc_rows=16 server_list_rows=3 light_cfg_rows=16; bash Tools/run_tests.sh -> completed=169 failed=0, [19:06:36] ALL TESTS PASSED; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> up to date; py Tools/retro.py check -> RESULT: OK; git log -1 -> 4c2d0ca4."
-  },
-  "next_task": {
     "id": "LXJ-663",
     "file": "Docs/tasks/LXJ-663-shipping-refresh.md",
-    "objective": "重烤 Shipping 包并真启动打包客户端，证明 LXJ-662 新增的 DT_GameDesc/DT_ServerList/DT_LightCfg 与 3 组只读 C++ 层进入启动器包：check_package_freshness.py → PACKAGE FRESH、VerifyPackage.ps1 -Config Shipping 退出 0 且截图非黑。"
+    "commit": "cf955d01",
+    "summary": "LXJ-663：LXJ-662 新增三张 DT 与只读 C++ 后重烤 Shipping 并真启动复验。开工前 PACKAGE STALE（输入新 33.5 min）；关编辑器 WM_CLOSE 一次成功（无模态框）；Package.ps1 -Config Shipping exit 0（exe 165.1 MB，utoc 19:15:21），cook BUILD SUCCESSFUL、错误行 0；烤后 PACKAGE FRESH by 9.3 min + INTEGRITY ok；EditorGuard restart + SetupLayout 恢复；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 退出码 0、screenshot True、alive_after_sequence True、Pkg_Run.png 非黑。无 Source/Content/Config/Tools/Assets 改动；新增报告与卡 LXJ-663。",
+    "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 9.3 min); INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok); powershell -ExecutionPolicy Bypass -File Tools\\Package.ps1 -Config Shipping -> exit 0, BUILD SUCCESSFUL, AutomationTool exiting with ExitCode=0 (Success), Error/Fatal lines 0; powershell -ExecutionPolicy Bypass -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=14852, W 3s + J 0.4s x2, screenshot True, alive_after_sequence True, exit code 0, DONE; Saved/Screenshots/Pkg_Run.png 1296x759 2103651 B sha256 1d531cb4...a95b non-black; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000 (19:15:53); Tools/SetupLayout.ps1 -> layout applied; Tools/EditorGuard.ps1 -Action check -> CHECK: healthy; Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready."
   },
-  "next_candidates": [],
+  "next_task": null,
+  "next_candidates": [
+    {
+      "scope": "gameplay_integration",
+      "reason": "78 张权威表只读层就位；行为接入需先在研究区/反编译消费方找到公式证据再接，不猜。三张新表（GameDesc/ServerList/light.cfg）均无原型玩法读取（not_interpreted），light.cfg 的 Value1..4 未找到读取方；GameResourceManager.cpp LoadSMonsterList 是怪物定义文件索引不是刷怪点；LoadPlayerxMonsterPoint 读 Resource/Server/（client 无 Server 目录）；原型技能/法术与 DT_Skill 151 列无已验证公式。"
+    },
+    {
+      "scope": "data_tables",
+      "reason": "78 张权威表（75 CMHFile 解码 + 3 配置）全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜；只读数据层工作清零。"
+    },
+    {
+      "scope": "verification",
+      "reason": "LXJ-663 已重烤 Shipping 并真启动复验（PACKAGE FRESH by 9.3 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）；下次改 Content/Source/Config 后先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤再 VerifyPackage（关编辑器前先查 py Tools/editor_restart.py --status，60 分钟限流 3 次）。"
+    }
+  ],
   "blocked": null,
-  "owner_instruction": "LXJ-662 完成：GameDesc/ServerList/light.cfg 三张表接入（78 张权威表，tests 169/169，--check PASS，log_scan 0）。下一步候选：verification（新增 DT 后 Shipping STALE，先 check_package_freshness 再必要时重烤+VerifyPackage；关编辑器前查 py Tools/editor_restart.py --status，60 分钟限流 3 次）、data_tables（35 张 15042016 blocked 不猜密钥，只读层工作清零）、gameplay_integration（先找公式证据再接）。"
+  "owner_instruction": "LXJ-663 完成：LXJ-662 新增三张 DT 与只读 C++ 后 Shipping 已重烤并真启动复验通过（PACKAGE FRESH by 9.3 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）。下一步候选：gameplay_integration（先找公式证据再接，不猜）、data_tables（35 张 15042016 blocked 不猜密钥，只读层清零）、verification（下次改动后再按 check_package_freshness → 重烤 → VerifyPackage）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；保存内容模态框用 CUA 窗口定向按键（useSystemInput 会被 FOREGROUND_DENIED 拒）。本会话 pwsh 中 bash 不在 PATH，Git bash 用 C:\\Program Files\\Git\\bin\\bash.exe 全路径。"
 }
