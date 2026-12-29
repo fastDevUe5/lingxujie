@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 40 authoritative tables wired (latest LXJ-646 PetSpeechList.bin -> DT_PetSpeechList, 689 rows x 3 cols)",
+  "status": "in_progress",
+  "phase": "data_tables: LXJ-647 ModList_M/W/T family in progress (40 authoritative tables wired; latest LXJ-646 PetSpeechList.bin -> DT_PetSpeechList)",
   "last_completed": {
     "id": "LXJ-646",
     "file": "Docs/tasks/LXJ-646-pet-speech-list.md",
@@ -11,7 +11,11 @@
     "summary": "接入第四十张权威表 client/Resource/Client/PetSpeechList.bin -> DT_PetSpeechList（base 20150413 aes-256-ecb-zero-key，源 14846 B -> 解码 14826 B，strict GBK，689 行 × 2 tab token，SpeechId 1..762 共 689 个互异、缺 73 个分 7 段缺口，SpeechText 双引号内原文 660 互异/长度 2..20/15 行含逗号/17 文本重复最多 5 次；CSV 3 列 Name,SpeechId,SpeechText，行名=十进制 SpeechId；工具管线 + C++ 只读层 LXJPetSpeechLists All/FindBySpeechId + 2 测试，103/103）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (pet_speech_list_rows=689)；uepy 40/40 PASS incl. DT_PetSpeechList rows=689；build_all.sh --skip-level Result: Succeeded；run_tests completed=103 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17 & outputs 115/115；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-647",
+    "file": "Docs/tasks/LXJ-647-mod-list.md",
+    "objective": "把 ModList_M.bin / ModList_W.bin / ModList_T.bin 三份模型文件顺序表接入权威表管线：DT_ModListM/W/T（共享 FLXJModListRow：EntryIndex + ModFile，行名=十进制 0 基 EntryIndex），CSV + schema + manifest + 只读 C++ LXJModLists（All/FindByIndex）+ 测试；不接玩法、不重烤 Shipping。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-646 已完成（40 张权威表接入，测试 103/103，第 688 节，工作提交 4896d8d5）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TitanBreakList.bin 或 ModList_M.bin/_W.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD。编辑器 60 分钟重启窗口已用满（08:18/08:30/09:03），下次关编辑器前先查 py Tools/editor_restart.py --status。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
+  "owner_instruction": "LXJ-647 进行中：ModList_M/W/T 三表（同一家族一次全量）接入，探针与设计已定稿。只做权威表数据层，不改原型玩法数值/关卡/HUD。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；timeline 任务挂现有树 tree-cc5c100d1d78dc05。"
 }

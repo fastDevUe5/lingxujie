@@ -1695,6 +1695,196 @@ PET_SPEECH_LIST_XREF_BYTES = 628370016
 PET_SPEECH_LIST_XREF_HITS = 0
 
 
+# --- LXJ-647: ModList family (ModList_M.bin / ModList_W.bin / ModList_T.bin) ----------------
+# Three CMHFile records from the fixed CN2025 client, each: a chx header line, a declared
+# count line, then one file-name token per entry line (CRLF, no trailing newline). M/W are
+# version_base 20230131 aes-256-ecb-zero-key (855 + 855 entries, 826 distinct each, 9 duplicate
+# groups / 38 rows / max 16); T is version_base 20040308 simple (42 entries, all .MOD).
+# No MOD_LIST definition or loader was found (client + lunaref scan 5147 files / 2525423033 B):
+# literal ModList_M/_W/_T = 0 hits; the bare term ModList hits one decompiled file that
+# indexes m_ModFileList[RaceType_Elf][GENDER_MALE] by PartModelNum. Meaning NOT interpreted.
+MOD_LIST_CSV_COLUMNS = ("Name", "EntryIndex", "ModFile")
+MOD_LIST_SOURCE_COLUMNS = 1
+MOD_LIST_HEADER_LINES = 2
+MOD_LIST_ENCODING = "cp949"
+MOD_LIST_EXT_ORDER = (".mod", ".MOD", ".chr", ".chx", "")
+MOD_LIST_XREF_FILES = 5147
+MOD_LIST_XREF_BYTES = 2525423033
+MOD_LIST_XREF_HITS = 0
+MOD_LIST_XREF_NOTE = (
+    "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal "
+    "ModList_M / ModList_W / ModList_T / TitanBreakList returned 0 hits; the bare term "
+    "ModList hit 1 file (.scratch/lunaref_utf8/_Client_LUNA_MHMap.cpp.txt: "
+    "m_ModFileList[RaceType_Elf][GENDER_MALE], ModFile[PartModelNum], PartModelNum = "
+    "ITEMMGR->GetItemInfo(...)->Part3DModelNum) without a MOD_LIST definition or loader; "
+    "ItemList.col32 (DT_Item.ModelIndex, measured 0..854) falls inside M/W EntryIndex "
+    "0..854 per D27 - candidate only, not wired")
+MOD_LIST_FIELDS = (
+    ("EntryIndex", "EntryIndex of the entry line (0-based; source lines 3..; also the row name)",
+     "measured",
+     "0-based consecutive entry index in source order; M/W 0..854 (855 rows), T 0..41 (42 "
+     "rows); the row name is its decimal spelling; the lookup index is a candidate "
+     "(lunaref uses ModFile[PartModelNum]), not proven"),
+    ("ModFile", "ModFile (the single token of each entry line, verbatim, case preserved)",
+     "measured",
+     "file name verbatim incl. case: M/W 855 entries, 826 distinct (case-insensitive also "
+     "826), 9 duplicate groups covering 38 rows (local x16 at 384..399, 260.mod/w260.mod "
+     "x7 at 260..266, chrong_M.MOD/chrong_W.MOD x3 at 367/546/547, 6 pairs), extension "
+     "counts measured per table; T 42 entries, 42 distinct, all .MOD; meaning and "
+     "consumers NOT proven"),
+)
+MOD_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of EntryIndex and ModFile is not stated in the source; the only "
+    "decompiled usage found (lunaref _Client_LUNA_MHMap.cpp: m_ModFileList[RaceType_Elf]"
+    "[GENDER_MALE], ModFile[PartModelNum], PartModelNum = ITEMMGR->GetItemInfo(...)->"
+    "Part3DModelNum) is a usage point without a MOD_LIST definition or loader",
+    "the header line 1 chx (man.chx / woman.chx / titan_a1.chx) is kept in the schema "
+    "source_format only, not as a DataTable row; whether it names a default body model is "
+    "a hypothesis",
+    "the header line 2 count equals the entry count (855/855/42); how the client handles a "
+    "mismatch is unknown",
+    "the exact entry files are NOT checked for existence on disk; .MOD/.mod case is "
+    "preserved verbatim and case-insensitive lookup is not proven",
+    "duplicate entries are preserved in source order (M/W: 9 groups, 38 rows, max 16); "
+    "which occurrence a consumer would pick is NOT interpreted",
+    "no literal hit for ModList_M / ModList_W / ModList_T / TitanBreakList was found in "
+    "client + lunaref (5147 files / 2525423033 B); ItemList.col32 (DT_Item.ModelIndex, "
+    "measured 0..854) falling inside M/W EntryIndex 0..854 is a candidate, not wired",
+)
+MOD_LIST_M_SPEC = {
+    "key": "M",
+    "label": "ModListM",
+    "source": "Resource/Client/ModList_M.bin",
+    "table_name": "DT_ModListM",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_ModListM"),
+    "csv_name": "Assets/Data/ModListM.csv",
+    "csv": os.path.join(DATA_DIR, "ModListM.csv"),
+    "schema_name": "Assets/Data/mod_list_m_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "mod_list_m_schema.json"),
+    "scope": "male mod list rows from the fixed CN2025 client (LXJ-647)",
+    "rows": 855,
+    "source_lines": 857,
+    "declared_count": 855,
+    "head_chx": "man.chx",
+    "version_base": 20230131,
+    "mode": "aes-256-ecb-zero-key",
+    "source_bytes": 13310,
+    "decoded_bytes": 13290,
+    "source_sha256": "9fb6e67701007ae52407c580bcf4950da9549f07b7230b971060a9aee9a81434",
+    "decoded_sha256": "9958d4e773fd5ebf1734a5890dd913f7e68dba748708553b101a4f84c28222c8",
+    "lengths": (5, 32),
+    "distinct": 826,
+    "duplicate_counts": (("local", 16), ("260.mod", 7), ("chrong_M.MOD", 3),
+                         ("Champion_M_Body.MOD", 2), ("Champion_M_Head.MOD", 2),
+                         ("m_509.mod", 2), ("m_548.mod", 2), ("m_549.mod", 2),
+                         ("m_551.mod", 2)),
+    "duplicate_rows": 38,
+    "duplicate_max": 16,
+    "extension_counts": ((".mod", 457), (".MOD", 333), (".chr", 16), (".chx", 33),
+                         ("", 16)),
+    "anchors": ((0, "11000.mod"), (1, "11010.mod"), (7, "11070.mod"), (260, "260.mod"),
+                (367, "chrong_M.MOD"), (384, "local"), (399, "local"),
+                (622, "Champion_M_Head.MOD"), (679, "Champion_M_Head.MOD"),
+                (847, "m_weapon_01_gung.mod"), (854, "m_weapon_02_amgi.mod")),
+    "note": ("ModList_M.bin is a CMHFile version_base 20230131 record decoded with "
+             "aes-256-ecb-zero-key (13310 B -> 13290 B, strict CP949): 857 CRLF lines with "
+             "no trailing newline: header 'man.chx', declared count '855', then 855 "
+             "one-token entry lines (length 5..32, 826 distinct, 9 duplicate groups / 38 "
+             "rows / max 16 incl. 'local' at 384..399). Entry 0 is 11000.mod and entry 854 "
+             "is m_weapon_02_amgi.mod. Row name = decimal 0-based EntryIndex. The runtime "
+             "meaning and any consumer are NOT proven and the table is not consumed by "
+             "gameplay."),
+}
+MOD_LIST_W_SPEC = {
+    "key": "W",
+    "label": "ModListW",
+    "source": "Resource/Client/ModList_W.bin",
+    "table_name": "DT_ModListW",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_ModListW"),
+    "csv_name": "Assets/Data/ModListW.csv",
+    "csv": os.path.join(DATA_DIR, "ModListW.csv"),
+    "schema_name": "Assets/Data/mod_list_w_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "mod_list_w_schema.json"),
+    "scope": "female mod list rows from the fixed CN2025 client (LXJ-647)",
+    "rows": 855,
+    "source_lines": 857,
+    "declared_count": 855,
+    "head_chx": "woman.chx",
+    "version_base": 20230131,
+    "mode": "aes-256-ecb-zero-key",
+    "source_bytes": 13710,
+    "decoded_bytes": 13681,
+    "source_sha256": "1426a36f283ae87ade367d3e52aa8fa41ff252192c366edd8d92b9b3d3cff05a",
+    "decoded_sha256": "37aa045e82c1ec348d9a0afe47f96a8cc8c2393c1cb9724fb487754c2d294bdc",
+    "lengths": (5, 32),
+    "distinct": 826,
+    "duplicate_counts": (("local", 16), ("w260.mod", 7), ("chrong_W.MOD", 3),
+                         ("Champion_W_Body.MOD", 2), ("Champion_W_Head.MOD", 2),
+                         ("w_509.mod", 2), ("w_548.MOD", 2), ("w_549.MOD", 2),
+                         ("w_551.MOD", 2)),
+    "duplicate_rows": 38,
+    "duplicate_max": 16,
+    "extension_counts": ((".mod", 444), (".MOD", 346), (".chr", 16), (".chx", 33),
+                         ("", 16)),
+    "anchors": ((0, "w11000.mod"), (1, "w11010.mod"), (7, "w11070.mod"), (260, "w260.mod"),
+                (367, "chrong_W.MOD"), (384, "local"), (399, "local"),
+                (622, "Champion_W_Head.MOD"), (679, "Champion_W_Head.MOD"),
+                (847, "m_weapon_01_gung.mod"), (854, "w_weapon_02_amgi.mod")),
+    "note": ("ModList_W.bin is a CMHFile version_base 20230131 record decoded with "
+             "aes-256-ecb-zero-key (13710 B -> 13681 B, strict CP949): 857 CRLF lines with "
+             "no trailing newline: header 'woman.chx', declared count '855', then 855 "
+             "one-token entry lines (length 5..32, 826 distinct, 9 duplicate groups / 38 "
+             "rows / max 16 incl. 'local' at 384..399). Entry 0 is w11000.mod and entry "
+             "854 is w_weapon_02_amgi.mod. Row name = decimal 0-based EntryIndex. The "
+             "runtime meaning and any consumer are NOT proven and the table is not "
+             "consumed by gameplay."),
+}
+MOD_LIST_T_SPEC = {
+    "key": "T",
+    "label": "ModListT",
+    "source": "Resource/Client/ModList_T.bin",
+    "table_name": "DT_ModListT",
+    "table_path": "%s/%s" % (TABLE_DIR, "DT_ModListT"),
+    "csv_name": "Assets/Data/ModListT.csv",
+    "csv": os.path.join(DATA_DIR, "ModListT.csv"),
+    "schema_name": "Assets/Data/mod_list_t_schema.json",
+    "schema_path": os.path.join(DATA_DIR, "mod_list_t_schema.json"),
+    "scope": "titan mod list rows from the fixed CN2025 client (LXJ-647)",
+    "rows": 42,
+    "source_lines": 44,
+    "declared_count": 42,
+    "head_chx": "titan_a1.chx",
+    "version_base": 20040308,
+    "mode": "simple",
+    "source_bytes": 660,
+    "decoded_bytes": 646,
+    "source_sha256": "525e189a93402d875bc650a38c52c42af8d4f3c6e3a2c59df8f2eaeb4f981634",
+    "decoded_sha256": "78b934564d9bd4785684ea5058c515c537e3b868297a539115952cb4c58e0989",
+    "lengths": (11, 18),
+    "distinct": 42,
+    "duplicate_counts": (),
+    "duplicate_rows": 0,
+    "duplicate_max": 1,
+    "extension_counts": ((".mod", 0), (".MOD", 42), (".chr", 0), (".chx", 0), ("", 0)),
+    "anchors": ((0, "T_Wa_v1.MOD"), (1, "T_Wa_v2.MOD"), (4, "T_wb_v1.MOD"),
+                (7, "T_Wd_v2.MOD"), (34, "T_Wa_v3.MOD"), (41, "T_Wm_v3.MOD")),
+    "note": ("ModList_T.bin is a CMHFile version_base 20040308 record decoded with the "
+             "simple mode (660 B -> 646 B, strict CP949): 44 CRLF lines with no trailing "
+             "newline: header 'titan_a1.chx', declared count '42', then 42 one-token entry "
+             "lines (all .MOD, 42 distinct, length 11..18). Entry 0 is T_Wa_v1.MOD and "
+             "entry 41 is T_Wm_v3.MOD. Row name = decimal 0-based EntryIndex. The runtime "
+             "meaning and any consumer are NOT proven and the table is not consumed by "
+             "gameplay."),
+}
+MOD_LIST_SPECS = (MOD_LIST_M_SPEC, MOD_LIST_W_SPEC, MOD_LIST_T_SPEC)
+MOD_LIST_M_CSV = MOD_LIST_M_SPEC["csv"]
+MOD_LIST_M_SCHEMA_PATH = MOD_LIST_M_SPEC["schema_path"]
+MOD_LIST_W_CSV = MOD_LIST_W_SPEC["csv"]
+MOD_LIST_W_SCHEMA_PATH = MOD_LIST_W_SPEC["schema_path"]
+MOD_LIST_T_CSV = MOD_LIST_T_SPEC["csv"]
+MOD_LIST_T_SCHEMA_PATH = MOD_LIST_T_SPEC["schema_path"]
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -6756,6 +6946,161 @@ def load_pet_speech_list():
     return rows, provenance, stats
 
 
+def load_mod_list(spec):
+    """Decode one Resource/Client/ModList_<K>.bin (CMHFile, strict CP949). (LXJ-647)
+
+    Layout: header chx line, declared count line, then one file-name token per entry line
+    (CRLF, no trailing newline). Validates mode/version_base/sha256/encoding/line count,
+    header chx, declared count == entries, entry token shape, exact/lower distinct counts,
+    duplicate summary, extension histogram, length range and anchor entries. Returns
+    [(entry_index, mod_file), ...] in source order (entry_index 0-based) plus provenance
+    and stats.
+    """
+    source = spec["source"]
+    path = os.path.join(STUDY, "client", source.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (source, record["reason"]))
+    if record.get("mode") != spec["mode"]:
+        raise TableError("%s: decode mode %r != %r"
+                         % (source, record.get("mode"), spec["mode"]))
+    if record.get("version_base") != spec["version_base"]:
+        raise TableError("%s: version base %r != %r"
+                         % (source, record.get("version_base"), spec["version_base"]))
+    payload = record["decoded"]
+    if len(data) != spec["source_bytes"] or len(payload) != spec["decoded_bytes"]:
+        raise TableError("%s: sizes %d -> %d != %d -> %d"
+                         % (source, len(data), len(payload), spec["source_bytes"],
+                            spec["decoded_bytes"]))
+    if sha256_bytes(data) != spec["source_sha256"]:
+        raise TableError("%s: source sha256 %s != %s"
+                         % (source, sha256_bytes(data), spec["source_sha256"]))
+    if sha256_bytes(payload) != spec["decoded_sha256"]:
+        raise TableError("%s: decoded sha256 %s != %s"
+                         % (source, sha256_bytes(payload), spec["decoded_sha256"]))
+    try:
+        text = payload.decode(MOD_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s" % (source, MOD_LIST_ENCODING, exc))
+    if text.encode(MOD_LIST_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % source)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % source)
+    if text.count("\r\n") != spec["source_lines"] - 1 or \
+            text.count("\n") != spec["source_lines"] - 1 or \
+            text.count("\r") != spec["source_lines"] - 1:
+        raise TableError("%s: expected CRLF line endings only" % source)
+    lines = text.split("\r\n")
+    if len(lines) != spec["source_lines"]:
+        raise TableError("%s: %d lines != %d"
+                         % (source, len(lines), spec["source_lines"]))
+    head = lines[0]
+    if head != spec["head_chx"]:
+        raise TableError("%s: header chx %r != %r" % (source, head, spec["head_chx"]))
+    declared = lines[1]
+    if not _is_plain_integer_literal(declared) or str(int(declared)) != declared:
+        raise TableError("%s: count line is not a canonical decimal integer: %r"
+                         % (source, declared))
+    if int(declared) != spec["declared_count"]:
+        raise TableError("%s: declared count %s != %d"
+                         % (source, declared, spec["declared_count"]))
+    entries = lines[MOD_LIST_HEADER_LINES:]
+    if len(entries) != spec["rows"]:
+        raise TableError("%s: %d entry lines != %d"
+                         % (source, len(entries), spec["rows"]))
+    rows = []
+    for index, entry in enumerate(entries):
+        if entry == "" or entry != entry.strip():
+            raise TableError("%s: entry %d is empty or padded: %r" % (source, index, entry))
+        if "\t" in entry or "/" in entry or "\\" in entry:
+            raise TableError("%s: entry %d has a tab or path separator: %r"
+                             % (source, index, entry))
+        rows.append((index, entry))
+    values = [name for _, name in rows]
+    groups = {}
+    for index, name in rows:
+        groups.setdefault(name, []).append(index)
+    duplicated = {}
+    for name, indices in groups.items():
+        if len(indices) > 1:
+            duplicated[name] = indices
+    ordered_duplicates = sorted(duplicated.items(), key=lambda item: (-len(item[1]),
+                                                                      item[0].lower()))
+    measured_duplicates = tuple((name, len(indices)) for name, indices in ordered_duplicates)
+    if measured_duplicates != spec["duplicate_counts"]:
+        raise TableError("%s: duplicate summary %r != %r"
+                         % (source, measured_duplicates, spec["duplicate_counts"]))
+    if sum(count for _, count in measured_duplicates) != spec["duplicate_rows"]:
+        raise TableError("%s: duplicate row total differs from %d"
+                         % (source, spec["duplicate_rows"]))
+    if (max([count for _, count in measured_duplicates] or [1])) != spec["duplicate_max"]:
+        raise TableError("%s: duplicate maximum differs from %d"
+                         % (source, spec["duplicate_max"]))
+    distinct_exact = len(groups)
+    distinct_lower = len(set(name.lower() for name in values))
+    if distinct_exact != spec["distinct"] or distinct_lower != spec["distinct"]:
+        raise TableError("%s: distinct exact/lower %d/%d != %d/%d"
+                         % (source, distinct_exact, distinct_lower, spec["distinct"],
+                            spec["distinct"]))
+    lengths = [len(name) for name in values]
+    if (min(lengths), max(lengths)) != spec["lengths"]:
+        raise TableError("%s: entry length %d..%d != %d..%d"
+                         % (source, min(lengths), max(lengths), spec["lengths"][0],
+                            spec["lengths"][1]))
+    ext_counts = {}
+    for name in values:
+        ext = os.path.splitext(name)[1]
+        ext_counts[ext] = ext_counts.get(ext, 0) + 1
+    measured_ext = dict((ext, ext_counts.get(ext, 0)) for ext in MOD_LIST_EXT_ORDER)
+    if measured_ext != dict(spec["extension_counts"]) or \
+            set(ext_counts) != set(ext for ext, count in spec["extension_counts"] if count):
+        raise TableError("%s: extension histogram %r != %r"
+                         % (source, measured_ext, dict(spec["extension_counts"])))
+    by_index = dict(rows)
+    for entry_index, expected in spec["anchors"]:
+        if by_index.get(entry_index) != expected:
+            raise TableError("%s: anchor entry %d %r != measured %r"
+                             % (source, entry_index, by_index.get(entry_index), expected))
+    provenance = {
+        "source": source,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "source_bytes": len(data),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": MOD_LIST_ENCODING,
+        "source_lines": spec["source_lines"],
+        "source_columns": MOD_LIST_SOURCE_COLUMNS,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "cp949_reencode_identical": True,
+        "field_separator": "one token per line",
+        "header_lines": MOD_LIST_HEADER_LINES,
+        "header_chx": head,
+        "declared_count": int(declared),
+        "declared_count_matches_entries": True,
+    }
+    stats = {
+        "entry_min": rows[0][0],
+        "entry_max": rows[-1][0],
+        "head_chx": head,
+        "declared_count": int(declared),
+        "distinct_exact": distinct_exact,
+        "distinct_lower": distinct_lower,
+        "duplicate_groups": len(measured_duplicates),
+        "duplicate_rows": sum(count for _, count in measured_duplicates),
+        "duplicate_max": max([count for _, count in measured_duplicates] or [1]),
+        "duplicate_detail": ordered_duplicates,
+        "extension_counts": measured_ext,
+        "length_min": min(lengths),
+        "length_max": max(lengths),
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -10912,6 +11257,76 @@ def render_pet_speech_list_schema(pet_speech_lists, provenance, csv_text, stats)
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_mod_list_csv(spec, entries):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(MOD_LIST_CSV_COLUMNS)
+    for entry_index, mod_file in entries:
+        # Column 0 is the row name (decimal 0-based EntryIndex): LXJModLists::FindByIndex
+        # looks rows up as FName(str(EntryIndex))...
+        writer.writerow([str(entry_index), str(entry_index), mod_file])
+    return stream.getvalue()
+
+
+def render_mod_list_schema(spec, entries, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in MOD_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    by_index = dict(entries)
+    anchor_rows = {}
+    for entry_index, _ in spec["anchors"]:
+        anchor_rows[str(entry_index)] = {"row": str(entry_index), "EntryIndex": entry_index,
+                                         "ModFile": by_index[entry_index]}
+    schema = {
+        "schema_version": 1,
+        "scope": spec["scope"],
+        "asset_path": spec["table_path"],
+        "csv": spec["csv_name"],
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(MOD_LIST_CSV_COLUMNS),
+        "row_name": "decimal 0-based EntryIndex",
+        "source_columns": MOD_LIST_SOURCE_COLUMNS,
+        "emitted_source_columns": MOD_LIST_SOURCE_COLUMNS,
+        "source_lines": spec["source_lines"],
+        "source_format": {
+            "line_ending": "CRLF",
+            "trailing_newline": False,
+            "field_separator": "one token per line",
+            "encoding": MOD_LIST_ENCODING,
+            "header_lines": MOD_LIST_HEADER_LINES,
+            "header_chx": stats["head_chx"],
+            "declared_count": stats["declared_count"],
+        },
+        "rows": len(entries),
+        "columns": len(MOD_LIST_CSV_COLUMNS),
+        "entry_index_min": stats["entry_min"],
+        "entry_index_max": stats["entry_max"],
+        "distinct_exact": stats["distinct_exact"],
+        "distinct_lower": stats["distinct_lower"],
+        "duplicate_groups": stats["duplicate_groups"],
+        "duplicate_rows": stats["duplicate_rows"],
+        "duplicate_max": stats["duplicate_max"],
+        "duplicate_detail": [{"value": name, "indices": list(indices)}
+                             for name, indices in stats["duplicate_detail"]],
+        "extension_counts": dict(stats["extension_counts"]),
+        "length_min": stats["length_min"],
+        "length_max": stats["length_max"],
+        "anchor_row_names": [str(entry_index) for entry_index, _ in spec["anchors"]],
+        "anchor_rows": anchor_rows,
+        "note": spec["note"],
+        "cross_reference": {
+            "note": MOD_LIST_XREF_NOTE,
+            "hits": MOD_LIST_XREF_HITS,
+            "files_scanned": MOD_LIST_XREF_FILES,
+            "bytes_scanned": MOD_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(MOD_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -12015,7 +12430,11 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     flag_npc_info_provenance, flag_npc_info_csv_text,
                     flag_npc_info_schema_text, pet_speech_lists,
                     pet_speech_list_provenance, pet_speech_list_csv_text,
-                    pet_speech_list_schema_text):
+                    pet_speech_list_schema_text, mod_list_m, mod_list_m_provenance,
+                    mod_list_m_csv_text, mod_list_m_schema_text, mod_list_w,
+                    mod_list_w_provenance, mod_list_w_csv_text, mod_list_w_schema_text,
+                    mod_list_t, mod_list_t_provenance, mod_list_t_csv_text,
+                    mod_list_t_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -12036,7 +12455,8 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
                   "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), "
                   "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
-                  "info rows (LXJ-645), pet speech list rows (LXJ-646)"),
+                  "info rows (LXJ-645), pet speech list rows (LXJ-646), mod list "
+                  "M/W/T rows (LXJ-647)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -12858,6 +13278,48 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "consumed by gameplay."),
             "provenance": pet_speech_list_provenance,
         },
+        "mod_list_m": {
+            "asset_path": MOD_LIST_M_SPEC["table_path"],
+            "csv": MOD_LIST_M_SPEC["csv_name"],
+            "csv_sha256": sha256_bytes(mod_list_m_csv_text.encode("utf-8")),
+            "schema": MOD_LIST_M_SPEC["schema_name"],
+            "schema_sha256": sha256_bytes(mod_list_m_schema_text.encode("utf-8")),
+            "columns": list(MOD_LIST_CSV_COLUMNS),
+            "rows": len(mod_list_m),
+            "head_chx": MOD_LIST_M_SPEC["head_chx"],
+            "declared_count": MOD_LIST_M_SPEC["declared_count"],
+            "duplicate_groups": len(MOD_LIST_M_SPEC["duplicate_counts"]),
+            "note": MOD_LIST_M_SPEC["note"],
+            "provenance": mod_list_m_provenance,
+        },
+        "mod_list_w": {
+            "asset_path": MOD_LIST_W_SPEC["table_path"],
+            "csv": MOD_LIST_W_SPEC["csv_name"],
+            "csv_sha256": sha256_bytes(mod_list_w_csv_text.encode("utf-8")),
+            "schema": MOD_LIST_W_SPEC["schema_name"],
+            "schema_sha256": sha256_bytes(mod_list_w_schema_text.encode("utf-8")),
+            "columns": list(MOD_LIST_CSV_COLUMNS),
+            "rows": len(mod_list_w),
+            "head_chx": MOD_LIST_W_SPEC["head_chx"],
+            "declared_count": MOD_LIST_W_SPEC["declared_count"],
+            "duplicate_groups": len(MOD_LIST_W_SPEC["duplicate_counts"]),
+            "note": MOD_LIST_W_SPEC["note"],
+            "provenance": mod_list_w_provenance,
+        },
+        "mod_list_t": {
+            "asset_path": MOD_LIST_T_SPEC["table_path"],
+            "csv": MOD_LIST_T_SPEC["csv_name"],
+            "csv_sha256": sha256_bytes(mod_list_t_csv_text.encode("utf-8")),
+            "schema": MOD_LIST_T_SPEC["schema_name"],
+            "schema_sha256": sha256_bytes(mod_list_t_schema_text.encode("utf-8")),
+            "columns": list(MOD_LIST_CSV_COLUMNS),
+            "rows": len(mod_list_t),
+            "head_chx": MOD_LIST_T_SPEC["head_chx"],
+            "declared_count": MOD_LIST_T_SPEC["declared_count"],
+            "duplicate_groups": len(MOD_LIST_T_SPEC["duplicate_counts"]),
+            "note": MOD_LIST_T_SPEC["note"],
+            "provenance": mod_list_t_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -13059,6 +13521,24 @@ def build_outputs():
     pet_speech_list_schema_text = render_pet_speech_list_schema(
         pet_speech_lists, pet_speech_list_provenance, pet_speech_list_csv_text,
         pet_speech_list_stats)
+    mod_list_m, mod_list_m_provenance, mod_list_m_stats = \
+        load_mod_list(MOD_LIST_M_SPEC)
+    mod_list_m_csv_text = render_mod_list_csv(MOD_LIST_M_SPEC, mod_list_m)
+    mod_list_m_schema_text = render_mod_list_schema(
+        MOD_LIST_M_SPEC, mod_list_m, mod_list_m_provenance, mod_list_m_csv_text,
+        mod_list_m_stats)
+    mod_list_w, mod_list_w_provenance, mod_list_w_stats = \
+        load_mod_list(MOD_LIST_W_SPEC)
+    mod_list_w_csv_text = render_mod_list_csv(MOD_LIST_W_SPEC, mod_list_w)
+    mod_list_w_schema_text = render_mod_list_schema(
+        MOD_LIST_W_SPEC, mod_list_w, mod_list_w_provenance, mod_list_w_csv_text,
+        mod_list_w_stats)
+    mod_list_t, mod_list_t_provenance, mod_list_t_stats = \
+        load_mod_list(MOD_LIST_T_SPEC)
+    mod_list_t_csv_text = render_mod_list_csv(MOD_LIST_T_SPEC, mod_list_t)
+    mod_list_t_schema_text = render_mod_list_schema(
+        MOD_LIST_T_SPEC, mod_list_t, mod_list_t_provenance, mod_list_t_csv_text,
+        mod_list_t_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -13125,7 +13605,13 @@ def build_outputs():
                                flag_npc_info_provenance, flag_npc_info_csv_text,
                                flag_npc_info_schema_text, pet_speech_lists,
                                pet_speech_list_provenance, pet_speech_list_csv_text,
-                               pet_speech_list_schema_text)
+                               pet_speech_list_schema_text, mod_list_m,
+                               mod_list_m_provenance, mod_list_m_csv_text,
+                               mod_list_m_schema_text, mod_list_w,
+                               mod_list_w_provenance, mod_list_w_csv_text,
+                               mod_list_w_schema_text, mod_list_t,
+                               mod_list_t_provenance, mod_list_t_csv_text,
+                               mod_list_t_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -13207,6 +13693,12 @@ def build_outputs():
         FLAG_NPC_INFO_SCHEMA_PATH: flag_npc_info_schema_text,
         PET_SPEECH_LIST_CSV: pet_speech_list_csv_text,
         PET_SPEECH_LIST_SCHEMA_PATH: pet_speech_list_schema_text,
+        MOD_LIST_M_CSV: mod_list_m_csv_text,
+        MOD_LIST_M_SCHEMA_PATH: mod_list_m_schema_text,
+        MOD_LIST_W_CSV: mod_list_w_csv_text,
+        MOD_LIST_W_SCHEMA_PATH: mod_list_w_schema_text,
+        MOD_LIST_T_CSV: mod_list_t_csv_text,
+        MOD_LIST_T_SCHEMA_PATH: mod_list_t_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -13217,7 +13709,8 @@ def build_outputs():
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
-            flag_npc_infos, pet_speech_lists, manifest)
+            flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w, mod_list_t,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -13229,7 +13722,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                 tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                pet_speech_lists):
+                pet_speech_lists, mod_list_m, mod_list_w, mod_list_t):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -13244,7 +13737,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
             " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
             " titan_mix_list_rows=%d item_mix_list_rows=%d flag_npc_info_rows=%d"
-            " pet_speech_list_rows=%d"
+            " pet_speech_list_rows=%d mod_list_m_rows=%d mod_list_w_rows=%d"
+            " mod_list_t_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -13257,7 +13751,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
                len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
                len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists),
-               len(flag_npc_infos), len(pet_speech_lists)))
+               len(flag_npc_infos), len(pet_speech_lists), len(mod_list_m),
+               len(mod_list_w), len(mod_list_t)))
 
 
 def write_outputs(outputs):
@@ -13278,7 +13773,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
                   tactic_start_infos, titan_lists, auto_hunting_infos,
                   tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                  pet_speech_lists):
+                  pet_speech_lists, mod_list_m, mod_list_w, mod_list_t):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -13720,6 +14215,20 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             (ps_ids[-1] - ps_ids[0] + 1) - len(set(ps_ids)), len(ps_text_counts),
             min(ps_lengths), max(ps_lengths), sum(1 for value in ps_texts if "," in value),
             len(ps_duplicated), max(ps_duplicated)))
+    for mod_spec, mod_entries in ((MOD_LIST_M_SPEC, mod_list_m),
+                                  (MOD_LIST_W_SPEC, mod_list_w),
+                                  (MOD_LIST_T_SPEC, mod_list_t)):
+        mod_counts = {}
+        for _, mod_name in mod_entries:
+            mod_counts[mod_name] = mod_counts.get(mod_name, 0) + 1
+        mod_dup_groups = sum(1 for count in mod_counts.values() if count > 1)
+        mod_dup_rows = sum(count for count in mod_counts.values() if count > 1)
+        mod_ext_text = " ".join("%s=%d" % (ext if ext else "none", count)
+                                for ext, count in mod_spec["extension_counts"] if count)
+        log("%s : %d rows, EntryIndex 0..%d, head %s, %d duplicate groups (%d rows), "
+            "extensions %s" % (
+                mod_spec["label"], len(mod_entries), len(mod_entries) - 1,
+                mod_spec["head_chx"], mod_dup_groups, mod_dup_rows, mod_ext_text))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -13729,7 +14238,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
                     tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
-                    pet_speech_lists))
+                    pet_speech_lists, mod_list_m, mod_list_w, mod_list_t))
     return 0
 
 
@@ -14695,6 +15204,30 @@ def import_pet_speech_list_table():
     return 0
 
 
+def import_mod_list_table(spec):
+    struct = unreal.LXJModListRow.static_struct()
+    row_names, error = _fill_table(spec["table_name"], spec["csv"], struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != spec["rows"]:
+        log("PROBLEM: %s rows %d != %d"
+            % (spec["table_path"], len(row_names), spec["rows"]))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for entry_index, _ in spec["anchors"]:
+        if str(entry_index) not in names:
+            log("PROBLEM: %s is missing the anchor row %d"
+                % (spec["table_path"], entry_index))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (spec["table_path"], len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -14705,7 +15238,8 @@ def main(argv):
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
-     item_mix_lists, flag_npc_infos, pet_speech_lists, _manifest) = build_outputs()
+     item_mix_lists, flag_npc_infos, pet_speech_lists, mod_list_m, mod_list_w,
+     mod_list_t, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -14718,7 +15252,7 @@ def main(argv):
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
                              titan_mix_lists, item_mix_lists, flag_npc_infos,
-                             pet_speech_lists)
+                             pet_speech_lists, mod_list_m, mod_list_w, mod_list_t)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -14729,7 +15263,8 @@ def main(argv):
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                    titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists))
+                    titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists,
+                    mod_list_m, mod_list_w, mod_list_t))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -14749,8 +15284,9 @@ def main(argv):
                  TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
                  AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH,
                  TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH, FLAG_NPC_INFO_TABLE_PATH,
-                 PET_SPEECH_LIST_TABLE_PATH)[:-1]),
-               PET_SPEECH_LIST_TABLE_PATH))
+                 PET_SPEECH_LIST_TABLE_PATH, MOD_LIST_M_SPEC["table_path"],
+                 MOD_LIST_W_SPEC["table_path"], MOD_LIST_T_SPEC["table_path"])[:-1]),
+               MOD_LIST_T_SPEC["table_path"]))
         return 0
     code = import_level_exp_table()
     if code:
@@ -14869,7 +15405,16 @@ def main(argv):
     code = import_flag_npc_info_table()
     if code:
         return code
-    return import_pet_speech_list_table()
+    code = import_pet_speech_list_table()
+    if code:
+        return code
+    code = import_mod_list_table(MOD_LIST_M_SPEC)
+    if code:
+        return code
+    code = import_mod_list_table(MOD_LIST_W_SPEC)
+    if code:
+        return code
+    return import_mod_list_table(MOD_LIST_T_SPEC)
 
 
 if __name__ in ("__mcp__", "__main__"):

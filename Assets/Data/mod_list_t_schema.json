@@ -1,0 +1,131 @@
+{
+ "anchor_row_names": [
+  "0",
+  "1",
+  "4",
+  "7",
+  "34",
+  "41"
+ ],
+ "anchor_rows": {
+  "0": {
+   "EntryIndex": 0,
+   "ModFile": "T_Wa_v1.MOD",
+   "row": "0"
+  },
+  "1": {
+   "EntryIndex": 1,
+   "ModFile": "T_Wa_v2.MOD",
+   "row": "1"
+  },
+  "34": {
+   "EntryIndex": 34,
+   "ModFile": "T_Wa_v3.MOD",
+   "row": "34"
+  },
+  "4": {
+   "EntryIndex": 4,
+   "ModFile": "T_wb_v1.MOD",
+   "row": "4"
+  },
+  "41": {
+   "EntryIndex": 41,
+   "ModFile": "T_Wm_v3.MOD",
+   "row": "41"
+  },
+  "7": {
+   "EntryIndex": 7,
+   "ModFile": "T_Wd_v2.MOD",
+   "row": "7"
+  }
+ },
+ "asset_path": "/Game/Data/DT_ModListT",
+ "columns": 3,
+ "cross_reference": {
+  "bytes_scanned": 2525423033,
+  "files_scanned": 5147,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5147 files, 2525423033 B): literal ModList_M / ModList_W / ModList_T / TitanBreakList returned 0 hits; the bare term ModList hit 1 file (.scratch/lunaref_utf8/_Client_LUNA_MHMap.cpp.txt: m_ModFileList[RaceType_Elf][GENDER_MALE], ModFile[PartModelNum], PartModelNum = ITEMMGR->GetItemInfo(...)->Part3DModelNum) without a MOD_LIST definition or loader; ItemList.col32 (DT_Item.ModelIndex, measured 0..854) falls inside M/W EntryIndex 0..854 per D27 - candidate only, not wired"
+ },
+ "csv": "Assets/Data/ModListT.csv",
+ "csv_columns": [
+  "Name",
+  "EntryIndex",
+  "ModFile"
+ ],
+ "csv_sha256": "cdd74918b0bb840cc5238336ab33b479084faa44312b69a7ca47f057c8862959",
+ "distinct_exact": 42,
+ "distinct_lower": 42,
+ "duplicate_detail": [],
+ "duplicate_groups": 0,
+ "duplicate_max": 1,
+ "duplicate_rows": 0,
+ "emitted_source_columns": 1,
+ "entry_index_max": 41,
+ "entry_index_min": 0,
+ "extension_counts": {
+  "": 0,
+  ".MOD": 42,
+  ".chr": 0,
+  ".chx": 0,
+  ".mod": 0
+ },
+ "fields": {
+  "EntryIndex": {
+   "column": "EntryIndex of the entry line (0-based; source lines 3..; also the row name)",
+   "evidence": "measured",
+   "note": "0-based consecutive entry index in source order; M/W 0..854 (855 rows), T 0..41 (42 rows); the row name is its decimal spelling; the lookup index is a candidate (lunaref uses ModFile[PartModelNum]), not proven"
+  },
+  "ModFile": {
+   "column": "ModFile (the single token of each entry line, verbatim, case preserved)",
+   "evidence": "measured",
+   "note": "file name verbatim incl. case: M/W 855 entries, 826 distinct (case-insensitive also 826), 9 duplicate groups covering 38 rows (local x16 at 384..399, 260.mod/w260.mod x7 at 260..266, chrong_M.MOD/chrong_W.MOD x3 at 367/546/547, 6 pairs), extension counts measured per table; T 42 entries, 42 distinct, all .MOD; meaning and consumers NOT proven"
+  }
+ },
+ "length_max": 18,
+ "length_min": 11,
+ "not_interpreted": [
+  "the runtime meaning of EntryIndex and ModFile is not stated in the source; the only decompiled usage found (lunaref _Client_LUNA_MHMap.cpp: m_ModFileList[RaceType_Elf][GENDER_MALE], ModFile[PartModelNum], PartModelNum = ITEMMGR->GetItemInfo(...)->Part3DModelNum) is a usage point without a MOD_LIST definition or loader",
+  "the header line 1 chx (man.chx / woman.chx / titan_a1.chx) is kept in the schema source_format only, not as a DataTable row; whether it names a default body model is a hypothesis",
+  "the header line 2 count equals the entry count (855/855/42); how the client handles a mismatch is unknown",
+  "the exact entry files are NOT checked for existence on disk; .MOD/.mod case is preserved verbatim and case-insensitive lookup is not proven",
+  "duplicate entries are preserved in source order (M/W: 9 groups, 38 rows, max 16); which occurrence a consumer would pick is NOT interpreted",
+  "no literal hit for ModList_M / ModList_W / ModList_T / TitanBreakList was found in client + lunaref (5147 files / 2525423033 B); ItemList.col32 (DT_Item.ModelIndex, measured 0..854) falling inside M/W EntryIndex 0..854 is a candidate, not wired"
+ ],
+ "note": "ModList_T.bin is a CMHFile version_base 20040308 record decoded with the simple mode (660 B -> 646 B, strict CP949): 44 CRLF lines with no trailing newline: header 'titan_a1.chx', declared count '42', then 42 one-token entry lines (all .MOD, 42 distinct, length 11..18). Entry 0 is T_Wa_v1.MOD and entry 41 is T_Wm_v3.MOD. Row name = decimal 0-based EntryIndex. The runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "cp949_reencode_identical": true,
+  "declared_count": 42,
+  "declared_count_matches_entries": true,
+  "decoded_bytes": 646,
+  "decoded_sha256": "78b934564d9bd4785684ea5058c515c537e3b868297a539115952cb4c58e0989",
+  "encoding": "cp949",
+  "field_separator": "one token per line",
+  "header_chx": "titan_a1.chx",
+  "header_lines": 2,
+  "line_ending": "CRLF",
+  "mode": "simple",
+  "source": "Resource/Client/ModList_T.bin",
+  "source_bytes": 660,
+  "source_columns": 1,
+  "source_lines": 44,
+  "source_sha256": "525e189a93402d875bc650a38c52c42af8d4f3c6e3a2c59df8f2eaeb4f981634",
+  "trailing_newline": false,
+  "version_base": 20040308
+ },
+ "row_name": "decimal 0-based EntryIndex",
+ "rows": 42,
+ "schema_version": 1,
+ "scope": "titan mod list rows from the fixed CN2025 client (LXJ-647)",
+ "source_columns": 1,
+ "source_format": {
+  "declared_count": 42,
+  "encoding": "cp949",
+  "field_separator": "one token per line",
+  "header_chx": "titan_a1.chx",
+  "header_lines": 2,
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 44
+}
