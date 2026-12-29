@@ -1,7 +1,7 @@
 # 任务卡：LXJ-671（research_recon）
 
 > owner：`lead`；执行级别：`L2 核心`（只读侦察）。
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，指针提交随后把 `current.json` 改 `done`）。
 > scope：`research_recon`；基线提交：`405a599f`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号；完整证据、日志、台账写 NEXT-SESSION 或报告文件，不往卡里贴。卡正文控制在约 1 页，引用细节用「先读」指向。
 > 交接预算：默认不超过 15 行，完整证据写磁盘并给路径。
@@ -43,13 +43,18 @@
 
 ## 验收命令与期望
 
-```bash
-py Saved/scratch/mod_format_hypotheses.py
-# 逐项输出 H1/H2/H3 的样本计数与 verdict（预期六行为 H1/H2/H3 的 VERIFIED 行或真实 HYPOTHESIS_ONLY/BLOCKED），并含 READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
-py Saved/scratch/trace_replica_manifest.py
-# 输出 expected/current 哈希、匹配的 git 修订（或 none）与首次失配坐标
-py Tools/replica_map_convert.py --verify-inputs
-# HASH MISMATCH: Docs/replica-manifest.json expected 96bf… got 883c…（本卡不修）
+```powershell
+py Saved\scratch\mod_format_hypotheses.py
+# H1_HEADER_MATERIAL: verified (3/3 samples)
+# H2_OBJECT_BLOCKS_EOF: verified (3/3 samples)
+# H3_MESH_COUNTS_SIZE: verified (3/3 samples)
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+py Saved\scratch\trace_replica_manifest.py
+# expected 96bfea… / current 883c4cfb… / matching_expected_revisions: none
+py Saved\scratch\trace_manifest_eol.py
+# 607c9f4… expected_match=['crlf']; 17779c2… current_match=['crlf']; worktree==CRLF(HEAD_blob)=True
+py Tools\replica_map_convert.py --verify-inputs
+# HASH MISMATCH: Docs/replica-manifest.json expected 96bfea… got 883c4cfb…（EXIT=1；本卡不修）
 ```
 
 （`preflight` 要求本节有至少一个 fenced code block；命令必须可原样复制。以实际脚本输出为准更新本卡。）
@@ -72,5 +77,6 @@ py Tools/replica_map_convert.py --verify-inputs
 
 ## 结果（≤5 行）
 
-- 提交：`<short>`；验收：`<PASS 行>`；偏差与风险：<…>
-- 完整证据：`Docs/NEXT-SESSION.md` 第 715 节 / `Docs/recon/mod-format-validation.md`
+- 提交：`65b1c4ec`（报告+blockers）；验收：`py Saved\scratch\mod_format_hypotheses.py` → H1/H2/H3 均 `verified (3/3 samples)`、96/96 mesh、EXIT=0；`trace_manifest_eol.py` → expected `96bfea…` = 4AD CRLF、current `883c4cfb…` = 4AF HEAD CRLF，EXIT=0。
+- 偏差与风险：仅 3 样本/96 mesh（均 version=2、physique=0；非 mesh/plane/zero-material 未覆盖）；`needs_external_input` 未触发；`replica_map_convert.py --verify-inputs` 仍 `HASH MISMATCH` EXIT=1（既存 BLK-001，未修，待 owner）。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 715 节 / `Docs/recon/mod-format-validation.md` / `Docs/blockers.md`。
