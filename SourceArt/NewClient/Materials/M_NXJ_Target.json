@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "material": "M_NXJ_Target",
+  "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Target_BaseColor.T_NXJ_Target_BaseColor",
+  "roughness": 0.78,
+  "two_sided": true
+}

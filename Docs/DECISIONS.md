@@ -114,3 +114,10 @@ NO_V_FLIP = set(NO_V_FLIP_REASONS)
 | --- | --- | --- |
 | D28 | **复刻是原型与验证手段，不是最终产品；验收看低成本、高效、可复用、可替换与版权风险，不看“像不像原作”**。默认停止像素级还原/镜头复刻类工作（除非它影响功能、性能、可用性或原型完整性） | owner 2026-12-27：「像不像原作其实并不重要，我复刻再创新的目的是为了低成本的高效开发并且无版权风险」 |
 | D29 | **资产来源与发布门禁**：原型可参考原作的功能、流程、数值、数据结构与操作感，并在隔离原型区使用原素材；最终美术、名称、Logo、UI、文本、音效与代码必须是原创、采购或明确可商用，逐项记录来源/授权/替换状态。发行包不得含原作素材或未清除的原作标识；对外发布前由人做版权/商标审核 | 原素材直接入发行包仍有版权/商标风险；工具与流程只能降低并记录风险，不能代替法律意见或保证零风险 |
+
+## 7. 新客户端原型补充（2026-12-30，LXJ-693）
+
+| # | 决策 | 理由 |
+| --- | --- | --- |
+| D30 | **LXJNewClient 原型的边界**：独立模块 `Source/LXJNewClient/`、独立内容 `/Game/NewClient/`、独立源 `SourceArt/NewClient/`；不复刻旧 `LingXuJie` 玩法、不联网原客户端、不做逐字节还原。默认运维路径是 `Tools/newclient/` 下的可重复命令与 headless 自测 | 把“可玩闭环 + 可重复资产管线”先做成可验证原型，避免把旧图/旧玩法/联网问题混进验收 |
+| D31 | **新客户端技术选型**：`ACharacter` + 官方 `UCharacterMovementComponent`；输入用 Enhanced Input（`UInputAction` + `UInputMappingContext` + `UEnhancedInputComponent`）；HUD 用 C++ 构造的 UMG `UUserWidget`；存档用 `USaveGame` 槽位 `NXJ_Prototype_Save` + `UGameInstanceSubsystem`；战斗/生命拆成普通组件与委托，不引入 GAS；自测走 `-game -nullrhi -NoSound -NXJSelfTest`。glTF 源按米、UE 厘米，生成器固定 `cm * 0.01`；网格导入用官方 Interchange 配置 `use_source_name_for_asset=True`、禁用子目录/材质导入，避免嵌套路径 | 全部遵循官方推荐机制，不增加影响验收的依赖；headless 日志断言使闭环可复现、可交给下个会话验证（文档与报告见 `Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md`、`Docs/NEW-ASSET-PIPELINE.md`、`Docs/reports/LXJ-693-new-client-playable.md`） |

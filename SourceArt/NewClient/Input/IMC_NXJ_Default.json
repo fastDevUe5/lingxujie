@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "context": "IMC_NXJ_Default",
+  "mappings": [
+    {
+      "action": "IA_NXJ_Move",
+      "key": "W",
+      "modifiers": [
+        "swizzle_y"
+      ]
+    },
+    {
+      "action": "IA_NXJ_Move",
+      "key": "S",
+      "modifiers": [
+        "swizzle_y",
+        "negate_y"
+      ]
+    },
+    {
+      "action": "IA_NXJ_Move",
+      "key": "A",
+      "modifiers": [
+        "negate_x"
+      ]
+    },
+    {
+      "action": "IA_NXJ_Move",
+      "key": "D",
+      "modifiers": []
+    },
+    {
+      "action": "IA_NXJ_Attack",
+      "key": "LeftMouseButton",
+      "modifiers": []
+    },
+    {
+      "action": "IA_NXJ_Attack",
+      "key": "SpaceBar",
+      "modifiers": []
+    },
+    {
+      "action": "IA_NXJ_Save",
+      "key": "F5",
+      "modifiers": []
+    },
+    {
+      "action": "IA_NXJ_Load",
+      "key": "F9",
+      "modifiers": []
+    },
+    {
+      "action": "IA_NXJ_Reset",
+      "key": "R",
+      "modifiers": []
+    }
+  ]
+}

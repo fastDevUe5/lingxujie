@@ -1,4 +1,403 @@
 {
   "schema_version": 1,
-  "assets": []
+  "generator": "Tools/newclient/gen_placeholders.py",
+  "note": "Original procedural placeholder set for the LXJNewClient prototype; not release art.",
+  "assets": [
+    {
+      "id": "T_NXJ_Floor_BaseColor",
+      "kind": "texture",
+      "source": "SourceArt/NewClient/Textures/T_NXJ_Floor_BaseColor.png",
+      "source_sha256": "dbaa234b791a95a9ea48bce6a2eff1ef93d39e6e81eae3fcb926ca556f72e33e",
+      "ue_path": "/Game/NewClient/Textures/T_NXJ_Floor_BaseColor",
+      "importer": "texture_factory",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "params": {
+        "width": 256,
+        "height": 256,
+        "format": "PNG-RGB8"
+      }
+    },
+    {
+      "id": "T_NXJ_Player_BaseColor",
+      "kind": "texture",
+      "source": "SourceArt/NewClient/Textures/T_NXJ_Player_BaseColor.png",
+      "source_sha256": "b8e3c85f6c0b51e397f40a4a94d4fde9e2ae14c8a33fca03f67aa912d17412ab",
+      "ue_path": "/Game/NewClient/Textures/T_NXJ_Player_BaseColor",
+      "importer": "texture_factory",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "params": {
+        "width": 256,
+        "height": 256,
+        "format": "PNG-RGB8"
+      }
+    },
+    {
+      "id": "T_NXJ_Target_BaseColor",
+      "kind": "texture",
+      "source": "SourceArt/NewClient/Textures/T_NXJ_Target_BaseColor.png",
+      "source_sha256": "7ba6aa74f0eeb6a6234c2255a9d760b39f234098cdaa754f71dc2a696b5bd124",
+      "ue_path": "/Game/NewClient/Textures/T_NXJ_Target_BaseColor",
+      "importer": "texture_factory",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "params": {
+        "width": 256,
+        "height": 256,
+        "format": "PNG-RGB8"
+      }
+    },
+    {
+      "id": "T_NXJ_Pillar_BaseColor",
+      "kind": "texture",
+      "source": "SourceArt/NewClient/Textures/T_NXJ_Pillar_BaseColor.png",
+      "source_sha256": "579c9c32c36784ee0e9dd316d01348d350d7bd58709ccaa0b245f6d10e3bc11e",
+      "ue_path": "/Game/NewClient/Textures/T_NXJ_Pillar_BaseColor",
+      "importer": "texture_factory",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "params": {
+        "width": 256,
+        "height": 256,
+        "format": "PNG-RGB8"
+      }
+    },
+    {
+      "id": "M_NXJ_Floor",
+      "kind": "material",
+      "source": "SourceArt/NewClient/Materials/M_NXJ_Floor.json",
+      "source_sha256": "1a0971477a4ba905b7b6d413144fa167446406495b1c0bbaed3ae688ca060044",
+      "ue_path": "/Game/NewClient/Materials/M_NXJ_Floor",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material_name": "M_NXJ_Floor",
+      "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Floor_BaseColor.T_NXJ_Floor_BaseColor",
+      "roughness": 0.92,
+      "two_sided": true
+    },
+    {
+      "id": "M_NXJ_Player",
+      "kind": "material",
+      "source": "SourceArt/NewClient/Materials/M_NXJ_Player.json",
+      "source_sha256": "350b295ccf82630bc4cb6703622f8bf5d96af1d5d48e618e69cef818465cbc12",
+      "ue_path": "/Game/NewClient/Materials/M_NXJ_Player",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material_name": "M_NXJ_Player",
+      "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Player_BaseColor.T_NXJ_Player_BaseColor",
+      "roughness": 0.68,
+      "two_sided": true
+    },
+    {
+      "id": "M_NXJ_Target",
+      "kind": "material",
+      "source": "SourceArt/NewClient/Materials/M_NXJ_Target.json",
+      "source_sha256": "060d257e3eae51aad39c6c05a0770c58d4daded6c94d8aa84906bc6bc800504a",
+      "ue_path": "/Game/NewClient/Materials/M_NXJ_Target",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material_name": "M_NXJ_Target",
+      "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Target_BaseColor.T_NXJ_Target_BaseColor",
+      "roughness": 0.78,
+      "two_sided": true
+    },
+    {
+      "id": "M_NXJ_Pillar",
+      "kind": "material",
+      "source": "SourceArt/NewClient/Materials/M_NXJ_Pillar.json",
+      "source_sha256": "252c9973f9a1462b97abee63180d64f2c90d98314bc6d1550375699912002671",
+      "ue_path": "/Game/NewClient/Materials/M_NXJ_Pillar",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material_name": "M_NXJ_Pillar",
+      "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Pillar_BaseColor.T_NXJ_Pillar_BaseColor",
+      "roughness": 0.85,
+      "two_sided": true
+    },
+    {
+      "id": "SM_NXJ_Player",
+      "kind": "static_mesh",
+      "source": "SourceArt/NewClient/Meshes/SM_NXJ_Player.gltf",
+      "source_sha256": "abac73f3db3430602f0e22eb2298e93cd5c11d7855778d7e0ccd2b0a95e9b948",
+      "ue_path": "/Game/NewClient/Environment/SM_NXJ_Player",
+      "importer": "interchange_gltf",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material": "/Game/NewClient/Materials/M_NXJ_Player",
+      "box_count": 13,
+      "source_units": "meters (glTF 2.0)",
+      "bounds_note": "pivot at foot/base; +Z up in UE source convention"
+    },
+    {
+      "id": "SM_NXJ_Target",
+      "kind": "static_mesh",
+      "source": "SourceArt/NewClient/Meshes/SM_NXJ_Target.gltf",
+      "source_sha256": "e1cca74be06eca628be1ae04b2bdbb8f036d99a593916990a28d4d19c0529896",
+      "ue_path": "/Game/NewClient/Environment/SM_NXJ_Target",
+      "importer": "interchange_gltf",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material": "/Game/NewClient/Materials/M_NXJ_Target",
+      "box_count": 8,
+      "source_units": "meters (glTF 2.0)",
+      "bounds_note": "pivot at foot/base; +Z up in UE source convention"
+    },
+    {
+      "id": "SM_NXJ_Pillar",
+      "kind": "static_mesh",
+      "source": "SourceArt/NewClient/Meshes/SM_NXJ_Pillar.gltf",
+      "source_sha256": "5c7741481e49eb6f5b84978b2ae541b8efb7907127f34e9a53d1ae112d84ffe7",
+      "ue_path": "/Game/NewClient/Environment/SM_NXJ_Pillar",
+      "importer": "interchange_gltf",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material": "/Game/NewClient/Materials/M_NXJ_Pillar",
+      "box_count": 6,
+      "source_units": "meters (glTF 2.0)",
+      "bounds_note": "pivot at foot/base; +Z up in UE source convention"
+    },
+    {
+      "id": "SM_NXJ_ArenaFloor",
+      "kind": "static_mesh",
+      "source": "SourceArt/NewClient/Meshes/SM_NXJ_ArenaFloor.gltf",
+      "source_sha256": "d363b0d82ab549498ea5e246518449f38877adfb608dd071e9ee6e78f03aded6",
+      "ue_path": "/Game/NewClient/Environment/SM_NXJ_ArenaFloor",
+      "importer": "interchange_gltf",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "material": "/Game/NewClient/Materials/M_NXJ_Floor",
+      "box_count": 64,
+      "source_units": "meters (glTF 2.0)",
+      "bounds_note": "pivot at foot/base; +Z up in UE source convention"
+    },
+    {
+      "id": "SFX_NXJ_Attack",
+      "kind": "sound",
+      "source": "SourceArt/NewClient/Audio/SFX_NXJ_Attack.wav",
+      "source_sha256": "d17e34e123b9cd528b0ca7c6da991b4d39d6bc30670d922d17560b7c1265f3de",
+      "ue_path": "/Game/NewClient/Audio/SFX_NXJ_Attack",
+      "importer": "sound_factory",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "params": {
+        "channels": 1,
+        "sample_rate": 44100,
+        "bit_depth": 16
+      }
+    },
+    {
+      "id": "DA_NXJ_Player",
+      "kind": "data_asset",
+      "source": "SourceArt/NewClient/Data/DA_NXJ_Player.json",
+      "source_sha256": "a6745ed7da8add9481bc8e49f2fc47e251629a604fb643649421144c475d8ef6",
+      "ue_path": "/Game/NewClient/Data/DA_NXJ_Player",
+      "importer": "data_asset",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "data_asset_class": "NXJPlayerData"
+    },
+    {
+      "id": "DA_NXJ_Target",
+      "kind": "data_asset",
+      "source": "SourceArt/NewClient/Data/DA_NXJ_Target.json",
+      "source_sha256": "07716e7cdd02ec6d954c7ef838c5ab986aafa46e91e56cb78ffde5b950bc2150",
+      "ue_path": "/Game/NewClient/Data/DA_NXJ_Target",
+      "importer": "data_asset",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "data_asset_class": "NXJTargetData"
+    },
+    {
+      "id": "IA_NXJ_Move",
+      "kind": "input_action",
+      "source": "SourceArt/NewClient/Input/IA_NXJ_Move.json",
+      "source_sha256": "28f0cd209953c38900f22a90d829bbab800ef2fcf92de5c9e7af37075597c0df",
+      "ue_path": "/Game/NewClient/Input/IA_NXJ_Move",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "value_type": "Axis2D"
+    },
+    {
+      "id": "IA_NXJ_Attack",
+      "kind": "input_action",
+      "source": "SourceArt/NewClient/Input/IA_NXJ_Attack.json",
+      "source_sha256": "22264a60e61642595032fc96d1a4a3f370e05d3a568a99f0ba34d8b153e3507f",
+      "ue_path": "/Game/NewClient/Input/IA_NXJ_Attack",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "value_type": "Boolean"
+    },
+    {
+      "id": "IA_NXJ_Save",
+      "kind": "input_action",
+      "source": "SourceArt/NewClient/Input/IA_NXJ_Save.json",
+      "source_sha256": "25206503623e6bc95d36417d0d18cce0ded26f3b4e72f8ed0493071843ddfd8b",
+      "ue_path": "/Game/NewClient/Input/IA_NXJ_Save",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "value_type": "Boolean"
+    },
+    {
+      "id": "IA_NXJ_Load",
+      "kind": "input_action",
+      "source": "SourceArt/NewClient/Input/IA_NXJ_Load.json",
+      "source_sha256": "4cea4c4608cbbead8117268631ccff6d4ee0949fec6f90fdfb20e2dd2af38476",
+      "ue_path": "/Game/NewClient/Input/IA_NXJ_Load",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "value_type": "Boolean"
+    },
+    {
+      "id": "IA_NXJ_Reset",
+      "kind": "input_action",
+      "source": "SourceArt/NewClient/Input/IA_NXJ_Reset.json",
+      "source_sha256": "465bc800924f24c5d16bd46725071c80db43379cb0d54a9377046533e193c25a",
+      "ue_path": "/Game/NewClient/Input/IA_NXJ_Reset",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "value_type": "Boolean"
+    },
+    {
+      "id": "IMC_NXJ_Default",
+      "kind": "input_mapping",
+      "source": "SourceArt/NewClient/Input/IMC_NXJ_Default.json",
+      "source_sha256": "10d01df7a31bc3680c41d77812494a84f9fcb3d1b92f61b97dee942a3b82c063",
+      "ue_path": "/Game/NewClient/Input/IMC_NXJ_Default",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "context": "IMC_NXJ_Default"
+    },
+    {
+      "id": "L_NewClient_Arena",
+      "kind": "map",
+      "source": "SourceArt/NewClient/Maps/L_NewClient_Arena.json",
+      "source_sha256": "34046701cad6a7cdc0b046feff643ed302185debe539492df982402c6fdd90a4",
+      "ue_path": "/Game/NewClient/Maps/L_NewClient_Arena",
+      "importer": "python_build_script",
+      "license": {
+        "code": "ORIGINAL-PROJECT-PLACEHOLDER",
+        "holder": "LingXuJie project - original procedural placeholder",
+        "proof": "SourceArt/NewClient/Licenses/ORIGINAL-PLACEHOLDER.txt"
+      },
+      "origin": "original_placeholder",
+      "replace_status": "placeholder",
+      "game_mode": "/Script/LXJNewClient.NXJGameMode"
+    }
+  ]
 }

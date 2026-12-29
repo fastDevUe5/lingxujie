@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "max_health": 120.0,
+  "move_speed": 520.0,
+  "attack_damage": 24.0,
+  "attack_interval": 0.7,
+  "attack_range": 260.0,
+  "mesh": "/Game/NewClient/Environment/SM_NXJ_Player.SM_NXJ_Player",
+  "attack_sound": "/Game/NewClient/Audio/SFX_NXJ_Attack.SFX_NXJ_Attack"
+}

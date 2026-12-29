@@ -1,0 +1,7 @@
+LXJNewClient original placeholder asset notice
+=================================================
+Every mesh, texture, sound, data file and input/map config under
+SourceArt/NewClient was generated procedurally by
+Tools/newclient/gen_placeholders.py for this project.
+No asset or bytes come from the original game client.
+These are minimal placeholders intended for replacement before release.

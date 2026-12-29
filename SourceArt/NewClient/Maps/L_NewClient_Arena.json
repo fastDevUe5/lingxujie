@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "map": "L_NewClient_Arena",
+  "game_mode": "/Script/LXJNewClient.NXJGameMode",
+  "lighting": "spawned by NXJGameMode (no baked lighting)"
+}

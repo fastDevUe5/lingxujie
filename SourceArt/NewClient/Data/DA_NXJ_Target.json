@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "max_health": 72.0,
+  "respawn_delay": 2.0,
+  "counterattack_damage": 8.0,
+  "counterattack_interval": 1.2,
+  "counterattack_range": 190.0,
+  "mesh": "/Game/NewClient/Environment/SM_NXJ_Target.SM_NXJ_Target"
+}

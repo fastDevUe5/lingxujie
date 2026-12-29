@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "material": "M_NXJ_Pillar",
+  "base_color_texture": "/Game/NewClient/Textures/T_NXJ_Pillar_BaseColor.T_NXJ_Pillar_BaseColor",
+  "roughness": 0.85,
+  "two_sided": true
+}

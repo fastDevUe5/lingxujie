@@ -90,3 +90,8 @@ Launcher/*.obj
 Launcher/*.res
 Launcher/*.pdb
 Launcher/*.ilk
+
+# LXJNewClient reproducible source pipeline: keep text sources, regenerate binaries.
+SourceArt/NewClient/Meshes/*.bin
+SourceArt/NewClient/Textures/*.png
+SourceArt/NewClient/Audio/*.wav

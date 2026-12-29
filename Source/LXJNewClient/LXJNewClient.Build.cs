@@ -11,13 +11,16 @@ public class LXJNewClient : ModuleRules
 		// Headers live flat in the module root so short includes work like the main game module.
 		PublicIncludePaths.Add(ModuleDirectory);
 
-		// M1 only needs data-asset classes; UMG / EnhancedInput / Slate get added when the
-		// HUD and input classes land in a later card.
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core",
 			"CoreUObject",
-			"Engine"
+			"Engine",
+			"InputCore",
+			"EnhancedInput",
+			"UMG",
+			"Slate",
+			"SlateCore"
 		});
 	}
 }

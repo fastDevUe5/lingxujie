@@ -1,7 +1,7 @@
 # 全新资产管线设计（2026-12-30）
 
-> 性质：**设计文档**。本轮不启动编辑器、不编译、不运行任何游戏/测试；文中命令凡标 `not_started` / `未实装` / `未验证` 的，均为后续任务卡要交付的内容。
-> 依据：owner 2026-12-30 决定（先整理《格式与行为参考规范》并设计新客户端最小原型与全新资产管线；D3–D5 未批准；不启动运行时测试）。
+> 性质：**设计文档（含实施状态更新）**。LXJ-692/693 已在 owner 本次授权下实装并实测 G1/G2、headless 全量导入与占位来源门；G4 发布包门、M4 原创美术替换仍为未实装/未验证。
+> 依据：owner 2026-12-30 原决定（先设计新客户端最小原型与全新资产管线）与本次总目标授权（补齐运行时、本地存档与可重复资产管线）。
 > 配套：[`FORMAT-BEHAVIOR-REFERENCE.md`](FORMAT-BEHAVIOR-REFERENCE.md)（格式与行为参考规范）、[`NEW-CLIENT-MINIMAL-PROTOTYPE.md`](NEW-CLIENT-MINIMAL-PROTOTYPE.md)（最小原型）。
 
 ---
@@ -129,22 +129,25 @@ Docs/                                 # 设计/规范
 
 ---
 
-## 6. 导入流程（脚本入口；M1 已实装第 1 步，第 2–3 步后续任务卡实装）
+## 6. 导入流程（脚本入口；LXJ-693 已实装并实测）
 
-建议命令入口（`Tools/newclient/validate_sources.py` 已在 LXJ-692 实装并验证；`import_assets.sh` / `audit_content.sh` **未实装、未验证**）：
+一键命令入口（2026-12-30 实测 22/22；`audit_content.sh` 的独立内容审计仍未实装，当前产物检查由 `import_assets.sh` 内部的 `verify_asset` 与 `check_import.py` 完成）：
 
 ```bash
-# 1) 源校验（纯静态，可先做）
-py Tools/newclient/validate_sources.py            # 期望：NEWCLIENT SOURCES: PASS (N assets)
-# 2) 导入（需要编辑器/命令行；按批准范围）
-bash Tools/newclient/import_assets.sh             # 期望：NEWCLIENT IMPORT: OK (N/N)
-# 3) 产物导出与对账
-bash Tools/newclient/audit_content.sh             # 期望：NEWCLIENT CONTENT: OK (manifest closed)
+# 可重复全链路（重新生成原创占位源 → G1/G2 → 校验器自测 → headless 全量导入/G3 → 占位来源门）
+bash Tools/newclient/run_asset_pipeline.sh
+# 期望：GEN: manifest entries = 22 / NEWCLIENT SOURCES: PASS (22 assets) /
+#       NEWCLIENT SELF-TEST: PASS (positive 1 + negative 7/7) /
+#       IMPORT GATE ... passed=22 failed=0 / RESULT: PASS /
+#       PLACEHOLDER GATE: PASS (22 placeholder assets, 8 kinds; NOT release art) /
+#       NEWCLIENT PIPELINE: PASS
+# 只做占位来源/清单对账（不重导入，读上次 full 报告）
+py Tools/newclient/check_placeholders.py          # 期望：PLACEHOLDER GATE: PASS（同上）
 ```
 
-- 导入脚本只读 `Assets/NewClient/manifest.json`，逐条调用官方导入器；**不钉 factory**（Interchange 负责 glTF 的 mesh/skeleton/animation/贴图）；导入后把实际 `ue_path` 回写并对账。
+- 导入脚本只读 `Assets/NewClient/manifest.json`，逐条调用官方导入器；glTF 网格走 Interchange（不钉 factory，显式关闭 Interchange 的贴图管线，避免源 PNG 被重复导入），贴图/音频/数据资产/Enhanced Input 用对应官方 factory；导入后逐个核对实际对象类、路径与网格 bounds，写结构化报告。
 - 导入失败立即停止并打印清单项 ID；不自动跳过、不自动降级。
-- 每次导入写结构化日志（`Saved/NewClient/import-<utc>.log` 或 JSON），记录每条资产的结果与耗时；日志不进入仓库。
+- 每次导入写结构化 JSON 报告（`Saved/newclient/import_<mode>_report.json`）与 UE 日志（`Saved/newclient/import_<mode>_ue.log`）；日志不进入仓库。
 - 导入后的检查（**只盘点、不改世界**）：资产存在、类型正确、依赖引用只出现在 `/Game/NewClient/**`、贴图尺寸 ≤ 预算、无旧命名空间引用。
 
 ---
@@ -159,9 +162,9 @@ bash Tools/newclient/audit_content.sh             # 期望：NEWCLIENT CONTENT: 
 | G4 包门 | Shipping 前 | 打包产物文件清单中 `/Game/NewClient/**` 与清单一一对应；旧原型/原作路径 0 命中；无原作标识（文件名/文本/Logo）；许可登记覆盖全部 `kind` | 阻断发布 |
 | G5 工作流门 | 每块 | 既有 `py Tools/preflight.py`、`bash Tools/log_scan.sh`、`bash Tools/audit_tooling.sh` | 按既有规则 |
 
-- G3 的「旧内容 0 引用」目前只在新客户端内容上执行（不要求旧原型清零；旧原型的清理属于另一决定，本轮未获批准）。
-- G4 的 Shipping 文件清单可由既有的包核对方式输出（具体命令在 M1 任务卡里写可复制命令 + 期望输出；**本轮未验证**）。
-- **设计阶段不承诺这些命令已存在**；它们要在 M1/M2 任务卡里实装并实测。
+- G3 当前实装口径：22/22 资产存在、类与 `ue_path` 对账、无导入/验证问题；独立 `audit_content.sh`（依赖闭包/贴图预算的全量审计）**仍未实装**，本轮不宣称已完成。
+- G4 的 Shipping 文件清单核对**仍未实装/未验证**；本轮不打包 Shipping（不在最小原型验收范围）。
+- 占位来源门由 `check_placeholders.py` 执行：要求本轮 22 条全部为 `original_placeholder` + `placeholder` + `ORIGINAL-PROJECT-PLACEHOLDER` 许可证明、8 类最低数量齐全、且 full 导入报告全部 `ok`。
 
 ---
 
@@ -189,12 +192,12 @@ bash Tools/newclient/audit_content.sh             # 期望：NEWCLIENT CONTENT: 
 
 | 里程碑 | 管线交付 | 验收（静态，可本轮之外执行） |
 | --- | --- | --- |
-| P0 设计冻结 | 本文件 + 格式规范 + 最小原型设计 | 文档提交；`preflight` 通过；**不编译/不运行** |
-| P1 源门 + 清单 | `Assets/NewClient/manifest.json` 初版、`validate_sources.py`、许可文本 | G1/G2 通过；负样本（缺许可/超 2K/旧格式）被拒绝 |
-| P2 官方导入 | `Tools/newclient/import_assets.sh` + 导入日志 | 清单 N/N 导入；G3 通过；重复运行结果一致（幂等） |
-| P3 场景与数据 | 关卡构建脚本、DataAsset、输入资产 | 关卡可重建；数据资产通过校验 |
+| P0 设计冻结 | 本文件 + 格式规范 + 最小原型设计 | 文档提交；`preflight` 通过 |
+| P1 源门 + 清单 | `Assets/NewClient/manifest.json`、`validate_sources.py`、许可文本 | **已完成（LXJ-693）**：PASS (22 assets)；自测 1 正 + 7/7 负样本 |
+| P2 官方导入 | `Tools/newclient/run_asset_pipeline.sh`、`import_assets.sh`、导入报告 | **已完成（LXJ-693）**：full 22/22，连续两次运行结果一致；独立 G3 闭包审计未实装 |
+| P3 场景与数据 | 关卡构建/保存、DataAsset、Enhanced Input、UMG HUD | **已完成（LXJ-693）**：地图 `/Game/NewClient/Maps/L_NewClient_Arena` 保存并设为 `ANXJGameMode`；运行时 selftest PASS |
 | P4 包门（待放行） | G4 发布核对 | Shipping 文件清单核对；需要发布验证时按 owner 放行执行 |
-| P5 运行时（待放行） | 最小闭环验证 | 见最小原型 M3；**本轮 not_started** |
+| P5 运行时 | 最小闭环验证 | **headless 已验证（LXJ-693）**：移动/战斗/计数/反击/重生/存档读写/重置 PASS；窗口手动试玩与 Shipping 未验证 |
 
 ---
 
@@ -202,16 +205,16 @@ bash Tools/newclient/audit_content.sh             # 期望：NEWCLIENT CONTENT: 
 
 | 项 | 说明 | 处置 |
 | --- | --- | --- |
-| 原创源资产尚未生产 | 目前无已登记的原创角色/场景源；占位需合规 | P1 先用占位（原创/CC0/引擎基础），M4 替换 |
-| UE 模块编译 | 本轮禁止编译；新模块能否在 5.8.4 下编过未知 | P2 前先做最小模块验证（获准后） |
-| Interchange 行为 | glTF 骨架/动画经 Interchange 的表达式与命名映射需实测 | P2 用单一小样本先验后批量 |
+| 原创源资产尚未生产 | 当前 22 条全部是原创程序占位，不是发行美术 | 发布前按 M4 替换并重新走 G1–G4 |
+| UE 模块编译 | **已验证**：`bash Tools/build_all.sh --skip-level` → Result: Succeeded，生成 UnrealEditor-LXJNewClient.dll | 类布局变化仍走 UBT，不依赖热重载 |
+| Interchange 行为 | **已实测**：glTF 2.0 源以米为单位时正常导入；厘米数值会被放大 100 倍；未钉 factory 时产生嵌套目录 | 占位 gen 按米输出；Interchange 显式关闭 `import_materials`；导入器设置 `use_source_name_for_asset`、关闭子目录 |
 | 2K/体积预算 | 现值来自 `Config/DefaultDeviceProfiles.ini`；新内容实际体积待测 | P2 后统计并写入报告 |
 | 许可与法律 | 工具只能登记/门禁，不能替代法律意见 | 明确披露；发布前需人工/法律确认 |
 | Shipping 核对命令 | 具体命令/脚本路径待实装 | P4 写可复制命令 + 期望输出 |
 
 ---
 
-## 12. 验收记录（本轮）
+## 12. 验收记录（2026-12-30，LXJ-693）
 
-- 本文件为设计交付；G1–G4 的脚本**本轮未实装、未运行**，已在文中逐项标 `未实装`/`未验证`。
-- 当前可执行的工程门禁仍以既有为准：`py Tools/preflight.py`、`bash Tools/log_scan.sh`、`bash Tools/audit_tooling.sh`（收尾时由任务卡/handoff 记录结果）。
+- 已实测：`bash Tools/newclient/run_asset_pipeline.sh` → `NEWCLIENT PIPELINE: PASS`（22 资产，导入 22/22，占位门 22）。详细日志与命令见 `Docs/reports/LXJ-693-new-client-playable.md`。
+- 未实装/未验证：独立 `audit_content.sh` 依赖闭包审计、G4 Shipping 包门、M4 原创美术替换、窗口手动试玩与像素级画面验收。
