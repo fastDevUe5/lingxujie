@@ -1627,6 +1627,74 @@ FLAG_NPC_INFO_XREF_BYTES = 628370016
 FLAG_NPC_INFO_XREF_HITS = 0
 
 
+# --- LXJ-646: PetSpeechList (fixed CN2025 client, strict GBK, 689 lines) ---------------------
+# `Resource/Client/PetSpeechList.bin` is a CMHFile 20150413 aes-256-ecb-zero-key record
+# (14846 B -> 14826 B, strict GBK): 689 lines x 2 tab tokens (decimal SpeechId + a
+# double-quoted speech text), CRLF x 688, no trailing newline, no header/blank/comment line.
+# The outer double quotes are source string delimiters (0 inner quotes, 15 texts contain a
+# comma, no leading/trailing space, no empty text); SpeechText stores the inner text verbatim.
+# No consumer was found (client + lunaref text scan: 0 hits), so the runtime meaning is NOT
+# interpreted.
+PET_SPEECH_LIST_SOURCE = "Resource/Client/PetSpeechList.bin"
+PET_SPEECH_LIST_ROWS = 689
+PET_SPEECH_LIST_SOURCE_LINES = 689
+PET_SPEECH_LIST_SOURCE_COLUMNS = 2
+PET_SPEECH_LIST_ID_MIN = 1
+PET_SPEECH_LIST_ID_MAX = 762
+PET_SPEECH_LIST_ID_DISTINCT = 689
+PET_SPEECH_LIST_GAP_RANGES = ((506, 520), (526, 540), (546, 550), (556, 560), (571, 585),
+                              (588, 590), (596, 610))
+PET_SPEECH_LIST_TEXT_DISTINCT = 660
+PET_SPEECH_LIST_TEXT_MIN_LEN = 2
+PET_SPEECH_LIST_TEXT_MAX_LEN = 20
+PET_SPEECH_LIST_TEXT_COMMA_ROWS = 15
+PET_SPEECH_LIST_TEXT_DUP_VALUES = 17
+PET_SPEECH_LIST_TEXT_DUP_MAX = 5
+PET_SPEECH_LIST_TABLE_NAME = "DT_PetSpeechList"
+PET_SPEECH_LIST_TABLE_PATH = "%s/%s" % (TABLE_DIR, PET_SPEECH_LIST_TABLE_NAME)
+PET_SPEECH_LIST_CSV = os.path.join(DATA_DIR, "PetSpeechList.csv")
+PET_SPEECH_LIST_SCHEMA_PATH = os.path.join(DATA_DIR, "pet_speech_list_schema.json")
+PET_SPEECH_LIST_CSV_COLUMNS = ("Name", "SpeechId", "SpeechText")
+PET_SPEECH_LIST_ENCODING = "gbk"
+PET_SPEECH_LIST_VERSION_BASE = 20150413
+PET_SPEECH_LIST_MODE = "aes-256-ecb-zero-key"
+PET_SPEECH_LIST_ANCHORS = (1, 2, 3, 43, 301, 501, 761, 762)
+PET_SPEECH_LIST_ANCHOR_TEXT = (
+    (1, "吱吱~"),
+    (2, "咻~"),
+    (3, "好困喔 =_= ~"),
+    (43, "呀, 好饿喔..／＿＼!"),
+    (301, "一起去~>3<"),
+    (501, "噜~ 噜~~"),
+    (761, "没有你~我会很孤独的!"),
+    (762, "竟如此的弱，快些起来啦!"),
+)
+PET_SPEECH_LIST_FIELDS = (
+    ("SpeechId", "token 0 of each line (also the row name)", "measured",
+     "canonical decimal 1..762, 689 distinct, strictly ascending; 73 missing ids in 7 ranges "
+     "(506..520, 526..540, 546..550, 556..560, 571..585, 588..590, 596..610); meaning NOT "
+     "interpreted"),
+    ("SpeechText", "token 1 of each line, outer double quotes stripped", "measured",
+     "inner text verbatim; 660 distinct texts over 689 rows, length 2..20, 15 texts contain a "
+     "comma, 0 inner quotes, no leading/trailing space, no empty text; meaning NOT interpreted"),
+)
+PET_SPEECH_LIST_NOT_INTERPRETED = (
+    "the runtime meaning of SpeechId and SpeechText is not stated anywhere in the source; "
+    "whether the id is a pet species id, a speech slot or a pool index is a hypothesis",
+    "the mapping from SpeechId to a pet or speech situation is NOT proven; 660 distinct texts "
+    "over 689 ids (17 texts repeat, max 5) and 73 missing ids in 7 ranges (506..520, 526..540, "
+    "546..550, 556..560, 571..585, 588..590, 596..610) are measured but unexplained",
+    "the outer double quotes of token 1 are treated as source string delimiters (0 inner "
+    "quotes, 15 texts contain a comma); the CSV SpeechText column stores the inner text",
+    "no decompiled source or client binary reference to PetSpeechList was found (client + "
+    "lunaref scan of 5139 files / 628370016 B: 0 hits for PetSpeechList/PetSpeech/petspeech/"
+    "PetSpeeches/PetSpeechList.bin), so no consumer is wired to this table",
+)
+PET_SPEECH_LIST_XREF_FILES = 5139
+PET_SPEECH_LIST_XREF_BYTES = 628370016
+PET_SPEECH_LIST_XREF_HITS = 0
+
+
 SIEGE_WAR_MAP_INFO_SOURCE = "Resource/SiegeWarMapInfo.bin"
 SIEGE_WAR_MAP_INFO_ROWS = 5
 SIEGE_WAR_MAP_INFO_SOURCE_LINES = 7
@@ -6540,6 +6608,154 @@ def load_flag_npc_info():
     return rows, provenance, stats
 
 
+def load_pet_speech_list():
+    """Decode Resource/Client/PetSpeechList.bin (CMHFile 20150413, aes, strict GBK). (LXJ-646)
+
+    689 lines (CRLF x 688, no trailing newline), each 2 tab tokens: canonical decimal
+    SpeechId (1..762, 689 distinct, ascending) and a double-quoted speech text.
+    Returns [(speech_id, speech_text), ...] in source order plus provenance and stats.
+    """
+    path = os.path.join(STUDY, "client", PET_SPEECH_LIST_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (PET_SPEECH_LIST_SOURCE, record["reason"]))
+    if record.get("mode") != PET_SPEECH_LIST_MODE:
+        raise TableError("%s: decode mode %r != %r"
+                         % (PET_SPEECH_LIST_SOURCE, record.get("mode"), PET_SPEECH_LIST_MODE))
+    if record.get("version_base") != PET_SPEECH_LIST_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (PET_SPEECH_LIST_SOURCE, record.get("version_base"),
+                            PET_SPEECH_LIST_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(PET_SPEECH_LIST_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (PET_SPEECH_LIST_SOURCE, PET_SPEECH_LIST_ENCODING, exc))
+    if text.encode(PET_SPEECH_LIST_ENCODING) != payload:
+        raise TableError("%s: GBK re-encode is not byte-identical" % PET_SPEECH_LIST_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % PET_SPEECH_LIST_SOURCE)
+    if text.count("\r\n") != PET_SPEECH_LIST_SOURCE_LINES - 1 or \
+            text.count("\n") != PET_SPEECH_LIST_SOURCE_LINES - 1 or \
+            text.count("\r") != PET_SPEECH_LIST_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % PET_SPEECH_LIST_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != PET_SPEECH_LIST_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (PET_SPEECH_LIST_SOURCE, len(lines), PET_SPEECH_LIST_SOURCE_LINES))
+    rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != PET_SPEECH_LIST_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens (expected %d): %r"
+                             % (PET_SPEECH_LIST_SOURCE, number, len(parts),
+                                PET_SPEECH_LIST_SOURCE_COLUMNS, line))
+        raw_id, raw_text = parts
+        if not _is_plain_integer_literal(raw_id) or str(int(raw_id)) != raw_id:
+            raise TableError("%s: line %d is not a canonical decimal SpeechId: %r"
+                             % (PET_SPEECH_LIST_SOURCE, number, raw_id))
+        speech_id = int(raw_id)
+        if len(raw_text) < 2 or not raw_text.startswith('"') or not raw_text.endswith('"'):
+            raise TableError("%s: line %d speech text is not double-quoted: %r"
+                             % (PET_SPEECH_LIST_SOURCE, number, raw_text))
+        inner = raw_text[1:-1]
+        if '"' in inner:
+            raise TableError("%s: line %d speech text contains an inner quote: %r"
+                             % (PET_SPEECH_LIST_SOURCE, number, raw_text))
+        if inner == "" or inner != inner.strip():
+            raise TableError("%s: line %d speech text is empty or padded: %r"
+                             % (PET_SPEECH_LIST_SOURCE, number, raw_text))
+        rows.append((speech_id, inner))
+    if len(rows) != PET_SPEECH_LIST_ROWS:
+        raise TableError("%s: %d rows != %d"
+                         % (PET_SPEECH_LIST_SOURCE, len(rows), PET_SPEECH_LIST_ROWS))
+    ids = [row[0] for row in rows]
+    if ids != sorted(ids) or len(set(ids)) != len(ids):
+        raise TableError("%s: SpeechId is not strictly ascending / distinct" % PET_SPEECH_LIST_SOURCE)
+    if ids[0] != PET_SPEECH_LIST_ID_MIN or ids[-1] != PET_SPEECH_LIST_ID_MAX:
+        raise TableError("%s: SpeechId range %d..%d != %d..%d"
+                         % (PET_SPEECH_LIST_SOURCE, ids[0], ids[-1], PET_SPEECH_LIST_ID_MIN,
+                            PET_SPEECH_LIST_ID_MAX))
+    if len(set(ids)) != PET_SPEECH_LIST_ID_DISTINCT:
+        raise TableError("%s: %d distinct SpeechId values != %d"
+                         % (PET_SPEECH_LIST_SOURCE, len(set(ids)), PET_SPEECH_LIST_ID_DISTINCT))
+    missing = sorted(set(range(PET_SPEECH_LIST_ID_MIN, PET_SPEECH_LIST_ID_MAX + 1)) - set(ids))
+    gaps = []
+    for value in missing:
+        if gaps and value == gaps[-1][1] + 1:
+            gaps[-1] = (gaps[-1][0], value)
+        else:
+            gaps.append((value, value))
+    if tuple(gaps) != PET_SPEECH_LIST_GAP_RANGES:
+        raise TableError("%s: missing SpeechId ranges %r != %r"
+                         % (PET_SPEECH_LIST_SOURCE, tuple(gaps), PET_SPEECH_LIST_GAP_RANGES))
+    texts = [row[1] for row in rows]
+    text_counts = {}
+    for value in texts:
+        text_counts[value] = text_counts.get(value, 0) + 1
+    text_distinct = len(text_counts)
+    if text_distinct != PET_SPEECH_LIST_TEXT_DISTINCT:
+        raise TableError("%s: %d distinct texts != %d"
+                         % (PET_SPEECH_LIST_SOURCE, text_distinct, PET_SPEECH_LIST_TEXT_DISTINCT))
+    lengths = [len(value) for value in texts]
+    if min(lengths) != PET_SPEECH_LIST_TEXT_MIN_LEN or \
+            max(lengths) != PET_SPEECH_LIST_TEXT_MAX_LEN:
+        raise TableError("%s: text length %d..%d != %d..%d"
+                         % (PET_SPEECH_LIST_SOURCE, min(lengths), max(lengths),
+                            PET_SPEECH_LIST_TEXT_MIN_LEN, PET_SPEECH_LIST_TEXT_MAX_LEN))
+    comma_rows = sum(1 for value in texts if "," in value)
+    if comma_rows != PET_SPEECH_LIST_TEXT_COMMA_ROWS:
+        raise TableError("%s: %d texts with a comma != %d"
+                         % (PET_SPEECH_LIST_SOURCE, comma_rows, PET_SPEECH_LIST_TEXT_COMMA_ROWS))
+    duplicated = [count for count in text_counts.values() if count > 1]
+    if len(duplicated) != PET_SPEECH_LIST_TEXT_DUP_VALUES or \
+            max(duplicated) != PET_SPEECH_LIST_TEXT_DUP_MAX:
+        raise TableError("%s: duplicated text summary (%d values, max %d) != (%d, %d)"
+                         % (PET_SPEECH_LIST_SOURCE, len(duplicated), max(duplicated),
+                            PET_SPEECH_LIST_TEXT_DUP_VALUES, PET_SPEECH_LIST_TEXT_DUP_MAX))
+    anchor_map = dict(rows)
+    for speech_id, expected_text in PET_SPEECH_LIST_ANCHOR_TEXT:
+        if anchor_map.get(speech_id) != expected_text:
+            raise TableError("%s: anchor SpeechId %d text %r != measured %r"
+                             % (PET_SPEECH_LIST_SOURCE, speech_id, anchor_map.get(speech_id),
+                                expected_text))
+    provenance = {
+        "source": PET_SPEECH_LIST_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record["mode"],
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": PET_SPEECH_LIST_ENCODING,
+        "source_lines": PET_SPEECH_LIST_SOURCE_LINES,
+        "source_columns": PET_SPEECH_LIST_SOURCE_COLUMNS,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "gbk_reencode_identical": True,
+        "field_separator": "tab",
+        "quoted_text_rows": len(rows),
+        "inner_quote_rows": 0,
+    }
+    stats = {
+        "id_min": ids[0],
+        "id_max": ids[-1],
+        "id_distinct": len(set(ids)),
+        "gap_ranges": [span for span in gaps],
+        "missing_id_total": len(missing),
+        "text_distinct": text_distinct,
+        "text_min_len": min(lengths),
+        "text_max_len": max(lengths),
+        "text_comma_rows": comma_rows,
+        "text_dup_values": len(duplicated),
+        "text_dup_max": max(duplicated),
+    }
+    return rows, provenance, stats
+
+
 def load_siege_war_map_info(preload_map_ids):
     """Decode Resource/SiegeWarMapInfo.bin (CMHFile 20040308 simple, strict UTF-8).
 
@@ -10618,6 +10834,84 @@ def render_flag_npc_info_schema(flag_npc_infos, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_pet_speech_list_csv(pet_speech_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(PET_SPEECH_LIST_CSV_COLUMNS)
+    for speech_id, speech_text in pet_speech_lists:
+        # Column 0 is the row name (decimal SpeechId): LXJPetSpeechLists::FindBySpeechId looks
+        # rows up as FName(str(SpeechId))...
+        writer.writerow([str(speech_id), str(speech_id), speech_text])
+    return stream.getvalue()
+
+
+def render_pet_speech_list_schema(pet_speech_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in PET_SPEECH_LIST_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    text_by_id = dict(pet_speech_lists)
+    anchor_rows = {}
+    for speech_id in sorted(PET_SPEECH_LIST_ANCHORS):
+        anchor_rows[str(speech_id)] = {"row": str(speech_id), "SpeechId": speech_id,
+                                       "SpeechText": text_by_id[speech_id]}
+    schema = {
+        "schema_version": 1,
+        "scope": "pet speech list rows from the fixed CN2025 client (LXJ-646)",
+        "asset_path": PET_SPEECH_LIST_TABLE_PATH,
+        "csv": "Assets/Data/PetSpeechList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(PET_SPEECH_LIST_CSV_COLUMNS),
+        "row_name": "decimal SpeechId",
+        "source_columns": PET_SPEECH_LIST_SOURCE_COLUMNS,
+        "emitted_source_columns": PET_SPEECH_LIST_SOURCE_COLUMNS,
+        "source_lines": PET_SPEECH_LIST_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "trailing_newline": False,
+            "field_separator": "tab",
+            "columns_per_line": PET_SPEECH_LIST_SOURCE_COLUMNS,
+            "encoding": PET_SPEECH_LIST_ENCODING,
+            "text_quoting": "outer double quotes",
+        },
+        "rows": len(pet_speech_lists),
+        "columns": len(PET_SPEECH_LIST_CSV_COLUMNS),
+        "speech_id_min": stats["id_min"],
+        "speech_id_max": stats["id_max"],
+        "speech_id_distinct": stats["id_distinct"],
+        "gap_ranges": [list(span) for span in stats["gap_ranges"]],
+        "missing_id_total": stats["missing_id_total"],
+        "speech_text_distinct": stats["text_distinct"],
+        "speech_text_min_len": stats["text_min_len"],
+        "speech_text_max_len": stats["text_max_len"],
+        "speech_text_comma_rows": stats["text_comma_rows"],
+        "speech_text_dup_values": stats["text_dup_values"],
+        "speech_text_dup_max": stats["text_dup_max"],
+        "anchor_row_names": [str(speech_id) for speech_id in sorted(PET_SPEECH_LIST_ANCHORS)],
+        "anchor_rows": anchor_rows,
+        "note": ("PetSpeechList.bin is a CMHFile version_base 20150413 record decoded with "
+                 "aes-256-ecb-zero-key (14846 B -> 14826 B, strict GBK): 689 CRLF lines x 2 "
+                 "tab tokens with no trailing newline, no header, comment or blank line. "
+                 "Token 0 is the canonical decimal SpeechId (1..762, 689 distinct, strictly "
+                 "ascending, 73 missing ids in 7 ranges); token 1 is a double-quoted speech "
+                 "text whose inner text is stored verbatim in SpeechText (0 inner quotes, 15 "
+                 "texts contain a comma, 660 distinct texts, length 2..20). Row name = "
+                 "decimal SpeechId. The runtime meaning and any consumer are NOT proven and "
+                 "the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B) "
+                     "for PetSpeechList/PetSpeech/petspeech/PetSpeeches/PetSpeechList.bin "
+                     "returned 0 hits; no consumer was found"),
+            "hits": PET_SPEECH_LIST_XREF_HITS,
+            "files_scanned": PET_SPEECH_LIST_XREF_FILES,
+            "bytes_scanned": PET_SPEECH_LIST_XREF_BYTES,
+        },
+        "fields": fields,
+        "not_interpreted": list(PET_SPEECH_LIST_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_siege_war_map_info_csv(siege_war_map_infos):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -11719,7 +12013,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     item_mix_list_provenance, item_mix_list_csv_text,
                     item_mix_list_schema_text, flag_npc_infos,
                     flag_npc_info_provenance, flag_npc_info_csv_text,
-                    flag_npc_info_schema_text):
+                    flag_npc_info_schema_text, pet_speech_lists,
+                    pet_speech_list_provenance, pet_speech_list_csv_text,
+                    pet_speech_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -11740,7 +12036,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
                   "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), "
                   "titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc "
-                  "info rows (LXJ-645)"),
+                  "info rows (LXJ-645), pet speech list rows (LXJ-646)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -12541,6 +12837,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "gameplay."),
             "provenance": flag_npc_info_provenance,
         },
+        "pet_speech_list": {
+            "asset_path": PET_SPEECH_LIST_TABLE_PATH,
+            "csv": "Assets/Data/PetSpeechList.csv",
+            "csv_sha256": sha256_bytes(pet_speech_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/pet_speech_list_schema.json",
+            "schema_sha256": sha256_bytes(pet_speech_list_schema_text.encode("utf-8")),
+            "columns": list(PET_SPEECH_LIST_CSV_COLUMNS),
+            "rows": len(pet_speech_lists),
+            "speech_id_min": pet_speech_lists[0][0],
+            "speech_id_max": pet_speech_lists[-1][0],
+            "text_distinct": len(set(row[1] for row in pet_speech_lists)),
+            "note": ("SpeechId + SpeechText are the client's literal Resource/Client/"
+                     "PetSpeechList.bin tokens (aes-256-ecb-zero-key, 14846 B -> 14826 B, "
+                     "strict GBK, 689 CRLF lines x 2 tab tokens with no trailing newline, no "
+                     "header/comment/blank line; row name = decimal SpeechId 1..762, 689 "
+                     "distinct ascending with 73 missing ids in 7 ranges; SpeechText = inner "
+                     "text of the quoted token 1, 660 distinct, length 2..20). The meaning "
+                     "of the columns and any consumer are NOT proven and the table is not "
+                     "consumed by gameplay."),
+            "provenance": pet_speech_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -12737,6 +13054,11 @@ def build_outputs():
     flag_npc_info_schema_text = render_flag_npc_info_schema(
         flag_npc_infos, flag_npc_info_provenance, flag_npc_info_csv_text,
         flag_npc_info_stats)
+    pet_speech_lists, pet_speech_list_provenance, pet_speech_list_stats = load_pet_speech_list()
+    pet_speech_list_csv_text = render_pet_speech_list_csv(pet_speech_lists)
+    pet_speech_list_schema_text = render_pet_speech_list_schema(
+        pet_speech_lists, pet_speech_list_provenance, pet_speech_list_csv_text,
+        pet_speech_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -12801,7 +13123,9 @@ def build_outputs():
                                item_mix_list_provenance, item_mix_list_csv_text,
                                item_mix_list_schema_text, flag_npc_infos,
                                flag_npc_info_provenance, flag_npc_info_csv_text,
-                               flag_npc_info_schema_text)
+                               flag_npc_info_schema_text, pet_speech_lists,
+                               pet_speech_list_provenance, pet_speech_list_csv_text,
+                               pet_speech_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -12881,6 +13205,8 @@ def build_outputs():
         ITEM_MIX_SCHEMA_PATH: item_mix_list_schema_text,
         FLAG_NPC_INFO_CSV: flag_npc_info_csv_text,
         FLAG_NPC_INFO_SCHEMA_PATH: flag_npc_info_schema_text,
+        PET_SPEECH_LIST_CSV: pet_speech_list_csv_text,
+        PET_SPEECH_LIST_SCHEMA_PATH: pet_speech_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12891,7 +13217,7 @@ def build_outputs():
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
             auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
-            flag_npc_infos, manifest)
+            flag_npc_infos, pet_speech_lists, manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12902,7 +13228,8 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos):
+                tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
+                pet_speech_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -12917,6 +13244,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
             " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
             " titan_mix_list_rows=%d item_mix_list_rows=%d flag_npc_info_rows=%d"
+            " pet_speech_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -12929,7 +13257,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
                len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
                len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists),
-               len(flag_npc_infos)))
+               len(flag_npc_infos), len(pet_speech_lists)))
 
 
 def write_outputs(outputs):
@@ -12949,7 +13277,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
                   tactic_start_infos, titan_lists, auto_hunting_infos,
-                  tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos):
+                  tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
+                  pet_speech_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -13378,6 +13707,19 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
         len(flag_npc_infos), "/".join(key for key, _ in flag_npc_infos),
         ";".join("%s=%s" % (key, ",".join(str(value) for value in values))
                  for key, values in flag_npc_infos)))
+    ps_ids = [row[0] for row in pet_speech_lists]
+    ps_texts = [row[1] for row in pet_speech_lists]
+    ps_lengths = [len(value) for value in ps_texts]
+    ps_text_counts = {}
+    for value in ps_texts:
+        ps_text_counts[value] = ps_text_counts.get(value, 0) + 1
+    ps_duplicated = [count for count in ps_text_counts.values() if count > 1]
+    log("PetSpeechList : %d rows, SpeechId %d..%d distinct %d missing %d, texts %d distinct, "
+        "length %d..%d, %d with comma, %d duplicated texts (max %d)" % (
+            len(pet_speech_lists), ps_ids[0], ps_ids[-1], len(set(ps_ids)),
+            (ps_ids[-1] - ps_ids[0] + 1) - len(set(ps_ids)), len(ps_text_counts),
+            min(ps_lengths), max(ps_lengths), sum(1 for value in ps_texts if "," in value),
+            len(ps_duplicated), max(ps_duplicated)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -13386,7 +13728,8 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                    tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos))
+                    tower_of_honor_infos, titan_mix_lists, item_mix_lists, flag_npc_infos,
+                    pet_speech_lists))
     return 0
 
 
@@ -14328,6 +14671,30 @@ def import_flag_npc_info_table():
     return 0
 
 
+def import_pet_speech_list_table():
+    struct = unreal.LXJPetSpeechListRow.static_struct()
+    row_names, error = _fill_table(PET_SPEECH_LIST_TABLE_NAME, PET_SPEECH_LIST_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != PET_SPEECH_LIST_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (PET_SPEECH_LIST_TABLE_PATH, len(row_names), PET_SPEECH_LIST_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in PET_SPEECH_LIST_ANCHORS:
+        if str(anchor) not in names:
+            log("PROBLEM: %s is missing the anchor row %s"
+                % (PET_SPEECH_LIST_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (PET_SPEECH_LIST_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -14338,7 +14705,7 @@ def main(argv):
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
-     item_mix_lists, flag_npc_infos, _manifest) = build_outputs()
+     item_mix_lists, flag_npc_infos, pet_speech_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -14350,7 +14717,8 @@ def main(argv):
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                             titan_mix_lists, item_mix_lists, flag_npc_infos)
+                             titan_mix_lists, item_mix_lists, flag_npc_infos,
+                             pet_speech_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -14361,7 +14729,7 @@ def main(argv):
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                    titan_mix_lists, item_mix_lists, flag_npc_infos))
+                    titan_mix_lists, item_mix_lists, flag_npc_infos, pet_speech_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -14380,8 +14748,9 @@ def main(argv):
                  PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
                  TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
                  AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH,
-                 TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH, FLAG_NPC_INFO_TABLE_PATH)[:-1]),
-               FLAG_NPC_INFO_TABLE_PATH))
+                 TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH, FLAG_NPC_INFO_TABLE_PATH,
+                 PET_SPEECH_LIST_TABLE_PATH)[:-1]),
+               PET_SPEECH_LIST_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -14497,7 +14866,10 @@ def main(argv):
     code = import_item_mix_list_table()
     if code:
         return code
-    return import_flag_npc_info_table()
+    code = import_flag_npc_info_table()
+    if code:
+        return code
+    return import_pet_speech_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

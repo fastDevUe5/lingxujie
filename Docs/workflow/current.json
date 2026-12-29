@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 39 authoritative tables wired (latest LXJ-645 FlagNpcInfo.bin -> DT_FlagNpcInfo, 2 rows x 10 cols)",
+  "status": "in_progress",
+  "phase": "data_tables: 40th authoritative table LXJ-646 PetSpeechList.bin -> DT_PetSpeechList (689 rows x 3 cols) in progress",
   "last_completed": {
     "id": "LXJ-645",
     "file": "Docs/tasks/LXJ-645-flag-npc-info.md",
@@ -11,7 +11,11 @@
     "summary": "接入第三十九张权威表 client/Resource/FlagNpcInfo.bin -> DT_FlagNpcInfo（base 20040308 simple，80 B -> 66 B，strict UTF-8，17 行：2 个 # 区块 GTDAY_FLG/SGDAY_FLG 各 7 个单整数行 + 1 空行；CSV 10 列 Name,Key,Value1..Value7，行名=去 # 区块名；工具管线 + C++ 只读层 LXJFlagNpcInfos（All/FindByKey 大小写敏感）+ 2 测试，101/101）。",
     "verified": "py Tools/authoritative_tables.py --check PASS (flag_npc_info_rows=2)；uepy 39/39 PASS incl. DT_FlagNpcInfo rows=2；build_all.sh --skip-level Result: Succeeded；run_tests completed=101 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-646",
+    "file": "Docs/tasks/LXJ-646-pet-speech-list.md",
+    "objective": "把 client/Resource/Client/PetSpeechList.bin（base 20150413，aes-256-ecb-zero-key，strict GBK，689 行 x 2 token）冻结为 PetSpeechList.csv/pet_speech_list_schema.json 并导入 /Game/Data/DT_PetSpeechList（689 行 x 3 CSV 列），提供只读 C++ LXJPetSpeechLists::All/FindBySpeechId；不接玩法、不重烤 Shipping。"
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
@@ -31,5 +35,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-645 已完成（39 张权威表接入，测试 101/101，第 687 节，工作提交 8e3b6aaf）。下一轮从未接入的候选表里挑一张开卡（建议先探针 TitanBreakList.bin 或 ModList_M.bin/_W.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD。编辑器 60 分钟重启窗口已用满（08:03/08:18/08:30），下次关编辑器前先查 py Tools/editor_restart.py --status。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
+  "owner_instruction": "LXJ-646 进行中：PetSpeechList.bin -> DT_PetSpeechList（第 40 张权威表）；工具管线和 C++/测试文件已写，等待 60 分钟重启窗口（09:03 后）关编辑器重建 → 重启 → 导入 → 测试 → 文档/提交/交接。只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
 }

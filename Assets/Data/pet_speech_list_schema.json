@@ -1,0 +1,160 @@
+{
+ "anchor_row_names": [
+  "1",
+  "2",
+  "3",
+  "43",
+  "301",
+  "501",
+  "761",
+  "762"
+ ],
+ "anchor_rows": {
+  "1": {
+   "SpeechId": 1,
+   "SpeechText": "\u5431\u5431~",
+   "row": "1"
+  },
+  "2": {
+   "SpeechId": 2,
+   "SpeechText": "\u54bb~",
+   "row": "2"
+  },
+  "3": {
+   "SpeechId": 3,
+   "SpeechText": "\u597d\u56f0\u5594 =_= ~",
+   "row": "3"
+  },
+  "301": {
+   "SpeechId": 301,
+   "SpeechText": "\u4e00\u8d77\u53bb~>3<",
+   "row": "301"
+  },
+  "43": {
+   "SpeechId": 43,
+   "SpeechText": "\u5440, \u597d\u997f\u5594..\uff0f\uff3f\uff3c!",
+   "row": "43"
+  },
+  "501": {
+   "SpeechId": 501,
+   "SpeechText": "\u565c~ \u565c~~",
+   "row": "501"
+  },
+  "761": {
+   "SpeechId": 761,
+   "SpeechText": "\u6ca1\u6709\u4f60~\u6211\u4f1a\u5f88\u5b64\u72ec\u7684!",
+   "row": "761"
+  },
+  "762": {
+   "SpeechId": 762,
+   "SpeechText": "\u7adf\u5982\u6b64\u7684\u5f31\uff0c\u5feb\u4e9b\u8d77\u6765\u5566!",
+   "row": "762"
+  }
+ },
+ "asset_path": "/Game/Data/DT_PetSpeechList",
+ "columns": 3,
+ "cross_reference": {
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "hits": 0,
+  "note": "text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B) for PetSpeechList/PetSpeech/petspeech/PetSpeeches/PetSpeechList.bin returned 0 hits; no consumer was found"
+ },
+ "csv": "Assets/Data/PetSpeechList.csv",
+ "csv_columns": [
+  "Name",
+  "SpeechId",
+  "SpeechText"
+ ],
+ "csv_sha256": "e658017c322ad3b7fa030aaeb0c073a1c0ab90125757420c4151595e501b28c4",
+ "emitted_source_columns": 2,
+ "fields": {
+  "SpeechId": {
+   "column": "token 0 of each line (also the row name)",
+   "evidence": "measured",
+   "note": "canonical decimal 1..762, 689 distinct, strictly ascending; 73 missing ids in 7 ranges (506..520, 526..540, 546..550, 556..560, 571..585, 588..590, 596..610); meaning NOT interpreted"
+  },
+  "SpeechText": {
+   "column": "token 1 of each line, outer double quotes stripped",
+   "evidence": "measured",
+   "note": "inner text verbatim; 660 distinct texts over 689 rows, length 2..20, 15 texts contain a comma, 0 inner quotes, no leading/trailing space, no empty text; meaning NOT interpreted"
+  }
+ },
+ "gap_ranges": [
+  [
+   506,
+   520
+  ],
+  [
+   526,
+   540
+  ],
+  [
+   546,
+   550
+  ],
+  [
+   556,
+   560
+  ],
+  [
+   571,
+   585
+  ],
+  [
+   588,
+   590
+  ],
+  [
+   596,
+   610
+  ]
+ ],
+ "missing_id_total": 73,
+ "not_interpreted": [
+  "the runtime meaning of SpeechId and SpeechText is not stated anywhere in the source; whether the id is a pet species id, a speech slot or a pool index is a hypothesis",
+  "the mapping from SpeechId to a pet or speech situation is NOT proven; 660 distinct texts over 689 ids (17 texts repeat, max 5) and 73 missing ids in 7 ranges (506..520, 526..540, 546..550, 556..560, 571..585, 588..590, 596..610) are measured but unexplained",
+  "the outer double quotes of token 1 are treated as source string delimiters (0 inner quotes, 15 texts contain a comma); the CSV SpeechText column stores the inner text",
+  "no decompiled source or client binary reference to PetSpeechList was found (client + lunaref scan of 5139 files / 628370016 B: 0 hits for PetSpeechList/PetSpeech/petspeech/PetSpeeches/PetSpeechList.bin), so no consumer is wired to this table"
+ ],
+ "note": "PetSpeechList.bin is a CMHFile version_base 20150413 record decoded with aes-256-ecb-zero-key (14846 B -> 14826 B, strict GBK): 689 CRLF lines x 2 tab tokens with no trailing newline, no header, comment or blank line. Token 0 is the canonical decimal SpeechId (1..762, 689 distinct, strictly ascending, 73 missing ids in 7 ranges); token 1 is a double-quoted speech text whose inner text is stored verbatim in SpeechText (0 inner quotes, 15 texts contain a comma, 660 distinct texts, length 2..20). Row name = decimal SpeechId. The runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "decoded_bytes": 14826,
+  "decoded_sha256": "0857bf1e2d4d9c4d1a9b4430fc55ffb8c568394d9e3b7ebc6de3ff5f6009075e",
+  "encoding": "gbk",
+  "field_separator": "tab",
+  "gbk_reencode_identical": true,
+  "inner_quote_rows": 0,
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "quoted_text_rows": 689,
+  "source": "Resource/Client/PetSpeechList.bin",
+  "source_columns": 2,
+  "source_lines": 689,
+  "source_sha256": "a7d488ea590d99c00aeb4b9d2bbaa7070b1a3d38ce6bcfe64dfcbdf9ea0bf1b8",
+  "trailing_newline": false,
+  "version_base": 20150413
+ },
+ "row_name": "decimal SpeechId",
+ "rows": 689,
+ "schema_version": 1,
+ "scope": "pet speech list rows from the fixed CN2025 client (LXJ-646)",
+ "source_columns": 2,
+ "source_format": {
+  "columns_per_line": 2,
+  "encoding": "gbk",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "text_quoting": "outer double quotes",
+  "trailing_newline": false
+ },
+ "source_lines": 689,
+ "speech_id_distinct": 689,
+ "speech_id_max": 762,
+ "speech_id_min": 1,
+ "speech_text_comma_rows": 15,
+ "speech_text_distinct": 660,
+ "speech_text_dup_max": 5,
+ "speech_text_dup_values": 17,
+ "speech_text_max_len": 20,
+ "speech_text_min_len": 2
+}

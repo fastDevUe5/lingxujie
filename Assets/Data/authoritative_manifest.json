@@ -1251,6 +1251,40 @@
    "9000": 19
   }
  },
+ "pet_speech_list": {
+  "asset_path": "/Game/Data/DT_PetSpeechList",
+  "columns": [
+   "Name",
+   "SpeechId",
+   "SpeechText"
+  ],
+  "csv": "Assets/Data/PetSpeechList.csv",
+  "csv_sha256": "e658017c322ad3b7fa030aaeb0c073a1c0ab90125757420c4151595e501b28c4",
+  "note": "SpeechId + SpeechText are the client's literal Resource/Client/PetSpeechList.bin tokens (aes-256-ecb-zero-key, 14846 B -> 14826 B, strict GBK, 689 CRLF lines x 2 tab tokens with no trailing newline, no header/comment/blank line; row name = decimal SpeechId 1..762, 689 distinct ascending with 73 missing ids in 7 ranges; SpeechText = inner text of the quoted token 1, 660 distinct, length 2..20). The meaning of the columns and any consumer are NOT proven and the table is not consumed by gameplay.",
+  "provenance": {
+   "decoded_bytes": 14826,
+   "decoded_sha256": "0857bf1e2d4d9c4d1a9b4430fc55ffb8c568394d9e3b7ebc6de3ff5f6009075e",
+   "encoding": "gbk",
+   "field_separator": "tab",
+   "gbk_reencode_identical": true,
+   "inner_quote_rows": 0,
+   "line_ending": "CRLF",
+   "mode": "aes-256-ecb-zero-key",
+   "quoted_text_rows": 689,
+   "source": "Resource/Client/PetSpeechList.bin",
+   "source_columns": 2,
+   "source_lines": 689,
+   "source_sha256": "a7d488ea590d99c00aeb4b9d2bbaa7070b1a3d38ce6bcfe64dfcbdf9ea0bf1b8",
+   "trailing_newline": false,
+   "version_base": 20150413
+  },
+  "rows": 689,
+  "schema": "Assets/Data/pet_speech_list_schema.json",
+  "schema_sha256": "20bb257304892bc7832cb568ace2b6f93c72d78ba76e86a9ea2a3beedfcfb6f2",
+  "speech_id_max": 762,
+  "speech_id_min": 1,
+  "text_distinct": 660
+ },
  "preload": {
   "asset_path": "/Game/Data/DT_PreLoad",
   "columns": [
@@ -1334,7 +1368,7 @@
  },
  "rows": 100,
  "schema_version": 1,
- "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645)",
+ "scope": "level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog (LXJ-609), per-map monster info (LXJ-610), skill catalog (LXJ-611), per-map preload monster lists (LXJ-612) and job skill keyword groups (LXJ-613), titan rules (LXJ-614) and item rare option min/max matrices (LXJ-615), skill tree base/true pairs (LXJ-616), cash shop items (LXJ-617), titan upgrade chains (LXJ-618), titan part kinds (LXJ-619) and skill option list rows (LXJ-620), item break rows (LXJ-621) and item reinforce list rows (LXJ-622), pet buff list rows (LXJ-623) and guild point plus time list rows (LXJ-624), job skill rows (LXJ-625) and unique item mix rows (LXJ-626) and unique item option list rows (LXJ-627) from the fixed CN2025 client, skill area list rows (LXJ-628), guild level rows (LXJ-629) and quest regen rows (LXJ-630), instant dungeon rank standard rows (LXJ-631) and full moon rate rows (LXJ-632) and siege war map info rows (LXJ-633) and suryun monster rows (LXJ-634) and suryun level change rows (LXJ-635) and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows (LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), titan mix list rows (LXJ-643), item mix list rows (LXJ-644), flag npc info rows (LXJ-645), pet speech list rows (LXJ-646)",
  "siege_war_map_info": {
   "asset_path": "/Game/Data/DT_SiegeWarMapInfo",
   "columns": [
