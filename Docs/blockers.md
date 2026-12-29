@@ -86,3 +86,10 @@ worktree==CRLF(HEAD_blob)=True
 - **BLK-001 未变，仍为 open**：本卡没有改研究区、`Tools/` 或期望哈希；上面的 4AD/4AF 结论继续有效。
 - **本卡无新阻塞**：`.mod` 索引 5,107/5,107 可读、扫描错误 0；`version=1`、`physique>0`、非 mesh 帧三类样本均找到并验证。
 - **plane 样本不存在不是阻塞**：全量 5,107 个 `.mod`、27,630 个 mesh 实例中 `(mesh_flag & 0xF) == 3` 的条目为 0（`plane_mods=0`、`plane_meshes=0`、`max_plane_count=0`）。按任务要求写“样本不存在”，不猜测 `12 + 100×plane_count` 的布局；若以后要验证该分支，需要新的样本来源或外部手段，另开任务。
+
+## LXJ-673 覆盖加厚（2026-12-29，只读）
+
+- **BLK-001 未变，仍为 open**：本卡未改研究区、`Tools/` 或期望哈希；上述 4AD/4AF 哈希结论继续有效。
+- **本卡无新阻塞**：全量 5,107 个 `.mod` 深扫可读 5,107/5,107、错误 0；version=1 冻结 12 个样本，physique>0 冻结 15 个文件 / 28 个 physique mesh（联合 25 个文件、29 个 physique mesh）；H1–H6 全部 `verified`，`hypothesis_only` 0、`blocked` 0。
+- **覆盖缺口（不是阻塞）**：v1 样本中 camera/camera_target 与 bone-only（无 mesh）无新候选；联合样本非 mesh 对象只有 bone/light（camera/camera_target 未在本卡出现）；plane 分支仍全量 0 样本；H5 仅在 29 个 physique mesh 上验证。若后续需要补齐这些路径，另开任务（不把“无样本”写成猜测结论）。
+- **只读证据**：脚本只在 `Saved/scratch/` 写元数据 JSON/文本，未写载荷字节；未提取、未解包、未运行原作 exe/dll；研究区 `git status` 保持干净。报告：`Docs/recon/mod-format-coverage-2.md`。
