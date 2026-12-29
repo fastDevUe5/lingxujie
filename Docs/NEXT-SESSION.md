@@ -20745,3 +20745,35 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 盲区：`TowerOfHonorInfo.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；8 段语义、单位、奖励发放条件、地图/传送含义全部 `not_interpreted`；`PreLoadData` 不含地图 240/241/242；未接任何玩法/塔层/奖励/排名/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 下一步（候选）：`ItemMixList.bin`（65312×28）、`TitanMixList.bin`（1404×27）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。
+
+## 685. LXJ-643 完成：TitanMixList.bin → DT_TitanMixList（1404 行 × 23 列；测试 97/97）（2026-12-29）
+
+### 做到哪
+
+- 接入第三十七张权威表 `client/Resource/TitanMixList.bin`（CMHFile base `20040308`，`simple`，源 235981 B → 解码 235967 B，严格 CP949 重编码相等；源 sha256 `d496fec7e52ebcf43180915df44cd55122a3b842e4c569b2f2962399839b9a65`，解码 sha256 `e50b71a6cd3368df041b641170d0dc866f810d896bb71d0781f98babee906886`）→ `/Game/Data/DT_TitanMixList`（1404 行 × 23 列）：
+  - 1404 行 × 27 token（tab 分隔），CRLF × 1403 无尾换行，无表头/空行/注释。
+  - 列事实：col0 BaseItemId 774 不同（41000..64361，非单调）、col1 BaseItemName 762 不同、col2 BaseCount `{1:596,5:480,4:128,6:90,2:62,12:48}`、col3 ResultItemId 881 不同、col4 ResultItemName 881 不同、col5 恒 5、col6 Value6 `{10000:676,5000:200,10500:200,22050:200,0:128}`、col7 Value7 42 值、col8 MaterialCount `{3:1204,1:128,4:72}`；4 组材料槽 (id,name,qty) 非空 1404/1276/1276/72（distinct id 21/19/10/2）；6 组 id↔name 一致、无半空槽；cols21-26 恒空不进 CSV。
+  - 行名 = 十进制 `EntryId` 1..1404（源行号，非业务主键）；40 个完全重复行组 / 128 行（最大 6 次），无唯一键。
+  - 交叉/消费方：client + `.scratch/lunaref_utf8` 5139 文件 / 628,370,016 B 扫描 `TitanMixList`/`TitanMix`/`titanmix`/`TITANMIX` **0 命中**；UI 文本 `TITANMIX_DLG` 只命名泰坦制造窗口；`ItemList.bin` 命中 base 135/774、result 80/881、材料槽 20/21、19/19、8/10、0/2；列语义全部 `not_interpreted`。
+  - `Tools/authoritative_tables.py` 新增 `TITAN_MIX_*` 常量 + `load_titan_mix_list` + `render_titan_mix_list_csv/schema`，接入 `render_manifest`/`build_outputs`/`status_line`（`titan_mix_list_rows=1404`）/`check_outputs`/`import_titan_mix_list_table`/`main`；CSV `Assets/Data/TitanMixList.csv` 299318 B sha256 `34552ba75de034ef191ad77e7b361f03b7ddcb76bdd1b9f54cc34a66639082b9`、schema `Assets/Data/titan_mix_list_schema.json` 13961 B sha256 `e79271bbb08a1914cb342d956a7498ae6ceeb8197b3c76a085217a559ee0af1b`、manifest 69608 B sha256 `dc5d788953b7dd9fba7895d621f768be7bb2c5b13f388363193cccc7c3111bf4`；`Content/Data/DT_TitanMixList.uasset` 1122505 B sha256 `167b4956433fc64303211464bc84fafcae83114b2d3d4174066e4b111b6ac5c1`（Content 不入 git）。
+  - C++：`Source/LingXuJie/LXJTitanMixListTable.h`（`FLXJTitanMixListRow : FTableRowBase`，22 字段）、`LXJTitanMixList.h/.cpp`（`LXJTitanMixLists::All()` 1404 条按 EntryId 升序、`FindByEntryId(int32)`）、`Private/Tests/LXJTitanMixListTests.cpp`（`LingXuJie.TitanMixList.Table` / `.Reader`）。
+  - 文档：`Docs/AUTHORITATIVE-TABLES.md` 已接入 **三十七张**（头句/复现检查行/导入行/测试 97/产物/表格行/覆盖 (LXJ-643) 与盲区 (164)–(169)）；报告 `Docs/reports/LXJ-643-titan-mix-list.md`；卡 `Docs/tasks/LXJ-643-titan-mix-list.md`（`done`）。
+
+### 怎么验证的
+
+- `py Tools/authoritative_tables.py --check` → `TitanMixList : 1404 rows, EntryId 1..1404, duplicate groups 40 (128 rows, max 6), ItemList hits base 135/774 result 80/881 materials 20/21 19/19 8/10 0/2`；PASS 行末尾 `tower_of_honor_info_rows=120 titan_mix_list_rows=1404`（`files=110 decoded=75 blocked=35`，输出存 `Saved/AgentScratch/lxj643_check_final.txt`）。
+- 08:02 `py Tools/editor_restart.py --action close --reason "LXJ-643 class layout: new FLXJTitanMixListRow USTRUCT for DT_TitanMixList"` → `bash Tools/build_all.sh --skip-level` 08:03 **Result: Succeeded**（exit 0）→ `Tools\EditorGuard.ps1 -Action restart` 08:03:39 MCP listening → `Tools\SetupLayout.ps1` layout applied → `bash Tools/uepy.sh Tools/authoritative_tables.py` **37/37 表 PASS**，含 `table=/Game/Data/DT_TitanMixList rows=1404`。
+- `bash Tools/run_tests.sh` → **completed=97 failed=0 / ALL TESTS PASSED**；`tests.log` 中 `LingXuJie.TitanMixList.Table` / `.Reader` 均 `Result={Success}`。
+- `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `lessons: 177 (enforced=57, documented=120, debt=0) RESULT: OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+
+### 返工与教训
+
+- `check_outputs` 首版材料列索引误写 `9 + slot*3`（取到 MaterialCount），已修正为 `10 + slot*3`（row tuple：0 EntryId,1-3 Base,4-6 Result,7 Value6,8 Value7,9 MaterialCount,10..21 四组材料）。
+- 任务卡验收期望行原写「27 source columns, 23 CSV columns」，不是工具实际打印文案；已把卡与报告同步为实测的 `TitanMixList : 1404 rows, EntryId 1..1404, duplicate groups 40 (128 rows, max 6), ...`。
+- 引擎核实：`DataTableCSV.cpp:249-254` 仅 `bPreserveExistingValues` 时跳过空 cell；`StrProperty.cpp.inl:115` ImportText 无 `PPF_Delimited` 时空串成功返回空 FString，1404 行空名称列导入实测通过。
+
+### 盲区与下一步
+
+- 盲区：`TitanMixList.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；列语义/单位/运行期机制全部 `not_interpreted`；40 个完全重复行组（128 行，最大 6 次）说明 EntryId 只是源行序号；cols21-26 恒空只在 schema 记录；未接任何玩法/泰坦/制造/背包/掉落/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
+- 下一步（候选）：`ItemMixList.bin`（65312×28）、`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。

@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "data_tables: LXJ-643 in_progress — TitanMixList.bin -> DT_TitanMixList (1404 rows x 27 source cols; 36 tables wired as of LXJ-642)",
+  "status": "done",
+  "phase": "data_tables: 37 authoritative tables wired (latest LXJ-643 TitanMixList.bin -> DT_TitanMixList, 1404 rows x 23 cols)",
   "last_completed": {
-    "id": "LXJ-642",
-    "file": "Docs/tasks/LXJ-642-tower-of-honor-info.md",
-    "commit": "8bf749ac",
-    "summary": "接入第三十六张权威表 client/Resource/TowerOfHonorInfo.bin -> DT_TowerOfHonorInfo（120 行 = 8 段 directive：FLOOR_MAX/PLAYER_MAX_PER_FLOOR/TIMES/START_TIME/GROUP/REVIVAL_POINT/RESULT_REWARD/RANKING_REWARD，83 列宽表，8 注释+7 空行+120 数据；工具管线 + C++ 只读层 LXJTowerOfHonorInfos + 2 测试，95/95）。",
-    "verified": "py Tools/authoritative_tables.py --check PASS (tower_of_honor_info_rows=120)；uepy 36/36 PASS incl. DT_TowerOfHonorInfo rows=120；run_tests completed=95 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
-  },
-  "next_task": {
     "id": "LXJ-643",
     "file": "Docs/tasks/LXJ-643-titan-mix-list.md",
-    "objective": "接入第三十七张权威表 client/Resource/TitanMixList.bin -> DT_TitanMixList（1404 行 × 27 源列，CSV 23 列，行名 EntryId 1..1404，只读 C++ + 测试），不改玩法/关卡/HUD。"
+    "commit": "b43896a7",
+    "summary": "接入第三十七张权威表 client/Resource/TitanMixList.bin -> DT_TitanMixList（1404 行 × 27 源列，CSV 23 列，行名 EntryId 1..1404；空整数归 0、空串归 \"\"，cols21-26 恒空；40 个重复行组/128 行；工具管线 + C++ 只读层 LXJTitanMixLists + 2 测试，97/97）。",
+    "verified": "py Tools/authoritative_tables.py --check PASS (titan_mix_list_rows=1404)；uepy 37/37 PASS incl. DT_TitanMixList rows=1404；run_tests completed=97 failed=0；log_scan RESULT: 0；audit_tooling clean；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；preflight ready。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "data_tables",
-      "reason": "ItemMixList.bin（65312x28）、TitanMixList.bin（1404x27）、FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）、ModList_M.bin/_W.bin（857 行 855 .mod 条目）等已解码表逐张开卡"
+      "reason": "ItemMixList.bin（65312x28）、FlagNpcInfo.bin（#GTDAY_FLG/#SGDAY_FLG 区块）、TitanBreakList.bin（1 行 100，带尾 CRLF）、ModList_M.bin/_W.bin（857 行 855 .mod 条目）等已解码表逐张开卡"
     },
     {
       "scope": "blocked",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-642 已完成（36 张权威表接入，测试 95/95，第 684 节，工作提交 8bf749ac）。下一轮从未接入的候选表里挑一张开卡（建议先探针 ItemMixList.bin 或 TitanMixList.bin，仍按小而有序、可交叉验证的标准）；只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
+  "owner_instruction": "LXJ-643 已完成（37 张权威表接入，测试 97/97，第 685 节，工作提交见 current.json）。下一轮从未接入的候选表里挑一张开卡（建议先探针 ItemMixList.bin 或 FlagNpcInfo.bin）；只做权威表数据层，不改原型玩法数值/关卡/HUD。timeline 已满 30 棵树，任务挂在现有树 tree-cc5c100d1d78dc05 下。"
 }
