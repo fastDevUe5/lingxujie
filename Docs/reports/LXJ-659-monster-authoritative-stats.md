@@ -32,7 +32,7 @@
 
 同时修好 `Tools/build_fx.py`（`table_rows` 缺 `moxiang-study/tables/map_objects.csv` 时读冻结台账 `Saved/ReplicaMap/17/map_objects.jsonl`）、`Tools/build_moxiang_map.py`（`light_specs` → `_frozen_light_specs()` 读 `lights.jsonl`；`terrain_height` → 解析 `moxiang-study/extracted/Map/17.hfl`）、`Tools/place_objects.py`（缺研究区 CSV 时读 `map_objects.jsonl` 的 `translation_3`/`source_name` 回退）。研究区 2026-12-10 重建后不再有 `tables/` 与 `terrain/`（LXJ-547 已记录）。
 
-**遗留风险**：修好回退后整关卡重建仍 `MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121，见重建日志；当时写出的 `Saved/level_manifest_lost.json` 已清理），说明回退字段与冻结台账不完全等价（`Saved/level_manifest_before.json` 307 actor → `Saved/level_manifest_after.json` 169 actor）。本次已 `git checkout -- Content/Maps/LingXuJie.umap` 恢复到 HEAD 的 307 actor 可用状态（498799 B、sha256 `ada465231894…c215e8c0`，`git status` 干净）；**在查清这 138 个 actor 的丢失原因前不要跑整关卡重建**（单步 tool/light 修复不在本卡范围内）。
+**更正（LXJ-660，2026-12-29 18:14）**：`MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121）是**回退修复前的第一次重建**（日志 09:45:00 UTC：`before 307 actors, after 169 actors`，`LOST 138`；同时 `MX_SMOKE_00/01 dz=-3746`、`nothing changed`）。修好回退后 09:50:14 UTC 的第二次重建已恢复：`before 169 actors, after 307 actors`、`nothing lost`、`NEW 138 actor(s): MX_LIGHT x17, MX_OBJ x121`、`MX_SMOKE dz=+3746`、`nothing changed`；`Saved/level_manifest_before.json` 169 / `after.json` 307 正是这两次快照。LXJ-660 又跑一次 `bash Tools/uepy.sh Tools/rebuild_in_editor.py` 复验：`Done. 307 actors`、`before 307 actors, after 307 actors`、`nothing lost / nothing added / nothing changed`、`REBUILD OK`。**整关卡重建现在可用（LOST=0）**；`Content/Maps/LingXuJie.umap` 已 `git checkout --` 保持 HEAD 的 307 actor 版本（498799 B、sha256 `ada465231894…c215e8c0`）。
 
 ### 测试（`Source/LingXuJie/Private/Tests/LXJMonsterAuthoritativeStatsTests.cpp`）
 
@@ -75,13 +75,13 @@ bash Tools/uepy.sh Saved/AgentScratch/lxj659_temp_spawn.py     # 在编辑器世
 - `Monster ... id=9 name=捣蛋鬼 bound=1 hp=214 atk=49..59`（×2，`SpiritBeast_Village` 子类）
 - `Monster ... id=14 name=投石捣蛋鬼 bound=1 hp=300 atk=54..65`（×2，`EvilCultivator`）
 
-临时 actor 清理后 `L659_TMP: editor world temp actors now=0`，`Content/Maps/LingXuJie.umap` sha256 在 PIE 前后一致（未保存任何临时 actor；当时磁盘上的 umap 是 17:50:14 重建写出的 169-actor 文件 `029052685150…af7c3196d`，事后已 `git checkout --` 还原为 HEAD 的 307-actor 版本 `ada465231894…c215e8c0`）。
+临时 actor 清理后 `L659_TMP: editor world temp actors now=0`，`Content/Maps/LingXuJie.umap` sha256 在 PIE 前后一致（未保存任何临时 actor；当时磁盘上的 umap 是 17:50:14 第二次重建写出的 307-actor 文件 `029052685150…af7c3196d`，事后已 `git checkout --` 还原为 HEAD 的 307-actor 版本 `ada465231894…c215e8c0`）。
 
 ## 4. 偏差、盲区与后续
 
 - `ExpPoint`、`PhysicalDefense`、`AttribResist`、移动速度、索敌、技能字段仍未接玩法；需要先找到对应的原始公式/消费路径（`ExpPoint` 分布不支持 1:1 映射）。
 - 6 个原型 spawn 的 `monster_id` 是按「等级/角色」挑选的示例映射（近战用 12/9、远程用 14），不是官方关卡刷怪表；`Tools/build_level.py` 的 `build_monsters()` 不可达，**改动它不会进当前关卡**。
-- `Tools/build_fx.py`/`build_moxiang_map.py`/`place_objects.py` 的冻结台账回退虽然让整关卡重建能跑完，但 `MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121）——冻结 JSONL 与旧 CSV 的字段/坐标/过滤条件并不完全等价，需要另开卡查清（不在本卡范围）；在那之前不要重建关卡，`Content/Maps/LingXuJie.umap` 已还原为 307 actor 版本。
+- `Tools/build_fx.py`/`build_moxiang_map.py`/`place_objects.py` 的冻结台账回退已让整关卡重建恢复（LXJ-660 复验：307→307、nothing lost/added/changed、`REBUILD OK`）；先前记录的 `MANIFEST LOST=138` 是回退修复前第一次重建的中间态（详见 §2「更正」）。
 - `roll` 使用 `FMath::FRandRange`（原型已有的 `LootStream` 用的 `FMath::Rand` 是另一套确定性流，未统一）；客户端实际随机分布/取整公式未反编译证明，只证明区间上下界。
 - 未重烤 Shipping（LXJ-658 已重烤的 Shipping 包不含本次 C++ 改动）；如需打包验证按硬约束 0d 先跑 `py Tools/check_package_freshness.py`。
 - 未改 HUD/UI/数值表/关卡；`Docs/tasks/LXJ-659-monster-authoritative-stats.md` 是本次卡，NEXT-SESSION 新节见交接。

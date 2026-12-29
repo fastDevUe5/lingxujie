@@ -1,7 +1,7 @@
 # 任务卡：LXJ-660（verification）核实并更正 LXJ-659 后的关卡重建结论（LOST=138 是修复前中间态）
 
 > owner：`lead`；执行级别：`L1 稳定执行`。
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`verification`；基线提交：`a57750ba`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。**结果最多 5 行**（提交、验收 PASS 行、偏差与风险）+ 指向 NEXT-SESSION 节号。
 
@@ -60,4 +60,7 @@ py Tools/preflight.py
 
 ## 结果（≤5 行）
 
-- 待填。
+- 提交：工作提交（见 `git log -1`）；验收：`bash Tools/uepy.sh Tools/rebuild_in_editor.py` → `REBUILD OK`、日志 `10:13:48 UTC` `Done. 307 actors`、`MANIFEST: before 307 actors, after 307 actors`、`nothing lost / nothing added / nothing changed`；`bash Tools/log_scan.sh` → `RESULT: 0`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 核实：`LOST 138`（MX_LIGHT 17、MX_OBJ 121，307→169）是回退修复前第一次重建（`09:45:00 UTC`）的中间态；`09:50:14 UTC` 第二次重建已 `nothing lost` + `NEW 138`（169→307）；`Saved/level_manifest_before.json` 169 / `after.json` 307 是这两次快照，18:13 复验后两份均 307 / 182036 B。
+- 更正：`Docs/AUTHORITATIVE-TABLES.md`（LXJ-659 覆盖/盲区两行）、`Docs/reports/LXJ-659-*.md`（§2 更正段、§4 回退行）、LXJ-659 卡结果偏差行；本卡与 `Docs/reports/LXJ-660-rebuild-lost-correction.md`；并记 `py Tools/retro.py` L178（按日志 UTC 时间戳判每次重建，不凭 before/after 文件名）。
+- 偏差与风险：`Content/Maps/LingXuJie.umap` 已 `git checkout --` 保持 HEAD 307 actor 版（sha256 `ada4652…`）；未改 `Source/Tools/Assets/Content/Config`；未重烤 Shipping、未跑 PIE 截图。证据：`Docs/NEXT-SESSION.md` 第 702 节 / `Docs/reports/LXJ-660-rebuild-lost-correction.md`

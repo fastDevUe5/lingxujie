@@ -84,5 +84,5 @@ py Tools/preflight.py
 
 - 提交：工作提交（见 `git log -1`）；验收：`build_all.sh --skip-level` Result Succeeded、`uepy.sh Tools/authoritative_tables.py` 75/75 PASS、`run_tests.sh` completed=163 failed=0 ALL TESTS PASSED（`LingXuJie.Monsters.AuthoritativeStats` Success）、`log_scan.sh` RESULT: 0、`preflight.py` ready（交接后复核）。
 - 行为验证：PIE 临时编辑器 actor 6 行 `[LingXuJie] Monster ... bound=1 hp=... atk=...`（12→hp254 52..62、14→hp300 54..65、9→hp214 49..59），`L659_TMP: editor world temp actors now=0`，临时 actor 未保存。
-- 偏差与风险：`Tools/build_level.py` 的 `build_monsters()` 自兰州重建后不可达（当前关卡无怪物 actor），`monster_id` 映射 12/9/14 是按等级/角色挑的原型示例非官方刷怪表；冻结台账回退后整关卡重建仍 `MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121，307→169 actor），`Content/Maps/LingXuJie.umap` 已 `git checkout --` 恢复 HEAD 307-actor 版（sha256 `ada4652…`）；查清前不要重建关卡。防御/经验/速度/索敌/技能未接。
+- 偏差与风险：`Tools/build_level.py` 的 `build_monsters()` 自兰州重建后不可达（当前关卡无怪物 actor），`monster_id` 映射 12/9/14 是按等级/角色挑的原型示例非官方刷怪表；`MANIFEST LOST=138` 是回退修复前第一次重建的中间态，修复后重建已恢复 307 actor（LXJ-660 复验 307→307、nothing lost/added/changed）；`Content/Maps/LingXuJie.umap` 保持 HEAD 307-actor 版（sha256 `ada4652…`）。防御/经验/速度/索敌/技能未接。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 701 节 / `Docs/reports/LXJ-659-monster-authoritative-stats.md`

@@ -2476,5 +2476,19 @@
     "evidence_level": "measured",
     "status": "enforced",
     "repeats": 1
+  },
+  {
+    "id": "L178",
+    "date": "2026-12-29",
+    "area": "workflow",
+    "title": "重建结论按日志里每次重建的 UTC 时间戳+MANIFEST 行判断，不凭 level_manifest_before/after 文件名",
+    "evidence": "Saved/Logs/LingXuJie.log: 09:45:00 UTC LOST 138 (before 307 after 169); 09:50:14 UTC nothing lost + NEW 138 (before 169 after 307); 10:13:48 UTC before 307 after 307 nothing lost/added/changed; level_manifest_before/after.json 被下一次重建覆盖（18:13 后两者均 307 actor / 182036 B）",
+    "rule": "每次重建结论必须引用该次日志的 MANIFEST 行（UTC 时间戳 + before/after actor 数）；文件名 before/after 只代表最近一次重建",
+    "check": "Select-String -Path Saved/Logs/LingXuJie.log -Pattern 'MANIFEST: before' | Select-Object -Last 1 -> before 307 actors, after 307 actors",
+    "repro": "bash Tools/uepy.sh Tools/rebuild_in_editor.py -> REBUILD OK；日志 MANIFEST before 307 actors, after 307 actors / nothing lost / nothing added / nothing changed",
+    "second_check": "Saved/level_manifest_before.json 与 Saved/level_manifest_after.json 的 actor_count 均为 307（182036 B，18:13:23/18:13:48）",
+    "evidence_level": "measured",
+    "status": "enforced",
+    "repeats": 1
   }
 ]
