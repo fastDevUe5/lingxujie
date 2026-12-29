@@ -3,16 +3,29 @@
   "project": "LingXuJie",
   "updated": "2026-12-30",
   "status": "done",
-  "phase": "original_client_recon: LXJ-678–682 complete - read-only consolidation of four cards; verdicts verified=10 hypothesis_only=2 blocked=0; no extraction; BLK-001/002 remain open and untouched",
+  "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod frozen sample export + independent trimesh verification complete; .tga/.anm exports and final verdicts pending; BLK-001/002 remain open and untouched",
   "last_completed": {
-    "id": "LXJ-682",
-    "file": "Docs/tasks/LXJ-682-recon-summary-boundary.md",
-    "commit": "ace5ffd5",
-    "summary": "只读完成 LXJ-682：新增 Docs/recon/reverse-678-682-summary.md，汇总 LXJ-678–681。四卡 12 个预注册假设聚合 verified=10 / hypothesis_only=2 / blocked=0，明确保留 678 H2（86 个头部常量变体；Pet.pak#23 first=0xFFFFFFFF 下 u32 越界 3,496 条，-1 哨兵仅事后观察）与 680 H1（88 条 CHX 声明数量不一致）为 hypothesis_only。全量基线：17,752 条索引、4,053 .anm、1,207 .chx；678：236,993 块、10,640,560 帧记录、8 个零关键帧；679：8 文件/27 空块/0 帧；680：48 缺失/57 occurrence/34 CHX/42 model/4 PAK；681：21 组/43 成员、5 全同/15 全异/1 混合、18 引用/3 未引用。跨卡基线、8 个零关键帧身份集与 SHA 一致；48 缺失与 21 同名口径隔离。仅新增文档与只读核对脚本，未重读 PAK payload、未写盘解包、未批量提取、未改研究区与 Docs/blockers.md；BLK-001/002 保持 open 不修。",
-    "verified": "py Saved\\scratch\\lxj682_consolidate.py -> exit 0；BASELINE entries=17752 anm=4053 chx=1207；LXJ678 H1=verified H2=hypothesis_only H3=verified files=4053 blocks=236993 frames=10640560 zero_files=8 header_fail=86 bounds_fail=3496；LXJ679 H1/H2/H3=verified files=8 blocks=27 frames=0 empty_ok=8；LXJ680 H1=hypothesis_only H2/H3=verified missing=48 occurrences=57 source_chx=34 models=42 paks=4 issues=88；LXJ681 H1/H2/H3=verified groups=21 members=43 identical=5 distinct=15 mixed=1 referenced=18 unreferenced=3 occurrences=47；VERDICTS verified=10 hypothesis_only=2 blocked=0；BOUNDARY BLK-001=open-unchanged BLK-002=open-unchanged RESEARCH_CLEAN=True；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0；VERDICT: PASS。门禁：PREFLIGHT ready、log_scan RESULT 0、audit_tooling RESULT clean。audit_data.py 的 skill doc=matches FIXED_PAYLOAD_17，但 exit 1：地图固定输入 10/11 match、输出 115/115 match；与本次仅文档的只读逆向范围无关，未修、未改研究区/地图数据。工作提交 ace5ffd5。"
+    "id": "LXJ-683",
+    "file": "Docs/tasks/LXJ-683-mod-sample-export.md",
+    "commit": "aa4e0172",
+    "summary": "完成 LXJ-683：只读解析冻结样本 Character.pak#6628:w_face01.mod（7,220 B，SHA-256 a8d7d180...），将派生文本 OBJ/MTL/manifest 导出到 %TEMP%\\lxg-replica-ready\\lxg683（19,678/119/3,417 B，SHA-256 见报告）；原载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。计数 127 顶点 / 202 面（2 面组 16+186）/ 127 UV / 127 法线；canonical 哈希与包围盒记入 Docs/recon/replica-ready-683-mod-export.md。仓库外 trimesh 5.2.6（%TEMP%\\lxg-verify\\site）打开 OBJ 并重算计数/哈希/包围盒/MTL 引用均一致，MOD_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .mod 样本导出文本范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
+    "verified": "Saved\\AgentScratch\\lxj683_export_mod.py exit 0（MOD_SOURCE Character.pak#6628 payload_bytes=7220 payload_sha256=a8d7d180...；OBJ sha 0f117e98...；MTL sha 2d3004b9...；manifest sha c728a714...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj683_verify_mod.py -> MOD_VERIFY: tool=trimesh/5.2.6 numpy/2.3.5；counts vertices=127 faces=202 uvs=127 normals=127 groups=2 (obj_lines)；sha256 obj_match=True mtl_match=True manifest_match=True；hashes_match vertices=True uvs=True normals=True faces=True bounds_match=True；MOD_VERIFY: PASS，exit 0。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 aa4e0172。"
   },
   "next_task": null,
-  "next_candidates": [],
+  "next_candidates": [
+    {
+      "scope": "research_recon:tga_sample_export",
+      "reason": "目标第 1 条未完成部分：LXJ-683 仅覆盖 .mod；下一步选 1 个已冻结 .tga 样本做只读解析、临时导出与独立工具（Pillow）核对尺寸/哈希；只读、不批量提取。"
+    },
+    {
+      "scope": "research_recon:anm_sample_export",
+      "reason": "目标第 1 条未完成部分：选 1 个已冻结 .anm 样本做只读解析、临时导出与独立工具核对帧数/哈希；只读、不写盘解包原载荷。"
+    },
+    {
+      "scope": "research_recon:final_verdicts",
+      "reason": "目标第 2 条：对 p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给 verified/hypothesis_only/blocked 最终定性并汇总；BLK-001/BLK-002 保持 open。"
+    }
+  ],
   "blocked": null,
-  "owner_instruction": "只读逆向，不进入批量提取。范围严格限 LXJ-678 到 LXJ-682：全量 .anm 块链与关键帧边界、0 关键帧样本（含 fog_test2.anm）、.chx 48 个缺失引用、21 组同名 basename；BLK-001/BLK-002 保持 open 不修。每张卡写报告、任务卡、current.json、NEXT-SESSION.md 后停止。研究区只读，不改研究区、不写盘解包、不运行游戏/编辑器。"
+  "owner_instruction": "只读逆向已收口基础上，达成可验证的复刻就绪：.mod/.anm/.tga 各 1 个已冻结样本只读解析导出到临时目录并用独立工具验证；p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给最终定性；BLK-001/BLK-002 保持 open 不修。每张卡写报告、任务卡、current.json、NEXT-SESSION.md 后停止，不自动进入批量提取或运行游戏。研究区只读，不改研究区、不写盘解包、不运行游戏/编辑器。"
 }

@@ -22043,3 +22043,33 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 - **门禁**：`PREFLIGHT: ready`（问题 0）；`log_scan` → `RESULT: 0`（hard 0 / new errors 0 / new warnings 0）；`audit_tooling` → `RESULT: clean`；`audit_data.py` 的 `skill doc : matches FIXED_PAYLOAD_17`，但该地图数据门禁 exit 1：`inputs 10/11 match`、`outputs 115/115 hashes match`，1 个研究区固定输入哈希与 ledger 不符。该检查与本次仅改文档的只读逆向范围无关，未修、未改研究区/地图数据，不把它记为已通过。
 - **产物**：报告 `Docs/recon/reverse-678-682-summary.md`；任务卡 `Docs/tasks/LXJ-682-recon-summary-boundary.md`；只读核对脚本 `Saved/scratch/lxj682_consolidate.py`（不入库）；原始四卡报告/脚本/元数据保持原样。
 - **下一步**：owner 授权范围 LXJ-678–682 全部完成且 goal 完成；不进入批量提取，不新增卡；若未来 owner 授权扩展，需另行建卡。本卡完成即停止。
+
+## 727. LXJ-683 完成：可验证的复刻就绪 · .mod 冻结样本只读导出与独立 trimesh 验证（MOD_VERIFY: PASS；BLK-001/002 open）
+
+- **目标**：可验证的复刻就绪（只读）。从 `.mod` / `.anm` / `.tga` 各选 1 个已冻结样本，写出只读解析器导出到临时目录，验证导出物能被独立工具打开且尺寸/帧数/哈希与报告一致；对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录与 CHX 88 条声明不一致各给最终定性；`BLK-001`/`BLK-002` 保持 open 不修；每张卡写报告、任务卡、`current.json`、`NEXT-SESSION.md` 后停止，不自动进入批量提取或运行游戏。本块完成目标第 1 条中的 `.mod` 部分。
+- **打卡范围**：`LXJ-683`（`.mod` 冻结样本 `Character.pak#6628:w_face01.mod`，7,220 B，载荷 SHA-256 `a8d7d180790500180b20833917ffe91ebbe30008a6899e30edf79ad184c2eead`，冻结出处 `Docs/recon/mod-format-validation.md:34`）。
+- **做了什么**：
+  - 新增 `Docs/recon/replica-ready-683-mod-export.md`：样本来源、只读解析器（`Saved/AgentScratch/lxj683_export_mod.py`，只复用 `Saved/scratch/payload_format_sampling.py` 的 PAK/台账读取 helper，不 import 研究区解析器）、导出物（OBJ / MTL / manifest）字节数与 SHA-256、计数、canonical 哈希、包围盒、trimesh 独立验证命令与期望、实际输出、覆盖与盲区；报告内含机器可读的 `LXJ683-EXPECTED` 期望块。
+  - 新增任务卡 `Docs/tasks/LXJ-683-mod-sample-export.md`（状态 `done`）。
+  - 工作提交 `aa4e0172`（仅报告 + 任务卡；`Saved/AgentScratch` 脚本、导出临时目录与 trimesh wheel 不入库）。
+- **导出物（临时目录 `C:\Users\tk\AppData\Local\Temp\lxg-replica-ready\lxg683\`）**：
+
+| 文件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `w_face01.mod.obj` | 19,678 | `0f117e98411e65139033d8f3ff2c75b97207d01e650ad0f0d24fbddbbd5b48c5` |
+| `w_face01.mod.mtl` | 119 | `2d3004b96517a67d24c1bdc9f408386956524c46a8186a61734a07d5e9847aea` |
+| `w_face01.mod.manifest.json` | 3,417 | `c728a7144897663cefdf2f07681c5597f30701220db539a5b00b8024d6d9036e` |
+
+  - 计数：127 顶点 / 202 面（2 面组 16+186）/ 127 UV / 127 法线；MOD 头 `(version=2, object_num=1, material_num=1, max_mesh=1)`；mesh `start=1488, end=7220`，对象声明 5,732 B = 实走 5,732 B；`tail_kind=vertex_normals`；材质 `w_face01` → `w_face01.tif`（贴图未导出）。`ORIGINAL_PAYLOAD_FILES_WRITTEN: 0`（原载荷只读入内存，不写盘）。
+  - canonical 哈希：vertices `c674a681ea7f01a20831031e48b18a7f4b5af8431c60c74f2ec3daefc8e651c0`；uvs `85f27bbcb3029d8298c78f2ce1e023080149647d75a7fbec920d4b237478bb29`；normals `0639864cfc2bbd49b189242b0cb183635d8b229c6ba99aab2ab6ab8deb62b7bc`；faces `55a30ffe457bef7b66d84389ba313ea9f1a03c185c9d2f65ab83eda04f088c4b`。
+- **怎么验证的**：
+  - `& $py Saved\AgentScratch\lxj683_verify_mod.py`（`$py = C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`）→ 独立 wheel `trimesh 5.2.6`（装在 `%TEMP%\lxg-verify\site`，未进仓库/系统）打开 OBJ 成功，输出 `MOD_VERIFY: counts vertices=127 faces=202 uvs=127 normals=127 groups=2 (obj_lines)`、`sha256 obj_match=True mtl_match=True manifest_match=True`、`hashes_match vertices=True uvs=True normals=True faces=True bounds_match=True`、`MOD_VERIFY: PASS`（exit 0）。验证器只从报告期望块取期望值，不 import 导出器，独立重算文件 SHA-256、trimesh 读取计数/包围盒、重算四类 canonical 哈希、统计 OBJ 的 `v/vt/vn/f/g` 行数、检查 `mtllib`/`newmtl material_0`/`map_Kd w_face01.tif`/面索引范围。
+  - 复现：重跑 `lxj683_export_mod.py` 后三导出物字节数/SHA-256 与上表一致，再跑验证器仍 `PASS`。
+  - 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+- **判定（本卡范围）**：H1 样本冻结一致 = `verified`；H2 导出可重现且计数/哈希自洽 = `verified`；H3 独立工具 trimesh 核对一致 = `verified`。**仅覆盖本 `.mod` 样本的导出文本与几何数据**；不证明未导出字段（`NODE_TM` 变换、`v3Dir`、`ext_values`、`original_vertex=123` 语义、`mtl_index=0xFFFFFFFF` 含义）、不验证贴图/渲染/游戏内坐标轴与法线归一化、不代表其余 mesh 或其他格式。
+- **边界**：未进入批量提取、未运行游戏、未启动编辑器、未改研究区 `C:\Users\tk\Desktop\moxiang-study`、未改 `Docs/blockers.md`；`BLK-001`/`BLK-002` 保持 open 未修。`Saved/AgentScratch` 脚本、临时导出目录与 trimesh wheel 不入库，重建需重跑命令（trimesh 安装命令见报告第 3 节）。
+- **下一步（按序候选，不自动执行）**：
+  1. `research_recon:tga_sample_export` —— LXJ-684：选 1 个已冻结 `.tga` 样本，只读解析并导出临时目录（PNG/元数据），用独立工具（Pillow）打开并核对尺寸/哈希与报告一致。
+  2. `research_recon:anm_sample_export` —— LXJ-685：选 1 个已冻结 `.anm` 样本，只读解析并导出临时目录（帧/关键帧元数据），用独立工具打开并核对帧数/哈希与报告一致。
+  3. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总。
+- **停止条件**：本卡交接完成后停止；不自动进入 `.tga`/`.anm`/批量提取/运行游戏。
