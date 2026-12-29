@@ -20810,3 +20810,44 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 盲区：`ItemMixList.bin` 无消费方源码/文档（5139 文件 / 628,370,016 B 扫描 0 命中）；列语义/单位/运行期机制全部 `not_interpreted`；`EntryId` 只是源行序号（col0 非单调）；未接任何玩法/制造/背包/掉落/经济/UI 系统；未重烤 Shipping、未跑 PIE（无视觉改动）。
 - 下一步（候选）：`FlagNpcInfo.bin`（`#GTDAY_FLG`/`#SGDAY_FLG` 区块）、`TitanBreakList.bin`（1 行 `100`，带尾 CRLF）、`ModList_M.bin`/`_W.bin`（857 行 855 `.mod` 条目）等已解码表逐张开卡；`Suryundata.bin` blocked（`unknown_aes_key_version_15042016`）；玩法接入需另开卡并先立证据。
+
+## 687. LXJ-645 完成：FlagNpcInfo.bin → DT_FlagNpcInfo（2 行 × 10 列；测试 101/101）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-644 done，38 张）与 `Docs/tasks/LXJ-645-flag-npc-info.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 `client/Resource/FlagNpcInfo.bin` 冻结为 `Assets/Data/FlagNpcInfo.csv` + `Assets/Data/flag_npc_info_schema.json`，导入官方 `UDataTable` `/Game/Data/DT_FlagNpcInfo`（`FLXJFlagNpcInfoRow : FTableRowBase`，2 行），并提供只读 C++ `LXJFlagNpcInfos::All()` / `FindByKey(const FString&)`。不改玩法数值、HUD、关卡。
+
+## 做到哪（第三十九张权威表）
+
+- 源（measured，`Saved/AgentScratch/lxj645_probe.txt`）：`client/Resource/FlagNpcInfo.bin`，CMHFile version base `20040308`，simple 解码，源 80 B（sha256 `a3fdb4dbeca6fcbe63668fa6af3d0bd1cc89cb456071f2f3fbae26738454ce7c`）→ 解码 66 B（sha256 `9d0cf1ecaa73b7026fdd23c53dcac725c6ada2b8b4d6d4bac6eac6a6c74dcdc1`），严格 UTF-8 重编码相等，17 行 CRLF × 16、无尾换行、无表头/注释。
+- 结构：2 个 `#` 区块，每区块后 7 个单整数行，区块间 1 个空行：`#GTDAY_FLG` → `(3,1,1,1,2,0,0)`；`#SGDAY_FLG` → `(3,1,1,2,2,2,3)`。
+- CSV 10 列 `Name,Key,Value1,Value2,Value3,Value4,Value5,Value6,Value7`；行名 = 区块名去 `#`（Key 同值）；2 锚点行全字段入 schema `anchor_rows`。列语义、消费方全部 `not_interpreted`（交叉引用扫描 client + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B：FlagNpcInfo/FlagNpc/flagnpc/GTDAY_FLG/SGDAY_FLG/GTDAY/SGDAY/DAY_FLG 均 0 命中）。
+- 工具：`Tools/authoritative_tables.py` 新增 `FLAG_NPC_INFO_*` 常量、`load_flag_npc_info()`、`render_flag_npc_info_csv/schema`，接入 `render_manifest` / `build_outputs` / `status_line` / `check_outputs` / `import_flag_npc_info_table` / `main`。
+- 冻结产物：`Assets/Data/FlagNpcInfo.csv`（126 B，sha256 `d27a6aa696db1cb3d1875aefcff7fb2e77779c1274fb2ab678c5395befac74ab`）、`Assets/Data/flag_npc_info_schema.json`（4711 B，sha256 `1fa4e50966e254f379e813425747d186e3ddef2b1cbc1e0f9caf3bdf41f40e18`）、`Assets/Data/authoritative_manifest.json`（73627 B，sha256 `d81808b465ee2464b1c7c9252bbd20f98b01e18df916b55d77c673cb13b30219`，含 `flag_npc_info` 段）。
+- 官方资产：`/Game/Data/DT_FlagNpcInfo`（官方 `UDataTable`，2 行，`Content/Data/DT_FlagNpcInfo.uasset` 2912 B sha256 `9f353505e34734a4fbf2b60e543f434404a672730723932cdf2b0940e7531733`，不入 git）。
+- C++：`Source/LingXuJie/LXJFlagNpcInfoTable.h`（`FLXJFlagNpcInfoRow`：`FString Key` + `int32 Value1..Value7`）、`LXJFlagNpcInfo.h/.cpp`（弱缓存懒加载，缺表报一次错误返回空；`All()` 按源区块顺序；`FindByKey` 用 `ESearchCase::CaseSensitive`）、`Source/LingXuJie/Private/Tests/LXJFlagNpcInfoTests.cpp`（`LingXuJie.FlagNpcInfo.Table` / `.Reader`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 更新为已接入三十九张 + 复现命令 + 表行 + 覆盖/盲区增量；新建 `Docs/reports/LXJ-645-flag-npc-info.md`。
+
+## 怎么验证的（全部一次通过）
+
+1. `py Tools/authoritative_tables.py --check` → `FlagNpcInfo : 2 rows, Key GTDAY_FLG/SGDAY_FLG, Value1..7 GTDAY_FLG=3,1,1,1,2,0,0;SGDAY_FLG=3,1,1,2,2,2,3`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... item_mix_list_rows=65312 flag_npc_info_rows=2`（exit 0）。
+2. `py Tools/editor_restart.py --action close --reason "LXJ-645 class layout: new FLXJFlagNpcInfoRow USTRUCT for DT_FlagNpcInfo"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（exit 0）→ `powershell Tools\EditorGuard.ps1 -Action restart`（MCP listening 08:31:11）→ `Tools\SetupLayout.ps1`（layout applied）。
+3. `bash Tools/uepy.sh Tools/authoritative_tables.py` → 39 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_FlagNpcInfo rows=2`，日志 `Saved/AgentScratch/lxj645_import.log`）。
+4. `bash Tools/run_tests.sh` → `completed=101 failed=0` / `ALL TESTS PASSED`（含 `LingXuJie.FlagNpcInfo.Table` 与 `.Reader` 两条 Success，日志 `Saved/AgentScratch/lxj645_tests.log`）。
+5. `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+6. 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`、`outputs : 115/115 hashes match`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+7. 工作提交 `8e3b6aaf`（本地）。
+
+## 偏差与盲区
+
+- 偏差：无（工具 `--check`、39/39 导入、101/101 测试、log_scan 均一次通过）。
+- 盲区：
+  - 没有找到读取 `FlagNpcInfo.bin` 的消费方（5139 文件 / 628370016 B 扫描 0 命中）；`GTDAY_FLG`/`SGDAY_FLG` 与 `Value1..Value7` 的运行时语义、单位、位掩码全部未证；未接玩法/NPC/日程/UI。
+  - 未重烤 Shipping、未跑 PIE（本卡无视觉改动）。
+  - 编辑器重启：本次 close（08:30）为该 60 分钟窗口第 3 次，限流已用满；下一次 close 需等 08:18 的记录滚出窗口。
+
+## 下一步
+
+- 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）、`ModList_M.bin` / `ModList_W.bin`（857 行、855 个 .mod 条目）等）。
+- 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
