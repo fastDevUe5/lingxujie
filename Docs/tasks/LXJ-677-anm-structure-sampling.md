@@ -1,7 +1,7 @@
 # 任务卡：LXJ-677（.anm 结构只读采样）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`in_progress`
+> 状态：`done`
 > scope：`research_recon`；基线提交：`28e8eb1e`。
 > **本卡是合同**：只做 `.anm` 只读结构采样；不提取、不写盘解包、不运行游戏；**不碰 BLK-001/002**（不改结论、不写 `blockers.md`）。
 
@@ -97,4 +97,7 @@ py Saved\scratch\lxj677_verify.py
 
 ## 结果（≤5 行）
 
-- 待完成。
+- 提交：工作提交 `e8a3cbf6`（报告）；验收：`py Saved\scratch\lxj677_verify.py` exit 0，`H1/H2/H3_VERDICT: verified`、`SAMPLES: 5`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- H1：5/5 文件、576 块、marker_bad=0、size_mismatch=0、trailing=0；H2：5/5 头部常量、318,255 帧记录、out_of_range=0（fog_test2 0 条）；H3：1,207 CHX、22,020 token、3,722 distinct、3,674 resolved、48 missing，样本引用状态 5/5。
+- 偏差与风险：仅静态结构层，未证明运行时播放/时长/骨骼语义；未碰 BLK-001/002，未写盘解包，未进入提取。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 721 节 / `Docs/recon/anm-structure-sampling.md`。
