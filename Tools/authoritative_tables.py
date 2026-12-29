@@ -2713,6 +2713,205 @@ TITAN_MIX_FIELDS = (
      "candidate material quantity, NOT interpreted"),
 )
 
+ITEM_MIX_SOURCE = "Resource/ItemMixList.bin"
+ITEM_MIX_ROWS = 65312
+ITEM_MIX_SOURCE_LINES = 65312
+ITEM_MIX_SOURCE_COLUMNS = 28
+ITEM_MIX_EMITTED_SOURCE_COLUMNS = 28
+ITEM_MIX_ENCODING = "cp949"
+ITEM_MIX_VERSION_BASE = 20230131
+ITEM_MIX_TABLE_NAME = "DT_ItemMixList"
+ITEM_MIX_TABLE_PATH = "%s/%s" % (TABLE_DIR, ITEM_MIX_TABLE_NAME)
+ITEM_MIX_CSV = os.path.join(DATA_DIR, "ItemMixList.csv")
+ITEM_MIX_SCHEMA_PATH = os.path.join(DATA_DIR, "item_mix_list_schema.json")
+ITEM_MIX_CSV_COLUMNS = (
+    "Name", "EntryId",
+    "BaseItemId", "Flag1", "BaseItemName", "BaseCount",
+    "ResultItemId", "ResultItemName", "ResultCount",
+    "Value7", "Value8", "MaterialCount",
+    "Material1Id", "Material1Name", "Material1Qty",
+    "Material2Id", "Material2Name", "Material2Qty",
+    "Material3Id", "Material3Name", "Material3Qty",
+    "Material4Id", "Material4Name", "Material4Qty",
+    "Material5Id", "Material5Name", "Material5Qty",
+    "Material6Id", "Material6Name", "Material6Qty",
+)
+ITEM_MIX_SLOT_SOURCE_COLUMNS = ((10, 11, 12), (13, 14, 15), (16, 17, 18),
+                                (19, 20, 21), (22, 23, 24), (25, 26, 27))
+ITEM_MIX_DISTINCT_BASE_IDS = 13752
+ITEM_MIX_DISTINCT_BASE_NAMES = 13744
+ITEM_MIX_DISTINCT_RESULT_IDS = 13455
+ITEM_MIX_DISTINCT_RESULT_NAMES = 13451
+ITEM_MIX_BASE_ID_MIN = 8000
+ITEM_MIX_BASE_ID_MAX = 64358
+ITEM_MIX_RESULT_ID_MIN = 8001
+ITEM_MIX_RESULT_ID_MAX = 64359
+ITEM_MIX_FLAG1_HISTOGRAM = ((0, 1127), (1, 64185))
+ITEM_MIX_BASE_COUNT_HISTOGRAM = (
+    (1, 1080), (2, 954), (3, 2640), (4, 12544), (5, 14440), (6, 24120), (7, 7504),
+    (8, 224), (9, 45), (10, 1310), (11, 11), (12, 84), (13, 338), (18, 18),
+)
+ITEM_MIX_RESULT_COUNT_HISTOGRAM = ((1, 53406), (2, 11906))
+ITEM_MIX_VALUE7_DISTINCT = 624
+ITEM_MIX_VALUE7_MIN = 0
+ITEM_MIX_VALUE7_MAX = 450000000
+ITEM_MIX_VALUE8_HISTOGRAM = ((5000, 23856), (6000, 50), (7000, 340), (8000, 260),
+                             (9000, 20), (10000, 40786))
+ITEM_MIX_MATERIAL_COUNT_HISTOGRAM = ((0, 904), (1, 51860), (2, 12227), (3, 268),
+                                     (4, 36), (6, 17))
+ITEM_MIX_SLOT_NONEMPTY = (64408, 12548, 321, 53, 17, 17)
+ITEM_MIX_SLOT_DISTINCT_IDS = (11693, 80, 31, 17, 8, 5)
+ITEM_MIX_SLOT_DISTINCT_NAMES = (11692, 80, 31, 17, 8, 5)
+ITEM_MIX_SLOT_DISTINCT_QTYS = (38, 31, 29, 15, 9, 9)
+ITEM_MIX_MATERIAL_IDS_DISTINCT = 11760
+ITEM_MIX_ITEM_HITS = {
+    "base_item_ids": (13752, 13752),
+    "result_item_ids": (13455, 13455),
+    "material_1_ids": (11693, 11693),
+    "material_2_ids": (80, 80),
+    "material_3_ids": (31, 31),
+    "material_4_ids": (17, 17),
+    "material_5_ids": (8, 8),
+    "material_6_ids": (5, 5),
+}
+ITEM_MIX_XREF_TERMS = ("ItemMixList", "ItemMix", "itemmix", "ITEMMIX")
+ITEM_MIX_XREF_FILES = 5139
+ITEM_MIX_XREF_BYTES = 628370016
+ITEM_MIX_XREF_HITS = 0
+ITEM_MIX_ANCHORS = {
+    1: (1, 11000, 1, "목검", 4, 11001, "목검+1", 1, 227, 10000, 2,
+        11000, "목검", 1, 50200, "강철", 1, 0, "", 0, 0, "", 0, 0, "", 0, 0, "", 0),
+    11884: (11884, 51500, 0, "원석", 2, 51501, "원석+1", 1, 200000, 10000, 1,
+            51500, "원석", 1, 0, "", 0, 0, "", 0, 0, "", 0, 0, "", 0, 0, "", 0),
+    63430: (63430, 8211, 0, "붉은호박", 2, 51120, "검은호박(1시간)", 1, 500000, 10000, 4,
+            8212, "파란호박", 1, 8213, "노란호박", 1, 50404, "소금", 8, 50402, "차", 1,
+            0, "", 0, 0, "", 0),
+    63466: (63466, 51165, 0, "길(吉)", 4, 51174, "은^s원숭이", 1, 88888, 10000, 6,
+            51166, "상(祥)", 1, 51167, "여(如)", 1, 51168, "의(意)", 1, 51169, "하(賀)", 1,
+            51170, "신(新)", 1, 51171, "년(年)", 1),
+    65312: (65312, 54031, 1, "백호환^s주문서", 1, 33400, "백호환", 1, 1, 10000, 6,
+            50105, "백호피", 10, 54006, "주술사의기록^s태", 25, 54002, "주술사의기록^s곤", 20,
+            54016, "기록의조각^s진", 17, 54013, "기록의조각^s손", 14, 54014, "기록의조각^s태", 16),
+}
+ITEM_MIX_CANDIDATE_NOTES = (
+    ("BaseItemId / BaseItemName / BaseCount", "candidate base item id, Korean name and quantity; "
+     "13752 distinct ids (13752/13752 exist in ItemList) and 13744 distinct names; the meaning "
+     "of the base/result columns is NOT proven; NOT interpreted"),
+    ("Flag1", "candidate 0/1 flag {0:1127, 1:64185}; its meaning is not stated in the source; "
+     "NOT interpreted"),
+    ("ResultItemId / ResultItemName / ResultCount", "candidate result item id, Korean name and "
+     "quantity; 13455 distinct ids (13455/13455 exist in ItemList), ResultCount has 2 values "
+     "{1:53406, 2:11906}; NOT interpreted"),
+    ("Value7 / Value8", "candidate numeric columns: Value7 has 624 values 0..450000000 and "
+     "Value8 has 6 values 5000..10000; nothing in the source names them; NOT interpreted"),
+    ("MaterialCount / Material1Id..Material6Qty", "candidate material slots: MaterialCount "
+     "equals the number of non-empty (id, name, qty) triples on all 65312 rows; slots 1..6 are "
+     "filled on 64408/12548/321/53/17/17 rows; an empty triple is normalized to 0/''/0; NOT "
+     "interpreted"),
+)
+ITEM_MIX_NOT_INTERPRETED = (
+    "the runtime meaning of BaseItemId / Flag1 / BaseItemName / BaseCount / ResultItemId / "
+    "ResultItemName / ResultCount / Value7 / Value8 / MaterialCount / Material1Id..Material6Qty "
+    "is not stated in the source; only the literal tokens and the measured relations are "
+    "recorded",
+    "no decompiled consumer reads ItemMixList.bin (text scan of client + .scratch/lunaref_utf8: "
+    "5139 files, 628370016 B, contents <= 8 MiB, terms ItemMixList / ItemMix / itemmix / "
+    "ITEMMIX = 0 hits); no UI text for this table was found; the table is not consumed by "
+    "gameplay",
+    "the file has no unique key; EntryId is the source row ordinal (1..65312), not a business "
+    "key (BaseItemId is non-monotonic with 679 decreases)",
+    "an empty material triple (id, name, qty all empty) is normalized to 0, '', 0; an empty "
+    "integer cell is normalized to 0 and an empty name to ''",
+)
+ITEM_MIX_FIELDS = (
+    ("Name", "CSV key (decimal EntryId; not a source column)", "derived",
+     "string form of EntryId, 1..65312, unique; every row name equals its EntryId"),
+    ("EntryId", "1-based source line ordinal (row name)", "measured",
+     "decimal 1..65312 contiguous; the source has no key column and EntryId is the row ordinal "
+     "and not a business key"),
+    ("BaseItemId", "column 0", "measured",
+     "13752 distinct ids 8000..64358, non-monotonic (679 decreases); 13752/13752 distinct ids "
+     "exist in ItemList.bin; candidate reference, NOT interpreted"),
+    ("Flag1", "column 1", "measured",
+     "2 values {0:1127, 1:64185}; candidate flag, NOT interpreted"),
+    ("BaseItemName", "column 2", "measured",
+     "Korean name in CP949, 13744 distinct values; every BaseItemId maps to one name; "
+     "candidate name, NOT interpreted"),
+    ("BaseCount", "column 3", "measured",
+     "14 values 1..18 {1:1080, 2:954, 3:2640, 4:12544, 5:14440, 6:24120, 7:7504, 8:224, "
+     "9:45, 10:1310, 11:11, 12:84, 13:338, 18:18}; candidate quantity, NOT interpreted"),
+    ("ResultItemId", "column 4", "measured",
+     "13455 distinct ids 8001..64359; 13455/13455 distinct ids exist in ItemList.bin; candidate "
+     "result, NOT interpreted"),
+    ("ResultItemName", "column 5", "measured",
+     "Korean name in CP949, 13451 distinct values; every ResultItemId maps to one name; "
+     "candidate name, NOT interpreted"),
+    ("ResultCount", "column 6", "measured",
+     "2 values {1:53406, 2:11906}; candidate quantity, NOT interpreted"),
+    ("Value7", "column 7", "measured",
+     "624 distinct values 0..450000000 (0 on 991 rows); candidate integer, NOT interpreted"),
+    ("Value8", "column 8", "measured",
+     "6 values {5000:23856, 6000:50, 7000:340, 8000:260, 9000:20, 10000:40786}; candidate "
+     "integer, NOT interpreted"),
+    ("MaterialCount", "column 9", "measured",
+     "6 values {0:904, 1:51860, 2:12227, 3:268, 4:36, 6:17}; equals the number of non-empty "
+     "material triples on all 65312 rows; candidate count, NOT interpreted"),
+    ("Material1Id", "column 10", "measured",
+     "non-empty on 64408 rows (11693 distinct ids); 11693/11693 distinct ids exist in "
+     "ItemList.bin; candidate material id, NOT interpreted"),
+    ("Material1Name", "column 11", "measured",
+     "Korean name in CP949, 11692 distinct values; every id maps to one name; empty on 904 "
+     "rows, normalized to ''; candidate name, NOT interpreted"),
+    ("Material1Qty", "column 12", "measured",
+     "non-empty on 64408 rows; 38 distinct values 1..500; empty on 904 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+    ("Material2Id", "column 13", "measured",
+     "non-empty on 12548 rows (80 distinct ids); 80/80 distinct ids exist in ItemList.bin; "
+     "candidate, NOT interpreted"),
+    ("Material2Name", "column 14", "measured",
+     "Korean name in CP949, 80 distinct values; every id maps to one name; empty on 52764 "
+     "rows, normalized to ''; candidate name, NOT interpreted"),
+    ("Material2Qty", "column 15", "measured",
+     "non-empty on 12548 rows; 31 distinct values 1..600; empty on 52764 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+    ("Material3Id", "column 16", "measured",
+     "non-empty on 321 rows (31 distinct ids); 31/31 distinct ids exist in ItemList.bin; "
+     "candidate, NOT interpreted"),
+    ("Material3Name", "column 17", "measured",
+     "Korean name in CP949, 31 distinct values; every id maps to one name; empty on 64991 "
+     "rows, normalized to ''; candidate name, NOT interpreted"),
+    ("Material3Qty", "column 18", "measured",
+     "non-empty on 321 rows; 29 distinct values 1..480; empty on 64991 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+    ("Material4Id", "column 19", "measured",
+     "non-empty on 53 rows (17 distinct ids); 17/17 distinct ids exist in ItemList.bin; "
+     "candidate, NOT interpreted"),
+    ("Material4Name", "column 20", "measured",
+     "Korean name in CP949, 17 distinct values; every id maps to one name; empty on 65259 "
+     "rows, normalized to ''; candidate name, NOT interpreted"),
+    ("Material4Qty", "column 21", "measured",
+     "non-empty on 53 rows; 15 distinct values 1..64; empty on 65259 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+    ("Material5Id", "column 22", "measured",
+     "non-empty on 17 rows (8 distinct ids); 8/8 distinct ids exist in ItemList.bin; candidate, "
+     "NOT interpreted"),
+    ("Material5Name", "column 23", "measured",
+     "Korean name in CP949, 8 distinct values; every id maps to one name; empty on 65295 rows, "
+     "normalized to ''; candidate name, NOT interpreted"),
+    ("Material5Qty", "column 24", "measured",
+     "non-empty on 17 rows; 9 distinct values 1..16; empty on 65295 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+    ("Material6Id", "column 25", "measured",
+     "non-empty on 17 rows (5 distinct ids); 5/5 distinct ids exist in ItemList.bin; candidate, "
+     "NOT interpreted"),
+    ("Material6Name", "column 26", "measured",
+     "Korean name in CP949, 5 distinct values; every id maps to one name; empty on 65295 rows, "
+     "normalized to ''; candidate name, NOT interpreted"),
+    ("Material6Qty", "column 27", "measured",
+     "non-empty on 17 rows; 9 distinct values 1..20; empty on 65295 rows, normalized to 0; "
+     "candidate material quantity, NOT interpreted"),
+)
+
 class TableError(ValueError):
     pass
 
@@ -8398,6 +8597,294 @@ def load_titan_mix_list(items):
     return rows, provenance, stats
 
 
+def load_item_mix_list(items):
+    """Decode Resource/ItemMixList.bin into 65312 rows x 30 CSV columns (LXJ-644)."""
+    path = os.path.join(STUDY, "client", ITEM_MIX_SOURCE.replace("/", os.sep))
+    with open(path, "rb") as handle:
+        data = handle.read()
+    record = decode_record(data, path)
+    if record["status"] != "decoded":
+        raise TableError("%s is blocked: %s" % (ITEM_MIX_SOURCE, record["reason"]))
+    if record.get("version_base") != ITEM_MIX_VERSION_BASE:
+        raise TableError("%s: version base %r != %r"
+                         % (ITEM_MIX_SOURCE, record.get("version_base"),
+                            ITEM_MIX_VERSION_BASE))
+    payload = record["decoded"]
+    try:
+        text = payload.decode(ITEM_MIX_ENCODING)
+    except UnicodeDecodeError as exc:
+        raise TableError("%s: not strict %s: %s"
+                         % (ITEM_MIX_SOURCE, ITEM_MIX_ENCODING, exc))
+    if text.encode(ITEM_MIX_ENCODING) != payload:
+        raise TableError("%s: CP949 re-encode is not byte-identical" % ITEM_MIX_SOURCE)
+    if text.endswith("\n") or text.endswith("\r"):
+        raise TableError("%s: unexpected trailing newline" % ITEM_MIX_SOURCE)
+    if text.count("\r\n") != ITEM_MIX_SOURCE_LINES - 1 or \
+            text.count("\n") != ITEM_MIX_SOURCE_LINES - 1 or \
+            text.count("\r") != ITEM_MIX_SOURCE_LINES - 1:
+        raise TableError("%s: expected CRLF line endings only" % ITEM_MIX_SOURCE)
+    lines = text.split("\r\n")
+    if len(lines) != ITEM_MIX_SOURCE_LINES:
+        raise TableError("%s: %d lines != %d"
+                         % (ITEM_MIX_SOURCE, len(lines), ITEM_MIX_SOURCE_LINES))
+
+    def require_int(cell, column, number):
+        if cell.startswith("-") or not _is_plain_integer_literal(cell) or \
+                str(int(cell)) != cell:
+            raise TableError("%s: line %d column %d %r is not a canonical non-negative integer"
+                             % (ITEM_MIX_SOURCE, number, column, cell))
+        return int(cell)
+
+    rows = []
+    source_rows = []
+    for index, line in enumerate(lines):
+        number = index + 1
+        parts = line.split("\t")
+        if len(parts) != ITEM_MIX_SOURCE_COLUMNS:
+            raise TableError("%s: line %d has %d tab tokens != %d"
+                             % (ITEM_MIX_SOURCE, number, len(parts),
+                                ITEM_MIX_SOURCE_COLUMNS))
+        base_id = require_int(parts[0], 0, number)
+        flag1 = require_int(parts[1], 1, number)
+        base_name = parts[2]
+        if base_name == "":
+            raise TableError("%s: line %d column 2 BaseItemName is empty"
+                             % (ITEM_MIX_SOURCE, number))
+        base_count = require_int(parts[3], 3, number)
+        result_id = require_int(parts[4], 4, number)
+        result_name = parts[5]
+        if result_name == "":
+            raise TableError("%s: line %d column 5 ResultItemName is empty"
+                             % (ITEM_MIX_SOURCE, number))
+        result_count = require_int(parts[6], 6, number)
+        value7 = require_int(parts[7], 7, number)
+        value8 = require_int(parts[8], 8, number)
+        material_count = require_int(parts[9], 9, number)
+        slots = []
+        non_empty_slots = 0
+        for slot_index, (id_col, name_col, qty_col) in enumerate(
+                ITEM_MIX_SLOT_SOURCE_COLUMNS):
+            cells = (parts[id_col], parts[name_col], parts[qty_col])
+            if all(cell == "" for cell in cells):
+                slots.extend((0, "", 0))
+                continue
+            if any(cell == "" for cell in cells):
+                raise TableError("%s: line %d material slot %d is partially empty: %r"
+                                 % (ITEM_MIX_SOURCE, number, slot_index + 1, cells))
+            slots.extend((require_int(parts[id_col], id_col, number), parts[name_col],
+                          require_int(parts[qty_col], qty_col, number)))
+            non_empty_slots += 1
+        if non_empty_slots != material_count:
+            raise TableError("%s: line %d MaterialCount %d != non-empty slots %d"
+                             % (ITEM_MIX_SOURCE, number, material_count,
+                                non_empty_slots))
+        rows.append((number, base_id, flag1, base_name, base_count, result_id,
+                     result_name, result_count, value7, value8, material_count) +
+                    tuple(slots))
+        source_rows.append(tuple(parts))
+
+    def histogram(values):
+        counts = {}
+        for value in values:
+            counts[value] = counts.get(value, 0) + 1
+        return tuple(sorted(counts.items()))
+
+    base_ids = [row[1] for row in rows]
+    flag1s = [row[2] for row in rows]
+    base_names = [row[3] for row in rows]
+    base_counts = [row[4] for row in rows]
+    result_ids = [row[5] for row in rows]
+    result_names = [row[6] for row in rows]
+    result_counts = [row[7] for row in rows]
+    value7s = [row[8] for row in rows]
+    value8s = [row[9] for row in rows]
+    material_counts = [row[10] for row in rows]
+
+    if len(set(base_ids)) != ITEM_MIX_DISTINCT_BASE_IDS:
+        raise TableError("%s: %d distinct BaseItemId != %d"
+                         % (ITEM_MIX_SOURCE, len(set(base_ids)),
+                            ITEM_MIX_DISTINCT_BASE_IDS))
+    if len(set(base_names)) != ITEM_MIX_DISTINCT_BASE_NAMES:
+        raise TableError("%s: %d distinct BaseItemName != %d"
+                         % (ITEM_MIX_SOURCE, len(set(base_names)),
+                            ITEM_MIX_DISTINCT_BASE_NAMES))
+    if len(set(result_ids)) != ITEM_MIX_DISTINCT_RESULT_IDS:
+        raise TableError("%s: %d distinct ResultItemId != %d"
+                         % (ITEM_MIX_SOURCE, len(set(result_ids)),
+                            ITEM_MIX_DISTINCT_RESULT_IDS))
+    if len(set(result_names)) != ITEM_MIX_DISTINCT_RESULT_NAMES:
+        raise TableError("%s: %d distinct ResultItemName != %d"
+                         % (ITEM_MIX_SOURCE, len(set(result_names)),
+                            ITEM_MIX_DISTINCT_RESULT_NAMES))
+    if min(base_ids) != ITEM_MIX_BASE_ID_MIN or max(base_ids) != ITEM_MIX_BASE_ID_MAX:
+        raise TableError("%s: BaseItemId range %d..%d != %d..%d"
+                         % (ITEM_MIX_SOURCE, min(base_ids), max(base_ids),
+                            ITEM_MIX_BASE_ID_MIN, ITEM_MIX_BASE_ID_MAX))
+    if min(result_ids) != ITEM_MIX_RESULT_ID_MIN or \
+            max(result_ids) != ITEM_MIX_RESULT_ID_MAX:
+        raise TableError("%s: ResultItemId range %d..%d != %d..%d"
+                         % (ITEM_MIX_SOURCE, min(result_ids), max(result_ids),
+                            ITEM_MIX_RESULT_ID_MIN, ITEM_MIX_RESULT_ID_MAX))
+    if histogram(flag1s) != ITEM_MIX_FLAG1_HISTOGRAM:
+        raise TableError("%s: Flag1 histogram %r != %r"
+                         % (ITEM_MIX_SOURCE, histogram(flag1s),
+                            ITEM_MIX_FLAG1_HISTOGRAM))
+    if histogram(base_counts) != ITEM_MIX_BASE_COUNT_HISTOGRAM:
+        raise TableError("%s: BaseCount histogram %r != %r"
+                         % (ITEM_MIX_SOURCE, histogram(base_counts),
+                            ITEM_MIX_BASE_COUNT_HISTOGRAM))
+    if histogram(result_counts) != ITEM_MIX_RESULT_COUNT_HISTOGRAM:
+        raise TableError("%s: ResultCount histogram %r != %r"
+                         % (ITEM_MIX_SOURCE, histogram(result_counts),
+                            ITEM_MIX_RESULT_COUNT_HISTOGRAM))
+    if len(set(value7s)) != ITEM_MIX_VALUE7_DISTINCT or \
+            min(value7s) != ITEM_MIX_VALUE7_MIN or \
+            max(value7s) != ITEM_MIX_VALUE7_MAX:
+        raise TableError("%s: Value7 distinct/range %d/%d..%d != %d/%d..%d"
+                         % (ITEM_MIX_SOURCE, len(set(value7s)), min(value7s),
+                            max(value7s), ITEM_MIX_VALUE7_DISTINCT,
+                            ITEM_MIX_VALUE7_MIN, ITEM_MIX_VALUE7_MAX))
+    if histogram(value8s) != ITEM_MIX_VALUE8_HISTOGRAM:
+        raise TableError("%s: Value8 histogram %r != %r"
+                         % (ITEM_MIX_SOURCE, histogram(value8s),
+                            ITEM_MIX_VALUE8_HISTOGRAM))
+    if histogram(material_counts) != ITEM_MIX_MATERIAL_COUNT_HISTOGRAM:
+        raise TableError("%s: MaterialCount histogram %r != %r"
+                         % (ITEM_MIX_SOURCE, histogram(material_counts),
+                            ITEM_MIX_MATERIAL_COUNT_HISTOGRAM))
+
+    slot_nonempty = []
+    slot_distinct_ids = []
+    slot_distinct_names = []
+    slot_distinct_qtys = []
+    material_ids = set()
+    for slot_index in range(6):
+        id_index = 11 + slot_index * 3
+        ids = [row[id_index] for row in rows if row[id_index] != 0]
+        names = [row[id_index + 1] for row in rows if row[id_index] != 0]
+        qtys = [row[id_index + 2] for row in rows if row[id_index] != 0]
+        if len(ids) != ITEM_MIX_SLOT_NONEMPTY[slot_index]:
+            raise TableError("%s: material slot %d non-empty %d != %d"
+                             % (ITEM_MIX_SOURCE, slot_index + 1, len(ids),
+                                ITEM_MIX_SLOT_NONEMPTY[slot_index]))
+        if len(set(ids)) != ITEM_MIX_SLOT_DISTINCT_IDS[slot_index]:
+            raise TableError("%s: material slot %d distinct ids %d != %d"
+                             % (ITEM_MIX_SOURCE, slot_index + 1, len(set(ids)),
+                                ITEM_MIX_SLOT_DISTINCT_IDS[slot_index]))
+        if len(set(names)) != ITEM_MIX_SLOT_DISTINCT_NAMES[slot_index]:
+            raise TableError("%s: material slot %d distinct names %d != %d"
+                             % (ITEM_MIX_SOURCE, slot_index + 1, len(set(names)),
+                                ITEM_MIX_SLOT_DISTINCT_NAMES[slot_index]))
+        if len(set(qtys)) != ITEM_MIX_SLOT_DISTINCT_QTYS[slot_index]:
+            raise TableError("%s: material slot %d distinct qtys %d != %d"
+                             % (ITEM_MIX_SOURCE, slot_index + 1, len(set(qtys)),
+                                ITEM_MIX_SLOT_DISTINCT_QTYS[slot_index]))
+        slot_nonempty.append(len(ids))
+        slot_distinct_ids.append(len(set(ids)))
+        slot_distinct_names.append(len(set(names)))
+        slot_distinct_qtys.append(len(set(qtys)))
+        material_ids.update(ids)
+    if len(material_ids) != ITEM_MIX_MATERIAL_IDS_DISTINCT:
+        raise TableError("%s: %d distinct material ids != %d"
+                         % (ITEM_MIX_SOURCE, len(material_ids),
+                            ITEM_MIX_MATERIAL_IDS_DISTINCT))
+
+    for id_index, name_index in ((1, 3), (5, 6), (11, 12), (14, 15), (17, 18),
+                                 (20, 21), (23, 24), (26, 27)):
+        seen = {}
+        for row in rows:
+            item_id, item_name = row[id_index], row[name_index]
+            if item_id == 0:
+                if item_name != "":
+                    raise TableError("%s: EntryId %d has an empty id with name %r"
+                                     % (ITEM_MIX_SOURCE, row[0], item_name))
+                continue
+            if item_name == "":
+                raise TableError("%s: EntryId %d has id %d without a name"
+                                 % (ITEM_MIX_SOURCE, row[0], item_id))
+            if seen.setdefault(item_id, item_name) != item_name:
+                raise TableError("%s: id %d maps to both %r and %r"
+                                 % (ITEM_MIX_SOURCE, item_id, seen[item_id],
+                                    item_name))
+
+    group_counts = {}
+    for source_row in source_rows:
+        group_counts[source_row] = group_counts.get(source_row, 0) + 1
+    duplicate_counts = [count for count in group_counts.values() if count > 1]
+    if duplicate_counts:
+        raise TableError("%s: %d exact duplicate row groups found, expected 0"
+                         % (ITEM_MIX_SOURCE, len(duplicate_counts)))
+
+    by_entry = dict((row[0], row) for row in rows)
+    if len(by_entry) != ITEM_MIX_ROWS:
+        raise TableError("%s: %d distinct EntryId != %d"
+                         % (ITEM_MIX_SOURCE, len(by_entry), ITEM_MIX_ROWS))
+    for entry_id in sorted(ITEM_MIX_ANCHORS):
+        if by_entry.get(entry_id) != ITEM_MIX_ANCHORS[entry_id]:
+            raise TableError("%s: anchor EntryId %d differs: %r != %r"
+                             % (ITEM_MIX_SOURCE, entry_id, by_entry.get(entry_id),
+                                ITEM_MIX_ANCHORS[entry_id]))
+
+    item_ids = set(item[0] for item in items)
+
+    def distinct_hits(values):
+        distinct = sorted(set(values))
+        return (len([value for value in distinct if value in item_ids]), len(distinct))
+
+    base_hits = distinct_hits(base_ids)
+    result_hits = distinct_hits(result_ids)
+    slot_hits = []
+    for slot_index in range(6):
+        id_index = 11 + slot_index * 3
+        slot_hits.append(distinct_hits([row[id_index] for row in rows
+                                        if row[id_index] != 0]))
+    expected_hits = [ITEM_MIX_ITEM_HITS["base_item_ids"],
+                     ITEM_MIX_ITEM_HITS["result_item_ids"]] + \
+        [ITEM_MIX_ITEM_HITS["material_%d_ids" % (slot + 1)] for slot in range(6)]
+    if [base_hits, result_hits] + slot_hits != expected_hits:
+        raise TableError("%s: ItemList hits differ: base %r result %r slots %r"
+                         % (ITEM_MIX_SOURCE, base_hits, result_hits, tuple(slot_hits)))
+
+    provenance = {
+        "source": ITEM_MIX_SOURCE,
+        "source_sha256": sha256_bytes(data),
+        "version_base": record["version_base"],
+        "mode": record.get("mode"),
+        "decoded_bytes": len(payload),
+        "decoded_sha256": sha256_bytes(payload),
+        "encoding": ITEM_MIX_ENCODING,
+        "cp949_reencode_identical": True,
+        "source_lines": ITEM_MIX_SOURCE_LINES,
+        "line_ending": "CRLF",
+        "trailing_newline": False,
+        "field_separator": "tab",
+        "columns_per_line": ITEM_MIX_SOURCE_COLUMNS,
+        "row_name": "decimal EntryId (1-based source line ordinal)",
+    }
+    stats = {
+        "base_ids_distinct": len(set(base_ids)),
+        "base_names_distinct": len(set(base_names)),
+        "result_ids_distinct": len(set(result_ids)),
+        "result_names_distinct": len(set(result_names)),
+        "flag1_histogram": [list(item) for item in histogram(flag1s)],
+        "base_count_histogram": [list(item) for item in histogram(base_counts)],
+        "result_count_histogram": [list(item) for item in histogram(result_counts)],
+        "value7_distinct": len(set(value7s)),
+        "value8_histogram": [list(item) for item in histogram(value8s)],
+        "material_count_histogram": [list(item) for item in histogram(material_counts)],
+        "slot_nonempty": slot_nonempty,
+        "slot_distinct_ids": slot_distinct_ids,
+        "slot_distinct_names": slot_distinct_names,
+        "slot_distinct_qtys": slot_distinct_qtys,
+        "material_ids_distinct": len(material_ids),
+        "base_item_hits": list(base_hits),
+        "result_item_hits": list(result_hits),
+        "material_slot_hits": [list(hit) for hit in slot_hits],
+        "anchor_rows": sorted(ITEM_MIX_ANCHORS),
+    }
+    return rows, provenance, stats
+
+
 def render_item_csv(items):
     stream = io.StringIO()
     writer = csv.writer(stream, lineterminator="\n")
@@ -10841,6 +11328,105 @@ def render_titan_mix_list_schema(titan_mix_lists, provenance, csv_text, stats):
     return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
 
 
+def render_item_mix_list_csv(item_mix_lists):
+    stream = io.StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(ITEM_MIX_CSV_COLUMNS)
+    for row in item_mix_lists:
+        writer.writerow([str(row[0])] + [str(value) for value in row])
+    return stream.getvalue()
+
+
+def render_item_mix_list_schema(item_mix_lists, provenance, csv_text, stats):
+    fields = {}
+    for field, column, evidence, note in ITEM_MIX_FIELDS:
+        fields[field] = {"column": column, "evidence": evidence, "note": note}
+    anchor_rows = {}
+    for entry_id in sorted(ITEM_MIX_ANCHORS):
+        values = (str(entry_id),) + ITEM_MIX_ANCHORS[entry_id]
+        anchor_rows[str(entry_id)] = dict(zip(ITEM_MIX_CSV_COLUMNS, values))
+    schema = {
+        "schema_version": 1,
+        "scope": "item mix list rows from the fixed CN2025 client (LXJ-644)",
+        "asset_path": ITEM_MIX_TABLE_PATH,
+        "csv": "Assets/Data/ItemMixList.csv",
+        "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
+        "csv_columns": list(ITEM_MIX_CSV_COLUMNS),
+        "row_name": "decimal EntryId (1-based source line ordinal)",
+        "source_columns": ITEM_MIX_SOURCE_COLUMNS,
+        "emitted_source_columns": ITEM_MIX_EMITTED_SOURCE_COLUMNS,
+        "source_lines": ITEM_MIX_SOURCE_LINES,
+        "source_format": {
+            "line_ending": "CRLF",
+            "trailing_newline": False,
+            "field_separator": "tab",
+            "columns_per_line": ITEM_MIX_SOURCE_COLUMNS,
+            "encoding": ITEM_MIX_ENCODING,
+        },
+        "rows": len(item_mix_lists),
+        "columns": len(ITEM_MIX_CSV_COLUMNS),
+        "base_ids_distinct": stats["base_ids_distinct"],
+        "base_names_distinct": stats["base_names_distinct"],
+        "result_ids_distinct": stats["result_ids_distinct"],
+        "result_names_distinct": stats["result_names_distinct"],
+        "flag1_histogram": dict((str(key), value) for key, value
+                                in stats["flag1_histogram"]),
+        "base_count_histogram": dict((str(key), value) for key, value
+                                     in stats["base_count_histogram"]),
+        "result_count_histogram": dict((str(key), value) for key, value
+                                       in stats["result_count_histogram"]),
+        "value7_distinct": stats["value7_distinct"],
+        "value8_histogram": dict((str(key), value) for key, value
+                                 in stats["value8_histogram"]),
+        "material_count_histogram": dict((str(key), value) for key, value
+                                         in stats["material_count_histogram"]),
+        "material_slot_nonempty": stats["slot_nonempty"],
+        "material_slot_distinct_ids": stats["slot_distinct_ids"],
+        "material_slot_distinct_names": stats["slot_distinct_names"],
+        "material_slot_distinct_qtys": stats["slot_distinct_qtys"],
+        "material_ids_distinct": stats["material_ids_distinct"],
+        "empty_integer_normalized_to": 0,
+        "empty_name_normalized_to": "",
+        "anchor_row_names": [str(entry_id) for entry_id in sorted(ITEM_MIX_ANCHORS)],
+        "anchor_rows": anchor_rows,
+        "note": ("ItemMixList.bin is a CMHFile version_base 20230131 record decoded with "
+                 "aes-256-ecb-zero-key (6143086 B -> 6143069 B, strict CP949): 65312 CRLF "
+                 "lines x 28 tab tokens with no trailing newline, no header, comment or blank "
+                 "line. All 28 source tokens are emitted: the CSV has 30 columns (Name and "
+                 "EntryId plus the 28 source tokens). An empty material triple (id, name, qty "
+                 "all empty) is normalized to 0, '', 0; an empty integer cell is normalized "
+                 "to 0 and an empty name to ''. EntryId = 1-based source line ordinal "
+                 "1..65312; BaseItemId is non-monotonic and there is no unique key. Column "
+                 "names are candidate labels; the runtime meaning and any consumer are NOT "
+                 "proven and the table is not consumed by gameplay."),
+        "cross_reference": {
+            "note": ("ItemList.bin distinct-id hits: BaseItemId 13752/13752, ResultItemId "
+                     "13455/13455, Material1Id 11693/11693, Material2Id 80/80, Material3Id "
+                     "31/31, Material4Id 17/17, Material5Id 8/8, Material6Id 5/5. Text scan "
+                     "of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents "
+                     "<= 8 MiB) for ItemMixList / ItemMix / itemmix / ITEMMIX returned 0 "
+                     "hits; no consumer was found."),
+            "base_item_ids_hits": "%d/%d" % tuple(stats["base_item_hits"]),
+            "result_item_ids_hits": "%d/%d" % tuple(stats["result_item_hits"]),
+            "material_1_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][0]),
+            "material_2_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][1]),
+            "material_3_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][2]),
+            "material_4_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][3]),
+            "material_5_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][4]),
+            "material_6_ids_hits": "%d/%d" % tuple(stats["material_slot_hits"][5]),
+            "xref_hits": ITEM_MIX_XREF_HITS,
+            "files_scanned": ITEM_MIX_XREF_FILES,
+            "bytes_scanned": ITEM_MIX_XREF_BYTES,
+        },
+        "fields": fields,
+        "candidate_columns": dict((key, note) for key, note in ITEM_MIX_CANDIDATE_NOTES),
+        "uninterpreted_columns": list(range(0, ITEM_MIX_EMITTED_SOURCE_COLUMNS)),
+        "not_interpreted": list(ITEM_MIX_NOT_INTERPRETED),
+        "provenance": provenance,
+    }
+    return json.dumps(schema, ensure_ascii=True, indent=1, sort_keys=True) + "\n"
+
+
 def render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                     item_csv_text, item_schema_text, monsters, monster_provenance,
                     monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -10897,7 +11483,9 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                     tower_of_honor_info_provenance, tower_of_honor_info_csv_text,
                     tower_of_honor_info_schema_text, titan_mix_lists,
                     titan_mix_list_provenance, titan_mix_list_csv_text,
-                    titan_mix_list_schema_text):
+                    titan_mix_list_schema_text, item_mix_lists,
+                    item_mix_list_provenance, item_mix_list_csv_text,
+                    item_mix_list_schema_text):
     return {
         "schema_version": 1,
         "scope": ("level experience curve (LXJ-607), item catalog (LXJ-608), monster catalog "
@@ -10917,7 +11505,7 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                   "and pet merge list rows (LXJ-636), pet list rows (LXJ-637), avatar equip rows "
                   "(LXJ-638), tactic start info rows (LXJ-639), titan list rows (LXJ-640) and "
                   "auto hunting info rows (LXJ-641), tower of honor info rows (LXJ-642), "
-                  "titan mix list rows (LXJ-643)"),
+                  "titan mix list rows (LXJ-643), item mix list rows (LXJ-644)"),
         "asset_path": TABLE_PATH,
         "csv": "Assets/Data/LevelExp.csv",
         "csv_sha256": sha256_bytes(csv_text.encode("utf-8")),
@@ -11676,6 +12264,27 @@ def render_manifest(rows, provenance, csv_text, inventory, items, item_provenanc
                      "not consumed by gameplay."),
             "provenance": titan_mix_list_provenance,
         },
+        "item_mix_list": {
+            "asset_path": ITEM_MIX_TABLE_PATH,
+            "csv": "Assets/Data/ItemMixList.csv",
+            "csv_sha256": sha256_bytes(item_mix_list_csv_text.encode("utf-8")),
+            "schema": "Assets/Data/item_mix_list_schema.json",
+            "schema_sha256": sha256_bytes(item_mix_list_schema_text.encode("utf-8")),
+            "columns": list(ITEM_MIX_CSV_COLUMNS),
+            "rows": len(item_mix_lists),
+            "source_columns": ITEM_MIX_SOURCE_COLUMNS,
+            "emitted_source_columns": ITEM_MIX_EMITTED_SOURCE_COLUMNS,
+            "candidate_columns": [key for key, _note in ITEM_MIX_CANDIDATE_NOTES],
+            "note": ("Name + EntryId + the 28 source tokens of ItemMixList.bin "
+                     "(aes-256-ecb-zero-key, 6143086 B -> 6143069 B, strict CP949, 65312 CRLF "
+                     "lines x 28 tab tokens with no trailing newline, no header/comment/blank "
+                     "line). Row name = decimal EntryId 1..65312 (the 1-based source line "
+                     "ordinal); the file has no exact duplicate rows and no unique key. Empty "
+                     "material triples are normalized to 0, '', 0. The meaning of the columns "
+                     "and any consumer are NOT proven and the table is not consumed by "
+                     "gameplay."),
+            "provenance": item_mix_list_provenance,
+        },
         "inventory_counts": inventory["counts"],
     }
 
@@ -11861,6 +12470,12 @@ def build_outputs():
     titan_mix_list_schema_text = render_titan_mix_list_schema(
         titan_mix_lists, titan_mix_list_provenance, titan_mix_list_csv_text,
         titan_mix_list_stats)
+    item_mix_lists, item_mix_list_provenance, item_mix_list_stats = \
+        load_item_mix_list(items)
+    item_mix_list_csv_text = render_item_mix_list_csv(item_mix_lists)
+    item_mix_list_schema_text = render_item_mix_list_schema(
+        item_mix_lists, item_mix_list_provenance, item_mix_list_csv_text,
+        item_mix_list_stats)
     manifest = render_manifest(rows, provenance, csv_text, inventory, items, item_provenance,
                                item_csv_text, item_schema_text, monsters, monster_provenance,
                                monster_csv_text, monster_schema_text, maps, map_provenance,
@@ -11921,7 +12536,9 @@ def build_outputs():
                                tower_of_honor_info_provenance, tower_of_honor_info_csv_text,
                                tower_of_honor_info_schema_text, titan_mix_lists,
                                titan_mix_list_provenance, titan_mix_list_csv_text,
-                               titan_mix_list_schema_text)
+                               titan_mix_list_schema_text, item_mix_lists,
+                               item_mix_list_provenance, item_mix_list_csv_text,
+                               item_mix_list_schema_text)
     outputs = {
         INVENTORY_PATH: json.dumps(inventory, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
         LEVEL_EXP_CSV: csv_text,
@@ -11997,6 +12614,8 @@ def build_outputs():
         TOWER_OF_HONOR_SCHEMA_PATH: tower_of_honor_info_schema_text,
         TITAN_MIX_CSV: titan_mix_list_csv_text,
         TITAN_MIX_SCHEMA_PATH: titan_mix_list_schema_text,
+        ITEM_MIX_CSV: item_mix_list_csv_text,
+        ITEM_MIX_SCHEMA_PATH: item_mix_list_schema_text,
         MANIFEST_PATH: json.dumps(manifest, ensure_ascii=True, indent=1, sort_keys=True) + "\n",
     }
     return (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12006,7 +12625,8 @@ def build_outputs():
             unique_item_options, skill_area_lists, guild_levels, quest_regens, ins_dg_ranks,
             full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
             pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
-            auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, manifest)
+            auto_hunting_infos, tower_of_honor_infos, titan_mix_lists, item_mix_lists,
+            manifest)
 
 
 def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -12017,7 +12637,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                 quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                 suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                 avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                tower_of_honor_infos, titan_mix_lists):
+                tower_of_honor_infos, titan_mix_lists, item_mix_lists):
     counts = inventory["counts"]
     return ("AUTHORITATIVE_TABLES: PASS files=%d decoded=%d blocked=%d level_exp_rows=%d "
             "item_rows=%d monster_rows=%d monster_in_map_rows=%d skill_rows=%d preload_rows=%d "
@@ -12031,7 +12651,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
             " suryun_monster_rows=%d suryun_level_change_rows=%d pet_merge_list_rows=%d"
             " pet_list_rows=%d avatar_equip_rows=%d tactic_start_info_rows=%d"
             " titan_list_rows=%d auto_hunting_info_rows=%d tower_of_honor_info_rows=%d"
-            " titan_mix_list_rows=%d"
+            " titan_mix_list_rows=%d item_mix_list_rows=%d"
             % (counts["files"], counts["decoded"], counts["blocked"], len(rows), len(items),
                len(monsters), len(maps), len(skills), len(preloads), len(job_skill_lists),
                len(titan_rules), len(item_rare_options), len(skill_tree_pairs),
@@ -12043,7 +12663,7 @@ def status_line(inventory, rows, items, monsters, maps, skills, preloads, job_sk
                len(siege_war_map_infos), len(suryun_monsters), len(suryun_level_changes),
                len(pet_merge_lists), len(pet_lists), len(avatar_equips),
                len(tactic_start_infos), len(titan_lists), len(auto_hunting_infos),
-               len(tower_of_honor_infos), len(titan_mix_lists)))
+               len(tower_of_honor_infos), len(titan_mix_lists), len(item_mix_lists)))
 
 
 def write_outputs(outputs):
@@ -12063,7 +12683,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                   ins_dg_ranks, full_moon_rates, siege_war_map_infos, suryun_monsters,
                   suryun_level_changes, pet_merge_lists, pet_lists, avatar_equips,
                   tactic_start_infos, titan_lists, auto_hunting_infos,
-                  tower_of_honor_infos, titan_mix_lists):
+                  tower_of_honor_infos, titan_mix_lists, item_mix_lists):
     problems = []
     for path, expected in outputs.items():
         rel = os.path.relpath(path, PROJECT).replace("\\", "/")
@@ -12474,6 +13094,20 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
             sum(1 for value in tm_slots[1] if value in item_ids), len(tm_slots[1]),
             sum(1 for value in tm_slots[2] if value in item_ids), len(tm_slots[2]),
             sum(1 for value in tm_slots[3] if value in item_ids), len(tm_slots[3])))
+    im_base_ids = set(row[1] for row in item_mix_lists)
+    im_result_ids = set(row[5] for row in item_mix_lists)
+    im_slots = [set(row[11 + slot * 3] for row in item_mix_lists
+                    if row[11 + slot * 3] != 0) for slot in range(6)]
+    im_slot_nonempty = [sum(1 for row in item_mix_lists if row[11 + slot * 3] != 0)
+                        for slot in range(6)]
+    log("ItemMixList : %d rows, EntryId 1..%d, material slots %s, ItemList hits base %d/%d "
+        "result %d/%d slots %s" % (
+            len(item_mix_lists), len(item_mix_lists),
+            "/".join(str(value) for value in im_slot_nonempty),
+            sum(1 for value in im_base_ids if value in item_ids), len(im_base_ids),
+            sum(1 for value in im_result_ids if value in item_ids), len(im_result_ids),
+            " ".join("%d/%d" % (sum(1 for value in slot if value in item_ids), len(slot))
+                     for slot in im_slots)))
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
                     titan_upgrades, titan_parts_kinds, skill_option_lists, item_breaks,
@@ -12482,7 +13116,7 @@ def check_outputs(outputs, inventory, rows, items, monsters, maps, skills, prelo
                     quest_regens, ins_dg_ranks, full_moon_rates, siege_war_map_infos,
                     suryun_monsters, suryun_level_changes, pet_merge_lists, pet_lists,
                     avatar_equips, tactic_start_infos, titan_lists, auto_hunting_infos,
-                    tower_of_honor_infos, titan_mix_lists))
+                    tower_of_honor_infos, titan_mix_lists, item_mix_lists))
     return 0
 
 
@@ -13377,6 +14011,29 @@ def import_titan_mix_list_table():
     return 0
 
 
+def import_item_mix_list_table():
+    struct = unreal.LXJItemMixListRow.static_struct()
+    row_names, error = _fill_table(ITEM_MIX_TABLE_NAME, ITEM_MIX_CSV, struct)
+    if error:
+        log("PROBLEM: %s" % error)
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    if len(row_names) != ITEM_MIX_ROWS:
+        log("PROBLEM: %s rows %d != %d"
+            % (ITEM_MIX_TABLE_PATH, len(row_names), ITEM_MIX_ROWS))
+        log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+        return 1
+    names = set(str(name) for name in row_names)
+    for anchor in sorted(str(entry_id) for entry_id in ITEM_MIX_ANCHORS):
+        if anchor not in names:
+            log("PROBLEM: %s is missing the anchor row %s" % (ITEM_MIX_TABLE_PATH, anchor))
+            log("AUTHORITATIVE_TABLE_IMPORT: FAIL")
+            return 1
+    log("AUTHORITATIVE_TABLE_IMPORT: PASS table=%s rows=%d"
+        % (ITEM_MIX_TABLE_PATH, len(row_names)))
+    return 0
+
+
 def main(argv):
     args = list(argv)
     (outputs, inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
@@ -13387,7 +14044,7 @@ def main(argv):
      full_moon_rates, siege_war_map_infos, suryun_monsters, suryun_level_changes,
      pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos, titan_lists,
      auto_hunting_infos, tower_of_honor_infos, titan_mix_lists,
-     _manifest) = build_outputs()
+     item_mix_lists, _manifest) = build_outputs()
     if "--check" in args:
         return check_outputs(outputs, inventory, rows, items, monsters, maps, skills, preloads,
                              job_skill_lists, titan_rules, item_rare_options, skill_tree_pairs,
@@ -13399,7 +14056,7 @@ def main(argv):
                              siege_war_map_infos, suryun_monsters, suryun_level_changes,
                              pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                              titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                             titan_mix_lists)
+                             titan_mix_lists, item_mix_lists)
     write_outputs(outputs)
     log(status_line(inventory, rows, items, monsters, maps, skills, preloads, job_skill_lists,
                     titan_rules, item_rare_options, skill_tree_pairs, deal_cash_items,
@@ -13410,7 +14067,7 @@ def main(argv):
                     siege_war_map_infos, suryun_monsters, suryun_level_changes,
                     pet_merge_lists, pet_lists, avatar_equips, tactic_start_infos,
                     titan_lists, auto_hunting_infos, tower_of_honor_infos,
-                    titan_mix_lists))
+                    titan_mix_lists, item_mix_lists))
     if unreal is None:
         log("CSV only: run `bash Tools/uepy.sh Tools/authoritative_tables.py` inside the editor "
             "to import %s and %s"
@@ -13429,8 +14086,8 @@ def main(argv):
                  PET_LIST_TABLE_PATH, AVATAR_EQUIP_TABLE_PATH,
                  TACTIC_START_INFO_TABLE_PATH, TITAN_LIST_TABLE_PATH,
                  AUTO_HUNTING_TABLE_PATH, TOWER_OF_HONOR_TABLE_PATH,
-                 TITAN_MIX_TABLE_PATH)[:-1]),
-               TITAN_MIX_TABLE_PATH))
+                 TITAN_MIX_TABLE_PATH, ITEM_MIX_TABLE_PATH)[:-1]),
+               ITEM_MIX_TABLE_PATH))
         return 0
     code = import_level_exp_table()
     if code:
@@ -13540,7 +14197,10 @@ def main(argv):
     code = import_tower_of_honor_info_table()
     if code:
         return code
-    return import_titan_mix_list_table()
+    code = import_titan_mix_list_table()
+    if code:
+        return code
+    return import_item_mix_list_table()
 
 
 if __name__ in ("__mcp__", "__main__"):

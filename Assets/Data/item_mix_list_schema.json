@@ -1,0 +1,527 @@
+{
+ "anchor_row_names": [
+  "1",
+  "11884",
+  "63430",
+  "63466",
+  "65312"
+ ],
+ "anchor_rows": {
+  "1": {
+   "BaseCount": 4,
+   "BaseItemId": 11000,
+   "BaseItemName": "\ubaa9\uac80",
+   "EntryId": 1,
+   "Flag1": 1,
+   "Material1Id": 11000,
+   "Material1Name": "\ubaa9\uac80",
+   "Material1Qty": 1,
+   "Material2Id": 50200,
+   "Material2Name": "\uac15\ucca0",
+   "Material2Qty": 1,
+   "Material3Id": 0,
+   "Material3Name": "",
+   "Material3Qty": 0,
+   "Material4Id": 0,
+   "Material4Name": "",
+   "Material4Qty": 0,
+   "Material5Id": 0,
+   "Material5Name": "",
+   "Material5Qty": 0,
+   "Material6Id": 0,
+   "Material6Name": "",
+   "Material6Qty": 0,
+   "MaterialCount": 2,
+   "Name": "1",
+   "ResultCount": 1,
+   "ResultItemId": 11001,
+   "ResultItemName": "\ubaa9\uac80+1",
+   "Value7": 227,
+   "Value8": 10000
+  },
+  "11884": {
+   "BaseCount": 2,
+   "BaseItemId": 51500,
+   "BaseItemName": "\uc6d0\uc11d",
+   "EntryId": 11884,
+   "Flag1": 0,
+   "Material1Id": 51500,
+   "Material1Name": "\uc6d0\uc11d",
+   "Material1Qty": 1,
+   "Material2Id": 0,
+   "Material2Name": "",
+   "Material2Qty": 0,
+   "Material3Id": 0,
+   "Material3Name": "",
+   "Material3Qty": 0,
+   "Material4Id": 0,
+   "Material4Name": "",
+   "Material4Qty": 0,
+   "Material5Id": 0,
+   "Material5Name": "",
+   "Material5Qty": 0,
+   "Material6Id": 0,
+   "Material6Name": "",
+   "Material6Qty": 0,
+   "MaterialCount": 1,
+   "Name": "11884",
+   "ResultCount": 1,
+   "ResultItemId": 51501,
+   "ResultItemName": "\uc6d0\uc11d+1",
+   "Value7": 200000,
+   "Value8": 10000
+  },
+  "63430": {
+   "BaseCount": 2,
+   "BaseItemId": 8211,
+   "BaseItemName": "\ubd89\uc740\ud638\ubc15",
+   "EntryId": 63430,
+   "Flag1": 0,
+   "Material1Id": 8212,
+   "Material1Name": "\ud30c\ub780\ud638\ubc15",
+   "Material1Qty": 1,
+   "Material2Id": 8213,
+   "Material2Name": "\ub178\ub780\ud638\ubc15",
+   "Material2Qty": 1,
+   "Material3Id": 50404,
+   "Material3Name": "\uc18c\uae08",
+   "Material3Qty": 8,
+   "Material4Id": 50402,
+   "Material4Name": "\ucc28",
+   "Material4Qty": 1,
+   "Material5Id": 0,
+   "Material5Name": "",
+   "Material5Qty": 0,
+   "Material6Id": 0,
+   "Material6Name": "",
+   "Material6Qty": 0,
+   "MaterialCount": 4,
+   "Name": "63430",
+   "ResultCount": 1,
+   "ResultItemId": 51120,
+   "ResultItemName": "\uac80\uc740\ud638\ubc15(1\uc2dc\uac04)",
+   "Value7": 500000,
+   "Value8": 10000
+  },
+  "63466": {
+   "BaseCount": 4,
+   "BaseItemId": 51165,
+   "BaseItemName": "\uae38(\u5409)",
+   "EntryId": 63466,
+   "Flag1": 0,
+   "Material1Id": 51166,
+   "Material1Name": "\uc0c1(\u7965)",
+   "Material1Qty": 1,
+   "Material2Id": 51167,
+   "Material2Name": "\uc5ec(\u5982)",
+   "Material2Qty": 1,
+   "Material3Id": 51168,
+   "Material3Name": "\uc758(\u610f)",
+   "Material3Qty": 1,
+   "Material4Id": 51169,
+   "Material4Name": "\ud558(\u8cc0)",
+   "Material4Qty": 1,
+   "Material5Id": 51170,
+   "Material5Name": "\uc2e0(\u65b0)",
+   "Material5Qty": 1,
+   "Material6Id": 51171,
+   "Material6Name": "\ub144(\u5e74)",
+   "Material6Qty": 1,
+   "MaterialCount": 6,
+   "Name": "63466",
+   "ResultCount": 1,
+   "ResultItemId": 51174,
+   "ResultItemName": "\uc740^s\uc6d0\uc22d\uc774",
+   "Value7": 88888,
+   "Value8": 10000
+  },
+  "65312": {
+   "BaseCount": 1,
+   "BaseItemId": 54031,
+   "BaseItemName": "\ubc31\ud638\ud658^s\uc8fc\ubb38\uc11c",
+   "EntryId": 65312,
+   "Flag1": 1,
+   "Material1Id": 50105,
+   "Material1Name": "\ubc31\ud638\ud53c",
+   "Material1Qty": 10,
+   "Material2Id": 54006,
+   "Material2Name": "\uc8fc\uc220\uc0ac\uc758\uae30\ub85d^s\ud0dc",
+   "Material2Qty": 25,
+   "Material3Id": 54002,
+   "Material3Name": "\uc8fc\uc220\uc0ac\uc758\uae30\ub85d^s\uace4",
+   "Material3Qty": 20,
+   "Material4Id": 54016,
+   "Material4Name": "\uae30\ub85d\uc758\uc870\uac01^s\uc9c4",
+   "Material4Qty": 17,
+   "Material5Id": 54013,
+   "Material5Name": "\uae30\ub85d\uc758\uc870\uac01^s\uc190",
+   "Material5Qty": 14,
+   "Material6Id": 54014,
+   "Material6Name": "\uae30\ub85d\uc758\uc870\uac01^s\ud0dc",
+   "Material6Qty": 16,
+   "MaterialCount": 6,
+   "Name": "65312",
+   "ResultCount": 1,
+   "ResultItemId": 33400,
+   "ResultItemName": "\ubc31\ud638\ud658",
+   "Value7": 1,
+   "Value8": 10000
+  }
+ },
+ "asset_path": "/Game/Data/DT_ItemMixList",
+ "base_count_histogram": {
+  "1": 1080,
+  "10": 1310,
+  "11": 11,
+  "12": 84,
+  "13": 338,
+  "18": 18,
+  "2": 954,
+  "3": 2640,
+  "4": 12544,
+  "5": 14440,
+  "6": 24120,
+  "7": 7504,
+  "8": 224,
+  "9": 45
+ },
+ "base_ids_distinct": 13752,
+ "base_names_distinct": 13744,
+ "candidate_columns": {
+  "BaseItemId / BaseItemName / BaseCount": "candidate base item id, Korean name and quantity; 13752 distinct ids (13752/13752 exist in ItemList) and 13744 distinct names; the meaning of the base/result columns is NOT proven; NOT interpreted",
+  "Flag1": "candidate 0/1 flag {0:1127, 1:64185}; its meaning is not stated in the source; NOT interpreted",
+  "MaterialCount / Material1Id..Material6Qty": "candidate material slots: MaterialCount equals the number of non-empty (id, name, qty) triples on all 65312 rows; slots 1..6 are filled on 64408/12548/321/53/17/17 rows; an empty triple is normalized to 0/''/0; NOT interpreted",
+  "ResultItemId / ResultItemName / ResultCount": "candidate result item id, Korean name and quantity; 13455 distinct ids (13455/13455 exist in ItemList), ResultCount has 2 values {1:53406, 2:11906}; NOT interpreted",
+  "Value7 / Value8": "candidate numeric columns: Value7 has 624 values 0..450000000 and Value8 has 6 values 5000..10000; nothing in the source names them; NOT interpreted"
+ },
+ "columns": 30,
+ "cross_reference": {
+  "base_item_ids_hits": "13752/13752",
+  "bytes_scanned": 628370016,
+  "files_scanned": 5139,
+  "material_1_ids_hits": "11693/11693",
+  "material_2_ids_hits": "80/80",
+  "material_3_ids_hits": "31/31",
+  "material_4_ids_hits": "17/17",
+  "material_5_ids_hits": "8/8",
+  "material_6_ids_hits": "5/5",
+  "note": "ItemList.bin distinct-id hits: BaseItemId 13752/13752, ResultItemId 13455/13455, Material1Id 11693/11693, Material2Id 80/80, Material3Id 31/31, Material4Id 17/17, Material5Id 8/8, Material6Id 5/5. Text scan of client + .scratch/lunaref_utf8 (5139 files, 628370016 B, contents <= 8 MiB) for ItemMixList / ItemMix / itemmix / ITEMMIX returned 0 hits; no consumer was found.",
+  "result_item_ids_hits": "13455/13455",
+  "xref_hits": 0
+ },
+ "csv": "Assets/Data/ItemMixList.csv",
+ "csv_columns": [
+  "Name",
+  "EntryId",
+  "BaseItemId",
+  "Flag1",
+  "BaseItemName",
+  "BaseCount",
+  "ResultItemId",
+  "ResultItemName",
+  "ResultCount",
+  "Value7",
+  "Value8",
+  "MaterialCount",
+  "Material1Id",
+  "Material1Name",
+  "Material1Qty",
+  "Material2Id",
+  "Material2Name",
+  "Material2Qty",
+  "Material3Id",
+  "Material3Name",
+  "Material3Qty",
+  "Material4Id",
+  "Material4Name",
+  "Material4Qty",
+  "Material5Id",
+  "Material5Name",
+  "Material5Qty",
+  "Material6Id",
+  "Material6Name",
+  "Material6Qty"
+ ],
+ "csv_sha256": "8ad62d1646c6fc4e04f8b144657324c1e2ded25c290cc8642b67b90049a01d7a",
+ "emitted_source_columns": 28,
+ "empty_integer_normalized_to": 0,
+ "empty_name_normalized_to": "",
+ "fields": {
+  "BaseCount": {
+   "column": "column 3",
+   "evidence": "measured",
+   "note": "14 values 1..18 {1:1080, 2:954, 3:2640, 4:12544, 5:14440, 6:24120, 7:7504, 8:224, 9:45, 10:1310, 11:11, 12:84, 13:338, 18:18}; candidate quantity, NOT interpreted"
+  },
+  "BaseItemId": {
+   "column": "column 0",
+   "evidence": "measured",
+   "note": "13752 distinct ids 8000..64358, non-monotonic (679 decreases); 13752/13752 distinct ids exist in ItemList.bin; candidate reference, NOT interpreted"
+  },
+  "BaseItemName": {
+   "column": "column 2",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 13744 distinct values; every BaseItemId maps to one name; candidate name, NOT interpreted"
+  },
+  "EntryId": {
+   "column": "1-based source line ordinal (row name)",
+   "evidence": "measured",
+   "note": "decimal 1..65312 contiguous; the source has no key column and EntryId is the row ordinal and not a business key"
+  },
+  "Flag1": {
+   "column": "column 1",
+   "evidence": "measured",
+   "note": "2 values {0:1127, 1:64185}; candidate flag, NOT interpreted"
+  },
+  "Material1Id": {
+   "column": "column 10",
+   "evidence": "measured",
+   "note": "non-empty on 64408 rows (11693 distinct ids); 11693/11693 distinct ids exist in ItemList.bin; candidate material id, NOT interpreted"
+  },
+  "Material1Name": {
+   "column": "column 11",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 11692 distinct values; every id maps to one name; empty on 904 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material1Qty": {
+   "column": "column 12",
+   "evidence": "measured",
+   "note": "non-empty on 64408 rows; 38 distinct values 1..500; empty on 904 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material2Id": {
+   "column": "column 13",
+   "evidence": "measured",
+   "note": "non-empty on 12548 rows (80 distinct ids); 80/80 distinct ids exist in ItemList.bin; candidate, NOT interpreted"
+  },
+  "Material2Name": {
+   "column": "column 14",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 80 distinct values; every id maps to one name; empty on 52764 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material2Qty": {
+   "column": "column 15",
+   "evidence": "measured",
+   "note": "non-empty on 12548 rows; 31 distinct values 1..600; empty on 52764 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material3Id": {
+   "column": "column 16",
+   "evidence": "measured",
+   "note": "non-empty on 321 rows (31 distinct ids); 31/31 distinct ids exist in ItemList.bin; candidate, NOT interpreted"
+  },
+  "Material3Name": {
+   "column": "column 17",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 31 distinct values; every id maps to one name; empty on 64991 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material3Qty": {
+   "column": "column 18",
+   "evidence": "measured",
+   "note": "non-empty on 321 rows; 29 distinct values 1..480; empty on 64991 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material4Id": {
+   "column": "column 19",
+   "evidence": "measured",
+   "note": "non-empty on 53 rows (17 distinct ids); 17/17 distinct ids exist in ItemList.bin; candidate, NOT interpreted"
+  },
+  "Material4Name": {
+   "column": "column 20",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 17 distinct values; every id maps to one name; empty on 65259 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material4Qty": {
+   "column": "column 21",
+   "evidence": "measured",
+   "note": "non-empty on 53 rows; 15 distinct values 1..64; empty on 65259 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material5Id": {
+   "column": "column 22",
+   "evidence": "measured",
+   "note": "non-empty on 17 rows (8 distinct ids); 8/8 distinct ids exist in ItemList.bin; candidate, NOT interpreted"
+  },
+  "Material5Name": {
+   "column": "column 23",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 8 distinct values; every id maps to one name; empty on 65295 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material5Qty": {
+   "column": "column 24",
+   "evidence": "measured",
+   "note": "non-empty on 17 rows; 9 distinct values 1..16; empty on 65295 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "Material6Id": {
+   "column": "column 25",
+   "evidence": "measured",
+   "note": "non-empty on 17 rows (5 distinct ids); 5/5 distinct ids exist in ItemList.bin; candidate, NOT interpreted"
+  },
+  "Material6Name": {
+   "column": "column 26",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 5 distinct values; every id maps to one name; empty on 65295 rows, normalized to ''; candidate name, NOT interpreted"
+  },
+  "Material6Qty": {
+   "column": "column 27",
+   "evidence": "measured",
+   "note": "non-empty on 17 rows; 9 distinct values 1..20; empty on 65295 rows, normalized to 0; candidate material quantity, NOT interpreted"
+  },
+  "MaterialCount": {
+   "column": "column 9",
+   "evidence": "measured",
+   "note": "6 values {0:904, 1:51860, 2:12227, 3:268, 4:36, 6:17}; equals the number of non-empty material triples on all 65312 rows; candidate count, NOT interpreted"
+  },
+  "Name": {
+   "column": "CSV key (decimal EntryId; not a source column)",
+   "evidence": "derived",
+   "note": "string form of EntryId, 1..65312, unique; every row name equals its EntryId"
+  },
+  "ResultCount": {
+   "column": "column 6",
+   "evidence": "measured",
+   "note": "2 values {1:53406, 2:11906}; candidate quantity, NOT interpreted"
+  },
+  "ResultItemId": {
+   "column": "column 4",
+   "evidence": "measured",
+   "note": "13455 distinct ids 8001..64359; 13455/13455 distinct ids exist in ItemList.bin; candidate result, NOT interpreted"
+  },
+  "ResultItemName": {
+   "column": "column 5",
+   "evidence": "measured",
+   "note": "Korean name in CP949, 13451 distinct values; every ResultItemId maps to one name; candidate name, NOT interpreted"
+  },
+  "Value7": {
+   "column": "column 7",
+   "evidence": "measured",
+   "note": "624 distinct values 0..450000000 (0 on 991 rows); candidate integer, NOT interpreted"
+  },
+  "Value8": {
+   "column": "column 8",
+   "evidence": "measured",
+   "note": "6 values {5000:23856, 6000:50, 7000:340, 8000:260, 9000:20, 10000:40786}; candidate integer, NOT interpreted"
+  }
+ },
+ "flag1_histogram": {
+  "0": 1127,
+  "1": 64185
+ },
+ "material_count_histogram": {
+  "0": 904,
+  "1": 51860,
+  "2": 12227,
+  "3": 268,
+  "4": 36,
+  "6": 17
+ },
+ "material_ids_distinct": 11760,
+ "material_slot_distinct_ids": [
+  11693,
+  80,
+  31,
+  17,
+  8,
+  5
+ ],
+ "material_slot_distinct_names": [
+  11692,
+  80,
+  31,
+  17,
+  8,
+  5
+ ],
+ "material_slot_distinct_qtys": [
+  38,
+  31,
+  29,
+  15,
+  9,
+  9
+ ],
+ "material_slot_nonempty": [
+  64408,
+  12548,
+  321,
+  53,
+  17,
+  17
+ ],
+ "not_interpreted": [
+  "the runtime meaning of BaseItemId / Flag1 / BaseItemName / BaseCount / ResultItemId / ResultItemName / ResultCount / Value7 / Value8 / MaterialCount / Material1Id..Material6Qty is not stated in the source; only the literal tokens and the measured relations are recorded",
+  "no decompiled consumer reads ItemMixList.bin (text scan of client + .scratch/lunaref_utf8: 5139 files, 628370016 B, contents <= 8 MiB, terms ItemMixList / ItemMix / itemmix / ITEMMIX = 0 hits); no UI text for this table was found; the table is not consumed by gameplay",
+  "the file has no unique key; EntryId is the source row ordinal (1..65312), not a business key (BaseItemId is non-monotonic with 679 decreases)",
+  "an empty material triple (id, name, qty all empty) is normalized to 0, '', 0; an empty integer cell is normalized to 0 and an empty name to ''"
+ ],
+ "note": "ItemMixList.bin is a CMHFile version_base 20230131 record decoded with aes-256-ecb-zero-key (6143086 B -> 6143069 B, strict CP949): 65312 CRLF lines x 28 tab tokens with no trailing newline, no header, comment or blank line. All 28 source tokens are emitted: the CSV has 30 columns (Name and EntryId plus the 28 source tokens). An empty material triple (id, name, qty all empty) is normalized to 0, '', 0; an empty integer cell is normalized to 0 and an empty name to ''. EntryId = 1-based source line ordinal 1..65312; BaseItemId is non-monotonic and there is no unique key. Column names are candidate labels; the runtime meaning and any consumer are NOT proven and the table is not consumed by gameplay.",
+ "provenance": {
+  "columns_per_line": 28,
+  "cp949_reencode_identical": true,
+  "decoded_bytes": 6143069,
+  "decoded_sha256": "7e035f3db86bfeb5a1140830e1b37d88939cacc3b31ad1ac19273581b5628857",
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "mode": "aes-256-ecb-zero-key",
+  "row_name": "decimal EntryId (1-based source line ordinal)",
+  "source": "Resource/ItemMixList.bin",
+  "source_lines": 65312,
+  "source_sha256": "2e3e21a57c4dbb2ceae464d55c8d2543cb22537f0cf41594e91f2e854a5c1ae4",
+  "trailing_newline": false,
+  "version_base": 20230131
+ },
+ "result_count_histogram": {
+  "1": 53406,
+  "2": 11906
+ },
+ "result_ids_distinct": 13455,
+ "result_names_distinct": 13451,
+ "row_name": "decimal EntryId (1-based source line ordinal)",
+ "rows": 65312,
+ "schema_version": 1,
+ "scope": "item mix list rows from the fixed CN2025 client (LXJ-644)",
+ "source_columns": 28,
+ "source_format": {
+  "columns_per_line": 28,
+  "encoding": "cp949",
+  "field_separator": "tab",
+  "line_ending": "CRLF",
+  "trailing_newline": false
+ },
+ "source_lines": 65312,
+ "uninterpreted_columns": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27
+ ],
+ "value7_distinct": 624,
+ "value8_histogram": {
+  "10000": 40786,
+  "5000": 23856,
+  "6000": 50,
+  "7000": 340,
+  "8000": 260,
+  "9000": 20
+ }
+}
