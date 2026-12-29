@@ -21910,3 +21910,50 @@ WEIGHT_SUM_FAILURES: 2
 - 门禁（交接前已跑）：`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。`py Tools/preflight.py` 在 handoff 后复核。
 
 下一步候选（handoff 后写入 current.json）：research_recon（BLK-002 结构层已排除孤立顶点假设，运行时语义需反汇编/运行时；BLK-001 待 owner 定口径；`.anm` 未开始不自动进入）、gameplay_integration（上游 blocked 未在本卡复核）、data_tables（既有 not_interpreted/blocked 保持）、verification（打包新鲜度门禁）。
+
+## 720. LXJ-676 完成：camera/camera_target 全量 8+8 实例 H7 verified（frame_issues=0；8 文件全 v2）
+
+### 目标
+
+闭合 LXJ-674 的 camera/camera_target 覆盖盲区：LXJ-674 全量扫描确认两类对象各 8 行/8 实例，但只冻结并验证了其中 3 个文件。本卡不抽样，直接以 LXJ-674 `Saved/scratch/lxj674_samples.json` 顶层 `camera_files` / `camera_target_files`（全量元数据列表）为总体，逐实例复核全部 camera/camera_target 对象及其文件级 H1–H3/H6 规则。只读，不进入 `.anm`，不提取/写盘解包。
+
+### 结果
+
+- **总体**：camera 与 camera_target 各 8 行/8 实例，落在同一组 **8 个文件**中（每文件 1 个 camera + 1 个 camera_target，共 16 个实例）。全部 8 个文件都是 **version=2**。`blocked=0`。
+- **新增覆盖**：`w285.mod`、`w_face07.mod`、`w_mandoo.mod`、`w_wb.mod`、`l402.mod` 共 5 个文件；LXJ-674 冻结的 3 个文件（`login_bgall`、`w_face08`、`n002`）仍在总体内并重新验证。
+- **文件级**：H1=verified、H2=verified、H3=verified、H6=verified（8/8 文件）；H5 只在含 physique 的 `w285`/`n002`/`l402` 触发并通过（3/8），其余 5 个 `not_exercised`；H4 在 8/8 文件 `not_exercised`（全部 v2，没有 v1 camera 样本）。
+- **H7（逐实例，16/16）**：每个 camera/camera_target 对象 `child_count=0`、`base（无 children）=324`、`tail_bytes=4`、`declared=328`、`frame_ok=True`、`tail4_ok=True`；`camera_objects=8`、`camera_target_objects=8`、`frame_issues=0`、`tail_bytes_expected=4`。
+- **类别判定**：`CAMERA_FULL_VERDICT: verified`；`CAMERA_TARGET_FULL_VERDICT: verified`。脚本 exit 0。
+- **尾部原始观察（不解释语义）**：8 个 camera_target 的 4B 尾部均为 `00000000`；8 个 camera 的尾部 u32 恰好等于 `index+1`（例如 index 98→`63000000`、index 0→`01000000`、index 2→`03000000`、index 1→`02000000`）。本卡不对这 4 字节的含义下结论。
+
+### 证据与复现
+
+```powershell
+cd C:\Users\tk\Desktop\lingxujie
+py Saved\scratch\lxj676_camera_full_coverage.py
+# exit 0；关键输出：
+# CAMERA_ROWS: 8 CAMERA_INSTANCES: 8
+# CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8
+# FILES: union=8 blocked=0
+# H_RULES: H1=verified H2=verified H3=verified H4=not_exercised H5=verified H6=verified
+# H7: camera_objects=8 camera_target_objects=8 tail_bytes_expected=4 frame_issues=0
+# CAMERA_FULL_VERDICT: verified
+# CAMERA_TARGET_FULL_VERDICT: verified
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+```
+
+- 脚本：`Saved/scratch/lxj676_camera_full_coverage.py`（复用工程内独立解析器 `Saved/scratch/lxj673_verify.py`，不 import 研究区解析器）；对每个文件在内存中重新校验 PAK record/name/载荷 SHA-256，并与冻结元数据逐字段比对（0 处不符）。
+- 只写有界元数据：`Saved/scratch/lxj676_camera_coverage_result.json`（42,443 字节）；`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；未写盘解包、未运行游戏/编辑器、未改研究区（`git status --short` 为空）。
+- 报告：`Docs/recon/mod-camera-full-coverage.md`；blockers 追加说明：`Docs/blockers.md`（BLK-001 仍 open、BLK-002 仍 open，本卡无新阻塞）。
+- 提交：工作 `fc03d1ee`（报告 + blockers）、卡提交（见指针提交历史）、handoff 指针提交随后。
+
+### 盲区与未验证
+
+- 只做结构/字节边界验证，不验证相机投影、渲染、运行时绑定或 4B 尾部语义。
+- 8 个 camera 文件全部是 v2；`camera` 类别的 v1 样本是否存在尚未证明，H4 为 `not_exercised`，不能写成 verified。
+- H5 全量普适性仍受 BLK-002 约束（LXJ-675 已证全量 2 条零权重 strip 均被面引用，但运行时语义未证明）；本卡未改容差、未改期望哈希。
+- 未进入 `.anm`；未提取、未解包、未运行原作 exe/dll。
+
+### 下一步
+
+- 本卡 `done`。`current.json.status=done`、`next_task=null`，候选保持：research_recon（BLK-002 外部反汇编/运行时、BLK-001 owner 口径、`.anm` 不自动进入）、gameplay_integration（待上游复核）、data_tables（ItemList/35 blocked 表）、verification（下次改 Source/Content/Config 后查打包新鲜度）。等待 owner 选下一张卡，不自动进入 `.anm`。

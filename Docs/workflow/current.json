@@ -2,24 +2,20 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "original_client_recon: LXJ-676 in_progress - full-instance verification of all 8 camera + 8 camera_target objects (H1-H3 file-level + H7 base/frame/tail); closing LXJ-674's 3-file coverage gap; read-only, no .anm, BLK-001/002 unchanged",
+  "status": "done",
+  "phase": "original_client_recon: LXJ-676 done - full camera/camera_target instance coverage verified (8 files / 16 instances; H1-H3/H6 8/8 files; H7 16/16; frame_issues=0; blocked=0); all 8 files v2 so H4 not_exercised; 4B tail values recorded but semantics not interpreted; BLK-001/BLK-002 open; read-only, no .anm, no extraction",
   "last_completed": {
-    "id": "LXJ-675",
-    "file": "Docs/tasks/LXJ-675-mod-zero-weight-vertex-refs.md",
-    "commit": "0916a855",
-    "summary": "只读完成 LXJ-675 P0：面 group 的 faces×6 字节按小端 uint16×3 解释，全量 5,107 个 .mod / 27,630 mesh / 36,040 face group / 2,409,344 face / 7,228,032 index 中 out_of_range=0、degenerate=0（结构层支持，不是运行时证明）。目标 Character.pak#1074:costume_wing_15.mod 的 Costume_Wing_15（2,965 顶点）中，顶点 1313 被面引用 2 次、2582 被面引用 1 次；两者仍 bone_count=2、p_bones=[22,15]、weights=[0.0,0.0]、sum=0.0；该 mesh 2,965 顶点全部被引用。全量 3,281 physique mesh / 1,137,164 strip 中零权重 strip 共 2 条，均被面引用、0 条未引用（CORRELATION: all_referenced）；weight_sum_issues=2 且均 referenced；全量另有 221 个未引用顶点，但不含这两条零权重 strip。否定“零权重=孤立未引用顶点”假设；但零权重是否合法、加载/蒙皮如何处理仍需反汇编/运行时，BLK-002 保持 open，H5 全量仍 hypothesis_only，BLK-001 open，0.001 容差未改。READ_ONLY_PAYLOAD_FILES_WRITTEN=0，研究区 git status 干净。",
-    "verified": "py Saved\\scratch\\lxj675_zero_weight_refs.py -> exit 0; INDEX_ENCODING: uint16_triples_le meshes=27630 groups=36040 faces=2409344 indices=7228032 max_index=9701 out_of_range=0 degenerate=0; TARGET: Character.pak#1074:costume_wing_15.mod mesh=Costume_Wing_15 vertices=2965 faces=2676 indices=8028 referenced_vertices=2965 unreferenced_vertices=0 out_of_range=0 degenerate=0; ZERO_WEIGHT_VERTEX_1313_REFERENCED: True (ref_count=2); ZERO_WEIGHT_VERTEX_2582_REFERENCED: True (ref_count=1); FULL: ZERO_WEIGHT_STRIPS=2 REFERENCED=2 UNREFERENCED=0 (N=M+K); CORRELATION: all_referenced; FULL_WEIGHT_SUM_ISSUES: 2 referenced=2 unreferenced=0; FULL_PHYSIQUE: meshes=3281 physique_vertices=1137164 unreferenced_vertices=221; EXPECTED_MATCH: True details={faces/ meshes/ mods/ physique_meshes all true}; INDEX_OK: True parse_errors=0; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0. py Saved\\scratch\\lxj675_inspect.py -> exit 0; group0 faces=1382 idx_bytes=8292 min=1096 max=2964 out_of_range=0; group1 faces=1294 idx_bytes=7764 min=0 max=2949 out_of_range=0; total referenced_vertices=2965; vertex 1313 ref_count=2, 2582 ref_count=1; weights [0.0,0.0] each. 研究区 git -C C:\\Users\\tk\\Desktop\\moxiang-study status --short 为空；未改研究区/期望哈希/容差。"
-  },
-  "next_task": {
     "id": "LXJ-676",
     "file": "Docs/tasks/LXJ-676-camera-full-instance-coverage.md",
-    "objective": "只读复核全量 8 个 camera + 8 个 camera_target 实例的对象头、帧边界、4B 尾部和 H1–H3 适用规则，闭合 LXJ-674 的 3/8 覆盖盲区"
+    "commit": "fc03d1ee",
+    "summary": "只读闭合 LXJ-674 的 camera/camera_target 覆盖盲区：以 LXJ-674 全量 5,107 .mod 扫描输出中的 camera_files/camera_target_files 为总体（各 8 行/8 实例），实际是同一组 8 个 v2 文件、每文件 1 个 camera + 1 个 camera_target，共 16 个实例；不抽样。用工程内独立解析器（Saved/scratch/lxj673_verify.py，不 import 研究区解析器）在内存中复核每个文件的 record/name/载荷 SHA-256 与冻结元数据，逐字段 0 处不符。H1–H3、H6 在 8/8 文件 verified；H5 在含 physique 的 w285/n002/l402 三个文件通过、其余 not_exercised；H4 因全部文件为 v2 而 not_exercised（无 v1 camera 样本）。H7 逐一验证 16/16 个 camera/camera_target 对象：child_count=0、base=324、tail=4、declared=328、frame_ok/tail4_ok 全 True、frame_issues=0，blocked=0，camera 与 camera_target 两个类别均 verified。新增覆盖 5 个文件（w285、w_face07、w_mandoo、w_wb、l402）；LXJ-674 冻结的 login_bgall/w_face08/n002 仍在总体内。尾部原始观察（不解释语义）：8 个 camera_target 尾部均 00000000；8 个 camera 尾部 u32 等于 index+1。只写有界元数据 JSON，READ_ONLY_PAYLOAD_FILES_WRITTEN=0；未改研究区（git status 为空）、未改期望哈希/容差、未进入 .anm。",
+    "verified": "py Saved\\scratch\\lxj676_camera_full_coverage.py -> exit 0; CAMERA_ROWS: 8 CAMERA_INSTANCES: 8; CAMERA_TARGET_ROWS: 8 CAMERA_TARGET_INSTANCES: 8; FILES: union=8 blocked=0; H_RULES: H1=verified H2=verified H3=verified H4=not_exercised H5=verified H6=verified; H7: camera_objects=8 camera_target_objects=8 tail_bytes_expected=4 frame_issues=0; CAMERA_FULL_VERDICT: verified; CAMERA_TARGET_FULL_VERDICT: verified; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0; VERIFY_JSON: Saved/scratch/lxj676_camera_coverage_result.json (42443 bytes). 研究区 git -C C:\\Users\\tk\\Desktop\\moxiang-study status --short 为空；研究区未被修改。"
   },
+  "next_task": null,
   "next_candidates": [
     {
       "scope": "research_recon",
-      "reason": "只读后续（需 owner 另开卡）：LXJ-675 在结构层否定“零权重 strip=未被面引用的孤立顶点”：全量 2 条零权重 strip 均被面引用，目标顶点 1313/2582 ref_count=2/1；但零权重是否合法未绑定状态、加载/蒙皮如何处理仍未证明，需反汇编 SS3D+ForMuk.dll 或运行时观察。BLK-002 保持 open；BLK-001（manifest 期望值/EOL 口径）待 owner 决定；.anm 未开始、不自动进入。依据 Docs/recon/mod-zero-weight-vertex-refs.md 与 Docs/blockers.md。"
+      "reason": "只读后续（需 owner 另开卡）：LXJ-676 已闭合 camera/camera_target 覆盖盲区（8/8 文件、16/16 实例；全为 v2，H4 未触发；4B 尾部语义未解释）。仍 open：BLK-002（全量 2 条零权重 strip 均被面引用，但运行时/反汇编语义未证明）、BLK-001（manifest 期望值/EOL 口径待 owner 决定）；.anm 未开始、不自动进入；v1 camera 样本仍不存在。依据 Docs/recon/mod-camera-full-coverage.md、Docs/recon/mod-zero-weight-vertex-refs.md、Docs/blockers.md。"
     },
     {
       "scope": "gameplay_integration",
@@ -35,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study。LXJ-675 完成：零权重顶点 1313/2582 均被面引用（2/1），全量 2 条零权重 strip 均被引用（correlation all_referenced）；BLK-002 因运行时语义未证明仍 open；BLK-001 open；不自动进入 .anm 或提取。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
+  "owner_instruction": "owner 定调：先完成原作客户端逆向提取相关信息和资产，按原作复刻；不向 owner 反问要数值/原件。研究区进度见 C:\\Users\\tk\\Desktop\\moxiang-study。LXJ-676 完成：camera/camera_target 全部 8+8 实例逐项 verified（H7 16/16、frame_issues=0），8 个文件全部 v2（H4 not_exercised），4B 尾部语义未解释；BLK-001、BLK-002 仍 open；不自动进入 .anm 或提取。编辑器保持运行；关编辑器前先查 py Tools/editor_restart.py --status。"
 }
