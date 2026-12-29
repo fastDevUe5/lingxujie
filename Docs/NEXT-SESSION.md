@@ -22133,3 +22133,52 @@ py Saved\scratch\lxj676_camera_full_coverage.py
   1. `research_recon:final_verdicts` —— LXJ-686：对 `p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性并做总汇总（`.mod`/`.tga`/`.anm` 三样本导出已验证）；`BLK-001`/`BLK-002` 保持 open。
   2. 目标第 1 条三项样本验证至此全部完成（LXJ-683 `.mod`、LXJ-684 `.tga`、LXJ-685 `.anm`）；剩余仅最终定性与总汇总，完成后可调用 `update_goal(action="complete")`。
 - **停止条件**：本卡交接完成后停止；不自动进入最终定性/批量提取/运行游戏。
+
+## 730. LXJ-686 完成：两项最终定性（0xFFFFFFFF=hypothesis_only；CHX 88=verified）+ 复刻就绪三样本汇总
+
+2026-12-30。owner 的「可验证的复刻就绪」目标收尾卡：对（A）`p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵记录、（B）CHX 88 条声明不一致各给 `verified`/`hypothesis_only`/`blocked` 最终定性，并把 LXJ-683/684/685 三项冻结样本的只读导出与独立验证汇总。只读复核；未改研究区、未改源数据；`BLK-001`/`BLK-002` 保持 open；未进入批量提取、未运行游戏/编辑器。
+
+## 做了什么
+
+- 新建 `Docs/recon/replica-ready-686-final-verdicts.md`（完整证据）与 `Docs/tasks/LXJ-686-final-verdicts.md`（合同卡，状态 `done`）。
+- 写 `Saved/AgentScratch/lxj686_recheck.py`（不入库），只读复核两项：
+  - 对象 A：从 `C:\Users\tk\Desktop\moxiang-study` 只读取 `Pet.pak#23` 载荷 `p_tigerbaby_07.anm`（87,008 B，SHA-256 `03e751c1c7a37253a21dc8772dc08b642e0b6d3ae1d70c266576c596d7f8fe2a`），解析 160 B 外层头 + 45 块 + 3,496 条记录，同时按 u32 / s32 两种口径比较，并对账 LXJ-678 台账。
+  - 对象 B：重跑研究区权威 `parse_chx_chr` 覆盖全部 1,207 个 `.chx`，把 issues 与 LXJ-680 明细集逐文件对账。
+  - 只读 `C:\Users\tk\Desktop\moxiang-study\Reports\scene-native-evidence.json` 的 `anm_outer_reader`/`anm_loader_call_site` 指令，界定其窄结论边界。
+- 复核三项导出物（7 个文件）字节数与 SHA-256，并重跑三个独立验证器。
+
+## 最终定性（预注册口径 → 实际）
+
+| 对象 | 最终定性 | 依据/边界 |
+| --- | --- | --- |
+| A：`p_tigerbaby_07.anm` 的 `0xFFFFFFFF` 哨兵解释（`first_frame == 0xFFFFFFFF` 被当作 `-1` 哨兵及对播放/裁剪的语义） | **`hypothesis_only`** | 结构 fact `verified`：`first=4294967295`、`last=74`、3,496 条记录帧值 0..74（u32 越界 3,496、s32 越界 0），全语料 4,053 个 `.anm` 中唯一；固定客户端 0x63013770 外层 reader 135 条指令内对 header[2] 无边读/比较/哨兵特判（窄结论 `verified`）；但在固定客户端/辅助来源中**没有消费端或运行时证据**证明 `-1` 被当作哨兵并影响播放，故不升 `verified`。 |
+| B：CHX 88 条声明不一致 | **`verified`**（仅存在性与构成） | 本卡重跑 1,207 `.chx`，0 解析异常、1,416 models、88 文件各 1 条 = 87 `model_count_mismatch`（85 条 declared 1/parsed 3 + 2 条 declared 5/parsed 6：`Titan.pak#140/#141`）+ 1 `motions_count_mismatch`（`Effect.pak#1610` `L094_chang.MOD` declared 1/parsed 0），与 LXJ-680 明细集完全一致。不含成因/合法性/运行时影响。 |
+
+口径澄清：`capability-report.md` 的「92 条」是 CHX+CHR 合并（87 + 3 motions〔`chang.chx`、`58event_flag00.chr`、`jp03_dht00.chr`〕+ `m_gumnew.chr` 的 `z` + 空 `118_stone.chr`）；CHX-only 恰为 88。`BLK-001`/`BLK-002` 在 `Docs/blockers.md` 中仍为 open 且本卡未修改该文件。
+
+## 三项冻结样本只读导出汇总（截至 2026-12-30 时点复核）
+
+| 样本 | 导出物（临时目录 `%TEMP%\lxg-replica-ready\`） | 字节 / SHA-256（前缀） | 独立工具与结果 |
+| --- | --- | --- | --- |
+| `.mod` `monster.pak#151:fx02.mod`（`LXJ-683`） | `lxg683\w_face01.mod.obj`、`.mtl`、`.manifest.json`（原样本 `Resources.pak#580 w_face01.mod`） | 19,678 `0f117e98…` / 119 `2d3004b9…` / 3,417 `c728a714…` | trimesh 5.2.6 + numpy 2.3.5（bundled Python）`MOD_VERIFY: PASS`：mesh 127 v / 202 f / 127 uv / 127 normals / 2 groups，bounds `[-62.5, -62.5, -62.5]..[62.5, 62.5, 62.5]` |
+| `.tga` `Resources.pak#580:fx02.tga`（`LXJ-684`） | `lxg684\fx02.png`、`fx02.manifest.json`（`monster.pak#151 fx02.mod` 材质引用的 TGA） | 1,840 `3d0800f0…` / 1,177 `b4e0490c…` | Pillow 12.3.0（bundled Python 3.12.14）`TGA_VERIFY: PASS`：PNG RGBA 32×64 frames=1，RGBA sha `24f5d56f…` 与源/报告一致 |
+| `.anm` `Pet.pak#23:p_tigerbaby_07.anm`（`LXJ-685`） | `lxg685\l807_07.anm.gltf`、`.manifest.json`（`monster.pak#247:l807_07.anm` 同一载荷） | 32,715 `03d07a9a…` / 14,487 `0cc5bd9e…` | Khronos glTF Validator 2.0.0-dev.3.10：`errors=0 warnings=0 infos=51 hints=0`（仅 `NODE_EMPTY`）；Node v26.13.1 `ANM_VERIFY: PASS`：51 nodes / 1 animation / 35 channels / 735 keys / 21 frames / ticks 160..3360，times/pos/rot 哈希与报告一致 |
+
+三项导出均只读解析、原载荷只写临时目录、原数据未改动；导出物不入库（临时目录在 `Saved/AgentScratch` 之外）。各样本独立工具重跑均 exit 0。
+
+## 怎么验证的
+
+- `& "C:\Users\tk\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" Saved\AgentScratch\lxj686_recheck.py` → exit 0；关键行：`ANM_SAMPLE: ... "first": 4294967295, "last": 74, ..., "blocks_walked": 45, "records": 3496, "per_kind": {"position": 1064, "rotation": 2432, "scale": 0, "animated": 0}, "frame_min": 0, "frame_max": 74, "out_of_range_u32": 3496, "out_of_range_s32": 0, "parsed_bytes": 87008`；`ANM_CHECK_AGAINST_LXJ678: {..., "sha_matches_ledger": true, "out_of_range_u32_678": 3496, "keyframes_678": 3496, "frames_total_678": 3496, "objects_678": 45, "blocks_678": 45}`；`CHX_RECHECK: {"chx_files": 1207, "parse_errors": 0, "models_total": 1416, "files_with_issue": 88, "issues_total": 88, "issues_match_680": true, "models_match_680": true, "detail_set_equal_680": true, "issues_by_code": {"motions_count_mismatch": 1, "model_count_mismatch": 87}, "issues_by_message": {"motions_count_mismatch: L094_chang.MOD: declared 1, parsed 0": 1, "model_count_mismatch: declared 5, parsed 6": 2, "model_count_mismatch: declared 1, parsed 3": 85}, "issues_by_pak": {"Effect.pak": 1, "Titan.pak": 2, "monster.pak": 85}}`；`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；`LXJ686_RECHECK: PASS`（exit 0）。
+- 三个独立验证器（bundled Python / Node）：`Saved\AgentScratch\lxj683_verify_mod.py` → `MOD_VERIFY: PASS`；`Saved\AgentScratch\lxj684_verify_tga.py` → `TGA_VERIFY: PASS`；`node Saved\AgentScratch\lxj685_verify_anm.js` → `ANM_VERIFY: PASS`（均 exit 0）。注意：683/684 验证器必须用 bundled python（`py` 启动器缺 numpy/PIL）。
+- 门禁：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
+- 提交：工作提交 `c8eaa935`（报告+卡）；本 handoff 指针提交随后由 `Tools/handoff.py` 生成。
+
+## 边界与盲区（证据覆盖范围）
+
+- 覆盖：对象 A 的结构事实与 u32/s32 双口径、`anm_outer_reader`/`anm_loader_call_site` 已提交指令的窄结论；对象 B 的 1,207 `.chx` 全量重跑与 88 条明细集对账；三项样本导出 7 个文件哈希与三个验证器重跑；阻断 open 状态与只读边界。
+- 盲区：未做新 Ghidra 分析、未改研究区；**不证明** `0xFFFFFFFF` 的运行时语义、`first_frame` 在消费端/播放路径的用途、`key_step` 语义；**不证明** CHX 声明不一致的成因/合法性/运行时影响；未核对 88 个 CHX 对应二进制/资源的逐字节内容；样本导出各仅 1 个样本，导出器仅覆盖所选样本已验证的结构范围；临时目录导出物不入库。
+
+## 下一步 / 停止条件
+
+- **「可验证的复刻就绪」目标的全部完成条件已满足**：`.mod`/`.anm`/`.tga` 各 1 个冻结样本只读导出 + 独立工具验证 + 尺寸/帧数/哈希与报告一致；两项未决各给出最终定性（`hypothesis_only` / `verified`）；`BLK-001`/`BLK-002` 保持 open 未修；每张卡完成报告/卡/`current.json`/`NEXT-SESSION` 后停止。
+- **停止**：不自动进入批量提取、不运行游戏/编辑器。`BLK-001`/`BLK-002` 仍为 open，不关闭。后续新任务须由 owner 明确给出。

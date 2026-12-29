@@ -5,19 +5,14 @@
   "status": "done",
   "phase": "original_client_recon: replica-ready verification (read-only); LXJ-683 .mod, LXJ-684 .tga and LXJ-685 .anm frozen sample exports + independent verification complete; final verdicts (LXJ-686) pending; BLK-001/002 remain open and untouched",
   "last_completed": {
-    "id": "LXJ-685",
-    "file": "Docs/tasks/LXJ-685-anm-sample-export.md",
-    "commit": "3d295ef8",
-    "summary": "完成 LXJ-685：只读解析冻结样本 monster.pak#247:l807_07.anm（25,120 B，SHA-256 f5ce2ed7...），用本卡独立 ANM 解析器/glTF 2.0 投影把 l807_07.anm.gltf（32,715 B，SHA-256 03d07a9a...）与 l807_07.anm.manifest.json（14,487 B，SHA-256 0cc5bd9e...）导出到 %TEMP%\\lxg-replica-ready\\lxg685；原 .anm 载荷只读入内存不写盘（ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）。样本结构：头 version=1 ticks=160 first=0 last=20 speed=30 object_num=51 key_step=1 pointer=3360，51 块，35 通道（translation 10 / rotation 25），735 关键帧（position 210 / rotation 525），21 帧（span 0..20），tick span 160..3360；canonical times/pos/rot 哈希见报告。独立工具 Khronos glTF Validator 2.0.0-dev.3.10 打开导出 glTF：errors=0 warnings=0 infos=51（全为 NODE_EMPTY 信息级）hints=0；Node.js v26.13.1 独立解析源载荷与独立解码 glTF accessor 的计数、帧数、tick span 与三个哈希全部一致，ANM_VERIFY: PASS（exit 0）。H1/H2/H3 全部 verified（仅限本卡 .anm 样本导出范围）。未进入批量提取、未运行游戏/编辑器、未改研究区、未改 Docs/blockers.md；BLK-001/BLK-002 保持 open 未修。",
-    "verified": "Saved\\AgentScratch\\lxj685_export_anm.py exit 0（ANM_SOURCE monster.pak#247 l807_07.anm payload_bytes=25120 sha f5ce2ed7...；ANM_CHAIN blocks=51 parsed_bytes=25120 marker_bad=0 declared_size_mismatches=0 trailing_bytes=0；ANM_KEYS position=210 rotation=525 total=735 objects_with_keys=25 frames=21 ticks=160..3360；ANM_EXPORT_GLTF 32715 B sha 03d07a9a...；ANM_EXPORT_MANIFEST 14487 B sha 0cc5bd9e...；ORIGINAL_PAYLOAD_FILES_WRITTEN: 0）；Saved\\AgentScratch\\lxj685_verify_anm.js -> tool=gltf-validator/2.0.0-dev.3.10 node=v26.13.1；source_parse blocks=51 objects_with_keys=25 tracks=35 keys=735 frames=21 ticks=160..3360 hashes_match_report=true；manifest fields_match=true blocks_in_manifest=51；validator result errors=0 warnings=0 infos=51 hints=0 truncated=false animationCount=1；gltf nodes=51 animations=1 channels=35 (translation=10 rotation=25) samplers=35；keyframes total=735 per_channel=21；hashes times/pos/rot report=true:source=true；ANM_VERIFY: PASS，exit 0；重跑导出字节/哈希不变。门禁：py Tools/preflight.py -> PREFLIGHT: ready；bash Tools/log_scan.sh -> RESULT: 0 problem(s)；bash Tools/audit_tooling.sh -> RESULT: clean。工作提交 3d295ef8。"
+    "id": "LXJ-686",
+    "file": "Docs/tasks/LXJ-686-final-verdicts.md",
+    "commit": "c8eaa935",
+    "summary": "LXJ-686 完成：两项未决最终定性——p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵解释为 hypothesis_only（结构 fact verified：45 块/3,496 条/帧 0..74/u32 越界 3,496/s32 越界 0/全语料唯一；外层 reader 135 条指令无边读比较，但无消费端运行时证据）；CHX 88 条声明不一致为 verified（1,207 .chx 重跑：87 model + 1 motions，与 LXJ-680 明细集一致，92 vs 88 口径已澄清）。汇总 LXJ-683/684/685 三样本导出（7 个文件哈希一致，MOD/TGA/ANM 验证器 PASS），BLK-001/BLK-002 保持 open。",
+    "verified": "lxj686_recheck.py → LXJ686_RECHECK: PASS (exit 0; ANM_SAMPLE first=4294967295 last=74 records=3496 out_of_range_u32=3496 out_of_range_s32=0 parsed_bytes=87008; CHX_RECHECK chx_files=1207 parse_errors=0 files_with_issue=88 issues_total=88 detail_set_equal_680=true); 三项独立验证器重跑：MOD_VERIFY: PASS、TGA_VERIFY: PASS、ANM_VERIFY: PASS (exit 0); preflight: PREFLIGHT: ready; log_scan.sh: RESULT: 0; audit_tooling.sh: RESULT: clean; 工作提交 c8eaa935。"
   },
   "next_task": null,
-  "next_candidates": [
-    {
-      "scope": "research_recon:final_verdicts",
-      "reason": "目标第 2 条：对 p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给 verified/hypothesis_only/blocked 最终定性并汇总（LXJ-686）；BLK-001/BLK-002 保持 open。三项样本导出验证（LXJ-683 .mod、LXJ-684 .tga、LXJ-685 .anm）已全部完成。"
-    }
-  ],
+  "next_candidates": [],
   "blocked": null,
-  "owner_instruction": "只读逆向已收口基础上，达成可验证的复刻就绪：.mod/.anm/.tga 各 1 个已冻结样本只读解析导出到临时目录并用独立工具验证；p_tigerbaby_07.anm 的 0xFFFFFFFF 哨兵记录与 CHX 88 条声明不一致各给最终定性；BLK-001/BLK-002 保持 open 不修。每张卡写报告、任务卡、current.json、NEXT-SESSION.md 后停止，不自动进入批量提取或运行游戏。研究区只读，不改研究区、不写盘解包、不运行游戏/编辑器。"
+  "owner_instruction": "goal 全部完成条件已满足；按 owner 要求每张卡收尾后停止，不自动进入批量提取、不运行游戏/编辑器；BLK-001/BLK-002 保持 open，不修；后续新任务须由 owner 明确给出。"
 }
