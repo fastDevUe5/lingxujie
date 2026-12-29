@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "original_client_recon: PAK index full read-only validation (7/7 declared==scanned, 17752 records, exact EOF) + 3 representative PAK x 12 entry-level sampling (Character/Map/Effect). Report at Docs/recon/pak-index-validation.md; extraction NOT started. Next candidates: research_recon (read-only static recon), gameplay_integration (player Accuracy/Avoid/Crit still blocked upstream), data_tables (ItemList 44 cols not_interpreted, 35 blocked tables), verification (re-cook Shipping after Source/Content/Config changes).",
+  "status": "in_progress",
+  "phase": "original_client_recon / LXJ-670: read-only payload format sampling (payload bytes stay in memory; no batch extraction, no on-disk unpacking). .chx 5 samples structural parse; .tga 6 samples existing TGA header parse consistency; .mod/.anm 3 samples each 128-byte head + hypotheses only. Report at Docs/recon/payload-format-sampling.md; extraction NOT started.",
   "last_completed": {
     "id": "LXJ-669",
     "file": "Docs/tasks/LXJ-669-pak-index-validation.md",
@@ -11,7 +11,11 @@
     "summary": "只读完成 LXJ-669：7 个 SS3D PAK 容器索引全量独立重走，声明条数==实际记录 7/7（17,752 条），逐条偏移/记录大小/名字 NUL/保留字节/边界通过，精确 EOF；名字 17,752/17,752 明文可解码（ASCII 17,748 + CP949 4）；对 Character/Map/Effect 各 12 条做条目级只读抽样：强魔数 21、TGA 启发式 2、无固定魔数 13；首载荷判定 Effect/CHX 固定魔数、Character/TGA 结构启发式、Map/.mod 无固定魔数。与既有 pak-entries / pak-container-validation 对照 0 不一致（含容器 SHA-256）。未解包、未落盘任何载荷、未运行、未改研究区；未改 Source/Content/Config/Tools/Assets。报告 Docs/recon/pak-index-validation.md。",
     "verified": "py Saved/scratch/pak_index_validate.py → PAKS: 7 | DECLARED_EQ_SCANNED: 7 / 7 | EOF: 7 / 7 | VERSION1: 7 / 7 ; TOTAL_RECORDS: 17752 | TOTAL_PAYLOAD_BYTES: 1875977778 | FILE_BYTES: 1876814681 ; NAME_ENCODING: {'ascii': 17748, 'cp949': 4} | NONPRINTABLE: 0 | EMPTY: 0 | NO_EXT: 0 ; LEDGER_ROWS: 17752 | LEDGER_FIELD_MISMATCHES: 0 | CONTAINER_JSON_MISMATCHES: 0 ; SAMPLES: 36 rows | {'heuristic': 2, 'magic': 21, 'none': 13}；preflight ready；handoff check OK；log_scan RESULT: 0；audit_data matches FIXED_PAYLOAD_17；harvest up to date；retro OK；audit_tooling clean。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-670",
+    "file": "Docs/tasks/LXJ-670-payload-format-sampling.md",
+    "objective": "只读采样 .chx(5)/.tga(6)/.mod(3)/.anm(3) 载荷格式，不提取不写盘解包；.chx 确认脚本/配置文本，.tga 用现有头解析验证尺寸/位深一致，.mod/.anm 输出 128 字节头与假设（不作结论）；写 Docs/recon/payload-format-sampling.md 并交接。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
