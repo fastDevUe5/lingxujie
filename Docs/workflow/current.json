@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "gameplay_integration: DT_Monster Life + AttackPhysicalMin/Max wired into ALXJMonster (MonsterId binding; test LingXuJie.Monsters.AuthoritativeStats; run_tests 163/163; PIE 6 bound monsters verified). 75 tables wired, 35 blocked. Map rebuild still MANIFEST LOST=138 (MX_LIGHT 17, MX_OBJ 121) after frozen-ledger fallbacks; Content/Maps/LingXuJie.umap restored to HEAD 307-actor version (sha256 ada4652...).",
+  "status": "in_progress",
+  "phase": "verification: LXJ-660 re-verify level rebuild after LXJ-659 frozen-ledger fallbacks and correct the earlier LOST=138 claim (it was the intermediate state before the fallback fix; the 09:50 UTC rebuild restored 307 actors). 75 tables wired, 35 blocked.",
   "last_completed": {
     "id": "LXJ-659",
     "file": "Docs/tasks/LXJ-659-monster-authoritative-stats.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-659：DT_Monster 的 Life 与 AttackPhysicalMin/Max 接入 ALXJMonster（ApplyAuthoritativeStats/RollAttackDamage/HasAuthoritativeStats/GetAttackDamageMin/Max；近战与 EvilCultivator 弹道均按区间随机）；build_level.py 的 6 个原型 spawn 写 monster_id 12/9/14（该函数不可达，当前关卡无怪物 actor）；新测试 LingXuJie.Monsters.AuthoritativeStats；run_tests 163/163；PIE 临时编辑器 actor 日志 6 行 bound=1 hp=254 atk=52..62 等。同时修复 Tools/build_fx.py、build_moxiang_map.py、place_objects.py 的冻结台账回退（研究区 tables/terrain 缺失），但整关卡重建仍 MANIFEST LOST=138，umap 已 git checkout 恢复 HEAD 307-actor 版。",
     "verified": "bash Tools/build_all.sh --skip-level -> Result: Succeeded (17:38:08); bash Tools/uepy.sh Tools/authoritative_tables.py -> 75/75 PASS; bash Tools/run_tests.sh -> completed=163 failed=0 ALL TESTS PASSED, LingXuJie.Monsters.AuthoritativeStats Success (17:39:35); bash Tools/log_scan.sh -> RESULT: 0 problem(s); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready; PIE temp actors (lxj659_temp_spawn.py -> StartPIE -> lxj659_pie_check.py -> StopPIE -> lxj659_temp_cleanup.py) -> 6 lines Monster bound=1 (id=12 hp=254 atk=52..62; id=9 hp=214 atk=49..59; id=14 hp=300 atk=54..65), temp actors now=0; git checkout -- Content/Maps/LingXuJie.umap -> 498799 B sha256 ada465231894...c215e8c0, git status clean."
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-660",
+    "file": "Docs/tasks/LXJ-660-rebuild-lost-correction.md",
+    "objective": "核实并复验 LXJ-659 后的关卡重建：日志 09:45 LOST=138 (307→169) 是回退修复前中间态，09:50 第二次重建 nothing lost + NEW 138 (169→307)；跑 rebuild_in_editor.py 复验 307→307 nothing lost/added/changed，并更正 AUTHORITATIVE-TABLES.md、LXJ-659 报告与卡结果。"
+  },
   "next_candidates": [
     {
       "scope": "map_rebuild",
@@ -27,5 +31,5 @@
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-659 完成：DT_Monster 的 Life + AttackPhysicalMin/Max 已接入 ALXJMonster（run_tests 163/163、PIE 6 个绑定怪物日志验证），但整关卡重建在冻结台账回退下仍 MANIFEST LOST=138（MX_LIGHT 17、MX_OBJ 121），umap 已恢复 HEAD 307-actor 版。下一步候选：map_rebuild（查清并修回退，LOST=0 前不要重建关卡）、gameplay_integration（先立证据再接防御/经验/速度/技能）、data_tables（35 张 blocked 不猜密钥）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
+  "owner_instruction": "LXJ-660（in_progress）：核实并复验关卡重建。日志显示 09:45:00 UTC 第一次重建 LOST 138（307→169）发生在回退修复前，09:50:14 UTC 第二次重建 nothing lost + NEW 138（169→307）已恢复；再跑一次 rebuild_in_editor.py 期望 before 307 → after 307、nothing lost/added/changed，并更正错误结论。只改 Docs/，不关编辑器，复验后 git checkout -- Content/Maps/LingXuJie.umap 保持 HEAD 版本。"
 }
