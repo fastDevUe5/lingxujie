@@ -92,7 +92,7 @@ bash Tools/audit_tooling.sh
 
 ## 结果（≤5 行）
 
-- 工作提交：`见第 737 节`；指针提交：`见第 737 节`。
+- 工作提交：`71fa579f`；指针提交：`见第 737 节`。
 - 验收：`NEWCLIENT PIPELINE: PASS`、`Result: Succeeded`、`SELFTEST RESULT: PASS`、`PREFLIGHT: ready`。
 - 偏差与风险：全 22 条为原创占位资产（非发行美术）；headless 验证，不含 HUD 像素/人工试玩/Shipping 打包；独立 `audit_content.sh` 仍未实装，由占位来源门禁对账替代。
 - 完整证据：`Docs/NEXT-SESSION.md` 第 737 节 / `Docs/reports/LXJ-693-new-client-playable.md`。
