@@ -77,7 +77,7 @@ py Saved\scratch\lxj680_missing_refs.py
 
 ## 结果（≤5 行）
 
-- 提交：工作/报告提交待填；验收：`py Saved\scratch\lxj680_missing_refs.py` exit 0，`CHX_BASELINE: files=1207 parse_errors=0 issues=88 models=1416 tokens=22020 distinct=3722`、`MISSING: distinct=48 occurrences=57 sources_chx=34 sources_pak=4 models=42`、`CLASS_COVERED: 48/48`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
+- 提交：工作/报告提交 `49003695`；验收：`py Saved\scratch\lxj680_missing_refs.py` exit 0，`CHX_BASELINE: files=1207 parse_errors=0 issues=88 models=1416 tokens=22020 distinct=3722`、`MISSING: distinct=48 occurrences=57 sources_chx=34 sources_pak=4 models=42`、`CLASS_COVERED: 48/48`、`READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`。
 - H1：**hypothesis_only**（预注册 issues=0 不成立；88 个 `.chx` 各 1 条声明数量不一致：87 model_count_mismatch + 1 motions_count_mismatch；非解析异常，其余 token/model/regex 基线全部复现）。
 - H2 verified：48/48 有权威来源（57 occurrence、34 CHX、42 model、4 PAK；45 个 token 单一 occurrence，m311/w311 各 5 occurrence，p028_c_04 2 occurrence）；与 LXJ-677 缺失集合 `MISSING_SET_EQUAL: True`。
 - H3 verified：48/48 覆盖；词法族 `ef_*`1/`l<digits>_*`17/`m311 w311`2/`m_*`8/`n<digits>_*`11/`p<digits>_*`1/`w_*`8；16 个同 stem `.chx` 存在且即源 CHX、32 个无同 stem 项；29/29 数字后缀 token 有现有 `.anm` 同前缀邻居。
