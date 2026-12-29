@@ -21446,3 +21446,30 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - **怎么验证的**：`py Tools/authoritative_tables.py --check` → `PASS files=110 decoded=75 blocked=35 ... item_rows=18075`；`bash Tools/uepy.sh Tools/authoritative_tables.py` → 全表 PASS（含 `DT_Item rows=18075`，编辑器由 `EditorGuard -Action restart` 启动 + `SetupLayout.ps1`，导入后用 `py Tools/editor_restart.py --action close --reason "run_tests commandlet after DT_Item re-import (LXJ-664)"` 关闭）；`bash Tools/build_all.sh --skip-level` → `Succeeded`（module 20:21:28）；`bash Tools/run_tests.sh` → `completed=170 failed=0 / ALL TESTS PASSED`（`LingXuJie.Inventory.AuthoritativeStats` 新增：装 11000 桃木 15/24、装 23000 轻罗衣 +72 生命 +10 防御、换 11800 玄铁 143/24、换 24000 梨花袍 +1656 生命 +287 防御、逐槽卸下归零；`Items.Catalog`/`Items.ItemTable`（9 锚点）/`Inventory.Equip`/`AutoEquip` 全 Success）；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`py Tools/preflight.py` → `PREFLIGHT: ready`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
 - **偏差/盲区**：列语义证据等级是 `reader_order` 而非 `measured`（CN2025 客户端对 ItemList 属性的消费路径未验证）；旧列名 `LegacyModelIndex`(col3)/`TypeCode`(col4)/`Part3DType`(col30) 冻结不改，与读取器称呼（Image2DNum/ItemKind/Part3DType@col31）的不一致列为未决；col38..40 三列与其余 44 列未证；未接战斗命中/闪避/暴击/伤害公式；`GetDefenseBonus()` 尚无减伤消费者；未改 `DT_Monster`、未动 35 张 blocked 表。编辑器收尾为关闭（开工前同状态），未留临时相机。
 - **下一步**：本次改了 `Source/` 与 `Content/Data/DT_Item`、`Assets/Data/*`，`py Tools/check_package_freshness.py` → `PACKAGE STALE: an input is 65.9 min newer than the cooked paks`（exit 1）；下一张卡按 LXJ-663 流程重烤 Shipping 并真启动复验。之后候选：怪物战斗公式接参考 `[Server]Map/AttackManager.cpp:323-416`（命中/闪避/暴击）；继续给 ItemList 未解释列找 CN2025 消费证据。完整证据见 `Docs/reports/LXJ-664-itemlist-stats.md`。
+
+## 707. LXJ-665 完成：LXJ-664 后重烤 Shipping 并真启动复验（2026-12-29）
+
+## 707. LXJ-665 完成：LXJ-664 后重烤 Shipping 并真启动复验（2026-12-29）
+
+**结论**：LXJ-664 修改的 `Source/LingXuJie`（装备加成读 DT_Item）与重导入的 `Content/Data/DT_Item`（18075 行）已重烤进 Shipping 并真启动复验通过：开工前 `PACKAGE STALE`（输入新 65.9 min），`Package.ps1 -Config Shipping` exit 0、cook `BUILD SUCCESSFUL` 错误行 0，烤后 `PACKAGE FRESH`（by 7.1 min）+ `INTEGRITY ok`，`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` exit 0 / screenshot True / alive_after_sequence=True / DONE，截图非黑。无 Source/Content/Config/Tools/Assets 改动。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` / `py Tools/editor_restart.py --status` / `EditorGuard.ps1 -Action check` | `PREFLIGHT: ready`；60 分钟内 1 次 close；editor=not running（LXJ-664 收尾已关闭，无需关闭） |
+| 建卡+指针 | `Docs/tasks/LXJ-665-shipping-refresh.md`、`Docs/workflow/current.json` | 卡 `in_progress`；开始提交 `0226b94a` |
+| 重烤 | `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` | exit 0；exe 165.1 MB；utoc 20:28:22（472382 B）；`BUILD SUCCESSFUL`、`AutomationTool exiting with ExitCode=0 (Success)`；Error/Fatal 行数 0 |
+| 新鲜度（烤后） | `py Tools/check_package_freshness.py` | `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.1 min)`；`INTEGRITY: ... (ok)`；inputs 23871 |
+| 重启+布局 | `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1` | MCP listening 127.0.0.1:8000（20:28:43）；layout applied |
+| 真启动复验 | `powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` | launched pid=8948；W 3 s + J 0.4 s ×2；`screenshot: True`、`alive_after_sequence=True`、`exit code: 0`、`DONE`；`WARNING: no packaged log found`；`Saved/Screenshots/Pkg_Run.png` 1296×759 2104439 B sha256 `d8aec537…5dfa77` 非黑 |
+| 收尾门禁 | `log_scan.sh` / `audit_tooling.sh` / `audit_data.py` / `harvest_skill.py --check` / `retro.py check` / `preflight.py` / `EditorGuard.ps1 -Action check` | `RESULT: 0`；`RESULT: clean`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: OK`；`PREFLIGHT: ready`；`CHECK: healthy` |
+
+**偏差 / 盲区**：`VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不写运行日志），运行时日志以 cook 日志+退出码/存活代替；mtime 新鲜不等于字节级等同；打包客户端内 DT_Item 装备加成与 18075 行表逐行读取未在打包版验证；截图停在启动器服务器列表，W/J 输入未体现到该画面；未跑 PIE、未重跑测试（沿用 LXJ-664 的 170/170）。本会话 PATH 无 `bash`，Git bash 用 `C:\Program Files\Git\bin\bash.exe` 全路径。
+
+**证据范围**：`Docs/reports/LXJ-665-shipping-refresh.md`、`Saved/Logs/package_cook.log`、`Saved/Screenshots/Pkg_Run.png`。
+
+**下一步候选**
+- `gameplay_integration`：LXJ-664 只接了装备面板属性（攻击/生命/防御），未接战斗命中/闪避/暴击/伤害；参考 `[Server]Map/AttackManager.cpp:323-416` 与 `[Server]Map/CharacterCalcManager.cpp:398-489` 作下一张卡证据，不猜。
+- `data_tables`：ItemList 44 列 `not_interpreted`（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；78 张权威表只读层已接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+- `verification`：下次改 Content/Source/Config 后再按 `check_package_freshness.py` → 必要时关编辑器重烤 → `VerifyPackage.ps1` 复验（关编辑器前查 `py Tools/editor_restart.py --status`，60 分钟限流 3 次）。
