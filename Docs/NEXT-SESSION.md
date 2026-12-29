@@ -21354,3 +21354,31 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `gameplay_integration`：已有 LXJ-659（DT_Monster Life + AttackPhysicalMin/Max → ALXJMonster）；下一步可接其它有消费方证据的权威表字段（现有表里只读层多为 `not_interpreted`，接玩法前需先在反编译客户端/研究区找到消费方与公式证据）。候选方向：物品表的属性/伤害列（需证据）、技能/经验的原始公式（`ExpPoint` 0-10000 与原型等级经验非 1:1）。
 - `verification`：LXJ-659 的 C++ 改动后尚未重烤 Shipping；如需打包验证，按硬约束 0d 先跑 `py Tools/check_package_freshness.py`，必要时关编辑器重烤并真启动复验（Shipping 无日志文件，需另想办法）。
 - `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+
+## 703. LXJ-661 完成：LXJ-659/660 后重烤 Shipping 并真启动复验（2026-12-29）
+
+**结论**：LXJ-659 的权威怪物数值 C++ 与 LXJ-660 的 307 actor 关卡已重烤进 Shipping 并真启动复验通过。`PACKAGE FRESH`（烤后包比全部扫描输入新 18.2 min）+ `INTEGRITY ok`；`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` 退出码 0、存活、`Pkg_Run.png` 非黑；cook `BUILD SUCCESSFUL`、错误行 0。无 `Source/Content/Config/Tools/Assets` 改动。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` / `py Tools/editor_restart.py --status` / `py Tools/check_package_freshness.py` | `PREFLIGHT: ready`；60 分钟内 1 次 close（限流 3）；`PACKAGE STALE: an input is 68.4 min newer than the cooked paks`（包 17:05:55，最新输入 `Content/Maps/LingXuJie.umap` 18:14:19，inputs 23858） |
+| 关编辑器 | `py Tools/editor_restart.py --action close --reason "LXJ-661 re-cook Shipping after LXJ-659 authoritative monster stats C++ and LXJ-660 level rebuild"` | WM_CLOSE 后 90 s 未退出：CUA 读窗发现 `保存内容` 模态框（646×532，99 个未保存资产）；窗口定向 `Tab` → `Left`（焦点到 `不保存`）→ `Enter`，对话框关闭、`cua.getApp(...).getWindows()` 返回 `[]`、编辑器退出（未保存） |
+| 重烤 | `powershell -ExecutionPolicy Bypass -File Tools\Package.ps1 -Config Shipping` | exit 0；`LingXuJie-Win64-Shipping.exe` 165.1 MB（18:31:27）；`LingXuJie-Windows.utoc` 472358 B（18:32:29）；Bundled MSVC runtime VC145 |
+| 烤后门禁 | `py Tools/check_package_freshness.py` | `PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 18.2 min)`；`INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok)`；`NOTE: mtime check only; does not prove the cooked bytes equal the sources.` |
+| cook 日志 | `Saved/Logs/package_cook.log` | `BUILD SUCCESSFUL`；`AutomationTool exiting with ExitCode=0 (Success)`；`Error:|Fatal error|LogCook: Error` 0 行；IoStore `Total 60` 容器（2132 modified / 0 added）；文件汇总 `Total 3708` / 462.09 MiB |
+| 重启+布局 | `Tools\EditorGuard.ps1 -Action restart` → `Tools\SetupLayout.ps1` | `MCP server is listening on 127.0.0.1:8000`（18:32:59）；layout applied（editor 0,0 1494x864 / content 0,870 1494x516 / chat 1500,646 1040x740） |
+| 真启动复验 | `powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` | launched pid=18980 window=14352404；W 3s + J 0.4s×2；`screenshot: True`；`alive_after_sequence=True`；exit code 0；`WARNING: no packaged log found`；`DONE` |
+| 截图 | `Saved/Screenshots/Pkg_Run.png` | 1296×759 / 2,028,161 B / sha256 `eca35b53…`；启动器服务器列表非黑（截图左侧另有一个非本工程窗口，未操作） |
+| 收尾状态 | `Tools\Status.ps1` | editor pid 16576 running、mcp listening、level L_Character 4 actors、camera 8950,-6200,3900 yaw 0 pitch -2（default view: yes）、windows none、Saved 9,961.8 MB / screenshots 896 |
+| 收尾门禁 | `log_scan.sh` / `audit_tooling.sh` / `audit_data.py` / `harvest_skill.py --check` / `retro.py check` / `preflight.py` | `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`RESULT: clean`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: OK`；`PREFLIGHT: ready` |
+
+**偏差 / 盲区**：① `VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不写日志文件），"运行无错误"只能以 cook 日志 + 退出码/存活代替；② `useSystemInput:true` 前台激活被 Windows 拒（`FOREGROUND_DENIED`，未发送输入），模态框是用窗口定向按键处理的；③ mtime 新鲜不等于字节级等同；④ 打包版停在启动器服务器列表，未在打包版内逐张核验 75 张权威表读取、`ApplyAuthoritativeStats` 运行时表现与 307 actor 实际加载；⑤ 未跑 PIE / 自动化测试（沿用 LXJ-659 编辑器内 163/163）。注意 pwsh 中 `bash` 不在 PATH，需 `& "C:\Program Files\Git\bin\bash.exe" Tools/xxx.sh`。
+
+**证据范围**：`Docs/reports/LXJ-661-shipping-refresh.md`、`Docs/tasks/LXJ-661-shipping-refresh.md`、`Saved/Logs/package_cook.log`、`Saved/Screenshots/Pkg_Run.png`。
+
+**下一步候选**
+- `gameplay_integration`：先立反编译消费方/公式证据再接（本轮已核：`GameResourceManager.cpp` 的 `LoadSMonsterList` 是怪物定义文件索引不是刷怪点；`LoadPlayerxMonsterPoint` 读 `Resource/Server/`，client 无该目录；原型技能/法术与 `DT_Skill` 151 列无已验证公式）。
+- `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
+- `verification`：本轮已把 Shipping 重烤并真启动复验；下次改 C++/Content 后再按 `check_package_freshness.py` → 重烤 → `VerifyPackage.ps1` 复验。
