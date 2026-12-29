@@ -1,7 +1,7 @@
 # 任务卡：LXJ-672（research_recon）
 
 > owner：`lead`；执行级别：`L2 核心`。
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对；完成提交时卡可先改 `done`，随后 `handoff.py` 的指针提交把 `current.json` 改成 `done`）。
 > scope：`research_recon`；基线提交：`2d90dede`。
 
 ## 唯一目标
@@ -48,9 +48,22 @@
 
 ```powershell
 py Saved\scratch\lxj672_scan.py
-# MOD_INDEX: 5107 / 17752; CLASS_COUNTS: version1=<n>, physique>0=<n>, nonmesh=<n>, plane=<n>; scan errors=0
+# PAK_INDEX: entries=17752 mods=5107 payload_bytes=274669124
+# SCAN: readable=5107/5107 errors=0
+# VERSIONS: version1=2680 version2=2427
+# PLANE: mods=0 meshes=0 plane_count_positive_meshes=0 max_plane_count=0
+# SAMPLES plane: NO_SAMPLE (样本不存在)
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Saved\scratch\lxj672_verify.py
-# H1_HEADER_MATERIAL / H2_OBJECT_BLOCKS_EOF / H3_MESH_COUNTS_SIZE / H4_VERSION1_BONE_STRIDE / H5_PHYSIQUE / H6_NONMESH_TAIL / H7_PLANE_LAYOUT 的 verdict（或某类明确 NO_SAMPLE / 样本不存在）；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
+# HYPOTHESIS H1: verified (7/7 exercised samples pass)
+# HYPOTHESIS H2: verified (7/7 exercised samples pass)
+# HYPOTHESIS H3: verified (6/6 exercised samples pass)
+# HYPOTHESIS H4: verified (1/1 exercised samples pass)
+# HYPOTHESIS H5: verified (4/4 exercised samples pass)
+# HYPOTHESIS H6: verified (5/5 exercised samples pass)
+# HYPOTHESIS H7_PLANE: 样本不存在 (plane_mods=0, plane_meshes=0, scanned_mods=5107, mesh_instances=27630)
+# CATEGORY plane: 样本不存在
+# READ_ONLY_PAYLOAD_FILES_WRITTEN: 0
 py Tools\preflight.py
 # PREFLIGHT: ready
 ```
@@ -73,4 +86,5 @@ py Tools\preflight.py
 
 ## 结果（≤5 行）
 
-- 待填（完成后 ≤5 行，完整证据指向报告/第 716 节）。
+- 提交：`25e11b6d`（报告+blockers）、`075171de`（建卡）；验收：`H1–H6 verified；H7 plane 样本不存在；PAK 索引 5,107/5,107、错误 0；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0`；偏差与风险：plane 无样本，H5/H6 为样本层验证，未外推全量。
+- 完整证据：`Docs/recon/mod-format-coverage.md` / `Docs/NEXT-SESSION.md` 第 716 节。
