@@ -21473,3 +21473,28 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `gameplay_integration`：LXJ-664 只接了装备面板属性（攻击/生命/防御），未接战斗命中/闪避/暴击/伤害；参考 `[Server]Map/AttackManager.cpp:323-416` 与 `[Server]Map/CharacterCalcManager.cpp:398-489` 作下一张卡证据，不猜。
 - `data_tables`：ItemList 44 列 `not_interpreted`（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；78 张权威表只读层已接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。
 - `verification`：下次改 Content/Source/Config 后再按 `check_package_freshness.py` → 必要时关编辑器重烤 → `VerifyPackage.ps1` 复验（关编辑器前查 `py Tools/editor_restart.py --status`，60 分钟限流 3 次）。
+
+## 708. LXJ-666 完成：参考 PhysicAttack 物理战斗公式落地并接入四条伤害路径（2026-12-29）
+
+**结论**：LXJ-666 完成：新增 `Source/LingXuJie/LXJCombatFormula.h/.cpp`（`ResolvePhysicalHit` 按参考 `[Server]Map/AttackManager.cpp:159-437` 的 `PhysicAttack` 转写，确定性 rolls 0..99），并接线 4 条伤害路径：`LXJCombatComponent::SweepDamage`/`OverlapDamage`、`LXJMonster::PerformAttack`、`LXJProjectile::HandleHit`；新增 `LingXuJie.Combat.Formula` 测试（约 60 条断言，纯函数全分支）；UBT 重链接 + 测试 171/171 通过。输入只取已有权威源（`DT_Monster` 的 `Level/CriticalPercent/PhysicalDefense/AttackPhysicalMin-Max`、`DT_Item` 经 `GetDefenseBonus()` 的 `PhyDef`、`Progress->GetLevel()`），玩家 Accuracy/Avoid/CriticalRate 等仍为 0（无数据源），且 4 个调用点 `AddType=1`（参考调用方取值未查明，本原型 AddDamage/Strength/Weapon=0 倍率 1.0）。按参考公式，当前 Lv8-10 怪 def 89-125，玩家裸手/桃木（Attack 24/39）每击 1，玄铁剑（167）为 69/53/36 —— 属内容平衡，另开卡。Shipping 已 STALE（Source 新 16.0 min），本卡未重烤。
+
+**实测证据**
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 开工门禁 | `py Tools/preflight.py` | `PREFLIGHT: ready`；建卡 `Docs/tasks/LXJ-666-combat-formula.md`，开始提交 `6f115cea` |
+| Live Coding | `powershell -ExecutionPolicy Bypass -File Tools\live_compile.ps1` | `Live coding succeeded`（内存补丁，未改磁盘 DLL） |
+| UBT 链接（关编辑器后） | `py Tools/editor_restart.py --action close --reason "LXJ-666 automation test run: ..."` → `bash Tools/build_all.sh --skip-level` | close 已记入 ledger；UBT `Result: Succeeded`，module 20:44:25（首次在编辑器开着时 LNK1104 失败，已按规则关编辑器后才成） |
+| 自动化测试 | `bash Tools/run_tests.sh` | 首轮 `completed=171 failed=1`（测试自身 `Accuracy=10` 误算成 ACC=90，实际 ACC=95）；改测试为 `Accuracy=5`（ACC=90）后 `completed=171 failed=0`，`ALL TESTS PASSED`（基线 170 + 新增 1 条） |
+| 数据/工具/日志门禁 | `bash Tools/log_scan.sh`；`py Tools/audit_data.py`；`py Tools/harvest_skill.py --check`；`bash Tools/audit_tooling.sh` | `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`；`skill doc : matches FIXED_PAYLOAD_17`；`class register is up to date`；`RESULT: clean` |
+| 重开编辑器+布局+相机 | `EditorGuard.ps1 -Action restart` → `SetupLayout.ps1` → `RebuildInEditor.ps1 -Script Tools/reset_view.py -TimeoutSeconds 60 -WaitPattern 'VIEW: camera now'` | pid 13316、MCP True；layout applied；`VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2`；`EditorGuard -Action check` → `CHECK: healthy` |
+| 打包新鲜度 | `py Tools/check_package_freshness.py` | `PACKAGE STALE`（`LXJCombatFormulaTests.cpp` 比 paks 新 16.0 min）——未重烤，待下一张验证卡 |
+
+**偏差 / 盲区**：① 未跑 PIE 实战，接线点在真实世界里的命中/闪避/击杀日志未验；② 未重烤 Shipping、未真启动打包客户端（启动器仍是旧二进制，`check_package_freshness` STALE）；③ 参考 `AddType` 由技能单元 `mAddType` 传入（`[CC]Skill/Server/Unit/AttackSkillUnit.cpp:28-79`），该成员在提取的 `[CC]Skill` 目录里无定义/赋值命中，**取值来源未查明**，4 个调用点统一取 `AddType=1`；④ 玩家 Accuracy/Avoid/CriticalRate/CriticalDamage*/Block/Shield/Vitality 无数据源取 0（基础命中 85%），aggro 计数未接；⑤ 参考 `rand()%100` 与 `FMath::RandRange(0,99)` 分布等价性未证明，参考惰性抽 3 次、我们预抽 3 次（多消耗随机数）；⑥ `MakeAttacker`/`MakeTarget` 的怪物表查找路径未被单测覆盖（单测只测纯函数）。报告：`Docs/reports/LXJ-666-combat-formula.md`。
+
+**证据范围**：`Docs/reports/LXJ-666-combat-formula.md`、`Saved/Logs/tests.log`、`Saved/Logs/build.log`、`Saved/Logs/LingXuJie.log`。
+
+**下一步候选**
+- `verification`：`Source/` 已改动，`check_package_freshness.py` → `PACKAGE STALE`；重烤 Shipping（先查 `py Tools/editor_restart.py --status`，关编辑器 → `Tools\Package.ps1 -Config Shipping` → 重启编辑器 → `VerifyPackage.ps1`）并真启动复验新公式。
+- `gameplay_integration`：数值/内容决策——参考公式下 Lv8-10 怪 def 89-125 对玩家 Attack 24/39 恒为 1、玄铁剑 69/53/36；是否下调关卡怪等级/防御或调整玩家基础攻击/套装，需要 owner 拍板。另：接玩家 `GetAccuracy/GetAvoid/GetCritical*` 需先找 BASE_STATUS/Dexterity 证据（`[Server]Map/CharacterCalcManager.cpp:398-489`）。
+- `data_tables`：ItemList 44 列 `not_interpreted` 与 35 张 blocked 表保持不动，待 CN2025 证据。

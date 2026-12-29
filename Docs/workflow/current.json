@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "gameplay_integration: LXJ-666 in progress — implement reference AttackManager::PhysicAttack physical hit/dodge/block/crit/defense/level-penalty formula as LXJCombatFormula pure function + wire into player combat, monster melee and projectile damage paths.",
+  "status": "done",
+  "phase": "gameplay_integration: LXJ-666 done — reference PhysicAttack (hit/dodge/block/crit/defense/level penalty/min 1/truncation) implemented as pure LXJCombatFormula::ResolvePhysicalHit and wired into 4 existing damage paths; 171/171 tests. Player Accuracy/Avoid/Crit/Block/Shield/Vitality still 0 (no data source), AddType forced to 1 (reference caller value not traced). Shipping paks STALE (Source changed, not re-cooked).",
   "last_completed": {
-    "id": "LXJ-665",
-    "file": "Docs/tasks/LXJ-665-shipping-refresh.md",
-    "commit": "f5ecc388",
-    "summary": "LXJ-665：LXJ-664 改了 Source/ 与 Content/Data/DT_Item 后重烤 Shipping 并真启动复验。开工前编辑器未运行（无需关闭），PACKAGE STALE（输入新 65.9 min）；Package.ps1 -Config Shipping exit 0（exe 165.1 MB，utoc 20:28:22），cook BUILD SUCCESSFUL、错误行 0；烤后 PACKAGE FRESH by 7.1 min + INTEGRITY ok；EditorGuard restart + SetupLayout 恢复；VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 退出码 0、screenshot True、alive_after_sequence True、Pkg_Run.png 非黑（1296×759 2104439 B sha256 d8aec537…5dfa77）。无 Source/Content/Config/Tools/Assets 改动；新增报告与卡 LXJ-665。",
-    "verified": "py Tools/check_package_freshness.py -> PACKAGE FRESH: the Shipping paks are newer than all scanned inputs (by 7.1 min); INTEGRITY: workspace/launcher/client mandatory labels are not Low (ok); powershell -ExecutionPolicy Bypass -File Tools\\Package.ps1 -Config Shipping -> exit 0, BUILD SUCCESSFUL, AutomationTool exiting with ExitCode=0 (Success), Error/Fatal lines 0; powershell -ExecutionPolicy Bypass -File Tools\\VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30 -> launched pid=8948, W 3s + J 0.4s x2, screenshot True, alive_after_sequence True, exit code 0, DONE; Saved/Screenshots/Pkg_Run.png 1296x759 2104439 B sha256 d8aec5372ab0ab3f3c31f190d4433b14bad6d9f9a9267765e4448120ef5dfa77 non-black; Tools/EditorGuard.ps1 -Action restart -> MCP listening 127.0.0.1:8000 (20:28:43); Tools/SetupLayout.ps1 -> layout applied; Tools/EditorGuard.ps1 -Action check -> CHECK: healthy; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready."
-  },
-  "next_task": {
     "id": "LXJ-666",
     "file": "Docs/tasks/LXJ-666-combat-formula.md",
-    "objective": "按参考 [Server]Map/AttackManager.cpp:159-437 实现物理命中/闪避/格挡/暴击/防御/等级惩罚/最低 1 结算纯函数并接入玩家与怪物伤害路径，新增 LingXuJie.Combat.Formula 测试"
+    "commit": "ca09d65d",
+    "summary": "LXJ-666：新增 Source/LingXuJie/LXJCombatFormula.h/.cpp（ResolvePhysicalHit 按参考 [Server]Map/AttackManager.cpp:159-437 转写，MakeAttacker/MakeTarget/RollDice 适配现有 actor）；接线 LXJCombatComponent::SweepDamage/OverlapDamage、LXJMonster::PerformAttack、LXJProjectile::HandleHit（未闪避才 ApplyDamage）；新增 LingXuJie.Combat.Formula 测试（约 60 断言）。输入：怪物 Attack/Defense/Level/CriticalRate 读 DT_Monster，玩家 Attack=ScaleDamage(base)、Defense=GetDefenseBonus()、Level=Progress->GetLevel()；4 个调用点 AddType=1（AddDamage/Strength/Weapon=0，倍率 1.0）。按参考公式当前 Lv8-10 怪 def 89-125 使裸手/桃木每击 1、玄铁剑 69/53/36。",
+    "verified": "powershell Tools\\live_compile.ps1 -> Live coding succeeded（仅内存补丁）；UBT build_all.sh --skip-level 首次编辑器中 LINK LNK1104，经 py Tools/editor_restart.py --action close 后重跑 -> Result: Succeeded，module 20:44:25；bash Tools/run_tests.sh -> completed=171 failed=0，ALL TESTS PASSED（首轮 failed=1 为测试自身 Accuracy 误算，改测试后通过）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17；py Tools/harvest_skill.py --check -> class register is up to date；bash Tools/audit_tooling.sh -> RESULT: clean；py Tools/preflight.py -> PREFLIGHT: ready；编辑器已重启（EditorGuard -Action restart, pid 13316, MCP True）→ SetupLayout layout applied → reset_view.py -> VIEW: camera now at 8950, -6200, 3900 yaw 0 pitch -2；EditorGuard check -> CHECK: healthy；py Tools/check_package_freshness.py -> PACKAGE STALE（Source 新 16.0 min，未重烤）。"
   },
+  "next_task": null,
   "next_candidates": [
     {
+      "scope": "verification",
+      "reason": "LXJ-666 改了 Source/LingXuJie，check_package_freshness.py 实测 PACKAGE STALE（输入新 16.0 min）；按 LXJ-663/665 流程重烤 Shipping（先查 py Tools/editor_restart.py --status，关编辑器 → Tools/Package.ps1 -Config Shipping → 重启编辑器）→ VerifyPackage.ps1 真启动复验。"
+    },
+    {
       "scope": "gameplay_integration",
-      "reason": "LXJ-664 只接了装备面板属性（攻击/生命/防御），未接战斗命中/闪避/暴击/伤害；参考 [Server]Map/AttackManager.cpp:323-416 与 [Server]Map/CharacterCalcManager.cpp:398-489 作下一张卡证据，不猜。"
+      "reason": "数值/内容决策：参考公式下当前 Lv8-10 怪 def 89-125 对玩家 Attack 24/39 恒为 1、玄铁剑 167 为 69/53/36；是否下调怪等级/防御或调整玩家基础攻击，需 owner 拍板另开卡。另：接玩家 GetAccuracy/GetAvoid/GetCritical* 需先找 BASE_STATUS/Dexterity 证据（[Server]Map/CharacterCalcManager.cpp:398-489）。"
     },
     {
       "scope": "data_tables",
-      "reason": "ItemList 还有 44 列 not_interpreted（含 col38..40 三个整数、col41..45 元素攻击位置），需 CN2025 消费路径证据才能命名；78 张权威表只读层已接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。"
-    },
-    {
-      "scope": "verification",
-      "reason": "LXJ-665 已重烤 Shipping 并真启动复验（PACKAGE FRESH by 7.1 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）；下次改 Content/Source/Config 后先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤再 VerifyPackage（关编辑器前先查 py Tools/editor_restart.py --status，60 分钟限流 3 次）。"
+      "reason": "ItemList 44 列 not_interpreted（含 col38..40、col41..45 元素攻击位置）需 CN2025 消费路径证据；35 张 blocked 表保持 blocked 不猜。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-665 完成：LXJ-664 的 Source/ 与 DT_Item 改动已重烤进 Shipping 并真启动复验通过（PACKAGE FRESH by 7.1 min、VerifyPackage exit 0、截图非黑、cook 0 错误行）。下一步候选：gameplay_integration（先用 AttackManager/CharacterCalcManager 证据接命中/闪避/暴击/伤害，不猜）、data_tables（ItemList 44 列未解释列需消费路径证据；35 张 blocked 不猜密钥）、verification（下次改动后按 check_package_freshness → 重烤 → VerifyPackage）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）；保存内容模态框用 CUA 窗口定向按键（useSystemInput 会 FOREGROUND_DENIED 拒绝）。本会话 pwsh 中 bash 不在 PATH，Git bash 用 C:\\Program Files\\Git\\bin\\bash.exe 全路径。证据等级 reader_order 不是 measured，别在报告里说成已完全验证。"
+  "owner_instruction": "LXJ-666 已完成（物理战斗公式落地 + 4 条伤害路径接线，171/171 测试通过，编辑器已重开并复位相机）。下一步建议先做 Shipping 重烤+真启动复验（当前 PACKAGE STALE）；数值平衡（怪物 def 89-125 使无武器每击 1）与玩家命中/闪避/暴击数据源需 owner 决定，未自行改数据。盲区：未跑 PIE 实战，AddType 调用方取值未查明，玩家侧多项属性恒 0。"
 }
