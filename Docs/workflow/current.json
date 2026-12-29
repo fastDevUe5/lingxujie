@@ -2,26 +2,26 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "in_progress",
-  "phase": "new_client_m1: module skeleton + DataAsset classes + source validator + manifest (no runtime tests)",
+  "status": "done",
+  "phase": "new_client_m1 partial: module skeleton + DataAsset classes + source validator + manifest (no runtime tests)",
   "last_completed": {
-    "id": "LXJ-691",
-    "file": "Docs/tasks/LXJ-691-design-new-client-specs.md",
-    "commit": "ff6d36b9",
-    "summary": "LXJ-691 完成：按 owner 2026-12-30 决定交付三份设计文档（Docs/FORMAT-BEHAVIOR-REFERENCE.md、Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md、Docs/NEW-ASSET-PIPELINE.md），在 runtime-validation-plan §8 记录决定（只走路线 A、D3–D5 未批准、不启动运行时测试、T1–T6 冻结），并新增任务卡 LXJ-691（done）。未启动编辑器、未编译、未运行游戏/测试、未改研究区。",
-    "verified": "py Tools/preflight.py → PREFLIGHT: ready；bash Tools/log_scan.sh → RESULT: 0；bash Tools/audit_tooling.sh → RESULT: clean；工作提交见 last_completed.commit；无运行时时序证据（按指示不做）。"
-  },
-  "next_task": {
     "id": "LXJ-692",
     "file": "Docs/tasks/LXJ-692-new-client-m1-module.md",
-    "objective": "实装 LXJNewClient 模块骨架、NXJPlayerData/NXJTargetData 数据资产类、Tools/newclient/validate_sources.py 与初始 manifest，并完成一次 UBT 编译。"
+    "commit": "35b4e262",
+    "summary": "LXJ-692 完成：新增独立模块 LXJNewClient（Source/LXJNewClient，注册进 uproject Modules 与两个 Target 的 ExtraModuleNames）与 UNXJPlayerData/UNXJTargetData 两个 UPrimaryDataAsset；新增 Tools/newclient/validate_sources.py（含 1 正 + 7 负 self-test）与 Tools/newclient/README.md、初始 Assets/NewClient/manifest.json（schema_version 1、assets []）；UBT 编译通过（UnrealEditor-LXJNewClient.dll 已生成）；统一两份设计文档的新客户端脚本路径并记录 M1 状态。未启动编辑器/PIE/游戏/打包，未改任何旧 LXJ* 玩法类或 Content/Config。",
+    "verified": "py Tools/newclient/validate_sources.py → NEWCLIENT SOURCES: PASS (0 assets)；--self-test → NEWCLIENT SELF-TEST: PASS (positive 1 + negative 7/7)；bash Tools/build_all.sh --skip-level → Result: Succeeded、exit 0、binaries/Win64/UnrealEditor-LXJNewClient.dll 生成、关卡未动；py Tools/preflight.py → PREFLIGHT: ready；bash Tools/log_scan.sh → RESULT: 0；bash Tools/audit_tooling.sh → RESULT: clean。运行时行为未验证（未获许可）。"
   },
+  "next_task": null,
   "next_candidates": [
+    {
+      "scope": "new_client_m1_input_umg_placeholder",
+      "reason": "M1 余下部分（NEW-CLIENT-MINIMAL-PROTOTYPE §7）：Enhanced Input 输入类、UMG HUD 类、原创占位网格/动画/音频导入并录入 manifest、import_assets.sh；仍属新客户端静态构建，不运行 PIE/游戏/打包，需 owner 确认继续授权。"
+    },
     {
       "scope": "runtime_validation",
       "reason": "运行时验证方案已暂停；如需恢复（原客户端行为观察或新客户端 PIE/打包验证），须 owner 单独放行 D3–D5 或给出明确运行时许可。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "owner 2026-12-30：只走复刻客户端路线 A；D3–D5 未批准；先整理格式与行为参考规范并设计新客户端最小原型与全新资产管线，不启动任何运行时测试；后续确需原客户端行为观察再单独提申请。"
+  "owner_instruction": "owner 2026-12-30：只走复刻客户端路线 A；先做新客户端最小原型与全新资产管线；不自动运行游戏。本会话 owner 只回「是」批准 M1（新模块骨架 + 数据资产类 + 源校验/清单脚本 + 编译）。任何 PIE/启动游戏/打包/运行时测试仍需 owner 明确许可。"
 }

@@ -22324,3 +22324,56 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 **验收**：`py Tools/preflight.py` → `PREFLIGHT: ready`；`bash Tools/log_scan.sh` → `RESULT: 0`；`bash Tools/audit_tooling.sh` → `RESULT: clean`。
 
 **下一步**：待 owner 指示。可选项见 `current.json.next_candidates`；任何运行时测试（含新客户端 PIE/打包验证）须先获 owner 明确许可。
+
+## 736. LXJ-692 完成：新客户端 M1 模块骨架、两个数据资产类与源校验脚本（2026-12-30）
+
+## 做到哪
+
+按 owner 2026-12-30 对 M1 的批准（仅新模块骨架 + 数据资产类 + 源校验/清单脚本 + 编译；**运行时测试未放行**），新增独立模块 `Source/LXJNewClient/`，不引用、不修改任何旧 `LXJ*` 玩法类或 `/Game/Replica/**` 资产：
+
+- `Source/LXJNewClient/LXJNewClient.Build.cs`：`LXJNewClient` 模块（`PCHUsage = UseExplicitOrSharedPCHs`，PublicDependency：Core / CoreUObject / Engine，`PublicIncludePaths.Add(ModuleDirectory)`）。
+- `Source/LXJNewClient/LXJNewClient.h` / `LXJNewClient.cpp`：`IMPLEMENT_MODULE(FDefaultModuleImpl, LXJNewClient)`。
+- `Source/LXJNewClient/NXJPlayerData.h` / `.cpp`：`UNXJPlayerData : public UPrimaryDataAsset`（`BlueprintType`），字段 `MaxHealth=100`、`MoveSpeed=400`、`AttackDamage=25`、`AttackInterval=0.6`、`AttackRange=200`（EditAnywhere/BlueprintReadOnly，分 `NXJ|Player|Stats` 与 `NXJ|Player|Combat` 组），软引用槽 `TSoftObjectPtr<USkeletalMesh> Mesh`、`TSoftObjectPtr<UAnimSequence> IdleAnimation/AttackAnimation`、`TSoftObjectPtr<USoundBase> AttackSound`。
+- `Source/LXJNewClient/NXJTargetData.h` / `.cpp`：`UNXJTargetData : public UPrimaryDataAsset`，字段 `MaxHealth=100`、`RespawnDelay=2.0`、`TSoftObjectPtr<USkeletalMesh> Mesh`。
+- `LingXuJie.uproject` 的 `Modules` 增加 `{Name:"LXJNewClient", Type:"Runtime", LoadingPhase:"Default", AdditionalDependencies:["Engine"]}`；`Source/LingXuJie.Target.cs` 与 `Source/LingXuJieEditor.Target.cs` 的 `ExtraModuleNames` 各加 `LXJNewClient`。
+- 新增 `Tools/newclient/validate_sources.py`（纯静态，无编辑器/无网络）：校验 manifest `schema_version == 1`、必填字段、ID 规则（ASCII 字母数字下划线、唯一、禁 `LXJ`/`Replica` 前缀）、`ue_path` 限定 `/Game/NewClient/` 且叶名等于 ID、`importer` 白名单、`origin` 白名单（`ripped`/`extracted` 拒绝）、`replace_status` 规则、`license.code/holder/proof` 非空且 proof 文件存在（`purchased`/`cc0` 还要求 http(s) `source_url`）、源文件在项目内、按 kind 的扩展名白名单、实际 SHA-256 对账、PNG ≤ 2048×2048、WAV 16-bit PCM 44.1/48 kHz、glTF 2.x 且 buffer URI 只能是相对路径且文件存在、JSON/CSV 为无 BOM UTF-8；`--self-test` 用临时目录跑 1 个正样本 + 7 个负样本（缺 license.code / origin=ripped / PNG 4096×2048 / 旧格式 `.chx` / sha 不符 / ue_path 越界 / 旧 `LXJ_` 前缀）。
+- 新增 `Tools/newclient/README.md`；`Assets/NewClient/manifest.json` 初版 = `{"schema_version": 1, "assets": []}`（无占位资产，如实为空）。
+- 文档同步：`Docs/NEW-CLIENT-MINIMAL-PROTOTYPE.md` 与 `Docs/NEW-ASSET-PIPELINE.md` 的脚本路径统一到 `Tools/newclient/`，并记录 M1 当前实装状态（UMG/HUD 类、占位资产导入、`import_assets.sh` / `audit_content.sh` / `audit_manifest.py` / `audit_namespace.py` 仍为后续、未实装）。
+
+## 怎么验证的
+
+在编辑器未运行状态下执行（`EditorGuard -Action check` → `editor=not running mcp=False crash_reporters=0`；`editor_restart --status` → 0/3）：
+
+```bash
+py Tools/newclient/validate_sources.py
+# 实际：NEWCLIENT SOURCES: PASS (0 assets)          exit 0
+py Tools/newclient/validate_sources.py --self-test
+# 实际：NEWCLIENT SELF-TEST: PASS (positive 1 + negative 7/7)   exit 0
+& "C:\Program Files\Git\bin\bash.exe" Tools/build_all.sh --skip-level
+# 实际：[1/2 building LingXuJieEditor] Result: Succeeded；build exit code: 0；[2/2 skipped (--skip-level): the level is untouched]；Done
+# 日志 Saved/Logs/build.log 含：Compile LXJNewClient.cpp、Module.LXJNewClient.gen.cpp、Link UnrealEditor-LXJNewClient.dll、Result: Succeeded
+# 产物：Binaries/Win64/UnrealEditor-LXJNewClient.dll（77312 字节，2026-12-30 01:23:20）
+py Tools/preflight.py
+# 实际：PREFLIGHT: ready（log/workflow/retro/handoff/kb 五类 problems 全 0）
+& "C:\Program Files\Git\bin\bash.exe" Tools/log_scan.sh
+# 实际：RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)
+& "C:\Program Files\Git\bin\bash.exe" Tools/audit_tooling.sh
+# 实际：RESULT: clean，exit 0
+```
+
+- 工作提交：`35b4e262`（17 files changed, 718 insertions(+), 15 deletions(-)）。
+- 证据覆盖范围：模块/UHT 反射/编译、两个 DataAsset 类的源码声明与 UHT 生成、清单校验器正负样本、空清单、既有门禁、跨模块注册。**盲区**：未启动编辑器/PIE/游戏/打包，**运行时行为（模块在编辑器内加载、DataAsset 资产创建、UMG/输入/HUD）未验证**；glTF/GLB 仅做基础签名/JSON 检查，不解析网格；manifest 为空，没有真实资产被校验器验过（只有 self-test 夹具）；PNG/WAV 夹具为最小合成文件，不覆盖完整解码。`UnrealEditor-LingXuJie.dll` 未重新链接（主模块源码未改）；编辑器未启动。
+
+## 下一步
+
+`current.json` 置 `done`、`next_task` 为空；`next_candidates` 见指针文件：
+
+1. `new_client_m1_input_umg_placeholder`（建议，需 owner 确认是否继续授权）：M1 余下部分——Enhanced Input（`UInputAction`/`UInputMappingContext`/`UEnhancedInputComponent`）、UMG HUD（`UUserWidget`）、原创占位网格/动画/音频导入并录入 manifest、实现 `import_assets.sh`；仍不运行 PIE/游戏/打包，除非 owner 另行许可。
+2. `runtime_validation`（已暂停）：原客户端观察或新客户端 PIE/打包验证，必须先获 owner 明确放行。
+
+## 给下一会话的提醒
+
+- 不要启动 PIE/游戏/打包，除非 owner 在当前会话明确许可。
+- 新代码只放 `Source/LXJNewClient/`（前缀 `NXJ`）；不引用旧 `LXJ*` 类与 `/Game/Replica/**`。
+- 脚本统一放 `Tools/newclient/`；本轮未新增任何 `.ps1`/`.sh`。
+- 新建资产前先准备 `SourceArt/NewClient/` 源文件与 `Licenses/` 证明，再录入 `Assets/NewClient/manifest.json` 并跑 `validate_sources.py`。
