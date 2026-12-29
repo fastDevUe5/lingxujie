@@ -1,6 +1,6 @@
 # 任务卡：LXJ-667（verification）
 
-> 状态：`in_progress`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
+> 状态：`done`（`ready | in_progress | blocked | done` 必须是第一个反引号单词；`preflight` 会与 `current.json.status` 核对）。
 > scope：`verification`；基线提交：`c6683c07`。
 > **本卡是合同**：只写目标／边界／验收／盲区／止损。结果最多 5 行 + 指向 NEXT-SESSION 节号。
 
@@ -62,4 +62,6 @@ powershell -ExecutionPolicy Bypass -File Tools\VerifyPackage.ps1 -Config Shippin
 
 ## 结果（≤5 行）
 
-- 待完成
+- 提交：工作提交（见 `git log -1`）；验收：`PACKAGE FRESH ... (by 7.0 min)` + `INTEGRITY ... (ok)`；`VerifyPackage.ps1 -Config Shipping -StartDelaySeconds 30` exit code 0 / screenshot True / alive_after_sequence=True / DONE；cook `BUILD SUCCESSFUL`、exit 0、错误行 0；`preflight.py` ready、`log_scan` RESULT: 0、gates clean。
+- 偏差与风险：`VerifyPackage.ps1` 报 `WARNING: no packaged log found`（Shipping 不落日志，运行日志未验证）；无 `Source/Content/Config/Tools/Assets` 改动；截图停在启动器服务器列表。
+- 完整证据：`Docs/NEXT-SESSION.md` 第 709 节 / `Docs/reports/LXJ-667-shipping-refresh.md`
