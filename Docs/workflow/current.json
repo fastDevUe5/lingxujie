@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "original_client_recon: LXJ-673 done - read-only .mod version=1 (12 files) / physique>0 (15 files, 28 physique meshes; union 25 files) coverage thickening; H1-H6 all verified; v1=32 vs v2=44 bone stride is the only observed layout difference; no extraction, .anm NOT started; BLK-001 open/unfixed",
+  "status": "in_progress",
+  "phase": "original_client_recon: LXJ-674 in_progress - read-only .mod camera/camera_target sample discovery and H1-H3/H7 object-header/frame verification; expand H5 physique mesh coverage from 29 to >=50 (preregistered target >=60); no extraction, no payload unpacking, .anm NOT started; BLK-001 open/unfixed",
   "last_completed": {
     "id": "LXJ-673",
     "file": "Docs/tasks/LXJ-673-mod-coverage-2.md",
@@ -11,7 +11,11 @@
     "summary": "只读加厚 .mod 的 version=1 与 physique>0 覆盖：全量 PAK 索引 17,752 条中的 5,107 个 .mod 重扫，可读 5,107/5,107、错误 0；version=1 2,680、version=2 2,427、physique>0 1,876（与研究区 4AD 总量逐项一致）。按预注册规则冻结 v1 12 个文件（11 新 + 1 回退复用 jansang.mod）、physique 15 个文件 / 28 个 physique mesh（联合 25 个文件，其中 16 个含 physique、共 29 个 physique mesh）。独立解析器（载荷仅内存）验证 H1–H6 全部 verified（H1 25/25、H2 25/25、H3 24/24 文件 / 1,172 mesh、H4 8/8 v1 含 physique 文件 / 4,531 骨记录、H5 16/16 文件 / 29 mesh / 17,443 strip / 18,043 骨记录、H6 18/18 文件 / 553 非 mesh 对象）；hypothesis_only 0、blocked 0。v1/v2 唯一实测差异为 H4 预注册的骨记录 stride 32 vs 44（44 读取会多 54,372 字节并越过帧尾）；材质块、对象 base 324、mesh header 48、mesh 尾块与 flag 判定未见版本差异（unexpected={}）。未提取、未写盘解包、未改研究区，READ_ONLY_PAYLOAD_FILES_WRITTEN=0；BLK-001 保持 open，未修。报告 Docs/recon/mod-format-coverage-2.md、blockers.md 已更新。",
     "verified": "py Saved\\scratch\\lxj673_scan_select.py → exit 0；PAK_INDEX entries=17752 mods=5107 payload_bytes=274669124；SCAN readable=5107/5107 errors=0；VERSIONS version1=2680 version2=2427；PHYSIQUE_POSITIVE_MODS=1876；RESEARCH_CLAIMS_MATCH=True；SELECTED version1 files=12 fresh=11、physique files=15 physique_meshes=28、union_unique=25；READ_ONLY_PAYLOAD_FILES_WRITTEN=0。py Saved\\scratch\\lxj673_verify.py → exit 0；SAMPLES union=25 blocked=0；CATEGORY version1 与 physique H1–H6 全 verified；GLOBAL H1–H6 全 verified；READ_ONLY_PAYLOAD_FILES_WRITTEN=0。py Saved\\scratch\\lxj673_exercise_counts.py → H1 25/25、H2 25/25、H3 24/24、H4 8/8、H5 16/16、H6 18/18；physique_mesh_total=29。研究区 git status --short 为空；未改研究区/期望哈希。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-674",
+    "file": "Docs/tasks/LXJ-674-mod-camera-and-h5.md",
+    "objective": "只读查找 .mod 的 camera/camera_target 样本并验证对象头/帧边界（H1–H3 适用规则 + H7）；将 H5 physique mesh 覆盖从 29 扩到至少 50（目标累计 >=60），检查骨骼/权重规则长尾例外；不写盘解包、不进入 .anm。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
