@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-30",
-  "status": "done",
-  "phase": "original_client_recon: LXJ-681 done - read-only classification of 21 same-basename .anm groups (43 members); H1/H2/H3 verified; 5 SHA-identical, 15 all-distinct, 1 mixed; 18 referenced by CHX, 3 unreferenced; no extraction; BLK-001/002 untouched",
+  "status": "in_progress",
+  "phase": "original_client_recon: LXJ-682 in_progress - read-only consolidation of LXJ-678–681 with boundary closure; no extraction; BLK-001/002 stay open and untouched",
   "last_completed": {
     "id": "LXJ-681",
     "file": "Docs/tasks/LXJ-681-anm-duplicate-basenames.md",
@@ -11,7 +11,11 @@
     "summary": "只读完成 LXJ-681：固定索引 17,752 条、.anm 4,053 条，按 basename casefold 得到 21 组同名（20×2成员 + titan_portal.anm×3）=43 成员；主路径 pfs.read_payload 校验 43/43、read_errors=0。第二路径不加载 ledger，用研究区 pak.scan_pak(hash_payloads=False) 重扫 7 PAK、独立发现同 21 组，再按 offset 直读复算 SHA 并重解析全部 CHX，CROSSCHECK: PASS。内容分类按 SHA：5 组全同（item_sale、l145_01、3 个 cave_*；均跨 PAK、同 size）、15 组全异（flower、6 m_*+10、n017_01/02、6 w_*+10）、1 组混合 titan_portal.anm（Map#4157=NPC#33 同 size 846,480/SHA 01fa8bfd…7c3b；monster#99 size 849,040/SHA 3f119a4b…e80b）。21/21 组跨 PAK，组内 raw name 全同。CHX：1,207 文件、models=1,416、issues=88（同 LXJ-680 已知）、tokens=22,020/distinct=3,722/resolved=3,674/missing=48、regex same_set=True；18 组被引用，47 occ/36 CHX/38 model，源 PAK Character/Effect/NPC/monster；3 组未引用。名字层：2 组被引用但成员 SHA 全同（item_sale 2occ、l145_01 3occ）、16 组被引用且存在多 SHA（42occ）、3 组未引用全同。m_do+10/w_do+10 各 4occ/3CHX/4model（Character#3055 m65166.chx、#6174 w65166.chx 各两 model）；titan_portal 9occ/2CHX/2model。仅静态分类，不推断运行时选择或语义。WORK_LOAD_PAYLOADS_ONLY_MEMORY; READ_ONLY_PAYLOAD_FILES_WRITTEN: 0；未改研究区、未碰 BLK-001/002、未批量提取。",
     "verified": "py Saved\\scratch\\lxj681_duplicates.py -> exit 0：INDEX entries=17752 anm_files=4053 duplicate_groups=21 duplicate_members=43；MEMBER_READ files=43 errors=0；SHA_CLASSES all_identical=5 all_distinct=15 mixed=1；REF_CLASSES referenced=18 unreferenced=3；NAME_LAYER_CLASSES B=2/C=16/A=3；CHX_REF tokens=22020 distinct=3722 resolved=3674 missing=48 same_set=True；PAK_CLASSES same_pak=0 cross_pak=21；SIZE_CLASSES same_size=5 size_varies=16；RAW_NAME_CLASSES identical=21 vary=0；DUP_REFS 18/47；H1_VERDICT/H2_VERDICT/H3_VERDICT=verified；READ_ONLY_PAYLOAD_FILES_WRITTEN: 0。py Saved\\scratch\\lxj681_crosscheck.py -> PAK_RESCAN paks=7 entries=17752 anm_files=4053 chx_files=1207 duplicate_groups=21；GROUP_KEYS_EQUAL True；INDEPENDENT_MEMBERS validated=43 all_ok=True sha_counts_match=True；CHX_INDEPENDENT models=1416 issues=88 parse_errors=0 tokens=22020 distinct=3722；REF_CONTEXT_MATCH True；CROSSCHECK: PASS。门禁：PREFLIGHT ready、log_scan RESULT 0、audit_tooling RESULT clean；研究区未改；报告 Docs/recon/anm-duplicate-basenames.md；工作提交 36499fcf。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-682",
+    "file": "Docs/tasks/LXJ-682-recon-summary-boundary.md",
+    "objective": "只读汇总 LXJ-678–681 的全量 .anm 块链/关键帧边界、8 个零关键帧文件、.chx 48 个缺失引用、21 组同名 basename 的结论与证据等级，核对跨卡一致性并收口未决边界；写报告、任务卡、current.json、NEXT-SESSION.md 后停止；不改研究区，BLK-001/BLK-002 保持 open，不进入批量提取。"
+  },
   "next_candidates": [
     {
       "scope": "research_recon",
