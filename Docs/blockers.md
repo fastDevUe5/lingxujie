@@ -80,3 +80,9 @@ worktree==CRLF(HEAD_blob)=True
   `trace_manifest_eol.py` SHA-256
   `53f739f7ea5bfe6370ea8de1671837d9632e51a77ad98743206a558f33ad5d64`。
 - 脚本与证据摘录位于 `Saved/scratch/`（工程约定不入库）；本文件登记结论与复现路径。
+
+## LXJ-672 覆盖复核（2026-12-29，只读）
+
+- **BLK-001 未变，仍为 open**：本卡没有改研究区、`Tools/` 或期望哈希；上面的 4AD/4AF 结论继续有效。
+- **本卡无新阻塞**：`.mod` 索引 5,107/5,107 可读、扫描错误 0；`version=1`、`physique>0`、非 mesh 帧三类样本均找到并验证。
+- **plane 样本不存在不是阻塞**：全量 5,107 个 `.mod`、27,630 个 mesh 实例中 `(mesh_flag & 0xF) == 3` 的条目为 0（`plane_mods=0`、`plane_meshes=0`、`max_plane_count=0`）。按任务要求写“样本不存在”，不猜测 `12 + 100×plane_count` 的布局；若以后要验证该分支，需要新的样本来源或外部手段，另开任务。
