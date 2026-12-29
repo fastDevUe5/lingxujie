@@ -20851,3 +20851,44 @@ LXJ-630 完成：第二十四张权威表接进数据层（工作提交 `3e185dd
 
 - 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）、`ModList_M.bin` / `ModList_W.bin`（857 行、855 个 .mod 条目）等）。
 - 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
+
+## 688. LXJ-646 完成：PetSpeechList.bin → DT_PetSpeechList（689 行 × 3 列；测试 103/103）（2026-12-29）
+
+## 任务
+
+- 承接 `Docs/workflow/current.json`（LXJ-645 done，39 张）与 `Docs/tasks/LXJ-646-pet-speech-list.md`（本卡）。
+- 唯一目标：把固定 CN2025 客户端 `client/Resource/Client/PetSpeechList.bin` 冻结为 `Assets/Data/PetSpeechList.csv` + `Assets/Data/pet_speech_list_schema.json`，导入官方 `UDataTable` `/Game/Data/DT_PetSpeechList`（`FLXJPetSpeechListRow : FTableRowBase`，689 行），并提供只读 C++ `LXJPetSpeechLists::All()` / `FindBySpeechId(int32)`。不改玩法数值、HUD、关卡。
+
+## 做到哪（第四十张权威表）
+
+- 源（measured，`Saved/AgentScratch/lxj646_probe3.txt`）：`client/Resource/Client/PetSpeechList.bin`，CMHFile version base `20150413`，`aes-256-ecb-zero-key`，源 14846 B（sha256 `a7d488ea590d99c00aeb4b9d2bbaa7070b1a3d38ce6bcfe64dfcbdf9ea0bf1b8`）→ 解码 14826 B（sha256 `0857bf1e2d4d9c4d1a9b4430fc55ffb8c568394d9e3b7ebc6de3ff5f6009075e`），严格 GBK 重编码相等，689 行 × 2 tab token，CRLF × 688、无尾换行、无表头/注释/空行；token 1 全部双引号包裹（0 内嵌引号、15 行含英文逗号、无首尾空格、无空文本）。
+- 结构：SpeechId 1..762 共 689 个互异值、严格升序、缺 73 个 id（7 段缺口：506-520、526-540、546-550、556-560、571-585、588-590、596-610）；SpeechText 660 个互异值、长度 2..20、17 个文本重复（最多 5 次）。
+- CSV 3 列 `Name,SpeechId,SpeechText`；行名 = 十进制 SpeechId；8 锚点行（1/2/3/43/301/501/761/762）全字段入 schema `anchor_rows`。列语义、消费方全部 `not_interpreted`（交叉引用扫描 client + `.scratch/lunaref_utf8` 5139 文件 / 628370016 B：PetSpeechList/PetSpeech/petspeech/PetSpeeches 均 0 命中）。
+- 工具：`Tools/authoritative_tables.py` 新增 `PET_SPEECH_LIST_*` 常量、`load_pet_speech_list()`、`render_pet_speech_list_csv/schema`，接入 `render_manifest` / `build_outputs` / `status_line` / `check_outputs` / `import_pet_speech_list_table` / `main`。
+- 冻结产物：`Assets/Data/PetSpeechList.csv`（19496 B，sha256 `e658017c322ad3b7fa030aaeb0c073a1c0ab90125757420c4151595e501b28c4`）、`Assets/Data/pet_speech_list_schema.json`（5031 B，sha256 `20bb257304892bc7832cb568ace2b6f93c72d78ba76e86a9ea2a3beedfcfb6f2`）、`Assets/Data/authoritative_manifest.json`（75242 B，sha256 `2c2421c38196b468ea3392168b9003787a8d33817b4dfb19e387af26eeeb2279`，含 `pet_speech_list` 段）。
+- 官方资产：`/Game/Data/DT_PetSpeechList`（官方 `UDataTable`，689 行，`Content/Data/DT_PetSpeechList.uasset` 73546 B sha256 `ed1bc6ac4dee88b451a43d1e3e757779fc61b533ea60f0a2c2e56dbe7f6ca87e`，不入 git）。
+- C++：`Source/LingXuJie/LXJPetSpeechListTable.h`（`FLXJPetSpeechListRow`：`int32 SpeechId` + `FString SpeechText`）、`LXJPetSpeechList.h/.cpp`（弱缓存懒加载，缺表报一次错误返回空；`All()` 按 SpeechId 升序；`FindBySpeechId` 精确 int32 查找）、`Source/LingXuJie/Private/Tests/LXJPetSpeechListTests.cpp`（`LingXuJie.PetSpeechList.Table` / `.Reader`）。
+- 文档：`Docs/AUTHORITATIVE-TABLES.md` 更新为已接入四十张 + 复现命令 + 表行 + 覆盖/盲区增量；新建 `Docs/reports/LXJ-646-pet-speech-list.md`。
+
+## 怎么验证的（全部一次通过）
+
+1. `py Tools/authoritative_tables.py --check` → `PetSpeechList : 689 rows, SpeechId 1..762 distinct 689 missing 73, texts 660 distinct, length 2..20, 15 with comma, 17 duplicated texts (max 5)`；`AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... flag_npc_info_rows=2 pet_speech_list_rows=689`（exit 0）。
+2. `py Tools/editor_restart.py --action close --reason "LXJ-646 class layout: new FLXJPetSpeechListRow USTRUCT for DT_PetSpeechList"` → `bash Tools/build_all.sh --skip-level` → `Result: Succeeded`（exit 0，09:03:45）→ `powershell Tools\EditorGuard.ps1 -Action restart`（MCP listening 09:04:06）→ `Tools\SetupLayout.ps1`（layout applied）。
+3. `bash Tools/uepy.sh Tools/authoritative_tables.py` → 40 条 `AUTHORITATIVE_TABLE_IMPORT: PASS`（含 `table=/Game/Data/DT_PetSpeechList rows=689`，日志 `Saved/AgentScratch/lxj646_import.log`）。
+4. `bash Tools/run_tests.sh` → `completed=103 failed=0` / `ALL TESTS PASSED`（含 `LingXuJie.PetSpeechList.Table` 与 `.Reader` 两条 Success，日志 `Saved/AgentScratch/lxj646_tests.log`）。
+5. `bash Tools/log_scan.sh` → `RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)`。
+6. 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`、`outputs : 115/115 hashes match`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `OK`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+7. 工作提交 `4896d8d5`（本地）。
+
+## 偏差与盲区
+
+- 偏差：无（工具 `--check`、40/40 导入、103/103 测试、log_scan 均一次通过）。
+- 盲区：
+  - 没有找到读取 `PetSpeechList.bin` 的消费方（5139 文件 / 628370016 B 扫描 0 命中）；`SpeechId`/`SpeechText` 的运行时语义、消费路径（是否宠物台词/宠物系统）全部未证；未接玩法/宠物/对话/UI。
+  - 未重烤 Shipping、未跑 PIE（本卡无视觉改动）。
+  - 编辑器重启：本次 close（09:03）为该 60 分钟窗口第 3 次，限流已用满（08:18/08:30/09:03）；下一次 close 需等 08:18 的记录滚出窗口。
+
+## 下一步
+
+- 从未接入的已解码表里挑下一张开卡（候选：`TitanBreakList.bin`（1 行，带尾 CRLF）、`ModList_M.bin` / `ModList_W.bin`（857 行、855 个 .mod 条目）等）。
+- 仍只做权威表只读数据层；接回原型玩法需另立证据并单独开卡；Shipping 重烤与启动器复验单独排期。
