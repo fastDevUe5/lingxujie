@@ -22220,3 +22220,49 @@ py Saved\scratch\lxj676_camera_full_coverage.py
 **下一步**
 
 - 无承接卡（`status: done`、`next_task: null`）。后续工作须由 owner 明确给出；若要推进，建议优先级见报告第 8 节：先把 blocked 的 4 个 scope（effect_content/ui_layout_events/data_tables/network_protocol）做派工拆解，或为已 ready 的 7 个 scope 领卡；BLK-001/BLK-002 在处理 blocker 前不动。
+
+## 732. LXJ-688 status-audit 12 节配套逐行表（固定四列/四词档位；2026-12-30）
+
+**状态**：`done`。**scope**：`research_recon`（只读盘点配套表；未改研究区、未改源数据；BLK-001/BLK-002 保持 open）。
+
+**做到哪**
+
+- 新增逐行表 `Docs/recon/status-audit-table-2026-12-30.md`，把主报告 `Docs/recon/status-audit-2026-12-30.md` 的 12 节内容抽成固定四列：`逆向对象 | 当前档位 | 证据（命令/报告/哈希） | 未覆盖或残余风险`。档位列只允许四个词（`verified` / `hypothesis_only` / `blocked` / `not_started`），限定语只写在证据与残余风险列。
+- 共 20 行 = owner 点名的 19 个对象 + 1 个区分行「原作引擎消费端打开（加载/播放）」：
+  - 容器层（PAK）= verified（LXJ-669 7/7 PAK、17,752 条；研究区 baseline extracted_payloads 17,752 verified）
+  - .tga = verified（LXJ-684 `TGA_VERIFY: PASS`；样本 `Character.pak#1001:fx02.tga` 6,188 B → PNG 32×64 RGBA 单帧；RGBA SHA `24f5d56f…`；Pillow 12.3.0）
+  - .chx = verified（LXJ-680/686：1,207 文件、0 解析异常、1,416 models）
+  - .mod v2 网格 = verified（LXJ-671/673，3 v2 样本 96/96 mesh + 联合 1,172 mesh；全量 v2 2,427）
+  - .mod v1 网格 = verified（LXJ-672 3 v1 样本 + LXJ-673 12 v1 样本、联合 17 个 v1 文件；全量 v1 2,680；v1/v2 唯一布局差异 = 骨 stride 32/44）
+  - .mod physique = verified（LXJ-673 H5：16 文件/29 mesh/17,443 strip/18,043 骨记录、0 失败；样本层）
+  - .mod camera/camera_target = verified（LXJ-676 全量 8 camera + 8 camera_target 实例，`frame_issues=0`）
+  - .mod 非 mesh = verified（LXJ-672/673 H6 固定尾长 bone 264/light 24/camera 4/camera_target 4；样本层 + 全量计数）
+  - .mod plane = blocked（全量 5,107 MOD/27,630 mesh 中 plane 分支 0 个，H7 `12+100×plane_count` 无样本未实测）
+  - .anm 块链 = verified（LXJ-678 H1/H3：4,053 文件/236,993 块/10,640,560 条记录，错误全 0）
+  - .anm 全量 = verified（结构层 H1/H3 全量；LXJ-679 8 个零关键帧文件分类；H2 常量被 86 变体证伪 = hypothesis_only，见残余风险）
+  - .anm 哨兵 = hypothesis_only（LXJ-686：`Pet.pak#23:p_tigerbaby_07.anm` 87,008 B；first=4294967295、last=74；3,496 条、帧 0..74；u32 越界 3,496/3,496、s32 0；全语料唯一）
+  - .chx 缺失/声明不一致 = verified（88 条 = 87 model + 1 motions；48 个缺失 .anm 引用全溯源，H2/H3 verified；仅存在性/构成/静态分类）
+  - 同名 basename = verified（LXJ-681 21 组/43 成员；SHA 5 同/15 异/1 混；仅静态分类）
+  - BLK-001 = blocked（open 未修；期望 SHA `96bfea43…` vs 4AF 后工作区 `883c4cfb…`、HEAD blob `cee0baeb…`（LF）；待 owner 定 EOL 口径）
+  - BLK-002 = blocked（open 未修；`costume_wing_15.mod` 顶点 1313/2582 两条零权重 strip `[0.0,0.0]`；0.001 容差未改）
+  - 最小提取 = verified（LXJ-683/684/685 三冻结样本只读导出到 `%TEMP%\lxg-replica-ready\`，7 个导出物字节数/SHA-256 与报告一致；各仅 1 样本、未批量）
+  - 消费端打开 = verified（独立工具：trimesh 5.2.6 / Pillow 12.3.0 / Khronos glTF Validator 2.0.0-dev.3.10 + Node v26.13.1；MOD_VERIFY/TGA_VERIFY/ANM_VERIFY 均 PASS；**不是原作引擎**）
+  - 原作引擎消费端打开 = not_started（未运行原生加载器/播放/渲染；仅有静态反汇编证据）
+  - 运行/原版对照 = not_started（未运行原作/游戏/编辑器，未做 UE 导入与运行时对照）
+- 档位分布：verified 14 行 / hypothesis_only 1 行 / blocked 3 行 / not_started 2 行。
+- 主报告顶部与第 12 节已加逐行表指针；新增任务卡 `Docs/tasks/LXJ-688-status-audit-table.md`（`done`，基线 `3767e955`）。
+
+**怎么验证的**
+
+- 只读核对脚本 `Saved/AgentScratch/lxj688_check_table.py`（不入库）exit 0：`TABLE_ROWS: 20`、`BAD: []`、`DIST: {'verified': 14, 'blocked': 3, 'hypothesis_only': 1, 'not_started': 2}`、`MISSING: []`、`PCT_TOKENS: []`、`LXJ688_TABLE: PASS`。
+- `py Tools/preflight.py` → `PREFLIGHT: ready`；`Tools/log_scan.sh` → `RESULT: 0`（hard 0 / new errors 0 / new warnings 0）；`Tools/audit_tooling.sh` → `RESULT: clean`。
+- 研究区 `git -C C:\Users\tk\Desktop\moxiang-study status --porcelain` 为空；工作提交 `6aa76c30`（逐行表 + 主报告指针 + 卡，3 files changed, 142 insertions）。
+
+**未做 / 边界（按 owner 要求停止）**
+
+- 未新增逆向分析、未重跑研究区全量验收器、未写盘解包原载荷、未批量提取、未运行原作/游戏/UE 编辑器、未做 UE 导入；未修改研究区与 `Docs/blockers.md`；未关闭 BLK-001/BLK-002。
+- 「消费端打开」verified 只指独立第三方工具打开 3 个导出物；原作引擎消费端与运行/原版对照单独列为 `not_started`。
+
+**下一步**
+
+- 无承接卡（`status: done`、`next_task: null`）。后续工作须由 owner 明确给出；BLK-001/BLK-002 保持 open 不动。
