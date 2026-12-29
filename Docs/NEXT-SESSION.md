@@ -21327,3 +21327,30 @@ LXJ-656 完成：最后四张已解码权威表接入（第 72–75 张）Toolti
 - `map_rebuild`：查清冻结台账回退与旧 CSV 的差异，修到 `MANIFEST LOST=0` 后再允许重建关卡（否则 138 个 MX_LIGHT/MX_OBJ 会丢）。
 - `gameplay_integration`：在找到原始公式/消费路径后再接 `PhysicalDefense`/`ExpPoint`/速度/技能（先立证据）。
 - `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked，不猜。
+
+## 702. LXJ-660 完成：核实并更正 LXJ-659 的「重建 LOST=138」结论（2026-12-29）
+
+## LXJ-660 完成：核实并更正 LXJ-659 的「重建 LOST=138」结论（整关卡重建已恢复 LOST=0）
+
+**结论**：LXJ-659 记录里的 `MANIFEST LOST=138`（MX_LIGHT 17、MX_OBJ 121，307→169 actor）是**回退修复前第一次重建**的中间态；修好冻结台账回退后第二次重建已恢复 307 actor；LXJ-660 复验再次确认 307→307、`nothing lost / nothing added / nothing changed`。此前「查清前不要重建关卡」的限制作废，**整关卡重建当前可用**。
+
+**实测证据（`Saved/Logs/LingXuJie.log` 的 `MANIFEST:` 行）**
+
+| 时间 UTC / 本地 | 触发 | 结果 |
+| --- | --- | --- |
+| 09:45:00 / 17:45 | 第一次重建（回退修复前） | `Done. 169 actors`；`before 307 actors, after 169 actors`；`LOST 138 actor(s): MX_LIGHT x17, MX_OBJ x121`；`MX_SMOKE_00/01 dz=-3746`；`nothing changed` |
+| 09:50:14 / 17:50 | 第二次重建（回退修复后） | `Done. 307 actors`；`before 169 actors, after 307 actors`；`nothing lost`；`NEW 138 actor(s): MX_LIGHT x17, MX_OBJ x121`；`MX_SMOKE_00/01 dz=+3746`；`nothing changed` |
+| 10:13:48 / 18:13 | LXJ-660 复验 `bash Tools/uepy.sh Tools/rebuild_in_editor.py` | `REBUILD OK`（`smoke 0/1: ground 3746 -> card base 3645 (top 4416)`）；`Done. 307 actors`；`before 307 actors, after 307 actors`；`nothing lost / nothing added / nothing changed` |
+
+- 文件互证：`Saved/level_manifest_before.json`/`after.json` 在 17:45/17:50 后被覆盖为 169/307（72802 B / 182036 B）；18:13 复验后两份均 307 actor / 182036 B。
+- 复验后 `git checkout -- Content/Maps/LingXuJie.umap` 保持 HEAD 307 actor 版本（498799 B、sha256 `ada465231894…c215e8c0`）；`bash Tools/log_scan.sh` → `RESULT: 0 problem(s)`；`py Tools/preflight.py` → `PREFLIGHT: ready`。
+- 门禁：`bash Tools/audit_tooling.sh` → `RESULT: clean`；`py Tools/audit_data.py` → `skill doc : matches FIXED_PAYLOAD_17`；`py Tools/harvest_skill.py --check` → `class register is up to date`；`py Tools/retro.py check` → `RESULT: OK`。
+
+**已更正**：`Docs/AUTHORITATIVE-TABLES.md` 尾部 LXJ-659 覆盖/盲区两行；`Docs/reports/LXJ-659-monster-authoritative-stats.md` §2 更正段、§4 回退行；LXJ-659 卡结果偏差行。新增报告 `Docs/reports/LXJ-660-rebuild-lost-correction.md`、任务卡 `Docs/tasks/LXJ-660-rebuild-lost-correction.md`（done）。新增教训 `Docs/workflow/lessons.json` L178（`retro.py add`，enforced，证据等级 measured）：重建结论按日志里每次重建的 UTC 时间戳 + `MANIFEST:` 行判断，不凭 `level_manifest_before/after` 文件名（它们会被下一次重建覆盖）。未改 `Source/`、`Tools/`、`Assets/`、`Content/`、`Config/`；未重烤 Shipping、未跑 PIE 截图（无视觉改动）。
+
+**工作提交**：`5a6062c7`。
+
+**下一步候选**
+- `gameplay_integration`：已有 LXJ-659（DT_Monster Life + AttackPhysicalMin/Max → ALXJMonster）；下一步可接其它有消费方证据的权威表字段（现有表里只读层多为 `not_interpreted`，接玩法前需先在反编译客户端/研究区找到消费方与公式证据）。候选方向：物品表的属性/伤害列（需证据）、技能/经验的原始公式（`ExpPoint` 0-10000 与原型等级经验非 1:1）。
+- `verification`：LXJ-659 的 C++ 改动后尚未重烤 Shipping；如需打包验证，按硬约束 0d 先跑 `py Tools/check_package_freshness.py`，必要时关编辑器重烤并真启动复验（Shipping 无日志文件，需另想办法）。
+- `data_tables`：75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。

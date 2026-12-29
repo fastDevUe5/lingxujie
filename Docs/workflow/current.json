@@ -2,34 +2,30 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "in_progress",
-  "phase": "verification: LXJ-660 re-verify level rebuild after LXJ-659 frozen-ledger fallbacks and correct the earlier LOST=138 claim (it was the intermediate state before the fallback fix; the 09:50 UTC rebuild restored 307 actors). 75 tables wired, 35 blocked.",
+  "status": "done",
+  "phase": "verification: level rebuild re-verified after LXJ-659 frozen-ledger fallbacks (307->307, nothing lost/added/changed, REBUILD OK); the earlier LOST=138 conclusion was the intermediate state before the fallback fix (09:45 UTC 307->169, 09:50 UTC restored 169->307). 75 tables wired, 35 blocked. Next: gameplay_integration with evidence, Shipping re-cook, 35 blocked tables stay blocked.",
   "last_completed": {
-    "id": "LXJ-659",
-    "file": "Docs/tasks/LXJ-659-monster-authoritative-stats.md",
-    "commit": "a57750ba",
-    "summary": "LXJ-659：DT_Monster 的 Life 与 AttackPhysicalMin/Max 接入 ALXJMonster（ApplyAuthoritativeStats/RollAttackDamage/HasAuthoritativeStats/GetAttackDamageMin/Max；近战与 EvilCultivator 弹道均按区间随机）；build_level.py 的 6 个原型 spawn 写 monster_id 12/9/14（该函数不可达，当前关卡无怪物 actor）；新测试 LingXuJie.Monsters.AuthoritativeStats；run_tests 163/163；PIE 临时编辑器 actor 日志 6 行 bound=1 hp=254 atk=52..62 等。同时修复 Tools/build_fx.py、build_moxiang_map.py、place_objects.py 的冻结台账回退（研究区 tables/terrain 缺失），但整关卡重建仍 MANIFEST LOST=138，umap 已 git checkout 恢复 HEAD 307-actor 版。",
-    "verified": "bash Tools/build_all.sh --skip-level -> Result: Succeeded (17:38:08); bash Tools/uepy.sh Tools/authoritative_tables.py -> 75/75 PASS; bash Tools/run_tests.sh -> completed=163 failed=0 ALL TESTS PASSED, LingXuJie.Monsters.AuthoritativeStats Success (17:39:35); bash Tools/log_scan.sh -> RESULT: 0 problem(s); bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; py Tools/preflight.py -> PREFLIGHT: ready; PIE temp actors (lxj659_temp_spawn.py -> StartPIE -> lxj659_pie_check.py -> StopPIE -> lxj659_temp_cleanup.py) -> 6 lines Monster bound=1 (id=12 hp=254 atk=52..62; id=9 hp=214 atk=49..59; id=14 hp=300 atk=54..65), temp actors now=0; git checkout -- Content/Maps/LingXuJie.umap -> 498799 B sha256 ada465231894...c215e8c0, git status clean."
-  },
-  "next_task": {
     "id": "LXJ-660",
     "file": "Docs/tasks/LXJ-660-rebuild-lost-correction.md",
-    "objective": "核实并复验 LXJ-659 后的关卡重建：日志 09:45 LOST=138 (307→169) 是回退修复前中间态，09:50 第二次重建 nothing lost + NEW 138 (169→307)；跑 rebuild_in_editor.py 复验 307→307 nothing lost/added/changed，并更正 AUTHORITATIVE-TABLES.md、LXJ-659 报告与卡结果。"
+    "commit": "5a6062c7",
+    "summary": "LXJ-660：核实并更正 LXJ-659 的「重建 LOST=138」结论。日志 09:45:00 UTC 第一次重建（回退修复前）Lost 138（MX_LIGHT 17、MX_OBJ 121，307→169）；09:50:14 UTC 回退修复后第二次重建 nothing lost + NEW 138（169→307）；LXJ-660 复验 rebuild_in_editor.py：REBUILD OK、Done. 307 actors、before 307 actors after 307 actors、nothing lost/added/changed。更正 AUTHORITATIVE-TABLES.md、LXJ-659 报告与卡结果；新增 LXJ-660 报告/卡、retro L178；umap 已 git checkout 保持 HEAD 307 actor 版。",
+    "verified": "bash Tools/uepy.sh Tools/rebuild_in_editor.py -> REBUILD OK, LingXuJie.log 10:13:48 UTC: Done. 307 actors; MANIFEST: before 307 actors, after 307 actors; nothing lost; nothing added; nothing changed; bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0); py Tools/preflight.py -> PREFLIGHT: ready; bash Tools/audit_tooling.sh -> RESULT: clean; py Tools/audit_data.py -> skill doc : matches FIXED_PAYLOAD_17; py Tools/harvest_skill.py --check -> class register is up to date; py Tools/retro.py check -> RESULT: OK; Saved/level_manifest_before.json & after.json both actor_count=307, 182036 B, 18:13:23/18:13:48; git checkout -- Content/Maps/LingXuJie.umap -> 498799 B sha256 ada46523189440a9463f5b33944f795308d5d2d22083992e91e9cd11c215e8c0, git status clean."
   },
+  "next_task": null,
   "next_candidates": [
     {
-      "scope": "map_rebuild",
-      "reason": "研究区 tables/terrain 缺失后新增的冻结台账回退会让整关卡重建跑完但 MANIFEST LOST=138（MX_LIGHT 17、MX_OBJ 121，307→169 actor）；先查清并修到 LOST=0 再允许重建（否则会丢 actor）。"
+      "scope": "gameplay_integration",
+      "reason": "LXJ-659 已把 DT_Monster 的 Life + AttackPhysicalMin/Max 接入 ALXJMonster；下一步需在反编译客户端/研究区找到消费方与公式证据后再接防御/经验/速度/技能或物品属性列，不猜。"
     },
     {
-      "scope": "gameplay_integration",
-      "reason": "LXJ-659 已接 Life + AttackPhysicalMin/Max；PhysicalDefense/AttribResist/ExpPoint/WalkMove/SearchRange/Skill1/2 需先立反编译消费方与公式证据再接。"
+      "scope": "verification",
+      "reason": "LXJ-659 的 C++ 改动（LXJMonster/LXJEvilCultivator + 新测试）后尚未重烤 Shipping；如需打包验证先跑 py Tools/check_package_freshness.py，必要时关编辑器重烤并真启动复验。"
     },
     {
       "scope": "data_tables",
-      "reason": "75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜；只读数据层工作清零。"
+      "reason": "75 张已解码权威表全部接入；35 张 blocked 表（version_base 15042016 未知 AES 密钥）保持 blocked 不猜。"
     }
   ],
   "blocked": null,
-  "owner_instruction": "LXJ-660（in_progress）：核实并复验关卡重建。日志显示 09:45:00 UTC 第一次重建 LOST 138（307→169）发生在回退修复前，09:50:14 UTC 第二次重建 nothing lost + NEW 138（169→307）已恢复；再跑一次 rebuild_in_editor.py 期望 before 307 → after 307、nothing lost/added/changed，并更正错误结论。只改 Docs/，不关编辑器，复验后 git checkout -- Content/Maps/LingXuJie.umap 保持 HEAD 版本。"
+  "owner_instruction": "LXJ-660 完成：整关卡重建已复验 307→307 nothing lost/added/changed（LXJ-659 的 LOST=138 是回退修复前中间态，已更正文档并记 retro L178）。下一步候选：gameplay_integration（先立消费方/公式证据再接防御/经验/速度/技能或物品属性列）、verification（LXJ-659 C++ 后尚未重烤 Shipping，先跑 check_package_freshness）、data_tables（35 张 blocked 不猜密钥）。关编辑器前先查 py Tools/editor_restart.py --status（60 分钟限流 3 次）。"
 }
