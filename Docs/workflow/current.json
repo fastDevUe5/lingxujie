@@ -2,8 +2,8 @@
   "schema_version": 1,
   "project": "LingXuJie",
   "updated": "2026-12-29",
-  "status": "done",
-  "phase": "data_tables: 75 authoritative tables wired; LXJ-657 widened DT_Monster / FLXJMonsterRow with the 58 MonsterList columns aligned to the decompiled reference reader (source cols 2-5,7-26,30-43,46,47,60-77, evidence reader_order); cols 48..59/78 stay uninterpreted; no gameplay wiring.",
+  "status": "in_progress",
+  "phase": "data_tables: 75 authoritative tables wired; LXJ-658 re-cooking Shipping and verifying the packaged client (check_package_freshness PACKAGE FRESH + VerifyPackage.ps1 screenshot/log).",
   "last_completed": {
     "id": "LXJ-657",
     "file": "Docs/tasks/LXJ-657-monsterlist-aligned-columns.md",
@@ -11,7 +11,11 @@
     "summary": "LXJ-657：把 MonsterList.bin 与反编译参考读取器 CGameResourceManager::LoadMonsterList 读取顺序对齐的 58 列暴露到 DT_Monster：Monster.csv 659 行 × 67 列，monster_schema.json fields=66 + reader_alignment，FLXJMonsterRow/FLXJMonsterDef 追加 58 字段，新增 LingXuJie.Monsters.AlignedColumns 测试；源列 48..59、78 共 13 列保持未解释；证据级别 reader_order，不证明 CN2025 消费，未接玩法。",
     "verified": "py Tools/authoritative_tables.py --check -> AUTHORITATIVE_TABLES: PASS files=110 decoded=75 blocked=35 ... monster_rows=659；bash Tools/build_all.sh --skip-level -> Result: Succeeded（16:25:02，修 13 处 1f->1.0f 后）；py Tools/editor_restart.py --action close --reason 'LXJ-657 build: FLXJMonsterRow/FLXJMonsterDef class layout changed (58 new fields)'（记录）-> Tools/EditorGuard.ps1 -Action restart（MCP 8000 listening 16:25:37）-> SetupLayout layout applied；bash Tools/uepy.sh Tools/authoritative_tables.py -> 日志 75 条 AUTHORITATIVE_TABLE_IMPORT: PASS（含 /Game/Data/DT_Monster rows=659），0 PROBLEM；bash Tools/run_tests.sh -> completed=162 failed=0 / ALL TESTS PASSED（16:38:25）；bash Tools/log_scan.sh -> RESULT: 0 problem(s) worth reading (hard 0, new errors 0, new warnings 0)；audit_tooling RESULT: clean；audit_data outputs 115/115 hashes match、skill doc matches FIXED_PAYLOAD_17；harvest_skill class register is up to date；retro RESULT: OK (lessons 177, enforced 57)；preflight PREFLIGHT: ready。"
   },
-  "next_task": null,
+  "next_task": {
+    "id": "LXJ-658",
+    "file": "Docs/tasks/LXJ-658-shipping-reverify.md",
+    "objective": "Re-cook Shipping and verify the packaged client: check_package_freshness -> PACKAGE FRESH, VerifyPackage.ps1 -Config Shipping -> screenshot + log no hard errors; no source/content changes."
+  },
   "next_candidates": [
     {
       "scope": "data_tables",
